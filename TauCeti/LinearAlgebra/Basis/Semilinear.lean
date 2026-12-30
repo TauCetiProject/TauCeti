@@ -45,6 +45,7 @@ equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`.
 * `Module.Basis.semilinearMap`: the `σ`-semilinear map sending each `b k` to `b' k`.
 * `Module.Basis.repr_semilinearMap_apply`: its coordinates are the images of the coordinates under
   `σ`.
+* `Module.Basis.semilinearMap_apply`: for a finite basis, it is `∑ₖ aₖ bₖ ↦ ∑ₖ σ(aₖ) b'ₖ`.
 * `LinearMap.toMatrix_eq_map_toMatrix_iff`: it intertwines two linear maps exactly when their
   matrices correspond under `σ`.
 * `Module.Basis.exists_basis_toMatrix_eq_map`: if a `σ`-semilinear map with spanning range
@@ -113,6 +114,12 @@ theorem semilinearMap_apply_self (k : ι) : b.semilinearMap σ b' (b k) = b' k :
     classical
     rw [repr_semilinearMap_apply, repr_self, repr_self, Finsupp.single_apply, Finsupp.single_apply]
     split_ifs <;> simp
+
+/-- For a finite basis, `semilinearMap σ b b'` is `∑ₖ aₖ bₖ ↦ ∑ₖ σ(aₖ) b'ₖ`. -/
+theorem semilinearMap_apply [Fintype ι] (x : M) :
+    b.semilinearMap σ b' x = ∑ k, σ (b.repr x k) • b' k := by
+  conv_lhs => rw [← b.sum_repr x]
+  simp only [map_sum, map_smulₛₗ, semilinearMap_apply_self]
 
 end Semiring
 

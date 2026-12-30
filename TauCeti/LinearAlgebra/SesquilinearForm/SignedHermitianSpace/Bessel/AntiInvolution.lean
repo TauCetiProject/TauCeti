@@ -92,7 +92,7 @@ theorem unitaryEmbedding_unop_antiInvolution (hc : ∀ w, cV (i w) = i (cW w))
     (g : HW.form.isometryGroup) :
     f.unitaryEmbedding (cW.antiInvolution g).unop =
       (cV.antiInvolution (f.unitaryEmbedding g)).unop := by
-  rw [Conjugation.unop_antiInvolution, Conjugation.unop_antiInvolution, ← map_inv,
+  rw [Conjugation.unop_antiInvolution, Conjugation.unop_antiInvolution, map_inv,
     f.unitaryEmbedding_conjIsometry hc]
 
 /-- **The anti-involution of `U(V)` preserves the embedded `U(W)`.** For conjugations `c_W`,

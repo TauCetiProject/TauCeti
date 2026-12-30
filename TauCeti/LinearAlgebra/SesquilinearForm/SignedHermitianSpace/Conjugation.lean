@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Equiv.Opposite
-import Mathlib.Tactic.LinearCombination
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basis
@@ -212,27 +211,28 @@ def antiInvolution : H.form.isometryGroup ≃* H.form.isometryGroupᵐᵒᵖ :=
 /-- The anti-involution is `ι (g) = c g⁻¹ c`. -/
 @[simp]
 theorem unop_antiInvolution (g : H.form.isometryGroup) :
-    (c.antiInvolution g).unop = c.conjIsometry g⁻¹ := by
+    (c.antiInvolution g).unop = (c.conjIsometry g)⁻¹ := by
   simp [antiInvolution]
 
 /-- The inverse of the anti-involution is `ι` again: it sends `g` to `c g⁻¹ c`. -/
 @[simp]
 theorem antiInvolution_symm_apply (g : H.form.isometryGroupᵐᵒᵖ) :
-    c.antiInvolution.symm g = c.conjIsometry g.unop⁻¹ := by
+    c.antiInvolution.symm g = (c.conjIsometry g.unop)⁻¹ := by
   rw [MulEquiv.symm_apply_eq]
   apply MulOpposite.unop_injective
-  simp [← map_inv]
+  simp
 
 /-- The anti-involution sends `g` to `x ↦ c (g⁻¹ (c x))`. -/
 theorem unop_antiInvolution_apply_apply (g : H.form.isometryGroup) (x : V) :
     (((c.antiInvolution g).unop : H.form.isometryGroup) : V ≃ₗ[K] V) x =
       c ((g : V ≃ₗ[K] V).symm (c x)) := by
-  rw [unop_antiInvolution, conjIsometry_apply_apply, Subgroup.coe_inv, LinearEquiv.coe_inv]
+  rw [unop_antiInvolution, ← map_inv, conjIsometry_apply_apply, Subgroup.coe_inv,
+    LinearEquiv.coe_inv]
 
 /-- The anti-involution is an involution: `ι (ι g) = g`. -/
 theorem unop_antiInvolution_unop_antiInvolution (g : H.form.isometryGroup) :
     (c.antiInvolution (c.antiInvolution g).unop).unop = g := by
-  simp [← map_inv]
+  simp
 
 /-- The anti-involution reverses products: `ι (g g') = ι g' ι g`. -/
 theorem unop_antiInvolution_mul (g g' : H.form.isometryGroup) :
@@ -261,30 +261,9 @@ line over `F × F`, every isometry is a scalar `z` with `σ z * z = 1`, and
 `ι (z) = σ (z⁻¹) = z`. -/
 theorem unop_antiInvolution_eq_self_of_finrank_eq_one [Module.Free K V]
     (hV : finrank K V = 1) (g : H.form.isometryGroup) : (c.antiInvolution g).unop = g := by
-  cases subsingleton_or_nontrivial K
-  · -- Over the zero ring `V` is zero, so `U(V)` is trivial.
-    have : Subsingleton V := Module.subsingleton K V
-    exact Subtype.ext <| LinearEquiv.ext fun _ ↦ Subsingleton.elim _ _
-  obtain ⟨a, ha, -⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one hV
-    (g : V ≃ₗ[K] V).toLinearMap
-  have hg (w : V) : (g : V ≃ₗ[K] V) w = a • w := by simpa using LinearMap.congr_fun ha w
-  obtain ⟨e⟩ := Module.nonempty_linearEquiv_of_finrank_eq_one hV
-  have he (w : V) : e.symm w • e 1 = w := by
-    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
-  have hnorm : σ a * a = 1 := by
-    have h := LinearMap.mem_isometryGroup_iff.1 g.property (e 1) (e 1)
-    simp only [hg, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply] at h
-    have h0 : (σ a * a - 1) • e 1 = 0 := H.separatingRight _ fun x ↦ by
-      rw [← he x, map_smulₛₗ, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul,
-        RingHom.id_apply]
-      linear_combination (σ (e.symm x)) * h
-    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.map_eq_zero_iff] at h0
-    exact sub_eq_zero.1 h0
-  let z : normOneSubgroup σ :=
-    ⟨⟨a, σ a, by rw [mul_comm, hnorm], hnorm⟩, mem_normOneSubgroup.2 hnorm⟩
-  have hz : g = H.form.normOneSubgroupToIsometryGroup z := Subtype.ext <| LinearEquiv.ext fun w ↦ by
-    rw [LinearMap.coe_normOneSubgroupToIsometryGroup_apply, hg]
-  rw [hz, unop_antiInvolution_normOneSubgroupToIsometryGroup]
+  obtain ⟨z, rfl⟩ :=
+    LinearMap.exists_normOneSubgroupToIsometryGroup_eq_of_finrank_eq_one H.separatingRight hV g
+  exact c.unop_antiInvolution_normOneSubgroupToIsometryGroup z
 
 /-! ### Constructions of conjugations -/
 
@@ -353,19 +332,12 @@ theorem unop_antiInvolution_map (c : Conjugation H₁) (e : IsometryEquiv H₁ H
     (g : H₁.form.isometryGroup) :
     ((c.map e).antiInvolution (e.isometryGroupCongr g)).unop =
       e.isometryGroupCongr (c.antiInvolution g).unop := by
-  rw [unop_antiInvolution, unop_antiInvolution, ← map_inv, conjIsometry_map]
+  rw [unop_antiInvolution, unop_antiInvolution, conjIsometry_map, map_inv]
 
 section OfBasis
 
-variable [RingHomInvPair σ σ] {ι : Type*} [Fintype ι] (b : Basis ι K V)
+variable [RingHomInvPair σ σ] {ι : Type*} (b : Basis ι K V)
   (hb : ∀ i j, σ (H.form (b i) (b j)) = H.form (b i) (b j))
-
-omit [RingHomInvPair σ σ] in
-/-- The coordinate conjugation in `b` is `∑ aᵢ bᵢ ↦ ∑ σ (aᵢ) bᵢ`. -/
-private theorem semilinearMap_apply_eq_sum (x : V) :
-    b.semilinearMap σ b x = ∑ i, σ (b.repr x i) • b i := by
-  conv_lhs => rw [← b.sum_repr x]
-  simp only [map_sum, map_smulₛₗ, Basis.semilinearMap_apply_self]
 
 include hb in
 /-- The **conjugation fixing a basis** `b` whose Gram matrix `k (bᵢ) (bⱼ)` has entries fixed by
@@ -376,10 +348,10 @@ noncomputable def ofBasis : Conjugation H where
   toSemilinearMap := b.semilinearMap σ b
   involutive' x := b.ext_elem fun i ↦ by simp
   map_app' x y := by
-    rw [semilinearMap_apply_eq_sum, semilinearMap_apply_eq_sum]
-    conv_rhs => rw [← b.sum_repr x, ← b.sum_repr y]
-    simp only [map_sum, map_smulₛₗ, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      map_mul, RingHomInvPair.comp_apply_eq₂, hb, RingHom.id_apply]
+    rw [← b.linearCombination_repr x, ← b.linearCombination_repr y]
+    simp only [Finsupp.linearCombination_apply, map_finsuppSum, map_smulₛₗ,
+      Basis.semilinearMap_apply_self, LinearMap.finsupp_sum_apply, LinearMap.smul_apply,
+      smul_eq_mul, map_mul, RingHomInvPair.comp_apply_eq₂, hb, RingHom.id_apply]
 
 /-- The coordinates of `c x` in `b` are the conjugates of those of `x`. -/
 @[simp]
@@ -387,9 +359,8 @@ theorem repr_ofBasis_apply (x : V) (i : ι) : b.repr (ofBasis b hb x) i = σ (b.
   b.repr_semilinearMap_apply σ b x i
 
 /-- The conjugation fixing `b` is `∑ aᵢ bᵢ ↦ ∑ σ (aᵢ) bᵢ`. -/
-theorem ofBasis_apply (x : V) : ofBasis b hb x = ∑ i, σ (b.repr x i) • b i := by
-  rw [← b.sum_repr (ofBasis b hb x)]
-  simp only [repr_ofBasis_apply]
+theorem ofBasis_apply [Fintype ι] (x : V) : ofBasis b hb x = ∑ i, σ (b.repr x i) • b i :=
+  b.semilinearMap_apply σ b x
 
 /-- The conjugation fixing `b` fixes each `bᵢ`. -/
 @[simp]
