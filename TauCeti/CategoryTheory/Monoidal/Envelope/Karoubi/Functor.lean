@@ -36,6 +36,9 @@ Temperley-Lieb type, from their values on the original category.
 
 * `CategoryTheory.Idempotents.functorExtension₂LaxMonoidal`, `functorExtension₂OplaxMonoidal` and
   `functorExtension₂Monoidal`: the structures on `(functorExtension₂ C D).obj F`.
+* `CategoryTheory.Idempotents.Karoubi.retractTensorLeft` and
+  `CategoryTheory.Idempotents.Karoubi.retractTensorRight`: for `P = (X, p)`, the functors `P ⊗ -`
+  and `- ⊗ P` are retracts of the extensions of `X ⊗ -` and `- ⊗ X`.
 * `CategoryTheory.Idempotents.functorExtensionLaxMonoidal`, `functorExtensionOplaxMonoidal` and
   `functorExtensionMonoidal`: the structures on `(functorExtension C D).obj F`.
 * `CategoryTheory.Idempotents.isMonoidal_functorExtension₂_map` and
@@ -198,6 +201,73 @@ instance isMonoidal_functorExtension₂Comp_hom {E : Type*} [Category* E] [Monoi
   tensor P Q := by ext; simp [← Functor.map_comp]
 
 end Extension₂
+
+/-! ### Tensoring with a formal direct factor -/
+
+namespace Karoubi
+
+/-- For an object `P = (X, p)` of `Karoubi C`, the functor `P ⊗ -` is a retract of the extension of
+`X ⊗ -` to `Karoubi C`. The section and the retraction are given by `p`. -/
+def retractTensorLeft (P : Karoubi C) :
+    Retract (tensorLeft P) ((functorExtension₂ C C).obj (tensorLeft P.X)) where
+  i :=
+    { app Q := ⟨P.p ⊗ₘ Q.p, by simp [tensorHom_comp_whiskerLeft]⟩
+      naturality _ _ _ := by ext; simp [tensorHom_comp_whiskerLeft] }
+  r :=
+    { app Q := ⟨P.p ⊗ₘ Q.p, by simp [whiskerLeft_comp_tensorHom]⟩
+      naturality _ _ _ := by ext; simp [whiskerLeft_comp_tensorHom] }
+  retract := by ext; simp
+
+@[simp]
+lemma retractTensorLeft_i_app_f (P Q : Karoubi C) :
+    ((retractTensorLeft P).i.app Q).f = P.p ⊗ₘ Q.p :=
+  (rfl)
+
+@[simp]
+lemma retractTensorLeft_r_app_f (P Q : Karoubi C) :
+    ((retractTensorLeft P).r.app Q).f = P.p ⊗ₘ Q.p :=
+  (rfl)
+
+/-- For an object `P = (X, p)` of `Karoubi C`, the functor `- ⊗ P` is a retract of the extension of
+`- ⊗ X` to `Karoubi C`. The section and the retraction are given by `p`. -/
+def retractTensorRight (P : Karoubi C) :
+    Retract (tensorRight P) ((functorExtension₂ C C).obj (tensorRight P.X)) where
+  i :=
+    { app Q := ⟨Q.p ⊗ₘ P.p, by simp [tensorHom_comp_whiskerRight]⟩
+      naturality _ _ _ := by ext; simp [tensorHom_comp_whiskerRight] }
+  r :=
+    { app Q := ⟨Q.p ⊗ₘ P.p, by simp [whiskerRight_comp_tensorHom]⟩
+      naturality _ _ _ := by ext; simp [whiskerRight_comp_tensorHom] }
+  retract := by ext; simp
+
+@[simp]
+lemma retractTensorRight_i_app_f (P Q : Karoubi C) :
+    ((retractTensorRight P).i.app Q).f = Q.p ⊗ₘ P.p :=
+  (rfl)
+
+@[simp]
+lemma retractTensorRight_r_app_f (P Q : Karoubi C) :
+    ((retractTensorRight P).r.app Q).f = Q.p ⊗ₘ P.p :=
+  (rfl)
+
+/-- Whiskering with a morphism `f` of `Karoubi C` in the first variable is induced by whiskering
+with the underlying morphism of `f`. -/
+lemma retractTensorLeft_r_comp_map_comp_i {P Q : Karoubi C} (f : P ⟶ Q) :
+    (retractTensorLeft P).r ≫ (curriedTensor (Karoubi C)).map f ≫ (retractTensorLeft Q).i =
+      (functorExtension₂ C C).map ((curriedTensor C).map f.f) := by
+  ext
+  simp [← tensorHom_def]
+
+/-- Whiskering with a morphism `f` of `Karoubi C` in the second variable is induced by whiskering
+with the underlying morphism of `f`. -/
+lemma retractTensorRight_r_comp_map_comp_i {P Q : Karoubi C} (f : P ⟶ Q) :
+    (retractTensorRight P).r ≫ (curriedTensor (Karoubi C)).flip.map f ≫
+        (retractTensorRight Q).i =
+      (functorExtension₂ C C).map ((curriedTensor C).flip.map f.f) := by
+  ext
+  simp [← tensorHom_def']
+
+end Karoubi
 
 /-! ### The extension to an idempotent complete category -/
 

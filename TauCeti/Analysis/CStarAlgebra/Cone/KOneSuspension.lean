@@ -55,12 +55,12 @@ theorem suspensionEquiv_apply (x : Additive (UnitizationKOne ℂ A)) :
   (rfl)
 
 /-- The isomorphism `K₁(A) ≃ K₀(SA)` is natural in `A`. -/
-theorem suspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKOne ℂ A) :
-    suspensionEquiv B (.ofMul (UnitizationKOne.map φ x)) =
-      UnitizationKZero.map (CStarSuspension.map φ) (suspensionEquiv A (.ofMul x)) :=
+theorem suspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : Additive (UnitizationKOne ℂ A)) :
+    suspensionEquiv B ((UnitizationKOne.map φ).toAdditive x) =
+      UnitizationKZero.map (CStarSuspension.map φ) (suspensionEquiv A x) :=
   DFunLike.congr_fun (indexMap_comp_map toCone_injective evalOne_surjective exact_toCone_evalOne
     toCone_injective evalOne_surjective exact_toCone_evalOne (β := CStarCone.map φ)
-    (toCone_comp_map φ).symm (evalOne_comp_map φ)) (Additive.ofMul x)
+    (toCone_comp_map φ).symm (evalOne_comp_map φ)) x
 
 /-- A star homomorphism induces a bijection on `K₁` exactly when its suspension induces a
 bijection on `K₀`. -/
@@ -69,7 +69,7 @@ theorem map_bijective_iff_unitizationKZero_map_suspension (φ : A →⋆ₙₐ[�
       Function.Bijective (UnitizationKZero.map (CStarSuspension.map φ)) := by
   have h : (suspensionEquiv B ∘ Additive.ofMul) ∘ UnitizationKOne.map φ =
       UnitizationKZero.map (CStarSuspension.map φ) ∘ suspensionEquiv A ∘ Additive.ofMul :=
-    funext (suspensionEquiv_map φ)
+    funext fun x ↦ suspensionEquiv_map φ (.ofMul x)
   rw [← Function.Bijective.of_comp_iff' ((suspensionEquiv B).bijective.comp
     Additive.ofMul.bijective), h, Function.Bijective.of_comp_iff _
     ((suspensionEquiv A).bijective.comp Additive.ofMul.bijective)]

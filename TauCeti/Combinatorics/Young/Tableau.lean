@@ -41,7 +41,8 @@ tabloids, `YoungTableau.TabloidDominates`, which exchanging two consecutive labe
 rows can only lower (`YoungTableau.tabloidDominates_relabel_swap`).  Finally it defines
 `YoungTableau.transpose`, the `μᵗ`-tableau obtained by reflecting `t` in the diagonal: rows and
 columns are exchanged (`YoungTableau.rowIndex_transpose`, `YoungTableau.colIndex_transpose`), and
-transposition commutes with relabeling (`YoungTableau.transpose_relabel`).
+transposition commutes with relabeling (`YoungTableau.transpose_relabel`).  Every `μᵗ`-tableau is
+the transpose of a `μ`-tableau (`YoungTableau.transpose_surjective`).
 
 Note that `YoungTableau μ` is an abbreviation, so that the whole `Equiv` API applies to a tableau
 directly.  As a consequence dot notation on a tableau resolves in the `Equiv` namespace, and the
@@ -501,6 +502,19 @@ theorem relabelPerm_inv (t t' : YoungTableau μ) : (relabelPerm t t')⁻¹ = rel
   simp only [Equiv.Perm.mul_apply, relabelPerm_apply, Equiv.symm_apply_apply,
     Equiv.apply_symm_apply, Equiv.Perm.one_apply]
 
+/-- Relabeling permutations compose: carrying `t` to `u` and then `u` to `v` carries `t` to `v`. -/
+@[simp]
+theorem relabelPerm_mul_relabelPerm (t u v : YoungTableau μ) :
+    relabelPerm u v * relabelPerm t u = relabelPerm t v :=
+  Equiv.ext fun k => by simp
+
+/-- The permutation carrying `t` to the relabeling `σu` is `σ` after the one carrying `t` to
+`u`. -/
+@[simp]
+theorem relabelPerm_relabel (σ : Equiv.Perm (Fin μ.card)) (t u : YoungTableau μ) :
+    relabelPerm t (relabel σ u) = σ * relabelPerm t u :=
+  Equiv.ext fun k => by simp
+
 -- Not a `simp` lemma: `relabelPerm_apply` rewrites its left-hand side first.
 /-- The relabeling carrying `t` to `t'` sends each label to a label in the same row of `t'` as
 the original label occupies in `t`. -/
@@ -727,6 +741,20 @@ theorem colIndex_transpose (t : YoungTableau μ) (k : Fin μ.transpose.card) :
   rw [rowIndex_def, colIndex_def, transpose_symm_apply,
     YoungDiagram.transposeCellsEquiv_symm_apply, Prod.snd_swap]
 
+/-- Two transposed tableaux put every label in the same row exactly when the original tableaux put
+every label in the same column. -/
+theorem rowIndex_transpose_eq_iff {t u : YoungTableau μ} :
+    rowIndex (transpose t) = rowIndex (transpose u) ↔ colIndex t = colIndex u := by
+  rw [funext_iff, funext_iff, (finCongr (YoungDiagram.card_transpose μ)).forall_congr_left]
+  simp
+
+/-- Two transposed tableaux put every label in the same column exactly when the original tableaux
+put every label in the same row. -/
+theorem colIndex_transpose_eq_iff {t u : YoungTableau μ} :
+    colIndex (transpose t) = colIndex (transpose u) ↔ rowIndex t = rowIndex u := by
+  rw [funext_iff, funext_iff, (finCongr (YoungDiagram.card_transpose μ)).forall_congr_left]
+  simp
+
 /-- Transposing a tableau negates the content of each label. -/
 @[simp]
 theorem labelContent_transpose (t : YoungTableau μ) (k : Fin μ.transpose.card) :
@@ -754,12 +782,27 @@ theorem transpose_relabel (σ : Equiv.Perm (Fin μ.card)) (t : YoungTableau μ) 
       relabel ((finCongr (YoungDiagram.card_transpose μ).symm).permCongr σ) (transpose t) :=
   Equiv.ext fun c => by simp
 
+/-- The permutation carrying `tᵗ` to `uᵗ` is the one carrying `t` to `u`, read on the labels of
+the transposed diagram. -/
+@[simp]
+theorem relabelPerm_transpose (t u : YoungTableau μ) :
+    relabelPerm (transpose t) (transpose u) =
+      (finCongr (YoungDiagram.card_transpose μ).symm).permCongr (relabelPerm t u) :=
+  Equiv.ext fun k => by simp
+
 /-- Every Young diagram carries a tableau: enumerating its cells is one.
 
 This is a theorem rather than a `Nonempty` instance because `YoungTableau μ` is an abbreviation
 for a type of equivalences, so an instance would fire on equivalences at large. -/
 theorem nonempty (μ : YoungDiagram) : Nonempty (YoungTableau μ) :=
   ⟨μ.cells.equivFin⟩
+
+/-- Every tableau of the transposed shape is the transpose of a tableau. -/
+theorem transpose_surjective : Function.Surjective (transpose (μ := μ)) := fun v => by
+  obtain ⟨t⟩ := YoungTableau.nonempty μ
+  obtain ⟨σ, rfl⟩ := exists_relabel_eq (transpose t) v
+  refine ⟨relabel ((finCongr (YoungDiagram.card_transpose μ).symm).permCongr.symm σ) t, ?_⟩
+  rw [transpose_relabel, Equiv.apply_symm_apply]
 
 end YoungTableau
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
-public import TauCeti.Probability.LevyProcesses.CharFun
 public import TauCeti.Probability.LevyProcesses.Moments
+public import TauCeti.Probability.LevyProcesses.Triplet
 import Mathlib.Probability.ConditionalExpectation
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Martingale.Basic
@@ -25,9 +25,9 @@ integrability), and three classical processes are `ℱ`-martingales: for every `
 `exp (i u X t) / E[exp (i u X t)]`; if `X 1` is integrable, `X t - t E[X 1]`; and if `X 1` is
 square integrable, `(X t - t E[X 1]) ^ 2 - t Var[X 1]`. The normalising factor of the first is
 `exp (t * distLog φ u)` with `φ` the characteristic function of `X 1`
-(`TauCeti.IsLevyProcessInLaw.charFun_map_eq_cexp_mul_distLog`); for a law with Lévy–Khintchine
-exponent `ψ`, it is `exp (t ψ u)`. The moments used here are in
-`TauCeti.Probability.LevyProcesses.Moments`.
+(`TauCeti.IsLevyProcessInLaw.charFun_map_eq_cexp_mul_distLog`); if the law of `X 1` has
+Lévy–Khintchine exponent `ψ`, it is `exp (t ψ u)`, so that `exp (i u X t - t ψ u)` is a martingale.
+The moments used here are in `TauCeti.Probability.LevyProcesses.Moments`.
 
 ## Main results
 
@@ -39,6 +39,8 @@ exponent `ψ`, it is `exp (t ψ u)`. The moments used here are in
   `TauCeti.IsLevyProcessInLaw.martingale_sub_mul_integral`,
   `TauCeti.IsLevyProcessInLaw.martingale_sq_sub_mul_variance`: the exponential, compensated and
   compensated-square martingales.
+* `TauCeti.IsLevyProcessInLaw.martingale_cexp_sub_mul_exponent`: the exponential martingale
+  `exp (i u X t - t ψ u)`, for a triplet of the law of `X 1` with exponent `ψ`.
 
 ## Implementation notes
 
@@ -190,6 +192,17 @@ theorem martingale_cexp_div_charFun (hX : IsLevyProcessInLaw X P) (hℱ : Strong
   filter_upwards [hpull, hcond] with ω h₁ h₂
   rw [h₁, ContinuousLinearMap.mul_apply', h₂, integral_div, hmean, hnorm,
     div_mul_cancel_right₀ (hX.charFun_map_ne_zero (t - s) u), div_eq_mul_inv]
+
+/-- **The exponential martingale of a Lévy process, through its exponent.** If `X` is adapted to
+`ℱ`, every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and the law of `X 1` has the
+Lévy–Khintchine triplet `T`, with exponent `ψ`, then for every `u`, `exp (i u X t - t ψ u)` is an
+`ℱ`-martingale. -/
+theorem martingale_cexp_sub_mul_exponent (hX : IsLevyProcessInLaw X P)
+    (hℱ : StronglyAdapted ℱ X)
+    (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
+    {T : LevyTriplet} (hT : HasLevyTriplet (P.map (X 1)) T) (u : ℝ) :
+    Martingale (fun t ω ↦ cexp (u * X t ω * I - t * T.exponent u)) ℱ P := by
+  simpa only [exp_sub, hX.charFun_map hT] using hX.martingale_cexp_div_charFun hℱ hindep u
 
 /-- **The compensated square of a Lévy process is a martingale.** If `X` is adapted to `ℱ`,
 every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and `X 1` is square integrable,

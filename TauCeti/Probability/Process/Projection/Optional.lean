@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Process.Filtration.Optional
 public import TauCeti.Probability.Process.Projection.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.Projection.Uniqueness
+import TauCeti.Probability.Process.SectionTheorem.Optional
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -23,7 +25,7 @@ property, the characterization by expectations at stopping times, and the reduct
 the rectangles `[a, b] × G`.
 
 An optional projection `Y` of `X` satisfies `Y_t = E[X_t | 𝓕_t]` almost surely for every `t`. When
-time is countable and linearly ordered, the values of `X` at the stopping times are integrable and
+time is countable and partially ordered, the values of `X` at the stopping times are integrable and
 the measure is finite, or only σ-finite on the σ-algebras `𝓕_t`, every strongly optional process
 with this property is an optional projection of `X`. In continuous time this description at fixed
 times does not determine the values at stopping times.
@@ -41,6 +43,11 @@ times does not determine the values at stopping times.
   time.
 * `MeasureTheory.isOptionalProjection_iff_forall_ae_eq_condExp`: the optional projection when time
   is countable.
+* `MeasureTheory.IsOptionalProjection.indist`, `MeasureTheory.IsOptionalProjection.ae_le`:
+  uniqueness and monotonicity of the optional projection up to indistinguishability, for an s-finite
+  measure, on a conditionally complete time set with a least element and a second-countable order
+  topology. Monotonicity requires the stopped values of both processes, set to zero where the time
+  is infinite, to be integrable at every stopping time.
 
 ## References
 
@@ -119,11 +126,11 @@ theorem IsOptionalProjection.ae_eq_condExp [Preorder ι] [Nonempty ι] [Topologi
     {X Y : ι → Ω → E} (h : IsOptionalProjection 𝓕 P X Y) (t : ι) : Y t =ᵐ[P] P[X t | 𝓕 t] := by
   simpa using h.indicator_stoppedValue_ae_eq _ (isStoppingTime_const 𝓕 t)
 
-/-- *The optional projection in countable time.* If time is countable and linearly ordered, the
+/-- *The optional projection in countable time.* If time is countable and partially ordered, the
 values of `X` at the stopping times are integrable and the measure is σ-finite on the σ-algebras
 `𝓕_t`, for instance finite, then `Y` is an optional projection of `X` if and only if `Y` is strongly
 optional and `Y_t` is a version of `E[X_t | 𝓕_t]` for every time `t`. -/
-theorem isOptionalProjection_iff_forall_ae_eq_condExp [LinearOrder ι] [Nonempty ι] [Countable ι]
+theorem isOptionalProjection_iff_forall_ae_eq_condExp [PartialOrder ι] [Nonempty ι] [Countable ι]
     [TopologicalSpace ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {𝓕 : Filtration ι mΩ} {P : Measure Ω} [SigmaFiniteFiltration P 𝓕] {X Y : ι → Ω → E}
     (hX : ∀ τ, IsStoppingTime 𝓕 τ → Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
@@ -133,5 +140,34 @@ theorem isOptionalProjection_iff_forall_ae_eq_condExp [LinearOrder ι] [Nonempty
   have hτ' : IsStoppingTime 𝓕 τ := hτ
   exact hτ'.indicator_stoppedValue_ae_eq_condExp_of_countable_range (to_countable _) (hX τ hτ')
     (fun t _ ↦ by simpa using hX _ (isStoppingTime_const 𝓕 t)) fun t _ ↦ hY t
+
+/-! ### Uniqueness and monotonicity -/
+
+section Uniqueness
+
+variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {𝓕 : Filtration ι mΩ}
+  {P : Measure Ω} [SFinite P] {X X' Y Y' : ι → Ω → E}
+
+/-- *Uniqueness of the optional projection*: for an s-finite measure, two optional projections of
+the same process are indistinguishable. -/
+theorem IsOptionalProjection.indist (hY : IsOptionalProjection 𝓕 P X Y)
+    (hY' : IsOptionalProjection 𝓕 P X Y') : Y ≡ᵐ[P] Y' :=
+  IsProjection.indist hY hY' 𝓕.isSectionClass_isStoppingTime
+    𝓕.optional_eq_generateFrom_stochIco.le
+
+/-- *Monotonicity of the optional projection*: for an s-finite measure, if `X ≤ X'` up to an
+evanescent set, and if the values of `X` and `X'` at the stopping times are integrable, then their
+optional projections satisfy `Y ≤ Y'` up to an evanescent set. -/
+theorem IsOptionalProjection.ae_le [CompleteSpace E] [PartialOrder E] [ClosedIciTopology E]
+    [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] (hY : IsOptionalProjection 𝓕 P X Y)
+    (hY' : IsOptionalProjection 𝓕 P X' Y')
+    (hX : ∀ τ, IsStoppingTime 𝓕 τ → Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P)
+    (hX' : ∀ τ, IsStoppingTime 𝓕 τ → Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X' τ)) P)
+    (h : ∀ᵐ ω ∂P, ∀ t, X t ω ≤ X' t ω) : ∀ᵐ ω ∂P, ∀ t, Y t ω ≤ Y' t ω :=
+  IsProjection.ae_le hY hY' 𝓕.isSectionClass_isStoppingTime
+    𝓕.optional_eq_generateFrom_stochIco.le hX hX' h
+
+end Uniqueness
 
 end MeasureTheory

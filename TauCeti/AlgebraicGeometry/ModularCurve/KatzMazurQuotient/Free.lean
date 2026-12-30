@@ -37,6 +37,8 @@ order of `H` is needed, and no rigidifying moduli problem is used.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.katzMazurQuotientDataOfFree hD hρ`: `𝒫/H` is a
   Katz–Mazur quotient. In particular it has the universal property of
   `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.existsUnique_desc`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.katzMazurQuotientDataOfFreeRestrict hD hρ p`: the
+  restriction of `𝒫/H` along `p : B' ⟶ B` is the Katz–Mazur quotient of the restriction of `𝒫`.
 
 ## Main results
 
@@ -198,7 +200,7 @@ classifying `α`, followed by the quotient projection. -/
 @[simp]
 theorem ofCartesianFamilyEquiv_freeQuotientπ_app {X : EllObj B} (α : P.obj (op X)) :
     (ofCartesianFamilyEquiv _ X ((freeQuotientπ hD hρ).app (op X) α)).val =
-      (D.classify (𝟙 X) α).base ≫
+      D.classifyingPoint (𝟙 X) α ≫
         InvariantQuotient.projection (D.schemeAction ρ X)
           (hD.hasInvariantAffineCover_of_isAffineHom ρ X) := by
   rw [← mapRep_freeQuotientπ_left hD hρ]
@@ -244,6 +246,55 @@ theorem katzMazurQuotientDataOfFree_relRep : (katzMazurQuotientDataOfFree hD hρ
 theorem katzMazurQuotientDataOfFree_relRep' : (katzMazurQuotientDataOfFree hD hρ).relRep' =
     freeQuotientRelRepData hD hρ :=
   (rfl)
+
+section Restrict
+
+variable {B' : Scheme.{u}} (p : B' ⟶ B)
+
+/-- **The quotient by a free action commutes with restriction** along a morphism `p : B' ⟶ B`: the
+restriction of `𝒫/H` to `Ell/B'` is the quotient by `H` of the restriction of `𝒫`. -/
+noncomputable def katzMazurQuotientDataOfFreeRestrict :
+    KatzMazurQuotientData (P.restrict p) ((freeQuotient hD hρ).restrict p) H where
+  q := Functor.whiskerLeft (EllObj.map p).op (freeQuotientπ hD hρ)
+  act := restrictAction p ρ
+  relRep := D.restrict p
+  relRep' := (freeQuotientRelRepData hD hρ).restrict p
+  act_asIso_hom_comp_q h := by
+    rw [restrictAction_asIso_hom, ← Functor.whiskerLeft_comp, asIso_hom_comp_freeQuotientπ]
+  isCategoricalQuotient_of_representableBy _ U _ _ _ _ := by
+    rw [schemeAction_restrict, mapRep_restrict]
+    exact isCategoricalQuotient_mapRep_freeQuotientπ hD hρ _
+
+/-- The quotient morphism of `katzMazurQuotientDataOfFreeRestrict` is the restriction of the
+projection. -/
+@[simp]
+theorem katzMazurQuotientDataOfFreeRestrict_q :
+    (katzMazurQuotientDataOfFreeRestrict hD hρ p).q =
+      Functor.whiskerLeft (EllObj.map p).op (freeQuotientπ hD hρ) :=
+  (rfl)
+
+/-- The action of `katzMazurQuotientDataOfFreeRestrict` is the restriction of the given one. -/
+@[simp]
+theorem katzMazurQuotientDataOfFreeRestrict_act :
+    (katzMazurQuotientDataOfFreeRestrict hD hρ p).act = restrictAction p ρ :=
+  (rfl)
+
+/-- The representing schemes of the restriction of `𝒫` in `katzMazurQuotientDataOfFreeRestrict` are
+those of `𝒫`. -/
+@[simp]
+theorem katzMazurQuotientDataOfFreeRestrict_relRep :
+    (katzMazurQuotientDataOfFreeRestrict hD hρ p).relRep = D.restrict p :=
+  (rfl)
+
+/-- The representing schemes of the restriction of `𝒫/H` in `katzMazurQuotientDataOfFreeRestrict`
+are those of `𝒫/H`. -/
+@[simp]
+theorem katzMazurQuotientDataOfFreeRestrict_relRep' :
+    (katzMazurQuotientDataOfFreeRestrict hD hρ p).relRep' =
+      (freeQuotientRelRepData hD hρ).restrict p :=
+  (rfl)
+
+end Restrict
 
 /-! ### The projection is a torsor -/
 
