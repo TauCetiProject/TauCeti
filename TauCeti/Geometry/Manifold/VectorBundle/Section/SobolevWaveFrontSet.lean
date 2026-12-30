@@ -306,12 +306,9 @@ theorem sobolevWaveFrontSet_sub_subset (s : ℝ) (S T : BundleTest I F V →L_c[
 set. -/
 theorem sobolevWaveFrontSet_eq_of_sobolevWaveFrontSet_sub_eq_empty {s : ℝ}
     {S T : BundleTest I F V →L_c[ℝ] 𝕜} (h : sobolevWaveFrontSet I s (S - T) = ∅) :
-    sobolevWaveFrontSet I s S = sobolevWaveFrontSet I s T := by
-  have h₁ := sobolevWaveFrontSet_add_subset s (S - T) T
-  have h₂ := sobolevWaveFrontSet_sub_subset s S (S - T)
-  rw [sub_add_cancel, h, empty_union] at h₁
-  rw [sub_sub_cancel, h, union_empty] at h₂
-  exact h₁.antisymm h₂
+    sobolevWaveFrontSet I s S = sobolevWaveFrontSet I s T :=
+  microlocalSingularSet_eq_of_microlocalSingularSet_sub_eq_empty
+    (isInvariantMicrolocalRegularity_isMicrolocallySobolevAt s) h
 
 /-- On a manifold without boundary, the zero functional has empty `H^s` wave front set. -/
 @[simp]

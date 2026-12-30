@@ -16,8 +16,9 @@ import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 Let `M` be a σ-compact manifold modelled on `ℝⁿ`, `n ≠ 0`, and let `E`, `F` be smooth complex vector
 bundles over `M` with finite-dimensional model fibres. A locally smoothing operator
 `A : Γ_c(E) → Γ(F)` (`TauCeti.testSectionSmoothingPseudodifferentialOperators`), that is, an
-integral operator with smooth kernel, need not be properly supported, so it acts only on the
-distributional sections `T` of `E` with compact support
+operator on bundle tests which is pseudodifferential of every real order (classically, an integral
+operator with smooth kernel; that description is not formalized here), need not be properly
+supported, so it acts only on the distributional sections `T` of `E` with compact support
 (`LinearMap.extendCompactlySupportedBundleDistribution`). This file proves that `A T` is a smooth
 section of `F`, and constructs the resulting linear map `T ↦ A T` from the compactly supported
 distributional sections of `E` to `Γ(F)` (`TauCeti.testSectionSmoothingExtension`).
@@ -36,7 +37,8 @@ Every classical pseudodifferential operator `A`, without proper support, is a pr
   characterized by `TauCeti.testSectionSmoothingExtension_eq_iff` and by its pairings with the
   dual-density tests (`TauCeti.integralDensity_testSectionSmoothingExtension`). It extends `A`
   (`TauCeti.testSectionSmoothingExtension_ofSection`), is linear in `A`
-  (`TauCeti.testSectionSmoothingExtension_add`, `TauCeti.testSectionSmoothingExtension_smul`) and is
+  (`TauCeti.testSectionSmoothingExtension_add`, `TauCeti.testSectionSmoothingExtension_neg`,
+  `TauCeti.testSectionSmoothingExtension_sub`, `TauCeti.testSectionSmoothingExtension_smul`) and is
   compatible with composition with properly supported operators on either side
   (`TauCeti.testSectionSmoothingExtension_comp_left`,
   `TauCeti.testSectionSmoothingExtension_comp_testLinearMap`).
@@ -137,10 +139,9 @@ def testSectionSmoothingExtension (hA : A ∈ testSectionSmoothingPseudodifferen
     BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E →ₗ[ℝ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
   have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
-  (LinearEquiv.ofInjective (BundleDistribution.ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) W F)
-      BundleDistribution.ofContMDiffSection_injective).symm.toLinearMap ∘ₗ
-    (A.restrictScalars ℝ).extendCompactlySupportedBundleDistribution.codRestrict _
-      (extendCompactlySupportedBundleDistribution_mem_range_ofContMDiffSection hA)
+  LinearMap.codRestrictOfInjective (A.restrictScalars ℝ).extendCompactlySupportedBundleDistribution
+    (BundleDistribution.ofContMDiffSection _ W F) BundleDistribution.ofContMDiffSection_injective
+    (extendCompactlySupportedBundleDistribution_mem_range_ofContMDiffSection hA)
 
 /-- The distributional section of the smooth section `A T` is the image of `T` under the action of
 `A` on compactly supported distributional sections. -/
@@ -152,9 +153,8 @@ theorem ofSection_testSectionSmoothingExtension
         (⇑(testSectionSmoothingExtension A hA T)) =
       (A.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T := by
   have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
-  rw [← BundleDistribution.ofContMDiffSection_apply, testSectionSmoothingExtension,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_symm_apply,
-    LinearMap.codRestrict_apply]
+  rw [← BundleDistribution.ofContMDiffSection_apply]
+  exact LinearMap.codRestrictOfInjective_comp_apply ..
 
 /-- The smooth section `A T` is the only one whose distributional section is the image of `T` under
 the action of `A`. -/
@@ -268,14 +268,32 @@ end Comp
 
 /-- **The extension of a complex multiple** of a locally smoothing operator: `(c A) T = c (A T)`. -/
 theorem testSectionSmoothingExtension_smul (c : ℂ)
-    (hA : A ∈ testSectionSmoothingPseudodifferentialOperators)
-    (T : BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E) :
-    testSectionSmoothingExtension (c • A) (Submodule.smul_mem _ c hA) T =
-      c • testSectionSmoothingExtension A hA T := by
+    (hA : A ∈ testSectionSmoothingPseudodifferentialOperators) :
+    testSectionSmoothingExtension (c • A) (Submodule.smul_mem _ c hA) =
+      c • testSectionSmoothingExtension A hA := by
   -- Multiplication by `c` is a properly supported operator of order `0`.
+  refine LinearMap.ext fun T ↦ ?_
   simpa only [LinearMap.smul_comp, LinearMap.id_comp, LinearMap.smul_apply, LinearMap.id_apply]
     using testSectionSmoothingExtension_comp_left
       (Submodule.smul_mem _ c id_mem_sectionClassicalPseudodifferentialOperators) hA T
+
+/-- **The extension of the negative** of a locally smoothing operator is the negative of its
+extension. -/
+theorem testSectionSmoothingExtension_neg
+    (hA : A ∈ testSectionSmoothingPseudodifferentialOperators) :
+    testSectionSmoothingExtension (-A) (neg_mem hA) = -testSectionSmoothingExtension A hA := by
+  simpa only [neg_one_smul] using testSectionSmoothingExtension_smul (-1) hA
+
+/-- **The extension of a difference** of locally smoothing operators is the difference of their
+extensions. -/
+theorem testSectionSmoothingExtension_sub
+    {A' : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hA : A ∈ testSectionSmoothingPseudodifferentialOperators)
+    (hA' : A' ∈ testSectionSmoothingPseudodifferentialOperators) :
+    testSectionSmoothingExtension (A - A') (sub_mem hA hA') =
+      testSectionSmoothingExtension A hA - testSectionSmoothingExtension A' hA' := by
+  simp_rw [sub_eq_add_neg, ← testSectionSmoothingExtension_neg hA',
+    ← testSectionSmoothingExtension_add hA (neg_mem hA')]
 
 /-! ### The action modulo smooth sections -/
 

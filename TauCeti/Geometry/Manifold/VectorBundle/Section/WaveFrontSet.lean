@@ -403,12 +403,9 @@ theorem waveFrontSet_sub_subset (S T : BundleTest I F V →L_c[ℝ] 𝕜) :
 
 /-- Functionals whose difference has empty wave front set have the same wave front set. -/
 theorem waveFrontSet_eq_of_waveFrontSet_sub_eq_empty {S T : BundleTest I F V →L_c[ℝ] 𝕜}
-    (h : waveFrontSet I (S - T) = ∅) : waveFrontSet I S = waveFrontSet I T := by
-  have h₁ := waveFrontSet_add_subset (S - T) T
-  have h₂ := waveFrontSet_sub_subset S (S - T)
-  rw [sub_add_cancel, h, empty_union] at h₁
-  rw [sub_sub_cancel, h, union_empty] at h₂
-  exact h₁.antisymm h₂
+    (h : waveFrontSet I (S - T) = ∅) : waveFrontSet I S = waveFrontSet I T :=
+  microlocalSingularSet_eq_of_microlocalSingularSet_sub_eq_empty
+    isInvariantMicrolocalRegularity_isMicrolocallySmoothAt h
 
 /-- On a manifold without boundary, a functional is microlocally smooth at every covector over a
 point outside its support. -/
