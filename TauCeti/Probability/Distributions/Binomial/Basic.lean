@@ -61,7 +61,9 @@ characterization of Mathlib's binomial measure.  The native law remains
   give Pascal's rule: `Bin(n + 1, p)` is the mixture of `Bin(n, p).map (· + 1)` with weight `p`
   and of `Bin(n, p)` with weight `1 - p`;
 * `TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli` identifies a finite sum of independent
-  Bernoulli variables with a binomial law.
+  Bernoulli variables with a binomial law, and
+  `TauCeti.Probability.iIndepFun.hasLaw_sum_natCast_bernoulli` gives the law `Bin(R, n, p)` of
+  the sum of their casts to `R`.
 * `TauCeti.Probability.hasLaw_sum_pi_bernoulliMeasure` gives the law `Bin(n, p)` of the sum of
   the coordinates of the product of `n` Bernoulli laws.
 * `TauCeti.Probability.map_sum_range_infinitePi_bernoulliMeasure` gives the law `Bin(n, p)` of the
@@ -335,6 +337,18 @@ theorem iIndepFun.hasLaw_sum_bernoulli {ι : Type*} [Fintype ι] {p : unitInterv
   rw [hcomp]
   exact hsumCast
 
+/-- The sum of the casts to `R` of finitely many independent Bernoulli variables with common success
+probability `p` has the cast binomial law `Bin(R, n, p)`, with as many trials as the index type has
+elements. -/
+theorem iIndepFun.hasLaw_sum_natCast_bernoulli {R : Type*} [MeasurableSpace R]
+    [AddCommMonoidWithOne R] {ι : Type*} [Fintype ι] {p : unitInterval} {X : ι → Ω → ℕ}
+    (hindep : iIndepFun X P) (hX : ∀ i, HasLaw (X i) Ber((1 : ℕ), 0, p) P) :
+    HasLaw (fun ω ↦ ∑ i, (X i ω : R)) Bin(R, Fintype.card ι, p) P := by
+  have hcast : HasLaw (Nat.cast : ℕ → R) Bin(R, Fintype.card ι, p) Bin(Fintype.card ι, p) :=
+    ⟨Measurable.of_discrete.aemeasurable, rfl⟩
+  simpa only [Function.comp_def, Nat.cast_sum] using
+    hcast.comp (iIndepFun.hasLaw_sum_bernoulli hindep hX)
+
 /-- On the product of finitely many Bernoulli laws `Ber(p)` on `ℕ`, the sum of the coordinates has
 the binomial law `Bin(n, p)`, with as many trials as the index type has elements. -/
 theorem hasLaw_sum_pi_bernoulliMeasure {ι : Type*} [Fintype ι] (p : unitInterval) :
@@ -374,13 +388,12 @@ theorem integral_mul_natCast_add_const_binomial (n : ℕ) (p : unitInterval) (c 
 theorem variance_id_map_cast_binomial (n : ℕ) (p : unitInterval) :
     Var[id; Bin(ℝ, n, p)] = (p : ℝ) * (1 - p) * n := by
   let μ : Fin n → Measure ℕ := fun _ ↦ Ber((1 : ℕ), 0, p)
-  have hsum : HasLaw (fun ω : Fin n → ℕ ↦ ∑ i, ω i) Bin(n, p) (Measure.pi μ) := by
-    simpa only [Fintype.card_fin] using hasLaw_sum_pi_bernoulliMeasure (ι := Fin n) p
-  have hcast : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, n, p) Bin(n, p) :=
-    ⟨Measurable.of_discrete.aemeasurable, rfl⟩
   have hsumCast : HasLaw (∑ i : Fin n, fun ω : Fin n → ℕ ↦ (ω i : ℝ))
       Bin(ℝ, n, p) (Measure.pi μ) := by
-    simpa only [Function.comp_def, Nat.cast_sum, Finset.sum_fn] using hcast.comp hsum
+    simpa only [Fintype.card_fin, Finset.sum_fn] using
+      iIndepFun.hasLaw_sum_natCast_bernoulli (R := ℝ)
+        (iIndepFun_pi (X := fun _ (k : ℕ) ↦ k) fun _ ↦ aemeasurable_id)
+        fun i ↦ (measurePreserving_eval μ i).hasLaw
   have hber : HasLaw (Nat.cast : ℕ → ℝ) Ber((1 : ℝ), 0, p) Ber((1 : ℕ), 0, p) :=
     ⟨Measurable.of_discrete.aemeasurable, by simp [map_bernoulliMeasure]⟩
   have hmem : MemLp (Nat.cast : ℕ → ℝ) 2 Ber((1 : ℕ), 0, p) :=

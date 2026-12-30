@@ -293,16 +293,6 @@ example : wassersteinEDist 1 ((cauchyMeasure 0 1).map id) (gaussianReal 0 1) = �
   (condExp_eq_and_wassersteinEDist_eq_top_of_not_integrable measurable_id
     (not_integrable_id_cauchyMeasure 0 one_ne_zero)).2.2
 
-/-- The number of heads in four independent fair tosses has the law `Bin(4, 1/2)` on `ℝ`. -/
-private lemma hasLaw_sum_natCast {B : Fin 4 → Ω → ℕ} (hindep : iIndepFun B P)
-    (hB : ∀ i, HasLaw (B i) Ber((1 : ℕ), 0, unitInterval.half) P) :
-    HasLaw (fun ω ↦ ∑ i, (B i ω : ℝ)) Bin(ℝ, 4, unitInterval.half) P := by
-  have h1 : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, 4, unitInterval.half) Bin(4, unitInterval.half) :=
-    ⟨Measurable.of_discrete.aemeasurable, rfl⟩
-  have h2 : HasLaw (fun ω ↦ ∑ i, B i ω) Bin(4, unitInterval.half) P := by
-    simpa only [Fintype.card_fin] using iIndepFun.hasLaw_sum_bernoulli hindep hB
-  simpa only [Function.comp_def, Nat.cast_sum] using h1.comp h2
-
 /-- If `-X` is the number of heads in four fair coin tosses, then no number `c ≤ 0` bounds the
 distance from the law of `X + 2` to the standard normal law. -/
 private lemma not_wassersteinEDist_le_of_nonpos {X : Ω → ℝ}
@@ -348,7 +338,7 @@ theorem not_wassersteinEDist_le_neg_sizeBias {B : Fin 4 → Ω → ℕ} (hindep 
     (hasLaw_natCast_bernoulliMeasure _).comp (hB i)
   have hBm' (i : Fin 4) : Measurable fun ω ↦ (B i ω : ℝ) := measurable_from_nat.comp (hBm i)
   have hS : HasLaw (fun z : Ω × Fin 4 ↦ ∑ i, (B i z.1 : ℝ)) Bin(ℝ, 4, unitInterval.half) Q :=
-    (hasLaw_sum_natCast hindep hB).comp measurePreserving_fst.hasLaw
+    (iIndepFun.hasLaw_sum_natCast_bernoulli hindep hB).comp measurePreserving_fst.hasLaw
   have hsum : ∫ z, ∑ i, (B i z.1 : ℝ) ∂Q = 2 := by
     rw [integral_of_hasLaw_binomial hS]
     norm_num
