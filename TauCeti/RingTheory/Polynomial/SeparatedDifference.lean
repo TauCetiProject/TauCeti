@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.MvPolynomial.DividedDifference
 import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Algebra.Polynomial.Eval.Coeff
+import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.Data.Fin.VecNotation
 
@@ -139,13 +140,31 @@ theorem separatedDifference_X_pow (n : ℕ) :
       ∑ j ∈ Finset.range n, MvPolynomial.X 0 ^ j * MvPolynomial.X 1 ^ (n - 1 - j) := by
   simpa [← C_mul_X_pow_eq_monomial] using separatedDifference_monomial n (1 : R)
 
-/-- The separated difference commutes with scalar multiplication. -/
+/-- The coefficient of `xⁱ yʲ` in the separated difference is the coefficient of `Xⁱ⁺ʲ⁺¹` in `f`. -/
 @[simp]
-theorem separatedDifference_smul {T : Type*} [SMulZeroClass T R] [IsScalarTower T R R]
-    (a : T) (f : R[X]) :
+theorem coeff_separatedDifference (f : R[X]) (m : Fin 2 →₀ ℕ) :
+    (separatedDifference f).coeff m = f.coeff (m 0 + m 1 + 1) := by
+  induction f using Polynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq]
+  | monomial n a =>
+    rw [separatedDifference_monomial, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_sum,
+      coeff_monomial, Finsupp.single_apply]
+    have h (j : ℕ) :
+        (MvPolynomial.X 0 ^ j * MvPolynomial.X 1 ^ (n - 1 - j) :
+          MvPolynomial (Fin 2) R).coeff m =
+          if j = m 0 then (if n - 1 - m 0 = m 1 then 1 else 0) else 0 := by
+      by_cases hj : j = m 0 <;>
+        simpa [Fin.prod_univ_two, Fin.forall_fin_two, hj] using
+          MvPolynomial.coeff_prod_univ_X_pow (A := R) ![j, n - 1 - j] m
+    simp only [h, Finset.sum_ite_eq', Finset.mem_range]
+    split_ifs <;> first | omega | simp
+
+/-- The separated difference commutes with any zero-preserving action on coefficients. -/
+@[simp]
+theorem separatedDifference_smul {T : Type*} [SMulZeroClass T R] (a : T) (f : R[X]) :
     separatedDifference (a • f) = a • separatedDifference f := by
-  rw [← smul_one_smul R a f, ← smul_one_smul R a (separatedDifference f)]
-  simp only [separatedDifference_eq_aeval_firstDividedDifference, map_smul]
+  ext m
+  simp only [AddMonoidAlgebra.coeff_smul_apply, coeff_separatedDifference]
 
 /-- The separated difference commutes with finite sums. -/
 @[simp]
