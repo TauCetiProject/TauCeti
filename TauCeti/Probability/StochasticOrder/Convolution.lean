@@ -157,8 +157,8 @@ theorem LikelihoodRatioLE.conv_withDensity [IsFiniteMeasure μ] [IsFiniteMeasure
     (hlc : LogConcave k) (hρ : ρ = volume.withDensity k) :
     LikelihoodRatioLE (μ ∗ ρ) (ν ∗ ρ) := by
   have hk := hlc.measurable
-  have hμρ := conv_withDensity_eq_withDensity_lintegral (μ := volume) μ hk
-  have hνρ := conv_withDensity_eq_withDensity_lintegral (μ := volume) ν hk
+  have hμρ := conv_withDensity_eq_withDensity_lintegral (μ := volume) μ hk.aemeasurable
+  have hνρ := conv_withDensity_eq_withDensity_lintegral (μ := volume) ν hk.aemeasurable
   subst hρ
   have : IsFiniteMeasure (volume.withDensity fun x ↦ ∫⁻ y, k (x - y) ∂μ) := hμρ ▸ inferInstance
   have : IsFiniteMeasure (volume.withDensity fun x ↦ ∫⁻ y, k (x - y) ∂ν) := hνρ ▸ inferInstance

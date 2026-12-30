@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
-import TauCeti.Statistics.Bayes.Gaussian.Density
+import TauCeti.Statistics.Bayes.Gaussian.Noise
 import TauCeti.Statistics.Bayes.LinearGaussian.Posterior
 
 /-!
@@ -66,7 +66,6 @@ private theorem continuous_lintegral_multivariateGaussianPDF (A : Matrix κ ι �
     (μ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ] :
     Continuous fun y ↦ ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ y ∂μ := by
   have hA : Continuous A.toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
-  have hΓ' : Continuous (Γ⁻¹).toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
   -- The density is bounded by its value at the mean, uniformly in `u` and `y`.
   have hle (y : EuclideanSpace ℝ κ) (u : EuclideanSpace ℝ ι) :
       ‖multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y‖ ≤
@@ -75,10 +74,10 @@ private theorem continuous_lintegral_multivariateGaussianPDF (A : Matrix κ ι �
     simpa [multivariateGaussianPDFReal_def 0] using
       multivariateGaussianPDFReal_le hΓ.posSemidef (A.toEuclideanLin u) y
   have hmeas (y : EuclideanSpace ℝ κ) : AEStronglyMeasurable
-      (fun u ↦ multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y) μ := by
-    simp only [multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential Γ A.toEuclideanLin,
-      gaussianPotential_def]
-    exact Continuous.aestronglyMeasurable (by fun_prop)
+      (fun u ↦ multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y) μ :=
+    (measurable_uncurry_multivariateGaussianPDFReal.comp
+      (hA.measurable.prodMk ((measurable_const (a := Γ)).prodMk (measurable_const (a := y)))))
+      |>.aestronglyMeasurable
   have hreal (y : EuclideanSpace ℝ κ) :
       ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ y ∂μ =
         ENNReal.ofReal (∫ u, multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y ∂μ) := by
@@ -97,15 +96,14 @@ theorem _root_.Matrix.lintegral_multivariateGaussianPDF_linearGaussian (A : Matr
     ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ y ∂multivariateGaussian m₀ C =
       multivariateGaussianPDF (A.toEuclideanLin m₀) (innovationCov A Γ C) y := by
   have hA : Continuous A.toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
-  have hΓ' : Continuous (Γ⁻¹).toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
   have hS : (innovationCov A Γ C).PosDef := hC.posDef_innovationCov hΓ A
   have hm : AEMeasurable (Function.uncurry fun u y ↦
       multivariateGaussianPDF (A.toEuclideanLin u) Γ y)
       ((multivariateGaussian m₀ C).prod volume) := by
-    simp only [Function.uncurry_def, multivariateGaussianPDF_def,
-      multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential Γ A.toEuclideanLin,
-      gaussianPotential_def]
-    fun_prop
+    simp only [Function.uncurry_def, multivariateGaussianPDF_def]
+    exact (measurable_uncurry_multivariateGaussianPDFReal.comp
+      ((hA.measurable.comp measurable_fst).prodMk
+        ((measurable_const (a := Γ)).prodMk measurable_snd))).ennreal_ofReal.aemeasurable
   -- Both sides are densities of the law of `A u + η`.
   have hlaw : volume.withDensity (fun z ↦ ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ z
         ∂multivariateGaussian m₀ C) =
@@ -140,29 +138,18 @@ theorem _root_.Matrix.withDensity_multivariateGaussianPDF_linearGaussian (A : Ma
       multivariateGaussianPDF (A.toEuclideanLin m₀) (innovationCov A Γ C) y •
         multivariateGaussian (m₀ + (kalmanGain A Γ C).toEuclideanLin (y - A.toEuclideanLin m₀))
           (measurementUpdate A Γ C) := by
-  set Φ := gaussianPotential Γ A.toEuclideanLin
-  have hΦ : Measurable fun u ↦ Φ u y :=
-    (continuous_gaussianPotential Γ (LinearMap.continuous_of_finiteDimensional _) y).measurable
-  have hm : Measurable (likelihood Φ y) := measurable_likelihood hΦ
-  have hdens (u : EuclideanSpace ℝ ι) : multivariateGaussianPDF (A.toEuclideanLin u) Γ y =
-      ENNReal.ofReal (multivariateGaussianPDFReal 0 Γ 0) * likelihood Φ y u := by
-    simp only [multivariateGaussianPDF_def]
-    rw [multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential Γ A.toEuclideanLin,
-      ENNReal.ofReal_mul (multivariateGaussianPDFReal_nonneg _ _ _), likelihood_def]
-  have hZ : evidence (multivariateGaussian m₀ C) Φ y ≠ 0 :=
-    (evidence_pos (IsProbabilityMeasure.ne_zero _) (measurable_likelihood hΦ).aemeasurable).ne'
-  have hpost := bayesPosterior_linearGaussian A Γ hΓ C hC m₀ y
-  have hZ' : evidence (multivariateGaussian m₀ C) Φ y ≠ ∞ :=
-    (isProbabilityMeasure_bayesPosterior_iff (IsProbabilityMeasure.ne_zero _) hΦ).1
-      (by rw [hpost]; infer_instance)
-  have hwd : (multivariateGaussian m₀ C).withDensity (likelihood Φ y) =
-      evidence (multivariateGaussian m₀ C) Φ y •
-        multivariateGaussian (m₀ + (kalmanGain A Γ C).toEuclideanLin (y - A.toEuclideanLin m₀))
-          (measurementUpdate A Γ C) := by
-    rw [← hpost, bayesPosterior_def, smul_smul, ENNReal.mul_inv_cancel hZ hZ', one_smul]
-  rw [← lintegral_multivariateGaussianPDF_linearGaussian A hΓ hC, lintegral_congr hdens,
-    lintegral_const_mul _ hm, ← evidence_def, ← smul_smul, ← hwd, ← withDensity_smul _ hm]
-  exact congrArg _ (funext hdens)
+  have hw := likelihood_gaussianPotential hΓ.det_pos A.toEuclideanLin y
+  have hshift (u : EuclideanSpace ℝ ι) :
+      multivariateGaussianPDF 0 Γ (y - A.toEuclideanLin u) =
+        multivariateGaussianPDF (A.toEuclideanLin u) Γ y := by
+    simp only [multivariateGaussianPDF_def, multivariateGaussianPDFReal_def, sub_zero]
+  simp only [hshift] at hw
+  have hS := hC.posDef_innovationCov hΓ A
+  rw [← bayesPosterior_linearGaussian A Γ hΓ C hC m₀ y,
+    bayesPosterior_eq_smul_withDensity_of_likelihood_eq (ae_of_all _ hw),
+    lintegral_multivariateGaussianPDF_linearGaussian A hΓ hC, smul_smul,
+    ENNReal.mul_inv_cancel (multivariateGaussianPDF_pos hS.det_pos _ _).ne'
+      (multivariateGaussianPDF_ne_top _ _ _), one_smul]
 
 /-- **Bayes' formula for one real observation.** Let `u ∼ N(m₀, C)`, with `C` positive semidefinite,
 possibly singular, and observe `⟪x, u⟫` with independent noise `N(0, v)`, `v ≠ 0`. The prior

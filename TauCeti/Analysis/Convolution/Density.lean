@@ -98,10 +98,10 @@ theorem _root_.Measurable.lintegral_sub_left {E : Type*} [MeasurableSpace E] [Su
 measure with density `x ↦ ∫⁻ y, k (x - y) ∂ν` with respect to `μ`; `ν` need not have a density.
 This is `Measure.map_add_prod_withDensity` with the identity map. -/
 theorem conv_withDensity_eq_withDensity_lintegral (ν : Measure G) [SFinite ν] {k : G → ℝ≥0∞}
-    (hk : Measurable k) :
+    (hk : AEMeasurable k μ) :
     ν ∗ μ.withDensity k = μ.withDensity fun x ↦ ∫⁻ y, k (x - y) ∂ν := by
   simpa only [Measure.conv, id_eq, add_comm] using
-    Measure.map_add_prod_withDensity ν aemeasurable_id (hk.aemeasurable (μ := μ))
+    Measure.map_add_prod_withDensity ν aemeasurable_id hk
 
 /-- **The continuous density of a weighted sum with an independent variable.** Let `μ` be a
 σ-finite translation-invariant measure that is positive on nonempty open sets. Let `ξ` have the
@@ -142,7 +142,7 @@ theorem lintegral_mul_sub_eq_of_continuous {𝓧 E : Type*} [MeasurableSpace �
   have hs1 : Measurable (s.indicator (1 : E → ℝ≥0∞)) := measurable_one.indicator hs
   calc μ.withDensity (fun u ↦ ∫⁻ y, w y * p (u - g y) ∂ν) s
       = ((ν.withDensity w).map g ∗ μ.withDensity p) s := by
-        rw [hF, conv_withDensity_eq_withDensity_lintegral _ hp.measurable]
+        rw [hF, conv_withDensity_eq_withDensity_lintegral _ hp.measurable.aemeasurable]
     _ = ∫⁻ x, ∫⁻ z, s.indicator 1 (x + z) ∂μ.withDensity p ∂(ν.withDensity w).map g := by
         rw [← lintegral_indicator_one hs, Measure.lintegral_conv hs1]
     _ = ∫⁻ y, w y * ∫⁻ z, s.indicator 1 (g y + z) ∂μ.withDensity p ∂ν := by

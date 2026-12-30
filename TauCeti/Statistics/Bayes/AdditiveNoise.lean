@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Statistics.Bayes.Posterior.Kernel
-import TauCeti.MeasureTheory.Measure.Mixture.Basic
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Prod.SkewTranslation
 import TauCeti.MeasureTheory.Group.Prod.Translation
@@ -17,9 +16,9 @@ import TauCeti.Probability.Kernel.Randomization
 /-!
 # Bayes' theorem for additive noise
 
-Consider `y = G u + η` under the product measure `μ₀.prod (ν.withDensity ρ)`, with a measurable
-observation map `G : X → E` into an additive commutative group and a right-invariant s-finite
-measure `ν` on `E`. Assume measurable subtraction and a `ν`-a.e. measurable noise weight `ρ`.
+Consider `y = G u + η` under the product measure `μ₀.prod (ν.withDensity ρ)`, with a prior-a.e.
+measurable observation map `G : X → E` into an additive commutative group and a right-invariant
+s-finite measure `ν` on `E`. Assume measurable subtraction and `ν`-a.e. measurable noise weight `ρ`.
 For probability factors, `u` and `η` are independent.
 Suppose the potential `Φ` matches the noise model:
 `exp(-Φ(u; y)) = c(y) ρ(y - G u)` for each `y` and almost every `u`. The factor `c(y)` is positive
@@ -109,8 +108,8 @@ theorem setLIntegral_bayesPosterior_of_likelihood_eq [SFinite μ₀] (hG : AEMea
 end AdditiveNoise
 
 /-- **Bayes' theorem for additive noise.** Consider `y = G u + η` under
-`μ₀.prod (ν.withDensity ρ)`, where `G` and `ρ` are measurable and `ρ` has finite integral with
-respect to a right-invariant s-finite measure `ν`.
+`μ₀.prod (ν.withDensity ρ)`, where `G` is prior-a.e. measurable and `ρ` is measurable with finite
+integral with respect to a right-invariant s-finite measure `ν`.
 Suppose `exp(-Φ(u; y)) = c(y) ρ(y - G u)` for each `y` and almost every
 `u`. For a nonzero finite prior, the evidence is
 positive for every `y` and finite for `ν`-almost every `y`, and for every `y` when `ρ` is bounded;
@@ -118,7 +117,7 @@ the law of `y` has density `∫ ρ(y - G u) dμ₀(u)` with respect to `ν`; and
 disintegrates the joint law of `(u, y)`. -/
 theorem bayes_additiveNoise {X E : Type*} [MeasurableSpace X] [MeasurableSpace E] [AddCommGroup E]
     [MeasurableSub₂ E] {ν : Measure E} [SFinite ν] [ν.IsAddRightInvariant]
-    (μ₀ : Measure X) [IsFiniteMeasure μ₀] [NeZero μ₀] (G : X → E) (hG : Measurable G)
+    (μ₀ : Measure X) [IsFiniteMeasure μ₀] [NeZero μ₀] (G : X → E) (hG : AEMeasurable G μ₀)
     (ρ : E → ℝ≥0∞) (hρ : Measurable ρ) (hρ₁ : ∫⁻ z, ρ z ∂ν ≠ ∞) (Φ : X → E → ℝ)
     (c : E → ℝ≥0∞) (hΦρ : ∀ y, ∀ᵐ u ∂μ₀, likelihood Φ y u = c y * ρ (y - G u)) :
     (∀ y, 0 < evidence μ₀ Φ y) ∧
@@ -132,17 +131,20 @@ theorem bayes_additiveNoise {X E : Type*} [MeasurableSpace X] [MeasurableSpace E
           ∫⁻ y in B, bayesPosterior μ₀ Φ y A
             ∂((μ₀.prod (ν.withDensity ρ)).map (fun p ↦ G p.1 + p.2)) :=
   ⟨fun y ↦ evidence_pos (NeZero.ne μ₀)
-      (((hρ.comp (measurable_const.sub hG)).aemeasurable.const_mul (c y)).congr
+      (((hρ.comp_aemeasurable (aemeasurable_const.sub hG)).const_mul (c y)).congr
         (Filter.EventuallyEq.symm (hΦρ y))),
-    ae_evidence_ne_top_of_likelihood_eq hG.aemeasurable hρ.aemeasurable hρ₁ (ae_of_all _ hΦρ),
+    ae_evidence_ne_top_of_likelihood_eq hG hρ.aemeasurable hρ₁ (ae_of_all _ hΦρ),
     fun ⟨_, hM⟩ y ↦ evidence_ne_top_of_likelihood_eq (hΦρ y) ENNReal.coe_ne_top
       (ae_of_all _ fun _ ↦ hM _),
-    by simp_rw [add_comm (G _)]; exact map_add_prod_withDensity μ₀ hG.aemeasurable hρ.aemeasurable,
+    by simp_rw [add_comm (G _)]; exact map_add_prod_withDensity μ₀ hG hρ.aemeasurable,
     fun A B ↦ ⟨measurable_bayesPosterior_apply_of_likelihood_eq
-      (w := fun p ↦ ρ (p.2 - G p.1)) (hρ.comp (measurable_snd.sub (hG.comp measurable_fst)))
-      hΦρ A,
-      (setLIntegral_bayesPosterior_of_likelihood_eq hG.aemeasurable
-        hρ.aemeasurable (ae_lintegral_sub_ne_top hG.aemeasurable hρ.aemeasurable hρ₁)
+      (w := fun p ↦ ρ (p.2 - hG.mk G p.1)) (c := c)
+      (hρ.comp (measurable_snd.sub (hG.measurable_mk.comp measurable_fst)))
+      (fun y ↦ by
+        filter_upwards [hΦρ y, hG.ae_eq_mk] with u hu heq
+        simpa only [heq] using hu) A,
+      (setLIntegral_bayesPosterior_of_likelihood_eq hG
+        hρ.aemeasurable (ae_lintegral_sub_ne_top hG hρ.aemeasurable hρ₁)
         (ae_of_all _ hΦρ) A B).symm⟩⟩
 
 section StandardBorel
@@ -176,10 +178,8 @@ theorem bayesPosterior_ae_eq_posterior_additiveNoise (hG : Measurable G) (hρ : 
     unfold κ
     rw [Kernel.map_id_prod_const_apply _ _ hm u]
     simp only [add_comm (G u), map_add_right_withDensity, ℓ]
-  have hdata : κ ∘ₘ μ₀ = (μ₀.prod (ν.withDensity ρ)).map (fun p ↦ G p.1 + p.2) := by
-    simp_rw [add_comm (G _)]
-    rw [map_add_prod_withDensity μ₀ hG.aemeasurable hρ]
-    exact Measure.bind_eq_withDensity_of_ae_eq μ₀ ν hℓ hκ
+  have hdata : κ ∘ₘ μ₀ = (μ₀.prod (ν.withDensity ρ)).map (fun p ↦ G p.1 + p.2) :=
+    Kernel.map_id_prod_const_comp μ₀ _ hm
   rw [← hdata] at hΦρ ⊢
   exact bayesPosterior_ae_eq_posterior_of_likelihood_eq hℓ hκ hΦρ
 
@@ -212,8 +212,8 @@ theorem bayesPosterior_ae_eq_condDistrib_additiveNoise (hG : AEMeasurable G μ�
       (μ₀ ⊗ₘ κ).map Prod.swap := by
     rw [← hjoint, map_map measurable_swap (measurable_fst.prodMk hm)]
     simp only [Function.comp_def, Prod.swap_prod_mk]
-  have hdata : κ ∘ₘ μ₀ = (μ₀.prod (ν.withDensity ρ)).map (fun p ↦ F p.1 + p.2) := by
-    rw [← Measure.snd_compProd, ← hjoint, Measure.snd_map_prodMk measurable_fst hm]
+  have hdata : κ ∘ₘ μ₀ = (μ₀.prod (ν.withDensity ρ)).map (fun p ↦ F p.1 + p.2) :=
+    Kernel.map_id_prod_const_comp μ₀ _ hm
   refine Filter.EventuallyEq.trans (g := posterior κ μ₀) ?_
     (condDistrib_ae_eq_of_measure_eq_compProd hm.aemeasurable measurable_fst.aemeasurable
       (by rw [hswap, ← compProd_posterior_eq_map_swap, hdata])).symm
