@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Unipotent.Padic
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Unipotent
 public import TauCeti.RepresentationTheory.Langlands.LHom.ConjClass
 
 /-!
-# L-homomorphisms that are not admissible
+# L-homomorphisms of unipotent cocycles
 
 Let `W` act trivially on an affine group `G`, let `𝔾ₐ → G` be a closed immersion and let `ν` be a
 continuous homomorphism from `W` to the additive group of `E`. The crossed cocycle
@@ -22,7 +22,8 @@ For the Weil group of a number field one can take for `ν` the logarithm of the 
 Frobenius element is not `1`, so no class over a Frobenius element has a semisimple image. This is
 why Langlands' principle of functoriality is formulated for admissible L-homomorphisms only. For the
 absolute Galois group and complex coefficients every `ν` is zero, but for `p`-adic coefficients
-there is a nonzero `ν`, the logarithm of the cyclotomic character.
+there is a nonzero `ν`, the logarithm of the cyclotomic character: see
+`TauCeti.Langlands.LHom.exists_not_isAdmissible_padic`.
 
 ## Main results
 
@@ -30,8 +31,6 @@ there is a nonzero `ν`, the logarithm of the cyclotomic character.
   with semisimple image are those over the `w` with `ν w = 0`.
 * `TauCeti.Langlands.LHom.isAdmissible_ofCocycle_unipotentCocycle_iff`: the L-homomorphism is
   admissible exactly for `ν = 0`.
-* `TauCeti.Langlands.LHom.exists_not_isAdmissible_padic`: an L-homomorphism over the absolute Galois
-  group of `ℚ_p` with coefficients in `ℚ_p` that is not admissible.
 
 ## References
 
@@ -64,24 +63,13 @@ theorem isSemisimple_mapConjClass_ofCocycle_unipotentCocycle_iff (c : LGroup.Con
   rw [mapConjClass_ofCocycle, LGroup.ConjClass.isSemisimple_mk,
     LGroup.isSemisimple_unipotentCocycle_iff hτ hφ]
 
-/-- **L-homomorphisms with unipotent values are not admissible.** The L-homomorphism of `ν` and a
-closed immersion `𝔾ₐ → G` is admissible exactly when `ν` is trivial. -/
+/-- **The L-homomorphism of a unipotent cocycle is admissible only for trivial `ν`.** The
+L-homomorphism of `ν` and a closed immersion `𝔾ₐ → G` is admissible exactly when `ν` is trivial. -/
 theorem isAdmissible_ofCocycle_unipotentCocycle_iff [CharZero E] :
     (ofCocycle σ _ (LGroup.continuous_unipotentCocycle hτ φ hν)).IsAdmissible ↔ ν = 1 := by
   simp only [isAdmissible_iff, pointHom_inr, ofCocycle_cocycle,
     LGroup.isSemisimple_unipotentCocycle_iff hτ hφ, MonoidHom.ext_iff, one_apply]
 
 end Unipotent
-
-/-- **L-homomorphisms over a Galois group with `p`-adic coefficients need not be admissible.** Let
-the absolute Galois group of `ℚ_p` act trivially on `GL₂`. For every source there is an
-L-homomorphism to the L-group of `GL₂` with coefficients in `ℚ_p` that is not admissible. -/
-theorem exists_not_isAdmissible_padic (p : ℕ) [Fact p.Prime] {A : _root_.CommHopfAlgCat ℚ_[p]}
-    (σ : Field.absoluteGaloisGroup ℚ_[p] →* Aut A)
-    {τ : Field.absoluteGaloisGroup ℚ_[p] →* Aut (GeneralLinear.coordinateHopfAlgebra ℚ_[p] 2)}
-    [Finite τ.range] (hτ : τ = 1) : ∃ φ : LHom σ τ, ¬ φ.IsAdmissible := by
-  obtain ⟨a, ha, w, hw⟩ := LGroup.exists_continuous_not_isSemisimple_padic p hτ
-  refine ⟨ofCocycle σ a ha, fun h ↦ hw ?_⟩
-  simpa only [pointHom_inr, ofCocycle_cocycle] using h.isSemisimple_pointHom_inr w
 
 end TauCeti.Langlands.LHom
