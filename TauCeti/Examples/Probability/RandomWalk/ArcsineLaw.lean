@@ -90,19 +90,21 @@ example (h : IsSimpleRandomWalk P ξ) : P {ω | lastZero ξ 14 ω ≤ 7} = 1 / 2
   have heven (k : ℕ) (hk : k ≤ 7) : P {ω | lastZero ξ 14 ω = 2 * k} =
       k.centralBinom / 4 ^ k * ((7 - k).centralBinom / 4 ^ (7 - k)) :=
     h.measure_lastZero_eq_centralBinom hk
-  have e0 := heven 0 (by norm_num)
-  have e1 := heven 1 (by norm_num)
-  have e2 := heven 2 (by norm_num)
-  have e3 := heven 3 (by norm_num)
-  have o0 := hodd 0
-  have o1 := hodd 1
-  have o2 := hodd 2
-  have o3 := hodd 3
-  norm_num at e0 e1 e2 e3 o0 o1 o2 o3
   have c : Nat.centralBinom 1 = 2 ∧ Nat.centralBinom 2 = 6 ∧ Nat.centralBinom 3 = 20 ∧
       Nat.centralBinom 4 = 70 ∧ Nat.centralBinom 5 = 252 ∧ Nat.centralBinom 6 = 924 ∧
       Nat.centralBinom 7 = 3432 := by decide
-  simp only [hsum, sum_range_succ, sum_range_zero, e0, e1, e2, e3, o0, o1, o2, o3, c, zero_add,
+  have e0 : P {ω | lastZero ξ 14 ω = 0} = 3432 / 4 ^ 7 := by simpa [c] using heven 0 (by norm_num)
+  have e1 : P {ω | lastZero ξ 14 ω = 2} = 2 / 4 * (924 / 4 ^ 6) := by
+    simpa [c] using heven 1 (by norm_num)
+  have e2 : P {ω | lastZero ξ 14 ω = 4} = 6 / 4 ^ 2 * (252 / 4 ^ 5) := by
+    simpa [c] using heven 2 (by norm_num)
+  have e3 : P {ω | lastZero ξ 14 ω = 6} = 20 / 4 ^ 3 * (70 / 4 ^ 4) := by
+    simpa [c] using heven 3 (by norm_num)
+  have o0 : P {ω | lastZero ξ 14 ω = 1} = 0 := hodd 0
+  have o1 : P {ω | lastZero ξ 14 ω = 3} = 0 := hodd 1
+  have o2 : P {ω | lastZero ξ 14 ω = 5} = 0 := hodd 2
+  have o3 : P {ω | lastZero ξ 14 ω = 7} = 0 := hodd 3
+  simp only [hsum, sum_range_succ, sum_range_zero, e0, e1, e2, e3, o0, o1, o2, o3, zero_add,
     add_zero]
   rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
   repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
