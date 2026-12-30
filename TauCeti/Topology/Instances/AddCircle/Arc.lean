@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Instances.AddCircle.Real
 import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete
 import TauCeti.Algebra.AddCircle
 
 /-!
@@ -85,19 +84,12 @@ theorem _root_.IsClosed.exists_Icc_inside_period_and_subset_image_Ioo {𝕜 : Ty
   obtain ⟨v, hrv, hvp⟩ := exists_between hr.2
   have hu : Icc a u ⊆ S := (Icc_subset_Ico_right hul).trans hlS
   have hv : Icc v (a + p) ⊆ S := (Icc_subset_Ioc_left hrv).trans hrS
-  have hCperiod : C ⊆ ((↑) : 𝕜 → AddCircle p) '' Ioo a (a + p) := by
-    have hcoe : ⇑(AddCircle.openPartialHomeomorphCoe p a) = ((↑) : 𝕜 → AddCircle p) :=
-      funext (AddCircle.openPartialHomeomorphCoe_apply p a)
-    have h := (AddCircle.openPartialHomeomorphCoe p a).image_source_eq_target
-    rw [OpenPartialHomeomorph.coe_toPartialEquiv, hcoe, AddCircle.openPartialHomeomorphCoe_source,
-      AddCircle.openPartialHomeomorphCoe_target] at h
-    rwa [h, subset_compl_singleton_iff]
   have huv : u < v := (hul.trans_le (hl.2.trans hr.1)).trans hrv
   refine ⟨u, v, hau, huv, hvp, ?_⟩
   intro z hz
-  obtain ⟨t, ht, rfl⟩ := hCperiod hz
-  exact ⟨t, ⟨lt_of_not_ge fun h ↦ hu ⟨ht.1.le, h⟩ hz,
-    lt_of_not_ge fun h ↦ hv ⟨h, ht.2.le⟩ hz⟩, rfl⟩
+  obtain ⟨t, ht, rfl⟩ := (AddCircle.coe_image_Icc_eq p a).ge (mem_univ z)
+  exact ⟨t, ⟨lt_of_not_ge fun h ↦ hu ⟨ht.1, h⟩ hz,
+    lt_of_not_ge fun h ↦ hv ⟨h, ht.2⟩ hz⟩, rfl⟩
 
 /-- Let `f` be a closed map from the additive circle of a densely ordered Archimedean additive
 group. If the closure of the preimage of `K` misses a circle parameter, there is an open
