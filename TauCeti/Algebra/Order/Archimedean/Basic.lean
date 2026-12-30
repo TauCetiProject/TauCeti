@@ -425,28 +425,25 @@ theorem le_of_forall_pow_le_succ_mul_pow {S : Type*} [Semiring S] [LinearOrder S
 right inverse `s` can have every power `r ^ m` satisfy a polynomial-degree bound
 `(r ^ m) ^ d ≤ ∑ i < d, (r ^ m) ^ i`. -/
 theorem not_forall_exists_pow_le_sum_range {S : Type*} [Semiring S] [LinearOrder S]
-    [IsOrderedRing S] [ExistsAddOfLE S] [Archimedean S] {r s : S} (hr : 1 < r)
-    (hrs : r * s = 1) (hpoly : ∀ m : ℕ, ∃ d : ℕ, (r ^ m) ^ d ≤ ∑ i ∈ Finset.range d, (r ^ m) ^ i) :
-    False := by
-  let : PosMulReflectLT S := PosMulMono.toPosMulReflectLT
+    [IsOrderedRing S] [ExistsAddOfLE S] [Archimedean S] {r s : S} (hr : 1 < r) (hrs : r * s = 1) :
+    ¬ ∀ m : ℕ, ∃ d : ℕ, (r ^ m) ^ d ≤ ∑ i ∈ Finset.range d, (r ^ m) ^ i := by
+  intro hpoly
   have : Nontrivial S := ⟨⟨1, r, hr.ne⟩⟩
-  have hs0 : 0 ≤ s := (pos_of_mul_pos_right (hrs.symm ▸ zero_lt_one) (zero_le_one.trans hr.le)).le
+  -- `1 = 2` would make every multiple of `1` at most `1`, bounding `r` by `1`.
+  have h12 : (1 : S) ≠ 1 + 1 := fun h12 ↦ by
+    have hn1 (n : ℕ) : n • (1 : S) ≤ 1 := by
+      induction n with
+      | zero => simp
+      | succ n ih => rw [succ_nsmul]; exact (add_le_add_left ih 1).trans_eq h12.symm
+    obtain ⟨n, hn⟩ := Archimedean.arch r (zero_lt_one' S)
+    exact hr.not_ge (hn.trans (hn1 n))
   obtain ⟨d, hd, rfl⟩ := exists_pos_add_of_lt' hr
-  have h12 : (1 : S) < 2 := lt_of_le_of_ne one_le_two fun h12 ↦ by
-    have hd2 (n : ℕ) (hn : 1 ≤ n) : n • d = d := Nat.le_induction (by simp)
-      (fun _ _ ih ↦ by rw [succ_nsmul, ih, ← two_mul, ← h12, one_mul]) n hn
-    obtain ⟨n, hn⟩ := Archimedean.arch ((1 + d) * (1 + d)) hd
-    rcases n.eq_zero_or_pos with rfl | hn0
-    · exact (zero_le_one.trans_lt hr).not_ge
-        ((le_mul_of_one_le_left (zero_le_one.trans hr.le) hr.le).trans (by simpa using hn))
-    · have hmul := mul_le_mul_of_nonneg_right
-        ((hd2 n hn0 ▸ hn).trans (le_add_of_nonneg_left zero_le_one)) hs0
-      rw [mul_assoc, hrs, mul_one] at hmul; exact hr.not_ge hmul
   have hbern (m : ℕ) : 1 + m • d ≤ (1 + d) ^ m := by
     simpa only [nsmul_eq_mul] using
       one_add_le_pow_of_two_add_nonneg (add_nonneg zero_le_two hd.le) m
   obtain ⟨m, hm⟩ := Archimedean.arch (2 : S) hd
   set R := (1 + d) ^ m
+  have hR0 : 0 ≤ R := pow_nonneg (zero_le_one.trans hr.le) m
   have hR3 : (3 : S) ≤ R :=
     (show (3 : S) = 1 + 2 by norm_num).le.trans ((add_le_add_right hm 1).trans (hbern m))
   have hgeom (n : ℕ) : 2 * ∑ i ∈ Finset.range n, R ^ i + 1 ≤ R ^ n := by
@@ -457,12 +454,15 @@ theorem not_forall_exists_pow_le_sum_range {S : Type*} [Semiring S] [LinearOrder
       calc 2 * ∑ i ∈ Finset.range n, R ^ i + 1 + 2 * R ^ n
           ≤ 3 * R ^ n := (add_le_add_left ih _).trans_eq (by rw [← one_add_mul]; norm_num)
         _ ≤ R ^ (n + 1) := (pow_succ' R n).symm ▸
-            mul_le_mul_of_nonneg_right hR3 (pow_nonneg (pow_nonneg (zero_le_one.trans hr.le) m) n)
+            mul_le_mul_of_nonneg_right hR3 (pow_nonneg hR0 n)
   obtain ⟨k, hk⟩ := hpoly m
-  have hfin := mul_le_mul_of_nonneg_right
-    ((add_le_add_left (mul_le_mul_of_nonneg_left hk zero_le_two) 1).trans (hgeom k))
-    (pow_nonneg (pow_nonneg hs0 m) k)
-  rw [add_mul, mul_assoc, pow_mul_pow_eq_one k (pow_mul_pow_eq_one m hrs), mul_one, one_mul] at hfin
-  exact h12.not_ge ((le_add_of_nonneg_right (pow_nonneg (pow_nonneg hs0 m) k)).trans hfin)
+  -- `R ^ k` absorbs its own double, and its right inverse turns this into `1 = 2`.
+  have hdouble : R ^ k = R ^ k + R ^ k :=
+    (le_add_of_nonneg_left (pow_nonneg hR0 k)).antisymm <| by
+      rw [← two_mul]
+      exact (mul_le_mul_of_nonneg_left hk zero_le_two).trans
+        ((le_add_of_nonneg_right zero_le_one).trans (hgeom k))
+  have hinv : R ^ k * (s ^ m) ^ k = 1 := pow_mul_pow_eq_one k (pow_mul_pow_eq_one m hrs)
+  exact h12 (by simpa only [add_mul, hinv] using congrArg (· * (s ^ m) ^ k) hdouble)
 
 end TauCeti

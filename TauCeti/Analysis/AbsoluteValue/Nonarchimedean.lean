@@ -36,12 +36,12 @@ an absolute value is bounded on `ℤ`, hence nonarchimedean and bounded by `1` o
 integers, and it is a real power, with exponent the inverse of a local degree, of the absolute
 value of a finite place of the extension.
 
-* For absolute values with values in an Archimedean linearly ordered strictly ordered semiring
-  with `ExistsAddOfLE`, lying over a nonarchimedean absolute value characterizes being
-  nonarchimedean (`AbsoluteValue.isNonarchimedean_of_liesOver`,
-  `AbsoluteValue.isNonarchimedean_under_of_liesOver`,
-  `AbsoluteValue.isNonarchimedean_iff_of_liesOver`), building on the order-algebraic boundedness
-  criterion `AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast` in
+* For values in an Archimedean linearly ordered strictly ordered semiring with `ExistsAddOfLE`, an
+  absolute value on a commutative semiring lying over another is nonarchimedean if and only if the
+  base absolute value is (`AbsoluteValue.isNonarchimedean_iff_of_liesOver`, with implications
+  `AbsoluteValue.isNonarchimedean_of_liesOver` and
+  `AbsoluteValue.isNonarchimedean_under_of_liesOver`). This rests on the boundedness criterion
+  `AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast` of
   `TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean`. Being nonarchimedean is also preserved by
   equivalence (`AbsoluteValue.IsEquiv.isNonarchimedean_iff`).
 * `IsNonarchimedean.isUltrametricDist_withAbs`: equipping a ring with a nonarchimedean real
@@ -139,11 +139,8 @@ nonarchimedean. -/
 theorem isNonarchimedean_of_liesOver {K : Type*} [CommSemiring K] [Algebra K F] [FaithfulSMul K F]
     {u : AbsoluteValue K S} [v.LiesOver u] (hu : IsNonarchimedean u) : IsNonarchimedean v := by
   refine isNonarchimedean_iff_bddAbove_range_natCast.mpr ?_
-  have heq : (Set.range fun n : ℕ ↦ v n) = Set.range fun n : ℕ ↦ u n := by
-    congr 1
-    ext n
-    rw [← map_natCast (algebraMap K F), LiesOver.apply_algebraMap u]
-  exact heq ▸ bddAbove_range_natCast_of_isNonarchimedean hu
+  simpa only [← map_natCast (algebraMap K F), LiesOver.apply_algebraMap u] using
+    bddAbove_range_natCast_of_isNonarchimedean hu
 
 /-- An absolute value on a commutative semiring, with values in an Archimedean linearly ordered
 strictly ordered semiring with `ExistsAddOfLE`, lying over an absolute value `u` is nonarchimedean
@@ -269,7 +266,7 @@ theorem isNontrivial_iff_of_liesOver {K L S : Type*} [CommRing K] [Ring L] [Alge
     w.IsNontrivial ↔ u.IsNontrivial := by
   refine ⟨fun ⟨x₀, hx₀, hx₀1⟩ ↦ ?_, isNontrivial_of_liesOver⟩
   by_contra hu
-  let : PosMulReflectLT S := PosMulMono.toPosMulReflectLT
+  have : PosMulReflectLT S := PosMulMono.toPosMulReflectLT
   have hu_le (k : K) : u k ≤ 1 := by
     rcases eq_or_ne k 0 with rfl | hk
     · simp
