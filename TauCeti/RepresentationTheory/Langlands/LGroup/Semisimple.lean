@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.Algebra.Group.Subgroup.FiniteRange
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
@@ -41,7 +42,9 @@ the image of `w` is nonzero in `K` if `(g, w)` is semisimple
 another finite form and the results on homomorphisms to another L-group assume that the order of the
 image of `w` in the finite group concerned is nonzero in `K`. This holds automatically in
 characteristic zero. If the order of `σ(W)` is nonzero in `K`, then this holds for
-the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_iff`.
+the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_iff`. Restriction of
+the action along a homomorphism `W → W'` (`isSemisimple_map_id_left_iff`) needs no such assumption,
+because semisimplicity on either side implies it.
 
 ## Main definitions
 
@@ -71,6 +74,8 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
   `TauCeti.Langlands.LGroup.isSemisimple_map_iff_of_surjective`: homomorphisms of L-groups preserve
   semisimple elements, and closed immersions detect them, if `K` is perfect and `f w` acts on `G'`
   with order nonzero in `K`.
+* `TauCeti.Langlands.LGroup.isSemisimple_map_id_left_iff`: restriction of the action along a
+  homomorphism `W → W'` preserves and detects semisimple elements, if `K` is perfect.
 * `TauCeti.Langlands.LGroup.IsSemisimple.natCast_orderOf_apply_right_ne_zero`: if `(g, w)` is
   semisimple, then `w` acts on `G` with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.mapValue`: change of coefficients preserves semisimple
@@ -399,5 +404,20 @@ theorem isSemisimple_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {x
     isSemisimplePoint_mapDomain_iff_of_surjective _ hφ, isSemisimple_iff_twistedNorm hσ' hσ]
 
 end Map
+
+/-- **Semisimplicity is insensitive to the group that acts.** Let `W` act on `G` through a
+homomorphism `f : W →* W'`, let the action of `W'` have finite image, and let `K` be a perfect field
+of any characteristic. Then an element `(g, w)` of the L-group for `W` is semisimple exactly when
+`(g, f w)` is semisimple in the L-group for `W'`. -/
+@[simp]
+theorem isSemisimple_map_id_left_iff {W' : Type*} [Group W'] {f : W →* W'} {σ' : W' →* Aut H}
+    [Finite σ'.range] (x : LGroup (σ'.comp f) K) :
+    IsSemisimple (map (𝟙 H) f (σ' := σ') (fun _ ↦ by simp) K x) ↔ IsSemisimple x := by
+  have h (hn : (orderOf (σ' (f x.right)) : K) ≠ 0) :=
+    isSemisimple_map_iff_of_surjective (σ' := σ') (φ := 𝟙 H) (fun _ ↦ by simp)
+      Function.surjective_id hn
+  -- Each side implies that the order of the automorphism by which `w` acts is nonzero in `K`.
+  exact ⟨fun hx ↦ (h (by simpa using hx.natCast_orderOf_apply_right_ne_zero)).mp hx,
+    fun hx ↦ (h hx.natCast_orderOf_apply_right_ne_zero).mpr hx⟩
 
 end TauCeti.Langlands.LGroup
