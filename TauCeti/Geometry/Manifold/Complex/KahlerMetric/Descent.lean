@@ -82,14 +82,7 @@ theorem inner_I_smul_of_inner_mfderiv
       h.inner (f x) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x v) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x w) =
         g.inner x v w) (y : N) (v w : F) :
     h.inner y (Complex.I • v) (Complex.I • w) = h.inner y v w := by
-  suffices hJ : ∀ v w : TangentSpace 𝓘(ℝ, F) y,
-      h.inner y (SmoothAlmostComplexStructure.ofComplexManifold F N y v)
-          (SmoothAlmostComplexStructure.ofComplexManifold F N y w) = h.inner y v w by
-    have hvw := hJ v w
-    rw [SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace y v,
-      SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace y w] at hvw
-    -- `hvw` is stated for tangent vectors, and `TangentSpace` is the model space by definition.
-    exact hvw
+  refine (h.forall_inner_ofComplexManifold_iff_forall_inner_I_smul y).1 ?_ v w
   obtain ⟨x, rfl⟩ := hsurj y
   intro v w
   obtain ⟨v, rfl⟩ := hdf x v

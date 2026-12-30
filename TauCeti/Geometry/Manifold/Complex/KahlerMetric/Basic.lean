@@ -96,12 +96,23 @@ variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ Tangen
   (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
 
 omit [FiniteDimensional ℂ E] in
+/-- At a point, a metric is invariant under the almost complex structure of the manifold exactly
+when it is invariant under multiplication by `i`. -/
+theorem forall_inner_ofComplexManifold_iff_forall_inner_I_smul (x : M) :
+    (∀ v w : TangentSpace 𝓘(ℝ, E) x,
+      g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w) ↔
+      ∀ v w : E, g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w := by
+  simp only [ofComplexManifold_apply_tangentSpace]
+  -- The two sides differ only in the type of `v` and `w`, and `TangentSpace` is the model space
+  -- by definition.
+  rfl
+
+omit [FiniteDimensional ℂ E] in
 include hg in
 /-- A Hermitian metric is invariant under the almost complex structure of the manifold. -/
 theorem inner_ofComplexManifold_apply (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
-    g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w := by
-  rw [ofComplexManifold_apply_tangentSpace, ofComplexManifold_apply_tangentSpace]
-  exact hg x v w
+    g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w :=
+  (g.forall_inner_ofComplexManifold_iff_forall_inner_I_smul x).2 (hg x) v w
 
 /-- The fundamental form of a Hermitian metric `g` is the Kähler two-form of the almost complex
 structure of the manifold, once `g` is installed as the Riemannian bundle structure. -/
@@ -238,9 +249,8 @@ theorem isKahlerMetric_iff_exists_isKahler :
   have hJ (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
       g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w :=
     inner_apply_apply_of_inner_eq (J := ofComplexManifold E M) hgσ x v w
-  have hg (x : M) (v w : E) :
-      g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w := by
-    simpa only [ofComplexManifold_apply (E := E)] using hJ x v w
+  have hg (x : M) : ∀ v w : E, g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w :=
+    (g.forall_inner_ofComplexManifold_iff_forall_inner_I_smul x).1 (hJ x)
   -- The fundamental form of `g` is `σ`, hence closed.
   have hσ' : g.fundamentalForm hg = σ :=
     (g.fundamentalForm_eq_kahlerTwoForm hg hJ).trans (kahlerTwoForm_eq_of_inner_eq hgσ)

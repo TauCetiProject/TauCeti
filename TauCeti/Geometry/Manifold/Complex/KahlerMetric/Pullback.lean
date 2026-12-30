@@ -27,8 +27,8 @@ Metrics are transported in the other direction, along surjective holomorphic map
 
 ## Main results
 
-* `Bundle.ContMDiffRiemannianMetric.inner_I_smul_of_inner_mfderiv_comp`: a metric carried by a
-  holomorphic map to a Hermitian metric is Hermitian, pointwise.
+* `MDifferentiableAt.inner_I_smul_of_inner_mfderiv`: a metric carried by a holomorphic map to a
+  Hermitian metric is Hermitian, pointwise.
 * `TauCeti.IsKahlerMetric.comap_of_inner_mfderiv`: a metric carried by a holomorphic map to a
   Kähler metric is Kähler.
 * `Bundle.ContMDiffRiemannianMetric.pullback_inner_I_smul`,
@@ -55,32 +55,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {g : ContMDiffRiemannianMetric 𝓘(ℝ, F) ∞ F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y)}
   {h : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)} {f : N → M}
 
-namespace Bundle.ContMDiffRiemannianMetric
-
 /-- **Hermitian metrics pull back along holomorphic maps.** If `f` is holomorphic at `y`, its
 differential at `y` carries the inner product of `g` at `y` to that of `h` at `f y`, and `h` is
 Hermitian at `f y`, then `g` is Hermitian at `y`. -/
-theorem inner_I_smul_of_inner_mfderiv_comp {y : N} (hfd : MDifferentiableAt 𝓘(ℂ, F) 𝓘(ℂ, E) f y)
+theorem MDifferentiableAt.inner_I_smul_of_inner_mfderiv {y : N}
+    (hfd : MDifferentiableAt 𝓘(ℂ, F) 𝓘(ℂ, E) f y)
     (hh : ∀ v w : E, h.inner (f y) (Complex.I • v) (Complex.I • w) = h.inner (f y) v w)
     (hinner : ∀ v w : TangentSpace 𝓘(ℝ, F) y,
       h.inner (f y) (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f y v) (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f y w) =
         g.inner y v w) (v w : F) :
     g.inner y (Complex.I • v) (Complex.I • w) = g.inner y v w := by
-  suffices hJ : ∀ v w : TangentSpace 𝓘(ℝ, F) y,
-      g.inner y (SmoothAlmostComplexStructure.ofComplexManifold F N y v)
-          (SmoothAlmostComplexStructure.ofComplexManifold F N y w) = g.inner y v w by
-    have hvw := hJ v w
-    rw [SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace y v,
-      SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace y w] at hvw
-    -- `hvw` is stated for tangent vectors, and `TangentSpace` is the model space by definition.
-    exact hvw
-  intro v w
-  rw [← hinner, ← hinner, hfd.mfderiv_ofComplexManifold_apply, hfd.mfderiv_ofComplexManifold_apply,
-    SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace,
-    SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace]
-  exact hh _ _
-
-end Bundle.ContMDiffRiemannianMetric
+  refine (g.forall_inner_ofComplexManifold_iff_forall_inner_I_smul y).1 (fun v w ↦ ?_) v w
+  rw [← hinner, ← hinner, hfd.mfderiv_ofComplexManifold_apply, hfd.mfderiv_ofComplexManifold_apply]
+  exact (h.forall_inner_ofComplexManifold_iff_forall_inner_I_smul (f y)).2 hh _ _
 
 /-- **Kähler metrics pull back along holomorphic maps.** If the differentials of a holomorphic
 map `f` carry the inner products of `g` to those of a Kähler metric `h`, then `g` is a Kähler
@@ -91,8 +78,7 @@ theorem TauCeti.IsKahlerMetric.comap_of_inner_mfderiv [FiniteDimensional ℂ E]
       h.inner (f y) (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f y v) (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f y w) =
         g.inner y v w) :
     IsKahlerMetric g :=
-  have hg y := ContMDiffRiemannianMetric.inner_I_smul_of_inner_mfderiv_comp (hfd y)
-    (hK.inner_I_smul (f y)) (hinner y)
+  have hg y := (hfd y).inner_I_smul_of_inner_mfderiv (hK.inner_I_smul (f y)) (hinner y)
   { inner_I_smul := hg
     isClosed_fundamentalForm := by
       rw [← g.mpullback_fundamentalForm hg h hK.inner_I_smul hfd.contMDiff_real hfd hinner]
@@ -109,7 +95,7 @@ theorem Bundle.ContMDiffRiemannianMetric.pullback_inner_I_smul [CompleteSpace E]
     (hinj : ∀ y, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f y)) (y : N) (v w : F) :
     (h.pullback f hfd.contMDiff_real hinj).inner y (Complex.I • v) (Complex.I • w) =
       (h.pullback f hfd.contMDiff_real hinj).inner y v w :=
-  inner_I_smul_of_inner_mfderiv_comp (hfd y) (hh (f y))
+  (hfd y).inner_I_smul_of_inner_mfderiv (hh (f y))
     (fun v w ↦ (h.pullback_inner _ _ _ y v w).symm) v w
 
 /-- **Complex submanifolds of Kähler manifolds are Kähler.** The pullback of a Kähler metric along
