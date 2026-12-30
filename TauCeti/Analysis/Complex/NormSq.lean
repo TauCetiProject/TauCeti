@@ -57,8 +57,8 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
   `Complex.re_inv_one_sub_eq_one_half_iff`, `Complex.one_half_lt_re_inv_one_sub_iff`: for `z ≠ 1`,
   the point `(1 - z)⁻¹` lies in the half-plane `re w ≥ 1 / 2` exactly when `‖z‖ ≤ 1`, on its
   boundary line exactly when `‖z‖ = 1`, and in its interior exactly when `‖z‖ < 1`.
-* `Complex.sub_one_mul_add_one_eq_zero_iff`, `Complex.sub_one_mul_add_one_ne_zero`: the function
-  `(z - 1) ν + 1 = z ν + (1 - ν)` vanishes only for `ν = (1 - z)⁻¹`, so not for `‖z‖ ≤ 1` and
+* `Complex.one_add_sub_one_mul_eq_zero_iff`, `Complex.one_add_sub_one_mul_ne_zero`: the function
+  `1 + (z - 1) ν = z ν + (1 - ν)` vanishes only for `ν = (1 - z)⁻¹`, so not for `‖z‖ ≤ 1` and
   `re ν < 1 / 2`.
 * `Complex.card_div_two_le_sum_re_inv_one_sub`: summed over `k` points `z ≠ 1` of the closed unit
   disc, `re (1 - z)⁻¹` is at least `k / 2`.
@@ -262,21 +262,21 @@ theorem one_half_lt_re_inv_one_sub_iff {z : ℂ} : 1 / 2 < ((1 - z)⁻¹).re ↔
   rw [lt_iff_le_and_ne, lt_iff_le_and_ne, one_half_le_re_inv_one_sub_iff hz, ne_comm, Ne, Ne,
     re_inv_one_sub_eq_one_half_iff hz]
 
-/-- The function `(z - 1) ν + 1 = z ν + (1 - ν)` vanishes exactly when `z ≠ 1` and
+/-- The function `1 + (z - 1) ν = z ν + (1 - ν)` vanishes exactly when `z ≠ 1` and
 `ν = (1 - z)⁻¹`. -/
-theorem sub_one_mul_add_one_eq_zero_iff {z ν : ℂ} :
-    (z - 1) * ν + 1 = 0 ↔ z ≠ 1 ∧ ν = (1 - z)⁻¹ := by
+theorem one_add_sub_one_mul_eq_zero_iff {z ν : ℂ} :
+    1 + (z - 1) * ν = 0 ↔ z ≠ 1 ∧ ν = (1 - z)⁻¹ := by
   rcases eq_or_ne z 1 with rfl | hz
   · simp
   rw [and_iff_right hz, ← mul_eq_one_iff_eq_inv₀ (sub_ne_zero.2 hz.symm)]
   constructor <;> intro h <;> linear_combination -h
 
-/-- If `z` lies in the closed unit disc and `re ν < 1 / 2`, then `(z - 1) ν + 1 = z ν + (1 - ν)`
+/-- If `z` lies in the closed unit disc and `re ν < 1 / 2`, then `1 + (z - 1) ν = z ν + (1 - ν)`
 does not vanish. -/
-theorem sub_one_mul_add_one_ne_zero {z ν : ℂ} (hz : ‖z‖ ≤ 1) (hν : ν.re < 1 / 2) :
-    (z - 1) * ν + 1 ≠ 0 := by
+theorem one_add_sub_one_mul_ne_zero {z ν : ℂ} (hz : ‖z‖ ≤ 1) (hν : ν.re < 1 / 2) :
+    1 + (z - 1) * ν ≠ 0 := by
   intro h
-  obtain ⟨h1, rfl⟩ := sub_one_mul_add_one_eq_zero_iff.1 h
+  obtain ⟨h1, rfl⟩ := one_add_sub_one_mul_eq_zero_iff.1 h
   exact hν.not_ge ((one_half_le_re_inv_one_sub_iff h1).2 hz)
 
 /-- The "radical line" identity: for real centres `c₁` and `c₂`, the difference of the two power

@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.SpectralProjector.Splitting
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.LinearLoop
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Smul
@@ -266,15 +267,11 @@ theorem isIso_linearPencilHom_id_sub_iff {S : E ⟶ E} :
     abel
   simp only [isIso_linearPencilHom_iff_forall_isIso, h, isIso_smul_add_smul_id_iff,
     spectrumAvoids_iff_not_hasEigenvalue, algebraMap_apply, Algebra.algebraMap_self_apply,
-    one_apply, Ne, Complex.sub_one_mul_add_one_eq_zero_iff]
-  refine ⟨fun H x ν hν hS ↦ ?_, fun H z x ν hS ⟨hz, hν⟩ ↦ H x ν ?_ hS⟩
-  · have hν0 : ν ≠ 0 := by rintro rfl; norm_num at hν
-    have h1 : 1 - ν⁻¹ ≠ 1 := by simpa using hν0
-    have h2 : (1 - (1 - ν⁻¹))⁻¹ = ν := by simp
-    have h3 : ‖1 - ν⁻¹‖ = 1 := by rwa [← Complex.re_inv_one_sub_eq_one_half_iff h1, h2]
-    exact H ⟨1 - ν⁻¹, mem_sphere_zero_iff_norm.2 h3⟩ x ν hS ⟨h1, h2.symm⟩
-  · rw [Set.mem_ofPred_eq, hν, Complex.re_inv_one_sub_eq_one_half_iff hz]
-    exact z.norm_coe
+    one_apply]
+  exact ⟨fun H x ν hν hS ↦ forall_one_add_sub_one_mul_ne_zero_iff.1
+      (fun z hz h0 ↦ H ⟨z, mem_sphere_zero_iff_norm.2 hz⟩ x ν hS ((add_comm _ _).trans h0)) hν,
+    fun H z x ν hS h0 ↦ forall_one_add_sub_one_mul_ne_zero_iff.2 (fun hν ↦ H x ν hν hS)
+      z z.norm_coe ((add_comm _ _).trans h0)⟩
 
 /-- The operator of an invertible pencil has no eigenvalue on the boundary line of the half-plane
 `re w > 1 / 2`. -/

@@ -125,7 +125,7 @@ private theorem nonempty_sphereClutchingFunctor_obj_iso_of_one_half_lt {V : Fini
       have h1 : 1 / 2 < ν.re := by
         by_contra h
         exact spectrumAvoids_iff_not_hasEigenvalue.1 hS x ν h hν
-      have := Complex.sub_one_mul_add_one_ne_zero (z := w) (ν := 1 - ν)
+      have := Complex.one_add_sub_one_mul_ne_zero (z := w) (ν := 1 - ν)
         (mem_closedBall_zero_iff.1 w.property) (by rw [Complex.sub_re, Complex.one_re]; linarith)
       convert this using 1
       simp only [ContinuousMap.coe_mk]
@@ -158,8 +158,9 @@ private theorem nonempty_sphereClutchingFunctor_obj_iso_of_lt_one_half {W : Fini
     Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨W, W, f⟩ ≅
       (sphereClutchingFunctor ℂ X).obj ⟨W, W, q⟩) := by
   obtain ⟨α, hα⟩ := exists_iso_fiberMap_eq_smul_add (S := S) ⟨fun w ↦ (w : ℂ) - 1, by fun_prop⟩ 1
-    fun w x ν hν ↦ Complex.sub_one_mul_add_one_ne_zero (mem_closedBall_zero_iff.1 w.property)
-      (not_le.1 fun h ↦ spectrumAvoids_iff_not_hasEigenvalue.1 hS x ν h hν)
+    fun w x ν hν ↦ (add_comm _ _).trans_ne <|
+      Complex.one_add_sub_one_mul_ne_zero (mem_closedBall_zero_iff.1 w.property)
+        (not_le.1 fun h ↦ spectrumAvoids_iff_not_hasEigenvalue.1 hS x ν h hν)
   refine (nonempty_sphereClutchingFunctor_obj_iso_obj_iff
     (P := ⟨W, W, f⟩) (Q := ⟨W, W, q⟩)).2 ⟨α, .refl _, fun x ζ v ↦ ?_⟩
   have key : (circleToClosedBall zero_le_one ζ - 1 : ℂ) • S.fiberMap x v + (1 : ℂ) • v =
