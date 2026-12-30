@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.GroupFunctor
+import TauCeti.Algebra.Category.Grp.Ulift
 
 /-!
 # Subgroups of points and of tensor automorphisms
@@ -27,6 +28,9 @@ for a fixed `A` is `TauCeti.Tannaka.subgroupEquivOfComapEq`.
   into the functor of all tensor automorphisms.
 * `TauCeti.Tannaka.subgroupFunctorIsoTensorAutSubgroupFunctor`: the functor of a stable family of
   subgroups of tensor automorphisms is isomorphic to the functor of their preimages in the points.
+* `TauCeti.Tannaka.isoWhiskerRight_trans_subgroupFunctorIsoTensorAutSubgroupFunctor_hom_app_apply`
+  and its counterpart for the inverse: for a group functor isomorphic to the functor
+  of preimages, the values of the resulting isomorphism with the subgroups of tensor automorphisms.
 
 ## References
 
@@ -118,8 +122,7 @@ noncomputable def subgroupFunctorIsoTensorAutSubgroupFunctor :
       rw [GrpCat.comp_apply, GrpCat.comp_apply]
       -- The goal is `key g.down` once the four maps are evaluated. Rewriting is blocked by
       -- `GrpCat.uliftFunctor`: the groups are its values and not of the form `GrpCat.of _`, so
-      -- `GrpCat.ofHom_apply` does not apply, and Mathlib has no lemma evaluating
-      -- `GrpCat.uliftFunctor.map` at an element. The maps compute definitionally.
+      -- `GrpCat.ofHom_apply` does not apply. The maps compute definitionally.
       exact key g.down
 
 /-- The components of the natural isomorphism are the isomorphisms
@@ -137,6 +140,46 @@ theorem subgroupFunctorIsoTensorAutSubgroupFunctor_inv_app (A : CommAlgCat.{u} k
     (subgroupFunctorIsoTensorAutSubgroupFunctor hS hT h).inv.app A =
       GrpCat.ofHom (MulEquiv.ulift.trans (subgroupEquivOfComapEq (h A))).symm.toMonoidHom :=
   (rfl)
+
+section Whisker
+
+variable {F : CommAlgCat.{u} k ⥤ GrpCat.{u}} (e : F ≅ HopfAlgebra.subgroupFunctor (H := H) S hS)
+  (A : CommAlgCat.{u} k)
+
+/-- Let `H` be flat over a noetherian ring, `T` a stable family of subgroups of tensor automorphisms
+and `S` the family of preimages in the points. Suppose that a group functor `F` is isomorphic to the
+functor of `S`. The resulting isomorphism from the universe lift of `F` to the functor of `T` sends
+an element to the tensor automorphism given by its point. -/
+@[simp↓]
+theorem isoWhiskerRight_trans_subgroupFunctorIsoTensorAutSubgroupFunctor_hom_app_apply
+    (x : ULift.{u + 1} (F.obj A)) :
+    (Functor.isoWhiskerRight e GrpCat.uliftFunctor.{u + 1, u} ≪≫
+        subgroupFunctorIsoTensorAutSubgroupFunctor hS hT h).hom.app A x =
+      subgroupEquivOfComapEq (h A) (e.hom.app A x.down) := by
+  rw [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    subgroupFunctorIsoTensorAutSubgroupFunctor_hom_app]
+  -- The composite is applied to `x` definitionally. What remains is the value of the lifted map.
+  exact congrArg (fun y ↦ subgroupEquivOfComapEq (h A) y.down)
+    (GrpCat.uliftFunctor_map_apply (e.hom.app A) x)
+
+/-- Let `H` be flat over a noetherian ring, `T` a stable family of subgroups of tensor automorphisms
+and `S` the family of preimages in the points. Suppose that a group functor `F` is isomorphic to the
+functor of `S`. The inverse of the resulting isomorphism from the universe lift of `F` to the
+functor of `T` sends a tensor automorphism to the element of `F` given by its reconstructed
+point. -/
+@[simp↓]
+theorem isoWhiskerRight_trans_subgroupFunctorIsoTensorAutSubgroupFunctor_inv_app_apply
+    (η : T A) :
+    ((Functor.isoWhiskerRight e GrpCat.uliftFunctor.{u + 1, u} ≪≫
+        subgroupFunctorIsoTensorAutSubgroupFunctor hS hT h).inv.app A η).down =
+      e.inv.app A ((subgroupEquivOfComapEq (h A)).symm η) := by
+  rw [Iso.trans_inv, NatTrans.comp_app, Functor.isoWhiskerRight_inv, Functor.whiskerRight_app,
+    subgroupFunctorIsoTensorAutSubgroupFunctor_inv_app]
+  -- The composite is applied to `η` definitionally. What remains is the value of the lifted map.
+  exact congrArg ULift.down (GrpCat.uliftFunctor_map_apply (e.inv.app A)
+    (ULift.up ((subgroupEquivOfComapEq (h A)).symm η)))
+
+end Whisker
 
 end Natural
 

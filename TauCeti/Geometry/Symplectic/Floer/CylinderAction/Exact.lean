@@ -114,7 +114,7 @@ section Convergence
 
 variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace HM]
   {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold I 1 M]
-  {α : RoughForm I M ℝ 1} {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
+  {α : RoughForm I M ℝ 1} {H : ℝ → M → ℝ} {ι : Type*} {u : ι × ℝ → M}
 
 /-- **The actions of loops converging in `C¹`.** Let `α` be a continuous `1`-form, `H` a continuous
 time-dependent Hamiltonian and `u` a map whose loops `u(s, ·)` are eventually `C¹` along `l`. If
@@ -124,9 +124,9 @@ velocity `x'(t₀)` in the tangent bundle as `s` tends along `l` and `t` tends t
 `[0, 1]`, then the actions
 `-∫_{u(s, ·)} α - ∫₀¹ H(t, u(s, t)) dt` tend to `-∫_x α - ∫₀¹ H(t, x(t)) dt`. -/
 theorem tendsto_neg_pathIntegral_sub_integral (hα : IsSmoothForm I 0 α)
-    (hH : Continuous (uncurry H)) {l : Filter ℝ} [l.IsCountablyGenerated]
+    (hH : Continuous (uncurry H)) {l : Filter ι} [l.IsCountablyGenerated]
     (hu : ∀ᶠ s in l, ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t)) {x : ℝ → M}
-    (hlim : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦
+    (hlim : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ι × ℝ ↦
       (⟨u z, Manifold.curveVelocity I (fun τ ↦ u (z.1, τ)) z.2⟩ : TangentBundle I M))
       (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x t, Manifold.curveVelocity I x t⟩)) :
     Tendsto (fun s ↦ -pathIntegral α (fun t ↦ u (s, t)) 0 1 - ∫ t in 0..1, H t (u (s, t))) l

@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
-# Weight spaces of group-like and trivial comodules
+# Weight spaces of group-like and trivial comodules, and of the trivial homomorphism
 
 A group-like element `g` of a coalgebra `C` gives every module `V` the coaction `v ↦ v ⊗ g`. Let
 `π : C → R[X]` be a coalgebra morphism that maps `g` to an element `x` of `X`. Then every vector of
@@ -18,12 +19,17 @@ vanish. When `C` is the coordinate ring of an affine group, `g` is a character o
 this is the representation on which the group acts through that character. If `π` is moreover a
 bialgebra morphism and `g = 1`, this is the trivial representation, which has weight `1`.
 
+If `π` is the coordinate map `c ↦ ε(c)` of the trivial homomorphism `D(X) → G`, then every
+representation of `G` has weight `1` only.
+
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.weightSpace_groupLike`: the weight spaces of the comodule with
   coaction `v ↦ v ⊗ g`, for a coalgebra morphism `π` with `π g = x`.
 * `TauCeti.DiagonalizableGroup.weightSpace_trivial`: the weight spaces of the trivial comodule, for
   a bialgebra morphism `π`.
+* `TauCeti.DiagonalizableGroup.weightSpace_unitBialgHom_comp_counitBialgHom`: the weight spaces for
+  the trivial homomorphism.
 
 ## References
 
@@ -64,5 +70,29 @@ theorem weightSpace_trivial [Semiring C] [Bialgebra R C] [Monoid X]
     letI : Comodule R C V := Comodule.trivial
     weightSpace V π.toCoalgHom x = if x = 1 then ⊤ else ⊥ :=
   weightSpace_groupLike V π.toCoalgHom 1 (map_one π) x
+
+section TrivialHom
+
+variable [Semiring C] [Bialgebra R C] [Monoid X]
+
+/-- For the trivial homomorphism, every vector of every representation has weight `1`, and the other
+weight spaces vanish. -/
+@[simp↓]
+theorem weightSpace_unitBialgHom_comp_counitBialgHom [Comodule R C V] (x : X) :
+    weightSpace V ((Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
+      (Bialgebra.counitBialgHom R C)).toCoalgHom x = if x = 1 then ⊤ else ⊥ := by
+  have h₁ : weightSpace V ((Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
+      (Bialgebra.counitBialgHom R C)).toCoalgHom 1 = ⊤ := by
+    refine Submodule.eq_top_iff'.2 fun v ↦ mem_weightSpace.2 ?_
+    have h := congrArg (TensorProduct.map (LinearMap.id (M := V))
+      (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).toCoalgHom.toLinearMap)
+      (Comodule.lTensor_counit_coact (R := R) (C := C) v)
+    rw [LinearMap.lTensor, ← LinearMap.comp_apply, ← TensorProduct.map_comp] at h
+    simpa [MonoidAlgebra.one_def] using h
+  split_ifs with hx
+  · rw [hx, h₁]
+  · exact weightSpace_eq_bot_of_eq_top h₁ hx
+
+end TrivialHom
 
 end TauCeti.DiagonalizableGroup

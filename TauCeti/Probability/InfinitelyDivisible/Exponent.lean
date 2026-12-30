@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 public import TauCeti.Data.Real.Truncation
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 
 /-!
@@ -99,6 +100,12 @@ def levyIntegrand (t x : ℝ) : ℂ :=
 theorem levyIntegrand_def (t x : ℝ) :
     levyIntegrand t x = cexp (t * x * I) - 1 - (t : ℂ) * (Real.truncate 1 x : ℂ) * I :=
   (rfl)
+
+/-- The truncation term does not affect the real part of the Lévy–Khintchine integrand. -/
+@[simp]
+theorem re_levyIntegrand (t x : ℝ) :
+    (levyIntegrand t x).re = Real.cos (t * x) - 1 := by
+  simp [levyIntegrand_def, ← ofReal_mul, exp_ofReal_mul_I_re]
 
 /-- The Lévy–Khintchine integrand vanishes at frequency `0`. -/
 @[simp]
@@ -261,12 +268,35 @@ theorem continuous_integral_levyIntegrand {ν : Measure ℝ}
     rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg t) ht' 2
   gcongr
 
+/-- A finite truncated second moment gives an integrable square on `[-1, 1]`. -/
+theorem integrable_indicator_sq_of_lintegral_min_lt_top {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) :
+    Integrable ((Set.Icc (-1) 1).indicator fun x : ℝ ↦ x ^ 2) ν :=
+  (integrable_min_one_sq hν).mono' ((by fun_prop : Measurable fun x : ℝ ↦ x ^ 2).indicator
+    measurableSet_Icc).aestronglyMeasurable (ae_of_all _ fun x ↦ by
+      by_cases hx : x ∈ Set.Icc (-1) 1
+      · have : x ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one x).2 (abs_le.2 hx)
+        simp [hx, this]
+      · simp [hx, sq_nonneg])
+
+/-- A finite truncated second moment suffices for integrability of `1 - cos (t x)`. -/
+theorem integrable_one_sub_cos_mul_of_lintegral_min_lt_top {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) (t : ℝ) :
+    Integrable (fun x ↦ 1 - Real.cos (t * x)) ν := by
+  refine (integrable_levyIntegrand hν t).re.neg.congr (ae_of_all _ fun x ↦ ?_)
+  simp
+
 namespace LevyTriplet
 
 /-- The Lévy measure of a triplet integrates `min 1 x²`. -/
 theorem integrable_min_one_sq (T : LevyTriplet) :
     Integrable (fun x : ℝ ↦ min 1 (x ^ 2)) T.levyMeasure :=
   TauCeti.integrable_min_one_sq T.lintegral_min_lt_top
+
+/-- The small jumps of a Lévy measure have integrable square. -/
+theorem integrable_indicator_sq (T : LevyTriplet) :
+    Integrable ((Set.Icc (-1) 1).indicator fun x : ℝ ↦ x ^ 2) T.levyMeasure :=
+  integrable_indicator_sq_of_lintegral_min_lt_top T.lintegral_min_lt_top
 
 /-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
 theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :
@@ -313,6 +343,28 @@ theorem exponent_def (T : LevyTriplet) (t : ℝ) :
     T.exponent t =
       T.drift * t * I - (T.gaussVar : ℂ) * t ^ 2 / 2 + ∫ x, levyIntegrand t x ∂T.levyMeasure :=
   (rfl)
+
+/-- `x ↦ 1 - cos (t x)` is integrable against every Lévy measure: it is minus the real part of
+the Lévy–Khintchine integrand. -/
+theorem integrable_one_sub_cos_mul (T : LevyTriplet) (t : ℝ) :
+    Integrable (fun x ↦ 1 - Real.cos (t * x)) T.levyMeasure :=
+  integrable_one_sub_cos_mul_of_lintegral_min_lt_top T.lintegral_min_lt_top t
+
+/-- The real part of the exponent: `-Re ψ(t) = σ² t² / 2 + ∫ (1 - cos (t x)) dν`. -/
+theorem re_exponent (T : LevyTriplet) (t : ℝ) :
+    (T.exponent t).re =
+      -(T.gaussVar * t ^ 2 / 2 + ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure) := by
+  apply neg_injective
+  rw [neg_neg]
+  have hre := integral_re (T.integrable_levyIntegrand t)
+  simp only [RCLike.re_to_complex] at hre
+  rw [exponent_def, add_re, ← hre, neg_add, ← integral_neg]
+  simp [← ofReal_mul, ← ofReal_pow]
+
+/-- The real part of the Lévy–Khintchine exponent is nonpositive. -/
+theorem re_exponent_nonpos (T : LevyTriplet) (t : ℝ) : (T.exponent t).re ≤ 0 := by
+  rw [T.re_exponent, neg_nonpos]
+  exact add_nonneg (by positivity) (T.levyMeasure.integral_one_sub_cos_mul_nonneg t)
 
 /-- The Lévy–Khintchine exponent vanishes at frequency `0`. -/
 @[simp]
@@ -483,6 +535,12 @@ theorem hasLevyTriplet_iff {μ : Measure ℝ} {T : LevyTriplet} :
 theorem HasLevyTriplet.charFun_eq {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
     (t : ℝ) : charFun μ t = cexp (T.exponent t) :=
   h t
+
+/-- The modulus of the characteristic function is the exponential of the real part of the
+Lévy–Khintchine exponent. -/
+theorem HasLevyTriplet.norm_charFun {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
+    (t : ℝ) : ‖charFun μ t‖ = Real.exp (T.exponent t).re := by
+  rw [h.charFun_eq, Complex.norm_exp]
 
 /-- A measure with a Lévy–Khintchine triplet is a probability measure, since its total mass is
 `charFun μ 0 = exp (ψ(0)) = 1`. -/

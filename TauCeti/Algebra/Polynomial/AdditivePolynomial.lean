@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Polynomial.Bivariate.Basic
 public import TauCeti.RingTheory.PowerSeries.Additive
 import Mathlib.Data.Nat.Choose.Lucas
 import TauCeti.Algebra.Polynomial.XPow.Span
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Additive polynomials
@@ -85,6 +86,11 @@ characteristic `p`, `a_V = X ^ p - X`.
   containing one of its roots.
 * `AddSubgroup.derivative_additivePolynomial`: the derivative of `a_V` is the constant
   `∏_{c ∈ V, c ≠ 0} (-c)`.
+* `AddSubgroup.coeff_one_additivePolynomial`: the coefficient of `X` in `a_V` is the same constant.
+* `AddSubgroup.C_inv_coeff_one_mul_additivePolynomial`: over a field, dividing `a_V` by its
+  coefficient of `X` gives `X * ∏_{c ∈ V, c ≠ 0} (1 - c⁻¹ X)`.
+* `AddSubgroup.eq_C_leadingCoeff_mul_additivePolynomial`: a separable polynomial that splits and has
+  `V` as its set of roots is a constant multiple of `a_V`.
 * `AddSubgroup.isIntegral_of_aeval_additivePolynomial_eq`: a root of `a_V - u` is integral.
 * `AddSubgroup.separable_additivePolynomial`: over a field, `a_V` is separable.
 * `AddSubgroup.separable_additivePolynomial_sub_C`: over a field, `a_V - u` is separable.
@@ -400,6 +406,27 @@ theorem derivative_additivePolynomial :
     exact Finset.prod_nbij' (fun d ↦ d - c) (fun e ↦ e + c) (by simp [sub_eq_zero]) (by simp)
       (by simp) (by simp) (by simp)
 
+/-- The coefficient of `X` in `a_V` is `∏_{c ∈ V, c ≠ 0} (-c)`. -/
+theorem coeff_one_additivePolynomial :
+    V.additivePolynomial.coeff 1 = ∏ᶠ c : {c : V // c ≠ 0}, -(c : R) := by
+  have h : (derivative V.additivePolynomial).coeff 0 = ∏ᶠ c : {c : V // c ≠ 0}, -(c : R) := by
+    rw [derivative_additivePolynomial, coeff_C_zero]
+  rw [coeff_derivative] at h
+  simpa using h
+
+/-- The coefficient of `X` in `a_V` is nonzero. -/
+theorem coeff_one_additivePolynomial_ne_zero : V.additivePolynomial.coeff 1 ≠ 0 := by
+  rw [coeff_one_additivePolynomial]
+  exact finprod_ne_zero fun c ↦ by simpa using c.property
+
+/-- A separable polynomial over a domain that splits and whose set of roots is `V` is a constant
+multiple of `a_V`. -/
+theorem eq_C_leadingCoeff_mul_additivePolynomial {f : R[X]} (hs : f.Splits) (hf : f.Separable)
+    (h : ∀ x, x ∈ V ↔ f.eval x = 0) : f = C f.leadingCoeff * V.additivePolynomial := by
+  rw [additivePolynomial_eq_prod,
+    ← Finset.prod_subtype (V : Set R).toFinset (by simp) fun c : R ↦ X - C c]
+  exact hs.eq_C_leadingCoeff_mul_prod_X_sub_C hf (by simpa using h)
+
 end IsDomain
 
 section Field
@@ -416,6 +443,20 @@ theorem separable_additivePolynomial_sub_C (u : K) : (V.additivePolynomial - C u
 /-- `a_V` is separable: its roots, the elements of `V`, are distinct. -/
 theorem separable_additivePolynomial : V.additivePolynomial.Separable := by
   simpa using V.separable_additivePolynomial_sub_C 0
+
+/-- **The normalized additive polynomial.** Over a field, dividing `a_V` by its coefficient of `X`
+gives the polynomial `X * ∏_{c ∈ V, c ≠ 0} (1 - c⁻¹ X)`, whose coefficient of `X` is `1`. -/
+theorem C_inv_coeff_one_mul_additivePolynomial :
+    C (V.additivePolynomial.coeff 1)⁻¹ * V.additivePolynomial =
+      X * ∏ᶠ c : {c : V // c ≠ 0}, (1 - C (c : K)⁻¹ * X) := by
+  classical
+  have hprod : V.additivePolynomial = X * ∏ c : {c : V // c ≠ 0}, (X - C (c : K)) := by
+    rw [additivePolynomial_eq_prod, ← Finset.mul_prod_erase _ _ (Finset.mem_univ (0 : V)),
+      ← Finset.prod_subtype ((Finset.univ : Finset V).erase 0) (by simp) fun c : V ↦ X - C (c : K)]
+    simp
+  rw [finprod_eq_prod_of_fintype, prod_one_sub_C_inv_mul_X_eq_C_mul_prod_X_sub_C _ fun c _ ↦ by
+      simpa using c.property, Finset.prod_inv_distrib, ← finprod_eq_prod_of_fintype,
+    ← coeff_one_additivePolynomial, mul_left_comm, ← hprod]
 
 end Field
 

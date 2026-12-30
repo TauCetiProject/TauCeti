@@ -319,9 +319,8 @@ theorem bijective_restrictEigenspace_neg_one_of_comp_eq (T : X →L[𝕜] Y) {σ
   have h₂ := finrank_coker_eq_finrank_coker_restrictEigenspace_add T hσX hσY hT
   rw [finrank_ker_restrictEigenspace_eq_of_comp_eq hT hP hQ hPr hQr hTP] at h₁
   rw [finrank_coker_restrictEigenspace_eq_of_comp_eq hT hP hQ hPr hQr hTP] at h₂
-  refine ⟨LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 (by omega)), ?_⟩
-  rw [← coe_coe, ← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff]
-  exact (Module.finrank_zero_iff (R := 𝕜)).1 (by omega)
+  exact ⟨LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 (by omega)),
+    (LinearMap.surjective_iff_finrank_coker_eq_zero _).2 (by omega)⟩
 
 end Involution
 

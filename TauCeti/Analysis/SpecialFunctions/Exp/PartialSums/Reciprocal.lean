@@ -5,7 +5,7 @@ Authors: Bastiaan Braams, Claude
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay
+public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
