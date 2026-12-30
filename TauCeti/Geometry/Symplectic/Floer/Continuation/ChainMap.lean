@@ -44,10 +44,12 @@ surjective, and so is that of every nonstationary connecting trajectory in `B` o
 
 For regular data, if the index of `z` is that of `x` plus one, a sequence of cylinders from `x` to
 `z` of bounded energy has a subsequence converging in `C¹` on compact sets, either to a cylinder
-from `x` to `z` or to the cylinder component of a once-broken cylinder, for which a complementary
-connecting trajectory exists
+from `x` to `z` or to the cylinder component of a once-broken cylinder. In the second case,
+translates of the subsequence converge to the connecting trajectory of the once-broken cylinder
 (`exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_add_one`, in the namespace
-`TauCeti.SymplecticForm`). Convergence of translates to that trajectory is not proved.
+`TauCeti.SymplecticForm`). So the once-broken cylinders account for all the ends of the space of
+cylinders from `x` to `z`
+(`TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Breaking`).
 
 Only solutions with values in `B` are counted. The numbers of once-broken cylinders are expected to
 be even when `B` satisfies an a priori bound: every finite-energy Floer cylinder of the homotopy
