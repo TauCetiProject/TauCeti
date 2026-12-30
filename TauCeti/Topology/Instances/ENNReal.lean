@@ -12,6 +12,7 @@ public import Mathlib.Order.Filter.ENNReal
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Topology.Algebra.Order.Field
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Limits of `ℝ≥0∞`-valued functions
@@ -67,6 +68,9 @@ finitely many `ℝ≥0∞`-valued families.
   real projection `fun z ↦ (c z).toReal`.
 * `Continuous.exists_forall_le_coe_of_ne_top`: on a compact space, a continuous `ℝ≥0∞`-valued
   function that avoids `∞` is bounded above by a finite `ℝ≥0` constant.
+* `ENNReal.iInf_eventually_le_eq_limsup` and `ENNReal.iInf_frequently_le_eq_liminf`: the infimum
+  of `d : ℝ≥0` eventually (respectively frequently) bounding `f : α → ℝ≥0∞` is `limsup f`
+  (respectively `liminf f`).
 
 ## References
 
@@ -450,5 +454,24 @@ theorem _root_.Continuous.exists_forall_le_coe_of_ne_top {Z : Type*} [Topologica
   refine ⟨Real.toNNReal M, fun z ↦ ?_⟩
   rw [← ENNReal.ofReal_toReal (hfin z), ← ENNReal.ofReal_coe_nnreal]
   exact ENNReal.ofReal_le_ofReal ((hM (Set.mem_range_self z)).trans (Real.le_coe_toNNReal M))
+
+/-- The infimum of exponents `d : ℝ≥0` that eventually bound `f : α → ℝ≥0∞` along `l` equals
+`limsup f l`. -/
+theorem _root_.ENNReal.iInf_eventually_le_eq_limsup {α : Type*} (f : α → ℝ≥0∞) (l : Filter α) :
+    (⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l, f a ≤ d), (d : ℝ≥0∞)) = Filter.limsup f l := by
+  refine le_antisymm ?_ ?_
+  · refine ENNReal.le_of_forall_nnreal_gt fun d hd => ?_
+    exact iInf₂_le d ((Filter.eventually_lt_of_limsup_lt hd).mono fun _ h => h.le)
+  · exact le_iInf₂ fun _ hd => Filter.limsup_le_of_le (by isBoundedDefault) hd
+
+/-- The infimum of exponents `d : ℝ≥0` that frequently bound `f : α → ℝ≥0∞` along `l` equals
+`liminf f l`. -/
+theorem _root_.ENNReal.iInf_frequently_le_eq_liminf {α : Type*} (f : α → ℝ≥0∞) (l : Filter α) :
+    (⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l, f a ≤ d), (d : ℝ≥0∞)) = Filter.liminf f l := by
+  refine le_antisymm ?_ ?_
+  · refine ENNReal.le_of_forall_nnreal_gt fun d hd => ?_
+    exact iInf₂_le d ((Filter.frequently_lt_of_liminf_lt (by isBoundedDefault) hd).mono
+      fun _ h => h.le)
+  · exact le_iInf₂ fun _ hd => Filter.liminf_le_of_frequently_le' hd
 
 end TauCeti
