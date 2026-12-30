@@ -36,8 +36,9 @@ from `R`.
   every semialgebraic set is definable with parameters in any first-order structure in which `<`,
   `+`, and `*` are definable with parameters.
 
-The converse of the last statement, that every definable set is semialgebraic, is quantifier
-elimination; over a real closed field it is the Tarski–Seidenberg theorem.
+The converse of `TauCeti.IsSemialgebraic.definable`, that every set definable in the ordered-ring
+language `Language.ring.sum Language.order` is semialgebraic, is quantifier elimination; over a
+real closed field it is the Tarski–Seidenberg theorem.
 `TauCeti.Geometry.RealAlgebraic.Semialgebraic.QuantifierElimination` derives it from closure of
 semialgebraic sets under projection.
 

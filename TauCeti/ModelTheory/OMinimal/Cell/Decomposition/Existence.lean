@@ -41,8 +41,8 @@ nowhere dense set.
 * `TauCeti.OMinimalStructure.exists_isCellDecomposition`: finitely many definable sets are
   partitioned by one cell decomposition.
 * `TauCeti.OMinimalStructure.Definable.exists_isCellDecomposition_fiber`: a definable set in
-  `Rᵐ⁺ⁿ` is a finite union of permuted cells whose projections form a cell decomposition of `Rᵐ`
-  and whose fibres over those projections are cells of constant dimension.
+  `Rᵐ⁺ⁿ` is a finite union of permuted cells whose projections belong to a common cell
+  decomposition of `Rᵐ` and whose fibres over those projections are cells of constant dimension.
 * `TauCeti.OMinimalStructure.exists_isCellDecomposition_continuousOn`: the decomposition can be
   chosen so that a given definable map is continuous on the cells in its domain.
 * `TauCeti.OMinimalStructure.exists_ncard_le`: uniform finiteness.
