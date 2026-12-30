@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Chain
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.BrokenLimit
@@ -401,9 +402,9 @@ theorem exists_subseq_isFloerPairOfPants_family_index_add_sum_index_le {d : ℤ}
     key (u := fun n ↦ u (φ₀ n)) (A := τ / 2 * (d + (Module.finrank ℝ E / 2 : ℕ)) +
       ∑ q, q.endSign * augmentedAction τ hσ ha hc (hHs q) (x q) - ρ + η) (fun _ ↦ hp _)
       (fun _ ↦ hu _) fun n ↦ by
-        rw [(hu _).setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub hσ hc hHs
-          ha hmon (fun z hz x v ↦
-            contMDiffAt_perturbation_of_family (hK _ (hCO (hp _)) z hz x v)) (hKH _ (hp _)) hH
+        rw [(hu _).setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub
+          (K := K (p _)) hσ hc hHs ha hmon (fun z hz x v ↦
+            (hK _ (hCO (hp _)) z hz x v).contMDiffAt_prod_prod_slice_right) (hKH _ (hp _)) hH
           (hJ' (hp _)) (hJt _ (hCO (hp _))) (hJe _ (hp _)) κ, hud]
         linarith [hρη n]
   -- The curvature integral of the limit is `ρ`, since the bubbling points form a null set.
@@ -412,8 +413,8 @@ theorem exists_subseq_isFloerPairOfPants_family_index_add_sum_index_le {d : ℤ}
     (hρ.comp hφ₁.tendsto_atTop)
   refine ⟨_, hφ₀.comp hφ₁, p₀, hp₀, hpp₀, y, v, hv, m, s, γ, w, hw, hγ₀, hγ₁, htop, hs,
     fun κ' k ↦ ?_⟩
-  rw [setIntegral_floerEnergyDensity_add_sum_level hσ ha hc hH hHs hnd hmon
-    (fun z hz x v ↦ contMDiffAt_perturbation_of_family (hK p₀ (hCO hp₀) z hz x v)) (hKH p₀ hp₀)
+  rw [setIntegral_floerEnergyDensity_add_sum_level (K := K p₀) hσ ha hc hH hHs hnd hmon
+    (fun z hz x v ↦ (hK p₀ (hCO hp₀) z hz x v).contMDiffAt_prod_prod_slice_right) (hKH p₀ hp₀)
     (hJ' hp₀) (hJt p₀ (hCO hp₀)) (hJe p₀ hp₀) hv hw hγ₀ hγ₁ κ' k, hRv] at hle hconv
   have hpar := even_index_add_sum_index_sub hσ hc hH hHs hnd hv hw hγ₀ hγ₁ κ' k (hu 0) κ
   rw [hud] at hpar

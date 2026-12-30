@@ -121,14 +121,6 @@ private theorem contMDiffAt_const_family (p : ℝ) (_ : p ∈ univ) (z : ℝ × 
       (fun r : (ℝ × (ℝ × ℝ)) × M ↦ K (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x) :=
   (hK z hz x v).comp ((p, z), x) (contMDiff_fst.snd.prodMk contMDiff_snd).contMDiffAt
 
-omit [I.Boundaryless] [CompactSpace M] [T2Space M] [PathConnectedSpace M] in
-include hJ in
-private theorem contDiffOn_const_family (α : M) :
-    ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (uncurry fun _ : ℝ ↦ J))
-      ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
-  contDiffOn_almostComplexInChartAt_comp (f := Prod.snd) (hJ α) contDiff_snd
-    fun _ h ↦ ⟨h.1.2, h.2⟩
-
 include hσ ha hK hKH hH hJ hJt hJe hnd hτ hmon
 
 /-- **The index can only drop in the limit of Floer pairs of pants in a monotone manifold, by an
@@ -176,7 +168,8 @@ theorem exists_subseq_isFloerPairOfPants_index_add_sum_index_le {d : ℤ} {u : �
     exists_subseq_isFloerPairOfPants_family_index_add_sum_index_le (O := univ)
       (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
       isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
-      (contDiffOn_const_family hJ) (fun _ _ ↦ hJt) (fun _ _ ↦ hJe)
+      (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe)
       (p := fun _ ↦ 0) (fun _ ↦ rfl) hu κ hud
   exact ⟨φ, hφ, h⟩
 
@@ -238,7 +231,8 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one {d : ℤ} (hd :
     exists_subseq_tendsto_isFloerPairOfPants_family_of_index_add_le_one (O := univ)
       (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
       isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
-      (contDiffOn_const_family hJ) (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
+      (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
       (fun _ _ _ _ hv κ ↦ by simpa using hpants hv κ) hind
       (by simpa using hd) (p := fun _ ↦ 0) (fun _ ↦ rfl) hu κ hud
   exact ⟨φ, hφ, h⟩
@@ -262,7 +256,8 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero {u : ℕ → �
     exists_subseq_tendsto_isFloerPairOfPants_family_of_index_add_eq_zero (O := univ)
       (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
       isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
-      (contDiffOn_const_family hJ) (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
+      (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
       (fun _ _ _ _ hv κ ↦ by simpa using hpants hv κ) hind hind_eq
       (p := fun _ ↦ 0) (fun _ ↦ rfl) hu κ (by simpa using hu₀)
   exact ⟨φ, hφ, by simpa using h⟩
@@ -279,7 +274,8 @@ theorem isCompact_setOf_isFloerPairOfPants_index_eq_zero (κ : ∀ q, OrbitCapCl
   have h := (isCompact_setOf_isFloerPairOfPants_family_index_add_eq_zero (O := univ)
       (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
       isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
-      (contDiffOn_const_family hJ) (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
+      (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
       (fun _ _ _ _ hv κ ↦ by simpa using hpants hv κ) hind hind_eq
       κ).image continuous_snd
   convert h using 1
@@ -321,7 +317,8 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_one {u : ℕ → �
     exists_subseq_tendsto_isFloerPairOfPants_family_of_index_add_eq_one (O := univ)
       (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
       isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
-      (contDiffOn_const_family hJ) (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
+      (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
       (fun _ _ _ _ hv κ ↦ by simpa using hpants hv κ) hind hind_eq
       (p := fun _ ↦ 0) (fun _ ↦ rfl) hu κ (by simpa using hu₁)
   exact ⟨φ, hφ, by simpa using h⟩

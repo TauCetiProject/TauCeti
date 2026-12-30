@@ -35,8 +35,6 @@ nonzero, and it need not be smooth at the punctures.
 
 * `TauCeti.Floer.eq_pairOfPantsPerturbation_of_notMem_truncation`: beyond `max T₀ 2`, `K` is the
   pair-of-pants perturbation of its end Hamiltonians.
-* `TauCeti.Floer.contMDiffAt_perturbation_of_family`: the members of a family of perturbations which
-  is smooth jointly in the parameter and the point of `S × M` are smooth on `S × M`.
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
@@ -88,18 +86,6 @@ theorem Floer.eq_pairOfPantsPerturbation_of_notMem_truncation
       pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) := by
   obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzR
   exact eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH q) (hR.trans hq.le)
-
-/-- If a family `K` of perturbations is `Cⁿ` at `((p, z), x)`, jointly in the parameter and the
-points of the plane and of `M`, then its member `K p` is `Cⁿ` at `(z, x)`. -/
-theorem Floer.contMDiffAt_perturbation_of_family {E' G' N : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [TopologicalSpace G'] {I' : ModelWithCorners ℝ E' G'} [TopologicalSpace N]
-    [ChartedSpace G' N] {n : WithTop ℕ∞} {K : N → ℂ → M → ℂ →L[ℝ] ℝ} {p : N} {z : ℝ × ℝ} {x : M}
-    {v : ℂ} (hK : ContMDiffAt ((I'.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) n
-      (fun r : (N × (ℝ × ℝ)) × M ↦ K r.1.1 (Complex.equivRealProdCLM.symm r.1.2) r.2 v)
-      ((p, z), x)) :
-    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
-      (uncurry fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x v) (z, x) :=
-  hK.comp (z, x) ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd).contMDiffAt
 
 namespace SmoothTwoForm
 
@@ -335,8 +321,8 @@ theorem tendsto_setIntegral_hamiltonianCurvature_of_eq_smul_endAngularForm [Comp
       hf'.norm.continuousAt.eventually_lt continuousAt_const ((hC r hr).trans_lt (lt_add_one C))
   simp only [hint hp₀, hint (hpA _)]
   refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C + 1) (.of_forall fun i ↦
-    ((hω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm
-      (fun z hz x v ↦ contMDiffAt_perturbation_of_family (hK (p i) z hz x v))
+    ((hω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (K := K (p i))
+      (fun z hz x v ↦ (hK (p i) z hz x v).contMDiffAt_prod_prod_slice_right)
       (hKH _ (hpA i)) (hH _ (hpA i)) (hHs _ (hpA i)) (hu i)).mono_set hTS).aestronglyMeasurable)
     ((hp.eventually hbound).mono fun i hi ↦
       ae_restrict_of_forall_mem hT.measurableSet fun z hz ↦ ?_)

@@ -11,7 +11,6 @@ import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
@@ -201,8 +200,8 @@ private theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_family (hω : ω.I
       ((O ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
   hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
     (U := O ×ˢ thricePuncturedSphereReal) (fun r hr x ↦ by
-      have h := contMDiffAt_prod_prod_modelWithCornersSelf_iff.1 (hK r.1 hr.1 r.2 hr.2 x w)
-      exact h) α
+      simpa only [uncurry_def] using (contMDiffAt_prod_prod_modelWithCornersSelf_iff.1
+        (hK r.1 hr.1 r.2 hr.2 x w)).of_le (by simp)) α
 
 omit [T2Space M] [I.Boundaryless] in
 /-- A smooth family of Floer data on `S × M`, for a closed manifold `M`, is uniformly tame over the
@@ -334,8 +333,8 @@ theorem exists_pos_forall_exists_strictMono_levels_isFloerPairOfPants_family
   refine ⟨min δ (κ q₀), lt_min hδ (hpos q₀).2.2, fun x p u A hpC hu hA ↦ ?_⟩
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, μ, -, -, -, hv, hconv, hpt, hvfl, hvint, hδμ, -, -, -, m, s, γ,
       Zq, w, μq, htot, hlev⟩ :=
-    key hpC (fun k ↦ (hu k).contMDiffOn hω
-        (fun z hz x v ↦ contMDiffAt_perturbation_of_family (hK _ (hCO (hpC k)) z hz x v))
+    key hpC (fun k ↦ (hu k).contMDiffOn (K := K (p k)) hω
+        (fun z hz x v ↦ (hK _ (hCO (hpC k)) z hz x v).contMDiffAt_prod_prod_slice_right)
         (hJ' (hpC k)))
       (fun k ↦ (hu k).isComplexLinearMap) (fun k ↦ (hu k).integrableOn) hA
       (fun q ↦ contractiblePeriodicSolutions_subset (positiveEndOrbit ω H q (x q)).property)
