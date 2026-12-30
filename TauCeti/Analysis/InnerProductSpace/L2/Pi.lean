@@ -10,15 +10,19 @@ public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.MeasureTheory.Integral.PiSystem
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
 # Pointwise products of `L²` functions on a finite product measure
 
-For a finite family of σ-finite measures `μ i` and `L²(μ i)` functions `f i`, the pointwise product
-`x ↦ ∏ i, f i (x i)` belongs to `L²(Measure.pi μ)`, the assignment factors the inner product as a
-tensor, and coordinatewise Hilbert bases multiply to a Hilbert basis `TauCeti.piHilbertBasis` of
-`L²(Measure.pi μ)`. This is the `Fintype`-indexed analogue of the binary product basis
-`HilbertBasis.prod`.
+For a finite family of measures `μ i` and `L²(μ i)` functions `f i`, the pointwise product
+`x ↦ ∏ i, f i (x i)` belongs to `L²(Measure.pi μ)`. Inner products of these tensors factor
+coordinatewise. For σ-finite measures, coordinatewise Hilbert bases multiply to a basis
+`TauCeti.piHilbertBasis` of `L²(Measure.pi μ)`. This is the `Fintype`-indexed analogue of the
+binary product basis `HilbertBasis.prod`.
 
 ## Main definitions
 
@@ -64,7 +68,7 @@ namespace TauCeti
 open MeasureTheory
 
 variable {𝕜 ι : Type*} [Fintype ι] {α : ι → Type*}
-  [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)]
+  [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)}
 
 section NormedCommRing
 
@@ -73,23 +77,34 @@ variable [NormedCommRing 𝕜]
 /-- The pointwise product `x ↦ ∏ i, f i (x i)` of `L²` functions is `L²` for the product measure. -/
 theorem memLp_pi_prod {f : ∀ i, α i → 𝕜} (hf : ∀ i, MemLp (f i) 2 (μ i)) :
     MemLp (fun x : ∀ i, α i => ∏ i, f i (x i)) 2 (Measure.pi μ) := by
-  have hmeas : AEStronglyMeasurable (fun x : ∀ i, α i => ∏ i, f i (x i)) (Measure.pi μ) :=
-    Finset.aestronglyMeasurable_fun_prod (f := fun i (x : ∀ j, α j) => f i (x i)) _ fun i _ =>
-      (hf i).aestronglyMeasurable.comp_quasiMeasurePreserving
-        (Measure.quasiMeasurePreserving_eval μ i)
-  rw [memLp_two_iff_integrable_sq_norm hmeas]
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · -- With no coordinates the integrand is constant and the product measure is a Dirac mass.
-    have : IsProbabilityMeasure (Measure.pi μ) := by rw [Measure.pi_of_empty]; infer_instance
-    simp
-  -- Only the submultiplicative bound `‖∏ aᵢ‖ ≤ ∏ ‖aᵢ‖` is needed, so the norm need not be
-  -- multiplicative; `Finset.norm_prod_le'` gives it for a nonempty index without `‖1‖ = 1`.
-  refine (Integrable.fintype_prod_dep fun i =>
-    (memLp_two_iff_integrable_sq_norm (hf i).aestronglyMeasurable).1 (hf i)).mono'
-    (hmeas.norm.pow 2) (.of_forall fun x => ?_)
-  rw [Real.norm_of_nonneg (by positivity), Finset.prod_pow]
-  gcongr
-  exact Finset.norm_prod_le' _ Finset.univ_nonempty _
+  have onBox {ν : ∀ i, Measure (α i)} [∀ i, SigmaFinite (ν i)]
+      {f : ∀ i, α i → 𝕜} (hf : ∀ i, MemLp (f i) 2 (ν i)) :
+      MemLp (fun x : ∀ i, α i => ∏ i, f i (x i)) 2 (Measure.pi ν) := by
+    have hmeas : AEStronglyMeasurable (fun x : ∀ i, α i => ∏ i, f i (x i)) (Measure.pi ν) :=
+      Finset.aestronglyMeasurable_fun_prod (f := fun i (x : ∀ j, α j) => f i (x i)) _ fun i _ =>
+        (hf i).aestronglyMeasurable.comp_quasiMeasurePreserving
+          (Measure.quasiMeasurePreserving_eval ν i)
+    rw [memLp_two_iff_integrable_sq_norm hmeas]
+    rcases isEmpty_or_nonempty ι with hι | hι
+    · -- With no coordinates the integrand is constant and the product measure is a Dirac mass.
+      have : IsProbabilityMeasure (Measure.pi ν) := by rw [Measure.pi_of_empty]; infer_instance
+      simp
+    -- Only the submultiplicative bound `‖∏ aᵢ‖ ≤ ∏ ‖aᵢ‖` is needed, so the norm need not be
+    -- multiplicative; `Finset.norm_prod_le'` gives it for a nonempty index without `‖1‖ = 1`.
+    refine (Integrable.fintype_prod_dep fun i =>
+      (memLp_two_iff_integrable_sq_norm (hf i).aestronglyMeasurable).1 (hf i)).mono'
+      (hmeas.norm.pow 2) (.of_forall fun x => ?_)
+    rw [Real.norm_of_nonneg (by positivity), Finset.prod_pow]
+    gcongr
+    exact Finset.norm_prod_le' _ Finset.univ_nonempty _
+  choose S hS hσ h0 using fun i =>
+    ((hf i).aefinStronglyMeasurable ENNReal.ofNat_ne_top).exists_sigmaFinite_superset_support
+  have hm := onBox fun i => (hf i).restrict (S i)
+  rw [← Measure.restrict_pi_pi_of_measurableSet μ hS] at hm
+  refine MemLp.of_restrict_of_support_subset (MeasurableSet.univ_pi hS).nullMeasurableSet hm
+    (Function.support_subset_iff'.2 fun x hx => ?_)
+  obtain ⟨i, hi⟩ := by simpa only [Set.mem_univ_pi, not_forall] using hx
+  exact Finset.prod_eq_zero (Finset.mem_univ i) (Function.support_subset_iff'.1 (h0 i) _ hi)
 
 /-- The pointwise product `x ↦ ∏ i, F i (x i)` of a family of `L²(μ i)` vectors, as a vector of
 `L²(Measure.pi μ)`. -/
@@ -118,6 +133,8 @@ theorem coeFn_L2piMul_update (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) (v : Lp 𝕜
   filter_upwards [coeFn_L2piMul (Function.update F j v)] with x hx
   rw [hx, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), Function.update_self]
   simp +contextual [Finset.prod_congr rfl, Function.update_of_ne]
+
+variable [∀ i, SigmaFinite (μ i)]
 
 /-- The tensor is additive in the `j`-th coordinate. -/
 @[simp]
@@ -168,8 +185,18 @@ theorem inner_L2piMul (F G : ∀ i, Lp 𝕜 2 (μ i)) :
           filter_upwards [coeFn_L2piMul F, coeFn_L2piMul G] with x hF hG
           rw [hF, hG]
           simp only [RCLike.inner_apply', map_prod, Finset.prod_mul_distrib]
-    _ = ∏ i, ∫ x, inner 𝕜 (F i x) (G i x) ∂(μ i) :=
-          integral_fintype_prod_eq_prod (fun i x => inner 𝕜 (F i x) (G i x))
+    _ = ∏ i, ∫ x, inner 𝕜 (F i x) (G i x) ∂(μ i) := by
+          choose S hS h0 hσ using fun i =>
+            (Lp.finStronglyMeasurable (F i) ENNReal.ofNat_ne_top).exists_set_sigmaFinite
+          rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Set.univ.pi S) (by
+            intro x hx
+            obtain ⟨i, hi⟩ := by simpa only [Set.mem_univ_pi, not_forall] using hx
+            exact Finset.prod_eq_zero (Finset.mem_univ i) (by rw [h0 i _ hi, inner_zero_left])),
+            Measure.restrict_pi_pi_of_measurableSet μ hS,
+            integral_fintype_prod_eq_prod (fun i x => inner 𝕜 (F i x) (G i x))]
+          exact Finset.prod_congr rfl fun i _ =>
+            setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
+              rw [h0 i x hx, inner_zero_left]
     _ = ∏ i, inner 𝕜 (F i) (G i) :=
           Finset.prod_congr rfl fun i _ => (L2.inner_def _ _).symm
 
@@ -199,6 +226,8 @@ theorem norm_L2piMul_update (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) (v : Lp 𝕜 
   rw [norm_L2piMul, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), Function.update_self, mul_comm]
   simp +contextual [Finset.prod_congr rfl, Function.update_of_ne]
 
+variable [∀ i, SigmaFinite (μ i)]
+
 /-- Tensoring with all coordinates but `j` held fixed, as a continuous linear map. -/
 noncomputable def L2piMulSlot (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) :
     Lp 𝕜 2 (μ j) →L[𝕜] Lp 𝕜 2 (Measure.pi μ) :=
@@ -215,6 +244,8 @@ theorem L2piMulSlot_apply (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) (v : Lp 𝕜 2 
   LinearMap.mkContinuous_apply _ _ _ _
 
 end Slot
+
+variable [∀ i, SigmaFinite (μ i)]
 
 /-- **Basis tensors detect all tensors.** A vector orthogonal to every tensor built from
 coordinatewise Hilbert bases is orthogonal to *every* elementary tensor. -/

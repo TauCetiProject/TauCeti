@@ -11,7 +11,6 @@ public import TauCeti.Analysis.InnerProductSpace.L2.Pi
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Multiple Wiener–Itô integrals
@@ -137,64 +136,32 @@ instance hasOrthogonalProjection_symmetricKernels (q : ℕ) :
   have := (isClosed_symmetricKernels μ q).completeSpace_coe
   exact Submodule.HasOrthogonalProjection.ofCompleteSpace _
 
-/-- A function `h ∈ L²(μ)` vanishes outside a set `S` on which `μ` is σ-finite. So `∏ᵢ h(tᵢ)`
-vanishes outside the box `S^q`, on which `μ^q` is the power of the restriction of `μ` to `S`. -/
-private theorem exists_sigmaFinite_restrict_kernelMeasure (h : Lp ℝ 2 μ) (q : ℕ) :
-    ∃ S : Set T, SigmaFinite (μ.restrict S) ∧ (∀ x ∉ S, h x = 0) ∧
-      MeasurableSet (Set.univ.pi fun _ : Fin q ↦ S) ∧
-      (∀ t ∉ Set.univ.pi fun _ : Fin q ↦ S, ∏ i, h (t i) = 0) ∧
-      (kernelMeasure μ q).restrict (Set.univ.pi fun _ ↦ S) =
-        Measure.pi fun _ ↦ μ.restrict S := by
-  obtain ⟨S, hS, h0, hσ⟩ :=
-    (Lp.finStronglyMeasurable h ENNReal.ofNat_ne_top).exists_set_sigmaFinite
-  refine ⟨S, hσ, h0, .univ_pi fun _ ↦ hS, fun t ht ↦ ?_, ?_⟩
-  · obtain ⟨i, hi⟩ := by simpa only [Set.mem_univ_pi, not_forall] using ht
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (h0 _ hi)
-  · rw [kernelMeasure_def]
-    exact Measure.restrict_pi_pi_of_measurableSet _ fun _ ↦ hS
-
-/-- The product `t ↦ ∏ᵢ h(tᵢ)` that defines the tensor power `h^{⊗q}` is square integrable. -/
-theorem memLp_prod_kernelMeasure (h : Lp ℝ 2 μ) (q : ℕ) :
-    MemLp (fun t : Fin q → T ↦ ∏ i, h (t i)) 2 (kernelMeasure μ q) := by
-  obtain ⟨S, _, -, hbox, hoff, hr⟩ := exists_sigmaFinite_restrict_kernelMeasure μ h q
-  have hm := memLp_pi_prod fun _ : Fin q ↦ (Lp.memLp h).restrict S
-  rwa [← hr, ← memLp_indicator_iff_restrict hbox.nullMeasurableSet,
-    Set.indicator_eq_self.2 (Function.support_subset_iff'.2 hoff)] at hm
+/-- The tensor power `h^{⊗q}` is the product `L2piMul` of `q` copies of `h`
+(`kernelMeasure μ q` is `Measure.pi fun _ ↦ μ` by definition). -/
+theorem kernelTensorPow_eq_L2piMul (h : Lp ℝ 2 μ) (q : ℕ) :
+    kernelTensorPow μ h q = L2piMul (fun _ : Fin q ↦ h) := by
+  rw [kernelTensorPow_def]
+  have hm := memLp_pi_prod fun _ : Fin q ↦ Lp.memLp h
+  exact Lp.ext (hm.coeFn_toL2.trans (coeFn_L2piMul _).symm)
 
 /-- The tensor power `h^{⊗q}` is represented by `t ↦ ∏ᵢ h(tᵢ)`. -/
 theorem coeFn_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) :
     kernelTensorPow μ h q =ᵐ[kernelMeasure μ q] fun t ↦ ∏ i, h (t i) := by
-  rw [kernelTensorPow_def]
-  exact (memLp_prod_kernelMeasure μ h q).coeFn_toL2
-
-/-- For σ-finite `μ`, the tensor power `h^{⊗q}` is the product `L2piMul` of `q` copies of `h`
-(`kernelMeasure μ q` is `Measure.pi fun _ ↦ μ` by definition). -/
-theorem kernelTensorPow_eq_L2piMul [SigmaFinite μ] (h : Lp ℝ 2 μ) (q : ℕ) :
-    kernelTensorPow μ h q = L2piMul (fun _ : Fin q ↦ h) :=
-  Lp.ext ((coeFn_kernelTensorPow μ h q).trans (coeFn_L2piMul _).symm)
+  rw [kernelTensorPow_eq_L2piMul]
+  exact coeFn_L2piMul _
 
 /-- **Inner product of tensor powers.** `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q`. -/
 @[simp]
 theorem inner_kernelTensorPow (h g : Lp ℝ 2 μ) (q : ℕ) :
     ⟪kernelTensorPow μ h q, kernelTensorPow μ g q⟫ = ⟪h, g⟫ ^ q := by
-  obtain ⟨S, _, h0, -, hoff, hr⟩ := exists_sigmaFinite_restrict_kernelMeasure μ h q
-  rw [kernelTensorPow_def, kernelTensorPow_def,
-    (memLp_prod_kernelMeasure μ h q).inner_toL2 (memLp_prod_kernelMeasure μ g q), L2.inner_def]
-  simp only [Real.inner_apply]
-  -- Both integrals are supported where `h` is; there `μ` is σ-finite and Fubini's theorem applies.
-  have hbox := setIntegral_eq_integral_of_forall_compl_eq_zero (μ := kernelMeasure μ q)
-    (f := fun t ↦ (∏ i, h (t i)) * ∏ i, g (t i)) fun t ht ↦ by rw [hoff t ht, zero_mul]
-  have hS := setIntegral_eq_integral_of_forall_compl_eq_zero (μ := μ)
-    (f := fun x ↦ h x * g x) fun x hx ↦ by rw [h0 x hx, zero_mul]
-  rw [← hbox, ← hS, hr]
-  simp only [← Finset.prod_mul_distrib]
-  rw [integral_fintype_prod_eq_prod fun _ x ↦ h x * g x, Fin.prod_const]
+  rw [kernelTensorPow_eq_L2piMul, kernelTensorPow_eq_L2piMul]
+  exact (inner_L2piMul _ _).trans (by simp)
 
 /-- The norm of a tensor power: `‖h^{⊗q}‖ = ‖h‖^q`. -/
 @[simp]
 theorem norm_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) : ‖kernelTensorPow μ h q‖ = ‖h‖ ^ q := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), ← real_inner_self_eq_norm_sq,
-    inner_kernelTensorPow, real_inner_self_eq_norm_sq, pow_right_comm]
+  rw [kernelTensorPow_eq_L2piMul]
+  exact (norm_L2piMul _).trans (by simp)
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
 

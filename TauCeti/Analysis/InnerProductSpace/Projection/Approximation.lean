@@ -172,7 +172,7 @@ theorem _root_.OrthogonalFamily.starProjection_eq_of_hasSum {V : ι → Submodul
   refine (hx.mapL (V i).starProjection).unique ?_
   rw [← starProjection_eq_self_iff.2 (hf i)]
   refine hasSum_single i fun j hj ↦ (starProjection_apply_eq_zero_iff _).2 ?_
-  exact (hV.isOrtho hj) (hf j)
+  exact (hV.isOrtho hj).le (hf j)
 
 /-- **Bessel's inequality for an orthogonal family of subspaces**, for finite sums: the squared
 norms of the projections of `x` onto finitely many members add up to at most `‖x‖²`. -/
