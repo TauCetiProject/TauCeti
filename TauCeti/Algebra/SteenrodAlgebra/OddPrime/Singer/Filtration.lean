@@ -173,7 +173,7 @@ theorem map_mem_filtrationSubmodule {N : GradedModuleCat.{v} (OddPrimeSteenrodAl
 /-- The Singer construction of a graded module, filtered by the graded modules
 `filtrationSubmodule M n`. -/
 abbrev filteredObj : FilteredObject (GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)) ℤ :=
-  (gradedObj M).submoduleFilteredObj (monotone_filtrationSubmodule M)
+  (gradedObj M).submoduleFilteredObj (fun _ _ f ↦ monotone_filtrationSubmodule M f.le)
     (isHomogeneous_filtrationSubmodule M)
 
 variable {M} in
@@ -188,7 +188,8 @@ theorem mem_filteredObj_piece_iff {n d : ℤ} {v : filtrationSubmodule M n} :
 /-- **The Singer construction is the colimit of its extended power filtration**, as a graded module
 over the mod `p` Steenrod algebra. -/
 def filteredObjIsColimit : IsColimit (Cocone.mk (gradedObj M) (filteredObj M).filtration.ι) :=
-  (gradedObj M).submoduleFilteredObjIsColimit _ _ (iSup_filtrationSubmodule M)
+  (gradedObj M).submoduleFilteredObjIsColimit (monotone_filtrationSubmodule M) _
+    (iSup_filtrationSubmodule M)
 
 variable (p) in
 /-- The Singer construction with its extended power filtration, as a functor on graded modules over
