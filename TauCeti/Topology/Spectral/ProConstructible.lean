@@ -53,7 +53,8 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `IsCompact.isProConstructible` — a quasi-compact open subset is pro-constructible. It is
   in fact clopen for the constructible topology, which is what makes the two previous families
   interact.
-* `TauCeti.isProConstructible_iff_eq_sInter` — intersection of all constructible supersets.
+* `TauCeti.isProConstructible_iff_eq_sInter` — on a compact quasi-separated space a subset is
+  pro-constructible if and only if it is the intersection of all its constructible supersets.
 * `Topology.IsConstructible.isProConstructible` — on a compact quasi-separated space a
   constructible subset is pro-constructible.
 * `TauCeti.IsProConstructible.inter`, `.iInter`, `.sInter`, `.union`, `.iUnion` — the calculus of

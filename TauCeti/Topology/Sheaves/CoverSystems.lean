@@ -72,8 +72,9 @@ cover, and the inclusion `finiteRangePointCover.inclusion` is final.
 Homeomorphisms transport point-neighborhood covers and actual refinements
 (`PointOpenCover.mapHomeomorph`, `PointOpenCover.mapHomeomorphHom`) and identify the refinement
 preorders (`Homeomorph.pointOpenCoverOrderIso`) and categories
-(`Homeomorph.pointOpenCoverEquivalence`). For a homeomorphism `h` in `TopCat`, the original cover
-refines the preimage along `h` of its transported cover (`Homeomorph.cechPullbackRefinement`).
+(`Homeomorph.pointOpenCoverEquivalence`). For a homeomorphism `h` in `TopCat`, the preimage along
+`h` of the transported cover refines the original cover, through `h.symm` on indices
+(`Homeomorph.cechPullbackRefinement`).
 An inducing map `f : X → Y` with closed range extends point covers of a nonempty `X` to point
 covers of `Y` (`PointOpenCover.extend`), assigning to each point the extension
 `f V ∪ (range f)ᶜ` of an open `V` of `X` (`Topology.IsInducing.extendOpens`); the inverse image
@@ -326,7 +327,8 @@ theorem _root_.Homeomorph.pointOpenCoverEquivalence_functor_obj (h : X ≃ₜ Y)
 
 end PointOpenCover
 
-/-- The original cover refines the inverse image of its transported cover. -/
+/-- The inverse image of the transported cover refines the original cover, through `h.symm` on
+indices. -/
 @[expose]
 def _root_.Homeomorph.cechPullbackRefinement {X Y : TopCat.{u}} (h : X ≃ₜ Y)
     (U : PointOpenCover X) :

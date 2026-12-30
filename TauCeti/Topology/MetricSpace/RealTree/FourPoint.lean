@@ -63,8 +63,8 @@ condition at `a, b, c, p`, so `q` would pass through `c ≠ p` both before and a
 * J.-F. Le Gall and G. Miermont, *Scaling limits of random trees and planar maps*, Clay
   Mathematics Proceedings 15 (2012), Remark 3.4.
 * R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov-Hausdorff-Prokhorov distance
-  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), equation (7):
-  the characterization among complete spaces.
+  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), no. 14,
+  equation (3.1), p. 7: the characterization among complete spaces.
 -/
 
 public section
