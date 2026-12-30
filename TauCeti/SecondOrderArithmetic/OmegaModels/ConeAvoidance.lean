@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Join
+public import TauCeti.Computability.SingleOracle.Agreement
+public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Data.Set.Finite.List
 import Mathlib.Order.Ideal
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Primrec.List
-import TauCeti.Computability.SingleOracle.Agreement
-import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Data.List.Sections
 
 /-!
@@ -68,7 +69,9 @@ open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy
 
 /-! ### Bounded agreement against partial joins and avoidance subtrees -/
 
-private theorem isSigma_zero_agreesAt_joinBits (X : Set ℕ) (e : Code) :
+/-- Bounded agreement of an oracle program `e` against the interleaved join prefix `X.joinBits w`
+is `Σ⁰₀` relative to `X`. -/
+theorem isSigma_zero_agreesAt_joinBits (X : Set ℕ) (e : Code) :
     IsSigma X 0 (fun p : List Bool × ℕ × ℕ × ℕ =>
       Code.AgreesAt (Code.bitAnswers (X.joinBits p.1)) p.2.1 e (fun _ => p.2.2.2) p.2.2.1) := by
   have hprim : PrimrecPred fun q : ((List Bool × ℕ) × ℕ × Code) × ℕ =>
