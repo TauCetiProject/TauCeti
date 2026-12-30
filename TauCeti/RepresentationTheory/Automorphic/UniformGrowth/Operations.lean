@@ -36,6 +36,8 @@ following maps between these spaces are continuous:
 
 ## Main results
 
+* `TauCeti.UniformGrowthStage.isClosedEmbedding_inclusion`: shrinking the level and the group `Γ`,
+  with a fixed weight, is a closed embedding.
 * `TauCeti.UniformGrowthStage.seminorm_representation`: the seminorms of a derivative.
 * `TauCeti.UniformGrowthStage.seminorm_rightTranslate_le`,
   `TauCeti.UniformGrowthStage.seminorm_rightTranslate_le_rpow`: the seminorms of a right translate.
@@ -136,6 +138,58 @@ theorem seminorm_inclusion_le (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J)
     seminorm u (inclusion hΓ hJ h f) ≤ C * seminorm u f := by
   rw [inclusion, restrictL_apply]
   exact seminorm_restrict_id_le hC _ u f
+
+/-- The inclusion for a smaller level and a smaller group `Γ`, with the same weight, preserves the
+seminorms. -/
+@[simp]
+theorem seminorm_inclusion (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : UniformGrowthStage I H Γ J N) :
+    seminorm u (inclusion hΓ hJ (isBigO_refl _ _) f : UniformGrowthStage I H Γ' J' N) =
+      seminorm u f := by
+  simp only [seminorm_apply, toSmooth_inclusion]
+
+/-- **Shrinking the level and the group `Γ` is a closed embedding.** For a fixed weight `H ^ N` the
+stage of `Γ` and `J` is a closed subspace of the stage of `Γ' ≤ Γ` and `J' ≤ J`, with the induced
+topology. -/
+theorem isClosedEmbedding_inclusion (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J) :
+    Topology.IsClosedEmbedding (inclusion hΓ hJ (isBigO_refl _ _) :
+      UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H Γ' J' N) := by
+  let ι : UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H Γ' J' N :=
+    inclusion hΓ hJ (isBigO_refl _ _)
+  refine ⟨⟨⟨?_⟩, inclusion_injective _ _ _⟩, ?_⟩
+  · -- The seminorms of the source are those induced by the inclusion.
+    obtain ⟨h⟩ := ι.toLinearMap.withSeminorms_induced (withSeminorms I H Γ' J' N)
+    have hq : (seminormFamily I H Γ' J' N).comp ι.toLinearMap = seminormFamily I H Γ J N :=
+      funext fun u ↦ Seminorm.ext fun f ↦ by
+        simp [ι, SeminormFamily.comp_apply]
+    rw [hq] at h
+    exact (withSeminorms I H Γ J N).topology_eq_withSeminorms.trans h.symm
+  · -- Level `J` and left invariance under `Γ` are equalities between values.
+    have hr : Set.range ι =
+        {f | ∀ x, ∀ t, ∀ u ∈ J, (toSmooth I H Γ' J' N f).val (x, t * u) =
+          (toSmooth I H Γ' J' N f).val (x, t)} ∩
+        {f | ∀ γ ∈ Γ, ∀ x, (toSmooth I H Γ' J' N f).val (γ * x) =
+          (toSmooth I H Γ' J' N f).val x} := by
+      refine Set.Subset.antisymm ?_ fun f hf ↦ ?_
+      · rintro _ ⟨f, rfl⟩
+        obtain ⟨hfJ, hfΓ, -⟩ := mem_uniformGrowthStage.1 (toSmooth_mem f)
+        simp only [ι, Set.mem_inter_iff, Set.mem_ofPred_eq, toSmooth_inclusion]
+        exact ⟨fun x t u hu ↦ mem_rightTranslationStabilizer.1 ((mem_level_iff.1 hfJ).2 x hu) t,
+          mem_leftInvariant_iff.1 hfΓ⟩
+      · have hf' := mem_uniformGrowthStage.1 (toSmooth_mem f)
+        exact ⟨mk _ (mem_uniformGrowthStage.2 ⟨mem_level_iff.2 ⟨(mem_level_iff.1 hf'.1).1,
+          fun x u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ hf.1 x t u hu⟩,
+          mem_leftInvariant_iff.2 hf.2, hf'.2.2⟩), ext <| by simp [ι]⟩
+    have hc : IsClosed (Set.range ι) := by
+      rw [hr]
+      simp only [Set.ofPred_forall]
+      exact .inter
+        (isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iInter
+          fun _ ↦ isClosed_eq (continuous_toSmooth_apply _) (continuous_toSmooth_apply _))
+        (isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
+          isClosed_eq (continuous_toSmooth_apply _) (continuous_toSmooth_apply _))
+    exact hc
 
 private theorem seminorm_restrict_representation
     (u v : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))

@@ -206,6 +206,17 @@ theorem toCompactlySupported_mul_left (f : (U : Subgroup G).HeckeFunctionAlgebra
   rw [toCompactlySupported_apply, toCompactlySupported_apply]
   exact f.isHeckeFunction.mul_left y hu
 
+omit [T2Space G] in
+/-- The translation representation of `U` fixes the test function of a Hecke function at level
+`U`. -/
+theorem le_stabilizer_toCompactlySupported (f : (U : Subgroup G).HeckeFunctionAlgebra A) :
+    (U : Subgroup G) ≤
+      (TauCeti.compactlySupportedRep A G G A).stabilizer (toCompactlySupported U hU f) :=
+  fun u hu ↦ Representation.mem_stabilizer.2 <| by
+    ext x
+    rw [TauCeti.compactlySupportedRep_apply_coe, smul_eq_mul]
+    exact toCompactlySupported_mul_left U hU f (U.inv_mem hu) x
+
 omit [T2Space G] [ContinuousConstSMul G G] in
 /-- A Hecke function is determined by its test function. -/
 theorem toCompactlySupported_injective :

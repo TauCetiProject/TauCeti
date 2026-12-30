@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 
 /-!
 # The integrated action of the Hecke algebra on a smooth representation
@@ -52,6 +53,10 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
   translation representation of the test functions is left convolution.
 * `TauCeti.HaarMeasureWithValues.map_integratedAction`: intertwining maps commute with the
   integrated action.
+* `TauCeti.HaarMeasureWithValues.integratedAction_mem`: a submodule stable under `G` is stable
+  under the integrated action.
+* `TauCeti.HaarMeasureWithValues.integratedAction_eq_sum`: on the vectors fixed by an open
+  subgroup, `f` acts by one finite linear combination of the operators `ρ(g)`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRep`:
   `(λ_g f) · v = ρ(g) (f · v)`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_rightTranslation_conjAct`: conjugating the test
@@ -156,6 +161,43 @@ theorem map_integratedAction {W : Type*} [AddCommMonoid W] [Module A W]
   ext g
   simp only [compactlySupported.map_apply, orbitIntegrand_apply, map_smul,
     IntertwiningMap.toLinearMap_apply, φ.isIntertwining]
+
+/-- The integrated action on a subrepresentation is the restriction of the integrated action. -/
+@[simp]
+theorem coe_integratedAction_toRepresentation (W : Subrepresentation ρ)
+    (f : compactlySupported A G A) (v : W.toSubmodule) :
+    (integratedAction μ W.toRepresentation f v : V) = integratedAction μ ρ f v := by
+  simpa using map_integratedAction μ W.toRepresentation W.subtype f v
+
+/-- **A submodule stable under `G` is stable under the integrated action.** -/
+theorem integratedAction_mem {W : Submodule A V} (hW : ∀ g, ∀ v ∈ W, ρ g v ∈ W)
+    (f : compactlySupported A G A) {v : V} (hv : v ∈ W) : integratedAction μ ρ f v ∈ W :=
+  coe_integratedAction_toRepresentation μ ρ ⟨W, fun g v ↦ hW g v⟩ f ⟨v, hv⟩ ▸ Subtype.property _
+
+/-- **On the vectors fixed by an open subgroup `U`, a test function acts by one finite linear
+combination of the operators `ρ(g)`.** The coefficients are those of `f · [U]` in the permutation
+representation `A[G ⧸ U]`, where `[U]` is the basis vector of the coset `U`; they do not depend on
+the vector or on the representation. -/
+theorem integratedAction_eq_sum [SeparatelyContinuousMul G] (U : OpenSubgroup G)
+    (f : compactlySupported A G A) {v : V} (hv : ∀ u ∈ U, ρ u v = v) :
+    integratedAction μ ρ f v =
+      (integratedAction μ (ofMulAction A G (G ⧸ (U : Subgroup G))) f
+        (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1)).coeff.sum
+          fun q c ↦ c • ρ q.out v := by
+  have hU : (U : Subgroup G) ≤ ρ.stabilizer v := fun u hu ↦ mem_stabilizer.2 (hv u hu)
+  have h := map_integratedAction μ (ofMulAction A G (G ⧸ (U : Subgroup G)))
+    (ρ.cosetLift (U : Subgroup G) v hU) f (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1)
+  rw [cosetLift_single, one_smul, map_one, one_apply_eq_self] at h
+  rw [← h]
+  generalize integratedAction μ (ofMulAction A G (G ⧸ (U : Subgroup G))) f _ = a
+  induction a using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb =>
+    rw [map_add, ha, hb, MonoidAlgebra.coeff_add,
+      Finsupp.sum_add_index' (by simp) (by simp [add_smul])]
+  | single q c =>
+    conv_lhs => rw [← q.out_eq']
+    rw [cosetLift_single, MonoidAlgebra.coeff_single, Finsupp.sum_single_index (by simp)]
 
 variable [T2Space G]
 
