@@ -179,7 +179,8 @@ noncomputable def newCocone (d : Factorisation (subsetMap φ (Set.Iio j)))
         rw [Subsingleton.elim f (homOfLE (leOfHom f))]
         slice_lhs 1 2 => rw [← ofCoconeObjIso_inv_naturality]
         let g := (latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.map
-          (homOfLE (leOfHom f) : iicTopIioEquiv j ⟨s.val, s.property⟩ ⟶ iicTopIioEquiv j ⟨s'.val, s'.property⟩)
+          (homOfLE (leOfHom f) : iicTopIioEquiv j ⟨s.val, s.property⟩ ⟶
+            iicTopIioEquiv j ⟨s'.val, s'.property⟩)
         have w := colimit.w_assoc (latchingDiagram (⊤ : MorphismProperty (Set.Iic j))
           ⟨j, le_rfl⟩ ⋙ ofCocone (targetCocone d)) g
           (pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))

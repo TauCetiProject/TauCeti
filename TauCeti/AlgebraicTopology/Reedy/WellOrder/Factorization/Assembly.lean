@@ -99,7 +99,8 @@ private lemma transfiniteSection_eq_prefixFactorization_extend_succ
   refine ⟨factorizationData I J' (corner (prefixFactorization x (Order.succ j))), ?_⟩
   have he := e.map_succ j (Order.lt_succ_of_not_isMax hj)
   -- Unfold `transfiniteSection` and fold `prefixFactorization` to compare the glued prefixes.
-  change x.val (Opposite.op (Order.succ j)) = FactorizationOn.extend (prefixFactorization x (Order.succ j)) _
+  change x.val (Opposite.op (Order.succ j)) =
+    FactorizationOn.extend (prefixFactorization x (Order.succ j)) _
   have hprefix : prefixFactorization x (Order.succ j) =
     glue (Set.Iio (Order.succ j)).subtypeVal_monotone.functor x' :=
     (congrArg (glue (Set.Iio (Order.succ j)).subtypeVal_monotone.functor) hx).symm
@@ -322,7 +323,8 @@ private noncomputable abbrev totalStageIso (x : (factorizationPresheaf φ).secti
     (hx : x.val (Opposite.op j) = FactorizationOn.extend (prefixFactorization x j) hf) :
     (ofCocone (newCocone (prefixFactorization x j) hf)).obj ⟨j, le_rfl⟩ ≅
       (totalZ x).obj j :=
-  eqToIso (congrArg (fun e : Factorisation (subsetMap φ (Set.Iic j)) ↦ e.mid.obj ⟨j, le_rfl⟩) hx).symm
+  eqToIso (congrArg (fun e : Factorisation (subsetMap φ (Set.Iic j)) ↦
+    e.mid.obj ⟨j, le_rfl⟩) hx).symm
 
 /-- The relative-latching corner of the first global map at one stage. -/
 private noncomputable def totalCorner (x : (factorizationPresheaf φ).sections) (j : J)

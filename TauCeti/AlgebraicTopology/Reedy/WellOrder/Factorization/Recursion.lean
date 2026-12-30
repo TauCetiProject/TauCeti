@@ -88,7 +88,8 @@ def empty [OrderBot J] : Factorisation (subsetMap φ (Set.Iio (⊥ : J))) where
 
 /-- The previous section determined by a factorization at a successor's predecessor. -/
 abbrev closedSection [SuccOrder J] {j : J} (hj : ¬IsMax j)
-    (d : Factorisation (subsetMap φ (Set.Iic j))) : ((Set.Iio (Order.succ j)).subtypeVal_monotone.functor.op ⋙
+    (d : Factorisation (subsetMap φ (Set.Iic j))) :
+    ((Set.Iio (Order.succ j)).subtypeVal_monotone.functor.op ⋙
       factorizationPresheaf φ).sections where
   val := fun ⟨i, hi⟩ ↦ restrict (Set.initialSegIicIicOfLE
     ((Order.lt_succ_iff_of_not_isMax hj).1 hi)).monotone.functor d

@@ -110,7 +110,8 @@ private lemma inr_upper (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStr
 /-- The corner lifting square at the new stage. -/
 private lemma cornerSquare (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct)
  :
-    CommSq (upper (sq := sq) d) (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j) (b.app j) := by
+    CommSq (upper (sq := sq) d) (MorphismProperty.relativeLatchingMap ⊤ j φ)
+      (π.app j) (b.app j) := by
   constructor
   apply pushout.hom_ext
   · simp only [← Category.assoc, inl_upper,
@@ -206,7 +207,8 @@ private lemma extend_l_app (d : (restrictedSquare φ π a b sq (Set.Iio j)).Lift
     (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j))
     (k : Set.Iic j) :
     (LiftOn.extend (sq := sq) d hlift).l.app k =
-      (toLastFixed d.l (newLift (sq := sq) d hlift) (compatible_newLift (sq := sq) d hlift)).app k := (rfl)
+      (toLastFixed d.l (newLift (sq := sq) d hlift)
+        (compatible_newLift (sq := sq) d hlift)).app k := (rfl)
 
 /-- Extending a diagonal lift preserves every component below the new stage. -/
 @[simp]
