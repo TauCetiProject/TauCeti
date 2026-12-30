@@ -40,6 +40,8 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.tprod`: the pure tensor `x₀ ⊗ ⋯ ⊗ x_{h-1}`.
 * `TauCeti.DiagonalTensorPower.map`: the additive map `M^{⊗h} → N^{⊗h}` applying an additive map
   `M → N` in every factor.
+* `TauCeti.DiagonalTensorPower.mapDistribMulActionHom`: the equivariant map `M^{⊗h} → N^{⊗h}`
+  applying an equivariant map `M → N` in every factor.
 * `TauCeti.DiagonalTensorPower.oneEquiv`: the equivariant identification `M ≃ M^{⊗1}`.
 * `TauCeti.DiagonalTensorPower.mulPairing`: concatenation `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`.
 * `TauCeti.DiagonalTensorPower.snocPairing`: appending a factor, `M^{⊗h} × M → M^{⊗(h + 1)}`.
@@ -367,6 +369,25 @@ theorem map_oneEquiv (f : M →+ N) (x : M) :
   simp [Function.comp_def]
 
 end Map
+
+section Equivariant
+
+variable {N : Type*} [AddCommGroup N] [DistribMulAction G N]
+
+variable (h) in
+/-- **The tensor power of an equivariant map, as an equivariant map**: for `f : M →+[G] N`, the map
+`f^{⊗h} : M^{⊗h} →+[G] N^{⊗h}` for the diagonal actions, with underlying map `map G G h f`. -/
+noncomputable def mapDistribMulActionHom (f : M →+[G] N) :
+    DiagonalTensorPower G M h →+[G] DiagonalTensorPower G N h where
+  toAddMonoidHom := map G G h f
+  map_smul' := map_smul_of_equivariant (φ := id) (ψ := id) (map_smul f)
+
+@[simp]
+theorem mapDistribMulActionHom_apply (f : M →+[G] N) (t : DiagonalTensorPower G M h) :
+    mapDistribMulActionHom h f t = map G G h f t :=
+  (rfl)
+
+end Equivariant
 
 /-! ### Concatenation pairings -/
 
