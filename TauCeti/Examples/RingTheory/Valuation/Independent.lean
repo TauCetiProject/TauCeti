@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Valuation.Composite.Basic
 public import TauCeti.RingTheory.Valuation.Independent.Approximation
 public import TauCeti.RingTheory.Valuation.Independent.Topology
 import TauCeti.NumberTheory.Padics.PadicNumbers
+import TauCeti.NumberTheory.Padics.ValuationSubring
 
 /-!
 # Examples of independent and dependent valuations
