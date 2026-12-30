@@ -7,16 +7,17 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.EquivariantPoint
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Fiber.RationalPoint
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.BaseTensor
 
 /-!
 # The action of equivariant points on an equivariant module
 
 Let `M` be a module over an algebra `A`, and let `W` be a representation of an affine monoid scheme
 `G' = Spec H'`. A point `x : H' → A` of `G'` with values in `A` is a function on `X = Spec A` with
-values in `G'`, so it acts on `M ⊗ W`: at each point of `X` it acts on `W` through its value there.
+values in `G'`, so it acts on `M ⊗ W` (`TauCeti.Comodule.pointAction`): at each point of `X` it acts
+on `W` through its value there.
 
 Now let `G = Spec H` act on `X`, let `M` be a `G`-equivariant module, and let `G` act on `W` through
 a map `p : H' → H`. If the function `x` is equivariant, in the sense of
@@ -28,15 +29,10 @@ For the space `X` of the tuples of elements of `G`, or of the cocycles of a grou
 `G`, the group `Γ` gives such equivariant functions: the value of `γ` at a parameter `σ` is `σ(γ)`.
 See `TauCeti.crossedCocycleFunctor.mapDomain_mul_extendPoint_mem_equivariantPoints`.
 
-## Main definitions
-
-* `TauCeti.IsRelativeHopfModule.pointAction`: the action of the `A`-points of `Spec H'` on
-  `M ⊗[R] W`.
-
 ## Main results
 
-* `TauCeti.IsFiberMap.rTensor_pointAction`: on the fibre at `q`, the point `x` acts on `W` through
-  its value at `q`.
+* `TauCeti.IsRelativeHopfModule.rTensor_pointAction`: on the fibre at `q`, the point `x` acts on `W`
+  through its value at `q`.
 * `TauCeti.IsRelativeHopfModule.tensorCoact_pointAction_of_mem_equivariantPoints`: an equivariant
   point respects the coaction of `M ⊗[R] W`.
 * `TauCeti.IsRelativeHopfModule.pointAction_mem_fixedSubcomodule`: an equivariant point preserves
@@ -55,56 +51,18 @@ open scoped TensorProduct
 
 namespace TauCeti.IsRelativeHopfModule
 
-open Comodule (coact tensorCoact tensorCombine endOfPoint pointsRepresentation
+open Comodule (coact tensorCoact endOfPoint pointAction pointAction_tmul
   basePointsRepresentation)
 open TensorProduct.AlgebraTensorModule (cancelBaseChange)
 
-section Action
-
-variable {R H' A : Type*} [CommRing R] [Semiring H'] [Bialgebra R H'] [CommRing A] [Algebra R A]
-  (M W : Type*) [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-  [AddCommGroup W] [Module R W] [Comodule R H' W]
-
-/-- The action of the `A`-points `x` of `Spec H'` on `M ⊗[R] W`, for an `A`-module `M` and a
-comodule `W` over `H'`: it sends `m ⊗ w` to `∑ x (w₁) • m ⊗ w₀`. It is the action
-`TauCeti.Comodule.pointsRepresentation` on the free module `A ⊗[R] W`, tensored with `M`. -/
-noncomputable def pointAction : Representation A (WithConv (H' →ₐ[R] A)) (M ⊗[R] W) :=
-  ((cancelBaseChange R A A M W).conjRingEquiv.toMonoidHom.comp
-    (Module.End.lTensorAlgHom A (A ⊗[R] W) M).toMonoidHom).comp (pointsRepresentation W)
-
-variable {M W}
-
-/-- The action on `M ⊗[R] W` is the action on `A ⊗[R] W`, tensored with `M`. -/
-theorem pointAction_cancelBaseChange (x : WithConv (H' →ₐ[R] A)) (z : M ⊗[A] (A ⊗[R] W)) :
-    pointAction M W x (cancelBaseChange R A A M W z) =
-      cancelBaseChange R A A M W ((endOfPoint W x.ofConv).lTensor M z) := by
-  induction z with
-  | add z z' hz hz' => simp only [map_add, hz, hz']
-  | tmul m y => simp [pointAction, TensorProduct.liftAux_tmul]
-
-/-- The action on a pure tensor. -/
-@[simp]
-theorem pointAction_tmul (x : WithConv (H' →ₐ[R] A)) (m : M) (w : W) :
-    pointAction M W x (m ⊗ₜ w) =
-      cancelBaseChange R A A M W (m ⊗ₜ[A] endOfPoint W x.ofConv (1 ⊗ₜ w)) := by
-  simpa using pointAction_cancelBaseChange x (m ⊗ₜ[A] ((1 : A) ⊗ₜ[R] w))
-
-/-- On the free module `A ⊗[R] W`, the action is `TauCeti.Comodule.endOfPoint`. -/
-theorem pointAction_self (x : WithConv (H' →ₐ[R] A)) :
-    pointAction A W x = endOfPoint W x.ofConv := by
-  ext w
-  have h (y : A ⊗[R] W) : cancelBaseChange R A A A W (1 ⊗ₜ[A] y) = y := by
-    induction y with
-    | add y y' hy hy' => rw [TensorProduct.tmul_add, map_add, hy, hy']
-    | tmul a w => simp
-  simp [h]
-
-/-- **The action on the fibre.** Let `V` be the fibre of `M` at a rational point `q` of `Spec A`.
-Then an `A`-point `x` of `Spec H'` acts on the fibre `V ⊗[R] W` of `M ⊗[R] W` through its value
-`q ∘ x` at `q`, which acts on `W`. -/
-theorem _root_.TauCeti.IsFiberMap.rTensor_pointAction {H' W V : Type*} [Semiring H']
-    [HopfAlgebra R H'] [AddCommGroup W] [Module R W] [Comodule R H' W] [AddCommGroup V]
-    [Module R V] {q : A →ₐ[R] R} {π : M →ₗ[R] V} (hπ : IsFiberMap q π)
+/-- **The action on the fibre.** Let `q` be a rational point of `Spec A`, and let `π : M → V` be a
+linear map such that `A` acts on `V` through `q`, for instance the projection to the fibre of `M`
+at `q`. Then an `A`-point `x` of `Spec H'` acts on `V ⊗[R] W` through its value `q ∘ x` at `q`,
+which acts on `W`. -/
+theorem rTensor_pointAction {R H' A M W V : Type*} [CommSemiring R] [Semiring H'] [HopfAlgebra R H']
+    [CommSemiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    [AddCommMonoid W] [Module R W] [Comodule R H' W] [AddCommMonoid V] [Module R V]
+    {q : A →ₐ[R] R} {π : M →ₗ[R] V} (hπ : ∀ (a : A) (m : M), π (a • m) = q a • π m)
     (x : WithConv (H' →ₐ[R] A)) (z : M ⊗[R] W) :
     π.rTensor W (pointAction M W x z) =
       (basePointsRepresentation W (AlgHom.mapValue q x)).lTensor V (π.rTensor W z) := by
@@ -112,7 +70,7 @@ theorem _root_.TauCeti.IsFiberMap.rTensor_pointAction {H' W V : Type*} [Semiring
       π m ⊗ₜ[R] TensorProduct.lid R W (q.toLinearMap.rTensor W y) := by
     induction y with
     | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
-    | tmul a w => simp [hπ.map_smul, TensorProduct.smul_tmul]
+    | tmul a w => simp [hπ, TensorProduct.smul_tmul]
   induction z with
   | add z z' hz hz' => simp only [map_add, hz, hz']
   | tmul m w =>
@@ -123,38 +81,27 @@ theorem _root_.TauCeti.IsFiberMap.rTensor_pointAction {H' W V : Type*} [Semiring
       LinearMap.lTensor_tmul, Comodule.basePointsRepresentation_apply]
     simp
 
-end Action
-
 section Coaction
 
-variable {R H H' A M W : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
-  [Semiring H'] [Bialgebra R H'] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
-  [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] [Comodule R H M]
+variable {R H H' A M W : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
+  [Semiring H'] [Bialgebra R H'] [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] [Comodule R H M]
   [IsRelativeHopfModule R H A M]
-  [AddCommGroup W] [Module R W] [Comodule R H W]
+  [AddCommMonoid W] [Module R W] [Comodule R H W]
 
+attribute [local instance] Comodule.tensor IsRelativeHopfModule.tensor baseTensor in
 /-- The coaction of `M ⊗[R] W` as a function of the coactions of `M` and of `A ⊗[R] W`. -/
 private theorem tensorCoact_cancelBaseChange (m : M) (y : A ⊗[R] W) :
     tensorCoact (R := R) (C := H) (cancelBaseChange R A A M W (m ⊗ₜ[A] y)) =
       ((cancelBaseChange R A A M W).toLinearMap.restrictScalars R ∘ₗ
           TensorProduct.mapOfCompatibleSMul A R R M (A ⊗[R] W)).rTensor H
-        (tensorCombine (coact (R := R) (C := H) m ⊗ₜ[R] tensorCoact (R := R) (C := H) y)) := by
-  induction y with
-  | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
-  | tmul a w =>
-    rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, Comodule.tensorCoact_tmul,
-      Comodule.tensorCoact_tmul, coact_smul_eq_tensorSMul]
-    induction coact (R := R) (C := H) a with
-    | add x x' hx hx' =>
-      simp only [map_add, LinearMap.add_apply, TensorProduct.add_tmul, TensorProduct.tmul_add,
-        hx, hx']
-    | tmul a h =>
-      induction coact (R := R) (C := H) m with
-      | add x x' hx hx' => simp only [map_add, TensorProduct.add_tmul, hx, hx']
-      | tmul m h' =>
-        induction coact (R := R) (C := H) w with
-        | add x x' hx hx' => simp only [map_add, TensorProduct.tmul_add, hx, hx']
-        | tmul w h'' => simp [mul_left_comm, mul_assoc]
+        (Comodule.tensorCombine
+          (coact (R := R) (C := H) m ⊗ₜ[R] tensorCoact (R := R) (C := H) y)) := by
+  have h := (baseTensorCancelFree R H A M W).coact_apply_of_toLinearMap_eq
+    (baseTensorCancelFree_toLinearMap W) (m ⊗ₜ y)
+  rw [baseTensor_coact, baseTensorCoact_tmul, Comodule.tensor_coact, Comodule.tensor_coact,
+    LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap] at h
+  rw [LinearMap.rTensor_comp_apply, h]
 
 variable [Comodule R H' W]
 

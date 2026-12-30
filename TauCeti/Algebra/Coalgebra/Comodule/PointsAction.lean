@@ -96,6 +96,8 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_trivial`: every point acts identically on a trivial comodule.
 * `TauCeti.Comodule.pointsRepresentation`: the action, as a `Representation` of the
   convolution monoid of points on the scalar extension.
+* `TauCeti.Comodule.pointAction`: the action of the points on `M ⊗[R] V` for an `A`-module `M`, with
+  value `TauCeti.Comodule.pointAction_tmul` on a pure tensor.
 * `TauCeti.Comodule.pointsMulDistribMulAction`: the action of the convolution monoid of points
   on the scalar extension written multiplicatively, with formula `WithConv.points_smul_def`.
 * `TauCeti.Comodule.rTensor_comp_endOfPoint`: the action is natural in the value algebra;
@@ -882,6 +884,50 @@ theorem _root_.WithConv.points_smul_def (g : WithConv (H →ₐ[R] A))
   congrArg (fun f ↦ Multiplicative.ofAdd (f x.toAdd)) (pointsRepresentation_apply V g)
 
 end Bialgebra
+
+section Coefficients
+
+open TensorProduct.AlgebraTensorModule (cancelBaseChange)
+
+variable {R H A M V : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+
+variable (M V) in
+/-- The action of the `A`-points `g` of `Spec H` on `M ⊗[R] V`, for an `A`-module `M` and a
+comodule `V` over `H`: it sends `m ⊗ v` to `∑ g (v₁) • m ⊗ v₀`. It is the action
+`TauCeti.Comodule.pointsRepresentation` on the free module `A ⊗[R] V`, tensored with `M`. -/
+noncomputable def pointAction : Representation A (WithConv (H →ₐ[R] A)) (M ⊗[R] V) :=
+  ((cancelBaseChange R A A M V).conjRingEquiv.toMonoidHom.comp
+    (Module.End.lTensorAlgHom A (A ⊗[R] V) M).toMonoidHom).comp (pointsRepresentation V)
+
+/-- The action on `M ⊗[R] V` is the action on `A ⊗[R] V`, tensored with `M`. -/
+theorem pointAction_cancelBaseChange (g : WithConv (H →ₐ[R] A)) (z : M ⊗[A] (A ⊗[R] V)) :
+    pointAction M V g (cancelBaseChange R A A M V z) =
+      cancelBaseChange R A A M V ((endOfPoint V g.ofConv).lTensor M z) := by
+  induction z with
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+  | tmul m y => simp [pointAction, TensorProduct.liftAux_tmul]
+
+/-- The action on a pure tensor. -/
+@[simp]
+theorem pointAction_tmul (g : WithConv (H →ₐ[R] A)) (m : M) (v : V) :
+    pointAction M V g (m ⊗ₜ v) =
+      cancelBaseChange R A A M V (m ⊗ₜ[A] endOfPoint V g.ofConv (1 ⊗ₜ v)) := by
+  simpa using pointAction_cancelBaseChange g (m ⊗ₜ[A] ((1 : A) ⊗ₜ[R] v))
+
+/-- On the free module `A ⊗[R] V`, the action is `TauCeti.Comodule.endOfPoint`. -/
+theorem pointAction_self (g : WithConv (H →ₐ[R] A)) :
+    pointAction A V g = endOfPoint V g.ofConv := by
+  ext v
+  have h (y : A ⊗[R] V) : cancelBaseChange R A A A V (1 ⊗ₜ[A] y) = y := by
+    induction y with
+    | add y y' hy hy' => rw [TensorProduct.tmul_add, map_add, hy, hy']
+    | tmul a v => simp
+  simp [h]
+
+end Coefficients
 
 section DiagonalCoaction
 

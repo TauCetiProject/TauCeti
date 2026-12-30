@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Fiber.RationalPoint
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
+import TauCeti.Algebra.Bialgebra.Quotient
 import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 
 /-!
@@ -24,8 +25,8 @@ Two hypotheses express that `M` lives on a closed orbit.
 
 * The functions on `X` that vanish on the orbit, that is, the kernel of the orbit map `A → H`, act
   as zero on `M`.
-* `H` is faithfully flat over the image of the orbit map. For a closed orbit, `A` and `H` of finite
-  type and `H` geometrically reduced, this is
+* `H` is faithfully flat over the image of the orbit map. If `k` is a field, the orbit is closed,
+  `A` and `H` are of finite type and `H` is geometrically reduced, this is
   `TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`.
 
 The algebra `H` must also be flat over `k`, which is automatic over a field. There is no hypothesis
@@ -39,8 +40,8 @@ to `H`, and hence it is bijective.
 
 ## Main results
 
-* `TauCeti.IsRelativeHopfModule.inducedLift_bijective_of_isFiberMap`: an equivariant module on a
-  closed orbit is induced from its fibre, for any model of the stabilizer and of the fibre.
+* `TauCeti.IsRelativeHopfModule.inducedLift_bijective_of_isFiberProjection`: an equivariant module
+  on a closed orbit is induced from its fibre, for any model of the stabilizer and of the fibre.
 * `TauCeti.IsRelativeHopfModule.inducedLift_mkQ_fiberSubcomodule_bijective`: the same statement for
   the fibre `M ⧸ (ker q) M` and the quotient of `H` by the Hopf ideal of the stabilizer.
 
@@ -80,20 +81,13 @@ variable [IsRelativeHopfModule k H A M]
 private theorem orbitCoact_smul (q : A →ₐ[k] k) {π : M →ₗ[k] V}
     (hπ : ∀ (a : A) (m : M), π (a • m) = q a • π m) (a : A) (m : M) :
     orbitCoact H π (a • m) = orbitAlgHom H q a • orbitCoact H π m := by
-  have h (x : A ⊗[k] H) (y : M ⊗[k] H) :
-      TensorProduct.comm k V H (π.rTensor H (tensorSMul k H A M x y)) =
-        TensorProduct.lid k H (TensorProduct.map q.toLinearMap LinearMap.id x) •
-          TensorProduct.comm k V H (π.rTensor H y) := by
+  have h (c : H) (x : V ⊗[k] H) : TensorProduct.comm k V H ((LinearMap.mul k H c).lTensor V x) =
+      c • TensorProduct.comm k V H x := by
     induction x with
-    | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, add_smul, hx, hx']
-    | tmul a h =>
-      induction y with
-      | add y y' hy hy' => simp only [map_add, smul_add, hy, hy']
-      | tmul m h' =>
-        simp [hπ, TensorProduct.smul_tmul', TensorProduct.tmul_smul]
+    | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+    | tmul v d => simp [TensorProduct.smul_tmul']
   simp only [orbitCoact, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  rw [coact_smul_eq_tensorSMul, h, ComoduleAlgebra.orbitAlgHom_apply,
-    Comodule.matrixCoefficient_def]
+  rw [rTensor_coact_smul hπ, h]
 
 end OrbitCoact
 
@@ -362,20 +356,6 @@ variable {k H A B M V : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H]
   [IsRelativeHopfModule k H A M] [Ring B] [Bialgebra k B]
   [AddCommGroup V] [Module k V] [Comodule k B V]
 
-/-- `H` is a relative Hopf module over `A`, for the orbit map. -/
-private theorem isRelativeHopfModule_of_algebraMap_eq [Algebra A H] [IsScalarTower k A H]
-    (q : A →ₐ[k] k) (h : ∀ a, algebraMap A H a = orbitAlgHom H q a) :
-    IsRelativeHopfModule k H A H where
-  coact_smul a x := by
-    rw [Algebra.smul_def, h, ComoduleAlgebra.coact_mul, ComoduleAlgebra.coact_orbitAlgHom,
-      Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul]
-    induction coact (R := k) (C := H) a with
-    | add x y hx hy => simp only [map_add, add_mul, LinearMap.add_apply, hx, hy]
-    | tmul a c =>
-      induction coact (R := k) (C := H) x with
-      | add x y hx hy => simp only [map_add, mul_add, hx, hy]
-      | tmul b d => simp [Algebra.smul_def, h]
-
 /-- **Equivariant modules on a closed orbit are induced.** Let `G = Spec H` act on `X = Spec A` over
 `k`, where `H` is flat, and let `q` be a point of `X` over `k` such that `H` is faithfully flat over
 the image of the orbit map `A → H`. Let `M` be a relative Hopf module over `A` on which the kernel
@@ -384,13 +364,13 @@ surjective morphism of bialgebras whose kernel is the ideal of the stabilizer of
 `Spec B` is the stabilizer. Let `π : M → V` be a morphism of `B`-comodules which identifies `V` with
 the fibre of `M` at `q`. Then the morphism `M → Ind_f V` that corresponds to `π` under Frobenius
 reciprocity is bijective. -/
-theorem inducedLift_bijective_of_isFiberMap [Module.Flat k H] {q : A →ₐ[k] k}
+theorem inducedLift_bijective_of_isFiberProjection [Module.Flat k H] {q : A →ₐ[k] k}
     {f : H →ₐc[k] B} [Module.FaithfullyFlat (orbitAlgHom H q).range H]
     (hfs : Function.Surjective f)
     (hf : RingHom.ker (f : H →+* B) = (stabilizerHopfIdeal H q).toIdeal)
     (hM : ∀ a, orbitAlgHom H q a = 0 → ∀ m : M, a • m = 0)
     (π : letI := Comodule.Corestrict (M := M) f.toCoalgHom; Comodule.Hom k B M V)
-    (hπ : letI := Comodule.Corestrict (M := M) f.toCoalgHom; IsFiberMap q π.toLinearMap) :
+    (hπ : letI := Comodule.Corestrict (M := M) f.toCoalgHom; IsFiberProjection q π.toLinearMap) :
     Function.Bijective (Comodule.inducedLift f.toCoalgHom π) := by
   rw [ComoduleAlgebra.stabilizerHopfIdeal_toIdeal] at hf
   let := Comodule.Corestrict (M := M) f.toCoalgHom
@@ -412,7 +392,8 @@ theorem inducedLift_bijective_of_isFiberMap [Module.Flat k H] {q : A →ₐ[k] k
   let : Algebra A H := (orbitAlgHom H q : A →+* H).toAlgebra
   have : IsScalarTower A D H := .of_algebraMap_eq fun a ↦ rfl
   have : IsScalarTower k A H := .of_algebraMap_eq fun c ↦ ((orbitAlgHom H q).commutes c).symm
-  have := isRelativeHopfModule_of_algebraMap_eq (H := H) q fun _ ↦ rfl
+  -- By construction `algebraMap A H` is the orbit map, and that is equivariant.
+  have : IsRelativeHopfModule k H A H := .of_coact_algebraMap (ComoduleAlgebra.coact_orbitAlgHom q)
   have hker (a : A) : a - algebraMap k A (q a) ∈ RingHom.ker (q : A →+* k) := by
     simp [RingHom.mem_ker]
   refine inducedLift_bijective_of_faithfullyFlat (D := D) hD (fun a h ↦ ?_) hs hfs (fun h hh ↦ ?_) π
@@ -434,14 +415,16 @@ theorem inducedLift_mkQ_fiberSubcomodule_bijective [Module.Flat k H] (q : A →�
     (hM : ∀ a, orbitAlgHom H q a = 0 → ∀ m : M, a • m = 0) :
     letI I := (stabilizerHopfIdeal H q).toIdeal
     letI f : H →ₐc[k] H ⧸ I := Bialgebra.Quotient.mkBialgHom I
-    haveI hf : RingHom.ker (f : H →+* H ⧸ I) = I := Ideal.mk_ker
+    haveI hf : RingHom.ker (f : H →+* H ⧸ I) = I := by
+      ext; simp [f, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
     letI := Comodule.Corestrict (M := M) f.toCoalgHom
     Function.Bijective (Comodule.inducedLift f.toCoalgHom (fiberSubcomodule M hf.ge).mkQ) := by
   let I := (stabilizerHopfIdeal H q).toIdeal
   let f : H →ₐc[k] H ⧸ I := Bialgebra.Quotient.mkBialgHom I
-  have hf : RingHom.ker (f : H →+* H ⧸ I) = I := Ideal.mk_ker
-  exact inducedLift_bijective_of_isFiberMap Ideal.Quotient.mk_surjective hf hM _
-    (isFiberMap_mkQ_fiberSubcomodule hf.ge)
+  have hf : RingHom.ker (f : H →+* H ⧸ I) = I := by
+    ext; simp [f, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
+  exact inducedLift_bijective_of_isFiberProjection (Bialgebra.Quotient.mkBialgHom_surjective I) hf
+    hM _ (isFiberProjection_mkQ_fiberSubcomodule hf.ge)
 
 end Main
 

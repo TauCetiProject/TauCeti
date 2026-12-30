@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
-import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 
 /-!
@@ -16,23 +15,13 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 The fixed submodule of a right comodule is functorial in comodule morphisms.
 `TauCeti.ComoduleCat.fixedFunctor` bundles this construction as an additive functor to
 `R`-modules; its action on vectors is restriction of the original comodule morphism.
-Over a flat coalgebra, invariants are left exact: the functor preserves finite limits. In
-particular the restriction of a bijective comodule morphism to invariants is bijective; this needs
-no flatness (`TauCeti.Comodule.Hom.fixedMap_bijective`).
+Over a flat coalgebra, invariants are left exact: the functor preserves finite limits.
 -/
 
 public section
 
 open CategoryTheory
 open scoped TensorProduct
-
-/-- A bijective comodule morphism induces a bijective map on invariants. -/
-theorem TauCeti.Comodule.Hom.fixedMap_bijective {R C M N : Type*} [CommSemiring R]
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] [One C] [AddCommMonoid M] [Module R M]
-    [Comodule R C M] [AddCommMonoid N] [Module R N] [Comodule R C N] (f : Hom R C M N)
-    (hf : Function.Bijective f) : Function.Bijective f.fixedMap :=
-  Function.bijective_iff_has_inverse.mpr ⟨(f.inverse hf).fixedMap,
-    fun m ↦ Subtype.ext (by simp), fun n ↦ Subtype.ext (by simp)⟩
 
 namespace TauCeti.ComoduleCat
 

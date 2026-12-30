@@ -33,7 +33,7 @@ that of a vector of a representation.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), §1.k.
+* J. S. Milne, *Algebraic Groups* (2017), §7.c, orbits and isotropy groups.
 -/
 
 public section
