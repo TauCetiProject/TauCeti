@@ -8,8 +8,6 @@ module
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightNhds
-import Mathlib.Topology.Order.AtTopBotIxx
-import Mathlib.Topology.Order.Separable
 import TauCeti.Topology.Closure
 
 /-!

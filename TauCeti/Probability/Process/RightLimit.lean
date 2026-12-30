@@ -45,7 +45,8 @@ every `t`, `X s` tends to `Y t` in measure as `s` decreases to `t`, and such tha
 outside a countable set, `Y t = X t` almost surely
 (`MeasureTheory.StronglyAdapted.exists_isCadlag_tendstoInMeasure`). If `X` is right-continuous in
 measure at every time, then it has a càdlàg modification, and the measure need not be finite
-(`MeasureTheory.StronglyAdapted.exists_isCadlag_ae_eq`).
+(`MeasureTheory.StronglyAdapted.exists_isCadlag_ae_eq`). For a finite measure, right-continuity in
+measure is also necessary (`MeasureTheory.StronglyAdapted.exists_isCadlag_ae_eq_iff`).
 
 ## Main results
 
@@ -57,11 +58,16 @@ measure at every time, then it has a càdlàg modification, and the measure need
   `X t` if `X` is right-continuous in measure at `t` along `T` and almost every path has a right
   limit at `t` along `T`. The neighbourhoods of `t` from the right along `T` must be countably
   generated, as they are for `T` countable.
+* `MeasureTheory.tendstoInMeasure_nhdsGT_of_modification`: for a finite measure, a process with a
+  modification whose paths are right-continuous at `t` is right-continuous in measure at `t`.
 * `MeasureTheory.tendstoInMeasure_rightLimWithin`: for a finite measure, the right limit at `t`
   along a countable set accumulating there is the limit of `X` in measure from the right at `t`, if
   along every countable set almost every path has a right limit at `t`.
 * `MeasureTheory.rightLimWithin_ae_eq_iff`: in this case, again for a finite measure, the right
   limit at `t` is almost surely `X t` if and only if `X` is right-continuous in measure at `t`.
+* `MeasureTheory.countable_not_rightLimWithin_ae_eq`: again for a finite measure, the right limits
+  along any countable set of times agree almost surely with the process at each time outside a
+  countable set, if along every countable set almost every path has a right limit at each time.
 * `MeasureTheory.ae_forall_eq_rightLimWithin`: a process with right-continuous paths which is almost
   surely equal to `X` at each time of `T` is indistinguishable from the process of right limits, for
   `T` countable, dense and containing the times isolated on the right.
@@ -69,6 +75,8 @@ measure at every time, then it has a càdlàg modification, and the measure need
   regularization of a process with one-sided limits along countable sets of times.
 * `MeasureTheory.StronglyAdapted.exists_isCadlag_ae_eq`: for any measure, the càdlàg modification of
   such a process which is right-continuous in measure.
+* `MeasureTheory.StronglyAdapted.exists_isCadlag_ae_eq_iff`: for a finite measure, such a process
+  has a càdlàg modification if and only if it is right-continuous in measure.
 -/
 
 public section
@@ -184,6 +192,21 @@ theorem TendstoInMeasure.rightLimWithin_ae_eq [EMetricSpace E] {t : ι}
   filter_upwards [h.ae_tendsto_of_ae_exists_tendsto hlim] with ω hω
   exact tendsto_nhds_unique (tendsto_rightLimWithin_of_tendsto ⟨_, hω⟩) hω
 
+omit [OrderTopology ι] in
+/-- **A process with a right-continuous modification is right-continuous in measure.** Suppose that
+`μ` is finite and that the neighbourhoods of `t` from the right are countably generated. If `X` has
+a modification `Y`, almost every path of which is right-continuous at `t`, then `X s` tends to `X t`
+in measure as `s` decreases to `t`. -/
+theorem tendstoInMeasure_nhdsGT_of_modification [PseudoEMetricSpace E] [IsFiniteMeasure μ] {t : ι}
+    [(𝓝[>] t).IsCountablyGenerated] {Y : ι → Ω → E} (hX : ∀ s, AEStronglyMeasurable (X s) μ)
+    (hY : ∀ᵐ ω ∂μ, ContinuousWithinAt (Y · ω) (Ioi t) t) (hYX : ∀ s, Y s =ᵐ[μ] X s) :
+    TendstoInMeasure μ X (𝓝[>] t) (X t) := by
+  refine fun ε hε ↦ tendsto_of_seq_tendsto fun v hv ↦ ?_
+  refine tendstoInMeasure_of_tendsto_ae (fun n ↦ hX (v n)) ?_ ε hε
+  filter_upwards [hY, hYX t, ae_all_iff.2 fun n ↦ hYX (v n)] with ω hω ht hvω
+  rw [← ht]
+  exact (hω.tendsto.comp hv).congr hvω
+
 section AllCountableSets
 
 variable [IsFiniteMeasure μ] {t : ι}
@@ -229,6 +252,21 @@ theorem rightLimWithin_ae_eq_iff [EMetricSpace E] (hX : ∀ s, AEStronglyMeasura
   refine ⟨fun heq ↦ (tendstoInMeasure_rightLimWithin hX h hT hTt).congr_right heq, fun hlim ↦ ?_⟩
   have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
   exact (hlim.mono (nhdsWithin_mono t inter_subset_right)).rightLimWithin_ae_eq (h T hT)
+
+/-- **The right limits agree with the process outside a countable set of times.** Suppose that `μ`
+is finite and that, along every countable set of times, almost every path of `X` has a right limit
+at every given time. Then, for each time outside a countable set, the right limit of `X` along a
+countable set `T` of times is almost surely the value of `X` at that time. The set `T` need not be
+dense, and the null set may depend on the time. -/
+theorem countable_not_rightLimWithin_ae_eq [EMetricSpace E] [SecondCountableTopology ι]
+    (hX : ∀ s, AEStronglyMeasurable (X s) μ)
+    (h : ∀ t, ∀ S : Set ι, S.Countable →
+      ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (𝓝[S ∩ Ioi t] t) (𝓝 y))
+    (hT : T.Countable) :
+    {t | ¬(fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[μ] X t}.Countable :=
+  (countable_not_tendstoInMeasure_nhds_of_forall_countable hX h).mono fun t ↦ mt fun hcont ↦
+    have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
+    (hcont.mono nhdsWithin_le_nhds).rightLimWithin_ae_eq (h t T hT)
 
 end AllCountableSets
 
@@ -305,6 +343,20 @@ theorem StronglyAdapted.exists_isCadlag_ae_eq (hX : StronglyAdapted ℱ X)
   have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
   exact ((hright t).mono (nhdsWithin_mono t inter_subset_right)).rightLimWithin_ae_eq
     (hr.mono fun _ h ↦ h t)
+
+/-- **Existence of a càdlàg modification.** Assume the usual conditions and that `μ` is finite. Let
+`X` be a strongly adapted process such that, along every countable set of times, almost every path
+of `X` has one-sided limits at every time. Then `X` has a strongly adapted modification all of whose
+paths are càdlàg if and only if it is right-continuous in measure at every time. -/
+theorem StronglyAdapted.exists_isCadlag_ae_eq_iff [IsFiniteMeasure μ] (hX : StronglyAdapted ℱ X)
+    (h : ∀ S : Set ι, S.Countable → ∀ᵐ ω ∂μ, ∀ t,
+      (∃ y, Tendsto (X · ω) (𝓝[S ∩ Ioi t] t) (𝓝 y)) ∧
+        ∃ y, Tendsto (X · ω) (𝓝[S ∩ Iio t] t) (𝓝 y)) :
+    (∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[μ] X t) ↔
+      ∀ t, TendstoInMeasure μ X (𝓝[>] t) (X t) :=
+  ⟨fun ⟨_, _, hcad, hYX⟩ t ↦ tendstoInMeasure_nhdsGT_of_modification
+    (fun s ↦ ((hX s).mono (ℱ.le s)).aestronglyMeasurable)
+    (.of_forall fun ω ↦ (hcad ω).isRightContinuous t) hYX, hX.exists_isCadlag_ae_eq h⟩
 
 end Regularization
 

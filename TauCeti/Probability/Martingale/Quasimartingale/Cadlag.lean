@@ -150,10 +150,9 @@ countable set of times almost surely equals the process at that time. The null s
 time. -/
 theorem countable_not_rightLimWithin_ae_eq (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) :
     {t | ¬(fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[P] X t}.Countable :=
-  hX.countable_not_tendstoInMeasure_nhds.mono fun t ↦ mt fun hcont ↦
-    have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
-    (hcont.mono nhdsWithin_le_nhds).rightLimWithin_ae_eq <|
-      (hX.ae_forall_exists_tendsto hT).mono fun _ h ↦ (h t).1
+  MeasureTheory.countable_not_rightLimWithin_ae_eq
+    (fun s ↦ (hX.integrable s).aestronglyMeasurable)
+    (fun t _ hS ↦ (hX.ae_forall_exists_tendsto hS).mono fun _ h ↦ (h t).1) hT
 
 /-- **Càdlàg regularization of a real quasimartingale.** Under the usual conditions, for every real
 quasimartingale `X` there is a strongly adapted integrable process `Y`, all of whose paths are
@@ -191,15 +190,11 @@ theorem exists_isCadlag_ae_eq_iff [𝓕.IsRightContinuous] [𝓕.IsComplete P]
     (hX : IsQuasimartingale 𝓕 X P) :
     (∃ Y : ι → Ω → ℝ, IsQuasimartingale 𝓕 Y P ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[P] X t) ↔
       ∀ t, TendstoInMeasure P X (𝓝[>] t) (X t) := by
+  rw [← hX.stronglyAdapted.exists_isCadlag_ae_eq_iff fun _ hS ↦ hX.ae_forall_exists_tendsto hS]
   constructor
-  · rintro ⟨Y, -, hcad, hYX⟩ t
-    obtain ⟨T, hT, hTd, hiso⟩ := TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
-    refine (hX.rightLimWithin_ae_eq_iff hT fun _ ↦ hTd.nhdsWithin_inter_Ioi_neBot).1
-      (.trans ?_ (hYX t))
-    filter_upwards [ae_forall_eq_rightLimWithin hT hTd hiso
-      (.of_forall fun ω ↦ (hcad ω).isRightContinuous) fun s _ ↦ hYX s] with ω hω using (hω t).symm
-  · intro h
-    obtain ⟨Y, hY, hcad, hYX⟩ := hX.exists_isCadlag_ae_eq h
+  · rintro ⟨Y, hY, h⟩
+    exact ⟨Y, hY.stronglyAdapted, h⟩
+  · rintro ⟨Y, hY, hcad, hYX⟩
     exact ⟨Y, .of_forall_exists_ae_eq hY fun _ ↦ ⟨X, hX, fun s _ ↦ hYX s⟩, hcad, hYX⟩
 
 end TauCeti.IsQuasimartingale
