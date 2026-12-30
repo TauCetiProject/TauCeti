@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Intertwining.Conj
 
 /-!
 # Coinvariants and restriction of the acting monoid
@@ -43,6 +44,10 @@ restriction of `ρ` by a theorem.
   powers of the image of `g`, the coinvariant kernel is the range of `ρ' g - 1`.
 * `Representation.IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq`: the map `V_S → W_S`
   induced by an intertwining map commutes with the action of `G`.
+* `Representation.coinvariantsKer_comp_subtype_subgroupOf`: for `N ≤ P`, the coinvariant kernel of
+  `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
+* `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
+  kernel of a subgroup `N` onto that of `g N g⁻¹`.
 -/
 
 public section
@@ -180,5 +185,30 @@ theorem IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq {W : Type*} [Add
   Coinvariants.hom_ext <| LinearMap.ext fun v ↦ by simp [hf, f.isIntertwining]
 
 end Normal
+
+/-- For subgroups `N ≤ P`, the coinvariant kernel of the restriction `ρ|_P` under `N`, viewed as the
+subgroup `N.subgroupOf P` of `P`, is the coinvariant kernel of `ρ|_N`. -/
+theorem coinvariantsKer_comp_subtype_subgroupOf {k G V : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {N P : Subgroup G} (h : N ≤ P) :
+    Coinvariants.ker ((ρ.comp P.subtype).comp (N.subgroupOf P).subtype) =
+      Coinvariants.ker (ρ.comp N.subtype) := by
+  rw [MonoidHom.comp_assoc, ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp,
+    Subgroup.range_subtype, Subgroup.map_subgroupOf_eq_of_le h]
+
+open scoped Pointwise in
+/-- **Coinvariants of a conjugate subgroup.** The operator `ρ g` carries the augmentation submodule
+`V(N)`, spanned by the vectors `n v - v` with `n ∈ N`, onto `V(g N g⁻¹)`. -/
+theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
+    [Module k V] (ρ : Representation k G V) (g : G) (N : Subgroup G) :
+    (Coinvariants.ker (ρ.comp N.subtype)).map (ρ g) =
+      Coinvariants.ker (ρ.comp (MulAut.conj g • N).subtype) := by
+  let e := ρ.compConjEquiv N.subtype g
+  have he : e.toIntertwiningMap.toLinearMap = ρ g :=
+    LinearMap.ext (ρ.compConjEquiv_apply N.subtype g)
+  rw [← he, e.toIntertwiningMap.map_coinvariantsKer_of_surjective e.surjective,
+    ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp, Subgroup.range_subtype,
+    Subgroup.pointwise_smul_def]
+  -- `MulDistribMulAction.toMonoidEnd` sends an automorphism to its underlying homomorphism.
+  rfl
 
 end Representation
