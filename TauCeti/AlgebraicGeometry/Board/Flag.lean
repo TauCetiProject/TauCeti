@@ -11,17 +11,22 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Section
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Point
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 
 /-!
-# Flags: an ample-curve configuration with two axes and marks
+# Flags: three sections without common zero, with marks
 
 A *flag* on a scheme `X` consists of line bundles `H_x` and `H`, a section `x` of `H_x` and
 sections `y`, `w` of `H` without common zero, and *marks* `m_{b,i}` for `b ∈ {Y, W}` and
 `i ∈ ℕ`: sections of `H ⊗ H_x⁻¹` over the open subscheme `U_z` where `z = y + w` generates `H`.
-The *axes* are `a_Y = y` and `a_W = w`. Later, on a projective surface, the curve `D = {x = 0}`
-is ample and the axes cut out `2d` marked points of `D`, `d` on each axis, which the marks
-separate.
+The *axes* are `a_Y = y` and `a_W = w`. The motivating case is a projective surface with
+`D = {x = 0}` an ample curve, where one further requires the axes to cut out `2d` points of `D`,
+`d` on each axis, separated by the marks. None of this is assumed here; `D` is called a curve
+only by analogy with that case.
 
 The *thickenings* `D_m = {x^m = 0}` are the closed subschemes cut out by the `m`-th powers of the
 ideal sheaf of the zero scheme of `x`. They increase with `m`, and for `m ≥ 1` they all have the
@@ -32,7 +37,7 @@ underlying space of `D = D_1`. Inside `D_m` the closed subscheme `K_{b,m,n}` is 
 
 * `TauCeti.AlgebraicGeometry.BoardFlag`: a flag on a scheme.
 * `TauCeti.AlgebraicGeometry.BoardFlag.Mark`: the index set `{Y, W} × {0, …, d - 1}` of the
-  `2d` marks in degree `d`.
+  first `d` marks `m_{b,i}`, `i < d`, on each axis; there are `2d` such indices.
 * `TauCeti.AlgebraicGeometry.BoardFlag.thickeningIdeal`, `BoardFlag.thickening` and
   `BoardFlag.thickeningι`: the ideal sheaf of `D_m`, the scheme `D_m` and its closed immersion
   `ι_m : D_m ⟶ X`.
@@ -40,7 +45,8 @@ underlying space of `D = D_1`. Inside `D_m` the closed subscheme `K_{b,m,n}` is 
   for `m ≤ n`.
 * `TauCeti.AlgebraicGeometry.BoardFlag.axisIdeal`: the ideal sheaf of `K_{b,m,n} ⊆ D_m`.
 * `TauCeti.AlgebraicGeometry.BoardFlag.pullback`: the pull-back of a flag along a morphism.
-* `TauCeti.AlgebraicGeometry.BoardFlag.axisMap`: the morphism `[y : w] : D_m ⟶ ℙ¹`.
+* `TauCeti.AlgebraicGeometry.BoardFlag.axisMap`: the morphism `[y : w] : D_m ⟶ ℙ¹_R`, for a
+  ring map `R →+* Γ(D_m, ⊤)`.
 * `TauCeti.AlgebraicGeometry.BoardFlag.coordinate`: the coordinate flag `(x, y, w)` on the
   projective plane, with `H_x = H = 𝒪(1)`.
 
@@ -50,13 +56,14 @@ underlying space of `D = D_1`. Inside `D_m` the closed subscheme `K_{b,m,n}` is 
   `x`.
 * `BoardFlag.sup_nonvanishingLocus_pullback_thickeningι`: `y` and `w` generate `H` on every
   `D_m`.
-* `BoardFlag.surjective_thickeningInclusion`: for `1 ≤ m ≤ n` the closed immersion
+* `BoardFlag.thickeningInclusion_surjective`: for `1 ≤ m ≤ n` the closed immersion
   `D_m ⟶ D_n` is surjective.
 * `BoardFlag.thickeningIdeal_pullback` and `BoardFlag.isPullback_thickeningι_pullback`: the
   thickenings of a pulled-back flag are the pull-backs of the thickenings.
-* `BoardFlag.sup_nonvanishingLocus_coordinate_ne_top`: the triple `(X₀, X₁, X₁)` on the
-  projective plane has the common zero `(0 : 0 : 1)`, so the condition of no common zero is not
-  automatic.
+* `BoardFlag.sup_nonvanishingLocus_polynomialCoordinateSection_zero_one_one_ne_top`: over a
+  nonzero ring, the nonvanishing loci of `X₀`, `X₁`, `X₁` do not cover the projective plane (they
+  all vanish at `(0 : 0 : 1)`), so the triple is not that of a flag and the condition of no common
+  zero is not automatic.
 
 ## References
 
@@ -111,11 +118,12 @@ namespace BoardFlag
 theorem card_axis : Fintype.card Axis = 2 :=
   rfl
 
-/-- The index set `Mark_d = {Y, W} × {0, …, d - 1}` of the marks in degree `d`. -/
+/-- The index set `Mark_d = {Y, W} × {0, …, d - 1}` of the first `d` marks `m_{b,i}`, `i < d`,
+on each axis. -/
 abbrev Mark (d : ℕ) : Type :=
   Axis × Fin d
 
-/-- There are `2d` marks in degree `d`. -/
+/-- There are `2d` such indices. -/
 theorem card_mark (d : ℕ) : Fintype.card (Mark d) = 2 * d := by
   simp [Mark]
 
@@ -202,10 +210,19 @@ theorem thickeningInclusion_thickeningι {m n : ℕ} (h : m ≤ n) :
   Scheme.IdealSheafData.inclusion_subschemeι _
 
 instance {m n : ℕ} (h : m ≤ n) : IsClosedImmersion (F.thickeningInclusion h) :=
-  have : IsClosedImmersion (F.thickeningInclusion h ≫ F.thickeningι n) := by
-    rw [thickeningInclusion_thickeningι]
-    infer_instance
-  IsClosedImmersion.of_comp_isClosedImmersion _ (F.thickeningι n)
+  inferInstanceAs
+    (IsClosedImmersion (Scheme.IdealSheafData.inclusion (F.thickeningIdeal_antitone h)))
+
+/-- The inclusion `D_m ⟶ D_m` is the identity. -/
+@[simp]
+theorem thickeningInclusion_refl (m : ℕ) : F.thickeningInclusion (le_refl m) = 𝟙 _ :=
+  Scheme.IdealSheafData.inclusion_id _
+
+/-- The inclusions of thickenings compose: `D_l ⟶ D_m ⟶ D_n` is `D_l ⟶ D_n`. -/
+@[reassoc (attr := simp)]
+theorem thickeningInclusion_comp {l m n : ℕ} (h₁ : l ≤ m) (h₂ : m ≤ n) :
+    F.thickeningInclusion h₁ ≫ F.thickeningInclusion h₂ = F.thickeningInclusion (h₁.trans h₂) :=
+  Scheme.IdealSheafData.inclusion_comp _ _
 
 /-- For `m ≥ 1`, the thickening `D_m` has the support of `D`. -/
 theorem support_thickeningIdeal {m : ℕ} (hm : m ≠ 0) :
@@ -226,15 +243,10 @@ theorem range_thickeningι {m : ℕ} (hm : m ≠ 0) :
 
 /-- For `1 ≤ m ≤ n`, the closed immersion `D_m ⟶ D_n` is surjective: all thickenings have the
 underlying space of `D`. -/
-theorem surjective_thickeningInclusion {m n : ℕ} (hm : m ≠ 0) (h : m ≤ n) :
-    Function.Surjective (F.thickeningInclusion h) := by
-  intro p
-  have hp : F.thickeningι n p ∈ Set.range (F.thickeningι m) := by
-    rw [F.range_thickeningι hm, ← F.range_thickeningι (m := n) (by omega)]
-    exact ⟨p, rfl⟩
-  obtain ⟨q, hq⟩ := hp
-  refine ⟨q, (F.thickeningι n).isClosedEmbedding.injective ?_⟩
-  rw [← Scheme.Hom.comp_apply, thickeningInclusion_thickeningι, hq]
+theorem thickeningInclusion_surjective {m n : ℕ} (hm : m ≠ 0) (h : m ≤ n) :
+    Function.Surjective (F.thickeningInclusion h) :=
+  Scheme.IdealSheafData.inclusion_surjective _
+    ((F.support_thickeningIdeal_le n).trans (F.support_thickeningIdeal hm).ge)
 
 /-! ### Pull-back -/
 
@@ -269,28 +281,25 @@ theorem pullback_Hx (g : Y ⟶ X) : (F.pullback g).Hx = (InvertibleSheaf.pullbac
 theorem pullback_H (g : Y ⟶ X) : (F.pullback g).H = (InvertibleSheaf.pullback g).obj F.H :=
   (rfl)
 
-@[simp]
 theorem pullback_x (g : Y ⟶ X) : (F.pullback g).x = g.pullbackSections F.Hx.obj ⊤ F.x :=
   (rfl)
 
-@[simp]
 theorem pullback_y (g : Y ⟶ X) : (F.pullback g).y = g.pullbackSections F.H.obj ⊤ F.y :=
   (rfl)
 
-@[simp]
 theorem pullback_w (g : Y ⟶ X) : (F.pullback g).w = g.pullbackSections F.H.obj ⊤ F.w :=
   (rfl)
 
 theorem pullback_z (g : Y ⟶ X) : (F.pullback g).z = g.pullbackSections F.H.obj ⊤ F.z :=
   (map_add _ _ _).symm
 
-@[simp]
 theorem pullback_axis (g : Y ⟶ X) (b : Axis) :
     (F.pullback g).axis b = g.pullbackSections F.H.obj ⊤ (F.axis b) := by
   cases b <;> rfl
 
 /-- The locus where the pulled-back `x` generates is the preimage of the locus where `x`
 generates. -/
+@[simp]
 theorem nonvanishingLocus_pullback_x (g : Y ⟶ X) :
     (F.pullback g).Hx.obj.nonvanishingLocus (F.pullback g).x =
       g ⁻¹ᵁ F.Hx.obj.nonvanishingLocus F.x :=
@@ -298,6 +307,7 @@ theorem nonvanishingLocus_pullback_x (g : Y ⟶ X) :
 
 /-- The locus where the pulled-back `y` generates is the preimage of the locus where `y`
 generates. -/
+@[simp]
 theorem nonvanishingLocus_pullback_y (g : Y ⟶ X) :
     (F.pullback g).H.obj.nonvanishingLocus (F.pullback g).y =
       g ⁻¹ᵁ F.H.obj.nonvanishingLocus F.y :=
@@ -305,6 +315,7 @@ theorem nonvanishingLocus_pullback_y (g : Y ⟶ X) :
 
 /-- The locus where the pulled-back `w` generates is the preimage of the locus where `w`
 generates. -/
+@[simp]
 theorem nonvanishingLocus_pullback_w (g : Y ⟶ X) :
     (F.pullback g).H.obj.nonvanishingLocus (F.pullback g).w =
       g ⁻¹ᵁ F.H.obj.nonvanishingLocus F.w :=
@@ -312,6 +323,7 @@ theorem nonvanishingLocus_pullback_w (g : Y ⟶ X) :
 
 /-- The locus where a pulled-back axis generates is the preimage of the locus where the axis
 generates. -/
+@[simp]
 theorem nonvanishingLocus_pullback_axis (g : Y ⟶ X) (b : Axis) :
     (F.pullback g).H.obj.nonvanishingLocus ((F.pullback g).axis b) =
       g ⁻¹ᵁ F.H.obj.nonvanishingLocus (F.axis b) := by
@@ -343,6 +355,13 @@ theorem zeroIdealSheaf_pullback_x (g : Y ⟶ X) :
     (F.pullback g).Hx.zeroIdealSheaf (F.pullback g).x = (F.Hx.zeroIdealSheaf F.x).comap g :=
   F.Hx.zeroIdealSheaf_pullbackSections g F.x
 
+/-- The zero scheme of a pulled-back axis is the pull-back of the zero scheme of the axis. -/
+theorem zeroIdealSheaf_pullback_axis (g : Y ⟶ X) (b : Axis) :
+    (F.pullback g).H.zeroIdealSheaf ((F.pullback g).axis b) =
+      (F.H.zeroIdealSheaf (F.axis b)).comap g := by
+  rw [pullback_axis]
+  exact F.H.zeroIdealSheaf_pullbackSections g (F.axis b)
+
 /-- The thickenings of a pulled-back flag are the pull-backs of the thickenings. -/
 theorem thickeningIdeal_pullback (g : Y ⟶ X) (m : ℕ) :
     (F.pullback g).thickeningIdeal m = (F.thickeningIdeal m).comap g := by
@@ -362,10 +381,17 @@ theorem thickeningMap_thickeningι (g : Y ⟶ X) (m : ℕ) :
 /-- The thickening `D_m` of a pulled-back flag is the fibre product of `D_m ⟶ X` and
 `g : Y ⟶ X`. -/
 theorem isPullback_thickeningι_pullback (g : Y ⟶ X) (m : ℕ) :
-    IsPullback ((F.pullback g).thickeningι m) (F.thickeningMap g m) g (F.thickeningι m) :=
-  isPullback_of_isClosedImmersion _ _ _ _ (F.thickeningMap_thickeningι g m).symm (by
-    rw [Scheme.IdealSheafData.ker_subschemeι, Scheme.IdealSheafData.ker_subschemeι,
-      F.thickeningIdeal_pullback])
+    IsPullback ((F.pullback g).thickeningι m) (F.thickeningMap g m) g (F.thickeningι m) := by
+  simpa [thickeningMap] using (Scheme.IdealSheafData.isPullback_subschemeMap_of_eq
+    (F.thickeningIdeal_pullback g m) IsPullback.of_id_snd).flip
+
+/-- The maps of thickenings induced by a morphism commute with the inclusions of thickenings. -/
+@[reassoc]
+theorem thickeningInclusion_thickeningMap (g : Y ⟶ X) {m n : ℕ} (h : m ≤ n) :
+    (F.pullback g).thickeningInclusion h ≫ F.thickeningMap g n =
+      F.thickeningMap g m ≫ F.thickeningInclusion h := by
+  rw [← cancel_mono (F.thickeningι n)]
+  simp
 
 /-- The axes generate `H` after pull-back along any morphism landing in the zero set of `x`. -/
 theorem sup_nonvanishingLocus_pullback_eq_top (g : Y ⟶ X)
@@ -390,15 +416,45 @@ the pull-back to `D_m` of the `n`-th power of the ideal sheaf of the zero scheme
 def axisIdeal (b : Axis) (m n : ℕ) : (F.thickening m).IdealSheafData :=
   (F.H.zeroIdealSheaf (F.axis b) ^ n).comap (F.thickeningι m)
 
+theorem axisIdeal_def (b : Axis) (m n : ℕ) :
+    F.axisIdeal b m n = (F.H.zeroIdealSheaf (F.axis b) ^ n).comap (F.thickeningι m) :=
+  (rfl)
+
+/-- The subscheme `K_{b,m,0}` is empty: its ideal sheaf is the unit ideal. -/
+@[simp]
+theorem axisIdeal_zero (b : Axis) (m : ℕ) : F.axisIdeal b m 0 = ⊤ := by
+  rw [axisIdeal, pow_zero]
+  exact Scheme.IdealSheafData.comap_top _
+
+/-- The subscheme `K_{b,m,1}` is the zero scheme of `a_b` restricted to `D_m`. -/
+@[simp]
+theorem axisIdeal_one (b : Axis) (m : ℕ) :
+    F.axisIdeal b m 1 = (F.H.zeroIdealSheaf (F.axis b)).comap (F.thickeningι m) := by
+  rw [axisIdeal, pow_one]
+
+/-- The subschemes `K_{b,m,n}` increase with `n`. -/
+theorem axisIdeal_antitone (b : Axis) (m : ℕ) : Antitone (F.axisIdeal b m) := fun _ _ h ↦
+  Scheme.IdealSheafData.comap_mono _ (pow_le_pow_right_of_le_one le_top h)
+
+/-- The pull-back of `K_{b,n,k}` along the inclusion `D_m ⟶ D_n` is `K_{b,m,k}`. -/
+theorem axisIdeal_comap_thickeningInclusion (b : Axis) {m n : ℕ} (h : m ≤ n) (k : ℕ) :
+    (F.axisIdeal b n k).comap (F.thickeningInclusion h) = F.axisIdeal b m k := by
+  rw [axisIdeal, axisIdeal, ← Scheme.IdealSheafData.comap_comp, thickeningInclusion_thickeningι]
+
+/-- The subschemes `K_{b,m,n}` of a pulled-back flag are the pull-backs of the `K_{b,m,n}`. -/
+theorem axisIdeal_pullback (g : Y ⟶ X) (b : Axis) (m n : ℕ) :
+    (F.pullback g).axisIdeal b m n = (F.axisIdeal b m n).comap (F.thickeningMap g m) := by
+  rw [axisIdeal, axisIdeal, zeroIdealSheaf_pullback_axis, ← Scheme.IdealSheafData.comap_pow,
+    ← Scheme.IdealSheafData.comap_comp, ← Scheme.IdealSheafData.comap_comp,
+    thickeningMap_thickeningι]
+
 /-- The ideal sheaf of `K_{b,m,n}` is the `n`-th power of the ideal sheaf of the zero scheme of the
 restriction of `a_b` to `D_m`. -/
 theorem axisIdeal_eq (b : Axis) (m n : ℕ) :
     F.axisIdeal b m n =
       (F.pullback (F.thickeningι m)).H.zeroIdealSheaf ((F.pullback (F.thickeningι m)).axis b) ^ n
         := by
-  rw [axisIdeal, Scheme.IdealSheafData.comap_pow,
-    ← InvertibleSheaf.zeroIdealSheaf_pullbackSections]
-  cases b <;> rfl
+  rw [axisIdeal, Scheme.IdealSheafData.comap_pow, zeroIdealSheaf_pullback_axis]
 
 /-! ### The morphism `[y : w]` on the thickenings -/
 
@@ -406,7 +462,8 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 /-- The morphism `[y : w] : D_m ⟶ ℙ¹` to the projective line over `R`, whose homogeneous
 coordinate indexed by an axis `b` is the restriction of `a_b`; it is defined since the axes
-generate `H` on `D_m`. -/
+generate `H` on `D_m`. Here `c : R →+* Γ(D_m, ⊤)` is the ring map making `D_m` a scheme over
+`R`; it gives the action of the scalars of `R`. -/
 def axisMap (m : ℕ) {R : Type u} [CommRing R] (c : R →+* Γ(F.thickening m, ⊤)) :
     F.thickening m ⟶ Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} Axis) R) :=
   (F.pullback (F.thickeningι m)).H.projectiveMap
@@ -423,6 +480,48 @@ theorem axisMap_preimage_basicOpen (m : ℕ) {R : Type u} [CommRing R]
         (MvPolynomial.X ⟨b⟩) =
       F.thickeningι m ⁻¹ᵁ F.H.obj.nonvanishingLocus (F.axis b) := by
   rw [axisMap, InvertibleSheaf.projectiveMap_preimage_basicOpen, nonvanishingLocus_pullback_axis]
+
+theorem axisMap_def (m : ℕ) {R : Type u} [CommRing R] (c : R →+* Γ(F.thickening m, ⊤)) :
+    F.axisMap m c = (F.pullback (F.thickeningι m)).H.projectiveMap
+      (fun b ↦ (F.pullback (F.thickeningι m)).axis b.down) c (by
+        rw [iSup_ulift, iSup_nonvanishingLocus_axis]
+        exact F.sup_nonvanishingLocus_pullback_thickeningι m) :=
+  (rfl)
+
+/-- The morphism `[y : w]` lies over `Spec R`, through the coefficient map `c`. -/
+@[reassoc (attr := simp)]
+theorem axisMap_toSpecCoeff (m : ℕ) {R : Type u} [CommRing R] (c : R →+* Γ(F.thickening m, ⊤)) :
+    F.axisMap m c ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} Axis) R) =
+      (F.thickening m).toSpecΓ ≫ Spec.map (CommRingCat.ofHom c) :=
+  InvertibleSheaf.projectiveMap_toSpecCoeff _ _ _ _
+
+/-- The morphism `[y : w]` on `D_n` restricts to the morphism `[y : w]` on `D_m`, with the
+restricted coefficient map. -/
+theorem thickeningInclusion_axisMap {m n : ℕ} (h : m ≤ n) {R : Type u} [CommRing R]
+    (c : R →+* Γ(F.thickening n, ⊤)) :
+    F.thickeningInclusion h ≫ F.axisMap n c =
+      F.axisMap m ((F.thickeningInclusion h).appTop.hom.comp c) := by
+  rw [axisMap, InvertibleSheaf.comp_projectiveMap, axisMap]
+  refine InvertibleSheaf.projectiveMap_eq_of_iso _ _ _ _ _
+    ((Scheme.Modules.pullbackCompIsoOfEq (F.thickeningInclusion_thickeningι h)).app F.H.obj)
+    fun ⟨b⟩ ↦ ?_
+  simp only [pullback_axis, ← Scheme.Hom.pullbackSectionsLE_top, Iso.app_hom]
+  exact Scheme.Modules.pullbackCompIsoOfEq_hom_app_pullbackSectionsLE _ _ _ _ _ _ _ _
+
+/-- The morphism `[y : w]` on the thickening `D_m` of a pulled-back flag is the composite of the
+map of thickenings with the morphism `[y : w]` of the original flag. -/
+theorem thickeningMap_axisMap (g : Y ⟶ X) (m : ℕ) {R : Type u} [CommRing R]
+    (c : R →+* Γ(F.thickening m, ⊤)) :
+    F.thickeningMap g m ≫ F.axisMap m c =
+      (F.pullback g).axisMap m ((F.thickeningMap g m).appTop.hom.comp c) := by
+  rw [axisMap, InvertibleSheaf.comp_projectiveMap, axisMap]
+  refine InvertibleSheaf.projectiveMap_eq_of_iso _ _ _ _ _
+    ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨F.thickeningMap_thickeningι g m⟩).app F.H.obj)
+    fun ⟨b⟩ ↦ ?_
+  simp only [pullback_axis, Iso.app_hom]
+  refine Eq.trans ?_ (Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pullbackSections
+    ⟨F.thickeningMap_thickeningι g m⟩ F.H.obj (F.axis b))
+  exact congrArg _ (Scheme.Hom.pullbackSectionsLE_top _ _ _)
 
 /-! ### The coordinate flag on the projective plane -/
 
@@ -476,16 +575,17 @@ theorem coordinate_mark (R : Type u) [CommRing R] (b : Axis) (i : ℕ) :
 
 /-- The curve `D` of the coordinate flag is the zero scheme of `X₀`, whose complement is the
 standard open `D₊(X₀)`. -/
-theorem coordinate_nonvanishingLocus_x (R : Type u) [CommRing R] :
+theorem nonvanishingLocus_coordinate_x (R : Type u) [CommRing R] :
     (coordinate R).Hx.obj.nonvanishingLocus (coordinate R).x =
       Proj.basicOpen (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 3)) R)
         (MvPolynomial.X ⟨0⟩) :=
   (Proj.nonvanishingLocus_polynomialCoordinateSection ⊤ _).trans (top_inf_eq _)
 
-/-- Over a nonzero ring, the triple `(X₀, X₁, X₁)` of sections of `𝒪(1)` on the projective plane
-has a common zero, the point `(0 : 0 : 1)`; so, unlike `(X₀, X₁, X₂)`, it is not the triple
-`(x, y, w)` of a flag. -/
-theorem sup_nonvanishingLocus_coordinate_ne_top (R : Type u) [CommRing R] [Nontrivial R] :
+/-- Over a nonzero ring, the nonvanishing loci of the sections `X₀`, `X₁`, `X₁` of `𝒪(1)` do not
+cover the projective plane (they all vanish at `(0 : 0 : 1)`); so, unlike `(X₀, X₁, X₂)`, the
+triple is not the triple `(x, y, w)` of a flag. -/
+theorem sup_nonvanishingLocus_polynomialCoordinateSection_zero_one_one_ne_top (R : Type u)
+    [CommRing R] [Nontrivial R] :
     (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 3)) R)
         1).nonvanishingLocus (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) ⊔
       (Proj.twistingSheaf _ 1).nonvanishingLocus (Proj.polynomialCoordinateSection ⊤ ⟨1⟩) ⊔

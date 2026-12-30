@@ -16,6 +16,9 @@ sheaf if and only if its kernel contains that ideal (`existsUnique_lift_iff_le_k
 For ideal sheaves `I ≤ J` on `X`, restricting functions from `X` to `V(I)` and then to the smaller
 closed subscheme `V(J)` is restricting them to `V(J)` (`subschemeι_app_inclusion_app`).
 
+When `I` and `J` have the same support, the inclusion `V(J) ⟶ V(I)` is surjective
+(`inclusion_surjective`).
+
 The range of the composite `V(I) ⟶ X ⟶ Y` is the image of the support of `I`
 (`range_subschemeι_comp`).
 
@@ -100,6 +103,13 @@ theorem exists_mem_range_inclusion_of_support_cover {X : Scheme} {ι : Type*}
   refine ⟨i, y, D.subschemeι.isEmbedding.injective ?_⟩
   rw [← Scheme.Hom.comp_apply, inclusion_subschemeι]
   exact hy
+
+/-- For ideal sheaves `I ≤ J` with the same support, the inclusion `V(J) ⟶ V(I)` of closed
+subschemes is surjective. -/
+theorem inclusion_surjective {X : Scheme} {I J : X.IdealSheafData} (h : I ≤ J)
+    (hs : I.support ≤ J.support) : Function.Surjective (inclusion h) := fun x ↦
+  (exists_mem_range_inclusion_of_support_cover (ι := Unit) (fun _ ↦ h)
+    (fun _ hy ↦ ⟨(), hs hy⟩) x).choose_spec
 
 /-- The range of the inclusion of the closed subscheme cut out by `I` followed by `f`
 is the image of the support of `I` under `f`. -/
