@@ -98,15 +98,6 @@ theorem absoluteVirtualComplexToBoundary_app (K : (Compacts (TopCat.of X))ᵒᵖ
         (𝒜.absolutePartialVirtualDiagramToBoundary k hΓ B)).app K ≫
         (𝒜.boundaryVirtualComplexIso k hΓ B).hom.app K := (rfl)
 
-/-- The inclusion of the relative complex is the map of totals induced by the cone
-inclusions on all intervals. -/
-theorem virtualComplexToAbsolute_eq :
-    𝒜.virtualComplexToAbsolute k hΓ B =
-      intervalDiagramTotalMap (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
-        (𝒜.partialVirtualDiagramToAbsolute k hΓ B) :=
-  NatTrans.ext (funext fun K ↦ (𝒜.virtualComplexToAbsolute_app k hΓ B K).trans
-    (intervalDiagramTotalMap_app _ _ _).symm)
-
 /-- The restriction of the relative complex to the boundary vanishes. -/
 @[reassoc (attr := simp)]
 theorem virtualComplexToAbsolute_comp_absoluteVirtualComplexToBoundary :

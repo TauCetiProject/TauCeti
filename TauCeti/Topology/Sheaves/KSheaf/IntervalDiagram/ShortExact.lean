@@ -26,31 +26,6 @@ open CategoryTheory Limits Opposite ComplexShape TauCeti
 
 universe w w' v u
 
-namespace TopCat.KPresheaf
-
-variable {X : TopCat.{w}} {C : Type u} [Category.{v} C] [Preadditive C]
-  {S : Type w'} [PartialOrder S] (N : ℤ)
-  {D D' : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)}
-
-@[simp]
-theorem intervalDiagramRestrictionMap_zero :
-    intervalDiagramRestrictionMap N (0 : D ⟶ D') = 0 := by
-  refine NatTrans.ext (funext fun K ↦ NatTrans.ext (funext fun x ↦ ?_))
-  simp only [intervalDiagramRestrictionMap_app_app, NatTrans.app_zero]
-  exact ((embeddingUpIntLE N).restrictionFunctor C).map_zero _ _
-
-variable [HasZeroObject C] [HasFiniteCoproducts C] [HasCoproducts.{w'} C]
-
-@[simp]
-theorem intervalDiagramTotalMap_zero :
-    intervalDiagramTotalMap N (0 : D ⟶ D') = 0 := by
-  refine NatTrans.ext (funext fun K ↦ ?_)
-  rw [intervalDiagramTotalMap_app, intervalDiagramRestrictionMap_zero, NatTrans.app_zero,
-    IntervalDiagram.totalMap_zero, NatTrans.app_zero]
-  exact ((embeddingUpIntLE N).extendFunctor C).map_zero _ _
-
-end TopCat.KPresheaf
-
 namespace CategoryTheory.ShortComplex.ShortExact
 
 open TopCat.KPresheaf
@@ -84,7 +59,7 @@ theorem intervalDiagramTotal [Finite S] [HasCoproducts.{w'} C] (hD : D.ShortExac
   refine shortExact_of_forall_evaluation _ fun K ↦ ?_
   have hK := (hD.intervalDiagramRestriction N).map_of_exact ((evaluation _ _).obj K)
   refine shortExact_of_iso ?_
-    ((IntervalDiagram.shortExact_map_totalFunctor hK).extend (embeddingUpIntLE N))
+    (hK.map_intervalDiagramTotalFunctor.extend (embeddingUpIntLE N))
   refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_
   · exact (Category.id_comp _).trans ((intervalDiagramTotalMap_app N D.f K).trans
       (Category.comp_id _).symm)

@@ -28,11 +28,9 @@ universe w w' v u
 
 namespace TopCat.KPresheaf
 
-section Preadditive
-
 variable {X : TopCat.{w}} {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
   [HasFiniteCoproducts C] [HasCoproducts.{w'} C]
-  {S : Type w'} [PartialOrder S] [Finite S]
+  {S : Type w'} [PartialOrder S]
   (D : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)) {N M : ℤ} (h : M + 1 = N)
 
 /-- The projection from the flag total formed in chain degrees `N - •` to the one formed
@@ -46,15 +44,7 @@ def intervalDiagramTotalDrop : intervalDiagramTotal D N ⟶ intervalDiagramTotal
     let e := Embedding.extendFunctorCompExtendFunctorIso C (e := embeddingDownAdd 1)
       (e' := embeddingUpIntLE N) (e'' := embeddingUpIntLE M)
       (fun q ↦ by simp only [embeddingDownAdd_f, embeddingUpIntLE_f]; omega)
-    have hn := e.hom.naturality (IntervalDiagram.totalMap
-      (Functor.whiskerRight (D.flip.map f) ((embeddingUpIntLE M).restrictionFunctor C)))
-    -- Evaluating the restricted diagram is postcomposition of the evaluated diagram
-    -- with the restriction functor, by the definition of intervalDiagramRestriction.
-    rw [intervalDiagramTotal_map, intervalDiagramTotal_map]
-    erw [← Category.assoc, ← extendMap_comp,
-      IntervalDiagram.totalDropRowZero_naturality h (D.flip.map f), extendMap_comp,
-      Category.assoc, Category.assoc, hn]
-    rfl
+    exact (IntervalDiagram.totalDropRowZero_commSq h (D.flip.map f) e.hom).w
 
 /-- At `K` the comparison deletes the first row and identifies the two successive
 extensions with extension along `q ↦ M - q`. -/
@@ -66,11 +56,21 @@ theorem intervalDiagramTotalDrop_app (K : (Compacts X)ᵒᵖ) :
           (fun q ↦ by simp only [embeddingDownAdd_f, embeddingUpIntLE_f]; omega)).hom.app _ :=
   (rfl)
 
-end Preadditive
-
-variable {X : TopCat.{w}} {C : Type u} [Category.{v} C] [Abelian C] [HasCoproducts.{w'} C]
-  {S : Type w'} [PartialOrder S] [Finite S]
-  (D : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)) {N M : ℤ} (h : M + 1 = N)
+/-- Lowering the top degree commutes with maps of interval diagrams of K-presheaves. -/
+@[reassoc]
+theorem intervalDiagramTotalDrop_naturality
+    {D D' : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)} (f : D ⟶ D') :
+    intervalDiagramTotalMap N f ≫ intervalDiagramTotalDrop D' h =
+      intervalDiagramTotalDrop D h ≫ intervalDiagramTotalMap M f := by
+  refine NatTrans.ext (funext fun K ↦ ?_)
+  let e := Embedding.extendFunctorCompExtendFunctorIso C (e := embeddingDownAdd 1)
+    (e' := embeddingUpIntLE N) (e'' := embeddingUpIntLE M)
+    (fun q ↦ by simp only [embeddingDownAdd_f, embeddingUpIntLE_f]; omega)
+  have hf (n : ℤ) : (intervalDiagramRestrictionMap n f).app K =
+      Functor.whiskerRight (f.flipApp K) ((embeddingUpIntLE n).restrictionFunctor C) :=
+    NatTrans.ext (funext fun i ↦ intervalDiagramRestrictionMap_app_app n f K i)
+  simp only [NatTrans.comp_app, intervalDiagramTotalMap_app, hf]
+  exact (IntervalDiagram.totalDropRowZero_commSq h (f.flipApp K) e.hom).w
 
 /-- The total is unchanged by lowering the top degree by one when every diagram
 value vanishes in the discarded degree. -/

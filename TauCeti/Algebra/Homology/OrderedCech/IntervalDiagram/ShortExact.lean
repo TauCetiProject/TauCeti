@@ -25,30 +25,13 @@ The second coproduct, over the bidegrees of a fixed total degree, is handled by
 
 public section
 
-open CategoryTheory Limits Opposite Finset
+open CategoryTheory Limits Finset TauCeti TauCeti.IntervalDiagram
 
 universe w v u
 
-namespace TauCeti.IntervalDiagram
+namespace CategoryTheory.ShortComplex.ShortExact
 
 variable {S : Type w} [PartialOrder S]
-
-section Preadditive
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproducts.{w} C]
-
-instance : (flagComplexFunctor S C).PreservesZeroMorphisms where
-  map_zero _ _ := flagComplexMap_zero
-
-/-- The map on flag totals is the total map of the induced morphism of flag bicomplexes. -/
-theorem totalMap_eq [HasFiniteCoproducts C] {A B : IntervalDiagram S (ChainComplex C ℕ)}
-    (f : A ⟶ B) :
-    totalMap f = HomologicalComplex₂.total.map (flagComplexMap f) (.down ℕ) := by
-  ext n : 1
-  exact HomologicalComplex₂.total.hom_ext _ fun p q h ↦
-    (ιTotal_totalMap f p q n h).trans (HomologicalComplex₂.ιTotal_map _ _ _ _ _ _ _ _).symm
-
-end Preadditive
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproducts.{w} C] [Finite S]
 
@@ -56,11 +39,11 @@ attribute [local instance] Abelian.hasFiniteBiproducts
 
 /-- On a finite poset the flag complex preserves short exact sequences. In degree `p` the
 sequence is the finite coproduct of the interval sequences over flags of length `p`. -/
-theorem shortExact_map_flagComplexFunctor {D : ShortComplex (IntervalDiagram S C)}
+theorem map_flagComplexFunctor {D : ShortComplex (IntervalDiagram S C)}
     (hD : D.ShortExact) : (D.map (flagComplexFunctor S C)).ShortExact := by
   refine HomologicalComplex.shortExact_of_degreewise_shortExact _ fun p ↦ ?_
   let F := {s : Finset (LinearExtension S) // IsFlag s ∧ #s = p + 1}
-  let i (s : F) := op (flagInterval s.property.1)
+  let i (s : F) := Opposite.op (flagInterval s.property.1)
   let T : ShortComplex (Discrete F ⥤ C) :=
     ShortComplex.mk (X₁ := Discrete.functor fun s ↦ D.X₁.obj (i s))
       (X₂ := Discrete.functor fun s ↦ D.X₂.obj (i s))
@@ -91,9 +74,9 @@ theorem shortExact_map_flagComplexFunctor {D : ShortComplex (IntervalDiagram S C
 
 /-- **Flag totals preserve short exact sequences** of interval diagrams of chain complexes
 on a finite poset. No splitting of the interval sequences is required. -/
-theorem shortExact_map_totalFunctor {D : ShortComplex (IntervalDiagram S (ChainComplex C ℕ))}
+theorem map_intervalDiagramTotalFunctor {D : ShortComplex (IntervalDiagram S (ChainComplex C ℕ))}
     (hD : D.ShortExact) : (D.map (totalFunctor S C)).ShortExact := by
-  have h := shortExact_map_flagComplexFunctor hD
+  have h := hD.map_flagComplexFunctor
   have (n : ℕ) : Finite (ComplexShape.π (.down ℕ) (.down ℕ) (.down ℕ) ⁻¹' {n}) :=
     inferInstanceAs (Finite ((fun i : ℕ × ℕ ↦ i.1 + i.2) ⁻¹' {n}))
   refine ShortComplex.shortExact_of_iso ?_
@@ -105,4 +88,4 @@ theorem shortExact_map_totalFunctor {D : ShortComplex (IntervalDiagram S (ChainC
   exact (h.map_of_exact (HomologicalComplex.eval _ _ p)).map_of_exact
     (HomologicalComplex.eval _ _ q)
 
-end TauCeti.IntervalDiagram
+end CategoryTheory.ShortComplex.ShortExact

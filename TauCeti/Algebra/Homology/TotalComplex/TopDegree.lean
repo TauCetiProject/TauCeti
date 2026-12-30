@@ -32,30 +32,20 @@ row zero, naturally in the bicomplex. -/
 noncomputable def restrictionRowsSuccIso :
     (e'.restrictionFunctor C).mapHomologicalComplex (down ℕ) ≅
       (e.restrictionFunctor C).mapHomologicalComplex (down ℕ) ⋙ rowsSuccFunctor C :=
-  NatIso.ofComponents (fun K ↦ Hom.isoOfComponents
-    (fun p ↦ Hom.isoOfComponents
-      (fun q ↦ (K.X p).restrictionXIso e' (h q))
+  let α : e'.restrictionFunctor C ≅
+      e.restrictionFunctor C ⋙ (embeddingDown'Add (1 : ℕ) 1).restrictionFunctor C :=
+    NatIso.ofComponents (fun K ↦ Hom.isoOfComponents
+      (fun q ↦ K.restrictionXIso e' (h q))
       (fun q q' _ ↦ by
-        -- The columns of rowsSucc are defined directly in degrees q + 1, so the
-        -- restriction comparison must unfold the mapped bicomplex on the other side.
-        erw [restriction_d_eq (K.X p) e' (h q) (h q'), Category.assoc, Category.assoc,
-          Iso.inv_hom_id, Category.comp_id]
-        rfl))
-    (fun p p' _ ↦ by
-      ext q
-      simp only [comp_f, Functor.mapHomologicalComplex_obj_d,
-        Embedding.restrictionFunctor_map, restrictionMap_f' (K.d p p') e' (h q),
-        Category.assoc]
-      erw [Hom.isoOfComponents_hom_f _ _ _, Hom.isoOfComponents_hom_f _ _ _,
-        Iso.inv_hom_id, Category.comp_id]
-      rfl)) fun {K L} f ↦ by
-    ext p q
-    simp only [comp_f, Hom.isoOfComponents_hom_f, Functor.mapHomologicalComplex_map_f,
-      Embedding.restrictionFunctor_map, restrictionMap_f' (f.f p) e' (h q),
-      Category.assoc]
-    erw [Hom.isoOfComponents_hom_f _ _ _, Hom.isoOfComponents_hom_f _ _ _,
-        Iso.inv_hom_id, Category.comp_id]
-    rfl
+        erw [restriction_d_eq K e' (h q) (h q')]
+        simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+        rfl)) fun {K L} f ↦ by
+          ext q
+          simp only [comp_f, Hom.isoOfComponents_hom_f,
+            Embedding.restrictionFunctor_map, restrictionMap_f' f e' (h q),
+            Category.assoc, Iso.inv_hom_id, Category.comp_id]
+          rfl
+  NatIso.mapHomologicalComplex α (down ℕ)
 
 /-- In bidegree `(p, q)` the comparison identifies the two readings of the same entry
 of column `p` using the equality of internal degrees. -/
@@ -63,5 +53,11 @@ of column `p` using the equality of internal degrees. -/
 theorem restrictionRowsSuccIso_hom_app_f_f (K : HomologicalComplex₂ C (down ℕ) c) (p q : ℕ) :
     (((restrictionRowsSuccIso C h).hom.app K).f p).f q =
       ((K.X p).restrictionXIso e' (h q)).hom := (rfl)
+
+/-- The inverse comparison transports the entry back along the degree equality. -/
+@[simp]
+theorem restrictionRowsSuccIso_inv_app_f_f (K : HomologicalComplex₂ C (down ℕ) c) (p q : ℕ) :
+    (((restrictionRowsSuccIso C h).inv.app K).f p).f q =
+      ((K.X p).XIsoOfEq (h q).symm).hom := (rfl)
 
 end HomologicalComplex₂
