@@ -219,6 +219,13 @@ def sumObjEquiv (hy : ∀ i, t ≫ x i = y i) (hy' : ∀ j, t ≫ x' j = y' j) :
   (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).trans
     (ModificationChain.concatEquivalence n (legsCompl_sumElim p q y y')).symm.core
 
+/-- The equivalence `heckeStack.sumObjEquiv` is composed of `heckeStack.objEquiv` and the splitting
+of chains. This describes its unit and counit; the next two lemmas describe its functor and its
+inverse. -/
+lemma sumObjEquiv_def (hy : ∀ i, t ≫ x i = y i) (hy' : ∀ j, t ≫ x' j = y' j) :
+    sumObjEquiv p n t q hy hy' = (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).trans
+      (ModificationChain.concatEquivalence n (legsCompl_sumElim p q y y')).symm.core := (rfl)
+
 /-- The composable pair corresponding to a point of the Hecke stack is obtained by splitting the
 corresponding chain. -/
 lemma sumObjEquiv_functor (hy : ∀ i, t ≫ x i = y i) (hy' : ∀ j, t ≫ x' j = y' j) :
@@ -227,7 +234,7 @@ lemma sumObjEquiv_functor (hy : ∀ i, t ≫ x i = y i) (hy' : ∀ j, t ≫ x' j
         (ModificationChain.split n (legsCompl_sumElim p q y y')).core :=
   -- The functor of `e.trans e'.symm.core` is `e.functor ⋙ e'.inverse.core` by definition.
   congrArg (fun F ↦ (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).functor ⋙
-    Functor.core F) (ModificationChain.concatEquivalence_inverse _)
+    Functor.core F) (ModificationChain.concatEquivalence_inverse n _)
 
 /-- The point of the Hecke stack corresponding to a composable pair is the point corresponding to
 its concatenation. -/
@@ -238,7 +245,7 @@ lemma sumObjEquiv_inverse (hy : ∀ i, t ≫ x i = y i) (hy' : ∀ j, t ≫ x' j
   -- The inverse of `e.trans e'.symm.core` is `e'.functor.core ⋙ e.inverse` by definition.
   congrArg (fun F ↦ Functor.core F ⋙
     (objEquiv _ n t (y := Sum.elim y y') (Sum.rec hy hy')).inverse)
-      (ModificationChain.concatEquivalence_functor _)
+      (ModificationChain.concatEquivalence_functor n _)
 
 end Sum
 

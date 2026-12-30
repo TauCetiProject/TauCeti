@@ -41,7 +41,8 @@ not by definition. The functorial construction which appends a single bundle alo
 * `TauCeti.AlgebraicGeometry.ModificationChain.split`: splitting a chain, an equivalence;
 * `TauCeti.AlgebraicGeometry.ModificationChain.concat`: concatenation, with its two parts
   `TauCeti.AlgebraicGeometry.ModificationChain.concatCompTake` and
-  `TauCeti.AlgebraicGeometry.ModificationChain.concatCompDrop`;
+  `TauCeti.AlgebraicGeometry.ModificationChain.concatCompDrop`, and the equivalence
+  `TauCeti.AlgebraicGeometry.ModificationChain.concatEquivalence` inverse to splitting;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isoConcatMk`: isomorphisms to a concatenation;
 * `TauCeti.AlgebraicGeometry.ModificationChain.concatPullback`: concatenation commutes with
   pullback;
@@ -85,7 +86,7 @@ variable (n) in
 def take : ModificationChain n W ⥤ ModificationChain n U :=
   coarsen (Fin.castLEOrderEmb (by omega)).toOrderHom fun j i h₁ h₂ ↦ by
     obtain rfl : i = j.castAdd l :=
-      Fin.ext (le_antisymm (Nat.lt_succ_iff.mp (Fin.lt_def.mp h₂)) (Fin.le_def.mp h₁))
+      le_antisymm (Fin.castSucc_lt_succ_iff.mp h₂) (Fin.castSucc_le_castSucc_iff.mp h₁)
     simp [h]
 
 variable (n) in
@@ -96,7 +97,7 @@ variable (n) in
 def drop : ModificationChain n W ⥤ ModificationChain n V :=
   coarsen (k := k + l) (Fin.natAddOrderEmb (m := l + 1) k).toOrderHom fun j i h₁ h₂ ↦ by
     obtain rfl : i = j.natAdd k :=
-      Fin.ext (le_antisymm (Nat.lt_succ_iff.mp (Fin.lt_def.mp h₂)) (Fin.le_def.mp h₁))
+      le_antisymm (Fin.castSucc_lt_succ_iff.mp h₂) (Fin.castSucc_le_castSucc_iff.mp h₁)
     simp [h]
 
 @[simp] theorem take_obj_bundle (C : ModificationChain n W) (j : Fin (k + 1)) :
@@ -121,10 +122,9 @@ opens `U_j`. -/
 
 @[simp] theorem take_obj_modification_inv (C : ModificationChain n W) (j : Fin k) :
     (((take n h).obj C).modification j).inv =
-      restrictOpenHom (by simp [h]) (C.modification (j.castAdd l)).inv := by
-  rw [← IsIso.Iso.inv_hom (C.modification _), restrictOpenHom_inv]
+      restrictOpenHom (by simp [h]) (C.modification (j.castAdd l)).inv :=
   -- As for `take_obj_modification_hom`.
-  exact congrArg Iso.inv (composite_castSucc_succ C (U j) (j.castAdd l) _)
+  composite_castSucc_succ_inv C (U j) (j.castAdd l) _
 
 /-- The modifications of the last part are the last `l` modifications, restricted to the equal
 opens `V_j`. -/
@@ -136,17 +136,21 @@ opens `V_j`. -/
 
 @[simp] theorem drop_obj_modification_inv (C : ModificationChain n W) (j : Fin l) :
     (((drop n h).obj C).modification j).inv =
-      restrictOpenHom (by simp [h]) (C.modification (j.natAdd k)).inv := by
-  rw [← IsIso.Iso.inv_hom (C.modification _), restrictOpenHom_inv]
+      restrictOpenHom (by simp [h]) (C.modification (j.natAdd k)).inv :=
   -- As for `take_obj_modification_hom`.
-  exact congrArg Iso.inv (composite_castSucc_succ C (V j) (j.natAdd k) _)
+  composite_castSucc_succ_inv C (V j) (j.natAdd k) _
 
 /-- Morphisms of chains are equal when they agree on both parts. -/
 theorem hom_ext_of_take_of_drop {C D : ModificationChain n W} {f g : C ⟶ D}
     (h₁ : (take n h).map f = (take n h).map g) (h₂ : (drop n h).map f = (drop n h).map g) :
-    f = g :=
-  hom_ext <| (Fin.forall_fin_add (m := k) (n := l + 1) _).mpr
-    ⟨fun j ↦ congr(($h₁).app j.castSucc), fun j ↦ congr(($h₂).app j)⟩
+    f = g := by
+  refine hom_ext ((Fin.forall_fin_add (m := k) (n := l + 1) _).mpr ⟨fun j ↦ ?_, fun j ↦ ?_⟩)
+  · have w := congr(($h₁).app j.castSucc)
+    rw [take_map_app, take_map_app] at w
+    -- The indices `j.castSucc.castLE _` and `j.castAdd (l + 1)` are equal by definition.
+    exact w
+  · have w := congr(($h₂).app j)
+    rwa [drop_map_app, drop_map_app] at w
 
 end Parts
 
@@ -187,29 +191,23 @@ def split : ModificationChain n W ⥤ ComposablePair n U V :=
 @[simp] theorem split_map_snd {C D : ModificationChain n W} (f : C ⟶ D) :
     ((split n h).map f).snd = (drop n h).map f := (rfl)
 
-private theorem take_comm_iff {C D : ModificationChain n W} (j : Fin k)
-    (a : (C.bundle (j.castAdd l).castSucc).obj ⟶ (D.bundle (j.castAdd l).castSucc).obj)
-    (b : (C.bundle (j.castAdd l).succ).obj ⟶ (D.bundle (j.castAdd l).succ).obj) :
-    (((take n h).obj C).modification j).hom ≫ (FiniteLocallyFreeSheaf.pullback _).map b =
-        (FiniteLocallyFreeSheaf.pullback _).map a ≫ (((take n h).obj D).modification j).hom ↔
-      (C.modification (j.castAdd l)).hom ≫ (FiniteLocallyFreeSheaf.pullback _).map b =
-        (FiniteLocallyFreeSheaf.pullback _).map a ≫ (D.modification (j.castAdd l)).hom := by
-  rw [← restrictOpenHom_comp_map_eq_iff (by simp [h] : U j = W (j.castAdd l)),
-    take_obj_modification_hom, take_obj_modification_hom]
-  -- The bundles of the first part are by definition those of the chain.
-  rfl
+-- The bundles of the two parts of a chain are by definition bundles of the chain. So the
+-- modifications of the parts, restricted to the equal opens `W_i`, can be compared with those of
+-- the chain.
 
-private theorem drop_comm_iff {C D : ModificationChain n W} (j : Fin l)
-    (a : (C.bundle (j.natAdd k).castSucc).obj ⟶ (D.bundle (j.natAdd k).castSucc).obj)
-    (b : (C.bundle (j.natAdd k).succ).obj ⟶ (D.bundle (j.natAdd k).succ).obj) :
-    (((drop n h).obj C).modification j).hom ≫ (FiniteLocallyFreeSheaf.pullback _).map b =
-        (FiniteLocallyFreeSheaf.pullback _).map a ≫ (((drop n h).obj D).modification j).hom ↔
-      (C.modification (j.natAdd k)).hom ≫ (FiniteLocallyFreeSheaf.pullback _).map b =
-        (FiniteLocallyFreeSheaf.pullback _).map a ≫ (D.modification (j.natAdd k)).hom := by
-  rw [← restrictOpenHom_comp_map_eq_iff (by simp [h] : V j = W (j.natAdd k)),
-    drop_obj_modification_hom, drop_obj_modification_hom]
-  -- The bundles of the last part are by definition those of the chain.
-  rfl
+private theorem restrictOpenHom_take_obj_modification (C : ModificationChain n W) (j : Fin k)
+    (hj : W (j.castAdd l) ≤ U j) :
+    restrictOpenHom hj (((take n h).obj C).modification j).hom =
+      (C.modification (j.castAdd l)).hom :=
+  (congrArg (restrictOpenHom hj) (take_obj_modification_hom h C j)).trans
+    ((restrictOpenHom_trans _ hj _).trans (restrictOpenHom_rfl _))
+
+private theorem restrictOpenHom_drop_obj_modification (C : ModificationChain n W) (j : Fin l)
+    (hj : W (j.natAdd k) ≤ V j) :
+    restrictOpenHom hj (((drop n h).obj C).modification j).hom =
+      (C.modification (j.natAdd k)).hom :=
+  (congrArg (restrictOpenHom hj) (drop_obj_modification_hom h C j)).trans
+    ((restrictOpenHom_trans _ hj _).trans (restrictOpenHom_rfl _))
 
 instance : (split n h).Faithful where
   map_injective w := hom_ext_of_take_of_drop h congr(($w).fst) congr(($w).snd)
@@ -231,15 +229,18 @@ instance : (split n h).Full where
         Fin.lastCases ((Fin.addCases_right 0).trans hg.symm) fun j ↦ Fin.addCases_left j,
         fun j ↦ Fin.addCases_right j⟩
     -- This family commutes with the modifications because the two parts of `g` do.
-    refine ⟨⟨f, (Fin.forall_fin_add _).mpr ⟨fun j ↦ (take_comm_iff h j _ _).mp ?_,
-      fun j ↦ (drop_comm_iff h j _ _).mp ?_⟩⟩,
+    refine ⟨⟨f, (Fin.forall_fin_add _).mpr ⟨fun j ↦ ?_, fun j ↦ ?_⟩⟩,
       CategoricalPullback.hom_ext (hom_ext h₁) (hom_ext h₂)⟩
-    · have w := g.fst.comm j
+    · have hj : W (j.castAdd l) ≤ U j := by simp [h]
+      have w := (CommSq.restrictOpenHom hj ⟨g.fst.comm j⟩).w
       rw [← h₁, ← h₁] at w
-      exact w
-    · have w := g.snd.comm j
+      exact congr($(restrictOpenHom_take_obj_modification h C j hj) ≫ _).symm.trans
+        (w.trans congr(_ ≫ $(restrictOpenHom_take_obj_modification h D j hj)))
+    · have hj : W (j.natAdd k) ≤ V j := by simp [h]
+      have w := (CommSq.restrictOpenHom hj ⟨g.snd.comm j⟩).w
       rw [← h₂, ← h₂] at w
-      exact w
+      exact congr($(restrictOpenHom_drop_obj_modification h C j hj) ≫ _).symm.trans
+        (w.trans congr(_ ≫ $(restrictOpenHom_drop_obj_modification h D j hj)))
 
 /-- A modification over `O`, transported along isomorphisms of bundles and restricted to `O'`. -/
 private def mapModification {O O' : X.Opens} (h : O' ≤ O) {E E' F F' : FiniteLocallyFreeSheaf X}
@@ -282,6 +283,8 @@ instance : (split n h).EssSurj where
           (P.snd.modification j) (v' j.castSucc) (v' j.succ) :=
       ⟨Fin.addCases (motive := M) _ _, Fin.addCases_left, Fin.addCases_right⟩
     let C : ModificationChain n W := ⟨z, μ⟩
+    -- The bundles of the two parts of `C` are by definition bundles of `C`, that is some `z i`, so
+    -- `u'` and `v'` are families of isomorphisms from the bundles of the two parts of `C`.
     refine ⟨C, ⟨CategoricalPullback.mkIso (isoMk u' fun j ↦ ?_) (isoMk v' fun j ↦ ?_) ?_⟩⟩
     · have hm : (((take n h).obj C).modification j).hom = restrictOpenHom (hU j).le
           (mapModification (hU j).ge (P.fst.modification j) (u' j.castSucc) (u' j.succ)).hom := by
@@ -291,7 +294,11 @@ instance : (split n h).EssSurj where
           (mapModification (hV j).ge (P.snd.modification j) (v' j.castSucc) (v' j.succ)).hom := by
         rw [drop_obj_modification_hom, ← h₂ j]
       exact congr($hm ≫ _).trans (restrictOpenHom_mapModification (hV j).symm _ _ _)
-    · exact ((Iso.eq_comp_inv _).mp congr(($hu).hom)).trans (Category.id_comp _).symm
+    · have w : (u (Fin.last k)).hom ≫ P.iso.hom = (v 0).hom :=
+        (Iso.eq_comp_inv _).mp congr(($hu).hom)
+      rw [split_obj_iso, Iso.refl_hom]
+      -- By definition `bundleFunctor` sends `isoMk u'` to `u (Fin.last k)` and `isoMk v'` to `v 0`.
+      exact w.trans (Category.id_comp _).symm
 
 /-- **Splitting a chain at an intermediate bundle is an equivalence** between chains along the
 concatenated tuple of opens and composable pairs of chains. -/
@@ -306,27 +313,46 @@ section Concat
 variable (h : W = Fin.append U V)
 
 variable (n) in
-/-- Composable pairs of chains are equivalent to chains along the concatenated tuple of opens. -/
-def concatEquivalence : ComposablePair n U V ≌ ModificationChain n W :=
-  (split n h).asEquivalence.symm
-
-variable (n) in
 /-- **Concatenation of chains of modifications.** From chains `E₀ ⤳ ⋯ ⤳ E_k` and `F₀ ⤳ ⋯ ⤳ F_l`
 and an isomorphism `E_k ≅ F₀` it makes a chain `E₀ ⤳ ⋯ ⤳ E_k ≅ F₀ ⤳ ⋯ ⤳ F_l` with `k + l`
-modifications. Its two parts are the given chains (`concatCompTake`, `concatCompDrop`), and it is
-determined by them (`isoConcatMk`). -/
-def concat : ComposablePair n U V ⥤ ModificationChain n W := (concatEquivalence n h).functor
-
-@[simp] theorem concatEquivalence_functor : (concatEquivalence n h).functor = concat n h := (rfl)
-
-@[simp] theorem concatEquivalence_inverse : (concatEquivalence n h).inverse = split n h := (rfl)
-
-instance : (concat n h).IsEquivalence :=
-  inferInstanceAs (concatEquivalence n h).functor.IsEquivalence
+modifications. Its two parts are the given chains (`concatCompTake`, `concatCompDrop`), glued along
+the given isomorphism `E_k ≅ F₀` (`concatCompTake_hom_app_last`), and these data determine it up to
+isomorphism (`isoConcatMk`). -/
+def concat : ComposablePair n U V ⥤ ModificationChain n W := (split n h).asEquivalence.inverse
 
 variable (n) in
 /-- Splitting a concatenation gives back the two chains. -/
-def concatCompSplit : concat n h ⋙ split n h ≅ 𝟭 _ := (concatEquivalence n h).unitIso.symm
+def concatCompSplit : concat n h ⋙ split n h ≅ 𝟭 _ := (split n h).asEquivalence.counitIso
+
+variable (n) in
+/-- Concatenating the two parts of a chain gives back the chain. -/
+def splitCompConcat : split n h ⋙ concat n h ≅ 𝟭 _ := (split n h).asEquivalence.unitIso.symm
+
+-- The body is exposed because the statements about the unit and the counit compare isomorphisms
+-- between composites of the two functors.
+variable (n) in
+/-- Composable pairs of chains are equivalent to chains along the concatenated tuple of opens. -/
+@[expose, simps functor inverse unitIso counitIso]
+def concatEquivalence : ComposablePair n U V ≌ ModificationChain n W where
+  functor := concat n h
+  inverse := split n h
+  unitIso := (concatCompSplit n h).symm
+  counitIso := splitCompConcat n h
+  functor_unitIso_comp P := by
+    -- The functors and isomorphisms are by definition those of `(split n h).asEquivalence.symm`.
+    exact (split n h).asEquivalence.symm.functor_unitIso_comp P
+
+instance : (concat n h).IsEquivalence := (concatEquivalence n h).isEquivalence_functor
+
+private theorem split_map_splitCompConcat_hom_app (C : ModificationChain n W) :
+    (split n h).map ((splitCompConcat n h).hom.app C) =
+      (concatCompSplit n h).hom.app ((split n h).obj C) :=
+  ((concatEquivalence n h).unitInv_app_inverse C).symm
+
+private theorem split_map_splitCompConcat_inv_app (C : ModificationChain n W) :
+    (split n h).map ((splitCompConcat n h).inv.app C) =
+      (concatCompSplit n h).inv.app ((split n h).obj C) :=
+  ((concatEquivalence n h).unit_app_inverse C).symm
 
 variable (n) in
 /-- The first part of a concatenation is the first chain. -/
@@ -350,6 +376,110 @@ def concatCompDrop : concat n h ⋙ drop n h ≅ CategoricalPullback.π₂ _ _ :
 @[simp] theorem concatCompSplit_inv_app_snd (P : ComposablePair n U V) :
     ((concatCompSplit n h).inv.app P).snd = (concatCompDrop n h).inv.app P := (rfl)
 
+/-- On the first part of a chain, `splitCompConcat` is `concatCompTake`. -/
+@[simp] theorem take_map_splitCompConcat_hom_app (C : ModificationChain n W) :
+    (take n h).map ((splitCompConcat n h).hom.app C) =
+      (concatCompTake n h).hom.app ((split n h).obj C) :=
+  congr(($(split_map_splitCompConcat_hom_app h C)).fst)
+
+/-- On the last part of a chain, `splitCompConcat` is `concatCompDrop`. -/
+@[simp] theorem drop_map_splitCompConcat_hom_app (C : ModificationChain n W) :
+    (drop n h).map ((splitCompConcat n h).hom.app C) =
+      (concatCompDrop n h).hom.app ((split n h).obj C) :=
+  congr(($(split_map_splitCompConcat_hom_app h C)).snd)
+
+@[simp] theorem take_map_splitCompConcat_inv_app (C : ModificationChain n W) :
+    (take n h).map ((splitCompConcat n h).inv.app C) =
+      (concatCompTake n h).inv.app ((split n h).obj C) :=
+  congr(($(split_map_splitCompConcat_inv_app h C)).fst)
+
+@[simp] theorem drop_map_splitCompConcat_inv_app (C : ModificationChain n W) :
+    (drop n h).map ((splitCompConcat n h).inv.app C) =
+      (concatCompDrop n h).inv.app ((split n h).obj C) :=
+  congr(($(split_map_splitCompConcat_inv_app h C)).snd)
+
+/-- On the first part, the concatenation of a morphism of pairs is its first component. -/
+@[reassoc (attr := simp)]
+theorem take_map_concat_map {P Q : ComposablePair n U V} (f : P ⟶ Q) :
+    (take n h).map ((concat n h).map f) ≫ (concatCompTake n h).hom.app Q =
+      (concatCompTake n h).hom.app P ≫ f.fst :=
+  (concatCompTake n h).hom.naturality f
+
+/-- On the last part, the concatenation of a morphism of pairs is its second component. -/
+@[reassoc (attr := simp)]
+theorem drop_map_concat_map {P Q : ComposablePair n U V} (f : P ⟶ Q) :
+    (drop n h).map ((concat n h).map f) ≫ (concatCompDrop n h).hom.app Q =
+      (concatCompDrop n h).hom.app P ≫ f.snd :=
+  (concatCompDrop n h).hom.naturality f
+
+/-- `take_map_concat_map` on the bundles of the first chain. -/
+@[simp, reassoc]
+theorem concat_map_app_castLE {P Q : ComposablePair n U V} (f : P ⟶ Q) (j : Fin (k + 1)) :
+    ((concat n h).map f).app (j.castLE (by omega)) ≫ ((concatCompTake n h).hom.app Q).app j =
+      ((concatCompTake n h).hom.app P).app j ≫ f.fst.app j :=
+  -- Both sides are by definition the components of the composites of chains.
+  congr(($(take_map_concat_map h f)).app j)
+
+/-- `drop_map_concat_map` on the bundles of the second chain. -/
+@[simp, reassoc]
+theorem concat_map_app_natAdd {P Q : ComposablePair n U V} (f : P ⟶ Q) (j : Fin (l + 1)) :
+    ((concat n h).map f).app (Fin.natAdd k j) ≫ ((concatCompDrop n h).hom.app Q).app j =
+      ((concatCompDrop n h).hom.app P).app j ≫ f.snd.app j :=
+  -- As for `concat_map_app_castLE`.
+  congr(($(drop_map_concat_map h f)).app j)
+
+/-- The first `k` modifications of a concatenation are those of the first chain, restricted to the
+equal opens `W_j`. -/
+@[reassoc (attr := simp)]
+theorem concat_obj_modification_castAdd_hom (P : ComposablePair n U V) (j : Fin k) :
+    (((concat n h).obj P).modification (j.castAdd l)).hom ≫
+        (FiniteLocallyFreeSheaf.pullback _).map (((concatCompTake n h).hom.app P).app j.succ) =
+      (FiniteLocallyFreeSheaf.pullback _).map
+          (((concatCompTake n h).hom.app P).app j.castSucc) ≫
+        restrictOpenHom (by simp [h]) (P.fst.modification j).hom := by
+  have hj : W (j.castAdd l) ≤ U j := by simp [h]
+  exact congr($(restrictOpenHom_take_obj_modification h _ j hj) ≫ _).symm.trans
+    (CommSq.restrictOpenHom hj ⟨((concatCompTake n h).hom.app P).comm j⟩).w
+
+/-- The inverses of the first `k` modifications of a concatenation are those of the first chain. -/
+@[reassoc (attr := simp)]
+theorem concat_obj_modification_castAdd_inv (P : ComposablePair n U V) (j : Fin k) :
+    (((concat n h).obj P).modification (j.castAdd l)).inv ≫
+        (FiniteLocallyFreeSheaf.pullback _).map
+          (((concatCompTake n h).hom.app P).app j.castSucc) =
+      (FiniteLocallyFreeSheaf.pullback _).map (((concatCompTake n h).hom.app P).app j.succ) ≫
+        restrictOpenHom (by simp [h]) (P.fst.modification j).inv := by
+  have hW (j) : W (j.castAdd l) ≤ U j := by simp [h]
+  exact (CommSq.horiz_inv (i := ((restrict hW).obj P.fst).modification j)
+    ⟨concat_obj_modification_castAdd_hom h P j⟩).w.trans
+      congr(_ ≫ $(restrict_obj_modification_inv hW P.fst j))
+
+/-- The last `l` modifications of a concatenation are those of the second chain, restricted to the
+equal opens `W_{k + j}`. -/
+@[reassoc (attr := simp)]
+theorem concat_obj_modification_natAdd_hom (P : ComposablePair n U V) (j : Fin l) :
+    (((concat n h).obj P).modification (j.natAdd k)).hom ≫
+        (FiniteLocallyFreeSheaf.pullback _).map (((concatCompDrop n h).hom.app P).app j.succ) =
+      (FiniteLocallyFreeSheaf.pullback _).map
+          (((concatCompDrop n h).hom.app P).app j.castSucc) ≫
+        restrictOpenHom (by simp [h]) (P.snd.modification j).hom := by
+  have hj : W (j.natAdd k) ≤ V j := by simp [h]
+  exact congr($(restrictOpenHom_drop_obj_modification h _ j hj) ≫ _).symm.trans
+    (CommSq.restrictOpenHom hj ⟨((concatCompDrop n h).hom.app P).comm j⟩).w
+
+/-- The inverses of the last `l` modifications of a concatenation are those of the second chain. -/
+@[reassoc (attr := simp)]
+theorem concat_obj_modification_natAdd_inv (P : ComposablePair n U V) (j : Fin l) :
+    (((concat n h).obj P).modification (j.natAdd k)).inv ≫
+        (FiniteLocallyFreeSheaf.pullback _).map
+          (((concatCompDrop n h).hom.app P).app j.castSucc) =
+      (FiniteLocallyFreeSheaf.pullback _).map (((concatCompDrop n h).hom.app P).app j.succ) ≫
+        restrictOpenHom (by simp [h]) (P.snd.modification j).inv := by
+  have hW (j) : W (j.natAdd k) ≤ V j := by simp [h]
+  exact (CommSq.horiz_inv (i := ((restrict hW).obj P.snd).modification j)
+    ⟨concat_obj_modification_natAdd_hom h P j⟩).w.trans
+      congr(_ ≫ $(restrict_obj_modification_inv hW P.snd j))
+
 /-- The two parts of a concatenation are glued along the given isomorphism `E_k ≅ F₀`. -/
 @[reassoc]
 theorem concatCompTake_hom_app_last (P : ComposablePair n U V) :
@@ -367,31 +497,26 @@ variable (a : H ⋙ take n h ≅ K ⋙ CategoricalPullback.π₁ _ _)
   (w : ∀ A, (a.hom.app A).app (Fin.last k) ≫ (K.obj A).iso.hom.hom = (b.hom.app A).app 0)
 
 /-- The isomorphism of split chains underlying `isoConcatMk`. -/
-private def splitIso : H ⋙ split n h ≅ (K ⋙ concat n h) ⋙ split n h :=
+private def splitIso : H ⋙ split n h ≅ K :=
   CategoricalPullback.mkNatIso (J := H ⋙ split n h) a b
     (CategoricalPullback.mkNatIso_coherence (H ⋙ split n h) K a b fun A ↦
       -- The comparison of the split chain is the identity by definition.
-      ObjectProperty.hom_ext _ ((w A).trans (Category.id_comp _).symm)) ≪≫
-    K.rightUnitor.symm ≪≫ Functor.isoWhiskerLeft K (concatCompSplit n h).symm
+      ObjectProperty.hom_ext _ ((w A).trans (Category.id_comp _).symm))
 
 /-- **Isomorphisms to a concatenation.** A functor `H` to chains is identified with a concatenation
 by isomorphisms of its two parts with the two chains which agree at the common bundle. -/
 def isoConcatMk : H ≅ K ⋙ concat n h :=
-  ((Functor.FullyFaithful.ofFullyFaithful (split n h)).whiskeringRight 𝒟).preimageIso
-    (splitIso a b w)
+  Iso.isoCompInverse (H := (concatEquivalence n h).symm) (splitIso a b w)
 
 private theorem split_map_isoConcatMk_hom_app (A : 𝒟) :
     (split n h).map ((isoConcatMk a b w).hom.app A) ≫ (concatCompSplit n h).hom.app (K.obj A) =
-      ⟨a.hom.app A, b.hom.app A,
-        ObjectProperty.hom_ext _ ((w A).trans (Category.id_comp _).symm)⟩ := by
-  have key : (split n h).map ((isoConcatMk a b w).hom.app A) = (splitIso a b w).hom.app A :=
-    NatTrans.congr_app (((Functor.FullyFaithful.ofFullyFaithful (split n h)).whiskeringRight
-      𝒟).map_preimage (splitIso a b w).hom) A
-  rw [key]
-  simp only [splitIso, Iso.trans_hom, NatTrans.comp_app, Category.assoc, Functor.isoWhiskerLeft_hom,
-    Functor.whiskerLeft_app, Iso.symm_hom, Iso.inv_hom_id_app]
-  -- The unitor is the identity by definition, and the first factor is given by its components.
-  exact congr(_ ≫ $(Category.comp_id _)).trans (Category.comp_id _)
+      (splitIso a b w).hom.app A := by
+  have hA : (isoConcatMk a b w).hom.app A =
+      (splitCompConcat n h).inv.app (H.obj A) ≫ (concat n h).map ((splitIso a b w).hom.app A) :=
+    Iso.isoCompInverse_hom_app (H := (concatEquivalence n h).symm) (splitIso a b w) A
+  rw [hA, Functor.map_comp, Category.assoc, split_map_splitCompConcat_inv_app]
+  exact congr(_ ≫ $((concatCompSplit n h).hom.naturality ((splitIso a b w).hom.app A))).trans
+    (Iso.inv_hom_id_app_assoc _ _ _)
 
 /-- On the first parts, `isoConcatMk a b w` is `a`. -/
 @[reassoc (attr := simp)]
@@ -440,6 +565,22 @@ theorem drop_map_isoConcatMk_inv_app (A : 𝒟) :
   rw [← drop_map_isoConcatMk_hom_app a b w, ← Functor.map_comp_assoc, Iso.inv_hom_id_app,
     CategoryTheory.Functor.map_id, Category.id_comp]
 
+/-- `take_map_isoConcatMk_inv_app` on the bundles of the first chain. -/
+@[simp, reassoc]
+theorem isoConcatMk_inv_app_app_castLE (A : 𝒟) (j : Fin (k + 1)) :
+    ((isoConcatMk a b w).inv.app A).app (j.castLE (by omega)) ≫ (a.hom.app A).app j =
+      ((concatCompTake n h).hom.app (K.obj A)).app j :=
+  -- As for `isoConcatMk_hom_app_app_castLE`.
+  congr(($(take_map_isoConcatMk_inv_app a b w A)).app j)
+
+/-- `drop_map_isoConcatMk_inv_app` on the bundles of the second chain. -/
+@[simp, reassoc]
+theorem isoConcatMk_inv_app_app_natAdd (A : 𝒟) (j : Fin (l + 1)) :
+    ((isoConcatMk a b w).inv.app A).app (Fin.natAdd k j) ≫ (b.hom.app A).app j =
+      ((concatCompDrop n h).hom.app (K.obj A)).app j :=
+  -- As for `isoConcatMk_hom_app_app_castLE`.
+  congr(($(drop_map_isoConcatMk_inv_app a b w A)).app j)
+
 end Concat
 
 /-! ### Compatibility with pullback -/
@@ -483,6 +624,11 @@ def ComposablePair.pullback : ComposablePair n U V ⥤ ComposablePair n U' V' :=
     -- The two squares of the transformation commute strictly.
     ((Category.id_comp _).trans (Category.comp_id _))
 
+@[simp] theorem ComposablePair.pullback_obj_iso_inv (P : ComposablePair n U V) :
+    ((ComposablePair.pullback g hU hV).obj P).iso.inv = (FixedRank.pullback g).map P.iso.inv :=
+  congrArg Iso.inv (Iso.ext (β := (FixedRank.pullback g).mapIso P.iso)
+    (ComposablePair.pullback_obj_iso_hom g hU hV P))
+
 @[simp] theorem ComposablePair.pullback_map_fst {P Q : ComposablePair n U V} (f : P ⟶ Q) :
     ((ComposablePair.pullback g hU hV).map f).fst =
       (ModificationChain.pullback g hU).map f.fst := (rfl)
@@ -499,25 +645,25 @@ include h h' hW
 
 /-- If the concatenation of `U'` and `V'` maps into that of `U` and `V`, then so does `U'` into
 `U`. -/
-theorem le_preimage_castAdd (j : Fin k) : U' j ≤ g ⁻¹ᵁ U j := by
+theorem le_preimage_of_append_left (j : Fin k) : U' j ≤ g ⁻¹ᵁ U j := by
   simpa [h, h'] using hW (j.castAdd l)
 
 /-- If the concatenation of `U'` and `V'` maps into that of `U` and `V`, then so does `V'` into
 `V`. -/
-theorem le_preimage_natAdd (j : Fin l) : V' j ≤ g ⁻¹ᵁ V j := by
+theorem le_preimage_of_append_right (j : Fin l) : V' j ≤ g ⁻¹ᵁ V j := by
   simpa [h, h'] using hW (j.natAdd k)
 
 variable (n) in
 /-- Taking the first part of a chain commutes with pullback. -/
 def takePullback :
-    take n h ⋙ ModificationChain.pullback g (le_preimage_castAdd g h h' hW) ≅
+    take n h ⋙ ModificationChain.pullback g (le_preimage_of_append_left g h h' hW) ≅
       ModificationChain.pullback g hW ⋙ take n h' :=
   coarsenPullback _ _ g hW _ _
 
 variable (n) in
 /-- Taking the last part of a chain commutes with pullback. -/
 def dropPullback :
-    drop n h ⋙ ModificationChain.pullback g (le_preimage_natAdd g h h' hW) ≅
+    drop n h ⋙ ModificationChain.pullback g (le_preimage_of_append_right g h h' hW) ≅
       ModificationChain.pullback g hW ⋙ drop n h' :=
   coarsenPullback (k := k + l) _ _ g hW _ _
 
@@ -543,21 +689,25 @@ def dropPullback :
 
 /-- The first part of the pullback of a concatenation is the pullback of the first chain. -/
 private def concatPullbackTake : (concat n h ⋙ ModificationChain.pullback g hW) ⋙ take n h' ≅
-    ComposablePair.pullback g (le_preimage_castAdd g h h' hW) (le_preimage_natAdd g h h' hW) ⋙
+    ComposablePair.pullback g (le_preimage_of_append_left g h h' hW)
+        (le_preimage_of_append_right g h h' hW) ⋙
       CategoricalPullback.π₁ _ _ :=
   Functor.isoWhiskerLeft (concat n h) (takePullback n g h h' hW).symm ≪≫
     Functor.isoWhiskerRight (concatCompTake n h) (ModificationChain.pullback g _)
 
 /-- The last part of the pullback of a concatenation is the pullback of the second chain. -/
 private def concatPullbackDrop : (concat n h ⋙ ModificationChain.pullback g hW) ⋙ drop n h' ≅
-    ComposablePair.pullback g (le_preimage_castAdd g h h' hW) (le_preimage_natAdd g h h' hW) ⋙
+    ComposablePair.pullback g (le_preimage_of_append_left g h h' hW)
+        (le_preimage_of_append_right g h h' hW) ⋙
       CategoricalPullback.π₂ _ _ :=
   Functor.isoWhiskerLeft (concat n h) (dropPullback n g h h' hW).symm ≪≫
     Functor.isoWhiskerRight (concatCompDrop n h) (ModificationChain.pullback g _)
 
-/-! In the first step of the next two proofs, the components of a composite of whiskered
-isomorphisms are by definition the composites of the components. The bundles of the parts and of the
-pullback of a chain are also identified by definition. -/
+-- In the first step of the next two proofs, the components of a composite of whiskered isomorphisms
+-- are by definition the composites of the components. The bundles of the parts and of the pullback
+-- of a chain are also identified by definition. `simp` cannot take this step: the functors between
+-- the factors, such as `(F ⋙ G) ⋙ H` and `F ⋙ G ⋙ H`, are equal only by definition, so
+-- `Iso.trans_hom` does not apply.
 
 private theorem concatPullbackTake_hom_app_app (P : ComposablePair n U V) (j : Fin (k + 1)) :
     ((concatPullbackTake g h h' hW).hom.app P).app j =
@@ -579,7 +729,8 @@ private theorem concatPullbackDrop_hom_app_app (P : ComposablePair n U V) (j : F
 
 /-- **Concatenation commutes with pullback** along `g : Y ⟶ X`. -/
 def concatPullback : concat n h ⋙ ModificationChain.pullback g hW ≅
-    ComposablePair.pullback g (le_preimage_castAdd g h h' hW) (le_preimage_natAdd g h h' hW) ⋙
+    ComposablePair.pullback g (le_preimage_of_append_left g h h' hW)
+        (le_preimage_of_append_right g h h' hW) ⋙
       concat n h' :=
   isoConcatMk (concatPullbackTake g h h' hW) (concatPullbackDrop g h h' hW) fun P ↦ by
     have hP := congr((FiniteLocallyFreeSheaf.pullback g).map $(concatCompTake_hom_app_last h P))
@@ -590,21 +741,40 @@ def concatPullback : concat n h ⋙ ModificationChain.pullback g hW ≅
     -- the pullback of the underlying morphism.
     exact hP
 
+-- As for `isoConcatMk`, `simp` proves the `reassoc` forms of this lemma and of the next one.
 /-- On the first parts, `concatPullback` is the pullback of `concatCompTake`. -/
-@[reassoc]
+@[simp, reassoc]
 theorem concatPullback_hom_app_app_castLE (P : ComposablePair n U V) (j : Fin (k + 1)) :
     ((concatPullback g h h' hW).hom.app P).app (j.castLE (by omega)) ≫
         ((concatCompTake n h').hom.app ((ComposablePair.pullback g _ _).obj P)).app j =
-      (FiniteLocallyFreeSheaf.pullback g).map (((concatCompTake n h).hom.app P).app j) :=
-  (isoConcatMk_hom_app_app_castLE _ _ _ P j).trans (concatPullbackTake_hom_app_app g h h' hW P j)
+      (FiniteLocallyFreeSheaf.pullback g).map (((concatCompTake n h).hom.app P).app j) := by
+  rw [concatPullback, isoConcatMk_hom_app_app_castLE, concatPullbackTake_hom_app_app]
 
 /-- On the last parts, `concatPullback` is the pullback of `concatCompDrop`. -/
-@[reassoc]
+@[simp, reassoc]
 theorem concatPullback_hom_app_app_natAdd (P : ComposablePair n U V) (j : Fin (l + 1)) :
     ((concatPullback g h h' hW).hom.app P).app (Fin.natAdd k j) ≫
         ((concatCompDrop n h').hom.app ((ComposablePair.pullback g _ _).obj P)).app j =
-      (FiniteLocallyFreeSheaf.pullback g).map (((concatCompDrop n h).hom.app P).app j) :=
-  (isoConcatMk_hom_app_app_natAdd _ _ _ P j).trans (concatPullbackDrop_hom_app_app g h h' hW P j)
+      (FiniteLocallyFreeSheaf.pullback g).map (((concatCompDrop n h).hom.app P).app j) := by
+  rw [concatPullback, isoConcatMk_hom_app_app_natAdd, concatPullbackDrop_hom_app_app]
+
+@[simp, reassoc]
+theorem concatPullback_inv_app_app_castLE (P : ComposablePair n U V) (j : Fin (k + 1)) :
+    ((concatPullback g h h' hW).inv.app P).app (j.castLE (by omega)) ≫
+        (FiniteLocallyFreeSheaf.pullback g).map (((concatCompTake n h).hom.app P).app j) =
+      ((concatCompTake n h').hom.app ((ComposablePair.pullback g _ _).obj P)).app j := by
+  rw [concatPullback]
+  exact congr(_ ≫ $(concatPullbackTake_hom_app_app g h h' hW P j)).symm.trans
+    (isoConcatMk_inv_app_app_castLE _ _ _ P j)
+
+@[simp, reassoc]
+theorem concatPullback_inv_app_app_natAdd (P : ComposablePair n U V) (j : Fin (l + 1)) :
+    ((concatPullback g h h' hW).inv.app P).app (Fin.natAdd k j) ≫
+        (FiniteLocallyFreeSheaf.pullback g).map (((concatCompDrop n h).hom.app P).app j) =
+      ((concatCompDrop n h').hom.app ((ComposablePair.pullback g _ _).obj P)).app j := by
+  rw [concatPullback]
+  exact congr(_ ≫ $(concatPullbackDrop_hom_app_app g h h' hW P j)).symm.trans
+    (isoConcatMk_inv_app_app_natAdd _ _ _ P j)
 
 end Pullback
 
@@ -631,7 +801,9 @@ namespace ComposableTriple
 @[expose]
 def tail : ComposableTriple n U V T ⥤ ComposablePair n V T :=
   CategoricalPullback.patchingFunctor (P := CategoricalPullback.π₁ _ _ ⋙ CategoricalPullback.π₂ _ _)
-    (Q := CategoricalPullback.π₂ _ _) (NatIso.ofComponents (fun P ↦ P.iso) fun f ↦ f.w)
+    (Q := CategoricalPullback.π₂ _ _)
+    (CatCommSq.iso (CategoricalPullback.π₁ _ _) (CategoricalPullback.π₂ _ _)
+      (CategoricalPullback.π₂ _ _ ⋙ bundleFunctor n V (Fin.last l)) (bundleFunctor n T 0))
 
 /-- Concatenating the first two chains of a composable triple. -/
 @[expose]
@@ -641,7 +813,7 @@ def concatFst (h₁₂ : U₁₂ = Fin.append U V) :
     (Q := CategoricalPullback.π₂ _ _)
     (Functor.isoWhiskerLeft (CategoricalPullback.π₁ _ _)
         (Functor.isoWhiskerRight (concatCompDrop n h₁₂) (bundleFunctor n V (Fin.last l))) ≪≫
-      NatIso.ofComponents (fun P ↦ P.iso) fun f ↦ f.w)
+      CatCommSq.iso (CategoricalPullback.π₁ _ _) (CategoricalPullback.π₂ _ _) _ _)
 
 /-- Concatenating the last two chains of a composable triple. -/
 @[expose]
@@ -649,8 +821,9 @@ def concatSnd (h₂₃ : U₂₃ = Fin.append V T) :
     ComposableTriple n U V T ⥤ ComposablePair n U U₂₃ :=
   CategoricalPullback.patchingFunctor
     (P := CategoricalPullback.π₁ _ _ ⋙ CategoricalPullback.π₁ _ _) (Q := tail ⋙ concat n h₂₃)
-    (NatIso.ofComponents (G := tail ⋙ CategoricalPullback.π₁ _ _ ⋙ bundleFunctor n V 0)
-        (fun P ↦ P.fst.iso) (fun f ↦ f.fst.w) ≪≫
+    (Functor.isoWhiskerLeft (CategoricalPullback.π₁ _ _)
+        (CatCommSq.iso (CategoricalPullback.π₁ _ _) (CategoricalPullback.π₂ _ _)
+          (bundleFunctor n U (Fin.last k)) (bundleFunctor n V 0)) ≪≫
       Functor.isoWhiskerLeft tail
         (Functor.isoWhiskerRight (concatCompTake n h₂₃).symm (bundleFunctor n V 0)))
 
@@ -742,11 +915,12 @@ private def castDrop : castAssoc n h₁₂ h₂₃ h h' ⋙ drop n h ≅ drop n 
   coarsenComp (k' := k + l + m) _ _ _ _ ≪≫
     (coarsenCompOfEq _ _ _ _ (by ext; simp [Nat.add_assoc]) _ : drop n h' ⋙ drop n h₂₃ ≅ _).symm
 
-/-! In the first step of the proofs of the component lemmas below, the components of a composite of
-whiskered isomorphisms are by definition the composites of the components. The bundles of the parts
-of a chain are also by definition bundles of the chain, so the components of `castTakeTake` and
-`castTakeDrop` are identities. In `castDrop` the indices `(k + l) + j` and `k + (l + j)` agree only
-propositionally. -/
+-- In the first step of the proofs of the component lemmas below, the components of a composite of
+-- whiskered isomorphisms are by definition the composites of the components. The bundles of the
+-- parts of a chain are also by definition bundles of the chain, so the components of `castTakeTake`
+-- and `castTakeDrop` are identities. In `castDrop` the indices `(k + l) + j` and `k + (l + j)`
+-- agree only propositionally. As above, `simp` cannot take the first step, because the functors
+-- between the factors are equal only by definition.
 
 private theorem castTakeTake_hom_app_app (C : ModificationChain n U₁₂₃') (j : Fin (k + 1)) :
     ((castTakeTake n h₁₂ h₂₃ h h').hom.app C).app j =
@@ -864,13 +1038,28 @@ private def concatRightTake : concatRight (n := n) h₁₂ h₂₃ h h' ⋙ take
   isoConcatMk (concatRightFst h₁₂ h₂₃ h h') (concatRightSnd h₁₂ h₂₃ h h')
     (concatRightFst_comp_iso h₁₂ h₂₃ h h')
 
+private theorem concatRightTake_hom_app_app_castLE (j : Fin (k + 1)) :
+    ((concatRightTake n h₁₂ h₂₃ h h').hom.app P).app (j.castLE (by omega)) ≫
+        ((concatCompTake n h₁₂).hom.app P.fst).app j =
+      ((concatRightFst h₁₂ h₂₃ h h').hom.app P).app j := by
+  rw [concatRightTake]
+  exact isoConcatMk_hom_app_app_castLE (K := CategoricalPullback.π₁ _ _) _ _ _ P j
+
+private theorem concatRightTake_hom_app_app_natAdd (j : Fin (l + 1)) :
+    ((concatRightTake n h₁₂ h₂₃ h h').hom.app P).app (Fin.natAdd k j : Fin (k + l + 1)) ≫
+        ((concatCompDrop n h₁₂).hom.app P.fst).app j =
+      ((concatRightSnd h₁₂ h₂₃ h h').hom.app P).app j := by
+  rw [concatRightTake]
+  exact isoConcatMk_hom_app_app_natAdd (K := CategoricalPullback.π₁ _ _) _ _ _ P j
+
 private theorem concatRightTake_comp_iso :
     ((concatRightTake n h₁₂ h₂₃ h h').hom.app P).app (Fin.last (k + l)) ≫
         ((ComposableTriple.concatFst h₁₂).obj P).iso.hom.hom =
       ((concatRightThd h₁₂ h₂₃ h h').hom.app P).app 0 := by
-  have hs := isoConcatMk_hom_app_app_natAdd (K := CategoricalPullback.π₁ _ _) _ _
-    (concatRightFst_comp_iso h₁₂ h₂₃ h h') P (Fin.last l)
-  rw [ComposableTriple.concatFst_obj_iso_hom_hom, ← concatRightSnd_comp_iso, ← hs]
+  rw [ComposableTriple.concatFst_obj_iso_hom_hom, ← concatRightSnd_comp_iso,
+    ← concatRightTake_hom_app_app_natAdd]
+  -- The first chain of `concatFst` is by definition the concatenation of the first two chains, and
+  -- `Fin.last (k + l)` is by definition `Fin.natAdd k (Fin.last l)`.
   exact (Category.assoc _ _ _).symm
 
 variable (n) in
@@ -885,25 +1074,39 @@ def concatAssoc :
   isoConcatMk (concatRightTake n h₁₂ h₂₃ h h') (concatRightThd h₁₂ h₂₃ h h')
     (concatRightTake_comp_iso h₁₂ h₂₃ h h')
 
+private theorem concatAssoc_inv_app_app_castLE (i : Fin (k + l + 1)) :
+    ((concatAssoc n h₁₂ h₂₃ h h').inv.app P).app (i.castLE (by omega)) ≫
+        ((concatRightTake n h₁₂ h₂₃ h h').hom.app P).app i =
+      ((concatCompTake n h).hom.app ((ComposableTriple.concatFst h₁₂).obj P)).app i := by
+  rw [concatAssoc]
+  exact isoConcatMk_inv_app_app_castLE (K := ComposableTriple.concatFst h₁₂) _ _ _ P i
+
+private theorem concatAssoc_hom_app_app_castLE (i : Fin (k + l + 1)) :
+    ((concatAssoc n h₁₂ h₂₃ h h').hom.app P).app (i.castLE (by omega)) ≫
+        ((concatCompTake n h).hom.app ((ComposableTriple.concatFst h₁₂).obj P)).app i =
+      ((concatRightTake n h₁₂ h₂₃ h h').hom.app P).app i := by
+  rw [concatAssoc]
+  exact isoConcatMk_hom_app_app_castLE (K := ComposableTriple.concatFst h₁₂) _ _ _ P i
+
+-- In the last step of the proofs for the first two chains below, the first chain of `concatFst` is
+-- by definition the concatenation of the first two chains, so the composites can be regrouped.
+
 /-- On the bundles of the first chain, `concatAssoc` is compatible with the identifications of these
 bundles in both concatenations. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem concatAssoc_hom_app_app_fst (j : Fin (k + 1)) :
     ((concatAssoc n h₁₂ h₂₃ h h').hom.app P).app (j.castLE (by omega)) ≫
         ((concatCompTake n h).hom.app ((ComposableTriple.concatFst h₁₂).obj P)).app
             (j.castLE (by omega)) ≫
           ((concatCompTake n h₁₂).hom.app P.fst).app j =
       ((concatCompTake n h').hom.app ((ComposableTriple.concatSnd h₂₃).obj P)).app j := by
-  have h₁ := isoConcatMk_hom_app_app_castLE (K := ComposableTriple.concatFst h₁₂) _ _
-    (concatRightTake_comp_iso h₁₂ h₂₃ h h') P (j.castLE (by omega))
-  have h₂ := isoConcatMk_hom_app_app_castLE (K := CategoricalPullback.π₁ _ _) _ _
-    (concatRightFst_comp_iso h₁₂ h₂₃ h h') P j
-  rw [← concatRightFst_hom_app_app h₁₂ h₂₃ h h', ← h₂]
-  exact (Category.assoc _ _ _).symm.trans congr($h₁ ≫ _)
+  rw [← concatRightFst_hom_app_app h₁₂ h₂₃ h h', ← concatRightTake_hom_app_app_castLE]
+  exact (Category.assoc _ _ _).symm.trans
+    congr($(concatAssoc_hom_app_app_castLE h₁₂ h₂₃ h h' P (j.castLE (by omega))) ≫ _)
 
 /-- On the bundles of the second chain, `concatAssoc` is compatible with the identifications of
 these bundles in both concatenations. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem concatAssoc_hom_app_app_snd (j : Fin (l + 1)) :
     ((concatAssoc n h₁₂ h₂₃ h h').hom.app P).app
           ((Fin.natAdd k j : Fin (k + l + 1)).castLE (by omega)) ≫
@@ -913,17 +1116,15 @@ theorem concatAssoc_hom_app_app_snd (j : Fin (l + 1)) :
       ((concatCompDrop n h').hom.app ((ComposableTriple.concatSnd h₂₃).obj P)).app
           (j.castLE (by omega)) ≫
         ((concatCompTake n h₂₃).hom.app (ComposableTriple.tail.obj P)).app j := by
-  have h₁ := isoConcatMk_hom_app_app_castLE (K := ComposableTriple.concatFst h₁₂) _ _
-    (concatRightTake_comp_iso h₁₂ h₂₃ h h') P (Fin.natAdd k j : Fin (k + l + 1))
-  have h₂ := isoConcatMk_hom_app_app_natAdd (K := CategoricalPullback.π₁ _ _) _ _
-    (concatRightFst_comp_iso h₁₂ h₂₃ h h') P j
-  rw [← concatRightSnd_hom_app_app h₁₂ h₂₃ h h', ← h₂]
-  exact (Category.assoc _ _ _).symm.trans congr($h₁ ≫ _)
+  rw [← concatRightSnd_hom_app_app h₁₂ h₂₃ h h', ← concatRightTake_hom_app_app_natAdd]
+  exact (Category.assoc _ _ _).symm.trans
+    congr($(concatAssoc_hom_app_app_castLE h₁₂ h₂₃ h h' P (Fin.natAdd k j : Fin (k + l + 1))) ≫ _)
 
+-- `simp` proves the `reassoc` form of this lemma.
 /-- On the bundles of the third chain, `concatAssoc` is compatible with the identifications of these
 bundles in both concatenations. The indices of such a bundle in the two concatenations are
 `(k + l) + j` and `k + (l + j)`. -/
-@[reassoc]
+@[simp, reassoc]
 theorem concatAssoc_hom_app_app_thd (j : Fin (m + 1)) :
     ((concatAssoc n h₁₂ h₂₃ h h').hom.app P).app (Fin.natAdd (k + l) j) ≫
         ((concatCompDrop n h).hom.app ((ComposableTriple.concatFst h₁₂).obj P)).app j =
@@ -931,9 +1132,55 @@ theorem concatAssoc_hom_app_app_thd (j : Fin (m + 1)) :
           $(Fin.ext (Nat.add_assoc k l j))).obj) ≫
         ((concatCompDrop n h').hom.app ((ComposableTriple.concatSnd h₂₃).obj P)).app
             (Fin.natAdd l j) ≫
-          ((concatCompDrop n h₂₃).hom.app (ComposableTriple.tail.obj P)).app j :=
-  (isoConcatMk_hom_app_app_natAdd (K := ComposableTriple.concatFst h₁₂) _ _ _ P j).trans
+          ((concatCompDrop n h₂₃).hom.app (ComposableTriple.tail.obj P)).app j := by
+  rw [concatAssoc]
+  exact (isoConcatMk_hom_app_app_natAdd (K := ComposableTriple.concatFst h₁₂) _ _ _ P j).trans
     (concatRightThd_hom_app_app h₁₂ h₂₃ h h' P j)
+
+/-- On the bundles of the first chain, the inverse of `concatAssoc` is compatible with the
+identifications of these bundles in both concatenations. -/
+@[simp, reassoc]
+theorem concatAssoc_inv_app_app_fst (j : Fin (k + 1)) :
+    ((concatAssoc n h₁₂ h₂₃ h h').inv.app P).app (j.castLE (by omega)) ≫
+        ((concatCompTake n h').hom.app ((ComposableTriple.concatSnd h₂₃).obj P)).app j =
+      ((concatCompTake n h).hom.app ((ComposableTriple.concatFst h₁₂).obj P)).app
+          (j.castLE (by omega)) ≫
+        ((concatCompTake n h₁₂).hom.app P.fst).app j := by
+  rw [← concatRightFst_hom_app_app h₁₂ h₂₃ h h', ← concatRightTake_hom_app_app_castLE]
+  exact (Category.assoc _ _ _).symm.trans
+    congr($(concatAssoc_inv_app_app_castLE h₁₂ h₂₃ h h' P (j.castLE (by omega))) ≫ _)
+
+/-- On the bundles of the second chain, the inverse of `concatAssoc` is compatible with the
+identifications of these bundles in both concatenations. -/
+@[reassoc (attr := simp)]
+theorem concatAssoc_inv_app_app_snd (j : Fin (l + 1)) :
+    ((concatAssoc n h₁₂ h₂₃ h h').inv.app P).app
+          ((Fin.natAdd k j : Fin (k + l + 1)).castLE (by omega)) ≫
+        ((concatCompDrop n h').hom.app ((ComposableTriple.concatSnd h₂₃).obj P)).app
+            (j.castLE (by omega)) ≫
+          ((concatCompTake n h₂₃).hom.app (ComposableTriple.tail.obj P)).app j =
+      ((concatCompTake n h).hom.app ((ComposableTriple.concatFst h₁₂).obj P)).app
+          (Fin.natAdd k j : Fin (k + l + 1)) ≫
+        ((concatCompDrop n h₁₂).hom.app P.fst).app j := by
+  have hs := (concatRightTake_hom_app_app_natAdd h₁₂ h₂₃ h h' P j).trans
+    (concatRightSnd_hom_app_app h₁₂ h₂₃ h h' P j)
+  exact congr(_ ≫ $hs).symm.trans ((Category.assoc _ _ _).symm.trans
+    congr($(concatAssoc_inv_app_app_castLE h₁₂ h₂₃ h h' P (Fin.natAdd k j)) ≫ _))
+
+/-- On the bundles of the third chain, the inverse of `concatAssoc` is compatible with the
+identifications of these bundles in both concatenations. -/
+@[simp, reassoc]
+theorem concatAssoc_inv_app_app_thd (j : Fin (m + 1)) :
+    ((concatAssoc n h₁₂ h₂₃ h h').inv.app P).app (Fin.natAdd (k + l) j) ≫
+        eqToHom congr((((concat n h').obj ((ComposableTriple.concatSnd h₂₃).obj P)).bundle
+            $(Fin.ext (Nat.add_assoc k l j))).obj) ≫
+          ((concatCompDrop n h').hom.app ((ComposableTriple.concatSnd h₂₃).obj P)).app
+              (Fin.natAdd l j) ≫
+            ((concatCompDrop n h₂₃).hom.app (ComposableTriple.tail.obj P)).app j =
+      ((concatCompDrop n h).hom.app ((ComposableTriple.concatFst h₁₂).obj P)).app j := by
+  rw [concatAssoc]
+  exact congr(_ ≫ $(concatRightThd_hom_app_app h₁₂ h₂₃ h h' P j)).symm.trans
+    (isoConcatMk_inv_app_app_natAdd (K := ComposableTriple.concatFst h₁₂) _ _ _ P j)
 
 end Assoc
 

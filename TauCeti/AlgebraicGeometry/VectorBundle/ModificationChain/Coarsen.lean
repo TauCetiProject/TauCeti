@@ -50,7 +50,9 @@ along the composite, and coarsening commutes with pullback along morphisms of sc
   `TauCeti.AlgebraicGeometry.ModificationChain.coarsenPullback`: compatibility with the identity,
   with composites and with pullback;
 * `TauCeti.AlgebraicGeometry.ModificationChain.cast`: reindexing a chain along an equality `k = k'`
-  of the numbers of modifications.
+  of the numbers of modifications, an equivalence
+  (`TauCeti.AlgebraicGeometry.ModificationChain.castEquivalence`) which is compatible with
+  composition of equalities and with pullback.
 
 ## References
 
@@ -134,6 +136,14 @@ theorem composite_castSucc_succ (l : Fin k)
     C.composite W l.castSucc_le_succ hW =
       asIso (restrictOpenHom (hW l le_rfl l.castSucc_lt_succ) (C.modification l).hom) := by
   rw [composite_succ C W l le_rfl hW, composite_self, Iso.refl_trans]
+
+/-- The inverse of the composite of the single modification `E_l ⤳ E_{l + 1}` is the restriction of
+the inverse of this modification. -/
+theorem composite_castSucc_succ_inv (l : Fin k)
+    (hW : ∀ l' : Fin k, l.castSucc ≤ l'.castSucc → l'.castSucc < l.succ → W ≤ U l') :
+    (C.composite W l.castSucc_le_succ hW).inv =
+      restrictOpenHom (hW l le_rfl l.castSucc_lt_succ) (C.modification l).inv := by
+  rw [composite_castSucc_succ, asIso_inv, ← restrictOpenHom_inv, IsIso.Iso.inv_hom]
 
 /-- **Composites compose**: `E_a ≅ E_b ≅ E_c` is `E_a ≅ E_c` over an open on which all the
 modifications `E_l ⤳ E_{l + 1}`, `a ≤ l < c`, are defined. -/
@@ -416,7 +426,7 @@ def cast (e : k = k') (hU : U = U' ∘ Fin.cast e) :
     ModificationChain n U' ⥤ ModificationChain n U :=
   coarsen (Fin.castOrderIso (congrArg (· + 1) e)).toOrderEmbedding.toOrderHom fun j i h₁ h₂ ↦ by
     obtain rfl : i = j.cast e :=
-      Fin.ext (le_antisymm (Nat.lt_succ_iff.mp (Fin.lt_def.mp h₂)) (Fin.le_def.mp h₁))
+      le_antisymm (Fin.castSucc_lt_succ_iff.mp h₂) (Fin.castSucc_le_castSucc_iff.mp h₁)
     simp [hU]
 
 variable (e : k = k') (hU : U = U' ∘ Fin.cast e)
@@ -439,10 +449,85 @@ opens `U_j`. -/
 @[simp] lemma cast_obj_modification_inv (C : ModificationChain n U') (j : Fin k) :
     (((cast n e hU).obj C).modification j).inv =
       restrictOpenHom (by simp [hU]) (C.modification (j.cast e)).inv := by
-  rw [← IsIso.Iso.inv_hom (C.modification _), restrictOpenHom_inv]
   simp only [cast, coarsen_obj_modification]
   -- As for `cast_obj_modification_hom`.
-  exact congrArg Iso.inv (composite_castSucc_succ C (U j) (j.cast e) _)
+  exact composite_castSucc_succ_inv C (U j) (j.cast e) _
+
+/-- Reindexing along the equality `k = k` does nothing. -/
+def castRefl : cast n rfl (U := U) rfl ≅ 𝟭 _ :=
+  -- The bundles of the reindexed chain are by definition those of the given one, and the components
+  -- of the isomorphisms are identities.
+  NatIso.ofComponents (fun C ↦ isoOfModificationEq _ _ C.modification fun j ↦
+    (cast_obj_modification_hom rfl rfl C j).trans (restrictOpenHom_rfl _))
+    fun _ ↦ hom_ext fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+@[simp] lemma castRefl_hom_app_app (C : ModificationChain n U) (j : Fin (k + 1)) :
+    (castRefl.hom.app C).app j = 𝟙 (C.bundle j).obj := (rfl)
+
+@[simp] lemma castRefl_inv_app_app (C : ModificationChain n U) (j : Fin (k + 1)) :
+    (castRefl.inv.app C).app j = 𝟙 (C.bundle j).obj := (rfl)
+
+section Trans
+
+variable {U'' : Fin k'' → X.Opens} (e' : k' = k'') (hU' : U' = U'' ∘ Fin.cast e')
+
+/-- Reindexing twice is reindexing once. -/
+def castTrans : cast n e' hU' ⋙ cast n e hU ≅
+    cast n (e.trans e') (funext fun j ↦ by simp [hU, hU']) :=
+  coarsenCompOfEq _ _ _ _ rfl _
+
+@[simp] lemma castTrans_hom_app_app (C : ModificationChain n U'') (j : Fin (k + 1)) :
+    ((castTrans e hU e' hU').hom.app C).app j =
+      𝟙 (C.bundle (j.cast (congrArg (· + 1) (e.trans e')))).obj :=
+  coarsenCompOfEq_hom_app_app _ _ _ _ rfl _ C j
+
+@[simp] lemma castTrans_inv_app_app (C : ModificationChain n U'') (j : Fin (k + 1)) :
+    ((castTrans e hU e' hU').inv.app C).app j =
+      𝟙 (C.bundle (j.cast (congrArg (· + 1) (e.trans e')))).obj :=
+  coarsenCompOfEq_inv_app_app _ _ _ _ rfl _ C j
+
+end Trans
+
+/-- Reindexing commutes with pullback along `g : Y ⟶ X`. -/
+def castPullback (g : Y ⟶ X) {V : Fin k → Y.Opens} {V' : Fin k' → Y.Opens}
+    (hV : V = V' ∘ Fin.cast e) (h : ∀ j, V' j ≤ g ⁻¹ᵁ U' j) :
+    cast n e hU ⋙ ModificationChain.pullback g
+        (fun j ↦ by simpa [hU, hV] using h (j.cast e) : ∀ j, V j ≤ g ⁻¹ᵁ U j) ≅
+      ModificationChain.pullback g h ⋙ cast n e hV :=
+  coarsenPullback _ _ g h _ _
+
+@[simp] lemma castPullback_hom_app_app (g : Y ⟶ X) {V : Fin k → Y.Opens} {V' : Fin k' → Y.Opens}
+    (hV : V = V' ∘ Fin.cast e) (h : ∀ j, V' j ≤ g ⁻¹ᵁ U' j)
+    (C : ModificationChain n U') (j : Fin (k + 1)) :
+    ((castPullback e hU g hV h).hom.app C).app j =
+      𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj
+        (C.bundle (j.cast (congrArg (· + 1) e))).obj) :=
+  coarsenPullback_hom_app_app _ _ g h _ _ C j
+
+@[simp] lemma castPullback_inv_app_app (g : Y ⟶ X) {V : Fin k → Y.Opens} {V' : Fin k' → Y.Opens}
+    (hV : V = V' ∘ Fin.cast e) (h : ∀ j, V' j ≤ g ⁻¹ᵁ U' j)
+    (C : ModificationChain n U') (j : Fin (k + 1)) :
+    ((castPullback e hU g hV h).inv.app C).app j =
+      𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj
+        (C.bundle (j.cast (congrArg (· + 1) e))).obj) :=
+  coarsenPullback_inv_app_app _ _ g h _ _ C j
+
+-- The body is exposed because the statements about the unit and the counit compare isomorphisms
+-- between composites of the two functors.
+variable (n) in
+/-- Reindexing along `k = k'` is an equivalence, with inverse the reindexing along `k' = k`. -/
+@[expose, simps functor inverse unitIso counitIso]
+def castEquivalence : ModificationChain n U' ≌ ModificationChain n U where
+  functor := cast n e hU
+  inverse := cast n e.symm (funext fun j ↦ by simp [hU])
+  unitIso := castRefl.symm ≪≫ (castTrans _ _ _ _).symm
+  counitIso := castTrans _ _ _ _ ≪≫ castRefl
+  -- By definition both factors are composites of two identities on every bundle.
+  functor_unitIso_comp C := hom_ext fun j ↦ by
+    have h₁ : 𝟙 (C.bundle (j.cast (congrArg (· + 1) e))).obj ≫ 𝟙 _ = 𝟙 _ := Category.comp_id _
+    exact (congr($h₁ ≫ $h₁)).trans h₁
+
+instance : (cast n e hU).IsEquivalence := (castEquivalence n e hU).isEquivalence_functor
 
 end Cast
 

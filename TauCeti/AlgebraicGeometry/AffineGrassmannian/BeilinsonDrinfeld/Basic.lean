@@ -179,10 +179,12 @@ lemma legsCompl_sumElim {l : ℕ} (p : I → Fin k) (q : J → Fin l) {T : Over 
   funext j
   ext z
   induction j using Fin.addCases with
-  | left j => simp [mem_legsCompl_iff_notMem_support, Fin.ext_iff, fun j' : Fin l ↦
-      (Nat.lt_of_lt_of_le j.isLt (Nat.le_add_right k j')).ne']
-  | right j => simp [mem_legsCompl_iff_notMem_support, Fin.ext_iff, fun j' : Fin k ↦
-      (Nat.lt_of_lt_of_le j'.isLt (Nat.le_add_right k j)).ne]
+  | left j =>
+    have hj (i : Fin l) : k + (i : ℕ) ≠ j := by omega
+    simp [mem_legsCompl_iff_notMem_support, Fin.ext_iff, hj]
+  | right j =>
+    have hj (i : Fin k) : (i : ℕ) ≠ k + j := by omega
+    simp [mem_legsCompl_iff_notMem_support, Fin.ext_iff, hj]
 
 /-- Forgetting or repeating legs along a map `ζ : I → J` of index sets can only enlarge the opens on
 which the modifications are defined. -/
