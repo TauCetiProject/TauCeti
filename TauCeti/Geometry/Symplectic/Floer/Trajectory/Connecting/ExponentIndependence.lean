@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.W1pFredholm
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
@@ -18,9 +19,12 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 Let `F` be a finite-dimensional complex inner product space with symplectic form
 `ω = Im ⟪·, ·⟫`, let `H` be a one-periodic Hamiltonian and `J` a one-periodic family of compatible
 almost complex structures, and let `u` be a connecting trajectory between nondegenerate orbits
-`x₀` and `x₁`. This file specializes the independence of the linearized Floer operator `D_u` from
-the Sobolev exponent (`TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence`) to `u`:
+`x₀` and `x₁`. This file proves that the linearized Floer operator `D_u` is Fredholm, and
+specializes its independence from the Sobolev exponent
+(`TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence`) to `u`:
 
+* `TauCeti.SymplecticForm.IsConnectingTrajectory.isFredholm_floerSobolevOperator`: `D_u` is Fredholm
+  on `W^{1,p}`, for `2 ≤ p < ∞`;
 * `TauCeti.SymplecticForm.IsConnectingTrajectory.surjective_floerSobolevOperator_iff`: `D_u` is
   surjective on `W^{1,p}` exactly when it is on `W^{1,q}`, for `2 ≤ p, q < ∞`;
 * `TauCeti.SymplecticForm.IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq`: the kernels
@@ -62,6 +66,59 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
   {K : Set F} {L : ℝ≥0} {x₀ x₁ : ℝ → F} {u : ℝ × ℝ → F}
 
+/-- A connecting trajectory between nondegenerate orbits satisfies the analytic hypotheses of the
+Fredholm theory on the cylinder: the slice defect tends to zero uniformly at both ends, the data are
+cylindrical near the ends, and the pullback of `J` to the plane is `C²`. -/
+private theorem cylindrical_hypotheses
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0)) :
+    TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0
+        atBot (Icc 0 1) ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t))
+        0 atTop (Icc 0 1) ∧
+      Floer.IsCylindricalNearEnds (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) J J H H 0 u ∧
+      ContDiff ℝ 2 fun p : (ℝ × ℝ) × F ↦ (J p.1.2 p.2).toLinearMap.toContinuousLinearMap := by
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  obtain ⟨r, hb⟩ := h.exists_closedBall
+  obtain ⟨hδ₀, hδ₁⟩ := hb.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper
+    (isCompact_closedBall 0 r) (fun t x _ ↦ (hJc t x).tames) hL hx₀ hnd₀ hx₁ hnd₁
+  exact ⟨hδ₀, hδ₁, Floer.isCylindricalNearEnds_comp_snd (hJ.of_le one_le_two)
+    (hH.of_le (by norm_num)) u, hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)⟩
+
+/-- **The linearized operator of a connecting trajectory is Fredholm.** Let `ω = Im ⟪·, ·⟫`, let the
+Hamiltonian `H` be one-periodic and jointly `C³` with globally Lipschitz suspended vector field, let
+`J` be a one-periodic, jointly `C²` family of structures compatible with `ω`, and let `x₀`, `x₁` be
+nondegenerate one-periodic orbits. For `2 ≤ p < ∞`, the linearized operator of a connecting
+trajectory from `x₀` to `x₁` is Fredholm from `W^{1,p}` to `Lᵖ`. -/
+theorem isFredholm_floerSobolevOperator
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    (ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun w ↦ H w.2) u).IsFredholm := by
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  obtain ⟨hδ₀, hδ₁, hcyl, hJ'⟩ :=
+    h.cylindrical_hypotheses hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁
+  exact ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le hω hcyl
+    hJ' (fun _ ↦ hJper)
+    (fun _ _ ↦ hJc _ _) (h.contDiff_nat 2) h.periodic hL hH hHper hx₀ h.left_periodic hnd₀
+    h.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ h.right_periodic hnd₁
+    h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁ hp hpt
+
 /-- The general comparison of `D_u` at two exponents
 (`TauCeti.SymplecticForm.finrank_ker_floerSobolevOperator_eq` and
 `TauCeti.SymplecticForm.surjective_floerSobolevOperator_iff`) applied to a connecting trajectory:
@@ -91,21 +148,16 @@ private theorem floerSobolevOperator_eq_of_exponent
           (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
             u)) := by
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  obtain ⟨r, hb⟩ := h.exists_closedBall
-  obtain ⟨hδ₀, hδ₁⟩ := hb.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper
-    (isCompact_closedBall 0 r) (fun t x _ ↦ (hJc t x).tames) hL hx₀ hnd₀ hx₁ hnd₁
-  have hcyl := Floer.isCylindricalNearEnds_comp_snd (hJ.of_le one_le_two) (hH.of_le (by norm_num))
-    (R := 0) u
-  have hJ' : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × F ↦ (J p.1.2 p.2).toLinearMap.toContinuousLinearMap) :=
-    hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)
+  obtain ⟨hδ₀, hδ₁, hcyl, hJ'⟩ :=
+    h.cylindrical_hypotheses hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁
   exact ⟨ω.finrank_ker_floerSobolevOperator_eq hω hcyl hJ' (fun _ ↦ hJper) (fun _ _ ↦ hJc _ _)
-      (hb.contDiff_nat 2) hb.periodic hL hH hHper hx₀ hb.left_periodic hnd₀
-      hb.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ hb.right_periodic hnd₁
-      hb.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁ hp hpt hq hqt,
+      (h.contDiff_nat 2) h.periodic hL hH hHper hx₀ h.left_periodic hnd₀
+      h.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ h.right_periodic hnd₁
+      h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁ hp hpt hq hqt,
     ω.surjective_floerSobolevOperator_iff hω hcyl hJ' (fun _ ↦ hJper) (fun _ _ ↦ hJc _ _)
-      (hb.contDiff_nat 2) hb.periodic hL hH hHper hx₀ hb.left_periodic hnd₀
-      hb.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ hb.right_periodic hnd₁
-      hb.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁ hp hpt hq hqt⟩
+      (h.contDiff_nat 2) h.periodic hL hH hHper hx₀ h.left_periodic hnd₀
+      h.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ h.right_periodic hnd₁
+      h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁ hp hpt hq hqt⟩
 
 /-- **Regularity of a connecting trajectory does not depend on the exponent.** Let
 `ω = Im ⟪·, ·⟫`, let the Hamiltonian `H` be one-periodic and jointly `C³` with globally Lipschitz
