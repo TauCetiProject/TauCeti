@@ -84,7 +84,6 @@ theorem ker_galoisAction_le_ker_dualTorusAction :
 
 /-- **Over a nontrivial ring, a Galois element acts trivially on the dual torus exactly when it acts
 trivially on the based root datum.** -/
-@[simp]
 theorem ker_dualTorusAction [Nontrivial R] : (D.dualTorusAction R).ker = D.galoisAction.ker := by
   refine le_antisymm (fun σ hσ ↦ ?_) (D.ker_galoisAction_le_ker_dualTorusAction R)
   rw [dualTorusAction, MonoidHom.ker_diagonalizableAction, MonoidHom.mem_ker] at hσ
