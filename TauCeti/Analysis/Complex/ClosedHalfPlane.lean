@@ -22,7 +22,7 @@ the set of points at which the function is analytic, which is open by Mathlib's
 Limits at points of the closed half-plane taken within the open half-plane are well defined, since
 the open half-plane accumulates at each of them (`TauCeti.nhdsWithin_setOfPred_lt_re_neBot`). In
 particular two functions that agree on the open half-plane agree at every point of the closed
-half-plane at which both are continuous within it (`TauCeti.eq_of_eqOn_setOf_lt_re`).
+half-plane at which both are continuous within it (`TauCeti.eq_of_eqOn_setOfPred_lt_re`).
 -/
 
 public section
@@ -55,7 +55,7 @@ theorem nhdsWithin_setOfPred_lt_re_neBot {σ : ℝ} {s : ℂ} (hs : σ ≤ s.re)
 
 /-- Two functions that agree on the open half-plane `σ < re s` agree at every point `z` of the
 closed half-plane at which both are continuous within the closed half-plane. -/
-theorem eq_of_eqOn_setOf_lt_re {X : Type*} [TopologicalSpace X] [T2Space X] {φ ψ : ℂ → X}
+theorem eq_of_eqOn_setOfPred_lt_re {X : Type*} [TopologicalSpace X] [T2Space X] {φ ψ : ℂ → X}
     {σ : ℝ} {z : ℂ} (hz : σ ≤ z.re) (hφ : ContinuousWithinAt φ {s | σ ≤ s.re} z)
     (hψ : ContinuousWithinAt ψ {s | σ ≤ s.re} z) (h : Set.EqOn φ ψ {s | σ < s.re}) :
     φ z = ψ z := by

@@ -30,9 +30,10 @@ closed ball around `1` of radius `r` lies in the slit plane iff `r < 1`. A relat
 displacement smaller than the distance to a pole also gives a slit-plane quotient; in particular
 `1 + a / z` lies in the slit plane when `‖a‖ < ‖z‖`. So does `b / a` when the triangle inequality
 `‖a - b‖ ≤ ‖a‖ + ‖b‖` is strict, the symmetric form of Rouché's hypothesis. A product of two
-points in the right half-plane lies in the slit plane as well, and positive real scaling preserves
-it. A real line `t ↦ 1 + t c` with nonreal direction `c` stays in the slit plane.
-The slit plane is invariant under complex conjugation and under inversion `z ↦ z⁻¹`.
+points in the right half-plane lies in the slit plane as well, also when one of them is a nonzero
+point of its boundary, and positive real scaling preserves it. A real line `t ↦ 1 + t c` with
+nonreal direction `c` stays in the slit plane. The slit plane is invariant under complex conjugation
+and under inversion `z ↦ z⁻¹`.
 
 For a point `z ≠ 1` of the unit circle, `-z` lies in the slit plane, and for a point `z ≠ 1` of
 the closed unit disc, `1 - z` has positive real part. When `‖x‖ + ‖y‖ < 1`, the point
@@ -164,7 +165,9 @@ star-convex about every negative real, hence connected.
   `TauCeti.norm_sub_ofReal_le_max_of_mem_Icc`,
   `TauCeti.one_sub_inv_mem_slitPlane_iff`, `TauCeti.one_sub_inv_mem_slitPlane`
 * `TauCeti.div_mem_slitPlane_of_re_pos`, `…_of_re_neg`, `…_of_im_pos`, `…_of_im_neg`
-* `TauCeti.mul_mem_slitPlane_of_re_pos`
+* `TauCeti.mul_mem_slitPlane_of_re_pos`, `TauCeti.mul_mem_slitPlane_of_re_pos_of_re_nonneg`
+* `TauCeti.mul_ofReal_add_mul_I_mem_slitPlane`, `TauCeti.mul_ofReal_sub_mul_I_mem_slitPlane`:
+  `c (t ± ia)` for `Re c > 0`, `Re a ≠ 0` and `Re (t ± ia) ≥ 0`
 * `TauCeti.ofReal_mul_mem_slitPlane`, `TauCeti.div_ofReal_mem_slitPlane`,
   `TauCeti.ofReal_div_mem_slitPlane`
 * `TauCeti.sub_mem_slitPlane_of_im_le_zero`
@@ -312,13 +315,36 @@ theorem div_mem_slitPlane_of_re_pos {z₁ z₂ : ℂ} (h₁ : 0 < z₁.re) (h₂
     z₂ / z₁ ∈ slitPlane :=
   div_mem_slitPlane_of_re_conj_mul_pos (a := 1) (by simpa) (by simpa)
 
+/-- The product of a point in the open right half-plane and a nonzero point in the closed right
+half-plane lies in the slit plane. -/
+theorem mul_mem_slitPlane_of_re_pos_of_re_nonneg {z₁ z₂ : ℂ} (h₁ : 0 < z₁.re) (h₂ : 0 ≤ z₂.re)
+    (h₀ : z₂ ≠ 0) : z₁ * z₂ ∈ slitPlane := by
+  by_contra h
+  rw [mem_slitPlane_iff, not_or, not_lt, not_ne_iff, mul_re, mul_im] at h
+  have hn : 0 < z₁.re * normSq z₂ := mul_pos h₁ (normSq_pos.2 h₀)
+  rw [normSq_apply] at hn
+  refine hn.not_ge ?_
+  -- `Re z₁ |z₂|² = Re z₂ Re (z₁ z₂) + Im z₂ Im (z₁ z₂)`
+  linear_combination mul_nonpos_of_nonneg_of_nonpos h₂ h.1 + z₂.im * h.2
+
 /-- The product of two points in the open right half-plane lies in the slit plane. -/
 theorem mul_mem_slitPlane_of_re_pos {z₁ z₂ : ℂ} (h₁ : 0 < z₁.re) (h₂ : 0 < z₂.re) :
-    z₁ * z₂ ∈ slitPlane := by
-  have hi : 0 < (z₂⁻¹).re := by
-    rw [inv_re]
-    exact div_pos h₂ (normSq_pos.mpr (by rintro rfl; simp at h₂))
-  simpa using div_mem_slitPlane_of_re_pos hi h₁
+    z₁ * z₂ ∈ slitPlane :=
+  mul_mem_slitPlane_of_re_pos_of_re_nonneg h₁ h₂.le (ne_zero_of_re_pos h₂)
+
+/-- For `Re c > 0` and `Re a ≠ 0`, the point `c (t + ia)` lies in the slit plane for every real
+`t ≥ Im a`. -/
+theorem mul_ofReal_add_mul_I_mem_slitPlane {a c : ℂ} (hc : 0 < c.re) (ha : a.re ≠ 0) {t : ℝ}
+    (ht : a.im ≤ t) : c * (t + a * I) ∈ slitPlane :=
+  mul_mem_slitPlane_of_re_pos_of_re_nonneg hc (by simpa using ht)
+    fun h ↦ ha (by simpa using congrArg im h)
+
+/-- For `Re c > 0` and `Re a ≠ 0`, the point `c (t − ia)` lies in the slit plane for every real
+`t ≥ −Im a`. -/
+theorem mul_ofReal_sub_mul_I_mem_slitPlane {a c : ℂ} (hc : 0 < c.re) (ha : a.re ≠ 0) {t : ℝ}
+    (ht : -a.im ≤ t) : c * (t - a * I) ∈ slitPlane := by
+  simpa [sub_eq_add_neg] using
+    mul_ofReal_add_mul_I_mem_slitPlane (a := -a) hc (by simpa using ha) (by simpa using ht)
 
 open scoped ComplexOrder in
 /-- `1 - z⁻¹` lies in the slit plane if and only if `z` does not lie on the real half-open
