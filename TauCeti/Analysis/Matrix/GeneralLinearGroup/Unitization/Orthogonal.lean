@@ -24,8 +24,8 @@ product `α(x) β(x)` vanishes entrywise.
 
 If instead `ψ a = s * φ a * s'` with `s' * s * φ a = φ a`, as for the corner embedding along an
 isometry `s` and `s' = s⋆`, then `φ` and `ψ` induce the same map on `K₁`
-(`TauCeti.UnitizationKOne.map_eq_of_eq_mul_mul`), because `1 + s (φ(x) s')` and `1 + (φ(x) s') s`
-have the same class in algebraic `K₁`.
+(`TauCeti.UnitizationKOne.map_eq_of_eq_mul_mul`), because `1 + (s φ(x)) s'` and
+`1 + s' (s φ(x)) = 1 + φ(x)` have the same class in algebraic `K₁`.
 
 ## References
 

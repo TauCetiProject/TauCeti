@@ -55,8 +55,8 @@ theorem BusbyWeaklyEquivalent.unitizationKOne_map_eq (h : BusbyWeaklyEquivalent 
   exact (UnitizationKOne.map_eq_of_eq_mul_mul (fun a ↦ (hu a).symm) fun a ↦ by
     rw [← mul_assoc, Unitary.coe_star_mul_self, one_mul]).symm
 
-/-- The sum of Busby invariants along a finite family of isometries with orthogonal ranges induces on
-`K₁` the product of the induced maps. -/
+/-- The sum of Busby invariants along a finite family of isometries with orthogonal ranges induces
+on `K₁` the product of the induced maps. -/
 theorem IsOrthogonalIsometryFamily.unitizationKOne_map_busbySum_apply {ι : Type*} [Fintype ι]
     {s : ι → 𝓜(ℂ, J)} (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[ℂ] CoronaAlgebra J)
     (x : UnitizationKOne ℂ A) :

@@ -40,8 +40,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- **The class of the Toeplitz extension** `0 → K(H) → 𝒯 → C(S¹, ℂ) → 0` in the Ext monoid is not
 zero. The instance argument can be obtained from
-`TauCeti.hasCompletePair_multiplier_compactOperatorIdeal`, since a Hilbert space with a Hilbert
-basis indexed by `ℕ` is infinite-dimensional. -/
+`TauCeti.hasCompletePair_multiplier_compactOperatorIdeal`, since `H` is infinite-dimensional by
+`HilbertBasis.infinite_iff_not_finiteDimensional`, applied to `b`. -/
 theorem cstarExt_ofExtension_ne_zero [HasCompletePair 𝓜(ℂ, compactOperatorIdeal ℂ H)]
     (b : HilbertBasis ℕ ℂ H) :
     CStarExt.ofExtension (compactInclusion b) (symbol b).toNonUnitalStarAlgHom
