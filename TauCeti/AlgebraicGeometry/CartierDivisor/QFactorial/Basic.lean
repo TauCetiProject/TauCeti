@@ -157,7 +157,8 @@ theorem not_isQCartier_ofPoint_of_prime_of_not_dvd {P : CodimensionOnePoint X} {
   -- a local equation `c` of `m P` at `x` divides `a ^ m` and `b ^ m`, so `φ c` is a unit
   rw [isQCartier_iff]
   rintro ⟨m, hm, D, hD⟩
-  obtain ⟨c, hcu, hdvd⟩ := D.exists_not_isUnit_forall_dvd_pow_of_toWeilDivisor_eq_nsmul_ofPoint h hm
+  obtain ⟨f, hf⟩ := D.exists_isLocalEquationAt x
+  obtain ⟨c, -, hcu, hdvd⟩ := hf.exists_not_isUnit_forall_dvd_pow h hm
     ((Scheme.CartierDivisor.toWeilDivisorHom_apply D).symm.trans hD)
   have hca : ¬φ a ∣ φ c := fun hac ↦
     hφb (hφa.dvd_of_dvd_pow (hac.trans (map_pow φ b m ▸ map_dvd φ (hdvd b hb))))

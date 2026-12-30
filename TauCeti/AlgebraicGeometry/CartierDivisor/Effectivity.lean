@@ -24,9 +24,9 @@ divisors (`SchemeWeilDivisor.effectiveEquivCartierDivisor`), allowing effective 
 systems and Abel maps to be viewed as effective Cartier divisors.
 
 If the Weil divisor of a Cartier divisor is a positive multiple `m P` of a prime divisor, then at
-every normal point of `P` its local equation is a nonunit dividing the `m`-th power of every germ
-vanishing on `P`
-(`Scheme.CartierDivisor.exists_not_isUnit_forall_dvd_pow_of_toWeilDivisor_eq_nsmul_ofPoint`).
+every normal point of `P` its local equations are nonunits of the local ring, and divide the `m`-th
+power of every germ vanishing on `P`
+(`Scheme.CartierDivisor.IsLocalEquationAt.exists_not_isUnit_forall_dvd_pow`).
 
 ## References
 
@@ -71,15 +71,16 @@ theorem isEffective_iff_toWeilDivisor_nonneg [IsNormalScheme X] (D : CartierDivi
     exact WeilDivisor.coeff_nonneg hD η
 
 /-- If the Weil divisor of a Cartier divisor `D` is a positive multiple `m P` of a prime divisor `P`
-through a point `x` with normal local ring, then there is a nonunit of `𝒪_{X,x}`, namely a local
-equation of `D`, that divides the `m`-th power of every germ vanishing on `P`. -/
-theorem exists_not_isUnit_forall_dvd_pow_of_toWeilDivisor_eq_nsmul_ofPoint (D : CartierDivisor X)
-    {P : CodimensionOnePoint X} {x : X} [IsIntegrallyClosed (X.presheaf.stalk x)] (h : (P : X) ⤳ x)
-    {m : ℕ} (hm : 0 < m) (hD : D.toWeilDivisor = m • WeilDivisor.ofPoint P) :
-    ∃ c : X.presheaf.stalk x, ¬IsUnit c ∧
+through a point `x` with normal local ring, then every local equation of `D` at `x` is a nonunit of
+`𝒪_{X,x}` that divides the `m`-th power of every germ vanishing on `P`. -/
+theorem IsLocalEquationAt.exists_not_isUnit_forall_dvd_pow {D : CartierDivisor X}
+    {P : CodimensionOnePoint X} {x : X} [IsIntegrallyClosed (X.presheaf.stalk x)]
+    {f : X.functionFieldˣ} (hf : D.IsLocalEquationAt x f) (h : (P : X) ⤳ x) {m : ℕ} (hm : 0 < m)
+    (hD : D.toWeilDivisor = m • WeilDivisor.ofPoint P) :
+    ∃ c : X.presheaf.stalk x, algebraMap (X.presheaf.stalk x) X.functionField c = f ∧ ¬IsUnit c ∧
       ∀ s ∈ (IsLocalRing.maximalIdeal (X.presheaf.stalk P)).comap
         (X.presheaf.stalkSpecializes h).hom, c ∣ s ^ m := by
-  obtain ⟨U, -, hxU, f, hU⟩ := D.exists_localEquation_le ⊤ (trivial : x ∈ (⊤ : X.Opens))
+  obtain ⟨U, hxU, hU⟩ := isLocalEquationAt_iff.mp hf
   have : Nonempty U := ⟨⟨x, hxU⟩⟩
   have hord (y : CodimensionOnePoint X) (hy : (y : X) ⤳ x) :
       X.ord (f : X.functionField) y = m * WeilDivisor.coeff (WeilDivisor.ofPoint P) y := by
@@ -88,7 +89,7 @@ theorem exists_not_isUnit_forall_dvd_pow_of_toWeilDivisor_eq_nsmul_ofPoint (D : 
   obtain ⟨c, hc⟩ := exists_algebraMap_stalk_eq_of_forall_ord_nonneg fun y hy ↦
     (hord y hy).symm ▸ mul_nonneg m.cast_nonneg
       (WeilDivisor.coeff_nonneg (WeilDivisor.ofPoint_nonneg P) y)
-  refine ⟨c, fun hcu ↦ ?_, fun s hs ↦ ?_⟩
+  refine ⟨c, hc, fun hcu ↦ ?_, fun s hs ↦ ?_⟩
   · have hordP :=
       Scheme.ord_algebraMap_eq_zero_of_isUnit (hcu.map (X.presheaf.stalkSpecializes h).hom)
     rw [algebraMap_stalkSpecializes h, hc, hord P h, WeilDivisor.coeff_ofPoint_self] at hordP
