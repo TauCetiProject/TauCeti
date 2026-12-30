@@ -127,6 +127,19 @@ theorem superformIntegral_add {α β : E → (E × E) [⋀^Fin n]→L[ℝ] F}
     b.superformIntegral h (α + β) = b.superformIntegral h α + b.superformIntegral h β := by
   simpa [superformIntegral_def] using integral_add hα hβ
 
+@[simp]
+theorem superformIntegral_neg (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
+    b.superformIntegral h (-α) = -b.superformIntegral h α := by
+  simp [superformIntegral_def, integral_neg]
+
+/-- The integral of a difference of superforms with integrable coefficients is the difference of the
+integrals. -/
+theorem superformIntegral_sub {α β : E → (E × E) [⋀^Fin n]→L[ℝ] F}
+    (hα : Integrable (fun x ↦ α x (b.interleave h)) b.addHaar)
+    (hβ : Integrable (fun x ↦ β x (b.interleave h)) b.addHaar) :
+    b.superformIntegral h (α - β) = b.superformIntegral h α - b.superformIntegral h β := by
+  simpa [superformIntegral_def] using integral_sub hα hβ
+
 /-- **The normalization of the integral.** The determinant form of the interleaved basis is
 `d'x₁ ∧ d''x₁ ∧ ⋯ ∧ d'x_r ∧ d''x_r`, and the integral of its product with a function `f` is the
 integral of `f`. -/
@@ -157,8 +170,8 @@ theorem superformIntegral_superformPullback [MeasurableSpace E'] [BorelSpace E']
   have hcv := ((f.contLinear : E' →ₗ[ℝ] E) ∘ₗ (e : E →ₗ[ℝ] E')).integral_preimage_affine (f 0)
     (fun x ↦ α x (b.interleave h)) .univ b.addHaar
   simp only [Set.preimage_univ, Measure.restrict_univ, LinearMap.comp_apply,
-    ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, hf,
-    hdet] at hcv
+    ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
+    ContinuousLinearEquiv.coe_toLinearEquiv, hf, hdet] at hcv
   have hmap := e.toHomeomorph.measurableEmbedding.integral_map (μ := b.addHaar)
     fun x ↦ α (f x) (b.interleave h)
   rw [ContinuousLinearEquiv.coe_toHomeomorph, ← he] at hmap

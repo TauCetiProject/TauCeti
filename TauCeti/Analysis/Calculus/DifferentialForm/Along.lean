@@ -133,11 +133,32 @@ theorem extDerivAlong_fun_add (P : V →L[𝕜] E) (hω : DifferentiableAt 𝕜 
   rw [extDerivAlong, fderiv_fun_add hω hη, ContinuousLinearMap.add_comp, alternatizeUncurryFin_add,
     extDerivAlong, extDerivAlong]
 
+theorem extDerivAlong_add (P : V →L[𝕜] E) (hω : DifferentiableAt 𝕜 ω x)
+    (hη : DifferentiableAt 𝕜 η x) :
+    extDerivAlong P (ω + η) x = extDerivAlong P ω x + extDerivAlong P η x :=
+  extDerivAlong_fun_add P hω hη
+
+@[simp]
+theorem extDerivAlong_neg (P : V →L[𝕜] E) (ω : E → V [⋀^Fin n]→L[𝕜] F) :
+    extDerivAlong P (-ω) = -extDerivAlong P ω := by
+  ext x v
+  simp [extDerivAlong_apply, fderiv_neg]
+
+theorem extDerivAlong_sub (P : V →L[𝕜] E) (hω : DifferentiableAt 𝕜 ω x)
+    (hη : DifferentiableAt 𝕜 η x) :
+    extDerivAlong P (ω - η) x = extDerivAlong P ω x - extDerivAlong P η x := by
+  rw [sub_eq_add_neg, extDerivAlong_add P hω hη.neg, extDerivAlong_neg, Pi.neg_apply,
+    sub_eq_add_neg]
+
 theorem extDerivAlong_fun_const_smul (P : V →L[𝕜] E) (c : 𝕜) (ω : E → V [⋀^Fin n]→L[𝕜] F) (x : E) :
     extDerivAlong P (fun y ↦ c • ω y) x = c • extDerivAlong P ω x := by
   have h : fderiv 𝕜 (fun y ↦ c • ω y) x = c • fderiv 𝕜 ω x :=
     congrFun (fderiv_const_smul_field c) x
   rw [extDerivAlong, h, ContinuousLinearMap.smul_comp, alternatizeUncurryFin_smul, extDerivAlong]
+
+theorem extDerivAlong_const_smul (P : V →L[𝕜] E) (c : 𝕜) (ω : E → V [⋀^Fin n]→L[𝕜] F) (x : E) :
+    extDerivAlong P (c • ω) x = c • extDerivAlong P ω x :=
+  extDerivAlong_fun_const_smul P c ω x
 
 /-! ### Locality, regularity and support -/
 
@@ -171,7 +192,7 @@ theorem extDeriv_comp_const_add (P : V →L[𝕜] E) {v : V} (hω : Differentiab
 
 /-- **The exterior derivative along a linear map squares to zero** at every point where the function
 is `C²` over `ℝ` or `ℂ`, or analytic over another field. -/
-theorem extDerivAlong_extDerivAlong_self (P : V →L[𝕜] E) (hω : ContDiffAt 𝕜 r ω x)
+theorem extDerivAlong_extDerivAlong_self_apply (P : V →L[𝕜] E) (hω : ContDiffAt 𝕜 r ω x)
     (hr : minSmoothness 𝕜 2 ≤ r) : extDerivAlong P (extDerivAlong P ω) x = 0 := by
   have h2 : (1 : WithTop ℕ∞) + 1 ≤ r := by
     rw [one_add_one_eq_two]
@@ -187,9 +208,15 @@ theorem extDerivAlong_extDerivAlong_self (P : V →L[𝕜] E) (hω : ContDiffAt 
     hev.extDeriv_eq, extDeriv_comp_const_add P
       ((hω'.extDerivAlong P h2).differentiableAt one_ne_zero), hx]
 
+/-- **The exterior derivative along a linear map squares to zero** on functions that are `C²` over `ℝ`
+or `ℂ`, or analytic over another field. -/
+theorem extDerivAlong_extDerivAlong_self (P : V →L[𝕜] E) (hω : ContDiff 𝕜 r ω)
+    (hr : minSmoothness 𝕜 2 ≤ r) : extDerivAlong P (extDerivAlong P ω) = 0 :=
+  funext fun _ ↦ extDerivAlong_extDerivAlong_self_apply P hω.contDiffAt hr
+
 /-- **The exterior derivatives along two linear maps anticommute** at every point where the function
 is `C²` over `ℝ` or `ℂ`, or analytic over another field. -/
-theorem extDerivAlong_anticomm (P Q : V →L[𝕜] E) (hω : ContDiffAt 𝕜 r ω x)
+theorem extDerivAlong_anticomm_apply (P Q : V →L[𝕜] E) (hω : ContDiffAt 𝕜 r ω x)
     (hr : minSmoothness 𝕜 2 ≤ r) :
     extDerivAlong P (extDerivAlong Q ω) x = -extDerivAlong Q (extDerivAlong P ω) x := by
   have h2 : (1 : WithTop ℕ∞) + 1 ≤ r := by
@@ -197,12 +224,19 @@ theorem extDerivAlong_anticomm (P Q : V →L[𝕜] E) (hω : ContDiffAt 𝕜 r �
     exact le_minSmoothness.trans hr
   have hd (R : V →L[𝕜] E) : DifferentiableAt 𝕜 (extDerivAlong R ω) x :=
     (hω.extDerivAlong R h2).differentiableAt one_ne_zero
-  have h := extDerivAlong_extDerivAlong_self (P + Q) hω hr
+  have h := extDerivAlong_extDerivAlong_self_apply (P + Q) hω hr
   rw [funext (extDerivAlong_add_left P Q ω), extDerivAlong_add_left,
     extDerivAlong_fun_add P (hd P) (hd Q), extDerivAlong_fun_add Q (hd P) (hd Q),
-    extDerivAlong_extDerivAlong_self P hω hr, extDerivAlong_extDerivAlong_self Q hω hr, zero_add,
-    add_zero] at h
+    extDerivAlong_extDerivAlong_self_apply P hω hr, extDerivAlong_extDerivAlong_self_apply Q hω hr,
+    zero_add, add_zero] at h
   exact eq_neg_of_add_eq_zero_left h
+
+/-- **The exterior derivatives along two linear maps anticommute** on functions that are `C²` over
+`ℝ` or `ℂ`, or analytic over another field. -/
+theorem extDerivAlong_anticomm (P Q : V →L[𝕜] E) (hω : ContDiff 𝕜 r ω)
+    (hr : minSmoothness 𝕜 2 ≤ r) :
+    extDerivAlong P (extDerivAlong Q ω) = -extDerivAlong Q (extDerivAlong P ω) :=
+  funext fun _ ↦ extDerivAlong_anticomm_apply P Q hω.contDiffAt hr
 
 /-- **The exterior derivative along a linear map commutes with pullbacks.** Let `f : E' → E` be
 differentiable at `x` and `ω` differentiable at `f x`, and let `L : V' → V` be a linear map such

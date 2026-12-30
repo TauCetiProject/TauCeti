@@ -37,7 +37,7 @@ infinite field this characterizes them.
 
 * `ContinuousAlternatingMap.sum_bidegreeComponent`: a form is the sum of its components.
 * `ContinuousAlternatingMap.bidegreeComponent_bidegreeComponent`: the projections to the components
-  are complementary idempotents.
+  are orthogonal idempotents.
 * `ContinuousAlternatingMap.isInternal_bidegree`: the `n`-forms are the direct sum of the forms of
   bidegree `(p, n - p)`.
 * `ContinuousAlternatingMap.mem_bidegree_iff_forall_smul`: the characterization by scaling.
@@ -269,7 +269,7 @@ theorem bidegreeComponent_of_card_lt {p : ℕ} (hp : Fintype.card ι < p)
   ext v
   rw [bidegreeComponent_apply, powersetCard_eq_empty.2 (by simpa using hp), sum_empty, zero_apply]
 
-/-- The projections to the components are complementary idempotents. -/
+/-- The projections to the components are orthogonal idempotents. -/
 @[simp]
 theorem bidegreeComponent_bidegreeComponent (p p' : ℕ) (φ : (E₁ × E₂) [⋀^ι]→L[R] F) :
     bidegreeComponent p' (bidegreeComponent p φ) =

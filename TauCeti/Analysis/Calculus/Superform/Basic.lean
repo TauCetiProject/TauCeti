@@ -275,6 +275,18 @@ theorem superformPullback_add (f : E' →ᴬ[𝕜] E) (α β : E → (E × E) [�
   simp
 
 @[simp]
+theorem superformPullback_neg (f : E' →ᴬ[𝕜] E) (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
+    f.superformPullback (-α) = -f.superformPullback α := by
+  ext x v
+  simp
+
+@[simp]
+theorem superformPullback_sub (f : E' →ᴬ[𝕜] E) (α β : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
+    f.superformPullback (α - β) = f.superformPullback α - f.superformPullback β := by
+  ext x v
+  simp
+
+@[simp]
 theorem superformPullback_const_smul (f : E' →ᴬ[𝕜] E) (c : 𝕜) (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
     f.superformPullback (c • α) = c • f.superformPullback α := by
   ext x v
