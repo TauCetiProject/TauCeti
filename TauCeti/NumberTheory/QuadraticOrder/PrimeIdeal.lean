@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.NumberTheory.QuadraticOrder.CyclicQuotient
 public import TauCeti.NumberTheory.QuadraticOrder.Reduction
 import Mathlib.RingTheory.Ideal.Int
-import TauCeti.Algebra.QuadraticAlgebra.Trichotomy
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -37,7 +37,8 @@ in `TauCeti.Algebra.QuadraticAlgebra.Ideal` to `ℤ[ω]` above `p`:
 * every prime of `ℤ[ω]` containing `p` is `𝔭_r` or `𝔭_(b - r)` (`eq_or_eq_of_natCast_mem`),
   whether or not the criterion holds; the two coincide exactly when `p ∣ 2r - b`, that is, when
   `p` divides the discriminant `b² + 4a` of `f`
-  (`span_natCast_omega_sub_eq_span_natCast_omega_sub_iff`, which holds for every radical modulus);
+  (`span_natCast_omega_sub_eq_span_natCast_omega_sub_iff`, stated for every radical modulus in
+  `TauCeti.NumberTheory.QuadraticOrder.CyclicQuotient`);
 * if `f` has no root modulo `p`, then `(p)` itself is maximal, so `p` is inert
   (`isMaximal_span_natCast_iff`), and conversely; in `ℤ[√r]` this says that `r` is not a square
   modulo `p` (`isMaximal_span_natCast_iff_not_isSquare`);
@@ -63,18 +64,6 @@ public section
 namespace QuadraticAlgebra
 
 variable {a b : ℤ} {p : ℕ} {r : ℤ}
-
-/-- **When the two root ideals coincide.** For a radical modulus `p` and a root `r` of
-`X² - b X - a` modulo `p`, the ideals `(p, ω - r)` and `(p, ω - (b - r))` coincide exactly when
-`p` divides the discriminant `b² + 4a` of `X² - b X - a`. -/
-theorem span_natCast_omega_sub_eq_span_natCast_omega_sub_iff
-    (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) (hp : IsRadical (p : ℤ)) :
-    Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} =
-        Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - ((b - r : ℤ) : QuadraticAlgebra ℤ a b)} ↔
-      (p : ℤ) ∣ b ^ 2 + 4 * a := by
-  rw [← map_span_natCast_sup_span_omega_sub, ← map_span_natCast_sup_span_omega_sub,
-    (isRadical_iff_span_singleton.mp hp).map_sup_span_omega_sub_eq_map_sup_span_omega_sub_iff
-      (Ideal.mem_span_singleton.mpr hr), Ideal.mem_span_singleton]
 
 variable [Fact p.Prime]
 

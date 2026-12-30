@@ -69,6 +69,8 @@ but residue ring `𝔽₂[i]/(i + 1)²`, whose additive group is `(ℤ/2)²`.
 * `QuadraticAlgebra.mem_span_natCast_omega_sub_iff`: `x ∈ (N, ω - r) ↔ N ∣ x.re + x.im r`.
 * `QuadraticAlgebra.card_quotient_span_natCast_omega_sub`: the norm of `(N, ω - r)` is `N`.
 * `QuadraticAlgebra.span_natCast_omega_sub_eq_iff`: `(N, ω - s) = (N, ω - r) ↔ s ≡ r (mod N)`.
+* `QuadraticAlgebra.span_natCast_omega_sub_eq_span_natCast_omega_sub_iff`: for `N` radical,
+  `(N, ω - r) = (N, ω - (b - r)) ↔ N ∣ D`.
 * `QuadraticAlgebra.exists_nonempty_quotient_ringEquiv_zmod_iff_exists_im_eq_one`: the residue ring
   of an ideal is `ZMod N` for some `N` if and only if the ideal contains an element with second
   coordinate `1`.
@@ -189,6 +191,18 @@ theorem span_natCast_omega_sub_eq_iff (hr : (N : ℤ) ∣ r ^ 2 - b * r - a) {s 
       (N : ℤ) ∣ r - s := by
   rw [← map_span_natCast_sup_span_omega_sub, ← map_span_natCast_sup_span_omega_sub,
     map_sup_span_omega_sub_eq_iff (Ideal.mem_span_singleton.mpr hr), Ideal.mem_span_singleton]
+
+/-- **When the two root ideals coincide.** For a radical modulus `N` and a root `r` of
+`X² - b X - a` modulo `N`, the ideals `(N, ω - r)` and `(N, ω - (b - r))` coincide exactly when
+`N` divides the discriminant `b² + 4a` of `X² - b X - a`. -/
+theorem span_natCast_omega_sub_eq_span_natCast_omega_sub_iff
+    (hr : (N : ℤ) ∣ r ^ 2 - b * r - a) (hN : IsRadical (N : ℤ)) :
+    Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} =
+        Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - ((b - r : ℤ) : QuadraticAlgebra ℤ a b)} ↔
+      (N : ℤ) ∣ b ^ 2 + 4 * a := by
+  rw [← map_span_natCast_sup_span_omega_sub, ← map_span_natCast_sup_span_omega_sub,
+    (isRadical_iff_span_singleton.mp hN).map_sup_span_omega_sub_eq_map_sup_span_omega_sub_iff
+      (Ideal.mem_span_singleton.mpr hr), Ideal.mem_span_singleton]
 
 /-- **The ideals of `ℤ[ω]` with residue ring `ℤ/N`** are the ideals `(N, ω - r)` with `r` a root
 of `X² - b X - a` modulo `N`. By `span_natCast_omega_sub_eq_iff`, `r` is unique modulo `N`. -/

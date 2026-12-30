@@ -122,6 +122,15 @@ private theorem isPrime_and_natCast_mem_iff_of_equiv [Fact p.Prime]
     isPrime_and_natCast_mem_iff, ← map_symm_span_natCast e, ← map_symm_span_pair e,
     (map_symm_injective e).eq_iff]
 
+/-- For a root `r` of `X² - b X - a` modulo `p`, the ideals of `𝓞 ℚ(√d)` attached to `r` and `s`
+through an integral model coincide exactly when `r` and `s` agree modulo `p`. -/
+private theorem span_pair_eq_span_pair_iff_of_equiv (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) {s : ℤ} :
+    Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)), e.symm ω - r} =
+        Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)), e.symm ω - s} ↔
+      (p : ℤ) ∣ r - s := by
+  rw [← map_symm_span_pair, ← map_symm_span_pair, (map_symm_injective e).eq_iff, eq_comm,
+    span_natCast_omega_sub_eq_iff hr]
+
 end Transport
 
 /-! ### The case `d ≢ 1 (mod 4)` -/
@@ -215,34 +224,16 @@ theorem span_natCast_integralSqrt_sub_eq_span_natCast_integralSqrt_add_iff
       Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
         integralSqrt (omega_sq_eq_algebraMap_int (d := d)) + r} ↔
       (p : ℤ) ∣ NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0) := by
+  have hr' : (p : ℤ) ∣ r ^ 2 - 0 * r - d := by simpa using hr
   have hadd : integralSqrt (omega_sq_eq_algebraMap_int (d := d)) + (r : 𝓞 _) =
       integralSqrt (omega_sq_eq_algebraMap_int (d := d)) - ((0 - r : ℤ) : 𝓞 _) := by
     push_cast; ring
-  rw [hadd, ← map_ringOfIntegersEquiv_symm_span hsf hd4,
-    ← map_ringOfIntegersEquiv_symm_span hsf hd4,
-    (map_symm_injective (ringOfIntegersEquiv hsf hd4)).eq_iff,
-    eq_comm, span_natCast_omega_sub_eq_iff (by simpa using hr),
-    discr_eq_four_mul_of_mod_four_ne_one hsf hd4, zero_sub, sub_neg_eq_add, ← two_mul]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [show 4 * d = (2 * r) * (2 * r) - 4 * (r ^ 2 - d) by ring]
-    exact dvd_sub (h.mul_right _) (hr.mul_left 4)
-  -- A common divisor of `d` and `r² - d` divides `r`, since `d` is squarefree.
-  have hroot {m : ℤ} (hmd : m ∣ d) (hmr : m ∣ r ^ 2 - d) : m ∣ r :=
-    (hsf.squarefree_of_dvd hmd).isRadical 2 r ((dvd_sub_left hmd).mp hmr)
-  obtain ⟨m, hm | hm⟩ := Int.even_or_odd' (p : ℤ)
-  · rw [hm] at h hr ⊢
-    have hodd : ¬ (2 : ℤ) ∣ m := by
-      rintro ⟨k, rfl⟩
-      have h4 : (4 : ℤ) ∣ r ^ 2 - d := (Dvd.intro k (by ring)).trans hr
-      have hd0 : ¬ (4 : ℤ) ∣ d := fun h ↦ Int.prime_two.not_isUnit (hsf 2 h)
-      obtain ⟨t, rfl | rfl⟩ := Int.even_or_odd' r <;> ring_nf at h4 <;> omega
-    have hmd : m ∣ d := ((Int.prime_two.coprime_iff_not_dvd.mpr hodd).symm).dvd_of_dvd_mul_left
-      (Int.dvd_of_mul_dvd_mul_left two_ne_zero (by convert h using 1; ring))
-    exact mul_dvd_mul_left 2 (hroot hmd ((Dvd.intro_left 2 rfl).trans hr))
-  · have hcop : IsCoprime (p : ℤ) 4 := by
-      rw [show (4 : ℤ) = 2 ^ 2 by norm_num]
-      exact IsCoprime.pow_right ⟨1, -m, by rw [hm]; ring⟩
-    exact (hroot (hcop.dvd_of_dvd_mul_left h) hr).mul_left 2
+  rw [hadd, ← ringOfIntegersEquiv_symm_omega hsf hd4, span_pair_eq_span_pair_iff_of_equiv _ hr',
+    show r - (0 - r) = 2 * r - 0 by ring,
+    TauCeti.Int.dvd_two_mul_sub_iff_dvd_sq_add_four_mul hr' fun q hq ↦ by
+      simpa using TauCeti.Int.not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree hq hsf hd4 r,
+    discr_eq_four_mul_of_mod_four_ne_one hsf hd4]
+  simp
 
 /-- **Ramified primes for `d ≢ 1 (mod 4)`.** For a square root `r` of `d` modulo `p`, the
 factorization `p 𝓞 ℚ(√d) = (p, √d - r) ^ 2` holds exactly when `p` divides the discriminant `4d`
@@ -371,19 +362,15 @@ theorem span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff
       Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
         halfGen minpoly_integralSqrt_omega hd4 - (1 - r : ℤ)} ↔
       (p : ℤ) ∣ NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0) := by
-  rw [← map_ringOfIntegersEquivHalf_symm_span hsf hd4,
-    ← map_ringOfIntegersEquivHalf_symm_span hsf hd4,
-    (map_symm_injective (ringOfIntegersEquivHalf hsf hd4)).eq_iff,
-    eq_comm, span_natCast_omega_sub_eq_iff (by simpa using hr),
+  have hr' : (p : ℤ) ∣ r ^ 2 - 1 * r - (d - 1) / 4 := by simpa using hr
+  rw [← ringOfIntegersEquivHalf_symm_omega hsf hd4, span_pair_eq_span_pair_iff_of_equiv _ hr',
+    show r - (1 - r) = 2 * r - 1 by ring,
+    TauCeti.Int.dvd_two_mul_sub_iff_dvd_sq_add_four_mul hr' fun q hq ↦ by
+      simpa using
+        TauCeti.Int.not_dvd_two_mul_sub_one_and_sq_dvd_sq_sub_sub_of_squarefree hq hsf hd4 r,
     discr_eq_of_mod_four_eq_one hsf hd4]
-  -- The difference of the two roots squares to the discriminant `d` modulo `p`.
-  have hsq : (r - (1 - r)) ^ 2 = 4 * (r ^ 2 - r - (d - 1) / 4) + d := by
-    have h4 : 4 * ((d - 1) / 4) = d - 1 := by omega
-    linear_combination h4
-  have hiff : (p : ℤ) ∣ (r - (1 - r)) ^ 2 ↔ (p : ℤ) ∣ d := by
-    rw [hsq, dvd_add_right (hr.mul_left 4)]
-  exact ⟨fun h ↦ hiff.mp (dvd_pow h two_ne_zero),
-    fun h ↦ (hsf.squarefree_of_dvd h).isRadical 2 _ (hiff.mpr h)⟩
+  -- The discriminant of `X² - X - (d - 1)/4` is `1 + 4 ((d - 1)/4) = d`.
+  rw [show (1 : ℤ) ^ 2 + 4 * ((d - 1) / 4) = d by omega]
 
 /-- **Ramified primes for `d ≡ 1 (mod 4)`.** For a root `r` of `X² - X - (d - 1)/4` modulo `p`,
 the factorization `p 𝓞 ℚ(√d) = (p, η - r) ^ 2` holds exactly when `p` divides the discriminant

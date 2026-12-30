@@ -38,7 +38,8 @@ the `R`-linear coordinate equivalence `(κ → QuadraticAlgebra R a b) ≃ₗ[R]
 Over any commutative ring `R`, `(ω - r)(ω - (b - r)) = -(r² - b r - a)`
 (`QuadraticAlgebra.omega_sub_algebraMap_mul_omega_sub_algebraMap`), and `QuadraticAlgebra R a b`
 is a field exactly when `R` is a field and `X² - b X - a` has no root in `R`
-(`QuadraticAlgebra.isField_iff`).
+(`QuadraticAlgebra.isField_iff`). In particular `K[X]/(X² - r)` is a field exactly when `r` is not
+a square in the field `K` (`QuadraticAlgebra.isField_iff_not_isSquare`).
 -/
 
 public section
@@ -195,6 +196,14 @@ theorem isField_iff {R : Type*} [CommRing R] {a b : R} :
   · let := hR.toField
     have : Fact (∀ r : R, r ^ 2 ≠ a + b * r) := ⟨hroot⟩
     exact Field.toIsField _
+
+/-- `K[X]/(X² - r)` is a field exactly when `r` is not a square in `K`. Unlike the
+discriminant criterion `isField_iff_not_isSquare_discr`, this needs no assumption on the
+characteristic. -/
+theorem isField_iff_not_isSquare {K : Type*} [Field K] {r : K} :
+    IsField (QuadraticAlgebra K r 0) ↔ ¬IsSquare r := by
+  rw [isField_iff, and_iff_right (Field.toIsField K), isSquare_iff_exists_sq]
+  simp [eq_comm]
 
 end QuadraticAlgebra
 
