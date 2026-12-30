@@ -142,6 +142,16 @@ theorem homMk_id (X : C) :
     homMk (𝟙 X) (Wₗ.id_mem X) (𝟙 X) (Wᵣ.id_mem X) = 𝟙 (mk Wₗ Wᵣ X) :=
   Truncation.homMk_id (B := SpanBicat C Wₗ Wᵣ) ⟨X⟩
 
+/-- Evaluate a descended function at the identity span. -/
+@[simp]
+theorem homLift_id (X : C) {α : Sort*}
+    (F : ∀ (M : C) (l : M ⟶ X), Wₗ l → ∀ r : M ⟶ X, Wᵣ r → α)
+    (hF : ∀ ⦃M M' : C⦄ (e : M ≅ M') ⦃l : M ⟶ X⦄ (hl : Wₗ l) ⦃r : M ⟶ X⦄ (hr : Wᵣ r)
+      ⦃l' : M' ⟶ X⦄ (hl' : Wₗ l') ⦃r' : M' ⟶ X⦄ (hr' : Wᵣ r'),
+      e.hom ≫ l' = l → e.hom ≫ r' = r → F M l hl r hr = F M' l' hl' r' hr') :
+    homLift F hF (𝟙 (mk Wₗ Wᵣ X)) = F X (𝟙 X) (Wₗ.id_mem X) (𝟙 X) (Wᵣ.id_mem X) := by
+  rw [← homMk_id, homLift_homMk]
+
 /-- **Composition of correspondences.** The composite of `X ⟵ M ⟶ Y` and `Y ⟵ N ⟶ Z` is
 represented by the outer span of any pullback `P` of `M ⟶ Y ⟵ N`. -/
 @[reassoc]
@@ -399,6 +409,26 @@ theorem opEquivalence_functor : (opEquivalence Wₗ Wᵣ).functor = opFunctor W�
 
 @[simp]
 theorem opEquivalence_inverse : (opEquivalence Wₗ Wᵣ).inverse = (opFunctor Wᵣ Wₗ).rightOp :=
+  (rfl)
+
+/-- The unitIso hom component of span reversal is the identity. -/
+@[simp] theorem opEquivalence_unitIso_hom_app (X : (CorrespondenceCat C Wₗ Wᵣ)ᵒᵖ) :
+    (opEquivalence Wₗ Wᵣ).unitIso.hom.app X = eqToHom (by rfl) :=
+  (rfl)
+
+/-- The unitIso inv component of span reversal is the identity. -/
+@[simp] theorem opEquivalence_unitIso_inv_app (X : (CorrespondenceCat C Wₗ Wᵣ)ᵒᵖ) :
+    (opEquivalence Wₗ Wᵣ).unitIso.inv.app X = eqToHom (by rfl) :=
+  (rfl)
+
+/-- The counitIso hom component of span reversal is the identity. -/
+@[simp] theorem opEquivalence_counitIso_hom_app (X : CorrespondenceCat C Wᵣ Wₗ) :
+    (opEquivalence Wₗ Wᵣ).counitIso.hom.app X = eqToHom (by rfl) :=
+  (rfl)
+
+/-- The counitIso inv component of span reversal is the identity. -/
+@[simp] theorem opEquivalence_counitIso_inv_app (X : CorrespondenceCat C Wᵣ Wₗ) :
+    (opEquivalence Wₗ Wᵣ).counitIso.inv.app X = eqToHom (by rfl) :=
   (rfl)
 
 end Opposite

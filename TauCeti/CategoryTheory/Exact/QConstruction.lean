@@ -215,6 +215,17 @@ theorem homMk_id (X : C) :
     homMk (𝟙 X) (E.isDeflation_id X) (𝟙 X) (E.isInflation_id X) = 𝟙 (mk E X) :=
   CorrespondenceCat.homMk_id X
 
+/-- Evaluate a descended function at the identity span. -/
+@[simp]
+theorem homLift_id {X : C} {α : Sort*}
+    (F : ∀ (M : C) (p : M ⟶ X), E.IsDeflation p → ∀ i : M ⟶ X, E.IsInflation i → α)
+    (hF : ∀ ⦃M M' : C⦄ (e : M ≅ M') ⦃p : M ⟶ X⦄ (hp : E.IsDeflation p) ⦃i : M ⟶ X⦄
+      (hi : E.IsInflation i) ⦃p' : M' ⟶ X⦄ (hp' : E.IsDeflation p') ⦃i' : M' ⟶ X⦄
+      (hi' : E.IsInflation i'), e.hom ≫ p' = p → e.hom ≫ i' = i →
+        F M p hp i hi = F M' p' hp' i' hi') :
+    homLift F hF (𝟙 (mk E X)) = F X (𝟙 X) (E.isDeflation_id X) (𝟙 X) (E.isInflation_id X) := by
+  rw [← homMk_id, homLift_homMk]
+
 /-- A span whose two legs are the same isomorphism represents an identity Q-morphism. -/
 @[simp]
 theorem homMk_self {X M : C} (e : M ⟶ X) [IsIso e] {hp : E.IsDeflation e}
