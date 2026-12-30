@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.SecondOrderArithmetic.Coding.NatSeq
-import TauCeti.SecondOrderArithmetic.Syntax.Prenex
+public import TauCeti.SecondOrderArithmetic.Coding.Sequence.Total
+import TauCeti.SecondOrderArithmetic.Subsystems.Induction
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -25,8 +25,8 @@ equivalent [S, III.1.3; DM, Thms. 5.6.2, 5.7.2]:
 The key syntactic tool is quantifier contraction via the quadratic pairing `L2.pair`
 (`exists_isPi0_exN_iff_of_isSigma0_succ` and `exists_isSigma00_exN_iff_of_isSigma0_one`), which
 contracts any `Σ⁰_{k+1}` formula to `∃ⁿ χ` with `χ` in `Π⁰ₖ` over every model of `basicAxioms` and
-`Σ⁰₀` induction. Because `L2.pair` is not surjective, `pairDecodeFormula` guards its universal
-decoding clauses by an explicit bounded existence test for pair codes.
+`Σ⁰₀` induction, derived directly from `BoundedFormula.contractExN` and
+`BoundedFormula.contractPair` in `Subsystems.Induction`.
 
 ## Main results
 
@@ -70,134 +70,6 @@ section Contraction
 
 variable {α : Type u'} {β : Type v'}
 
-/-- Level-preserving bounded universal quantifier for `Π⁰ₖ`: uses `L2.allLtN` at level `0` and
-`BoundedFormula.prenexAllLtN` at successor levels. -/
-private def allLtNPi : (k : ℕ) → {n s : ℕ} → L2.Term (α ⊕ Fin n) →
-    BoundedFormula L2 α β (n + 1) s → BoundedFormula L2 α β n s
-  | 0, _, _, t, ψ => L2.allLtN t ψ
-  | k + 1, _, _, t, ψ => BoundedFormula.prenexAllLtN k t ψ
-
-private theorem isPi0_allLtNPi {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
-    {ψ : BoundedFormula L2 α β (n + 1) s} (hψ : ψ.IsPi0 k) :
-    (allLtNPi k t ψ).IsPi0 k := by
-  cases k with
-  | zero => exact .sigma00 (.allLtN t (BoundedFormula.isArithLevel_zero_iff.mp hψ))
-  | succ k => exact hψ.prenexAllLtN t
-
-private theorem realize_allLtNPi {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    (k : ℕ) {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
-    (t : L2.Term (α ⊕ Fin n)) (ψ : BoundedFormula L2 α β (n + 1) s) :
-    (allLtNPi k t ψ).Realize M v xs V Xs ↔
-      ∀ x : N, L2.lt x (t.realize (Sum.elim v xs)) → ψ.Realize M v (Fin.snoc xs x) V Xs := by
-  cases k <;> simp [allLtNPi]
-
-/-- Level-preserving implication into a `Π⁰ₖ` formula: uses `.imp` at level `0` and
-`BoundedFormula.prenexImp false` at successor levels. -/
-private def impPi : (k : ℕ) → {n s : ℕ} → BoundedFormula L2 α β n s →
-    BoundedFormula L2 α β n s → BoundedFormula L2 α β n s
-  | 0, _, _, φ, ψ => φ ⟹ ψ
-  | k + 1, _, _, φ, ψ => BoundedFormula.prenexImp false (k + 1) φ ψ
-
-private theorem isPi0_impPi {k n s : ℕ} {φ ψ : BoundedFormula L2 α β n s}
-    (hφ : φ.IsSigma00) (hψ : ψ.IsPi0 k) :
-    (impPi k φ ψ).IsPi0 k := by
-  cases k with
-  | zero =>
-    exact .sigma00 (hφ.imp (BoundedFormula.isArithLevel_zero_iff.mp hψ))
-  | succ k =>
-    exact (BoundedFormula.IsArithLevel.of_isSigma00 hφ).prenexImp hψ
-
-private theorem realize_impPi {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    (k : ℕ) {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
-    (φ ψ : BoundedFormula L2 α β n s) :
-    (impPi k φ ψ).Realize M v xs V Xs ↔ (φ.Realize M v xs V Xs → ψ.Realize M v xs V Xs) := by
-  cases k <;> simp [impPi]
-
-/-- `Π⁰ₖ` formula on context `(xs, u)` expressing `∃ a b, u = L2.pair a b ∧ ψ(xs, a, b)`.
-Because `L2.pair` is not surjective, it pairs a bounded existence test for `(a, b)` with a
-level-preserving bounded universal decoding clause. -/
-private def pairDecodeFormula (k : ℕ) {n s : ℕ} (ψ : BoundedFormula L2 α β (n + 2) s) :
-    BoundedFormula L2 α β (n + 1) s :=
-  let eqPair : BoundedFormula L2 α β (n + 3) s :=
-    (&(Fin.last n).castSucc.castSucc : L2.Term (α ⊕ Fin (n + 3))) ='
-      L2.pairTerm (&(Fin.last (n + 1)).castSucc) (&(Fin.last (n + 2)))
-  let isPair : BoundedFormula L2 α β (n + 1) s :=
-    L2.exLtN (&(Fin.last n) + 1) (L2.exLtN (&(Fin.last n).castSucc + 1) eqPair)
-  let ψShift : BoundedFormula L2 α β (n + 3) s :=
-    ψ.substBoundN (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc.castSucc))
-      (&(Fin.last (n + 1)).castSucc)) (&(Fin.last (n + 2))))
-  let allPair : BoundedFormula L2 α β (n + 1) s :=
-    allLtNPi k (&(Fin.last n) + 1)
-      (allLtNPi k (&(Fin.last n).castSucc + 1) (impPi k eqPair ψShift))
-  BoundedFormula.prenexInf false k isPair allPair
-
-private theorem isPi0_pairDecodeFormula {k n s : ℕ} {ψ : BoundedFormula L2 α β (n + 2) s}
-    (hψ : ψ.IsPi0 k) : (pairDecodeFormula k ψ).IsPi0 k := by
-  dsimp only [pairDecodeFormula]
-  exact (BoundedFormula.IsArithLevel.of_isSigma00 (by simp)).prenexInf
-    (isPi0_allLtNPi _ (isPi0_allLtNPi _ (isPi0_impPi (by simp) (hψ.substBoundN _))))
-
-private theorem realize_pairDecodeFormula {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (k : ℕ) {n s : ℕ}
-    {v : α → N} {xs : Fin n → N} {u : N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
-    (ψ : BoundedFormula L2 α β (n + 2) s) :
-    (pairDecodeFormula k ψ).Realize M v (Fin.snoc xs u) V Xs ↔
-      ∃ a b : N, u = L2.pair a b ∧ ψ.Realize M v (Fin.snoc (Fin.snoc xs a) b) V Xs := by
-  simp only [pairDecodeFormula, BoundedFormula.realize_prenexInf, L2.realize_exLtN,
-    realize_allLtNPi, realize_impPi, BoundedFormula.realize_substBoundN_snoc_snoc,
-    BoundedFormula.realize_equal, L2.realize_pairTerm,
-    L2.realize_add, L2.realize_one, Term.realize_var, Function.comp_apply, Sum.elim_inr,
-    Fin.snoc_last, Fin.snoc_castSucc]
-  constructor
-  · rintro ⟨⟨a, -, b, -, heq⟩, hall⟩
-    have ha : L2.lt a (L2.add u L2.one) :=
-      (L2.lt_add_one_iff hB).mpr (heq ▸ L2.left_le_pair hB hI a b)
-    have hb : L2.lt b (L2.add u L2.one) :=
-      (L2.lt_add_one_iff hB).mpr (heq ▸ L2.right_le_pair hB hI a b)
-    exact ⟨a, b, heq, hall a ha b hb heq⟩
-  · rintro ⟨a, b, rfl, hψ⟩
-    refine ⟨⟨a, (L2.lt_add_one_iff hB).mpr (L2.left_le_pair hB hI a b),
-      b, (L2.lt_add_one_iff hB).mpr (L2.right_le_pair hB hI a b), rfl⟩, ?_⟩
-    intro a' _ b' _ heq'
-    obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp heq'
-    exact hψ
-
-private theorem realize_exN_pairDecodeFormula {N : Type w} [L2.Structure N]
-    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (k : ℕ) {n s : ℕ}
-    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
-    (ψ : BoundedFormula L2 α β (n + 2) s) :
-    (∃ⁿ (pairDecodeFormula k ψ)).Realize M v xs V Xs ↔ (∃ⁿ (∃ⁿ ψ)).Realize M v xs V Xs := by
-  simp only [BoundedFormula.realize_exN, realize_pairDecodeFormula hB hI]
-  exact ⟨fun ⟨_, a, b, _, h⟩ => ⟨a, b, h⟩, fun ⟨a, b, h⟩ => ⟨L2.pair a b, a, b, rfl, h⟩⟩
-
-/-- Auxiliary induction proving quantifier contraction for `IsArithLevel true (k + 1)`. -/
-private theorem exists_isPi0_exN_aux {b : Bool} {m n s : ℕ}
-    {φ : BoundedFormula L2 α β n s} (hφ : φ.IsArithLevel b m) :
-    ∀ {k : ℕ}, b = true → m = k + 1 →
-      ∃ χ : BoundedFormula L2 α β (n + 1) s, χ.IsPi0 k ∧
-        ∀ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N},
-          M ⊨ basicAxioms → M ⊨ sigma0kInd 0 →
-          ∀ (v : α → N) (xs : Fin n → N) (V : β → CodedSet M) (Xs : Fin s → CodedSet M),
-            φ.Realize M v xs V Xs ↔ (∃ⁿ χ).Realize M v xs V Xs := by
-  induction hφ with
-  | sigma00 _ => intro _ _ hm; cases hm
-  | @lift b k' n s φ h' ih =>
-    intro k hb hm
-    subst hb; cases hm
-    refine ⟨φ.liftN, by simpa using h'.liftN, fun _ _ v xs V Xs => ?_⟩
-    have := ‹SecondOrder.Model _›.nonempty_carrier
-    simp
-  | @exN k' n s φ _ ih =>
-    intro k _ hm
-    cases hm
-    obtain ⟨χ, hχ, hiff⟩ := ih rfl rfl
-    refine ⟨pairDecodeFormula k' χ, isPi0_pairDecodeFormula hχ, fun hB hI v xs V Xs => ?_⟩
-    rw [realize_exN_pairDecodeFormula hB hI]
-    simp only [BoundedFormula.realize_exN]
-    refine exists_congr fun x => (hiff hB hI v (Fin.snoc xs x) V Xs).trans ?_
-    exact BoundedFormula.realize_exN
-  | allN _ _ => intro _ hb _; cases hb
-
 /-- Every `Σ⁰_{k+1}` formula is equivalent, over every model of `basicAxioms` and `Σ⁰₀`
 induction, to a single existential quantifier `∃ⁿ χ` over a `Π⁰ₖ` matrix `χ` [S, II.1.2]. -/
 theorem exists_isPi0_exN_iff_of_isSigma0_succ {k n s : ℕ}
@@ -207,7 +79,8 @@ theorem exists_isPi0_exN_iff_of_isSigma0_succ {k n s : ℕ}
         M ⊨ basicAxioms → M ⊨ sigma0kInd 0 →
         ∀ (v : α → N) (xs : Fin n → N) (V : β → CodedSet M) (Xs : Fin s → CodedSet M),
           φ.Realize M v xs V Xs ↔ (∃ⁿ χ).Realize M v xs V Xs :=
-  exists_isPi0_exN_aux hφ rfl rfl
+  ⟨BoundedFormula.contractExN k φ, hφ.contractExN,
+    fun hB hI _ _ _ _ => (BoundedFormula.realize_exN_contractExN hB hI k φ).symm⟩
 
 /-- Every `Σ⁰₁` formula is equivalent, over every model of `basicAxioms` and `Σ⁰₀` induction,
 to a single existential quantifier `∃ⁿ χ` over a `Σ⁰₀` matrix `χ`. -/
@@ -259,8 +132,8 @@ private theorem satisfies_caInstance_sigma_succ (hB : M ⊨ basicAxioms) (hI : M
   intro n s φ hφ
   obtain ⟨χ, hχ, hiff⟩ := exists_isPi0_exN_iff_of_isSigma0_succ hφ
   refine (M.satisfies_caInstance φ).mpr fun ρ σ => ?_
-  have hdec := (M.satisfies_caInstance (pairDecodeFormula k χ)).mp
-    (ihPi n s (pairDecodeFormula k χ) (isPi0_pairDecodeFormula hχ)) ρ σ
+  have hdec := (M.satisfies_caInstance (BoundedFormula.contractPair k χ)).mp
+    (ihPi n s (BoundedFormula.contractPair k χ) hχ.contractPair) ρ σ
   obtain ⟨Y, hY⟩ := hdec
   obtain ⟨X, hX⟩ := exists_fst_proj_of_models_sigma0kCA_one hCA1 Y
   refine ⟨X, fun x => ?_⟩
@@ -268,7 +141,7 @@ private theorem satisfies_caInstance_sigma_succ (hB : M ⊨ basicAxioms) (hI : M
   have hx := (hiff hB hI Empty.elim (Fin.snoc ρ x) Empty.elim σ).trans BoundedFormula.realize_exN
   refine Iff.trans ?_ hx.symm
   refine exists_congr fun y => ?_
-  rw [hY (L2.pair x y), BareFormula.Realize, realize_pairDecodeFormula hB hI]
+  rw [hY (L2.pair x y), BareFormula.Realize, BoundedFormula.realize_contractPair hB hI]
   refine ⟨?_, fun h => ⟨x, y, rfl, h⟩⟩
   rintro ⟨a, b, hab, h⟩
   obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp hab
@@ -522,7 +395,7 @@ private theorem exists_add_self_mem_injGraph_iff (hB : M ⊨ basicAxioms) (hI : 
     · exact ⟨y, add_self_inj hB hI heq ▸ hy⟩
     · exact absurd heq (add_self_ne_add_self_add_one hB hI x u)
   · intro hex
-    obtain ⟨y, hy, hmin⟩ := exists_least_of_models_sigma0kInd_zero hB hI χ hχ
+    obtain ⟨y, hy, hmin⟩ := exists_least_of_models_sigma0kInd hB hI χ (.of_isSigma00 hχ)
       (Fin.snoc ρ x) σ (fun _ => Iff.rfl) hex
     exact ⟨L2.pair x y, (hG _ _).mpr (.inl ⟨x, ⟨y, rfl, hy, hmin⟩, rfl⟩)⟩
 
