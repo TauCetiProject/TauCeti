@@ -66,6 +66,8 @@ conjugation-free on its own: it also forbids a twist place conjugate to a chosen
 ## Main results
 
 * `TauCeti.ThetaLift.LValueData.fitsParams_descentPair`: the parameter `0` fits `X.descentPair`.
+* `TauCeti.ThetaLift.LValueData.isUnitaryLevel_chosenLevel`: `X.chosenLevel` is an open subgroup of
+  the integral adelic unitary group.
 * `TauCeti.ThetaLift.LValueData.mem_chosenLevel_iff`: the elements of `X.chosenLevel` are the
   integral points reducing to `1` at every chosen place.
 * `TauCeti.ThetaLift.LValueData.relIndex_chosenLevel`: the index `[K° : J_X]`.
@@ -224,6 +226,11 @@ theorem chosenLevel_def :
     X.chosenLevel = residueLevel E Unit (fun w : X.chosen ↦ w.val) ⊥ :=
   (rfl)
 
+/-- `X.chosenLevel` is an open subgroup of the integral adelic unitary group. -/
+theorem isUnitaryLevel_chosenLevel : IsUnitaryLevel X.chosenLevel := by
+  rw [chosenLevel_def]
+  exact isUnitaryLevel_residueLevel (Set.finite_range _)
+
 /-- An element of `G_f` lies in `X.chosenLevel` iff it is integral and reduces to `1` at every
 chosen place. -/
 theorem mem_chosenLevel_iff {g : finiteAdelicUnitaryGroup E Unit} :
@@ -243,13 +250,6 @@ theorem relIndex_chosenLevel :
       (h ▸ X.descentPair.mem_levelPlaces.mpr (.inl j.property))
   rw [chosenLevel_def, relIndex_residueLevel Subtype.val_injective hconj, Subgroup.index_bot,
     natCard_pi_GL_residueField_adicCompletionIntegers_of_unique]
-
-/-- The index of `X.chosenLevel` in the integral points is nonzero, as a complex number. -/
-private theorem cast_relIndex_chosenLevel_ne_zero :
-    (X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) : ℂ) ≠ 0 := by
-  rw [relIndex_chosenLevel,
-    ← natCard_pi_GL_residueField_adicCompletionIntegers_of_unique (K := E) (n := Unit)]
-  exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
 
 /-- The index `[K° : K_{O_X}]` of the level of `X.descentPair` in the integral points of `U(n)`
 has a factor `q_w ^ n - 1` at each chosen place and `∑_{j < n} q_w ^ j` at each twist place. -/
@@ -297,7 +297,8 @@ theorem blockMeanSquare_eq_prod :
     Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
   have hq₀ (S : Finset (HeightOneSpectrum (𝓞 E))) : ∏ w ∈ S, (w.asIdeal.absNorm : ℂ) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun w _ ↦ Nat.cast_ne_zero.mpr (Nat.zero_lt_of_lt (hq w)).ne'
-  have hindex := X.cast_relIndex_chosenLevel_ne_zero
+  have hindex : (X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) : ℂ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr X.isUnitaryLevel_chosenLevel.relIndex_ne_zero
   have hcast (w : HeightOneSpectrum (𝓞 E)) :
       ((w.asIdeal.absNorm - 1 : ℕ) : ℂ) = w.asIdeal.absNorm - 1 := by
     rw [Nat.cast_sub (hq w).le, Nat.cast_one]
@@ -328,7 +329,8 @@ theorem blockMeanSquare_mul_relIndex_mul_prod_eq_pow :
   have hq (w : HeightOneSpectrum (𝓞 E)) : 1 < w.asIdeal.absNorm :=
     Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
   have hn : n - 1 + 1 = n := Nat.sub_add_cancel X.one_lt_rank.le
-  have hindex := X.cast_relIndex_chosenLevel_ne_zero
+  have hindex : (X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) : ℂ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr X.isUnitaryLevel_chosenLevel.relIndex_ne_zero
   have heuler : ∏ w ∈ X.descentPair.levelPlaces, (1 - ((w.asIdeal.absNorm : ℂ) ^ n)⁻¹) ≠ 0 := by
     refine Finset.prod_ne_zero_iff.mpr fun w _ ↦ sub_ne_zero.mpr ?_
     rw [ne_comm, Ne, inv_eq_one]

@@ -174,6 +174,20 @@ noncomputable def IsMainPair.lValueData
     (fun _ hw ↦ D.conjPlace_notMem_disjUnion ξ hw)
 
 variable {D} in
+/-- `IsMainPair.lValueData` is the specialization of `LValueData.ofCriticalPair` to `p`, `ω ^ j`,
+and `ξ`. -/
+theorem IsMainPair.lValueData_def
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
+    {ℓ : ℕ} (ξ : GlobalNumberFields.MFoldTwist E (D.p₀ * D.p₁ * D.N) ℓ) :
+    hp.lValueData ξ =
+      ThetaLift.LValueData.ofCriticalPair p
+        (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
+        hp.hasWeightTamePart ξ.toTameCharacter
+        (D.disjoint_auxiliaryPrimePlaces_modulus ξ)
+        (fun _ hw ↦ D.conjPlace_notMem_disjUnion ξ hw) :=
+  (rfl)
+
+variable {D} in
 @[simp]
 theorem IsMainPair.lValueData_chosen
     {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ} (hp : D.IsMainPair p j)
