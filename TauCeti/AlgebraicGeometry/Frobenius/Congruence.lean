@@ -46,8 +46,9 @@ the weights sum to zero on each class of equal morphisms from a reduced irreduci
 * `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_quotient`,
   `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_of_eq_zero`: propagation to prime
   quotients `T ⧸ 𝔭` and pullback to characteristic-`p` rings `D` for separated `Y ⟶ Spec R`.
-* `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_qPowerFrobenius_of_isIntegral`:
-  cancellation on integral schemes after passage to the finite-field fiber of a separated target.
+* `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_qPowerFrobeniusOver_pow_of_isIntegral`
+  gives cancellation on integral schemes after passage to the finite-field fiber of a
+  separated target.
 
 ## References
 
@@ -196,7 +197,7 @@ base ring to a field `k` of characteristic `p` with `q = p ^ f` elements, kills 
 and gives a separated target fiber. Along `t` from an integral `k`-scheme, apply the `b i`-th
 power of `q`-power Frobenius to the `i`-th base-changed morphism. The weights sum to zero on
 every class of equal morphisms. -/
-theorem fiberCancels_qPowerFrobenius_of_isIntegral {p : ℕ} [Fact p.Prime] {m : I → ℤ}
+theorem fiberCancels_qPowerFrobeniusOver_pow_of_isIntegral {p : ℕ} [Fact p.Prime] {m : I → ℤ}
     {f : ℕ} {b : I → ℕ} {u : I → (W ⟶ Y)} {𝔴 : Set R}
     (h : FrobeniusCongruence m 𝔴 p (fun i ↦ f * b i) u)
     {k : Type u} [Field k] [CharP k p] (hf : Nat.card k = p ^ f)
