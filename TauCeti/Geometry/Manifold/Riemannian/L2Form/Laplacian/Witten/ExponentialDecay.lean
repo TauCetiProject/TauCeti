@@ -13,10 +13,12 @@ import TauCeti.Analysis.Normed.Module.Seminorm.QuadraticPencil
 # Exponentially small iterated Witten Laplacians
 
 Let `f` and `g` be smooth functions on a compact oriented Riemannian manifold and `Δ_t` the Witten
-Laplacian of `f`. Conjugating `Δ_t` by `e^{-t g}` gives an operator which is a quadratic polynomial
-in `t` (`ContMDiffMap.wittenLaplacian_expSMulEquiv_neg`), so the `L²` norms of its iterates on a
-fixed form grow at most polynomially in `t`. Hence, if `Δ_t (e^{-t g} β)` vanishes at every point
-where `g < c`, then for every `i ≥ 1` the `L²` norm of `Δ_tⁱ (e^{-t g} β)` is
+Laplacian of `f`. Conjugating `Δ_t` by `e^{-t g}` gives the Laplacian of the twisted differentials
+`d_{f-g,t}` and `d^*_{f+g,t}` (`ContMDiffMap.wittenLaplacian_expSMulEquiv_neg`), which is a
+quadratic pencil `P₀ + t P₁ + t² P₂` of operators independent of `t`
+(`ContMDiffMap.exists_wittenLaplacian_pow_expSMulEquiv_neg_eq`). So the `L²` norms of its iterates
+on a fixed form grow at most polynomially in `t`. Hence, if `Δ_t (e^{-t g} β)` vanishes at every
+point where `g < c`, then for every `i ≥ 1` the `L²` norm of `Δ_tⁱ (e^{-t g} β)` is
 `O((1 + t²)ⁱ e^{-c t})` for `t ≥ 0`
 (`TauCeti.exists_norm_toL2Form_wittenLaplacian_pow_expSMulEquiv_neg_le`). When `c > 0` this is
 exponentially small as `t → ∞`.

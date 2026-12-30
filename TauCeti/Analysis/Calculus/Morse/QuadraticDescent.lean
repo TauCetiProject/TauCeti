@@ -18,9 +18,11 @@ Let `q y = ∑ᵢ aᵢ yᵢ² / 2` be the quadratic model of a Morse function ne
 a map from a normed space `W`, differentiable at `0`, along which the model decreases at least
 quadratically: `q (G w - G 0) ≤ -c ‖w‖²` for small `w`, with `c > 0`. Passing to the limit along
 rays, `q (G' w) ≤ -c ‖w‖²` for the derivative `G'` of `G` at `0`. So the coordinates of `G' w` in
-the directions of negative weight do not all vanish unless `w = 0`: the derivative is transverse to
-the ascending directions. If `W` has dimension the Morse index `k = #{i | aᵢ < 0}`, the wedge of the
-coframe over the directions of negative weight therefore pulls back to a nonzero form at `0`.
+the directions of negative weight do not all vanish unless `w = 0`: the derivative is injective and
+its image meets the span of the directions of nonnegative weight only in `0`. When `W` has
+dimension the Morse index `k = #{i | aᵢ < 0}`, this makes the image complementary (transverse) to
+those directions, and the wedge of the coframe over the directions of negative weight therefore
+pulls back to a nonzero form at `0`.
 
 The parametrization of the unstable manifold of a critical point is such a map.
 
