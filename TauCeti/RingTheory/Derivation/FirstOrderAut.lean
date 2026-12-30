@@ -120,8 +120,8 @@ theorem map_firstOrderAlgEquiv_apply {B : Type*} [CommRing B] [Algebra R B] (f :
     f (firstOrderAlgEquiv s hs d hd a) = firstOrderAlgEquiv t ht d' hd' (f a) := by
   simp [hst, h]
 
-/-- For a parameter `e` from the base ring, the first-order automorphism is that of `d` as an element
-of the derivation Lie algebra of `A`. -/
+/-- For a parameter `e` from the base ring, the first-order automorphism is that of `d` as an
+element of the derivation Lie algebra of `A`. -/
 theorem firstOrderAlgEquiv_algebraMap (e : R) (he : e * e = 0) (d : Derivation R A A) :
     firstOrderAlgEquiv (algebraMap R A e) (by rw [← map_mul, he, map_zero]) d (by simp) =
       derivationLieAlgebra.firstOrderAlgEquiv e he (derivationEquivDerivationLieAlgebra d) := by
