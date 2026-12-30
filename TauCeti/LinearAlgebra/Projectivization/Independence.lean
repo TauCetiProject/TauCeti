@@ -19,8 +19,9 @@ image family `[f (v i)]` is independent exactly when `[v i]` is. In particular a
 linearly on `V`, such as the general or special linear group, preserves and reflects independence
 of families of points of `ℙ K V` (`Projectivization.independent_smul_iff`), so no such group can
 carry an independent family to a dependent one. An independent family of points is injective
-(`Projectivization.Independent.injective`). The converse fails: for linearly independent `u` and
-`v`, the points `[u]`, `[v]`, `[u + v]` are pairwise distinct
+(`Projectivization.Independent.injective`). The converse holds for at most two points
+(`Projectivization.independent_iff_injective_of_card_le_two`) and fails for three: for linearly
+independent `u` and `v`, the points `[u]`, `[v]`, `[u + v]` are pairwise distinct
 (`Projectivization.injective_mk_pair_add`), though dependent.
 
 For linearly independent `u` and `v`, the points `[u + a v]` for the scalars `a` are also pairwise
@@ -51,6 +52,19 @@ theorem independent_mk_iff {v : ι → V} (hv : ∀ i, v i ≠ 0) :
 /-- The points of an independent family are pairwise distinct. -/
 theorem Independent.injective {x : ι → ℙ K V} (hx : Independent x) : Function.Injective x :=
   (independent_iff.1 hx).injective.of_comp
+
+/-- A family of at most two points is independent exactly when its points are pairwise distinct. -/
+theorem independent_iff_injective_of_card_le_two [Fintype ι] (h : Fintype.card ι ≤ 2)
+    {x : ι → ℙ K V} : Independent x ↔ Function.Injective x := by
+  refine ⟨Independent.injective, fun hx ↦ independent_iff.2 ?_⟩
+  obtain h | h := Nat.le_succ_iff.1 h
+  · have := Fintype.card_le_one_iff_subsingleton.1 h
+    exact (linearIndependent_subsingleton_index_iff _).2 fun i ↦ rep_ne_zero (x i)
+  · let e := (Fintype.equivFinOfCardEq h).symm
+    rw [← linearIndependent_equiv e]
+    convert linearIndependent_pair_iff_ne.2 (hx.ne (e.injective.ne zero_ne_one)) using 1
+    ext i
+    fin_cases i <;> rfl
 
 /-- For linearly independent vectors `u` and `v`, the points `[u]`, `[v]` and `[u + v]` are pairwise
 distinct. -/

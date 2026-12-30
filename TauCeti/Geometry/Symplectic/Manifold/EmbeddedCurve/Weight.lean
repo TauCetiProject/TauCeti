@@ -46,8 +46,11 @@ the image of a framed torus has the default label `0`, hence the series `f_(-, 0
   multiplicities on the other images (`TauCeti.embeddedCurveWeight_one_of_notMem`,
   `TauCeti.embeddedCurveWeight_of_notMem_of_two_le`). So only square-zero tori carry nonzero
   weight in multiplicity at least two
-  (`TauCeti.mem_squareZeroTorusImages_of_embeddedCurveWeight_ne_zero`), and a torus taken once
-  contributes its untwisted determinant sign (`TauCeti.embeddedCurveWeight_one_of_mem`). The
+  (`TauCeti.mem_squareZeroTorusImages_of_embeddedCurveWeight_ne_zero`), every other image with
+  nonzero weight in a positive multiplicity has multiplicity one and nonzero sign
+  (`TauCeti.mem_squareZeroTorusImages_or_eq_one_and_ne_zero_of_embeddedCurveWeight_ne_zero`),
+  and a torus taken once contributes its untwisted determinant sign
+  (`TauCeti.embeddedCurveWeight_one_of_mem`). The
   weights do not depend on the metric used to define the normal operators
   (`TauCeti.embeddedCurveWeight_congr_riemannianBundle`).
 
@@ -265,6 +268,17 @@ theorem mem_squareZeroTorusImages_of_embeddedCurveWeight_ne_zero {m : ℕ} (hm :
     (hw : embeddedCurveWeight J hE B ε S m ≠ 0) : S ∈ squareZeroTorusImages J B := by
   by_contra hS
   exact hw (embeddedCurveWeight_of_notMem_of_two_le hS hm)
+
+/-- **The components that contribute to the count.** An image with nonzero weight in some
+multiplicity `m ≠ 0` is a square-zero torus image, or it has multiplicity one and nonzero sign. -/
+theorem mem_squareZeroTorusImages_or_eq_one_and_ne_zero_of_embeddedCurveWeight_ne_zero {m : ℕ}
+    (hm : m ≠ 0) (hw : embeddedCurveWeight J hE B ε S m ≠ 0) :
+    S ∈ squareZeroTorusImages J B ∨ m = 1 ∧ ε S ≠ 0 := by
+  refine or_iff_not_imp_left.2 fun hS ↦ ?_
+  obtain rfl : m = 1 := by
+    by_contra hm1
+    exact hS (mem_squareZeroTorusImages_of_embeddedCurveWeight_ne_zero (by omega) hw)
+  exact ⟨rfl, by rwa [embeddedCurveWeight_one_of_notMem hS] at hw⟩
 
 /-- **An exceptional sphere occurs with multiplicity one only**, since it is not a square-zero
 torus. -/

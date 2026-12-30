@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.AddChar
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.CharP.Reduced
-import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.GroupTheory.Perm.Cycle.Type
 
 /-!
@@ -27,11 +27,21 @@ characters are trivial on an element of order `p`.
 * `AddChar.pow_natCard_eq_one`: `ψ a ^ Nat.card A = 1`.
 * `AddChar.natCast_card_ne_zero_of_separates`: `Nat.card A` is not zero in a domain `S` if every
   `a ≠ 0` has a character `ψ : AddChar A S` with `ψ a ≠ 1`.
+* `AddChar.orderOf_compAddMonoidHom`: reading a character through a surjective homomorphism does
+  not change its order.
 -/
 
 public section
 
 namespace AddChar
+
+/-- Reading a character `ψ` of `B` through a surjective homomorphism `f : A →+ B` does not change
+its order in the group of characters. -/
+theorem orderOf_compAddMonoidHom {A B M : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid M]
+    (ψ : AddChar B M) {f : A →+ B} (hf : Function.Surjective f) :
+    orderOf (ψ.compAddMonoidHom f) = orderOf ψ :=
+  orderOf_eq_orderOf_iff.2 fun _ ↦ by
+    simp only [DFunLike.ext_iff, hf.forall, pow_apply, one_apply, compAddMonoidHom_apply]
 
 /-- The values of an additive character `ψ` of an additive group `A` are roots of unity of order
 dividing `Nat.card A`: `ψ a ^ Nat.card A = ψ (Nat.card A • a) = ψ 0 = 1`. -/

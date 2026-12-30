@@ -11,8 +11,15 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 /-!
 # Zeros and strip estimates for lattice sums of cosecants
 
-On a strip `|Im t| ≤ c` with `c < Im τ`, the absolute imaginary parts of the arguments
-`π(t − nτ)` grow at least linearly in `|n|`, with slope `π(Im τ − c)`.
+As `n` ranges over the integers, the zeros of `sin(π(t − nτ))` together form `ℤ + τℤ`
+(`Complex.exists_sin_pi_mul_sub_eq_zero_iff`). These are the poles of the corresponding
+cosecant terms.
+
+`Complex.le_abs_im_pi_mul_sub` bounds `|Im(π(t − nτ))|` below by `π(|n| Im τ − |Im t|)`.
+On a strip `|Im t| ≤ c` with `c < Im τ`, `Complex.le_abs_im_pi_mul_sub_of_abs_im_le` gives
+the uniform lower bound `π(Im τ − c)|n|`. Together with exponential decay of the cosecant,
+these estimates give locally uniform convergence of `∑ₙ aₙ / sin(π(t − nτ))` away from the
+lattice when `Im τ > 0` and the coefficients `aₙ` are bounded.
 -/
 
 public section

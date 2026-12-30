@@ -48,6 +48,10 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
 
 ## Main results
 
+* `UpperHalfPlane.exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair` identifies the
+  union of the zero sets of `sin(π(z − nτ))` over `n ∈ ℤ` with the period lattice `ℤ + τℤ`.
+  In particular, none of these sines vanishes at a half-integer
+  (`UpperHalfPlane.sin_pi_mul_intCast_add_half_sub_ne_zero`).
 * `UpperHalfPlane.weierstrassP_periodPair_div_eq_val`: the division value
   `℘((b₀ z + b₁) / N; ℤ z + ℤ)` depends only on `b ∈ ℤ²` modulo `N`.
 * `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`,

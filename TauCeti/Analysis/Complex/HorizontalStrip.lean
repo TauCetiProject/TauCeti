@@ -27,6 +27,9 @@ The symmetric strip `|Im z| < a` is open and convex (`TauCeti.isOpen_setOf_abs_i
 `TauCeti.convex_setOf_abs_im_lt`), hence preconnected. More generally `|r Im z + c| < a` defines a
 convex set for all real `r` and `c` (`TauCeti.convex_setOf_abs_mul_im_add_lt`).
 
+For `0 < Im τ`, every point has a translate by an integer multiple of `τ` in the closed strip
+`|Im z| ≤ Im τ / 2` (`Complex.exists_abs_im_sub_intCast_mul_le`).
+
 On the closed strip `|Im w| ≤ π` the exponential satisfies `|arg (exp w)| = |Im w|`
 (`Complex.abs_arg_exp_of_abs_im_le`), so it maps horizontal strips about the real axis onto sectors
 without their vertex, and pairs of lines onto pairs of rays (`TauCeti.image_exp_setOf_abs_im`).
@@ -52,7 +55,8 @@ public section
 
 namespace Complex
 
-/-- Subtracting a suitable multiple of `τ` puts any point within `Im τ/2` of the real axis. -/
+/-- For `0 < Im τ`, subtracting a suitable integer multiple of `τ` moves any point into the
+closed strip `|Im z| ≤ Im τ / 2`. -/
 theorem exists_abs_im_sub_intCast_mul_le {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
     ∃ j : ℤ, |(t - j * τ).im| ≤ 1 / 2 * τ.im := by
   refine ⟨round (t.im / τ.im), ?_⟩
