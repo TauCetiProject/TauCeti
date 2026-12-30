@@ -34,6 +34,13 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
+/-- Quadratic bound for the second-order exponential remainder `exp (-y r) - 1 + y r`. -/
+theorem abs_exp_neg_mul_sub_one_add_le {y r : ℝ} (h : |(-y) * r| ≤ 1) :
+    |Real.exp ((-y) * r) - 1 + y * r| ≤ y ^ 2 * r ^ 2 := by
+  have h' := Real.abs_exp_sub_one_sub_id_le h
+  have heq : Real.exp ((-y) * r) - 1 + y * r = Real.exp ((-y) * r) - 1 - (-y) * r := by ring
+  rw [heq]
+  exact h'.trans_eq (by ring)
 /-- The Lévy–Khintchine triplet of `S₀(α, 1, s_α, m_α)` for `1 < α < 2`. -/
 noncomputable def stableTriplet (α : ℝ) (hα : α ∈ Ioo 1 2) : LevyTriplet :=
   (stableLevyTriplet α 1).mapAffine
@@ -100,17 +107,8 @@ theorem stableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriple
     (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r +
       (Ioi (1 : ℝ)).indicator (fun r => r) r
   have hint1 : Integrable (fun r : ℝ => (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r)
-    T.levyMeasure := by
-    have hmeas : AEStronglyMeasurable (fun r : ℝ => (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2))
-      r) T.levyMeasure :=
-      ((show Measurable fun r : ℝ => min 1 (r ^ 2) by fun_prop).indicator
-        measurableSet_Iic).aestronglyMeasurable
-    refine T.integrable_min_one_sq.mono' hmeas (ae_of_all _ fun r => ?_)
-    by_cases hr : r ≤ 1
-    · rw [indicator_of_mem (mem_Iic.mpr hr), Real.norm_eq_abs, abs_of_nonneg (le_min one_pos.le
-      (sq_nonneg r))]
-    · rw [indicator_of_notMem (show r ∉ Iic (1 : ℝ) from hr), norm_zero]
-      exact le_min one_pos.le (sq_nonneg r)
+    T.levyMeasure :=
+    T.integrable_min_one_sq.indicator measurableSet_Iic
   have hint2 : Integrable (fun r : ℝ => (Ioi (1 : ℝ)).indicator (fun r => r) r) T.levyMeasure :=
     (integrable_indicator_iff measurableSet_Ioi).2
       (stableTriplet_integrableOn_id_Ioi_one hα)
@@ -126,10 +124,8 @@ theorem stableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriple
       rw [TauCeti.levyLaplaceIntegrand_def, htr, Real.norm_eq_abs, abs_div, abs_of_pos hy0]
       have hyabs : |(-y) * r| ≤ 1 := by
         rw [abs_mul, abs_neg, abs_of_pos hy0, abs_of_nonneg hr]; nlinarith [hy1, hr, hy0]
-      have h := Real.abs_exp_sub_one_sub_id_le (x := (-y) * r) hyabs
-      have hmain : |Real.exp ((-y) * r) - 1 + y * r| ≤ y ^ 2 * r ^ 2 := by
-        have heq : Real.exp ((-y) * r) - 1 + y * r = Real.exp ((-y) * r) - 1 - ((-y) * r) := by ring
-        rw [heq]; simpa only [mul_pow, neg_sq] using h
+      have hmain : |Real.exp ((-y) * r) - 1 + y * r| ≤ y ^ 2 * r ^ 2 :=
+        abs_exp_neg_mul_sub_one_add_le hyabs
       have hdiv : |Real.exp ((-y) * r) - 1 + y * r| / y ≤ y * r ^ 2 := by
         rw [div_le_iff₀ hy0]; nlinarith [hmain, hy0]
       have hyr : y * r ^ 2 ≤ min 1 (r ^ 2) := by
@@ -175,10 +171,8 @@ theorem stableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriple
       rw [TauCeti.levyLaplaceIntegrand_def, htr, Real.norm_eq_abs, abs_div, abs_of_pos hy0]
       have hyabs : |(-y) * r| ≤ 1 := by
         rw [abs_mul, abs_neg, abs_of_pos hy0, abs_of_nonneg hr]; nlinarith [hy1, hr, hy0]
-      have h := Real.abs_exp_sub_one_sub_id_le (x := (-y) * r) hyabs
-      have hmain : |Real.exp ((-y) * r) - 1 + y * r| ≤ y ^ 2 * r ^ 2 := by
-        have heq : Real.exp ((-y) * r) - 1 + y * r = Real.exp ((-y) * r) - 1 - ((-y) * r) := by ring
-        rw [heq]; simpa only [mul_pow, neg_sq] using h
+      have hmain : |Real.exp ((-y) * r) - 1 + y * r| ≤ y ^ 2 * r ^ 2 :=
+        abs_exp_neg_mul_sub_one_add_le hyabs
       rw [div_le_iff₀ hy0]; nlinarith [hmain, hy0]
     · have hrgt : 1 < r := lt_of_not_ge hr1
       have hf : f r = -r := by simp only [f, Pi.neg_apply, indicator_of_mem (mem_Ioi.mpr hrgt)]
@@ -230,70 +224,25 @@ theorem stableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 2) : (stableTriple
   shrinks. -/
 theorem stableTriplet_tendsto_integral_sq_Icc_zero {α : ℝ} (hα : α ∈ Ioo 1 2) : Tendsto (fun c : ℝ
   => ∫ r in Icc (-c) c, r ^ 2 ∂(stableTriplet α hα).levyMeasure) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-  let T := stableTriplet α hα
-  have h := tendsto_integral_filter_of_dominated_convergence (l := 𝓝[>] (0 : ℝ))
-    (μ := T.levyMeasure)
-    (F := fun c r => (Icc (-c) c).indicator (fun r : ℝ => r ^ 2) r)
-    (f := fun _ : ℝ => (0 : ℝ)) (bound := fun r : ℝ => min 1 (r ^ 2))
-    (Eventually.of_forall fun c => ((by fun_prop : Measurable fun r : ℝ => r ^ 2).indicator
-      measurableSet_Icc).aestronglyMeasurable)
-    ?_ T.integrable_min_one_sq ?_
-  · simp only [integral_zero] at h
+  have hT := hasLevyTriplet_stableTriplet hα
+  have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
+  have hscale : 0 < (stableScale α : ℝ) ^ α :=
+    Real.rpow_pos_of_pos (coe_stableScale_pos hαIoc) α
+  have hlim : Tendsto (fun c : ℝ => ∫ r in Icc (-c) c, r ^ 2 ∂stableLevyMeasure α 1) (𝓝[>] (0 : ℝ))
+    (𝓝 0) := by
+    have h := (tendsto_integral_sq_stableLevyMeasure_ball_zero (α := α) (β := 1)).mono_left
+      (nhdsWithin_mono 0 Ioi_subset_Ici_self)
     refine h.congr' ?_
-    filter_upwards with c; rw [← integral_indicator measurableSet_Icc]
-  · filter_upwards [Ioo_mem_nhdsGT one_pos] with c hc
-    refine ae_of_all _ fun r => ?_
-    rw [Real.norm_eq_abs]
-    by_cases hr : r ∈ Icc (-c) c
-    · rw [indicator_of_mem hr]
-      have hr2 : r ^ 2 ≤ 1 := by
-        have h1 : |r| ≤ c := abs_le.mpr hr
-        nlinarith [sq_abs r, hc.1, hc.2, abs_nonneg r]
-      have hr0 : 0 ≤ r ^ 2 := sq_nonneg r
-      rw [abs_of_nonneg hr0, min_eq_right hr2]
-    · rw [indicator_of_notMem hr, abs_zero]
-      exact le_min one_pos.le (sq_nonneg r)
-  · filter_upwards with r
-    by_cases hr : r = 0
-    · subst r
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with c hc; have hc0 : 0 < c := mem_Ioi.mp hc
-      have h0 : (0 : ℝ) ∈ Icc (-c) c := ⟨by linarith, by linarith⟩
-      rw [indicator_of_mem h0]; norm_num
-    · have hpos : 0 < |r| := abs_pos.mpr hr
-      have hev : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), c < |r| :=
-        (tendsto_id.mono_left nhdsWithin_le_nhds).eventually (eventually_lt_nhds hpos)
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [hev] with c hc
-      have hnot : r ∉ Icc (-c) c := by intro h; have hrc : |r| ≤ c := abs_le.mpr h; linarith
-      rw [indicator_of_notMem hnot]
-/-- The tail first moment of the Lévy measure of `stableTriplet` vanishes at infinity. -/
-theorem stableTriplet_tendsto_integral_Ioi_id_atTop {α : ℝ} (hα : α ∈ Ioo 1 2) : Tendsto (fun M : ℝ
-  => ∫ r in Ioi M, r ∂(stableTriplet α hα).levyMeasure) atTop (𝓝 0) := by
-  let T := stableTriplet α hα
-  let g : ℝ → ℝ := (Ioi (1 : ℝ)).indicator (fun r => r)
-  have hg : Integrable g T.levyMeasure :=
-    (integrable_indicator_iff measurableSet_Ioi).2
-      (stableTriplet_integrableOn_id_Ioi_one hα)
-  have hsingle : ∀ r : ℝ, T.levyMeasure {r} = 0 := fun r =>
-    (hasLevyTriplet_stableTriplet hα).levyMeasure_singleton_of_stableMeasure r
-  have h := TauCeti.tendsto_setIntegral_setOf_le (μ := T.levyMeasure) hg measurable_id
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with M hM
-  have haeM : ∀ᵐ r ∂T.levyMeasure, r ≠ M := by
-    simpa using (measure_eq_zero_iff_ae_notMem (μ := T.levyMeasure)).mp (hsingle M)
-  have hset : ({r : ℝ | M ≤ r} : Set ℝ) =ᵐ[T.levyMeasure] Ioi M := by
-    filter_upwards [haeM] with r hr; simp only [mem_Ioi]; constructor
-    · intro h; exact lt_of_le_of_ne h (Ne.symm hr)
-    · intro h; exact le_of_lt h
-  have hfun : ∀ᵐ r ∂T.levyMeasure, r ∈ Ioi M → g r = r := by
-    filter_upwards with r hr; have hr1 : 1 < r := hM.trans_lt hr; simp only [g, indicator_of_mem
-      (mem_Ioi.mpr hr1)]
-  symm
-  calc
-    (∫ r in Ioi M, r ∂T.levyMeasure) = ∫ r in Ioi M, g r ∂T.levyMeasure := by
-      exact (setIntegral_congr_ae measurableSet_Ioi hfun).symm
-    _ = ∫ r in {r : ℝ | M ≤ r}, g r ∂T.levyMeasure := by exact (setIntegral_congr_set hset).symm
+    filter_upwards with c
+    rw [Real.ball_eq_Ioo]
+    simp only [zero_sub, zero_add]
+    rw [← integral_Icc_eq_integral_Ioo]
+  have hmul := hlim.const_mul ((stableScale α : ℝ) ^ α)
+  rw [mul_zero] at hmul
+  refine hmul.congr' ?_
+  filter_upwards with c
+  rw [hT.levyMeasure_of_stableMeasure, Measure.restrict_smul, integral_smul_measure,
+    ENNReal.toReal_ofReal hscale.le, smul_eq_mul]
 private noncomputable def invOrOne (c : ℝ) : ℝ := if c = 0 then 1 else c⁻¹
 private theorem invOrOne_ne_zero (c : ℝ) : invOrOne c ≠ 0 := by
   unfold invOrOne; split_ifs with hc
@@ -312,102 +261,60 @@ theorem stableTriplet_tendsto_scale_drift_zero {α : ℝ} (hα : α ∈ Ioo 1 2)
   * (scaledStableTriplet α hα c).drift) atTop (𝓝 0) := by
   let T := stableTriplet α hα
   have hTν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r := stableTriplet_ae_nonneg hα
-  let g : ℝ → ℝ := (Ioi (1 : ℝ)).indicator (fun r => r)
-  have hg : Integrable g T.levyMeasure :=
-    (integrable_indicator_iff measurableSet_Ioi).2
-      (stableTriplet_integrableOn_id_Ioi_one hα)
-  have hint_tendsto : Tendsto (fun c : ℝ => ∫ r, r * ((Icc (-c) c).indicator (1 : ℝ → ℝ) r - (Icc
-    (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) r) ∂T.levyMeasure) atTop (𝓝 (∫ r in Ioi (1 : ℝ), r
-    ∂T.levyMeasure)) := by
-    have hbound : ∀ᶠ c : ℝ in atTop, ∀ᵐ r ∂T.levyMeasure, ‖r * ((Icc (-c) c).indicator (1 : ℝ → ℝ) r
-      - (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) r)‖ ≤ g r := by
-      filter_upwards [eventually_ge_atTop (1 : ℝ)] with c hc1; filter_upwards [hTν] with r hr
-      have hdiff : (Icc (-c) c).indicator (1 : ℝ → ℝ) r - (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) r =
-        if r ≤ 1 then 0 else if r ≤ c then 1 else 0 := by
-        by_cases hr1 : r ≤ 1
-        · have hc_mem : r ∈ Icc (-c) c := ⟨by linarith [hr, hr1, hc1], hr1.trans hc1⟩
-          have h1_mem : r ∈ Icc (-1 : ℝ) 1 := ⟨by linarith [hr, hr1], hr1⟩
-          simp [hr1, hc_mem, h1_mem]
-        · have hrgt : 1 < r := lt_of_not_ge hr1
-          have h1_not : r ∉ Icc (-1 : ℝ) 1 := fun h => by linarith [h.2, hrgt]
-          by_cases hrc : r ≤ c
-          · have hc_mem : r ∈ Icc (-c) c := ⟨by linarith [hr, hrc], hrc⟩
-            simp [hr1, hrc, hc_mem, h1_not]
-          · have hc_not : r ∉ Icc (-c) c := fun h => by linarith [h.2, hrc, hrgt]
-            simp [hr1, hrc, h1_not, hc_not]
-      rw [hdiff]
-      by_cases hr1 : r ≤ 1
-      · have hrhs : (if r ≤ 1 then (0 : ℝ) else if r ≤ c then 1 else 0) = 0 := by simp [hr1]
-        rw [hrhs, mul_zero, norm_zero]
-        have hg0 : 0 ≤ g r := by
-          by_cases hin : r ∈ Ioi (1 : ℝ)
-          · have : g r = r := by simp [g, indicator_of_mem hin]
-            rw [this]; linarith [hin]
-          · have : g r = 0 := by simp [g, indicator_of_notMem hin]
-            rw [this]
-        exact hg0
-      · have hrgt : 1 < r := lt_of_not_ge hr1
-        have hgr : g r = r := by simp only [g, indicator_of_mem (mem_Ioi.mpr hrgt)]
-        rw [hgr]
-        by_cases hrc : r ≤ c
-        · have hval : (if r ≤ 1 then (0 : ℝ) else if r ≤ c then 1 else 0) = 1 := by
-            simp [hr1, hrc]
-          rw [hval, mul_one, Real.norm_eq_abs, abs_of_nonneg hr]
-        · have hval : (if r ≤ 1 then (0 : ℝ) else if r ≤ c then 1 else 0) = 0 := by
-            simp [hr1, hrc]
-          rw [hval, mul_zero, norm_zero]; linarith
-    have hlim : ∀ᵐ r ∂T.levyMeasure, Tendsto (fun c : ℝ => r * ((Icc (-c) c).indicator (1 : ℝ → ℝ) r
-      - (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) r)) atTop (𝓝 (g r)) := by
-      filter_upwards [hTν] with r hr
-      by_cases hr1 : r ≤ 1
-      · have hg0 : g r = 0 := by
-          simp only [g, indicator_of_notMem (show r ∉ Ioi (1 : ℝ) from not_lt.mpr hr1)]
-        rw [hg0]; refine tendsto_const_nhds.congr' ?_; filter_upwards [eventually_ge_atTop (1 : ℝ)]
-          with c hc1; have hc_mem : r ∈ Icc (-c) c := ⟨by linarith [hr, hr1, hc1], hr1.trans
-          hc1⟩; have h1_mem : r ∈ Icc (-1 : ℝ) 1 := ⟨by linarith [hr, hr1], hr1⟩; simp [hc_mem,
-          h1_mem]
-      · have hrgt : 1 < r := lt_of_not_ge hr1
-        have hgr : g r = r := by simp only [g, indicator_of_mem (mem_Ioi.mpr hrgt)]
-        rw [hgr]; refine tendsto_const_nhds.congr' ?_; filter_upwards [eventually_ge_atTop r] with c
-          hc; have hc_mem : r ∈ Icc (-c) c := ⟨by linarith [hr, hc], hc⟩
-        have h1_not : r ∉ Icc (-1 : ℝ) 1 := fun h => by linarith [h.2, hrgt]
-        simp [hc_mem, h1_not]
-    have hF_meas : ∀ᶠ c : ℝ in atTop, AEStronglyMeasurable (fun r : ℝ => r * ((Icc (-c) c).indicator
-      (1 : ℝ → ℝ) r - (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) r)) T.levyMeasure :=
-      Eventually.of_forall fun c =>
-        (measurable_id.mul ((measurable_const.indicator measurableSet_Icc).sub
-          (measurable_const.indicator measurableSet_Icc))).aestronglyMeasurable
-    have h := tendsto_integral_filter_of_dominated_convergence (l := atTop)
-      (μ := T.levyMeasure)
-      (F := fun c r => r * ((Icc (-c) c).indicator (1 : ℝ → ℝ) r - (Icc (-1 : ℝ) 1).indicator (1 : ℝ
-        → ℝ) r))
-      (f := g) g hF_meas hbound hg hlim
-    simpa only [g, integral_indicator measurableSet_Ioi] using h
-  have hformula : ∀ᶠ c : ℝ in atTop, c * (scaledStableTriplet α hα c).drift = T.drift + ∫ r, r *
-    ((Icc (-c) c).indicator (1 : ℝ → ℝ) r - (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) r) ∂T.levyMeasure
-    := by
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with c hc; rw [scaledStableTriplet_eq hα hc,
-      LevyTriplet.mapAffine_drift]
+  have hformula : ∀ᶠ c : ℝ in atTop, c * (scaledStableTriplet α hα c).drift =
+      T.drift + ∫ r, (Real.truncate c r - Real.truncate 1 r) ∂T.levyMeasure := by
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with c hc
+    rw [scaledStableTriplet_eq hα hc, LevyTriplet.mapAffine_drift]
     have habs : |c⁻¹|⁻¹ = c := by rw [abs_of_pos (inv_pos.mpr hc), inv_inv]
     rw [habs]
-    have hIeq : c * (c⁻¹ * (stableTriplet α hα).drift + 0 + c⁻¹ * ∫ x, x * ((Icc (-c) c).indicator
-      (1 : ℝ → ℝ) x - (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂(stableTriplet α hα).levyMeasure) =
-      (stableTriplet α hα).drift + ∫ x, x * ((Icc (-c) c).indicator (1 : ℝ → ℝ) x - (Icc (-1 : ℝ)
-      1).indicator (1 : ℝ → ℝ) x) ∂(stableTriplet α hα).levyMeasure := by
+    have hIeq : c * (c⁻¹ * T.drift + 0 + c⁻¹ * ∫ x, x * ((Icc (-c) c).indicator (1 : ℝ → ℝ) x -
+        (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure) =
+        T.drift + ∫ x, x * ((Icc (-c) c).indicator (1 : ℝ → ℝ) x -
+        (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure := by
       rw [mul_add, mul_add, ← mul_assoc, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul,
         one_mul]; ring
     rw [hIeq]
-  have hsum : Tendsto (fun c : ℝ => T.drift + ∫ r, r * ((Icc (-c) c).indicator (1 : ℝ → ℝ) r - (Icc
-    (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) r) ∂T.levyMeasure) atTop (𝓝 (T.drift + ∫ r in Ioi (1 : ℝ), r
-    ∂T.levyMeasure)) :=
-    tendsto_const_nhds.add hint_tendsto
+    congr 1
+    refine integral_congr_ae (ae_of_all _ fun x => (Real.truncate_sub_truncate c 1 x).symm)
+  have hlim : Tendsto (fun c : ℝ => ∫ r, (Real.truncate c r - Real.truncate 1 r) ∂T.levyMeasure)
+      atTop (𝓝 (∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure)) := by
+    have hint := intervalIntegral_tendsto_integral_Ioi (f := fun r : ℝ => r)
+      (μ := T.levyMeasure) 1 (stableTriplet_integrableOn_id_Ioi_one hα) tendsto_id
+    refine hint.congr' ?_
+    filter_upwards [eventually_ge_atTop (1 : ℝ)] with c hc1
+    have hae : (fun r : ℝ => Real.truncate c r - Real.truncate 1 r)
+        =ᵐ[T.levyMeasure] (Ioc (1 : ℝ) c).indicator id := by
+      filter_upwards [hTν] with r hr
+      by_cases hr1 : r ≤ 1
+      · have h1 : Real.truncate 1 r = r :=
+          Real.truncate_of_abs_le (by rwa [abs_of_nonneg hr])
+        have hc : Real.truncate c r = r :=
+          Real.truncate_of_abs_le (by rw [abs_of_nonneg hr]; linarith)
+        have hnot : r ∉ Ioc (1 : ℝ) c := fun h => by linarith [h.1]
+        simp [h1, hc, hnot]
+      · have hr1' : 1 < r := lt_of_not_ge hr1
+        have h1 : Real.truncate 1 r = 0 :=
+          Real.truncate_of_lt_abs (by rw [abs_of_nonneg hr]; exact hr1')
+        by_cases hrc : r ≤ c
+        · have hc : Real.truncate c r = r :=
+            Real.truncate_of_abs_le (by rwa [abs_of_nonneg hr])
+          have hmem : r ∈ Ioc (1 : ℝ) c := ⟨hr1', hrc⟩
+          simp [h1, hc, hmem]
+        · have hc : Real.truncate c r = 0 :=
+            Real.truncate_of_lt_abs (by rw [abs_of_nonneg hr]; exact lt_of_not_ge hrc)
+          have hnot : r ∉ Ioc (1 : ℝ) c := fun h => hrc h.2
+          simp [h1, hc, hnot]
+    rw [integral_congr_ae hae, integral_indicator measurableSet_Ioc,
+      ← intervalIntegral.integral_of_le hc1]
+    simp
+  have hlim' : Tendsto (fun c : ℝ => T.drift + ∫ r, (Real.truncate c r - Real.truncate 1 r)
+      ∂T.levyMeasure) atTop (𝓝 (T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure)) :=
+    tendsto_const_nhds.add hlim
   have hzero : T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure = 0 := by
     have hd := stableTriplet_drift_eq hα
     rw [hd]; ring
-  have hsum0 : Tendsto (fun c : ℝ => T.drift + ∫ r, r * ((Icc (-c) c).indicator (1 : ℝ → ℝ) r - (Icc
-    (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) r) ∂T.levyMeasure) atTop (𝓝 0) := by
-    simpa only [hzero] using hsum
-  exact hsum0.congr' (hformula.mono fun c hc => hc.symm)
+  rw [hzero] at hlim'
+  exact hlim'.congr' (hformula.mono fun c hc => hc.symm)
 /-- The truncated second moment of the scaled stable triplet equals `c ^ 2` times that of the
   original triplet on `[-c, c]`. -/
 theorem stableTriplet_scale_truncVar_eq {α c : ℝ} (hα : α ∈ Ioo 1 2) (hc : 0 < c) : ((stableTriplet
