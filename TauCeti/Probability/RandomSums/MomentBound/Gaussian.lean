@@ -78,10 +78,13 @@ theorem eLpNorm_id_mul_lawNorm_gaussianReal_le {E : Type*} [SeminormedAddCommGro
       (ae_of_all _ fun z ↦ by rw [hN, eNorm_norm])
   simpa only [hlaw] using IsGaussian.eLpNorm_id_mul_eLpNorm_seminorm_le h0 hNc hp hq hq'
 
-/-- **The optimal real Gaussian moment multipliers across the second moment.** For
+/-- **The admissible real Gaussian moment multipliers across the second moment.** For
 `p ≤ 2 ≤ q < ∞` and a nonzero real normed space `E`, a constant `K` compares the `q`-th with the
 `p`-th moment norm of all finite real Gaussian sums in `E` exactly when it does so for a single
-standard real Gaussian variable. The least multiplier is therefore the same for all `E`. -/
+standard real Gaussian variable. For `0 < p` there is therefore a least multiplier, the ratio of
+the `L^q` and `L^p` norms of that variable, and it is the same for all `E`. For `p = 0` no
+multiplier is admissible and both sides are false, since the `L^0` norm is zero and the `L^q` norm
+of the variable is not. -/
 theorem momentBound_gaussianReal_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [Nontrivial E] (hp : p ≤ 2) (hq : 2 ≤ q) (hq' : q ≠ ∞) {K : ℝ≥0} :
     MomentBound (gaussianReal 0 1) E q p K ↔
