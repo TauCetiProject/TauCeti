@@ -24,6 +24,8 @@ system of embeddings `f i j : G i ↪ G j`, relating it to its stages:
   `P`.
 * `FirstOrder.Language.DirectLimit.elementaryEmbedding_ext`: two elementary embeddings out of the
   direct limit agree when they agree on every stage.
+* `FirstOrder.Language.DirectLimit.liftEquivOfSurjective`: a jointly surjective compatible family
+  of embeddings induces an isomorphism from the direct limit onto the target structure.
 * the direct limit of countably many countable stages is countable.
 
 For a chain of embeddings indexed by `ℕ`, the composites
@@ -35,6 +37,8 @@ For a chain of embeddings indexed by `ℕ`, the composites
 
 * `FirstOrder.Language.DirectLimit.exists_of_comp_eq`: factorization through a stage.
 * `FirstOrder.Language.DirectLimit.elementaryLift`: universal property for elementary embeddings.
+* `FirstOrder.Language.DirectLimit.liftEquivOfSurjective`: isomorphism from a jointly surjective
+  compatible family of embeddings.
 -/
 
 public section
@@ -112,6 +116,43 @@ instance [Countable ι] [∀ i, Countable (G i)] : Countable (DirectLimit G f) :
     let ⟨i, x, h⟩ := exists_of z
     ⟨⟨i, x⟩, h⟩
 
+/-- A jointly surjective compatible family of embeddings from the stages of a directed system
+into a structure `P` induces an isomorphism from the direct limit onto `P`. -/
+noncomputable def liftEquivOfSurjective {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x)
+    (hsurj : ∀ z : P, ∃ i x, g i x = z) :
+    DirectLimit G f ≃[L] P :=
+  let k := lift L ι G f g hg
+  { toEquiv := Equiv.ofBijective k ⟨k.injective, fun z => by
+      obtain ⟨i, x, rfl⟩ := hsurj z
+      exact ⟨of L ι G f i x, lift_of g hg x⟩⟩
+    map_fun' := k.map_fun'
+    map_rel' := k.map_rel' }
+
+/-- The underlying function of `DirectLimit.liftEquivOfSurjective` is that of
+`DirectLimit.lift`. -/
+@[simp]
+theorem coe_liftEquivOfSurjective {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x)
+    (hsurj : ∀ z : P, ∃ i x, g i x = z) :
+    ⇑(liftEquivOfSurjective g hg hsurj) = lift L ι G f g hg :=
+  (rfl)
+
+/-- The underlying embedding of `DirectLimit.liftEquivOfSurjective` is `DirectLimit.lift`. -/
+@[simp]
+theorem liftEquivOfSurjective_toEmbedding {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x)
+    (hsurj : ∀ z : P, ∃ i x, g i x = z) :
+    (liftEquivOfSurjective g hg hsurj).toEmbedding = lift L ι G f g hg :=
+  Embedding.ext fun _ => rfl
+
+/-- On each stage, `DirectLimit.liftEquivOfSurjective` agrees with the given embedding. -/
+theorem liftEquivOfSurjective_of {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x)
+    (hsurj : ∀ z : P, ∃ i x, g i x = z) {i : ι} (x : G i) :
+    liftEquivOfSurjective g hg hsurj (of L ι G f i x) = g i x :=
+  lift_of g hg x
+
 /-- Two elementary embeddings out of a direct limit agree when they agree on every stage. -/
 theorem elementaryEmbedding_ext {P : Type*} [L.Structure P]
     {F₁ F₂ : DirectLimit G f ↪ₑ[L] P}
@@ -128,9 +169,11 @@ noncomputable def elementaryLift {P : Type*} [L.Structure P]
   toFun := lift L ι G f (fun i => (g i).toEmbedding) hg
   map_formula' n φ x := by
     have hf : ∀ i j hij ⦃m : ℕ⦄ (ψ : L.Formula (Fin m)) (y : Fin m → G i),
-        ψ.Realize (f i j hij ∘ y) ↔ ψ.Realize y := fun i j hij m ψ y => by
-      have hcomp : ⇑(g j) ∘ (⇑(f i j hij) ∘ y) = ⇑(g i) ∘ y := funext fun a => hg i j hij (y a)
-      rw [← (g j).map_formula ψ (f i j hij ∘ y), hcomp, (g i).map_formula ψ y]
+        ψ.Realize (f i j hij ∘ y) ↔ ψ.Realize y := fun i j hij =>
+      aElementary_firstOrder_iff.1 <| (g j).aElementary_firstOrder.of_comp <| by
+        rw [show (g j).toEmbedding.comp (f i j hij) = (g i).toEmbedding from
+          Embedding.ext (hg i j hij)]
+        exact (g i).aElementary_firstOrder
     obtain ⟨i, y, rfl⟩ := exists_quotient_mk'_sigma_mk'_eq G f x
     have h1 : ⇑(lift L ι G f (fun j => (g j).toEmbedding) hg) ∘
         (fun a => (⟦Structure.Sigma.mk f i (y a)⟧ : DirectLimit G f)) = ⇑(g i) ∘ y :=
