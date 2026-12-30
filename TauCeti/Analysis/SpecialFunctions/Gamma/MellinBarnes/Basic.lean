@@ -63,6 +63,8 @@ sequences (`max (-Re a, -Re b) < σ < min (Re c, Re d)`).
   the same Beta integral as an integrable function and a set integral on `(0, ∞)`.
 * `Complex.hasMellin_one_add_mul_cpow_neg`: the dilated form, the Mellin transform of
   `(1 + x t)^{-a}` for `t > 0` is `t^{-s} Γ(s) Γ(a - s) / Γ(a)`.
+* `Complex.hasMellin_inv_one_add_sq`: the Mellin transform of `(1 + t²)⁻¹` is
+  `Γ(s / 2) Γ(1 - s / 2) / 2` for `0 < Re s < 2`.
 * `Complex.integral_norm_cpow_mul_one_add_mul_cpow_neg`: the norm of the Mellin integrand of
   `(1 + x t)^{-a}` integrates to `t^{-Re s} ‖Γ(Re s) Γ(Re a - Re s) / Γ(Re a)‖`.
 * `Complex.verticalIntegrable_Gamma_mul_Gamma_sub`,
@@ -145,6 +147,25 @@ theorem hasMellin_one_add_mul_cpow_neg {s a : ℂ} (hs : 0 < s.re) (hsa : s.re <
     HasMellin (fun x : ℝ ↦ (1 + (x : ℂ) * t) ^ (-a)) s
       ((t : ℂ) ^ (-s) * (Gamma s * Gamma (a - s) / Gamma a)) := by
   simpa only [ofReal_mul, smul_eq_mul] using (hasMellin_one_add_cpow_neg hs hsa).comp_mul_right ht
+
+/-- For `0 < Re s < 2` the Mellin transform of `t ↦ (1 + t²)⁻¹` converges at `s` and equals
+`Γ(s / 2) Γ(1 - s / 2) / 2`. -/
+theorem hasMellin_inv_one_add_sq {s : ℂ} (hs : 0 < s.re) (hs₂ : s.re < 2) :
+    HasMellin (fun t : ℝ ↦ (1 + (t : ℂ) ^ 2)⁻¹) s (Gamma (s / 2) * Gamma (1 - s / 2) / 2) := by
+  have h := hasMellin_one_add_cpow_neg (s := s / 2) (a := 1) (by simpa using hs)
+    (by simp only [div_ofNat_re, one_re]; linarith)
+  have heq : (fun t : ℝ ↦ (1 + ((t ^ (2 : ℝ) : ℝ) : ℂ)) ^ (-1 : ℂ)) =
+      fun t : ℝ ↦ (1 + (t : ℂ) ^ 2)⁻¹ := by
+    ext t
+    rw [Real.rpow_two, ofReal_pow, cpow_neg_one]
+  have hcast : s / ((2 : ℝ) : ℂ) = s / 2 := by rw [ofReal_ofNat]
+  rw [← heq]
+  refine ⟨(MellinConvergent.comp_rpow (f := fun t : ℝ ↦ (1 + (t : ℂ)) ^ (-1 : ℂ))
+    (two_ne_zero' ℝ)).2 (hcast ▸ h.1), ?_⟩
+  rw [mellin_comp_rpow (fun t : ℝ ↦ (1 + (t : ℂ)) ^ (-1 : ℂ)) s 2, hcast, h.2, Gamma_one,
+    div_one, abs_two, real_smul]
+  push_cast
+  ring
 
 /-- The norm of the scaled Mellin integrand of `(1 + x t)^{-a}` integrates to
 `t^{-Re s} ‖Γ(Re s) Γ(Re a - Re s) / Γ(Re a)‖`, by the same Beta integral at the real parts. -/
