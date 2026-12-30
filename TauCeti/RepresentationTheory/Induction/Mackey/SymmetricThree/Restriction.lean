@@ -9,9 +9,10 @@ public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.Data.Fin.Basic
+import TauCeti.GroupTheory.Perm.FinThree.Basic
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.FDRep.Prod
-import TauCeti.RepresentationTheory.Induction.Mackey.SymmetricThree.Basic
+import TauCeti.RepresentationTheory.Induction.PointStabilizer
 
 /-!
 # The two Mackey terms for the sign character of a point stabilizer in `S₃`

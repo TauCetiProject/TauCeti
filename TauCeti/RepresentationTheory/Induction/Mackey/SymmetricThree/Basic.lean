@@ -8,13 +8,12 @@ module
 public import Mathlib.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.GroupTheory.Perm.FinThree.Basic
-public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Induction.LinearCharacter
 public import TauCeti.RepresentationTheory.Induction.Mackey.LinearCharacter
 public import TauCeti.RepresentationTheory.Induction.Mackey.Reducible
 public import TauCeti.RepresentationTheory.Induction.PointStabilizer
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
-import TauCeti.RepresentationTheory.Induction.CharTwist
+import TauCeti.RepresentationTheory.Symmetric.Three.SignTwist
 
 /-!
 # Mackey on `S₃`: the point stabilizer against the alternating subgroup
@@ -29,11 +28,13 @@ proves that for *every* representation of `H`, not only for a linear character: 
 non-normal subgroup of prime order, so `TauCeti.not_simple_indFDRep_of_prime_card_of_not_normal`
 applies with no information about the representation at all.
 
-Over any field, `Ind_H^{S₃} (sgn|_H)` is the sign twist of the permutation representation on
-the three points. Its character is `sgn + χ_standard`, where `χ_standard` is the character of
-the sum-zero plane `TauCeti.standardRepresentation`. When `3 ≠ 0` the constant line splits off
-and the difference of the two rotations identifies the sign twist of the plane with the plane
-itself. This gives `Ind_H^{S₃} (sgn|_H) ≅ sgn ⊕ standard` even in characteristic two.
+Over any field, `TauCeti.indFDRepLinearCharacterStabilizerEquiv` identifies `Ind_H^{S₃} (sgn|_H)`
+with the sign twist of the permutation representation on the three points. Its character is
+`sgn + χ_standard`, where `χ_standard` is the character of the sum-zero plane
+`TauCeti.standardRepresentation`. When `3 ≠ 0` the constant line splits off and
+`TauCeti.nonempty_equiv_charTwist_sign_standardRepresentation_fin_three` identifies the sign
+twist of the plane with the plane itself. This gives `Ind_H^{S₃} (sgn|_H) ≅ sgn ⊕ standard`
+even in characteristic two.
 
 From the *normal* subgroup `A₃`, on the other hand, every **faithful** linear character induces
 irreducibly, producing the two-dimensional irreducible of `S₃`. Here the normal-subgroup Mackey
@@ -61,10 +62,6 @@ which is what makes it a *worked* example rather than a further piece of theory.
   stabilizer is nontrivial, in characteristic other than two.
 * `TauCeti.character_indFDRep_sign_stabilizer_perm_fin_three`: **the character of
   `Ind_{C₂}^{S₃} (sgn)` is `sgn + χ_standard`**, over any field.
-* `TauCeti.indFDRepLinearCharacterStabilizerEquiv`: the twisted point model over any field,
-  computed on generators by `TauCeti.indFDRepLinearCharacterStabilizerEquiv_apply_mk`.
-* `TauCeti.nonempty_equiv_charTwist_sign_standardRepresentation_fin_three`: the standard plane
-  is equivalent to its sign twist when `3 ≠ 0`.
 * `TauCeti.nonempty_equiv_indFDRep_sign_stabilizer_perm_fin_three`:
   **`Ind_{C₂}^{S₃} (sgn) ≅ sgn ⊕ standard`** over a field in which `3 ≠ 0`.
 * `TauCeti.simple_indFDRep_ofLinearCharacter_alternatingGroup_fin_three`: **a faithful linear
@@ -147,81 +144,9 @@ theorem character_indFDRep_sign_stabilizer_perm_fin_three (a : Fin 3) (σ : Equi
 
 end PointStabilizer
 
-section TwistedPoints
-
-variable {k : Type*} [Field k] {α : Type*} [Finite α] (a : α) (ε : Equiv.Perm α →* kˣ)
-
-local notation "H" => MulAction.stabilizer (Equiv.Perm α) a
-local notation "A" => FDRep.of (Representation.ofLinearCharacter (ε.comp (H).subtype))
-
-/-- Inducing the restriction of a linear character from a point stabilizer gives the
-corresponding twist of the permutation representation. We use `FDRep.of` to keep the scalar
-carrier of the line explicit on generators. -/
-noncomputable def indFDRepLinearCharacterStabilizerEquiv :
-    Representation.Equiv (indFDRep A).ρ
-      (Representation.charTwist ε (Representation.ofMulAction k (Equiv.Perm α) α)) :=
-  let ρ := Representation.trivial k H k
-  let eA : Representation.Equiv ((forget₂ (FDRep k H) (Rep k H)).obj A).ρ
-      (Representation.charTwist (ε.comp (H).subtype) ρ) :=
-    .ofEq ((FDRep.forget₂_ρ A).trans ((FDRep.of_ρ' _).trans
-      (Representation.charTwist_trivial (ε.comp (H).subtype)).symm))
-  let e := (indFDRepForgetEquiv A).trans (eA.ind (H).subtype)
-  ((Representation.Equiv.ofEq (FDRep.forget₂_ρ (indFDRep A)).symm).trans e).trans
-    ((indCharTwistEquiv (H).subtype ε ρ).trans ((indTrivialStabilizerEquiv k a).charTwist ε))
-
--- Evaluate before `simp` unfolds the induced generator.
-/-- The generator `⟦σ ⊗ r⟧` in the small induced model goes to the vector at `σ⁻¹ a` with
-coefficient `ε(σ⁻¹) r`. -/
-@[simp↓]
-theorem indFDRepLinearCharacterStabilizerEquiv_apply_mk (σ : Equiv.Perm α) (r : k) :
-    indFDRepLinearCharacterStabilizerEquiv a ε
-        ((indFDRepForgetEquiv A).symm
-          (Representation.IndV.mk (H).subtype ((forget₂ (FDRep k H) (Rep k H)).obj A).ρ σ r)) =
-      MonoidAlgebra.single (σ⁻¹ a) ((ε σ⁻¹ : k) * r) := by
-  simp only [indFDRepLinearCharacterStabilizerEquiv, Representation.Equiv.trans_apply,
-    Representation.Equiv.ofEq_apply, Representation.Equiv.apply_symm_apply,
-    Representation.Equiv.ind_mk, indCharTwistEquiv_mk, Representation.Equiv.charTwist_apply,
-    map_smul, indTrivialStabilizerEquiv_apply_mk, MonoidAlgebra.smul_single']
-
-end TwistedPoints
-
 section Decomposition
 
 variable {k : Type*} [Field k] [NeZero (3 : k)]
-
-/-- Over a field in which `3 ≠ 0`, the difference of the two rotations identifies the
-sign twist of the standard plane of `S₃` with the plane itself. -/
-theorem nonempty_equiv_charTwist_sign_standardRepresentation_fin_three :
-    Nonempty (Representation.Equiv
-      (Representation.charTwist (signLinearCharacter k (Fin 3))
-        (standardRepresentation k (Fin 3))) (standardRepresentation k (Fin 3))) := by
-  let ρ := standardRepresentation k (Fin 3)
-  let ε := signLinearCharacter k (Fin 3)
-  let c := finRotate 3
-  -- Even permutations commute with the rotations; odd ones exchange them.
-  have parity : ∀ g : Equiv.Perm (Fin 3),
-      (Equiv.Perm.sign g = 1 ∧ c * g = g * c ∧ c⁻¹ * g = g * c⁻¹) ∨
-      (Equiv.Perm.sign g = -1 ∧ c * g = g * c⁻¹ ∧ c⁻¹ * g = g * c) := by
-    unfold c
-    decide
-  let D : (Representation.charTwist ε ρ).IntertwiningMap ρ :=
-    ⟨ρ c - ρ c⁻¹, fun g => by
-      rw [Representation.charTwist_apply, LinearMap.comp_smul, LinearMap.sub_comp,
-        LinearMap.comp_sub]
-      simp only [ε, coe_signLinearCharacter_apply, ← Module.End.mul_eq_comp, ← map_mul]
-      rcases parity g with ⟨hs, h, h'⟩ | ⟨hs, h, h'⟩ <;> rw [hs, h, h']
-      · simp
-      · rw [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one]
-        exact (neg_one_smul k (ρ (g * c⁻¹) - ρ (g * c))).trans
-          (neg_sub (ρ (g * c⁻¹)) (ρ (g * c)))⟩
-  have : ρ.IsIrreducible := isIrreducible_standardRepresentation_fin_three (NeZero.ne (3 : k))
-  refine Representation.IsIrreducible.nonempty_equiv_of_ne_zero D ?_
-  intro h
-  have he : ρ c - ρ c⁻¹ = 0 := congrArg (·.toLinearMap) h
-  have heq : ρ c = ρ c⁻¹ := sub_eq_zero.mp he
-  have hinj : Function.Injective ρ :=
-    (standardRepresentation_injective_iff (k := k) (α := Fin 3)).mpr (by simp)
-  exact (show c ≠ c⁻¹ by unfold c; decide) (hinj heq)
 
 /-- **`Ind_{C₂}^{S₃}(sign) ≅ sgn ⊕ standard`** when `3 ≠ 0`. In characteristic three the
 standard plane contains the constant vectors, whereas the signed permutation representation

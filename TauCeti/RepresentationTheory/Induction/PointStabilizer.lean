@@ -7,12 +7,15 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.PointStabilizer
 public import TauCeti.GroupTheory.GroupAction.Transitive
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Induction.DoubleCosetPairing
+public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 public import TauCeti.RepresentationTheory.Symmetric.Standard
+import TauCeti.RepresentationTheory.Induction.CharTwist
 
 /-!
-# Inducing the trivial representation from a point stabilizer
+# Inducing the trivial representation and restricted linear characters from a point stabilizer
 
 Let `α` be a finite set and let `x₀ : α`.  The symmetric group `Equiv.Perm α` acts transitively on
 `α`, so the coset space of the stabilizer of `x₀` is `α` itself, and inducing the trivial
@@ -20,6 +23,10 @@ representation of that stabilizer produces the permutation representation of `Eq
 `α`. Over any commutative ring `k`, its character counts fixed points and is `1` plus the
 standard character. The invariant line complements the standard representation exactly when
 `|α|` is a unit in `k`, by `TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`.
+
+Over a field, inducing the restriction of a linear character `ε` of `Equiv.Perm α` instead
+gives the twist of the same permutation representation by `ε`. This is the projection formula
+for a line, with no restriction on the characteristic.
 
 For `|α| ≥ 2` the stabilizer has two double cosets: a permutation either fixes `x₀` or does not,
 and each possibility is a single double coset by `TauCeti.card_doubleCosetQuotient_stabilizer`.
@@ -31,6 +38,8 @@ case the trivial line and the irreducible standard representation each occur onc
 * `TauCeti.indTrivialStabilizerEquiv`: inducing the trivial representation of the stabilizer of
   `x₀` gives the permutation representation on `α`, as an equivalence of representations, read on
   generators by `TauCeti.indTrivialStabilizerEquiv_apply_mk`.
+* `TauCeti.indFDRepLinearCharacterStabilizerEquiv`: the twisted point model for a restricted
+  linear character, computed by `TauCeti.indFDRepLinearCharacterStabilizerEquiv_apply_mk`.
 
 ## Main statements
 
@@ -125,6 +134,46 @@ theorem char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation [Fini
     add_comm, sub_add_cancel]
 
 end Equivalence
+
+section TwistedPoints
+
+open CategoryTheory
+
+variable {k : Type u} [Field k] {α : Type v} [Finite α] (a : α) (ε : Equiv.Perm α →* kˣ)
+
+local notation "H" => stabilizer (Equiv.Perm α) a
+local notation "A" => FDRep.of (Representation.ofLinearCharacter (ε.comp (H).subtype))
+
+/-- Inducing the restriction of a linear character from a point stabilizer gives the
+corresponding twist of the permutation representation. We use `FDRep.of` to keep the scalar
+carrier of the line explicit on generators. -/
+noncomputable def indFDRepLinearCharacterStabilizerEquiv :
+    Representation.Equiv (indFDRep A).ρ
+      (Representation.charTwist ε (Representation.ofMulAction k (Equiv.Perm α) α)) :=
+  let ρ := Representation.trivial k H k
+  let eA : Representation.Equiv ((forget₂ (FDRep k H) (Rep k H)).obj A).ρ
+      (Representation.charTwist (ε.comp (H).subtype) ρ) :=
+    .ofEq ((FDRep.forget₂_ρ A).trans ((FDRep.of_ρ' _).trans
+      (Representation.charTwist_trivial (ε.comp (H).subtype)).symm))
+  let e := (indFDRepForgetEquiv A).trans (eA.ind (H).subtype)
+  ((Representation.Equiv.ofEq (FDRep.forget₂_ρ (indFDRep A)).symm).trans e).trans
+    ((indCharTwistEquiv (H).subtype ε ρ).trans ((indTrivialStabilizerEquiv k a).charTwist ε))
+
+-- Evaluate before `simp` unfolds the induced generator.
+/-- The generator `⟦σ ⊗ r⟧` in the small induced model goes to the vector at `σ⁻¹ a` with
+coefficient `ε(σ⁻¹) r`. -/
+@[simp↓]
+theorem indFDRepLinearCharacterStabilizerEquiv_apply_mk (σ : Equiv.Perm α) (r : k) :
+    indFDRepLinearCharacterStabilizerEquiv a ε
+        ((indFDRepForgetEquiv A).symm
+          (Representation.IndV.mk (H).subtype ((forget₂ (FDRep k H) (Rep k H)).obj A).ρ σ r)) =
+      MonoidAlgebra.single (σ⁻¹ a) ((ε σ⁻¹ : k) * r) := by
+  simp only [indFDRepLinearCharacterStabilizerEquiv, Representation.Equiv.trans_apply,
+    Representation.Equiv.ofEq_apply, Representation.Equiv.apply_symm_apply,
+    Representation.Equiv.ind_mk, indCharTwistEquiv_mk, Representation.Equiv.charTwist_apply,
+    map_smul, indTrivialStabilizerEquiv_apply_mk, MonoidAlgebra.smul_single']
+
+end TwistedPoints
 
 section Induced
 
