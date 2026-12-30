@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.DFinite.Order
 public import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.RingTheory.PowerSeries.DFinite.OrderExponentials
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!

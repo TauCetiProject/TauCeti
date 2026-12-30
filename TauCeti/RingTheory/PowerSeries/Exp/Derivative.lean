@@ -29,6 +29,8 @@ any power series `f` over a commutative semiring.
   derivative of `Q f` is `((D + c) ^ m Q) f`.
 * `PowerSeries.iterate_derivative_coe_mul_rescale_exp`: the `m`-th derivative of
   `Q (X) exp (ψ X)` is `((D + ψ) ^ m Q) (X) exp (ψ X)`.
+* `PowerSeries.iterate_derivative_polynomial_smul_rescale_exp`: the same for `Q ∈ R[X]` and `ψ ∈ R`,
+  where `A` is an `R`-algebra.
 
 ## References
 
@@ -74,5 +76,16 @@ theorem iterate_derivative_coe_mul_rescale_exp (Q : A[X]) (ψ : A) (m : ℕ) :
     (d⁄dX)^[m] ((Q : A⟦X⟧) * rescale ψ (exp A)) =
       ((Polynomial.expDerivFactor ψ m Q : A[X]) : A⟦X⟧) * rescale ψ (exp A) :=
   iterate_derivative_coe_mul_of_derivative_eq_C_mul (derivative_rescale_exp ψ) Q m
+
+/-- **The derivatives of an exponential polynomial**, for a polynomial `Q` and a frequency `ψ` over
+a commutative ring `R` of which `A` is an algebra: the `m`-th derivative of `Q (X) exp (ψ X)` is
+`((D + ψ) ^ m Q) (X) exp (ψ X)`. -/
+theorem iterate_derivative_polynomial_smul_rescale_exp {R : Type*} [CommRing R] [Algebra R A]
+    (Q : R[X]) (ψ : R) (m : ℕ) :
+    (d⁄dX)^[m] (Q • rescale (algebraMap R A ψ) (exp A)) =
+      Polynomial.expDerivFactor ψ m Q • rescale (algebraMap R A ψ) (exp A) := by
+  have h (P : R[X]) (f : A⟦X⟧) : P • f = ((P.map (algebraMap R A) : A[X]) : A⟦X⟧) * f := by
+    rw [Algebra.smul_def, algebraMap_apply', Polynomial.polynomial_map_coe]
+  rw [h, h, iterate_derivative_coe_mul_rescale_exp, Polynomial.map_expDerivFactor]
 
 end PowerSeries

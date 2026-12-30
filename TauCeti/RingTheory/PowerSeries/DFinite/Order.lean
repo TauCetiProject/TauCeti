@@ -122,6 +122,19 @@ theorem linearIndependent_iterate_derivative_of_le_dfiniteOrder {f : K⟦X⟧}
     | last => exact hlast
     | cast i => exact hcoeff i
 
+/-- If the first `n + 1` derivatives of `f` lie in a `k[X]`-submodule spanned by at most `n`
+elements, then the minimal order of `f` is at most `n`. -/
+theorem dfiniteOrder_le_of_forall_mem_span {f : K⟦X⟧} {n : ℕ} {s : Finset K⟦X⟧} (hs : s.card ≤ n)
+    (h : ∀ i ≤ n, (d⁄dX)^[i] f ∈ Submodule.span k[X] (s : Set K⟦X⟧)) :
+    dfiniteOrder k f ≤ n := by
+  by_contra! hn
+  have hli := linearIndependent_iterate_derivative_of_le_dfiniteOrder hn
+  have hle := linearIndependent_le_span' _ hli (s : Set K⟦X⟧)
+    (Set.range_subset_iff.mpr fun i ↦ h i (Nat.lt_succ_iff.mp i.is_lt))
+  simp only [Cardinal.mk_fintype, Fintype.card_fin, Nat.cast_le, Finset.coe_sort_coe,
+    Fintype.card_coe] at hle
+  omega
+
 /-- The first `n` derivatives are independent exactly up to the minimal differential order. -/
 theorem IsDFinite.linearIndependent_iterate_derivative_iff {f : K⟦X⟧}
     (hf : IsDFinite k f) (n : ℕ) :
@@ -215,21 +228,5 @@ theorem sum_smul_iterate_derivative_polynomial_smul_exp [Algebra ℚ K] (q : k[X
     derivative_exp, ← add_smul, smul_smul]
   convert zero_smul k[X] (exp K) using 2
   ring
-
-/-- In characteristic zero, the product of a nonzero polynomial `q ∈ k[X]` and the formal
-exponential has differential order one. -/
-@[simp]
-theorem dfiniteOrder_polynomial_smul_exp [Nontrivial K] [Algebra ℚ K] {q : k[X]} (hq : q ≠ 0) :
-    dfiniteOrder k (q • exp K) = 1 := by
-  have hf : IsDFinite k (q • exp K) := (isDFinite_polynomial_smul_iff hq).mpr isDFinite_exp
-  refine Nat.le_antisymm ?_ (hf.dfiniteOrder_pos ?_)
-  · exact dfiniteOrder_le (by simpa using hq) (sum_smul_iterate_derivative_polynomial_smul_exp q)
-  · rw [Ne, smul_eq_zero_iff_right hq]
-    exact (isUnit_exp K).ne_zero
-
-/-- In characteristic zero the formal exponential has differential order one. -/
-@[simp]
-theorem dfiniteOrder_exp [Nontrivial K] [Algebra ℚ K] : dfiniteOrder k (exp K) = 1 := by
-  simpa using dfiniteOrder_polynomial_smul_exp (k := k) (K := K) one_ne_zero
 
 end PowerSeries
