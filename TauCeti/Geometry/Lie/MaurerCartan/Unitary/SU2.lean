@@ -11,9 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special.InvariantPolynomial
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special.Sphere
 public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
-import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.Geometry.Lie.MaurerCartan.CartanForm.Quaternion
-import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume.Form
 
 /-!
 # The integral of the Cartan form over `SU(2)`
@@ -30,10 +28,9 @@ the inverse of `Matrix.specialUnitaryGroup.homeomorphSphere`
 
 `∫_{S³} Φ^* ω_f = -8π²`
 
-for the outward-normal orientation of `S³` in `ℝ⁴` with its standard orientation. The first is the
-case `τ(j p) = Re tr(j p) = 2 Re p` of the computation for the unit quaternions in
-`TauCeti.Geometry.Lie.MaurerCartan.CartanForm.Quaternion`, and the second follows from it, as `S³`
-has volume `2π²`.
+for the outward-normal orientation of `S³` in `ℝ⁴` with its standard orientation. Both are the case
+`τ = Re tr`, with `τ(1) = 2`, of the computation for the unit quaternions in
+`TauCeti.Geometry.Lie.MaurerCartan.CartanForm.Quaternion`.
 
 As for the smooth structure of `SU(2)`, matrices carry the `ℓ²` operator norm.
 
@@ -62,10 +59,8 @@ namespace Matrix.specialUnitaryGroup
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
   LieGroup.minSmoothness_of_isRCLikeNormedField finrank_euclideanSpace_fin_succ_fact
 
-private theorem reTraceCLM_toComplexMatrix (p : ℍ[ℝ]) :
-    reTraceCLM (Fin 2) ℂ (toComplexMatrix.toAlgHom p) = 2 * p.re := by
-  rw [reTraceCLM_apply, StarAlgHom.coe_toAlgHom, trace_toComplexMatrix, RCLike.re_to_complex,
-    Complex.ofReal_re]
+private theorem reTraceCLM_one : reTraceCLM (Fin 2) ℂ 1 = 2 := by
+  simp [reTraceCLM_apply]
 
 /-- **The Cartan form of `SU(2)` on the three-sphere**: the pullback to `S³` of the Cartan form of
 `f(X, Y) = Re tr(X Y)` is `-4 vol(x, ·, ·, ·)`, minus four times the volume form of the unit sphere
@@ -79,8 +74,8 @@ theorem mpullback_homeomorphSphere_symm_cartanForm :
   rw [reTraceInvariantPolynomial_def, Lie.mpullback_cartanForm_eq_smul_sphereVolumeForm
     (GroupLieAlgebra.bracketCLM_apply (model (Fin 2) ℂ) (specialUnitaryGroup (Fin 2) ℂ))
     (ρ := (specialUnitaryGroup (Fin 2) ℂ).subtype) (contMDiff_val.of_le (by norm_cast))
-    reTraceCLM_mul_comm reTraceCLM_toComplexMatrix contMDiff_homeomorphSphere_symm
-    coe_homeomorphSphere_symm_apply]
+    reTraceCLM_mul_comm (j := toComplexMatrix.toAlgHom) contMDiff_homeomorphSphere_symm
+    coe_homeomorphSphere_symm_apply, reTraceCLM_one]
   norm_num
 
 /-- **The integral of the Cartan form over `SU(2)`** is `-8π²`: for the Cartan form `ω_f` of
@@ -93,8 +88,11 @@ theorem integralTopForm_mpullback_homeomorphSphere_symm_cartanForm :
           (Lie.cartanForm (k := 1)
             (GroupLieAlgebra.bracketCLM (model (Fin 2) ℂ) (specialUnitaryGroup (Fin 2) ℂ))
             (reTraceInvariantPolynomial (Fin 2) ℂ))).val = -(8 * Real.pi ^ 2) := by
-  rw [mpullback_homeomorphSphere_symm_cartanForm, Submodule.coe_smul, integralTopForm_smul,
-    Orientation.integralTopForm_sphereOrientation_sphereVolumeForm, roundSphereVolume_three]
+  rw [reTraceInvariantPolynomial_def, Lie.integralTopForm_mpullback_cartanForm_sphere
+    (GroupLieAlgebra.bracketCLM_apply (model (Fin 2) ℂ) (specialUnitaryGroup (Fin 2) ℂ))
+    (ρ := (specialUnitaryGroup (Fin 2) ℂ).subtype) (contMDiff_val.of_le (by norm_cast))
+    reTraceCLM_mul_comm (j := toComplexMatrix.toAlgHom) contMDiff_homeomorphSphere_symm
+    coe_homeomorphSphere_symm_apply, reTraceCLM_one]
   ring
 
 end Matrix.specialUnitaryGroup

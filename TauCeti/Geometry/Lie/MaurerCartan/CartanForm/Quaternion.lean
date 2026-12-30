@@ -19,23 +19,24 @@ import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume.Form
 # The Cartan form on the three-sphere of unit quaternions
 
 Let `j : ℍ → 𝔸` be a homomorphism from the real quaternions to a normed algebra, such as their
-representation by complex `2 × 2` matrices, and let `τ` be a trace on `𝔸` with
-`τ(j p) = c Re p`. Let `ρ : G → 𝔸` be a smooth homomorphism from a Lie group and `Φ : S³ → G` a
-smooth map with `ρ(Φ(x)) = j(x)`, where a point `x` of the unit sphere of `ℝ⁴` is read as a
-quaternion (`Quaternion.linearIsometryEquivTuple`). For the invariant polynomial
+representation by complex `2 × 2` matrices, and let `τ` be a trace on `𝔸`. Let `ρ : G → 𝔸` be a
+smooth homomorphism from a Lie group and `Φ : S³ → G` a smooth map with `ρ(Φ(x)) = j(x)`, where a
+point `x` of the unit sphere of `ℝ⁴` is read as a quaternion
+(`Quaternion.linearIsometryEquivTuple`). For the invariant polynomial
 `f(X, Y) = τ(dρ₁ X * dρ₁ Y)`, this file computes the pullback of the Cartan form
 (`TauCeti.Lie.cartanForm`),
 
-`Φ^* ω_f = -2c vol(x, ·, ·, ·)`,
+`Φ^* ω_f = -2 τ(1) vol(x, ·, ·, ·)`,
 
 a multiple of the volume form of the round sphere for the standard orientation of `ℝ⁴`
 (`TauCeti.Lie.mpullback_cartanForm_eq_smul_sphereVolumeForm`). As `S³` has volume `2π²`, its
-integral over `S³` is `-4cπ²`
+integral over `S³` is `-4 τ(1) π²`
 (`TauCeti.Lie.integralTopForm_mpullback_cartanForm_sphere`).
 
 At `x`, the form `Φ^* ω_f` is `τ(R(u) (R(v) R(w) - R(w) R(v)))` with `R = d(ρ ∘ Φ) (ρ ∘ Φ)⁻¹`. If
 `q` is the quaternion of `x` and `a₀`, `a₁`, `a₂` are those of three tangent vectors, then `R` takes
-the values `j(aᵢ * star q)`, and the computation is the identity `Quaternion.re_mul_star_mul_sub`.
+the values `j(aᵢ * star q)`. A trace vanishes on commutators, so `τ(j p) = τ(1) Re p`, and the
+computation is the identity `Quaternion.re_mul_star_mul_sub`.
 
 ## References
 
@@ -62,20 +63,38 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
   {β : E →L[ℝ] E →L[ℝ] E} (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
   {ρ : G →* 𝔸} (hρ : ContMDiff I 𝓘(ℝ, 𝔸) 2 ρ) {τ : 𝔸 →L[ℝ] ℝ} (hτ : ∀ x y, τ (x * y) = τ (y * x))
-  {j : ℍ[ℝ] →ₐ[ℝ] 𝔸} {c : ℝ} (hj : ∀ p, τ (j p) = c * p.re)
+  {j : ℍ[ℝ] →ₐ[ℝ] 𝔸}
   {Φ : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 → G} (hΦ : ContMDiff (𝓡 3) I ∞ Φ)
   (hρΦ : ∀ x, ρ (Φ x) = j (linearIsometryEquivTuple.symm x))
 
-include hβ hρ hj hρΦ
+omit [CompleteSpace 𝔸] in
+include hτ in
+/-- A trace on an algebra that represents the quaternions is `τ(1)` times the real part, since the
+imaginary quaternions are commutators. -/
+private theorem apply_algHom_eq_mul_re (p : ℍ[ℝ]) : τ (j p) = τ 1 * p.re := by
+  -- `p` is its real part plus the commutators `[i, k] = -2j`, `[i, j] = 2k` and `[j, k] = 2i`.
+  have hp : p = p.re • (1 : ℍ[ℝ]) +
+      ((⟨0, 1, 0, 0⟩ : ℍ[ℝ]) * ⟨0, 0, p.imK / 2, -p.imJ / 2⟩ -
+        ⟨0, 0, p.imK / 2, -p.imJ / 2⟩ * ⟨0, 1, 0, 0⟩) +
+      ((⟨0, 0, 1, 0⟩ : ℍ[ℝ]) * ⟨0, 0, 0, p.imI / 2⟩ -
+        ⟨0, 0, 0, p.imI / 2⟩ * ⟨0, 0, 1, 0⟩) := by
+    ext <;> simp
+    ring
+  rw [hp]
+  simp only [map_add, map_sub, map_mul, map_smul, map_one]
+  rw [hτ (j ⟨0, 1, 0, 0⟩), hτ (j ⟨0, 0, 1, 0⟩)]
+  simp [mul_comm]
+
+include hβ hρ hρΦ
 
 /-- **The Cartan form on the sphere of unit quaternions**: if `Φ : S³ → G` represents the unit
-quaternions, `ρ(Φ(x)) = j(x)`, and `τ(j p) = c Re p`, then the pullback along `Φ` of the Cartan form
-of `f(X, Y) = τ(dρ₁ X * dρ₁ Y)` is `-2c vol(x, ·, ·, ·)`, for the volume form of the unit sphere of
+quaternions, `ρ(Φ(x)) = j(x)`, then the pullback along `Φ` of the Cartan form of
+`f(X, Y) = τ(dρ₁ X * dρ₁ Y)` is `-2 τ(1) vol(x, ·, ·, ·)`, for the volume form of the unit sphere of
 `ℝ⁴` with its standard orientation. -/
 theorem mpullback_cartanForm_eq_smul_sphereVolumeForm :
     SmoothForm.mpullback Φ hΦ
         (cartanForm (k := 1) β (traceInvariantPolynomial (I := I) ρ τ hτ 2)) =
-      (-(2 * c)) • (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.orientation.sphereVolumeForm := by
+      (-(2 * τ 1)) • (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.orientation.sphereVolumeForm := by
   refine SmoothBundleForm.ext fun x z ↦ ?_
   -- The quaternions of the point `x` and of the tangent vectors.
   let q : ℍ[ℝ] := linearIsometryEquivTuple.symm x
@@ -117,19 +136,20 @@ theorem mpullback_cartanForm_eq_smul_sphereVolumeForm :
   rw [← hz] at h
   refine h.trans ?_
   rw [Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply, hvol, hR, hR, hR, ← map_mul,
-    ← map_mul, ← map_sub, ← map_mul, hj, re_mul_star_mul_sub, hq, smul_eq_mul]
+    ← map_mul, ← map_sub, ← map_mul, apply_algHom_eq_mul_re hτ, re_mul_star_mul_sub, hq,
+    smul_eq_mul]
   ring
 
 /-- **The integral of the Cartan form over the sphere of unit quaternions**: if `Φ : S³ → G`
-represents the unit quaternions, `ρ(Φ(x)) = j(x)`, and `τ(j p) = c Re p`, then the Cartan form of
-`f(X, Y) = τ(dρ₁ X * dρ₁ Y)` has `∫_{S³} Φ^* ω_f = -4cπ²`, where `S³` carries the outward-normal
-orientation of the standard orientation of `ℝ⁴`. -/
+represents the unit quaternions, `ρ(Φ(x)) = j(x)`, then the Cartan form of
+`f(X, Y) = τ(dρ₁ X * dρ₁ Y)` has `∫_{S³} Φ^* ω_f = -4 τ(1) π²`, where `S³` carries the
+outward-normal orientation of the standard orientation of `ℝ⁴`. -/
 theorem integralTopForm_mpullback_cartanForm_sphere :
     integralTopForm (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.orientation.sphereOrientation
         (SmoothForm.mpullback Φ hΦ
           (cartanForm (k := 1) β (traceInvariantPolynomial (I := I) ρ τ hτ 2))).val =
-      -(4 * c * Real.pi ^ 2) := by
-  rw [mpullback_cartanForm_eq_smul_sphereVolumeForm hβ hρ hτ hj hΦ hρΦ, Submodule.coe_smul,
+      -(4 * τ 1 * Real.pi ^ 2) := by
+  rw [mpullback_cartanForm_eq_smul_sphereVolumeForm hβ hρ hτ hΦ hρΦ, Submodule.coe_smul,
     integralTopForm_smul, Orientation.integralTopForm_sphereOrientation_sphereVolumeForm,
     roundSphereVolume_three]
   ring
