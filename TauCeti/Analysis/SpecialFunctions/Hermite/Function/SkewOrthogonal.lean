@@ -42,6 +42,8 @@ to this family is a Pfaffian projection kernel of rank `2m`. Since `φ'₂ₖ` i
 * `TauCeti.isPfaffianProjectionKernel_skewHermiteKernel`: the kernel is a Pfaffian projection
   kernel.
 * `TauCeti.skewHermiteKernel_apply_zero_one` and its companions: the entries of the kernel.
+* `TauCeti.skewHermiteKernel_apply_one_one_eq_integral`: the lower right entry is a primitive of the
+  upper right one, minus `sign(x - y) / 2`.
 * `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq`: its Pfaffian at `2m` points.
 
 ## References
@@ -156,6 +158,12 @@ theorem skewHermiteKernel_def (c : ℝ) (m : ℕ) : skewHermiteKernel c m =
         ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x])
       fun x y ↦ (SignType.sign (x - y) : ℝ) / 2 :=
   (rfl)
+
+/-- The kernel of the skew-orthogonal Hermite functions is skew: `K(y, x)ᵀ = -K(x, y)`. -/
+theorem skewHermiteKernel_transpose (c : ℝ) (m : ℕ) (x y : ℝ) :
+    (skewHermiteKernel c m y x)ᵀ = -skewHermiteKernel c m x y := by
+  rw [skewHermiteKernel_def]
+  exact correctedPairKernel_transpose (Matrix.J_transpose (Fin m) ℝ) sign_sub_div_two_swap _ x y
 
 /-- **The kernel of the skew-orthogonal Hermite functions is a Pfaffian projection kernel**, of
 rank `2m`. -/
@@ -349,8 +357,35 @@ theorem skewHermiteKernel_apply_one_one (c : ℝ) (m : ℕ) (x y : ℝ) :
 right one with the variables exchanged. -/
 theorem skewHermiteKernel_apply_one_zero (c : ℝ) (m : ℕ) (x y : ℝ) :
     skewHermiteKernel c m x y 1 0 = -skewHermiteKernel c m y x 0 1 := by
-  rw [skewHermiteKernel_def]
-  exact congrFun₂ (correctedPairKernel_transpose (Matrix.J_transpose (Fin m) ℝ)
-    sign_sub_div_two_swap _ y x) 0 1
+  exact congrFun₂ (skewHermiteKernel_transpose c m y x) 0 1
+
+/-- **The lower right entry of the skew-orthogonal Hermite kernel is a primitive of the upper right
+one**, apart from its jump on the diagonal: `K(x, y)₁₁ = ∫_y^x K(t, y)₀₁ dt - sign(x - y) / 2`. -/
+theorem skewHermiteKernel_apply_one_one_eq_integral (c : ℝ) (m : ℕ) (x y : ℝ) :
+    skewHermiteKernel c m x y 1 1 =
+      (∫ t in y..x, skewHermiteKernel c m t y 0 1) - (SignType.sign (x - y) : ℝ) / 2 := by
+  -- on the diagonal the entry vanishes, by skewness
+  have h0 : skewHermiteKernel c m y y 1 1 = 0 :=
+    self_eq_neg.1 (congrFun₂ (skewHermiteKernel_transpose c m y y) 1 1)
+  have hincr (k : ℕ) (a : ℝ) : ∫ t in y..x, dilatedHermiteFunction c k t * a =
+      meanPrimitive (dilatedHermiteFunction c k) x * a -
+        meanPrimitive (dilatedHermiteFunction c k) y * a := by
+    rw [intervalIntegral.integral_mul_const,
+      ← (integrable_dilatedHermiteFunction c k).meanPrimitive_sub_meanPrimitive, sub_mul]
+  rw [skewHermiteKernel_apply_one_one, sub_self, sign_zero, SignType.coe_zero, zero_div,
+    sub_zero] at h0
+  have h01 (t : ℝ) : skewHermiteKernel c m t y 0 1 =
+      ∑ k ∈ range (2 * m), dilatedHermiteFunction c k t * dilatedHermiteFunction c k y +
+        dilatedHermiteFunction c (2 * m - 1) t *
+          (c * √m * meanPrimitive (dilatedHermiteFunction c (2 * m)) y) := by
+    rw [skewHermiteKernel_apply_zero_one]
+    ring
+  simp only [h01]
+  rw [skewHermiteKernel_apply_one_one, intervalIntegral.integral_add
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _),
+    intervalIntegral.integral_finsetSum fun k _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _]
+  simp only [hincr, sum_sub_distrib]
+  linear_combination h0
 
 end TauCeti

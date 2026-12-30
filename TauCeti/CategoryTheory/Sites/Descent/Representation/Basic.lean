@@ -363,11 +363,7 @@ lemma associated_hom_ext {V : F.Representation G} {E : F.obj (.mk (op S))}
     {φ ψ : E ⟶ γ.associated.obj V}
     (h : ∀ i, (F.map (f i).op.toLoc).toFunctor.map φ ≫ (γ.associatedCompMapIso i).hom.app V =
       (F.map (f i).op.toLoc).toFunctor.map ψ ≫ (γ.associatedCompMapIso i).hom.app V) : φ = ψ :=
-  (F.toDescentData f).map_injective
-    (DescentData.hom_ext fun i ↦ by
-      rw [toDescentData_map_hom, toDescentData_map_hom]
-      -- `((F.toDescentData f).obj _).obj i` is the pullback along `f i` by definition.
-      exact (cancel_mono _).mp (h i))
+  ((F.faithful_toDescentData_iff f).1 inferInstance).map_injective fun i ↦ (cancel_mono _).mp (h i)
 
 /-- Over `q : Y ⟶ S` with maps to `X i₁` and `X i₂`, the two identifications of the pullback of the
 associated object with that of `V` differ by the action of the cocycle. -/

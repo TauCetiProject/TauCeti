@@ -283,6 +283,14 @@ theorem gaussHypergeometric_eq_ordinaryHypergeometric (a b : ℂ) {c z : ℂ}
   rw [gaussHypergeometric_def, regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c hz,
     Gamma_mul_regularizedGaussHGFun hc]
 
+/-- For admissible lower parameters the principal branch agrees with the Gauss series
+in a neighbourhood of each point of the open unit disk. -/
+theorem gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one (a b : ℂ) {c z : ℂ}
+    (hc : ∀ k : ℕ, c ≠ -k) (hz : ‖z‖ < 1) :
+    gaussHypergeometric a b c =ᶠ[𝓝 z] ₂F₁ a b c :=
+  (continuous_norm.continuousAt.eventually (gt_mem_nhds hz)).mono fun _ hw =>
+    gaussHypergeometric_eq_ordinaryHypergeometric a b hc hw
+
 /-- `F(a, b; c; 0) = 1` when `c ∉ {0, -1, -2, …}`. -/
 @[simp] theorem gaussHypergeometric_zero (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) :
     gaussHypergeometric a b c 0 = 1 := by
@@ -311,6 +319,15 @@ theorem _root_.Differentiable.regularizedGaussHypergeometric
       hz).differentiableAt.comp (f := fun s => (f s, g s, h s, z)) s (by fun_prop)
   · simp only [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz]
     fun_prop
+
+/-- The regularized Gauss function is continuous at `x` along parameters and an argument that are
+continuous at `x`, provided the argument lies in the cut plane at `x`. -/
+theorem _root_.ContinuousAt.regularizedGaussHypergeometric {X : Type*} [TopologicalSpace X]
+    {f g h w : X → ℂ} {x : X} (hf : ContinuousAt f x) (hg : ContinuousAt g x)
+    (hh : ContinuousAt h x) (hw : ContinuousAt w x) (hx : 1 - w x ∈ slitPlane) :
+    ContinuousAt (fun y => regularizedGaussHypergeometric (f y) (g y) (h y) (w y)) x :=
+  (analyticAt_regularizedGaussHypergeometric (x := (f x, g x, h x, w x)) hx).continuousAt.comp
+    (f := fun y => (f y, g y, h y, w y)) (hf.prodMk (hg.prodMk (hh.prodMk hw)))
 
 /-- **Joint holomorphy** on `ℂ³` times the cut plane. -/
 theorem differentiableOn_regularizedGaussHypergeometric :

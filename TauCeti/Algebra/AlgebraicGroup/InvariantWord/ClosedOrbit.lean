@@ -39,9 +39,11 @@ fixes the values at `δ`, so it fixes `c`, and `c σ = c 1 = 1`. So `σ` is in t
 Finitely many invariants are sufficient, and they do not depend on `σ`.
 
 A tuple with the condition on gauge transformations always exists, by
-`TauCeti.CrossedCocycle.exists_fin_forall_smul_eq`. The condition remains true if the tuple
-becomes longer. So there is a tuple with both conditions if each tuple is a part of a tuple with a
-closed orbit (`TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_forall_smul_eq`).
+`TauCeti.crossedCocycleFunctor.exists_finset_determinesStabilizer` and
+`TauCeti.crossedCocycleFunctor.DeterminesStabilizer.smul_eq`. The condition remains true if the
+tuple becomes longer. So there is a tuple with both conditions if each tuple is a part of a tuple
+with a closed orbit
+(`TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_determinesStabilizer`).
 
 ## Main results
 

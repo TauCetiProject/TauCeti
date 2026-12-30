@@ -12,6 +12,10 @@ public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Geometry.Euclidean.Volume.Basic
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
+import Mathlib.Analysis.Convex.Between
+import Mathlib.Analysis.Normed.Affine.Convex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -19,6 +23,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Geometry.Euclidean.Altitude
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import TauCeti.LinearAlgebra.AffineSpace.Basis
@@ -341,6 +346,18 @@ theorem dist_le_cellDiam {x y : P} (hx : x ∈ K.closedInterior) (hy : y ∈ K.c
     dist x y ≤ K.cellDiam :=
   K.cellDiam_def ▸ dist_le_diam_of_mem K.isCompact_closedInterior.isBounded hx hy
 
+/-- The diameter of a segment is the distance between its vertices. -/
+@[simp]
+theorem cellDiam_eq_dist (K : Simplex ℝ P 1) :
+    K.cellDiam = dist (K.points 0) (K.points 1) := by
+  refine le_antisymm ?_ (K.dist_le_cellDiam (K.point_mem_closedInterior _)
+    (K.point_mem_closedInterior _))
+  rw [cellDiam_def, closedInterior_eq_affineSegment, affineSegment]
+  apply diam_le_of_forall_dist_le dist_nonneg
+  rintro _ ⟨s, hs, rfl⟩ _ ⟨t, ht, rfl⟩
+  rw [dist_lineMap_lineMap]
+  exact mul_le_of_le_one_left dist_nonneg (Real.dist_le_of_mem_Icc_01 hs ht)
+
 /-- The open cell lies in the closed simplex. -/
 theorem cellOpen_subset_closedInterior : (K.cellOpen : Set P) ⊆ K.closedInterior := by
   rw [coe_cellOpen]
@@ -372,6 +389,12 @@ noncomputable def cellInball : ℝ :=
 theorem cellInball_def : K.cellInball = 2 * K.inradius :=
   (rfl)
 
+/-- The inscribed ball of a segment has diameter equal to its length. -/
+@[simp]
+theorem cellInball_eq_dist (K : Simplex ℝ P 1) :
+    K.cellInball = dist (K.points 0) (K.points 1) := by
+  rw [cellInball_def, two_mul_inradius_eq_dist]
+
 /-- The inscribed ball of a simplex of positive dimension has positive diameter: `0 < ρ_K`. -/
 theorem cellInball_pos : 0 < K.cellInball :=
   K.cellInball_def ▸ mul_pos two_pos K.inradius_pos
@@ -380,6 +403,17 @@ theorem cellInball_pos : 0 < K.cellInball :=
 theorem cellInball_le_cellDiam : K.cellInball ≤ K.cellDiam := by
   rw [cellInball_def, cellDiam_def]
   exact K.two_mul_inradius_le_diam_closedInterior
+
+/-- Every segment has shape ratio one. -/
+theorem cellDiam_eq_cellInball (K : Simplex ℝ P 1) : K.cellDiam = K.cellInball := by
+  refine le_antisymm ?_ K.cellInball_le_cellDiam
+  rw [cellDiam_def, cellInball_def, two_mul_inradius_eq_dist, closedInterior_eq_affineSegment]
+  apply diam_le_of_forall_dist_le dist_nonneg
+  intro x hx y hy
+  -- Membership in the affine segment is weak betweenness of its endpoints.
+  have h (z : P) (hz : Wbtw ℝ (K.points 0) z (K.points 1)) := hz.dist_add_dist
+  linarith only [h x hx, h y hy, dist_triangle_right x y (K.points 1),
+    dist_triangle_left x y (K.points 0)]
 
 /-- A shape constant of a simplex is at least one: `h_K ≤ σ ρ_K` implies `1 ≤ σ`. -/
 theorem one_le_of_cellDiam_le_mul_cellInball {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) :
@@ -541,6 +575,28 @@ theorem memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V P F : 
     MemLp f p (μHE[n].restrict K.closedInterior) := by
   rw [euclideanHausdorffMeasure_def, restrict_smul]
   exact (K.memLp_hausdorffMeasure_of_continuousOn_closedInterior hf p).smul_measure_nnreal
+
+/-- A closed `n`-simplex in a real normed affine space has finite normalized `n`-dimensional
+Euclidean Hausdorff measure. -/
+theorem euclideanHausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+    (K : Simplex ℝ P n) : μHE[n] K.closedInterior < ∞ :=
+  euclideanHausdorffMeasure_lt_top_iff.2 (K.hausdorffMeasure_closedInterior_lt_top le_rfl)
+
+/-- The `n`-dimensional measure of a closed `n`-simplex is at most its diameter times the
+`(n - 1)`-dimensional measure of any of its facets. -/
+theorem euclideanHausdorffMeasure_real_closedInterior_le_cellDiam_mul [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P]
+    [BorelSpace P] [NeZero n] (K : Simplex ℝ P n) (i : Fin (n + 1)) :
+    μHE[n].real K.closedInterior ≤
+      K.cellDiam * μHE[n - 1].real (K.faceOpposite i).closedInterior := by
+  obtain ⟨j, hj⟩ := exists_ne i
+  have hh : K.height i ≤ K.cellDiam := (K.height_le_dist hj.symm).trans
+    (K.dist_le_cellDiam (K.point_mem_closedInterior _) (K.point_mem_closedInterior _))
+  rw [← K.volume_eq_euclideanHausdorffMeasure_real_closedInterior, K.volume_eq i,
+    volume_eq_euclideanHausdorffMeasure_real_closedInterior]
+  exact mul_le_mul_of_nonneg_right ((mul_le_of_le_one_left (K.height_pos i).le
+    n.cast_inv_le_one).trans hh) measureReal_nonneg
 
 /-- A function continuous on a closed simplex is integrable on it for normalized Euclidean
 Hausdorff measure in the dimension of the simplex. -/
