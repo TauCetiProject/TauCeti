@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Regularity under almost everywhere continuous maps, finite sums and absolute continuity
@@ -50,6 +51,8 @@ measures given only through a domination bound, such as the variation of a sum o
 
 * `MeasureTheory.Measure.InnerRegular.map_of_continuousOn`: pushforward of an inner regular
   measure along an almost everywhere measurable map continuous on a set of full measure.
+* `MeasureTheory.Measure.InnerRegular.of_map_of_isInducing`: a measure is inner regular if its
+  pushforward along a topologically inducing map is inner regular and carried by the range.
 * `MeasureTheory.Measure.AbsolutelyContinuous.innerRegularWRT`: transfer of inner regularity with
   respect to measurable approximating sets.
 * `MeasureTheory.Measure.AbsolutelyContinuous.outerRegular`,
@@ -125,6 +128,35 @@ protected theorem InnerRegular.map_of_continuousOn [TopologicalSpace α] {β : T
       ⟨hK, (hKu.trans hut).trans inter_subset_right⟩, hrK⟩
   exact ⟨hreg.map hf (fun _ ht ↦ hf.nullMeasurableSet_preimage ht)
     (fun _ hK ↦ hK.1.image_of_continuousOn (hcont.mono hK.2)) (fun _ ht ↦ ht)⟩
+
+/-- Inner regularity is reflected by a topologically inducing map `f` between Borel spaces whose
+range has full measure for the pushforward. The range of `f` need not be measurable. -/
+protected theorem InnerRegular.of_map_of_isInducing [TopologicalSpace α] [BorelSpace α]
+    {β : Type*} [MeasurableSpace β] [TopologicalSpace β] [BorelSpace β] {f : α → β}
+    (hf : Topology.IsInducing f) [(μ.map f).InnerRegular] (h : ∀ᵐ y ∂μ.map f, y ∈ range f) :
+    μ.InnerRegular where
+  innerRegular U hU r hr := by
+    have hmeas : Measurable f := hf.continuous.measurable
+    have hpre {s : Set α} (hs : MeasurableSet s) : ∃ t, MeasurableSet t ∧ f ⁻¹' t = s := by
+      rwa [BorelSpace.measurable_eq (X := α), ← hf.comap_borel,
+        ← BorelSpace.measurable_eq (X := β), MeasurableSpace.measurableSet_comap] at hs
+    obtain ⟨C, hC, rfl⟩ := hpre hU
+    -- Remove from `C` a measurable null set containing the complement of the range.
+    let N : Set β := toMeasurable (μ.map f) (range f)ᶜ
+    have hN : μ.map f N = 0 := (measure_toMeasurable _).trans (mem_ae_iff.1 h)
+    rw [← map_apply hmeas hC, ← measure_sdiff_null hN] at hr
+    obtain ⟨K, hKC, hK, hrK⟩ :=
+      (hC.diff (measurableSet_toMeasurable _ _)).exists_lt_isCompact hr
+    have hKrange : K ⊆ range f := fun y hy ↦ not_not.1 fun hy' ↦
+      (hKC hy).2 (subset_toMeasurable _ _ hy')
+    refine ⟨f ⁻¹' K, preimage_mono (hKC.trans sdiff_subset), hf.isCompact_preimage' hK hKrange,
+      hrK.trans_le ?_⟩
+    -- `K` need not be measurable, so compare it with a measurable cover of `f ⁻¹' K`.
+    obtain ⟨D, hD, hDK⟩ := hpre (measurableSet_toMeasurable μ (f ⁻¹' K))
+    calc μ.map f K ≤ μ.map f D := measure_mono fun y hy ↦ by
+          obtain ⟨x, rfl⟩ := hKrange hy
+          exact hDK.symm.subset (subset_toMeasurable _ _ hy)
+      _ = μ (f ⁻¹' K) := by rw [map_apply hmeas hD, hDK, measure_toMeasurable]
 
 /-- If two measures are inner regular for a property `p` of sets stable under binary unions, then
 so is their sum. The proof is adapted from Mathlib's `InnerRegular (μ + ν)` instance. -/
