@@ -64,7 +64,7 @@ namespace TauCeti.ContinuousW1p
 
 open WeakDerivStep
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
   {Ω : Opens E} [CompactSpace (closure (Ω : Set E))] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -77,8 +77,8 @@ coefficients `c` and pairing `B`, from `P × (W^{1,p}(Ω, F) ∩ C⁰(closure Ω
 `x ↦ c (a, u x)` is not continuous on the closure of `Ω`, the value is `0`. -/
 def quasilinear (B : W →L[ℝ] (E →L[ℝ] F) →L[ℝ] G) (c : P × F → W)
     (q : P × ContinuousW1p μ Ω p F) : Lp G p (μ.restrict (Ω : Set E)) :=
-  B.closureToLpHolderL μ p (ContinuousMap.mkD (fun x ↦ c (q.1, prev _ q.2 x)) 0)
-    (weakFDeriv _ q.2)
+  B.extendZeroHolderL measurableSet_closure.nullMeasurableSet p
+    (ContinuousMap.mkD (fun x ↦ c (q.1, prev _ q.2 x)) 0) (weakFDeriv _ q.2)
 
 variable (B : W →L[ℝ] (E →L[ℝ] F) →L[ℝ] G) {c : P × F → W} {O : Set (P × F)}
   {q : P × ContinuousW1p μ Ω p F}
@@ -90,8 +90,9 @@ theorem coeFn_quasilinear (hc : ContinuousOn c O) (hq : ∀ x, (q.1, prev _ q.2 
       B (c (q.1, (prev _ q.2).extendZero x)) (weakFDeriv _ q.2 x) := by
   have hcont : Continuous fun x ↦ c (q.1, prev _ q.2 x) :=
     hc.comp_continuous (continuous_const.prodMk (prev _ q.2).continuous) hq
-  filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet, B.coeFn_closureToLpHolderL μ p
-    (ContinuousMap.mkD (fun x ↦ c (q.1, prev _ q.2 x)) 0) (weakFDeriv _ q.2)] with x hx h
+  filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet, B.coeFn_extendZeroHolderL
+    measurableSet_closure.nullMeasurableSet p (ContinuousMap.mkD (fun x ↦ c (q.1, prev _ q.2 x)) 0)
+    (weakFDeriv _ q.2)] with x hx h
   rw [quasilinear, h, extendZero_of_mem _ (subset_closure hx),
     extendZero_of_mem _ (subset_closure hx), ContinuousMap.mkD_apply_of_continuous hcont]
 
@@ -113,7 +114,8 @@ private theorem paramGraphL_apply (q : P × ContinuousW1p μ Ω p F) (x : closur
 with the weak derivative. -/
 private theorem quasilinear_eq (B : W →L[ℝ] (E →L[ℝ] F) →L[ℝ] G) (c : P × F → W) :
     quasilinear (μ := μ) (Ω := Ω) (p := p) B c = fun q ↦
-      B.closureToLpHolderL (Ω := Ω) μ p (ContinuousMap.mkD (fun x ↦ c (paramGraphL q x)) 0)
+      B.extendZeroHolderL measurableSet_closure.nullMeasurableSet p
+        (ContinuousMap.mkD (fun x ↦ c (paramGraphL q x)) 0)
         (weakFDerivL (closureToLp μ p ℝ) q.2) := by
   funext q
   simp only [quasilinear, paramGraphL_apply, weakFDerivL_apply]
@@ -136,7 +138,8 @@ theorem contDiffAt_quasilinear (n : ℕ∞) (hO : IsOpen O) (hc : ContDiffOn ℝ
   have hcoeff := (ContinuousMap.contDiffAt_mkD_comp n hO hc hq 0).comp q
     (paramGraphL (P := P) (F := F) (μ := μ) (Ω := Ω) (p := p)).contDiff.contDiffAt
   rw [quasilinear_eq]
-  exact (B.closureToLpHolderL (Ω := Ω) μ p).isBoundedBilinearMap.contDiff.contDiffAt.comp q
+  exact (B.extendZeroHolderL (s := closure (Ω : Set E)) (μ := μ.restrict (Ω : Set E))
+    measurableSet_closure.nullMeasurableSet p).isBoundedBilinearMap.contDiff.contDiffAt.comp q
     (hcoeff.prodMk
       ((weakFDerivL (closureToLp μ p ℝ (Ω := Ω) (F := F))).contDiff.contDiffAt.comp q
         contDiffAt_snd))
@@ -156,7 +159,8 @@ theorem coeFn_fderiv_quasilinear (hO : IsOpen O) (hc : ContDiffOn ℝ 1 c O)
       B (c (q.1, (prev _ q.2).extendZero x)) (weakFDeriv _ r.2 x) +
         B (fderiv ℝ c (q.1, (prev _ q.2).extendZero x) (r.1, (prev _ r.2).extendZero x))
           (weakFDeriv _ q.2 x) := by
-  let T := B.closureToLpHolderL (Ω := Ω) μ p
+  let T := B.extendZeroHolderL (s := closure (Ω : Set E)) (μ := μ.restrict (Ω : Set E))
+    measurableSet_closure.nullMeasurableSet p
   let D := weakFDerivL (closureToLp μ p ℝ (Ω := Ω) (F := F))
   let Θ : C(closure (Ω : Set E), P × F) → C(closure (Ω : Set E), W) :=
     fun g ↦ ContinuousMap.mkD (fun x ↦ c (g x)) 0
@@ -173,10 +177,11 @@ theorem coeFn_fderiv_quasilinear (hO : IsOpen O) (hc : ContDiffOn ℝ 1 c O)
     ContinuousLinearMap.precompR_apply, ContinuousLinearMap.precompL_apply]
   refine (Lp.coeFn_add _ _).trans ?_
   filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet,
-    B.coeFn_closureToLpHolderL μ p (Θ (paramGraphL q)) (D r.2),
-    B.coeFn_closureToLpHolderL μ p (ContinuousMap.applyContinuousLinearMap
-      ⟨fun x ↦ fderiv ℝ c (paramGraphL q x), (hc.continuousOn_fderiv_of_isOpen hO
-        le_rfl).comp_continuous (paramGraphL q).continuous hq'⟩ (paramGraphL r)) (D q.2)]
+    B.coeFn_extendZeroHolderL measurableSet_closure.nullMeasurableSet p (Θ (paramGraphL q)) (D r.2),
+    B.coeFn_extendZeroHolderL measurableSet_closure.nullMeasurableSet p
+      (ContinuousMap.applyContinuousLinearMap ⟨fun x ↦ fderiv ℝ c (paramGraphL q x),
+        (hc.continuousOn_fderiv_of_isOpen hO le_rfl).comp_continuous (paramGraphL q).continuous
+          hq'⟩ (paramGraphL r)) (D q.2)]
     with x hx h₁ h₂
   have hx' := subset_closure hx
   refine (congrArg₂ (· + ·) h₁ h₂).trans ?_

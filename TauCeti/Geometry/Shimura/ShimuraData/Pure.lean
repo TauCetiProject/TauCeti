@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHodge
 public import TauCeti.Geometry.Shimura.ShimuraData.ConjugacyClass
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
@@ -22,7 +23,8 @@ conjugacy class of algebraic homomorphisms from the Deligne torus satisfying SV1
 We use the represented quotient by the scheme-theoretic center to test the Cartan and
 rational nontriviality conditions. Morphisms are rational group homomorphisms preserving
 the marked conjugacy class, and their maps on points are given by composition. The rational points
-of the group act on the conjugacy class by conjugation through `G(ℚ) → G(ℝ)`.
+of the group act on the conjugacy class by conjugation through `G(ℚ) → G(ℝ)`, and the central ones
+act trivially.
 
 See J. S. Milne, *Introduction to Shimura Varieties*, Definitions 5.5 and 5.15.
 -/
@@ -39,10 +41,11 @@ local notation "S₀" => CommHopfAlgCat.of ℝ DeligneTorus.S
 
 variable {A : CommHopfAlgCat.{0} ℚ}
 
-/-- The conjugation action on homomorphisms into a real scalar extension. This local instance
-lets instance search find the existing action when the point type reduces to a tensor product. -/
-noncomputable local instance {B : CommHopfAlgCat ℝ} :
-    MulAction (HopfAlgebra.points (R := ℝ) (H := ℝ ⊗[ℚ] A) (CommAlgCat.of ℝ ℝ))
+/-- The conjugation action on homomorphisms into a real scalar extension. This instance lets
+instance search find the existing action when the point type reduces to a tensor product. It is
+scoped to `TauCeti.Shimura`, where statements about conjugates of such homomorphisms use it. -/
+scoped instance instMulActionBaseChangeHom {B : CommHopfAlgCat ℝ} :
+    MulAction (WithConv (CommHopfAlgCat.baseChange (K := ℝ) A →ₐ[ℝ] ℝ))
       (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
   CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
 
@@ -319,6 +322,13 @@ instance : MulAction D.RationalPoints D.Point :=
 theorem rational_smul_def (γ : D.RationalPoints) (x : D.Point) :
     γ • x = AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ γ • x :=
   (rfl)
+
+/-- **Central rational points act trivially** on the conjugacy class of a datum. -/
+theorem smul_of_isCentralPoint {γ : D.RationalPoints} (hγ : HopfAlgebra.IsCentralPoint γ)
+    (x : D.Point) : γ • x = x := by
+  apply Subtype.ext
+  rw [rational_smul_def, MulAction.orbitRel.Quotient.orbit.coe_smul]
+  exact (hγ.pointsBaseChange ℝ).smul_hom x.val
 
 /-- The homomorphism `G(ℚ) → G'(ℚ)` induced by a morphism `(G, X) ⟶ (G', X')` of pure Shimura
 data. -/

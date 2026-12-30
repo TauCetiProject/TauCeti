@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Ideal
+public import TauCeti.RingTheory.Etale.Deformation.Constructions
 public import TauCeti.RingTheory.Etale.Deformation.Rigidity
 public import TauCeti.RingTheory.Henselian.Ideal
 
@@ -23,24 +24,11 @@ deformations over it are rigid.
 
 public section
 
-open scoped TensorProduct
-
 namespace TauCeti.Examples.EtaleDeformationRigidity
 
 section NotNil
 
 open Polynomial
-
-/-- If `s` is a unit modulo `I`, the reduction of `B[1 / s]` modulo `I` is `B ⧸ I`. -/
-noncomputable def awayMarking {B : Type*} [CommRing B] (I : Ideal B) (s : B)
-    (hs : IsUnit (Ideal.Quotient.mk I s)) :
-    (B ⧸ I) ⊗[B] Localization.Away s ≃ₐ[B ⧸ I] B ⧸ I :=
-  AlgEquiv.ofAlgHom
-    (Algebra.TensorProduct.lift (AlgHom.id (B ⧸ I) (B ⧸ I))
-      (IsLocalization.Away.liftAlgHom s (f := Algebra.ofId B (B ⧸ I)) hs) fun _ _ ↦ .all _ _)
-    (Algebra.ofId _ _) (Subsingleton.elim _ _)
-    (Algebra.TensorProduct.ext (Subsingleton.elim _ _)
-      (IsLocalization.algHom_ext (Submonoid.powers s) (Subsingleton.elim _ _)))
 
 /-- `ℤ[X][1 / (1 - X)]` is not isomorphic to `ℤ[X]` as a `ℤ[X]`-algebra, since `1 - X` is not a
 unit of `ℤ[X]`. -/
@@ -56,14 +44,13 @@ theorem isEmpty_algEquiv : IsEmpty (Localization.Away (1 - X : ℤ[X]) ≃ₐ[�
 -- not isomorphic: rigidity fails over the ideal `(X)`, whose element `X` is not nilpotent.
 example : ∃ L M : EtaleDeformation.{0, 0, 0} (Ideal.span {(X : ℤ[X])})
     (ℤ[X] ⧸ Ideal.span {(X : ℤ[X])}), IsEmpty (M.carrier ≃ₐ[ℤ[X]] L.carrier) := by
-  have := Algebra.Etale.of_isLocalizationAway (A := Localization.Away (1 - X : ℤ[X]))
-    (1 - X : ℤ[X])
   have hs : IsUnit (Ideal.Quotient.mk (Ideal.span {(X : ℤ[X])}) (1 - X)) := by
     rw [map_sub, map_one, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self X),
       sub_zero]
     exact isUnit_one
-  exact ⟨⟨ℤ[X], Algebra.TensorProduct.rid _ _ _⟩,
-    ⟨Localization.Away (1 - X : ℤ[X]), awayMarking _ _ hs⟩, isEmpty_algEquiv⟩
+  have := IsLocalization.away_of_isUnit_of_bijective (ℤ[X] ⧸ Ideal.span {(X : ℤ[X])}) hs
+    Function.bijective_id
+  exact ⟨.unit _, .away (1 - X) (Localization.Away (1 - X : ℤ[X])) _, isEmpty_algEquiv⟩
 
 end NotNil
 
