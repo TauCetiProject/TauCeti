@@ -171,16 +171,16 @@ theorem norm_fderiv_eq_neg_fderiv_of_antitone_norm {v : E → ℝ}
   by_cases hd : DifferentiableAt ℝ v x
   swap
   · simp [fderiv_zero_of_not_differentiableAt hd]
-  have hx0 : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  set ω : E := ‖x‖⁻¹ • x
-  have hω : ‖ω‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hx0]
+  change ‖fderiv ℝ v x‖ = -fderiv ℝ v x (NormedSpace.normalize x)
+  set ω : E := NormedSpace.normalize x with hωx
+  have hω : ‖ω‖ = 1 := NormedSpace.norm_normalize hx
   -- Moving outwards along the ray increases the norm at least as fast as any other motion.
   have key (w : E) : ‖w‖ * fderiv ℝ v x ω ≤ fderiv ℝ v x w := by
     have hline (z : E) : HasDerivAt (fun t : ℝ ↦ v (x + t • z)) (fderiv ℝ v x z) 0 :=
       hd.hasFDerivAt.hasLineDerivAt z
     have hnorm {t : ℝ} (ht : 0 ≤ t) : ‖x + t • w‖ ≤ ‖x + t • (‖w‖ • ω)‖ := by
       have hray : x + t • (‖w‖ • ω) = (‖x‖ + t * ‖w‖) • ω := by
-        rw [add_smul, mul_smul, smul_inv_smul₀ hx0]
+        rw [add_smul, mul_smul, hωx, NormedSpace.norm_smul_normalize]
       rw [hray, norm_smul, hω, mul_one, Real.norm_of_nonneg (by positivity)]
       simpa [norm_smul, abs_of_nonneg ht] using norm_add_le x (t • w)
     have hmin : IsMinOn (fun t : ℝ ↦ v (x + t • w) - v (x + t • (‖w‖ • ω))) (Set.Ici 0) 0 :=

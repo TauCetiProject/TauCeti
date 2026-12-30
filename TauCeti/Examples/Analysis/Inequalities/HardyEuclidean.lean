@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Analysis.Inequalities.Hardy.Euclidean.Basic
 import TauCeti.Analysis.Inequalities.Hardy.Euclidean.Equality
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Integral.HaarToSphere.FinThree
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.RayBound
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Hardy's inequality with power weights: its hypotheses, and an explicit function
@@ -25,17 +23,19 @@ inequality with power weights (`TauCeti.hardy_fderiv_rpow_weight_le`) is
 
 `∫ ‖u‖^p ‖x‖^(s - p) ≤ (p / |n + s - p|)^p ∫ ‖Du‖^p ‖x‖^s`,
 
-for compactly supported `u` when `1 ≤ p < n + s`, and for `u` with `u 0 = 0` when `p > n + s`. For
-nonzero compactly supported `u` and `p > 1` it is strict (`TauCeti.hardy_fderiv_rpow_weight_lt`).
+for `p ≥ 1` and `u` compactly supported when `p < n + s`, or with `u 0 = 0` when `p > n + s`. If
+`p > 1` and `n ≥ 1` it is strict for nonzero compactly supported `u`, which for `p > n + s` must
+also vanish near the origin (`TauCeti.hardy_fderiv_rpow_weight_lt`).
 
-* **The hypotheses on `u`.** For a nonzero constant the left side is infinite and the right side is
-  zero, so for `p < n + s` compact support is needed. For `p > n + s` a bump function that is
-  constant near the origin has an infinite left side and a finite right side, so `u 0 = 0` is
-  needed.
-* **The hypotheses for strictness.** For `u(x) = (1 - ‖x‖²)₊³` and `p = 1` the two sides are equal.
-  In dimension zero both sides can vanish. On the line, for `p = 2` and `s = 0`, both sides are
-  infinite for a function that vanishes near the origin and is equal to `x` for large `|x|`, so
-  compact support is needed for the strict inequality when `p > n + s` as well.
+* **The hypotheses on `u`.** Let `n ≥ 1`. For a nonzero constant the left side is infinite and the
+  right side is zero, so for `p < n + s` compact support is needed. For `p > n + s` a bump function
+  that is constant near the origin has an infinite left side and a finite right side, so `u 0 = 0`
+  is needed.
+* **The hypotheses for strictness.** On an inner product space with `n + s > 1`, the two sides are
+  equal for `u(x) = (1 - ‖x‖²)₊³` and `p = 1`. In dimension zero both sides can vanish. On the line,
+  for `p = 2` and `s = 0`, both sides are infinite for a function that vanishes near the origin and
+  is equal to `x` for large `|x|`, so compact support is needed for the strict inequality when
+  `p > n + s` as well.
 * **Explicit integrals.** For `u(x) = (1 - ‖x‖²)₊³` in `ℝ³`, `∫ u² / ‖x‖² = 4096 π / 3003` and
   `∫ ‖Du‖² = 6144 π / 5005`. Their quotient is `10 / 9`, below the constant `4` of the case `p = 2`,
   `s = 0`. For `p = 1` and `s = 0` both sides are `π / 2`.
@@ -56,8 +56,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### The hypotheses on the function -/
 
-/-- For a nonzero constant function the left side of Hardy's inequality is infinite and the right
-side is zero. -/
+/-- In dimension `n ≥ 1`, for a nonzero constant function the left side of Hardy's inequality is
+infinite and the right side is zero. -/
 example [Nontrivial E] {p : ℝ} (hp : 0 < p) (s : ℝ) {c : F} (hc : c ≠ 0) :
     ∫⁻ x : E, ‖c‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ (s - p)) ∂μ = ⊤ ∧
       ∫⁻ x : E, ‖fderiv ℝ (fun _ : E ↦ c) x‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ s) ∂μ = 0 := by
@@ -65,18 +65,18 @@ example [Nontrivial E] {p : ℝ} (hp : 0 < p) (s : ℝ) {c : F} (hc : c ≠ 0) :
   swap
   · rw [← ofReal_norm, fderiv_const_apply, norm_zero, ENNReal.ofReal_zero,
       ENNReal.zero_rpow_of_pos hp, zero_mul]
-  have hσ : μ.toSphere univ ≠ 0 := by
-    have := (NormedSpace.sphere_nonempty (x := (0 : E)) (r := 1)).2 zero_le_one
-    have := this.to_subtype
-    exact isOpen_univ.measure_ne_zero _ univ_nonempty
   have hcp : ‖c‖ₑ ^ p ≠ 0 := (ENNReal.rpow_pos (eNorm_pos.2 hc) eNorm_ne_top).ne'
-  rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi measurable_const]
-  simp_rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top),
-    lintegral_ofReal_rpow_Ioi, lintegral_const]
-  rw [ENNReal.top_mul hσ, ENNReal.mul_top hcp]
+  have htop : ∫⁻ x : E, ENNReal.ofReal (‖x‖ ^ (s - p)) ∂μ = ⊤ := by
+    by_contra h
+    refine μ.not_integrable_norm_sub_rpow (s - p) (0 : E) ?_
+    simpa only [sub_zero] using (lintegral_ofReal_ne_top_iff_integrable
+      (by fun_prop : Measurable fun x : E ↦ ‖x‖ ^ (s - p)).aestronglyMeasurable
+      (ae_of_all _ fun x ↦ by positivity)).1 h
+  rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top), htop,
+    ENNReal.mul_top hcp]
 
-/-- For `p > n + s` there is a smooth compactly supported function for which the left side of
-Hardy's inequality is infinite and the right side is finite. -/
+/-- In dimension `n ≥ 1`, for `p > n + s` there is a smooth compactly supported function for which
+the left side of Hardy's inequality is infinite and the right side is finite. -/
 example [Nontrivial E] {p s : ℝ} (hp : 0 < p) (hps : finrank ℝ E + s < p) :
     ∃ u : E → ℝ, ContDiff ℝ ∞ u ∧ HasCompactSupport u ∧
       ∫⁻ x, ‖u x‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ (s - p)) ∂μ = ⊤ ∧
@@ -84,7 +84,7 @@ example [Nontrivial E] {p s : ℝ} (hp : 0 < p) (hps : finrank ℝ E + s < p) :
   let u : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   have hu : ContDiff ℝ ∞ u := u.contDiff
   refine ⟨u, hu, u.hasCompactSupport, ?_, ?_⟩
-  · refine lintegral_enorm_rpow_mul_ofReal_norm_rpow_eq_top μ p
+  · refine μ.lintegral_enorm_rpow_mul_ofReal_norm_rpow_eq_top p
       (by linarith : s - p ≤ -(finrank ℝ E : ℝ)) hu.continuous.continuousAt ?_
     simp [u.eventuallyEq_one.eq_of_nhds]
   · have hu' : Continuous (fderiv ℝ u) := hu.continuous_fderiv (by simp)
@@ -153,6 +153,10 @@ def cap (x : E) : ℝ := max (1 - ‖x‖ ^ 2) 0 ^ 3
 
 theorem cap_def (x : E) : cap x = max (1 - ‖x‖ ^ 2) 0 ^ 3 := (rfl)
 
+@[simp]
+theorem cap_zero : cap (0 : E) = 1 := by simp [cap_def]
+
+@[simp]
 theorem cap_eq_zero {x : E} (hx : 1 ≤ ‖x‖) : cap x = 0 := by
   rw [cap_def, max_eq_right (by nlinarith), zero_pow three_ne_zero]
 
@@ -160,15 +164,15 @@ theorem cap_le_cap {x y : E} (h : ‖x‖ ≤ ‖y‖) : cap y ≤ cap x := by
   rw [cap_def, cap_def]
   gcongr
 
+theorem hasCompactSupport_cap [ProperSpace E] : HasCompactSupport (cap : E → ℝ) :=
+  .intro (isCompact_closedBall 0 1) fun x hx ↦
+    cap_eq_zero (le_of_lt (by simpa using hx))
+
 variable [InnerProductSpace ℝ E]
 
 theorem contDiff_cap : ContDiff ℝ 2 (cap : E → ℝ) :=
   (contDiff_max_zero_pow (m := 2) (n := 3) (by norm_num)).comp
     (contDiff_const.sub (contDiff_id.norm_sq ℝ))
-
-theorem hasCompactSupport_cap [FiniteDimensional ℝ E] : HasCompactSupport (cap : E → ℝ) :=
-  .intro (isCompact_closedBall 0 1) fun x hx ↦
-    cap_eq_zero (le_of_lt (by simpa using hx))
 
 theorem norm_fderiv_cap (x : E) :
     ‖fderiv ℝ cap x‖ = 6 * ‖x‖ * max (1 - ‖x‖ ^ 2) 0 ^ 2 := by
@@ -188,9 +192,10 @@ example [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measu
       ∫⁻ x : E, ‖cap x‖ₑ ^ (1 : ℝ) * ENNReal.ofReal (‖x‖ ^ (s - 1)) ∂μ =
         ENNReal.ofReal ((1 / |finrank ℝ E + s - 1|) ^ (1 : ℝ)) *
           ∫⁻ x : E, ‖fderiv ℝ cap x‖ₑ ^ (1 : ℝ) * ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
-  refine ⟨fun h ↦ by simpa [cap_def] using congrFun h 0, ?_⟩
+  refine ⟨fun h ↦ by simpa using congrFun h 0, ?_⟩
   simpa [abs_of_pos (sub_pos.2 hs)] using hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (μ := μ)
-    hs (contDiff_cap.of_le one_le_two) hasCompactSupport_cap fun _ _ ↦ cap_le_cap
+    hs (contDiff_cap.differentiable two_ne_zero) hasCompactSupport_cap.is_zero_at_infty
+    fun _ _ ↦ cap_le_cap
 
 end Cap
 
@@ -198,29 +203,11 @@ section Integrals
 
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
-/-- Integration in polar coordinates of a radial function on `ℝ³` that vanishes off the unit ball,
-where its product with `r²` is `q`. -/
-private theorem lintegral_comp_norm_eq {g : ℝ → ℝ≥0∞} (hg : Measurable g) {q : ℝ → ℝ}
-    (hq : Continuous q) (hq0 : ∀ r ∈ Ioc (0 : ℝ) 1, 0 ≤ q r)
-    (h : ∀ r ∈ Ioc (0 : ℝ) 1, ENNReal.ofReal (r ^ 2) * g r = ENNReal.ofReal (q r))
-    (h1 : ∀ r, 1 < r → g r = 0) :
-    ∫⁻ x : ℝ³, g ‖x‖ = ENNReal.ofReal (4 * π * ∫ r in (0 : ℝ)..1, q r) := by
-  have hsplit : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * g r =
-      ∫⁻ r in Ioc (0 : ℝ) 1, ENNReal.ofReal (q r) := by
-    rw [← Ioc_union_Ioi_eq_Ioi (zero_le_one' ℝ), lintegral_union measurableSet_Ioi
-        (Ioc_disjoint_Ioi le_rfl), setLIntegral_congr_fun measurableSet_Ioc h,
-      setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by rw [h1 r hr, mul_zero]]
-    simp
-  rw [lintegral_fun_norm_addHaar hg, finrank_euclideanSpace_fin,
-    EuclideanSpace.volume_ball_fin_three, hsplit,
-    ← ofReal_integral_eq_lintegral_ofReal hq.integrableOn_Ioc
-      (ae_restrict_of_forall_mem measurableSet_Ioc hq0),
-    ← intervalIntegral.integral_of_le zero_le_one, ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_pow zero_le_one, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  push_cast
-  ring
+/-- Inside the unit ball, `cap` is `(1 - r²)³` as an extended nonnegative real. -/
+private theorem enorm_max_pow_three {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) :
+    ‖max (1 - r ^ 2) 0 ^ 3‖ₑ = ENNReal.ofReal ((1 - r ^ 2) ^ 3) := by
+  have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
+  rw [max_eq_left h0, Real.eNorm_of_nonneg (by positivity)]
 
 /-- In `ℝ³`, `∫ u² / ‖x‖² = 4096 π / 3003` for `u(x) = (1 - ‖x‖²)₊³`. -/
 theorem lintegral_cap_sq_div_norm_sq :
@@ -233,21 +220,21 @@ theorem lintegral_cap_sq_div_norm_sq :
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow, intervalIntegral.integral_const]
     norm_num
-  have h := lintegral_comp_norm_eq
+  have h := lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
     (g := fun r ↦ ‖max (1 - r ^ 2) 0 ^ 3‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (r ^ ((0 : ℝ) - 2)))
-    (q := fun r ↦ (1 - r ^ 2) ^ 6) (by fun_prop) (by fun_prop) (fun r _ ↦ by positivity)
-    (fun r hr ↦ ?_) (fun r hr ↦ ?_)
+    (q := fun r ↦ (1 - r ^ 2) ^ 6) (by fun_prop) zero_le_one (fun r hr ↦ ?_)
+    (Continuous.intervalIntegrable (by fun_prop) _ _) (fun r _ ↦ by positivity) (fun r hr ↦ ?_)
   · simp only [cap_def]
     rw [h, hI]
     congr 1
     ring
-  · have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
-    rw [max_eq_left h0, Real.eNorm_of_nonneg (by positivity), ENNReal.rpow_two,
-      ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), zero_sub, Real.rpow_neg hr.1.le, Real.rpow_two]
-    congr 1
-    field_simp [hr.1.ne']
   · simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]
+  · have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
+    have hq : r ^ 2 * (((1 - r ^ 2) ^ 3) ^ 2 * r ^ ((0 : ℝ) - 2)) = (1 - r ^ 2) ^ 6 := by
+      rw [zero_sub, Real.rpow_neg hr.1.le, Real.rpow_two]
+      field_simp [hr.1.ne']
+    simp only [enorm_max_pow_three hr, ← hq]
+    simp (disch := positivity) only [ENNReal.rpow_two, ENNReal.ofReal_mul, ENNReal.ofReal_pow]
 
 /-- In `ℝ³`, `∫ ‖Du‖² = 6144 π / 5005` for `u(x) = (1 - ‖x‖²)₊³`. -/
 theorem lintegral_norm_fderiv_cap_sq :
@@ -260,21 +247,21 @@ theorem lintegral_norm_fderiv_cap_sq :
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow]
     norm_num
-  have h := lintegral_comp_norm_eq
+  have h := lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
     (g := fun r ↦ ENNReal.ofReal (6 * r * max (1 - r ^ 2) 0 ^ 2) ^ 2)
-    (q := fun r ↦ 36 * r ^ 4 * (1 - r ^ 2) ^ 4) (by fun_prop) (by fun_prop)
-    (fun r _ ↦ by positivity) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
+    (q := fun r ↦ 36 * r ^ 4 * (1 - r ^ 2) ^ 4) (by fun_prop) zero_le_one (fun r hr ↦ ?_)
+    (Continuous.intervalIntegrable (by fun_prop) _ _) (fun r _ ↦ by positivity) (fun r hr ↦ ?_)
   · simp only [Real.rpow_zero, ENNReal.ofReal_one, mul_one, ENNReal.rpow_two, ← ofReal_norm,
       norm_fderiv_cap]
     rw [h, hI]
     congr 1
     ring
+  · simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]
   · have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
     have hr0 := hr.1.le
-    rw [max_eq_left h0, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    ring
-  · simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]
+    have hq : r ^ 2 * (6 * r * (1 - r ^ 2) ^ 2) ^ 2 = 36 * r ^ 4 * (1 - r ^ 2) ^ 4 := by ring
+    simp only [max_eq_left h0, ← hq]
+    simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_pow]
 
 /-- In `ℝ³`, for `p = 2`, `s = 0` and `u(x) = (1 - ‖x‖²)₊³`, the quotient `10 / 9` of the two
 integrals in Hardy's inequality is smaller than the constant `(p / |n + s - p|)^p = 4`. -/
@@ -299,23 +286,24 @@ theorem lintegral_cap_div_norm :
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow]
     norm_num
-  have h := lintegral_comp_norm_eq
+  have h := lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
     (g := fun r ↦ ‖max (1 - r ^ 2) 0 ^ 3‖ₑ * ENNReal.ofReal (r ^ ((0 : ℝ) - 1)))
-    (q := fun r ↦ r * (1 - r ^ 2) ^ 3) (by fun_prop) (by fun_prop) (fun r hr ↦ ?_)
-    (fun r hr ↦ ?_) (fun r hr ↦ ?_)
+    (q := fun r ↦ r * (1 - r ^ 2) ^ 3) (by fun_prop) zero_le_one (fun r hr ↦ ?_)
+    (Continuous.intervalIntegrable (by fun_prop) _ _) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
   · simp only [cap_def]
     rw [h, hI]
     congr 1
     ring
+  · simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]
   · have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
     have hr0 := hr.1.le
     positivity
   · have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
-    rw [max_eq_left h0, Real.eNorm_of_nonneg (by positivity), ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), zero_sub, Real.rpow_neg_one]
-    congr 1
-    field_simp [hr.1.ne']
-  · simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]
+    have hq : r ^ 2 * ((1 - r ^ 2) ^ 3 * r ^ ((0 : ℝ) - 1)) = r * (1 - r ^ 2) ^ 3 := by
+      rw [zero_sub, Real.rpow_neg_one]
+      field_simp [hr.1.ne']
+    simp only [enorm_max_pow_three hr, ← hq]
+    simp (disch := positivity) only [ENNReal.ofReal_mul]
 
 /-- In `ℝ³`, `(n - 1)⁻¹ ∫ ‖Du‖ = π / 2` for `u(x) = (1 - ‖x‖²)₊³`: this is the right side of Hardy's
 inequality for `p = 1` and `s = 0`, equal to the left side `∫ u / ‖x‖`. -/
@@ -324,7 +312,8 @@ example :
       ∫⁻ x : ℝ³, ‖fderiv ℝ cap x‖ₑ * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) = ENNReal.ofReal (π / 2) := by
   rw [← lintegral_cap_div_norm]
   exact (hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (E := ℝ³) (s := 0) (by norm_num)
-    (contDiff_cap.of_le one_le_two) hasCompactSupport_cap fun _ _ ↦ cap_le_cap).symm
+    (contDiff_cap.differentiable two_ne_zero) hasCompactSupport_cap.is_zero_at_infty
+    fun _ _ ↦ cap_le_cap).symm
 
 end Integrals
 
