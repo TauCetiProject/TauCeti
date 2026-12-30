@@ -100,6 +100,19 @@ def goodProjTranslate
     (V.goodProjTranslate μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
       (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) g)
 
+private theorem coe_goodProjTranslate_eq_framed
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
+    (g : ∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E)))
+    (F : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
+    (D.goodProjTranslate V μ e T g F :
+        V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) =
+      (V.goodProjTranslate μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
+        (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) g F :
+          V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) := by
+  dsimp only [goodProjTranslate]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply]
+
 /-- In `principalForms`, `D.goodProjTranslate V μ e T g F` is `|G| • e₀ (g · F)`. -/
 @[simp]
 theorem coe_goodProjTranslate_apply
@@ -114,21 +127,9 @@ theorem coe_goodProjTranslate_apply
         (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
           (D.goodIdempotent T ι)
           (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) g F) := by
-  rw [D.goodIdempotent_def]
+  rw [coe_goodProjTranslate_eq_framed, D.goodIdempotent_def]
   exact V.coe_goodProjTranslate_apply μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
     (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) g F
-
-private theorem coe_goodProjTranslate_eq_framed
-    (T : ∀ w : D.auxiliaryPrimePlaces,
-      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
-    (g : ∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E)))
-    (F : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
-    (D.goodProjTranslate V μ e T g F :
-        V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) =
-      (V.goodProjTranslate μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) T
-        (fun w ↦ w.val.asIdeal.under ℤ) (P.q₂ (22 * D.e)) g F :
-          V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :=
-  (rfl)
 
 /-- The good-projected translate at `g` is `principalRep g` applied to the good-projected
 translate at `1`. -/

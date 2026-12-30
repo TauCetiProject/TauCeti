@@ -79,9 +79,12 @@ algebraically closed the coefficients in the group algebra are algebraic integer
 def goodProjTranslate (T : ∀ i, MulChar (K i) ℂ) (π : σ → J) (M : ℕ)
     (g : ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) :
     V.principalForms μ e w →ₗ[ℂ] V.goodForms μ e hsurj T π M :=
-  (LinearEquiv.ofEq _ _ (V.goodForms_def hsurj T π M).symm).toLinearMap.comp
+  (LinearEquiv.ofEq _ _
+      (by rw [IntertwiningMap.range_toSubmodule, V.goodForms_def]; rfl)).toLinearMap.comp
     ((IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
-        (SecondMoment.goodIdempotent_mem_center T ι π M)).normalizedProjectedTranslate
+        (Submonoid.mem_center_iff.mpr
+          (Subalgebra.mem_center_iff.mp
+            (SecondMoment.goodIdempotent_mem_center T ι π M)))).normalizedProjectedTranslate
       LinearMap.id
       (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) g)
 
@@ -94,6 +97,8 @@ theorem coe_goodProjTranslate_apply (T : ∀ i, MulChar (K i) ℂ) (π : σ → 
       (Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) •
         (principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M)
           (principalRep V μ e hsurj g F) := by
+  dsimp only [goodProjTranslate]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply]
   exact ((IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
       (SecondMoment.goodIdempotent_mem_center T ι π M)).coe_normalizedProjectedTranslate_apply
     LinearMap.id
@@ -108,6 +113,8 @@ theorem coe_goodProjTranslate_apply_eq_principalRep (T : ∀ i, MulChar (K i) �
     (F : V.principalForms μ e w) :
     (V.goodProjTranslate μ e hsurj T π M g F : V.principalForms μ e w) =
       principalRep V μ e hsurj g (V.goodProjTranslate μ e hsurj T π M 1 F) := by
+  dsimp only [goodProjTranslate]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply]
   let e₀ := IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
     (SecondMoment.goodIdempotent_mem_center T ι π M)
   have h := LinearMap.congr_fun (e₀.normalizedProjectedTranslate_mul LinearMap.id
