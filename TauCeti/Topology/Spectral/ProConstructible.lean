@@ -468,17 +468,7 @@ theorem isProConstructible_range_prodMk_of_isCompact_inter_preimage
     refine .of_isTopologicalBasis (hB.prod hB) ?_
     rintro _ ⟨U, ⟨-, hUc⟩, V, ⟨-, hVc⟩, rfl⟩
     exact hUc.prod hVc
-  apply IsSpectralMap.isProConstructible_range
-  refine isSpectralMap_of_isTopologicalBasis (hB.prod hB) (hp.prodMk hq) ?_
-  rintro _ ⟨U, ⟨hUo, hUc⟩, V, ⟨hVo, hVc⟩, rfl⟩
-  rw [mk_preimage_prod]
-  -- Bound the rectangle by the square on the union of its sides.
-  have ho := hUo.union hVo
-  have hr := (hp' hUo hUc).inter_isOpen (hq' hVo hVc) (hVo.preimage hq)
-  have hc := hr (h ho (hUc.union hVc)) ((ho.preimage hp).inter (ho.preimage hq))
-  have hs : p ⁻¹' U ∩ q ⁻¹' V ⊆ p ⁻¹' (U ∪ V) ∩ q ⁻¹' (U ∪ V) :=
-    inter_subset_inter (preimage_mono subset_union_left) (preimage_mono subset_union_right)
-  rwa [inter_eq_self_of_subset_left hs] at hc
+  exact (isSpectralMap_prodMk_of_isCompact_inter_preimage hp hq hp' hq' h).isProConstructible_range
 
 /-- For a spectral map from a quasi-sober, quasi-separated prespectral space to a
 prespectral space, the closure of the image of a pro-constructible set consists of
