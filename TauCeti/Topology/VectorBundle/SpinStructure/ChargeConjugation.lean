@@ -93,6 +93,8 @@ central gauge transformation `-1`
 
 * `TauCeti.SpinCStructure.toFrame_chargeConj_inl`, `TauCeti.SpinCStructure.frameAt_chargeConjInl`,
   `TauCeti.SpinCStructure.frameFiber_chargeConjInl`: the frame of `[p, 1]` is the frame of `p`.
+* `TauCeti.SpinCStructure.fiberOrientation_chargeConj`: the charge conjugate induces the same
+  orientation.
 * `TauCeti.SpinCStructure.determinantLineChargeConjEquiv_mk`: the formula
   `[[p, h], w] ↦ [p, conj (det h w)]`.
 * `TauCeti.SpinCStructure.continuous_determinantLineChargeConjEquiv`: it is continuous on total
@@ -223,6 +225,17 @@ theorem frameFiber_chargeConjInl (s : SpinCStructure F V n) {x : X} (p : s.P x) 
     s.chargeConj.frameFiber x (s.chargeConjInl x p) = s.frameFiber x p :=
   s.frameFiber_extend_inl χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
     spinCGroup.continuous_toSpecialOrthogonal_apply p
+
+/-- **A `Spinᶜ` structure and its charge conjugate induce the same orientation** of every fibre. -/
+@[simp]
+theorem fiberOrientation_chargeConj (s : SpinCStructure F V n)
+    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
+    OrthonormalFrameLift.fiberOrientation s.chargeConj o x =
+      OrthonormalFrameLift.fiberOrientation s o x := by
+  let p : s.P x := Classical.arbitrary (s.P x)
+  rw [s.fiberOrientation_eq_map_frameAt det_toSpecialOrthogonal_pos o p,
+    s.chargeConj.fiberOrientation_eq_map_frameAt det_toSpecialOrthogonal_pos o
+      (s.chargeConjInl x p), frameAt_chargeConjInl]
 
 /-- **The frame of `[p, h]`** in the charge conjugate of a `Spinᶜ` structure is the frame of `p`
 composed with the rotation of `h`. -/

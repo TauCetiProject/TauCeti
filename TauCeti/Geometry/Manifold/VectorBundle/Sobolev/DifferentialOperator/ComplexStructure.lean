@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
-public import TauCeti.Geometry.Symplectic.AlmostComplex
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.AlmostComplex
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.ComplexStructure
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Equiv
 
 /-!
 # Almost complex structures of order zero on Sobolev spaces
@@ -39,6 +40,10 @@ Hermitian four-manifold.
 * `TauCeti.SquareChartPartition.continuous_sobolevSpaceComplexStructure`: it is continuous.
 * `TauCeti.SquareChartPartition.isComplexLinearMap_sobolevDifferentialOperatorCLM`: complex-linear
   differential operators are complex linear on Sobolev spaces.
+* `TauCeti.SquareChartPartition.sobolevSpaceMapEquiv_sobolevSpaceComplexStructure`: so are
+  complex-linear isomorphisms of bundles.
+* `TauCeti.SquareChartPartition.sobolevSpaceComplexStructure_ofComplexModule`: for multiplication by
+  `i` it is the complex structure `TauCeti.SquareChartPartition.sobolevAlmostComplexStructure`.
 -/
 
 public section
@@ -121,5 +126,47 @@ theorem isComplexLinearMap_sobolevDifferentialOperatorCLM
         (A.sobolevDifferentialOperatorCLM B hD h).continuous) ?_
   ext1 u
   simp [(isComplexLinearMap_iff_apply _ _ _).1 hDJ u]
+
+/-- **Complex-linear bundle isomorphisms are complex linear on Sobolev spaces.** If an isomorphism
+`e : Γ(V) ≃ Γ(W)` of modules over the smooth functions intertwines `J` and `J'`, then
+`H^s(V) ≃ H^s(W)` intertwines their extensions. -/
+theorem sobolevSpaceMapEquiv_sobolevSpaceComplexStructure
+    (e : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ ≃ₗ[C^∞⟮𝓘(ℝ, E), M; ℝ⟯] Cₛ^∞⟮𝓘(ℝ, E); G, W⟯)
+    (he : ∀ u, e (J u) = J' (e u)) {s : ℝ} (u : A.sobolevSpace s) :
+    A.sobolevSpaceMapEquiv B e s (A.sobolevSpaceComplexStructure hJ s u) =
+      B.sobolevSpaceComplexStructure hJ' s (A.sobolevSpaceMapEquiv B e s u) := by
+  rw [A.sobolevSpaceComplexStructure_apply hJ (by simp),
+    B.sobolevSpaceComplexStructure_apply hJ' (by simp)]
+  exact (A.sobolevDifferentialOperatorCLM_sobolevSpaceMapEquiv B e A B e hJ hJ' _ _
+    (fun u ↦ (he u).symm) u).symm
+
+/-! ### Multiplication by `i` -/
+
+section ComplexBundle
+
+variable [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [∀ x, Module ℂ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousConstSMul ℂ (V x)] [VectorBundle ℂ F V]
+
+/-- **Multiplication by `i` on `H^s(V)`** is the extension of multiplication by `i` on the smooth
+sections of a complex vector bundle `V`: the almost complex structure
+`TauCeti.SquareChartPartition.sobolevAlmostComplexStructure` is the one which
+`TauCeti.SquareChartPartition.sobolevSpaceComplexStructure` associates to it. -/
+theorem sobolevSpaceComplexStructure_ofComplexModule
+    (h : (AlmostComplexStructure.ofComplexModule Cₛ^∞⟮𝓘(ℝ, E); F, V⟯).toLinearMap ∈
+      differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ _ _ 0) (s : ℝ) :
+    A.sobolevSpaceComplexStructure h s = A.sobolevAlmostComplexStructure s := by
+  refine AlmostComplexStructure.ext fun u ↦ ?_
+  rw [sobolevAlmostComplexStructure_apply]
+  induction u using (A.denseRange_ofContMDiffSection s).induction_on with
+  | hp => exact isClosed_eq (A.continuous_sobolevSpaceComplexStructure h s) (by fun_prop)
+  | ih u =>
+    rw [sobolevSpaceComplexStructure_ofContMDiffSection,
+      sobolevComplexStructureL_ofContMDiffSection]
+    congr 1
+    ext x
+    simp
+
+end ComplexBundle
 
 end TauCeti.SquareChartPartition

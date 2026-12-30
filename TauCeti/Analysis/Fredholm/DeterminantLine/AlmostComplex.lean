@@ -117,6 +117,8 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   along compact perturbations of such operators preserves canonical orientations.
 * `TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_congr`: the canonical orientation does
   not depend on the complex-linear reference.
+* `TauCeti.IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation`: it is carried along
+  equalities of operators.
 * `TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`: the canonical
   orientation is natural under isomorphisms intertwining the almost complex structures.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_congr`: so is its
@@ -505,6 +507,16 @@ section Congr
 variable {E' F' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompleteSpace F']
   {J₁ : AlmostComplexStructure E'} {J₁' : AlmostComplexStructure F'} {A' B' : E' →L[ℝ] F'}
+
+/-- The canonical orientation of `B` is carried to that of `B'` along an equality `B = B'`. -/
+theorem IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm) {B₁ : E →L[ℝ] F}
+    (hK : IsCompactOperator ⇑(B - A)) (hK₁ : IsCompactOperator ⇑(B₁ - A)) (h : B = B₁) :
+    Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ h))
+        (hA.canonicalDetLineOrientation hAF hK) =
+      hA.canonicalDetLineOrientation hAF hK₁ := by
+  subst h
+  rw [LinearMap.detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply]
 
 /-- **The canonical orientation is natural.** Let `e₁` and `e₂` be isomorphisms intertwining the
 almost complex structures, which conjugate a complex-linear Fredholm operator `A` to `A'` and its
