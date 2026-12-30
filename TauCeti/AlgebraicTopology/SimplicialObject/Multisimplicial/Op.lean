@@ -22,9 +22,9 @@ which is the union for disjoint selections.
 The reversal defines a self-equivalence with identity components for the unit and counit.
 Evaluation at a selected coordinate gives
 ordinary simplex reversal there. Evaluation at any other coordinate is unchanged.
-For one direction, evaluation identifies
-this reversal with the ordinary simplicial reversal via `Pi.uniqueEquivalence`.
-The comparison has components given by `SimplicialObject.opObjIso`.
+For a diagram pulled back along a selected coordinate, the comparison with ordinary
+simplicial reversal has components given by `SimplicialObject.opObjIso`. For one direction,
+this specializes to the comparison along `Pi.uniqueEquivalence`.
 When a diagram of categories admits partial adjoints along the directions in `J`,
 taking those adjoints reverses the selected edges. The resulting diagram is indexed
 by `X^{op_J}`, the reversal constructed here.
@@ -326,25 +326,34 @@ def multisimplicialRevEvalNotMemIso (i : I) (hi : i ∉ J) :
     (multisimplicialRevEvalNotMemIso J i hi).inv.app n = 𝟙 (n i) := by
   rfl
 
-/-- Evaluating the reversal in the unique direction gives ordinary simplex reversal. -/
-def multisimplicialRevEvalIso [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))] :
-    multisimplicialRev Set.univ ⋙ (Pi.uniqueEquivalence (fun _ : I => SimplexCategoryᵒᵖ)).functor ≅
-      (Pi.uniqueEquivalence (fun _ : I => SimplexCategoryᵒᵖ)).functor ⋙ SimplexCategory.rev.op :=
-  multisimplicialRevEvalMemIso Set.univ default (Set.mem_univ _)
+/-- Pulling a simplicial diagram back along evaluation at a selected coordinate
+intertwines ordinary reversal with reversal in the selected directions. -/
+def multisimplicialOpEvalMemIso (i : I) (hi : i ∈ J) :
+    SimplicialObject.opFunctor (C := C) ⋙
+      (Functor.whiskeringLeft _ _ C).obj (Pi.eval (fun _ => SimplexCategoryᵒᵖ) i) ≅
+    (Functor.whiskeringLeft _ _ C).obj (Pi.eval (fun _ => SimplexCategoryᵒᵖ) i) ⋙
+      multisimplicialOp J C :=
+  (Functor.whiskeringLeftObjCompIso _ _).symm ≪≫
+    (Functor.whiskeringLeft _ _ C).mapIso (multisimplicialRevEvalMemIso J i hi).symm ≪≫
+    Functor.whiskeringLeftObjCompIso _ _
 
-/-- The comparison acts by the identity at each degree. -/
-@[simp] lemma multisimplicialRevEvalIso_hom_app
-    [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))]
-    (n : I → SimplexCategoryᵒᵖ) :
-    (multisimplicialRevEvalIso (I := I)).hom.app n = 𝟙 (n default) := by
-  rfl
+/-- The comparison at a selected coordinate has component `SimplicialObject.opObjIso.hom`. -/
+@[simp] lemma multisimplicialOpEvalMemIso_hom_app_app (i : I) (hi : i ∈ J)
+    (X : SimplicialObject C) (n : I → SimplexCategoryᵒᵖ) :
+    ((multisimplicialOpEvalMemIso J C i hi).hom.app X).app n =
+      (SimplicialObject.opObjIso (X := X) (n := n i)).hom := by
+  -- The whiskering comparisons and opObjIso have identity components at this degree.
+  exact (Category.id_comp _).trans ((Category.comp_id _).trans
+    ((congrArg X.map (multisimplicialRevEvalMemIso_inv_app J i hi n)).trans (X.map_id (n i))))
 
-/-- The inverse comparison acts by the identity at each degree. -/
-@[simp] lemma multisimplicialRevEvalIso_inv_app
-    [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))]
-    (n : I → SimplexCategoryᵒᵖ) :
-    (multisimplicialRevEvalIso (I := I)).inv.app n = 𝟙 (n default) := by
-  rfl
+/-- The inverse at a selected coordinate has component `SimplicialObject.opObjIso.inv`. -/
+@[simp] lemma multisimplicialOpEvalMemIso_inv_app_app (i : I) (hi : i ∈ J)
+    (X : SimplicialObject C) (n : I → SimplexCategoryᵒᵖ) :
+    ((multisimplicialOpEvalMemIso J C i hi).inv.app X).app n =
+      (SimplicialObject.opObjIso (X := X) (n := n i)).inv := by
+  -- The inverse has the same identity components in the opposite order.
+  exact (Category.comp_id _).trans ((Category.id_comp _).trans
+    ((congrArg X.map (multisimplicialRevEvalMemIso_hom_app J i hi n)).trans (X.map_id (n i))))
 
 /-- Under precomposition with evaluation, ordinary reversal agrees with reversal in
 the unique direction. -/
@@ -355,9 +364,7 @@ def multisimplicialOpSingleDirectionIso [Unique I] [DecidablePred (· ∈ (Set.u
     (Functor.whiskeringLeft _ _ C).obj
         (Pi.uniqueEquivalence (fun _ : I => SimplexCategoryᵒᵖ)).functor ⋙
       multisimplicialOp Set.univ C :=
-  (Functor.whiskeringLeftObjCompIso _ _).symm ≪≫
-    (Functor.whiskeringLeft _ _ C).mapIso multisimplicialRevEvalIso.symm ≪≫
-    Functor.whiskeringLeftObjCompIso _ _
+  multisimplicialOpEvalMemIso (Set.univ : Set I) C default (Set.mem_univ _)
 
 /-- The comparison has component `SimplicialObject.opObjIso.hom` at each degree. -/
 @[simp] lemma multisimplicialOpSingleDirectionIso_hom_app_app
@@ -365,9 +372,8 @@ def multisimplicialOpSingleDirectionIso [Unique I] [DecidablePred (· ∈ (Set.u
     (X : SimplicialObject C)
     (n : I → SimplexCategoryᵒᵖ) :
     ((multisimplicialOpSingleDirectionIso (I := I) C).hom.app X).app n =
-      (SimplicialObject.opObjIso (X := X) (n := n default)).hom := by
-  -- The whiskering comparisons are identities on both sides of the mapped identity.
-  exact (Category.id_comp _).trans ((Category.comp_id _).trans (X.map_id (n default)))
+      (SimplicialObject.opObjIso (X := X) (n := n default)).hom :=
+  multisimplicialOpEvalMemIso_hom_app_app Set.univ C default (Set.mem_univ _) X n
 
 /-- The inverse comparison has component `SimplicialObject.opObjIso.inv` at each degree. -/
 @[simp] lemma multisimplicialOpSingleDirectionIso_inv_app_app
@@ -375,8 +381,7 @@ def multisimplicialOpSingleDirectionIso [Unique I] [DecidablePred (· ∈ (Set.u
     (X : SimplicialObject C)
     (n : I → SimplexCategoryᵒᵖ) :
     ((multisimplicialOpSingleDirectionIso (I := I) C).inv.app X).app n =
-      (SimplicialObject.opObjIso (X := X) (n := n default)).inv := by
-  -- In the inverse the two comparisons compose in the opposite order.
-  exact (Category.comp_id _).trans ((Category.id_comp _).trans (X.map_id (n default)))
+      (SimplicialObject.opObjIso (X := X) (n := n default)).inv :=
+  multisimplicialOpEvalMemIso_inv_app_app Set.univ C default (Set.mem_univ _) X n
 
 end TauCeti.Multisimplicial
