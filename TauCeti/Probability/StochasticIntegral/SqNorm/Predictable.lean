@@ -40,8 +40,7 @@ variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot
   [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- For a simple process `V` and a predictable process `A` with nondecreasing right-continuous
-paths, the process `t ↦ ∫_{(⊥, t]} ‖V‖² dA` is predictable: it is the elementary integral against
-`A` of a real simple process with process `‖V‖²`. -/
+paths, the process `t ↦ ∫_{(⊥, t]} ‖V‖² dA` is predictable. -/
 theorem isStronglyPredictable_sqNormIntegral (V : SimpleProcess E 𝓕)
     (hA : IsStronglyPredictable 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω)) :

@@ -50,8 +50,8 @@ Doob–Meyer decomposition: `⟨∫ B(V, dM)⟩ = ∫ ‖V‖² d⟨M⟩`. For a
 
 * `MeasureTheory.Martingale.martingale_norm_sq_sub_sqNormIntegral`,
   `MeasureTheory.Martingale.submartingale_mul_sqNormIntegral_sub_norm_sq`: the general criteria, for
-  a martingale `N` whose increments have second moments given, or bounded, by `‖V‖² dμ`, where `μ`
-  is the Doléans measure of `A`.
+  a strongly progressive process `V` and a martingale `N` whose increments have second moments given
+  by `‖V‖² dμ`, or bounded by `c ‖V‖² dμ` with `c ≥ 0`, where `μ` is the Doléans measure of `A`.
 * `TauCeti.SimpleProcess.martingale_norm_sq_integral_sub_sqNormIntegral`,
   `TauCeti.SimpleProcess.submartingale_mul_sqNormIntegral_sub_norm_sq_integral`: elementary
   integrals.
@@ -91,9 +91,10 @@ section Criterion
 variable [SigmaFiniteFiltration P 𝓕] [SeminormedAddCommGroup E] [NormedAddCommGroup G]
   [InnerProductSpace ℝ G] [CompleteSpace G] {V : ι → Ω → E} {N : ι → Ω → G}
 
-/-- Let `N` be a Hilbert-valued martingale with square-integrable values. Suppose that the second
-moments of its increments are given by the measure `‖V‖² dμ`, where `μ` is the Doléans measure of an
-adapted process `A` with nondecreasing right-continuous paths:
+/-- Let `N` be a Hilbert-valued martingale with square-integrable values, let `A` be an adapted
+process with nondecreasing right-continuous paths, and let `V` be a strongly progressive process.
+Suppose that the second moments of the increments of `N` are given by the measure `‖V‖² dμ`, where
+`μ` is the Doléans measure of `A`:
 `E[1_S ‖N t - N s‖²] = ∫_{(s, t] × S} ‖V‖² dμ` for `s ≤ t` and `S ∈ 𝓕 s`. Then
 `‖N‖² - ∫ ‖V‖² dA` is a martingale. -/
 theorem _root_.MeasureTheory.Martingale.martingale_norm_sq_sub_sqNormIntegral
@@ -127,9 +128,10 @@ theorem _root_.MeasureTheory.Martingale.martingale_norm_sq_sub_sqNormIntegral
       integral_sub (hN_int t).integrableOn (hV_int t).integrableOn]
     linarith
 
-/-- Let `N` be a Hilbert-valued martingale with square-integrable values. Suppose that the second
-moments of its increments are at most those of the measure `c ‖V‖² dμ`, where `μ` is the Doléans
-measure of an adapted process `A` with nondecreasing right-continuous paths:
+/-- Let `N` be a Hilbert-valued martingale with square-integrable values, let `A` be an adapted
+process with nondecreasing right-continuous paths, and let `V` be a strongly progressive process.
+Suppose that, for a constant `c ≥ 0`, the second moments of the increments of `N` are bounded by the
+measure `c ‖V‖² dμ`, where `μ` is the Doléans measure of `A`:
 `E[1_S ‖N t - N s‖²] ≤ c ∫_{(s, t] × S} ‖V‖² dμ` for `s ≤ t` and `S ∈ 𝓕 s`. If `‖V‖²` has a finite
 integral over `(⊥, t] × Ω` for every `t`, then `c ∫ ‖V‖² dA - ‖N‖²` is a submartingale. -/
 theorem _root_.MeasureTheory.Martingale.submartingale_mul_sqNormIntegral_sub_norm_sq
@@ -204,10 +206,9 @@ theorem submartingale_mul_sqNormIntegral_sub_norm_sq_integral :
     (fun t ↦ V.memLp_integral_apply fun s _ ↦ hM_two s)
     (hM.stronglyAdapted.adapted_of_martingale_norm_sq_sub hMA) hA_mono hA_rc
     V.isStronglyPredictable.isStronglyProgressive (by positivity) (fun t ↦ ?_) fun _ _ hst _ hS ↦ ?_
-  · have : IsFiniteMeasure ((P.doleansMeasureOfMono A).restrict (Ioc ⊥ t ×ˢ univ)) := by
-      rw [isFiniteMeasure_restrict, hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono
-        hA_rc bot_le (hM_two t) .univ, hM.setLIntegral_eNorm_sub_sq bot_le (hM_two t) .univ]
-      exact ENNReal.ofReal_ne_top
+  · have : IsFiniteMeasure ((P.doleansMeasureOfMono A).restrict (Ioc ⊥ t ×ˢ univ)) :=
+      isFiniteMeasure_restrict.2
+        (hM.doleansMeasureOfMono_Ioc_prod_univ_ne_top hMA hA_mono hA_rc (hM_two t))
     have h := V.memLp 2 ((P.doleansMeasureOfMono A).restrict (Ioc ⊥ t ×ˢ univ))
     exact (h.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 h).ne
   · rw [ENNReal.ofReal_pow (norm_nonneg B), ofReal_norm]
@@ -215,8 +216,10 @@ theorem submartingale_mul_sqNormIntegral_sub_norm_sq_integral :
       (hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono hA_rc huv (hM_two v) hF).ge)
       hst ((hM_two _).sub (hM_two _)) hS
 
-/-- If moreover `C` is any process such that `‖V ●[B] M‖² - C` is a martingale, then
-`‖B‖² ∫ ‖V‖² dA - C` is a submartingale. -/
+/-- Let `M` be a Hilbert-valued martingale with square-integrable values and let `A` be a process
+with nondecreasing right-continuous paths such that `‖M‖² - A` is a martingale. Let `V` be a simple
+process and let `B` be a continuous bilinear map with values in a Hilbert space. If `C` is a process
+such that `‖V ●[B] M‖² - C` is a martingale, then `‖B‖² ∫ ‖V‖² dA - C` is a submartingale. -/
 theorem submartingale_mul_sqNormIntegral_sub
     (hC : Martingale (fun t ω ↦ ‖(V ●[B] M) t ω‖ ^ 2 - C t ω) 𝓕 P) :
     Submartingale (fun t ω ↦ ‖B‖ ^ 2 * sqNormIntegral A V t ω - C t ω) 𝓕 P := by
