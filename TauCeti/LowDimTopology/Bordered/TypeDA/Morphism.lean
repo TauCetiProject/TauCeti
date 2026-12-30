@@ -311,8 +311,9 @@ section Differential
 
 variable [CharP R 2]
 
-/-- **The map induced by a matrix on a generator of `B ⊠ P`.** For the type `A` module `B ⊠ P` of
-the differential algebra `B` over itself, the map induced by a matrix `F` from `N` to `N'` sends the
+/-- **The map induced by a matrix on a generator of `B ⊠ P`.** Let `N` be bounded or the operations
+of `P` vanish from some arity on, and likewise for `N'`. For the type `A` module `B ⊠ P` of the
+differential algebra `B` over itself, the map induced by a matrix `F` from `N` to `N'` sends the
 generator `1 ⊗ p` of `B ⊠ (P ⊠ N)`, the row vector supported at `p` with value `1`, to the row of
 `P ⊠ F` at `p`. -/
 theorem typeABoxMap_boxModule_single [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
@@ -375,7 +376,8 @@ theorem morphismDifferential_boxMorphism (hdB : IsUngradedDGAlgebra dB)
   rw [TypeDStructure.morphismDifferential_apply, boxTypeD_coeff, boxTypeD_coeff, ← h₀]
   simp only [Matrix.add_apply, Matrix.map_apply, Matrix.mul_apply]
 
-/-- **A homomorphism tensored with a bimodule is a homomorphism.** If `∂F = 0`, then
+/-- **A homomorphism tensored with a bimodule is a homomorphism.** Let `N` be bounded or the
+operations of `P` vanish from some arity on, and likewise for `N'`. If `∂F = 0`, then
 `∂(P ⊠ F) = 0`. -/
 theorem morphismDifferential_boxMorphism_eq_zero (hdB : IsUngradedDGAlgebra dB)
     (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
@@ -385,7 +387,8 @@ theorem morphismDifferential_boxMorphism_eq_zero (hdB : IsUngradedDGAlgebra dB)
       (P.boxMorphism N N' F) = 0 := by
   rw [morphismDifferential_boxMorphism, hF, boxMorphism_zero]
 
-/-- **Homotopic homomorphisms tensored with a bimodule are homotopic.** If `∂H = F + G`, then
+/-- **Homotopic homomorphisms tensored with a bimodule are homotopic.** Let `N` be bounded or the
+operations of `P` vanish from some arity on, and likewise for `N'`. If `∂H = F + G`, then
 `∂(P ⊠ H) = P ⊠ F + P ⊠ G`. -/
 theorem morphismDifferential_boxMorphism_eq_add (hdB : IsUngradedDGAlgebra dB)
     (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
