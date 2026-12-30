@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RepresentationTheory.RestrictScalars
 
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Span
 import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!
@@ -35,6 +36,7 @@ invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` al
   `Representation.range_periodComparisonFilter`,
   `Representation.periodComparisonFilter_surjective_iff_span_eq_top`
 * `Representation.periodComparisonFilter_surjective_of_le`,
+  `Representation.periodComparisonFilter_surjective_of_span_eq_top`,
   `Representation.periodComparisonFilter_surjective_of_surjective`,
   `Representation.periodComparisonFilter_injective_top_iff`,
   `Representation.periodComparisonFilter_surjective_top_iff`,
@@ -152,6 +154,22 @@ theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l
   rw [← LinearMap.range_eq_top, range_periodComparisonFilter] at h ⊢
   exact eq_top_mono (Submodule.span_mono (ρ.periodInvariantsFilter_antitone hle)) h
 
+/-- If the images of maps `f i` from representations admissible along `l` span the target and
+each `f i` is equivariant at `l`-almost every `g`, the target is admissible along `l`.
+See `Representation.periodComparison_surjective_of_span_eq_top` for `l = ⊤`. -/
+theorem periodComparisonFilter_surjective_of_span_eq_top {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommMonoid (V i)] [∀ i, Module F (V i)] {ρ : ∀ i, Representation F G (V i)}
+    {W : Type*} [AddCommMonoid W] [Module F W] {σ : Representation F G W} {l : Filter G}
+    (f : ∀ i, V i →ₗ[F] W) (hf : ∀ i, ∀ᶠ g in l, ∀ v, f i (ρ i g v) = σ g (f i v))
+    (hspan : Submodule.span F (⋃ i, Set.range (f i)) = ⊤)
+    (h : ∀ i, Function.Surjective ((ρ i).periodComparisonFilter B E l)) :
+    Function.Surjective (σ.periodComparisonFilter B E l) := by
+  rw [periodComparisonFilter_surjective_iff_span_eq_top]
+  exact TauCeti.span_eq_top_of_mapsTo_baseChange f hspan
+    (s := fun i ↦ (ρ i).periodInvariantsFilter B E l)
+    (fun i ↦ (periodComparisonFilter_surjective_iff_span_eq_top (ρ i) l).mp (h i))
+    (fun i _ hx ↦ baseChange_mem_periodInvariantsFilter (hf i) hx)
+
 /-- Admissibility along `l` passes to quotients: it is carried along a surjective linear map that
 intertwines `ρ₁` and `ρ₂` at `l`-almost every `g`. -/
 theorem periodComparisonFilter_surjective_of_surjective {V₁ V₂ : Type*} [AddCommMonoid V₁]
@@ -159,12 +177,10 @@ theorem periodComparisonFilter_surjective_of_surjective {V₁ V₂ : Type*} [Add
     {ρ₂ : Representation F G V₂} {l : Filter G} (f : V₁ →ₗ[F] V₂)
     (hf : ∀ᶠ g in l, ∀ v, f (ρ₁ g v) = ρ₂ g (f v)) (hsurj : Function.Surjective f)
     (h : Function.Surjective (ρ₁.periodComparisonFilter B E l)) :
-    Function.Surjective (ρ₂.periodComparisonFilter B E l) := by
-  rw [periodComparisonFilter_surjective_iff_span_eq_top] at h ⊢
-  rw [eq_top_iff, ← LinearMap.range_eq_top.2 (f.baseChange_surjective B hsurj),
-    LinearMap.range_eq_map, ← h, Submodule.map_span]
-  exact Submodule.span_mono (Set.image_subset_iff.2 fun _ hx ↦
-    baseChange_mem_periodInvariantsFilter hf hx)
+    Function.Surjective (ρ₂.periodComparisonFilter B E l) :=
+  periodComparisonFilter_surjective_of_span_eq_top (ι := Unit) (ρ := fun _ ↦ ρ₁) (fun _ ↦ f)
+    (fun _ ↦ hf) (by rw [Set.iUnion_const, Set.range_eq_univ.2 hsurj, Submodule.span_univ])
+    fun _ ↦ h
 
 /-- Injectivity of `periodComparisonFilter B E ⊤` equals injectivity of `periodComparison B E`. -/
 theorem periodComparisonFilter_injective_top_iff (ρ : Representation F G V) :

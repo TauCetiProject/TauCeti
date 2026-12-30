@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.Algebra.Group.Units.Hom
 
 /-!
-# Tensor products of algebra maps differing by two-sided multiplication
+# Tensor products of algebra maps and multiplication
 
 Let `g` and `g'` be algebra maps with `g' b = u * g b * v` for all `b`; the typical case is
 `v = u⁻¹`, where `g'` is `g` followed by an inner automorphism. Then tensoring with a further
@@ -19,8 +19,12 @@ in the left factor. This computes how the coproduct of a bialgebra acts on one l
 after the coproduct has been conjugated. In a longer product, the factors `1 ⊗ u` and `1 ⊗ u⁻¹`
 cancel.
 
+The tensor product `f ⊗ g` of two algebra maps is also semilinear over `f`, for the action of the
+first factor on the tensor product.
+
 ## Main results
 
+* `Algebra.TensorProduct.map_apply_smul`: `(f ⊗ g) (a • z) = f a • (f ⊗ g) z`.
 * `Algebra.TensorProduct.map_apply_of_forall_eq_mul_mul`: both tensor factors at once.
 * `Algebra.TensorProduct.map_apply_of_forall_eq_mul_mul_left`,
   `Algebra.TensorProduct.map_apply_of_forall_eq_mul_mul_right`: one tensor factor at a time.
@@ -65,5 +69,17 @@ second factor. -/
 theorem one_tmul_mul_inv_cancel_left (u : Bˣ) (x : A ⊗[R] B) :
     ((1 : A) ⊗ₜ[R] (u : B)) * ((1 ⊗ₜ (↑u⁻¹ : B)) * x) = x :=
   map_units_mul_inv_cancel_left (includeRight : B →ₐ[R] A ⊗[R] B) u x
+
+/-- The tensor product `f ⊗ g` of two algebra maps carries multiplication by an element `a` of the
+first factor to multiplication by `f a`. -/
+@[simp]
+theorem map_apply_smul {R S A B C D : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [Semiring A] [Algebra R A] [Algebra S A] [IsScalarTower R S A] [Semiring B]
+    [Algebra R B] [Semiring C] [Algebra R C] [Algebra S C] [IsScalarTower R S C] [Semiring D]
+    [Algebra R D] (f : A →ₐ[S] C) (g : B →ₐ[R] D) (a : A) (z : A ⊗[R] B) :
+    map f g (a • z) = f a • map f g z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x b => simp [TensorProduct.smul_tmul']
+  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 end Algebra.TensorProduct

@@ -85,6 +85,13 @@ theorem baseChangeEquiv_one_tmul_algebraMap (r : R) :
   rw [← Algebra.TensorProduct.algebraMap_apply', IsScalarTower.algebraMap_apply R A,
     AlgEquiv.commutes]
 
+variable {A} in
+/-- A generator `ι (a ⊗ₜ m)` of the exterior algebra of a scalar extension is the product of the
+scalar `a` with the generator `ι (1 ⊗ₜ m)`. -/
+theorem ι_tmul_eq_algebraMap_mul (a : A) (m : M) :
+    ι A (a ⊗ₜ[R] m) = algebraMap A (ExteriorAlgebra A (A ⊗[R] M)) a * ι A (1 ⊗ₜ[R] m) := by
+  rw [← Algebra.smul_def, ← LinearMap.map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+
 section Tower
 
 variable {A} {B N P : Type*} [AddCommGroup N] [Module A N] [CommRing B] [Algebra R B] [Algebra A B]
