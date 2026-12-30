@@ -285,8 +285,8 @@ theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [Normed
   have hgb : ContMDiffAt K I n (fun p ↦ g⁻¹ • b p) p₀ :=
     (contMDiff_const_smul (I := I) (n := n) g⁻¹).contMDiffAt.comp p₀ hb
   -- Read in `V` along `φ`, the image is the original vector.
-  have h₁ := (hΨ₁.comp p₀ hgb).contMDiffAt_clm_bundle_apply (b := fun p ↦ g⁻¹ • b p)
-    (Φ := fun p ↦ Ψ (g⁻¹ • b p)) hw
+  have h₁ := (hΨ₁.comp p₀ hgb).clm_bundle_apply hw
+  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] at h₁
   have h₂ := (Pullback.contMDiffAt_lift φ φ.contMDiff.contMDiffAt).comp p₀ h₁
   have h₃ : ContMDiffAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦
       TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) (b p)
@@ -356,7 +356,8 @@ theorem mdifferentiableAt_deckSectionRepresentation [CompleteSpace F] (hn : n �
     (hs : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x)) (g⁻¹ • x)) :
     MDifferentiableAt I (I.prod 𝓘(ℝ, F))
       (fun x ↦ TotalSpace.mk' F x (deckSectionRepresentation hφ Ψ g s x)) x := by
-  have h₁ := (hΨ₁.mdifferentiableAt hn).mdifferentiableAt_clm_bundle_apply hs
+  have h₁ := (hΨ₁.mdifferentiableAt hn).clm_bundle_apply hs
+  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] at h₁
   have h₂ : MDifferentiableAt I (J.prod 𝓘(ℝ, F))
       (fun x ↦ TotalSpace.mk' F (φ x) (Ψ x (s x))) (g⁻¹ • x) :=
     (Pullback.mdifferentiableAt_lift φ (φ.contMDiff.mdifferentiableAt hn)).comp _ h₁

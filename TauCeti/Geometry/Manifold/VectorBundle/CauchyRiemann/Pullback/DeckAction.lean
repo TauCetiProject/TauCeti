@@ -120,7 +120,8 @@ theorem apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback
   apply (Ψ x).injective
   rw [hD' _ x (mdifferentiableAt_deckSectionRepresentation hφ (by simp) g (hΨ _) (hΨ _) hs),
     deckFormRepresentation_apply, apply_deckFiberEquiv, hD' s _ hs]
-  have hΨs := ((hΨ _).mdifferentiableAt (by simp)).mdifferentiableAt_clm_bundle_apply hs
+  have hΨs := ((hΨ _).mdifferentiableAt (by simp)).clm_bundle_apply hs
+  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] at hΨs
   let a : C^∞⟮I, M; I, M⟯ := ⟨fun x ↦ g⁻¹ • x, contMDiff_const_smul g⁻¹⟩
   refine Eq.trans ?_ (hD.cauchyRiemannOperatorPullback_fiberCast_apply (a := a) (φ' := φ) hφj hg
     (hφ g⁻¹) hΨs v)

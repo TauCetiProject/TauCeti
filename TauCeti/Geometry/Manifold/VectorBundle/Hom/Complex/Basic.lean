@@ -35,14 +35,13 @@ smooth complex bundle a smooth vector bundle over the real base.
 * `ContMDiff.clm_bundle_coe_restrictScalars` and `ContMDiff.clm_bundle_coe_symm_restrictScalars`:
   if a `C^n` bundle isomorphism is complex linear in every fibre, then it and its inverse, as
   families of complex linear maps with scalars restricted to `ℝ`, are `C^n`.
-* `ContMDiffWithinAt.contMDiffWithinAt_clm_bundle_apply` and
-  `ContMDiffWithinAt.contMDiffWithinAt_clm_bundle_symm_apply`: such an isomorphism and its inverse
-  carry `C^n` families of vectors to `C^n` families, within a set at a point and over any base map;
-  the versions at a point, on a set and everywhere follow.
-* `MDifferentiableAt.mdifferentiableAt_clm_bundle_apply` and
-  `ContMDiffAt.mdifferentiableAt_clm_bundle_symm_apply`: an isomorphism which is differentiable at a
-  point, and the inverse of one which is `C^n` there for some `n ≠ 0`, carry families of vectors
-  differentiable at that point to such families, over any base map.
+* `ContMDiffWithinAt.contMDiffWithinAt_clm_bundle_symm_apply`: the inverse of such an isomorphism
+  carries `C^n` families of vectors to `C^n` families, within a set at a point and over any base
+  map; the versions at a point, on a set and everywhere follow. For the isomorphism itself this is
+  Mathlib's `ContMDiffWithinAt.clm_bundle_apply`.
+* `ContMDiffAt.mdifferentiableAt_clm_bundle_symm_apply`: the inverse of an isomorphism which is
+  `C^n` at a point, for some `n ≠ 0`, carries families of vectors differentiable at that point to
+  such families, over any base map.
 
 The proof of the first result writes each complex Hom transition as the complex-linear part
 (`ContinuousLinearMap.complexLinearPartL`) of the real Hom transition applied to the scalar
@@ -187,55 +186,6 @@ theorem ContMDiffAt.clm_bundle_coe_symm_restrictScalars [CompleteSpace F]
   ContMDiffWithinAt.clm_bundle_coe_symm_restrictScalars hΦ
 
 /-- If a family of complex linear isomorphisms over a base map `b` is `C^n` within a set at a point,
-then it carries families of vectors that are `C^n` there to such families. -/
-theorem ContMDiffWithinAt.contMDiffWithinAt_clm_bundle_apply
-    (hΦ : ContMDiffWithinAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) s p₀)
-    {v : ∀ p, V (b p)}
-    (hv : ContMDiffWithinAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦ TotalSpace.mk' F (b p) (v p)) s p₀) :
-    ContMDiffWithinAt K (I.prod 𝓘(ℝ, G)) n (fun p ↦
-      TotalSpace.mk' G (b p) (Φ p (v p))) s p₀ := by
-  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] using
-    hΦ.clm_bundle_apply hv
-
-/-- If a family of complex linear isomorphisms over a base map `b` is `C^n` at a point,
-then it carries families of vectors that are `C^n` there to such families. -/
-theorem ContMDiffAt.contMDiffAt_clm_bundle_apply
-    (hΦ : ContMDiffAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) p₀)
-    {v : ∀ p, V (b p)}
-    (hv : ContMDiffAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦ TotalSpace.mk' F (b p) (v p)) p₀) :
-    ContMDiffAt K (I.prod 𝓘(ℝ, G)) n (fun p ↦
-      TotalSpace.mk' G (b p) (Φ p (v p))) p₀ :=
-  ContMDiffWithinAt.contMDiffWithinAt_clm_bundle_apply hΦ hv
-
-/-- If a family of complex linear isomorphisms over a base map `b` is `C^n` on a set,
-then it carries families of vectors that are `C^n` there to such families. -/
-theorem ContMDiffOn.contMDiffOn_clm_bundle_apply
-    (hΦ : ContMDiffOn K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) s)
-    {v : ∀ p, V (b p)}
-    (hv : ContMDiffOn K (I.prod 𝓘(ℝ, F)) n (fun p ↦ TotalSpace.mk' F (b p) (v p)) s) :
-    ContMDiffOn K (I.prod 𝓘(ℝ, G)) n (fun p ↦
-      TotalSpace.mk' G (b p) (Φ p (v p))) s :=
-  fun p hp ↦ (hΦ p hp).contMDiffWithinAt_clm_bundle_apply (hv p hp)
-
-/-- If a family of complex linear isomorphisms over a base map `b` is `C^n`,
-then it carries families of vectors that are `C^n` to such families. -/
-theorem ContMDiff.contMDiff_clm_bundle_apply
-    (hΦ : ContMDiff K (I.prod 𝓘(ℝ, F →L[ℝ] G)) n (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))))
-    {v : ∀ p, V (b p)}
-    (hv : ContMDiff K (I.prod 𝓘(ℝ, F)) n (fun p ↦ TotalSpace.mk' F (b p) (v p))) :
-    ContMDiff K (I.prod 𝓘(ℝ, G)) n (fun p ↦
-      TotalSpace.mk' G (b p) (Φ p (v p))) :=
-  fun p ↦ (hΦ p).contMDiffAt_clm_bundle_apply (hv p)
-
-/-- If a family of complex linear isomorphisms over a base map `b` is `C^n` within a set at a point,
 then the inverses carry families of vectors that are `C^n` there to such families. -/
 theorem ContMDiffWithinAt.contMDiffWithinAt_clm_bundle_symm_apply [CompleteSpace F]
     [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
@@ -287,19 +237,6 @@ theorem ContMDiff.contMDiff_clm_bundle_symm_apply [CompleteSpace F]
     ContMDiff K (I.prod 𝓘(ℝ, F)) n (fun p ↦
       TotalSpace.mk' F (b p) ((Φ p).symm (v p))) :=
   fun p ↦ (hΦ p).contMDiffAt_clm_bundle_symm_apply (hv p)
-
-/-- If a family of complex linear isomorphisms over a base map `b` is differentiable at a point,
-then it carries families of vectors that are differentiable there to such families. -/
-theorem MDifferentiableAt.mdifferentiableAt_clm_bundle_apply
-    (hΦ : MDifferentiableAt K (I.prod 𝓘(ℝ, F →L[ℝ] G)) (fun p ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b p)
-        ((Φ p).restrictScalars' ℝ : V (b p) →L[ℝ] W (b p))) p₀)
-    {v : ∀ p, V (b p)}
-    (hv : MDifferentiableAt K (I.prod 𝓘(ℝ, F)) (fun p ↦ TotalSpace.mk' F (b p) (v p)) p₀) :
-    MDifferentiableAt K (I.prod 𝓘(ℝ, G)) (fun p ↦
-      TotalSpace.mk' G (b p) (Φ p (v p))) p₀ := by
-  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] using
-    hΦ.clm_bundle_apply hv
 
 /-- If a family of complex linear isomorphisms over a base map `b` is `C^n` at a point, `n ≠ 0`,
 then the inverses carry families of vectors that are differentiable there to such families. -/
