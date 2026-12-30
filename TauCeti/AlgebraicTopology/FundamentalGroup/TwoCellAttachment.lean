@@ -15,6 +15,7 @@ import Mathlib.Topology.ContinuousMap.Sigma
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.CoverGeneration
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.Pushout
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
+import TauCeti.Topology.Homeomorph.Sigma
 import TauCeti.Topology.Homotopy.Path
 import TauCeti.Topology.UnitInterval.OpenSquare
 
@@ -780,61 +781,27 @@ private lemma toCircle_retraction_cell (i : ι) (q : I × I) (h : cell γ i q �
 
 variable {M : Type w} [Group M]
 
-/-- The value of a functor to a group on the class of a path depends only on the points of the
-path. -/
-private lemma map_fromPath_congr (G : FundamentalGroupoid X ⥤ SingleObj M) {y z y' z' : X}
-    (q : Path y z) (q' : Path y' z') (h : ∀ t, q t = q' t) :
-    (G.map (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk q)) : M) =
-      G.map (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk q')) := by
-  obtain rfl : y = y' := q.source.symm.trans ((h 0).trans q'.source)
-  obtain rfl : z = z' := q.target.symm.trans ((h 1).trans q'.target)
-  rw [Path.ext (funext h)]
-
-/-- A functor to a group that sends the loop `p` to `1` is a coboundary on the paths which factor
-through `p`, read as a map from the circle. -/
-private lemma exists_map_eq_of_toCircle (G : FundamentalGroupoid X ⥤ SingleObj M) (p : Path x x)
-    (hp : G.map (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk p)).asHom = (1 : M)) :
-    ∃ d : Circle → M, ∀ {y z : X} (q : Path y z) (u : C(I, Circle)),
-      (∀ t, q t = p.toCircle (u t)) →
-        G.map (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk q)) =
-          d (u 1) * (d (u 0))⁻¹ := by
-  let K := _root_.FundamentalGroupoid.map p.toCircle ⋙ G
-  -- The functor `K` kills the generator of the fundamental group of the circle, so every loop.
-  have hK (g : FundamentalGroup Circle 1) : K.map g.asHom = (1 : M) := by
-    have h₁ : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk Circle.expLoop) ∈
-        (K.mapEnd (.mk 1)).ker := by
-      refine MonoidHom.mem_ker.2 (End.ext ?_)
-      refine Eq.trans ?_ hp
-      exact map_fromPath_congr G (Circle.expLoop.map p.toCircle.continuous) p fun t ↦ by
-        simp [p.toCircle_exp]
-    have h₂ : g ∈ (K.mapEnd (.mk 1)).ker := by
-      refine Subgroup.zpowers_le.2 h₁ ?_
-      rw [Circle.zpowers_fromPath_expLoop]
-      exact Subgroup.mem_top g
-    exact congrArg End.asHom (MonoidHom.mem_ker.1 h₂)
-  let τ (a : Circle) : FundamentalGroupoid.mk (1 : Circle) ⟶ .mk a :=
-    FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (PathConnectedSpace.somePath 1 a))
-  refine ⟨fun a ↦ K.map (τ a), fun q u h ↦ ?_⟩
-  let v : Path (u 0) (u 1) := ⟨u, rfl, rfl⟩
-  let w := FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk v)
-  have hv := hK (.of (τ (u 0) ≫ w ≫ inv (τ (u 1))))
-  rw [K.map_comp, K.map_comp, K.map_inv, SingleObj.comp_as_mul, SingleObj.comp_as_mul,
-    SingleObj.inv_as_inv, mul_assoc, inv_mul_eq_one] at hv
-  exact (map_fromPath_congr G q (v.map p.toCircle.continuous) h).trans
-    (eq_mul_inv_of_mul_eq hv.symm)
-
 variable (γ) in
 /-- The open cells together, as a map from the disjoint union of the open squares. -/
 private def openCells (q : Σ _ : ι, ↥(Ioo 0 1 ×ˢ Ioo 0 1 : Set (I × I))) : TwoCellAttachment γ :=
   cell γ q.1 q.2.val
 
-private lemma isOpenEmbedding_openCells : IsOpenEmbedding (openCells γ) := by
-  refine .of_continuous_injective_isOpenMap
-    (continuous_sigma fun i ↦ isOpenEmbedding_restrict_cell.continuous) ?_
-    (isOpenMap_sigma.2 fun i ↦ isOpenEmbedding_restrict_cell.isOpenMap)
-  rintro ⟨i, q⟩ ⟨j, q'⟩ h
-  obtain ⟨rfl, hq⟩ := (cell_eq_cell_iff q'.property).1 h
-  exact congrArg (Sigma.mk i) (Subtype.ext hq)
+private lemma isOpenEmbedding_openCells : IsOpenEmbedding (openCells γ) :=
+  isOpenEmbedding_sigma (g := fun i (q : ↥(Ioo 0 1 ×ˢ Ioo 0 1 : Set (I × I))) ↦ cell γ i q.val)
+    (fun _ ↦ isOpenEmbedding_restrict_cell) fun i j hij ↦ disjoint_left.2 <| by
+      rintro _ ⟨q, rfl⟩ ⟨q', h⟩
+      exact hij ((cell_eq_cell_iff q.property).1 h).1.symm
+
+/-- The complement of the centres and the open cells cover the space. -/
+private lemma interior_compl_centres_union_interior_range_openCells :
+    interior (centres γ)ᶜ ∪ interior (range (openCells γ)) = univ := by
+  rw [isClosed_centres.isOpen_compl.interior_eq, isOpenEmbedding_openCells.isOpen_range.interior_eq,
+    eq_univ_iff_forall]
+  intro z
+  by_cases hz : z ∈ centres γ
+  · obtain ⟨i, rfl⟩ := hz
+    exact .inr ⟨⟨i, _, squareCentre_mem_Ioo_prod_Ioo⟩, rfl⟩
+  · exact .inl hz
 
 /-- A functor to a group that sends the attached loops to `1` is, after the retraction, a coboundary
 on the paths in the punctured open cells. -/
@@ -848,7 +815,7 @@ private lemma exists_map_retraction_eq (G : FundamentalGroupoid X ⥤ SingleObj 
             (Path.Homotopic.Quotient.mk (p.map retraction.continuous))) =
               c (q 1) * (c (q 0))⁻¹ := by
   classical
-  choose d hd using fun i ↦ exists_map_eq_of_toCircle G (γ i) (hG i)
+  choose d hd using fun i ↦ (γ i).exists_map_eq_mul_inv_of_toCircle (hG i)
   let r (q : I × I) (h : q ≠ squareCentre) : Circle :=
     retraction ⟨cell (fun _ : Unit ↦ Circle.expLoop) () q, (cell_mem_compl_centres_iff _ _).2 h⟩
   let c (q : Σ _ : ι, ↥(Ioo 0 1 ×ˢ Ioo 0 1 : Set (I × I))) : M :=
@@ -873,15 +840,7 @@ private theorem exists_map_incl_comp_eq (G : FundamentalGroupoid X ⥤ SingleObj
       (1 : M)) :
     ∃ H : FundamentalGroupoid (TwoCellAttachment γ) ⥤ SingleObj M,
       _root_.FundamentalGroupoid.map (incl γ) ⋙ H = G := by
-  have hE := isOpenEmbedding_openCells (γ := γ)
-  have hcover : interior (centres γ)ᶜ ∪ interior (range (openCells γ)) = univ := by
-    rw [isClosed_centres.isOpen_compl.interior_eq, hE.isOpen_range.interior_eq, eq_univ_iff_forall]
-    intro z
-    by_cases hz : z ∈ centres γ
-    · obtain ⟨i, rfl⟩ := hz
-      exact .inr ⟨⟨i, _, squareCentre_mem_Ioo_prod_Ioo⟩, rfl⟩
-    · exact .inl hz
-  let e := hE.isEmbedding.toHomeomorph
+  let e := (isOpenEmbedding_openCells (γ := γ)).isEmbedding.toHomeomorph
   -- Glue `G` after the retraction with the coboundary it is on the punctured open cells.
   obtain ⟨c, hc⟩ := exists_map_retraction_eq G hG
   let FU := _root_.FundamentalGroupoid.map (retraction (γ := γ)) ⋙ G
@@ -896,16 +855,20 @@ private theorem exists_map_incl_comp_eq (G : FundamentalGroupoid X ⥤ SingleObj
     refine Eq.trans ?_ ((Category.id_comp _).trans (Category.comp_id _)).symm
     let q : C(I, Σ _ : ι, ↥(Ioo 0 1 ×ˢ Ioo 0 1 : Set (I × I))) :=
       ⟨fun t ↦ e.symm (ContinuousMap.inclusion inter_subset_right (p t)), by fun_prop⟩
+    -- By definition, `FundamentalGroupoid.map` sends the class of a path to that of its image, so
+    -- the left side is the value of `G` on the image of `p` under the retraction.
     refine (hc (p.map (ContinuousMap.inclusion inter_subset_left).continuous) q fun t ↦
       congrArg Subtype.val (e.apply_symm_apply _)).trans ?_
     have h₀ : q 0 = e.symm (ContinuousMap.inclusion inter_subset_right z) :=
       congrArg (e.symm ∘ ContinuousMap.inclusion inter_subset_right) p.source
     have h₁ : q 1 = e.symm (ContinuousMap.inclusion inter_subset_right w) :=
       congrArg (e.symm ∘ ContinuousMap.inclusion inter_subset_right) p.target
-    rw [h₀, h₁]
-    -- This is the value of `SingleObj.differenceFunctor` by definition.
+    rw [h₀, h₁, Functor.comp_map, SingleObj.differenceFunctor_map]
+    -- By definition, `FundamentalGroupoid.map` sends a point to its image, here under the inclusion
+    -- of the intersection.
     rfl
-  refine ⟨TauCeti.FundamentalGroupoid.glueTwo hcover FU FV hcompat, ?_⟩
+  refine ⟨TauCeti.FundamentalGroupoid.glueTwo
+    interior_compl_centres_union_interior_range_openCells FU FV hcompat, ?_⟩
   -- The inclusion of `X` lands in the complement of the centres, where the retraction undoes it.
   let j : C(X, ↥(centres γ)ᶜ) := ⟨fun y ↦ ⟨incl γ y, fun ⟨_, h⟩ ↦
     incl_ne_cell squareCentre_mem_Ioo_prod_Ioo y h.symm⟩, by fun_prop⟩
@@ -932,8 +895,10 @@ theorem ker_map_incl [PathConnectedSpace X] (γ : ι → Path x x) :
   obtain ⟨H, rfl⟩ := exists_map_incl_comp_eq (γ := γ) G fun i ↦
     (key _).2 (fromPath_mem_loopNormalClosure i)
   rw [← key]
-  have := congrArg (fun b ↦ H.map b.asHom) (MonoidHom.mem_ker.1 ha)
-  exact this.trans (H.map_id _)
+  -- The homomorphism `FundamentalGroup.map` is the functor `FundamentalGroupoid.map` on loops.
+  have h : (_root_.FundamentalGroupoid.map (incl γ)).map a.asHom = 𝟙 _ :=
+    congrArg End.asHom (MonoidHom.mem_ker.1 ha)
+  rw [Functor.comp_map, h, H.map_id, SingleObj.id_as_one]
 
 variable [PathConnectedSpace X] (γ)
 
