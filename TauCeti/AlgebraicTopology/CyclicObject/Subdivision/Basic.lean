@@ -61,6 +61,11 @@ lemma withDeckAction_obj_ρ (X : (CyclicCover r)ᵒᵖ ⥤ C) (k : Multiplicativ
 lemma withDeckAction_map_hom {X Y : (CyclicCover r)ᵒᵖ ⥤ C} (f : X ⟶ Y) :
     ((withDeckAction r).map f).hom = f := rfl
 
+/-- Forgetting the deck action recovers the original diagram. -/
+@[simp]
+lemma withDeckAction_comp_forget :
+    withDeckAction (C := C) r ⋙ Action.forget _ _ = 𝟭 _ := rfl
+
 end CyclicCover
 
 namespace ConnesCyclicObject
@@ -159,7 +164,18 @@ def subdivisionWithAction :
   subdivision r ⋙ CyclicCover.withDeckAction r ⋙
     ((Functor.whiskeringLeft _ _ C).obj (CyclicCover.fromSimplex r).op).mapAction _
 
+/-- The simplicial object underlying the subdivision with its action. -/
+@[simp]
+lemma subdivisionWithAction_obj_V (X : ConnesCyclicObject C) :
+    ((subdivisionWithAction r).obj X).V = (simplicialSubdivision r).obj X := rfl
+
+/-- On morphisms, the subdivision with its action is simplicial subdivision. -/
+@[simp]
+lemma subdivisionWithAction_map_hom {X Y : ConnesCyclicObject C} (f : X ⟶ Y) :
+    ((subdivisionWithAction r).map f).hom = (simplicialSubdivision r).map f := rfl
+
 /-- Forgetting the cyclic group action recovers simplicial subdivision. -/
+@[simp]
 lemma subdivisionWithAction_comp_forget :
     subdivisionWithAction (C := C) r ⋙ Action.forget _ _ = simplicialSubdivision r := rfl
 

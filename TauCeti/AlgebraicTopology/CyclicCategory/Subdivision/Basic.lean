@@ -145,6 +145,16 @@ lemma blockInclusion_app_toOrderHom (j : Fin r) (m : SimplexCategory) (i : Fin (
     ((blockInclusion r j).app m).toOrderHom i =
       Fin.cast (simplexSubdivision_obj_len_succ r m).symm (finProdFinEquiv (j, i)) := rfl
 
+/-- The blocks cover the subdivided ordinal, so a map out of it is determined by its
+restrictions to the blocks. -/
+lemma hom_ext {m n : SimplexCategory} {f g : (simplexSubdivision r).obj m ⟶ n}
+    (h : ∀ j : Fin r, (blockInclusion r j).app m ≫ f = (blockInclusion r j).app m ≫ g) :
+    f = g := by
+  ext i : 3
+  obtain ⟨⟨j, i⟩, rfl⟩ := (finProdFinEquiv.trans
+    (finCongr (simplexSubdivision_obj_len_succ r m).symm)).surjective i
+  exact congrArg (fun k ↦ k.toOrderHom i) (h j)
+
 end simplexSubdivision
 
 end TauCeti

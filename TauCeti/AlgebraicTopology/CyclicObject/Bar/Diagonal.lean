@@ -75,6 +75,14 @@ lemma repeatTuple_cast (x : Fin (a.len + 1) → M) (j : Fin (r * (a.len + 1))) :
   simp only [Int.divModEquiv_apply, Int.natMod, Fin.modNat, Fin.val_ofNat, Fin.val_cast,
     ← Int.natCast_emod, Int.toNat_natCast, Nat.mod_mod]
 
+/-- In block coordinates, every block of a repeated word is the original word. -/
+@[simp]
+lemma repeatTuple_block (x : Fin (a.len + 1) → M) (b : Fin r) (i : Fin (a.len + 1)) :
+    repeatTuple r a x (Fin.cast (subdivision_obj_len_succ r a).symm (finProdFinEquiv (b, i))) =
+      x i := by
+  rw [repeatTuple_cast, Fin.repeat_apply]
+  exact congrArg (fun p ↦ x p.2) (finProdFinEquiv.symm_apply_apply (b, i))
+
 /-- Repetition raises the ordered product of the entries to the `r`-th power. -/
 lemma prod_repeatTuple [Monoid M] (x : Fin (a.len + 1) → M) :
     (List.ofFn (repeatTuple r a x)).prod = (List.ofFn x).prod ^ r := by

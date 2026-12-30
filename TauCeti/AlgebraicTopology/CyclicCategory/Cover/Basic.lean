@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.CyclicCategory.Basic
-import Mathlib.Tactic.Ring
 
 /-!
 # Finite covers and edgewise subdivision of the cyclic category
@@ -47,10 +46,7 @@ variable (r : ℕ) [NeZero r]
 
 private lemma period (a : ParacyclicCategory) :
     ((↑(r * (a.len + 1) - 1) : ℤ) + 1) = r * ((a.len : ℤ) + 1) := by
-  have : 1 ≤ r * (a.len + 1) := Nat.mul_pos (NeZero.pos r) a.len.succ_pos
-  rw [Nat.cast_sub this]
-  push_cast
-  ring
+  exact_mod_cast Nat.sub_add_cancel (Nat.mul_pos (NeZero.pos r) a.len.succ_pos)
 
 /-- The r-fold subdivision of a paracyclic ordinal enlarges its fundamental domain while
 keeping the same monotone maps on the integers. -/
@@ -59,6 +55,7 @@ def subdivision : ParacyclicCategory ⥤ ParacyclicCategory where
   obj a := mk (r * (a.len + 1) - 1)
   map {a b} f :=
     { toAddConstMap := ⟨f, fun x ↦ by
+        -- The periods of the two subdivided objects are the lengths of these objects plus one.
         change f (x + ((↑(r * (a.len + 1) - 1) : ℤ) + 1)) =
           f x + ((↑(r * (b.len + 1) - 1) : ℤ) + 1)
         rw [period, period, map_add_mul_len]⟩
@@ -74,6 +71,13 @@ lemma subdivision_obj_len_succ (a : ParacyclicCategory) :
 @[simp]
 lemma subdivision_map_apply {a b : ParacyclicCategory} (f : a ⟶ b) (x : ℤ) :
     (subdivision r).map f x = f x := rfl
+
+/-- Subdivision keeps a power of the cyclic operator, now read on the enlarged ordinal. -/
+@[simp]
+lemma subdivision_map_τZPow (n : ℕ) (j : ℤ) :
+    (subdivision r).map (τZPow n j) = τZPow (r * (n + 1) - 1) j :=
+  hom_ext fun x ↦ (subdivision_map_apply r (τZPow n j) x).trans
+    ((τZPow_apply n j x).trans (τZPow_apply _ j x).symm)
 
 instance : (subdivision r).Faithful where
   map_injective {a b} _ _ h :=

@@ -123,8 +123,7 @@ theorem isFinal_uliftFunctor_map_nerveMap_op :
 /-- The r-fold edgewise subdivision of the opposite simplex category is cofinal on nerves. -/
 theorem isFinal_nerveMap_op :
     SSet.IsFinal (nerveMap (simplexSubdivision r).op) := by
-  exact (Functor.isFinal_uliftFunctor_map_nerveMap_iff_zero _).mp
-    (isFinal_uliftFunctor_map_nerveMap_op r)
+  exact (isFinal_uliftFunctor_map_iff.{0, 0} _).mp (isFinal_uliftFunctor_map_nerveMap_op r)
 
 instance : (simplexSubdivision r).op.Final :=
   Functor.final_of_isFinal_nerveMap _ (isFinal_nerveMap_op r)

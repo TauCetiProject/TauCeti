@@ -75,23 +75,32 @@ instance (k : ZMod r) : IsIso (deckZMod r k) :=
   ⟨⟨deckZMod r (-k), by rw [← deckZMod_add, add_neg_cancel, deckZMod_zero],
     by rw [← deckZMod_add, neg_add_cancel, deckZMod_zero]⟩⟩
 
-/-- The positive deck transformation translates by one period. -/
-@[expose]
-def deck : 𝟭 (CyclicCover r) ⟶ 𝟭 (CyclicCover r) where
-  app a := (toCover r).map (τZPow a.as.len (-((a.as.len : ℤ) + 1)))
-  naturality a b f := by
-    simpa only [deckZMod_app_intCast, one_mul] using (deckZMod r (1 : ℤ)).naturality f
+/-- The inverse of translation by `k` periods is translation by `-k` periods. -/
+@[simp]
+lemma inv_deckZMod (k : ZMod r) : inv (deckZMod r k) = deckZMod r (-k) :=
+  IsIso.inv_eq_of_hom_inv_id (by rw [← deckZMod_add, add_neg_cancel, deckZMod_zero])
 
-/-- The generator is the translation by one period on every object. -/
-lemma deck_app (a : CyclicCover r) :
-    (deck r).app a = (toCover r).map (τZPow a.as.len (-((a.as.len : ℤ) + 1))) := rfl
+/-- Subdivision turns translation by `k` periods of `Λ_r` into the power of the cyclic operator
+of the subdivided ordinal which moves every block `k` places. -/
+lemma subdivision_map_deckZMod_app [NeZero r] (k : ℤ) (a : CyclicCover r) :
+    (subdivision r).map ((deckZMod r k).app a) =
+      toCyclic.map (τZPow (r * (a.as.len + 1) - 1) (-(k * ((a.as.len : ℤ) + 1)))) := by
+  rw [deckZMod_app_intCast, subdivision_map_toCover_map]
+  -- The subdivided object is `mk (r * (n + 1) - 1)` by definition.
+  exact congrArg toCyclic.map (ParacyclicCategory.subdivision_map_τZPow r _ _)
+
+/-- The positive deck transformation translates by one period. -/
+def deck : 𝟭 (CyclicCover r) ⟶ 𝟭 (CyclicCover r) :=
+  deckZMod r 1
 
 /-- The residue class of one acts by the positive generator. -/
 @[simp]
-lemma deckZMod_one : deckZMod r 1 = deck r := by
-  ext a
-  rw [← Int.cast_one, deckZMod_app_intCast, one_mul]
-  rfl
+lemma deckZMod_one : deckZMod r 1 = deck r := (rfl)
+
+/-- The generator is the translation by one period on every object. -/
+lemma deck_app (a : CyclicCover r) :
+    (deck r).app a = (toCover r).map (τZPow a.as.len (-((a.as.len : ℤ) + 1))) := by
+  rw [← deckZMod_one, ← Int.cast_one, deckZMod_app_intCast, one_mul]
 
 instance : IsIso (deck r) := by
   rw [← deckZMod_one]
