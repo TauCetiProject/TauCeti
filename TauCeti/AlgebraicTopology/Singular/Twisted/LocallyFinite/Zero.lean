@@ -78,14 +78,14 @@ private lemma finsum_twistedChainComplexCoeff_ιTwistedChainComplex_support {k :
     (ρ : (TopCat.toSSet.obj X) _⦋k⦌) :
     ∑ᶠ i : {σ // c σ ≠ 0}, (twistedChainComplexCoeff L ρ).hom
       ((ιTwistedChainComplex L k i.val).hom (c i.val)) = c ρ := by
-  by_cases hρ : c ρ = 0
-  · rw [hρ, finsum_eq_zero_of_forall_eq_zero fun i ↦
-      twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L
-        (fun h ↦ i.property (h ▸ hρ)) _]
-  · rw [finsum_eq_single _ ⟨ρ, hρ⟩ fun i hi ↦
-      twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L
-        (fun h ↦ hi (Subtype.ext h)) _]
-    exact twistedChainComplexCoeff_ιTwistedChainComplex_apply L ρ (c ρ)
+  have h := congrFun (extendLocallyFiniteFun_id (c := c)) ρ
+  simp only [extendLocallyFiniteFun_apply, matrixCoeff_apply, ModuleCat.hom_id,
+    LinearMap.id_apply] at h
+  refine (finsum_comp_eq_of_injective Subtype.val_injective
+    (fun σ ↦ (twistedChainComplexCoeff L ρ).hom ((ιTwistedChainComplex L k σ).hom (c σ)))
+    fun σ hσ ↦ ?_).trans h
+  have hσ' : c σ = 0 := by simpa using hσ
+  rw [hσ', map_zero, map_zero]
 
 variable [T2Space X] [WeaklyLocallyCompactSpace X] [LocallyPathConnectedSpace X]
   [SigmaCompactSpace X]
