@@ -45,6 +45,9 @@ The circulations are arbitrary reals, of either sign and possibly zero.
   `TauCeti.PointVortex.re_velocity`, `TauCeti.PointVortex.im_velocity`.
 * `TauCeti.PointVortex.analyticOnNhd_velocity`: it is real-analytic on the configurations with
   pairwise distinct positions, which form an open set (`TauCeti.isOpen_setOf_injective`).
+* `TauCeti.PointVortex.velocity_affine` and `TauCeti.PointVortex.hasDerivWithinAt_affine`:
+  similarities and changes of circulation, for the vector field and for the equation of one vortex
+  at one time, with collisions allowed.
 * `TauCeti.PointVortex.IsSolutionOn`: solutions on a set of times.
 * `TauCeti.PointVortex.IsSolutionOn.affine`, `TauCeti.PointVortex.IsSolutionOn.comp_add_const`,
   `TauCeti.PointVortex.IsSolutionOn.reflect`, `TauCeti.PointVortex.IsSolutionOn.comp_equiv`:
@@ -187,6 +190,17 @@ theorem velocity_smul_left (c : ℝ) (Γ : ι → ℝ) (z : ι → ℂ) :
 theorem velocity_neg_left (Γ : ι → ℝ) (z : ι → ℂ) : velocity (-Γ) z = -velocity Γ z := by
   simpa using velocity_smul_left (-1) Γ z
 
+/-- Under a similarity `z ↦ a z + b` and a rescaling of the circulations by `c`, the velocity
+rotates with the configuration and scales inversely with distance. The identity includes the
+constant map `a = 0` and configurations with collisions. -/
+theorem velocity_affine (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) (a b : ℂ) (c : ℝ) :
+    velocity (c • Γ) (fun k ↦ a * z k + b) j = a * ((c / ‖a‖ ^ 2) • velocity Γ z j) := by
+  rw [velocity_smul_left, Pi.smul_apply, velocity_add_const Γ (fun k ↦ a * z k), velocity_const_mul,
+    Complex.inv_def (conj a), conj_conj, normSq_conj, normSq_eq_norm_sq, real_smul, real_smul,
+    div_eq_mul_inv]
+  push_cast
+  ring
+
 /-- Reflecting the configuration in the real axis reflects and reverses the velocities: a reflection
 changes the sense of rotation. -/
 theorem velocity_conj (Γ : ι → ℝ) (z : ι → ℂ) :
@@ -204,6 +218,19 @@ theorem velocity_comp_equiv (Γ : ι → ℝ) (z : ι → ℂ) (σ : κ ≃ ι) 
   rw [σ.sum_comp fun l ↦ (Γ l : ℂ) / conj (z (σ j) - z l)]
 
 /-! ### Solutions -/
+
+/-- Similarities and changes of circulation transport the equation of a single vortex at a single
+time. Neither `a ≠ 0` nor distinct positions are needed. Taking `c = 1` gives translations,
+rotations and parabolic scaling; taking `a = 1` and `c = -1` gives time reversal. -/
+theorem hasDerivWithinAt_affine {Γ : ι → ℝ} {z : ℝ → ι → ℂ} {s : Set ℝ} (a b : ℂ) (c t : ℝ) (j : ι)
+    (hz : HasDerivWithinAt (fun r ↦ z r j) (velocity Γ (z (c / ‖a‖ ^ 2 * t)) j)
+      s (c / ‖a‖ ^ 2 * t)) :
+    HasDerivWithinAt (fun r ↦ a * z (c / ‖a‖ ^ 2 * r) j + b)
+      (velocity (c • Γ) (fun k ↦ a * z (c / ‖a‖ ^ 2 * t) k + b) j)
+      ((c / ‖a‖ ^ 2 * ·) ⁻¹' s) t := by
+  rw [velocity_affine]
+  have ht := hasDerivAt_const_mul (x := t) (c / ‖a‖ ^ 2)
+  exact ((hz.scomp t ht.hasDerivWithinAt (Set.mapsTo_preimage _ _)).const_mul a).add_const b
 
 /-- `z` is a solution of the point-vortex system with circulations `Γ` on the set of times `s`: at
 every `t ∈ s` the positions `z t` are pairwise distinct (no collision), and `z` has derivative
@@ -249,15 +276,11 @@ theorem affine (h : IsSolutionOn Γ z s) {a : ℂ} (ha : a ≠ 0) (b : ℂ) (c :
   injective t ht i j hij := h.injective _ ht (mul_left_cancel₀ ha (add_right_cancel hij))
   hasDerivWithinAt t ht := by
     refine hasDerivWithinAt_pi.2 fun j ↦ ?_
-    have hz := (h.hasDerivWithinAt (c * t) ht).scomp t
-      ((hasDerivAt_id t).const_mul c).hasDerivWithinAt (Set.mapsTo_preimage _ _)
-    have hv : velocity ((c * ‖a‖ ^ 2) • Γ) (fun j ↦ a * z (c * t) j + b) j =
-        a * (c * velocity Γ (z (c * t)) j) := by
-      rw [velocity_smul_left, Pi.smul_apply, velocity_add_const Γ (fun j ↦ a * z (c * t) j),
-        velocity_const_mul, real_smul, ofReal_mul, ofReal_pow, ← mul_conj']
-      field_simp [(map_ne_zero (starRingEnd ℂ)).2 ha]
-    rw [hv]
-    simpa using ((hasDerivWithinAt_pi.1 hz j).const_mul a).add_const b
+    have hc : c * ‖a‖ ^ 2 / ‖a‖ ^ 2 = c :=
+      mul_div_cancel_right₀ c (pow_ne_zero 2 (norm_ne_zero_iff.2 ha))
+    have hz := hasDerivWithinAt_affine (Γ := Γ) (z := z) (s := s) a b (c * ‖a‖ ^ 2) t j
+    simp only [hc] at hz
+    exact hz (hasDerivWithinAt_pi.1 (h.hasDerivWithinAt (c * t) ht) j)
 
 /-- **Reflection.** The mirror image of a solution in the real axis is a solution with the opposite
 circulations. -/
