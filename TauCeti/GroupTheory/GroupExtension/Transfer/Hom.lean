@@ -210,6 +210,24 @@ theorem comp [Finite r.ker] [Finite (r.comp q).ker] (h' : T.IsTransferHom U r j 
     transfer_restrict_ker_comp q r σ hσ x y z hz]
   exact Fintype.prod_congr _ _ hia
 
+/-- **A transfer homomorphism commutes with the transfers to the kernels.** If `φ : E → E'` is a
+transfer homomorphism over a surjection `q : G → Q` along `i : A → M`, then the transfer `E → M` is
+`φ` followed by the transfer `E' → A` and by `i`. -/
+theorem map_transfer [Finite G] [Finite Q] (h : S.IsTransferHom T q i φ)
+    (hq : Function.Surjective q) (e : E) : i (T.transfer (φ e)) = S.transfer e := by
+  -- `T.transfer` is a transfer homomorphism onto the extension of the trivial group by `A`.
+  let U : GroupExtension A A Unit :=
+    { inl := MonoidHom.id A
+      rightHom := 1
+      inl_injective := Function.injective_id
+      range_inl_eq_ker_rightHom := by ext; simp
+      rightHom_surjective := fun _ ↦ ⟨1, rfl⟩ }
+  have hT : T.IsTransferHom U 1 (MonoidHom.id A) T.transfer :=
+    ⟨rfl, fun x a hx ↦ by
+      rw [transfer_restrict_of_eq_top (MonoidHom.ker_one)]; exact hx.symm⟩
+  have key := (hT.comp h hq).map_eq_transfer ⟨e, by simp⟩ (T.transfer (φ e)) rfl
+  rwa [transfer_restrict_of_eq_top (by ext; simp)] at key
+
 end IsTransferHom
 
 end Basic
