@@ -8,8 +8,9 @@ module
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Finset.Nat
--- Proof-only: Gauss's summation formula and counting with `sum_boole`.
+-- Proof-only: Gauss's summation formula, sums over antidiagonals and counting with `sum_boole`.
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
@@ -33,8 +34,8 @@ positive integers with sum `N`.
 
 ## References
 
-* The count `Finset.Nat.card_filter_fst_lt_snd_antidiagonal` is made in the same way inside the
-  proof of `prod_inv_one_sub_eq_prod_upperCellsSumLt` in
+* The count `Finset.Nat.card_filter_fst_lt_snd_antidiagonal` is a step inside the proof of
+  `prod_inv_one_sub_eq_prod_upperCellsSumLt` in
   `EnumerativeCombinatorics/PlanePartition/Symmetric.lean` of
   <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`).
@@ -100,11 +101,9 @@ theorem div_eq_zero_of_mem_antidiagonal {d n : ℕ} {ij : ℕ × ℕ}
 @[simp]
 theorem card_filter_fst_lt_snd_antidiagonal (n : ℕ) :
     #{p ∈ antidiagonal n | p.1 < p.2} = (n + 1) / 2 := by
-  have h : {p ∈ antidiagonal n | p.1 < p.2} =
-      (range ((n + 1) / 2)).image fun i ↦ (i, n - i) := by
-    ext ⟨i, j⟩
-    simp only [mem_filter, mem_antidiagonal, mem_image, mem_range, Prod.mk.injEq]
-    exact ⟨fun _ ↦ ⟨i, by omega, rfl, by omega⟩, by rintro ⟨_, _, rfl, rfl⟩; omega⟩
-  rw [h, card_image_of_injective _ fun _ _ h ↦ congrArg Prod.fst h, card_range]
+  rw [card_filter, sum_antidiagonal_eq_sum_range_succ (fun i j ↦ if i < j then 1 else 0),
+    ← card_filter, ← card_range ((n + 1) / 2)]
+  congr 1
+  grind
 
 end Finset.Nat
