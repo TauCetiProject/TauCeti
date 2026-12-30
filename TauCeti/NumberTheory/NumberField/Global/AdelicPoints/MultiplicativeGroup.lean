@@ -204,8 +204,10 @@ theorem mem_localPoints_multiplicativeGroup_iff {v : HeightOneSpectrum R} (hv : 
     {g : LocalPoints R K K[T;T⁻¹] v} :
     g ∈ (multiplicativeGroup K S).localPoints v hv ↔
       MultiplicativeGroup.pointsMulEquiv g ∈
-        (Submonoid.ofClass (v.adicCompletionIntegers K)).units :=
-  (mem_localPoints_iff_of_adjoin_eq_top _ v hv
+        (Submonoid.ofClass (v.adicCompletionIntegers K)).units := by
+  rw [Submonoid.mem_units_iff, ← SetLike.mem_coe, ← SetLike.mem_coe, Submonoid.coe_ofClass,
+    SetLike.mem_coe, SetLike.mem_coe]
+  exact (mem_localPoints_iff_of_adjoin_eq_top _ v hv
     (LaurentPolynomial.adjoin_T_one_T_neg_one (S.integer K))).trans (forall_mem_T_iff g)
 
 /-- **The global integral points of the standard model of `𝔾ₘ` are the `T`-units.** A rational
@@ -214,7 +216,8 @@ corresponding element of `Kˣ` is a `T`-unit. -/
 theorem mem_globalPoints_multiplicativeGroup_iff (h : S ⊆ T) {g : WithConv (K[T;T⁻¹] →ₐ[K] K)} :
     g ∈ (multiplicativeGroup K S).globalPoints T h ↔
       MultiplicativeGroup.pointsMulEquiv g ∈ T.unit K := by
-  rw [Set.unit_eq_units_integer]
+  rw [Set.unit_eq_units_integer, Submonoid.mem_units_iff, Subsemiring.mem_toSubmonoid,
+    Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring, Subalgebra.mem_toSubsemiring]
   exact (mem_globalPoints_iff_of_adjoin_eq_top _ h
     (LaurentPolynomial.adjoin_T_one_T_neg_one (S.integer K))).trans (forall_mem_T_iff g)
 
