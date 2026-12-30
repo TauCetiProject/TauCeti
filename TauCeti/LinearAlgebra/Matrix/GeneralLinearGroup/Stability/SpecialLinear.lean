@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.StableRange.Commutative
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
-# Elementary reduction over commutative rings of stable range one
+# Elementary reduction over commutative rings
 
 Let `R` be a commutative ring of Bass stable range at most `1`
 (`TauCeti.HasStableRangeLE R 1`), for instance a commutative semilocal or local ring. Surjective
@@ -25,14 +25,21 @@ stability then identifies the elementary subgroup in every size `n ≥ 2` with t
 
 for every finite index type. In sizes `0` and `1` both groups are trivial.
 
+The last step works in any stable range once `SK₁(R) = 1` is known: if `R` has stable range at most
+`s` and `SK₁(R) = 1`, then `Eₙ(R) = SLₙ(R)` for every `n ≥ s + 1`.
+
 ## Main results
 
 * `TauCeti.specialAlgebraicK1_eq_bot_of_hasStableRangeLE_one`: `SK₁(R) = 1` for a commutative
   ring of stable range at most `1`.
 * `TauCeti.AlgebraicK1.mk_eq_one_iff_det_eq_one_of_hasStableRangeLE_one`: over such a ring the
   class of an invertible matrix in `K₁(R)` is trivial exactly when its determinant is one.
-* `TauCeti.elementarySubgroup_eq_ker_det_of_hasStableRangeLE_one`: over such a ring an invertible
-  matrix is a product of elementary matrices exactly when its determinant is one.
+* `TauCeti.elementarySubgroup_eq_ker_det_of_specialAlgebraicK1_eq_bot`: over a commutative ring of
+  stable range at most `s` with `SK₁(R) = 1`, an invertible matrix of size at least `s + 1` is a
+  product of elementary matrices exactly when its determinant is one.
+* `TauCeti.elementarySubgroup_eq_ker_det_of_hasStableRangeLE_one`: over a commutative ring of stable
+  range at most `1`, an invertible matrix of any finite size is a product of elementary matrices
+  exactly when its determinant is one.
 * `RingHom.specialLinearGroup_map_surjective_of_hasStableRangeLE_one`: a surjection onto a ring
   of stable range at most one lifts all special linear matrices. Mathlib's
   `Matrix.SpecialLinearGroup.range_toGL_eq_ker_det` identifies determinant-one lifts, using
@@ -81,24 +88,35 @@ theorem AlgebraicK1.mk_eq_one_iff_det_eq_one_of_hasStableRangeLE_one (hR : HasSt
   rw [← AlgebraicK1.mk_mem_specialAlgebraicK1_iff,
     specialAlgebraicK1_eq_bot_of_hasStableRangeLE_one hR, Subgroup.mem_bot]
 
+/-- **Elementary reduction when `SK₁` vanishes.** Over a commutative ring of Bass stable range at
+most `s` with `SK₁(R) = 1`, an invertible matrix of size at least `s + 1` is a product of elementary
+matrices exactly when its determinant is one: injective stability identifies `E n R` with the kernel
+of `GLₙ(R) → K₁(R)`. -/
+theorem elementarySubgroup_eq_ker_det_of_specialAlgebraicK1_eq_bot {s : ℕ}
+    (hR : HasStableRangeLE R s) (h : specialAlgebraicK1 R = ⊥) {n : Type*} [Fintype n]
+    [DecidableEq n] (hn : s + 1 ≤ Fintype.card n) :
+    elementarySubgroup n R = GeneralLinearGroup.det.ker := by
+  refine le_antisymm elementarySubgroup_le_ker_det fun g hg ↦ ?_
+  rw [← (Fintype.equivFin n).symm.map_reindexGL_elementarySubgroup]
+  refine ⟨(Fintype.equivFin n).reindexGL R g, ?_, by simp⟩
+  rw [← AlgebraicK1.ker_mk_eq_elementarySubgroup hR hn, SetLike.mem_coe, MonoidHom.mem_ker,
+    ← Subgroup.mem_bot, ← h, AlgebraicK1.mk_mem_specialAlgebraicK1_iff, Equiv.det_reindexGL]
+  exact hg
+
 /-- **Elementary reduction in stable range one.** Over a commutative ring of Bass stable range at
 most `1`, an invertible matrix of any finite size is a product of elementary matrices exactly when
 its determinant is one: `E n R = SL n R`. -/
 theorem elementarySubgroup_eq_ker_det_of_hasStableRangeLE_one (hR : HasStableRangeLE R 1)
     (n : Type*) [Fintype n] [DecidableEq n] :
     elementarySubgroup n R = GeneralLinearGroup.det.ker := by
-  refine le_antisymm elementarySubgroup_le_ker_det fun g hg ↦ ?_
   rcases le_or_gt (Fintype.card n) 1 with hn | hn
   · -- In size at most one both groups are trivial.
     have : Subsingleton n := Fintype.card_le_one_iff_subsingleton.mp hn
-    rw [GeneralLinearGroup.ker_det_eq_bot_of_subsingleton, Subgroup.mem_bot] at hg
-    exact hg ▸ (elementarySubgroup n R).one_mem
-  · -- In size at least two, injective stability identifies `E n R` with the kernel of `GLₙ → K₁`.
-    rw [← (Fintype.equivFin n).symm.map_reindexGL_elementarySubgroup]
-    refine ⟨(Fintype.equivFin n).reindexGL R g, ?_, by simp⟩
-    rw [← AlgebraicK1.ker_mk_eq_elementarySubgroup hR hn, SetLike.mem_coe, MonoidHom.mem_ker,
-      AlgebraicK1.mk_eq_one_iff_det_eq_one_of_hasStableRangeLE_one hR, Equiv.det_reindexGL]
-    exact hg
+    refine le_antisymm elementarySubgroup_le_ker_det ?_
+    rw [GeneralLinearGroup.ker_det_eq_bot_of_subsingleton]
+    exact bot_le
+  · exact elementarySubgroup_eq_ker_det_of_specialAlgebraicK1_eq_bot hR
+      (specialAlgebraicK1_eq_bot_of_hasStableRangeLE_one hR) hn
 
 /-- **`SK₁` of a semilocal ring vanishes.** For a commutative ring with finitely many maximal
 ideals, in particular a commutative local ring, `SK₁(R)` is trivial, so the determinant is an

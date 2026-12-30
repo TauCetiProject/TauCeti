@@ -57,9 +57,6 @@ theorem isPerfect_iff_of_isSemisimpleRing [IsSemisimpleRing A]
   let e (n : ℤ) : K.homology n ≅ (homologyFunctor (ModuleCat.{v} A) n).obj M :=
     ((homologyFunctorFactors _ n).app K).symm ≪≫
       (homologyFunctor _ n).mapIso (Q.objObjPreimageIso M)
-  have : QuasiIso K.toHomologyComplex := ⟨fun n ↦ by
-    rw [quasiIsoAt_iff_isIso_homologyMap]
-    infer_instance⟩
   have hX (n : ℤ) : Module.Finite A (K.homologyComplex.X n) :=
     Module.Finite.equiv (e n).symm.toLinearEquiv
   have hP (n : ℤ) : Module.Projective A (K.homologyComplex.X n) :=

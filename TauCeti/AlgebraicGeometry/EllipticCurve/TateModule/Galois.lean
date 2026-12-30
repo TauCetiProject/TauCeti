@@ -41,8 +41,6 @@ so it is stated basis-free, on `T_ℓ E` itself.
 * `WeierstrassCurve.tateModuleGaloisRepresentation_eq_one_iff`: for an elliptic curve over a
   separably closed field in which `ℓ` is invertible, an automorphism acts trivially on `T_ℓ E`
   exactly when it fixes every point of every level `E[ℓ ^ k]`.
-* `WeierstrassCurve.range_tateModuleGaloisRepresentation_sub_one_le_iff`: under the same hypotheses,
-  it acts trivially on `T_ℓ E` modulo `ℓ ^ n` exactly when it fixes every point of `E[ℓ ^ n]`.
 * `WeierstrassCurve.tateModuleGaloisRepresentation_eq_one_of_isOfFinOrder`: an automorphism
   fixing `E[ℓ ^ k]` pointwise, with `ℓ ^ k ≥ 3`, and acting on `T_ℓ E` with finite order acts
   trivially on `T_ℓ E` (Serre's lemma).
@@ -153,19 +151,6 @@ theorem tateModuleGaloisRepresentation_eq_one_of_finite_image {H : Subgroup (K �
     (by rwa [MonoidHom.coe_comp, Set.range_comp, Subgroup.coe_subtype, Subtype.range_coe])
     ⟨σ, hσ⟩
 
-/-- Over a separably closed field `K` in which `ℓ` is invertible, an automorphism `σ` acts trivially
-on the components in `E[ℓ ^ n]` of the points of `T_ℓ E` exactly when it fixes every point of
-`E[ℓ ^ n]`, because every such point is then a component. -/
-private theorem forall_proj_tateModuleGaloisRepresentation_eq_iff [IsSepClosed K] [W.IsElliptic]
-    (hℓ : (ℓ : K) ≠ 0) {σ : K ≃ₐ[F] K} (n : ℕ) :
-    (∀ x, TateModule.proj n (W.tateModuleGaloisRepresentation ℓ σ x) = TateModule.proj n x) ↔
-      ∀ P : (W⁄K).toAffine.Point, ℓ ^ n • P = 0 → Affine.Point.map σ.toAlgHom P = P := by
-  simp only [Subtype.ext_iff, coe_proj_tateModuleGaloisRepresentation]
-  rw [← ((W⁄K).proj_tateModule_surjective hℓ n).forall
-    (p := fun P ↦ Affine.Point.map σ.toAlgHom (P : (W⁄K).toAffine.Point) = P)]
-  exact ⟨fun h P hP ↦ h ⟨P, AddSubgroup.torsionBy.nsmul_iff.2 hP⟩,
-    fun h P ↦ h P (AddSubgroup.torsionBy.nsmul_iff.mp P.property)⟩
-
 /-- **The automorphisms acting trivially on `T_ℓ E` are those fixing the `ℓ`-power torsion.** Over
 a separably closed field `K` in which `ℓ` is invertible, an automorphism `σ` acts trivially on the
 Tate module of an elliptic curve exactly when it fixes every point of every level `E[ℓ ^ k]`. -/
@@ -173,22 +158,14 @@ theorem tateModuleGaloisRepresentation_eq_one_iff [IsSepClosed K] [W.IsElliptic]
     (hℓ : (ℓ : K) ≠ 0) {σ : K ≃ₐ[F] K} :
     W.tateModuleGaloisRepresentation ℓ σ = 1 ↔
       ∀ k, ∀ P : (W⁄K).toAffine.Point, ℓ ^ k • P = 0 → Affine.Point.map σ.toAlgHom P = P := by
-  simp only [← forall_proj_tateModuleGaloisRepresentation_eq_iff hℓ, LinearMap.ext_iff,
-    TateModule.ext_iff, one_apply_eq_self]
-  exact forall_comm
-
-/-- **Triviality modulo `ℓ ^ n`.** Over a separably closed field `K` in which `ℓ` is invertible, an
-automorphism `σ` acts trivially on `T_ℓ E` modulo the `n`-th power of the maximal ideal of `ℤ_ℓ`
-exactly when it fixes every point of `E[ℓ ^ n]`. -/
-theorem range_tateModuleGaloisRepresentation_sub_one_le_iff [IsSepClosed K] [W.IsElliptic]
-    (hℓ : (ℓ : K) ≠ 0) {σ : K ≃ₐ[F] K} (n : ℕ) :
-    LinearMap.range (W.tateModuleGaloisRepresentation ℓ σ - 1) ≤
-        IsLocalRing.maximalIdeal ℤ_[ℓ] ^ n • ⊤ ↔
-      ∀ P : (W⁄K).toAffine.Point, ℓ ^ n • P = 0 → Affine.Point.map σ.toAlgHom P = P := by
-  rw [← forall_proj_tateModuleGaloisRepresentation_eq_iff hℓ, LinearMap.range_le_iff_comap,
-    Submodule.eq_top_iff']
-  simp only [Submodule.mem_comap, TateModule.mem_maximalIdeal_pow_smul_top_iff,
-    LinearMap.sub_apply, one_apply_eq_self, map_sub, sub_eq_zero]
+  refine ⟨fun hσ k P hP ↦ ?_, fun h ↦ LinearMap.ext fun x ↦ TateModule.ext fun k ↦ Subtype.ext ?_⟩
+  · obtain ⟨x, hx⟩ := (W⁄K).tateModule_proj_surjective hℓ k
+      ⟨P, AddSubgroup.torsionBy.nsmul_iff.2 hP⟩
+    have h := W.coe_proj_tateModuleGaloisRepresentation σ x k
+    rw [hσ, one_apply_eq_self, hx] at h
+    exact h.symm
+  · rw [coe_proj_tateModuleGaloisRepresentation, one_apply_eq_self,
+      h k _ (AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj k x).property)]
 
 end Representation
 

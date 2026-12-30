@@ -223,6 +223,21 @@ theorem ofReal_re_lozengeKernel (w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) :
     ((lozengeKernel w₁ w₂ w₃ d).re : ℂ) = lozengeKernel w₁ w₂ w₃ d :=
   conj_eq_iff_re.1 (conj_lozengeKernel w₁ w₂ w₃ d)
 
+/-- The characteristic function is homogeneous in the weights: `P_{cw} = c P_w`. -/
+theorem lozengeCharFun_const_mul (c w₁ w₂ w₃ θ φ : ℝ) :
+    lozengeCharFun (c * w₁) (c * w₂) (c * w₃) θ φ = c * lozengeCharFun w₁ w₂ w₃ θ φ := by
+  simp only [lozengeCharFun_def, ofReal_mul]
+  ring
+
+/-- The kernel is homogeneous of degree `-1` in the weights: `G_{cw} = c⁻¹ G_w`. -/
+theorem lozengeKernel_const_mul (c w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) :
+    lozengeKernel (c * w₁) (c * w₂) (c * w₃) d = (c : ℂ)⁻¹ * lozengeKernel w₁ w₂ w₃ d := by
+  rw [lozengeKernel_def, lozengeKernel_def, mul_smul_comm, ← integral_const_mul]
+  refine congrArg (_ • ·) (integral_congr_ae (.of_forall fun p => ?_))
+  simp only [lozengeCharFun_const_mul]
+  rw [mul_comm (c : ℂ), ← div_div]
+  exact div_eq_inv_mul _ _
+
 /-- `|P_w| ≤ |w₁| + |w₂| + |w₃|`. -/
 theorem norm_lozengeCharFun_le (w₁ w₂ w₃ θ φ : ℝ) :
     ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ ≤ |w₁| + |w₂| + |w₃| := by
@@ -320,6 +335,14 @@ theorem pos {w : Fin 3 → ℝ} (h : IsLiquidWeights (w 0) (w 1) (w 2)) (j : Fin
 theorem swap (h : IsLiquidWeights w₁ w₂ w₃) : IsLiquidWeights w₂ w₁ w₃ := by
   obtain ⟨h₁, h₂, h₃⟩ := h
   exact ⟨h₂, h₁, by linarith⟩
+
+/-- Positive multiples of liquid weights are liquid. -/
+theorem const_mul (h : IsLiquidWeights w₁ w₂ w₃) {c : ℝ} (hc : 0 < c) :
+    IsLiquidWeights (c * w₁) (c * w₂) (c * w₃) := by
+  obtain ⟨h₁, h₂, h₃⟩ := isLiquidWeights_iff.1 h
+  simp only [isLiquidWeights_iff, ← mul_add]
+  exact ⟨mul_lt_mul_of_pos_left h₁ hc, mul_lt_mul_of_pos_left h₂ hc,
+    mul_lt_mul_of_pos_left h₃ hc⟩
 
 /-- For liquid weights the quotient `(w₁² − w₂² − w₃²) / (2 w₂ w₃)` lies in `(−1, 1)`, so it is
 the cosine of the zero angle `θ₀` (`cos_lozengeZeroAngleFst`). -/

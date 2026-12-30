@@ -24,7 +24,7 @@ Over a separably closed field in which the prime `ℓ` is invertible, the level 
 ## Main results
 
 * `WeierstrassCurve.natCard_tateModuleLevel`: `E[ℓ ^ n]` has `(ℓ ^ n) ^ 2` elements.
-* `WeierstrassCurve.proj_tateModule_surjective`: every point of `E[ℓ ^ n]` is the component of a
+* `WeierstrassCurve.tateModule_proj_surjective`: every point of `E[ℓ ^ n]` is a component of a
   point of `T_ℓ E`.
 * `WeierstrassCurve.nonempty_linearEquiv_tateModule`: `T_ℓ E ≃ ℤ_ℓ²`.
 * `WeierstrassCurve.free_tateModule`, `WeierstrassCurve.finite_tateModule`,
@@ -65,9 +65,9 @@ theorem natCard_tateModuleLevel [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) (n : �
   have h := W.natCard_torsionBy (n := ((ℓ ^ n : ℕ) : ℤ)) (by simpa using pow_ne_zero n hℓ)
   rwa [Int.natAbs_natCast] at h
 
-/-- Over a separably closed field in which the natural number `ℓ` is invertible, every point of
-`E[ℓ ^ n]` is the `n`-th component of a point of the Tate module `T_ℓ E`. -/
-theorem proj_tateModule_surjective [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
+/-- Over a separably closed field in which `ℓ` is invertible, every point of `E[ℓ ^ n]` is the
+`n`-th component of a point of the Tate module `T_ℓ E`. -/
+theorem tateModule_proj_surjective [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     Function.Surjective (TateModule.proj (p := ℓ) (A := W.toAffine.Point) n) :=
   TateModule.proj_surjective (TateModule.tateModuleTransition_surjective_of_natCard
     (by rintro rfl; exact hℓ Nat.cast_zero) (W.natCard_tateModuleLevel hℓ)) n

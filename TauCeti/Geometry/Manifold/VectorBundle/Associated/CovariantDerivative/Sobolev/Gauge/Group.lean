@@ -30,6 +30,8 @@ gauge functions of class `H^r`.
 
 * `TauCeti.AssociatedBundle.sobolevGaugeGroup`: the group of functions on the total space generated
   by the exponentials of `H^r` sections of the adjoint bundle and by the smooth gauge functions.
+* `TauCeti.AssociatedBundle.evalSobolevGauge`: evaluation of these functions at a point of the total
+  space, a homomorphism to the structure group.
 * `TauCeti.AssociatedBundle.basedSobolevGaugeGroup`: the subgroup of the functions which are `1` at
   a given point of the total space.
 
@@ -131,13 +133,25 @@ theorem apply_op_smul_of_mem_sobolevGaugeGroup {hr : finrank ℝ E < 2 * r}
     (fun _ hu ↦ apply_op_smul_of_mem_gaugeGroup hu g y)
     (fun u v hu hv ↦ by simp [hu, hv, mul_assoc]) hu
 
-/-! ### The based group -/
+/-! ### Evaluation and the based group -/
+
+/-- **Evaluation of gauge functions of class `H^r`** at a point `y₀` of the total space, a
+homomorphism from `sobolevGaugeGroup` to the structure group. -/
+def evalSobolevGauge (hr : finrank ℝ E < 2 * r) (y₀ : ManifoldTotalSpace G P) :
+    sobolevGaugeGroup A hr →* G :=
+  (Pi.evalMonoidHom (fun _ ↦ G) y₀).comp (sobolevGaugeGroup A hr).subtype
+
+@[simp]
+theorem evalSobolevGauge_apply (hr : finrank ℝ E < 2 * r) (y₀ : ManifoldTotalSpace G P)
+    (u : sobolevGaugeGroup A hr) :
+    evalSobolevGauge A hr y₀ u = (u : ManifoldTotalSpace G P → G) y₀ :=
+  (rfl)
 
 /-- **The based group of gauge functions of class `H^r`** at a point `y₀` of the total space: the
 elements `u` of `sobolevGaugeGroup` with `u(y₀) = 1`. -/
 def basedSobolevGaugeGroup (hr : finrank ℝ E < 2 * r) (y₀ : ManifoldTotalSpace G P) :
     Subgroup (sobolevGaugeGroup A hr) :=
-  ((Pi.evalMonoidHom (fun _ ↦ G) y₀).comp (sobolevGaugeGroup A hr).subtype).ker
+  (evalSobolevGauge A hr y₀).ker
 
 @[simp]
 theorem mem_basedSobolevGaugeGroup_iff {hr : finrank ℝ E < 2 * r} {y₀ : ManifoldTotalSpace G P}

@@ -17,8 +17,9 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RingEquiv
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.TateModule
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Unramified
-import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Torsion.SplitMultiplicative
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.BaseChange
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Coinvariants
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.SplitMultiplicative
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.VariableChange
 import TauCeti.LinearAlgebra.End.SquareZero
 import TauCeti.NumberTheory.LocalField.NatCastValuation
@@ -31,9 +32,10 @@ import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 Let `K` be a nonarchimedean local field, with inertia group `I_K`, and let `ℓ` be a prime different
 from its residue characteristic. If an elliptic curve `E` over `K` has multiplicative reduction,
 split or not, then `I_K` acts on `T_ℓ E` by unipotents: `(σ - 1) ^ 2 = 0` for every `σ ∈ I_K`. In
-the split case `E` is a Tate curve. In the nonsplit case a twist of `E` by an unramified quadratic
-character is a Tate curve, and the twist does not change the action of inertia. No assumption is
-made on the characteristic of `K` or of its residue field.
+the split case `E` is a Tate curve, and this is proved in
+`TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.SplitMultiplicative`. In the nonsplit case a
+twist of `E` by an unramified quadratic character is a Tate curve, and the twist does not change the
+action of inertia. No assumption is made on the characteristic of `K` or of its residue field.
 
 Now let `E` be defined over a subfield `F` of `K`, and fix an `F`-embedding of algebraic closures,
 through which `I_K` acts on `T_ℓ E = lim E[ℓ ^ n](Fᵃˡᵍ)`. If moreover the image of `I_K` moves some
@@ -104,23 +106,15 @@ private theorem sub_one_sq_eq_zero_of_minimal [IsDiscreteValuationRing 𝒪[K]]
   let e := E.tateModuleVariableChangeRepresentationEquiv (AlgebraicClosure K) C ℓ
   exact (e.toLinearEquiv.sub_one_sq_eq_zero_congr_iff (e.isIntertwining' σ)).mp h
 
-/-- Inertia acts unipotently on `T_ℓ E` at split multiplicative reduction, for `ℓ` different from
-the residue characteristic, because it does so on every level `E[ℓ ^ n]`. -/
+/-- Inertia acts unipotently on `T_ℓ E` when the minimal equation has split multiplicative
+reduction, for `ℓ` different from the residue characteristic. -/
 private theorem sub_one_sq_eq_zero_of_split [E.IsElliptic]
     (hE : (E.minimal 𝒪[K]).HasSplitMultiplicativeReduction 𝒪[K])
     (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {σ : Gal(AlgebraicClosure K/K)}
     (hσ : σ ∈ inertiaSubgroup K) :
-    (E.tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0 := by
-  refine sub_one_sq_eq_zero_of_minimal <|
-    (E.minimal 𝒪[K]).tateModuleGaloisRepresentation_sub_one_sq_eq_zero σ fun n ↦
-      LinearMap.ext fun P ↦ Subtype.ext ?_
-  have h := hE.torsionGaloisRepresentation_sub_one_sq_eq_zero_of_mem_inertiaSubgroup
-    (hℓ.pow_left n) hσ
-  -- `h` is about endomorphisms of an `AddSubgroup.torsionBy`, and `P` lies in the
-  -- `Submodule.torsionBy` over `ℤ`; these agree by definition.
-  -- `simp` would otherwise rewrite the cast of `ℓ ^ n` in the type of `P`.
-  generalize ℓ ^ n = m at h P ⊢
-  simpa [pow_two] using congrArg Subtype.val (LinearMap.congr_fun h P)
+    (E.tateModuleGaloisRepresentation ℓ σ - 1) ^ 2 = 0 :=
+  sub_one_sq_eq_zero_of_minimal
+    (hE.tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_mem_inertiaSubgroup hℓ hσ)
 
 variable (E) in
 /-- **Inertia acts unipotently at multiplicative reduction.** Let `E` be an elliptic curve over a
@@ -204,18 +198,15 @@ theorem hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction
       ((inertiaSubgroup K).map (mapOfProlongation e).toMonoidHom) := by
   have hℓF : (ℓ : AlgebraicClosure F) ≠ 0 :=
     (natCast_ne_zero_of_algebra_of_coprime_ringChar F hℓ).isUnit.natCast_ne_zero_of_algebra
-  have := (E⁄(AlgebraicClosure F)).free_tateModule hℓF
   obtain ⟨σ, hσ, P, hP, hne⟩ := hram
   -- The element of the image is `(mapOfProlongation e).toMonoidHom σ`, that is
   -- `mapOfProlongation e σ`, in `Field.absoluteGaloisGroup F`. This group is by definition
   -- `Gal(AlgebraicClosure F/F)` and `toAlgEquiv` is the identity between them, so the square-zero
   -- statement and `hne`, both about `toAlgEquiv (mapOfProlongation e σ)`, are about this element.
-  refine Representation.hasRankOneImage_of_unipotent (Subgroup.mem_map_of_mem _ hσ)
-    ((E⁄(AlgebraicClosure F)).finrank_tateModule hℓF)
-    (E.tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero e hE hℓ hσ)
-    fun hle ↦ hne ?_
-  exact (range_tateModuleGaloisRepresentation_sub_one_le_iff hℓF 1).mp (by rwa [pow_one]) P
-    (by rwa [pow_one])
+  exact Representation.hasRankOneImage_iff.mpr ⟨_, Subgroup.mem_map_of_mem _ hσ,
+    (hasRankOneCoinvariants_tateModuleGaloisRepresentation_iff hℓF
+      (E.tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero e hE hℓ hσ)).mpr
+      fun h ↦ hne (torsionGaloisRepresentation_eq_one_iff.mp h P hP)⟩
 
 /-- **Ramified multiplicative inertia gives the image condition (Im).** Let `E` be an elliptic
 curve over a subfield `F` of a nonarchimedean local field `K`, with multiplicative reduction over
