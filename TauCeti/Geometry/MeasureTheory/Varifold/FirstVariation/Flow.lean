@@ -16,7 +16,6 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Dynamics.Flow.Variational
 import TauCeti.Dynamics.Flow.VectorField
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Topology.Grassmannian.StarProjection.Jacobian.Deriv
 
 /-!

@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Dynamics.Flow.VectorField
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 
