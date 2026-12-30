@@ -19,10 +19,12 @@ Let `𝕜` be `ℝ` or `ℂ` and `d = finrank ℝ 𝕜`. This file computes the 
 `X ↦ C * X * Cᴴ` on the real space of self-adjoint `m × m` matrices over `𝕜`, for both fields at
 once, and deduces the change of variables `d(C X Cᴴ) = |det C| ^ (2 + d (m - 1)) dX` for every
 additive Haar measure. The exponent is `m + 1` for real symmetric and `2 m` for complex Hermitian
-matrices.
+matrices. The dimension of the space, `m + d m (m - 1) / 2`, is also computed for both fields.
 
 ## Main declarations
 
+* `TauCeti.finrank_selfAdjointMatrix`: the real dimension of the self-adjoint `m × m` matrices is
+  `m + d m (m - 1) / 2`.
 * `Matrix.abs_det_selfAdjointConjugate`: the real-linear congruence `X ↦ C * X * Cᴴ` has
   determinant of absolute value `‖det C‖ ^ (2 + d (m - 1))`, for `𝕜 = ℝ` and `𝕜 = ℂ` at once.
 * `MeasureTheory.lintegral_comp_selfAdjointConjugate`: the congruence change of variables for every
@@ -46,6 +48,15 @@ public section
 
 open MeasureTheory Module
 open scoped ENNReal TauCeti.SelfAdjointMatrix
+
+/-- The self-adjoint `m × m` matrices over `𝕜` have the real dimension `m + d m (m - 1) / 2`, with
+`d = finrank ℝ 𝕜`: this is `m (m + 1) / 2` over `ℝ` and `m ^ 2` over `ℂ`. -/
+theorem TauCeti.finrank_selfAdjointMatrix (𝕜 : Type*) [RCLike 𝕜] (m : ℕ) :
+    finrank ℝ (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) =
+      m + finrank ℝ 𝕜 * m.choose 2 := by
+  rw [selfAdjointCoordinates.toLinearEquiv.finrank_eq, finrank_prod, finrank_pi,
+    finrank_pi_fintype, Finset.sum_const, Finset.card_univ, card_finStrictUpper, Fintype.card_fin,
+    smul_eq_mul, mul_comm]
 
 namespace Matrix
 

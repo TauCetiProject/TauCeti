@@ -143,9 +143,7 @@ private theorem lintegral_exp_neg_norm_sq :
         (2 * Real.pi) ^ (finrank ℝ 𝕜 * (m : ℝ) * ((m : ℝ) - 1) / 4)) := by
   have hdim : (finrank ℝ (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ) / 2 =
       m / 2 + finrank ℝ 𝕜 * (m : ℝ) * ((m : ℝ) - 1) / 4 := by
-    rw [selfAdjointCoordinates.toLinearEquiv.finrank_eq, finrank_prod, finrank_pi,
-      finrank_pi_fintype, Finset.sum_const, Finset.card_univ, card_finStrictUpper,
-      Fintype.card_fin, smul_eq_mul]
+    rw [finrank_selfAdjointMatrix]
     push_cast [Nat.cast_choose_two]
     ring
   have h := GaussianFourier.integral_rexp_neg_mul_sq_norm
