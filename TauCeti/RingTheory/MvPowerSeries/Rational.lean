@@ -12,6 +12,7 @@ import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Rational power series in several variables
@@ -126,7 +127,7 @@ theorem _root_.MvPolynomial.isRational_coe (P : MvPolynomial σ R) :
   simpa only [MvPolynomial.coe_X] using (MvPolynomial.X i : MvPolynomial σ R).isRational_coe
 
 variable (σ R) in
-/-- The polynomial subalgebra saturated at the regular polynomials. -/
+/-- The rational power series in the variables `σ` as an `R`-subalgebra of `MvPowerSeries σ R`. -/
 def rationalSubalgebra : Subalgebra R (MvPowerSeries σ R) :=
   let f := MvPolynomial.coeToMvPowerSeries.algHom (σ := σ) (R := R) R
   f.range.saturation ((nonZeroDivisors _).map f) (by
@@ -291,24 +292,22 @@ variable. -/
 theorem isRational_toMvPowerSeries_iff (i : σ) {f : PowerSeries R} :
     IsRational (f.toMvPowerSeries i) ↔ PowerSeries.IsRational f := by
   constructor
-  · -- take a denominator with constant coefficient `1` and read off the powers of `X i`
-    intro hf
+  · intro hf
     obtain ⟨P, Q, hQ, h⟩ := hf.exists_constantCoeff_eq_one
     let e : Unit ↪ σ := Function.Embedding.punit i
     let proj (A : MvPolynomial σ R) := MvPolynomial.uniqueAlgEquiv R Unit (A.killCompl e.injective)
-    have hc (A : MvPolynomial σ R) (n : ℕ) :
-        (proj A).coeff n = A.coeff (Finsupp.single i n) := by
-      unfold proj
-      rw [MvPolynomial.coeff_uniqueAlgEquiv, MvPolynomial.coeff_killCompl,
-        Finsupp.mapDomain_single]
-      rfl
-    have hq0 : (proj Q).coeff 0 = 1 := by
-      rw [hc, Finsupp.single_zero, ← MvPolynomial.constantCoeff_eq, hQ]
-    refine PowerSeries.isRational_def.2
-      ⟨proj P, proj Q, hq0 ▸ isUnit_one, PowerSeries.ext fun n ↦ ?_⟩
-    rw [mul_comm, PowerSeries.coeff_mul, Polynomial.coeff_coe, hc, ← MvPolynomial.coeff_coe, ← h,
-      PowerSeries.coeff_single_mul_toMvPowerSeries]
-    simp only [MvPolynomial.coeff_coe, hc, Polynomial.coeff_coe]
+    have hproj (A : MvPolynomial σ R) :
+        (proj A : PowerSeries R) = killCompl e (A : MvPowerSeries σ R) := by
+      rw [killCompl_coe]
+      exact MvPolynomial.toMvPowerSeries_pUnitAlgEquiv.symm
+    refine PowerSeries.isRational_def.2 ⟨proj P, proj Q, ?_, ?_⟩
+    · rw [← Polynomial.constantCoeff_coe, hproj]
+      change IsUnit (constantCoeff (killCompl e (Q : MvPowerSeries σ R)))
+      rw [constantCoeff_killCompl, MvPolynomial.constantCoeff_coe, hQ]
+      exact isUnit_one
+    · rw [mul_comm, hproj, hproj]
+      change (Q : MvPowerSeries σ R) * rename e f = P at h
+      simpa only [map_mul, killCompl_rename_app] using congrArg (killCompl e) h
   · exact fun hf ↦ hf.toMvPowerSeries i
 
 end Noetherian

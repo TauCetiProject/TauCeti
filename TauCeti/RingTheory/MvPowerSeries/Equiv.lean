@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.Data.Finsupp.Fin
-import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
@@ -50,8 +49,6 @@ the truncations of `F` give `P ≡ Q · truncTotal n F` modulo the `n`-th power 
 * `PowerSeries.constantCoeff_toMvPowerSeries`: its constant coefficient.
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
-* `PowerSeries.coeff_single_mul_toMvPowerSeries`: the coefficient of `G · f(X_i)` at a power of
-  `X_i`.
 * `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
 * `PowerSeries.toMvPowerSeries_bijective`: the embedding is bijective when there is only one
   variable.
@@ -154,21 +151,6 @@ theorem coeff_prod_toMvPowerSeries [Fintype σ] (g : σ → PowerSeries R) (e : 
     simp [l₀]
   · intro h
     exact absurd (by simp [l₀, Finset.mem_finsuppAntidiag, Finsupp.univ_sum_single]) h
-
-omit [DecidableEq σ] in
-/-- The coefficient of `G · f(X_i)` at `n eᵢ`, for a one-variable power series `f` placed in the
-variable `i`: only the coefficients of `G` at the powers of `X_i` contribute. -/
-theorem coeff_single_mul_toMvPowerSeries (f : PowerSeries R) (G : MvPowerSeries σ R) (i : σ)
-    (n : ℕ) :
-    MvPowerSeries.coeff (Finsupp.single i n) (G * f.toMvPowerSeries i) =
-      ∑ p ∈ Finset.antidiagonal n, MvPowerSeries.coeff (Finsupp.single i p.1) G * coeff p.2 f := by
-  classical
-  have hcoeff (b : ℕ) : MvPowerSeries.coeff (Finsupp.single i b) (f.toMvPowerSeries i) =
-      coeff b f := by
-    rw [coeff_toMvPowerSeries, Finsupp.single_eq_same]
-    exact ite_eq_left rfl
-  rw [MvPowerSeries.coeff_single_mul]
-  simp only [hcoeff]
 
 omit [DecidableEq σ] in
 /-- A one-variable power series viewed in the single variable `i` keeps its constant

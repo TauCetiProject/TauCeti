@@ -41,7 +41,6 @@ any scalar semiring;
 `MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient,
 and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-algebra
 homomorphism.
-`MvPowerSeries.coeff_single_mul` computes convolution at a power of one variable.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
 multiplication by a scalar power series preserves membership of coefficients in a submodule, and
 `MvPowerSeries.coeff_mul_mem_of_lt` that the coefficient of `f * g` at `n` lies in a non-unital
@@ -160,16 +159,6 @@ theorem X_ne_zero {σ : Type*} [Nontrivial R] (s : σ) : (X s : MvPowerSeries σ
   have h1 := congrArg (coeff (Finsupp.single s 1)) h
   rw [coeff_X, ite_eq_left rfl, map_zero] at h1
   exact one_ne_zero h1
-
-/-- At a power of one variable, convolution uses only powers of that variable. -/
-theorem coeff_single_mul {σ : Type*}
-    (G H : MvPowerSeries σ R) (i : σ) (n : ℕ) :
-    coeff (Finsupp.single i n) (G * H) =
-      ∑ p ∈ Finset.antidiagonal n,
-        coeff (Finsupp.single i p.1) G * coeff (Finsupp.single i p.2) H := by
-  classical
-  rw [coeff_mul, Finsupp.antidiagonal_single, Finset.sum_map]
-  rfl
 
 /-- The coefficient of `X^(d 0) Y^(d 1)` in `(X + Y) ^ n` is `n.choose (d 0)` if
 `d 0 + d 1 = n`, and `0` otherwise. -/

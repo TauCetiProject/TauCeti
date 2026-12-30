@@ -109,11 +109,12 @@ theorem prime_X [CommRing R] [IsDomain R] (i : σ) : Prime (X i : MvPowerSeries 
   rw [hdvd, hdvd]
   exact mul_eq_zero.1 h
 
-/-- Over a noetherian ring, a regular polynomial remains regular as a power series.
-Restrict to finite sets containing its variables, where the adic completion is flat. -/
+/-- Over a noetherian commutative ring, a non-zero-divisor of `MvPolynomial σ R` remains a
+non-zero-divisor of `MvPowerSeries σ R` for any type of variables `σ`. -/
 theorem _root_.MvPolynomial.coe_mem_nonZeroDivisors {σ R : Type*} [CommRing R]
     [IsNoetherianRing R] {Q : MvPolynomial σ R} (hQ : Q ∈ nonZeroDivisors (MvPolynomial σ R)) :
     (Q : MvPowerSeries σ R) ∈ nonZeroDivisors (MvPowerSeries σ R) := by
+  -- Restrict to finite sets containing the variables of Q, where the adic completion is flat.
   classical
   refine mem_nonZeroDivisors_iff_left.mpr fun F h ↦ ?_
   let e (s : Finset σ) := Function.Embedding.subtype (· ∈ Q.vars ∪ s)
