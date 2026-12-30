@@ -63,6 +63,8 @@ conjugate Mackey subgroup (`TauCeti.mackeySubgroup_conj`).  The splitting
 
 * `TauCeti.mem_invCosetPreimage_range_mackeyCoset_iff`: the preimage of the `K`-orbit of `sH` under
   `g ↦ g⁻¹ H` is the double coset `H s⁻¹ K`.
+* `TauCeti.iUnion_range_mackeyCoset`: the `K`-orbits of representatives of `K \ G / H` cover
+  `G ⧸ H`.
 * `TauCeti.index_eq_sum_relIndex_mackeySubgroup`: `[G : H] = ∑_{KsH} [K : K ⊓ sHs⁻¹]`.
 * `TauCeti.mackeyClassFun_mem_classFunction`: the conjugate of a class function is one.
 * `Subgroup.indClassFun_mackey`: the Mackey decomposition for induced class functions.
@@ -241,6 +243,16 @@ theorem mackeyQuotientEquiv_apply (H K : Subgroup G)
         K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) :
     mackeyQuotientEquiv H K r hr p = mackeyCoset (r p.1) H K p.2 :=
   (rfl)
+
+/-- The orbits of `K` through the cosets `sH`, for `s` in a set of representatives of the double
+cosets `K \ G / H`, cover `G ⧸ H`. -/
+theorem iUnion_range_mackeyCoset (H K : Subgroup G)
+    (r : DoubleCoset.Quotient (K : Set G) (H : Set G) → G)
+    (hr : ∀ D, DoubleCoset.mk K H (r D) = D) :
+    ⋃ D, Set.range (mackeyCoset (r D) H K) = Set.univ :=
+  Set.eq_univ_of_forall fun t ↦ by
+    obtain ⟨⟨D, u⟩, rfl⟩ := (mackeyQuotientEquiv H K r hr).surjective t
+    exact Set.mem_iUnion.2 ⟨D, u, (mackeyQuotientEquiv_apply H K r hr ⟨D, u⟩).symm⟩
 
 /-- `TauCeti.mackeyQuotientEquiv` is `K`-equivariant: translation by `k ∈ K` keeps the double coset
 of an index and translates its coset of the Mackey subgroup. -/

@@ -186,9 +186,8 @@ theorem finite_setOf_inter_range_mackeyCoset_nonempty (hV : IsOpen (V : Set G)) 
     {D : DoubleCoset.Quotient (V : Set G) (U : Set G) |
       (S ∩ range (mackeyCoset (r D) U V)).Nonempty}.Finite := by
   obtain ⟨T, hT⟩ := hS.elim_finite_subcover (fun D ↦ range (mackeyCoset (r D) U V))
-    (fun D ↦ (isOpenEmbedding_mackeyCoset hV (r D) U).isOpen_range) fun t _ ↦ by
-      obtain ⟨⟨D, u⟩, rfl⟩ := (mackeyQuotientEquiv U V r hr).surjective t
-      exact mem_iUnion.2 ⟨D, u, (mackeyQuotientEquiv_apply U V r hr ⟨D, u⟩).symm⟩
+    (fun D ↦ (isOpenEmbedding_mackeyCoset hV (r D) U).isOpen_range)
+    ((subset_univ S).trans (iUnion_range_mackeyCoset U V r hr).ge)
   refine T.finite_toSet.subset fun D ⟨t, htS, htD⟩ ↦ ?_
   obtain ⟨D', hD', ht⟩ := mem_iUnion₂.1 (hT htS)
   obtain rfl : D = D' := by

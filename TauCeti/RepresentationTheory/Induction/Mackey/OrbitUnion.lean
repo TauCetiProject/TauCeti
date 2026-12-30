@@ -85,8 +85,8 @@ theorem mackeyOrbitUnion_eq_top (hs : Surjective fun i ↦ DoubleCoset.mk Q H (s
     mackeyOrbitUnion H Q s n = ⊤ := by
   refine SetLike.ext fun t ↦ iff_of_true (mem_mackeyOrbitUnion.2 ?_) SubMulAction.mem_top
   choose i hi using hs
-  obtain ⟨⟨D, u⟩, rfl⟩ := (mackeyQuotientEquiv H Q (fun D ↦ s (i D)) hi).surjective t
-  exact ⟨i D, (i D).isLt.trans_le hn, u, (mackeyQuotientEquiv_apply H Q _ hi ⟨D, u⟩).symm⟩
+  obtain ⟨D, hD⟩ := mem_iUnion.1 ((iUnion_range_mackeyCoset H Q _ hi).ge (mem_univ t))
+  exact ⟨i D, (i D).isLt.trans_le hn, hD⟩
 
 /-- If the `sᵢ` represent different double cosets, the orbit of `sᵢ H` is what the `(i + 1)`-st
 union, that of the orbits of `s₀ H, …, sᵢ H`, adds to the `i`-th. -/
@@ -105,13 +105,6 @@ theorem range_mackeyCoset_eq_sdiff (hs : Injective fun i ↦ DoubleCoset.mk Q H 
 
 variable [TopologicalSpace G]
 
-/-- If the unions of orbits are open, the orbits are locally closed. -/
-theorem isLocallyClosed_range_mackeyCoset (hs : Injective fun i ↦ DoubleCoset.mk Q H (s i))
-    (hopen : ∀ n, IsOpen (mackeyOrbitUnion H Q s n : Set (G ⧸ H))) (i : Fin k) :
-    IsLocallyClosed (range (mackeyCoset (s i) H Q)) :=
-  isLocallyClosed_iff_exists_sdiff.2
-    ⟨_, _, hopen _, hopen _, range_mackeyCoset_eq_sdiff hs i⟩
-
 /-- **Orbits can be numbered with open initial unions.** If `Q` has finitely many orbits on `G ⧸ H`,
 all of them locally closed, there are representatives `s₀, …, sₖ₋₁` of the double cosets in
 `Q \ G / H` such that the union of the orbits of `s₀ H, …, sₙ₋₁ H` is open for every `n`. -/
@@ -123,13 +116,9 @@ theorem exists_isOpen_mackeyOrbitUnion [ContinuousConstSMul Q (G ⧸ H)]
         ∀ n, IsOpen (mackeyOrbitUnion H Q s n : Set (G ⧸ H)) := by
   have hr (D : DoubleCoset.Quotient (Q : Set G) (H : Set G)) : DoubleCoset.mk Q H D.out = D :=
     DoubleCoset.out_eq' D
-  have hcov : ⋃ D : DoubleCoset.Quotient (Q : Set G) (H : Set G),
-      range (mackeyCoset D.out H Q) = univ := eq_univ_of_forall fun t ↦ by
-    obtain ⟨⟨D, u⟩, rfl⟩ := (mackeyQuotientEquiv H Q _ hr).surjective t
-    exact mem_iUnion.2 ⟨D, u, (mackeyQuotientEquiv_apply H Q _ hr ⟨D, u⟩).symm⟩
   have hU : IsOpen (⋃ D : DoubleCoset.Quotient (Q : Set G) (H : Set G),
       range (mackeyCoset D.out H Q)) := by
-    rw [hcov]
+    rw [iUnion_range_mackeyCoset H Q _ hr]
     exact isOpen_univ
   obtain ⟨e, he⟩ := exists_equiv_fin_isOpen_biUnion_of_isLocallyClosed hU (fun D ↦ h D.out)
     fun _ _ ↦ range_mackeyCoset_subset_closure

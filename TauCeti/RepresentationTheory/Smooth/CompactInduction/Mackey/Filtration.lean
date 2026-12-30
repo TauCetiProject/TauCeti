@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Mackey.OrbitUnion
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Orbit
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # The Mackey filtration of a compactly induced representation
@@ -131,8 +132,8 @@ def compactInductionMackeyGradedEquiv (hH : IsClosed (H : Set G))
         (σ.compactInductionMackeyFiltration Q s (i + 1)).subtype).quotient.Equiv
       (σ.mackeyRep Q (s i)).compactInduction.toRepresentation :=
   σ.compactInductionStratumMackeyEquiv (hopen i) (hopen (i + 1)) (range_mackeyCoset_eq_sdiff hs i)
-    (isEmbedding_mackeyCoset_of_isLocallyClosed_range hH
-      (isLocallyClosed_range_mackeyCoset hs hopen i)).isInducing
+    (isEmbedding_mackeyCoset_of_isLocallyClosed_range hH <| isLocallyClosed_iff_exists_sdiff.2
+      ⟨_, _, hopen _, hopen _, range_mackeyCoset_eq_sdiff hs i⟩).isInducing
 
 variable (hH : IsClosed (H : Set G)) (hs : Injective fun i ↦ DoubleCoset.mk Q H (s i))
   (hopen : ∀ n, IsOpen (mackeyOrbitUnion H Q s n : Set (G ⧸ H))) (i : Fin k)
