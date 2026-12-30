@@ -77,9 +77,18 @@ theorem mapDomain_scaleBialgHom_gaPointsMulEquiv_symm {A : Type v} [CommSemiring
     (scaleBialgHom c).mapDomain ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) =
       gaPointsMulEquiv.symm (.ofAdd (algebraMap R A c * a)) := by
   rw [MulEquiv.eq_symm_apply, ← ofAdd_toAdd (gaPointsMulEquiv _), toAdd_gaPointsMulEquiv,
-    BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-    scaleBialgHom_ι, ← smul_eq_mul, map_smul, map_smul, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd,
-    Algebra.smul_def]
+    BialgHom.mapDomain_apply]
+  have hι : ι R R c = c • ι R R 1 := by rw [← map_smul, smul_eq_mul, mul_one]
+  simp [hι, Algebra.smul_def]
+
+/-- The point `x(c a)` is the point with parameter `a` of `x` composed with multiplication by
+`c`. -/
+theorem mapDomain_scaleBialgHom_comp {H : Type*} [Semiring H] [Bialgebra R H]
+    (x : H →ₐc[R] SymmetricAlgebra R R) {A : Type v} [CommSemiring A] [Algebra R A] (c : R)
+    (a : A) :
+    ((scaleBialgHom c).comp x).mapDomain ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) =
+      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (algebraMap R A c * a))) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_scaleBialgHom_gaPointsMulEquiv_symm]
 
 end Hom
 
@@ -91,13 +100,6 @@ open TauCeti TauCeti.AdditiveGroup
 
 variable {R H X : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommMonoid X]
   {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
-
-/-- The point `x(c a)` is the point with parameter `a` of `x` composed with multiplication by
-`c`. -/
-theorem mapDomain_scaleBialgHom_comp {A : Type*} [CommSemiring A] [Algebra R A] (c : R) (a : A) :
-    ((scaleBialgHom c).comp x).mapDomain ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (algebraMap R A c * a))) := by
-  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_scaleBialgHom_gaPointsMulEquiv_symm]
 
 /-- Scaling the parameter of `x : 𝔾ₐ → G` does not change the character through which a torus acts
 on it. -/

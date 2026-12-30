@@ -62,6 +62,7 @@ theorem SplitFormRootIndex.sign_long (r : RootSubgroupIndex l) :
   (rfl)
 
 /-- The sign of the short root index `(i, m)` is `1` if `i < m` and `-1` otherwise. -/
+@[simp]
 theorem SplitFormRootIndex.sign_short (s : ShortRootIndex l) :
     (SplitFormRootIndex.short s).sign = if s.i < s.m then 1 else -1 :=
   (rfl)
@@ -101,16 +102,18 @@ private theorem eq_two_mul_dotProduct_root_short {s : ShortRootIndex l} {e : Fin
     diagonalTorusWeight_dotProduct] at h
 
 /-- `splitFormRootMatrix_mul_splitFormRootMatrix_opposite` for the short roots. -/
-private theorem splitFormRootMatrix_short_mul_opposite {α : SplitFormRootIndex l}
-    {s : ShortRootIndex l} (hα : α = .short s) {a b : A}
+private theorem splitFormRootMatrix_short_mul_opposite (s : ShortRootIndex l) {a b : A}
     {c : Aˣ} (hc : (c : A) = 1 + a * b) {e : Fin l → ℤ}
-    (he : ∀ k, (α.root.{u} ⬝ᵥ α.root.{u}) * e k = 2 * (diagonalTorusWeight.{u} l k ⬝ᵥ α.root.{u})) :
-    splitFormRootMatrix α (((α.sign : ℤ) : A) * a) *
-        splitFormRootMatrix α.opposite (((α.opposite.sign : ℤ) : A) * b) =
-      splitFormRootMatrix α.opposite (((α.opposite.sign : ℤ) : A) * (((c⁻¹ : Aˣ) : A) * b)) *
+    (he : ∀ k, ((SplitFormRootIndex.short s).root.{u} ⬝ᵥ (SplitFormRootIndex.short s).root.{u}) *
+      e k = 2 * (diagonalTorusWeight.{u} l k ⬝ᵥ (SplitFormRootIndex.short s).root.{u})) :
+    splitFormRootMatrix (.short s) (((SplitFormRootIndex.short s).sign : ℤ) * a) *
+        splitFormRootMatrix (SplitFormRootIndex.short s).opposite
+          (((SplitFormRootIndex.short s).opposite.sign : ℤ) * b) =
+      splitFormRootMatrix (SplitFormRootIndex.short s).opposite
+          (((SplitFormRootIndex.short s).opposite.sign : ℤ) * (((c⁻¹ : Aˣ) : A) * b)) *
           diagonal (fun k ↦ ((c ^ e k : Aˣ) : A)) *
-        splitFormRootMatrix α (((α.sign : ℤ) : A) * (((c⁻¹ : Aˣ) : A) * a)) := by
-  subst hα
+        splitFormRootMatrix (.short s)
+          (((SplitFormRootIndex.short s).sign : ℤ) * (((c⁻¹ : Aˣ) : A) * a)) := by
   have h1 := s.i_ne_rev
   have hi : e s.i = 2 := by simp [eq_two_mul_dotProduct_root_short he, h1]
   have hi' : e s.i.rev = -2 := by simp [eq_two_mul_dotProduct_root_short he, h1.symm]
@@ -126,8 +129,10 @@ private theorem splitFormRootMatrix_short_mul_opposite {α : SplitFormRootIndex 
     splitFormRootMatrix_short, splitFormRootMatrix_short, splitFormRootMatrix_short,
     splitFormRootMatrix_short]
   rcases Int.units_eq_one_or (SplitFormRootIndex.short s).sign with hs | hs
-  · simpa [hs] using h a b hc
-  · simpa [hs] using h (-a) (-b) (by rw [neg_mul_neg]; exact hc)
+  · rw [hs]
+    simpa using h a b hc
+  · rw [hs]
+    simpa using h (-a) (-b) (by rw [neg_mul_neg]; exact hc)
 
 /-- **The relation between opposite root matrices.** Let `e k` be the pairings of the weights `w_k`
 of the diagonal torus with the coroot of `α`, so that `(α · α) e_k = 2 (w_k · α)`. With
@@ -163,6 +168,6 @@ theorem splitFormRootMatrix_mul_splitFormRootMatrix_opposite (α : SplitFormRoot
     · simp [hi']
     · simp [hj']
     · simp [eq_dotProduct_root_long he, k1, k2, k3, k4]
-  | short s => exact splitFormRootMatrix_short_mul_opposite rfl hc he
+  | short s => exact splitFormRootMatrix_short_mul_opposite s hc he
 
 end TauCeti.AntidiagonalSpecialOrthogonal

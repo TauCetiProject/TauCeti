@@ -193,8 +193,9 @@ homomorphism `splitFormRootSubgroupPoints`. -/
 theorem mapDomain_splitFormRootSubgroupCoordinateMap {A : Type w} [CommRing A] [Algebra R A]
     (p : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
     (splitFormRootSubgroupCoordinateMap α R).hom.mapDomain p = splitFormRootSubgroupPoints α R p :=
-  -- The components of `mapPointsFunctor` are the maps `BialgHom.mapDomain` by definition.
-  mapPointsFunctor_splitFormRootSubgroupCoordinateMap_app α R (CommAlgCat.of R A) p
+  ((BialgHom.mapDomain_apply _ p).trans
+    (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R A) p).symm).trans
+      (mapPointsFunctor_splitFormRootSubgroupCoordinateMap_app α R (CommAlgCat.of R A) p)
 
 /-- **The generic point of the root subgroup**: restricting functions from `GL_l` to
 `ker(det) ⊆ O(q_l)` and then to the root subgroup gives the point of `GL_l` whose matrix is the root

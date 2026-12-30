@@ -34,7 +34,7 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
   `splitFormRootSubgroupCoordinateMap` and `splitEvenRootSubgroupCoordinateMap`, up to the sign of
   the parameter.
 * `detKernelPointsMulEquiv_splitFormRootGroups_rootPoints` and
-  `pointsMulEquiv_splitEvenRootGroups_rootPoints`: the matrices of their points.
+  `pointsMulEquiv_quotientPointsHom_splitEvenRootGroups_rootPoints`: the matrices of their points.
 
 ## References
 
@@ -125,12 +125,12 @@ variable (R n) in
 ring, for the diagonal split maximal torus. -/
 noncomputable def splitEvenRootGroups :
     (splitEvenSplitMaximalTorus R n).RootGroups (evenRootDatum.{u} (2 * n / 2)) :=
-  rootGroupsOfSurjective (QuadraticOrthogonal.splitEvenDetKernelRestriction R n)
-    (splitEvenDetKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap · R)
+  rootGroupsOfSurjective (QuadraticOrthogonal.detKernelSplitDicksonKernelRestriction R n)
+    (detKernelSplitDicksonKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap · R)
     (by rw [splitEvenSplitMaximalTorus_coordinateMap,
-      splitEvenDetKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap])
+      detKernelSplitDicksonKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap])
     exists_evenRootDatum_root_eq_iff_two_mul dotProduct_self_mul_evenRootDatum_toLinearMap_coroot
-    (QuadraticOrthogonal.splitEvenDetKernelRestriction_surjective R n)
+    (QuadraticOrthogonal.detKernelSplitDicksonKernelRestriction_surjective R n)
 
 /-- The root group of `SO(q_{2n})` of the root of a standard index `α` is the root subgroup
 `x_α`. -/
@@ -143,13 +143,12 @@ theorem splitEvenRootGroups_rootHom {i : DynkinType.TypeDRoot (2 * n / 2)}
     | long r => exact SplitFormRootIndex.sign_long r
     | short s => exact absurd s.rev_m.symm (Fin.ne_rev_of_even s.m (even_two_mul n))
   rw [splitEvenRootGroups, rootGroupsOfSurjective_rootHom _ _ _ _ _ _ hα h, hsign, Units.val_one,
-    Int.cast_one, AdditiveGroup.scaleBialgHom_one]
-  -- The identity morphism of the coordinate Hopf algebra is `ofHom` of the identity map.
-  exact Category.comp_id _
+    Int.cast_one, AdditiveGroup.scaleBialgHom_one, CommHopfAlgCat.ofHom_id, Category.comp_id]
 
 /-- **The root groups of `SO(q_{2n})` on points**: under the inclusion of `SO(q_{2n})` into
 `O(q_{2n})`, the root group of the root of a standard index `α` is `a ↦ x_α(a)`. -/
-theorem pointsMulEquiv_splitEvenRootGroups_rootPoints {i : DynkinType.TypeDRoot (2 * n / 2)}
+theorem pointsMulEquiv_quotientPointsHom_splitEvenRootGroups_rootPoints
+    {i : DynkinType.TypeDRoot (2 * n / 2)}
     {α : SplitFormRootIndex (2 * n)} (hα : α.IsStandard)
     (h : α.root = ⇑((evenRootDatum.{u} (2 * n / 2)).root i)) {A : Type w} [CommRing A] [Algebra R A]
     (a : A) :

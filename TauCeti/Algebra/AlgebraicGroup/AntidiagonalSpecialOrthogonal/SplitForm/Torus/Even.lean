@@ -31,8 +31,8 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
   the closed immersion of the diagonal torus into `SO(q_{2n})`.
 * `splitEvenDiagonalTorus_comp_splitDicksonKernelInclusion`: the diagonal tori of `SO(q_{2n})` and
   of `ker(det)` agree in `O(q_{2n})`.
-* `splitEvenDetKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap`: the diagonal tori of
-  `SO(q_{2n})` and of `ker(det)` agree in `ker(det)`.
+* `detKernelSplitDicksonKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap`: the diagonal
+  tori of `SO(q_{2n})` and of `ker(det)` agree in `ker(det)`.
 * `splitEvenDiagonalTorusPoints`: the torus as a homomorphism of groups of Hopf points.
 * `pointsMulEquiv_quotientPointsHom_splitEvenDiagonalTorusPoints`: on points, `t` goes to
   `diag(t₁, …, tₙ, tₙ⁻¹, …, t₁⁻¹)`.
@@ -99,11 +99,11 @@ theorem mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap :
 /-- Restricting functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})` and then to the diagonal torus
 is restricting them to the diagonal torus. -/
 @[reassoc (attr := simp)]
-theorem splitEvenDetKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap :
-    QuadraticOrthogonal.splitEvenDetKernelRestriction R n ≫
+theorem detKernelSplitDicksonKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap :
+    QuadraticOrthogonal.detKernelSplitDicksonKernelRestriction R n ≫
         splitEvenDiagonalTorusCoordinateMap R n =
       splitFormDiagonalTorusCoordinateMap R (2 * n) :=
-  QuadraticOrthogonal.splitEvenDetKernelRestriction_comp
+  QuadraticOrthogonal.detKernelSplitDicksonKernelRestriction_comp
     (mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap R n)
 
 /-- The coordinate morphism of the diagonal torus of `SO(q_{2n})` is surjective. -/

@@ -131,10 +131,9 @@ private theorem matrixOf_signedRootHom (α : SplitFormRootIndex l) {A : Type w} 
     rw [signedRootHom, _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom]
   have h' : (splitFormRootSubgroupCoordinateMap α R).hom = (x α).hom.comp ρ.hom := by
     rw [← hx, _root_.CommHopfAlgCat.hom_comp]
-  rw [h, BialgHom.mapDomain_scaleBialgHom_comp, matrixOf, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp, ← h', mapDomain_splitFormRootSubgroupCoordinateMap,
-    detKernelPointsMulEquiv_splitFormRootSubgroupPoints, coe_splitFormRootPoints,
-    coe_splitFormRootHom, MulEquiv.apply_symm_apply, toAdd_ofAdd, map_intCast]
+  rw [h, mapDomain_scaleBialgHom_comp, matrixOf, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp, ← h', mapDomain_splitFormRootSubgroupCoordinateMap]
+  simp
 
 /-! ### The Lie algebra -/
 
@@ -183,11 +182,11 @@ private theorem splitFormRootTangent_mem (α : SplitFormRootIndex l) :
     (A := AdditiveGroup.coordinateHopfAlgebra R) (B := R)).symm d
   have h : tangentMap ρ (Derivation.dualCotangentMap (signedRootHom x α).hom y) =
       ((α.sign : ℤ) : R) • splitFormRootTangent α := by
-    rw [tangentMap_apply, Derivation.cotangentLinearEquiv_dualCotangentMap,
-      LinearEquiv.apply_symm_apply, ← GeneralLinear.map_snd_pointsMulEquiv_dualNumberPoint,
-      ← Derivation.mapDomain_dualNumberPoint, ← Derivation.mapDomain_dualNumberPoint,
-      dualNumberPoint_gaTangentLinearEquiv_symm, pointsMulEquiv_restriction,
-      matrixOf_signedRootHom ρ hx]
+    simp only [y, tangentMap_apply, Derivation.cotangentLinearEquiv_dualCotangentMap,
+      LinearEquiv.apply_symm_apply]
+    rw [← GeneralLinear.map_snd_pointsMulEquiv_dualNumberPoint]
+    simp only [← Derivation.mapDomain_dualNumberPoint, d, dualNumberPoint_gaTangentLinearEquiv_symm,
+      pointsMulEquiv_restriction, matrixOf_signedRootHom ρ hx]
     ext i j
     have hs : (((α.sign : ℤ) : DualNumber R)) * TrivSqZeroExt.inr 1 =
         TrivSqZeroExt.inr ((α.sign : ℤ) : R) := by
@@ -216,12 +215,12 @@ private theorem single_sub_single_rev_mem {i : Fin l} (hi : i ≠ i.rev) :
     rw [← GeneralLinear.hom_weightTorusCoordinateMap,
       ← mkQuotient_comp_splitFormDiagonalTorusCoordinateMap, ← hT, restriction,
       _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_assoc]
-  rw [tangentMap_apply, Derivation.cotangentLinearEquiv_dualCotangentMap,
-    LinearEquiv.apply_symm_apply, ← LinearMap.comp_apply (derivationComp T.coordinateMap.hom),
-    ← derivationComp_comp,
-    BialgHom.cocharacter_id_comp,
+  simp only [y, tangentMap_apply, Derivation.cotangentLinearEquiv_dualCotangentMap,
+    LinearEquiv.apply_symm_apply]
+  rw [← LinearMap.comp_apply (derivationComp T.coordinateMap.hom), ← derivationComp_comp]
+  simp only [BialgHom.cocharacter_id_comp, d, LinearEquiv.apply_symm_apply,
     GeneralLinear.tangentMatrix_derivationComp_cocharacter_of_weightTorus (restriction ρ)
-      T.coordinateMap.hom _ hπ ψ, LinearEquiv.apply_symm_apply]
+      T.coordinateMap.hom _ hπ ψ]
   have hw (a : Fin l) : (ψ (Multiplicative.ofAdd
       (Finsupp.equivFunOnFinite.symm (diagonalTorusWeight.{u} l a)))).toAdd =
         (if a = i then 1 else 0) - (if a = i.rev then 1 else 0) := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.UpperTriangular.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+import TauCeti.Algebra.Lie.Sl2.Gauss
 
 /-!
 # Root subgroups of `SO_l^J`
@@ -310,6 +311,21 @@ theorem commute_rootMatrix_rootMatrix_of_j_eq_rev_i (r s : RootSubgroupIndex l)
 
 /-! ### The relation between opposite root matrices -/
 
+/-- `N_ij N_ji = E_ii + E_{j' j'}`. -/
+private theorem rootNilpotent_mul_rootNilpotent_opposite :
+    rootNilpotent (A := A) r.i r.j * rootNilpotent r.j r.i =
+      single r.i r.i 1 + single r.j.rev r.j.rev 1 := by
+  simp [rootNilpotent_def, sub_mul, mul_sub, single_mul_single_of_ne _ _ _ _ r.j_ne_rev_i,
+    single_mul_single_of_ne _ _ _ _ r.j_ne_rev_i.symm]
+
+/-- `N_ij N_ji N_ij = N_ij`. -/
+private theorem rootNilpotent_mul_rootNilpotent_mul_rootNilpotent :
+    rootNilpotent (A := A) r.i r.j * rootNilpotent r.j r.i * rootNilpotent r.i r.j =
+      rootNilpotent r.i r.j := by
+  rw [rootNilpotent_mul_rootNilpotent_opposite]
+  simp [rootNilpotent_def, add_mul, mul_sub, single_mul_single_of_ne _ _ _ _ r.i_ne_rev_j,
+    single_mul_single_of_ne _ _ _ _ r.i_ne_rev_j.symm]
+
 /-- **The relation between opposite long root matrices**: if `c = 1 + ab` is invertible with inverse
 `c'`, then `x_ij(a) x_ji(b) = x_ji(c' b) h x_ij(c' a)`, where `h` is the diagonal matrix with `c` at
 `i` and `j'`, `c'` at `j` and `i'`, and `1` elsewhere. -/
@@ -319,27 +335,37 @@ theorem rootMatrix_mul_rootMatrix_opposite (r : RootSubgroupIndex l) {a b c c' :
     (hd : ∀ k, k ≠ r.i → k ≠ r.j → k ≠ r.i.rev → k ≠ r.j.rev → d k = 1) :
     rootMatrix r a * rootMatrix r.opposite b =
       rootMatrix r.opposite (c' * b) * diagonal d * rootMatrix r (c' * a) := by
-  have h1 := r.ne
-  have h2 := r.i_ne_rev
-  have h3 := r.j_ne_rev
-  have h4 := r.j_ne_rev_i
-  have h5 : r.i ≠ r.j.rev := r.i_ne_rev_j
-  refine mulVec_injective (funext fun x ↦ ?_)
-  rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
-  ext p
-  simp only [rootMatrix_mulVec, mulVec_diagonal, RootSubgroupIndex.i_opposite,
-    RootSubgroupIndex.j_opposite, Pi.add_apply, Pi.single_apply, h4, h4.symm, h5, h5.symm, hi,
-    hj', ite_true, ite_false, add_zero]
-  by_cases e1 : p = r.i
-  · subst e1; simp only [h1, h2, h5, hi, ite_true, ite_false]; grind
-  by_cases e2 : p = r.j
-  · subst e2; simp only [h1.symm, h3, h4, hj, ite_true, ite_false]; grind
-  by_cases e3 : p = r.i.rev
-  · subst e3; simp only [h2.symm, h4.symm, Fin.rev_inj, h1, hi', ite_true, ite_false]; grind
-  by_cases e4 : p = r.j.rev
-  · subst e4; simp only [h5.symm, h3.symm, Fin.rev_inj, h1.symm, hj', ite_true, ite_false]; grind
-  simp only [e1, e2, e3, e4, hd p e1 e2 e3 e4, ite_false]
-  ring
+  have hdiag : diagonal d =
+      1 + (c - 1) • (rootNilpotent r.i r.j * rootNilpotent r.j r.i) +
+        (c' - 1) • (rootNilpotent r.j r.i * rootNilpotent r.i r.j) := by
+    have hopp := rootNilpotent_mul_rootNilpotent_opposite (A := A) r.opposite
+    rw [RootSubgroupIndex.i_opposite, RootSubgroupIndex.j_opposite] at hopp
+    rw [rootNilpotent_mul_rootNilpotent_opposite, hopp]
+    simp only [← diagonal_one, ← diagonal_single, ← diagonal_smul, diagonal_add]
+    congr 1
+    funext k
+    have h1 := r.ne
+    have h2 := r.i_ne_rev
+    have h3 := r.j_ne_rev
+    have h4 := r.j_ne_rev_i
+    have h5 := r.i_ne_rev_j
+    obtain rfl | k1 := eq_or_ne k r.i
+    · simp [hi, h1, h2, h5]
+    obtain rfl | k2 := eq_or_ne k r.j
+    · simp [hj, h1.symm, h3, h4]
+    obtain rfl | k3 := eq_or_ne k r.i.rev
+    · simp [hi', h1, h2.symm, h4.symm]
+    obtain rfl | k4 := eq_or_ne k r.j.rev
+    · simp [hj', h1.symm, h3.symm, h5.symm]
+    · simp [hd k k1 k2 k3 k4, k1, k2, k3, k4]
+  have h := Sl2.gauss_of_mul_self_eq_zero (rootNilpotent_mul_self (A := A) r)
+    (rootNilpotent_mul_self r.opposite) (rootNilpotent_mul_rootNilpotent_mul_rootNilpotent r)
+    (rootNilpotent_mul_rootNilpotent_mul_rootNilpotent r.opposite) a b
+    ⟨c, c', hcc, (mul_comm c' c).trans hcc⟩ hc
+  rw [Units.inv_mk, Units.val_mk, Units.val_mk, RootSubgroupIndex.i_opposite,
+    RootSubgroupIndex.j_opposite, ← hdiag] at h
+  simpa only [rootMatrix_def, RootSubgroupIndex.i_opposite, RootSubgroupIndex.j_opposite,
+    mul_comm c'] using h
 
 end Matrices
 
