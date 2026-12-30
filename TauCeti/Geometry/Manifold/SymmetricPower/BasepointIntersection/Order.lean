@@ -266,13 +266,14 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
         (fun t ↦ ((f t : Multiset α).map fun a ↦ if a ∈ V then φ z - φ a else 1).prod) w := by
   -- The chosen chart `C` at `f w` is built from disjoint coordinate patches `V i`; the points of
   -- `f w` lie in them, and `z` lies in the patch `V j`, with coordinate `φ`.
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hC⟩ := symChartAt_spec (K := ℂ) (f w)
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hVmem, -, hC⟩ := symChartAt_spec (K := ℂ) (f w)
   set C := symChartAt (K := ℂ) (f w)
   have hsrc (s : Sym α n) : s ∈ C.source ↔ s ∈ Set.range (Sym.sumSubtype V m hm) := by
     rw [hC, symOpenPartialHomeomorph_source]
-  obtain ⟨hpatch, -⟩ :=
-    (Sym.mem_range_sumSubtype hVdisj hm).1 ((hsrc _).1 (mem_symChartAt_source (f w)))
-  obtain ⟨j, hzj⟩ := hpatch z hz
+  have hpatch : ∀ a ∈ f w, ∃ i, a ∈ V i := fun a ha ↦
+    ⟨⟨a, mem_symChartSupport.2 ha⟩, hVmem _⟩
+  let j : ↥(symChartSupport (f w)) := ⟨z, mem_symChartSupport.2 hz⟩
+  have hzj : z ∈ V j := hVmem j
   set φ := chartAt ℂ (j : α)
   -- In `C`, the divisor `V_z` is the affine hyperplane `ℓ = -φ z ^ m j`.
   set ℓ : (Fin n → ℂ) →L[ℂ] ℂ :=
@@ -290,12 +291,7 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
       ((s : Multiset α).map fun a ↦ if a ∈ V j then φ z - φ a else 1).prod := by
     intro s hs
     obtain ⟨p, rfl⟩ := (hsrc s).1 hs
-    have hfilter (t : Multiset α) : (t.map fun a ↦ if a ∈ V j then φ z - φ a else 1).prod =
-        ((t.filter (· ∈ V j)).map fun a ↦ φ z - φ a).prod := by
-      induction t using Multiset.induction_on with
-      | empty => simp
-      | cons a t ih => by_cases ha : a ∈ V j <;> simp [ha, ih]
-    rw [hℓ, hfilter, Sym.filter_mem_sumSubtype hVdisj, hC]
+    rw [hℓ, ← Multiset.prod_map_filter (· ∈ V j), Sym.filter_mem_sumSubtype hVdisj, hC]
     simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma]
     rw [add_comm, ← TauCeti.Polynomial.eval_monicOfCoeff, ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv,
       Sym.eval_toMonic, Sym.coe_map, Multiset.map_map, Multiset.map_map]
@@ -304,7 +300,7 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
   refine ⟨V j, φ, hVo j, hzj, hVsub j, chart_mem_atlas ℂ _, fun a ha ↦ ?_, ?_⟩
   · obtain ⟨i, hi⟩ := hpatch a ha
     rcases eq_or_ne i j with rfl | hij
-    · exact ⟨V i, hVo i, hi, .inl rfl⟩
+    · exact ⟨V _, hVo _, hi, .inl rfl⟩
     · exact ⟨V i, hVo i, hi, .inr (hVdisj hij)⟩
   rw [basepointIntersectionOrder_eq_analyticOrderAt_sub hf (mem_symChartAt_source _) ha hℓz]
   refine analyticOrderAt_congr ?_
