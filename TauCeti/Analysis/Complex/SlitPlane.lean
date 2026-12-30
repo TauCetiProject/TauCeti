@@ -594,6 +594,14 @@ theorem one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ sl
   rw [← ofReal_neg, ofReal_mem_slitPlane] at hz
   linarith [ht.1]
 
+/-- If `z - 1` lies in the slit plane, so does `1 - z⁻¹`. -/
+theorem one_sub_inv_mem_slitPlane_of_sub_one_mem {z : ℂ} (hz : z - 1 ∈ slitPlane) :
+    1 - z⁻¹ ∈ slitPlane := by
+  rw [TauCeti.one_sub_inv_mem_slitPlane_iff]
+  rintro ⟨x, hx, rfl⟩
+  rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane] at hz
+  linarith [hx.2]
+
 /-- A complex number lies in the slit plane if and only if no nonnegative real translate
 vanishes. -/
 theorem mem_slitPlane_iff_add_ofReal_ne_zero {z : ℂ} :

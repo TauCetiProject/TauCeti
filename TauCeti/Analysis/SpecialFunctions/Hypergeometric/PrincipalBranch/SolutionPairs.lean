@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
-import TauCeti.Analysis.Calculus.Deriv.Const
+import TauCeti.Analysis.Complex.RealDeriv
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Infinity
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
 
 /-!
 # Solution pairs of the hypergeometric equation for the principal branch
@@ -91,26 +93,6 @@ open scoped Real
 
 namespace Complex
 
-/-- The hypergeometric equation is linear: constant multiples of solutions are solutions. -/
-private theorem hypergeometricEquation_const_mul {a b c z : ℂ} {f : ℂ → ℂ} (k : ℂ)
-    (h : z * (1 - z) * deriv^[2] f z + (c - (a + b + 1) * z) * deriv f z - a * b * f z = 0) :
-    z * (1 - z) * deriv^[2] (fun w => k * f w) z +
-      (c - (a + b + 1) * z) * deriv (fun w => k * f w) z - a * b * (k * f z) = 0 := by
-  simp only [Function.iterate_succ_apply, Function.iterate_zero_apply, deriv_const_mul_field']
-    at h ⊢
-  linear_combination k * h
-
-/-- A function that vanishes on a horizontal ray to the right of `z` has derivative `0` at `z`.
-Where it is not differentiable, this is the junk value of `deriv`. -/
-private theorem deriv_eq_zero_of_forall_add_ofReal {f : ℂ → ℂ} {z : ℂ}
-    (h : ∀ t : ℝ, 0 ≤ t → f (z + t) = 0) : deriv f z = 0 := by
-  by_cases hf : DifferentiableAt ℂ f z
-  · have h₁ : HasDerivAt (fun t : ℝ => f (z + t)) (deriv f z) 0 :=
-      (HasDerivAt.comp_const_add z ((0 : ℝ) : ℂ) (by simpa using hf.hasDerivAt)).comp_ofReal
-    exact h₁.deriv.symm.trans
-      (TauCeti.deriv_eq_zero_of_forall_le_eq (μ := fun t : ℝ => f (z + t)) h le_rfl)
-  · exact deriv_zero_of_not_differentiableAt hf
-
 /-- Where `1 - z` is off the slit plane, a function that vanishes at all such points satisfies the
 hypergeometric equation, because the values of `deriv` are `0`. -/
 private theorem hypergeometricEquation_of_one_sub_notMem_slitPlane {a b c z : ℂ} {f : ℂ → ℂ}
@@ -123,19 +105,6 @@ private theorem hypergeometricEquation_of_one_sub_notMem_slitPlane {a b c z : �
     deriv_eq_zero_of_forall_add_ofReal fun t ht => hf _ (hray hw t ht)
   rw [Function.iterate_succ_apply, Function.iterate_one,
     deriv_eq_zero_of_forall_add_ofReal fun t ht => hd (hray hz t ht), hd hz, hf z hz]
-  ring
-
-/-- The factor between the Wronskians of the regularized pairs and those of the pairs of `F`. -/
-private theorem Gamma_mul_Gamma_mul_sin_pi_mul_div_pi {s : ℂ} (hs : ∀ k : ℕ, s + 1 ≠ -k)
-    (hs' : ∀ k : ℕ, -s + 1 ≠ -k) :
-    Gamma (s + 1) * Gamma (-s + 1) * (sin (π * s) / π) = s := by
-  have h := one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (-s + 1)
-  rw [show (2 : ℂ) - (-s + 1) = s + 1 by ring, mul_add, mul_one, sin_add_pi, mul_neg, sin_neg,
-    neg_neg] at h
-  have := Gamma_ne_zero hs
-  have := Gamma_ne_zero hs'
-  rw [← h]
-  field_simp
   ring
 
 /-! ### The pair at `0` -/
@@ -223,14 +192,6 @@ theorem wronskian_regularizedGaussHypergeometric_zero (a b c : ℂ) {z : ℂ}
     regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw₁]
   exact wronskian_regularizedGaussHGFun_cpow_mul a b c (ball_one_subset_slitPlane hw.2) hw₁
 
-/-- For nonzero `p` and `q`, `(sin πc / π) p q ≠ 0` exactly when `c ∉ ℤ`. -/
-private theorem sin_pi_mul_div_pi_mul_ne_zero_iff {c p q : ℂ} (hp : p ≠ 0) (hq : q ≠ 0) :
-    sin (π * c) / π * p * q ≠ 0 ↔ ∀ n : ℤ, c ≠ n := by
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  simp only [ne_eq, mul_eq_zero, div_eq_zero_iff, hπ, hp, hq, or_false, sin_eq_zero_iff,
-    not_exists]
-  exact forall_congr' fun n => not_congr (by rw [mul_comm, mul_left_inj' hπ])
-
 /-- The Wronskian of the regularized pair at `0` is nonzero at a point of the plane cut along
 `(−∞, 0]` and `[1, ∞)` exactly when `c ∉ ℤ`. -/
 theorem wronskian_regularizedGaussHypergeometric_zero_ne_zero_iff (a b : ℂ) {c z : ℂ}
@@ -241,9 +202,9 @@ theorem wronskian_regularizedGaussHypergeometric_zero_ne_zero_iff (a b : ℂ) {c
           (z ^ (1 - c) * regularizedGaussHypergeometric (a - c + 1) (b - c + 1) (2 - c) z) ≠ 0 ↔
       ∀ n : ℤ, c ≠ n := by
   rw [wronskian_regularizedGaussHypergeometric_zero a b c hz₀ hz₁]
-  exact sin_pi_mul_div_pi_mul_ne_zero_iff
-    (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz₀)))
-    (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz₁)))
+  rw [mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz₁))),
+    mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz₀))),
+    sin_pi_mul_div_pi_ne_zero_iff]
 
 /-- **The regularized pair at `0` spans the solutions** for `c ∉ ℤ`: on a preconnected open subset
 `U` of the plane cut along `(−∞, 0]` and `[1, ∞)`, every holomorphic solution `w` of the
@@ -280,7 +241,7 @@ theorem cpow_mul_gaussHypergeometric_hypergeometricEquation (a b c : ℂ) {z : �
       a * b * (z ^ (1 - c) * gaussHypergeometric (a - c + 1) (b - c + 1) (2 - c) z) = 0 := by
   have hF := mul_gaussHypergeometric_eq (· ^ (1 - c)) (·) (a - c + 1) (b - c + 1) (2 - c)
   rw [congrFun hF z, hF]
-  exact hypergeometricEquation_const_mul (Gamma (2 - c))
+  exact TauCeti.hypergeometricEquation_const_mul (Gamma (2 - c))
     (cpow_mul_regularizedGaussHypergeometric_hypergeometricEquation a b c hz₀)
 
 /-- **The Wronskian of the pair at `0`** (DLMF 15.10.3): if neither `c` nor `2 − c` is a nonpositive
@@ -304,17 +265,6 @@ theorem wronskian_gaussHypergeometric_zero (a b : ℂ) {c z : ℂ} (hc : ∀ k :
     z ^ (-c) * (1 - z) ^ (c - a - b - 1) * hΓ
 
 /-! ### The pair at `1` -/
-
-/-- The second solution at `0` for the parameters `(a, b, a + b − c + 1)`. -/
-private theorem cpow_mul_regularizedGaussHypergeometric_reflect (a b c : ℂ) :
-    (fun w => w ^ (1 - (a + b - c + 1)) * regularizedGaussHypergeometric (a - (a + b - c + 1) + 1)
-        (b - (a + b - c + 1) + 1) (2 - (a + b - c + 1)) w) =
-      fun w => w ^ (c - a - b) *
-        regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) w := by
-  funext w
-  rw [regularizedGaussHypergeometric_comm, show b - (a + b - c + 1) + 1 = c - a by ring,
-    show a - (a + b - c + 1) + 1 = c - b by ring, show 1 - (a + b - c + 1) = c - a - b by ring,
-    show 2 - (a + b - c + 1) = c - a - b + 1 by ring]
 
 /-- **The first solution at `1`** (DLMF 15.10.4, regularized): `w = 𝐅(a, b; a + b − c + 1; 1 − z)`
 satisfies the hypergeometric equation `z (1 − z) w'' + (c − (a + b + 1) z) w′ − a b w = 0`, for
@@ -357,8 +307,9 @@ theorem one_sub_cpow_mul_regularizedGaussHypergeometric_one_sub_hypergeometricEq
         regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - z)) = 0 := by
   have h := cpow_mul_regularizedGaussHypergeometric_hypergeometricEquation a b (a + b - c + 1)
     hz₁
-  rw [congrFun (cpow_mul_regularizedGaussHypergeometric_reflect a b c) (1 - z),
-    cpow_mul_regularizedGaussHypergeometric_reflect] at h
+  have he := cpow_mul_hypergeometric_reflect (F := regularizedGaussHypergeometric)
+    (fun a b c => funext (regularizedGaussHypergeometric_comm a b c)) a b c
+  rw [congrFun he (1 - z), he] at h
   exact TauCeti.hypergeometricEquation_comp_one_sub_iff.2 h
 
 /-- **The Wronskian of the regularized pair at `1`** (DLMF 15.10.5, regularized): on the plane cut
@@ -374,16 +325,10 @@ theorem wronskian_regularizedGaussHypergeometric_one (a b c : ℂ) {z : ℂ}
           ((1 - z) ^ (c - a - b) *
             regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - z)) =
       sin (π * (a + b - c)) / π * z ^ (-c) * (1 - z) ^ (c - a - b - 1) := by
-  have h := wronskian_regularizedGaussHypergeometric_zero a b (a + b - c + 1) hz₁
-    (by rwa [sub_sub_cancel])
-  rw [cpow_mul_regularizedGaussHypergeometric_reflect,
-    congrFun (cpow_mul_regularizedGaussHypergeometric_reflect a b c) (1 - z), sub_sub_cancel,
-    show -(a + b - c + 1) = c - a - b - 1 by ring,
-    show a + b - c + 1 - a - b - 1 = -c by ring, mul_add, mul_one, sin_add_pi] at h
-  rw [deriv_comp_const_sub (fun w => w ^ (c - a - b) *
-      regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) w) 1 z,
-    deriv_comp_const_sub (regularizedGaussHypergeometric a b (a + b - c + 1)) 1 z]
-  linear_combination -h
+  exact wronskian_hypergeometric_reflect (F := regularizedGaussHypergeometric)
+    (fun a b c => funext (regularizedGaussHypergeometric_comm a b c)) a b c z
+    (wronskian_regularizedGaussHypergeometric_zero a b (a + b - c + 1) hz₁
+      (by rwa [sub_sub_cancel]))
 
 /-- The Wronskian of the regularized pair at `1` is nonzero at a point of the plane cut along
 `(−∞, 0]` and `[1, ∞)` exactly when `c − a − b ∉ ℤ`. -/
@@ -396,9 +341,10 @@ theorem wronskian_regularizedGaussHypergeometric_one_ne_zero_iff {a b c z : ℂ}
           ((1 - z) ^ (c - a - b) *
             regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - z)) ≠ 0 ↔
       ∀ n : ℤ, c - a - b ≠ n := by
-  rw [wronskian_regularizedGaussHypergeometric_one a b c hz₀ hz₁,
-    sin_pi_mul_div_pi_mul_ne_zero_iff (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz₀)))
-      (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz₁)))]
+  rw [wronskian_regularizedGaussHypergeometric_one a b c hz₀ hz₁]
+  rw [mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz₁))),
+    mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz₀))),
+    sin_pi_mul_div_pi_ne_zero_iff]
   exact ⟨fun h n hn => h (-n) (by push_cast; linear_combination -hn),
     fun h n hn => h (-n) (by push_cast; linear_combination -hn)⟩
 
@@ -436,7 +382,7 @@ theorem gaussHypergeometric_one_sub_hypergeometricEquation (a b c z : ℂ) :
         (c - (a + b + 1) * z) * deriv (fun w => gaussHypergeometric a b (a + b - c + 1) (1 - w)) z -
       a * b * gaussHypergeometric a b (a + b - c + 1) (1 - z) = 0 := by
   simp only [gaussHypergeometric_def]
-  exact hypergeometricEquation_const_mul _
+  exact TauCeti.hypergeometricEquation_const_mul _
     (regularizedGaussHypergeometric_one_sub_hypergeometricEquation a b c z)
 
 /-- **The second solution at `1`** (DLMF 15.10.4):
@@ -454,7 +400,7 @@ theorem one_sub_cpow_mul_gaussHypergeometric_one_sub_hypergeometricEquation (a b
   have hF := mul_gaussHypergeometric_eq (fun w => (1 - w) ^ (c - a - b)) (1 - ·)
     (c - a) (c - b) (c - a - b + 1)
   rw [congrFun hF z, hF]
-  exact hypergeometricEquation_const_mul _
+  exact TauCeti.hypergeometricEquation_const_mul _
     (one_sub_cpow_mul_regularizedGaussHypergeometric_one_sub_hypergeometricEquation a b c hz₁)
 
 /-- **The Wronskian of the pair at `1`** (DLMF 15.10.5): if neither `a + b − c + 1` nor
@@ -482,13 +428,6 @@ theorem wronskian_gaussHypergeometric_one {a b c z : ℂ} (hc : ∀ k : ℕ, a +
     z ^ (-c) * (1 - z) ^ (c - a - b - 1) * hΓ
 
 /-! ### The pair at `∞` -/
-
-private theorem one_sub_inv_mem_slitPlane_of_sub_one_mem {z : ℂ} (hz : z - 1 ∈ slitPlane) :
-    1 - z⁻¹ ∈ slitPlane := by
-  rw [TauCeti.one_sub_inv_mem_slitPlane_iff]
-  rintro ⟨x, hx, rfl⟩
-  rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane] at hz
-  linarith [hx.2]
 
 /-- The solution `z^{−a} 𝐅(a, a − c + 1; a − b + 1; 1/z)` at `∞` is holomorphic on `ℂ \ (−∞, 1]`.
 The other solution at `∞` is this one with `a` and `b` interchanged. -/
@@ -577,9 +516,10 @@ theorem wronskian_regularizedGaussHypergeometric_infty_ne_zero_iff (a b : ℂ) {
           (z ^ (-b) * regularizedGaussHypergeometric b (b - c + 1) (b - a + 1) z⁻¹) ≠ 0 ↔
       ∀ n : ℤ, a - b ≠ n := by
   rw [wronskian_regularizedGaussHypergeometric_infty a b c hz]
-  exact sin_pi_mul_div_pi_mul_ne_zero_iff
-    (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero (mem_slitPlane_of_sub_one_mem_slitPlane hz))))
-    (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz)))
+  rw [mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz))),
+    mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl
+      (slitPlane_ne_zero (mem_slitPlane_of_sub_one_mem_slitPlane hz)))),
+    sin_pi_mul_div_pi_ne_zero_iff]
 
 /-- **The regularized pair at `∞` spans the solutions** for `a − b ∉ ℤ`: on a preconnected open
 subset `U` of `ℂ \ (−∞, 1]`, every holomorphic solution `w` of the hypergeometric equation
@@ -620,7 +560,7 @@ theorem cpow_neg_mul_gaussHypergeometric_inv_hypergeometricEquation (a b c : ℂ
       a * b * (z ^ (-a) * gaussHypergeometric a (a - c + 1) (a - b + 1) z⁻¹) = 0 := by
   have hF := mul_gaussHypergeometric_eq (· ^ (-a)) (·⁻¹) a (a - c + 1) (a - b + 1)
   rw [congrFun hF z, hF]
-  exact hypergeometricEquation_const_mul _
+  exact TauCeti.hypergeometricEquation_const_mul _
     (cpow_neg_mul_regularizedGaussHypergeometric_inv_hypergeometricEquation a b c hz)
 
 /-- **The Wronskian of the pair at `∞`** (DLMF 15.10.7): if neither `a − b + 1` nor `b − a + 1` is a

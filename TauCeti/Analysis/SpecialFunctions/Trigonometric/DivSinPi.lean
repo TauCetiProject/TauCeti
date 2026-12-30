@@ -37,6 +37,13 @@ open scoped Real Topology
 
 namespace Complex
 
+/-- The normalized sine `sin (π c) / π` vanishes exactly at the integers. -/
+theorem sin_pi_mul_div_pi_ne_zero_iff {c : ℂ} :
+    sin (π * c) / π ≠ 0 ↔ ∀ n : ℤ, c ≠ n := by
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  simp only [ne_eq, div_eq_zero_iff, hπ, or_false, sin_eq_zero_iff, not_exists]
+  exact forall_congr' fun n => not_congr (by rw [mul_comm, mul_left_inj' hπ])
+
 /-- **Removable singularities of `f(ν) / sin νπ` at the integers.** Let `f` be entire and vanish
 at every integer. If `H ν = f ν / sin νπ` for every non-integer `ν`, and `H n = (−1)ⁿ f′(n) / π`
 at every integer `n`, then `H` is entire. -/

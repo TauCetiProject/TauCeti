@@ -107,6 +107,12 @@ noncomputable def gaussHypergeometric (a b c z : ℂ) : ℂ :=
 theorem gaussHypergeometric_def (a b c z : ℂ) :
     gaussHypergeometric a b c z = Gamma c * regularizedGaussHypergeometric a b c z := (rfl)
 
+/-- A product with `F` is `Γ` of the third parameter times the product with `𝐅`. -/
+theorem mul_gaussHypergeometric_eq (p q : ℂ → ℂ) (a b c : ℂ) :
+    (fun w => p w * gaussHypergeometric a b c (q w)) =
+      fun w => Gamma c * (p w * regularizedGaussHypergeometric a b c (q w)) :=
+  funext fun w => by rw [gaussHypergeometric_def, mul_left_comm]
+
 /-! ### Uniqueness -/
 
 /-- **Uniqueness of the continuation**: two continuations of Euler's integral agree on the cut
@@ -269,6 +275,14 @@ theorem regularizedGaussHypergeometric_eq_regularizedGaussHGFun (a b c : ℂ) {z
   rw [regularizedGaussHypergeometric_eq_eulerIntegralShift hx,
     eulerIntegralShift_eq_regularizedGaussHGFun (mem_eulerIntegralShiftRegion.mp hx).1
       (mem_eulerIntegralShiftRegion.mp hx).2.1 hz]
+
+/-- `𝐅(a, b; c; ·)` is Mathlib's series `Complex.regularizedGaussHGFun a b c` near every point of
+the open unit disk. -/
+theorem regularizedGaussHypergeometric_eventuallyEq_regularizedGaussHGFun (a b c : ℂ)
+    {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
+    regularizedGaussHypergeometric a b c =ᶠ[𝓝 z] regularizedGaussHGFun a b c := by
+  filter_upwards [Metric.isOpen_ball.mem_nhds hz] with w hw
+  exact regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c (mem_ball_zero_iff.mp hw)
 
 /-- The regularized principal branch at zero is the reciprocal gamma function. -/
 @[simp] theorem regularizedGaussHypergeometric_zero (a b c : ℂ) :

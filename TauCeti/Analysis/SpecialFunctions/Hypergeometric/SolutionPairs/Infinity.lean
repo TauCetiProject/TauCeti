@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
 
 /-!
 # The pair of local solutions of the hypergeometric equation at `∞`
@@ -225,12 +226,11 @@ theorem wronskian_cpow_neg_mul_regularizedGaussHGFun_inv_ne_zero_iff (a b : ℂ)
         deriv (fun w => w ^ (-a) * regularizedGaussHGFun a (a - c + 1) (a - b + 1) w⁻¹) z *
           (z ^ (-b) * regularizedGaussHGFun b (b - c + 1) (b - a + 1) z⁻¹) ≠ 0 ↔
       ∀ n : ℤ, a - b ≠ n := by
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  rw [wronskian_cpow_neg_mul_regularizedGaussHGFun_inv a b c hz hz₁, Ne, mul_eq_zero,
-    mul_eq_zero, div_eq_zero_iff, sin_eq_zero_iff]
-  simp only [cpow_eq_zero_iff, slitPlane_ne_zero (mem_slitPlane_of_sub_one_mem_slitPlane hz),
-    slitPlane_ne_zero hz, false_and, hπ, or_false, not_exists]
-  exact forall_congr' fun n => not_congr (by rw [mul_comm, mul_left_inj' hπ])
+  rw [wronskian_cpow_neg_mul_regularizedGaussHGFun_inv a b c hz hz₁]
+  rw [mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz))),
+    mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl
+      (slitPlane_ne_zero (mem_slitPlane_of_sub_one_mem_slitPlane hz)))),
+    sin_pi_mul_div_pi_ne_zero_iff]
 
 /-- **The Wronskian of the pair at `∞`** (DLMF 15.10.7): if neither `a − b + 1` nor `b − a + 1` is a
 nonpositive integer, then on the cut plane `ℂ \ (−∞, 1]` outside the closed unit disk
@@ -257,13 +257,8 @@ theorem wronskian_cpow_neg_mul_ordinaryHypergeometric_inv {a b c z : ℂ}
   have hFz := congrFun hF z
   have hGz := congrFun hG z
   have hW := wronskian_cpow_neg_mul_regularizedGaussHGFun_inv a b c hz hz₁
-  -- `sin π(a − b) / π = (a − b) / (Γ(a − b + 1) Γ(b − a + 1))`
-  have hs := one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (a - b + 1)
-  rw [show 2 - (a - b + 1) = b - a + 1 by ring, mul_add, mul_one, sin_add_pi] at hs
-  have hΓΓ : Gamma (a - b + 1) * Gamma (b - a + 1) * (sin (π * (a - b)) / π) = a - b := by
-    rw [← neg_neg (sin _ / _), ← neg_div, ← hs]
-    field_simp
-    ring
+  have hΓΓ := Gamma_mul_Gamma_mul_sin_pi_mul_div_pi (s := a - b) hab (by simpa using hba)
+  rw [neg_sub] at hΓΓ
   rw [hF, hG, deriv_const_mul_field', deriv_const_mul_field']
   rw [hFz, hGz]
   linear_combination Gamma (a - b + 1) * Gamma (b - a + 1) * hW +
