@@ -159,16 +159,17 @@ theorem weilFunctorIso_hom_app_smul [DiscreteTopology Q] {A : CommAlgCat.{w'} R}
     (g : WithConv (H →ₐ[R] A)) {ψ : LParameter ρ η A} {c : CrossedCocycle (pointsAction ρ' A)}
     (hc : ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ).val = c) :
     ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A (g • ψ)).val = g • c := by
-  have hc' (x) : c x = ψ (toWeil Δ x) :=
-    hc ▸ weilFunctorIso_hom_app_apply hρ hf hp hη hφ hηφ hτ hΔ ψ x
-  refine CrossedCocycle.ext (α := pointsAction ρ' A) fun x ↦
-    (weilFunctorIso_hom_app_apply hρ hf hp hη hφ hηφ hτ hΔ (g • ψ) x).trans ?_
-  -- The same equation in terms of L-parameters and crossed cocycles. In the goal, their types are
-  -- values of functors, where `rw` does not find the coercions to functions.
-  have key : (g • ψ) (toWeil Δ x) = (g • c) x := by
-    rw [smul_apply, CrossedCocycle.smul_apply, hc', pointsAction_congr (hρ x)]
-    simp
-  exact key
+  have h : ((pointsAction ρ A).comp (η : WeilGroup K →* Q)).comp (toWeil Δ) = pointsAction ρ' A :=
+    MonoidHom.ext fun x ↦ (pointsAction_congr (by simpa using hρ x) A).symm
+  -- The comparison is the restriction of the underlying crossed cocycle.
+  have key (ψ : LParameter ρ η A) :
+      ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ).val =
+        ψ.toCrossedCocycle.comapOfEq (toWeil Δ) h :=
+    CrossedCocycle.ext (α := pointsAction ρ' A) fun x ↦
+      (weilFunctorIso_hom_app_apply hρ hf hp hη hφ hηφ hτ hΔ ψ x).trans
+        (ψ.toCrossedCocycle.comapOfEq_apply (toWeil Δ) h x).symm
+  rw [← hc, key ψ, ← CrossedCocycle.comapOfEq_smul, ← toCrossedCocycle_smul]
+  exact key (g • ψ)
 
 end Functor
 

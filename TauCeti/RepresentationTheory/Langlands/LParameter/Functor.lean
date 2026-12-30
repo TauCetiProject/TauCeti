@@ -39,8 +39,8 @@ constant, then the functor of L-parameters is the functor of locally constant cr
 public section
 
 open CategoryTheory WithConv
-open TauCeti.CommHopfAlgCat (locallyConstantCocycles mem_locallyConstantCocycles_iff pointsAction
-  pointsAction_congr)
+open TauCeti.CommHopfAlgCat (locallyConstantCocycles mapValue_pointsAction
+  mem_locallyConstantCocycles_iff pointsAction pointsAction_congr)
 
 universe u v w w' q
 
@@ -131,13 +131,15 @@ noncomputable def functorIsoLocallyConstantCocycles :
   NatIso.ofComponents
     (fun A ↦ ((Equiv.subtypeUnivEquiv (h A)).symm.trans <| (locallyConstantEquiv hρ).trans <|
       Equiv.subtypeEquivRight fun _ ↦ mem_locallyConstantCocycles_iff.symm).toIso)
-    fun {A B} f ↦ ConcreteCategory.hom_ext _ _ fun (φ : LParameter ρ η A) ↦ by
-      refine Subtype.ext (CrossedCocycle.ext (α := pointsAction ρ' B) fun γ ↦ ?_)
-      -- Both sides are the image under `f` of the value of `φ` at `γ`.
-      exact (coe_locallyConstantEquiv_apply hρ ⟨φ.map f.hom, h B _⟩ γ).trans <|
-        (φ.map_apply f.hom γ).trans <| .symm <|
-          (CrossedCocycle.map_apply _ _ (locallyConstantEquiv hρ ⟨φ, h A φ⟩).val γ).trans <|
-            congrArg _ (coe_locallyConstantEquiv_apply hρ ⟨φ, h A φ⟩ γ)
+    fun {A B} f ↦ ConcreteCategory.hom_ext _ _ fun (φ : LParameter ρ η A) ↦
+      have hη (C : CommAlgCat.{w'} R) :
+          ((pointsAction ρ C).comp (η : Γ →* Q)).comp (.id Γ) = pointsAction ρ' C :=
+        MonoidHom.ext fun γ ↦ (pointsAction_congr (hρ γ) C).symm
+      -- By definition, `locallyConstantEquiv` is `CrossedCocycle.comapOfEq` along the identity, and
+      -- the functor of crossed cocycles acts on morphisms by `CrossedCocycle.map`.
+      Subtype.ext <| (congrArg (·.comapOfEq (.id Γ) (hη B)) (toCrossedCocycle_map f.hom φ)).trans <|
+        φ.toCrossedCocycle.comapOfEq_map (.id Γ) (hη A) (hη B) (AlgHom.mapValue f.hom)
+          fun γ ↦ mapValue_pointsAction ρ f.hom (η γ)
 
 /-- The crossed cocycle of an L-parameter has the same values. Not a `simp` lemma, since `simp`
 rewrites the type of the crossed cocycle through `CategoryTheory.Subfunctor.toFunctor_obj`. -/
