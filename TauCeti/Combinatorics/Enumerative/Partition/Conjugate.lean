@@ -17,12 +17,15 @@ transposing its Young diagram, and proves that conjugation is an involution
 (`Nat.Partition.conjugate_conjugate`).  This file records the parts and the Young diagram of the
 conjugate, and proves that conjugation reverses the dominance order. The parts of the conjugate
 are the column lengths of the original partition, so conjugation exchanges the number of parts with
-the largest part (`Nat.Partition.card_conjugate_parts`, `Nat.Partition.sup_conjugate_parts`); in
+the largest part (`Nat.Partition.card_conjugate_parts`, `Nat.Partition.sup_conjugate_parts`); so
+for every predicate `P` as many partitions of `n` have a number of parts satisfying `P` as have a
+largest part satisfying `P` (`Nat.Partition.card_filter_card_parts_eq_card_filter_sup`). In
 particular as many partitions of `n` have `j` parts as have largest part `j`
-(`Nat.Partition.card_filter_card_parts_eq_card_filter_sup_eq`), and
-`Nat.Partition.sum_map_conjugate_parts` turns a sum over them into a sum over columns, where
-column `k` counts the parts larger than `k`. Dually, row `i` of the Young diagram of `μ` has one
-cell for each part of the conjugate larger than `i`
+(`Nat.Partition.card_filter_card_parts_eq_card_filter_sup_eq`), as many have at most `m` parts
+as have all parts at most `m` (`Nat.Partition.card_filter_card_parts_le_eq_card_restricted`), and
+`Nat.Partition.sum_map_conjugate_parts` turns a sum over the parts of the conjugate into a sum
+over columns, where column `k` counts the parts larger than `k`. Dually, row `i` of the Young
+diagram of `μ` has one cell for each part of the conjugate larger than `i`
 (`Nat.Partition.card_filter_lt_rowLen_conjugate`).
 Consequently dominance can be read off column by column: `μ` dominates `ν` exactly when, for every
 `k`, the first `k` columns of the Young diagram of `μ` hold at most as many boxes as those of `ν`
@@ -242,16 +245,29 @@ theorem sup_conjugate_parts {n : ℕ} (μ : n.Partition) :
     YoungDiagram.rowLen_transpose, YoungDiagram.colLen_zero_ofPartition]
 
 open Finset in
-/-- **Conjugation exchanges the number of parts with the largest part**: as many partitions of `n`
-have exactly `j` parts as have largest part `j`. -/
-theorem card_filter_card_parts_eq_card_filter_sup_eq (n j : ℕ) :
-    #{ν : n.Partition | Multiset.card ν.parts = j} = #{ν : n.Partition | ν.parts.sup = j} := by
+/-- **Conjugation exchanges the number of parts with the largest part**: for every predicate `P`,
+as many partitions of `n` have a number of parts satisfying `P` as have a largest part
+satisfying `P`. -/
+theorem card_filter_card_parts_eq_card_filter_sup (n : ℕ) (P : ℕ → Prop) [DecidablePred P] :
+    #{ν : n.Partition | P (Multiset.card ν.parts)} = #{ν : n.Partition | P ν.parts.sup} := by
   refine card_nbij' conjugate conjugate (fun ν hν ↦ ?_) (fun ν hν ↦ ?_)
     (fun ν _ ↦ conjugate_conjugate ν) (fun ν _ ↦ conjugate_conjugate ν)
   · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
-    rw [sup_conjugate_parts, hν]
+    rwa [sup_conjugate_parts]
   · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
-    rw [card_conjugate_parts, hν]
+    rwa [card_conjugate_parts]
+
+open Finset in
+/-- As many partitions of `n` have exactly `j` parts as have largest part `j`. -/
+theorem card_filter_card_parts_eq_card_filter_sup_eq (n j : ℕ) :
+    #{ν : n.Partition | Multiset.card ν.parts = j} = #{ν : n.Partition | ν.parts.sup = j} :=
+  card_filter_card_parts_eq_card_filter_sup n (· = j)
+
+open Finset in
+/-- As many partitions of `n` have at most `m` parts as have every part at most `m`. -/
+theorem card_filter_card_parts_le_eq_card_restricted (n m : ℕ) :
+    #{ν : n.Partition | Multiset.card ν.parts ≤ m} = #(restricted n (· ≤ m)) := by
+  simp only [card_filter_card_parts_eq_card_filter_sup n (· ≤ m), restricted, Multiset.sup_le]
 
 /-- **The parts of the conjugate partition are the column lengths.** A sum over the parts of the
 conjugate of `μ` is the sum over columns `k`, where column `k` has one cell for each part of `μ`

@@ -50,6 +50,8 @@ continuous reference inner products on the fibres.
   there, with `Bundle.Trivialization.continuousAt_innerSL_comp_symmL` its version at a point.
 * `IsOpen.norm_lt_bundle`: the vectors of norm less than `r` over an open set form an open subset
   of the total space.
+* `IsCompact.sep_forall_mul_norm_le_norm_le_mul_norm`: the points of a compact set at which a
+  continuous family of maps into the fibres satisfies two-sided norm bounds form a compact set.
 * `IsCompact.norm_le_bundle`: the vectors of norm at most `r` over a compact set form a compact
   subset of the total space.
 * `IsCompact.norm_le_bundle_of_continuous`: the same for a continuous fiber norm with locally
@@ -197,6 +199,25 @@ theorem IsOpen.norm_lt_bundle {U : Set B} (hU : IsOpen U) (r : ℝ) :
     IsOpen {z : TotalSpace F E | z.proj ∈ U ∧ ‖z.snd‖ < r} :=
   (hU.preimage (FiberBundle.continuous_proj F E)).inter
     (isOpen_lt (TauCeti.continuous_norm_bundle F E) continuous_const)
+
+/-- **Two-sided norm bounds cut out a compact set.** Let `φ y : G → E (f y)` be maps into the fibres
+of a continuous Riemannian bundle, continuous in `y` at the points of a compact set `𝒞` for each
+fixed vector. The points of `𝒞` at which `a ‖v‖ ≤ ‖φ y v‖ ≤ b ‖v‖` for every `v` form a compact
+set. -/
+theorem IsCompact.sep_forall_mul_norm_le_norm_le_mul_norm {Y : Type*} [TopologicalSpace Y]
+    [T2Space Y] {G : Type*} [SeminormedAddCommGroup G] {f : Y → B} {φ : ∀ y, G → E (f y)}
+    {𝒞 : Set Y} (h𝒞 : IsCompact 𝒞)
+    (hφ : ∀ y ∈ 𝒞, ∀ v, ContinuousAt (fun y ↦ TotalSpace.mk' F (f y) (φ y v)) y) (a b : ℝ) :
+    IsCompact {y ∈ 𝒞 | ∀ v, a * ‖v‖ ≤ ‖φ y v‖ ∧ ‖φ y v‖ ≤ b * ‖v‖} := by
+  have hc (v : G) : ContinuousOn (fun y ↦ ‖φ y v‖) 𝒞 := fun y hy ↦
+    ((TauCeti.continuous_norm_bundle F E).continuousAt.comp (hφ y hy v)).continuousWithinAt
+  have hcl (v : G) := (hc v).preimage_isClosed_of_isClosed h𝒞.isClosed
+    (isClosed_Icc (a := a * ‖v‖) (b := b * ‖v‖))
+  refine h𝒞.of_isClosed_subset (s := 𝒞) ?_ (sep_subset _ _)
+  convert isClosed_iInter hcl using 1
+  ext y
+  simp only [mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage, mem_Icc]
+  exact ⟨fun h v ↦ ⟨h.1, h.2 v⟩, fun h ↦ ⟨(h 0).1, fun v ↦ (h v).2⟩⟩
 
 end Norm
 

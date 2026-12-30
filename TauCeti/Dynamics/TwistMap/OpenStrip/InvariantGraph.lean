@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import Mathlib.Topology.Instances.AddCircle.Defs
 public import TauCeti.Analysis.Real.DiniDeriv
 public import TauCeti.Dynamics.TwistMap.OpenStrip.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -14,6 +15,7 @@ import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Real.MonotoneOfDini
+import TauCeti.Topology.Instances.AddCircle.Annulus
 import TauCeti.Topology.Instances.Real.Periodic
 import TauCeti.Topology.Order.IntermediateValue
 
@@ -47,6 +49,9 @@ the lower bound.
 
 * `TauCeti.verticalImageSlope_eq_deriv_div_deriv`: this slope is the ratio of the partial
   derivatives of the coordinates of `F` along the vertical.
+* `TauCeti.isOpenStripInvariantGraph_iff_mapsTo`: for a map `f` of `AddCircle ℓ × ℝ` with lift `F`,
+  the graph of a function on `AddCircle ℓ` is mapped into itself by `f` exactly when its lift is an
+  invariant graph of `F`.
 * `TauCeti.IsOpenStripInvariantGraph.lipschitzWith_of_forall_le`: one-sided bounds on the slopes of
   the images of the verticals along the graph give a Lipschitz constant.
 * `TauCeti.IsOpenStripInvariantGraph.exists_lipschitzWith`: every invariant graph of a monotone
@@ -104,6 +109,20 @@ structure IsOpenStripInvariantGraph (ℓ : ℝ) (J : Set ℝ) (F : ℝ × ℝ �
   mem (x : ℝ) : ψ x ∈ J
   /-- `F` maps the graph of `ψ` into itself. -/
   snd_apply (x : ℝ) : (F (x, ψ x)).2 = ψ (F (x, ψ x)).1
+
+/-- Let `F` be a lift of the map `f` of `AddCircle ℓ × ℝ` at the points over the graph of a
+continuous function `ψ : AddCircle ℓ → J`. The lift of `ψ` to `ℝ` is an invariant graph of `F`
+exactly when `f` maps the graph of `ψ` into itself. -/
+theorem isOpenStripInvariantGraph_iff_mapsTo {ℓ : ℝ} {J : Set ℝ} {F : ℝ × ℝ → ℝ × ℝ}
+    {f : AddCircle ℓ × ℝ → AddCircle ℓ × ℝ} {ψ : AddCircle ℓ → J} (hψ : Continuous ψ)
+    (hf : ∀ x : ℝ, f ((x : AddCircle ℓ), ψ x) =
+      (((F (x, ψ x)).1 : AddCircle ℓ), (F (x, ψ x)).2)) :
+    IsOpenStripInvariantGraph ℓ J F (fun x ↦ ψ (x : AddCircle ℓ)) ↔
+      MapsTo f {z | z.2 = (ψ z.1 : ℝ)} {z | z.2 = (ψ z.1 : ℝ)} := by
+  rw [mapsTo_graph_iff_of_lift (ψ := fun θ ↦ (ψ θ : ℝ)) hf]
+  exact ⟨fun h ↦ h.snd_apply, fun h ↦ ⟨continuous_subtypeVal.comp
+    (hψ.comp (AddCircle.continuous_mk' ℓ)), fun x ↦ by rw [AddCircle.coe_add_period],
+    fun x ↦ (ψ x).property, h⟩⟩
 
 variable {ℓ : ℝ} {J : Set ℝ} {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)} {ψ : ℝ → ℝ}
 
