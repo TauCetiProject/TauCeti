@@ -12,8 +12,8 @@ public import TauCeti.Combinatorics.Graph.Potts.Basic
 /-!
 # Wired boundary conditions in the Potts model
 
-A vertex map specifies blocks by its fibres. The wired sum on the original graph counts
-colourings constant on each block. It equals the Fortuin–Kasteleyn sum on the image graph,
+A vertex map specifies blocks by its fibres. The wired sum adds the Potts weights of colourings
+constant on each block. It equals the Fortuin–Kasteleyn sum on the image graph,
 where edges within a block become loops and parallel edges keep their separate weights.
 Fixing the colour of one nonempty block removes a factor of the number of colours.
 This comparison is independent of any embedding of the graph.
@@ -62,6 +62,16 @@ theorem wiredPottsPartition_def (f : V → W) (q : ℕ) (v : E(G) → R) :
         G.pottsWeight v σ := by
   rw [wiredPottsPartition]
 
+/-- The wired partition function depends only on the fibres of the map on graph vertices. -/
+theorem wiredPottsPartition_congr {W' : Type*} {f : V → W} {g : V → W'}
+    (h : ∀ x y : V(G), f x = f y ↔ g x = g y)
+    (q : ℕ) (v : E(G) → R) :
+    G.wiredPottsPartition f q v = G.wiredPottsPartition g q v := by
+  classical
+  rw [wiredPottsPartition_def, wiredPottsPartition_def]
+  refine Finset.sum_congr (Finset.filter_congr fun σ _ ↦ ?_) fun _ _ ↦ rfl
+  simp only [Function.FactorsThrough, Function.comp_apply, h]
+
 /-- Wiring the fibres of a vertex map gives the free Potts model on the image graph. -/
 theorem wiredPottsPartition_eq_pottsPartition_map (f : V → W) [Fintype V(G.map f)]
     [Fintype E(G.map f)] (q : ℕ) (v : E(G) → R) :
@@ -90,13 +100,19 @@ theorem wiredPottsPartition_eq_fkPartition_map (f : V → W) [Fintype E(G.map f)
   rw [wiredPottsPartition_eq_pottsPartition_map, pottsPartition_eq_fkPartition]
 
 /-- With no identifications the wired model has free boundary conditions. -/
-@[simp] theorem wiredPottsPartition_id (q : ℕ) (v : E(G) → R) :
-    G.wiredPottsPartition id q v = G.pottsPartition q v := by
+theorem wiredPottsPartition_of_injOn {f : V → W} (hf : Set.InjOn f V(G))
+    (q : ℕ) (v : E(G) → R) :
+    G.wiredPottsPartition f q v = G.pottsPartition q v := by
   classical
   rw [wiredPottsPartition_def, pottsPartition_eq_sum_pottsWeight]
-  have h (σ : V(G) → Fin q) : Function.FactorsThrough σ (id ∘ Subtype.val) :=
-    Subtype.val_injective.factorsThrough σ
+  have h (σ : V(G) → Fin q) : Function.FactorsThrough σ (f ∘ Subtype.val) :=
+    hf.injective.factorsThrough σ
   rw [Finset.filter_true_of_mem (fun σ _ ↦ h σ)]
+
+/-- Wiring by the identity gives the free partition function. -/
+@[simp] theorem wiredPottsPartition_id (q : ℕ) (v : E(G) → R) :
+    G.wiredPottsPartition id q v = G.pottsPartition q v :=
+  G.wiredPottsPartition_of_injOn (Set.injOn_id _) q v
 
 open scoped Classical in
 /-- The wired sum with the colour of the block containing `x` fixed at `c`. -/
@@ -114,6 +130,16 @@ theorem pinnedPottsPartition_def (f : V → W) {q : ℕ} (v : E(G) → R)
         G.pottsWeight v σ := by
   rw [pinnedPottsPartition]
 
+/-- The pinned partition function depends only on the fibres of the map on graph vertices. -/
+theorem pinnedPottsPartition_congr {W' : Type*} {f : V → W} {g : V → W'}
+    (h : ∀ x y : V(G), f x = f y ↔ g x = g y)
+    {q : ℕ} (v : E(G) → R) (x : V(G)) (c : Fin q) :
+    G.pinnedPottsPartition f v x c = G.pinnedPottsPartition g v x c := by
+  classical
+  rw [pinnedPottsPartition_def, pinnedPottsPartition_def]
+  refine Finset.sum_congr (Finset.filter_congr fun σ _ ↦ ?_) fun _ _ ↦ rfl
+  simp only [Function.FactorsThrough, Function.comp_apply, h]
+
 /-- Pinning any vertex in the same wired block imposes the same boundary condition. -/
 theorem pinnedPottsPartition_eq_of_map_eq {f : V → W} {q : ℕ} (v : E(G) → R)
     {x y : V(G)} (h : f x = f y) (c : Fin q) :
@@ -130,6 +156,9 @@ theorem pinnedPottsPartition_eq (f : V → W) {q : ℕ} (v : E(G) → R)
   classical
   rw [pinnedPottsPartition_def, pinnedPottsPartition_def]
   let e := Equiv.swap c d
+  have heσ (σ : V(G) → Fin q) : (Equiv.refl V(G)).arrowCongr e σ = e ∘ σ := by
+    ext y
+    simp [Equiv.arrowCongr_apply]
   refine Finset.sum_equiv (Equiv.arrowCongr (Equiv.refl _) e) ?_ ?_
   · intro σ
     have H : Function.FactorsThrough (e ∘ σ) (f ∘ Subtype.val) ↔
@@ -137,16 +166,12 @@ theorem pinnedPottsPartition_eq (f : V → W) {q : ℕ} (v : E(G) → R)
       ⟨fun h _ _ hxy ↦ e.injective (h hxy), fun h ↦ h.comp_left e⟩
     have he (a : Fin q) : e a = d ↔ a = c := by
       simpa [e] using (e.injective.eq_iff (a := a) (b := c))
-    have heσ : (Equiv.refl V(G)).arrowCongr e σ = e ∘ σ := by
-      ext y
-      simp [Equiv.arrowCongr_apply]
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, heσ, H, Function.comp_apply, he]
   · intro σ _
-    rw [pottsWeight_def, pottsWeight_def]
-    simp [Equiv.arrowCongr_apply]
+    rw [heσ, pottsWeight_comp_of_injective _ _ _ e.injective]
 
-/-- Each of the `q` colours contributes the same pinned sum. The multiplicative statement
-works even if `q` has no inverse in the weight semiring. -/
+/-- The wired partition function is `q` times the sum with one block pinned to any colour,
+even if `q` has no inverse in the weight semiring. -/
 theorem wiredPottsPartition_eq_mul_pinnedPottsPartition (f : V → W) {q : ℕ}
     (v : E(G) → R) (x : V(G)) (c : Fin q) :
     G.wiredPottsPartition f q v = (q : R) * G.pinnedPottsPartition f v x c := by
@@ -167,17 +192,23 @@ theorem pinnedPottsPartition_eq_div {K : Type*} [Semifield K] (f : V → W) {q :
   apply eq_div_of_mul_eq hq
   rw [mul_comm, G.wiredPottsPartition_eq_mul_pinnedPottsPartition f v x c]
 
-/-- If every vertex lies in the pinned block, there is one colouring and every edge
-is monochromatic. -/
-@[simp] theorem pinnedPottsPartition_const (w : W) {q : ℕ} (v : E(G) → R)
-    (x : V(G)) (c : Fin q) :
-    G.pinnedPottsPartition (fun _ ↦ w) v x c = ∏ e : E(G), (1 + v e) := by
+/-- If every vertex lies in the pinned block, the pinned sum is the product of `1 + v e`
+over all edges. -/
+theorem pinnedPottsPartition_of_forall_eq {f : V → W} {q : ℕ} (v : E(G) → R)
+    (x : V(G)) (c : Fin q) (hf : ∀ y ∈ V(G), f y = f x) :
+    G.pinnedPottsPartition f v x c = ∏ e : E(G), (1 + v e) := by
   classical
   rw [pinnedPottsPartition_def, Finset.sum_eq_single_of_mem (fun _ ↦ c)]
-  · simp [pottsWeight_def]
+  · exact G.pottsWeight_const v c
   · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun _ _ _ ↦ rfl, rfl⟩
   · intro σ hσ hne
     obtain ⟨h, hx⟩ := (Finset.mem_filter.mp hσ).2
-    exact (hne (funext fun y ↦ (h (a := y) (b := x) rfl).trans hx)).elim
+    exact (hne (funext fun y ↦ (h (a := y) (b := x) (hf y y.property)).trans hx)).elim
+
+/-- For a constant vertex map, the pinned sum is the product of `1 + v e` over all edges. -/
+@[simp] theorem pinnedPottsPartition_const (w : W) {q : ℕ} (v : E(G) → R)
+    (x : V(G)) (c : Fin q) :
+    G.pinnedPottsPartition (fun _ ↦ w) v x c = ∏ e : E(G), (1 + v e) :=
+  G.pinnedPottsPartition_of_forall_eq v x c (fun _ _ ↦ rfl)
 
 end Graph

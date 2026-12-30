@@ -41,6 +41,18 @@ theorem pottsWeight_def [Fintype E(G)] {C : Type*} (v : E(G) → R) (σ : V(G) �
       ∏ e : E(G), (1 + if ∀ x y : V(G), G.IsLink e x y → σ x = σ y then v e else 0) := by
   rw [pottsWeight]
 
+/-- An injective change of colours preserves the Potts weight. -/
+theorem pottsWeight_comp_of_injective [Fintype E(G)] {C D : Type*} (v : E(G) → R)
+    (σ : V(G) → C) {g : C → D} (hg : Function.Injective g) :
+    G.pottsWeight v (g ∘ σ) = G.pottsWeight v σ := by
+  classical
+  simp only [pottsWeight_def, Function.comp_apply, hg.eq_iff]
+
+/-- A constant colouring contributes a factor of `1 + v e` for every edge. -/
+@[simp] theorem pottsWeight_const [Fintype E(G)] {C : Type*} (v : E(G) → R) (c : C) :
+    G.pottsWeight v (fun _ ↦ c) = ∏ e : E(G), (1 + v e) := by
+  simp [pottsWeight_def]
+
 open scoped Classical in
 /-- The Potts partition function with `q` colours and edge weights `v`. An edge contributes
 `1 + v e` when its endpoints have equal colours, and `1` otherwise. -/
