@@ -171,9 +171,7 @@ elementary matrix `e_{m,0}(t)` to `e_{0,1}(-t)`: the diagonal factor of `σ` res
 theorem signedCycleGL_inv_mul_transvectionUnit_mul_signedCycleGL (m : ℕ) [NeZero m] (t : A) :
     (signedCycleGL m)⁻¹ * transvectionUnit Fin.last_pos'.ne' t * signedCycleGL m =
       transvectionUnit (Fin.succ_ne_zero (0 : Fin m)).symm (-t) := by
-  simp only [signedCycleGL, _root_.mul_inv_rev, mul_assoc]
-  rw [← mul_assoc (transvectionUnit _ _), transvectionUnit_mul_diagGL, mul_assoc,
-    inv_mul_cancel_left, ← mul_assoc, permutationGL_inv_mul_transvectionUnit_mul_permutationGL,
+  rw [signedCycleGL, diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul,
     transvectionUnit_congr _ (Fin.succ_ne_zero (0 : Fin m)).symm (by simp) (by simp)]
   simp [(Fin.last_pos' (n := m)).ne]
 
