@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.SingleOracle.Evaln
 public import TauCeti.Computability.Enumeration.Converges
 public import TauCeti.Computability.TuringDegree
+import Mathlib.Order.Filter.IndicatorFunction
 
 /-!
 # Oracle computations along approximations of the oracle
@@ -117,6 +118,14 @@ theorem converges_setAnswers_stageLimit (hA : Monotone A) :
   converges_iff_eventually.2 fun z =>
     (converges_iff_eventually.1 (converges_indicator_stageLimit hA 1) z).mono fun _ hs => by
       rw [setAnswers_apply, setAnswers_apply, hs]
+
+/-- Under a monotone sequence of sets `A s`, the set-oracle answers of `A s` converge pointwise
+to the set-oracle answers of `⋃ s, A s`. -/
+theorem converges_setAnswers_iUnion {A : ℕ → Set ℕ} (hA : Monotone A) :
+    Converges (fun s => setAnswers (A s)) (setAnswers (⋃ s, A s)) :=
+  converges_iff_eventually.2 fun z =>
+    (Monotone.indicator_eventuallyEq_iUnion A hA 1 z).mono fun _ hs => by
+      simpa only [setAnswers_apply] using congrArg some hs
 
 /-- **Stage computations against a monotone enumeration.** If a program relative to the set oracle
 of the limit of monotone finite stages `A s` has the value `y`, then a single run with output `y`
