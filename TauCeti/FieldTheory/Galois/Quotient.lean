@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.FieldTheory.KrullTopology
+public import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # The Galois group of a normal subextension as a quotient
@@ -46,6 +46,8 @@ covering an algebraic closure; that identification is also one of abstract group
   `Gal(E/F) ⧸ M.fixingSubgroup ≃ₜ* Gal(M/F)`, for `E/F` and `M/F` normal.
 * `TauCeti.isOpenMap_restrictNormalHom`, `TauCeti.isQuotientMap_restrictNormalHom`: restriction
   `Gal(E/F) → Gal(M/F)` is an open quotient map.
+* `AlgHom.coe_restrictNormalHom_eq_comp`: restriction along an embedding is restriction to its
+  image, followed by conjugation.
 * `AlgHom.continuous_restrictNormalHom`: restriction along an embedding of a normal extension
   of `F` into any extension of `F` is continuous.
 * `AlgHom.isQuotientMap_restrictNormalHom`: restriction along an embedding of normal
@@ -131,7 +133,7 @@ variable {F M E : Type*} [Field F] [Field M] [Field E] [Algebra F M] [Algebra F 
 
 /-- Restriction along an embedding `f` is restriction to the image of `f`, read on the source of
 `f` by conjugation. -/
-private theorem AlgHom.coe_restrictNormalHom_eq_comp (f : M →ₐ[F] E) :
+theorem AlgHom.coe_restrictNormalHom_eq_comp (f : M →ₐ[F] E) :
     ⇑f.restrictNormalHom = f.equivFieldRange.symm.autCongrContinuousMulEquiv ∘
       AlgEquiv.restrictNormalHom f.fieldRange := by
   funext σ

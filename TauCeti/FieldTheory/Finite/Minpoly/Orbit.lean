@@ -477,7 +477,7 @@ theorem splits_minpoly {x : E} (hx : IsIntegral F x) :
   rwa [Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at h
 
 /-- **Every algebraic extension of a finite field is Galois**, whether or not it is finite. -/
-theorem isGalois_of_isAlgebraic [Algebra.IsAlgebraic F E] : IsGalois F E where
+instance (priority := 100) isGalois_of_isAlgebraic [Algebra.IsAlgebraic F E] : IsGalois F E where
   to_normal := normal_iff.2 fun x ↦
     have hx := Algebra.IsIntegral.isIntegral (R := F) x
     ⟨hx, splits_minpoly F hx⟩

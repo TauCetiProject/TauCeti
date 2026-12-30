@@ -106,15 +106,22 @@ theorem hasWeilDegree_restrictAbsoluteGaloisGroup (hd : Nat.card 𝓀[L] = Finty
 
 /-! ### The local Weil map -/
 
+/-- If the finite field `k` maps to `L`, the cardinality of the residue field of `L` is a positive
+power of that of `k`. -/
+private theorem exists_natCard_residueField_eq_fintypeCard_pow (f : k →+* L) :
+    ∃ d ≠ 0, Nat.card 𝓀[L] = Fintype.card k ^ d := by
+  let := f.toAlgebra
+  rw [← Nat.card_eq_fintype_card]
+  exact IsNonarchimedeanLocalField.exists_natCard_residueField_eq_pow L k
+
 variable [Algebra k F]
 
 variable (k) in
 /-- Restriction to `E` maps the Weil group of `L` into the Weil group of `F` over `k`. -/
 theorem restrictAbsoluteGaloisGroup_weilToAbsolute_mem_weilGroup (j : E →ₐ[F] AlgebraicClosure L)
     (w : WeilGroup L) : j.restrictAbsoluteGaloisGroup (weilToAbsolute L w) ∈ weilGroup k F E := by
-  let := ((algebraMap F L).comp (algebraMap k F)).toAlgebra
-  obtain ⟨d, -, hd⟩ := IsNonarchimedeanLocalField.exists_natCard_residueField_eq_pow L k
-  rw [Nat.card_eq_fintype_card (α := k)] at hd
+  obtain ⟨d, -, hd⟩ :=
+    exists_natCard_residueField_eq_fintypeCard_pow ((algebraMap F L).comp (algebraMap k F))
   exact (hasWeilDegree_restrictAbsoluteGaloisGroup hd j w).mem_weilGroup
 
 variable (k) in
@@ -177,9 +184,8 @@ theorem range_degree_comp_localWeilMap (hd : Nat.card 𝓀[L] = Fintype.card k ^
 `0` are those of the inertia group, the kernel of `weilDegree`. -/
 theorem comap_localWeilMap_ker_degree (j : E →ₐ[F] AlgebraicClosure L) :
     (weilGroup.degree k F E).ker.comap (localWeilMap k j) = (weilDegree L).ker := by
-  let := ((algebraMap F L).comp (algebraMap k F)).toAlgebra
-  obtain ⟨d, hd0, hd⟩ := IsNonarchimedeanLocalField.exists_natCard_residueField_eq_pow L k
-  rw [Nat.card_eq_fintype_card (α := k)] at hd
+  obtain ⟨d, hd0, hd⟩ :=
+    exists_natCard_residueField_eq_fintypeCard_pow ((algebraMap F L).comp (algebraMap k F))
   ext w
   rw [Subgroup.mem_comap, MonoidHom.mem_ker, MonoidHom.mem_ker, degree_localWeilMap hd,
     pow_eq_one_iff_left hd0, inv_eq_one]
@@ -212,7 +218,6 @@ theorem exists_restrictAbsoluteGaloisGroup_mul_eq
   let : Algebra k F := ((algebraMap k F).comp (σ : k →+* k)).toAlgebra
   have : IsScalarTower k F E := .of_algebraMap_eq' hσ.symm
   let C := algebraicClosure k E
-  have : IsGalois k C := FiniteField.isGalois_of_isAlgebraic k
   let φ := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic k C
   -- Restriction of automorphisms of `E` over `F` to the constants, and its values.
   let r : Gal(E/F) →* Gal(C/k) := C.val.restrictNormalHom.comp (AlgEquiv.restrictScalarsHom k)
@@ -224,9 +229,8 @@ theorem exists_restrictAbsoluteGaloisGroup_mul_eq
   have hR : IsClosed (R.range : Set Gal(C/k)) :=
     (isCompact_range (hrc.comp j.restrictAbsoluteGaloisGroup.continuous_toFun)).isClosed
   -- An element of `W_L` of degree one acts on the constants as a positive power of Frobenius.
-  let := ((algebraMap F L).comp (algebraMap k F)).toAlgebra
-  obtain ⟨d, hd0, hd⟩ := IsNonarchimedeanLocalField.exists_natCard_residueField_eq_pow L k
-  rw [Nat.card_eq_fintype_card (α := k)] at hd
+  obtain ⟨d, hd0, hd⟩ :=
+    exists_natCard_residueField_eq_fintypeCard_pow ((algebraMap F L).comp (algebraMap k F))
   obtain ⟨w, hw⟩ := surjective_weilDegree L (Multiplicative.ofAdd 1)
   have hφ : φ ^ d ∈ R.range := by
     refine ⟨weilToAbsolute L w, AlgEquiv.ext fun c ↦ Subtype.ext ?_⟩
