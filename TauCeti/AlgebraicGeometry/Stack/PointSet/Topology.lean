@@ -54,6 +54,8 @@ quotient maps `V → |X|`, `U → |Y|` transfers the topological properties of `
   by algebraic spaces is surjective exactly when it is surjective on points.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isOpenMap_pointSetMap`: étale locally universally open
   morphisms are open on points.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.exists_isEtaleSpace`: a pseudofunctor
+  representable by an algebraic space has an étale chart surjective on points.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isOpenQuotientMap`: a smooth atlas induces an open
   quotient map on points.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.topologicalSpace_eq_coinduced`: the topology of `|X|` is
@@ -328,6 +330,24 @@ theorem isOpenMap_pointSetMap {f : X ⟶ Y}
     exact ⟨Spaces.pointSet.ofHom (𝟙 _) x, by simp [w']⟩
   · exact (α_ _ _ _) ≪≫ whiskerLeftIso ψ (eqToIso hα) ≪≫ (ofSheafMapComp w' α).symm ≪≫
       eqToIso (congrArg ofSheafMap hhb)
+
+/-- **Étale charts.** A pseudofunctor representable by an algebraic space receives an étale
+morphism from a scheme which is surjective on points. -/
+theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpace.exists_isEtaleSpace
+    {Z : SchPseudofunctor.{u}} (hZ : IsRepresentableBySpace Z) :
+    ∃ (W : Scheme.{u}) (ψ : (ofScheme W).toSchPseudofunctor ⟶ Z),
+      RepresentableProperty Spaces.IsEtaleSpace ψ ∧ Function.Surjective (pointSetOfHom ψ) := by
+  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 hZ
+  obtain ⟨W, w, hw⟩ := hF.exists_etaleAtlas
+  let w' : Scheme.fppfTopology.yoneda.obj W ⟶ F := ⟨w⟩
+  have h : RepresentableProperty (Spaces.IsEtaleSpace ⊓ Spaces.SurjectiveOnPoints)
+      ((show (ofScheme W).toSchPseudofunctor ⟶ (ofSheaf F).toSchPseudofunctor from
+        ofSheafMap w') ≫ φ) :=
+    ((representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W) hF w').2
+      hw.isEtaleSpace_inf_surjectiveOnPoints).comp_of_isEquivalence φ
+  rw [representableProperty_inf_iff] at h
+  exact ⟨W, _, h.1, pointSetOfHom_surjective_iff.2
+    ((pointSetMap_surjective_iff h.2.isRepresentableBySpaces).2 h.2)⟩
 
 /-- A smooth morphism representable by algebraic spaces is open on points. -/
 theorem isOpenMap_pointSetMap_of_smooth {f : X ⟶ Y}

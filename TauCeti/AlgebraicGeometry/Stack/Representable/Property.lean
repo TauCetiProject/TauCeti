@@ -35,7 +35,9 @@ condition is not vacuous.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.baseChange`: the property is stable under base
   change.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.of_isEquivalence`: a morphism whose components
-  are equivalences has the property, when `P` contains the isomorphisms.
+  are equivalences has the property, when `P` contains the isomorphisms;
+  `RepresentableProperty.of_isEquivalence_of_respectsIso` is the variant for a property respecting
+  isomorphisms and satisfied by the identities of schemes.
 * `StackInGroupoids.Hom.IsFiberwiseEquiv.representableProperty`: the same for a fiberwise
   equivalence of stacks in groupoids.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_isIso_comp_eq`: presentations by stacks in
@@ -164,6 +166,17 @@ lemma of_isEquivalence (hP : MorphismProperty.isomorphisms _ ≤ P) (f : X ⟶ Y
     exact Pseudofunctor.StrongTrans.isEquivalence_comp_app φ (twoFiberProduct.fst.{u + 1, u} y f) S
   -- `(sheafToPresheaf _ _).map α` is `α.hom` by definition.
   exact (sheafToPresheaf _ _).map_isIso α
+
+/-- A morphism whose components are equivalences has the representable property `P` for every
+property `P` respecting isomorphisms and satisfied by the identities of schemes. -/
+theorem of_isEquivalence_of_respectsIso [P.RespectsIso]
+    (hP : ∀ T : Scheme.{u}, P (𝟙 (yoneda.obj T))) (f : X ⟶ Y)
+    [∀ S, (f.app S).toFunctor.IsEquivalence] : RepresentableProperty P f := by
+  have h := RepresentableProperty.of_isEquivalence le_rfl f
+  refine (representableProperty_iff _ _).2 ⟨h.isRepresentableBySpaces, fun T y F φ α hφ hα ↦ ?_⟩
+  have : IsIso α.hom := h.prop y φ α hα
+  rw [← Category.comp_id α.hom, P.cancel_left_of_respectsIso]
+  exact hP T
 
 end RepresentableProperty
 

@@ -171,6 +171,10 @@ theorem locallyOfFinitePresentationSpace {f : F ⟶ G} (hf : SmoothSpace f) :
     (Q := @LocallyOfFinitePresentation)
     (fun _ _ g (_ : Smooth g) ↦ (inferInstance : LocallyOfFinitePresentation g)) _ hf
 
+/-- Smooth morphisms of algebraic spaces are locally of finite type. -/
+theorem locallyOfFiniteTypeSpace {f : F ⟶ G} (hf : SmoothSpace f) : LocallyOfFiniteTypeSpace f :=
+  hf.locallyOfFinitePresentationSpace.locallyOfFiniteTypeSpace
+
 end SmoothSpace
 
 namespace AlgSpace

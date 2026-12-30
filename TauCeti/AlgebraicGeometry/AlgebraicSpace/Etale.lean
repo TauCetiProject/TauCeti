@@ -169,6 +169,10 @@ theorem smoothSpace {f : F ⟶ G} (hf : IsEtaleSpace f) : SmoothSpace f :=
   smoothSpace_def ▸ EtaleLocal.mono (P := @Etale) (Q := @Smooth)
     (fun _ _ g (_ : Etale g) ↦ (inferInstance : Smooth g)) _ hf
 
+/-- Étale morphisms of algebraic spaces are locally of finite type. -/
+theorem locallyOfFiniteTypeSpace {f : F ⟶ G} (hf : IsEtaleSpace f) : LocallyOfFiniteTypeSpace f :=
+  hf.smoothSpace.locallyOfFiniteTypeSpace
+
 /-- If `f ≫ g` and `g` are étale morphisms of algebraic spaces, then so is `f` (Stacks, Lemma
 66.16.6 (03FV)). -/
 @[stacks 03FV]

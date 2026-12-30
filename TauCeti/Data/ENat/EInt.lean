@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Monoid.WithTop
+public import Mathlib.Data.ENat.Lattice
+public import Mathlib.Order.WithBotTop
+public import Mathlib.Order.Int.ConditionallyCompleteOrder
+
+/-!
+# Extended natural numbers with bottom as extended integers
+
+Krull dimensions take values in `WithBot ℕ∞`. Dimensions of algebraic stacks may be negative, and
+take values in `EInt = WithBot (WithTop ℤ)`. This file embeds the first type into the second by
+`ENat.WithBot.toEInt`, an additive map which is an order embedding and preserves suprema.
+
+## Main declarations
+
+* `ENat.WithBot.toEInt`: the embedding `WithBot ℕ∞ → EInt`.
+* `ENat.WithBot.toEInt_add`, `ENat.WithBot.toEInt_le_toEInt`: it preserves sums and the order.
+* `ENat.WithBot.toEInt_iSup`: it preserves suprema.
+-/
+
+public section
+
+namespace ENat.WithBot
+
+/-- The embedding of `WithBot ℕ∞` into the extended integers. -/
+def toEInt (d : WithBot ℕ∞) : EInt :=
+  d.map (WithTop.map ((↑) : ℕ → ℤ))
+
+/-- Unfolds the embedding to the maps of `WithBot` and `WithTop`. -/
+theorem toEInt_def (d : WithBot ℕ∞) : toEInt d = d.map (WithTop.map ((↑) : ℕ → ℤ)) := (rfl)
+
+@[simp]
+theorem toEInt_bot : toEInt ⊥ = ⊥ := (rfl)
+
+@[simp]
+theorem toEInt_top : toEInt ⊤ = ⊤ := (rfl)
+
+@[simp]
+theorem toEInt_natCast (n : ℕ) : toEInt n = ((n : ℤ) : EInt) := (rfl)
+
+@[simp]
+theorem toEInt_add (d e : WithBot ℕ∞) : toEInt (d + e) = toEInt d + toEInt e := by
+  induction d using WithBot.recBotCoe with
+  | bot => rfl
+  | coe d =>
+    induction e using WithBot.recBotCoe with
+    | bot => rfl
+    | coe e =>
+      induction d using ENat.recTopCoe with
+      | top => rfl
+      | coe d =>
+        induction e using ENat.recTopCoe with
+        | top => rfl
+        | coe e => exact congrArg WithBotTop.coe (Nat.cast_add d e)
+
+@[simp]
+theorem toEInt_le_toEInt {d e : WithBot ℕ∞} : toEInt d ≤ toEInt e ↔ d ≤ e :=
+  WithBot.map_le_map_iff _ (WithTop.map_le_map_iff _ Int.ofNat_le)
+
+theorem toEInt_strictMono : StrictMono toEInt :=
+  strictMono_of_le_iff_le fun _ _ ↦ toEInt_le_toEInt.symm
+
+theorem toEInt_injective : Function.Injective toEInt :=
+  toEInt_strictMono.injective
+
+/-- The embedding has an upper adjoint, sending negative integers to bottom. -/
+private theorem exists_forall_toEInt_le_iff (e : EInt) :
+    ∃ e' : WithBot ℕ∞, ∀ d, toEInt d ≤ e ↔ d ≤ e' := by
+  cases e using WithBotTop.rec with
+  | bot => exact ⟨⊥, fun d ↦ toEInt_le_toEInt (e := ⊥)⟩
+  | top => exact ⟨⊤, fun d ↦ toEInt_le_toEInt (e := ⊤)⟩
+  | coe n =>
+    obtain hn | hn := lt_or_ge n 0
+    · refine ⟨⊥, fun d ↦ ⟨fun h ↦ ?_, fun h ↦ (toEInt_le_toEInt.2 h).trans bot_le⟩⟩
+      by_contra hd
+      have h0 : (0 : WithBot ℕ∞) ≤ d := by
+        obtain ⟨d, rfl⟩ := WithBot.ne_bot_iff_exists.1 fun h ↦ hd h.le
+        exact WithBot.coe_le_coe.2 zero_le
+      exact hn.not_ge (WithBotTop.coe_le_coe.1 ((toEInt_le_toEInt.2 h0).trans h))
+    · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+      exact ⟨m, fun d ↦ toEInt_le_toEInt (e := m)⟩
+
+/-- The embedding of `WithBot ℕ∞` into the extended integers preserves suprema. -/
+theorem toEInt_iSup {ι : Sort*} (d : ι → WithBot ℕ∞) : toEInt (⨆ i, d i) = ⨆ i, toEInt (d i) := by
+  refine le_antisymm ?_ (iSup_le fun i ↦ toEInt_le_toEInt.2 (le_iSup d i))
+  obtain ⟨e, he⟩ := exists_forall_toEInt_le_iff (⨆ i, toEInt (d i))
+  exact (he _).2 (iSup_le fun i ↦ (he _).1 (le_iSup (fun i ↦ toEInt (d i)) i))
+
+end ENat.WithBot

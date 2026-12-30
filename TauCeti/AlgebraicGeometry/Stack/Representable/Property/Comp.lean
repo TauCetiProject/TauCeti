@@ -28,8 +28,13 @@ algebraic spaces.
 * `TauCeti.AlgebraicGeometry.representableProperty_iff_forall_fst`: a representable property is
   tested on the base changes to schemes.
 * `StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace`:
-  for a morphism of algebraic spaces, the representable property `P` is `P`.
+  for a morphism of algebraic spaces, the representable property `P` is `P`;
+  `StackInGroupoids.representableProperty_ofSheafMap_yoneda_map_iff` is the case of schemes.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.comp`: stability under composition.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.prop_of_isEtaleSpace`: the property passes to
+  étale charts of base changes to schemes.
+* `TauCeti.AlgebraicGeometry.representableProperty_isEtaleSpace_of_isEquivalence`: a morphism whose
+  components are equivalences is étale.
 
 ## References
 
@@ -86,6 +91,16 @@ theorem StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpac
   exact ⟨fun h _ t ↦ (h t).2, fun h T t ↦ ⟨Spaces.isAlgebraicSpace_pullback hF (.yoneda_obj T)
     hG.isSheaf hG.representableDiagonal _ _, h t⟩⟩
 
+/-- A morphism of schemes has a property of morphisms of algebraic spaces exactly when the morphism
+of stacks it induces has the representable property. -/
+theorem StackInGroupoids.representableProperty_ofSheafMap_yoneda_map_iff {W T : Scheme.{u}}
+    (h : W ⟶ T) :
+    RepresentableProperty P (X := (StackInGroupoids.ofScheme W).toSchPseudofunctor)
+      (Y := (StackInGroupoids.ofScheme T).toSchPseudofunctor)
+      (StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map h)) ↔ P (yoneda.map h) :=
+  -- The presheaf map underlying `Scheme.fppfTopology.yoneda.map h` is `yoneda.map h` by definition.
+  representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W) (.yoneda_obj T) _
+
 variable [P.IsStableUnderComposition]
 
 /-- Stability of a representable property under composition, when the target is a scheme: then all
@@ -135,6 +150,26 @@ theorem RepresentableProperty.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : Representab
     ((hf.baseChange_snd (twoFiberProduct.fst.{u + 1, u} g z)).comp_of_ofScheme
       (hg.baseChange_snd z))
 
+/-- Let `f` have the representable property `P`, which étale morphisms have. For every étale
+morphism `ψ : W ⟶ T ×_Y X` from a scheme, the composite `h : W ⟶ T` has `P`. -/
+theorem RepresentableProperty.prop_of_isEtaleSpace {T W : Scheme.{u}} {f : X ⟶ Y}
+    (hP : Spaces.IsEtaleSpace ≤ P) (hf : RepresentableProperty P f)
+    {y : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ Y} {h : W ⟶ T}
+    {ψ : (StackInGroupoids.ofScheme W).toSchPseudofunctor ⟶ twoFiberProduct.{u + 1, u} y f}
+    (hψ : RepresentableProperty Spaces.IsEtaleSpace ψ)
+    (e : ψ ≫ twoFiberProduct.fst.{u + 1, u} y f =
+      StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map h)) : P (yoneda.map h) := by
+  have h₁ : RepresentableProperty P (ψ ≫ twoFiberProduct.fst.{u + 1, u} y f) :=
+    (hψ.of_le hP).comp (hf.baseChange y)
+  rw [e] at h₁
+  exact (StackInGroupoids.representableProperty_ofSheafMap_yoneda_map_iff h).1 h₁
+
 end Comp
+
+/-- A morphism whose components are equivalences has the representable property of being étale. -/
+theorem representableProperty_isEtaleSpace_of_isEquivalence
+    (f : X ⟶ Y) [∀ S, (f.app S).toFunctor.IsEquivalence] :
+    RepresentableProperty Spaces.IsEtaleSpace f :=
+  .of_isEquivalence_of_respectsIso (fun _ ↦ .id ⟨_, 𝟙 _, .of_isIso _⟩) f
 
 end TauCeti.AlgebraicGeometry

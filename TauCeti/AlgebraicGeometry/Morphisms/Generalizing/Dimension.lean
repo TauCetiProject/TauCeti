@@ -12,6 +12,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.RingTheory.Ideal.GoingDown
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.Data.ENat.Lattice
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.Topology.KrullDimension.Basic
 
@@ -43,6 +44,11 @@ with an open part of the fibre of `f`, along which coheights agree by
   fibre.
 * `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_apply_iff_isFiberGenericPoint`: hence `x` has
   the codimension of its image exactly when it is a generic point of its fibre.
+* `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_iSup_coheight_add_fiber`: the dimension of
+  the source is the supremum over the points of the target of their codimension plus the dimension
+  of the fibre.
+* `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_add_of_generalizingMap`: if all fibres have
+  dimension `d`, the dimension of the source is that of the target plus `d`.
 
 ## References
 
@@ -125,5 +131,35 @@ theorem Scheme.Hom.coheight_eq_coheight_apply_iff_isFiberGenericPoint [IsLocally
       (TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top x)).ne
   rw [hadd, ← f.coheight_preimage_eq_zero_iff_isFiberGenericPoint]
   simp [hx]
+
+/-- **The dimension of the source of a generalizing morphism.** If `X` is locally Noetherian and
+generizations lift along `f : X ⟶ Y`, for instance if `f` is flat, then the dimension of `X` is the
+supremum over the points `y` of `Y` of the codimension of `y` plus the dimension of the fibre over
+`y`. Empty fibres contribute bottom. -/
+theorem Scheme.Hom.topologicalKrullDim_eq_iSup_coheight_add_fiber [IsLocallyNoetherian X]
+    (f : X ⟶ Y) (hf : GeneralizingMap f) :
+    topologicalKrullDim X =
+      ⨆ y : Y, (coheight y : WithBot ℕ∞) + topologicalKrullDim (f.fiber y) := by
+  -- Group the source points by their image and take the supremum over each fibre.
+  have key (x : X) : coheight x = coheight (f x) + coheight (f.asFiber x) := by
+    rw [f.coheight_eq_coheight_add_coheight_preimage hf x, f.coheight_fiber_asFiber x]
+  simp_rw [TauCeti.topologicalKrullDim_eq_iSup_coheight, WithBot.add_iSup_enat, ← WithBot.coe_add]
+  apply le_antisymm
+  · refine iSup_le fun x ↦ le_iSup_of_le (f x) (le_iSup_of_le (f.asFiber x) ?_)
+    rw [key x]
+  · refine iSup_le fun y ↦ iSup_le fun z ↦ ?_
+    obtain ⟨⟨x, hxy⟩, rfl⟩ := (f.fiberHomeo y).symm.surjective z
+    obtain rfl : f x = y := hxy
+    refine le_iSup_of_le x ?_
+    rw [key x, asFiber]
+
+/-- Let `X` be locally Noetherian and let generizations lift along `f : X ⟶ Y`, for instance let `f`
+be flat. If all fibres of `f` have dimension `d`, then `dim X = dim Y + d`. -/
+theorem Scheme.Hom.topologicalKrullDim_eq_add_of_generalizingMap [IsLocallyNoetherian X] (f : X ⟶ Y)
+    (hf : GeneralizingMap f) (d : WithBot ℕ∞) (hd : ∀ y, topologicalKrullDim (f.fiber y) = d) :
+    topologicalKrullDim X = topologicalKrullDim Y + d := by
+  rw [f.topologicalKrullDim_eq_iSup_coheight_add_fiber hf,
+    TauCeti.topologicalKrullDim_eq_iSup_coheight Y, add_comm _ d, WithBot.add_iSup_enat]
+  simp_rw [hd, add_comm d]
 
 end AlgebraicGeometry

@@ -47,7 +47,8 @@ a product of schemes is the product of the stacks
   of fppf sheaves is an isomorphism exactly when the morphism of stacks it induces has equivalence
   components.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_ofSheafMap_yoneda_map_eq`: every morphism
-  between represented stacks is induced by a morphism of schemes.
+  between represented stacks is induced by a morphism of schemes, unique by
+  `ofSheafMap_yoneda_map_injective`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofScheme`: the stack represented by a scheme, with
   `ofScheme.objEquiv` identifying the objects of its fibre over `T` with the morphisms `T ⟶ X`.
   Its pseudofunctor is the discrete pseudofunctor of the presheaf represented by `X`
@@ -237,6 +238,25 @@ lemma ofSheafMap_injective {F G : Sheaf Scheme.fppfTopology (Type u)} :
   rw [ofSheafMap_def, ofSheafMap_def] at h
   exact Sheaf.hom_ext (Pseudofunctor.eq_of_ofPresheafMap_modification
     (h ▸ Pseudofunctor.StrongTrans.Modification.id _))
+
+/-- A morphism of schemes is determined by the morphism of stacks it induces. -/
+theorem ofSheafMap_yoneda_map_injective {W T : Scheme.{u}} :
+    Function.Injective fun h : W ⟶ T ↦
+      (ofSheafMap (Scheme.fppfTopology.yoneda.map h) : (ofScheme W).Hom (ofScheme T)) :=
+  fun _ _ h ↦ Scheme.fppfTopology.yoneda.map_injective (ofSheafMap_injective h)
+
+open scoped Pseudofunctor.StrongTrans in
+/-- The morphism of stacks induced by a composite of morphisms of schemes. It is an equality, not
+only an isomorphism, because the fibres of the stack of a scheme are discrete. -/
+theorem ofSheafMap_yoneda_map_comp {W V T : Scheme.{u}} (a : W ⟶ V) (h : V ⟶ T) :
+    (show (ofScheme W).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor from
+      ofSheafMap (Scheme.fppfTopology.yoneda.map (a ≫ h))) =
+      (show (ofScheme W).toSchPseudofunctor ⟶ (ofScheme V).toSchPseudofunctor from
+        ofSheafMap (Scheme.fppfTopology.yoneda.map a)) ≫
+      (show (ofScheme V).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor from
+        ofSheafMap (Scheme.fppfTopology.yoneda.map h)) := by
+  rw [Functor.map_comp]
+  exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (ofSheafMapComp _ _)
 
 /-- Every morphism between represented stacks is induced by a morphism of schemes. -/
 theorem exists_ofSheafMap_yoneda_map_eq {T Y : Scheme.{u}}
