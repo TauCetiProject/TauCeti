@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.GroupTheory.Coset.SubgroupOf
 
 /-!
@@ -14,13 +13,7 @@ public import TauCeti.GroupTheory.Coset.SubgroupOf
 
 For subgroups `H` and `K` of a topological group `G`, the injective map
 `Subgroup.quotientSubgroupOfToQuotient : H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of `H`
-is continuous. It is a closed embedding if `K ≤ H` and `H` is closed in `G`, and a homeomorphism if
-`H` is compact, `K` is closed and `G = H K`.
-
-## Main definitions
-
-* `Subgroup.quotientSubgroupOfHomeomorph`: the homeomorphism `H ⧸ K.subgroupOf H ≃ₜ G ⧸ K` for a
-  compact subgroup `H` and a closed subgroup `K` with `G = H K`.
+is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G`.
 
 ## Main results
 
@@ -31,7 +24,6 @@ is continuous. It is a closed embedding if `K ≤ H` and `H` is closed in `G`, a
 public section
 
 open Topology
-open scoped Pointwise
 
 namespace Subgroup
 
@@ -66,23 +58,5 @@ theorem isClosedEmbedding_quotientSubgroupOfToQuotient {K H : Subgroup G} (hKH :
     simpa [this] using hq
   · rintro ⟨h, hh, rfl⟩
     exact ⟨_, hh, quotientSubgroupOfToQuotient_apply_mk K H h⟩
-
-/-- **`H ⧸ (H ∩ K) ≃ₜ G ⧸ K`** for a compact subgroup `H` and a closed subgroup `K` of a topological
-group `G = H K`: the homeomorphism induced by the inclusion of `H`. -/
-noncomputable def quotientSubgroupOfHomeomorph [IsTopologicalGroup G] {K H : Subgroup G}
-    (hH : IsCompact (H : Set G)) (hK : IsClosed (K : Set G))
-    (h : (H : Set G) * (K : Set G) = Set.univ) : H ⧸ K.subgroupOf H ≃ₜ G ⧸ K :=
-  have := isCompact_iff_compactSpace.1 hH
-  have : IsClosed (K : Set G) := hK
-  (continuous_quotientSubgroupOfToQuotient K H).homeoOfEquivCompactToT2
-    (f := .ofBijective _
-      ⟨quotientSubgroupOfToQuotient_injective K H, quotientSubgroupOfToQuotient_surjective h⟩)
-
-@[simp]
-theorem coe_quotientSubgroupOfHomeomorph [IsTopologicalGroup G] {K H : Subgroup G}
-    (hH : IsCompact (H : Set G)) (hK : IsClosed (K : Set G))
-    (h : (H : Set G) * (K : Set G) = Set.univ) :
-    ⇑(quotientSubgroupOfHomeomorph hH hK h) = quotientSubgroupOfToQuotient K H :=
-  (rfl)
 
 end Subgroup

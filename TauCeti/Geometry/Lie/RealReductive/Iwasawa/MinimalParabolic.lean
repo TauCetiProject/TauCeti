@@ -342,7 +342,17 @@ private theorem Ad_sub_self_mem_of_mem_Nplus {n : G} (hn : n ∈ D.Nplus)
   rw [← lie_skew]
   exact neg_mem (D.lie_mem_lieSubalgebraOfSubgroup_Nplus hX hY)
 
-/-- For `H₀` with centralizer `𝔤₀`, `ad H₀` is surjective on `𝔫₊`. -/
+/-- An element of `𝔫₊` which commutes with a regular element `H₀` of `𝔞` vanishes. -/
+private theorem eq_zero_of_lie_eq_zero {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.𝔞.restrictedRoots, μ H₀ ≠ 0)
+    {Y : LeftInvariantDerivation I G} (hY : Y ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus)
+    (h : ⁅(H₀ : LeftInvariantDerivation I G), Y⁆ = 0) : Y = 0 := by
+  have hker : Y ∈ LinearMap.ker (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) H₀) := by
+    rwa [LinearMap.mem_ker, LieAlgebra.ad_apply]
+  rw [Submodule.ker_ad_eq_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top hH₀] at hker
+  exact Submodule.disjoint_def.1
+    D.disjoint_restrictedRootSpace_zero_lieSubalgebraOfSubgroup_Nplus _ hker hY
+
+/-- For a regular element `H₀` of `𝔞`, `ad H₀` is surjective on `𝔫₊`. -/
 private theorem exists_lie_eq {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.𝔞.restrictedRoots, μ H₀ ≠ 0)
     {Z : LeftInvariantDerivation I G} (hZ : Z ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus) :
     ∃ Y ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus,
@@ -353,14 +363,8 @@ private theorem exists_lie_eq {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.𝔞.restric
   have hf (Y : S) : (f Y : LeftInvariantDerivation I G) = ⁅(H₀ : LeftInvariantDerivation I G),
       (Y : LeftInvariantDerivation I G)⁆ :=
     (LinearMap.coe_restrict_apply _ Y).trans (by rw [LieAlgebra.ad_apply])
-  have hinj : Function.Injective f := by
-    refine (injective_iff_map_eq_zero f).2 fun Y hY ↦ Subtype.ext ?_
-    have hker : (Y : LeftInvariantDerivation I G) ∈
-        LinearMap.ker (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) H₀) := by
-      rw [LinearMap.mem_ker, LieAlgebra.ad_apply, ← hf, hY, Submodule.coe_zero]
-    rw [Submodule.ker_ad_eq_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top hH₀] at hker
-    exact Submodule.disjoint_def.1
-      D.disjoint_restrictedRootSpace_zero_lieSubalgebraOfSubgroup_Nplus _ hker Y.property
+  have hinj : Function.Injective f := (injective_iff_map_eq_zero f).2 fun Y hY ↦ Subtype.ext <|
+    D.eq_zero_of_lie_eq_zero hH₀ Y.property (by rw [← hf, hY, Submodule.coe_zero])
   obtain ⟨Y, hY⟩ := LinearMap.injective_iff_surjective.1 hinj ⟨Z, hZ⟩
   exact ⟨Y, Y.property, (hf Y).symm.trans (congrArg Subtype.val hY)⟩
 
@@ -451,15 +455,10 @@ theorem mem_minimalParabolic_iff_forall_Ad_sub_mem {g : G} : g ∈ D.minimalPara
       have h2 := D.Ad_sub_self_mem_of_mem_Nplus (inv_mem hn) hX
       have h3 := add_mem h1 h2
       rwa [map_sub, sub_add_sub_cancel, ← Ad_mul_apply] at h3
-    have hker : Ad (I := I) (n⁻¹ * g) X - X ∈
-        LinearMap.ker (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) H₀) := by
-      have h1 := LieEquiv.map_lie (Ad (I := I) (n⁻¹ * g)) (H₀ : LeftInvariantDerivation I G) X
-      rw [hzH, D.lie_eq_zero H₀.property hX, map_zero] at h1
-      rw [LinearMap.mem_ker, LieAlgebra.ad_apply, lie_sub, ← h1, D.lie_eq_zero H₀.property hX,
-        sub_zero]
-    rw [Submodule.ker_ad_eq_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top hH₀] at hker
-    exact Submodule.disjoint_def.1
-      D.disjoint_restrictedRootSpace_zero_lieSubalgebraOfSubgroup_Nplus _ hker hmem
+    refine D.eq_zero_of_lie_eq_zero hH₀ hmem ?_
+    have h1 := LieEquiv.map_lie (Ad (I := I) (n⁻¹ * g)) (H₀ : LeftInvariantDerivation I G) X
+    rw [hzH, D.lie_eq_zero H₀.property hX, map_zero] at h1
+    rw [lie_sub, ← h1, D.lie_eq_zero H₀.property hX, sub_zero]
   have hg := mul_mem (D.Nplus_le_minimalParabolic hn) (D.L_le_minimalParabolic hz)
   rwa [mul_inv_cancel_left] at hg
 
