@@ -107,12 +107,10 @@ private theorem weilToIdeleClass_inl (c : IdeleClassGroup (𝓞 L) L) :
     weilToIdeleClass K L ((relativeGlobalWeilExtension K L).inl c) = ideleClassNormMap K L c := by
   refine ideleClassExtension_injective K L ?_
   -- `weilToIdeleClass` is by definition the lift of the transfer through `ideleClassExtension`.
-  refine (MonoidHom.comp_codLift_apply ..).trans <|
+  exact (MonoidHom.comp_codLift_apply ..).trans <|
     (InducesAction.transfer_inl (M := IdeleClassGroup (𝓞 L) L)
-      (inducesAction_relativeGlobalWeilExtension K L) c).trans ?_
-  induction c using QuotientGroup.induction_on with | H a => ?_
-  rw [ideleClassExtension_ideleClassNormMap]
-  exact Finset.prod_congr rfl fun σ _ ↦ by rw [ideleClass_smul_mk, idele_smul_def]
+      (inducesAction_relativeGlobalWeilExtension K L) c).trans
+    (ideleClassExtension_ideleClassNormMap K L c).symm
 
 /-- **The homomorphism `W_{L/K} → C_K`** from the relative Weil group to the idele class group of
 `K`. Its value at `w` is the idele class of `K` whose extension to `L` is the transfer of `w`
