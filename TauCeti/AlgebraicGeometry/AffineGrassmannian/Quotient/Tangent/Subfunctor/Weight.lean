@@ -29,8 +29,10 @@ The main case is the class `z` of the loop `t^λ`, for a cocharacter `λ` of `D(
 stable under the positive loop group is stable under `D(M)`
 (`TauCeti.HopfAlgebra.isConstantLoopStable_of_forall_positiveLoopPerm_mem`). The tangent space of
 `Gr_G` at `z` is the sum of the submodules `t^(⟨α, λ⟩ - 1) k[t⁻¹] ⊗ 𝔤_α`
-(`TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`), and the tangent
-space of `Z` at `z` is the sum of its intersections with these submodules.
+(`TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`). The part of the
+tangent space of `Z` at `z` inside the tangent space of `Gr_G` is the sum of its intersections with
+these submodules, and so is the part of the curve span. The tangent space and the curve span of `Z`
+are the sums of these parts and of `Ad(t^λ) Lie(G)(k⟦t⟧)`, the tangent vectors that do not move `z`.
 
 ## The proofs
 

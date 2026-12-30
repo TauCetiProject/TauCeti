@@ -167,8 +167,9 @@ private theorem loopGrassmannianDeformation_smul_add_smul_mem (hZ : IsClosedSubf
 
 /-- **The tangent space of a closed subfunctor `Z` of `Gr_G`** at a point `z` over `k`: the tangent
 vectors `x` of `G` with values in `k⸨t⸩` for which the deformation `(1 + ε x) z` lies in `Z`. It is
-a submodule since `Z` is closed. The vectors `x` that do not move `z` belong to it, see
-`TauCeti.HopfAlgebra.loopGrassmannianTangentSpaceEquiv` for a complement. -/
+a submodule since `Z` is closed. It contains the vectors `x` that do not move `z`, so different
+elements may give the same point of `Z` over `k[ε]`. At the class of a loop these points correspond
+to a complement of those vectors, see `TauCeti.HopfAlgebra.loopGrassmannianTangentSpaceEquiv`. -/
 def loopGrassmannianTangentSpace (hZ : IsClosedSubfunctor Z)
     (hz : z ∈ Z.obj (op (op (.of k k)))) :
     Submodule k (Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)) where
