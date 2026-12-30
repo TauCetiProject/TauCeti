@@ -22,6 +22,7 @@ homomorphisms `r : Γ → GL_n(ℂ)`. This file compares the general notions wit
   `TauCeti.ClassFieldTheory.IsBoundedParameter`.
 * A homomorphism to `ℂˣ` is tempered exactly when it is unitary. It is always essentially tempered,
   by `TauCeti.CrossedCocycle.isEssentiallyTempered_of_isMulCommutative`.
+  A continuous twist makes it tempered precisely when its absolute value is continuous.
 * A sum of characters is tempered exactly when each character is unitary.
 * It is essentially tempered exactly when `‖χ_i‖ = ‖χ_j‖` for all `i`
   and `j`. So `χ‖·‖^s ⊕ χ‖·‖^{-s}` is not essentially tempered for real `s ≠ 0`, and in particular
@@ -58,6 +59,38 @@ theorem isTempered_iff_norm_eq_one {c : CrossedCocycle (1 : Γ →* MulAut ℂˣ
     c.IsTempered ↔ ∀ γ, ‖(c γ : ℂ)‖ = 1 := by
   simpa only [isTempered_iff, funext (equivMonoidHom_apply c), equivMonoidHom_apply] using
     isCompact_closure_range_iff_norm_eq_one (equivMonoidHom c)
+
+/-- A complex character admits a continuous twist making it tempered exactly when its
+absolute value is continuous. The character itself need not be continuous. -/
+theorem exists_continuous_mul_isTempered_iff [TopologicalSpace Γ]
+    (c : CrossedCocycle (1 : Γ →* MulAut ℂˣ)) :
+    (∃ a : CrossedCocycle (1 : Γ →* MulAut ℂˣ), Continuous a ∧ (a * c).IsTempered) ↔
+      Continuous fun γ ↦ ‖(c γ : ℂ)‖ := by
+  constructor
+  · rintro ⟨a, ha, h⟩
+    refine (Units.continuous_val.comp ha.inv).norm.congr fun γ ↦ ?_
+    have hγ := isTempered_iff_norm_eq_one.mp h γ
+    rw [mul_apply, Units.val_mul, norm_mul] at hγ
+    simp only [Function.comp_apply, Pi.inv_apply, Units.val_inv_eq_inv_val, norm_inv]
+    apply mul_left_cancel₀ (norm_ne_zero_iff.mpr (a γ).ne_zero)
+    rw [mul_inv_cancel₀ (norm_ne_zero_iff.mpr (a γ).ne_zero), hγ]
+  · intro hc
+    let b := equivMonoidHom.symm
+      ((Units.map (Complex.ofRealHom.toMonoidHom.comp normHom.toMonoidHom)).comp
+        (equivMonoidHom c))
+    have hbγ (γ : Γ) : (b γ : ℂ) = ‖(c γ : ℂ)‖ := by
+      rw [show b γ = _ from equivMonoidHom_symm_apply _ γ, MonoidHom.comp_apply,
+        equivMonoidHom_apply]
+      rfl
+    have hb : Continuous b := by
+      rw [Units.isEmbedding_val₀.continuous_iff, show Units.val ∘ b = _ from funext hbγ]
+      exact Complex.continuous_ofReal.comp hc
+    refine ⟨b⁻¹, ?_, isTempered_iff_norm_eq_one.mpr fun γ ↦ ?_⟩
+    · rw [funext (inv_apply _)]
+      exact hb.inv
+    · rw [mul_apply, inv_apply, Units.val_mul, Units.val_inv_eq_inv_val, norm_mul, norm_inv]
+      rw [hbγ, Complex.norm_real, Real.norm_eq_abs, abs_norm,
+        inv_mul_cancel₀ (norm_ne_zero_iff.mpr (c γ).ne_zero)]
 
 /-- The characters in an essentially tempered sum of characters have the same absolute value. -/
 theorem IsEssentiallyTempered.norm_eq_norm_of_diagonal {n : Type*} [Fintype n] [DecidableEq n]
