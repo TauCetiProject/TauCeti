@@ -35,18 +35,20 @@ namespace ContinuousLinearMap
 
 variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
-  [Fintype ι] [DecidableEq ι]
+  [Fintype ι]
 
-/-- The blocks of a trace-class operator between Hilbert sums are trace class. -/
-theorem piLpEntry_mem_traceClass {T : PiLp 2 (fun _ : ι ↦ E) →L[𝕜] PiLp 2 (fun _ : ι ↦ F)}
-    (hT : T ∈ ((traceClass 𝕜).operatorGauge _ _).finiteSubmodule) (i j : ι) :
+/-- The blocks of a trace-class operator between Hilbert sums, possibly over different index types,
+are trace class. -/
+theorem piLpEntry_mem_traceClass {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {T : PiLp 2 (fun _ : κ ↦ E) →L[𝕜] PiLp 2 (fun _ : ι ↦ F)}
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge _ _).finiteSubmodule) (i : ι) (j : κ) :
     T.piLpEntry i j ∈ ((traceClass 𝕜).operatorGauge E F).finiteSubmodule := by
   rw [piLpEntry_def]
   exact comp_comp_mem_traceClass _ hT _
 
 /-- **The trace of a block matrix** is the sum of the traces of its diagonal blocks:
 `Tr T = ∑ᵢ Tr T_{ii}` for a trace-class operator `T` on `E^ι`. -/
-theorem trace_eq_sum_trace_piLpEntry
+theorem trace_eq_sum_trace_piLpEntry [DecidableEq ι]
     {T : PiLp 2 (fun _ : ι ↦ E) →L[𝕜] PiLp 2 (fun _ : ι ↦ E)}
     (hT : T ∈ ((traceClass 𝕜).operatorGauge _ _).finiteSubmodule) :
     T.trace = ∑ i, (T.piLpEntry i i).trace := by
