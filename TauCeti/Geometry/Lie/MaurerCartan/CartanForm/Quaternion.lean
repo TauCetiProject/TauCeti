@@ -92,11 +92,13 @@ theorem mpullback_cartanForm_eq_smul_sphereVolumeForm :
   -- The derivative of `ρ ∘ Φ`, the restriction to the sphere of a linear map.
   let T : EuclideanSpace ℝ (Fin 4) →L[ℝ] 𝔸 := LinearMap.toContinuousLinearMap
     (j.toLinearMap ∘ₗ linearIsometryEquivTuple.symm.toLinearEquiv.toLinearMap)
+  have hT (v : EuclideanSpace ℝ (Fin 4)) : T v = j (linearIsometryEquivTuple.symm v) := by
+    simp [T, -linearIsometryEquivTuple_symm_apply]
   have hR (i : Fin 3) : mvfderiv (𝓡 3) (ρ ∘ Φ) x (z i) * ρ (Φ x)⁻¹ = j (a i * star q) := by
-    have hT : ρ ∘ Φ = T ∘ ((↑) : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 → _) := funext hρΦ
-    rw [hinv, map_mul, hT, T.mvfderiv_comp_apply
-      (contMDiff_coe_sphere.mdifferentiableAt two_ne_zero)]
-    rfl
+    have hTΦ : ρ ∘ Φ = T ∘ ((↑) : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 → _) :=
+      funext fun y ↦ (hρΦ y).trans (hT y).symm
+    rw [hinv, map_mul, hTΦ, T.mvfderiv_comp_apply
+      (contMDiff_coe_sphere.mdifferentiableAt two_ne_zero), hT]
   -- The volume form is the determinant of the coordinates of the four quaternions.
   have hvol : (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.orientation.sphereVolumeForm.val x z =
       Matrix.det !![q.re, q.imI, q.imJ, q.imK;
@@ -104,8 +106,12 @@ theorem mpullback_cartanForm_eq_smul_sphereVolumeForm :
         (a 2).re, (a 2).imI, (a 2).imJ, (a 2).imK] := by
     rw [Orientation.sphereVolumeForm_apply]
     refine (EuclideanSpace.volumeForm_basisFun_orientation _).trans (congrArg _ ?_)
+    -- The components of `linearIsometryEquivTuple.symm v` are the coordinates of `v`.
     ext i j
-    fin_cases i <;> fin_cases j <;> rfl
+    refine Fin.cases ?_ (fun i ↦ ?_) i
+    · fin_cases j <;> simp [q]
+    · simp only [Matrix.of_apply, Fin.cons_succ]
+      fin_cases i <;> fin_cases j <;> simp [a]
   have hz : z = ![z 0, z 1, z 2] := (FinVec.etaExpand_eq z).symm
   have h := mpullback_cartanForm_traceInvariantPolynomial_apply hβ hρ τ hτ hΦ x (z 0) (z 1) (z 2)
   rw [← hz] at h

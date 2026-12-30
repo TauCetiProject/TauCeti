@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
-import TauCeti.Topology.Algebra.Module.Alternating.Wedge.TwoForm
+import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Uncurry
 
 /-!
 # The wedge of a smooth two-form and a smooth one-form
@@ -43,6 +43,8 @@ theorem wedgeWith_apply_two_one (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : 
       μ (φ.val x ![u, v]) (ψ.val x ![w]) - μ (φ.val x ![u, w]) (ψ.val x ![v]) +
         μ (φ.val x ![v, w]) (ψ.val x ![u]) := by
   rw [coe_wedgeWith, RoughForm.wedgeWith_apply']
-  exact ContinuousAlternatingMap.pairedWedge_apply_two_one μ μ.continuous₂ (φ.val x) (ψ.val x) u v w
+  -- The tangent spaces are the model space `E` by definition, and the pointwise formula uses its
+  -- norm.
+  exact ContinuousAlternatingMap.pairedWedge_apply_two_one (E := E) μ (φ.val x) (ψ.val x) u v w
 
 end TauCeti.SmoothForm

@@ -58,8 +58,9 @@ private theorem mapCoeff_trace_wedgeWith_comm (φ : SmoothForm I M 𝔸 2) (ψ :
       SmoothForm.mapCoeff (k := 3) τ (SmoothForm.wedgeWith (k := 1) (l := 2) (.mul ℝ 𝔸) ψ φ) := by
   refine SmoothBundleForm.ext fun x v ↦ ?_
   have h := SmoothForm.mapCoeff_wedgeWith_mul_comm_apply (k := 2) (l := 1) τ hτ φ ψ x v
-  rw [mul_one, neg_one_sq, one_smul] at h
-  exact h
+  -- The indices `Fin (1 + 2)` and `Fin (2 + 1)` are both `Fin 3`, and the cast is the identity.
+  have hcast : v ∘ Fin.cast (Nat.add_comm 1 2) = v := funext fun i ↦ congrArg v (Fin.cast_eq_self i)
+  rwa [mul_one, neg_one_sq, one_smul, hcast] at h
 
 include hL hτ hf
 
