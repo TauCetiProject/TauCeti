@@ -399,12 +399,10 @@ theorem boundedBallExterior_ofOpens_ballOpens (n : ℕ) {k : WithTop ℕ∞} {R 
   rw [SmoothEmbedding.boundedBallExterior_def, himage]
 
 /-- The Euclidean exterior is nonempty. -/
-theorem nonempty_boundedBallExterior_ofOpens_ballOpens (m : ℕ) {k : WithTop ℕ∞} {R : ℝ}
-    (hR : 1 < R) :
+theorem nonempty_boundedBallExterior_ofOpens_ballOpens (m : ℕ) {k : WithTop ℕ∞} {R : ℝ} :
     (SmoothEmbedding.boundedBallExterior
       (SmoothEmbedding.ofOpens (n := k)
         (ballOpens (EuclideanSpace ℝ (Fin (m + 1))) R))).Nonempty := by
-  rw [boundedBallExterior_ofOpens_ballOpens (m + 1) hR]
   let u : EuclideanSpace ℝ (Fin (m + 1)) :=
     EuclideanSpace.single (0 : Fin (m + 1)) (1 : ℝ)
   have hu : ‖u‖ = 1 := by
@@ -412,9 +410,15 @@ theorem nonempty_boundedBallExterior_ofOpens_ballOpens (m : ℕ) {k : WithTop �
     exact (EuclideanSpace.orthonormal_single (𝕜 := ℝ)).norm_eq_one
       (0 : Fin (m + 1))
   refine ⟨(2 : ℝ) • u, ?_⟩
-  simp only [mem_compl_iff, mem_ball_zero_iff, not_lt, norm_smul, hu, mul_one,
-    Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-  norm_num
+  rw [SmoothEmbedding.boundedBallExterior_def, Set.mem_compl_iff]
+  intro h
+  rw [SmoothEmbedding.imageOpenUnitBall_def] at h
+  obtain ⟨z, hz, heq⟩ := h
+  rw [Set.mem_preimage, mem_ball_zero_iff] at hz
+  simp only [SmoothEmbedding.ofOpens_apply] at heq
+  rw [heq] at hz
+  simp only [norm_smul, hu, mul_one, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] at hz
+  norm_num at hz
 
 end TauCeti
 
