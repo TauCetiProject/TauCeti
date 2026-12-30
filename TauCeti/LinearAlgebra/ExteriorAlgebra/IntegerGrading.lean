@@ -35,8 +35,10 @@ contraction lowers the degree by one, and left multiplication by a generator rai
   grading vanishes in degrees above the size of a finite spanning family of `M`.
 * `TauCeti.ExteriorAlgebra.involute_of_mem_integerGrading`: the grade involution is `p.negOnePow`
   on the piece of degree `p`.
-* `ExteriorAlgebra.map_involute_of_map_mem_integerGrading`: any additive map shifting the
-  integer grading by `r` intertwines the grade involution by `r.negOnePow`.
+* `ExteriorAlgebra.map_involute_of_map_mem_integerGrading`,
+  `ExteriorAlgebra.map_involute_of_map_mem_exteriorPower`: any additive map shifting the
+  integer grading, or raising the exterior degree, by `r` intertwines the grade involution by
+  `r.negOnePow`.
 * `TauCeti.ExteriorAlgebra.contractLeft_mem_integerGrading`: contraction has degree `-1`.
 * `TauCeti.ExteriorAlgebra.ι_mul_mem_integerGrading`: left multiplication by a generator has
   degree one.
@@ -272,5 +274,19 @@ theorem map_involute_of_map_mem_integerGrading {F : Type*}
       involute_of_mem_integerGrading (hf x.property), ← mul_smul, add_comm _ r, Int.negOnePow_add,
       ← mul_assoc, Int.units_mul_self, one_mul, Units.smul_def]
   | add x y ihx ihy => simp [ihx, ihy]
+
+/-- An additive map raising the exterior degree by `r` intertwines the grade involution by
+`(-1) ^ r`: if `f` maps `⋀[R]^n M` into `⋀[R]^(n + r) M` for all `n : ℕ`, then
+`f (involute x) = (-1) ^ r • involute (f x)` for all `x`. -/
+theorem map_involute_of_map_mem_exteriorPower {F : Type*}
+    [FunLike F (ExteriorAlgebra R M) (ExteriorAlgebra R M)]
+    [AddMonoidHomClass F (ExteriorAlgebra R M) (ExteriorAlgebra R M)]
+    (f : F) (r : ℕ)
+    (hf : ∀ {n : ℕ} {x : ExteriorAlgebra R M}, x ∈ ⋀[R]^n M → f x ∈ ⋀[R]^(n + r) M)
+    (x : ExteriorAlgebra R M) :
+    f (involute (Q := (0 : QuadraticForm R M)) x) =
+      (r : ℤ).negOnePow • involute (Q := (0 : QuadraticForm R M)) (f x) :=
+  map_involute_of_map_mem_integerGrading f r
+    (map_mem_integerGrading_of_map_mem_exteriorPower f r hf) x
 
 end ExteriorAlgebra

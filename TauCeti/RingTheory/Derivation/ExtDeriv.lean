@@ -36,6 +36,9 @@ connection.
 * `TauCeti.ExteriorAlgebra.isDGAlgebra_restrictScalarsIntegerGrading`: an endomorphism of `⋀Ω`
   raising the exterior degree by one, squaring to zero and satisfying the graded Leibniz rule
   written with the grade involution makes `⋀Ω` a differential graded algebra.
+* `ExteriorAlgebra.map_map_eq_zero_of_span_eq_top`: an endomorphism of `⋀Ω` raising the
+  exterior degree by one and satisfying the graded Leibniz rule squares to zero as soon as its
+  square kills functions and a spanning family of one-forms.
 * `Derivation.IsExtDeriv.leibniz_involute`: the graded Leibniz rule
   `D (x * y) = D x * y + involute x * D y` for all `x`, not only homogeneous ones.
 * `Derivation.IsExtDeriv.map_mem_exteriorPower`: `D` maps `⋀ⁿΩ` into `⋀ⁿ⁺¹Ω`.
@@ -73,6 +76,32 @@ theorem isDGAlgebra_restrictScalarsIntegerGrading
     rw [leibniz, involute_of_mem_restrictScalarsIntegerGrading hx, smul_mul_assoc]
 
 end TauCeti.ExteriorAlgebra
+
+namespace ExteriorAlgebra
+
+/-- An `R`-linear endomorphism `D` of `⋀Ω` which raises the exterior degree by one and satisfies
+the graded Leibniz rule `D (x * y) = D x * y + involute x * D y` squares to zero as soon as `D ∘ D`
+kills functions and a family of one-forms spanning `Ω`. -/
+theorem map_map_eq_zero_of_span_eq_top {ι : Type*} {v : ι → Ω}
+    (hv : Submodule.span A (Set.range v) = ⊤)
+    {D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω}
+    (map_mem : ∀ {n : ℕ} {x : ExteriorAlgebra A Ω}, x ∈ ⋀[A]^n Ω → D x ∈ ⋀[A]^(n + 1) Ω)
+    (leibniz : ∀ x y, D (x * y) = D x * y + involute (Q := (0 : QuadraticForm A Ω)) x * D y)
+    (map_map_algebraMap : ∀ a : A, D (D (algebraMap A _ a)) = 0)
+    (map_map_ι : ∀ i, D (D (ExteriorAlgebra.ι A (v i))) = 0) (x : ExteriorAlgebra A Ω) :
+    D (D x) = 0 := by
+  have hD (x : ExteriorAlgebra A Ω) : D (involute (Q := (0 : QuadraticForm A Ω)) x) =
+      -involute (Q := (0 : QuadraticForm A Ω)) (D x) := by
+    simpa using ExteriorAlgebra.map_involute_of_map_mem_exteriorPower D 1 map_mem x
+  induction x using ExteriorAlgebra.induction_of_span_eq_top hv with
+  | algebraMap a => exact map_map_algebraMap a
+  | ι i => exact map_map_ι i
+  | mul x y hx hy =>
+    simp only [leibniz, map_add, hD, involute_involute, hx, hy, zero_mul, mul_zero, neg_mul]
+    abel
+  | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
+
+end ExteriorAlgebra
 
 namespace Derivation
 

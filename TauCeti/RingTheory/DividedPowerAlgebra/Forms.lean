@@ -8,6 +8,9 @@ module
 public import TauCeti.RingTheory.Derivation.LiftExterior
 public import TauCeti.RingTheory.DividedPowerAlgebra.Derivation
 import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.RingTheory.DividedPowerAlgebra.Basis
 
 /-!
 # Divided-power differential forms along a linear map
@@ -54,6 +57,9 @@ but `t` itself is retained, and the forms `γᵣ(t)` are cycles over which `d` i
   `R`-algebra.
 * `TauCeti.DividedPowerForms.liftExterior_derivation_algebraMap_map_mul`: the divided powers of a
   module mapped into the kernel of `π` are cycles, and the differential is linear over them.
+* `TauCeti.DividedPowerForms.algHom_ext_of_span_eq_top`, `TauCeti.DividedPowerForms.algHom_ext`:
+  `R`-algebra maps out of the divided-power forms are determined by their values on the divided
+  powers `γₙ(m)` and the one-forms `ι (1 ⊗ₜ q)`, for `m` and `q` in spanning families.
 
 ## References
 
@@ -111,7 +117,7 @@ end Derivation
 
 end DividedPowerForms
 
-variable (R M Q : Type*) [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup Q]
+variable (R M Q : Type*) [CommRing R] [AddCommMonoid M] [Module R M] [AddCommGroup Q]
   [Module R Q]
 
 /-- The *divided-power forms* `⋀_Γ (Γ ⊗[R] Q)` over the divided power algebra `Γ = Γ_R(M)`: the
@@ -182,6 +188,35 @@ theorem liftExterior_derivation_algebraMap_map_mul {K : Type*} [AddCommMonoid K]
       algebraMap _ _ (map R g a) * (derivation π).liftExterior x := by
   rw [Derivation.liftExterior_mul, liftExterior_derivation_algebraMap_map π hg, zero_mul, zero_add,
     AlgHom.commutes]
+
+/-! ### Algebra maps out of the forms -/
+
+/-- If `v` spans `M` and `w` spans `Q`, then `R`-algebra maps out of the divided-power forms are
+determined by their values on the divided powers `γₙ(v i)` and the one-forms `ι (1 ⊗ₜ w j)`. -/
+theorem algHom_ext_of_span_eq_top {ι κ B : Type*} [Semiring B] [Algebra R B] {v : ι → M}
+    {w : κ → Q} (hv : Submodule.span R (Set.range v) = ⊤)
+    (hw : Submodule.span R (Set.range w) = ⊤) {f g : DividedPowerForms R M Q →ₐ[R] B}
+    (hdp : ∀ n i, f (algebraMap _ _ (dp R n (v i))) = g (algebraMap _ _ (dp R n (v i))))
+    (hι : ∀ j, f (ExteriorAlgebra.ι _ (1 ⊗ₜ[R] w j)) = g (ExteriorAlgebra.ι _ (1 ⊗ₜ[R] w j))) :
+    f = g := by
+  let φ := IsScalarTower.toAlgHom R (DividedPowerAlgebra R M) (DividedPowerForms R M Q)
+  -- Degree zero: the `γₙ(v i)` generate `Γ_R(M)` as an `R`-algebra.
+  have h₀ : f.comp φ = g.comp φ :=
+    AlgHom.ext_of_adjoin_eq_top (adjoin_range_dp_eq_top hv) <| by
+      rintro _ ⟨⟨n, i⟩, rfl⟩
+      simpa [φ] using hdp n i
+  -- Degree one: the `1 ⊗ₜ w j` span `Γ_R(M) ⊗[R] Q`.
+  exact AlgHom.toRingHom_injective <| ExteriorAlgebra.ringHom_ext_of_span_eq_top
+    (span_one_tmul_eq_top hw) (fun a ↦ by simpa [φ] using DFunLike.congr_fun h₀ a) hι
+
+/-- `R`-algebra maps out of the divided-power forms are determined by their values on the divided
+powers `γₙ(m)` and the one-forms `ι (1 ⊗ₜ q)`. -/
+@[ext]
+theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : DividedPowerForms R M Q →ₐ[R] B}
+    (hdp : ∀ (n : ℕ) (m : M), f (algebraMap _ _ (dp R n m)) = g (algebraMap _ _ (dp R n m)))
+    (hι : ∀ q : Q, f (ExteriorAlgebra.ι _ (1 ⊗ₜ[R] q)) = g (ExteriorAlgebra.ι _ (1 ⊗ₜ[R] q))) :
+    f = g :=
+  algHom_ext_of_span_eq_top (v := id) (w := id) (by simp) (by simp) hdp hι
 
 end DividedPowerForms
 

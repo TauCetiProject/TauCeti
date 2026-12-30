@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowerAlgebra.Forms
 public import TauCeti.LinearAlgebra.Quotient.Pi.Constants
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
-import TauCeti.RingTheory.DividedPowerAlgebra.Basis
+import TauCeti.RingTheory.DividedPowerAlgebra.RankOne
 
 /-!
 # Relative divided-power forms on a simplex
@@ -34,7 +32,8 @@ Let `t` be the image in `Γ` of the constant vector `(1, …, 1)`. If `σ` is fi
 Instead the forms `γᵣ(t)` (`TauCeti.DividedPowerSimplex.dpCoordSum`) are cycles over which the
 differential is linear (`TauCeti.DividedPowerSimplex.differential_dpCoordSum_mul`).
 For a single vertex `dx₀ = 0`, while every `γᵣ(x₀) = γᵣ(t)` survives over a nonzero ring
-(`TauCeti.DividedPowerSimplex.dcoord_eq_zero`, `TauCeti.DividedPowerSimplex.dpCoord_ne_zero`):
+(`TauCeti.DividedPowerSimplex.dcoord_eq_zero_of_subsingleton`,
+`TauCeti.DividedPowerSimplex.dpCoord_ne_zero`):
 there `Ω(σ, R)` is the rank-one divided power algebra `R{t}`, not `R`. Since `t² = 2 γ₂(t)`,
 imposing `t = 1` over `ℤ` would force `2 γ₂(t) = 1`.
 
@@ -54,6 +53,7 @@ imposing `t = 1` over `ℤ` would force `2 γ₂(t) = 1`.
 * `TauCeti.DividedPowerSimplex.differential_differential`: `d ∘ d = 0`.
 * `TauCeti.DividedPowerSimplex.isDGAlgebra`: `Ω(σ, R)` is a differential graded `R`-algebra,
   graded by exterior degree.
+* `TauCeti.DividedPowerSimplex.coord_pow`: `xᵢ ^ r = r! γᵣ(xᵢ)`.
 * `TauCeti.DividedPowerSimplex.sum_coord`, `TauCeti.DividedPowerSimplex.sum_dcoord`: `∑ xᵢ = t`
   and `∑ dxᵢ = 0`, for finite `σ`.
 * `TauCeti.DividedPowerSimplex.differential_dpCoordSum_mul`: `d (γᵣ(t) ω) = γᵣ(t) dω`.
@@ -133,6 +133,32 @@ theorem dpCoordSum_zero : dpCoordSum R σ 0 = 1 := by
 theorem dpCoordSum_mul_dpCoordSum (r s : ℕ) :
     dpCoordSum R σ r * dpCoordSum R σ s = (r + s).choose r • dpCoordSum R σ (r + s) := by
   rw [dpCoordSum, dpCoordSum, dpCoordSum, ← map_mul, dp_mul, map_nsmul]
+
+/-- The powers of the coordinate sum are multiples of its divided powers: `t ^ r = r! γᵣ(t)`. -/
+theorem coordSum_pow (r : ℕ) : coordSum R σ ^ r = r.factorial • dpCoordSum R σ r := by
+  rw [coordSum, dpCoordSum, ← map_pow, embed_def, ← natFactorial_mul_dp_eq, ← nsmul_eq_mul,
+    map_nsmul]
+
+/-- The forms `γᵣ(t)` are central. -/
+theorem dpCoordSum_commute (r : ℕ) (x : Forms R σ) : Commute (dpCoordSum R σ r) x :=
+  Algebra.commutes _ x
+
+/-- The coordinate sum `t` is central. -/
+theorem coordSum_commute (x : Forms R σ) : Commute (coordSum R σ) x :=
+  Algebra.commutes _ x
+
+/-- The grade involution fixes the degree-zero forms `γᵣ(t)`. -/
+@[simp]
+theorem involute_dpCoordSum (r : ℕ) :
+    CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) (dpCoordSum R σ r) =
+      dpCoordSum R σ r :=
+  AlgHom.commutes _ _
+
+/-- The grade involution fixes the coordinate sum `t`. -/
+@[simp]
+theorem involute_coordSum :
+    CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) (coordSum R σ) = coordSum R σ :=
+  AlgHom.commutes _ _
 
 /-! ### The differential -/
 
@@ -257,38 +283,69 @@ theorem dpCoord_mul_dpCoord (r s : ℕ) (i : σ) :
     dpCoord R σ r i * dpCoord R σ s i = (r + s).choose r • dpCoord R σ (r + s) i := by
   rw [dpCoord, dpCoord, dpCoord, ← map_mul, dp_mul, map_nsmul]
 
+/-- The powers of a coordinate are multiples of its divided powers: `xᵢ ^ r = r! γᵣ(xᵢ)`. -/
+theorem coord_pow (r : ℕ) (i : σ) : coord R σ i ^ r = r.factorial • dpCoord R σ r i := by
+  rw [coord, dpCoord, ← map_pow, embed_def, ← natFactorial_mul_dp_eq, ← nsmul_eq_mul, map_nsmul]
+
+/-- The forms `γᵣ(xᵢ)` are central. -/
+theorem dpCoord_commute (r : ℕ) (i : σ) (x : Forms R σ) : Commute (dpCoord R σ r i) x :=
+  Algebra.commutes _ x
+
+/-- The coordinates `xᵢ` are central. -/
+theorem coord_commute (i : σ) (x : Forms R σ) : Commute (coord R σ i) x :=
+  Algebra.commutes _ x
+
+/-- The grade involution fixes the degree-zero forms `γᵣ(xᵢ)`. -/
+@[simp]
+theorem involute_dpCoord (r : ℕ) (i : σ) :
+    CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) (dpCoord R σ r i) = dpCoord R σ r i :=
+  AlgHom.commutes _ _
+
+/-- The grade involution fixes the coordinates `xᵢ`. -/
+@[simp]
+theorem involute_coord (i : σ) :
+    CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) (coord R σ i) = coord R σ i :=
+  AlgHom.commutes _ _
+
+/-- The grade involution negates the degree-one forms `dxᵢ`. -/
+@[simp]
+theorem involute_dcoord (i : σ) :
+    CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) (dcoord R σ i) = -dcoord R σ i :=
+  CliffordAlgebra.involute_ι _
+
 /-- The degree-one forms `dxᵢ` square to zero, in every characteristic. -/
 @[simp]
 theorem dcoord_mul_self (i : σ) : dcoord R σ i * dcoord R σ i = 0 :=
   ExteriorAlgebra.ι_sq_zero _
 
-/-- The standard basis vectors of `R^σ` sum to the constant vector `1`. -/
-private theorem sum_single_one [Fintype σ] : ∑ i, (Pi.single i 1 : σ → R) = 1 :=
-  LinearMap.sum_single_apply (φ := fun _ ↦ R) 1
+/-- The degree-one forms `dxᵢ` anticommute: `dxᵢ dxⱼ = -dxⱼ dxᵢ`. -/
+theorem dcoord_mul_dcoord_eq_neg (i j : σ) :
+    dcoord R σ i * dcoord R σ j = -(dcoord R σ j * dcoord R σ i) :=
+  eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap _ _)
 
 /-- The sum of the coordinates is the coordinate sum: `∑ xᵢ = t`. -/
 @[simp]
 theorem sum_coord [Fintype σ] : ∑ i, coord R σ i = coordSum R σ := by
-  simp only [coord, coordSum, ← map_sum, sum_single_one]
-
-/-- The differentials of the coordinates sum to zero: `∑ dxᵢ = 0`. -/
-@[simp]
-theorem sum_dcoord [Fintype σ] : ∑ i, dcoord R σ i = 0 := by
-  simp only [dcoord, ← Submodule.mkQ_apply, ← map_sum, ← tmul_sum]
-  rw [sum_single_one, Submodule.mkQ_apply,
-    (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.mem_span_singleton_self _), tmul_zero,
-    map_zero]
+  simp only [coord, coordSum, ← map_sum]
+  exact congrArg (fun v ↦ algebraMap _ (Forms R σ) (embed R (σ → R) v)) (Finset.univ_sum_single 1)
 
 /-- On a single vertex, the differential `dx₀` vanishes. -/
-theorem dcoord_eq_zero [Subsingleton σ] (i : σ) : dcoord R σ i = 0 := by
+@[simp]
+theorem dcoord_eq_zero_of_subsingleton [Subsingleton σ] (i : σ) : dcoord R σ i = 0 := by
   rw [dcoord, Subsingleton.pi_single_eq,
     (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.mem_span_singleton_self _), tmul_zero,
     map_zero]
 
-/-- On a single vertex, the coordinate is the coordinate sum: `γᵣ(x₀) = γᵣ(t)`. -/
-theorem dpCoord_eq_dpCoordSum [Subsingleton σ] (r : ℕ) (i : σ) :
+/-- On a single vertex, the divided powers of the coordinate are those of the coordinate sum:
+`γᵣ(x₀) = γᵣ(t)`. -/
+theorem dpCoord_eq_dpCoordSum_of_subsingleton [Subsingleton σ] (r : ℕ) (i : σ) :
     dpCoord R σ r i = dpCoordSum R σ r :=
   congrArg (fun v : σ → R ↦ algebraMap _ (Forms R σ) (dp R r v)) (Subsingleton.pi_single_eq i 1)
+
+/-- On a single vertex, the coordinate is the coordinate sum: `x₀ = t`. -/
+theorem coord_eq_coordSum_of_subsingleton [Subsingleton σ] (i : σ) :
+    coord R σ i = coordSum R σ := by
+  rw [← dpCoord_one, dpCoord_eq_dpCoordSum_of_subsingleton, dpCoordSum_one]
 
 /-- The divided powers `γᵣ(xᵢ)` are nonzero over a nonzero ring, although `xᵢ ^ r = r! γᵣ(xᵢ)`
 vanishes when `r!` does. -/
@@ -315,6 +372,11 @@ theorem differential_dpCoord_succ (r : ℕ) (i : σ) :
 theorem differential_coord (i : σ) : differential R σ (coord R σ i) = dcoord R σ i := by
   rw [← dpCoord_one, differential_dpCoord_succ, dpCoord_zero, one_mul]
 
+/-- The differentials of the coordinates sum to zero: `∑ dxᵢ = 0`. -/
+@[simp]
+theorem sum_dcoord [Fintype σ] : ∑ i, dcoord R σ i = 0 := by
+  simp only [← differential_coord, ← map_sum, sum_coord, differential_coordSum]
+
 /-- `d (dxᵢ) = 0`. -/
 @[simp]
 theorem differential_dcoord (i : σ) : differential R σ (dcoord R σ i) = 0 := by
@@ -330,19 +392,11 @@ suffice over `ℤ`. -/
 theorem algHom_ext [Finite σ] {B : Type*} [Semiring B] [Algebra R B] {f g : Forms R σ →ₐ[R] B}
     (hdp : ∀ r i, f (dpCoord R σ r i) = g (dpCoord R σ r i))
     (hd : ∀ i, f (dcoord R σ i) = g (dcoord R σ i)) : f = g := by
-  let φ := IsScalarTower.toAlgHom R (DividedPowerAlgebra R (σ → R)) (Forms R σ)
-  -- Degree zero: the `γᵣ(xᵢ)` generate `Γ_R(R^σ)` as an `R`-algebra.
-  have h₀ : f.comp φ = g.comp φ :=
-    AlgHom.ext_of_adjoin_eq_top (adjoin_range_dp_eq_top (Pi.basisFun R σ).span_eq) <| by
-      rintro _ ⟨⟨r, i⟩, rfl⟩
-      simpa [φ, dpCoord] using hdp r i
-  -- Degree one: the classes of the basis vectors span `R^σ ⧸ R ∙ (1, …, 1)`.
-  have h₁ : Submodule.span R (Set.range fun i ↦ (R ∙ (1 : σ → R)).mkQ (Pi.basisFun R σ i)) = ⊤ := by
+  -- The classes of the basis vectors span `R^σ ⧸ R ∙ (1, …, 1)`.
+  have h : Submodule.span R (Set.range fun i ↦ (R ∙ (1 : σ → R)).mkQ (Pi.basisFun R σ i)) = ⊤ := by
     rw [Set.range_comp', ← Submodule.map_span, (Pi.basisFun R σ).span_eq, Submodule.map_top,
       Submodule.range_mkQ]
-  refine AlgHom.toRingHom_injective <| ExteriorAlgebra.ringHom_ext_of_span_eq_top
-    (span_one_tmul_eq_top h₁) (fun a ↦ ?_) fun i ↦ ?_
-  · simpa [φ] using DFunLike.congr_fun h₀ a
-  · simpa [dcoord] using hd i
+  exact DividedPowerForms.algHom_ext_of_span_eq_top (Pi.basisFun R σ).span_eq h
+    (fun r i ↦ by simpa [dpCoord] using hdp r i) fun i ↦ by simpa [dcoord] using hd i
 
 end TauCeti.DividedPowerSimplex

@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
@@ -169,10 +168,8 @@ theorem liftExterior_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S (S ⊗[R
 theorem liftExterior_involute (x : ExteriorAlgebra S (S ⊗[R] Q)) :
     D.liftExterior (involute (Q := (0 : QuadraticForm S (S ⊗[R] Q))) x) =
       -involute (Q := (0 : QuadraticForm S (S ⊗[R] Q))) (D.liftExterior x) := by
-  simpa using ExteriorAlgebra.map_involute_of_map_mem_integerGrading D.liftExterior 1
-    (fun hx ↦ by
-      simpa using TauCeti.ExteriorAlgebra.map_mem_integerGrading_of_map_mem_exteriorPower
-        D.liftExterior 1 (D.liftExterior_mem_exteriorPower) hx) x
+  simpa using ExteriorAlgebra.map_involute_of_map_mem_exteriorPower D.liftExterior 1
+    D.liftExterior_mem_exteriorPower x
 
 /-- The obstruction `a ↦ D.liftExterior (ι (D a))` to `D.liftExterior` squaring to zero satisfies
 the Leibniz rule, so it is a derivation. -/
@@ -188,16 +185,12 @@ theorem liftExterior_ι_apply_mul (a b : S) :
 /-- If the extension kills the exact one-forms `ι (D a)`, then it squares to zero. -/
 theorem liftExterior_liftExterior
     (h : ∀ a, D.liftExterior (ExteriorAlgebra.ι S (D a)) = 0)
-    (x : ExteriorAlgebra S (S ⊗[R] Q)) : D.liftExterior (D.liftExterior x) = 0 := by
-  induction x using ExteriorAlgebra.induction_of_span_eq_top
-    (TauCeti.span_one_tmul_eq_top (R := R) (A := S) (X := (id : Q → Q)) (by simp)) with
-  | algebraMap a => rw [liftExterior_algebraMap, h]
-  | ι q => rw [liftExterior_ι_one_tmul, map_zero]
-  | mul x y hx hy =>
-    simp only [liftExterior_mul, map_add, liftExterior_involute, involute_involute, hx, hy,
-      zero_mul, mul_zero, neg_mul]
-    abel
-  | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
+    (x : ExteriorAlgebra S (S ⊗[R] Q)) : D.liftExterior (D.liftExterior x) = 0 :=
+  ExteriorAlgebra.map_map_eq_zero_of_span_eq_top
+    (TauCeti.span_one_tmul_eq_top (R := R) (A := S) (X := (id : Q → Q)) (by simp))
+    D.liftExterior_mem_exteriorPower D.liftExterior_mul
+    (fun a ↦ by rw [liftExterior_algebraMap, h])
+    (fun q ↦ by rw [id_eq, liftExterior_ι_one_tmul, map_zero]) x
 
 /-- **The extension is an exterior derivative** extending `D` as soon as it kills the exact
 one-forms `ι (D a)`: it makes `⋀_S (S ⊗[R] Q)`, graded by exterior degree, a differential graded
