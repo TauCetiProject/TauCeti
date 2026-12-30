@@ -231,36 +231,19 @@ theorem μ_comp_map_braiding_hom_of_retract_biproduct_projectObj [Preadditive C]
       ObjectProperty.prop_projectObj _ (fun b ↦ ?_) (T k)
   exact respectsBraidingRight_iff.mpr (h a b)
 
-omit [BraidedCategory C] in
-/-- The tensor powers of `V` are tensor words in the one generator `V`. -/
-private theorem exists_projectObj_eq_tensorPow (V : C) (n : ℕ) :
-    ∃ S : FreeMonoidalCategory Unit,
-      FreeMonoidalCategory.projectObj (fun _ ↦ V) S = TauCeti.tensorPow V n := by
-  induction n with
-  | zero => exact ⟨.unit, (TauCeti.tensorPow_zero V).symm⟩
-  | succ n ih =>
-    obtain ⟨S, hS⟩ := ih
-    exact ⟨.tensor (.of ()) S, by
-      rw [TauCeti.tensorPow_succ, ← hS, FreeMonoidalCategory.projectObj,
-        FreeMonoidalCategory.projectObj]⟩
-
 /-- Let `F` and the tensor product of its target be additive. If `F` respects the braiding of `V`
 with `W`, then it respects the braiding of `X` with `Y` for every retract `X` of a finite biproduct
-of tensor powers of `V` and every retract `Y` of a finite biproduct of tensor powers of `W`. This is
-the case of one generator in each variable of
-`μ_comp_map_braiding_hom_of_retract_biproduct_projectObj`. -/
+of tensor powers of `V` and every retract `Y` of a finite biproduct of tensor powers of `W`. For
+tensor words in several generators see `μ_comp_map_braiding_hom_of_retract_biproduct_projectObj`. -/
 theorem μ_comp_map_braiding_hom_of_tensorPowRetractHull [Preadditive C] [HasFiniteBiproducts C]
     [Preadditive D] [MonoidalPreadditive D] [F.Additive] {V W : C}
     (h : μ F V W ≫ F.map (β_ V W).hom = (β_ (F.obj V) (F.obj W)).hom ≫ μ F W V)
     (hX : TauCeti.tensorPowRetractHull V X) (hY : TauCeti.tensorPowRetractHull W Y) :
     μ F X Y ≫ F.map (β_ X Y).hom = (β_ (F.obj X) (F.obj Y)).hom ≫ μ F Y X := by
-  obtain ⟨J, _, m, ⟨r⟩⟩ := (TauCeti.tensorPowRetractHull_iff V X).mp hX
-  obtain ⟨K, _, n, ⟨s⟩⟩ := (TauCeti.tensorPowRetractHull_iff W Y).mp hY
-  choose S hS using exists_projectObj_eq_tensorPow V
-  choose T hT using exists_projectObj_eq_tensorPow W
-  simp only [← hS] at r
-  simp only [← hT] at s
-  exact μ_comp_map_braiding_hom_of_retract_biproduct_projectObj (fun _ _ ↦ h) r s
+  have hVY : F.respectsBraidingRight V Y :=
+    TauCeti.tensorPowRetractHull_le_iff.mpr (respectsBraidingRight_iff.mpr h) Y hY
+  exact respectsBraidingLeft_iff.mp <| TauCeti.tensorPowRetractHull_le_iff.mpr
+    (respectsBraidingLeft_iff_respectsBraidingRight.mpr hVY) X hX
 
 end Monoidal
 
