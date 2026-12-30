@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.SetFamily.GreedyCover
 public import Mathlib.Data.Fintype.Option
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Data.Fintype.Fin
 import TauCeti.Data.List.TakeDrop
 import TauCeti.NumberTheory.Harmonic.Basic
 
@@ -44,22 +44,16 @@ def harmonicTightChoices (n : ℕ) : List (Option (Fin n)) :=
 
 private theorem harmonicTight_mem_take_iff {n k : ℕ} (e : Fin n) :
     some e ∈ (harmonicTightChoices n).take k ↔ e.val < k := by
-  constructor
-  · intro h
-    obtain ⟨j, hj, h⟩ := List.mem_take_iff_getElem.mp h
-    have hval : j = e.val := by
-      simpa [harmonicTightChoices] using congrArg (fun x : Option (Fin n) ↦ x.map Fin.val) h
-    omega
-  · intro he
-    refine List.mem_take_iff_getElem.mpr ⟨e.val, ?_, ?_⟩
-    · simpa [harmonicTightChoices] using Nat.lt_min.mpr ⟨he, e.isLt⟩
-    · simp [harmonicTightChoices]
+  rw [harmonicTightChoices, List.ofFn_eq_map, ← List.map_take,
+    List.mem_map_of_injective (Option.some_injective _),
+    List.mem_take_iff_idxOf_lt (List.mem_finRange e), List.idxOf_finRange]
 
 private theorem harmonicTight_none_not_mem_take (n k : ℕ) :
     none ∉ (harmonicTightChoices n).take k := by
+  rw [harmonicTightChoices, List.ofFn_eq_map]
   intro h
-  obtain ⟨j, hj, h⟩ := List.mem_take_iff_getElem.mp h
-  simp [harmonicTightChoices] at h
+  obtain ⟨j, -, hj⟩ := List.mem_map.mp (List.mem_of_mem_take h)
+  cases hj
 
 private theorem harmonicTight_uncovered_iff {n k : ℕ} (e : Fin n) :
     (∀ i ∈ (harmonicTightChoices n).take k, e ∉ harmonicTightSets n i) ↔ k ≤ e.val := by
@@ -86,19 +80,13 @@ private theorem harmonicTight_gain_some {n k : ℕ} (e : Fin n) :
 
 private theorem harmonicTight_gain_none (n k : ℕ) :
     gain (harmonicTightSets n) ((harmonicTightChoices n).take k) none = n - k := by
-  by_cases hk : k < n
-  · rw [gain_def, harmonicTightSets]
-    calc
-      _ = #(Ici (⟨k, hk⟩ : Fin n)) := by
-        congr 1
-        ext e
-        simp [harmonicTight_uncovered_iff, Fin.le_iff_val_le_val]
-      _ = n - k := Fin.card_Ici _
-  · rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt hk), gain_eq_zero_iff]
-    intro e _
-    refine ⟨some e, (harmonicTight_mem_take_iff e).mpr ?_, by simp [harmonicTightSets]⟩
-    have := e.isLt
-    omega
+  rw [gain_def, harmonicTightSets]
+  calc
+    _ = #{e : Fin n | k ≤ e.val} := by
+      congr 1
+      ext e
+      simp [harmonicTight_uncovered_iff]
+    _ = n - k := Fin.card_filter_le_val n k
 
 /-- Choosing the singletons of the harmonic tightness family in increasing index order
 satisfies the greedy rule, including ties with the full set. -/
@@ -136,29 +124,18 @@ theorem gain_harmonicTightChoices_eq_zero (n : ℕ) (j : Option (Fin n)) :
 /-- The cost of the greedy singleton sequence is exactly the harmonic number. -/
 theorem sum_harmonicTightCost (n : ℕ) :
     ((harmonicTightChoices n).map (harmonicTightCost n)).sum = (harmonic n : ℝ) := by
-  rw [harmonicTightChoices, List.map_ofFn, List.sum_ofFn, cast_harmonic_eq_sum_range]
+  rw [harmonicTightChoices, List.map_ofFn, List.sum_ofFn,
+    cast_harmonic_eq_sum_range_succ_inv_sub]
   simp only [Function.comp_apply, harmonicTightCost]
-  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ ((n - i : ℕ) : ℝ)⁻¹) n]
-  rw [← Finset.sum_range_reflect (fun i : ℕ ↦ ((i + 1 : ℕ) : ℝ)⁻¹) n]
+  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ ((n - i : ℕ) : ℝ)⁻¹) n,
+    Finset.sum_range_succ, sub_self, inv_zero, add_zero]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [mem_range] at hi
-  congr 2
-  omega
+  rw [Nat.cast_sub (Finset.mem_range.mp hi).le]
 
 /-- The costs of all sets in the tightness family are nonnegative. -/
 theorem harmonicTightCost_nonneg (n : ℕ) (i : Option (Fin n)) :
     0 ≤ harmonicTightCost n i := by
   cases i <;> simp [harmonicTightCost]
-
-/-- The largest set in the tightness family contains at most `n` elements. -/
-theorem card_harmonicTightSets_le (n : ℕ) (i : Option (Fin n)) :
-    #(harmonicTightSets n i) ≤ n := by
-  cases i with
-  | none => simp [harmonicTightSets]
-  | some j =>
-    simp [harmonicTightSets]
-    have := j.isLt
-    omega
 
 /-- The whole-set indicator is a fractional cover of the tightness family. -/
 theorem isFractionalCover_harmonicTightWhole (n : ℕ) :
