@@ -67,7 +67,7 @@ local notation "K" => kernelObj (cover G N d)
 
 -- The piece equivalence uses suffix degree first, while the action uses generator degree first.
 private def kernelStrandEquivGround :
-    (strandAction G N d t).ker ≃ₗ[k] rightPiece G K (d + t) := by
+    ((strandAction G N d t).restrictScalars k).ker ≃ₗ[k] (K).grading.piece (d + t) := by
   let e := (pieceEquiv G W d t).trans
     (LinearEquiv.ofEq _ _ (congrArg (term G W d).grading.piece (add_comm t d)))
   let g := ((cover G N d).hom.restrictScalars k).comp
@@ -80,22 +80,30 @@ private def kernelStrandEquivGround :
     LinearMap.restrictScalars_apply, strandAction_apply, Submodule.subtype_apply,
     LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, pieceEquiv_val]
 
-private theorem kernelStrandEquivGround_val (z : (strandAction G N d t).ker) :
+private theorem kernelStrandEquivGround_val (z : ((strandAction G N d t).restrictScalars k).ker) :
     (kernelStrandEquivGround G N d t z).val.val = inclusion G W t z.val := by
-  rw [kernelStrandEquivGround, LinearEquiv.trans_apply, coe_kerPieceEquivKerRestrict_symm_apply,
-    LinearMap.coe_kerEquivOfComp_apply, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    pieceEquiv_val]
+  simp only [kernelStrandEquivGround, LinearEquiv.trans_apply,
+    coe_kerPieceEquivKerRestrict_symm_apply, LinearMap.coe_kerEquivOfComp_apply,
+    LinearEquiv.coe_ofEq_apply, pieceEquiv_val]
+
+-- View the same carriers with their right degree-zero actions.
+private def kernelStrandEquivAdd :
+    (strandAction G N d t).ker ≃+ rightPiece G K (d + t) :=
+  (kernelStrandEquivGround G N d t).toAddEquiv
+
+private theorem kernelStrandEquivAdd_val (z : (strandAction G N d t).ker) :
+    (kernelStrandEquivAdd G N d t z).val.val = inclusion G W t z.val :=
+  kernelStrandEquivGround_val G N d t z
 
 /-- The degree-`d + t` piece of the kernel of the cover is the kernel of the action
 of suffixes of degree `t`, as a right module over degree zero. -/
 def kernelStrandEquiv :
     (strandAction G N d t).ker ≃ₗ[S₀ᵐᵒᵖ] rightPiece G K (d + t) :=
-  (kernelStrandEquivGround G N d t).toAddEquiv.toLinearEquiv fun b z ↦ by
-    rw [LinearEquiv.coe_addEquiv_apply, LinearEquiv.coe_addEquiv_apply]
+  (kernelStrandEquivAdd G N d t).toLinearEquiv fun b z ↦ by
     apply Subtype.ext
     rw [Submodule.coe_smul, DegreeZeroRight.rightBaseModule_smul]
     apply Subtype.ext
-    rw [Submodule.coe_smul, kernelStrandEquivGround_val, kernelStrandEquivGround_val,
+    rw [Submodule.coe_smul, kernelStrandEquivAdd_val, kernelStrandEquivAdd_val,
       Submodule.coe_smul, inclusion_op_smul]
 
 -- Keep the expanded carrier of the graded kernel out of both simp lookup keys.
@@ -103,7 +111,7 @@ def kernelStrandEquiv :
 @[simp] theorem kernelStrandEquiv_val (z : (strandAction G N d t).ker) :
     (DFunLike.coe (F := no_index _) (β := no_index _) (kernelStrandEquiv G N d t) z).val.val =
       inclusion G W t z.val :=
-  kernelStrandEquivGround_val G N d t z
+  kernelStrandEquivAdd_val G N d t z
 
 /-- Splitting off the homogeneous suffix recovers the original kernel element. -/
 @[simp] theorem inclusion_kernelStrandEquiv_symm (y : rightPiece G K (d + t)) :

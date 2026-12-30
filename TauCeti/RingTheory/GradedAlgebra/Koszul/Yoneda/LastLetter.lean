@@ -61,8 +61,9 @@ theorem lastLetter_injective : Function.Injective (lastLetter G h n) :=
 
 /-- The image consists of precisely the tensors annihilated by the action. -/
 theorem range_lastLetter :
-    (lastLetter G h n).range = (strandAction G (T n).obj n 1).ker := by
-  rw [lastLetter, LinearEquiv.range_comp, Submodule.range_subtype]
+    (lastLetter G h n).range = (strandAction G (T n).obj n 1).ker :=
+  (LinearEquiv.range_comp (e := (kernelStrandEquiv G (T n).obj n 1).symm)
+    (h := (strandAction G (T n).obj n 1).ker.subtype)).trans (Submodule.range_subtype _)
 
 /-- After splitting off one letter, multiplication of the final pair computes the
 action of the last letter on the preceding syzygy. -/
@@ -72,7 +73,7 @@ theorem lastFace_split (z : BalancedTensorProduct k S₀ ((T (n + 1)).generators
   induction z using BalancedTensorProduct.induction_on with
   | ht w b =>
     rw [rTensor_tmul, inclusion_lastFace_tmul, strandAction_tmul, inclusion_lastLetter]
-    exact (Submodule.coe_smul (p := ((T n).cover G).hom.ker) (op b.val) w.val).symm
+    exact (Submodule.coe_smul (p := ((T n).cover G).hom.ker) (MulOpposite.op b.val) w.val).symm
   | ha x y hx hy =>
     simp only [map_add, hx, hy]
     exact (Submodule.coe_add (p := ((T n).cover G).hom.ker) _ _).symm
