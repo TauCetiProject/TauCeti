@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Module.PositiveLinearMap
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
 public import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional
 import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
@@ -116,10 +114,9 @@ noncomputable def ofUnitVector (ξ : H) (hξ : ‖ξ‖ = 1) : NormalState H whe
   toPositiveLinearMap := PositiveLinearMap.mk₀ ((⊤ : VonNeumannAlgebra H).innerLinearMap ξ ξ)
     fun _ hx ↦ innerLinearMap_nonneg ξ hx
   map_one' := by
-    rw [show (PositiveLinearMap.mk₀ ((⊤ : VonNeumannAlgebra H).innerLinearMap ξ ξ) _) 1 =
-      (⊤ : VonNeumannAlgebra H).innerLinearMap ξ ξ 1 from rfl,
-      VonNeumannAlgebra.innerLinearMap_apply,
-      show ((1 : (⊤ : VonNeumannAlgebra H).toStarSubalgebra) : H →L[ℂ] H) = 1 from rfl,
+    rw [← PositiveLinearMap.coe_toLinearMap]
+    dsimp only [PositiveLinearMap.mk₀]
+    rw [VonNeumannAlgebra.innerLinearMap_apply, OneMemClass.coe_one,
       ← ContinuousLinearMap.innerPositiveLinearMap_apply,
       ContinuousLinearMap.innerPositiveLinearMap_one, hξ]
     norm_num
@@ -158,7 +155,8 @@ noncomputable def maximallyMixed {ι : Type*} [Fintype ι] [Nonempty ι] :
         simpa [VonNeumannAlgebra.innerLinearMap_apply] using innerLinearMap_nonneg _ hx)
   map_one' := by
     let := Classical.decEq ι
-    refine (rfl : _ = maximallyMixedLinearMap (ι := ι) 1).trans ?_
+    rw [← PositiveLinearMap.coe_toLinearMap]
+    dsimp only [PositiveLinearMap.mk₀]
     rw [maximallyMixedLinearMap_apply]
     have hsum :
         (∑ i : ι, ⟪EuclideanSpace.single i (1 : ℂ),
@@ -190,8 +188,9 @@ theorem maximallyMixed_apply {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableE
       @EuclideanSpace.single ι ℂ _ (Classical.decEq ι) i 1 = EuclideanSpace.single i 1 :=
     congrArg (fun d ↦ @EuclideanSpace.single ι ℂ _ d i 1) (Subsingleton.elim _ _)
   let := Classical.decEq ι
-  have hdef : maximallyMixed x = maximallyMixedLinearMap x := rfl
-  rw [hdef, maximallyMixedLinearMap_apply]
+  rw [← toPositiveLinearMap_apply, ← PositiveLinearMap.coe_toLinearMap]
+  dsimp only [maximallyMixed, PositiveLinearMap.mk₀]
+  rw [maximallyMixedLinearMap_apply]
   simp_rw [hsingle]
 
 end NormalState

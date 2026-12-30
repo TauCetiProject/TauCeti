@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
-import Mathlib.Analysis.CStarAlgebra.Spectrum
 
 /-!
 # Real spectral projection-valued measure of a self-adjoint operator

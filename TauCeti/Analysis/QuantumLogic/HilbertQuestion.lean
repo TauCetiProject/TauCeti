@@ -10,7 +10,6 @@ public import TauCeti.Analysis.VonNeumannAlgebra.NormalState
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Orthomodular
 public import TauCeti.Order.Orthomodular.Probability
 import Mathlib.Analysis.Normed.Module.Normalize
-import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Projection.Diagonal
 import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional.CompletelyAdditive
 
