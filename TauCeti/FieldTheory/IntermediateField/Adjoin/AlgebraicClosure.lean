@@ -58,6 +58,11 @@ by a set `S`. -/
 noncomputable def algebraicClosureAdjoin (S : Set E) : IntermediateField F E :=
   (algebraicClosure (adjoin F S) E).restrictScalars F
 
+variable (F) in
+/-- The relative algebraic closure of `F(S)`, viewed as an intermediate field over `F`. -/
+theorem algebraicClosureAdjoin_def (S : Set E) :
+    algebraicClosureAdjoin F S = (algebraicClosure (adjoin F S) E).restrictScalars F := (rfl)
+
 /-- The elements of `algebraicClosureAdjoin F S` are those algebraic over `F(S)`. -/
 @[simp]
 theorem mem_algebraicClosureAdjoin_iff {S : Set E} {x : E} :

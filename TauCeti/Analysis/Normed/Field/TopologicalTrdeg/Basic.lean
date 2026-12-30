@@ -156,11 +156,9 @@ theorem _root_.Set.Finite.isTopAlgIndependent_of_dense_of_encard_le
         A.le_topologicalClosure)
   refine Dense.of_closure (hd.mono fun y hy ↦ algebraicRadius_eq_zero_iff.mp ?_)
   have hy' : IsAlgebraic A.topologicalClosure y := hy.tower_top_of_subset hle
-  have hrestrict : A = (algebraicClosure (adjoin K (s \ {x})) L).restrictScalars K :=
-    SetLike.ext fun _ ↦ mem_algebraicClosureAdjoin_iff.trans mem_algebraicClosure_iff.symm
   calc
     algebraicRadius (adjoin K (s \ {x})) y = algebraicRadius A y := by
-      rw [hrestrict]
+      rw [show A = _ from algebraicClosureAdjoin_def K (s \ {x})]
       exact (algebraicRadius_eq_of_isAlgebraic (K := adjoin K (s \ {x})) (t := y)
         (F := algebraicClosure (adjoin K (s \ {x})) L)).symm
     _ = algebraicRadius A.topologicalClosure y := (A.algebraicRadius_topologicalClosure y).symm

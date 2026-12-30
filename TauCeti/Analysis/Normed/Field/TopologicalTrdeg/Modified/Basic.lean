@@ -302,10 +302,8 @@ theorem _root_.AlgHom.modifiedTopologicalTrdeg_le_encard_of_isInducing [Algebra 
   let B := adjoin K s
   -- Keep the B-algebra on the relative closure explicit for the transcendence degree bound.
   let A := (algebraicClosure B L').restrictScalars K
-  have hA : algebraicClosureAdjoin K s = A :=
-    SetLike.ext fun _ ↦ mem_algebraicClosureAdjoin_iff.trans mem_algebraicClosure_iff.symm
   have hclosed := algebraicClosureAdjoin_topologicalClosure K s
-  rw [hA] at hclosed
+  rw [algebraicClosureAdjoin_def] at hclosed
   obtain ⟨hsA, hc, ha⟩ := hclosed
   have hF := hs _ hsA hc ha
   have h : ∀ x, f x ∈ A.topologicalClosure := fun x ↦ hF (AlgHom.mem_fieldRange.mpr ⟨x, rfl⟩)
