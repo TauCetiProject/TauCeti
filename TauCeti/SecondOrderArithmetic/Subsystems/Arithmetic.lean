@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Basic
+import Mathlib.Algebra.Order.Monoid.Canonical.Basic
 
 /-!
 # Elementary arithmetic in models of `RCA₀`
@@ -654,6 +655,18 @@ theorem canonicallyOrderedAdd :
       le_self_add := fun a b => by
         rw [← L2.le_iff, ← L2.add_eq]
         exact le_add_right hB hI a b }
+
+/-- An element strictly below `a + b` either lies below `a` or has the form `a + k` with
+`k < b`. -/
+theorem lt_or_exists_add_of_lt_add {i a b : N} (h : lt i (add a b)) :
+    lt i a ∨ ∃ k, lt k b ∧ i = add a k := by
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  have := canonicallyOrderedAdd hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  have h' : i < a + b := by rwa [← L2.lt_iff, ← L2.add_eq]
+  simpa only [L2.lt_iff, L2.add_eq] using lt_add_iff_lt_left_or_exists_lt.mp h'
 
 end Instances
 
