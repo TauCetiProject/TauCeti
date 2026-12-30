@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
+public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 
 /-!
 # Lower bounds for the distance to a lattice from its Gram–Schmidt vectors
@@ -21,9 +21,7 @@ by lattice basis reduction: for an LLL-reduced basis one may take `ℓ = 2^(-(n-
 The proofs pick the largest index `k ≥ i₀` at which the coefficients of `v - y` do not vanish and
 apply `TauCeti.norm_gramSchmidt_mul_norm_le_norm_sum_smul`, `‖c*ₖ‖ ‖aₖ‖ ≤ ‖∑ᵢ aᵢ cᵢ‖` whenever
 `aᵢ = 0` for all `i > k`, from `TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho`. The
-LLL-type bounds convert the squared estimates with
-`TauCeti.norm_div_sqrt_two_pow_le_norm_gramSchmidt` from
-`TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic`.
+LLL-type bounds take `ℓ = ‖c₀‖ / √2ⁿ`, which is at most `‖c*ᵢ‖` when `‖c₀‖² ≤ 2ⁿ ‖c*ᵢ‖²`.
 
 ## Main results
 
@@ -85,7 +83,7 @@ theorem mul_abs_sub_round_le_norm_sub_sum_smul {c : ι → E} {i₀ : ι} {ℓ :
   rw [hsum]
   rw [← Real.norm_eq_abs] at hd
   exact (mul_le_mul (hℓ k hkmax.1) hd (abs_nonneg _) (norm_nonneg _)).trans
-    (norm_gramSchmidt_mul_norm_le_norm_sum_smul c hk)
+    (norm_gramSchmidt_mul_norm_le_norm_sum_smul c (mem_univ k) fun i _ ↦ hk i)
 
 /-- Let the Gram–Schmidt vectors `c*ᵢ` of `c` with `i ≥ i₀` have length at least `ℓ ≥ 0`, and
 let `y = ∑ i, s i • c i`. Suppose that `‖s i‖ ≤ δ₁` and `‖c i‖ ≤ M` for every `i > i₀`, and that
@@ -116,6 +114,14 @@ theorem mul_sub_card_mul_le_norm_sub_sum_smul {c : ι → E} {i₀ : ι} {ℓ : 
   rw [norm_sub_rev (∑ i, s i • c i)] at htri
   linarith [mul_le_mul_of_nonneg_left hδ₂ hℓ₀]
 
+/-- The real inequality behind the LLL-type bounds: `x² ≤ 2ⁿ y²` with `0 ≤ y` gives
+`x / √2ⁿ ≤ y`. -/
+private theorem div_sqrt_two_pow_le_of_sq_le {n : ℕ} {x y : ℝ} (hy : 0 ≤ y)
+    (h : x ^ 2 ≤ 2 ^ n * y ^ 2) : x / √2 ^ n ≤ y := by
+  rw [div_le_iff₀ (by positivity)]
+  refine le_of_sq_le_sq ?_ (by positivity)
+  rwa [mul_pow, pow_right_comm, Real.sq_sqrt zero_le_two, mul_comm]
+
 /-- Let `c₀, …, cₙ` satisfy `‖c 0‖² ≤ 2ⁿ ‖c*ᵢ‖²` for all `i ≥ i₀`, as for an LLL-reduced basis,
 and let `y = ∑ i, s i • c i` where `s i` is an integer for every `i > i₀`. Then every point `v` of
 the `ℤ`-span of the `c i` satisfies `2⁻ⁿ ‖s i₀‖² ‖c 0‖² ≤ ‖v - y‖²`, where `‖x‖ = |x - round x|`
@@ -127,8 +133,8 @@ theorem norm_sq_mul_abs_sub_round_sq_le_two_pow_mul_norm_sub_sum_smul_sq {n : �
     ‖c 0‖ ^ 2 * |s i₀ - round (s i₀)| ^ 2 ≤ 2 ^ n * ‖v - ∑ i, s i • c i‖ ^ 2 := by
   have h := pow_le_pow_left₀ (by positivity)
     (mul_abs_sub_round_le_norm_sub_sum_smul
-      (fun i hi ↦ norm_div_sqrt_two_pow_le_norm_gramSchmidt (hc i hi)) hs hv) 2
-  rw [mul_pow, div_pow, ← pow_mul, mul_comm n, pow_mul, Real.sq_sqrt zero_le_two,
+      (fun i hi ↦ div_sqrt_two_pow_le_of_sq_le (norm_nonneg _) (hc i hi)) hs hv) 2
+  rw [mul_pow, div_pow, pow_right_comm, Real.sq_sqrt zero_le_two,
     div_mul_eq_mul_div, div_le_iff₀ (by positivity)] at h
   linarith
 
@@ -144,6 +150,7 @@ theorem norm_div_sqrt_two_pow_mul_sub_mul_le_norm_sub_sum_smul {n : ℕ} {c : Fi
     (hv : v ∈ Submodule.span ℤ (Set.range c)) :
     ‖c 0‖ / √2 ^ n * δ₂ - ((n - i₀ : ℕ) : ℝ) * δ₁ * M ≤ ‖v - ∑ i, s i • c i‖ := by
   simpa [filter_lt_eq_Ioi, Fin.card_Ioi] using mul_sub_card_mul_le_norm_sub_sum_smul
-    (by positivity) (fun i hi ↦ norm_div_sqrt_two_pow_le_norm_gramSchmidt (hc i hi)) hδ₁ hδ₂ hM hv
+    (by positivity) (fun i hi ↦ div_sqrt_two_pow_le_of_sq_le (norm_nonneg _) (hc i hi)) hδ₁ hδ₂
+    hM hv
 
 end TauCeti
