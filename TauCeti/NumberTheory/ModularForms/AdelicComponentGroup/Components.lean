@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
 
@@ -79,13 +80,6 @@ abbrev Components (U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) : Type :
 
 variable {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
 
-/-- `SL₂(ℚ)` is contained in `GL₂(ℚ)^+`. -/
-private theorem range_toGL_le_glPos :
-    (SpecialLinearGroup.toGL : SpecialLinearGroup (Fin 2) ℚ →* GL (Fin 2) ℚ).range ≤
-      GLPos (Fin 2) ℚ := by
-  rw [SpecialLinearGroup.range_toGL_eq_ker_det]
-  exact MonoidHom.ker_le_comap _ _
-
 /-- The determinants of the elements of `GL₂(ℚ)^+` are the positive rational ideles. -/
 private theorem map_det_glPos_map_unitEmbedding :
     ((GLPos (Fin 2) ℚ).map GeneralLinearGroup.det).map (unitEmbedding ℤ ℚ) = ideleRatPos := by
@@ -102,7 +96,7 @@ theorem mk_eq_mk_iff_det (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ 
     DoubleCoset.mk glPosRat U g = DoubleCoset.mk glPosRat U h ↔
       (GeneralLinearGroup.det g)⁻¹ * GeneralLinearGroup.det h ∈
         ideleRatPos ⊔ U.map GeneralLinearGroup.det := by
-  rw [glPosRat, doubleCosetMk_eq_mk_iff_det range_toGL_le_glPos hU,
+  rw [glPosRat, doubleCosetMk_eq_mk_iff_det SpecialLinearGroup.range_toGL_le_GLPos hU,
     map_det_glPos_map_unitEmbedding]
 
 /-- **The components are indexed by the ideles modulo `ℚ_{>0} det U`.** For an open subgroup `U` of
@@ -110,7 +104,7 @@ theorem mk_eq_mk_iff_det (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ 
 `𝔸_f^×/ℚ_{>0} det U`. -/
 def componentsEquiv (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) :
     Components U ≃ (FiniteAdeleRing ℤ ℚ)ˣ ⧸ (ideleRatPos ⊔ U.map GeneralLinearGroup.det) :=
-  (doubleCosetEquivDet range_toGL_le_glPos hU).trans
+  (doubleCosetEquivDet SpecialLinearGroup.range_toGL_le_GLPos hU).trans
     (QuotientGroup.quotientMulEquivOfEq (by rw [map_det_glPos_map_unitEmbedding])).toEquiv
 
 /-- The bijection `componentsEquiv` sends the double coset of `g` to the class of `det g`. -/
@@ -120,7 +114,7 @@ theorem componentsEquiv_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing �
     componentsEquiv hU (DoubleCoset.mk glPosRat U g) = (GeneralLinearGroup.det g : _ ⧸ _) :=
   -- `glPosRat` is by definition the image of `GL₂(ℚ)^+` that occurs in `doubleCosetEquivDet`.
   (congrArg (QuotientGroup.quotientMulEquivOfEq (by rw [map_det_glPos_map_unitEmbedding]))
-    (doubleCosetEquivDet_mk range_toGL_le_glPos hU g)).trans
+    (doubleCosetEquivDet_mk SpecialLinearGroup.range_toGL_le_GLPos hU g)).trans
       (QuotientGroup.quotientMulEquivOfEq_mk _ _)
 
 /-- The finite ideles of `ℚ` are `ℚ_{>0} det U` when `det U` contains the everywhere-integral
@@ -147,7 +141,7 @@ theorem exists_glpos_mul_eq (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing �
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     ∃ q ∈ GLPos (Fin 2) ℚ, ∃ u ∈ U,
       GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) q * u = g := by
-  refine exists_mem_map_mul_eq range_toGL_le_glPos hU ?_ g
+  refine exists_mem_map_mul_eq SpecialLinearGroup.range_toGL_le_GLPos hU ?_ g
   rw [map_det_glPos_map_unitEmbedding]
   exact ideleRatPos_sup_map_det_eq_top hdet
 

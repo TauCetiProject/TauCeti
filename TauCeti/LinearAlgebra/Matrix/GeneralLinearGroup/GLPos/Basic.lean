@@ -30,6 +30,7 @@ projectivization `Matrix.GLPos.toPSL` to `PSL(n, ℝ)` lifts the projection of `
 * `Matrix.GLPos.toSL_coe_matrix`: the matrix of `toSL g` is `((det g) ^ (1 / n))⁻¹ • g`.
 * `Matrix.SpecialLinearGroup.coe_toGLPos`: the embeddings of `SL(n, R)` in `GL(n, R)` through
   `GLPos n R` and by `mapGL` agree.
+* `Matrix.SpecialLinearGroup.range_toGL_le_GLPos`: `SL(n, R)` is contained in `GLPos n R`.
 * `Matrix.GLPos.scalar_mem`: in even size, invertible scalar matrices have positive determinant.
 * `Matrix.SpecialLinearGroup.toSL_toGLPos`: a matrix of determinant one is its own rescaling, so
   `toSL` and `toPSL` are onto (`Matrix.GLPos.toSL_surjective`, `Matrix.GLPos.toPSL_surjective`).
@@ -86,6 +87,13 @@ theorem SpecialLinearGroup.coe_toGLPos {R : Type*} [CommRing R] [LinearOrder R]
     ((SpecialLinearGroup.toGLPos s : GLPos n R) : GL n R) = SpecialLinearGroup.mapGL R s := by
   ext i j
   simp
+
+/-- `SL(n, R)`, as a subgroup of `GL(n, R)`, is contained in `GLPos n R`. -/
+theorem SpecialLinearGroup.range_toGL_le_GLPos {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] :
+    (SpecialLinearGroup.toGL : SpecialLinearGroup n R →* GL n R).range ≤ GLPos n R := by
+  rw [SpecialLinearGroup.range_toGL_eq_ker_det]
+  exact MonoidHom.ker_le_comap _ _
 
 /-- In even size, invertible scalar matrices have positive determinant. -/
 theorem GLPos.scalar_mem {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]

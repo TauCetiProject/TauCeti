@@ -30,6 +30,8 @@ overlaps of integral translates of `𝔖`.
 ## Main declarations
 
 * `TauCeti.RealSiegel.adelicDomain`: the set `𝔖 × GLₙ(ℤ̂)` in `GLₙ(𝔸)`.
+* `TauCeti.RealSiegel.mul_mem_adelicDomain_iff`: invariance under right translation by `GLₙ(ℤ̂)`,
+  and by the real matrices that preserve `𝔖`.
 * `TauCeti.RealSiegel.exists_map_mul_mem_adelicDomain`: every orbit of `GLₙ(ℚ)` meets it, if
   `GLₙ(ℝ) = GLₙ(ℤ) · 𝔖`.
 * `TauCeti.RealSiegel.range_map_mul_adelicDomain`: `GLₙ(𝔸) = GLₙ(ℚ) · (𝔖 × GLₙ(ℤ̂))`.
@@ -70,6 +72,21 @@ theorem mem_adelicDomain_iff {x : GL ι (AdeleRing ℤ ℚ)} :
 /-- The set `𝔖 × GLₙ(ℤ̂)` grows with `𝔖`. -/
 theorem adelicDomain_mono : Monotone (adelicDomain (ι := ι)) :=
   fun _ _ h _ hx ↦ ⟨h hx.1, hx.2⟩
+
+/-- **Right invariance under `GLₙ(ℤ̂)`.** Let the finite component of `k` lie in `GLₙ(ℤ̂)`. Then
+right translation by `k` does not change membership of `x` in `𝔖 × GLₙ(ℤ̂)`, if right translation by
+the real component of `k` does not change membership of the real component of `x` in `𝔖`. This holds
+if the real component of `k` is `1`, and for a standard Siegel domain if it is orthogonal
+(`mul_mem_standardDomain_iff`). -/
+theorem mul_mem_adelicDomain_iff {x k : GL ι (AdeleRing ℤ ℚ)}
+    (h𝔖 : GeneralLinearGroup.map AdeleRing.ratRealComponent x *
+        GeneralLinearGroup.map AdeleRing.ratRealComponent k ∈ 𝔖 ↔
+      GeneralLinearGroup.map AdeleRing.ratRealComponent x ∈ 𝔖)
+    (hk : GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing ℚ) (FiniteAdeleRing ℤ ℚ)) k ∈
+      (integralGL ℚ ι).range) :
+    x * k ∈ adelicDomain 𝔖 ↔ x ∈ adelicDomain 𝔖 := by
+  rw [mem_adelicDomain_iff, mem_adelicDomain_iff, map_mul, map_mul, h𝔖,
+    Subgroup.mul_mem_cancel_right _ hk]
 
 /-- Membership of a rational translate in `𝔖 × GLₙ(ℤ̂)`, read off from the two components. -/
 theorem map_algebraMap_mul_mem_adelicDomain_iff {γ : GL ι ℚ} {x : GL ι (AdeleRing ℤ ℚ)} :

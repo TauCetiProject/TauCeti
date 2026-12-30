@@ -175,8 +175,9 @@ theorem doubleCosetEquivClassGroup_mk [Nonempty ι] (g : GL ι (FiniteAdeleRing 
     doubleCosetEquivClassGroup R K ι (DoubleCoset.mk _ _ g) =
       toClassGroup R K (GeneralLinearGroup.det g) := by
   rw [doubleCosetEquivClassGroup, Equiv.trans_apply, DoubleCoset.quotientCongr_apply_mk,
-    Equiv.trans_apply, MulEquiv.refl_apply, doubleCosetEquivDet_mk]
-  exact quotientEquivClassGroup_mk _
+    Equiv.trans_apply, MulEquiv.refl_apply, doubleCosetEquivDet_mk, Equiv.trans_apply]
+  simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, QuotientGroup.quotientMulEquivOfEq_mk,
+    quotientEquivClassGroup_mk]
 
 variable (R K ι)
 
