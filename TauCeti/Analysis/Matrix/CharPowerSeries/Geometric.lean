@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.CharPowerSeries.Diagonal
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.Analysis.Matrix.Normed
-import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
+import TauCeti.RingTheory.QCalculus.Series
+import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 
 /-!
 # Fredholm coefficients of a geometric diagonal
@@ -44,7 +45,7 @@ theorem charPowerSeries_diagonal_pow {q : R}
   rw [charPowerSeries_smul q (summable_principalMinor (norm_diagonal_apply_le _)
     (tendsto_norm_zero.comp hq))]
 
-/-- Successive principal-minor sums of a geometric diagonal obey Euler's recurrence. -/
+/-- Successive Fredholm coefficients of a geometric diagonal obey Euler's recurrence. -/
 theorem charCoeff_diagonal_pow_succ {q : R}
     (hq : Tendsto (q ^ ·) atTop (𝓝 0)) (n : ℕ) :
     (diagonal (q ^ ·)).charCoeff (n + 1) * (1 - q ^ (n + 1)) =
@@ -58,12 +59,12 @@ theorem charCoeff_diagonal_pow_succ {q : R}
 theorem charCoeff_diagonal_pow_mul_qPochhammer {q : R}
     (hq : Tendsto (q ^ ·) atTop (𝓝 0)) (n : ℕ) :
     (diagonal (q ^ ·)).charCoeff n * qPochhammer q q n = (-1) ^ n * q ^ n.choose 2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [qPochhammer_succ, ← pow_succ', mul_left_comm, charCoeff_diagonal_pow_succ hq]
-    rw [Nat.choose_succ_succ, Nat.choose_one_right, pow_add]
-    linear_combination -q ^ n * ih
+  have hu : ∀ i : ℕ, IsUnit (1 - q ^ (i + 1)) :=
+    fun i ↦ (IsTopologicallyNilpotent.pow hq i.succ_ne_zero).isUnit_one_sub
+  have he := (eq_qPochhammerSeries_iff hu).2
+    ⟨charPowerSeries_diagonal_pow hq, constantCoeff_charPowerSeries _⟩
+  rw [← coeff_charPowerSeries, he, coeff_qPochhammerSeries, Nat.choose_two_right]
+  exact Ring.inverse_mul_cancel_right _ _ ((isUnit_qPochhammer_self_iff q n).2 fun i _ ↦ hu i)
 
 /-- The exact Fredholm coefficient of the diagonal `1, q, q², …` over an ultrametric field. -/
 theorem charCoeff_diagonal_pow {K : Type*} [NormedField K] [IsUltrametricDist K]
@@ -73,14 +74,14 @@ theorem charCoeff_diagonal_pow {K : Type*} [NormedField K] [IsUltrametricDist K]
     (charCoeff_diagonal_pow_mul_qPochhammer (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq) n)
 
 /-- The denominator of Euler's formula does not change the norm of the leading minor. -/
-theorem norm_charCoeff_diagonal_pow {K : Type*} [NormedField K] [IsUltrametricDist K]
-    [CompleteSpace K] {q : K} (hq : ‖q‖ < 1) (n : ℕ) :
+theorem norm_charCoeff_diagonal_pow [NormMulClass R] {q : R} (hq : ‖q‖ < 1) (n : ℕ) :
     ‖(diagonal (q ^ ·)).charCoeff n‖ = ‖q‖ ^ n.choose 2 := by
   have hD : ‖qPochhammer q q n‖ = 1 := by
     rw [qPochhammer_self, norm_prod]
     exact Finset.prod_eq_one fun i _ ↦ norm_one_sub_of_norm_lt_one
       (norm_pow_lt_one hq i.succ_ne_zero)
-  rw [charCoeff_diagonal_pow hq, norm_div, hD, div_one, norm_mul]
-  simp [norm_pow]
+  have h := charCoeff_diagonal_pow_mul_qPochhammer
+    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq) n
+  simpa [norm_mul, norm_pow, hD] using congrArg norm h
 
 end Matrix
