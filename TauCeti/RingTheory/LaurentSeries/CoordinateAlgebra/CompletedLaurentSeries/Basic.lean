@@ -51,6 +51,9 @@ The following are in the namespace `TauCeti.LaurentCoordinateAlgebra.CompletedLa
 * `isRingTowerLimit_proj`: the ring is the limit of the tower of the rings `A_N((t))`.
 * `tendsto_coeff_atBot`: the coefficients tend to zero as the exponent tends to `-∞`.
 * `hasSum_coeff_mul`: the coefficients of a product.
+* `coeff_neg_one_derivative`, `coeff_neg_one_mul_derivative`: the residue, that is the coefficient
+  of `t⁻¹`, vanishes on derivatives and satisfies integration by parts.
+* `coeff_iterate_derivative`, `iterate_derivative_ofLaurentSeries_single`: iterated derivatives.
 * `mapCoeff_derivative`, `mapCoeff_comp`: specialisation commutes with the derivatives and is
   natural in the algebra of values.
 * `mapCoeff_eval_universalTuple`: every tuple of Laurent series with bounded poles is a
@@ -276,6 +279,14 @@ theorem coeff_ofLaurentSeries (j : ℤ) (f : k⸨X⸩) :
   LaurentCoordinateAlgebra.ext fun N ↦ by
     rw [proj_coeff, proj_ofLaurentSeries, coeff_mapAlgHom, AlgHom.commutes, Algebra.ofId_apply]
 
+/-- Multiplication by the monomial `c tᵐ` shifts the coefficients and multiplies them by `c`. -/
+@[simp]
+theorem coeff_ofLaurentSeries_single_mul (m j : ℤ) (c : k) (x : ℱ) :
+    coeff j (ofLaurentSeries ι k (single m c) * x) = c • coeff (j - m) x :=
+  LaurentCoordinateAlgebra.ext fun N ↦ by
+    rw [proj_coeff, map_mul, proj_ofLaurentSeries, mapAlgHom_single, coeff_single_mul,
+      Algebra.ofId_apply, ← Algebra.smul_def, map_smul, proj_coeff]
+
 /-! ### The derivative -/
 
 variable (ι k) in
@@ -313,6 +324,50 @@ theorem derivative_ofLaurentSeries (f : k⸨X⸩) :
   ext_proj fun N ↦ by
     rw [proj_derivative, proj_ofLaurentSeries, relativeLaurentSeriesDerivation_mapAlgHom,
       proj_ofLaurentSeries]
+
+/-- The residue of a derivative vanishes. -/
+theorem coeff_neg_one_derivative (x : ℱ) : coeff (-1) (derivative ι k x) = 0 := by
+  simp
+
+/-- **Integration by parts**: the residue of `x y'` is minus the residue of `x' y`. -/
+theorem coeff_neg_one_mul_derivative (x y : ℱ) :
+    coeff (-1) (x * derivative ι k y) = -coeff (-1) (derivative ι k x * y) := by
+  have h := coeff_neg_one_derivative (x * y)
+  rw [Derivation.leibniz, map_add, smul_eq_mul, smul_eq_mul, mul_comm y] at h
+  exact eq_neg_of_add_eq_zero_left h
+
+/-- **The coefficients of an iterated derivative**: the coefficient of `tʲ` in the `n`-th derivative
+of `x` is `(j + 1) ⋯ (j + n)` times the coefficient of `tʲ⁺ⁿ` in `x`. -/
+@[simp]
+theorem coeff_iterate_derivative (n : ℕ) (j : ℤ) (x : ℱ) :
+    coeff j ((derivative ι k)^[n] x) = (ascPochhammer ℤ n).eval (j + 1) • coeff (j + n) x :=
+  LaurentCoordinateAlgebra.ext fun N ↦ by
+    have h : proj N ((derivative ι k)^[n] x) =
+        (LaurentSeries.derivative (Stage ι k N))^[n] (proj N x) :=
+      Function.Semiconj.iterate_right (fun y ↦ by simp) n x
+    rw [proj_coeff, h, LaurentSeries.derivative_iterate_coeff, ← Polynomial.eval_eq_smeval,
+      descPochhammer_eval_eq_ascPochhammer, map_zsmul, proj_coeff]
+    congr 3
+    ring
+
+/-- **The iterated derivatives of the monomials**: the `n`-th derivative of `c tᵐ` is
+`m (m - 1) ⋯ (m - n + 1) c tᵐ⁻ⁿ`. -/
+theorem iterate_derivative_ofLaurentSeries_single (n : ℕ) (m : ℤ) (c : k) :
+    (derivative ι k)^[n] (ofLaurentSeries ι k (single m c)) =
+      (descPochhammer ℤ n).eval m • ofLaurentSeries ι k (single (m - n) c) := by
+  refine ext fun j ↦ ?_
+  rw [coeff_iterate_derivative, map_zsmul, coeff_ofLaurentSeries, coeff_ofLaurentSeries,
+    descPochhammer_eval_eq_ascPochhammer]
+  rcases eq_or_ne j (m - n) with rfl | hj
+  · rw [sub_add_cancel, coeff_single_same, coeff_single_same]
+  · rw [coeff_single_of_ne hj, coeff_single_of_ne (by omega), map_zero, smul_zero, smul_zero]
+
+/-- The coefficients of the product of `x` with the `n`-th derivative of the monomial `c tᵐ`. -/
+theorem coeff_mul_iterate_derivative_single (n : ℕ) (m j : ℤ) (c : k) (x : ℱ) :
+    coeff j (x * (derivative ι k)^[n] (ofLaurentSeries ι k (single m c))) =
+      (descPochhammer ℤ n).eval m • c • coeff (j - m + n) x := by
+  rw [iterate_derivative_ofLaurentSeries_single, mul_smul_comm, map_zsmul, mul_comm,
+    coeff_ofLaurentSeries_single_mul, sub_sub_eq_add_sub, add_sub_right_comm]
 
 /-! ### The universal tuple -/
 
