@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Module.LinearMap.End
-public import Mathlib.Algebra.Module.Projective
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.LinearCombination
@@ -17,7 +17,7 @@ import TauCeti.RingTheory.PowerSeries.Inverse.Smul
 # Hecke transfers from an identity of Hecke polynomials
 
 Let `R` be a commutative ring, `Θ x : V → V'` be `R`-linear maps indexed by `x`, and `T i`, `T' i`
-`R`-linear operators on `V` and `V'`, where `V'` is also a projective module over an infinite
+`R`-linear operators on `V` and `V'`, where `V'` is also a torsion-free module over an infinite
 integral domain `K` with `Algebra R K` (for instance a vector space over an infinite field), whose
 scalars are compatible with those of `R` (`IsScalarTower R K V'`). Let `s, q ∈ R`. Suppose that one
 polynomial `Q` over `R` with a unit constant coefficient satisfies,
@@ -60,7 +60,7 @@ namespace TauCeti
 variable {R K ι : Type*} [CommRing R] [CommRing K] [IsDomain K] [Infinite K] [Algebra R K]
 
 /-- **A Hecke transfer from an identity of Hecke polynomials.** Let `Θ x : V → V'` be `R`-linear
-maps and `T i`, `T' i` operators on `V` and `V'`, where `V'` is also a projective module over an
+maps and `T i`, `T' i` operators on `V` and `V'`, where `V'` is also a torsion-free module over an
 infinite integral domain `K` with `Algebra R K` and `IsScalarTower R K V'`. Suppose that one
 polynomial `Q` over `R` with a unit constant coefficient `u` satisfies, for all `x`, `φ` and
 `U ∈ K`,
@@ -69,7 +69,7 @@ polynomial `Q` over `R` with a unit constant coefficient `u` satisfies, for all 
 Then for `i ≤ n` there are coefficients `c k ∈ R`, independent of `x`, with
 `∑_{k ≤ i} c k • T' k ∘ Θ x = (s ^ i q ^ (i choose 2)) • Θ x ∘ T i`. -/
 theorem exists_sum_heckeTransfer_of_heckePoly_eq {V V' : Type*} [AddCommGroup V] [Module R V]
-    [AddCommGroup V'] [Module R V'] [Module K V'] [Module.Projective K V'] [IsScalarTower R K V']
+    [AddCommGroup V'] [Module R V'] [Module K V'] [Module.IsTorsionFree K V'] [IsScalarTower R K V']
     {n n' i : ℕ}
     {s q : R} (Θ : ι → V →ₗ[R] V') (T : ℕ → Module.End R V) (T' : ℕ → Module.End R V')
     {Q : R[X]} {u : Rˣ} (hQ : Q.coeff 0 = u)
@@ -121,7 +121,7 @@ Suppose that for each `j < N` one polynomial `Q j` over `R` with a unit constant
 `TauCeti.exists_sum_heckeTransfer_eq_pow_smul` holds over `R`. -/
 theorem forall_exists_sum_heckeTransfer_of_heckePoly_eq {V : ℕ → Type*}
     [∀ j, AddCommGroup (V j)] [∀ j, Module R (V j)] [∀ j, Module K (V (j + 1))]
-    [∀ j, Module.Projective K (V (j + 1))] [∀ j, IsScalarTower R K (V (j + 1))]
+    [∀ j, Module.IsTorsionFree K (V (j + 1))] [∀ j, IsScalarTower R K (V (j + 1))]
     {N h r t : ℕ} (p : R) (n : ℕ → ℕ)
     (L : ∀ j, ι → V j →ₗ[R] V (j + 1)) (T : ∀ j, ℕ → Module.End R (V j)) (Q : ℕ → R[X])
     {u : ℕ → Rˣ} (hQ : ∀ j < N, (Q j).coeff 0 = u j) (hr : ∀ j < N, r ≤ n j)
