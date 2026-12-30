@@ -32,6 +32,35 @@ public section
 open MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal
 
+namespace ProbabilityTheory.Kernel.Invariant
+
+variable {s : ℝ} [IsProbabilityMeasure (zipfMeasure s)] {π : Measure ℕ} [SigmaFinite π]
+  [NeZero π]
+
+/-- For a nonzero σ-finite invariant measure of the descending chain, the moment hypothesis of the
+central limit theorem for the visits to `0` holds exactly when `s > 3`. -/
+theorem memLp_two_cycleSum_countdownKernel_zipfMeasure_iff
+    (hπ : (zipfMeasure s).countdownKernel.Invariant π) :
+    MemLp (cycleSum 0 fun z => |({0} : Set ℕ).indicator (1 : ℕ → ℝ) z -
+        ∫ u, ({0} : Set ℕ).indicator (1 : ℕ → ℝ) u ∂π|) 2
+        (markovChainLaw (Measure.dirac 0) (zipfMeasure s).countdownKernel) ↔ 3 < s := by
+  rw [Measure.memLp_cycleSum_abs_indicator_singleton_zero_sub_integral_countdownKernel_iff _ hπ]
+  convert memLp_natCast_zipfMeasure_iff (isProbabilityMeasure_zipfMeasure_iff.1 ‹_›) 2 using 2
+  norm_num
+
+/-- The value of `poissonSolution` for the visits to `0` is square integrable for a nonzero σ-finite
+invariant measure of the descending chain exactly when `s > 4`. It is the first-entrance solution of
+the Poisson equation when the measure is a probability. -/
+theorem memLp_two_poissonSolution_countdownKernel_zipfMeasure_iff
+    (hπ : (zipfMeasure s).countdownKernel.Invariant π) :
+    MemLp ((zipfMeasure s).countdownKernel.poissonSolution π
+      (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) 0) 2 π ↔ 4 < s := by
+  refine (Measure.memLp_poissonSolution_indicator_singleton_zero_countdownKernel_iff _ hπ 2).trans
+    ((memLp_natCast_zipfMeasure_iff (isProbabilityMeasure_zipfMeasure_iff.1 ‹_›) 3).trans ?_)
+  norm_num
+
+end ProbabilityTheory.Kernel.Invariant
+
 namespace TauCeti.Examples.MarkovChain
 
 variable {s : ℝ}
@@ -57,33 +86,6 @@ private theorem exists_invariant_countdownKernel_zipfMeasure (hs : 2 < s) :
   refine ne_of_eq_of_ne (lintegral_congr fun j => ?_) hfin.ne
   rw [Pi.add_apply, ENNReal.ofReal_add j.cast_nonneg zero_le_one]
   simp
-
-section Thresholds
-
-variable [IsProbabilityMeasure (zipfMeasure s)] {π : Measure ℕ} [IsProbabilityMeasure π]
-
-/-- The moment hypothesis of the central limit theorem for the visits to `0` holds exactly when
-`s > 3`. -/
-theorem memLp_two_cycleSum_countdownKernel_zipfMeasure_iff
-    (hπ : (zipfMeasure s).countdownKernel.Invariant π) :
-    MemLp (cycleSum 0 fun z => |({0} : Set ℕ).indicator (1 : ℕ → ℝ) z -
-        ∫ u, ({0} : Set ℕ).indicator (1 : ℕ → ℝ) u ∂π|) 2
-        (markovChainLaw (Measure.dirac 0) (zipfMeasure s).countdownKernel) ↔ 3 < s := by
-  rw [Measure.memLp_cycleSum_abs_indicator_singleton_zero_sub_integral_countdownKernel_iff _ hπ]
-  convert memLp_natCast_zipfMeasure_iff (isProbabilityMeasure_zipfMeasure_iff.1 ‹_›) 2 using 2
-  norm_num
-
-/-- The first-entrance solution of the Poisson equation for the visits to `0` is square integrable
-for the invariant probability exactly when `s > 4`. -/
-theorem memLp_two_poissonSolution_countdownKernel_zipfMeasure_iff
-    (hπ : (zipfMeasure s).countdownKernel.Invariant π) :
-    MemLp ((zipfMeasure s).countdownKernel.poissonSolution π
-      (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) 0) 2 π ↔ 4 < s := by
-  refine (Measure.memLp_poissonSolution_indicator_singleton_zero_countdownKernel_iff _ hπ 2).trans
-    ((memLp_natCast_zipfMeasure_iff (isProbabilityMeasure_zipfMeasure_iff.1 ‹_›) 3).trans ?_)
-  norm_num
-
-end Thresholds
 
 /-- **The vanishing criterion for the regenerative variance needs its moment hypothesis.** For the
 descending chain with jump probabilities `j⁻³ / ζ(3)` and the indicator `f` of `0`, which is
@@ -126,7 +128,7 @@ example : ∃ (κ : Kernel ℕ ℕ) (_ : IsMarkovKernel κ) (π : Measure ℕ) (
   obtain ⟨π, hπ, hinv⟩ := exists_invariant_countdownKernel_zipfMeasure (s := 4) (by norm_num)
   exact ⟨(zipfMeasure 4).countdownKernel, inferInstance, π, ({0} : Set ℕ).indicator 1,
     isIrreducible_countdownKernel_zipfMeasure hs, hπ, hinv,
-    (memLp_two_cycleSum_countdownKernel_zipfMeasure_iff hinv).2 (by norm_num),
-    fun h => lt_irrefl _ ((memLp_two_poissonSolution_countdownKernel_zipfMeasure_iff hinv).1 h)⟩
+    hinv.memLp_two_cycleSum_countdownKernel_zipfMeasure_iff.2 (by norm_num),
+    fun h => lt_irrefl _ (hinv.memLp_two_poissonSolution_countdownKernel_zipfMeasure_iff.1 h)⟩
 
 end TauCeti.Examples.MarkovChain

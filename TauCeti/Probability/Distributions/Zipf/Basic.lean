@@ -131,6 +131,7 @@ theorem isProbabilityMeasure_zipfMeasure (hs : 1 < s) : IsProbabilityMeasure (zi
   exact HasSum.isProbabilityMeasure_sum_dirac (zipfWeightReal_nonneg hs) (hasSum_zipfWeightReal hs)
 
 /-- The Zipf measure is a probability measure exactly for `s > 1`. -/
+@[simp]
 theorem isProbabilityMeasure_zipfMeasure_iff : IsProbabilityMeasure (zipfMeasure s) ↔ 1 < s := by
   refine ⟨fun h => ?_, isProbabilityMeasure_zipfMeasure⟩
   by_contra hs

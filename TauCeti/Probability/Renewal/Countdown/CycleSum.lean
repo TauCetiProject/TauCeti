@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.EntranceSum
 public import TauCeti.Probability.Renewal.Countdown.Returns
 import Mathlib.Probability.IdentDistrib
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Entrance and cycle sums of the countdown chain
@@ -52,16 +53,12 @@ variable {M : Type*} [AddCommMonoid M]
 private theorem sum_range_apply_add_of_countdown {ω : ℕ → ℕ} {m : ℕ}
     (hω : ∀ k ≤ ω m, ω (m + k) = ω m - k) (h : ℕ → M) :
     ∑ k ∈ range (ω m), h (ω (m + k)) = ∑ k ∈ range (ω m), h (k + 1) := by
-  rw [← sum_range_reflect]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hk := mem_range.1 hk
-  rw [hω _ (by omega)]
-  congr 1
-  omega
+  rw [Finset.sum_congr rfl fun k hk => congrArg h (hω k (mem_range.1 hk).le)]
+  simpa only [zero_add] using Finset.sum_range_add_sub_eq h 0 (ω m)
 
-/-- Along almost every path of the countdown chain, from any s-finite initial law, the sum of `h`
+/-- Along almost every path of the countdown chain, for every initial measure, the sum of `h`
 before the first entrance to zero is `h 1 + ⋯ + h (X 0)`. -/
-theorem ae_entranceSum_zero_countdownKernel (ν : Measure ℕ) [SFinite ν] (h : ℕ → M) :
+theorem ae_entranceSum_zero_countdownKernel (ν : Measure ℕ) (h : ℕ → M) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel,
       entranceSum 0 h ω = ∑ k ∈ range (ω 0), h (k + 1) := by
   filter_upwards [μ.ae_hittingAfter_countdownKernel ν 0,
@@ -70,9 +67,9 @@ theorem ae_entranceSum_zero_countdownKernel (ν : Measure ℕ) [SFinite ν] (h :
   rw [entranceSum_of_hittingAfter_eq hT, ← sum_range_apply_add_of_countdown (hω 0)]
   simp only [zero_add]
 
-/-- Along almost every path of the countdown chain, from any s-finite initial law, the sum of `h`
+/-- Along almost every path of the countdown chain, for every initial measure, the sum of `h`
 before the first positive time at zero is `h (X 0) + (h 1 + ⋯ + h (X 1))`. -/
-theorem ae_cycleSum_zero_countdownKernel (ν : Measure ℕ) [SFinite ν] (h : ℕ → M) :
+theorem ae_cycleSum_zero_countdownKernel (ν : Measure ℕ) (h : ℕ → M) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel,
       cycleSum 0 h ω = h (ω 0) + ∑ k ∈ range (ω 1), h (k + 1) := by
   filter_upwards [μ.ae_hittingAfter_countdownKernel ν 1,

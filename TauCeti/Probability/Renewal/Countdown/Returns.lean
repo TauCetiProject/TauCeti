@@ -42,7 +42,7 @@ namespace MeasureTheory.Measure
 
 variable (μ : Measure ℕ) [IsProbabilityMeasure μ]
 
-private theorem ae_countdown_step (ν : Measure ℕ) [SFinite ν] :
+private theorem ae_countdown_step (ν : Measure ℕ) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel,
       ∀ n, ω n ≠ 0 → ω (n + 1) = ω n - 1 := by
   apply ae_all_iff.2
@@ -57,8 +57,8 @@ private theorem ae_countdown_step (ν : Measure ℕ) [SFinite ν] :
   cases j <;> simp
 
 /-- Almost every path of the countdown chain counts down deterministically from its state at any
-time `m`: `X (m + k) = X m - k` for every `k ≤ X m`. This allows any s-finite initial law. -/
-theorem ae_forall_apply_add_countdownKernel (ν : Measure ℕ) [SFinite ν] :
+time `m`: `X (m + k) = X m - k` for every `k ≤ X m`. This holds for every initial measure. -/
+theorem ae_forall_apply_add_countdownKernel (ν : Measure ℕ) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel, ∀ m k, k ≤ ω m → ω (m + k) = ω m - k := by
   filter_upwards [ae_countdown_step μ ν] with ω hω m k
   induction k with
@@ -71,9 +71,8 @@ theorem ae_forall_apply_add_countdownKernel (ν : Measure ℕ) [SFinite ν] :
     omega
 
 /-- The first zero at or after any deterministic time is reached by counting down from the
-state at that time. This includes entrance at time zero and allows any s-finite initial
-law. -/
-theorem ae_hittingAfter_countdownKernel (ν : Measure ℕ) [SFinite ν] (m : ℕ) :
+state at that time. This includes entrance at time zero and holds for every initial measure. -/
+theorem ae_hittingAfter_countdownKernel (ν : Measure ℕ) (m : ℕ) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel,
       Function.hittingAfter ω {0} m = ((m + ω m : ℕ) : WithTop ℕ) := by
   filter_upwards [μ.ae_forall_apply_add_countdownKernel ν] with ω hω

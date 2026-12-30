@@ -17,9 +17,7 @@ import Mathlib.Tactic.Ring
 # Products and sums of indicator functions
 
 A finite product of `{0, 1}`-valued indicators has absolute value at most one
-(`Finset.abs_prod_indicator_le_one`). A sum over `s` of a function of the indicator of a point
-`a ∈ s` takes one value at `a` and another at the remaining `#s - 1` points
-(`Finset.sum_apply_indicator_singleton`).
+(`Finset.abs_prod_indicator_le_one`).
 
 Layer-cake step functions: for `g : β → ℝ` and a step `h > 0`, the step function
 `a + ∑_{j < k} h 1{a + (j + 1) h ≤ g x}` of the superlevel sets of `g` at the levels
@@ -41,17 +39,6 @@ theorem abs_prod_indicator_le_one {ι β : Type*} (s : Finset ι) (f : ι → β
   rw [abs_of_nonneg h0]
   exact Finset.prod_le_one₀ (fun i _ => Set.indicator_apply_nonneg fun _ => zero_le_one)
     fun i _ => Set.indicator_apply_le' (fun _ => le_rfl) fun _ => zero_le_one
-
-/-- The sum over `s` of a function `g` of the indicator `f 1_{a}` of a point `a ∈ s` is `g (f a)`
-plus `#s - 1` copies of `g 0`. -/
-theorem sum_apply_indicator_singleton {ι N M : Type*} [Zero N] [AddCommMonoid M] {s : Finset ι}
-    {a : ι} (ha : a ∈ s) (f : ι → N) (g : N → M) :
-    ∑ i ∈ s, g (({a} : Set ι).indicator f i) = g (f a) + (#s - 1) • g 0 := by
-  classical
-  rw [← add_sum_erase s _ ha, Set.indicator_of_mem (Set.mem_singleton a), ← card_erase_of_mem ha,
-    ← sum_const]
-  exact congrArg _ (sum_congr rfl fun i hi => by
-    rw [Set.indicator_of_notMem (by simpa using ne_of_mem_erase hi)])
 
 end Finset
 
