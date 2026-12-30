@@ -156,7 +156,7 @@ protected theorem nonempty : Nonempty (FreeLoopDGMorseSystem hr k γ₀) := by
   have hr₀ : 0 < r := by simpa using (hr γ₀.basepoint).zero_mem
   obtain ⟨c, hc, hcr, h⟩ := exists_forall_exists_dgMorseRegionDatum_freeLoopRegion hr k γ₀
     (a := 0) (b := r ^ 2 / 2) (by positivity) (by linarith)
-  choose D hreg hlt using h
+  choose D hreg hlt _ using h
   have hS : ∀ γ ∈ pathComponent γ₀, pathComponent γ ⊆ pathComponent γ₀ :=
     fun γ hγ ↦ (pathComponent_congr hγ).subset
   have hT (n : ℕ) : Nonempty ((D n).DirectMapDatum (D (n + 1))
