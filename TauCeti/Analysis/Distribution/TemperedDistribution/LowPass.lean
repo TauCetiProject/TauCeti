@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
@@ -38,9 +39,8 @@ This is used for products `S_{m+1} f · v` in which the spectrum of `v` touches 
 `2^m φ.rOut`. The low frequencies of such a product only see the part `g`, and hence are small.
 
 The corresponding decomposition of the symbol is
-`SchwartzMap.exists_eq_add_seminorm_le_of_support_subset`, whose remainder is an iterated
-difference of dilates. The `L¹` norm of the kernel of a symbol is bounded by finitely many Schwartz
-seminorms of the symbol, and does not change under dilation.
+`SchwartzMap.exists_eq_add_integral_norm_fourierInv_le_of_support_subset`; the `L¹` norm of the
+kernel of a symbol does not change under dilation.
 -/
 
 public section
@@ -48,43 +48,10 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Distribution FourierTransform
-open scoped ENNReal SchwartzMap
+open scoped ENNReal Pointwise SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- **Shrinking the support of a symbol up to a kernel of small `L¹` norm.** Let `σ` be a Schwartz
-function supported in the closed ball of radius `R`, and let `M` be a natural number. For
-`0 < t ≤ 1 / 2` there is a decomposition `σ = g + h` in which `h` is supported in the ball of radius
-`R / (1 + t)` and the kernel `𝓕⁻ g` has `L¹` norm at most `C t ^ M`, with `C` independent of `t`. -/
-theorem SchwartzMap.exists_eq_add_integral_norm_fourierInv_le_of_support_subset (σ : 𝓢(E, ℂ))
-    {R : ℝ} (hσ : Function.support σ ⊆ closedBall 0 R) (M : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∃ g h : 𝓢(E, ℂ), σ = g + h ∧
-      ∫ x, ‖𝓕⁻ (g : E → ℂ) x‖ ≤ C * t ^ M ∧ Function.support h ⊆ closedBall 0 (R / (1 + t)) := by
-  -- The `L¹` norm of the kernel is a continuous seminorm on Schwartz space.
-  let q : Seminorm ℝ 𝓢(E, ℂ) := (normSeminorm ℝ (Lp ℂ 1 (volume : Measure E))).comp
-    ((toLpCLM ℝ ℂ 1 volume).comp (fourierInvCLM ℝ 𝓢(E, ℂ))).toLinearMap
-  have hq : Continuous q :=
-    continuous_norm.comp ((toLpCLM ℝ ℂ 1 volume).comp (fourierInvCLM ℝ 𝓢(E, ℂ))).continuous
-  have hqv (g : 𝓢(E, ℂ)) : q g = ∫ x, ‖𝓕⁻ (g : E → ℂ) x‖ := by
-    change ‖(𝓕⁻ g).toLp 1 volume‖ = _
-    rw [L1.norm_eq_integral_norm, ← SchwartzMap.fourierInv_coe]
-    refine integral_congr_ae ?_
-    filter_upwards [(𝓕⁻ g).coeFn_toLp one_ne_zero] with x hx
-    rw [hx]
-  obtain ⟨s, K, -, hK⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℝ E ℂ) q hq
-  obtain ⟨C, hC, h⟩ := σ.exists_eq_add_seminorm_le_of_support_subset hσ M
-  refine ⟨K * ∑ i ∈ s, C i.1 i.2, mul_nonneg K.coe_nonneg (Finset.sum_nonneg fun i _ ↦ hC _ _),
-    fun t ht ht' ↦ ?_⟩
-  obtain ⟨g, h, hgh, hg, hh⟩ := h t ht ht'
-  refine ⟨g, h, hgh, ?_, hh⟩
-  rw [← hqv, mul_assoc]
-  refine (hK g).trans ?_
-  rw [_root_.smul_apply, NNReal.smul_def, smul_eq_mul]
-  refine mul_le_mul_of_nonneg_left (Seminorm.finset_sup_apply_le
-    (mul_nonneg (Finset.sum_nonneg fun i _ ↦ hC _ _) (by positivity)) fun i hi ↦ ?_) K.coe_nonneg
-  exact (hg i.1 i.2).trans (mul_le_mul_of_nonneg_right
-    (Finset.single_le_sum (f := fun i ↦ C i.1 i.2) (fun i _ ↦ hC _ _) hi) (by positivity))
 
 namespace TemperedDistribution
 
@@ -100,12 +67,10 @@ theorem littlewoodPaleyLowPass_succ_littlewoodPaleyLowPass (φ : ContDiffBump (0
   have hm : (2 : ℝ) ^ m ≠ 0 := by positivity
   rw [← φ.coe_lowPassSchwartz hm]
   refine fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset φ (by positivity)
-    (φ.lowPassSchwartz hm).hasTemperateGrowth (fun ξ hξ ↦ ?_) u
-  rw [Function.mem_support, φ.lowPassSchwartz_apply, Complex.ofReal_ne_zero,
-    ← Function.mem_support, φ.support_eq, mem_ball_zero_iff, norm_smul, norm_inv, norm_pow,
-    Real.norm_ofNat, inv_mul_lt_iff₀ (by positivity)] at hξ
-  rw [mem_closedBall_zero_iff, pow_add, mul_assoc]
-  exact hξ.le.trans (by gcongr)
+    (φ.lowPassSchwartz hm).hasTemperateGrowth
+      ((φ.support_lowPassSchwartz_subset hm).trans (closedBall_subset_closedBall ?_)) u
+  rw [abs_of_pos (by positivity), pow_add, mul_assoc]
+  gcongr
 
 variable [CompleteSpace F]
 
@@ -123,10 +88,7 @@ theorem exists_littlewoodPaleyLowPass_succ_eq_add_and_norm_le (φ : ContDiffBump
           IsVanishingOn (𝓕 (h : 𝓢'(E, F)) : 𝓢'(E, F))
             (closedBall 0 (2 ^ m * (φ.rOut / (1 + t))))ᶜ := by
   have hφ : Function.support (φ.lowPassSchwartz one_ne_zero) ⊆ closedBall 0 φ.rOut := by
-    intro ξ hξ
-    rw [Function.mem_support, φ.lowPassSchwartz_apply, inv_one, one_smul,
-      Complex.ofReal_ne_zero, ← Function.mem_support, φ.support_eq] at hξ
-    exact ball_subset_closedBall hξ
+    simpa using φ.support_lowPassSchwartz_subset one_ne_zero
   obtain ⟨C, hC, hsplit⟩ :=
     (φ.lowPassSchwartz one_ne_zero).exists_eq_add_integral_norm_fourierInv_le_of_support_subset hφ M
   refine ⟨C, hC, fun {p} _ m f t ht ht' ↦ ?_⟩
@@ -145,12 +107,12 @@ theorem exists_littlewoodPaleyLowPass_succ_eq_add_and_norm_le (φ : ContDiffBump
       add_apply, hg, hh, Lp.toTemperedDistribution_add]
   · rw [SchwartzMap.coe_dilate, TauCeti.integral_norm_fourierInv_comp_smul _ hm] at hgn
     exact hgn.trans (by gcongr)
-  · rw [← hh]
+  · have hτm : Function.support (τ.dilate hm) ⊆ closedBall 0 (2 ^ m * (φ.rOut / (1 + t))) := by
+      rw [SchwartzMap.support_dilate, inv_inv]
+      refine (Set.smul_set_mono hτ).trans_eq ?_
+      rw [smul_closedBall' (by positivity), smul_zero, norm_pow, Real.norm_ofNat]
+    rw [← hh]
     refine isVanishingOn_fourier_fourierMultiplierCLM (fun ξ hξ ↦ ?_) _
-    by_contra hne
-    rw [SchwartzMap.dilate_apply] at hne
-    have := mem_closedBall_zero_iff.1 (hτ hne)
-    rw [norm_smul, norm_inv, norm_pow, Real.norm_ofNat, inv_mul_le_iff₀ (by positivity)] at this
-    exact hξ (mem_closedBall_zero_iff.2 this)
+    exact Function.notMem_support.1 fun h ↦ hξ (hτm h)
 
 end TemperedDistribution

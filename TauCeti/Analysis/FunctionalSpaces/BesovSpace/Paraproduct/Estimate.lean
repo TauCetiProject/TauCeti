@@ -19,9 +19,9 @@ import TauCeti.MeasureTheory.Function.Holder
 
 For a bump function `φ` and gap `N : ℕ` with `φ.rOut ≤ 2 ^ N * φ.rIn`, the Littlewood–Paley blocks
 of the products `S_{j - N} u · Δⱼ v` and `Δⱼ u · S_{j - N} v` decay rapidly away from the index `j`
-(`TauCeti.BesovSpace.exists_norm_littlewoodPaleyBlock_lowPass_smul_block_le` and
-`TauCeti.BesovSpace.exists_norm_littlewoodPaleyBlock_block_smul_lowPass_le`). Reconstructing Besov
-norms from almost diagonal series
+(`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le` and
+`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_block_smul_lowPass_eq_and_norm_le`).
+Reconstructing Besov norms from almost diagonal series
 (`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le`) yields
 Bahouri–Chemin–Danchin, Theorem 2.82. The condition includes the customary choice `N = 1`,
 `φ.rOut = 2 * φ.rIn`, for which the products `S_{j - 1} u · Δⱼ v` are not spectrally supported in
@@ -93,7 +93,7 @@ private theorem exists_hasSum_lowPass_smul_block_and_norm_le (hN : φ.rOut ≤ 2
         HasSum (fun j ↦ ((u.lowPass (j - N) • v.block j : Lp F r (volume : Measure E)) :
           𝓢'(E, F))) y.toDistr ∧ ‖y‖ ≤ C * ‖w‖ := by
   obtain ⟨C, hC, hdecay⟩ :=
-    exists_norm_littlewoodPaleyBlock_lowPass_smul_block_le (F := F) hN (⌊|s|⌋₊ + 1)
+    exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le (F := F) hN (⌊|s|⌋₊ + 1)
   exact ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity), fun u v w hw ↦
     exists_hasSum_of_norm_littlewoodPaleyBlock_le hC s _ (hdecay u v) w hw⟩
 
@@ -109,7 +109,7 @@ private theorem exists_hasSum_block_smul_lowPass_and_norm_le (hN : φ.rOut ≤ 2
         HasSum (fun j ↦ ((u.block j • v.lowPass (j - N) : Lp F r (volume : Measure E)) :
           𝓢'(E, F))) y.toDistr ∧ ‖y‖ ≤ C * ‖w‖ := by
   obtain ⟨C, hC, hdecay⟩ :=
-    exists_norm_littlewoodPaleyBlock_block_smul_lowPass_le (F := F) hN (⌊|s|⌋₊ + 1)
+    exists_littlewoodPaleyBlock_block_smul_lowPass_eq_and_norm_le (F := F) hN (⌊|s|⌋₊ + 1)
   exact ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity), fun u v w hw ↦
     exists_hasSum_of_norm_littlewoodPaleyBlock_le hC s _ (hdecay u v) w hw⟩
 
@@ -167,7 +167,7 @@ private theorem exists_hasSum_block_smul_lowPass_and_norm_le_of_toDistr_eq (α :
   refine ⟨C * A, by positivity, fun {p₁ p₂ r q} _ _ _ _ _ u {β q₂} v g hg ↦ ?_⟩
   obtain ⟨w, hw, hwn⟩ := hCw (r := r) u v ((A * ‖g‖) • u.weightedBlockNorms) fun j ↦ by
     rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, weightedBlockNorms_apply, ← mul_assoc,
-      mul_comm]
+      mul_comm (A * ‖g‖)]
     gcongr
     exact norm_lowPass_le_of_toDistr_eq v hg _
   refine ⟨w, hw, hwn.trans_eq ?_⟩

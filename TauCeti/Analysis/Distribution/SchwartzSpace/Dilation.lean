@@ -268,27 +268,20 @@ private theorem exists_seminorm_iterate_sub_dilate_le (f : 𝓢(E, F)) (M k n : 
   | succ M ih =>
     obtain ⟨C₀, hC₀, h₀⟩ := ih k n
     obtain ⟨C₁, hC₁, h₁⟩ := ih (k + 1) (n + 1)
-    refine ⟨2 ^ k * 3 ^ n * C₀ + 2 ^ (k + 1) * C₁, by positivity, fun t ht ht' hc ↦ ?_⟩
+    refine ⟨2 ^ k * (n * 2 ^ (n - 1)) * C₀ + 2 ^ (k + 1) * C₁, by positivity, fun t ht ht' hc ↦ ?_⟩
     set g := (fun g : 𝓢(E, F) ↦ g - g.dilate hc)^[M] f
-    have hpow : |(1 + t) ^ n - 1| ≤ 3 ^ n * t := by
-      rw [abs_of_nonneg (sub_nonneg.2 (one_le_pow₀ (by linarith))), sub_le_iff_le_add']
-      clear * - ht ht'
-      induction n with
-      | zero => simpa using ht.le
-      | succ n ih =>
-        have h3 : (1 : ℝ) ≤ 3 ^ n := one_le_pow₀ (by norm_num)
-        calc (1 + t) ^ (n + 1) = (1 + t) ^ n * (1 + t) := pow_succ _ _
-          _ ≤ (1 + 3 ^ n * t) * (1 + t) := by gcongr
-          _ ≤ 1 + 3 ^ (n + 1) * t := by
-            rw [pow_succ]
-            nlinarith [mul_nonneg (mul_nonneg (zero_le_one.trans h3) ht.le) (sub_nonneg.2 ht')]
     have ht1 : |1 + t - 1| = t := by rw [add_sub_cancel_left, abs_of_pos ht]
+    have hpow : |(1 + t) ^ n - 1| ≤ t * n * 2 ^ (n - 1) := by
+      have h := abs_pow_sub_pow_le (a := 1 + t) (b := 1) (n := n)
+      rw [one_pow, ht1, abs_one] at h
+      have h2 : max |1 + t| 1 ≤ 2 := max_le (abs_le.2 ⟨by linarith, by linarith⟩) one_le_two
+      exact h.trans (by gcongr)
     rw [Function.iterate_succ_apply', map_sub_rev]
     calc SchwartzMap.seminorm ℝ k n (g.dilate hc - g)
         ≤ 2 ^ k * |(1 + t) ^ n - 1| * SchwartzMap.seminorm ℝ k n g +
           2 ^ (k + 1) * |1 + t - 1| * SchwartzMap.seminorm ℝ (k + 1) (n + 1) g :=
           g.seminorm_dilate_sub_le k n hc (by rwa [ht1])
-      _ ≤ 2 ^ k * (3 ^ n * t) * (C₀ * t ^ M) + 2 ^ (k + 1) * t * (C₁ * t ^ M) := by
+      _ ≤ 2 ^ k * (t * n * 2 ^ (n - 1)) * (C₀ * t ^ M) + 2 ^ (k + 1) * t * (C₁ * t ^ M) := by
           rw [ht1]
           gcongr
           exacts [h₀ t ht ht' hc, h₁ t ht ht' hc]
