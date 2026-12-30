@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Enumerative.DyckWord
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.List.ChainOfFn
 import TauCeti.Combinatorics.Enumerative.Composition
+import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Order.SuccPred.IntermediateValue
 
 /-!
@@ -690,12 +691,8 @@ theorem mem_areaCells {c : Fin n × Fin n} :
 @[simp↓]
 theorem card_filter_mem_areaCells (j : Fin n) :
     #{i | (i, j) ∈ a.areaCells} = a j := by
-  have h := a.apply_add_coarea j
-  let l : Fin n := ⟨a.coarea j, by omega⟩
-  have he : ({i : Fin n | a.coarea j ≤ i.val ∧ i < j} : Finset (Fin n)) = Ico l j := by
-    simpa only [Fin.le_def, l] using Finset.filter_le_lt_eq_Ico l j
-  simp only [mem_areaCells, he, Fin.card_Ico, l]
-  omega
+  simp only [mem_areaCells, Fin.lt_def, Fin.card_filter_le_val_lt, min_eq_right j.isLt.le,
+    coarea_def, Nat.sub_sub_self (a.apply_le j)]
 
 @[simp]
 theorem card_areaCells : #a.areaCells = a.area := by
