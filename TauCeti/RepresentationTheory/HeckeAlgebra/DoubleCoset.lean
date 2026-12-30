@@ -31,6 +31,9 @@ characteristic-zero semiring `A`, its support is therefore the union of the left
 `m ≠ 0` equals the `m`-fold pointwise product `(K g K) ^ m`
 (`Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_eq_doubleCoset_pow`).
 
+The quadratic relation below computes the two coefficients for the double coset of a simple
+reflection once its inversion, disjointness and square conditions are known.
+
 ## Main definitions
 
 * `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset`: the indicator function of a double coset
@@ -45,6 +48,9 @@ characteristic-zero semiring `A`, its support is therefore the union of the left
 * `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset`,
   `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset`: the support of `1_{K g K}` is
   contained in `K g K`, and equals `K g K` when `A` is nontrivial.
+* `Subgroup.HeckeFunctionAlgebra.sq_indicatorDoubleCoset`: for an inversion-stable double coset
+  `D = K g K` disjoint from `K` with `D² ⊆ K ∪ D`, the indicator satisfies
+  `T² = (q - 1) • T + q • 1`, where `q` is the finite number of left cosets in `D`.
 * `Subgroup.HeckeFunctionAlgebra.pow_indicatorDoubleCoset_apply_of_isCosetSystem`: exact formula
   for `(1_{K g K}) ^ m` at `x : G` via a coset system of `K g K / K`.
 * `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_of_isCosetSystem`,
@@ -52,6 +58,10 @@ characteristic-zero semiring `A`, its support is therefore the union of the left
   of `(1_{K g K}) ^ m` over a characteristic-zero commutative semiring.
 
 ## References
+
+For the simple reflection case of the quadratic relation, see N. Iwahori and H. Matsumoto,
+*On some Bruhat decomposition and the structure of the Hecke rings of p-adic Chevalley groups*,
+Publ. Math. IHÉS 25 (1965), §3.
 
 The statements on the support of powers of double coset indicators follow grh-lean
 (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic PBC),
@@ -146,6 +156,72 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
   have hmem : b c * k ∈ doubleCoset g (K : Set G) K :=
     (mul_mem_doubleCoset_iff_right hk).mpr (hb.mem_doubleCoset c)
   simp [coe_indicatorDoubleCoset, hbk, hmem, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
+
+/-- For a finite coset system whose inverse representatives belong to the double coset
+`D = K g K`, assume `D` is disjoint from `K` and `D² ⊆ K ∪ D`. At any `x ∈ D`, the sum
+of the indicator on the inverse translates of `x` counts all left cosets except `x K`. -/
+private theorem sum_indicatorDoubleCoset_inv_mul_of_mem {A : Type*} [AddCommMonoid A] [One A]
+    {g : G} {ι : Type*} [Fintype ι] {b : ι → G} (hb : IsCosetSystem K K g b)
+    (hinv : ∀ i, (b i)⁻¹ ∈ doubleCoset g K K)
+    (hdisj : Disjoint (doubleCoset g K K) (K : Set G))
+    (hmul : doubleCoset g K K * doubleCoset g K K ⊆ (K : Set G) ∪ doubleCoset g K K)
+    {x : G} (hx : x ∈ doubleCoset g K K) :
+    ∑ i, (doubleCoset g K K).indicator (1 : G → A) ((b i)⁻¹ * x) =
+      (Fintype.card ι - 1) • (1 : A) := by
+  classical
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hb.doubleCoset_subset_iUnion hx)
+  have hiK := (mem_leftCoset_iff _).mp hi
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
+    Set.indicator_of_notMem (Set.disjoint_right.mp hdisj hiK), zero_add]
+  rw [← Finset.card_univ, ← Finset.card_erase_of_mem (Finset.mem_univ i)]
+  refine Finset.sum_eq_card_nsmul fun j hj ↦ ?_
+  have hnot : (b j)⁻¹ * x ∉ K := fun hjK ↦ Finset.ne_of_mem_erase hj
+    (hb.injective ((QuotientGroup.eq.mpr hjK).trans (QuotientGroup.eq.mpr hiK).symm))
+  rw [Set.indicator_of_mem ((hmul (Set.mul_mem_mul (hinv j) hx)).resolve_left hnot),
+    Pi.one_apply]
+
+/-- **Quadratic relation for a double coset indicator.** Suppose `D = K g K` is a finite
+union of left cosets of `K`, is stable under inversion, is disjoint from `K` and satisfies
+`D² ⊆ K ∪ D`. For `q = [K : K ∩ g K g⁻¹]`, its indicator `T` over a commutative semiring
+satisfies `T² = (q - 1) • T + q • 1`. -/
+theorem sq_indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring A] (g : G)
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K]
+    (hinv : (doubleCoset g K K)⁻¹ = doubleCoset g K K)
+    (hdisj : Disjoint (doubleCoset g K K) (K : Set G))
+    (hsq : doubleCoset g K K ^ 2 ⊆ (K : Set G) ∪ doubleCoset g K K) :
+    indicatorDoubleCoset K A g ^ 2 =
+      ((ConjAct.toConjAct g • K).relIndex K - 1) • indicatorDoubleCoset K A g +
+      (ConjAct.toConjAct g • K).relIndex K • (1 : K.HeckeFunctionAlgebra A) := by
+  classical
+  let b := fun i : DecompQuotient K K g ↦ (i.out : G) * g
+  have hb : IsCosetSystem K K g b := isCosetSystem_out_mul K K g
+  have : Finite (DecompQuotient K K g) := hb.finite_of_isFiniteRelIndex
+  let : Fintype (DecompQuotient K K g) := Fintype.ofFinite _
+  have hbinv (i) : (b i)⁻¹ ∈ doubleCoset g K K := by
+    rw [← Set.mem_inv, hinv]
+    exact hb.mem_doubleCoset i
+  rw [sq] at hsq ⊢
+  -- Evaluate the same coset sum on the double coset, on the subgroup and off their union.
+  ext x
+  rw [indicatorDoubleCoset_mul_apply_of_isCosetSystem hb, finsum_eq_sum_of_fintype,
+    ← hb.natCard_eq_relIndex, Nat.card_eq_fintype_card]
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+    coe_indicatorDoubleCoset, coe_one]
+  by_cases hx : x ∈ doubleCoset g K K
+  · rw [Set.indicator_of_mem hx, Set.indicator_of_notMem (Set.disjoint_left.mp hdisj hx),
+      smul_zero, add_zero, Pi.one_apply]
+    exact sum_indicatorDoubleCoset_inv_mul_of_mem hb hbinv hdisj hsq hx
+  rw [Set.indicator_of_notMem hx, smul_zero, zero_add, ← Finset.card_univ]
+  refine Finset.sum_eq_card_nsmul fun i _ ↦ ?_
+  by_cases hk : x ∈ K
+  · rw [Set.indicator_of_mem (mul_mem_doubleCoset_of_mem_right (hbinv i) hk),
+      Set.indicator_of_mem hk, Pi.one_apply, Pi.one_apply]
+  have h : (b i)⁻¹ * x ∉ doubleCoset g K K := by
+    intro hi
+    have hu := hsq (Set.mul_mem_mul (hb.mem_doubleCoset i) hi)
+    rw [mul_inv_cancel_left] at hu
+    exact hx (hu.resolve_left hk)
+  rw [Set.indicator_of_notMem h, Set.indicator_of_notMem hk]
 
 /-- **Exact value of powers of a double coset indicator**: for a coset system `b : κ → G` of
 `K g K / K`, `(1_{K g K}) ^ m` at `x : G` is the natural-number cast of the number of tuples
