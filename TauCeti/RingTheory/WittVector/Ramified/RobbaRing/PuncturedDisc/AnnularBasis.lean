@@ -45,13 +45,13 @@ Frobenius modules by Kedlaya and Liu.
 
 Write `F = G Δ` and `ψ(U) = Δ⁻¹ φ(U) Δ`. The equation is `F ψ(U) = ρ(U) (1 + π Y)`, and it is solved
 by successive approximation (`Matrix.GeneralLinearGroup.exists_mul_map_eq_map_mul_one_add`). In each
-step the entry with index `(i, j)` of the error is written, up to a much smaller error, as
-`π w + ρ(v) - πᵉ φ(v)` with `e = d j - d i`
+step the entry with index `(i, j)` of the error is written as `π w + ρ(v) - πᵉ φ(v)` with
+`e = d j - d i`, up to a remainder of at most half the bound for the error
 (`TauCeti.RamifiedWittVector.exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt`).
 
 Kedlaya and Liu assume in addition that `|d i - d j| ≤ h` for all `i` and `j` and that
 `‖G Δ - 1‖ < c ^ h`. Then they can take `v` to be the part of the error with nonpositive powers of
-`π`, because `πᵉ φ(v)` is small. This fails for `e < 0` if the error is not small compared to
+`π`, because `πᵉ φ(v)` is small. This can fail for `e < 0` if the error is not small compared to
 `c ^ (-e)`, and in this case one can choose `v` so that `πᵉ φ(v)` cancels the error and `ρ(v)` is
 small. So the additional assumption is not needed. The bounds by `c ^ h` in their statement follow
 from the bounds by `‖G Δ - 1‖` here.

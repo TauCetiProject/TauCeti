@@ -24,9 +24,10 @@ One step of the approximation takes `b - 1 = f x - g x` and `u = 1 + x`. Then
 `(f u)⁻¹ * b * g u - 1 = (f u)⁻¹ * (b - 1) * g x`, which is quadratically small in `b - 1`.
 
 There is also a relative version, for a closed additive subgroup `J` of `B`. If every small `y : B`
-is close to a sum `x + (f w - g w)` with `x ∈ J`, where none of the terms is larger than `y`, then
-every `b` near `1` satisfies `b * g u = f u * (1 + x)` for a unit `u` of `A` near `1` and some
-`x ∈ J`.
+is a sum `x + (f w - g w)` with `x ∈ J`, up to an error smaller than `y` by a fixed factor, and if
+none of the terms is larger than `y`, then every `b` near `1` satisfies `b * g u = f u * (1 + x)`
+for a unit `u` of `A` near `1` and some `x ∈ J`. Here the errors of the approximation decrease
+geometrically.
 
 ## Main results
 
@@ -176,8 +177,8 @@ theorem exists_units_map_eq_mul_map [CompleteSpace A] {f g : A →+* B} {M C : �
 
 omit [IsUltrametricDist A] in
 /-- One step of the approximation for `exists_units_mul_map_eq_map_mul_one_add`. If the error
-`b * g u - f u * (1 + x)` has norm at most `ε`, then it can be made smaller by the factor
-`max κ (max δ ε)` when `u` and `x` move by at most `ε`. -/
+`b * g u - f u * (1 + x)` has norm at most `ε`, then one can move `u` and `x` by at most `ε` such
+that the new error has norm at most `max κ (max δ ε) * ε`. -/
 private theorem exists_norm_mul_map_sub_map_mul_le {f g : A →+* B} {J : AddSubgroup B} {b : B}
     {δ κ ε : ℝ}
     (hfg : ∀ y, ‖y‖ ≤ ε → ∃ x ∈ J, ∃ w, ‖x‖ ≤ ε ∧ ‖w‖ ≤ ε ∧ ‖f w‖ ≤ ε ∧ ‖g w‖ ≤ ε ∧
@@ -187,7 +188,8 @@ private theorem exists_norm_mul_map_sub_map_mul_le {f g : A →+* B} {J : AddSub
     ∃ (u' : A) (x' : B), ‖u' - u‖ ≤ ε ∧ ‖f u' - f u‖ ≤ ε ∧ ‖g u' - g u‖ ≤ ε ∧ x' - x ∈ J ∧
       ‖x' - x‖ ≤ ε ∧ ‖b * g u' - f u' * (1 + x')‖ ≤ max κ (max δ ε) * ε := by
   have hε : 0 ≤ ε := (norm_nonneg _).trans he
-  -- Split the error and add the two parts to `u` and `x`. The new error is quadratically small.
+  -- Split the error and add the two parts to `u` and `x`. The new error consists of the error of
+  -- the splitting, which is at most `κ * ε`, and of products, which are at most `max δ ε * ε`.
   obtain ⟨y, hyJ, w, hy, hw, hfw, hgw, hr⟩ := hfg _ he
   refine ⟨u + w, x + y, by simpa, by simpa, by simpa, by simpa, by simpa, ?_⟩
   have herr : b * g (u + w) - f (u + w) * (1 + (x + y)) =
@@ -206,8 +208,9 @@ private theorem exists_norm_mul_map_sub_map_mul_le {f g : A →+* B} {J : AddSub
     exact norm_mul_le_of_le hfw hxy
 
 omit [IsUltrametricDist A] [IsUltrametricDist B] in
-/-- If `u k` tends to a unit `v` and the errors `b * g (u k) - f (u k) * (1 + x k)` tend to zero,
-then `x` converges. No completeness is needed. -/
+/-- Let `v` be a unit of `A`. If `f (u k)` tends to `f v`, `g (u k)` tends to `g v` and the errors
+`b * g (u k) - f (u k) * (1 + x k)` tend to zero, then `x` converges to `f v⁻¹ * (b * g v) - 1`. No
+completeness is needed. -/
 private theorem tendsto_of_tendsto_mul_map_sub_map_mul {f g : A →+* B} {b : B} {v : Aˣ}
     {u : ℕ → A} {x : ℕ → B} (hf : Tendsto (fun k ↦ f (u k)) atTop (𝓝 (f v)))
     (hg : Tendsto (fun k ↦ g (u k)) atTop (𝓝 (g v)))
