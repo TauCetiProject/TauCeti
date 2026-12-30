@@ -35,8 +35,11 @@ import TauCeti.Topology.VectorBundle.Associated.Circle.Cover
 
 Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` whose homology over a
 field `k` of characteristic zero is finite-dimensional, and suppose that an invariant open
-neighbourhood `V` of the fixed locus retracts equivariantly onto a space `A` with trivial action,
-such as `A = M^T`. This file proves Borel's inequality
+neighbourhood `V` of the fixed locus is equivariantly homotopy equivalent to a space `A` with
+trivial action, in the following sense: there are continuous equivariant maps `i : A → V` and
+`r : V → A` with `r ∘ i = id`, and `i ∘ r` is joined to the identity of `V` by an equivariant
+homotopy. An equivariant deformation retraction of `V` onto `A = M^T` is an example. This file
+proves Borel's inequality
 
 `∑ dim H_q(A; k) ≤ ∑ dim H_q(M; k)`
 
@@ -52,9 +55,9 @@ rational Betti number `4`, while that of `ℝP³` is `2`.
 ## The proof
 
 * **Reduction to a circle.** Finitely many functions `Fⱼ : M → ℂ` of nontrivial weights `χⱼ` have
-  no common zero outside `V`, and some circle in `T` has all `χⱼ` nontrivial on it
-  (`TauCeti.exists_continuousMonoidHom_forall_comp_ne_one`). So this circle has no fixed points
-  outside `V`, and `T` may be replaced by it.
+  no common zero outside `V`, and all `χⱼ` stay nontrivial after composition with some continuous
+  homomorphism `S¹ → T` (`TauCeti.exists_continuousMonoidHom_forall_comp_ne_one`). The circle acts
+  through this homomorphism without fixed points outside `V`, and `T` may be replaced by it.
 * **The upper bound.** Let `Xₙ = S²ⁿ⁺¹ ×_{S¹} M → CPⁿ`. Since `CPⁿ` has one cell in each even
   dimension up to `2n`, `dim Hᵐ(Xₙ) ≤ ∑ dim H^q(M)`, over the `q ≤ m` with `q ≡ m` modulo `2`
   (`TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations`).
@@ -458,11 +461,12 @@ theorem finite_singularHomology_of_torus_homotopy (q : ℕ) :
 
 /-- **The Betti numbers of the fixed locus of a torus action, in degrees of one parity.** Let the
 torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` with finite-dimensional
-homology over a field `k` of characteristic zero, and let an invariant open neighbourhood `V` of the
-fixed locus retract equivariantly onto a space `A` with trivial action, such as `A = M^T`, as in
-`TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside the
-finite set `D`, then the sum of the Betti numbers of `A` in finitely many degrees congruent to `p`
-modulo `2` is at most the sum of those of `M` in the degrees of `D` congruent to `p`. -/
+homology over a field `k` of characteristic zero. Let `V` be an invariant open neighbourhood of the
+fixed locus and `A` a space with trivial action, with continuous equivariant maps `i : A → V` and
+`r : V → A` such that `r ∘ i = id` and `i ∘ r` is equivariantly homotopic to the identity of `V`, as
+in `TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside
+the finite set `D`, then the sum of the Betti numbers of `A` in finitely many degrees congruent to
+`p` modulo `2` is at most the sum of those of `M` in the degrees of `D` congruent to `p`. -/
 theorem sum_bettiNumber_filter_modEq_le_of_torus_homotopy {D : Finset ℕ}
     (hD : ∀ q ∉ D, bettiNumber k M q = 0) (s : Finset ℕ) (p : ℕ) :
     ∑ q ∈ s with q ≡ p [MOD 2], bettiNumber k A q ≤
@@ -471,11 +475,12 @@ theorem sum_bettiNumber_filter_modEq_le_of_torus_homotopy {D : Finset ℕ}
 
 /-- **The total Betti number of the fixed locus of a torus action is at most that of the space.**
 Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` with finite-dimensional
-homology over a field `k` of characteristic zero, and let an invariant open neighbourhood `V` of the
-fixed locus retract equivariantly onto a space `A` with trivial action, such as `A = M^T`, as in
-`TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside the
-finite set `D`, then the sum of finitely many Betti numbers of `A` is at most the sum of the Betti
-numbers of `M` in the degrees of `D`. -/
+homology over a field `k` of characteristic zero. Let `V` be an invariant open neighbourhood of the
+fixed locus and `A` a space with trivial action, with continuous equivariant maps `i : A → V` and
+`r : V → A` such that `r ∘ i = id` and `i ∘ r` is equivariantly homotopic to the identity of `V`, as
+in `TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside
+the finite set `D`, then the sum of finitely many Betti numbers of `A` is at most the sum of the
+Betti numbers of `M` in the degrees of `D`. -/
 theorem sum_bettiNumber_le_of_torus_homotopy {D : Finset ℕ}
     (hD : ∀ q ∉ D, bettiNumber k M q = 0) (s : Finset ℕ) :
     ∑ q ∈ s, bettiNumber k A q ≤ ∑ q ∈ D, bettiNumber k M q := by

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import TauCeti.Algebra.Category.EquivariantModuleCat.Monoidal
 public import TauCeti.RepresentationTheory.GaloisGerb.Tensor.Associator
 public import TauCeti.RepresentationTheory.GaloisGerb.Tensor.Map
 public import TauCeti.RepresentationTheory.GaloisGerb.Tensor.Unitor
@@ -13,12 +13,12 @@ public import TauCeti.RepresentationTheory.GaloisGerb.Tensor.Unitor
 /-!
 # The monoidal category of gerb representations
 
-The tensor product carries the diagonal action and the sum grading.
-We transport naturality, the triangle and the pentagon from vector spaces
-along the faithful composite which forgets the weights and then the action.
-The tensor comparison identifies the diagonal tensor carrier with the ordinary
-tensor product. The carrier universe agrees with that of the field since the
-unit has underlying space `K`.
+For gerb representations of `S` with weights in `X` and carriers in the universe of
+the field `K`, `instMonoidalCategoryStruct` and `instMonoidalCategory` give the diagonal
+tensor product with sum grading and unit `K` in weight zero. The identity comparisons
+in `inducingFunctorData` make `forgetToEquivariant S ρ` monoidal
+(`instForgetToEquivariantMonoidal`). Its composite with the forgetful functor to
+`K`-spaces has the canonical tensor comparison and the identity unit comparison.
 
 ## References
 
@@ -30,7 +30,8 @@ public section
 
 noncomputable section
 
-open CategoryTheory TauCeti SemilinearTensor
+open CategoryTheory TauCeti SemilinearTensor Functor.LaxMonoidal Functor.OplaxMonoidal
+open scoped MonoidalCategory TensorProduct
 
 namespace GroupExtension.GerbRep
 
@@ -53,58 +54,201 @@ instance instMonoidalCategoryStruct :
   leftUnitor := leftUnitor
   rightUnitor := rightUnitor
 
-/-- The monoidal laws follow from their images in the category of vector spaces. -/
-instance instMonoidalCategory :
-    MonoidalCategory (GerbRep.{f, k, x, e, k} S ρ) := by
+variable {V V' W W' : GerbRep.{f, k, x, e, k} S ρ}
+
+-- Keep the objects in monoidal notation so that the structural maps still match.
+theorem tensorObj_def (V W : GerbRep.{f, k, x, e, k} S ρ) :
+    V ⊗ W = V.tensorProduct W := (rfl)
+
+theorem tensorUnit_def : 𝟙_ (GerbRep.{f, k, x, e, k} S ρ) = tensorUnit S ρ := (rfl)
+
+@[simp] theorem tensorHom_def (f : V ⟶ V') (g : W ⟶ W') :
+    f ⊗ₘ g = tensorMap f g := (rfl)
+
+@[simp] theorem whiskerLeft_def (V : GerbRep.{f, k, x, e, k} S ρ) (g : W ⟶ W') :
+    V ◁ g = tensorMap (𝟙 V) g := (rfl)
+
+@[simp] theorem whiskerRight_def (f : V ⟶ V') (W : GerbRep.{f, k, x, e, k} S ρ) :
+    f ▷ W = tensorMap f (𝟙 W) := (rfl)
+
+-- Use the graded pure tensor formulas before simplification projects the maps.
+@[simp↓]
+theorem tensorHom_tmul (f : V ⟶ V') (g : W ⟶ W') (v : V.toEquivariant) (w : W.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (f ⊗ₘ g).hom.hom (tmul K v w) = tmul K (f.hom.hom v) (g.hom.hom w) :=
+  tensorMap_tmul f g v w
+
+@[simp↓]
+theorem whiskerLeft_tmul (V : GerbRep.{f, k, x, e, k} S ρ) (g : W ⟶ W')
+    (v : V.toEquivariant) (w : W.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (V ◁ g).hom.hom (tmul K v w) = tmul K v (g.hom.hom w) :=
+  tensorMap_tmul (𝟙 V) g v w
+
+@[simp↓]
+theorem whiskerRight_tmul (f : V ⟶ V') (W : GerbRep.{f, k, x, e, k} S ρ)
+    (v : V.toEquivariant) (w : W.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (f ▷ W).hom.hom (tmul K v w) = tmul K (f.hom.hom v) w :=
+  tensorMap_tmul f (𝟙 W) v w
+
+variable (U V W : GerbRep.{f, k, x, e, k} S ρ)
+
+@[simp] theorem associator_def : α_ U V W = associator U V W := (rfl)
+
+@[simp] theorem leftUnitor_def : λ_ V = leftUnitor V := (rfl)
+
+@[simp] theorem rightUnitor_def : ρ_ V = rightUnitor V := (rfl)
+
+@[simp↓]
+theorem monoidal_associator_hom_tmul (u : U.toEquivariant) (v : V.toEquivariant)
+    (w : W.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (α_ U V W).hom.hom.hom (tmul K (tmul K u v) w) = tmul K u (tmul K v w) :=
+  associator_hom_tmul U V W u v w
+
+@[simp↓]
+theorem monoidal_associator_inv_tmul (u : U.toEquivariant) (v : V.toEquivariant)
+    (w : W.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (α_ U V W).inv.hom.hom (tmul K u (tmul K v w)) = tmul K (tmul K u v) w :=
+  associator_inv_tmul U V W u v w
+
+@[simp↓]
+theorem monoidal_leftUnitor_hom_tmul (a : K) (v : V.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (λ_ V).hom.hom.hom (tmul K a v) = a • v :=
+  leftUnitor_hom_tmul V a v
+
+@[simp↓]
+theorem monoidal_rightUnitor_hom_tmul (a : K) (v : V.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (ρ_ V).hom.hom.hom (tmul K v a) = a • v :=
+  rightUnitor_hom_tmul V a v
+
+@[simp↓]
+theorem monoidal_leftUnitor_inv_apply (v : V.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (λ_ V).inv.hom.hom v = tmul K (1 : K) v :=
+  leftUnitor_inv_apply V v
+
+@[simp↓]
+theorem monoidal_rightUnitor_inv_apply (v : V.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (ρ_ V).inv.hom.hom v = tmul K v (1 : K) :=
+  rightUnitor_inv_apply V v
+
+variable (S ρ)
+
+/-- Forgetting weights preserves the diagonal tensor and the unit with identity comparisons. -/
+def inducingFunctorData :
+    Monoidal.InducingFunctorData (forgetToEquivariant.{f, k, x, e, k} S ρ) := by
   letI := MulSemiringAction.compHom K S.rightHom
-  have compareMap {V V' W W' : GerbRep.{f, k, x, e, k} S ρ}
-      (f : V ⟶ V') (g : W ⟶ W') : (tensorMap f g).hom.hom =
-        ((equiv K V'.toEquivariant W'.toEquivariant K).symm.toLinearMap.comp
-          (TensorProduct.map f.hom.hom g.hom.hom)).comp
-            (equiv K V.toEquivariant W.toEquivariant K).toLinearMap := by
-    refine SemilinearTensor.ext K (D := V.toEquivariant) (D' := W.toEquivariant) fun v w ↦ ?_
-    refine (tensorMap_tmul f g v w).trans ?_
-    -- The tensor product in the category has a bundled carrier.
-    change _ = (equiv K V'.toEquivariant W'.toEquivariant K).symm
-      (TensorProduct.map f.hom.hom g.hom.hom
-        (equiv K V.toEquivariant W.toEquivariant K (tmul K v w)))
-    rw [equiv_tmul, TensorProduct.map_tmul, equiv_symm_tmul]
-  refine Monoidal.induced (forgetToEquivariant S ρ ⋙ EquivariantModuleCat.forget K E) {
-      μIso := fun V W ↦ (equiv K V.toEquivariant W.toEquivariant K).symm.toModuleIso
-      εIso := Iso.refl _
-      whiskerLeft_eq := fun V {_ _} g ↦ ModuleCat.hom_ext (compareMap (𝟙 V) g)
-      whiskerRight_eq := fun f W ↦ ModuleCat.hom_ext (compareMap f (𝟙 W))
-      tensorHom_eq := fun f g ↦ ModuleCat.hom_ext (compareMap f g)
-      associator_eq := ?_, leftUnitor_eq := ?_, rightUnitor_eq := ?_ }
-  · refine fun U V W ↦ ModuleCat.hom_ext (SemilinearTensor.ext K fun uv w ↦ ?_)
-    induction uv using SemilinearTensor.induction_on K with
-    | tmul u v =>
-      refine (associator_hom_tmul U V W u v w).trans ?_
-      -- Expose both tensor comparisons inside the composite of bundled morphisms.
-      change _ = (equiv K U.toEquivariant (SemilinearTensor K V.toEquivariant W.toEquivariant)
-        K).symm (((equiv K V.toEquivariant W.toEquivariant K).symm.toLinearMap.lTensor
-          U.toEquivariant) (TensorProduct.assoc K U.toEquivariant V.toEquivariant W.toEquivariant
-            (((equiv K U.toEquivariant V.toEquivariant K).toLinearMap.rTensor W.toEquivariant)
-              (equiv K (SemilinearTensor K U.toEquivariant V.toEquivariant) W.toEquivariant K
-                (tmul K (tmul K u v) w)))))
-      simp only [equiv_tmul, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
-        TensorProduct.assoc_tmul, LinearMap.lTensor_tmul, equiv_symm_tmul]
-    | add a b ha hb =>
-      -- The outer tensor uses the bundled carrier of the inner tensor product.
-      erw [add_tmul, map_add, map_add, ha, hb]
+  refine {
+    μIso := fun _ _ ↦ Iso.refl _
+    εIso := Iso.refl _
+    whiskerLeft_eq := fun V {_ _} g ↦ EquivariantModuleCat.hom_ext
+      ((tensorMap_hom_hom (𝟙 V) g).trans
+        (EquivariantModuleCat.whiskerLeft_hom V.toEquivariant g.hom).symm)
+    whiskerRight_eq := fun f W ↦ EquivariantModuleCat.hom_ext
+      ((tensorMap_hom_hom f (𝟙 W)).trans
+        (EquivariantModuleCat.whiskerRight_hom f.hom W.toEquivariant).symm)
+    tensorHom_eq := fun f g ↦ EquivariantModuleCat.hom_ext
+      ((tensorMap_hom_hom f g).trans (EquivariantModuleCat.tensorHom_hom f.hom g.hom).symm)
+    associator_eq := ?_, leftUnitor_eq := ?_, rightUnitor_eq := ?_ }
+  · intro U V W
+    -- Cancel the two tensors of identities on the equivariant objects. On the graded
+    -- objects `simp` cannot match `Iso.refl` across the two tensor carriers.
+    let a := (α_ U.toEquivariant V.toEquivariant W.toEquivariant).hom
+    have ha : a = (𝟙 (U.toEquivariant ⊗ V.toEquivariant) ⊗ₘ 𝟙 W.toEquivariant) ≫
+        a ≫ (𝟙 U.toEquivariant ⊗ₘ 𝟙 (V.toEquivariant ⊗ W.toEquivariant)) := by simp
+    refine Eq.trans ?_ ha
+    refine EquivariantModuleCat.hom_ext (SemilinearTensor.ext_threefold K
+      (D := U.toEquivariant) (D' := V.toEquivariant) (D'' := W.toEquivariant) fun u v w ↦ ?_)
+    exact (associator_hom_tmul U V W u v w).trans
+      (EquivariantModuleCat.associator_hom_tmul
+        U.toEquivariant V.toEquivariant W.toEquivariant u v w).symm
   · intro V
-    refine ModuleCat.hom_ext (SemilinearTensor.ext K (D := K) (D' := V.toEquivariant) fun a v ↦ ?_)
-    refine (leftUnitor_hom_tmul V a v).trans ?_
-    -- Expose the tensor comparison under the bundled left unitor.
-    change _ = TensorProduct.lid K V.toEquivariant (TensorProduct.map LinearMap.id LinearMap.id
-      (equiv K K V.toEquivariant K (tmul K a v)))
-    simp only [equiv_tmul, TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.lid_tmul]
+    let l := (λ_ V.toEquivariant).hom
+    have hl : l = (𝟙 (𝟙_ (GerbModule S)) ⊗ₘ 𝟙 V.toEquivariant) ≫ l := by simp
+    refine Eq.trans ?_ hl
+    refine EquivariantModuleCat.hom_ext (SemilinearTensor.ext K
+      (D := K) (D' := V.toEquivariant) fun a v ↦ ?_)
+    exact (leftUnitor_hom_tmul V a v).trans
+      (EquivariantModuleCat.leftUnitor_hom_tmul V.toEquivariant a v).symm
   · intro V
-    refine ModuleCat.hom_ext (SemilinearTensor.ext K (D := V.toEquivariant) (D' := K) fun v a ↦ ?_)
-    refine (rightUnitor_hom_tmul V a v).trans ?_
-    -- Expose the tensor comparison under the bundled right unitor.
-    change _ = TensorProduct.rid K V.toEquivariant (TensorProduct.map LinearMap.id LinearMap.id
-      (equiv K V.toEquivariant K K (tmul K v a)))
-    simp only [equiv_tmul, TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.rid_tmul]
+    let r := (ρ_ V.toEquivariant).hom
+    have hr : r = (𝟙 V.toEquivariant ⊗ₘ 𝟙 (𝟙_ (GerbModule S))) ≫ r := by simp
+    refine Eq.trans ?_ hr
+    refine EquivariantModuleCat.hom_ext (SemilinearTensor.ext K
+      (D := V.toEquivariant) (D' := K) fun v a ↦ ?_)
+    exact (rightUnitor_hom_tmul V a v).trans
+      (EquivariantModuleCat.rightUnitor_hom_tmul V.toEquivariant v a).symm
+
+/-- Gerb representations of `S` with weights in `X` and carriers in the universe of `K`
+form a monoidal category under the diagonal tensor product with sum grading.
+The unit is `tensorUnit S ρ`, with underlying space `K` in weight zero. -/
+instance instMonoidalCategory :
+    MonoidalCategory (GerbRep.{f, k, x, e, k} S ρ) :=
+  Monoidal.induced _ (inducingFunctorData S ρ)
+
+/-- Forgetting the grading is monoidal. -/
+instance instForgetToEquivariantMonoidal :
+    (forgetToEquivariant.{f, k, x, e, k} S ρ).Monoidal :=
+  Monoidal.fromInducedMonoidal _ (inducingFunctorData S ρ)
+
+@[simp] theorem forgetToEquivariant_ε :
+    ε (forgetToEquivariant.{f, k, x, e, k} S ρ) = 𝟙 (𝟙_ (GerbModule S)) := (rfl)
+
+@[simp] theorem forgetToEquivariant_η :
+    η (forgetToEquivariant.{f, k, x, e, k} S ρ) = 𝟙 (𝟙_ (GerbModule S)) := (rfl)
+
+-- Apply the four composite formulas before the general composition rules for
+-- monoidal functors expand the identity comparison on the bundled graded objects.
+@[simp↓]
+theorem forgetToEquivariant_comp_forget_ε :
+    letI := MulSemiringAction.compHom K S.rightHom
+    ε (forgetToEquivariant.{f, k, x, e, k} S ρ ⋙ EquivariantModuleCat.forget K E) =
+      𝟙 (ModuleCat.of K K) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  simp only [comp_ε, forgetToEquivariant_ε]
+  exact EquivariantModuleCat.forget_ε K E
+
+@[simp↓]
+theorem forgetToEquivariant_comp_forget_η :
+    letI := MulSemiringAction.compHom K S.rightHom
+    η (forgetToEquivariant.{f, k, x, e, k} S ρ ⋙ EquivariantModuleCat.forget K E) =
+      𝟙 (ModuleCat.of K K) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  simp only [comp_η, forgetToEquivariant_η]
+  exact EquivariantModuleCat.forget_η K E
+
+variable {S ρ}
+
+@[simp] theorem forgetToEquivariant_μ :
+    μ (forgetToEquivariant S ρ) V W = 𝟙 (V.toEquivariant ⊗ W.toEquivariant) := (rfl)
+
+@[simp] theorem forgetToEquivariant_δ :
+    δ (forgetToEquivariant S ρ) V W = 𝟙 (V.toEquivariant ⊗ W.toEquivariant) := (rfl)
+
+@[simp↓]
+theorem forgetToEquivariant_comp_forget_μ_tmul (v : V.toEquivariant)
+    (w : W.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (μ (forgetToEquivariant S ρ ⋙ EquivariantModuleCat.forget K E) V W).hom (v ⊗ₜ[K] w) =
+      tmul K v w := by
+  let := MulSemiringAction.compHom K S.rightHom
+  simp only [comp_μ, forgetToEquivariant_μ]
+  exact EquivariantModuleCat.forget_μ_tmul V.toEquivariant W.toEquivariant v w
+
+@[simp↓]
+theorem forgetToEquivariant_comp_forget_δ_tmul (v : V.toEquivariant)
+    (w : W.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (δ (forgetToEquivariant S ρ ⋙ EquivariantModuleCat.forget K E) V W).hom (tmul K v w) =
+      v ⊗ₜ[K] w := by
+  let := MulSemiringAction.compHom K S.rightHom
+  simp only [comp_δ, forgetToEquivariant_δ]
+  exact EquivariantModuleCat.forget_δ_tmul V.toEquivariant W.toEquivariant v w
 
 end GroupExtension.GerbRep
