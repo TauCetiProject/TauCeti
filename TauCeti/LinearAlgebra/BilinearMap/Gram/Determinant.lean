@@ -92,9 +92,7 @@ theorem _root_.Matrix.gramDet_toBilin'_col {κ : Type*} [Fintype κ] [DecidableE
   rw [gramDet_def]
   congr 1
   ext i j
-  rw [of_apply, Matrix.toBilin'_apply', ← Matrix.col_mul_eq_mulVec_col, Matrix.mul_assoc,
-    Matrix.mul_apply]
-  simp only [dotProduct, col_apply, transpose_apply]
+  simp only [of_apply, Matrix.toBilin'_apply', Matrix.mul_mul_apply, Matrix.col_def]
 
 /-- Reindexing a family does not change its Gram determinant. -/
 @[simp]

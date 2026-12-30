@@ -61,26 +61,29 @@ theorem exists_int_eq_gramDet_mul_relIndex_sq (B : BilinForm R M) (L : Submodule
     rw [← hU]
     simpa only [Int.cast_pow, Int.cast_natCast] using
       congrArg (Int.cast : ℤ → R) (Int.natAbs_sq U.det).symm
-  let w (j : n) := Fintype.linearCombination ℤ y (b j : n → ℤ)
+  let f := Fintype.linearCombination ℤ y
+  let w : n → M := f ∘ ((↑) ∘ b)
   have hw (j : n) : w j ∈ L ⊓ span ℤ (Set.range y) := by
-    rw [← Fintype.range_linearCombination]
+    simp only [w, f, Function.comp_apply, ← Fintype.range_linearCombination]
     exact ⟨Submodule.mem_comap.mp (b j).property, LinearMap.mem_range_self _ _⟩
   choose a ha using fun i j ↦ hL (w i) (hw i) (w j) (hw j)
   let D : Matrix n n ℤ := of a
-  have hw_eq : w = fun j ↦ ∑ i, U i j • y i := by
+  have hy : f ∘ (Pi.basisFun ℤ n) = y := by
     funext j
-    simp only [w, U, Fintype.linearCombination_apply, Basis.toMatrix_apply, Function.comp_apply,
-      Pi.basisFun_repr]
+    simp only [f, Function.comp_apply, Pi.basisFun_apply, Fintype.linearCombination_apply_single,
+      one_smul]
   refine ⟨D.det, ?_⟩
   calc
-    (D.det : R) = (D.map (Int.castRingHom R)).det := (Int.castRingHom R).map_det D
+    (D.det : R) = (D.map fun x ↦ (x : R)).det := Int.cast_det D
     _ = B.gramDet w := by
       rw [gramDet_def]
       congr 1
       ext i j
-      simpa only [D, Matrix.map_apply, of_apply, Int.coe_castRingHom] using (ha i j).symm
-    _ = _ := by
-      rw [hw_eq, gramDet_sum_smul, eq_intCast, hsq, mul_comm]
+      simpa only [D, Matrix.map_apply, of_apply] using (ha i j).symm
+    _ = (U.det : R) ^ 2 * B.gramDet y := by
+      simpa only [w, U, hy, eq_intCast] using
+        B.gramDet_comp_eq_det_toMatrix_sq_mul f (Pi.basisFun ℤ n) ((↑) ∘ b)
+    _ = _ := by rw [hsq, mul_comm]
 
 /-- Over a partially ordered ring satisfying `IsStrictOrderedRing`, a positive Gram determinant,
 an integral pairing on `L ∩ ℤ·y` and finite index imply that the Gram determinant times the
