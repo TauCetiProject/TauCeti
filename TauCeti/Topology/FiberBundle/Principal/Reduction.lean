@@ -259,6 +259,19 @@ theorem principalBundle_reductionFiber (hSH : ∀ p ∈ S, ∀ g ∈ H, op g •
     rw [reductionMulAction_smul_eq_mk hSH g p (hSH p p.property g g.property),
       hS.atlas_trivAt_mk_smul b g p _ hp]
 
+/-- The division map of a principal `H`-bundle with fibres `ReductionFiber S`, whatever its atlas,
+is that of `P`. -/
+theorem coe_division_reductionFiber [PrincipalBundle G P]
+    (hSH : ∀ p ∈ S, ∀ g ∈ H, op g • p ∈ S) [FiberBundle H (ReductionFiber S)] :
+    letI := reductionFiberMulAction hSH
+    ∀ [PrincipalBundle H (ReductionFiber S)] {b : B} (p q : ReductionFiber S b),
+      (division H p q : G) = division G p.val q.val := by
+  intro _ b p q
+  let _ := reductionFiberMulAction hSH
+  refine (division_eq_iff.2 ?_).symm
+  exact (coe_reductionFiberMulAction_smul hSH _ p).symm.trans
+    (congrArg Subtype.val (smul_division p q))
+
 end ReductionFiber
 
 end TauCeti.PrincipalBundle
