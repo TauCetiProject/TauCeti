@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 public import TauCeti.AlgebraicTopology.Spectra.Colimits
 public import TauCeti.AlgebraicTopology.Spectra.Limits
 public import TauCeti.AlgebraicTopology.Spectra.Suspension
+public import TauCeti.CategoryTheory.MorphismProperty.Infimum
 public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 public import Mathlib.CategoryTheory.LiftingProperties.Over
 public import Mathlib.CategoryTheory.Presentable.Finite
@@ -116,22 +117,14 @@ instance (W : MorphismProperty SSet.{0}) [W.IsMultiplicative] :
   infer_instance
 
 instance (W : MorphismProperty SSet.{0}) [W.HasTwoOutOfThreeProperty] :
-    (levelwise W).HasTwoOutOfThreeProperty where
-  comp_mem f g hf hg := by
-    simp only [levelwise, iInf_iff] at hf hg ⊢
-    exact fun n ↦ (W.inverseImage _).comp_mem f g (hf n) (hg n)
-  of_postcomp f g hg hfg := by
-    simp only [levelwise, iInf_iff] at hg hfg ⊢
-    exact fun n ↦ (W.inverseImage _).of_postcomp f g (hg n) (hfg n)
-  of_precomp f g hf hfg := by
-    simp only [levelwise, iInf_iff] at hf hfg ⊢
-    exact fun n ↦ (W.inverseImage _).of_precomp f g (hf n) (hfg n)
+    (levelwise W).HasTwoOutOfThreeProperty := by
+  rw [levelwise]
+  infer_instance
 
 instance (W : MorphismProperty SSet.{0}) [W.IsStableUnderRetracts] :
-    (levelwise W).IsStableUnderRetracts where
-  of_retract h hg := by
-    simp only [levelwise, iInf_iff] at hg ⊢
-    exact fun n ↦ (W.inverseImage _).of_retract h (hg n)
+    (levelwise W).IsStableUnderRetracts := by
+  rw [levelwise]
+  infer_instance
 
 /-- The free cells `F_n (i₊) : F_n (A₊) ⟶ F_n (B₊)` on the maps `i : A ⟶ B` of `T`, in all
 levels `n`. -/
@@ -329,6 +322,41 @@ instance hasFunctorialFactorization_projectiveCofibrations :
     HasFunctorialFactorization projectiveCofibrations levelTrivialFibrations := by
   rw [← llp_rlp_freeCells_I, ← rlp_freeCells_I]
   infer_instance
+
+/-- Functorial projective cofibrant replacement, obtained by factoring the maps out of the
+initial spectrum. -/
+noncomputable def projectiveCofibrantReplacement : SymmetricSpectrum ⥤ SymmetricSpectrum :=
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  { obj X := (D.factorizationData (initial.to X)).Z
+    map f := D.mapZ (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _))
+    map_id X := D.mapZ_id (initial.to X)
+    map_comp f g := by
+      rw [← D.mapZ_comp]
+      congr 1 }
+
+/-- The natural augmentation from projective cofibrant replacement to the identity. -/
+noncomputable def projectiveCofibrantReplacementπ :
+    projectiveCofibrantReplacement ⟶ 𝟭 SymmetricSpectrum :=
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  { app X := (D.factorizationData (initial.to X)).p
+    naturality X Y f := D.mapZ_p (f := initial.to X) (g := initial.to Y)
+      (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _)) }
+
+/-- A projective replacement is projectively cofibrant. -/
+lemma projectiveCofibrations_initial_to_projectiveCofibrantReplacement (X : SymmetricSpectrum) :
+    projectiveCofibrations (initial.to (projectiveCofibrantReplacement.obj X)) := by
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  let P := D.factorizationData (initial.to X)
+  have hi : initial.to (projectiveCofibrantReplacement.obj X) = P.i :=
+    initialIsInitial.hom_ext _ _
+  rw [hi]
+  exact P.hi
+
+/-- The projective replacement augmentation is a level trivial fibration. -/
+lemma levelTrivialFibrations_projectiveCofibrantReplacementπ (X : SymmetricSpectrum) :
+    levelTrivialFibrations (projectiveCofibrantReplacementπ.app X) :=
+  ((functorialFactorizationData projectiveCofibrations levelTrivialFibrations).factorizationData
+    (initial.to X)).hp
 
 /-- Projective cofibrations and level trivial fibrations form a weak factorization system. -/
 instance isWeakFactorizationSystem_projectiveCofibrations :
