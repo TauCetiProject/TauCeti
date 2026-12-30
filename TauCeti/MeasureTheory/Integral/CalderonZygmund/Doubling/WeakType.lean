@@ -11,7 +11,7 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.Doubling.Hormander
-import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.Hormander
 
 /-!
 # Singular integral operators of weak type `(1, 1)` on doubling spaces
