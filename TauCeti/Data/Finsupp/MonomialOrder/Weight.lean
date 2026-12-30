@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finsupp.MonomialOrder
 public import Mathlib.Data.Finsupp.Weight
+import TauCeti.Analysis.Convex.Polyhedron.SmallSolution
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.Geometry.Convex.Cone.Alternative
 
@@ -30,15 +31,20 @@ alternative is impossible: the comparisons `0 ≺[m] single i 1` are strict as w
 compatible with addition, a nontrivial combination with natural coefficients of strict comparisons
 is again strict.
 
+For `n` variables the weight can be chosen small. Comparisons between monomials with exponents at
+most `K` are strict linear inequalities for the weight vector, with integer coefficients at most `K`
+in absolute value, so some solution has entries at most `n! · max(K, 1)ⁿ⁻¹`
+(`Matrix.exists_pos_mulVec_pos_le`), however many comparisons there are.
+
 ## Main results
 
 * `MonomialOrder.exists_pos_weight_lt`: finitely many strict comparisons `a j ≺[m] b j` are
   realized by a weight vector with positive entries.
 * `MonomialOrder.exists_pos_weight_lt_iff_lt`: on a finite set of monomials, some weight vector with
   positive entries induces exactly the comparisons of `m`.
-* `MonomialOrder.exists_pos_weight_lt_iff_lt_of_degree_le`: for finitely many variables, some weight
-  vector with positive entries induces the comparisons of `m` among all monomials of total degree
-  at most `n`.
+* `MonomialOrder.exists_pos_weight_le_lt_iff_lt`: for `n` variables, some weight vector with entries
+  between `1` and `n! · max(K, 1)ⁿ⁻¹` induces the comparisons of `m` among all monomials whose
+  exponents are at most `K`.
 
 ## References
 
@@ -46,11 +52,15 @@ is again strict.
   Chapter 1.
 * A. W. Tucker, *Dual systems of homogeneous linear relations*, in *Linear Inequalities and
   Related Systems*, Annals of Mathematics Studies 38, 1956.
+* B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
+  `POLY/Groebner/SmallWeight.lean`: the statement on small weights is adapted from there, with
+  another proof.
 -/
 
 public section
 
 open Finsupp
+open scoped Matrix Nat
 
 namespace MonomialOrder
 
@@ -128,6 +138,17 @@ theorem exists_pos_weight_lt {ι : Type*} [Finite ι] {a b : ι → σ →₀ �
     exact_mod_cast (natCast_weight_eq_of_support_subset μ hμw (has j)).trans_lt
       (this.trans_eq (natCast_weight_eq_of_support_subset μ hμw (hbs j)).symm)
 
+/-- A weight vector that realizes the strict comparisons of `m` on a set of monomials induces
+exactly these comparisons there, since `m` is a total order. -/
+private theorem lt_iff_weight_lt_of_forall_lt {F : Set (σ →₀ ℕ)} {w : σ → ℕ}
+    (h : ∀ a ∈ F, ∀ b ∈ F, a ≺[m] b → weight w a < weight w b) {a b : σ →₀ ℕ} (ha : a ∈ F)
+    (hb : b ∈ F) : a ≺[m] b ↔ weight w a < weight w b := by
+  refine ⟨h a ha b hb, fun hab ↦ ?_⟩
+  rcases lt_trichotomy (m.toSyn a) (m.toSyn b) with h' | h' | h'
+  · exact h'
+  · exact absurd (congrArg (weight w) (m.toSyn.injective h')) hab.ne
+  · exact absurd (h b hb a ha h') hab.not_gt
+
 /-- **Weight realization on a finite set of monomials.** On a finite set `F` of monomials, some
 weight vector with positive entries induces exactly the strict comparisons of the monomial order
 `m`. -/
@@ -138,20 +159,63 @@ theorem exists_pos_weight_lt_iff_lt {F : Set (σ →₀ ℕ)} (hF : F.Finite) :
   obtain ⟨w, hw, hlt⟩ := m.exists_pos_weight_lt
     (a := fun p : {p : F × F // (p.1 : σ →₀ ℕ) ≺[m] p.2} ↦ p.val.1)
     (b := fun p ↦ p.val.2) fun p ↦ p.property
-  refine ⟨w, hw, fun a ha b hb ↦ ⟨fun hab ↦ hlt ⟨(⟨a, ha⟩, ⟨b, hb⟩), hab⟩, fun hab ↦ ?_⟩⟩
-  rcases lt_trichotomy (m.toSyn a) (m.toSyn b) with h | h | h
-  · exact h
-  · exact absurd (congrArg (weight w) (m.toSyn.injective h)) hab.ne
-  · exact absurd (hlt ⟨(⟨b, hb⟩, ⟨a, ha⟩), h⟩) hab.not_gt
+  exact ⟨w, hw, fun a ha b hb ↦ m.lt_iff_weight_lt_of_forall_lt
+    (fun a ha b hb hab ↦ hlt ⟨(⟨a, ha⟩, ⟨b, hb⟩), hab⟩) ha hb⟩
 
-/-- **Weight realization in bounded total degree.** For finitely many variables and every bound
-`n`, some weight vector with positive entries induces the strict comparisons of the monomial
-order `m` among all monomials of total degree at most `n`. -/
-theorem exists_pos_weight_lt_iff_lt_of_degree_le [Finite σ] (n : ℕ) :
-    ∃ w : σ → ℕ, (∀ i, 0 < w i) ∧ ∀ a b : σ →₀ ℕ, degree a ≤ n → degree b ≤ n →
-      (a ≺[m] b ↔ weight w a < weight w b) := by
-  obtain ⟨w, hw, h⟩ := m.exists_pos_weight_lt_iff_lt (finite_of_degree_le n)
-  exact ⟨w, hw, fun a b ha hb ↦ h a ha b hb⟩
+/-- For finitely many strict comparisons between exponents with entries at most `K`, the weight of
+`exists_pos_weight_lt` can be chosen with small entries. -/
+private theorem exists_pos_weight_le_lt [Fintype σ] {ι : Type*} [Finite ι] {a b : ι → σ →₀ ℕ}
+    (h : ∀ j, a j ≺[m] b j) {K : ℕ} (ha : ∀ j i, a j i ≤ K) (hb : ∀ j i, b j i ≤ K) :
+    ∃ w : σ → ℕ, (∀ i, 0 < w i) ∧
+      (∀ i, w i ≤ (Fintype.card σ)! * max K 1 ^ (Fintype.card σ - 1)) ∧
+      ∀ j, weight w (a j) < weight w (b j) := by
+  obtain ⟨w₀, hw₀, hlt₀⟩ := m.exists_pos_weight_lt h
+  -- The comparisons are the strict inequalities `0 < A w` for the matrix `A` with rows `b j - a j`.
+  let A : Matrix ι σ ℤ := .of fun j i ↦ (b j i : ℤ) - a j i
+  have hA (w : σ → ℕ) (j : ι) :
+      (A *ᵥ fun i ↦ (w i : ℤ)) j = (weight w (b j) : ℤ) - weight w (a j) := by
+    simp [A, Matrix.mulVec, dotProduct, sub_mul, Finset.sum_sub_distrib,
+      weight_eq_sum_of_support_subset w (Finset.subset_univ _)]
+  obtain ⟨y, hy, hAy, hyK⟩ := Matrix.exists_pos_mulVec_pos_le (𝕜 := ℚ) (A := A) (K := K)
+    (x := fun i ↦ (w₀ i : ℚ)) (fun j i ↦ by
+      have := ha j i
+      have := hb j i
+      simp only [A, Matrix.of_apply, abs_le]
+      omega)
+    (fun i ↦ Nat.cast_pos.2 (hw₀ i)) fun j ↦ by
+      have hcast : (A.map (Int.cast : ℤ → ℚ) *ᵥ fun i ↦ (w₀ i : ℚ)) j =
+          ((A *ᵥ fun i ↦ (w₀ i : ℤ)) j : ℤ) := by
+        simp [Matrix.mulVec, dotProduct]
+      rw [hcast, hA, Int.cast_pos, sub_pos]
+      exact_mod_cast hlt₀ j
+  lift y to σ → ℕ using fun i ↦ (hy i).le
+  refine ⟨y, fun i ↦ Int.natCast_pos.1 (hy i), fun i ↦ ?_, fun j ↦ ?_⟩
+  · have := hyK i
+    beta_reduce at this
+    exact_mod_cast this
+  have := hAy j
+  rw [hA] at this
+  omega
+
+/-- **Weight realization in a box by small weights.** For `n` variables and every bound `K`, some
+weight vector with entries between `1` and `n! · max(K, 1)ⁿ⁻¹` induces the strict comparisons of the
+monomial order `m` among all monomials whose exponents are at most `K`. -/
+theorem exists_pos_weight_le_lt_iff_lt [Fintype σ] (K : ℕ) :
+    ∃ w : σ → ℕ, (∀ i, 0 < w i) ∧
+      (∀ i, w i ≤ (Fintype.card σ)! * max K 1 ^ (Fintype.card σ - 1)) ∧
+      ∀ a b : σ →₀ ℕ, (∀ i, a i ≤ K) → (∀ i, b i ≤ K) → (a ≺[m] b ↔ weight w a < weight w b) := by
+  let F : Set (σ →₀ ℕ) := {a | ∀ i, a i ≤ K}
+  have hF : F.Finite := by
+    refine ((Set.Finite.pi' fun _ : σ ↦ Set.finite_Iic K).preimage
+      DFunLike.coe_injective.injOn).subset fun a ha ↦ ?_
+    simpa [F] using ha
+  have := hF.to_subtype
+  obtain ⟨w, hw, hwK, hlt⟩ := m.exists_pos_weight_le_lt (K := K)
+    (a := fun p : {p : F × F // (p.1 : σ →₀ ℕ) ≺[m] p.2} ↦ p.val.1)
+    (b := fun p ↦ p.val.2) (fun p ↦ p.property) (fun p ↦ p.val.1.property)
+    fun p ↦ p.val.2.property
+  exact ⟨w, hw, hwK, fun a b ha hb ↦ m.lt_iff_weight_lt_of_forall_lt (F := F)
+    (fun a ha b hb hab ↦ hlt ⟨(⟨a, ha⟩, ⟨b, hb⟩), hab⟩) ha hb⟩
 
 /-- No weight vector induces all comparisons of the lexicographic order on two variables: `X 0`
 exceeds every power of `X 1`. So the finiteness hypotheses above cannot be dropped. -/
