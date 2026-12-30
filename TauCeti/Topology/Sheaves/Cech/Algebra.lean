@@ -166,6 +166,35 @@ theorem cechCohomologyPullbackGradedAlgHom_of (n : ℕ)
         (Functor.whiskerRight α (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))).hom a) :=
   f.pullbackAlgHom_of α n a
 
+/-- Pullback along the identity with the canonical coefficient map fixes the Čech algebra. -/
+@[simp]
+theorem cechCohomologyPullbackGradedAlgHom_id (P : X.Presheaf (AlgCat.{u} R)) :
+    cechCohomologyPullbackGradedAlgHom (𝟙 X) (Presheaf.Pushforward.id P).inv =
+      GradedAlgHom.id R (cechAlgebra.grade P) := by
+  apply GradedAlgHom.coe_toAlgHom_injective
+  apply DirectSum.algHom_ext
+  intro n a
+  simp only [GradedAlgHom.coe_toAlgHom, cechCohomologyPullbackGradedAlgHom_of,
+    GradedAlgHom.id_apply]
+  exact congrArg (DirectSum.of _ n) (DFunLike.congr_fun (ModuleCat.hom_ext_iff.mp
+    (cechCohomologyPullback_id n (P ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))) a)
+
+/-- Pullback with the composite coefficient map acts first along `g` and then along `f`. -/
+@[simp]
+theorem cechCohomologyPullbackGradedAlgHom_comp (g : Y ⟶ Z) {T : Z.Presheaf (AlgCat.{u} R)}
+    (β : T ⟶ (Presheaf.pushforward (AlgCat.{u} R) g).obj P) :
+    cechCohomologyPullbackGradedAlgHom (f ≫ g)
+        (β ≫ (Presheaf.pushforward (AlgCat.{u} R) g).map α ≫
+          (Presheaf.Pushforward.comp f g Q).inv) =
+      (f.cechCohomologyPullbackGradedAlgHom α).comp (g.cechCohomologyPullbackGradedAlgHom β) := by
+  apply GradedAlgHom.coe_toAlgHom_injective
+  apply DirectSum.algHom_ext
+  intro n a
+  simp only [GradedAlgHom.coe_toAlgHom, GradedAlgHom.comp_apply,
+    cechCohomologyPullbackGradedAlgHom_of]
+  rw [← ModuleCat.comp_apply, ← cechCohomologyPullback_comp]
+  rfl
+
 end Presheaf
 
 variable (R : Type u) [CommRing R]
@@ -186,20 +215,17 @@ theorem constCechPullbackGradedAlgHom_of (n : ℕ) (a : constCechCohomology Y R 
 @[simp]
 theorem constCechPullbackGradedAlgHom_id :
     constCechPullbackGradedAlgHom (𝟙 X) R = GradedAlgHom.id R (grade X R) := by
-  apply GradedAlgHom.coe_toAlgHom_injective
-  apply DirectSum.algHom_ext
-  intro n a
-  simp
+  rw [constCechPullbackGradedAlgHom, locallyConstantAlgCatComap_id,
+    cechCohomologyPullbackGradedAlgHom_id]
 
 /-- Pullback on the Čech algebra reverses composition. -/
 @[simp]
 theorem constCechPullbackGradedAlgHom_comp (g : Y ⟶ Z) :
     constCechPullbackGradedAlgHom (f ≫ g) R =
       (f.constCechPullbackGradedAlgHom R).comp (g.constCechPullbackGradedAlgHom R) := by
-  apply GradedAlgHom.coe_toAlgHom_injective
-  apply DirectSum.algHom_ext
-  intro n a
-  simp
+  rw [constCechPullbackGradedAlgHom, locallyConstantAlgCatComap_comp,
+    cechCohomologyPullbackGradedAlgHom_comp]
+  rfl
 
 end TopCat.Hom
 
