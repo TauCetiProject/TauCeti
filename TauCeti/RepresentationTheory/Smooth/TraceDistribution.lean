@@ -422,34 +422,16 @@ theorem traceDistribution_conj_left {U₀ : OpenSubgroup G} (hU₀ : IsCompact (
   rw [← traceDistribution_conj ρ hG g f μ, rightTranslation_apply_eq_smul hU₀ h₀, map_smul,
     smul_eq_mul, ← mul_assoc, Units.inv_mul, one_mul]
 
-/-- **The trace distribution of a trivial representation.** On a finitely generated projective
-module `V` with trivial action, `tr.dist(f, μ) = (∫ f dμ) · tr(id_V)`. -/
-theorem traceDistribution_trivial [Module.Finite A V] [Module.Projective A V]
-    (f : compactlySupported A G A) (μ : HaarMeasureWithValues A G) :
-    (trivial A G V).traceDistribution hG f μ =
-      μ.integral f * LinearMap.projectiveTrace A V LinearMap.id := by
-  obtain ⟨K, hKc, hKu, hf⟩ := exists_level hG f
-  obtain ⟨_, _, htr⟩ :=
-    (trivial A G V).traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hf μ
-  have h : (invariantsTrivialEquiv (K : Subgroup G)).conj
-      ((trivial A G V).integratedActionInvariants K ⟨f, hf⟩ μ) = μ.integral f • LinearMap.id := by
-    ext v
-    simp [LinearEquiv.conj_apply]
-  rw [htr, ← LinearMap.projectiveTrace_conj _ (invariantsTrivialEquiv (K : Subgroup G)), h,
-    map_smul, smul_eq_mul]
-
-/-- The trace distribution of the trivial representation on `A` is the integral,
-`tr.dist(f, μ) = ∫ f dμ`. -/
-theorem traceDistribution_trivial_self (f : compactlySupported A G A)
-    (μ : HaarMeasureWithValues A G) : (trivial A G A).traceDistribution hG f μ = μ.integral f := by
-  rw [traceDistribution_trivial, LinearMap.projectiveTrace_self_apply, LinearMap.id_apply, mul_one]
-
 end TraceDistribution
+
+section FiniteProjective
+
+variable [IsTopologicalGroup G] [T2Space G] [Module.Finite A V] [Module.Projective A V]
+  (hG : HasCofinalUnitProOrder A G)
 
 /-- On a finitely generated projective module the trace distribution is the trace of the integrated
 action on the whole module. -/
-theorem traceDistribution_eq_projectiveTrace_integratedAction [IsTopologicalGroup G] [T2Space G]
-    [ρ.IsSmooth] [Module.Finite A V] [Module.Projective A V] (hG : HasCofinalUnitProOrder A G)
+theorem traceDistribution_eq_projectiveTrace_integratedAction [ρ.IsSmooth]
     (f : compactlySupported A G A) (μ : HaarMeasureWithValues A G) :
     ρ.traceDistribution hG f μ = LinearMap.projectiveTrace A V (μ.integratedAction ρ f) := by
   obtain ⟨K, hKc, hKu, hK, hf⟩ := (compactlySupportedRep A G G A).exists_le_mem_invariants hG
@@ -461,5 +443,21 @@ theorem traceDistribution_eq_projectiveTrace_integratedAction [IsTopologicalGrou
   rw [htr, ← LinearMap.projectiveTrace_conj _ e]
   refine congrArg (LinearMap.projectiveTrace A V) (LinearMap.ext fun v ↦ ?_)
   simp [e, LinearEquiv.conj_apply]
+
+/-- **The trace distribution of a trivial representation.** On a finitely generated projective
+module `V` with trivial action, `tr.dist(f, μ) = (∫ f dμ) · tr(id_V)`. -/
+theorem traceDistribution_trivial (f : compactlySupported A G A) (μ : HaarMeasureWithValues A G) :
+    (trivial A G V).traceDistribution hG f μ =
+      μ.integral f * LinearMap.projectiveTrace A V LinearMap.id := by
+  have h : μ.integratedAction (trivial A G V) f = μ.integral f • LinearMap.id := by ext; simp
+  rw [traceDistribution_eq_projectiveTrace_integratedAction, h, map_smul, smul_eq_mul]
+
+/-- The trace distribution of the trivial representation on `A` is the integral,
+`tr.dist(f, μ) = ∫ f dμ`. -/
+theorem traceDistribution_trivial_self (f : compactlySupported A G A)
+    (μ : HaarMeasureWithValues A G) : (trivial A G A).traceDistribution hG f μ = μ.integral f := by
+  rw [traceDistribution_trivial, LinearMap.projectiveTrace_self_apply, LinearMap.id_apply, mul_one]
+
+end FiniteProjective
 
 end Representation

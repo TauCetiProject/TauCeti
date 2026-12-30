@@ -29,17 +29,17 @@ character `χ ∘ Nrd` and the twist `St ⊗ χ(det)`.
 
 ## Main definitions
 
-* `QuaternionAlgebra.HasMatchingCharacter ρ π hG`: the character identity.
+* `TauCeti.QuaternionAlgebra.HasMatchingCharacter ρ π hG`: the character identity.
 
 ## Main results
 
-* `QuaternionAlgebra.HasMatchingCharacter.projectiveTrace_eq`: `π` determines the traces of `ρ` at
+* `TauCeti.QuaternionAlgebra.HasMatchingCharacter.projectiveTrace_eq`: `π` determines the traces of `ρ` at
   the regular elliptic elements.
-* `QuaternionAlgebra.HasMatchingCharacter.congr`: invariance under equivalence.
-* `QuaternionAlgebra.HasMatchingCharacter.charTwist`: compatibility with twists.
-* `QuaternionAlgebra.hasMatchingCharacter_trivial_steinberg`: the trivial representation and the
+* `TauCeti.QuaternionAlgebra.HasMatchingCharacter.congr`: invariance under equivalence.
+* `TauCeti.QuaternionAlgebra.HasMatchingCharacter.charTwist`: compatibility with twists.
+* `TauCeti.QuaternionAlgebra.hasMatchingCharacter_trivial_steinberg`: the trivial representation and the
   Steinberg representation.
-* `QuaternionAlgebra.hasMatchingCharacter_ofLinearCharacter_charTwist_steinberg`: the characters
+* `TauCeti.QuaternionAlgebra.hasMatchingCharacter_ofLinearCharacter_charTwist_steinberg`: the characters
   `χ ∘ Nrd` and the twists of the Steinberg representation.
 
 ## References
@@ -52,10 +52,10 @@ character `χ ∘ Nrd` and the twist `St ⊗ χ(det)`.
 
 public section
 
-open Matrix Representation TauCeti
+open Matrix Representation _root_.QuaternionAlgebra
 open scoped Quaternion ValuativeRel
 
-namespace QuaternionAlgebra
+namespace TauCeti.QuaternionAlgebra
 
 section Field
 
@@ -161,4 +161,4 @@ theorem hasMatchingCharacter_ofLinearCharacter_charTwist_steinberg
 
 end LocalField
 
-end QuaternionAlgebra
+end TauCeti.QuaternionAlgebra
