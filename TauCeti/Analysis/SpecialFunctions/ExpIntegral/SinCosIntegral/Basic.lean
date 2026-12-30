@@ -790,32 +790,39 @@ theorem cosIntegral_neg_eq_add_pi_mul_I {z : ℂ} (hz : z.im < 0 ∨ z.im = 0 �
   rw [h]
   ring
 
-/-- If `u → x > 0` as `y → 0+`, and `Ci(−u) = Ci(u) + c` eventually, then `Ci(−u) → Ci(x) + c`. -/
-private theorem tendsto_cosIntegral_neg_of_eventually_eq {x : ℝ} (hx : 0 < x) {u : ℝ → ℂ} {c : ℂ}
-    (hu : Tendsto u (𝓝[>] 0) (𝓝 x))
-    (hc : ∀ᶠ y in 𝓝[>] 0, cosIntegral (-u y) = cosIntegral (u y) + c) :
-    Tendsto (fun y ↦ cosIntegral (-u y)) (𝓝[>] 0) (𝓝 (cosIntegral x + c)) :=
-  (((hasDerivAt_cosIntegral (ofReal_mem_slitPlane.2 hx)).continuousAt.tendsto.comp hu).add_const
-    c).congr' (hc.mono fun _ h ↦ h.symm)
+/-- For `x > 0`, `Ci(z) → Ci(x) + πi` as `z → −x` from the upper half-plane. -/
+theorem tendsto_cosIntegral_nhdsWithin_im_pos {x : ℝ} (hx : 0 < x) :
+    Tendsto cosIntegral (𝓝[{z : ℂ | 0 < z.im}] (-(x : ℂ))) (𝓝 (cosIntegral x + π * I)) := by
+  have h := (hasDerivAt_cosIntegral (ofReal_mem_slitPlane.2 hx)).continuousAt.tendsto
+  have hn := continuous_neg.tendsto (-(x : ℂ))
+  rw [neg_neg] at hn
+  refine ((h.comp (hn.mono_left nhdsWithin_le_nhds)).add_const (π * I)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  exact (eq_add_of_sub_eq (cosIntegral_neg_eq_sub_pi_mul_I (Or.inl hz)).symm).symm
 
 /-- `Ci(−x + iy) → Ci(x) + πi` as `y → 0+`. -/
 theorem tendsto_cosIntegral_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ cosIntegral (-x + y * I)) (𝓝[>] 0) (𝓝 (cosIntegral x + π * I)) := by
-  have h := tendsto_cosIntegral_neg_of_eventually_eq hx (c := π * I)
-      ((Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg x).mono_right nhdsWithin_le_nhds) <| by
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    exact cosIntegral_neg_eq_add_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))
-  simpa only [neg_sub', sub_neg_eq_add] using h
+  have h := Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos (-x)
+  simp only [ofReal_neg] at h
+  exact (tendsto_cosIntegral_nhdsWithin_im_pos hx).comp h
 
-/-- `Ci(−x − iy) → Ci(x) − πi` as `y → 0+`. -/
+/-- For `x > 0`, `Ci(z) → Ci(x) - πi` as `z → −x` from the lower half-plane. -/
+theorem tendsto_cosIntegral_nhdsWithin_im_neg {x : ℝ} (hx : 0 < x) :
+    Tendsto cosIntegral (𝓝[{z : ℂ | z.im < 0}] (-(x : ℂ))) (𝓝 (cosIntegral x - π * I)) := by
+  have h := (hasDerivAt_cosIntegral (ofReal_mem_slitPlane.2 hx)).continuousAt.tendsto
+  have hn := continuous_neg.tendsto (-(x : ℂ))
+  rw [neg_neg] at hn
+  refine ((h.comp (hn.mono_left nhdsWithin_le_nhds)).sub_const (π * I)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  exact (eq_sub_of_add_eq (cosIntegral_neg_eq_add_pi_mul_I (Or.inl hz)).symm).symm
+
+/-- `Ci(−x - iy) → Ci(x) - πi` as `y → 0+`. -/
 theorem tendsto_cosIntegral_neg_sub_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ cosIntegral (-x - y * I)) (𝓝[>] 0) (𝓝 (cosIntegral x - π * I)) := by
-  have h := tendsto_cosIntegral_neg_of_eventually_eq hx (c := -(π * I))
-      ((Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x).mono_right nhdsWithin_le_nhds) <| by
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    rw [← sub_eq_add_neg]
-    exact cosIntegral_neg_eq_sub_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))
-  simpa only [neg_add', ← sub_eq_add_neg] using h
+  have h := Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg (-x)
+  simp only [ofReal_neg] at h
+  exact (tendsto_cosIntegral_nhdsWithin_im_neg hx).comp h
 
 /-- **DLMF 6.4.5** on the principal branch: `Chi(−z) = Chi(z) − πi` for `z` in the open upper
 half-plane or on the negative real axis. -/

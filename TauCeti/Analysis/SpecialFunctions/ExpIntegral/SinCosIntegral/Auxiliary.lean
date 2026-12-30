@@ -486,7 +486,8 @@ theorem sinIntegralAuxG_ofReal_re_pos {x : ℝ} (hx : 0 < x) : 0 < (sinIntegralA
 
 /-- If `z → −x` along a filter and
 `Ci(z) → Ci(x) + c`, then `g(z) + i f(z) → g(x) − i f(x) + (πi − c) e^{ix}`. -/
-private theorem tendsto_auxG_add_I_mul_auxF_of_tendsto {l : Filter ℝ} {u : ℝ → ℂ} {x c : ℂ}
+private theorem tendsto_auxG_add_I_mul_auxF_of_tendsto
+    {α : Type*} {l : Filter α} {u : α → ℂ} {x c : ℂ}
     (hu : Tendsto u l (𝓝 (-x)))
     (hCi : Tendsto (fun y ↦ cosIntegral (u y)) l (𝓝 (cosIntegral x + c))) :
     Tendsto (fun y ↦ sinIntegralAuxG (u y) + I * sinIntegralAuxF (u y)) l
@@ -500,6 +501,18 @@ private theorem tendsto_auxG_add_I_mul_auxF_of_tendsto {l : Filter ℝ} {u : ℝ
     sinIntegralAuxF_def, sinIntegralAuxG_def]
   linear_combination -(Complex.sin x * sinIntegralTail x) * I_sq
 
+/-- For `x > 0`, the limit of `g(z) + i f(z)` as `z → −x` from the upper half-plane
+is the continuation at `ln x + πi` in DLMF 6.4.6–6.4.7. -/
+theorem tendsto_sinIntegralAux_nhdsWithin_im_pos {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun z ↦ sinIntegralAuxG z + I * sinIntegralAuxF z)
+      (𝓝[{z : ℂ | 0 < z.im}] (-(x : ℂ)))
+      (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x)) := by
+  have h := tendsto_auxG_add_I_mul_auxF_of_tendsto (u := fun z : ℂ ↦ z) (x := (x : ℂ))
+    (l := 𝓝[{z : ℂ | 0 < z.im}] (-(x : ℂ))) (c := (π * I))
+    nhdsWithin_le_nhds (tendsto_cosIntegral_nhdsWithin_im_pos hx)
+  convert h using 2
+  ring
+
 /-- The left side of DLMF 6.7.12 on the upper side of the cut: for `x > 0`,
 `g(−x + iy) + i f(−x + iy) → g(x) − i f(x)` as `y → 0+`. By DLMF 6.4.6–6.4.7
 (`TauCeti.sinIntegralAuxF_continuation_add_pi_mul_I` and
@@ -508,10 +521,20 @@ private theorem tendsto_auxG_add_I_mul_auxF_of_tendsto {l : Filter ℝ} {u : ℝ
 theorem tendsto_sinIntegralAux_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ sinIntegralAuxG (-x + y * I) + I * sinIntegralAuxF (-x + y * I)) (𝓝[>] 0)
       (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x)) := by
-  have h := tendsto_auxG_add_I_mul_auxF_of_tendsto (l := 𝓝[>] 0) (u := fun y ↦ -x + y * I)
-    (by simpa using
-      (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos (-x)).mono_right nhdsWithin_le_nhds)
-    (tendsto_cosIntegral_neg_add_mul_I hx)
+  have h := Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos (-x)
+  simp only [ofReal_neg] at h
+  exact (tendsto_sinIntegralAux_nhdsWithin_im_pos hx).comp h
+
+/-- For `x > 0`, the limit of `g(z) + i f(z)` as `z → −x` from the lower half-plane
+is the continuation at `ln x − πi` in DLMF 6.4.6–6.4.7. -/
+theorem tendsto_sinIntegralAux_nhdsWithin_im_neg {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun z ↦ sinIntegralAuxG z + I * sinIntegralAuxF z)
+      (𝓝[{z : ℂ | z.im < 0}] (-(x : ℂ)))
+      (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x + 2 * π * I * cexp (I * x))) := by
+  have h := tendsto_auxG_add_I_mul_auxF_of_tendsto (u := fun z : ℂ ↦ z) (x := (x : ℂ))
+    (l := 𝓝[{z : ℂ | z.im < 0}] (-(x : ℂ))) (c := -(π * I))
+    nhdsWithin_le_nhds
+    (by simpa only [sub_eq_add_neg] using tendsto_cosIntegral_nhdsWithin_im_neg hx)
   convert h using 2
   ring
 
@@ -523,12 +546,20 @@ theorem tendsto_sinIntegralAux_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
 theorem tendsto_sinIntegralAux_neg_sub_mul_I {x : ℝ} (hx : 0 < x) :
     Tendsto (fun y : ℝ ↦ sinIntegralAuxG (-x - y * I) + I * sinIntegralAuxF (-x - y * I)) (𝓝[>] 0)
       (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x + 2 * π * I * cexp (I * x))) := by
-  have h := tendsto_auxG_add_I_mul_auxF_of_tendsto (l := 𝓝[>] 0)
-    (by simpa using
-      (Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg (-x)).mono_right nhdsWithin_le_nhds)
-    (by simpa only [sub_eq_add_neg] using tendsto_cosIntegral_neg_sub_mul_I hx)
-  convert h using 2
-  ring
+  have h := Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg (-x)
+  simp only [ofReal_neg] at h
+  exact (tendsto_sinIntegralAux_nhdsWithin_im_neg hx).comp h
+
+/-- For `x > 0`, the horizontal-ray integral in DLMF 6.7.12 has the same limit as
+`g(z) + i f(z)` when `z → −x` from the upper half-plane. -/
+theorem tendsto_limUnder_integral_exp_div_nhdsWithin_im_pos_sinIntegralAux {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun z : ℂ ↦ limUnder atTop fun T : ℝ ↦ cexp (-(I * z)) *
+        ∫ t in (0 : ℝ)..T, cexp (I * (z + t)) / (z + t))
+      (𝓝[{z : ℂ | 0 < z.im}] (-(x : ℂ)))
+      (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x)) := by
+  refine (tendsto_sinIntegralAux_nhdsWithin_im_pos hx).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  exact (tendsto_exp_mul_integral_exp_div_add_sinIntegralAux (Or.inr hz.ne')).limUnder_eq.symm
 
 /-- **DLMF 6.7.12** on the upper side of the cut: for `x > 0`, the limit as `y → 0+` of
 `e^{−iz} ∫_z^∞ e^{it}/t dt` at `z = −x + iy` is `g(x) − i f(x)`, the limit of `g(z) + i f(z)` in
@@ -538,10 +569,20 @@ theorem tendsto_limUnder_integral_exp_div_neg_add_mul_I_sinIntegralAux {x : ℝ}
     Tendsto (fun y : ℝ ↦ limUnder atTop fun T : ℝ ↦ cexp (-(I * (-x + y * I))) *
         ∫ t in (0 : ℝ)..T, cexp (I * (-x + y * I + t)) / (-x + y * I + t)) (𝓝[>] 0)
       (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x)) := by
-  refine (tendsto_sinIntegralAux_neg_add_mul_I hx).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with y hy
-  exact (tendsto_exp_mul_integral_exp_div_add_sinIntegralAux
-    (Or.inr (by simpa using (mem_Ioi.1 hy).ne'))).limUnder_eq.symm
+  have h := Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos (-x)
+  simp only [ofReal_neg] at h
+  exact (tendsto_limUnder_integral_exp_div_nhdsWithin_im_pos_sinIntegralAux hx).comp h
+
+/-- For `x > 0`, the horizontal-ray integral in DLMF 6.7.12 has the same limit as
+`g(z) + i f(z)` when `z → −x` from the lower half-plane. -/
+theorem tendsto_limUnder_integral_exp_div_nhdsWithin_im_neg_sinIntegralAux {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun z : ℂ ↦ limUnder atTop fun T : ℝ ↦ cexp (-(I * z)) *
+        ∫ t in (0 : ℝ)..T, cexp (I * (z + t)) / (z + t))
+      (𝓝[{z : ℂ | z.im < 0}] (-(x : ℂ)))
+      (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x + 2 * π * I * cexp (I * x))) := by
+  refine (tendsto_sinIntegralAux_nhdsWithin_im_neg hx).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  exact (tendsto_exp_mul_integral_exp_div_add_sinIntegralAux (Or.inr hz.ne)).limUnder_eq.symm
 
 /-- **DLMF 6.7.12** on the lower side of the cut: for `x > 0`, the limit as `y → 0+` of
 `e^{−iz} ∫_z^∞ e^{it}/t dt` at `z = −x − iy` is `g(x) − i f(x) + 2πi e^{ix}`, the limit of
@@ -551,9 +592,8 @@ theorem tendsto_limUnder_integral_exp_div_neg_sub_mul_I_sinIntegralAux {x : ℝ}
     Tendsto (fun y : ℝ ↦ limUnder atTop fun T : ℝ ↦ cexp (-(I * (-x - y * I))) *
         ∫ t in (0 : ℝ)..T, cexp (I * (-x - y * I + t)) / (-x - y * I + t)) (𝓝[>] 0)
       (𝓝 (sinIntegralAuxG x - I * sinIntegralAuxF x + 2 * π * I * cexp (I * x))) := by
-  refine (tendsto_sinIntegralAux_neg_sub_mul_I hx).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with y hy
-  exact (tendsto_exp_mul_integral_exp_div_add_sinIntegralAux
-    (Or.inr (by simpa using (mem_Ioi.1 hy).ne'))).limUnder_eq.symm
+  have h := Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg (-x)
+  simp only [ofReal_neg] at h
+  exact (tendsto_limUnder_integral_exp_div_nhdsWithin_im_neg_sinIntegralAux hx).comp h
 
 end TauCeti
