@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Entropy
 import TauCeti.Analysis.Matrix.Entropy.DataProcessing
-import TauCeti.LinearAlgebra.Matrix.BlockDiagonal
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Joint convexity of the relative entropy

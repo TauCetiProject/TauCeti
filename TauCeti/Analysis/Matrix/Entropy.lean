@@ -15,10 +15,9 @@ import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Trace.Gram
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Data.EReal.BigOperators
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
-import TauCeti.LinearAlgebra.Matrix.BlockDiagonal
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -344,11 +343,9 @@ theorem relativeEntropy_blockDiagonal {o : Type*} [Fintype o] [DecidableEq o]
   · rw [relativeEntropy_of_not_ker_le (mt ker_mulVecLin_blockDiagonal_le_iff.1 h)]
     push Not at h
     obtain ⟨k, hk⟩ := h
-    have hbot : ∑ i ∈ Finset.univ.erase k, relativeEntropy (ρ i) (σ i) ≠ ⊥ :=
-      Finset.sum_induction _ (· ≠ ⊥) (fun _ _ ha hb ↦ EReal.add_ne_bot_iff.2 ⟨ha, hb⟩)
-        EReal.zero_ne_bot fun i _ ↦ relativeEntropy_ne_bot _ _
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k), relativeEntropy_of_not_ker_le hk,
-      EReal.top_add_of_ne_bot hbot]
+    symm
+    exact EReal.sum_eq_top (fun i _ ↦ relativeEntropy_ne_bot _ _) (Finset.mem_univ k)
+      (relativeEntropy_of_not_ker_le hk)
 
 /-- The relative entropy is **positively homogeneous**: `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for
 Hermitian `ρ` and `σ` and `c ≥ 0`, including the value `⊤` (with `0 · ⊤ = 0`). -/

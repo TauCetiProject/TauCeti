@@ -381,6 +381,13 @@ public theorem submatrix_blockDiagonal'_sigmaMap {o p α : Type*} {m n : o → T
   · simp
   · rw [blockDiagonal'_apply_ne _ _ _ (hf.ne hkl), blockDiagonal'_apply_ne _ _ _ hkl]
 
+/-- A block-diagonal matrix acts blockwise on vectors. -/
+public theorem blockDiagonal_mulVec_apply {R m n o : Type*} [DecidableEq o]
+    [NonUnitalNonAssocSemiring R] [Fintype n] [Fintype o]
+    (M : o → Matrix m n R) (v : n × o → R) (i : m) (k : o) :
+    (blockDiagonal M *ᵥ v) (i, k) = (M k *ᵥ fun j ↦ v (j, k)) i := by
+  simp [mulVec, dotProduct, blockDiagonal_apply, Fintype.sum_prod_type, ite_mul]
+
 section BlockDiagonal'MulVec
 
 variable {o α : Type*} {m n : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (m k)]

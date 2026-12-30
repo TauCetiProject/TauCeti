@@ -24,7 +24,8 @@ which is the input of the matrix Bernstein and Chernoff inequalities.
 We follow Tropp's derivation from the joint convexity of the relative entropy
 `D(ρ ‖ σ) = Tr (ρ (log ρ - log σ))`.
 
-* **Joint convexity.** The relative entropy is jointly convex,
+* **Joint convexity.** For positive semidefinite complex matrices, relative entropy is
+  jointly convex by
   `Matrix.relativeEntropy_smul_add_smul_le`, a consequence of its monotonicity under the
   partial trace.
 * **The variational formula.** For Hermitian `L` and positive semidefinite `Y`, Klein's inequality
