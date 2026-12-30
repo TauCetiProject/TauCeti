@@ -22,9 +22,9 @@ import TauCeti.CategoryTheory.Exact.QConstruction.Opposite
 # The Resolution theorem for the Q-construction
 
 Let `E` be an exact category and `P` a resolving property of its objects: `P` is closed under
-extensions and kernels of deflations, and every object `X` has a finite resolution by objects of
-`P`. Then the inclusion of the full exact subcategory on `P` induces a homotopy equivalence
-`BQ(P) → BQ(E)` (Quillen). The lengths of the resolutions need not be bounded.
+extensions and under kernels of deflations between its objects, and every object `X` has a finite
+resolution by objects of `P`. Then the inclusion of the full exact subcategory on `P` induces a
+homotopy equivalence `BQ(P) → BQ(E)` (Quillen). The lengths of the resolutions need not be bounded.
 
 The result is stated for a fully faithful functor `F : B ⥤ C` from an exact category `E'` to an
 exact category `E` that preserves and reflects conflations and whose essential image is resolving.

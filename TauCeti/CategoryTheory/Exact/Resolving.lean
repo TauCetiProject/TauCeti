@@ -53,7 +53,8 @@ exact subcategories in `TauCeti/CategoryTheory/Exact/Resolving/Dimension.lean`.
 
 ## Main results
 
-* `TauCeti.ExactStructure.IsResolving.prop_X₁`: closure under kernels of admissible deflations.
+* `TauCeti.ExactStructure.IsResolving.prop_X₁`: closure under kernels of deflations between
+  objects of the property.
 * `TauCeti.ExactStructure.IsResolving.isConflationExact_ι` and
   `TauCeti.ExactStructure.IsResolving.reflectsConflations_ι`: the inclusion preserves and
   reflects conflations.
@@ -63,8 +64,8 @@ exact subcategories in `TauCeti/CategoryTheory/Exact/Resolving/Dimension.lean`.
 * `TauCeti.ExactStructure.isResolving_isProjective`: finite projective resolutions make the
   relatively projective objects a resolving subcategory.
 * `TauCeti.ExactStructure.IsPreresolving.of_exists_isDeflation`: an extension-closed property
-  closed under kernels of deflations is preresolving if every object receives a deflation from one
-  of its objects.
+  closed under kernels of deflations between its objects is preresolving if every object receives a
+  deflation from one of its objects.
 * `TauCeti.ExactStructure.IsPreresolving.isResolving`: a preresolving property is resolving if every
   object has a finite resolution.
 * `TauCeti.ExactStructure.isPreresolving_of_le_isProjective`: a retract-closed additive class of

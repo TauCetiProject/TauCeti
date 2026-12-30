@@ -16,10 +16,10 @@ import TauCeti.CategoryTheory.Exact.QConstruction.Resolution
 
 Let `F` be a fully faithful functor from an exact category `E'` to an exact category `E` that
 preserves and reflects conflations and whose essential image is resolving: it is closed under
-extensions and kernels of deflations, and every object of `E` has a finite resolution by objects in
-it. Then `F` induces isomorphisms `K_n(E') ≃* K_n(E)` for all `n ≥ 0`. In particular this holds for
-the inclusion of a resolving full subcategory. There need not be a common bound on the lengths of
-the resolutions.
+extensions and under kernels of deflations between its objects, and every object of `E` has a finite
+resolution by objects in it. Then `F` induces isomorphisms `K_n(E') ≃* K_n(E)` for all `n ≥ 0`. In
+particular this holds for the inclusion of a resolving full subcategory. There need not be a common
+bound on the lengths of the resolutions.
 
 For small exact categories this is the homotopy equivalence of classifying spaces
 `TauCeti.ExactStructure.QConstruction.resolutionHomotopyEquiv` read on homotopy groups. The

@@ -38,8 +38,9 @@ for example to a commutative regular Noetherian ring of finite Krull dimension.
 
 * `TauCeti.AlgebraicKGroup.resolutionEquiv_exactK0MulEquiv`: in degree zero, the isomorphism
   `resolutionEquiv` is `TauCeti.moduleResolutionEquiv`.
-* `TauCeti.AlgebraicKGroup.cartanMap_exactK0MulEquiv`: in degree zero, the Cartan map is the map
-  `TauCeti.cartanMap` of Grothendieck groups.
+* `TauCeti.AlgebraicKGroup.cartanMap_exactK0MulEquiv` and
+  `TauCeti.AlgebraicKGroup.cartanMap_loopClass`: in degree zero, the Cartan map is the map
+  `TauCeti.cartanMap` of Grothendieck groups, which sends `[P]` to `[P]`.
 * `TauCeti.AlgebraicKGroup.cartanMap_bijective` and
   `TauCeti.AlgebraicKGroup.cartanMap_bijective_of_finite_projectiveDimension`: the Cartan map is
   bijective if finitely generated modules have finite projective resolutions, or finite projective
@@ -129,12 +130,27 @@ theorem cartanMap_def :
     cartanMap R n = SmallKGroup.map.{u} (isConflationExact_ιOfLE_finiteModules R) n :=
   (rfl)
 
-/-- In degree zero, the Cartan map is the map `[P] ↦ [P]` of Grothendieck groups. -/
+/-- In degree zero, the Cartan map is the map `TauCeti.cartanMap` of Grothendieck groups. -/
 @[simp]
 theorem cartanMap_exactK0MulEquiv (x : ExactK0.{u} (finiteProjectiveModulesExactStructure R)) :
     cartanMap R 0 (SmallKGroup.exactK0MulEquiv.{u} _ (Multiplicative.ofAdd x)) =
       SmallKGroup.exactK0MulEquiv.{u} _ (Multiplicative.ofAdd (TauCeti.cartanMap R x)) := by
   rw [cartanMap_def, SmallKGroup.map_exactK0MulEquiv, TauCeti.cartanMap_def]
+
+/-- In degree zero, the Cartan map sends the loop class of a finitely generated projective module to
+the loop class of the same module, as a finitely generated module. -/
+@[simp]
+theorem cartanMap_loopClass (P : (finiteProjectiveModules R).FullSubcategory) :
+    cartanMap R 0 ((SmallExactModel.ofEssentiallySmall.{u}
+        (finiteProjectiveModulesExactStructure R)).exactStructure.loopClass
+          ((SmallExactModel.ofEssentiallySmall.{u}
+            (finiteProjectiveModulesExactStructure R)).exactEquiv.equiv.functor.obj P)) =
+      (SmallExactModel.ofEssentiallySmall.{u}
+        (finiteModulesExactStructure R)).exactStructure.loopClass
+          ((SmallExactModel.ofEssentiallySmall.{u}
+            (finiteModulesExactStructure R)).exactEquiv.equiv.functor.obj
+              ((ObjectProperty.ιOfLE (finiteProjectiveModules_le_finiteModules R)).obj P)) := by
+  rw [cartanMap_def, SmallKGroup.map_loopClass]
 
 variable {R}
 
