@@ -447,7 +447,8 @@ by the inclusion, the isomorphism does not change. -/
 theorem twistedConjClassesNormMulEquivCoinvariants_eq_of_tower {L' : Type u} [Field L']
     [Algebra k L'] [Algebra K L'] [IsScalarTower k K L'] [FiniteDimensional K L'] [IsGalois K L']
     [Algebra M L'] [IsScalarTower k M L'] [Algebra L L'] [IsScalarTower K L L']
-    [IsScalarTower M L L'] (hN' : ∀ F : IntermediateField K L', Surjective (Algebra.norm F : L' → F))
+    [IsScalarTower M L L']
+    (hN' : ∀ F : IntermediateField K L', Surjective (Algebra.norm F : L' → F))
     {φ' : L' ≃ₐ[k] L'} (hφ' : ∀ x, φ' (algebraMap K L' x) = algebraMap K L' (σ x))
     (hlang' : ∀ n ≠ 0, ((o.comp (Algebra.normUnits K : L'ˣ →* Kˣ)).ker : Set L'ˣ) ⊆
       Set.range (commutatorMap (Units.map (φ' : L' →* L'))^[n])) :

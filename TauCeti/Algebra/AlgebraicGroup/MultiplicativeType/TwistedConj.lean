@@ -143,8 +143,8 @@ variable {B : Type*} [CommSemiring B] [Algebra L B] [Algebra k B] [IsScalarTower
 include hf
 
 /-- Let `f` be a semilinear homomorphism from `A` to `B` over the automorphism `σ` of `L`. If
-`o' ∘ f = o` on `Aˣ`, for instance if `B = A` and `o' = o` is invariant under `f`, the cocharacter of
-`f(b)` for `o'` is the image under `σ` of the cocharacter of `b` for `o`. -/
+`o' ∘ f = o` on `Aˣ`, for instance if `B = A` and `o' = o` is invariant under `f`, the cocharacter
+of `f(b)` for `o'` is the image under `σ` of the cocharacter of `b` for `o`. -/
 theorem toAdd_cocharacterOfPoint_mapValue_semilinear {o' : Bˣ →* Multiplicative ℤ}
     (ho : o'.comp (Units.map (f : A →* B)) = o) (b : WithConv (H →ₐ[k] A)) :
     (cocharacterOfPoint hsplit o' (AlgHom.mapValue f b)).toAdd =
