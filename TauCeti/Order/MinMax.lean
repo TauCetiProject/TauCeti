@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Order.MinMax
 import Mathlib.Tactic.Order
 
@@ -23,6 +24,7 @@ points.
 * `TauCeti.min_max_comm`: the sorted pair of `x` and `y` does not depend on their order.
 * `TauCeti.min_apply_min_max`, `TauCeti.max_apply_min_max`: applying a function to the sorted
   pair of `a` and `b` and sorting again gives the sorted pair of `f a` and `f b`.
+* `TauCeti.increasingPairEquiv`: transport increasing pairs across an arbitrary equivalence.
 * `TauCeti.min_max_share_coord`: two sorted pairs with a common point share a coordinate.
 * `TauCeti.exists_min_max_of_share_coord`: two distinct increasing pairs sharing a coordinate are
   the sorted pairs `(min s u, max s u)` and `(min s w, max s w)` of three distinct points.
@@ -73,6 +75,30 @@ theorem max_apply_min_max (f : α → β) (a b : α) :
   rcases le_total a b with h | h
   · rw [min_eq_left h, max_eq_right h]
   · rw [min_eq_right h, max_eq_left h, max_comm]
+
+private def mapPair (e : α ≃ β) (p : {p : α × α // p.1 < p.2}) :
+    {p : β × β // p.1 < p.2} :=
+  ⟨(min (e p.val.1) (e p.val.2), max (e p.val.1) (e p.val.2)),
+    min_lt_max.mpr (e.injective.ne p.property.ne)⟩
+
+private theorem mapPair_symm (e : α ≃ β) :
+    Function.LeftInverse (mapPair e.symm) (mapPair e) := by
+  rintro ⟨⟨i, j⟩, hij⟩
+  change i < j at hij
+  apply Subtype.ext
+  simp only [mapPair, min_apply_min_max, max_apply_min_max, Equiv.symm_apply_apply,
+    min_eq_left hij.le, max_eq_right hij.le]
+
+/-- Transport increasing pairs along an equivalence, sorting the images to restore order.
+The equivalence need not be monotone. -/
+def increasingPairEquiv (e : α ≃ β) :
+    {p : α × α // p.1 < p.2} ≃ {p : β × β // p.1 < p.2} :=
+  ⟨mapPair e, mapPair e.symm, mapPair_symm e, mapPair_symm e.symm⟩
+
+/-- The coordinates of the transported pair are the images in increasing order. -/
+@[simp] theorem increasingPairEquiv_apply_val (e : α ≃ β) (p : {p : α × α // p.1 < p.2}) :
+    (increasingPairEquiv e p).val =
+      (min (e p.val.1) (e p.val.2), max (e p.val.1) (e p.val.2)) := (rfl)
 
 /-- Two sorted pairs with the common point `z` share a coordinate: some coordinate of
 `(min y z, max y z)` is a coordinate of `(min x z, max x z)`. -/

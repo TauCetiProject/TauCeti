@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.Prod
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Order.MinMax
 import Mathlib.Tactic.Ring
 
 /-!
@@ -68,28 +69,14 @@ theorem inertDenom_def (a : ι → R) (X : R) :
     inertDenom a X = (∏ i, (1 - a i * X)) *
       ∏ p : {p : ι × ι // p.1 < p.2}, (1 - a p.val.1 * a p.val.2 * X ^ 2) := (rfl)
 
-private def mapPair [LinearOrder κ] (e : ι ≃ κ) (p : {p : ι × ι // p.1 < p.2}) :
-    {p : κ × κ // p.1 < p.2} :=
-  ⟨(min (e p.val.1) (e p.val.2), max (e p.val.1) (e p.val.2)),
-    min_lt_max.mpr (e.injective.ne p.property.ne)⟩
-
-omit [Fintype ι] [Fintype κ] in
-private theorem mapPair_symm [LinearOrder κ] (e : ι ≃ κ) :
-    Function.LeftInverse (mapPair e.symm) (mapPair e) := by
-  rintro ⟨⟨i, j⟩, hij⟩
-  change i < j at hij
-  apply Subtype.ext
-  rcases le_total (e i) (e j) with h | h <;> simp [mapPair, h, hij.le]
-
 /-- Reindexing preserves the inert factor even for unrelated orders on the indices. -/
 theorem inertDenom_comp_equiv [LinearOrder κ] (e : ι ≃ κ) (a : κ → R) (X : R) :
     inertDenom (a ∘ e) X = inertDenom a X := by
   unfold inertDenom
   refine congrArg₂ (· * ·) (Fintype.prod_equiv e _ _ fun _ => rfl) ?_
-  refine Fintype.prod_equiv ⟨mapPair e, mapPair e.symm, mapPair_symm e, mapPair_symm e.symm⟩
-    _ _ ?_
+  refine Fintype.prod_equiv (increasingPairEquiv e) _ _ ?_
   rintro ⟨⟨i, j⟩, _⟩
-  rcases le_total (e i) (e j) with h | h <;> simp [mapPair, h, mul_comm]
+  rcases le_total (e i) (e j) with h | h <;> simp [h, mul_comm]
 
 /-- An inert twist rescales the variable in both the linear and quadratic factors. -/
 theorem inertDenom_twist (a : ι → R) (X c : R) :
