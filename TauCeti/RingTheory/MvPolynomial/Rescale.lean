@@ -224,7 +224,7 @@ open MvPolynomial
 
 variable {σ R : Type*}
 
-private theorem rescale_quadraticCoord [CommSemiring R] (a r : R) (i j : σ) :
+private theorem rescale_C_mul_X_mul_X [CommSemiring R] (a r : R) (i j : σ) :
     rescale (fun _ ↦ r) (C a * X i * X j) = C (a * r ^ 2) * X i * X j := by
   simp only [map_mul, algHom_C, rescale_X, pow_two, algebraMap_eq]
   simp only [mul_left_comm, mul_comm]
@@ -234,7 +234,7 @@ variable [Nonempty σ]
 /-- An algebra map taking each quadratic coordinate with coefficient `a` to the
 corresponding coordinate with coefficient `b` exists exactly when `b = a r²`.
 Evaluate the image of a diagonal coordinate at the all-ones point for necessity. -/
-theorem TauCeti.exists_quadraticCoord_hom_iff [CommSemiring R] (a b : R) :
+theorem TauCeti.exists_algHom_C_mul_X_mul_X_iff [CommSemiring R] (a b : R) :
     (∃ f : MvPolynomial σ R →ₐ[R] MvPolynomial σ R, ∀ i j : σ,
       f (C a * X i * X j) = C b * X i * X j) ↔ ∃ r : R, b = a * r ^ 2 := by
   constructor
@@ -244,17 +244,17 @@ theorem TauCeti.exists_quadraticCoord_hom_iff [CommSemiring R] (a b : R) :
     simpa [map_mul, algHom_C, pow_two, mul_assoc] using
       congrArg (eval (fun _ ↦ 1)) (hf i i).symm
   · rintro ⟨r, rfl⟩
-    exact ⟨rescale (fun _ ↦ r), rescale_quadraticCoord a r⟩
+    exact ⟨rescale (fun _ ↦ r), rescale_C_mul_X_mul_X a r⟩
 
 /-- For unit coefficients a change of quadratic coordinates exists precisely within
 one square class. Uniform rescaling realizes the change by an automorphism. -/
-theorem Units.exists_quadraticCoord_equiv_iff [CommSemiring R] (a b : Rˣ) :
+theorem Units.exists_algEquiv_C_mul_X_mul_X_iff [CommSemiring R] (a b : Rˣ) :
     (∃ e : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R, ∀ i j : σ,
       e (C (a : R) * X i * X j) = C (b : R) * X i * X j) ↔
       ∃ r : Rˣ, b = a * r ^ 2 := by
   constructor
   · rintro ⟨e, he⟩
-    obtain ⟨r, hr⟩ := (TauCeti.exists_quadraticCoord_hom_iff (σ := σ) (a : R) b).mp
+    obtain ⟨r, hr⟩ := (TauCeti.exists_algHom_C_mul_X_mul_X_iff (σ := σ) (a : R) b).mp
       ⟨e.toAlgHom, he⟩
     have hu : IsUnit r := by
       simpa only [hr, Units.isUnit_units_mul, isUnit_pow_iff two_ne_zero] using b.isUnit
@@ -263,4 +263,4 @@ theorem Units.exists_quadraticCoord_equiv_iff [CommSemiring R] (a b : Rˣ) :
   · rintro ⟨r, rfl⟩
     refine ⟨rescaleEquiv (fun _ ↦ r), fun i j ↦ ?_⟩
     rw [rescaleEquiv_apply, Units.val_mul, Units.val_pow_eq_pow_val]
-    exact rescale_quadraticCoord (a : R) (r : R) i j
+    exact rescale_C_mul_X_mul_X (a : R) (r : R) i j

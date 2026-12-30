@@ -28,11 +28,11 @@ namespace TauCeti.Examples.QuadricCone
 
 /-- Over the reals, the positive and negative presentations of the quadric
 cone admit no algebra map from the former to the latter over the base. -/
-theorem not_exists_quadricCone_sign_hom :
+theorem not_exists_algHom_X_mul_X_eq_neg :
     ¬ ∃ f : MvPolynomial (Fin 2) ℝ →ₐ[ℝ] MvPolynomial (Fin 2) ℝ, ∀ i j : Fin 2,
       f (X i * X j) = -(X i * X j) := by
   intro h
-  have h' := (exists_quadraticCoord_hom_iff (σ := Fin 2) (1 : ℝ) (-1)).mp (by simpa using h)
+  have h' := (exists_algHom_C_mul_X_mul_X_iff (σ := Fin 2) (1 : ℝ) (-1)).mp (by simpa using h)
   exact not_isSquare_neg_one (R := ℝ) (by simpa only [one_mul, isSquare_iff_exists_sq] using h')
 
 end TauCeti.Examples.QuadricCone
