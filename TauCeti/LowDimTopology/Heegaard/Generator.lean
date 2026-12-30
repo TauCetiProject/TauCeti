@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Data.Sym.Pi
 
+import TauCeti.Logic.Equiv.Basic
+
 /-!
 # Generators from finite Heegaard intersection data
 
@@ -223,6 +225,15 @@ theorem exists_point_eq_update (g : D.Generator) {q : Point} (hq : g.1 (D.alpha 
     · subst hi
       simp [hq]
     · simp [hi]
+
+/-- Generators which agree away from two `α`-curves `a` and `b` exchange the `β`-curves of their
+points on these: if the point of `g'` on `b` is on the `β`-curve of the point of `g` on `a`, then
+the point of `g` on `b` is on the `β`-curve of the point of `g'` on `a`. -/
+theorem fst_eq_of_forall_ne {g g' : D.Generator} {a b : Fin n}
+    (hgg' : ∀ i, i ≠ a → i ≠ b → D.point g i = D.point g' i) (h : g'.1 b = g.1 a) :
+    g.1 b = g'.1 a :=
+  Equiv.apply_eq_apply_of_forall_ne (fun i hia hib => by
+    simpa only [point_apply, beta_coe] using congrArg D.beta (hgg' i hia hib)) h
 
 /-- The `0`-chain of a generator: the indicator function of its intersection points. -/
 noncomputable def generatorChain (g : D.Generator) : Point → ℤ :=

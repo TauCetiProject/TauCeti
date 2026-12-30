@@ -920,6 +920,14 @@ theorem exists_forall_convex_image [ProperSpace E] [CompactSpace M] [T2Space M] 
 variable (A : FiniteBundleAtlas E M F V)
 
 omit [NormedSpace ℝ E] in
+/-- The image of chart `i` lies in the target of the extended chart at its centre. -/
+theorem image_subset_extChartAt_target {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    (i : Fin A.n) : (A.image i : Set E) ⊆ (extChartAt 𝓘(𝕜, E) (A.center i)).target := by
+  rw [extChartAt_target, modelWithCornersSelf_coe_symm, preimage_id, modelWithCornersSelf_coe,
+    range_id, inter_univ]
+  exact fun z hz ↦ (A.image_subset_target_inter_preimage_baseSet i hz).1
+
+omit [NormedSpace ℝ E] in
 /-- The overlap of the chart domains lies in the source of the change of extended charts between
 the centres, for the model `𝓘(𝕜, E)` over any field `𝕜` over which `E` is a normed space. -/
 theorem overlap_subset_extChartAt_symm_trans_source {𝕜 : Type*} [NontriviallyNormedField 𝕜]
