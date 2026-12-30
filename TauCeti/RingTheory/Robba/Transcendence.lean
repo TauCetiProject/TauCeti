@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.CancelLeads
 import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
+import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Complex.Basic
@@ -25,7 +26,7 @@ complete ultrametric field over `K` with infinite residue field, for instance `K
 branch `ℓ` of the logarithm on `L` (`TauCeti.IsLogBranch`) is locally analytic on `Lˣ`, but it is
 not given by a Laurent series on any annulus: the differential `dt / t` has residue `1`. This file
 proves the stronger statement that `ℓ` satisfies no polynomial relation over the Laurent series
-converging on a set `I` of radii with nonempty positive interior. Let `c ∈ L` be nonzero with
+converging on a set `I` of radii containing two distinct positive radii. Let `c ∈ L` be nonzero with
 `‖c‖ ∈ I`. If `F₀, …, Fₙ ∈ LaurentOn K I` and `∑ₖ Fₖ(w) ℓ(w)ᵏ = 0` at every point `w ∈ L` with
 `‖w‖ = ‖c‖`, then every `Fₖ` is zero
 (`TauCeti.IsLogBranch.eq_zero_of_forall_norm_eq_eval₂_eq_zero`).
@@ -156,12 +157,12 @@ private theorem rescale_mul_sub_mul_rescale_eq (hℓ : IsLogBranch p a ℓ) {u :
 /-- **A branch of the logarithm is transcendental over the functions on an annulus, already on
 one circle.** Let `K` be a complete ultrametric nontrivially normed field of characteristic zero and
 `L` a complete ultrametric field over `K` with infinite residue field, such as `ℂ_p` over a closed
-subfield. Let `I` be a set of radii with nonempty positive interior, `c ∈ L` a nonzero point with
-`‖c‖ ∈ I`, and `ℓ` a branch of the logarithm on `L`. If a polynomial `F = ∑ₖ Fₖ Xᵏ` with
+subfield. Let `I` be a set of radii containing two distinct positive radii, `c ∈ L` a nonzero
+point with `‖c‖ ∈ I`, and `ℓ` a branch of the logarithm on `L`. If a polynomial `F = ∑ₖ Fₖ Xᵏ` with
 coefficients in the Laurent series converging on `I` satisfies `∑ₖ Fₖ(w) ℓ(w)ᵏ = 0` at every
 `w ∈ L` with `‖w‖ = ‖c‖`, then `F = 0`. -/
 theorem IsLogBranch.eq_zero_of_forall_norm_eq_eval₂_eq_zero [Infinite 𝓀[L]]
-    (hℓ : IsLogBranch p a ℓ) (hI : (interior I ∩ Set.Ioi 0).Nonempty) {c : L} (hc₀ : c ≠ 0)
+    (hℓ : IsLogBranch p a ℓ) (hI : (I ∩ Set.Ioi 0).Nontrivial) {c : L} (hc₀ : c ≠ 0)
     (hcI : ‖c‖ ∈ I) {F : (LaurentOn K I)[X]}
     (hF : ∀ (w : L) (hw : ‖w‖ ∈ I) (hw₀ : w ≠ 0), ‖w‖ = ‖c‖ →
       F.eval₂ (LaurentOn.eval K I w hw hw₀ : LaurentOn K I →+* L) (ℓ w) = 0) :
@@ -196,12 +197,12 @@ theorem IsLogBranch.eq_zero_of_forall_norm_eq_eval₂_eq_zero [Infinite 𝓀[L]]
 /-- **A branch of the logarithm is transcendental over the functions on an annulus.** Let `K` be a
 complete ultrametric nontrivially normed field of characteristic zero and `L` a complete
 ultrametric field over `K` with infinite residue field, such as `ℂ_p` over a closed subfield. Let
-`I` be a set of radii with nonempty positive interior containing the norm of a nonzero point of
+`I` be a set of radii containing two distinct positive radii and the norm of a nonzero point of
 `L`, and let `ℓ` be a branch of the logarithm on `L`. If a polynomial `F = ∑ₖ Fₖ Xᵏ` with
 coefficients in the Laurent series converging on `I` satisfies `∑ₖ Fₖ(w) ℓ(w)ᵏ = 0` at every
 nonzero `w ∈ L` with `‖w‖ ∈ I`, then `F = 0`. -/
 theorem IsLogBranch.eq_zero_of_forall_eval₂_eq_zero [Infinite 𝓀[L]] (hℓ : IsLogBranch p a ℓ)
-    (hI : (interior I ∩ Set.Ioi 0).Nonempty) (hc : ∃ c : L, c ≠ 0 ∧ ‖c‖ ∈ I)
+    (hI : (I ∩ Set.Ioi 0).Nontrivial) (hc : ∃ c : L, c ≠ 0 ∧ ‖c‖ ∈ I)
     {F : (LaurentOn K I)[X]}
     (hF : ∀ (w : L) (hw : ‖w‖ ∈ I) (hw₀ : w ≠ 0),
       F.eval₂ (LaurentOn.eval K I w hw hw₀ : LaurentOn K I →+* L) (ℓ w) = 0) :
@@ -211,14 +212,14 @@ theorem IsLogBranch.eq_zero_of_forall_eval₂_eq_zero [Infinite 𝓀[L]] (hℓ :
 
 /-- **A branch of the `p`-adic logarithm is transcendental over the functions on an annulus.** Let
 `K` be a complete subfield of `ℂ_[p]`, `I` a set of radii with nonempty positive interior and `ℓ`
-a branch of the logarithm on `ℂ_[p]`. If the Laurent series `f₀, …, fₙ` with coefficients in `K`
-converge on `I` and `∑ₖ fₖ(w) ℓ(w)ᵏ = 0` at every nonzero `w ∈ ℂ_[p]` with `‖w‖ ∈ I`, then every
+a branch of the logarithm on `ℂ_[p]`. If the Laurent series `f₀, …, fₙ₋₁` with coefficients in
+`K` converge on `I` and `∑ₖ fₖ(w) ℓ(w)ᵏ = 0` at every nonzero `w ∈ ℂ_[p]` with `‖w‖ ∈ I`, then every
 `fₖ` is zero. -/
 theorem IsLogBranch.eq_zero_of_forall_sum_eval_mul_pow_eq_zero {p : ℕ} [Fact p.Prime] {K : Type*}
     [NormedField K] [IsUltrametricDist K] [CompleteSpace K] [NormedAlgebra K ℂ_[p]]
     {I : Set ℝ} [Fact (I ∩ Set.Ioi 0).Nonempty] {a : ℂ_[p]} {ℓ : ℂ_[p] → ℂ_[p]}
     (hℓ : IsLogBranch p a ℓ) (hI : (interior I ∩ Set.Ioi 0).Nonempty) {n : ℕ}
-    (f : Fin (n + 1) → LaurentOn K I)
+    (f : Fin n → LaurentOn K I)
     (h : ∀ (w : ℂ_[p]) (hw : ‖w‖ ∈ I) (hw₀ : w ≠ 0),
       ∑ k, LaurentOn.eval K I w hw hw₀ (f k) * ℓ w ^ (k : ℕ) = 0) :
     f = 0 := by
@@ -230,11 +231,15 @@ theorem IsLogBranch.eq_zero_of_forall_sum_eval_mul_pow_eq_zero {p : ℕ} [Fact p
       rw [← norm_algebraMap' ℂ_[p], map_natCast]
       exact (PadicComplex.norm_p_lt_one p).ne⟩
   obtain ⟨ρ, hρI, hρ⟩ := hI
-  obtain ⟨c, hc₀, hcI⟩ := NormedField.exists_ne_zero_norm_mem ℂ_[p] (Set.mem_Ioi.1 hρ).le
-    (nhdsWithin_le_nhds (mem_interior_iff_mem_nhds.1 hρI))
-  have hF := hℓ.eq_zero_of_forall_eval₂_eq_zero ⟨ρ, hρI, hρ⟩ ⟨c, hc₀, hcI⟩
-    (F := Polynomial.ofFn (n + 1) f) fun w hw hw₀ ↦ by simpa [eval₂_ofFn] using h w hw hw₀
-  exact Polynomial.injective_ofFn (n + 1) (hF.trans (map_zero _).symm)
+  have hU : I ∈ 𝓝[≥] ρ := nhdsWithin_le_nhds (mem_interior_iff_mem_nhds.1 hρI)
+  obtain ⟨c, hc₀, hcI⟩ := NormedField.exists_ne_zero_norm_mem ℂ_[p] (Set.mem_Ioi.1 hρ).le hU
+  -- two distinct positive radii of `I`
+  obtain ⟨β, hρβ, hsub⟩ := mem_nhdsGE_iff_exists_Icc_subset.1 hU
+  have hI2 : (I ∩ Set.Ioi 0).Nontrivial := ⟨ρ, ⟨interior_subset hρI, hρ⟩, β,
+    ⟨hsub ⟨hρβ.le, le_rfl⟩, (Set.mem_Ioi.1 hρ).trans hρβ⟩, hρβ.ne⟩
+  have hF := hℓ.eq_zero_of_forall_eval₂_eq_zero hI2 ⟨c, hc₀, hcI⟩
+    (F := Polynomial.ofFn n f) fun w hw hw₀ ↦ by simpa [eval₂_ofFn] using h w hw hw₀
+  exact Polynomial.injective_ofFn n (hF.trans (map_zero _).symm)
 
 end Main
 

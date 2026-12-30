@@ -45,9 +45,7 @@ field have supremum `⊤`, `TauCeti.norm_sub_div_le_of_dist_inv_mul_le` turns a 
 ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`,
 `TauCeti.norm_pow_div_le_norm_inv` bounds `‖z ^ m / a‖` by `‖a⁻¹‖` when `‖z‖ ≤ 1`,
 `TauCeti.norm_div_sub_one_le` bounds `‖D / x - 1‖` by `(‖D - 1‖ + ‖x - 1‖) / (1 - ‖x - 1‖)`,
-`TauCeti.norm_mul_mem_of_norm_eq_one` records that multiplying radii by a norm-one element
-preserves every set of radii, `TauCeti.norm_zpow_le_max_of_norm_le` bounds
-`‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for
+`TauCeti.norm_zpow_le_max_of_norm_le` bounds `‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for
 `‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖` (`z₀ ≠ 0`) and `m : ℤ`, and
 `TauCeti.norm_inv_sub_inv_of_norm_eq_one` (with `b = 1` specialization
 `TauCeti.norm_inv_sub_one_eq_of_norm_eq_one`) shows `‖a⁻¹ - b⁻¹‖ = ‖a - b‖` for unit-norm elements
@@ -294,12 +292,6 @@ theorem norm_div_sub_one_le {𝕜 : Type*} [NormedDivisionRing 𝕜] {x D : 𝕜
   rw [div_sub_one (norm_pos_iff.1 hx0), norm_div]
   refine div_le_div₀ (by positivity) ?_ (by linarith) hx1
   linarith [norm_sub_le_norm_sub_add_norm_sub D 1 x, norm_sub_rev (1 : 𝕜) x]
-
-/-- Multiplying radii by the norm of an element of norm one preserves every set of radii. This
-is the condition under which the substitution `t ↦ u t` maps series converging on `I` to series
-converging on `I`. -/
-theorem norm_mul_mem_of_norm_eq_one {α : Type*} [Norm α] {u : α} (hu : ‖u‖ = 1) {I : Set ℝ} :
-    ∀ ρ ∈ I, ‖u‖ * ρ ∈ I := fun ρ hρ ↦ by rwa [hu, one_mul]
 
 /-- In a normed division ring, if `z₀ ≠ 0` and `‖z₀‖ ≤ ‖z‖ ≤ ‖z₁‖`, then
 `‖z ^ m‖ ≤ max ‖z₀ ^ m‖ ‖z₁ ^ m‖` for every integer `m`. -/

@@ -177,12 +177,13 @@ theorem min_endpoints_le_zpow {G₀ : Type*} [GroupWithZero G₀] [LinearOrder G
       (inv_anti₀ (hr.trans_le hrρ) hρs) _)
 
 /-- Two weighted integer powers `a ρ ^ i` and `b ρ ^ k` with `i ≠ k` and `a ≠ 0` agree at most at
-one positive `ρ`: there `ρ ^ (i - k) = b / a`, which determines `ρ`. -/
-theorem subsingleton_setOf_mul_zpow_eq {G₀ : Type*} [CommGroupWithZero G₀] [LinearOrder G₀]
+one positive `ρ`: there `ρ ^ (i - k) = a⁻¹ * b`, which determines `ρ`. -/
+theorem subsingleton_setOf_mul_zpow_eq {G₀ : Type*} [GroupWithZero G₀] [LinearOrder G₀]
     [PosMulStrictMono G₀] [MulPosMono G₀] {a b : G₀} {i k : ℤ} (hik : i ≠ k) (ha : a ≠ 0) :
     {ρ : G₀ | 0 < ρ ∧ a * ρ ^ i = b * ρ ^ k}.Subsingleton := by
-  have key {τ : G₀} (hτ : 0 < τ) (h : a * τ ^ i = b * τ ^ k) : τ ^ (i - k) = b / a := by
-    rw [zpow_sub₀ hτ.ne', div_eq_div_iff (zpow_ne_zero _ hτ.ne') ha, mul_comm, h]
+  have key {τ : G₀} (hτ : 0 < τ) (h : a * τ ^ i = b * τ ^ k) : τ ^ (i - k) = a⁻¹ * b := by
+    rw [eq_inv_mul_iff_mul_eq₀ ha, zpow_sub₀ hτ.ne', ← mul_div_assoc, h,
+      mul_div_cancel_right₀ _ (zpow_ne_zero _ hτ.ne')]
   rintro ρ ⟨hρ, hρik⟩ σ ⟨hσ, hσik⟩
   exact (zpow_left_inj₀ hρ.le hσ.le (sub_ne_zero.2 hik)).1 ((key hρ hρik).trans (key hσ hσik).symm)
 

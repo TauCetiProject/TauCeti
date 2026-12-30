@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Field.Basic
+public import TauCeti.Analysis.Normed.Group.Basic
 public import TauCeti.RingTheory.Robba.LaurentOn
 import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.RingTheory.Robba.ClosedAnnulus
@@ -19,9 +19,9 @@ whose term `aⱼ tʲ` is strictly larger there than all the others is a unit of 
 `TauCeti.ClosedAnnulusRing K ρ ρ`, so the geometric series inverts it.
 
 As an application, a scalar `u` of norm one gives the substitution `R : t ↦ u t` on the series
-converging on a set `I` of radii with nonempty positive interior. If `f ≠ 0` and
-`R f · g - f · R g = c · (f · R f)`, then `c = 0`: on a circle in `I` where `f` has a strictly
-dominant term (`TauCeti.exists_mem_Ioo_forall_ne_norm_mul_zpow_lt`), `f` is a unit, so
+converging on a set `I` of radii containing two distinct positive radii. If `f ≠ 0` and
+`R f · g - f · R g = c · (f · R f)`, then `c = 0`: on a circle between these radii where `f` has a
+strictly dominant term (`TauCeti.exists_mem_Ioo_forall_ne_norm_mul_zpow_lt`), `f` is a unit, so
 `Q = g / f` satisfies `Q - R Q = c`, while `R` does not change the constant term of `Q`. This is
 the step that shows that a branch of the logarithm is transcendental over the functions on an
 annulus (`TauCeti.IsLogBranch.eq_zero_of_forall_eval₂_eq_zero`).
@@ -90,31 +90,44 @@ variable {I : Set ℝ} [Fact (I ∩ Set.Ioi 0).Nonempty]
 
 /-- **The substitution `t ↦ u t` has no logarithmic derivative eigenvalue.** Let `R` be the
 substitution `t ↦ u t` by a scalar of norm one, acting on the series converging on a set `I` of
-radii with nonempty positive interior. If `f ≠ 0` and `g` satisfy
-`R f · g - f · R g = c · (f · R f)`, then `c = 0`: on a circle in `I` where `f` is a unit,
-`Q = g / f` satisfies `Q - R Q = c`, and `R` does not change the constant term of `Q`. -/
-theorem eq_zero_of_rescale_mul_sub_mul_rescale_eq (hI : (interior I ∩ Set.Ioi 0).Nonempty)
+radii containing two distinct positive radii. If `f ≠ 0` and `g` satisfy
+`R f · g - f · R g = c · (f · R f)`, then `c = 0`: on a circle between these radii where `f` is a
+unit, `Q = g / f` satisfies `Q - R Q = c`, and `R` does not change the constant term of `Q`. -/
+theorem eq_zero_of_rescale_mul_sub_mul_rescale_eq (hI : (I ∩ Set.Ioi 0).Nontrivial)
     {u : Kˣ} (hu : ‖(u : K)‖ = 1) {f g : LaurentOn K I} (hf : f ≠ 0) {c : K}
     (h : rescale u (norm_mul_mem_of_norm_eq_one hu) f * g -
       f * rescale u (norm_mul_mem_of_norm_eq_one hu) g =
       c • (f * rescale u (norm_mul_mem_of_norm_eq_one hu) f)) : c = 0 := by
-  -- a circle in `I` on which `f` has a strictly dominant term
-  obtain ⟨α, hαI, hα₀⟩ := hI
-  obtain ⟨β, hαβ, hsub⟩ := mem_nhdsGE_iff_exists_Icc_subset.1
-    (nhdsWithin_le_nhds (mem_interior_iff_mem_nhds.1 hαI))
+  -- a circle between two radii of `I` on which `f` has a strictly dominant term
+  obtain ⟨α, ⟨hαI, hα₀⟩, β, ⟨hβI, -⟩, hαβ⟩ := hI.exists_lt
+  have hconv {a : ℤ → K} (ha : a ∈ laurentOnCoeff K I) {ρ : ℝ} (hρ : ρ ∈ Set.Icc α β) :
+      LaurentConvergesAt ρ a :=
+    (mem_laurentOnCoeff.1 ha α hαI hα₀).of_endpoints
+      (mem_laurentOnCoeff.1 ha β hβI (hα₀.trans hαβ)) hα₀ hρ.1 hρ.2
   have hfa : (f : ℤ → K) ≠ 0 := fun h0 ↦ hf (Subtype.ext h0)
   obtain ⟨ρ, hρ, j, hj⟩ := exists_mem_Ioo_forall_ne_norm_mul_zpow_lt hfa hα₀ hαβ
-    (mem_laurentOnCoeff.1 f.property α (hsub ⟨le_rfl, hαβ.le⟩) hα₀)
-    (mem_laurentOnCoeff.1 f.property β (hsub ⟨hαβ.le, le_rfl⟩) (hα₀.trans hαβ))
+    (hconv f.property ⟨le_rfl, hαβ.le⟩) (hconv f.property ⟨hαβ.le, le_rfl⟩)
   have : Fact (({ρ} : Set ℝ) ∩ Set.Ioi 0).Nonempty := ⟨⟨ρ, rfl, hα₀.trans hρ.1⟩⟩
-  -- restrict the identity to that circle
-  let ι := restrict (R := K) (Set.singleton_subset_iff.2 (hsub (Set.Ioo_subset_Icc_self hρ)))
+  -- pass the identity to that circle, which converges there although it need not lie in `I`
+  have hle : laurentOnCoeff K I ≤ laurentOnCoeff K {ρ} := fun a ha ↦
+    mem_laurentOnCoeff.2 fun ρ' hρ' _ ↦ by
+      rw [Set.mem_singleton_iff.1 hρ']
+      exact hconv ha (Set.Ioo_subset_Icc_self hρ)
+  let ι : LaurentOn K I →ₐ[K] LaurentOn K {ρ} :=
+    { toFun := Submodule.inclusion hle
+      map_one' := Subtype.ext <| IsConvolutionRing.coe_one.trans IsConvolutionRing.coe_one.symm
+      map_mul' f g := Subtype.ext <|
+        (IsConvolutionRing.coe_mul f g).trans (IsConvolutionRing.coe_mul _ _).symm
+      map_zero' := map_zero _
+      map_add' := map_add _
+      commutes' c := Subtype.ext <| by simp [IsConvolutionRing.coe_algebraMap] }
   let R := rescale (J := {ρ}) u (norm_mul_mem_of_norm_eq_one hu)
-  have hι (x : LaurentOn K I) : ι (rescale u (norm_mul_mem_of_norm_eq_one hu) x) = R (ι x) := by
-    simp only [ι, R, restrict_rescale, rescale_restrict]
+  have hι (x : LaurentOn K I) : ι (rescale u (norm_mul_mem_of_norm_eq_one hu) x) = R (ι x) :=
+    Subtype.ext <| funext fun n ↦
+      (coe_rescale_apply u _ x n).trans (coe_rescale_apply (J := {ρ}) u _ (ι x) n).symm
   have h' : R (ι f) * ι g - ι f * R (ι g) = c • (ι f * R (ι f)) := by
     simpa only [map_sub, map_mul, map_smul, hι] using congrArg ι h
-  have hF : IsUnit (ι f) := isUnit_of_forall_ne_norm_mul_zpow_lt (j := j) (by simpa [ι] using hj)
+  have hF : IsUnit (ι f) := isUnit_of_forall_ne_norm_mul_zpow_lt (j := j) hj
   obtain ⟨Fi, hFi⟩ := hF.exists_right_inv
   have hFi' : R (ι f) * R Fi = 1 := by rw [← map_mul, hFi, map_one]
   -- `Q = g / f` satisfies `Q - R Q = c`

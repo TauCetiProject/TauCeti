@@ -57,6 +57,9 @@ all `ε` in a neighbourhood of `0`.
 A fixed point `v` of a map `T` with `‖T v‖ ≤ R + γ ‖v‖` and `γ < 1` has norm at most
 `R / (1 - γ)`.
 
+Multiplying radii by the norm of an element of norm one preserves every set of radii
+(`TauCeti.norm_mul_mem_of_norm_eq_one`).
+
 A **peak** (`TauCeti.IsPeak`) of a bounded function `F : X → E` is a point `x : X` where `‖F x‖`
 strictly exceeds half of `⨆ y, ‖F y‖`, so `‖F y‖ ≤ 2 * ‖F x‖` for all `y`. In particular, any
 point whose norm is less than half the norm at some test point cannot be a peak, so regional upper
@@ -111,6 +114,8 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
   `ε < ‖z - s‖` for every `s ∈ S` when `ε` is sufficiently close to `0`.
 * `TauCeti.norm_le_div_of_isFixedPt` -- a fixed point `v` of `T` with `‖T v‖ ≤ R + γ ‖v‖` and
   `γ < 1` satisfies `‖v‖ ≤ R / (1 - γ)`.
+* `TauCeti.norm_mul_mem_of_norm_eq_one` -- multiplying the elements of a set of radii by `‖u‖ = 1`
+  stays in the set.
 * `TauCeti.IsPeak`, `TauCeti.isPeak_iff`, `TauCeti.IsPeak.norm_le`, `TauCeti.IsPeak.ne_zero`,
   `TauCeti.IsPeak.of_norm_le`, `TauCeti.exists_isPeak_of_norm_pos`, `TauCeti.exists_isPeak` --
   peaks of bounded norm-valued functions, their basic bounds, and their existence.
@@ -410,6 +415,12 @@ theorem norm_le_div_of_isFixedPt {E : Type*} [Norm E] {T : E → E} {v : E} {R �
   rw [hv.eq] at hT
   rw [le_div_iff₀ (sub_pos.2 hγ)]
   linarith
+
+/-- Multiplying radii by the norm of an element of norm one preserves every set of radii. This
+is the condition under which the substitution `t ↦ u t` maps series converging on `I` to series
+converging on `I`. -/
+theorem norm_mul_mem_of_norm_eq_one {α : Type*} [Norm α] {u : α} (hu : ‖u‖ = 1) {I : Set ℝ} :
+    ∀ ρ ∈ I, ‖u‖ * ρ ∈ I := fun ρ hρ ↦ by rwa [hu, one_mul]
 
 /-- A **peak** of a bounded function `F : X → E` is a point `x : X` where `‖F x‖` exceeds half
 of `⨆ y, ‖F y‖`. -/
