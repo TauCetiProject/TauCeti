@@ -228,7 +228,7 @@ private theorem hasSum_adelicTheta_smul_row {F : (ι → 𝔸[K]) → ℂ} {a : 
     HasSum (fun q : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) ↦
         adelicTheta K (fun x ↦ F (x • fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j))) a)
       (adelePiTheta K F a) := by
-  let e := hyperplaneStabilizerQuotientProdUnitsEquiv (K := K) i
+  let e := hyperplaneStabilizerQuotientProdUnitsEquiv K i
   have h := e.hasSum_iff.2 hF.hasSum
   rw [adelePiTheta_mk]
   refine h.prod_fiberwise fun q ↦ ?_

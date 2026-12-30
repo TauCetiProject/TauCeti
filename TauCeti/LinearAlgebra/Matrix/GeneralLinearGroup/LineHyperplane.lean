@@ -51,8 +51,8 @@ For `n = 2` both subgroups are line stabilizers and they are conjugate.
 
 * `TauCeti.lineStabilizer K i`: the stabilizer of the coordinate line `K ∙ eᵢ`.
 * `TauCeti.hyperplaneStabilizer K i`: the stabilizer of the coordinate hyperplane `{v | v i = 0}`.
-* `TauCeti.hyperplaneStabilizerQuotientProdUnitsEquiv i`: the nonzero vectors of `n → K` as pairs of
-  a right coset of the hyperplane stabilizer and a scalar.
+* `TauCeti.hyperplaneStabilizerQuotientProdUnitsEquiv K i`: the nonzero vectors of `n → K` as pairs
+  of a right coset of the hyperplane stabilizer and a scalar.
 
 ## Main results
 
@@ -266,6 +266,7 @@ theorem mul_inv_mem_hyperplaneStabilizer_iff {g h : GL n K} {i : n} :
             rw [Units.mul_inv, ← single_one_vecMul, vecMul_one]
     simpa [hj] using congrFun hrow j
 
+variable (K) in
 /-- **Nonzero row vectors fibre over `P \ GLₙ`.** For the stabilizer `P` of the hyperplane
 `{v | v i = 0}`, every nonzero vector of `n → K` is `u • g.row i` for a unique right coset `P g`,
 with chosen representative `g`, and a unique scalar `u ∈ Kˣ`. -/
@@ -296,7 +297,7 @@ representative of `q`. -/
 @[simp]
 theorem coe_hyperplaneStabilizerQuotientProdUnitsEquiv_apply (i : n)
     (p : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) × Kˣ) :
-    (hyperplaneStabilizerQuotientProdUnitsEquiv i p : n → K) =
+    (hyperplaneStabilizerQuotientProdUnitsEquiv K i p : n → K) =
       p.2 • (p.1.out : Matrix n n K).row i :=
   (rfl)
 
@@ -304,9 +305,9 @@ theorem coe_hyperplaneStabilizerQuotientProdUnitsEquiv_apply (i : n)
 the `i`th row of `g`. -/
 theorem hyperplaneStabilizerQuotientProdUnitsEquiv_symm_apply_fst_eq_mk_iff (i : n)
     (v : {v : n → K // v ≠ 0}) (g : GL n K) :
-    ((hyperplaneStabilizerQuotientProdUnitsEquiv i).symm v).1 = Quotient.mk'' g ↔
+    ((hyperplaneStabilizerQuotientProdUnitsEquiv K i).symm v).1 = Quotient.mk'' g ↔
       ∃ u : Kˣ, (v : n → K) = u • (g : Matrix n n K).row i := by
-  obtain ⟨⟨q, w⟩, rfl⟩ := (hyperplaneStabilizerQuotientProdUnitsEquiv i).surjective v
+  obtain ⟨⟨q, w⟩, rfl⟩ := (hyperplaneStabilizerQuotientProdUnitsEquiv K i).surjective v
   have hq : q = Quotient.mk'' g ↔ q.out * g⁻¹ ∈ hyperplaneStabilizer K i := by
     rw [← QuotientGroup.rightRel_apply, ← Quotient.eq'', Quotient.out_eq', eq_comm]
   simp only [Equiv.symm_apply_apply, coe_hyperplaneStabilizerQuotientProdUnitsEquiv_apply, hq,
