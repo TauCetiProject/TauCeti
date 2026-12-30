@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Lie.Extension.Topology
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
-import TauCeti.LinearAlgebra.PerfectPairing.Finite
 
 /-!
 # Formal connections and the dual of the affine central extension
@@ -41,8 +40,8 @@ hyperplane of level one (`TauCeti.CurrentAlgebra.levelHyperplaneEquiv`, for `c =
 For `S = k` the hypothesis on `κ` holds if `L` is finitely presented as a `k`-module and `κ`
 identifies it with its dual (`TauCeti.CurrentAlgebra.bijective_baseChange_of_bijective`), and the
 connections are then the hyperplane of level one in the continuous dual of `ĝ`. It holds for every
-`S` if `L` is projective and `κ` identifies it with its dual; then `L` is finitely generated
-(`TauCeti.CurrentAlgebra.affineFunctional_bijective_of_bijective`).
+`S` if `L` is projective and `κ` identifies it with its dual
+(`LinearMap.BilinForm.IsSymm.bijective_baseChange`).
 
 Over `S = k` the coadjoint action of `ĝ` on these functionals is the infinitesimal gauge action,
 without these hypotheses. For `v ∈ ĝ` over the current `x`,
@@ -210,21 +209,19 @@ theorem affineFunctional_bijective : Function.Bijective (affineFunctional (S := 
 
 /-- If `L` is projective and `κ` identifies it with its dual, then over every commutative
 `k`-algebra `S` the continuous linear maps from the central extension to `S`, for the discrete
-topology on `S`, are the functionals of the pairs `(A, c)`, each of exactly one. The module `L` is
-then finitely generated, since `κ` is a perfect pairing of projective modules. -/
+topology on `S`, are the functionals of the pairs `(A, c)`, each of exactly one. -/
 theorem affineFunctional_bijective_of_bijective [Module.Projective k L]
     (h : Function.Bijective κ) : Function.Bijective (affineFunctional (S := S) hκ hκs) :=
-  have : κ.IsPerfPair := ⟨h, by
-    rwa [← LinearMap.isSymm_iff_eq_flip.1 (LinearMap.BilinForm.isSymm_iff.1 hκs)]⟩
-  have := LinearMap.IsPerfPair.finite_right_of_projective κ
-  affineFunctional_bijective hκ hκs (LinearMap.IsPerfPair.bijective_left _)
+  affineFunctional_bijective hκ hκs (hκs.bijective_baseChange S⸨X⸩ h)
 
 /-- **The continuous dual of the affine central extension.** If the `S((t))`-bilinear extension of
 `κ` identifies `S((t)) ⊗ L` with its dual and `S` is discrete, then
 `(A, c) ↦ (x + a K ↦ Res κ(A, x) dt + a c)` identifies the pairs of a current over `S` and a scalar
 of `S` with the continuous linear maps from the central extension of level `κ` to `S`. For `S = k`
 this is the continuous dual, and the hypothesis holds if `L` is finitely presented and `κ`
-identifies it with its dual, by `TauCeti.CurrentAlgebra.bijective_baseChange_of_bijective`. -/
+identifies it with its dual, by `TauCeti.CurrentAlgebra.bijective_baseChange_of_bijective`. For
+every `S` it holds if `L` is projective and `κ` identifies it with its dual, by
+`LinearMap.BilinForm.IsSymm.bijective_baseChange`. -/
 def affineFunctionalEquiv : ((S⸨X⸩ ⊗[k] L) × S) ≃ₗ[S] (ĝ →L[k] S) :=
   LinearEquiv.ofBijective _ (affineFunctional_bijective hκ hκs hκb)
 
@@ -271,7 +268,9 @@ currents over `S`, that is from the operators `c d + A dt`, onto the continuous 
 of level `c`, those with value `c` at the central element `K`. For `c = 1` these are the formal
 connections `d + A dt` over `S` and the hyperplane of level one. For `S = k` the hypothesis holds if
 `L` is finitely presented and `κ` identifies it with its dual, by
-`TauCeti.CurrentAlgebra.bijective_baseChange_of_bijective`. -/
+`TauCeti.CurrentAlgebra.bijective_baseChange_of_bijective`. For every `S` it holds if `L` is
+projective and `κ` identifies it with its dual, by
+`LinearMap.BilinForm.IsSymm.bijective_baseChange`. -/
 def levelHyperplaneEquiv (c : S) :
     S⸨X⸩ ⊗[k] L ≃ {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = c} where
   toFun A := ⟨affineFunctional hκ hκs (A, c), by simp⟩

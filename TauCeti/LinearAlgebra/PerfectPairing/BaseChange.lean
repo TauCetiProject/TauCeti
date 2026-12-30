@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.PerfectPairing.Finite
 import TauCeti.LinearAlgebra.TensorProduct.Hom
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
@@ -73,6 +74,8 @@ after extension of scalars.
 * `LinearMap.isPerfPair_baseChangePairing`: the extension of a perfect pairing with a finite
   projective side is perfect; for a bilinear form this is the instance
   `LinearMap.BilinForm.isPerfPair_baseChange`.
+* `LinearMap.BilinForm.IsSymm.bijective_baseChange`: if a symmetric bilinear form identifies a
+  projective module with its dual, then so does its base change.
 * `LinearMap.BilinMap.bijective_baseChange`: the same for a bilinear map with values in a free
   module of rank one, such as the similitude line of a symplectic module, rather than in `R`.
 * `LinearMap.bijective_baseChange₂_iff`: for `N` finite and projective, the extension of a bilinear
@@ -217,6 +220,15 @@ instance BilinForm.isPerfPair_baseChange (B : LinearMap.BilinForm R M) [B.IsPerf
     [Projective R M] [Module.Finite R M] : (B.baseChange S).IsPerfPair := by
   rw [BilinForm.baseChange_eq_baseChangePairing]
   infer_instance
+
+/-- If a symmetric bilinear form identifies a projective module with its dual, then its base change
+identifies the base change of the module with its dual. The module is then finitely generated, by
+`LinearMap.IsPerfPair.finite_right_of_projective`. -/
+theorem BilinForm.IsSymm.bijective_baseChange [Projective R M] {B : LinearMap.BilinForm R M}
+    (hs : B.IsSymm) (hB : Function.Bijective B) : Function.Bijective (B.baseChange S) := by
+  have : B.IsPerfPair := ⟨hB, by rwa [← isSymm_iff_eq_flip.1 (BilinForm.isSymm_iff.1 hs)]⟩
+  have := IsPerfPair.finite_right_of_projective B
+  exact IsPerfPair.bijective_left (B.baseChange S)
 
 /-- **Extension of scalars preserves perfect bilinear maps into a line.** Let `C` be a bilinear map
 on a finite projective module `M` with values in a free module `N` of rank one. If `C` identifies

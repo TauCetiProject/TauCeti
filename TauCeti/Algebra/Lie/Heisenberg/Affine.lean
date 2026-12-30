@@ -123,7 +123,7 @@ theorem mode_apply (n : ℤ) (h : H) :
 /-- Two linear maps out of the Heisenberg Lie algebra agree when they agree on every mode and on
 the central element `K`. -/
 @[ext]
-theorem linearMap_ext {M : Type*} [AddCommGroup M] [Module R M]
+theorem linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
     {f g : HeisenbergAlgebra B hB →ₗ[R] M} (hmode : ∀ n h, f (mode B hB n h) = g (mode B hB n h))
     (hK : f (centralElement _) = g (centralElement _)) : f = g := by
   refine ofTwoCocycle.linearMap_ext ?_ hK
