@@ -138,6 +138,43 @@ def isoTensorProductDualOfImageIdealSheaf (hI : I.IsEffectiveCartier)
 
 end TwistedToUnit
 
+/-- Two twisted maps with the same effective Cartier image ideal differ by an isomorphism. -/
+theorem exists_iso_comp_eq_of_imageIdealSheaf_twistedToUnit_eq {Y : Scheme.{u}}
+    (A A' B : InvertibleSheaf Y) (a : A.obj ⟶ B.obj) (a' : A'.obj ⟶ B.obj)
+    (h : (A.twistedToUnit B a).imageIdealSheaf = (A'.twistedToUnit B a').imageIdealSheaf)
+    (hI : (A.twistedToUnit B a).imageIdealSheaf.IsEffectiveCartier) :
+    ∃ e : A.obj ≅ A'.obj, e.hom ≫ a' = a := by
+  let i := InvertibleSheaf.tensorProductDualIsoOfImageIdealSheaf a hI rfl
+  let i' := InvertibleSheaf.tensorProductDualIsoOfImageIdealSheaf a' hI h.symm
+  let c := InvertibleSheaf.tensorProductObjIso A B.dual
+  let c' := InvertibleSheaf.tensorProductObjIso A' B.dual
+  let F := tensorRight B.dual.obj
+  let e₀ : F.obj A.obj ≅ F.obj A'.obj := c.symm ≪≫ i ≪≫ i'.symm ≪≫ c'
+  let e := F.preimageIso e₀
+  refine ⟨e, F.map_injective ?_⟩
+  have hcompat : (i ≪≫ i'.symm).hom ≫ A'.twistedToUnit B a' = A.twistedToUnit B a := by
+    have hi' : i'.hom ≫ eqToHom hI.toInvertibleSheaf_obj ≫
+        (A.twistedToUnit B a).imageIdealSheaf.sheafιUnit = A'.twistedToUnit B a' :=
+      InvertibleSheaf.tensorProductDualIsoOfImageIdealSheaf_hom_sheafιUnit a' hI h.symm
+    rw [← hi']
+    simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id_assoc]
+    exact InvertibleSheaf.tensorProductDualIsoOfImageIdealSheaf_hom_sheafιUnit a hI rfl
+  apply (cancel_mono (InvertibleSheaf.evaluationDualIso B).hom).mp
+  apply (cancel_epi c.hom).mp
+  rw [Functor.map_comp, show F.map e.hom = e₀.hom from Functor.map_preimage _ _]
+  -- Use the same composite as in the formula for the map to the unit sheaf.
+  change c.hom ≫ (e₀.hom ≫ F.map a') ≫ (InvertibleSheaf.evaluationDualIso B).hom =
+    c.hom ≫ F.map a ≫ (InvertibleSheaf.evaluationDualIso B).hom
+  have ha : A.twistedToUnit B a = c.hom ≫ F.map a ≫ (InvertibleSheaf.evaluationDualIso B).hom :=
+    InvertibleSheaf.twistedToUnit_def A B a
+  have ha' : A'.twistedToUnit B a' =
+      c'.hom ≫ F.map a' ≫ (InvertibleSheaf.evaluationDualIso B).hom :=
+    InvertibleSheaf.twistedToUnit_def A' B a'
+  have he : (i ≪≫ i'.symm).hom ≫ (c'.hom ≫ F.map a' ≫ (InvertibleSheaf.evaluationDualIso B).hom) =
+      c.hom ≫ F.map a ≫ (InvertibleSheaf.evaluationDualIso B).hom :=
+    (congrArg ((i ≪≫ i'.symm).hom ≫ ·) ha'.symm).trans (hcompat.trans ha)
+  simpa only [e₀, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc] using he
+
 /-- If the tensor product of `A` and the dual of `B` is isomorphic to the ideal sheaf of `I`,
 some map from `A` to `B` has twisted image ideal `I`. -/
 theorem exists_imageIdealSheaf_twistedToUnit_eq_of_iso (A B : InvertibleSheaf X)

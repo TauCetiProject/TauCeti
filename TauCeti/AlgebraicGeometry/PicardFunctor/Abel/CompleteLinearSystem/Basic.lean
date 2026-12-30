@@ -155,29 +155,9 @@ theorem exists_comap_completeLinearSystemZeroIdealSheaf_eq_of_abelMap_app_eq_mk 
     rw [Category.assoc, hg, pullback.condition])
   have hi : i ≫ p₀ = p := pullback.lift_fst _ _ _
   have hw : CommSq i q q₀ g := ⟨pullback.lift_snd _ _ _⟩
-  let t := projectiveBundle.classifyingMapDualTwistIso (dual E) T.hom N.dual r
-  let Q := Scheme.Modules.pullback q
-  let J := Scheme.Modules.pullback i
-  let A₀ := (InvertibleSheaf.pullback q₀).obj (InvertibleSheaf.dual 𝒯)
-  let B₀ := (InvertibleSheaf.pullback p₀).obj L
-  let A' := (InvertibleSheaf.pullback i).obj A₀
-  let B' := (InvertibleSheaf.pullback i).obj B₀
-  let s : Q.obj N.obj ≅ A'.obj := Q.mapIso (h ≪≫ t.symm) ≪≫
-    (Scheme.Modules.pullbackCompIsoOfCommSq hw.flip).app (InvertibleSheaf.dual 𝒯).obj
-  let v : B'.obj ≅ (B).obj := (Scheme.Modules.pullbackComp i p₀).app L.obj ≪≫
-    (Scheme.Modules.pullbackCongr hi).app L.obj
-  let β : A₀.obj ⟶ B₀.obj := completeLinearSystemEvaluation E f L e
-  let z : A'.obj ⟶ B'.obj := J.map β
-  have hsection : s.hom ≫ z ≫ v.hom = ψ :=
-    pullback_map_completeLinearSystemEvaluation_classifyingMap_eq
-      E f L e T.hom N l ψ hψ r h hquot hi hw
   refine ⟨g, i, hg, hw.w, hi, ?_⟩
-  rw [comap_completeLinearSystemZeroIdealSheaf]
-  have hz : z ≫ v.hom = s.inv ≫ ψ := by
-    rw [← cancel_epi s.hom, Iso.hom_inv_id_assoc]
-    exact hsection
-  exact (InvertibleSheaf.imageIdealSheaf_twistedToUnit_congr
-    A' B' ((InvertibleSheaf.pullback q).obj N) B z ψ s.symm v hz).trans hI
+  exact (comap_completeLinearSystemZeroIdealSheaf_classifyingMap_eq
+    E f L e T N l ψ hψ r h hquot hi hw).trans hI
 
 end
 
