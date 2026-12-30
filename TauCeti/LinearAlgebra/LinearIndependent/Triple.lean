@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
-public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.Tactic.FinCases
@@ -21,11 +20,12 @@ Mathlib's `LinearIndependent.pair_iff`. Then a combination with a nonzero coeffi
 (`LinearIndependent.smul_add_smul_add_smul_ne_zero`), and over a ring without zero divisors `x`
 stays independent of every combination of `y` and `z` with a nonzero coefficient
 (`LinearIndependent.pair_smul_add_smul`). Over a semiring, coefficients of a linear combination of
-three linearly independent vectors are unique (`LinearIndependent.eq_of_triple`). Over a division
-ring, three vectors `x`, `y`, `z` are linearly independent exactly when `x`, `y` are linearly
-independent and `z` lies outside their span (`LinearIndependent.triple_iff_pair_and_notMem_span`),
-so replacing `y` by a vector in `Submodule.span K {x, y}` independent of `x` preserves independence
-(`LinearIndependent.triple_of_mem_span_pair`).
+three linearly independent vectors are unique (`LinearIndependent.eq_of_triple`), and replacing
+`y` by a vector in `Submodule.span R {x, y}` independent of `x` preserves independence
+(`LinearIndependent.triple_of_mem_span_pair`). Over a nontrivial ring, the difference `y - z` does
+not lie in `R ∙ x` (`LinearIndependent.sub_notMem_span_singleton`). Over a division ring, three
+vectors `x`, `y`, `z` are linearly independent exactly when `x`, `y` are linearly independent and
+`z` lies outside their span (`LinearIndependent.triple_iff_pair_and_notMem_span`).
 
 ## Main statements
 
@@ -37,10 +37,12 @@ so replacing `y` by a vector in `Submodule.span K {x, y}` independent of `x` pre
   vectors with a nonzero coefficient is nonzero.
 * `LinearIndependent.pair_smul_add_smul`: `x` and `a • y + b • z` are linearly independent when
   `a ≠ 0` or `b ≠ 0`.
+* `LinearIndependent.sub_notMem_span_singleton`: over a nontrivial ring, `y - z ∉ R ∙ x` when
+  `![x, y, z]` is linearly independent.
 * `LinearIndependent.triple_iff_pair_and_notMem_span`: over a division ring, `![x, y, z]` is
   linearly independent iff `![x, y]` is and `z ∉ Submodule.span K {x, y}`.
-* `LinearIndependent.triple_of_mem_span_pair`: over a division ring, replacing `y` by a vector in
-  `Submodule.span K {x, y}` independent of `x` preserves independence of `![x, y, z]`.
+* `LinearIndependent.triple_of_mem_span_pair`: over a semiring, replacing `y` by a vector in
+  `Submodule.span R {x, y}` independent of `x` preserves independence of `![x, y, z]`.
 -/
 
 public section
@@ -78,6 +80,17 @@ theorem LinearIndependent.pair_smul_add_smul [NoZeroDivisors R] (h : LinearIndep
   exact ⟨hr, hab.elim (fun ha ↦ (mul_eq_zero.1 hsa).resolve_right ha)
     fun hb ↦ (mul_eq_zero.1 hsb).resolve_right hb⟩
 
+/-- Over a nontrivial ring, if `x`, `y`, `z` are linearly independent, then `y - z` does not
+lie in the span of `x`. -/
+theorem LinearIndependent.sub_notMem_span_singleton [Nontrivial R]
+    (h : LinearIndependent R ![x, y, z]) : y - z ∉ R ∙ x := by
+  intro hmem
+  obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1 hmem
+  have h0 : r • x + (-1 : R) • y + (1 : R) • z = 0 := by
+    rw [hr, neg_one_smul, one_smul, sub_eq_add_neg, add_comm y, add_neg_cancel_right,
+      neg_add_cancel]
+  exact one_ne_zero (triple_iff.1 h r (-1) 1 h0).2.2
+
 /-- Coefficients of a linear combination of three linearly independent vectors are unique. -/
 theorem LinearIndependent.eq_of_triple {R M : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] {x y z : M} (h : LinearIndependent R ![x, y, z])
@@ -96,13 +109,22 @@ theorem LinearIndependent.triple_iff_pair_and_notMem_span {K V : Type*} [Divisio
   simpa [Matrix.range_cons_cons_empty, Set.pair_comm] using
     (linearIndependent_finSnoc (K := K) (v := ![x, y]) (x := z))
 
-/-- Over a division ring, in a linearly independent triple `x, y, z`, replacing `y` by a
+/-- Over a semiring, in a linearly independent triple `x, y, z`, replacing `y` by a
 vector `w` in `span {x, y}` that is linearly independent of `x` preserves linear
 independence. -/
-theorem LinearIndependent.triple_of_mem_span_pair {K V : Type*} [DivisionRing K]
-    [AddCommGroup V] [Module K V] {x y z w : V}
-    (h : LinearIndependent K ![x, y, z]) (hw : w ∈ Submodule.span K {x, y})
-    (hxw : LinearIndependent K ![x, w]) : LinearIndependent K ![x, w, z] :=
-  triple_iff_pair_and_notMem_span.2
-    ⟨hxw, fun hz ↦ (triple_iff_pair_and_notMem_span.1 h).2
-      (Submodule.span_le.2 (Set.pair_subset (Submodule.subset_span (by simp)) hw) hz)⟩
+theorem LinearIndependent.triple_of_mem_span_pair {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {x y z w : M}
+    (h : LinearIndependent R ![x, y, z]) (hw : w ∈ Submodule.span R {x, y})
+    (hxw : LinearIndependent R ![x, w]) : LinearIndependent R ![x, w, z] := by
+  obtain ⟨r, s, rfl⟩ := Submodule.mem_span_pair.1 hw
+  refine Fintype.linearIndependent_iffₛ.2 fun f g hfg ↦ ?_
+  have heq : (f 0 + f 1 * r) • x + (f 1 * s) • y + f 2 • z =
+      (g 0 + g 1 * r) • x + (g 1 * s) • y + g 2 • z := by
+    simpa [Fin.sum_univ_three, smul_add, mul_smul, add_smul, add_assoc] using hfg
+  obtain ⟨h0, h1, h2⟩ := h.eq_of_triple heq
+  have hxw_eq : f 0 • x + f 1 • (r • x + s • y) = g 0 • x + g 1 • (r • x + s • y) := by
+    simp only [smul_add, ← mul_smul, ← add_assoc, ← add_smul, h0, h1]
+  obtain ⟨hf0, hf1⟩ := hxw.eq_of_pair hxw_eq
+  intro i
+  fin_cases i
+  exacts [hf0, hf1, h2]

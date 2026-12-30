@@ -406,14 +406,12 @@ theorem range_map_eq_range_map_iff {f : V →ₛₗ[σ] W} {g : U →ₛₗ[τ] 
 
 /-- An injective semilinear map over a surjective ring homomorphism is surjective exactly when
 the map it induces on projective spaces is surjective. -/
+@[simp]
 theorem surjective_map_iff {f : V →ₛₗ[σ] W} (hf : Function.Injective f) :
     Function.Surjective (map f hf) ↔ Function.Surjective f := by
-  refine ⟨fun h w ↦ ?_, fun h p ↦ (mem_range_map_iff hf p).2 ?_⟩
-  · rcases eq_or_ne w 0 with rfl | hw
-    · exact ⟨0, map_zero f⟩
-    exact (submodule_mk_le_iff hw).1 ((mem_range_map_iff hf (mk E w hw)).1 (h _))
-  · rw [LinearMap.range_eq_top.2 h]
-    exact le_top
+  simpa [map_id, Set.range_eq_univ, LinearMap.range_eq_top] using
+    range_map_eq_range_map_iff (g := (LinearMap.id : W →ₗ[E] W)) hf
+      (LinearEquiv.refl E W).injective
 
 end RangeMap
 

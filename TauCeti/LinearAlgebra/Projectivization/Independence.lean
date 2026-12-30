@@ -24,7 +24,9 @@ carry an independent family to a dependent one. An independent family of points 
 (`Projectivization.injective_mk_pair_add`), though dependent.
 
 For linearly independent `u` and `v`, the points `[u + a v]` for the scalars `a` are also pairwise
-distinct (`Projectivization.injective_mk_add_smul`).
+distinct (`Projectivization.injective_mk_add_smul`). On arbitrary nonzero representatives, an
+injective map between projective spaces preserves and reflects linear independence of pairs
+(`Projectivization.linearIndependent_pair_iff_of_injective`).
 -/
 
 public section
@@ -75,6 +77,16 @@ theorem injective_mk_add_smul {u v : V} (h : LinearIndependent K ![u, v]) :
   rw [smul_add, smul_smul] at hc
   obtain ⟨h₁, h₂⟩ := h.eq_of_pair (s := c) (t := c * b) (s' := 1) (t' := a) (by rwa [one_smul])
   rw [← h₂, h₁, one_mul]
+
+/-- On arbitrary nonzero representatives, an injective map between projective spaces preserves
+and reflects linear independence of pairs. -/
+theorem linearIndependent_pair_iff_of_injective {L W : Type*} [DivisionRing L]
+    [AddCommGroup W] [Module L W] {f : ℙ K V → ℙ L W} (hf : Function.Injective f)
+    {u v : V} {hu : u ≠ 0} {hv : v ≠ 0} {u' v' : W} {hu' : u' ≠ 0} {hv' : v' ≠ 0}
+    (hfu : mk L u' hu' = f (mk K u hu)) (hfv : mk L v' hv' = f (mk K v hv)) :
+    LinearIndependent L ![u', v'] ↔ LinearIndependent K ![u, v] := by
+  rw [← independent_mk_iff_LinearIndependent hu' hv', independent_pair_iff_ne, hfu, hfv,
+    hf.ne_iff, ← independent_pair_iff_ne, independent_mk_iff_LinearIndependent hu hv]
 
 variable {W : Type*} [AddCommGroup W] [Module K W]
 

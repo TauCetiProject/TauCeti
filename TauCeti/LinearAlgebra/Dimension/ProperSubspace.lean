@@ -15,7 +15,9 @@ A vector space of dimension at least two has a proper nonzero subspace
 the proper nonzero subspaces are exactly the lines
 (`Submodule.ne_bot_and_ne_top_iff_finrank_eq_one_of_finrank_eq_two`). A finite set with fewer
 elements than the rank of a module spans a proper submodule
-(`Submodule.exists_notMem_span_finset_of_card_lt_rank`); the rank may be an infinite cardinal.
+(`Submodule.exists_notMem_span_finset_of_card_lt_rank`); in particular, in rank greater than one
+some vector lies outside any singleton span
+(`Submodule.exists_notMem_span_singleton_of_one_lt_rank`); the rank may be an infinite cardinal.
 -/
 
 public section
@@ -32,6 +34,13 @@ theorem exists_notMem_span_finset_of_card_lt_rank {R M : Type*} [Semiring R]
   by_contra! hs
   rw [← rank_top R M, ← eq_top_iff'.mpr hs] at h
   exact (rank_span_finset_le s).not_gt h
+
+/-- In a module of rank greater than one, no single vector spans the whole module: some vector
+lies outside the span of `x`. The rank may be an infinite cardinal. -/
+theorem exists_notMem_span_singleton_of_one_lt_rank {R M : Type*} [Semiring R]
+    [StrongRankCondition R] [AddCommMonoid M] [Module R M]
+    (h : 1 < Module.rank R M) (x : M) : ∃ y, y ∉ R ∙ x := by
+  simpa using exists_notMem_span_finset_of_card_lt_rank (s := {x}) (by simpa using h)
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 

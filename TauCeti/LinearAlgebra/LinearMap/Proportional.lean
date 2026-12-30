@@ -51,17 +51,19 @@ end AddMonoidHom
 
 namespace LinearMap
 
-variable {K L V W : Type*} [DivisionRing K] [DivisionRing L]
-  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module L W] {σ σ' : K →+* L}
-
 /-- If `g` sends every vector to a scalar multiple of its image under `f`, and `f` keeps the
 linearly independent pair `v, w` independent, then a scalar relating `g v` to `f v` also
 relates `g w` to `f w`. -/
-theorem apply_eq_smul_of_linearIndependent {f : V →ₛₗ[σ] W} {g : V →ₛₗ[σ'] W}
+theorem apply_eq_smul_of_linearIndependent {K L V W : Type*} [Semiring K] [Semiring L]
+    [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module L W] {σ σ' : K →+* L}
+    {f : V →ₛₗ[σ] W} {g : V →ₛₗ[σ'] W}
     (hfg : ∀ x, ∃ d : L, g x = d • f x) {v w : V} (hvw : LinearIndependent L ![f v, f w])
     {c : L} (hc : g v = c • f v) : g w = c • f w :=
   AddMonoidHom.apply_eq_smul_of_linearIndependent
     (f := f.toAddMonoidHom) (g := g.toAddMonoidHom) hfg hvw hc
+
+variable {K L V W : Type*} [DivisionRing K] [DivisionRing L]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module L W] {σ σ' : K →+* L}
 
 /-- Let `f` be injective over a surjective `σ`, on a space of rank at least two, and let `g` send
 every vector to a scalar multiple of its image under `f`. Then a scalar relating `g v₀` to `f v₀`

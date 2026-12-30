@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Projectivization.Collinear
 
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
-import Mathlib.LinearAlgebra.Projectivization.Independence
 import TauCeti.LinearAlgebra.Projectivization.Independence
 
 /-!
@@ -23,7 +22,7 @@ and inverse laws when the inducing semilinear map is an equivalence.
 This file also records that line-preserving maps are closed under identity, composition, and
 inverses of bijections, that every line-preserving map is injective, and that it preserves and
 reflects collinearity of triples. On arbitrary nonzero representatives, it exports
-`PreservesLines.mem_span_pair_iff`, `PreservesLines.linearIndependent_pair_iff`,
+`PreservesLines.mem_span_pair_iff`,
 `PreservesLines.linearIndependent_triple_iff`, `PreservesLines.exists_mk_eq_and_mk_add_eq`, and
 `PreservesLines.surjective_ringHom`.
 -/
@@ -128,16 +127,6 @@ theorem PreservesLines.mem_span_pair_iff {f : Projectivization K V → Projectiv
   exact h.symm
 
 /-- On arbitrary nonzero representatives, a line-preserving map preserves and reflects linear
-independence of pairs. -/
-theorem PreservesLines.linearIndependent_pair_iff
-    {f : Projectivization K V → Projectivization L W} (hf : PreservesLines f)
-    {u v : V} {hu : u ≠ 0} {hv : v ≠ 0} {u' v' : W} {hu' : u' ≠ 0} {hv' : v' ≠ 0}
-    (hfu : mk L u' hu' = f (mk K u hu)) (hfv : mk L v' hv' = f (mk K v hv)) :
-    LinearIndependent L ![u', v'] ↔ LinearIndependent K ![u, v] := by
-  rw [← independent_mk_iff_LinearIndependent hu' hv', independent_pair_iff_ne, hfu, hfv,
-    hf.injective.ne_iff, ← independent_pair_iff_ne, independent_mk_iff_LinearIndependent hu hv]
-
-/-- On arbitrary nonzero representatives, a line-preserving map preserves and reflects linear
 independence of triples. -/
 theorem PreservesLines.linearIndependent_triple_iff
     {f : Projectivization K V → Projectivization L W} (hf : PreservesLines f)
@@ -176,9 +165,9 @@ theorem PreservesLines.exists_mk_eq_and_mk_add_eq
     rw [smul_add, ← hc, Units.smul_def]
   refine ⟨(c : L) • w, smul_ne_zero c.ne_zero hw,
     hsum ▸ smul_ne_zero c.ne_zero hw', ?_, ?_⟩
-  · exact ((mk_eq_mk_iff L _ _ _ hw).2 ⟨c, rfl⟩).trans hwb
+  · exact ((mk_eq_mk_iff L _ _ _ hw).2 ⟨c, Units.smul_def c w⟩).trans hwb
   · rw [← hwab]
-    exact (mk_eq_mk_iff L _ _ _ hw').2 ⟨c, hsum.symm⟩
+    exact (mk_eq_mk_iff L _ _ _ hw').2 ⟨c, (Units.smul_def c _).trans hsum.symm⟩
 
 /-- If an injective semilinear map `S : V →ₛₗ[σ] W` on a space of rank greater than `1` induces a
 surjective line-preserving map on projective spaces, then the scalar homomorphism `σ` is
@@ -193,7 +182,8 @@ theorem PreservesLines.surjective_ringHom {σ : K →+* L} {S : V →ₛₗ[σ] 
   have hS_mk : ∀ {x : V} (hx : x ≠ 0),
       mk L (S x) (map_zero S ▸ hS.ne hx) = map S hS (mk K x hx) := fun hx ↦ (map_mk S hS _ hx).symm
   have hli : LinearIndependent L ![S u, S v] :=
-    (hf.linearIndependent_pair_iff (hS_mk (huv.ne_zero 0)) (hS_mk (huv.ne_zero 1))).2 huv
+    (linearIndependent_pair_iff_of_injective hf.injective
+      (hS_mk (huv.ne_zero 0)) (hS_mk (huv.ne_zero 1))).2 huv
   intro b
   have hne : S u + b • S v ≠ 0 := fun h0 ↦
     one_ne_zero (hli.eq_of_pair (s := 1) (t := b) (s' := 0) (t' := 0) (by simpa using h0)).1
@@ -201,15 +191,14 @@ theorem PreservesLines.surjective_ringHom {σ : K →+* L} {S : V →ₛₗ[σ] 
   have hwx : mk L (S x.rep) (map_zero S ▸ hS.ne x.rep_ne_zero) = mk L (S u + b • S v) hne := by
     rw [hS_mk x.rep_ne_zero, mk_rep, hx]
   obtain ⟨c, hc⟩ := (mk_eq_mk_iff L _ _ _ _).1 hwx
+  have hSx : (c : L) • S u + ((c : L) * b) • S v = S x.rep := by
+    rw [← hc, Units.smul_def, smul_add, smul_smul]
   have hw_mem : x.rep ∈ Submodule.span K {u, v} :=
     (hf.mem_span_pair_iff (hS_mk (huv.ne_zero 0)) (hS_mk (huv.ne_zero 1))
-      (hS_mk x.rep_ne_zero)).1
-      (Submodule.mem_span_pair.2 ⟨(c : L), (c : L) * b, by
-        dsimp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-        rw [← smul_smul, ← smul_add, ← Units.smul_def, hc]⟩)
+      (hS_mk x.rep_ne_zero)).1 (Submodule.mem_span_pair.2 ⟨(c : L), (c : L) * b, hSx⟩)
   obtain ⟨r, s, hrs⟩ := Submodule.mem_span_pair.1 hw_mem
   have heq : σ r • S u + σ s • S v = (c : L) • S u + ((c : L) * b) • S v := by
-    rw [← map_smulₛₗ, ← map_smulₛₗ, ← map_add, hrs, ← hc, Units.smul_def, smul_add, smul_smul]
+    simpa only [map_add, map_smulₛₗ] using (congrArg S hrs).trans hSx.symm
   obtain ⟨hr, hs⟩ := hli.eq_of_pair heq
   exact ⟨r⁻¹ * s, by rw [map_mul, map_inv₀, hr, hs, inv_mul_cancel_left₀ c.ne_zero]⟩
 

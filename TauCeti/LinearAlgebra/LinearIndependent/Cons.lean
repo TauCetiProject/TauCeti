@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 
 /-!
@@ -16,7 +16,9 @@ linearly independent family of `k + 1` vectors: there are `v₁, …, vₖ` with
 independent (`TauCeti.exists_linearIndependent_cons_of_ne_zero_of_lt_rank`, and
 `TauCeti.exists_linearIndependent_cons_of_ne_zero_of_lt_finrank` for finite dimension). The family
 is built from `x` by appending one vector at a time with Mathlib's
-`exists_linearIndependent_snoc_of_lt_rank`.
+`exists_linearIndependent_snoc_of_lt_rank`. In a module of rank greater than `2`, any linearly
+independent pair extends to a linearly independent triple
+(`LinearIndependent.exists_triple_of_two_lt_rank`).
 
 Such families give nonzero decomposable elements `x ∧ v₁ ∧ ⋯ ∧ vₖ` of exterior powers which
 exterior multiplication by `x` kills (`TauCeti.ExteriorAlgebra.exists_ne_zero_wedgeLeft_eq_zero`).
@@ -25,6 +27,17 @@ exterior multiplication by `x` kills (`TauCeti.ExteriorAlgebra.exists_ne_zero_we
 public section
 
 open Module
+
+universe u v
+
+/-- Given two linearly independent vectors in a module of rank greater than `2`, there is a
+third vector extending them to a linearly independent triple. -/
+theorem LinearIndependent.exists_triple_of_two_lt_rank {R : Type u} {M : Type v} [Ring R]
+    [AddCommGroup M] [Module R M] [HasRankNullity.{v} R] [StrongRankCondition R]
+    {x y : M} (h : LinearIndependent R ![x, y]) (hr : 2 < Module.rank R M) :
+    ∃ z : M, LinearIndependent R ![x, y, z] := by
+  obtain ⟨z, hz⟩ := exists_linearIndependent_snoc_of_lt_rank h (by simpa using hr)
+  exact ⟨z, by simpa using hz⟩
 
 namespace TauCeti
 
