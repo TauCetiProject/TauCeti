@@ -579,6 +579,15 @@ def pullbackCompIsoOfCommSq (sq : CommSq t l r b) :
     pullback r ⋙ pullback t ≅ pullback b ⋙ pullback l :=
   pullbackComp t r ≪≫ eqToIso (congrArg pullback sq.w) ≪≫ (pullbackComp l b).symm
 
+/-- The components of the comparison `t^* r^* A ≅ l^* b^* A`: the composition comparison along
+`t ≫ r`, the transport along `t ≫ r = l ≫ b`, and the inverse composition comparison along
+`l ≫ b`. -/
+theorem pullbackCompIsoOfCommSq_hom_app (sq : CommSq t l r b) (A : GradedQuasicoherentAlgebra Z) :
+    (pullbackCompIsoOfCommSq sq).hom.app A =
+      (pullbackComp t r).hom.app A ≫ (eqToHom (congrArg pullback sq.w)).app A ≫
+        (pullbackComp l b).inv.app A :=
+  (rfl)
+
 /-- In degree `n`, the comparison `t^* r^* A ≅ l^* b^* A` is the comparison of module pullbacks
 of `Aₙ`, up to the identifications `pullback_obj_obj_X`. -/
 @[simp]
