@@ -88,9 +88,9 @@ private noncomputable def homologyClassInvariant :
     -- a quasi-isomorphism identifies the homology objects degreewise
     let e (n : ℤ) : K.obj.homology n ≅ L.obj.homology n := isoOfQuasiIsoAt (P.ι.map f) n
     have hK := (hfin _ K.property).choose_spec
-    refine (Finset.sum_congr rfl fun n _ ↦ ?_).trans (AbelianK0.sum_negOnePow_of_eq_of_isZero_of_prop
-      (hP _ L.property) (fun n hn ↦ (hK n hn).of_iso (e n).symm)
-      (hfin _ L.property).choose_spec)
+    refine (Finset.sum_congr rfl fun n _ ↦ ?_).trans
+      (AbelianK0.sum_negOnePow_of_eq_of_isZero_of_prop (hP _ L.property)
+        (fun n hn ↦ (hK n hn).of_iso (e n).symm) (hfin _ L.property).choose_spec)
     rw [AbelianK0.of_congr (S.isoMk (X := ⟨_, hP _ K.property n⟩)
       (Y := ⟨_, hP _ L.property n⟩) (e n))]
 
@@ -111,7 +111,8 @@ theorem homologyClass_of (K : P.FullSubcategory) {s : Finset ℤ}
     homologyClass hP hfin (of K) = ∑ n ∈ s, (n.negOnePow : ℤ) •
       (AbelianK0.of ⟨K.obj.homology n, hP _ K.property n⟩ : AbelianK0.{w'} S.FullSubcategory) :=
   (lift_of _ _).trans
-    (AbelianK0.sum_negOnePow_of_eq_of_isZero_of_prop (hP _ K.property) (hfin _ K.property).choose_spec hs)
+    (AbelianK0.sum_negOnePow_of_eq_of_isZero_of_prop (hP _ K.property)
+      (hfin _ K.property).choose_spec hs)
 
 /-- The homology class of a complex quasi-isomorphic to an object `X` placed in degree `n`, for
 instance of a resolution of `X`, is `(-1)ⁿ [X]`. -/

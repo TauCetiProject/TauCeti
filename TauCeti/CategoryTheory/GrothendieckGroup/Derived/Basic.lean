@@ -159,11 +159,9 @@ cohomology. -/
 private lemma boundedDerivedHomologyEulerChar_obj (X : DerivedCategory.Bounded A) {s : Finset ℤ}
     (hs : ∀ n ∉ s, IsZero ((homologyFunctor A n).obj X.obj)) :
     boundedDerivedHomologyEulerChar.obj X =
-      ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj) := by
-  have := sum_negOnePow_of_shift_obj_eq_of_isZero (homologyFunctor A 0) X.obj
-    (s := (bounded_iff_exists_finset_isZero_homology.1 X.property).choose) (t := s)
-  simp only [DerivedCategory.shift_homologyFunctor] at this
-  exact this (bounded_iff_exists_finset_isZero_homology.1 X.property).choose_spec hs
+      ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj) :=
+  sum_negOnePow_of_eq_of_isZero
+    (bounded_iff_exists_finset_isZero_homology.1 X.property).choose_spec hs
 
 end AbelianK0
 

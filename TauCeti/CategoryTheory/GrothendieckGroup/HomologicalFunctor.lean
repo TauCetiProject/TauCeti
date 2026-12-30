@@ -15,8 +15,9 @@ import TauCeti.Algebra.Homology.EulerCharacteristic.HomologySequence
 Let `F : C ⥤ A` be a homological functor from a pretriangulated category to an essentially small
 abelian category, equipped with a shift sequence, so that `F.shift n` is its cohomology in degree
 `n`. For an object `X` with cohomology in only finitely many degrees, the alternating class
-`∑ₙ (-1)ⁿ [Fⁿ X]` in abelian `K₀` does not depend on the finite range of summation, and it is
-additive on distinguished triangles whose vertices have cohomology in only finitely many degrees.
+`∑ₙ (-1)ⁿ [Fⁿ X]` in abelian `K₀` does not depend on the finite range of summation
+(`TauCeti.AbelianK0.sum_negOnePow_of_eq_of_isZero`), and it is additive on
+distinguished triangles whose vertices have cohomology in only finitely many degrees.
 
 This is the triangle additivity behind the comparisons of triangulated `K₀` with abelian `K₀`
 through cohomology: the cohomology of the bounded derived category
@@ -25,8 +26,6 @@ t-structure (`CategoryTheory.Triangulated.TStructure.heartK0Equiv`).
 
 ## Main results
 
-* `TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_eq_of_isZero`: enlarging the finite set of degrees
-  beyond the support of the cohomology does not change the alternating class.
 * `TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_of_distTriang`: the alternating class of the
   cohomology is additive on distinguished triangles.
 * `TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_of_distTriang_of_prop`: the same in abelian `K₀` of
@@ -46,14 +45,6 @@ variable {C A : Type*} [Category* C] [Category* A] [Abelian A]
 namespace AbelianK0
 
 variable [HasShift C ℤ] (F : C ⥤ A) [F.ShiftSequence ℤ]
-
-/-- Enlarging a finite range of degrees beyond the support of the cohomology `F.shift n` of an
-object does not change the alternating class of its cohomology. -/
-theorem sum_negOnePow_of_shift_obj_eq_of_isZero [EssentiallySmall.{w} A] (X : C) {s t : Finset ℤ}
-    (hs : ∀ n ∉ s, IsZero ((F.shift n).obj X)) (ht : ∀ n ∉ t, IsZero ((F.shift n).obj X)) :
-    ∑ n ∈ s, (n.negOnePow : ℤ) • of ((F.shift n).obj X) =
-      ∑ n ∈ t, (n.negOnePow : ℤ) • of ((F.shift n).obj X) :=
-  sum_negOnePow_of_eq_of_isZero hs ht
 
 variable [HasZeroObject C] [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive]
   [Pretriangulated C] [F.IsHomological]

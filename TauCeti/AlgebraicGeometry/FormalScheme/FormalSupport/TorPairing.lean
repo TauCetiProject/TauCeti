@@ -35,8 +35,8 @@ of bounded objects `K` and `L` of the derived category to that of `K ⊗ᴸ L`
 associativity and unit laws and the symmetry of the pairing follow from those of the derived tensor
 product, and the pairing is compatible with the cup product of strict complexes, which are K-flat.
 
-By `TauCeti.AbelianK0.hom_ext` in each variable, a biadditive map on
-`K₀(Coh_Y(X)) × K₀(Coh_Z(X))` is determined by its values on the classes of modules.
+A biadditive map on `K₀(Coh_Y(X)) × K₀(Coh_Z(X))` is determined by its values on the classes of
+modules (`TauCeti.AbelianK0.hom_ext₂`).
 
 ## Main definitions
 
@@ -178,7 +178,7 @@ theorem torPairing_assoc [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcateg
     ((AddMonoidHom.compHom.flip (torPairing (ℒ := ℬ) hX h₂₃)).comp
       AddMonoidHom.compHom).comp (torPairing hX h₁₂₃')
   suffices f = g from DFunLike.congr_fun (DFunLike.congr_fun (DFunLike.congr_fun this x) y) z
-  refine AbelianK0.hom_ext fun F ↦ AbelianK0.hom_ext fun G ↦ AbelianK0.hom_ext fun H ↦ ?_
+  refine AbelianK0.hom_ext₂ fun F G ↦ AbelianK0.hom_ext fun H ↦ ?_
   simp only [f, g, AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply,
     AddMonoidHom.flip_apply]
   have hF := (bounded_inf_homologyIn_singleFunctor_obj_iff F.obj 0).2 F.property
@@ -211,7 +211,7 @@ theorem map_ιOfLE_torPairing [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSub
   suffices (AddMonoidHom.compHom (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h')))).comp
       (torPairing (ℒ := ℒ) hX h) = torPairing (ℒ := 𝒜) hX (h'.trans h) from
     DFunLike.congr_fun (DFunLike.congr_fun this x) y
-  refine AbelianK0.hom_ext fun F ↦ AbelianK0.hom_ext fun G ↦ ?_
+  refine AbelianK0.hom_ext₂ fun F G ↦ ?_
   rw [AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply, AddMonoidHom.comp_apply,
     torPairing_of_of_eq_homologyClass, torPairing_of_of_eq_homologyClass,
     DerivedCategory.map_ιOfLE_homologyClass]
@@ -226,7 +226,7 @@ theorem torPairing_map_ιOfLE_left [EssentiallySmall.{w₄} 𝒜.cohSupported.Fu
   suffices (torPairing hX h).comp (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h'))) =
       torPairing hX (h.trans (sup_le_sup_right h' _)) from
     DFunLike.congr_fun (DFunLike.congr_fun this x) y
-  refine AbelianK0.hom_ext fun F ↦ AbelianK0.hom_ext fun G ↦ ?_
+  refine AbelianK0.hom_ext₂ fun F G ↦ ?_
   rw [AddMonoidHom.comp_apply, AbelianK0.map_of, torPairing_of_of_eq_homologyClass,
     torPairing_of_of_eq_homologyClass]
 

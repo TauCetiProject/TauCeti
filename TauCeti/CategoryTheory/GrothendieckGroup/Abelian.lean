@@ -166,6 +166,12 @@ variable {G : Type*} [AddMonoid G]
 theorem hom_ext {f g : AbelianK0 C →+ G} (h : ∀ X : C, f (of X) = g (of X)) : f = g :=
   ExactK0.hom_ext h
 
+/-- Two biadditive maps on abelian `K₀` agreeing on the classes of pairs of objects are equal. -/
+theorem hom_ext₂ {D : Type*} [Category* D] [Abelian D] [EssentiallySmall.{w'} D] {G : Type*}
+    [AddCommMonoid G] {f g : AbelianK0 C →+ AbelianK0 D →+ G}
+    (h : ∀ (X : C) (Y : D), f (of X) (of Y) = g (of X) (of Y)) : f = g :=
+  hom_ext fun X ↦ hom_ext (h X)
+
 end HomExt
 
 /-- A homomorphism into abelian `K₀` whose range contains the class of every object is
@@ -286,8 +292,8 @@ omit [EssentiallySmall.{w} C] in
 /-- The alternating sum of the classes in `K₀` of the full subcategory of `P` of a family of objects
 satisfying `P` does not depend on the finite set of degrees over which it is taken, as long as the
 objects are zero outside it. -/
-theorem sum_negOnePow_of_eq_of_isZero_of_prop {A : Type*} [Category* A] [Abelian A] {P : ObjectProperty A}
-    [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
+theorem sum_negOnePow_of_eq_of_isZero_of_prop {A : Type*} [Category* A] [Abelian A]
+    {P : ObjectProperty A} [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
     [P.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} P.FullSubcategory] {X : ℤ → A}
     (hX : ∀ n, P (X n)) {s t : Finset ℤ} (hs : ∀ n ∉ s, IsZero (X n))
     (ht : ∀ n ∉ t, IsZero (X n)) :

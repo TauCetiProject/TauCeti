@@ -364,7 +364,7 @@ theorem map₂OfTriangulated_congr {F' : DerivedCategory A ⥤ DerivedCategory B
       ((F.obj ((singleFunctor A 0).obj X)).obj ((singleFunctor B 0).obj Y))) :
     map₂OfTriangulated F h = map₂OfTriangulated F' fun X Y hX hY ↦
       ObjectProperty.prop_of_iso _ ((e.app _).app _) (h X Y hX hY) :=
-  hom_ext fun X ↦ hom_ext fun Y ↦ by
+  hom_ext₂ fun X Y ↦ by
     rw [map₂OfTriangulated_of_of, map₂OfTriangulated_of_of]
     exact homologyClass_congr ((e.app _).app _) _ _
 
@@ -379,7 +379,7 @@ theorem map₂OfTriangulated_eq_flip
       ((F.obj ((singleFunctor A 0).obj X)).obj ((singleFunctor B 0).obj Y))) :
     map₂OfTriangulated F h = (map₂OfTriangulated F' fun Y X hY hX ↦
       ObjectProperty.prop_of_iso _ ((e.app _).app _) (h X Y hX hY)).flip :=
-  hom_ext fun X ↦ hom_ext fun Y ↦ by
+  hom_ext₂ fun X Y ↦ by
     rw [AddMonoidHom.flip_apply, map₂OfTriangulated_of_of, map₂OfTriangulated_of_of]
     exact homologyClass_congr ((e.app _).app _) _ _
 
