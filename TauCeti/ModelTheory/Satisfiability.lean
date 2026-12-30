@@ -52,9 +52,10 @@ a failed implication modulo `T`.
   formulas with free variables.
 * `FirstOrder.Language.Theory.exists_realize_and_not_realize_of_not_imp`: a failed implication
   modulo `T` has a countermodel.
-* `FirstOrder.Language.exists_completeType_of_forall_finset`: every finitely satisfiable set of
-  formulas in a nonempty family of variables over parameters extends to a complete type over the
-  same parameters.
+* `FirstOrder.Language.exists_completeType_of_forall_finset` and
+  `FirstOrder.Language.exists_completeType_of_forall_finset_of_injective`: every finitely
+  satisfiable set of formulas in a nonempty family of variables over parameters extends to a
+  complete type over the same parameters or over an enlarged parameter family along an injection.
 * `FirstOrder.Language.ElementaryEmbedding.exists_shrink_card_le` and
   `FirstOrder.Language.exists_elementaryEmbedding_card_le_of_subset`: universe-shrinking and
   range-preserving downward Löwenheim–Skolem embeddings.
@@ -186,6 +187,29 @@ theorem exists_completeType_of_forall_finset {L : Language} {M : Type*} [L.Struc
       obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hψ
       exact (BoundedFormula.realize_constantsVarsEquiv_symm_withConstants a).2 (hx φ hφ)
   exact ⟨T.typeOf z, fun φ hφ => Theory.CompleteType.formula_mem_typeOf.2 (hz _ ⟨φ, hφ, rfl⟩)⟩
+
+/-- Every finitely satisfiable set of formulas in a nonempty family of variables over parameters
+`a : ι → M` extends to a complete type over an enlarged parameter family `a' : ι' → M` extending
+`a` along an injection `j : ι → ι'`. -/
+theorem exists_completeType_of_forall_finset_of_injective {L : Language} {M : Type*}
+    [L.Structure M] {ι ι' γ : Type*} [Nonempty γ] (a : ι → M) {j : ι → ι'}
+    (hj : Function.Injective j) (Φ : Set (L.Formula (ι ⊕ γ)))
+    (hΦ : ∀ s : Finset (L.Formula (ι ⊕ γ)), ↑s ⊆ Φ →
+      ∃ x : γ → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x)) :
+    ∃ a' : ι' → M, (∀ i, a' (j i) = a i) ∧
+      letI : (constantsOn ι').Structure M := constantsOn.structure a'
+      ∃ p : (L[[ι']].completeTheory M).CompleteType γ,
+        ∀ φ ∈ Φ, Formula.equivSentence (BoundedFormula.constantsVarsEquiv.symm
+          (Formula.relabel (Sum.map j id) φ) : L[[ι']].Formula γ) ∈ p := by
+  classical
+  obtain ⟨x₀, -⟩ := hΦ ∅ (by simp)
+  let a' : ι' → M := Function.extend j a fun _ => x₀ (Classical.arbitrary γ)
+  have ha' (i : ι) : a' (j i) = a i := hj.extend_apply a _ i
+  let : (constantsOn ι').Structure M := constantsOn.structure a'
+  obtain ⟨p, hp⟩ := exists_completeType_of_forall_finset (γ := γ) a'
+    (Formula.relabel (Sum.map j id) '' Φ) fun _ hs =>
+      Formula.exists_forall_realize_relabel_image (funext ha') hΦ hs
+  exact ⟨a', ha', p, fun φ hφ => hp _ ⟨φ, hφ, rfl⟩⟩
 
 namespace LEquiv
 

@@ -196,31 +196,6 @@ private theorem exists_realize_kout (M : Type w) [L.Structure M]
       (K₀ := K₀) (α := Unit) hκ hL (Cardinal.mk_out κ).le hUnit
   exact ⟨P, N₀, inferInstance, f₀, x, hP, fun a p => ⟨⟨a, p⟩, hx ⟨a, p⟩⟩⟩
 
-/-- Pad a tuple `a : ι → M` with `#ι ≤ κ` to `κ.out → M` and complete a finitely satisfiable
-one-variable partial type over it. -/
-private theorem exists_completeType_pad {M : Type w} [L.Structure M]
-    {κ : Cardinal.{w}} {ι : Type w} (a : ι → M) (hι : #ι ≤ κ)
-    (Φ : Set (L.Formula (ι ⊕ Unit)))
-    (hΦ : ∀ s : Finset (L.Formula (ι ⊕ Unit)), ↑s ⊆ Φ →
-      ∃ x : M, ∀ φ ∈ s, φ.Realize (Sum.elim a fun _ => x)) :
-    ∃ (j : ι ↪ κ.out) (a' : κ.out → M), (∀ i, a' (j i) = a i) ∧
-      letI : (constantsOn κ.out).Structure M := constantsOn.structure a'
-      ∃ p : (L[[κ.out]].completeTheory M).CompleteType Unit,
-        ∀ φ ∈ Φ,
-          Formula.equivSentence (BoundedFormula.constantsVarsEquiv.symm
-            (Formula.relabel (Sum.map j id) φ) : L[[κ.out]].Formula Unit) ∈ p := by
-  classical
-  obtain ⟨x₀, -⟩ := hΦ ∅ (by simp)
-  obtain ⟨j⟩ := (Cardinal.le_def ι κ.out).1 (hι.trans_eq (Cardinal.mk_out κ).symm)
-  let a' : κ.out → M := Function.extend j a fun _ => x₀
-  have ha' (i : ι) : a' (j i) = a i := j.injective.extend_apply a (fun _ => x₀) i
-  let : (constantsOn κ.out).Structure M := constantsOn.structure a'
-  obtain ⟨p, hp⟩ := exists_completeType_of_forall_finset (γ := Unit) a'
-    (Formula.relabel (Sum.map j id) '' Φ) fun _ hs =>
-      Formula.exists_forall_realize_relabel_image (funext ha')
-        (fun t ht => let ⟨x, hx⟩ := hΦ t ht; ⟨fun _ => x, hx⟩) hs
-  exact ⟨j, a', ha', p, fun φ hφ => hp _ ⟨φ, hφ, rfl⟩⟩
-
 /-- **One-step realizing extension with cardinality bound.** For an infinite cardinal `κ` at least
 the cardinality of the language, every structure `M` has an elementary extension of cardinality at
 most `#M ^ κ` realizing every finitely satisfiable set of one-variable formulas over at most `κ`
@@ -258,7 +233,9 @@ theorem exists_elementaryEmbedding_forall_realize_card_le (M : Type w) [L.Struct
   let f : M ↪ₑ[L] N := ⟨ff, fun _ φ v => by
     rw [← g.map_formula, ← Function.comp_assoc, ← hff, f₀.map_formula]⟩
   refine ⟨N, inferInstance, f, hNcard, fun {ι} a hι Φ hΦ => ?_⟩
-  obtain ⟨j, a', ha', p, hp⟩ := exists_completeType_pad a hι Φ hΦ
+  obtain ⟨j⟩ := (Cardinal.le_def ι κ.out).1 (hι.trans_eq (Cardinal.mk_out κ).symm)
+  obtain ⟨a', ha', p, hp⟩ := exists_completeType_of_forall_finset_of_injective (γ := Unit) a
+    j.injective Φ fun s hs => let ⟨x, hx⟩ := hΦ s hs; ⟨fun _ => x, hx⟩
   obtain ⟨q, hq⟩ := hreal a' p
   obtain ⟨y, hy⟩ := hsub (Or.inr ⟨q, rfl⟩)
   refine ⟨y, fun φ hφ => ?_⟩

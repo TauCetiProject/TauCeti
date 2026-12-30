@@ -34,6 +34,10 @@ union remains a subset of `U` without changing type; unlike `aElementary_iSup`, 
 
 ## Main results
 
+* `FirstOrder.Language.SubModel.coe_funMap_iUnion_of_exists`,
+  `FirstOrder.Language.SubModel.funMap_iUnion_of_not_exists`, and
+  `FirstOrder.Language.SubModel.relMap_iUnion_iff`: characteristic equations describing the
+  function and relation interpretations of `SubModel.iUnion` for arbitrary nonempty families.
 * `FirstOrder.Language.SubModel.elemLe_iUnion`: every member of a nonempty directed family of
   subset-presented structures is elementary in their union.
 * `FirstOrder.Language.SubModel.iUnion_elemLe_iff`: a nonempty directed union is elementary in
@@ -186,22 +190,43 @@ theorem carrier_iUnion {ι : Type*} [Nonempty ι] (S : ι → L.SubModel U) :
     (SubModel.iUnion S).carrier = ⋃ i : ι, (S i).carrier :=
   (rfl)
 
-/-- When all arguments lie in a common stage of `S`, `SubModel.iUnion` evaluates `funMap` in the
-chosen witness stage. -/
-private theorem iUnion_funMap_val {ι : Type*} [Nonempty ι] (S : ι → L.SubModel U)
+/-- When all arguments lie in a common stage of `S`, `SubModel.iUnion` evaluates `funMap` in
+the classically chosen witness stage. -/
+theorem coe_funMap_iUnion_of_exists {ι : Type*} [Nonempty ι] (S : ι → L.SubModel U)
     {n : ℕ} (f : L.Functions n) (x : Fin n → (SubModel.iUnion S).carrier)
-    (hex : ∃ j : ι, ∀ k : Fin n, (x k : U) ∈ (S j).carrier) :
+    (hex : ∃ i : ι, ∀ k : Fin n, (x k : U) ∈ (S i).carrier) :
     ((SubModel.iUnion S).str.funMap f x : U) =
       ((S hex.choose).str.funMap f (fun k => ⟨(x k : U), hex.choose_spec k⟩) : U) := by
   classical
   exact congrArg Subtype.val (dite_eq_left hex)
+
+/-- When no single stage of `S` contains all arguments, `SubModel.iUnion` falls back to the
+first argument (necessarily `n > 0` since `ι` is nonempty). -/
+theorem funMap_iUnion_of_not_exists {ι : Type*} [Nonempty ι] (S : ι → L.SubModel U)
+    {n : ℕ} (f : L.Functions n) (x : Fin n → (SubModel.iUnion S).carrier)
+    (h : ¬ ∃ i : ι, ∀ k : Fin n, (x k : U) ∈ (S i).carrier) :
+    (SubModel.iUnion S).str.funMap f x =
+      x ⟨0, Nat.pos_of_ne_zero fun hn =>
+        h ⟨Classical.arbitrary ι, fun k => (hn ▸ k).elim0⟩⟩ := by
+  classical
+  exact dite_eq_right h
+
+/-- A relation holds on a tuple in `SubModel.iUnion S` if and only if some stage of `S`
+contains all arguments and satisfies the relation. -/
+@[simp]
+theorem relMap_iUnion_iff {ι : Type*} [Nonempty ι] (S : ι → L.SubModel U)
+    {n : ℕ} (r : L.Relations n) (x : Fin n → (SubModel.iUnion S).carrier) :
+    (SubModel.iUnion S).str.RelMap r x ↔
+      ∃ (i : ι) (hx : ∀ k : Fin n, (x k : U) ∈ (S i).carrier),
+        (S i).str.RelMap r (fun k => ⟨(x k : U), hx k⟩) :=
+  Iff.rfl
 
 private theorem elemLe_iUnion_fun {ι : Type*} [Nonempty ι] {S : ι → L.SubModel U}
     (hdir : Directed ElemLe S) (i : ι) {n : ℕ} (f : L.Functions n) (x : Fin n → (S i).carrier) :
     ((S i).str.funMap f x : U) =
       ((SubModel.iUnion S).str.funMap f (Set.inclusion (Set.subset_iUnion _ i) ∘ x) : U) := by
   have hex : ∃ j : ι, ∀ k : Fin n, (x k : U) ∈ (S j).carrier := ⟨i, fun k => (x k).property⟩
-  rw [iUnion_funMap_val S f _ hex]
+  rw [coe_funMap_iUnion_of_exists S f _ hex]
   obtain ⟨m, him, hjm⟩ := hdir i hex.choose
   have h1 := congrArg Subtype.val (him.toElementaryEmbedding.map_fun f x)
   have h2 := congrArg Subtype.val
