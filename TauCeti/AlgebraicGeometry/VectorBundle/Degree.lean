@@ -184,6 +184,8 @@ Lemma 0AYZ).
   the finiteness and vanishing of cohomology it reads, and
   `FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one`,
   where these hypotheses are discharged on every proper scheme of dimension at most one;
+* `FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one`:
+  the same formula if `H¹(X, T) = 0`, without a condition on `H²(X, E₁)`;
 * `FixedRank.vectorBundleDegree_elementaryModification`: its case `T = κ(x)ₓ`, where the degree
   drops by `[κ(x) : k]`, given only finiteness of cohomology since `H¹(X, κ(x)ₓ) = 0`, and
   `FixedRank.vectorBundleDegree_elementaryModification_of_isProper` on every proper scheme;
@@ -459,26 +461,42 @@ theorem vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact {g : E₂.obj.obj
   rw [vectorBundleDegree_def, vectorBundleDegree_def]
   linear_combination h
 
+/-- **The degree under a modification with acyclic quotient.** For a short exact sequence
+`0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` of sheaves of modules in which `E₁` and `E₂` are vector bundles of the same
+constant rank, with `H¹(X, E₁)` and `H⁰(X, E₂)` finite-dimensional and `H¹(X, T) = 0`, the degrees
+differ by the Euler characteristic of the quotient: `deg E₂ = deg E₁ + χ(X, T)`. No vanishing of
+`H²(X, E₁)` is needed. -/
+theorem vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one
+    {g : E₂.obj.obj ⟶ T} {w : f ≫ g = 0} (hS : (ShortComplex.mk f g w).ShortExact)
+    [FiniteDimensional k (Scheme.Modules.Cohomology E₁.obj.obj 1)]
+    [FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 0)]
+    (hT : Subsingleton (Scheme.Modules.Cohomology T 1)) :
+    vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + eulerCharBelow k X T 2 := by
+  -- `H¹(X, E₂)` lies between `H¹(X, E₁)` and `H¹(X, T) = 0`.
+  have : FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 1) :=
+    finite_cohomology_X₂ k X hS 1
+  -- The connecting map `H¹(X, T) ⟶ H²(X, E₁)`, which the truncation cuts off, vanishes.
+  have h := eulerCharBelow_eq_add_of_cohomologyδ_eq_zero k hS 1
+    (fun i hi hi₀ ↦ by obtain rfl : i = 1 := (by omega); infer_instance)
+    (fun i hi ↦ by interval_cases i <;> infer_instance)
+    (LinearMap.ext fun y ↦ by rw [hT.elim y 0, map_zero, LinearMap.zero_apply])
+  rw [vectorBundleDegree_def, vectorBundleDegree_def]
+  linear_combination h
+
 /-- **The degree of an elementary modification.** If `E₁` is the kernel of a surjection
 `E₂ ⟶ κ(x)ₓ` from a vector bundle onto the skyscraper sheaf of the residue field at a point `x`,
 and `E₁` is again a vector bundle of the same constant rank, then
-`deg E₂ = deg E₁ + [κ(x) : k]`, given finite-dimensional `H¹(X, E₁)`, `H⁰(X, E₂)` and
-`H¹(X, E₂)`. No vanishing of `H²(X, E₁)` is needed, as `H¹(X, κ(x)ₓ) = 0`. -/
+`deg E₂ = deg E₁ + [κ(x) : k]`, given finite-dimensional `H¹(X, E₁)` and `H⁰(X, E₂)`. No vanishing
+of `H²(X, E₁)` is needed, as `H¹(X, κ(x)ₓ) = 0`. -/
 theorem vectorBundleDegree_elementaryModification {x : X}
     {g : E₂.obj.obj ⟶ Scheme.skyscraperResidueField x} {w : f ≫ g = 0}
     (hS : (ShortComplex.mk f g w).ShortExact)
     [FiniteDimensional k (Scheme.Modules.Cohomology E₁.obj.obj 1)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 0)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 1)] :
+    [FiniteDimensional k (Scheme.Modules.Cohomology E₂.obj.obj 0)] :
     vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + (X ↘ Spec (.of k)).residueDegree x := by
-  -- The connecting map `H¹(X, κ(x)ₓ) ⟶ H²(X, E₁)`, which the truncation cuts off, vanishes.
-  have h := eulerCharBelow_eq_add_of_cohomologyδ_eq_zero k hS 1
-    (fun i hi hi₀ ↦ by obtain rfl : i = 1 := (by omega); infer_instance)
-    (fun i hi ↦ by interval_cases i <;> infer_instance)
-    (LinearMap.ext fun y ↦ by rw [Subsingleton.elim y 0, map_zero, LinearMap.zero_apply])
-  rw [vectorBundleDegree_def, vectorBundleDegree_def,
-    ← Scheme.eulerCharBelow_skyscraperResidueField k x]
-  linear_combination h
+  rw [← Scheme.eulerCharBelow_skyscraperResidueField k x]
+  exact vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_subsingleton_cohomology_one k hS
+    inferInstance
 
 /-- **The degree of an elementary modification on a proper scheme.** On a scheme `X` proper over
 `k`, of any dimension and possibly reducible or nonreduced, if `E₁` is the kernel of a surjection
@@ -491,7 +509,6 @@ theorem vectorBundleDegree_elementaryModification_of_isProper [IsProper (X ↘ S
     vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + (X ↘ Spec (.of k)).residueDegree x := by
   have := finite_cohomology_of_isProper k E₁.obj.obj 1
   have := finite_cohomology_of_isProper k E₂.obj.obj 0
-  have := finite_cohomology_of_isProper k E₂.obj.obj 1
   exact vectorBundleDegree_elementaryModification k hS
 
 /-- **The degree under a modification** on a proper scheme `X` of dimension at most one over `k`,
