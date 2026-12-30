@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -16,7 +17,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 The rectified sine `|sin|` is `π`-periodic and equals `sin` on `[0, π]`, so its integral over any
 interval of length `π` is `∫_0^π sin = 2`, and over any interval of length `2π` it is `4`.
 Shifting by `π/2` gives the same value `∫_0^π |cos θ| dθ = 2` for the rectified cosine, and
-periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`. Reflecting `[π/2, π]` onto
+periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`. A combination
+`a cos θ + b sin θ` is a shifted cosine of amplitude `√(a² + b²)`, so
+`∫_0^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)`. Reflecting `[π/2, π]` onto
 `[0, π/2]` and integrating `cos(kθ) cos θ` in closed form gives the cosine moments of `|cos|`:
 `∫_0^π cos(kθ) |cos θ| dθ` vanishes for odd `k` and equals `(-1)^(j+1) 2/(4j² - 1)` for `k = 2j`.
 
@@ -34,6 +37,7 @@ from below by `(2 - π² / n) n / π`.
 * `TauCeti.integral_abs_sin_add_two_pi`: `∫_a^{a + 2π} |sin θ| dθ = 4`;
 * `TauCeti.integral_abs_cos`, `TauCeti.integral_abs_cos_natCast_mul`: `∫_0^π |cos θ| dθ = 2` and
   `∫_0^π |cos (kθ)| dθ = 2` for `k ≠ 0`;
+* `TauCeti.integral_abs_mul_cos_add_mul_sin`: `∫_0^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)`;
 * `TauCeti.integral_cos_mul_abs_cos_of_odd`, `TauCeti.integral_cos_two_mul_mul_abs_cos`: the
   cosine moments `∫_0^π cos(kθ) |cos θ| dθ` for odd and even `k`;
 * `TauCeti.abs_riemannSum_abs_sin_sub_integral_le`: the absolute error of the left Riemann sum
@@ -74,6 +78,19 @@ theorem integral_abs_cos : ∫ θ in (0 : ℝ)..π, |cos θ| = 2 := by
     simp [sin_add_pi_div_two]
   rw [h, intervalIntegral.integral_comp_add_right (fun θ ↦ |sin θ|), zero_add,
     add_comm π (π / 2), integral_abs_sin_add_pi]
+
+/-- `∫₀^π |a cos θ + b sin θ| dθ = 2 √(a² + b²)`: the integrand is `√(a² + b²)` times a shift
+of `|sin|`. -/
+theorem integral_abs_mul_cos_add_mul_sin (a b : ℝ) :
+    ∫ θ in (0 : ℝ)..π, |a * cos θ + b * sin θ| = 2 * √(a ^ 2 + b ^ 2) := by
+  have h (θ : ℝ) : |a * cos θ + b * sin θ| =
+      √(a ^ 2 + b ^ 2) * |sin (θ + (π / 2 - (a + b * Complex.I : ℂ).arg))| := by
+    rw [mul_cos_add_mul_sin_eq_norm_mul_cos_sub_arg, abs_mul, abs_norm, Complex.norm_add_mul_I,
+      ← sin_add_pi_div_two, sub_add_eq_add_sub, add_sub_assoc]
+  simp_rw [h]
+  rw [intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_comp_add_right (fun θ ↦ |sin θ|), zero_add, add_comm π,
+    integral_abs_sin_add_pi, mul_comm]
 
 /-- `∫₀^π |cos(kθ)| dθ = 2` for every natural number `k ≠ 0`, by periodicity of `|cos|`. -/
 theorem integral_abs_cos_natCast_mul {k : ℕ} (hk : k ≠ 0) :
