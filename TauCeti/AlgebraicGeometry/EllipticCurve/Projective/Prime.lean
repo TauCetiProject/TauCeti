@@ -10,6 +10,7 @@ import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 import Mathlib.RingTheory.Prime
+import TauCeti.Algebra.MvPolynomial.Division
 
 /-!
 # The projective Weierstrass polynomial is prime
@@ -23,7 +24,9 @@ is a prime element of `R[X, Y, Z]`, so the homogeneous coordinate ring
 is needed.
 
 Over any commutative ring `R`, the Weierstrass polynomial is, up to sign, a monic cubic in `X`
-over `R[Y, Z]`. Hence the class of `Z` is a nonzerodivisor of the homogeneous coordinate ring.
+over `R[Y, Z]`. Hence the class of `Z` is a nonzerodivisor of the homogeneous coordinate ring, and
+the class of `Y` is a nonzerodivisor modulo it: dividing by the monic cubic, a class is a multiple
+of `Z` exactly when the coefficients of its remainder are.
 
 ## Main results
 
@@ -33,6 +36,8 @@ over `R[Y, Z]`. Hence the class of `Z` is a nonzerodivisor of the homogeneous co
   homogeneous coordinate ring of a Weierstrass curve is an integral domain.
 * `WeierstrassCurve.Projective.coord_two_mem_nonZeroDivisors`: over any commutative ring, the
   class of `Z` is a nonzerodivisor of the homogeneous coordinate ring.
+* `WeierstrassCurve.Projective.coord_two_dvd_of_dvd_coord_one_mul`: over any commutative ring, if
+  the class of `Z` divides the class of `Y` times `a`, it divides `a`.
 
 ## References
 
@@ -102,6 +107,45 @@ theorem coord_two_mem_nonZeroDivisors : W'.coord 2 ∈ nonZeroDivisors W'.Coordi
   -- and `Z` is a nonzerodivisor of `R[Y, Z]`, so it acts injectively on polynomials over it
   rw [key]
   exact isRegular_X.left.isSMulRegular.polynomial.right_eq_zero_of_smul hx
+
+-- Two classes agree exactly when the cubic divides the difference of their images in `R[Y, Z][X]`.
+private theorem mk_eq_mk_iff (p q : MvPolynomial (Fin 3) R) :
+    Ideal.Quotient.mk (Ideal.span {W'.polynomial}) p = Ideal.Quotient.mk _ q ↔
+      W'.cubic ∣ finSuccEquiv R 2 p - finSuccEquiv R 2 q := by
+  rw [Ideal.Quotient.eq, Ideal.mem_span_singleton, ← map_dvd_iff (finSuccEquiv R 2), map_sub,
+    finSuccEquiv_polynomial]
+  exact neg_dvd (a := W'.cubic)
+
+/-- **`Y` is a nonzerodivisor modulo `Z`** in the homogeneous coordinate ring of a Weierstrass
+curve: if the class of `Z` divides the class of `Y` times `a`, it divides `a`. Modulo `Z` the
+equation becomes `X³ = 0`, which does not involve `Y`. -/
+theorem coord_two_dvd_of_dvd_coord_one_mul {a : W'.CoordinateRing}
+    (h : W'.coord 2 ∣ W'.coord 1 * a) : W'.coord 2 ∣ a := by
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
+  obtain ⟨b, hb⟩ := h
+  obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective b
+  -- in `R[Y, Z][X]`, the variables `Y` and `Z` are the constants `X 0` and `X 1`
+  have hY : finSuccEquiv R 2 (X 1) = Polynomial.C (X 0) := finSuccEquiv_X_succ (j := 0)
+  have hZ : finSuccEquiv R 2 (X 2) = Polynomial.C (X 1) := finSuccEquiv_X_succ (j := 1)
+  set P := finSuccEquiv R 2 p with hP
+  -- the remainders of `Y p` and `Z q` modulo the monic cubic agree
+  have hrem : (X 0 : MvPolynomial (Fin 2) R) • (P %ₘ W'.cubic) =
+      (X 1 : MvPolynomial (Fin 2) R) • (finSuccEquiv R 2 q %ₘ W'.cubic) := by
+    rw [← map_mul, ← map_mul, mk_eq_mk_iff, map_mul, map_mul, hY, hZ] at hb
+    rw [← Polynomial.smul_modByMonic, ← Polynomial.smul_modByMonic, Polynomial.smul_eq_C_mul,
+      Polynomial.smul_eq_C_mul]
+    exact Polynomial.modByMonic_eq_of_dvd_sub W'.monic_cubic hb
+  -- so `Z` divides every coefficient of the remainder of `p`, as `Z ∤ Y`
+  obtain ⟨T, hT⟩ : Polynomial.C (X 1 : MvPolynomial (Fin 2) R) ∣ P %ₘ W'.cubic := by
+    refine (Polynomial.C_dvd_iff_dvd_coeff _ _).mpr fun i ↦ ?_
+    have hi := congrArg (fun r : (MvPolynomial (Fin 2) R)[X] ↦ r.coeff i) hrem
+    simp only [Polynomial.smul_eq_C_mul, Polynomial.coeff_C_mul] at hi
+    simpa using (MvPolynomial.X_pow_dvd_X_pow_mul_iff (R := R) (by decide : (1 : Fin 2) ≠ 0)
+      (k := 1) (l := 1)).mp (by simpa using Dvd.intro _ hi.symm)
+  -- and `p` is congruent to `Z` times the polynomial `T` modulo the cubic
+  refine ⟨Ideal.Quotient.mk _ ((finSuccEquiv R 2).symm T), ?_⟩
+  rw [← map_mul, mk_eq_mk_iff, map_mul, hZ, AlgEquiv.apply_symm_apply, ← hT, ← hP]
+  exact ⟨P /ₘ W'.cubic, by linear_combination -(Polynomial.modByMonic_add_div P W'.cubic)⟩
 
 private theorem map_cubic {S : Type*} [CommRing S] (f : R →+* S) :
     (W'.map f).cubic = W'.cubic.map (MvPolynomial.map f) := by
