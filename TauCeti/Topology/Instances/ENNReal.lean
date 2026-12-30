@@ -28,6 +28,8 @@ finitely many `ℝ≥0∞`-valued families.
   `C`, `b` are finite.
 * `TauCeti.tendsto_of_le_add_of_le_add`: a family within `wᵢ` of `b` from both sides converges
   to `b` when `wᵢ → 0`.
+* `ENNReal.tendsto_prod_nhds_zero_of_le_add`: a function of `(i, j)` bounded by `bᵢ + cⱼ`, with
+  `bᵢ → 0` and `cⱼ → 0`, tends to `0` along the product filter.
 * `TauCeti.tendsto_of_eventually_le_add_tsub_iInf`: consistency from an oracle inequality; a
   family bounded below by `t` and above by `t + ((A h + ρ h i) - ⨅ A)` for every `h`, with
   `ρ h i → 0` for each fixed `h`, converges to `t`.
@@ -135,6 +137,19 @@ theorem tendsto_of_le_add_of_le_add {ι : Type*} {l : Filter ι} {a w : ι → �
     (h := fun i ↦ b + w i) ?_ ?_ (hge.mono fun i hi ↦ tsub_le_iff_right.2 hi) hle
   · simpa using ENNReal.Tendsto.sub tendsto_const_nhds hw (Or.inr ENNReal.zero_ne_top)
   · simpa using tendsto_const_nhds.add hw
+
+open Filter in
+/-- A squeeze argument in two variables: a function of a pair `(i, j)` which is eventually at most
+`b i + c j`, where `b` tends to `0` along `l` and `c` tends to `0` along `l'`, tends to `0` along
+the product filter. -/
+theorem _root_.ENNReal.tendsto_prod_nhds_zero_of_le_add {ι κ : Type*} {l : Filter ι} {l' : Filter κ}
+    {F : ι × κ → ℝ≥0∞} {b : ι → ℝ≥0∞} {c : κ → ℝ≥0∞} (hb : Tendsto b l (𝓝 0))
+    (hc : Tendsto c l' (𝓝 0)) (hF : ∀ᶠ q in l ×ˢ l', F q ≤ b q.1 + c q.2) :
+    Tendsto F (l ×ˢ l') (𝓝 0) := by
+  have h : Tendsto (fun q : ι × κ ↦ b q.1 + c q.2) (l ×ˢ l') (𝓝 0) := by
+    simpa using (hb.comp tendsto_fst).add (hc.comp tendsto_snd)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
+    (.of_forall fun _ ↦ zero_le) hF
 
 open Filter in
 /-- **Consistency from an oracle inequality**, for general error terms. Let `e i ≥ t` (eventually

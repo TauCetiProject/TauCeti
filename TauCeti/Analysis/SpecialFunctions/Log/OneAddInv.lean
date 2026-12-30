@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
-# Two-sided bounds for `log (1 + 1 / a)`
+# Bounds for `log (1 + 1 / a)`
 
 For `a > 0` write `y = 1 / (2 a + 1)`. Mathlib's series
 `log (1 + a⁻¹) = Σ_{k ≥ 0} 2 y^{2k+1} / (2k + 1)` (`Real.hasSum_log_one_add_inv`) has nonnegative
@@ -21,6 +21,9 @@ At `a = n` the upper bound is the trapezoidal rule for `∫_n^{n+1} dt / t`, and
 agrees with `log (1 + 1 / n)` up to `O(n⁻⁵)`. Summed over `n`, they give two-sided bounds of the
 right order `1 / (2n)` for `harmonic n - log n - γ`.
 
+The file also bounds the increments of `x ↦ log (1 + x⁻¹)` on `(0, ∞)`, and shows that this function
+is uniformly convex at midpoints for the distance `|(1 + x)⁻¹ - (1 + y)⁻¹|`.
+
 ## Main results
 
 * `Real.log_one_add_inv_le`: `log (1 + a⁻¹) ≤ (2a + 1) / (2a (a + 1))` for `a > 0`.
@@ -28,6 +31,13 @@ right order `1 / (2n)` for `harmonic n - log n - γ`.
   `2 / (2a + 1) + 2 / (3 (2a + 1)³) ≤ log (1 + a⁻¹)` for `a > 0`.
 * `Real.two_mul_sub_one_div_add_one_le_log`: `2 (x - 1) / (x + 1) ≤ log x` for `x ≥ 1`, the
   leading term of the same series written in `x = 1 + a⁻¹`.
+* `Real.log_one_add_inv_nonneg`: `0 ≤ log (1 + a⁻¹)` for `a ≥ 0`.
+* `Real.inv_one_add_le_log_one_add_inv`: `(1 + a)⁻¹ ≤ log (1 + a⁻¹)` for `a > 0`.
+* `Real.log_one_add_inv_sub_log_one_add_inv_le`:
+  `log (1 + z⁻¹) - log (1 + x⁻¹) ≤ (x - z) / (z (1 + x))` for `x, z > 0`.
+* `Real.log_one_add_inv_midpoint_add_le`: uniform convexity of `x ↦ log (1 + x⁻¹)` at midpoints.
+* `Real.sq_inv_one_add_sub_inv_one_add`, `Real.sq_inv_one_add_sub_inv_one_add_le_one`: a formula and
+  a bound for `((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2`.
 -/
 
 public section
@@ -81,6 +91,81 @@ theorem two_mul_sub_one_div_add_one_le_log {x : ℝ} (hx : 1 ≤ x) :
   rw [heq, Finset.sum_range_one] at h
   norm_num at h
   rw [mul_div_assoc]
+  linarith
+
+/-- The logarithm `log (1 + 1 / a)` is nonnegative for `a ≥ 0`. -/
+theorem log_one_add_inv_nonneg {a : ℝ} (ha : 0 ≤ a) : 0 ≤ log (1 + a⁻¹) :=
+  log_nonneg (by linarith [inv_nonneg.2 ha])
+
+/-- An elementary lower bound: for `a > 0`, `1 / (1 + a) ≤ log (1 + 1 / a)`. -/
+theorem inv_one_add_le_log_one_add_inv {a : ℝ} (ha : 0 < a) : (1 + a)⁻¹ ≤ log (1 + a⁻¹) := by
+  refine le_trans (le_of_eq ?_) (one_sub_inv_le_log_of_pos (by positivity))
+  field_simp
+  ring
+
+/-- An upper bound on the increments of `x ↦ log (1 + 1 / x)`: for `x, z > 0`,
+`log (1 + 1 / z) - log (1 + 1 / x) ≤ (x - z) / (z (1 + x))`. -/
+theorem log_one_add_inv_sub_log_one_add_inv_le {x z : ℝ} (hx : 0 < x) (hz : 0 < z) :
+    log (1 + z⁻¹) - log (1 + x⁻¹) ≤ (x - z) / (z * (1 + x)) := by
+  rw [← log_div (by positivity) (by positivity)]
+  refine (log_le_sub_one_of_pos (by positivity)).trans_eq ?_
+  field_simp
+  ring
+
+/-- The square of the difference of `1 / (1 + x)` and `1 / (1 + y)`, as a single fraction. -/
+theorem sq_inv_one_add_sub_inv_one_add {x y : ℝ} (hx : 1 + x ≠ 0) (hy : 1 + y ≠ 0) :
+    ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 = (x - y) ^ 2 / ((1 + x) ^ 2 * (1 + y) ^ 2) := by
+  field_simp
+  ring
+
+/-- For `x, y ≥ 0`, the square of the difference of `1 / (1 + x)` and `1 / (1 + y)` is at most
+`1`. -/
+theorem sq_inv_one_add_sub_inv_one_add_le_one {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ 1 :=
+  (sq_le_one_iff_abs_le_one _).2 <| abs_sub_le_of_nonneg_of_le
+    (by positivity) (inv_le_one_of_one_le₀ (by linarith))
+    (by positivity) (inv_le_one_of_one_le₀ (by linarith))
+
+/-- Uniform convexity of `x ↦ log (1 + 1 / x)` at midpoints: for `x, y > 0`, the value at the
+midpoint is smaller than the mean of the values at `x` and `y` by at least a tenth of the square of
+`1 / (1 + x) - 1 / (1 + y)`. -/
+theorem log_one_add_inv_midpoint_add_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    log (1 + (2⁻¹ * x + 2⁻¹ * y)⁻¹) + 10⁻¹ * ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
+      ≤ 2⁻¹ * log (1 + x⁻¹) + 2⁻¹ * log (1 + y⁻¹) := by
+  have hd_eq := sq_inv_one_add_sub_inv_one_add
+    (by positivity : 1 + x ≠ 0) (by positivity : 1 + y ≠ 0)
+  have hd1 := sq_inv_one_add_sub_inv_one_add_le_one hx.le hy.le
+  set d := ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
+  have hd0 : 0 ≤ d := sq_nonneg _
+  -- the product of the values at `x` and `y` exceeds the square of the value at the midpoint
+  have h_mul : (1 + (2⁻¹ * x + 2⁻¹ * y)⁻¹) ^ 2 * (1 + d / 4) ≤ (1 + x⁻¹) * (1 + y⁻¹) := by
+    have h_eq : (1 + x⁻¹) * (1 + y⁻¹) = (1 + (2⁻¹ * x + 2⁻¹ * y)⁻¹) ^ 2 *
+        (1 + (x - y) ^ 2 * (x + y + 1) / (x * y * (x + y + 2) ^ 2)) := by
+      field_simp
+      ring
+    rw [h_eq]
+    gcongr ?_ * (1 + ?_)
+    rw [hd_eq, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
+    have : x * y * (x + y + 2) ^ 2 ≤ (x + y + 1) * ((1 + x) ^ 2 * (1 + y) ^ 2 * 4) := by
+      have h1 : x * y ≤ (1 + x) * (1 + y) := by nlinarith
+      have h2 : x + y + 2 ≤ 2 * ((1 + x) * (1 + y)) := by nlinarith [mul_pos hx hy]
+      have h3 : x + y + 2 ≤ 2 * (x + y + 1) := by linarith
+      calc x * y * (x + y + 2) ^ 2 = (x * y) * (x + y + 2) * (x + y + 2) := by ring
+        _ ≤ ((1 + x) * (1 + y)) * (2 * ((1 + x) * (1 + y))) * (2 * (x + y + 1)) := by gcongr
+        _ = _ := by ring
+    calc (x - y) ^ 2 * (x * y * (x + y + 2) ^ 2)
+        ≤ (x - y) ^ 2 * ((x + y + 1) * ((1 + x) ^ 2 * (1 + y) ^ 2 * 4)) := by gcongr
+      _ = _ := by ring
+  have h_log : d / 5 ≤ log (1 + d / 4) := by
+    refine le_trans ?_ (one_sub_inv_le_log_of_pos (by positivity))
+    have : 1 - (1 + d / 4)⁻¹ = d / (4 + d) := by field_simp; ring
+    rw [this]
+    gcongr
+    linarith
+  have := log_le_log (by positivity) h_mul
+  rw [log_mul (by positivity) (by positivity), log_mul (by positivity) (by positivity),
+    log_pow] at this
+  push_cast at this
   linarith
 
 end Real

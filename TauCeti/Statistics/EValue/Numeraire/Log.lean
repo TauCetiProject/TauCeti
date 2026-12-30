@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Convex.CountableDomination
+import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.ENNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Div
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Existence and uniqueness of numeraires for the logarithm
@@ -86,19 +88,6 @@ private theorem toReal_inv_one_add_ofReal {x : ℝ} (hx : 0 ≤ x) :
   rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add zero_le_one hx, ENNReal.toReal_inv,
     ENNReal.toReal_ofReal (by positivity)]
 
-private theorem sq_sub_inv_one_add_eq {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 = (x - y) ^ 2 / ((1 + x) ^ 2 * (1 + y) ^ 2) := by
-  field_simp
-  ring
-
-private theorem sq_sub_inv_one_add_le_one {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ 1 := by
-  have hx1 : (1 + x)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
-  have hy1 : (1 + y)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
-  have hx0 : 0 ≤ (1 + x)⁻¹ := by positivity
-  have hy0 : 0 ≤ (1 + y)⁻¹ := by positivity
-  exact (sq_le_one_iff_abs_le_one _).2 (abs_le.2 ⟨by linarith, by linarith⟩)
-
 private theorem sqDist_ofReal {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     sqDist (.ofReal x) (.ofReal y) = .ofReal (((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2) := by
   rw [sqDist, toReal_inv_one_add_ofReal hx, toReal_inv_one_add_ofReal hy,
@@ -121,17 +110,6 @@ private theorem sqDist_eq_zero {x y : ℝ≥0∞} : sqDist x y = 0 ↔ x = y := 
   rw [sqDist, sq_eq_zero_iff, eNorm_eq_zero, sub_eq_zero,
     ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), inv_inj] at h
   exact (ENNReal.add_right_inj ENNReal.one_ne_top).1 h
-
-/-- A doubly indexed family which is at most `b n + b m`, for a sequence `b` which tends to `0`,
-tends to `0` as both indices tend to infinity. -/
-private theorem tendsto_prod_atTop_zero_of_le_add {F : ℕ → ℕ → ℝ≥0∞} {b : ℕ → ℝ≥0∞}
-    (hb : Tendsto b atTop (𝓝 0)) (h : ∀ n m, F n m ≤ b n + b m) :
-    Tendsto (fun q : ℕ × ℕ ↦ F q.1 q.2) atTop (𝓝 0) := by
-  have hb' : Tendsto (fun q : ℕ × ℕ ↦ b q.1 + b q.2) atTop (𝓝 0) := by
-    rw [← prod_atTop_atTop_eq]
-    simpa using (hb.comp tendsto_fst).add (hb.comp tendsto_snd)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb' (fun _ ↦ zero_le)
-    fun q ↦ h q.1 q.2
 
 /-! ### The function `x ↦ log (1 + x⁻¹)` -/
 
@@ -161,53 +139,6 @@ private theorem logOneAddInv_ofReal {x : ℝ} (hx : 0 < x) :
 private theorem logOneAddInv_ne_top {x : ℝ≥0∞} (hx : x ≠ 0) : logOneAddInv x ≠ ∞ := by
   simp [logOneAddInv, hx]
 
-private theorem inv_one_add_le_log {x : ℝ} (hx : 0 < x) : (1 + x)⁻¹ ≤ Real.log (1 + x⁻¹) := by
-  refine le_trans (le_of_eq ?_) (Real.one_sub_inv_le_log_of_pos (by positivity))
-  field_simp
-  ring
-
-private theorem log_one_add_inv_nonneg {x : ℝ} (hx : 0 < x) : 0 ≤ Real.log (1 + x⁻¹) :=
-  Real.log_nonneg (by linarith [inv_pos.2 hx])
-
-/-- Uniform convexity of `x ↦ log (1 + x⁻¹)` at midpoints, for positive real numbers. -/
-private theorem log_midpoint_add_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    Real.log (1 + (2⁻¹ * x + 2⁻¹ * y)⁻¹) + 10⁻¹ * ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
-      ≤ 2⁻¹ * Real.log (1 + x⁻¹) + 2⁻¹ * Real.log (1 + y⁻¹) := by
-  have hd_eq := sq_sub_inv_one_add_eq hx.le hy.le
-  have hd1 := sq_sub_inv_one_add_le_one hx.le hy.le
-  set d := ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
-  have hd0 : 0 ≤ d := sq_nonneg _
-  -- the product of the values at `x` and `y` exceeds the square of the value at the midpoint
-  have h_mul : (1 + (2⁻¹ * x + 2⁻¹ * y)⁻¹) ^ 2 * (1 + d / 4) ≤ (1 + x⁻¹) * (1 + y⁻¹) := by
-    have h_eq : (1 + x⁻¹) * (1 + y⁻¹) = (1 + (2⁻¹ * x + 2⁻¹ * y)⁻¹) ^ 2 *
-        (1 + (x - y) ^ 2 * (x + y + 1) / (x * y * (x + y + 2) ^ 2)) := by
-      field_simp
-      ring
-    rw [h_eq]
-    gcongr ?_ * (1 + ?_)
-    rw [hd_eq, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
-    have : x * y * (x + y + 2) ^ 2 ≤ (x + y + 1) * ((1 + x) ^ 2 * (1 + y) ^ 2 * 4) := by
-      have h1 : x * y ≤ (1 + x) * (1 + y) := by nlinarith
-      have h2 : x + y + 2 ≤ 2 * ((1 + x) * (1 + y)) := by nlinarith [mul_pos hx hy]
-      have h3 : x + y + 2 ≤ 2 * (x + y + 1) := by linarith
-      calc x * y * (x + y + 2) ^ 2 = (x * y) * (x + y + 2) * (x + y + 2) := by ring
-        _ ≤ ((1 + x) * (1 + y)) * (2 * ((1 + x) * (1 + y))) * (2 * (x + y + 1)) := by gcongr
-        _ = _ := by ring
-    calc (x - y) ^ 2 * (x * y * (x + y + 2) ^ 2)
-        ≤ (x - y) ^ 2 * ((x + y + 1) * ((1 + x) ^ 2 * (1 + y) ^ 2 * 4)) := by gcongr
-      _ = _ := by ring
-  have h_log : d / 5 ≤ Real.log (1 + d / 4) := by
-    refine le_trans ?_ (Real.one_sub_inv_le_log_of_pos (by positivity))
-    have : 1 - (1 + d / 4)⁻¹ = d / (4 + d) := by field_simp; ring
-    rw [this]
-    gcongr
-    linarith
-  have := Real.log_le_log (by positivity) h_mul
-  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-    Real.log_pow] at this
-  push_cast at this
-  linarith
-
 private theorem inv_mul_sqDist_top_le (x : ℝ≥0∞) : 10⁻¹ * sqDist ∞ x ≤ 2⁻¹ * logOneAddInv x := by
   induction x using ENNReal.cases_top_zero_ofReal with
   | top => simp
@@ -216,7 +147,8 @@ private theorem inv_mul_sqDist_top_le (x : ℝ≥0∞) : 10⁻¹ * sqDist ∞ x 
     rw [logOneAddInv_ofReal hx, sqDist_top_ofReal hx.le]
     gcongr ?_ * ENNReal.ofReal ?_
     · exact ENNReal.inv_le_inv.2 (by norm_num)
-    · refine le_trans (pow_le_of_le_one (by positivity) ?_ two_ne_zero) (inv_one_add_le_log hx)
+    · refine le_trans (pow_le_of_le_one (by positivity) ?_ two_ne_zero)
+        (Real.inv_one_add_le_log_one_add_inv hx)
       exact inv_le_one_of_one_le₀ (by linarith)
 
 /-- Uniform convexity of `logOneAddInv` at midpoints. -/
@@ -231,28 +163,13 @@ private theorem logOneAddInv_midpoint_add_le (x y : ℝ≥0∞) :
     | top => simpa [ENNReal.mul_top, sqDist_comm] using inv_mul_sqDist_top_le (.ofReal x)
     | zero => simp [ENNReal.mul_top]
     | ofReal y hy =>
-      have h := ENNReal.ofReal_le_ofReal (log_midpoint_add_le hx hy)
-      have := log_one_add_inv_nonneg hx
-      have := log_one_add_inv_nonneg hy
-      have := log_one_add_inv_nonneg (x := 2⁻¹ * x + 2⁻¹ * y) (by positivity)
+      have h := ENNReal.ofReal_le_ofReal (Real.log_one_add_inv_midpoint_add_le hx hy)
+      have := Real.log_one_add_inv_nonneg hx.le
+      have := Real.log_one_add_inv_nonneg hy.le
+      have := Real.log_one_add_inv_nonneg (a := 2⁻¹ * x + 2⁻¹ * y) (by positivity)
       simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul,
         ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_ofNat, ← logOneAddInv_ofReal, ← sqDist_ofReal]
         using h
-
-/-- The tangent inequality for `x ↦ log (1 + x⁻¹)`, for real numbers. -/
-private theorem log_add_le {x y t : ℝ} (hx : 0 < x) (hy : 0 ≤ y) (ht0 : 0 ≤ t) (ht : t < 1) :
-    Real.log (1 + ((1 - t) * x + t * y)⁻¹) + t * (y / (((1 - t) * x + t * y) * (1 + x)))
-      ≤ Real.log (1 + x⁻¹) + t * (x / (((1 - t) * x + t * y) * (1 + x))) := by
-  have : 0 < 1 - t := sub_pos.2 ht
-  have h := Real.log_le_sub_one_of_pos
-    (show 0 < (1 + ((1 - t) * x + t * y)⁻¹) / (1 + x⁻¹) by positivity)
-  rw [Real.log_div (by positivity) (by positivity)] at h
-  have h_eq : (1 + ((1 - t) * x + t * y)⁻¹) / (1 + x⁻¹) - 1
-      = t * (x / (((1 - t) * x + t * y) * (1 + x)))
-        - t * (y / (((1 - t) * x + t * y) * (1 + x))) := by
-    field_simp
-    ring
-  linarith
 
 /-- The tangent inequality for `logOneAddInv`, between `x` and `z = (1 - t) x + t y`: it bounds the
 increment `logOneAddInv x - logOneAddInv z` from below by `t (y - x) / (z (1 + x))`. -/
@@ -266,11 +183,19 @@ private theorem logOneAddInv_add_le (x : ℝ≥0∞) {y t : ℝ≥0∞} (hy : y 
     lift y to ℝ≥0 using hy
     lift t to ℝ≥0 using ht.ne_top
     have ht' : (t : ℝ) < 1 := by exact_mod_cast ht
-    have h := ENNReal.ofReal_le_ofReal (log_add_le hx y.coe_nonneg t.coe_nonneg ht')
     have : 0 < 1 - (t : ℝ) := sub_pos.2 ht'
     have hz : 0 < (1 - (t : ℝ)) * x + t * y := by positivity
-    have := log_one_add_inv_nonneg hx
-    have := log_one_add_inv_nonneg hz
+    have h_real : Real.log (1 + ((1 - t) * x + t * y)⁻¹) +
+          t * (y / (((1 - t) * x + t * y) * (1 + x)))
+        ≤ Real.log (1 + x⁻¹) + t * (x / (((1 - t) * x + t * y) * (1 + x))) := by
+      have h_sub := Real.log_one_add_inv_sub_log_one_add_inv_le hx hz
+      have h_eq : (x - ((1 - t) * x + t * y)) / (((1 - t) * x + t * y) * (1 + x))
+          = t * (x / (((1 - t) * x + t * y) * (1 + x)))
+            - t * (y / (((1 - t) * x + t * y) * (1 + x))) := by ring
+      linarith
+    have h := ENNReal.ofReal_le_ofReal h_real
+    have := Real.log_one_add_inv_nonneg hx.le
+    have := Real.log_one_add_inv_nonneg hz.le
     simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul, ENNReal.ofReal_sub,
       ENNReal.ofReal_div_of_pos, ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal,
       ← logOneAddInv_ofReal] using h
@@ -332,7 +257,9 @@ private theorem exists_forall_lintegral_logOneAddInv_le (h𝓔 : Convex ℝ≥0�
       (Or.inr (ENNReal.ofNat_ne_top (n := 5)))
   obtain ⟨φ, hφ, h_ae⟩ :=
     MeasureTheory.exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral
-      (fun n ↦ h_meas _ (hX n)) (tendsto_prod_atTop_zero_of_le_add h_lim h_cauchy)
+      (fun n ↦ h_meas _ (hX n)) (prod_atTop_atTop_eq (α := ℕ) (β := ℕ) ▸
+        ENNReal.tendsto_prod_nhds_zero_of_le_add h_lim h_lim
+          (.of_forall fun q ↦ h_cauchy q.1 q.2))
   refine ⟨_, h_liminf _ fun n ↦ hX (φ n), fun Y hY ↦ ?_⟩
   -- the lower limit of the subsequence is a minimizer by Fatou's lemma
   calc ∫⁻ ω, logOneAddInv (liminf (fun n ↦ X (φ n) ω) atTop) ∂P
@@ -492,8 +419,9 @@ least the squared distance between `(1 + x)⁻¹` and `(1 + y)⁻¹`. -/
 private theorem two_add_sq_le {x y a b : ℝ} (hx : 0 < x) (hy : 0 < y) (ha0 : 0 ≤ a) (ha : a ≤ 1)
     (hb0 : 0 ≤ b) (hb : b ≤ 1) :
     2 + ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b)) := by
-  have hd_eq := sq_sub_inv_one_add_eq hx.le hy.le
-  have hd1 := sq_sub_inv_one_add_le_one hx.le hy.le
+  have hd_eq := Real.sq_inv_one_add_sub_inv_one_add
+    (by positivity : 1 + x ≠ 0) (by positivity : 1 + y ≠ 0)
+  have hd1 := Real.sq_inv_one_add_sub_inv_one_add_le_one hx.le hy.le
   set d := ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
   have h_ratio : y / x + x / y = 2 + (x - y) ^ 2 / (x * y) := by field_simp; ring
   have hd_le : d ≤ (x - y) ^ 2 / (x * y) := by
@@ -683,8 +611,8 @@ private theorem exists_strictMono_ae_restrict_exists_tendsto [IsFiniteMeasure P]
           (Or.inr ENNReal.ofNat_ne_top))
     simpa using this
   refine MeasureTheory.exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral (p := 2) hX'
-    (tendsto_prod_atTop_zero_of_le_add
-      (F := fun j k ↦ ∫⁻ ω in T, sqDist (X j ω) (X k ω) ∂P) hb fun j k ↦ ?_)
+    (prod_atTop_atTop_eq (α := ℕ) (β := ℕ) ▸
+      ENNReal.tendsto_prod_nhds_zero_of_le_add hb hb (.of_forall fun ⟨j, k⟩ ↦ ?_))
   have h : 2 * P T + ∫⁻ ω in T, sqDist (X j ω) (X k ω) ∂P ≤ 2 * P T +
       (∫⁻ ω in T, 3 * (1 - a j ω) ∂P + ∫⁻ ω in T, 3 * (1 - a k ω) ∂P) := by
     calc 2 * P T + ∫⁻ ω in T, sqDist (X j ω) (X k ω) ∂P
