@@ -54,6 +54,15 @@ theorem pointsMulEquiv_torusPointsMulEquiv (t : Multiplicative X →* Rˣ)
   -- The inverse multiplicative equivalence applies the inverse lattice map under `ofAdd`.
   rfl
 
+/-- The value of the point of `t` on a character in the split coordinates. -/
+@[simp]
+theorem torusPointsMulEquiv_apply_single (t : Multiplicative X →* Rˣ)
+    (x : ULift.{u} (Fin r) →₀ ℤ) :
+    (M.torusPointsMulEquiv (k := k) t).ofConv (MonoidAlgebra.single (.ofAdd x) 1) =
+      t (.ofAdd (M.characterEquiv.symm x)) := by
+  rw [← DiagonalizableGroup.charOfPoint_apply_coe, ← DiagonalizableGroup.pointsMulEquiv_apply,
+    pointsMulEquiv_torusPointsMulEquiv]
+
 /-- The point of the torus with the weights as coordinates is injective on functions. -/
 theorem injective_torusPointsMulEquiv_of :
     Function.Injective (M.torusPointsMulEquiv (k := k)
@@ -65,11 +74,7 @@ theorem injective_torusPointsMulEquiv_of :
     rw [h]
     exact (MonoidAlgebra.domCongr k k φ).injective
   refine MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)
-  have hχ := congrArg Units.val (M.pointsMulEquiv_torusPointsMulEquiv (k := k)
-    (MonoidAlgebra.of k (Multiplicative X)).toHomUnits χ.toAdd)
-  rw [DiagonalizableGroup.pointsMulEquiv_apply, DiagonalizableGroup.charOfPoint_apply_coe,
-    ofAdd_toAdd] at hχ
-  rw [hχ]
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective χ
   simp [φ]
 
 /-- Inclusion of the maximal torus, in the given character coordinates. -/

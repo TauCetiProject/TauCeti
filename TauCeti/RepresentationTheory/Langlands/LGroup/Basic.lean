@@ -195,17 +195,15 @@ variable {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W'] {σ : W →*
 by `e` on coordinate rings, that is equivariant along `f : W ≃* W'` induces the isomorphism
 `(g, w) ↦ (e g, f w)` of L-groups. -/
 def congr : LGroup σ K ≃* LGroup σ' K :=
-  SemidirectProduct.congr (BialgEquiv.mapDomainMulEquiv (_root_.CommHopfAlgCat.ofIso e.symm)) f
-    fun w ↦ MulEquiv.ext fun x ↦ by
-      have hw : (σ' (f w)).asIso.hom ≫ e.inv = e.inv ≫ (σ w).asIso.hom := by
-        rw [Iso.comp_inv_eq, Category.assoc, h, Iso.inv_hom_id_assoc]
-      simpa [CommHopfAlgCat.coe_ofIso] using mapDomain_pointsAction e.inv hw x
+  (map e.inv f (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) K).toMulEquiv
+    (map e.hom f.symm (fun w ↦ by simpa using h (f.symm w)) K)
+    (by simp [map_comp_map]) (by simp [map_comp_map])
 
 /-- The isomorphism of L-groups is the homomorphism of L-groups induced by the inverse of `e`. -/
 theorem congr_apply (x : LGroup σ K) :
-    congr e f h K x = map e.inv f (fun w ↦ by
-      rw [MonoidHom.coe_ofClass, Iso.comp_inv_eq, Category.assoc, h, Iso.inv_hom_id_assoc]) K x :=
-  SemidirectProduct.ext (by simp [congr, CommHopfAlgCat.coe_ofIso]) (by simp [congr])
+    congr e f h K x =
+      map e.inv f (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) K x :=
+  (rfl)
 
 @[simp]
 theorem congr_left (x : LGroup σ K) :
@@ -230,8 +228,7 @@ theorem congr_inr (w : W) : congr e f h K (inr w) = inr (f w) := by
 /-- The inverse of the isomorphism of L-groups is the isomorphism given by the inverses. -/
 @[simp]
 theorem congr_symm : (congr e f h K).symm = congr e.symm f.symm (fun w ↦ by
-    rw [Iso.symm_hom, Iso.comp_inv_eq, Category.assoc, h, Iso.inv_hom_id_assoc,
-      MulEquiv.apply_symm_apply]) K :=
+    simpa using (CommSq.mk (h (f.symm w)).symm).horiz_inv.w.symm) K :=
   MulEquiv.ext fun x ↦ (MulEquiv.symm_apply_eq _).mpr <| SemidirectProduct.ext
     (by ext a; simp)
     (by simp)
@@ -243,6 +240,7 @@ theorem congr_refl : congr (Iso.refl H) (.refl W) (fun _ ↦ by simp) K = .refl 
 
 /-- The isomorphism of L-groups induced by a composite is the composite of the induced
 isomorphisms. -/
+@[simp]
 theorem congr_trans {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W'']
     {σ'' : W'' →* Aut H''} (e' : H' ≅ H'') (f' : W' ≃* W'')
     (h' : ∀ w, (σ' w).asIso.hom ≫ e'.hom = e'.hom ≫ (σ'' (f' w)).asIso.hom) :
@@ -250,8 +248,8 @@ theorem congr_trans {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W''
       (fun w ↦ by simp [reassoc_of% (h w), h']) K :=
   MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp [BialgHom.mapDomain_comp]) (by simp)
 
-/-- The isomorphism of L-groups is continuous. By `congr_symm` this also applies to its
-inverse. -/
+/-- If `f` is continuous, then the isomorphism of L-groups is continuous. By `congr_symm` its
+inverse is continuous if `f.symm` is. -/
 theorem continuous_congr [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpace W']
     (hf : Continuous f) : Continuous (congr e f h K) :=
   (continuous_map e.inv f.toMonoidHom _ K hf).congr fun x ↦ (congr_apply e f h K x).symm

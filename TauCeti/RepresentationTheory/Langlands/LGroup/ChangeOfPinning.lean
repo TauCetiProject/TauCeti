@@ -29,7 +29,7 @@ isomorphism is `(y, γ) ↦ (x y x⁻¹, γ)`. By `changeOfPinning_eq` it is the
 An absolute root datum of a reductive group `G` over a field gives a based root datum with a Galois
 action. Another choice of the maximal torus and of the base gives a canonically equivalent one, and
 the equivalence of the dual root data intertwines the dual Galois actions
-(`TauCeti.AbsoluteRootData.coe_dualGaloisAction_basedGaloisAction`). So `changeOfPinning` compares
+(`TauCeti.AbsoluteRootData.autCongr_comparison_dualGaloisAction`). So `changeOfPinning` compares
 the L-groups for the two choices.
 
 The acting group is arbitrary. For the Weil form of the L-group, restrict the lifts to the Weil
@@ -86,7 +86,7 @@ variable {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup 
 two based actions of `Γ` gives an isomorphism of the L-groups for the lifts of these actions. It is
 the identity on `Γ`. -/
 def changeOfPinning : LGroup L.coordinate K ≃* LGroup L'.coordinate K :=
-  congr e (.refl Γ) (he.coordinate_hom_comp L L' ha) K
+  congr e (.refl Γ) (fun γ ↦ he.coordinate_hom_comp L L' (ha γ)) K
 
 @[simp]
 theorem changeOfPinning_left (x : LGroup L.coordinate K) :
@@ -131,6 +131,7 @@ theorem changeOfPinning_refl :
   congr_refl K
 
 /-- **Changes of pinning compose.** -/
+@[simp]
 theorem changeOfPinning_trans :
     (changeOfPinning K he L L' ha).trans (changeOfPinning K he' L' L'' ha') =
       changeOfPinning K (he.trans he') L L''
@@ -138,6 +139,7 @@ theorem changeOfPinning_trans :
   congr_trans ..
 
 /-- The inverse of a change of pinning is the change of pinning for the inverse isomorphism. -/
+@[simp]
 theorem changeOfPinning_symm :
     (changeOfPinning K he L L' ha).symm =
       changeOfPinning K he.symm L' L (fun γ ↦ by

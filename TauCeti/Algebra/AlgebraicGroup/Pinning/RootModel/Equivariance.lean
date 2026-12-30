@@ -82,8 +82,8 @@ theorem PinnedAction.isPinnedIso_coordinate (L : M.PinnedAction a) (q : Q) :
   · obtain rfl : b.basedAutSupportPerm (a q) i = j :=
       Subtype.ext ((b.coe_basedAutSupportPerm_apply _ _).trans hij)
     rw [← L.dualCotangentMap_simpleRootVector, ← LinearMap.comp_apply,
-      ← Derivation.dualCotangentMap_comp, ← _root_.CommHopfAlgCat.hom_comp, Iso.hom_inv_id,
-      CommHopfAlgCat.hom_id_eq_bialgHom_id, Derivation.dualCotangentMap_id, LinearMap.id_apply]
+      ← Derivation.dualCotangentMap_comp, ← _root_.CommHopfAlgCat.hom_comp]
+    simp
 
 /-- **A lift of a based action** from a homomorphism to the automorphism group of the coordinate
 ring whose values are pinned over the automorphisms of the root datum. -/
@@ -99,10 +99,9 @@ def PinnedAction.ofIsPinnedIso (c : Q →* Aut H)
     exact (MulEquiv.symm_apply_apply _ _).symm
   coordinate_mem_borel_iff q := (hc q).hom_mem_borel_iff
   dualCotangentMap_simpleRootVector q i := by
-    rw [← (hc q).dualCotangentMap_simpleRootVector i (b.basedAutSupportPerm (a q) i)
-      (b.coe_basedAutSupportPerm_apply _ _).symm, ← LinearMap.comp_apply,
-      ← Derivation.dualCotangentMap_comp, ← _root_.CommHopfAlgCat.hom_comp, Iso.inv_hom_id,
-      CommHopfAlgCat.hom_id_eq_bialgHom_id, Derivation.dualCotangentMap_id, LinearMap.id_apply]
+    rw [← Iso.symm_hom]
+    refine (hc q).symm.dualCotangentMap_simpleRootVector _ i ?_
+    simp
 
 /-- The coordinate automorphisms of the lift are the given ones. -/
 @[simp]
@@ -139,20 +138,25 @@ section CharZero
 variable [IsDomain k] [CharZero k]
 
 /-- **Pinned isomorphisms are equivariant.** Let `e` be pinned over an equivalence of root data that
-intertwines two based actions. Then conjugation by `e` carries the lift of the first action to the
-lift of the second. -/
+carries the action of `q` on the first based root datum to its action on the second. Then
+conjugation by `e` carries the automorphism of `q` in a lift of the first action to that in a lift
+of the second. -/
 theorem IsPinnedIso.conjAut_coordinate (h : M.IsPinnedIso M' g e) (L : M.PinnedAction a)
-    (L' : M'.PinnedAction a') (ha : ∀ q, (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) (q : Q) :
+    (L' : M'.PinnedAction a') {q : Q} (ha : (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) :
     e.conjAut (L.coordinate q) = L'.coordinate q := by
-  rw [Subsingleton.elim L' (L.congr h ha), PinnedAction.congr_coordinate, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom]
+  have hq := L'.isPinnedIso_coordinate q
+  rw [ha, RootPairing.Equiv.autCongr_apply] at hq
+  refine Aut.ext ?_
+  rw [Iso.conjAut_apply]
+  exact (h.symm.trans ((L.isPinnedIso_coordinate q).trans h)).eq hq
 
 /-- **Pinned isomorphisms are equivariant**, as an equation between homomorphisms of coordinate
 rings. -/
+@[reassoc]
 theorem IsPinnedIso.coordinate_hom_comp (h : M.IsPinnedIso M' g e) (L : M.PinnedAction a)
-    (L' : M'.PinnedAction a') (ha : ∀ q, (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) (q : Q) :
+    (L' : M'.PinnedAction a') {q : Q} (ha : (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) :
     (L.coordinate q).asIso.hom ≫ e.hom = e.hom ≫ (L'.coordinate q).asIso.hom := by
-  rw [← h.conjAut_coordinate L L' ha q, Iso.conjAut_apply]
+  rw [← h.conjAut_coordinate L L' ha, Iso.conjAut_apply]
   simp
 
 /-! ### Two pinnings of one group -/
@@ -162,13 +166,14 @@ section Conjugate
 variable {p₂ : Pinning k H r} {M₂ : p₂.torus.RootModel p₂.borel b'} {x : WithConv (H →ₐ[k] k)}
 
 /-- **The lifts for conjugate pinnings are conjugate.** If conjugation by the point `x` is pinned
-from one pinning of a group to another, then the lifts of corresponding based actions satisfy
+from one pinning of a group to another over an equivalence that carries the action of `q` on one
+based root datum to its action on the other, then the lifts `μ` and `μ'` of the two actions satisfy
 `μ' q = Int(x) ∘ μ q ∘ Int(x)⁻¹`. -/
 theorem IsPinnedIso.coordinate_eq_innerAut_mul (h : M.IsPinnedIso M₂ g (H.innerAut x).asIso)
-    (L : M.PinnedAction a) (L' : M₂.PinnedAction a')
-    (ha : ∀ q, (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) (q : Q) :
+    (L : M.PinnedAction a) (L' : M₂.PinnedAction a') {q : Q}
+    (ha : (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) :
     L'.coordinate q = H.innerAut x * L.coordinate q * (H.innerAut x)⁻¹ := by
-  rw [← h.conjAut_coordinate L L' ha q]
+  rw [← h.conjAut_coordinate L L' ha]
   refine Aut.ext ?_
   rw [Iso.conjAut_apply, Aut.mul_asIso, Aut.mul_asIso, Aut.inv_asIso]
 

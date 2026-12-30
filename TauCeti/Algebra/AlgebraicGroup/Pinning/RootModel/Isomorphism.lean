@@ -89,7 +89,7 @@ theorem characterCongr_characterEquiv (g : P.Equiv P') (x : X) :
 
 /-- The inverse isomorphism of character lattices is given by the inverse equivalence. -/
 @[simp]
-theorem symm_characterCongr (g : P.Equiv P') :
+theorem characterCongr_symm (g : P.Equiv P') :
     (M.characterCongr M' g).symm = M'.characterCongr M (RootPairing.Equiv.symm _ _ g) := by
   refine AddEquiv.ext fun x ↦ (AddEquiv.symm_apply_eq _).mpr ?_
   obtain ⟨x, rfl⟩ := M'.characterEquiv.surjective x
@@ -132,19 +132,10 @@ theorem torusPointsMulEquiv_apply_characterCoordinateRingIso {R : Type*} [CommSe
     (M'.torusPointsMulEquiv t).ofConv
         ((SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom.hom f) =
       (M.torusPointsMulEquiv (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative)).ofConv f := by
-  -- Both sides are points of a diagonalizable group, so they can be compared on characters.
+  -- Both sides are homomorphisms of algebras in `f`, so they can be compared on characters.
   rw [SplitTorus.hom_characterCoordinateRingIso_hom, ← BialgHom.mapDomain_apply_apply]
-  refine DFunLike.congr_fun (congrArg WithConv.ofConv <|
-    DiagonalizableGroup.pointsMulEquiv.injective (MonoidHom.ext fun χ ↦ Units.ext ?_)) f
-  obtain ⟨x, rfl⟩ : ∃ x, Multiplicative.ofAdd (M.characterEquiv x) = χ :=
-    ⟨M.characterEquiv.symm χ.toAdd, by rw [LinearEquiv.apply_symm_apply, ofAdd_toAdd]⟩
-  rw [pointsMulEquiv_torusPointsMulEquiv, LinearEquiv.symm_apply_apply,
-    DiagonalizableGroup.pointsMulEquiv_apply, DiagonalizableGroup.charOfPoint_apply_coe,
-    BialgHom.mapDomain_apply_apply, BialgEquiv.coe_toBialgHom,
-    MonoidAlgebra.domCongrBialgEquiv_single, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
-    characterCongr_characterEquiv, ← DiagonalizableGroup.charOfPoint_apply_coe,
-    ← DiagonalizableGroup.pointsMulEquiv_apply, pointsMulEquiv_torusPointsMulEquiv,
-    LinearEquiv.symm_apply_apply]
+  refine DFunLike.congr_fun (MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)) f
+  obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
   simp
 
 end CharacterCongr
@@ -180,7 +171,7 @@ theorem IsPinnedIso.refl : M.IsPinnedIso M (RootPairing.Equiv.id P) (Iso.refl H)
 /-- The inverse of a pinned isomorphism is pinned over the inverse equivalence. -/
 theorem IsPinnedIso.symm (h : M.IsPinnedIso M' g e) :
     M'.IsPinnedIso M (RootPairing.Equiv.symm _ _ g) e.symm := by
-  rw [isPinnedIso_iff, ← symm_characterCongr]
+  rw [isPinnedIso_iff, ← characterCongr_symm]
   exact Pinning.comapOfIso_symm_eq_reindex (isPinnedIso_iff.mp h)
 
 /-- The composite of pinned isomorphisms is pinned over the composite of the equivalences. -/
@@ -203,6 +194,7 @@ theorem IsPinnedIso.eq [IsDomain k] [CharZero k] {f : H ≅ H'} (he : M.IsPinned
   p'.comapOfIso_injective ((isPinnedIso_iff.mp he).trans (isPinnedIso_iff.mp hf).symm)
 
 /-- A pinned isomorphism over `g` acts on the characters of the tori as `g`. -/
+@[reassoc]
 theorem IsPinnedIso.hom_comp_coordinateMap (h : M.IsPinnedIso M' g e) :
     e.hom ≫ p'.torus.coordinateMap =
       p.torus.coordinateMap ≫
@@ -235,7 +227,7 @@ theorem IsPinnedIso.map_base_eq (h : M.IsPinnedIso M' g e) : b.map g = b' := by
   refine RootPairing.Base.ext (Finset.ext fun j ↦ ?_)
   obtain ⟨i, rfl⟩ := g.indexEquiv.surjective j
   have hα := p'.isSimpleRoot_comapOfIso_iff e (M'.characterEquiv (P'.root (g.indexEquiv i)))
-  rw [isPinnedIso_iff.mp h, Pinning.isSimpleRoot_reindex_iff, symm_characterCongr,
+  rw [isPinnedIso_iff.mp h, Pinning.isSimpleRoot_reindex_iff, characterCongr_symm,
     characterCongr_characterEquiv, RootPairing.Equiv.weightEquiv_symm,
     RootPairing.Equiv.weightEquiv_symm_root, isSimpleRoot_root_iff, isSimpleRoot_root_iff] at hα
   rw [← hα]
@@ -247,7 +239,7 @@ theorem IsPinnedIso.dualCotangentMap_simpleRootVector (h : M.IsPinnedIso M' g e)
     Derivation.dualCotangentMap e.hom.hom (M'.simpleRootVector j) = M.simpleRootVector i := by
   have hx : (M.characterCongr M' g).symm (M'.characterEquiv (P'.root j)) =
       M.characterEquiv (P.root i) := by
-    rw [symm_characterCongr, characterCongr_characterEquiv, RootPairing.Equiv.weightEquiv_symm,
+    rw [characterCongr_symm, characterCongr_characterEquiv, RootPairing.Equiv.weightEquiv_symm,
       ← hij, RootPairing.Equiv.weightEquiv_symm_root]
   have hv := Pinning.rootVector_congr (isPinnedIso_iff.mp h) (M'.characterEquiv (P'.root j))
     ((p'.isSimpleRoot_comapOfIso_iff e _).mpr ((M'.isSimpleRoot_root_iff j).mpr j.property))

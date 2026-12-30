@@ -54,7 +54,7 @@ to a canonical isomorphism.
   intertwine the Galois actions on the root data of the tori up to the Weyl group.
 * `TauCeti.AbsoluteRootData.autCongr_comparison_galoisAction`: the canonical equivalence intertwines
   the Galois actions on the based root data, and
-  `TauCeti.AbsoluteRootData.coe_dualGaloisAction_basedGaloisAction` states this for the duals.
+  `TauCeti.AbsoluteRootData.autCongr_comparison_dualGaloisAction` states this for the duals.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_one_congr`: whether a Galois automorphism acts trivially
   on the based root datum depends only on the group.
 
@@ -376,13 +376,13 @@ variable (D D') in
 /-- **The canonical equivalence of the dual root data intertwines the dual Galois actions.** So the
 dual based root datum with its Galois action, which determines the L-group, does not depend on the
 choices either. -/
-theorem coe_dualGaloisAction_basedGaloisAction (σ : Field.absoluteGaloisGroup k) :
-    (D'.base.dualGaloisAction D'.basedGaloisAction σ : D'.rootDatum.flip.Aut) =
-      (RootPairing.Equiv.symm _ _ (D.comparison D').flip).autCongr
-        (D.base.dualGaloisAction D.basedGaloisAction σ : D.rootDatum.flip.Aut) :=
-  D.base.coe_dualGaloisAction_of_autCongr _ (D.comparison D') (fun σ ↦ by
+theorem autCongr_comparison_dualGaloisAction (σ : Field.absoluteGaloisGroup k) :
+    (RootPairing.Equiv.symm _ _ (D.comparison D').flip).autCongr
+        (D.base.dualGaloisAction D.basedGaloisAction σ : D.rootDatum.flip.Aut) =
+      D'.base.dualGaloisAction D'.basedGaloisAction σ :=
+  (D.base.coe_dualGaloisAction_of_autCongr _ (D.comparison D') (by
     rw [coe_basedGaloisAction_apply, coe_basedGaloisAction_apply,
-      autCongr_comparison_galoisAction]) σ
+      autCongr_comparison_galoisAction])).symm
 
 variable (D D') in
 /-- Whether an absolute Galois automorphism acts trivially on the based root datum depends only on

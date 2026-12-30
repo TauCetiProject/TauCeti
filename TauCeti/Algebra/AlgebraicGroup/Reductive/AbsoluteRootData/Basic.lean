@@ -433,11 +433,22 @@ theorem torusGaloisAction_eq_one_of_split {K : Type u} [Field K] [Algebra k K]
 
 /-! ### The Galois action on the based root datum -/
 
-/-- **The Galois action on the based root datum**: the composite of the action on the root datum of
-the torus with the projection onto the automorphisms preserving the base, along the Weyl group. -/
-noncomputable def galoisAction : Field.absoluteGaloisGroup k →* D.rootDatum.Aut :=
+/-- The Galois action on the based root datum, with values in the based automorphisms: the composite
+of the action on the root datum of the torus with the projection onto the automorphisms preserving
+the base, along the Weyl group. -/
+noncomputable def basedGaloisAction : Field.absoluteGaloisGroup k →* D.base.basedAut :=
   have := D.finite_index
-  D.base.basedAut.subtype.comp (D.base.basedPart.comp D.torusGaloisAction)
+  D.base.basedPart.comp D.torusGaloisAction
+
+/-- **The Galois action on the based root datum**, with values in the automorphisms of the root
+datum. -/
+noncomputable def galoisAction : Field.absoluteGaloisGroup k →* D.rootDatum.Aut :=
+  D.base.basedAut.subtype.comp D.basedGaloisAction
+
+@[simp]
+theorem coe_basedGaloisAction_apply (σ : Field.absoluteGaloisGroup k) :
+    (D.basedGaloisAction σ : D.rootDatum.Aut) = D.galoisAction σ :=
+  (rfl)
 
 /-- The based action of `σ` is the based part of its action on the root datum of the torus. The
 instance argument is `TauCeti.AbsoluteRootData.finite_index`. -/
@@ -448,19 +459,8 @@ theorem galoisAction_apply [Finite ι] (σ : Field.absoluteGaloisGroup k) :
 
 /-- **The Galois action preserves the base.** -/
 theorem galoisAction_mem_basedAut (σ : Field.absoluteGaloisGroup k) :
-    D.galoisAction σ ∈ D.base.basedAut := by
-  have := D.finite_index
-  rw [galoisAction_apply]
-  exact SetLike.coe_mem _
-
-/-- The Galois action on the based root datum, with values in the based automorphisms. -/
-noncomputable def basedGaloisAction : Field.absoluteGaloisGroup k →* D.base.basedAut :=
-  D.galoisAction.codRestrict D.base.basedAut D.galoisAction_mem_basedAut
-
-@[simp]
-theorem coe_basedGaloisAction_apply (σ : Field.absoluteGaloisGroup k) :
-    (D.basedGaloisAction σ : D.rootDatum.Aut) = D.galoisAction σ :=
-  (rfl)
+    D.galoisAction σ ∈ D.base.basedAut :=
+  D.coe_basedGaloisAction_apply σ ▸ SetLike.coe_mem _
 
 /-- **The based action of `σ` is the only automorphism preserving the base which agrees with the
 action on the characters of the torus up to the Weyl group.** -/

@@ -40,13 +40,13 @@ variable {k : Type v} [Field k] {G : FiniteTypeCommHopfAlgCat.{v, v} k}
 /-- The Galois forms of the L-group for two choices of the maximal torus and the base are
 isomorphic. -/
 noncomputable example : LGroup L.coordinate K ≃* LGroup L'.coordinate K :=
-  changeOfPinning K he L L' (D.coe_dualGaloisAction_basedGaloisAction D')
+  changeOfPinning K he L L' fun σ ↦ (D.autCongr_comparison_dualGaloisAction D' σ).symm
 
 /-- The Weil forms of the L-group for two choices of the maximal torus and the base are
 isomorphic. -/
 noncomputable example {W : Type*} [Group W] (f : W →* Field.absoluteGaloisGroup k) :
     LGroup (L.comp f).coordinate K ≃* LGroup (L'.comp f).coordinate K :=
   changeOfPinning K he (L.comp f) (L'.comp f)
-    fun w ↦ D.coe_dualGaloisAction_basedGaloisAction D' (f w)
+    fun w ↦ (D.autCongr_comparison_dualGaloisAction D' (f w)).symm
 
 end TauCeti.Langlands.LGroup.ChangeOfPinningChecks

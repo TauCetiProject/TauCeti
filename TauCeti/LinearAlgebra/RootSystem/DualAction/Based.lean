@@ -56,12 +56,12 @@ theorem dualGaloisAction_comp {Δ : Type*} [Monoid Δ] (f : Δ →* Γ) :
     b.dualGaloisAction (a.comp f) = (b.dualGaloisAction a).comp f := (rfl)
 
 /-- **Dualization is natural in the based root pairing.** If an equivalence `e : P ≃ Q` carries the
-based action `a` to `a'`, then the inverse `P.flip ≃ Q.flip` of `e.flip` carries the dual of `a` to
-the dual of `a'`. -/
+automorphism `a g` to `a' g`, then the inverse `P.flip ≃ Q.flip` of `e.flip` carries the dual of
+`a g` to the dual of `a' g`. -/
 theorem coe_dualGaloisAction_of_autCongr {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {c : Q.Base}
-    {a' : Γ →* c.basedAut} (e : P.Equiv Q)
-    (h : ∀ g, (a' g : Q.Aut) = e.autCongr (a g : P.Aut)) (g : Γ) :
+    {a' : Γ →* c.basedAut} (e : P.Equiv Q) {g : Γ}
+    (h : (a' g : Q.Aut) = e.autCongr (a g : P.Aut)) :
     (c.dualGaloisAction a' g : Q.flip.Aut) =
       (Equiv.symm Q.flip P.flip e.flip).autCongr (b.dualGaloisAction a g : P.flip.Aut) := by
   rw [dualGaloisAction_apply, dualGaloisAction_apply, coe_basedAutFlip_apply,
