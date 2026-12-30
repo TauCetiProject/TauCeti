@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Extension
 
 /-!
 # Unipotent radicals of closed subgroups
@@ -32,6 +35,11 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
   radical of the subgroup.
 * `TauCeti.HopfIdeal.lie_mem_lieSubalgebra_unipotentRadical`: `[Lie B, Lie R_u(B)] ⊆ Lie R_u(B)`.
 * `TauCeti.HopfIdeal.unipotentRadical_conjugate`: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`.
+* `TauCeti.HopfIdeal.normalizer_unipotentRadical_le`: `B` normalises `R_u(B)`.
+* `TauCeti.HopfIdeal.unipotentRadical_le_unipotentRadical`: if `R_u(C) ⊆ B ⊆ C`, then
+  `R_u(C) ⊆ R_u(B)`.
+* `TauCeti.HopfIdeal.unipotentRadical_baseChangeHopfIdeal_le`: `R_u(B)_K ⊆ R_u(B_K)` for a field
+  extension `K`.
 
 ## References
 
@@ -151,6 +159,46 @@ theorem unipotentRadical_conjugate (B : HopfIdeal k G) (g : WithConv (G →ₐ[k
     mem_comapOfSurjective, quotientConjugationIso_hom_apply]
   simp only [ConcreteCategory.hom_ofHom, Bialgebra.Quotient.mkBialgHom_apply,
     quotientConjugationEquiv_mk]
+
+/-- A closed subgroup `B` normalises its unipotent radical: `B ⊆ N_G(R_u(B))`. The inclusion is
+reversed on defining ideals. -/
+theorem normalizer_unipotentRadical_le (B : HopfIdeal k G) : B.unipotentRadical.normalizer ≤ B := by
+  refine normalizer_le_of_isNormal_map B.le_unipotentRadical ?_
+  rw [unipotentRadical_def, map_comapOfSurjective]
+  exact FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal _
+
+/-- **Unipotent radicals of nested subgroups.** If `R_u(C) ⊆ B ⊆ C`, then `R_u(C) ⊆ R_u(B)`,
+because `R_u(C)` is a connected smooth unipotent normal subgroup of `B`. The inclusions are reversed
+on defining ideals. -/
+theorem unipotentRadical_le_unipotentRadical {B C : HopfIdeal k G} (hCB : C ≤ B)
+    (hBC : B ≤ C.unipotentRadical) : B.unipotentRadical ≤ C.unipotentRadical := by
+  have h := isUnipotentRadicalCandidate_map_mkQuotient hBC
+    (isNormal_map_of_normalizer_le (C.normalizer_unipotentRadical_le.trans hCB))
+    C.geometricallyConnected_unipotentRadical C.smoothUnipotent_unipotentRadical
+  rw [unipotentRadical_def, ← comapOfSurjective_map_mkBialgHom hBC]
+  exact comapOfSurjective_mono _ _
+    (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le _ _ h)
+
+/-- The base change of the unipotent radical of `B` to a field extension `K` is contained in the
+unipotent radical of `B_K`. The inclusion is reversed on defining ideals. -/
+theorem unipotentRadical_baseChangeHopfIdeal_le {K : Type u} [Field K] [Algebra k K]
+    (B : HopfIdeal k G) :
+    unipotentRadical (G := FiniteTypeCommHopfAlgCat.baseChange (K := K) G)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) B) ≤
+      CommHopfAlgCat.baseChangeHopfIdeal (K := K) B.unipotentRadical := by
+  let e : FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.baseChange (K := K) G)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) B) ≅
+      FiniteTypeCommHopfAlgCat.baseChange (K := K) (FiniteTypeCommHopfAlgCat.quotient G B) :=
+    ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := K) B)
+  rw [unipotentRadical_def, unipotentRadical_def,
+    CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective,
+    ← FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal e]
+  refine (comapOfSurjective_mono _ _ (comapOfSurjective_mono _ _
+    (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_baseChange_le _))).trans_eq ?_
+  ext x
+  simp only [mem_comapOfSurjective]
+  -- `e` is by definition the isomorphism `quotientBaseChangeIso` of the underlying Hopf algebras
+  exact iff_of_eq (congrArg (· ∈ _) (CommHopfAlgCat.quotientBaseChangeIso_hom_apply B x))
 
 end
 
