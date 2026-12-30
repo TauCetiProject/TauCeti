@@ -31,8 +31,8 @@ A twisting chain system `S` on the trajectory spaces extends to the Latour cells
 representing fundamental classes does over every commutative ring, and every such `S` does over a
 ring whose only unit is `1`. So the theorem holds for an `S` extending to the Latour cells, with no
 choice of cell chains in the hypotheses. `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology`
-states it in homology over a path-connected base. Some condition on the chains is needed: for chains
-which are all zero the comparison is zero.
+states it as natural quasi-isomorphisms to the chains on `Z`. Some condition on the chains is
+needed: for chains which are all zero the comparison is zero.
 
 ## Outline of the proof
 

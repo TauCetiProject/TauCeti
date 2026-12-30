@@ -37,6 +37,8 @@ isomorphisms `α x ≅ h` and `β x ≅ h`; this file provides the interface in 
   category of objects `x` of `F` over `X` with an isomorphism `α x ≅ β x`.
 * `TauCeti.Stack.isoInserter.lift`: the morphism into the iso-inserter given by `a : K ⟶ F` and
   `e : a ≫ α ≅ a ≫ β`.
+* `TauCeti.Stack.isoInserter.map`: the morphism between two iso-inserters given by morphisms
+  `F ⟶ F'` and `H ⟶ H'` that commute with `α` and `β` up to invertible `2`-cells.
 * `TauCeti.Stack.isoInserter.homMk`, `TauCeti.Stack.isoInserter.isoMk`,
   `TauCeti.Stack.isoInserter.hom_ext`: modifications between morphisms into the iso-inserter.
 -/
@@ -460,6 +462,83 @@ lemma whiskerLeft_lift_iso_hom :
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end lift
+
+section map
+
+variable {F' H' : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}} {α' β' : F' ⟶ H'}
+  (a : F ⟶ F') (b : H ⟶ H') (κα : α ≫ b ≅ a ≫ α') (κβ : β ≫ b ≅ a ≫ β')
+
+-- The body is exposed for the same reason as that of `lift`.
+/-- The morphism between iso-inserters given by morphisms `a : F ⟶ F'` and `b : H ⟶ H'` that
+commute with `α, α'` and with `β, β'` up to invertible `2`-cells. It sends an object `x` of `F` with
+an isomorphism `α x ≅ β x` to `a x`, with the isomorphism `α' (a x) ≅ b (α x) ≅ b (β x) ≅ β' (a x)`.
+-/
+@[expose]
+def map : isoInserter.{u', v'} α β ⟶ isoInserter.{u', v'} α' β' :=
+  lift α' β' (forget.{u', v'} α β ≫ a) (pasteIso (isoInserter.iso.{u', v'} α β) κα κβ)
+
+/-- The object underlying the image of `k` under `map a b κα κβ` is the image under `a` of the
+object underlying `k`. -/
+@[simp]
+lemma forget_app_obj_map_app_obj (k : (isoInserter.{u', v'} α β).obj X) :
+    ((forget.{u', v'} α' β').app X).toFunctor.obj (((map a b κα κβ).app X).toFunctor.obj k) =
+      (a.app X).toFunctor.obj (((forget.{u', v'} α β).app X).toFunctor.obj k) := (rfl)
+
+/-- The morphism underlying the image of `f` under `map a b κα κβ` is the image under `a` of the
+morphism underlying `f`. -/
+@[simp]
+lemma forget_app_map_map_app_map {k l : (isoInserter.{u', v'} α β).obj X} (f : k ⟶ l) :
+    ((forget.{u', v'} α' β').app X).toFunctor.map (((map a b κα κβ).app X).toFunctor.map f) =
+      (a.app X).toFunctor.map (((forget.{u', v'} α β).app X).toFunctor.map f) := (rfl)
+
+/-- The structure isomorphism of the image of `k` under `map a b κα κβ` is the image under `b` of
+that of `k`, conjugated by the components of `κα` and `κβ`. -/
+@[simp]
+lemma structureIso_map_app_obj_hom (k : (isoInserter.{u', v'} α β).obj X) :
+    (structureIso (((map a b κα κβ).app X).toFunctor.obj k)).hom =
+      (κα.inv.as.app X).toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) ≫
+        (b.app X).toFunctor.map (structureIso k).hom ≫
+          (κβ.hom.as.app X).toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) := by
+  rw [← iso_hom_as_app_toNatTrans_app k]
+  -- `map` is by definition `lift` of the pasted `2`-cell, and the components of a composite are the
+  -- composites of the components.
+  exact (structureIso_lift_app_obj_hom α' β' (forget.{u', v'} α β ≫ a)
+    (pasteIso (isoInserter.iso.{u', v'} α β) κα κβ) X k).trans
+      (Pseudofunctor.StrongTrans.pasteIso_hom_as_app_toNatTrans_app _ _ _ X k)
+
+/-- The inverse of the structure isomorphism of the image of `k` under `map a b κα κβ`, as in
+`structureIso_map_app_obj_hom`. -/
+@[simp]
+lemma structureIso_map_app_obj_inv (k : (isoInserter.{u', v'} α β).obj X) :
+    (structureIso (((map a b κα κβ).app X).toFunctor.obj k)).inv =
+      (κβ.inv.as.app X).toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) ≫
+        (b.app X).toFunctor.map (structureIso k).inv ≫
+          (κα.hom.as.app X).toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) := by
+  rw [← iso_inv_as_app_toNatTrans_app k]
+  -- `map` is by definition `lift` of the pasted `2`-cell, and the components of a composite are the
+  -- composites of the components.
+  exact (structureIso_lift_app_obj_inv α' β' (forget.{u', v'} α β ≫ a)
+    (pasteIso (isoInserter.iso.{u', v'} α β) κα κβ) X k).trans
+      (Pseudofunctor.StrongTrans.pasteIso_inv_as_app_toNatTrans_app _ _ _ X k)
+
+/-- The object underlying `map a b κα κβ` is the underlying object followed by `a`. -/
+def mapCompForget :
+    map a b κα κβ ≫ forget.{u', v'} α' β' ≅ forget.{u', v'} α β ≫ a :=
+  liftCompForget _ _ _ _
+
+/-- The components of `mapCompForget` are identities. -/
+@[simp]
+lemma mapCompForget_hom_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (mapCompForget a b κα κβ).hom.as.app X = 𝟙 _ :=
+  liftCompForget_hom_as_app _ _ _ _ X
+
+/-- The components of the inverse of `mapCompForget` are identities. -/
+@[simp]
+lemma mapCompForget_inv_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (mapCompForget a b κα κβ).inv.as.app X = 𝟙 _ :=
+  liftCompForget_inv_as_app _ _ _ _ X
+
+end map
 
 section homMk
 

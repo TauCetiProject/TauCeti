@@ -31,7 +31,9 @@ Here `Δ^* (S ⊠ T)` (`TauCeti.BundleDistribution.bundlePullback`) is a distrib
 `(Δ*(V ⊠ W))_x = V x ⊗ W x` (`TauCeti.ExternalTensor.diagonalEquiv`). This is Hörmander's
 definition of the product of distributions (Hörmander I, Theorem 8.2.10) for distributional
 sections of vector bundles; the scalar case is
-`TauCeti.BundleDistribution.pullback_diagonalWithLp_tensorProduct_eq_product`.
+`TauCeti.BundleDistribution.pullback_diagonalWithLp_tensorProduct_eq_product`, and the complex
+tensor products of complex bundles are treated in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Product.BundleDiagonal.Complex`.
 
 **The pullback exists.** The wave front set of `S ⊠ T` lies in the tensor cone `WF(S) ⊠ WF(T)`
 (`TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset`), and the tensor cone of

@@ -268,19 +268,10 @@ theorem ker_of_surjective {P : Type u} [AddCommGroup P] [Module R P] [Module.Fin
     (h : HasFiniteFreeResolutionLE R (n + 1) M) :
     HasFiniteFreeResolutionLE R (max n 1) (ker f) := by
   obtain ⟨k, f', hf', hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
-  -- Schanuel's lemma: an automorphism `e` of `P × Rᵏ` with `f ∘ fst = f' ∘ snd ∘ e`.
-  obtain ⟨e, he⟩ := TauCeti.exists_linearEquiv_comp_fst_eq_comp_snd_comp (a := f) (b := f')
+  obtain ⟨e⟩ := TauCeti.nonempty_ker_prod_linearEquiv_of_range_eq (a := f) (b := f')
     (by rw [range_eq_top.mpr hf, range_eq_top.mpr hf'])
-  -- It carries `ker (f ∘ fst) ≃ ker f × Rᵏ` onto `ker (f' ∘ snd) ≃ P × ker f'`.
-  let eK : ker (f ∘ₗ fst R P (Fin k → R)) ≃ₗ[R] ker (f' ∘ₗ snd R P (Fin k → R)) :=
-    kerEquivOfComp e (.refl R M) (by rw [LinearEquiv.refl_toLinearMap, id_comp, he, comp_assoc])
-  have h₁ : HasFiniteFreeResolutionLE R n (ker (f' ∘ₗ snd R P (Fin k → R))) :=
-    (prod (hasFiniteFreeResolutionLE_zero.mono n.zero_le) hK).of_equiv
-      ((exact_subtype_ker_map f').id_prodMap_comp_snd.linearEquivOfInjective
-        (Function.Injective.prodMap Function.injective_id (ker f').injective_subtype))
-  exact of_prod (F := Fin k → R) (h₁.of_equiv (eK.symm.trans
-    ((exact_subtype_ker_map f).prodMap_id_comp_fst.linearEquivOfInjective
-      (Function.Injective.prodMap (ker f).injective_subtype Function.injective_id)).symm))
+  exact of_prod (F := Fin k → R)
+    ((prod (hasFiniteFreeResolutionLE_zero.mono n.zero_le) hK).of_equiv e.symm)
 
 /-- **Kernels.** In a short exact sequence `0 → M₁ → M → M₂ → 0`, if `M` has a finite free
 resolution of length at most `n + 1` and `M₂` one of length at most `n + 2`, then `M₁` has one of
