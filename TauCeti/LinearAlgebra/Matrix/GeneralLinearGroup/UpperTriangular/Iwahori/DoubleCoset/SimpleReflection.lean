@@ -9,15 +9,15 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.DoubleCoset.Inv
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
-import TauCeti.Logic.Equiv.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
 /-!
 # Iwahori double cosets and adjacent transpositions
 
-Let `O` be a local ring with maximal ideal `m`, let `L` be an `O`-algebra, and let `I` be the image
-in `GL_n(L)` of the Iwahori subgroup of `GL_n(O)`, the matrices that are upper triangular modulo
-`m`. Let `u` be a unit of `L` which is the image of an element of `m`. For `w` in `ℤ ^ n ⋊ S_n` let
+Let `O` be a commutative ring with an ideal `J`, let `L` be an `O`-algebra, and let `I` be the image
+in `GL_n(L)` of the subgroup of the matrices in `GL_n(O)` that are upper triangular modulo `J`. If
+`O` is a local ring and `J` its maximal ideal, this is the Iwahori subgroup. Let `u` be a unit of
+`L` which is the image of an element of `J`. For `w` in `ℤ ^ n ⋊ S_n` let
 `m_w` be its monomial lift for `u` (`TauCeti.GeneralLinear.iwahoriWeylLift`), and let `s` be an
 adjacent transposition. This file proves the rule for products of double cosets
 
@@ -28,12 +28,18 @@ also shows that `s I s` meets `I s I`, so that `(I s I)²` contains `I s I`.
 
 ## Main results
 
+* `TauCeti.exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup_of_covBy`: a
+  matrix that is upper triangular modulo `J` is `y x`, where `y` and `s y s` are upper triangular
+  modulo `J` and `x` is a transvection for the simple root of `s`.
+* `TauCeti.permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap_mem_doubleCoset`: for
+  `c` a unit modulo `J`, the conjugate by `s` of the transvection with entry `c` lies in `I s I`.
 * `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_ite_le`: the rule for
   `s w`, with the length condition as an inequality between coordinates of `w`.
 * `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt` and
   `TauCeti.iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt`: the rules for `s w`
   and `w s`, with the condition on lengths.
-* `TauCeti.exists_mem_iwahori_permutationGL_swap_mul_mul_mem_doubleCoset`: `s I s` meets `I s I`.
+* `TauCeti.exists_mem_upperTriangularCongruenceSubgroup_permutationGL_swap_mul_mul_mem_doubleCoset`:
+  `s I s` meets `I s I`.
 
 ## References
 
@@ -43,7 +49,7 @@ also shows that `s I s` meets `I s I`, so that `(I s I)²` contains `I s I`.
 
 public section
 
-open DoubleCoset Equiv IsLocalRing _root_.Matrix SemidirectProduct
+open DoubleCoset Equiv _root_.Matrix SemidirectProduct
 
 namespace TauCeti
 
@@ -53,78 +59,130 @@ open TauCeti.GeneralLinear
 
 section Coordinates
 
-variable {ι : Type*} [Fintype ι] [LinearOrder ι] {O : Type*} [CommRing O] [IsLocalRing O]
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {O : Type*} [CommRing O] {J : Ideal O}
 
-/-- For `a < b` with transposition `s`, the conjugate `s I s` of the Iwahori subgroup `I` meets the
-double coset `I s I`. -/
-theorem exists_mem_iwahori_permutationGL_swap_mul_mul_mem_doubleCoset {a b : ι} (hab : a < b) :
-    ∃ g ∈ iwahori ι O, permutationGL (swap a b) * g * permutationGL (swap a b) ∈
-      doubleCoset (permutationGL (swap a b)) (iwahori ι O : Set (GL ι O)) (iwahori ι O) := by
-  have ht (c : O) : transvectionUnit hab.ne c ∈ iwahori ι O :=
-    (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 (.inl hab)
-  refine ⟨transvectionUnit hab.ne (-1), ht _, ?_⟩
-  rw [permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap, mem_doubleCoset]
-  -- `s` is up to a sign the product `x₁₂(1) x₂₁(-1) x₁₂(1)`.
-  have h := transvectionWeylElement_def (A := O) hab.ne
-  rw [transvectionWeylElement_eq_diagGL_mul_permutationGL] at h
-  refine ⟨transvectionUnit hab.ne (-1) * GeneralLinearGroup.diagonal (Pi.mulSingle b (-1)),
-    mul_mem (ht _) (diagGL_mem_upperTriangularCongruenceSubgroup _),
-    transvectionUnit hab.ne (-1), ht _, ?_⟩
-  rw [mul_assoc (transvectionUnit _ _) (GeneralLinearGroup.diagonal _), h,
-    ← transvectionUnit_inv hab.ne]
-  group
+/-- For adjacent indices `a ⋖ b` with transposition `s`, every invertible matrix which is upper
+triangular modulo an ideal `J` is the product of a matrix `y` such that `y` and `s y s` are upper
+triangular modulo `J` and of a transvection `1 + c E_ab`. -/
+theorem exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup_of_covBy {a b : ι}
+    (hab : a ⋖ b) {g : GL ι O} (hg : g ∈ upperTriangularCongruenceSubgroup ι J) :
+    ∃ y ∈ upperTriangularCongruenceSubgroup ι J, permutationGL (swap a b) * y *
+      permutationGL (swap a b) ∈ upperTriangularCongruenceSubgroup ι J ∧
+        ∃ c, g = y * transvectionUnit hab.ne c := by
+  -- Modulo `J`, this is the statement for upper triangular matrices. Lift the transvection.
+  obtain ⟨y, hy, hy0, c, h⟩ := UpperTriangularGroup.exists_eq_mul_transvectionUnit hab.ne
+    (map_mem_upperTriangularGroup_iff.2 hg)
+  obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective c
+  have hgy :
+      GeneralLinearGroup.map (Ideal.Quotient.mk J) (g * transvectionUnit hab.ne (-c)) = y := by
+    rw [map_mul, map_transvectionUnit, map_neg, ← transvectionUnit_inv, h, mul_inv_cancel_right]
+  refine ⟨_, map_mem_upperTriangularGroup_iff.1 (hgy ▸ hy), ?_, c, ?_⟩
+  · rw [← map_mem_upperTriangularGroup_iff, map_mul, map_mul, map_permutationGL, hgy]
+    exact UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero hab hy hy0
+  · rw [← transvectionUnit_inv, inv_mul_cancel_right]
+
+/-- For `a < b` with transposition `s` and `c` a unit modulo an ideal `J`, the conjugate
+`1 + c E_ba` of the transvection `1 + c E_ab` by `s` lies in the double coset `I s I`, for the
+subgroup `I` of the matrices that are upper triangular modulo `J`. -/
+theorem permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap_mem_doubleCoset {a b : ι}
+    (hab : a < b) {c : O} (hc : IsUnit (Ideal.Quotient.mk J c)) :
+    permutationGL (swap a b) * transvectionUnit hab.ne c * permutationGL (swap a b) ∈
+      doubleCoset (permutationGL (swap a b))
+        (upperTriangularCongruenceSubgroup ι J : Set (GL ι O))
+        (upperTriangularCongruenceSubgroup ι J) := by
+  obtain ⟨γ, hγ⟩ := hc
+  obtain ⟨d, hd⟩ := Ideal.Quotient.mk_surjective (-(γ⁻¹ : (O ⧸ J)ˣ) : O ⧸ J)
+  have hs : permutationGL (swap a b) * permutationGL (swap a b) = (1 : GL ι O) :=
+    permutationGL_swap_mul_self
+  -- The matrix `y = (1 + d E_ba) (1 + c E_ab) s` is upper triangular modulo `J`, and `s T s` is
+  -- `(1 - d E_ab) s y` for `T = 1 + c E_ab`.
+  refine mem_doubleCoset.2 ⟨transvectionUnit hab.ne (-d),
+    (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 (.inl hab),
+    transvectionUnit hab.ne' d * transvectionUnit hab.ne c * permutationGL (swap a b), ?_, ?_⟩
+  · rw [SetLike.mem_coe, ← map_mem_upperTriangularGroup_iff]
+    simpa [hd, hγ] using transvectionUnit_mul_transvectionUnit_mul_permutationGL_mem hab (-γ⁻¹)
+  · rw [← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hab.ne d,
+      ← transvectionUnit_inv]
+    simp only [mul_assoc]
+    rw [← mul_assoc (permutationGL _) (permutationGL _), hs, one_mul, inv_mul_cancel_left]
+
+variable (J) in
+/-- For the transposition `s` of two indices, the conjugate `s I s` of the subgroup `I` of the
+matrices that are upper triangular modulo an ideal `J` meets the double coset `I s I`. -/
+theorem exists_mem_upperTriangularCongruenceSubgroup_permutationGL_swap_mul_mul_mem_doubleCoset
+    (a b : ι) :
+    ∃ g ∈ upperTriangularCongruenceSubgroup ι J,
+      permutationGL (swap a b) * g * permutationGL (swap a b) ∈
+        doubleCoset (permutationGL (swap a b))
+          (upperTriangularCongruenceSubgroup ι J : Set (GL ι O))
+          (upperTriangularCongruenceSubgroup ι J) := by
+  wlog hab : a ≤ b generalizing a b
+  · rw [Equiv.swap_comm]
+    exact this b a (le_of_not_ge hab)
+  obtain rfl | hab := hab.eq_or_lt
+  · refine ⟨1, one_mem _, ?_⟩
+    simpa only [swap_self, ← Perm.one_def, map_one, mul_one] using mem_doubleCoset_self
+      (upperTriangularCongruenceSubgroup ι J) (upperTriangularCongruenceSubgroup ι J) 1
+  · exact ⟨transvectionUnit hab.ne 1,
+      (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 (.inl hab),
+      permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap_mem_doubleCoset hab
+        (isUnit_one.map _)⟩
 
 variable {L : Type*} [CommRing L] [Algebra O L]
 
-/-- The Iwahori subgroup of `GL_n(L)`. -/
-local notation "I" => Subgroup.map (GeneralLinearGroup.map (algebraMap O L)) (iwahori ι O)
+/-- The image in `GL_n(L)` of the matrices that are upper triangular modulo `J`. -/
+local notation "I" => Subgroup.map (GeneralLinearGroup.map (algebraMap O L))
+  (upperTriangularCongruenceSubgroup ι J)
 
 /-- **The product `I s I m_w I` for an adjacent transposition `s` that lengthens `w`.** Let `s` be
 the transposition of the adjacent indices `a ⋖ b`, and let `w = (x, r)` satisfy `x a - x b ≥ 0`, and
 `x a - x b ≥ 1` if `r⁻¹` reverses the order of `a` and `b`. Then `s g m_w` lies in `I s m_w I` for
-every `g ∈ I`. -/
+every `g ∈ I`. Here `I` consists of the matrices that are upper triangular modulo an ideal
+containing the element `ϖ` used for the lift `m_w`, for example the Iwahori subgroup. -/
 theorem permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_ite_le {a b : ι}
-    (hab : a ⋖ b) {ϖ : O} (hϖ : ϖ ∈ maximalIdeal O) {u : Lˣ} (hu : u = algebraMap O L ϖ)
+    (hab : a ⋖ b) {ϖ : O} (hϖ : ϖ ∈ J) {u : Lˣ} (hu : u = algebraMap O L ϖ)
     {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι}
     (hw : (if w.right⁻¹ a < w.right⁻¹ b then 0 else 1) ≤ (w.left a).toAdd - (w.left b).toAdd)
     {g : GL ι L} (hg : g ∈ I) :
     permutationGL (swap a b) * g * iwahoriWeylLift u w ∈
       doubleCoset (permutationGL (swap a b) * iwahoriWeylLift u w) (I : Set (GL ι L)) I := by
-  rw [← iwahoriWeylLift_inr u, ← map_mul]
-  -- `s` reverses the order of `a` and `b` only, and `a` comes before `b` in the labelling
-  refine iwahoriWeylLift_mul_mul_iwahoriWeylLift_mem_doubleCoset hϖ hu
-    (fun i ↦ toLex (OrderDual.toDual (w.left i), w.right⁻¹ i))
-    (fun i j hν ↦ ⟨by simp, fun hij hs ↦ ?_⟩) (fun i j hν ↦ ?_) hg
-  · obtain ⟨rfl, rfl⟩ : i = a ∧ j = b := by
-      by_contra hne
-      exact (swap_apply_lt_swap_apply hab hij hne).not_gt (by simpa using hs)
-    rw [Prod.Lex.toLex_lt_toLex, OrderDual.toDual_lt_toDual, OrderDual.toDual_inj,
-      ← Multiplicative.toAdd_lt, ← Multiplicative.toAdd.injective.eq_iff] at hν
-    rcases hν with hν | ⟨hν, hν'⟩
-    · split_ifs at hw <;> omega
-    · rw [ite_eq_right hν'.not_gt] at hw
-      omega
-  · rw [Prod.Lex.toLex_le_toLex, OrderDual.toDual_lt_toDual, OrderDual.toDual_inj] at hν
-    rcases hν with h | ⟨h, h'⟩
-    exacts [⟨h.le, fun _ _ ↦ h⟩, ⟨h.ge, fun _ hr ↦ absurd h' hr.not_ge⟩]
+  obtain ⟨g, hg, rfl⟩ := hg
+  obtain ⟨y, -, hy, c, rfl⟩ :=
+    exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup_of_covBy hab hg
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (le_trans (by split_ifs <;> decide) hw)
+  have ht : transvectionUnit (w.right⁻¹.injective.ne hab.ne) (ϖ ^ m * c) ∈
+      upperTriangularCongruenceSubgroup ι J := by
+    refine (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 ?_
+    split_ifs at hw with h
+    · exact .inl h
+    · exact .inr (Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hϖ _ (by omega)))
+  refine mem_doubleCoset.2 ⟨_, Subgroup.mem_map_of_mem _ hy, _, Subgroup.mem_map_of_mem _ ht, ?_⟩
+  have h := iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift u w hab.ne
+    (algebraMap O L c)
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul, hm, zpow_natCast, Units.val_pow_eq_pow_val, hu, ← map_pow,
+    ← map_mul] at h
+  simp only [map_mul, map_transvectionUnit, map_permutationGL, mul_assoc, h]
+  rw [← mul_assoc (permutationGL (swap a b)) (permutationGL (swap a b)),
+    permutationGL_swap_mul_self, one_mul]
 
 end Coordinates
 
 section Length
 
 variable {n : ℕ} [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
-  {O : Type*} [CommRing O] [IsLocalRing O] {L : Type*} [CommRing L] [Algebra O L]
-  {ϖ : O} (hϖ : ϖ ∈ maximalIdeal O) {u : Lˣ} (hu : u = algebraMap O L ϖ)
+  {O : Type*} [CommRing O] {J : Ideal O} {L : Type*} [CommRing L] [Algebra O L]
+  {ϖ : O} (hϖ : ϖ ∈ J) {u : Lˣ} (hu : u = algebraMap O L ϖ)
   {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {k : Fin n}
 
-/-- The Iwahori subgroup of `GL_(n+1)(L)`. -/
-local notation "I" =>
-  Subgroup.map (GeneralLinearGroup.map (algebraMap O L)) (iwahori (Fin (n + 1)) O)
+/-- The image in `GL_(n+1)(L)` of the matrices that are upper triangular modulo `J`. -/
+local notation "I" => Subgroup.map (GeneralLinearGroup.map (algebraMap O L))
+  (upperTriangularCongruenceSubgroup (Fin (n + 1)) J)
 
 include hϖ hu
 
 /-- **The product `I s I m_w I` for an adjacent transposition `s` with `ℓ(s w) > ℓ(w)`**: `s g m_w`
-lies in the double coset of `s w` for every `g` in the Iwahori subgroup `I`. -/
+lies in the double coset of `s w` for every `g ∈ I`. Here `I` consists of the matrices that are
+upper triangular modulo an ideal containing the element `ϖ` used for the lift `m_w`. -/
 theorem permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt
     (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
@@ -150,7 +208,8 @@ theorem permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt
   split_ifs at h ⊢ <;> omega
 
 /-- **The product `I m_w I s I` for an adjacent transposition `s` with `ℓ(w s) > ℓ(w)`**: `m_w g s`
-lies in the double coset of `w s` for every `g` in the Iwahori subgroup `I`. -/
+lies in the double coset of `w s` for every `g ∈ I`. Here `I` consists of the matrices that are
+upper triangular modulo an ideal containing the element `ϖ` used for the lift `m_w`. -/
 theorem iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt
     (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
