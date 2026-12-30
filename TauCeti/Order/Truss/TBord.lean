@@ -181,13 +181,13 @@ instance : IsEmpty trivialOpen.truss.sing :=
 
 /-- The point of the trivial closed 1-truss, as a singular element. -/
 private noncomputable def trivialClosedPt : trivialClosed.truss.sing :=
-  ⟨(coord 1 0).endMin, mem_sing_trivialClosed _⟩
+  ⟨trivialClosed.truss.endMin, mem_sing_trivialClosed _⟩
 
 /-- The constant map to the point of `𝕋(1, 0)` is a singular function. -/
 private lemma isSingFun_const (X : TBord) :
     X.truss.IsSingFun trivialClosed.truss fun _ => trivialClosedPt where
   mono _ _ _ := le_rfl
-  isMin _ _ := (trivialClosed.truss.isMin_toFrame_iff).2 rfl
+  isMin _ _ := (trivialClosed.truss.isMin_toFrame_iff).2 (Subsingleton.elim _ _)
   isMax _ _ := (trivialClosed.truss.isMax_toFrame_iff).2 (Subsingleton.elim _ _)
 
 /-- The trivial closed 1-truss `𝕋(1, 0)` is terminal in `TBord`: from every 1-truss there is a

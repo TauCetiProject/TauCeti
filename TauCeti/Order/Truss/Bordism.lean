@@ -159,12 +159,18 @@ noncomputable def singFun (h : t.IsBordism s R) (a : t.sing) : s.sing :=
 lemma rel_singFun (h : t.IsBordism s R) (a : t.sing) : R a (h.singFun a) :=
   (h.existsUnique_sing a a.property).choose_spec.1.2
 
+/-- The only singular element related to a singular element `a` is the value of the singular
+function at `a`. -/
+lemma eq_singFun_of_rel (h : t.IsBordism s R) {a : t.sing} {b : S} (hb : b ∈ s.sing)
+    (hab : R a b) : b = h.singFun a :=
+  (h.existsUnique_sing a a.property).unique ⟨hb, hab⟩ ⟨(h.singFun a).property, h.rel_singFun a⟩
+
 /-- For a bordism from a finite 1-truss, a singular element is related only to its value under the
 singular function. -/
 lemma rel_iff_eq_singFun [Finite T] (h : t.IsBordism s R) {a : t.sing} {b : S} :
     R a b ↔ b = h.singFun a :=
-  ⟨fun hab => (h.existsUnique_sing a a.property).unique ⟨h.mem_sing_of_rel hab a.property, hab⟩
-    ⟨(h.singFun a).property, h.rel_singFun a⟩, fun hb => hb ▸ h.rel_singFun a⟩
+  ⟨fun hab => h.eq_singFun_of_rel (h.mem_sing_of_rel hab a.property) hab,
+    fun hb => hb ▸ h.rel_singFun a⟩
 
 variable [Finite T]
 
@@ -429,12 +435,18 @@ noncomputable def regFun (h : t.IsBordism s R) (b : s.reg) : t.reg :=
 lemma rel_regFun (h : t.IsBordism s R) (b : s.reg) : R (h.regFun b) b :=
   (h.existsUnique_reg b b.property).choose_spec.1.2
 
+/-- The only regular element related to a regular element `b` is the value of the regular
+function at `b`. -/
+lemma eq_regFun_of_rel (h : t.IsBordism s R) {a : T} {b : s.reg} (ha : a ∈ t.reg)
+    (hab : R a b) : a = h.regFun b :=
+  (h.existsUnique_reg b b.property).unique ⟨ha, hab⟩ ⟨(h.regFun b).property, h.rel_regFun b⟩
+
 /-- For a bordism to a finite 1-truss, only the value of the regular function at a regular
 element `b` is related to `b`. -/
 lemma rel_iff_eq_regFun [Finite S] (h : t.IsBordism s R) {a : T} {b : s.reg} :
     R a b ↔ a = h.regFun b :=
-  ⟨fun hab => (h.existsUnique_reg b b.property).unique ⟨h.mem_reg_of_rel hab b.property, hab⟩
-    ⟨(h.regFun b).property, h.rel_regFun b⟩, fun ha => ha ▸ h.rel_regFun b⟩
+  ⟨fun hab => h.eq_regFun_of_rel (h.mem_reg_of_rel hab b.property) hab,
+    fun ha => ha ▸ h.rel_regFun b⟩
 
 end IsBordism
 
@@ -474,14 +486,12 @@ theorem isBordism_le [Nonempty T] (t : OneTruss T) : t.IsBordism t (· ≤ ·) w
 /-- The singular function of the identity bordism is the identity. -/
 @[simp]
 lemma singFun_isBordism_le [Nonempty T] (t : OneTruss T) : t.isBordism_le.singFun = id :=
-  funext fun a => Subtype.ext ((t.isBordism_le.existsUnique_sing a a.property).unique
-    ⟨(t.isBordism_le.singFun a).property, t.isBordism_le.rel_singFun a⟩ ⟨a.property, le_rfl⟩)
+  funext fun a => Subtype.ext (t.isBordism_le.eq_singFun_of_rel a.property le_rfl).symm
 
 /-- The regular function of the identity bordism is the identity. -/
 @[simp]
 lemma regFun_isBordism_le [Nonempty T] (t : OneTruss T) : t.isBordism_le.regFun = id :=
-  funext fun b => Subtype.ext ((t.isBordism_le.existsUnique_reg b b.property).unique
-    ⟨(t.isBordism_le.regFun b).property, t.isBordism_le.rel_regFun b⟩ ⟨b.property, le_rfl⟩)
+  funext fun b => Subtype.ext (t.isBordism_le.eq_regFun_of_rel b.property le_rfl).symm
 
 namespace IsBordism
 
@@ -512,8 +522,7 @@ theorem comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
     rintro c ⟨-, b, hab, hbc⟩
     have hb : b ∈ s.sing := notMem_reg_iff.1 fun hb =>
       notMem_reg_iff.2 ha (h.mem_reg_of_rel hab hb)
-    obtain rfl := (h.existsUnique_sing a ha).unique ⟨hb, hab⟩
-      ⟨(h.singFun ⟨a, ha⟩).property, h.rel_singFun ⟨a, ha⟩⟩
+    obtain rfl := h.eq_singFun_of_rel (a := ⟨a, ha⟩) hb hab
     exact h'.rel_iff_eq_singFun.1 hbc
   existsUnique_reg c hc := by
     refine ⟨h.regFun (h'.regFun ⟨c, hc⟩), ⟨(h.regFun _).property, _,
@@ -521,8 +530,7 @@ theorem comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
     rintro a ⟨-, b, hab, hbc⟩
     have hb : b ∈ s.reg := notMem_sing_iff.1 fun hb =>
       notMem_sing_iff.2 hc (h'.mem_sing_of_rel hbc hb)
-    obtain rfl := (h'.existsUnique_reg c hc).unique ⟨hb, hbc⟩
-      ⟨(h'.regFun ⟨c, hc⟩).property, h'.rel_regFun ⟨c, hc⟩⟩
+    obtain rfl := h'.eq_regFun_of_rel (b := ⟨c, hc⟩) hb hbc
     exact h.rel_iff_eq_regFun.1 hab
   bimono a a' c c' ha hc := by
     rintro ⟨⟨b, hab, hbc'⟩, ⟨b', ha'b', hb'c⟩⟩
@@ -545,17 +553,15 @@ theorem comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
 functions. -/
 lemma singFun_comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
     (h.comp h').singFun = h'.singFun ∘ h.singFun :=
-  funext fun a => Subtype.ext (((h.comp h').existsUnique_sing a a.property).unique
-    ⟨((h.comp h').singFun a).property, (h.comp h').rel_singFun a⟩
-    ⟨(h'.singFun _).property, _, h.rel_singFun a, h'.rel_singFun _⟩)
+  funext fun a => Subtype.ext ((h.comp h').eq_singFun_of_rel (h'.singFun _).property
+    ⟨_, h.rel_singFun a, h'.rel_singFun _⟩).symm
 
 /-- The regular function of a composite of bordisms is the composite of their regular functions,
 in the opposite order. -/
 lemma regFun_comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
     (h.comp h').regFun = h.regFun ∘ h'.regFun :=
-  funext fun c => Subtype.ext (((h.comp h').existsUnique_reg c c.property).unique
-    ⟨((h.comp h').regFun c).property, (h.comp h').rel_regFun c⟩
-    ⟨(h.regFun _).property, _, h.rel_regFun _, h'.rel_regFun c⟩)
+  funext fun c => Subtype.ext ((h.comp h').eq_regFun_of_rel (h.regFun _).property
+    ⟨_, h.rel_regFun _, h'.rel_regFun c⟩).symm
 
 end IsBordism
 
