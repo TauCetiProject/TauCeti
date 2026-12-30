@@ -54,6 +54,8 @@ metric here, where `V` and `J` are only continuous and the metric is needed as a
 
 * `TauCeti.Bundle.ContinuousComplexStructure.riemannianMetric`: the average
   `(⟪u, v⟫ + ⟪J u, J v⟫) / 2` of the inner products of `V`, as a fibre metric of `J.Fiber`.
+* `TauCeti.Bundle.ContinuousComplexStructure.fiberIsometryOfIntertwines`: real linear isometries
+  that intertwine two complex structures, as complex linear isometries of the complex bundles.
 
 ## Main results
 
@@ -64,6 +66,8 @@ metric here, where `V` and `J` are only continuous and the metric is needed as a
   orthogonal.
 * `TauCeti.Bundle.ContinuousComplexStructure.inner_eq_inner_fiberEquiv`: if `J` is
   orthogonal for the inner product of `V`, the inner product of `J.Fiber` is that of `V`.
+* `TauCeti.Bundle.ContinuousComplexStructure.instNormedSpaceFiber`: the fibres of `J.Fiber` are
+  complex normed spaces.
 * `TauCeti.Bundle.ContinuousComplexStructure.inCoordinates_riemannianMetric_inner`: the metric
   read in the trivializations of `J.Fiber`.
 * `TauCeti.Bundle.ContinuousComplexStructure.isContinuousRiemannianBundle_fiber`: `J.Fiber` is a
@@ -199,6 +203,73 @@ theorem inner_eq_inner_fiberEquiv {b : B}
     inner ℝ u v = inner ℝ (J.fiberEquiv b u) (J.fiberEquiv b v) := by
   rw [inner_def, hJ]
   ring
+
+/-- If `J` is orthogonal for the inner product of `V` at `b`, the identification of `J.Fiber b` with
+`V b` preserves the norm. -/
+theorem norm_fiberEquiv {b : B} (hJ : ∀ u v : V b, inner ℝ (J b u) (J b v) = inner ℝ u v)
+    (v : J.Fiber b) : ‖J.fiberEquiv b v‖ = ‖v‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+    ← real_inner_self_eq_norm_sq, J.inner_eq_inner_fiberEquiv hJ]
+
+/-- A vector `v` of `J.Fiber` is orthogonal to `i v`. -/
+@[simp]
+theorem inner_self_I_smul (b : B) (v : J.Fiber b) : inner ℝ v (Complex.I • v) = 0 := by
+  have h := J.inner_I_smul_I_smul b v (Complex.I • v)
+  rw [smul_smul, Complex.I_mul_I, neg_one_smul, inner_neg_right, real_inner_comm] at h
+  linarith
+
+/-- The norm of `J.Fiber` is homogeneous for the complex scalar multiplication: the fibres of the
+complex bundle `J.Fiber` are complex normed spaces. -/
+instance instNormedSpaceFiber (b : B) : NormedSpace ℂ (J.Fiber b) where
+  norm_smul_le z v := by
+    have hz : z • v = z.re • v + z.im • (Complex.I • v) := by
+      conv_lhs => rw [← Complex.re_add_im z, add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
+    refine le_of_eq ((sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_)
+    rw [mul_pow, hz, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq v, Complex.sq_norm,
+      Complex.normSq_apply]
+    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
+      inner_I_smul_I_smul, inner_self_I_smul, real_inner_comm v (Complex.I • v)]
+    ring
+
+/-! ### Isometries intertwining complex structures -/
+
+section Isometry
+
+variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {W : B' → Type*} [∀ b, NormedAddCommGroup (W b)] [∀ b, InnerProductSpace ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  (K : ContinuousComplexStructure F' W) {f : B → B'}
+  (L : ∀ b, V b →ₗᵢ[ℝ] W (f b)) (hL : ∀ b v, L b (J b v) = K (f b) (L b v))
+
+/-- A family of real linear isometries `L b : V b → W (f b)` intertwining the complex structures
+`J b` and `K (f b)`, as complex linear isometries `J.Fiber b → K.Fiber (f b)` for the averaged
+metrics. The underlying complex linear maps are
+`TauCeti.Bundle.ContinuousComplexStructure.fiberMapOfIntertwines`. -/
+def fiberIsometryOfIntertwines (b : B) : J.Fiber b →ₗᵢ[ℂ] K.Fiber (f b) where
+  __ := J.fiberMapOfIntertwines K (fun b ↦ (L b).toContinuousLinearMap) hL b
+  norm_map' v := by
+    have h : K.fiberEquiv (f b) (J.fiberMapOfIntertwines K
+        (fun b ↦ (L b).toContinuousLinearMap) hL b v) = L b (J.fiberEquiv b v) :=
+      J.fiberEquiv_fiberMapOfIntertwines K _ hL b v
+    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, inner_def]
+    refine (congrArg₂ (fun x y : ℝ ↦ 2⁻¹ * (x + y)) ?_ ?_).trans (J.inner_def b v v).symm
+    · exact (congrArg (fun w ↦ inner ℝ w w) h).trans ((L b).inner_map_map _ _)
+    · exact (congrArg (fun w ↦ inner ℝ (K (f b) w) (K (f b) w)) h).trans
+        ((congrArg (fun w ↦ inner ℝ w w) (hL b _).symm).trans ((L b).inner_map_map _ _))
+
+/-- The complex linear map underlying `fiberIsometryOfIntertwines` is `fiberMapOfIntertwines`. -/
+theorem fiberIsometryOfIntertwines_apply (b : B) (v : J.Fiber b) :
+    J.fiberIsometryOfIntertwines K L hL b v =
+      J.fiberMapOfIntertwines K (fun b ↦ (L b).toContinuousLinearMap) hL b v :=
+  (rfl)
+
+@[simp]
+theorem fiberEquiv_fiberIsometryOfIntertwines (b : B) (v : J.Fiber b) :
+    K.fiberEquiv (f b) (J.fiberIsometryOfIntertwines K L hL b v) = L b (J.fiberEquiv b v) :=
+  J.fiberEquiv_fiberMapOfIntertwines K (fun b ↦ (L b).toContinuousLinearMap) hL b v
+
+end Isometry
 
 end Inner
 
