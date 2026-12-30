@@ -22,8 +22,13 @@ continuous function on `𝔸^ι / K^ι` with vanishing Fourier coefficients agai
 uniqueness statement for the standard character and matrices written by their archimedean and
 finite components.
 
+## Main definitions
+
+* `TauCeti.GlobalNumberFields.vectorQuotientChar`: the characters `x ↦ ψ(ξ ⬝ᵥ x)` of `𝔸^ι / K^ι`.
+
 ## Main results
 
+* `TauCeti.GlobalNumberFields.continuous_vectorQuotientChar`: these characters are continuous.
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero`:
   Fourier uniqueness.
 
@@ -49,7 +54,7 @@ private theorem addChar_dotProduct_eq_one {ψ : AddChar 𝔸[K] Circle}
 
 /-- The characters `x ↦ ψ (ξ ⬝ᵥ x)` of the compact group `𝔸^ι / K^ι`, indexed by the vectors `ξ`
 over `K`. -/
-private noncomputable def vectorQuotientChar (ψ : AddChar 𝔸[K] Circle)
+noncomputable def vectorQuotientChar (ψ : AddChar 𝔸[K] Circle)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) :
     AddChar (ι → K) (AddChar ((ι → 𝔸[K]) ⧸ principalVectorSubgroup K ι) Circle) where
   toFun ξ := (ψ.compAddMonoidHom
@@ -65,11 +70,21 @@ private noncomputable def vectorQuotientChar (ψ : AddChar 𝔸[K] Circle)
     simp [AddChar.quotientLift_mk, Function.comp_def, dotProduct, add_mul,
       Finset.sum_add_distrib, AddChar.map_add_eq_mul]
 
-private theorem vectorQuotientChar_mk (ψ : AddChar 𝔸[K] Circle)
+/-- The value of `vectorQuotientChar` at the class of a vector. -/
+@[simp]
+theorem vectorQuotientChar_mk (ψ : AddChar 𝔸[K] Circle)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (ξ : ι → K) (x : ι → 𝔸[K]) :
     vectorQuotientChar ψ hK ξ (x : _ ⧸ principalVectorSubgroup K ι) =
       ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) :=
   AddChar.quotientLift_mk _ _ (fun _ ↦ addChar_dotProduct_eq_one hK ξ) x
+
+/-- The characters `x ↦ ψ (ξ ⬝ᵥ x)` of `𝔸^ι / K^ι` are continuous when `ψ` is. -/
+theorem continuous_vectorQuotientChar {ψ : AddChar 𝔸[K] Circle} (hψ : Continuous ψ)
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (ξ : ι → K) :
+    Continuous (vectorQuotientChar ψ hK ξ) := by
+  refine QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp ?_
+  simp only [Function.comp_def, vectorQuotientChar_mk]
+  exact hψ.comp (continuous_const.dotProduct continuous_id)
 
 /-- **Fourier uniqueness on `𝔸^ι / K^ι`.** Let `ψ` be a nontrivial continuous character of `𝔸`
 trivial on `K`. A continuous function `F` on `𝔸^ι` invariant under `K^ι`, all of whose Fourier
@@ -83,10 +98,7 @@ theorem eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero {E : Type
       (fun x ↦ (ψ ((algebraMap K 𝔸[K] ∘ ξ) ⬝ᵥ x) : ℂ)⁻¹ • F x) = 0) : F = 0 := by
   have hχ := vectorQuotientChar_mk (ι := ι) ψ hK
   refine (vectorQuotientChar ψ hK).eq_zero_of_forall_quotientMean_addChar_smul_eq_zero
-    (fun ξ ↦ ?_) (fun q hq ↦ ?_) hF hper fun ξ ↦ ?_
-  · refine QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp ?_
-    simp only [Function.comp_def, hχ]
-    exact hψ.comp (continuous_const.dotProduct continuous_id)
+    (continuous_vectorQuotientChar hψ hK) (fun q hq ↦ ?_) hF hper fun ξ ↦ ?_
   · classical
     induction q using QuotientAddGroup.induction_on with | H x => ?_
     refine (QuotientAddGroup.eq_zero_iff x).mpr fun i _ ↦

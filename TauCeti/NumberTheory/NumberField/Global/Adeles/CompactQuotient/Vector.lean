@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.MeasureTheory.Measure.Haar.Quotient.Fubini
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
@@ -33,6 +34,8 @@ quotient of matrices.
   compact.
 * `TauCeti.GlobalNumberFields.addChar_add_apply_of_mem_principalVectorSubgroup`: periodicity of a
   character of `𝔸` trivial on `K` at a coordinate.
+* `TauCeti.GlobalNumberFields.extendByZero_mem_principalVectorSubgroup`: extension by zero of
+  vectors over `K`.
 * `TauCeti.GlobalNumberFields.quotientMean_principalVectorSubgroup_eq_setAverage`: means over
   `𝔸^ι / K^ι` are averages over `(F × Ô)^ι`.
 * `TauCeti.GlobalNumberFields.quotientMean_comp_map_mulVec`: change of variables by `GL_ι(K)`.
@@ -66,6 +69,16 @@ theorem addChar_add_apply_of_mem_principalVectorSubgroup {M : Type*} [Monoid M]
   obtain ⟨ξ, rfl⟩ := (mem_pi_principalSubgroup_iff K).1 hy
   rw [Pi.add_apply, AddChar.map_add_eq_mul, Function.comp_apply, hK, mul_one]
 
+/-- Extension by zero along a map of index types maps `K^ι` into `K^κ`. -/
+theorem extendByZero_mem_principalVectorSubgroup {κ : Type*} (e : ι → κ) {x : ι → 𝔸[K]}
+    (hx : x ∈ principalVectorSubgroup K ι) :
+    Function.ExtendByZero.linearMap 𝔸[K] 𝔸[K] e x ∈ principalVectorSubgroup K κ := by
+  classical
+  refine (AddSubgroup.mem_pi _).2 fun j _ ↦ ?_
+  rw [Function.ExtendByZero.linearMap_apply, Function.extend_def]
+  split_ifs
+  exacts [(AddSubgroup.mem_pi _).1 hx _ (Set.mem_univ _), zero_mem _]
+
 /-- The mean over `𝔸^ι / K^ι` of a continuous function invariant under `K^ι` is its average over the
 fundamental domain `(F × Ô)^ι`, for any Haar measure. -/
 theorem quotientMean_principalVectorSubgroup_eq_setAverage [Finite ι] {E : Type*}
@@ -75,7 +88,7 @@ theorem quotientMean_principalVectorSubgroup_eq_setAverage [Finite ι] {E : Type
     (principalVectorSubgroup K ι).quotientMean F =
       ⨍ x in Set.univ.pi fun _ ↦ adeleFundamentalDomain K, F x ∂μ :=
   AddSubgroup.quotientMean_eq_setAverage _ μ
-    (isAddFundamentalDomain_pi_adeleFundamentalDomain K μ) hper hF
+    (isAddFundamentalDomain_op_iff.2 (isAddFundamentalDomain_pi_adeleFundamentalDomain K μ)) hper hF
 
 variable [Fintype ι] {E : Type*} [NormedAddCommGroup E]
 

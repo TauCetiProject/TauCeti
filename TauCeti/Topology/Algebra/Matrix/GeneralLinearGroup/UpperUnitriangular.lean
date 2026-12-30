@@ -118,6 +118,12 @@ theorem coe_lastColumnHomeomorph :
     ⇑(lastColumnHomeomorph (R := R) (n := n)) = lastColumnEquiv :=
   (rfl)
 
+/-- The inverse of `lastColumnHomeomorph` is the inverse of the bijection `lastColumnEquiv`. -/
+@[simp]
+theorem coe_lastColumnHomeomorph_symm :
+    ⇑(lastColumnHomeomorph (R := R) (n := n)).symm = lastColumnEquiv.symm :=
+  (rfl)
+
 end UpperUnitriangularGroup
 
 end LastColumn

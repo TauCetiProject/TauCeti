@@ -87,8 +87,9 @@ theorem whittakerCoefficient_def (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n 
 
 variable {ψ : AddChar 𝔸[K] Circle} {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
 
-/-- **The Whittaker coefficient does not depend on the choices**: it is the average over any
-fundamental domain for `N(K)` in `N(𝔸)`, for any Haar measure. -/
+/-- **The Whittaker coefficient does not depend on the choices**: for `φ` left invariant
+under `N(K)`, it is the average over any fundamental domain for `N(K)` in `N(𝔸)`, for any Haar
+measure. -/
 theorem whittakerCoefficient_eq_setAverage (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
@@ -102,7 +103,8 @@ theorem whittakerCoefficient_eq_setAverage (hK : ∀ ξ : K, ψ (algebraMap K �
     rw [map_mul, UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
       one_mul, Subgroup.coe_mul, mul_assoc, hφ]
 
-/-- **The Whittaker transformation law** `W_φ(v g) = ψ_N(v) W_φ(g)` for `v ∈ N(𝔸)`. -/
+/-- **The Whittaker transformation law** `W_φ(v g) = ψ_N(v) W_φ(g)` for `v ∈ N(𝔸)`, when `φ` is left
+invariant under `N(K)`. -/
 theorem whittakerCoefficient_unipotent_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
@@ -127,7 +129,7 @@ theorem whittakerCoefficient_unipotent_mul (hK : ∀ ξ : K, ψ (algebraMap K �
   rw [MeasurableEquiv.coe_mulRight, map_mul, Circle.coe_mul, Subgroup.coe_mul, mul_assoc]
   field_simp [Circle.coe_ne_zero]
 
-/-- The Whittaker coefficient is invariant under left multiplication by `N(K)`. -/
+/-- If `φ` is left invariant under `N(K)`, then so is its Whittaker coefficient. -/
 theorem whittakerCoefficient_map_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
@@ -212,7 +214,7 @@ theorem whittakerCoefficient_sub (hψ : Continuous ψ) {φ₁ φ₂ : GL (Fin (n
 theorem whittakerCoefficient_fin_one (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (0 + 1)) 𝔸[K] → ℂ) :
     whittakerCoefficient ψ φ = φ := by
   ext g
-  have h𝓕 := isFundamentalDomain_upperUnitriangularFundamentalDomain (n := 0 + 1) K haar
+  have h𝓕 := isFundamentalDomain_upperUnitriangularFundamentalDomain (m := Fin (0 + 1)) K haar
   have hu (u : upperUnitriangularGroup (Fin (0 + 1)) 𝔸[K]) : u = 1 :=
     UpperUnitriangularGroup.ext fun i j hij ↦ absurd hij (by omega)
   simp only [whittakerCoefficient, hu, map_one, Circle.coe_one, inv_one, one_mul,
@@ -279,7 +281,7 @@ theorem lastColumnCoefficient_comp_mul_right (ψ : AddChar 𝔸[K] Circle)
   simp only [lastColumnCoefficient, mul_assoc]
 
 /-- **The transformation law along the last column**: `c_φ([[1, y], [0, 1]] g) = ψ(yₙ) c_φ(g)`, for
-the last entry `yₙ` of `y`. -/
+the last entry `yₙ` of `y`, when `φ` is invariant under rational translations of the last column. -/
 theorem lastColumnCoefficient_leftCornerGL_one_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hφ : ∀ (ξ : Fin (n + 1) → K) g, φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g)
     (y : Fin (n + 1) → 𝔸[K]) (g : GL (Fin (n + 2)) 𝔸[K]) :
@@ -349,7 +351,8 @@ theorem continuous_lastColumnCoefficient (hψ : Continuous ψ)
 
 end LastColumn
 
-/-- **Whittaker coefficients by induction on the size.** For `h ∈ GL (n + 1)`, the Whittaker
+/-- **Whittaker coefficients by induction on the size.** Let `φ` be continuous and invariant under
+rational translations of the last column. For `h ∈ GL (n + 1)`, the Whittaker
 coefficient of `φ` at `[[h, 0], [0, 1]] g` is the Whittaker coefficient at `h` of the function
 `h ↦ c_φ([[h, 0], [0, 1]] g)`, where `c_φ` is the last column coefficient. -/
 theorem whittakerCoefficient_leftCornerGL_zero_mul (hψ : Continuous ψ)

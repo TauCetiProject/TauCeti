@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangu
 public import TauCeti.Topology.Instances.Matrix
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Data.Matrix.Countable
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Reduction
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Group.ModularCharacter.FiniteCovolume
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
@@ -125,41 +126,26 @@ variable (K)
 
 /-- Every adelic upper-unitriangular matrix has exactly one left translate by an
 upper-unitriangular matrix over `K` in the fundamental domain. -/
-theorem existsUnique_map_mul_mem_upperUnitriangularFundamentalDomain {n : ℕ}
-    (u : upperUnitriangularGroup (Fin n) 𝔸[K]) :
-    ∃! γ : upperUnitriangularGroup (Fin n) K,
-      UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * u ∈
-        upperUnitriangularFundamentalDomain K (Fin n) := by
-  -- Induction on `n`: `γ` is determined by the block of size `n`, then `ξ` by the last column.
-  induction n with
-  | zero => exact ⟨1, fun p ↦ p.val.1.elim0, fun _ _ ↦ Subsingleton.elim _ _⟩
-  | succ n ih =>
-    obtain ⟨⟨v, x⟩, rfl⟩ := UpperUnitriangularGroup.lastColumnEquiv.surjective u
-    have key (γ : upperUnitriangularGroup (Fin n) K) (ξ : Fin n → K) :
-        UpperUnitriangularGroup.map (algebraMap K 𝔸[K])
-            (UpperUnitriangularGroup.lastColumnEquiv (γ, ξ)) *
-              UpperUnitriangularGroup.lastColumnEquiv (v, x) ∈
-            upperUnitriangularFundamentalDomain K (Fin (n + 1)) ↔
-          UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * v ∈
-              upperUnitriangularFundamentalDomain K (Fin n) ∧
-            (fun i ↦ (((UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ : GL (Fin n) 𝔸[K]) :
-                Matrix (Fin n) (Fin n) 𝔸[K]) *ᵥ x) i - algebraMap K 𝔸[K] ((-ξ) i)) ∈
-              Set.univ.pi fun _ ↦ adeleFundamentalDomain K := by
-      rw [UpperUnitriangularGroup.map_lastColumnEquiv, UpperUnitriangularGroup.lastColumnEquiv_mul,
-        mem_upperUnitriangularFundamentalDomain_iff,
-        UpperUnitriangularGroup.forall_upperUnitriangularEntries_lastColumnEquiv_iff
-          (P := (· ∈ adeleFundamentalDomain K))]
-      simp [-mem_adeleFundamentalDomain_iff]
-    obtain ⟨γ, hγ, hγu⟩ := ih v
-    obtain ⟨ξ, hξ, hξu⟩ := existsUnique_sub_algebraMap_mem_pi_adeleFundamentalDomain K
-      (((UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ : GL (Fin n) 𝔸[K]) :
-        Matrix (Fin n) (Fin n) 𝔸[K]) *ᵥ x)
-    refine ⟨UpperUnitriangularGroup.lastColumnEquiv (γ, -ξ),
-      (key _ _).2 ⟨hγ, by simpa only [neg_neg] using hξ⟩, fun δ hδ ↦ ?_⟩
-    obtain ⟨⟨γ', ξ'⟩, rfl⟩ := UpperUnitriangularGroup.lastColumnEquiv.surjective δ
-    obtain ⟨h1, h2⟩ := (key _ _).1 hδ
-    obtain rfl := hγu _ h1
-    rw [← hξu _ h2, neg_neg]
+theorem existsUnique_smul_mem_upperUnitriangularFundamentalDomain {m : Type*} [Fintype m]
+    [LinearOrder m] (u : upperUnitriangularGroup m 𝔸[K]) :
+    ∃! γ : principalUpperUnitriangularSubgroup K m,
+      γ • u ∈ upperUnitriangularFundamentalDomain K m := by
+  simp only [principalUpperUnitriangularSubgroup_smul_def,
+    mem_upperUnitriangularFundamentalDomain_iff]
+  refine UpperUnitriangularGroup.existsUnique_forall_upperUnitriangularEntries_coe_mul_mem _
+    (AdeleRing.principalSubgroup (𝓞 K) K).toAddSubmonoid (fun r ↦ ?_) ?_ ?_ u
+  · obtain ⟨ξ, hξ, hξu⟩ := existsUnique_sub_algebraMap_mem_adeleFundamentalDomain K r
+    refine ⟨⟨algebraMap K 𝔸[K] (-ξ), -ξ, rfl⟩, by simpa [← sub_eq_add_neg] using hξ, ?_⟩
+    rintro ⟨_, η, rfl⟩ hη
+    obtain rfl : -η = ξ := hξu _ (by simpa using hη)
+    simp
+  · rintro i j hij _ ⟨ξ, rfl⟩
+    refine ⟨UpperUnitriangularGroup.transvection hij ξ, Subtype.ext ?_⟩
+    rw [UpperUnitriangularGroup.coe_map, UpperUnitriangularGroup.coe_transvection,
+      UpperUnitriangularGroup.coe_transvection, map_transvectionUnit]
+  · rintro ⟨_, γ, rfl⟩ p
+    rw [upperUnitriangularEntries_apply, UpperUnitriangularGroup.map_apply]
+    exact ⟨_, rfl⟩
 
 /-- The fundamental domain of the upper-unitriangular matrices over `K` is measurable. -/
 theorem measurableSet_upperUnitriangularFundamentalDomain (m : Type*) [Fintype m] [LinearOrder m] :
@@ -173,19 +159,12 @@ theorem measurableSet_upperUnitriangularFundamentalDomain (m : Type*) [Fintype m
 
 /-- **A fundamental domain for `Uₙ(K)` in `Uₙ(𝔸)`**: the matrices with entries above the diagonal in
 `F × Ô` are a fundamental domain for left multiplication by `Uₙ(K)`, for every measure. -/
-theorem isFundamentalDomain_upperUnitriangularFundamentalDomain {n : ℕ}
-    (μ : Measure (upperUnitriangularGroup (Fin n) 𝔸[K])) :
-    IsFundamentalDomain (principalUpperUnitriangularSubgroup K (Fin n))
-      (upperUnitriangularFundamentalDomain K (Fin n)) μ := by
-  refine .mk' (measurableSet_upperUnitriangularFundamentalDomain K _).nullMeasurableSet fun u ↦ ?_
-  obtain ⟨γ, hγ, hγu⟩ := existsUnique_map_mul_mem_upperUnitriangularFundamentalDomain K u
-  set f := UpperUnitriangularGroup.map (m := Fin n) (algebraMap K 𝔸[K])
-  have hf (δ) : f.rangeRestrict δ • u ∈ upperUnitriangularFundamentalDomain K (Fin n) ↔
-      f δ * u ∈ upperUnitriangularFundamentalDomain K (Fin n) := by
-    rw [principalUpperUnitriangularSubgroup_smul_def, MonoidHom.coe_rangeRestrict]
-  refine ⟨f.rangeRestrict γ, (hf γ).2 hγ, fun δ' hδ ↦ ?_⟩
-  obtain ⟨δ, rfl⟩ := f.rangeRestrict_surjective δ'
-  exact congrArg f.rangeRestrict (hγu δ ((hf δ).1 hδ))
+theorem isFundamentalDomain_upperUnitriangularFundamentalDomain {m : Type*} [Fintype m]
+    [LinearOrder m] (μ : Measure (upperUnitriangularGroup m 𝔸[K])) :
+    IsFundamentalDomain (principalUpperUnitriangularSubgroup K m)
+      (upperUnitriangularFundamentalDomain K m) μ :=
+  .mk' (measurableSet_upperUnitriangularFundamentalDomain K m).nullMeasurableSet
+    (existsUnique_smul_mem_upperUnitriangularFundamentalDomain K)
 
 /-- The fundamental domain of `Uₙ(K)` in `Uₙ(𝔸)` is contained in a compact set. -/
 theorem exists_isCompact_upperUnitriangularFundamentalDomain_subset (n : ℕ) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -20,7 +21,11 @@ file describes them without reference to the blocks.
 ## Main results
 
 * `Matrix.coe_reindexGL_sumCompl_upperBlockGL_apply`: the entries.
-* `Matrix.reindexGL_sumCompl_upperBlockGL_mulVec`: the action on column vectors.
+* `Matrix.reindexGL_sumCompl_upperBlockGL_mulVec`: the action on column vectors, and
+  `Matrix.reindexGL_sumCompl_upperBlockGL_mulVec_extend`: the vectors supported on the first block
+  are fixed.
+* `Matrix.reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL`: if the last coordinate lies in the
+  second block, the matrix is a left corner matrix.
 * `Matrix.GeneralLinearGroup.map_reindexGL_upperBlockGL`: compatibility with ring homomorphisms.
 -/
 
@@ -57,6 +62,30 @@ theorem reindexGL_sumCompl_upperBlockGL_mulVec (v : n → R) :
   ext i
   by_cases h : p i <;>
     simp [h, Function.extend_val_apply, fromBlocks_mulVec, Function.comp_def]
+
+/-- The block unipotent matrix `fromBlocks 1 X 0 1`, relabelled along
+`{i // p i} ⊕ {i // ¬ p i} ≃ n`, fixes the vectors supported on the coordinates with `p i`. -/
+theorem reindexGL_sumCompl_upperBlockGL_mulVec_extend (z : {i // p i} → R) :
+    ((Equiv.sumCompl p).reindexGL R (upperBlockGL X) : Matrix n n R) *ᵥ
+      Function.extend Subtype.val z 0 = Function.extend Subtype.val z 0 := by
+  have h : (fun j : {i // ¬ p i} ↦ Function.extend Subtype.val z 0 j.val) = 0 :=
+    funext fun j ↦ Function.extend_val_apply' j.property
+  rw [reindexGL_sumCompl_upperBlockGL_mulVec, h, mulVec_zero, Function.extend_zero, add_zero]
+
+/-- If the last coordinate lies in the second block, the block unipotent matrix
+`fromBlocks 1 X 0 1`, relabelled along `{i // p i} ⊕ {i // ¬ p i} ≃ Fin (m + 1)`, is the left corner
+matrix `L(a, y)`, where `a` and `y` have the entries of its first `m` rows. -/
+theorem reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL {m : ℕ} {p : Fin (m + 1) → Prop}
+    [DecidablePred p] (hp : ¬ p (Fin.last m)) (X : Matrix {i // p i} {i // ¬ p i} R)
+    {a : GL (Fin m) R} {y : Fin m → R}
+    (ha : ∀ i j, a i j = if h : p i.castSucc ∧ ¬ p j.castSucc then X ⟨_, h.1⟩ ⟨_, h.2⟩ else
+      (1 : Matrix (Fin m) (Fin m) R) i j)
+    (hy : ∀ i, y i = if h : p i.castSucc then X ⟨_, h⟩ ⟨_, hp⟩ else 0) :
+    (Equiv.sumCompl p).reindexGL R (upperBlockGL X) = TauCeti.leftCornerGL a y := by
+  ext i j
+  rw [coe_reindexGL_sumCompl_upperBlockGL_apply]
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+    simp [hp, ha, hy, Matrix.one_apply, (Fin.castSucc_ne_last _).symm]
 
 end Ring
 
