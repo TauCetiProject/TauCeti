@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Compactification
-import TauCeti.Geometry.Manifold.Boundary.LocalModels
+import TauCeti.Geometry.Manifold.Boundary.AdjoinPoints
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Chart
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter.End
@@ -217,6 +217,11 @@ theorem exists_isOpenEmbedding_map_atTop_eq_planeBreakingFilter {x : ω.periodic
   have hg₀ : ω.IsConnectingTrajectory H Je B₀ x y.val g.val :=
     { hg with mem := hconfEnd x y.val hne (by omega) _ hg }
   have hv := hg₀.comp_neg hH
+  -- The gluing theorem takes the reflected trajectory as a continuous map.
+  have hcoe : ⇑(g.val.comp (-ContinuousMap.id (ℝ × ℝ))) = fun z ↦ g.val (-z) := by
+    ext z
+    simp
+  rw [← hcoe] at hv hsg hkg
   have hns := hv.exists_apply_ne_apply_zero fun h ↦ hne <| Subtype.ext <| funext fun t ↦ by
     simpa using (congrFun h (-t)).symm
   have hu₀ : ω.IsFloerPlane (negative.perturbation H) J B₀ (fun t ↦ y.val.val (-t)) u :=
@@ -266,18 +271,12 @@ theorem exists_chartedSpace_compactifiedPlaneSpace_boundary_eq {x : ω.periodicO
         (hHs := hH₂) hω hKH hH hB hJeqm hL hnd hJc (by norm_num) ENNReal.ofNat_ne_top (hK 1)
         (hK Complex.I) hJ hw (hreg _ _ hw)
       exact ⟨hs, hf, by omega⟩
-  refine exists_chartedSpace_euclideanHalfSpace_one_boundary_eq
-    (F := EuclideanSpace ℝ (Fin 1)) (by simp) ?_ ?_
-  · rintro _ ⟨b, rfl⟩
-    obtain ⟨R₀, g, hg, hgb⟩ := exists_isOpenEmbedding_map_atTop_eq_planeBreakingFilter hω hH hHs hB
-      hJeq hL hnd hJ hJc hreg hregEnd hB₀ hB₀B hconf hconfEnd hx b
-    obtain ⟨S, hS, e, he⟩ := AdjoinPoints.exists_homeomorph_Ico_of_map_atTop_eq
-      (N := planeBreakingFilter) (fun _ ↦ interior_mem_planeBreakingFilter) hg.continuous
-      hg.injective hgb
-    exact ⟨S, hS, 1, one_pos, e, he⟩
-  · rintro (m | b) hb
-    · exact AdjoinPoints.exists_nhds_homeomorph_of_chartedSpace m
-    · exact (hb ⟨b, rfl⟩).elim
+  refine AdjoinPoints.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq
+    (F := EuclideanSpace ℝ (Fin 1)) (by simp) (fun _ _ ↦ interior_mem_planeBreakingFilter)
+    fun b ↦ ?_
+  obtain ⟨R₀, g, hg, hgb⟩ := exists_isOpenEmbedding_map_atTop_eq_planeBreakingFilter hω hH hHs hB
+    hJeq hL hnd hJ hJc hreg hregEnd hB₀ hB₀B hconf hconfEnd hx b
+  exact ⟨R₀, g, hg.continuous, hg.injective, hgb⟩
 
 /-- **Once-broken planes come in pairs.** Under the assumptions of
 `TauCeti.SymplecticForm.exists_isOpenEmbedding_map_atTop_eq_planeBreakingFilter`, if
@@ -288,9 +287,7 @@ theorem even_natCard_brokenPlaneSpace {x : ω.periodicOrbitsIn H B}
     Even (Nat.card (ω.BrokenPlaneSpace (negative.perturbation H) J Je x)) := by
   obtain ⟨_, _, _, hb⟩ := exists_chartedSpace_compactifiedPlaneSpace_boundary_eq hω hH hHs hB hJeq
     hL hnd hJ hJc hreg hregEnd hB₀ hB₀B hconf hconfEnd hx
-  have heven := ModelWithCorners.even_ncard_boundary_euclideanHalfSpace_one
-    (M := ω.CompactifiedPlaneSpace (negative.perturbation H) J Je x)
-  rwa [hb, ← Nat.card_coe_set_eq, Nat.card_range_of_injective AdjoinPoints.point_injective] at heven
+  exact AdjoinPoints.even_natCard_of_boundary_eq hb
 
 /-- **The mod-two unit chain is a cycle.** Let `H` be a smooth one-periodic Hamiltonian with
 globally Lipschitz suspended vector field, and let `J(z, x)` be smooth almost complex structures,

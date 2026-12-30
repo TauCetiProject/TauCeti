@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactification
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
+import TauCeti.Geometry.Manifold.Boundary.AdjoinPoints
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Gluing.Compactification
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Confinement
@@ -160,9 +161,7 @@ theorem even_natCard_brokenModuliSpace_of_floerDegree_eq
     Even (Nat.card (ω.BrokenModuliSpace H J K x z)) := by
   obtain ⟨-, _, _, _, hb⟩ := exists_chartedSpace_compactifiedModuliSpace_of_floerDegree_eq hω
     hH hHper hJ hJper hK hJc hL hnd hreg hK₀ hK₀K hconf h
-  have heven := ModelWithCorners.even_ncard_boundary_euclideanHalfSpace_one
-    (M := ω.CompactifiedModuliSpace H J K x z)
-  rwa [hb, ← Nat.card_coe_set_eq, Nat.card_range_of_injective AdjoinPoints.point_injective] at heven
+  exact AdjoinPoints.even_natCard_of_boundary_eq hb
 
 /-- **The mod-two Floer differential squares to zero.** Let `H` and `J` be smooth and one-periodic
 in time, with `J` compatible with `ω = Im ⟪·, ·⟫` and the suspended Hamiltonian vector field of `H`

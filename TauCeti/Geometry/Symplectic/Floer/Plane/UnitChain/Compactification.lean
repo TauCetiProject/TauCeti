@@ -145,43 +145,6 @@ theorem disjoint_planeBreakingFilter_nhds (b : ω.BrokenPlaneSpace K J Je x)
   have hx := (isFloerPlane_val b.2.2).asymptotic_unique (h ▸ isFloerPlane_val w)
   exact Subtype.ext (funext fun t ↦ by simpa using congrFun hx (-t))
 
-/-- **Breaking, read on the positive plane.** Let Floer planes `w_i` with output `x` converge on
-compact sets to a plane `v` asymptotic, along the end lift of the positive plane, to an orbit
-`y ≠ x(-·)` of the reversed Hamiltonian, and let their readings in that end lift, translated by
-`σ_i → ∞`, converge in `C¹` to a connecting trajectory of the reversed data from `y` to `x(-·)`.
-Then the `w_i` break into a once-broken plane. -/
-private theorem exists_tendsto_planeBreakingFilter_of_positive (hH : Periodic H 1)
-    (hB : IsClosed B) {ι : Type*} {l : Filter ι}
-    {w : ι → ω.floerPlaneSpace K J B fun t ↦ x.val (-t)} {v : C(ℝ × ℝ, V)} {y : ℝ → V}
-    (hv : v ∈ ω.floerPlaneSpace K J B y) (hyx : y ≠ fun t ↦ x.val (-t))
-    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (fun v ↦ -H (-t) v) (y t)) t)
-    {g : ℝ × ℝ → V} (hg : ω.IsConnectingTrajectory (fun t v ↦ -H (-t) v) (fun t ↦ Je (-t)) B y
-      (fun t ↦ x.val (-t)) g)
-    {σ : ι → ℝ} (hσ : Tendsto σ l atTop) (hlim : Tendsto (fun i ↦ (w i).val) l (𝓝 v))
-    (hconv : TendstoLocallyUniformly
-      (fun i z ↦ ((w i).val ∘ realChart positive.cylindricalEndLift) (z + (σ i, 0))) g l)
-    (hdconv : TendstoLocallyUniformly (fun i z ↦
-      fderiv ℝ ((w i).val ∘ realChart positive.cylindricalEndLift) (z + (σ i, 0)))
-      (fderiv ℝ g) l) :
-    ∃ b : ω.BrokenPlaneSpace K J Je x, Tendsto w l (planeBreakingFilter b) := by
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
-  -- Reflect the trajectory to one from `x` to the reversed orbit `t ↦ y(-t)`.
-  have hg' : ω.IsConnectingTrajectory H Je B x.val (fun t ↦ y (-t)) fun z ↦ g (-z) := by
-    simpa only [neg_neg] using hg.comp_neg hH'
-  have hy' (t : ℝ) : HasDerivAt (fun t ↦ y (-t))
-      (ω.hamiltonianVectorField (H t) (y (-t))) t := by
-    simpa only [neg_neg] using
-      ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField hy t
-  let y' : ω.periodicOrbitsIn H B :=
-    ⟨fun t ↦ y (-t), mem_periodicOrbitsIn.2 ⟨hg'.right_periodic, hy', hg'.right_mem hB⟩⟩
-  have hne : y' ≠ x := fun h ↦
-    hyx (funext fun t ↦ by simpa [y'] using congrFun (congrArg Subtype.val h) (-t))
-  have hv' : v ∈ ω.floerPlaneSpace K J B fun t ↦ y'.val (-t) := by simpa only [y', neg_neg] using hv
-  exact ⟨_, tendsto_planeBreakingFilter_mk (σ := fun i ↦ -σ i) ⟨y', hne⟩
-    ⟨⟨_, hg'.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hg'⟩ ⟨v, hv'⟩
-    (tendsto_neg_atTop_atBot.comp hσ) hlim (ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2
-      (by simpa using (tendstoLocallyUniformly_comp_realChart_negative_add hconv hdconv).1))⟩
-
 /-- The **compactified moduli space of Floer planes** in `B` with output `x`: the space of these
 planes together with the once-broken planes, where the planes close to a once-broken plane `b`, in
 the sense of `TauCeti.SymplecticForm.planeBreakingFilter`, form the punctured neighbourhoods of `b`.
@@ -330,48 +293,46 @@ theorem exists_subseq_tendsto_nhds_or_planeBreakingFilter {x : ω.periodicOrbits
     (w : ℕ → ω.floerPlaneSpace K J B fun t ↦ x.val (-t)) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ((∃ v, Tendsto (w ∘ φ) atTop (𝓝 v)) ∨
       ∃ b : ω.BrokenPlaneSpace K J Je x, Tendsto (w ∘ φ) atTop (planeBreakingFilter b)) := by
-  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hnd' := ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH
-    hnd
   have hJt (z x) (_ : x ∈ B) := (hJc z x).tames
   have hJeper := (contDiff_and_periodic_and_compatible_endData_negative hKH hH hJeq hKs hKt hJ
     hJc).2.2.1
-  obtain ⟨hH', hKH', hJeq', -, E, hE⟩ := endData_comp_neg_and_exists_forall_mem_floerPlanes hKH hH
+  obtain ⟨-, -, -, -, E, hE⟩ := endData_comp_neg_and_exists_forall_mem_floerPlanes hKH hH
     hB hJt hJeq (hKs.of_le (by simp)) (hKt.of_le (by simp)) (hJ.of_le (by simp))
-  have hCZ := orbitConleyZehnderIndex_comp_neg_eq_neg_floerDegree hHs hH hL x (hnd _
-    (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x))
-  obtain ⟨φ, v, hφ, hlim, -, h⟩ := exists_subseq_tendsto_floerPlanes_or_broken hω hKH' hH'
-    hHs.uncurry_neg_comp_neg hB (Je := fun t ↦ Je (-t)) hJeq' hL' hnd' hKs hKt hJ hJc (E := E)
-    (fun b u hu ↦ by
-      -- A plane of finite energy is asymptotic to an orbit, so its operator is onto.
-      obtain ⟨y, -, hy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH' hH' hB hJt
-        (Je := fun t ↦ Je (-t)) hJeq' hL' hnd' hKs hKt hJ (contDiff_one_of_mem_floerPlanes hu)
-        (apply_mem_of_mem_floerPlanes hu) (isComplexLinearMap_of_mem_floerPlanes hu)
-      exact hreg y u hy)
+  have hCZ := intCast_floerDegree hHs hL x (hnd _ (periodicOrbitsIn.periodic x)
+    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x))
+  have hx' : (floerDegree hHs x : ℝ) + 1 = Module.finrank ℂ F := by exact_mod_cast hx
+  obtain ⟨φ, v, hφ, hlim, -, h⟩ := exists_subseq_tendsto_floerPlanes_negative_or_broken hω hKH hH
+    hHs hB hJeq hL hnd hKs hKt hJ hJc (E := E)
+    (fun _ _ hu ↦ surjective_floerConformalSobolevOperator_of_mem_floerPlanes_comp_neg hKH hH hB
+      hJeq hL hnd hJc hKs hKt hJ hreg hu)
     (fun _ _ _ hv hns ↦ hv.surjective_floerSobolevOperator_of_neg_comp_neg hns hH hJeper hregEnd)
-    (ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField
-      (periodicOrbitsIn.hasDerivAt x))
-    (hCZ.trans (by
-      have : (floerDegree hHs x : ℝ) + 1 = Module.finrank ℂ F := by exact_mod_cast hx
-      linarith))
-    (fun n ↦ hE _ _ (isFloerPlane_val (w n))) fun n ↦ (isFloerPlane_val (w n)).tendstoUniformly
+    (periodicOrbitsIn.hasDerivAt x) (hCZ.symm.trans (by linarith))
+    (fun n ↦ ω.hamiltonianAction_comp_neg hH (periodicOrbitsIn.periodic x) ▸
+      hE _ _ (isFloerPlane_val (w n)))
+    fun n ↦ (mem_floerPlaneSpace_comp_neg.1 (w n).property).2.2.2
   have hvc : Continuous v := hlim.continuous (.of_forall fun n ↦ (w (φ n)).val.continuous)
   have hlim' : Tendsto (fun n ↦ (w (φ n)).val) atTop (𝓝 ⟨v, hvc⟩) :=
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 hlim
-  -- The limit is a Floer plane for each loop to which its end converges.
+  -- The limit is a Floer plane for each output to which its end converges.
   have hmem {a : ℝ} {y : ℝ → F}
       (hv : v ∈ ω.floerPlanes K J (fun t x ↦ -H (-t) x) B E a)
-      (hy : TendstoUniformly (fun s t ↦ (v ∘ realChart positive.cylindricalEndLift) (s, t)) y
-        atTop) : (⟨v, hvc⟩ : C(ℝ × ℝ, F)) ∈ ω.floerPlaneSpace K J B y :=
-    mem_floerPlaneSpace.2 ⟨contDiff_one_of_mem_floerPlanes hv, apply_mem_of_mem_floerPlanes hv,
-      isComplexLinearMap_of_mem_floerPlanes hv, hy⟩
+      (hy : TendstoUniformly (fun s t ↦ (v ∘ realChart negative.cylindricalEndLift) (s, t)) y
+        atBot) : (⟨v, hvc⟩ : C(ℝ × ℝ, F)) ∈ ω.floerPlaneSpace K J B fun t ↦ y (-t) :=
+    mem_floerPlaneSpace_comp_neg.2 ⟨contDiff_one_of_mem_floerPlanes hv,
+      apply_mem_of_mem_floerPlanes hv, isComplexLinearMap_of_mem_floerPlanes hv, hy⟩
   refine ⟨φ, hφ, ?_⟩
-  obtain ⟨hv, hvx⟩ | ⟨y, hy, g, σ, hCZy, hv, hvy, -, hg, -, -, hσ, hconv, hdconv⟩ := h
+  obtain ⟨hv, hvx⟩ | ⟨y, hy, g, σ, hCZy, hv, hvy, -, hg, -, -, hσ, hconv, -⟩ := h
   · exact .inl ⟨⟨_, hmem hv hvx⟩, tendsto_subtype_rng.2 hlim'⟩
-  · refine .inr (exists_tendsto_planeBreakingFilter_of_positive hH hB.isClosed (hmem hv hvy) ?_ hy
-      hg hσ hlim' hconv hdconv)
-    rintro rfl
-    linarith
+  · have hne : y ≠ x.val := by
+      rintro rfl
+      linarith
+    let y' : ω.periodicOrbitsIn H B :=
+      ⟨y, mem_periodicOrbitsIn.2 ⟨hg.right_periodic, hy, hg.right_mem hB.isClosed⟩⟩
+    exact .inr ⟨_, tendsto_planeBreakingFilter_mk (σ := fun n ↦ -σ n)
+      ⟨y', fun h ↦ hne (congrArg Subtype.val h)⟩
+      ⟨⟨g, hg.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hg⟩ ⟨_, hmem hv hvy⟩
+      (tendsto_neg_atTop_atBot.comp hσ) hlim'
+      (ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (by simpa using hconv))⟩
 
 /-- **The compactified moduli space of Floer planes of index one is compact.** For regular data as
 in `TauCeti.SymplecticForm.finite_floerPlaneSpace_of_floerDegree_eq`, if `deg x + 1 = dim_ℂ F`, then
