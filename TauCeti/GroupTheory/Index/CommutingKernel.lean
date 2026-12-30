@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
-import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.GroupTheory.Index.Comap
 
 /-!
@@ -62,12 +62,8 @@ theorem AddMonoidHom.exists_apply_eq_of_pow_zsmul_eq_zero {M : Type*} [AddCommGr
   -- and `g` of multiplication by `n ^ j`
   let T : AddSubgroup M := (Submodule.torsion' ℤ M (Submonoid.powers n)).toAddSubgroup
   have hT {x : M} : x ∈ T ↔ ∃ i : ℕ, n ^ i • x = 0 := by
-    rw [Submodule.mem_toAddSubgroup, Submodule.mem_torsion'_iff, Subtype.exists]
-    simp only [Submonoid.mem_powers_iff, Submonoid.mk_smul, exists_prop, exists_exists_eq_and]
-  let f' : T →+ T := (f.comp T.subtype).codRestrict T fun x ↦ by
-    obtain ⟨i, hi⟩ := hT.1 x.property
-    exact hT.2 ⟨i, by rw [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply, ← map_zsmul, hi,
-      map_zero]⟩
+    rw [Submodule.mem_toAddSubgroup, Submodule.mem_torsion'_powers_iff]
+  let f' : T →+ T := (f.comp T.subtype).codRestrict T fun x ↦ f.map_mem_torsion' x.property
   let g : T →+ T := zsmulAddGroupHom (n ^ j)
   have hf' (x : T) : (f' x : M) = f x := rfl
   have hg' (x : T) : (g x : M) = n ^ j • (x : M) := rfl
