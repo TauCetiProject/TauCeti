@@ -9,8 +9,6 @@ public import TauCeti.Combinatorics.SimpleGraph.Paley.Clique
 public import TauCeti.Examples.Combinatorics.SimpleGraph.Paley.Basic
 import Mathlib.Data.Fintype.Parity
 import Mathlib.Tactic.NormNum.Prime
-import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
 # Examples of cliques in Paley graphs
@@ -70,53 +68,6 @@ example : (paleyGraph (ZMod 13)).indepNum = 3 ∧ (paleyGraph (ZMod 13)).cliqueN
   · rw [Nat.card_zmod, Real.sqrt_lt' (by norm_num)]
     norm_num
   · exact isClique_paleyGraph_iff.2 (by decide)
-
--- Search only the remaining common neighbours at each step. Testing a single
--- difference suffices because -1 is a square in all these examples.
-private def noSquareClique {F : Type*} [Sub F] [Mul F] [DecidableEq F]
-    [DecidablePred (IsSquare : F → Prop)] : ℕ → Finset F → Bool
-  | 0, _ => false
-  | n + 1, t => decide (∀ x ∈ t,
-      noSquareClique n {y ∈ t | x ≠ y ∧ IsSquare (x - y)} = true)
-
-private theorem cliqueFreeOn_of_noSquareClique {F : Type*} [Field F] [DecidableEq F]
-    [DecidablePred (IsSquare : F → Prop)] (hsq : IsSquare (-1 : F))
-    {n : ℕ} {t : Finset F} (h : noSquareClique n t = true) :
-    (paleyGraph F).CliqueFreeOn t n := by
-  induction n generalizing t with
-  | zero => simp [noSquareClique] at h
-  | succ n ih =>
-    rw [noSquareClique, decide_eq_true_eq] at h
-    intro u hu hc
-    obtain ⟨x, hx⟩ := card_pos.mp (hc.card_eq.symm ▸ Nat.succ_pos n : 0 < #u)
-    refine ih (h x (hu hx)) ?_ (hc.erase_of_mem hx)
-    intro y hy
-    obtain ⟨hyx, hy⟩ := mem_erase.mp hy
-    exact mem_filter.mpr ⟨hu hy, (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp
-      (hc.isClique hx hy hyx.symm)⟩
-
--- A clique of size n + 1 gives the lower bound. For the upper bound we only need
--- to exclude n-cliques in a list covering the common neighbours of 0 and 1.
-private theorem indepNum_eq_and_cliqueNum_eq_of_noSquareClique
-    {F : Type*} [Field F] [DecidableEq F]
-    [DecidablePred (IsSquare : F → Prop)] (hq : Nat.card F % 4 = 1) {n : ℕ} (s t : Finset F)
-    (hs : #s = n + 1) (hc : (s : Set F).Pairwise fun x y ↦ IsSquare (x - y) ∨ IsSquare (y - x))
-    (ht : ∀ x : F, x ≠ 0 → x ≠ 1 → IsSquare x → IsSquare (x - 1) → x ∈ t)
-    (hn : noSquareClique n t = true) :
-    (paleyGraph F).indepNum = n + 1 ∧ (paleyGraph F).cliqueNum = n + 1 := by
-  have : Finite F := Nat.finite_of_card_ne_zero (by omega)
-  rw [← cliqueNum_paleyGraph_eq_indepNum hq, and_self]
-  refine le_antisymm ?_ (hs ▸ (isClique_paleyGraph_iff.mpr hc).card_le_cliqueNum)
-  apply Nat.le_of_lt_succ
-  apply CliqueFree.cliqueNum_lt
-  apply cliqueFree_paleyGraph_iff.mpr
-  have hsq := (FiniteField.isSquare_neg_one_iff_natCard (K := F)).mpr (by omega)
-  apply (cliqueFreeOn_of_noSquareClique hsq hn).subset _
-  intro x hx
-  obtain ⟨h₀, h₁⟩ := (mem_commonNeighbors _).mp hx
-  obtain ⟨hx₀, hx⟩ := (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp h₀.symm
-  obtain ⟨hx₁, hx'⟩ := (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp h₁.symm
-  exact ht x hx₀ hx₁ (by simpa using hx) hx'
 
 example : (paleyGraph (ZMod 17)).indepNum = 3 ∧ (paleyGraph (ZMod 17)).cliqueNum = 3 :=
   indepNum_eq_and_cliqueNum_eq_of_noSquareClique (n := 2) (by simp)

@@ -10,7 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Clique.Transitive
 import TauCeti.Combinatorics.SimpleGraph.Paley.Spectrum
 import TauCeti.Data.Nat.Cast.Field
 import TauCeti.FieldTheory.Finite.Card
@@ -44,6 +44,10 @@ therefore a clique with `m` elements, and the bound `√q = m` is attained.
 * `TauCeti.indepNum_eq_and_cliqueNum_eq_of_isClique`: for `q ≡ 1 (mod 4)`, a clique with `m`
   vertices and `√q < m + 1` give `α = ω = m`.
 * `TauCeti.cliqueFree_paleyGraph_iff`: it suffices to search for cliques through `0` and `1`.
+* `TauCeti.noSquareClique` and `TauCeti.cliqueFreeOn_of_noSquareClique`: a recursive
+  square-difference test and its soundness when `-1` is a square.
+* `TauCeti.indepNum_eq_and_cliqueNum_eq_of_noSquareClique`: combine the test on a cover of the
+  common neighbours with a witness clique to determine both numbers.
 
 ## References
 
@@ -190,30 +194,58 @@ the Paley graph is complete. -/
 theorem cliqueFree_paleyGraph_iff {n : ℕ} :
     (paleyGraph F).CliqueFree (n + 2) ↔
       (paleyGraph F).CliqueFreeOn ((paleyGraph F).commonNeighbors 0 1) n := by
-  classical
-  have h01 : (paleyGraph F).Adj 0 1 :=
-    paleyGraph_adj.mpr ⟨zero_ne_one, .inr (by simp)⟩
-  constructor
-  · intro h
-    have h₀ := (h.cliqueFreeOn _ (s := Set.univ)).of_succ _ (Set.mem_univ (0 : F))
-    rw [Set.univ_inter] at h₀
-    exact h₀.of_succ _ (a := 1) h01
-  intro h s hs
-  obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp (show 1 < #s by rw [hs.card_eq]; omega)
-  obtain ⟨e, heu, hev⟩ := exists_iso_apply_eq_apply_eq (hs.isClique hu hv huv) h01
-  let t := s.image e.toHom
-  have ht : (paleyGraph F).IsNClique (n + 2) t := e.toHom.isNClique_image hs
-  have h₀ : (0 : F) ∈ t := mem_image.mpr ⟨u, hu, heu⟩
-  have h₁ : (1 : F) ∈ t := mem_image.mpr ⟨v, hv, hev⟩
-  have hsub : ({0, 1} : Finset F) ⊆ t :=
-    Finset.insert_subset_iff.mpr ⟨h₀, singleton_subset_iff.mpr h₁⟩
-  apply h (t := t \ {0, 1})
-  · intro x hx
-    obtain ⟨hxt, hx⟩ := mem_sdiff.mp hx
-    simp only [mem_insert, mem_singleton, not_or] at hx
-    exact (mem_commonNeighbors _).mpr
-      ⟨ht.isClique h₀ hxt (Ne.symm hx.1), ht.isClique h₁ hxt (Ne.symm hx.2)⟩
-  · refine ⟨ht.isClique.subset (by exact_mod_cast sdiff_subset), ?_⟩
-    rw [card_sdiff_of_subset hsub, ht.card_eq, card_pair zero_ne_one, Nat.add_sub_cancel]
+  have h : (paleyGraph F).IsArcTransitive :=
+    isArcTransitive_iff.mpr fun _ _ _ _ ↦ exists_iso_apply_eq_apply_eq
+  exact h.isEdgeTransitive.cliqueFree_iff (paleyGraph_adj.mpr ⟨zero_ne_one, .inr (by simp)⟩)
+
+/-- Recursively test for absence of an `n`-clique by restricting to distinct vertices
+whose difference from the chosen vertex is a square. For Paley graphs this tests adjacency
+when `-1` is a square. The empty clique is always present. -/
+@[expose] def noSquareClique {F : Type*} [Sub F] [Mul F] [DecidableEq F]
+    [DecidablePred (IsSquare : F → Prop)] : ℕ → Finset F → Bool
+  | 0, _ => false
+  | n + 1, t => decide (∀ x ∈ t,
+      noSquareClique n {y ∈ t | x ≠ y ∧ IsSquare (x - y)} = true)
+
+/-- A successful square-difference search excludes Paley cliques of the tested size
+when `-1` is a square. -/
+theorem cliqueFreeOn_of_noSquareClique {F : Type*} [Field F] [DecidableEq F]
+    [DecidablePred (IsSquare : F → Prop)] (hsq : IsSquare (-1 : F))
+    {n : ℕ} {t : Finset F} (h : noSquareClique n t = true) :
+    (paleyGraph F).CliqueFreeOn t n := by
+  induction n generalizing t with
+  | zero => simp [noSquareClique] at h
+  | succ n ih =>
+    rw [noSquareClique, decide_eq_true_eq] at h
+    intro u hu hc
+    obtain ⟨x, hx⟩ := card_pos.mp (hc.card_eq.symm ▸ Nat.succ_pos n : 0 < #u)
+    refine ih (h x (hu hx)) ?_ (hc.erase_of_mem hx)
+    intro y hy
+    obtain ⟨hyx, hy⟩ := mem_erase.mp hy
+    exact mem_filter.mpr ⟨hu hy, (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp
+      (hc.isClique hx hy hyx.symm)⟩
+
+/-- A clique of size `n + 1` and a successful search excluding `n`-cliques in a cover of the
+common neighbours of `0` and `1` determine both Paley graph invariants for `q ≡ 1 (mod 4)`. -/
+theorem indepNum_eq_and_cliqueNum_eq_of_noSquareClique
+    {F : Type*} [Field F] [DecidableEq F]
+    [DecidablePred (IsSquare : F → Prop)] (hq : Nat.card F % 4 = 1) {n : ℕ} (s t : Finset F)
+    (hs : #s = n + 1) (hc : (s : Set F).Pairwise fun x y ↦ IsSquare (x - y) ∨ IsSquare (y - x))
+    (ht : ∀ x : F, x ≠ 0 → x ≠ 1 → IsSquare x → IsSquare (x - 1) → x ∈ t)
+    (hn : noSquareClique n t = true) :
+    (paleyGraph F).indepNum = n + 1 ∧ (paleyGraph F).cliqueNum = n + 1 := by
+  have : Finite F := Nat.finite_of_card_ne_zero (by omega)
+  rw [← cliqueNum_paleyGraph_eq_indepNum hq, and_self]
+  refine le_antisymm ?_ (hs ▸ (isClique_paleyGraph_iff.mpr hc).card_le_cliqueNum)
+  apply Nat.le_of_lt_succ
+  apply CliqueFree.cliqueNum_lt
+  apply cliqueFree_paleyGraph_iff.mpr
+  have hsq := (FiniteField.isSquare_neg_one_iff_natCard (K := F)).mpr (by omega)
+  apply (cliqueFreeOn_of_noSquareClique hsq hn).subset _
+  intro x hx
+  obtain ⟨h₀, h₁⟩ := (mem_commonNeighbors _).mp hx
+  obtain ⟨hx₀, hx⟩ := (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp h₀.symm
+  obtain ⟨hx₁, hx'⟩ := (paleyGraph_adj_iff_of_isSquare_neg_one hsq).mp h₁.symm
+  exact ht x hx₀ hx₁ (by simpa using hx) hx'
 
 end TauCeti
