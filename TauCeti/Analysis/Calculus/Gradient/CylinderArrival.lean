@@ -28,8 +28,8 @@ open NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The differentiability and divergence of the outward unit normal to the tubes about the orthogonal
-complement of `K`, evaluated off the axis. -/
+/-- The differentiability and divergence of the outward unit normal to tubes around
+the orthogonal complement of `K`, evaluated off the axis. -/
 theorem trace_fderiv_normalize_starProjection [FiniteDimensional ℝ E]
     (K : Submodule ℝ E) {x : E} (hx : K.starProjection x ≠ 0) :
     DifferentiableAt ℝ (fun y => normalize (K.starProjection y)) x ∧
