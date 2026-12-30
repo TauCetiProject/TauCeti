@@ -11,9 +11,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 /-!
 # Zeros and strip estimates for lattice sums of cosecants
 
-Translations by integer multiples of `τ` cover the plane with copies of the strip
-`|Im t| < 3 Im τ/4` when `Im τ > 0`. On its closure the imaginary parts of the noncentral
-arguments `π(t − nτ)` grow at least linearly in `|n|`.
+On a strip `|Im t| ≤ c` with `c < Im τ`, the absolute imaginary parts of the arguments
+`π(t − nτ)` grow at least linearly in `|n|`, with slope `π(Im τ − c)`.
 -/
 
 public section
@@ -43,16 +42,16 @@ lemma le_abs_im_pi_mul_sub (τ t : ℂ) (n : ℤ) :
   have hτ := mul_le_mul_of_nonneg_left (le_abs_self τ.im) (abs_nonneg (n : ℝ))
   exact mul_le_mul_of_nonneg_left (by linarith) Real.pi_pos.le
 
-/-- For `|Im t| ≤ 3 Im τ/4`, the point `π(t − nτ)` has `|Im| ≥ |n| π Im τ/4`. -/
-lemma le_abs_im_pi_mul_sub_of_abs_im_le {τ : ℂ} (n : ℤ) {t : ℂ}
-    (ht : |t.im| ≤ 3 / 4 * τ.im) : π * τ.im / 4 * n.natAbs ≤ |(π * (t - n * τ)).im| := by
+/-- On the strip `|Im t| ≤ c`, the point `π(t − nτ)` has `|Im| ≥ |n| π (Im τ − c)`. -/
+lemma le_abs_im_pi_mul_sub_of_abs_im_le {τ t : ℂ} {c : ℝ} (n : ℤ)
+    (ht : |t.im| ≤ c) : π * (τ.im - c) * n.natAbs ≤ |(π * (t - n * τ)).im| := by
   rcases eq_or_ne n 0 with rfl | hn
   · simpa using mul_nonneg Real.pi_pos.le (abs_nonneg t.im)
-  have hτ : 0 ≤ τ.im := by linarith [abs_nonneg t.im]
   have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
   refine le_trans ?_ (le_abs_im_pi_mul_sub τ t n)
-  rw [Nat.cast_natAbs, Int.cast_abs]
-  nlinarith [mul_nonneg (mul_nonneg Real.pi_pos.le (sub_nonneg.2 hn1)) hτ,
-    mul_le_mul_of_nonneg_left ht Real.pi_pos.le]
+  rw [Nat.cast_natAbs, Int.cast_abs, mul_assoc]
+  apply mul_le_mul_of_nonneg_left _ Real.pi_pos.le
+  rw [sub_mul, mul_comm τ.im]
+  exact sub_le_sub_left (ht.trans (le_mul_of_one_le_right ((abs_nonneg _).trans ht) hn1)) _
 
 end Complex

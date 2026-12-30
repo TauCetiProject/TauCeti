@@ -127,16 +127,27 @@ lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=
   mem_lattice.mpr ⟨m, n, by simp⟩
 
-/-- The half-integers `k + 1/2` lie off the lattice `ℤ + τℤ`. -/
+/-- The translated sines `sin(π(z − nτ))` vanish for some integer `n` exactly when
+`z` belongs to the period lattice `ℤ + τℤ`. -/
+lemma exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair (τ : ℍ) {z : ℂ} :
+    (∃ n : ℤ, sin (π * (z - n * τ)) = 0) ↔ z ∈ τ.periodPair.lattice := by
+  rw [Complex.exists_sin_pi_mul_sub_eq_zero_iff, mem_lattice]
+  simp only [periodPair_ω₁, periodPair_ω₂, mul_one]
+  constructor
+  · rintro ⟨m, n, rfl⟩
+    exact ⟨n, m, add_comm _ _⟩
+  · rintro ⟨n, m, h⟩
+    exact ⟨m, n, h.symm.trans (add_comm _ _)⟩
+
+/-- For every integer `n`, the translated sine `sin(π(z − nτ))` is nonzero at each
+half-integer `z = k + 1/2`. -/
 lemma sin_pi_mul_intCast_add_half_sub_ne_zero (τ : ℍ) (k n : ℤ) :
     sin (π * ((k + 1 / 2 : ℂ) - n * τ)) ≠ 0 := by
   intro h
-  obtain ⟨j, l, hjl⟩ := Complex.exists_sin_pi_mul_sub_eq_zero_iff.mp ⟨n, h⟩
+  have hz := τ.exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair.mp ⟨n, h⟩
   apply τ.periodPair.ω₂_div_two_notMem_lattice
-  rw [periodPair_ω₂, show (1 : ℂ) / 2 = l * τ + ↑(j - k) by
-    push_cast
-    linear_combination hjl]
-  exact intCast_mul_add_intCast_mem_lattice_periodPair τ l (j - k)
+  simpa using τ.periodPair.lattice.sub_mem hz
+    (intCast_mul_add_intCast_mem_lattice_periodPair τ 0 k)
 
 /-- **The division values of `℘` depend only on the residue class.** For `b ∈ ℤ²`, the value
 `℘((b₀ z + b₁) / N; ℤ z + ℤ)` is the value at the least nonnegative residues of `b` modulo `N`:

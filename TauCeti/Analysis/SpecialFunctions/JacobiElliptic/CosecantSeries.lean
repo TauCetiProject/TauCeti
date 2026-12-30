@@ -104,7 +104,7 @@ private lemma norm_cosecTerm_le (b : ℤ) (τ : ℍ) {n : ℤ} (hn : n ≠ 0) {t
       Real.exp (-(π * τ.im / 4)) ^ n.natAbs := by
   have ha : 0 < π * τ.im / 4 := by nlinarith [Real.pi_pos, τ.im_pos]
   have hw := le_abs_im_pi_mul_sub_of_abs_im_le (τ := τ) n ht
-  rw [coe_im] at hw
+  rw [coe_im, show π * (τ.im - 3 / 4 * τ.im) = π * τ.im / 4 by ring] at hw
   have hn1 : (1 : ℝ) ≤ n.natAbs := by exact_mod_cast Int.natAbs_pos.2 hn
   have hs := norm_inv_sin_le_of_le_abs_im ha (le_trans (by nlinarith) hw)
   have he : Real.exp (-|(π * (t - n * τ)).im|) ≤ Real.exp (-(π * τ.im / 4)) ^ n.natAbs := by
@@ -182,7 +182,7 @@ private lemma differentiableOn_cosecRegular (b : ℤ) (τ : ℍ) :
     simp only [hn, ite_false, cosecTerm]
     refine (differentiableOn_const _).div (by fun_prop) fun w hw ↦ fun h0 ↦ ?_
     -- the point `π(w − nτ)` is off the real axis, where `sin` does not vanish
-    have hτ : 0 < (τ : ℂ).im := τ.im_pos
+    have hτ : 0 < (τ : ℂ).im - 3 / 4 * τ.im := by rw [coe_im]; linarith [τ.im_pos]
     have him : 0 < |(π * (w - n * τ)).im| := lt_of_lt_of_le
       (mul_pos (by positivity) (by exact_mod_cast Int.natAbs_pos.2 hn))
       (le_abs_im_pi_mul_sub_of_abs_im_le (τ := τ) n (le_of_lt hw))
@@ -285,12 +285,9 @@ private lemma analyticAt_glaisher_s (r : JacobiLetter) (τ : ℍ) {t : ℂ}
     AnalyticAt ℂ (fun t ↦ 2 * jacobiK τ * jacobiGlaisherTau r .s τ (2 * jacobiK τ * t)) t := by
   have hs : nevilleTheta .s τ (2 * jacobiK τ * t) ≠ 0 := by
     intro h
-    obtain ⟨n, m, hmn⟩ := PeriodPair.mem_lattice.1
+    obtain ⟨n, hn⟩ := τ.exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair.mpr
       ((nevilleTheta_s_two_mul_jacobiK_mul_eq_zero_iff τ.im_pos t).1 h)
-    apply ht n
-    rw [periodPair_ω₁, periodPair_ω₂, mul_one] at hmn
-    rw [← hmn, add_sub_cancel_left, mul_comm]
-    exact sin_int_mul_pi m
+    exact ht n hn
   have hg : AnalyticAt ℂ (jacobiGlaisherTau r .s τ) (2 * jacobiK τ * t) := by
     rw [funext (jacobiGlaisherTau_def r .s τ)]
     exact ((differentiable_nevilleTheta r τ).analyticAt _).div

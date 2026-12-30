@@ -88,7 +88,8 @@ private theorem sinh_le_norm_sin {τ t : ℂ} (ht : |t.im| ≤ 3 / 4 * τ.im) {n
   have hτ : 0 ≤ τ.im := by linarith [abs_nonneg t.im]
   have hmin : π * τ.im / 4 ≤ |(π * (t + n * τ)).im| := by
     have hn' : (1 : ℝ) ≤ n.natAbs := by exact_mod_cast Int.natAbs_pos.2 hn
-    have h := le_abs_im_pi_mul_sub_of_abs_im_le (-n) ht
+    have h := le_abs_im_pi_mul_sub_of_abs_im_le (τ := τ) (-n) ht
+    rw [show π * (τ.im - 3 / 4 * τ.im) = π * τ.im / 4 by ring] at h
     simp only [Int.natAbs_neg, Int.cast_neg, neg_mul, sub_neg_eq_add] at h
     exact (le_mul_of_one_le_right (by positivity) hn').trans h
   exact (Real.sinh_le_sinh.2 hmin).trans
