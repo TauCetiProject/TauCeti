@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Transitive
+import TauCeti.Data.List.GetD
 import TauCeti.Data.Nat.Bit.Word
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift.Numbered
 
@@ -712,11 +713,8 @@ private def levelWords (i : ℕ) : List ℕ :=
 private theorem length_levelWords (i : ℕ) : (levelWords i).length = levelCount i := by
   simp [levelWords]
 
-private theorem levelWidth_le (i : ℕ) : levelWidth i ≤ 397 := by
-  by_cases hi : i < 10
-  · exact (by decide : ∀ i < 10, levelWidth i ≤ 397) i hi
-  · rw [levelWidth, List.getD_eq_getElem?_getD, List.getElem?_eq_none (not_lt.1 hi)]
-    exact Nat.zero_le _
+private theorem levelWidth_le (i : ℕ) : levelWidth i ≤ 397 :=
+  List.getD_of_forall_mem (P := (· ≤ 397)) (Nat.zero_le _) (by decide) i
 
 /-- The words for each point of the sequence `basePoint`: only the empty word for the first one,
 since the transitivity of the model is already known, and the words of level `i` for
@@ -742,7 +740,7 @@ points to which they send `basePoint i` are strictly increasing. The words are e
 numbers of the points and not as permutations. -/
 private theorem sortedTransversalCheck_eq_true :
     TauCeti.sortedTransversalCheck basePoint (fun i ↦ (chainWords i).map word) 11 = true :=
-  sortedTransversalCheck_eq_true_of_numberedTransversalCheck (Fin.valOrderEmb 31671)
+  (Fin.valOrderEmb 31671).sortedTransversalCheck_eq_true_of_numberedTransversalCheck
     (ev := Nat.binaryWordImage syllableImage 397)
     (fun _ _ _ hw ↦ word_apply_val (lt_of_mem_chainWords hw)) (by decide +kernel)
 

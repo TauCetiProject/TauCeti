@@ -485,7 +485,7 @@ numbers of the points and not as permutations, which takes the kernel much less 
 memory. -/
 private theorem sortedTransversalCheck_eq_true :
     TauCeti.sortedTransversalCheck basePoint transversal 3 = true :=
-  sortedTransversalCheck_eq_true_of_numberedTransversalCheck (Fin.valOrderEmb 6156)
+  (Fin.valOrderEmb 6156).sortedTransversalCheck_eq_true_of_numberedTransversalCheck
     (ev := Nat.binaryWordImage letterImage 28)
     (fun _ _ _ hw ↦ word_apply_val (lt_of_mem_levelWords hw)) (by decide +kernel)
 

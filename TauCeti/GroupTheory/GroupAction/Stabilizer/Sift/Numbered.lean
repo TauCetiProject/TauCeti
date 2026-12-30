@@ -21,7 +21,7 @@ number of the point. For words this function can be `Nat.binaryWordImage` or
 ## Main declarations
 
 * `TauCeti.numberedTransversalCheck`: the sorted transversal check on numbers.
-* `TauCeti.sortedTransversalCheck_eq_true_of_numberedTransversalCheck`: it implies
+* `OrderEmbedding.sortedTransversalCheck_eq_true_of_numberedTransversalCheck`: it implies
   `TauCeti.sortedTransversalCheck` for the group elements with the given codes.
 -/
 
@@ -54,9 +54,9 @@ theorem numberedTransversalCheck_eq_true_iff {ev : ω → ℕ → ℕ} {b : ℕ 
 group action in increasing order, and let `g w` be the group element with code `w`. If `ev w` is
 the action of `g w` on the numbers, for the listed codes `w`, and the codes pass
 `numberedTransversalCheck`, then the lists of group elements pass `sortedTransversalCheck`. -/
-theorem sortedTransversalCheck_eq_true_of_numberedTransversalCheck {G α : Type*} [Group G]
-    [MulAction G α] [DecidableEq α] [Preorder α] [DecidableLT α] (φ : α ↪o ℕ) {g : ω → G}
-    {ev : ω → ℕ → ℕ} {b : ℕ → α} {W : ℕ → List ω} {k : ℕ}
+theorem _root_.OrderEmbedding.sortedTransversalCheck_eq_true_of_numberedTransversalCheck
+    {G α : Type*} [Group G] [MulAction G α] [DecidableEq α] [Preorder α] [DecidableLT α]
+    (φ : α ↪o ℕ) {g : ω → G} {ev : ω → ℕ → ℕ} {b : ℕ → α} {W : ℕ → List ω} {k : ℕ}
     (hev : ∀ i < k, ∀ w ∈ W i, ∀ x, φ (g w • x) = ev w (φ x))
     (h : numberedTransversalCheck ev (fun i ↦ φ (b i)) W k = true) :
     sortedTransversalCheck b (fun i ↦ (W i).map g) k = true := by
