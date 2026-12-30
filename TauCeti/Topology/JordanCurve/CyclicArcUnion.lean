@@ -13,9 +13,9 @@ import TauCeti.Topology.Path.Basic
 /-!
 # Jordan curves from finite circuits of arcs
 
-`TauCeti.isJordanCurve_iUnion_range_of_cycle` cuts off the final edge and applies
-`Path.exists_injective_path_of_chain` to combine the remaining edges into one arc. The resulting
-arc and the final edge glue by `TauCeti.isJordanCurve_range_union_range_of_inter_eq_pair`.
+`TauCeti.isJordanCurve_iUnion_range_of_cycle` recognizes a simple closed curve built from a finite
+cycle of injective arcs using just the cyclic vertex data and the pairwise intersections of the
+arcs. The criterion includes the two-arc cycle, whose arcs share both endpoints.
 
 The public low-dimensional topology formalization also uses the two-arc gluing theorem in its
 extraction of a Jordan curve from two paths.
@@ -28,9 +28,9 @@ open Function Set
 
 namespace TauCeti
 
-/-- The union of the ranges of at least two injective paths joining distinct cyclic vertices
-is a Jordan curve if each edge meets the other edges only at its endpoints. The cyclic successor
-is given by `finRotate`. -/
+/-- In a Hausdorff space, consider at least two distinct vertices in cyclic order, with an
+injective path from each vertex to its successor under `finRotate`. If paths at distinct indices
+meet only at common endpoints, the union of all the path ranges is a Jordan curve. -/
 theorem isJordanCurve_iUnion_range_of_cycle {X : Type*} [TopologicalSpace X] [T2Space X] {n : ℕ}
     (c : Fin (n + 2) → X) (hc : Injective c)
     (γ : ∀ i, Path (c i) (c (finRotate (n + 2) i))) (hγ : ∀ i, Injective (γ i))
