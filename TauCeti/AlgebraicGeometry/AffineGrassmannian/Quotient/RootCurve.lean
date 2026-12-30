@@ -33,9 +33,9 @@ particular this holds for all points over fields. For `1 ≤ j ≤ k_{α_i}` the
 `(i, ⟨α_i, y⟩ - j)` of a root and the exponent of the tangent vector form the set
 `RootPairing.affineRootCurveExponents`, taken for `P.flip`.
 
-The affine line is the forgetful functor of commutative `k`-algebras. The Schubert variety of `μ` is
-the closure of the orbit of `t^μ`. It is not constructed here, and the bounds are statements about
-the orbits.
+The affine line is the forgetful functor of commutative `k`-algebras. The bounds here are statements
+about the orbits. The curves lie in the affine Schubert variety of `μ`, the closure of the orbit of
+`t^μ`, by `TauCeti.SplitMaximalTorus.RootGroups.range_affineRootCurve_le_positiveLoopOrbitClosure`.
 
 ## Main definitions
 
