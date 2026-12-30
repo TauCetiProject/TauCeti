@@ -13,9 +13,11 @@ import TauCeti.Probability.Moments.Variance
 /-!
 # Hoeffding's formula for the variance
 
-For a probability measure `μ` on `ℝ` with finite second moment, with distribution function
-`F(s) = μ (-∞, s]` and tail `1 - F(t) = μ (t, ∞)`,
+For a probability measure `μ` on `ℝ`, with distribution function `F(s) = μ (-∞, s]` and tail
+`1 - F(t) = μ (t, ∞)`,
 `Var μ = 2 ∫∫_{s < t} F(s) (1 - F(t)) ds dt`.
+Both sides are `∞` when `μ` has no finite second moment.
+
 This is the diagonal case of Hoeffding's covariance identity
 `Cov(X, Y) = ∫∫ (P(X ≤ s, Y ≤ t) - P(X ≤ s) P(Y ≤ t)) ds dt` (`TauCeti.hoeffding_covariance`).
 It is proved here directly in `[0, ∞]`, as an iterated lower integral over the half-plane
@@ -33,7 +35,7 @@ The proof writes `Var μ = (1/2) ∫∫ (x - y)² dμ(x) dμ(y)` and, for `x < y
 
 ## Main results
 
-* `MeasureTheory.MemLp.evariance_id_eq_two_mul_lintegral`: Hoeffding's formula, in `[0, ∞]`.
+* `MeasureTheory.Measure.evariance_id_eq_two_mul_lintegral`: Hoeffding's formula, in `[0, ∞]`.
 
 ## References
 
@@ -46,23 +48,16 @@ public section
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
-namespace MeasureTheory.MemLp
+namespace MeasureTheory.Measure
 
-/-- **Hoeffding's formula for the variance.** For a probability measure `μ` on `ℝ` with finite
-second moment, `Var μ = 2 ∫ F(s) ∫_{t > s} (1 - F(t)) dt ds`, where `F(s) = μ (-∞, s]` and
-`1 - F(t) = μ (t, ∞)`. -/
-theorem evariance_id_eq_two_mul_lintegral {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hμ : MemLp id 2 μ) :
+/-- **Hoeffding's formula for the variance.** For a probability measure `μ` on `ℝ`,
+`Var μ = 2 ∫ F(s) ∫_{t > s} (1 - F(t)) dt ds`, where `F(s) = μ (-∞, s]` and
+`1 - F(t) = μ (t, ∞)`. Both sides are `∞` when `μ` has no finite second moment. -/
+theorem evariance_id_eq_two_mul_lintegral (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     evariance id μ = 2 * ∫⁻ s, μ (Iic s) * ∫⁻ t in Ioi s, μ (Ioi t) := by
   -- The mean squared distance between two independent copies is twice the variance.
-  have hprod : ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ^ 2) ∂μ.prod μ = 2 * evariance id μ := by
-    have h := TauCeti.integral_norm_sub_sq_prod hμ
-    simp only [id, Real.norm_eq_abs, sq_abs, probReal_univ, one_mul] at h
-    rw [← ofReal_integral_eq_lintegral_ofReal _ (.of_forall fun _ ↦ sq_nonneg _), h,
-      ← ofReal_variance hμ, variance_eq_sub hμ]
-    · simp only [id, Pi.pow_apply]
-      rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-    · simpa [Real.norm_eq_abs, sq_abs] using hμ.integrable_norm_sub_sq_prod
+  have hprod := TauCeti.lintegral_ofReal_sub_sq_prod (aestronglyMeasurable_id (μ := μ))
+  simp only [id] at hprod
   -- Split it according to the order of the two points; the two halves agree by symmetry.
   set φ : ℝ × ℝ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (max (z.2 - z.1) 0 ^ 2 / 2) with hφ_def
   have hφ : Measurable φ := by fun_prop
@@ -91,4 +86,4 @@ theorem evariance_id_eq_two_mul_lintegral {μ : Measure ℝ} [IsProbabilityMeasu
   rw [hsym, hhalf] at hprod
   exact ((ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top).1 hprod).symm
 
-end MeasureTheory.MemLp
+end MeasureTheory.Measure

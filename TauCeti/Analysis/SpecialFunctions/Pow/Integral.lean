@@ -231,9 +231,13 @@ theorem lintegral_Ici_ofReal_sub (x y : ℝ) :
     Iio_inter_Ici, ← setLIntegral_congr Ioo_ae_eq_Ico, max_eq_left (sub_nonneg.2 hxy.le)]
   simpa [one_add_one_eq_two] using lintegral_ofReal_sub_pow_Ioo 1 hxy.le
 
-/-- The integral of `(x - c) ^ 2` over `[c - a, c + a]` is `2 a ^ 3 / 3`. -/
-theorem lintegral_Icc_ofReal_sub_sq (c : ℝ) {a : ℝ} (ha : 0 ≤ a) :
+/-- The integral of `(x - c) ^ 2` over `[c - a, c + a]` is `2 a ^ 3 / 3`. For `a < 0` the interval
+is empty and both sides are `0`. -/
+theorem lintegral_Icc_ofReal_sub_sq (c a : ℝ) :
     ∫⁻ x in Icc (c - a) (c + a), ENNReal.ofReal ((x - c) ^ 2) = ENNReal.ofReal (2 * a ^ 3 / 3) := by
+  rcases lt_or_ge a 0 with ha | ha
+  · rw [Icc_eq_empty (by linarith), Measure.restrict_empty, lintegral_zero_measure,
+      ENNReal.ofReal_of_nonpos (by linarith [Odd.pow_neg (n := 3) (by decide) ha])]
   rw [← ofReal_integral_eq_lintegral_ofReal
       ((by fun_prop : Continuous fun x : ℝ ↦ (x - c) ^ 2).integrableOn_Icc)
       (.of_forall fun _ ↦ sq_nonneg _),

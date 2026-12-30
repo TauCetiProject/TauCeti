@@ -78,7 +78,6 @@ private theorem ofReal_le_lintegral_mul_sub_sq {g : ℝ → ℝ≥0∞} (h1 : �
         (Icc (c - a) (c + a)).indicator (fun _ ↦ ENNReal.ofReal (a ^ 2 * m)) x) :
     ENNReal.ofReal (m * (2 * a ^ 3 / 3)) ≤ ∫⁻ x, g x * ENNReal.ofReal ((x - c) ^ 2) := by
   set I := Icc (c - a) (c + a)
-  have ha : 0 ≤ a := (pos_of_mul_pos_right (hma ▸ one_half_pos) hm.le).le
   have hmI : Measurable fun x ↦ ENNReal.ofReal (m * (x - c) ^ 2) := by fun_prop
   -- The integrals of the two sides of the bathtub inequality.
   have hL : ∫⁻ x, (I.indicator (fun x ↦ ENNReal.ofReal (m * (x - c) ^ 2)) x +
@@ -88,7 +87,7 @@ private theorem ofReal_le_lintegral_mul_sub_sq {g : ℝ → ℝ≥0∞} (h1 : �
       lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h1, mul_one,
       lintegral_indicator measurableSet_Icc,
       setLIntegral_congr_fun measurableSet_Icc (fun x _ ↦ ENNReal.ofReal_mul hm.le),
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, TauCeti.lintegral_Icc_ofReal_sub_sq c ha,
+      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, TauCeti.lintegral_Icc_ofReal_sub_sq c a,
       ← ENNReal.ofReal_mul hm.le]
   have hR : ∫⁻ x, (g x * ENNReal.ofReal ((x - c) ^ 2) +
       I.indicator (fun _ ↦ ENNReal.ofReal (a ^ 2 * m)) x) =

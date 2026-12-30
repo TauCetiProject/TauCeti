@@ -16,21 +16,22 @@ import TauCeti.MeasureTheory.Measure.LogConcave
 /-!
 # The density at the barycenter of a one-dimensional log-concave function
 
-A log-concave function `g` on `ℝ` with finite nonzero integral, such that `g(x) dx` has barycenter
-`0`, satisfies `e⁻¹ ess sup g ≤ g(0)`. This is the one-dimensional case of Fradelizi's theorem on
+A log-concave function `g` on `ℝ` with finite integral, such that `g(x) dx` has barycenter `0`,
+satisfies `e⁻¹ ess sup g ≤ g(0)`. This is the one-dimensional case of Fradelizi's theorem on
 the density at the barycenter. It is sharp: the exponential density moved to its barycenter,
 `e^{-(x+1)} 1_{x ≥ -1}`, attains it.
 
 ## Proof
 
-Let `x₁ > 0`; the case `x₁ < 0` follows by reflection. The claim `g(x₁) ≤ e g(0)` is trivial when
-`g(x₁) ≤ g(0)`, so suppose `g(0) < g(x₁)`. Then `g(0) > 0`: otherwise `g` would vanish on
-`(-∞, 0]`, by convexity of its support, and the barycenter condition would force `g = 0` almost
-everywhere. With `0 < g(0) < g(x₁)`, log-concavity bounds `g` below by the exponential
-`g(0)^{1 - x/x₁} g(x₁)^{x/x₁}` on `[0, x₁]` and above by the same exponential on `(-∞, 0]`. If
-`g(x₁) > e g(0)`, the rate `a` of that exponential exceeds `1/x₁`, and comparing the first moments
-of the positive and negative parts gives `∫ x⁻ g < ∫ x⁺ g`, which contradicts the barycenter being
-`0`. Hence `g(x₁) ≤ e g(0)` for every `x₁`, so `ess sup g ≤ e g(0)`.
+If the integral of `g` is `0`, then `ess sup g = 0`. Otherwise, let `x₁ > 0`; the case `x₁ < 0`
+follows by reflection. The claim `g(x₁) ≤ e g(0)` is trivial when `g(x₁) ≤ g(0)`, so suppose
+`g(0) < g(x₁)`. Then `g(0) > 0`: otherwise `g` would vanish on `(-∞, 0]`, by convexity of its
+support, and the barycenter condition would force `g = 0` almost everywhere. With
+`0 < g(0) < g(x₁)`, log-concavity bounds `g` below by the exponential `g(0)^{1 - x/x₁} g(x₁)^{x/x₁}`
+on `[0, x₁]` and above by the same exponential on `(-∞, 0]`. If `g(x₁) > e g(0)`, the rate `a` of
+that exponential exceeds `1/x₁`, and comparing the first moments of the positive and negative parts
+gives `∫ x⁻ g < ∫ x⁺ g`, which contradicts the barycenter being `0`. Hence `g(x₁) ≤ e g(0)` for
+every `x₁`, so `ess sup g ≤ e g(0)`.
 
 ## Main results
 
@@ -195,14 +196,16 @@ private theorem le_exp_one_mul_of_pos (hg : LogConcave g) (h0 : ∫⁻ x, g x �
   exact ENNReal.ofReal_le_ofReal hMm
 
 /-- **The density at the barycenter, in dimension one.** A log-concave function `g` on `ℝ` with
-finite nonzero integral, such that the measure `g(x) dx` has barycenter `0`, satisfies
+finite integral, such that the measure `g(x) dx` has barycenter `0`, satisfies
 `e⁻¹ ess sup g ≤ g(0)`. The inequality is homogeneous in `g`, so no normalization is needed.
 Equality holds for the exponential density `e^{-(x+1)} 1_{x ≥ -1}`, whose barycenter is `0`
 (`TauCeti.exponentialPDF_inv_eq_exp_neg_one_mul_essSup`). -/
-theorem exp_neg_one_mul_essSup_le (hg : LogConcave g) (h0 : ∫⁻ x, g x ≠ 0)
-    (htop : ∫⁻ x, g x ≠ ∞) (hbar : ∫ x, x ∂volume.withDensity g = 0) :
+theorem exp_neg_one_mul_essSup_le (hg : LogConcave g) (htop : ∫⁻ x, g x ≠ ∞)
+    (hbar : ∫ x, x ∂volume.withDensity g = 0) :
     ENNReal.ofReal (Real.exp (-1)) * essSup g volume ≤ g 0 := by
   have hgm := hg.measurable
+  rcases eq_or_ne (∫⁻ x, g x) 0 with h0 | h0
+  · simp [ENNReal.essSup_eq_zero_iff.2 ((lintegral_eq_zero_iff hgm).1 h0)]
   have := isFiniteMeasure_withDensity htop
   have hint : Integrable id (volume.withDensity g) :=
     ((Measure.HasLogConcaveDensity.of_withDensity hgm hg).memLp_id 2

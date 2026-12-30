@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.Convex.LogConcave
-import TauCeti.MeasureTheory.Measure.LogConcave
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Hazard-rate monotonicity of one-dimensional log-concave functions

@@ -38,7 +38,7 @@ log-concavity makes `F / g` nondecreasing on `(-∞, x₀]` and `(1 - F) / g` no
 with `p = F(x₀)`, `q = 1 - p` and `m = g(x₀)`,
 `m F(s) ≤ p g(s)` for `s ≤ x₀` and `m (1 - F(t)) ≤ q g(t)` for `t ≥ x₀`. Plugged into Hoeffding's
 formula `Var μ = 2 ∫∫_{s < t} F(s) (1 - F(t)) ds dt`
-(`MeasureTheory.MemLp.evariance_id_eq_two_mul_lintegral`),
+(`MeasureTheory.Measure.evariance_id_eq_two_mul_lintegral`),
 on the three regions `s < t ≤ x₀`, `s ≤ x₀ < t` and `x₀ < s < t`, they give
 `m² Var μ ≤ 1 - 2pq ≤ 1`. Equality in the first step holds for the two-sided exponential density
 with mode `x₀`, and `1 - 2pq = 1` for a one-sided one.
@@ -232,7 +232,7 @@ the exponential density `e^{-x} 1_{x ≥ 0}` at `x₀ = 0`. -/
 theorem sq_mul_evariance_le_one (hg : LogConcave g) (h1 : ∫⁻ x, g x = 1) (x₀ : ℝ) :
     g x₀ ^ 2 * evariance id (volume.withDensity g) ≤ 1 := by
   have := isProbabilityMeasure_withDensity h1
-  rw [(memLp_id_two hg h1).evariance_id_eq_two_mul_lintegral, mul_left_comm]
+  rw [Measure.evariance_id_eq_two_mul_lintegral, mul_left_comm]
   calc 2 * (g x₀ ^ 2 * ∫⁻ s, volume.withDensity g (Iic s) *
         ∫⁻ t in Ioi s, volume.withDensity g (Ioi t)) ≤ 2 * 2⁻¹ := by
         gcongr
