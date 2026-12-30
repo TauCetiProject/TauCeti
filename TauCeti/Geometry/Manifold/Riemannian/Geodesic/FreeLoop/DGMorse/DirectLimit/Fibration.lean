@@ -228,6 +228,8 @@ private theorem stageHomologyIso_hom_comp_ι (hp : ∀ z, p z ∈ pathComponent 
           (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p)))) m := by
   rw [stageHomologyIso_hom, Category.assoc, Functor.mapCocone_ι_app, ← Functor.map_comp,
     freeLoopRegionPullbackIso_hom_comp_ι]
+  -- The target on the left is the apex of the cocone, which is the homology of the replacement by
+  -- definition only, so `rw [cubicalHomology_map]` fails here.
   exact congrArg (fun f ↦ (S.datum n).homotopyPullbackHomologyMap p m ≫ f)
     (cubicalHomology_map k m _)
 
@@ -243,9 +245,10 @@ private theorem stageHomologyIso_hom_comp_map (hp : ∀ z, p z ∈ pathComponent
       (repeatFirstVertexHomotopy hr S.sqrt_two_mul_cutoff_lt n (pathComponent γ₀)))) =
       (cubicalHomology k m).map (TopCat.ofHom (ContinuousMap.mapPullbackFst _
         (congrArg (⇑) (freeLoopRegionMap_comp_repeatFirstVertex hr S.sqrt_two_mul_cutoff_lt n
-          (pathComponent γ₀))) (MooreReplacement.endpoint p))) :=
+          (pathComponent γ₀))) (MooreReplacement.endpoint p))) := by
+    rw [cubicalHomology_map, cubicalHomology_map]
     -- The tracks of the constant homotopy can be left out.
-    TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
+    exact TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
       (MooreReplacementPullback.homotopic_mapTrack_mapPullbackFst p (.refl _) _ (fun x ↦ by
         rw [repeatFirstVertexHomotopy_apply, ← freeLoopRegionMap_comp_repeatFirstVertex,
           ContinuousMap.comp_apply, ContinuousMap.Homotopy.refl_apply])).some m
