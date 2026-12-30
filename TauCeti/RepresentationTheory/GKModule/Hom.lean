@@ -338,6 +338,11 @@ theorem ker_rangeRestrict (φ : Hom M N) : φ.rangeRestrict.ker = φ.ker :=
   GKSubmodule.ext fun v ↦ by
     rw [mem_ker, mem_ker, ← φ.rangeRestrict_apply_coe, ZeroMemClass.coe_eq_zero]
 
+/-- An injective morphism is bijective onto its range. -/
+theorem rangeRestrict_bijective {φ : Hom M N} (h : Function.Injective φ) :
+    Function.Bijective φ.rangeRestrict :=
+  ⟨ker_eq_bot_iff.1 (φ.ker_rangeRestrict.trans (ker_eq_bot_iff.2 h)), φ.rangeRestrict_surjective⟩
+
 end Hom
 
 end GKModule

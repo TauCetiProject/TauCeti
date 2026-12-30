@@ -198,6 +198,33 @@ theorem isIntertwiningMap_id (A : CommutingAction M G) :
   refine ⟨fun g v ↦ ?_⟩
   simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, Hom.id_apply]
 
+/-- The difference of two joint intertwiners is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.sub_gkModuleHom {f f' : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
+    (hf' : A.ρ.IsIntertwiningMap B.ρ f'.toLieModuleHom.toLinearMap) :
+    A.ρ.IsIntertwiningMap B.ρ (f - f').toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  have e : f (A.ρ g v) = B.ρ g (f v) := hf.isIntertwining g v
+  have e' : f' (A.ρ g v) = B.ρ g (f' v) := hf'.isIntertwining g v
+  simp [e, e']
+
+/-- A scalar multiple of a joint intertwiner is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.smul_gkModuleHom {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) (c : k) :
+    A.ρ.IsIntertwiningMap B.ρ (c • f).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  have e : f (A.ρ g v) = B.ρ g (f v) := hf.isIntertwining g v
+  simp [e]
+
+/-- A finite sum of joint intertwiners is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.sum_gkModuleHom {ι : Type*} {s : Finset ι}
+    {f : ι → M.Hom N}
+    (hf : ∀ i ∈ s, A.ρ.IsIntertwiningMap B.ρ (f i).toLieModuleHom.toLinearMap) :
+    A.ρ.IsIntertwiningMap B.ρ (∑ i ∈ s, f i).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  have e : ∀ i ∈ s, f i (A.ρ g v) = B.ρ g (f i v) := fun i hi ↦ (hf i hi).isIntertwining g v
+  simp [Finset.sum_congr rfl e]
+
 /-- The composition of joint intertwiners is a joint intertwiner. -/
 theorem _root_.Representation.IsIntertwiningMap.comp_gkModuleHom {q : N.Hom P} {f : M.Hom N}
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
@@ -257,10 +284,8 @@ theorem _root_.Representation.IsIntertwiningMap.isStable_ker {f : M.Hom N}
 /-- Subtracting a scalar from a joint endomorphism gives a joint endomorphism. -/
 theorem _root_.Representation.IsIntertwiningMap.sub_smul_id_gkModuleHom {f : M.Hom M}
     (hf : A.ρ.IsIntertwiningMap A.ρ f.toLieModuleHom.toLinearMap) (c : k) :
-    A.ρ.IsIntertwiningMap A.ρ (f - c • Hom.id M).toLieModuleHom.toLinearMap := by
-  refine ⟨fun g v ↦ ?_⟩
-  have e : f (A.ρ g v) = A.ρ g (f v) := hf.isIntertwining g v
-  simp [e]
+    A.ρ.IsIntertwiningMap A.ρ (f - c • Hom.id M).toLieModuleHom.toLinearMap :=
+  hf.sub_gkModuleHom (A.isIntertwiningMap_id.smul_gkModuleHom c)
 
 /-- The eigenspaces of a joint endomorphism are stable under the additional action. -/
 theorem _root_.Representation.IsIntertwiningMap.isStable_eigenspace {f : M.Hom M}
@@ -361,9 +386,7 @@ theorem isSubquotientOf_iff_of_bijective (q : N.Hom P)
 theorem isSubquotientOf_of_injective (q : N.Hom P)
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (hi : Function.Injective q) : B.IsSubquotientOf C := by
-  have hb : Function.Bijective q.rangeRestrict :=
-    ⟨Hom.ker_eq_bot_iff.mp (q.ker_rangeRestrict.trans (Hom.ker_eq_bot_iff.mpr hi)),
-      q.rangeRestrict_surjective⟩
+  have hb := Hom.rangeRestrict_bijective hi
   exact ⟨_, hq.isStable_range, q.rangeRestrict.inverse hb,
     isIntertwiningMap_inverse _ hq.rangeRestrict_gkModuleHom hb,
     (q.rangeRestrict.inverse_bijective hb).2⟩

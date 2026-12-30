@@ -32,9 +32,11 @@ from a direct sum of representations into those induced from the summands.
 
 ## Main statements
 
-* `TauCeti.GKModule.CommutingAction.IsSubquotientOf.exists_of_constantTerms`
-* `TauCeti.GKModule.CommutingAction.IsSubquotientOf.exists_of_constantTerms_iSup`
-* `TauCeti.GKModule.CommutingAction.IsIrreducibleAdmissibleSubquotientOf.exists_of_constantTerms`
+In the namespace `TauCeti.GKModule.CommutingAction`:
+
+* `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero`
+* `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup`
+* `IsIrreducibleAdmissibleSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup`
 
 ## References
 
@@ -63,13 +65,14 @@ variable [Monoid G] {A : CommutingAction M G} {B : CommutingAction N G}
 intertwiners, indexed by a preorder, without common zeros. Suppose that `T i v` lies in the stable
 submodule `U i` whenever `T j v = 0` for all `j < i`. Then every irreducible subquotient of `A`
 occurs in some `U i`. -/
-theorem IsSubquotientOf.exists_of_constantTerms [Preorder ι] (hB : B.IsIrreducible)
+theorem IsSubquotientOf.exists_of_forall_lt_apply_eq_zero [Preorder ι] (hB : B.IsIrreducible)
     (h : B.IsSubquotientOf A) {T : ∀ i, M.Hom (P i)}
     (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap)
     {U : ∀ i, GKSubmodule (P i)} (hU : ∀ i, (C i).IsStable (U i))
     (hTU : ∀ i v, (∀ j < i, T j v = 0) → T i v ∈ U i) (hzero : ∀ v, (∀ i, T i v = 0) → v = 0) :
     ∃ i, B.IsSubquotientOf ((C i).submodule (U i) (hU i)) := by
   by_contra! hno
+  have := hB.nontrivial
   have hst (s : Set ι) : A.IsStable (⨅ i ∈ s, (T i).ker) :=
     isStable_iInf fun i ↦ isStable_iInf fun _ ↦ (hT i).isStable_ker
   -- By assumption `B` occurs in no `U i`, so it occurs where any set of the `T i` vanishes.
@@ -78,7 +81,7 @@ theorem IsSubquotientOf.exists_of_constantTerms [Preorder ι] (hB : B.IsIrreduci
     | ind s ih =>
       intro hs
       obtain rfl | hne := s.eq_empty_or_nonempty
-      · refine hB.not_isSubquotientOf_bot (hs.of_le A.isStable_bot fun v hv ↦ ?_)
+      · refine not_isSubquotientOf_bot (hs.of_le A.isStable_bot fun v hv ↦ ?_)
         simp only [GKSubmodule.mem_iInf, Hom.mem_ker] at hv
         exact GKSubmodule.mem_bot.2 (hzero v fun i ↦ hv i (Set.notMem_empty i))
       -- For `i` minimal in `s`, all `T j` with `j < i` vanish on the submodule in question.
@@ -93,22 +96,21 @@ theorem IsSubquotientOf.exists_of_constantTerms [Preorder ι] (hB : B.IsIrreduci
         by_cases hji : j = i
         · exact hji ▸ hv.2
         · exact hv.1 j fun hjs ↦ hj ⟨hjs, hji⟩
-  refine key Set.univ (?_ : B.IsSubquotientOf _)
-  obtain ⟨X, hX, f, hf, hs⟩ := (isSubquotientOf_iff _ _).1 h
-  exact (isSubquotientOf_submodule_iff _).2 ⟨X, hX, f, by simp, hf, hs⟩
+  exact key Set.univ (h.submodule_top.of_le _ (by simp))
 
-/-- In the situation of `IsSubquotientOf.exists_of_constantTerms`, let `T i v` lie in a sum of
-stable submodules `U i s` of `C i` whenever `T j v = 0` for all `j < i`. Then every irreducible
-subquotient of `A` occurs in some `U i s`. For automorphic forms the `U i s` are the
+/-- In the situation of `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero`, let `T i v` lie in a
+sum of stable submodules `U i s` of `C i` whenever `T j v = 0` for all `j < i`. Then every
+irreducible subquotient of `A` occurs in some `U i s`. For automorphic forms the `U i s` are the
 representations induced from the cuspidal representations `s` of the Levi quotient. -/
-theorem IsSubquotientOf.exists_of_constantTerms_iSup [Preorder ι] (hB : B.IsIrreducible)
+theorem IsSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup [Preorder ι] (hB : B.IsIrreducible)
     (h : B.IsSubquotientOf A) {T : ∀ i, M.Hom (P i)}
     (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap)
     {κ : ι → Type*} {U : ∀ i, κ i → GKSubmodule (P i)} (hU : ∀ i s, (C i).IsStable (U i s))
     (hTU : ∀ i v, (∀ j < i, T j v = 0) → T i v ∈ ⨆ s, U i s)
     (hzero : ∀ v, (∀ i, T i v = 0) → v = 0) :
     ∃ i s, B.IsSubquotientOf ((C i).submodule (U i s) (hU i s)) := by
-  obtain ⟨i, hi⟩ := h.exists_of_constantTerms hB hT (fun i ↦ isStable_iSup (hU i)) hTU hzero
+  obtain ⟨i, hi⟩ :=
+    h.exists_of_forall_lt_apply_eq_zero hB hT (fun i ↦ isStable_iSup (hU i)) hTU hzero
   exact ⟨i, hi.exists_of_iSup hB (hU i)⟩
 
 end Monoid
@@ -119,18 +121,19 @@ variable [Group G] [TopologicalSpace G] {A : CommutingAction M G} {B : Commuting
   {C : ∀ i, CommutingAction (P i) G}
 
 /-- **Admissible constituents through constant terms.** In the situation of
-`IsSubquotientOf.exists_of_constantTerms_iSup`, an irreducible admissible subquotient of `A` is an
-irreducible admissible subquotient of some `U i s`. When `A` is the space of automorphic forms, the
-`T i` are the constant terms and the `U i s` are induced from cuspidal representations, this is the
-step from automorphic representations to constituents of cuspidal induction. -/
-theorem IsIrreducibleAdmissibleSubquotientOf.exists_of_constantTerms [Preorder ι]
+`IsSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup`, an irreducible admissible subquotient of
+`A` is an irreducible admissible subquotient of some `U i s`. When `A` is the space of automorphic
+forms, the `T i` are the constant terms and the `U i s` are induced from cuspidal representations,
+this is the step from automorphic representations to constituents of cuspidal induction. -/
+theorem IsIrreducibleAdmissibleSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup [Preorder ι]
     (h : B.IsIrreducibleAdmissibleSubquotientOf A) {T : ∀ i, M.Hom (P i)}
     (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap)
     {κ : ι → Type*} {U : ∀ i, κ i → GKSubmodule (P i)} (hU : ∀ i s, (C i).IsStable (U i s))
     (hTU : ∀ i v, (∀ j < i, T j v = 0) → T i v ∈ ⨆ s, U i s)
     (hzero : ∀ v, (∀ i, T i v = 0) → v = 0) :
     ∃ i s, B.IsIrreducibleAdmissibleSubquotientOf ((C i).submodule (U i s) (hU i s)) :=
-  let ⟨i, s, hs⟩ := h.isSubquotientOf.exists_of_constantTerms_iSup h.isIrreducible hT hU hTU hzero
+  let ⟨i, s, hs⟩ :=
+    h.isSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup h.isIrreducible hT hU hTU hzero
   ⟨i, s, h.isIrreducible, h.isAdmissible, hs⟩
 
 end Group
