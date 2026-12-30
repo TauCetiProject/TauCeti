@@ -62,13 +62,13 @@ theorem tensorObj_def (V W : GerbRep.{f, k, x, e, k} S ρ) :
 
 theorem tensorUnit_def : 𝟙_ (GerbRep.{f, k, x, e, k} S ρ) = tensorUnit S ρ := (rfl)
 
-@[simp] theorem tensorHom_def (f : V ⟶ V') (g : W ⟶ W') :
+theorem tensorHom_def (f : V ⟶ V') (g : W ⟶ W') :
     f ⊗ₘ g = tensorMap f g := (rfl)
 
-@[simp] theorem whiskerLeft_def (V : GerbRep.{f, k, x, e, k} S ρ) (g : W ⟶ W') :
+theorem whiskerLeft_def (V : GerbRep.{f, k, x, e, k} S ρ) (g : W ⟶ W') :
     V ◁ g = tensorMap (𝟙 V) g := (rfl)
 
-@[simp] theorem whiskerRight_def (f : V ⟶ V') (W : GerbRep.{f, k, x, e, k} S ρ) :
+theorem whiskerRight_def (f : V ⟶ V') (W : GerbRep.{f, k, x, e, k} S ρ) :
     f ▷ W = tensorMap f (𝟙 W) := (rfl)
 
 -- Use the graded pure tensor formulas before simplification projects the maps.
@@ -94,11 +94,11 @@ theorem whiskerRight_tmul (f : V ⟶ V') (W : GerbRep.{f, k, x, e, k} S ρ)
 
 variable (U V W : GerbRep.{f, k, x, e, k} S ρ)
 
-@[simp] theorem associator_def : α_ U V W = associator U V W := (rfl)
+theorem associator_def : α_ U V W = associator U V W := (rfl)
 
-@[simp] theorem leftUnitor_def : λ_ V = leftUnitor V := (rfl)
+theorem leftUnitor_def : λ_ V = leftUnitor V := (rfl)
 
-@[simp] theorem rightUnitor_def : ρ_ V = rightUnitor V := (rfl)
+theorem rightUnitor_def : ρ_ V = rightUnitor V := (rfl)
 
 @[simp↓]
 theorem monoidal_associator_hom_tmul (u : U.toEquivariant) (v : V.toEquivariant)

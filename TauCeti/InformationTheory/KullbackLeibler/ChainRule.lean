@@ -89,6 +89,8 @@ hypothesis on the measurable spaces.
   `klDiv ρ (μ.prod μ') = klDiv ρ.fst μ + klDiv ρ (ρ.fst.prod μ')`.
 * `TauCeti.klDiv_prod_prod_eq_add` and `TauCeti.klDiv_prod_prod`: tensorization of relative
   entropy over products.
+* `MeasureTheory.Measure.klDiv_smul_left_of_measure_univ_eq`: for finite measures of the same mass,
+  `klDiv (c • μ) ν = c * klDiv μ ν + ENNReal.ofReal (klFun c) * μ univ`.
 
 ## Implementation notes
 
@@ -382,6 +384,30 @@ theorem klDiv_prod_prod_eq_add [IsFiniteMeasure μ] [IsFiniteMeasure ν] [IsFini
   rw [hμ, hν, Measure.prod_smul_right, Measure.prod_smul_right (μ := ν),
     klDiv_smul_same, hchain, klDiv_smul_same]
   simp [mul_add, mul_left_comm]
+
+/-- Scaling of the first argument of relative entropy, for finite measures of the same mass.
+The second term is the relative entropy between measures of masses `c * μ univ` and `μ univ` on a
+one-point space. -/
+theorem _root_.MeasureTheory.Measure.klDiv_smul_left_of_measure_univ_eq (μ ν : Measure α)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hmass : μ univ = ν univ) (c : ℝ≥0) :
+    klDiv (c • μ) ν = c * klDiv μ ν + ENNReal.ofReal (klFun c) * μ univ := by
+  -- Write `c • μ` and `ν` as products with measures on a one-point space.
+  have key := klDiv_prod_prod_eq_add (μ := c • Measure.dirac ())
+    (ν := Measure.dirac ()) hmass
+  have hdirac : klDiv (c • Measure.dirac ()) (Measure.dirac ()) =
+      ENNReal.ofReal (klFun c) := by
+    rw [klDiv_eq_lintegral_klFun_of_ac (Measure.AbsolutelyContinuous.rfl.smul_left c),
+      lintegral_congr_ae (g := fun _ ↦ ENNReal.ofReal (klFun c))]
+    · simp
+    filter_upwards [Measure.rnDeriv_smul_left (Measure.dirac ())
+      (Measure.dirac ()) c, Measure.rnDeriv_self (Measure.dirac ())] with x hx hx'
+    rw [hx, Pi.smul_apply, hx', ENNReal.smul_def, smul_eq_mul, mul_one, ENNReal.coe_toReal]
+  have he (ρ : Measure α) [IsFiniteMeasure ρ] : (Measure.dirac ()).prod ρ =
+      ρ.map MeasurableEquiv.punitProd.symm := Measure.dirac_prod _
+  rw [Measure.prod_smul_left, he, he,
+    ← Measure.map_smul c MeasurableEquiv.punitProd.symm.measurable.aemeasurable,
+    Measure.klDiv_map_measurableEquiv, hdirac] at key
+  simpa [add_comm, mul_comm] using key
 
 /-- **Tensorization** with probability first law and probability second factors; the first
 reference measure may be any finite measure:

@@ -40,6 +40,8 @@ structure with `[CharZero E]` as a parameter, so it cannot be stated in positive
   element `(h, w)` if `ρ(1, w)` is semisimple and `E` is perfect.
 * `TauCeti.Langlands.LHom.isAdmissible_iff_forall_isSemisimple`: an L-homomorphism is admissible
   exactly when its point homomorphism preserves semisimple elements.
+* `TauCeti.Langlands.LHom.isAdmissible_of_forall_isSemisimplePoint`: if all points of `G₂` are
+  semisimple, then every L-homomorphism is admissible.
 * `TauCeti.Langlands.LHom.isAdmissible_id`, `TauCeti.Langlands.LHom.IsAdmissible.comp`,
   `TauCeti.Langlands.LHom.isAdmissible_smul_iff`, `TauCeti.Langlands.LHom.IsAdmissible.comap`:
   identities, composites, conjugates and pull-backs.
@@ -112,6 +114,13 @@ theorem isAdmissible_iff_forall_isSemisimple [Finite σ.range] [Finite τ.range]
     φ.IsAdmissible ↔
       ∀ x : LGroup σ E, LGroup.IsSemisimple x → LGroup.IsSemisimple (φ.pointHom x) :=
   ⟨fun hφ _ ↦ hφ.isSemisimple_pointHom, fun h ↦ ⟨fun w ↦ h _ (LGroup.isSemisimple_inr w)⟩⟩
+
+/-- If all points of the target group are semisimple, as for a torus, then every L-homomorphism is
+admissible. -/
+theorem isAdmissible_of_forall_isSemisimplePoint [Finite τ.range]
+    (h : ∀ g : WithConv (B →ₐ[E] E), HopfAlgebra.IsSemisimplePoint g) (φ : LHom σ τ) :
+    φ.IsAdmissible :=
+  isAdmissible_iff.mpr fun _ ↦ LGroup.forall_isSemisimple_iff.mpr h _
 
 /-- The L-homomorphism of an equivariant homomorphism of affine groups is admissible. -/
 @[simp]
