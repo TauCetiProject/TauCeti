@@ -166,17 +166,16 @@ theorem successiveMin_last_le_two_mul_of_cover {L : Submodule ℤ E} {r : ℝ} (
       shortVectorSpan_eq_span_of_exists_dist_le L ht (by simpa only [dist_eq_norm] using hcover),
       hspan, finrank_top]
     omega
-  · -- `L` has no `finrank ℝ E` independent vectors, so its last minimum is the infimum of `∅`.
+  · -- The real rank of `L` is at most `finrank ℝ E - 1`, so its last minimum vanishes.
     obtain ⟨x, _, hx⟩ := hcover 0
     have hr : 0 ≤ r := (norm_nonneg _).trans hx
-    rw [successiveMin_def]
-    refine (Real.sInf_nonpos ?_).trans (by positivity)
-    rintro t ⟨-, v, hv, hvL⟩
-    have h := Submodule.le_finrank_span_iff_exists_linearIndependent.mpr
-      ⟨v, hv, fun j ↦ (hvL j).1⟩
-    have := Submodule.finrank_lt hspan
-    simp only at h
-    omega
+    have h : Set.finrank ℝ (L : Set E) ≤ finrank ℝ E - 1 := by
+      have := Submodule.finrank_lt hspan
+      rw [Set.finrank]
+      omega
+    rw [← MeasureTheory.coe_successiveMin, MeasureTheory.successiveMin_of_setFinrank_le h,
+      NNReal.coe_zero]
+    positivity
 
 end Minima
 

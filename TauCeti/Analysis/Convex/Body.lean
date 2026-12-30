@@ -18,10 +18,10 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.MetricSpace.HausdorffDistance.IsometricMul
 
 /-!
 # Constructions on convex bodies

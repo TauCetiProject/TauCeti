@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.Moments.SubspaceDistance
 import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
-import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.Analysis.Normed.Module.SupSpan
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
+import TauCeti.Topology.MetricSpace.HausdorffDistance.IsometricMul
 
 /-!
 # Distances of random vectors to subspaces by truncation

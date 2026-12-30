@@ -21,7 +21,7 @@ by nonnegative scalars, the distance to `C` is positively homogeneous:
 * `PointedCone.infDist_smul`: the same for `c ≥ 0` and a pointed cone `C`.
 
 Since `C` is also closed under addition, the distance to `C` is subadditive
-(`AddMemClass.infDist_add_le`, in `TauCeti.Analysis.Normed.Group.Pointwise`).
+(`AddMemClass.infDist_add_le`, in `TauCeti.Topology.MetricSpace.HausdorffDistance.IsometricMul`).
 Consequently the distance from a nonnegative combination `∑ cᵢ xᵢ` to `C` is at most
 `∑ cᵢ dist(xᵢ, C)`. This is how an estimate on the distance of a sum of two-forms to a cone of
 positive forms is split into estimates on the summands.
