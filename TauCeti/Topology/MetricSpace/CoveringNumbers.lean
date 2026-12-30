@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
+public import Mathlib.Topology.MetricSpace.Holder
 -- Private: `ENat.toENNReal_iSup` is used only in a proof.
 import Mathlib.Algebra.Order.Floor.Extended
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Data.Int.Interval
@@ -53,6 +55,15 @@ theorem into a bound on the size of a net.
   at the size of every finite `ε`-cover of a totally bounded set tends to zero.
 * `Metric.IsCover.exists_finset_subset_isCover_two_mul`: a finite `ε`-cover of `A` by arbitrary
   points gives a `2ε`-cover by points of `A` of no larger cardinality.
+* `Metric.IsCover.closure_of_finite`, `Metric.coveringNumber_closure_le`, and
+  `Metric.externalCoveringNumber_closure`: a finite cover also covers the closure, so taking the
+  closure does not increase the internal covering number and preserves the external covering
+  number.
+* `HolderOnWith.coveringNumber_image_le`, `HolderWith.coveringNumber_image_le`,
+  `HolderWith.externalCoveringNumber_image_le`, `LipschitzOnWith.coveringNumber_image_le`,
+  `LipschitzWith.coveringNumber_image_le`, `LipschitzWith.externalCoveringNumber_image_le`, and
+  `AntilipschitzWith.coveringNumber_le_image`: covering-number bounds for Hölder, Lipschitz, and
+  antilipschitz images.
 * `TauCeti.exists_finset_isCover_pi_card_le_sum_choose`: in the sup metric on `ι → E`, with
   `n = card ι`, if every vector of `S` lies within `ε` of `A θ` for some `θ ∈ Θ` in all but at
   most `m` coordinates, and within `ε` of `G` in those exceptional coordinates, then `S` has an
@@ -262,7 +273,124 @@ theorem IsCover.exists_finset_subset_isCover_two_mul {X : Type*} [PseudoEMetricS
   rw [← Nat.cast_le (α := ℕ∞), ← hCf.encard_eq_coe_toFinset_card, hCcard]
   exact hle
 
+/-- A finite `ε`-cover of `A` also covers `closure A`, because a finite union of closed balls is
+closed. -/
+theorem IsCover.closure_of_finite {X : Type*} [PseudoEMetricSpace X] {ε : ℝ≥0} {A N : Set X}
+    (hN : N.Finite) (h : IsCover ε A N) : IsCover ε (closure A) N := by
+  rw [isCover_iff_subset_iUnion_closedEBall] at h ⊢
+  exact closure_minimal h (hN.isClosed_biUnion fun _ _ ↦ isClosed_closedEBall)
+
+/-- Taking the closure of a set does not increase its internal covering number. -/
+theorem coveringNumber_closure_le {X : Type*} [PseudoEMetricSpace X] (ε : ℝ≥0) (A : Set X) :
+    coveringNumber ε (closure A) ≤ coveringNumber ε A := by
+  by_cases hA : coveringNumber ε A = ⊤
+  · simp [hA]
+  · calc coveringNumber ε (closure A)
+        ≤ (minimalCover ε A).encard :=
+          ((isCover_minimalCover hA).closure_of_finite finite_minimalCover).coveringNumber_le_encard
+            (minimalCover_subset.trans subset_closure)
+      _ = coveringNumber ε A := encard_minimalCover hA
+
+/-- Taking the closure of a set does not change its external covering number. -/
+@[simp]
+theorem externalCoveringNumber_closure {X : Type*} [PseudoEMetricSpace X] (ε : ℝ≥0)
+    (A : Set X) : externalCoveringNumber ε (closure A) = externalCoveringNumber ε A := by
+  refine le_antisymm ?_ (externalCoveringNumber_mono_set subset_closure)
+  by_cases hA : externalCoveringNumber ε A = ⊤
+  · simp [hA]
+  · lift externalCoveringNumber ε A to ℕ using hA with k hk
+    obtain ⟨N, hNk, hN⟩ := externalCoveringNumber_le_natCast_iff.1 hk.symm.le
+    exact (hN.closure_of_finite N.finite_toSet).externalCoveringNumber_le_encard.trans <| by
+      rw [encard_coe_eq_coe_finsetCard]
+      exact Nat.cast_le.2 hNk
+
 end Metric
+
+section HolderCover
+
+variable {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
+
+/-- A `(C, r)`-Hölder map on `A` sends an internal `ε`-cover of `A` to a `(C * ε ^ r)`-cover of
+`f '' A`. -/
+theorem HolderOnWith.isCover_image {C r ε : ℝ≥0} {f : X → Y} {A N : Set X}
+    (hf : HolderOnWith C r f A) (hNA : N ⊆ A) (hcov : IsCover ε A N) :
+    IsCover (C * ε ^ (r : ℝ)) (f '' A) (f '' N) := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨y, hyN, hxy⟩ := hcov hx
+  refine ⟨f y, ⟨y, hyN, rfl⟩, ?_⟩
+  rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ r.coe_nonneg]
+  exact hf.edist_le_of_le hx (hNA hyN) hxy
+
+/-- A `(C, r)`-Hölder map sends an `ε`-cover of `A` to a `(C * ε ^ r)`-cover of `f '' A`. -/
+theorem HolderWith.isCover_image {C r ε : ℝ≥0} {f : X → Y} {A N : Set X}
+    (hf : HolderWith C r f) (hcov : IsCover ε A N) :
+    IsCover (C * ε ^ (r : ℝ)) (f '' A) (f '' N) := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨y, hyN, hxy⟩ := hcov hx
+  refine ⟨f y, ⟨y, hyN, rfl⟩, ?_⟩
+  rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ r.coe_nonneg]
+  exact (hf x y).trans (by gcongr; exact hxy)
+
+/-- A `(C, r)`-Hölder map on `A` satisfies
+`coveringNumber (C * ε ^ r) (f '' A) ≤ coveringNumber ε A`. -/
+theorem HolderOnWith.coveringNumber_image_le {C r : ℝ≥0} {f : X → Y} {A : Set X}
+    (hf : HolderOnWith C r f A) (ε : ℝ≥0) :
+    coveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ coveringNumber ε A :=
+  le_iInf₂ fun N hNA ↦ le_iInf fun hcov ↦
+    ((hf.isCover_image hNA hcov).coveringNumber_le_encard (image_mono hNA)).trans
+      (encard_image_le f N)
+
+/-- A `(C, r)`-Hölder map satisfies
+`coveringNumber (C * ε ^ r) (f '' A) ≤ coveringNumber ε A`. -/
+theorem HolderWith.coveringNumber_image_le {C r : ℝ≥0} {f : X → Y} (hf : HolderWith C r f)
+    (ε : ℝ≥0) (A : Set X) :
+    coveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ coveringNumber ε A :=
+  (hf.holderOnWith A).coveringNumber_image_le ε
+
+/-- A `(C, r)`-Hölder map satisfies
+`externalCoveringNumber (C * ε ^ r) (f '' A) ≤ externalCoveringNumber ε A`. -/
+theorem HolderWith.externalCoveringNumber_image_le {C r : ℝ≥0} {f : X → Y}
+    (hf : HolderWith C r f) (ε : ℝ≥0) (A : Set X) :
+    externalCoveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ externalCoveringNumber ε A :=
+  le_iInf₂ fun N hcov ↦
+    (hf.isCover_image hcov).externalCoveringNumber_le_encard.trans (encard_image_le f N)
+
+/-- A `K`-Lipschitz map on `A` satisfies `coveringNumber (K * ε) (f '' A) ≤ coveringNumber ε A`. -/
+theorem LipschitzOnWith.coveringNumber_image_le {K : ℝ≥0} {f : X → Y} {A : Set X}
+    (hf : LipschitzOnWith K f A) (ε : ℝ≥0) :
+    coveringNumber (K * ε) (f '' A) ≤ coveringNumber ε A := by
+  simpa using hf.holderOnWith.coveringNumber_image_le ε
+
+/-- A `K`-Lipschitz map satisfies `coveringNumber (K * ε) (f '' A) ≤ coveringNumber ε A`. -/
+theorem LipschitzWith.coveringNumber_image_le {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f)
+    (ε : ℝ≥0) (A : Set X) :
+    coveringNumber (K * ε) (f '' A) ≤ coveringNumber ε A :=
+  hf.lipschitzOnWith.coveringNumber_image_le ε
+
+/-- A `K`-Lipschitz map satisfies
+`externalCoveringNumber (K * ε) (f '' A) ≤ externalCoveringNumber ε A`. -/
+theorem LipschitzWith.externalCoveringNumber_image_le {K : ℝ≥0} {f : X → Y}
+    (hf : LipschitzWith K f) (ε : ℝ≥0) (A : Set X) :
+    externalCoveringNumber (K * ε) (f '' A) ≤ externalCoveringNumber ε A := by
+  simpa using hf.holderWith.externalCoveringNumber_image_le ε A
+
+/-- A `K`-antilipschitz map satisfies
+`coveringNumber (K * ε) A ≤ coveringNumber ε (f '' A)`. -/
+theorem AntilipschitzWith.coveringNumber_le_image {K : ℝ≥0} {f : X → Y}
+    (hf : AntilipschitzWith K f) (ε : ℝ≥0) (A : Set X) :
+    coveringNumber (K * ε) A ≤ coveringNumber ε (f '' A) := by
+  refine le_iInf₂ fun C hCA ↦ le_iInf fun hC ↦ ?_
+  obtain ⟨D, hDA, hD⟩ := SurjOn.exists_bijOn_subset hCA
+  rw [← hD.image_eq] at hC ⊢
+  rw [hD.injOn.encard_image]
+  refine IsCover.coveringNumber_le_encard hDA fun x hx ↦ ?_
+  obtain ⟨_, ⟨d, hdD, rfl⟩, hxd⟩ := hC (mem_image_of_mem f hx)
+  refine ⟨d, hdD, (hf x d).trans ?_⟩
+  rw [ENNReal.coe_mul]
+  gcongr
+  exact hxd
+
+end HolderCover
 
 open Filter in
 open scoped Topology in

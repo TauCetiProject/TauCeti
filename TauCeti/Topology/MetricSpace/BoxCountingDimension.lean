@@ -63,8 +63,19 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
   dimensions infinite.
 * `TauCeti.upperBoxDim_mono` and `TauCeti.lowerBoxDim_mono`: both dimensions are monotone in the
   set, although the covering number itself is not.
-* `Isometry.upperBoxDim_image` and `Isometry.lowerBoxDim_image`: isometries preserve both
+* `TauCeti.upperBoxDim_eq_zero_of_ediam_eq_zero` and `TauCeti.lowerBoxDim_eq_zero_of_ediam_eq_zero`:
+  sets of extended diameter zero have both dimensions zero.
+* `TauCeti.upperBoxDim_closure` and `TauCeti.lowerBoxDim_closure`: taking the closure preserves
+  both dimensions.
+* `Isometry.upperBoxDim_image`, `Isometry.lowerBoxDim_image`, `IsometryEquiv.upperBoxDim_image`,
+  `IsometryEquiv.lowerBoxDim_image`, `IsometryEquiv.upperBoxDim_preimage`, and
+  `IsometryEquiv.lowerBoxDim_preimage`: isometries and isometric equivalences preserve both
   dimensions.
+* `HolderOnWith.upperBoxDim_image_le`, `HolderOnWith.lowerBoxDim_image_le`, and the corresponding
+  `HolderWith`, `LipschitzOnWith`, `LipschitzWith`, and `AntilipschitzWith` bounds: a Hölder map
+  of exponent `r > 0` divides either dimension by at most `r`, Lipschitz maps do not increase
+  either dimension, and bi-Lipschitz maps (`LipschitzOnWith.upperBoxDim_image_eq_of_leftInvOn`,
+  `LipschitzOnWith.lowerBoxDim_image_eq_of_leftInvOn`) preserve both.
 * `TauCeti.upperBoxDim_union` and `TauCeti.upperBoxDim_insert`: the upper dimension of a union is
   the maximum of the two dimensions, using `Metric.coveringNumber_union_le`, so inserting a point
   leaves it unchanged.
@@ -271,6 +282,18 @@ theorem upperBoxDim_singleton (x : X) : upperBoxDim ({x} : Set X) = 0 :=
 theorem lowerBoxDim_singleton (x : X) : lowerBoxDim ({x} : Set X) = 0 :=
   (finite_singleton x).lowerBoxDim_eq_zero
 
+/-- A set of extended diameter zero has upper box-counting dimension zero. -/
+theorem upperBoxDim_eq_zero_of_ediam_eq_zero (hA : ediam A = 0) : upperBoxDim A = 0 := by
+  refine le_antisymm
+    (upperBoxDim_le_of_eventually_le_mul (C := 1) ENNReal.one_ne_top (d := 0)
+      (Eventually.of_forall fun ε ↦ ?_)) bot_le
+  simpa using ENat.toENNReal_le.2 (coveringNumber_le_one_of_ediam_le (by simp [hA]))
+
+/-- A set of extended diameter zero has lower box-counting dimension zero. -/
+theorem lowerBoxDim_eq_zero_of_ediam_eq_zero (hA : ediam A = 0) : lowerBoxDim A = 0 :=
+  le_antisymm (lowerBoxDim_le_upperBoxDim.trans_eq (upperBoxDim_eq_zero_of_ediam_eq_zero hA))
+    bot_le
+
 /-- A bound `N(ε, A) ≤ C ε ^ (-d)` at a radius `ε > 0`, with a finite constant `C`, forces the
 covering number to be finite. -/
 theorem coveringNumber_ne_top_of_le_mul_inv_rpow {C ε d : ℝ≥0} (hε : 0 < ε)
@@ -401,10 +424,263 @@ theorem _root_.Isometry.upperBoxDim_image {Y : Type*} [PseudoEMetricSpace Y] {f 
     (hf : Isometry f) (A : Set X) : upperBoxDim (f '' A) = upperBoxDim A := by
   simp only [upperBoxDim, hf.coveringNumber_image_eq]
 
+/-- Taking the closure of a set does not change its upper box-counting dimension
+(Bishop and Peres, Section 1.1). -/
+@[simp]
+theorem upperBoxDim_closure (A : Set X) : upperBoxDim (closure A) = upperBoxDim A := by
+  refine le_antisymm ?_ (upperBoxDim_mono subset_closure)
+  exact le_iInf₂ fun d hd ↦ upperBoxDim_le_of_eventually <| hd.mono fun ε hε ↦
+    (ENat.toENNReal_le.2 (coveringNumber_closure_le ε A)).trans hε
+
+/-- Taking the closure of a set does not change its lower box-counting dimension
+(Bishop and Peres, Section 1.1). -/
+@[simp]
+theorem lowerBoxDim_closure (A : Set X) : lowerBoxDim (closure A) = lowerBoxDim A := by
+  refine le_antisymm ?_ (lowerBoxDim_mono subset_closure)
+  exact le_iInf₂ fun d hd ↦ lowerBoxDim_le_of_frequently <| hd.mono fun ε hε ↦
+    (ENat.toENNReal_le.2 (coveringNumber_closure_le ε A)).trans hε
+
 /-- An isometry preserves the lower box-counting dimension. -/
 theorem _root_.Isometry.lowerBoxDim_image {Y : Type*} [PseudoEMetricSpace Y] {f : X → Y}
     (hf : Isometry f) (A : Set X) : lowerBoxDim (f '' A) = lowerBoxDim A := by
   simp only [lowerBoxDim, hf.coveringNumber_image_eq]
+
+private theorem tendsto_rpow_nhdsGT_zero {r : ℝ} (hr : 0 < r) :
+    Tendsto (fun ε : ℝ≥0 ↦ ε ^ r) (𝓝[>] 0) (𝓝[>] 0) :=
+  tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+    (((NNReal.continuous_rpow_const hr.le).tendsto' 0 0 (NNReal.zero_rpow hr.ne')).mono_left
+      nhdsWithin_le_nhds)
+    (Eventually.mono self_mem_nhdsWithin fun _ hε ↦ NNReal.rpow_pos hε)
+
+private theorem tendsto_const_mul_rpow_nhdsGT_zero {C : ℝ≥0} (hC : 0 < C) {r : ℝ} (hr : 0 < r) :
+    Tendsto (fun ε : ℝ≥0 ↦ C * ε ^ r) (𝓝[>] 0) (𝓝[>] 0) :=
+  (tendsto_const_mul_nhdsGT_zero hC).comp (tendsto_rpow_nhdsGT_zero hr)
+
+private theorem const_rpow_mul_const_mul_rpow_inv_rpow {C ε d r : ℝ≥0} (hC : 0 < C) (hr : 0 < r) :
+    (C : ℝ≥0∞) ^ ((d / r : ℝ≥0) : ℝ) * ((C * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ ((d / r : ℝ≥0) : ℝ) =
+      (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
+  have hC0 : (C : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hC.ne'
+  rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ r.coe_nonneg,
+    ENNReal.mul_inv (.inl hC0) (.inl ENNReal.coe_ne_top),
+    ENNReal.mul_rpow_of_nonneg _ _ (d / r : ℝ≥0).coe_nonneg, ← mul_assoc,
+    ← ENNReal.mul_rpow_of_nonneg _ _ (d / r : ℝ≥0).coe_nonneg,
+    ENNReal.mul_inv_cancel hC0 ENNReal.coe_ne_top, ENNReal.one_rpow, one_mul,
+    ← ENNReal.inv_rpow, ← ENNReal.rpow_mul, NNReal.coe_div,
+    mul_div_cancel₀ _ (NNReal.coe_pos.2 hr).ne']
+
+/-- If `f` is Hölder continuous on `A` with exponent `r > 0`, then
+`upperBoxDim (f '' A) ≤ upperBoxDim A / r`. -/
+theorem _root_.HolderOnWith.upperBoxDim_image_le {Y : Type*} [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} (hf : HolderOnWith C r f A) (hr : 0 < r) :
+    upperBoxDim (f '' A) ≤ upperBoxDim A / r := by
+  rcases eq_zero_or_pos C with rfl | hC
+  · have hdiam : ediam (f '' A) = 0 :=
+      le_antisymm (by simpa using hf.ediam_image_le) bot_le
+    rw [upperBoxDim_eq_zero_of_ediam_eq_zero hdiam]
+    exact bot_le
+  · rw [ENNReal.le_div_iff_mul_le (.inl (ENNReal.coe_ne_zero.2 hr.ne')) (.inl ENNReal.coe_ne_top)]
+    refine ENNReal.le_of_forall_nnreal_gt fun d hd ↦ ?_
+    rw [← ENNReal.le_div_iff_mul_le (.inl (ENNReal.coe_ne_zero.2 hr.ne'))
+      (.inl ENNReal.coe_ne_top), ← ENNReal.coe_div hr.ne']
+    have hr' : (0 : ℝ) < r := NNReal.coe_pos.2 hr
+    let φ : ℝ≥0 → ℝ≥0 := fun δ ↦ (δ / C) ^ (r : ℝ)⁻¹
+    have hφ : Tendsto φ (𝓝[>] 0) (𝓝[>] 0) :=
+      (tendsto_rpow_nhdsGT_zero (inv_pos.2 hr')).comp
+        ((tendsto_const_mul_nhdsGT_zero (inv_pos.2 hC)).congr fun δ ↦ inv_mul_eq_div C δ)
+    refine upperBoxDim_le_of_eventually_le_mul
+      (C := (C : ℝ≥0∞) ^ ((d / r : ℝ≥0) : ℝ))
+      (ENNReal.rpow_ne_top_of_nonneg (d / r : ℝ≥0).coe_nonneg ENNReal.coe_ne_top) ?_
+    filter_upwards [hφ.eventually (eventually_coveringNumber_le_of_upperBoxDim_lt hd)] with δ hδ
+    have hCφ : C * φ δ ^ (r : ℝ) = δ := by
+      simp only [φ, ← NNReal.rpow_mul, inv_mul_cancel₀ hr'.ne', NNReal.rpow_one,
+        mul_div_cancel₀ _ hC.ne']
+    calc (coveringNumber δ (f '' A) : ℝ≥0∞)
+        = (coveringNumber (C * φ δ ^ (r : ℝ)) (f '' A) : ℝ≥0∞) := by rw [hCφ]
+      _ ≤ (coveringNumber (φ δ) A : ℝ≥0∞) := ENat.toENNReal_le.2 (hf.coveringNumber_image_le _)
+      _ ≤ (φ δ : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hδ
+      _ = (C : ℝ≥0∞) ^ ((d / r : ℝ≥0) : ℝ) * (δ : ℝ≥0∞)⁻¹ ^ ((d / r : ℝ≥0) : ℝ) := by
+          rw [← const_rpow_mul_const_mul_rpow_inv_rpow (ε := φ δ) hC hr, hCφ]
+
+/-- If `f` is Hölder continuous on `A` with exponent `r > 0`, then
+`lowerBoxDim (f '' A) ≤ lowerBoxDim A / r`. -/
+theorem _root_.HolderOnWith.lowerBoxDim_image_le {Y : Type*} [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} (hf : HolderOnWith C r f A) (hr : 0 < r) :
+    lowerBoxDim (f '' A) ≤ lowerBoxDim A / r := by
+  rcases eq_zero_or_pos C with rfl | hC
+  · have hdiam : ediam (f '' A) = 0 :=
+      le_antisymm (by simpa using hf.ediam_image_le) bot_le
+    rw [lowerBoxDim_eq_zero_of_ediam_eq_zero hdiam]
+    exact bot_le
+  · rw [ENNReal.le_div_iff_mul_le (.inl (ENNReal.coe_ne_zero.2 hr.ne')) (.inl ENNReal.coe_ne_top)]
+    refine ENNReal.le_of_forall_nnreal_gt fun d hd ↦ ?_
+    rw [← ENNReal.le_div_iff_mul_le (.inl (ENNReal.coe_ne_zero.2 hr.ne'))
+      (.inl ENNReal.coe_ne_top), ← ENNReal.coe_div hr.ne']
+    have hfreq := (tendsto_const_mul_rpow_nhdsGT_zero hC (NNReal.coe_pos.2 hr)).frequently
+      (p := fun δ : ℝ≥0 ↦ (coveringNumber δ (f '' A) : ℝ≥0∞) ≤
+        (C : ℝ≥0∞) ^ ((d / r : ℝ≥0) : ℝ) * (δ : ℝ≥0∞)⁻¹ ^ ((d / r : ℝ≥0) : ℝ))
+      ((frequently_coveringNumber_le_of_lowerBoxDim_lt hd).mono fun ε hε ↦ by
+        calc (coveringNumber (C * ε ^ (r : ℝ)) (f '' A) : ℝ≥0∞)
+            ≤ (coveringNumber ε A : ℝ≥0∞) := ENat.toENNReal_le.2 (hf.coveringNumber_image_le ε)
+          _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hε
+          _ = (C : ℝ≥0∞) ^ ((d / r : ℝ≥0) : ℝ) *
+                ((C * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ ((d / r : ℝ≥0) : ℝ) :=
+              (const_rpow_mul_const_mul_rpow_inv_rpow hC hr).symm)
+    exact lowerBoxDim_le_of_frequently_le_mul
+      (ENNReal.rpow_ne_top_of_nonneg (d / r : ℝ≥0).coe_nonneg ENNReal.coe_ne_top) hfreq
+
+/-- If `f` is Hölder continuous with exponent `r > 0`, then
+`upperBoxDim (f '' A) ≤ upperBoxDim A / r`. -/
+theorem _root_.HolderWith.upperBoxDim_image_le {Y : Type*} [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} (hf : HolderWith C r f) (hr : 0 < r) (A : Set X) :
+    upperBoxDim (f '' A) ≤ upperBoxDim A / r :=
+  (hf.holderOnWith A).upperBoxDim_image_le hr
+
+/-- If `f` is Hölder continuous with exponent `r > 0`, then
+`lowerBoxDim (f '' A) ≤ lowerBoxDim A / r`. -/
+theorem _root_.HolderWith.lowerBoxDim_image_le {Y : Type*} [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} (hf : HolderWith C r f) (hr : 0 < r) (A : Set X) :
+    lowerBoxDim (f '' A) ≤ lowerBoxDim A / r :=
+  (hf.holderOnWith A).lowerBoxDim_image_le hr
+
+/-- If `f` is Hölder continuous with exponent `r > 0`, then
+`upperBoxDim (range f) ≤ upperBoxDim univ / r`. -/
+theorem _root_.HolderWith.upperBoxDim_range_le {Y : Type*} [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} (hf : HolderWith C r f) (hr : 0 < r) :
+    upperBoxDim (range f) ≤ upperBoxDim (univ : Set X) / r :=
+  image_univ (f := f) ▸ hf.upperBoxDim_image_le hr univ
+
+/-- If `f` is Hölder continuous with exponent `r > 0`, then
+`lowerBoxDim (range f) ≤ lowerBoxDim univ / r`. -/
+theorem _root_.HolderWith.lowerBoxDim_range_le {Y : Type*} [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} (hf : HolderWith C r f) (hr : 0 < r) :
+    lowerBoxDim (range f) ≤ lowerBoxDim (univ : Set X) / r :=
+  image_univ (f := f) ▸ hf.lowerBoxDim_image_le hr univ
+
+/-- A Lipschitz map on `A` does not increase the upper box-counting dimension of `A`. -/
+theorem _root_.LipschitzOnWith.upperBoxDim_image_le {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : LipschitzOnWith K f A) :
+    upperBoxDim (f '' A) ≤ upperBoxDim A := by
+  simpa using hf.holderOnWith.upperBoxDim_image_le zero_lt_one
+
+/-- A Lipschitz map on `A` does not increase the lower box-counting dimension of `A`. -/
+theorem _root_.LipschitzOnWith.lowerBoxDim_image_le {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : LipschitzOnWith K f A) :
+    lowerBoxDim (f '' A) ≤ lowerBoxDim A := by
+  simpa using hf.holderOnWith.lowerBoxDim_image_le zero_lt_one
+
+/-- A Lipschitz map does not increase the upper box-counting dimension of any set. -/
+theorem _root_.LipschitzWith.upperBoxDim_image_le {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) (A : Set X) :
+    upperBoxDim (f '' A) ≤ upperBoxDim A :=
+  hf.lipschitzOnWith.upperBoxDim_image_le
+
+/-- A Lipschitz map does not increase the lower box-counting dimension of any set. -/
+theorem _root_.LipschitzWith.lowerBoxDim_image_le {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) (A : Set X) :
+    lowerBoxDim (f '' A) ≤ lowerBoxDim A :=
+  hf.lipschitzOnWith.lowerBoxDim_image_le
+
+/-- The upper box-counting dimension of the range of a Lipschitz map is at most that of its
+domain. -/
+theorem _root_.LipschitzWith.upperBoxDim_range_le {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) :
+    upperBoxDim (range f) ≤ upperBoxDim (univ : Set X) :=
+  image_univ (f := f) ▸ hf.upperBoxDim_image_le univ
+
+/-- The lower box-counting dimension of the range of a Lipschitz map is at most that of its
+domain. -/
+theorem _root_.LipschitzWith.lowerBoxDim_range_le {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) :
+    lowerBoxDim (range f) ≤ lowerBoxDim (univ : Set X) :=
+  image_univ (f := f) ▸ hf.lowerBoxDim_image_le univ
+
+/-- A map that is Lipschitz on `A` with a Lipschitz left inverse on `f '' A` preserves the upper
+box-counting dimension of `A`. -/
+theorem _root_.LipschitzOnWith.upperBoxDim_image_eq_of_leftInvOn {Y : Type*}
+    [PseudoEMetricSpace Y] {K₁ K₂ : ℝ≥0} {f : X → Y} {g : Y → X}
+    (hf : LipschitzOnWith K₁ f A) (hg : LipschitzOnWith K₂ g (f '' A))
+    (hinv : LeftInvOn g f A) : upperBoxDim (f '' A) = upperBoxDim A :=
+  le_antisymm hf.upperBoxDim_image_le <| by
+    simpa only [hinv.image_image] using hg.upperBoxDim_image_le
+
+/-- A map that is Lipschitz on `A` with a Lipschitz left inverse on `f '' A` preserves the lower
+box-counting dimension of `A`. -/
+theorem _root_.LipschitzOnWith.lowerBoxDim_image_eq_of_leftInvOn {Y : Type*}
+    [PseudoEMetricSpace Y] {K₁ K₂ : ℝ≥0} {f : X → Y} {g : Y → X}
+    (hf : LipschitzOnWith K₁ f A) (hg : LipschitzOnWith K₂ g (f '' A))
+    (hinv : LeftInvOn g f A) : lowerBoxDim (f '' A) = lowerBoxDim A :=
+  le_antisymm hf.lowerBoxDim_image_le <| by
+    simpa only [hinv.image_image] using hg.lowerBoxDim_image_le
+
+/-- An antilipschitz map does not decrease the upper box-counting dimension of any set. -/
+theorem _root_.AntilipschitzWith.le_upperBoxDim_image {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : AntilipschitzWith K f) (A : Set X) :
+    upperBoxDim A ≤ upperBoxDim (f '' A) := by
+  rcases eq_zero_or_pos K with rfl | hK
+  · have hdiam : ediam A = 0 :=
+      le_antisymm (ediam_le fun x _ y _ ↦ by simpa using hf x y) bot_le
+    rw [upperBoxDim_eq_zero_of_ediam_eq_zero hdiam]
+    exact bot_le
+  · rw [upperBoxDim_def, upperBoxDim_def,
+      ← iInf_eventually_le_inv_rpow_comp_const_mul (fun ε ↦ (coveringNumber ε A : ℝ≥0∞)) hK]
+    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_eventually_le_inv_rpow_le_of_le_mul
+      (C := 1) ENNReal.one_ne_top
+      (Eventually.of_forall fun ε ↦ by
+        simpa using ENat.toENNReal_le.2 (hf.coveringNumber_le_image ε A))
+
+/-- An antilipschitz map does not decrease the lower box-counting dimension of any set. -/
+theorem _root_.AntilipschitzWith.le_lowerBoxDim_image {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : AntilipschitzWith K f) (A : Set X) :
+    lowerBoxDim A ≤ lowerBoxDim (f '' A) := by
+  rcases eq_zero_or_pos K with rfl | hK
+  · have hdiam : ediam A = 0 :=
+      le_antisymm (ediam_le fun x _ y _ ↦ by simpa using hf x y) bot_le
+    rw [lowerBoxDim_eq_zero_of_ediam_eq_zero hdiam]
+    exact bot_le
+  · rw [lowerBoxDim_def, lowerBoxDim_def,
+      ← iInf_frequently_le_inv_rpow_comp_const_mul (fun ε ↦ (coveringNumber ε A : ℝ≥0∞)) hK]
+    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_frequently_le_inv_rpow_le_of_le_mul
+      (C := 1) ENNReal.one_ne_top
+      (Eventually.of_forall fun ε ↦ by
+        simpa using ENat.toENNReal_le.2 (hf.coveringNumber_le_image ε A))
+
+/-- For an antilipschitz map `f`, the upper box-counting dimension of `f ⁻¹' B` is at most that
+of `B`. -/
+theorem _root_.AntilipschitzWith.upperBoxDim_preimage_le {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : AntilipschitzWith K f) (B : Set Y) :
+    upperBoxDim (f ⁻¹' B) ≤ upperBoxDim B :=
+  (hf.le_upperBoxDim_image (f ⁻¹' B)).trans (upperBoxDim_mono (image_preimage_subset f B))
+
+/-- For an antilipschitz map `f`, the lower box-counting dimension of `f ⁻¹' B` is at most that
+of `B`. -/
+theorem _root_.AntilipschitzWith.lowerBoxDim_preimage_le {Y : Type*} [PseudoEMetricSpace Y]
+    {K : ℝ≥0} {f : X → Y} (hf : AntilipschitzWith K f) (B : Set Y) :
+    lowerBoxDim (f ⁻¹' B) ≤ lowerBoxDim B :=
+  (hf.le_lowerBoxDim_image (f ⁻¹' B)).trans (lowerBoxDim_mono (image_preimage_subset f B))
+
+/-- An isometric equivalence preserves the upper box-counting dimension of images. -/
+@[simp]
+theorem _root_.IsometryEquiv.upperBoxDim_image {Y : Type*} [PseudoEMetricSpace Y] (e : X ≃ᵢ Y)
+    (A : Set X) : upperBoxDim (e '' A) = upperBoxDim A :=
+  e.isometry.upperBoxDim_image A
+
+/-- An isometric equivalence preserves the lower box-counting dimension of images. -/
+@[simp]
+theorem _root_.IsometryEquiv.lowerBoxDim_image {Y : Type*} [PseudoEMetricSpace Y] (e : X ≃ᵢ Y)
+    (A : Set X) : lowerBoxDim (e '' A) = lowerBoxDim A :=
+  e.isometry.lowerBoxDim_image A
+
+/-- An isometric equivalence preserves the upper box-counting dimension of preimages. -/
+@[simp]
+theorem _root_.IsometryEquiv.upperBoxDim_preimage {Y : Type*} [PseudoEMetricSpace Y] (e : X ≃ᵢ Y)
+    (B : Set Y) : upperBoxDim (e ⁻¹' B) = upperBoxDim B := by
+  rw [← e.image_symm, e.symm.upperBoxDim_image]
+
+/-- An isometric equivalence preserves the lower box-counting dimension of preimages. -/
+@[simp]
+theorem _root_.IsometryEquiv.lowerBoxDim_preimage {Y : Type*} [PseudoEMetricSpace Y] (e : X ≃ᵢ Y)
+    (B : Set Y) : lowerBoxDim (e ⁻¹' B) = lowerBoxDim B := by
+  rw [← e.image_symm, e.symm.lowerBoxDim_image]
 
 /-- The lower box-counting dimension of `A ∪ B` is at least the maximum of the lower dimensions
 of `A` and `B`. -/
