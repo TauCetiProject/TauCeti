@@ -16,7 +16,6 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.EssentialBoundary
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The perimeter of a Lipschitz domain
@@ -151,24 +150,17 @@ theorem ae_norm_outerNormal_eq_one (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) 
   rw [Measure.restrict_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) U)]
   exact ae_restrict_of_forall_mem measurableSet_reducedBoundary fun _ ↦ norm_outerNormal
 
-/-- On a Lipschitz domain with bounded frontier, the normal component of a field continuous on
-the frontier lies in every `Lᵖ` space of the frontier. -/
-theorem memLp_inner_outerNormal (hΩ : Ω.IsLipschitzDomain E)
-    (hb : Bornology.IsBounded (frontier Ω)) {w : F → F}
-    (hw : ContinuousOn w (frontier Ω)) (p : ℝ≥0∞) :
+/-- Taking the normal component preserves `Lᵖ` on the frontier of a Lipschitz domain. -/
+theorem memLp_inner_outerNormal (hΩ : Ω.IsLipschitzDomain E) {w : F → F} {p : ℝ≥0∞}
+    (hw : MemLp w p ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω))) :
     MemLp (fun x ↦ ⟪w x, outerNormal μ ⊤ Ω x⟫) p
       ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω)) := by
-  have : IsFiniteMeasure ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω)) :=
-    isFiniteMeasure_restrict.2 (hΩ.euclideanHausdorffMeasure_frontier_lt_top hb).ne
-  have hw_top := hw.memLp_top_restrict_of_subset_isCompact (μ := μHE[finrank ℝ F - 1])
-    (isCompact_iff_isClosed_bounded.mpr ⟨isClosed_frontier, hb⟩)
-    isClosed_frontier.measurableSet Subset.rfl
   have hν : ∀ᵐ x ∂(μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω),
       ‖outerNormal μ ⊤ Ω x‖ = 1 := by
     simpa using hΩ.ae_norm_outerNormal_eq_one (μ := μ) ⊤
   have hν_top := memLp_top_of_bound measurable_outerNormal.aestronglyMeasurable 1
     (hν.mono fun _ ↦ Eq.le)
-  exact ((innerSL ℝ).memLp_of_bilin ∞ hw_top hν_top).mono_exponent le_top
+  exact (innerSL ℝ).memLp_of_bilin p hw hν_top
 
 end Perimeter
 

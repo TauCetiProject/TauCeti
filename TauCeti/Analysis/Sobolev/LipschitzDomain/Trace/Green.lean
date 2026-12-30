@@ -246,10 +246,14 @@ theorem W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub
   have hcB : Continuous fun v : W1p volume Ω p ↦
       ∫ x in frontier (Ω : Set F), ⟪w x, outerNormal volume ⊤ Ω x⟫ *
         W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb v x ∂μHE[finrank ℝ F - 1] := by
+    have : IsFiniteMeasure ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))) :=
+      isFiniteMeasure_restrict.2 (hΩ.euclideanHausdorffMeasure_frontier_lt_top
+        (hb.closure.subset frontier_subset_closure)).ne
     simp_rw [mul_comm ⟪w _, _⟫]
     exact (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb).continuous_integral_apply_mul
-      (hΩ.memLp_inner_outerNormal (hb.closure.subset frontier_subset_closure)
-        (hwc.mono frontier_subset_closure) _)
+      (hΩ.memLp_inner_outerNormal ((hwc.memLp_top_restrict_of_subset_isCompact
+        hb.isCompact_closure isClosed_frontier.measurableSet frontier_subset_closure).mono_exponent
+          le_top))
   refine greenFormula_of_divergence hp hΩ hb hw _ hcB v ?_
   intro φ a hval
   have hφ : ContDiff ℝ 1 (φ : F → ℝ) := φ.contDiff.of_le (by simp)
@@ -345,8 +349,7 @@ theorem W1p.setIntegral_directionalProductIntegrand_eq_setIntegral_frontierTrace
         (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u x *
           W1p.frontierTraceOfIsLipschitzDomain hq hΩ hb v x) ∂μHE[finrank ℝ E - 1] := by
   let σ := (μHE[finrank ℝ E - 1] : Measure E).restrict (frontier (Ω : Set E))
-  have ha := hΩ.memLp_inner_outerNormal (μ := volume) (hb.closure.subset frontier_subset_closure)
-    (w := fun _ ↦ e) continuousOn_const ∞
+  have ha := hΩ.memLp_inner_outerNormal (μ := volume) (memLp_top_const e)
   let a := ha.toLp _
   let R := fun z : W1p volume Ω p × W1p volume Ω q ↦
     (ContinuousLinearMap.mul ℝ ℝ).lpPairing σ p q
