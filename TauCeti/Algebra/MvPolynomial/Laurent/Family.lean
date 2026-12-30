@@ -1,0 +1,386 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.MvPolynomial.Laurent.Branch
+public import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
+import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
+import TauCeti.FieldTheory.FunctionField.AffineModel.Family
+import TauCeti.FieldTheory.FunctionField.Divisor.Center
+import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
+import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+import TauCeti.FieldTheory.RatFunc.Specialization
+import TauCeti.RingTheory.KrullDimension.FiniteType
+
+/-!
+# Root counts in one-parameter families of Laurent systems
+
+Let `k` be an algebraically closed field and let `h : ι → LaurentRing k[X] K` be a system of Laurent
+polynomials in the variables `K` whose coefficients are polynomials in a parameter. Setting the
+parameter to `ε ∈ k` (`TauCeti.LaurentRing.specialize ε`) gives a system `h_ε` over `k`. This file
+compares the numbers of isolated common zeros on the torus of the systems `h_ε`, counted with
+multiplicity, for systems of at most as many members as variables.
+
+The number of isolated zeros is the same `N` for all but finitely many `ε`, and it is at most `N`
+for every `ε`: zeros can only be lost under specialization. A zero is lost at `ε` when it runs off
+to infinity in the torus, or into a positive-dimensional component of the zero set of `h_ε`. If the
+zero set of `h_0` is finite, the second cannot happen at `ε = 0`, and the first is detected by the
+branches at infinity (`TauCeti.LaurentRing.branchWeight`). This gives the two results of the file:
+if no branch of the family over `0` escapes to infinity, then `h_0` has at least as many isolated
+zeros as every `h_ε`; if the family has a rational section `ψ` that escapes to infinity over `0`,
+then `h_0` has strictly fewer isolated zeros than some `h_ε`.
+
+The common zeros of `h` form a scheme over the affine line, to whose fibres the conservation of
+number of `TauCeti/FieldTheory/FunctionField/AffineModel/Family.lean` applies.
+
+## Main definitions
+
+* `TauCeti.LaurentRing.specialize ε`: the specialization of a family of Laurent polynomials at the
+  value `ε` of the parameter.
+
+## Main results
+
+* `TauCeti.LaurentRing.exists_isolatedTorusRootCount_specialize_le_and_finite`: the isolated root
+  count of `h_ε` is bounded by its value for general `ε`, which it takes outside a finite set.
+* `TauCeti.LaurentRing.isolatedTorusRootCount_le_of_branchWeight_eq_zero`: if the zero set of `h_0`
+  is finite and every branch killing `h` over `0` has weight `0`, no `h_ε` has more isolated zeros
+  than `h_0`.
+* `TauCeti.LaurentRing.exists_isolatedTorusRootCount_lt_of_ratFunc`: a rational section of the
+  family that escapes to infinity over `0` forces some `h_ε` to have more isolated zeros than `h_0`.
+
+## References
+
+* P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
+  geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
+  Proposition C.9 (3), (4), and for the global form Theorem IV.32 (4), (5) of arXiv version 5.
+-/
+
+public section
+
+open AddMonoidAlgebra Polynomial
+
+namespace TauCeti.LaurentRing
+
+variable {k K ι : Type*} [Field k]
+
+/-- The **specialization** at `ε` of a Laurent polynomial whose coefficients are polynomials in a
+parameter: every coefficient is evaluated at `ε`. -/
+noncomputable def specialize (ε : k) : LaurentRing k[X] K →ₐ[k] LaurentRing k K :=
+  mapAlgHom (K →₀ ℤ) (Polynomial.aeval (R := k) ε)
+
+theorem specialize_def (ε : k) :
+    specialize (K := K) ε = mapAlgHom (K →₀ ℤ) (Polynomial.aeval (R := k) ε) :=
+  (rfl)
+
+@[simp]
+theorem specialize_single (ε : k) (m : K →₀ ℤ) (r : k[X]) :
+    specialize ε (single m r) = single m (r.eval ε) := by
+  simp [specialize_def, Polynomial.coe_aeval_eq_eval]
+
+@[simp]
+theorem coeff_specialize (ε : k) (f : LaurentRing k[X] K) (m : K →₀ ℤ) :
+    (specialize ε f).coeff m = (f.coeff m).eval ε := by
+  simp [specialize_def, Polynomial.coe_aeval_eq_eval]
+
+/-- Every Laurent polynomial over `k` is the specialization of a constant family. -/
+theorem specialize_surjective (ε : k) : Function.Surjective (specialize (K := K) ε) := by
+  intro f
+  induction f using AddMonoidAlgebra.induction_linear with
+  | zero => exact ⟨0, map_zero _⟩
+  | add f g hf hg =>
+    obtain ⟨a, rfl⟩ := hf
+    obtain ⟨b, rfl⟩ := hg
+    exact ⟨a + b, map_add _ _ _⟩
+  | single m r => exact ⟨single m (Polynomial.C r), by simp⟩
+
+/-- The function `X - ε` of the parameter, as an element of the Laurent ring over `k[X]`. -/
+theorem single_zero_X_sub_algebraMap (ε : k) :
+    (single 0 Polynomial.X - algebraMap k _ ε : LaurentRing k[X] K) =
+      single 0 (Polynomial.X - Polynomial.C ε) := by
+  rw [IsScalarTower.algebraMap_apply k k[X], Polynomial.algebraMap_eq, single_sub]
+  simp
+
+/-- The kernel of specialization at `ε` is generated by `X - ε`, where `X` is the parameter. -/
+theorem ker_specialize (ε : k) :
+    RingHom.ker (specialize (K := K) ε).toRingHom =
+      Ideal.span {single 0 Polynomial.X - algebraMap k _ ε} := by
+  rw [single_zero_X_sub_algebraMap]
+  refine le_antisymm (fun f hf ↦ ?_) ?_
+  · have hcoeff (m : K →₀ ℤ) : Polynomial.X - Polynomial.C ε ∣ f.coeff m := by
+      rw [Polynomial.dvd_iff_isRoot, Polynomial.IsRoot.def, ← coeff_specialize]
+      exact congrArg (fun g : LaurentRing k K ↦ g.coeff m) (RingHom.mem_ker.mp hf)
+    rw [← f.sum_coeff_single]
+    refine Ideal.sum_mem _ fun m _ ↦ ?_
+    obtain ⟨g, hg⟩ := hcoeff m
+    rw [hg]
+    exact Ideal.mem_span_singleton.mpr ⟨single m g, by rw [single_mul_single, zero_add]⟩
+  · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
+    simp
+
+/-- The point `x` of the torus in the fibre over `ε`, as a prime of the Laurent ring over `k[X]`. -/
+private noncomputable def familyPoint (ε : k) (x : K → kˣ) : PrimeSpectrum (LaurentRing k[X] K) :=
+  PrimeSpectrum.comap (specialize (K := K) ε).toRingHom
+    ⟨torusIdeal x, inferInstance⟩
+
+private theorem mem_familyPoint {ε : k} {x : K → kˣ} {f : LaurentRing k[X] K} :
+    f ∈ (familyPoint ε x).asIdeal ↔ aeval x (specialize ε f) = 0 := by
+  rw [familyPoint, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, mem_torusIdeal]
+  rfl
+
+private theorem familyPoint_injective (ε : k) :
+    Function.Injective (familyPoint (K := K) ε) := fun _ _ h ↦
+  torusIdeal_injective <| Ideal.comap_injective_of_surjective _ (specialize_surjective ε)
+    (congrArg PrimeSpectrum.asIdeal h)
+
+private theorem isMaximal_familyPoint (ε : k) (x : K → kˣ) :
+    (familyPoint ε x).asIdeal.IsMaximal :=
+  Ideal.comap_isMaximal_of_surjective _ (specialize_surjective ε)
+
+/-- The multiplicity of `h_ε` at `x` is that of the fibre over `ε` of the scheme of zeros of `h`. -/
+private theorem torusMultiplicity_specialize (h : ι → LaurentRing k[X] K) (ε : k) (x : K → kˣ) :
+    torusMultiplicity (fun j ↦ specialize ε (h j)) x =
+      (Ideal.span (Set.range h) ⊔
+        Ideal.span {single 0 Polynomial.X - algebraMap k _ ε}).localMultiplicity
+          (familyPoint ε x) := by
+  rw [← ker_specialize]
+  have h' := Ideal.localMultiplicity_map_of_surjective (f := (specialize (K := K) ε).toRingHom)
+    (specialize_surjective ε)
+    (Ideal.span (Set.range h)) ⟨torusIdeal x, inferInstance⟩
+  rw [familyPoint, ← h', Ideal.map_span, ← Set.range_comp]
+  exact torusMultiplicity_eq_localMultiplicity (fun j ↦ specialize ε (h j)) x
+
+/-- A `k`-algebra map on the Laurent ring over `k[X]` is determined on the coefficients by the image
+of the parameter. -/
+theorem algHom_apply_single_zero {A : Type*} [CommRing A] [Algebra k A]
+    (φ : LaurentRing k[X] K →ₐ[k] A) (r : k[X]) :
+    φ (single 0 r) = Polynomial.aeval (φ (single 0 Polynomial.X)) r := by
+  have h (r : k[X]) : (single 0 r : LaurentRing k[X] K) = algebraMap k[X] _ r := by simp
+  rw [h, h, Polynomial.aeval_algHom_apply, Polynomial.aeval_algebraMap_apply,
+    Polynomial.aeval_X_left_apply]
+
+private theorem single_eq (m : K →₀ ℤ) (r : k[X]) :
+    (single m r : LaurentRing k[X] K) = single 0 r * single m 1 := by
+  rw [single_mul_single, zero_add, mul_one]
+
+/-- A place at which the parameter is finite and the coordinates have order zero is finite on the
+whole Laurent ring. -/
+private theorem mem_integers {F : Type*} [Field F] [Algebra k F]
+    [Algebra (LaurentRing k[X] K) F] [IsScalarTower k (LaurentRing k[X] K) F] (P : Place k F)
+    (hT : algebraMap (LaurentRing k[X] K) F (single 0 Polynomial.X) ∈ P.integers)
+    (hx : ∀ i, P.ord (algebraMap (LaurentRing k[X] K) F (X i)) = 0) (g : LaurentRing k[X] K) :
+    algebraMap (LaurentRing k[X] K) F g ∈ P.integers := by
+  induction g using AddMonoidAlgebra.induction_linear with
+  | zero => rw [map_zero]; exact zero_mem _
+  | add f g hf hg => rw [map_add]; exact add_mem hf hg
+  | single m r =>
+    rw [single_eq, map_mul]
+    refine mul_mem ?_ ?_
+    · have h := algHom_apply_single_zero (IsScalarTower.toAlgHom k (LaurentRing k[X] K) F) r
+      rw [IsScalarTower.toAlgHom_apply, IsScalarTower.toAlgHom_apply] at h
+      rw [h]
+      exact P.adjoin_le_integers_iff.mpr hT _ (Polynomial.aeval_mem_adjoin_singleton k _)
+    · rw [apply_single_one_eq_prod (algebraMap (LaurentRing k[X] K) F) m]
+      refine prod_mem fun i _ ↦ ?_
+      rw [P.mem_integers_iff_ord_nonneg, P.ord_zpow, hx, mul_zero]
+
+section FiniteVariables
+variable [Finite K]
+
+/-- The closed points of the fibre over `ε` are the points of the torus. -/
+private theorem exists_eq_familyPoint [IsAlgClosed k] {ε : k}
+    {p : PrimeSpectrum (LaurentRing k[X] K)} (hp : p.asIdeal.IsMaximal)
+    (hε : single 0 Polynomial.X - algebraMap k _ ε ∈ p.asIdeal) : ∃ x, familyPoint ε x = p := by
+  have hker : RingHom.ker (specialize (K := K) ε).toRingHom ≤
+      p.asIdeal := by
+    rwa [ker_specialize, Ideal.span_singleton_le_iff_mem]
+  have := Ideal.IsMaximal.map_of_surjective_of_ker_le (specialize_surjective ε) hker
+  obtain ⟨x, hx⟩ := exists_eq_torusIdeal_of_isMaximal (p.asIdeal.map
+    (specialize (K := K) ε).toRingHom)
+  refine ⟨x, PrimeSpectrum.ext ?_⟩
+  refine (congrArg (Ideal.comap (specialize (K := K) ε).toRingHom) hx.symm).trans ?_
+  rw [Ideal.comap_map_of_surjective _ (specialize_surjective ε), ← RingHom.ker_eq_comap_bot,
+    sup_eq_left.mpr hker]
+
+/-- On the scheme of common zeros of at most as many Laurent polynomials as variables, the function
+`X - ε` is regular at the isolated points of the fibre over `ε`. -/
+private theorem isRegularAtIsolatedPoints [Finite ι] (hι : Nat.card ι ≤ Nat.card K)
+    (h : ι → LaurentRing k[X] K) (ε : k) :
+    IsRegularAtIsolatedPoints (Ideal.span (Set.range h)) (single 0 Polynomial.X) ε := by
+  have : IsRegularRing (LaurentRing k[X] K) := isRegularRing
+  refine isRegularAtIsolatedPoints_span_range h ?_
+  refine le_trans ?_ (ringKrullDim_succ_le_of_surjective (specialize (K := K) ε).toRingHom
+    (specialize_surjective ε) (r := single 0 (Polynomial.X - Polynomial.C ε))
+    (mem_nonZeroDivisors_of_ne_zero (single_ne_zero.mpr (Polynomial.X_sub_C_ne_zero ε)))
+    (by simp))
+  rw [ringKrullDim_eq_natCard]
+  exact_mod_cast Nat.add_le_add_right hι 1
+
+/-- The isolated root count of `h_ε` is the isolated length of the fibre over `ε`. -/
+private theorem isolatedTorusRootCount_specialize [IsAlgClosed k] (h : ι → LaurentRing k[X] K)
+    (ε : k) : isolatedTorusRootCount (fun j ↦ specialize ε (h j)) =
+      isolatedFiberLength k (Ideal.span (Set.range h)) (single 0 Polynomial.X) ε := by
+  classical
+  have : IsNoetherianRing (LaurentRing k[X] K) := Algebra.FiniteType.isNoetherianRing k _
+  rw [isolatedTorusRootCount_eq_tsum, isolatedFiberLength_eq_sum]
+  set J := Ideal.span (Set.range h) ⊔ Ideal.span {single 0 Polynomial.X - algebraMap k _ ε}
+  set hS := finite_setOf_isMaximal_and_mem_minimalPrimes_sup (Ideal.span (Set.range h))
+    (single 0 Polynomial.X) ε
+  simp only [torusMultiplicity_specialize]
+  rw [tsum_eq_sum (s := hS.toFinset.preimage (familyPoint ε) (familyPoint_injective ε).injOn),
+    Finset.sum_preimage (familyPoint ε) hS.toFinset (familyPoint_injective ε).injOn
+      (fun p ↦ if J.localMultiplicity p = ⊤ then 0 else J.localMultiplicity p), Nat.cast_sum]
+  · refine Finset.sum_congr rfl fun p hp ↦ ?_
+    have hne := Ideal.localMultiplicity_ne_top_of_mem_minimalPrimes (hS.mem_toFinset.mp hp).2
+    rw [ite_eq_right hne, ENat.natCast_toNat hne]
+  · intro p hp hpr
+    obtain ⟨hmax, hpJ⟩ := hS.mem_toFinset.mp hp
+    exact absurd (exists_eq_familyPoint hmax
+      (hpJ.1.2 (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)))) hpr
+  · intro x hx
+    rw [Finset.mem_preimage, hS.mem_toFinset] at hx
+    split_ifs with htop
+    · rfl
+    · refine Ideal.localMultiplicity_eq_zero_iff.mpr fun hle ↦ hx ⟨isMaximal_familyPoint ε x, ?_⟩
+      exact Ideal.mem_minimalPrimes_of_localMultiplicity_ne_top hle htop
+
+variable [IsAlgClosed k] [Finite ι] {h : ι → LaurentRing k[X] K}
+
+/-- **The isolated root count in a one-parameter family is generically constant, and drops on the
+exceptional fibres.** For a system `h` of at most as many Laurent polynomials as variables with
+coefficients in `k[X]`, there is a number `N` such that every specialization `h_ε` has at most `N`
+isolated common zeros on the torus, counted with multiplicity, and all but finitely many of them
+have exactly `N`. -/
+theorem exists_isolatedTorusRootCount_specialize_le_and_finite (hι : Nat.card ι ≤ Nat.card K)
+    (h : ι → LaurentRing k[X] K) :
+    ∃ N : ℕ, (∀ ε, isolatedTorusRootCount (fun j ↦ specialize ε (h j)) ≤ N) ∧
+      {ε | isolatedTorusRootCount (fun j ↦ specialize ε (h j)) ≠ N}.Finite := by
+  refine ⟨horizontalDegree k (Ideal.span (Set.range h)) (single 0 Polynomial.X), fun ε ↦ ?_, ?_⟩
+  · rw [isolatedTorusRootCount_specialize]
+    exact_mod_cast isolatedFiberLength_le_horizontalDegree (isRegularAtIsolatedPoints hι h ε)
+  · simpa only [isolatedTorusRootCount_specialize, Ne, Nat.cast_inj] using
+      finite_setOf_isolatedFiberLength_ne (isRegularAtIsolatedPoints hι h)
+
+omit [Finite ι] in
+/-- If `h_ε` has finitely many zeros, each of them is an isolated point of the fibre over `ε`. -/
+private theorem familyPoint_mem_minimalPrimes {ε : k}
+    (hfin : {x : K → kˣ | ∀ j, aeval x (specialize ε (h j)) = 0}.Finite) {x : K → kˣ}
+    (hx : Ideal.span (Set.range h) ≤ (familyPoint ε x).asIdeal) :
+    (familyPoint ε x).asIdeal ∈ (Ideal.span (Set.range h) ⊔
+      Ideal.span {single 0 Polynomial.X - algebraMap k _ ε}).minimalPrimes := by
+  refine Ideal.mem_minimalPrimes_of_localMultiplicity_ne_top (sup_le hx ?_) ?_
+  · rw [Ideal.span_singleton_le_iff_mem, mem_familyPoint, single_zero_X_sub_algebraMap]
+    simp
+  · rw [← torusMultiplicity_specialize]
+    exact torusMultiplicity_ne_top_of_finite hfin x
+
+/-- A rational place over `ε` at which the coordinates have order zero is centred at a point of the
+torus in the fibre over `ε`. -/
+private theorem exists_isCenteredAt_familyPoint {F : Type*} [Field F] [Algebra k F]
+    [Algebra (LaurentRing k[X] K) F] [IsScalarTower k (LaurentRing k[X] K) F] (P : Place k F)
+    (hP : P.degree = 1) {ε : k}
+    (hT : 0 < P.ord (algebraMap (LaurentRing k[X] K) F
+      (single 0 Polynomial.X - algebraMap k (LaurentRing k[X] K) ε)))
+    (hx : ∀ i, P.ord (algebraMap (LaurentRing k[X] K) F (X i)) = 0) :
+    ∃ x : K → kˣ, P.integers.IsCenteredAt (familyPoint ε x).asIdeal := by
+  have hT' : algebraMap (LaurentRing k[X] K) F (single 0 Polynomial.X) ∈ P.integers := by
+    have h1 := add_mem (P.mem_integers_iff_ord_nonneg.mpr hT.le) (P.algebraMap_mem_integers ε)
+    rwa [map_sub, ← IsScalarTower.algebraMap_apply, sub_add_cancel] at h1
+  obtain ⟨χ, hχ⟩ := P.exists_algHom_isCenteredAt_ker hP (mem_integers P hT' hx)
+  obtain ⟨x, hx⟩ := exists_eq_familyPoint (ε := ε)
+    (p := ⟨RingHom.ker (χ : LaurentRing k[X] K →+* k), RingHom.ker_isPrime _⟩)
+    (RingHom.ker_isMaximal_of_surjective _ fun c ↦ ⟨algebraMap k _ c, χ.commutes c⟩) (by
+      have h := hχ
+      rw [P.integers_def] at h
+      exact h.apply_algebraMap_lt_one_iff.mp (P.valuation_lt_one_of_ord_pos hT))
+  exact ⟨x, by rwa [hx]⟩
+
+/-- **No zeros are gained if none escape.** Let `h` be a system of at most as many Laurent
+polynomials as variables with coefficients in `k[X]`. Suppose that `h_0` has finitely many common
+zeros on the torus and that every branch killing `h`, on which the parameter has positive order, has
+weight `0`, that is, converges in the torus. Then no specialization `h_ε` has more isolated common
+zeros than `h_0`, counted with multiplicity. (Mondal, Proposition C.9 (3).) -/
+theorem isolatedTorusRootCount_le_of_branchWeight_eq_zero (hι : Nat.card ι ≤ Nat.card K)
+    (hfin : {x : K → kˣ | ∀ j, aeval x (specialize 0 (h j)) = 0}.Finite)
+    (hbranch : ∀ φ : LaurentRing k[X] K →ₐ[k] LaurentSeries k, (∀ j, φ (h j) = 0) →
+      0 < (φ (single 0 Polynomial.X)).order → branchWeight φ = 0) (ε : k) :
+    isolatedTorusRootCount (fun j ↦ specialize ε (h j)) ≤
+      torusRootCount fun j ↦ specialize 0 (h j) := by
+  rw [← isolatedTorusRootCount_eq_torusRootCount_of_finite hfin,
+    isolatedTorusRootCount_specialize, isolatedTorusRootCount_specialize,
+    (isolatedFiberLength_eq_horizontalDegree_iff
+      (isRegularAtIsolatedPoints hι h 0)).mpr fun q hq P hP ↦ ?_]
+  · exact_mod_cast isolatedFiberLength_le_horizontalDegree (isRegularAtIsolatedPoints hι h ε)
+  have hdeg := P.degree_eq_one_of_isAlgClosed_of_isFunctionField hq.isFunctionField
+  obtain ⟨s, hs⟩ := P.ord_surjective 1
+  have hT := hP.ord_pos
+  -- the Laurent expansion at `P` is a branch killing the family, so it has weight zero
+  have hw := hbranch ((P.laurentSeriesExpansion hdeg hs).comp (IsScalarTower.toAlgHom k _ _))
+    (fun j ↦ by
+      have hj : h j ∈ q.asIdeal := hq.mem_minimalPrimes.1.2 (Ideal.subset_span ⟨j, rfl⟩)
+      rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
+        IsScalarTower.algebraMap_apply _ (LaurentRing k[X] K ⧸ q.asIdeal),
+        Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.mpr hj, map_zero, map_zero])
+    (by
+      rw [AlgHom.comp_apply, Place.order_laurentSeriesExpansion, IsScalarTower.toAlgHom_apply]
+      rwa [map_zero, sub_zero] at hT)
+  obtain ⟨x, hx⟩ := exists_isCenteredAt_familyPoint P hdeg hT fun i ↦ by
+    simpa using congrFun hw i
+  exact hP.not_isCenteredAt _ (isMaximal_familyPoint 0 x) (familyPoint_mem_minimalPrimes hfin
+    (hq.mem_minimalPrimes.1.2.trans (q.le_of_isCenteredAt P hx))) hx
+
+/-- **Zeros escaping to infinity are lost.** Let `h` be a system of at most as many Laurent
+polynomials as variables with coefficients in `k[X]`, and let `ψ` be a rational section of its
+common zeros: a `k`-algebra map to `k(X)` that sends the parameter to `X` and kills every `h j`.
+Suppose that some coordinate `ψ xᵢ` has a zero or a pole at `0`, and that at some `ε₁` all
+coordinates of `ψ` have nonzero values while `h_{ε₁}` has finitely many common zeros. Then some
+specialization `h_ε` has strictly more isolated common zeros than `h_0`, counted with multiplicity.
+(Mondal, Proposition C.9 (4).) -/
+theorem exists_isolatedTorusRootCount_lt_of_ratFunc (hι : Nat.card ι ≤ Nat.card K)
+    (ψ : LaurentRing k[X] K →ₐ[k] RatFunc k) (hX : ψ (single 0 Polynomial.X) = RatFunc.X)
+    (hψ : ∀ j, ψ (h j) = 0) (hord : ∃ i, ((ψ (X i) : RatFunc k) : LaurentSeries k).order ≠ 0)
+    {ε₁ : k} (hε₁ : ∀ i, RatFunc.eval (RingHom.id k) ε₁ (ψ (X i)) ≠ 0)
+    (hfin : {x : K → kˣ | ∀ j, aeval x (specialize ε₁ (h j)) = 0}.Finite) :
+    ∃ ε, isolatedTorusRootCount (fun j ↦ specialize 0 (h j)) <
+      isolatedTorusRootCount fun j ↦ specialize ε (h j) := by
+  have hI : Ideal.span (Set.range h) ≤ RingHom.ker (ψ : LaurentRing k[X] K →+* RatFunc k) :=
+    Ideal.span_le.mpr (Set.range_subset_iff.mpr hψ)
+  -- the place `X = ε₁` of `k(X)` is centred at the point `ψ(ε₁)` of the fibre over `ε₁`
+  obtain ⟨x, hx⟩ : ∃ x, RingHom.ker (ψ : LaurentRing k[X] K →+* RatFunc k) ≤
+      (familyPoint ε₁ x).asIdeal := by
+    let := (ψ : LaurentRing k[X] K →+* RatFunc k).toAlgebra
+    have : IsScalarTower k (LaurentRing k[X] K) (RatFunc k) :=
+      .of_algebraMap_eq fun c ↦ (ψ.commutes c).symm
+    let P := Place.adicOfIrreducible (irreducible_X_sub_C ε₁)
+    have hT : 0 < P.ord (ψ (single 0 Polynomial.X - algebraMap k _ ε₁)) := by
+      rw [map_sub, hX, AlgHom.commutes, RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_X,
+        ← RatFunc.algebraMap_C, ← map_sub, Place.ord_adicOfIrreducible_algebraMap_self]
+      exact one_pos
+    obtain ⟨x, hx⟩ := exists_isCenteredAt_familyPoint P
+      (P.degree_eq_one_of_isAlgClosed_of_isFunctionField (IsFunctionField.ratFunc k)) hT
+      fun i ↦ RationalSpecialization.ord_adicOfIrreducible_X_sub_C_eq_zero (hε₁ i)
+    refine ⟨x, fun a ha ↦ (hx.algebraMap_mem_nonunits_iff a).mp ?_⟩
+    have ha' : algebraMap (LaurentRing k[X] K) (RatFunc k) a = 0 := ha
+    rw [ha']
+    exact P.integers.nonunits.zero_mem
+  obtain ⟨i, hi⟩ := hord
+  obtain ⟨q, hq, P, hP⟩ := exists_isLostZero_of_ratFunc ψ (fun _ ha ↦ hI ha) hX
+    (isMaximal_familyPoint ε₁ x) (familyPoint_mem_minimalPrimes hfin (hI.trans hx)) hx
+    (isUnit_X i) hi
+  have hlt : isolatedFiberLength k (Ideal.span (Set.range h)) (single 0 Polynomial.X) 0 <
+      horizontalDegree k (Ideal.span (Set.range h)) (single 0 Polynomial.X) :=
+    have hreg := isRegularAtIsolatedPoints hι h 0
+    lt_of_le_of_ne (isolatedFiberLength_le_horizontalDegree hreg) fun heq ↦
+      (isolatedFiberLength_eq_horizontalDegree_iff hreg).mp heq q hq P hP
+  have : Infinite k := IsAlgClosed.instInfinite
+  obtain ⟨ε, hε⟩ :=
+    (finite_setOf_isolatedFiberLength_ne (isRegularAtIsolatedPoints hι h)).exists_notMem
+  refine ⟨ε, ?_⟩
+  rw [isolatedTorusRootCount_specialize, isolatedTorusRootCount_specialize, not_not.mp hε]
+  exact_mod_cast hlt
+
+end FiniteVariables
+
+end TauCeti.LaurentRing

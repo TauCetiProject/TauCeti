@@ -18,18 +18,21 @@ it is Noetherian over a Noetherian ring, and a Jacobson ring over a field.
 
 ## Main results
 
-* `TauCeti.LaurentRing.finiteType`: the Laurent ring in finitely many variables over `R` is a
-  finitely generated `R`-algebra.
+* `TauCeti.LaurentRing.finiteType`: the Laurent ring in finitely many variables over a finitely
+  generated `R`-algebra, in particular over `R` itself, is a finitely generated `R`-algebra.
 -/
 
 public section
 
 namespace TauCeti.LaurentRing
 
-/-- The Laurent ring in finitely many variables over `R` is a finitely generated `R`-algebra. -/
-instance finiteType {R K : Type*} [CommRing R] [Finite K] :
-    Algebra.FiniteType R (LaurentRing R K) :=
+/-- The Laurent ring in finitely many variables over a finitely generated `R`-algebra `S`, for
+instance over `S = R`, is a finitely generated `R`-algebra. -/
+instance finiteType {R S K : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Algebra.FiniteType R S] [Finite K] : Algebra.FiniteType R (LaurentRing S K) :=
   have : IsAddFG (K →₀ ℤ) := Module.Finite.iff_addGroup_fg.1 inferInstance
-  inferInstance
+  have : Algebra.FiniteType S (LaurentRing S K) := inferInstanceAs
+    (Algebra.FiniteType S (AddMonoidAlgebra S (K →₀ ℤ)))
+  .trans (S := S) inferInstance inferInstance
 
 end TauCeti.LaurentRing

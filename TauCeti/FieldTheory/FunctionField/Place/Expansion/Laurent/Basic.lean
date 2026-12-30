@@ -32,6 +32,8 @@ expansion of `t ^ (n + 1) * z` whenever this product is integral.
 
 * `TauCeti.Place.valuation_completionEquivLaurentSeries`: the isomorphism with `k((T))`
   identifies the valuation of `P` with the `T`-adic valuation.
+* `TauCeti.Place.order_laurentSeriesExpansion`: the order of the Laurent expansion of a function at
+  `P` is its order at `P`.
 * `TauCeti.Place.coeff_laurentSeriesExpansion_eq_of_sub_sum_mem_filtration`: uniqueness of
   finite Laurent expansions.
 * `TauCeti.Place.mem_filtration_iff_forall_laurentCoeff_eq_zero`: a function vanishes to order at
@@ -126,6 +128,17 @@ theorem valuation_laurentSeriesExpansion (z : F) :
     Valued.v (P.laurentSeriesExpansion hP ht z) = P.valuation z := by
   rw [laurentSeriesExpansion_apply, valuation_completionEquivLaurentSeries,
     completionPlace_valuation, valuation_completionEmbedding]
+
+/-- The order of the Laurent expansion of a function at `P` is the order of the function at `P`. -/
+@[simp]
+theorem order_laurentSeriesExpansion (z : F) :
+    (P.laurentSeriesExpansion hP ht z).order = P.ord z := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  have h := P.valuation_laurentSeriesExpansion hP ht z
+  rw [LaurentSeries.valuation_eq_exp_neg_order ((map_ne_zero _).mpr hz),
+    P.valuation_eq_exp_neg_ord hz, WithZero.exp_inj, neg_inj] at h
+  exact h
 
 /-- A function vanishing to order at least `m` has no Laurent coefficients below `m`. -/
 theorem coeff_laurentSeriesExpansion_eq_zero_of_mem_filtration {m : ℤ} {z : F}
