@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
@@ -55,8 +56,9 @@ quasi-compact, so that finiteness of `π` can be tested over closed points.
   and locally of finite type over `S`, each contracting the curves in the closed fibres of the
   other, are isomorphic under `X` and over `S`.
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_range_comp_of_forall_fiber_comp`: a morphism
-  contracting the curves in the fibres of `f ≫ p` that `f` contracts also contracts the curves in
-  the closed fibres of `f`, so the hypothesis of rigidity can be tested on the fibres over `S`.
+  contracting the proper curves in the fibres of `f ≫ p` that `f` contracts also contracts the
+  curves in the closed fibres of a proper `f`, so the hypothesis of rigidity can be tested on the
+  fibres over `S`.
 
 ## References
 
@@ -177,15 +179,18 @@ theorem exists_iso_of_isContraction {Y₁ Y₂ : Scheme.{u}} (f₁ : X ⟶ Y₁)
   · rw [← cancel_epi f₂, reassoc_of% he₂, he₁, Category.comp_id]
   · rw [← cancel_epi f₁, reassoc_of% he₁, h]
 
-/-- **Curves in the closed fibres of `f` are curves in the fibres of `f ≫ p`.** Let `f : X ⟶ Y` and
-`p : Y ⟶ S`, with `f ≫ p = π`, and let `g : X ⟶ Z` map to a single point every integral curve in a
-fibre of `π` that `f` maps to a single point. Then `g` maps to a single point every integral curve
-in the fibre of `f` over a closed point of `Y`, which is the hypothesis of rigidity
-(`AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isContraction`). Indeed such a curve, over
-the residue field of its image in `S`, lies in the fibre of `π`, and `f` maps it to a point. -/
-theorem subsingleton_range_comp_of_forall_fiber_comp {π : X ⟶ S} (hπ : f ≫ p = π)
+/-- **Curves in the closed fibres of `f` are proper curves in the fibres of `f ≫ p`.** Let
+`f : X ⟶ Y` be proper and `p : Y ⟶ S` locally of finite type, with `f ≫ p = π`, and let `g : X ⟶ Z`
+map to a single point every integral curve in a fibre `π⁻¹(s)`, proper over `κ(s)`, that `f` maps to
+a single point. Then `g` maps to a single point every integral curve in the fibre of `f` over a
+closed point `y` of `Y`, which is the hypothesis of rigidity
+(`AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isContraction`). Indeed such a curve lies in
+the fibre of `π` over `p y`, it is proper over `κ(p y)` because `κ(y)` is finite over `κ(p y)`, and
+`f` maps it to a point. -/
+theorem subsingleton_range_comp_of_forall_fiber_comp [IsProper f] [LocallyOfFiniteType p]
+    {π : X ⟶ S} (hπ : f ≫ p = π)
     (H : ∀ (s : S) (C : Scheme.{u}) [IsIntegral C] [C.Over (Spec (.of (S.residueField s)))]
-      (i : C ⟶ π.fiber s) [IsClosedImmersion i],
+      [IsProper (C ↘ Spec (.of (S.residueField s)))] (i : C ⟶ π.fiber s) [IsClosedImmersion i],
         C ↘ Spec (.of (S.residueField s)) = i ≫ π.fiberToSpecResidueField s →
           topologicalKrullDim C = 1 → (Set.range (i ≫ π.fiberι s ≫ f)).Subsingleton →
             (Set.range (i ≫ π.fiberι s ≫ g)).Subsingleton)
@@ -203,6 +208,13 @@ theorem subsingleton_range_comp_of_forall_fiber_comp {π : X ⟶ S} (hπ : f ≫
     .of_comp ι ((f ≫ p).fiberι (p y))
   let : C.Over (Spec (.of (S.residueField (p y)))) :=
     ⟨ι ≫ (f ≫ p).fiberToSpecResidueField (p y)⟩
+  -- The curve is proper over `κ(p y)`, since it is proper over `κ(y)`, which is finite over it.
+  have : IsFinite (Spec.map (p.residueFieldMap y)) :=
+    (IsFinite.SpecMap_iff _).mpr (p.finite_residueFieldMap_of_isClosed hy)
+  have : IsProper (C ↘ Spec (.of (S.residueField (p y)))) := by
+    change IsProper ((i ≫ hsq.fiberBaseChangeMap y) ≫ (f ≫ p).fiberToSpecResidueField (p y))
+    rw [Category.assoc, hsq.fiberBaseChangeMap_comp_fiberToSpecResidueField]
+    infer_instance
   -- The curve is mapped by `f` to the point `y`.
   have hf : (Set.range (ι ≫ (f ≫ p).fiberι (p y) ≫ f)).Subsingleton := by
     rw [reassoc_of% hι]
