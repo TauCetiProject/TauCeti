@@ -55,6 +55,8 @@ has a separately continuous multiplication, which holds if an open subgroup of `
 ## Main results
 
 * `TauCeti.Langlands.LHom.mapDomain_pointsAction`: the compatibility on points.
+* `TauCeti.Langlands.LHom.cocycle_smul_hom_eq_self_iff`: the homomorphism `f` of `(f, a)` is
+  equivariant exactly when the values of `a` centralize it.
 * `TauCeti.Langlands.LHom.pointHom_comp`: the point homomorphism of a composite is the composite.
 * `TauCeti.Langlands.LHom.pointHom_smul_apply`: conjugation acts by conjugation on values.
 * `TauCeti.Langlands.LHom.comap_injective`: an L-homomorphism is determined by its pull-back along a
@@ -196,6 +198,15 @@ theorem exists_ofEquivariant_eq {φ : LHom σ τ} (h : φ.cocycle = 1) :
     ∃ hf, ofEquivariant φ.hom hf = φ :=
   ⟨fun w ↦ by simpa [h] using φ.cocycle_smul w⁻¹, LHom.ext (ofEquivariant_hom ..) <| by
     rw [ofEquivariant_cocycle, h]⟩
+
+/-- The homomorphism of affine groups of an L-homomorphism `(f, a)` commutes with the actions of `w`
+exactly when `a(w)` centralizes `f`. -/
+theorem cocycle_smul_hom_eq_self_iff (φ : LHom σ τ) (w : W) :
+    φ.cocycle w • φ.hom = φ.hom ↔
+      (τ w).asIso.hom ≫ φ.hom = φ.hom ≫ (σ w).asIso.hom := by
+  rw [← cancel_mono ((σ w)⁻¹).asIso.hom, ← φ.cocycle_smul, CommHopfAlgCat.Hom.smul_comp,
+    smul_left_cancel_iff, Aut.inv_asIso, Aut.inv_asIso, Iso.symm_hom, Iso.symm_hom,
+    Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
 
 /-- A continuous crossed cocycle `a` gives the L-homomorphism `(1, a)`, whose homomorphism of affine
 groups is trivial. -/

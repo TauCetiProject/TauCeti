@@ -185,6 +185,22 @@ theorem pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut {g : P.Aut} (hg : 
   rw [pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum,
     pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, Base.posCorootSum_smul_of_mem_basedAut hg]
 
+/-- **Every simple root pairs to `2` with the sum `2ρ^∨` of the positive coroots.** -/
+theorem toLinearMap_root_twoWeylVector_flip {i : ι} (hi : i ∈ b.support) :
+    P.toLinearMap (P.root i) (twoWeylVector P.flip b.flip) = 2 := by
+  rw [← pairing_ofAdd_twoWeylCocharacter, pairing_ofAdd_root_twoWeylCocharacter,
+    Base.height_one_of_mem_support hi, mul_one]
+
+/-- **An automorphism preserving the base preserves the pairing of a weight with the sum `2ρ^∨` of
+the positive coroots.** This is `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut`
+for the vector `2ρ^∨` of the coweight lattice. -/
+theorem toLinearMap_smul_twoWeylVector_flip_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut)
+    (m : M) :
+    P.toLinearMap (g • m) (twoWeylVector P.flip b.flip) =
+      P.toLinearMap m (twoWeylVector P.flip b.flip) := by
+  rw [← pairing_ofAdd_twoWeylCocharacter, ← pairing_ofAdd_twoWeylCocharacter,
+    pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut P b hg]
+
 /-- **On points, a root composed with `2ρ^∨` is the power map with exponent `2 ht(α)`.** For every
 `R`-algebra `A`, the cocharacter `2ρ^∨` sends a unit `u` to a point of `D(M)` on which the root
 `α` takes the value `u ^ (2 ht(α))`. -/

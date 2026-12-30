@@ -1,0 +1,186 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
+public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
+
+/-!
+# The L-group of an action twisted by a crossed cocycle
+
+Let `W` act on an affine group `G = Spec B` over `E` through `τ`, and let `a` be a continuous
+crossed cocycle of `W` with values in `G(E)`. The twisted action `ρ`, in which `w` acts by
+`Ad(a(w)) ∘ w`, has the same L-group: `(g, w) ↦ (g a(w), w)` is an isomorphism from `G(E) ⋊ W` for
+`ρ` to
+`G(E) ⋊ W` for `τ`. The file gives it as a pair of inverse L-homomorphisms with the identity as
+homomorphism of affine groups, and as an isomorphism of topological groups. On abstract groups it is
+the inverse of `TauCeti.CrossedCocycle.semidirectProductTwistEquiv`.
+
+Through these isomorphisms, a homomorphism `f` that is equivariant for the twisted actions gives an
+L-homomorphism for the original ones. If the actions on source and target are twisted by `a` and
+`c`, it is `(g, w) ↦ (f(g) f(a(w))⁻¹ c(w), w)`. The dual group of a Levi subgroup is an example: the
+geometric actions on it and on the dual group of `G` are twists of the pinned actions, by different
+cocycles.
+
+## Main definitions
+
+* `TauCeti.Langlands.LHom.ofCocycleTwist` and `TauCeti.Langlands.LHom.toCocycleTwist`: the
+  L-homomorphisms `(1, a)` and `(1, a⁻¹)` between the twisted and the original action.
+* `TauCeti.Langlands.LHom.ofTwistEquivariant`: the L-homomorphism of a homomorphism that is
+  equivariant for the twisted actions.
+* `TauCeti.Langlands.LGroup.cocycleTwistContinuousMulEquiv`: the isomorphism
+  `(g, w) ↦ (g a(w), w)` of topological groups.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), §VI.11.
+* T. Richarz, *A new approach to the geometric Satake equivalence*, Doc. Math. 19 (2014),
+  209–246, Corollary 5.8.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory WithConv SemidirectProduct TauCeti.CommHopfAlgCat
+
+namespace TauCeti.Langlands
+
+universe u
+
+variable {E : Type u} [CommRing E] [TopologicalSpace E] {A B : _root_.CommHopfAlgCat.{u} E}
+  {W : Type*} [Group W] [TopologicalSpace W]
+
+namespace LHom
+
+variable {σ : W →* Aut A} {τ : W →* Aut B}
+
+section Twist
+
+variable {ρ : W →* Aut B} (a : CrossedCocycle (pointsAction τ E)) (hρ : ρ = cocycleTwist τ a)
+  (ha : Continuous a)
+
+/-- The L-homomorphism `(1, a)` from the action twisted by `a` to the original action. On points it
+is `(g, w) ↦ (g a(w), w)`. -/
+def ofCocycleTwist : LHom ρ τ where
+  hom := 𝟙 B
+  cocycle := a
+  continuous_cocycle := ha
+  cocycle_smul w := by
+    rw [Category.comp_id, Category.id_comp, hρ, cocycleTwist_apply, CommHopfAlgCat.smul_hom_def,
+      mul_inv_rev, ← map_inv B.innerAut, Aut.mul_asIso, CommHopfAlgCat.innerAut_asIso, inv_inv,
+      Iso.trans_hom]
+
+@[simp]
+theorem ofCocycleTwist_hom : (ofCocycleTwist a hρ ha).hom = 𝟙 B :=
+  (rfl)
+
+@[simp]
+theorem ofCocycleTwist_cocycle : (ofCocycleTwist a hρ ha).cocycle = a :=
+  (rfl)
+
+/-- The L-homomorphism `(1, a⁻¹)` from the original action to the action twisted by `a`. On points
+it is `(g, w) ↦ (g a(w)⁻¹, w)`. -/
+def toCocycleTwist : LHom τ ρ where
+  hom := 𝟙 B
+  cocycle := ⟨fun w ↦ (a w)⁻¹, fun v w ↦ by
+    rw [a.apply_mul, hρ, pointsAction_cocycleTwist, mapCocycle_self,
+      CrossedCocycle.twistAction_apply, map_inv]
+    group⟩
+  continuous_cocycle := ha.inv
+  cocycle_smul w := by
+    subst hρ
+    rw [Category.comp_id, Category.id_comp, cocycleTwist_apply, CommHopfAlgCat.smul_hom_def]
+    simp
+
+@[simp]
+theorem toCocycleTwist_hom : (toCocycleTwist a hρ ha).hom = 𝟙 B :=
+  (rfl)
+
+@[simp]
+theorem toCocycleTwist_cocycle_apply (w : W) : (toCocycleTwist a hρ ha).cocycle w = (a w)⁻¹ :=
+  (rfl)
+
+variable [IsTopologicalSemiring E]
+
+@[simp]
+theorem ofCocycleTwist_comp_toCocycleTwist :
+    (ofCocycleTwist a hρ ha).comp (toCocycleTwist a hρ ha) = LHom.id τ :=
+  LHom.ext (by simp) (CrossedCocycle.ext fun w ↦ by simp [-BialgHom.mapDomain_apply])
+
+@[simp]
+theorem toCocycleTwist_comp_ofCocycleTwist :
+    (toCocycleTwist a hρ ha).comp (ofCocycleTwist a hρ ha) = LHom.id ρ :=
+  LHom.ext (by simp) (CrossedCocycle.ext fun w ↦ by simp [-BialgHom.mapDomain_apply])
+
+end Twist
+
+section Map
+
+variable [IsTopologicalSemiring E] {σ' : W →* Aut A} {a : CrossedCocycle (pointsAction σ E)}
+  (hσ' : σ' = cocycleTwist σ a) (ha : Continuous a) {τ' : W →* Aut B}
+  {c : CrossedCocycle (pointsAction τ E)} (hτ' : τ' = cocycleTwist τ c) (hc : Continuous c)
+  (f : B ⟶ A) (hf : ∀ w, (τ' w).asIso.hom ≫ f = f ≫ (σ' w).asIso.hom)
+
+/-- A homomorphism `f` of affine groups that is equivariant for the actions twisted by `a` and `c`,
+as an L-homomorphism for the original actions. On points it is
+`(g, w) ↦ (f(g) f(a(w))⁻¹ c(w), w)`. -/
+def ofTwistEquivariant : LHom σ τ :=
+  (ofCocycleTwist c hτ' hc).comp ((ofEquivariant f hf).comp (toCocycleTwist a hσ' ha))
+
+@[simp]
+theorem ofTwistEquivariant_hom : (ofTwistEquivariant hσ' ha hτ' hc f hf).hom = f := by
+  simp [ofTwistEquivariant]
+
+/-- The crossed cocycle of `f` is `w ↦ f(a(w))⁻¹ c(w)`. If `f` is also equivariant for the original
+actions, its values centralize `f` (`TauCeti.Langlands.LHom.cocycle_smul_hom_eq_self_iff`). -/
+@[simp]
+theorem ofTwistEquivariant_cocycle_apply (w : W) :
+    (ofTwistEquivariant hσ' ha hτ' hc f hf).cocycle w =
+      (BialgHom.mapDomain f.hom (a w))⁻¹ * c w := by
+  simp [ofTwistEquivariant, -BialgHom.mapDomain_apply]
+
+end Map
+
+end LHom
+
+namespace LGroup
+
+variable [IsTopologicalSemiring E] {τ ρ : W →* Aut B} (a : CrossedCocycle (pointsAction τ E))
+  (hρ : ρ = cocycleTwist τ a) (ha : Continuous a)
+
+/-- **The L-group of a twisted action.** For the action `ρ` twisted by the crossed cocycle `a`, the
+map `(g, w) ↦ (g a(w), w)` is an isomorphism of topological groups from the L-group of `ρ` to the
+L-group of the original action. -/
+def cocycleTwistContinuousMulEquiv : LGroup ρ E ≃ₜ* LGroup τ E where
+  toFun := (LHom.ofCocycleTwist a hρ ha).pointHom
+  invFun := (LHom.toCocycleTwist a hρ ha).pointHom
+  left_inv := DFunLike.congr_fun <| (LHom.pointHom_comp _ _).symm.trans <|
+    (congrArg LHom.pointHom (LHom.toCocycleTwist_comp_ofCocycleTwist a hρ ha)).trans
+      LHom.pointHom_id
+  right_inv := DFunLike.congr_fun <| (LHom.pointHom_comp _ _).symm.trans <|
+    (congrArg LHom.pointHom (LHom.ofCocycleTwist_comp_toCocycleTwist a hρ ha)).trans
+      LHom.pointHom_id
+  map_mul' := map_mul (LHom.ofCocycleTwist a hρ ha).pointHom
+  continuous_toFun := (LHom.ofCocycleTwist a hρ ha).pointHom.continuous
+  continuous_invFun := (LHom.toCocycleTwist a hρ ha).pointHom.continuous
+
+@[simp]
+theorem cocycleTwistContinuousMulEquiv_apply (x : LGroup ρ E) :
+    cocycleTwistContinuousMulEquiv a hρ ha x = ⟨x.left * a x.right, x.right⟩ := by
+  refine ((LHom.ofCocycleTwist a hρ ha).pointHom_apply x).trans ?_
+  simp
+
+@[simp]
+theorem cocycleTwistContinuousMulEquiv_symm_apply (x : LGroup τ E) :
+    (cocycleTwistContinuousMulEquiv a hρ ha).symm x = ⟨x.left * (a x.right)⁻¹, x.right⟩ := by
+  refine ((LHom.toCocycleTwist a hρ ha).pointHom_apply x).trans ?_
+  simp
+
+end LGroup
+
+end TauCeti.Langlands

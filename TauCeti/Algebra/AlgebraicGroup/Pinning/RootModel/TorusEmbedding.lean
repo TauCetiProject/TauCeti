@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel
 public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
+public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
 
 /-!
 # The pinned torus on points
@@ -117,6 +119,24 @@ theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u 
   rw [RootPairing.cocharacterHom_apply] at h
   -- The tags `ofAdd` and `toAdd` cancel on the split character and its lattice coordinate.
   exact h.symm
+
+section Topology
+
+variable {A : Type*} [CommRing A] [Algebra k A] [TopologicalSpace A] [IsTopologicalSemiring A]
+
+/-- A cocharacter is continuous on points, for the topology of `A` and the units topology. -/
+@[fun_prop]
+theorem continuous_cocharacterPoints (y : Y) : Continuous (M.cocharacterPoints (R := A) y) := by
+  have h : Continuous fun u : Aˣ ↦ M.torusPointsMulEquiv (P.cocharacterHom y u) :=
+    DiagonalizableGroup.continuous_iff_pointsMulEquiv.mpr fun x ↦ by
+      obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+      simpa only [pointsMulEquiv_torusPointsMulEquiv, RootPairing.cocharacterHom_apply] using
+        continuous_zpow _
+  refine ((BialgHom.continuous_mapDomain T.coordinateMap.hom).comp h).congr fun u ↦ ?_
+  rw [cocharacterPoints_apply, torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    Function.comp_apply]
+
+end Topology
 
 end SplitMaximalTorus.RootModel
 

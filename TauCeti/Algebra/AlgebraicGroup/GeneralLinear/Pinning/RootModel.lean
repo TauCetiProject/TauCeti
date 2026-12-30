@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.SelfDual
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.TwoWeylCocharacter
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 
 /-!
@@ -32,6 +34,10 @@ realize the dual based root datum as well: `GL_{n+1}` is a dual group of itself.
 
 * `TauCeti.GeneralLinear.dualRootModel_characterEquiv_apply`: the dual realization takes a
   cocharacter `y : ℤ^{n+1}` of the diagonal torus to the character with the same coordinates.
+* `TauCeti.GeneralLinear.pointsMulEquiv_rootModel_cocharacterPoints`: the cocharacter with
+  coordinates `y` is `u ↦ diag(u ^ y₀, …, u ^ yₙ)`.
+* `TauCeti.GeneralLinear.pointsMulEquiv_rootModel_cocharacterPoints_twoWeylVector`: the cocharacter
+  `2ρ^∨` is `u ↦ diag(u ^ n, u ^ (n - 2), …, u ^ (-n))`.
 
 ## References
 
@@ -42,6 +48,8 @@ realize the dual based root datum as well: `GL_{n+1}` is a dual group of itself.
 public section
 
 noncomputable section
+
+open RootPairing WithConv
 
 namespace TauCeti.GeneralLinear
 
@@ -98,5 +106,57 @@ theorem dualRootModel_characterEquiv_symm_apply (f : ULift.{u} (Fin (n + 1)) →
     (dualRootModel R n).characterEquiv.symm f = ⇑f := by
   rw [← dualRootModel_characterEquiv_apply R n ((dualRootModel R n).characterEquiv.symm f),
     LinearEquiv.apply_symm_apply]
+
+/-! ### Points of the torus and its cocharacters -/
+
+/-- The point of the diagonal torus of `GL_{n+1}` with character `t` is the diagonal matrix whose
+entries are the values of `t` at the coordinate characters. -/
+theorem pointsMulEquiv_rootModel_torusPoints {A : Type*} [CommRing A] [Algebra R A]
+    (t : Multiplicative (ULift.{u} (Fin (n + 1)) →₀ ℤ) →* Aˣ) :
+    pointsMulEquiv (n + 1) ((rootModel R n).torusPoints t) =
+      Matrix.GeneralLinearGroup.diagonal fun i ↦ t (.ofAdd (.single ⟨i⟩ 1)) := by
+  have h := mapPointsFunctor_diagonalTorusCoordinateMap_app (N := n + 1) (CommAlgCat.of R A)
+    ((rootModel R n).torusPointsMulEquiv t)
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
+  have h' : (rootModel R n).torusPoints t =
+      diagonalTorusPoints ((rootModel R n).torusPointsMulEquiv t) := by
+    have hc : (standardPinning R n).torus.coordinateMap =
+        diagonalTorusCoordinateMap (R := R) (N := n + 1) := by
+      rw [standardPinning_torus, splitMaximalTorus_coordinateMap]
+    rw [← h]
+    ext f
+    rw [SplitMaximalTorus.RootModel.torusPoints_apply, hc, ofConv_toConv, AlgHom.comp_apply,
+      BialgHom.coe_toAlgHom]
+  rw [h', pointsMulEquiv_diagonalTorusPoints]
+  refine congrArg _ (funext fun i ↦ ?_)
+  rw [diagonalTorusCoordinates_apply, SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv,
+    freeAbelianCharEquiv_apply,
+    SplitMaximalTorus.RootModel.pointsMulEquiv_torusPointsMulEquiv, rootModel_characterEquiv,
+    LinearEquiv.refl_symm, LinearEquiv.refl_apply]
+
+/-- The cocharacter of the diagonal torus of `GL_{n+1}` with coordinates `y` is
+`u ↦ diag(u ^ y₀, …, u ^ yₙ)`. -/
+theorem pointsMulEquiv_rootModel_cocharacterPoints {A : Type*} [CommRing A] [Algebra R A]
+    (y : ULift.{u} (Fin (n + 1)) → ℤ) (u : Aˣ) :
+    pointsMulEquiv (n + 1) ((rootModel R n).cocharacterPoints y u) =
+      Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ y ⟨i⟩ := by
+  rw [SplitMaximalTorus.RootModel.cocharacterPoints_apply, pointsMulEquiv_rootModel_torusPoints]
+  refine congrArg _ (funext fun i ↦ ?_)
+  rw [RootPairing.cocharacterHom_apply, diagonalRootDatum_toLinearMap]
+  simp
+
+/-- **The cocharacter `2ρ^∨` of `GL_{n+1}`** is `u ↦ diag(u ^ n, u ^ (n - 2), …, u ^ (-n))`. For
+`n = 1` it is `u ↦ diag(u, u⁻¹)`, so it takes values in `SL₂` and acts on the standard
+representation with the eigenvalues `u` and `u⁻¹`. -/
+theorem pointsMulEquiv_rootModel_cocharacterPoints_twoWeylVector {A : Type*} [CommRing A]
+    [Algebra R A] (u : Aˣ) :
+    pointsMulEquiv (n + 1) ((rootModel R n).cocharacterPoints
+        (twoWeylVector (diagonalRootDatum.{u} (n + 1)).flip
+          (diagonalRootBase.{u} n).flip) u) =
+      Matrix.GeneralLinearGroup.diagonal fun i : Fin (n + 1) ↦ u ^ (n - 2 * (i : ℕ) : ℤ) := by
+  rw [pointsMulEquiv_rootModel_cocharacterPoints,
+    ← RootPairing.cocharEquiv_twoWeylCocharacter (diagonalRootBase.{u} n)
+      (diagonalRootDatum_toLinearMap _)]
+  simp only [cocharEquiv_twoWeylCocharacter_diagonalRootBase_apply]
 
 end TauCeti.GeneralLinear
