@@ -117,17 +117,8 @@ theorem conj_mem_absoluteWeylGroup (σ : Field.absoluteGaloisGroup k)
     (hw : w ∈ T.absoluteWeylGroup hT) :
     MulDistribMulAction.toMulAut _ _ σ * w * (MulDistribMulAction.toMulAut _ _ σ)⁻¹ ∈
       T.absoluteWeylGroup hT := by
-  -- On characters, `σ` acts as the underlying automorphism of the algebraic closure.
-  have hσ : MulDistribMulAction.toMulAut (Field.absoluteGaloisGroup k)
-      (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)) σ =
-        MulDistribMulAction.toMulAut (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) _
-          (Field.absoluteGaloisGroup.toAlgEquiv σ) := by
-    ext1 χ
-    rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulAut_apply,
-      MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
-      ← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, MulEquiv.symm_apply_apply]
   rw [absoluteWeylGroup_def] at hw ⊢
-  rw [hσ]
+  rw [CommHopfAlgCat.toMulAut_absoluteGaloisGroup]
   exact BialgHom.conj_toMulAut_mem_weylGroup _ (CommHopfAlgCat.mkQuotient_surjective _ _) _ hw
 
 /-- A torus in a commutative group has no absolute roots. -/
