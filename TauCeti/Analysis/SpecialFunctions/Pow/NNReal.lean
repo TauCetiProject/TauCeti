@@ -263,6 +263,10 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `y^t` and `2^{tk}` are each at most `2^{|t|}` times the other, for every real `t`.
 * `ENNReal.natCast_div_le_add_mul_div_of_pow_le_rpow`: for a finite base `b > 1`,
   `b ^ m ≤ b ^ (d * (n + k))` implies `m / n ≤ d + d * k / n`.
+* `ENNReal.coe_inv_pow_inv_rpow`: for nonzero `x : ℝ≥0`, `((x⁻¹ ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ y` equals
+  `(x : ℝ≥0∞) ^ (y * m)`.
+* `NNReal.mul_inv_pow_add_lt_inv_pow_iff`: for `0 < b`, `c * b⁻¹ ^ (n + k) < b⁻¹ ^ n` holds if
+  and only if `c < b ^ k`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -1159,6 +1163,12 @@ theorem natCast_div_le_add_mul_div_of_pow_le_rpow {b : ℝ≥0∞} (hb₁ : 1 < 
     _ = (d : ℝ≥0∞) * n / n + (d : ℝ≥0∞) * k / n := ENNReal.add_div
     _ ≤ (d : ℝ≥0∞) + (d : ℝ≥0∞) * k / n := by gcongr; exact ENNReal.div_le_of_le_mul le_rfl
 
+/-- For a nonzero `x : ℝ≥0`, natural `m`, and real exponent `y`,
+`(((x⁻¹ ^ m : ℝ≥0) : ℝ≥0∞))⁻¹ ^ y = (x : ℝ≥0∞) ^ (y * m)`. -/
+theorem coe_inv_pow_inv_rpow {x : ℝ≥0} (hx : x ≠ 0) (m : ℕ) (y : ℝ) :
+    (((x⁻¹ ^ m : ℝ≥0) : ℝ≥0∞))⁻¹ ^ y = (x : ℝ≥0∞) ^ (y * m) := by
+  rw [coe_pow, coe_inv hx, ENNReal.inv_pow, inv_inv, ← rpow_natCast, ← rpow_mul, mul_comm]
+
 end ENNReal
 
 namespace NNReal
@@ -1170,6 +1180,13 @@ theorem rpow_le_rpow_iff_of_one_lt {b : ℝ≥0} (hb : 1 < b) {x y : ℝ} :
   · contrapose!
     exact rpow_lt_rpow_of_exponent_lt hb
   · exact rpow_le_rpow_of_exponent_le hb.le
+
+/-- For `0 < b`, `c * b⁻¹ ^ (n + k) < b⁻¹ ^ n` holds if and only if `c < b ^ k`. -/
+theorem mul_inv_pow_add_lt_inv_pow_iff {b c : ℝ≥0} (hb : 0 < b) (n k : ℕ) :
+    c * b⁻¹ ^ (n + k) < b⁻¹ ^ n ↔ c < b ^ k := by
+  rw [pow_add, ← mul_assoc, mul_comm c, mul_assoc,
+    mul_lt_iff_lt_one_right (pow_pos (inv_pos.2 hb) n), inv_pow,
+    mul_inv_lt_iff₀ (pow_pos hb k), one_mul]
 
 /-- **Reciprocal radius interval dictionary.** For a base `c > 1`, the interval
 `c ^ (-α/a) ≤ c ^ (-r) ≤ c ^ (-α/b)` is equivalent to `a ≤ α / r ≤ b` when

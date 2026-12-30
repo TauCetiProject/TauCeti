@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Real.OfDigits
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 
-import Mathlib.Order.Interval.Set.Fin
 import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Analysis.Real.OfDigits
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecificLimits.ENNReal
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Data.Fin.Extend
 import TauCeti.Data.Finset.Update
 import TauCeti.Topology.Instances.ENNReal
@@ -67,23 +67,6 @@ namespace TauCeti
 
 /-! ### Covering-number bounds -/
 
-/-- The number of length-`n` base-`b` prefixes supported on `S` is `b ^ #(S ∩ Iio n)`. -/
-private theorem encard_prefixSupport {b : ℕ} (hb : 0 < b) (S : Set ℕ) (n : ℕ) :
-    ({p : Fin n → Fin b | ∀ i : Fin n, (i : ℕ) ∉ S → (p i : ℕ) = 0}).encard =
-      (b ^ (S ∩ Iio n).ncard : ℕ) := by
-  classical
-  let s : Finset (Fin n) := (Fin.val ⁻¹' S : Set (Fin n)).toFinset
-  have hset : {p : Fin n → Fin b | ∀ i : Fin n, (i : ℕ) ∉ S → (p i : ℕ) = 0} =
-      {p : Fin n → Fin b | ∀ i ∉ s, p i = ⟨0, hb⟩} := by
-    ext p
-    simp [s, Fin.ext_iff]
-  have hcard : s.card = (S ∩ Iio n).ncard := by
-    rw [← Set.ncard_coe_finset, Set.coe_toFinset,
-      ← Set.ncard_image_of_injective _ Fin.val_injective,
-      Set.image_preimage_eq_inter_range, Fin.range_val]
-  rw [hset, s.encard_setOf_forall_notMem_eq (fun _ : Fin n ↦ (⟨0, hb⟩ : Fin b))]
-  simp [hcard]
-
 /-- At scale `b ^ (-n)`, the set of reals with base-`b` digits supported on `S` is covered by at
 most `b ^ #(S ∩ Iio n)` points. -/
 theorem _root_.Nat.coveringNumber_ofDigits_support_le (b : ℕ) (S : Set ℕ) (n : ℕ) :
@@ -95,23 +78,20 @@ theorem _root_.Nat.coveringNumber_ofDigits_support_le (b : ℕ) (S : Set ℕ) (n
       ext a
       exact ⟨fun _ ↦ (a 0).elim0, False.elim⟩
     simp [hemp]
-  let P : Set (Fin n → Fin b) := {p | ∀ i : Fin n, (i : ℕ) ∉ S → (p i : ℕ) = 0}
+  let P : Set (Fin n → Fin b) := {p | ∀ i : Fin n, (i : ℕ) ∉ S → p i = ⟨0, hb⟩}
   let t : (Fin n → Fin b) → Set ℝ := fun p ↦
     Real.ofDigits '' {a : ℕ → Fin b | ∀ i : Fin n, a i = p i}
   have hcov : Real.ofDigits '' {a : ℕ → Fin b | ∀ k, k ∉ S → (a k : ℕ) = 0} ⊆
       ⋃ p ∈ P, t p := by
     rintro _ ⟨a, ha, rfl⟩
-    refine mem_iUnion₂.2 ⟨fun i ↦ a i, fun i hi ↦ ha i hi, ⟨a, fun _ ↦ rfl, rfl⟩⟩
+    refine mem_iUnion₂.2 ⟨fun i ↦ a i, fun i hi ↦ Fin.ext (ha i hi), ⟨a, fun _ ↦ rfl, rfl⟩⟩
   have hdiam : ∀ p ∈ P, ediam (t p) ≤ ((b : ℝ≥0)⁻¹ ^ n : ℝ≥0) := fun p _ ↦
     ediam_le fun _ ⟨a, ha, hax⟩ _ ⟨a', ha', ha'y⟩ ↦ by
-      rw [← hax, ← ha'y, edist_dist, Real.dist_eq]
-      have hle : |Real.ofDigits a - Real.ofDigits a'| ≤ ((b : ℝ) ^ n)⁻¹ :=
-        Real.abs_ofDigits_sub_ofDigits_le fun i hi ↦ (ha ⟨i, hi⟩).trans (ha' ⟨i, hi⟩).symm
-      exact (ENNReal.ofReal_le_ofReal hle).trans_eq (by
-        rw [← inv_pow, ← NNReal.coe_natCast b, ← NNReal.coe_inv, ← NNReal.coe_pow,
-          ENNReal.ofReal_coe_nnreal])
-  exact (coveringNumber_le_encard_of_subset_biUnion hcov hdiam).trans_eq
-    (encard_prefixSupport hb S n)
+      rw [← hax, ← ha'y, edist_dist, Real.dist_eq, ENNReal.ofReal_le_coe,
+        NNReal.coe_pow, NNReal.coe_inv, NNReal.coe_natCast, inv_pow]
+      exact Real.abs_ofDigits_sub_ofDigits_le fun i hi ↦ (ha ⟨i, hi⟩).trans (ha' ⟨i, hi⟩).symm
+  exact (coveringNumber_le_encard_of_subset_biUnion hcov hdiam).trans_eq <| by
+    simpa [P] using S.encard_setOf_fin_forall_notMem_eq n (fun _ ↦ (⟨0, hb⟩ : Fin b))
 
 /-- Whenever `2 * ε < b ^ (-n)`, the covering number at scale `ε` of the set of reals with
 base-`b` digits supported on `S` is at least `b ^ #(S ∩ Iio n)`. -/
@@ -119,7 +99,7 @@ theorem pow_ncard_le_coveringNumber_ofDigits_support {b : ℕ} (hb : 0 < b) (S :
     {ε : ℝ≥0} (hε : 2 * ε < (b : ℝ≥0)⁻¹ ^ n) :
     ((b ^ (S ∩ Iio n).ncard : ℕ) : ℕ∞) ≤
       coveringNumber ε (Real.ofDigits '' {a : ℕ → Fin b | ∀ k, k ∉ S → (a k : ℕ) = 0}) := by
-  let P : Set (Fin n → Fin b) := {p | ∀ i : Fin n, (i : ℕ) ∉ S → (p i : ℕ) = 0}
+  let P : Set (Fin n → Fin b) := {p | ∀ i : Fin n, (i : ℕ) ∉ S → p i = ⟨0, hb⟩}
   let g0 : ℕ → Fin b := fun _ ↦ ⟨0, hb⟩
   let ext0 : (Fin n → Fin b) → (ℕ → Fin b) := fun p ↦ Function.extend Fin.val p g0
   have hext_term : ∀ p i, i ≥ n → (ext0 p i : ℕ) = 0 := fun p i hi ↦ by
@@ -130,50 +110,29 @@ theorem pow_ncard_le_coveringNumber_ofDigits_support {b : ℕ} (hb : 0 < b) (S :
     refine ⟨ext0 p, fun k hk ↦ ?_, rfl⟩
     by_cases hkn : k < n
     · have : ext0 p k = p ⟨k, hkn⟩ := Fin.val_injective.extend_apply p g0 ⟨k, hkn⟩
-      simpa [this] using hp ⟨k, hkn⟩ hk
+      simpa [this] using congrArg Fin.val (hp ⟨k, hkn⟩ hk)
     · exact hext_term p k (not_lt.1 hkn)
   have hpair : P.Pairwise fun p p' ↦
       ((2 * ε : ℝ≥0) : ℝ≥0∞) < edist (Real.ofDigits (ext0 p)) (Real.ofDigits (ext0 p')) := by
     intro p _ p' _ hpne
     have hne : ext0 p ≠ ext0 p' := (Function.extend_injective Fin.val_injective g0).ne hpne
-    have hdist : ((b : ℝ) ^ n)⁻¹ ≤ dist (Real.ofDigits (ext0 p)) (Real.ofDigits (ext0 p')) := by
-      rw [Real.dist_eq]
-      exact Real.inv_pow_le_abs_ofDigits_sub (hext_term p) (hext_term p') hne
-    rw [edist_dist]
-    calc ((2 * ε : ℝ≥0) : ℝ≥0∞) < (((b : ℝ≥0)⁻¹ ^ n : ℝ≥0) : ℝ≥0∞) := ENNReal.coe_lt_coe.2 hε
-      _ = ENNReal.ofReal (((b : ℝ) ^ n)⁻¹) := by
-          rw [← inv_pow, ← NNReal.coe_natCast b, ← NNReal.coe_inv, ← NNReal.coe_pow,
-            ENNReal.ofReal_coe_nnreal]
-      _ ≤ ENNReal.ofReal (dist (Real.ofDigits (ext0 p)) (Real.ofDigits (ext0 p'))) :=
-          ENNReal.ofReal_le_ofReal hdist
+    rw [edist_dist, ENNReal.coe_lt_ofReal, Real.dist_eq]
+    refine (NNReal.coe_lt_coe.2 hε).trans_le ?_
+    rw [NNReal.coe_pow, NNReal.coe_inv, NNReal.coe_natCast, inv_pow]
+    exact Real.inv_pow_le_abs_ofDigits_sub (hext_term p) (hext_term p') hne
   have hsep : IsSeparated (2 * ε : ℝ≥0) ((fun p ↦ Real.ofDigits (ext0 p)) '' P) := hpair.image
   have hinj : InjOn (fun p ↦ Real.ofDigits (ext0 p)) P :=
     Set.injOn_iff_pairwise_ne.2 fun p hp p' hp' hne ↦
       edist_pos.1 ((zero_le (a := ((2 * ε : ℝ≥0) : ℝ≥0∞))).trans_lt (hpair hp hp' hne))
-  calc ((b ^ (S ∩ Iio n).ncard : ℕ) : ℕ∞) = P.encard := (encard_prefixSupport hb S n).symm
+  have hPcard : P.encard = (b ^ (S ∩ Iio n).ncard : ℕ) := by
+    simpa [P] using S.encard_setOf_fin_forall_notMem_eq n (fun _ ↦ (⟨0, hb⟩ : Fin b))
+  calc ((b ^ (S ∩ Iio n).ncard : ℕ) : ℕ∞) = P.encard := hPcard.symm
     _ = ((fun p ↦ Real.ofDigits (ext0 p)) '' P).encard := (hinj.encard_image).symm
     _ ≤ packingNumber (2 * ε) _ := hsep.encard_le_packingNumber hsub
     _ ≤ externalCoveringNumber ε _ := packingNumber_two_mul_le_externalCoveringNumber ε _
     _ ≤ coveringNumber ε _ := externalCoveringNumber_le_coveringNumber ε _
 
 /-! ### Box-counting dimensions via upper and lower natural density -/
-
-private theorem inv_pow_inv_rpow_eq {b : ℕ} (hb : b ≠ 0) (m : ℕ) (d : ℝ≥0) :
-    (((b : ℝ≥0)⁻¹ ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) = (b : ℝ≥0∞) ^ ((d : ℝ) * m) := by
-  have hb0 : (b : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 hb
-  rw [ENNReal.coe_pow, ENNReal.coe_inv hb0, ENNReal.coe_natCast,
-    ENNReal.inv_pow, inv_inv, mul_comm, ENNReal.rpow_mul, ENNReal.rpow_natCast]
-
-private theorem two_mul_inv_pow_add_two_lt {b : ℕ} (hb : 1 < b) (n : ℕ) :
-    2 * (b : ℝ≥0)⁻¹ ^ (n + 2) < (b : ℝ≥0)⁻¹ ^ n := by
-  have hpos : (0 : ℝ≥0) < (b : ℝ≥0)⁻¹ := inv_pos.2 (Nat.cast_pos.2 (zero_lt_one.trans hb))
-  have hb2 : (2 : ℝ≥0) < (b : ℝ≥0) ^ 2 := by
-    have : 2 < b ^ 2 := by nlinarith
-    exact_mod_cast this
-  rw [pow_add, ← mul_assoc, mul_comm 2, mul_assoc]
-  refine mul_lt_of_lt_one_right (pow_pos hpos n) ?_
-  rw [inv_pow]
-  exact (mul_inv_lt_iff₀ (pow_pos (Nat.cast_pos.2 (zero_lt_one.trans hb)) 2)).2 (by simpa using hb2)
 
 /-- A density bound `#(S ∩ Iio n) / n ≤ d` turns into a covering-number bound at scale
 `b ^ (-n)`. -/
@@ -182,7 +141,7 @@ private theorem coveringNumber_ofDigits_support_le_inv_rpow {b : ℕ} (hb : 1 < 
     (coveringNumber ((b : ℝ≥0)⁻¹ ^ n)
         (Real.ofDigits '' {a : ℕ → Fin b | ∀ k, k ∉ S → (a k : ℕ) = 0}) : ℝ≥0∞) ≤
       (((b : ℝ≥0)⁻¹ ^ n : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
-  have hb0 : b ≠ 0 := by omega
+  have hb0 : (b : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hb1 : (1 : ℝ≥0∞) ≤ b := by exact_mod_cast hb.le
   have hle : ((S ∩ Iio n).ncard : ℝ) ≤ (d : ℝ) * n := by
     have : ((S ∩ Iio n).ncard : ℝ≥0∞) ≤ (d : ℝ≥0∞) * n :=
@@ -195,7 +154,8 @@ private theorem coveringNumber_ofDigits_support_le_inv_rpow {b : ℕ} (hb : 1 < 
         ENat.toENNReal_le.2 (Nat.coveringNumber_ofDigits_support_le b S n)
     _ = (b : ℝ≥0∞) ^ ((S ∩ Iio n).ncard : ℝ) := by norm_cast
     _ ≤ (b : ℝ≥0∞) ^ ((d : ℝ) * n) := ENNReal.rpow_le_rpow_of_exponent_le hb1 hle
-    _ = (((b : ℝ≥0)⁻¹ ^ n : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := (inv_pow_inv_rpow_eq hb0 n d).symm
+    _ = (((b : ℝ≥0)⁻¹ ^ n : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
+        simpa [ENNReal.coe_natCast] using (ENNReal.coe_inv_pow_inv_rpow hb0 n (d : ℝ)).symm
 
 /-- A covering-number bound at radius `ε` with `b ^ (-(n + k)) ≤ ε` and `2 * ε < b ^ (-n)` yields
 the shifted density bound `#(S ∩ Iio n) / n ≤ d + d * k / n`. -/
@@ -206,7 +166,7 @@ private theorem ncard_inter_Iio_div_le_of_coveringNumber_le {b : ℕ} (hb : 1 < 
         (Real.ofDigits '' {a : ℕ → Fin b | ∀ k, k ∉ S → (a k : ℕ) = 0}) : ℝ≥0∞) ≤
       (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
     ((S ∩ Iio n).ncard : ℝ≥0∞) / n ≤ (d : ℝ≥0∞) + (d : ℝ≥0∞) * k / n := by
-  have hb0 : b ≠ 0 := by omega
+  have hb0 : (b : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hb1 : (1 : ℝ≥0∞) < b := by exact_mod_cast hb
   have hpow : (b : ℝ≥0∞) ^ (S ∩ Iio n).ncard ≤ (b : ℝ≥0∞) ^ ((d : ℝ) * (n + k)) := by
     calc (b : ℝ≥0∞) ^ (S ∩ Iio n).ncard
@@ -217,7 +177,8 @@ private theorem ncard_inter_Iio_div_le_of_coveringNumber_le {b : ℕ} (hb : 1 < 
       _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hcov
       _ ≤ (((b : ℝ≥0)⁻¹ ^ (n + k) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by gcongr
       _ = (b : ℝ≥0∞) ^ ((d : ℝ) * (n + k)) := by
-          simpa [Nat.cast_add] using inv_pow_inv_rpow_eq hb0 (n + k) d
+          simpa [ENNReal.coe_natCast, Nat.cast_add] using
+            ENNReal.coe_inv_pow_inv_rpow hb0 (n + k) (d : ℝ)
   exact ENNReal.natCast_div_le_add_mul_div_of_pow_le_rpow hb1 (ENNReal.natCast_ne_top b) hpow
 
 /-- The upper box-counting dimension of the set of real numbers in `[0, 1]` whose base-`b` digits
@@ -227,32 +188,28 @@ theorem upperBoxDim_ofDigits_support {b : ℕ} (hb : 1 < b) (S : Set ℕ) :
       limsup (fun n : ℕ ↦ ((S ∩ Iio n).ncard : ℝ≥0∞) / n) atTop := by
   set A := Real.ofDigits '' {a : ℕ → Fin b | ∀ k, k ∉ S → (a k : ℕ) = 0}
   set ρ : ℕ → ℝ≥0∞ := fun n ↦ ((S ∩ Iio n).ncard : ℝ≥0∞) / n
-  have hpos : (0 : ℝ≥0) < (b : ℝ≥0)⁻¹ := inv_pos.2 (Nat.cast_pos.2 (zero_lt_one.trans hb))
+  have hbpos : (0 : ℝ≥0) < b := Nat.cast_pos.2 (zero_lt_one.trans hb)
+  have hpos : (0 : ℝ≥0) < (b : ℝ≥0)⁻¹ := inv_pos.2 hbpos
   have hlt1 : (b : ℝ≥0)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 hb)
+  have hb2 : (2 : ℝ≥0) < (b : ℝ≥0) ^ 2 := by exact_mod_cast (by nlinarith : 2 < b ^ 2)
   refine le_antisymm ?_ ?_
-  · refine le_of_not_gt fun hlt ↦ ?_
-    obtain ⟨d, hdlim, hdA⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hlt
-    have hAd : upperBoxDim A ≤ d := by
-      refine upperBoxDim_le_of_eventually_geometric_le_mul (c := 1) (r := (b : ℝ≥0)⁻¹)
-        one_pos hpos hlt1 ENNReal.one_ne_top ?_
-      filter_upwards [eventually_lt_of_limsup_lt hdlim] with n hn
-      simpa using coveringNumber_ofDigits_support_le_inv_rpow hb S hn.le
-    exact (hdA.trans_le hAd).false
-  · refine le_of_not_gt fun hlt ↦ ?_
-    obtain ⟨d, hAd, hdlim⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hlt
+  · refine ENNReal.le_of_forall_nnreal_gt fun d hd ↦ ?_
+    refine upperBoxDim_le_of_eventually_geometric_le_mul (c := 1) (r := (b : ℝ≥0)⁻¹)
+      one_pos hpos hlt1 ENNReal.one_ne_top ?_
+    filter_upwards [eventually_lt_of_limsup_lt hd] with n hn
+    simpa using coveringNumber_ofDigits_support_le_inv_rpow hb S hn.le
+  · refine ENNReal.le_of_forall_nnreal_gt fun d hd ↦ ?_
     have hev := ((tendsto_pow_atTop_nhdsWithin_zero_of_lt_one hpos hlt1).comp
-      (tendsto_add_atTop_nat 2)).eventually (eventually_coveringNumber_le_of_upperBoxDim_lt hAd)
+      (tendsto_add_atTop_nat 2)).eventually (eventually_coveringNumber_le_of_upperBoxDim_lt hd)
     have hbound : ∀ᶠ n in atTop, ρ n ≤ (d : ℝ≥0∞) + (d : ℝ≥0∞) * (2 : ℕ) / n := by
       filter_upwards [hev] with n hn
       exact ncard_inter_Iio_div_le_of_coveringNumber_le hb S
-        (two_mul_inv_pow_add_two_lt hb n) le_rfl hn
+        ((NNReal.mul_inv_pow_add_lt_inv_pow_iff hbpos n 2).2 hb2) le_rfl hn
     have hlim : Tendsto (fun n : ℕ ↦ (d : ℝ≥0∞) + (d : ℝ≥0∞) * (2 : ℕ) / n) atTop (𝓝 d) := by
       have hfin : (d : ℝ≥0∞) * (2 : ℕ) ≠ ∞ :=
         ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.natCast_ne_top 2)
       simpa using tendsto_const_nhds.add (ENNReal.tendsto_const_div_atTop_nhds_zero_nat hfin)
-    have hle : limsup ρ atTop ≤ (d : ℝ≥0∞) :=
-      (limsup_le_limsup hbound).trans_eq hlim.limsup_eq
-    exact (hdlim.trans_le hle).false
+    exact (limsup_le_limsup hbound).trans_eq hlim.limsup_eq
 
 /-- A covering-number bound at a sufficiently small radius `ε` gives an upper bound on the
 density `#(S ∩ Iio m) / m` at a large index `m`. -/
@@ -264,8 +221,10 @@ private theorem exists_ge_ncard_inter_Iio_div_lt_of_le {b : ℕ} (hb : 1 < b) (S
         (Real.ofDigits '' {a : ℕ → Fin b | ∀ k, k ∉ S → (a k : ℕ) = 0}) : ℝ≥0∞) ≤
       (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)) :
     ∃ m ≥ M, ((S ∩ Iio m).ncard : ℝ≥0∞) / m < D := by
-  have hbpos : (0 : ℝ≥0) < (b : ℝ≥0)⁻¹ := inv_pos.2 (Nat.cast_pos.2 (zero_lt_one.trans hb))
+  have hbpos0 : (0 : ℝ≥0) < b := Nat.cast_pos.2 (zero_lt_one.trans hb)
+  have hbpos : (0 : ℝ≥0) < (b : ℝ≥0)⁻¹ := inv_pos.2 hbpos0
   have hb1lt : (b : ℝ≥0)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 hb)
+  have hb2 : (2 : ℝ≥0) < (b : ℝ≥0) ^ 2 := by exact_mod_cast (by nlinarith : 2 < b ^ 2)
   obtain ⟨k, hk1, hk2⟩ := exists_nat_pow_near_of_lt_one (x := ε) hε0
     (hεhi.le.trans (pow_le_one₀ hbpos.le hb1lt.le)) hbpos hb1lt
   have hk1' : (b : ℝ≥0)⁻¹ ^ (k + 1) < ε := by exact_mod_cast hk1
@@ -277,7 +236,7 @@ private theorem exists_ge_ncard_inter_Iio_div_lt_of_le {b : ℕ} (hb : 1 < b) (S
   have hkj : k = j + 2 := by omega
   have h2ε : 2 * ε < (b : ℝ≥0)⁻¹ ^ j := by
     calc 2 * ε ≤ 2 * (b : ℝ≥0)⁻¹ ^ (j + 2) := by rw [← hkj]; gcongr
-      _ < (b : ℝ≥0)⁻¹ ^ j := two_mul_inv_pow_add_two_lt hb j
+      _ < (b : ℝ≥0)⁻¹ ^ j := (NNReal.mul_inv_pow_add_lt_inv_pow_iff hbpos0 j 2).2 hb2
   have hεlo : (b : ℝ≥0)⁻¹ ^ (j + 3) ≤ ε := by
     rw [show j + 3 = k + 1 by omega]
     exact hk1'.le
@@ -301,26 +260,23 @@ theorem lowerBoxDim_ofDigits_support {b : ℕ} (hb : 1 < b) (S : Set ℕ) :
           (((b : ℝ≥0)⁻¹ ^ n : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) :=
       hfreq.mono fun n hn ↦ coveringNumber_ofDigits_support_le_inv_rpow hb S hn.le
     exact (tendsto_pow_atTop_nhdsWithin_zero_of_lt_one hbpos hb1lt).frequently hgood
-  · refine le_of_not_gt fun hlt ↦ ?_
-    obtain ⟨d, hAd, hdlim⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hlt
-    have hle : liminf ρ atTop ≤ (d : ℝ≥0∞) := by
-      refine (liminf_le_iff (by isBoundedDefault) (by isBoundedDefault)).2 fun D hD ↦ ?_
-      have hfreq := frequently_coveringNumber_le_of_lowerBoxDim_lt hAd
-      have hlim : Tendsto (fun n : ℕ ↦ (d : ℝ≥0∞) + (d : ℝ≥0∞) * (3 : ℕ) / n) atTop (𝓝 d) := by
-        have hfin : (d : ℝ≥0∞) * (3 : ℕ) ≠ ∞ :=
-          ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.natCast_ne_top 3)
-        simpa using tendsto_const_nhds.add (ENNReal.tendsto_const_div_atTop_nhds_zero_nat hfin)
-      obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (hlim.eventually_lt_const hD)
-      rw [frequently_atTop]
-      intro N
-      set M := max N N₀
-      have hmem : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, ε ∈ Ioo 0 ((b : ℝ≥0)⁻¹ ^ (M + 3)) :=
-        Ioo_mem_nhdsGT (pow_pos hbpos (M + 3))
-      obtain ⟨ε, hcov, hε0, hεhi⟩ := (hfreq.and_eventually hmem).exists
-      obtain ⟨j, hj, hρj⟩ := exists_ge_ncard_inter_Iio_div_lt_of_le hb S
-        (fun m hm ↦ hN₀ m (by omega)) hε0 hεhi hcov
-      exact ⟨j, by omega, hρj⟩
-    exact (hdlim.trans_le hle).false
+  · refine ENNReal.le_of_forall_nnreal_gt fun d hd ↦ ?_
+    refine (liminf_le_iff (by isBoundedDefault) (by isBoundedDefault)).2 fun D hD ↦ ?_
+    have hfreq := frequently_coveringNumber_le_of_lowerBoxDim_lt hd
+    have hlim : Tendsto (fun n : ℕ ↦ (d : ℝ≥0∞) + (d : ℝ≥0∞) * (3 : ℕ) / n) atTop (𝓝 d) := by
+      have hfin : (d : ℝ≥0∞) * (3 : ℕ) ≠ ∞ :=
+        ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.natCast_ne_top 3)
+      simpa using tendsto_const_nhds.add (ENNReal.tendsto_const_div_atTop_nhds_zero_nat hfin)
+    obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (hlim.eventually_lt_const hD)
+    rw [frequently_atTop]
+    intro N
+    set M := max N N₀
+    have hmem : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, ε ∈ Ioo 0 ((b : ℝ≥0)⁻¹ ^ (M + 3)) :=
+      Ioo_mem_nhdsGT (pow_pos hbpos (M + 3))
+    obtain ⟨ε, hcov, hε0, hεhi⟩ := (hfreq.and_eventually hmem).exists
+    obtain ⟨j, hj, hρj⟩ := exists_ge_ncard_inter_Iio_div_lt_of_le hb S
+      (fun m hm ↦ hN₀ m (by omega)) hε0 hεhi hcov
+    exact ⟨j, by omega, hρj⟩
 
 /-! ### The factorial-interval example -/
 

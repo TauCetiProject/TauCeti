@@ -31,6 +31,7 @@ point `0.(2s₀)(2s₁)…` (in base `3`).
   differing digits are at least two apart.
 * `Real.ofDigits_eq_sum_ofDigitsTerm`: a digit sequence vanishing from position `n` onward equals
   its `n`-th partial sum.
+* `Real.ofDigits_eq_add_tail`: first-digit decomposition of `Real.ofDigits`.
 * `Real.ofDigits_le_one_sub_inv_pow`: a digit sequence vanishing from position `n` onward has
   value at most `1 - b⁻ⁿ`.
 * `Real.inv_pow_le_abs_ofDigits_sub`: distinct digit sequences vanishing from position `n` onward
@@ -106,7 +107,7 @@ theorem ofDigits_eq_sum_ofDigitsTerm {a : ℕ → Fin b} {n : ℕ}
   rw [hzero, mul_zero, add_zero]
 
 /-- First-digit decomposition of `Real.ofDigits`. -/
-private theorem ofDigits_eq_add_tail (a : ℕ → Fin b) :
+theorem ofDigits_eq_add_tail (a : ℕ → Fin b) :
     ofDigits a = (a 0 : ℝ) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * ofDigits (fun i ↦ a (i + 1)) := by
   simpa [ofDigitsTerm] using ofDigits_eq_sum_add_ofDigits a 1
 
