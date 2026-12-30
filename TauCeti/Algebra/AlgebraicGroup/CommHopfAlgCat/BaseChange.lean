@@ -244,6 +244,13 @@ theorem baseChangeAction_id_apply (ρ : Θ →* Aut H) (θ : Θ) :
     baseChangeAction K (.id (Aut H)) (ρ θ) = baseChangeAction K ρ θ := by
   rw [← MonoidHom.comp_apply, ← baseChangeAction_comp, MonoidHom.id_comp]
 
+variable (K) in
+/-- An element that acts on `H` by an automorphism of finite order acts on the base change by an
+automorphism of finite order. -/
+theorem isOfFinOrder_baseChangeAction {ρ : Θ →* Aut H} {θ : Θ} (h : IsOfFinOrder (ρ θ)) :
+    IsOfFinOrder (baseChangeAction K ρ θ) :=
+  baseChangeAction_id_apply K ρ θ ▸ (baseChangeAction K (.id (Aut H))).isOfFinOrder h
+
 end Action
 
 /-- If a surjective coordinate map and its composite with a lift commute with base-change
@@ -488,6 +495,16 @@ noncomputable def baseChangePointsMulEquiv (H : _root_.CommHopfAlgCat.{v} k) :
   letI : Algebra k A := Algebra.compHom A (algebraMap k K)
   letI : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl
   (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := A)).symm
+
+/-- The bundled comparison of points is the inverse of the unbundled one,
+`AlgHom.baseChangePointsMulEquiv`. -/
+theorem algHomBaseChangePointsMulEquiv_symm_apply (H : _root_.CommHopfAlgCat.{v} k)
+    (f : HopfAlgebra.points (R := K) (H := baseChange (K := K) H) A) :
+    letI : Algebra k A := Algebra.compHom A (algebraMap k K)
+    letI : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl
+    (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := A)).symm f =
+      baseChangePointsMulEquiv (K := K) A H f :=
+  (rfl)
 
 /-- Applying the base-change points equivalence restricts a `K`-point along `h ↦ 1 ⊗ h`. -/
 @[simp]

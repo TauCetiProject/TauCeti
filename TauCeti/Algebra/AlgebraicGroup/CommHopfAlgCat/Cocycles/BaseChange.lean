@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.LocallyConstantCocycles
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
+import TauCeti.CategoryTheory.Subfunctor.Iso
 
 /-!
 # Base change of the functor of crossed cocycles
@@ -53,9 +54,7 @@ private theorem baseChangeCocycleEquiv_symm_apply_eq {A : CommAlgCat.{w'} K}
   let : Algebra k A := Algebra.compHom A (algebraMap k K)
   let : IsScalarTower k K A := .of_algebraMap_eq' rfl
   rw [baseChangeCocycleEquiv_symm_apply]
-  ext h
-  exact (AlgHom.baseChangePointsMulEquiv_symm_apply _ h).trans
-    (baseChangePointsMulEquiv_apply_apply A H (c γ) h).symm
+  exact algHomBaseChangePointsMulEquiv_symm_apply A H (c γ)
 
 /-- **Base change of the functor of crossed cocycles.** The crossed cocycles with values in the base
 change of an affine group to `K`, on `K`-algebras, are those with values in the group itself, on the
@@ -116,13 +115,13 @@ theorem cocycleFunctorBaseChangeIso_hom_app_smul {A : CommAlgCat.{w'} K}
     (hc : (cocycleFunctorBaseChangeIso K ρ).hom.app A c = c') :
     (cocycleFunctorBaseChangeIso K ρ).hom.app A (g • c) =
       baseChangePointsMulEquiv A H g • c' := by
-  have hc' (γ) : c' γ = baseChangePointsMulEquiv A H (c γ) :=
-    hc ▸ cocycleFunctorBaseChangeIso_hom_app_apply K ρ c γ
-  refine CrossedCocycle.ext (α := pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj
-    (algebraMap k K) A)) fun γ ↦ (cocycleFunctorBaseChangeIso_hom_app_apply K ρ (g • c) γ).trans ?_
-  rw [CrossedCocycle.smul_apply, CrossedCocycle.smul_apply, hc', map_mul, map_mul, map_inv,
-    pointsAction_apply, pointsAction_apply, ← baseChangePointsMulEquiv_mapDomain]
-  simp
+  let : Algebra k A := Algebra.compHom A (algebraMap k K)
+  let : IsScalarTower k K A := .of_algebraMap_eq' rfl
+  -- By definition, the component at `A` is the inverse of `baseChangeCocycleEquiv`.
+  refine (Equiv.symm_apply_eq (baseChangeCocycleEquiv K A ρ (.id Γ))).2 <|
+    .trans ?_ (baseChangeCocycleEquiv_smul ρ (.id Γ) (baseChangePointsMulEquiv A H g) c').symm
+  rw [← algHomBaseChangePointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
+  exact congrArg (g • ·) ((Equiv.symm_apply_eq (baseChangeCocycleEquiv K A ρ (.id Γ))).1 hc)
 
 variable [TopologicalSpace Γ]
 
@@ -132,20 +131,15 @@ noncomputable def locallyConstantCocyclesBaseChangeIso :
     (locallyConstantCocycles.{x, max x v, w, w'} (baseChangeAction K ρ)).toFunctor ≅
       _root_.CommAlgCat.restrictScalars (algebraMap k K) ⋙
         (locallyConstantCocycles ρ).toFunctor :=
-  NatIso.ofComponents
-    (fun A ↦ (((cocycleFunctorBaseChangeIso K ρ).app A).toEquiv.subtypeEquiv
-      fun (c : CrossedCocycle (pointsAction (baseChangeAction K ρ) A)) ↦ by
-        -- The values of the two cocycles correspond under a bijection of the groups of points.
-        have hc : _ = baseChangePointsMulEquiv A H ∘ c :=
-          funext (cocycleFunctorBaseChangeIso_hom_app_apply K ρ c)
-        refine mem_locallyConstantCocycles_iff.trans <| Iff.trans ?_
-          mem_locallyConstantCocycles_iff.symm
-        exact ⟨fun h ↦ hc ▸ h.comp (baseChangePointsMulEquiv A H), fun h ↦ .desc _ _ (hc ▸ h)
-          (baseChangePointsMulEquiv A H).injective⟩).toIso)
-    -- By definition, both functors act on morphisms, and the components act, through the underlying
-    -- crossed cocycles.
-    fun {A B} f ↦ ConcreteCategory.hom_ext _ _ fun c ↦ Subtype.ext <|
-      ConcreteCategory.congr_hom ((cocycleFunctorBaseChangeIso K ρ).hom.naturality f) c.val
+  Subfunctor.compIso (cocycleFunctorBaseChangeIso K ρ) _ _
+    fun A (c : CrossedCocycle (pointsAction (baseChangeAction K ρ) A)) ↦ by
+      -- The values of the two cocycles correspond under a bijection of the groups of points.
+      have hc : _ = baseChangePointsMulEquiv A H ∘ c :=
+        funext (cocycleFunctorBaseChangeIso_hom_app_apply K ρ c)
+      refine mem_locallyConstantCocycles_iff.trans <| Iff.trans ?_
+        mem_locallyConstantCocycles_iff.symm
+      exact ⟨fun h ↦ hc ▸ h.comp (baseChangePointsMulEquiv A H), fun h ↦ .desc _ _ (hc ▸ h)
+        (baseChangePointsMulEquiv A H).injective⟩
 
 /-- On underlying crossed cocycles, the comparison of the locally constant crossed cocycles is that
 of all crossed cocycles. -/
@@ -153,7 +147,7 @@ theorem coe_locallyConstantCocyclesBaseChangeIso_hom_app_apply {A : CommAlgCat.{
     (c : (locallyConstantCocycles (baseChangeAction K ρ)).toFunctor.obj A) :
     ((locallyConstantCocyclesBaseChangeIso K ρ).hom.app A c).val =
       (cocycleFunctorBaseChangeIso K ρ).hom.app A c.val :=
-  (rfl)
+  Subfunctor.compIso_hom_app_val _ _ _ _ A c
 
 /-- On underlying crossed cocycles, the inverse of the comparison of the locally constant crossed
 cocycles is that of all crossed cocycles. -/
@@ -162,6 +156,6 @@ theorem coe_locallyConstantCocyclesBaseChangeIso_inv_app_apply {A : CommAlgCat.{
       (locallyConstantCocycles ρ).toFunctor).obj A) :
     ((locallyConstantCocyclesBaseChangeIso K ρ).inv.app A c).val =
       (cocycleFunctorBaseChangeIso K ρ).inv.app A c.val :=
-  (rfl)
+  Subfunctor.compIso_inv_app_val _ _ _ _ A c
 
 end TauCeti.CommHopfAlgCat

@@ -25,8 +25,8 @@ points functor of `Y_k` over `k`.
 
 ## Main results
 
-* `TauCeti.CommAlgCat.exists_comp_pullback_map_eq_iff`: the points of the base change that factor
-  through the base change of a morphism.
+* `CategoryTheory.Over.Hom.exists_comp_pullback_map_eq_iff`: the points of the base change that
+  factor through the base change of a morphism.
 * `CategoryTheory.Over.Hom.isIso_pullback_map_of_bijective`: a morphism over `Spec R` that is
   bijective on points with values in `k`-algebras becomes an isomorphism after base change to `k`.
 -/
@@ -121,6 +121,14 @@ theorem algebraPointsFunctorBaseChangeIso_hom_app_comp {Y Z : Over (Spec (CommRi
     (NatTrans.congr_app ((algPointsFunctorIso R k).inv.naturality f) (op (op A))) y
   exact h
 
+end TauCeti.CommAlgCat
+
+namespace CategoryTheory.Over.Hom
+
+open TauCeti.CommAlgCat
+
+variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
+
 /-- A point of the base change of `Z` factors through the base change of a morphism `f : Y ⟶ Z`
 exactly when the corresponding point of `Z` factors through `f`. -/
 theorem exists_comp_pullback_map_eq_iff {Y Z : Over (Spec (CommRingCat.of R))} (f : Y ⟶ Z)
@@ -131,14 +139,6 @@ theorem exists_comp_pullback_map_eq_iff {Y Z : Over (Spec (CommRingCat.of R))} (
   refine (((algebraPointsFunctorBaseChangeIso k Y).app A).toEquiv.exists_congr fun g ↦ ?_)
   refine Iff.trans ?_ (Eq.congr_left (algebraPointsFunctorBaseChangeIso_hom_app_comp f g))
   exact ((algebraPointsFunctorBaseChangeIso k Z).app A).toEquiv.apply_eq_iff_eq.symm
-
-end TauCeti.CommAlgCat
-
-namespace CategoryTheory.Over.Hom
-
-open TauCeti.CommAlgCat
-
-variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
 
 /-- **Isomorphisms after base change are detected on `k`-algebras.** A morphism `f : X ⟶ Y` over
 `Spec R` that is bijective on points with values in every `k`-algebra becomes an isomorphism after

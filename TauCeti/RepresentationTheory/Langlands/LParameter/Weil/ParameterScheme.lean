@@ -39,11 +39,11 @@ isomorphism that is determined by its effect on L-parameters.
 Let `G` be of finite type and defined, together with the action of `W_K`, over a ring `k` without a
 topology in which `p` is invertible, for instance over `ℤ[1/p]`. Then the parameter scheme is
 defined over `k`. Let `R` be a `k`-algebra and a noetherian profinite ring, let the base change of
-`G` to `R` be a closed subgroup of `GLₙ`, let the action over `k` have open kernel and `φ` act by an
-automorphism of finite order, and let `W_K⁰` be defined by `φ` and `τ` as above. Then the base
-change to `R` of the parameter scheme represents the L-parameters with values in the base change of
-`G`. So one scheme over `ℤ[1/p]` gives the L-parameters over `ℤ_ℓ` for all `ℓ ≠ p`, if these
-conditions hold.
+`G` to `R` be a closed subgroup of `GLₙ`, let the action over `k` have open kernel and `φ` act on
+the base change by an automorphism of finite order, and let `W_K⁰` be defined by `φ` and `τ` as
+above. Then the base change to `R` of the parameter scheme represents the L-parameters with values in
+the base change of `G`. So one scheme over `ℤ[1/p]` gives the L-parameters over `ℤ_ℓ` for all
+`ℓ ≠ p`, if these conditions hold.
 
 ## Main definitions
 
@@ -312,14 +312,17 @@ variable {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K]
   {f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] baseChange (K := R) H}
   (hf : Function.Surjective f) (hp : IsUnit (ringChar 𝓀[K] : k))
   (hη : IsOpen ((ρ.comp (η : WeilGroup K →* Q)).ker : Set (WeilGroup K))) {φ : WeilGroup K}
-  (hφ : IsArithFrobeniusLift K (weilToAbsolute K φ)) (hηφ : IsOfFinOrder (ρ (η φ)))
+  (hφ : IsArithFrobeniusLift K (weilToAbsolute K φ))
+  (hηφ : IsOfFinOrder (baseChangeAction R ρ (η φ)))
   {τ : inertiaSubgroup K}
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
   (hΔ : Δ = Subgroup.closure {toTameQuotient K τ, toTameQuotient K (weilToAbsolute K φ)})
 
 /-- The L-parameters of `W_K` with values in the base change of `Spec H` to `R`, as locally constant
 crossed cocycles of `W_K⁰`. This is `TauCeti.LParameter.weilFunctorIso`, with the same conditions on
-`W_K⁰`, and with the conditions on the action and on `p` imposed over `k`. -/
+`W_K⁰`. The conditions on `p` and on the kernel of the action are those of the parameter scheme over
+`k`. The Frobenius lift `φ` only has to act on the base change with finite order. This follows from
+finite order of the action over `k`, by `TauCeti.CommHopfAlgCat.isOfFinOrder_baseChangeAction`. -/
 noncomputable def weilFunctorBaseChangeIso :
     functor (baseChangeAction R ρ) η ≅
       (locallyConstantCocycles.{u, max u v, w, w'} (baseChangeAction R ρ')).toFunctor :=
@@ -327,8 +330,7 @@ noncomputable def weilFunctorBaseChangeIso :
     (fun x ↦ by rw [← baseChangeAction_id_apply, hρ, baseChangeAction_id_apply]) hf
     (by simpa using hp.map (algebraMap k R))
     (baseChangeAction_comp R ρ (η : WeilGroup K →* Q) ▸ isOpen_ker_baseChangeAction R hη)
-    hφ (baseChangeAction_id_apply R ρ (η φ) ▸ (baseChangeAction R (.id (Aut H))).isOfFinOrder hηφ)
-    hτ hΔ
+    hφ hηφ hτ hΔ
 
 /-- The crossed cocycle of an L-parameter of `W_K` with values in the base change is its restriction
 to `W_K⁰`. Not a `simp` lemma, for the same reason as `weilFunctorIso_hom_app_apply`. -/
@@ -372,20 +374,23 @@ variable {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
   {f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] baseChange (K := R) H}
   (hf : Function.Surjective f) (hp : IsUnit (ringChar 𝓀[K] : k))
   (hη : IsOpen ((ρ.comp (η : WeilGroup K →* Q)).ker : Set (WeilGroup K))) {φ : WeilGroup K}
-  (hφ : IsArithFrobeniusLift K (weilToAbsolute K φ)) (hηφ : IsOfFinOrder (ρ (η φ)))
+  (hφ : IsArithFrobeniusLift K (weilToAbsolute K φ))
+  (hηφ : IsOfFinOrder (baseChangeAction R ρ (η φ)))
   {τ : inertiaSubgroup K}
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
   (hΔ : Δ = Subgroup.closure {toTameQuotient K τ, toTameQuotient K (weilToAbsolute K φ)})
 
 /-- **The base change of the parameter scheme represents the L-parameters of the Weil group.** Let
 `W_K` act on an affine group `Spec H` of finite type over a ring `k` without a topology in which `p`
-is invertible, with open kernel and such that an arithmetic Frobenius lift `φ` acts by an
-automorphism of finite order. Let `W_K⁰` be defined by the subgroup of the tame quotient generated
-by the classes of `φ` and of a topological generator `τ` of tame inertia. Let the noetherian
-profinite ring `R` be a `k`-algebra, for instance `k = ℤ[1/p]` and `R = ℤ_ℓ` with `ℓ ≠ p`, and let
-the base change of `Spec H` to `R` be a closed subgroup of `GLₙ`, by the surjection `f`. The points
-of the base change to `R` of the parameter scheme over `k`, with values in an `R`-algebra `A`, are
-the L-parameters of `W_K` with values in the `A`-points of `Spec H`, naturally in `A`. -/
+is invertible, with open kernel. Let the noetherian profinite ring `R` be a `k`-algebra, for
+instance `k = ℤ[1/p]` and `R = ℤ_ℓ` with `ℓ ≠ p`, and let the base change of `Spec H` to `R` be a
+closed subgroup of `GLₙ`, by the surjection `f`. Let `φ` be an arithmetic Frobenius lift that acts
+on this base change by an automorphism of finite order, for instance because it does so over `k`
+(`TauCeti.CommHopfAlgCat.isOfFinOrder_baseChangeAction`). Let `W_K⁰` be defined by the subgroup of
+the tame quotient generated by the classes of `φ` and of a topological generator `τ` of tame
+inertia. The points of the base change to `R` of the parameter scheme over `k`, with values in an
+`R`-algebra `A`, are the L-parameters of `W_K` with values in the `A`-points of `Spec H`, naturally
+in `A`. -/
 noncomputable def weilPullbackParameterSchemePointsIso :
     functor (baseChangeAction R ρ) η ≅
       (algebraPointsFunctor R).obj
