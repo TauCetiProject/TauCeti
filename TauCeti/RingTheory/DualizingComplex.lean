@@ -46,9 +46,11 @@ Condition 3 has a concrete form (`TauCeti.isIso_derivedHomothety_iff`): it holds
 `ω ⟶ ω`. With it, being a dualizing complex is invariant under isomorphism
 (`TauCeti.DualizingComplex.of_iso`) and under shifts (`TauCeti.dualizingComplex_shift_iff`), as
 recorded by `ObjectProperty.IsClosedUnderIsomorphisms` and `ObjectProperty.IsStableUnderShift`
-instances, and a ring which is injective as a module over itself is a dualizing complex for
-itself, placed in degree `0` (`TauCeti.dualizingComplex_singleFunctor_obj_self`). In particular a
-field `k` placed in degree `0` is a dualizing complex for `k`.
+instances. The ring `A` placed in degree `0` is a dualizing complex for itself exactly when it has
+finite injective dimension (`TauCeti.dualizingComplex_singleFunctor_obj_self_iff`), so a ring which
+is injective as a module over itself is a dualizing complex for itself
+(`TauCeti.dualizingComplex_singleFunctor_obj_self`). In particular a field `k` placed in degree
+`0` is a dualizing complex for `k`.
 
 ## References
 
@@ -233,13 +235,14 @@ theorem dualizingComplex_shift_iff (ω : DerivedCategory (ModuleCat.{u} A)) (k :
   ObjectProperty.prop_shift_iff_of_isStableUnderShift (DualizingComplex A) ω k
 
 variable (A) in
-/-- A commutative ring which is injective as a module over itself is a dualizing complex for
-itself, placed in degree `0`. This applies to every field. -/
-theorem dualizingComplex_singleFunctor_obj_self [Module.Injective A A] :
-    DualizingComplex A ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A)) := by
-  have : Injective (ModuleCat.of A A) := Module.injective_object_of_injective_module A A
-  refine (dualizingComplex_iff _).2 ⟨hasFiniteInjectiveDimension_singleFunctor_obj _ 0,
-    fun n ↦ ?_, fun n hn ↦ ?_, ?_⟩
+/-- A commutative ring, placed in degree `0`, is a dualizing complex for itself exactly when it
+has finite injective dimension in the derived category: the finiteness, vanishing and homothety
+conditions hold for every commutative ring. -/
+theorem dualizingComplex_singleFunctor_obj_self_iff :
+    DualizingComplex A ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A)) ↔
+      ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A)).HasFiniteInjectiveDimension := by
+  refine ⟨fun h ↦ h.hasFiniteInjectiveDimension, fun hfin ↦ (dualizingComplex_iff _).2
+    ⟨hfin, fun n ↦ ?_, fun n hn ↦ ?_, ?_⟩⟩
   · exact (ModuleCat.isFG_iff _).1 ((homologyIn_iff _).1 ((homologyIn_singleFunctor_obj_iff _ 0).2
       ((ModuleCat.isFG_iff _).2 (Module.Finite.self A))) n)
   · have hz := isZero_homologyFunctor_obj_shift_singleFunctor_obj (ModuleCat.of A A)
@@ -256,5 +259,14 @@ theorem dualizingComplex_singleFunctor_obj_self [Module.Injective A A] :
       simp
     rw [he]
     exact e.symm.bijective
+
+variable (A) in
+/-- A commutative ring which is injective as a module over itself is a dualizing complex for
+itself, placed in degree `0`. This applies to every field. -/
+theorem dualizingComplex_singleFunctor_obj_self [Module.Injective A A] :
+    DualizingComplex A ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A)) :=
+  have : Injective (ModuleCat.of A A) := Module.injective_object_of_injective_module A A
+  (dualizingComplex_singleFunctor_obj_self_iff A).2
+    (hasFiniteInjectiveDimension_singleFunctor_obj _ 0)
 
 end TauCeti
