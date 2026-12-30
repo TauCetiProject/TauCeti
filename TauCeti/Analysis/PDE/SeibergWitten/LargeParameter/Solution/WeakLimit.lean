@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Topology.MetricSpace.Closeds
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CurvatureCurrent
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.Current.DeRham
 import TauCeti.Geometry.Manifold.Current.Mass.SequentialCompactness
 import TauCeti.Geometry.Manifold.Current.Mass.WeakLimit
@@ -90,11 +91,6 @@ open scoped ContDiff InnerProductSpace Manifold NNReal Real RealInnerProductSpac
 
 namespace TauCeti.SeibergWitten
 
-/-- The scales `c / √r` tend to zero as `r → ∞`. -/
-private theorem tendsto_div_sqrt {ι : Type*} {l : Filter ι} {r : ι → ℝ} (c : ℝ)
-    (hr : Tendsto r l atTop) : Tendsto (fun i ↦ c / √(r i)) l (𝓝 0) :=
-  tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp hr)
-
 attribute [local instance] finiteDimensional_of_finrank_four
 
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
@@ -129,17 +125,7 @@ variable {ω₀ : SmoothForm I M ℝ 2} {r Λ s₀ : ℝ} {κ : Π x : M, V x �
   {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2} {χ : Π x : M, V x}
 
 omit [FiniteDimensional ℂ W] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] in
-/-- The norm of the canonical component of a solution is continuous. -/
-theorem IsLargeParameterSolution.continuous_norm_apply
-    (h : IsLargeParameterSolution o ρ oM cov c J κ ω₀ r Λ θ η χ)
-    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x))) :
-    Continuous fun x ↦ ‖P x (χ x)‖ := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
-    (V := V)
-  exact (hP.clm_bundle_apply h.contMDiff).continuous.norm_bundle
-
-omit [FiniteDimensional ℂ W] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] in
+variable {o} in
 /-- On a closed manifold the defect measure of a solution is finite. -/
 theorem IsLargeParameterSolution.isFiniteMeasure_defectMeasure [CompactSpace M]
     [MeasurableSpace M] [BorelSpace M]
@@ -150,14 +136,9 @@ theorem IsLargeParameterSolution.isFiniteMeasure_defectMeasure [CompactSpace M]
       (fun x ↦ ‖χ x - P x (χ x)‖)) := by
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
     (V := V)
-  have hβ : Continuous fun x ↦ ‖χ x - P x (χ x)‖ :=
-    (h.contMDiff.sub_section (hP.clm_bundle_apply h.contMDiff)).continuous.norm_bundle
-  have hc : Continuous fun x ↦ r / 4 * |1 - ‖‖P x (χ x)‖‖ ^ 2 - ‖‖χ x - P x (χ x)‖‖ ^ 2| :=
-    continuous_const.mul ((continuous_const.sub ((h.continuous_norm_apply o hP).norm.pow 2)).sub
-      (hβ.norm.pow 2)).abs
-  rw [defectMeasure_def]
-  exact isFiniteMeasure_withDensity_ofReal
-    (hc.integrable_of_hasCompactSupport (.of_compactSpace _)).2
+  have hφ := hP.clm_bundle_apply h.contMDiff
+  exact TauCeti.SeibergWitten.isFiniteMeasure_defectMeasure hφ.continuous.norm_bundle
+    (h.contMDiff.sub_section hφ).continuous.norm_bundle
 
 end Basic
 
@@ -273,9 +254,9 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_tendsto_of_isLargeP
     rw [hμi]
     exact hlow (r i) hri hi y (hZi hy) σ hσ hσ'
   refine ⟨fun x hx σ hσ hσ' ↦ FiniteMeasure.le_measure_closedBall_of_tendsto hν hZ
-    (tendsto_div_sqrt c₀ hr) hdens hx hσ hσ', fun U hU hZU ↦ ?_⟩
+    ((Real.tendsto_div_sqrt_atTop c₀).comp hr) hdens hx hσ hσ', fun U hU hZU ↦ ?_⟩
   have h := FiniteMeasure.mul_hausdorffMeasure_le_measure_of_tendsto hν hZ
-    (tendsto_div_sqrt c₀ hr) hσ₀ hdens hU hZU
+    ((Real.tendsto_div_sqrt_atTop c₀).comp hr) hσ₀ hdens hU hZU
   norm_num at h ⊢
   exact h
 
@@ -305,37 +286,49 @@ theorem exists_forall_measure_closedBall_le_of_tendsto_of_isLargeParameterSoluti
     rw [hμi]
     exact hup (r i) hri hi x σ hσ
   refine ⟨fun x σ hσ ↦ ?_, fun A ↦ ?_⟩
-  · exact FiniteMeasure.measure_closedBall_le_of_tendsto hν (tendsto_div_sqrt 1 hr)
-      (hdens x (σ + 1)) hσ (lt_add_one σ)
+  · exact FiniteMeasure.measure_closedBall_le_of_tendsto hν
+      ((Real.tendsto_div_sqrt_atTop 1).comp hr) (hdens x (σ + 1)) hσ (lt_add_one σ)
   · exact_mod_cast FiniteMeasure.measure_le_mul_hausdorffMeasure_of_tendsto hν
-      (tendsto_div_sqrt 1 hr) hb one_pos fun x _ ↦ hdens x 1
+      ((Real.tendsto_div_sqrt_atTop 1).comp hr) hb one_pos fun x _ ↦ hdens x 1
 
 /-- **The limit set has bounded two-dimensional Hausdorff measure.** Along a nontrivial filter let
-`r → ∞`, let the defect measures of solutions with forcing bounded by `Λ` converge weakly, and let
-closed subsets of `{|P χ|² ≤ s₀}`, `s₀ < 1`, converge to `Z₀` in the Hausdorff distance. Then
-`μH[2] Z₀ ≤ N`, with `N` independent of the solutions. -/
+`r → ∞`, and let closed subsets of `{|P χ|² ≤ s₀}`, `s₀ < 1`, for solutions with forcing bounded by
+`Λ`, converge to `Z₀` in the Hausdorff distance. Then `μH[2] Z₀ ≤ N`, with `N` independent of the
+solutions. The defect measures need not converge: they do along a finer ultrafilter. -/
 theorem exists_forall_hausdorffMeasure_le_of_tendsto_of_isLargeParameterSolution {Λ s₀ : ℝ}
     (hΛ : 0 ≤ Λ) (hs₀ : s₀ < 1) :
     ∃ N : ℝ≥0, ∀ {ι : Type*} {l : Filter ι} [l.NeBot] {r : ι → ℝ} {θ : ι → SmoothForm I M ℝ 1}
-      {η : ι → SmoothForm I M ℝ 2} {χ : ι → Π y : M, V y} {μ : ι → FiniteMeasure M}
-      {ν : FiniteMeasure M} {Z : ι → Closeds M} {Z₀ : Closeds M}, Tendsto r l atTop →
+      {η : ι → SmoothForm I M ℝ 2} {χ : ι → Π y : M, V y} {Z : ι → Closeds M} {Z₀ : Closeds M},
+      Tendsto r l atTop →
       (∀ᶠ i in l, IsLargeParameterSolution o ρ oM cov c J κ
         (j.kahlerTwoForm hjo.inner_apply_apply) (r i) Λ (θ i) (η i) (χ i)) →
-      (∀ᶠ i in l, (μ i : Measure M) = defectMeasure (riemannianVolume I M) (r i)
-        (fun x ↦ ‖P x (χ i x)‖) (fun x ↦ ‖χ i x - P x (χ i x)‖)) →
       (∀ᶠ i in l, (Z i : Set M) ⊆ {z | ‖P z (χ i z)‖ ^ 2 ≤ s₀}) →
-      Tendsto μ l (𝓝 ν) → Tendsto Z l (𝓝 Z₀) → μH[2] (Z₀ : Set M) ≤ N := by
+      Tendsto Z l (𝓝 Z₀) → μH[2] (Z₀ : Set M) ≤ N := by
   obtain ⟨a, ha, σ₀, -, hlow⟩ :=
     exists_forall_ofReal_mul_sq_le_measure_closedBall_of_tendsto_of_isLargeParameterSolution o hQ
       hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hΛ hs₀
   obtain ⟨K, hmass⟩ := exists_forall_eventually_mass_le o hQ
     hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hΛ
-  refine ⟨K / (a / 4).toNNReal, fun {ι l} _ {r θ η χ μ ν Z Z₀} hr hsol hμ hZs hν hZ ↦ ?_⟩
-  have hK : ν.mass ≤ K := le_of_tendsto hν.mass (hmass hr hsol hμ)
+  refine ⟨K / (a / 4).toNNReal, fun {ι l} _ {r θ η χ Z Z₀} hr hsol hZs hZ ↦ ?_⟩
+  classical
+  -- The defect measures of the solutions, and a limit of them along an ultrafilter finer than `l`.
+  let μ (i : ι) : FiniteMeasure M :=
+    if h : IsFiniteMeasure (defectMeasure (riemannianVolume I M) (r i) (fun x ↦ ‖P x (χ i x)‖)
+      (fun x ↦ ‖χ i x - P x (χ i x)‖)) then ⟨_, h⟩ else 0
+  have hμ : ∀ᶠ i in l, (μ i : Measure M) = defectMeasure (riemannianVolume I M) (r i)
+      (fun x ↦ ‖P x (χ i x)‖) (fun x ↦ ‖χ i x - P x (χ i x)‖) := by
+    filter_upwards [hsol] with i hi
+    exact congrArg (fun m : FiniteMeasure M ↦ (m : Measure M))
+      (dite_eq_left (hi.isFiniteMeasure_defectMeasure hP))
+  have hle : (Ultrafilter.of l : Filter ι) ≤ l := Ultrafilter.of_le l
+  obtain ⟨ν, hK, hν⟩ :=
+    (isCompact_setOfPred_finiteMeasure_le_of_compactSpace M K).ultrafilter_le_nhds'
+      ((Ultrafilter.of l).map μ) (hle (hmass hr hsol hμ))
   have ha' : (a / 4).toNNReal ≠ 0 := (Real.toNNReal_pos.2 (by positivity)).ne'
   rw [ENNReal.coe_div ha', ENNReal.le_div_iff_mul_le (.inl (by simpa using ha')) (.inl (by simp)),
     mul_comm]
-  refine ((hlow hr hsol hμ hZs hν hZ).2 univ isOpen_univ (subset_univ _)).trans ?_
+  refine ((hlow (hr.mono_left hle) (hle hsol) (hle hμ) (hle hZs) hν (hZ.mono_left hle)).2 univ
+    isOpen_univ (subset_univ _)).trans ?_
   rw [← FiniteMeasure.ennreal_mass]
   exact_mod_cast hK
 

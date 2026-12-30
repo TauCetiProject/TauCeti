@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Current.Mass.Compactness
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.Logic.Equiv.List
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Geometry.Manifold.Current.DenseTests
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
@@ -19,7 +20,7 @@ Let `M` be a second countable manifold without boundary, with a continuous Riema
 
 **A countable uniformly dense set of test forms.** There are countably many test `k`-forms such
 that every test `k`-form `s` is within every `ε > 0` of one of them in comass, uniformly on `M`
-(`TauCeti.TestForm.exists_countable_forall_exists_norm_sub_le`).
+(`TauCeti.TestForm.exists_countable_forall_exists_norm_formEquiv_sub_le`).
 
 **Weak sequential compactness.** The currents of mass at most `C` are weakly compact, for
 convergence on each test form (`TauCeti.Current.isCompact_image_coe_mass_le`). A current of mass at
@@ -32,7 +33,8 @@ sets of Seiberg–Witten solutions are taken simultaneously in Taubes's large-pa
 
 ## Main results
 
-* `TauCeti.TestForm.exists_countable_forall_exists_norm_sub_le`: the countable set of test forms.
+* `TauCeti.TestForm.exists_countable_forall_exists_norm_formEquiv_sub_le`: the countable set
+  of test forms.
 * `TauCeti.Current.exists_strictMono_tendsto_of_mass_le`: a sequence of currents of mass at most `C`
   has a weakly convergent subsequence, with limit of mass at most `C`.
 
@@ -54,109 +56,58 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
   [SecondCountableTopology M] {k : ℕ}
 
-/-- The error in replacing a vector `a = ∑ χ i • a` by `∑ g i • b i`, where `b i` is close to `a` if
-`χ i ≠ 0`, and `g i` is close to `χ i`. -/
-private theorem norm_sub_sum_smul_le {W ι : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    [Fintype ι] {a : W} {b : ι → W} {χ g : ι → ℝ} {ε δ : ℝ} (hε : 0 ≤ ε) (hχ : ∀ i, 0 ≤ χ i)
-    (hχ₁ : ∑ i, χ i ≤ 1) (ha : ∑ i, χ i • a = a) (hb : ∀ i, χ i ≠ 0 → ‖a - b i‖ ≤ ε)
-    (hg : ∀ i, |χ i - g i| * ‖b i‖ ≤ δ) :
-    ‖a - ∑ i, g i • b i‖ ≤ ε + Fintype.card ι * δ := by
-  have h : a - ∑ i, g i • b i = ∑ i, χ i • (a - b i) + ∑ i, (χ i - g i) • b i := by
-    simp only [smul_sub, sub_smul, Finset.sum_sub_distrib, ha]
-    abel
-  rw [h]
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-  · calc ‖∑ i, χ i • (a - b i)‖ ≤ ∑ i, χ i * ε := norm_sum_le_of_le _ fun i _ ↦ by
-          rw [norm_smul, Real.norm_of_nonneg (hχ i)]
-          rcases eq_or_ne (χ i) 0 with h₀ | h₀
-          · simp [h₀]
-          · exact mul_le_mul_of_nonneg_left (hb i h₀) (hχ i)
-      _ ≤ ε := by
-          rw [← Finset.sum_mul]
-          exact mul_le_of_le_one_left hε hχ₁
-  · calc ‖∑ i, (χ i - g i) • b i‖ ≤ ∑ _i : ι, δ := norm_sum_le_of_le _ fun i _ ↦ by
-          rw [norm_smul, Real.norm_eq_abs]
-          exact hg i
-      _ = Fintype.card ι * δ := by simp
-
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- The comass of a difference of test forms, as the norm of the difference of the values. -/
-private theorem norm_formEquiv_sub (s t : TestForm I M k) (x : M) :
-    ‖TestForm.formEquiv (s - t) x‖ = ‖(TestForm.formEquiv s x - TestForm.formEquiv t x :
-      TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)‖ := by
-  rw [TestForm.formEquiv.map_sub, BundleTest.sub_apply]
-
-omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- The value at a point of the form of a finite sum of multiples of test forms. -/
-private theorem formEquiv_sum_smulLeftCLM_apply {κ : Type*} (t : Finset κ) (f : κ → C^∞⟮I, M; ℝ⟯)
-    (w : κ → TestForm I M k) (x : M) :
-    TestForm.formEquiv (∑ i ∈ t, BundleTest.smulLeftCLM (f i) (w i)) x =
-      ∑ i ∈ t, f i x • TestForm.formEquiv (w i) x := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => rw [Finset.sum_empty, Finset.sum_empty, TestForm.formEquiv.map_zero,
-      BundleTest.zero_apply]
-  | insert i t hi h => rw [Finset.sum_insert hi, Finset.sum_insert hi, TestForm.formEquiv.map_add,
-      BundleTest.add_apply, h, TestForm.formEquiv_smulLeftCLM, BundleTest.smulLeftCLM_apply]
-
-omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
 /-- The error at a point `x` in replacing a test form `s = ∑ χ i • s` by `∑ f i • b i`, where `b i`
 is close to `s` at `x` if `χ i x ≠ 0`, and `f i x` is close to `χ i x`. -/
-private theorem norm_formEquiv_sub_sum_smulLeftCLM_le {ι : Type*} [Fintype ι]
+private theorem norm_formEquiv_sub_sum_smulLeftCLM_le {ι : Type*} {t : Finset ι}
     {χ f : ι → C^∞⟮I, M; ℝ⟯} {s : TestForm I M k} {b : ι → TestForm I M k} {ε δ : ℝ} (hε : 0 ≤ ε)
-    (hsum : ∑ i, BundleTest.smulLeftCLM (χ i) s = s) {x : M} (hχ : ∀ i, 0 ≤ χ i x)
-    (hχ₁ : ∑ i, χ i x ≤ 1) (hb : ∀ i, χ i x ≠ 0 → ‖TestForm.formEquiv (s - b i) x‖ ≤ ε)
+    (hsum : ∑ i ∈ t, BundleTest.smulLeftCLM (χ i) s = s) {x : M} (hχ : ∀ i, 0 ≤ χ i x)
+    (hχ₁ : ∑ i ∈ t, χ i x ≤ 1) (hb : ∀ i, χ i x ≠ 0 → ‖TestForm.formEquiv (s - b i) x‖ ≤ ε)
     (hf : ∀ i, |χ i x - f i x| * ‖TestForm.formEquiv (b i) x‖ ≤ δ) :
-    ‖TestForm.formEquiv (s - ∑ i, BundleTest.smulLeftCLM (f i) (b i)) x‖ ≤
-      ε + Fintype.card ι * δ := by
-  have hs : ∑ i, χ i x • TestForm.formEquiv s x = TestForm.formEquiv s x := by
-    rw [← formEquiv_sum_smulLeftCLM_apply, hsum]
-  rw [norm_formEquiv_sub, formEquiv_sum_smulLeftCLM_apply]
-  exact norm_sub_sum_smul_le (W := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) hε hχ hχ₁ hs
-    (fun i hi ↦ (norm_formEquiv_sub s (b i) x).symm.trans_le (hb i hi)) hf
+    ‖TestForm.formEquiv (s - ∑ i ∈ t, BundleTest.smulLeftCLM (f i) (b i)) x‖ ≤
+      ε + t.card * δ := by
+  have hs : ∑ i ∈ t, χ i x • TestForm.formEquiv s x = TestForm.formEquiv s x := by
+    rw [← TestForm.formEquiv_sum_smulLeftCLM_apply, hsum]
+  have hχ₁' : ∑ i ∈ t, ‖χ i x‖ ≤ 1 := by simpa only [Real.norm_of_nonneg (hχ _)] using hχ₁
+  -- Stated for a normed space: instance search does not find `IsBoundedSMul` on the fibre.
+  have h (W : Type _) [NormedAddCommGroup W] [NormedSpace ℝ W] {a : W} {c : ι → W}
+      (ha : ∑ i ∈ t, χ i x • a = a) (hc : ∀ i ∈ t, χ i x ≠ 0 → ‖a - c i‖ ≤ ε)
+      (hf : ∀ i ∈ t, ‖χ i x - f i x‖ * ‖c i‖ ≤ δ) :
+      ‖a - ∑ i ∈ t, f i x • c i‖ ≤ ε + t.card * δ := norm_sub_sum_smul_le hε hχ₁' ha hc hf
+  rw [TestForm.formEquiv_sub_apply, TestForm.formEquiv_sum_smulLeftCLM_apply]
+  refine h (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) hs (fun i _ hi ↦ ?_) fun i _ ↦ hf i
+  rw [← TestForm.formEquiv_sub_apply]
+  exact hb i hi
 
-omit [I.Boundaryless] in
+omit [I.Boundaryless] [SecondCountableTopology M] in
 /-- Given test forms `w c` with dense values at every point, a test form `s` is cut into finitely
-many pieces `χ i • s` by smooth functions with sum at most one, such that where `χ i ≠ 0` the form
-`s` is close to one of the forms `w c`. -/
+many pieces `χ c • s` by smooth functions with sum at most one, such that where `χ c ≠ 0` the form
+`s` is close to `w c`. -/
 private theorem exists_smulLeftCLM_partition {κ : Type*} {w : κ → TestForm I M k}
     (hw : ∀ x : M, DenseRange fun c ↦ TestForm.formEquiv (w c) x) (s : TestForm I M k) {ε : ℝ}
     (hε : 0 < ε) :
-    ∃ (t : Finset M) (χ : t → C^∞⟮I, M; ℝ⟯) (c : t → κ), (∀ i x, 0 ≤ χ i x) ∧
-      (∀ x, ∑ i, χ i x ≤ 1) ∧ ∑ i, BundleTest.smulLeftCLM (χ i) s = s ∧
-      ∀ i x, χ i x ≠ 0 → ‖TestForm.formEquiv (s - w (c i)) x‖ ≤ ε := by
+    ∃ (t : Finset κ) (χ : κ → C^∞⟮I, M; ℝ⟯), (∀ c x, 0 ≤ χ c x) ∧
+      (∀ x, ∑ c ∈ t, χ c x ≤ 1) ∧ ∑ c ∈ t, BundleTest.smulLeftCLM (χ c) s = s ∧
+      ∀ c x, χ c x ≠ 0 → ‖TestForm.formEquiv (s - w c) x‖ ≤ ε := by
+  -- The open sets where `w c` is close to `s` cover the manifold.
+  have hU (c : κ) : IsOpen {y | ‖TestForm.formEquiv (s - w c) y‖ < ε} :=
+    isOpen_lt (TestForm.continuous_norm_formEquiv _) continuous_const
   have hclose (x : M) : ∃ c, ‖TestForm.formEquiv (s - w c) x‖ < ε := by
     obtain ⟨c, hc⟩ := (hw x).exists_dist_lt (TestForm.formEquiv s x) hε
-    exact ⟨c, (norm_formEquiv_sub s (w c) x).trans_lt
-      ((dist_eq_norm (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) _ _).symm.trans_lt hc)⟩
-  choose c hc using hclose
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  -- Finitely many of the open sets where `w (c i)` is close to `s` cover the support of `s`.
-  let U (i : M) : Set M := {y | ‖TestForm.formEquiv (s - w (c i)) y‖ < ε}
-  have hU (i : M) : IsOpen (U i) :=
-    isOpen_lt (TestForm.continuous_norm_formEquiv _) continuous_const
-  obtain ⟨t, -, ht⟩ := s.isCompact_tsupport.elim_nhds_subcover U fun i _ ↦
-    (hU i).mem_nhds (hc i)
-  obtain ⟨χ, hχ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I (s := closure {x | s x ≠ 0})
-    isClosed_closure (fun i : t ↦ U i) (fun i ↦ hU i)
-    (ht.trans (iUnion₂_subset fun i hi ↦ subset_iUnion (fun i : t ↦ U i) ⟨i, hi⟩))
-  refine ⟨t, fun i ↦ χ i, fun i ↦ c i, fun i x ↦ χ.nonneg i x, fun x ↦ ?_, ?_, fun i x hx ↦
-    (hχ i (subset_tsupport _ hx)).le⟩
-  · rw [← finsum_eq_sum_of_fintype]
-    exact χ.sum_le_one x
-  · refine BundleTest.sum_smulLeftCLM_eq_self _ fun x hx ↦ ?_
-    rw [← finsum_eq_sum_of_fintype]
-    exact χ.sum_eq_one hx
+    refine ⟨c, ?_⟩
+    rw [TestForm.formEquiv_sub_apply]
+    exact (dist_eq_norm (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) _ _).symm.trans_lt hc
+  obtain ⟨t, χ, hχ, -, hχ₀, hχ₁, hχsum⟩ :=
+    s.isCompact_tsupport.exists_finset_contMDiff_sum_eq_one I (n := ∞) le_rfl hU
+      fun x _ ↦ hclose x
+  exact ⟨t, χ, hχ₀, hχ₁, BundleTest.sum_smulLeftCLM_eq_self _ hχsum, fun c x hx ↦
+    (hχ c (subset_tsupport _ hx)).le⟩
 
-omit [I.Boundaryless] in
+omit [I.Boundaryless] [SecondCountableTopology M] in
 /-- Every test form is uniformly close to a finite sum of products `g n • w c`, for functions `g n`
 which approximate every smooth function on compact sets and test forms `w c` with dense values at
 every point. -/
@@ -164,36 +115,35 @@ private theorem exists_forall_norm_formEquiv_sub_sum_le {κ : Type*} {g : ℕ �
     (hg : ∀ (f : C^∞⟮I, M; ℝ⟯) (K : Set M), IsCompact K → ∀ ε > 0, ∃ n, ∀ x ∈ K, |f x - g n x| < ε)
     {w : κ → TestForm I M k} (hw : ∀ x : M, DenseRange fun c ↦ TestForm.formEquiv (w c) x)
     (s : TestForm I M k) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (t : Finset M) (n : t → ℕ) (c : t → κ), ∀ x,
-      ‖TestForm.formEquiv (s - ∑ i, BundleTest.smulLeftCLM (g (n i)) (w (c i))) x‖ ≤ ε := by
-  obtain ⟨t, χ, c, hχ, hχ₁, hsum, hclose⟩ := exists_smulLeftCLM_partition hw s (half_pos hε)
-  choose B hB using fun i : t ↦ TestForm.exists_bound_norm_formEquiv (w (c i))
-  set δ := ε / 2 / (Fintype.card t + 1)
+    ∃ (t : Finset κ) (n : κ → ℕ), ∀ x,
+      ‖TestForm.formEquiv (s - ∑ c ∈ t, BundleTest.smulLeftCLM (g (n c)) (w c)) x‖ ≤ ε := by
+  obtain ⟨t, χ, hχ, hχ₁, hsum, hclose⟩ := exists_smulLeftCLM_partition hw s (half_pos hε)
+  choose B hB using fun c ↦ TestForm.exists_bound_norm_formEquiv (w c)
+  set δ := ε / 2 / (t.card + 1)
   have hδ : 0 < δ := by positivity
-  -- On the support of `w (c i)`, replace `χ i` by one of the functions `g n`.
-  choose n hn using fun i : t ↦
-    hg (χ i) _ (w (c i)).isCompact_tsupport (δ / (B i + 1)) (by positivity)
-  refine ⟨t, n, c, fun x ↦ ?_⟩
-  have hg' (i : t) : |χ i x - g (n i) x| * ‖TestForm.formEquiv (w (c i)) x‖ ≤ δ := by
-    by_cases hx : x ∈ closure {x | w (c i) x ≠ 0}
-    · calc |χ i x - g (n i) x| * ‖TestForm.formEquiv (w (c i)) x‖
-          ≤ δ / (B i + 1) * (B i + 1) :=
-            mul_le_mul (hn i x hx).le ((hB i x).trans (by simp))
-              (norm_nonneg (TestForm.formEquiv (w (c i)) x)) (by positivity)
+  -- On the support of `w c`, replace `χ c` by one of the functions `g n`.
+  choose n hn using fun c ↦ hg (χ c) _ (w c).isCompact_tsupport (δ / (B c + 1)) (by positivity)
+  refine ⟨t, n, fun x ↦ ?_⟩
+  have hg' (c : κ) : |χ c x - g (n c) x| * ‖TestForm.formEquiv (w c) x‖ ≤ δ := by
+    by_cases hx : x ∈ closure {x | w c x ≠ 0}
+    · calc |χ c x - g (n c) x| * ‖TestForm.formEquiv (w c) x‖
+          ≤ δ / (B c + 1) * (B c + 1) :=
+            mul_le_mul (hn c x hx).le ((hB c x).trans (by simp))
+              (norm_nonneg (TestForm.formEquiv (w c) x)) (by positivity)
         _ = δ := div_mul_cancel₀ _ (by positivity)
     · rw [TestForm.norm_formEquiv_eq_zero (Bundle.apply_eq_zero_of_notMem_closure hx), mul_zero]
       exact hδ.le
-  have hcard : Fintype.card t * δ ≤ ε / 2 := by
+  have hcard : t.card * δ ≤ ε / 2 := by
     rw [mul_div_assoc', div_le_iff₀ (by positivity)]
     nlinarith
   linarith [norm_formEquiv_sub_sum_smulLeftCLM_le (half_pos hε).le hsum (hχ · x) (hχ₁ x)
-    (fun i ↦ hclose i x) hg']
+    (fun c ↦ hclose c x) hg']
 
 /-- **A countable uniformly dense set of test forms.** On a second countable manifold without
 boundary, with a continuous Riemannian metric, there is a countable set of test `k`-forms such that
 every test `k`-form is within every `ε > 0` of a member of the set in comass, uniformly on the
 manifold. -/
-theorem TestForm.exists_countable_forall_exists_norm_sub_le :
+theorem TestForm.exists_countable_forall_exists_norm_formEquiv_sub_le :
     ∃ D : Set (TestForm I M k), D.Countable ∧ ∀ s : TestForm I M k, ∀ ε > 0, ∃ t ∈ D,
       ∀ x, ‖formEquiv (s - t) x‖ ≤ ε := by
   have : LocallyCompactSpace H := I.locallyCompactSpace
@@ -218,12 +168,12 @@ theorem TestForm.exists_countable_forall_exists_norm_sub_le :
   let S (l : List (ℕ × (ℕ →₀ ℚ))) : TestForm I M k :=
     (l.map fun p ↦ BundleTest.smulLeftCLM (g p.1) (Φ p.2)).sum
   refine ⟨range S, countable_range S, fun s ε hε ↦ ?_⟩
-  obtain ⟨t, n, c, h⟩ := exists_forall_norm_formEquiv_sub_sum_le hdense hΦ s hε
-  have hS : S (Finset.univ.toList.map fun i ↦ (n i, c i)) =
-      ∑ i, BundleTest.smulLeftCLM (g (n i)) (Φ (c i)) := by
+  obtain ⟨t, n, h⟩ := exists_forall_norm_formEquiv_sub_sum_le hdense hΦ s hε
+  have hS : S (t.toList.map fun c ↦ (n c, c)) =
+      ∑ c ∈ t, BundleTest.smulLeftCLM (g (n c)) (Φ c) := by
     simp only [S, List.map_map]
     exact Finset.sum_map_toList _ _
-  exact ⟨_, mem_range_self (Finset.univ.toList.map fun i ↦ (n i, c i)), fun x ↦ hS ▸ h x⟩
+  exact ⟨_, mem_range_self (t.toList.map fun c ↦ (n c, c)), fun x ↦ hS ▸ h x⟩
 
 namespace Current
 
@@ -235,7 +185,7 @@ theorem exists_strictMono_tendsto_of_mass_le {T : ℕ → Current I M k} {C : �
     ∃ (T₀ : Current I M k) (φ : ℕ → ℕ), mass T₀ ≤ C ∧ StrictMono φ ∧
       ∀ s, Tendsto (fun n ↦ T (φ n) s) atTop (𝓝 (T₀ s)) := by
   obtain ⟨D, hD, hdense⟩ :=
-    TestForm.exists_countable_forall_exists_norm_sub_le (I := I) (M := M) (k := k)
+    TestForm.exists_countable_forall_exists_norm_formEquiv_sub_le (I := I) (M := M) (k := k)
   set K := (fun S : Current I M k ↦ (S : TestForm I M k → ℝ)) '' {S | mass S ≤ C}
   have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_image_coe_mass_le C)
   have : Countable D := hD.to_subtype

@@ -6,23 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
-public import TauCeti.Geometry.Manifold.Current.Boundary
 public import TauCeti.Geometry.Manifold.Current.Mass
 import Mathlib.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Weak limits of currents dominated by measures
 
-Let currents `T i` on a manifold with a Riemannian metric converge to `T₀` on every test form.
+Let currents `T i` on a manifold with a Riemannian metric converge to `T₀` on every test form. If
+the local mass of `T i` is dominated by a finite measure `μ i` on compact sets, and the measures
+`μ i` converge weakly to `ν`, then the local mass of `T₀` is dominated by `ν` on every set
+(`TauCeti.Current.localMass_le_of_tendsto`). Indeed a test form `s` of comass at most one has
+compact support `K`, and `|T₀ s| = lim |T i s| ≤ limsup μ i K ≤ ν K` by the portmanteau theorem.
 
-* If each `T i` is closed, so is `T₀` (`TauCeti.Current.boundaryCLM_eq_zero_of_tendsto`).
-* If the local mass of `T i` is dominated by a finite measure `μ i` on compact sets, and the
-  measures `μ i` converge weakly to `ν`, then the local mass of `T₀` is dominated by `ν` on every
-  set (`TauCeti.Current.localMass_le_of_tendsto`). Indeed a test form `s` of comass at most one has
-  compact support `K`, and `|T₀ s| = lim |T i s| ≤ limsup μ i K ≤ ν K` by the portmanteau theorem.
-
-The second statement localizes the limit: `T₀` vanishes on the test forms supported in an open set
-that `ν` does not charge.
+This localizes the limit: `T₀` vanishes on the test forms supported in an open set that `ν` does not
+charge.
 
 ## References
 
@@ -40,16 +37,6 @@ namespace TauCeti.Current
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ} {ι : Type*} {l : Filter ι} [l.NeBot]
-
-/-- **A weak limit of closed currents is closed.** -/
-theorem boundaryCLM_eq_zero_of_tendsto [I.Boundaryless] [T2Space M] [LindelofSpace M]
-    {T : ι → Current I M (k + 1)} {T₀ : Current I M (k + 1)}
-    (hT : ∀ s, Tendsto (fun i ↦ T i s) l (𝓝 (T₀ s))) (hd : ∀ᶠ i in l, boundaryCLM (T i) = 0) :
-    boundaryCLM T₀ = 0 := by
-  refine DFunLike.ext _ _ fun s ↦ ?_
-  rw [boundaryCLM_apply, zero_apply]
-  refine tendsto_nhds_unique_of_eventuallyEq (hT _) tendsto_const_nhds (hd.mono fun i hi ↦ ?_)
-  simpa only [boundaryCLM_apply, zero_apply] using DFunLike.congr_fun hi s
 
 /-- **Measures dominating currents pass to weak limits.** Let currents `T i` converge to `T₀` on
 every test form, and finite measures `μ i` converge weakly to `ν`. If eventually the local mass of
