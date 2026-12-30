@@ -39,12 +39,6 @@ open HarmonicDiagonal
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The images of the eigenvectors `(n + 1) eₙ` are the vectors of the standard Hilbert basis of
-`ℓ²`. -/
-private theorem inclusion_eigenvector (n : ℕ) :
-    (weightedPair 𝕜).inclusion (eigenvector 𝕜 n) = (default : HilbertBasis ℕ 𝕜 (L2 𝕜)) n := by
-  rw [weightedPair_inclusion, j_eigenvector, HilbertBasis.default_apply]
-
 /-- **The spectrum of the weighted pair**: the represented operator has spectrum
 `{(n + 1)² | n ∈ ℕ} = {1, 4, 9, …}`. -/
 theorem spectrum_closedFormOperator :
