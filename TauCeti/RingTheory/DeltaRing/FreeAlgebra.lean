@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.DeltaRing.Free
 public import TauCeti.RingTheory.DeltaRing.TensorProduct
+public import TauCeti.RingTheory.MvPolynomial.WeightFiltration
+import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # Free `δ`-algebras over a `δ`-ring
@@ -28,6 +30,8 @@ As for `TauCeti.FreeDeltaRing`, the free `δ`-algebra is a type synonym, here fo
 
 * `TauCeti.FreeDeltaAlgebra p B S`: the free `δ`-`B`-algebra on `S`, with generators
   `TauCeti.FreeDeltaAlgebra.X s n` standing for `x_{s,n}`.
+* `TauCeti.FreeDeltaAlgebra.equivMvPolynomial`: its identification with
+  `MvPolynomial (S × ℕ) B`.
 * `TauCeti.FreeDeltaAlgebra.ofFreeDeltaRing`: the inclusion of the free `δ`-ring, a `δ`-map
   (`TauCeti.FreeDeltaAlgebra.isDeltaMap_ofFreeDeltaRing`).
 * `TauCeti.FreeDeltaAlgebra.lift`: the universal property, `(S → D) ≃` the `B`-algebra maps
@@ -39,8 +43,11 @@ As for `TauCeti.FreeDeltaRing`, the free `δ`-algebra is a type synonym, here fo
   is a `δ`-map.
 * `TauCeti.FreeDeltaAlgebra.delta_X`: `δ x_{s,n} = x_{s,n+1}`.
 * `TauCeti.FreeDeltaAlgebra.frobenius_X`: `φ x_{s,n} = x_{s,n} ^ p + p * x_{s,n+1}`.
+* `TauCeti.FreeDeltaAlgebra.equivMvPolynomial_delta_mem_weightFiltration`: if the weight of
+  `x_{s,n+1}` is at most `p` times that of `x_{s,n}`, then `δ` multiplies weight bounds by `p`.
 * `TauCeti.FreeDeltaAlgebra.lift_apply_X`: the `δ`-map attached to `f` sends `x_{s,n}` to
-  `δ^[n] (f s)`.
+  `δ^[n] (f s)`; on polynomials it is evaluation at these elements
+  (`TauCeti.FreeDeltaAlgebra.lift_apply_eq_aeval_equivMvPolynomial`).
 * `TauCeti.FreeDeltaAlgebra.algHom_ext`: `B`-algebra maps out of the free `δ`-algebra agreeing
   on every `x_{s,n}` are equal.
 * `TauCeti.FreeDeltaAlgebra.isDeltaMap_ext`: `B`-algebra `δ`-maps out of the free `δ`-algebra
@@ -82,6 +89,14 @@ instance instAlgebra : Algebra B (FreeDeltaAlgebra p B S) :=
 /-- The free `δ`-algebra on `S` over `B` is the tensor product `B ⊗[ℤ] FreeDeltaRing p S`. -/
 def equivTensorProduct : FreeDeltaAlgebra p B S ≃ₐ[B] B ⊗[ℤ] FreeDeltaRing p S :=
   AlgEquiv.refl
+
+/-- The free `δ`-algebra over `B` is a free `B`-module, as the free `δ`-ring is one over `ℤ`. -/
+instance instFree : Module.Free B (FreeDeltaAlgebra p B S) :=
+  .of_equiv (equivTensorProduct p B S).symm.toLinearEquiv
+
+/-- The free `δ`-algebra over `B` is faithfully flat, even if `B` is the zero ring. -/
+instance instFaithfullyFlat : Module.FaithfullyFlat B (FreeDeltaAlgebra p B S) :=
+  .of_linearEquiv _ _ (equivTensorProduct p B S).toLinearEquiv
 
 variable {p B S}
 
@@ -134,7 +149,33 @@ theorem algHom_ext {D : Type*} [Semiring D] [Algebra B D] {f g : FreeDeltaAlgebr
     hr
   exact AlgHom.ext fun x => by simpa using RingHom.congr_fun this (equivTensorProduct p B S x)
 
-variable [Fact p.Prime] [DeltaRing p B]
+variable (p B S) in
+/-- The free `δ`-algebra on `S` over `B` is the polynomial ring `B[x_{s,n} | s ∈ S, n ∈ ℕ]`. -/
+def equivMvPolynomial : FreeDeltaAlgebra p B S ≃ₐ[B] MvPolynomial (S × ℕ) B :=
+  (equivTensorProduct p B S).trans <|
+    (Algebra.TensorProduct.congr AlgEquiv.refl
+      (FreeDeltaRing.equivMvPolynomial p S).toIntAlgEquiv).trans <|
+      MvPolynomial.algebraTensorAlgEquiv ℤ B
+
+/-- The identification with the polynomial ring sends `x_{s,n}` to the variable `X (s, n)`. -/
+@[simp]
+theorem equivMvPolynomial_X (s : S) (n : ℕ) :
+    equivMvPolynomial p B S (X s n) = MvPolynomial.X (s, n) := by
+  simp [equivMvPolynomial]
+
+/-- The variable `X (s, n)` of the polynomial ring is the generator `x_{s,n}`. -/
+@[simp]
+theorem equivMvPolynomial_symm_X (s : S) (n : ℕ) :
+    (equivMvPolynomial p B S).symm (MvPolynomial.X (s, n)) = X s n := by
+  rw [AlgEquiv.symm_apply_eq, equivMvPolynomial_X]
+
+/-- The constant polynomial `b` is the scalar `b` of the free `δ`-algebra. -/
+@[simp]
+theorem equivMvPolynomial_symm_C (b : B) :
+    (equivMvPolynomial p B S).symm (MvPolynomial.C b) = algebraMap B _ b := by
+  rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes]
+
+variable [hp : Fact p.Prime] [DeltaRing p B]
 
 variable (p B S) in
 /-- The tensor product `δ`-structure on `B ⊗[ℤ] FreeDeltaRing p S`, a local instance in this
@@ -205,6 +246,89 @@ theorem frobenius_X (s : S) (n : ℕ) :
       X s n ^ p + (p : FreeDeltaAlgebra p B S) * X s (n + 1) := by
   rw [frobenius_apply, delta_X]
 
+section Weight
+
+open TauCeti.MvPolynomial
+
+/-- Weight bounds for `P`, `δ P`, `Q` and `δ Q` give one for `δ (P * Q)`. -/
+private theorem equivMvPolynomial_delta_mul_mem_weightFiltration {w : S × ℕ → ℕ}
+    {P Q : FreeDeltaAlgebra p B S} {m n : ℕ}
+    (hP : equivMvPolynomial p B S P ∈ weightFiltration B w m)
+    (hP' : equivMvPolynomial p B S (delta p P) ∈ weightFiltration B w (p * m))
+    (hQ : equivMvPolynomial p B S Q ∈ weightFiltration B w n)
+    (hQ' : equivMvPolynomial p B S (delta p Q) ∈ weightFiltration B w (p * n)) :
+    equivMvPolynomial p B S (delta p (P * Q)) ∈ weightFiltration B w (p * (m + n)) := by
+  simp only [delta_mul, map_add, map_mul, map_pow, map_natCast]
+  refine add_mem (add_mem ?_ ?_) ?_
+  · simpa [mul_add] using SetLike.mul_mem_graded (SetLike.pow_mem_graded p hP) hQ'
+  · simpa [mul_add, add_comm] using SetLike.mul_mem_graded (SetLike.pow_mem_graded p hQ) hP'
+  · rw [mul_assoc, ← nsmul_eq_mul, mul_add]
+    exact nsmul_mem (SetLike.mul_mem_graded hP' hQ') p
+
+private theorem equivMvPolynomial_delta_monomial_mem_weightFiltration {w : S × ℕ → ℕ}
+    (hw : ∀ s n, w (s, n + 1) ≤ p * w (s, n)) (u : S × ℕ →₀ ℕ) (b : B) :
+    equivMvPolynomial p B S (delta p ((equivMvPolynomial p B S).symm (.monomial u b))) ∈
+      weightFiltration B w (p * Finsupp.weight w u) := by
+  have hC (c : B) : equivMvPolynomial p B S (delta p ((equivMvPolynomial p B S).symm
+      (.monomial 0 c))) ∈ weightFiltration B w 0 := by
+    rw [MvPolynomial.monomial_zero', equivMvPolynomial_symm_C, delta_algebraMap, AlgEquiv.commutes,
+      MvPolynomial.algebraMap_eq]
+    exact C_mem_weightFiltration _ _
+  induction u using Finsupp.induction_linear generalizing b with
+  | zero => simpa using hC b
+  | add u v hu hv =>
+    have h : MvPolynomial.monomial (u + v) b = .monomial u b * .monomial v 1 := by
+      rw [MvPolynomial.monomial_mul_monomial, mul_one]
+    rw [h, map_mul, map_add]
+    exact equivMvPolynomial_delta_mul_mem_weightFiltration (by simp) (hu b) (by simp) (hv 1)
+  | single i n =>
+    induction n with
+    | zero => simpa using hC b
+    | succ n ih =>
+      have hX : equivMvPolynomial p B S (delta p (X i.1 i.2)) ∈
+          weightFiltration B w (p * w i) := by
+        rw [delta_X, equivMvPolynomial_X]
+        exact weightFiltration_mono (hw i.1 i.2) (X_mem_weightFiltration _)
+      rw [Finsupp.single_add, MvPolynomial.monomial_add_single, pow_one, map_mul, map_add,
+        equivMvPolynomial_symm_X, Finsupp.weight_single _ i 1, one_smul]
+      exact equivMvPolynomial_delta_mul_mem_weightFiltration (by simp) ih
+        (by simpa using X_mem_weightFiltration i) hX
+
+/-- Give the variables `x_{s,n}` of the free `δ`-algebra weights `w (s, n)` that grow at most by the
+factor `p` from `x_{s,n}` to `x_{s,n+1}`, for instance `w (s, n) = c s * p ^ n`. If all monomials of
+`P` have weight at most `n`, then those of `δ P` have weight at most `p * n`. -/
+theorem equivMvPolynomial_delta_mem_weightFiltration {w : S × ℕ → ℕ}
+    (hw : ∀ s n, w (s, n + 1) ≤ p * w (s, n)) {P : FreeDeltaAlgebra p B S} {n : ℕ}
+    (hP : equivMvPolynomial p B S P ∈ weightFiltration B w n) :
+    equivMvPolynomial p B S (delta p P) ∈ weightFiltration B w (p * n) := by
+  -- Sums of polynomials of weight at most `n` whose `δ` has weight at most `p * n` are again such,
+  -- by the bound for the correction term of the sum rule. So it suffices to treat monomials.
+  suffices h : ∀ s ⊆ (equivMvPolynomial p B S P).support, equivMvPolynomial p B S (delta p
+      ((equivMvPolynomial p B S).symm (∑ u ∈ s, .monomial u ((equivMvPolynomial p B S P).coeff u))))
+        ∈ weightFiltration B w (p * n) by
+    simpa [MvPolynomial.support_sum_monomial_coeff] using h _ subset_rfl
+  classical
+  intro s hs
+  have hPw {u : S × ℕ →₀ ℕ} (hu : u ∈ (equivMvPolynomial p B S P).support) :=
+    mem_weightFiltration_iff.mp hP u hu
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert u s hus ih =>
+    rw [Finset.insert_subset_iff] at hs
+    rw [Finset.sum_insert hus, map_add, delta_add, map_add, map_add, map_addCorrection,
+      AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply]
+    refine add_mem (add_mem ?_ (ih hs.2)) ?_
+    · exact weightFiltration_mono (Nat.mul_le_mul_left p (hPw hs.1))
+        (equivMvPolynomial_delta_monomial_mem_weightFiltration hw u _)
+    · have hn : p * n = (p - 1) • n + n := by
+        rw [← succ_nsmul, Nat.sub_add_cancel hp.out.one_le, smul_eq_mul]
+      rw [hn]
+      refine addCorrection_mem_graded
+        (monomial_mem_weightFiltration_iff.mpr (Or.inl (hPw hs.1))) ?_ ?_ <;>
+      exact sum_mem fun v hv => monomial_mem_weightFiltration_iff.mpr (Or.inl (hPw (hs.2 hv)))
+
+end Weight
+
 section Lift
 
 variable {D : Type*} [CommRing D] [DeltaRing p D] [Algebra B D]
@@ -218,6 +342,20 @@ theorem isDeltaMap_ext {f g : FreeDeltaAlgebra p B S →ₐ[B] D}
   have hr := FreeDeltaRing.isDeltaMap_ext (hf.comp isDeltaMap_ofFreeDeltaRing)
     (hg.comp isDeltaMap_ofFreeDeltaRing) fun s => by simpa using h s
   exact algHom_ext fun s n => by simpa using RingHom.congr_fun hr (FreeDeltaRing.X s n)
+
+omit [Algebra B D] in
+/-- Two ring homomorphisms out of the free `δ`-algebra that are `δ`-maps and agree on the base and
+on every generator `x_{s,0}` are equal. This is `TauCeti.FreeDeltaAlgebra.isDeltaMap_ext` without a
+`B`-algebra structure on the target. -/
+theorem isDeltaMap_ringHom_ext {f g : FreeDeltaAlgebra p B S →+* D} (hf : IsDeltaMap p f)
+    (hg : IsDeltaMap p g) (hB : f.comp (algebraMap B _) = g.comp (algebraMap B _))
+    (h : ∀ s, f (X s 0) = g (X s 0)) : f = g := by
+  -- Both are `B`-linear, for the action of `B` on `D` through `f`.
+  let _ : Algebra B D := (f.comp (algebraMap B _)).toAlgebra
+  let f' : FreeDeltaAlgebra p B S →ₐ[B] D := { f with commutes' := fun _ ↦ rfl }
+  let g' : FreeDeltaAlgebra p B S →ₐ[B] D :=
+    { g with commutes' := fun b ↦ (RingHom.congr_fun hB b).symm }
+  exact congrArg AlgHom.toRingHom (isDeltaMap_ext (f := f') (g := g') hf hg h)
 
 variable (p B) in
 /-- The `B`-algebra map out of the free `δ`-algebra attached to `f : S → D`, sending `x_{s,n}`
@@ -273,6 +411,19 @@ def lift : (S → D) ≃
 theorem lift_apply_X (f : S → D) (s : S) (n : ℕ) :
     (lift p B S hD f).val (X s n) = (delta p)^[n] (f s) :=
   liftAlgHom_X f s n
+
+/-- In terms of the identification with the polynomial ring, the `δ`-map attached to `f : S → D`
+evaluates polynomials at `x_{s,n} = δ^[n] (f s)`. -/
+theorem lift_apply_eq_aeval_equivMvPolynomial (f : S → D) (y : FreeDeltaAlgebra p B S) :
+    (lift p B S hD f).val y =
+      MvPolynomial.aeval (fun i : S × ℕ => (delta p)^[i.2] (f i.1))
+        (equivMvPolynomial p B S y) := by
+  have h : (lift p B S hD f).val =
+      (MvPolynomial.aeval fun i : S × ℕ => (delta p)^[i.2] (f i.1)).comp
+        (equivMvPolynomial p B S).toAlgHom := by
+    ext s n
+    simp
+  rw [h, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
 
 /-- The function attached to a `δ`-map out of the free `δ`-algebra is its restriction to the
 generators `x_{s,0}`. -/

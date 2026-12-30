@@ -878,6 +878,22 @@ theorem symmetricPairingComplexMap_comp_homotopyFixedPointsπ (φ : K' ⟶ K) :
           (J.pairingTranspose_comp_pairingTranspose K K) ≫ J.pairingComplexMap φ φ :=
   ChainComplex.homotopyFixedPointsMap_comp_homotopyFixedPointsπ _ _
 
+/-- The pairing underlying the pullback of an element `φ` of `Hom_R(K, DK)^{hC₂}` along `f` is
+`(x, y) ↦ φ₀ (f x, f y)`. -/
+-- Not a `simp` lemma: `simp` rewrites the projection to the coefficient `φ₀` by
+-- `homotopyFixedPointsπ_f`, and then uses `symmetricPairingComplexMap_f_coeff_apply`.
+theorem homotopyFixedPointsπ_f_symmetricPairingComplexMap_f_apply (f : K' ⟶ K) {n : ℤ}
+    (φ : (J.symmetricPairingComplex K).X n) (p q : ℤ) (h : p + q + n = 0) (x : K'.X p)
+    (y : K'.X q) :
+    (((J.pairingComplex K' K').homotopyFixedPointsπ (J.pairingTranspose K' K')
+        (J.pairingTranspose_comp_pairingTranspose K' K')).f n).hom
+          (((J.symmetricPairingComplexMap f).f n).hom φ) p q ⟨h⟩ x y =
+      (((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
+        (J.pairingTranspose_comp_pairingTranspose K K)).f n).hom φ p q ⟨h⟩
+          ((f.f p).hom x) ((f.f q).hom y) := by
+  rw [← AddCommGrpCat.comp_apply, ← comp_f, symmetricPairingComplexMap_comp_homotopyFixedPointsπ,
+    comp_f, AddCommGrpCat.comp_apply, pairingComplexMap_f_apply]
+
 variable (K) in
 /-- The homology class of pairings **underlying a symmetric class** `q ∈ H_n(Hom_R(K, DK)^{hC₂})`:
 the map induced on homology by the projection of the homotopy fixed points. -/

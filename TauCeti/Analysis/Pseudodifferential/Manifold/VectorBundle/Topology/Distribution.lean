@@ -173,17 +173,10 @@ theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall
         simp only [map_add]
         exact DFunLike.congr_fun this φ
   -- The pairings `ψ ↦ ∫ ψ (t)` with tests `t` of `E` are continuous and separate the tests `ψ`.
-  let g : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M V E →+
-      BundleTest 𝓘(ℝ, CoordinateSpace n) V E → ℝ :=
-    AddMonoidHom.mk' (fun ψ t ↦ BundleDistribution.ofSection _ V (⇑t) ψ) fun _ _ ↦
-      funext fun _ ↦ map_add _ _ _
   refine continuous_of_injective_comp_of_forall_tsupport_subset e hK
     (fun a ↦ tsupport_densityTranspose_sectionPseudodifferentialCLM_subset _ hK.isClosed
-      (hTK a) φ) g
-    (continuous_pi fun t ↦ ContinuousLinearMap.continuous _)
-    (fun ψ ψ' h ↦ ofSectionApplyCLM_injective <| ContinuousLinearMap.ext fun t ↦ by
-      rw [ofSectionApplyCLM_apply, ofSectionApplyCLM_apply]
-      exact congrFun h t) (continuous_pi fun t ↦ ?_)
+      (hTK a) φ) (ofSectionPairingCLM (F := V) (V := E)).toLinearMap.toAddMonoidHom
+    ofSectionPairingCLM.continuous ofSectionPairingCLM_injective (continuous_pi fun t ↦ ?_)
   -- Only the values of `(T a) t` near the support of `φ` matter, so cut them off by `f = 1` there:
   -- the tests `f (T a) t` are supported in the support of `f`, a fixed compact set.
   obtain ⟨f, hfc, hf⟩ :=
@@ -208,7 +201,7 @@ theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall
         rw [hT'_apply, hf.self_of_nhdsSet x (subset_closure hx), one_smul]
   have := DFunLike.congr_fun (hT'a.extendBundleDistributionCLM_ofSection t) φ
   rw [ContinuousLinearMap.extendBundleDistributionCLM_apply, he] at this
-  exact (ofSectionApplyCLM_apply _ _).trans this.symm
+  exact (ofSectionApplyCLM_apply _ _).trans (this.symm.trans (ofSectionPairingCLM_apply _ _).symm)
 
 end Family
 

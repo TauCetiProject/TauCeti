@@ -377,6 +377,12 @@ theorem mapLinear_apply (f : B →ₗ[R] C) (b : CounitAlgebra R A B) :
   change (algEquivSelf R A C).symm (f (algEquivSelf R A B b)) = f b
   rw [algEquivSelf_apply, algEquivSelf_symm_apply]
 
+/-- The coefficient map `mapLinear f` of an injective linear map `f` is injective. -/
+theorem mapLinear_injective {f : B →ₗ[R] C} (hf : Function.Injective f) :
+    Function.Injective (mapLinear (A := A) f) := fun b b' h ↦
+  (algEquivSelf R A B).injective <| hf <| by
+    rw [← algEquivSelf_mapLinear, h, algEquivSelf_mapLinear]
+
 /-- The identity linear map induces the identity coefficient map. -/
 @[simp]
 lemma mapLinear_id :

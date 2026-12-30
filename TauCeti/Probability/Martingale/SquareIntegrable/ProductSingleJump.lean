@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.InnerProduct
 public import TauCeti.Probability.Martingale.StronglyOrthogonal
+public import TauCeti.Probability.Process.LeftLimProcess
+public import TauCeti.Probability.Process.Predictable.StrictPast
 public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Probability.Martingale.Product.SingleJump
+import TauCeti.Probability.Martingale.SquareIntegrable.PredictableJump
 import TauCeti.Probability.Martingale.SquareIntegrable.StronglyOrthogonal
-import TauCeti.Probability.Process.Progressive
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The inner product of `ℳ²` with a single jump
@@ -112,7 +114,7 @@ theorem martingale_bilin_singleJump_sub (hL : IsSquareIntegrable L 𝓕 P) (B : 
   borelize ι
   have hrc (ω : Ω) := (hL.isCadlag ω).isRightContinuous
   exact hL.martingale.bilin_singleJump_sub_of_memLp B
-    (hL.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous hrc)
+    hL.isStronglyProgressive
     (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
       (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S)
@@ -129,10 +131,8 @@ theorem integral_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E →L
     ∫ ω, B (L t ω) (singleJump S ξ t ω) ∂P = ∫ ω, singleJump S
       (fun ω ↦ B (stoppedValue L S ω - stoppedValue (leftLimProcess L) S ω) (ξ ω)) t ω ∂P := by
   borelize ι
-  have hrc (ω : Ω) := (hL.isCadlag ω).isRightContinuous
-  exact hL.martingale.integral_bilin_singleJump_of_memLp B
-    (hL.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous hrc)
-    (.of_forall hrc) (hL.memLp_two t) hS hξ hξ2 hcond
+  exact hL.martingale.integral_bilin_singleJump_of_memLp B hL.isStronglyProgressive
+    (.of_forall fun ω ↦ (hL.isCadlag ω).isRightContinuous) (hL.memLp_two t) hS hξ hξ2 hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
       (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S).aestronglyMeasurable
     (hL.integrable_singleJump_bilin_leftLimProcess B hS hξ2 t)
@@ -152,10 +152,7 @@ theorem tendsto_integral_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P)
   simp only [hL.integral_bilin_singleJump B hS hξ hξ2 hcond]
   set f : Ω → G := fun ω ↦ B (stoppedValue L S ω - stoppedValue (leftLimProcess L) S ω) (ξ ω)
   have hint : Integrable ({ω | S ω < ⊤}.indicator f) P := by
-    have h := (hL.memLp_two_indicator_stoppedValue hS).sub
-      (hL.memLp_two_indicator_stoppedValue_leftLimProcess hS)
-    rw [← indicator_sub'] at h
-    exact h.integrable_indicator_bilin B hξ2
+    exact (hL.memLp_two_indicator_sub_leftLimProcess hS).integrable_indicator_bilin B hξ2
   refine tendsto_integral_filter_of_dominated_convergence
     (fun ω ↦ ‖{ω | S ω < ⊤}.indicator f ω‖) (.of_forall fun t ↦ ?_)
     (.of_forall fun t ↦ .of_forall fun ω ↦ ?_) hint.norm
@@ -178,7 +175,7 @@ theorem martingale_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E �
   borelize ι
   have hrc (ω : Ω) := (hL.isCadlag ω).isRightContinuous
   refine hL.martingale.bilin_singleJump_of_memLp B
-    (hL.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous hrc)
+    hL.isStronglyProgressive
     (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond ?_
   refine (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
     (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S).aestronglyMeasurable.congr ?_
@@ -206,14 +203,11 @@ private theorem exists_jump_of_indist_singleJump {Z : SquareIntegrable E P 𝓕}
       P[{ω | S ω < ⊤}.indicator ζ | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0 ∧
       (∀ᵐ ω ∂P, S ω < ⊤ → ζ ω = ξ ω) ∧ Z ≡ᵐ[P] singleJump S ζ := by
   borelize ι
-  have hprog := Z.isSquareIntegrable.martingale.stronglyAdapted
-    |>.isStronglyProgressive_of_isRightContinuous
-      fun ω ↦ (Z.isSquareIntegrable.isCadlag ω).isRightContinuous
   have hae : ∀ᵐ ω ∂P, S ω < ⊤ → stoppedValue Z S ω = ξ ω := by
     filter_upwards [hZ] with ω hω hSω
     obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hSω.ne
     rw [stoppedValue_of_eq hs.symm, hω, singleJump_of_le hs.ge]
-  refine ⟨_, hprog.stronglyMeasurable_stoppedValue hS,
+  refine ⟨_, Z.isSquareIntegrable.isStronglyProgressive.stronglyMeasurable_stoppedValue hS,
     Z.isSquareIntegrable.memLp_two_indicator_stoppedValue hS, (condExp_congr_ae ?_).trans hcond,
     hae, ?_⟩
   · filter_upwards [hae] with ω hω
