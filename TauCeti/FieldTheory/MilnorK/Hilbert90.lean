@@ -53,6 +53,10 @@ three cases, according to the polynomial `X ^ p - N(u)`.
 The composite of the inverse and the transfer is then compared with the quotient map on the symbols
 `{u, a₂, …, aₙ}` with `a₂, …, aₙ` in `F`, which generate `K_nᴹ(E)` by the assumption on polynomials.
 
+Suppose moreover that `K_nᴹ(F)` is `p`-divisible. Since `N` is onto, every `x` in `K = K_nᴹ(E)` has
+the norm of a multiple `p • z`, so the exact sequence gives `K = p K + (σ - 1) K`. Iterating,
+`K = p K + (σ - 1) ^ p K`. But `(σ - 1) ^ p` is `σ ^ p - 1 = 0` modulo `p`, so `K = p K`.
+
 ## Main results
 
 * `TauCeti.MilnorK.exists_degreeMap_sub_eq_finrank_nsmul`: if `N x = 0`, then `[E : F] • x` lies in
@@ -62,6 +66,8 @@ The composite of the inverse and the transfer is then compared with the quotient
   a list of generators of `E' / E`, then `x` lies in the image of `σ - 1`.
 * `TauCeti.MilnorK.exact_degreeMap_sub_towerTransfer`: the exact sequence
   `K_nᴹ(E) → K_nᴹ(E) → K_nᴹ(F)` with maps `σ - 1` and `N`, when the norm is onto.
+* `TauCeti.MilnorK.surjective_finrank_nsmul_degree_of_normUnits_surjective`: under the same
+  hypotheses, `K_nᴹ(E)` is `p`-divisible if `K_nᴹ(F)` is.
 
 ## References
 
@@ -468,5 +474,78 @@ theorem exact_degreeMap_sub_towerTransfer [IsGalois F E] {σ : E ≃ₐ[F] E}
     · rintro ⟨y, rfl⟩
       rw [LinearMap.sub_apply, LinearMap.id_apply, map_sub, sub_eq_zero]
       exact towerTransfer_degreeMap_algEquiv_of_splits pb hpb σ h h y
+
+omit [FiniteDimensional F E] in
+/-- For `σ` generating a Galois group of prime order `p`, `(σ - 1) ^ p` is divisible by `p` as an
+endomorphism of `K_nᴹ(E)`, since it is `σ ^ p - 1 = 0` modulo `p`. -/
+private theorem exists_degreeMap_sub_one_pow_eq [IsGalois F E] {σ : E ≃ₐ[F] E}
+    (hσ : ∀ τ, τ ∈ Subgroup.zpowers σ) (hp : (finrank F E).Prime) (n : ℕ) :
+    ∃ r : Module.End ℤ (degree E n),
+      ((degreeMap (σ : E →+* E) n : Module.End ℤ (degree E n)) - 1) ^ finrank F E =
+        finrank F E • r := by
+  set S : Module.End ℤ (degree E n) := degreeMap (σ : E →+* E) n
+  have hpow (k : ℕ) (x : degree E n) : (((S ^ k) x : degree E n) : MilnorK E) =
+      map ((σ ^ k : E ≃ₐ[F] E) : E →+* E) (x : MilnorK E) := by
+    induction k with
+    | zero => rw [pow_zero, pow_zero, map_algEquiv_one, one_apply_eq_self]
+    | succ k ih =>
+      rw [pow_succ', mul_apply_eq_comp, coe_degreeMap, ih, pow_succ', map_algEquiv_mul]
+  have hS : S ^ finrank F E = 1 := LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [hpow, ← AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hσ, pow_orderOf_eq_one,
+      map_algEquiv_one, one_apply_eq_self]
+  obtain ⟨r, hr⟩ := (Commute.one_right (S - 1)).exists_add_pow_prime_eq hp
+  rw [sub_add_cancel, hS, one_pow, mul_one, add_right_comm, right_eq_add,
+    add_eq_zero_iff_eq_neg, mul_assoc] at hr
+  exact ⟨-((S - 1) * r), by rw [hr, smul_neg, nsmul_eq_mul]⟩
+
+omit [FiniteDimensional F E] in
+/-- **Divisibility of Milnor K-theory passes to an extension whose norm is onto.** Let `E / F` be a
+Galois extension of prime degree `p`. Suppose that every polynomial over `F` of degree less than `p`
+splits and that every unit of `F` is a norm from `E`. If `K_nᴹ(F)` is `p`-divisible, then so is
+`K_nᴹ(E)`. -/
+theorem surjective_finrank_nsmul_degree_of_normUnits_surjective [IsGalois F E]
+    (hp : (finrank F E).Prime)
+    (hF : ∀ f : F[X], f.natDegree < finrank F E → f.Splits)
+    (hN : Function.Surjective (Algebra.normUnits F : Eˣ → Fˣ)) {n : ℕ}
+    (h : Function.Surjective fun x : degree F n ↦ finrank F E • x) :
+    Function.Surjective fun x : degree E n ↦ finrank F E • x := by
+  have := Module.finite_of_finrank_pos hp.pos
+  have := Fact.mk hp
+  have : IsCyclic Gal(E/F) := isCyclic_of_prime_card (IsGalois.card_aut_eq_finrank F E)
+  obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := Gal(E/F))
+  cases n with
+  | zero =>
+    intro x
+    obtain ⟨m, rfl⟩ := degreeZeroEquiv.surjective x
+    obtain ⟨y, hy⟩ := h (degreeZeroEquiv m)
+    exact ⟨degreeMap (algebraMap F E) 0 y, by
+      dsimp only at hy ⊢
+      rw [← map_nsmul, hy, degreeMap_degreeZeroEquiv]⟩
+  | succ n =>
+    obtain ⟨s, hs⟩ := fg_top F E
+    have hs' : adjoin F {b | b ∈ s.toList} = ⊤ := by simpa using hs
+    set S : Module.End ℤ (degree E (n + 1)) := degreeMap (σ : E →+* E) (n + 1)
+    -- every class is a multiple of `p` up to the image of `σ - 1`
+    have hstep (x : degree E (n + 1)) : ∃ z w, x = finrank F E • z + (S - 1) w := by
+      obtain ⟨y, hy⟩ := h (towerTransfer hs' (n + 1) x)
+      obtain ⟨z, rfl⟩ := towerTransfer_succ_surjective hN hs' n y
+      obtain ⟨w, hw⟩ := (exact_degreeMap_sub_towerTransfer hσ hp hF hN hs' (n + 1)
+        (x - finrank F E • z)).1 (by rw [map_sub, map_nsmul, ← hy, sub_self])
+      exact ⟨z, w, eq_add_of_sub_eq' hw.symm⟩
+    -- hence also up to the image of `(σ - 1) ^ k` for every `k`
+    have hiter (k : ℕ) (x : degree E (n + 1)) :
+        ∃ z w, x = finrank F E • z + ((S - 1) ^ k) w := by
+      induction k with
+      | zero => exact ⟨0, x, by simp⟩
+      | succ k ih =>
+        obtain ⟨z, w, rfl⟩ := ih
+        obtain ⟨z', w', rfl⟩ := hstep w
+        exact ⟨z + ((S - 1) ^ k) z', w', by
+          rw [map_add, map_nsmul, smul_add, add_assoc, pow_succ, mul_apply_eq_comp]⟩
+    -- and `(σ - 1) ^ p` is divisible by `p`
+    intro x
+    obtain ⟨z, w, rfl⟩ := hiter (finrank F E) x
+    obtain ⟨r, hr⟩ := exists_degreeMap_sub_one_pow_eq hσ hp (n + 1)
+    exact ⟨z + r w, by simp [S, hr]⟩
 
 end TauCeti.MilnorK

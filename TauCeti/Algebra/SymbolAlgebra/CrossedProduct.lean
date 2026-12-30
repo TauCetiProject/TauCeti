@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.BrauerClass
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
+public import TauCeti.RingTheory.Norm.Units
 import TauCeti.Algebra.BrauerGroup.Splitting
-import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
+import TauCeti.Algebra.CrossedProduct.Cyclic.Norm
+import TauCeti.Algebra.SymbolAlgebra.MatrixCorner
 import TauCeti.Algebra.SymbolAlgebra.Split
+import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Kummer.Cyclic
 
 /-!
@@ -41,6 +45,12 @@ dimension one, so both classes are trivial. For `K L : Type`, the class of `z.to
 Mathlib's group cohomology is then the class `TauCeti.cyclicClass` of `b` at `g`
 (`TauCeti.H2π_eq_cyclicClass`), which is how a cyclic algebra meets Galois cohomology.
 
+For a primitive `n`-th root of unity `ζ`, let `L = K(s)` with `s ^ n = a ≠ 0`. The degree `d` of
+`L/K` divides `n` and may be smaller. Then `(a, b)_ζ` is a matrix algebra over a cyclic algebra of
+degree `d` (`TauCeti.SymbolAlgebra.brauerClass_eq_of_pow`), and its class is again the class of
+the cyclic cocycle of `b`, at the generator `g` with `g s = ζ ^ (n / d) s`. So `(a, b)_ζ` is split
+exactly when `b` is a norm from `L = K(ⁿ√a)`.
+
 ## Main definitions
 
 * `TauCeti.SymbolAlgebra.toCrossedProduct`: the algebra map `(c, b)_ζ → (L, Aut_K(L), z)`,
@@ -52,6 +62,10 @@ Mathlib's group cohomology is then the class `TauCeti.cyclicClass` of `b` at `g`
 * `TauCeti.SymbolAlgebra.bijective_toCrossedProduct`: the map is bijective.
 * `TauCeti.SymbolAlgebra.brauerClass_eq_crossedProductClass`: the Brauer class of `(c, b)_ζ` is
   the class of the crossed product of the carry cocycle of `b` at `g`.
+* `TauCeti.SymbolAlgebra.brauerClass_eq_crossedProductClass_cyclic`: the Brauer class of `(a, b)_ζ`
+  is the class of the cyclic cocycle of `b`, for `L = K(ⁿ√a)` of any degree.
+* `TauCeti.SymbolAlgebra.brauerClass_eq_one_iff_mem_normGroup`: `(a, b)_ζ` is split exactly when
+  `b` is a norm from `K(ⁿ√a)`.
 
 ## References
 
@@ -61,7 +75,7 @@ Mathlib's group cohomology is then the class `TauCeti.cyclicClass` of `b` at `g`
 
 public section
 
-open Module TauCeti.CrossedProduct
+open IntermediateField Module TauCeti.CrossedProduct
 
 universe u v
 
@@ -172,5 +186,53 @@ theorem brauerClass_eq_crossedProductClass {K L : Type u} [Field K] [Field L] [A
   exact BrauerGroup.mk_eq_mk_of_algEquiv (A := CSA.of K (SymbolAlgebra d ζ c b))
     (B := CSA.of K (CrossedProduct z))
     (algEquivCrossedProduct hs hgs (basis_pow_eq_algebraMap hz hd hgd) hζ hc hL)
+
+section Radical
+
+variable {K L : Type u} [Field K] [Field L] [Algebra K L] {n : ℕ} [NeZero n] {ζ a : K} {b : Kˣ}
+  {s : L} (hζ : IsPrimitiveRoot ζ n) (ha : a ≠ 0)
+
+/-- **The Brauer class of `(a, b)_ζ` is the class of the cyclic cocycle of `b`** at a generator `g`
+of `Gal(L/K)`, for `L = K(s)` with `s ^ n = a` and `g s = ζ ^ (n / [L : K]) s`. The degree of `L/K`
+can be a proper divisor of `n`. Such a `g` exists by
+`TauCeti.exists_forall_mem_zpowers_apply_eq`. -/
+theorem brauerClass_eq_crossedProductClass_cyclic [FiniteDimensional K L] [IsGalois K L]
+    (hs : s ^ n = algebraMap K L a) (hgen : K⟮s⟯ = ⊤) {g : L ≃ₐ[K] L}
+    (hg : ∀ σ, σ ∈ Subgroup.zpowers g)
+    (hgs : g s = algebraMap K L (ζ ^ (n / finrank K L)) * s) :
+    brauerClass hζ ha b.ne_zero = BrauerGroup.crossedProductClass (TwoCocycle.cyclic hg b) := by
+  obtain ⟨-, -, hdvd, -⟩ := exists_forall_mem_zpowers_apply_eq hζ hs hgen
+  obtain ⟨c, hsc, hca⟩ := exists_pow_finrank_eq_algebraMap hζ hs hgen
+  -- the cyclic cocycle of `b` at `g` has the carry values of `b` below `d = [L : K]`
+  have hz : ∀ i j, i < orderOf g → j < orderOf g →
+      (TwoCocycle.cyclic hg b).toFun (g ^ i) (g ^ j) =
+        if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) b else 1 :=
+    fun _ _ ↦ TwoCocycle.cyclic_toFun_pow hg b
+  rw [AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg] at hz
+  -- with `n = d * m` and `c = s ^ d`, `(a, b)_ζ` has the class of `(c, b)_{ζ ^ m}`
+  have hd : 0 < finrank K L := finrank_pos
+  generalize hL : finrank K L = d at *
+  obtain ⟨m, rfl⟩ := hdvd
+  have : NeZero d := ⟨hd.ne'⟩
+  have : NeZero m := ⟨right_ne_zero_of_mul (NeZero.ne (d * m))⟩
+  rw [Nat.mul_div_cancel_left m hd] at hgs hca
+  subst hca
+  have hc : c ≠ 0 := ne_zero_pow (NeZero.ne m) ha
+  rw [brauerClass_eq_of_pow d m hζ hc b.ne_zero,
+    brauerClass_eq_crossedProductClass hsc hgs hz _ hc hL]
+
+/-- **The cyclic algebra `(a, b)_ζ` is split exactly when `b` is a norm from `K(ⁿ√a)`.** Here
+`ζ ∈ K` is a primitive `n`-th root of unity, `a` and `b` are units of `K`, and `L = K(s)` with
+`s ^ n = a`. -/
+theorem brauerClass_eq_one_iff_mem_normGroup (hs : s ^ n = algebraMap K L a) (hgen : K⟮s⟯ = ⊤) :
+    brauerClass hζ ha b.ne_zero = 1 ↔ b ∈ normGroup K L := by
+  have := isSplittingField_X_pow_sub_C_of_adjoin_eq_top hζ hs hgen
+  have := Polynomial.IsSplittingField.finiteDimensional L (.X ^ n - .C a)
+  have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hs hgen
+  obtain ⟨g, hg, -, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hs hgen
+  rw [brauerClass_eq_crossedProductClass_cyclic hζ ha hs hgen hg hgs,
+    BrauerGroup.crossedProductClass_cyclic_eq_one_iff]
+
+end Radical
 
 end TauCeti.SymbolAlgebra

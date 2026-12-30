@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Kummer.Cyclic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.CyclicClass
+import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.SymbolAlgebra
 import TauCeti.RingTheory.Norm.Complex
 import TauCeti.RingTheory.Norm.Equiv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -19,13 +20,10 @@ and let `a, b ∈ Kˣ`. Through `ζ`, the cup product of the Kummer classes `(a)
 along `kummerCupPairing ζ` lies in `H²(G_K, μₙ)`, which injects into the Brauer group `Br K`
 (`h2MuToBr_injective`).
 
-Let `L = K(s)` with `sⁿ = b`, of degree `d ∣ n`. Some `g` generating `Gal(L/K)` satisfies
-`g s = ζ ^ (n / d) • s` (`TauCeti.exists_forall_mem_zpowers_apply_eq`), and then `(a) ∪ (b)` is
-minus the inflation to `Br K` of the cyclic class `TauCeti.cyclicClass` of `a` at `g`
-(`kummerBrauerClass_eq_neg_relBrInfl_cyclicClass`). Since inflation into `Br K` is
-injective (`relBrInfl_injective`) and the cyclic class of `a` vanishes exactly when `a` is a norm
-from `L` (`TauCeti.cyclicClass_eq_zero_iff`), the cup product `(a) ∪ (b)`, and with it the local
-symbol `(a, b)`, vanishes exactly when `a` is a norm from `K(ⁿ√b)`
+Let `L = K(s)` with `sⁿ = b`. The image of `(a) ∪ (b)` in `Br K` is minus the class of the cyclic
+algebra of `a` over `L`, which is split exactly when `a` is a norm from `L`
+(`kummerBrauerClass_eq_zero_iff_mem_normGroup`). So the cup product `(a) ∪ (b)`, and with it the
+local symbol `(a, b)`, vanishes exactly when `a` is a norm from `K(ⁿ√b)`
 (`cup_kummerClass_eq_zero_iff_mem_normGroup`, `localSymbol_eq_zero_iff_mem_normGroup`). Nothing
 here uses local class field theory, and `K` need not be a local field. For a field isomorphic to
 `ℝ`, such as the completion of a field at a real place, `K(√b)` is `ℂ` when `b < 0`, whose norms are
@@ -55,13 +53,15 @@ namespace TauCeti.ClassFieldTheory
 
 open ContCohomology IntermediateField Module
 
-variable {K : Type} [Field K] {n : ℕ}
+universe u
+
+variable {K : Type u} [Field K] {n : ℕ}
 
 /-! ### The symbol–norm criterion -/
 
 variable [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
   (tr : continuousCohomology 2 (muNRep n K) ≃+ ZMod n) (hn : IsUnit (n : K))
-  {L : Type} [Field L] [Algebra K L] [FiniteDimensional K L]
+  {L : Type u} [Field L] [Algebra K L]
 
 /-- **The cup–norm criterion.** Let `ζ ∈ K` be a primitive `n`-th root of unity, with `n`
 invertible in `K`, and let `L = K(s)` with `sⁿ = b`. Then the cup product `(a) ∪ (b)` of the
@@ -71,12 +71,8 @@ theorem cup_kummerClass_eq_zero_iff_mem_normGroup (a b : Kˣ) {s : L}
     (hs : s ^ n = algebraMap K L b) (hgen : K⟮s⟯ = ⊤) :
     (kummerCupPairing ζ hζ).cup 1 1 (kummerClass K hn a) (kummerClass K hn b) = 0 ↔
       a ∈ normGroup K L := by
-  have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hs hgen
-  obtain ⟨g, hg, hd, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hs hgen
-  let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   rw [← map_eq_zero_iff _ (h2MuToBr_injective n K hn), ← kummerBrauerClass_def ζ hζ,
-    kummerBrauerClass_eq_neg_relBrInfl_cyclicClass hζ a b hs hg hd hgs ι, neg_eq_zero,
-    map_eq_zero_iff _ (relBrInfl_injective K L ι), cyclicClass_eq_zero_iff]
+    kummerBrauerClass_eq_zero_iff_mem_normGroup hζ a b hs hgen]
 
 /-- **The symbol–norm criterion.** Let `ζ ∈ K` be a primitive `n`-th root of unity, with `n`
 invertible in `K`, and let `L = K(s)` with `sⁿ = b`. Then the local symbol `(a, b)` along
@@ -94,7 +90,7 @@ theorem localSymbol_eq_zero_iff_mem_normGroup (a b : Kˣ) {s : L}
 /-- **The real quadratic symbol.** Let `K` be a field isomorphic to `ℝ` through `e`, such as the
 completion of a field at a real place. The cup product `(a) ∪ (b)` of the mod-two Kummer classes of
 `a, b ∈ Kˣ` along the pairing of `-1` vanishes exactly when `a` or `b` is positive. -/
-theorem cup_kummerClass_eq_zero_iff_of_ringEquiv_real (a b : Kˣ) (e : K ≃+* ℝ)
+theorem cup_kummerClass_eq_zero_iff_of_ringEquiv_real {K : Type} [Field K] (a b : Kˣ) (e : K ≃+* ℝ)
     (hζ : IsPrimitiveRoot (-1 : K) 2) (hn : IsUnit ((2 : ℕ) : K)) :
     (kummerCupPairing (-1) hζ).cup 1 1 (kummerClass K hn a) (kummerClass K hn b) = 0 ↔
       0 < e a ∨ 0 < e b := by
