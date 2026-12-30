@@ -166,9 +166,12 @@ theorem NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq [NumberField K] {a b : Idel
   have hab : IdeleGroup.unitEmbedding R K x * b = a := by rw [hx, div_mul_cancel]
   -- The infinite part of `b` is a unit, so that of the principal idele `x` is `1`.
   have hb : IsUnit (b : AdeleRing R K).1 := b.isUnit.map (RingHom.fst _ _)
+  have hxb : algebraMap K (InfiniteAdeleRing K) x * (b : AdeleRing R K).1 =
+      (b : AdeleRing R K).1 := by
+    rw [← AdeleRing.algebraMap_fst_def R, ← IdeleGroup.val_unitEmbedding_apply, ← Prod.fst_mul,
+      ← Units.val_mul, hab, h']
   obtain rfl : x = 1 := Units.ext ((algebraMap K (InfiniteAdeleRing K)).injective
-    ((hb.mul_eq_right.1 ((congrArg (fun a : IdeleGroup R K ↦ (a : AdeleRing R K).1) hab).trans
-      h')).trans (map_one _).symm))
+    ((hb.mul_eq_right.1 hxb).trans (map_one _).symm))
   rw [← hab, map_one, one_mul]
 
 /-- **`K_vˣ` embeds in the idele class group**: a unit of `K_v` is determined by the class of the

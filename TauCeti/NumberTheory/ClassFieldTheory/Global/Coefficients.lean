@@ -692,18 +692,23 @@ theorem ideleCoeffOfAlgHom_eq (ι : L →ₐ[K] SeparableClosure K)
 @[simp]
 theorem ideleCoeffOfAlgHom_val (E : IntermediateField K (SeparableClosure K)) [NumberField E] :
     ideleCoeffOfAlgHom E.val = ideleCoeffOfIntermediateField K E := by
-  refine AddMonoidHom.ext fun a ↦ (ideleCoeffOfAlgHom_eq E.val AlgEquiv.refl (fun _ ↦ rfl)
-    a.toMul).trans (congrArg (ideleCoeffOfIntermediateField K E) ?_)
-  exact Additive.toMul.injective (Units.ext
-    (DFunLike.congr_fun (adeleEquiv_refl (K := E)) (a.toMul : AdeleRing (𝓞 E) E)))
+  refine AddMonoidHom.ext fun a ↦ ?_
+  rw [← ofMul_toMul a, ideleCoeffOfAlgHom_eq E.val AlgEquiv.refl fun _ ↦ rfl]
+  refine congrArg (fun c ↦ ideleCoeffOfIntermediateField K E (.ofMul c)) (Units.ext ?_)
+  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, RingEquiv.toRingHom_eq_coe,
+    MonoidHom.coe_ofClass, RingHom.coe_coe]
+  -- `AlgEquiv.refl` is by definition the identity isomorphism of rings.
+  exact DFunLike.congr_fun (adeleEquiv_refl (K := E)) (a.toMul : AdeleRing (𝓞 E) E)
 
 /-- **The ideles of `L` embed in the ideles of `Kˢ`** along every `K`-embedding `L → Kˢ`. -/
 theorem ideleCoeffOfAlgHom_injective (ι : L →ₐ[K] SeparableClosure K) :
     Function.Injective (ideleCoeffOfAlgHom ι) := by
   have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
-  exact ideleCoeffOfIntermediateField_injective.comp fun a b h ↦ Additive.toMul.injective
-    (Units.map_injective (adeleEquiv L ι.fieldRange ι.equivFieldRange.toRingEquiv).injective
-      (congrArg Additive.toMul h))
+  intro a b h
+  rw [← ofMul_toMul a, ← ofMul_toMul b, ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe,
+    ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe] at h
+  exact Additive.toMul.injective (Units.map_injective (RingEquiv.injective _)
+    (Additive.ofMul.injective (ideleCoeffOfIntermediateField_injective h)))
 
 /-- **The Galois action on the ideles of `L`**: if `g ∈ G_K` restricts to `σ` along `ι`, then `g`
 acts on the ideles of `L`, read in the ideles of `Kˢ`, as `σ` does. -/
@@ -718,15 +723,13 @@ theorem smul_ideleCoeffOfAlgHom (ι : L →ₐ[K] SeparableClosure K) (g : Absol
   · refine congrArg (fun c ↦ ideleCoeffOfIntermediateField K ι.fieldRange (.ofMul c))
       (Units.ext ?_)
     -- Both sides transport `a` along `ι ∘ σ`.
-    have h₁ := DFunLike.congr_fun (adeleEquiv_trans L ι.fieldRange ι.fieldRange
-      ι.equivFieldRange.toRingEquiv (ι.equivFieldRange.autCongr σ).toRingEquiv) (a : AdeleRing _ L)
-    have h₂ := DFunLike.congr_fun (adeleEquiv_trans L L ι.fieldRange σ.toRingEquiv
-      ι.equivFieldRange.toRingEquiv) (a : AdeleRing _ L)
-    refine h₁.trans (Eq.trans ?_ (h₂.symm.trans
-      (congrArg _ (adeleGaloisAction_apply K L σ _).symm)))
-    congr 2
-    ext x
-    simp [AlgEquiv.autCongr_apply]
+    have h : ι.equivFieldRange.toRingEquiv.trans (ι.equivFieldRange.autCongr σ).toRingEquiv =
+        σ.toRingEquiv.trans ι.equivFieldRange.toRingEquiv := by
+      ext x
+      simp [AlgEquiv.autCongr_apply]
+    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, RingEquiv.toRingHom_eq_coe,
+      MonoidHom.coe_ofClass, RingHom.coe_coe, adeleGaloisAction_apply, ← RingEquiv.trans_apply,
+      adeleEquiv_trans, h]
   · intro x
     obtain ⟨y, rfl⟩ := ι.equivFieldRange.surjective x
     simpa [AlgEquiv.autCongr_apply] using hσ y
@@ -750,6 +753,7 @@ theorem mem_range_ideleCoeffOfAlgHom_iff {ι : L →ₐ[K] SeparableClosure K} {
   obtain ⟨b, rfl⟩ := mem_range_ideleCoeffOfIntermediateField_iff.2 hx
   obtain ⟨a, ha⟩ := (Units.mapEquiv
     (adeleEquiv L ι.fieldRange ι.equivFieldRange.toRingEquiv).toMulEquiv).surjective b.toMul
+  -- `Units.mapEquiv` is by definition `Units.map` of the same map, so `ha` has the needed form.
   exact ⟨.ofMul a, (ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe a).trans
     (congrArg (fun c ↦ ideleCoeffOfIntermediateField K ι.fieldRange (.ofMul c)) ha)⟩
 
@@ -872,12 +876,15 @@ theorem principalIdele_ofMul_map_algHom {L : Type*} [Field L] [NumberField L] [A
   have h : Units.map (GlobalNumberFields.adeleEquiv L ι.fieldRange
       ι.equivFieldRange.toRingEquiv).toMonoidHom (IdeleGroup.unitEmbedding (𝓞 L) L u) =
         IdeleGroup.unitEmbedding (𝓞 ι.fieldRange) ι.fieldRange
-          (Units.map (ι.equivFieldRange : L →* ι.fieldRange) u) :=
-    Units.ext (GlobalNumberFields.adeleEquiv_algebraMap L ι.fieldRange _ (u : L))
+          (Units.map (ι.equivFieldRange : L →* ι.fieldRange) u) := by
+    apply Units.ext
+    rw [Units.coe_map, IdeleGroup.val_unitEmbedding_apply, IdeleGroup.val_unitEmbedding_apply,
+      Units.coe_map]
+    exact GlobalNumberFields.adeleEquiv_algebraMap L ι.fieldRange _ (u : L)
   rw [ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe, h,
     ← principalIdele_ofMul_map_algebraMap]
-  exact congrArg (fun y ↦ principalIdele K (.ofMul y))
-    (Units.ext (ι.equivFieldRange_apply_coe u).symm)
+  refine congrArg (fun y ↦ principalIdele K (.ofMul y)) (Units.ext ?_)
+  simp
 
 /-- **The principal ideles embed `(Kˢ)ˣ` in the ideles of `Kˢ`**: a field element is a unit of
 some adele ring only through its diagonal image, which is injective. -/
