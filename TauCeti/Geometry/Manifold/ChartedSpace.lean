@@ -63,6 +63,8 @@ an open subspace and charts at the remaining points.
   Hausdorff.
 * `ChartedSpace.secondCountable_of_lindelof`: a Lindelöf charted space over a second-countable
   model space is second countable.
+* `ChartedSpace.exists_injective_nat_prod_of_lindelof`: a Lindelöf charted space over `H` injects,
+  as a set, into `ℕ × H`.
 * `ChartedSpace.small_of_lindelof`: a Lindelöf charted space over a `v`-small model space is
   `v`-small, so it has a homeomorphic copy `Shrink.{v} X` in `Type v`.
 -/
@@ -293,20 +295,29 @@ theorem ChartedSpace.secondCountable_of_lindelof (H X : Type*) [TopologicalSpace
     fun x ↦ chart_source_mem_nhds H x
   exact ChartedSpace.secondCountable_of_countable_cover H hsU hsc
 
-/-- A Lindelöf charted space over a `v`-small model space is `v`-small: countably many chart domains
-cover it, and each chart domain injects into the model space. -/
-theorem ChartedSpace.small_of_lindelof (H X : Type*) [TopologicalSpace H] [Small.{v} H]
-    [TopologicalSpace X] [ChartedSpace H X] [LindelofSpace X] : Small.{v} X := by
+/-- A Lindelöf charted space over `H` injects into `ℕ × H`, as a set: number countably many charts
+whose domains cover the space, and read each point in the first component of a pair as the number of
+a chart around it, and in the second as its image under that chart. -/
+theorem ChartedSpace.exists_injective_nat_prod_of_lindelof (H X : Type*) [TopologicalSpace H]
+    [TopologicalSpace X] [ChartedSpace H X] [LindelofSpace X] :
+    ∃ g : X → ℕ × H, Function.Injective g := by
   obtain ⟨s, hsc, hsU⟩ := LindelofSpace.elim_nhds_subcover (fun x : X ↦ (chartAt H x).source)
     fun x ↦ chart_source_mem_nhds H x
   have := hsc.to_subtype
+  obtain ⟨j, hj⟩ := Countable.exists_injective_nat s
   -- Read each point in a chart of the countable cover whose domain contains it.
   choose c hc hxc using fun x : X ↦
     Set.mem_iUnion₂.1 (hsU.symm ▸ Set.mem_univ x : x ∈ ⋃ y ∈ s, (chartAt H y).source)
-  refine small_of_injective (f := fun x : X ↦ ((⟨c x, hc x⟩ : s), chartAt H (c x) x)) ?_
-  intro x y hxy
-  simp only [Prod.mk.injEq, Subtype.mk.injEq] at hxy
-  obtain ⟨h₁, h₂⟩ := hxy
+  refine ⟨fun x ↦ (j ⟨c x, hc x⟩, chartAt H (c x) x), fun x y hxy ↦ ?_⟩
+  obtain ⟨h₁, h₂⟩ := Prod.mk.inj hxy
+  replace h₁ : c x = c y := congrArg Subtype.val (hj h₁)
   have hy := hxc y
   rw [← h₁] at hy h₂
   exact (chartAt H (c x)).injOn (hxc x) hy h₂
+
+/-- A Lindelöf charted space over a `v`-small model space is `v`-small, since it injects into
+`ℕ × H`. -/
+theorem ChartedSpace.small_of_lindelof (H X : Type*) [TopologicalSpace H] [Small.{v} H]
+    [TopologicalSpace X] [ChartedSpace H X] [LindelofSpace X] : Small.{v} X :=
+  have ⟨_, hg⟩ := ChartedSpace.exists_injective_nat_prod_of_lindelof H X
+  small_of_injective hg
