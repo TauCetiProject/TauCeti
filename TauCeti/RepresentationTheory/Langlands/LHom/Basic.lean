@@ -156,14 +156,14 @@ theorem pointHom_inr (φ : LHom σ τ) (w : W) : φ.pointHom (inr w) = ⟨φ.coc
   rw [pointHom_apply, left_inr, right_inr, map_one, one_mul]
 
 /-- A power of the image of `x = (h, w)` is the product of the image of the first coordinate of
-`x ^ n` and the power `ρ(1, w) ^ n`. If `w ^ n` acts trivially on the source, then the two factors
-commute, by `commute_pointHom_inl_pointHom_inr_pow`. -/
+`x ^ n` and the `n`-th power of the image `(a(w), w)` of `(1, w)`. If `w ^ n` acts trivially on the
+source, then the two factors commute, by `commute_pointHom_inl_pointHom_inr_pow`. -/
 theorem pointHom_pow_eq (φ : LHom σ τ) (x : LGroup σ E) (n : ℕ) :
     φ.pointHom x ^ n = φ.pointHom (inl (x ^ n).left) * φ.pointHom (inr x.right) ^ n := by
   rw [← map_pow, ← map_pow, ← map_mul, ← map_pow, ← pow_right, ← mk_eq_inl_mul_inr]
 
-/-- If `w ^ n` acts trivially on the source of an L-homomorphism, then `ρ(1, w) ^ n` commutes with
-the images of the points of the source. -/
+/-- If `w ^ n` acts trivially on the source of an L-homomorphism `(f, a)`, then the `n`-th power of
+the image `(a(w), w)` of `(1, w)` commutes with the images of the points of the source. -/
 theorem commute_pointHom_inl_pointHom_inr_pow (φ : LHom σ τ) {w : W} {n : ℕ} (hw : σ w ^ n = 1)
     (h : WithConv (A →ₐ[E] E)) :
     Commute (φ.pointHom (inl h)) (φ.pointHom (inr w) ^ n) := by

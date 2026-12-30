@@ -22,12 +22,13 @@ representation of `G ⋊ σ(W)` its eigenvalues are Weil `q`-numbers of integer 
 condition of Ciubotaru and Harris on the image of a Frobenius element under a geometric parameter.
 
 The notion does not depend on the finite form: if `σ` factors through a finite group `Q`, then `x`
-is mixed exactly when its image in `G ⋊ Q` is, or when it has such eigenvalues on one faithful
-representation of `G ⋊ Q`. This follows from a criterion that does not mention finite forms. If
-`w ^ n` acts trivially on `G`, for `n ≠ 0`, and `q ≥ 0`, then `(g, w)` is mixed relative to `q`
-exactly when the twisted norm `g * w(g) * ⋯ * w ^ (n - 1)(g)` is a mixed point of `G` relative to
-`q ^ n`. The base has to change with the power. For a Frobenius element `w`, this is the passage to
-the unramified extension of degree `n`, whose residue field has `q ^ n` elements.
+is mixed exactly when its image in `G ⋊ Q` is. For `q > 1` it is enough that `x` has such
+eigenvalues on one faithful representation of `G ⋊ Q`. The independence of the finite form follows
+from a criterion that does not mention finite forms. If `w ^ n` acts trivially on `G`, for `n ≠ 0`,
+and `q ≥ 0`, then `(g, w)` is mixed relative to `q` exactly when the twisted norm
+`g * w(g) * ⋯ * w ^ (n - 1)(g)` is a mixed point of `G` relative to `q ^ n`. The base has to change
+with the power. For a Frobenius element `w`, this is the passage to the unramified extension of
+degree `n`, whose residue field has `q ^ n` elements.
 
 ## Main definitions
 
@@ -37,8 +38,8 @@ the unramified extension of degree `n`, whose residue field has `q ^ n` elements
 
 * `TauCeti.Langlands.LGroup.isMixed_iff_twistedNorm`: the criterion by twisted norms.
 * `TauCeti.Langlands.LGroup.isMixedPoint_toFiniteForm_iff`: independence of the finite form.
-* `TauCeti.Langlands.LGroup.isMixed_iff_isMixed_endOfPoint_of_isFaithful`: mixedness can be tested
-  on one faithful representation of one finite form.
+* `TauCeti.Langlands.LGroup.isMixed_iff_isMixed_endOfPoint_of_isFaithful`: for `q > 1`, mixedness
+  can be tested on one faithful representation of one finite form.
 * `TauCeti.Langlands.LGroup.isMixed_conj_iff`: invariance under conjugation.
 * `TauCeti.Langlands.LGroup.isMixed_inl_iff` and `TauCeti.Langlands.LGroup.isMixed_inr_iff`: the
   elements `(g, 1)` and `(1, w)`.

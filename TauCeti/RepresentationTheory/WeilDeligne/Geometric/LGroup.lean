@@ -23,11 +23,12 @@ use that `f` is a section, or that its values are semisimple.
 
 The results of `TauCeti.RepresentationTheory.WeilDeligne.Geometric.GroupValued`, on homomorphisms to
 the points of an affine group, apply to the composite of `f` with the map to any finite form. The
-condition depends neither on the finite form nor on the faithful representation. Let `d` be a
-homomorphism on `Γ`, such as the degree, and let `f` have finitely many `G(K)`-coordinates on its
-kernel. This is the condition of finite inertia image, and it does not mention a finite form. Then
-the condition can be tested at one element `Φ`, such as a Frobenius lift, for which `d Φ` generates
-the image of `d`, and the weights of `f γ` depend only on `d γ`.
+condition does not depend on the finite form, and for `q > 1` it can be tested on any one faithful
+representation of a finite form. Let `d` be a homomorphism on `Γ`, such as the degree, and let `f`
+have finitely many `G(K)`-coordinates on its kernel. This is the condition of finite inertia image,
+and it does not mention a finite form. Then geometricity can be tested at one element `Φ`, such as a
+Frobenius lift, for which `d Φ` generates the image of `d`, and the weights of `f γ` depend only on
+`d γ`.
 
 ## Main definitions
 
@@ -38,7 +39,7 @@ the image of `d`, and the weights of `f γ` depend only on `d γ`.
 * `TauCeti.Langlands.LGroup.isGeometricHom_toFiniteForm_comp_iff`: independence of the finite form.
 * `TauCeti.Langlands.LGroup.isGeometricHom_iff_forall_comodule` and
   `TauCeti.Langlands.LGroup.isGeometricHom_iff_of_isFaithful`: geometricity can be tested on all
-  representations of one finite form, or on one that is faithful.
+  representations of one finite form or, for `q > 1`, on one that is faithful.
 * `TauCeti.Langlands.LGroup.isMixed_apply_iff_of_finite_image_left`,
   `TauCeti.Langlands.LGroup.weightMultiset_endOfPoint_apply_eq_of_finite_image_left`,
   `TauCeti.Langlands.LGroup.isGeometricHom_iff_isMixed_apply` and
@@ -83,6 +84,7 @@ its eigenvalues are Weil `q`-numbers of integer weights. -/
 def IsGeometricHom (f : Γ →* LGroup σ K) (q : ℝ) : Prop :=
   ∀ γ, IsMixed q (f γ)
 
+/-- A homomorphism to the L-group is geometric exactly when all its values are mixed. -/
 theorem isGeometricHom_iff : IsGeometricHom f q ↔ ∀ γ, IsMixed q (f γ) :=
   .rfl
 

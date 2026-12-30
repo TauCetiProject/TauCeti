@@ -44,8 +44,8 @@ elements, the image of a point of `G₁` and `(a(w), w) ^ n`.
   `TauCeti.Langlands.LHom.IsGeometric.isGeometricHom_pointHom_comp_iff_of_surjective`: composition
   of parameters with a geometric L-homomorphism.
 * `TauCeti.Langlands.LHom.isGeometric_of_finite_range_cocycle`: L-homomorphisms whose cocycle has
-  finitely many values are geometric.
-* `TauCeti.Langlands.LHom.isGeometric_id`, `TauCeti.Langlands.LHom.IsGeometric.comp`,
+  finitely many values are geometric, for `q > 1`.
+* `TauCeti.Langlands.LHom.isGeometric_id_iff`, `TauCeti.Langlands.LHom.IsGeometric.comp`,
   `TauCeti.Langlands.LHom.isGeometric_smul_iff`, `TauCeti.Langlands.LHom.IsGeometric.comap`,
   `TauCeti.Langlands.LHom.isGeometric_baseChange_iff`: identities, composites, conjugates,
   pull-backs and base change.
@@ -71,7 +71,8 @@ variable {E : Type u} [Field E] [Algebra ℚ E] [TopologicalSpace E] [IsTopologi
 
 variable [Finite τ.range]
 
-/-- **L-homomorphisms preserve mixed elements** `x = (h, w)` for which `ρ(1, w)` is mixed. -/
+/-- **L-homomorphisms preserve mixed elements** `x = (h, w)` for which the image `(a(w), w)` of
+`(1, w)` is mixed, where `a` is the cocycle of the L-homomorphism. -/
 theorem isMixed_pointHom [Finite σ.range] (φ : LHom σ τ) {x : LGroup σ E}
     (hφ : LGroup.IsMixed q (φ.pointHom (inr x.right))) (hx : LGroup.IsMixed q x) :
     LGroup.IsMixed q (φ.pointHom x) := by
@@ -86,9 +87,9 @@ theorem isMixed_pointHom [Finite σ.range] (φ : LHom σ τ) {x : LGroup σ E}
   exact ((LGroup.isMixed_iff_of_map_right_eq_one (by rw [pow_right, map_pow, hw])).mp
     ((LGroup.isMixed_pow_iff hn hq x).mpr hx)).mapDomain _
 
-/-- **Closed immersions detect mixed elements.** Let the homomorphism of affine groups of an
-L-homomorphism be a closed immersion, and let `x = (h, w)` be an element for which `ρ(1, w)` is
-mixed. Then `x` is mixed exactly when its image is. -/
+/-- **Closed immersions detect mixed elements.** Let `(f, a)` be an L-homomorphism for which `f` is
+a closed immersion, and let `x = (h, w)` be an element for which the image `(a(w), w)` of `(1, w)`
+is mixed. Then `x` is mixed exactly when its image is. -/
 theorem isMixed_pointHom_iff_of_surjective [Finite σ.range] (φ : LHom σ τ)
     (hf : Function.Surjective φ.hom.hom) {x : LGroup σ E}
     (hφ : LGroup.IsMixed q (φ.pointHom (inr x.right))) :
