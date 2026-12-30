@@ -27,8 +27,9 @@ when `φ` is a `C^k` local diffeomorphism and `k ≠ 0`.
   the inclusion on the ambient boundary and `u ↦ φ (r • u)` on the sphere.
 * `Topology.IsOpenEmbedding.ballExteriorChartedSpaceOfHalfSpace`: the exterior atlas.
 * `Topology.IsOpenEmbedding.isManifold_ballExteriorChartedSpaceOfHalfSpace` and
-  `Topology.IsOpenEmbedding.contMDiff_subtypeVal_ballExteriorChartedSpaceOfHalfSpace`: the exterior
-  is a `C^k` manifold with boundary and its inclusion is `C^k`.
+  `Topology.IsOpenEmbedding.contMDiff_subtypeVal_ballExteriorChartedSpaceOfHalfSpace`: if `X` is a
+  `C^k` manifold with boundary, `k ≤ ∞`, and the open embedding `φ` is a `C^k` local
+  diffeomorphism, the exterior is a `C^k` manifold with boundary and its inclusion is `C^k`.
 * `Topology.IsOpenEmbedding.boundary_ballExteriorChartedSpaceOfHalfSpace` and
   `Topology.IsOpenEmbedding.interior_ballExteriorChartedSpaceOfHalfSpace`: the boundary and interior
   of the exterior atlas.
@@ -108,7 +109,8 @@ theorem isManifold_ballExteriorChartedSpaceOfHalfSpace {k : WithTop ℕ∞}
       (fun x _ ↦ chartAt (EuclideanHalfSpace (n + 1)) (x : X)) (fun _ _ ↦ mem_chart_source _ _)
       (fun _ _ ↦ contMDiffOn_chart) (fun _ _ ↦ contMDiffOn_chart_symm))
 
-/-- The inclusion of the exterior into `X` is `C^k` for
+/-- If `X` is a `C^k` manifold with boundary, `k ≤ ∞`, and the open embedding `φ` is a `C^k`
+local diffeomorphism, then the inclusion of the exterior into `X` is `C^k` for
 `ballExteriorChartedSpaceOfHalfSpace`. -/
 theorem contMDiff_subtypeVal_ballExteriorChartedSpaceOfHalfSpace {k : WithTop ℕ∞}
     [IsManifold (𝓡∂ (n + 1)) k X] (hφ : IsOpenEmbedding φ)
@@ -343,9 +345,22 @@ private theorem chartAt_homeomorph_of_mem_range (hφ : IsOpenEmbedding φ) (hr :
         (hφ.isBicollar_sphereBicollar hr) hp.choose := by
     rw [ballExteriorChartedSpaceOfHalfSpace_chartAt, dite_eq_left hp]
   rw [hpr] at hq
-  obtain ⟨v, hv, -⟩ := IsBicollar.exists_of_mem_collarChart_source (n := n)
-    (hφ.isBicollar_sphereBicollar hr)
-    (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr) hp.choose hq
+  let v : S E × EuclideanHalfSpace 1 :=
+    ((chartAt (EuclideanSpace ℝ (Fin n)) hp.choose).symm
+      ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm
+        (IsBicollar.collarChart (n := n)
+          (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
+          (hφ.isBicollar_sphereBicollar hr) hp.choose q.val)).1,
+      ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm
+        (IsBicollar.collarChart (n := n)
+          (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
+          (hφ.isBicollar_sphereBicollar hr) hp.choose q.val)).2)
+  have hv : IsBicollar.collarPiece
+      (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr) v = q.val := by
+    rw [← IsBicollar.collarChart_symm_apply]
+    exact (IsBicollar.collarChart (n := n)
+      (TauCeti.preimage_sphereBicollar_ballExterior hφ.injective hr)
+      (hφ.isBicollar_sphereBicollar hr) hp.choose).left_inv hq
   have hv0 := range_normal_eq_zero hφ hr q hp.choose v hv hq
   have hqv : f φ r v.1 = q.val.val := by
     rw [← hv, show v = (v.1, 0) from Prod.ext rfl hv0,
@@ -437,16 +452,6 @@ private theorem eventually_chartAt_homeomorph (hφ : IsOpenEmbedding φ) (hr : 0
 
 end Charts
 
-omit [Fact (Module.finrank ℝ E = n + 1)] [T2Space X] in
-private theorem range_subset_interior {k : WithTop ℕ∞}
-    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ) (hk0 : k ≠ 0) :
-    range φ ⊆ (𝓡∂ (n + 1)).interior X := by
-  rintro _ ⟨x, rfl⟩
-  have hx : x ∈ φ ⁻¹' (𝓡∂ (n + 1)).interior X := by
-    rw [hφd.preimage_interior hk0, ModelWithCorners.interior_eq_univ]
-    exact mem_univ _
-  exact hx
-
 /-- For a `C^k` manifold with boundary `X`, an open embedding `φ` that is a `C^k` local
 diffeomorphism with `k ≠ 0` and `k ≤ ∞`, and a radius `r > 0`, this is the `C^k` diffeomorphism
 from the boundary of `TauCeti.ballExterior φ r` to `∂X ⊕ Metric.sphere 0 1`. Its inverse is the
@@ -460,7 +465,7 @@ def boundaryBallExteriorDiffeomorphSum {k : WithTop ℕ∞} [IsManifold (𝓡∂
       (↥((𝓡∂ (n + 1)).boundary X) ⊕ Metric.sphere (0 : E) 1) := by
   let := hφ.ballExteriorChartedSpaceOfHalfSpace (n := n) hr
   have := isManifold_ballExteriorChartedSpaceOfHalfSpace hφ hφd hk hr
-  have _hφi := range_subset_interior hφd hk0
+  have _hφi := hφd.range_subset_interior hk0
   exact (boundarySumHomeomorph hφ hr _hφi).toDiffeomorphOfChartAt
     (ContinuousLinearEquiv.refl ℝ (EuclideanSpace ℝ (Fin n)))
     (fun p ↦ (eventually_chartAt_homeomorph hφ hr _hφi p).mono fun _ hq ↦ by simpa using hq) k
@@ -477,7 +482,7 @@ theorem coe_boundaryBallExteriorDiffeomorphSum_symm_apply_inl {k : WithTop ℕ�
     ((boundaryBallExteriorDiffeomorphSum hφ hφd hk hr hk0).symm (.inl x)).val.val = x.val := by
   let := hφ.ballExteriorChartedSpaceOfHalfSpace (n := n) hr
   have := isManifold_ballExteriorChartedSpaceOfHalfSpace hφ hφd hk hr
-  have _hφi := range_subset_interior hφd hk0
+  have _hφi := hφd.range_subset_interior hk0
   rw [← Diffeomorph.coe_toHomeomorph_symm, boundaryBallExteriorDiffeomorphSum,
     Homeomorph.toHomeomorph_toDiffeomorphOfChartAt, boundarySumHomeomorph_symm_apply_inl]
   rfl
@@ -495,7 +500,7 @@ theorem coe_boundaryBallExteriorDiffeomorphSum_symm_apply_inr {k : WithTop ℕ�
       φ (r • (u : E)) := by
   let := hφ.ballExteriorChartedSpaceOfHalfSpace (n := n) hr
   have := isManifold_ballExteriorChartedSpaceOfHalfSpace hφ hφd hk hr
-  have _hφi := range_subset_interior hφd hk0
+  have _hφi := hφd.range_subset_interior hk0
   rw [← Diffeomorph.coe_toHomeomorph_symm, boundaryBallExteriorDiffeomorphSum,
     Homeomorph.toHomeomorph_toDiffeomorphOfChartAt, boundarySumHomeomorph_symm_apply_inr]
   rfl
@@ -513,7 +518,7 @@ theorem boundaryBallExteriorDiffeomorphSum_apply_of_eq {k : WithTop ℕ∞}
     boundaryBallExteriorDiffeomorphSum hφ hφd hk hr hk0 q = .inr u := by
   let := hφ.ballExteriorChartedSpaceOfHalfSpace (n := n) hr
   have := isManifold_ballExteriorChartedSpaceOfHalfSpace hφ hφd hk hr
-  have _hφi := range_subset_interior hφd hk0
+  have _hφi := hφd.range_subset_interior hk0
   have hq : (q.val.val : X) ∈ range (f φ r) := ⟨u, hu.symm⟩
   rw [boundaryBallExteriorDiffeomorphSum, Homeomorph.coe_toDiffeomorphOfChartAt,
     boundarySumHomeomorph_apply_of_mem_range hφ hr _hφi q hq]
@@ -534,7 +539,7 @@ theorem boundaryBallExteriorDiffeomorphSum_apply_of_mem_boundary {k : WithTop �
     boundaryBallExteriorDiffeomorphSum hφ hφd hk hr hk0 q = .inl ⟨q.val.val, hx⟩ := by
   let := hφ.ballExteriorChartedSpaceOfHalfSpace (n := n) hr
   have := isManifold_ballExteriorChartedSpaceOfHalfSpace hφ hφd hk hr
-  have _hφi := range_subset_interior hφd hk0
+  have _hφi := hφd.range_subset_interior hk0
   have hq : (q.val.val : X) ∉ range (f φ r) := notMem_range_of_mem_boundary _hφi hx
   rw [boundaryBallExteriorDiffeomorphSum, Homeomorph.coe_toDiffeomorphOfChartAt]
   exact boundarySumHomeomorph_apply_of_notMem_range hφ hr _hφi q hq

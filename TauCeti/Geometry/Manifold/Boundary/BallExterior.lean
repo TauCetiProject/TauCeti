@@ -66,11 +66,13 @@ This is the ball-exterior counterpart of the knot exterior of
 * `Topology.IsOpenEmbedding.frontier_ballExterior`: the frontier of the exterior in `X` is the
   sphere of radius `r`.
 * `TauCeti.contMDiff_sphereBicollar` and `TauCeti.isLocalDiffeomorph_sphereBicollar`: when `φ`
-  is smooth, respectively a smooth local diffeomorphism, so is the bicollar of the sphere.
-* `Topology.IsOpenEmbedding.isManifold_ballExteriorChartedSpace`: when `X` is a smooth manifold
-  and `φ` a smooth local diffeomorphism, the exterior is a smooth manifold with boundary.
-* `Topology.IsOpenEmbedding.contMDiff_subtypeVal_ballExteriorChartedSpace`: when `φ` is smooth,
-  the inclusion of the exterior into `X` is smooth.
+  is `C^k`, respectively a `C^k` local diffeomorphism with `k ≤ ∞`, so is the bicollar of the
+  sphere.
+* `Topology.IsOpenEmbedding.isManifold_ballExteriorChartedSpace`: when `X` is a `C^k` manifold,
+  `k ≤ ∞`, and `φ` is a `C^k` local diffeomorphism, the exterior is a `C^k` manifold with
+  boundary.
+* `Topology.IsOpenEmbedding.contMDiff_subtypeVal_ballExteriorChartedSpace`: when `X` is a `C^k`
+  manifold and `φ` is `C^k`, the inclusion of the exterior into `X` is `C^k`.
 
 ## References
 

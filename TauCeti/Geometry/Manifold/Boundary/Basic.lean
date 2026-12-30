@@ -26,6 +26,9 @@ Under `IsManifold` at nonzero regularity, the preferred extended chart also send
 interior point to coordinates with a neighborhood inside the extended chart target, and its inverse
 sends a point of its target to an interior point exactly when that point lies in the interior of
 the range of the model.
+
+A `C^k` local diffeomorphism out of a boundaryless source has its image in the manifold interior of
+its target when `k ≠ 0` (`IsLocalDiffeomorph.range_subset_interior`).
 -/
 
 public section
@@ -113,3 +116,22 @@ theorem isBoundaryPoint_iff_mem_frontier_range (hk : k ≠ 0)
   simp
 
 end TauCeti.ModelWithCorners
+
+/-- The image of a `C^k` local diffeomorphism out of a boundaryless source is contained in the
+manifold interior of its target when `k ≠ 0`. -/
+theorem IsLocalDiffeomorph.range_subset_interior
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
+    {k : WithTop ℕ∞} {f : M → N}
+    (hf : IsLocalDiffeomorph I J k f) (hk : k ≠ 0) :
+    Set.range f ⊆ J.interior N := by
+  rintro _ ⟨x, rfl⟩
+  have hx : x ∈ f ⁻¹' J.interior N := by
+    rw [hf.preimage_interior hk, ModelWithCorners.interior_eq_univ]
+    exact Set.mem_univ _
+  exact hx
