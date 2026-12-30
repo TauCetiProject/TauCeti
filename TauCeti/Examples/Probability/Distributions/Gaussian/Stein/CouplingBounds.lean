@@ -339,7 +339,7 @@ theorem not_wassersteinEDist_le_neg_sizeBias {B : Fin 4 → Ω → ℕ} (hindep 
     (hasLaw_natCast_bernoulliMeasure _).comp (hB i)
   have hBm' (i : Fin 4) : Measurable fun ω ↦ (B i ω : ℝ) := measurable_from_nat.comp (hBm i)
   have hS : HasLaw (fun z : Ω × Fin 4 ↦ ∑ i, (B i z.1 : ℝ)) Bin(ℝ, 4, unitInterval.half) Q :=
-    (iIndepFun.hasLaw_sum_natCast_bernoulli hindep hB).comp measurePreserving_fst.hasLaw
+    (hindep.hasLaw_sum_natCast_bernoulli hB).comp measurePreserving_fst.hasLaw
   have hsum : ∫ z, ∑ i, (B i z.1 : ℝ) ∂Q = 2 := by
     rw [integral_of_hasLaw_binomial hS]
     norm_num

@@ -60,9 +60,9 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.binomial_add_one` and `TauCeti.Probability.binomial_add_one_real_apply`
   give Pascal's rule: `Bin(n + 1, p)` is the mixture of `Bin(n, p).map (· + 1)` with weight `p`
   and of `Bin(n, p)` with weight `1 - p`;
-* `TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli` identifies a finite sum of independent
+* `ProbabilityTheory.iIndepFun.hasLaw_sum_bernoulli` identifies a finite sum of independent
   Bernoulli variables with a binomial law, and
-  `TauCeti.Probability.iIndepFun.hasLaw_sum_natCast_bernoulli` gives the law `Bin(R, n, p)` of
+  `ProbabilityTheory.iIndepFun.hasLaw_sum_natCast_bernoulli` gives the law `Bin(R, n, p)` of
   the sum of their casts to `R`.
 * `TauCeti.Probability.hasLaw_sum_pi_bernoulliMeasure` gives the law `Bin(n, p)` of the sum of
   the coordinates of the product of `n` Bernoulli laws.
@@ -291,7 +291,8 @@ theorem binomial_add_one_real_apply (n : ℕ) (p : unitInterval) (s : Set ℕ) :
 
 /-- A finite sum of independent Bernoulli variables with common success probability `p` has the
 native binomial law, with as many trials as the index type has elements. -/
-theorem iIndepFun.hasLaw_sum_bernoulli {ι : Type*} [Fintype ι] {p : unitInterval} {X : ι → Ω → ℕ}
+theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_sum_bernoulli {ι : Type*} [Fintype ι]
+    {p : unitInterval} {X : ι → Ω → ℕ}
     (hindep : iIndepFun X P) (hX : ∀ i, HasLaw (X i) Ber((1 : ℕ), 0, p) P) :
     HasLaw (fun ω ↦ ∑ i, X i ω) Bin(Fintype.card ι, p) P := by
   -- `Bin(ℝ, n, p)` is *notation* for `Bin(n, p).map (Nat.cast : ℕ → ℝ)`, not a wrapper
@@ -340,14 +341,15 @@ theorem iIndepFun.hasLaw_sum_bernoulli {ι : Type*} [Fintype ι] {p : unitInterv
 /-- The sum of the casts to `R` of finitely many independent Bernoulli variables with common success
 probability `p` has the cast binomial law `Bin(R, n, p)`, with as many trials as the index type has
 elements. -/
-theorem iIndepFun.hasLaw_sum_natCast_bernoulli {R : Type*} [MeasurableSpace R]
-    [AddCommMonoidWithOne R] {ι : Type*} [Fintype ι] {p : unitInterval} {X : ι → Ω → ℕ}
+theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_sum_natCast_bernoulli {R : Type*}
+    [MeasurableSpace R] [AddCommMonoidWithOne R] {ι : Type*} [Fintype ι] {p : unitInterval}
+    {X : ι → Ω → ℕ}
     (hindep : iIndepFun X P) (hX : ∀ i, HasLaw (X i) Ber((1 : ℕ), 0, p) P) :
     HasLaw (fun ω ↦ ∑ i, (X i ω : R)) Bin(R, Fintype.card ι, p) P := by
   have hcast : HasLaw (Nat.cast : ℕ → R) Bin(R, Fintype.card ι, p) Bin(Fintype.card ι, p) :=
     ⟨Measurable.of_discrete.aemeasurable, rfl⟩
   simpa only [Function.comp_def, Nat.cast_sum] using
-    hcast.comp (iIndepFun.hasLaw_sum_bernoulli hindep hX)
+    hcast.comp (hindep.hasLaw_sum_bernoulli hX)
 
 /-- On the product of finitely many Bernoulli laws `Ber(p)` on `ℕ`, the sum of the coordinates has
 the binomial law `Bin(n, p)`, with as many trials as the index type has elements. -/
@@ -365,7 +367,7 @@ theorem map_sum_range_infinitePi_bernoulliMeasure (p : unitInterval) (n : ℕ) :
   have hindep : iIndepFun (fun (i : Fin n) (ω : ℕ → ℕ) ↦ ω i)
       (Measure.infinitePi fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)) :=
     (iIndepFun_infinitePi (X := fun _ b ↦ b) fun _ ↦ measurable_id).precomp Fin.val_injective
-  have hlaw := iIndepFun.hasLaw_sum_bernoulli hindep fun i ↦
+  have hlaw := hindep.hasLaw_sum_bernoulli fun i ↦
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)) i).hasLaw
   simpa only [Fintype.card_fin, Fin.sum_univ_eq_sum_range] using hlaw.map_eq
 
