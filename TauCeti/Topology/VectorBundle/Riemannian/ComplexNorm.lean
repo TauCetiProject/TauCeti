@@ -20,8 +20,8 @@ import TauCeti.Topology.VectorBundle.Smul
 Let `L → B` be a complex vector bundle of finite rank over a normal paracompact space. This file
 gives a continuous function `ν` on its total space, positive off the zero section and absolutely
 homogeneous for complex scalars, `ν (c v) = ‖c‖ ν v`
-(`TauCeti.exists_continuous_norm_smul_eq`). It is obtained by averaging the square norm of a
-continuous Riemannian metric `g` (`TauCeti.nonempty_continuousRiemannianMetric`) over
+(`TauCeti.exists_continuous_smul_eq_norm_mul_and_pos`). It is obtained by averaging the square
+norm of a continuous Riemannian metric `g` (`TauCeti.nonempty_continuousRiemannianMetric`) over
 multiplication by `i`, `ν v = √(g(v, v) + g(i v, i v))`. Only continuity, positivity and
 homogeneity are asserted, so in higher rank `ν` is not claimed to be a norm on the fibres; on a
 complex line these properties make it a Hermitian fibre norm, which is how the reduction of a
@@ -30,9 +30,9 @@ complex line bundle to a principal circle bundle uses it
 
 ## Main results
 
-* `TauCeti.exists_continuous_norm_smul_eq`: a complex vector bundle of finite rank has a continuous
-  function on its total space, positive off the zero section, that is absolutely homogeneous for
-  complex scalars.
+* `TauCeti.exists_continuous_smul_eq_norm_mul_and_pos`: a complex vector bundle of finite rank has
+  a continuous function on its total space, positive off the zero section, that is absolutely
+  homogeneous for complex scalars.
 -/
 
 public section
@@ -54,7 +54,7 @@ complex vector bundle of finite rank over a normal paracompact space there is a 
 `ν`, positive off the zero section, with `ν (c v) = ‖c‖ ν v` for complex `c`. The statement asserts
 no triangle inequality, so in higher rank `ν` need not be a norm on the fibres; on a line it is one,
 `ν (c u) = ‖c‖ ν u` for a nonzero `u`, a Hermitian fibre norm. -/
-theorem exists_continuous_norm_smul_eq [FiniteDimensional ℂ F] :
+theorem exists_continuous_smul_eq_norm_mul_and_pos [FiniteDimensional ℂ F] :
     ∃ ν : TotalSpace F L → ℝ, Continuous ν ∧
       (∀ b (c : ℂ) (v : L b), ν ⟨b, c • v⟩ = ‖c‖ * ν ⟨b, v⟩) ∧
       ∀ b (v : L b), v ≠ 0 → 0 < ν ⟨b, v⟩ := by

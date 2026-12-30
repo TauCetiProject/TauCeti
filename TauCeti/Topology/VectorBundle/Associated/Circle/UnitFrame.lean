@@ -24,10 +24,10 @@ compact manifold, apply to all complex line bundles.
 
 A complex line bundle over such a base has a continuous Hermitian fibre norm: a continuous
 function on the total space, positive off the zero section and absolutely homogeneous for complex
-scalars (`TauCeti.exists_continuous_norm_smul_eq`), which on a line is a norm on each fibre. Local
-frames of unit length differ by functions with values in `U(1)`. These form a cocycle, `P` is the
-principal bundle glued from it, and `[p, z] ↦ z p u` identifies `P ×_{U(1)} ℂ` with `L`, for a unit
-frame `u` in whose chart the point of `P` is `p ∈ U(1)`.
+scalars (`TauCeti.exists_continuous_smul_eq_norm_mul_and_pos`), which on a line is a norm on each
+fibre. Local frames of unit length differ by functions with values in `U(1)`. These form a
+cocycle, `P` is the principal bundle glued from it, and `[p, z] ↦ z p u` identifies
+`P ×_{U(1)} ℂ` with `L`, for a unit frame `u` in whose chart the point of `P` is `p ∈ U(1)`.
 
 ## Main results
 
@@ -157,7 +157,7 @@ theorem exists_principalBundle_circle_associatedBundle_equiv (hF : finrank ℂ F
       Continuous fun v : TotalSpace ℂ (AssociatedBundle Circle P ℂ) ↦
         TotalSpace.mk' F v.proj (Φ v.proj v.snd) := by
   have : FiniteDimensional ℂ F := .of_finrank_pos (hF ▸ one_pos)
-  obtain ⟨ν, hν, hνs, hν₀⟩ := exists_continuous_norm_smul_eq F L
+  obtain ⟨ν, hν, hνs, hν₀⟩ := exists_continuous_smul_eq_norm_mul_and_pos F L
   obtain ⟨u, c, hu, hcc, hcu⟩ := exists_unitFrame hF hν hνs hν₀
   have hmem (b : B) := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := L) b
   have hmul := unitFrame_cocycle (U := fun x ↦ (trivializationAt F L x).baseSet)
