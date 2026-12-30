@@ -102,6 +102,14 @@ class IsCuspidal : Prop extends IsQuasiCuspidal ρ where
 
 attribute [instance] IsCuspidal.finite
 
+/-- A quasi-cuspidal representation of the rational points of a group given by its coordinate ring
+`H` is smooth. Instance search does not find `IsQuasiCuspidal.toIsSmooth` for such a representation,
+because it reduces the underlying object of `FiniteTypeCommHopfAlgCat.of F H` to `H`. -/
+instance IsQuasiCuspidal.isSmooth_of {H : CommHopfAlgCat.{u, u} F} [Algebra.FiniteType F H]
+    {ρ : Representation A (WithConv (H →ₐ[F] F)) V}
+    [h : IsQuasiCuspidal (G := .of F H) ρ] : IsSmooth ρ :=
+  h.toIsSmooth
+
 variable {ρ}
 
 /-- Quasi-cuspidality in terms of the submodules `V(N)` spanned by the vectors `n v - v` with
