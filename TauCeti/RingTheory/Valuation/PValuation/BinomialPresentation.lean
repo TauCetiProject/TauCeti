@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import TauCeti.RingTheory.Valuation.PValuation.Radical
-import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.Data.Finsupp.Interval
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.RingTheory.MvPolynomial.Groebner.SeparatedBinomials
 
 /-!
@@ -35,38 +35,6 @@ namespace TauCeti.IsPValuation
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] {p d : ℕ}
   {V : ValuationSubring K} {W : ValuationSubring L}
-
--- Lift the generators of the cyclic factors to radicals and descend their defining powers.
-private theorem exists_radical_generator_lifts {ι : Type*} [DecidableEq ι] {n : ι → ℕ}
-    (e : (radicalSubgroup K L ⧸
-        (Units.map (algebraMap K L : K →* L)).range.subgroupOf (radicalSubgroup K L)) ≃*
-      ((i : ι) → Multiplicative (ZMod (n i)))) :
-    ∃ (t : ι → radicalSubgroup K L) (c : ι → K),
-      (∀ (i : ι) (k : ℕ), e (QuotientGroup.mk (t i ^ k)) =
-        Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i)))) ∧
-      (∀ i, ((t i).val : L) ^ n i = algebraMap K L (c i)) := by
-  let T := radicalSubgroup K L
-  let H := (Units.map (algebraMap K L : K →* L)).range.subgroupOf T
-  let g := e.toMonoidHom.comp (QuotientGroup.mk' H)
-  have hg : Function.Surjective g := e.surjective.comp QuotientGroup.mk_surjective
-  choose t ht using fun i ↦ hg (Pi.mulSingle i (Multiplicative.ofAdd (1 : ZMod (n i))))
-  have htp (i : ι) (k : ℕ) :
-      g (t i ^ k) = Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i))) := by
-    rw [map_pow, ht, ← Pi.mulSingle_pow]
-    congr 1
-    apply Multiplicative.toAdd.injective
-    simp [toAdd_pow, nsmul_eq_mul]
-  have hbase (i : ι) : t i ^ n i ∈ H := by
-    apply (QuotientGroup.eq_one_iff _).mp
-    apply e.injective
-    rw [map_one]
-    simpa [g, ZMod.natCast_self, QuotientGroup.mk'_apply] using htp i (n i)
-  choose u hu using fun i ↦ (Subgroup.mem_subgroupOf.mp (hbase i) :
-    ((t i ^ n i : T) : Lˣ) ∈ (Units.map (algebraMap K L : K →* L)).range)
-  let x (i : ι) : L := (t i).val
-  have hx (i : ι) : x i ^ n i = algebraMap K L (u i : K) := by
-    simpa [x] using (congrArg Units.val (hu i)).symm
-  exact ⟨t, fun i ↦ (u i : K), htp, hx⟩
 
 private theorem exists_bounded_radical_monomial_basis [HenselianLocalRing V] [FiniteDimensional K L]
     (hV : IsPValuation p d V) (hW : IsPValuation p d W)
@@ -105,9 +73,7 @@ private theorem exists_bounded_radical_monomial_basis [HenselianLocalRing V] [Fi
     rw [Function.comp_apply, hmon]
     simp only [aEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply,
       Pi.map_apply, Finsupp.boundedEquivPiFin_apply]
-    rw [← Fin.natCast_eq_mk (a.property i)]
-    let : CommRing (Fin (n i)) := Fin.instCommRing _
-    exact congrArg Multiplicative.ofAdd (map_natCast (ZMod.finEquiv (n i)) _).symm
+    exact congrArg Multiplicative.ofAdd (ZMod.finEquiv_apply ⟨a.val i, a.property i⟩).symm
   have hquot : Function.Bijective ((QuotientGroup.mk' H) ∘ mon) :=
     (e.bijective.of_comp_iff' _).mp (heq.symm ▸ aEquiv.bijective)
   obtain ⟨b, hb⟩ := hV.exists_basis_radical_of_bijective hW hVW mon (by
