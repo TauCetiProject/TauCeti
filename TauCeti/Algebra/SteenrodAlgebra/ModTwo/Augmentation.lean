@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.RingTheory.Ideal.Maps
-public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Basic
+public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Grading
 import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
@@ -29,6 +29,8 @@ condition nor that `P` is homogeneous.
 
 ## Main results
 
+* `TauCeti.ModTwoSteenrodAlgebra.op_smul_eq_zero_of_mem_grading`: a right module killed by the
+  augmentation ideal is killed by every element of nonzero degree.
 * `TauCeti.ModTwoSteenrodAlgebra.toAddSubgroup_augmentationIdeal_smul`,
   `TauCeti.ModTwoSteenrodAlgebra.augmentationIdeal_smul_induction_on`: the elements of `I • P` are
   the sums of elements `Sq^i x` with `i > 0` and `x ∈ P`, and the resulting induction principle.
@@ -55,6 +57,13 @@ theorem mem_augmentationIdeal_iff {a : ModTwoSteenrodAlgebra} :
 /-- The augmentation ideal is two-sided. -/
 instance : augmentationIdeal.IsTwoSided :=
   inferInstanceAs (RingHom.ker counit.toRingHom).IsTwoSided
+
+/-- A right module over the mod 2 Steenrod algebra killed by the augmentation ideal is concentrated
+in degree zero: the elements of nonzero degree act on it by zero. -/
+theorem op_smul_eq_zero_of_mem_grading {K : Type*} [Zero K] [SMul ModTwoSteenrodAlgebraᵐᵒᵖ K]
+    (hK : ∀ a ∈ augmentationIdeal, ∀ x : K, MulOpposite.op a • x = 0) :
+    ∀ i ≠ 0, ∀ a ∈ grading i, ∀ x : K, MulOpposite.op a • x = 0 :=
+  fun _ hi a ha ↦ hK a (mem_augmentationIdeal_iff.2 (counit_eq_zero_of_mem_grading hi ha))
 
 /-- The Steenrod squares of positive degree lie in the augmentation ideal. -/
 theorem steenrodSq_mem_augmentationIdeal {i : ℕ} (hi : i ≠ 0) :

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.RingTheory.Ideal.Maps
-public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
+public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Grading
 import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
@@ -29,6 +29,8 @@ finiteness condition nor that `P` is homogeneous.
 
 ## Main results
 
+* `TauCeti.OddPrimeSteenrodAlgebra.op_smul_eq_zero_of_mem_grading`: a right module killed by the
+  augmentation ideal is killed by every element of nonzero degree.
 * `TauCeti.OddPrimeSteenrodAlgebra.toAddSubgroup_augmentationIdeal_smul`,
   `TauCeti.OddPrimeSteenrodAlgebra.augmentationIdeal_smul_induction_on`: the elements of `I • P`
   are the sums of elements `β x` and `P^i x` with `i > 0` and `x ∈ P`, and the resulting induction
@@ -58,6 +60,13 @@ theorem mem_augmentationIdeal_iff {a : OddPrimeSteenrodAlgebra p} :
 /-- The augmentation ideal is two-sided. -/
 instance : (augmentationIdeal p).IsTwoSided :=
   inferInstanceAs (RingHom.ker counit.toRingHom).IsTwoSided
+
+/-- A right module over the mod `p` Steenrod algebra killed by the augmentation ideal is
+concentrated in degree zero: the elements of nonzero degree act on it by zero. -/
+theorem op_smul_eq_zero_of_mem_grading {K : Type*} [Zero K] [SMul (OddPrimeSteenrodAlgebra p)ᵐᵒᵖ K]
+    (hK : ∀ a ∈ augmentationIdeal p, ∀ x : K, MulOpposite.op a • x = 0) :
+    ∀ i ≠ 0, ∀ a ∈ grading p i, ∀ x : K, MulOpposite.op a • x = 0 :=
+  fun _ hi a ha ↦ hK a (mem_augmentationIdeal_iff.2 (counit_eq_zero_of_mem_grading hi ha))
 
 /-- The Bockstein lies in the augmentation ideal. -/
 theorem bockstein_mem_augmentationIdeal : bockstein ∈ augmentationIdeal p := by

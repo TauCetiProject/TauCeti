@@ -60,12 +60,6 @@ variable {K : ModuleCat.{v} ModTwoSteenrodAlgebraᵐᵒᵖ}
 
 include hK
 
-/-- A right module over the mod 2 Steenrod algebra killed by the augmentation ideal is concentrated
-in degree zero: the elements of nonzero degree act on it by zero. -/
-theorem op_smul_eq_zero_of_mem_grading :
-    ∀ i ≠ 0, ∀ a ∈ ModTwoSteenrodAlgebra.grading i, ∀ x : K, op a • x = 0 :=
-  fun _ hi a ha ↦ hK a (mem_augmentationIdeal_iff.2 (counit_eq_zero_of_mem_grading hi ha))
-
 /-- **The Singer augmentation and bigraded `Tor`.** Let `K` be a right module over the mod 2
 Steenrod algebra `A` which is killed by the augmentation ideal, for example `𝔽₂`. Then, for every
 graded `A`-module `M`, the augmentation `R₊(M) ⟶ M` of the Singer construction induces an
