@@ -187,11 +187,6 @@ theorem euclideanImage_const_smul {c : ℝ} (hc : c ≠ 0)
 
 /-! ### The restriction of the differentials to an open set -/
 
-/-- The fibres of the restricted tangent bundle are the tangent spaces, of finite dimension. -/
-local instance finiteDimensional_pullback_tangentSpace (y : O) :
-    FiniteDimensional ℝ ((ContinuousMap.subtypeVal O *ᵖ (TangentSpace I : M → Type _)) y) :=
-  inferInstanceAs (FiniteDimensional ℝ (TangentSpace I (y : M)))
-
 variable (I φ O) in
 /-- The differentials of `φ` at the points of `O`, on the restricted tangent bundle. -/
 private def restrictDeriv (y : O) :
