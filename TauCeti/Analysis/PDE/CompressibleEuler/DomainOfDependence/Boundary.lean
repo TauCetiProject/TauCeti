@@ -23,6 +23,20 @@ the limiting null velocities.
 This gives a differential inequality for any function with a local minimum on the complement.
 In particular it controls the conormal of a regular boundary without requiring a smooth cone
 field or a choice of its values outside the domain.
+
+The file also contains a local estimate for moving cones. At a point where a level set is strictly
+spacelike for a cone of speed `M` moving with a velocity `w`, the part of a slightly raised copy of
+this moving cone on or above the level set is arbitrarily small near the point. This is what allows
+a solution to be continued across a strictly spacelike boundary.
+
+## Main results
+
+* `TauCeti.CompressibleEuler.mem_posTangentConeAt_compl_of_futureDomainOfDependence_eq`: the future
+  sound velocities belong to the positive tangent cone of the complement.
+* `TauCeti.CompressibleEuler.mul_norm_comp_inr_le_of_futureDomainOfDependence_eq`: the differential
+  inequality at the boundary of a domain of dependence.
+* `TauCeti.CompressibleEuler.exists_forall_dist_le_of_mul_norm_comp_inr_lt`: moving cones across a
+  strictly spacelike level set are small.
 -/
 
 public section
@@ -135,16 +149,16 @@ private theorem abs_mul_add_le_of_add_mul_lt {a b m M η ε s Y : ℝ} (hM : 0 <
     have h5 : 0 ≤ (1 + m) / M * ε := by positivity
     nlinarith
 
-/-- **Moving cones below a strictly spacelike hypersurface are small.** Let `φ` vanish at `q` and be
-differentiable there, and let the cone of speed `M` moving with the velocity `w` lie strictly inside
-the future of the level set of `φ`: `M ‖∇φ(q)‖ < ∂ₜφ(q) + w · ∇φ(q)`. Then near `q` the part
-`{φ ≥ 0}` of the moving cone `‖x - q.2 - (t - q.1) w‖ + M (t - q.1) < ε` with vertex above `q` lies
-in an arbitrarily small ball about `q` for `ε` small. Without the strict inequality the part can be
-unbounded. -/
+/-- **Moving cones across a strictly spacelike hypersurface are small.** Let `φ` be differentiable
+at `q`, and let the cone of speed `M` moving with the velocity `w` lie strictly inside the future of
+the level set of `φ` through `q`: `M ‖∇φ(q)‖ < ∂ₜφ(q) + w · ∇φ(q)`. Then near `q` the part
+`{φ ≥ φ q}` of the moving cone `‖x - q.2 - (t - q.1) w‖ + M (t - q.1) < ε` with vertex above `q`
+lies in an arbitrarily small ball about `q` for `ε` small. Without the strict inequality the part
+can be unbounded. -/
 theorem exists_forall_dist_le_of_mul_norm_comp_inr_lt {φ : ℝ × E → ℝ} {A : (ℝ × E) →L[ℝ] ℝ}
-    (hφ : HasFDerivAt φ A q) (hφq : φ q = 0) {M : ℝ} (hM : 0 < M)
+    (hφ : HasFDerivAt φ A q) {M : ℝ} (hM : 0 < M)
     (hMA : M * ‖A.comp (.inr ℝ ℝ E)‖ < A (1, w)) :
-    ∃ R > 0, ∀ r > 0, ∃ ε > 0, ∀ z ∈ ball q R, 0 ≤ φ z →
+    ∃ R > 0, ∀ r > 0, ∃ ε > 0, ∀ z ∈ ball q R, φ q ≤ φ z →
       ‖z.2 - q.2 - (z.1 - q.1) • w‖ + M * (z.1 - q.1) < ε → dist z q ≤ r := by
   set B := A.comp (.inr ℝ ℝ E)
   set a := A (1, w)
@@ -175,17 +189,16 @@ theorem exists_forall_dist_le_of_mul_norm_comp_inr_lt {φ : ℝ × E → ℝ} {A
   have hlin : 0 ≤ s * a + ‖B‖ * ‖y‖ + η * (|s| * (1 + ‖w‖) + ‖y‖) := by
     have h1 := hRφ hz
     have hA : A (z - q) = s * a + B y := by
-      rw [hzq, map_add, map_smul, smul_eq_mul]
-      rfl
-    rw [hφq, sub_zero, hA] at h1
+      rw [hzq, map_add, map_smul, smul_eq_mul, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.inr_apply]
+    rw [hA] at h1
     have h2 := (le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans h1)
     rw [← dist_eq_norm] at h2
     have hBy : B y ≤ ‖B‖ * ‖y‖ :=
       (le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans (B.le_opNorm y))
     nlinarith [mul_le_mul_of_nonneg_left hd hη.le]
-  refine hd.trans ((abs_mul_add_le_of_add_mul_lt hM (norm_nonneg _) (norm_nonneg _) hη
-    (norm_nonneg _) hηa hlin hψ).trans_eq ?_)
-  change K * (r / K) = r
-  field_simp
+  have hKr : K * (r / K) = r := by field_simp
+  exact hd.trans ((abs_mul_add_le_of_add_mul_lt hM (norm_nonneg _) (norm_nonneg _) hη
+    (norm_nonneg _) hηa hlin hψ).trans_eq hKr)
 
 end TauCeti.CompressibleEuler

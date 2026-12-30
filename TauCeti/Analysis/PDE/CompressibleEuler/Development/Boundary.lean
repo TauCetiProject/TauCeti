@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Basic
+import TauCeti.Analysis.Normed.Group.DiscreteSubgroup
+import TauCeti.Analysis.PDE.CompressibleEuler.Development.Maximal
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Boundary
-import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Monotone
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Openness
+import TauCeti.Topology.Algebra.Group.Pointwise
 
 /-!
 # The boundary of an Euler development
@@ -21,7 +23,8 @@ the fluid solution.
 If moreover the solution extends periodically to a classical solution near the boundary point,
 and no development adding only points of the translates of that neighbourhood contains it, as
 for a maximal development, then the boundary is null there for the extension. A strictly
-spacelike boundary would let us add the translates of a small moving cone below the point.
+spacelike boundary would let us add the translates of a small moving cone around the point, with
+vertex just above it.
 
 ## Main results
 
@@ -43,6 +46,22 @@ open Set Filter Topology Metric
 
 namespace TauCeti.CompressibleEuler.EquationOfState
 
+/-- A frontier point `q` of a development after the initial time is not in its domain. If the domain
+is `{φ < 0}` near `q` and `φ` is continuous at `q`, then `φ` vanishes there. -/
+private theorem IsDevelopment.notMem_and_eq_zero_of_mem_frontier {n : ℕ} {e : EquationOfState}
+    {t₀ : ℝ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} {S : Set (EuclideanSpace ℝ (Fin n))}
+    {Ubar : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+    (h : e.IsDevelopment t₀ Λ S Ubar D U) {q : ℝ × EuclideanSpace ℝ (Fin n)}
+    (hq : q ∈ frontier D) (hqt : t₀ < q.1) {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
+    (hD : ∀ᶠ p in 𝓝 q, p ∈ D ↔ φ p < 0) (hφ : ContinuousAt φ q) : q ∉ D ∧ φ q = 0 := by
+  have hqD : q ∉ D := fun hmem ↦
+    hq.2 (mem_interior_iff_mem_nhds.2 (h.isHalfSpaceDomain.mem_nhds hmem hqt))
+  refine ⟨hqD, le_antisymm ?_ (not_lt.1 fun hlt ↦ hqD (hD.self_of_nhds.2 hlt))⟩
+  exact le_of_tendsto_of_frequently hφ.tendsto
+    (((mem_closure_iff_frequently.1 hq.1).and_eventually hD).mono fun _ hp ↦ (hp.2.1 hp.1).le)
+
 /-- **The boundary of a development is future causal.** Suppose the development is locally
 given by `φ < 0` at a boundary point `q` after the initial time, and the sound speed and velocity
 have limits `c > 0` and `v` from inside. If `φ` is differentiable at `q`, then
@@ -62,17 +81,12 @@ theorem boundary_futureCausal {n : ℕ} (e : EquationOfState) {t₀ : ℝ}
   by_cases hd : DifferentiableAt ℝ φ q
   swap
   · simp [fderiv_zero_of_not_differentiableAt hd]
-  have hqD : q ∉ D := fun hmem ↦
-    hq.2 (mem_interior_iff_mem_nhds.2 (h.isHalfSpaceDomain.mem_nhds hmem hqt))
-  have hle : φ q ≤ 0 := by
-    apply le_of_tendsto_of_frequently hd.continuousAt.tendsto
-    exact ((mem_closure_iff_frequently.1 hq.1).and_eventually hD).mono
-      fun _ hp ↦ (hp.2.mp hp.1).le
+  obtain ⟨hqD, hφq⟩ := h.notMem_and_eq_zero_of_mem_frontier hq hqt hD hd.continuousAt
   refine mul_norm_comp_inr_le_of_futureDomainOfDependence_eq h.futureDomainOfDependence_eq
     hqD (fun p hp ↦ (mem_singleton_iff.1 hp.1).trans_le hqt.le) hc hκ ?_
     hd.hasFDerivAt.hasFDerivWithinAt
   filter_upwards [self_mem_nhdsWithin, hD.filter_mono nhdsWithin_le_nhds] with p hp hpD
-  exact hle.trans (not_lt.1 fun hneg ↦ hp (hpD.2 hneg))
+  exact hφq.le.trans (not_lt.1 fun hneg ↦ hp (hpD.2 hneg))
 
 /-! ### Nullity -/
 
@@ -83,11 +97,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {x : ℝ → E}
 
 /-- Past causal curves from a small moving cone reach the rest of the domain. Let `D'` be a
-half-space domain on which `κ = (c, v)` is continuous with `c > 0`, and let the part
-`O = {z ∈ ball q R | ‖z.2 - q.2 - (z.1 - q.1) w‖ + M (z.1 - q.1) < ε}` of a moving cone lie in `D'`
-after the time `t₀`, with `‖v - w‖ + c ≤ M` there. If the points of `D'` outside `D` near `q` lie
-in `O ∩ closedBall q (R / 4)` and all others are outside `closedBall q R`, then every
-past-inextendible causal curve in `D'` ending in `O ∩ closedBall q (R / 4)` meets `D`. -/
+half-space domain on which `κ = (c, v)` is continuous with `c > 0`, let `ball q R` lie after the
+time `t₀`, and let `‖v - w‖ + c ≤ M` on `ball q R ∩ D'`. Suppose that `D'` contains the part
+`O = {z ∈ ball q R | ‖z.2 - q.2 - (z.1 - q.1) w‖ + M (z.1 - q.1) < ε}` of a moving cone. If every
+point of `D'` outside `D` lies in `O ∩ closedBall q (R / 4)` or outside `closedBall q R`, then every
+past-inextendible causal curve in `D'` ending in `closedBall q (R / 4)` meets `D`. -/
 private theorem exists_mem_of_isPastInextendible_of_moving_cone (hD' : IsHalfSpaceDomain t₀ D')
     (hκ : ContinuousOn κ D') (hc : ∀ z ∈ D', 0 < (κ z).1) (hR : 0 < R)
     (hO : ∀ z ∈ ball q R, ‖z.2 - q.2 - (z.1 - q.1) • w‖ + M * (z.1 - q.1) < ε → z ∈ D')
@@ -147,45 +161,27 @@ variable {n : ℕ} {e : EquationOfState} {t₀ : ℝ} {Λ : AddSubgroup (Euclide
   {D O : Set (ℝ × EuclideanSpace ℝ (Fin n))}
   {U V : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
 
-/-- The spatial translates of an open set by a group of periods form an open set. -/
-private theorem isOpen_setOf_exists_mem_translate (hO : IsOpen O) :
-    IsOpen {z : ℝ × EuclideanSpace ℝ (Fin n) | ∃ l ∈ Λ, (z.1, z.2 - l) ∈ O} :=
-  isOpen_iff_forall_mem_open.2 fun _ ⟨l, hl, hz⟩ ↦
-    ⟨(fun y : ℝ × EuclideanSpace ℝ (Fin n) ↦ (y.1, y.2 - l)) ⁻¹' O, fun _ hy ↦ ⟨l, hl, hy⟩,
-      hO.preimage (by fun_prop), hz⟩
-
 /-- Adding to a development the translates of an open set after the initial time gives a
 half-space domain. -/
 private theorem IsDevelopment.isHalfSpaceDomain_union_translate
     (h : e.IsDevelopment t₀ Λ S Ubar D U) (hO : IsOpen O) (hOt : ∀ z ∈ O, t₀ < z.1) :
     IsHalfSpaceDomain t₀ (D ∪ {z | ∃ l ∈ Λ, (z.1, z.2 - l) ∈ O}) := by
   refine h.isHalfSpaceDomain.union ?_
-  convert (isOpen_setOf_exists_mem_translate (Λ := Λ) hO).isHalfSpaceDomain_inter t₀ using 1
+  convert (hO.setOf_exists_prodMk_sub_mem Λ).isHalfSpaceDomain_inter t₀ using 1
   refine (inter_eq_left.2 fun z hz ↦ ?_).symm
   obtain ⟨l, -, hz⟩ := hz
   exact ⟨(hOt (z.1, z.2 - l) hz).le, mem_univ _⟩
 
-/-- A development contains only points which depend on the data in a larger set, for every field
-agreeing with its solution on its domain. -/
-private theorem IsDevelopment.subset_futureDomainOfDependence
-    {D' : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (h : e.IsDevelopment t₀ Λ S Ubar D U) (hU' : EqOn U' U D) (hDD' : D ⊆ D') :
-    D ⊆ futureDomainOfDependence (e.acousticalCone U') D' ({t₀} ×ˢ S) := by
-  have := futureDomainOfDependence_mono (κ := e.acousticalCone U') h.isHalfSpaceDomain hDD'
-    (subset_refl ({t₀} ×ˢ S))
-  rwa [(h.congr hU').futureDomainOfDependence_eq] at this
-
 open Classical in
 /-- The field equal to the solution `U` of a development on its domain `D` and to a classical
-solution `V` on the translates `W` of an open set elsewhere is a classical solution on `D ∪ W`,
-provided `V = U` on `D ∩ W`. -/
+solution `V` elsewhere on the translates `W` of an open set after the initial time is a classical
+solution on `D ∪ W`, provided `V = U` on `D ∩ W`. -/
 private theorem IsDevelopment.isSolution_piecewise_union_translate
     (h : e.IsDevelopment t₀ Λ S Ubar D U) (hO : IsOpen O) (hOt : ∀ z ∈ O, t₀ < z.1)
     (hV : e.IsSolution {z | ∃ l ∈ Λ, (z.1, z.2 - l) ∈ O} V)
     (hVU : ∀ z ∈ D, (∃ l ∈ Λ, (z.1, z.2 - l) ∈ O) → V z = U z) :
     e.IsSolution (D ∪ {z | ∃ l ∈ Λ, (z.1, z.2 - l) ∈ O}) (D.piecewise U V) := by
-  have hW := isOpen_setOf_exists_mem_translate (Λ := Λ) hO
+  have hW := hO.setOf_exists_prodMk_sub_mem Λ
   have hD' := h.isHalfSpaceDomain_union_translate hO hOt
   refine isSolution_of_forall_exists_mem_nhdsWithin fun z hz ↦ hz.elim (fun hzD ↦ ?_) fun hzW ↦ ?_
   · exact ⟨D, subset_union_left, nhdsWithin_mono z hD'.subset
@@ -261,13 +257,6 @@ private theorem IsDevelopment.union_translate (h : e.IsDevelopment t₀ Λ S Uba
       exact ⟨fun ⟨h₁, h₂⟩ ↦ ⟨h₁, by simpa using hS (-l) (Λ.neg_mem hl) _ h₂⟩,
         fun ⟨h₁, h₂⟩ ↦ ⟨h₁, hS l hl _ h₂⟩⟩
 
-/-- A discrete group of periods has a positive lower bound on the norms of its nonzero elements. -/
-private theorem exists_pos_le_norm_of_ne_zero (Λ : AddSubgroup (EuclideanSpace ℝ (Fin n)))
-    [DiscreteTopology Λ] : ∃ r > 0, ∀ l ∈ Λ, l ≠ 0 → r ≤ ‖l‖ := by
-  obtain ⟨r, hr, hr'⟩ := Metric.isOpen_singleton_iff.1 (isOpen_discrete ({0} : Set Λ))
-  refine ⟨r, hr, fun l hl hl0 ↦ not_lt.1 fun hlt ↦ hl0 ?_⟩
-  simpa using congrArg Subtype.val (hr' ⟨l, hl⟩ (by simpa using hlt))
-
 open Classical in
 /-- **Adding the translates of a small moving cone to a development.** Let `V` be a periodic
 classical solution on the translates of a ball `ball q R` after the time `t₀`, which agrees with the
@@ -298,7 +287,7 @@ private theorem IsDevelopment.union_translate_movingCone (h : e.IsDevelopment t�
   have hOt (z) (hz : z ∈ O) : t₀ < z.1 := (hball z hz.1).1
   set W := {z : ℝ × EuclideanSpace ℝ (Fin n) | ∃ l ∈ Λ, (z.1, z.2 - l) ∈ O}
   have hWB : W ⊆ {z | ∃ l ∈ Λ, (z.1, z.2 - l) ∈ ball q R} := fun z ⟨l, hl, hz⟩ ↦ ⟨l, hl, hz.1⟩
-  have hVW := hV.mono (isOpen_setOf_exists_mem_translate hO).uniqueDiffOn hWB
+  have hVW := hV.mono (hO.setOf_exists_prodMk_sub_mem Λ).uniqueDiffOn hWB
   have hVUO (z) (hz : z ∈ D) (h' : z ∈ W) : V z = U z := hVU z hz (hWB h')
   have hmemW (z) (hz : z ∈ O) : z ∈ W := ⟨0, Λ.zero_mem, by simpa using hz⟩
   set U' := D.piecewise U V
@@ -347,12 +336,12 @@ open Classical in
 a classical solution `V` on the translates of a neighbourhood `N` of `q`. If the boundary is
 strictly spacelike at `q` for the sound cone of `V`, then a development above `(D, U)` adding only
 points of the translates of `N` contains `q`: the union of `D` with the translates of a small
-moving cone below `q`. -/
+moving cone around `q`, with vertex just above `q`. -/
 private theorem not_mul_norm_comp_inr_lt [DiscreteTopology Λ]
     (h : e.IsDevelopment t₀ Λ S Ubar D U) {q : ℝ × EuclideanSpace ℝ (Fin n)} (hqt : t₀ < q.1)
     {N : Set (ℝ × EuclideanSpace ℝ (Fin n))} (hN : IsOpen N) (hqN : q ∈ N)
     {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ} (hφ : DifferentiableAt ℝ φ q) (hφq : φ q = 0)
-    (hDN : D ∩ N = {p ∈ N | φ p < 0}) (hV : e.IsSolution {p | ∃ l ∈ Λ, (p.1, p.2 - l) ∈ N} V)
+    (hD : ∀ᶠ p in 𝓝 q, p ∈ D ↔ φ p < 0) (hV : e.IsSolution {p | ∃ l ∈ Λ, (p.1, p.2 - l) ∈ N} V)
     (hVper : ∀ l ∈ Λ, ∀ p ∈ N, V (p.1, p.2 + l) = V p)
     (hVU : ∀ p ∈ D, (∃ l ∈ Λ, (p.1, p.2 - l) ∈ N) → V p = U p)
     (hmax : ∀ (D' : Set (ℝ × EuclideanSpace ℝ (Fin n)))
@@ -374,30 +363,33 @@ private theorem not_mul_norm_comp_inr_lt [DiscreteTopology Λ]
   -- Near `q`, the cones of `V` move by less than `M` from the velocity `w`.
   have hκ : ContinuousAt κ q :=
     hV.continuousOn_acousticalCone.continuousAt
-      ((isOpen_setOf_exists_mem_translate hN).mem_nhds (hNN' hqN))
-  have hnear : ∀ᶠ z in 𝓝 q, z ∈ N ∧ t₀ < z.1 ∧ ‖(κ z).2 - w‖ + (κ z).1 < M :=
-    (hN.eventually_mem hqN).and
+      ((hN.setOf_exists_prodMk_sub_mem Λ).mem_nhds (hNN' hqN))
+  have hnear : ∀ᶠ z in 𝓝 q,
+      (z ∈ D ↔ φ z < 0) ∧ z ∈ N ∧ t₀ < z.1 ∧ ‖(κ z).2 - w‖ + (κ z).1 < M :=
+    hD.and ((hN.eventually_mem hqN).and
       (((isOpen_lt continuous_const continuous_fst).eventually_mem hqt).and
-        (ContinuousAt.eventually_lt (by fun_prop) continuousAt_const (by simpa [w] using hcM)))
+        (ContinuousAt.eventually_lt (by fun_prop) continuousAt_const (by simpa [w] using hcM))))
   obtain ⟨R₁, hR₁, hR₁'⟩ := Metric.eventually_nhds_iff.1 hnear
   obtain ⟨R₂, hR₂, hlens⟩ :=
-    exists_forall_dist_le_of_mul_norm_comp_inr_lt hφ.hasFDerivAt hφq hM hMB
-  obtain ⟨R₃, hR₃, hΛ⟩ := exists_pos_le_norm_of_ne_zero Λ
-  -- The translates of a small moving cone below `q`, in a ball about `q` where the above holds.
+    exists_forall_dist_le_of_mul_norm_comp_inr_lt hφ.hasFDerivAt hM hMB
+  obtain ⟨R₃, hR₃, hΛ⟩ := Λ.exists_pos_le_norm_of_ne_zero
+  -- The translates of a small moving cone with vertex just above `q`, in a ball about `q` where the
+  -- above holds.
   set R := min (min R₁ R₂) (R₃ / 2)
   have hR : 0 < R := by positivity
   obtain ⟨ε, hε, hεlens⟩ := hlens (R / 4) (by positivity)
-  have hball (z) (hz : z ∈ ball q R) : z ∈ N ∧ t₀ < z.1 ∧ ‖(κ z).2 - w‖ + (κ z).1 < M :=
+  have hball (z) (hz : z ∈ ball q R) :
+      (z ∈ D ↔ φ z < 0) ∧ z ∈ N ∧ t₀ < z.1 ∧ ‖(κ z).2 - w‖ + (κ z).1 < M :=
     hR₁' (lt_of_lt_of_le hz (by simp [R]))
   have hBN' : {z | ∃ l ∈ Λ, (z.1, z.2 - l) ∈ ball q R} ⊆ N' :=
-    fun z ⟨l, hl, hz⟩ ↦ ⟨l, hl, (hball _ hz).1⟩
+    fun z ⟨l, hl, hz⟩ ↦ ⟨l, hl, (hball _ hz).2.1⟩
   have hdev := h.union_translate_movingCone hR
     (fun l hl hl0 ↦ by linarith [hΛ l hl hl0, min_le_right (min R₁ R₂) (R₃ / 2)])
-    (hV.mono (isOpen_setOf_exists_mem_translate isOpen_ball).uniqueDiffOn hBN')
-    (fun l hl z hz ↦ hVper l hl z (hball z hz).1) (fun z hz h' ↦ hVU z hz (hBN' h'))
-    (fun z hz ↦ ⟨(hball z hz).2.1, (hball z hz).2.2.le⟩) fun z hz hg hzD ↦
-      hεlens z (ball_subset_ball (by simp [R]) hz) (not_lt.1 fun hφz ↦
-        hzD (hDN ▸ (⟨(hball z hz).1, hφz⟩ : z ∈ {p ∈ N | φ p < 0}) : z ∈ D ∩ N).1) hg
+    (hV.mono ((isOpen_ball (x := q)).setOf_exists_prodMk_sub_mem Λ).uniqueDiffOn hBN')
+    (fun l hl z hz ↦ hVper l hl z (hball z hz).2.1) (fun z hz h' ↦ hVU z hz (hBN' h'))
+    (fun z hz ↦ ⟨(hball z hz).2.2.1, (hball z hz).2.2.2.le⟩) fun z hz hg hzD ↦
+      hεlens z (ball_subset_ball (by simp [R]) hz)
+        (hφq.le.trans (not_lt.1 fun hφz ↦ hzD ((hball z hz).1.2 hφz))) hg
   exact hmax _ _ hdev subset_union_left (piecewise_eqOn D U V)
     (union_subset_union_right D fun z ⟨l, hl, hz⟩ ↦ hBN' ⟨l, hl, hz.1⟩)
     (.inr ⟨0, Λ.zero_mem, by simp [hR, hε]⟩)
@@ -410,9 +402,8 @@ which adds only points of these translates contains `q`, as when `(D, U)` is max
 `∂ₜφ + v · ∇φ = c ‖∇φ‖` at `q`, with `∇φ(q) ≠ 0`, for the sound speed `c` and the velocity `v`
 of `V` at `q`: the boundary is a null hypersurface for the acoustical form of `V` at `q`.
 
-The inequality `≥` is `boundary_futureCausal`. A strict inequality would make the boundary
-strictly spacelike at `q`; then the union of `D` with the translates of a small moving cone below
-`q`, with the solution `V` there, would be such a development containing `q`. -/
+The inequality `≥` holds without the extension and maximality hypotheses, by
+`boundary_futureCausal`. -/
 theorem boundary_null {n : ℕ} (e : EquationOfState) {t₀ : ℝ}
     {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTopology Λ]
     {S : Set (EuclideanSpace ℝ (Fin n))}
@@ -422,7 +413,7 @@ theorem boundary_null {n : ℕ} (e : EquationOfState) {t₀ : ℝ}
     (h : e.IsDevelopment t₀ Λ S Ubar D U) {q : ℝ × EuclideanSpace ℝ (Fin n)}
     (hq : q ∈ frontier D) (hqt : t₀ < q.1) {N : Set (ℝ × EuclideanSpace ℝ (Fin n))}
     (hN : IsOpen N) (hqN : q ∈ N) {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
-    (hdφ : fderiv ℝ φ q ≠ 0) (hDN : D ∩ N = {p ∈ N | φ p < 0})
+    (hdφ : fderiv ℝ φ q ≠ 0) (hD : ∀ᶠ p in 𝓝 q, p ∈ D ↔ φ p < 0)
     {V : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (hV : e.IsSolution {p | ∃ l ∈ Λ, (p.1, p.2 - l) ∈ N} V)
     (hVper : ∀ l ∈ Λ, ∀ p ∈ N, V (p.1, p.2 + l) = V p)
@@ -440,41 +431,27 @@ theorem boundary_null {n : ℕ} (e : EquationOfState) {t₀ : ℝ}
     exact hdφ (fderiv_zero_of_not_differentiableAt hd)
   have hNN' : N ⊆ {p | ∃ l ∈ Λ, (p.1, p.2 - l) ∈ N} := fun z hz ↦
     ⟨0, Λ.zero_mem, by simpa using hz⟩
-  have hD : ∀ᶠ p in 𝓝 q, p ∈ D ↔ φ p < 0 := by
-    filter_upwards [hN.mem_nhds hqN] with p hp
-    have := Set.ext_iff.1 hDN p
-    simp only [mem_inter_iff, mem_ofPred_eq, hp, and_true, true_and] at this
-    exact this
-  -- `q` is not in `D`, and `φ` vanishes there.
-  have hqD : q ∉ D := fun hmem ↦
-    hq.2 (mem_interior_iff_mem_nhds.2 (h.isHalfSpaceDomain.mem_nhds hmem hqt))
-  have hφq : φ q = 0 := by
-    refine le_antisymm ?_ (not_lt.1 fun hlt ↦ hqD ((hD.self_of_nhds).2 hlt))
-    refine le_of_tendsto_of_frequently hd.continuousAt.tendsto
-      (((mem_closure_iff_frequently.1 hq.1).and_eventually hD).mono fun _ hp ↦ (hp.2.1 hp.1).le)
+  have hφq := (h.notMem_and_eq_zero_of_mem_frontier hq hqt hD hd.continuousAt).2
   -- The cones of `U` tend to that of `V` at `q`, so the boundary is spacelike or null there.
   have hκ : Tendsto (e.acousticalCone U) (𝓝[D] q) (𝓝 (e.acousticalCone V q)) := by
     refine ((hV.continuousOn_acousticalCone.continuousAt
-      ((isOpen_setOf_exists_mem_translate hN).mem_nhds (hNN' hqN))).tendsto.mono_left
+      ((hN.setOf_exists_prodMk_sub_mem Λ).mem_nhds (hNN' hqN))).tendsto.mono_left
       nhdsWithin_le_nhds).congr' ?_
     filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hN.mem_nhds hqN)] with p hpD hpN
     simp only [acousticalCone_apply, hVU p hpD (hNN' hpN)]
   have hge := e.boundary_futureCausal h hq hqt hD (hV.acousticalCone_fst_pos (hNN' hqN)) hκ
-  -- A strictly spacelike boundary is excluded.
-  have hle := not_lt.1 (not_mul_norm_comp_inr_lt h hqt hN hqN hd hφq hDN hV hVper hVU hmax)
+  -- If the boundary were strictly spacelike at `q`, the union of `D` with the translates of a small
+  -- moving cone around `q`, with the solution `V` there, would be a development containing `q`.
+  have hle := not_lt.1 (not_mul_norm_comp_inr_lt h hqt hN hqN hd hφq hD hV hVper hVU hmax)
   refine ⟨le_antisymm hle hge, fun hB ↦ hdφ ?_⟩
   -- If `∇φ(q) = 0` then `∂ₜφ(q) = 0` too, so `dφ(q) = 0`.
-  have hA (y : ℝ × EuclideanSpace ℝ (Fin n)) : fderiv ℝ φ q y = y.1 * fderiv ℝ φ q (1, 0) +
-      (fderiv ℝ φ q).comp (.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) y.2 := by
-    rw [show y = y.1 • ((1 : ℝ), (0 : EuclideanSpace ℝ (Fin n))) + (0, y.2) by ext <;> simp,
-      map_add, map_smul, smul_eq_mul]
-    simp
-  have h₁ : fderiv ℝ φ q (1, 0) = 0 := by
-    have := le_antisymm hle hge
-    rw [hB, norm_zero, mul_zero, hA] at this
-    simpa [hB] using this
+  have hsplit := (fderiv ℝ φ q).comp_inl_add_comp_inr
+  have hinl : (fderiv ℝ φ q).comp (.inl ℝ ℝ (EuclideanSpace ℝ (Fin n))) = 0 := by
+    refine ContinuousLinearMap.ext_ring ?_
+    have := hsplit (1, (e.acousticalCone V q).2)
+    rwa [le_antisymm hle hge, hB, norm_zero, mul_zero, zero_apply, add_zero] at this
   refine ContinuousLinearMap.ext fun y ↦ ?_
-  rw [hA y, h₁, hB]
+  rw [← hsplit y, hinl, hB]
   simp
 
 end TauCeti.CompressibleEuler.EquationOfState

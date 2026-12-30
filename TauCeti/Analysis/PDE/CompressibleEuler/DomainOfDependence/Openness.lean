@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
 import Mathlib.Topology.MetricSpace.Thickening
-import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Openness and idempotence of domains of dependence
@@ -22,13 +21,16 @@ the past-inextendible causal curves ending at these points reach the initial sli
 
 For every cone field and every subset `S` of the initial slice, the domain of dependence `D⁺_D(S)`
 contains the causal pasts of its points, and its points still depend on `S` when the curves have to
-stay in it: `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`.
+stay in it: `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`. Moreover a point of `D` depends on `S` as soon as every
+past-inextendible causal curve ending at it passes through `D⁺_D(S)`.
 
 ## Main results
 
 * `TauCeti.CompressibleEuler.isHalfSpaceDomain_futureDomainOfDependence`: openness.
 * `TauCeti.CompressibleEuler.causalPast_subset_futureDomainOfDependence`: domains of dependence are
   past-closed.
+* `TauCeti.CompressibleEuler.mem_futureDomainOfDependence_of_forall_exists_mem`: dependence through
+  a domain of dependence.
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_futureDomainOfDependence`: idempotence in
   the ambient set, `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`.
 
@@ -114,31 +116,6 @@ theorem causalPast_subset_futureDomainOfDependence (hD : D ⊆ Ici t₀ ×ˢ uni
     (hS : S ⊆ {t₀} ×ˢ univ) (hp : p ∈ futureDomainOfDependence κ D S) :
     causalPast κ D p ⊆ futureDomainOfDependence κ D S := fun _ hq ↦
   mem_futureDomainOfDependence_of_mem_causalPast hS hp hq (hD (causalPast_subset hq)).1
-
-/-- The part of a past-inextendible past causal curve before one of its times `τ` is a
-past-inextendible past causal curve ending at `(τ, x τ)`. -/
-theorem IsPastInextendible.inter_Iic {J : Set ℝ} {x : ℝ → E} (hx : IsPastCausalCurve κ D p J x)
-    (hinext : IsPastInextendible κ D p J x) {τ : ℝ} (hτ : τ ∈ J) :
-    IsPastInextendible κ D (τ, x τ) (J ∩ Iic τ) x := by
-  refine isPastInextendible_iff.2 fun J' y hy hsub hyx ↦ ?_
-  -- Follow `y` up to the time `τ` and `x` afterwards. This extends `x`, so it lives on `J`.
-  set z : ℝ → E := fun t ↦ if t ≤ τ then y t else x t
-  have hzy : EqOn z y J' := fun t ht ↦ ite_eq_left (hy.isGreatest.2 ht)
-  have hzx : EqOn z x (J ∩ Ici τ) :=
-    (eqOn_ite_le_Ici (f := y) (g := x) hy.apply_fst).mono inter_subset_right
-  have hz : IsPastCausalCurve κ D p (J' ∪ (J ∩ Ici τ)) z :=
-    ⟨(hy.toIsCausalCurve.congr hzy).union
-      ((hx.toIsCausalCurve.restrict (hx.ordConnected.inter ordConnected_Ici) inter_subset_left
-        (fun t ht ↦ hx.mem t ht.1) fun _ _ ↦ rfl).congr hzx) hy.isGreatest
-      ⟨⟨hτ, le_rfl⟩, fun _ ht ↦ ht.2⟩,
-      ⟨.inr ⟨hx.isGreatest.1, hx.isGreatest.2 hτ⟩, fun t ht ↦ ht.elim
-        (fun h ↦ (hy.isGreatest.2 h).trans (hx.isGreatest.2 hτ)) fun h ↦ hx.isGreatest.2 h.1⟩,
-      (hzx ⟨hx.isGreatest.1, hx.isGreatest.2 hτ⟩).trans hx.apply_fst⟩
-  have hJ : J' ∪ (J ∩ Ici τ) = J := isPastInextendible_iff.1 hinext _ _ hz
-    (fun t ht ↦ (le_total t τ).elim (fun h ↦ .inl (hsub ⟨ht, h⟩)) fun h ↦ .inr ⟨ht, h⟩)
-    fun t ht ↦ (le_total t τ).elim (fun h ↦ (hzy (hsub ⟨ht, h⟩)).trans (hyx ⟨ht, h⟩))
-      fun h ↦ hzx ⟨ht, h⟩
-  exact Subset.antisymm (fun t ht ↦ ⟨hJ ▸ Or.inl ht, hy.isGreatest.2 ht⟩) hsub
 
 /-- **Dependence through a domain of dependence.** A point of `D` depends on `S` in `D` if every
 past-inextendible causal curve in `D` ending at it passes through a point that depends on `S`. -/
