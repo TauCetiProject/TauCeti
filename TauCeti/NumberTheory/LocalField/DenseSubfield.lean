@@ -21,10 +21,10 @@ valuative relation and the topology of a local field.
 
 ## Main results
 
-* `AlgHom.injective_restrictAbsoluteGaloisGroup_of_denseRange`: restriction along an embedding is
-  injective.
+* `AlgHom.injective_restrictAbsoluteGaloisGroup_of_denseRange`: restriction along an embedding of a
+  separably closed normal extension of a dense subfield is injective.
 * `TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra_of_denseRange`: Mathlib's homomorphism
-  `Field.absoluteGaloisGroup.mapOfAlgebra K F` is injective.
+  `Field.absoluteGaloisGroup.mapOfAlgebra K F` is injective for `K` dense in `F`.
 -/
 
 public section

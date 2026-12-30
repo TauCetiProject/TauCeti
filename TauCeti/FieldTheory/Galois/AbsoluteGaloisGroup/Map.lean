@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.FieldTheory.Galois.Quotient
+import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
@@ -121,25 +123,8 @@ of a finite subextension `F` of `Kˢ/K` is sent to one fixing `F`. -/
 def absoluteGaloisGroupMap (τ : SeparableClosure K →ₐ[K] SeparableClosure L) :
     AbsoluteGaloisGroup L →ₜ* AbsoluteGaloisGroup K where
   toMonoidHom := τ.restrictNormalHom.comp (AlgEquiv.restrictScalarsHom K)
-  continuous_toFun := by
-    classical
-    refine continuous_of_continuousAt_one (τ.restrictNormalHom.comp
-      (AlgEquiv.restrictScalarsHom K)) ?_
-    rw [ContinuousAt, map_one]
-    refine ((galGroupBasis L (SeparableClosure L)).nhds_one_hasBasis.tendsto_iff
-      (galGroupBasis K (SeparableClosure K)).nhds_one_hasBasis).mpr ?_
-    rintro _ ⟨_, ⟨F, hF : FiniteDimensional _ _, rfl⟩, rfl⟩
-    refine ⟨_, ⟨_, ⟨adjoin L (F.map τ), ?_, rfl⟩, rfl⟩, fun g hg x ↦ ?_⟩
-    · -- The image of a finitely generated extension generates a finite extension of `L`.
-      suffices Algebra.EssFiniteType L (adjoin L (F.map τ : Set (SeparableClosure L))) from
-        Algebra.finite_of_essFiniteType_of_isAlgebraic
-      replace hF : Algebra.EssFiniteType K F := inferInstance
-      rw [essFiniteType_iff] at hF ⊢
-      obtain ⟨s, rfl⟩ := hF
-      refine ⟨s.image τ, ?_⟩
-      rw [adjoin_map, adjoin_adjoin_right, Finset.coe_image]
-    · exact τ.injective <| (τ.restrictNormalHom_commutes _ x).trans <|
-        hg ⟨τ x, subset_adjoin _ _ ⟨_, x.property, rfl⟩⟩
+  continuous_toFun := τ.continuous_restrictNormalHom.comp
+    (AlgEquiv.continuous_restrictScalarsHom K L (SeparableClosure L))
 
 variable (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
 

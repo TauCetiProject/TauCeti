@@ -29,7 +29,7 @@ integers.
 * `TauCeti.ClassFieldTheory.range_degree_comp_localWeilMap_completion`: the degrees of the elements
   of its image are the multiples of `deg P`.
 * `TauCeti.ClassFieldTheory.injective_localWeilMap_completion`: the local Weil map at `P` is
-  injective.
+  injective if `E` is separably closed.
 -/
 
 public section

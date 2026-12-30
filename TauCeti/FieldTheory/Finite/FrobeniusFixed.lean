@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.Algebra.Polynomial.AlgebraMap
@@ -177,26 +178,21 @@ theorem pow_card_eq_self_iff_mem_range_algebraMap {K L : Type*} [Field K] [Finty
 a commutative ring with connected prime spectrum, for example a domain. All homomorphisms from `K`
 to it have the same image, the fixed points of the `#K`-power map. This fails for the target
 `K × K`, where the image can be the graph of any automorphism. -/
-theorem _root_.RingHom.exists_comp_ringEquiv_eq_of_finite {K L : Type*} [Field K] [Finite K] [CommRing L]
-    [PreconnectedSpace (PrimeSpectrum L)] (f g : K →+* L) :
+theorem _root_.RingHom.exists_comp_ringEquiv_eq_of_finite {K L : Type*} [Field K] [Finite K]
+    [CommRing L] [PreconnectedSpace (PrimeSpectrum L)] (f g : K →+* L) :
     ∃ σ : K ≃+* K, f.comp (σ : K →+* K) = g := by
   cases subsingleton_or_nontrivial L
   · exact ⟨.refl K, RingHom.ext fun _ ↦ Subsingleton.elim _ _⟩
   let := Fintype.ofFinite K
-  have h (x : K) : ∃ y, f y = g x := by
+  have h (x : K) : g.toIntAlgHom x ∈ Set.range f.toIntAlgHom := by
     let := f.toAlgebra
-    simpa only [Set.mem_range, RingHom.algebraMap_toAlgebra] using
+    simpa [RingHom.algebraMap_toAlgebra] using
       (pow_card_eq_self_iff_mem_range_algebraMap (K := K) (g x)).1
         (by rw [← map_pow, _root_.FiniteField.pow_card])
-  choose s hs using h
-  let σ : K →+* K :=
-    { toFun := s
-      map_one' := f.injective (by simp [hs])
-      map_mul' := fun x y ↦ f.injective (by simp [hs])
-      map_zero' := f.injective (by simp [hs])
-      map_add' := fun x y ↦ f.injective (by simp [hs]) }
-  exact ⟨.ofBijective σ (Finite.injective_iff_bijective.1 σ.injective),
-    RingHom.ext fun x ↦ by simp [σ, hs]⟩
+  -- So `g` lifts through the injective homomorphism `f`.
+  obtain ⟨σ, hσ⟩ := (AlgHom.range_comp_left_of_injective f.toIntAlgHom f.injective).ge h
+  exact ⟨.ofBijective (σ : K →+* K) (Finite.injective_iff_bijective.1 (σ : K →+* K).injective),
+    RingHom.ext fun x ↦ by simpa using DFunLike.congr_fun hσ x⟩
 
 /-- If `u ^ (q + 1) = a` in a field extension `L` of a field `K` with `q` elements, then
 `u + a / u` comes from `K`: the `q`-power map sends `u` to `a / u` and so fixes `u + a / u`. For
