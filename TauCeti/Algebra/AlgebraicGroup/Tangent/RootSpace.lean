@@ -63,7 +63,8 @@ which `Φ` is read off.
 * `Derivation.finite_nontrivialAdjointWeights`: **the set of nontrivial adjoint weights is
   finite.**
 * `Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace`: a point of `D(M)` acts on the
-  `α`-weight submodule by the value of `α` at that point.
+  `α`-weight submodule by the value of `α` at that point; for the adjoint action on derivations this
+  is `Derivation.adDerivation_tmul_of_mem_adjointWeightSpace`.
 * `Derivation.basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace`: a rational point `t` of
   `D(M)` acts on `𝔤_α` itself by the unit `α(t)`.
 * `BialgHom.mem_adjointWeightSpace_iff_adDerivation`: weight-space membership can be tested
@@ -71,7 +72,8 @@ which `Φ` is read off.
 * `Derivation.mem_adjointWeightSpace_iff_universalPointAction`: the same test for the action on the
   scalar extension of `Lie G`.
 * `Derivation.lie_mem_adjointWeightSpace_mul`: the adjoint weight decomposition is a Lie
-  grading: `[𝔤_α, 𝔤_β] ⊆ 𝔤_{αβ}`.
+  grading: `[𝔤_α, 𝔤_β] ⊆ 𝔤_{αβ}`. `Derivation.lie_mem_adjointWeightSpace_ofAdd` is its form for
+  characters written additively.
 * `Derivation.image_nontrivialAdjointWeights`: inverse conjugation by a normalizing rational
   point permutes the nontrivial adjoint weights, hence the roots of a split reductive pair.
 * `Derivation.image_nontrivialAdjointWeights_normalizerCharacterHom`: the actual character
@@ -83,6 +85,9 @@ which `Φ` is read off.
   `Spec L`.
 * `BialgHom.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective`: more generally, an
   injective differential detects these weight spaces.
+* `BialgHom.nontrivialAdjointWeights_subset_comp_of_injOn`: a differential that is injective on the
+  nontrivial weight spaces preserves the nontrivial adjoint weights. So those of a closed subgroup
+  are among those of the whole group.
 * `BialgHom.map_dualCotangentMap_adjointWeightSpace_of_bijective` and
   `BialgHom.adjointWeightSpaceEquivOfBijective`: a bijective differential identifies
   corresponding weight spaces over a commutative base ring.
@@ -260,15 +265,17 @@ theorem mem_nontrivialAdjointWeights {π : H →ₐc[R] MonoidAlgebra R M} {α :
     α ∈ nontrivialAdjointWeights π ↔ α ≠ 1 ∧ adjointWeightSpace π α ≠ ⊥ :=
   Iff.rfl
 
-/-- Inverse conjugation by a normalizing rational point preserves membership in the set of
-nontrivial adjoint weights. For a split reductive pair these are the roots. -/
-theorem mem_nontrivialAdjointWeights_apply_iff
-    (π : H →ₐc[R] MonoidAlgebra R M) (g : WithConv (H →ₐ[R] R)) (w : M ≃* M)
-    (hg : π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
+/-- A rational point conjugating one homomorphism from a diagonalizable group to another, for
+instance a normalizing one, matches their nontrivial adjoint weights, by pullback along inverse
+conjugation. For a split reductive pair these are the roots. -/
+theorem mem_nontrivialAdjointWeights_apply_iff {N : Type*} [CommGroup N]
+    (π : H →ₐc[R] MonoidAlgebra R M) {ρ : H →ₐc[R] MonoidAlgebra R N}
+    (g : WithConv (H →ₐ[R] R)) (w : M ≃* N)
+    (hg : ρ.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
       (MonoidAlgebra.domCongr R R w).toAlgHom.comp π.toAlgHom) (α : M) :
-    w α ∈ nontrivialAdjointWeights π ↔ α ∈ nontrivialAdjointWeights π := by
+    w α ∈ nontrivialAdjointWeights ρ ↔ α ∈ nontrivialAdjointWeights π := by
   rw [mem_nontrivialAdjointWeights, mem_nontrivialAdjointWeights]
-  have hbot : adjointWeightSpace π (w α) ≠ ⊥ ↔ adjointWeightSpace π α ≠ ⊥ := by
+  have hbot : adjointWeightSpace ρ (w α) ≠ ⊥ ↔ adjointWeightSpace π α ≠ ⊥ := by
     unfold adjointWeightSpace
     exact DiagonalizableGroup.weightSpace_apply_ne_bot_iff π g w hg α
   exact and_congr (not_congr w.map_eq_one_iff) hbot
@@ -302,7 +309,7 @@ noncomputable def _root_.BialgHom.normalizerAdjointWeightSpaceEquiv
     (π : H →ₐc[R] MonoidAlgebra R M) (hπ : Function.Surjective π)
     (g : π.normalizerPoints hπ) (α : M) :
     adjointWeightSpace π α ≃ₗ[R] adjointWeightSpace π (π.normalizerCharacterHom hπ g α) :=
-  DiagonalizableGroup.weightSpaceEquivOfNormalizes π g _ (π.normalizerCharacterHom_comp hπ g) α
+  DiagonalizableGroup.weightSpaceEquivOfConj π g _ (π.normalizerCharacterHom_comp hπ g) α
 
 @[simp]
 theorem _root_.BialgHom.coe_normalizerAdjointWeightSpaceEquiv_apply
@@ -312,7 +319,7 @@ theorem _root_.BialgHom.coe_normalizerAdjointWeightSpaceEquiv_apply
     (π.normalizerAdjointWeightSpaceEquiv hπ g α x : Module.Dual R (Bialgebra.CotangentSpace R H)) =
       Comodule.basePointsRepresentation (H := H) (Module.Dual R (Bialgebra.CotangentSpace R H))
         (g : WithConv (H →ₐ[R] R)) x :=
-  DiagonalizableGroup.coe_weightSpaceEquivOfNormalizes_apply π g _
+  DiagonalizableGroup.coe_weightSpaceEquivOfConj_apply π g _
     (π.normalizerCharacterHom_comp hπ g) α x
 
 /-- Off the nontrivial adjoint weights and the trivial character the weight submodule vanishes. -/
@@ -409,6 +416,17 @@ theorem endOfPoint_tmul_of_mem_adjointWeightSpace {A : Type*} [CommSemiring A] [
   DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace
     (Module.Dual R (Bialgebra.CotangentSpace R H)) π f a hx
 
+/-- **A point `p` of `D(M)` acts on the tangent vectors `a ⊗ x` with `x ∈ 𝔤_α` by the value `p(α)`
+of the character `α`**, for the adjoint action on derivations. -/
+theorem adDerivation_tmul_of_mem_adjointWeightSpace {A : Type*} [CommRing A] [Algebra R A]
+    (π : H →ₐc[R] MonoidAlgebra R M) (p : WithConv (MonoidAlgebra R M →ₐ[R] A)) (a : A) {α : M}
+    {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) :
+    adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R H A).symm (BialgHom.mapDomain π p))
+        (tangentScalarExtensionEquiv (a ⊗ₜ[R] x)) =
+      tangentScalarExtensionEquiv ((a * p.ofConv (MonoidAlgebra.single α (1 : R))) ⊗ₜ[R] x) := by
+  rw [adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, BialgHom.mapDomain_apply,
+    WithConv.ofConv_toConv, endOfPoint_tmul_of_mem_adjointWeightSpace π p.ofConv a hx]
+
 /-- **A rational point `t` of `D(M)` acts on `𝔤_α` by the unit `α(t)`**, for the adjoint action on
 the Lie algebra itself, without scalar extension. -/
 theorem basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace
@@ -500,6 +518,17 @@ theorem lie_mem_adjointWeightSpace_mul {π : H →ₐc[R] MonoidAlgebra R M} {α
   rw [hq] at hmapped
   exact hmapped
 
+/-- The adjoint weight decomposition is a Lie grading, for characters written additively:
+`[𝔤_α, 𝔤_β] ⊆ 𝔤_γ` when `α + β = γ`. -/
+theorem lie_mem_adjointWeightSpace_ofAdd {A : Type*} [AddCommGroup A]
+    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative A)} {α β γ : A} (h : α + β = γ)
+    {x y : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ adjointWeightSpace π (Multiplicative.ofAdd α))
+    (hy : y ∈ adjointWeightSpace π (Multiplicative.ofAdd β)) :
+    ⁅x, y⁆ ∈ adjointWeightSpace π (Multiplicative.ofAdd γ) := by
+  rw [← h, ofAdd_add]
+  exact lie_mem_adjointWeightSpace_mul hx hy
+
 section Transport
 
 /-! ### Transport along homomorphisms with injective or bijective differential -/
@@ -573,6 +602,20 @@ theorem _root_.BialgHom.map_dualCotangentMap_adjointWeightSpace_of_bijective (φ
   rw [← ofBijective_dualCotangentMap_toLinearMap φ hφ,
     Submodule.mem_map_equiv, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   exact (φ.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective hφ.injective π α y).symm
+
+/-- A homomorphism whose differential is injective on every nontrivial adjoint weight space
+preserves the nontrivial adjoint weights of its source, indexed by the characters of the same
+diagonalizable group. For a closed immersion the whole differential is injective, so the roots of a
+closed subgroup are weights of the adjoint representation of the whole group. -/
+theorem _root_.BialgHom.nontrivialAdjointWeights_subset_comp_of_injOn (φ : H →ₐc[R] L)
+    (π : L →ₐc[R] MonoidAlgebra R M)
+    (hφ : ∀ α ≠ 1, Set.InjOn (dualCotangentMap φ) (adjointWeightSpace π α)) :
+    nontrivialAdjointWeights π ⊆ nontrivialAdjointWeights (π.comp φ) := by
+  intro α hα
+  rw [mem_nontrivialAdjointWeights, Submodule.ne_bot_iff] at hα ⊢
+  obtain ⟨hα, y, hy, hy0⟩ := hα
+  exact ⟨hα, dualCotangentMap φ y, φ.dualCotangentMap_mem_adjointWeightSpace π α hy,
+    fun h ↦ hy0 (hφ α hα hy (zero_mem _) (h.trans (map_zero _).symm))⟩
 
 /-- A bijective differential preserves nontrivial adjoint weights, indexed by the characters
 of the same diagonalizable group in its source. -/

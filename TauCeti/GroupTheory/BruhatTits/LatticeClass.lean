@@ -114,6 +114,22 @@ theorem fullLattices.val_linearEquiv_smul (g : V ≃ₗ[K] V) (L : fullLattices 
     ((g • L : fullLattices O K V) : Submodule O V) = g • (L : Submodule O V) :=
   (rfl)
 
+/-- Linear automorphisms preserve and reflect inclusion of full lattices. -/
+@[simp]
+theorem fullLattices.linearEquiv_smul_le_smul_iff (g : V ≃ₗ[K] V) {L M : fullLattices O K V} :
+    g • L ≤ g • M ↔ L ≤ M := by
+  rw [← Subtype.coe_le_coe, fullLattices.val_linearEquiv_smul,
+    fullLattices.val_linearEquiv_smul, Submodule.pointwise_smul_le_pointwise_smul_iff,
+    Subtype.coe_le_coe]
+
+/-- Linear automorphisms preserve and reflect strict inclusion of full lattices. -/
+@[simp]
+theorem fullLattices.linearEquiv_smul_lt_smul_iff (g : V ≃ₗ[K] V) {L M : fullLattices O K V} :
+    g • L < g • M ↔ L < M := by
+  rw [← Subtype.coe_lt_coe, fullLattices.val_linearEquiv_smul,
+    fullLattices.val_linearEquiv_smul, Submodule.pointwise_smul_lt_pointwise_smul_iff,
+    Subtype.coe_lt_coe]
+
 /-- The translate of a full lattice by a linear automorphism `g` is its image under `g`. -/
 theorem fullLattices.val_linearEquiv_smul_eq_map (g : V ≃ₗ[K] V) (L : fullLattices O K V) :
     ((g • L : fullLattices O K V) : Submodule O V) =

@@ -381,7 +381,7 @@ theorem isLiouvilleDomain_setOf_liouvilleRadialCoordinate_le (h : IsLiouvilleCom
     (hZ : RoughForm.interior Z ω.val = α.val) {c : ℝ} (hc : 1 ≤ c) :
     IsLiouvilleDomain ω α {x | liouvilleRadialCoordinate Z W x ≤ c} := by
   rw [h.setOf_liouvilleRadialCoordinate_le_eq hZ hc]
-  exact h.preimage_flowOf hZ (h.isCompleteVectorField hZ) _
+  exact (h.preimage_flowOf hZ _).toIsLiouvilleDomain
 
 /-- The sublevel sets `{r ≤ c}` of the radial coordinate of a completion are compact. -/
 theorem isCompact_setOf_liouvilleRadialCoordinate_le (h : IsLiouvilleCompletion ω α W)

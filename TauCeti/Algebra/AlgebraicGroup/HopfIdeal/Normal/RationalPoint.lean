@@ -37,8 +37,9 @@ Without reducedness the criterion fails: rational points do not see infinitesima
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), §1.d, for the rational points of reduced algebraic
-  schemes, and §3.5, for normal closed subgroups.
+* J. S. Milne, *Algebraic Groups* (2017), Corollary 1.17, for the density of the rational points
+  of a geometrically reduced algebraic scheme over a separably closed field, and Corollary 1.86, for
+  the normality of a subgroup variety tested on these points.
 -/
 
 public section

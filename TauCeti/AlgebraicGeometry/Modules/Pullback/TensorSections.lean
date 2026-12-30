@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Pairing
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
+import TauCeti.AlgebraicGeometry.Modules.Tensor.Multiplication
 
 /-!
 # Pull-back and push-forward of a product of sections
@@ -30,7 +31,8 @@ multiplication by the pull-back of `s`, a map `g^* N ⟶ g^* K`, whenever `g ⁻
 
 Push-forward of sections along `f : X ⟶ S` is multiplicative as well: the tensor comparison
 `f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends the product `t ⊗ e` over an open `U` of `S` to the product
-`t ⊗ e` over `f ⁻¹ᵁ U`.
+`t ⊗ e` over `f ⁻¹ᵁ U`. Consequently the projection morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends
+`m ⊗ n` to `g^* m ⊗ n`.
 
 ## Main results
 
@@ -55,8 +57,13 @@ Push-forward of sections along `f : X ⟶ S` is multiplicative as well: the tens
 * `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_inv_app_tensorPowProdSection` and
   `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_inv_app_tensorPowSection`: the inverse comparison
   sends these products and powers of pull-backs back.
+* `AlgebraicGeometry.Scheme.Hom.surjective_sectionsFunctor_μ_pullback_of_le`: if the pull-backs of
+  the sections of `F ⊗ L` over `U` generate over the functions on an open `V ≤ g ⁻¹ᵁ U`, then
+  surjectivity of the multiplication of sections over `U` passes to `g^* F` and `g^* L` over `V`.
 * `AlgebraicGeometry.Scheme.Modules.pushforward_μ_app_tmulRight`: the tensor comparison
   `f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends `t ⊗ e` over `U` to `t ⊗ e` over `f ⁻¹ᵁ U`.
+* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_app_tmulRight`: on sections, the projection
+  morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends `m ⊗ n` to `g^* m ⊗ n`.
 
 The pairing formula, multiplication by a local section and its pullback laws are adapted
 from Richard Eager's unpublished Lean formalization of Grassmannians.
@@ -73,7 +80,7 @@ open CategoryTheory MonoidalCategory AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-open Scheme.Modules
+open Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
@@ -309,6 +316,38 @@ theorem mapTensorPowIso_inv_app_tensorPowSection (V : Y.Opens) (hV : V ≤ g ⁻
   simpa only [tensorPowProdSection_const] using
     mapTensorPowIso_inv_app_tensorPowProdSection g L V hV fun _ : Fin n ↦ e
 
+/-- **Surjective multiplication passes to a pull-back.** Let `U` be an open of `X` and
+`V ≤ g ⁻¹ᵁ U`. If the multiplication of sections of `F` and `L` over `U` is surjective and the
+pull-backs of the sections of `F ⊗ L` over `U`, restricted to `V`, generate the sections of
+`g^* (F ⊗ L)` over `V` over the functions on `V`, then the multiplication of sections of `g^* F` and
+`g^* L` over `V` is surjective. -/
+theorem surjective_sectionsFunctor_μ_pullback_of_le {V : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U)
+    (hs : Submodule.span Γ(Y, V) (Set.range (g.pullbackSectionsLE (F ⊗ L) U V hV)) = ⊤)
+    (h : Function.Surjective (Functor.LaxMonoidal.μ (sectionsFunctor U) F L)) :
+    Function.Surjective (Functor.LaxMonoidal.μ (sectionsFunctor V)
+      ((pullback g).obj F) ((pullback g).obj L)) := by
+  refine (surjective_sectionsFunctor_μ_iff_span_image2_eq_top Γ(Y, V) Submodule.span_univ
+    Submodule.span_univ).mpr (top_le_iff.mp ?_)
+  rw [← ((Functor.OplaxMonoidal.δ (pullback g) F L).span_image_app_eq_top_iff Γ(Y, V) _).mpr hs,
+    Submodule.span_le]
+  rintro _ ⟨_, ⟨c, rfl⟩, rfl⟩
+  obtain ⟨w, rfl⟩ := h c
+  refine sectionsFunctor_μ_apply_mem (P := (Submodule.span Γ(Y, V) _).toAddSubmonoid.comap
+    (((Functor.OplaxMonoidal.δ (pullback g) F L).app V).hom.comp
+      (g.pullbackSectionsLE (F ⊗ L) U V hV).toAddMonoidHom)) (fun a b ↦ ?_) w
+  exact Submodule.subset_span ⟨_, Set.mem_univ _, _, Set.mem_univ _,
+    (g.δ_app_pullbackSectionsLE_tmulRight F L V hV b a).symm⟩
+
+/-- **Surjective multiplication passes to a pull-back**, over the whole inverse image: the case
+`V = g ⁻¹ᵁ U` of `AlgebraicGeometry.Scheme.Hom.surjective_sectionsFunctor_μ_pullback_of_le`. -/
+theorem surjective_sectionsFunctor_μ_pullback
+    (hs : Submodule.span Γ(Y, g ⁻¹ᵁ U) (Set.range (g.pullbackSections (F ⊗ L) U)) = ⊤)
+    (h : Function.Surjective (Functor.LaxMonoidal.μ (sectionsFunctor U) F L)) :
+    Function.Surjective (Functor.LaxMonoidal.μ (sectionsFunctor (g ⁻¹ᵁ U))
+      ((pullback g).obj F) ((pullback g).obj L)) :=
+  g.surjective_sectionsFunctor_μ_pullback_of_le F L le_rfl
+    (by simpa only [Set.range, pullbackSectionsLE_self] using hs) h
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.Modules
@@ -329,3 +368,24 @@ theorem pushforward_μ_app_tmulRight (f : X ⟶ S) (F L : X.Modules) {U : S.Open
     (tmulRight_apply F (L := L) (U := f ⁻¹ᵁ U) e t).symm
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Scheme.Modules
+
+universe u
+
+variable {X Y : Scheme.{u}}
+
+/-- On sections over `U`, the projection morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends `m ⊗ n` to
+`g^* m ⊗ n`. -/
+theorem tensorPushforwardHom_app_tmulRight (g : Y ⟶ X) (M : X.Modules) (N : Y.Modules)
+    {U : X.Opens} (n : Γ((pushforward g).obj N, U)) (m : Γ(M, U)) :
+    (g.tensorPushforwardHom M N).app U (tmulRight M n m) =
+      tmulRight ((pullback g).obj M) (L := N) (U := g ⁻¹ᵁ U) n (g.pullbackSections M U m) := by
+  rw [tensorPushforwardHom_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    pullbackSections_apply]
+  exact (congrArg _ (whiskerRight_app_tmulRight _ _ _ _)).trans
+    (pushforward_μ_app_tmulRight g ((pullback g).obj M) N n _)
+
+end AlgebraicGeometry.Scheme.Hom
