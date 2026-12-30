@@ -211,4 +211,23 @@ theorem pinnedPottsPartition_of_forall_eq {f : V → W} {q : ℕ} (v : E(G) → 
     G.pinnedPottsPartition (fun _ ↦ w) v x c = ∏ e : E(G), (1 + v e) :=
   G.pinnedPottsPartition_of_forall_eq v x c (fun _ _ ↦ rfl)
 
+/-- If all vertices form one nonempty block, the wired sum is `q` times the product of
+`1 + v e` over all edges, including when there are no colours. -/
+theorem wiredPottsPartition_of_forall_eq {f : V → W} (q : ℕ) (v : E(G) → R)
+    (x : V(G)) (hf : ∀ y ∈ V(G), f y = f x) :
+    G.wiredPottsPartition f q v = (q : R) * ∏ e : E(G), (1 + v e) := by
+  cases q with
+  | zero =>
+    rw [wiredPottsPartition_def, Nat.cast_zero, zero_mul]
+    exact Finset.sum_eq_zero fun σ _ ↦ Fin.elim0 (σ x)
+  | succ q =>
+    rw [G.wiredPottsPartition_eq_mul_pinnedPottsPartition f v x (0 : Fin (q + 1)),
+      G.pinnedPottsPartition_of_forall_eq v x _ hf]
+
+/-- For a constant map on a nonempty vertex set, the wired sum is `q` times the product
+of `1 + v e` over all edges. -/
+@[simp] theorem wiredPottsPartition_const [Nonempty V(G)] (w : W) (q : ℕ) (v : E(G) → R) :
+    G.wiredPottsPartition (fun _ ↦ w) q v = (q : R) * ∏ e : E(G), (1 + v e) :=
+  G.wiredPottsPartition_of_forall_eq q v (Classical.arbitrary _) (fun _ _ ↦ rfl)
+
 end Graph
