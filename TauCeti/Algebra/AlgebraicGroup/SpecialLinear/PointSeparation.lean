@@ -39,25 +39,32 @@ structure. -/
 theorem exists_coordinateMap_comp_eq_id (R : Type*) [CommRing R] (n : ℕ) :
     ∃ ρ : coordinateHopfAlgebra R n →ₐ[R] GeneralLinear.coordinateHopfAlgebra R n,
       (coordinateMap R n).hom.toAlgHom.comp ρ = AlgHom.id R (coordinateHopfAlgebra R n) := by
+  -- The generic matrices `g` of `GLₙ` and `t` of `SLₙ`, and the rescaling `s` of `g`.
   let g := GeneralLinear.pointsMulEquiv (R := R) (A := GeneralLinear.coordinateHopfAlgebra R n) n
     (toConv (AlgHom.id R (GeneralLinear.coordinateHopfAlgebra R n)))
+  let t := pointsMulEquiv (R := R) (A := coordinateHopfAlgebra R n) n
+    (toConv (AlgHom.id R (coordinateHopfAlgebra R n)))
   let s := Matrix.SpecialLinearGroup.toGLKerEquiv.symm
     ⟨detOneRescale g, MonoidHom.mem_ker.mpr (det_detOneRescale g)⟩
   have hs : Matrix.SpecialLinearGroup.toGL s = detOneRescale g := by
     rw [← Matrix.SpecialLinearGroup.toGLKerEquiv_apply_coe, MulEquiv.apply_symm_apply]
-  refine ⟨((pointsMulEquiv (R := R)
-      (A := GeneralLinear.coordinateHopfAlgebra R n) n).symm s).ofConv, toConv_injective <|
-    (pointsMulEquiv (R := R) (A := coordinateHopfAlgebra R n) n).injective <|
-      Matrix.SpecialLinearGroup.toGL_injective ?_⟩
-  -- The generic matrix of `GLₙ` restricts to that of `SLₙ`, which has determinant one.
+  -- The matrix `g` restricts to `t`, which has determinant one.
   have hg : Matrix.GeneralLinearGroup.map (coordinateMap R n).hom.toAlgHom.toRingHom g =
-      Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := coordinateHopfAlgebra R n) n
-        (toConv (AlgHom.id R (coordinateHopfAlgebra R n)))) := by
-    rw [toGL_pointsMulEquiv, AlgHom.toRingHom_eq_coe, ← GeneralLinear.pointsMulEquiv_mapValue,
-      AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv, AlgHom.id_comp, AlgHom.comp_id]
-  rw [← AlgHom.mapValue_apply, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply,
-    Matrix.SpecialLinearGroup.toGL_map, hs, map_detOneRescale, hg,
-    detOneRescale_of_det_eq_one (Matrix.SpecialLinearGroup.coeToGL_det _)]
+      Matrix.SpecialLinearGroup.toGL t := by
+    rw [toGL_pointsMulEquiv]
+    simpa [g, AlgHom.mapValue_apply] using (GeneralLinear.pointsMulEquiv_mapValue n
+      (coordinateMap R n).hom.toAlgHom
+      (toConv (AlgHom.id R (GeneralLinear.coordinateHopfAlgebra R n)))).symm
+  -- So `s` restricts to `t` as well.
+  have hst : Matrix.SpecialLinearGroup.map (coordinateMap R n).hom.toAlgHom.toRingHom s = t :=
+    Matrix.SpecialLinearGroup.toGL_injective <| by
+      rw [Matrix.SpecialLinearGroup.toGL_map, hs, map_detOneRescale, hg,
+        detOneRescale_of_det_eq_one (Matrix.SpecialLinearGroup.coeToGL_det _)]
+  refine ⟨((pointsMulEquiv (R := R)
+    (A := GeneralLinear.coordinateHopfAlgebra R n) n).symm s).ofConv, toConv_injective <|
+      (pointsMulEquiv (R := R) (A := coordinateHopfAlgebra R n) n).injective ?_⟩
+  rw [← AlgHom.mapValue_apply, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
+  exact hst
 
 /-- **Rational points of `SLₙ` separate coordinate functions** over an infinite field: two elements
 of `O(SLₙ)` with the same value at every point of `SLₙ(k)` are equal. -/

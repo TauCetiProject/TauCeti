@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.ForwardRegular
+public import TauCeti.Dynamics.Billiard.PolygonalTable.HalfDisc
 public import Mathlib.Geometry.Euclidean.Projection
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -99,6 +100,22 @@ theorem sideLineReflection_eq_self {s : T.Side} {y : ℂ} (hy : y ∈ T.side s) 
   rw [side_eq_segment] at hy
   exact (AffineSubspace.convex _).segment_subset (left_mem_affineSpan_pair ℝ _ _)
     (right_mem_affineSpan_pair ℝ _ _) hy
+
+/-- The reflection in the line through a side negates the signed distance from that line. -/
+theorem sideHeight_sideLineReflection {s : T.Side} {a : ℂ} (ha : a ∈ T.side s) (z : ℂ) :
+    sideHeight s a (sideLineReflection s z) = -sideHeight s a z := by
+  have h := (sideLineReflection s).map_vadd a (z - a)
+  rw [linearIsometryEquiv_sideLineReflection, vadd_eq_add, vadd_eq_add, sub_add_cancel,
+    sideLineReflection_eq_self ha] at h
+  rw [sideHeight_def, sideHeight_def, h, add_sub_cancel_right,
+    Billiard.im_conj_mul_sideReflection]
+
+/-- The reflection in the line through a side maps the discs about the points of that side to
+themselves. -/
+theorem sideLineReflection_mem_ball_iff {s : T.Side} {a z : ℂ} {r : ℝ} (ha : a ∈ T.side s) :
+    sideLineReflection s z ∈ Metric.ball a r ↔ z ∈ Metric.ball a r := by
+  rw [Metric.mem_ball, Metric.mem_ball, ← (sideLineReflection s).dist_map z a,
+    sideLineReflection_eq_self ha]
 
 /-- The reflection in the line through the side `S` from `a` to `b` is `z ↦ a + σ_S (z − a)`. -/
 theorem sideLineReflection_apply (s : T.Side) (z : ℂ) :

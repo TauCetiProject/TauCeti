@@ -59,6 +59,7 @@ a common location and scale has exactly the parent law.
 * `TauCeti.Probability.cdf_cauchyMeasure_of_scale_ne_zero` — the Cauchy cdf at nonzero scale;
 * `TauCeti.Probability.cauchyMeasure_closedBall` — the mass of an interval centred at the location
   parameter;
+* `TauCeti.Probability.cauchyMeasure_Ioi` — the mass of a right half-line;
 * `TauCeti.Probability.cdf_cauchyMeasure_zero_scale` — the cdf of the zero-scale Dirac law;
 * `TauCeti.Probability.not_integrable_id_cauchyMeasure` — a nondegenerate Cauchy law has no first
   moment;
@@ -212,6 +213,17 @@ theorem cauchyMeasure_closedBall (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) (r
     cdf_cauchyMeasure_of_scale_ne_zero x₀ hγ]
   congr 1
   rw [add_sub_cancel_left, sub_sub_cancel_left, neg_div, Real.arctan_neg]
+  ring
+
+/-- A nondegenerate Cauchy law of location `x₀` and scale `γ` gives the half-line `(x, ∞)` the mass
+`1 / 2 - arctan ((x - x₀) / γ) / π`. This is `1 / 2` at the location `x = x₀`. -/
+theorem cauchyMeasure_Ioi (x₀ : ℝ) {γ : ℝ≥0} (hγ : γ ≠ 0) (x : ℝ) :
+    cauchyMeasure x₀ γ (Set.Ioi x) =
+      ENNReal.ofReal (1 / 2 - Real.arctan ((x - x₀) / γ) / Real.pi) := by
+  rw [← measure_cdf (cauchyMeasure x₀ γ),
+    StieltjesFunction.measure_Ioi _ (tendsto_cdf_atTop (cauchyMeasure x₀ γ)),
+    cdf_cauchyMeasure_of_scale_ne_zero x₀ hγ]
+  congr 1
   ring
 
 /-- **The cumulative distribution function at zero scale.** Mathlib totalizes the Cauchy family

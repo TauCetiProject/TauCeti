@@ -38,6 +38,11 @@ a larger constant.
 * `TauCeti.mul_exp_neg_mul_le_mul_exp_neg_mul`: `C exp (-κ D) ≤ C' exp (-κ' D)` for a larger
   nonnegative constant `C'`, a slower rate `κ'` and `D ≥ 0`.
 * `TauCeti.mul_exp_mul_le_mul_exp_mul`: the same, `C exp (κ D) ≤ C' exp (κ' D)`, for `D ≤ 0`.
+* `TauCeti.eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs`: bounds `C' exp (-κ' |s|)` past `±R`
+  become, for a larger nonnegative constant and a slower rate, eventual bounds `C exp (κ s)` at
+  `-∞` and `C exp (-κ s)` at `+∞`.
+* `TauCeti.exists_pos_eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs`: two pairs of bounds
+  `Cᵢ exp (-κᵢ |s|)` for `s ≤ -Rᵢ` and for `Rᵢ ≤ s` hold near `±∞` with one rate and one constant.
 * `TauCeti.mul_exp_neg_mul_le_max_mul_exp_neg_mul`: `C exp (-κ m) ≤ max C 0 · exp (-κ d)` for
   `κ ≥ 0` and `d ≤ m`.
 * `TauCeti.mul_exp_neg_mul_sub_le`: `C exp (-κ' (d - T)) ≤ C' exp (-κ d)` for a slower rate
@@ -116,6 +121,53 @@ theorem mul_exp_mul_le_mul_exp_mul {C C' κ κ' D : ℝ} (hC : C ≤ C') (hC' : 
     (hκ : κ' ≤ κ) (hD : D ≤ 0) : C * Real.exp (κ * D) ≤ C' * Real.exp (κ' * D) := by
   simpa only [mul_neg, neg_neg] using
     mul_exp_neg_mul_le_mul_exp_neg_mul (D := -D) hC hC' hκ (neg_nonneg.2 hD)
+
+open Filter in
+/-- **Weakening a two-sided decay estimate.** Bounds `f s t ≤ C' exp (-κ' |s|)` for `s ≤ -R` and
+`g s t ≤ C' exp (-κ' |s|)` for `R ≤ s`, at every `t ∈ S`, give for a larger nonnegative constant
+`C` and a slower rate `κ` the bounds `f s t ≤ C exp (κ s)` for `s` near `-∞` and
+`g s t ≤ C exp (-κ s)` for `s` near `+∞`. -/
+theorem eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs {α : Type*} {S : Set α}
+    {f g : ℝ → α → ℝ} {C C' κ κ' R : ℝ}
+    (h : ∀ s, ∀ t ∈ S, (s ≤ -R → f s t ≤ C' * Real.exp (-(κ' * |s|))) ∧
+      (R ≤ s → g s t ≤ C' * Real.exp (-(κ' * |s|))))
+    (hC : C' ≤ C) (hC0 : 0 ≤ C) (hκ : κ ≤ κ') :
+    (∀ᶠ s in atBot, ∀ t ∈ S, f s t ≤ C * Real.exp (κ * s)) ∧
+      ∀ᶠ s in atTop, ∀ t ∈ S, g s t ≤ C * Real.exp (-(κ * s)) := by
+  refine ⟨?_, ?_⟩
+  · filter_upwards [eventually_le_atBot (-R), eventually_le_atBot 0] with s hs hs0 t ht
+    calc f s t ≤ C' * Real.exp (-(κ' * |s|)) := (h s t ht).1 hs
+      _ = C' * Real.exp (κ' * s) := by rw [abs_of_nonpos hs0, mul_neg, neg_neg]
+      _ ≤ C * Real.exp (κ * s) := mul_exp_mul_le_mul_exp_mul hC hC0 hκ hs0
+  · filter_upwards [eventually_ge_atTop R, eventually_ge_atTop 0] with s hs hs0 t ht
+    calc g s t ≤ C' * Real.exp (-(κ' * |s|)) := (h s t ht).2 hs
+      _ = C' * Real.exp (-(κ' * s)) := by rw [abs_of_nonneg hs0]
+      _ ≤ C * Real.exp (-(κ * s)) := mul_exp_neg_mul_le_mul_exp_neg_mul hC hC0 hκ hs0
+
+open Filter in
+/-- **One rate and one constant for two two-sided decay estimates.** For `i = 1, 2` let
+`fᵢ s t ≤ Cᵢ exp (-κᵢ |s|)` for `s ≤ -Rᵢ` and `gᵢ s t ≤ Cᵢ exp (-κᵢ |s|)` for `Rᵢ ≤ s`, at every
+`t ∈ S`, with `κᵢ > 0`. Then there are `κ > 0` and `C` such that, at every `t ∈ S`, both `fᵢ s t`
+are at most `C exp (κ s)` for `s` near `-∞` and both `gᵢ s t` are at most `C exp (-κ s)` for `s`
+near `+∞`. -/
+theorem exists_pos_eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs {α : Type*} {S : Set α}
+    {f₁ g₁ f₂ g₂ : ℝ → α → ℝ} {C₁ C₂ κ₁ κ₂ R₁ R₂ : ℝ} (hκ₁ : 0 < κ₁) (hκ₂ : 0 < κ₂)
+    (h₁ : ∀ s, ∀ t ∈ S, (s ≤ -R₁ → f₁ s t ≤ C₁ * Real.exp (-(κ₁ * |s|))) ∧
+      (R₁ ≤ s → g₁ s t ≤ C₁ * Real.exp (-(κ₁ * |s|))))
+    (h₂ : ∀ s, ∀ t ∈ S, (s ≤ -R₂ → f₂ s t ≤ C₂ * Real.exp (-(κ₂ * |s|))) ∧
+      (R₂ ≤ s → g₂ s t ≤ C₂ * Real.exp (-(κ₂ * |s|)))) :
+    ∃ κ > 0, ∃ C,
+      (∀ᶠ s in atBot, ∀ t ∈ S, f₁ s t ≤ C * Real.exp (κ * s)) ∧
+      (∀ᶠ s in atTop, ∀ t ∈ S, g₁ s t ≤ C * Real.exp (-(κ * s))) ∧
+      (∀ᶠ s in atBot, ∀ t ∈ S, f₂ s t ≤ C * Real.exp (κ * s)) ∧
+      ∀ᶠ s in atTop, ∀ t ∈ S, g₂ s t ≤ C * Real.exp (-(κ * s)) := by
+  -- Weaken both estimates to the smaller rate and the larger constant.
+  have hC0 : 0 ≤ max |C₁| |C₂| := (abs_nonneg _).trans (le_max_left _ _)
+  obtain ⟨hf₁, hg₁⟩ := eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs h₁
+    ((le_abs_self _).trans (le_max_left _ _)) hC0 (min_le_left _ _)
+  obtain ⟨hf₂, hg₂⟩ := eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs h₂
+    ((le_abs_self _).trans (le_max_right _ _)) hC0 (min_le_right _ _)
+  exact ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, hf₁, hg₁, hf₂, hg₂⟩
 
 /-- A bound `C exp (-κ m)` with `κ ≥ 0` is at most `max C 0 · exp (-κ d)` at every smaller
 distance `d ≤ m`. -/

@@ -149,10 +149,8 @@ theorem map_inr (w : W) : map φ f h K (inr w) = inr (f w) :=
 /-- The homomorphism of L-groups is injective if `f` and the homomorphism `G(K) → G'(K)` are. For a
 closed immersion `G → G'` the latter is `BialgHom.mapDomain_injective_of_surjective`. -/
 theorem map_injective (hφ : Function.Injective (BialgHom.mapDomain (A := K) φ.hom))
-    (hf : Function.Injective f) : Function.Injective (map φ f h K) := fun x y hxy ↦
-  SemidirectProduct.ext
-    (hφ <| by simpa using congrArg SemidirectProduct.left hxy)
-    (hf <| by simpa using congrArg SemidirectProduct.right hxy)
+    (hf : Function.Injective f) : Function.Injective (map φ f h K) :=
+  SemidirectProduct.map_injective _ hφ hf
 
 /-- The identities of `G` and `W` induce the identity of the L-group. -/
 @[simp]
@@ -186,12 +184,8 @@ theorem isEmbedding_map [TopologicalSpace K] [TopologicalSpace W] [TopologicalSp
 `G'(K)`-coordinate comes from `G(K)` and its `W'`-coordinate comes from `W`. -/
 theorem mem_range_map_iff {y : LGroup σ' K} :
     y ∈ (map φ f h K).range ↔
-      y.left ∈ (BialgHom.mapDomain (A := K) φ.hom).range ∧ y.right ∈ f.range := by
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨⟨x.left, (map_left φ f h K x).symm⟩, ⟨x.right, (map_right φ f h K x).symm⟩⟩
-  · rintro ⟨⟨g, hg⟩, ⟨w, hw⟩⟩
-    exact ⟨⟨g, w⟩, SemidirectProduct.ext (by simp [← hg]) (by simp [hw])⟩
+      y.left ∈ (BialgHom.mapDomain (A := K) φ.hom).range ∧ y.right ∈ f.range :=
+  SemidirectProduct.mem_range_map_iff _
 
 /-- Let `G(K) → G'(K)` be injective, for example for a closed subgroup `G` of `G'`, and let `f` be
 injective. A homomorphism to the L-group of `G'` factors through the L-group of `G` exactly when its

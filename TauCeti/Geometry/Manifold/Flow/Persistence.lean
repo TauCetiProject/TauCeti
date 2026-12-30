@@ -255,7 +255,7 @@ theorem eventually_fst_eq_and_exists_flowOf_eq_snd_param {g : M → ℝ} {T₀ :
   obtain ⟨ht, hσdom, hx'⟩ := hu hdom hper
   have hx'p : flowOf (v a) (σ (a, x)) x = p := hx'.trans hc.symm
   refine ⟨ht.trans hτ.symm, -σ (a, x), ?_, ?_⟩
-  · have h := neg_mem_flowDomain_flowOf (hv.apply_param a) hσdom
+  · have h := neg_mem_flowDomain_flowOf hσdom
     rwa [hx'p] at h
   · have h := flowOf_neg_flowOf (hv.apply_param a) hσdom
     rwa [hx'p] at h

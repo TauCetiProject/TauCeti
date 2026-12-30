@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
@@ -68,6 +68,8 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
   with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.natCast_orderOf_apply_right_ne_zero`: if `(g, w)` is
   semisimple, then `w` acts on `G` with order nonzero in `K`.
+* `TauCeti.Langlands.LGroup.IsSemisimple.mapValue`: change of coefficients preserves semisimple
+  elements, if `K` is perfect.
 
 ## References
 
@@ -185,6 +187,14 @@ theorem isSemisimple_inr_iff (w : W) :
   rw [isSemisimple_def]
   refine isSemisimplePoint_of_pow_eq_one hn ?_
   rw [← map_pow, ← map_pow, toFiniteForm_inr, hw, map_one, map_one]
+
+/-- **Change of coefficients preserves semisimple elements** of the L-group, if the field `K` is
+perfect. -/
+theorem IsSemisimple.mapValue [PerfectField K] {L : Type u} [Field L] [Algebra k L]
+    {x : LGroup σ K} (hx : IsSemisimple x) (f : K →ₐ[k] L) : IsSemisimple (mapValue σ f x) := by
+  rw [isSemisimple_def, toFiniteForm_apply, mapValue_left, mapValue_right,
+    ← ConstantGroup.mapValue_semidirectPoint σ.range.subtype f ⟨x.left, _⟩, ← toFiniteForm_apply]
+  exact ((isSemisimple_def x).mp hx).mapValue f
 
 /-- If the order of `σ(W)` is nonzero in `K`, then the elements `(1, w)` of the L-group are
 semisimple. -/

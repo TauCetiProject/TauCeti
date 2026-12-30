@@ -97,13 +97,14 @@ variable {H : _root_.CommHopfAlgCat.{u} k} [PerfectField k] {σ : W →* Aut H} 
   (hS : ∀ g, g ∈ (BialgHom.mapDomain (A := k) φ.hom).range ↔ GeneralLinear.pointsMulEquiv n g ∈ S)
 
 omit [SeparatelyContinuousMul (LGroup σ k)] in
-include hS in
-/-- Let `S` be the image of `G(k)` in `GLₙ(k)` for a homomorphism `G → GLₙ`. The composite of an
-Arthur parameter of `G` with this homomorphism has values in `S`. -/
-theorem ArthurParameter.toGeneralLinear_map_mem (ψ : ArthurParameter σ I)
-    (x : (W × SL(2, k)) × SL(2, k)) : LGroup.toGeneralLinear hτ (ψ.map h x) ∈ S := by
+/-- Let `S` contain the image of `G(k)` in `GLₙ(k)` for a homomorphism `G → GLₙ`. The composite of
+an Arthur parameter of `G` with this homomorphism has values in `S`. -/
+theorem ArthurParameter.toGeneralLinear_map_mem
+    (hS : ∀ g ∈ (BialgHom.mapDomain (A := k) φ.hom).range, GeneralLinear.pointsMulEquiv n g ∈ S)
+    (ψ : ArthurParameter σ I) (x : (W × SL(2, k)) × SL(2, k)) :
+    LGroup.toGeneralLinear hτ (ψ.map h x) ∈ S := by
   rw [LGroup.toGeneralLinear_apply, ArthurParameter.map_apply, LGroup.map_left]
-  exact (hS _).mp ⟨_, rfl⟩
+  exact hS _ ⟨_, rfl⟩
 
 include hS in
 /-- Let `G → GLₙ` be injective on `k`-points, for example the inclusion of a closed subgroup, and
@@ -150,8 +151,8 @@ theorem map_injective_of_postcomp_subtype_injective
   rw [map_mk, map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ] at hψ
   exact (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h hS hφ).mpr <|
     MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp hinj _ _
-      (fun x ↦ by simpa using ψ.toGeneralLinear_map_mem hτ h hS x)
-      (fun x ↦ by simpa using ψ'.toGeneralLinear_map_mem hτ h hS x) hψ
+      (fun x ↦ by simpa using ψ.toGeneralLinear_map_mem hτ h (fun g ↦ (hS g).mp) x)
+      (fun x ↦ by simpa using ψ'.toGeneralLinear_map_mem hτ h (fun g ↦ (hS g).mp) x) hψ
 
 include hS in
 /-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`, for an
@@ -170,7 +171,7 @@ theorem mk_mem_range_map_iff [Infinite k] (hφ : Function.Surjective φ.hom)
       rw [map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ] at hc
       rw [← MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff, ← hc,
         MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff]
-      exact ⟨1, fun x ↦ by simpa using ψ₀.toGeneralLinear_map_mem hτ h hS x⟩
+      exact ⟨1, fun x ↦ by simpa using ψ₀.toGeneralLinear_map_mem hτ h (fun g ↦ (hS g).mp) x⟩
   · rintro ⟨g, hg⟩
     -- The conjugate of `ψ` by `g` has values in `S`, so it comes from `G`.
     let x : (rightHom : LGroup τ k →* W).ker :=

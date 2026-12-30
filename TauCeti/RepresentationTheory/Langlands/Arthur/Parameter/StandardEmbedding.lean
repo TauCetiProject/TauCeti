@@ -130,7 +130,8 @@ theorem isSelfDual_map_symplectic [PerfectField k] (c : ArthurParameterClass σ 
     rw [map_mk]
     refine isSelfDual_mk_of_mem_pointsSubgroup hτ (isUnit_JFin m k) fun x ↦ ?_
     rw [ConstantForm.pointsSubgroup_JFin]
-    exact ψ.toGeneralLinear_map_mem hτ h (Symplectic.mem_range_mapDomain_coordinateMap_iff k m) x
+    exact ψ.toGeneralLinear_map_mem hτ h
+      (fun g ↦ (Symplectic.mem_range_mapDomain_coordinateMap_iff k m g).mp) x
 
 end ArthurParameterClass
 
@@ -170,7 +171,8 @@ theorem map_specialOrthogonal_eq_iff (h2 : (2 : k) ≠ 0) {ψ ψ' : ArthurParame
   · intro hψ
     have hmem (ψ : ArthurParameter σ I) (x) : LGroup.toGeneralLinear hτ (ψ.map h x) ∈
         GLOrthogonal (Fin n) k := GLSpecialOrthogonal.le_GLOrthogonal <|
-      ψ.toGeneralLinear_map_mem hτ h (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n) x
+      ψ.toGeneralLinear_map_mem hτ h
+        (fun g ↦ (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n g).mp) x
     obtain ⟨g, hgO, hg⟩ := MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp
       (ConstantForm.postcomp_subtype_GLOrthogonal_injective h2) _ _
       (fun x ↦ by simpa using hmem ψ x) (fun x ↦ by simpa using hmem ψ' x) hψ
@@ -219,7 +221,7 @@ theorem isSelfDual_map_specialOrthogonal [PerfectField k] (c : ArthurParameterCl
     refine isSelfDual_mk_of_mem_pointsSubgroup hτ isUnit_one fun x ↦ ?_
     rw [ConstantForm.pointsSubgroup_one]
     exact GLSpecialOrthogonal.le_GLOrthogonal <| ψ.toGeneralLinear_map_mem hτ h
-      (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n) x
+      (fun g ↦ (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n g).mp) x
 
 end ArthurParameterClass
 
