@@ -113,20 +113,6 @@ def operEnergyMomentumHom : LaurentCoordinateAlgebra Unit K →ₐ[K] LaurentCoo
 theorem continuous_operEnergyMomentumHom : Continuous (operEnergyMomentumHom κ f p) :=
   continuous_pullback _ _ _
 
-/-- The values of the substitution of the energy–momentum series. -/
-@[simp]
-theorem eval_operEnergyMomentumHom (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
-    (u : LaurentCoordinateAlgebra Unit K) :
-    eval q hq (operEnergyMomentumHom κ f p u) =
-      eval (fun _ ↦ ∑ l, κ f (p l) • q l) (exists_isPoleBound _) u := by
-  obtain ⟨N, hN⟩ := id hq
-  rw [operEnergyMomentumHom, eval_pullback _ _ _ hq hN]
-  congr 2
-  ext _ : 1
-  -- Linear combinations are preserved because `HahnSeries.map` is the homomorphism `mapAlgHom`.
-  simp only [← HahnSeries.mapAlgHom_apply, map_sum, map_smul]
-  simp only [HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
-
 /-- The image of the coordinate `q_j` is `∑ l, κ(f, p l) q_(l,j)`. -/
 @[simp]
 theorem operEnergyMomentumHom_coord (j : ℤ) :
@@ -134,6 +120,14 @@ theorem operEnergyMomentumHom_coord (j : ℤ) :
   ext N : 1
   rw [operEnergyMomentumHom, proj_pullback, eval_coord]
   simp [MvPolynomial.smul_eq_C_mul]
+
+/-- The values of the substitution of the energy–momentum series. -/
+@[simp]
+theorem eval_operEnergyMomentumHom (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
+    (u : LaurentCoordinateAlgebra Unit K) :
+    eval q hq (operEnergyMomentumHom κ f p u) =
+      eval (fun _ ↦ ∑ l, κ f (p l) • q l) (exists_isPoleBound _) u :=
+  eval_apply_eq_eval hq _ (continuous_operEnergyMomentumHom κ f p) (fun ⟨⟩ j ↦ by simp) u
 
 /-- The value of `u(∑ l, κ(f, p l) q l)` at the first-order deformation `q + ε q'` is the value of
 `u` at the first-order deformation `∑ l, κ(f, p l) (q l + ε q' l)`. -/

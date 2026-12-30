@@ -76,7 +76,8 @@ topology on `S`.
   vector field on connections, determined by its values on linear functions.
 * `TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`: the Hamiltonian vector
   field of `H_x`.
-* `TauCeti.CurrentAlgebra.evalConnection_map`: evaluation is natural in the coefficient algebra, and
+* `TauCeti.CurrentAlgebra.evalConnection_rTensor` and
+  `TauCeti.CurrentAlgebra.evalConnection_map`: evaluation is natural in the coefficient algebra, and
   `TauCeti.CurrentAlgebra.evalConnection_rTensor_add_smul_rTensor` compares the first-order
   deformations with the connections over algebras with a square-zero element.
 * `TauCeti.CurrentAlgebra.connectionCoordinates_bijective`: connections are tuples of Laurent
@@ -584,6 +585,14 @@ theorem connectionCoordinates_rTensor (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L
       (connectionCoordinates b κ A i).map g := by
   simp [connectionCoordinates_apply, HahnSeries.mapAlgHom_apply]
 
+/-- **Evaluation at a connection is natural in the coefficient algebra**: the value at the image of
+a connection is the image of the value. -/
+theorem evalConnection_rTensor (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) :
+    evalConnection b κ ((HahnSeries.mapAlgHom g).toLinearMap.rTensor L A) =
+      g.comp (evalConnection b κ A) :=
+  (evalConnection_eq_eval b κ (_root_.funext (connectionCoordinates_rTensor b κ g A)) _).trans
+    (eval_map _ g)
+
 variable {b κ} in
 /-- A connection over `S` is the image of the generic connection over the stage `N` under a
 homomorphism `F` if its coordinates are the images of the generic tuple. For a connection whose
@@ -649,13 +658,12 @@ theorem map_genericConnection (hκb : Function.Bijective κ) {N : ℕ} (F : Stag
       A := by
   rw [LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, rTensor_genericConnection hκb F h]
 
-/-- **Evaluation at a connection is natural in the coefficient algebra**: the value at the image of
-a connection is the image of the value. -/
+/-- The statement of `TauCeti.CurrentAlgebra.evalConnection_rTensor` for the map
+`LieAlgebra.ExtendScalars.map` of Lie algebras. -/
 theorem evalConnection_map (A : S⸨X⸩ ⊗[k] L) :
     evalConnection b κ (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A) =
-      g.comp (evalConnection b κ A) :=
-  (evalConnection_eq_eval b κ (_root_.funext (connectionCoordinates_map b κ g A)) _).trans
-    (eval_map _ g)
+      g.comp (evalConnection b κ A) := by
+  rw [LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, evalConnection_rTensor]
 
 /-- The statement of `TauCeti.CurrentAlgebra.evalConnection_rTensor_add_smul_rTensor` for the map
 `LieAlgebra.ExtendScalars.map` of Lie algebras. -/
@@ -805,11 +813,10 @@ theorem evalConnection_hamiltonianMap {κ : LinearMap.BilinForm k L}
   have hA (x : L) : LinearMap.BilinForm.baseChange S⸨X⸩ κ (u.baseChange S⸨X⸩ A) (1 ⊗ₜ x) =
       LinearMap.BilinForm.baseChange S⸨X⸩ κ' A (1 ⊗ₜ q x) := by
     simpa using hu.baseChange (A := S⸨X⸩) A (1 ⊗ₜ x)
-  let _ : TopologicalSpace S := ⊥
-  have : DiscreteTopology S := ⟨rfl⟩
-  refine AlgHom.congr_fun (algHom_ext_of_continuous (φ := (evalConnection b' κ' A).comp _)
-    ((continuous_evalConnection b' κ' A).comp (continuous_hamiltonianMap ..))
-    (continuous_evalConnection b κ _) fun i j ↦ ?_) g
+  rw [evalConnection_eq_eval b κ rfl (exists_isPoleBound_connectionCoordinates b κ _),
+    evalConnection_eq_eval b' κ' rfl (exists_isPoleBound_connectionCoordinates b' κ' _)]
+  refine eval_apply_eq_eval _ _ (continuous_hamiltonianMap ..) (fun i j ↦ ?_) g
+  rw [← evalConnection_eq_eval b' κ' rfl, ← evalConnection_coord]
   -- At `d + (f + u(A)) dt` the coordinate `q_(i,j)` is the coefficient of `κ(f + u(A), b i)`.
   have hcoord : evalConnection b κ (1 ⊗ₜ f + u.baseChange S⸨X⸩ A) (coord i j) =
       (LinearMap.BilinForm.baseChange S⸨X⸩ κ' A (1 ⊗ₜ q (b i))).coeff j +
