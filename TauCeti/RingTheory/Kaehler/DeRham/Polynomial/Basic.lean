@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.MvPolynomial
 
 /-!
@@ -132,5 +133,27 @@ theorem mvPolynomialFormBasis_eq_smul_prod (x : (σ →₀ ℕ) × Finset σ) :
 /-- The basis vector of `mvPolynomialFormBasis` of index `(0, ∅)` is the unit form `1`. -/
 theorem mvPolynomialFormBasis_zero : mvPolynomialFormBasis R σ (0, ∅) = 1 := by
   simp [mvPolynomialFormBasis_apply, Module.Basis.exteriorAlgebra_eq_prod_map_sort]
+
+/-- The basis vector of `mvPolynomialFormBasis` of index `(a, ∅)` is the `0`-form `X ^ a`. -/
+theorem mvPolynomialFormBasis_empty (a : σ →₀ ℕ) :
+    mvPolynomialFormBasis R σ (a, ∅) =
+      algebraMap (MvPolynomial σ R) _ (MvPolynomial.monomial a (1 : R)) := by
+  simp [mvPolynomialFormBasis_apply, Module.Basis.exteriorAlgebra_eq_prod_map_sort,
+    Algebra.algebraMap_eq_smul_one]
+
+/-- The basis vector of `mvPolynomialFormBasis` of index `(a, {i})` is the `1`-form
+`X ^ a • dX_i`. -/
+theorem mvPolynomialFormBasis_singleton (a : σ →₀ ℕ) (i : σ) :
+    mvPolynomialFormBasis R σ (a, {i}) = MvPolynomial.monomial a (1 : R) •
+      ExteriorAlgebra.ι (MvPolynomial σ R)
+        (KaehlerDifferential.D R (MvPolynomial σ R) (MvPolynomial.X i)) := by
+  simp
+
+/-- Every basis vector `mvPolynomialFormBasis R σ (a, s)` is homogeneous of degree `s.card`. -/
+theorem mvPolynomialFormBasis_mem_exteriorPower (x : (σ →₀ ℕ) × Finset σ) :
+    mvPolynomialFormBasis R σ x ∈ ⋀[MvPolynomial σ R]^(x.2.card) Ω[MvPolynomial σ R⁄R] := by
+  rw [mvPolynomialFormBasis_apply]
+  exact Submodule.smul_mem _ _
+    (_root_.ExteriorAlgebra.basis_mem_exteriorPower (KaehlerDifferential.mvPolynomialBasis R σ) x.2)
 
 end TauCeti.KaehlerDeRham
