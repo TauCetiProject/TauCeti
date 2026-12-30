@@ -20,7 +20,7 @@ subgroup `E(K)` of a Chevalley group of type `B₂` or `F₄` (with `p = 2`) or 
 are the Suzuki groups `²B₂(2 ^ (2m+1))` and the Ree groups `²F₄(2 ^ (2m+1))` and `²G₂(3 ^ (2m+1))`
 are not Frobenius maps but the odd powers `F = τ ^ (2 * m + 1)`. This file proves, over any field
 `K` of characteristic `p`, the following properties of these odd powers, which over an algebraic
-closure of `𝔽_p` are those asked of a Steinberg endomorphism:
+closure of `𝔽_p` are part of the conditions asked of a Steinberg endomorphism:
 
 * a power of `F` is a Frobenius: `F (F g) = Frob_{p ^ (2 * m + 1)} g`, and more generally
   `τ ^ (2 * n) = Frob_{p ^ n}` on `E(K)`;
@@ -31,6 +31,11 @@ closure of `𝔽_p` are those asked of a Steinberg endomorphism:
   short roots; since `γ ↦ γ'` preserves positivity, `F` carries positive root subgroups into
   positive root subgroups and so maps the positive unipotent elements of `E(K)` to positive
   unipotent elements.
+
+Not proved here: the based property on all points (`F` standard, mapping each positive root
+subgroup of the group of points *onto* a positive root subgroup), and, for `G₂`, the formula for
+`F` on the root subgroups of non-simple roots and the preservation of the positive unipotent
+elements.
 
 The first and third points are specialisations of the generic statements for a self-map `τ` of
 the elementary subgroup of a Chevalley datum over a ring of exponential characteristic `p` whose
