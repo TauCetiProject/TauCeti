@@ -82,49 +82,68 @@ noncomputable section
 open MeasureTheory Module Set TopologicalSpace TauCeti
 open scoped Distributions ENNReal RealInnerProductSpace Gradient
 
+namespace TauCeti
+
+section
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {Ω : Opens F}
+
+variable [Nontrivial F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+-- Extend a continuous boundary functional from smooth restrictions by density.
+private theorem greenFormula_of_divergence
+    (hp : p ≠ ⊤) (hΩ : (Ω : Set F).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Ω : Set F)) {w : F → F}
+    (hw : ∀ x ∈ closure (Ω : Set F), ContDiffAt ℝ 1 w x)
+    (B : W1p volume Ω p → ℝ) (hcB : Continuous B) (v : W1p volume Ω p)
+    (hdiv : ∀ (φ : 𝓓((⊤ : Opens F), ℝ)) (a : W1p volume Ω p),
+      W1p.value a =ᵐ[volume.restrict Ω] φ →
+      (∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ (fun y ↦ φ y • w y) x : F →ₗ[ℝ] F)) = B a) :
+    ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F) * W1p.value v x =
+      B v - ∫ x in Ω, ⟪w x, W1p.gradient v x⟫ := by
+  have hK := hb.isCompact_closure
+  have hm : MeasurableSet (Ω : Set F) := Ω.isOpen.measurableSet
+  have hwc : ContinuousOn w (closure Ω) := fun x hx ↦ (hw x hx).continuousAt.continuousWithinAt
+  have hD : MemLp (fun x ↦ LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F)) p.conjExponent
+      (volume.restrict Ω) :=
+    (continuousOn_trace_fderiv hw).memLp_restrict_of_subset_isCompact hK hm subset_closure _
+  have hW : MemLp w p.conjExponent (volume.restrict Ω) :=
+    hwc.memLp_restrict_of_subset_isCompact hK hm subset_closure _
+  -- Both sides are continuous in `v`, so it is enough to take a test function on the whole space.
+  have hcL : Continuous fun v : W1p volume Ω p ↦
+      ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F) * W1p.value v x := by
+    simp_rw [mul_comm (LinearMap.trace ℝ F _)]
+    exact W1p.value.continuous_integral_apply_mul hD
+  have hcG : Continuous fun v : W1p volume Ω p ↦ ∫ x in Ω, ⟪w x, W1p.gradient v x⟫ := by
+    refine ((hW.innerLpCLM ℝ (q' := p)).comp W1p.gradient).continuous.congr fun v ↦ ?_
+    rw [ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply]
+  refine (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain (mu := volume)
+    hp hΩ hb).induction_on v (isClosed_eq hcL (hcB.sub hcG)) fun φ ↦ ?_
+  have hval := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p) (le_top : Ω ≤ ⊤) φ
+  have hgrad := W1p.gradient_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p)
+    (le_top : Ω ≤ ⊤) φ
+  have hφ : ContDiff ℝ 1 (φ : F → ℝ) := φ.contDiff.of_le (by simp)
+  rw [eq_sub_iff_add_eq]
+  refine (integral_add (hD.integrable_mul (Lp.memLp _))
+    (hW.integrable_inner_of_holderConjugate (Lp.memLp _))).symm.trans ?_
+  refine Eq.trans (integral_congr_ae ?_) (hdiv φ _ hval)
+  filter_upwards [hval, hgrad, ae_restrict_mem hm] with x h₁ h₂ hx
+  rw [Pi.mul_apply, h₁, h₂, trace_fderiv_smul (hφ.differentiable one_ne_zero x)
+    ((hw x (subset_closure hx)).differentiableAt one_ne_zero), real_inner_comm,
+    inner_gradient_left, mul_comm]
+
+end
+
+end TauCeti
+
 namespace Affine.Simplex
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] {n : ℕ}
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Green's formula on a simplex for the restriction of a test function on the whole space: the
-classical formula, with the boundary values of the test function replaced by its traces. -/
-private theorem setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub_restrictL_ofTestFunctionₗ
-    (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1) (hp : p ≠ ⊤) {w : F → F}
-    (hw : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 w x) (φ : 𝓓((⊤ : Opens F), ℝ)) :
-    ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F) *
-        W1p.value (W1p.restrictL (le_top : K.cellOpen ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ p φ)) x =
-      ∑ i, (∫ x in (K.faceOpposite i).closedInterior, ⟪w x, K.facetNormal i⟫ *
-          K.facetTrace hF hp i
-            (W1p.restrictL (le_top : K.cellOpen ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ p φ)) x
-          ∂μHE[n]) -
-        ∫ x in K.closedInterior, ⟪w x, W1p.gradient
-          (W1p.restrictL (le_top : K.cellOpen ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ p φ)) x⟫ := by
-  let _ := nontrivial_of_finrank_eq_succ hF
-  have hcell : (volume : Measure F).restrict K.closedInterior = volume.restrict K.cellOpen := by
-    rw [K.convex_closedInterior.restrict_eq_restrict_interior volume, coe_cellOpen]
-  have hφ : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 (φ : F → ℝ) x := fun x _ ↦
-    (φ.contDiff.of_le (by simp)).contDiffAt
-  have hval := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p)
-    (le_top : K.cellOpen ≤ ⊤) φ
-  have hgrad := W1p.gradient_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p)
-    (le_top : K.cellOpen ≤ ⊤) φ
-  have hGreen := K.setIntegral_trace_fderiv_mul_eq_sum_sub hF hw hφ
-  simp only [Nat.add_sub_cancel] at hGreen
-  rw [hcell] at hGreen ⊢
-  rw [integral_congr_ae (hval.mono fun x hx ↦ by rw [hx]), hGreen,
-    integral_congr_ae (hgrad.mono fun x hx ↦ by rw [hx]: ∀ᵐ x ∂volume.restrict K.cellOpen,
-      ⟪w x, W1p.gradient _ x⟫ = ⟪w x, ∇ (φ : F → ℝ) x⟫)]
-  congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
-    filter_upwards [K.facetTrace_ae_eq_of_continuousOn hF hp i φ.continuous.continuousOn hval]
-      with x hx
-    rw [hx]
-  · exact integral_congr_ae (.of_forall fun x ↦ by
-      dsimp only
-      rw [← inner_gradient_left, real_inner_comm])
 
 /-- The normal component `⟪w, νᵢ⟫` of a vector field `w` continuous on the closed simplex lies in
 every `Lᵠ` space on each closed facet, since the facet has finite surface measure. -/
@@ -160,46 +179,34 @@ theorem setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub (K : Simplex ℝ F (n
           ⟪w x, K.facetNormal i⟫ * K.facetTrace hF hp i v x ∂μHE[n]) -
         ∫ x in K.closedInterior, ⟪w x, W1p.gradient v x⟫ := by
   let _ := nontrivial_of_finrank_eq_succ hF
-  have hK := K.isCompact_closedInterior
   have hcell : (volume : Measure F).restrict K.closedInterior = volume.restrict K.cellOpen := by
     rw [K.convex_closedInterior.restrict_eq_restrict_interior volume, coe_cellOpen]
   have hsub : (K.cellOpen : Set F) ⊆ K.closedInterior := by
     rw [coe_cellOpen]
     exact interior_subset
-  have hmeas : MeasurableSet (K.cellOpen : Set F) := K.cellOpen.isOpen.measurableSet
   have hwc : ContinuousOn w K.closedInterior := fun x hx ↦
     (hw x hx).continuousAt.continuousWithinAt
-  -- The fixed factors lie in the conjugate exponent space on the cell and on each facet.
-  have hD : MemLp (fun x ↦ LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F)) p.conjExponent
-      (volume.restrict K.cellOpen) :=
-    (continuousOn_trace_fderiv hw).memLp_restrict_of_subset_isCompact hK hmeas hsub _
-  have hW : MemLp w p.conjExponent (volume.restrict K.cellOpen) :=
-    hwc.memLp_restrict_of_subset_isCompact hK hmeas hsub _
-  -- Both sides are continuous in `v`.
-  have hcL : Continuous fun v : W1p volume K.cellOpen p ↦
-      ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F) * W1p.value v x := by
-    simp_rw [hcell, mul_comm (LinearMap.trace ℝ F _)]
-    exact W1p.value.continuous_integral_apply_mul hD
-  have hcG : Continuous fun v : W1p volume K.cellOpen p ↦
-      ∫ x in K.closedInterior, ⟪w x, W1p.gradient v x⟫ := by
-    simp_rw [hcell]
-    refine ((hW.innerLpCLM ℝ (q' := p)).comp W1p.gradient).continuous.congr fun v ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply]
-  have hcR : Continuous fun v : W1p volume K.cellOpen p ↦
+  have hcB : Continuous fun v : W1p volume K.cellOpen p ↦
       ∑ i, (∫ x in (K.faceOpposite i).closedInterior,
-          ⟪w x, K.facetNormal i⟫ * K.facetTrace hF hp i v x ∂μHE[n]) -
-        ∫ x in K.closedInterior, ⟪w x, W1p.gradient v x⟫ := by
-    refine (continuous_finsetSum _ fun i _ ↦ ?_).sub hcG
+          ⟪w x, K.facetNormal i⟫ * K.facetTrace hF hp i v x ∂μHE[n]) := by
+    refine continuous_finsetSum _ fun i _ ↦ ?_
     simp_rw [mul_comm ⟪w _, K.facetNormal i⟫]
     exact (K.facetTrace hF hp i).continuous_integral_apply_mul
       (K.memLp_inner_facetNormal hF hwc i _)
-  -- Restrictions of test functions on the whole space are dense.
-  exact (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain
-    (E := EuclideanSpace ℝ (Fin n)) (mu := volume) hp
+  rw [hcell]
+  refine greenFormula_of_divergence (E := EuclideanSpace ℝ (Fin n)) hp
     (by simpa only [coe_cellOpen] using K.isLipschitzDomain_interior_closedInterior hF)
-    (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior)).induction_on v
-    (isClosed_eq hcL hcR)
-    (K.setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub_restrictL_ofTestFunctionₗ hF hp hw)
+    (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior)
+    (fun x hx ↦ hw x (closure_minimal hsub K.isClosed_closedInterior hx)) _ hcB v ?_
+  intro φ a hval
+  have hφ : ContDiff ℝ 1 (φ : F → ℝ) := φ.contDiff.of_le (by simp)
+  have hdiv := K.setIntegral_trace_fderiv_eq_sum_setIntegral_inner hF
+    (u := fun x ↦ φ x • w x) fun x hx ↦ hφ.contDiffAt.smul (hw x hx)
+  rw [hcell] at hdiv
+  refine hdiv.trans (Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_)
+  filter_upwards [K.facetTrace_ae_eq_of_continuousOn hF hp i φ.continuous.continuousOn hval]
+    with x hx
+  rw [hx, real_inner_smul_left, mul_comm]
 
 end Affine.Simplex
 
@@ -230,49 +237,24 @@ theorem W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub
       (∫ x in frontier (Ω : Set F), ⟪w x, outerNormal volume ⊤ Ω x⟫ *
         W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb v x ∂μHE[finrank ℝ F - 1]) -
         ∫ x in Ω, ⟪w x, W1p.gradient v x⟫ := by
-  have hK := hb.isCompact_closure
-  have hm : MeasurableSet (Ω : Set F) := Ω.isOpen.measurableSet
   have hwc : ContinuousOn w (closure Ω) := fun x hx ↦ (hw x hx).continuousAt.continuousWithinAt
-  have hD : MemLp (fun x ↦ LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F)) p.conjExponent
-      (volume.restrict Ω) :=
-    (continuousOn_trace_fderiv hw).memLp_restrict_of_subset_isCompact hK hm subset_closure _
-  have hW : MemLp w p.conjExponent (volume.restrict Ω) :=
-    hwc.memLp_restrict_of_subset_isCompact hK hm subset_closure _
-  -- Both sides are continuous in `v`, so it is enough to take a test function on the whole space.
-  have hcL : Continuous fun v : W1p volume Ω p ↦
-      ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ w x : F →ₗ[ℝ] F) * W1p.value v x := by
-    simp_rw [mul_comm (LinearMap.trace ℝ F _)]
-    exact W1p.value.continuous_integral_apply_mul hD
-  have hcG : Continuous fun v : W1p volume Ω p ↦ ∫ x in Ω, ⟪w x, W1p.gradient v x⟫ := by
-    refine ((hW.innerLpCLM ℝ (q' := p)).comp W1p.gradient).continuous.congr fun v ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply]
   have hcB : Continuous fun v : W1p volume Ω p ↦
       ∫ x in frontier (Ω : Set F), ⟪w x, outerNormal volume ⊤ Ω x⟫ *
         W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb v x ∂μHE[finrank ℝ F - 1] := by
     simp_rw [mul_comm ⟪w _, _⟫]
     exact (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb).continuous_integral_apply_mul
       (hΩ.memLp_inner_outerNormal hb hwc _)
-  refine (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain (mu := volume)
-    hp hΩ hb).induction_on v (isClosed_eq hcL (hcB.sub hcG)) fun φ ↦ ?_
-  have hval := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p) (le_top : Ω ≤ ⊤) φ
-  have hgrad := W1p.gradient_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p)
-    (le_top : Ω ≤ ⊤) φ
+  refine greenFormula_of_divergence hp hΩ hb hw _ hcB v ?_
+  intro φ a hval
   have hφ : ContDiff ℝ 1 (φ : F → ℝ) := φ.contDiff.of_le (by simp)
   have htr := W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb
     φ.continuous.continuousOn hval
   -- For a test function `φ` this is the divergence theorem for the field `φ w`.
   have hdiv := hΩ.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal_of_isBounded hn hb
     (φ := fun x ↦ φ x • w x) fun x hx ↦ hφ.contDiffAt.smul (hw x hx)
-  rw [eq_sub_iff_add_eq]
-  refine (integral_add (hD.integrable_mul (Lp.memLp _))
-    (hW.integrable_inner_of_holderConjugate (Lp.memLp _))).symm.trans ?_
-  refine Eq.trans (integral_congr_ae ?_) (hdiv.trans (integral_congr_ae ?_))
-  · filter_upwards [hval, hgrad, ae_restrict_mem hm] with x h₁ h₂ hx
-    rw [Pi.mul_apply, h₁, h₂, trace_fderiv_smul (hφ.differentiable one_ne_zero x)
-      ((hw x (subset_closure hx)).differentiableAt one_ne_zero), real_inner_comm,
-      inner_gradient_left, mul_comm]
-  · filter_upwards [htr] with x hx
-    rw [hx, real_inner_smul_left, mul_comm]
+  refine hdiv.trans (integral_congr_ae ?_)
+  filter_upwards [htr] with x hx
+  rw [hx, real_inner_smul_left, mul_comm]
 
 /-- **Green's first identity on a bounded Lipschitz domain** in dimension at least two. For `U` of
 class `C²` at every point of the closure of `Ω` and `v ∈ W^{1,p}(Ω)`, `1 ≤ p < ∞`,
