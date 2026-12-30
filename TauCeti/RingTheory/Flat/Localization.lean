@@ -241,8 +241,7 @@ theorem Module.Flat.baseChange_of_isUnit_algebraMap {A : Type*} [CommSemiring A]
   let : Algebra (Localization T) B := (IsLocalization.lift hT).toAlgebra
   have : IsScalarTower A (Localization T) B :=
     .of_algebraMap_eq fun x ↦ by rw [RingHom.algebraMap_toAlgebra, IsLocalization.lift_eq]
-  have hb : IsBaseChange (Localization T) (LocalizedModule.mkLinearMap T M) :=
-    IsLocalizedModule.isBaseChange T _ _
-  have : Module.Flat (Localization T) (Localization T ⊗[A] M) := .of_linearEquiv hb.equiv
+  have : Module.Flat (Localization T) (Localization T ⊗[A] M) :=
+    .of_linearEquiv (LocalizedModule.equivTensorProduct T M).symm
   exact .of_linearEquiv (TensorProduct.AlgebraTensorModule.cancelBaseChange A
     (Localization T) B B M).symm
