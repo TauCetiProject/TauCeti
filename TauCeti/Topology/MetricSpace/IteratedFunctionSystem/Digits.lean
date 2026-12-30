@@ -22,6 +22,7 @@ Mathlib's `Real.ofDigits`, is the coding map of this iterated function system.
 
 * `TauCeti.digitIFS`: the system of the maps `x ↦ (x + d) / b`.
 * `TauCeti.isCodingMap_ofDigits`: `Real.ofDigits` is a coding map for it.
+* `TauCeti.isAttractor_digitIFS`: its attractor is `[0, 1]`.
 * `TauCeti.isSimilarity_digitIFS`: every map scales distances by exactly `b⁻¹`.
 * `TauCeti.mapsTo_digitIFS_Ioo`, `TauCeti.disjoint_digitIFS_image_Ioo`: the maps send `(0, 1)` into
   itself, with disjoint images for different digits.
@@ -65,6 +66,18 @@ theorem isCodingMap_ofDigits (hb : 1 < b) : (digitIFS hb).IsCodingMap Real.ofDig
     rw [Real.ofDigits_eq_add_tail d]
     simp [digitIFS]
     ring
+
+/-- The attractor of the maps `x ↦ (x + d) / b`, for the digits `d < b`, is `[0, 1]`: every point of
+`[0, 1]` has a base `b` expansion. -/
+theorem isAttractor_digitIFS (hb : 1 < b) : (digitIFS hb).IsAttractor (Icc 0 1) where
+  isCompact := isCompact_Icc
+  nonempty := by simp
+  iUnion_image_eq := by
+    have h : range (Real.ofDigits (b := b)) = Icc 0 1 :=
+      Subset.antisymm
+        (range_subset_iff.2 fun d ↦ ⟨Real.ofDigits_nonneg d, Real.ofDigits_le_one d⟩)
+        (Real.ofDigits_SurjOn hb).subset_range
+    rw [← h, (isCodingMap_ofDigits hb).iUnion_image_range]
 
 /-- The maps `x ↦ (x + d) / b` are similarities of ratio `b⁻¹`. -/
 theorem isSimilarity_digitIFS (hb : 1 < b) : (digitIFS hb).IsSimilarity where

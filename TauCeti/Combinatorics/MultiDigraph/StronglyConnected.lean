@@ -82,7 +82,8 @@ theorem isSStronglyConnected_iff_forall_transGen :
       exact ⟨l ++ [e], by simp, isWalk_append.2 ⟨_, hw, by simp [he]⟩⟩
 
 /-- Let the vertices be partially ordered, with at least two of them, such that the source of every
-edge is at most its target. Then some two vertices are not joined by a walk. -/
+edge is at most its target. Then the multidigraph is not strongly connected: not all vertices are
+joined by walks with at least one edge. -/
 theorem not_isSStronglyConnected_of_src_le_tgt [PartialOrder V] [Nontrivial V]
     (h : ∀ e, G.src e ≤ G.tgt e) : ¬ G.IsSStronglyConnected := fun hG ↦ by
   have hle (u v : V) : u ≤ v :=

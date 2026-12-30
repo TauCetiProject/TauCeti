@@ -153,28 +153,15 @@ theorem iUnion_wordMap_image_eq (hK : G.IsAttractor K) (v : V) (n : ℕ) :
 
 /-- Let `C` be a family of nonempty closed sets, one for each of finitely many vertices, such that
 the map of each edge sends the set of its target into the set of its source. Then every attractor
-lies in `C`, vertex by vertex. The proof adapts the maximum-distance argument first given in Tau
-Ceti for iterated function systems, as `TauCeti.IFS.IsAttractor.subset_of_isClosed`. -/
+lies in `C`, vertex by vertex. For one vertex this is
+`TauCeti.IFS.IsAttractor.subset_of_isClosed`. -/
 theorem subset_of_isClosed [Finite V] (hK : G.IsAttractor K) {C : V → Set X}
     (hC : ∀ v, IsClosed (C v)) (hne : ∀ v, (C v).Nonempty)
     (hinv : ∀ e, MapsTo (G e) (C (G.tgt e)) (C (G.src e))) (v : V) : K v ⊆ C v := by
-  have : Nonempty V := ⟨v⟩
-  -- A positive maximum over all vertices of the distance to `C` would strictly decrease from a
-  -- preimage.
-  choose x hx hmax using fun v ↦ (hK.isCompact v).exists_isMaxOn (hK.nonempty v)
-    (continuous_infDist_pt (C v)).continuousOn
-  obtain ⟨u, hu⟩ := Finite.exists_max fun v ↦ infDist (x v) (C v)
-  obtain ⟨e, rfl, y, hy, hyx⟩ := hK.mem_iff.1 (hx u)
-  intro z hz
-  by_contra hzC
-  have hpos := (((hC v).notMem_iff_infDist_pos (hne v)).1 hzC).trans_le ((hmax v hz).trans (hu v))
-  have hlt : (G.ratio e : ℝ) < 1 := mod_cast G.ratio_lt_one e
-  refine lt_irrefl (infDist (x (G.src e)) (C (G.src e))) <| calc
-    infDist (x (G.src e)) (C (G.src e)) ≤ G.ratio e * infDist y (C (G.tgt e)) :=
-      hyx ▸ (G.lipschitz e).infDist_le_mul_infDist_of_mapsTo (hinv e) (hne _) y
-    _ ≤ G.ratio e * infDist (x (G.src e)) (C (G.src e)) :=
-      mul_le_mul_of_nonneg_left ((hmax _ hy).trans (hu _)) (G.ratio e).coe_nonneg
-    _ < infDist (x (G.src e)) (C (G.src e)) := mul_lt_of_lt_one_left hpos hlt
+  refine subset_of_forall_exists_infDist_le_mul hK.isCompact hC hne (fun w x hx ↦ ?_) v
+  obtain ⟨e, rfl, y, hy, rfl⟩ := hK.mem_iff.1 hx
+  exact ⟨G.tgt e, y, hy, G.ratio e, mod_cast G.ratio_lt_one e,
+    (G.lipschitz e).infDist_le_mul_infDist_of_mapsTo (hinv e) (hne _) y⟩
 
 end IsAttractor
 

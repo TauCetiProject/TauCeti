@@ -391,19 +391,11 @@ theorem wordMap_image_subset (hK : F.IsAttractor K) (w : List ι) : F.wordMap w 
 /-- An attractor lies in every nonempty closed set preserved by all maps of the system. -/
 theorem subset_of_isClosed (hK : F.IsAttractor K) {s : Set X} (hs : IsClosed s)
     (hne : s.Nonempty) (hinv : ∀ i, MapsTo (F i) s s) : K ⊆ s := by
-  -- A positive maximum distance to `s` would strictly decrease from a preimage.
-  obtain ⟨x, hx, hmax⟩ := hK.isCompact.exists_isMaxOn hK.nonempty
-    (continuous_infDist_pt s).continuousOn
+  refine subset_of_forall_exists_infDist_le_mul (V := Unit) (K := fun _ ↦ K) (C := fun _ ↦ s)
+    (fun _ ↦ hK.isCompact) (fun _ ↦ hs) (fun _ ↦ hne) (fun _ x hx ↦ ?_) ()
   obtain ⟨i, y, hy, rfl⟩ := mem_iUnion.1 (hK.iUnion_image_eq.ge hx)
-  intro z hz
-  by_contra hzs
-  have hpos := ((hs.notMem_iff_infDist_pos hne).1 hzs).trans_le (hmax hz)
-  have hlt : (F.ratio i : ℝ) < 1 := by exact_mod_cast F.ratio_lt_one i
-  exact (lt_irrefl (infDist (F i y) s)) <| calc
-    infDist (F i y) s ≤ F.ratio i * infDist y s :=
-      (F.lipschitz i).infDist_le_mul_infDist_of_mapsTo (hinv i) hne y
-    _ ≤ F.ratio i * infDist (F i y) s := mul_le_mul_of_nonneg_left (hmax hy) (F.ratio i).coe_nonneg
-    _ < infDist (F i y) s := mul_lt_of_lt_one_left hpos hlt
+  exact ⟨(), y, hy, F.ratio i, mod_cast F.ratio_lt_one i,
+    (F.lipschitz i).infDist_le_mul_infDist_of_mapsTo (hinv i) hne y⟩
 
 /-- Every point of an attractor lies in the image of the attractor under some word of each given
 length. -/

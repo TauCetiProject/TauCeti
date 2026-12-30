@@ -196,9 +196,14 @@ theorem perronRoot_eq_sum_of_subsingleton [Subsingleton V] (β : ℝ) :
     simp [Subsingleton.elim (G.src e) v]
   simp [weightMatrix_mulVec_apply, h]
 
-/-- The case of a linear order in `TauCeti.GraphIFS.perronRoot_eq_iSup_of_src_le_tgt`. -/
-private theorem perronRoot_eq_iSup_of_linearOrder [LinearOrder V] (h : ∀ e, G.src e ≤ G.tgt e)
-    (β : ℝ) : G.perronRoot β = ⨆ v, G.weightMatrix β v v := by
+/-- The conclusion of `TauCeti.GraphIFS.perronRoot_eq_iSup_of_src_le_tgt` for the order of the
+vertices given by an injective map into a linear order. -/
+private theorem perronRoot_eq_iSup_of_injective {W : Type*} [LinearOrder W] {f : V → W}
+    (hf : Injective f) (h : ∀ e, f (G.src e) ≤ f (G.tgt e)) (β : ℝ) :
+    G.perronRoot β = ⨆ v, G.weightMatrix β v v := by
+  let : LinearOrder V := LinearOrder.lift' f hf
+  -- In this order `u ≤ v` means `f u ≤ f v`, by definition.
+  replace h (e : ι) : G.src e ≤ G.tgt e := h e
   have hA : ((G.weightMatrix β).map (↑) : Matrix V V ℂ).IsUpperTriangular := fun u v huv ↦ by
     have : ({e | G.src e = u ∧ G.tgt e = v} : Finset ι) = ∅ :=
       filter_eq_empty_iff.2 fun e _ ⟨hu, hv⟩ ↦ (hu ▸ hv ▸ h e).not_gt huv
@@ -214,9 +219,10 @@ incidence matrix, the sums of `G.ratio e ^ β` over the loops `e` at `v`. This i
 there is a vertex, and `0` otherwise. -/
 theorem perronRoot_eq_iSup_of_src_le_tgt [PartialOrder V] (h : ∀ e, G.src e ≤ G.tgt e) (β : ℝ) :
     G.perronRoot β = ⨆ v, G.weightMatrix β v v :=
-  @perronRoot_eq_iSup_of_linearOrder V ι X _ G _ _ _
-    (inferInstance : LinearOrder (LinearExtension V))
-    (fun e ↦ (toLinearExtension (α := V)).monotone (h e)) β
+  -- `LinearExtension V` is a synonym of `V` with a linear order that extends the partial order, and
+  -- `toLinearExtension` is the identity map, so it is injective.
+  G.perronRoot_eq_iSup_of_injective (f := toLinearExtension) injective_id
+    (fun e ↦ toLinearExtension.monotone (h e)) β
 
 /-! ### Dependence on the exponent -/
 

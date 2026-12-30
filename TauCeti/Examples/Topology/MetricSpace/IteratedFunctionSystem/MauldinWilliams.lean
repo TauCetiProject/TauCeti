@@ -112,6 +112,8 @@ theorem cantorChain_src : cantorChain.src = ![0, 0, 0, 1, 1] :=
 theorem cantorChain_tgt : cantorChain.tgt = ![0, 0, 1, 1, 1] :=
   (rfl)
 
+/-- The maps of `cantorChain` are similarities with the prescribed ratios, so strong connectivity
+is the only hypothesis of the theorem of Mauldin and Williams that fails. -/
 theorem isSimilarity_cantorChain : cantorChain.IsSimilarity where
   dist_image e x y := by
     rw [cantorChain_eq_digitIFS, (isSimilarity_digitIFS _).dist_image]
@@ -120,7 +122,8 @@ theorem isSimilarity_cantorChain : cantorChain.IsSimilarity where
 private theorem cantorChain_src_le_tgt : ∀ e, cantorChain.src e ≤ cantorChain.tgt e := by
   simp [Fin.forall_fin_succ]
 
-/-- No edge leads from the vertex `1` to the vertex `0`. -/
+/-- The system `cantorChain` is not strongly connected: no edge leads from the vertex `1` to the
+vertex `0`. -/
 theorem not_isSStronglyConnected_cantorChain : ¬ cantorChain.IsSStronglyConnected :=
   MultiDigraph.not_isSStronglyConnected_of_src_le_tgt cantorChain_src_le_tgt
 
@@ -136,8 +139,10 @@ private theorem cantorChain_digit_ne {e e' : Fin 5} (h : e ≠ e')
 vertices. -/
 theorem openSetCondition_cantorChain : cantorChain.OpenSetCondition :=
   GraphIFS.openSetCondition_iff.2 ⟨fun _ ↦ Ioo 0 1, fun _ ↦ isOpen_Ioo, by simp,
-    fun _ ↦ mapsTo_digitIFS_Ioo _ _,
-    fun _ _ h hsrc ↦ disjoint_digitIFS_image_Ioo _ (cantorChain_digit_ne h hsrc)⟩
+    fun e ↦ by rw [cantorChain_eq_digitIFS]; exact mapsTo_digitIFS_Ioo _ _,
+    fun e e' h hsrc ↦ by
+      rw [cantorChain_eq_digitIFS, cantorChain_eq_digitIFS]
+      exact disjoint_digitIFS_image_Ioo _ (cantorChain_digit_ne h hsrc)⟩
 
 /-- The weighted incidence matrices of `cantorChain`. -/
 theorem weightMatrix_cantorChain (β : ℝ) :
@@ -178,7 +183,7 @@ theorem hausdorffMeasure_eq_top_of_isAttractor_cantorChain {K : Fin 2 → Set �
   have hs := log_two_div_log_three_pos
   have := Measure.nullSingletonClass_hausdorff ℝ hs
   have hI := hK.subset_of_isClosed (C := fun _ ↦ Icc 0 1) (fun _ ↦ isClosed_Icc) (fun _ ↦ by simp)
-    fun e ↦ mapsTo_digitIFS_Icc _ _
+    fun e ↦ by rw [cantorChain_eq_digitIFS]; exact mapsTo_digitIFS_Icc _ _
   have hC : μH[Real.log 2 / Real.log 3] (K 1) ≠ 0 :=
     eq_cantorSet_of_isAttractor_cantorChain hK ▸ hausdorffMeasure_cantorSet_pos.ne'
   have hr : ((3⁻¹ : ℝ≥0) : ℝ≥0∞) ^ (Real.log 2 / Real.log 3) = 2⁻¹ := by
@@ -186,8 +191,9 @@ theorem hausdorffMeasure_eq_top_of_isAttractor_cantorChain {K : Fin 2 → Set �
       ENNReal.coe_inj, ← NNReal.coe_inj]
     simpa using eq_inv_of_mul_eq_one_right (two_mul_inv_three_rpow_eq_one_iff.2 rfl)
   have key := hK.hausdorffMeasure_eq_sum isSimilarity_cantorChain (s := Real.log 2 / Real.log 3)
-    (v := 0) fun e he e' he' h ↦
-      aedisjoint_digitIFS_image _ (cantorChain_digit_ne h (by simp_all)) (hI _) (hI _)
+    (v := 0) fun e he e' he' h ↦ by
+      simp only [onFun, cantorChain_eq_digitIFS]
+      exact aedisjoint_digitIFS_image _ (cantorChain_digit_ne h (by simp_all)) (hI _) (hI _)
   have hout : cantorChain.outEdges 0 = {0, 1, 2} := by
     ext e
     fin_cases e <;> simp
@@ -242,6 +248,8 @@ theorem cantorInterval_src : cantorInterval.src = ![0, 0, 1, 1] :=
 theorem cantorInterval_tgt : cantorInterval.tgt = ![0, 0, 1, 1] :=
   (rfl)
 
+/-- The maps of `cantorInterval` are similarities with the prescribed ratios, so strong connectivity
+is the only hypothesis of the theorem of Mauldin and Williams that fails. -/
 theorem isSimilarity_cantorInterval : cantorInterval.IsSimilarity where
   dist_image e x y := by
     rw [cantorInterval_eq_digitIFS]
@@ -251,7 +259,7 @@ private theorem cantorInterval_src_le_tgt (e : Fin 4) :
     cantorInterval.src e ≤ cantorInterval.tgt e := by
   simp
 
-/-- No edge joins the two vertices. -/
+/-- The system `cantorInterval` is not strongly connected: no edge joins its two vertices. -/
 theorem not_isSStronglyConnected_cantorInterval : ¬ cantorInterval.IsSStronglyConnected :=
   MultiDigraph.not_isSStronglyConnected_of_src_le_tgt cantorInterval_src_le_tgt
 
@@ -297,16 +305,7 @@ theorem isAttractor_cantorInterval_iff {K : Fin 2 → Set ℝ} :
     · refine Eq.trans ?_ cantorSet_eq_union_halves.symm
       ext x
       simp [Fin.exists_fin_succ, add_comm]
-    · have h₂ : Icc (0 : ℝ) 1 = (· / 2) '' Icc 0 1 ∪ (fun x ↦ (x + 1) / 2) '' Icc 0 1 := by
-        have h₀ : (fun x : ℝ ↦ x / 2) = fun x ↦ 2⁻¹ * x + 0 := by
-          ext x
-          ring
-        have h₁ : (fun x : ℝ ↦ (x + 1) / 2) = fun x ↦ 2⁻¹ * x + 2⁻¹ := by
-          ext x
-          ring
-        rw [h₀, h₁, image_affine_Icc (by norm_num), image_affine_Icc (by norm_num)]
-        norm_num [Icc_union_Icc_eq_Icc]
-      refine Eq.trans ?_ h₂.symm
+    · refine Eq.trans ?_ (isAttractor_digitIFS one_lt_two).iUnion_image_eq
       ext x
       simp [Fin.exists_fin_succ]
   exact ⟨fun hK ↦ hK.unique h, fun hK ↦ hK ▸ h⟩
@@ -360,15 +359,17 @@ theorem not_isSimilarity_looseCantor : ¬ looseCantor.IsSimilarity := fun h ↦ 
   have := h.dist_image 0 1 0
   norm_num [Real.dist_eq] at this
 
-/-- A graph with one vertex and a loop is strongly connected. -/
+/-- The system `looseCantor` is strongly connected: its one vertex has a loop. -/
 theorem isSStronglyConnected_looseCantor : looseCantor.IsSStronglyConnected :=
   MultiDigraph.isSStronglyConnected_iff_forall_transGen.2 fun _ _ ↦ .single ⟨0, rfl, rfl⟩
 
 /-- The system `looseCantor` satisfies the open set condition, with the open set `(0, 1)`. -/
 theorem openSetCondition_looseCantor : looseCantor.OpenSetCondition :=
   GraphIFS.openSetCondition_iff.2 ⟨fun _ ↦ Ioo 0 1, fun _ ↦ isOpen_Ioo, by simp,
-    fun _ ↦ mapsTo_digitIFS_Ioo _ _,
-    fun e e' h _ ↦ disjoint_digitIFS_image_Ioo _ (by revert e e'; decide)⟩
+    fun e ↦ by rw [looseCantor_eq_digitIFS]; exact mapsTo_digitIFS_Ioo _ _,
+    fun e e' h _ ↦ by
+      rw [looseCantor_eq_digitIFS, looseCantor_eq_digitIFS]
+      exact disjoint_digitIFS_image_Ioo _ (by revert e e'; decide)⟩
 
 /-- The Perron root of `looseCantor` is `1` at the exponent `1`. -/
 theorem perronRoot_looseCantor_one : looseCantor.perronRoot 1 = 1 := by
