@@ -59,7 +59,7 @@ theorem simpleMultiplicities_map_equivalence (e : C ≌ D) (X : C) :
       (e.functor.mapIso d ≪≫ e.functor.mapBiproduct f)]
   rw [← Finsupp.domCongr_apply, map_sum]
   simp only [Finsupp.domCongr_apply, Finsupp.equivMapDomain_single,
-    SimpleClasses.equiv_apply_classOf]
+    SimpleClasses.equiv_apply, SimpleClasses.map_classOf]
 
 /-- The multiplicity of a simple class is unchanged after transporting both the object and the
 class along an equivalence. -/
@@ -67,11 +67,12 @@ class along an equivalence. -/
 theorem simpleMultiplicities_map_equivalence_apply (e : C ≌ D) (X : C)
     (S : SimpleClasses C) :
     @simpleMultiplicities D _ _ (IsFiniteSemisimpleCategory.of_equivalence e)
-        (e.functor.obj X) (SimpleClasses.equiv e S) =
+        (e.functor.obj X) (S.map e.functor fun Y _ ↦ simple_obj e.functor Y) =
       simpleMultiplicities X S := by
   let _ := IsFiniteSemisimpleCategory.of_equivalence e
   have h := congrArg (fun m ↦ m (SimpleClasses.equiv e S))
     (simpleMultiplicities_map_equivalence e X)
+  rw [← SimpleClasses.equiv_apply]
   simpa only [Finsupp.equivMapDomain_apply, Equiv.symm_apply_apply] using h.symm
 
 end TauCeti

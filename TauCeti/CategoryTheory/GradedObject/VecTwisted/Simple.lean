@@ -229,7 +229,7 @@ def vecTwistedGradingEquiv : G ≃ H :=
 theorem vecTwistedGradingEquiv_apply_eq_iff (g : G) (h : H) :
     e.vecTwistedGradingEquiv g = h ↔ Nonempty (e.functor.obj (delta g) ≅ delta h) := by
   rw [vecTwistedGradingEquiv, Equiv.trans_apply, Equiv.trans_apply, simpleClassesEquiv_apply,
-    SimpleClasses.equiv_apply_classOf, simpleClassesEquiv_symm_classOf_eq_iff]
+    SimpleClasses.equiv_apply, SimpleClasses.map_classOf, simpleClassesEquiv_symm_classOf_eq_iff]
 
 /-- The image of a graded line is a graded line in the transported degree. -/
 theorem nonempty_iso_delta_vecTwistedGradingEquiv (g : G) :
