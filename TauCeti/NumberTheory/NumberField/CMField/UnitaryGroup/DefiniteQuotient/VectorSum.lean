@@ -7,10 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import Mathlib.Algebra.FiniteSupport.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.NormOneVectors
-import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.Support.LeftInverse
 
 /-!
