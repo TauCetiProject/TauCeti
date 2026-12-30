@@ -47,6 +47,7 @@ variable {I : Type} [Finite I]
 
 /-- At the same tuple, the operator of the tensor product of two representations with
 tensor products of the two pairs of maps is the product of the operators. -/
+@[simp↓]
 theorem excursion_tensor (V W : PowerRep R H I) (γ : I → Γ)
     (a : 𝟙_ _ ⟶ (P).obj ((D I).obj V)) (b : (P).obj ((D I).obj V) ⟶ 𝟙_ _)
     (c : 𝟙_ _ ⟶ (P).obj ((D I).obj W)) (d : (P).obj ((D I).obj W) ⟶ 𝟙_ _) :
@@ -69,8 +70,8 @@ theorem excursion_tensor (V W : PowerRep R H I) (γ : I → Γ)
       exact Category.comp_id _
     simpa only [comp_μ, comp_δ, Category.assoc] using (reassoc_of% hc) z
   have hu (x y : 𝟙_ E ⟶ 𝟙_ E) : (λ_ _).inv ≫ (x ⊗ₘ y) ≫ (λ_ _).hom = y ≫ x := by
-    rw [tensorHom_def', Category.assoc, unitors_equal, rightUnitor_naturality]
-    rw [← unitors_equal, leftUnitor_naturality_assoc, Iso.inv_hom_id_assoc]
+    rw [leftUnitor_inv_comp_tensorHom_assoc, unitors_equal, rightUnitor_naturality,
+      ← unitors_equal, Iso.inv_hom_id_assoc]
   have diagonal (X : PowerRep R H I)
       (i : 𝟙_ _ ⟶ (P).obj ((D I).obj X)) (j : (P).obj ((D I).obj X) ⟶ 𝟙_ _) :
       (L.excursion h hp X γ i j).asHom =

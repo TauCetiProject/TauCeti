@@ -443,14 +443,11 @@ theorem extend_fromUnit_tensor [F.LaxMonoidal]
         (ε F ≫ hr.extend F c (η K ≫ b))) ≫ μ F V W := by
   have he : η K ≫ (λ_ _).inv ≫ (a ⊗ₘ b) ≫ μ K V W =
       (η K ≫ a) ≫ K.map (ρ_ V).inv ≫ (δ K V _ ≫ K.obj V ◁ (η K ≫ b) ≫ μ K V W) := by
-    rw [← right_unitality_inv, tensorHom_def, unitors_inv_equal]
-    rw [Category.assoc (_ ▷ _), ← rightUnitor_inv_naturality_assoc]
-    simp only [Category.assoc, μ_δ_assoc, MonoidalCategory.whiskerLeft_comp,
-      whiskerLeft_ε_η_assoc]
+    rw [← tensorPoint_eq K V b, tensorPoint_def, unitors_inv_equal,
+      rightUnitor_inv_comp_tensorHom_assoc, Category.assoc]
   rw [he, hr.extend_comp hd hc, hr.extend_comp hd hc, hr.extend_map hd hc]
   rw [← right_unitality_inv, Category.assoc, Category.assoc, hr.extend_whiskerLeft]
-  rw [tensorHom_def, unitors_inv_equal]
-  rw [Category.assoc (_ ▷ _), ← rightUnitor_inv_naturality_assoc]
+  rw [unitors_inv_equal, rightUnitor_inv_comp_tensorHom_assoc]
   simp only [Category.assoc, MonoidalCategory.whiskerLeft_comp]
 
 /-- For group-like points and monoidal functors, extension preserves tensor products of maps
