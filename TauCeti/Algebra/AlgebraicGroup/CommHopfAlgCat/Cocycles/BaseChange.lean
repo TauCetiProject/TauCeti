@@ -84,6 +84,7 @@ theorem cocycleFunctorBaseChangeIso_hom_app_apply {A : CommAlgCat.{w'} K}
     DFunLike.coe (F := CrossedCocycle
         (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A)))
       ((cocycleFunctorBaseChangeIso K ρ).hom.app A c) γ = baseChangePointsMulEquiv A H (c γ) :=
+  -- By definition, the component at `A` is the inverse of `baseChangeCocycleEquiv`.
   baseChangeCocycleEquiv_symm_apply_eq K ρ c γ
 
 variable [TopologicalSpace Γ]
@@ -104,6 +105,8 @@ noncomputable def locallyConstantCocyclesBaseChangeIso :
           mem_locallyConstantCocycles_iff.symm
         exact ⟨fun h ↦ hc ▸ h.comp (baseChangePointsMulEquiv A H), fun h ↦ .desc _ _ (hc ▸ h)
           (baseChangePointsMulEquiv A H).injective⟩).toIso)
+    -- By definition, both functors act on morphisms, and the components act, through the underlying
+    -- crossed cocycles.
     fun {A B} f ↦ ConcreteCategory.hom_ext _ _ fun c ↦ Subtype.ext <|
       ConcreteCategory.congr_hom ((cocycleFunctorBaseChangeIso K ρ).hom.naturality f) c.val
 

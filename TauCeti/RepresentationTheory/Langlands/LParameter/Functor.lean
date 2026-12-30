@@ -145,6 +145,8 @@ theorem functorIsoLocallyConstantCocycles_hom_app_apply {A : CommAlgCat.{w'} R}
     (φ : LParameter ρ η A) (γ : Γ) :
     DFunLike.coe (F := CrossedCocycle (pointsAction ρ' A))
       ((functorIsoLocallyConstantCocycles hρ h).hom.app A φ).val γ = φ γ :=
+  -- By definition, the component at `A` is `locallyConstantEquiv`, between identifications of
+  -- subtypes that do not change the underlying function.
   coe_locallyConstantEquiv_apply hρ ⟨φ, h A φ⟩ γ
 
 /-- The L-parameter of a locally constant crossed cocycle has the same values. Not a `simp` lemma,
@@ -154,6 +156,7 @@ theorem functorIsoLocallyConstantCocycles_inv_app_apply {A : CommAlgCat.{w'} R}
     DFunLike.coe (F := LParameter ρ η A)
       ((functorIsoLocallyConstantCocycles hρ h).inv.app A c) γ =
         DFunLike.coe (F := CrossedCocycle (pointsAction ρ' A)) c.val γ :=
+  -- By definition, as for `hom`.
   coe_locallyConstantEquiv_symm_apply hρ
     ⟨c.val, mem_locallyConstantCocycles_iff.1 c.property⟩ γ
 

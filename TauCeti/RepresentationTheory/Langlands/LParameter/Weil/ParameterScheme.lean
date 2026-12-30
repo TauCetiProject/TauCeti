@@ -203,6 +203,7 @@ theorem exists_comp_ι_eq_weilParameterSchemePointsIso_hom_app_iff {A : CommAlgC
     (∃ g, g ≫ (parameterFiltration ρ' hp).ι N =
         (weilParameterSchemePointsIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ) ↔
       ∀ x ∈ (N.ofDual : Subgroup (WeilDiscretization Δ)), ψ (toWeil Δ x) = 1 := by
+  rw [weilParameterSchemePointsIso_hom_app_apply]
   refine (exists_comp_ι_eq_parameterSchemePointsIso_hom_app_iff hp
     (isOpen_ker_of_eq_comp_continuousToWeil hρ hη) _ N).trans ?_
   exact forall₂_congr fun x _ ↦ CrossedCocycle.mem_ker.trans <|
