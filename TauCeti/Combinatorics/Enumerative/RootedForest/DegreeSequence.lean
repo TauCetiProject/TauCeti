@@ -111,11 +111,13 @@ theorem card_numChildren_multiset_eq_mul {k : ℕ} (hk : 1 ≤ k) (m : Multiset 
         (Fintype.card V).factorial := by
   -- The rooted forests of type `m`, and the functions `δ` with multiset of values `m`.
   let F : Finset (V → Option V) := {p | IsRootedForest p ∧ univ.val.map (numChildren p) = m}
-  have hfin : {δ : V → ℕ | univ.val.map δ = m}.Finite := Multiset.finite_subtype_map_univ_eq m
+  have hfin : {δ : V → ℕ | univ.val.map δ = m}.Finite := by
+    rw [← Set.finite_coe_iff, Set.coe_ofPred]
+    exact Multiset.finite_subtype_map_univ_eq m
   let D := hfin.toFinset
-  have hmemD {δ : V → ℕ} : δ ∈ D ↔ univ.val.map δ = m := hfin.mem_toFinset
+  have hmemD {δ : V → ℕ} : δ ∈ D ↔ univ.val.map δ = m := by simp [D]
   have hD : #D * ∏ i ∈ m.toFinset, (m.count i).factorial = (Fintype.card V).factorial := by
-    rw [← Nat.card_eq_card_finite_toFinset hfin]
+    rw [← Nat.card_eq_card_finite_toFinset hfin, Set.coe_ofPred]
     exact Nat.card_subtype_map_univ_eq_mul_prod_factorial hcard
   -- Each function `δ` of type `m` is the sequence of numbers of children of
   -- `(n - 1).choose (k - 1) * (n - k)! / ∏_{i ∈ m} i!` rooted forests.
