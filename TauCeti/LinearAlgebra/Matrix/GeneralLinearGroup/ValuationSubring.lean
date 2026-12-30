@@ -31,6 +31,8 @@ or more generally for the ring `A` of integers of a valuation of a commutative r
   `GL m K` with integral entries and determinant of valuation `1` lifts to `GL m A`.
 * `ValuationSubring.map_algebraMap_eq_map_subtype`: the map `GL m A → GL m K` along `algebraMap`
   is the one along the inclusion `A.subtype`.
+* `ValuationSubring.mem_range_map_algebraMap_iff_forall_apply_mem`: the image of `GL m A` in
+  `GL m K` consists of the matrices such that their entries and those of their inverse are in `A`.
 * `ValuationSubring.valuation_det_map_eq_one`: the image of any element of `GL m A` in `GL m K`
   has determinant of valuation `1`.
 * `Valuation.IsEquiv.map_mem_range_map_algebraMap_iff`: pullback characterization of `GL m B`
@@ -88,6 +90,15 @@ variable {K : Type*} [Field K] (A : ValuationSubring K)
 theorem map_algebraMap_eq_map_subtype {m : Type*} [Fintype m] [DecidableEq m] :
     GeneralLinearGroup.map (n := m) (algebraMap A K) = GeneralLinearGroup.map A.subtype :=
   congrArg _ (RingHom.ext A.algebraMap_apply)
+
+/-- An invertible matrix over `K` comes from an invertible matrix over `A` exactly when its entries
+and the entries of its inverse are in `A`. -/
+theorem mem_range_map_algebraMap_iff_forall_apply_mem {m : Type*} [Fintype m] [DecidableEq m]
+    {g : GL m K} :
+    g ∈ (GeneralLinearGroup.map (n := m) (algebraMap A K)).range ↔
+      (∀ i j, (g : Matrix m m K) i j ∈ A) ∧ ∀ i j, ((g⁻¹ : GL m K) : Matrix m m K) i j ∈ A := by
+  rw [A.map_algebraMap_eq_map_subtype]
+  exact GeneralLinearGroup.mem_range_map_subtype_iff A.toSubring
 
 /-- A matrix over `K` whose entries all have valuation at most `1` lifts to a matrix over `A`. -/
 theorem exists_map_matrix_eq_of_valuation_le_one {m n : Type*} {M : Matrix m n K}

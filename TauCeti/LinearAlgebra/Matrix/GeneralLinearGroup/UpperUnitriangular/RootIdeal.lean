@@ -179,7 +179,8 @@ theorem mem_rootIdealGroup_sdiff_singleton_iff (hlt : p.1 < p.2)
     apply_eq_zero_of_mem_rootIdealGroup_sdiff_singleton hlt hp h⟩,
     fun h ↦ mem_rootIdealGroup_sdiff_singleton_of_apply_eq_zero hS h.1 h.2⟩
 
-/-- Clearing the entry of `g` at a position `p` above the diagonal by a transvection. -/
+/-- If `S` is an ideal and `g ∈ rootIdealGroup R S` has entry `c` at a position `p` above the
+diagonal, then `(1 + c E_p)⁻¹ * g` is in `rootIdealGroup R (S \ {p})`. -/
 theorem transvectionUnit_inv_mul_mem_rootIdealGroup_sdiff_singleton (hlt : p.1 < p.2)
     (hS : ∀ q ∈ S, ∀ i j, i ≤ q.1 → q.2 ≤ j → (i, j) ∈ S) (hg : g ∈ rootIdealGroup R S) :
     (transvectionUnit hlt.ne ((g : Matrix m m R) p.1 p.2))⁻¹ * g ∈

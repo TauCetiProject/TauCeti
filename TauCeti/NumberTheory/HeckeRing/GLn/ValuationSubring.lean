@@ -15,6 +15,7 @@ import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Gelfand's trick and the support of Hecke functions for `GL_n` over a valuation subring
@@ -177,7 +178,7 @@ private theorem inv_apply_mul_apply_mem_of_apply_ne_zero_of_ne {A F : Type*} [Co
     rw [TauCeti.transvectionUnit_add, ← TauCeti.transvectionUnit_inv]
     simp [mul_assoc]
   rw [hprod] at hmem
-  have hentry := (mem_integralGL_iff_forall_apply_mem.1 hmem).1 a b
+  have hentry := (O.mem_range_map_algebraMap_iff_forall_apply_mem.1 hmem).1 a b
   rw [TauCeti.coe_inv_mul_transvectionUnit_mul_apply, mul_right_comm] at hentry
   have hone : (1 : Matrix n n F) a b ∈ O := by
     rw [Matrix.one_apply]

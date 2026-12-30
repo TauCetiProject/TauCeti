@@ -10,6 +10,7 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
 import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.NumberTheory.HeckeRing.GLn.Iwasawa
 import TauCeti.Data.Set.Infinite
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.Card
 
 /-!
@@ -140,8 +141,6 @@ theorem prod_ennAbs_mul_tsum_kernel_comp_perm
         ∑' x : orbit (upperUnitriangularGroup m K) x₀,
           κ x₀ (GeneralLinearGroup.diagonal t • (x : _ ⧸ _)) := by
   -- `O` has infinitely many units, so multiplying by some of them makes the entries distinct
-  have : Infinite O := not_finite_iff_infinite.1 fun _ ↦
-    IsDiscreteValuationRing.not_isField O (Finite.isField_of_domain O)
   have := TauCeti.IsLocalRing.infinite_units O
   obtain ⟨t', ht', hu⟩ := Set.exists_injective_forall_mem_of_forall_infinite fun i ↦
     Set.infinite_range_of_injective <| (mul_left_injective (t i)).comp <|

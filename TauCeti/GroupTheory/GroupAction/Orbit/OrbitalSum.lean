@@ -148,8 +148,7 @@ variable {Q : Type*} [AddGroup Q] {Q₀ : AddSubgroup Q} {V H : Subgroup G} {x�
 
 /-- Let `H = s(Q) V`, with `s(Q)` normalizing `V`, and let `Q₀` be the subgroup of those `q` for
 which `s(q)` keeps `x₀` in its `V`-orbit. Then the sum of `F` over the `H`-orbit of `x₀` is the sum
-over `q ∈ Q ⧸ Q₀` of the sums of `F (s(q) • y)` over `y` in its `V`-orbit, because the `H`-orbit is
-the disjoint union of the translates by `s(q)` of the `V`-orbit. -/
+over `q ∈ Q ⧸ Q₀` of the sums of `F (s(q) • y)` over `y` in its `V`-orbit. -/
 theorem tsum_orbit_eq_tsum_quotient_tsum_orbit {M : Type*} [AddCommMonoid M] [CompleteLattice M]
     [CanonicallyOrderedAdd M] [TopologicalSpace M] [SupConvergenceClass M] [ContinuousAdd M]
     [T3Space M]
@@ -163,6 +162,7 @@ theorem tsum_orbit_eq_tsum_quotient_tsum_orbit {M : Type*} [AddCommMonoid M] [Co
   have horb (q : Q) : q +ᵥ orbit V x₀ = orbit V (s (.ofAdd q) • x₀) := by
     rw [← Set.image_vadd, Set.image_congr fun x _ ↦ hvadd q x]
     exact V.image_smul_orbit_of_mem_normalizer (hV q) x₀
+  -- the `H`-orbit is the disjoint union of the translates by `s(q)` of the `V`-orbit
   have hset : orbit H x₀ = ⋃ q : Q ⧸ Q₀, q.out +ᵥ orbit V x₀ := by
     rw [QuotientAddGroup.iUnion_out_vadd_eq fun q hq ↦
       (horb q).trans (orbit_eq_iff.2 ((hQ q).2 hq))]

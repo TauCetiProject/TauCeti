@@ -194,9 +194,9 @@ theorem exists_unit_residue_notMem {O : Type*} [CommRing O] [IsLocalRing O]
   exact ⟨hr.1.unit, hr.2⟩
 
 variable (R : Type*) [Ring R] [IsLocalRing R] in
-/-- An infinite local ring has infinitely many units, because for each `r` one of `r` and `1 - r` is
-a unit. The ring need not be commutative. -/
+/-- An infinite local ring has infinitely many units. The ring need not be commutative. -/
 theorem infinite_units [Infinite R] : Infinite Rˣ := by
+  -- for each `r`, one of `r` and `1 - r` is a unit
   have hsurj : Function.Surjective
       (Sum.elim (fun u : Rˣ ↦ (u : R)) fun u : Rˣ ↦ 1 - (u : R)) := fun r ↦ by
     obtain ⟨u, hu⟩ | ⟨u, hu⟩ := IsLocalRing.isUnit_or_isUnit_one_sub_self r

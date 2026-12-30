@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.RingTheory.DiscreteValuationRing.CosetSum
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Constant terms and orbital sums on `GL_m(K) ⧸ GL_m(O)`
@@ -65,7 +66,7 @@ private theorem transvectionUnit_smul_mem_orbit_iff {S : Set (m × m)} {p : m ×
     have hv' := apply_eq_zero_of_mem_rootIdealGroup_sdiff_singleton hlt hp (inv_mem hv)
     have hvN := UpperUnitriangularGroup.mem_iff.1
       (rootIdealGroup_le_upperUnitriangularGroup (inv_mem hv))
-    have := (mem_integralGL_iff_forall_apply_mem.1 hmem).1 p.1 p.2
+    have := (O.mem_range_map_algebraMap_iff_forall_apply_mem.1 hmem).1 p.1 p.2
     rwa [coe_mul_transvectionUnit_apply, ite_eq_left rfl, hv', hvN.apply_diag, zero_add,
       one_mul] at this
   · have hfix : transvectionUnit hlt.ne c • x₀ = x₀ := by

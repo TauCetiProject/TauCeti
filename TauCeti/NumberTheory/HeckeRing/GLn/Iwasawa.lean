@@ -8,9 +8,10 @@ module
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+import TauCeti.GroupTheory.GroupAction.Orbit.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
-import TauCeti.GroupTheory.GroupAction.Orbit.Normalizer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # The Iwasawa decomposition on `GL_m(K) ⧸ GL_m(O)`
@@ -79,13 +80,13 @@ theorem diagonal_smul_mem_orbit_iff {x : GL m K ⧸ integralGL O K m}
       simp [g, UpperTriangularGroup.diag_diagonalHom,
         (UpperTriangularGroup.diag_eq_one_iff (g := ⟨v, hle hv⟩)).2 hv,
         (UpperTriangularGroup.diag_eq_one_iff (g := ⟨u, hle hu⟩)).2 hu]
-    have hg' := mem_integralGL_iff_forall_apply_mem.1 hg
+    have hg' := O.mem_range_map_algebraMap_iff_forall_apply_mem.1 hg
     have hentry (s : m → Kˣ) (hs : ∀ i, (s i : K) ∈ O) :
         ∀ i j, (GeneralLinearGroup.diagonal s : Matrix m m K) i j ∈ O := by
       rw [GeneralLinearGroup.coe_diagonal_apply]
       exact Set.mem_matrix.1
         ((Matrix.diagonal_mem_matrix_iff (S := (O : Set K)) (zero_mem O)).2 hs)
-    refine mem_integralGL_iff_forall_apply_mem.2
+    refine O.mem_range_map_algebraMap_iff_forall_apply_mem.2
       ⟨hentry t fun i ↦ ?_, map_inv GeneralLinearGroup.diagonal t ▸ hentry t⁻¹ fun i ↦ ?_⟩
     · rw [← hdiag, UpperTriangularGroup.diag_apply_val]
       exact hg'.1 i i
