@@ -136,18 +136,18 @@ theorem isAbelianGalois : IsAbelianGalois K L :=
   { is_comm.comm σ τ := E.galEquiv.injective (by simp [mul_comm]) }
 
 include E in
-/-- The Galois group of a multivariate p-adic extension is pro-p. -/
+/-- The Galois group of a multivariate Zp-extension is pro-p. -/
 theorem isProP : IsProP p Gal(L/K) :=
   (isProP_multiplicative_pi_padicInt p ι).of_equiv E.galEquiv.symm
 
 include E in
-/-- The Galois group of a multivariate p-adic extension with at least one coordinate is
+/-- The Galois group of a multivariate Zp-extension with at least one coordinate is
 infinite. -/
 theorem infinite_gal [Nonempty ι] : Infinite Gal(L/K) :=
   Infinite.of_surjective E.galEquiv E.galEquiv.surjective
 
 include E in
-/-- With no coordinates the Galois group of a multivariate p-adic extension is trivial. -/
+/-- With no coordinates the Galois group of a multivariate Zp-extension is trivial. -/
 theorem subsingleton_gal [IsEmpty ι] : Subsingleton Gal(L/K) :=
   E.galEquiv.injective.subsingleton
 
@@ -172,7 +172,7 @@ theorem isEmpty_iff_surjective_algebraMap : IsEmpty ι ↔ Function.Surjective (
     exact not_finite Gal(L/K)
 
 include E in
-/-- The prime of a multivariate extension with at least one coordinate is intrinsic. -/
+/-- The prime of a multivariate Zp-extension with at least one coordinate is intrinsic. -/
 theorem prime_eq [Nonempty ι] {q : ℕ} [Fact q.Prime] {ι' : Type*}
     (E' : MvZpExtension q ι' K L) : p = q := by
   have := E.isGalois
@@ -182,7 +182,7 @@ theorem prime_eq [Nonempty ι] {q : ℕ} [Fact q.Prime] {ι' : Type*}
   exact not_finite Gal(L/K)
 
 include E in
-/-- A multivariate p-adic extension with at least one coordinate has infinite degree. -/
+/-- A multivariate Zp-extension with at least one coordinate has infinite degree. -/
 theorem not_finiteDimensional [Nonempty ι] : ¬ FiniteDimensional K L := by
   intro h
   have := E.infinite_gal
