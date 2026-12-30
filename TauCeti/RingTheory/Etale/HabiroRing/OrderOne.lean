@@ -12,6 +12,7 @@ import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Etale.HabiroRing.Approximation
+import TauCeti.RingTheory.Etale.HabiroRing.Component
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.LocalDetection
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap
@@ -176,24 +177,17 @@ theorem taylorOne_eq_zero_iff_coe_apply_one_eq_zero {f : arithmeticHabiroRing R}
 injective. -/
 theorem not_injective_taylorOne [Nontrivial R] {ℓ : ℕ} [hℓ : Fact ℓ.Prime] (h : IsUnit (ℓ : R)) :
     ¬Function.Injective (taylorOne R) := by
-  -- The map kills the idempotent which is `1` in the orders divisible by `ℓ` and `0` in the others.
+  -- The map kills the idempotent of the orders with the same power of `ℓ` as `ℓ` itself.
   lift ℓ to ℕ+ using hℓ.out.pos
-  let e : TaylorProduct R := fun m ↦ if (ℓ : ℕ) ∣ m then 1 else 0
-  have he_apply (m : ℕ+) : e m = if (ℓ : ℕ) ∣ m then 1 else 0 := rfl
-  have he : e ∈ arithmeticHabiroRing R := by
-    refine mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit.2 fun p hp m n hn hu ↦ ?_
-    -- An edge at `p ≠ ℓ` does not change whether `ℓ` divides the order.
-    have hdvd : (ℓ : ℕ) ∣ n ↔ (ℓ : ℕ) ∣ m := by
-      rw [hn, hℓ.out.dvd_mul, Nat.prime_dvd_prime_iff_eq hℓ.out hp.out, or_iff_right]
-      rintro rfl
-      exact hu h
-    simp only [TaylorProduct.map_apply, he_apply, hdvd]
-    split_ifs <;> simp
+  have hcl := isGluingClosed_orderComponent h ℓ
+  have h1 : 1 ∉ orderComponent (ℓ : ℕ) ℓ := by
+    rw [mem_orderComponent_comm, mem_orderComponent_one_iff hℓ.out.ne_zero, Nat.coprime_self]
+    exact hℓ.out.ne_one
   intro hinj
-  have h0 : (⟨e, he⟩ : arithmeticHabiroRing R) = 0 := hinj <| by
-    rw [map_zero, taylorOne_eq_zero_iff_coe_apply_one_eq_zero]
-    exact (he_apply 1).trans (ite_eq_right (by simpa using hℓ.out.ne_one))
-  exact TaylorProduct.ite_dvd_ne_zero (fun _ ↦ R) ℓ (congrArg Subtype.val h0)
+  have h0 : orderIndicator hcl = 0 := hinj <| by
+    rw [map_zero, taylorOne_eq_zero_iff_coe_apply_one_eq_zero, orderIndicator_apply_of_notMem hcl h1]
+  exact (Set.nonempty_of_mem (self_mem_orderComponent (ℓ : ℕ) ℓ)).ne_empty
+    ((orderIndicator_eq_zero_iff hcl).1 h0)
 
 /-- If `R` is torsion-free, `q ^ n - 1` is a nonzerodivisor of the arithmetic Habiro ring for every
 `n ≠ 0`. -/

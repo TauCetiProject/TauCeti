@@ -30,6 +30,12 @@ The complement of the free locus is the union of the sets of fixed points of the
 (`TauCeti.locallyFinite_fixedBy`). So the free locus is dense if the group is countable, the space
 is a Hausdorff Baire space and these sets have empty interior
 (`TauCeti.dense_freeLocus_of_interior_fixedBy_eq_empty`).
+
+If these sets of fixed points have empty interior, then the orbit projection is locally injective
+only if the action is free (`TauCeti.isCancelSMul_of_isLocallyInjective_quotientMk`). In
+particular this holds if it is a local homeomorphism. For a properly discontinuous action on a
+locally compact Hausdorff space, the orbit projection is then a covering map if and only if the
+action is free (`TauCeti.isCoveringMap_quotientMk_iff_isCancelSMul`).
 -/
 
 public section
@@ -132,8 +138,45 @@ theorem locallyFinite_fixedBy [TopologicalSpace X] [WeaklyLocallyCompactSpace X]
 
 section Topology
 
+section IsLocallyInjective
+
+variable {G X} [TopologicalSpace X] [ContinuousConstSMul G X]
+
+/-- If the orbit projection is injective near a fixed point `x` of `g`, then `g` fixes every point
+near `x`. -/
+theorem mem_interior_fixedBy_of_injOn_quotientMk {x : X} {U : Set X} (hU : U ∈ 𝓝 x)
+    (hinj : Set.InjOn (Quotient.mk (MulAction.orbitRel G X)) U) {g : G} (hg : g • x = x) :
+    x ∈ interior (MulAction.fixedBy X g) := by
+  have hgU : (g • ·) ⁻¹' U ∈ 𝓝 x :=
+    (continuous_const_smul g).continuousAt.preimage_mem_nhds (by rwa [hg])
+  refine mem_interior_iff_mem_nhds.2 (Filter.mem_of_superset (Filter.inter_mem hU hgU) ?_)
+  exact fun y hy ↦ hinj hy.2 hy.1 (Quotient.sound (MulAction.mem_orbit y g))
+
+/-- **The orbit projection is ramified along nontrivial stabilizers**: if the sets of fixed points
+of the elements `g ≠ 1` have empty interior and the orbit projection is locally injective, then the
+action is free. -/
+theorem isCancelSMul_of_isLocallyInjective_quotientMk
+    (h : ∀ g : G, g ≠ 1 → interior (MulAction.fixedBy X g) = ∅)
+    (hq : IsLocallyInjective (Quotient.mk (MulAction.orbitRel G X))) : IsCancelSMul G X := by
+  refine isCancelSMul_iff_eq_one_of_smul_eq.2 fun g x hg ↦ by_contra fun hg1 ↦ ?_
+  obtain ⟨U, hU, hx, hinj⟩ := hq x
+  have hmem := mem_interior_fixedBy_of_injOn_quotientMk (hU.mem_nhds hx) hinj hg
+  rwa [h g hg1] at hmem
+
+end IsLocallyInjective
+
 variable [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [ContinuousConstSMul G X] [ProperlyDiscontinuousSMul G X]
+
+variable {G X} in
+/-- **The orbit projection is a covering map exactly when the action is free**, for a properly
+discontinuous action on a locally compact Hausdorff space for which the sets of fixed points of the
+elements `g ≠ 1` have empty interior. -/
+theorem isCoveringMap_quotientMk_iff_isCancelSMul
+    (h : ∀ g : G, g ≠ 1 → interior (MulAction.fixedBy X g) = ∅) :
+    IsCoveringMap (Quotient.mk (MulAction.orbitRel G X)) ↔ IsCancelSMul G X :=
+  ⟨fun hq ↦ isCancelSMul_of_isLocallyInjective_quotientMk h hq.isLocalHomeomorph.isLocallyInjective,
+    fun _ ↦ (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G)).isCoveringMap⟩
 
 /-- The free locus of a properly discontinuous action on a locally compact Hausdorff space is
 open. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 
 /-!
@@ -189,9 +189,8 @@ theorem frobeniusBaseChangeIso_hom_app_comp_map_naturality (φ : S' ⟶ S)
         (pullback (baseChangeMap f φ)).map v =
       (frobeniusTwist f S' ha).map ((pullback (baseChangeMap f φ)).map u) ≫
         (frobeniusBaseChangeIso f ha φ).hom.app E' ≫ (pullback (baseChangeMap f φ)).map e' := by
-  have hn := (frobeniusBaseChangeIso f ha φ).hom.naturality u
-  simp only [Functor.comp_map] at hn
-  rw [Category.assoc, ← Functor.map_comp, h, Functor.map_comp, reassoc_of% hn]
+  simp only [frobeniusBaseChangeIso_def]
+  exact pullbackCompIsoOfCommSq_hom_app_comp_map_naturality _ h
 
 /-- Base change along the `q`-power Frobenius of `S` of a morphism from a Frobenius twist is its
 Frobenius twist, up to the comparison `frobeniusTwistIso`. -/
@@ -230,9 +229,8 @@ theorem frobeniusBaseChangeIso_comp_hom_app_comp_map (ψ : S'' ⟶ S') (φ : S' 
           ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E) ≫
         (frobeniusBaseChangeIso f ha (ψ ≫ φ)).hom.app E ≫
           (pullback (baseChangeMap f (ψ ≫ φ))).map e := by
-  have h := (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality e
-  simp only [Functor.comp_map] at h
-  simp only [Functor.map_comp, Category.assoc, h, frobeniusBaseChangeIso_comp_assoc]
+  simp only [frobeniusBaseChangeIso_def]
+  exact pullbackCompIsoOfCommSq_hom_app_comp_map_of_comp_eq _ _ _ _ _ e
 
 end FiniteLocallyFreeSheaf
 

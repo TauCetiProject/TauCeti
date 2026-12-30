@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Constraint
+import TauCeti.Analysis.Normed.Group.Pointwise
+import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Continuity
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Gluing
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Range
@@ -54,6 +57,10 @@ of the end constraint `TauCeti.Floer.PSSPlane.endConstraint`
   locally uniformly on the cylinder
   (`TauCeti.Floer.PSSPlane.tendstoLocallyUniformly_preglueEnd_add_continuousValue` and
   `TauCeti.Floer.PSSPlane.tendstoLocallyUniformly_preglueEnd_add_continuousValue_realChart`).
+* **The glued planes stay near the broken plane.** If `u` and `v` take values in a compact set `K`,
+  then for every large `R` the maps `w_R + ξ` with `ξ` small in `W^{1,p}(ℂ)` take values in any
+  given neighbourhood of `K`
+  (`TauCeti.Floer.PSSPlane.exists_pos_eventually_preglueEnd_add_continuousValue_mem`).
 
 The proof is the Newton step of `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Range`
 for the right inverse of `D_{w_R}` whose range is the kernel of the end constraint. That right
@@ -232,10 +239,10 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     hρ (by simp) hκ ((eventually_ge_atTop 1).mono fun R hR ↦ (hw hR).continuous.continuousOn)
     (hB'.mono fun R hR z _ ↦ hR z) hp hpt hCF hJℓ.continuous.continuousOn (fun _ ↦ hGc.continuousOn)
     hJ'c.continuousOn (fun _ ↦ hG'c.continuousOn) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K)
-    (fun _ ↦ hG'L) (fun _ ↦ hKd 1) (fun _ ↦ hKd Complex.I) hA
+    (fun _ ↦ hG'L) (fun _ ↦ hKd Complex.I) hA
   refine ⟨C', r, ξ, hr, exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add ω hx2 hxp
     hu (hv.of_le (by norm_num)) hvp hp hpt hj hJℓ.continuous hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K
-    hG'L (hKd 1) (hKd Complex.I) hB' (hA.mono fun R ⟨S, _, hS⟩ ↦ ⟨S, hS⟩) (squeeze_zero_norm'
+    hG'L (hKd Complex.I) hB' (hA.mono fun R ⟨S, _, hS⟩ ↦ ⟨S, hS⟩) (squeeze_zero_norm'
       (hξ.mono fun R hR ↦ hR.2.1) (tendsto_const_mul_exp_neg_mul_atTop C' hκ))
     (hξ.mono fun R hR ↦ hR.1) (hξ.mono fun R ⟨h0, _, hr, h⟩ ↦ (h _ h0 hr).2 rfl), ?_⟩
   filter_upwards [hξ, eventually_ge_atTop 1] with R ⟨hξ0, hξn, hξr, huniq⟩ hR
@@ -287,6 +294,37 @@ theorem tendstoLocallyUniformly_preglueEnd_add_continuousValue_realChart
   exact ⟨K, mem_nhdsWithin_of_mem_nhds hKζ,
     (eventually_preglueEnd_realChart_add_eq hx hv hK).mono fun R hR y hy ↦ by
       rw [hR y hy]; exact refl_mem_uniformity hU⟩
+
+/-- **Glued planes stay near the broken plane.** Let `u` and `v` take values in a compact set `K`,
+let the loops of `u`, read in the end lift, converge uniformly to `x` as `s → ∞` and those of `v` as
+`s → -∞`, and let `U` be a neighbourhood of `K`. Then there is `r > 0` such that for every large
+gluing parameter `R` the maps `w_R + ξ`, for the pre-glued plane `w_R = preglueEnd x u v R` and
+`ξ ∈ W^{1,p}(ℂ)` of norm at most `r`, take values in `U`. -/
+theorem exists_pos_eventually_preglueEnd_add_continuousValue_mem {K : Set V} (hK : IsCompact K)
+    (huK : ∀ z, u z ∈ K) (hvK : ∀ z, v z ∈ K)
+    (hux : TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot) {U : Set V} (hU : U ∈ 𝓝ˢ K)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V univ cylindricalWeight p, ‖ξ‖ ≤ r → ∀ z,
+      preglueEnd x u v R z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z ∈ U := by
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_pos_forall_add_mem_of_mem_nhdsSet hU
+  set T := continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight
+  -- The pre-glued plane is `u`, or the pre-glued cylinder of `u ∘ φ` and `v`, near `K`.
+  obtain ⟨r₀, hr₀, h⟩ := exists_pos_eventually_preglue_add_continuousValue_mem hK
+    (fun z ↦ huK _) hvK hux hvx (Metric.isOpen_thickening.mem_nhdsSet.2
+      (Metric.self_subset_thickening hδ K)) p
+  refine ⟨δ / (‖T‖ + 1), by positivity, ?_⟩
+  filter_upwards [h, eventually_ge_atTop 1] with R hR hR₁ ξ hξ z
+  have hpre : preglueEnd x u v R z ∈ Metric.thickening δ K := by
+    rcases le_or_gt (positive.endCoord (Complex.equivRealProdCLM.symm z)).re (R - 1) with hz | hz
+    · rw [preglueEnd_of_le hz]
+      exact Metric.self_subset_thickening hδ K (huK z)
+    · have h₀ := hR 0 (by simpa using hr₀.le)
+        ((positive.endCoord (Complex.equivRealProdCLM.symm z)).re - R,
+          (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
+      rw [map_zero, FunLike.coe_zero, Pi.zero_apply, add_zero] at h₀
+      rwa [preglueEnd_def, ite_eq_left (by linarith)]
+  exact hδU _ hpre _ (((T ξ).norm_coe_le_norm z).trans (T.norm_apply_le_of_norm_le_div hξ))
 
 end Limit
 

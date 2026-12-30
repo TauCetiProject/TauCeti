@@ -131,7 +131,8 @@ private theorem exists_mem_sourceFiltration_sub_mem
     if h : m ∈ S i ∧ ¬(m : ℕ) * (k + 1) < N then t m k i h.1 else 0
   have hT (i : ι) : T i ∈ weightIdeal (B i) N :=
     PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by simp [T, hk]
-  choose y hyN hy using fun i ↦ exists_mem_factorialIdeal_forall_coeff_eq (hT i)
+  choose y hyN hy using fun i ↦
+    exists_mem_factorialIdeal_forall_taylorAbsDet_mul_coeff_eq (hT i)
   refine ⟨(fun m ↦ .mk fun k ↦ if (m : ℕ) * (k + 1) < N then 0 else a m k, -y),
     mem_sourceFiltration.2 ⟨PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2
       fun m k hk ↦ by simp [hk], fun i ↦ neg_mem (hyN i)⟩,

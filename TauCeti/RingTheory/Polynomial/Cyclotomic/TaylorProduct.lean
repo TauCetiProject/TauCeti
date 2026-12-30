@@ -117,7 +117,6 @@ finitely many coefficients have weight less than `N` (`TauCeti.PowerSeries.isOpe
   commutes with coefficient change and preserves the weighted filtration.
 * `TauCeti.TaylorProduct.isRegular_pi_X_add_C_root_pow_sub_one`: over torsion-free rings, which may
   depend on the order, `q ^ n - 1` is a nonzerodivisor of the product for `n ≠ 0`.
-* `TauCeti.TaylorProduct.ite_dvd_ne_zero`: the idempotent of the orders divisible by `n` is nonzero.
 
 ## References
 
@@ -520,18 +519,6 @@ theorem isRegular_pi_X_add_C_root_pow_sub_one (B : ℕ+ → Type*) [∀ m, CommR
     (Polynomial.root_adjoinRoot_cyclotomic_pow_mul_eq_one (B m) m n)
     ((cyclotomic.monic m (B m)).isRegular_natCast_adjoinRoot (mul_ne_zero m.ne_zero hn))
     (dvd_mul_left n m)
-
-/-- For coefficient rings `B m`, which may depend on the order `m`, let `e` be the family in the
-product `∏_m A_m(B m)⟦x⟧` which is `1` in the orders divisible by `n` and `0` in the others. If
-`B n ≠ 0`, then `e ≠ 0`, although for `n ≠ 1` its component of order `1` is zero. -/
-theorem ite_dvd_ne_zero (B : ℕ+ → Type*) [∀ m, CommRing (B m)] (n : ℕ+) [Nontrivial (B n)] :
-    (fun m : ℕ+ ↦ if (n : ℕ) ∣ m then
-      (1 : PowerSeries (AdjoinRoot (cyclotomic (m : ℕ) (B m)))) else 0) ≠ 0 := fun h ↦ by
-  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic (n : ℕ) (B n))).2
-    (Polynomial.degree_cyclotomic_pos _ _ n.pos)
-  have h1 := congrFun h n
-  rw [ite_eq_left dvd_rfl, Pi.zero_apply] at h1
-  exact one_ne_zero h1
 
 end TaylorProduct
 

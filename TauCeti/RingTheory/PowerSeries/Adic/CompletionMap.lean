@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.Algebra.Divisibility.Hom
-import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!

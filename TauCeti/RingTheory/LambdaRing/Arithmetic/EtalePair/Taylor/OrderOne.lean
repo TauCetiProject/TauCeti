@@ -256,7 +256,12 @@ theorem not_injective_taylorOne [Nontrivial P.alg] {ℓ : ℕ} [hℓ : Fact ℓ.
   have h0 : (⟨e, he⟩ : P.taylorEqualizer) = 0 := hinj <| by
     rw [map_zero, taylorOne_eq_zero_iff_taylor_one_eq_zero, taylor_apply]
     exact ite_eq_right (by simpa using hℓ.out.ne_one)
-  exact TaylorProduct.ite_dvd_ne_zero P.Twist ℓ (congrArg Subtype.val h0)
+  -- Its component of order `ℓ` is `1`, in a nonzero ring.
+  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic (ℓ : ℕ) (P.Twist ℓ))).2
+    (Polynomial.degree_cyclotomic_pos _ _ ℓ.pos)
+  have h1 := congrArg (taylor ℓ) h0
+  rw [taylor_apply, map_zero] at h1
+  exact one_ne_zero ((ite_eq_left dvd_rfl).symm.trans h1)
 
 /-! ### Elements which vanish at `q = 1` -/
 
