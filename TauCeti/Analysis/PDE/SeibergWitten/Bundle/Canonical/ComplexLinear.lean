@@ -29,8 +29,9 @@ the gauge-fixed linearization at `(A, √r u₀)`, and
 
 This is the geometric input for the sign `+1` with which the canonical solution counts: the
 determinant line of the linearization is oriented by the complex orientation at the end of the path.
-The orientation of the determinant line is not constructed here. The statements hold for every
-connection `A` on the determinant circle bundle and do not use that the Kähler form is closed.
+The orientation and the sign are the subject of
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Sign`. The statements hold for every connection
+`A` on the determinant circle bundle and do not use that the Kähler form is closed.
 
 The path is defined for an orientation of `B` with which `j` is compatible. The orientation induced
 by `s_j` is one, when the model frame is positive (`TauCeti.OrthonormalFrameBundle.`
