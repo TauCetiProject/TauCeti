@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Isomorphisms
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.DistinctColours
-public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # The cyclotomic quotient of a mixed last-colour corner
@@ -43,50 +42,37 @@ local notation "J" =>
   Submodule.map (AlgHom.toLinearMap place) (LinearMap.ker (AlgHom.toLinearMap q₀))
 local notation "L" => blockCyclotomicRelations P Λ 0 n (n + 1) (by omega)
 local notation "rightRelations" => blockCyclotomicRightRelations P Λ 0 n (n + 1) (by omega)
+local notation "cornerMap[" i "," j "]" => AlgHom.cornerSubmoduleMap q (E i) (E j)
 local notation "cut[" i "," j "]" => LinearMap.mulLeftRight k (E i, E j)
 
 private theorem cut_mem_mul_placedIdeal (i j : I) {x : QuiverHeckeAlgebra P (n + 1)}
     (hx : x ∈ L) : cut[i,j] x ∈ C[i,j] * J := by
-  suffices ∀ b, cut[i,j] (b * x) ∈ C[i,j] * J by simpa only [one_mul] using this 1
   rw [blockCyclotomicRelations_def] at hx
-  induction hx using Submodule.span_induction with
-  | mem z hz =>
+  induction hx using Submodule.closure_induction with
+  | zero => simp
+  | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | smul_mem b z hz =>
     obtain ⟨a, ha, rfl⟩ := hz
-    intro b
     have ha' : place a ∈ J := ⟨a, (LinearMap.mem_ker).2
       ((CyclotomicQuiverHeckeAlgebra.mkAlgHom_eq_zero_iff a).2 ha), rfl⟩
     have h := Submodule.mul_mem_mul (mul_mul_mem_cornerSubmodule k (E i) (E j) b) ha'
-    simpa only [LinearMap.mulLeftRight_apply, mul_assoc,
+    simpa only [smul_eq_mul, LinearMap.mulLeftRight_apply, mul_assoc,
       (commute_lastColorIdempotent_blockMap j a).eq] using h
-  | zero => simp
-  | add x y _ _ hx hy =>
-    intro b
-    simpa only [mul_add, map_add] using add_mem (hx b) (hy b)
-  | smul a x _ hx =>
-    intro b
-    simpa only [smul_eq_mul, mul_assoc] using hx (b * a)
 
 private theorem cut_mem_placedIdeal_mul (i j : I) {x : QuiverHeckeAlgebra P (n + 1)}
     (hx : x ∈ rightRelations) : cut[i,j] x ∈ J * C[i,j] := by
-  suffices ∀ b, cut[i,j] (x * b) ∈ J * C[i,j] by simpa only [mul_one] using this 1
   rw [blockCyclotomicRightRelations_def] at hx
-  induction hx using Submodule.span_induction with
-  | mem z hz =>
+  induction hx using Submodule.closure_induction with
+  | zero => simp
+  | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | smul_mem b z hz =>
     obtain ⟨a, ha, rfl⟩ := hz
-    intro b
     have ha' : place a ∈ J := ⟨a, (LinearMap.mem_ker).2
       ((CyclotomicQuiverHeckeAlgebra.mkAlgHom_eq_zero_iff a).2 ha), rfl⟩
-    rw [LinearMap.mulLeftRight_apply, ← mul_assoc (E i),
+    rw [MulOpposite.smul_eq_mul_unop, LinearMap.mulLeftRight_apply, ← mul_assoc (E i),
       (commute_lastColorIdempotent_blockMap i a).eq, mul_assoc, mul_assoc]
     exact Submodule.mul_mem_mul ha' (by
-      simpa only [mul_assoc] using mul_mul_mem_cornerSubmodule k (E i) (E j) b)
-  | zero => simp
-  | add x y _ _ hx hy =>
-    intro b
-    simpa only [add_mul, map_add] using add_mem (hx b) (hy b)
-  | smul a x _ hx =>
-    intro b
-    simpa only [MulOpposite.smul_eq_mul_unop, mul_assoc] using hx (a.unop * b)
+      simpa only [mul_assoc] using mul_mul_mem_cornerSubmodule k (E i) (E j) b.unop)
 
 /-- The kernel on a distinct-last-colour corner is the sum of the products of that corner
 with the placed initial-block cyclotomic ideal on either side. -/
@@ -108,55 +94,27 @@ theorem mkAlgHom_eq_zero_iff_mem_lastColorCornerRelations {i j : I} (hij : i ≠
   · intro hx
     have hJ : J ≤ LinearMap.ker (AlgHom.toLinearMap q) := by
       rintro _ ⟨z, hz, rfl⟩
-      have hz' : q₀ z = 0 := LinearMap.mem_ker.mp hz
-      rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply,
-        ← CyclotomicQuiverHeckeAlgebra.initialBlockMap_mkAlgHom (by omega), hz', map_zero]
+      refine LinearMap.map_mem_ker_of_comp_eq (AlgHom.toLinearMap place)
+        (f' := (CyclotomicQuiverHeckeAlgebra.initialBlockMap P Λ n (n + 1) (by omega)).toLinearMap)
+        ?_ hz
+      simpa only [AlgHom.comp_toLinearMap] using
+        congrArg AlgHom.toLinearMap
+          (CyclotomicQuiverHeckeAlgebra.initialBlockMap_comp_mkAlgHom
+            (P := P) (Λ := Λ) (n := n) (m := n + 1) (by omega))
     have hle : C[i,j] * J ⊔ J * C[i,j] ≤ LinearMap.ker (AlgHom.toLinearMap q) := by
-      refine sup_le (Submodule.mul_le.mpr ?_) (Submodule.mul_le.mpr ?_)
-      · intro a _ b hb
-        have hb' : q b = 0 := LinearMap.mem_ker.mp (hJ hb)
-        simp [LinearMap.mem_ker, hb']
-      · intro a ha b _
-        have ha' : q a = 0 := LinearMap.mem_ker.mp (hJ ha)
-        simp [LinearMap.mem_ker, ha']
+      rw [LinearMap.le_ker_iff_map, Submodule.map_sup, Submodule.map_mul, Submodule.map_mul,
+        LinearMap.le_ker_iff_map.mp hJ]
+      simp
     exact LinearMap.mem_ker.mp (hle hx)
-
-/-- The cyclotomic quotient map restricted to the corner between two last colours. -/
-def lastColorCornerQuotientMap (i j : I) : C[i,j] →ₗ[k] D[i,j] :=
-  ((AlgHom.toLinearMap q) ∘ₗ C[i,j].subtype).codRestrict D[i,j] (by
-    intro x
-    have hi := isIdempotentElem_lastColorIdempotent P n i
-    have hj := isIdempotentElem_lastColorIdempotent P n j
-    have hx := (mem_cornerSubmodule_iff k hi hj).mp x.property
-    apply (mem_cornerSubmodule_iff k (hi.map q) (hj.map q)).mpr
-    simpa only [map_mul, LinearMap.comp_apply, Submodule.subtype_apply,
-      AlgHom.toLinearMap_apply] using congrArg q hx)
-
-/-- On ambient elements the corner map is the cyclotomic quotient map. -/
-@[simp]
-theorem coe_lastColorCornerQuotientMap_apply (i j : I) (x : C[i,j]) :
-    (lastColorCornerQuotientMap P Λ n i j x : CyclotomicQuiverHeckeAlgebra P (n + 1) Λ) =
-      q x := (rfl)
-
-/-- Every element of the cyclotomic corner lifts to the ordinary corner with the same colours. -/
-theorem lastColorCornerQuotientMap_surjective (i j : I) :
-    Function.Surjective (lastColorCornerQuotientMap P Λ n i j) := by
-  intro x
-  have hi := (isIdempotentElem_lastColorIdempotent P n i).map q
-  have hj := (isIdempotentElem_lastColorIdempotent P n j).map q
-  have hx := (mem_cornerSubmodule_iff k hi hj).mp x.property
-  obtain ⟨y, hy⟩ := CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective x.val
-  refine ⟨⟨E i * y * E j, mul_mul_mem_cornerSubmodule k (E i) (E j) y⟩, Subtype.ext ?_⟩
-  simpa only [coe_lastColorCornerQuotientMap_apply, map_mul, hy] using hx
 
 /-- The kernel of the restricted quotient map is generated by the two initial-block ideal
 actions on the distinct-colour corner. -/
 theorem ker_lastColorCornerQuotientMap {i j : I} (hij : i ≠ j) :
-    LinearMap.ker (lastColorCornerQuotientMap P Λ n i j) =
+    LinearMap.ker (cornerMap[i,j]) =
       (C[i,j] * J ⊔ J * C[i,j]).comap C[i,j].subtype := by
   ext x
-  rw [Submodule.mem_comap, LinearMap.mem_ker, ← Subtype.coe_inj,
-    coe_lastColorCornerQuotientMap_apply, Submodule.coe_zero]
+  rw [AlgHom.ker_cornerSubmoduleMap, Submodule.mem_comap,
+    Submodule.mem_comap, LinearMap.mem_ker, Submodule.subtype_apply]
   exact mkAlgHom_eq_zero_iff_mem_lastColorCornerRelations P Λ n hij x.property
 
 /-- For distinct last colours, quotienting the ordinary corner by the two actions of the
@@ -164,28 +122,25 @@ initial-block cyclotomic ideal gives the cyclotomic corner. -/
 def lastColorCornerQuotientEquiv {i j : I} (hij : i ≠ j) :
     (C[i,j] ⧸ (C[i,j] * J ⊔ J * C[i,j]).comap C[i,j].subtype) ≃ₗ[k] D[i,j] :=
   Submodule.quotEquivOfEq _ _ (ker_lastColorCornerQuotientMap P Λ n hij).symm ≪≫ₗ
-    (lastColorCornerQuotientMap P Λ n i j).quotKerEquivOfSurjective
-      (lastColorCornerQuotientMap_surjective P Λ n i j)
+    (cornerMap[i,j]).quotKerEquivOfSurjective
+      (AlgHom.cornerSubmoduleMap_surjective q (E i) (E j)
+        CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective)
 
 /-- The corner quotient equivalence sends the class of an ordinary corner element to its
-cyclotomic image. -/
+cyclotomic image in the bundled corner. -/
 @[simp]
-theorem coe_lastColorCornerQuotientEquiv_apply_mk {i j : I} (hij : i ≠ j)
-    (x : C[i,j]) :
-    (lastColorCornerQuotientEquiv P Λ n hij (Submodule.Quotient.mk x) :
-      CyclotomicQuiverHeckeAlgebra P (n + 1) Λ) = q x := by
-  rw [lastColorCornerQuotientEquiv]
-  simp
+theorem lastColorCornerQuotientEquiv_apply_mk {i j : I} (hij : i ≠ j) (x : C[i,j]) :
+    lastColorCornerQuotientEquiv P Λ n hij (Submodule.Quotient.mk x) = cornerMap[i,j] x := by
+  rw [lastColorCornerQuotientEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-- The inverse sends the cyclotomic image of an ordinary corner element to its quotient
 class. In particular the class is independent of the choice of lift. -/
 @[simp]
 theorem lastColorCornerQuotientEquiv_symm_apply {i j : I} (hij : i ≠ j)
     (x : C[i,j]) :
-    (lastColorCornerQuotientEquiv P Λ n hij).symm (lastColorCornerQuotientMap P Λ n i j x) =
+    (lastColorCornerQuotientEquiv P Λ n hij).symm (cornerMap[i,j] x) =
       Submodule.Quotient.mk x := by
-  apply (lastColorCornerQuotientEquiv P Λ n hij).injective
-  rw [LinearEquiv.apply_symm_apply]
-  exact Subtype.ext (by simp)
+  rw [← lastColorCornerQuotientEquiv_apply_mk P Λ n hij, LinearEquiv.symm_apply_apply]
 
 end TauCeti.KLR.QuiverHeckeAlgebra

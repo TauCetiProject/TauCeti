@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.Exact.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Corners cut out by two idempotents
@@ -66,6 +68,8 @@ is `(1 - e)`.
 * `TauCeti.mem_cornerSubmodule_iff`: the fixed-point characterization of an idempotent corner.
 * `TauCeti.isProj_mulLeftRight_cornerSubmodule`: for idempotents `e` and `f`, the map
   `x ↦ e * x * f` is a projection onto `eAf`.
+* `AlgHom.cornerSubmoduleMap`: an algebra homomorphism restricts to a linear map between
+  the corresponding corner submodules, and the restriction is surjective when the map is.
 * `AlgEquiv.map_cornerSubmodule`: an algebra equivalence `E` maps `eAf` onto the corner between
   `E e` and `E f`.
 * `TauCeti.mul_mem_cornerSubmodule`: the Peirce multiplication rule `(eAf)(fAg) ⊆ eAg`.
@@ -197,6 +201,49 @@ theorem mem_span_singleton_of_mem_cornerSubmodule {e f x : A}
 end Semiring
 
 end TauCeti
+
+namespace AlgHom
+
+open TauCeti
+
+variable {k A B : Type*} [CommSemiring k] [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
+  (φ : A →ₐ[k] B) (e f : A)
+
+/-- An algebra homomorphism intertwines multiplication on the left and right with
+multiplication by the images. -/
+theorem mulLeftRight_comp_toLinearMap :
+    LinearMap.mulLeftRight k (φ e, φ f) ∘ₗ φ.toLinearMap =
+      φ.toLinearMap ∘ₗ LinearMap.mulLeftRight k (e, f) :=
+  LinearMap.ext fun x ↦ by simp only [LinearMap.comp_apply, LinearMap.mulLeftRight_apply,
+    AlgHom.toLinearMap_apply, map_mul]
+
+/-- An algebra homomorphism restricts to a linear map between corresponding corner submodules. -/
+def cornerSubmoduleMap :
+    cornerSubmodule k e f →ₗ[k] cornerSubmodule k (φ e) (φ f) :=
+  φ.toLinearMap.restrict fun _ ⟨x, hx⟩ ↦
+    ⟨φ x, (LinearMap.congr_fun (φ.mulLeftRight_comp_toLinearMap e f) x).trans
+      (congrArg φ hx)⟩
+
+/-- On ambient elements the restricted corner map is the original algebra homomorphism. -/
+@[simp]
+theorem coe_cornerSubmoduleMap_apply (x : cornerSubmodule k e f) :
+    (φ.cornerSubmoduleMap e f x : B) = φ x := by
+  rw [cornerSubmoduleMap]
+  rfl
+
+/-- The kernel of the corner map is the ambient kernel restricted to the source corner. -/
+theorem ker_cornerSubmoduleMap :
+    LinearMap.ker (φ.cornerSubmoduleMap e f) =
+      (LinearMap.ker φ.toLinearMap).comap (cornerSubmodule k e f).subtype := by
+  rw [cornerSubmoduleMap, LinearMap.ker_restrict]
+
+/-- A surjective algebra homomorphism is surjective on the corresponding corner submodules. -/
+theorem cornerSubmoduleMap_surjective (hφ : Function.Surjective φ) :
+    Function.Surjective (φ.cornerSubmoduleMap e f) :=
+  (LinearMap.surjective_restrict_iff _).mpr
+    (LinearMap.map_range_eq_range_of_comp_eq _ hφ (φ.mulLeftRight_comp_toLinearMap e f))
+
+end AlgHom
 
 /-- An algebra equivalence `E` maps the corner `eAf` onto the corner between `E e` and `E f`. No
 idempotency is needed. -/
