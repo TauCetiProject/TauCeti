@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
+import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.RepresentationTheory.Continuous.TopRep.Zsmul
 
 /-!
@@ -50,6 +51,8 @@ homomorphism `φ : A ⟶ B` induces an equivariant map `A(Lˢ) → B(Lˢ)`, whos
 ## Main results
 
 * `AbelianVariety.PointCoeff.instContinuousSMul`: `A(Lˢ)` is a discrete `G_L`-module.
+* `AbelianVariety.pointCoeffEquiv_map_mem_range_pointCoeffBaseChange`: a point of `A` over a
+  separable extension of `L` comes from `A(Lˢ)`.
 * `AbelianVariety.pointCoeffBaseChange_smul`: `A(Lˢ) → A(Mˢ)` is equivariant along `G_M → G_L`.
 * `AbelianVariety.ker_pointCoeffMap_mulBy`: the kernel of `[n]` on `A(Lˢ)` is the `n`-torsion.
 * `AbelianVariety.pointRepH1Equiv_explicitCoeff1`: `pointRepH1Equiv` is natural in `A`.
@@ -340,6 +343,27 @@ theorem pointCoeffBaseChange_injective : Function.Injective (A.pointCoeffBaseCha
     obtain ⟨Q, rfl⟩ := (A.pointCoeffEquiv L).surjective Q
     rw [pointCoeffBaseChange_pointCoeffEquiv, pointCoeffBaseChange_pointCoeffEquiv] at hPQ
     rw [Points.map_injective _ ((A.pointCoeffEquiv M).injective hPQ)]
+
+/-- **Points over a separable extension come from the separable closure.** Let `F` be a separable
+extension of `L`. The image in `A(Mˢ)` of a point of `A` over `F`, along an embedding of `F` in `Mˢ`
+over `L`, comes from `Lˢ`. -/
+theorem pointCoeffEquiv_map_mem_range_pointCoeffBaseChange {F : Type u} [Field F] [Algebra K F]
+    [Algebra L F] [IsScalarTower K L F] [Algebra.IsSeparable L F] (j : F →ₐ[L] SeparableClosure M)
+    (R : A.Points F) :
+    A.pointCoeffEquiv M (Points.map (j.restrictScalars K) R) ∈
+      (A.pointCoeffBaseChange τ).range := by
+  -- the image of `j` lies in that of `τ`, so `j` factors through `τ`
+  have hj (x : F) : j x ∈ τ.range :=
+    (AlgHom.mem_range τ).2 <| AlgHom.mem_fieldRange.1 <| τ.separableClosure_le_fieldRange <|
+      mem_separableClosure_iff.2 <|
+        (Algebra.IsSeparable.isSeparable L x).map j j.toRingHom.injective
+  let i : F →ₐ[L] SeparableClosure L :=
+    (AlgEquiv.ofInjectiveField τ).symm.toAlgHom.comp (j.codRestrict τ.range hj)
+  have hi (x : F) : τ (i x) = j x :=
+    congrArg Subtype.val ((AlgEquiv.ofInjectiveField τ).apply_symm_apply ⟨j x, hj x⟩)
+  refine ⟨A.pointCoeffEquiv L (Points.map (i.restrictScalars K) R), ?_⟩
+  rw [pointCoeffBaseChange_pointCoeffEquiv, Points.map_map]
+  exact congrArg _ (Points.map_congr hi R)
 
 /-- **`A(Lˢ) → A(Mˢ)` is equivariant** along the map `G_M → G_L` attached to `τ`. -/
 @[simp]

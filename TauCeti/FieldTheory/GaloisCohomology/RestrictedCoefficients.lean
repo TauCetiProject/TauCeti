@@ -71,6 +71,20 @@ variable (M φ) in
 /-- The underlying group of `resRep` is `M`. -/
 private def resRepEquiv : M ≃+ (resRep M R φ).V := galRepOfModuleEquiv R K M
 
+variable (M φ) in
+/-- The identity map from `galRepOfModule R K M` to `resRep`, which have the same underlying group
+by the definition of `TopRep.res`. -/
+private def toResRep : (galRepOfModule R K M).V →+ (resRep M R φ).V := AddMonoidHom.id _
+
+omit [ContinuousSMul (AbsoluteGaloisGroup K) M] in
+private theorem resRepEquiv_apply (m : M) :
+    resRepEquiv M R φ m = toResRep M R φ (galRepOfModuleEquiv R K M m) := rfl
+
+omit [ContinuousSMul (AbsoluteGaloisGroup K) M] in
+/-- `G_L` acts on `resRep` through `φ`, by the definition of `TopRep.res`. -/
+private theorem toResRep_smul (h : Field.absoluteGaloisGroup L) (y : (galRepOfModule R K M).V) :
+    toResRep M R φ (φ h • y) = h • toResRep M R φ y := rfl
+
 -- The action on `resRep` is the composite of `φ` with that on `galRepOfModule R K M`, by the
 -- definition of `TopRep.res`.
 private instance continuousSMul_resRep :
@@ -113,6 +127,26 @@ def resH1CoeffMap :
     (map_symm_smul R hφψ f hf)).comp
       (resRep M R φ).explicitH1AddEquivContinuousCohomologyOfDiscrete.symm.toAddMonoidHom
 
+/-- The defining formula for `resH1CoeffMap`. -/
+private theorem resH1CoeffMap_apply (y : continuousCohomology 1 (TopRep.res
+    (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) (galRepOfModule R K M))) :
+    resH1CoeffMap R hφψ f hf y =
+      explicitMap1 _ (resRep M R φ).V _ N
+        (absoluteGaloisGroupRestrictEquiv L).symm.toContinuousMonoidHom
+        (f.comp (resRepEquiv M R φ).symm.toAddMonoidHom) continuous_of_discreteTopology
+        (map_symm_smul R hφψ f hf)
+        ((resRep M R φ).explicitH1AddEquivContinuousCohomologyOfDiscrete.symm y) := rfl
+
+/-- `resH1CoeffMap` on the explicit `H¹` of `resRep`. -/
+private theorem resH1CoeffMap_explicit (z : H1 (Field.absoluteGaloisGroup L) (resRep M R φ).V) :
+    resH1CoeffMap R hφψ f hf
+        ((resRep M R φ).explicitH1AddEquivContinuousCohomologyOfDiscrete z) =
+      explicitMap1 _ (resRep M R φ).V _ N
+        (absoluteGaloisGroupRestrictEquiv L).symm.toContinuousMonoidHom
+        (f.comp (resRepEquiv M R φ).symm.toAddMonoidHom) continuous_of_discreteTopology
+        (map_symm_smul R hφψ f hf) z :=
+  (resH1CoeffMap_apply R hφψ f hf _).trans (congrArg _ (AddEquiv.symm_apply_apply _ z))
+
 /-- **The change of coefficients on explicit classes.** On the explicit `H¹` of the restricted
 module, `resH1CoeffMap` is the pullback along the isomorphism `G_L ≃ Gal(Lˢ/L)` and the map `q` that
 `f` defines on the underlying group. -/
@@ -134,8 +168,9 @@ theorem resH1CoeffMap_explicitH1AddEquiv
         continuous_of_discreteTopology hq_smul z := by
   obtain rfl : q = f.comp (resRepEquiv M R φ).symm.toAddMonoidHom := AddMonoidHom.ext fun y ↦ by
     obtain ⟨m, rfl⟩ := (resRepEquiv M R φ).surjective y
-    exact (hq m).trans (congrArg f ((resRepEquiv M R φ).symm_apply_apply m).symm)
-  exact congrArg _ (AddEquiv.symm_apply_apply _ _)
+    exact ((congrArg q (resRepEquiv_apply R m)).trans (hq m)).trans
+      (congrArg f ((resRepEquiv M R φ).symm_apply_apply m)).symm
+  exact resH1CoeffMap_explicit R hφψ f hf z
 
 omit [ContinuousSMul (AbsoluteGaloisGroup K) M] in
 private theorem galRepOfModuleEquiv_smul_restrict (g : Field.absoluteGaloisGroup K) (m : M) :
@@ -144,19 +179,19 @@ private theorem galRepOfModuleEquiv_smul_restrict (g : Field.absoluteGaloisGroup
   (galRepOfModuleEquiv_smul R K M g m).trans (TopRep.distribMulAction_smul _ g _).symm
 
 -- The restriction of a class, read in the explicit cohomology of `resRep`.
-private theorem explicit_symm_resMap (x : H1 (AbsoluteGaloisGroup K) M) :
-    (resRep M R φ).explicitH1AddEquivContinuousCohomologyOfDiscrete.symm
-        ((_root_.ContinuousCohomology.resMap φ (𝟙 (resRep M R φ)) 1).hom
-          (galRepOfModuleH1Equiv R K M x)) =
-      explicitMap1 _ (galRepOfModule R K M).V _ (resRep M R φ).V φ
-        (AddMonoidHom.id (galRepOfModule R K M).V) continuous_of_discreteTopology (fun _ _ ↦ rfl)
-        (explicitMap1 (AbsoluteGaloisGroup K) M (Field.absoluteGaloisGroup K)
-          (galRepOfModule R K M).V (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom
-          (galRepOfModuleEquiv R K M).toAddMonoidHom continuous_of_discreteTopology
-          (galRepOfModuleEquiv_smul_restrict R) x) := by
-  rw [AddEquiv.symm_apply_eq, galRepOfModuleH1Equiv_apply]
+private theorem resMap_eq_explicit (x : H1 (AbsoluteGaloisGroup K) M) :
+    (_root_.ContinuousCohomology.resMap φ (𝟙 (resRep M R φ)) 1).hom
+        (galRepOfModuleH1Equiv R K M x) =
+      (resRep M R φ).explicitH1AddEquivContinuousCohomologyOfDiscrete
+        (explicitMap1 _ (galRepOfModule R K M).V _ (resRep M R φ).V φ
+          (toResRep M R φ) continuous_of_discreteTopology (toResRep_smul R)
+          (explicitMap1 (AbsoluteGaloisGroup K) M (Field.absoluteGaloisGroup K)
+            (galRepOfModule R K M).V (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom
+            (galRepOfModuleEquiv R K M).toAddMonoidHom continuous_of_discreteTopology
+            (galRepOfModuleEquiv_smul_restrict R) x)) := by
+  rw [galRepOfModuleH1Equiv_apply]
   exact (galRepOfModule R K M).explicitH1AddEquivContinuousCohomologyOfDiscrete_map
-    (resRep M R φ) φ (𝟙 _) (AddMonoidHom.id _) (fun y ↦ TopRep.id_apply (resRep M R φ) y) _
+    (resRep M R φ) φ (𝟙 _) (toResRep M R φ) (fun y ↦ TopRep.id_apply (resRep M R φ) y) _
 
 /-- **The change of coefficients of a restriction is the explicit pullback**: a class of
 `H¹(Gal(Kˢ/K), M)`, restricted to `G_L` along `φ` and mapped to `N`, is its pullback along `ψ` and
@@ -167,17 +202,15 @@ theorem resH1CoeffMap_resMap (x : H1 (AbsoluteGaloisGroup K) M) :
         ((_root_.ContinuousCohomology.resMap φ (𝟙 _) 1).hom (galRepOfModuleH1Equiv R K M x)) =
       explicitMap1 (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup L) N ψ f
         continuous_of_discreteTopology hf x := by
-  refine (congrArg _ (explicit_symm_resMap R x)).trans ?_
-  obtain ⟨c, rfl⟩ := QuotientAddGroup.mk_surjective x
-  refine (congrArg _ ((congrArg _ (explicitMap1_mk _ _ _ _ _ _ _ _ c)).trans
-    (explicitMap1_mk _ _ _ _ _ _ _ _ _))).trans <| (explicitMap1_mk _ _ _ _ _ _ _ _ _).trans <|
-      (congrArg _ (Subtype.ext (funext fun g ↦ ?_))).trans (explicitMap1_mk _ _ _ _ _ _ _ _ c).symm
-  rw [cocyclesMap1_apply, cocyclesMap1_apply]
-  refine (congrArg _ ((cocyclesMap1_apply _ _ _ _ _ _ _ _ _ _).trans
-    (congrArg _ (cocyclesMap1_apply _ _ _ _ _ _ _ _ c _)))).trans
-      ((congrArg f ((galRepOfModuleEquiv R K M).symm_apply_apply _)).trans ?_)
-  simp only [ContinuousMulEquiv.coe_toContinuousMonoidHom, hφψ,
-    ContinuousMulEquiv.apply_symm_apply]
+  refine (congrArg (resH1CoeffMap R hφψ f hf) (resMap_eq_explicit R x)).trans
+    ((resH1CoeffMap_explicit R hφψ f hf _).trans ?_)
+  -- both sides are pullbacks of `x`, so it suffices to compare the group and coefficient maps
+  refine DFunLike.congr_fun ((explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans
+    ((explicitMap1_comp ..).trans (congrArg (AddMonoidHom.comp _) (explicitMap1_comp ..)))).symm x
+  · refine ContinuousMonoidHom.ext fun g ↦ ?_
+    simp only [ContinuousMonoidHom.comp_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+      hφψ, ContinuousMulEquiv.apply_symm_apply]
+  · exact AddMonoidHom.ext fun m ↦ (congrArg f ((resRepEquiv M R φ).symm_apply_apply m)).symm
 
 variable {f} in
 /-- **The change of coefficients is natural** in the pair of modules: for a map `a : M → M'` of
@@ -213,11 +246,10 @@ theorem resH1CoeffMap_coeffMap {M' : Type u} [AddCommGroup M'] [TopologicalSpace
   have h0 := Y.explicitH1AddEquivContinuousCohomologyOfDiscrete_map Y' (ContinuousMonoidHom.id _)
     (TopRep.resMap (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) a) a'' ha'' z
   rw [continuousCohomologyFunctor_map, explicitCoeff1_eq_explicitMap1]
-  refine (congrArg _ ((congrArg Y'.explicitH1AddEquivContinuousCohomologyOfDiscrete.symm h0).trans
-    (AddEquiv.symm_apply_apply _ _))).trans (Eq.trans ?_ (congrArg _ (congrArg _
-    (Y.explicitH1AddEquivContinuousCohomologyOfDiscrete.symm_apply_apply z))).symm)
-  refine DFunLike.congr_fun ((explicitMap1_comp ..).symm.trans
-    ((explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans (explicitMap1_comp ..))) z
+  refine (congrArg (resH1CoeffMap R hφψ f' hf') h0).trans
+    ((resH1CoeffMap_explicit R hφψ f' hf' _).trans
+      (Eq.trans ?_ (congrArg _ (resH1CoeffMap_explicit R hφψ f hf z).symm)))
+  refine explicitMap1_explicitMap1_of_comp_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ z
   · exact ContinuousMonoidHom.ext fun _ ↦ rfl
   · refine AddMonoidHom.ext fun m ↦ ?_
     obtain ⟨m, rfl⟩ := e.surjective m
@@ -235,9 +267,10 @@ theorem resH1CoeffMap_injective_of_forall_exists (hinj : Function.Injective f)
     Function.Injective (resH1CoeffMap R hφψ f hf) := by
   have hinj' : Function.Injective (f.comp (resRepEquiv M R φ).symm.toAddMonoidHom) :=
     hinj.comp (AddEquiv.injective _)
-  refine (explicitMap1_injective_of_forall_exists (absoluteGaloisGroupRestrictEquiv L).symm
-    continuous_of_discreteTopology (map_symm_smul R hφψ f hf) hinj'
-      fun n hn ↦ ?_).comp (AddEquiv.injective _)
+  refine (explicitMap1_injective_of_forall_exists
+    (φ := (absoluteGaloisGroupRestrictEquiv L).symm.toContinuousMonoidHom)
+    (absoluteGaloisGroupRestrictEquiv L).symm.surjective continuous_of_discreteTopology
+    (map_symm_smul R hφψ f hf) hinj' fun n hn ↦ ?_).comp (AddEquiv.injective _)
   obtain ⟨m, hm⟩ := hdesc n fun g ↦ let ⟨y, hy⟩ := hn g; ⟨_, hy⟩
   exact ⟨resRepEquiv M R φ m, by
     rwa [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_apply_apply]⟩
@@ -251,11 +284,12 @@ theorem resH1CoeffMap_surjective_of_forall_exists [DiscreteTopology N]
       (c : H1 (AbsoluteGaloisGroup L) N) = y ∧
         ∀ g, (c : AbsoluteGaloisGroup L → N) g ∈ f.range) :
     Function.Surjective (resH1CoeffMap R hφψ f hf) := by
-  have hinj' : Function.Injective (f.comp (resRepEquiv M R φ).symm.toAddMonoidHom) :=
-    hinj.comp (AddEquiv.injective _)
+  -- an injective map of discrete spaces is an embedding
+  have hemb : Topology.IsEmbedding (f.comp (resRepEquiv M R φ).symm.toAddMonoidHom) :=
+    (Topology.IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_of_discreteTopology
+      (hinj.comp (AddEquiv.injective _)) fun _ _ ↦ isClosed_discrete _).isEmbedding
   refine (explicitMap1_surjective_of_forall_exists (absoluteGaloisGroupRestrictEquiv L).symm
-    continuous_of_discreteTopology (map_symm_smul R hφψ f hf) hinj'
-      fun y ↦ ?_).comp (AddEquiv.surjective _)
+    hemb (map_symm_smul R hφψ f hf) fun y ↦ ?_).comp (AddEquiv.surjective _)
   obtain ⟨c, hc, hcf⟩ := hrep y
   refine ⟨c, hc, fun g ↦ ?_⟩
   obtain ⟨m, hm⟩ := hcf g

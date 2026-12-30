@@ -9,12 +9,10 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
-import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
 # Étale isogenies and their fibers on geometric points
@@ -38,7 +36,6 @@ Surjectivity on `Ω`-points holds for every étale homomorphism, which is surjec
 
 ## Main results
 
-* `AbelianVariety.isIsogeny_of_etale`: an étale homomorphism is an isogeny.
 * `AbelianVariety.etale_of_natCast_deg_ne_zero`: a homomorphism of degree invertible in `K` is
   étale.
 * `AbelianVariety.IsIsogeny.etale_of_charZero`: over a field of characteristic zero every isogeny is
@@ -65,11 +62,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K} {f : A ⟶ B}
-
-/-- **An étale homomorphism of abelian varieties is an isogeny**: it is proper and quasi-finite, so
-finite, and it is flat, so surjective. -/
-theorem isIsogeny_of_etale (f : A ⟶ B) [Etale (Hom.toSchemeHom f)] : IsIsogeny f :=
-  (isIsogeny_iff f).2 ⟨.of_isProper_of_locallyQuasiFinite _, surjective_of_flat f⟩
 
 /-- **A homomorphism of degree invertible in the ground field is étale.** Such a homomorphism has
 nonzero degree, so it is an isogeny. -/

@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Kummer
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Kernel
 import TauCeti.FieldTheory.GaloisCohomology.RestrictedCoefficients
-import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.GroupTheory.GroupAction.Orbit.Average
 import TauCeti.Topology.Algebra.PointTopology.Scheme.SeparablePoint
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Smooth
@@ -32,7 +31,8 @@ It is surjective because `H¹(M, A(Mˢ))` is a torsion group and the torsion of 
 * For a homomorphism `φ : A ⟶ B` that is smooth, `φ(A(M))` is open in `B(M)`, and the points of `B`
   over the separable closure of `K` in `M` are dense in `B(M)`. So every point of `B(M)` is the sum
   of an element of `φ(A(M))` and such a point.
-* If `φ` is an étale homomorphism, a point `P` of `A(Mˢ)` comes from `Kˢ` as soon as `φ(P)` does.
+* If `φ` is an étale homomorphism, a point `P` of `A(Mˢ)` comes from `Kˢ` as soon as `φ(P)` does
+  (`AbelianVariety.pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_etale`).
 * Let `P ∈ A(Mˢ)` be a point such that `g • P - P` comes from `Kˢ` for all `g ∈ G_M`. Averaging over
   the finite orbit of `P` shows that a multiple `n P` with `n ≠ 0` is the sum of a point of `A(M)`
   and one that comes from `Kˢ`. By the first two steps for `φ = [n]` the same holds for `P`.
@@ -40,7 +40,6 @@ It is surjective because `H¹(M, A(Mˢ))` is a torsion group and the torsion of 
 ## Main results
 
 * `AbelianVariety.Points.exists_mapHom_add_map_eq`: the first step.
-* `AbelianVariety.pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_etale`: the second step.
 * `AbelianVariety.exists_sub_basePointCoeff_mem_range`: the third step.
 * `AbelianVariety.resPointRepH1Map_bijective`: the map `H¹(M, A(Kˢ)) → H¹(M, A(Mˢ))` is bijective.
 * `AbelianVariety.pointRes_eq_zero_iff_resMap_eq_zero`: a class of `H¹(K, A)` is trivial in
@@ -64,56 +63,6 @@ open scoped Hom
 universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K}
-
-/-! ### Points that come from a smaller separable closure -/
-
-section Range
-
-variable {L : Type u} [Field L] [Algebra K L] {M : Type u} [Field M] [Algebra K M] [Algebra L M]
-  [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M)
-
-/-- **A point comes from `Lˢ` as soon as its image under an étale homomorphism does.** The map is
-surjective on points over `Lˢ`, and its kernel on `A(Mˢ)` comes from `Lˢ`. -/
-theorem pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_etale {φ : A ⟶ B}
-    [Etale (Hom.toSchemeHom φ)] {P : A.PointCoeff M} :
-    pointCoeffMap M φ P ∈ (B.pointCoeffBaseChange τ).range ↔
-      P ∈ (A.pointCoeffBaseChange τ).range := by
-  refine ⟨fun ⟨R, hR⟩ ↦ ?_, fun ⟨R, hR⟩ ↦
-    ⟨pointCoeffMap L φ R, by rw [pointCoeffBaseChange_pointCoeffMap, hR]⟩⟩
-  obtain ⟨S, rfl⟩ := pointCoeffMap_surjective L φ R
-  rw [pointCoeffBaseChange_pointCoeffMap] at hR
-  have hker : P - A.pointCoeffBaseChange τ S ∈
-      (pointCoeffMap M φ : A.PointCoeff M →+ B.PointCoeff M).ker := by
-    rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, map_sub, hR, sub_self]
-  obtain ⟨T, hT⟩ := (kerCoeffBaseChange_bijective_of_etale τ).2 ⟨_, hker⟩
-  have hT' : A.pointCoeffBaseChange τ (T : A.PointCoeff L) = P - A.pointCoeffBaseChange τ S := by
-    rw [← coe_kerCoeffBaseChange, hT]
-  exact ⟨T + S, by rw [map_add, hT', sub_add_cancel]⟩
-
-/-- **Points over a separable extension come from the separable closure.** Let `F` be a separable
-extension of `L`. The image in `A(Mˢ)` of a point of `A` over `F`, along an embedding of `F` in `Mˢ`
-over `L`, comes from `Lˢ`. -/
-theorem pointCoeffEquiv_map_mem_range_pointCoeffBaseChange {F : Type u} [Field F] [Algebra K F]
-    [Algebra L F] [IsScalarTower K L F] [Algebra.IsSeparable L F] (j : F →ₐ[L] SeparableClosure M)
-    (R : A.Points F) :
-    A.pointCoeffEquiv M (Points.map (j.restrictScalars K) R) ∈
-      (A.pointCoeffBaseChange τ).range := by
-  -- the image of `j` lies in that of `τ`, so `j` factors through `τ`
-  have hj (x : F) : j x ∈ τ.range :=
-    (AlgHom.mem_range τ).2 <| AlgHom.mem_fieldRange.1 <| τ.separableClosure_le_fieldRange <|
-      mem_separableClosure_iff.2 <|
-        (Algebra.IsSeparable.isSeparable L x).map j j.toRingHom.injective
-  let i : F →ₐ[L] SeparableClosure L :=
-    (AlgEquiv.ofInjectiveField τ).symm.toAlgHom.comp (j.codRestrict τ.range hj)
-  have hi (x : F) : τ (i x) = j x :=
-    congrArg Subtype.val ((AlgEquiv.ofInjectiveField τ).apply_symm_apply ⟨j x, hj x⟩)
-  refine ⟨A.pointCoeffEquiv L (Points.map (i.restrictScalars K) R), ?_⟩
-  rw [pointCoeffBaseChange_pointCoeffEquiv, Points.map_map]
-  exact congrArg _ (Points.map_congr hi R)
-
-end Range
-
-/-! ### Approximation over a complete field -/
 
 variable {M : Type u} [NontriviallyNormedField M] [CompleteSpace M] [Algebra K M]
 
@@ -191,8 +140,8 @@ theorem exists_sub_basePointCoeff_mem_range (hK : DenseRange (algebraMap K M)) {
   rw [key]
   exact add_mem hnm hR
 
-/-- **A class over `M` is represented by a cocycle with values in `A(Kˢ)`.** The class is killed by
-some `n ≠ 0`, so it comes from the `n`-torsion of `A(Mˢ)`, which comes from `Kˢ`. -/
+/-- **Every class of `H¹(M, A(Mˢ))` is represented by a cocycle with values in the points that come
+from `Kˢ` along `τ`.** -/
 private theorem exists_cocycle_mem_range {M : Type u} [Field M] [Algebra K M]
     (τ : SeparableClosure K →ₐ[K] SeparableClosure M)
     (y : H1 (AbsoluteGaloisGroup M) (A.PointCoeff M)) :
@@ -200,21 +149,25 @@ private theorem exists_cocycle_mem_range {M : Type u} [Field M] [Algebra K M]
       (c : H1 (AbsoluteGaloisGroup M) (A.PointCoeff M)) = y ∧
         ∀ g, (c : AbsoluteGaloisGroup M → A.PointCoeff M) g ∈
           (A.pointCoeffBaseChange τ).range := by
+  -- the class is killed by some `n ≠ 0`, so it comes from the `n`-torsion of `A(Mˢ)`
   obtain ⟨n, hn, hy⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 (A.isAddTorsion_H1_pointCoeff M y)
   have : Etale (Hom.toSchemeHom (mulBy A n)) :=
     A.etale_mulBy_of_intCast_ne_zero (by exact_mod_cast hn.ne')
   obtain ⟨z, rfl⟩ := (explicitCoeff1_pointCoeffMap_eq_zero_iff (x := y) (mulBy A n)).1 <| by
     rw [explicitCoeff1_pointCoeffMap_mulBy, natCast_zsmul, hy]
   obtain ⟨c, rfl⟩ := QuotientAddGroup.mk_surjective z
-  refine ⟨_, (explicitCoeff1_mk _ _ _ _ c).symm, fun g ↦ ?_⟩
+  let i := (pointCoeffMap M (mulBy A n)).kerSubtype
+  let d := cocyclesMap1 _ _ _ _ (ContinuousMonoidHom.id _)
+    (i : KerCoeff M (mulBy A n) →+ A.PointCoeff M) continuous_of_discreteTopology
+    (fun h P ↦ map_smul i h P) c
+  refine ⟨d, (explicitCoeff1_mk _ _ i continuous_of_discreteTopology c).symm, fun g ↦ ?_⟩
+  have hd : (d : AbsoluteGaloisGroup M → A.PointCoeff M) g =
+      ((c : AbsoluteGaloisGroup M → KerCoeff M (mulBy A n)) g : A.PointCoeff M) :=
+    (cocyclesMap1_apply ..).trans (DistribMulActionHom.kerSubtype_apply _ _)
+  -- the `n`-torsion of `A(Mˢ)` comes from `Kˢ`
   obtain ⟨T, hT⟩ := (kerCoeffBaseChange_bijective_of_etale τ).2
     ((c : AbsoluteGaloisGroup M → KerCoeff M (mulBy A n)) g)
-  exact ⟨T, (coe_kerCoeffBaseChange τ T).symm.trans <| (congrArg Subtype.val hT).trans <|
-    ((pointCoeffMap M (mulBy A n)).kerSubtype_apply _).symm.trans
-      (cocyclesMap1_apply _ _ _ _ (ContinuousMonoidHom.id _)
-        ((pointCoeffMap M (mulBy A n)).kerSubtype : KerCoeff M (mulBy A n) →+ A.PointCoeff M)
-        continuous_of_discreteTopology
-        (fun h P ↦ map_smul (pointCoeffMap M (mulBy A n)).kerSubtype h P) c g).symm⟩
+  exact ⟨T, by rw [hd, ← hT, coe_kerCoeffBaseChange]⟩
 
 variable (A) in
 /-- **The local cohomology of `A` can be computed with the coefficients `A(Kˢ)`.** Let `K` be dense

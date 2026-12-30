@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
+import TauCeti.AlgebraicGeometry.AbelianVariety.Kummer
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 
 /-!
@@ -29,6 +31,8 @@ characteristic zero, it has `deg φ` elements.
   some `[n]` with `n ≠ 0`.
 * `AbelianVariety.kerCoeffBaseChange_bijective_of_etale`: for `φ` étale, `A(Lˢ)[φ] → A(Mˢ)[φ]` is
   bijective for every extension `M` of `L`.
+* `AbelianVariety.pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_etale`: for `φ` étale, a point
+  of `A(Mˢ)` comes from `Lˢ` exactly when its image under `φ` does.
 
 ## References
 
@@ -89,15 +93,37 @@ theorem finite_kerCoeff_of_comp_eq_mulBy {ψ : B ⟶ A} {n : ℤ} (hn : n ≠ 0)
 
 variable {L} in
 /-- **The kernel of an étale homomorphism on points does not grow under extension of separably
-closed fields**: `A(Lˢ)[φ] → A(Mˢ)[φ]` is bijective, since it is injective and both groups have
-`deg φ` elements. -/
+closed fields**: for `φ` étale and any extension `M` of `L`, the map `A(Lˢ)[φ] → A(Mˢ)[φ]` is
+bijective. -/
 theorem kerCoeffBaseChange_bijective_of_etale [Etale (Hom.toSchemeHom φ)]
     {M : Type u} [Field M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
     (τ : SeparableClosure L →ₐ[L] SeparableClosure M) :
     Function.Bijective (kerCoeffBaseChange φ τ) := by
   have hφ := isIsogeny_of_etale φ
+  -- the map is injective, and both groups have `deg φ` elements
   have := hφ.finite_kerCoeff M
   exact (Nat.bijective_iff_injective_and_card _).2 ⟨kerCoeffBaseChange_injective τ, by
     rw [hφ.natCard_kerCoeff_eq_deg L, hφ.natCard_kerCoeff_eq_deg M]⟩
+
+variable {L} in
+/-- **Étale homomorphisms detect the points that come from `Lˢ`.** For `φ` étale, a point `P` of
+`A(Mˢ)` comes from `Lˢ` along `τ` if and only if `φ(P)` does. -/
+theorem pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_etale
+    [Etale (Hom.toSchemeHom φ)] {M : Type u} [Field M] [Algebra K M] [Algebra L M]
+    [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M) {P : A.PointCoeff M} :
+    pointCoeffMap M φ P ∈ (B.pointCoeffBaseChange τ).range ↔
+      P ∈ (A.pointCoeffBaseChange τ).range := by
+  refine ⟨fun ⟨R, hR⟩ ↦ ?_, fun ⟨R, hR⟩ ↦
+    ⟨pointCoeffMap L φ R, by rw [pointCoeffBaseChange_pointCoeffMap, hR]⟩⟩
+  -- `φ` is surjective on points over `Lˢ`, and its kernel on `A(Mˢ)` comes from `Lˢ`
+  obtain ⟨S, rfl⟩ := pointCoeffMap_surjective L φ R
+  rw [pointCoeffBaseChange_pointCoeffMap] at hR
+  have hker : P - A.pointCoeffBaseChange τ S ∈
+      (pointCoeffMap M φ : A.PointCoeff M →+ B.PointCoeff M).ker := by
+    rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, map_sub, hR, sub_self]
+  obtain ⟨T, hT⟩ := (kerCoeffBaseChange_bijective_of_etale τ).2 ⟨_, hker⟩
+  have hT' : A.pointCoeffBaseChange τ (T : A.PointCoeff L) = P - A.pointCoeffBaseChange τ S := by
+    rw [← coe_kerCoeffBaseChange, hT]
+  exact ⟨T + S, by rw [map_add, hT', sub_add_cancel]⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
