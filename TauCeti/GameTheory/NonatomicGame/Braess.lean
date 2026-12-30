@@ -34,6 +34,9 @@ the equilibrium of the open network attains the factor `4/3` of
   not consulted.
 * T. Roughgarden, *Selfish Routing* (2002), and T. Roughgarden and É. Tardos, *How Bad Is Selfish
   Routing?* (2002), for the affine bound.
+* The sequence of lemmas computing each network from its route flows, and the proofs of the
+  feasibility characterizations, follow `TauCeti.GameTheory.NonatomicGame.Pigou`, which treats
+  Pigou's network.
 -/
 
 public section
