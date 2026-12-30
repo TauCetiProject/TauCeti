@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
@@ -35,6 +36,9 @@ found on geometric points to an actual flag by subcomodules.
 
 * `TauCeti.Comodule.toMatrix_endOfPoint`: the matrix of a point action is the evaluated
   coefficient matrix.
+* `TauCeti.Comodule.toMatrix_basePointsRepresentation` and
+  `TauCeti.Comodule.trace_basePointsRepresentation_mul`: the matrix of the action of a base-valued
+  point, and the trace pairing of two such actions.
 * `TauCeti.Comodule.piScalarRight_comp_endOfPoint`: on the column space, a point acts by
   multiplication with the evaluated coefficient matrix.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_of_isUpperUnitriangular`: a point carrying a
@@ -106,6 +110,35 @@ theorem piScalarRight_comp_endOfPoint [Comodule R C (i → R)] (g : C →ₐ[R] 
     TensorProduct.piScalarRightHom_tmul, Pi.single_apply]
 
 end Matrix
+
+section BasePoints
+
+variable {R : Type u} {H : Type v} {M : Type w} {ι : Type*} [CommSemiring R] [Semiring H]
+  [HopfAlgebra R H] [AddCommMonoid M] [Module R M] [Comodule R H M] [Fintype ι]
+  (b : Basis ι R M)
+
+/-- The matrix of the action of a base-valued point is the value of the coefficient matrix at that
+point. -/
+@[simp]
+theorem toMatrix_basePointsRepresentation [DecidableEq ι] (g : WithConv (H →ₐ[R] R)) :
+    LinearMap.toMatrix b b (basePointsRepresentation (H := H) M g) =
+      (coefficientMatrix (C := H) b).map g.ofConv := by
+  ext i j
+  rw [LinearMap.toMatrix_apply, Matrix.map_apply, coefficientMatrix_apply, apply_matrixCoefficient,
+    Basis.coord_apply]
+
+/-- The trace pairing of the actions of two base-valued points, in terms of the coefficient
+matrix. -/
+theorem trace_basePointsRepresentation_mul (g h : WithConv (H →ₐ[R] R)) :
+    LinearMap.trace R M (basePointsRepresentation (H := H) M g *
+        basePointsRepresentation (H := H) M h) =
+      ((coefficientMatrix (C := H) b).map g.ofConv *
+        (coefficientMatrix (C := H) b).map h.ofConv).trace := by
+  classical
+  rw [LinearMap.trace_eq_matrix_trace R b, LinearMap.toMatrix_mul,
+    toMatrix_basePointsRepresentation, toMatrix_basePointsRepresentation]
+
+end BasePoints
 
 section Unitriangular
 

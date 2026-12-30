@@ -110,6 +110,15 @@ private theorem exists_smul_pow_mem_factorIdeal [IsDomain A] (L : Type*) [Field 
           ((isUnit_iff.mp hu).2 _ hp.2).eq_zero, mul_zero]
   exact ⟨a, ha, n, Ideal.Quotient.eq_zero_iff_mem.mp (by rwa [← map_pow, ← map_smul] at hn)⟩
 
+/-- A nonzero nonunit whose exponents lie in `D` has a nonzero coefficient at a nonzero exponent. -/
+private theorem exists_ne_zero_coeff_ne_zero {k : Type*} [Field k] {P : MvPolynomial σ k}
+    (hP : P.support ⊆ D) (h0 : P ≠ 0) (hu : ¬ IsUnit P) :
+    ∃ d : D, d.val ≠ 0 ∧ P.coeff d.val ≠ 0 := by
+  rw [isUnit_iff_totalDegree_eq_zero h0, totalDegree_eq_zero_iff] at hu
+  push Not at hu
+  obtain ⟨d, hd, i, hi⟩ := hu
+  exact ⟨⟨d, hP hd⟩, fun h ↦ hi (DFunLike.congr_fun h i), mem_support_iff.mp hd⟩
+
 /-- A nontrivial factorization of `F` over a field `k` is a point of the factorization equations at
 which some product of nonconstant coefficients of the two factors is nonzero. -/
 private theorem exists_apply_ne_zero_of_eq_mul {k : Type*} [Field k] [Algebra A k]
@@ -133,17 +142,13 @@ private theorem exists_apply_ne_zero_of_eq_mul {k : Type*} [Field k] [Algebra A 
     rw [Finset.sum_coe_sort D fun d ↦ monomial d (P.coeff d),
       ← Finset.sum_subset hP fun m _ hm ↦ by rw [notMem_support_iff.mp hm, map_zero]]
     exact P.support_sum_monomial_coeff
-  rw [isUnit_iff_totalDegree_eq_zero hG0, totalDegree_eq_zero_iff] at hG
-  rw [isUnit_iff_totalDegree_eq_zero hH0, totalDegree_eq_zero_iff] at hH
-  push Not at hG hH
-  obtain ⟨d, hGd, i, hi⟩ := hG
-  obtain ⟨e, hHe, j, hj⟩ := hH
-  refine ⟨(⟨d, hGD hGd⟩, ⟨e, hHD hHe⟩),
-    ⟨fun h ↦ hi (DFunLike.congr_fun h i), fun h ↦ hj (DFunLike.congr_fun h j)⟩,
+  obtain ⟨d, hd, hGd⟩ := exists_ne_zero_coeff_ne_zero D hGD hG0 hG
+  obtain ⟨e, he, hHe⟩ := exists_ne_zero_coeff_ne_zero D hHD hH0 hH
+  refine ⟨(d, e), ⟨hd, he⟩,
     aeval (Sum.elim (fun d ↦ G.coeff d.val) (fun d ↦ H.coeff d.val)),
     (factorIdeal_le_ker_iff D F _).mpr ?_, ?_⟩
   · simp only [aeval_X, Sum.elim_inl, Sum.elim_inr, hsum hGD, hsum hHD, hGH]
-  · simpa using ⟨mem_support_iff.mp hGd, mem_support_iff.mp hHe⟩
+  · simpa using ⟨hGd, hHe⟩
 
 end Factor
 
@@ -160,13 +165,13 @@ theorem exists_ne_zero_forall_irreducible_map {A : Type*} (L : Type*) [CommRing 
   -- The exponents bounded by the partial degrees of `F` are finitely many, as `F` involves only
   -- finitely many variables.
   let D : Finset (σ →₀ ℕ) := Finset.Iic (Multiset.toFinsupp F.degrees)
+  have hD (m : σ →₀ ℕ) (hm : ∀ i, m i ≤ degreeOf i F) : m ∈ D := Finset.mem_Iic.mpr fun i ↦ by
+    rw [Multiset.toFinsupp_apply, ← degreeOf_def]
+    exact hm i
   choose! a ha n hn using exists_smul_pow_mem_factorIdeal D L hF
-  have hnu := hF.not_isUnit
-  rw [isUnit_iff_totalDegree_eq_zero hF.ne_zero, totalDegree_eq_zero_iff] at hnu
-  push Not at hnu
-  obtain ⟨d₀, hc, i₀, hi₀⟩ := hnu
-  have hd₀ : d₀ ≠ 0 := fun h ↦ hi₀ (DFunLike.congr_fun h i₀)
-  rw [mem_support_iff, coeff_map] at hc
+  obtain ⟨⟨d₀, _⟩, hd₀, hc⟩ := exists_ne_zero_coeff_ne_zero D (fun m hm ↦ hD m fun i ↦
+    degreeOf_le_iff.mp le_rfl m (support_map_subset _ _ hm)) hF.ne_zero hF.not_isUnit
+  rw [coeff_map] at hc
   refine ⟨F.coeff d₀ * ∏ p : D × D with p.1.val ≠ 0 ∧ p.2.val ≠ 0, a p,
     mul_ne_zero (fun h ↦ hc (by rw [h, map_zero]))
       (Finset.prod_ne_zero_iff.mpr fun p hp ↦ ha p (Finset.mem_filter.mp hp).2), ?_⟩
@@ -176,9 +181,6 @@ theorem exists_ne_zero_forall_irreducible_map {A : Type*} (L : Type*) [CommRing 
   rw [← coeff_map] at hk₀
   refine ⟨fun hu ↦ hk₀ ((isUnit_iff.mp hu).2 _ hd₀).eq_zero, fun G H hGH ↦ ?_⟩
   by_contra! hu
-  have hD (m : σ →₀ ℕ) (hm : ∀ i, m i ≤ degreeOf i F) : m ∈ D := Finset.mem_Iic.mpr fun i ↦ by
-    rw [Multiset.toFinsupp_apply, ← degreeOf_def]
-    exact hm i
   obtain ⟨p, hp, φ, hφ, hne⟩ :=
     exists_apply_ne_zero_of_eq_mul D hD (fun h ↦ hk₀ (by simp [h])) hGH hu.1 hu.2
   have hap := Finset.prod_ne_zero_iff.mp hk₁ p (by simp [hp])

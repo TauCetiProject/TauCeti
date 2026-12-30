@@ -41,7 +41,8 @@ because its faithful representations are completely reducible.
 * `TauCeti.FaithfulTraceDatum`: a faithful representation together with points at which the trace
   form is nondegenerate.
 * `TauCeti.FaithfulTraceDatum.nonempty_baseChange`: extension of scalars.
-* `TauCeti.FaithfulTraceDatum.exists_fg_nonempty`: descent to a finitely generated subring.
+* `TauCeti.FaithfulTraceDatum.exists_fg_nonempty`: descent to a finitely generated
+  subalgebra over the base.
 * `TauCeti.FaithfulTraceDatum.unipotentRadicalDefiningIdeal_eq_augmentation`: a reduced group over
   an algebraically closed field with a faithful trace datum has trivial unipotent radical.
 * `TauCeti.FaithfulTraceDatum.nonempty_of_reductive`: reductive groups over algebraically closed
@@ -65,8 +66,8 @@ and the Gram matrix of the traces of products of two of these values is invertib
 
 All conditions are identities between finitely many elements, so a faithful trace datum can be
 extended along ring homomorphisms (`FaithfulTraceDatum.nonempty_baseChange`). For a flat Hopf
-algebra of finite type, the existence of a faithful trace datum descends to a finitely generated
-subring (`FaithfulTraceDatum.exists_fg_nonempty`). -/
+algebra of finite type over `A`, the existence of a faithful trace datum over an `A`-algebra `L`
+descends to a finitely generated `A`-subalgebra of `L` (`FaithfulTraceDatum.exists_fg_nonempty`). -/
 structure FaithfulTraceDatum (R H : Type u) [CommRing R] [CommRing H] [HopfAlgebra R H] where
   /-- The dimension of the representation. -/
   n : ℕ
@@ -235,7 +236,7 @@ private theorem nonempty_of_rTensor_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
 
 end Subalgebra
 
-/-- **Faithful trace data descend to finitely generated subrings.** Let `H` be a flat Hopf algebra
+/-- **Faithful trace data descend to finitely generated subalgebras.** Let `H` be a flat Hopf algebra
 of finite type over `A`, and let `L` be an `A`-algebra. If `L ⊗[A] H` has a faithful trace datum,
 then so does `A' ⊗[A] H` for some finitely generated `A`-subalgebra `A'` of `L`. -/
 theorem exists_fg_nonempty {A L H : Type u} [CommRing A] [CommRing L]

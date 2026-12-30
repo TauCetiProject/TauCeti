@@ -73,8 +73,10 @@ upper triangular, so it pairs to zero with the whole span.
   characteristic zero, a finite-dimensional representation is semisimple exactly when its trace
   pairing is nondegenerate on its span.**
 * `Representation.isSemisimpleRepresentation_of_det_trace_mul_ne_zero` and
-  `Representation.det_trace_mul_ne_zero`: the same two implications in terms of the determinant of
-  the Gram matrix of finitely many operators spanning the span of the `ρ g`.
+  `Representation.det_trace_mul_ne_zero`: a representation is semisimple if finitely many operators
+  with the same span as the `ρ g` have an invertible Gram matrix; conversely, in characteristic
+  zero, the Gram matrix of a basis of that span is invertible for a finite-dimensional semisimple
+  representation.
 * `Matrix.isSemisimpleRepresentation_of_span_range_eq_top`: a matrix representation whose image
   spans the matrix algebra is semisimple, in any characteristic.
 * `MonoidHom.commute_of_isUpperTriangular`: a representation by upper triangular matrices with

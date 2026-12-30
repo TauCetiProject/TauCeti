@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
 import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -30,7 +30,6 @@ is also necessary.
 
 ## Main results
 
-* `TauCeti.Comodule.toMatrix_basePointsRepresentation`: the matrix of the action of a point.
 * `TauCeti.Comodule.isCompletelyReducible_of_det_trace_ne_zero`: the trace criterion.
 * `TauCeti.Comodule.IsCompletelyReducible.exists_det_trace_ne_zero`: its converse in characteristic
   zero.
@@ -44,35 +43,6 @@ open scoped TensorProduct
 namespace TauCeti.Comodule
 
 universe u v w
-
-section Matrix
-
-variable {R : Type u} {H : Type v} {M : Type w} {ι : Type*} [CommSemiring R] [Semiring H]
-  [HopfAlgebra R H] [AddCommMonoid M] [Module R M] [Comodule R H M] [Fintype ι]
-  (b : Basis ι R M)
-
-/-- The matrix of the action of a base-valued point is the value of the coefficient matrix at that
-point. -/
-@[simp]
-theorem toMatrix_basePointsRepresentation [DecidableEq ι] (g : WithConv (H →ₐ[R] R)) :
-    LinearMap.toMatrix b b (basePointsRepresentation (H := H) M g) =
-      (coefficientMatrix (C := H) b).map g.ofConv := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, Matrix.map_apply, coefficientMatrix_apply, apply_matrixCoefficient,
-    Basis.coord_apply]
-
-/-- The trace pairing of the actions of two base-valued points, in terms of the coefficient
-matrix. -/
-theorem trace_basePointsRepresentation_mul (g h : WithConv (H →ₐ[R] R)) :
-    LinearMap.trace R M (basePointsRepresentation (H := H) M g *
-        basePointsRepresentation (H := H) M h) =
-      ((coefficientMatrix (C := H) b).map g.ofConv *
-        (coefficientMatrix (C := H) b).map h.ofConv).trace := by
-  classical
-  rw [LinearMap.trace_eq_matrix_trace R b, LinearMap.toMatrix_mul,
-    toMatrix_basePointsRepresentation, toMatrix_basePointsRepresentation]
-
-end Matrix
 
 variable {k : Type u} {H : Type v} {M : Type w} {ι : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
   [AddCommGroup M] [Module k M] [Comodule k H M]

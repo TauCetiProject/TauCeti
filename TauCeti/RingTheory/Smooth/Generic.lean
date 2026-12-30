@@ -43,8 +43,9 @@ every `R`-algebra `B` in which `r` is a unit.
   a domain with perfect fraction field.
 * `TauCeti.exists_ne_zero_smooth_int_localizationAway`: the case of finitely generated domains of
   characteristic zero over `ℤ`.
-* `TauCeti.mem_smoothLocus_of_disjoint_algebraMapSubmonoid`: an algebra whose generic fibre is
-  formally smooth is smooth at the points of that fibre.
+* `TauCeti.mem_smoothLocus_of_disjoint_algebraMapSubmonoid`: an algebra whose base change to a
+  localization of the base, for instance its generic fibre, is formally smooth is smooth at the
+  points of that base change.
 * `TauCeti.exists_ne_zero_smooth_localizationAway_algebraMap`: a finite-type algebra over a domain
   with smooth generic fibre, not necessarily a domain itself, is smooth over a nonempty principal
   open subset of the base.
@@ -120,26 +121,27 @@ theorem exists_ne_zero_smooth_int_localizationAway (A : Type*) [CommRing A] [IsD
 open TensorProduct
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
-/-- If the generic fibre `K ⊗[R] A` of an algebra `A` over `R` is formally smooth over the fraction
-ring `K` of `R`, then `A` is smooth over `R` at every prime ideal that contains no image of a
-nonzerodivisor of `R`, that is, at the points of the generic fibre. -/
-theorem mem_smoothLocus_of_disjoint_algebraMapSubmonoid {R A : Type*} (K : Type*) [CommRing R]
-    [CommRing K] [Algebra R K] [IsFractionRing R K] [CommRing A] [Algebra R A]
-    [FormallySmooth K (K ⊗[R] A)] (p : PrimeSpectrum A)
-    (hp : Disjoint (algebraMapSubmonoid A (nonZeroDivisors R) : Set A) p.asIdeal) :
+/-- Let `K` be the localization of `R` at a submonoid `M`. If the base change `K ⊗[R] A` of an
+`R`-algebra `A` is formally smooth over `K`, then `A` is smooth over `R` at every prime ideal that
+contains no image of an element of `M`, that is, at the points of `Spec (K ⊗[R] A)`. For the
+nonzerodivisors `M` of `R` these are the points of the generic fibre. -/
+theorem mem_smoothLocus_of_disjoint_algebraMapSubmonoid {R A : Type*} [CommRing R]
+    (M : Submonoid R) (K : Type*) [CommRing K] [Algebra R K] [IsLocalization M K] [CommRing A]
+    [Algebra R A] [FormallySmooth K (K ⊗[R] A)] (p : PrimeSpectrum A)
+    (hp : Disjoint (algebraMapSubmonoid A M : Set A) p.asIdeal) :
     p ∈ smoothLocus R A := by
   let T := K ⊗[R] A
   obtain ⟨q, rfl⟩ : p ∈ Set.range (PrimeSpectrum.comap (algebraMap A T)) := by
-    rw [PrimeSpectrum.localization_comap_range T (algebraMapSubmonoid A (nonZeroDivisors R))]
+    rw [PrimeSpectrum.localization_comap_range T (algebraMapSubmonoid A M)]
     exact hp
   let Tq := Localization.AtPrime q.asIdeal
-  have : FormallySmooth R K := .of_isLocalization (nonZeroDivisors R)
+  have : FormallySmooth R K := .of_isLocalization M
   have : FormallySmooth T Tq := .of_isLocalization q.asIdeal.primeCompl
   have : FormallySmooth R T := .comp R K T
   have : FormallySmooth R Tq := .comp R T Tq
   have : IsLocalization.AtPrime Tq (PrimeSpectrum.comap (algebraMap A T) q).asIdeal :=
     IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
-      (algebraMapSubmonoid A (nonZeroDivisors R)) _ q.asIdeal
+      (algebraMapSubmonoid A M) _ q.asIdeal
   exact .of_equiv ((IsLocalization.algEquiv
     (PrimeSpectrum.comap (algebraMap A T) q).asIdeal.primeCompl Tq
       (Localization.AtPrime _)).restrictScalars R)
@@ -164,7 +166,8 @@ theorem exists_ne_zero_smooth_localizationAway_algebraMap (R A K : Type*) [CommR
       exact (PrimeSpectrum.mem_zeroLocus _ _).mpr hIp
     refine hns ?_
     rw [← smoothLocus_comap_of_isLocalization (algebraMap R A r)]
-    refine mem_smoothLocus_of_disjoint_algebraMapSubmonoid K _ (Set.disjoint_left.mpr ?_)
+    refine mem_smoothLocus_of_disjoint_algebraMapSubmonoid (nonZeroDivisors R) K _
+      (Set.disjoint_left.mpr ?_)
     rintro _ ⟨s, hs, rfl⟩ hsp
     refine Set.disjoint_left.mp hdisj ?_ ⟨s, hs, rfl⟩
     simpa [← IsScalarTower.algebraMap_apply] using hsp

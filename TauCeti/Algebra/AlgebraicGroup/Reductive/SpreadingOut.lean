@@ -10,8 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.TraceDatum
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import TauCeti.RingTheory.Smooth.Generic
 import TauCeti.RingTheory.Smooth.GeometricallyIntegral
@@ -37,8 +37,8 @@ shows that the unipotent radical is trivial.
 
 ## Main results
 
-* `TauCeti.reductiveCommHopfAlgProperty.of_faithfulTraceDatum`: a smooth connected group over an
-  algebraically closed field with a faithful trace datum is reductive.
+* `TauCeti.reductiveCommHopfAlgProperty.of_faithfulTraceDatum`: a smooth connected group over a
+  field with a faithful trace datum is reductive.
 * `TauCeti.exists_ne_zero_forall_reductive_baseChange`: reductivity spreads out from the generic
   fibre.
 
@@ -57,21 +57,27 @@ namespace TauCeti
 
 universe u
 
-/-- A smooth connected affine group over an algebraically closed field, of any characteristic, is
-reductive as soon as it carries a faithful trace datum. -/
-theorem reductiveCommHopfAlgProperty.of_faithfulTraceDatum {k : Type u} [Field k] [IsAlgClosed k]
+/-- A smooth connected affine group over a field, of any characteristic, is reductive as soon as it
+carries a faithful trace datum. -/
+theorem reductiveCommHopfAlgProperty.of_faithfulTraceDatum {k : Type u} [Field k]
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
     (D : FaithfulTraceDatum k H) : reductiveCommHopfAlgProperty k H := by
-  have : IsReduced H := isReduced_of_smooth k H
-  exact (reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation k H).mpr
-    ⟨inferInstance, geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k H.obj,
-      D.unipotentRadicalDefiningIdeal_eq_augmentation⟩
+  -- The datum extends to the geometric fibre, whose coordinate algebra is `AlgebraicClosure k ⊗ H`
+  -- by definition.
+  obtain ⟨D'⟩ := D.nonempty_baseChange (AlgebraicClosure k)
+  have : IsReduced (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H) :=
+    isReduced_of_smooth (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] H)
+  exact (reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_baseChange_eq_augmentation
+    k H).mpr ⟨inferInstance, geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k H.obj,
+      D'.unipotentRadicalDefiningIdeal_eq_augmentation⟩
 
 section
 
 variable {A : Type u} [CommRing A] [IsDomain A]
 
--- Instance search does not find this directly on an iterated tensor product.
+-- In the proofs below, `FiniteTypeCommHopfAlgCat.baseChange (K := R) H` is by definition the
+-- coordinate algebra `R ⊗[A] H`, and properties are moved between the two forms by type ascription.
+-- Instance search does not find the following directly on an iterated tensor product.
 private theorem connectedSpace_primeSpectrum (B : Type*) [CommRing B] [IsDomain B] :
     ConnectedSpace (PrimeSpectrum B) :=
   inferInstance

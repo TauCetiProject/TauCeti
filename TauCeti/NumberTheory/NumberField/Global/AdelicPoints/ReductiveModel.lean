@@ -9,8 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Reductive
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Over
+import TauCeti.Algebra.AlgebraicGroup.PseudoReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.SpreadingOut
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
 
@@ -32,8 +32,6 @@ given closed fibre.
 
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive`: reductive integral models, with the fibrewise
   characterization `SIntegerModel.isReductive_iff`.
-* `TauCeti.IntegralModel.SIntegerModel.finiteTypeGenericFiberIso`: the generic fibre of a model, as
-  an isomorphism of Hopf algebras of finite type.
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive.genericFiber`: the generic fibre of a reductive
   model is reductive.
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive.enlarge`: reductive models stay reductive when
@@ -64,39 +62,6 @@ universe u
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K]
   [IsFractionRing R K] {H : Type u} [CommRing H] [HopfAlgebra K H] {S : Set (HeightOneSpectrum R)}
 
-/-- The coordinate Hopf algebra of an integral model, as a Hopf algebra of finite type over the
-`S`-integers. -/
-def finiteTypeCoord (M : SIntegerModel R K H S) :
-    FiniteTypeCommHopfAlgCat.{u, u} (S.integer K) :=
-  ⟨M.coord, have := M.finitePresentation
-    inferInstanceAs (Algebra.FiniteType (S.integer K) M.coord)⟩
-
-@[simp]
-theorem finiteTypeCoord_obj (M : SIntegerModel R K H S) : M.finiteTypeCoord.obj = M.coord :=
-  (rfl)
-
-/-- The coordinate Hopf algebra of finite type of the enlargement of a model is the base change. -/
-theorem finiteTypeCoord_enlarge (M : SIntegerModel R K H S) (S' : Set (HeightOneSpectrum R))
-    [Algebra (S.integer K) (S'.integer K)] [IsScalarTower (S.integer K) (S'.integer K) K] :
-    (M.enlarge S').finiteTypeCoord =
-      FiniteTypeCommHopfAlgCat.baseChange (K := S'.integer K) M.finiteTypeCoord :=
-  (rfl)
-
-/-- The generic fibre of an integral model, as an isomorphism of Hopf algebras of finite type. -/
-noncomputable def finiteTypeGenericFiberIso [Algebra.FiniteType K H] (M : SIntegerModel R K H S) :
-    FiniteTypeCommHopfAlgCat.baseChange (K := K) M.finiteTypeCoord ≅
-      FiniteTypeCommHopfAlgCat.of K H :=
-  FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso M.finiteTypeCoord_obj
-    (B' := _root_.CommHopfAlgCat.of K H) rfl (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv)
-
-/-- The isomorphism `finiteTypeGenericFiberIso` is the identification `genericFiberEquiv` of the
-generic fibre of the model, up to the equality `finiteTypeCoord_obj` of coordinate algebras. -/
-theorem finiteTypeGenericFiberIso_hom_hom [Algebra.FiniteType K H] (M : SIntegerModel R K H S) :
-    M.finiteTypeGenericFiberIso.hom.hom =
-      eqToHom (congrArg (CommHopfAlgCat.baseChange (K := K)) M.finiteTypeCoord_obj) ≫
-        (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv).hom := by
-  simp [finiteTypeGenericFiberIso]
-
 /-- An integral model is reductive when it is a reductive group scheme over the `S`-integers, that
 is smooth with connected reductive geometric fibres. -/
 def IsReductive (M : SIntegerModel R K H S) : Prop :=
@@ -114,8 +79,9 @@ theorem isReductive_iff (M : SIntegerModel R K H S) :
     M.IsReductive ↔ Algebra.Smooth (S.integer K) M.coord ∧
       ∀ (k : Type u) [Field k] [Algebra (S.integer K) k],
         reductiveCommHopfAlgProperty k
-          (FiniteTypeCommHopfAlgCat.baseChange (K := k) M.finiteTypeCoord) :=
-  ⟨fun h ↦ ⟨h.smooth, fun k _ _ ↦ h.fiber k⟩, fun h ↦
+          (FiniteTypeCommHopfAlgCat.baseChange (K := k) M.finiteTypeCoord) := by
+  rw [isReductive_def, ← M.finiteTypeCoord_obj]
+  exact ⟨fun h ↦ ⟨h.smooth, fun k _ _ ↦ h.fiber k⟩, fun h ↦
     (reductiveCommHopfAlgPropertyOver_iff _ _).mpr ⟨h.1, fun k _ _ _ ↦ h.2 k⟩⟩
 
 /-- **The generic fibre of a reductive model is reductive.** -/
@@ -146,7 +112,9 @@ theorem exists_finset_forall_isReductive_enlarge [CharZero K] [Algebra.FiniteTyp
     ((reductiveCommHopfAlgProperty K).prop_of_iso M.finiteTypeGenericFiberIso.symm hH)
   -- It suffices that the inverse of `a` is an `S'`-integer.
   obtain ⟨T, hT⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(a : K)⁻¹}
-  refine ⟨T, fun S' hS' _ _ ↦ h (S'.integer K) ?_⟩
+  refine ⟨T, fun S' hS' _ _ ↦ (isReductive_def _).mpr ?_⟩
+  rw [M.finiteTypeCoord_enlarge]
+  refine h (S'.integer K) ?_
   refine .of_mul_eq_one ⟨(a : K)⁻¹, hT S' hS' (by simp)⟩ (Subtype.ext ?_)
   have hcoe : (algebraMap (S.integer K) (S'.integer K) a : K) = a :=
     (IsScalarTower.algebraMap_apply (S.integer K) (S'.integer K) K a).symm
@@ -174,13 +142,15 @@ theorem exists_finset_forall_exists_isReductive [CharZero K] [Algebra.FiniteType
 -/
 theorem isReductive_generalLinear (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K] (n : ℕ)
     (S : Set (HeightOneSpectrum R)) : (generalLinear K n S).IsReductive :=
-  (reductiveCommHopfAlgPropertyOver (S.integer K)).prop_of_iso
-    (ObjectProperty.isoMk _ (eqToIso (GeneralLinear.finiteTypeCoordinateHopfAlgebra_obj _ n)))
+  (isReductive_def _).mpr <| (reductiveCommHopfAlgPropertyOver (S.integer K)).prop_of_iso
+    (ObjectProperty.isoMk _ (eqToIso ((GeneralLinear.finiteTypeCoordinateHopfAlgebra_obj _ n).trans
+      ((finiteTypeCoord_obj _).trans (generalLinear_coord ..)).symm)))
     (GeneralLinear.reductiveCommHopfAlgPropertyOver_finiteTypeCoordinateHopfAlgebra _ n)
 
 /-- **No integral model of the additive group is reductive**, as its generic fibre is not. -/
 theorem not_isReductive_additiveGroup (M : SIntegerModel R K (SymmetricAlgebra K K) S) :
     ¬ M.IsReductive := fun hM ↦
-  AdditiveGroup.not_reductiveCommHopfAlgProperty_coordinateHopfAlgebra K hM.genericFiber
+  AdditiveGroup.not_pseudoReductiveCommHopfAlgProperty_coordinateHopfAlgebra
+    hM.genericFiber.pseudoReductive
 
 end TauCeti.IntegralModel.SIntegerModel

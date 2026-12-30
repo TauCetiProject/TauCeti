@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Smooth.Locus
 import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.Algebra.MvPolynomial.Map
 import TauCeti.Algebra.TensorProduct.Mul
+import TauCeti.RingTheory.Etale.StandardEtale.BaseChange
 import TauCeti.RingTheory.Etale.StandardEtale.Irreducible
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import TauCeti.RingTheory.FiniteType.MvPolynomial
@@ -104,21 +105,7 @@ private theorem exists_ne_zero_forall_noZeroDivisors_of_presentation {A σ E : T
       hr', Polynomial.map_mul]
     exact dvd_mul_right _ _
 
-/-- If `1 ⊗ f` is regular in the fibre `k ⊗[A] B` and the open subset of the fibre where `f` is
-invertible has no zero divisors, then neither has the fibre. -/
-private theorem noZeroDivisors_tensorProduct_of_isSMulRegular {A B k : Type*} [CommRing A]
-    [CommRing B] [CommRing k] [Algebra A B] [Algebra A k] (f : B)
-    [NoZeroDivisors (k ⊗[A] Localization.Away f)]
-    (hf : IsSMulRegular (k ⊗[A] B) ((1 : k) ⊗ₜ[A] f)) : NoZeroDivisors (k ⊗[A] B) := by
-  have hf' : (1 : k) ⊗ₜ[A] f ∈ nonZeroDivisors (k ⊗[A] B) := by
-    rw [← nonZeroDivisorsLeft_eq_nonZeroDivisors]
-    exact hf.isLeftRegular.mem_nonZeroDivisorsLeft
-  have : NoZeroDivisors (Localization.Away ((1 : k) ⊗ₜ[A] f)) :=
-    (IsLocalization.Away.tensorProductEquivTMulRight A k f
-      (Localization.Away f)).symm.toMulEquiv.noZeroDivisors _
-  exact (IsLocalization.injective (Localization.Away ((1 : k) ⊗ₜ[A] f))
-    (Submonoid.powers_le.mpr hf')).noZeroDivisors _ (map_zero _) (map_mul _)
-
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 private theorem exists_ne_zero_forall_isDomain_tensorProduct_of_isAlgClosed {A B : Type*}
     (L : Type*) [CommRing A] [IsDomain A] [CommRing B] [Algebra A B] [Algebra.Smooth A B] [Field L]
     [IsAlgClosed L] [Algebra A L] [FaithfulSMul A L] [IsDomain (L ⊗[A] B)] :
@@ -128,19 +115,13 @@ private theorem exists_ne_zero_forall_isDomain_tensorProduct_of_isAlgClosed {A B
   have hinj : Function.Injective (Algebra.TensorProduct.includeRight : B →ₐ[A] L ⊗[A] B) :=
     Algebra.TensorProduct.includeRight_injective (FaithfulSMul.algebraMap_injective A L)
   have : IsDomain B := hinj.isDomain
-  have : FaithfulSMul A B := (faithfulSMul_iff_algebraMap_injective A B).mpr <| by
-    refine .of_comp (f := (Algebra.TensorProduct.includeRight : B →ₐ[A] L ⊗[A] B)) ?_
-    have h : ⇑(Algebra.TensorProduct.includeRight : B →ₐ[A] L ⊗[A] B) ∘ algebraMap A B =
-        algebraMap L (L ⊗[A] B) ∘ algebraMap A L := funext fun a ↦ by
-      rw [Function.comp_apply, AlgHom.commutes, Function.comp_apply,
-        ← IsScalarTower.algebraMap_apply]
-    rw [h]
-    exact (algebraMap L (L ⊗[A] B)).injective.comp (FaithfulSMul.algebraMap_injective A L)
+  have : FaithfulSMul A (L ⊗[A] B) := .trans A L _
+  have : FaithfulSMul A B := .tower_bot A B (L ⊗[A] B)
   have : Algebra.IsSmoothAt A (⊥ : Ideal B) :=
     Algebra.smoothLocus_eq_univ.ge (Set.mem_univ (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum B))
   obtain ⟨f, hf, n, _, _, ⟨⟨P⟩⟩⟩ :=
     Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial (R := A) (p := (⊥ : Ideal B))
-  replace hf : f ≠ 0 := hf
+  replace hf : f ≠ 0 := mt Ideal.mem_bot.mpr hf
   -- Inverting `f` commutes with extension of scalars.
   have : IsDomain (Localization.Away ((1 : L) ⊗ₜ[A] f)) :=
     Localization.Away.isDomain (by simpa using hinj.ne hf)
@@ -154,10 +135,16 @@ private theorem exists_ne_zero_forall_isDomain_tensorProduct_of_isAlgClosed {A B
   refine ⟨a₁ * a₂ * a₃, mul_ne_zero (mul_ne_zero ha₁ ha₂) ha₃, fun k _ _ _ hk ↦ ?_⟩
   rw [map_mul, map_mul, mul_ne_zero_iff, mul_ne_zero_iff] at hk
   obtain ⟨⟨hk₁, hk₂⟩, hk₃⟩ := hk
+  -- The fibre embeds in its localization at `1 ⊗ f`, which has no zero divisors.
+  have hreg : (1 : k) ⊗ₜ[A] f ∈ nonZeroDivisors (k ⊗[A] B) := by
+    rw [← nonZeroDivisorsLeft_eq_nonZeroDivisors]
+    exact ((Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective k f).mpr
+      (h₂ k hk₂.isUnit)).isLeftRegular.mem_nonZeroDivisorsLeft
   have := h₁ k hk₁
-  have : NoZeroDivisors (k ⊗[A] B) := noZeroDivisors_tensorProduct_of_isSMulRegular f <|
-    (Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective k f).mpr
-      (h₂ k hk₂.isUnit)
+  have := (IsLocalization.Away.tensorProductEquivTMulRight A k f
+    (Localization.Away f)).symm.toMulEquiv.noZeroDivisors _
+  have : NoZeroDivisors (k ⊗[A] B) := (IsLocalization.injective (Localization.Away
+    ((1 : k) ⊗ₜ[A] f)) (Submonoid.powers_le.mpr hreg)).noZeroDivisors _ (map_zero _) (map_mul _)
   obtain ⟨q, -⟩ := h₃ hk₃
   have : Nontrivial (k ⊗[A] B) :=
     (Algebra.TensorProduct.lift (.id k k) q fun _ _ ↦ .all _ _).toRingHom.domain_nontrivial
