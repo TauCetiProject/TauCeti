@@ -164,10 +164,9 @@ private theorem expUnit_smul_mem_map_toGL (hθ : θ.IsCartanInvolution) {x : Mat
       LinearMap.toMatrix b b f *ᵥ b.equivFun v = b.equivFun (f v) := by
     simpa using LinearMap.toMatrix_mulVec_repr b b f v
   -- `X` is `B_θ`-self-adjoint, so it has an eigenbasis `c`.
-  have hadj : θ.twistedKillingForm.IsSelfAdjoint X := by
-    rw [LinearMap.IsSelfAdjoint, ← Matrix.toLinearMap₂_toMatrix₂ b b θ.twistedKillingForm,
-      hb, isAdjointPair_toLinearMap₂, Matrix.IsAdjointPair, ← conjTranspose_eq_transpose_of_trivial,
-      ← star_eq_conjTranspose, hx.star_eq, Matrix.mul_one, Matrix.one_mul]
+  have hadj : θ.twistedKillingForm.IsSelfAdjoint X :=
+    LinearMap.IsAdjointPair.of_transpose_toMatrix hb <| by
+      simpa [hXx, star_eq_conjTranspose] using hx.star_eq
   obtain ⟨c, a, hc⟩ := Module.End.exists_basis_apply_eq_smul
     (hadj.iSup_eigenspace_eq_top hθ.posDef_twistedKillingForm)
   -- `φ` scales `c i` by `exp (a i)`.
