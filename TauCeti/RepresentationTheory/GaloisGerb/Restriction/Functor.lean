@@ -15,9 +15,10 @@ For a homomorphism over the common quotient inducing the dual of an intertwining
 bands, `Representation.IntertwiningMap.gerbRepRestrictFunctor` restricts representations
 in the opposite direction. Morphisms retain their underlying linear maps even when weights merge.
 
-For composable morphisms, `gerbRepRestrictFunctorCompIso` compares successive restrictions
-with restriction along their composite. For the identity morphism, `gerbRepRestrictFunctorIdIso`
-identifies restriction with the identity functor. Both comparisons preserve every vector.
+For composable morphisms, `Representation.IntertwiningMap.gerbRepRestrictFunctorCompIso`
+compares successive restrictions with restriction along their composite.
+`GroupExtension.gerbRepRestrictFunctorIdIso` identifies restriction along the identity
+with the identity functor. Both comparisons preserve every vector.
 
 ## References
 
@@ -128,18 +129,29 @@ noncomputable def gerbRepRestrictFunctorCompIso :
     letI := MulSemiringAction.compHom K S.rightHom
     dsimp% ((gerbRepRestrictFunctorCompIso f φ hq hb g ψ hq' hb').inv.app V).hom.hom x = x := (rfl)
 
-variable (S ρ)
+end Representation.IntertwiningMap
+
+namespace GroupExtension
+
+open Representation.IntertwiningMap (gerbRepRestrictFunctor)
+
+universe v
+
+variable {F K X E : Type*} [Field F] [Field K] [Algebra F K]
+    [AddCommGroup X] [Group E] [DecidableEq X]
+    (S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K))
+    (ρ : Representation ℤ (K ≃ₐ[F] K) X)
 
 /-- Restriction along the identity gerb morphism is naturally isomorphic to the identity. -/
 noncomputable def gerbRepRestrictFunctorIdIso :
-    gerbRepRestrictFunctor.{v} (S := S) (T := S) (id ρ) (MonoidHom.id E)
-      (fun _ ↦ rfl) (fun _ ↦ rfl) ≅ 𝟭 (GerbRep S ρ) := by
+    gerbRepRestrictFunctor.{v} (S := S) (T := S) (Representation.IntertwiningMap.id ρ)
+      (MonoidHom.id E) (fun _ ↦ rfl) (fun _ ↦ rfl) ≅ 𝟭 (GerbRep S ρ) := by
   letI := MulSemiringAction.compHom K S.rightHom
   refine NatIso.ofComponents (fun V ↦ ?_) ?_
   · -- The identity action restriction also leaves the underlying carrier unchanged.
-    have h : (V.restrict (S := S) (id ρ) (MonoidHom.id E)
+    have h : (V.restrict (S := S) (Representation.IntertwiningMap.id ρ) (MonoidHom.id E)
         (fun _ ↦ rfl) (fun _ ↦ rfl)).grading.piece = V.grading.piece := by
-      exact (V.restrict_piece (S := S) (id ρ) (MonoidHom.id E)
+      exact (V.restrict_piece (S := S) (Representation.IntertwiningMap.id ρ) (MonoidHom.id E)
         (fun _ ↦ rfl) (fun _ ↦ rfl)).trans (coarsenGrading_id V.grading.piece)
     exact
       { hom := ⟨𝟙 _, fun i _ hx ↦ (congrFun h i).le hx⟩
@@ -152,12 +164,12 @@ noncomputable def gerbRepRestrictFunctorIdIso :
 @[simp] theorem gerbRepRestrictFunctorIdIso_hom_app_hom_hom_apply
     (V : GerbRep S ρ) (x : V.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
-    dsimp% ((gerbRepRestrictFunctorIdIso S ρ).hom.app V).hom.hom x = x := (rfl)
+    dsimp% ((S.gerbRepRestrictFunctorIdIso ρ).hom.app V).hom.hom x = x := (rfl)
 
 /-- The inverse component of the identity comparison fixes each vector. -/
 @[simp] theorem gerbRepRestrictFunctorIdIso_inv_app_hom_hom_apply
     (V : GerbRep S ρ) (x : V.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
-    dsimp% ((gerbRepRestrictFunctorIdIso S ρ).inv.app V).hom.hom x = x := (rfl)
+    dsimp% ((S.gerbRepRestrictFunctorIdIso ρ).inv.app V).hom.hom x = x := (rfl)
 
-end Representation.IntertwiningMap
+end GroupExtension
