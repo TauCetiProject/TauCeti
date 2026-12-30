@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.AnnulusCrossing
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.SpecificLimits.ENNReal
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.Probability.PointProcess.Poisson.Tail
 
@@ -17,10 +18,10 @@ import TauCeti.Probability.PointProcess.Poisson.Tail
 Let `D`, `|C|` and `#C` be the diameter, the volume and the number of balls of the cluster of the
 origin in the Poisson Boolean model on `ℝ^d` with intensity `γ` and radius law `ν`. This file proves
 that, for `s > 0`, the moments `E D ^ s`, `E |C| ^ (s / d)` and `E #C ^ (s / d)` are finite when
-`ν` has a finite moment of order `d + s` and `γ` is annulus-subcritical, that is, the probability of
-crossing the annulus between the spheres of radii `r` and `2 r` tends to `0`. No rate is assumed for
-these probabilities. The measure `ν` is σ-finite for the diameter and the volume, and finite for the
-number of balls; it need not be a probability measure.
+`ν` has a finite moment of order `d + s` and `γ` is annulus-subcritical, that is, `γ > 0` and the
+probability of crossing the annulus between the spheres of radii `r` and `2 r` tends to `0` as
+`r → ∞`. No rate is assumed for these probabilities. The measure `ν` is σ-finite for the diameter
+and the volume, and finite for the number of balls; it need not be a probability measure.
 
 The order `d + s` is the natural one. The probability that one ball of radius at least `r` covers
 the origin is of the order of the tail moment `∫_{[r, ∞)} ρ ^ d ν(dρ)`, whose own moment of order
@@ -39,7 +40,8 @@ is exponentially unlikely.
 ## Main results
 
 * `MeasureTheory.Measure.tsum_rpow_pow_mul_radiusTail_lt_top`: the tail moments of `ν` of order `d`
-  are summable over the scales against the power `s`, when `ν` has a finite moment of order `d + s`.
+  are summable over the scales against the power `s > 0`, when `ν` has a finite moment of order
+  `d + s`.
 * `MeasureTheory.Measure.tsum_rpow_pow_mul_renormProb_lt_top`: so are the renormalisation
   probabilities, under the same moment condition, when they tend to `0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_clusterDiam_rpow_lt_top`: the moment of the
@@ -73,8 +75,9 @@ open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
-/-- **The tail moments summed over the scales.** If `ν` has a finite moment of order `d + s`, then
-`∑ b ^ (s n) ε(b ^ n)` converges for every `b > 1`, where `ε(α) = ∫_{[α, ∞)} ρ ^ d ν(dρ)`. -/
+/-- **The tail moments summed over the scales.** Let `s > 0`. If `ν` has a finite moment of order
+`d + s`, then `∑ b ^ (s n) ε(b ^ n)` converges for every `b > 1`, where
+`ε(α) = ∫_{[α, ∞)} ρ ^ d ν(dρ)`. -/
 theorem tsum_rpow_pow_mul_radiusTail_lt_top {ν : Measure ℝ} {d : ℕ} {s b : ℝ} (hs : 0 < s)
     (hb : 1 < b) (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((d : ℝ) + s) ∂ν ≠ ∞) :
     ∑' n : ℕ, (ENNReal.ofReal b ^ s) ^ n * ν.radiusTail d (b ^ n) < ∞ := by
@@ -90,10 +93,7 @@ theorem tsum_rpow_pow_mul_radiusTail_lt_top {ν : Measure ℝ} {d : ℕ} {s b : 
       exact ENNReal.ofReal_le_ofReal hρ
     have hpos : ENNReal.ofReal ρ ≠ 0 :=
       ((pos_iff_ne_zero.2 (pow_ne_zero n (one_pos.trans hb').ne')).trans_le hn).ne'
-    calc ENNReal.ofReal b ^ n ≤ ENNReal.ofReal ρ := hn
-      _ < 2 * ENNReal.ofReal ρ := by
-        rw [two_mul]
-        exact ENNReal.lt_add_right ENNReal.ofReal_ne_top hpos
+    exact ENNReal.lt_two_mul_of_le hpos ENNReal.ofReal_ne_top hn
   have hint : ∫⁻ ρ in univ, (2 * ENNReal.ofReal ρ) ^ s ∂κ =
       2 ^ s * ∫⁻ ρ, ENNReal.ofReal ρ ^ ((d : ℝ) + s) ∂ν := by
     rw [setLIntegral_univ, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop),
@@ -112,9 +112,9 @@ theorem tsum_rpow_pow_mul_radiusTail_lt_top {ν : Measure ℝ} {d : ℕ} {s b : 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- **The renormalisation probabilities summed over the scales.** If the renormalisation probability
-`π` tends to `0` and `ν` has a finite moment of order `d + s`, then `∑ 10 ^ (s n) π(10 ^ n)`
-converges, with no assumption on the rate at which `π` tends to `0`. -/
+/-- **The renormalisation probabilities summed over the scales.** Let `s > 0`. If the
+renormalisation probability `π` tends to `0` and `ν` has a finite moment of order `d + s`, then
+`∑ 10 ^ (s n) π(10 ^ n)` converges, with no assumption on the rate at which `π` tends to `0`. -/
 theorem tsum_rpow_pow_mul_renormProb_lt_top {m : Measure E} [m.IsAddHaarMeasure] {γ : ℝ≥0}
     {ν : Measure ℝ} [SigmaFinite ν] {s : ℝ} (hs : 0 < s)
     (hπ : Tendsto (m.renormProb γ ν) atTop (𝓝 0))
@@ -208,9 +208,7 @@ private theorem IsPoissonRandomMeasure.exists_measure_lt_clusterBallCount_le [Is
     rw [clusterBallCount_def, prod_univ]
     exact measure_mono (preimage_mono ((originCluster_subset_closedBall hlt.ne_top).trans
       (closedBall_subset_ball (ENNReal.toReal_lt_of_lt_ofReal hlt))))
-  calc (2 : ℝ≥0∞) ^ n < 2 * 2 ^ n := by
-        rw [two_mul]
-        exact ENNReal.lt_add_right (by simp) (by simp)
+  calc (2 : ℝ≥0∞) ^ n < 2 * 2 ^ n := ENNReal.lt_two_mul_of_le (by simp) (by simp) le_rfl
     _ = 2 * (ENNReal.ofReal c)⁻¹ * ENNReal.ofReal (c * 2 ^ n) := by
         simp [ENNReal.ofReal_mul hc.le, ENNReal.ofReal_pow, mul_assoc,
           ENNReal.inv_mul_cancel_left hc0 ENNReal.ofReal_ne_top]

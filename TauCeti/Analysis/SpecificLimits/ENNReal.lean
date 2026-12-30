@@ -111,13 +111,11 @@ theorem tsum_pow_mul_lt_top_of_le_mul_sq_add {a b : ℕ → ℝ≥0∞} {K M : �
     induction n with
     | zero => exact ha₀
     | succ n ih =>
-      have hbn : b n ≠ ∞ := fun h ↦ _root_.ne_top_of_tsum_ne_top hb n <| by
-        rw [h, mul_top (pow_ne_zero n hM0)]
+      have hbn : b n ≠ ∞ :=
+        (lt_top_of_mul_ne_top_right (ne_top_of_tsum_ne_top hb n) (pow_ne_zero n hM0)).ne
       exact ne_top_of_le_ne_top (add_ne_top.2 ⟨mul_ne_top hK (pow_ne_top ih), hbn⟩) (hstep n)
   -- A contraction ratio `q` with `q * M < 1`, which bounds `K * a n` from an index `n₀` on.
-  obtain ⟨q, hq0, hqM⟩ : ∃ q : ℝ≥0∞, 0 < q ∧ q * M < 1 := by
-    obtain ⟨q, hq0, hq⟩ := exists_between (ENNReal.div_pos one_ne_zero hM)
-    exact ⟨q, hq0, (ENNReal.lt_div_iff_mul_lt (.inl hM0) (.inl hM)).1 hq⟩
+  obtain ⟨q, hq0, hqM⟩ := ENNReal.exists_pos_mul_lt hM one_ne_zero
   have hKa : Tendsto (fun n ↦ K * a n) atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul h0 (.inr hK)
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 (hKa.eventually_le_const hq0)
@@ -126,9 +124,10 @@ theorem tsum_pow_mul_lt_top_of_le_mul_sq_add {a b : ℕ → ℝ≥0∞} {K M : �
     rw [← ENNReal.tsum_mul_left]
     exact tsum_congr fun k ↦ by rw [pow_add, mul_right_comm, mul_comm]
   have hb' : ∑' k, M ^ k * b (k + n₀) ≠ ∞ := by
-    refine fun h ↦ hb (top_unique ?_)
-    rw [← mul_top (pow_ne_zero n₀ hM0), ← h, ← hshift b]
-    exact tsum_comp_le_tsum_of_injective (add_left_injective n₀) fun n ↦ M ^ n * b n
+    refine (lt_top_of_mul_ne_top_right (a := M ^ n₀) ?_ (pow_ne_zero n₀ hM0)).ne
+    rw [← hshift b]
+    exact ne_top_of_le_ne_top hb
+      (tsum_comp_le_tsum_of_injective (add_left_injective n₀) fun n ↦ M ^ n * b n)
   have htail : ∑' k, M ^ k * a (k + n₀) < ∞ := by
     refine tsum_pow_mul_lt_top_of_le_mul_add hM hqM (ha _) (fun k ↦ ?_) hb'
     rw [add_right_comm]

@@ -61,9 +61,9 @@ theorem IsPoissonRandomMeasure.measure_ofReal_le_apply_le_two_rpow_neg
   have hB : MeasurableSet B := measurableSet_toMeasurable Λ A
   have hΛB : Λ B = Λ A := measure_toMeasurable A
   have hfin : Λ B < ∞ := by
-    rw [hΛB, lt_top_iff_ne_top]
-    intro htop
-    simp [htop] at hR
+    rw [hΛB]
+    exact ENNReal.lt_top_of_mul_ne_top_right (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hR)
+      (by norm_num)
   have h6 : 6 * ((Λ B).toNNReal : ℝ) ≤ R := by
     rw [hΛB]
     simpa [ENNReal.coe_toNNReal_eq_toReal] using ENNReal.toReal_le_of_le_ofReal hR0.le hR
