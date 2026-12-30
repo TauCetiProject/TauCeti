@@ -71,8 +71,8 @@ hold in the degenerate cases only through those conventions.
   `TauCeti.lintegral_heatKernel_mul_heatKernel_sub` its form as a lower integral.
 * `TauCeti.integral_heatKernel_sub_mul_heatKernel_sub`: the semigroup identity between two points,
   `∫ K_s(z - x) K_t(y - z) dz = K_{s+t}(y - x)`.
-* `TauCeti.integral_heatKernel_mul_heatKernel`: on the line, its form for the transition densities
-  of diffusivity `κ` between the times `s < r < t`, for every real `κ`.
+* `TauCeti.integral_heatKernel_sub_mul_heatKernel_sub_of_lt`: on the line, its form
+  for the transition densities of diffusivity `κ` between the times `s < r < t`, for every real `κ`.
 * `TauCeti.lintegral_enorm_heatKernel_sub_sq`: `∫ K_t(x - y)² dy = K_{2t}(0)`.
 * `TauCeti.lintegral_enorm_heatKernel_sub_mul_heatKernel_sub_sq`: the squared `L²` norm of
   `y ↦ K_s(x - y) K_t(y - z)`.
@@ -458,8 +458,8 @@ theorem integral_heatKernel_sub_mul_heatKernel_sub {s t : ℝ} (hs : 0 < s) (ht 
 /-- On the line, the Chapman–Kolmogorov identity `∫ p_(r-s)(z, x) p_(t-r)(y, z) dz = p_(t-s)(y, x)`
 for the heat kernel `p_t(x, y) = (2πκt)^(-1/2) exp (-(x - y)² / (2κt))` of diffusivity `κ` and times
 `s < r < t`. For `κ ≤ 0` both sides are zero by convention. -/
-theorem integral_heatKernel_mul_heatKernel (κ : ℝ) {s r t : ℝ} (hsr : s < r) (hrt : r < t)
-    (x y : ℝ) :
+theorem integral_heatKernel_sub_mul_heatKernel_sub_of_lt (κ : ℝ) {s r t : ℝ} (hsr : s < r)
+    (hrt : r < t) (x y : ℝ) :
     ∫ z, heatKernel (κ * (r - s) / 2) (z - x) * heatKernel (κ * (t - r) / 2) (y - z) =
       heatKernel (κ * (t - s) / 2) (y - x) := by
   have hsr' := sub_pos.2 hsr

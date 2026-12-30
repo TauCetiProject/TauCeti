@@ -141,6 +141,7 @@ theorem intervalBrownianBridgeMeasure_def (a b θ x y : ℝ) :
   (rfl)
 
 /-- The restriction of `bridgePath` to `[a, b]` is measurable in the path on `[0, 1]`. -/
+@[fun_prop]
 theorem measurable_restrict_bridgePath (a b θ x y : ℝ) :
     Measurable fun X : C(I, ℝ) ↦ (bridgePath a b θ x y X).restrict (Icc a b) :=
   ContinuousMap.measurable_iff_eval.2 fun t ↦ measurable_bridgePath_apply a b θ x y t

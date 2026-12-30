@@ -80,7 +80,7 @@ theorem isChapmanKolmogorov_heatKernel (κ : ℝ) :
     IsChapmanKolmogorov volume fun q : ForwardPair ℝ ↦
       heatKernel (κ * (q.val.2.2 - q.val.1.2) / 2) (q.val.2.1 - q.val.1.1) :=
   isChapmanKolmogorov_iff.2 fun p _ h₁ h₂ ↦
-    integral_heatKernel_mul_heatKernel κ h₁ h₂ p.val.1.1 p.val.2.1
+    integral_heatKernel_sub_mul_heatKernel_sub_of_lt κ h₁ h₂ p.val.1.1 p.val.2.1
 
 namespace IsPolymerEnvironment
 

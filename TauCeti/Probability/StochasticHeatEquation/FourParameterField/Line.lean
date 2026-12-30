@@ -141,7 +141,7 @@ theorem integral_integral_mul_eq_heatKernel (hZ : IsLineFourParameterField κ β
       ((pairwise_disjoint_on _).2 (by simp [Fin.forall_fin_two]))
       (by simp [Fin.forall_fin_two, hx, hz])
     simpa [Fin.prod_univ_two] using h
-  rw [integral_congr_ae hz, integral_heatKernel_mul_heatKernel κ hsr hrt]
+  rw [integral_congr_ae hz, integral_heatKernel_sub_mul_heatKernel_sub_of_lt κ hsr hrt]
 
 end IsFourParameterField
 
