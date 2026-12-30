@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Action.Submonoid
+public import Mathlib.Basic.Finite.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.GroupTheory.GroupAction.Basic
 
 /-!

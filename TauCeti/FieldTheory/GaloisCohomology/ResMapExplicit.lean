@@ -97,33 +97,36 @@ theorem resMap_galRepOfModuleH1Equiv_mk_eq_zero_iff
   have : ContinuousSMul (Field.absoluteGaloisGroup L) Y.V :=
     ⟨(continuous_smul (M := Field.absoluteGaloisGroup K) (X := X.V)).comp
       (φ.continuous.prodMap continuous_id)⟩
+  have he (g : Field.absoluteGaloisGroup K) (m : M) :
+      e.toAddMonoidHom (absoluteGaloisGroupRestrictEquiv K g • m) = g • e.toAddMonoidHom m :=
+    (galRepOfModuleEquiv_smul R K M g m).trans (TopRep.distribMulAction_smul _ g _).symm
   rw [galRepOfModuleH1Equiv_apply]
   have hmap := X.explicitH1AddEquivContinuousCohomologyOfDiscrete_map Y φ (𝟙 _)
     (AddMonoidHom.id X.V) (fun y ↦ TopRep.id_apply Y y)
     (explicitMap1 (AbsoluteGaloisGroup K) M (Field.absoluteGaloisGroup K) X.V
       (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom e.toAddMonoidHom
-      continuous_of_discreteTopology
-      (fun g m ↦ (galRepOfModuleEquiv_smul R K M g m).trans
-        (TopRep.distribMulAction_smul _ g _).symm) (c : H1 (AbsoluteGaloisGroup K) M))
+      continuous_of_discreteTopology he (c : H1 (AbsoluteGaloisGroup K) M))
   -- Compare with the explicit class in `H¹(G_L, Y)`.
   refine Iff.trans ⟨fun h ↦ Y.explicitH1AddEquivContinuousCohomologyOfDiscrete.injective
       (hmap.symm.trans (h.trans (map_zero _).symm)),
     fun h ↦ hmap.trans ((congrArg _ h).trans (map_zero _))⟩ ?_
-  rw [explicitMap1_mk, explicitMap1_mk, H1pi_eq_zero_iff, mem_B1_iff]
+  refine Iff.trans (Eq.congr_left <| (congrArg _ (explicitMap1_mk _ _ _ _ _ _ _ _ c)).trans
+    (explicitMap1_mk _ _ _ _ _ _ _ _ _)) ?_
+  rw [H1pi_eq_zero_iff, mem_B1_iff]
   constructor
   · rintro ⟨y, hy⟩
     obtain ⟨m, rfl⟩ := e'.surjective y
     refine ⟨m, fun g ↦ ?_⟩
     obtain ⟨h, rfl⟩ := (absoluteGaloisGroupRestrictEquiv L).surjective g
-    have hh := hy h
-    rw [cocyclesMap1_apply, cocyclesMap1_apply, hsmul] at hh
     apply e'.injective
-    rw [map_sub, ← hφψ h]
-    rw [← hφψ h] at hh
-    exact hh
+    rw [map_sub, ← hsmul, ← hφψ]
+    exact (hy h).trans ((cocyclesMap1_apply _ _ _ _ _ _ _ _ _ h).trans
+      (congrArg _ (cocyclesMap1_apply _ _ _ _ _ _ _ _ c (φ h))))
   · rintro ⟨m, hm⟩
-    refine ⟨e' m, fun h ↦ ?_⟩
-    rw [cocyclesMap1_apply, cocyclesMap1_apply, hsmul, ← map_sub, hm, ← hφψ h]
+    refine ⟨e' m, fun h ↦ Eq.trans ?_ ((cocyclesMap1_apply _ _ _ _ _ _ _ _ _ h).trans
+      (congrArg _ (cocyclesMap1_apply _ _ _ _ _ _ _ _ c (φ h)))).symm⟩
+    rw [hsmul, ← map_sub, hm, ← hφψ]
+    -- both sides are the image of `c (φ h)`, restricted to `Kˢ`, under `e`
     rfl
 
 /-- **A class of degree one that restricts to zero has zero pullback on the explicit model.** Let

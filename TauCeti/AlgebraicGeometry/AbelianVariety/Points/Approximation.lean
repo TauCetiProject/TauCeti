@@ -53,6 +53,7 @@ The argument has three steps.
 public section
 
 open CategoryTheory AlgebraicGeometry
+open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -165,7 +166,7 @@ theorem exists_sub_basePointCoeff_mem_range (hK : DenseRange (algebraMap K M)) {
     have := Subgroup.quotient_finite_of_isOpen _
       (continuousSMul_iff_stabilizer_isOpen.1 (inferInstance :
         ContinuousSMul (AbsoluteGaloisGroup M) (A.PointCoeff M)) P)
-    exact Set.finite_coe_iff.1 (MulAction.orbitEquivQuotientStabilizer _ P).finite_iff.2 this
+    exact Set.finite_coe_iff.1 ((MulAction.orbitEquivQuotientStabilizer _ P).finite_iff.2 this)
   obtain ⟨n, hn, m, hm, hnm⟩ := exists_nsmul_sub_mem_of_finite_orbit hfin h
   obtain ⟨b, rfl⟩ := mem_H0_pointCoeff_iff.1 hm
   have : Etale (Hom.toSchemeHom (mulBy A n)) :=
