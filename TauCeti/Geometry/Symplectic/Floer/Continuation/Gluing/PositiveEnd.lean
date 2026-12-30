@@ -148,8 +148,8 @@ include hcyl hH hHper hJ hJper hB hJt hLm hLp hndm hndp hx₀ hx hx₁ hv hu
 /-- **Continuation cylinders breaking at the positive end are eventually glued ones.** Let `v` be a
 continuation cylinder from `x₀` to `x` and `u` a connecting trajectory of the positive end from `x`
 to `x₁`, where the orbits of both ends in `B` are nondegenerate. Let `w k` be continuation cylinders
-from `x₀` to `x₁` such that `w k` tends to `v`, and its translate by `-2 R k` to `u`, pointwise,
-where `R k → ∞`, and which cross the hyperplane `lu = lu (u zu)` where `u` does.
+from `x₀` to `x₁` such that `w k` tends to `v` and `w k (· + (2 R k, 0))` to `u`, pointwise, where
+`R k → ∞`, and which cross the hyperplane `lu = lu (u zu)` where `u` does.
 
 Suppose that, for large `R`, a section `η` of norm at most `r` in `W^{1,q}` with
 `lu (η (zu + (R, 0))) = 0` corrects the pre-glued map to a continuation cylinder from `x₀` to `x₁`
@@ -216,33 +216,22 @@ theorem exists_tendsto_zero_eventually_eq_preglue_sub_of_mem_connectingCylinderS
     ∃ s : ι → ℝ, Tendsto s l (𝓝 0) ∧
       ∀ᶠ k in l, ∀ z, w k z = preglue x v u (R k - s k) (z - (R k - s k, 0)) +
         continuousValue q (ξ (R k - s k)) (z - (R k - s k, 0)) := by
-  obtain ⟨s, hs, hsu⟩ := exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt
-    (f := fun k z ↦ w k (z + (2 * R k, 0))) (l := l) univ_mem
-    (.of_forall fun k ↦ by
-      obtain ⟨⟨E, hE⟩, -, -⟩ := mem_connectingCylinderSet.1 (hw k)
-      exact ((contDiff_of_mem_floerCylinderSet (n := 1) hE).continuous.comp
-        (by fun_prop)).continuousOn)
-    (.of_forall hwu)
-    (((hu.contDiff_nat 1).differentiable one_ne_zero zu).hasFDerivAt.hasLineDerivAt (1, 0)) hlu
-  have hshift (k : ι) (z : ℝ × ℝ) :
-      z + (2 * (R k + s k / 2), 0) = z + (s k, 0) + (2 * R k, 0) := by
-    ext
-    · simp
-      ring
-    · simp
-  have hs2 : Tendsto (fun k ↦ -(s k / 2)) l (𝓝 0) := by simpa using (hs.div_const 2).neg
-  refine ⟨_, hs2, eventually_eq_preglue_add_continuousValue_of_mem_connectingCylinderSet_atTop
-    hcyl hH hHper hJ hJper hB hJt hLm hLp hndm hndp hx₀ hx hx₁ hv hu hw
-    (by simpa [sub_eq_add_neg] using hR.atTop_add hs2.neg) hwv ?_ hq hqt
-    (hsu.mono fun k hk ↦ by simpa [hshift] using hk) hr hξ⟩
   obtain ⟨E, hE⟩ := exists_connectingCylinderSet_subset_floerCylinderSet hcyl hH hJ hHper hB hJt hx₀
     hx₁
+  obtain ⟨R', hRR', h0, hsm⟩ := hR.exists_tendsto_sub_eventually_apply_add_prodMk_eq two_pos
+    (g := w) (a := 0)
+    (.of_forall fun k ↦
+      (contDiff_of_mem_floerCylinderSet (n := 1) (hE (hw k))).continuous.continuousOn)
+    (.of_forall hwu) (hasDerivAt_slice_left ((hu.contDiff_nat 1).differentiable one_ne_zero zu)) hlu
   have hwu' := tendstoLocallyUniformly_comp_sub_of_mem_floerCylinderSet hcyl contDiff_const
     (hH.of_le (by simp)) (hJ.of_le (by simp)) (fun _ _ ↦ rfl) hHper hB hJt (fun k ↦ hE (hw k))
     (a := fun k ↦ -(2 * R k, 0)) (by simpa only [sub_neg_eq_add] using hwu)
-  simpa only [hshift, sub_neg_eq_add, Prod.mk_zero_zero, add_zero] using
-    (hwu'.comp_add_of_tendsto (hu.contDiff_nat 0).continuous
-      (hs.prodMk_nhds tendsto_const_nhds :
-        Tendsto (fun k ↦ ((s k, 0) : ℝ × ℝ)) l (𝓝 0))).tendsto_at
+  simp only [sub_neg_eq_add] at hwu'
+  refine ⟨fun k ↦ R k - R' k, by simpa using hRR'.neg, ?_⟩
+  simpa only [sub_sub_cancel] using
+    eventually_eq_preglue_add_continuousValue_of_mem_connectingCylinderSet_atTop
+      hcyl hH hHper hJ hJper hB hJt hLm hLp hndm hndp hx₀ hx hx₁ hv hu hw
+      (by simpa using hR.atTop_add hRR') hwv
+      (hwu'.comp_add_of_tendsto_sub (hu.contDiff_nat 0).continuous h0).tendsto_at hq hqt hsm hr hξ
 
 end TauCeti.SymplecticForm

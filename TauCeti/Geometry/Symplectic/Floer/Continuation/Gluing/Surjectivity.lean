@@ -200,8 +200,8 @@ private theorem exists_tendsto_norm_and_eventually_ae_eq_jet_comp_sub_sub_preglu
 /-- **Continuation cylinders converging to a broken one are eventually glued ones.** Let `u` be a
 connecting trajectory of the negative end from `x₀` to `x` and `v` a continuation cylinder from `x`
 to `x₁`, where the orbits of both ends in `B` are nondegenerate. Let `w k` be continuation cylinders
-from `x₀` to `x₁` such that `w k` tends to `v`, and its translate by `2 R k` to `u`, pointwise,
-where `R k → ∞`, and which cross the hyperplane `lu = lu (u zu)` where `u` does.
+from `x₀` to `x₁` such that `w k` tends to `v` and `w k (· - (2 R k, 0))` to `u`, pointwise, where
+`R k → ∞`, and which cross the hyperplane `lu = lu (u zu)` where `u` does.
 
 Suppose that, for large `R`, a section `η` of norm at most `r` in `W^{1,q}` with
 `lu (η (zu - (R, 0))) = 0` corrects the pre-glued map to a continuation cylinder from `x₀` to `x₁`
