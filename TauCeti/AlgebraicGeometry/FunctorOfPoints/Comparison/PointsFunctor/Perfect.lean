@@ -9,9 +9,14 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
 public import TauCeti.AlgebraicGeometry.Frobenius.Perfection.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
+import Mathlib.AlgebraicGeometry.Sites.SmallAffineZariski
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Immersion
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.RingTheory.Perfect.PerfectClosure
 
 /-!
 # The points of a perfect scheme over perfect algebras
@@ -24,7 +29,14 @@ If `X` itself is perfect, the ring of functions on an open `U` of `X` is an obje
 of perfect `R`-algebras, and if `U` is affine, its inclusion is a point of `X` with values in this
 ring. These points are open charts which cover the functor of points of `X`. They are compatible
 with restriction to smaller affine opens, so any morphism from the functor of points of `X` to
-another functor `F` gives compatible elements of `F(Γ(X, U))`, the images of these points.
+another functor `F` gives compatible elements of `F(Γ(X, U))`, the images of these points. If `F` is
+a Zariski sheaf, these elements determine the morphism. It follows that morphisms from a perfect
+scheme `X` to any scheme are the same as maps between the functors of points.
+
+Closed conditions on points over perfect algebras define closed subschemes. Here a condition is
+closed if, for every point over an algebra `A`, it holds after a map `A ⟶ B` exactly when this map
+kills some fixed ideal of `A`. Consequently the fibre product of two schemes over a functor in which
+equality is a closed condition is represented by a closed subscheme of their product.
 
 ## Main definitions
 
@@ -53,6 +65,21 @@ another functor `F` gives compatible elements of `F(Γ(X, U))`, the images of th
 * `AlgebraicGeometry.IsAffineOpen.exists_map_fromSpecOver_eq_iff_closedPoint_mem`: a point with
   values in a local ring factors through the chart of `U` exactly when it sends the closed point
   into `U`.
+* `TauCeti.CommAlgCat.perfectPointsFunctor_obj_hom_ext`,
+  `TauCeti.CommAlgCat.bijective_perfectPointsFunctor_map`: maps from the functor of points of a
+  perfect scheme `X` to a Zariski separated presheaf are determined on the affine opens of `X`, and
+  those to the functor of points of a scheme `Y` are the morphisms `X ⟶ Y`.
+* `TauCeti.CommAlgCat.isIso_perfectPointsFunctor_map_iff`: a morphism is bijective on points over
+  perfect algebras exactly when its perfection is an isomorphism.
+* `TauCeti.CommAlgCat.exists_isClosedImmersion_isIso_perfectPointsFunctor_map`: a scheme has the
+  same points over perfect algebras as a closed subscheme on which `p = 0`.
+* `TauCeti.CommAlgCat.exists_isClosedImmersion_range_eq`: a closed condition on the points of a
+  scheme defines a closed subscheme.
+* `TauCeti.CommAlgCat.exists_isClosedImmersion_lift_isPullback`: fibre products of schemes over a
+  functor with closed diagonal are closed subschemes of the product.
+* `TauCeti.CommAlgCat.exists_isField_left_eq`,
+  `TauCeti.CommAlgCat.surjective_left_of_isPullback`: every point of a scheme comes from a perfect
+  field, so surjectivity can be checked on points over perfect fields.
 
 ## References
 
@@ -94,6 +121,64 @@ theorem perfectPointsFunctor_map_app_apply_left {X Y : Over (Spec (CommRingCat.o
     Over.Hom.left (((perfectPointsFunctor p R).map f).app A y) = Over.Hom.left y ≫ f.left :=
   -- By definition `f` acts by composition of morphisms over `Spec R`.
   Over.comp_left ..
+
+section
+
+variable {p R} {X : Over (Spec (CommRingCat.of R))}
+
+/-- A map `φ` from `A` to a perfect field sends a point `y` over `A` to a point with image `y t`,
+where `t` is the point of `Spec A` given by the kernel of `φ`. -/
+theorem perfectPointsFunctor_obj_map_apply_left_apply {A K : PerfectFpAlgCat.{u} p R}
+    (hK : IsField K.obj) (φ : A ⟶ K) (y : ((perfectPointsFunctor p R).obj X).obj A)
+    (s : Spec (.of K.obj)) (t : Spec (.of A.obj))
+    (ht : t.asIdeal = RingHom.ker (φ.hom.hom : A.obj →+* K.obj)) :
+    Over.Hom.left (((perfectPointsFunctor p R).obj X).map φ y) s = Over.Hom.left y t := by
+  let := hK.toField
+  have hs : (Spec.map (CommRingCat.ofHom φ.hom.hom.toRingHom)) s = t :=
+    PrimeSpectrum.ext <| (congrArg (Ideal.comap (φ.hom.hom : A.obj →+* K.obj))
+      (@Ideal.eq_bot_of_prime K.obj _ s.asIdeal s.isPrime)).trans ht.symm
+  exact congr($(perfectPointsFunctor_obj_map_apply_left φ y) s).trans <|
+    (Scheme.Hom.comp_apply ..).trans (congrArg _ hs)
+
+variable (p) in
+/-- **Points over perfect algebras only see the locus `p = 0`.** Every scheme `X` over `R` has a
+closed subscheme on which `p = 0` with the same points over perfect `R`-algebras, namely the
+preimage of `Spec (R ⧸ p)`. -/
+theorem exists_isClosedImmersion_isIso_perfectPointsFunctor_map
+    (X : Over (Spec (CommRingCat.of R))) :
+    ∃ (X₀ : Over (Spec (CommRingCat.of R))) (i : X₀ ⟶ X), IsClosedImmersion i.left ∧
+      (p : Γ(X₀.left, ⊤)) = 0 ∧ IsIso ((perfectPointsFunctor p R).map i) := by
+  let I : Ideal R := Ideal.span {(p : R)}
+  have hI : (p : R ⧸ I) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.mem_span_singleton_self _
+  have hS : (p : Γ(Spec (.of (R ⧸ I)), ⊤)) = 0 := by
+    rw [← map_natCast (Scheme.ΓSpecIso (.of (R ⧸ I))).inv.hom]
+    exact (congrArg _ hI).trans (map_zero _)
+  let j : Spec (.of (R ⧸ I)) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
+  have : IsClosedImmersion j := .spec_of_surjective _ Ideal.Quotient.mk_surjective
+  let i : Over.mk (Limits.pullback.fst X.hom j ≫ X.hom) ⟶ X :=
+    Over.homMk (Limits.pullback.fst X.hom j) rfl
+  have hi : IsClosedImmersion i.left :=
+    inferInstanceAs (IsClosedImmersion (Limits.pullback.fst X.hom j))
+  have := Over.mono_of_mono_left i
+  refine ⟨_, i, hi, Scheme.natCast_eq_zero_of_hom (Limits.pullback.snd X.hom j) hS, ?_⟩
+  refine (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2
+    ⟨(mono_iff_injective _).1 inferInstance, fun y ↦ ?_⟩
+  -- The structure map of `A` factors through `R ⧸ p`.
+  let ρ : R ⧸ I →+* A.obj := Ideal.Quotient.lift I (algebraMap R A.obj) fun a ha ↦ by
+    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
+    rw [map_mul, map_natCast, A.property.natCast_eq_zero, mul_zero]
+  have h : CommRingCat.ofHom (algebraMap R A.obj) =
+      CommRingCat.ofHom (Ideal.Quotient.mk I) ≫ CommRingCat.ofHom ρ :=
+    congrArg CommRingCat.ofHom (Ideal.Quotient.lift_comp_mk I (algebraMap R A.obj) _).symm
+  have hρ : Over.Hom.left y ≫ X.hom = Spec.map (CommRingCat.ofHom ρ) ≫ j :=
+    (Over.w y).trans <| (congrArg Spec.map h).trans (Spec.map_comp _ _)
+  exact ⟨Over.homMk (Limits.pullback.lift _ _ hρ) <|
+    (Limits.pullback.lift_fst_assoc ..).trans (Over.w y), Over.OverMorphism.ext <|
+      (perfectPointsFunctor_map_app_apply_left i _).trans (Limits.pullback.lift_fst ..)⟩
+
+end
 
 variable {R} [Fact p.Prime] (X : Over (Spec (CommRingCat.of R)))
 
@@ -266,3 +351,410 @@ theorem isOpenChart_fromSpecOver :
       hU.exists_map_fromSpecOver_eq_iff.trans <| (mem_openPoints_iff U _).symm.trans (hI _ φ.hom)
 
 end AlgebraicGeometry.IsAffineOpen
+
+namespace TauCeti.CommAlgCat
+
+open TauCeti.FunctorOfPoints.Perfect Limits
+
+variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
+
+/-- **Maps out of a perfect scheme are determined on affine opens.** Two maps from the functor of
+points of a perfect scheme `X` to a Zariski separated presheaf `F` agree if they agree at the
+inclusions of the affine opens of `X`. -/
+theorem perfectPointsFunctor_obj_hom_ext {X : Over (Spec (CommRingCat.of R))}
+    [Scheme.IsPerfect X.left p] {F : PerfectFpAlgCat.{u} p R ⥤ Type u}
+    (hF : Presieve.IsSeparated (perfectZariskiTopology p R) (unopUnop _ ⋙ F))
+    {η θ : (perfectPointsFunctor p R).obj X ⟶ F}
+    (h : ∀ U : X.left.affineOpens, η.app (X.perfectSectionsAlg U.val)
+      (U.property.fromSpecOver (R := R)) =
+        θ.app (X.perfectSectionsAlg U.val) (U.property.fromSpecOver (R := R))) : η = θ := by
+  let x (U : X.left.affineOpens) :
+      ((perfectPointsFunctor p R).obj X).obj (X.perfectSectionsAlg U.val) :=
+    U.property.fromSpecOver (R := R)
+  refine NatTrans.ext <| funext fun A ↦ ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+  -- Both points agree wherever `y` factors through an affine open, and these cover `Spec A`.
+  refine (hF _
+    (IsOpenChart.sieve_mem_perfectZariskiTopology (F := (perfectPointsFunctor p R).obj X)
+      (x := x)
+      (S := ⟨fun B φ ↦ ∃ (U : X.left.affineOpens) (ψ : X.perfectSectionsAlg U.val ⟶ B.unop),
+          ((perfectPointsFunctor p R).obj X).map ψ (x U) =
+            ((perfectPointsFunctor p R).obj X).map φ.unop y, ?_⟩)
+      (fun U ↦ U.property.isOpenChart_fromSpecOver) y (fun K hK φ ↦ ?_)
+        fun B φ U ψ h ↦ ⟨U, ψ, h⟩)).ext ?_
+  · let := hK.toField
+    obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset
+      (TopologicalSpace.Opens.mem_top (Over.Hom.left
+        (((perfectPointsFunctor p R).obj X).map φ y) (IsLocalRing.closedPoint K.obj)))
+    exact ⟨⟨U, hU⟩, hU.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2 hxU⟩
+  · rintro B C φ ⟨U, ψ, hψ⟩ χ
+    exact ⟨U, ψ ≫ χ.unop, (Functor.map_comp_apply ..).trans <|
+      (congrArg _ hψ).trans (Functor.map_comp_apply ..).symm⟩
+  · rintro B φ ⟨U, ψ, hψ⟩
+    have key (ζ : (perfectPointsFunctor p R).obj X ⟶ F) : F.map φ.unop (ζ.app A y) =
+        F.map ψ (ζ.app _ (x U)) :=
+      (NatTrans.naturality_apply ζ _ _).symm.trans <|
+        (congrArg _ hψ.symm).trans (NatTrans.naturality_apply ζ _ _)
+    exact (key η).trans <| (congrArg _ (h U)).trans (key θ).symm
+
+variable (p) in
+/-- **Perfect schemes are determined by their points over perfect algebras.** For schemes `X` and
+`Y` over `R` with `X` perfect, every map between their functors of points on perfect `R`-algebras
+comes from exactly one morphism `X ⟶ Y`. -/
+theorem bijective_perfectPointsFunctor_map (X Y : Over (Spec (CommRingCat.of R)))
+    [Scheme.IsPerfect X.left p] :
+    Function.Bijective fun f : X ⟶ Y ↦ (perfectPointsFunctor p R).map f := by
+  -- Glue on the affine opens of `X`, which are the index category of a directed cover.
+  let 𝒰 := Scheme.AffineZariskiSite.directedCover X.left
+  -- The point of `X` given by the inclusion of an affine open `U`.
+  let x (U : X.left.AffineZariskiSite) :
+      ((perfectPointsFunctor p R).obj X).obj (X.perfectSectionsAlg U.val) :=
+    U.property.fromSpecOver (R := R)
+  have hx (U) : U.property.isoSpec.hom ≫ Over.Hom.left (x U) = 𝒰.f U :=
+    (congrArg _ U.property.fromSpecOver_left).trans U.property.isoSpec_hom_fromSpec
+  constructor
+  · intro f g h
+    refine Over.OverMorphism.ext <| 𝒰.hom_ext _ _ fun U ↦ ?_
+    have h' : Over.Hom.left (x U) ≫ f.left = Over.Hom.left (x U) ≫ g.left :=
+      (perfectPointsFunctor_map_app_apply_left f (x U)).symm.trans <|
+        congr(Over.Hom.left ($(h).app _ (x U))).trans (perfectPointsFunctor_map_app_apply_left g _)
+    exact (congrArg (· ≫ f.left) (hx U).symm).trans <| (Category.assoc ..).trans <|
+      (congrArg _ h').trans <| (Category.assoc ..).symm.trans (congrArg (· ≫ g.left) (hx U))
+  · intro η
+    let g (U : X.left.AffineZariskiSite) : 𝒰.X U ⟶ Y.left :=
+      U.property.isoSpec.hom ≫ Over.Hom.left (η.app _ (x U))
+    have hg {U V : X.left.AffineZariskiSite} (h : U ⟶ V) : 𝒰.trans h ≫ g V = g U := by
+      have h' := Scheme.AffineZariskiSite.toOpens_mono h.le
+      have key : η.app _ (x U) = ((perfectPointsFunctor p R).obj Y).map
+          (X.perfectSectionsAlgMap h') (η.app _ (x V)) :=
+        (congrArg _ (X.map_perfectSectionsAlgMap_fromSpecOver V.property U.property h').symm).trans
+          (NatTrans.naturality_apply η _ _)
+      have key' := congr(Over.Hom.left $key).trans (perfectPointsFunctor_obj_map_apply_left ..)
+      refine .trans ?_ (congrArg (U.property.isoSpec.hom ≫ ·) key').symm
+      refine (Category.assoc ..).symm.trans <| .trans ?_ (Category.assoc ..)
+      refine congrArg (· ≫ _) ?_
+      refine (X.left.homOfLE h' ≫= V.property.isoSpec_hom).trans <|
+        (Scheme.Opens.toSpecΓ_SpecMap_presheaf_map _ _ h').symm.trans ?_
+      exact congrArg (fun f ↦ U.val.toSpecΓ ≫ Spec.map (CommRingCat.ofHom f))
+        (X.perfectSectionsAlgMap_hom_hom (p := p) h').symm
+    let f : X ⟶ Y := 𝒰.glueMorphismsOverOfLocallyDirected g hg fun U ↦ by
+      refine (Category.assoc ..).trans <| (congrArg _ (Over.w (η.app _ (x U)))).trans <|
+        (congrArg _ (Over.w (x U)).symm).trans <| (Category.assoc ..).symm.trans ?_
+      exact congrArg (· ≫ X.hom) (hx U)
+    have hf (U : X.left.affineOpens) :
+        ((perfectPointsFunctor p R).map f).app _ (x U) = η.app _ (x U) := by
+      refine Over.OverMorphism.ext <| (perfectPointsFunctor_map_app_apply_left f (x U)).trans ?_
+      refine (cancel_epi U.property.isoSpec.hom).1 <| (Category.assoc ..).symm.trans <|
+        (congrArg (· ≫ f.left) (hx U)).trans ?_
+      exact 𝒰.map_glueMorphismsOverOfLocallyDirected_left ..
+    exact ⟨f, perfectPointsFunctor_obj_hom_ext
+      (isSheaf_perfectPointsFunctor_obj p Y).isSeparated hf⟩
+
+variable {X : Over (Spec (CommRingCat.of R))}
+
+/-- Let `I` be an ideal of functions on an affine open `U`. A map `φ` from `Γ(X, U)` to a perfect
+field kills `I` exactly when the image of the corresponding point of `X` is not in the open subset
+of `U` where `I` does not vanish. -/
+private theorem map_fromSpecOver_mem_iff [Scheme.IsPerfect X.left p] {U : X.left.Opens}
+    (hU : IsAffineOpen U) {I : Ideal (X.perfectSectionsAlg (p := p) U).obj}
+    {K : PerfectFpAlgCat.{u} p R} [IsLocalRing K.obj] (hK : IsField K.obj)
+    (φ : X.perfectSectionsAlg U ⟶ K) :
+    I ≤ RingHom.ker (φ.hom.hom : (X.perfectSectionsAlg (p := p) U).obj →+* K.obj) ↔
+      Over.Hom.left (((perfectPointsFunctor p R).obj X).map φ (hU.fromSpecOver (R := R)))
+        (IsLocalRing.closedPoint K.obj) ∉
+          hU.fromSpec '' (PrimeSpectrum.zeroLocus (I : Set Γ(X.left, U)))ᶜ := by
+  let t : Spec (.of Γ(X.left, U)) :=
+    ⟨RingHom.ker (φ.hom.hom : _ →+* K.obj), let := hK.toField; RingHom.ker_isPrime _⟩
+  have h : Over.Hom.left (((perfectPointsFunctor p R).obj X).map φ (hU.fromSpecOver (R := R)))
+      (IsLocalRing.closedPoint K.obj) = hU.fromSpec t :=
+    (perfectPointsFunctor_obj_map_apply_left_apply hK φ (hU.fromSpecOver (R := R))
+      (IsLocalRing.closedPoint K.obj) t rfl).trans <|
+        congrArg (fun f : Spec (.of Γ(X.left, U)) ⟶ X.left ↦ f t) (hU.fromSpecOver_left (R := R))
+  have := hU.isOpenImmersion_fromSpec
+  rw [h, hU.fromSpec.isOpenEmbedding.injective.mem_set_image]
+  exact not_not.symm
+
+/-- The case of a perfect scheme in `exists_closeds_forall_mem_iff`. The closed subset is the
+complement of the open subsets of the affine opens `U` where the ideal testing the inclusion of `U`
+does not vanish. -/
+private theorem exists_closeds_forall_mem_iff_of_isPerfect [Scheme.IsPerfect X.left p]
+    {G : Subfunctor ((perfectPointsFunctor p R).obj X)}
+    (hG : ∀ {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj X).obj A),
+      ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
+        ((perfectPointsFunctor p R).obj X).map φ y ∈ G.obj B ↔
+          I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj)) :
+    ∃ C : TopologicalSpace.Closeds X.left, ∀ {A : PerfectFpAlgCat.{u} p R}
+      (y : ((perfectPointsFunctor p R).obj X).obj A),
+        y ∈ G.obj A ↔ Set.range (Over.Hom.left y) ⊆ C := by
+  let u (U : X.left.affineOpens) :
+      ((perfectPointsFunctor p R).obj X).obj (X.perfectSectionsAlg U.val) :=
+    U.property.fromSpecOver (R := R)
+  choose I hI using fun U ↦ hG (u U)
+  let D (U : X.left.affineOpens) : Set X.left :=
+    U.property.fromSpec '' (PrimeSpectrum.zeroLocus (I U : Set Γ(X.left, U.val)))ᶜ
+  have hD (U) : IsOpen (D U) := by
+    have := U.property.isOpenImmersion_fromSpec
+    exact U.property.fromSpec.isOpenEmbedding.isOpenMap _
+      (PrimeSpectrum.isClosed_zeroLocus _).isOpen_compl
+  refine ⟨⟨(⋃ U, D U)ᶜ, (isOpen_iUnion hD).isClosed_compl⟩, fun {A} y ↦ ?_⟩
+  -- A point over a perfect field lies in `G` exactly when its image is not in any `D U`.
+  have key {K : PerfectFpAlgCat.{u} p R} [IsLocalRing K.obj] (hK : IsField K.obj)
+      (z : ((perfectPointsFunctor p R).obj X).obj K) :
+      z ∈ G.obj K ↔ ∀ U, Over.Hom.left z (IsLocalRing.closedPoint K.obj) ∉ D U := by
+    have hU (U : X.left.affineOpens) (φ : X.perfectSectionsAlg U.val ⟶ K)
+        (hφ : ((perfectPointsFunctor p R).obj X).map φ (u U) = z) :
+        z ∈ G.obj K ↔ Over.Hom.left z (IsLocalRing.closedPoint K.obj) ∉ D U := by
+      rw [← hφ]
+      exact (hI U φ).trans (map_fromSpecOver_mem_iff U.property hK φ)
+    refine ⟨fun hz U h ↦ ?_, fun h ↦ ?_⟩
+    · obtain ⟨q, -, hq⟩ := id h
+      obtain ⟨φ, hφ⟩ := U.property.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2
+        (hq ▸ U.property.range_fromSpec.le ⟨q, rfl⟩)
+      exact (hU U φ hφ).1 hz h
+    · obtain ⟨U, hUa, hsU, -⟩ := exists_isAffineOpen_mem_and_subset
+        (TopologicalSpace.Opens.mem_top (Over.Hom.left z (IsLocalRing.closedPoint K.obj)))
+      obtain ⟨φ, hφ⟩ := hUa.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2 hsU
+      exact (hU ⟨U, hUa⟩ φ hφ).2 (h _)
+  -- Test at a map to a perfect field with a given kernel.
+  constructor
+  · rintro hy _ ⟨s, rfl⟩ h
+    obtain ⟨U, hU⟩ := Set.mem_iUnion.1 h
+    let q : PrimeSpectrum A.obj := s
+    obtain ⟨K, hK, φ, hφ⟩ := A.exists_isField_ker_eq q.asIdeal
+    let := hK.toField
+    refine (key hK _).1 (G.map φ hy) U ?_
+    exact (perfectPointsFunctor_obj_map_apply_left_apply hK φ y _ s hφ.symm).symm ▸ hU
+  · intro hy
+    obtain ⟨J, hJ⟩ := hG y
+    have hJ' : J = ⊥ := by
+      refine eq_bot_iff.2 fun a ha ↦ (nilpotent_iff_mem_prime.2 fun P hP ↦ ?_).eq_zero
+      obtain ⟨K, hK, φ, rfl⟩ := A.exists_isField_ker_eq P
+      let := hK.toField
+      refine (hJ φ).1 ((key hK _).2 fun U hU ↦ hy ?_ (Set.mem_iUnion_of_mem _ hU)) ha
+      rw [perfectPointsFunctor_obj_map_apply_left]
+      exact ⟨_, rfl⟩
+    simpa using (hJ (𝟙 A)).2 (hJ' ▸ bot_le)
+
+/-- The case in `exists_closeds_forall_mem_iff` of a scheme with a closed embedding `π` from a
+perfect scheme which is bijective on points over perfect algebras. -/
+private theorem exists_closeds_forall_mem_iff_of_isClosedEmbedding
+    {X' : Over (Spec (CommRingCat.of R))} [Scheme.IsPerfect X'.left p] (π : X' ⟶ X)
+    (hπ : Topology.IsClosedEmbedding π.left)
+    [IsIso ((perfectPointsFunctor p R).map π)]
+    {G : Subfunctor ((perfectPointsFunctor p R).obj X)}
+    (hG : ∀ {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj X).obj A),
+      ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
+        ((perfectPointsFunctor p R).obj X).map φ y ∈ G.obj B ↔
+          I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj)) :
+    ∃ C : TopologicalSpace.Closeds X.left, ∀ {A : PerfectFpAlgCat.{u} p R}
+      (y : ((perfectPointsFunctor p R).obj X).obj A),
+        y ∈ G.obj A ↔ Set.range (Over.Hom.left y) ⊆ C := by
+  -- Keep `e` opaque: unfolding it makes the unification below slow.
+  obtain ⟨e, he⟩ : ∃ e, e = (perfectPointsFunctor p R).map π := ⟨_, rfl⟩
+  have : IsIso e := he ▸ inferInstance
+  obtain ⟨C, hC⟩ := exists_closeds_forall_mem_iff_of_isPerfect (G := G.preimage e) fun y ↦
+    (hG (e.app _ y)).imp fun I hI _ φ ↦
+      (iff_of_eq (congrArg (· ∈ G.obj _) (NatTrans.naturality_apply e φ y))).trans (hI φ)
+  refine ⟨⟨π.left '' C, hπ.isClosedMap _ C.isClosed⟩, fun {A} y ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := (ConcreteCategory.bijective_of_isIso (e.app A)).2 y
+  let f : Spec (.of A.obj) ⟶ X'.left := Over.Hom.left y
+  have hf : Set.range (Over.Hom.left (e.app A y)) = π.left '' Set.range f := by
+    rw [← Set.range_comp]
+    subst he
+    exact congr(Set.range $(perfectPointsFunctor_map_app_apply_left π y)).trans <|
+      congrArg Set.range (funext fun _ ↦ Scheme.Hom.comp_apply ..)
+  exact (hC y).trans <| (Set.image_subset_image_iff hπ.injective).symm.trans <|
+    iff_of_eq (congrArg (· ⊆ π.left '' C) hf.symm)
+
+/-- **Closed conditions on points are closed subsets.** Let `G` be a subfunctor of the functor of
+points of `X` on perfect algebras. Suppose that for every point `y` over `A` there is an ideal of
+`A` which a map `A ⟶ B` kills exactly when it sends `y` into `G`. Then there is a closed subset `C`
+of `X` such that `G` consists of the points with image in `C`. -/
+theorem exists_closeds_forall_mem_iff
+    {G : Subfunctor ((perfectPointsFunctor p R).obj X)}
+    (hG : ∀ {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj X).obj A),
+      ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
+        ((perfectPointsFunctor p R).obj X).map φ y ∈ G.obj B ↔
+          I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj)) :
+    ∃ C : TopologicalSpace.Closeds X.left, ∀ {A : PerfectFpAlgCat.{u} p R}
+      (y : ((perfectPointsFunctor p R).obj X).obj A),
+        y ∈ G.obj A ↔ Set.range (Over.Hom.left y) ⊆ C := by
+  obtain ⟨X₀, i, _, hX₀, _⟩ := exists_isClosedImmersion_isIso_perfectPointsFunctor_map p X
+  let π : Over.mk (X₀.left.fromPerfection p hX₀ ≫ X₀.hom) ⟶ X₀ :=
+    Over.homMk (X₀.left.fromPerfection p hX₀) rfl
+  have := isIso_perfectPointsFunctor_map_fromPerfection p X₀ hX₀
+  have : Scheme.IsPerfect (Over.mk (X₀.left.fromPerfection p hX₀ ≫ X₀.hom)).left p :=
+    X₀.left.isPerfect_perfection p hX₀
+  have : IsIso ((perfectPointsFunctor p R).map (π ≫ i)) := by
+    rw [Functor.map_comp]
+    infer_instance
+  have hπ : IsHomeomorph π.left :=
+    (Scheme.isUniversalHomeomorphism_fromPerfection X₀.left p hX₀).isHomeomorph
+  refine exists_closeds_forall_mem_iff_of_isClosedEmbedding (π ≫ i) ?_ hG
+  rw [Over.comp_left, Scheme.Hom.comp_base, TopCat.coe_comp]
+  exact i.left.isClosedEmbedding.comp hπ.isClosedEmbedding
+
+/-- **Closed conditions on points are closed subschemes.** Let `G` be a subfunctor of the functor of
+points of `X` on perfect algebras which is closed, in the sense that it is tested by ideals. Then
+`G` is the functor of points of a closed subscheme of `X`. -/
+theorem exists_isClosedImmersion_range_eq
+    {G : Subfunctor ((perfectPointsFunctor p R).obj X)}
+    (hG : ∀ {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj X).obj A),
+      ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
+        ((perfectPointsFunctor p R).obj X).map φ y ∈ G.obj B ↔
+          I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj)) :
+    ∃ (Z : Over (Spec (.of R))) (i : Z ⟶ X), IsClosedImmersion i.left ∧
+      Subfunctor.range ((perfectPointsFunctor p R).map i) = G := by
+  obtain ⟨C, hC⟩ := exists_closeds_forall_mem_iff hG
+  let ι := (Scheme.IdealSheafData.vanishingIdeal C).subschemeι
+  have hι : Set.range ι = C := by
+    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
+  refine ⟨Over.mk (ι ≫ X.hom), Over.homMk ι rfl, inferInstanceAs (IsClosedImmersion ι), ?_⟩
+  refine Subfunctor.ext <| funext fun A ↦ Set.ext fun y ↦ ?_
+  rw [hC, ← hι]
+  constructor
+  · rintro ⟨z, rfl⟩
+    exact congr(Set.range $(perfectPointsFunctor_map_app_apply_left _ z)).trans_subset
+      (Scheme.Hom.range_comp_subset_range (Over.Hom.left z) ι)
+  · intro hy
+    let f : Spec (.of A.obj) ⟶ X.left := Over.Hom.left y
+    obtain ⟨k, hk⟩ := f.exists_comp_eq_of_isImmersion_of_range_subset ι hy
+    exact ⟨Over.homMk k ((Category.assoc ..).symm.trans <| (congrArg (· ≫ X.hom) hk).trans
+      (Over.w y)), Over.OverMorphism.ext ((perfectPointsFunctor_map_app_apply_left _ _).trans hk)⟩
+
+variable {F : PerfectFpAlgCat.{u} p R ⥤ Type u}
+
+/-- **Equalizers into a functor with closed diagonal are closed subschemes.** Let `F` be a functor
+in which equality of two points is a closed condition. For two maps `a` and `b` from the functor of
+points of `X` to `F` there is a closed subscheme of `X` whose points are the points of `X` with the
+same image under `a` and `b`. -/
+theorem exists_isClosedImmersion_exists_map_app_eq_iff
+    (hF : ∀ {A : PerfectFpAlgCat.{u} p R} (x x' : F.obj A),
+      ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
+        F.map φ x = F.map φ x' ↔ I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj))
+    (a b : (perfectPointsFunctor p R).obj X ⟶ F) :
+    ∃ (Z : Over (Spec (.of R))) (i : Z ⟶ X), IsClosedImmersion i.left ∧
+      ∀ {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj X).obj A),
+        (∃ z, ((perfectPointsFunctor p R).map i).app A z = y) ↔ a.app A y = b.app A y := by
+  let G : Subfunctor ((perfectPointsFunctor p R).obj X) :=
+    { obj A := {y | a.app A y = b.app A y}
+      map φ y hy := by
+        rw [Set.mem_preimage, Set.mem_ofPred_eq, NatTrans.naturality_apply,
+          NatTrans.naturality_apply]
+        exact congrArg (F.map φ) hy }
+  obtain ⟨Z, i, hi, hiG⟩ := exists_isClosedImmersion_range_eq (G := G) fun y ↦
+    (hF (a.app _ y) (b.app _ y)).imp fun I hI _ φ ↦ .trans (iff_of_eq
+      (congrArg₂ (· = ·) (NatTrans.naturality_apply a φ y) (NatTrans.naturality_apply b φ y)))
+        (hI φ)
+  exact ⟨Z, i, hi, fun {A} y ↦ iff_of_eq congr(y ∈ ($hiG).obj A)⟩
+
+/-- **Fibre products over a functor with closed diagonal are closed subschemes.** Let `X` and `Y` be
+schemes over `R`, and `a`, `b` maps from their functors of points to a functor `F` in which equality
+of two points is a closed condition. Then the fibre product over `F` of the points of `X` and of `Y`
+is the functor of points of a closed subscheme of `X ×_R Y`. -/
+theorem exists_isClosedImmersion_lift_isPullback {Y : Over (Spec (CommRingCat.of R))}
+    (hF : ∀ {A : PerfectFpAlgCat.{u} p R} (x x' : F.obj A),
+      ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
+        F.map φ x = F.map φ x' ↔ I ≤ RingHom.ker (φ.hom.hom : A.obj →+* B.obj))
+    (a : (perfectPointsFunctor p R).obj X ⟶ F) (b : (perfectPointsFunctor p R).obj Y ⟶ F) :
+    ∃ (Z : Over (Spec (.of R))) (q : Z ⟶ X) (r : Z ⟶ Y),
+      IsClosedImmersion (pullback.lift q.left r.left ((Over.w q).trans (Over.w r).symm)) ∧
+        IsPullback ((perfectPointsFunctor p R).map q) ((perfectPointsFunctor p R).map r) a b := by
+  let P : Over (Spec (.of R)) := Over.mk (pullback.fst X.hom Y.hom ≫ X.hom)
+  let fst : P ⟶ X := Over.homMk (pullback.fst _ _) rfl
+  let snd : P ⟶ Y := Over.homMk (pullback.snd _ _) pullback.condition.symm
+  -- `P` is the product of `X` and `Y` over `R`, and the functor of points preserves products.
+  have hT (S : Over (Spec (CommRingCat.of R))) : (Over.mkIdTerminal.from S).left = S.hom :=
+    (Category.comp_id _).symm.trans (Over.w _)
+  have hP : IsPullback fst snd (Over.mkIdTerminal.from X) (Over.mkIdTerminal.from Y) :=
+    .of_map (Over.forget _) (Over.mkIdTerminal.hom_ext _ _) <| by
+      rw [Over.forget_map, Over.forget_map, Over.forget_map, Over.forget_map, hT, hT]
+      exact .of_hasPullback X.hom Y.hom
+  obtain ⟨Z, i, hi, hiG⟩ := exists_isClosedImmersion_exists_map_app_eq_iff (X := P) hF
+      ((perfectPointsFunctor p R).map fst ≫ a) ((perfectPointsFunctor p R).map snd ≫ b)
+  refine ⟨Z, i ≫ fst, i ≫ snd, ?_, .of_forall_isPullback_app fun A ↦ ?_⟩
+  · have : pullback.lift (i ≫ fst).left (i ≫ snd).left
+        ((Over.w (i ≫ fst)).trans (Over.w (i ≫ snd)).symm) = i.left :=
+      pullback.hom_ext (pullback.lift_fst ..) (pullback.lift_snd ..)
+    exact this ▸ hi
+  have hPA := (hP.map (perfectPointsFunctor p R)).app A
+  have := Over.mono_of_mono_left i
+  rw [Functor.map_comp, Functor.map_comp]
+  refine (Types.isPullback_iff ..).2
+    ⟨ConcreteCategory.hom_ext _ _ fun z ↦ (hiG _).1 ⟨z, rfl⟩, fun z z' h ↦ ?_, fun x y h ↦ ?_⟩
+  · exact (mono_iff_injective (((perfectPointsFunctor p R).map i).app A)).1 inferInstance
+      (Types.ext_of_isPullback hPA h.1 h.2)
+  · obtain ⟨w, hx, hy⟩ := Types.exists_of_isPullback hPA x y (Over.mkIdTerminal.hom_ext _ _)
+    obtain ⟨z, hz⟩ := (hiG w).2 <| (congrArg (a.app A) hx).trans <|
+      h.trans (congrArg (b.app A) hy).symm
+    exact ⟨z, (congrArg _ hz).trans hx, (congrArg _ hz).trans hy⟩
+
+/-- **Points of a scheme come from perfect fields.** If `p = 0` on `X`, every point `x` of `X` is
+the image of a point of `X` with values in a perfect field. -/
+theorem exists_isField_left_eq (hX : (p : Γ(X.left, ⊤)) = 0) (x : X.left) :
+    ∃ (K : PerfectFpAlgCat.{u} p R) (_ : IsField K.obj)
+      (y : ((perfectPointsFunctor p R).obj X).obj K), ∀ s, Over.Hom.left y s = x := by
+  -- The perfection of the residue field of `x`.
+  have hκ : (p : X.left.residueField x) = 0 := by
+    have := congrArg (X.left.Γevaluation x) hX
+    simpa using this
+  obtain ⟨K, _, _, _, φ, -⟩ :=
+    Ideal.exists_ringHom_perfectField_ker_eq (⊥ : Ideal (X.left.residueField x)) hκ
+  let g : Spec (.of K) ⟶ X.left := Spec.map (CommRingCat.ofHom φ) ≫ X.left.fromSpecResidueField x
+  let := (Spec.preimage (g ≫ X.hom)).hom.toAlgebra
+  refine ⟨⟨of R K, isPerfectFpAlgebra_iff.2 ⟨‹_›, CharP.cast_eq_zero K p⟩⟩, Field.toIsField K,
+    Over.homMk g (Spec.map_preimage _).symm, fun s ↦ ?_⟩
+  exact (Scheme.Hom.comp_apply ..).trans (Scheme.fromSpecResidueField_apply ..)
+
+/-- **Surjectivity on perfect-field points.** Let `f` be the base change of a map `π : E ⟶ F` of
+functors along a map from the points of a scheme `Y` with `p = 0` to `F`. If `π` is surjective on
+the points over perfect fields, then `f` is surjective. -/
+theorem surjective_left_of_isPullback {Y : Over (Spec (CommRingCat.of R))}
+    (hY : (p : Γ(Y.left, ⊤)) = 0) {E : PerfectFpAlgCat.{u} p R ⥤ Type u} {π : E ⟶ F} {f : X ⟶ Y}
+    {x : (perfectPointsFunctor p R).obj X ⟶ E} {y : (perfectPointsFunctor p R).obj Y ⟶ F}
+    (h : IsPullback x ((perfectPointsFunctor p R).map f) π y)
+    (hπ : ∀ K : PerfectFpAlgCat.{u} p R, IsField K.obj → Function.Surjective (π.app K)) :
+    Surjective f.left := by
+  refine ⟨fun t ↦ ?_⟩
+  obtain ⟨K, hK, a, ha⟩ := exists_isField_left_eq hY t
+  let := hK.toField
+  obtain ⟨e, he⟩ := hπ K hK (y.app K a)
+  obtain ⟨z, -, rfl⟩ := Types.exists_of_isPullback (h.app K) e a he
+  let s : Spec (.of K.obj) := IsLocalRing.closedPoint K.obj
+  exact ⟨Over.Hom.left z s, (Scheme.Hom.comp_apply ..).symm.trans <|
+    congr($(perfectPointsFunctor_map_app_apply_left f z) s).symm.trans (ha s)⟩
+
+/-- **Isomorphisms on points over perfect algebras.** A morphism of schemes over `R` on which
+`p = 0` is bijective on points over perfect algebras exactly when its perfection is an
+isomorphism. -/
+theorem isIso_perfectPointsFunctor_map_iff {Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
+    (hX : (p : Γ(X.left, ⊤)) = 0) (hY : (p : Γ(Y.left, ⊤)) = 0) :
+    IsIso ((perfectPointsFunctor p R).map f) ↔ IsIso (f.left.perfection p hX hY) := by
+  let πX : Over.mk (X.left.fromPerfection p hX ≫ X.hom) ⟶ X :=
+    Over.homMk (X.left.fromPerfection p hX) rfl
+  let πY : Over.mk (Y.left.fromPerfection p hY ≫ Y.hom) ⟶ Y :=
+    Over.homMk (Y.left.fromPerfection p hY) rfl
+  let g : Over.mk (X.left.fromPerfection p hX ≫ X.hom) ⟶
+      Over.mk (Y.left.fromPerfection p hY ≫ Y.hom) :=
+    Over.homMk (f.left.perfection p hX hY) <| (f.left.perfection_fromPerfection_assoc ..).trans
+      (congrArg _ (Over.w f))
+  have hg : g ≫ πY = πX ≫ f := Over.OverMorphism.ext (f.left.perfection_fromPerfection ..)
+  have := isIso_perfectPointsFunctor_map_fromPerfection p X hX
+  have := isIso_perfectPointsFunctor_map_fromPerfection p Y hY
+  have : Scheme.IsPerfect (Over.mk (X.left.fromPerfection p hX ≫ X.hom)).left p :=
+    X.left.isPerfect_perfection p hX
+  have : Scheme.IsPerfect (Over.mk (Y.left.fromPerfection p hY ≫ Y.hom)).left p :=
+    Y.left.isPerfect_perfection p hY
+  have h : IsIso ((perfectPointsFunctor p R).map f) ↔ IsIso ((perfectPointsFunctor p R).map g) := by
+    rw [← isIso_comp_left_iff ((perfectPointsFunctor p R).map πX), ← Functor.map_comp, ← hg,
+      Functor.map_comp, isIso_comp_right_iff]
+  refine h.trans ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
+  · obtain ⟨g', hg'⟩ := (bijective_perfectPointsFunctor_map p _ _).2
+      (inv ((perfectPointsFunctor p R).map g))
+    have : IsIso g := ⟨g', (bijective_perfectPointsFunctor_map p _ _).1 (by simp_all),
+      (bijective_perfectPointsFunctor_map p _ _).1 (by simp_all)⟩
+    exact inferInstanceAs (IsIso g.left)
+  · have : IsIso ((Over.forget _).map g) := ‹IsIso (f.left.perfection p hX hY)›
+    have : IsIso g := isIso_of_reflects_iso g (Over.forget _)
+    infer_instance
+
+end TauCeti.CommAlgCat

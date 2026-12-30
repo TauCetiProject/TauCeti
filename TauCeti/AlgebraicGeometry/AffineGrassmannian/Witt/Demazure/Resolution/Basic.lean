@@ -44,8 +44,11 @@ vectors, the functor of Demazure filtrations of the base changes of `Q` is
 `TauCeti.AffineGrassmannian.wittDemazureFunctor`.
 
 On the perfect algebras over a commutative ring, `D_μ` is a perfect scheme
-(`TauCeti.AffineGrassmannian.isLocallyCorepresentable_perfectAlgebraWittDemazureResolution`). This
-file does not show that the map to `Gr_{≤μ}` is proper. The valuative criterion for this map is
+(`TauCeti.AffineGrassmannian.isLocallyCorepresentable_perfectAlgebraWittDemazureResolution`). If
+`p = 0` in the base, then after base change to a scheme over `Gr_{≤μ}` the map `D_μ → Gr_{≤μ}` is
+given by a projective surjective morphism, up to perfection
+(`TauCeti.AffineGrassmannian.exists_isProjective_surjective_isPullback_wittDemazureResolution`). The
+valuative criterion for this map is
 `TauCeti.AffineGrassmannian.existsUnique_wittDemazureResolutionToSchubert_app_eq`.
 
 ## Main definitions
@@ -58,6 +61,8 @@ file does not show that the map to `Gr_{≤μ}` is proper. The valuative criteri
   `D_μ` to perfect `k`-algebras, for a commutative ring `k`.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittDemazureResolutionToLattice p n μ k`: its map to the
   functor of Witt vector lattices.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittDemazureResolutionToSchubert p n μ k`: its map to
+  `Gr_{≤μ}`.
 
 ## Main results
 
@@ -304,6 +309,30 @@ theorem perfectAlgebraWittDemazureResolutionToLattice_app_apply
       (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n))) :
     dsimp% (perfectAlgebraWittDemazureResolutionToLattice p n μ k).app S x = x.lattice :=
   (rfl)
+
+variable (p n μ k) in
+/-- **The Demazure resolution `D_μ → Gr_{≤μ}` on perfect `k`-algebras.** It sends a lattice with a
+Demazure filtration to the lattice. -/
+noncomputable def perfectAlgebraWittDemazureResolutionToSchubert :
+    perfectAlgebraWittDemazureResolution.{v, u} p n μ k ⟶
+      perfectAlgebraSchubertWittLattice p n μ k :=
+  Functor.whiskerLeft _ (Functor.whiskerLeft _ (wittDemazureResolutionToSchubert p n μ))
+
+/-- On perfect `k`-algebras, the map to `Gr_{≤μ}` sends a point of the Demazure resolution to its
+lattice. -/
+@[simp]
+theorem coe_perfectAlgebraWittDemazureResolutionToSchubert_app_apply
+    {S : CommAlgCat.PerfectFpAlgCat.{u} p k} (x : DemazureSublattice (Ideal.span {(p : 𝕎 S.obj)}) μ
+      (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n))) :
+    dsimp% ((perfectAlgebraWittDemazureResolutionToSchubert p n μ k).app S x).val = x.lattice :=
+  (rfl)
+
+/-- On perfect `k`-algebras, `D_μ → Gr_{≤μ}` is surjective on points over perfect fields. -/
+theorem perfectAlgebraWittDemazureResolutionToSchubert_app_surjective
+    {K : CommAlgCat.PerfectFpAlgCat.{u} p k} (hK : IsField K.obj) :
+    Function.Surjective ((perfectAlgebraWittDemazureResolutionToSchubert p n μ k).app K) := by
+  obtain ⟨F, _, _, _, _, hF, rfl⟩ := CommAlgCat.PerfectFpAlgCat.exists_eq_mk_of_isField hK
+  exact wittDemazureResolutionToSchubert_app_surjective (k := F) isReducedFpAlgebra_of_charP
 
 /-- If a map `χ : S ⟶ T` of perfect `k`-algebras with underlying ring map `ρ` sends the point `x` of
 the Demazure resolution to `y`, then the lattice of `y` is the base change of the lattice of `x`
