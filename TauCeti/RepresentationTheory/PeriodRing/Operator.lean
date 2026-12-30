@@ -67,9 +67,8 @@ include hN in
 `B ⊗[F] V`. -/
 theorem periodAction_rTensor_of_map_smul (g : G) (x : B ⊗[F] V) :
     ρ.periodAction B g (N.rTensor V x) = N.rTensor V (ρ.periodAction B g x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b v => simp [periodAction_tmul, hN]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [periodAction_apply, periodAction_apply]
+  exact rTensor_map_toAlgHom_comm ρ N hN g x
 
 /-- **The operator on period invariants induced by an operator on the period ring.** For an
 `F`-linear map `N : B → B` commuting with `G` and with the scalars `E`, the `E`-linear endomorphism
@@ -93,10 +92,9 @@ theorem coe_periodInvariantsRTensor_apply (x : ρ.periodInvariants B E) :
 /-- The iterates of the operator induced by `N` are the iterates of `N ⊗ id`. -/
 theorem coe_periodInvariantsRTensor_pow_apply (n : ℕ) (x : ρ.periodInvariants B E) :
     ((ρ.periodInvariantsRTensor N hN hNE ^ n) x : B ⊗[F] V) = (N.rTensor V ^ n) x := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih => rw [pow_succ', mul_apply_eq_comp, coe_periodInvariantsRTensor_apply, ih, pow_succ',
-      mul_apply_eq_comp]
+  rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
+  exact Function.Semiconj.iterate_right (f := Subtype.val)
+    (coe_periodInvariantsRTensor_apply ρ N hN hNE) n x
 
 /-- **The induced operator is nilpotent** when `N` is locally nilpotent and the period invariants
 are finitely generated over `E`. -/
@@ -128,9 +126,11 @@ theorem ker_periodInvariantsRTensor {B' : Type*} [CommRing B'] [Algebra F B']
   · intro hx
     obtain ⟨y, hy⟩ := (hexV x.val).mp (by
       rw [← coe_periodInvariantsRTensor_apply ρ N hN hNE, hx, Submodule.coe_zero])
-    have hyinv : y ∈ ρ.periodInvariants B' E := ρ.mem_periodInvariants_iff.mpr fun g ↦
-      Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφinj <| by
-        rw [← periodAction_rTensor ρ φ hφ, hy, ρ.mem_periodInvariants_iff.mp x.prop g]
+    have hyinv : y ∈ ρ.periodInvariants B' E := by
+      simp_rw [mem_periodInvariants_iff, periodAction_apply]
+      refine (invariant_iff_rTensor_invariant ρ φ hφinj (fun g b ↦ (hφ g b).symm) y).mpr
+        fun g ↦ ?_
+      rw [← periodAction_apply, hy, ρ.mem_periodInvariants_iff.mp x.prop g]
     exact ⟨⟨y, hyinv⟩, Subtype.ext <| by rw [coe_periodInvariantsMap, hy]⟩
   · rintro ⟨y, rfl⟩
     refine Subtype.ext <| (hexV _).mpr ⟨y.val, ?_⟩

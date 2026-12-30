@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.PeriodRing.Operator
 public import TauCeti.NumberTheory.Padics.Complex.LogCyclotomic.Basic
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.RingTheory.Perfectoid.BPdR
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Invariants
 
 /-!
@@ -74,18 +75,11 @@ variable {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
   (E : Type*) [CommSemiring E] [Algebra E (BDeRham 𝓞_ℂ_[p] p)]
   [SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) E (BDeRham 𝓞_ℂ_[p] p)]
 
-/-- The derivation `ν` of `B_pdR` commutes with the scalars of `B_dR`. -/
-private theorem monodromy_smul_scalar (e : E) (b : BPdR p) :
-    ((BPdR.monodromy p : BPdR p →ₗ[BdR] BPdR p).restrictScalars ℚ_[p]) (e • b) =
-      e • ((BPdR.monodromy p : BPdR p →ₗ[BdR] BPdR p).restrictScalars ℚ_[p]) b := by
-  simp only [LinearMap.coe_restrictScalars, Derivation.coeFn_coe]
-  rw [← algebraMap_smul BdR e b, ← algebraMap_smul BdR e, Derivation.map_smul]
-
 /-- **The monodromy of almost de Rham periods.** The `E`-linear operator on
 `D_pdR(V) = (B_pdR ⊗[ℚ_p] V)^{G_K}` induced by the derivation `ν` of `B_pdR`. -/
 def pdRMonodromy : Module.End E (ρ.periodInvariants (BPdR p) E) :=
   ρ.periodInvariantsRTensor ((BPdR.monodromy p : BPdR p →ₗ[BdR] BPdR p).restrictScalars ℚ_[p])
-    BPdR.monodromy_smul (monodromy_smul_scalar E)
+    BPdR.monodromy_smul (BPdR.monodromy p).map_smul_of_tower
 
 /-- The monodromy of `D_pdR(V)` is `ν ⊗ id`. -/
 @[simp]
@@ -130,18 +124,18 @@ theorem pdRMonodromy_eq_zero_iff :
     ρ.pdRMonodromy E = 0 ↔ Function.Surjective (ρ.deRhamToPdR E) := by
   rw [← LinearMap.range_eq_top, ← ker_pdRMonodromy, LinearMap.ker_eq_top]
 
-/-- If the monodromy vanishes over one ring of scalars, it vanishes over any other: both say that
-`ν ⊗ id` kills every almost de Rham period. -/
-private theorem pdRMonodromy_eq_zero_of_scalars (E' : Type*) [CommSemiring E']
-    [Algebra E' BdR] [SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) E' BdR]
-    (h : ρ.pdRMonodromy E = 0) : ρ.pdRMonodromy E' = 0 := by
+/-- If a power of the monodromy vanishes over one ring of scalars, it vanishes over any other: both
+say that the same power of `ν ⊗ id` kills every almost de Rham period. -/
+private theorem pdRMonodromy_pow_eq_zero_of_scalars (E' : Type*) [CommSemiring E']
+    [Algebra E' BdR] [SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) E' BdR] {n : ℕ}
+    (h : ρ.pdRMonodromy E ^ n = 0) : ρ.pdRMonodromy E' ^ n = 0 := by
   refine LinearMap.ext fun x ↦ Subtype.ext ?_
   have hx : (x : BPdR p ⊗[ℚ_[p]] V) ∈ ρ.periodInvariants (BPdR p) E :=
     ρ.mem_periodInvariants_iff.mpr (ρ.mem_periodInvariants_iff.mp x.prop)
   have := congrArg Subtype.val (LinearMap.congr_fun h ⟨x, hx⟩)
-  rw [coe_pdRMonodromy_apply] at this
-  rw [coe_pdRMonodromy_apply, this, LinearMap.zero_apply, LinearMap.zero_apply, Submodule.coe_zero,
-    Submodule.coe_zero]
+  rw [coe_pdRMonodromy_pow_apply] at this
+  rw [coe_pdRMonodromy_pow_apply, this, LinearMap.zero_apply, LinearMap.zero_apply,
+    Submodule.coe_zero, Submodule.coe_zero]
 
 section FiniteDimensional
 
@@ -158,18 +152,11 @@ theorem isNilpotent_pdRMonodromy : IsNilpotent (ρ.pdRMonodromy E) := by
   let := algebraBDeRham (p := p) (K := K)
   have := PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq (p := p) (K := K) fun _ ↦ rfl
   have := ρ.finiteDimensional_periodInvariants (BPdR.isRegularPeriodRing (K := K) fun _ ↦ rfl)
-  obtain ⟨n, hn⟩ := ρ.isNilpotent_periodInvariantsRTensor _ BPdR.monodromy_smul
-    (monodromy_smul_scalar K) fun b ↦ by
+  obtain ⟨n, hn⟩ : IsNilpotent (ρ.pdRMonodromy K) :=
+    ρ.isNilpotent_periodInvariantsRTensor _ _ _ fun b ↦ by
       obtain ⟨n, hn⟩ := BPdR.exists_iterate_monodromy_eq_zero b
       exact ⟨n, by rwa [pow_apply_eq_iterate, LinearMap.coe_restrictScalars, Derivation.coeFn_coe]⟩
-  refine ⟨n, LinearMap.ext fun x ↦ Subtype.ext ?_⟩
-  have hx : (x : BPdR p ⊗[ℚ_[p]] V) ∈ ρ.periodInvariants (BPdR p) K :=
-    ρ.mem_periodInvariants_iff.mpr (ρ.mem_periodInvariants_iff.mp x.prop)
-  have h := ρ.coe_periodInvariantsRTensor_pow_apply _ BPdR.monodromy_smul
-    (monodromy_smul_scalar K) n ⟨x, hx⟩
-  rw [hn, LinearMap.zero_apply, Submodule.coe_zero] at h
-  rw [coe_pdRMonodromy_pow_apply, LinearMap.zero_apply, Submodule.coe_zero]
-  exact h.symm
+  exact ⟨n, ρ.pdRMonodromy_pow_eq_zero_of_scalars K E hn⟩
 
 /-- The de Rham criterion over `K` acting on `B_dR` through its embedding in `B_dR⁺`, where `B_dR`
 and `B_pdR` are regular period rings with field of invariants `K`. -/
@@ -183,21 +170,24 @@ private theorem periodComparison_bDeRham_surjective_iff_of_algebraMap_eq [Algebr
   have hreg' := BPdR.isRegularPeriodRing hK
   have := ρ.finiteDimensional_periodInvariants hreg
   have := ρ.finiteDimensional_periodInvariants hreg'
-  have hle := ρ.finrank_periodInvariants_le hreg'
-  have hinj : finrank K (ρ.periodInvariants BdR K) ≤ finrank K (ρ.periodInvariants (BPdR p) K) :=
-    LinearMap.finrank_le_finrank_of_injective (ρ.deRhamToPdR_injective K)
   rw [pdRMonodromy_eq_zero_iff]
   constructor
   · intro hs
-    have hdim := (ρ.periodComparison_bijective_iff hreg).mp ⟨ρ.periodComparison_injective hreg, hs⟩
-    have heq :
-        finrank K (ρ.periodInvariants BdR K) = finrank K (ρ.periodInvariants (BPdR p) K) := by
-      omega
-    have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (K := K)
-      (V := ρ.periodInvariants BdR K) (V₂ := ρ.periodInvariants (BPdR p) K) heq
-      (f := ρ.deRhamToPdR K)).mp (ρ.deRhamToPdR_injective K)
+    have hcomp : (ρ.deRhamToPdR K).comp (_root_.TensorProduct.lid K _).toLinearMap =
+        periodInvariantsMapBaseChange ρ (IsScalarTower.toAlgHom ℚ_[p] BdR (BPdR p))
+          (fun g b ↦ BPdR.smul_algebraMap g b) K K
+          (fun e ↦ (IsScalarTower.algebraMap_apply K BdR (BPdR p) e).symm) :=
+      TensorProduct.ext' fun e x ↦ by
+        refine Eq.trans ?_ (periodInvariantsMapBaseChange_tmul ρ _ _ _ e x).symm
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
+          map_smul]
+        rfl
+    have hsurj := periodInvariantsMapBaseChange_surjective ρ
+      (IsScalarTower.toAlgHom ℚ_[p] BdR (BPdR p)) (fun g b ↦ BPdR.smul_algebraMap g b)
+      (fun e ↦ (IsScalarTower.algebraMap_apply K BdR (BPdR p) e).symm) hreg' hs
+    rw [← hcomp, LinearMap.coe_comp] at hsurj
     exact ⟨periodComparison_surjective_of_algHom ρ (IsScalarTower.toAlgHom ℚ_[p] BdR (BPdR p))
-      (fun g b ↦ BPdR.smul_algebraMap g b) K K hs, hsurj⟩
+      (fun g b ↦ BPdR.smul_algebraMap g b) K K hs, hsurj.of_comp⟩
   · rintro ⟨hs, hf⟩
     have hdim := (ρ.periodComparison_bijective_iff hreg').mp
       ⟨ρ.periodComparison_injective hreg', hs⟩
@@ -219,8 +209,9 @@ theorem periodComparison_bDeRham_surjective_iff :
     (fun _ _ ↦ rfl) E K (AlgHom.id ℚ_[p] (BPdR p)) fun _ _ ↦ rfl
   rw [hdR, hpdR]
   exact (ρ.periodComparison_bDeRham_surjective_iff_of_algebraMap_eq fun _ ↦ rfl).trans
-    (and_congr_right' ⟨ρ.pdRMonodromy_eq_zero_of_scalars K E,
-      ρ.pdRMonodromy_eq_zero_of_scalars E K⟩)
+    (and_congr_right' <| by
+      simpa only [pow_one] using ⟨ρ.pdRMonodromy_pow_eq_zero_of_scalars K E (n := 1),
+        ρ.pdRMonodromy_pow_eq_zero_of_scalars E K (n := 1)⟩)
 
 end FiniteDimensional
 
@@ -235,14 +226,6 @@ variable (p : ℕ) [Fact p.Prime] (K : IntermediateField ℚ_[p] (PadicAlgCl p))
 /-- The `log χ` extension: `ℚ_p²` with `σ` acting by `[[1, log χ(σ)], [0, 1]]`. -/
 local notation "ρχ" => ContinuousRep.toRepresentation
   (ContinuousRep.characterExtension (padicAlgClLogCyclotomicCharacter p K))
-
-/-- `σ` acts on the `log χ` extension by `(x, y) ↦ (x + log χ(σ) y, y)`. -/
-private theorem characterExtension_padicAlgClLogCyclotomicCharacter_apply
-    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : ℚ_[p] × ℚ_[p]) :
-    (ρχ) σ x =
-      (x.1 + padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv) * x.2, x.2) := by
-  rw [ContinuousRep.coe_toRepresentation, ContinuousRep.characterExtension_apply,
-    padicAlgClLogCyclotomicCharacter_apply]
 
 /-- The vector `1 ⊗ (1, 0)` is an almost de Rham period of the `log χ` extension. -/
 private theorem one_tmul_mem_periodInvariants_characterExtension :
@@ -260,8 +243,8 @@ private theorem sub_mem_periodInvariants_characterExtension :
     set c := padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)
     have h : ((c, 1) : ℚ_[p] × ℚ_[p]) = (0, 1) + c • (1, 0) := by simp
     simp only [map_sub, Representation.periodAction_tmul, MulSemiringAction.smul_one,
-      BPdR.smul_logT, characterExtension_padicAlgClLogCyclotomicCharacter_apply, mul_one, zero_add,
-      mul_zero, add_zero]
+      BPdR.smul_logT, ContinuousRep.coe_toRepresentation, ContinuousRep.characterExtension_apply,
+      padicAlgClLogCyclotomicCharacter_apply, mul_one, zero_add, mul_zero, add_zero]
     rw [h, tmul_add, add_tmul, Algebra.algebraMap_eq_smul_one, smul_tmul]
     abel
 
@@ -272,7 +255,8 @@ of `B_pdR ⊗[ℚ_p] V`. -/
 theorem periodComparison_bPdR_surjective_characterExtension_padicAlgClLogCyclotomicCharacter :
     Function.Surjective
       ((ρχ).periodComparison (BPdR p) E) := by
-  rw [Representation.periodComparison_surjective_iff_span_eq_top]
+  refine LinearMap.surjective_of_one_tmul_mem_range _ fun v ↦ ?_
+  rw [Representation.range_periodComparison]
   set S := Submodule.span (BPdR p)
     ((ρχ).periodInvariants (BPdR p) E : Set (BPdR p ⊗[ℚ_[p]] (ℚ_[p] × ℚ_[p])))
   have hu : (1 : BPdR p) ⊗ₜ[ℚ_[p]] ((1, 0) : ℚ_[p] × ℚ_[p]) ∈ S :=
@@ -282,15 +266,9 @@ theorem periodComparison_bPdR_surjective_characterExtension_padicAlgClLogCycloto
       (sub_mem_periodInvariants_characterExtension p K E)
     have h := S.add_mem hw (S.smul_mem (BPdR.logT p) hu)
     rwa [smul_tmul', smul_eq_mul, mul_one, sub_add_cancel] at h
-  refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
-  induction x using TensorProduct.inductionOn with
-  | tmul b v =>
-    have hv' : (1 : BPdR p) ⊗ₜ[ℚ_[p]] v ∈ S := by
-      have h : v = v.1 • ((1, 0) : ℚ_[p] × ℚ_[p]) + v.2 • (0, 1) := by ext <;> simp
-      rw [h, tmul_add, tmul_smul, tmul_smul]
-      exact S.add_mem (S.smul_of_tower_mem _ hu) (S.smul_of_tower_mem _ hv)
-    simpa [smul_tmul'] using S.smul_mem b hv'
-  | add x y hx hy => exact S.add_mem hx hy
+  have h : v = v.1 • ((1, 0) : ℚ_[p] × ℚ_[p]) + v.2 • (0, 1) := by ext <;> simp
+  rw [h, tmul_add, tmul_smul, tmul_smul]
+  exact S.add_mem (S.smul_of_tower_mem _ hu) (S.smul_of_tower_mem _ hv)
 
 /-- **The monodromy of the `log χ` extension is nonzero**: `ν` sends the almost de Rham period
 `1 ⊗ (0, 1) - log t ⊗ (1, 0)` to `1 ⊗ (1, 0)`. -/
