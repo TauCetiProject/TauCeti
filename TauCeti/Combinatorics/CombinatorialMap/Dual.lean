@@ -33,10 +33,13 @@ genus and planarity. A rooted map and its dual have the same root, since they ha
 * `TauCeti.CombinatorialMap.vertexCount_dual`, `TauCeti.CombinatorialMap.faceCount_dual`,
   `TauCeti.CombinatorialMap.vertexDegree_dual`, `TauCeti.CombinatorialMap.faceDegree_dual`:
   duality exchanges the numbers and the degrees of the vertices and the faces.
-* `TauCeti.CombinatorialMap.isConnected_dual_iff`, `TauCeti.CombinatorialMap.eulerChar_dual`,
-  `TauCeti.CombinatorialMap.genus_dual`, `TauCeti.CombinatorialMap.isPlanar_dual_iff`: duality
-  preserves connectedness and, when there are finitely many darts, the Euler characteristic, the
-  genus and planarity.
+* `TauCeti.CombinatorialMap.isConnected_dual_iff`,
+  `TauCeti.CombinatorialMap.card_connectedComponent_dual`,
+  `TauCeti.CombinatorialMap.eulerChar_dual`, `TauCeti.CombinatorialMap.genus_dual`,
+  `TauCeti.CombinatorialMap.totalGenus_dual` and
+  `TauCeti.CombinatorialMap.isPlanar_dual_iff` show that duality preserves connectedness,
+  the component count and, for finite maps, the Euler characteristic, genus, total genus
+  and planarity.
 * `TauCeti.CombinatorialMap.toPermutationTriple_dual`: the triple of the dual is the mirror of the
   triple with the branch points `0` and `∞` exchanged.
 
@@ -197,6 +200,13 @@ theorem cartographicGroup_dual : M.dual.cartographicGroup = M.cartographicGroup 
 theorem isConnected_dual_iff : M.dual.IsConnected ↔ M.IsConnected := by
   rw [isConnected_iff, isConnected_iff, cartographicGroup_dual]
 
+/-- Duality preserves the number of connected components. -/
+@[simp]
+theorem card_connectedComponent_dual :
+    Nat.card M.dual.ConnectedComponent = Nat.card M.ConnectedComponent := by
+  unfold ConnectedComponent
+  rw [cartographicGroup_dual]
+
 section Finite
 
 variable [Finite D]
@@ -212,6 +222,11 @@ theorem eulerChar_dual : M.dual.eulerChar = M.eulerChar := by
 @[simp]
 theorem genus_dual : M.dual.genus = M.genus := by
   rw [genus_eq_toNat, eulerChar_dual, genus_eq_toNat]
+
+/-- Duality preserves the total genus. -/
+@[simp]
+theorem totalGenus_dual : M.dual.totalGenus = M.totalGenus := by
+  simp only [totalGenus_def, card_connectedComponent_dual, eulerChar_dual]
 
 /-- The dual is planar iff the map is. -/
 @[simp]
