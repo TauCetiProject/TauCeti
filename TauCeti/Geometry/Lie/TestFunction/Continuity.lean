@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.TestFunction.Topology
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 import TauCeti.Geometry.Manifold.VectorField.Frame.Operations
 
@@ -43,8 +44,6 @@ words in a basis, with coefficients bounded by the coordinates of the letters.
 
 ## Main results
 
-* `TauCeti.LieTestFunction.subsingleton_or_finiteDimensional`: there are nonzero test functions only
-  in finite dimension.
 * `TauCeti.LieTestFunction.continuous_of_fixedSupport_lift`: a linear map of test functions is
   continuous for the LF topology when it lifts to continuous linear maps between fixed-support
   spaces of compact sets.
@@ -108,19 +107,6 @@ theorem fixedSupportSeminorm_rightTranslate (w : List (GroupLieAlgebra I G)) (g 
     exact norm_leftDerivWord_le w a _
   · have h := norm_leftDerivWord_le w (rightTranslate g a) (x * g⁻¹)
     rwa [leftDerivWord_rightTranslate, rightTranslate_apply, inv_mul_cancel_right] at h
-
-/-! ### Dimension -/
-
-variable (I G) in
-/-- In infinite dimension there are no nonzero test functions: a Lie group with a nonzero function
-of compact support is locally compact, so its model space is finite-dimensional. -/
-theorem subsingleton_or_finiteDimensional :
-    Subsingleton (LieTestFunction I G) ∨ FiniteDimensional ℝ E := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  refine or_iff_not_imp_right.2 fun hE ↦ subsingleton_of_forall_eq 0 fun a ↦ ?_
-  refine (a.hasCompactSupport.eq_zero_or_locallyCompactSpace_of_group a.contMDiff.continuous).elim
-    (fun h ↦ LieTestFunction.ext (congrFun h)) fun _ ↦ absurd ?_ hE
-  exact FiniteDimensional.of_locallyCompact_manifold G I
 
 /-! ### Conjugation -/
 
@@ -303,7 +289,9 @@ theorem continuous_rightTranslate (g : G) :
 theorem continuous_conj : Continuous (conj (I := I) (G := G)) := by
   -- Conjugation is only real linear, so the criterion for complex linear maps does not apply.
   let T : LieTestFunction I G →ₗ[ℝ] LieTestFunction I G :=
-    { conj with map_smul' c a := LieTestFunction.ext fun g ↦ by simp }
+    conj.restrictScalarsₛₗ Complex.conj_ofReal
+  have hT : ⇑T = conj := LinearMap.coe_restrictScalarsₛₗ _ _
+  rw [← hT]
   exact (FinalLocallyConvexTopology.continuous_iff_continuous_comp (inclusionFamily I G) T).2
     fun C ↦ ((FixedSupport.continuous_inclusion C).comp (FixedSupport.conj I G C).continuous).congr
       fun a ↦ by simp [T]

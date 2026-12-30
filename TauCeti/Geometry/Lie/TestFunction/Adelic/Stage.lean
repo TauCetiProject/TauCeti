@@ -19,10 +19,14 @@ Let `G` be a real Lie group and `Gf` a Hausdorff topological group. For compact 
 invariant under left and right translation by `J` are the functions
 `φ : Gf → LieTestFunction_C(G)` that vanish outside `Ω` and are two-sided `J`-invariant
 (`TauCeti.AdelicTestFunction.mem_range_ofStage_iff`). With the topology of pointwise convergence
-these functions form the *stage* `TauCeti.AdelicTestFunction.stage I C Ω J`. Since `φ` is determined
-by finitely many of its values, a stage is a closed subspace of a finite power of the Fréchet space
-`LieTestFunction_C(G)`; it is complete by `TauCeti.biInvariantSupportedIn.instCompleteSpace` and
-metrizable by `TauCeti.biInvariantSupportedIn.metrizableSpace`.
+these functions form the *stage* `TauCeti.AdelicTestFunction.stage I C Ω J`, a closed subspace of
+the product of copies of `LieTestFunction_C(G)` indexed by `Gf`
+(`TauCeti.isClosed_biInvariantSupportedIn`). Since `φ` is determined by finitely many of its values,
+the topology of a stage is induced by evaluation at finitely many points
+(`TauCeti.biInvariantSupportedIn.exists_finset_isInducing`). If `G` is finite-dimensional, then a
+stage is metrizable (`TauCeti.biInvariantSupportedIn.metrizableSpace`), and if moreover `I` is
+boundaryless, it is complete (`TauCeti.biInvariantSupportedIn.instCompleteSpace`), as
+`LieTestFunction_C(G)` is.
 
 The space of adelic test functions is the union of the stages, and its topology is the locally
 convex inductive limit of theirs. The limit may be taken over any cofinal family of supports and
@@ -158,7 +162,7 @@ theorem continuous_ofStage (C : Compacts G) (Ω : Compacts Gf) (J : OpenSubgroup
     rw [toFunction_ofStage, hte φ.val φ.property]
     simp [mul_comm]
   rw [funext h]
-  exact continuous_finsetSum _ fun s _ ↦ (continuous_tmul_left (e s)).comp <|
+  exact continuous_finsetSum _ fun s _ ↦ (continuous_tmul_const (e s)).comp <|
     (LieTestFunction.FixedSupport.continuous_inclusion C).comp <|
       (continuous_apply s).comp continuous_subtypeVal
 

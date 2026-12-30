@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Convolution
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Involution
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Topology
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Geometry.Lie.TestFunction.Convolution.Continuity
 import TauCeti.Geometry.Lie.TestFunction.RightDeriv.Continuity
 
@@ -59,14 +60,14 @@ variable [IsTopologicalGroup Gf] [T2Space Gf] (ν : HaarMeasureWithValues ℂ Gf
 theorem continuous_finiteConvolutionLeft (k : compactlySupported ℂ Gf ℂ) :
     Continuous (finiteConvolutionLeft (I := I) (G := G) ν k) :=
   (continuous_iff_continuous_tmul _).2 fun f ↦ by
-    simpa only [finiteConvolutionLeft_tmul] using continuous_tmul_left _
+    simpa only [finiteConvolutionLeft_tmul] using continuous_tmul_const _
 
 /-- Right convolution `F ↦ F * k` by a test function `k` on `Gf` is continuous. -/
 @[fun_prop]
 theorem continuous_finiteConvolutionRight (k : compactlySupported ℂ Gf ℂ) :
     Continuous (finiteConvolutionRight (I := I) (G := G) ν k) :=
   (continuous_iff_continuous_tmul _).2 fun f ↦ by
-    simpa only [finiteConvolutionRight_tmul] using continuous_tmul_left _
+    simpa only [finiteConvolutionRight_tmul] using continuous_tmul_const _
 
 variable [I.Boundaryless] [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G]
   (μ : Measure G) [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant]
@@ -80,7 +81,7 @@ theorem continuous_convolution_left (F' : AdelicTestFunction I G Gf) :
   | add F₁ F₂ h₁ h₂ => simpa only [map_add, LinearMap.add_apply] using h₁.fun_add h₂
   | tmul b k =>
     refine (continuous_iff_continuous_tmul ((convolution μ ν).flip (b ⊗ₜ k))).2 fun f ↦ ?_
-    simpa [Function.comp_def] using (continuous_tmul_left (ν.convolution f k)).comp
+    simpa [Function.comp_def] using (continuous_tmul_const (ν.convolution f k)).comp
       (LieTestFunction.continuous_convolution_left μ b)
 
 /-- With the first factor fixed, convolution of adelic test functions is continuous. -/
@@ -92,7 +93,7 @@ theorem continuous_convolution_right (F : AdelicTestFunction I G Gf) :
   induction F using TensorProduct.inductionOn with
   | add F₁ F₂ h₁ h₂ => simpa only [map_add, LinearMap.add_apply] using h₁.fun_add h₂
   | tmul a f =>
-    simpa [Function.comp_def] using (continuous_tmul_left (ν.convolution f k)).comp
+    simpa [Function.comp_def] using (continuous_tmul_const (ν.convolution f k)).comp
       (LieTestFunction.continuous_convolution_right μ a)
 
 end Convolution
@@ -102,14 +103,12 @@ end Convolution
 theorem continuous_involution [ContinuousInv Gf] : Continuous (involution I G Gf) := by
   -- The involution is only real linear, so it is viewed as a real linear map.
   let T : AdelicTestFunction I G Gf →ₗ[ℝ] AdelicTestFunction I G Gf :=
-    { toFun := involution I G Gf
-      map_add' := map_add _
-      map_smul' c F := by
-        rw [← algebraMap_smul ℂ c F, map_smulₛₗ, Complex.coe_algebraMap, Complex.conj_ofReal,
-          ← Complex.coe_algebraMap, algebraMap_smul, RingHom.id_apply] }
+    (involution I G Gf).restrictScalarsₛₗ Complex.conj_ofReal
+  have hT : ⇑T = involution I G Gf := LinearMap.coe_restrictScalarsₛₗ _ _
+  rw [← hT]
   refine (continuous_iff_continuous_tmul T).2 fun f ↦ ?_
   simpa [T, Function.comp_def] using
-    (continuous_tmul_left (compactlySupported.involution ℂ Gf f)).comp
+    (continuous_tmul_const (compactlySupported.involution ℂ Gf f)).comp
       LieTestFunction.continuous_involution
 
 end TauCeti.AdelicTestFunction

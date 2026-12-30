@@ -97,7 +97,7 @@ instance instContinuousSMul : ContinuousSMul ℂ (AdelicTestFunction I G Gf) :=
 
 /-- The map `a ↦ a ⊗ f` is continuous for the LF topology on the test functions on `G`. -/
 @[fun_prop]
-theorem continuous_tmul_left (f : compactlySupported ℂ Gf ℂ) :
+theorem continuous_tmul_const (f : compactlySupported ℂ Gf ℂ) :
     Continuous fun a : LieTestFunction I G ↦ (a ⊗ₜ[ℂ] f : AdelicTestFunction I G Gf) :=
   (LieTestFunction.continuous_iff_continuous_comp ((TensorProduct.mk ℂ _ _).flip f)).2 fun C ↦
     FinalLocallyConvexTopology.continuous (tmulFamily I G Gf) (C, f)
@@ -115,7 +115,7 @@ for every `f` in `C_c^∞(Gf)`. -/
 theorem continuous_iff_continuous_tmul (T : AdelicTestFunction I G Gf →ₗ[𝕜] F) :
     Continuous T ↔ ∀ f : compactlySupported ℂ Gf ℂ,
       Continuous fun a : LieTestFunction I G ↦ T (a ⊗ₜ[ℂ] f) :=
-  ⟨fun hT f ↦ hT.comp (continuous_tmul_left f), fun h ↦
+  ⟨fun hT f ↦ hT.comp (continuous_tmul_const f), fun h ↦
     (FinalLocallyConvexTopology.continuous_iff_continuous_comp (tmulFamily I G Gf) T).2 fun i ↦
       (h i.2).comp (LieTestFunction.FixedSupport.continuous_inclusion i.1)⟩
 
@@ -128,7 +128,7 @@ theorem continuous_map {Gf' : Type*} [TopologicalSpace Gf']
     (S : compactlySupported ℂ Gf ℂ →ₗ[ℂ] compactlySupported ℂ Gf' ℂ) :
     Continuous (TensorProduct.map T S :
       AdelicTestFunction I G Gf →ₗ[ℂ] AdelicTestFunction I G Gf') :=
-  (continuous_iff_continuous_tmul _).2 fun f ↦ (continuous_tmul_left (S f)).comp hT
+  (continuous_iff_continuous_tmul _).2 fun f ↦ (continuous_tmul_const (S f)).comp hT
 
 /-- The slice `F ↦ F (·, h)` is continuous. -/
 @[fun_prop]

@@ -28,7 +28,8 @@ fixed level from which one builds the topologies of spaces of test functions on 
 group and a locally profinite group, where `V` is a space of functions on the Lie group.
 
 For `C` compact and `J` open, a function in the module is determined by its values at finitely many
-points, which do not depend on the function. So the topology is that of a finite power of `V`
+points, which do not depend on the function. So the topology is induced by evaluation at finitely
+many points, that is, it is the topology of a subspace of a finite power of `V`
 (`TauCeti.biInvariantSupportedIn.exists_finset_isInducing`), and the function is a combination, with
 these values as coefficients, of indicators of cosets of `J`
 (`TauCeti.biInvariantSupportedIn.exists_finset_forall_apply_eq_sum`).
@@ -42,16 +43,15 @@ these values as coefficients, of indicators of cosets of `J`
 
 ## Main results
 
-* `TauCeti.isClosed_biInvariantSupportedIn`: the module is closed in `G → V`; hence it is complete
-  if `V` is.
+* `TauCeti.isClosed_biInvariantSupportedIn`: if `V` is Hausdorff, the module is closed in `G → V`.
+* `TauCeti.biInvariantSupportedIn.instCompleteSpace`: if `V` is complete and Hausdorff, the module
+  is complete.
 * `TauCeti.biInvariantSupportedIn.comp_mul_right_mem`,
   `TauCeti.biInvariantSupportedIn.comp_mul_left_mem`,
   `TauCeti.biInvariantSupportedIn.comp_inv_mem`: the effect of translations and inversion on
   supports and levels.
 * `TauCeti.biInvariantSupportedIn.metrizableSpace`: for `C` compact and `J` open, the module is
   metrizable if `V` is.
-* `TauCeti.exists_isCompact_openSubgroup_of_ne_zero`: a topological group with a nonzero locally
-  constant function of compact support has a compact open subgroup.
 
 ## References
 
@@ -189,20 +189,6 @@ theorem exists_mem_biInvariantSupportedIn_iff [IsTopologicalGroup G] :
   · rintro ⟨hlc, hc⟩
     obtain ⟨J, hJ⟩ := LocallyConstant.exists_openSubgroup_forall_mul_eq (f := ⟨φ, hlc⟩) hc
     exact ⟨⟨tsupport φ, hc⟩, J, fun h hh ↦ image_eq_zero_of_notMem_tsupport hh, hJ⟩
-
-/-- A topological group with a nonzero locally constant function of compact support has a
-compact open subgroup. -/
-theorem exists_isCompact_openSubgroup_of_ne_zero [IsTopologicalGroup G]
-    {f : compactlySupported R G V} (hf : f ≠ 0) : ∃ J : OpenSubgroup G, IsCompact (J : Set G) := by
-  obtain ⟨C, J, hC, hJ⟩ := (exists_mem_biInvariantSupportedIn_iff (R := R)).2
-    ⟨(f : LocallyConstant G V).isLocallyConstant, mem_compactlySupported.1 f.property⟩
-  obtain ⟨s, hs⟩ : ∃ s, (f : LocallyConstant G V) s ≠ 0 := by
-    contrapose! hf
-    exact Subtype.ext (LocallyConstant.ext hf)
-  -- The function does not vanish on the coset `s J`, which is therefore contained in `C`.
-  refine ⟨J, (C.isCompact.image (continuous_const_mul s⁻¹)).of_isClosed_subset J.isClosed
-    fun u hu ↦ ⟨s * u, by_contra fun h ↦ hs ?_, by simp⟩⟩
-  exact (hJ u hu s).2.symm.trans (hC _ h)
 
 namespace biInvariantSupportedIn
 
