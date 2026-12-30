@@ -38,15 +38,16 @@ the mass of a bounded window at `xₙ` in the strong renewal theorem.
 
 The law is the sum of a part with density `α / (t A t)`, whose tail is asymptotic to `1 / A` by
 Karamata's theorem (`TauCeti.IsRegularlyVarying.exists_measure_map_coe_eq_withDensity`), and of
-point masses `max εₙ 0 / A xₙ` along a subsequence on which `max εₙ 0` is summable. Potter's bound
-and dominated convergence for series show that the point masses contribute `o(1 / A)` to the tail.
+point masses `|εₙ| / A xₙ` along a subsequence on which `εₙ` is summable. Potter's bound and
+dominated convergence for series show that the point masses contribute `o(1 / A)` to the tail.
 Finally the mass near `0`, which does not affect the tail at `∞`, is replaced by a point mass that
 makes the total equal to `1`.
 
 ## References
 
 * F. Caravenna and R. Doney, *Local large deviations and the strong renewal theorem*, Electron.
-  J. Probab. 24 (2019), paper no. 72, Remark 10.1 and Lemma 10.2.
+  J. Probab. 24 (2019), paper no. 72, Remark 10.1 and Lemma 10.2 (for increasing `A`, and with a
+  law on the integers in place of the part with density `α / (t A t)`).
 * N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of
   Mathematics and its Applications 27, Cambridge University Press, 1987, §1.5.
 -/
@@ -95,23 +96,24 @@ points `y k ≥ x₀`, whose tail is `o(1 / A)`. Here `c` is summable and, on `[
 positive and nondecreasing up to the constant factor `K`. -/
 private theorem exists_isFiniteMeasure_tendsto_mul_tailFn_zero {x₀ K : ℝ}
     (hpos : ∀ x ≥ x₀, 0 < A x) (hK : ∀ x y, x₀ ≤ x → x ≤ y → A x ≤ K * A y) {y : ℕ → ℝ≥0}
-    {c : ℕ → ℝ} (hyx : ∀ k, x₀ ≤ y k) (hc0 : ∀ k, 0 ≤ c k) (hc : Summable c) :
+    {c : ℕ → ℝ} (hyx : ∀ k, x₀ ≤ y k) (hc : Summable c) :
     ∃ μ : Measure ℝ≥0, IsFiniteMeasure μ ∧ Tendsto (fun x ↦ A x * tailFn μ x) atTop (𝓝 0) ∧
       ∀ k, c k / A (y k) ≤ μ.real {y k} := by
-  have hw0 (k : ℕ) : 0 ≤ c k / A (y k) := div_nonneg (hc0 k) (hpos _ (hyx k)).le
-  have hAw (x : ℝ) (hx : x₀ ≤ x) (k : ℕ) (hxy : x ≤ y k) : A x * (c k / A (y k)) ≤ K * c k := by
+  have hw0 (k : ℕ) : 0 ≤ |c k| / A (y k) := div_nonneg (abs_nonneg _) (hpos _ (hyx k)).le
+  have hAw (x : ℝ) (hx : x₀ ≤ x) (k : ℕ) (hxy : x ≤ y k) : A x * (|c k| / A (y k)) ≤ K * |c k| := by
     rw [mul_div_left_comm, mul_comm K]
-    exact mul_le_mul_of_nonneg_left ((div_le_iff₀ (hpos _ (hyx k))).2 (hK _ _ hx hxy)) (hc0 k)
-  have hw : Summable fun k ↦ c k / A (y k) := by
-    refine .of_nonneg_of_le hw0 (fun k ↦ ?_) (hc.mul_left ((A x₀)⁻¹ * K))
+    exact mul_le_mul_of_nonneg_left ((div_le_iff₀ (hpos _ (hyx k))).2 (hK _ _ hx hxy))
+      (abs_nonneg _)
+  have hw : Summable fun k ↦ |c k| / A (y k) := by
+    refine .of_nonneg_of_le hw0 (fun k ↦ ?_) (hc.abs.mul_left ((A x₀)⁻¹ * K))
     rw [mul_assoc, ← div_eq_inv_mul, le_div_iff₀' (hpos x₀ le_rfl)]
     exact hAw x₀ le_rfl k (hyx k)
-  let μ : Measure ℝ≥0 := .sum fun k ↦ ENNReal.ofReal (c k / A (y k)) • .dirac (y k)
+  let μ : Measure ℝ≥0 := .sum fun k ↦ ENNReal.ofReal (|c k| / A (y k)) • .dirac (y k)
   have hμ : IsFiniteMeasure μ := ⟨by
     simpa [μ, Measure.sum_apply] using hw.tsum_ofReal_lt_top⟩
   refine ⟨μ, hμ, ?_, fun k ↦ ?_⟩
   · have htail (x : ℝ) :
-        A x * tailFn μ x = ∑' k, if x < y k then A x * (c k / A (y k)) else 0 := by
+        A x * tailFn μ x = ∑' k, if x < y k then A x * (|c k| / A (y k)) else 0 := by
       have hms : MeasurableSet {p : ℝ≥0 | x < p} :=
         measurableSet_lt measurable_const measurable_coe_nnreal_real
       rw [tailFn_def, measureReal_def, Measure.sum_apply _ hms,
@@ -122,7 +124,7 @@ private theorem exists_isFiniteMeasure_tendsto_mul_tailFn_zero {x₀ K : ℝ}
       by_cases hk : x < y k <;> simp [hk, ENNReal.toReal_ofReal (hw0 k)]
     simp_rw [htail]
     have key := tendsto_tsum_of_dominated_convergence (𝓕 := atTop) (g := fun _ ↦ (0 : ℝ))
-      (f := fun (x : ℝ) k ↦ if x < y k then A x * (c k / A (y k)) else 0) (hc.mul_left K)
+      (f := fun (x : ℝ) k ↦ if x < y k then A x * (|c k| / A (y k)) else 0) (hc.abs.mul_left K)
       (fun k ↦ ?_) ?_
     · rwa [tsum_zero] at key
     · refine tendsto_const_nhds.congr' ?_
@@ -134,7 +136,8 @@ private theorem exists_isFiniteMeasure_tendsto_mul_tailFn_zero {x₀ K : ℝ}
         exact hAw x hx k hk.le
       · rw [norm_zero]
         exact (mul_nonneg (hpos x₀ le_rfl).le (hw0 k)).trans (hAw x₀ le_rfl k (hyx k))
-  · rw [measureReal_def, ← ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)]
+  · refine (div_le_div_of_nonneg_right (le_abs_self _) (hpos _ (hyx k)).le).trans ?_
+    rw [measureReal_def, ← ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)]
     refine le_trans ?_ (Measure.le_sum _ k {y k})
     simp
 
@@ -152,18 +155,16 @@ theorem IsRegularlyVarying.exists_measure_singleton_ge (hA : IsRegularlyVarying 
       ∃ᶠ n in atTop, εs n / A (xs n) ≤ F.real {p : ℝ≥0 | (p : ℝ) = xs n} := by
   -- Beyond some `x₀`, the function `A` is positive and nondecreasing up to a factor `2`.
   obtain ⟨x₀, hx₀, hpos, hK⟩ := hA.exists_forall_le_mul_of_pos hAm hα one_lt_two
-  -- A subsequence along which `εₙ ≤ 2⁻ᵏ`.
+  -- A subsequence along which `|εₙ| ≤ 2⁻ᵏ`.
   obtain ⟨φ, hφ, hφε⟩ := extraction_forall_of_eventually fun k : ℕ ↦
-    (hε.eventually_le_const (by positivity : (0 : ℝ) < (1 / 2) ^ k)).and
+    (hε.norm.eventually_le_const (by simp : ‖(0 : ℝ)‖ < (1 / 2) ^ k)).and
       (hxs.eventually_ge_atTop x₀)
   have hcoe (k : ℕ) : ((xs (φ k)).toNNReal : ℝ) = xs (φ k) :=
     Real.coe_toNNReal _ (hx₀.le.trans (hφε k).2)
   obtain ⟨μ₁, _, hμ₁, -⟩ := hA.exists_measure_map_coe_eq_withDensity hAm hα
   obtain ⟨μ₂, _, hμ₂, hatom⟩ := exists_isFiniteMeasure_tendsto_mul_tailFn_zero
-    (y := fun k ↦ (xs (φ k)).toNNReal) (c := fun k ↦ max (εs (φ k)) 0) hpos hK
-    (fun k ↦ (hcoe k).symm ▸ (hφε k).2) (fun _ ↦ le_max_right _ _)
-    (.of_nonneg_of_le (fun _ ↦ le_max_right _ _)
-      (fun k ↦ max_le (hφε k).1 (by positivity)) summable_geometric_two)
+    (y := fun k ↦ (xs (φ k)).toNNReal) (c := fun k ↦ εs (φ k)) hpos hK
+    (fun k ↦ (hcoe k).symm ▸ (hφε k).2) (.of_norm_bounded summable_geometric_two fun k ↦ (hφε k).1)
   obtain ⟨F, hF, hF0, x₁, hFμ⟩ := (μ₁ + μ₂).exists_isProbabilityMeasure_forall_subset_Ioi
   refine ⟨F, hF, hF0, ?_, ?_⟩
   · have hsum := hμ₁.add hμ₂
@@ -186,10 +187,6 @@ theorem IsRegularlyVarying.exists_measure_singleton_ge (hA : IsRegularlyVarying 
     rw [hcoe] at hle
     rw [hset, measureReal_def, hFμ _ (singleton_subset_iff.2 hmem), ← measureReal_def,
       measureReal_add_apply]
-    calc εs (φ k) / A (xs (φ k)) ≤ max (εs (φ k)) 0 / A (xs (φ k)) := by
-          gcongr
-          · exact (hpos _ (hφε k).2).le
-          · exact le_max_left _ _
-      _ ≤ _ := hle.trans (le_add_of_nonneg_left measureReal_nonneg)
+    exact hle.trans (le_add_of_nonneg_left measureReal_nonneg)
 
 end TauCeti

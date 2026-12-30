@@ -59,7 +59,8 @@ finite measure on `ℝ≥0` with an explicit density and with tail asymptotic to
 * W. Feller, *An Introduction to Probability Theory and Its Applications*, volume II,
   second edition, Wiley, 1971, §XIII.5.
 * F. Caravenna and R. Doney, *Local large deviations and the strong renewal theorem*, Electron.
-  J. Probab. 24 (2019), paper no. 72, Remark 10.1 and Lemma 10.2 (the density `α / (t * A t)`).
+  J. Probab. 24 (2019), paper no. 72, Remark 10.1 and Lemma 10.2 (there for a law on
+  the integers and increasing `A`; the density `α / (t * A t)` used here is a continuous analogue).
 -/
 
 public section
