@@ -57,6 +57,9 @@ of `a`.
   `TauCeti.UniformGrowthStage.finiteHecke_inclusion`,
   `TauCeti.UniformGrowthStage.finiteHecke_finiteHecke`: the operators commute with the enveloping
   algebra and with the inclusions between the spaces, and compose by convolution.
+* `TauCeti.UniformGrowthStage.finiteHeckeAlgHom_representation`,
+  `TauCeti.UniformGrowthStage.finiteHeckeAlgHom_inclusion`: the action of the Hecke algebra of
+  `(D, J)` commutes with the enveloping algebra and with the inclusions at the level `J`.
 * `TauCeti.UniformGrowthStage.finiteHecke_normalizedIndicator_inclusion`: for `K ≤ J` with `J`
   compact open, `R(e_J)` is a continuous projection of the space of level `K` onto the space of
   level `J`.
@@ -194,6 +197,26 @@ theorem toSmooth_finiteHeckeAlgHom (b : J'.HeckeFunctionAlgebra ℂ)
       (finiteRightTranslate I G D).heckeOp J' b (toSmooth I H Γ J' N f) := by
   simpa only [finiteHeckeAlgHom, AlgHom.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk] using
     toSmooth_heckeCLM b f
+
+/-- The action of the Hecke algebra commutes with the enveloping algebra. -/
+theorem finiteHeckeAlgHom_representation (b : J'.HeckeFunctionAlgebra ℂ)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : UniformGrowthStage I H Γ J' N) :
+    finiteHeckeAlgHom I H Γ J' N b (UniformGrowthStage.representation I H Γ J' N u f) =
+      UniformGrowthStage.representation I H Γ J' N u (finiteHeckeAlgHom I H Γ J' N b f) :=
+  ext <| by
+    simp only [toSmooth_finiteHeckeAlgHom, toSmooth_representation,
+      ← heckeOperator_apply_eq_heckeOp _ b.isHeckeFunction.finite_support]
+    exact (heckeOperator_apply_map b.isHeckeFunction.finite_support _
+      (fun t _ f ↦ (finiteRightTranslate_representation t u f).symm) _).symm
+
+/-- The action of the Hecke algebra commutes with the inclusions which shrink the group `Γ` and
+enlarge the growth condition. -/
+theorem finiteHeckeAlgHom_inclusion (b : J'.HeckeFunctionAlgebra ℂ) (hΓ : Γ' ≤ Γ)
+    (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') (f : UniformGrowthStage I H Γ J' N) :
+    finiteHeckeAlgHom I H' Γ' J' N' b (inclusion hΓ le_rfl h f) =
+      inclusion hΓ le_rfl h (finiteHeckeAlgHom I H Γ J' N b f) :=
+  ext <| by simp
 
 end HeckeAlgebra
 
