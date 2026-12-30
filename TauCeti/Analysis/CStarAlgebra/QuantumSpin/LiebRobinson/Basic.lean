@@ -9,8 +9,11 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.Interaction
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.ODE.DysonSeries
+import Mathlib.Algebra.Order.GroupWithZero.Finset
+import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.CStarAlgebra.Hom
+import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Analysis.Matrix.Trace.Partial
 
 /-!
@@ -67,30 +70,9 @@ private theorem partialTrace_eq_partialTraceRight (h : Λ ⊆ Λ')
   ext σ τ
   simp [partialTrace_apply, partialTraceRight_apply]
 
-/-- An observable supported on the empty region is a scalar multiple of the identity and commutes
-with every observable on `Λ`. -/
-theorem commute_inclusion_empty (h : (∅ : Finset L) ⊆ Λ)
-    (x : Matrix ((∅ : Finset L) → S) ((∅ : Finset L) → S) ℂ) (Y : Matrix (Λ → S) (Λ → S) ℂ) :
-    Commute (inclusion h x) Y := by
-  let f₀ : ↥(∅ : Finset L) → S := fun i => (Finset.notMem_empty i.val i.property).elim
-  let c : ℂ := x f₀ f₀
-  have hscalar : inclusion h x = c • (1 : Matrix (Λ → S) (Λ → S) ℂ) := by
-    ext σ τ
-    simp only [inclusion_apply, Finset.notMem_empty, not_false_eq_true, forall_const,
-      Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-    rw [if_congr funext_iff.symm rfl rfl]
-    split_ifs
-    · simp only [c]
-      congr 1 <;> ext i <;> exact (Finset.notMem_empty i.val i.property).elim
-    · rfl
-  rw [hscalar]
-  exact (Commute.one_left Y).smul_left c
-
-private def complSdiffEquiv (Λ Λ' : Finset L) : {i : Λ' // (i : L) ∉ Λ} ≃ ↥(Λ' \ Λ) where
-  toFun i := ⟨i.val.val, Finset.mem_sdiff.2 ⟨i.val.property, i.property⟩⟩
-  invFun i := ⟨⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩, (Finset.mem_sdiff.1 i.property).2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
+private def complSdiffEquiv (Λ Λ' : Finset L) : {i : Λ' // (i : L) ∉ Λ} ≃ ↥(Λ' \ Λ) :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ Λ') (· ∉ Λ)).trans
+    (Equiv.subtypeEquivRight fun _ => Finset.mem_sdiff.symm)
 
 private theorem submatrix_inclusion_sdiff (h : Λ ⊆ Λ')
     (U : Matrix (↥(Λ' \ Λ) → S) (↥(Λ' \ Λ) → S) ℂ) :
@@ -118,10 +100,12 @@ private theorem submatrix_inclusion_sdiff (h : Λ ⊆ Λ')
   · subst hστ
     rw [one_mul]
     congr 1 <;> ext i
-    · simpa [complSdiffEquiv] using configurationEquiv_symm_apply_of_notMem h (σ₀, ζ)
-        (i := ⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩) (Finset.mem_sdiff.1 i.property).2
-    · simpa [complSdiffEquiv] using configurationEquiv_symm_apply_of_notMem h (σ₀, η)
-        (i := ⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩) (Finset.mem_sdiff.1 i.property).2
+    · exact (configurationEquiv_symm_apply_of_notMem h (σ₀, ζ)
+        (i := ⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩) (Finset.mem_sdiff.1 i.property).2).trans
+        (by rfl)
+    · exact (configurationEquiv_symm_apply_of_notMem h (σ₀, η)
+        (i := ⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩) (Finset.mem_sdiff.1 i.property).2).trans
+        (by rfl)
   · simp
 
 /-- The normalized partial trace `QuantumSpin.expectation` is contractive in the Euclidean (`ℓ²`)
@@ -146,21 +130,14 @@ theorem norm_sub_inclusion_expectation_le (h : Λ ⊆ Λ') (X : Matrix (Λ' → 
       (configurationEquiv h).symm (configurationEquiv h).symm =
       Y - ((Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ
         (1 : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) _ ℂ) := by
-    rw [show (X - inclusion h (expectation h X)).submatrix (configurationEquiv h).symm
-        (configurationEquiv h).symm = Y - (inclusion h (expectation h X)).submatrix
-        (configurationEquiv h).symm (configurationEquiv h).symm from rfl,
-      submatrix_inclusion, expectation_apply, partialTrace_eq_partialTraceRight h X]
+    simp only [Y, Matrix.submatrix_sub, Pi.sub_apply, submatrix_inclusion, expectation_apply,
+      partialTrace_eq_partialTraceRight h X]
   rw [← Matrix.l2_opNorm_submatrix_equiv _ (configurationEquiv h).symm (configurationEquiv h).symm,
     hsub]
   refine Matrix.l2_opNorm_sub_inv_card_smul_partialTraceRight_kronecker_one_le Y fun V => ?_
   let U : Matrix (↥(Λ' \ Λ) → S) (↥(Λ' \ Λ) → S) ℂ := V.val.submatrix ec.symm ec.symm
-  have hUmem : U ∈ unitary (Matrix (↥(Λ' \ Λ) → S) (↥(Λ' \ Λ) → S) ℂ) := by
-    obtain ⟨h1, h2⟩ := Unitary.mem_iff.1 V.property
-    refine Unitary.mem_iff.2 ⟨?_, ?_⟩
-    · simpa [U, star_eq_conjTranspose, conjTranspose_submatrix, submatrix_mul_equiv] using
-        congrArg (fun M => M.submatrix ec.symm ec.symm) h1
-    · simpa [U, star_eq_conjTranspose, conjTranspose_submatrix, submatrix_mul_equiv] using
-        congrArg (fun M => M.submatrix ec.symm ec.symm) h2
+  have hUmem : U ∈ unitary (Matrix (↥(Λ' \ Λ) → S) (↥(Λ' \ Λ) → S) ℂ) :=
+    Matrix.submatrix_equiv_mem_unitary.mpr V.property
   have hinc := submatrix_inclusion_sdiff (S := S) h U
   rw [show U.submatrix ec ec = (V : Matrix _ _ ℂ) by
     ext σ τ; simp only [submatrix_apply, U]; rw [ec.symm_apply_apply, ec.symm_apply_apply]] at hinc
@@ -169,13 +146,7 @@ theorem norm_sub_inclusion_expectation_le (h : Λ ⊆ Λ') (X : Matrix (Λ' → 
         ((1 : Matrix (Λ → S) (Λ → S) ℂ) ⊗ₖ (V : Matrix _ _ ℂ)) * Y =
       (X * inclusion Finset.sdiff_subset U - inclusion Finset.sdiff_subset U * X).submatrix
         (configurationEquiv h).symm (configurationEquiv h).symm := by
-    rw [show (X * inclusion Finset.sdiff_subset U - inclusion Finset.sdiff_subset U * X).submatrix
-        (configurationEquiv h).symm (configurationEquiv h).symm =
-        (X * inclusion Finset.sdiff_subset U).submatrix (configurationEquiv h).symm
-          (configurationEquiv h).symm -
-        (inclusion Finset.sdiff_subset U * X).submatrix (configurationEquiv h).symm
-          (configurationEquiv h).symm from rfl,
-      ← submatrix_mul_equiv _ _ _ (configurationEquiv h).symm,
+    simp only [Y, Matrix.submatrix_sub, Pi.sub_apply,
       ← submatrix_mul_equiv _ _ _ (configurationEquiv h).symm, hinc]
   rw [hcomm, Matrix.l2_opNorm_submatrix_equiv _ (configurationEquiv h).symm
     (configurationEquiv h).symm]
@@ -389,18 +360,8 @@ theorem weightedNorm_smul (c : ℝ) (Φ : Interaction ℂ L S) (Λ : Finset L) (
     exact Finset.sum_congr rfl fun Z _ => by ring
   rw [weightedNorm_def, weightedNorm_def]
   split_ifs with h
-  · refine le_antisymm ?_ ?_
-    · refine Finset.sup'_le h _ fun u hu => ?_
-      rw [hsite]
-      exact mul_le_mul_of_nonneg_left (Finset.le_sup' _ hu) (abs_nonneg c)
-    · rcases eq_or_lt_of_le (abs_nonneg c) with hc0 | hcpos
-      · rw [← hc0, zero_mul]
-        obtain ⟨u, hu⟩ := h
-        exact ((c • Φ).siteWeightedNorm_nonneg Λ μ u).trans (Finset.le_sup' _ hu)
-      · rw [← le_div_iff₀' hcpos]
-        refine Finset.sup'_le h _ fun u hu => ?_
-        rw [le_div_iff₀' hcpos, ← hsite]
-        exact Finset.le_sup' _ hu
+  · rw [Finset.mul₀_sup' (abs_nonneg c)]
+    exact Finset.sup'_congr h rfl fun u _ => hsite u
   · simp
 
 theorem weightedNorm_restrict_le (Φ : Interaction ℂ L S) (Λ₀ Λ : Finset L) (μ : ℝ) :
@@ -426,26 +387,17 @@ def timeEvolutionPropagator (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (
   dysonSeriesLeft (fun r => (-Complex.I) • (Φ (s + r)).localHamiltonian Λ) (t - s)
 
 /-- The finite-volume Heisenberg evolution `τ_{s,t}(X) = U(s, t)ᴴ X U(s, t)` generated by a
-time-dependent interaction `Φ`. For constant `Φ`, this is `Φ.localDynamics Λ (ofAdd (t - s))`. -/
-def timeEvolution (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
-    (X : Matrix (Λ → S) (Λ → S) ℂ) : Matrix (Λ → S) (Λ → S) ℂ :=
-  (timeEvolutionPropagator Φ Λ s t)ᴴ * X * timeEvolutionPropagator Φ Λ s t
+time-dependent interaction `Φ`, bundled as a `ℂ`-linear map. For constant `Φ`, this is
+`Φ.localDynamics Λ (ofAdd (t - s))`. -/
+def timeEvolution (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ) :
+    Matrix (Λ → S) (Λ → S) ℂ →ₗ[ℂ] Matrix (Λ → S) (Λ → S) ℂ :=
+  LinearMap.mulLeftRight ℂ ((timeEvolutionPropagator Φ Λ s t)ᴴ, timeEvolutionPropagator Φ Λ s t)
 
 theorem timeEvolution_def (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     timeEvolution Φ Λ s t X =
       (timeEvolutionPropagator Φ Λ s t)ᴴ * X * timeEvolutionPropagator Φ Λ s t :=
   (rfl)
-
-@[simp]
-theorem timeEvolution_zero (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ) :
-    timeEvolution Φ Λ s t 0 = 0 := by
-  simp [timeEvolution_def]
-
-theorem timeEvolution_sum {ι : Type*} (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
-    (I : Finset ι) (f : ι → Matrix (Λ → S) (Λ → S) ℂ) :
-    timeEvolution Φ Λ s t (∑ i ∈ I, f i) = ∑ i ∈ I, timeEvolution Φ Λ s t (f i) := by
-  simp [timeEvolution_def, Finset.mul_sum, Finset.sum_mul]
 
 private theorem continuous_neg_I_smul_localHamiltonian {Φ : ℝ → Interaction ℂ L S}
     {Λ : Finset L} (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s : ℝ) :
@@ -477,7 +429,7 @@ theorem timeEvolutionPropagator_self (Φ : ℝ → Interaction ℂ L S) (Λ : Fi
 @[simp]
 theorem timeEvolution_self (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) : timeEvolution Φ Λ s s X = X := by
-  simp [timeEvolution]
+  simp [timeEvolution_def]
 
 theorem timeEvolutionPropagator_mem_unitary {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ) :
@@ -522,13 +474,13 @@ theorem timeEvolution_comp {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     timeEvolution Φ Λ s r (timeEvolution Φ Λ r t X) = timeEvolution Φ Λ s t X := by
-  simp only [timeEvolution, ← timeEvolutionPropagator_comp hΦ s r t, conjTranspose_mul,
+  simp only [timeEvolution_def, ← timeEvolutionPropagator_comp hΦ s r t, conjTranspose_mul,
     Matrix.mul_assoc]
 
 theorem timeEvolution_const (Φ : Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     timeEvolution (fun _ => Φ) Λ s t X = Φ.localDynamics Λ (Multiplicative.ofAdd (t - s)) X := by
-  simp only [timeEvolution, timeEvolutionPropagator, dysonSeriesLeft_const, localDynamics_apply,
+  simp only [timeEvolution_def, timeEvolutionPropagator, dysonSeriesLeft_const, localDynamics_apply,
     toAdd_ofAdd]
   have hsmul : (t - s) • ((-Complex.I) • Φ.localHamiltonian Λ) =
       -(Complex.I * ((t - s : ℝ) : ℂ)) • Φ.localHamiltonian Λ := by
@@ -549,7 +501,7 @@ theorem timeEvolution_zero_const (Φ : Interaction ℂ L S) (Λ : Finset L) (t :
 theorem timeEvolution_shift (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     timeEvolution Φ Λ s t X = timeEvolution (fun r => Φ (s + r)) Λ 0 (t - s) X := by
-  simp [timeEvolution, timeEvolutionPropagator]
+  simp [timeEvolution_def, timeEvolutionPropagator]
 
 theorem timeEvolution_neg_comp_neg {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (t : ℝ)
@@ -557,7 +509,7 @@ theorem timeEvolution_neg_comp_neg {Φ : ℝ → Interaction ℂ L S} {Λ : Fins
     timeEvolution (fun r => -(Φ (-r))) Λ 0 (-t) X = timeEvolution Φ Λ 0 t X := by
   have hp := dysonSeriesLeft_neg_comp_neg (continuous_neg_I_smul_localHamiltonian hΦ 0) (-t)
   simp only [zero_add, neg_neg] at hp
-  simp only [timeEvolution, timeEvolutionPropagator, zero_add, sub_zero, localHamiltonian_neg,
+  simp only [timeEvolution_def, timeEvolutionPropagator, zero_add, sub_zero, localHamiltonian_neg,
     smul_neg, hp]
 
 theorem norm_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
@@ -565,44 +517,22 @@ theorem norm_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     ‖timeEvolution Φ Λ s t X‖ = ‖X‖ := by
   have hU := timeEvolutionPropagator_mem_unitary hΦ s t
-  rw [timeEvolution, ← star_eq_conjTranspose]
-  exact (CStarRing.norm_mul_coe_unitary _ ⟨_, hU⟩).trans
-    (CStarRing.norm_coe_unitary_mul ⟨_, Unitary.star_mem hU⟩ _)
+  simpa [timeEvolution_def, star_eq_conjTranspose] using
+    CStarRing.norm_unitary_conj (star ⟨timeEvolutionPropagator Φ Λ s t, hU⟩) X
 
 theorem timeEvolution_mul {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ)
     (X Y : Matrix (Λ → S) (Λ → S) ℂ) :
     timeEvolution Φ Λ s t (X * Y) = timeEvolution Φ Λ s t X * timeEvolution Φ Λ s t Y := by
-  have hU := timeEvolutionPropagator_mem_unitary hΦ s t
-  have hmul : timeEvolutionPropagator Φ Λ s t * (timeEvolutionPropagator Φ Λ s t)ᴴ = 1 := by
-    rw [← star_eq_conjTranspose]; exact (Unitary.mem_iff.1 hU).2
-  simp only [timeEvolution]
-  calc
-    (timeEvolutionPropagator Φ Λ s t)ᴴ * (X * Y) * timeEvolutionPropagator Φ Λ s t
-        = (timeEvolutionPropagator Φ Λ s t)ᴴ * X *
-            (timeEvolutionPropagator Φ Λ s t * (timeEvolutionPropagator Φ Λ s t)ᴴ) * Y *
-            timeEvolutionPropagator Φ Λ s t := by simp only [hmul, Matrix.mul_one, Matrix.mul_assoc]
-    _ = _ := by simp only [Matrix.mul_assoc]
-
-theorem timeEvolution_add (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
-    (X Y : Matrix (Λ → S) (Λ → S) ℂ) :
-    timeEvolution Φ Λ s t (X + Y) = timeEvolution Φ Λ s t X + timeEvolution Φ Λ s t Y := by
-  simp only [timeEvolution, Matrix.mul_add, Matrix.add_mul]
-
-theorem timeEvolution_sub (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
-    (X Y : Matrix (Λ → S) (Λ → S) ℂ) :
-    timeEvolution Φ Λ s t (X - Y) = timeEvolution Φ Λ s t X - timeEvolution Φ Λ s t Y := by
-  simp only [timeEvolution, Matrix.mul_sub, Matrix.sub_mul]
-
-theorem timeEvolution_smul (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
-    (c : ℂ) (X : Matrix (Λ → S) (Λ → S) ℂ) :
-    timeEvolution Φ Λ s t (c • X) = c • timeEvolution Φ Λ s t X := by
-  simp only [timeEvolution, Matrix.mul_smul, Matrix.smul_mul]
+  let U : unitary (Matrix (Λ → S) (Λ → S) ℂ) :=
+    ⟨timeEvolutionPropagator Φ Λ s t, timeEvolutionPropagator_mem_unitary hΦ s t⟩
+  simpa [U, timeEvolution_def, Unitary.conjStarAlgAut_symm_apply, star_eq_conjTranspose] using
+    map_mul (Unitary.conjStarAlgAut ℂ (Matrix (Λ → S) (Λ → S) ℂ) U).symm X Y
 
 theorem timeEvolution_conjTranspose (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     (timeEvolution Φ Λ s t X)ᴴ = timeEvolution Φ Λ s t Xᴴ := by
-  simp only [timeEvolution, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+  simp only [timeEvolution_def, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
 
 theorem hasDerivAt_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ)
@@ -613,7 +543,7 @@ theorem hasDerivAt_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset
   have hd := hasDerivAt_timeEvolutionPropagator hΦ s t
   have hds := hasDerivAt_conjTranspose_timeEvolutionPropagator hΦ s t
   refine ((hds.mul_const X).mul hd).congr_deriv ?_
-  simpa [timeEvolution] using! timeEvolution_deriv_alg
+  simpa [timeEvolution_def] using! timeEvolution_deriv_alg
     (timeEvolutionPropagator Φ Λ s t) (timeEvolutionPropagator Φ Λ s t)ᴴ
     ((Φ t).localHamiltonian Λ) X
 
@@ -639,7 +569,7 @@ theorem timeEvolution_restrict {Φ : ℝ → Interaction ℂ L S} {Λ₁ Λ₂ :
       rw [map_mul, localHamiltonian_restrict _ h, ← map_smul]
     have heq := eq_dysonSeriesLeft_mul (continuous_neg_I_smul_localHamiltonian hΦ₂ s) hf (t - s)
     simpa [timeEvolutionPropagator, add_sub_cancel] using heq.symm
-  simp only [timeEvolution, hprop, ← star_eq_conjTranspose, ← map_star, ← map_mul]
+  simp only [timeEvolution_def, hprop, ← star_eq_conjTranspose, ← map_star, ← map_mul]
 
 /-- If every interaction term `r ↦ Φ r Z` supported in `Λ` is continuous, then the local
 Hamiltonian `r ↦ (Φ r).localHamiltonian Λ` is continuous. -/

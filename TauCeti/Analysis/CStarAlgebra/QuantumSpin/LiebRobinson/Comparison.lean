@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LiebRobinson.Bound
+-- Reuse private helpers `norm_commutator_le_two_mul` and `sum_powerset_not_disjoint_le`.
+import all TauCeti.Analysis.CStarAlgebra.QuantumSpin.LiebRobinson.Bound
+import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Analysis.SpecialFunctions.Exp
@@ -68,26 +71,20 @@ private theorem duhamel_deriv_alg {A : Type*} [Ring A] [Algebra ℂ A]
     simp [mul_sub, sub_mul, mul_assoc, smul_sub]
   rw [h1, h2, h3, hr]; abel
 
-private theorem abs_sub_le_abs_of_mem_uIcc_zero {r t : ℝ} (hr : r ∈ Set.uIcc 0 t) :
-    |t - r| ≤ |t| := by
-  rcases le_total 0 t with ht | ht
-  · rw [Set.uIcc_of_le ht] at hr
-    rw [abs_of_nonneg (by linarith [hr.2]), abs_of_nonneg ht]; linarith [hr.1]
-  · rw [Set.uIcc_of_ge ht] at hr
-    rw [abs_of_nonpos (by linarith [hr.1]), abs_of_nonpos ht]; linarith [hr.2]
-
 omit [PseudoMetricSpace L] in
 private theorem timeEvolutionPropagator_conj_timeEvolution {Φ : ℝ → Interaction ℂ L S}
     {Λ : Finset L} (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ)
     (Y : Matrix (Λ → S) (Λ → S) ℂ) :
     timeEvolutionPropagator Φ Λ s r * timeEvolution Φ Λ s t Y *
       (timeEvolutionPropagator Φ Λ s r)ᴴ = timeEvolution Φ Λ r t Y := by
-  have hmul : timeEvolutionPropagator Φ Λ s r * (timeEvolutionPropagator Φ Λ s r)ᴴ = 1 := by
-    rw [← star_eq_conjTranspose]
-    exact (Unitary.mem_iff.1 (timeEvolutionPropagator_mem_unitary hΦ s r)).2
-  simp only [timeEvolution_def, ← timeEvolutionPropagator_comp hΦ s r t, conjTranspose_mul]
-  simp only [← Matrix.mul_assoc, hmul, Matrix.one_mul]
-  simp only [Matrix.mul_assoc, hmul, Matrix.mul_one]
+  let U : unitary (Matrix (Λ → S) (Λ → S) ℂ) :=
+    ⟨timeEvolutionPropagator Φ Λ s r, timeEvolutionPropagator_mem_unitary hΦ s r⟩
+  change Unitary.conjStarAlgAut ℂ _ U (timeEvolution Φ Λ s t Y) = timeEvolution Φ Λ r t Y
+  rw [← timeEvolution_comp hΦ s r t Y]
+  rw [show timeEvolution Φ Λ s r (timeEvolution Φ Λ r t Y) =
+      (Unitary.conjStarAlgAut ℂ _ U).symm (timeEvolution Φ Λ r t Y) by
+    simp [U, timeEvolution_def, star_eq_conjTranspose]]
+  exact (Unitary.conjStarAlgAut ℂ _ U).apply_symm_apply _
 
 omit [PseudoMetricSpace L] in
 private theorem continuous_timeEvolution_right {Ψ : ℝ → Interaction ℂ L S} {Λ : Finset L}
@@ -171,15 +168,7 @@ theorem norm_timeEvolution_sub_timeEvolution_le_integral {Φ Ψ : ℝ → Intera
             timeEvolution Ψ Λ r t Y‖| := by
   have hΦ := continuous_localHamiltonian hΦterm
   have hΨ := continuous_localHamiltonian hΨterm
-  have hUΦc := continuous_timeEvolutionPropagator hΦ s
   have hτc := continuous_timeEvolution_right hΨ s t Y
-  let f (r : ℝ) := (timeEvolutionPropagator Φ Λ s r)ᴴ *
-    (Complex.I • ((Φ r).localHamiltonian Λ - (Ψ r).localHamiltonian Λ) * timeEvolution Ψ Λ r t Y -
-      timeEvolution Ψ Λ r t Y *
-        (Complex.I • ((Φ r).localHamiltonian Λ - (Ψ r).localHamiltonian Λ))) *
-    timeEvolutionPropagator Φ Λ s r
-  have hcf : Continuous f := (hUΦc.star.mul ((((hΦ.sub hΨ).const_smul Complex.I).mul hτc).sub
-    (hτc.mul ((hΦ.sub hΨ).const_smul Complex.I)))).mul hUΦc
   have hcr : Continuous fun r => ∑ Z ∈ Λ.powerset.attach,
       ‖timeEvolution Ψ Λ r t Y * inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) -
         inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) *
@@ -189,14 +178,20 @@ theorem norm_timeEvolution_sub_timeEvolution_le_integral {Φ Ψ : ℝ → Intera
           inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) :=
         (continuous_inclusion _).comp ((hΦterm Z.val Z.property).sub (hΨterm Z.val Z.property))
       exact (hτc.mul hΔ).sub (hΔ.mul hτc)
-  have hpt (r : ℝ) : ‖f r‖ ≤ ∑ Z ∈ Λ.powerset.attach,
-      ‖timeEvolution Ψ Λ r t Y * inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) -
-        inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) *
-          timeEvolution Ψ Λ r t Y‖ := by
+  have hpt (r : ℝ) :
+      ‖(timeEvolutionPropagator Φ Λ s r)ᴴ *
+        (Complex.I • ((Φ r).localHamiltonian Λ - (Ψ r).localHamiltonian Λ) *
+          timeEvolution Ψ Λ r t Y -
+        timeEvolution Ψ Λ r t Y *
+          (Complex.I • ((Φ r).localHamiltonian Λ - (Ψ r).localHamiltonian Λ))) *
+        timeEvolutionPropagator Φ Λ s r‖ ≤
+      ∑ Z ∈ Λ.powerset.attach,
+        ‖timeEvolution Ψ Λ r t Y * inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) -
+          inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z - Ψ r Z) *
+            timeEvolution Ψ Λ r t Y‖ := by
     have hconj := CStarRing.norm_unitary_conj
       ⟨star (timeEvolutionPropagator Φ Λ s r),
         Unitary.star_mem (timeEvolutionPropagator_mem_unitary hΦ s r)⟩
-    change ‖(timeEvolutionPropagator Φ Λ s r)ᴴ * _ * timeEvolutionPropagator Φ Λ s r‖ ≤ _
     rw [show ‖(timeEvolutionPropagator Φ Λ s r)ᴴ * _ * timeEvolutionPropagator Φ Λ s r‖ = _ by
         simpa [star_eq_conjTranspose] using hconj _,
       ← smul_sub, norm_smul, Complex.norm_I, one_mul,
@@ -204,19 +199,8 @@ theorem norm_timeEvolution_sub_timeEvolution_le_integral {Φ Ψ : ℝ → Intera
       ← Finset.sum_sub_distrib]
     exact norm_sum_le _ _
   rw [timeEvolution_sub_timeEvolution_eq_integral hΦ hΨ s t Y]
-  refine intervalIntegral.norm_integral_le_abs_integral_norm.trans ?_
-  rcases le_total s t with hst | hts
-  · rw [abs_of_nonneg (intervalIntegral.integral_nonneg hst fun _ _ => norm_nonneg _),
-      abs_of_nonneg (intervalIntegral.integral_nonneg hst fun _ _ =>
-        Finset.sum_nonneg fun _ _ => norm_nonneg _)]
-    exact intervalIntegral.integral_mono_on hst (hcf.norm.intervalIntegrable _ _)
-      (hcr.intervalIntegrable _ _) fun r _ => hpt r
-  · rw [intervalIntegral.integral_symm t s, abs_neg, intervalIntegral.integral_symm t s, abs_neg,
-      abs_of_nonneg (intervalIntegral.integral_nonneg hts fun _ _ => norm_nonneg _),
-      abs_of_nonneg (intervalIntegral.integral_nonneg hts fun _ _ =>
-        Finset.sum_nonneg fun _ _ => norm_nonneg _)]
-    exact intervalIntegral.integral_mono_on hts (hcf.norm.intervalIntegrable _ _)
-      (hcr.intervalIntegrable _ _) fun r _ => hpt r
+  exact intervalIntegral.norm_integral_le_abs_of_norm_le (Filter.Eventually.of_forall hpt)
+    (hcr.intervalIntegrable _ _)
 
 private theorem norm_comm_localDynamics_sub_le (Ψ : Interaction ℂ L S) {Λ A Z : Finset L}
     (hA : A ⊆ Λ) (hZ : Z ⊆ Λ) (O_A : Matrix (A → S) (A → S) ℂ) (Δ : Matrix (Z → S) (Z → S) ℂ)
@@ -247,13 +231,8 @@ private theorem norm_comm_localDynamics_sub_le (Ψ : Interaction ℂ L S) {Λ A 
       (norm_timeEvolution (continuous_localHamiltonian fun _ _ => continuous_const) r t _)
         |>.trans_le (NonUnitalStarAlgHom.norm_apply_le _ _)
     have hΔ : ‖inclusion hZ Δ‖ ≤ ‖Δ‖ := NonUnitalStarAlgHom.norm_apply_le _ _
-    have hcomm : ‖timeEvolution (fun _ => Ψ) Λ r t (inclusion hA O_A) * inclusion hZ Δ -
-        inclusion hZ Δ * timeEvolution (fun _ => Ψ) Λ r t (inclusion hA O_A)‖ ≤
-        2 * ‖timeEvolution (fun _ => Ψ) Λ r t (inclusion hA O_A)‖ * ‖inclusion hZ Δ‖ := by
-      linarith [norm_sub_le (timeEvolution (fun _ => Ψ) Λ r t (inclusion hA O_A) * inclusion hZ Δ)
-          (inclusion hZ Δ * timeEvolution (fun _ => Ψ) Λ r t (inclusion hA O_A)),
-        norm_mul_le (timeEvolution (fun _ => Ψ) Λ r t (inclusion hA O_A)) (inclusion hZ Δ),
-        norm_mul_le (inclusion hZ Δ) (timeEvolution (fun _ => Ψ) Λ r t (inclusion hA O_A))]
+    have hcomm := norm_commutator_le_two_mul
+      (timeEvolution (fun _ => Ψ) Λ r t (inclusion hA O_A)) (inclusion hZ Δ)
     exact hcomm.trans <| (by gcongr : _ ≤ 2 * ‖O_A‖ * ‖Δ‖).trans <|
       (calc 2 * ‖O_A‖ * ‖Δ‖ = 2 * ‖O_A‖ * 1 * (‖Δ‖ * 1) := by ring
         _ ≤ 2 * ‖O_A‖ * Real.exp (2 * a * |t|) * (‖Δ‖ * 1) := by gcongr).trans (by gcongr)
@@ -281,7 +260,7 @@ theorem norm_localDynamics_sub_localDynamics_le (Φ Ψ : Interaction ℂ L S) {�
             timeEvolution (fun _ => Ψ) Λ r t (inclusion hA O_A)‖ ≤ C :=
     (Finset.sum_le_sum fun Z _ => norm_comm_localDynamics_sub_le Ψ hA
       (Finset.mem_powerset.1 Z.property) O_A (Φ Z.val - Ψ Z.val) hμ ha
-      (abs_sub_le_abs_of_mem_uIcc_zero hr)).trans_eq <| by
+      (by simpa using Set.abs_sub_right_of_mem_uIcc hr)).trans_eq <| by
         rw [← Finset.mul_sum]
         exact congrArg (2 * ‖O_A‖ * Real.exp (2 * a * |t|) * ·)
           (Finset.sum_attach Λ.powerset fun Z =>
@@ -301,11 +280,7 @@ omit [DecidableEq L] in
 private theorem neg_mul_infDist_le_neg_mul_add_diam {Z : Finset L} {x y : L} {μ d : ℝ}
     (hμ : 0 ≤ μ) (hyZ : y ∈ Z) (hdy : d ≤ dist x y) :
     -μ * Metric.infDist x (Z : Set L) ≤ -μ * d + μ * Metric.diam (Z : Set L) := by
-  obtain ⟨z, hz, hzeq⟩ :=
-    Z.finite_toSet.isCompact.exists_infDist_eq_dist ⟨y, Finset.mem_coe.2 hyZ⟩ x
-  rw [hzeq]
-  have htri := dist_triangle x z y
-  have hdiam := Metric.dist_le_diam_of_mem Z.finite_toSet.isBounded (Finset.mem_coe.1 hz) hyZ
+  have h := hdy.trans (Metric.dist_le_infDist_add_diam Z.finite_toSet.isBounded hyZ)
   nlinarith
 
 private theorem norm_comm_boundary_term_le (Φ : Interaction ℂ L S) {Λ₁ Λ₂ A Z : Finset L}
@@ -319,69 +294,39 @@ private theorem norm_comm_boundary_term_le (Φ : Interaction ℂ L S) {Λ₁ Λ�
     2 * ‖O_A‖ * A.card * Real.exp (-μ * d + 2 * a * |t|) *
       (‖Φ Z‖ * Z.card * Real.exp (μ * Metric.diam (Z : Set L))) := by
   have haΨ := (Φ.weightedNorm_restrict_le Λ₁ Λ₂ μ).trans ha
-  have ha0 : 0 ≤ a := (Φ.weightedNorm_nonneg Λ₂ μ).trans ha
   obtain ⟨y, hyZ, hyN⟩ := Finset.not_subset.1 hsub
   have hyDiff : y ∈ Λ₂ \ Λ₁ := Finset.mem_sdiff.2 ⟨hZ hyZ, hyN⟩
   have hZcard : (1 : ℝ) ≤ Z.card := by exact_mod_cast Finset.card_pos.2 ⟨y, hyZ⟩
-  by_cases hdA : Disjoint A Z
-  · have hsum_inf : ∑ x ∈ A, Real.exp (-μ * Metric.infDist x (Z : Set L)) ≤
-        A.card * Real.exp (-μ * d) * Real.exp (μ * Metric.diam (Z : Set L)) :=
-      (Finset.sum_le_sum fun x hx =>
-        (Real.exp_le_exp.2 (neg_mul_infDist_le_neg_mul_add_diam hμ hyZ (hdist x hx y hyDiff)))
-          |>.trans_eq (Real.exp_add _ _)).trans_eq
-        (by rw [Finset.sum_const, nsmul_eq_mul, mul_assoc])
-    have hexp0 : 0 ≤ Real.exp (2 * a * |t - r|) - 1 := by
-      linarith [Real.one_le_exp (show 0 ≤ 2 * a * |t - r| by positivity)]
-    have hexp_le : Real.exp (2 * a * |t - r|) - 1 ≤ Real.exp (2 * a * |t|) := by
-      linarith [Real.exp_le_exp.2 (show 2 * a * |t - r| ≤ 2 * a * |t| by nlinarith)]
-    refine (norm_commutator_timeEvolution_le_sum (Φ := fun _ => Φ.restrict Λ₁)
-      (fun _ _ => continuous_const) (hA.trans h₁₂) hZ hdA O_A (Φ Z) hμ
-      (fun _ _ => haΨ) (s := r) (t := t)).trans <| (by gcongr : _ ≤ 2 * ‖O_A‖ * ‖Φ Z‖ *
-        (A.card * Real.exp (-μ * d) * Real.exp (μ * Metric.diam (Z : Set L))) *
-        Real.exp (2 * a * |t|)).trans <|
-      (by rw [Real.exp_add]; ring : _ = 2 * ‖O_A‖ * A.card * Real.exp (-μ * d + 2 * a * |t|) *
-        (‖Φ Z‖ * 1 * Real.exp (μ * Metric.diam (Z : Set L)))).trans_le (by gcongr)
-  · obtain ⟨x₀, hx₀A, hx₀Z⟩ := Finset.not_disjoint_iff.1 hdA
-    have hAcard : (1 : ℝ) ≤ A.card := by exact_mod_cast Finset.card_pos.2 ⟨x₀, hx₀A⟩
-    have hd_diam : d ≤ Metric.diam (Z : Set L) :=
-      (hdist x₀ hx₀A y hyDiff).trans (Metric.dist_le_diam_of_mem Z.finite_toSet.isBounded hx₀Z hyZ)
-    have h1 : 1 ≤ Real.exp (-μ * d + 2 * a * |t|) * Real.exp (μ * Metric.diam (Z : Set L)) := by
-      rw [← Real.exp_add]; exact Real.one_le_exp (by nlinarith [show 0 ≤ 2 * a * |t| by positivity])
-    have hτ := (norm_timeEvolution (continuous_localHamiltonian (Φ := fun _ => Φ.restrict Λ₁)
-      (Λ := Λ₂) fun _ _ => continuous_const) r t (inclusion (hA.trans h₁₂) O_A)).trans_le
-      (NonUnitalStarAlgHom.norm_apply_le _ _)
-    have hΔ : ‖inclusion hZ (Φ Z)‖ ≤ ‖Φ Z‖ := NonUnitalStarAlgHom.norm_apply_le _ _
-    let X := timeEvolution (fun _ => Φ.restrict Λ₁) Λ₂ r t (inclusion (hA.trans h₁₂) O_A)
-    have hcomm : ‖X * inclusion hZ (Φ Z) - inclusion hZ (Φ Z) * X‖ ≤
-        2 * ‖X‖ * ‖inclusion hZ (Φ Z)‖ := by
-      linarith [norm_sub_le (X * inclusion hZ (Φ Z)) (inclusion hZ (Φ Z) * X),
-        norm_mul_le X (inclusion hZ (Φ Z)), norm_mul_le (inclusion hZ (Φ Z)) X]
-    exact hcomm.trans <| (by gcongr : _ ≤ 2 * ‖O_A‖ * ‖Φ Z‖).trans <|
-      (by rw [mul_one] : 2 * ‖O_A‖ * ‖Φ Z‖ = (2 * ‖O_A‖ * ‖Φ Z‖) * 1).trans_le <|
-      (mul_le_mul_of_nonneg_left h1 (by positivity)).trans <|
-      (by ring : _ = 2 * ‖O_A‖ * 1 * (Real.exp (-μ * d + 2 * a * |t|) *
-        Real.exp (μ * Metric.diam (Z : Set L))) * (‖Φ Z‖ * 1)).trans_le <|
-      (by gcongr : _ ≤ 2 * ‖O_A‖ * A.card * (Real.exp (-μ * d + 2 * a * |t|) *
-        Real.exp (μ * Metric.diam (Z : Set L))) * (‖Φ Z‖ * Z.card)).trans_eq (by ring)
+  have hsum_inf : ∑ x ∈ A, Real.exp (-μ * Metric.infDist x (Z : Set L)) ≤
+      A.card * (Real.exp (-μ * d) * Real.exp (μ * Metric.diam (Z : Set L))) :=
+    (Finset.sum_le_sum fun x hx =>
+      (Real.exp_le_exp.2 (neg_mul_infDist_le_neg_mul_add_diam hμ hyZ (hdist x hx y hyDiff)))
+        |>.trans_eq (Real.exp_add _ _)).trans_eq
+      (by rw [Finset.sum_const, nsmul_eq_mul])
+  refine (norm_comm_localDynamics_sub_le (Φ.restrict Λ₁) (hA.trans h₁₂) hZ O_A (Φ Z)
+    hμ haΨ htr).trans ?_
+  calc
+    2 * ‖O_A‖ * Real.exp (2 * a * |t|) *
+        (‖Φ Z‖ * ∑ x ∈ A, Real.exp (-μ * Metric.infDist x (Z : Set L)))
+        ≤ 2 * ‖O_A‖ * Real.exp (2 * a * |t|) *
+            (‖Φ Z‖ * (A.card * (Real.exp (-μ * d) * Real.exp (μ * Metric.diam (Z : Set L))))) := by
+          gcongr
+    _ = 2 * ‖O_A‖ * A.card * (Real.exp (-μ * d) * Real.exp (2 * a * |t|)) *
+          (‖Φ Z‖ * 1 * Real.exp (μ * Metric.diam (Z : Set L))) := by ring
+    _ ≤ 2 * ‖O_A‖ * A.card * Real.exp (-μ * d + 2 * a * |t|) *
+          (‖Φ Z‖ * Z.card * Real.exp (μ * Metric.diam (Z : Set L))) := by
+          rw [Real.exp_add]; gcongr
 
 private theorem sum_boundary_weighted_le (Φ : Interaction ℂ L S) {Λ₁ Λ₂ : Finset L}
     (h₁₂ : Λ₁ ⊆ Λ₂) {μ a : ℝ} (ha : Φ.weightedNorm Λ₂ μ ≤ a) :
     ∑ Z ∈ Λ₂.powerset.filter (fun Z => ¬Z ⊆ Λ₁ ∧ ¬Disjoint Z Λ₁),
       ‖Φ Z‖ * Z.card * Real.exp (μ * Metric.diam (Z : Set L)) ≤ Λ₁.card * a := by
   let g (Z : Finset L) := ‖Φ Z‖ * Z.card * Real.exp (μ * Metric.diam (Z : Set L))
-  have h1 : ∑ Z ∈ Λ₂.powerset.filter (fun Z => ¬Z ⊆ Λ₁ ∧ ¬Disjoint Z Λ₁), g Z ≤
-      ∑ u ∈ Λ₁, ∑ Z ∈ Λ₂.powerset.filter (u ∈ ·), g Z := by
-    rw [show ∑ u ∈ Λ₁, ∑ Z ∈ Λ₂.powerset.filter (u ∈ ·), g Z =
-        ∑ Z ∈ Λ₂.powerset, ∑ u ∈ Λ₁, if u ∈ Z then g Z else 0 by
-      simp_rw [Finset.sum_filter]; exact Finset.sum_comm]
-    refine (Finset.sum_le_sum fun Z hZ => ?_).trans
-      (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun _ _ _ =>
-        Finset.sum_nonneg fun _ _ => by split_ifs <;> positivity)
-    obtain ⟨u, huZ, huΛ⟩ := Finset.not_disjoint_iff.1 (Finset.mem_filter.1 hZ).2.2
-    have hsingle := Finset.single_le_sum (s := Λ₁) (f := fun v => if v ∈ Z then g Z else 0)
-      (fun _ _ => by split_ifs <;> positivity) huΛ
-    simpa [huZ] using hsingle
-  exact h1.trans <| (Finset.sum_le_sum (g := fun _ => a) fun u hu => by
+  refine (Finset.sum_le_sum_of_subset_of_nonneg
+    (fun Z hZ => Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hZ).1, (Finset.mem_filter.1 hZ).2.2⟩)
+    fun _ _ _ => by positivity).trans ?_
+  refine (sum_powerset_not_disjoint_le Λ₂ Λ₁ g fun _ => by positivity).trans ?_
+  exact (Finset.sum_le_sum (g := fun _ => a) fun u hu => by
     have h := (Φ.siteWeightedNorm_le_weightedNorm μ (h₁₂ hu)).trans ha
     rwa [siteWeightedNorm_def] at h).trans_eq (by rw [Finset.sum_const, nsmul_eq_mul])
 
@@ -460,7 +405,7 @@ theorem norm_localDynamics_inclusion_sub_inclusion_localDynamics_le
       Finset.sum_nonneg fun _ _ => norm_nonneg _
     rw [Real.norm_of_nonneg hnn]
     exact sum_comm_boundary_point_le Φ hA h₁₂ O_A hμ ha hdist
-      (abs_sub_le_abs_of_mem_uIcc_zero (Set.uIoc_subset_uIcc hr))).trans_eq
+      (by simpa using Set.abs_sub_right_of_mem_uIcc (Set.uIoc_subset_uIcc hr))).trans_eq
     (by rw [sub_zero]; ring))
 
 end Comparison

@@ -9,10 +9,10 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.CStarAlgebra.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
-import Mathlib.Algebra.Field.GeomSum
 import Mathlib.Analysis.CStarAlgebra.Hom
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.Data.ZMod.Basic
+import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
@@ -52,136 +52,40 @@ variable {m n : Type*} [Fintype m] [Fintype n]
 
 section Weyl
 
-private noncomputable def weylPhase (d : ℕ) (a j : ZMod d) : ℂ :=
-  Complex.exp (2 * Real.pi * Complex.I * ((a.val * j.val : ℕ) : ℂ) / (d : ℂ))
+private noncomputable def weylMatrix [DecidableEq n] [NeZero (Fintype.card n)]
+    (e : n ≃ ZMod (Fintype.card n)) (a b : ZMod (Fintype.card n)) : Matrix n n ℂ :=
+  (diagonal fun i => ZMod.stdAddChar (a * e i)).submatrix (Equiv.refl n)
+    (e.trans ((Equiv.subRight b).trans e.symm))
 
-private theorem star_weylPhase (d : ℕ) (a j : ZMod d) :
-    star (weylPhase d a j) =
-      Complex.exp (-(2 * Real.pi * Complex.I * ((a.val * j.val : ℕ) : ℂ) / (d : ℂ))) := by
-  unfold weylPhase
-  rw [Complex.star_def, ← Complex.exp_conj]
-  congr 1
-  simp only [map_div₀, map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I, map_natCast]
-  ring
+private theorem weylMatrix_apply [DecidableEq n] [NeZero (Fintype.card n)]
+    (e : n ≃ ZMod (Fintype.card n)) (a b : ZMod (Fintype.card n)) (i j : n) :
+    weylMatrix e a b i j = if e j = e i + b then ZMod.stdAddChar (a * e i) else 0 := by
+  simp only [weylMatrix, submatrix_apply, Equiv.refl_apply, Equiv.trans_apply,
+    Equiv.subRight_apply, diagonal_apply]
+  refine if_congr ?_ rfl rfl
+  rw [eq_comm, Equiv.symm_apply_eq, sub_eq_iff_eq_add]
 
-private theorem weylPhase_mul_star (d : ℕ) (a j k : ZMod d) :
-    weylPhase d a j * star (weylPhase d a k) =
-      Complex.exp (2 * Real.pi * Complex.I *
-        ((j.val : ℤ) - (k.val : ℤ) : ℂ) / (d : ℂ)) ^ a.val := by
-  rw [star_weylPhase, weylPhase, ← Complex.exp_add, ← Complex.exp_natCast_mul]
-  congr 1
-  push_cast
-  ring
-
-private theorem weylPhase_ne_one {d : ℕ} [NeZero d] {j k : ZMod d} (hjk : j ≠ k) :
-    Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℤ) - (k.val : ℤ) : ℂ) / (d : ℂ)) ≠ 1 := by
-  intro hζ
-  obtain ⟨z, hz⟩ := Complex.exp_eq_one_iff.1 hζ
-  have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-  have h2pi_ne : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-    simp [Real.pi_ne_zero, Complex.I_ne_zero]
-  have hmul : (2 * Real.pi * Complex.I) * ((j.val : ℤ) - (k.val : ℤ) : ℂ) =
-      (2 * Real.pi * Complex.I) * ((z : ℂ) * (d : ℂ)) := by
-    have := congrArg (· * (d : ℂ)) hz
-    field_simp [hd_ne] at this ⊢
-    exact this.trans (by ring)
-  have hcast : (((j.val : ℤ) - (k.val : ℤ)) : ℂ) = ((z * (d : ℤ)) : ℂ) := by
-    have := mul_left_cancel₀ h2pi_ne hmul; push_cast; exact this
-  have hint : (j.val : ℤ) - (k.val : ℤ) = z * (d : ℤ) := by exact_mod_cast hcast
-  have hj : (j.val : ℤ) < d := Nat.cast_lt.2 (ZMod.val_lt j)
-  have hk : (k.val : ℤ) < d := Nat.cast_lt.2 (ZMod.val_lt k)
-  have hzero : z = 0 := by
-    by_contra hz0
-    rcases lt_or_gt_of_ne hz0 with _ | _ <;> nlinarith
-  have : j.val = k.val := by
-    rw [hzero, zero_mul, sub_eq_zero] at hint
-    exact_mod_cast hint
-  exact hjk (ZMod.val_injective d this)
-
-private theorem sum_weylPhase_mul_star (d : ℕ) [NeZero d] (j k : ZMod d) :
-    ∑ a : ZMod d, weylPhase d a j * star (weylPhase d a k) = if j = k then (d : ℂ) else 0 := by
-  set ζ : ℂ :=
-    Complex.exp (2 * Real.pi * Complex.I * ((j.val : ℤ) - (k.val : ℤ) : ℂ) / (d : ℂ))
-  have hsum : ∑ a : ZMod d, weylPhase d a j * star (weylPhase d a k) =
-      ∑ r ∈ Finset.range d, ζ ^ r := by
-    simp_rw [weylPhase_mul_star]
-    rw [← (ZMod.finEquiv d).sum_comp, ← Fin.sum_univ_eq_sum_range]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    have : ((ZMod.finEquiv d).toEquiv r).val = r.val := by
-      cases d with
-      | zero => exact absurd rfl (NeZero.ne 0)
-      | succ k => exact rfl
-    rw [this]
-  rw [hsum]
-  split_ifs with hjk
-  · subst hjk; simp [ζ]
-  · have hpow : ζ ^ d = 1 := by
-      have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-      change Complex.exp _ ^ d = 1
-      rw [← Complex.exp_natCast_mul, show (d : ℂ) *
-          (2 * Real.pi * Complex.I * ((j.val : ℤ) - (k.val : ℤ) : ℂ) / (d : ℂ)) =
-          (((j.val : ℤ) - (k.val : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by
-        push_cast; field_simp [hd_ne]]
-      exact Complex.exp_int_mul_two_pi_mul_I ((j.val : ℤ) - (k.val : ℤ))
-    rw [geom_sum_eq (weylPhase_ne_one hjk), hpow, sub_self, zero_div]
-
-private noncomputable def weylMatrix (e : n ≃ ZMod (Fintype.card n))
-    (a b : ZMod (Fintype.card n)) : Matrix n n ℂ :=
-  fun i j => if e j = e i + b then weylPhase (Fintype.card n) a (e i) else 0
-
-private theorem weylMatrix_mem_unitary [DecidableEq n] (e : n ≃ ZMod (Fintype.card n))
-    (a b : ZMod (Fintype.card n)) : weylMatrix e a b ∈ unitary (Matrix n n ℂ) := by
-  have hmul_self : (weylMatrix e a b)ᴴ * weylMatrix e a b = 1 := by
-    ext i j
-    simp only [Matrix.mul_apply, conjTranspose_apply, weylMatrix, Matrix.one_apply]
-    rw [Finset.sum_eq_single (e.symm (e i - b))]
-    · by_cases hij : i = j
-      · subst hij
-        simp only [Equiv.apply_symm_apply, sub_add_cancel, ↓reduceIte]
-        rw [mul_comm, star_weylPhase, weylPhase, ← Complex.exp_add, add_neg_cancel,
-          Complex.exp_zero]
-      · simp [hij, Ne.symm hij]
-    · intro k _ hk
-      have hne : e i ≠ e k + b := fun h => hk (e.injective (by rw [h, add_sub_cancel_right]; simp))
-      simp [hne]
-    · simp
-  have hself_mul : weylMatrix e a b * (weylMatrix e a b)ᴴ = 1 := by
-    ext i j
-    simp only [Matrix.mul_apply, conjTranspose_apply, weylMatrix, Matrix.one_apply]
-    rw [Finset.sum_eq_single (e.symm (e i + b))]
-    · by_cases hij : i = j
-      · subst hij
-        simp only [Equiv.apply_symm_apply, ↓reduceIte]
-        rw [star_weylPhase, weylPhase, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-      · have hne : e i + b ≠ e j + b := fun h => hij (e.injective (add_right_cancel h))
-        simp [hne, hij]
-    · intro k _ hk
-      have hne : e k ≠ e i + b := fun h => hk (e.injective (by rw [h]; simp))
-      simp [hne]
-    · simp
+private theorem weylMatrix_mem_unitary [DecidableEq n] [NeZero (Fintype.card n)]
+    (e : n ≃ ZMod (Fintype.card n)) (a b : ZMod (Fintype.card n)) :
+    weylMatrix e a b ∈ unitary (Matrix n n ℂ) := by
+  rw [weylMatrix, submatrix_equiv_mem_unitary, diagonal_mem_unitary, Pi.mem_unitary_iff]
+  intro i
   rw [Unitary.mem_iff]
-  exact ⟨by simpa [star_eq_conjTranspose] using hmul_self,
-    by simpa [star_eq_conjTranspose] using hself_mul⟩
-
-private theorem one_kronecker_mem_unitary [DecidableEq m] [DecidableEq n]
-    {U : Matrix n n ℂ} (hU : U ∈ unitary (Matrix n n ℂ)) :
-    (1 : Matrix m m ℂ) ⊗ₖ U ∈ unitary (Matrix (m × n) (m × n) ℂ) := by
-  rw [Unitary.mem_iff] at hU ⊢
-  simp only [star_eq_conjTranspose, conjTranspose_kronecker, conjTranspose_one] at hU ⊢
   constructor
-  · rw [← mul_kronecker_mul, mul_one, hU.1, one_kronecker_one]
-  · rw [← mul_kronecker_mul, mul_one, hU.2, one_kronecker_one]
+  · rw [Complex.star_def, ← AddChar.map_neg_eq_conj, ← AddChar.map_add_eq_mul, neg_add_cancel,
+      AddChar.map_zero_eq_one]
+  · rw [Complex.star_def, ← AddChar.map_neg_eq_conj, ← AddChar.map_add_eq_mul, add_neg_cancel,
+      AddChar.map_zero_eq_one]
 
-private theorem weylMatrix_conj_apply [DecidableEq m]
+private theorem weylMatrix_conj_apply [DecidableEq m] [DecidableEq n] [NeZero (Fintype.card n)]
     (e : n ≃ ZMod (Fintype.card n)) (Y : Matrix (m × n) (m × n) ℂ)
     (a b : ZMod (Fintype.card n)) (i₁ i₂ : m) (j₁ j₂ : n) :
     (((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e a b) * Y *
       ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e a b)ᴴ)) (i₁, j₁) (i₂, j₂) =
-    (weylPhase (Fintype.card n) a (e j₁) * star (weylPhase (Fintype.card n) a (e j₂))) *
+    (ZMod.stdAddChar (a * e j₁) * star (ZMod.stdAddChar (a * e j₂))) *
       Y (i₁, e.symm (e j₁ + b)) (i₂, e.symm (e j₂ + b)) := by
-  classical
   simp only [Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply, Matrix.one_apply,
-    conjTranspose_apply, weylMatrix]
+    conjTranspose_apply, weylMatrix_apply]
   rw [Finset.sum_eq_single i₂]
   · rw [Finset.sum_eq_single (e.symm (e j₂ + b))]
     · rw [Finset.sum_eq_single i₁]
@@ -210,17 +114,24 @@ private theorem sum_weylMatrix_conj_eq [DecidableEq m] [DecidableEq n] [Nonempty
         ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ) =
       (d : ℂ) • (partialTraceRight Y ⊗ₖ (1 : Matrix n n ℂ)) := by
   set d := Fintype.card n
-  have : NeZero d := ⟨Fintype.card_ne_zero⟩
+  let : NeZero d := ⟨Fintype.card_ne_zero⟩
   set e : n ≃ ZMod d := (Fintype.equivFin n).trans (ZMod.finEquiv d).toEquiv
   ext ⟨i₁, j₁⟩ ⟨i₂, j₂⟩
   simp only [Matrix.sum_apply, Fintype.sum_prod_type]
-  trans ∑ b : ZMod d, (∑ a : ZMod d, weylPhase d a (e j₁) * star (weylPhase d a (e j₂))) *
-      Y (i₁, e.symm (e j₁ + b)) (i₂, e.symm (e j₂ + b))
+  trans ∑ b : ZMod d,
+      (∑ a : ZMod d, ZMod.stdAddChar (a * e j₁) * star (ZMod.stdAddChar (a * e j₂))) *
+        Y (i₁, e.symm (e j₁ + b)) (i₂, e.symm (e j₂ + b))
   · rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun b _ => ?_
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun a _ => weylMatrix_conj_apply e Y a b i₁ i₂ j₁ j₂
-  simp_rw [sum_weylPhase_mul_star]
+  have horth : ∑ a : ZMod d, ZMod.stdAddChar (a * e j₁) * star (ZMod.stdAddChar (a * e j₂)) =
+      if j₁ = j₂ then (d : ℂ) else 0 := by
+    simp_rw [Complex.star_def, ← AddChar.map_neg_eq_conj, ← AddChar.map_add_eq_mul,
+      ← sub_eq_add_neg, ← mul_sub]
+    rw [AddChar.sum_mulShift (e j₁ - e j₂) (ZMod.isPrimitive_stdAddChar d)]
+    simp [ZMod.card, sub_eq_zero, e.injective.eq_iff]
+  simp_rw [horth]
   simp only [Matrix.smul_apply, kronecker_apply, Matrix.one_apply, smul_eq_mul]
   by_cases hj : j₁ = j₂
   · subst hj
@@ -229,7 +140,34 @@ private theorem sum_weylMatrix_conj_eq [DecidableEq m] [DecidableEq n] [Nonempty
         ∑ k : n, Y (i₁, k) (i₂, k) :=
       Equiv.sum_comp ((Equiv.addLeft (e j₁)).trans e.symm) fun k => Y (i₁, k) (i₂, k)
     rw [← Finset.mul_sum, hbij, Finset.mul_sum]
-  · simp [e.injective.ne hj, hj]
+  · simp [hj]
+
+private noncomputable def weylRightUnitary [DecidableEq n] [Nonempty n]
+    (p : ZMod (Fintype.card n) × ZMod (Fintype.card n)) : unitary (Matrix n n ℂ) :=
+  letI : NeZero (Fintype.card n) := ⟨Fintype.card_ne_zero⟩
+  let e : n ≃ ZMod (Fintype.card n) := (Fintype.equivFin n).trans (ZMod.finEquiv _).toEquiv
+  ⟨weylMatrix e p.1 p.2, weylMatrix_mem_unitary e p.1 p.2⟩
+
+private noncomputable def weylUnitary [DecidableEq m] [DecidableEq n] [Nonempty n]
+    (p : ZMod (Fintype.card n) × ZMod (Fintype.card n)) : unitary (Matrix (m × n) (m × n) ℂ) :=
+  ⟨(1 : Matrix m m ℂ) ⊗ₖ (weylRightUnitary p : Matrix n n ℂ),
+    Matrix.kronecker_mem_unitary (one_mem _) (weylRightUnitary p).property⟩
+
+private theorem inv_card_smul_partialTraceRight_kronecker_one_eq_weyl_avg
+    [DecidableEq m] [DecidableEq n] [Nonempty n] (Y : Matrix (m × n) (m × n) ℂ) :
+    ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ) =
+      ((Finset.univ : Finset (ZMod (Fintype.card n) × ZMod (Fintype.card n))).card : ℂ)⁻¹ •
+        ∑ p : ZMod (Fintype.card n) × ZMod (Fintype.card n),
+          (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) * Y *
+            star (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) := by
+  let : NeZero (Fintype.card n) := ⟨Fintype.card_ne_zero⟩
+  have hd_ne : (Fintype.card n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  simp only [weylUnitary, weylRightUnitary, star_eq_conjTranspose, conjTranspose_kronecker,
+    conjTranspose_one]
+  rw [sum_weylMatrix_conj_eq Y, smul_smul, smul_kronecker]
+  congr 1
+  simp only [Finset.card_univ, Fintype.card_prod, ZMod.card, Nat.cast_mul]
+  field_simp [hd_ne]
 
 end Weyl
 
@@ -241,36 +179,21 @@ theorem l2_opNorm_inv_card_smul_partialTraceRight_le [DecidableEq m] [DecidableE
     (Y : Matrix (m × n) (m × n) ℂ) :
     ‖(Fintype.card n : ℂ)⁻¹ • partialTraceRight Y‖ ≤ ‖Y‖ := by
   by_cases hn : Nonempty n
-  · set d := Fintype.card n
-    have : NeZero d := ⟨Fintype.card_ne_zero⟩
-    let e : n ≃ ZMod d := (Fintype.equivFin n).trans (ZMod.finEquiv d).toEquiv
-    have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-    let U (p : ZMod d × ZMod d) : unitary (Matrix (m × n) (m × n) ℂ) :=
-      ⟨(1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2,
-        one_kronecker_mem_unitary (m := m) (weylMatrix_mem_unitary e p.1 p.2)⟩
-    have hnorm_eq :
-        ‖(d : ℂ)⁻¹ • partialTraceRight Y‖ =
-          ‖((d : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ)‖ := by
+  · have hnorm_eq :
+        ‖(Fintype.card n : ℂ)⁻¹ • partialTraceRight Y‖ =
+          ‖((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ)‖ := by
       have := NonUnitalStarAlgHom.norm_map
         (kroneckerOneStarAlgHom ℂ n (α := ℂ) (m := m)).toNonUnitalStarAlgHom
         (kroneckerOneStarAlgHom_injective (R := ℂ) (α := ℂ) (m := m) (n := n))
-        ((d : ℂ)⁻¹ • partialTraceRight Y)
+        ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y)
       rw [show (kroneckerOneStarAlgHom ℂ n (α := ℂ) (m := m)).toNonUnitalStarAlgHom
-          ((d : ℂ)⁻¹ • partialTraceRight Y) =
-          ((d : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ) from
+          ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) =
+          ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ) from
         kroneckerOneStarAlgHom_apply _] at this
       exact this.symm
-    have havg : ((d : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ) =
-        ((Finset.univ : Finset (ZMod d × ZMod d)).card : ℂ)⁻¹ •
-          ∑ p : ZMod d × ZMod d, (U p : Matrix _ _ ℂ) * Y * star (U p : Matrix _ _ ℂ) := by
-      simp only [U, star_eq_conjTranspose, conjTranspose_kronecker, conjTranspose_one]
-      rw [sum_weylMatrix_conj_eq Y, smul_smul, smul_kronecker]
-      congr 1
-      simp only [Finset.card_univ, Fintype.card_prod, ZMod.card, Nat.cast_mul]
-      change (d : ℂ)⁻¹ = ((d : ℂ) * (d : ℂ))⁻¹ * (d : ℂ)
-      field_simp [hd_ne]
-    rw [hnorm_eq, havg]
-    exact CStarRing.norm_average_unitary_conj_le (𝕜 := ℂ) Y U Finset.univ
+    rw [hnorm_eq, inv_card_smul_partialTraceRight_kronecker_one_eq_weyl_avg Y]
+    exact CStarRing.norm_average_unitary_conj_le (𝕜 := ℂ) Y (weylUnitary (m := m) (n := n))
+      Finset.univ
   · have : IsEmpty n := not_nonempty_iff.1 hn
     simp [Fintype.card_eq_zero]
 
@@ -291,46 +214,28 @@ theorem l2_opNorm_partialTraceRight_le [DecidableEq m] [DecidableEq n]
 
 private theorem sub_inv_card_smul_partialTraceRight_eq_weyl_avg
     [DecidableEq m] [DecidableEq n] [Nonempty n] (Y : Matrix (m × n) (m × n) ℂ) :
-    let d := Fintype.card n
-    letI : NeZero d := ⟨Fintype.card_ne_zero⟩
-    let e : n ≃ ZMod d := (Fintype.equivFin n).trans (ZMod.finEquiv d).toEquiv
-    Y - ((d : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ) =
-      ((d : ℂ) ^ 2)⁻¹ • ∑ p : ZMod d × ZMod d,
-        (Y * ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) -
-          ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) * Y) *
-          ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ) := by
-  set d := Fintype.card n
-  have : NeZero d := ⟨Fintype.card_ne_zero⟩
-  set e : n ≃ ZMod d := (Fintype.equivFin n).trans (ZMod.finEquiv d).toEquiv
-  have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-  have hterm (p : ZMod d × ZMod d) :
-      (Y * ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) -
-        ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) * Y) *
-        ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ) =
-      Y - ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) * Y *
-        ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ) := by
-    have hU := one_kronecker_mem_unitary (m := m) (weylMatrix_mem_unitary e p.1 p.2)
-    have hmul1 : ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) *
-        ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ) = 1 := by
-      rw [show (1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ =
-          star ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) by
-          simp [star_eq_conjTranspose, conjTranspose_kronecker]]
-      exact (Unitary.mem_iff.1 hU).2
-    rw [sub_mul, Matrix.mul_assoc, hmul1, Matrix.mul_one]
-  refine Eq.symm <| (congrArg (fun M : Matrix (m × n) (m × n) ℂ => ((d : ℂ) ^ 2)⁻¹ • M)
-    (Finset.sum_congr rfl fun p _ => hterm p)).trans ?_
-  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_prod,
-    ZMod.card, sum_weylMatrix_conj_eq Y, smul_sub, smul_kronecker]
-  have h1 : ((d : ℂ) ^ 2)⁻¹ • ((d * d) • Y) = Y := by
-    rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul, Nat.cast_mul,
-      show ((d : ℂ) ^ 2)⁻¹ * ((d : ℂ) * (d : ℂ)) = 1 by field_simp [hd_ne], one_smul]
-  have h2 : ((d : ℂ) ^ 2)⁻¹ •
-      ((Fintype.card n : ℂ) • (partialTraceRight Y ⊗ₖ (1 : Matrix n n ℂ))) =
-      (d : ℂ)⁻¹ • (partialTraceRight Y ⊗ₖ (1 : Matrix n n ℂ)) := by
-    rw [smul_smul]; congr 1
-    change ((d : ℂ) ^ 2)⁻¹ * (d : ℂ) = (d : ℂ)⁻¹
-    field_simp [hd_ne]
-  rw [h1, h2]
+    Y - ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ) =
+      ((Finset.univ : Finset (ZMod (Fintype.card n) × ZMod (Fintype.card n))).card : ℂ)⁻¹ •
+        ∑ p : ZMod (Fintype.card n) × ZMod (Fintype.card n),
+          (Y * (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) -
+            (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) * Y) *
+            star (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) := by
+  let : NeZero (Fintype.card n) := ⟨Fintype.card_ne_zero⟩
+  have hcard_ne :
+      ((Finset.univ : Finset (ZMod (Fintype.card n) × ZMod (Fintype.card n))).card : ℂ) ≠ 0 := by
+    simp [Fintype.card_prod, ZMod.card, Fintype.card_ne_zero]
+  rw [inv_card_smul_partialTraceRight_kronecker_one_eq_weyl_avg Y]
+  have hterm (p : ZMod (Fintype.card n) × ZMod (Fintype.card n)) :
+      (Y * (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) -
+        (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) * Y) *
+        star (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) =
+      Y - (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) * Y *
+        star (weylUnitary (m := m) (n := n) p : Matrix _ _ ℂ) := by
+    rw [sub_mul, Matrix.mul_assoc,
+      Unitary.mul_star_self_of_mem (weylUnitary (m := m) (n := n) p).property, Matrix.mul_one]
+  simp_rw [hterm]
+  rw [Finset.sum_sub_distrib, Finset.sum_const, ← Nat.cast_smul_eq_nsmul ℂ, smul_sub, smul_smul,
+    inv_mul_cancel₀ hcard_ne, one_smul]
 
 /-- **Unitary-commutator localization (right partial trace).** If `‖[Y, 1 ⊗ₖ U]‖ ≤ ε` for every
 unitary `U` on `n`, then `Y` is within `ε` of `(|n|⁻¹ • Tr₂ Y) ⊗ₖ 1` in the Euclidean (`ℓ²`)
@@ -342,34 +247,19 @@ theorem l2_opNorm_sub_inv_card_smul_partialTraceRight_kronecker_one_le
         ((1 : Matrix m m ℂ) ⊗ₖ (U : Matrix n n ℂ)) * Y‖ ≤ ε) :
     ‖Y - ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ)‖ ≤ ε := by
   by_cases hn : Nonempty n
-  · set d := Fintype.card n
-    have : NeZero d := ⟨Fintype.card_ne_zero⟩
-    let e : n ≃ ZMod d := (Fintype.equivFin n).trans (ZMod.finEquiv d).toEquiv
-    have hd_pos : (0 : ℝ) < d := Nat.cast_pos.2 Fintype.card_pos
-    rw [sub_inv_card_smul_partialTraceRight_eq_weyl_avg Y, norm_smul, norm_inv, norm_pow,
+  · let : NeZero (Fintype.card n) := ⟨Fintype.card_ne_zero⟩
+    set I : Finset (ZMod (Fintype.card n) × ZMod (Fintype.card n)) := Finset.univ
+    have hcard_pos : (0 : ℝ) < I.card := by
+      exact_mod_cast (by simp [I, Fintype.card_prod, ZMod.card, Fintype.card_pos] : 0 < I.card)
+    rw [sub_inv_card_smul_partialTraceRight_eq_weyl_avg Y, norm_smul, norm_inv,
       Complex.norm_natCast]
-    calc
-      ((d : ℝ) ^ 2)⁻¹ * ‖∑ p : ZMod d × ZMod d,
-          (Y * ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) -
-            ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) * Y) *
-            ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ)‖
-          ≤ ((d : ℝ) ^ 2)⁻¹ * ∑ p : ZMod d × ZMod d,
-              ‖(Y * ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) -
-                ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) * Y) *
-                ((1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ)‖ :=
-            mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)
-      _ ≤ ((d : ℝ) ^ 2)⁻¹ * ∑ _p : ZMod d × ZMod d, ε := by
-            refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun p _ => ?_) (by positivity)
-            have hU := one_kronecker_mem_unitary (m := m) (weylMatrix_mem_unitary e p.1 p.2)
-            rw [show (1 : Matrix m m ℂ) ⊗ₖ (weylMatrix e p.1 p.2)ᴴ =
-                star ((1 : Matrix m m ℂ) ⊗ₖ weylMatrix e p.1 p.2) by
-                simp [star_eq_conjTranspose, conjTranspose_kronecker],
-              CStarRing.norm_mul_coe_unitary _ ⟨_, Unitary.star_mem hU⟩]
-            exact h ⟨weylMatrix e p.1 p.2, weylMatrix_mem_unitary e p.1 p.2⟩
-      _ = ε := by
-            simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, ZMod.card,
-              nsmul_eq_mul, Nat.cast_mul]
-            field_simp [hd_pos.ne']
+    refine (mul_le_mul_of_nonneg_left (norm_sum_le_of_le I (n := fun _ => ε) fun p _ => ?_)
+      (by positivity)).trans_eq ?_
+    · rw [← Unitary.coe_star, CStarRing.norm_mul_coe_unitary _
+        (star (weylUnitary (m := m) (n := n) p))]
+      exact h (weylRightUnitary p)
+    · simp only [I, Finset.sum_const, nsmul_eq_mul]
+      field_simp [hcard_pos.ne']
   · have : IsEmpty n := not_nonempty_iff.1 hn
     have h0 : Y - ((Fintype.card n : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ (1 : Matrix n n ℂ) = 0 :=
       Subsingleton.elim _ _

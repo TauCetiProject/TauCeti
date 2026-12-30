@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LiebRobinson.Basic
+import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.CStarAlgebra.Hom
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.CStarAlgebra.Basic
 
 /-!
@@ -54,12 +57,6 @@ namespace TauCeti.QuantumSpin.Interaction
 
 section Helpers
 
-private theorem jacobi_commutator_alg {A : Type*} [Ring A] (a b c : A) :
-    (a * b - b * a) * c - c * (a * b - b * a) =
-      a * (b * c - c * b) - (b * c - c * b) * a -
-        (b * (a * c - c * a) - (a * c - c * a) * b) := by
-  noncomm_ring
-
 private theorem integrating_factor_deriv_alg {A : Type*} [Ring A] [Algebra ℂ A]
     (W W' K g R : A) :
     (W' * (-Complex.I • K)) * g * W + W' * (Complex.I • (K * g - g * K) + R) * W +
@@ -73,25 +70,9 @@ private theorem integrating_factor_deriv_alg {A : Type*} [Ring A] [Algebra ℂ A
     simp [mul_assoc]
   rw [h1, h2, h3]; abel
 
-private theorem conj_sub_conj_alg {A : Type*} [Ring A] (u₁ u₂ v₁ v₂ y : A) :
-    u₁ * y * v₁ - u₂ * y * v₂ = (u₁ - u₂) * y * v₁ + u₂ * y * (v₁ - v₂) := by
-  noncomm_ring
-
 private theorem norm_commutator_le_two_mul {A : Type*} [SeminormedRing A] (a b : A) :
     ‖a * b - b * a‖ ≤ 2 * ‖a‖ * ‖b‖ := by
   linarith [norm_sub_le (a * b) (b * a), norm_mul_le a b, norm_mul_le b a]
-
-private theorem sum_attach_filter_eq {α : Type*} (s : Finset α)
-    (p : α → Prop) [DecidablePred p] (f : α → ℝ) :
-    ∑ x ∈ s.attach.filter (fun x => p x.val), f x.val = ∑ x ∈ s.filter p, f x := by
-  rw [← Finset.sum_attach (s.filter p) f]
-  refine Finset.sum_bij
-    (fun x hx => ⟨x.val, Finset.mem_filter.2 ⟨x.property, (Finset.mem_filter.1 hx).2⟩⟩)
-    (fun _ _ => Finset.mem_attach _ _)
-    (fun _ _ _ _ h => Subtype.ext (congrArg (fun y : s.filter p => y.val) h))
-    (fun x _ => ⟨⟨x.val, (Finset.mem_filter.1 x.property).1⟩,
-      Finset.mem_filter.2 ⟨Finset.mem_attach _ _, (Finset.mem_filter.1 x.property).2⟩, rfl⟩)
-    (fun _ _ => rfl)
 
 private theorem sum_powerset_not_disjoint_le {α : Type*} [DecidableEq α] (Λ X : Finset α)
     (g : Finset α → ℝ) (hg : ∀ Z, 0 ≤ g Z) :
@@ -114,37 +95,12 @@ section CommutatorCLM
 
 variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
 
-private theorem norm_timeEvolution_sub_le {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
-    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t₁ t₂ : ℝ)
-    (Y : Matrix (Λ → S) (Λ → S) ℂ) :
-    ‖timeEvolution Φ Λ s t₁ Y - timeEvolution Φ Λ s t₂ Y‖ ≤
-      2 * ‖timeEvolutionPropagator Φ Λ s t₁ - timeEvolutionPropagator Φ Λ s t₂‖ * ‖Y‖ := by
-  set U₁ := timeEvolutionPropagator Φ Λ s t₁
-  set U₂ := timeEvolutionPropagator Φ Λ s t₂
-  have hU₁ := timeEvolutionPropagator_mem_unitary hΦ s t₁
-  have hU₂ := timeEvolutionPropagator_mem_unitary hΦ s t₂
-  rw [timeEvolution_def, timeEvolution_def, conj_sub_conj_alg U₁ᴴ U₂ᴴ U₁ U₂ Y, ← conjTranspose_sub]
-  calc
-    ‖(U₁ - U₂)ᴴ * Y * U₁ + U₂ᴴ * Y * (U₁ - U₂)‖
-        ≤ ‖(U₁ - U₂)ᴴ * Y * U₁‖ + ‖U₂ᴴ * Y * (U₁ - U₂)‖ := norm_add_le _ _
-    _ = ‖(U₁ - U₂)ᴴ * Y‖ + ‖Y * (U₁ - U₂)‖ := by
-          rw [CStarRing.norm_mul_coe_unitary _ ⟨U₁, hU₁⟩, ← star_eq_conjTranspose U₂,
-            Matrix.mul_assoc, CStarRing.norm_coe_unitary_mul ⟨star U₂, Unitary.star_mem hU₂⟩ _]
-    _ ≤ ‖(U₁ - U₂)ᴴ‖ * ‖Y‖ + ‖Y‖ * ‖U₁ - U₂‖ :=
-          add_le_add (norm_mul_le _ _) (norm_mul_le _ _)
-    _ = 2 * ‖U₁ - U₂‖ * ‖Y‖ := by rw [← star_eq_conjTranspose, norm_star]; ring
-
 private def commutatorCLM (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) {B X : Finset L}
     (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ) (r : ℝ) :
     Matrix (X → S) (X → S) ℂ →L[ℂ] Matrix (Λ → S) (Λ → S) ℂ :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun O_X =>
-        timeEvolution Φ Λ 0 r (inclusion hX O_X) * inclusion hB O_B -
-          inclusion hB O_B * timeEvolution Φ Λ 0 r (inclusion hX O_X)
-      map_add' := fun _ _ => by simp only [map_add, timeEvolution_add, add_mul, mul_add]; abel
-      map_smul' := fun _ _ => by
-        simp only [map_smul, timeEvolution_smul, smul_mul_assoc, mul_smul_comm, RingHom.id_apply,
-          smul_sub] }
+    ((LinearMap.mulRight ℂ (inclusion hB O_B) - LinearMap.mulLeft ℂ (inclusion hB O_B)).comp
+      ((timeEvolution Φ Λ 0 r).comp (inclusion (R := ℂ) (S := S) hX).toLinearMap))
 
 private theorem commutatorCLM_apply (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) {B X : Finset L}
     (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ) (r : ℝ)
@@ -180,52 +136,42 @@ private theorem continuous_norm_commutatorCLM {Φ : ℝ → Interaction ℂ L S}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) {B X : Finset L}
     (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ) :
     Continuous fun r => ‖commutatorCLM Φ Λ hB O_B hX r‖ := by
-  refine continuous_norm.comp (continuous_iff_continuousAt.2 fun r₀ => Metric.continuousAt_iff.2 ?_)
-  intro ε hε
-  obtain ⟨δ, hδ, hU⟩ := Metric.continuousAt_iff.1
-    (continuous_timeEvolutionPropagator hΦ 0).continuousAt (ε / (4 * (‖O_B‖ + 1))) (by positivity)
-  refine ⟨δ, hδ, fun r hr => ?_⟩
-  rw [dist_eq_norm]
-  have hle : ‖commutatorCLM Φ Λ hB O_B hX r - commutatorCLM Φ Λ hB O_B hX r₀‖ ≤
-      4 * ‖timeEvolutionPropagator Φ Λ 0 r - timeEvolutionPropagator Φ Λ 0 r₀‖ * ‖O_B‖ := by
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun O_X => ?_
-    set Δ := timeEvolution Φ Λ 0 r (inclusion hX O_X) - timeEvolution Φ Λ 0 r₀ (inclusion hX O_X)
-    have hΔ := (norm_timeEvolution_sub_le hΦ 0 r r₀ (inclusion hX O_X)).trans
-      (mul_le_mul_of_nonneg_left (NonUnitalStarAlgHom.norm_apply_le _ O_X) (by positivity))
-    have hOB : ‖inclusion hB O_B‖ ≤ ‖O_B‖ := NonUnitalStarAlgHom.norm_apply_le _ _
-    have heq : (commutatorCLM Φ Λ hB O_B hX r - commutatorCLM Φ Λ hB O_B hX r₀) O_X =
-        Δ * inclusion hB O_B - inclusion hB O_B * Δ := by
-      change commutatorCLM Φ Λ hB O_B hX r O_X - commutatorCLM Φ Λ hB O_B hX r₀ O_X = _
-      simp only [commutatorCLM_apply, Δ, sub_mul, mul_sub]; abel
-    rw [heq]
-    calc
-      _ ≤ 2 * ‖Δ‖ * ‖inclusion hB O_B‖ := norm_commutator_le_two_mul _ _
-      _ ≤ 2 * (2 * ‖timeEvolutionPropagator Φ Λ 0 r -
-            timeEvolutionPropagator Φ Λ 0 r₀‖ * ‖O_X‖) * ‖O_B‖ := by gcongr
-      _ = _ := by ring
-  have hUr := hU hr; rw [dist_eq_norm] at hUr
-  calc
-    _ ≤ 4 * ‖timeEvolutionPropagator Φ Λ 0 r - timeEvolutionPropagator Φ Λ 0 r₀‖ *
-          (‖O_B‖ + 1) := by nlinarith [norm_nonneg (timeEvolutionPropagator Φ Λ 0 r -
-            timeEvolutionPropagator Φ Λ 0 r₀)]
-    _ < 4 * (ε / (4 * (‖O_B‖ + 1))) * (‖O_B‖ + 1) := by nlinarith [show 0 < ‖O_B‖ + 1 by positivity]
-    _ = ε := by field_simp [show ‖O_B‖ + 1 ≠ 0 by positivity]
+  refine Continuous.norm (continuous_clm_apply.2 fun O_X => ?_)
+  have hUc := continuous_timeEvolutionPropagator hΦ 0
+  have hτ : Continuous fun r => timeEvolution Φ Λ 0 r (inclusion hX O_X) := by
+    simp_rw [timeEvolution_def]; exact (hUc.star.mul continuous_const).mul hUc
+  simp_rw [commutatorCLM_apply]
+  exact (hτ.mul continuous_const).sub (continuous_const.mul hτ)
+
+private def overlapFilter (Λ X : Finset L) : Finset Λ.powerset :=
+  Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X
+
+private def commutatorGen (Φ : ℝ → Interaction ℂ L S) (Λ X : Finset L) (u : ℝ) :
+    Matrix (Λ → S) (Λ → S) ℂ :=
+  ∑ Z ∈ overlapFilter Λ X, timeEvolution Φ Λ 0 u
+    (inclusion (Finset.mem_powerset.1 Z.property) (Φ u Z))
+
+private def commutatorIntFactor (Φ : ℝ → Interaction ℂ L S) (Λ X : Finset L) (u : ℝ) :
+    Matrix (Λ → S) (Λ → S) ℂ :=
+  dysonSeriesLeft (fun v => Complex.I • commutatorGen Φ Λ X v) u
+
+private def commutatorRem (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) {B X : Finset L}
+    (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ)
+    (O_X : Matrix (X → S) (X → S) ℂ) (u : ℝ) : Matrix (Λ → S) (Λ → S) ℂ :=
+  -(Complex.I • ∑ Z ∈ overlapFilter Λ X,
+    (timeEvolution Φ Λ 0 u (inclusion hX O_X) *
+      commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) u (Φ u Z) -
+    commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) u (Φ u Z) *
+      timeEvolution Φ Λ 0 u (inclusion hX O_X)))
 
 private theorem hasDerivAt_commutatorCLM_apply {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) {B X : Finset L}
     (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ)
     (O_X : Matrix (X → S) (X → S) ℂ) (r : ℝ) :
-    let F := Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X
-    let K := ∑ Z ∈ F, timeEvolution Φ Λ 0 r (inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z))
-    let g := commutatorCLM Φ Λ hB O_B hX r O_X
     HasDerivAt (fun u => commutatorCLM Φ Λ hB O_B hX u O_X)
-      (Complex.I • (K * g - g * K) -
-        Complex.I • ∑ Z ∈ F,
-          (timeEvolution Φ Λ 0 r (inclusion hX O_X) *
-            commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r (Φ r Z) -
-          commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r (Φ r Z) *
-            timeEvolution Φ Λ 0 r (inclusion hX O_X))) r := by
-  intro F K g
+      (Complex.I • (commutatorGen Φ Λ X r * commutatorCLM Φ Λ hB O_B hX r O_X -
+          commutatorCLM Φ Λ hB O_B hX r O_X * commutatorGen Φ Λ X r) +
+        commutatorRem Φ Λ hB O_B hX O_X r) r := by
   have hd := hasDerivAt_timeEvolution hΦ 0 r (inclusion hX O_X)
   have hdiff : HasDerivAt (fun u => commutatorCLM Φ Λ hB O_B hX u O_X)
       ((Complex.I • timeEvolution Φ Λ 0 r
@@ -239,20 +185,28 @@ private theorem hasDerivAt_commutatorCLM_apply {Φ : ℝ → Interaction ℂ L S
   refine hdiff.congr_deriv ?_
   rw [localHamiltonian_mul_inclusion_sub_inclusion_mul (Φ r) hX O_X]
   have hsum_eq :
-      timeEvolution Φ Λ 0 r (∑ Z ∈ F,
+      timeEvolution Φ Λ 0 r (∑ Z ∈ overlapFilter Λ X,
           (inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z) * inclusion hX O_X -
             inclusion hX O_X * inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z))) =
-      ∑ Z ∈ F, (timeEvolution Φ Λ 0 r (inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z)) *
+      ∑ Z ∈ overlapFilter Λ X,
+        (timeEvolution Φ Λ 0 r (inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z)) *
             timeEvolution Φ Λ 0 r (inclusion hX O_X) -
           timeEvolution Φ Λ 0 r (inclusion hX O_X) *
             timeEvolution Φ Λ 0 r (inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z))) := by
-    rw [timeEvolution_sum]
+    rw [map_sum]
     exact Finset.sum_congr rfl fun Z _ => by
-      rw [timeEvolution_sub, timeEvolution_mul hΦ, timeEvolution_mul hΦ]
-  rw [hsum_eq, smul_mul_assoc, mul_smul_comm, ← smul_sub, ← smul_sub]
+      rw [map_sub, timeEvolution_mul hΦ, timeEvolution_mul hΦ]
+  change _ = _ + -(Complex.I • _)
+  rw [← sub_eq_add_neg, show (Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X) =
+    overlapFilter Λ X from rfl, hsum_eq, smul_mul_assoc, mul_smul_comm, ← smul_sub, ← smul_sub]
   congr 1
-  simp only [K, g, commutatorCLM_apply, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun Z _ => jacobi_commutator_alg _ _ _
+  simp only [commutatorGen, commutatorCLM_apply, Finset.sum_mul, Finset.mul_sum,
+    ← Finset.sum_sub_distrib]
+  let : LieRing (Matrix (Λ → S) (Λ → S) ℂ) := LieRing.ofAssociativeRing
+  refine Finset.sum_congr rfl fun Z _ => ?_
+  simpa only [Ring.lie_def] using
+    lie_lie (timeEvolution Φ Λ 0 r (inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z)))
+      (timeEvolution Φ Λ 0 r (inclusion hX O_X)) (inclusion hB O_B)
 
 private theorem isHermitian_sum_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (F : Finset Λ.powerset) (r : ℝ) :
@@ -263,25 +217,22 @@ private theorem isHermitian_sum_timeEvolution {Φ : ℝ → Interaction ℂ L S}
   rw [IsSelfAdjoint, star_eq_conjTranspose, timeEvolution_conjTranspose,
     ← star_eq_conjTranspose, (((Φ r).isHermitian Z.val).isSelfAdjoint.map _).star_eq]
 
+private theorem star_I_smul_commutatorGen (Φ : ℝ → Interaction ℂ L S) (Λ X : Finset L) (r : ℝ) :
+    star (Complex.I • commutatorGen Φ Λ X r) = -(Complex.I • commutatorGen Φ Λ X r) :=
+  skewAdjoint.mem_iff.mp <| Complex.I_smul_mem_skewAdjoint_iff_isSelfAdjoint.mpr
+    (isHermitian_sum_timeEvolution (overlapFilter Λ X) r).isSelfAdjoint
+
 private theorem norm_commutatorCLM_remainder_le {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) {B X : Finset L}
     (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ)
     (O_X : Matrix (X → S) (X → S) ℂ) (r : ℝ) :
-    let F := Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X
-    ‖-(Complex.I • ∑ Z ∈ F,
-      (timeEvolution Φ Λ 0 r (inclusion hX O_X) *
-        commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r (Φ r Z) -
-      commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r (Φ r Z) *
-        timeEvolution Φ Λ 0 r (inclusion hX O_X)))‖ ≤
-      2 * (∑ Z ∈ F, ‖Φ r Z‖ *
+    ‖commutatorRem Φ Λ hB O_B hX O_X r‖ ≤
+      2 * (∑ Z ∈ overlapFilter Λ X, ‖Φ r Z‖ *
         ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r‖) * ‖O_X‖ := by
-  intro F
-  simp only [norm_neg, norm_smul, Complex.norm_I, one_mul]
-  refine (norm_sum_le _ _).trans ?_
-  refine (Finset.sum_le_sum (g := fun Z : Λ.powerset => 2 * ‖O_X‖ * (‖Φ r Z‖ *
+  simp only [commutatorRem, norm_neg, norm_smul, Complex.norm_I, one_mul]
+  refine (norm_sum_le_of_le _ (n := fun Z : Λ.powerset => 2 * ‖O_X‖ * (‖Φ r Z‖ *
       ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r‖)) fun Z _ =>
-    (norm_commutator_le_two_mul _ _).trans ?_).trans_eq
-    (by rw [← Finset.mul_sum]; ring)
+    (norm_commutator_le_two_mul _ _).trans ?_).trans_eq (by rw [← Finset.mul_sum]; ring)
   have hτ : ‖timeEvolution Φ Λ 0 r (inclusion hX O_X)‖ ≤ ‖O_X‖ :=
     (norm_timeEvolution hΦ 0 r _).trans_le (NonUnitalStarAlgHom.norm_apply_le _ _)
   have hC := ContinuousLinearMap.le_opNorm
@@ -298,13 +249,7 @@ private theorem continuous_commutatorCLM_remainder {Φ : ℝ → Interaction ℂ
     (hΦterm : ∀ Z ∈ Λ.powerset, Continuous fun r => Φ r Z) {B X : Finset L}
     (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ)
     (O_X : Matrix (X → S) (X → S) ℂ) :
-    let F := Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X
-    Continuous fun r => -(Complex.I • ∑ Z ∈ F,
-      (timeEvolution Φ Λ 0 r (inclusion hX O_X) *
-        commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r (Φ r Z) -
-      commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r (Φ r Z) *
-        timeEvolution Φ Λ 0 r (inclusion hX O_X))) := by
-  intro F
+    Continuous fun r => commutatorRem Φ Λ hB O_B hX O_X r := by
   have hUc := continuous_timeEvolutionPropagator (continuous_localHamiltonian hΦterm) 0
   refine ((continuous_finsetSum _ fun Z _ => ?_).const_smul Complex.I).neg
   have hτ : Continuous fun r =>
@@ -321,119 +266,94 @@ private theorem continuous_commutatorCLM_remainder {Φ : ℝ → Interaction ℂ
 
 private theorem continuous_commutatorCLM_generator {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦterm : ∀ Z ∈ Λ.powerset, Continuous fun r => Φ r Z) (X : Finset L) :
-    let F := Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X
-    Continuous fun u => Complex.I • ∑ Z ∈ F,
-      timeEvolution Φ Λ 0 u (inclusion (Finset.mem_powerset.1 Z.property) (Φ u Z)) := by
-  intro F
+    Continuous fun u => Complex.I • commutatorGen Φ Λ X u := by
   have hUc := continuous_timeEvolutionPropagator (continuous_localHamiltonian hΦterm) 0
   exact (continuous_finsetSum _ fun Z _ => by
     simp_rw [timeEvolution_def]
     exact (hUc.star.mul ((continuous_inclusion _).comp
-      (hΦterm Z.val Z.property))).mul hUc).const_smul
-    Complex.I
+      (hΦterm Z.val Z.property))).mul hUc).const_smul Complex.I
 
 private theorem hasDerivAt_integrating_factor {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦterm : ∀ Z ∈ Λ.powerset, Continuous fun r => Φ r Z) {B X : Finset L}
     (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ)
     (O_X : Matrix (X → S) (X → S) ℂ) (r : ℝ) :
-    let F := Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X
-    let K (u : ℝ) := ∑ Z ∈ F, timeEvolution Φ Λ 0 u
-      (inclusion (Finset.mem_powerset.1 Z.property) (Φ u Z))
-    let W (u : ℝ) := dysonSeriesLeft (fun v => Complex.I • K v) u
-    let R (u : ℝ) := -(Complex.I • ∑ Z ∈ F,
-      (timeEvolution Φ Λ 0 u (inclusion hX O_X) *
-        commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) u (Φ u Z) -
-      commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) u (Φ u Z) *
-        timeEvolution Φ Λ 0 u (inclusion hX O_X)))
-    HasDerivAt (fun u => (W u)ᴴ * commutatorCLM Φ Λ hB O_B hX u O_X * W u)
-      ((W r)ᴴ * R r * W r) r := by
-  intro F K W R
+    HasDerivAt (fun u => (commutatorIntFactor Φ Λ X u)ᴴ *
+        commutatorCLM Φ Λ hB O_B hX u O_X * commutatorIntFactor Φ Λ X u)
+      ((commutatorIntFactor Φ Λ X r)ᴴ * commutatorRem Φ Λ hB O_B hX O_X r *
+        commutatorIntFactor Φ Λ X r) r := by
   have hΦ := continuous_localHamiltonian hΦterm
   have hKcont := continuous_commutatorCLM_generator hΦterm X
-  have hKskew : star (Complex.I • K r) = -(Complex.I • K r) := by
-    rw [star_smul, Complex.star_def, Complex.conj_I,
-      (isHermitian_sum_timeEvolution F r).isSelfAdjoint.star_eq, neg_smul]
   have hWd := hasDerivAt_dysonSeriesLeft hKcont r
-  have hWds : HasDerivAt (fun u => (W u)ᴴ) ((W r)ᴴ * (-(Complex.I • K r))) r := by
-    have := hWd.star; rw [star_mul, hKskew] at this; simpa [star_eq_conjTranspose] using! this
+  have hWds : HasDerivAt (fun u => (commutatorIntFactor Φ Λ X u)ᴴ)
+      ((commutatorIntFactor Φ Λ X r)ᴴ * (-(Complex.I • commutatorGen Φ Λ X r))) r := by
+    have := hWd.star; rw [star_mul, star_I_smul_commutatorGen] at this
+    simpa [star_eq_conjTranspose, commutatorIntFactor] using! this
   refine ((hWds.mul (hasDerivAt_commutatorCLM_apply hΦ hB O_B hX O_X r)).mul hWd).congr_deriv ?_
-  simpa [F, R, K, W, sub_eq_add_neg, add_mul, mul_assoc] using! integrating_factor_deriv_alg
-    (W r) (W r)ᴴ (K r) (commutatorCLM Φ Λ hB O_B hX r O_X) (R r)
+  simpa [commutatorIntFactor, add_mul, mul_assoc] using! integrating_factor_deriv_alg
+    (commutatorIntFactor Φ Λ X r) (commutatorIntFactor Φ Λ X r)ᴴ (commutatorGen Φ Λ X r)
+    (commutatorCLM Φ Λ hB O_B hX r O_X) (commutatorRem Φ Λ hB O_B hX O_X r)
 
 private theorem integrating_factor_ftc {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦterm : ∀ Z ∈ Λ.powerset, Continuous fun r => Φ r Z) {B X : Finset L}
     (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ)
     (O_X : Matrix (X → S) (X → S) ℂ) (t : ℝ) :
-    let F := Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X
-    let K (u : ℝ) := ∑ Z ∈ F, timeEvolution Φ Λ 0 u
-      (inclusion (Finset.mem_powerset.1 Z.property) (Φ u Z))
-    let W (u : ℝ) := dysonSeriesLeft (fun v => Complex.I • K v) u
-    let R (u : ℝ) := -(Complex.I • ∑ Z ∈ F,
-      (timeEvolution Φ Λ 0 u (inclusion hX O_X) *
-        commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) u (Φ u Z) -
-      commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) u (Φ u Z) *
-        timeEvolution Φ Λ 0 u (inclusion hX O_X)))
-    (W t)ᴴ * commutatorCLM Φ Λ hB O_B hX t O_X * W t -
-      commutatorCLM Φ Λ hB O_B hX 0 O_X = ∫ r in (0 : ℝ)..t, (W r)ᴴ * R r * W r := by
-  intro F K W R
+    (commutatorIntFactor Φ Λ X t)ᴴ * commutatorCLM Φ Λ hB O_B hX t O_X *
+        commutatorIntFactor Φ Λ X t -
+      commutatorCLM Φ Λ hB O_B hX 0 O_X =
+      ∫ r in (0 : ℝ)..t, (commutatorIntFactor Φ Λ X r)ᴴ * commutatorRem Φ Λ hB O_B hX O_X r *
+        commutatorIntFactor Φ Λ X r := by
   have hKcont := continuous_commutatorCLM_generator hΦterm X
-  have hRcont : Continuous fun r => (W r)ᴴ * R r * W r :=
+  have hRcont : Continuous fun r => (commutatorIntFactor Φ Λ X r)ᴴ *
+      commutatorRem Φ Λ hB O_B hX O_X r * commutatorIntFactor Φ Λ X r :=
     ((continuous_dysonSeriesLeft hKcont).star.mul
       (continuous_commutatorCLM_remainder hΦterm hB O_B hX O_X)).mul
       (continuous_dysonSeriesLeft hKcont)
   have h0 := (intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := t)
     (fun r _ => hasDerivAt_integrating_factor hΦterm hB O_B hX O_X r)
     (hRcont.intervalIntegrable 0 t)).symm
-  dsimp only at h0
-  rwa [dysonSeriesLeft_zero, conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h0
+  simp only [commutatorIntFactor, dysonSeriesLeft_zero, conjTranspose_one, Matrix.one_mul,
+    Matrix.mul_one] at h0 ⊢
+  exact h0
 
 private theorem norm_commutatorCLM_integral_le {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦterm : ∀ Z ∈ Λ.powerset, Continuous fun r => Φ r Z) {B X : Finset L}
     (hB : B ⊆ Λ) (O_B : Matrix (B → S) (B → S) ℂ) (hX : X ⊆ Λ) {t : ℝ} (ht : 0 ≤ t) :
-    let F := Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X
     ‖commutatorCLM Φ Λ hB O_B hX t‖ ≤ ‖commutatorCLM Φ Λ hB O_B hX 0‖ +
-      2 * ∑ Z ∈ F, ∫ r in (0 : ℝ)..t,
+      2 * ∑ Z ∈ overlapFilter Λ X, ∫ r in (0 : ℝ)..t,
         ‖Φ r Z‖ * ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r‖ := by
-  intro F
   have hΦ := continuous_localHamiltonian hΦterm
   have hKcont := continuous_commutatorCLM_generator hΦterm X
-  let K (r : ℝ) := ∑ Z ∈ F,
-    timeEvolution Φ Λ 0 r (inclusion (Finset.mem_powerset.1 Z.property) (Φ r Z))
-  have hKskew (r : ℝ) : star (Complex.I • K r) = -(Complex.I • K r) := by
-    rw [star_smul, Complex.star_def, Complex.conj_I,
-      (isHermitian_sum_timeEvolution F r).isSelfAdjoint.star_eq, neg_smul]
   have hcont_norm (Z : Λ.powerset) : Continuous fun r =>
       ‖Φ r Z‖ * ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r‖ :=
     (hΦterm Z.val Z.property).norm.mul (continuous_norm_commutatorCLM hΦ hB O_B _)
   refine ContinuousLinearMap.opNorm_le_bound _ (add_nonneg (norm_nonneg _)
     (mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ =>
       intervalIntegral.integral_nonneg ht fun _ _ => by positivity))) fun O_X => ?_
-  let W (r : ℝ) := dysonSeriesLeft (fun u => Complex.I • K u) r
-  let R (r : ℝ) := -(Complex.I • ∑ Z ∈ F,
-    (timeEvolution Φ Λ 0 r (inclusion hX O_X) *
-      commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r (Φ r Z) -
-    commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r (Φ r Z) *
-      timeEvolution Φ Λ 0 r (inclusion hX O_X)))
-  have hRcont : Continuous fun r => (W r)ᴴ * R r * W r :=
-    ((continuous_dysonSeriesLeft hKcont).star.mul
-      (continuous_commutatorCLM_remainder hΦterm hB O_B hX O_X)).mul
-      (continuous_dysonSeriesLeft hKcont)
-  have hconj (u : ℝ) (M : Matrix (Λ → S) (Λ → S) ℂ) : ‖(W u)ᴴ * M * W u‖ = ‖M‖ := by
-    simpa [star_eq_conjTranspose] using CStarRing.norm_unitary_conj
-      ⟨star (W u), Unitary.star_mem (dysonSeriesLeft_mem_unitary hKcont hKskew u)⟩ M
-  have hle : ‖∫ r in (0 : ℝ)..t, (W r)ᴴ * R r * W r‖ ≤ ∫ r in (0 : ℝ)..t, 2 *
-      (∑ Z ∈ F, ‖Φ r Z‖ * ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r‖) *
-        ‖O_X‖ :=
-    (intervalIntegral.norm_integral_le_integral_norm ht).trans
-      (intervalIntegral.integral_mono_on ht (hRcont.norm.intervalIntegrable _ _)
-        (((continuous_finsetSum _ fun Z _ => hcont_norm Z).const_mul 2 |>.mul_const
-          ‖O_X‖).intervalIntegrable _ _) fun r _ =>
-          (hconj r _).trans_le (norm_commutatorCLM_remainder_le hΦ hB O_B hX O_X r))
+  have hconj (u : ℝ) (M : Matrix (Λ → S) (Λ → S) ℂ) :
+      ‖(commutatorIntFactor Φ Λ X u)ᴴ * M * commutatorIntFactor Φ Λ X u‖ = ‖M‖ := by
+    simpa [star_eq_conjTranspose, commutatorIntFactor] using CStarRing.norm_unitary_conj
+      ⟨star (commutatorIntFactor Φ Λ X u),
+        Unitary.star_mem (dysonSeriesLeft_mem_unitary hKcont
+          (star_I_smul_commutatorGen Φ Λ X) u)⟩ M
+  have hle : ‖∫ r in (0 : ℝ)..t, (commutatorIntFactor Φ Λ X r)ᴴ *
+        commutatorRem Φ Λ hB O_B hX O_X r * commutatorIntFactor Φ Λ X r‖ ≤
+      ∫ r in (0 : ℝ)..t, 2 *
+        (∑ Z ∈ overlapFilter Λ X,
+          ‖Φ r Z‖ * ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r‖) *
+          ‖O_X‖ :=
+    intervalIntegral.norm_integral_le_of_norm_le ht
+      (Filter.Eventually.of_forall fun r _ =>
+        (hconj r _).trans_le (norm_commutatorCLM_remainder_le hΦ hB O_B hX O_X r))
+      (((continuous_finsetSum _ fun Z _ => hcont_norm Z).const_mul 2 |>.mul_const
+        ‖O_X‖).intervalIntegrable _ _)
   calc ‖commutatorCLM Φ Λ hB O_B hX t O_X‖
-        = ‖commutatorCLM Φ Λ hB O_B hX 0 O_X + ∫ r in (0 : ℝ)..t, (W r)ᴴ * R r * W r‖ := by
+        = ‖commutatorCLM Φ Λ hB O_B hX 0 O_X +
+            ∫ r in (0 : ℝ)..t, (commutatorIntFactor Φ Λ X r)ᴴ *
+              commutatorRem Φ Λ hB O_B hX O_X r * commutatorIntFactor Φ Λ X r‖ := by
           rw [← hconj t, ← integrating_factor_ftc hΦterm hB O_B hX O_X t, add_sub_cancel]
     _ ≤ ‖commutatorCLM Φ Λ hB O_B hX 0‖ * ‖O_X‖ + ∫ r in (0 : ℝ)..t, 2 *
-          (∑ Z ∈ F, ‖Φ r Z‖ * ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r‖) *
+          (∑ Z ∈ overlapFilter Λ X,
+            ‖Φ r Z‖ * ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) r‖) *
             ‖O_X‖ := (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.le_opNorm _ _) hle)
     _ = _ := by
           rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_const_mul,
@@ -529,10 +449,7 @@ private theorem sum_Icc_one_succ_eval (c r : ℝ) (N : ℕ) :
     intervalIntegral.integral_finsetSum fun k _ => (hcont k).intervalIntegrable _ _,
     mul_add, Finset.mul_sum]
   have hIcc : Finset.Icc 1 (N + 1) = insert 1 ((Finset.Icc 1 N).image (· + 1)) := by
-    ext k; simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_image]
-    exact ⟨fun ⟨h1, h2⟩ => (eq_or_lt_of_le h1).elim (fun h => .inl h.symm)
-        fun h => .inr ⟨k - 1, ⟨by omega, by omega⟩, by omega⟩,
-      fun h => h.elim (by rintro rfl; omega) fun ⟨j, ⟨hj1, _⟩, hj⟩ => by omega⟩
+    rw [Finset.image_add_right_Icc, Finset.insert_Icc_add_one_left_eq_Icc (Nat.le_add_left 1 N)]
   rw [hIcc, Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => by omega)]
   simp only [pow_one, Nat.factorial_one, Nat.cast_one, div_one]
   congr 1
@@ -557,13 +474,17 @@ private theorem norm_commutatorCLM_step_pointwise (Φ : Interaction ℂ L S) {Λ
       a * ∑ x ∈ X, Real.exp (-μ * Metric.infDist x (B : Set L)) := by
     let f₁ (Z : Finset L) : ℝ := ‖Φ Z‖ * (if Disjoint Z B then 0 else 1)
     change ∑ Z ∈ Λ.powerset.attach.filter (fun Z => ¬Disjoint Z.val X), f₁ Z.val ≤ _
-    rw [sum_attach_filter_eq Λ.powerset (fun Z => ¬Disjoint Z X) f₁]
+    rw [Finset.sum_filter,
+      Finset.sum_attach Λ.powerset (fun Z => if ¬Disjoint Z X then f₁ Z else 0),
+      ← Finset.sum_filter]
     exact indicator_step_le Φ hμ ha hX
   have hI2 : ∑ Z ∈ F, ‖Φ Z‖ * (∑ z ∈ Z.val, Real.exp (-μ * Metric.infDist z (B : Set L))) ≤
       a * ∑ x ∈ X, Real.exp (-μ * Metric.infDist x (B : Set L)) := by
     let f₂ (Z : Finset L) : ℝ := ‖Φ Z‖ * (∑ z ∈ Z, Real.exp (-μ * Metric.infDist z (B : Set L)))
     change ∑ Z ∈ Λ.powerset.attach.filter (fun Z => ¬Disjoint Z.val X), f₂ Z.val ≤ _
-    rw [sum_attach_filter_eq Λ.powerset (fun Z => ¬Disjoint Z X) f₂]
+    rw [Finset.sum_filter,
+      Finset.sum_attach Λ.powerset (fun Z => if ¬Disjoint Z X then f₂ Z else 0),
+      ← Finset.sum_filter]
     exact sum_exp_step_le Φ hμ ha hX
   have hF3 : ∑ Z ∈ F, ‖Φ Z‖ ≤ M :=
     (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
@@ -632,14 +553,13 @@ private theorem norm_commutatorCLM_step_integral_le {Φ : ℝ → Interaction �
             (∑ k ∈ Finset.Icc 1 N, (2 * a * u) ^ k / (k.factorial : ℝ)) +
           2 * ‖O_B‖ * (2 * M * u) ^ N / (N.factorial : ℝ))
     (hr : r ∈ Set.Icc (0 : ℝ) t) :
-    let F := Λ.powerset.attach.filter fun Z : Λ.powerset => ¬Disjoint Z.val X
-    2 * ∑ Z ∈ F, ∫ u in (0 : ℝ)..r,
+    2 * ∑ Z ∈ overlapFilter Λ X, ∫ u in (0 : ℝ)..r,
         ‖Φ u Z‖ * ‖commutatorCLM Φ Λ hB O_B (Finset.mem_powerset.1 Z.property) u‖ ≤
       ∫ u in (0 : ℝ)..r,
         (2 * ‖O_B‖ * (∑ x ∈ X, Real.exp (-μ * Metric.infDist x (B : Set L))) *
           (2 * a * (1 + ∑ k ∈ Finset.Icc 1 N, (2 * a * u) ^ k / (k.factorial : ℝ))) +
         2 * ‖O_B‖ * (2 * M) * (2 * M * u) ^ N / (N.factorial : ℝ)) := by
-  intro F
+  let F := overlapFilter Λ X
   have hΦ := continuous_localHamiltonian hΦterm
   let gZ (Z : Λ.powerset) (u : ℝ) :=
     ‖Φ u Z‖ * (2 * ‖O_B‖ * (if Disjoint Z.val B then (0 : ℝ) else 1) +
@@ -712,14 +632,8 @@ private theorem tendsto_sum_Icc_one_pow_div_factorial (x : ℝ) :
   have heq : (fun N => ∑ k ∈ Finset.Icc 1 N, x ^ k / (k.factorial : ℝ)) =
       fun N => (∑ k ∈ Finset.range (N + 1), x ^ k / (k.factorial : ℝ)) - 1 := by
     ext N
-    rw [Finset.sum_range_succ', pow_zero, Nat.factorial_zero, Nat.cast_one, div_one,
-      add_sub_cancel_right]
-    refine Finset.sum_bij (fun k _ => k - 1)
-      (fun k hk => by simp only [Finset.mem_Icc] at hk; simp only [Finset.mem_range]; omega)
-      (fun k₁ hk₁ k₂ hk₂ h => by simp only [Finset.mem_Icc] at hk₁ hk₂; omega)
-      (fun j hj => by simp only [Finset.mem_range] at hj
-                      exact ⟨j + 1, Finset.mem_Icc.2 ⟨by omega, by omega⟩, by omega⟩)
-      (fun k hk => by simp only [Finset.mem_Icc] at hk; rw [show k - 1 + 1 = k by omega])
+    rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sub _ (Nat.le_add_left 1 N)]
+    simp
   rw [heq]
   simpa [Real.exp_eq_exp_ℝ] using (h.comp (Filter.tendsto_add_atTop_nat 1)).sub_const 1
 
@@ -827,7 +741,10 @@ theorem norm_commutator_timeEvolution_le_exp_sub_one {Φ : ℝ → Interaction �
         (Real.exp (2 * a * |t - s|) - 1)).trans_eq (by ring)
   · have hB0 : B = ∅ := Finset.not_nonempty_iff_eq_empty.1 hBe
     subst hB0
-    rw [sub_eq_zero.2 (commute_inclusion_empty hB O_B _).symm.eq, norm_zero]; positivity
+    have hcomm : Commute (timeEvolution Φ Λ s t (inclusion hA O_A)) (inclusion hB O_B) := by
+      simpa using commute_inclusion_inclusion (subset_refl Λ) hB (Finset.disjoint_empty_right Λ)
+        (timeEvolution Φ Λ s t (inclusion hA O_A)) O_B
+    rw [sub_eq_zero.2 hcomm.eq, norm_zero]; positivity
 
 /-- **Finite-volume Lieb–Robinson bound.** With `C_LR = 2` and velocity `v_LR = 2a / μ` (`μ > 0`),
 `‖[τ_{s,t}(ι_A O_A), ι_B O_B]‖ ≤ 2 |A| ‖O_A‖ ‖O_B‖ exp(-μ (d - (2a / μ) |t - s|))`. -/
@@ -906,11 +823,8 @@ theorem norm_timeEvolution_sub_inclusion_expectation_le {Φ : ℝ → Interactio
   refine norm_sub_inclusion_expectation_le hC _ fun U => ?_
   have hd : Disjoint A (Λ \ C) :=
     Finset.disjoint_left.2 fun x hxA hx => (Finset.mem_sdiff.1 hx).2 (hAC hxA)
-  have hU : ‖(U : Matrix (↥(Λ \ C) → S) (↥(Λ \ C) → S) ℂ)‖ ≤ 1 := by
-    by_cases hne : Nonempty (↥(Λ \ C) → S)
-    · exact (CStarRing.norm_coe_unitary U).le
-    · have : IsEmpty (↥(Λ \ C) → S) := not_nonempty_iff.1 hne
-      simp [Subsingleton.elim (U : Matrix (↥(Λ \ C) → S) (↥(Λ \ C) → S) ℂ) 0]
+  have hU : ‖(U : Matrix (↥(Λ \ C) → S) (↥(Λ \ C) → S) ℂ)‖ ≤ 1 :=
+    CStarRing.norm_coe_unitary_le_one U
   have ha0 : 0 ≤ a := ((Φ s).weightedNorm_nonneg Λ μ).trans (ha s Set.left_mem_uIcc)
   have hexp0 : 0 ≤ Real.exp (2 * a * |t - s|) - 1 := by
     linarith [Real.one_le_exp (show 0 ≤ 2 * a * |t - s| by positivity)]
