@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
 # Kelvin–Stuart vortices
@@ -80,8 +81,7 @@ theorem kelvinStuart_velocity {ε : ℝ} (hε : ε ^ 2 < 1) (x y : ℝ) :
   have hs := (sqrt_pos.2 (sub_pos.mpr hε)).ne'
   have hd : 0 < cosh y + ε * cos x := by
     have h : |ε * cos x| < 1 := by
-      rw [abs_mul]
-      exact (mul_le_of_le_one_right (abs_nonneg _) (abs_cos_le_one x)).trans_lt
+      simpa only [mul_comm ε] using TauCeti.abs_mul_lt_of_abs_le_one (abs_cos_le_one x)
         ((sq_lt_one_iff_abs_lt_one ε).mp hε)
     linarith [neg_le_abs (ε * cos x), one_le_cosh y]
   have hn := div_ne_zero hd.ne' hs
