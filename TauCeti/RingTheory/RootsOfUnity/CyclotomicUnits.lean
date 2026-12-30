@@ -130,6 +130,25 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_prime {A : Type*} [CommRing A] [I
   have hζ' : IsPrimitiveRoot ζ (p ^ (0 + 1)) := by simpa using hζ
   simpa [Nat.totient_prime hp.out] using hζ'.associated_sub_one_pow_totient_prime_pow
 
+/-- For a primitive `p`-th root of unity in a domain with `p` prime, the descent
+element `1 - ζ` raised to the power `p - 1` is associated to `p`. -/
+theorem IsPrimitiveRoot.associated_one_sub_pow_prime {A : Type*} [CommRing A] [IsDomain A]
+    {p : ℕ} [Fact p.Prime] {ζ : A} (hζ : IsPrimitiveRoot ζ p) :
+    Associated ((1 - ζ) ^ (p - 1)) (p : A) := by
+  have h : Associated (1 - ζ) (ζ - 1) := by
+    simpa only [neg_sub] using (Associated.refl (ζ - 1)).neg_left
+  exact h.pow_pow.trans hζ.associated_sub_one_pow_prime
+
+/-- Under a ring homomorphism, the power formula for `1 - ζ` holds with a unit
+coming from the source, even when the target is noncommutative. -/
+theorem IsPrimitiveRoot.exists_one_sub_map_pow_eq_mul {A B F : Type*} [CommRing A] [IsDomain A]
+    [Ring B] [FunLike F A B] [RingHomClass F A B] {p : ℕ} [Fact p.Prime] {ζ : A}
+    (hζ : IsPrimitiveRoot ζ p) (φ : F) :
+    ∃ u : Aˣ, (1 - φ ζ) ^ (p - 1) = ↑p * φ u := by
+  obtain ⟨u, hu⟩ := hζ.associated_one_sub_pow_prime.symm
+  refine ⟨u, ?_⟩
+  simpa only [map_mul, map_natCast, map_pow, map_sub, map_one] using congrArg φ hu.symm
+
 /-- If `ζ` is a primitive `n`-th root of unity in a field `K` and `ξ ^ n = 1`, then the cyclotomic
 quotient `(1 - ξ) / (1 - ζ)` is integral over any ring `R`. For `n > 1`, writing `ξ = ζ ^ a`, it is
 the geometric sum `∑_{i < a} ζ ^ i`, and applied in both directions to two primitive `n`-th roots of

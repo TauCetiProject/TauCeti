@@ -99,6 +99,18 @@ namespace TauCeti
 abbrev rootChart (A : Type*) [CommRing A] (f : A) (n : ℕ) :=
   AdjoinRoot (X ^ n - C f : A[X])
 
+/-- If the root chart of degree greater than one is reduced, then `f ≠ 0`, since
+otherwise the adjoined root would be a nonzero nilpotent. -/
+theorem ne_zero_of_isReduced_rootChart {A : Type*} [CommRing A] [Nontrivial A] {f : A}
+    {n : ℕ} [IsReduced (rootChart A f n)] (hn : 1 < n) : f ≠ 0 := by
+  intro hf
+  have hy : (AdjoinRoot.root _ : rootChart A f n) ≠ 0 := by
+    rw [← AdjoinRoot.mk_X]
+    exact AdjoinRoot.mk_ne_zero_of_natDegree_lt (monic_X_pow_sub_C _ (Nat.ne_zero_of_lt hn))
+      X_ne_zero (by rwa [natDegree_X, natDegree_X_pow_sub_C])
+  apply pow_ne_zero n hy
+  simp only [AdjoinRoot.root_X_pow_sub_C_pow, hf, map_zero]
+
 variable (A : Type*) [CommRing A] (f : A) (n : ℕ)
 
 /-- The coaction `δ : A[t]/(tⁿ - f) → A[h]/(hⁿ - 1) ⊗[A] A[t]/(tⁿ - f)` of the coordinate ring
