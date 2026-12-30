@@ -80,6 +80,11 @@ theorem standardDomain_subset_standardDomain (hu : u ≤ u') (ht : t' ≤ t) :
   exact ⟨v, a, k, hv, ha, hk, fun i j hij ↦ (hvu i j hij).trans hu,
     fun i j hij ↦ ht.trans (hat i j hij), hg⟩
 
+/-- The identity lies in the Siegel domain `Σₙ(u, t)` for `0 ≤ u` and `t ≤ 1`. -/
+theorem one_mem_standardDomain (hu : 0 ≤ u) (ht : t ≤ 1) : 1 ∈ standardDomain n u t :=
+  ⟨1, 1, 1, isUpperUnitriangular_one, fun _ ↦ one_pos, one_mem _,
+    fun i j hij ↦ by simpa [one_apply_ne hij.ne] using hu, fun _ _ _ ↦ by simpa using ht, by simp⟩
+
 /-- Membership in a Siegel domain can be read off from any Iwasawa decomposition. -/
 theorem mem_standardDomain_iff_of_eq {v k : Matrix (Fin n) (Fin n) ℝ} {a : Fin n → ℝ}
     (hv : v.IsUpperUnitriangular) (ha : ∀ i, 0 < a i) (hk : k ∈ orthogonalGroup (Fin n) ℝ)
