@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Cyclotomic exponents on subfields
@@ -15,8 +17,9 @@ import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 Restricting the automorphism of a rational cyclotomic field with exponent `a` gives a
 surjective map from residue units to the Galois group of each subfield. At a prime not
 dividing the level, the residue unit of the prime acts by arithmetic Frobenius on the
-subfield. This expresses cyclotomic reciprocity in residue coordinates even for subfields
-that are not themselves cyclotomic fields.
+subfield, and its order there is the residue degree of the prime. This expresses cyclotomic
+reciprocity in residue coordinates even for subfields that are not themselves cyclotomic
+fields.
 -/
 
 public section
@@ -84,5 +87,21 @@ theorem isArithFrobAt_cyclotomicArtin {p : ℕ} [Fact p.Prime] (hp : p.Coprime N
   have h := hr.restrictNormal (M := E)
   rw [hQP] at h
   exact (Ideal.isArithFrobAt_ringOfIntegers_rat_iff _ P).1 h
+
+/-- **The order of the Artin image is the residue degree.** For a rational prime `p` coprime to the
+level, the Artin image of `p mod N` on the subfield has order the residue degree over `ℚ` of any
+prime of the subfield above `p`. -/
+theorem orderOf_cyclotomicArtin_unitOfCoprime {p : ℕ} [Fact p.Prime] (hp : p.Coprime N)
+    (P : Ideal (𝓞 E)) [P.IsPrime] [P.LiesOver (Ideal.span {(p : ℤ)})] :
+    orderOf (E.cyclotomicArtin N (ZMod.unitOfCoprime p hp)) = P.inertiaDeg ℤ := by
+  have := IsCyclotomicExtension.isAbelianGalois {N} ℚ L
+  obtain ⟨⟨Q, hQ, hQP⟩⟩ := P.nonempty_primesOver (S := 𝓞 L)
+  have := Ideal.LiesOver.trans (𝔓 := Q) (P := P) (p := Ideal.span {(p : ℤ)})
+  have hNQ : (N : 𝓞 ℚ) ∉ Q.under (𝓞 ℚ) := by
+    rw [Ideal.mem_under, map_natCast, Q.natCast_mem_iff_dvd_of_liesOver (p := p)]
+    exact fun h ↦ (Fact.out : p.Prime).one_lt.ne' (hp.eq_one_of_dvd h)
+  have := IsCyclotomicExtension.isUnramifiedAt_of_natCast_notMem L N hNQ Q
+  have : Algebra.IsUnramifiedAt (𝓞 ℚ) P := Algebra.IsUnramifiedAt.of_liesOver (𝓞 ℚ) P Q
+  exact (P.inertiaDeg_eq_orderOf (E.isArithFrobAt_cyclotomicArtin hp P)).symm
 
 end IntermediateField

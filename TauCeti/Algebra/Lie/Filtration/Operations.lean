@@ -35,6 +35,9 @@ Examples 6.13 and 6.14, transposed to Lie algebras.
 * `TauCeti.LieFiltration.mapIndex`: for an additive map of indices `ν : I → J`, the filtration
   `n ↦ ⨆_{n ≤ ν i} F_i`, which turns a multidegree filtration into its total-degree or
   weighted-degree filtration.
+* `TauCeti.LieFiltration.comapIndex` pulls a filtration back along a monotone additive
+  index map. By `TauCeti.LieFiltration.mapIndex_le_iff`, this pullback is right adjoint
+  to `mapIndex` under layerwise inclusion.
 
 Each construction comes with the evaluation of its layers and with what it does to vanishing
 layers and, where relevant, to full layers, which is what records the degree of the new
@@ -294,6 +297,34 @@ theorem mapIndex_layer_eq_bot_iff (ν : I →ₙ+ J) (F : LieFiltration I R L) {
   simp only [mapIndex_layer, iSup_eq_bot]
 
 end MapIndex
+
+section Reindex
+
+variable {J : Type*} [Preorder I] [Add I] [Preorder J] [Add J]
+
+/-- Pull a filtration back along a monotone additive map of indices. -/
+def comapIndex (G : LieFiltration J R L) (ν : I →ₙ+ J) (hν : Monotone ν) :
+    LieFiltration I R L where
+  layer i := G.layer (ν i)
+  antitone _ _ h := G.antitone (hν h)
+  lie_mem hx hy := by
+    rw [map_add]
+    exact G.lie_mem hx hy
+
+/-- A pulled-back layer is the original layer at the image index. -/
+@[simp] theorem comapIndex_layer (G : LieFiltration J R L) (ν : I →ₙ+ J)
+    (hν : Monotone ν) (i : I) :
+    (G.comapIndex ν hν).layer i = G.layer (ν i) := (rfl)
+
+/-- Layerwise comparison with a mapped filtration reduces to the image indices,
+even when the index map is not monotone. -/
+theorem mapIndex_le_iff [AddLeftMono J] [AddRightMono J] (F : LieFiltration I R L)
+    (ν : I →ₙ+ J) (G : LieFiltration J R L) :
+    (∀ j, (F.mapIndex ν).layer j ≤ G.layer j) ↔ ∀ i, F.layer i ≤ G.layer (ν i) := by
+  simp only [mapIndex_layer, iSup_le_iff]
+  exact ⟨fun h i ↦ h _ i le_rfl, fun h _ i hi ↦ (h i).trans (G.antitone hi)⟩
+
+end Reindex
 
 end LieFiltration
 

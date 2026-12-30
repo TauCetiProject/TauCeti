@@ -89,6 +89,13 @@ theorem Hom.comp_smul (f : K ⟶ H)
     (K.innerConjugationIso p).hom ≫ f ≫ h) hmap).trans
       (f.innerConjugationIso_hom_comp_assoc g h) |>.symm
 
+/-- Conjugation of an algebraic homomorphism by a point of its target commutes with restriction
+along a homomorphism to its source. -/
+theorem Hom.smul_comp {M : CommHopfAlgCat.{u} R}
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (h : H ⟶ L) (f : L ⟶ M) :
+    (g • h) ≫ f = g • (h ≫ f) := by
+  rw [smul_hom_def, smul_hom_def, Category.assoc]
+
 /-- A ground-ring point stabilizes an algebraic homomorphism exactly when its extension to the
 coordinate algebra of the source commutes with the image of the universal point. -/
 theorem Hom.mem_stabilizer_iff_commute_universal (h : H ⟶ L)

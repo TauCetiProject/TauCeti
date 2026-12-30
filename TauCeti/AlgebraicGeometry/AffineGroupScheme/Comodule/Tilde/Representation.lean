@@ -29,6 +29,8 @@ There is no finiteness, projectivity or flatness hypothesis on `V` or on `H`.
   of comodules.
 * `TauCeti.ComoduleCat.qcohRepresentation R H`: the resulting functor on the category of
   comodules.
+* `TauCeti.ComoduleCat.qcohRepresentationCompForgetIso R H`: forgetting the action gives the
+  quasi-coherent module of the underlying module.
 
 ## Main results
 
@@ -141,6 +143,30 @@ def qcohRepresentation : ComoduleCat.{u, u, u} R H ⥤ qcohPseudofunctor.{u}.Rep
     -- are the images under tildeEquiv.functor, both by definition.
     exact (tildeEquiv (R := .of R)).functor.map_comp (ModuleCat.ofHom φ.toLinearMap)
       (ModuleCat.ofHom ψ.toLinearMap)
+
+/-- Forgetting the action on the representation of a comodule `V` gives the quasi-coherent module
+`V~` of the underlying module. -/
+def qcohRepresentationCompForgetIso :
+    qcohRepresentation R H ⋙ Pseudofunctor.Representation.forget qcohPseudofunctor.{u}
+        (yonedaGrp.obj ((hopfSpec (.of R)).obj (op (.of R H)))) ≅
+      forget₂ (ComoduleCat.{u, u, u} R H) (ModuleCat.{u} R) ⋙ (tildeEquiv (R := .of R)).functor :=
+  -- Both functors send `V` to `tildeEquiv.functor.obj (.of R V)` by definition.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun φ ↦ (Category.comp_id _).trans
+    ((Comodule.qcohRepresentationMap_hom φ).trans (Category.id_comp _).symm)
+
+-- The next two lemmas are not `simp` lemmas. If `simp` replaced the components by identities, then
+-- `Iso.hom_inv_id_app` and `Iso.inv_hom_id_app` would no longer apply.
+/-- The components of `qcohRepresentationCompForgetIso R H` are identities. -/
+theorem qcohRepresentationCompForgetIso_hom_app (V : ComoduleCat.{u, u, u} R H) :
+    (qcohRepresentationCompForgetIso R H).hom.app V =
+      𝟙 ((tildeEquiv (R := .of R)).functor.obj (.of R V)) :=
+  (rfl)
+
+/-- The inverse components of `qcohRepresentationCompForgetIso R H` are identities. -/
+theorem qcohRepresentationCompForgetIso_inv_app (V : ComoduleCat.{u, u, u} R H) :
+    (qcohRepresentationCompForgetIso R H).inv.app V =
+      𝟙 ((tildeEquiv (R := .of R)).functor.obj (.of R V)) :=
+  (rfl)
 
 end ComoduleCat
 

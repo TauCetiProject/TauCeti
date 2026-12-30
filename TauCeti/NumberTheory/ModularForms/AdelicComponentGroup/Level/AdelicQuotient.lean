@@ -154,9 +154,6 @@ theorem adelicQuotient_mk_eq_mk_iff_levelSetoid {x y : GL (Fin 2) (AdeleRing ℤ
     DoubleCoset.mk ofRat.range (adelicLevel U) x = DoubleCoset.mk ofRat.range (adelicLevel U) y ↔
       levelSetoid U ((glEquiv x).1 • UpperHalfPlane.I, (glEquiv x).2)
         ((glEquiv y).1 • UpperHalfPlane.I, (glEquiv y).2) := by
-  have hdet (γ : GL (Fin 2) ℚ) : (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ).det.val =
-      ((γ.det.val : ℚ) : ℝ) := by
-    rw [GeneralLinearGroup.val_det_map, eq_ratCast]
   rw [adelicQuotient_mk_eq_mk_iff, levelSetoid_def, ← ofUpperHalfPlane_I,
     ← ofUpperHalfPlane_smul_of_det_pos hx, ← ofUpperHalfPlane_smul_of_det_pos hy]
   refine exists_congr fun γ ↦ ⟨?_, ?_⟩
@@ -167,15 +164,14 @@ theorem adelicQuotient_mk_eq_mk_iff_levelSetoid {x y : GL (Fin 2) (AdeleRing ℤ
           (by rw [← h₁, coe_ofUpperHalfPlane]; exact UpperHalfPlane.im_pos _)
       rw [coe_ofUpperHalfPlane] at h
       exact pos_of_mul_pos_left h (UpperHalfPlane.im_pos _).le
-    refine ⟨(mem_glpos _).2 (by exact_mod_cast hdet γ ▸ hγ), u, hu, ofUpperHalfPlane_injective ?_,
-      h₂⟩
+    refine ⟨(GeneralLinearGroup.map_mem_glpos_iff (algebraMap_mono ℝ)).1 ((mem_glpos _).2 hγ), u,
+      hu, ofUpperHalfPlane_injective ?_, h₂⟩
     rw [h₁, ofUpperHalfPlane_smul_of_det_pos hγ]
   · rintro ⟨hγ, u, hu, h₁, h₂⟩
     refine ⟨u, hu, ?_, h₂⟩
     dsimp only at h₁
-    rw [h₁, ofUpperHalfPlane_smul_of_det_pos]
-    rw [hdet]
-    exact_mod_cast (mem_glpos _).1 hγ
+    rw [h₁, ofUpperHalfPlane_smul_of_det_pos ((mem_glpos _).1
+      ((GeneralLinearGroup.map_mem_glpos_iff (algebraMap_mono ℝ)).2 hγ))]
 
 variable (U) in
 /-- The map `X_U → GL₂(ℚ)\GL₂(𝔸)/K_∞U` sending the class of `(x + i y, a)` to that of
