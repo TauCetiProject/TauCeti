@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Chow.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.Topology.KrullDimension.Basic
-import TauCeti.Topology.Sober
+import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
 # Cycles on quasi-compact schemes and the Chow group in the top dimension
@@ -171,13 +171,9 @@ lemma mem_pointsOfDimension_iff_of_topologicalKrullDim_le (hX : topologicalKrull
   refine ⟨fun hx ↦ ?_, fun h ↦ mem_pointsOfDimension.mpr ⟨n, h.2, rfl⟩⟩
   obtain ⟨m, hm, hmn⟩ := mem_pointsOfDimension.mp hx
   obtain rfl : m = n := by omega
-  refine ⟨mem_genericPoints_iff.mpr fun y hy ↦ ?_, hm⟩
-  by_contra hne
-  -- A proper generization `y` of `x` is above `x` for the specialization order.
-  have hxy : x < y := lt_of_le_not_ge hy fun h ↦ hne (hy.antisymm h).eq
-  have := (height_strictMono hxy (by simp [hm])).trans_le
-    (WithBot.coe_le_coe.mp ((height_le_topologicalKrullDim y).trans hX))
-  simp [hm] at this
+  refine ⟨mem_genericPoints_of_le_topologicalKrullDim_closure hX ?_, hm⟩
+  rw [← height_eq_topologicalKrullDim_closure_singleton, hm]
+  norm_cast
 
 /-- On a scheme of dimension at most `n`, taking closures identifies the points of dimension `n`
 with the irreducible components of dimension `n`. -/

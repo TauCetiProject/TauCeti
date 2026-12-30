@@ -34,6 +34,9 @@ lozenges may stick out of `R` by one face. A plane tiling is a tiling of `Set.un
 * `TauCeti.IsTiling.card_eq_two_mul_ncard`, `TauCeti.IsTiling.card_filter_isWhite_eq_ncard`,
   `TauCeti.IsTiling.card_filter_isWhite_eq_card_filter_isWhite_eq_false`: a finite tileable region
   has `|R| = 2 |M|` and as many white as black faces.
+* `TauCeti.isTiling_iff_card_eq_two_mul_ncard`: conversely, pairwise disjoint lozenges in a finite
+  region `R` form a tiling of `R` as soon as `|R| = 2 |M|`.
+* `TauCeti.IsFreeTiling.eq_of_subset`: a free tiling of `R` contained in another one is equal to it.
 * `TauCeti.IsFreeTiling.inter_regionEdges`, `TauCeti.IsTiling.isFreeTiling_inter_regionEdges`: the
   restriction of a free tiling of `S ⊇ R`, in particular of a plane tiling, to the edges of `R` is
   a free tiling of `R`.
@@ -217,6 +220,14 @@ theorem eq_of_mem_edges (h : IsFreeTiling R M) (hf : f ∈ R) {e e' : TriEdge} (
     (he' : e' ∈ M) (hef : e ∈ f.edges) (he'f : e' ∈ f.edges) : e = e' :=
   (h.2 f hf).unique ⟨he, hef⟩ ⟨he', he'f⟩
 
+/-- A free tiling of `R` contained in another free tiling of `R` is equal to it. -/
+theorem eq_of_subset {M' : Set TriEdge} (h : IsFreeTiling R M) (h' : IsFreeTiling R M')
+    (hM : M ⊆ M') : M = M' := by
+  refine hM.antisymm fun e he => ?_
+  obtain ⟨f, hf, hef⟩ := mem_regionEdges.1 (h'.subset_regionEdges he)
+  obtain ⟨e', ⟨he', he'f⟩, -⟩ := h.existsUnique hf
+  exact h'.eq_of_mem_edges hf he (hM he') hef he'f ▸ he'
+
 /-- A free tiling of a finite region is finite. -/
 theorem finite {R : Finset TriFace} (h : IsFreeTiling (R : Set TriFace) M) : M.Finite :=
   (finite_regionEdges R).subset h.1
@@ -290,6 +301,25 @@ theorem card_filter_isWhite_eq_card_filter_isWhite_eq_false (h : IsTiling (R : S
   rw [h.card_filter_isWhite_eq_ncard true, h.card_filter_isWhite_eq_ncard false]
 
 end IsTiling
+
+/-- **Tilings by counting.** Pairwise disjoint lozenges lying in a finite region form a tiling of
+the region exactly when it has twice as many faces as there are lozenges. -/
+theorem isTiling_iff_card_eq_two_mul_ncard {R : Finset TriFace}
+    (hM : M ⊆ interiorEdges (R : Set TriFace))
+    (hd : M.PairwiseDisjoint fun e => (e.faces : Set TriFace)) :
+    IsTiling (R : Set TriFace) M ↔ R.card = 2 * M.ncard := by
+  classical
+  refine ⟨IsTiling.card_eq_two_mul_ncard, fun hR => ?_⟩
+  have hsub (e : TriEdge) (he : e ∈ M) : e.faces ⊆ R := fun f hf =>
+    mem_interiorEdges.1 (hM he) f (TriEdge.mem_faces.1 hf)
+  obtain ⟨N, rfl⟩ :=
+    ((finite_regionEdges R).subset (hM.trans interiorEdges_subset_regionEdges)).exists_finset_coe
+  have hN : N.biUnion TriEdge.faces = R := by
+    refine Finset.eq_of_subset_of_card_le (Finset.biUnion_subset.2 hsub) ?_
+    rw [Finset.card_biUnion (Finset.pairwiseDisjoint_coe.1 hd)]
+    simp [hR, mul_comm]
+  refine isTiling_iff_lozenges.2 ⟨fun e he => Finset.coe_subset.2 (hsub e he), hd, ?_⟩
+  rw [← hN, Finset.coe_biUnion]
 
 /-! ### Free tilings -/
 

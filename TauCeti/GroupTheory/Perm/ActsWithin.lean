@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Subgroup.Lattice
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.GroupTheory.Perm.Sign
 public import Mathlib.Logic.Function.DependsOn
+import TauCeti.GroupTheory.Perm.FiberSubgroup
 
 /-!
 # Maps of strings acting within a set of positions
@@ -24,7 +27,9 @@ within `{0}`.
 
 Maps acting within `I` are closed under composition, and the permutations among them are closed
 under inverses: they form the subgroup `TauCeti.actsWithinSubgroup I` of the permutations of all
-strings.
+strings. If the alphabet has an even number of letters, a permutation that acts within a proper
+subset of finitely many positions is even: it does the same thing once for each letter at a position
+it does not read.
 
 ## Main definitions
 
@@ -37,6 +42,14 @@ strings.
   set, composition, and inverses of permutations.
 * `TauCeti.actsWithin_empty_iff`, `TauCeti.actsWithin_univ`: only the identity acts within `∅`, and
   every map acts within the set of all positions.
+* `TauCeti.ActsWithin.sign_eq_one`: over an alphabet of even size, a permutation acting within a
+  proper subset of the positions is even.
+
+## References
+
+* V. V. Shende, A. K. Prasad, I. L. Markov and J. P. Hayes, *Synthesis of reversible logic
+  circuits*, IEEE Trans. Comput.-Aided Des. Integr. Circuits Syst. 22 (2003), 710–722,
+  arXiv:quant-ph/0207001, Lemma 11, for the parity of permutations of bit strings.
 -/
 
 public section
@@ -145,5 +158,31 @@ theorem actsWithinSubgroup_empty : actsWithinSubgroup (α := α) (∅ : Set W) =
 @[simp]
 theorem actsWithinSubgroup_univ : actsWithinSubgroup (α := α) (Set.univ : Set W) = ⊤ :=
   eq_top_iff.2 fun g _ ↦ actsWithin_univ g
+
+/-- **Parity.** Over an alphabet with an even number of letters, a permutation of strings that acts
+within a proper subset of the positions is even. -/
+theorem ActsWithin.sign_eq_one [Fintype W] [DecidableEq W] [Fintype α] [DecidableEq α]
+    (hα : Even (Fintype.card α)) (hI : I ≠ Set.univ) {g : Perm (W → α)} (hg : ActsWithin I g) :
+    Perm.sign g = 1 := by
+  obtain ⟨u, hu⟩ := (Set.ne_univ_iff_exists_notMem I).1 hI
+  -- Split off the letter at `u`: then `g` keeps the first coordinate, and it permutes the second
+  -- coordinate in the same way whatever the first is.
+  let e := funSplitAt u α
+  obtain ⟨τ, hτ⟩ := (e.permCongr g).exists_prodCongrRight_eq fun v ↦ by
+    simpa [e, permCongr_apply] using hg.apply_of_notMem (e.symm v) hu
+  have hconst (a b : α) : τ a = τ b := by
+    ext z ⟨v, hv⟩
+    have h (c : α) : τ c z ⟨v, hv⟩ = g (e.symm (c, z)) v := by
+      simpa [e, permCongr_apply] using congr(($hτ (c, z)).2 ⟨v, hv⟩)
+    rw [h, h]
+    by_cases hvI : v ∈ I
+    · refine hg.apply_eq_apply (fun w hw ↦ ?_) hvI
+      simp [e, ne_of_mem_of_not_mem hw hu]
+    · simp [hg.apply_of_notMem _ hvI, e, hv]
+  rw [← Perm.sign_permCongr e, ← hτ, Perm.sign_prodCongrRight]
+  obtain _ | ⟨⟨a⟩⟩ := isEmpty_or_nonempty α
+  · simp
+  · rw [Finset.prod_congr rfl fun b _ ↦ congrArg Perm.sign (hconst b a), Finset.prod_const,
+      Finset.card_univ, Int.units_pow_eq_pow_mod_two, Nat.even_iff.1 hα, pow_zero]
 
 end TauCeti

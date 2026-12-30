@@ -1122,17 +1122,34 @@ def baseChangeId :
 @[simp] theorem baseChangeId_hom_app (E : Meromorphic (PoleClass.relativeOnPullback f s σ hσ)) :
     (baseChangeId f s σ hσ).hom.app E =
       (eqToIso (baseChange_id_eq_pullback_id f s σ hσ)).hom.app E ≫
-        mkHom (HomRep.pullbackId (PoleClass.relativeOnPullback f s σ hσ) E) :=
-  congrArg ((eqToIso (baseChange_id_eq_pullback_id f s σ hσ)).hom.app E ≫ ·)
-    (pullbackId_hom_app (PoleClass.relativeOnPullback f s σ hσ) E)
+        mkHom (HomRep.pullbackId (PoleClass.relativeOnPullback f s σ hσ) E) := by
+  -- In both directions evaluate the composite only after identifying the natural transformation.
+  have h : (baseChangeId f s σ hσ).hom =
+      (eqToIso (baseChange_id_eq_pullback_id f s σ hσ)).hom ≫ (pullbackId _).hom := by
+    rw [baseChangeId, Iso.trans_hom]
+  refine (NatTrans.congr_app h E).trans ?_
+  refine (NatTrans.comp_app _ _ E).trans ?_
+  -- In all four proofs compare composition and its two arguments separately to keep the
+  -- quotient maps folded. Only the pullback component changes. The transport is unchanged.
+  refine congr (congr ?_ ?_) ?_
+  · rfl -- The identity functor sends E to E by definition.
+  · rfl
+  · exact pullbackId_hom_app _ E
 
 /-- The inverse identity comparison uses the inverse representative before transporting back. -/
 @[simp] theorem baseChangeId_inv_app (E : Meromorphic (PoleClass.relativeOnPullback f s σ hσ)) :
     (baseChangeId f s σ hσ).inv.app E =
       mkHom (HomRep.pullbackId (PoleClass.relativeOnPullback f s σ hσ) E).inv ≫
-        (eqToIso (baseChange_id_eq_pullback_id f s σ hσ)).inv.app E :=
-  congrArg (· ≫ (eqToIso (baseChange_id_eq_pullback_id f s σ hσ)).inv.app E)
-    (pullbackId_inv_app (PoleClass.relativeOnPullback f s σ hσ) E)
+        (eqToIso (baseChange_id_eq_pullback_id f s σ hσ)).inv.app E := by
+  have h : (baseChangeId f s σ hσ).inv =
+      (pullbackId _).inv ≫ (eqToIso (baseChange_id_eq_pullback_id f s σ hσ)).inv := by
+    rw [baseChangeId, Iso.trans_inv]
+  refine (NatTrans.congr_app h E).trans ?_
+  refine (NatTrans.comp_app _ _ E).trans ?_
+  refine congr (congr ?_ ?_) ?_
+  · rfl
+  · exact pullbackId_inv_app _ E
+  · rfl
 
 /-- Pullback along the composite of the two induced maps is base change along the composite. -/
 theorem pullback_mapSnd_comp_mapSnd_eq_baseChange_comp :
@@ -1165,10 +1182,24 @@ followed by transport to base change along the composite. -/
         (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
         (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) E) ≫
       (eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
-        f s s' s'' g g' hs hs' σ hσ)).hom.app E :=
-  congrArg (· ≫ (eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
-    f s s' s'' g g' hs hs' σ hσ)).hom.app E)
-    (pullbackComp_hom_app _ _ _ _ _ _ E)
+        f s s' s'' g g' hs hs' σ hσ)).hom.app E := by
+  -- Keep the two base changes as the source here and the target for the inverse.
+  -- Inferring this endpoint from pullbackComp makes the kernel unfold meromorphic composition.
+  -- Unfolding baseChange below uses the definitional equality in baseChange_eq_pullback.
+  have h : (baseChangeComp f s s' s'' g g' hs hs' σ hσ).hom =
+      CategoryStruct.comp
+        (X := baseChange f s s' g hs σ hσ ⋙ baseChange f s' s'' g' hs' σ hσ)
+        (pullbackComp _ _ _ _ _ _).hom
+        (eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
+          f s s' s'' g g' hs hs' σ hσ)).hom := by
+    unfold baseChangeComp baseChange
+    rw [Iso.trans_hom]
+  refine (NatTrans.congr_app h E).trans ?_
+  refine (NatTrans.comp_app _ _ E).trans ?_
+  refine congr (congr ?_ ?_) ?_
+  · rfl
+  · exact pullbackComp_hom_app _ _ _ _ _ _ E
+  · rfl
 
 /-- The inverse composition comparison applies the inverse transport before the inverse
 pullback comparison. -/
@@ -1180,10 +1211,21 @@ pullback comparison. -/
       mkHom (HomRep.pullbackComp (Limits.pullback.mapSnd f s s' g hs)
         (Limits.pullback.mapSnd f s' s'' g' hs') (by ext <;> simp) (by ext <;> simp)
         (PoleClass.comap_mapSnd_mem_relativeOnPullback f s s' g hs σ hσ)
-        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) E).inv :=
-  congrArg ((eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
-    f s s' s'' g g' hs hs' σ hσ)).inv.app E ≫ ·)
-    (pullbackComp_inv_app _ _ _ _ _ _ E)
+        (PoleClass.comap_mapSnd_mem_relativeOnPullback f s' s'' g' hs' σ hσ) E).inv := by
+  have h : (baseChangeComp f s s' s'' g g' hs hs' σ hσ).inv =
+      CategoryStruct.comp
+        (Z := baseChange f s s' g hs σ hσ ⋙ baseChange f s' s'' g' hs' σ hσ)
+        (eqToIso (pullback_mapSnd_comp_mapSnd_eq_baseChange_comp
+          f s s' s'' g g' hs hs' σ hσ)).inv
+        (pullbackComp _ _ _ _ _ _).inv := by
+    unfold baseChangeComp baseChange
+    rw [Iso.trans_inv]
+  refine (NatTrans.congr_app h E).trans ?_
+  refine (NatTrans.comp_app _ _ E).trans ?_
+  refine congr (congr ?_ ?_) ?_
+  · rfl -- The composite evaluates by applying the two pullbacks successively.
+  · rfl
+  · exact pullbackComp_inv_app _ _ _ _ _ _ E
 
 end BaseChange
 

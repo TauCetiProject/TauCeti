@@ -29,6 +29,9 @@ compact Lie group with the same Lie algebra as the whole group has finite index.
 
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_le_of_isOpen_subgroupOf`: a subgroup `T` open in a
   subgroup `K` contains the Lie algebra of `K`.
+* `TauCeti.Lie.lieSubalgebraOfSubgroup_eq_top_of_isOpen`,
+  `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_of_isOpen`: an open subgroup has the whole Lie
+  algebra, of dimension `dim G`.
 * `TauCeti.Lie.finite_quotient_subgroupOf_iff_lieSubalgebraOfSubgroup_le`: a closed subgroup `T`
   has finite index in a compact subgroup `K` exactly when it contains the Lie algebra of `K`.
 
@@ -70,6 +73,19 @@ theorem lieSubalgebraOfSubgroup_le_of_isOpen_subgroupOf {T K : Subgroup G}
   have huniv := hclopen.eq_univ ⟨0, by simp [γ, Subgroup.mem_subgroupOf]⟩
   exact mem_lieSubalgebraOfSubgroup_of_forall fun t ↦
     Subgroup.mem_subgroupOf.1 (Set.eq_univ_iff_forall.1 huniv t)
+
+/-- **An open subgroup has the whole Lie algebra.** This is the case `K = G` of
+`TauCeti.Lie.lieSubalgebraOfSubgroup_le_of_isOpen_subgroupOf`. -/
+theorem lieSubalgebraOfSubgroup_eq_top_of_isOpen {K : Subgroup G} (hK : IsOpen (K : Set G)) :
+    lieSubalgebraOfSubgroup (I := I) K = ⊤ := by
+  rw [eq_top_iff, ← lieSubalgebraOfSubgroup_top]
+  exact lieSubalgebraOfSubgroup_le_of_isOpen_subgroupOf (hK.preimage continuous_subtypeVal)
+
+/-- The Lie algebra of an open subgroup of `G` has the dimension of `G`. -/
+theorem finrank_lieSubalgebraOfSubgroup_of_isOpen {K : Subgroup G} (hK : IsOpen (K : Set G)) :
+    Module.finrank ℝ (lieSubalgebraOfSubgroup (I := I) K).toSubmodule = Module.finrank ℝ E := by
+  rw [lieSubalgebraOfSubgroup_eq_top_of_isOpen hK, LieSubalgebra.top_toSubmodule, finrank_top,
+    finrank_leftInvariantDerivation_eq_modelVectorSpace BoundarylessManifold.isInteriorPoint]
 
 /-- **A closed subgroup `T` has finite index in a compact subgroup `K` exactly when it contains
 the Lie algebra of `K`.** If it contains `Lie(K)`, then `T ∩ K` is open in the compact group `K`

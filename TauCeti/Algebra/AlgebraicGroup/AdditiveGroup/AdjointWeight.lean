@@ -99,8 +99,8 @@ theorem range_dualCotangentMap_eq [Module.Invertible R (Derivation.adjointWeight
   have hex (c : R) : ∃ y, Derivation.dualCotangentMap x y ξ = c :=
     ⟨(Derivation.cotangentLinearEquiv (B := R)).symm (gaTangentLinearEquiv.symm c), by
       rw [Derivation.dualCotangentMap_eq_dualMap, LinearMap.dualMap_apply, hξ,
-        ← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
-        ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]⟩
+        cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap]
+      rw [← pow_one (SymmetricAlgebra.ι R R 1), coeff_pow, ite_eq_left rfl, one_smul]⟩
   let f := Module.Dual.eval R _ ξ ∘ₗ (Derivation.adjointWeightSpace π α).subtype
   have hf (w) : f w = w.val ξ := by
     rw [LinearMap.comp_apply, Submodule.subtype_apply, Module.Dual.eval_apply]
