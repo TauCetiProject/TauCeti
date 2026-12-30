@@ -13,6 +13,7 @@ public import TauCeti.Topology.Compactness.Normed
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -38,6 +39,9 @@ space, the same holds for the pairing `t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫` with 
 `fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport`, and
 `hasDerivAt_integral_inner_of_contDiff_of_hasCompactSupport` for a real parameter), whose
 integrand is integrable (`integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport`).
+
+For real normed spaces, integrating a compactly supported `C^n` function of `(t, y)` in `y` gives a
+`C^n` function of `t` (`contDiff_integral_of_contDiff_of_hasCompactSupport`).
 
 For a compactly supported `C¹` function `φ`, the integral of the dilates `y ↦ φ (r⁻¹ • (y - x))` is
 differentiable in the scale `r ≠ 0` (`hasDerivAt_integral_comp_inv_smul_sub`).
@@ -307,6 +311,35 @@ theorem fderiv_integral_apply_of_contDiff_of_hasCompactSupport (hΦ : ContDiff �
       (integrable_fderiv_of_contDiff_of_hasCompactSupport hΦ hΦc t₀)]
 
 end Product
+
+section ProductReal
+
+variable {P Y F : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup Y]
+  [NormedSpace ℝ Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] {ν : Measure Y}
+  [IsFiniteMeasureOnCompacts ν] [NormedAddCommGroup F] [NormedSpace ℝ F] {Φ : P × Y → F}
+
+/-- **Smoothness of the partial integrals of a compactly supported function.** If `Φ : P × Y → F`
+is `C^n` with compact support, then `t ↦ ∫ y, Φ (t, y) ∂ν` is `C^n`. -/
+theorem contDiff_integral_of_contDiff_of_hasCompactSupport {n : ℕ∞} (hΦ : ContDiff ℝ n Φ)
+    (hΦc : HasCompactSupport Φ) : ContDiff ℝ n fun t ↦ ∫ y, Φ (t, y) ∂ν := by
+  have hK : IsCompact (Prod.snd '' tsupport Φ) := hΦc.isCompact.image continuous_snd
+  have : CompactSpace (Prod.snd '' tsupport Φ) := isCompact_iff_compactSpace.1 hK
+  have : IsFiniteMeasure (ν.comap ((↑) : Prod.snd '' tsupport Φ → Y)) :=
+    ⟨by
+      rw [comap_subtypeVal_apply hK.measurableSet, image_univ, Subtype.range_coe]
+      exact hK.measure_lt_top⟩
+  -- The integral over `Y` is an integral over the compact projection of the support of `Φ`.
+  have h (t : P) : ∫ y, Φ (t, y) ∂ν =
+      ∫ y : Prod.snd '' tsupport Φ, (1 : ℝ) • Φ (t, y) ∂ν.comap (↑) := by
+    simp only [one_smul]
+    rw [integral_subtype_comap hK.measurableSet fun y ↦ Φ (t, y)]
+    exact (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦
+      slice_eq_zero_of_notMem t hy).symm
+  rw [funext h, ← contDiffOn_univ]
+  exact contDiffOn_integral_smul_of_contDiffOn (integrable_const 1) continuous_subtypeVal
+    isOpen_univ hΦ.contDiffOn fun _ _ _ ↦ mem_univ _
+
+end ProductReal
 
 section ProductInner
 
