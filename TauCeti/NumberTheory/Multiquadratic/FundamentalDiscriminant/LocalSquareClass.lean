@@ -31,10 +31,11 @@ these prescriptions with splitting at 2 and any further finite set of primes.
 For the second twist in Skinner's argument, a splitting condition on the twisting
 discriminant suffices to preserve the original local classes. We identify this condition
 on the fundamental-discriminant character with squareness in the local field. Consequently
-(`neg_mod_eight_eq_one_isSquare_div_mul`), if a positive fundamental discriminant `δ`, coprime to
-`D₀`, splits at `2` and at the primes carrying the prescriptions, the product `D₀ δ` is again a
-negative fundamental discriminant `≡ 1 (mod 8)` with the local square classes and the split primes
-of `D₀`. Coprimality follows when every prime dividing `D₀` splits in `δ`.
+(`isFundamentalDiscr_mul_neg_mod_eight_eq_one_isSquare_div`), if a positive fundamental
+discriminant `δ`, coprime to `D₀`, splits at `2` and at the primes carrying the prescriptions, the
+product `D₀ δ` is again a negative fundamental discriminant `≡ 1 (mod 8)` with the local square
+classes and the split primes of `D₀`. Coprimality follows when every prime dividing `D₀` splits in
+`δ`.
 
 ## References
 
@@ -210,7 +211,7 @@ Then `D₀ δ` satisfies the same conditions: it is a negative fundamental discr
 `D₀ δ ≡ 1 (mod 8)`, square class `a p` at every prime `p ∈ S`, and every prime of `T` split.
 Coprimality holds as soon as every prime dividing `D₀` splits in `δ`
 (`isCoprime_of_forall_prime_dvd_fundamentalDiscriminantChar_ne_zero`). -/
-theorem neg_mod_eight_eq_one_isSquare_div_mul {S T : Finset Nat.Primes}
+theorem isFundamentalDiscr_mul_neg_mod_eight_eq_one_isSquare_div {S T : Finset Nat.Primes}
     {a : ∀ p : Nat.Primes, ℚ_[p]ˣ} {D₀ δ : ℤ} (hD₀ : D₀.IsFundamentalDiscr) (hneg : D₀ < 0)
     (h8 : D₀ % 8 = 1) (hD₀S : ∀ p ∈ S, IsSquare ((D₀ : ℚ_[p]) / (a p : ℚ_[p])))
     (hD₀T : ∀ p ∈ T, fundamentalDiscriminantChar D₀ hD₀ (p : ℕ) = 1)
