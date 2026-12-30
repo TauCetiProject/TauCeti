@@ -111,6 +111,12 @@ theorem rootProd_mem {l : List (Fin t.numRoots)} {A : Type v} [CommRing A]
   rw [rootProd_def]
   exact H.list_prod_mem (List.forall_mem_map.mpr fun γ hγ => h γ hγ _)
 
+/-- An ordered product depends only on the parameters of the roots in the list. -/
+theorem rootProd_congr {l : List (Fin t.numRoots)} {A : Type v} [CommRing A]
+    {a b : Fin t.numRoots → A} (h : ∀ γ ∈ l, a γ = b γ) : D.rootProd l A a = D.rootProd l A b := by
+  rw [rootProd_def, rootProd_def]
+  exact congrArg List.prod (List.map_congr_left fun γ hγ => by rw [h γ hγ])
+
 /-- An ordered product with zero parameters is trivial. -/
 @[simp]
 theorem rootProd_zero (l : List (Fin t.numRoots)) (A : Type v) [CommRing A] :

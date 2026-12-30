@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Dense
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
 
 /-!
@@ -260,12 +261,11 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toBlock {A : Type v} [CommRin
   let F : t.BigCellCoordinateRing κ →+* A := IsLocalization.Away.lift E.bigCellDenominator
     (g := (f : E.coordinateHopfAlgebra →+* A))
     ((E.isUnit_apply_bigCellDenominator_iff f).mpr (by rwa [hf]))
-  have hF (x) : F (E.bigCellEval x) = f x := IsLocalization.Away.lift_eq _ _ x
-  have hg : (E.pointsPresentation _).map (E.pointsPresentation A) F E.genericBigCellPoint = g := by
-    refine Subtype.ext (Units.ext ?_)
-    rw [GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.val_map_apply,
-      ← map_coordinateMatrix_bigCellEval, Matrix.map_map, funext hF (f := F ∘ E.bigCellEval), hf]
-  exact hg ▸ E.map_genericBigCellPoint_mem_range_bigCellMul F
+  have hF : F.toIntAlgHom'.comp E.bigCellEval = f :=
+    AlgHom.ext fun x => (RingHom.toIntAlgHom'_apply F _).trans (IsLocalization.Away.lift_eq _ _ x)
+  have hg := E.mulEquiv_comp_bigCellEval F.toIntAlgHom'
+  rw [hF, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply] at hg
+  exact hg ▸ E.map_genericBigCellPoint_mem_range_bigCellMul _
 
 /-- **The big cell on points**: multiplication is a bijection from `U⁻(A) × T(A) × U(A)` onto the
 points of `G` whose leading weight-block minors are units. -/

@@ -360,6 +360,27 @@ theorem map_coordinateMatrix_bigCellEval :
         Matrix (Fin D.dim) (Fin D.dim) (t.BigCellCoordinateRing κ)) := by
   rw [bigCellEval, map_coordinateMatrix, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
 
+/-- The point of `G` given by evaluation at the generic point is the generic point. -/
+@[simp]
+theorem mulEquiv_bigCellEval :
+    (E.pointsPresentation _).mulEquiv (A := CommAlgCat.of ℤ (t.BigCellCoordinateRing κ))
+      (WithConv.toConv E.bigCellEval) = E.genericBigCellPoint := by
+  rw [bigCellEval, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
+
+/-- On points, `U⁻ × T × U → G` sends a point `f` of `U⁻ × T × U` to the specialization of the
+generic point along `f`. -/
+@[simp]
+theorem mulEquiv_comp_bigCellEval {A : Type v} [CommRing A] [Algebra ℤ A]
+    (f : t.BigCellCoordinateRing κ →ₐ[ℤ] A) :
+    (E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
+        (WithConv.toConv (f.comp E.bigCellEval)) =
+      (E.pointsPresentation _).map (E.pointsPresentation A) (f : t.BigCellCoordinateRing κ →+* A)
+        E.genericBigCellPoint := by
+  refine Subtype.ext (Units.ext ?_)
+  rw [← map_coordinateMatrix, GeneralLinear.IntegralPointsPresentation.coe_map,
+    Matrix.GeneralLinearGroup.val_map_apply, ← map_coordinateMatrix_bigCellEval, Matrix.map_map,
+    AlgHom.coe_comp, RingHom.coe_coe]
+
 /-- **The coordinate algebra of a toral extension embeds in that of its big cell.** -/
 theorem bigCellEval_injective : Function.Injective E.bigCellEval :=
   (E.pointsPresentation _).ofConv_mulEquiv_symm_injective_of_ker_le _ E.ker_genericBigCellPoint.le

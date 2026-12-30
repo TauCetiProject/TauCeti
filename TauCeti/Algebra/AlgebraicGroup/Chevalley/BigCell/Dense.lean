@@ -339,12 +339,12 @@ theorem exists_rootProd_eq {A : Type v} [CommRing A] {n p : D.points A}
   classical
   refine ⟨fun γ => if γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) then w γ else u γ,
     ?_, ?_⟩
-  · rw [steinbergLift_list_prod, rootProd_def, rootProd_def]
-    refine congrArg List.prod (List.map_congr_left fun γ hγ => ?_)
+  · rw [steinbergLift_list_prod]
+    refine D.rootProd_congr fun γ hγ => ?_
     rw [ite_eq_right
       ((mem_posRoots _ _ γ).not.mpr ((mem_negRoots _ _ γ).mp (mem_negRootList.mp hγ)))]
-  · rw [steinbergLift_list_prod, rootProd_def, rootProd_def]
-    refine congrArg List.prod (List.map_congr_left fun γ hγ => ?_)
+  · rw [steinbergLift_list_prod]
+    refine D.rootProd_congr fun γ hγ => ?_
     rw [ite_eq_left (mem_posRootList.mp hγ)]
 
 /-- Every product `v t u` of the big cell is a big-cell point in root coordinates, over every
