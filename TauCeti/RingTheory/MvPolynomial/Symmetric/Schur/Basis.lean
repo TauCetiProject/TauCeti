@@ -87,6 +87,8 @@ is defined in `TauCeti/RingTheory/MvPolynomial/Symmetric/Homogeneous.lean`.
   Young diagrams with at most `N` rows, of every degree, are linearly independent.
 * `TauCeti.span_symmetricDiagramSchurPoly_eq_top`: the Schur polynomials span the symmetric
   polynomials over a commutative ring, since they span each homogeneous degree.
+* `TauCeti.symmetricDiagramSchurPolyBasis`: the Schur polynomials of the Young diagrams with at
+  most `N` rows are a basis of the ring of symmetric polynomials in `N` variables.
 * `TauCeti.map_mem_of_forall_symmetricDiagramSchurPoly`: a linear map out of the symmetric
   polynomials lands in a submodule once every Schur polynomial does.
 
@@ -95,7 +97,13 @@ is defined in `TauCeti/RingTheory/MvPolynomial/Symmetric/Homogeneous.lean`.
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Sections 2 and 6: the monomial symmetric functions are a basis, the Kostka matrix is
   unitriangular for the dominance order, and hence the Schur functions are a basis.
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.10.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.10, and §7.15, p. 336, for the basis in
+  finitely many variables. The statement of `TauCeti.symmetricDiagramSchurPolyBasis` follows
+  `exists_basis_schurPoly` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+  `EnumerativeCombinatorics/SymmetricFunction/FiniteVariables/SchurPolyBasis.lean`, by Colin Defant
+  (Apache-2.0).
 -/
 
 public section
@@ -512,6 +520,28 @@ theorem map_mem_of_forall_symmetricDiagramSchurPoly {N : ℕ} {M : Type*} [AddCo
     f y ∈ T :=
   (Submodule.map_span_le f (Set.range (symmetricDiagramSchurPoly N R)) T).mpr
     (by rintro _ ⟨μ, rfl⟩; exact h μ) ⟨y, by simp [span_symmetricDiagramSchurPoly_eq_top], rfl⟩
+
+/-- **The Schur basis of the symmetric polynomials**: in `N` variables, the Schur polynomials of the
+Young diagrams with at most `N` rows, of every size, are a basis of the ring of symmetric
+polynomials over a commutative ring. -/
+noncomputable def symmetricDiagramSchurPolyBasis (N : ℕ) (R : Type*) [CommRing R] :
+    Module.Basis {μ : YoungDiagram // μ.colLen 0 ≤ N} R (symmetricSubalgebra (Fin N) R) :=
+  .mk (v := fun μ => symmetricDiagramSchurPoly N R μ)
+    (.of_comp (symmetricSubalgebra (Fin N) R).val.toLinearMap <| by
+      simpa [Function.comp_def] using linearIndependent_diagramSchurPoly)
+    (by
+      rw [← span_symmetricDiagramSchurPoly_eq_top, Submodule.span_le]
+      rintro _ ⟨μ, rfl⟩
+      by_cases hμ : μ.colLen 0 ≤ N
+      · exact Submodule.subset_span ⟨⟨μ, hμ⟩, rfl⟩
+      · rw [symmetricDiagramSchurPoly_eq_zero_of_lt_colLen (not_le.mp hμ)]
+        exact Submodule.zero_mem _)
+
+/-- The vectors of the Schur basis are the Schur polynomials. -/
+@[simp]
+theorem symmetricDiagramSchurPolyBasis_apply {N : ℕ} (μ : {μ : YoungDiagram // μ.colLen 0 ≤ N}) :
+    symmetricDiagramSchurPolyBasis N R μ = symmetricDiagramSchurPoly N R μ :=
+  Module.Basis.mk_apply _ _ μ
 
 end CommRing
 
