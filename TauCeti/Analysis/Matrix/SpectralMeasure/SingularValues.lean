@@ -161,8 +161,7 @@ theorem ae_pos_singularValueMeasure_of_det_ne_zero {A : Matrix n n 𝕜} (hA : A
   intro i _
   refine Measure.ae_smul_measure ?_ _
   exact (ae_dirac_iff measurableSet_Ioi).mpr
-    (((toEuclideanLin A).singularValues_pos_iff_ne_zero i).mpr
-      (A.det_ne_zero_iff_forall_singularValues_ne_zero.mp hA i))
+    (singularValues_toEuclideanLin_pos hA i.isLt)
 
 /-- For an invertible square matrix, the mean logarithm of its singular values, with multiplicity,
 is the normalized logarithm of the absolute value of its determinant. -/

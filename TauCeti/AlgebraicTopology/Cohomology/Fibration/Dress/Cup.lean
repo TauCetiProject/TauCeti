@@ -59,7 +59,9 @@ products of cosimplicial modules use the tensor product of modules in a single u
 
 * `TopCat.Hom.simplexLiftsPairing`: the cup product of these bicomplexes.
 * `TopCat.Hom.simplexLiftsTotalπ_total`: the quasi-isomorphism is multiplicative on cochains.
-* `TopCat.Hom.homologyMap_simplexLiftsTotalπ_homologyProduct`: it is multiplicative on cohomology.
+* `TopCat.Hom.homologyMap_simplexLiftsTotalπ_homologyProduct`: it is multiplicative on cohomology,
+  and so is `TopCat.Hom.simplexLiftsTotalHomologyEquiv`
+  (`TopCat.Hom.simplexLiftsTotalHomologyEquiv_homologyProduct`).
 * `TauCeti.TopCat.simplexLiftsPairing_pageProduct_cohomologyEquivPageTwo`: for a Serre fibration,
   the product on the second page `E₂^{s,s+t} ≅ Hˢ(B; Hᵗ(F; M))` is `(-1)^{t s'}` times the cup
   product with local coefficients.
@@ -193,6 +195,18 @@ theorem homologyMap_simplexLiftsTotalπ_homologyProduct (a b n : ℕ) (h : a + b
     (p.simplexLiftsPairing k u μ).total (p.simplexLiftsPairing k u μ).d_total
     (p.simplexLiftsTotalπ R k M) (p.simplexLiftsTotalπ S k N) (p.simplexLiftsTotalπ T k P)
     (p.simplexLiftsTotalπ_total k u μ) a b n h α β
+
+/-- The isomorphisms from the cohomology of the total complexes to that of `E` are
+multiplicative. -/
+lemma simplexLiftsTotalHomologyEquiv_homologyProduct (a b n : ℕ) (h : a + b = n)
+    (x : ((p.simplexLiftsBicomplex R k M).total (up ℕ)).homology a)
+    (y : ((p.simplexLiftsBicomplex S k N).total (up ℕ)).homology b) :
+    p.simplexLiftsTotalHomologyEquiv T k P n
+        ((p.simplexLiftsPairing k u μ).homologyProduct a b n h x y) =
+      E.singularCup k u μ a b n h (p.simplexLiftsTotalHomologyEquiv R k M a x)
+        (p.simplexLiftsTotalHomologyEquiv S k N b y) := by
+  simp only [simplexLiftsTotalHomologyEquiv_apply]
+  exact p.homologyMap_simplexLiftsTotalπ_homologyProduct k u μ a b n h x y
 
 end Cup
 
