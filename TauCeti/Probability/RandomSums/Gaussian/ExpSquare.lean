@@ -9,7 +9,6 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Probability.Distributions.Gaussian.Norm.SecondMoment
 import TauCeti.Probability.Distributions.Gaussian.Pi
-import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.Probability.RandomSums.CoefficientLaw.Gaussian
 import TauCeti.Probability.RandomSums.Norm.Seminorm
 import TauCeti.Probability.RandomSums.Realization
@@ -25,7 +24,8 @@ standard Gaussian, or circular Gaussian with second absolute moment one. With `v
 `𝔼 ‖S‖ ^ (2k) ≤ (2k - 1)‼ v ^ k` and `𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)`
 
 for `0 ≤ δ` with `2 δ v < 1`. A single real Gaussian coefficient with a nonzero vector attains
-equality in both bounds, so over `ℝ` the constants are optimal.
+equality in both bounds, so over `ℝ` the constants are optimal. For the exponential bound this is
+`ProbabilityTheory.HasLaw.integral_exp_mul_norm_sq_smul_gaussianReal`.
 
 The coefficient vector is a centred Gaussian measure on a finite-dimensional real space for either
 scalar field, and `z ↦ ‖∑ i, zᵢ xᵢ‖` is a continuous seminorm on it
@@ -40,8 +40,6 @@ through `MeasureTheory.Measure.lawNorm`.
 * `ProbabilityTheory.iIndepFun.integrable_exp_mul_norm_sq_sum_smul_of_isStandardGaussianLaw`,
   `ProbabilityTheory.iIndepFun.integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw`: the
   sharp exponential square bound.
-* `ProbabilityTheory.HasLaw.integral_exp_mul_norm_sq_smul_gaussianReal`: equality for one real
-  coefficient, centred Gaussian of any variance.
 
 ## References
 
@@ -53,22 +51,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Real
 open TauCeti (synthesisSeminorm synthesisSeminorm_apply)
-open scoped ENNReal NNReal Nat
-
-/-- **The exponential square moment of one real Gaussian coefficient.** Let `g` be a centred real
-Gaussian variable of variance `v`, and let `x` be an element of a type with a real scalar action
-and a homogeneous norm, for instance a vector of a real seminormed space. Then
-`𝔼 exp (δ ‖g x‖²) = (1 - 2 δ ‖x‖² v) ^ (-1/2)`, written with a square root. Hence the exponential
-square bound for Gaussian sums is an equality for one real coefficient. When `1 ≤ 2 δ ‖x‖² v` the
-integrand is not integrable and both sides are `0`. -/
-theorem ProbabilityTheory.HasLaw.integral_exp_mul_norm_sq_smul_gaussianReal {Ω E : Type*}
-    [MeasurableSpace Ω] [Norm E] [SMul ℝ E] [NormSMulClass ℝ E] {μ : Measure Ω} {g : Ω → ℝ}
-    {v : ℝ≥0} (hg : HasLaw g (gaussianReal 0 v) μ) (x : E) (δ : ℝ) :
-    ∫ ω, exp (δ * ‖g ω • x‖ ^ 2) ∂μ = (√(1 - 2 * δ * ‖x‖ ^ 2 * v))⁻¹ := by
-  rw [mul_assoc (2 : ℝ), ← hg.integral_exp_mul_sq_gaussianReal]
-  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
-  simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  ring_nf
+open scoped ENNReal Nat
 
 namespace ProbabilityTheory.iIndepFun
 

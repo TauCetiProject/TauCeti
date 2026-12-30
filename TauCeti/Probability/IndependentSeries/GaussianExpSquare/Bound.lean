@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -60,8 +61,7 @@ pass to limits in probability.
 public section
 
 open MeasureTheory ProbabilityTheory Filter Real
-open TauCeti.Probability (partialSum partialSum_apply aestronglyMeasurable_partialSum
-  memLp_partialSum)
+open TauCeti.Probability (partialSum partialSum_apply aestronglyMeasurable_partialSum)
 open scoped ENNReal NNReal Nat Topology
 
 namespace ProbabilityTheory.iIndepFun
@@ -101,11 +101,10 @@ theorem iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw (hi : iIndepFun 
     {p : ℝ≥0∞} (hp : p ≠ ∞) :
     (⨆ n, eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) p μ) < ∞ := by
   have := hi.isProbabilityMeasure
-  have hf (n : ℕ) : MemLp (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ :=
-    memLp_partialSum fun i _ ↦ by
-      simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-        (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp'
-          ((ha i).memLp (hν.memLp_id ENNReal.ofNat_ne_top))
+  have hf (n : ℕ) : MemLp (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ := by
+    rw [partialSum_smul_eq]
+    exact TauCeti.memLp_sum_smul_const
+      (fun i : Fin n ↦ (ha i).memLp (hν.memLp_id ENNReal.ofNat_ne_top)) fun i ↦ x i
   -- The comparison of fourth and second moments bounds the second moments.
   have h2 : (⨆ n, eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ) < ∞ :=
     iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded (q := (2 * 2 : ℕ)) (by norm_num) hf

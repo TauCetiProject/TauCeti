@@ -5,59 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Analysis.Normed.Module.Seminorm.Synthesis
 public import TauCeti.Probability.RandomSums.Norm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 
 /-!
-# The synthesis seminorm of a finite tuple
+# Moments of the synthesis seminorm
 
-A finite tuple `x` of vectors in a seminormed space defines the seminorm `z ↦ ‖∑ i, z i • x i‖` on
-the coefficient space `ι → 𝕜`. Its moments under the product of copies of a coefficient law `ν` are
-the random norms `MeasureTheory.Measure.lawNorm ν p x`, for every law. Results on the moments of a
-seminorm under a measure on a finite-dimensional space therefore apply to random sums.
-
-## Main definitions
-
-* `TauCeti.synthesisSeminorm`: the seminorm `z ↦ ‖∑ i, z i • x i‖`.
+The synthesis seminorm `TauCeti.synthesisSeminorm 𝕜 x` of a finite tuple `x` of vectors is the
+seminorm `z ↦ ‖∑ i, z i • x i‖` on the coefficient space `ι → 𝕜`. Its moments under the product of
+copies of a coefficient law `ν` are the random norms `MeasureTheory.Measure.lawNorm ν p x`, for
+every law. Results on the moments of a seminorm under a measure on a finite-dimensional space
+therefore apply to random sums.
 
 ## Main results
 
-* `TauCeti.continuous_synthesisSeminorm`: it is continuous, over every normed field.
 * `MeasureTheory.Measure.eLpNorm_synthesisSeminorm`: its `Lᵖ` norm under the product law is the
   random norm of the tuple.
 * `MeasureTheory.Measure.integral_synthesisSeminorm_sq`: its second moment as a real integral.
 -/
 
-public noncomputable section
+public section
 
 open MeasureTheory
 open scoped ENNReal
-
-namespace TauCeti
-
-variable {𝕜 ι E : Type*} [NormedField 𝕜] [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-variable (𝕜) in
-/-- The *synthesis seminorm* `z ↦ ‖∑ i, z i • x i‖` of a finite tuple `x` of vectors, on the space
-of coefficient families. -/
-def synthesisSeminorm (x : ι → E) : Seminorm 𝕜 (ι → 𝕜) :=
-  (normSeminorm 𝕜 E).comp (Fintype.linearCombination 𝕜 x)
-
-@[simp]
-theorem synthesisSeminorm_apply (x : ι → E) (z : ι → 𝕜) :
-    synthesisSeminorm 𝕜 x z = ‖∑ i, z i • x i‖ := by
-  rw [synthesisSeminorm, Seminorm.comp_apply, coe_normSeminorm, Fintype.linearCombination_apply]
-
-/-- The synthesis seminorm is continuous. The field may be any normed field, whereas
-`Seminorm.continuous_of_finiteDimensional` needs it to be complete and nontrivially normed. -/
-theorem continuous_synthesisSeminorm (x : ι → E) : Continuous (synthesisSeminorm 𝕜 x) := by
-  simp only [funext (synthesisSeminorm_apply x)]
-  fun_prop
-
-end TauCeti
 
 namespace MeasureTheory.Measure
 
