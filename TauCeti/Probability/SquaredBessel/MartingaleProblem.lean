@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.SquaredBessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Domination
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
 import TauCeti.Probability.Martingale.Local.Dominated
 import TauCeti.Probability.Martingale.Local.Exponential
@@ -291,12 +292,11 @@ private theorem setIntegral_exp_eq [IsFiniteMeasure P] (h : IsStoppedSolution F 
 /-- The time integral of a solution over an interval is measurable. -/
 private theorem measurable_integral (h : IsStoppedSolution F P δ x b Y) {s t : ℝ}
     (hst : s ≤ t) : Measurable fun ω ↦ ∫ r in s..t, Y r.toNNReal ω := by
-  have hu : StronglyMeasurable (Function.uncurry fun (ω : Ω) (r : ℝ) ↦ Y r.toNNReal ω) :=
-    (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable
-      (u := fun (r : ℝ) ω ↦ Y r.toNNReal ω) h.continuous_toNNReal
-      fun r ↦ (h.adapted _).mono (F.le _)).comp_measurable measurable_swap
+  have hu : StronglyMeasurable (Function.uncurry fun (r : ℝ) (ω : Ω) ↦ Y r.toNNReal ω) :=
+    stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable h.continuous_toNNReal
+      fun r ↦ (h.adapted _).mono (F.le _)
   simp only [intervalIntegral.integral_of_le hst]
-  exact hu.integral_prod_right.measurable
+  exact hu.integral_prod_left.measurable
 
 /-- The error of the exponents along the path of a solution is integrable. -/
 private theorem integrable_exponentError (h : IsStoppedSolution F P δ x b Y)
@@ -468,22 +468,6 @@ end Filtration
 
 /-! ### From the martingale problem to a solution on one horizon -/
 
-/-- A process adapted to the natural filtration of `Y` and stopped at `b` is a martingale if its
-increments up to `b` are orthogonal to the bounded functionals of the past of `Y`. -/
-private theorem martingale_natural_of_integral_mul_eq_zero [IsFiniteMeasure P] {b : ℝ≥0}
-    {Y N : ℝ≥0 → Ω → ℝ} (hYm : ∀ t, StronglyMeasurable (Y t))
-    (hN : StronglyAdapted (Filtration.natural Y hYm) N) (hNi : ∀ t, Integrable (N t) P)
-    (hNb : ∀ t, N (min t b) = N t)
-    (h : ∀ s t, s ≤ t → t ≤ b → ∀ G : (Iic s → ℝ) → ℝ, Measurable G → (∃ C, ∀ z, |G z| ≤ C) →
-      ∫ ω, (N t ω - N s ω) * G (fun c : Iic s ↦ Y c ω) ∂P = 0) :
-    Martingale N (Filtration.natural Y hYm) P := by
-  refine (hN.martingale_natural_iff_integral_smul_sub_eq_zero hNi).2 fun s t hst G hG hGb ↦ ?_
-  rcases le_total b s with hbs | hsb
-  · have hts : N t = N s := by rw [← hNb t, ← hNb s, min_eq_right hbs, min_eq_right (hbs.trans hst)]
-    simp [hts]
-  · refine Eq.trans ?_ (h s (min t b) (le_min hst hsb) (min_le_right t b) G hG hGb)
-    simp only [hNb, smul_eq_mul, mul_comm (G _)]
-
 /-- The bracket `4 ∫ Y` of the martingale problem, stopped at the horizon `b`, is integrable if `Y`
 is dominated up to `b` by an integrable random variable. -/
 private theorem integrable_bracket {Y : ℝ≥0 → Ω → ℝ} {D : Ω → ℝ} {t b : ℝ≥0}
@@ -531,22 +515,23 @@ private theorem exists_isStoppedSolution [IsFiniteMeasure P] {δ x : ℝ} {b : �
     (((hYa.isStronglyProgressive_of_continuous hYc).stronglyAdapted_timeIntegral (min t b)).mono
       (F.mono (min_le_left t b))).const_mul 4
   have hM : Martingale M F P := by
-    refine martingale_natural_of_integral_mul_eq_zero (b := b) hYm hMa
+    refine (hMa.martingale_natural_iff_of_min_eq (b := b)
       (fun t ↦ (hM2 t).integrable (by norm_num))
-      (fun t ↦ funext fun ω ↦ by simp [M]) fun s t hst htb G hG hGb ↦ ?_
+      fun t ↦ funext fun ω ↦ by simp [M]).2 fun s t hst htb G hG hGb ↦ ?_
     refine (integral_congr_ae (hYZ.mono fun ω hω ↦ ?_)).trans (hmart s t hst htb G hG hGb)
     have hpast : (fun c : Iic s ↦ Y c ω) = fun c : Iic s ↦ Z c ω :=
       funext fun c ↦ hω (c.property.trans (hst.trans htb))
     simp only [M, min_eq_left htb, min_eq_left (hst.trans htb), hpast, hω htb,
-      hω (hst.trans htb)]
+      hω (hst.trans htb), smul_eq_mul]
     ring
   obtain ⟨D, hD, hYD⟩ := exists_integrable_forall_le hYc hM (hY2 b le_rfl)
   refine ⟨Y, hYm, hYZ.mono fun ω hω t ht ↦ hω ht, ⟨hYa, hYc, hY0, hM, ?_⟩, D, hD, hYD⟩
   have hAi (t : ℝ≥0) : Integrable (A t) P :=
     integrable_bracket hY0 hD hYD ((hAa t).mono (F.le t)).aestronglyMeasurable
-  refine martingale_natural_of_integral_mul_eq_zero (b := b) hYm
-    (fun t ↦ ((hMa t).pow 2).sub (hAa t)) (fun t ↦ (hM2 t).integrable_sq.sub (hAi t))
-    (fun t ↦ by simp) fun s t hst htb G hG hGb ↦ ?_
+  have hQa : StronglyAdapted F fun t ↦ M t ^ 2 - A t := fun t ↦ ((hMa t).pow 2).sub (hAa t)
+  refine (hQa.martingale_natural_iff_of_min_eq (b := b)
+    (fun t ↦ (hM2 t).integrable_sq.sub (hAi t))
+    fun t ↦ by simp [M, A]).2 fun s t hst htb G hG hGb ↦ ?_
   refine (integral_congr_ae (hYZ.mono fun ω hω ↦ ?_)).trans (hmart_sq s t hst htb G hG hGb)
   have hpast : (fun c : Iic s ↦ Y c ω) = fun c : Iic s ↦ Z c ω :=
     funext fun c ↦ hω (c.property.trans (hst.trans htb))
@@ -554,7 +539,8 @@ private theorem exists_isStoppedSolution [IsFiniteMeasure P] {δ x : ℝ} {b : �
     (setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ (hω (hr.2.trans htb)).symm).trans
       (setIntegral_Ioc_nnvolume_eq_sub hst
         (((hYc ω).comp continuous_real_toNNReal).intervalIntegrable _ _))
-  simp only [min_eq_left htb, min_eq_left (hst.trans htb), hpast, hω htb, hω (hst.trans htb), hint]
+  simp only [Pi.sub_apply, Pi.pow_apply, M, A, min_eq_left htb, min_eq_left (hst.trans htb), hpast,
+    hω htb, hω (hst.trans htb), hint, smul_eq_mul]
   ring
 
 public section

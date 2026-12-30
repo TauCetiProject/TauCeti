@@ -13,10 +13,10 @@ public import TauCeti.MeasureTheory.Measure.NNReal
 
 The integral over `[0, t]`, or over `(s, t]` for `s ≤ t`, of a function of a nonnegative real
 variable, for Lebesgue measure `TauCeti.nnvolume` on `ℝ≥0`, is the interval integral from `0` or
-`s` to `t` of its extension to `ℝ` by `Real.toNNReal`. If this extension is integrable, the integral
-over `(s, t]` is also the increment of its primitive from `0`. For the restriction to `ℝ≥0` of a
-function on the real line, either integral is the interval integral of this function. This gives
-access to the fundamental theorem of calculus.
+`s` to `t` of its extension to `ℝ` by `Real.toNNReal`. If this extension is interval integrable from
+`0` to `t`, the integral over `(s, t]` is also the increment of its primitive from `0`. For the
+restriction to `ℝ≥0` of a function on the real line, either integral is the interval integral of
+this function. This gives access to the fundamental theorem of calculus.
 -/
 
 public section
@@ -58,8 +58,9 @@ theorem setIntegral_Ioc_nnvolume {E : Type*} [NormedAddCommGroup E] [NormedSpace
   simp only [hind]
   rw [setIntegral_indicator measurableSet_Ioi, Ioc_inter_Ioi, sup_eq_right.2 s.coe_nonneg]
 
-/-- For `s ≤ t` the integral of `f` over `(s, t]` for Lebesgue measure on `ℝ≥0` is the increment
-from `s` to `t` of the interval integral from `0` on the real line. -/
+/-- For `s ≤ t`, if the extension `x ↦ f x.toNNReal` of `f` to the real line is interval integrable
+from `0` to `t`, then the integral of `f` over `(s, t]` for Lebesgue measure on `ℝ≥0` is the
+increment from `s` to `t` of the interval integral of this extension from `0`. -/
 theorem setIntegral_Ioc_nnvolume_eq_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : ℝ≥0 → E} {s t : ℝ≥0} (hst : s ≤ t)
     (hf : IntervalIntegrable (fun x : ℝ ↦ f x.toNNReal) volume 0 t) :
