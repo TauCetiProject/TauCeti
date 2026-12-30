@@ -48,9 +48,8 @@ which identifies the limit with `Γ(z)⁻¹` wherever `Γ(z) ≠ 0`.
   `Complex.analyticOrderAt_tprod_one_add_div_mul_exp_neg`: its zeros are exactly the negative
   integers, and they are simple.
 * `Complex.inv_Gamma_eq_mul_tprod`: the Weierstrass product formula for `Γ(z)⁻¹`, for every `z`.
-* `Complex.tendstoLocallyUniformly_inv_Gamma_prod`, `Complex.tendsto_inv_Gamma_prod`: the
-  normalized partial products `z e^{γ z} ∏_{n ≤ N} (1 + z / n) e^{-z / n}` converge to `Γ(z)⁻¹`,
-  locally uniformly on `ℂ`.
+* `Complex.tendstoLocallyUniformly_inv_Gamma_prod`: the normalized partial products
+  `z e^{γ z} ∏_{n ≤ N} (1 + z / n) e^{-z / n}` converge to `Γ(z)⁻¹`, locally uniformly on `ℂ`.
 
 ## References
 
@@ -74,11 +73,8 @@ private theorem one_add_div_mul_exp_neg_eq_weierstrassFactor (n : ℕ) (z : ℂ)
 theory: `∑ (R / (n + 1))²` converges for every `R`. -/
 private theorem summable_div_norm_neg_natCast_add_one_sq (R : ℝ) :
     Summable fun n : ℕ ↦ (R / ‖-((n : ℂ) + 1)‖) ^ (1 + 1) := by
-  have h : Summable fun n : ℕ ↦ R ^ 2 * (1 / ((n + 1 : ℕ) : ℝ) ^ 2) :=
-    ((summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr one_lt_two)).mul_left _
-  refine h.congr fun n ↦ ?_
-  rw [norm_neg, show (n : ℂ) + 1 = ((n + 1 : ℕ) : ℂ) by push_cast; ring, Complex.norm_natCast]
-  ring
+  simpa only [norm_neg, div_pow, norm_div, norm_pow, Nat.cast_one, norm_one, mul_one_div] using
+    (summable_pow_div_add (1 : ℂ) 2 1 one_lt_two).mul_left (R ^ 2)
 
 /-- **The one-sided genus-one product converges locally uniformly.** The infinite product
 `∏_{n ≥ 1} (1 + z / n) e^{-z / n}` converges locally uniformly on `ℂ`. -/
@@ -177,12 +173,5 @@ theorem tendstoLocallyUniformly_inv_Gamma_prod :
     differentiable_tprod_one_add_div_mul_exp_neg.continuous
   rwa [show (fun z ↦ (Gamma z)⁻¹) = fun z ↦ c z * ∏' n : ℕ, (1 + z / (n + 1)) *
     exp (-(z / (n + 1))) from funext inv_Gamma_eq_mul_tprod]
-
-/-- The normalized partial products `z e^{γ z} ∏_{n ≤ N} (1 + z / n) e^{-z / n}` converge to
-`Γ(z)⁻¹` for every complex `z`. -/
-theorem tendsto_inv_Gamma_prod (z : ℂ) :
-    Tendsto (fun N : ℕ ↦ z * exp (Real.eulerMascheroniConstant * z) *
-      ∏ n ∈ range N, (1 + z / (n + 1)) * exp (-(z / (n + 1)))) atTop (𝓝 (Gamma z)⁻¹) :=
-  tendstoLocallyUniformly_inv_Gamma_prod.tendstoLocallyUniformlyOn.tendsto_at (Set.mem_univ z)
 
 end Complex
