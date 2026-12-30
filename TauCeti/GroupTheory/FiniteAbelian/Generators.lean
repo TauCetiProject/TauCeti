@@ -23,6 +23,11 @@ Applied to the quotient by a subgroup `H` of finite index of a commutative group
 trivial generators dropped, it gives elements `a i` of `A` and integers `n i ≥ 2` with
 `∏ n i = [A : H]` and `a i ^ n i ∈ H`, such that a homomorphism trivial on `H` and at the `a i` is
 trivial (`CommGroup.exists_generators_quotient`).
+
+A basis of a finite quotient `G ⧸ H` of a commutative group `G` lifts to elements of `G` that
+generate `G` together with `H`, and whose products of powers lie in `H` only when each exponent is
+a multiple of the order of the corresponding basis element
+(`Subgroup.exists_lifts_basis_quotient`). This presents `G` by `H` and finitely many generators.
 -/
 
 public section
@@ -84,3 +89,36 @@ theorem exists_generators_quotient {A : Type*} [CommGroup A] (H : Subgroup A) [H
   rw [← QuotientGroup.lift_mk (N := H) hθH b, hθ', _root_.one_apply, _root_.one_apply]
 
 end CommGroup
+
+namespace Subgroup
+
+/-- **A basis of a finite quotient `G ⧸ H` of a commutative group lifts to `G`**: there are
+elements `b i` of `G` that generate `G` together with `H`, with `b i ^ n i ∈ H`, such that a
+product of powers of the `b i` lies in `H` only if the `i`-th exponent is a multiple of `n i`, for
+all `i`. -/
+theorem exists_lifts_basis_quotient {G : Type*} [CommGroup G] (H : Subgroup G) [Finite (G ⧸ H)] :
+    ∃ (ι : Type) (_ : Fintype ι) (n : ι → ℕ) (b : ι → G), (∀ i, b i ^ n i ∈ H) ∧
+      (∀ g : G, ∃ (x : H) (k : ι → ℤ), x * ∏ i, b i ^ k i = g) ∧
+      ∀ k : ι → ℤ, ∏ i, b i ^ k i ∈ H → ∀ i, (n i : ℤ) ∣ k i := by
+  classical
+  obtain ⟨ι, _, n, -, ⟨e⟩⟩ := CommGroup.equiv_prod_multiplicative_zmod_of_finite (G ⧸ H)
+  choose b hb using fun i ↦
+    QuotientGroup.mk_surjective (e.symm (Pi.mulSingle i (Multiplicative.ofAdd 1)))
+  -- The `i`-th coordinate of the class of a product of powers of the `b i` is the `i`-th exponent.
+  have he (k : ι → ℤ) (i : ι) : e (QuotientGroup.mk (∏ i, b i ^ k i)) i =
+      .ofAdd (k i : ZMod (n i)) := by
+    simp_rw [QuotientGroup.mk_prod, map_prod, QuotientGroup.mk_zpow, map_zpow, hb,
+      e.apply_symm_apply, ← Pi.mulSingle_zpow, Finset.univ_prod_mulSingle, ← ofAdd_zsmul, zsmul_one]
+  refine ⟨ι, inferInstance, n, b, fun i ↦ ?_, fun g ↦ ?_, fun k hk i ↦ ?_⟩
+  · rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, hb, ← map_pow, ← Pi.mulSingle_pow,
+      ← ofAdd_nsmul]
+    simp
+  · choose k hk using fun i ↦ ZMod.intCast_surjective (e (QuotientGroup.mk g) i).toAdd
+    have hg : (QuotientGroup.mk (∏ i, b i ^ k i) : G ⧸ H) = QuotientGroup.mk g :=
+      e.injective <| funext fun i ↦ by rw [he, hk, ofAdd_toAdd]
+    exact ⟨⟨_, QuotientGroup.eq.mp hg⟩, k, inv_mul_cancel_comm _ _⟩
+  · have := he k i
+    rw [(QuotientGroup.eq_one_iff _).mpr hk, map_one, Pi.one_apply, eq_comm, ofAdd_eq_one] at this
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp this
+
+end Subgroup

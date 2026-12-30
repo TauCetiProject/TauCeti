@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Linear.UniversalConstruction.Basic
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace.Basic
 
 /-!
 # Cyclic traces and negligible morphisms

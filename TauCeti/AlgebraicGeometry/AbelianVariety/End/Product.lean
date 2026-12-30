@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Biproduct
 public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
+import Mathlib.RingTheory.TensorProduct.Pi
+import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Endomorphism rings and algebras of products
@@ -26,6 +29,13 @@ since a homomorphism between them that is not an isogeny is zero
 algebra of the product of two elliptic curves with no isogeny between them is the product of
 their rational endomorphism algebras. The analogous description for powers of a single abelian
 variety, by matrices, is in `TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix`.
+
+For any finite product `∏ᶜ f`, without any orthogonality, endomorphisms of the factors act
+factorwise (`CategoryTheory.Limits.Pi.map`). This is an injective block-diagonal ring homomorphism
+`∏ⱼ End (f j) → End (∏ᶜ f)` (`AbelianVariety.endPiMap`), and, after tensoring with a commutative
+ring `R`, an injective `R`-algebra map `∏ⱼ R ⊗ End (f j) → R ⊗ End (∏ᶜ f)`
+(`AbelianVariety.tensorEndPiMap`), the inverse of `AbelianVariety.tensorEndPiAlgEquiv` when the
+factors are orthogonal.
 
 Integrally and without any orthogonality, an endomorphism of `A × B` is a matrix `[[a, u], [v, d]]`
 with `a ∈ End A`, `d ∈ End B`, `u : B ⟶ A` and `v : A ⟶ B`
@@ -87,6 +97,125 @@ lemma tensorEndPiAlgEquiv_tmul (h : ∀ i j, i ≠ j → ∀ g : f i ⟶ f j, g 
     WithCoefficients.endEquiv_homLinearEquiv_ofHom_comp_endAlgEquiv_symm_tmul_comp_ofHom]
 
 end Pi
+
+/-! ### Block-diagonal endomorphisms of a finite product -/
+
+section PiMap
+
+variable {J : Type*} [Finite J] (f : J → AbelianVariety K)
+
+/-- Endomorphisms of the factors of a finite product act factorwise on the product
+(`CategoryTheory.Limits.Pi.map`): the block-diagonal ring homomorphism
+`∏ⱼ End (f j) → End (∏ᶜ f)`. -/
+def endPiMap : (∀ j, End (f j)) →+* End (∏ᶜ f) where
+  toFun a := End.ofHom (Limits.Pi.map fun j ↦ (a j).toHom)
+  map_one' := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+  map_mul' a b := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+  map_zero' := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+  map_add' a b := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+
+/-- The block-diagonal endomorphism of a finite product is the product of the endomorphisms of the
+factors. -/
+@[simp]
+lemma toHom_endPiMap (a : ∀ j, End (f j)) :
+    (endPiMap f a).toHom = Limits.Pi.map fun j ↦ (a j).toHom :=
+  End.toHom_ofHom _
+
+/-- The diagonal blocks of an endomorphism of a finite product: a `ℤ`-linear left inverse of
+`AbelianVariety.endPiMap`. -/
+private def diagBlocks [DecidableEq J] : End (∏ᶜ f) →ₗ[ℤ] ∀ j, End (f j) :=
+  AddMonoidHom.toIntLinearMap
+    { toFun x j := End.ofHom (piι f j ≫ x.toHom ≫ Pi.π f j)
+      map_zero' := funext fun j ↦ End.toHom_injective (by simp)
+      map_add' x y := funext fun j ↦ End.toHom_injective (by simp) }
+
+private lemma leftInverse_diagBlocks_endPiMap [DecidableEq J] :
+    Function.LeftInverse (diagBlocks f) (endPiMap f) :=
+  fun a ↦ funext fun j ↦ End.toHom_injective (by simp [diagBlocks])
+
+/-- A block-diagonal endomorphism of a finite product determines its blocks: the `j`-th block is
+recovered by including the `j`-th factor and projecting back to it. -/
+theorem endPiMap_injective : Function.Injective (endPiMap f) := by
+  classical
+  exact (leftInverse_diagBlocks_endPiMap f).injective
+
+/-- Block-diagonal endomorphisms of a finite product are equal exactly when their blocks are
+(`AbelianVariety.endPiMap_injective`). -/
+@[simp]
+theorem endPiMap_inj {a b : ∀ j, End (f j)} : endPiMap f a = endPiMap f b ↔ a = b :=
+  (endPiMap_injective f).eq_iff
+
+/-- The endomorphism algebras with coefficients in `R` of the factors of a finite product act
+block-diagonally on the product: `AbelianVariety.endPiMap` tensored with `R`, after identifying
+`R ⊗ ∏ⱼ End (f j)` with `∏ⱼ R ⊗ End (f j)`. With `R = ℚ` this is a map
+`∏ⱼ End0 (f j) → End0 (∏ᶜ f)`. -/
+def tensorEndPiMap : (∀ j, R ⊗[ℤ] End (f j)) →ₐ[R] R ⊗[ℤ] End (∏ᶜ f) :=
+  letI := Fintype.ofFinite J
+  letI := Classical.decEq J
+  (Algebra.TensorProduct.map (AlgHom.id R R) (endPiMap f).toIntAlgHom).comp
+    (Algebra.TensorProduct.piRight ℤ R R fun j ↦ End (f j)).symm.toAlgHom
+
+/-- The block-diagonal endomorphism with blocks `r ⊗ a j` is `r ⊗` the block-diagonal
+endomorphism with blocks `a j`. -/
+@[simp]
+lemma tensorEndPiMap_tmul (r : R) (a : ∀ j, End (f j)) :
+    tensorEndPiMap R f (fun j ↦ r ⊗ₜ[ℤ] a j) = r ⊗ₜ[ℤ] endPiMap f a := by
+  classical
+  let := Fintype.ofFinite J
+  rw [← Algebra.TensorProduct.piRight_tmul ℤ R]
+  simp [tensorEndPiMap, -Algebra.TensorProduct.piRight_tmul]
+
+/-- **The block-diagonal map on endomorphism algebras with coefficients is injective**, for every
+commutative coefficient ring: the diagonal blocks of an endomorphism of the product give a linear
+left inverse, which survives tensoring. -/
+theorem tensorEndPiMap_injective : Function.Injective (tensorEndPiMap R f) := by
+  classical
+  have h₀ : diagBlocks f ∘ₗ (endPiMap f).toIntAlgHom.toLinearMap = LinearMap.id :=
+    LinearMap.ext fun a ↦ leftInverse_diagBlocks_endPiMap f a
+  rw [tensorEndPiMap, AlgHom.coe_comp, AlgHom.coe_tensorProduct_map_id]
+  exact (LinearMap.baseChange_leftInverse (A := R) h₀).injective.comp (AlgEquiv.injective _)
+
+/-- Block-diagonal endomorphisms with coefficients are equal exactly when their blocks are
+(`AbelianVariety.tensorEndPiMap_injective`). -/
+@[simp]
+theorem tensorEndPiMap_inj {a b : ∀ j, R ⊗[ℤ] End (f j)} :
+    tensorEndPiMap R f a = tensorEndPiMap R f b ↔ a = b :=
+  (tensorEndPiMap_injective R f).eq_iff
+
+/-- When there are no nonzero homomorphisms between distinct factors, the block-diagonal map
+`AbelianVariety.tensorEndPiMap` is inverse to `AbelianVariety.tensorEndPiAlgEquiv`. -/
+@[simp]
+lemma tensorEndPiAlgEquiv_tensorEndPiMap [DecidableEq J]
+    (h : ∀ i j, i ≠ j → ∀ g : f i ⟶ f j, g = 1) (a : ∀ j, R ⊗[ℤ] End (f j)) :
+    tensorEndPiAlgEquiv R f h (tensorEndPiMap R f a) = a := by
+  let := Fintype.ofFinite J
+  obtain ⟨x, rfl⟩ := (Algebra.TensorProduct.piRight ℤ R R fun j ↦ End (f j)).surjective a
+  induction x using TensorProduct.inductionOn with
+  | tmul r b =>
+    ext j
+    rw [Algebra.TensorProduct.piRight_tmul, tensorEndPiMap_tmul, tensorEndPiAlgEquiv_tmul]
+    congr 1
+    exact End.toHom_injective (by simp)
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+
+/-- When there are no nonzero homomorphisms between distinct factors, the inverse of
+`AbelianVariety.tensorEndPiAlgEquiv` is the block-diagonal map `AbelianVariety.tensorEndPiMap`. -/
+@[simp]
+lemma tensorEndPiAlgEquiv_symm_apply [DecidableEq J]
+    (h : ∀ i j, i ≠ j → ∀ g : f i ⟶ f j, g = 1) (a : ∀ j, R ⊗[ℤ] End (f j)) :
+    (tensorEndPiAlgEquiv R f h).symm a = tensorEndPiMap R f a :=
+  (AlgEquiv.symm_apply_eq _).mpr (tensorEndPiAlgEquiv_tensorEndPiMap R f h a).symm
+
+/-- When there are no nonzero homomorphisms between distinct factors, every endomorphism of the
+product with coefficients is block-diagonal, with blocks its components under
+`AbelianVariety.tensorEndPiAlgEquiv`. -/
+@[simp]
+lemma tensorEndPiMap_tensorEndPiAlgEquiv [DecidableEq J]
+    (h : ∀ i j, i ≠ j → ∀ g : f i ⟶ f j, g = 1) (x : R ⊗[ℤ] End (∏ᶜ f)) :
+    tensorEndPiMap R f (tensorEndPiAlgEquiv R f h x) = x := by
+  rw [← tensorEndPiAlgEquiv_symm_apply R f h, AlgEquiv.symm_apply_apply]
+
+end PiMap
 
 section Prod
 
