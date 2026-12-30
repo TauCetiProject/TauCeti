@@ -259,19 +259,6 @@ theorem logIndex_logPullback_of_residue
 
 variable (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I)
 
-/-- **The local index changes sign with the orientation**: under the inversion `t ↦ t⁻¹`, which
-reverses the orientation of the annulus and sends `f + a L` to `f(t⁻¹) - a L`, the local index is
-negated. -/
-@[simp]
-theorem logIndex_invert (f g : LaurentOn R I) (a b : R) :
-    logIndex R J (invert h f, -a) (invert h g, -b) = -logIndex R I (f, a) (g, b) := by
-  have hres : residue R J (invert h f * derivative R J (invert h g)) =
-      -residue R I (f * derivative R I g) := by
-    rw [derivative_invert, mul_left_comm, ← map_mul, residue_monomial_neg_two_mul_invert,
-      neg_one_mul]
-  simp only [logIndex_apply, hres, coe_invert_apply, neg_zero]
-  ring
-
 /-- In the inverse coordinate the logarithm can be any `δ - L`. The constant contributes
 opposite terms to the two slots of the index. -/
 @[simp]
@@ -285,6 +272,14 @@ theorem logIndex_logPullback_invert (δ : R) (F G : LaurentOn R I × R) :
     simp [logLaurentDerivative_apply]
   · intro w
     rw [mul_comm, residue_monomial_neg_two_mul_invert]
+
+/-- **The local index changes sign with the orientation**: under the inversion `t ↦ t⁻¹`, which
+reverses the orientation of the annulus and sends `f + a L` to `f(t⁻¹) - a L`, the local index is
+negated. -/
+@[simp]
+theorem logIndex_invert (f g : LaurentOn R I) (a b : R) :
+    logIndex R J (invert h f, -a) (invert h g, -b) = -logIndex R I (f, a) (g, b) := by
+  simpa [logPullback_apply] using logIndex_logPullback_invert h 0 (f, a) (g, b)
 
 end Ring
 
@@ -303,17 +298,18 @@ theorem logIndex_rescale (f g : LaurentOn K I) (a b : K) :
     logIndex K J (rescale c h f + algebraMap K _ a * algebraMap K _ δ, a)
         (rescale c h g + algebraMap K _ b * algebraMap K _ δ, b) =
       logIndex K I (f, a) (g, b) := by
-  have hsplit (f' : LaurentOn K I) (a' : K) :
-      (rescale c h f' + algebraMap K _ a' * algebraMap K _ δ, a') =
-      (rescale c h f', a') + (algebraMap K _ (a' * δ), 0) := by
-    ext <;> simp
-  have hres : residue K J (rescale c h f * derivative K J (rescale c h g)) =
-      residue K I (f * derivative K I g) := by
-    rw [derivative_rescale, mul_smul_comm, ← map_mul, map_smul, residue_rescale, smul_eq_mul,
-      mul_inv_cancel_left₀ c.ne_zero]
-  rw [hsplit f a, hsplit g b, logIndex_add_algebraMap]
-  simp only [logIndex_apply, hres, coe_rescale_apply, zpow_zero, one_mul]
-  ring
+  have hφ (w : LaurentOn K I) :
+      derivative K J (rescale c h w) = rescale c h (derivative K I w) * algebraMap K _ (c : K) := by
+    rw [derivative_rescale, mul_comm, ← Algebra.smul_def]
+  have hΛ : logLaurentDerivative K J (algebraMap K _ δ, 1) =
+      rescale c h (monomial (-1) 1) * algebraMap K _ (c : K) := by
+    rw [mul_comm, ← Algebra.smul_def]
+    simp [logLaurentDerivative_apply]
+  have hres (w : LaurentOn K I) :
+      residue K J (rescale c h w * algebraMap K _ (c : K)) = 1 * residue K I w := by
+    rw [mul_comm, ← Algebra.smul_def, map_smul]
+    simp
+  simpa using logIndex_logPullback_of_residue hφ hΛ hres (f, a) (g, b)
 
 /-! ### Transport on open annuli -/
 

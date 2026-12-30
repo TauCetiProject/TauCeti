@@ -351,6 +351,7 @@ noncomputable def invert (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I) : LaurentO
     by_cases hn : n = 0 <;> simp [hn]
   map_mul' f g := IsConvolutionRing.ext fun n ↦ by
     rw [mul_comm f g]
+    simp only [coe_mul]
     exact DiscreteConvolution.addRingConvolution_apply_neg (g : ℤ → R) (f : ℤ → R) n
   map_zero' := IsConvolutionRing.ext fun n ↦ by simp
   map_add' f g := IsConvolutionRing.ext fun n ↦ by simp
@@ -392,7 +393,8 @@ theorem restrict_invert {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : 
 theorem invert_restrict {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : I ⊆ I')
     (f : LaurentOn R I') :
     invert h (restrict h' f) = invert (fun ρ hρ h₀ ↦ h' (h ρ hρ h₀)) f :=
-  (rfl)
+  IsConvolutionRing.ext fun n ↦ by
+    rw [coe_invert_apply, coe_restrict, coe_invert_apply]
 
 /-- The substitution `t ↦ t⁻¹` commutes with extension of coefficients. -/
 theorem map_invert {σ : R →+* S} (hσ : Isometry σ) (f : LaurentOn R I) :

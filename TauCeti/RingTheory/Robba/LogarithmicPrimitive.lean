@@ -37,7 +37,7 @@ chain rule. For `t ↦ c t` one can take `Λ = L + δ` with `δ` any constant, t
 logarithm of `c`.
 
 The degree-one embedding `TauCeti.LaurentOn.logToPolynomial` and its coefficient,
-injectivity, differential and coefficient-extension lemmas follow the formal model
+degree, range, injectivity, differential and coefficient-extension lemmas follow the formal model
 `TauCeti.logLaurentToPolynomial` and its companion lemmas in
 `TauCeti.RingTheory.LaurentSeries.LogarithmicPolynomial`.
 
@@ -216,7 +216,8 @@ noncomputable def logToPolynomial : LaurentOn R I × R →ₗ[R] Polynomial (Lau
   Polynomial.CAlgHom.toLinearMap.coprod (LinearMap.toSpanSingleton R _ X)
 
 theorem logToPolynomial_apply (F : LaurentOn R I × R) :
-    logToPolynomial R I F = C F.1 + F.2 • X := (rfl)
+    logToPolynomial R I F = C F.1 + F.2 • X := by
+  simp [logToPolynomial]
 
 @[simp]
 theorem coeff_zero_logToPolynomial (F : LaurentOn R I × R) :
@@ -227,6 +228,23 @@ theorem coeff_zero_logToPolynomial (F : LaurentOn R I × R) :
 theorem coeff_one_logToPolynomial (F : LaurentOn R I × R) :
     (logToPolynomial R I F).coeff 1 = algebraMap R _ F.2 := by
   simp [logToPolynomial_apply, Algebra.smul_def]
+
+/-- A primitive has degree at most one in the logarithm. -/
+theorem natDegree_logToPolynomial_le (F : LaurentOn R I × R) :
+    (logToPolynomial R I F).natDegree ≤ 1 := by
+  rw [logToPolynomial_apply, Algebra.smul_def, Polynomial.algebraMap_apply, add_comm]
+  exact natDegree_linear_le
+
+/-- The image consists of the polynomials of degree at most one in the logarithm
+whose linear coefficient is a scalar. -/
+theorem mem_range_logToPolynomial_iff_natDegree_le_and_coeff_one {p : Polynomial (LaurentOn R I)} :
+    p ∈ LinearMap.range (logToPolynomial R I) ↔
+      p.natDegree ≤ 1 ∧ ∃ a : R, p.coeff 1 = algebraMap R _ a := by
+  refine ⟨?_, fun ⟨hp, a, ha⟩ ↦ ⟨(p.coeff 0, a), ?_⟩⟩
+  · rintro ⟨F, rfl⟩
+    exact ⟨natDegree_logToPolynomial_le F, F.2, coeff_one_logToPolynomial F⟩
+  · rw [logToPolynomial_apply, Algebra.smul_def, Polynomial.algebraMap_apply, ← ha, add_comm]
+    exact (eq_X_add_C_of_natDegree_le_one hp).symm
 
 @[simp]
 theorem logToPolynomial_mk_zero (f : LaurentOn R I) :
@@ -284,9 +302,7 @@ theorem logLaurentDerivative_eq_zero_iff [IsAddTorsionFree R] {F : LaurentOn R I
 @[simp]
 theorem derivativeAdjoinLog_logToPolynomial (F : LaurentOn R I × R) :
     derivativeAdjoinLog R I (logToPolynomial R I F) = C (logLaurentDerivative R I F) := by
-  rw [logToPolynomial_apply, map_add, Derivation.map_smul, derivativeAdjoinLog_C,
-    derivativeAdjoinLog_X, smul_C, ← C_add, logLaurentDerivative_apply,
-    IsConvolutionRing.smul_monomial, mul_one]
+  simp [logToPolynomial_apply, logLaurentDerivative_apply]
 
 /-- Without additive torsion the image consists precisely of the polynomials
 whose differential contains no logarithm. -/
@@ -333,7 +349,18 @@ noncomputable def logPullback (φ : LaurentOn R I →ₐ[R] LaurentOn R J) (Λ :
 variable (φ : LaurentOn R I →ₐ[R] LaurentOn R J) (Λ : LaurentOn R J × R)
 
 theorem logPullback_apply (F : LaurentOn R I × R) :
-    logPullback φ Λ F = (φ F.1, 0) + F.2 • Λ := (rfl)
+    logPullback φ Λ F = (φ F.1, 0) + F.2 • Λ := by
+  simp [logPullback]
+
+@[simp]
+theorem fst_logPullback (F : LaurentOn R I × R) :
+    (logPullback φ Λ F).1 = φ F.1 + F.2 • Λ.1 := by
+  simp [logPullback_apply]
+
+@[simp]
+theorem snd_logPullback (F : LaurentOn R I × R) :
+    (logPullback φ Λ F).2 = F.2 * Λ.2 := by
+  simp [logPullback_apply]
 
 @[simp]
 theorem logPullback_mk_zero (f : LaurentOn R I) : logPullback φ Λ (f, 0) = (φ f, 0) := by
