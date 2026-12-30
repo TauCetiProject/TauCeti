@@ -11,16 +11,18 @@ public import TauCeti.NumberTheory.ThetaLift.Path.Turn
 /-!
 # Diagonal corners and path-datum turns for admissible data
 
-Let `D` be admissible data with host field `E = P.hostField (22 * D.e)` and `m = 2 ^ D.e` lifts,
-and let `ξ` be an `m`-fold twist at level `D.p₀ * D.p₁ * D.N`. This file turns path data on the two
+Let `D` be admissible data with host field `E = P.hostField (22 * D.e)` and `2 ^ D.e` lifts,
+and let `ξ` be an `m`-fold twist at level `D.p₀ * D.p₁ * D.N`, for any multiplicity `m`. This file
+turns path data on the two
 grids of hermitian spaces, with the parameters of
 `TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.PathData`, across a corner on the
 diagonal.
 
-At a diagonal step `j < m`, `diagonalCorner hj` is the `TauCeti.ThetaLift.Corner` replacing the
-nodes `(false, j, j)` and `(true, j, j)` by `(false, j + 1, j + 1)` and `(true, j + 1, j + 1)`
+At a diagonal step `j < 2 ^ D.e`, `diagonalCorner hj` is the `TauCeti.ThetaLift.Corner` replacing
+the nodes `(false, j, j)` and `(true, j, j)` by `(false, j + 1, j + 1)` and `(true, j + 1, j + 1)`
 across the subdiagonal identification `subdiagEquiv j`. For any pair `q` of monotone paths from
-`(0, m)` to `(j, j + 1)`, this corner is a turn of the path (`isTurn_diagonalCorner`), its corner
+`(0, 2 ^ D.e)` to `(j, j + 1)`, this corner is a turn of the path (`isTurn_diagonalCorner`), its
+corner
 character is the inverse product of the two ordinary-grid edge characters at `(j, j)`
 (`char_diagonalCorner`), and every path datum on the path through `(j, j)` turns into a
 matrix-partnered path datum on the path through `(j + 1, j + 1)` with bound multiplied by
@@ -74,18 +76,16 @@ of `diagonalCorner hj` together with `TwoGridPath.pairNodeEdges q`. -/
 theorem nodeEdges_mk_down {j : ℕ} (hj : j < 2 ^ D.e)
     (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) :
     (⟨j, fun z ↦ (q z).down⟩ : TwoGridPath (2 ^ D.e)).nodeEdges =
-      (D.diagonalCorner hj).oldEdges (TwoGridPath.pairNodeEdges q) := by
-  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
-  cases z <;> cases z' <;> simp [ThetaLift.Corner.oldEdges, GridPath.edges_down]
+      (D.diagonalCorner hj).oldEdges (TwoGridPath.pairNodeEdges q) :=
+  TwoGridPath.nodeEdges_mk_down q
 
 /-- The edges of the two-grid path continuing both halves `q` right to `(j + 1, j + 1)` are the
 new edges of `diagonalCorner hj` together with `TwoGridPath.pairNodeEdges q`. -/
 theorem nodeEdges_mk_right {j : ℕ} (hj : j < 2 ^ D.e)
     (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) :
     (⟨j + 1, fun z ↦ (q z).right⟩ : TwoGridPath (2 ^ D.e)).nodeEdges =
-      (D.diagonalCorner hj).newEdges (TwoGridPath.pairNodeEdges q) := by
-  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
-  cases z <;> cases z' <;> simp [ThetaLift.Corner.newEdges, GridPath.edges_right]
+      (D.diagonalCorner hj).newEdges (TwoGridPath.pairNodeEdges q) :=
+  TwoGridPath.nodeEdges_mk_right q
 
 /-! ### The diagonal path-datum turn -/
 
@@ -93,7 +93,7 @@ variable [IsCMField (P.hostField (22 * D.e))]
 
 /-- The diagonal corner at `j < 2 ^ D.e` is a valid turn (`ThetaLift.Corner.IsTurn`) for the
 admissible group, edge characters, vertical edges, and kept edges `TwoGridPath.pairNodeEdges q`. -/
-theorem isTurn_diagonalCorner (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) {j : ℕ}
+theorem isTurn_diagonalCorner {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {j : ℕ}
     (hj : j < 2 ^ D.e) (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) :
     (D.diagonalCorner hj).IsTurn (D.gridAdmissibleGroup ξ) (D.gridEdgeChar ξ)
       {e | TwoGridPath.IsVerticalEdge e} (TwoGridPath.pairNodeEdges q) where
@@ -133,7 +133,7 @@ theorem isTurn_diagonalCorner (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.
 
 /-- The corner character of `diagonalCorner hj` is the inverse product of the characters of the
 two ordinary-grid edges out of `(j, j)`. -/
-theorem char_diagonalCorner (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) {j : ℕ}
+theorem char_diagonalCorner {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {j : ℕ}
     (hj : j < 2 ^ D.e) :
     (D.diagonalCorner hj).char (D.gridEdgeChar ξ) =
       (D.gridEdgeChar ξ ((false, j, j), (false, j, j + 1)) *
@@ -146,7 +146,7 @@ theorem char_diagonalCorner (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)
 path through `(j, j)` turns into a path datum `Ψ` of bound `N * D.gridVectorCountBound ξ` on the
 path through `(j + 1, j + 1)` whose restriction to the new edges is matrix-partnered to the column
 Fourier datum of `Ψ'`. -/
-theorem exists_isPathDatum_diagonalTurn (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
+theorem exists_isPathDatum_diagonalTurn {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
     [Fintype ((𝓞 E) ⧸ D.twistModulus ξ D.b)] {j : ℕ} (hj : j < 2 ^ D.e)
     (q : Bool → GridPath 0 (2 ^ D.e) j (j + 1)) {N : ℕ}
     {Ψ' : ThetaLift.PairTuple ((𝓞 E) ⧸ D.twistModulus ξ D.b) D.gridNodeRank → ℂ}

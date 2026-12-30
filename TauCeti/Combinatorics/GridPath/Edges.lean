@@ -50,7 +50,9 @@ number of such tuples of matrices.
   `TauCeti.TwoGridPath.edges_mk_right`: the edges before and after a turn.
 * `TauCeti.TwoGridPath.IsVerticalEdge`, `TauCeti.TwoGridPath.pairNodeEdges`,
   `TauCeti.TwoGridPath.nodeEdges`: verticality and node-pair edge sets for two-grid paths, counted
-  by `TauCeti.TwoGridPath.card_pairNodeEdges` and `TauCeti.TwoGridPath.card_nodeEdges`.
+  by `TauCeti.TwoGridPath.card_pairNodeEdges` and `TauCeti.TwoGridPath.card_nodeEdges`, with the
+  node-pair edges before and after a diagonal turn in `TauCeti.TwoGridPath.nodeEdges_mk_down` and
+  `TauCeti.TwoGridPath.nodeEdges_mk_right`.
 
 ## References
 
@@ -380,6 +382,26 @@ theorem card_nodeEdges (Γ : TwoGridPath m) : #Γ.nodeEdges = 2 * m := by
   have h₁ := (Γ.half true).card_edges
   rw [nodeEdges_def, card_pairNodeEdges]
   omega
+
+/-- If both halves reach `(j, j + 1)` along `q z` and end with a step down to `(j, j)`, the
+node-pair edges are the two last edges `((z, j, j), (z, j, j + 1))` and the edges
+`TwoGridPath.pairNodeEdges q` of the `q z`. -/
+theorem nodeEdges_mk_down {j : ℕ} (q : Bool → GridPath 0 m j (j + 1)) :
+    (⟨j, fun z ↦ (q z).down⟩ : TwoGridPath m).nodeEdges =
+      insert ((true, j, j), (true, j, j + 1))
+        (insert ((false, j, j), (false, j, j + 1)) (pairNodeEdges q)) := by
+  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
+  cases z <;> cases z' <;> simp [nodeEdges_def, GridPath.edges_down]
+
+/-- If both halves reach `(j, j + 1)` along `q z` and end with a step right to `(j + 1, j + 1)`,
+the node-pair edges are the two last edges `((z, j, j + 1), (z, j + 1, j + 1))` and the edges
+`TwoGridPath.pairNodeEdges q` of the `q z`. -/
+theorem nodeEdges_mk_right {j : ℕ} (q : Bool → GridPath 0 m j (j + 1)) :
+    (⟨j + 1, fun z ↦ (q z).right⟩ : TwoGridPath m).nodeEdges =
+      insert ((true, j, j + 1), (true, j + 1, j + 1))
+        (insert ((false, j, j + 1), (false, j + 1, j + 1)) (pairNodeEdges q)) := by
+  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
+  cases z <;> cases z' <;> simp [nodeEdges_def, GridPath.edges_right]
 
 end TwoGridPath
 
