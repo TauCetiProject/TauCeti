@@ -7,9 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Examples
-import TauCeti.AlgebraicGeometry.Morphisms.Etale.SeparablyClosedPoints
 import TauCeti.RingTheory.Etale.Splitting
 
 /-!
@@ -17,8 +17,9 @@ import TauCeti.RingTheory.Etale.Splitting
 
 Let `X` be a finite étale scheme over `Spec K`, for a commutative ring `K`. For a separably closed
 field `M` over `K`, the set `X(M)` of `M`-valued points is finite, its cardinality is the degree of
-`X` at the image of `Spec M`, and it does not change when `M` is replaced by a larger domain. If `K`
-is a field, then morphisms out of `X` are determined by their values on `X(M)`.
+`X` at the image of `Spec M`, and it does not change when `M` is replaced by a larger domain. If
+`Spec K` is connected, for example if `K` is a field, then morphisms of finite étale schemes out of
+`X` are determined by their values on `X(M)`.
 
 If `K` itself is a separably closed field, then by full faithfulness of the sections functor, closed
 immersions correspond to injections on rational points
@@ -30,8 +31,8 @@ immersions correspond to injections on rational points
 * `TauCeti.FiniteEtaleScheme.specOverMap_comp_bijective`: for `M` separably closed, the map
   `X(M) → X(M')` is bijective.
 * `TauCeti.FiniteEtaleScheme.natCard_algPoints`: the cardinality of `X(M)` is the degree of `X`.
-* `TauCeti.FiniteEtaleScheme.hom_ext_algPoints`: over a field, morphisms that agree on `X(M)` are
-  equal.
+* `TauCeti.FiniteEtaleScheme.hom_ext_algPoints`: over a connected base, morphisms that agree on
+  `X(M)` are equal.
 * `TauCeti.FiniteEtaleScheme.isTerminalOfUniqueAlgPoints`: over a connected base, `X` is the base if
   `X(M)` is a single point.
 -/
@@ -115,12 +116,16 @@ noncomputable def isTerminalOfUniqueAlgPoints [PreconnectedSpace (Spec (.of K))]
   .isTerminalOfObj (finiteEtaleSchemeProperty _).ι _ <|
     Over.mkIdTerminal.ofIso (Over.isoMk (asIso X.obj.hom)).symm
 
-/-- **Morphisms of finite étale schemes over a field `F` that agree on points in a separably closed
-field are equal.** -/
-theorem hom_ext_algPoints {F : Type u} [Field F] {X Y : FiniteEtaleScheme (Spec (.of F))}
-    (M : Type u) [Field M] [Algebra F M] [IsSepClosed M] {f g : X ⟶ Y}
-    (h : ∀ P : AlgPoints X.obj M, P ≫ f.hom = P ≫ g.hom) : f = g :=
-  ObjectProperty.hom_ext _ (AlgebraicGeometry.hom_ext_of_etale_of_isSepClosed h)
+/-- **Morphisms of finite étale schemes over a connected `Spec K` that agree on points in a separably
+closed field over `K` are equal.** -/
+theorem hom_ext_algPoints [PreconnectedSpace (Spec (.of K))] {f g : X ⟶ Y}
+    (h : ∀ P : AlgPoints X.obj M, P ≫ f.hom = P ≫ g.hom) : f = g := by
+  have : ConnectedSpace (Spec (.of K)) := { toNonempty := ⟨Spec.algebraMap K M default⟩ }
+  -- The geometric fibre functor at `Spec M` is faithful, and the fibre of `X` is `X(M)`.
+  refine (fiber (Spec.algebraMap K M)).map_injective (ConcreteCategory.hom_ext _ _ fun y ↦ ?_)
+  refine ((fiberCompInclIso (Spec.algebraMap K M)).app Y).toEquiv.injective ?_
+  exact (fiberCompInclIso_hom_app_map f y).trans <|
+    (h _).trans (fiberCompInclIso_hom_app_map g y).symm
 
 end AlgPoints
 

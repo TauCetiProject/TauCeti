@@ -755,8 +755,8 @@ noncomputable def algSpecCompOverMapIso :
         rfl
       ext1
       -- The underlying morphisms of both sides are computed by `algSpec_map_left_ofAlgHom`. This
-      -- `exact` unfolds `algSpec` instead, since matching that lemma with the restriction of scalars
-      -- of `φ` exceeds the heartbeat limit.
+      -- `exact` unfolds `algSpec` instead, since matching that lemma with the restriction of
+      -- scalars of `φ` exceeds the heartbeat limit.
       exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm))
 
 /-- The underlying scheme morphism of a component of `algSpecCompOverMapIso` is the identity. -/
