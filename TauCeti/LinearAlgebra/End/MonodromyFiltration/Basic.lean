@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.JordanChain.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.Exp
@@ -72,6 +73,8 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
   `Module.End.map_monodromyFiltration_of_conj_eq_smul`: transport under conjugation, invariance
   under nonzero scalars, and stability under automorphisms that rescale `N`, such as Frobenius
   with `N F = q F N`.
+* `Module.End.monodromyFiltration_baseChange`: flat extension of scalars commutes with the
+  monodromy filtration.
 
 ## References
 
@@ -579,6 +582,23 @@ theorem monodromyFiltration_neg : (-N).monodromyFiltration = N.monodromyFiltrati
     (Commute.neg_one_left N)
 
 end Neg
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable [CommRing R] [AddCommGroup V] [Module R V] (N : Module.End R V)
+
+/-- **The monodromy filtration commutes with flat base change**: the steps of the monodromy
+filtration of `A ⊗ N` on `A ⊗[R] V` are the scalar extensions of those of `N`. -/
+@[simp]
+theorem monodromyFiltration_baseChange (A : Type*) [Ring A] [Algebra R A] [Module.Flat R A]
+    (a : ℤ) :
+    Module.End.monodromyFiltration (N.baseChange A) a = (N.monodromyFiltration a).baseChange A := by
+  simp only [monodromyFiltration_def, baseChange_iSup, baseChange_inf_of_flat,
+    ← LinearMap.baseChange_pow, LinearMap.ker_baseChange_of_flat, LinearMap.range_baseChange]
+
+end BaseChange
 
 section Exp
 

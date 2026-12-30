@@ -19,6 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 -- Non-public: finiteness and order of `PGL₂` over a finite field, read through
 -- `TauCeti.RatFunc.pglEquivAlgEquiv` in the proofs only.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Card
+-- Non-public: `TauCeti.GL2WeylElement`, the matrix of `t ↦ 1 / t`, in the proofs only.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 
 /-!
 # Linear fractional transformations of the rational function field
@@ -72,6 +74,10 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
   polynomials becomes the quotient of their substitutions
   (`Matrix.GeneralLinearGroup.mobiusAut_eq_div_homogSubst` for `num f / denom f`).
 * `Matrix.GeneralLinearGroup.mapDegree_mobiusAut`: substitution preserves the map degree.
+* `TauCeti.RatFunc.branchPointAut_swap_zero_two_algebraMap_eq_div` and
+  `TauCeti.RatFunc.branchPointAut_swap_zero_two_algebraMap_div_algebraMap`: the substitution
+  `X ↦ 1 / X` carries a polynomial of degree at most `d` to the quotient of its reflection by
+  `X ^ d`, and a quotient of two such polynomials to the quotient of their reflections.
 * `TauCeti.RatFunc.mobiusAutHom_surjective` and `TauCeti.RatFunc.ker_mobiusAutHom`: every
   automorphism of `k(X)` over `k` is a linear fractional transformation, and the kernel of
   `mobiusAutHom` is the centre of `GL₂(k)`.
@@ -90,6 +96,11 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
   d'Enfants*, LMS Student Texts 79, Cambridge University Press, 2012, §4.4, and S. K. Lando and
   A. K. Zvonkin, *Graphs on Surfaces and Their Applications*, Encyclopaedia of Mathematical
   Sciences 141, Springer, 2004, §1.5, for the six transformations permuting `0, 1, ∞`.
+* AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: the statement of
+  `TauCeti.RatFunc.branchPointAut_swap_zero_two_algebraMap_eq_div` is adapted from
+  `ratFuncInvX_algebraMap_eq_div` in
+  `EnumerativeCombinatorics/RationalSeries/Reciprocity.lean`.
 -/
 
 public section
@@ -847,6 +858,31 @@ theorem branchPointAut_swap_zero_two_symm :
 theorem branchPointAut_swap_zero_two_apply_apply {f : RatFunc K} :
     branchPointAut K (swap 0 2) (branchPointAut K (swap 0 2) f) = f := by
   rw [← AlgEquiv.mul_apply, ← map_mul, swap_mul_self, map_one, AlgEquiv.one_apply]
+
+/-- The substitution `t ↦ 1 / t` is the one given by the Weyl element `!![0, 1; 1, 0]`. -/
+private theorem branchPointAut_swap_zero_two_eq_mobiusAut :
+    branchPointAut K (swap 0 2) = (GL2WeylElement K).mobiusAut :=
+  algEquiv_ext (by simp [Matrix.GeneralLinearGroup.mobius_def, mobiusOf_def])
+
+/-- The substitution `t ↦ 1 / t` carries a polynomial `P` of degree at most `d` to the quotient of
+its reflection `Polynomial.reflect d P` by `t ^ d`. -/
+theorem branchPointAut_swap_zero_two_algebraMap_eq_div {P : K[X]} {d : ℕ} (hP : P.natDegree ≤ d) :
+    branchPointAut K (swap 0 2) (algebraMap K[X] (RatFunc K) P) =
+      algebraMap K[X] (RatFunc K) (P.reflect d) / X ^ d := by
+  rw [branchPointAut_swap_zero_two_eq_mobiusAut,
+    Matrix.GeneralLinearGroup.mobiusAut_algebraMap_eq_div _ hP, coe_gl2WeylElement,
+    Polynomial.homogSubst_eq_reflect hP]
+  simp
+
+/-- The substitution `t ↦ 1 / t` carries the quotient of two polynomials of degree at most `d` to
+the quotient of their reflections `Polynomial.reflect d`. -/
+theorem branchPointAut_swap_zero_two_algebraMap_div_algebraMap {P Q : K[X]} {d : ℕ}
+    (hP : P.natDegree ≤ d) (hQ : Q.natDegree ≤ d) :
+    branchPointAut K (swap 0 2) (algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q) =
+      algebraMap K[X] (RatFunc K) (P.reflect d) / algebraMap K[X] (RatFunc K) (Q.reflect d) := by
+  rw [branchPointAut_swap_zero_two_eq_mobiusAut,
+    Matrix.GeneralLinearGroup.mobiusAut_algebraMap_div_algebraMap _ hP hQ,
+    coe_gl2WeylElement, Polynomial.homogSubst_eq_reflect hP, Polynomial.homogSubst_eq_reflect hQ]
 
 /-- The substitution reordering the branch points along `0 → 1 → ∞ → 0` is
 `t ↦ (t - 1) / t`. -/
