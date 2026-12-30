@@ -180,9 +180,8 @@ theorem smul_complexIdeleClassMap (g : L ≃ₐ[K] L) (τ : L →+* ℂ) (z : �
     g • complexIdeleClassMap τ z = complexIdeleClassMap (τ.comp (g.symm : L →+* L)) z := by
   have hg (x : L) : mk (τ.comp (g.symm : L →+* L)) (g x) = mk τ x := by simp
   rw [complexIdeleClassMap_apply rfl, complexIdeleClassMap_apply rfl,
-    IdeleClassGroup.smul_ofCompletion g hg, map_congr_complexNorm rfl]
-  -- The inverse of the ring isomorphism of `g` is the ring isomorphism of `g.symm`.
-  rfl
+    IdeleClassGroup.smul_ofCompletion g hg, unitsMap_congr_complexNorm rfl,
+    ← AlgEquiv.symm_toRingEquiv, AlgEquiv.toRingEquiv_toRingHom]
 
 /-- If `c` is the complex conjugation of the embedding `τ`, it acts on the image of the homomorphism
 of `τ` as complex conjugation. -/
@@ -190,7 +189,7 @@ theorem smul_complexIdeleClassMap_of_isConj {τ : L →+* ℂ} {c : L ≃ₐ[K] 
     (z : ℂˣ) : c • complexIdeleClassMap τ z = complexIdeleClassMap τ (star z) := by
   rw [smul_complexIdeleClassMap, ← complexIdeleClassMap_conjugate]
   exact congrArg (complexIdeleClassMap · z)
-    (RingHom.ext fun x ↦ (DFunLike.congr_fun hc.symm x).symm)
+    (RingHom.ext fun x ↦ by simpa using hc.symm.eq x)
 
 /-- An automorphism `g` of `L/K` takes the homomorphism `ℝˣ → C_L` of an infinite place `w` to that
 of `g • w`. -/

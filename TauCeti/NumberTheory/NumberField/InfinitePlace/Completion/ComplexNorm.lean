@@ -37,7 +37,7 @@ All in the namespace `NumberField.InfinitePlace.Completion`:
   values of the norm.
 * `normUnits_complexNorm`: transitivity of the norm in `K_v ⊆ L_w ⊆ ℂ`.
 * `complexNorm_conjugate`: the norm along the conjugate embedding.
-* `map_congr_complexNorm`: compatibility with field isomorphisms.
+* `unitsMap_congr_complexNorm`: compatibility with field isomorphisms.
 -/
 
 public section
@@ -168,7 +168,7 @@ end Extension
 /-- **The norm from `ℂ` is compatible with field isomorphisms.** If `e : K ≃+* L` carries the place
 `v` to `w`, the isomorphism `K_v ≃ L_w` that extends `e` carries the norm along `σ` to the norm
 along `σ ∘ e⁻¹`. -/
-theorem map_congr_complexNorm {L : Type*} [Field L] {w : InfinitePlace L} {σ : K →+* ℂ}
+theorem unitsMap_congr_complexNorm {L : Type*} [Field L] {w : InfinitePlace L} {σ : K →+* ℂ}
     (h : mk σ = v) (e : K ≃+* L) (he : ∀ x, w (e x) = v x) (z : ℂˣ) :
     Units.map (AbsoluteValue.Completion.congr e he).toMonoidHom (complexNorm v σ z) =
       complexNorm w (σ.comp (e.symm : L →+* K)) z := by
