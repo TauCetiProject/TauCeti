@@ -73,6 +73,12 @@ theorem sectionsLocallyConstantModule_smul {U : Opens X} (f : LocallyConstant X 
       (s : F.presheaf.obj (op U)) :=
   (rfl)
 
+/-- A global constant function acts on sections over an open through the `R`-module structure. -/
+theorem sectionsLocallyConstantModule_const_smul {U : Opens X} (r : R)
+    (s : F.sectionsLocallyConstantModule U) :
+    LocallyConstant.const X r • s = r • (s : F.presheaf.obj (op U)) :=
+  F.const_smul r s
+
 /-- Restriction of sections as a linear map over the global ring of locally constant functions. -/
 def restrictLocallyConstantSections {U V : Opens X} (i : U ⟶ V) :
     F.sectionsLocallyConstantModule V →ₗ[LocallyConstant X R]
@@ -93,6 +99,15 @@ theorem restrictLocallyConstantSections_apply {U V : Opens X} (i : U ⟶ V)
     (s : F.presheaf.obj (op V)) :
     F.restrictLocallyConstantSections i s = F.presheaf.map i.op s :=
   (rfl)
+
+/-- Restricting twice is restricting once. -/
+theorem restrictLocallyConstantSections_restrictLocallyConstantSections {U V W : Opens X}
+    (i : U ⟶ V) (j : V ⟶ W) (s : F.sectionsLocallyConstantModule W) :
+    F.restrictLocallyConstantSections i (F.restrictLocallyConstantSections j s) =
+      F.restrictLocallyConstantSections (i ≫ j) s := by
+  rw [F.restrictLocallyConstantSections_apply, F.restrictLocallyConstantSections_apply,
+    F.restrictLocallyConstantSections_apply, op_comp, Functor.map_comp,
+    ConcreteCategory.comp_apply]
 
 /-- Taking a germ commutes with the action of a globally defined locally constant function. -/
 @[simp]
@@ -344,8 +359,9 @@ theorem completeModules_globalSections :
 
 variable (X R)
 
-/-- The global-sections functor with codomain the full subcategory of complete modules. -/
-def globalSectionsToCompleteModules :
+/-- The global-sections functor with codomain the full subcategory of complete modules. The
+definition is exposed so that the functor can act directly on the sheaf's native sections. -/
+@[expose] def globalSectionsToCompleteModules :
     X.Sheaf (ModuleCat.{u} R) ⥤ (TauCeti.completeModules X R).FullSubcategory :=
   (TauCeti.completeModules X R).lift (globalSectionsLocallyConstant X R)
     fun F ↦ F.completeModules_globalSections
