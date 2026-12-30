@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Plane.End.ContractibleOrbit
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.SignedOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.BrokenLimit.Cylindrical
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -22,15 +22,15 @@ Let `ω` be a nondegenerate two-form on a closed manifold `M`, and let `K` and `
 data on a PSS plane `p` with end sign `ε`, equal to `H(t) dt` and `J_e(t)` far out on the end, where
 the one-periodic orbits of `H` are nondegenerate and `J` is tamed by `ω`. A sequence of Floer planes
 with a fixed orbit, whose energies converge to `A`, has a subsequence that converges to a broken
-configuration: a Floer plane, a chain of Floer trajectories along the end, and holomorphic spheres
-at finitely many points
+configuration: a Floer plane and a chain of Floer trajectories along the end, off finitely many
+bubbling points which carry positive masses, the energies lost there
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_levels_and_limit_of_forall_exp_le`).
 
 This file extracts the part of that statement which index arguments use
-(`TauCeti.SmoothTwoForm.exists_strictMono_levels_isFloerPlane`). The pieces of the limit which are
-not spheres are a Floer plane of `p` and Floer trajectories of `ε H(ε t)` between contractible
-orbits. Their energies add up to at most `A`, and if they add up to `A`, then no energy is lost, so
-no spheres occur and the convergence is locally uniform everywhere. It is the counterpart for planes
+(`TauCeti.SmoothTwoForm.exists_strictMono_levels_isFloerPlane`). The pieces of the limit are a Floer
+plane of `p` and Floer trajectories of `ε H(ε t)` between contractible orbits. Their energies add up
+to at most `A`, and if they add up to `A`, then no energy is lost, so there are no bubbling points
+and the convergence is locally uniform everywhere. It is the counterpart for planes
 of `TauCeti.SmoothTwoForm.exists_pos_forall_exists_strictMono_levels_isFloerPairOfPants_family`.
 
 ## References
@@ -60,16 +60,12 @@ private theorem add_sum_le_and_eq_empty_of_pos {V A : ℝ} {k : ℕ} {Z : Finset
     (hm : ∀ z ∈ Z, 0 < m z) (hμ : ∀ i, ∀ z ∈ Z' i, 0 < μ i z)
     (h : V + ∑ z ∈ Z, m z + ∑ i, (W i + ∑ z ∈ Z' i, μ i z) ≤ A) :
     V + ∑ i, W i ≤ A ∧ (V + ∑ i, W i = A → Z = ∅ ∧ ∀ i, Z' i = ∅) := by
-  have hZ := Finset.sum_nonneg fun z hz ↦ (hm z hz).le
-  have hi (i : Fin k) := Finset.sum_nonneg fun z hz ↦ (hμ i z hz).le
-  have hZ' := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hi i
+  obtain ⟨hZ₀, hZ⟩ := Fintype.sum_sum_nonneg_and_eq_empty_of_pos (ι := Unit) (Z := fun _ ↦ Z)
+    (μ := fun _ ↦ m) fun _ ↦ hm
+  obtain ⟨hZ₀', hZ'⟩ := Fintype.sum_sum_nonneg_and_eq_empty_of_pos hμ
+  simp only [Fintype.sum_unique] at hZ₀ hZ
   rw [Finset.sum_add_distrib] at h
-  refine ⟨by linarith, fun hA ↦ ⟨?_, fun i ↦ ?_⟩⟩
-  · by_contra hne
-    linarith [Finset.sum_pos hm (Finset.ne_empty_iff_nonempty.1 hne)]
-  · by_contra hne
-    have := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hi i).1 (by linarith) i (Finset.mem_univ i)
-    exact (Finset.sum_pos (hμ i) (Finset.ne_empty_iff_nonempty.1 hne)).ne' this
+  exact ⟨by linarith, fun hA ↦ ⟨hZ (by linarith) (), hZ' (by linarith)⟩⟩
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
@@ -77,6 +73,22 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {ω : SmoothTwoForm I M} {p : PSSPlane} {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : ℝ → M → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Jₑ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+
+/-- If the one-periodic orbits of `H` are nondegenerate, then so are those of `ε H(ε t)`, for the
+end sign `ε` of a PSS plane. -/
+private theorem isNondegenerateFixedPt_endSign_mul_of_forall (hω : ω.IsNondegenerate)
+    (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
+    (hnd : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (y 0)) {y : ℝ → M}
+    (hy : y ∈ periodicSolutions
+      (fun t ↦ ω.hamiltonianVectorField fun x ↦ p.endSign * H (p.endSign * t) x) 1) :
+    IsNondegenerateFixedPt I (timeDependentFlowOf
+      (fun t ↦ ω.hamiltonianVectorField fun x ↦ p.endSign * H (p.endSign * t) x) 0 1) (y 0) := by
+  have h := p.mem_periodicSolutions_comp_endSign_mul hy
+  simp only [← mul_assoc, endSign_mul_endSign, one_mul] at h
+  exact isNondegenerateFixedPt_sign_mul p.endSign_mul_endSign hω hH hHs h <| by
+    simpa only [mul_zero] using hnd _ h
 
 /-- **The pieces of a broken limit of Floer planes run between contractible orbits.** Let `v` be a
 solution of finite energy on the plane, and let `w i` be Floer cylinders of `ε H(ε t)` of finite
@@ -116,14 +128,12 @@ private theorem exists_orbits_of_chain (hω : ω.IsNondegenerate) (hH : Periodic
     ∃ (y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
       (γ' : Fin (m + 1) → contractiblePeriodicSolutions
         (fun t ↦ ω.hamiltonianVectorField fun x ↦ p.endSign * H (p.endSign * t) x) 1),
-      (∀ j, (γ' j).val = γ j) ∧ γ' 0 = pssPlaneEndOrbit ω H p y ∧
+      (∀ j, (γ' j).val = γ j) ∧ γ' 0 = signedOrbit ω H p.endSign_mul_endSign y ∧
       (∀ i, IsFloerTrajectory ω (fun t x ↦ p.endSign * H (p.endSign * t) x)
         (fun t ↦ Jₑ (p.endSign * t)) (γ' i.castSucc).val (γ' i.succ).val (w i)) ∧
       IsFloerPlane ω p K J y.val v := by
-  have hJ' (s t : ℝ) (y : M) (hs : T₀ ≤ s) :
-      J (realChart positive.cylindricalEndLift (s, t)) y = Jₑ (p.endSign * t) y :=
-    congrFun (p.apply_realChart_positive_cylindricalEndLift_eq (fun ζ hζ ↦ funext (hJe ζ hζ))
-      (ζ := (s, t)) hs) y
+  obtain ⟨-, hJₑs, hJₑt, hJₑp⟩ :=
+    hω.apply_eq_and_contDiffOn_and_tames_and_periodic_endStructure hJ hJt hJe
   have hend {f : ℝ × ℝ → M} {l : Filter ℝ} {g : ℝ → M} (hg : g ∈ periodicSolutions
         (fun t ↦ ω.hamiltonianVectorField fun x ↦ p.endSign * H (p.endSign * t) x) 1)
       (h : TendstoUniformly (fun s t ↦ e (f (s, t))) (e ∘ g) l) (t : ℝ) :
@@ -132,14 +142,13 @@ private theorem exists_orbits_of_chain (hω : ω.IsNondegenerate) (hH : Periodic
       (continuous_of_mem_periodicSolutions hg).continuousAt
   have htraj := IsFloerTrajectory.forall_of_chain hω
     (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH)
-    (fun α ↦ contDiffOn_almostComplexInChartAt_end (hJ α) hJ')
-    (periodic_endStructure_of_eq fun ζ hζ ↦ funext (hJ' ζ.1 ζ.2 · hζ))
-    (fun t x ↦ hJ' T₀ t x le_rfl ▸ hJt _ x) hw hwper hwfl hwint
+    hJₑs hJₑp hJₑt hw hwper hwfl hwint
     (fun i ↦ hend (hγ _) (hbot i)) (fun i ↦ hend (hγ _) (htop i)) hlast
-  refine ⟨(pssPlaneEndOrbit ω H p).symm ⟨γ 0, htraj.1 0⟩, fun j ↦ ⟨γ j, htraj.1 j⟩, fun _ ↦ rfl,
-    (Equiv.apply_symm_apply _ _).symm, htraj.2, hv, hvfl, hvint, fun t ↦ ?_⟩
+  refine ⟨(signedOrbit ω H p.endSign_mul_endSign).symm ⟨γ 0, htraj.1 0⟩,
+    fun j ↦ ⟨γ j, htraj.1 j⟩, fun _ ↦ rfl, (Equiv.apply_symm_apply _ _).symm, htraj.2, hv, hvfl,
+    hvint, fun t ↦ ?_⟩
   -- The end loops of `v` are its readings on the end of the positive plane, at the time `ε t`.
-  rw [pssPlaneEndOrbit_symm_apply]
+  rw [signedOrbit_symm_apply]
   refine ((hend (f := fun z ↦ v (realChart positive.cylindricalEndLift z)) (hγ 0) hvu
     (p.endSign * t)).comp (tendsto_fst.prodMk
       ((tendsto_const_nhds.mul tendsto_id).comp tendsto_snd))).congr fun z ↦ ?_
@@ -154,7 +163,7 @@ smooth one-periodic Hamiltonian `H` with nondegenerate one-periodic orbits, and 
 to `A`. Then there are a subsequence `φ`, a Floer plane `v` with a contractible orbit `y`, and
 heights `s i n → ∞` which drift apart and Floer trajectories `w i` of `ε H(ε t)` and `J_e(ε t)`
 forming a chain from `y` to `x`, read on the end of the positive plane
-(`TauCeti.SmoothTwoForm.pssPlaneEndOrbit`), such that
+(`TauCeti.SmoothTwoForm.signedOrbit`), such that
 
 * `u_(φ n)` converges to `v` pointwise, off a finite set;
 * the energies of `v` and of all the `w i` add up to at most `A`;
@@ -189,7 +198,8 @@ theorem exists_strictMono_levels_isFloerPlane (hω : ω.IsNondegenerate)
         IsFloerPlane ω p K J y.val v ∧
         (∀ i, IsFloerTrajectory ω (fun t x ↦ p.endSign * H (p.endSign * t) x)
           (fun t ↦ Jₑ (p.endSign * t)) (γ i.castSucc).val (γ i.succ).val (w i)) ∧
-        γ 0 = pssPlaneEndOrbit ω H p y ∧ γ (Fin.last m) = pssPlaneEndOrbit ω H p x ∧
+        γ 0 = signedOrbit ω H p.endSign_mul_endSign y ∧
+        γ (Fin.last m) = signedOrbit ω H p.endSign_mul_endSign x ∧
         (∀ i, Tendsto (s i) atTop atTop) ∧
         (∀ i j, i < j → Tendsto (fun n ↦ s j n - s i n) atTop atTop) ∧
         (∃ Z : Finset (ℝ × ℝ), ∀ z ∉ Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
@@ -208,13 +218,10 @@ theorem exists_strictMono_levels_isFloerPlane (hω : ω.IsNondegenerate)
   obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
   have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
     (U := univ) (fun z _ x ↦ hK v (z, x)) α
-  have hJ' (s t : ℝ) (y : M) (hs : T₀ ≤ s) :
-      J (realChart positive.cylindricalEndLift (s, t)) y = Jₑ (p.endSign * t) y :=
-    congrFun (p.apply_realChart_positive_cylindricalEndLift_eq (fun ζ hζ ↦ funext (hJe ζ hζ))
-      (ζ := (s, t)) hs) y
+  have hJ' := (hω.apply_eq_and_contDiffOn_and_tames_and_periodic_endStructure hJ hJt hJe).1
   obtain ⟨B, hB⟩ := hA.bddAbove_range
-  obtain ⟨φ, hφ, Z, v, μ, m, s, γ, Z', w, μ', hv, hconv, hvfl, hvint, hμ, htop, hs, hγm, hγ, hvu,
-      hw, htot⟩ :=
+  obtain ⟨φ, hφ, Z, v, μ, m, s, γ, Z', w, μ', hv, hconv, hvfl, hvint, hμ, -, htop, hs, hγm, hγ,
+      hvu, hw, htot⟩ :=
     hω.exists_strictMono_levels_and_limit_of_forall_exp_le (T := max T₀ 2)
       (Jend := fun t ↦ Jₑ (p.endSign * t)) (le_max_right _ _)
       (fun w hw ↦ (p.eq_perturbation_of_exp_le_norm hKH le_rfl hw).trans
@@ -227,17 +234,17 @@ theorem exists_strictMono_levels_isFloerPlane (hω : ω.IsNondegenerate)
           (realChart positive.cylindricalEndLift (T₀, t))
         exact ⟨J₀, fun x v ↦ hJ' T₀ t x le_rfl ▸ h x v⟩)
       (he.of_le (by simp)) hemb.injective (fun q ↦ injective_mvfderiv_iff.2 (hde q))
-      (fun y hy ↦ isNondegenerateFixedPt_endSign_mul p hω hH hHs hnd hy)
+      (fun y hy ↦ isNondegenerateFixedPt_endSign_mul_of_forall hω hH hHs hnd hy)
       (fun k ↦ (hu k).contMDiff hω hK hJ) (fun k ↦ (hu k).isComplexLinearMap)
       (fun k ↦ (hu k).integrable) (fun k ↦ hB (mem_range_self k))
-      (contractiblePeriodicSolutions_subset (pssPlaneEndOrbit ω H p x).property)
+      (contractiblePeriodicSolutions_subset (signedOrbit ω H p.endSign_mul_endSign x).property)
       fun k ↦ (hemb.continuous.tendsto _).comp <| by
         simpa [comp_def, endLoopMap_apply, p.realChart_positive_cylindricalEndLift_eq] using
           ((hu k).tendsto 0).comp (tendsto_id.prodMk (tendsto_const_nhds (x := (0 : ℝ))))
-  choose hw₃ hwper hwconv hwfl hwint hμ' hbot htop' using hw
+  choose _ hw₃ hwper hwconv hwfl hwint hμ' _ hbot htop' using hw
   obtain ⟨y, γ', hγ', hy, hwF, hv'⟩ := exists_orbits_of_chain hω hH hHs hJ hJt hJe hemb.isEmbedding
     (hv.of_le (by norm_num)) hvfl hvint hvu (fun i ↦ (hw₃ i).of_le (by norm_num)) hwper hwfl hwint
-    hγ hbot htop' (hγm ▸ (pssPlaneEndOrbit ω H p x).property)
+    hγ hbot htop' (hγm ▸ (signedOrbit ω H p.endSign_mul_endSign x).property)
   -- The energies of the pieces and the masses add up to at most `A`.
   obtain ⟨hle, hempty⟩ := add_sum_le_and_eq_empty_of_pos hμ hμ' <| le_of_forall_lt_imp_le_of_dense
     fun a ha ↦ ge_of_tendsto (hA.comp hφ.tendsto_atTop) ((htot a ha).mono fun _ h ↦ h.le)

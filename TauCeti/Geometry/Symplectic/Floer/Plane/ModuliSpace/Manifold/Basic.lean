@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Topology.Homotopy.AddCircle
 
@@ -255,20 +256,9 @@ private theorem asymptotics_aux (hu : IsFloerPlane ω p K J x u) :
           (fun y ↦ p.endSign * H (p.endSign * t) y) (x (p.endSign * t))⟩) := by
   obtain ⟨a, b, h₁, h₂, h₃⟩ := hu.exists_halfCylinder hω hK hKH hH hHs hJ hJt hJe
   have hHs' := (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs).of_le (m := 3) (by simp)
-  have hJ' {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) := p.apply_realChart_positive_cylindricalEndLift_eq
-    (fun ζ hζ ↦ funext (hJe ζ hζ)) hζ
-  have hJₑ : (fun t ↦ Jₑ (p.endSign * t)) =
-      fun t ↦ J (realChart positive.cylindricalEndLift (T₀, t)) :=
-    funext fun t ↦ (hJ' (ζ := (T₀, t)) le_rfl).symm
-  have hJₑs (α : M) : ContDiffOn ℝ 2 (almostComplexInChartAt I α fun t ↦ Jₑ (p.endSign * t))
-      (univ ×ˢ (extChartAt I α).target) :=
-    contDiffOn_almostComplexInChartAt_end ((hJ α).of_le (by simp)) fun s t y hs ↦
-      congrFun (hJ' (ζ := (s, t)) hs) y
-  have hJₑt (t : ℝ) (y : M) : (hω.symplecticFormAt y).Tames (Jₑ (p.endSign * t) y) := by
-    rw [congrFun hJₑ t]
-    exact hJt _ _
-  have hJₑp : Periodic (fun t ↦ Jₑ (p.endSign * t)) 1 := fun t ↦ by
-    simp only [congrFun hJₑ, realChart_cylindricalEndLift_add_one]
+  obtain ⟨-, hJₑs, hJₑt, hJₑp⟩ :=
+    hω.apply_eq_and_contDiffOn_and_tames_and_periodic_endStructure (n := 2)
+      (fun α ↦ (hJ α).of_le (by simp)) hJt hJe
   have hper (s t : ℝ) : (u ∘ realChart positive.cylindricalEndLift) (s, t + 1) =
       (u ∘ realChart positive.cylindricalEndLift) (s, t) := by
     simp only [comp_apply, realChart_cylindricalEndLift_add_one]

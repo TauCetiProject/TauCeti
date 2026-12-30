@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport.Tendsto
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature.Pointwise
 
 /-!
@@ -86,21 +86,19 @@ theorem integrable_hamiltonianCurvature_of_eq_smul_pssPlaneEndAngularForm (hω :
     (subset_univ _) (fun _ hz ↦ hP hz 1) (fun _ hz ↦ hP hz Complex.I) hu.continuousOn
     (ω.integrable_hamiltonianCurvature_pssPlanePerturbation hH hHs hu)
 
-/-- The curvature of a `C¹` perturbation is jointly continuous in the points of the plane and of the
-target. -/
-private theorem continuous_hamiltonianCurvature (hω : ω.IsNondegenerate) {Ks Kt : ℝ × ℝ → M → ℝ}
-    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
-    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt)) :
-    Continuous fun r : (ℝ × ℝ) × M ↦ ω.hamiltonianCurvature Ks Kt r.1 r.2 := by
-  -- Regard the perturbation as a family which is constant in a real parameter.
-  have hK' {L : ℝ × ℝ → M → ℝ} (hL : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry L)) :
-      ContMDiff ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (0 + 1)
-        (fun q : (ℝ × (ℝ × ℝ)) × M ↦ L q.1.2 q.2) := by
-    rw [zero_add]
-    exact hL.comp (contMDiff_fst.snd.prodMk contMDiff_snd)
-  exact (hω.contMDiff_hamiltonianCurvature_family (n := 0) (by simp) (Ks := fun _ : ℝ ↦ Ks)
-    (Kt := fun _ : ℝ ↦ Kt) (hK' hKs) (hK' hKt)).continuous.comp
-      (((continuous_const (y := (0 : ℝ))).prodMk continuous_fst).prodMk continuous_snd)
+omit [FiniteDimensional ℝ E] in
+/-- The curvature of a perturbation which is `H(t) dt` beyond some height of the end vanishes off a
+compact disc of the plane. -/
+private theorem exists_isCompact_forall_notMem_hamiltonianCurvature_eq_zero (ω : SmoothTwoForm I M)
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w)
+    (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) :
+    ∃ D : Set (ℝ × ℝ), IsCompact D ∧ ∀ z ∉ D, ∀ x,
+      ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z x = 0 :=
+  ⟨Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (exp (2 * π * max T₀ 2)),
+    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _),
+    fun _ hz ↦ ω.hamiltonianCurvature_eq_zero_of_exp_lt_norm hKH hH hHs (by simpa using hz)⟩
 
 /-- **The integrated curvature is uniformly bounded.** Let `K` be a `C¹` perturbation, with values
 in the functions on a manifold `M`, which is `H(t) dt` beyond some height of the end of a PSS plane,
@@ -120,15 +118,12 @@ theorem exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngula
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u : ℝ × ℝ → M, (∀ z, u z ∈ Q) →
       |∫ z, ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C := by
-  set D : Set (ℝ × ℝ) :=
-    Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (exp (2 * π * max T₀ 2))
-  have hD : IsCompact D :=
-    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)
+  obtain ⟨D, hD, hR⟩ := exists_isCompact_forall_notMem_hamiltonianCurvature_eq_zero ω hKH hH hHs
   obtain ⟨B, hB⟩ := (hD.prod hQ).exists_bound_of_continuousOn
     (hω.continuous_hamiltonianCurvature hKs hKt).continuousOn
   refine ⟨max B 0 * volume.real D, by positivity, fun u hu ↦ ?_⟩
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := D) fun z hz ↦
-    ω.hamiltonianCurvature_eq_zero_of_exp_lt_norm hKH hH hHs (by simpa [D] using hz) (u z)]
+    hR z hz (u z)]
   exact norm_setIntegral_le_of_norm_le_const hD.measure_lt_top fun z hz ↦
     (hB (z, u z) ⟨hz, hu z⟩).trans (le_max_left _ _)
 
@@ -155,22 +150,14 @@ theorem tendsto_integral_hamiltonianCurvature_of_eq_smul_pssPlaneEndAngularForm
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u i z)) l
       (𝓝 (∫ z, ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (v z))) := by
-  set D : Set (ℝ × ℝ) :=
-    Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (exp (2 * π * max T₀ 2))
-  have hD : IsCompact D :=
-    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)
-  have hcont := hω.continuous_hamiltonianCurvature hKs hKt
-  obtain ⟨B, hB⟩ := (hD.prod hQ).exists_bound_of_continuousOn hcont.continuousOn
-  have hint (w : ℝ × ℝ → M) := setIntegral_eq_integral_of_forall_compl_eq_zero (s := D)
-    (μ := volume) fun z hz ↦
-      ω.hamiltonianCurvature_eq_zero_of_exp_lt_norm hKH hH hHs (by simpa [D] using hz) (w z)
-  simp only [← hint]
-  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ B)
-    (.of_forall fun i ↦ (hcont.comp (continuous_id.prodMk (hu i))).aestronglyMeasurable)
-    (.of_forall fun i ↦ ae_restrict_of_forall_mem hD.measurableSet fun z hz ↦
-      hB (z, u i z) ⟨hz, huQ i z⟩) (integrableOn_const hD.measure_lt_top.ne) ?_
-  filter_upwards [ae_restrict_of_ae huv] with z hz
-  exact (hcont.tendsto (z, v z)).comp (tendsto_const_nhds.prodMk_nhds hz)
+  obtain ⟨D, hD, hR⟩ := exists_isCompact_forall_notMem_hamiltonianCurvature_eq_zero ω hKH hH hHs
+  -- Regard the perturbation as a family which is constant in a real parameter.
+  exact hω.tendsto_integral_hamiltonianCurvature_of_eq_zero (N := ℝ) (J := 𝓘(ℝ, ℝ))
+    (Ks := fun _ z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt := fun _ z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (hKs.comp (contMDiff_fst.snd.prodMk contMDiff_snd))
+    (hKt.comp (contMDiff_fst.snd.prodMk contMDiff_snd)) (isCompact_singleton (x := 0)) hD
+    (fun _ _ ↦ hR) hQ (fun _ ↦ mem_singleton 0) tendsto_const_nhds hu huQ huv
 
 end IsNondegenerate
 

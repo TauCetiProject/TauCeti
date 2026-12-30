@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Periodic
-public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -15,8 +14,8 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.Exhaustion.Confined
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Tree
 import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.TotalEnergy
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Reading
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Closed
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Topology.Compactness.LocallyCompact
@@ -35,7 +34,8 @@ orbit `x₁`, converges along a subsequence to a broken configuration
 * a solution `v` on the plane, off a finite set of bubbling points;
 * a chain of Floer cylinders of `H` and `J_∞`, seen from heights which escape along the end,
   running from the end orbit of `v` to `x₁`, each off finitely many bubbling points;
-* a positive mass at every bubbling point, the energy lost there.
+* a positive mass at every bubbling point, the energy lost there: the energies of the solutions over
+  a small disc about the point converge to the mass plus the energy of the limit over the disc.
 
 The energies of all the pieces and all the masses add up to at most the lower limit of the energies
 of the solutions.
@@ -70,18 +70,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ}
   {H : ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T : ℝ} {e : M → F}
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- Structures on the plane which are `J_∞(t)` far out on the end determine `J_∞`, which is as
-regular as they are, tamed by `ω`, and of period one. -/
-private theorem contDiffOn_and_tames_and_periodic_end (hω : ω.IsNondegenerate) {n : WithTop ℕ∞}
-    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
-    (hJe : ∀ s t x, T ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x) :
-    (∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α Jend) (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ t x, (hω.symplecticFormAt x).Tames (Jend t x)) ∧ Periodic Jend 1 :=
-  ⟨fun α ↦ contDiffOn_almostComplexInChartAt_end (hJ α) hJe, fun t x ↦ hJe T t x le_rfl ▸ hJt _ x,
-    periodic_endStructure_of_eq fun ζ hζ ↦ funext (hJe ζ.1 ζ.2 · hζ)⟩
 
 omit [FiniteDimensional ℝ F] in
 /-- **Away from the heights where energy concentrates, the bubbling of planes is confined to a
@@ -217,11 +205,13 @@ loops at `t = 0` converge to a one-periodic orbit `x₁` of `H` along the end. T
 subsequence `φ`:
 
 * the solutions converge, locally uniformly after applying `e`, off a finite set `Z`, to a `C³`
-  solution `v` of finite energy, and the points of `Z` carry positive masses `m`;
+  solution `v` of finite energy, and the points of `Z` carry positive masses `m`: for `z ∈ Z` and
+  small `ε > 0` the energies of `u_(φ n)` over `B_ε(z)` converge to `m z` plus the energy of `v`
+  over the disc;
 * there are finitely many heights `σ i n → ∞`, which drift apart, orbits `γ 0, …, γ k = x₁` of `H`,
   and levels `w i`, `C³` Floer cylinders of finite energy from `γ i` to `γ (i + 1)`, to which the
   ends translated by the heights converge off the translates of finite sets `Z' i ⊆ ℝ × [0, 1)`,
-  whose points carry positive masses `μ i`;
+  whose points carry positive masses `μ i`, in the same sense for the translated ends and `w i`;
 * the loops of `v` converge along the end to `γ 0`;
 * the energies of `v` and of the levels and all the masses add up to at most the lower limit of
   the energies of `u_(φ n)`: every smaller number is eventually less than these energies. -/
@@ -261,13 +251,20 @@ theorem exists_strictMono_levels_and_limit_of_forall_exp_le (hω : ω.IsNondegen
         Integrable (ω.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v) ∧
         (∀ z ∈ Z, 0 < m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+            ω.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε, ω.floerEnergyDensity
+            (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v y))) ∧
         (∀ i, Tendsto (σ i) atTop atTop) ∧
         (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
         γ (Fin.last k) = x₁ ∧
         (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
         TendstoUniformly (fun s t ↦ e (v (realChart positive.cylindricalEndLift (s, t))))
           (e ∘ γ 0) atTop ∧
-        (∀ i, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w i) ∧ (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
+        (∀ i, (Z' i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
+          ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w i) ∧ (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
           TendstoLocallyUniformlyOn
             (fun n ↦ e ∘ fun z ↦ u (φ n) (realChart positive.cylindricalEndLift (z + (σ i n, 0))))
             (e ∘ w i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z' i} ∧
@@ -276,6 +273,11 @@ theorem exists_strictMono_levels_and_limit_of_forall_exp_le (hω : ω.IsNondegen
           IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (w i))
             (univ ×ˢ Ico 0 1) ∧
           (∀ z ∈ Z' i, 0 < μ i z) ∧
+          (∀ z ∈ Z' i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+              ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2)
+                (fun w ↦ u (φ n) (realChart positive.cylindricalEndLift (w + (σ i n, 0)))) y) atTop
+            (𝓝 (μ i z + ∫ y in ball z ε,
+              ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (w i) y))) ∧
           TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
           TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop) ∧
         ∀ a < (∫ z, ω.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
@@ -285,7 +287,7 @@ theorem exists_strictMono_levels_and_limit_of_forall_exp_le (hω : ω.IsNondegen
           ∀ᶠ n in atTop, a < ∫ z, ω.floerEnergyDensity
             (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) z := by
-  obtain ⟨hJ', hJt', hJp⟩ := hω.contDiffOn_and_tames_and_periodic_end hJ hJt hJe
+  obtain ⟨hJ', hJt', hJp⟩ := hω.contDiffOn_and_tames_and_periodic_endStructure hJ hJt hJe
   -- The chain of levels, for windows of energy below the small-energy threshold.
   obtain ⟨δ₁, hδ₁, hcpt⟩ := hω.exists_isCompact_forall_exists_nhds_eventually_le hT hKH hH
     (hHs.of_le (by norm_num)) (fun α ↦ (hJ' α).of_le (by norm_num)) hJt' hJp hJe he he_inj hde hnd
@@ -325,15 +327,15 @@ theorem exists_strictMono_levels_and_limit_of_forall_exp_le (hω : ω.IsNondegen
     ((eventually_ge_atTop N).mono fun s hs ↦ hept _ (hN (s, 0) hs)) hy (hyv.tendsto_at 0)
   choose hZ' _ hw₃ hwper hwconv hwfl hwint hκμ hwball _ _ hbot _ htop _ using hw
   have hψ' := hψ.tendsto_atTop
+  have hμ i z hz := (hwball i z hz).mono fun _ h ↦ h.comp hψ'
   refine ⟨φ ∘ ψ, hφm.comp hψ, Z, v, m, k, fun i n ↦ σ i (ψ n), γ, Z', w, μ, hv, hconv, hvfl, hvint,
-    hm, fun i ↦ (hσ i).comp hψ', fun i j hij ↦ (hσd i j hij).comp hψ', hγk, hγ, hγ₀ ▸ hyv,
-    fun i ↦ ⟨hw₃ i, hwper i, (hwconv i).comp_tendsto hψ', hwfl i, hwint i,
-      fun z hz ↦ hκ.trans_le (hκμ i z hz), hbot i, htop i⟩, fun a ha ↦ ?_⟩
+    hm, hball, fun i ↦ (hσ i).comp hψ', fun i j hij ↦ (hσd i j hij).comp hψ', hγk, hγ, hγ₀ ▸ hyv,
+    fun i ↦ ⟨hZ' i, hw₃ i, hwper i, (hwconv i).comp_tendsto hψ', hwfl i, hwint i,
+      fun z hz ↦ hκ.trans_le (hκμ i z hz), hμ i, hbot i, htop i⟩, fun a ha ↦ ?_⟩
   exact hω.eventually_lt_integral_floerEnergyDensity_of_levels hT hKH hH (hHs.of_le (by norm_num))
     (fun α ↦ (hJ α).of_le (by norm_num)) (fun v α ↦ (hX v α).of_le (by norm_num)) hJt hJe he he_inj
     (fun n ↦ hu _) (fun n ↦ hfl _) (fun n ↦ hint _) hept hvint (fun z hz ↦ (hball z hz).frequently)
     (fun i ↦ (hσ i).comp hψ') (fun i j hij ↦ (hσd i j hij).comp hψ') hZ' hwper
-    (fun i y hy ↦ ((hwconv i).tendsto_at hy).comp hψ') hwint
-    (fun i z hz ↦ ((hwball i z hz).mono fun _ h ↦ h.comp hψ').frequently) ha
+    (fun i y hy ↦ ((hwconv i).tendsto_at hy).comp hψ') hwint (fun i z h ↦ (hμ i z h).frequently) ha
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

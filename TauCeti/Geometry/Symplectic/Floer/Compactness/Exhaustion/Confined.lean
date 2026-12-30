@@ -8,12 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Exhaustion.Closed
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
 import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.MeasureTheory.Integral.EnergyConcentration
+import TauCeti.MeasureTheory.Integral.EnergyConcentration.Finite
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -45,28 +44,6 @@ open scoped Manifold
 
 namespace TauCeti
 
-/-- **Concentration points off which the densities are bounded are finitely many.** Let energy of
-the functions `f n` over `Ω` concentrate at every point of `Z ⊆ Ω`, and let the `f n` be eventually
-bounded above near every point of `Ω` off `D`. If `Z` has finitely many points in `D`, then it is a
-finite subset of `D`, and at least one amount `δ > 0` concentrates at each of its points. -/
-private theorem exists_finset_coe_eq_and_exists_pos_of_concentration {f : ℕ → ℝ × ℝ → ℝ}
-    {Ω D Z : Set (ℝ × ℝ)} (hZΩ : Z ⊆ Ω) (hZD : (Z ∩ D).Finite)
-    (hconc : ∀ z ∈ Z, ∃ δ > 0, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, f n y)
-    (hbd : ∀ z ∈ Ω \ D, ∃ N ∈ 𝓝 z, ∃ A, ∀ᶠ n in atTop, ∀ y ∈ N, f n y ≤ A) :
-    ∃ Z' : Finset (ℝ × ℝ), ↑Z' = Z ∧ Z ⊆ D ∧
-      ∃ δ > 0, ∀ z ∈ Z', ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, f n y := by
-  have hsub : Z ⊆ D := fun z hz ↦ by_contra fun hzD ↦
-    have ⟨δ, hδ, h⟩ := hconc z hz
-    have ⟨N, hN, A, hA⟩ := hbd z ⟨hZΩ hz, hzD⟩
-    not_forall_eventually_le_setIntegral_ball_of_eventually_eqOn hδ
-      (by rw [Measure.volume_eq_prod]; exact measure_singleton z)
-      ⟨1, one_pos, measure_ball_lt_top.ne⟩ hN (.of_forall fun _ ↦ eqOn_refl _ _) hA h
-  obtain ⟨Z, rfl⟩ := (inter_eq_left.2 hsub ▸ hZD).exists_finset_coe
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_of_forall_exists_pos fun z : Z ↦
-    have ⟨δ, hδ, h⟩ := hconc z z.property
-    ⟨δ, hδ, fun η _ hη ε hε ↦ (h ε hε).mono fun _ ↦ hη.le.trans⟩
-  exact ⟨Z, rfl, hsub, δ / 2, half_pos hδ, fun z hz ↦ h _ (half_pos hδ) (half_lt_self hδ) ⟨z, hz⟩⟩
-
 namespace SmoothTwoForm.IsNondegenerate
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -78,11 +55,10 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 /-- **Floer solutions whose bubbling is confined to a compact set converge off finitely many points
 to a solution on the whole domain.** Let `ω` be a nondegenerate two-form on a closed manifold `M`,
 and let `J(z, x)` and the Hamiltonian vector fields of `K_s` and `K_t` be `C³` in the charts of `M`
-over an open set `Ω` of the plane, with `J(z, x)` tamed by `ω`, uniformly over compact parts of `Ω`
-with respect to an injective `C¹` map `e : M → F`, and with the vector fields bounded there. Let
-`uₖ` be smooth solutions on `Ω` of the Floer equation, of integrable energy density and energy at
-most `E₀`. Suppose that every point of `Ω` off a compact set `D` has a neighbourhood on which the
-energy densities are eventually bounded.
+over an open set `Ω` of the plane, with `J(z, x)` tamed by `ω` for `z ∈ Ω`. Let `e : M → F` be an
+injective `C¹` map. Let `uₖ` be smooth solutions on `Ω` of the Floer equation, of integrable energy
+density and energy at most `E₀`. Suppose that every point of `Ω` off a compact set `D ⊆ Ω` has a
+neighbourhood on which the energy densities are eventually bounded.
 
 Then along a subsequence `φ` the solutions converge off a finite set `Z ⊆ D ∩ Ω`, locally uniformly
 after applying `e` and pointwise in `M`, to a map `v` which is a `C³` solution of finite energy on
@@ -139,7 +115,9 @@ theorem exists_subseq_contMDiffOn_limit_of_isCompact (hω : ω.IsNondegenerate)
       hu hfl hint hE
   -- No energy concentrates off `D`, so there are finitely many bubbling points, all in `D`.
   obtain ⟨Z, rfl, hZD, δ, hδ, hconc⟩ := exists_finset_coe_eq_and_exists_pos_of_concentration hZΩ
-    (hZC D hD hDΩ) hconc fun z hz ↦ have ⟨N, hN, A, hA⟩ := hbd z hz
+    (hZC D hD hDΩ) (fun z _ ↦ by rw [Measure.volume_eq_prod]; exact measure_singleton z)
+    (fun _ _ ↦ ⟨1, one_pos, measure_ball_lt_top.ne⟩) hconc fun z hz ↦
+      have ⟨N, hN, A, hA⟩ := hbd z hz
       ⟨N, hN, A, hφ.tendsto_atTop.eventually hA⟩
   obtain ⟨ψ, m, hψ, hvint, -, hδm, hm, hmE⟩ :=
     hω.exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_and_setIntegral_add_sum_le

@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.Prod
-public import TauCeti.Geometry.Symplectic.Floer.Plane.End.ContractibleOrbit
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.SignedOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Index
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Chain
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature.Cylindrical
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.BrokenLimit
 import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Monotone
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Sequential
@@ -47,8 +47,9 @@ holomorphic spheres of the `J(z, ·)`.
 constants for the limit plane and for the trajectories add up to that for the sequence. The
 curvature integrals converge, since the bubbling points form a null set. So the indices of the
 pieces of the limit add up to at most the index `d` of the sequence, and the difference is `2 / τ`
-times the energy of the spheres. The sum has the parity of `d`, and it is nonnegative. So it is `d`
-if `d ≤ 1`, and there are no spheres. The corresponding results for pairs of pants are in
+times the energy lost in the limit, which is at least the sum of the masses of the bubbling points.
+The sum has the parity of `d`, and it is nonnegative. So it is `d` if `d ≤ 1`, and there are no
+bubbling points. The corresponding results for pairs of pants are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Monotone.SmallIndex`.
 
 ## Main results
@@ -132,7 +133,8 @@ variable {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField
   {w : Fin m → ℝ × ℝ → M}
   (hw : ∀ i, IsFloerTrajectory σ (fun t x ↦ p.endSign * H (p.endSign * t) x)
     (fun t ↦ Jₑ (p.endSign * t)) (γ i.castSucc).val (γ i.succ).val (w i))
-  (hγ₀ : γ 0 = pssPlaneEndOrbit σ H p y) (hγ₁ : γ (Fin.last m) = pssPlaneEndOrbit σ H p x)
+  (hγ₀ : γ 0 = signedOrbit σ H p.endSign_mul_endSign y)
+  (hγ₁ : γ (Fin.last m) = signedOrbit σ H p.endSign_mul_endSign x)
   (k : ∀ j, OrbitCapClass a c (γ j))
 
 include hH hnd hγ₀ hγ₁
@@ -152,21 +154,17 @@ private theorem integral_floerEnergyDensity_add_sum_level :
         p.endSign * augmentedAction τ hσ ha hc hHs x -
         ∫ z, σ.hamiltonianCurvature (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (v z) := by
-  have hJ' (s t : ℝ) (y : M) (hs : T₀ ≤ s) :
-      J (realChart positive.cylindricalEndLift (s, t)) y = Jₑ (p.endSign * t) y :=
-    congrFun (p.apply_realChart_positive_cylindricalEndLift_eq (fun ζ hζ ↦ funext (hJe ζ hζ))
-      (ζ := (s, t)) hs) y
+  obtain ⟨-, hJₑs, hJₑt, hJₑp⟩ := hσ.isNondegenerate
+    |>.apply_eq_and_contDiffOn_and_tames_and_periodic_endStructure hJ hJt hJe
   have hnd' (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1) :=
     hnd _ (contractiblePeriodicSolutions_subset y.property)
   open IsFloerTrajectory in
   rw [hv.integral_floerEnergyDensity_eq_div_two_mul_index_add hσ ha hc hmon hK hKH hH hHs hJ hJt
       hJe, sum_setIntegral_floerEnergyDensity_eq_mul_sum_index_add_augmentedAction_sub
     hσ ha hc (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH)
-    (fun α ↦ contDiffOn_almostComplexInChartAt_end (hJ α) hJ')
-    (periodic_endStructure_of_eq fun ζ hζ ↦ funext (hJ' ζ.1 ζ.2 · hζ))
-    (fun t x ↦ hJ' T₀ t x le_rfl ▸ hJt _ x) hmon hw k, hγ₀, hγ₁,
-    augmentedAction_pssPlaneEndOrbit hσ hH hHs _ (hnd' y) ha hc hmon,
-    augmentedAction_pssPlaneEndOrbit hσ hH hHs _ (hnd' x) ha hc hmon, Int.cast_add]
+    hJₑs hJₑp hJₑt hmon hw k, hγ₀, hγ₁,
+    augmentedAction_signedOrbit _ hσ hH hHs (hnd' y) ha hc hmon,
+    augmentedAction_signedOrbit _ hσ hH hHs (hnd' x) ha hc hmon, Int.cast_add]
   ring
 
 /-- The sum of the indices of a Floer plane with a chain of levels up to the orbit `x` has the
@@ -178,12 +176,13 @@ private theorem even_index_add_sum_index_sub {u : ℝ × ℝ → M} (hu : IsFloe
   have key {γ' : contractiblePeriodicSolutions
         (fun t ↦ σ.hamiltonianVectorField fun x ↦ p.endSign * H (p.endSign * t) x) 1}
       {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-      (h : γ' = pssPlaneEndOrbit σ H p y) (k : OrbitCapClass a c γ') (κ : OrbitCapClass a c y) :
+      (h : γ' = signedOrbit σ H p.endSign_mul_endSign y) (k : OrbitCapClass a c γ')
+      (κ : OrbitCapClass a c y) :
       Even (CappedOrbit.hamiltonianGrading hσ hc
         (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) ⟨γ', k⟩ -
           CappedOrbit.hamiltonianGrading hσ hc hHs ⟨y, κ⟩) := by
     subst h
-    exact even_hamiltonianGrading_pssPlaneEndOrbit_sub hσ hH hHs _
+    exact even_hamiltonianGrading_signedOrbit_sub _ hσ hH hHs
       (hnd _ (contractiblePeriodicSolutions_subset y.property)) hc k κ
   let κ₀ := hv.capClass a c
   let κ₁ := hu.capClass a c
@@ -223,7 +222,8 @@ theorem exists_subseq_isFloerPlane_index_add_sum_index_le {d : ℤ} {u : ℕ →
         (w : Fin m → ℝ × ℝ → M)
         (hw : ∀ i, IsFloerTrajectory σ (fun t x ↦ p.endSign * H (p.endSign * t) x)
           (fun t ↦ Jₑ (p.endSign * t)) (γ i.castSucc).val (γ i.succ).val (w i)),
-        γ 0 = pssPlaneEndOrbit σ H p y ∧ γ (Fin.last m) = pssPlaneEndOrbit σ H p x ∧
+        γ 0 = signedOrbit σ H p.endSign_mul_endSign y ∧
+        γ (Fin.last m) = signedOrbit σ H p.endSign_mul_endSign x ∧
         (∀ i, Tendsto (s i) atTop atTop) ∧
         (∀ i j, i < j → Tendsto (fun n ↦ s j n - s i n) atTop atTop) ∧
         ∀ k : ∀ j, OrbitCapClass a c (γ j),
@@ -311,7 +311,8 @@ theorem exists_subseq_tendsto_isFloerPlane_of_index_le_one {d : ℤ} (hd : d ≤
         (w : Fin m → ℝ × ℝ → M)
         (hw : ∀ i, IsFloerTrajectory σ (fun t x ↦ p.endSign * H (p.endSign * t) x)
           (fun t ↦ Jₑ (p.endSign * t)) (γ i.castSucc).val (γ i.succ).val (w i)),
-        γ 0 = pssPlaneEndOrbit σ H p y ∧ γ (Fin.last m) = pssPlaneEndOrbit σ H p x ∧
+        γ 0 = signedOrbit σ H p.endSign_mul_endSign y ∧
+        γ (Fin.last m) = signedOrbit σ H p.endSign_mul_endSign x ∧
         (∀ i, Tendsto (s i) atTop atTop) ∧
         (∀ i j, i < j → Tendsto (fun n ↦ s j n - s i n) atTop atTop) ∧
         (∀ z, Tendsto (fun r : ℕ × (ℝ × ℝ) ↦ u (φ r.1) r.2) (atTop ×ˢ 𝓝 z) (𝓝 (v z))) ∧
@@ -362,7 +363,7 @@ theorem exists_subseq_tendsto_isFloerPlane_of_index_eq_zero {u : ℕ → ℝ × 
   have h₁ := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hnn i
   have h := hsum k
   -- All trajectories have index `0`, so they do not change the orbit.
-  obtain rfl : y = x := (pssPlaneEndOrbit σ H p).injective <| by
+  obtain rfl : y = x := (signedOrbit σ H p.endSign_mul_endSign).injective <| by
     have hi := (Finset.sum_eq_zero_iff_of_nonneg (s := Finset.univ) fun i _ ↦ hnn i).1 (by lia)
     rw [← hγ₀, ← hγ₁]
     exact Fin.induction rfl (fun i h ↦ h.trans (hind_eq (hw i) _ _ (hi i (Finset.mem_univ i))))
@@ -413,8 +414,8 @@ theorem exists_subseq_tendsto_isFloerPlane_of_index_eq_one {u : ℕ → ℝ × �
         ((y = x ∧ hv.index a hσ hc hHs = 1) ∨ hv.index a hσ hc hHs = 0 ∧
           ∃ (s : ℕ → ℝ) (w : ℝ × ℝ → M)
             (hw : IsFloerTrajectory σ (fun t x ↦ p.endSign * H (p.endSign * t) x)
-              (fun t ↦ Jₑ (p.endSign * t)) (pssPlaneEndOrbit σ H p y).val
-              (pssPlaneEndOrbit σ H p x).val w),
+              (fun t ↦ Jₑ (p.endSign * t)) (signedOrbit σ H p.endSign_mul_endSign y).val
+              (signedOrbit σ H p.endSign_mul_endSign x).val w),
             (∀ κ₀ κ₁, hw.index (a := a) hσ hc
               (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) κ₀ κ₁ = 1) ∧
             Tendsto s atTop atTop ∧
@@ -429,7 +430,7 @@ theorem exists_subseq_tendsto_isFloerPlane_of_index_eq_one {u : ℕ → ℝ × �
   have hν₀ {i : Fin m} := hind_eq (hw i) (k i.castSucc) (k i.succ)
   obtain ⟨hv₁, h⟩ | ⟨hv₀, i, hi₁, hother⟩ := Fintype.eq_one_or_exists_eq_one_of_add_sum_eq_one
     (hplane hv) (fun i ↦ hind (hw i) (k i.castSucc) (k i.succ)) (hsum k)
-  · refine .inl ⟨(pssPlaneEndOrbit σ H p).injective ?_, hv₁⟩
+  · refine .inl ⟨(signedOrbit σ H p.endSign_mul_endSign).injective ?_, hv₁⟩
     rw [← hγ₀, ← hγ₁]
     exact Fin.induction rfl (fun i hi ↦ hi.trans (hν₀ (h i))) (Fin.last m)
   obtain ⟨hs₀, hs₁⟩ := Fin.apply_castSucc_eq_apply_zero_and_apply_succ_eq_apply_last
