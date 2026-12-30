@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.HeisenbergModel.Fock.BlockDiagonal
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CompactPart
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor.ParametricIntegral
@@ -393,11 +394,6 @@ theorem isStrictlyAccretive_inv_compactPart_mul_coe (g : unitaryGroup ε) :
     ((compactPart ε ((g : GL ι ℂ) : Matrix ι ι ℂ))⁻¹ * (g : GL ι ℂ)).IsStrictlyAccretive :=
   isStrictlyAccretive_inv_compactPart_mul ε (by
     simpa [signMatrix_eq_diagonal, star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 g.property)
-
-private theorem conjTranspose_mem_blockDiagonalSubalgebra {b : Matrix ι ι ℂ}
-    (hb : b ∈ blockDiagonalSubalgebra ε) : bᴴ ∈ blockDiagonalSubalgebra ε := by
-  simp only [mem_blockDiagonalSubalgebra_iff_apply_eq_zero] at hb ⊢
-  exact fun i j hij ↦ by simp [hb j i hij.symm]
 
 /-- The diagonal character of a right factor pulls out of an arbitrary splitting integral. -/
 private theorem splittingIntegral_conjTranspose_mul (hl : l.Injective)
