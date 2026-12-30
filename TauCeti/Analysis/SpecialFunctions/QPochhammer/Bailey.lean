@@ -34,9 +34,6 @@ section NormedCommRing
 variable {R : Type*} [NormedCommRing R] [NormOneClass R] [NormMulClass R]
   {a q t : R} {α β : ℕ → R} {ρ₁ ρ₂ : Rˣ}
 
-local notation "P" z:max => (∏' k : ℕ, (1 - (z) * q ^ k))
-
-local notation "D" => (P (a * q * Units.val (ρ₁⁻¹)) * P (a * q * Units.val (ρ₂⁻¹)))
 local notation "T" => (baileyStepRatio a q ρ₁ ρ₂)
 local notation "W" n:max =>
   (qPochhammer (ρ₁ : R) q n * qPochhammer (ρ₂ : R) q n * T ^ n)
@@ -54,7 +51,8 @@ private theorem bddAbove_norm_inv_units {z : R} (hq : ‖q‖ < 1) {u : ℕ → 
 
 /-- For a Bailey pair with `‖q‖ < 1` and `‖t‖ < 1`, absolute summability of
 `α n * t ^ n` implies absolute summability of `β n * t ^ n`. -/
-theorem summable_norm_baileyPair_mul_pow (u : BaileyUnits a q) (h : (α, β) ∈ baileyPair u)
+theorem summable_norm_baileyPair_snd_mul_pow
+    (u : BaileyUnits a q) (h : (α, β) ∈ baileyPair u)
     (hq : ‖q‖ < 1) (ht : ‖t‖ < 1) (hα : Summable fun n ↦ ‖α n * t ^ n‖) :
     Summable fun n ↦ ‖β n * t ^ n‖ := by
   obtain ⟨B, hB⟩ := bddAbove_norm_inv_units hq u.coe_base
@@ -77,13 +75,11 @@ theorem summable_norm_baileyPair_mul_pow (u : BaileyUnits a q) (h : (α, β) ∈
     _ = ‖α r‖ * ‖t ^ r‖ * ‖t ^ (n - r)‖ * (_ * _)))
     (mul_le_mul_of_nonneg_left hbc (by positivity))
 
-private theorem BaileyStepUnits.denom_factors_ne_zero (v : BaileyStepUnits a q ρ₁ ρ₂) (n : ℕ) :
-    qPochhammer (a * q * ↑(ρ₁⁻¹)) q n ≠ 0 ∧ qPochhammer (a * q * ↑(ρ₂⁻¹)) q n ≠ 0 := by
+/-- The product of the two infinite step denominators is nonzero for `‖q‖ < 1`. -/
+theorem BaileyStepUnits.denom_ne_zero (v : BaileyStepUnits a q ρ₁ ρ₂) (hq : ‖q‖ < 1) :
+    (∏' k : ℕ, (1 - a * q * ↑(ρ₁⁻¹) * q ^ k)) *
+      (∏' k : ℕ, (1 - a * q * ↑(ρ₂⁻¹) * q ^ k)) ≠ 0 := by
   have : Nontrivial R := NormOneClass.nontrivial
-  simpa only [v.coe_denom, mul_ne_zero_iff] using (v.denom n).ne_zero
-
-private theorem BaileyStepUnits.denom_ne_zero (v : BaileyStepUnits a q ρ₁ ρ₂)
-    (hq : ‖q‖ < 1) : D ≠ 0 := by
   have h := v.denom_factors_ne_zero
   exact mul_ne_zero ((tprod_one_sub_mul_pow_ne_zero_iff hq _).2 fun n ↦ (h n).1)
     ((tprod_one_sub_mul_pow_ne_zero_iff hq _).2 fun n ↦ (h n).2)
@@ -103,6 +99,7 @@ absolute summability of the transformed alpha sequence. -/
 theorem summable_norm_baileyStepAlpha (v : BaileyStepUnits a q ρ₁ ρ₂) (hq : ‖q‖ < 1)
     (hα : Summable fun n ↦ ‖α n * T ^ n‖) :
     Summable fun n ↦ ‖baileyStepAlpha v α n‖ := by
+  have : Nontrivial R := NormOneClass.nontrivial
   have h := v.denom_factors_ne_zero
   have hd := ((tendsto_norm_qPochhammer_atTop hq (a * q * ↑(ρ₁⁻¹))).mul
     (tendsto_norm_qPochhammer_atTop hq (a * q * ↑(ρ₂⁻¹)))).inv₀
@@ -118,11 +115,12 @@ theorem summable_norm_baileyStepAlpha (v : BaileyStepUnits a q ρ₁ ρ₂) (hq 
 /-- For `‖q‖ < 1` and step ratio `‖T‖ < 1`, absolute summability of `α n * T ^ n` implies
 absolute convergence of the weighted beta series. Only the original pair needs unit
 denominators for this bound. -/
-theorem summable_norm_baileyPair_mul_baileyStepWeight (u : BaileyUnits a q)
+theorem summable_norm_baileyPair_snd_mul_qPochhammer_mul_qPochhammer_mul_pow
+    (u : BaileyUnits a q)
     (h : (α, β) ∈ baileyPair u) (hq : ‖q‖ < 1) (ht : ‖T‖ < 1)
     (hα : Summable fun n ↦ ‖α n * T ^ n‖) :
     Summable fun n ↦ ‖β n * W n‖ :=
-  summable_norm_bailey_weight hq (summable_norm_baileyPair_mul_pow u h hq ht hα)
+  summable_norm_bailey_weight hq (summable_norm_baileyPair_snd_mul_pow u h hq ht hα)
 
 end NormedCommRing
 
@@ -152,9 +150,8 @@ private theorem tendsto_bailey_sum (u : BaileyUnits a q) (hq : ‖q‖ < 1)
     have hb := (tendsto_inv_qPochhammer_units hq u.coe_base).comp (tendsto_sub_atTop_nat j)
     refine ((tendsto_const_nhds.mul hb).mul (hy.comp (hi j))).congr' ?_
     filter_upwards [eventually_ge_atTop j] with n hn
-    rw [Set.indicator_of_mem (show j ∈ (↑(range (n + 1)) : Set ℕ) from
-      mem_range_succ_iff.mpr hn)]
-    rfl
+    rw [Set.indicator_of_mem (Finset.mem_coe.2 (mem_range_succ_iff.2 hn))]
+    simp only [Function.comp_apply]
   · have hb : 0 ≤ B := (norm_nonneg _).trans (hB ⟨0, rfl⟩)
     refine Eventually.of_forall fun n j ↦ (norm_indicator_le_norm_self _ _).trans ?_
     rw [norm_mul, norm_mul]
@@ -201,12 +198,14 @@ private theorem tendsto_baileyStepBeta (u : BaileyUnits a q) (v : BaileyStepUnit
 with unit denominator products, suppose `‖q‖ < 1`, the step ratio satisfies `‖T‖ < 1`,
 and `α n * T ^ n` is absolutely summable. The weighted beta series then sums to the
 product quotient times the transformed alpha series. For absolute convergence see
-`summable_norm_baileyPair_mul_baileyStepWeight` and `summable_norm_baileyStepAlpha`. -/
-theorem hasSum_baileyPair_mul_baileyStepWeight (u : BaileyUnits a q)
+`summable_norm_baileyPair_snd_mul_qPochhammer_mul_qPochhammer_mul_pow` and
+`summable_norm_baileyStepAlpha`. -/
+theorem hasSum_baileyPair_snd_mul_qPochhammer_mul_qPochhammer_mul_pow
+    (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (h : (α, β) ∈ baileyPair u)
     (hq : ‖q‖ < 1) (ht : ‖T‖ < 1) (hα : Summable fun n ↦ ‖α n * T ^ n‖) :
     HasSum (fun n ↦ β n * W n) (D / (P (a * q) * P T) * ∑' n, baileyStepAlpha v α n) := by
-  have hβ := summable_norm_baileyPair_mul_baileyStepWeight u h hq ht hα
+  have hβ := summable_norm_baileyPair_snd_mul_qPochhammer_mul_qPochhammer_mul_pow u h hq ht hα
   have he := tendsto_nhds_unique (tendsto_baileyStepBeta u v hq hβ)
     (tendsto_baileyPair_snd u (mem_baileyPair_baileyStepAlpha_baileyStepBeta u v h)
       hq (summable_norm_baileyStepAlpha v hq hα))

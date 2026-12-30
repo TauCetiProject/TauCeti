@@ -20,6 +20,7 @@ import Mathlib.RingTheory.RootsOfUnity.Lemmas
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
@@ -322,19 +323,14 @@ theorem tprod_one_sub_pow_mul_inv_eq {q : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q �
   rw [tprod_eq_zero_mul' (f := fun n ↦ 1 - q ^ n * w⁻¹) (multipliable_one_sub_pow_mul hq w⁻¹)]
   simp
 
-private theorem summable_norm_neg_mul_pow {S : Type*} [NormedRing S]
-    {q : S} (hq : ‖q‖ < 1) (z : S) :
-    Summable fun n : ℕ ↦ ‖-(z * q ^ n)‖ := by
-  simp only [norm_neg]
-  exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_mul_le _ _)
-    ((summable_norm_geometric_of_norm_lt_one hq).mul_left ‖z‖)
-
 variable {R : Type*} [NormedCommRing R] [NormOneClass R]
 
 /-- For `‖q‖ < 1`, nonvanishing prefixes give a nonzero product of factor norms. -/
 theorem tprod_norm_one_sub_mul_pow_ne_zero {q z : R} (hq : ‖q‖ < 1)
     (h : ∀ n, qPochhammer z q n ≠ 0) : ∏' n : ℕ, ‖1 - z * q ^ n‖ ≠ 0 := by
-  have hf := summable_norm_neg_mul_pow hq z
+  have hf : Summable fun n : ℕ ↦ ‖-(z * q ^ n)‖ := by
+    simpa only [norm_neg] using
+      summable_norm_mul_pow_of_norm_le (b := fun _ ↦ z) (fun _ ↦ le_rfl) hq
   simp_rw [sub_eq_add_neg]
   refine tprod_norm_one_add_ne_zero_of_summable hf fun n ↦ ?_
   rw [← sub_eq_add_neg]
@@ -345,8 +341,7 @@ are nonzero. In an incomplete ring a nonmultipliable family has product one by c
 theorem tprod_one_sub_mul_pow_ne_zero_iff [NormMulClass R] {q : R} (hq : ‖q‖ < 1) (z : R) :
     (∏' n : ℕ, (1 - z * q ^ n)) ≠ 0 ↔ ∀ n, qPochhammer z q n ≠ 0 := by
   have : Nontrivial R := NormOneClass.nontrivial
-  have hf : Summable fun n : ℕ ↦ ‖z * q ^ n‖ := by
-    simpa only [norm_neg] using summable_norm_neg_mul_pow hq z
+  have hf := summable_norm_mul_pow_of_norm_le (b := fun _ ↦ z) (fun _ ↦ le_rfl) hq
   rw [Ne, tprod_one_sub_eq_zero_iff hf]
   constructor
   · intro h n hn
@@ -765,7 +760,8 @@ theorem qPochhammer_ne_zero_of_norm_lt_one {x q : 𝕜} (hx : ‖x‖ < 1) (hq :
 converges. -/
 theorem multipliable_one_sub_mul_pow [CompleteSpace R] {q : R} (hq : ‖q‖ < 1) (z : R) :
     Multipliable fun n : ℕ ↦ 1 - z * q ^ n :=
-  multipliable_one_sub_of_summable (by simpa only [norm_neg] using summable_norm_neg_mul_pow hq z)
+  multipliable_one_sub_of_summable
+    (summable_norm_mul_pow_of_norm_le (b := fun _ ↦ z) (fun _ ↦ le_rfl) hq)
 
 /-- For `‖q‖ < 1` the finite q-Pochhammer products `(z; q)_N` tend to `(z; q)_∞` as `N → ∞`. -/
 theorem tendsto_qPochhammer_atTop [CompleteSpace R] {q : R} (hq : ‖q‖ < 1) (z : R) :
@@ -786,9 +782,11 @@ theorem tprod_one_sub_mul_pow_eq_qPochhammer_mul {q : 𝕜} (hq : ‖q‖ < 1) (
 /-- For `‖q‖ < 1`, the norms of the finite products converge even in an incomplete field. -/
 theorem tendsto_norm_qPochhammer_atTop [NormMulClass R] {q : R} (hq : ‖q‖ < 1) (z : R) :
     Tendsto (fun n ↦ ‖qPochhammer z q n‖) atTop (𝓝 (∏' n : ℕ, ‖1 - z * q ^ n‖)) := by
+  have hf : Summable fun n : ℕ ↦ ‖-(z * q ^ n)‖ := by
+    simpa only [norm_neg] using
+      summable_norm_mul_pow_of_norm_le (b := fun _ ↦ z) (fun _ ↦ le_rfl) hq
   simpa only [qPochhammer_def, norm_prod, sub_eq_add_neg] using
-    (multipliable_norm_one_add_of_summable_norm
-      (summable_norm_neg_mul_pow hq z)).tendsto_prod_tprod_nat
+    (multipliable_norm_one_add_of_summable_norm hf).tendsto_prod_tprod_nat
 
 /-- For `‖q‖ < 1`, reciprocal finite q-products converge to the reciprocal infinite product.
 If a factor vanishes, both the product and all sufficiently late prefixes are zero. -/
