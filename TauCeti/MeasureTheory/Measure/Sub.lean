@@ -41,6 +41,7 @@ variable {X : Type*} [MeasurableSpace X]
 
 /-- **Cancellation.** Subtracting a σ-finite measure `ν` from `μ + ν` gives back `μ`. This fails
 for general `ν`: for a point mass `μ = δ_a` and `ν = ∞ • δ_a` the difference is `0`. -/
+@[simp]
 theorem add_sub_cancel_of_sigmaFinite (μ ν : Measure X) [SigmaFinite ν] : μ + ν - ν = μ := by
   rw [ext_iff_of_iUnion_eq_univ (iUnion_spanningSets ν)]
   intro n

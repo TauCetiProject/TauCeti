@@ -12,18 +12,16 @@ import TauCeti.MeasureTheory.Measure.PointMeasure.Factorial
 /-!
 # Pair sums over distinct points of a point measure
 
-The pair sum `TauCeti.pairSum`, the sum of `f(x, y)` over the ordered pairs of distinct
-occurrences of a measure, specialised to point measures: it is the integral against the second
-factorial power, on rectangles it is given by the counts of the two sets and of their
-intersection, and on a σ-compact R₁ space it is a measurable function of the point measure.
+We specialise `MeasureTheory.Measure.pairSum` to point measures on standard Borel spaces.
 
 ## Main results
 
-* `TauCeti.PointMeasure.pairSum_eq_lintegral_factorialMeasure`: the pair sum is the integral
-  against the second factorial power.
-* `TauCeti.PointMeasure.pairSum_indicator_mul`: the rectangle formula.
-* `TauCeti.PointMeasure.measurable_pairSum`: the pair sum of a measurable `f` is a measurable
-  function of the point measure.
+* `TauCeti.PointMeasure.pairSum_eq_lintegral_factorialMeasure`: for a σ-finite point measure,
+  the pair sum is the integral against the second factorial power.
+* `TauCeti.PointMeasure.pairSum_indicator_mul`: the rectangle formula for measurable sets
+  whose intersection has finite mass.
+* `TauCeti.PointMeasure.measurable_pairSum`: on a σ-compact R₁ space with measurable open sets,
+  a jointly measurable integrand gives a measurable function of the point measure.
 
 ## References
 
@@ -33,7 +31,7 @@ intersection, and on a σ-compact R₁ space it is a measurable function of the 
 
 public section
 
-open MeasureTheory Set Function
+open MeasureTheory MeasureTheory.Measure Set Function
 open scoped ENNReal
 
 namespace TauCeti.PointMeasure

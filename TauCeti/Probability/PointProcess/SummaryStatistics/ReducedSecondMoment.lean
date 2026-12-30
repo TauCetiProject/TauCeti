@@ -17,8 +17,9 @@ Let `N` be a point process on an additive group `G` with a reference measure `μ
 distinct points of `N` is weighted by `1/(ρ(x) ρ(y))`, read as `0` where `ρ(x) ρ(y) = 0`
 (`TauCeti.pairWeight`). For windows `A` and offset sets `B`,
 `𝒦_A(B) = μ(A)⁻¹ 𝔼 ∑^{≠}_{x, y ∈ N} 1[x ∈ A, y - x ∈ B] / (ρ(x) ρ(y))`
-(`TauCeti.reducedSecondMoment`). The process is *second-order intensity-reweighted stationary*
-(`TauCeti.IsReweightedStationary`) when `𝒦_A` is one σ-finite measure `𝒦`, the same for every
+(`MeasureTheory.Measure.reducedSecondMoment`). The process is
+*second-order intensity-reweighted stationary*
+(`MeasureTheory.Measure.IsReweightedStationary`) when `𝒦_A` is one σ-finite measure `𝒦` for every
 measurable `A` with `0 < μ(A) < ∞`.
 
 For such a measure `𝒦`, the mean reweighted pair sum of a function of the first point and the
@@ -32,8 +33,8 @@ window of positive finite measure, or the whole group when `μ` is σ-finite and
 ## Main definitions
 
 * `TauCeti.pairWeight ρ x y`: the weight `1/(ρ(x) ρ(y))`, with `a/0 = 0`.
-* `TauCeti.reducedSecondMoment P N μ ρ A B`: the functional `𝒦_A(B)`.
-* `TauCeti.IsReweightedStationary P N μ ρ`: `𝒦_A` is one σ-finite measure for every window `A`
+* `MeasureTheory.Measure.reducedSecondMoment P N μ ρ A B`: the functional `𝒦_A(B)`.
+* `MeasureTheory.Measure.IsReweightedStationary P N μ ρ`: `𝒦_A` is one σ-finite measure for each `A`
   of positive finite measure.
 
 ## Main results
@@ -74,6 +75,7 @@ theorem pairWeight_of_ne_zero {ρ : G → ℝ≥0} {x y : G} (h : ρ x * ρ y �
   simp [pairWeight_def, h]
 
 /-- Where `ρ(x) ρ(y) = 0`, the pair weight is `0`. -/
+@[simp]
 theorem pairWeight_of_eq_zero {ρ : G → ℝ≥0} {x y : G} (h : ρ x * ρ y = 0) :
     pairWeight ρ x y = 0 := by
   simp [pairWeight_def, h]
@@ -88,8 +90,14 @@ theorem measurable_pairWeight [MeasurableSpace G] {ρ : G → ℝ≥0} (hρ : Me
 
 end Weight
 
+end TauCeti
+
+open TauCeti MeasureTheory.Measure
+
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-variable {G : Type*} [TopologicalSpace G] [MeasurableSpace G] [AddGroup G]
+variable {G : Type*} [TopologicalSpace G] [MeasurableSpace G] [Sub G]
+
+namespace MeasureTheory.Measure
 
 /-- The **reduced second moment functional**
 `𝒦_A(B) = μ(A)⁻¹ 𝔼 ∑^{≠}_{x, y ∈ N} 1[x ∈ A, y - x ∈ B] / (ρ(x) ρ(y))` of a point process `N`
@@ -105,6 +113,15 @@ theorem reducedSecondMoment_def (P : Measure Ω) (N : Ω → PointMeasure G) (μ
       (fun x y ↦ A.indicator 1 x * B.indicator 1 (y - x) * pairWeight ρ x y) ∂P :=
   (rfl)
 
+/-- Enlarging the offset set increases the reduced second moment functional. -/
+@[gcongr]
+theorem reducedSecondMoment_mono (P : Measure Ω) (N : Ω → PointMeasure G) (μ : Measure G)
+    (ρ : G → ℝ≥0) (A : Set G) {B B' : Set G} (h : B ⊆ B') :
+    reducedSecondMoment P N μ ρ A B ≤ reducedSecondMoment P N μ ρ A B' := by
+  unfold reducedSecondMoment
+  refine mul_le_mul_right (lintegral_mono fun ω ↦ pairSum_mono _ fun x y ↦ ?_) _
+  gcongr
+
 /-- **Second-order intensity-reweighted stationarity**: the functionals `𝒦_A` are one σ-finite
 measure `𝒦` for all measurable windows `A` with `0 < μ(A) < ∞`. -/
 def IsReweightedStationary (P : Measure Ω) (N : Ω → PointMeasure G) (μ : Measure G)
@@ -117,6 +134,10 @@ theorem isReweightedStationary_iff {N : Ω → PointMeasure G} {μ : Measure G} 
       ∃ 𝒦 : Measure G, SigmaFinite 𝒦 ∧ ∀ A, MeasurableSet A → 0 < μ A → μ A < ∞ →
         ∀ B, MeasurableSet B → reducedSecondMoment P N μ ρ A B = 𝒦 B :=
   Iff.rfl
+
+end MeasureTheory.Measure
+
+namespace TauCeti
 
 section Disintegration
 
@@ -142,7 +163,7 @@ private theorem lintegral_pairOffsetMeasure (hN : AEMeasurable N P) (hρ : Measu
   have hoffz : Measurable fun z : Fin 2 → G ↦ (z 0, z 1 - z 0) := hoff.comp hz
   have hFz : Measurable fun z : Fin 2 → G ↦ F (z 0, z 1 - z 0) := hF.comp hoffz
   rw [lintegral_pairSum (f := fun x y ↦ F (x, y - x) * pairWeight ρ x y) hN
-      ((hF.comp hoff).mul hw), pairOffsetMeasure, lintegral_map hF hoffz,
+      (hFz.mul hwz).aemeasurable, pairOffsetMeasure, lintegral_map hF hoffz,
     lintegral_withDensity_eq_lintegral_mul _ hwz hFz]
   exact lintegral_congr fun z ↦ mul_comm _ _
 
@@ -165,15 +186,20 @@ theorem lintegral_pairSum_indicator_mul_pairWeight [SigmaFinite 𝒦] (hN : AEMe
       ∫⁻ x in W, ∫⁻ h, F x h ∂𝒦 ∂μ := by
   -- On rectangles over windows in `W`, the pair measure is a product by the definition of `𝒦`.
   have hprod : (μ.restrict W).prod 𝒦 = (pairOffsetMeasure P N ρ).restrict (W ×ˢ univ) := by
-    refine Measure.prod_eq_of_forall_pos_of_lt_top (by simpa using hW0) fun A hA hA0 hAf B hB ↦ ?_
+    refine Measure.prod_eq_of_forall_pos_of_lt_top (by simpa using hW0)
+      fun A hA hA0 hAf B hB _ ↦ ?_
     rw [Measure.restrict_apply hA] at hA0 hAf ⊢
     have hAB := (hA.inter hW).prod hB
-    rw [Measure.restrict_apply (hA.prod hB), prod_inter_prod, inter_univ,
-      ← lintegral_indicator_one hAB,
-      lintegral_pairOffsetMeasure hN hρ (measurable_one.indicator hAB),
-      ← h𝒦 _ (hA.inter hW) hA0 hAf B hB, reducedSecondMoment_def, ← mul_assoc,
-      ENNReal.mul_inv_cancel hA0.ne' hAf.ne, one_mul]
-    simp_rw [indicator_prod_one]
+    calc
+      _ = ∫⁻ ω, pairSum (N ω : Measure G) (fun x y ↦
+          (A ∩ W).indicator 1 x * B.indicator 1 (y - x) * pairWeight ρ x y) ∂P := by
+        rw [Measure.restrict_apply (hA.prod hB), prod_inter_prod, inter_univ,
+          ← lintegral_indicator_one hAB,
+          lintegral_pairOffsetMeasure hN hρ (measurable_one.indicator hAB)]
+        simp_rw [indicator_prod_one]
+      _ = μ (A ∩ W) * 𝒦 B := by
+        rw [← h𝒦 _ (hA.inter hW) hA0 hAf B hB, reducedSecondMoment_def,
+          ENNReal.mul_inv_cancel_left hA0.ne' hAf.ne]
   have hWF : Measurable fun p : G × G ↦ W.indicator 1 p.1 * F p.1 p.2 :=
     ((measurable_one.indicator hW).comp measurable_fst).mul hF
   have hiter := lintegral_prod (μ := μ.restrict W) (ν := 𝒦) _ hF.aemeasurable

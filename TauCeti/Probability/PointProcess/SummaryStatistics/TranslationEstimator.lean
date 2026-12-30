@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.SummaryStatistics.ReducedSecondMoment
+import TauCeti.MeasureTheory.Constructions.Polish.Graph
 
 /-!
 # The translation-corrected estimator of the reduced second moment measure
@@ -13,18 +14,19 @@ public import TauCeti.Probability.PointProcess.SummaryStatistics.ReducedSecondMo
 From the points of a point process `N` observed in a window `W`, the reduced second moment
 measure `𝒦` of a second-order intensity-reweighted stationary process is estimated by
 `𝒦̂(B) = ∑^{≠}_{x, y ∈ N ∩ W} 1[y - x ∈ B] / (ρ(x) ρ(y) |W ∩ (W + y - x)|)`
-(`TauCeti.translationEstimator`). The edge correction `1/|W ∩ (W + h)|`, read as `0` where the
-overlap vanishes, is `TauCeti.translationWeight`: a pair at offset `h` can be observed only when
+(`Set.translationEstimator`). The edge correction `1/|W ∩ (W + h)|`, read as `0` where the
+overlap vanishes, is `Set.translationWeight`. On an additive commutative group with a
+translation-invariant reference measure `μ`, a pair at offset `h` can be observed only when
 its first point lies in `W ∩ (W - h)`, a set of the same measure as `W ∩ (W + h)`.
 
-If the reference measure `μ` is translation invariant and the window has finite measure, the
+In this setting, if the measurable window has finite measure, the
 estimator is unbiased for every measurable `B` all of whose offsets `h` have an overlap of
 positive measure: `𝔼 𝒦̂(B) = 𝒦(B)` (`TauCeti.lintegral_translationEstimator`).
 
 ## Main definitions
 
-* `TauCeti.translationWeight W μ h`: the edge correction `1/μ(W ∩ (W + h))`, with `a/0 = 0`.
-* `TauCeti.translationEstimator W μ ρ B ν`: the translation-corrected estimate of `𝒦(B)` from
+* `Set.translationWeight W μ h`: the edge correction `1/μ(W ∩ (W + h))`, with `a/0 = 0`.
+* `Set.translationEstimator W μ ρ B ν`: the translation-corrected estimate of `𝒦(B)` from
   the observed measure `ν`.
 
 ## Main results
@@ -45,7 +47,9 @@ noncomputable section
 open MeasureTheory Set Function
 open scoped ENNReal NNReal
 
-namespace TauCeti
+open TauCeti MeasureTheory.Measure
+
+namespace Set
 
 section Definitions
 
@@ -68,6 +72,7 @@ theorem translationWeight_of_ne_zero [Add G] {W : Set G} {μ : Measure G} {h : G
   simp [translationWeight_def, hW]
 
 /-- Where the overlap `W ∩ (W + h)` has measure zero, the translation weight is `0`. -/
+@[simp]
 theorem translationWeight_of_eq_zero [Add G] {W : Set G} {μ : Measure G} {h : G}
     (hW : μ (W ∩ (· + h) '' W) = 0) : translationWeight W μ h = 0 := by
   simp [translationWeight_def, hW]
@@ -83,12 +88,12 @@ theorem measurable_translationWeight [AddGroup G] [MeasurableSub₂ G] {W : Set 
     exact measurable_measure_prodMk_right (measurable_sub hW)
   exact Measurable.ite (hm (measurableSet_singleton 0)) measurable_const hm.inv
 
-variable [AddGroup G]
+variable [Add G] [Sub G]
 
 /-- The **translation-corrected estimator**
 `𝒦̂(B) = ∑^{≠}_{x, y ∈ ν ∩ W} 1[y - x ∈ B] / (ρ(x) ρ(y) μ(W ∩ (W + y - x)))` of the reduced second
 moment measure from the observed measure `ν`, with the conventions `a/0 = 0` of
-`TauCeti.pairWeight` and `TauCeti.translationWeight`. -/
+`TauCeti.pairWeight` and `Set.translationWeight`. -/
 def translationEstimator (W : Set G) (μ : Measure G) (ρ : G → ℝ≥0) (B : Set G)
     (ν : Measure G) : ℝ≥0∞ :=
   pairSum ν fun x y ↦ W.indicator 1 x * W.indicator 1 y * B.indicator 1 (y - x) *
@@ -100,15 +105,46 @@ theorem translationEstimator_def (W : Set G) (μ : Measure G) (ρ : G → ℝ≥
       B.indicator 1 (y - x) * pairWeight ρ x y * translationWeight W μ (y - x) :=
   (rfl)
 
+/-- Enlarging the offset set increases the translation-corrected estimator. -/
+@[gcongr]
+theorem translationEstimator_mono (W : Set G) (μ : Measure G) (ρ : G → ℝ≥0)
+    {B B' : Set G} (h : B ⊆ B') (ν : Measure G) :
+    translationEstimator W μ ρ B ν ≤ translationEstimator W μ ρ B' ν := by
+  unfold translationEstimator
+  refine pairSum_mono _ fun x y ↦ ?_
+  gcongr
+
 end Definitions
+
+end Set
+
+namespace TauCeti
+
+/-- For measurable windows, offset sets and weights, the translation-corrected estimator
+is measurable in the observed point measure when the restricted reference measure is s-finite. -/
+theorem measurable_translationEstimator {G : Type*} [TopologicalSpace G] [R1Space G]
+    [SigmaCompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] [StandardBorelSpace G]
+    [AddGroup G] [MeasurableSub₂ G] {W B : Set G} (hW : MeasurableSet W)
+    (μ : Measure G) [SFinite (μ.restrict W)] {ρ : G → ℝ≥0} (hρ : Measurable ρ)
+    (hB : MeasurableSet B) :
+    Measurable fun ξ : PointMeasure G ↦ translationEstimator W μ ρ B (ξ : Measure G) := by
+  unfold translationEstimator
+  apply PointMeasure.measurable_pairSum
+  have hoff : Measurable fun p : G × G ↦ p.2 - p.1 := measurable_snd.sub measurable_fst
+  have hw : Measurable (W.indicator (1 : G → ℝ≥0∞)) := measurable_one.indicator hW
+  exact ((((hw.comp measurable_fst).mul (hw.comp measurable_snd)).mul
+    ((measurable_one.indicator hB).comp hoff)).mul (measurable_pairWeight hρ)).mul
+      ((measurable_translationWeight hW μ).comp hoff)
+
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 variable {G : Type*} [TopologicalSpace G] [R1Space G] [SigmaCompactSpace G] [MeasurableSpace G]
   [OpensMeasurableSpace G] [StandardBorelSpace G] [AddCommGroup G]
-  [MeasurableAdd₂ G] [MeasurableNeg G]
+  [MeasurableAdd₂ G]
 
-/-- **Unbiasedness of the translation-corrected estimator.** Let `N` be second-order
-intensity-reweighted stationary with respect to a translation-invariant measure `μ`, let the
+/-- **Unbiasedness of the translation-corrected estimator.** On an additive commutative
+group, let `N` be second-order intensity-reweighted stationary with respect to a
+translation-invariant measure `μ`, let the
 window `W` be measurable of finite measure, and let `B` be measurable with
 `μ(W ∩ (W + h)) > 0` for every `h ∈ B`. Then the mean of the estimate `𝒦̂(B)` is the reduced
 second moment `𝒦_A(B)`, for every measurable window `A` with `0 < μ(A) < ∞`. -/
@@ -118,6 +154,11 @@ theorem lintegral_translationEstimator {μ : Measure G} [μ.IsAddLeftInvariant]
     (hB : MeasurableSet B) (hWB : ∀ h ∈ B, 0 < μ (W ∩ (· + h) '' W)) {A : Set G}
     (hA : MeasurableSet A) (hA0 : 0 < μ A) (hAf : μ A < ∞) :
     ∫⁻ ω, translationEstimator W μ ρ B (N ω : Measure G) ∂P = reducedSecondMoment P N μ ρ A B := by
+  have : MeasurableNeg G := by
+    refine ⟨measurableSet_graph_iff_measurable.mp ?_⟩
+    convert measurable_add (measurableSet_singleton (0 : G)) using 1
+    ext ⟨x, y⟩
+    simp [add_eq_zero_iff_neg_eq, eq_comm]
   obtain ⟨𝒦, h𝒦σ, h𝒦⟩ := isReweightedStationary_iff.1 hrs
   rw [h𝒦 A hA hA0 hAf B hB]
   rcases eq_or_ne (μ W) 0 with hW0 | hW0

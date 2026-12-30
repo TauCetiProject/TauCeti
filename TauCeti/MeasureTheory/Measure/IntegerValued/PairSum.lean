@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.FactorialMeasure
+import TauCeti.MeasureTheory.Integral.Lebesgue.Dirac
 import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 
 /-!
@@ -13,8 +14,9 @@ import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 
 The pair sum `∑^{≠}_{x, y ∈ μ} f(x, y)` of a function `f ≥ 0` over a measure `μ` is the iterated
 integral `∫ ∫ f(x, y) (μ - δₓ)(dy) μ(dx)`, in which one occurrence of the point `x` is erased
-before the second integration. For a sum of point masses `∑ᵢ δ_{xᵢ}` it is the sum of
-`f(xᵢ, xⱼ)` over the ordered pairs of distinct indices `i ≠ j`: a point of multiplicity `k`
+before the second integration. When singletons are measurable, for a sum of point masses
+`∑ᵢ δ_{xᵢ}` it is the sum of
+`f(xᵢ, xⱼ)` over ordered pairs of distinct indices `i ≠ j`: a point of multiplicity `k`
 contributes `k (k - 1)` pairs with itself. Every σ-finite integer-valued measure on a standard Borel
 space is such a sum, and for these the pair sum of `f` is its integral against the second factorial
 power `μ⁽²⁾` (`MeasureTheory.Measure.factorialMeasure`), so that all rules for integrals apply to
@@ -22,12 +24,15 @@ it. No topology is involved.
 
 ## Main definitions
 
-* `TauCeti.pairSum μ f`: the sum of `f` over ordered pairs of distinct occurrences of `μ`.
+* `MeasureTheory.Measure.pairSum μ f`: sum over ordered pairs of distinct occurrences.
 
 ## Main results
 
-* `TauCeti.pairSum_sum_dirac`: for `∑ᵢ δ_{xᵢ}`, the pair sum is `∑_{i ≠ j} f(xᵢ, xⱼ)`.
-* `TauCeti.pairSum_sum_dirac_add_tsum`: adding the diagonal terms gives the sum over all pairs.
+The two sums of point masses below assume measurable singletons. The integer-valued measure
+results assume a standard Borel space and, except for the rectangle formula, σ-finiteness.
+
+* `MeasureTheory.Measure.pairSum_sum_dirac`: for `∑ᵢ δ_{xᵢ}`, the pair sum is `∑_{i ≠ j} f(xᵢ, xⱼ)`.
+* `MeasureTheory.Measure.pairSum_sum_dirac_add_tsum`: adding the diagonal gives all pairs.
 * `MeasureTheory.Measure.IsIntegerValued.pairSum_add_lintegral_diag`: adding the diagonal
   `∫ f(x, x) dμ` to the pair sum gives the iterated integral `∫ ∫ f(x, y) μ(dy) μ(dx)`.
 * `MeasureTheory.Measure.IsIntegerValued.pairSum_eq_lintegral_factorialMeasure`: the pair sum is
@@ -50,14 +55,14 @@ noncomputable section
 open MeasureTheory Set
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X]
 
 /-- The **pair sum** `∑^{≠}_{x, y ∈ μ} f(x, y)` of `f` over the ordered pairs of distinct
 occurrences of `μ`: the iterated integral of `f` against `μ` and against the measure `μ - δₓ`,
-in which one occurrence of `x` is erased. For a sum of point masses it is the sum of `f` over the
-pairs of distinct indices (`TauCeti.pairSum_sum_dirac`). -/
+in which one occurrence of `x` is erased. For a sum of point masses on a space with measurable
+singletons it sums `f` over distinct indices (`MeasureTheory.Measure.pairSum_sum_dirac`). -/
 def pairSum (μ : Measure X) (f : X → X → ℝ≥0∞) : ℝ≥0∞ :=
   ∫⁻ x, ∫⁻ y, f x y ∂(μ - Measure.dirac x) ∂μ
 
@@ -78,11 +83,9 @@ theorem pairSum_zero (μ : Measure X) : pairSum μ (fun _ _ ↦ 0) = 0 := by
 /-- A single point mass has no pairs of distinct occurrences. -/
 @[simp]
 theorem pairSum_dirac (a : X) (f : X → X → ℝ≥0∞) : pairSum (Measure.dirac a) f = 0 := by
-  -- The inner integral vanishes at `x = a`, and so does every measurable function below it.
-  obtain ⟨g, hg, hle, h⟩ := exists_measurable_le_lintegral_eq (Measure.dirac a)
-    fun x ↦ ∫⁻ y, f x y ∂(Measure.dirac a - Measure.dirac x)
-  rw [pairSum_def, h, lintegral_dirac' a hg]
-  simpa using hle a
+  rw [pairSum_def]
+  refine nonpos_iff_eq_zero.mp ((lintegral_dirac_le a _).trans ?_)
+  simp
 
 /-- The pair sum is monotone in the function. -/
 @[gcongr]
@@ -91,8 +94,8 @@ theorem pairSum_mono (μ : Measure X) {f g : X → X → ℝ≥0∞} (h : f ≤ 
   lintegral_mono fun x ↦ lintegral_mono fun y ↦ h x y
 
 open scoped Classical in
-/-- The pair sum of a sum of point masses `∑ᵢ δ_{xᵢ}` is the sum of `f(xᵢ, xⱼ)` over the ordered
-pairs of distinct indices `i ≠ j`. Repeated points count once for each pair of their indices. -/
+/-- With measurable singletons, the pair sum of a sum of point masses `∑ᵢ δ_{xᵢ}` is the sum of
+`f(xᵢ, xⱼ)` over ordered pairs of distinct indices `i ≠ j`. Repeated points count separately. -/
 theorem pairSum_sum_dirac [MeasurableSingletonClass X] {ι : Type*} (x : ι → X)
     (f : X → X → ℝ≥0∞) :
     pairSum (Measure.sum fun i ↦ Measure.dirac (x i)) f =
@@ -110,7 +113,7 @@ theorem pairSum_sum_dirac [MeasurableSingletonClass X] {ι : Type*} (x : ι → 
   refine tsum_congr fun j ↦ ?_
   split_ifs <;> simp [lintegral_dirac]
 
-/-- For a sum of point masses, the pair sum plus the diagonal sum `∑ᵢ f(xᵢ, xᵢ)` is the sum of
+/-- With measurable singletons, the pair sum plus the diagonal sum `∑ᵢ f(xᵢ, xᵢ)` is the sum of
 `f(xᵢ, xⱼ)` over all ordered pairs of indices. -/
 theorem pairSum_sum_dirac_add_tsum [MeasurableSingletonClass X] {ι : Type*} (x : ι → X)
     (f : X → X → ℝ≥0∞) :
@@ -120,11 +123,9 @@ theorem pairSum_sum_dirac_add_tsum [MeasurableSingletonClass X] {ι : Type*} (x 
   exact tsum_congr fun i ↦ by rw [tsum_eq_add_tsum_ite i (f := fun j ↦ f (x i) (x j)),
     add_comm]
 
-end TauCeti
+end MeasureTheory.Measure
 
 namespace MeasureTheory.Measure.IsIntegerValued
-
-open TauCeti
 
 variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X] {μ : Measure X}
 
