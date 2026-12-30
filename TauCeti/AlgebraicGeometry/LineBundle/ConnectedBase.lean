@@ -123,7 +123,8 @@ theorem eq_one_of_pullback_fiberι_eq_one (H : IsPullback i π f g) {e : S ⟶ X
     (hec : pullback e c = 1) : c = 1 := by
   have : IsProper π := MorphismProperty.of_isPullback H ‹_›
   have hπ (V) : Function.Surjective (π.app V) :=
-    have := H.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected V
+    have :=
+      Scheme.Hom.isIso_app_of_isPullback_of_geometricallyReduced_of_geometricallyConnected H V
     (ConcreteCategory.bijective_of_isIso (π.app V)).2
   refine eq_one_of_forall_pullback_fromSpecStalk_eq_one he hπ c (fun s ↦ hloc s ?_) hec
   -- The fibrewise trivial locus is open and closed, so it contains the connected component of `s`.

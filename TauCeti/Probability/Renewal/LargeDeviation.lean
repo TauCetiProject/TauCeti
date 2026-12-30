@@ -41,6 +41,8 @@ theorems with infinite mean need. The bound fails at `x = 0`, where `F^{∗0} = 
   bound.
 * `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`: the uniform window
   bound `a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for all `k`, `z` and `h`, from the local limit theorem.
+* `MeasureTheory.Measure.exists_mul_convolutionPower_real_Icc_le_of_inv_tailFn_le`: for large
+  `y` and `k ≥ 1 / G(y)`, the uniform window bound `y F^{∗k}([z, z + h]) ≤ C`.
 
 ## Proof
 
@@ -227,6 +229,44 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     hset]
   exact (mul_le_mul_of_nonneg_right (le_abs_self _) measureReal_nonneg).trans
     (hC k z h h.coe_nonneg)
+
+/-- For large `y`, once `N` reaches the reciprocal gap tail at `y`, the concentration of the sum of
+`N` gaps in any fixed-length window is at most a constant times `1 / y`. -/
+theorem exists_mul_convolutionPower_real_Icc_le_of_inv_tailFn_le (F : Measure ℝ≥0)
+    [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1)
+    (hF : IsRegularlyVarying (-α) (tailFn F)) (h : ℝ≥0) :
+    ∃ C > 0, ∀ᶠ y : ℝ in atTop, ∀ N : ℕ, (tailFn F y)⁻¹ ≤ N →
+      ∀ z, y * (F.convolutionPower N).real (Icc z (z + h)) ≤ C := by
+  obtain ⟨a, _, ha⟩ := hF.exists_tendsto_mul_comp (antitone_tailFn F) (neg_lt_zero.mpr hα.1)
+  have han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1) :=
+    ha.comp tendsto_natCast_atTop_atTop
+  obtain ⟨C, hC⟩ := F.exists_mul_measureReal_convolutionPower_Icc_le hα hF han
+  -- If a N < y / 2, then N G(a N) ≥ G(y / 2) / G(y), eventually separated from 1.
+  obtain ⟨b, hb, hb'⟩ := exists_between
+    (Real.one_lt_rpow_of_pos_of_lt_one_of_neg one_half_pos one_half_lt_one (neg_lt_zero.mpr hα.1))
+  obtain ⟨k, hk⟩ := eventually_atTop.1 (han.eventually_lt_const hb)
+  have ht := (tendsto_tailFn_atTop F).const_mul (k : ℝ)
+  refine ⟨max 1 (2 * (C * (1 + h))), lt_max_of_lt_left zero_lt_one, ?_⟩
+  filter_upwards [ht.eventually_lt_const (by simp : (k : ℝ) * 0 < 1),
+    (hF.tendsto_div _ one_half_pos).eventually_const_lt hb'] with y hy hratio
+  intro N hN z
+  have hp := hF.pos_of_antitone (antitone_tailFn F) y
+  have hNy : 1 ≤ (N : ℝ) * tailFn F y := (div_le_iff₀ hp).mp (by simpa using hN)
+  have hkN : k ≤ N := by
+    by_contra! hlt
+    exact hy.not_ge (hNy.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hlt.le) hp.le))
+  have hcomp : y * (1 / 2) ≤ a N := by
+    by_contra! hlt
+    have hu := (lt_div_iff₀ hp).mp hratio
+    have hv := hu.le.trans (antitone_tailFn F hlt.le)
+    exact (hk N hkN).not_ge <| calc
+      b ≤ b * (N * tailFn F y) := le_mul_of_one_le_right (zero_le_one.trans hb.le) hNy
+      _ = N * (b * tailFn F y) := mul_left_comm _ _ _
+      _ ≤ N * tailFn F (a N) := mul_le_mul_of_nonneg_left hv (Nat.cast_nonneg N)
+  apply le_max_of_le_right
+  have hmul := mul_le_mul_of_nonneg_right hcomp
+    (measureReal_nonneg (μ := F.convolutionPower N) (s := Icc z (z + h)))
+  linarith [hC N z h]
 
 /-- The norming constants are comparable on ranges `k ≤ n ≤ 2 k + 1`: there is `c > 0` with
 `c a n ≤ a k` for all such `n` and `k`. -/
