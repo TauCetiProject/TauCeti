@@ -85,7 +85,7 @@ open Classical in
 theorem count_le_one_of_mem_goodEvent_zero (h : ρ ∈ goodEvent 0 n t κ δ α) {k : ℕ}
     (hlo : (n : ℝ) ^ (κ * α) ≤ k) (hhi : (k : ℝ) ≤ n / 4) : ρ.parts.count k ≤ 1 := by
   by_contra! hcount
-  have hpair := Multiset.le_count_iff_replicate_le.mp (show 2 ≤ ρ.parts.count k from hcount)
+  have hpair := Multiset.le_count_iff_replicate_le.mp (Nat.succ_le_of_lt hcount)
   have := mem_goodEvent_zero.mp h k k hhi hhi (by simpa [Multiset.replicate_succ] using hpair)
   exact hlo.not_gt (by simpa using this)
 

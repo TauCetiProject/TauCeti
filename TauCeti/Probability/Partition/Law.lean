@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+public import TauCeti.MeasureTheory.MeasurableSpace.Partition
+public import TauCeti.NumberTheory.Harmonic.Mass
 
 /-!
 # Quantitative laws on integer partitions
@@ -24,49 +25,7 @@ public section
 
 open MeasureTheory
 
-/-- Integer partitions carry the discrete measurable structure. -/
-instance Nat.Partition.instMeasurableSpace (n : ℕ) : MeasurableSpace (Nat.Partition n) := ⊤
-
 namespace TauCeti
-
-noncomputable section
-
-/-- Reciprocal mass of the positive integers selected by `f` through the inclusive cutoff `m`. -/
-def harmonicMass (f : ℕ → Bool) (m : ℕ) : ℝ :=
-  ∑ k ∈ Finset.Icc 1 m, if f k then (k : ℝ)⁻¹ else 0
-
-theorem harmonicMass_def (f : ℕ → Bool) (m : ℕ) :
-    harmonicMass f m = ∑ k ∈ Finset.Icc 1 m, if f k then (k : ℝ)⁻¹ else 0 := (rfl)
-
-@[simp] theorem harmonicMass_false (m : ℕ) : harmonicMass (fun _ ↦ false) m = 0 := by
-  simp [harmonicMass_def]
-
-@[simp] theorem harmonicMass_zero (f : ℕ → Bool) : harmonicMass f 0 = 0 := by
-  simp [harmonicMass_def]
-
-@[simp] theorem harmonicMass_singleton (a m : ℕ) :
-    harmonicMass (fun k ↦ decide (k = a)) m =
-      if a ∈ Finset.Icc 1 m then (a : ℝ)⁻¹ else 0 := by
-  simp [harmonicMass_def]
-
-theorem harmonicMass_nonneg (f : ℕ → Bool) (m : ℕ) : 0 ≤ harmonicMass f m := by
-  rw [harmonicMass_def]
-  exact Finset.sum_nonneg fun _ _ ↦ by split <;> positivity
-
-/-- Only the indicator values inside the smaller interval need to be compared. -/
-theorem harmonicMass_mono {f g : ℕ → Bool} {m n : ℕ} (hmn : m ≤ n)
-    (hfg : ∀ k ∈ Finset.Icc 1 m, f k → g k) : harmonicMass f m ≤ harmonicMass g n := by
-  rw [harmonicMass_def, harmonicMass_def]
-  refine (Finset.sum_le_sum_of_subset_of_nonneg (Finset.Icc_subset_Icc_right hmn)
-    (f := fun k ↦ if g k then (k : ℝ)⁻¹ else 0)
-    (fun _ _ _ ↦ by split <;> positivity)).trans' ?_
-  refine Finset.sum_le_sum fun k hk ↦ ?_
-  by_cases hf : f k
-  · simp [hf, hfg k hk hf]
-  · simp only [ite_eq_right hf]
-    split <;> positivity
-
-end
 
 /-- Pair, subsum and lower-tail estimates for a measure on partitions of `n`.
 The pair condition counts two occurrences even on the diagonal. -/
@@ -91,7 +50,7 @@ namespace PartitionLaw
 
 variable {n : ℕ} {ν : Measure (Nat.Partition n)} {C D t κ κ' δ : ℝ}
 
-/-- The diagonal of the pair estimate bounds the chance of a repeated part. -/
+/-- The diagonal pair estimate bounds `ν.real` of the event that `k` occurs at least twice. -/
 theorem measureReal_two_le_count_le (h : PartitionLaw n ν C t κ δ)
     {k : ℕ} (hk : 2 ≤ k) (hkn : (k : ℝ) ≤ n / 4) :
     ν.real {ρ | 2 ≤ ρ.parts.count k} ≤ C / (k : ℝ) ^ 2 := by
