@@ -10,8 +10,6 @@ public import TauCeti.GroupTheory.DoubleCoset.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.BruhatCell
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-
 /-!
 # Iwahori cells of permutation matrices
 
@@ -34,17 +32,6 @@ namespace RingHom
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι]
   {R K : Type*} [CommRing R] [IsLocalRing R] [CommRing K]
-
-/-- The kernel of change of scalars is contained in the standard Iwahori over a local ring. -/
-private theorem ker_map_le_iwahori [Nontrivial K] (f : R →+* K) :
-    (GeneralLinearGroup.map f : GL ι R →* GL ι K).ker ≤ iwahori ι R := by
-  have hker : RingHom.ker f ≤ maximalIdeal R := by
-    intro x hx
-    rw [RingHom.mem_ker] at hx
-    exact (mem_maximalIdeal _).mpr fun hu ↦ not_isUnit_zero (hx ▸ hu.map f)
-  refine (MonoidHom.ker_le_comap _ (upperTriangularGroup ι K)).trans ?_
-  rw [comap_generalLinearGroupMap_upperTriangularGroup]
-  exact upperTriangularCongruenceSubgroup_mono hker
 
 variable [Nontrivial K]
 

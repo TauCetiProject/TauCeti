@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 
 /-!
 # Maps between double-coset quotients
@@ -352,15 +353,12 @@ noncomputable def leftCosetsEquivOfComap {D : Type*} [Group D] (f : G →* D)
     {a : G} {a' : D} (ha : f a = a') :
     (QuotientGroup.mk : G → G ⧸ K) '' doubleCoset a H K ≃
       (QuotientGroup.mk : D → D ⧸ K') '' doubleCoset a' H' K' := by
-  let q := TauCeti.QuotientGroup.mapComap f K' ∘ Subgroup.quotientEquivOfEq hK.symm
-  refine (Equiv.Set.image q _ ((TauCeti.QuotientGroup.injective_mapComap f K').comp
-    (Subgroup.quotientEquivOfEq hK.symm).injective)).trans (Set.equivOfEq ?_)
-  have hq (g : G) : q (QuotientGroup.mk g) = QuotientGroup.mk (f g) := by
-    simp [q, Subgroup.quotientEquivOfEq_mk]
+  refine (Equiv.Set.image (K'.quotientMapₑ f hK.ge) _
+    (Subgroup.quotientMapₑ_injective hK.ge hK.le)).trans (Set.equivOfEq ?_)
   simp_rw [doubleCoset, ← QuotientGroup.preimage_image_mk_eq_mul,
     Set.image_preimage_eq _ QuotientGroup.mk_surjective]
   rw [Set.image_image]
-  simp_rw [hq]
+  simp_rw [Subgroup.quotientMapₑ_mk]
   rw [← Set.image_image, Set.image_mul, Set.image_singleton, ← Subgroup.coe_map, hH, ha]
 
 /-- The equivalence on the left cosets of a double coset applies the homomorphism to a
@@ -371,7 +369,7 @@ theorem coe_leftCosetsEquivOfComap_mk {D : Type*} [Group D] (f : G →* D)
     {a : G} {a' : D} (ha : f a = a') {g : G} (hg : g ∈ doubleCoset a H K) :
     (leftCosetsEquivOfComap f hH hK ha
       ⟨QuotientGroup.mk g, Set.mem_image_of_mem _ hg⟩ : D ⧸ K') = QuotientGroup.mk (f g) := by
-  simp [leftCosetsEquivOfComap, Subgroup.quotientEquivOfEq_mk]
+  simp [leftCosetsEquivOfComap, Subgroup.quotientMapₑ_mk]
 
 /-- A multiplicative map sending `s` into `s'` and `t` into `t'` maps the double coset `s a t`
 into `s' (f a) t'`. -/
