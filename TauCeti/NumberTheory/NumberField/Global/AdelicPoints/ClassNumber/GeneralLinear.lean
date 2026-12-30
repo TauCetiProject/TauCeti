@@ -85,7 +85,8 @@ noncomputable def classSetGeneralLinearEquiv [NeZero n] :
 variable {R K n}
 
 /-- The bijection `classSetGeneralLinearEquiv` sends the class of a finite adelic point to the ideal
-class of the determinant of its matrix. -/
+class of the determinant of its matrix. Unlike `doubleCosetEquivClassGroup_mk` this is a `simp`
+lemma: `simp` leaves the two subgroups in the type of the class set as they are. -/
 @[simp]
 theorem classSetGeneralLinearEquiv_mk [NeZero n]
     (g : FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) :
