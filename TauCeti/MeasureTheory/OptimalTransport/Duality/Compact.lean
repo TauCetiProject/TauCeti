@@ -40,8 +40,9 @@ from below. Both estimates lose only a multiple of the modulus of continuity, so
 refine closes the duality gap.
 
 The smoothing result `TauCeti.exists_continuous_feasible_pair_dominating` replaces any feasible pair
-by a *continuous* one that dominates it pointwise: applying the infimal
-`c`-transform twice inherits the modulus of continuity of the cost. This is what upgrades the
+by a *continuous* one that dominates it pointwise: the proof applies the infimal `c`-transform
+twice, and the transform of a real potential on a compact space is continuous for a continuous cost
+(`TauCeti.continuous_iInf_sub`). This is what upgrades the
 step-function potentials produced by the finite problem to the continuous potentials the theorem
 advertises, and it is also why the bounded-continuous and the integrable dual classes have the same
 supremum. The discretisation lemma `TauCeti.exists_measurable_dist_lt` is imported from
@@ -105,15 +106,13 @@ variable {X : Type u} {Y : Type v}
 
 section Transform
 
-variable [PseudoMetricSpace X] [PseudoMetricSpace Y] {c : X × Y → ℝ} {φ : X → ℝ}
+variable [TopologicalSpace X] [TopologicalSpace Y] {c : X × Y → ℝ} {φ : X → ℝ}
   {ψ : Y → ℝ}
 
 variable [CompactSpace X] [CompactSpace Y] [Nonempty X] [Nonempty Y]
 
-/-- **Smoothing a dual pair.** On compact pseudometric spaces, a feasible pair is dominated
-pointwise by *continuous* potentials
-satisfying the same Kantorovich constraint. The improved pair is obtained by applying the infimal
-`c`-transform twice, so it inherits the modulus of continuity of the cost. -/
+/-- **Smoothing a dual pair.** On nonempty compact spaces, a feasible pair for a continuous cost is
+dominated pointwise by *continuous* potentials satisfying the same Kantorovich constraint. -/
 theorem exists_continuous_feasible_pair_dominating (hc : Continuous c)
     (hfeas : ∀ x y, φ x + ψ y ≤ c (x, y)) :
     ∃ φ' ψ', Continuous φ' ∧ Continuous ψ' ∧ (∀ x y, φ' x + ψ' y ≤ c (x, y)) ∧
@@ -151,11 +150,8 @@ theorem exists_continuous_feasible_pair_dominating (hc : Continuous c)
     have h := le_cTransformSymm_cTransform c (fun x ↦ (φ x : EReal)) x
     rw [hψcoe, hφcoe] at h
     exact h
-  have hcu : UniformContinuous c := CompactSpace.uniformContinuous_of_continuous hc
-  refine ⟨φ', ψ', ?_, (uniformContinuous_iInf_sub_of_uniformContinuous hcu).continuous, ?_,
-    hφle, hψle⟩
-  · exact (uniformContinuous_iInf_sub_of_uniformContinuous (c := fun q : Y × X ↦ c (q.2, q.1))
-      (hcu.comp uniformContinuous_swap)).continuous
+  refine ⟨φ', ψ', ?_, continuous_iInf_sub hc, ?_, hφle, hψle⟩
+  · exact continuous_iInf_sub (c := fun q : Y × X ↦ c (q.2, q.1)) (hc.comp continuous_swap)
   · intro x y
     have h := cTransformSymm_add_le c (fun y ↦ (ψ' y : EReal)) x y
     rw [hφcoe, ← EReal.coe_add] at h

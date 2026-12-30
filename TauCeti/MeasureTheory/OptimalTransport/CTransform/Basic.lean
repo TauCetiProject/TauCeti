@@ -11,6 +11,7 @@ public import Mathlib.Order.GaloisConnection.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Data.EReal.Operations
 public import TauCeti.Topology.Instances.EReal.Affine
+import TauCeti.Data.Real.Supremum
 
 /-!
 # The infimal `c`-transform, `c`-concavity, and contact sets
@@ -26,7 +27,7 @@ the compact attainment and lower-semicontinuity interface in
 `TauCeti.MeasureTheory.OptimalTransport.CTransform.Compact`, and the transform for an extended
 cost in `TauCeti.MeasureTheory.OptimalTransport.CTransform.Extended`. The elementary
 upper-semicontinuity result for infimal transforms, the Borel measurability it gives with no
-hypothesis on the opposite factor, and a metric continuity result for real-valued transforms are
+hypothesis on the opposite factor, and continuity results for real-valued transforms are
 included here.
 
 Even for a finite real cost and a finite real potential the infimum defining the transform can
@@ -43,7 +44,7 @@ extended-cost transform needs its own conventions; `TauCeti.cTransformExtended` 
 subtraction by additive residuation.
 
 Apart from the upper-semicontinuity, Borel measurability and closed-section results, and the
-uniform continuity results on uniform spaces, the two factors are bare types and the results are
+continuity results for real-valued transforms, the two factors are bare types and the results are
 order-theoretic identities about the transform. They are the algebraic and topological halves of
 the Kantorovich dual problem, to be combined with the integrability conditions that make the two
 marginal integrals of a dual pair meaningful.
@@ -73,7 +74,8 @@ marginal integrals of a dual pair meaningful.
   sections is upper semicontinuous, and `TauCeti.measurable_cTransform_of_upperSemicontinuous` —
   it is then Borel measurable, while `TauCeti.uniformContinuous_iInf_sub` shows that a
   real-valued infimal transform is uniformly continuous when the target-variable sections of the
-  cost are uniformly equicontinuous;
+  cost are uniformly equicontinuous, and `TauCeti.continuous_iInf_sub` that it is continuous when
+  the cost is continuous and the source is compact;
 * `TauCeti.cTransform_add_const` — the transform turns an additive real constant into its
   negative, which is the normalisation freedom of the dual problem, and
   `TauCeti.cTransform_add_add`, `TauCeti.cSuperdifferential_add_add`,
@@ -348,30 +350,13 @@ points where the sections are uniformly close are both bounded or both unbounded
 theorem uniformContinuous_iInf_sub [UniformSpace Y]
     {c : X × Y → ℝ} {φ : X → ℝ} (hc : UniformEquicontinuous fun x y ↦ c (x, y)) :
     UniformContinuous fun y ↦ ⨅ x, (c (x, y) - φ x) := by
-  rcases isEmpty_or_nonempty X with hX | hX
-  · simpa only [Real.iInf_of_isEmpty] using uniformContinuous_const (b := (0 : ℝ))
   refine Metric.uniformity_basis_dist.tendsto_right_iff.2 fun ε hε ↦ ?_
-  -- A lower bound at `y₁`, lowered by `ε / 2`, is a lower bound at every nearby `y₂`.
-  have key (y₁ y₂ : Y) (h : ∀ x, dist (c (x, y₁)) (c (x, y₂)) < ε / 2)
-      (hb : BddBelow (Set.range fun x ↦ c (x, y₁) - φ x)) (x : X) :
-      (⨅ x, (c (x, y₁) - φ x)) - ε / 2 ≤ c (x, y₂) - φ x := by
-    have h1 : (⨅ x, (c (x, y₁) - φ x)) ≤ c (x, y₁) - φ x := ciInf_le hb x
-    have h2 := h x
-    rw [Real.dist_eq, abs_lt] at h2
-    linarith [h2.1, h2.2]
   filter_upwards [hc _ (Metric.dist_mem_uniformity (half_pos hε))] with p hp
-  have hp' (x : X) : dist (c (x, p.2)) (c (x, p.1)) < ε / 2 := by
-    simpa only [dist_comm] using hp x
-  by_cases hb : BddBelow (Set.range fun x ↦ c (x, p.1) - φ x)
-  · have hb' : BddBelow (Set.range fun x ↦ c (x, p.2) - φ x) :=
-      ⟨_, Set.forall_mem_range.2 (key p.1 p.2 hp hb)⟩
-    have h1 := le_ciInf (key p.1 p.2 hp hb)
-    have h2 := le_ciInf (key p.2 p.1 hp' hb')
-    rw [Real.dist_eq, abs_lt]
-    constructor <;> linarith
-  · have hb' : ¬BddBelow (Set.range fun x ↦ c (x, p.2) - φ x) := fun h ↦
-      hb ⟨_, Set.forall_mem_range.2 (key p.2 p.1 hp' h)⟩
-    rwa [Real.iInf_of_not_bddBelow hb, Real.iInf_of_not_bddBelow hb', dist_self]
+  refine lt_of_le_of_lt ?_ (half_lt_self hε)
+  simpa only [Real.dist_eq, Set.image_univ, sInf_range] using
+    Real.abs_sInf_image_sub_sInf_image_le_of_abs_le (U := Set.univ)
+      (F := fun x ↦ c (x, p.1) - φ x) (G := fun x ↦ c (x, p.2) - φ x) (half_pos hε).le
+      fun x _ ↦ by simpa only [sub_sub_sub_cancel_right, Real.dist_eq] using (hp x).le
 
 /-- The infimal `c`-transform of a real potential is uniformly continuous when the cost is. -/
 theorem uniformContinuous_iInf_sub_of_uniformContinuous [UniformSpace X]
@@ -381,6 +366,18 @@ theorem uniformContinuous_iInf_sub_of_uniformContinuous [UniformSpace X]
     obtain ⟨V, hV, W, hW, h⟩ := entourageProd_subset (hc hU)
     filter_upwards [hW] with p hp x
     exact @h ((x, p.1), (x, p.2)) ⟨refl_mem_uniformity hV, hp⟩
+
+/-- The infimal `c`-transform of a real potential is continuous when the cost is continuous and the
+source is compact. -/
+theorem continuous_iInf_sub [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y]
+    {c : X × Y → ℝ} {φ : X → ℝ} (hc : Continuous c) :
+    Continuous fun y ↦ ⨅ x, (c (x, y) - φ x) := by
+  -- The transform is uniformly continuous in the section `c (·, y)`, an element of `C(X, ℝ)`.
+  have h : UniformEquicontinuous fun (x : X) (f : C(X, ℝ)) ↦ f x :=
+    fun U hU ↦ (ContinuousMap.mem_compactConvergence_entourage_iff _).2
+      ⟨Set.univ, U, isCompact_univ, hU, fun _ h x ↦ h x (Set.mem_univ x)⟩
+  exact (uniformContinuous_iInf_sub (c := fun z : X × C(X, ℝ) ↦ z.2 z.1) h).continuous.comp
+    (ContinuousMap.curry ⟨fun z : Y × X ↦ c (z.2, z.1), by fun_prop⟩).continuous
 
 /-- **Regularity of conjugate potentials.** Let `c` be a bounded uniformly continuous cost on a
 product of uniform spaces, and let `φ`, `ψ` be real potentials each of which is the real infimal
