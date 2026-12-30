@@ -10,19 +10,17 @@ import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 
 /-!
-# Program-level join projections, parity joins, and address reindexings
+# Program-level parity joins and reassociations
 
-This file collects reusable oracle-program combinators and address-reindexing maps for manipulating
-joined Baire-space streams `TauCeti.TypeTwo.join`:
+This file collects reusable oracle-program combinators for building and rearranging joined
+Baire-space streams `TauCeti.TypeTwo.join`:
 
 * `TauCeti.TypeTwo.exists_parityJoin_join`: stream-level total evaluation law for the parity-join
   combinator from `TauCeti.Oracle.Single.Code.exists_parityJoin`.
-* `TauCeti.TypeTwo.exists_code_eval_join_left`, `TauCeti.TypeTwo.exists_code_eval_join_right`:
-  uniform programs projecting the left and right components of a join.
-* `TauCeti.TypeTwo.rightAddr`: lifts an index map `f : ℕ → ℕ` to the right coordinate of a join,
-  together with `join_comp_rightAddr` and computability/primitive-recursiveness lemmas.
-* `TauCeti.TypeTwo.reassocRightAddr`, `TauCeti.TypeTwo.reassocLeftAddr`: primitive-recursive
-  address maps reassociating `join (join z y) x` and `join z (join y x)`.
+* `TauCeti.TypeTwo.exists_code_eval_join_assoc_left`: uniform program turning
+  `join z (join y x)` into `join (join z y) x`.
+* `TauCeti.TypeTwo.exists_code_eval_join_assoc_right`: uniform program turning
+  `join (join z y) x` into `join z (join y x)`.
 * `Computable.exists_code_join_left`, `TuringReducible.exists_code_map_join_left`: programs
   joining a computable stream on the left or mapping the left coordinate along a Turing reduction.
 -/
@@ -48,144 +46,37 @@ theorem exists_parityJoin_join :
     (congrFun h₂ (n / 2)).trans (PFun.coe_val b (n / 2))
   rw [hJ n ha hb, PFun.coe_val, join_apply]
 
-/-- One program projects the left stream `a` out of every join `join a x`. -/
-theorem exists_code_eval_join_left :
-    ∃ e : Code, ∀ a x : ℕ → ℕ, Code.eval (join a x : ℕ →. ℕ) e = (a : ℕ →. ℕ) := by
-  obtain ⟨e, he⟩ := exists_forall_computesIn_const
-  exact ⟨e, fun a x => funext fun n => (computesIn_iff.1 (he a) x n).trans (PFun.coe_val a n).symm⟩
+/-- One program reassociates `join z (join y x)` to `join (join z y) x`. -/
+theorem exists_code_eval_join_assoc_left :
+    ∃ e : Code, ∀ z y x : ℕ → ℕ,
+      Code.eval (join z (join y x) : ℕ →. ℕ) e = (join (join z y) x : ℕ →. ℕ) := by
+  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
+  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
+  obtain ⟨J, -, hJ⟩ := exists_parityJoin_join
+  refine ⟨J (J evenQ (evenQ.subst oddQ)) (oddQ.subst oddQ), fun z y x => ?_⟩
+  have hy : Code.eval (join z (join y x) : ℕ →. ℕ) (evenQ.subst oddQ) = (y : ℕ →. ℕ) := by
+    rw [Code.eval_subst, hodd, heven]
+  have hx : Code.eval (join z (join y x) : ℕ →. ℕ) (oddQ.subst oddQ) = (x : ℕ →. ℕ) := by
+    rw [Code.eval_subst, hodd, hodd]
+  exact hJ (hJ (heven z (join y x)) hy) hx
 
-/-- One program projects the right stream `x` out of every join `join p x`. -/
-theorem exists_code_eval_join_right :
-    ∃ e : Code, ∀ p x : ℕ → ℕ, Code.eval (join p x : ℕ →. ℕ) e = (x : ℕ →. ℕ) := by
-  obtain ⟨e, he⟩ := exists_forall_computesIn_id
-  exact ⟨e, fun p x => funext fun n => (computesIn_iff.1 (he p) x n).trans (PFun.coe_val x n).symm⟩
-
-/-- Lift an index map `f : ℕ → ℕ` to act on the right coordinate of `join y x`, fixing even
-addresses. -/
-def rightAddr (f : ℕ → ℕ) (n : ℕ) : ℕ :=
-  if n % 2 = 0 then n else 2 * f (n / 2) + 1
-
-/-- Unfolding equation for `rightAddr`. -/
-theorem rightAddr_def (f : ℕ → ℕ) (n : ℕ) :
-    rightAddr f n = if n % 2 = 0 then n else 2 * f (n / 2) + 1 :=
-  (rfl)
-
-/-- `rightAddr` fixes even addresses. -/
-@[simp]
-theorem rightAddr_two_mul (f : ℕ → ℕ) (k : ℕ) : rightAddr f (2 * k) = 2 * k := by
-  simp [rightAddr]
-
-/-- On odd addresses, `rightAddr f` applies `f` to the right-coordinate index. -/
-@[simp]
-theorem rightAddr_two_mul_add_one (f : ℕ → ℕ) (k : ℕ) :
-    rightAddr f (2 * k + 1) = 2 * f k + 1 := by
-  have hdiv : (2 * k + 1) / 2 = k := by omega
-  simp [rightAddr, hdiv]
-
-/-- Pulling back `join y x` along `rightAddr f` yields `join y (x ∘ f)`. -/
-theorem join_comp_rightAddr (y x f : ℕ → ℕ) :
-    join y x ∘ rightAddr f = join y (x ∘ f) := by
-  funext n
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n <;> simp
-
-/-- Reassociate addresses from `join (join z y) x` to `join z (join y x)`. -/
-def reassocRightAddr (n : ℕ) : ℕ :=
-  if n % 2 = 0 then
-    if (n / 2) % 2 = 0 then 2 * (n / 4) else 2 * (2 * (n / 4)) + 1
-  else 2 * (2 * (n / 2) + 1) + 1
-
-/-- Pulling back `join z (join y x)` along `reassocRightAddr` yields `join (join z y) x`. -/
-theorem join_comp_reassocRightAddr (z y x : ℕ → ℕ) :
-    join z (join y x) ∘ reassocRightAddr = join (join z y) x := by
-  funext n
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' k
-    · have h1 : (2 * (2 * m)) % 2 = 0 := by omega
-      have h3 : 2 * (2 * m) / 4 = m := by omega
-      simp [reassocRightAddr, h1, h3]
-    · have h1 : (2 * (2 * m + 1)) % 2 = 0 := by omega
-      have h3 : 2 * (2 * m + 1) / 4 = m := by omega
-      simp [reassocRightAddr, h1, h3]
-  · have h2 : (2 * k + 1) / 2 = k := by omega
-    simp [reassocRightAddr, h2]
-
-/-- `reassocRightAddr` is primitive recursive. -/
-theorem primrec_reassocRightAddr : Primrec reassocRightAddr := by
-  open Primrec in
-  exact ite (Primrec.eq.comp (nat_mod.comp .id (const 2)) (const 0))
-    (ite (Primrec.eq.comp (nat_mod.comp (nat_div.comp .id (const 2)) (const 2)) (const 0))
-      (nat_mul.comp (const 2) (nat_div.comp .id (const 4)))
-      (nat_add.comp (nat_mul.comp (const 2)
-        (nat_mul.comp (const 2) (nat_div.comp .id (const 4)))) (const 1)))
-    (nat_add.comp (nat_mul.comp (const 2)
-      (nat_add.comp (nat_mul.comp (const 2) (nat_div.comp .id (const 2))) (const 1))) (const 1))
-
-/-- Reassociate addresses from `join z (join y x)` to `join (join z y) x`. -/
-def reassocLeftAddr (n : ℕ) : ℕ :=
-  if n % 2 = 0 then 4 * (n / 2)
-  else if (n / 2) % 2 = 0 then 4 * (n / 4) + 2 else 2 * (n / 4) + 1
-
-/-- Pulling back `join (join z y) x` along `reassocLeftAddr` yields `join z (join y x)`. -/
-theorem join_comp_reassocLeftAddr (z y x : ℕ → ℕ) :
-    join (join z y) x ∘ reassocLeftAddr = join z (join y x) := by
-  funext n
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · have h1 : (2 * k) % 2 = 0 := by omega
-    have h4 : 4 * (2 * k / 2) = 2 * (2 * k) := by omega
-    rw [Function.comp_apply, reassocLeftAddr, ite_eq_left h1, h4, join_two_mul, join_two_mul,
-      join_two_mul]
-  · obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' k
-    · have h2 : ((2 * (2 * m) + 1) / 2) % 2 = 0 := by omega
-      have h3 : (2 * (2 * m) + 1) / 4 = m := by omega
-      have h4 : 4 * m + 2 = 2 * (2 * m + 1) := by omega
-      simp [reassocLeftAddr, h2, h3, h4]
-    · have h2 : ((2 * (2 * m + 1) + 1) / 2) % 2 ≠ 0 := by omega
-      have h3 : (2 * (2 * m + 1) + 1) / 4 = m := by omega
-      simp [reassocLeftAddr, h2, h3]
-
-/-- `reassocLeftAddr` is primitive recursive. -/
-theorem primrec_reassocLeftAddr : Primrec reassocLeftAddr := by
-  open Primrec in
-  exact ite (Primrec.eq.comp (nat_mod.comp .id (const 2)) (const 0))
-    (nat_mul.comp (const 4) (nat_div.comp .id (const 2)))
-    (ite (Primrec.eq.comp (nat_mod.comp (nat_div.comp .id (const 2)) (const 2)) (const 0))
-      (nat_add.comp (nat_mul.comp (const 4) (nat_div.comp .id (const 4))) (const 2))
-      (nat_add.comp (nat_mul.comp (const 2) (nat_div.comp .id (const 4))) (const 1)))
+/-- One program reassociates `join (join z y) x` to `join z (join y x)`. -/
+theorem exists_code_eval_join_assoc_right :
+    ∃ e : Code, ∀ z y x : ℕ → ℕ,
+      Code.eval (join (join z y) x : ℕ →. ℕ) e = (join z (join y x) : ℕ →. ℕ) := by
+  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
+  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
+  obtain ⟨J, -, hJ⟩ := exists_parityJoin_join
+  refine ⟨J (evenQ.subst evenQ) (J (oddQ.subst evenQ) oddQ), fun z y x => ?_⟩
+  have hz : Code.eval (join (join z y) x : ℕ →. ℕ) (evenQ.subst evenQ) = (z : ℕ →. ℕ) := by
+    rw [Code.eval_subst, heven, heven]
+  have hy : Code.eval (join (join z y) x : ℕ →. ℕ) (oddQ.subst evenQ) = (y : ℕ →. ℕ) := by
+    rw [Code.eval_subst, heven, hodd]
+  exact hJ hz (hJ hy (hodd (join z y) x))
 
 end TauCeti.TypeTwo
 
-namespace Primrec₂
-
-/-- Parameterized right-coordinate address lifting preserves binary primitive recursiveness. -/
-theorem rightAddr {α : Type*} [Primcodable α] {f : α → ℕ → ℕ} (hf : Primrec₂ f) :
-    Primrec₂ fun a n => TauCeti.TypeTwo.rightAddr (f a) n := by
-  open Primrec in
-  exact (ite (Primrec.eq.comp (nat_mod.comp snd (const 2)) (const 0)) snd
-    (nat_add.comp (nat_mul.comp (const 2)
-      (hf.comp fst (nat_div.comp snd (const 2)))) (const 1))).to₂
-
-end Primrec₂
-
-namespace Primrec
-
-/-- Right-coordinate address lifting preserves primitive recursiveness. -/
-theorem rightAddr {f : ℕ → ℕ} (hf : Primrec f) : Primrec (TauCeti.TypeTwo.rightAddr f) := by
-  have h : Primrec₂ fun (_ : Unit) n => f n := hf.comp snd
-  exact h.rightAddr.comp (const ()) .id
-
-end Primrec
-
 namespace Computable
-
-/-- Right-coordinate address lifting preserves computability. -/
-theorem rightAddr {f : ℕ → ℕ} (hf : Computable f) : Computable (TauCeti.TypeTwo.rightAddr f) := by
-  have hpred : Computable fun n : ℕ => decide (n % 2 = 0) :=
-    (Primrec.eq.comp (Primrec.nat_mod.comp .id (.const 2)) (.const 0)).decide.to_comp
-  have hodd : Computable fun n : ℕ => 2 * f (n / 2) + 1 :=
-    Computable.succ.comp (Primrec.nat_mul.to_comp.comp (.const 2)
-      (hf.comp (Primrec.nat_div.to_comp.comp .id (.const 2))))
-  exact (Computable.cond hpred .id hodd).of_eq fun n => by
-    by_cases h : n % 2 = 0 <;> simp [TauCeti.TypeTwo.rightAddr, h]
 
 /-- A program computing `join z x` from `x` when `z` is computable. -/
 theorem exists_code_join_left {z : ℕ → ℕ} (hz : Computable z) :

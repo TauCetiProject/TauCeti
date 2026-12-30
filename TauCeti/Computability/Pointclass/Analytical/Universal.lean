@@ -34,6 +34,9 @@ diagonal separation showing that `Σ¹₁` is strictly different from `Π¹₁`.
   discrete `Σ¹₁` predicates.
 * `TauCeti.isPi11_diag_not_universalSigma11`,
   `TauCeti.not_isSigma11_diag_not_universalSigma11`: diagonal separation of `Π¹₁` from `Σ¹₁`.
+* `TauCeti.isPi11In_diag_not_universalSigma11In`,
+  `TauCeti.not_isSigma11In_diag_not_universalSigma11In`: relativized diagonal separation of
+  `Π¹₁(z)` from `Σ¹₁(z)`.
 * `TauCeti.AnalyticalPointset.universalSigma11_iff`,
   `TauCeti.AnalyticalPointset.isSigma11_universalSigma11`,
   `TauCeti.AnalyticalPointset.isSigma11_iff_exists_section_universalSigma11` (and relativized
@@ -78,6 +81,13 @@ theorem isSigma11_iff_exists_section_universalSigma11 {α : Type*} [Primcodable 
   exact ⟨fun ⟨c, hc⟩ => ⟨encode c, fun a => by simpa [universalSigma11] using hc a⟩,
     fun ⟨e, he⟩ => ⟨ofNat Code e, he⟩⟩
 
+/-- Shared Cantor diagonalization step for any universal `ℕ × ℕ` predicate of a class `C`. -/
+private theorem not_mem_of_universal {U : ℕ × ℕ → Prop} {C : (ℕ → Prop) → Prop}
+    (hU : ∀ p : ℕ → Prop, C p → ∃ e : ℕ, ∀ n, p n ↔ U (e, n)) :
+    ¬ C fun n => ¬ U (n, n) := fun h => by
+  obtain ⟨e, he⟩ := hU _ h
+  exact iff_not_self (he e).symm
+
 /-- The diagonal complement of `universalSigma11` on `ℕ` is `Π¹₁`. -/
 theorem isPi11_diag_not_universalSigma11 :
     IsPi11 fun n : ℕ => ¬ universalSigma11 (n, n) :=
@@ -86,10 +96,8 @@ theorem isPi11_diag_not_universalSigma11 :
 /-- The diagonal complement of `universalSigma11` on `ℕ` is not `Σ¹₁`, separating `Σ¹₁` from
 `Π¹₁`. -/
 theorem not_isSigma11_diag_not_universalSigma11 :
-    ¬ IsSigma11 fun n : ℕ => ¬ universalSigma11 (n, n) := by
-  intro h
-  obtain ⟨e, he⟩ := (isSigma11_iff_exists_section_universalSigma11 _).1 h
-  exact iff_not_self (he e).symm
+    ¬ IsSigma11 fun n : ℕ => ¬ universalSigma11 (n, n) :=
+  not_mem_of_universal fun p => (isSigma11_iff_exists_section_universalSigma11 p).1
 
 namespace AnalyticalPointset
 
@@ -170,13 +178,13 @@ theorem universalSigma11In_iff {α : Type*} [Primcodable α] {z : ℕ → ℕ} {
 /-- `universalSigma11In z` is itself `Σ¹₁(z)`. -/
 theorem isSigma11In_universalSigma11In {α : Type*} [Primcodable α] (z : ℕ → ℕ) :
     IsSigma11In z (universalSigma11In (α := α) z) :=
-  AnalyticalPointset.isSigma11_universalSigma11.section_real z
+  AnalyticalPointset.isSigma11_universalSigma11.section_baire z
 
 /-- A predicate on `α` is `Σ¹₁(z)` exactly when it is a section of `universalSigma11In z`. -/
 theorem isSigma11In_iff_exists_section_universalSigma11In {α : Type*} [Primcodable α]
     (z : ℕ → ℕ) (p : α → Prop) :
     IsSigma11In z p ↔ ∃ e : ℕ, ∀ a, p a ↔ universalSigma11In z (e, a) := by
-  rw [AnalyticalPointset.isSigma11In_iff_exists_pointset]
+  rw [isSigma11In_iff_exists_pointset]
   constructor
   · rintro ⟨P, hP, hp⟩
     obtain ⟨e, he⟩ := (AnalyticalPointset.isSigma11_iff_exists_section_universalSigma11 P).1 hP
@@ -185,6 +193,18 @@ theorem isSigma11In_iff_exists_section_universalSigma11In {α : Type*} [Primcoda
     exact ⟨fun q => AnalyticalPointset.universalSigma11 ((e, q.1), q.2),
       (AnalyticalPointset.isSigma11_iff_exists_section_universalSigma11 _).2
         ⟨e, fun _ _ => Iff.rfl⟩, he⟩
+
+/-- The diagonal complement of `universalSigma11In z` on `ℕ` is `Π¹₁(z)`. -/
+theorem isPi11In_diag_not_universalSigma11In (z : ℕ → ℕ) :
+    IsPi11In z fun n : ℕ => ¬ universalSigma11In z (n, n) :=
+  isPi11In_not_iff.2
+    ((isSigma11In_universalSigma11In z).preimage (Computable.id.pair Computable.id).computableIn)
+
+/-- The diagonal complement of `universalSigma11In z` on `ℕ` is not `Σ¹₁(z)`, separating
+`Σ¹₁(z)` from `Π¹₁(z)`. -/
+theorem not_isSigma11In_diag_not_universalSigma11In (z : ℕ → ℕ) :
+    ¬ IsSigma11In z fun n : ℕ => ¬ universalSigma11In z (n, n) :=
+  not_mem_of_universal fun p => (isSigma11In_iff_exists_section_universalSigma11In z p).1
 
 end TauCeti
 

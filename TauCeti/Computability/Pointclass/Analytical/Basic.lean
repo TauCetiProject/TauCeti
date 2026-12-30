@@ -37,6 +37,8 @@ replaces `x` by `join z x` (for discrete predicates) or `y` by `join z y` (for p
 
 ## Main results
 
+* `TauCeti.isPi11_iff`, `TauCeti.isPi11In_iff`, `TauCeti.AnalyticalPointset.isPi11_iff`,
+  `TauCeti.AnalyticalPointset.isPi11In_iff`: universal-halting normal forms for `Π¹₁` and `Π¹₁(z)`.
 * `TauCeti.IsSigma11In.mono_oracle`, `TauCeti.AnalyticalPointset.IsSigma11In.mono_oracle`:
   monotonicity in the oracle under Turing reducibility.
 * `Computable.isSigma11In_iff`, `Computable.analyticalPointset_isSigma11In_iff` (and `Π¹₁`,
@@ -45,10 +47,11 @@ replaces `x` by `join z x` (for discrete predicates) or `y` by `join z y` (for p
   sections of lightface pointsets at `join z y`.
 * `TauCeti.AnalyticalPointset.isSigma11In_iff_join_right`: equivalence between
   `join (join z y) x` and `join z (join y x)` in the relativized normal form.
-* `TauCeti.AnalyticalPointset.isSigma11_const_real_iff`,
-  `TauCeti.AnalyticalPointset.isSigma11In_const_real_iff`,
-  `TauCeti.AnalyticalPointset.IsSigma11.section_real`: bridges between discrete predicates and
-  pointsets.
+* `TauCeti.AnalyticalPointset.isSigma11_comp_fst_iff`,
+  `TauCeti.AnalyticalPointset.isSigma11In_comp_fst_iff`,
+  `TauCeti.AnalyticalPointset.IsSigma11.section_baire`,
+  `TauCeti.AnalyticalPointset.IsSigma11In.section_baire`,
+  `TauCeti.isSigma11In_iff_exists_pointset`: bridges between discrete predicates and pointsets.
 
 ## References
 
@@ -100,6 +103,14 @@ theorem isSigma11_iff : IsSigma11 p ↔
     ∃ c : Code, ∀ a, p a ↔ ∃ x : ℕ → ℕ, ¬ (Code.eval (x : ℕ →. ℕ) c (encode a)).Dom :=
   Iff.rfl
 
+/-- Defining characterization of `TauCeti.IsPi11` in universal-halting normal form. -/
+theorem isPi11_iff : IsPi11 p ↔
+    ∃ c : Code, ∀ a, p a ↔ ∀ x : ℕ → ℕ, (Code.eval (x : ℕ →. ℕ) c (encode a)).Dom := by
+  change IsSigma11 (fun a => ¬ p a) ↔ _
+  rw [isSigma11_iff]
+  exact exists_congr fun c => forall_congr' fun a => by
+    rw [← not_forall, not_iff_not]
+
 /-- Defining characterization of `TauCeti.IsDelta11`. -/
 theorem isDelta11_iff : IsDelta11 p ↔ IsSigma11 p ∧ IsPi11 p := Iff.rfl
 
@@ -107,6 +118,14 @@ theorem isDelta11_iff : IsDelta11 p ↔ IsSigma11 p ∧ IsPi11 p := Iff.rfl
 theorem isSigma11In_iff : IsSigma11In z p ↔
     ∃ c : Code, ∀ a, p a ↔ ∃ x : ℕ → ℕ, ¬ (Code.eval (join z x : ℕ →. ℕ) c (encode a)).Dom :=
   Iff.rfl
+
+/-- Defining characterization of `TauCeti.IsPi11In` in universal-halting normal form. -/
+theorem isPi11In_iff : IsPi11In z p ↔
+    ∃ c : Code, ∀ a, p a ↔ ∀ x : ℕ → ℕ, (Code.eval (join z x : ℕ →. ℕ) c (encode a)).Dom := by
+  change IsSigma11In z (fun a => ¬ p a) ↔ _
+  rw [isSigma11In_iff]
+  exact exists_congr fun c => forall_congr' fun a => by
+    rw [← not_forall, not_iff_not]
 
 /-- Defining characterization of `TauCeti.IsDelta11In`. -/
 theorem isDelta11In_iff : IsDelta11In z p ↔ IsSigma11In z p ∧ IsPi11In z p := Iff.rfl
@@ -237,6 +256,16 @@ theorem isSigma11_iff : IsSigma11 P ↔
       ∃ x : ℕ → ℕ, ¬ (Code.eval (join y x : ℕ →. ℕ) c (encode a)).Dom :=
   Iff.rfl
 
+/-- Defining characterization of `TauCeti.AnalyticalPointset.IsPi11` in universal-halting normal
+form. -/
+theorem isPi11_iff : IsPi11 P ↔
+    ∃ c : Code, ∀ a y, P (a, y) ↔
+      ∀ x : ℕ → ℕ, (Code.eval (join y x : ℕ →. ℕ) c (encode a)).Dom := by
+  change IsSigma11 (fun q => ¬ P q) ↔ _
+  rw [isSigma11_iff]
+  exact exists_congr fun c => forall_congr' fun a => forall_congr' fun y => by
+    rw [← not_forall, not_iff_not]
+
 /-- Defining characterization of `TauCeti.AnalyticalPointset.IsDelta11`. -/
 theorem isDelta11_iff : IsDelta11 P ↔ IsSigma11 P ∧ IsPi11 P := Iff.rfl
 
@@ -245,6 +274,16 @@ theorem isSigma11In_iff : IsSigma11In z P ↔
     ∃ c : Code, ∀ a y, P (a, y) ↔
       ∃ x : ℕ → ℕ, ¬ (Code.eval (join (join z y) x : ℕ →. ℕ) c (encode a)).Dom :=
   Iff.rfl
+
+/-- Defining characterization of `TauCeti.AnalyticalPointset.IsPi11In` in universal-halting normal
+form. -/
+theorem isPi11In_iff : IsPi11In z P ↔
+    ∃ c : Code, ∀ a y, P (a, y) ↔
+      ∀ x : ℕ → ℕ, (Code.eval (join (join z y) x : ℕ →. ℕ) c (encode a)).Dom := by
+  change IsSigma11In z (fun q => ¬ P q) ↔ _
+  rw [isSigma11In_iff]
+  exact exists_congr fun c => forall_congr' fun a => forall_congr' fun y => by
+    rw [← not_forall, not_iff_not]
 
 /-- Defining characterization of `TauCeti.AnalyticalPointset.IsDelta11In`. -/
 theorem isDelta11In_iff : IsDelta11In z P ↔ IsSigma11In z P ∧ IsPi11In z P := Iff.rfl
@@ -333,13 +372,13 @@ theorem isSigma11In_iff_join_right :
         ∃ x : ℕ → ℕ, ¬ (Code.eval (join z (join y x) : ℕ →. ℕ) c (encode a)).Dom := by
   constructor
   · rintro ⟨c, hc⟩
-    obtain ⟨c', hc'⟩ := c.exists_subst_pullback primrec_reassocRightAddr.to_comp
-    exact ⟨c', fun a y => (hc a y).trans (exists_congr fun x => by
-      rw [hc' (join z (join y x)), join_comp_reassocRightAddr])⟩
+    obtain ⟨L, hL⟩ := exists_code_eval_join_assoc_left
+    exact ⟨c.subst L, fun a y => (hc a y).trans (exists_congr fun x => by
+      rw [Code.eval_subst, hL z y x])⟩
   · rintro ⟨c, hc⟩
-    obtain ⟨c', hc'⟩ := c.exists_subst_pullback primrec_reassocLeftAddr.to_comp
-    exact ⟨c', fun a y => (hc a y).trans (exists_congr fun x => by
-      rw [hc' (join (join z y) x), join_comp_reassocLeftAddr])⟩
+    obtain ⟨R, hR⟩ := exists_code_eval_join_assoc_right
+    exact ⟨c.subst R, fun a y => (hc a y).trans (exists_congr fun x => by
+      rw [Code.eval_subst, hR z y x])⟩
 
 /-- Every lightface `Σ¹₁` pointset is `Σ¹₁(z)` for every oracle `z`. -/
 theorem IsSigma11.isSigma11In (h : IsSigma11 P) (z : ℕ → ℕ) : IsSigma11In z P := by
@@ -380,7 +419,7 @@ theorem IsDelta11In.mono_oracle (h : IsDelta11In z₁ P)
 
 /-- A pointset ignoring its Baire-space coordinate is `Σ¹₁` exactly when its discrete base is. -/
 @[simp]
-theorem isSigma11_const_real_iff {p : α → Prop} :
+theorem isSigma11_comp_fst_iff {p : α → Prop} :
     IsSigma11 (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsSigma11 p := by
   constructor
   · rintro ⟨c, hc⟩
@@ -394,19 +433,19 @@ theorem isSigma11_const_real_iff {p : α → Prop} :
 
 /-- A pointset ignoring its Baire-space coordinate is `Π¹₁` exactly when its discrete base is. -/
 @[simp]
-theorem isPi11_const_real_iff {p : α → Prop} :
+theorem isPi11_comp_fst_iff {p : α → Prop} :
     IsPi11 (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsPi11 p :=
-  isSigma11_const_real_iff (p := fun a => ¬ p a)
+  isSigma11_comp_fst_iff (p := fun a => ¬ p a)
 
 /-- A pointset ignoring its Baire-space coordinate is `Δ¹₁` exactly when its discrete base is. -/
 @[simp]
-theorem isDelta11_const_real_iff {p : α → Prop} :
+theorem isDelta11_comp_fst_iff {p : α → Prop} :
     IsDelta11 (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsDelta11 p :=
-  and_congr isSigma11_const_real_iff isPi11_const_real_iff
+  and_congr isSigma11_comp_fst_iff isPi11_comp_fst_iff
 
 /-- A pointset ignoring its Baire-space coordinate is `Σ¹₁(z)` exactly when its discrete base is. -/
 @[simp]
-theorem isSigma11In_const_real_iff {p : α → Prop} :
+theorem isSigma11In_comp_fst_iff {p : α → Prop} :
     IsSigma11In z (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsSigma11In z p := by
   obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
   obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
@@ -428,57 +467,76 @@ theorem isSigma11In_const_real_iff {p : α → Prop} :
 
 /-- A pointset ignoring its Baire-space coordinate is `Π¹₁(z)` exactly when its discrete base is. -/
 @[simp]
-theorem isPi11In_const_real_iff {p : α → Prop} :
+theorem isPi11In_comp_fst_iff {p : α → Prop} :
     IsPi11In z (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsPi11In z p :=
-  isSigma11In_const_real_iff (p := fun a => ¬ p a)
+  isSigma11In_comp_fst_iff (p := fun a => ¬ p a)
 
 /-- A pointset ignoring its Baire-space coordinate is `Δ¹₁(z)` exactly when its discrete base is. -/
 @[simp]
-theorem isDelta11In_const_real_iff {p : α → Prop} :
+theorem isDelta11In_comp_fst_iff {p : α → Prop} :
     IsDelta11In z (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsDelta11In z p :=
-  and_congr isSigma11In_const_real_iff isPi11In_const_real_iff
+  and_congr isSigma11In_comp_fst_iff isPi11In_comp_fst_iff
 
 /-- Fixing the Baire-space coordinate of a `Σ¹₁` pointset to `z` yields a `Σ¹₁(z)` predicate. -/
-theorem IsSigma11.section_real (hP : IsSigma11 P) (z : ℕ → ℕ) :
+theorem IsSigma11.section_baire (hP : IsSigma11 P) (z : ℕ → ℕ) :
     TauCeti.IsSigma11In z fun a => P (a, z) := by
   obtain ⟨c, hc⟩ := hP
   exact ⟨c, fun a => hc a z⟩
 
 /-- Fixing the Baire-space coordinate of a `Π¹₁` pointset to `z` yields a `Π¹₁(z)` predicate. -/
-theorem IsPi11.section_real (hP : IsPi11 P) (z : ℕ → ℕ) :
+theorem IsPi11.section_baire (hP : IsPi11 P) (z : ℕ → ℕ) :
     TauCeti.IsPi11In z fun a => P (a, z) :=
-  IsSigma11.section_real hP z
+  IsSigma11.section_baire hP z
 
 /-- Fixing the Baire-space coordinate of a `Δ¹₁` pointset to `z` yields a `Δ¹₁(z)` predicate. -/
-theorem IsDelta11.section_real (hP : IsDelta11 P) (z : ℕ → ℕ) :
+theorem IsDelta11.section_baire (hP : IsDelta11 P) (z : ℕ → ℕ) :
     TauCeti.IsDelta11In z fun a => P (a, z) :=
-  ⟨hP.1.section_real z, hP.2.section_real z⟩
+  ⟨hP.1.section_baire z, hP.2.section_baire z⟩
+
+/-- Fixing the Baire-space coordinate of a `Σ¹₁(z)` pointset to `y` yields a `Σ¹₁(join z y)`
+predicate. -/
+theorem IsSigma11In.section_baire (hP : IsSigma11In z P) (y : ℕ → ℕ) :
+    TauCeti.IsSigma11In (join z y) fun a => P (a, y) := by
+  obtain ⟨c, hc⟩ := hP
+  exact ⟨c, fun a => hc a y⟩
+
+/-- Fixing the Baire-space coordinate of a `Π¹₁(z)` pointset to `y` yields a `Π¹₁(join z y)`
+predicate. -/
+theorem IsPi11In.section_baire (hP : IsPi11In z P) (y : ℕ → ℕ) :
+    TauCeti.IsPi11In (join z y) fun a => P (a, y) :=
+  IsSigma11In.section_baire hP y
+
+/-- Fixing the Baire-space coordinate of a `Δ¹₁(z)` pointset to `y` yields a `Δ¹₁(join z y)`
+predicate. -/
+theorem IsDelta11In.section_baire (hP : IsDelta11In z P) (y : ℕ → ℕ) :
+    TauCeti.IsDelta11In (join z y) fun a => P (a, y) :=
+  ⟨hP.1.section_baire y, hP.2.section_baire y⟩
+
+end AnalyticalPointset
 
 /-- A discrete predicate is `Σ¹₁(z)` exactly when it is the `z`-section of a lightface `Σ¹₁`
 pointset. -/
-theorem isSigma11In_iff_exists_pointset {p : α → Prop} :
-    TauCeti.IsSigma11In z p ↔
-      ∃ P : α × (ℕ → ℕ) → Prop, IsSigma11 P ∧ ∀ a, p a ↔ P (a, z) := by
+theorem isSigma11In_iff_exists_pointset {α : Type*} [Primcodable α] {z : ℕ → ℕ} {p : α → Prop} :
+    IsSigma11In z p ↔
+      ∃ P : α × (ℕ → ℕ) → Prop, AnalyticalPointset.IsSigma11 P ∧ ∀ a, p a ↔ P (a, z) := by
   constructor
   · rintro ⟨c, hc⟩
     exact ⟨fun q => ∃ x : ℕ → ℕ, ¬ (Code.eval (join q.2 x : ℕ →. ℕ) c (encode q.1)).Dom,
       ⟨c, fun _ _ => Iff.rfl⟩, hc⟩
   · rintro ⟨P, hP, hp⟩
-    exact (hP.section_real z).of_eq fun a => (hp a).symm
+    exact (hP.section_baire z).of_eq fun a => (hp a).symm
 
 /-- A discrete predicate is `Π¹₁(z)` exactly when it is the `z`-section of a lightface `Π¹₁`
 pointset. -/
-theorem isPi11In_iff_exists_pointset {p : α → Prop} :
-    TauCeti.IsPi11In z p ↔
-      ∃ P : α × (ℕ → ℕ) → Prop, IsPi11 P ∧ ∀ a, p a ↔ P (a, z) := by
-  rw [← TauCeti.isSigma11In_not_iff, isSigma11In_iff_exists_pointset]
+theorem isPi11In_iff_exists_pointset {α : Type*} [Primcodable α] {z : ℕ → ℕ} {p : α → Prop} :
+    IsPi11In z p ↔
+      ∃ P : α × (ℕ → ℕ) → Prop, AnalyticalPointset.IsPi11 P ∧ ∀ a, p a ↔ P (a, z) := by
+  rw [← isSigma11In_not_iff, isSigma11In_iff_exists_pointset]
   constructor
   · rintro ⟨P, hP, hp⟩
     exact ⟨fun q => ¬ P q, by simpa using hP, fun a => by simpa using (hp a).not⟩
   · rintro ⟨P, hP, hp⟩
     exact ⟨fun q => ¬ P q, hP, fun a => (hp a).not⟩
-
-end AnalyticalPointset
 
 end TauCeti
 

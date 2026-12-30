@@ -37,7 +37,7 @@ length bounds.
 ## Main results
 
 * `TauCeti.TypeTwo.join_even_odd`: a stream is the join of its even and odd subsequences.
-* `TauCeti.TypeTwo.surjective_uncurry_join`, `TauCeti.TypeTwo.exists_join_iff`: surjectivity of
+* `TauCeti.TypeTwo.uncurry_join_surjective`, `TauCeti.TypeTwo.exists_join_iff`: surjectivity of
   `Function.uncurry join` and transport of existential quantifiers over joins.
 * `TauCeti.TypeTwo.continuous_join`: joining two streams is jointly continuous on Baire space.
 * `TauCeti.TypeTwo.join_mem_cylinder`: streams agreeing below `m` have joins agreeing below `2 m`.
@@ -88,7 +88,7 @@ theorem join_even_odd (x : ℕ → ℕ) :
   exact Stream'.interleave_even_odd x
 
 /-- Joining two streams is surjective onto Baire space. -/
-theorem surjective_uncurry_join : Function.Surjective (Function.uncurry join) :=
+theorem uncurry_join_surjective : Function.Surjective (Function.uncurry join) :=
   fun x => ⟨(fun k => x (2 * k), fun k => x (2 * k + 1)), join_even_odd x⟩
 
 /-- Existential quantification over a pair of joined streams is equivalent to quantification over
@@ -96,7 +96,7 @@ a single stream. -/
 theorem exists_join_iff {P : (ℕ → ℕ) → Prop} :
     (∃ a b : ℕ → ℕ, P (join a b)) ↔ ∃ x : ℕ → ℕ, P x :=
   (Prod.exists (p := fun q => P (Function.uncurry join q))).symm.trans
-    surjective_uncurry_join.exists.symm
+    uncurry_join_surjective.exists.symm
 
 /-- Joining two streams is jointly continuous on Baire space. -/
 theorem continuous_join : Continuous (Function.uncurry join) := by

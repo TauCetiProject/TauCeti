@@ -30,8 +30,8 @@ lightface `Σ¹₁` relative to some oracle stream `z : ℕ → ℕ`
 
 ## Main results
 
-* `TauCeti.AnalyticalPointset.IsSigma11In.analyticSet`: every `Σ¹₁(z)` subset of Baire space is
-  analytic.
+* `TauCeti.AnalyticalPointset.IsSigma11In.analyticSet`: every discrete section of a `Σ¹₁(z)`
+  pointset is analytic.
 * `MeasureTheory.AnalyticSet.exists_isSigma11In`: every analytic subset of Baire space is
   `Σ¹₁(z)` for some `z`.
 * `Set.analyticSet_iff_exists_isSigma11In`: the boldface agreement theorem on Baire space.
@@ -50,23 +50,23 @@ open TauCeti.Oracle.Single TauCeti.TypeTwo
 
 namespace TauCeti.AnalyticalPointset
 
-/-- Every `Σ¹₁(z)` subset of Baire space is analytic. -/
-theorem IsSigma11In.analyticSet {z : ℕ → ℕ} {A : Set (ℕ → ℕ)}
-    (hA : IsSigma11In z fun q : Unit × (ℕ → ℕ) => q.2 ∈ A) :
-    MeasureTheory.AnalyticSet A := by
-  obtain ⟨c, hc⟩ := isSigma11In_iff.1 hA
+/-- Every discrete section of a `Σ¹₁(z)` pointset is analytic in Baire space. -/
+theorem IsSigma11In.analyticSet {α : Type*} [Primcodable α] {z : ℕ → ℕ}
+    {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) (a : α) :
+    MeasureTheory.AnalyticSet {y | P (a, y)} := by
+  obtain ⟨c, hc⟩ := isSigma11In_iff.1 hP
   let φ : (ℕ → ℕ) × (ℕ → ℕ) → ℕ → ℕ := fun p => join (join z p.1) p.2
   have hφ : Continuous φ :=
     continuous_join.comp ((continuous_join.comp (continuous_const.prodMk continuous_fst)).prodMk
       continuous_snd)
   let S : Set ((ℕ → ℕ) × (ℕ → ℕ)) :=
-    φ ⁻¹' {O : ℕ → ℕ | ¬ (Code.eval (O : ℕ →. ℕ) c 0).Dom}
-  have himg : Prod.fst '' S = A := by
+    φ ⁻¹' {O : ℕ → ℕ | ¬ (Code.eval (O : ℕ →. ℕ) c (Encodable.encode a)).Dom}
+  have himg : Prod.fst '' S = {y | P (a, y)} := by
     ext y
     simp only [Set.mem_image, Prod.exists, S, Set.mem_preimage, Set.mem_ofPred_eq, φ]
-    simpa using (hc () y).symm
+    simpa using (hc a y).symm
   rw [← himg]
-  exact ((c.isClosed_not_dom_eval 0).preimage hφ).analyticSet.image_fst
+  exact ((c.isClosed_not_dom_eval (Encodable.encode a)).preimage hφ).analyticSet.image_fst
 
 /-- From a Type-2 computation of `f` relative to `z`, build a program whose divergence on
 `join (join z y) x` characterizes `f x = y`. -/
@@ -96,8 +96,8 @@ private theorem exists_code_eq_range_witness {eF : Code} {z : ℕ → ℕ} {f : 
   have hdom : (Code.eval (join (join z y) x : ℕ →. ℕ) (Code.rangeDom probe) 0).Dom ↔
       ∃ n, f x n ≠ y n := by
     have hmem : (Code.eval (join (join z y) x : ℕ →. ℕ) (Code.rangeDom probe) 0).Dom ↔
-        0 ∈ (Code.eval (join (join z y) x : ℕ →. ℕ) probe).ran :=
-      Set.ext_iff.1 (Code.dom_eval_rangeDom (join (join z y) x) probe) 0
+        0 ∈ (Code.eval (join (join z y) x : ℕ →. ℕ) probe).ran := by
+      simpa [PFun.Dom] using Set.ext_iff.1 (Code.dom_eval_rangeDom (join (join z y) x) probe) 0
     rw [hmem]
     simp only [PFun.ran, Set.mem_ofPred_eq, hprobe, Part.mem_some_iff]
     exact exists_congr fun n => by by_cases h : f x n = y n <;> simp [h]
@@ -131,7 +131,7 @@ namespace Set
 theorem analyticSet_iff_exists_isSigma11In (A : Set (ℕ → ℕ)) :
     MeasureTheory.AnalyticSet A ↔
       ∃ z : ℕ → ℕ, TauCeti.AnalyticalPointset.IsSigma11In z fun q : Unit × (ℕ → ℕ) => q.2 ∈ A :=
-  ⟨MeasureTheory.AnalyticSet.exists_isSigma11In, fun ⟨_, h⟩ => h.analyticSet⟩
+  ⟨MeasureTheory.AnalyticSet.exists_isSigma11In, fun ⟨_, h⟩ => by simpa using h.analyticSet ()⟩
 
 /-- **Boldface agreement for coanalytic sets.** A subset of `ℕ → ℕ` is coanalytic if and only if
 it is `Π¹₁(z)` for some real `z : ℕ → ℕ`. -/
