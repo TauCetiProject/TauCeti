@@ -18,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
@@ -37,10 +36,11 @@ We prove that the Borel subgroups of `G` containing `T` are exactly the dynamic 
 subgroups `P(ψ)` of the regular cocharacters `ψ` of `T`.
 
 Over any field of characteristic zero, the zero weight space of a regular `ψ` on `𝔤` is the Lie
-algebra of `T`, so the connected group `Z(ψ)` is `T`. Hence `P(ψ)`, an extension of `Z(ψ)` by
-the unipotent group `U(ψ)`, is connected and solvable. For maximality, let `B` be a connected
-solvable subgroup containing `P(ψ)`,
-and suppose that `B` has a positive root `α` with `⟨α, ψ⟩ < 0`. Then `-α` is positive for `P(ψ)`,
+algebra of `T`, so the connected group `Z(ψ)` is `T`
+(`TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`). Hence `P(ψ)`, an
+extension of `Z(ψ)` by the unipotent group `U(ψ)`, is connected and solvable. For maximality, let
+`B` be a connected solvable subgroup containing `P(ψ)`, and suppose that `B` has a positive root `α`
+with `⟨α, ψ⟩ < 0`. Then `-α` is positive for `P(ψ)`,
 hence for `B`. But a connected solvable subgroup has no pair of opposite positive roots: both root
 spaces would lie in the Lie algebra of its unipotent radical, and so would the bracket of two
 suitable root vectors, which is a nonzero vector of `Lie T`
@@ -60,8 +60,6 @@ contains `T`.
   `U(λ)`, in any characteristic.
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff`: the
   positive roots of `P(ψ)` are the roots `α` with `⟨α, ψ⟩ ≥ 0`.
-* `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `Z(ψ) = T` for
-  regular `ψ`.
 * `TauCeti.SplitMaximalTorus.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter`: `P(ψ)`
   is a Borel subgroup for regular `ψ`.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_cocharacter`: every
@@ -161,28 +159,6 @@ variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     DiagonalizableGroup.pairing α ψ ≠ 0)
 include hH hψ
 
-/-- **The centralizer of a regular cocharacter is the maximal torus.** If `⟨α, ψ⟩ ≠ 0` for every
-root `α` of a reductive group over a field of characteristic zero with split maximal torus `T`,
-then `Z(ψ) = T`. -/
-theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal :
-    leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
-  have := hH.smooth
-  have := hH.geometricallyConnected.connectedSpace
-  refine le_antisymm (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) <|
-    HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected
-      ((T.coordinateMap.hom.cocharacter
-        ψ).geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal) ?_
-  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
-    BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
-    Submodule.map_le_iff_le_comap]
-  refine iSup₂_le fun χ hχ x hx ↦ ?_
-  by_cases h₁ : χ = 1
-  · exact (T.mem_adjointWeightSpace_one_iff hH).mp (h₁ ▸ hx)
-  · by_cases hx₀ : x = 0
-    · exact hx₀ ▸ zero_mem _
-    · exact absurd hχ (hψ χ ((Derivation.mem_nontrivialAdjointWeights ..).mpr
-        ⟨h₁, fun h ↦ hx₀ ((Submodule.eq_bot_iff _).mp h x hx)⟩))
-
 /-- The dynamic parabolic subgroup of a regular cocharacter is smooth, connected and solvable. -/
 private theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter :
     HopfIdeal.IsBorelCandidate k (FiniteTypeCommHopfAlgCat.of k H)
@@ -254,9 +230,7 @@ theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_coch
         DiagonalizableGroup.pairing α ψ ≠ 0) ∧
       B = parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) := by
   have : IsAlgClosed k := ((isBorelOverAlgClosed_iff ..).mp hB).1
-  obtain ⟨φ, hφ⟩ := SplitTorus.exists_forall_pairing_ne_zero
-    (Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom)
-    (fun h ↦ ((Derivation.mem_nontrivialAdjointWeights ..).mp h).1 rfl)
+  obtain ⟨φ, hφ⟩ := T.coordinateMap.hom.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
   -- The normalizer of `T` carries `P(φ)` to `B`, and the regular `φ` to another regular one.
   obtain ⟨n, hn, rfl⟩ := T.isMaximalTorus_definingIdeal.exists_mem_stabilizer_conjugate_eq
     (H := FiniteTypeCommHopfAlgCat.of k H)

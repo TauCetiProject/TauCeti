@@ -595,7 +595,7 @@ noncomputable instance instBraidedCategory : BraidedCategory (F ⊡ G) where
     mkIso (β_ x.fst y.fst) (β_ x.snd y.snd) <| by
       simpa only [tensorObj_iso, Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
         Functor.Monoidal.μIso_inv, tensorIso_hom, Functor.tensorObjHom_def] using
-        Functor.map_braiding_hom_comp_δ_tensorHom_μ x.iso.hom y.iso.hom
+        Functor.map_braiding_hom_comp_tensorObjHom x.iso.hom y.iso.hom
   braiding_naturality_right _ _ _ _ :=
     hom_ext (BraidedCategory.braiding_naturality_right _ _)
       (BraidedCategory.braiding_naturality_right _ _)

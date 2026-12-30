@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Square
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
 public import TauCeti.CategoryTheory.Inserter.Monoidal
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Counit
 
 /-!
 # Finite projective modules with an identification of two base changes
@@ -40,8 +41,8 @@ circle followed by the Frobenius.
   commuting squares, with the transported isomorphism `baseChangeIdentification` and the
   monoidal comparison `baseChangeCompForgetIso` with extension of scalars on underlying modules.
 * `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeId` and
-  `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeComp`: comparisons with
-  the identity and successive extensions for identity and pasted squares.
+  `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeComp`: monoidal comparisons
+  with the identity and successive extensions for identity and pasted squares.
 
 ## Main results
 
@@ -52,8 +53,10 @@ circle followed by the Frobenius.
 * `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.tensor_identification_hom_one_tmul` and
   `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeIdentification_hom_one_tmul`
   give the corresponding formulas on pure tensors for tensor products and base change.
-* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeMonoidal`: extension along
-  two commuting squares preserves the unit and tensor products.
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.tensorUnit_identification_hom_one_tmul`
+  gives the unit identification on `1 ⊗ x`.
+* `RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChangeBraided`: extension along
+  two commuting squares preserves the unit, tensor products and braiding.
 
 ## References
 
@@ -187,6 +190,17 @@ theorem tensor_identification_hom_one_tmul (M N : BaseChangeIdentifiedFiniteProj
         Functor.Monoidal.εIso (ModuleCat.extendScalars b) :=
   Iso.ext Inserter.monoidalCategoryStruct_tensorUnit_hom
 
+variable (a b) in
+/-- The identification of the unit sends `1 ⊗ x` along `a` to `a x ⊗ 1` along `b`. -/
+theorem tensorUnit_identification_hom_one_tmul (x : A) :
+    (𝟙_ (BaseChangeIdentifiedFiniteProjectiveModules a b)).identification.hom
+        ((1 : B) ⊗ₜ[A,a] x) = a x ⊗ₜ[A,b] (1 : A) := by
+  rw [identification_tensorUnit, Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.εIso_inv,
+    Functor.Monoidal.εIso_hom]
+  -- The carrier of the unit in the full subcategory reduces to ModuleCat.of A A.
+  erw [ModuleCat.comp_apply, ModuleCat.extendScalars_η_tmul, mul_one,
+    ModuleCat.extendScalars_ε_apply]
+
 noncomputable section
 
 variable {M N : BaseChangeIdentifiedFiniteProjectiveModules a b}
@@ -301,6 +315,15 @@ instance : (forget a b).Faithful :=
 /-- A morphism of pairs is an isomorphism when its underlying module map is. -/
 instance : (forget a b).ReflectsIsomorphisms :=
   inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).ReflectsIsomorphisms
+
+/-- The tensor product of morphisms acts by the tensor product of the underlying maps. -/
+@[simp] theorem tensorHom_hom_hom {M' N' : BaseChangeIdentifiedFiniteProjectiveModules a b}
+    (f : M ⟶ M') (g : N ⟶ N') : (f ⊗ₘ g).hom.hom = f.hom.hom ⊗ₘ g.hom.hom := by
+  have h := (μ_natural (forget a b) f g).symm
+  simp only [forget_μ, forget_map] at h
+  -- The forgetful functor preserves tensor objects definitionally.
+  refine (Category.id_comp (f ⊗ₘ g).hom.hom).symm.trans ?_
+  exact h.trans (Category.comp_id (f.hom.hom ⊗ₘ g.hom.hom))
 
 section BaseChange
 
@@ -468,6 +491,11 @@ instance baseChangeMonoidal : (baseChange f g ha hb).Monoidal := by
     Category.comp_id, ObjectProperty.ι_map]
   exact Inserter.IsoInserter.map_δ_hom_hom _ _ _ _ _ _
 
+/-- Base change along two commuting squares preserves the braiding. -/
+instance baseChangeBraided : (baseChange f g ha hb).Braided := by
+  unfold baseChange
+  infer_instance
+
 /-- Forgetting after base change agrees monoidally with extending scalars after forgetting. -/
 instance baseChangeCompForgetIso_hom_isMonoidal :
     NatTrans.IsMonoidal (baseChangeCompForgetIso f g ha hb).hom where
@@ -527,6 +555,20 @@ def baseChangeId :
   simp only [baseChangeId, NatIso.ofComponents_inv_app]
   -- The component has definitionally equal endpoints after projecting to modules.
   erw [isoMk_inv_hom_hom, Iso.app_inv]
+
+variable (a b) in
+/-- The comparison with the identity functor preserves the unit and tensor products. -/
+instance baseChangeId_hom_isMonoidal : NatTrans.IsMonoidal (baseChangeId a b).hom where
+  unit := by
+    apply hom_ext
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+      baseChange_ε_hom_hom, baseChangeId_hom_app_hom_hom]
+    exact NatTrans.IsMonoidal.unit (τ := (ModuleCat.extendScalarsId A).hom)
+  tensor M N := by
+    apply hom_ext
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, tensorHom_hom_hom,
+      baseChange_μ_hom_hom, baseChangeId_hom_app_hom_hom]
+    exact NatTrans.IsMonoidal.tensor (τ := (ModuleCat.extendScalarsId A).hom) M.obj.obj N.obj.obj
 
 variable {C L L' L'' : Type u} [CommRing C] [CommRing L] [CommRing L'] [CommRing L'']
   {a₁ b₁ : A →+* L} {a₂ b₂ : B →+* L'} {a₃ b₃ : C →+* L''}
@@ -595,6 +637,22 @@ def baseChangeComp :
   simp only [baseChangeComp, NatIso.ofComponents_inv_app]
   -- The component has definitionally equal endpoints after projecting to modules.
   erw [isoMk_inv_hom_hom, Iso.app_inv]
+
+/-- The comparison with successive base changes preserves the unit and tensor products. -/
+instance baseChangeComp_hom_isMonoidal :
+    NatTrans.IsMonoidal (baseChangeComp f₁ g₁ ha₁ hb₁ f₂ g₂ ha₂ hb₂).hom where
+  unit := by
+    apply hom_ext
+    simp only [comp_ε, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+      baseChange_ε_hom_hom, baseChange_map_hom_hom, baseChangeComp_hom_app_hom_hom]
+    exact NatTrans.IsMonoidal.unit (τ := (ModuleCat.extendScalarsComp f₁ f₂).hom)
+  tensor M N := by
+    apply hom_ext
+    simp only [comp_μ, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+      tensorHom_hom_hom, baseChange_μ_hom_hom, baseChange_map_hom_hom,
+      baseChangeComp_hom_app_hom_hom]
+    exact NatTrans.IsMonoidal.tensor (τ := (ModuleCat.extendScalarsComp f₁ f₂).hom)
+      M.obj.obj N.obj.obj
 
 end Functoriality
 

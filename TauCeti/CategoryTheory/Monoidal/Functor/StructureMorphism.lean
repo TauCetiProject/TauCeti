@@ -13,7 +13,7 @@ import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 # Braiding of tensor products of structure morphisms
 
 For braided functors, the braiding interchanges the two tensor factors of a structure morphism.
-The result `CategoryTheory.Functor.map_braiding_hom_comp_δ_tensorHom_μ` gives the coherence
+The result `CategoryTheory.Functor.map_braiding_hom_comp_tensorObjHom` gives the coherence
 square used by the inserter and categorical pullback.
 -/
 
@@ -29,7 +29,7 @@ variable {A C D : Type*} [Category* A] [Category* C] [Category* D]
   [MonoidalCategory A] [MonoidalCategory C] [MonoidalCategory D]
 
 /-- The tensor products in the two orders agree up to the braidings. -/
-theorem map_braiding_hom_comp_δ_tensorHom_μ
+theorem map_braiding_hom_comp_tensorObjHom
     [BraidedCategory A] [BraidedCategory C] [BraidedCategory D]
     {F : A ⥤ D} {G : C ⥤ D} [F.Braided] [G.LaxBraided] {X Y : A} {X' Y' : C}
     (x : F.obj X ⟶ G.obj X') (y : F.obj Y ⟶ G.obj Y') :

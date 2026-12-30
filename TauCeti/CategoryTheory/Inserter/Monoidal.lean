@@ -36,6 +36,11 @@ is `X ⊗ Y` with the structure morphism
 * `CategoryTheory.Inserter.IsoInserter.mapMonoidal`: monoidal squares between pairs of monoidal
   functors induce a monoidal map of iso-inserters when the functor on objects is monoidal
   and the functor on structure arrows is lax monoidal.
+* `CategoryTheory.Inserter.liftBraided`, `CategoryTheory.Inserter.IsoInserter.liftBraided` and
+  `CategoryTheory.Inserter.IsoInserter.mapBraided`: under the respective monoidal hypotheses
+  above, the lifts and the map preserve braidings when the functor on objects is braided.
+  This assumes braided categories, braided `F` and lax braided `G` for the inserter, and braided
+  defining functors for the iso-inserters. The functor on structure arrows remains lax monoidal.
 
 ## Main results
 
@@ -194,7 +199,7 @@ variable [BraidedCategory C] [BraidedCategory D] {F G : C ⥤ D} [F.Braided] [G.
 instance braidedCategory : BraidedCategory (Inserter F G) :=
   .ofFaithful (proj F G) fun x y ↦ mkIso (β_ x.obj y.obj) (by
     simpa only [monoidalCategoryStruct_tensorObj_hom] using
-      Functor.map_braiding_hom_comp_δ_tensorHom_μ x.hom y.hom)
+      Functor.map_braiding_hom_comp_tensorObjHom x.hom y.hom)
 
 @[simp] theorem braiding_hom_hom (x y : Inserter F G) :
     (β_ x y).hom.hom = (β_ x.obj y.obj).hom := (rfl)
@@ -204,6 +209,15 @@ instance braidedCategory : BraidedCategory (Inserter F G) :=
 
 /-- The projection of an inserter to the source category is a braided functor. -/
 instance projBraided : (proj F G).Braided where
+
+/-- A braided functor with a monoidal comparison lifts to a braided functor into the inserter. -/
+instance liftBraided {J : Type*} [Category* J] [MonoidalCategory J] [BraidedCategory J]
+    (H : J ⥤ C) [H.Braided] (t : H ⋙ F ⟶ H ⋙ G) [NatTrans.IsMonoidal t] :
+    (lift F G H t).Braided where
+  braided x y := by
+    apply hom_ext
+    simp only [comp_hom, lift_μ_hom, lift_map_hom, braiding_hom_hom, lift_obj_obj]
+    exact Functor.LaxBraided.braided (F := H) x y
 
 end Braided
 
@@ -227,6 +241,8 @@ instance isMonoidalIsIsoHom {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] :
     infer_instance
 
 namespace IsoInserter
+
+section Monoidal
 
 variable {L R : C ⥤ D} [L.Monoidal] [R.Monoidal]
 
@@ -348,6 +364,36 @@ instance mapMonoidal : (map H G α β).Monoidal := by
     (H.map_id (x.obj.obj ⊗ y.obj.obj))).trans (Category.id_comp _)
 
 end Map
+
+end Monoidal
+
+section Braided
+
+variable [BraidedCategory C] [BraidedCategory D] {L R : C ⥤ D} [L.Braided] [R.Braided]
+
+/-- A monoidal comparison isomorphism lifts a braided functor to the iso-inserter. -/
+instance liftBraided {J : Type*} [Category* J] [MonoidalCategory J] [BraidedCategory J]
+    (H : J ⥤ C) [H.Braided] (e : H ⋙ L ≅ H ⋙ R) [NatTrans.IsMonoidal e.hom] :
+    (lift H e).Braided := by
+  unfold lift
+  infer_instance
+
+/-- A map of iso-inserters along monoidal squares preserves braidings if the functor on
+objects does. The functor on structure arrows need only be lax monoidal. -/
+instance mapBraided {C' D' : Type*} [Category* C'] [Category* D'] [MonoidalCategory C']
+    [MonoidalCategory D'] [BraidedCategory C'] [BraidedCategory D']
+    {L' R' : C' ⥤ D'} [L'.Braided] [R'.Braided]
+    (H : C ⥤ C') (G : D ⥤ D') [H.Braided] [G.LaxMonoidal]
+    (α : L ⋙ G ≅ H ⋙ L') (β : R ⋙ G ≅ H ⋙ R')
+    [NatTrans.IsMonoidal α.hom] [NatTrans.IsMonoidal β.hom] :
+    (map H G α β).Braided where
+  braided x y := by
+    apply hom_ext
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, map_μ_hom_hom,
+      map_map_hom_hom]
+    exact Functor.LaxBraided.braided (F := H) x.obj.obj y.obj.obj
+
+end Braided
 
 end IsoInserter
 

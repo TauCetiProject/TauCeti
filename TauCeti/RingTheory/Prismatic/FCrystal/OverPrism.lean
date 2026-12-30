@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Range
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BaseChangeInserter
-import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Counit
 import TauCeti.LinearAlgebra.Span.Range
 
 /-!
@@ -308,14 +307,8 @@ def isoMkOfFrobenius (e : M.carrier ≅ N.carrier)
     (𝟙_ (OverPrism φ L)).frobenius a =
       ModuleCat.ExtendScalars.oneTmul (algebraMap A L) (ModuleCat.of A A) (φ a) := by
   refine (frobenius_apply (𝟙_ (OverPrism φ L)) a).trans ?_
-  rw [RingHom.BaseChangeIdentifiedFiniteProjectiveModules.identification_tensorUnit
-    (a := (algebraMap A L).comp φ) (b := algebraMap A L)]
-  rw [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.εIso_inv,
-    Functor.Monoidal.εIso_hom]
-  -- The input uses the carrier of the unit crystal. Applying the composite and
-  -- the counit requires unfolding this carrier to `ModuleCat.of A A`.
-  erw [ModuleCat.comp_apply, ModuleCat.extendScalars_η_tmul, mul_one,
-    ModuleCat.extendScalars_ε_apply]
+  refine (tensorUnit_identification_hom_one_tmul ((algebraMap A L).comp φ)
+    (algebraMap A L) a).trans ?_
   rw [ModuleCat.ExtendScalars.oneTmul_apply]
   refine (ModuleCat.ExtendScalars.one_tmul_smul (algebraMap A L) (ModuleCat.of A A)
     (φ a) (1 : A)).symm.trans ?_
