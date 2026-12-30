@@ -158,8 +158,7 @@ theorem contMDiffCovariantDerivativeOn_sectionTransport {k : WithTop ℕ∞} {u 
     (hDs : ContMDiffCovariantDerivativeOn F k D u) :
     ContMDiffCovariantDerivativeOn G k (sectionTransport Φ D) u where
   contMDiff {σ} hσ := by
-    have hτ := ContMDiffOn.clm_bundle_apply hΦ.clm_bundle_coe_symm_restrictScalars.contMDiffOn hσ
-    simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] at hτ
+    have hτ := hΦ.contMDiffOn.contMDiffOn_clm_bundle_symm_apply hσ
     simp only [sectionTransport_apply]
     exact fun x hx ↦ ((hΦ.clm_bundle_coe_restrictScalars x).of_le
       le_self_add).contMDiffWithinAt.clm_bundle_comp (hDs.contMDiff hτ x hx)

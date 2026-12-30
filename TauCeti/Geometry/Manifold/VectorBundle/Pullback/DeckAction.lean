@@ -40,11 +40,14 @@ a section of `V`
 
 ## Main results
 
-* `TauCeti.contMDiff_deckFiberEquiv`: the fibre maps preserve `Cⁿ` families of vectors.
-* `TauCeti.contMDiff_deckSectionRepresentation`, `TauCeti.contMDiff_deckFormRepresentation`,
+* `TauCeti.contMDiffAt_deckFiberEquiv`: the fibre maps preserve families of vectors which are `Cⁿ`
+  at a point.
+* `TauCeti.contMDiffAt_deckSectionRepresentation`, `TauCeti.contMDiffAt_deckFormRepresentation`,
   `TauCeti.mdifferentiableAt_deckSectionRepresentation`: when the action, `φ` and `Ψ` are `Cⁿ`, the
-  actions preserve `Cⁿ` sections and, for `n ≠ 0`, differentiability of a section at a point; when
-  moreover the action is `Cᵐ` and `n + 1 ≤ m`, they preserve `Cⁿ` forms.
+  action of `g` takes a section which is `Cⁿ` at `g⁻¹ • x` to one which is `Cⁿ` at `x`, and, for
+  `n ≠ 0`, the same holds for differentiability; when moreover the action is `Cᵐ` and `n + 1 ≤ m`,
+  the same holds for `Cⁿ` forms. So the actions preserve `Cⁿ` sections and forms
+  (`TauCeti.contMDiff_deckSectionRepresentation`, `TauCeti.contMDiff_deckFormRepresentation`).
 * `TauCeti.isSmoothSectionMap_deckSectionRepresentation`,
   `TauCeti.isSmoothSectionMap_deckFormRepresentation`: the actions are by smooth maps of sections.
 
@@ -266,56 +269,88 @@ variable [ChartedSpace H M] {n : ℕ∞ω} [ContMDiffConstSMul I n Γ M] {φ : C
 
 include hΨ
 
-/-- The fibre maps `TauCeti.deckFiberEquiv` preserve `Cⁿ` regularity: if `b` is a `Cⁿ` map to `M`,
-and `w p` is a vector over `g⁻¹ • b p` depending `Cⁿ` on `p`, then its image over `b p` is `Cⁿ` in
-`p`. The action of `Γ`, the map `φ` and the isomorphism `Ψ` are assumed `Cⁿ` as well. -/
+/-- The fibre maps `TauCeti.deckFiberEquiv` preserve `Cⁿ` regularity at a point: if `b` is a map to
+`M` which is `Cⁿ` at `p₀`, and `w p` is a vector over `g⁻¹ • b p` depending `Cⁿ` on `p` at `p₀`,
+then its image over `b p` is `Cⁿ` in `p` at `p₀`. The action of `Γ`, the map `φ` and the
+isomorphism `Ψ` are assumed `Cⁿ` as well. -/
+theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [NormedAddCommGroup E'']
+    [NormedSpace ℝ E''] [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
+    [TopologicalSpace P] [ChartedSpace H'' P] (g : Γ) {b : P → M} {p₀ : P}
+    (hb : ContMDiffAt K I n b p₀) {w : ∀ p, W (g⁻¹ • b p)}
+    (hw : ContMDiffAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦ TotalSpace.mk' F (g⁻¹ • b p) (w p)) p₀) :
+    ContMDiffAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦
+      TotalSpace.mk' F (b p) (deckFiberEquiv hφ Ψ g (b p) (w p))) p₀ := by
+  have hgb : ContMDiffAt K I n (fun p ↦ g⁻¹ • b p) p₀ :=
+    (contMDiff_const_smul (I := I) (n := n) g⁻¹).contMDiffAt.comp p₀ hb
+  -- Read in `V` along `φ`, the image is the original vector.
+  have h₁ := ((hΨ _).comp p₀ hgb).contMDiffAt_clm_bundle_apply (b := fun p ↦ g⁻¹ • b p)
+    (Φ := fun p ↦ Ψ (g⁻¹ • b p)) hw
+  have h₂ := (Pullback.contMDiffAt_lift φ φ.contMDiff.contMDiffAt).comp p₀ h₁
+  have h₃ : ContMDiffAt K (I.prod 𝓘(ℝ, F)) n (fun p ↦
+      TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) (b p)
+        (Ψ (b p) (deckFiberEquiv hφ Ψ g (b p) (w p)))) p₀ := by
+    refine (Pullback.contMDiffAt_iff φ φ.contMDiff.contMDiffAt).2
+      ⟨hb, h₂.congr_of_eventuallyEq (.of_forall fun p ↦ ?_)⟩
+    rw [apply_deckFiberEquiv]
+    exact mk_fiberCast (R := ℂ) (E := V) (hφ g⁻¹ (b p)) _
+  simpa only [ContinuousLinearEquiv.symm_apply_apply] using
+    ((hΨ _).comp p₀ hb).contMDiffAt_clm_bundle_symm_apply (b := b) (Φ := fun p ↦ Ψ (b p)) h₃
+
+/-- The fibre maps `TauCeti.deckFiberEquiv` carry `Cⁿ` families of vectors, over a `Cⁿ` map `b` to
+`M`, to `Cⁿ` families. -/
 theorem contMDiff_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [NormedAddCommGroup E'']
     [NormedSpace ℝ E''] [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
     [TopologicalSpace P] [ChartedSpace H'' P] (g : Γ) {b : P → M}
     (hb : ContMDiff K I n b) {w : ∀ p, W (g⁻¹ • b p)}
     (hw : ContMDiff K (I.prod 𝓘(ℝ, F)) n fun p ↦ TotalSpace.mk' F (g⁻¹ • b p) (w p)) :
     ContMDiff K (I.prod 𝓘(ℝ, F)) n fun p ↦
-      TotalSpace.mk' F (b p) (deckFiberEquiv hφ Ψ g (b p) (w p)) := by
-  have hgb : ContMDiff K I n fun p ↦ g⁻¹ • b p :=
-    (contMDiff_const_smul (I := I) (n := n) g⁻¹).comp hb
-  -- Read in `V` along `φ`, the image is the original vector.
-  have h₁ := (hΨ.clm_bundle_coe_restrictScalars.comp hgb).clm_bundle_apply hw
-  have h₂ := (Pullback.contMDiff_lift φ φ.contMDiff).comp h₁
-  have h₃ : ContMDiff K (I.prod 𝓘(ℝ, F)) n fun p ↦
-      TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) (b p)
-        (Ψ (b p) (deckFiberEquiv hφ Ψ g (b p) (w p))) := by
-    refine (Pullback.contMDiff_iff φ φ.contMDiff).2 ⟨hb, h₂.congr fun p ↦ ?_⟩
-    rw [apply_deckFiberEquiv]
-    exact mk_fiberCast (R := ℂ) (E := V) (hφ g⁻¹ (b p)) _
-  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply] using
-    (hΨ.clm_bundle_coe_symm_restrictScalars.comp hb).clm_bundle_apply h₃
+      TotalSpace.mk' F (b p) (deckFiberEquiv hφ Ψ g (b p) (w p)) :=
+  fun p ↦ contMDiffAt_deckFiberEquiv hφ hΨ g (hb p) (hw p)
+
+/-- If a section is `Cⁿ` at `g⁻¹ • x`, its image under the deck action of `g` is `Cⁿ` at `x`. -/
+theorem contMDiffAt_deckSectionRepresentation [CompleteSpace F] (g : Γ) {s : ∀ x, W x} {x : M}
+    (hs : ContMDiffAt I (I.prod 𝓘(ℝ, F)) n (fun x ↦ TotalSpace.mk' F x (s x)) (g⁻¹ • x)) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, F)) n (fun x ↦
+      TotalSpace.mk' F x (deckSectionRepresentation hφ Ψ g s x)) x :=
+  contMDiffAt_deckFiberEquiv hφ hΨ g contMDiffAt_id
+    (hs.comp x (contMDiff_const_smul (I := I) (n := n) g⁻¹).contMDiffAt)
 
 /-- The deck action takes `Cⁿ` sections to `Cⁿ` sections. -/
 theorem contMDiff_deckSectionRepresentation [CompleteSpace F] (g : Γ) {s : ∀ x, W x}
     (hs : ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦ TotalSpace.mk' F x (s x)) :
     ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦
       TotalSpace.mk' F x (deckSectionRepresentation hφ Ψ g s x) :=
-  contMDiff_deckFiberEquiv hφ hΨ g contMDiff_id
-    (hs.comp (contMDiff_const_smul (I := I) (n := n) g⁻¹))
+  fun _ ↦ contMDiffAt_deckSectionRepresentation hφ hΨ g (hs _)
 
 omit [ContMDiffConstSMul I n Γ M] in
-/-- The deck action takes `Cⁿ` one-forms to `Cⁿ` one-forms when `Γ` acts by `Cᵐ` maps with
-`n + 1 ≤ m`: one derivative of the action of `g⁻¹` is used. -/
-theorem contMDiff_deckFormRepresentation [ContMDiffConstSMul I 1 Γ M] {m : ℕ∞ω}
+/-- If a one-form is `Cⁿ` at `g⁻¹ • x`, its image under the deck action of `g` is `Cⁿ` at `x` when
+`Γ` acts by `Cᵐ` maps with `n + 1 ≤ m`: one derivative of the action of `g⁻¹` is used. -/
+theorem contMDiffAt_deckFormRepresentation [ContMDiffConstSMul I 1 Γ M] {m : ℕ∞ω}
     [ContMDiffConstSMul I m Γ M] [CompleteSpace F] [FiniteDimensional ℝ E] [IsManifold I 1 M]
-    (hnm : n + 1 ≤ m) (g : Γ)
-    {θ : ∀ x, TangentSpace I x →L[ℝ] W x}
-    (hθ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (θ x)) :
-    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n fun x ↦
-      TotalSpace.mk' (E →L[ℝ] F) x (deckFormRepresentation I hφ Ψ g θ x) := by
+    (hnm : n + 1 ≤ m) (g : Γ) {θ : ∀ x, TangentSpace I x →L[ℝ] W x} {x : M}
+    (hθ : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (θ x)) (g⁻¹ • x)) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun x ↦
+      TotalSpace.mk' (E →L[ℝ] F) x (deckFormRepresentation I hφ Ψ g θ x)) x := by
   have : ContMDiffConstSMul I n Γ M := .of_le (le_self_add.trans hnm)
   -- On the tangent bundle, the moved form is `θ` composed with the tangent map of `g⁻¹`, followed
   -- by the fibre maps.
-  refine (contMDiff_hom_bundle_iff _).2 (contMDiff_deckFiberEquiv hφ hΨ g
-    (contMDiff_proj (TangentSpace I)) ?_)
-  exact ((contMDiff_hom_bundle_iff θ).1 hθ).comp
-    ((contMDiff_const_smul (I := I) (n := m) g⁻¹).contMDiff_tangentMap hnm)
+  refine (contMDiffAt_hom_bundle_iff _ x).2 fun v ↦ contMDiffAt_deckFiberEquiv hφ hΨ g
+    (contMDiff_proj (TangentSpace I)).contMDiffAt ?_
+  exact ((contMDiffAt_hom_bundle_iff θ (g⁻¹ • x)).1 hθ
+    (mfderiv I I (fun y : M ↦ g⁻¹ • y) x v)).comp (⟨x, v⟩ : TangentBundle I M)
+      ((contMDiff_const_smul (I := I) (n := m) g⁻¹).contMDiff_tangentMap hnm).contMDiffAt
+
+omit [ContMDiffConstSMul I n Γ M] in
+/-- The deck action takes `Cⁿ` one-forms to `Cⁿ` one-forms when `Γ` acts by `Cᵐ` maps with
+`n + 1 ≤ m`. -/
+theorem contMDiff_deckFormRepresentation [ContMDiffConstSMul I 1 Γ M] {m : ℕ∞ω}
+    [ContMDiffConstSMul I m Γ M] [CompleteSpace F] [FiniteDimensional ℝ E] [IsManifold I 1 M]
+    (hnm : n + 1 ≤ m) (g : Γ) {θ : ∀ x, TangentSpace I x →L[ℝ] W x}
+    (hθ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (θ x)) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n fun x ↦
+      TotalSpace.mk' (E →L[ℝ] F) x (deckFormRepresentation I hφ Ψ g θ x) :=
+  fun _ ↦ contMDiffAt_deckFormRepresentation hφ hΨ hnm g (hθ _)
 
 /-- If `s` is differentiable at `g⁻¹ • x`, its image under the deck action of `g` is differentiable
 at `x`, when the action, `φ` and `Ψ` are `Cⁿ` for some `n ≠ 0`. -/
