@@ -52,7 +52,7 @@ For the ring of integers of a valuation the file also has:
 
 * `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
   membership in `integralGL v.integer F n` in terms of the entries.
-* `HeckeRing.GLn.exists_eq_mul_diagGL_mul_mem_integralGL`: the Iwasawa decomposition.
+* `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`: the Iwasawa decomposition.
 
 ## References
 
@@ -242,7 +242,7 @@ theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and
 `k ∈ GL_m(𝒪)`. -/
-theorem exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [Fintype m] [LinearOrder m]
+theorem _root_.Valuation.exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [Fintype m] [LinearOrder m]
     [Field F] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) (g : GL m F) :
     ∃ u ∈ upperUnitriangularGroup m F, ∃ t : m → Fˣ, ∃ k ∈ integralGL v.integer F m,
       g = u * GeneralLinearGroup.diagonal t * k := by

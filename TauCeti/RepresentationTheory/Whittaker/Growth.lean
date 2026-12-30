@@ -148,8 +148,8 @@ private theorem exists_forall_sum_norm_diagonal_mul_le (ρ : Representation ℂ 
   obtain ⟨δ, hδ⟩ := IsValuativeTopology.mem_nhds_zero_iff _ |>.1 hU
   -- A small compact open subgroup `C` with Iwahori factorization that fixes `v`.
   have hlt : ∀ᶠ a : F in 𝓝[≠] 0, valuation F a < min (δ : ValueGroupWithZero F) 1 :=
-    mem_nhdsWithin_of_mem_nhds <| (IsValuativeTopology.mem_nhds_zero_iff _).2
-      ⟨Units.mk0 _ (lt_min δ.zero_lt one_pos).ne', fun _ h ↦ h⟩
+    mem_nhdsWithin_of_mem_nhds <|
+      (IsValuativeTopology.hasBasis_nhds_zero' F).mem_of_mem (lt_min δ.zero_lt one_pos).ne'
   obtain ⟨a, ⟨haC, hav⟩, ha⟩ := ((eventually_subringCongruenceSubgroup_subset
     ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem (ρ.stabilizer v)))).and hlt).and
       self_mem_nhdsWithin |>.exists
@@ -358,7 +358,7 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
   induction hv using Submodule.span_induction with
   | mem w hw =>
     obtain ⟨v₀, hv₀, g, rfl⟩ : ∃ v₀ ∈ T, ∃ g, ρ g (ρ.asModuleEquiv v₀) = w := by simpa using hw
-    obtain ⟨u, hu, s, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_mem_integralGL (valuation F) g
+    obtain ⟨u, hu, s, k, hk, rfl⟩ := (valuation F).exists_eq_mul_diagGL_mul_mem_integralGL g
     set w := ρ k (ρ.asModuleEquiv v₀)
     have hwS : w ∈ S := Finset.mem_biUnion.2 ⟨v₀, hv₀, (hfin _).mem_toFinset.2 ⟨k, hk, rfl⟩⟩
     refine ⟨A w * B₀ ^ ∑ i, (normalizedValuation F (s i)).toAdd.natAbs, fun t ↦ ?_⟩

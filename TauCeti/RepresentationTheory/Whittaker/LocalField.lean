@@ -152,13 +152,11 @@ theorem exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_ne_zero
         c + (normalizedValuation F (t i.succ)).toAdd ≤
           (normalizedValuation F (t i.castSucc)).toAdd := by
   obtain ⟨γ, hγ⟩ := exists_valuation_div_le_of_whittakerMap_diagonal_ne_zero ρ hψ v
-  obtain ⟨c, hc⟩ : ∃ c : ℤ, γ ≤ uniformizer F ^ c := by
-    obtain ⟨y, rfl⟩ := valuation_surjective γ
-    rcases eq_or_ne y 0 with rfl | hy
-    · exact ⟨0, by simp⟩
-    · exact ⟨_, (valuation_eq_uniformizer_zpow (Units.mk0 y hy)).le⟩
+  obtain ⟨y, rfl⟩ := valuation_surjective γ
+  obtain ⟨c, hc⟩ :=
+    (isCompact_singleton (x := y)).exists_subset_setOf_valuation_le_uniformizer_zpow
   refine ⟨c, fun ℓ t ht i ↦ ?_⟩
-  have := (hγ ℓ t ht i).trans hc
+  have := (hγ ℓ t ht i).trans (hc (Set.mem_singleton y))
   rw [← Units.val_div_eq_div_val, valuation_le_uniformizer_zpow_iff, map_div, toAdd_div] at this
   lia
 

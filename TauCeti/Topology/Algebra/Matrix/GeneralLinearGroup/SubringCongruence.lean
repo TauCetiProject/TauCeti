@@ -73,8 +73,8 @@ theorem eventually_subringCongruenceSubgroup_subset {m F : Type*} [Fintype m] [D
   have : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
   obtain ⟨γ, hγ⟩ := exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one hU
   have h : ∀ᶠ a : F in 𝓝[≠] 0, valuation F a < min (γ : ValueGroupWithZero F) 1 :=
-    mem_nhdsWithin_of_mem_nhds <| (IsValuativeTopology.mem_nhds_zero_iff _).2
-      ⟨Units.mk0 _ (lt_min γ.zero_lt one_pos).ne', fun _ h ↦ h⟩
+    mem_nhdsWithin_of_mem_nhds <|
+      (IsValuativeTopology.hasBasis_nhds_zero' F).mem_of_mem (lt_min γ.zero_lt one_pos).ne'
   filter_upwards [h, self_mem_nhdsWithin] with a ha ha0 g hg
   obtain ⟨haγ, ha1⟩ := lt_min_iff.1 ha
   obtain ⟨h₁, h₂⟩ := (mem_subringCongruenceSubgroup_inv_iff ha0 ha1.le).1 hg

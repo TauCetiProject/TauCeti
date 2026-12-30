@@ -39,8 +39,8 @@ variable {ι F : Type*} [Fintype ι] [DecidableEq ι] [Field F] [ValuativeRel F]
 theorem absDet_eq_one_of_mem_integralGL {k : GL ι F} (hk : k ∈ integralGL 𝒪[F] F ι) :
     absDet k = 1 := by
   obtain ⟨k, rfl⟩ := hk
-  rw [absDet_apply, distribHaarChar_eq_one_iff, GeneralLinearGroup.map_det]
-  exact (Valuation.integer.integers (valuation F)).valuation_unit _
+  rw [absDet_apply, GeneralLinearGroup.map_det, Algebra.algebraMap_ofSubring]
+  exact Units.distribHaarChar_map_subtype_eq_one _
 
 /-- The function `g ↦ |det g| ^ s` is continuous on `GL_ι(F)`, for every complex `s`. -/
 theorem continuous_absDet_cpow (s : ℂ) :
