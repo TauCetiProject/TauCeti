@@ -1,0 +1,209 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.DifferentialPolynomial.Basic
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Basic
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
+import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Topology
+
+/-!
+# Modes of differential polynomials
+
+Let `P` be a differential polynomial over `k` in the indeterminates `yᵢ`, `i : ι`. Its value at a
+tuple `q` of Laurent series is a Laurent series `P(q)`, and the coefficients of `P(q)` are functions
+of `q`. They are elements of the topological algebra `A` of functions on tuples of Laurent series,
+`TauCeti.LaurentCoordinateAlgebra ι k`. The `m`-th *mode* of `P` is the function
+
+`P[m] : q ↦ Res tᵐ P(q) dt`,
+
+so that `P(q) = ∑ₘ P[m](q) t^(-m-1)`. All modes are obtained at once from the value of `P` at the
+universal tuple, which is a completed Laurent series over `A`. This is the generating series of the
+modes, the *field* of `P` in the language of vertex algebras.
+
+## Main definitions
+
+* `TauCeti.DifferentialPolynomial.universalValue`: the value at the universal tuple, a homomorphism
+  of differential algebras.
+* `TauCeti.DifferentialPolynomial.mode m`: the `m`-th mode, a `k`-linear map to `A`.
+
+## Main results
+
+* `TauCeti.DifferentialPolynomial.eval_mode`: the mode `P[m]` is the function
+  `q ↦ Res tᵐ P(q) dt`.
+* `TauCeti.DifferentialPolynomial.mode_X`: the modes of the derivatives of the indeterminates are
+  multiples of the coordinates.
+* `TauCeti.DifferentialPolynomial.mode_deriv`: the translation rule `(∂P)[m] = -m P[m - 1]`.
+* `TauCeti.DifferentialPolynomial.hasSum_mode_mul`: the modes of a product are convergent sums
+  `(PQ)[m] = ∑ⱼ P[j] Q[m - 1 - j]`.
+* `TauCeti.DifferentialPolynomial.mode_mem_regularIdeal`: the modes `P[m]` with `m ≥ 0` vanish at
+  tuples of power series.
+
+## References
+
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Studies in Advanced
+  Mathematics 103 (2007), §§2.2.4 and 8.1.
+-/
+
+public section
+
+noncomputable section
+
+open Filter MvPolynomial Topology
+open scoped LaurentSeries
+
+namespace TauCeti.DifferentialPolynomial
+
+open LaurentCoordinateAlgebra
+open CompletedLaurentSeries (coeff derivative universalTuple)
+
+variable {k ι : Type*} [CommRing k]
+
+variable (k ι) in
+/-- **The value of a differential polynomial at the universal tuple** `q_i = ∑ⱼ q_(i,j) tʲ` of
+Laurent series. It is the generating series `∑ₘ P[m] t^(-m-1)` of the modes of `P`. -/
+def universalValue : DifferentialPolynomial k ι →ₐ[k] CompletedLaurentSeries ι k :=
+  lift ((derivative ι k).restrictScalars k) (universalTuple k)
+
+/-- The derivatives of the indeterminates have the derivatives of the universal tuple as values. -/
+@[simp]
+theorem universalValue_X (p : ι × ℕ) :
+    universalValue k ι (X p) = (derivative ι k)^[p.2] (universalTuple k p.1) :=
+  lift_X _ _ p
+
+/-- The value at the universal tuple carries translation to `d/dt`. -/
+@[simp]
+theorem universalValue_deriv (P : DifferentialPolynomial k ι) :
+    universalValue k ι (deriv k ι P) = derivative ι k (universalValue k ι P) :=
+  lift_deriv _ _ P
+
+/-- **The `m`-th mode** `P[m]` of a differential polynomial `P`: the function `q ↦ Res tᵐ P(q) dt`
+on tuples of Laurent series, that is, the coefficient of `t^(-m-1)` in `P(q)`. -/
+def mode (m : ℤ) : DifferentialPolynomial k ι →ₗ[k] LaurentCoordinateAlgebra ι k :=
+  (coeff (-1 - m)).restrictScalars k ∘ₗ (universalValue k ι).toLinearMap
+
+/-- The mode `P[m]` is the coefficient of `t^(-m-1)` in the value of `P` at the universal tuple. -/
+theorem mode_apply (m : ℤ) (P : DifferentialPolynomial k ι) :
+    mode m P = coeff (-1 - m) (universalValue k ι P) :=
+  (rfl)
+
+/-- The coefficients of the value of `P` at the universal tuple are the modes of `P`. -/
+theorem coeff_universalValue (j : ℤ) (P : DifferentialPolynomial k ι) :
+    coeff j (universalValue k ι P) = mode (-1 - j) P := by
+  rw [mode_apply, sub_sub_cancel]
+
+/-- The modes of a constant are concentrated in degree `-1`. -/
+@[simp]
+theorem mode_C (m : ℤ) (r : k) :
+    mode (ι := ι) m (C r) = if m = -1 then algebraMap k _ r else 0 := by
+  rw [mode_apply, algHom_C, IsScalarTower.algebraMap_apply k (LaurentCoordinateAlgebra ι k),
+    CompletedLaurentSeries.coeff_algebraMap]
+  exact if_congr (by omega) rfl rfl
+
+/-- The modes of `1` are concentrated in degree `-1`. -/
+@[simp]
+theorem mode_one (m : ℤ) : mode (k := k) (ι := ι) m 1 = if m = -1 then 1 else 0 := by
+  simpa using mode_C (ι := ι) m (1 : k)
+
+/-- **The modes of the derivatives of the indeterminates**:
+`yᵢ⁽ⁿ⁾[m] = (-1)ⁿ m (m - 1) ⋯ (m - n + 1) q_(i, n-m-1)`. -/
+theorem mode_X (m : ℤ) (p : ι × ℕ) :
+    mode (k := k) m (X p) =
+      ((-1) ^ p.2 * (descPochhammer ℤ p.2).eval m) • coord p.1 (-1 - m + p.2) := by
+  rw [mode_apply, universalValue_X, CompletedLaurentSeries.coeff_iterate_derivative,
+    CompletedLaurentSeries.coeff_universalTuple, ← ascPochhammer_eval_neg_eq_descPochhammer]
+  congr 3
+  ring
+
+/-- The modes of the indeterminates are the coordinates: `yᵢ[m] = q_(i, -m-1)`. -/
+@[simp]
+theorem mode_X_zero (m : ℤ) (i : ι) : mode (k := k) m (X (i, 0)) = coord i (-1 - m) := by
+  simp [mode_X]
+
+/-- **Translation of modes**: `(∂P)[m] = -m P[m - 1]`. -/
+@[simp]
+theorem mode_deriv (m : ℤ) (P : DifferentialPolynomial k ι) :
+    mode m (deriv k ι P) = -(m • mode (m - 1) P) := by
+  rw [mode_apply, universalValue_deriv, CompletedLaurentSeries.coeff_derivative, mode_apply,
+    ← neg_smul]
+  congr 2 <;> ring_nf
+
+/-- **The modes of a product** are the sums of the convergent series
+`(PQ)[m] = ∑ⱼ P[j] Q[m - 1 - j]`. -/
+theorem hasSum_mode_mul (m : ℤ) (P Q : DifferentialPolynomial k ι) :
+    HasSum (fun j ↦ mode j P * mode (m - 1 - j) Q) (mode m (P * Q)) := by
+  have h := CompletedLaurentSeries.hasSum_coeff_mul (universalValue k ι P) (universalValue k ι Q)
+    (-1 - m)
+  rw [← map_mul, ← (Equiv.subLeft (-1 : ℤ)).hasSum_iff] at h
+  refine h.congr_fun fun j ↦ ?_
+  simp only [Function.comp_apply, Equiv.subLeft_apply, mode_apply]
+  congr 3
+  ring
+
+/-- The modes `P[m]` tend to zero as `m → ∞`. -/
+theorem tendsto_mode_atTop (P : DifferentialPolynomial k ι) :
+    Tendsto (fun m ↦ mode m P) atTop (𝓝 0) :=
+  (CompletedLaurentSeries.tendsto_coeff_atBot (universalValue k ι P)).comp <|
+    tendsto_const_nhds.add_atBot tendsto_neg_atTop_atBot
+
+/-! ### The values of the modes -/
+
+section Eval
+
+variable {R : Type*} [CommRing R] [Algebra k R]
+
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-- Specialising the universal tuple to a tuple `q` with bounded poles gives the value of a
+differential polynomial at `q`. -/
+theorem mapCoeff_eval_universalValue (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N)
+    (P : DifferentialPolynomial k ι) :
+    CompletedLaurentSeries.mapCoeff (eval (k := k) q hq)
+        (hq.imp fun _ hN _ ↦ eval_eq_zero_of_proj_eq_zero hq hN) (universalValue k ι P) =
+      lift (relativeLaurentSeriesDerivation k R) q P := by
+  rw [universalValue, map_lift (E := relativeLaurentSeriesDerivation k R) _ _ (by simp)]
+  simp
+
+/-- **The modes as functions**: the value of `P[m]` at a tuple `q` with bounded poles is
+`Res tᵐ P(q) dt`, the coefficient of `t^(-m-1)` in `P(q)`. -/
+theorem eval_mode (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N) (m : ℤ)
+    (P : DifferentialPolynomial k ι) :
+    eval q hq (mode m P) =
+      (lift (relativeLaurentSeriesDerivation k R) q P).coeff (-1 - m) := by
+  rw [← mapCoeff_eval_universalValue q hq, CompletedLaurentSeries.coeff_mapCoeff, mode_apply]
+
+end Eval
+
+/-- **The modes of nonnegative degree vanish at tuples of power series.** -/
+theorem mode_mem_regularIdeal {m : ℤ} (hm : 0 ≤ m) (P : DifferentialPolynomial k ι) :
+    mode m P ∈ regularIdeal ι k := by
+  -- The values at the universal tuple lie in the lattice of the series without negative exponents
+  -- in the stage `0`.
+  have h : universalValue k ι P ∈ CompletedLaurentSeries.lattice ι k 0 0 := by
+    rw [CompletedLaurentSeries.mem_lattice_iff]
+    induction P using induction_on_deriv with
+    | C r =>
+      intro j hj
+      rw [coeff_universalValue, mode_C, ite_eq_right (by omega), map_zero]
+    | X i =>
+      intro j hj
+      simpa using proj_coord_of_lt (N := 0) i (by simpa using hj)
+    | add P Q hP hQ =>
+      rw [← CompletedLaurentSeries.mem_lattice_iff] at hP hQ ⊢
+      rw [map_add]
+      exact add_mem hP hQ
+    | mul P Q hP hQ =>
+      rw [← CompletedLaurentSeries.mem_lattice_iff] at hP hQ ⊢
+      simpa using CompletedLaurentSeries.mul_mem_lattice hP hQ
+    | deriv P hP =>
+      intro j hj
+      rw [universalValue_deriv, CompletedLaurentSeries.coeff_derivative, map_zsmul]
+      obtain rfl | hj' : j = -1 ∨ j + 1 < 0 := by omega
+      · simp
+      · rw [hP _ hj', smul_zero]
+  exact mem_regularIdeal_iff.2 (CompletedLaurentSeries.mem_lattice_iff.1 h _ (by omega))
+
+end TauCeti.DifferentialPolynomial

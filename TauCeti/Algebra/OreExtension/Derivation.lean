@@ -188,6 +188,11 @@ instance instIsScalarTower : IsScalarTower A D.OperatorRing A where
   smul_assoc a P b := by
     simp [smul_eq_operatorRingEnd, smul_eq_C_mul]
 
+/-- The action of the differential operators is compatible with the action of the scalars `R`. -/
+instance instIsScalarTowerBase : IsScalarTower R D.OperatorRing A where
+  smul_assoc r P b := by
+    simp [smul_eq_operatorRingEnd]
+
 /-- The differential operator `b Xⁿ` acts by `a ↦ b D^[n] a`. -/
 @[simp]
 theorem monomial_smul (n : ℕ) (b a : A) :

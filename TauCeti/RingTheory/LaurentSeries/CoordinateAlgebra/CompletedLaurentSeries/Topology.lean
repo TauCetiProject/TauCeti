@@ -38,6 +38,8 @@ the instances for a complete Hausdorff topological ring are given as well.
 * `isUniformInducing_proj`: the uniform structure is induced by the projections to the stages.
 * `hasBasis_nhds_zero_lattice`: the lattices form a basis of neighbourhoods of zero.
 * `hasSum_coeff_smul_single`: a completed Laurent series is the sum of its terms `aⱼ tʲ`.
+* `linearMap_ext_of_continuous`: a continuous `A`-linear map is determined by its values at the
+  monomials `tʲ`.
 * `continuous_proj`, `continuous_coeff`, `continuous_algebraMap`, `continuous_ofLaurentSeries`,
   `continuous_derivative`, `continuous_mapCoeff`: continuity of the projections, of the
   coefficients, of the constants, of the inclusion of the Laurent series over `k`, of the derivative
@@ -173,6 +175,18 @@ theorem hasSum_coeff_smul_single (x : ℱ) :
   · simp
   · have hia : i < a := lt_of_not_ge fun h ↦ his (hs (Finset.mem_Ico.2 ⟨h, hi⟩))
     rw [zero_sub, map_neg, mem_lattice_iff.1 ha i hia, neg_zero]
+
+/-- A continuous linear map over the coordinate algebra on the completed Laurent series is
+determined by its values at the monomials `tʲ`. -/
+theorem linearMap_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module 𝒜 M] [TopologicalSpace M]
+    [T2Space M] {φ ψ : ℱ →ₗ[𝒜] M} (hφ : Continuous φ) (hψ : Continuous ψ)
+    (h : ∀ j : ℤ, φ (ofLaurentSeries ι k (single j 1)) = ψ (ofLaurentSeries ι k (single j 1))) :
+    φ = ψ := by
+  refine LinearMap.ext fun x ↦ ?_
+  have hφx := (hasSum_coeff_smul_single x).map φ hφ
+  have hψx := (hasSum_coeff_smul_single x).map ψ hψ
+  refine hφx.unique (hψx.congr_fun fun j ↦ ?_)
+  simp only [Function.comp_apply, map_smul, h]
 
 instance : IsLinearTopology 𝒜 ℱ :=
   .mk_of_hasBasis 𝒜 (hasBasis_nhds_zero_lattice ι k)
