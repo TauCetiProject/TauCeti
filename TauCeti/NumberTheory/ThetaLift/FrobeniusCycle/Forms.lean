@@ -15,8 +15,10 @@ import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # The twisted action of a Frobenius cycle on forms, and conditions on translates
@@ -35,8 +37,9 @@ forms are two instances.
 
 * `TauCeti.FrobeniusCycle.twistedAction`: the twisted action of `GL_k(W)` on
   `MvPolynomial (Fin k × ZMod N) R`, as a monoid homomorphism to its algebra endomorphisms.
-* `TauCeti.FrobeniusCycle.Exponent`, `TauCeti.FrobeniusCycle.formToMvPolynomial`: the exponents
-  of degree `n` in each letter, and the polynomial of a form.
+* `TauCeti.FrobeniusCycle.Exponent`, `TauCeti.FrobeniusCycle.exponentEquivFunSym`,
+  `TauCeti.FrobeniusCycle.formToMvPolynomial`: the exponents of degree `n` in each letter, their
+  equivalence with letterwise multisets, and the polynomial of a form.
 * `TauCeti.FrobeniusCycle.letterDegree`: the degree in each letter, as a weight with values in
   `ZMod N → ℕ`.
 * `TauCeti.FrobeniusCycle.letterRep`: the matrix `ρ_n(g)` of the action on forms of degree `n`
@@ -76,9 +79,12 @@ forms are two instances.
   the coefficients along `f : R →+* S` takes the action of the cycle to that of `T.map f`.
 * `TauCeti.FrobeniusCycle.blockLetterRep_one`, `TauCeti.FrobeniusCycle.blockLetterRep_mul`,
   `TauCeti.FrobeniusCycle.blockLetterRep_map`,
+  `TauCeti.FrobeniusCycle.blockLetterRep_eq_prod_coeff`,
   `TauCeti.FrobeniusCycle.blockLetterRep_letterMatrix`,
-  `TauCeti.FrobeniusCycle.totalDegree_blockLetterRep_le`: monoid, base-change, compatibility,
-  and degree-bound properties of the general letterwise matrix action on forms.
+  `TauCeti.FrobeniusCycle.blockLetterRep_diagonal_depth`,
+  `TauCeti.FrobeniusCycle.totalDegree_blockLetterRep_le`: monoid, base-change, factorization,
+  compatibility, depth-diagonal, and degree-bound properties of the general letterwise matrix
+  action on forms.
 * `TauCeti.FrobeniusCycle.letterRep_mulVec_mem_translatesIn`: the conditions on translates by
   the Levi subgroup of `τ` are stable under that subgroup.
 * `TauCeti.FrobeniusCycle.translatesIn_mono`, `TauCeti.FrobeniusCycle.defectConditions_mono`,
@@ -250,25 +256,35 @@ noncomputable instance : Fintype (Exponent N k n) := Fintype.ofFinite _
 theorem Exponent.ext {β γ : Exponent N k n} (h : ∀ x, β.val x = γ.val x) : β = γ :=
   Subtype.ext (Finsupp.ext h)
 
+/-- Exponents of degree `n` in each letter are equivalent to families of size-`n` multisets on
+`Fin k`, one for each letter `s : ZMod N`. -/
+noncomputable def exponentEquivFunSym {N : ℕ} [NeZero N] (k n : ℕ) :
+    Exponent N k n ≃ (ZMod N → Sym (Fin k) n) :=
+  { toFun := fun β s ↦ (Sym.equivNatSumOfFintype (Fin k) n).symm
+      ⟨fun b ↦ β.val (b, s), β.property s⟩
+    invFun := fun β ↦ ⟨Finsupp.equivFunOnFinite.symm fun p ↦
+        (Sym.equivNatSumOfFintype (Fin k) n (β p.2)).val p.1,
+      fun s ↦ by simp⟩
+    left_inv := fun β ↦ Exponent.ext fun ⟨b, s⟩ ↦ by simp
+    right_inv := fun β ↦ funext fun s ↦ (Sym.equivNatSumOfFintype (Fin k) n).injective (by
+      apply Subtype.ext
+      funext b
+      simp) }
+
+/-- The entry of `(exponentEquivFunSym k n).symm f` at `(b, s)` is the multiplicity of `b` in
+`f s`. -/
+@[simp]
+theorem exponentEquivFunSym_symm_apply_val {N : ℕ} [NeZero N] (k n : ℕ)
+    (f : ZMod N → Sym (Fin k) n) (b : Fin k) (s : ZMod N) :
+    ((exponentEquivFunSym k n).symm f).val (b, s) = Multiset.count b (f s : Multiset (Fin k)) := by
+  simp [exponentEquivFunSym, Sym.equivNatSumOfFintype, Sym.coe_equivNatSum_apply_apply]
+
 /-- The exponents of block degree `n` are independently counted by stars and bars in
 each letter. -/
 theorem card_exponent {N : ℕ} [NeZero N] (k n : ℕ) :
     Fintype.card (Exponent N (k + 1) n) = (n + k).choose k ^ N := by
-  classical
-  rw [← Nat.card_eq_fintype_card]
-  let e : Exponent N (k + 1) n ≃ (ZMod N → Sym (Fin (k + 1)) n) :=
-    { toFun := fun β s ↦ (Sym.equivNatSumOfFintype _ _).symm
-        ⟨fun b ↦ β.val (b, s), β.property s⟩
-      invFun := fun β ↦ ⟨Finsupp.equivFunOnFinite.symm fun p ↦
-          (Sym.equivNatSumOfFintype _ _ (β p.2)).val p.1,
-        fun s ↦ by simp⟩
-      left_inv := fun β ↦ Exponent.ext fun ⟨b, s⟩ ↦ by simp
-      right_inv := fun β ↦ funext fun s ↦ (Sym.equivNatSumOfFintype _ _).injective (by
-        apply Subtype.ext
-        funext b
-        simp) }
-  rw [Nat.card_congr e, Nat.card_fun, Sym.natCard_sym_eq_choose, Nat.card_fin,
-    Nat.card_eq_fintype_card, ZMod.card]
+  rw [← Nat.card_eq_fintype_card, Nat.card_congr (exponentEquivFunSym (k + 1) n), Nat.card_fun,
+    Sym.natCard_sym_eq_choose, Nat.card_fin, Nat.card_eq_fintype_card, ZMod.card]
   have h : k + 1 + n - 1 = n + k := by omega
   rw [h, Nat.choose_symm_add]
 
@@ -462,6 +478,51 @@ theorem blockLetterRep_map [NeZero N] {S' : Type*} [CommSemiring S'] (f : S →+
   simp only [Matrix.map_apply, blockLetterRep_apply, ← coeff_map, map_polynomialAction,
     map_monomial, map_one, Matrix.blockDiagonal_map M f (map_zero f)]
 
+/-- `blockLetterRep n M` factors as the product over letters `s : ZMod N` of the one-letter
+`polynomialAction` coefficients. -/
+theorem blockLetterRep_eq_prod_coeff [NeZero N] (n : ℕ)
+    (M : ZMod N → Matrix (Fin k) (Fin k) S) (α β : Exponent N k n) :
+    blockLetterRep n M α β =
+      ∏ s : ZMod N, (polynomialAction (M s)
+        (monomial (Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ β.val (i, s)) 1)).coeff
+        (Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ α.val (i, s)) := by
+  classical
+  rw [blockLetterRep_apply]
+  have hcurry (s : ZMod N) :
+      (β.val.mapDomain Prod.swap).curry s =
+        Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ β.val (i, s) := by
+    ext i
+    rw [Finsupp.curry_apply, show (s, i) = Prod.swap (i, s) from rfl,
+      Finsupp.mapDomain_apply_of_injective Prod.swap_injective]
+    simp
+  have hmono : (monomial β.val (1 : S)) =
+      ∏ s : ZMod N, MvPolynomial.rename (fun i : Fin k ↦ (i, s))
+        (monomial (Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ β.val (i, s)) 1) := by
+    have h := congrArg (rename Prod.swap)
+      (MvPolynomial.monomial_eq_prod_rename_curry (R := S) (β.val.mapDomain Prod.swap))
+    rw [rename_monomial, ← Finsupp.mapDomain_comp,
+      show Prod.swap ∘ Prod.swap = id from funext Prod.swap_swap, Finsupp.mapDomain_id,
+      map_prod] at h
+    refine h.trans (Finset.prod_congr rfl fun s _ ↦ ?_)
+    rw [← AlgHom.comp_apply, rename_comp_rename, hcurry s]
+    rfl
+  rw [hmono, map_prod]
+  simp_rw [polynomialAction_blockDiagonal_rename]
+  let e : Fin k × ZMod N ≃ Σ _ : ZMod N, Fin k :=
+    (Equiv.prodComm (Fin k) (ZMod N)).trans (Equiv.sigmaEquivProd (ZMod N) (Fin k)).symm
+  rw [← MvPolynomial.coeff_rename_mapDomain e e.injective, map_prod]
+  have hren (s : ZMod N) (p : MvPolynomial (Fin k) S) :
+      rename e (rename (fun i : Fin k ↦ (i, s)) p) = rename (Sigma.mk s) p := by
+    rw [← AlgHom.comp_apply, rename_comp_rename]
+    rfl
+  simp_rw [hren]
+  rw [MvPolynomial.coeff_prod_rename]
+  refine Finset.prod_congr rfl fun s _ ↦ congrArg _ (Finsupp.ext fun i ↦ ?_)
+  rw [Finsupp.sigmaFinsuppEquivPiFinsupp_apply,
+    show (⟨s, i⟩ : Σ _ : ZMod N, Fin k) = e (i, s) from rfl,
+    Finsupp.mapDomain_apply_of_injective e.injective]
+  simp
+
 /-- If every entry of each `M s` is a polynomial of total degree at most `D`, then every entry of
 `blockLetterRep n M` has total degree at most `N * n * D`. -/
 theorem totalDegree_blockLetterRep_le [NeZero N] {σ : Type*} {D : ℕ} (n : ℕ)
@@ -549,6 +610,25 @@ theorem blockLetterRep_letterMatrix (n : ℕ) (g : GL (Fin k) W) :
     letI := T.neZero
     blockLetterRep n (fun s ↦ T.letterMatrix s g) = T.letterRep n g := by
   rfl
+
+/-- `blockLetterRep` of a diagonal family scaling deep variables by `a` and shallow variables by
+`1` is `diagonal (fun β ↦ a ^ depth r β)`. -/
+theorem blockLetterRep_diagonal_depth {S : Type*} [CommSemiring S] (n r : ℕ) (a : S) :
+    letI := T.neZero
+    blockLetterRep n (fun s : ZMod N ↦
+        diagonal fun i : Fin k ↦ if T.IsDeep r (i, s) then a else 1) =
+      diagonal fun β : Exponent N k n ↦ a ^ T.depth r β.val := by
+  have := T.neZero
+  classical
+  ext α β
+  rw [blockLetterRep_apply, Matrix.blockDiagonal_diagonal, polynomialAction_diagonal,
+    rescale_monomial, coeff_monomial, diagonal_apply]
+  by_cases h : β = α
+  · subst h
+    simp only [↓reduceIte, mul_one]
+    exact T.prod_ite_pow_eq_pow_depth r a β.val
+  · have hne : α.val ≠ β.val := fun hv ↦ h (Subtype.ext hv.symm)
+    rw [ite_eq_right (fun hc ↦ (hne hc).elim), ite_eq_right (fun hc ↦ (h hc.symm).elim)]
 
 /-- The entry `(α, β)` of `ρ_n(g)` is the coefficient of `x ^ α` in `g • x ^ β`. -/
 theorem letterRep_apply (g : GL (Fin k) W) (α β : Exponent N k n) :

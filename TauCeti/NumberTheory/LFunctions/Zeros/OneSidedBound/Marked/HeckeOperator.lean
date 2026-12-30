@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.Basic
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.Existence
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Commute
 
 /-!
@@ -30,12 +31,18 @@ application, `A_𝔩 = a · #{τ ∈ Φ_a : w_τ = 𝔩}` and `K` is the level o
   level `K`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.scaledHeckeOperator`: `Y_𝔩 = p ^ A_𝔩 • T_{𝔩,𝔯(p)}`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.scaledHeckeProduct`: `Y_Λ = ∏_{𝔩 ∈ Λ} Y_𝔩`.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.sourceScaledHeckeOperator`: the scaled Hecke
+  operator `Y_𝔩 = p ^ A_𝔩 • T_{𝔩,𝔯(p)}` on `D.sourceForms`.
 
 ## Main results
 
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.commute_scaledHeckeOperator`: the `Y_𝔩` commute.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.scaledHeckeProduct_eq_list_prod`: `Y_Λ` is the
   product of the list of the `Y_𝔩` along any enumeration of `Λ`.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.coe_sourceScaledHeckeOperator_apply`: value of
+  `sourceScaledHeckeOperator` on a source form.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.commute_sourceScaledHeckeOperator`: the scaled
+  Hecke operators at members of `Λ` commute on `D.sourceForms`.
 
 ## References
 
@@ -49,7 +56,7 @@ product is an unordered `Finset.noncommProd`.
 
 public noncomputable section
 
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
 open TauCeti.finiteAdelicUnitaryGroup Representation
 open scoped NumberField
 
@@ -70,7 +77,7 @@ variable (ρ)
 def IsMarked.heckeOperator (h : D.IsMarked p ι Λ)
     (hK : ∀ l (hl : l ∈ Λ), sphericalSubgroup _ (Fin n) l (h.conjPlace_ne hl) ≤ K)
     (hK' : ∀ l ∈ Λ, K ≤ integralOn _ (Fin n) {l, l.conjPlace}) (l : Λ) :
-    Module.End R (weightSpace (ρ.comp K.subtype) 1) :=
+    Module.End R (Representation.weightSpace (ρ.comp K.subtype) 1) :=
   ρ.splitHeckeOperatorRestrict _ (hK l l.property) (hK' l l.property) (D.ceilLogLifts p)
 
 /-- The scaled Hecke operator `Y_l = p ^ A_l • T_{l,𝔯(p)}` at a member `l` of a marked set, on
@@ -79,7 +86,7 @@ def IsMarked.scaledHeckeOperator (h : D.IsMarked p ι Λ)
     (hK : ∀ l (hl : l ∈ Λ), sphericalSubgroup _ (Fin n) l (h.conjPlace_ne hl) ≤ K)
     (hK' : ∀ l ∈ Λ, K ≤ integralOn _ (Fin n) {l, l.conjPlace})
     (A : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))) → ℕ) (l : Λ) :
-    Module.End R (weightSpace (ρ.comp K.subtype) 1) :=
+    Module.End R (Representation.weightSpace (ρ.comp K.subtype) 1) :=
   (p : R) ^ A l • h.heckeOperator ρ hK hK' l
 
 variable {ρ}
@@ -98,7 +105,7 @@ theorem IsMarked.scaledHeckeOperator_eq (h : D.IsMarked p ι Λ)
 theorem IsMarked.coe_heckeOperator_apply (h : D.IsMarked p ι Λ)
     (hK : ∀ l (hl : l ∈ Λ), sphericalSubgroup _ (Fin n) l (h.conjPlace_ne hl) ≤ K)
     (hK' : ∀ l ∈ Λ, K ≤ integralOn _ (Fin n) {l, l.conjPlace}) (l : Λ)
-    (v : weightSpace (ρ.comp K.subtype) 1) :
+    (v : Representation.weightSpace (ρ.comp K.subtype) 1) :
     (h.heckeOperator ρ hK hK' l v : W) =
       ρ.splitHeckeOperator l.val (h.conjPlace_ne l.property) (D.ceilLogLifts p) v :=
   coe_splitHeckeOperatorRestrict_apply _ _ _ _ v
@@ -110,7 +117,7 @@ theorem IsMarked.coe_scaledHeckeOperator_apply (h : D.IsMarked p ι Λ)
     (hK : ∀ l (hl : l ∈ Λ), sphericalSubgroup _ (Fin n) l (h.conjPlace_ne hl) ≤ K)
     (hK' : ∀ l ∈ Λ, K ≤ integralOn _ (Fin n) {l, l.conjPlace})
     (A : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))) → ℕ) (l : Λ)
-    (v : weightSpace (ρ.comp K.subtype) 1) :
+    (v : Representation.weightSpace (ρ.comp K.subtype) 1) :
     (h.scaledHeckeOperator ρ hK hK' A l v : W) =
       (p : R) ^ A l •
         ρ.splitHeckeOperator l.val (h.conjPlace_ne l.property) (D.ceilLogLifts p) v := by
@@ -139,7 +146,7 @@ def IsMarked.scaledHeckeProduct (h : D.IsMarked p ι Λ)
     (hK : ∀ l (hl : l ∈ Λ), sphericalSubgroup _ (Fin n) l (h.conjPlace_ne hl) ≤ K)
     (hK' : ∀ l ∈ Λ, K ≤ integralOn _ (Fin n) {l, l.conjPlace})
     (A : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))) → ℕ) :
-    Module.End R (weightSpace (ρ.comp K.subtype) 1) :=
+    Module.End R (Representation.weightSpace (ρ.comp K.subtype) 1) :=
   Λ.attach.noncommProd (h.scaledHeckeOperator ρ hK hK' A)
     fun l _ u _ _ ↦ h.commute_scaledHeckeOperator hK hK' A l u
 
@@ -163,5 +170,64 @@ theorem IsMarked.commute_scaledHeckeProduct (h : D.IsMarked p ι Λ)
     (A : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))) → ℕ) (l : Λ) :
     Commute (h.scaledHeckeOperator ρ hK hK' A l) (h.scaledHeckeProduct ρ hK hK' A) :=
   Finset.noncommProd_commute _ _ _ _ fun u _ ↦ h.commute_scaledHeckeOperator hK hK' A l u
+
+section SourceHeckeOperator
+
+open TauCeti.DualWeylModule
+
+variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
+  [∀ τ : InfinitePlace (P.hostField (22 * D.e)),
+    DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
+
+local notation "n₀" => ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e)
+local notation "X₀" => FramedHermitianSpace.standard (P.hostField (22 * D.e)) (Fin n₀)
+
+private theorem sourceForms_eq_weightSpace :
+    D.sourceForms =
+      Representation.weightSpace ((coind (X₀).finiteRationalEmbedding
+        ((X₀).coefficientRep D.sourceWeightRep)).comp D.sourceLevel.subtype) 1 :=
+  (X₀).algebraicModularFormsOfLevel_one_of_isOpen D.sourceWeightRep
+    D.isUnitaryLevel_sourceLevel.isOpen
+
+/-- The scaled Hecke operator `Y_l = p ^ A_l • T_{l, 𝔯(p)}` at a marked prime `l ∈ Λ`, acting on
+`D.sourceForms`. -/
+def IsMarked.sourceScaledHeckeOperator (h : D.IsMarked p ι Λ) (l : Λ) :
+    Module.End ℂ D.sourceForms :=
+  (LinearEquiv.ofEq D.sourceForms _ sourceForms_eq_weightSpace).symm.conj <|
+    h.scaledHeckeOperator
+      (coind (X₀).finiteRationalEmbedding ((X₀).coefficientRep D.sourceWeightRep))
+      (fun _ hu ↦ h.sphericalSubgroup_le_sourceLevel hu)
+      (fun _ _ ↦ D.isUnitaryLevel_sourceLevel.le_integralAdelicUnitaryGroup.trans
+        (integralAdelicUnitaryGroup_le_integralOn _))
+      (D.heckeScalingExponent p ι) l
+
+/-- On a source form `φ`, `Y_l φ` is `p ^ A_l • T_{l, 𝔯(p)} φ`. -/
+@[simp]
+theorem IsMarked.coe_sourceScaledHeckeOperator_apply (h : D.IsMarked p ι Λ) (l : Λ)
+    (φ : D.sourceForms) :
+    (h.sourceScaledHeckeOperator l φ : coindV (X₀).finiteRationalEmbedding
+        ((X₀).coefficientRep D.sourceWeightRep)) =
+      (p : ℂ) ^ D.heckeScalingExponent p ι l •
+        (coind (X₀).finiteRationalEmbedding
+          ((X₀).coefficientRep D.sourceWeightRep)).splitHeckeOperator
+          l.val (h.conjPlace_ne l.property) (D.ceilLogLifts p) φ := by
+  dsimp only [sourceScaledHeckeOperator, LinearEquiv.conj_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
+  rw [LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+  exact h.coe_scaledHeckeOperator_apply _ _ _ l
+    (LinearEquiv.ofEq D.sourceForms _ sourceForms_eq_weightSpace φ)
+
+/-- The scaled Hecke operators at members of a marked set commute on `D.sourceForms`. -/
+theorem IsMarked.commute_sourceScaledHeckeOperator (h : D.IsMarked p ι Λ) (l u : Λ) :
+    Commute (h.sourceScaledHeckeOperator l) (h.sourceScaledHeckeOperator u) := by
+  have hc := h.commute_scaledHeckeOperator
+    (ρ := coind (X₀).finiteRationalEmbedding ((X₀).coefficientRep D.sourceWeightRep))
+    (fun _ hu ↦ h.sphericalSubgroup_le_sourceLevel hu)
+    (fun _ _ ↦ D.isUnitaryLevel_sourceLevel.le_integralAdelicUnitaryGroup.trans
+      (integralAdelicUnitaryGroup_le_integralOn _))
+    (D.heckeScalingExponent p ι) l u
+  exact hc.map (LinearEquiv.ofEq D.sourceForms _ sourceForms_eq_weightSpace).symm.conjRingEquiv
+
+end SourceHeckeOperator
 
 end TauCeti.OneSidedBound.AdmissibleData

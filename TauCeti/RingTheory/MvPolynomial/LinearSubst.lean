@@ -103,6 +103,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `TauCeti.polynomialAction_mul`: the substitution of standard vectors is a left action.
 * `TauCeti.polynomialAction_sum_C_mul_X`: on linear forms it is matrix-vector multiplication of
   the coefficient vector.
+* `TauCeti.polynomialAction_blockDiagonal_rename`: a block diagonal matrix acts on polynomials in
+  a single block's variables through that block.
 * `MvPolynomial.IsHomogeneous.polynomialAction_scalar`: the scalar matrix `c` multiplies a form of
   degree `n` by `cⁿ`.
 * `Matrix.toMvPolynomial_eq_sum_smul_X` writes a row polynomial as a sum of scalar multiples of
@@ -664,6 +666,21 @@ theorem polynomialAction_blockDiagonal_X {m o S : Type*} [Fintype m] [Fintype o]
   · intro s' _ hs'
     simp [Matrix.blockDiagonal_apply_ne _ _ _ hs']
   · simp
+
+/-- Substituting standard vectors by a block diagonal matrix acts on polynomials in a single
+block's variables through that block. -/
+theorem polynomialAction_blockDiagonal_rename {m o S : Type*} [Fintype m] [Fintype o]
+    [DecidableEq o] [CommSemiring S] (M : o → Matrix m m S) (s : o) (g : MvPolynomial m S) :
+    polynomialAction (Matrix.blockDiagonal M) (MvPolynomial.rename (fun i : m ↦ (i, s)) g) =
+      MvPolynomial.rename (fun i : m ↦ (i, s)) (polynomialAction (M s) g) := by
+  have h : (polynomialAction (Matrix.blockDiagonal M)).comp
+        (MvPolynomial.rename (fun i : m ↦ (i, s))) =
+      (MvPolynomial.rename (fun i : m ↦ (i, s))).comp (polynomialAction (M s)) :=
+    MvPolynomial.algHom_ext fun i ↦ by
+      rw [AlgHom.comp_apply, AlgHom.comp_apply, rename_X, polynomialAction_blockDiagonal_X,
+        polynomialAction_X, map_sum]
+      exact Finset.sum_congr rfl fun a _ ↦ by rw [map_mul, rename_C, rename_X]
+  exact AlgHom.congr_fun h g
 
 /-- The block diagonal matrix of identity matrices acts trivially. -/
 @[simp]

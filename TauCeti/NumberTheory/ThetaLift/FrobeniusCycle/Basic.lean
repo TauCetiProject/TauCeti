@@ -483,6 +483,14 @@ theorem depth_single (r : ℕ) (x : Fin k × ZMod N) (m : ℕ) :
     T.depth r (Finsupp.single x m) = if T.IsDeep r x then m else 0 := by
   simp [depth, Finsupp.weight_single]
 
+/-- If deep variables have value `a` and the others `1`, the monomial with exponent `β` has value
+`a ^ depth r β`. -/
+theorem prod_ite_pow_eq_pow_depth {S : Type*} [CommMonoid S] (r : ℕ) (a : S)
+    (β : Fin k × ZMod N →₀ ℕ) :
+    (β.prod fun x m ↦ (if T.IsDeep r x then a else 1) ^ m) = a ^ T.depth r β := by
+  simp only [depth_apply, Finsupp.prod, Finsupp.sum, ← Finset.prod_pow_eq_pow_sum, ite_pow,
+    one_pow, pow_ite, pow_zero]
+
 /-- **A diagonal between letter matrices, at an even letter.** The letter matrices of `g` and `β`
 with `diag(ι_s(d))` between them are `ι s` applied to the matrix `g · diag(d) · β` over `W`. For
 `d i = T.p ^ (if T.IsDeep r (i, s) then 1 else 0)`, the exponent of `T.p` in `d i` is the depth
