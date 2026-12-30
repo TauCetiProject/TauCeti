@@ -59,11 +59,14 @@ private theorem smoothDualTwistLinearEquiv_symm_apply_val (V : SmoothRep.{max u 
 `χ⁻¹`. The isomorphism does not change the underlying linear forms. -/
 noncomputable def smoothDualTwistIso (V : SmoothRep.{max u w} A G) :
     smoothDualObj ((twist χ hχ).obj V) ≅ (twist χ⁻¹ hχ.inv).obj (smoothDualObj V) :=
-  mkIso (smoothDualTwistLinearEquiv.{w} hχ V) fun g ↦ LinearMap.ext fun l ↦ Subtype.ext <|
-    (LinearMap.congr_fun (DFunLike.congr_fun (dual_charTwist χ V.obj.ρ) g) l.val).trans <|
-      (charTwist_apply_apply χ⁻¹ V.obj.ρ.dual g l.val).trans <| congrArg Subtype.val
-        (twist_obj_obj_ρ_apply χ⁻¹ hχ.inv (smoothDualObj V) g
-          (smoothDualTwistLinearEquiv.{w} hχ V l)).symm
+  mkIso (smoothDualTwistLinearEquiv.{w} hχ V) fun g ↦ LinearMap.ext fun l ↦ Subtype.ext <| by
+    -- Both sides are the linear form `χ⁻¹ g • V.obj.ρ.dual g l`.
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      smoothDualTwistLinearEquiv_apply_val, Subrepresentation.coe_toRepresentation_apply]
+    refine (LinearMap.congr_fun (DFunLike.congr_fun (dual_charTwist χ V.obj.ρ) g) l.val).trans ?_
+    rw [charTwist_apply_apply, twist_obj_obj_ρ_apply, Submodule.coe_smul_of_tower,
+      Subrepresentation.coe_toRepresentation_apply, smoothDualTwistLinearEquiv_apply_val,
+      Units.smul_def]
 
 /-- The isomorphism `smoothDualTwistIso` does not change the underlying linear form. -/
 theorem smoothDualTwistIso_hom_hom_hom_apply_val (V : SmoothRep.{max u w} A G)

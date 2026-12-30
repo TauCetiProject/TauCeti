@@ -73,10 +73,20 @@ private theorem smoothDualResLinearEquiv_symm_apply_val (V : SmoothRep.{max u w}
 smooth dual. The isomorphism does not change the underlying linear forms. -/
 noncomputable def smoothDualResIso (V : SmoothRep.{max u w} A G) :
     smoothDualObj ((resFunctor A φ).obj V) ≅ (resFunctor A φ).obj (smoothDualObj V) :=
-  mkIso (smoothDualResLinearEquiv.{w} hφ V) fun x ↦ LinearMap.ext fun l ↦ Subtype.ext <|
-    (LinearMap.congr_fun (DFunLike.congr_fun (dual_resFunctor_obj (φ := φ) V) x) l.val).trans <|
-      congrArg Subtype.val (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ (smoothDualObj V) x)
-        (smoothDualResLinearEquiv.{w} hφ V l)).symm
+  mkIso (smoothDualResLinearEquiv.{w} hφ V) fun x ↦ LinearMap.ext fun l ↦ Subtype.ext <| by
+    -- Both sides are the linear form `V.obj.ρ.dual (φ x) l`.
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      smoothDualResLinearEquiv_apply_val, Subrepresentation.coe_toRepresentation_apply]
+    -- By `resFunctor_obj_obj`, the linear forms on the restriction are those on `V`.
+    let l' : V.obj.ρ.dual.smoothVectors.toSubmodule := smoothDualResLinearEquiv.{w} hφ V l
+    have h₁ : ((resFunctor A φ).obj V).obj.ρ.dual x l.val = V.obj.ρ.dual (φ x) l.val :=
+      LinearMap.congr_fun (DFunLike.congr_fun (dual_resFunctor_obj (φ := φ) V) x) l.val
+    have h₂ : V.obj.ρ.dual (φ x) l.val = V.obj.ρ.dual (φ x) l'.val :=
+      congrArg _ (smoothDualResLinearEquiv_apply_val.{w} hφ V l).symm
+    have h₃ : V.obj.ρ.dual (φ x) l'.val = (V.obj.ρ.smoothDual (φ x) l').val :=
+      (Subrepresentation.coe_toRepresentation_apply _ (φ x) l').symm
+    exact h₁.trans <| h₂.trans <| h₃.trans <| congrArg Subtype.val
+      (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ (smoothDualObj V) x) l').symm
 
 /-- The isomorphism `smoothDualResIso` does not change the underlying linear form. -/
 theorem smoothDualResIso_hom_hom_hom_apply_val (V : SmoothRep.{max u w} A G)

@@ -40,6 +40,8 @@ subgroups of pro-order invertible in `A`, because `q` is a unit in `A`.
 * `TauCeti.SmoothRep.nonempty_normalizedParabolicIndGL_comp_smoothDualFunctor_iso`: such an
   isomorphism exists over every commutative ring with a unit `r` such that `r² = q`.
 * `TauCeti.SmoothRep.smoothDualNormalizedParabolicIndGLIso_inv_hom_hom_apply_val`: the pairing.
+* `TauCeti.SmoothRep.smoothDualNormalizedParabolicIndGLIso_hom_hom_hom_apply_val_val_val`: the
+  function attached to a linear form.
 
 ## References
 
@@ -65,9 +67,7 @@ variable {A : Type u} [CommRing A] {m : Type v'} [Fintype m] [DecidableEq m] {α
 /-- **Normalized parabolic induction for `GL m F` commutes with the smooth dual**:
 `i_P^G(W)^∨ ≅ i_P^G(W^∨)`. The isomorphism is normalised by the Haar measures of `GL m F` and of `P`
 that give `U₀` and `U₀ ∩ P` the volume `1`. -/
--- An abbreviation, like `normalizedParabolicIndGL`, so that the formulas for
--- `smoothDualNormalizedParabolicIndIso` apply.
-noncomputable abbrev smoothDualNormalizedParabolicIndGLIso
+noncomputable def smoothDualNormalizedParabolicIndGLIso
     (W : SmoothRep.{max u v v' w} A (leviSubgroup b F)) :
     smoothDualObj.{max v v' w} ((normalizedParabolicIndGL.{u, v, v', max u w} A b r).obj W) ≅
       (normalizedParabolicIndGL.{u, v, v', max u w} A b r).obj (smoothDualObj.{max v v' w} W) :=
@@ -77,6 +77,26 @@ noncomputable abbrev smoothDualNormalizedParabolicIndGLIso
     modulus_conj_leviSubgroup_eq_one (unitriangularSubgroup_le_blockTriangularGroup _)
     isOpenQuotientMap_continuousLeviProjection
     (fun p ↦ (continuousLeviProjection_eq_one_iff p).symm) _ _ _ hr W
+
+/-- **The function attached to a linear form.** The isomorphism
+`smoothDualNormalizedParabolicIndGLIso` attaches to a smooth linear form on `i_P^G(W)` the same
+function on `GL m F`, with values in the linear forms on `W`, as `smoothDualIndIso` does for the
+representation `δ_P^{1/2} ⊗ W` of `P`. Its values are computed by
+`smoothDualIndIso_hom_hom_hom_apply_val_val_val`. -/
+theorem smoothDualNormalizedParabolicIndGLIso_hom_hom_hom_apply_val_val_val
+    (W : SmoothRep.{max u v v' w} A (leviSubgroup b F))
+    (l : (smoothDualObj.{max v v' w}
+      ((normalizedParabolicIndGL.{u, v, v', max u w} A b r).obj W)).obj) (g : GL m F) :
+    (((smoothDualNormalizedParabolicIndGLIso.{w} hU₀ hA b hr W).hom.hom.hom l).val.val g).val =
+      (((smoothDualIndIso.{w, u, max v v'} hU₀ hA isClosed_blockTriangularGroup
+        ((twist ((unitriangularSubgroup b F).modulusChar
+          (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
+          (one_lt_natCard_residueField (K := F) (R := ℕ))
+          (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)
+          (Subgroup.isSmoothCharacter_modulusChar _ _ _ r)).obj
+            ((resFunctor A (continuousLeviProjection b F)).obj W))).hom.hom.hom l).val.val g).val := by
+  rw [smoothDualNormalizedParabolicIndGLIso,
+    smoothDualNormalizedParabolicIndIso_hom_hom_hom_apply_val_val_val]
 
 /-- **The pairing of `i_P^G(W^∨)` with `i_P^G(W)`.** Let `K` be a compact open subgroup of
 `G = GL m F` of invertible pro-order that fixes `ψ` and `f`, let `c q` represent the double coset
@@ -102,19 +122,50 @@ theorem smoothDualNormalizedParabolicIndGLIso_inv_hom_hom_apply_val
           (hA.comap_subtype hU₀ _)
           (CompactOpens.subgroupInvTransporter isClosed_blockTriangularGroup
             (c q • K.toCompactOpens hK) (c q))) *
-              (ψ.val.val (c q)).val (f.val.val (c q)) :=
-  smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val.{w, u, max v v', max v v'} hU₀ hA
+              (ψ.val.val (c q)).val (f.val.val (c q)) := by
+  rw [smoothDualNormalizedParabolicIndGLIso]
+  exact smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val.{w, u, max v v', max v v'} hU₀ hA
     _ _ _ _ _ _ _ _ _ hr W hK hKA hc ψ hψ f hf
+
+/-- **The isomorphism `i_P^G(W)^∨ ≅ i_P^G(W^∨)` is natural in `W`.** -/
+@[reassoc]
+theorem smoothDualObjMap_normalizedParabolicIndGL_comp_smoothDualNormalizedParabolicIndGLIso_hom
+    {V W : SmoothRep.{max u v v' w} A (leviSubgroup b F)} (t : V ⟶ W) :
+    smoothDualObjMap.{max v v' w} ((normalizedParabolicIndGL.{u, v, v', max u w} A b r).map t) ≫
+        (smoothDualNormalizedParabolicIndGLIso.{w} hU₀ hA b hr V).hom =
+      (smoothDualNormalizedParabolicIndGLIso.{w} hU₀ hA b hr W).hom ≫
+        (normalizedParabolicIndGL.{u, v, v', max u w} A b r).map
+          (smoothDualObjMap.{max v v' w} t) := by
+  rw [smoothDualNormalizedParabolicIndGLIso, smoothDualNormalizedParabolicIndGLIso,
+    smoothDualObjMap_normalizedParabolicInd_comp_smoothDualNormalizedParabolicIndIso_hom]
 
 /-- **Normalized parabolic induction for `GL m F` commutes with the smooth dual**: the isomorphisms
 `i_P^G(W)^∨ ≅ i_P^G(W^∨)` as an isomorphism of contravariant functors of `W`. -/
-noncomputable abbrev normalizedParabolicIndGLCompSmoothDualIso :
+noncomputable def normalizedParabolicIndGLCompSmoothDualIso :
     normalizedParabolicIndGL.{u, v, v', max u w} A b r ⋙ smoothDualFunctor.{max v v' w} A (GL m F) ≅
       smoothDualFunctor.{max v v' w} A (leviSubgroup b F) ⋙
         (normalizedParabolicIndGL.{u, v, v', max u w} A b r).op :=
   compSmoothDualFunctorIso.{max v v' w} (smoothDualNormalizedParabolicIndGLIso.{w} hU₀ hA b hr)
-    (smoothDualObjMap_normalizedParabolicInd_comp_smoothDualNormalizedParabolicIndIso_hom.{w, u,
-      max v v', max v v'} hU₀ hA _ _ _ _ _ _ _ _ _ hr)
+    (smoothDualObjMap_normalizedParabolicIndGL_comp_smoothDualNormalizedParabolicIndGLIso_hom.{w}
+      hU₀ hA b hr)
+
+/-- The components of `normalizedParabolicIndGLCompSmoothDualIso` are the inverses of
+`smoothDualNormalizedParabolicIndGLIso`. -/
+@[simp]
+theorem normalizedParabolicIndGLCompSmoothDualIso_hom_app
+    (W : SmoothRep.{max u v v' w} A (leviSubgroup b F)) :
+    (normalizedParabolicIndGLCompSmoothDualIso.{w} hU₀ hA b hr).hom.app W =
+      (smoothDualNormalizedParabolicIndGLIso.{w} hU₀ hA b hr W).inv.op :=
+  compSmoothDualFunctorIso_hom_app.{max v v' w} _ _ W
+
+/-- The components of the inverse of `normalizedParabolicIndGLCompSmoothDualIso` are given by
+`smoothDualNormalizedParabolicIndGLIso`. -/
+@[simp]
+theorem normalizedParabolicIndGLCompSmoothDualIso_inv_app
+    (W : SmoothRep.{max u v v' w} A (leviSubgroup b F)) :
+    (normalizedParabolicIndGLCompSmoothDualIso.{w} hU₀ hA b hr).inv.app W =
+      (smoothDualNormalizedParabolicIndGLIso.{w} hU₀ hA b hr W).hom.op :=
+  compSmoothDualFunctorIso_inv_app.{max v v' w} _ _ W
 
 include hr in
 /-- Over every commutative ring with a chosen square root `r` of `q`, a unit, normalized parabolic
