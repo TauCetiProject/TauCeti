@@ -96,8 +96,8 @@ include A h
 the closed set `Z` only at parameters `‖z‖ ≤ ρ < 1`, any two of them have the same charge. -/
 theorem charge_leaves_eq (hZ : IsClosed Z) {ρ : ℝ} (hρ : ρ < 1)
     (hT : ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ) (w w' : N) :
-    A.charge (h.leaves.curry w) (h.isCompact_preimage_leaves hZ hρ hT w) =
-      A.charge (h.leaves.curry w') (h.isCompact_preimage_leaves hZ hρ hT w') :=
+    A.charge (h.leaves.curry w) (h.isCompact_preimage_leaves hZ hρ w (hT w)) =
+      A.charge (h.leaves.curry w') (h.isCompact_preimage_leaves hZ hρ w' (hT w')) :=
   A.charge_eq_of_path h.leaves hZ (Complex.UnitDisc.isCompact_setOf_norm_le hρ)
     (PathConnectedSpace.somePath w w') (fun _ z hz ↦ hT _ z z.norm_lt_one (by simpa using hz)) _ _
 
@@ -106,7 +106,7 @@ meet the closed set `Z` only at parameters `‖z‖ ≤ ρ < 1`. -/
 theorem charge_leaves_pos (hZ : IsClosed Z) {ρ : ℝ} (hρ : ρ < 1)
     (hT : ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ) {w₀ : N} {z₀ : ℂ} (hz₀ : ‖z₀‖ < 1)
     (h₀ : e (w₀, z₀) ∈ Z) (w : N) :
-    0 < A.charge (h.leaves.curry w) (h.isCompact_preimage_leaves hZ hρ hT w) := by
+    0 < A.charge (h.leaves.curry w) (h.isCompact_preimage_leaves hZ hρ w (hT w)) := by
   rw [A.charge_leaves_eq h hZ hρ hT w w₀]
   exact A.charge_pos_of_mem _ (fun z ↦ e (w₀, z)) (fun z ↦ by simp) (h.isPseudoholomorphicOn w₀)
     (z := .mk z₀ hz₀) (by simpa using h₀)
@@ -187,7 +187,7 @@ theorem exists_isDiscFoliation_and_eq_zero (hE : 4 ≤ finrank ℝ E)
     exists_isDiscFoliation_and_norm_le (N := N) hE hN J hZc hU hZ
   -- By the integrality of the charges the central leaf meets `Z` in a finite set.
   have hfin : (h₁.leaves.curry 0 ⁻¹' Z).Finite :=
-    A.finite_preimage_of_countable (h₁.isCompact_preimage_leaves hZc hρ₁ hT₁ 0)
+    A.finite_preimage_of_countable (h₁.isCompact_preimage_leaves hZc hρ₁ 0 (hT₁ 0))
       ((hcount.preimage coe_injective).mono fun z hz ↦
         mem_preimage.2 (mem_ofPred.2 ⟨z.norm_lt_one, by simpa using hz⟩))
       (fun z ↦ e₁ (0, z)) (fun z ↦ by simp) (h₁.isPseudoholomorphicOn 0)
@@ -219,14 +219,16 @@ foliation `e` of a neighbourhood of `y = e (0, 0)` inside `U` by `J`-holomorphic
 real plane `N`, an integer `m > 0` and a set `S ⊆ N` of full measure containing `0` such that every
 leaf meets `Z`, and for `w ∈ S` the charge polynomial `P w` of the leaf over `w`, which is monic,
 has degree `m` and roots exactly the `z` in the unit disc with `e (w, z) ∈ Z`. The coefficients of
-`P w` are continuous in `w ∈ S`, and `P 0 = X ^ m`. The multiplicity of a root is the local charge
-of the leaf there. -/
+`P w` are continuous in `w ∈ S`, and `P 0 = X ^ m`. All leaves, also those over `w ∉ S`, meet `Z`
+only at parameters `‖z‖ ≤ ρ`, for one `ρ < 1`, so the preimage of `Z` in each leaf is compact
+(`TauCeti.IsDiscFoliation.isCompact_preimage_leaves`) and its charge is defined. -/
 theorem exists_isDiscFoliation_and_isRoot_iff [MeasurableSpace N] [BorelSpace N]
     (ν : Measure N) [ν.IsAddHaarMeasure] (hE : finrank ℝ E = 4) (hN : finrank ℝ N = 2)
     (hZc : IsClosed Z) {y : Y} (hy : y ∈ Z) {U : Set Y} (hU : U ∈ 𝓝 y)
     (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
     ∃ (e : OpenPartialHomeomorph (N × ℂ) Y) (h : IsDiscFoliation J e) (m : ℕ) (S : Set N),
       e 0 = y ∧ e.target ⊆ U ∧ 0 < m ∧
+      (∃ ρ < 1, ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ) ∧
       (∀ w, ∃ z, ‖z‖ < 1 ∧ e (w, z) ∈ Z) ∧ (∀ᵐ w ∂ν, w ∈ S) ∧ 0 ∈ S ∧
       A.chargePolynomial (h.leaves.curry 0) = X ^ m ∧
       (∀ k, ContinuousOn (fun w ↦ (A.chargePolynomial (h.leaves.curry w)).coeff k) S) ∧
@@ -248,14 +250,14 @@ theorem exists_isDiscFoliation_and_isRoot_iff [MeasurableSpace N] [BorelSpace N]
     rw [← Nat.cast_inj (R := ℤ), A.natDegree_chargePolynomial_leaves h hw,
       A.natDegree_chargePolynomial_leaves h hfin₀, A.charge_leaves_eq h hZc hρ hT w 0]
   refine ⟨e, h, (A.chargePolynomial (h.leaves.curry 0)).natDegree,
-    {w | (h.leaves.curry w ⁻¹' Z).Finite}, he0, htgt.trans inter_subset_left, ?_, fun w ↦ ?_, ?_,
-    hfin₀, ?_, A.continuousOn_coeff_chargePolynomial_leaves h hZc hρ hT, fun w hw ↦
+    {w | (h.leaves.curry w ⁻¹' Z).Finite}, he0, htgt.trans inter_subset_left, ?_, ⟨2⁻¹, hρ, hT⟩,
+    fun w ↦ ?_, ?_, hfin₀, ?_, A.continuousOn_coeff_chargePolynomial_leaves h hZc hρ hT, fun w hw ↦
       ⟨hdeg hw, fun z ↦ A.isRoot_chargePolynomial_leaves_iff h hw⟩⟩
   · exact_mod_cast (hpos 0).trans_eq (A.natDegree_chargePolynomial_leaves h hfin₀).symm
   · obtain ⟨z, hz⟩ := A.exists_leaves_mem h hZc hρ hT (z₀ := 0) (by simp) hy0 w
     exact ⟨z, z.norm_lt_one, hz⟩
   · refine (h.ae_finite_preimage_leaves ν (htgt.trans inter_subset_right)
-      (ne_top_of_le_ne_top hZ ?_)).mono fun w hw ↦ hw (h.isCompact_preimage_leaves hZc hρ hT w)
+      (ne_top_of_le_ne_top hZ ?_)).mono fun w hw ↦ hw (h.isCompact_preimage_leaves hZc hρ w (hT w))
     rw [hN, Nat.cast_ofNat]
     exact measure_mono (image_mono (inter_subset_inter_right _ (htgt.trans inter_subset_left)))
   · -- The central leaf meets `Z` only at `0`, so `0` is the only root of its polynomial.

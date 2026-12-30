@@ -73,16 +73,18 @@ open scoped NNReal ENNReal
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
-
-variable {J : ℂ → V →L[ℝ] V} {z₀ z : ℂ} {Φ₁ : V ≃L[ℝ] V}
-
 /-! ### Sobolev regularity of the standard frame -/
+
+section Real
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : ℂ → V →L[ℝ] V} {z₀ : ℂ}
+  {Φ₁ : V ≃L[ℝ] V}
 
 /-- **Sobolev regularity of the frame.** The standard frame lies in `W^{1,p}_loc` with `J`, being
 an affine function of `J`. -/
 theorem memWkpLoc_standardFrame {p : ℝ≥0∞} {U : Set ℂ} (hJ : MemWkpLoc p U 1 J) :
     MemWkpLoc p U 1 (standardFrame J z₀ Φ₁) := by
+  have := hJ.completeSpace
   have h : standardFrame J z₀ Φ₁ = fun z => (2 : ℝ)⁻¹ • (Φ₁ : V →L[ℝ] V) +
       (-(2 : ℝ)⁻¹ • (compL ℝ V V V).flip (J z₀ ∘L (Φ₁ : V →L[ℝ] V))) (J z) := by
     ext z v
@@ -94,10 +96,17 @@ theorem memWkpLoc_standardFrame {p : ℝ≥0∞} {U : Set ℂ} (hJ : MemWkpLoc p
 pointwise inverse lies in `W^{1,p}_loc` with `J`. -/
 theorem memWkpLoc_ring_inverse_standardFrame {p : ℝ≥0∞} {U : Set ℂ} (hJ : MemWkpLoc p U 1 J)
     (hJc : ContinuousOn J U) (hu : ∀ z ∈ U, IsUnit (standardFrame J z₀ Φ₁ z)) :
-    MemWkpLoc p U 1 (fun z => Ring.inverse (standardFrame J z₀ Φ₁ z)) :=
-  (memWkpLoc_standardFrame hJ).ring_inverse hJc.standardFrame hu
+    MemWkpLoc p U 1 (fun z => Ring.inverse (standardFrame J z₀ Φ₁ z)) := by
+  have := hJ.completeSpace
+  exact (memWkpLoc_standardFrame hJ).ring_inverse hJc.standardFrame hu
+
+end Real
 
 /-! ### The reduction to the standard structure -/
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+
+variable {J : ℂ → V →L[ℝ] V} {z₀ z : ℂ} {Φ₁ : V ≃L[ℝ] V}
 
 /-- The coefficient `C' = Φ⁻¹((∂ₛΦ + J ∂ₜΦ) + C Φ)` of the equation satisfied by `η = Φ⁻¹ ξ`,
 for a frame `Φ` with derivative `DΦ`. -/
@@ -321,6 +330,7 @@ theorem memLpLoc_frameCoeff_iff {q : ℝ≥0∞} {U : Set ℂ} (hU : MeasurableS
     rw [hsplit]
     exact hT.add ((h.clm_comp_continuousOn hΦc).continuousOn_clm_comp hΨc)
 
+omit [CompleteSpace V] in
 /-- **Reduction to the standard structure with the standard frame.** Let `V` be
 finite-dimensional, let `p > 2`, let `J` be continuous on an open set `Ω` with `J² = -1` there,
 and let `J(z₀) Φ₁ = Φ₁ i`. Where the standard frame `Φ` is invertible on `Ω`,
@@ -336,8 +346,9 @@ theorem isWeakLinearCauchyRiemannOn_iff_standardFrame [FiniteDimensional ℂ V]
     IsWeakLinearCauchyRiemannOn p Ω J C ξ ↔
       IsWeakLinearCauchyRiemannOn p Ω (fun _ => I • ContinuousLinearMap.id ℝ V)
         (frameCoeff J C (standardFrame J z₀ Φ₁) DΦ)
-        (fun z => Ring.inverse (standardFrame J z₀ Φ₁ z) (ξ z)) :=
-  isWeakLinearCauchyRiemannOn_iff_frame hp hJc.standardFrame hD hDp hu
+        (fun z => Ring.inverse (standardFrame J z₀ Φ₁ z) (ξ z)) := by
+  have := FiniteDimensional.completeSpace ℂ V
+  exact isWeakLinearCauchyRiemannOn_iff_frame hp hJc.standardFrame hD hDp hu
     fun z hz => comp_standardFrame (hJ z hz) hΦ₁
 
 /-! ### Check: a transported structure -/

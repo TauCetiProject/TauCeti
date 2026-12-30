@@ -116,12 +116,20 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
+/-- The parameter space `E` of an antilipschitz linear model `(v, ζ) ↦ ι v + ζ ξ₀` embeds by `ι` in
+the finite-dimensional space `F`. -/
+private theorem finiteDimensional_of_antilipschitzWith_coprod {ι : E →L[ℝ] F} {ξ₀ : F} {K : ℝ≥0}
+    (hK : AntilipschitzWith K (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀))) :
+    FiniteDimensional ℝ E :=
+  .of_injective ι.toLinearMap fun x y h ↦
+    congrArg Prod.fst (hK.injective (a₁ := (x, 0)) (a₂ := (y, 0)) (by simpa using h))
+
 /-- The tube map of
 `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_isOpen_image` on a tube
 `ball p₀ r ×ˢ ball 0 r` small enough that `J² = -1` on its image and `J` is standard along its
 zero section. -/
-private theorem exists_pos_tubeMap [FiniteDimensional ℝ E] {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F}
-    {p₀ : E} (hJ : ContDiffAt ℝ 3 J (ι p₀)) (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v, J (ι p) v = I • v)
+private theorem exists_pos_tubeMap {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E}
+    (hJ : ContDiffAt ℝ 3 J (ι p₀)) (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v, J (ι p) v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 (ι p₀), ∀ v, J x (J x v) = -v) {ξ₀ : F} (hξ₀ : ‖ξ₀‖ < 1) {K : ℝ≥0}
     (hK : AntilipschitzWith K (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀))) :
     ∃ r > 0, ∃ Φ : E → ℂ → F,
@@ -133,7 +141,7 @@ private theorem exists_pos_tubeMap [FiniteDimensional ℝ E] {J : F → F →L[�
   obtain ⟨δ, hδ, ε, hε, Φ, hΦ, hanti, -, -, hC1⟩ :=
     exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_isOpen_image (n := 1)
       (hJ.of_le (by norm_num)) hJι hJJ hξ₀.le hK
-  replace hC1 := hC1 one_ne_zero ‹_› hξ₀
+  replace hC1 := hC1 one_ne_zero (finiteDimensional_of_antilipschitzWith_coprod hK) hξ₀
   set T := ball p₀ δ ×ˢ ball (0 : ℂ) ε
   have hT : IsOpen T := isOpen_ball.prod isOpen_ball
   have hq₀ : (p₀, (0 : ℂ)) ∈ T := ⟨mem_ball_self hδ, mem_ball_self hε⟩
@@ -159,9 +167,9 @@ private theorem exists_pos_tubeMap [FiniteDimensional ℝ E] {J : F → F →L[�
 /-- **The chart of a tube foliated by `J`-holomorphic normal discs.** Let `J : F → (F →L[ℝ] F)`
 be a field of real endomorphisms of a finite-dimensional complex normed space, of class `C³` near
 `ι p₀`, with `J(x)² = -1` near `ι p₀`, and standard along the image of the real-linear map
-`ι : E →L[ℝ] F` from a finite-dimensional space: `J (ι p) v = i v` for `p` near `p₀`. Let
-`ξ₀ ∈ F` with `‖ξ₀‖ < 1` be such that the linear model `L (p, w) = ι p + w ξ₀` is antilipschitz,
-and let `E × ℂ` and `F` have the same real dimension. Then there are `δ, ε > 0` and an open
+`ι : E →L[ℝ] F`: `J (ι p) v = i v` for `p` near `p₀`. Let `ξ₀ ∈ F` with `‖ξ₀‖ < 1` be such that the
+linear model `L (p, w) = ι p + w ξ₀` is antilipschitz, so that `E` is finite-dimensional, and let
+`E × ℂ` and `F` have the same real dimension. Then there are `δ, ε > 0` and an open
 partial homeomorphism `e` from the tube `‖p - p₀‖ < δ`, `|w| < ε` onto an open subset of `F`,
 `C¹` with `C¹` inverse, such that
 
@@ -173,7 +181,7 @@ partial homeomorphism `e` from the tube `‖p - p₀‖ < δ`, `|w| < ε` onto a
 * the structure `e.pullbackEnd J q` read in the chart sends each vertical vector `(0, ζ)` to
   `(0, i ζ)`. -/
 theorem exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq
-    [FiniteDimensional ℝ E] {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E}
+    {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E}
     (hJ : ContDiffAt ℝ 3 J (ι p₀)) (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v, J (ι p) v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 (ι p₀), ∀ v, J x (J x v) = -v) {ξ₀ : F} (hξ₀ : ‖ξ₀‖ < 1) {K : ℝ≥0}
     (hK : AntilipschitzWith K (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀)))
@@ -186,6 +194,7 @@ theorem exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq
       (∀ q ∈ e.source, (∀ v, J (e q) (J (e q) v) = -v) ∧
         fderiv ℝ (fun w ↦ e (q.1, w)) q.2 1 + J (e q) (fderiv ℝ (fun w ↦ e (q.1, w)) q.2 I) = 0) ∧
       ∀ q ∈ e.source, ∀ ζ : ℂ, e.pullbackEnd J q (0, ζ) = (0, I * ζ) := by
+  have := finiteDimensional_of_antilipschitzWith_coprod hK
   obtain ⟨r, hr, Φ, hC1, hanti, hzero, hdisc⟩ := exists_pos_tubeMap hJ hJι hJJ hξ₀ hK
   set S := ball p₀ r ×ˢ ball (0 : ℂ) r
   have hS : IsOpen S := isOpen_ball.prod isOpen_ball

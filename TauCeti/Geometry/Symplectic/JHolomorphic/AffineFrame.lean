@@ -39,8 +39,10 @@ open Complex
 finite-dimensional real normed space `E`, be `C^m` at `p` with `J(p)² = -1`. There are a
 real-linear isomorphism `Φ : ℂⁿ → E` and the endomorphism field `J'` on `ℂⁿ` read from `J` through
 the affine chart `x ↦ p + Φ x`, `Φ (J'(x) v) = J(p + Φ x) (Φ v)`, which is `C^m` at `0`
-with `J'(0) v = i v`. The chart has derivative `Φ ∘ du` along any map `u : ℂ → ℂⁿ`, and carries
-solutions of `∂ₛu + J'(u) ∂ₜu = 0` to solutions of `∂ₛu + J(u) ∂ₜu = 0`. -/
+with `J'(0) v = i v`. For any map `u : ℂ → ℂⁿ`, the `fderiv` of `p + Φ ∘ u` is `Φ ∘ fderiv u`, and
+the equation `∂ₛu + J'(u) ∂ₜu = 0`, read with `fderiv`, implies `∂ₛv + J(v) ∂ₜv = 0` for
+`v = p + Φ ∘ u`. Where `u` is real differentiable these are its actual derivatives, so the chart
+carries solutions of the first equation to solutions of the second. -/
 theorem ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {J : E → E →L[ℝ] E} {p : E} {m : WithTop ℕ∞} (hJ : ContDiffAt ℝ m J p)

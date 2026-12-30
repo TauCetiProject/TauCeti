@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.MeasureTheory.Measure.Hausdorff.LocalInverse
 

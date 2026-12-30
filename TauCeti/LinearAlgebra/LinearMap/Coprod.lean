@@ -136,7 +136,7 @@ with `E` finite-dimensional, and let `N` be a finite-dimensional space with
 `dim N + dim V = dim E`. Then `N` embeds as a complement of the range of `L`: the map
 `(w, v) ↦ ι w + L v` is bijective for some linear `ι : N → E`. -/
 theorem exists_bijective_coprod_of_injective {N : Type*} [AddCommGroup N] [Module K N]
-    [FiniteDimensional K N] {L : V →ₗ[K] E} (hL : Function.Injective L)
+    [FiniteDimensional K N] (L : V →ₗ[K] E) (hL : Function.Injective L)
     (hdim : Module.finrank K N + Module.finrank K V = Module.finrank K E) :
     ∃ ι : N →ₗ[K] E, Function.Bijective (ι.coprod L) := by
   obtain ⟨C, hC⟩ := (range L).exists_isCompl

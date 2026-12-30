@@ -133,13 +133,13 @@ def leaves (h : IsDiscFoliation J e) : C(N × 𝔻, Y) where
 theorem leaves_apply (h : IsDiscFoliation J e) (p : N × 𝔻) : h.leaves p = e (p.1, p.2) := by
   simp [leaves]
 
-/-- If the leaves of a foliation meet the closed set `Z` only at parameters `‖z‖ ≤ ρ < 1`, every
-leaf has compact preimage of `Z`. -/
+/-- If a leaf of a foliation meets the closed set `Z` only at parameters `‖z‖ ≤ ρ < 1`, its preimage
+of `Z` is compact. -/
 theorem isCompact_preimage_leaves (h : IsDiscFoliation J e) (hZ : IsClosed Z) {ρ : ℝ} (hρ : ρ < 1)
-    (hT : ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ) (w : N) :
+    (w : N) (hT : ∀ z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ) :
     IsCompact (h.leaves.curry w ⁻¹' Z) :=
   (Complex.UnitDisc.isCompact_setOf_norm_le hρ).of_isClosed_subset
-    (hZ.preimage (h.leaves.curry w).continuous) fun z hz ↦ hT w z z.norm_lt_one hz
+    (hZ.preimage (h.leaves.curry w).continuous) fun z hz ↦ hT z z.norm_lt_one hz
 
 end IsDiscFoliation
 

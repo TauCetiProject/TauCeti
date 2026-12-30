@@ -98,7 +98,9 @@ open scoped NNReal ENNReal Topology InnerProductSpace
 
 namespace TauCeti
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+section Family
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- The parameters `(ξ₀ + s η) / 2` of the pencil have norm less than `1` for unit `ξ₀, η` and
 `|s| < 1/2`. -/
@@ -178,6 +180,10 @@ private theorem norm_apply_le (hu : IsNearLinearDiscFamily u ε κ) {ξ : F} (h�
     _ ≤ (1 + κ) * ‖z‖ := by nlinarith [norm_nonneg z, mul_le_mul_of_nonneg_left hξ (norm_nonneg z)]
 
 end IsNearLinearDiscFamily
+
+end Family
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
 section Pencil
 

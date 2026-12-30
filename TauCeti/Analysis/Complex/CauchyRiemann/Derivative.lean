@@ -26,8 +26,9 @@ variables from the first jet of one slice and the derivative in the parameter.
 
 * `DifferentiableAt.hasFDerivAt_smulRight_of_cauchyRiemann`: the real derivative of `v` at `z` is
   `ζ ↦ ζ ∂ₛv(z)`.
-* `TauCeti.fderiv_eq_restrictScalars_toSpanSingleton_of_add_apply_eq_zero`: the same for a solution
-  of `∂ₛu + J(u) ∂ₜu = 0` at a point where `J` is multiplication by `i`.
+* `TauCeti.fderiv_eq_restrictScalars_toSpanSingleton_of_add_apply_eq_zero`: the corresponding
+  identity `fderiv ℝ u z ζ = ζ • fderiv ℝ u z 1` for a map `u` with `∂ₛu + J(u) ∂ₜu = 0`, read with
+  `fderiv`, at a point where `J` is multiplication by `i`. No differentiability is assumed.
 * `DifferentiableAt.hasFDerivAt_coprod_smulRight_of_cauchyRiemann`: the derivative of a map on
   `E × ℂ` one of whose slices `w ↦ Φ (x, w)` solves the equation.
 -/
@@ -52,8 +53,10 @@ theorem DifferentiableAt.hasFDerivAt_smulRight_of_cauchyRiemann {v : ℂ → F} 
     (by ext; simp)
 
 /-- **The first jet of a pseudoholomorphic disc at a point where the structure is standard.** If
-`u` solves `∂ₛu + J(u) ∂ₜu = 0` at `z` and `J(u z)` is multiplication by `i`, then the real
-derivative of `u` at `z` is complex linear: `du(z) w = w • ∂ₛu(z)`. -/
+`fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0` and `J (u z)` is multiplication by `i`, then the map
+`fderiv ℝ u z` is complex linear: `fderiv ℝ u z w = w • fderiv ℝ u z 1`. When `u` is real
+differentiable at `z`, this says that the derivative of the solution `u` of `∂ₛu + J(u) ∂ₜu = 0` is
+`w ↦ w • ∂ₛu(z)`; otherwise both sides are `0`, the value of `fderiv` there. -/
 theorem TauCeti.fderiv_eq_restrictScalars_toSpanSingleton_of_add_apply_eq_zero {u : ℂ → F}
     {J : F → F →L[ℝ] F} {z : ℂ} (hJ : ∀ v, J (u z) v = I • v)
     (hu : fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :

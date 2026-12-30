@@ -129,13 +129,15 @@ private theorem eventually_centredStructure_zero_apply (hJ : ContinuousAt J 0)
 
 /-- The structures read in the frames `A(x)`, for `x` near `0`, square to `-1` near the centre. -/
 private theorem eventually_centredStructure_centredStructure_apply (hJ : ContinuousAt J 0)
-    (hJ0 : ∀ v, J 0 v = I • v) (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) :
+    (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) :
     ∀ᶠ q in 𝓝 ((0 : F), (0 : F)), ∀ v,
       centredStructure J q.1 q.2 (centredStructure J q.1 q.2 v) = -v := by
   have hc : ContinuousAt (fun q : F × F ↦ q.1 + frame J q.1 q.2) (0, 0) :=
     continuousAt_fst.add ((ContinuousAt.comp (g := frame J) (x := ((0 : F), (0 : F)))
       hJ.standardFrame continuousAt_fst).clm_apply continuousAt_snd)
-  filter_upwards [continuousAt_fst.eventually (eventually_isUnit_frame hJ hJ0),
+  have hunit : ∀ᶠ x in 𝓝 (0 : F), IsUnit (frame J x) :=
+    hJ.eventually_isUnit_standardFrame (ContinuousLinearMap.ext hJJ.self_of_nhds)
+  filter_upwards [continuousAt_fst.eventually hunit,
     hc.eventually (by simpa using hJJ)] with q hq hJq v
   exact (ContinuousLinearEquiv.ofUnit hq.unit).injective ((frame_centredStructure hq _ _).trans
     (by rw [frame_centredStructure hq, hJq]; exact (map_neg (frame J q.1) v).symm))
@@ -144,8 +146,7 @@ end Frame
 
 section Family
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-  [FiniteDimensional ℂ F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
 /-- **The `J`-holomorphic discs with varying centre.** For a `C³` almost complex structure `J` near
 `0`, standard at `0`, there are maps `V x ξ` on a common disc of radius `ε`, for `‖x‖ < δ` and
@@ -172,7 +173,7 @@ theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffO
     exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add (n := 1)
       ((contDiffAt_centredStructure hJ hJ0).of_le (by norm_num))
       (eventually_centredStructure_zero_apply hJ.continuousAt hJ0 hJJ)
-      (eventually_centredStructure_centredStructure_apply hJ.continuousAt hJ0 hJJ) hκ
+      (eventually_centredStructure_centredStructure_apply hJ.continuousAt hJJ) hκ
   obtain ⟨δ₁, hδ₁, hball⟩ := Metric.eventually_nhds_iff_ball.1
     (hunit.and (hJ.eventually (by simp)))
   have h0 : (0 : F) ∈ closedBall 0 δ₀ := mem_closedBall_self hδ₀.le
@@ -306,13 +307,19 @@ theorem exists_openPartialHomeomorph_cauchyRiemann_slice_and_countable {E : Type
   have hA' (x : E) : A.symm x = Φ.symm (x - p) := by
     rw [Homeomorph.symm_apply_eq, hA]
     simp
-  refine ⟨e.transHomeomorph A, h0, by simp [he0, hA],
-    (contDiffOn_const (c := p)).add (Φ.contDiff.comp_contDiffOn heC), ?_,
-    fun q hq ↦ (htr (fun z ↦ e (q.1, z)) q.2).2 (hCR q hq), hcount⟩
-  refine (heC'.comp (t := e.target) (Φ.symm.contDiff.comp
-    (contDiff_id.sub (contDiff_const (c := p)))).contDiffOn fun x hx ↦ ?_).congr fun x _ ↦ ?_
-  · simpa [hA'] using hx
-  · simp [hA']
+  have heA (q : N × ℂ) : e.transHomeomorph A q = p + Φ (e q) := by simp [hA]
+  have hsrc : (e.transHomeomorph A).source = e.source := by simp
+  refine ⟨e.transHomeomorph A, by rwa [hsrc], by simp [heA, he0], ?_, ?_, fun q hq ↦ ?_, ?_⟩
+  · rw [hsrc]
+    exact (contDiffOn_const.add (Φ.contDiff.comp_contDiffOn heC)).congr fun q _ ↦ heA q
+  · refine (heC'.comp (t := e.target) (Φ.symm.contDiff.comp
+      (contDiff_id.sub (contDiff_const (c := p)))).contDiffOn fun x hx ↦ ?_).congr fun x _ ↦ ?_
+    · simpa [hA'] using hx
+    · simp [hA']
+  · rw [hsrc] at hq
+    simp only [heA]
+    exact (htr (fun z ↦ e (q.1, z)) q.2).2 (hCR q hq)
+  · simpa only [hsrc, heA, mem_preimage] using hcount
 
 end Chart
 

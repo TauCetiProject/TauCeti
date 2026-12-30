@@ -29,8 +29,13 @@ four-manifold `P = ℂ` is the transverse coordinate. The family is given by a m
 `μH[dim P] (u⁻¹(Z) ∩ U) < ∞`. This holds, for instance, when near each such point `u` is a
 diffeomorphism onto an open subset of `Y` in which `Z` has finite `H²` for a Riemannian distance:
 the local inverses of `u` are Lipschitz, and Lipschitz maps do not increase `μH[2]` by more than a
-constant factor (`LipschitzOnWith.hausdorffMeasure_image_le`); for a partial homeomorphism `u` with
-`C¹` inverse it is `OpenPartialHomeomorph.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top`.
+constant factor (`LipschitzOnWith.hausdorffMeasure_image_le`).
+
+There is also a version in chart coordinates, which needs no distance on `Y`. If `u` is a partial
+homeomorphism with `C¹` inverse whose target lies in the domain of the chart at a point `y`, and the
+image in the extended chart at `y` of the part of `Z` in the target of `u` has finite `μH[dim P]`,
+then the hypothesis holds at the points of the source of `u`
+(`OpenPartialHomeomorph.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top`).
 
 By Eilenberg's inequality, for almost every `w` the slice of `S` over `w` is discrete
 (`TauCeti.ae_isDiscrete_preimage_prodMk`). When `σ_w⁻¹(Z)` is compact it is therefore finite

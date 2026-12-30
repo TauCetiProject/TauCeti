@@ -41,7 +41,7 @@ theorem exists_bijective_coprod_smulRight {N F : Type*} [NormedAddCommGroup N] [
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
   set L : ℂ →ₗ[ℝ] F := ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ).toLinearMap
   have hL : Function.Injective L := fun z z' h ↦ smul_left_injective ℂ hξ (by simpa [L] using h)
-  obtain ⟨ι, hι⟩ := LinearMap.exists_bijective_coprod_of_injective (N := N) hL
+  obtain ⟨ι, hι⟩ := L.exists_bijective_coprod_of_injective (N := N) hL
     (by rwa [Complex.finrank_real_complex])
   exact ⟨LinearMap.toContinuousLinearMap ι, hι⟩
 
