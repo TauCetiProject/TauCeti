@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Adele.DivisorLattice
 
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.Module.Submodule
 
 /-!
@@ -87,9 +88,9 @@ instance compactSpace_quotient_principalAdeles [Finite k] :
     CompactSpace (AdeleRing k F ⧸ principalAdeles hF) := by
   have (P : Place k F) := P.finite_residueField hF
   obtain ⟨E, -, hE⟩ := exists_le_divisorLattice_sup_principalAdeles_eq_top hF 0
-  have himage : (principalAdeles hF).mkQ '' divisorLattice E = Set.univ := by
-    rw [← Submodule.map_coe, (Submodule.map_mkQ_eq_top _ _).mpr ((sup_comm _ _).trans hE),
-      Submodule.top_coe]
-  exact ⟨himage ▸ (isCompact_divisorLattice E).image (Submodule.continuous_mkQ _)⟩
+  -- The quotient by a submodule is by definition the quotient by its additive subgroup.
+  exact QuotientAddGroup.compactSpace_of_isCompact_add_eq_univ
+    (Γ := (principalAdeles hF).toAddSubgroup) (isCompact_divisorLattice E) <| by
+      rw [Submodule.coe_toAddSubgroup, ← Submodule.coe_sup, hE, Submodule.top_coe]
 
 end TauCeti.AdeleRing

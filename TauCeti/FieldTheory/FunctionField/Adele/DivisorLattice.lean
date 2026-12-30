@@ -210,9 +210,9 @@ theorem exists_mem_divisorLattice (a : AdeleRing k F) :
 theorem isOpen_divisorLattice (D : Divisor k F) :
     IsOpen (divisorLattice D : Set (AdeleRing k F)) := by
   rw [coe_divisorLattice_eq_box]
-  exact RestrictedProduct.isOpen_box
+  exact RestrictedProduct.isOpen_box_of_eventually_eq
     (fun P : Place k F ↦ P.isOpen_completionPlace_filtration _)
-    ((eventually_coe_filtration_eq_integers D).mono fun _ h ↦ h.superset)
+    (eventually_coe_filtration_eq_integers D)
 
 /-- Divisor lattices are closed. -/
 theorem isClosed_divisorLattice (D : Divisor k F) :

@@ -163,11 +163,8 @@ theorem exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repa
   -- specialty, hence also `A_F(E) + F`.
   intro a ha
   obtain ⟨E', hE'⟩ := exists_mem_adeleFiltration ha
-  have hsup : Divisor.indexOfSpecialty E = Divisor.indexOfSpecialty (E ⊔ E') := by
-    have hleft := hmin (E ⊔ E') (hDE.trans le_sup_left)
-    have hright := finrank_quotient_adeleFiltration_sup_diagonalRepartitions hF
-      (le_sup_left : E ≤ E ⊔ E')
-    omega
+  have hsup : Divisor.indexOfSpecialty E = Divisor.indexOfSpecialty (E ⊔ E') :=
+    (hmin _ (hDE.trans le_sup_left)).antisymm (Divisor.indexOfSpecialty_antitone hF le_sup_left)
   rw [adeleFiltration_sup_diagonalRepartitions_eq_of_indexOfSpecialty_eq hF
     (le_sup_left : E ≤ E ⊔ E') hsup]
   exact Submodule.mem_sup_left (adeleFiltration_mono le_sup_right hE')
