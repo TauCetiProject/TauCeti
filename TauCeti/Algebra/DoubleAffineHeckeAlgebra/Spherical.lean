@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import Mathlib.Algebra.QuadraticAlgebra.Basic
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Group.Action.List
-import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.SplitAlgebra.Basic
 
 /-!
@@ -134,11 +133,9 @@ theorem smul_finiteHeckeHom_Tw (w : W) :
       f (d.Tw w) := by
   obtain ⟨l, hl, rfl⟩ := (cs).exists_isReduced w
   rw [← map_smul, TypeAHeckeAlgebra.Tw_wordProd (cs) hl, d.Tw_wordProd hl, hl.eq]
-  have hprod := List.prod_hom₂ l (fun (a : S) (x : TypeAHeckeAlgebra S v (n + 1)) ↦ a • x)
-    (fun _ _ _ _ ↦ (smul_mul_smul_comm _ _ _ _).symm) (one_smul _ _)
-    (fun _ ↦ (v : S)) (TypeAHeckeAlgebra.T v)
-  rw [List.map_const', List.prod_replicate] at hprod
-  rw [← hprod]
+  have hprod := List.smul_prod (l.map (TypeAHeckeAlgebra.T (n := n + 1) v)) (v : S)
+  rw [List.length_map] at hprod
+  rw [hprod]
   simp only [map_list_prod, List.map_map]
   exact congrArg List.prod (List.map_congr_left fun i _ ↦ d.finiteHeckeHom_smul_T f hv i)
 
@@ -188,18 +185,19 @@ private theorem symmetrizerSum_eigen (i : Fin n) :
     d.symmetrizerSum * d.T i = (t : k) • d.symmetrizerSum := by
   let S := QuadraticAlgebra k (t : k) 0
   let f : A →ₐ[k] S ⊗[k] A := Algebra.TensorProduct.includeRight
-  have hsplit : SplitAlgebra k S := .of_map_one (QuadraticAlgebra.reₗ (t : k) 0) rfl
+  have hsplit : SplitAlgebra k S := .of_map_one (QuadraticAlgebra.reₗ (t : k) 0)
+    (by rw [QuadraticAlgebra.reₗ_apply, QuadraticAlgebra.re_one])
   have hf : Function.Injective f := by
+    let : AddCommGroup A := Module.addCommMonoidToAddCommGroup k
     intro x y hxy
-    apply hsplit.tmul_one_injective A
-    simpa only [f, Algebra.TensorProduct.includeRight_apply, TensorProduct.comm_tmul] using
-      congrArg (TensorProduct.comm k S A) hxy
+    apply hsplit.isPure_algebraMap.injective_tensorProduct_mk A
+    simpa only [TensorProduct.mk_apply, f, Algebra.TensorProduct.includeRight_apply] using hxy
   have hs : (QuadraticAlgebra.omega : S) ^ 2 = algebraMap k S t := by
     simp [S, sq, QuadraticAlgebra.omega_mul_omega_eq_algebraMap]
   have hu : IsUnit (QuadraticAlgebra.omega : S) := by
     rw [← isUnit_pow_iff (by decide : 2 ≠ 0), hs]
     exact t.isUnit.map _
-  obtain ⟨hl, hr⟩ := d.map_eigen f (v := hu.unit) hs i
+  obtain ⟨hl, hr⟩ := d.map_eigen f (v := hu.unit) (by rw [hu.unit_spec, hs]) i
   exact ⟨hf hl, hf hr⟩
 
 /-- The unscaled generator acts on the left of the full sum by `t`. -/
@@ -227,12 +225,8 @@ theorem Tw_smul_of_forall_T_smul_eq [MulAction k M] [MulAction A M] [SMulCommCla
     d.Tw w • x = a ^ (cs).length w • x := by
   obtain ⟨l, hl, rfl⟩ := (cs).exists_isReduced w
   rw [Tw_wordProd _ hl, hl.eq]
-  rw [List.prod_smul, List.foldr_map]
-  have step (i : Fin n) (j : ℕ) : (d.T i : A) • a ^ j • x = a ^ (j + 1) • x := by
-    rw [smul_comm, hx, smul_smul, pow_succ]
-  simpa only [pow_zero, one_smul, List.foldr_add_const, one_mul, zero_add] using
-    (List.foldr_hom (fun j : ℕ ↦ a ^ j • x) (l := l) (init := 0)
-      (g₁ := fun _ j ↦ j + 1) (g₂ := fun i y ↦ (d.T i : A) • y) step)
+  rw [List.prod_smul_eq_pow_smul _ (a := a), List.length_map]
+  simp only [List.forall_mem_map, hx, implies_true]
 
 /-- The unnormalized sum acts on common eigenvectors by the length generating
 function evaluated at the eigenvalue. -/
@@ -251,11 +245,10 @@ theorem mul_Tw_of_forall_mul_T_eq {a : k} {x : A}
     (hx : ∀ i, x * d.T i = a • x) (w : W) :
     x * d.Tw w = a ^ (cs).length w • x := by
   obtain ⟨l, hl, rfl⟩ := (cs).exists_isReduced w
-  rw [Tw_wordProd _ hl, hl.eq, ← op_smul_eq_mul, MulOpposite.op_list_prod,
-    ← Algebra.lsmul_apply k k A, map_list_prod, Module.End.list_prod_apply_eq_pow_smul (z := a)]
+  rw [Tw_wordProd _ hl, hl.eq, ← op_smul_eq_mul, MulOpposite.op_list_prod]
+  rw [List.prod_smul_eq_pow_smul _ (a := a)]
   · simp
-  · simp only [List.forall_mem_map, List.mem_reverse, Algebra.lsmul_apply, op_smul_eq_mul, hx,
-      implies_true]
+  · simp only [List.mem_reverse, List.forall_mem_map, op_smul_eq_mul, hx, implies_true]
 
 /-- On a common right eigenvector the full sum acts by the length generating function. -/
 theorem mul_symmetrizerSum_of_forall_mul_T_eq {a : k} {x : A}

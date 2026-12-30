@@ -35,6 +35,17 @@ public section
 
 namespace List
 
+/-- If each factor acts on `x` as the same commuting scalar `a`, the product acts
+as `a` raised to the length of the list. -/
+theorem prod_smul_eq_pow_smul {M R α : Type*} [Monoid M] [Monoid R] [MulAction M α]
+    [MulAction R α] [SMulCommClass M R α] (l : List M) {a : R} {x : α}
+    (h : ∀ m ∈ l, m • x = a • x) : l.prod • x = a ^ l.length • x := by
+  induction l with
+  | nil => simp
+  | cons m l ih =>
+    rw [prod_cons, mul_smul, ih fun b hb ↦ h b (mem_cons_of_mem _ hb)]
+    rw [smul_comm, h m mem_cons_self, smul_smul, length_cons, pow_succ]
+
 /-- Evaluating a list product in a monoid action applies the factors from right to left. -/
 theorem prod_smul {M α : Type*} [Monoid M] [MulAction M α] (l : List M) (a : α) :
     l.prod • a = l.foldr (· • ·) a := by
