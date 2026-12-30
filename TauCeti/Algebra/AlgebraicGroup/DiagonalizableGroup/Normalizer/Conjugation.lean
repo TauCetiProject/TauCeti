@@ -11,12 +11,13 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weyl
 # Isomorphisms of character groups induced by conjugation
 
 Let `π` and `ρ` be the coordinate maps of homomorphisms `D(X) → G` and `D(Y) → G` from
-diagonalizable groups to an affine group over a commutative semiring `R`. An isomorphism `u : X ≃* Y`
-is *induced by conjugation* if there is a rational point `g` of `G` such that conjugation by `g`
-carries `D(Y)` to `D(X)` through the isomorphism `D(Y) ≃ D(X)` dual to `u`. If `D(X)` and `D(Y)` are
-two split maximal tori, these are the isomorphisms between their character groups that respect the
-position of the tori in `G`. The definition and the lemmas on inverses and composites do not use
-inverses of characters, so they are stated for commutative monoids `X` and `Y`.
+diagonalizable groups to an affine group over a commutative semiring `R`. An isomorphism
+`u : X ≃* Y` is *induced by conjugation* if there is a rational point `g` of `G` such that
+conjugation by `g` carries `D(Y)` to `D(X)` through the isomorphism `D(Y) ≃ D(X)` dual to `u`. If
+`D(X)` and `D(Y)` are two split maximal tori, these are the isomorphisms between their character
+groups that respect the position of the tori in `G`. The definition and the lemmas on inverses and
+composites do not use inverses of characters, so they are stated for commutative monoids `X` and
+`Y`.
 
 For `ρ = π` a closed immersion, over a base with connected spectrum, they form the Weyl group of
 `D(X)` (`BialgHom.isConjugationEquiv_self_iff`). In general two of them differ by an element of the

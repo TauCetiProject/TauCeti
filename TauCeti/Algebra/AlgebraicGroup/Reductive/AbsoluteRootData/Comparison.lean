@@ -123,7 +123,10 @@ private theorem toMulAut_autCongr_characterDatumEquiv (f : D.rootDatum.Aut) :
     LinearEquiv.congr_fun (D.rootDatum.equivMapDual_weightEquiv _ _) x
   have hsmul := (D.characterDatumEquiv.autCongr_smul f x).trans (he (f • x))
   rw [he] at hsmul
-  simp [← Multiplicative.ofAdd_smul, hsmul, ← Equiv.weightHom_apply_eq_smul]
+  simp only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+    ← Multiplicative.ofAdd_smul, hsmul, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply,
+    MulEquiv.symm_symm, MulEquiv.trans_apply, MulEquiv.multiplicativeAdditive_apply, toAdd_ofAdd,
+    characterMulEquiv_apply, MulEquiv.multiplicativeAdditive_symm_apply, ofMul_toMul]
 
 private theorem nontrivialAdjointWeights_taggedTorusRestriction :
     Derivation.nontrivialAdjointWeights D.taggedTorusRestriction =

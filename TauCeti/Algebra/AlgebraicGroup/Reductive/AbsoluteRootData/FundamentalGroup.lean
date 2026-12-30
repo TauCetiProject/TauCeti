@@ -144,8 +144,7 @@ theorem ker_cocharacterToFundamentalGroup :
     LinearMap.ker D.cocharacterToFundamentalGroup =
       Submodule.span ℤ (Set.range fun i ↦ D.cocharacterEquiv (D.rootDatum.coroot i)) := by
   rw [cocharacterToFundamentalGroup, LinearMap.ker_comp, Submodule.ker_mkQ,
-    Submodule.comap_equiv_eq_map_symm, LinearEquiv.symm_symm, corootSpan, Submodule.map_span,
-    ← Set.range_comp]
+    Submodule.comap_equiv_eq_map_symm, LinearEquiv.symm_symm, Submodule.map_span, ← Set.range_comp]
   simp only [Function.comp_def, LinearEquiv.coe_toLinearMap]
 
 /-- **The projection from the cocharacters commutes with the Galois actions.** -/
