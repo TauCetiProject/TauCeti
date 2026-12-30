@@ -162,12 +162,12 @@ private theorem apply_eq_zero_of_forall_eq_zero (hv : v.IsUpperUnitriangular)
     · rw [hw.isUpperTriangular him, mul_zero]
   have hq : diagonal a * q = v⁻¹ * (M * w * diagonal b) := by
     rw [h, Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ hv.isUnit_det]
-  have hji := congr_fun₂ hq j i
-  rw [diagonal_mul, Matrix.mul_apply, Finset.sum_eq_zero fun k _ ↦ ?_] at hji
-  · exact (mul_eq_zero.1 hji).resolve_left haj
-  · obtain hkj | hjk := lt_or_ge k j
-    · rw [hv.inv.isUpperTriangular hkj, zero_mul]
-    · rw [hzero k hjk, mul_zero]
+  have hji : (diagonal a * q) j i = 0 := by
+    rw [hq, ← col_apply (v⁻¹ * _) i j, col_mul_eq_mulVec_col]
+    refine hv.inv.isUpperTriangular.mulVec_apply_eq_zero fun k hk ↦ ?_
+    rw [col_apply, hzero k hk]
+  rw [diagonal_mul] at hji
+  exact (mul_eq_zero.1 hji).resolve_left haj
 
 /-- The main estimate: the entry `bᵢ qⱼᵢ / aⱼ` is bounded, because `δ bᵢ` is at most a constant
 times `aⱼ` unless `qⱼᵢ = 0`. -/
@@ -255,7 +255,8 @@ theorem finite_setOf_smul_standardDomain_inter_nonempty (n d : ℕ) (u : ℝ) {t
     |>.finite_setOf_matrix_den_le d).subset ?_) Units.val_injective.injOn
   rintro _ ⟨γ, ⟨hd, hd', hγ⟩, rfl⟩
   refine ⟨hd, fun i j ↦ ?_⟩
-  rw [mem_closedBall_zero_iff, Real.norm_eq_abs]
+  rw [mem_closedBall_zero_iff, Real.norm_eq_abs, ← Rat.coe_castHom,
+    ← GeneralLinearGroup.map_apply]
   refine hC _ (fun i j hij ↦ ?_) hγ i j
   rw [← map_inv, GeneralLinearGroup.map_apply, Rat.coe_castHom] at hij ⊢
   have hden : (((γ⁻¹ : GL (Fin n) ℚ) i j).den : ℝ) ≤ d + 1 := by
@@ -299,10 +300,13 @@ theorem finite_setOf_int_smul_standardDomain_inter_nonempty (n : ℕ) (u : ℝ) 
       standardDomain n u t).Nonempty}.Finite := by
   refine ((finite_setOf_smul_standardDomain_inter_nonempty n 1 u ht).preimage
     (GeneralLinearGroup.map_injective (Int.castRingHom ℚ).injective_int).injOn).subset ?_
+  have hden (γ : GL (Fin n) ℤ) :
+      (GeneralLinearGroup.map (Int.castRingHom ℚ) γ : Matrix (Fin n) (Fin n) ℚ).den ≤ 1 := by
+    rw [GeneralLinearGroup.val_map_apply, Int.coe_castRingHom, den_map_intCast]
   intro γ hγ
-  refine ⟨(den_map_intCast _).le, ?_, ?_⟩
+  refine ⟨hden γ, ?_, ?_⟩
   · rw [← map_inv]
-    exact (den_map_intCast _).le
+    exact hden γ⁻¹
   · rwa [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
       RingHom.ext_int ((Rat.castHom ℝ).comp (Int.castRingHom ℚ)) (Int.castRingHom ℝ)]
 
