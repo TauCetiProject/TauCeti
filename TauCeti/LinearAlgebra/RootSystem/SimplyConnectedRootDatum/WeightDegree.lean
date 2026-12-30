@@ -103,6 +103,12 @@ theorem weightDegree_root_neg_iff {γ : Fin t.numRoots} :
   ⟨fun h => (mem_posRoots_or_mem_negRoots _ _ γ).resolve_left fun hγ =>
     (t.weightDegree_root_pos ht hγ).not_gt h, t.weightDegree_root_neg ht⟩
 
+/-- No root has weight degree zero. -/
+theorem weightDegree_root_ne_zero (γ : Fin t.numRoots) :
+    t.weightDegree ht ((t.simplyConnectedRootDatum ht).root γ) ≠ 0 :=
+  (mem_posRoots_or_mem_negRoots _ _ γ).elim (fun h ↦ (t.weightDegree_root_pos ht h).ne')
+    fun h ↦ (t.weightDegree_root_neg ht h).ne
+
 /-- A root has positive degree for the negated weight degree exactly when it is negative. -/
 theorem neg_weightDegree_root_pos_iff {γ : Fin t.numRoots} :
     0 < (-t.weightDegree ht) ((t.simplyConnectedRootDatum ht).root γ) ↔

@@ -30,8 +30,9 @@ weights span the character lattice, so every character of `T` is a function on t
 rest is the general construction `TauCeti.HopfIdeal.normalizedProduct`.
 
 Multiplication also identifies `U_degree T` with `𝔸ⁿ × T`, for every order of the `n` roots of
-positive degree, and the subgroup scheme does not depend on the order. So it is smooth over `ℤ`. We
-do not discuss the maximality of its geometric fibres among connected solvable subgroups.
+positive degree, and the subgroup scheme does not depend on the order. So it is smooth over `ℤ`.
+When the degree vanishes on no root, it is a Borel subgroup over `ℤ`: this is proved in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.ClosedSubgroup.GeometricFiber`.
 
 ## Main declarations
 
