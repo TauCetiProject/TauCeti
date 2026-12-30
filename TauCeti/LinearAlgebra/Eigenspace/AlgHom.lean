@@ -278,7 +278,7 @@ theorem eigenspace_one_eq_bot_toSubmodule (f : A →ₐ[R] A)
 
 /-- If `f` scales the unit `u` by `a` and every element fixed by `f` is a scalar, then
 left multiplication by `u⁻¹` identifies the `a`-eigenspace with the image of `R` in `A`. -/
-def fixedScalarEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+def eigenspaceEquivBot (f : A →ₐ[R] A) {a : R} {u : Aˣ}
     (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x) :
     Module.End.eigenspace f.toLinearMap a ≃ₗ[R] (⊥ : Subalgebra R A) := by
   exact ((mulUnitEigenspaceEquiv f hu 1).trans
@@ -288,20 +288,20 @@ def fixedScalarEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
 
 /-- The scalar identification divides on the left by the chosen unit. -/
 @[simp]
-theorem coe_fixedScalarEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+theorem coe_eigenspaceEquivBot_apply (f : A →ₐ[R] A) {a : R} {u : Aˣ}
     (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
-    (x : Module.End.eigenspace f.toLinearMap a) : (fixedScalarEquiv f hu h x : A) = ↑u⁻¹ * x := by
-  rw [fixedScalarEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    (x : Module.End.eigenspace f.toLinearMap a) : (eigenspaceEquivBot f hu h x : A) = ↑u⁻¹ * x := by
+  rw [eigenspaceEquivBot, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     Subalgebra.coe_toSubmoduleEquiv_apply, LinearEquiv.coe_ofEq_apply]
   rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, coe_mulUnitEigenspaceEquiv_symm_apply,
     LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
 
 /-- The inverse scalar identification multiplies on the left by the chosen unit. -/
 @[simp]
-theorem coe_fixedScalarEquiv_symm (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+theorem coe_eigenspaceEquivBot_symm_apply (f : A →ₐ[R] A) {a : R} {u : Aˣ}
     (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
-    (x : (⊥ : Subalgebra R A)) : ((fixedScalarEquiv f hu h).symm x : A) = u * x := by
-  rw [fixedScalarEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_symm]
+    (x : (⊥ : Subalgebra R A)) : ((eigenspaceEquivBot f hu h).symm x : A) = u * x := by
+  rw [eigenspaceEquivBot, LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_symm]
   rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, coe_mulUnitEigenspaceEquiv_apply]
   rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.ofEq_symm,
     LinearEquiv.coe_ofEq_apply, Subalgebra.coe_toSubmoduleEquiv_symm_apply]
