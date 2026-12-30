@@ -41,8 +41,17 @@ change. The quotient map `q : X ⟶ Y` is a base change of the flat `p`, and `q^
 algebras (`TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso`) identifies the
 section algebra `⨁ₙ (X ⟶ S')_* Symⁿ L` of the polarisation, with its multiplication, with the
 pullback along `p` of the section algebra `⨁ₙ (Y ⟶ S)_* Symⁿ L'` of the descended polarisation
-(`TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso`). The compatibility of this
-identification with the descent datum `φ` is not proved here.
+(`TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso`). This identification carries the
+descent datum of the section algebra induced by `φ` to the canonical one of a pullback along `p`.
+The action space `S' ×_S X` lies over `S' ×_S S'` through `(s, x) ↦ (s, π x)`, as the base change
+of `X ⟶ S'` along both projections (`TauCeti.DescentDatum.isPullback_act_actionSpaceToKernelPair`,
+`TauCeti.DescentDatum.isPullback_snd_actionSpaceToKernelPair`), so flat base change of section
+algebras along these two squares turns `φ` into a gluing isomorphism between the two pullbacks of
+the section algebra to `S' ×_S S'` (`TauCeti.DescentDatum.ModuleDatum.sectionAlgebraGluing`).
+Under `p^* A' ≅ A` it is the canonical identification of the two pullbacks of `A'`
+(`TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso_comm`). On the polarisations this is
+the statement that `q^* L' ≅ L` carries `φ` to the canonical gluing of `q^* L'`
+(`TauCeti.DescentDatum.ModuleDatum.pullbackIsoOfIsoDescentData_comm`).
 
 The descended scheme is recovered from the descended section algebra by relative `Proj`, as in
 SGA 1, Exposé VIII, §7. When `L'` is relatively globally generated, so is `L`
@@ -92,8 +101,13 @@ descends to `u^* L' ≅ L₁'` (`TauCeti.DescentDatum.ModuleDatum.descendMapPull
   polarisation back to the descended one, as soon as their descent data correspond.
 * `TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso`: **base change of the section
   algebra**. The section algebra of the polarisation is the pullback of the section algebra of the
-  descended polarisation, as graded quasicoherent algebras (`pullbackSectionAlgebraIso_hom`); its
-  compatibility with the descent datum is not proved here.
+  descended polarisation, as graded quasicoherent algebras (`pullbackSectionAlgebraIso_hom`).
+* `TauCeti.DescentDatum.ModuleDatum.sectionAlgebraGluing`: the gluing `r₁^* A ≅ r₂^* A` of the
+  two pullbacks of the section algebra to `S' ×_S S'` induced by `φ`
+  (`ModuleDatum.invertibleSheafIso`, as an isomorphism of invertible sheaves).
+* `TauCeti.DescentDatum.ModuleDatum.pullbackSectionAlgebraIso_comm`: **descent of the section
+  algebra with its descent datum**. The identification of section algebras carries the gluing
+  induced by `φ` to the canonical gluing of the pullback of the descended section algebra.
 * `TauCeti.DescentDatum.ModuleDatum.isPullback_toRelativeProjSectionAlgebra`: **base change of
   the morphism to relative `Proj`**. The morphism of `X` to the relative `Proj` of its section
   algebra is the base change of that of the descended scheme `Y`.
@@ -120,6 +134,20 @@ variable {S S' T : Scheme.{u}} {p : S' ⟶ S} {X : Over S'}
 
 /-- The second projection `S' ×_S X ⟶ X`. -/
 local notation "pr₂" => pullback.snd p (X.hom ≫ p)
+
+/-- The isomorphism `φ : D.act^* L ≅ pr₂^* L` of a compatible descent datum on an invertible sheaf
+`L`, as an isomorphism of invertible sheaves on the action space. -/
+def ModuleDatum.invertibleSheafIso {D : DescentDatum p X} {L : InvertibleSheaf X.left}
+    (φ : D.ModuleDatum L.obj) :
+    (InvertibleSheaf.pullback D.act).obj L ≅ (InvertibleSheaf.pullback pr₂).obj L :=
+  ObjectProperty.isoMk _ φ.iso
+
+/-- The underlying morphism of sheaves of modules of `invertibleSheafIso φ` is the isomorphism of
+`φ`. -/
+@[simp]
+lemma ModuleDatum.invertibleSheafIso_hom_hom {D : DescentDatum p X} {L : InvertibleSheaf X.left}
+    (φ : D.ModuleDatum L.obj) : φ.invertibleSheafIso.hom.hom = φ.iso.hom :=
+  (rfl)
 
 /-- If the canonical descent datum along `q` of an invertible sheaf `L'` on `T` is isomorphic to
 the descent datum `φ.descentData hq` of an invertible sheaf `L` on `X`, then `q^* L' ≅ L`, by the
@@ -234,8 +262,8 @@ the section algebra `⨁ₙ (X ⟶ S')_* Symⁿ L` of `L` is, as a graded quasic
 pullback along `p` of the section algebra `⨁ₙ (Y ⟶ S)_* Symⁿ L'` of `L'`, compatibly with the
 multiplications. It is flat base change of section algebras
 (`InvertibleSheaf.sectionAlgebraBaseChangeIso`) along the cartesian square of the quotient map,
-followed by the identification `q^* L' ≅ L` (`ModuleDatum.pullbackIsoOfIsoDescentData`). Its
-compatibility with the descent datum `φ` is not proved here. -/
+followed by the identification `q^* L' ≅ L` (`ModuleDatum.pullbackIsoOfIsoDescentData`). It is
+compatible with the descent datum `φ` (`ModuleDatum.pullbackSectionAlgebraIso_comm`). -/
 def ModuleDatum.pullbackSectionAlgebraIso [Flat p] {D : DescentDatum p X} {Y : Over S}
     (g : Hom (baseChange p Y) D) [IsIso g.hom] {L : InvertibleSheaf X.left}
     (φ : D.ModuleDatum L.obj) {L' : InvertibleSheaf Y.left}
@@ -264,6 +292,141 @@ lemma ModuleDatum.pullbackSectionAlgebraIso_hom [Flat p] {D : DescentDatum p X} 
         (InvertibleSheaf.sectionAlgebra X.hom).map
           (φ.pullbackIsoOfIsoDescentData g.isPullback_act_snd e).hom :=
   (rfl)
+
+/-- The morphism `S' ×_S X ⟶ S' ×_S S'`, `(s, x) ↦ (s, π x)`, is a base change of `π`, so it is
+quasi-compact when `π` is. -/
+instance {K : Scheme.{u}} {r₁ r₂ : K ⟶ S'} {hK : IsPullback r₁ r₂ p p} [QuasiCompact X.hom] :
+    QuasiCompact (actionSpaceToKernelPair X hK) :=
+  MorphismProperty.of_isPullback (isPullback_snd_actionSpaceToKernelPair hK) ‹_›
+
+/-- The morphism `S' ×_S X ⟶ S' ×_S S'`, `(s, x) ↦ (s, π x)`, is a base change of `π`, so it is
+quasi-separated when `π` is. -/
+instance {K : Scheme.{u}} {r₁ r₂ : K ⟶ S'} {hK : IsPullback r₁ r₂ p p} [QuasiSeparated X.hom] :
+    QuasiSeparated (actionSpaceToKernelPair X hK) :=
+  MorphismProperty.of_isPullback (isPullback_snd_actionSpaceToKernelPair hK) ‹_›
+
+/-- **The identification `q^* L' ≅ L` carries the module datum to the canonical gluing.** On the
+action space, viewed as the kernel pair `X ×_T X` of `q`, the isomorphism
+`φ : D.act^* L ≅ pr₂^* L` corresponds under `q^* L' ≅ L` (`ModuleDatum.pullbackIsoOfIsoDescentData`)
+to the canonical identification `D.act^* q^* L' ≅ (D.act ≫ q)^* L' = (pr₂ ≫ q)^* L' ≅ pr₂^* q^* L'`.
+This is the compatibility of the isomorphism of descent data `e` with the gluing morphisms on the
+action space. -/
+theorem ModuleDatum.pullbackIsoOfIsoDescentData_comm {D : DescentDatum p X} {q : X.left ⟶ T}
+    {L : InvertibleSheaf X.left} (φ : D.ModuleDatum L.obj) (hq : IsPullback D.act pr₂ q q)
+    {L' : InvertibleSheaf T}
+    (e : (qcohPseudofunctor.toDescentData (fun _ : Unit ↦ q)).obj
+      ((InvertibleSheaf.toQuasicoherent T).obj L') ≅ φ.descentData hq) :
+    (InvertibleSheaf.pullbackComp D.act q).inv.app L' ≫
+        (InvertibleSheaf.pullback D.act).map (φ.pullbackIsoOfIsoDescentData hq e).hom ≫
+          φ.invertibleSheafIso.hom =
+      (eqToHom (congrArg InvertibleSheaf.pullback hq.w)).app L' ≫
+        (InvertibleSheaf.pullbackComp pr₂ q).inv.app L' ≫
+          (InvertibleSheaf.pullback pr₂).map (φ.pullbackIsoOfIsoDescentData hq e).hom := by
+  have hE := (qcohPseudofunctor_toDescentData_obj_hom_comp_iff (fun _ : Unit ↦ q) hq.toCommSq
+    ((InvertibleSheaf.toQuasicoherent T).obj L') (e.hom.hom ()) (e.hom.hom ()) (qcohHom φ)).1
+    (by rw [← φ.descentData_hom_act_snd hq]
+        exact e.hom.comm (D.act ≫ q) D.act pr₂ rfl hq.w.symm (i₁ := ()) (i₂ := ()))
+  rw [qcohHom_hom] at hE
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, InvertibleSheaf.pullbackComp_inv_app_hom,
+    InvertibleSheaf.pullback_map, ModuleDatum.pullbackIsoOfIsoDescentData_hom_hom,
+    ModuleDatum.invertibleSheafIso_hom_hom, CategoryTheory.Functor.map_comp, Category.assoc]
+  rw [InvertibleSheaf.eqToHom_app_pullback_hom hq.w]
+  -- On underlying modules both sides are `hE` between transports along equalities of objects that
+  -- hold by definition; they are compared with the objects generalised.
+  have key {N : T.Modules} {M : X.left.Modules} (E : (Scheme.Modules.pullback q).obj N ⟶ M)
+      (ψ : (Scheme.Modules.pullback D.act).obj M ⟶ (Scheme.Modules.pullback pr₂).obj M)
+      (hE : (Scheme.Modules.pullback D.act).map E ≫ ψ =
+        (Scheme.Modules.pullbackCompIsoOfCommSq hq.toCommSq).hom.app N ≫
+          (Scheme.Modules.pullback pr₂).map E)
+      (h₁ : (Scheme.Modules.pullback D.act).obj ((Scheme.Modules.pullback q).obj N) =
+        (Scheme.Modules.pullback D.act).obj ((Scheme.Modules.pullback q).obj N))
+      (h₂ : (Scheme.Modules.pullback q).obj N = (Scheme.Modules.pullback q).obj N)
+      (h₃ : M = M) (h₄ : (Scheme.Modules.pullback D.act).obj M =
+        (Scheme.Modules.pullback D.act).obj M)
+      (h₅ : (Scheme.Modules.pullback pr₂).obj ((Scheme.Modules.pullback q).obj N) =
+        (Scheme.Modules.pullback pr₂).obj ((Scheme.Modules.pullback q).obj N))
+      (h₆ : (Scheme.Modules.pullback q).obj N = (Scheme.Modules.pullback q).obj N)
+      (h₇ : M = M) (h₈ : (Scheme.Modules.pullback pr₂).obj M =
+        (Scheme.Modules.pullback pr₂).obj M) :
+      (Scheme.Modules.pullbackComp D.act q).inv.app N ≫ eqToHom h₁ ≫
+          (Scheme.Modules.pullback D.act).map (eqToHom h₂) ≫
+            (Scheme.Modules.pullback D.act).map (E ≫ eqToHom h₃) ≫ eqToHom h₄ ≫ ψ =
+        (Scheme.Modules.pullbackCongr hq.w).hom.app N ≫
+          (Scheme.Modules.pullbackComp pr₂ q).inv.app N ≫ eqToHom h₅ ≫
+            (Scheme.Modules.pullback pr₂).map (eqToHom h₆) ≫
+              (Scheme.Modules.pullback pr₂).map (E ≫ eqToHom h₇) ≫ eqToHom h₈ := by
+    simp only [eqToHom_refl, Category.id_comp, Category.comp_id, CategoryTheory.Functor.map_id]
+    rw [hE, Scheme.Modules.pullbackCompIsoOfCommSq_hom_app]
+    simp
+  exact key (e.hom.hom ()).hom φ.iso.hom hE rfl rfl rfl rfl rfl rfl rfl rfl
+
+/-- **The gluing of the section algebra induced by a module datum.** Let `r₁, r₂ : S' ×_S S' ⟶ S'`
+be the projections and `A = ⨁ₙ (X ⟶ S')_* Symⁿ L` the section algebra of an invertible sheaf `L`
+on `X`. The action space `S' ×_S X` is the base change of `X` along `r₁` through the action and
+along `r₂` through the second projection (`isPullback_act_actionSpaceToKernelPair`,
+`isPullback_snd_actionSpaceToKernelPair`), so flat base change of section algebras along these
+two squares turns the isomorphism `φ : D.act^* L ≅ pr₂^* L` of a module datum into an isomorphism
+`r₁^* A ≅ r₂^* A` of graded quasicoherent algebras. -/
+def ModuleDatum.sectionAlgebraGluing [Flat p] {D : DescentDatum p X} {L : InvertibleSheaf X.left}
+    (φ : D.ModuleDatum L.obj) [QuasiCompact X.hom] [QuasiSeparated X.hom] :
+    (GradedQuasicoherentAlgebra.pullback (pullback.fst p p)).obj
+        ((InvertibleSheaf.sectionAlgebra X.hom).obj L) ≅
+      (GradedQuasicoherentAlgebra.pullback (pullback.snd p p)).obj
+        ((InvertibleSheaf.sectionAlgebra X.hom).obj L) :=
+  InvertibleSheaf.sectionAlgebraBaseChangeIso
+      (isPullback_act_actionSpaceToKernelPair D (IsPullback.of_hasPullback p p)) L ≪≫
+    (InvertibleSheaf.sectionAlgebra
+      (actionSpaceToKernelPair X (IsPullback.of_hasPullback p p))).mapIso φ.invertibleSheafIso ≪≫
+    (InvertibleSheaf.sectionAlgebraBaseChangeIso
+      (isPullback_snd_actionSpaceToKernelPair (IsPullback.of_hasPullback p p)) L).symm
+
+/-- The gluing `r₁^* A ≅ r₂^* A` is flat base change along the action, followed by the section
+algebra of `φ` and by the inverse of flat base change along the second projection. -/
+lemma ModuleDatum.sectionAlgebraGluing_hom [Flat p] {D : DescentDatum p X}
+    {L : InvertibleSheaf X.left} (φ : D.ModuleDatum L.obj) [QuasiCompact X.hom]
+    [QuasiSeparated X.hom] :
+    φ.sectionAlgebraGluing.hom =
+      (InvertibleSheaf.sectionAlgebraBaseChangeIso
+          (isPullback_act_actionSpaceToKernelPair D (IsPullback.of_hasPullback p p)) L).hom ≫
+        (InvertibleSheaf.sectionAlgebra
+          (actionSpaceToKernelPair X (IsPullback.of_hasPullback p p))).map
+            φ.invertibleSheafIso.hom ≫
+          (InvertibleSheaf.sectionAlgebraBaseChangeIso
+            (isPullback_snd_actionSpaceToKernelPair (IsPullback.of_hasPullback p p)) L).inv :=
+  (rfl)
+
+/-- **The section algebra descends together with its descent datum.** In the situation of
+`ModuleDatum.pullbackSectionAlgebraIso`, with section algebras `A = ⨁ₙ (X ⟶ S')_* Symⁿ L` and
+`A' = ⨁ₙ (Y ⟶ S)_* Symⁿ L'`, let `r₁, r₂ : S' ×_S S' ⟶ S'` be the projections. Under
+`p^* A' ≅ A` (`ModuleDatum.pullbackSectionAlgebraIso`) the gluing `r₁^* A ≅ r₂^* A` induced by the
+module datum `φ` (`ModuleDatum.sectionAlgebraGluing`) is the canonical identification
+`r₁^* p^* A' ≅ r₂^* p^* A'` of the two pullbacks of `A'` to `S' ×_S S'`: the section algebra `A`,
+with its multiplication and the descent datum induced by `φ`, is the base change of the section
+algebra `A'` of the descended polarisation. -/
+theorem ModuleDatum.pullbackSectionAlgebraIso_comm [Flat p] {D : DescentDatum p X} {Y : Over S}
+    (g : Hom (baseChange p Y) D) [IsIso g.hom]
+    {L : InvertibleSheaf X.left} (φ : D.ModuleDatum L.obj) {L' : InvertibleSheaf Y.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅ φ.descentData g.isPullback_act_snd)
+    [QuasiCompact Y.hom] [QuasiSeparated Y.hom] [QuasiCompact X.hom] [QuasiSeparated X.hom] :
+    (GradedQuasicoherentAlgebra.pullback (pullback.fst p p)).map
+          (φ.pullbackSectionAlgebraIso g e).hom ≫ φ.sectionAlgebraGluing.hom =
+      (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq
+          (IsPullback.of_hasPullback p p).toCommSq).hom.app
+            ((InvertibleSheaf.sectionAlgebra Y.hom).obj L') ≫
+        (GradedQuasicoherentAlgebra.pullback (pullback.snd p p)).map
+            (φ.pullbackSectionAlgebraIso g e).hom := by
+  rw [sectionAlgebraGluing_hom, ← cancel_mono (InvertibleSheaf.sectionAlgebraBaseChangeIso
+      (isPullback_snd_actionSpaceToKernelPair (IsPullback.of_hasPullback p p)) L).hom]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [pullbackSectionAlgebraIso_hom]
+  exact InvertibleSheaf.sectionAlgebraBaseChangeIso_gluing_comm
+    g.isPullback_hom (isPullback_act_actionSpaceToKernelPair D (IsPullback.of_hasPullback p p))
+    (isPullback_snd_actionSpaceToKernelPair (IsPullback.of_hasPullback p p))
+    (IsPullback.of_hasPullback p p).toCommSq _ _ g.isPullback_act_snd.w
+    (φ.pullbackIsoOfIsoDescentData_comm g.isPullback_act_snd e)
 
 /-- **The polarisation is relatively globally generated as soon as the descended polarisation
 is.** Let `g : Y ×_S S' ≅ X` make the descent datum `D` effective, and let `L'` be an invertible
