@@ -13,10 +13,10 @@ public import TauCeti.NumberTheory.ModularForms.Fricke.CharacterSpace
 /-!
 # The normalized Fricke operator `𝒲_N`
 
-The raw Fricke slash `f ↦ f ∣[k] W`, `W = !![0, -1; N, 0]`, is not an involution: it squares to
-the scalar `frickeScalar N k = (-1) ^ k * N ^ (k - 2)`
-(`TauCeti.frickeOperator_frickeOperator`). Dividing it by `(√N) ^ (k - 2)` removes the `N`-power
-and leaves only the sign. This file applies that arithmetic normalization,
+The raw Fricke slash `f ↦ f ∣[k] W`, `W = !![0, -1; N, 0]`, squares to the scalar
+`frickeScalar N k = (-1) ^ k * N ^ (k - 2)` (`TauCeti.frickeOperator_frickeOperator`), so it is in
+general not an involution, although it is one in weight `2`. Dividing it by `(√N) ^ (k - 2)` removes
+the `N`-power and leaves only the sign. This file applies that arithmetic normalization,
 
 `𝒲_N f = (√N) ^ (2 - k) • (f ∣[k] W)`,
 
@@ -114,8 +114,8 @@ public theorem atkinLehnerNormalizer_sq_mul_frickeScalar (k : ℤ) :
 /-! ### The operator -/
 
 /-- **The normalized Fricke operator `𝒲_N` on `M_k(Γ₁(N))`**: the raw slash by `W` scaled by
-`atkinLehnerNormalizer N k`. Unlike `frickeOperator` it squares to a sign, and in even weight it
-is an involution. -/
+`atkinLehnerNormalizer N k`. It squares to the sign `(-1) ^ k`, without the power of `N` in the
+square of `frickeOperator`, and in even weight it is an involution. -/
 public noncomputable def normalizedFrickeOperator (k : ℤ) :
     ModularForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] ModularForm ((Gamma1 N).map (mapGL ℝ)) k :=
   atkinLehnerNormalizer N k • frickeOperator k
@@ -203,8 +203,8 @@ public theorem normalizedFrickeOperatorCusp_normalizedFrickeOperatorCusp_apply (
 
 /-! ### Even weight: an involution -/
 
-/-- **In even weight `𝒲_N` is an involution of `M_k(Γ₁(N))`** — the property the raw Fricke
-slash lacks and the whole normalization exists to supply. -/
+/-- **In even weight `𝒲_N` is an involution of `M_k(Γ₁(N))`** — a property that the raw Fricke slash
+lacks in general, and that the normalization exists to supply. -/
 public theorem normalizedFrickeOperator_involutive {k : ℤ} (hk : Even k) :
     Function.Involutive (normalizedFrickeOperator (N := N) k) := fun f ↦ by
   rw [normalizedFrickeOperator_normalizedFrickeOperator_apply, hk.neg_one_zpow, one_smul]

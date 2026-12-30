@@ -60,6 +60,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   on boundaryless manifolds `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero`,
   on a normed space `TauCeti.mem_criticalPoints_iff_fderiv_eq_zero`, and on the real line
   `TauCeti.mem_criticalPoints_iff_deriv_eq_zero`.
+* `TauCeti.criticalPointsIn I f W`: the critical points of `f` in a set `W`, as a set of critical
+  points of `f`.
 * `TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source` and
   `TauCeti.criticalPoints_inter_extChartAt_source_inter_preimage`: on a boundaryless `C¹`
   manifold, critical points anywhere in the source of a chart are read in that chart.
@@ -96,6 +98,9 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
 * `TauCeti.isClosed_criticalPoints` and
   `TauCeti.IsManifoldNondegenerateCriticalPoint.eventually_notMem_criticalPoints`: the critical
   set of a `C¹` function is closed, and nondegenerate critical points are isolated in it.
+* `TauCeti.IsManifoldNondegenerateCriticalPoint.exists_isCompact_criticalPoints_inter_subset`: on a
+  locally compact manifold, a nondegenerate critical point has a compact neighbourhood containing no
+  other critical point.
 * `TauCeti.eventually_isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints`: near a
   regular point or a nondegenerate critical point of a function which is `C¹` there, every
   critical point is nondegenerate.
@@ -160,6 +165,16 @@ def criticalPoints (f : M → ℝ) : Set M := {x | mvfderiv I f x = 0}
 /-- A point is critical when the vector-valued manifold derivative vanishes there. -/
 @[simp]
 theorem mem_criticalPoints : x ∈ criticalPoints I f ↔ mvfderiv I f x = 0 := Iff.rfl
+
+variable (I) in
+/-- The critical points of `f` lying in a set `W`, as a set of critical points of `f`. -/
+abbrev criticalPointsIn (f : M → ℝ) (W : Set M) : Set (criticalPoints I f) :=
+  {x | (x : M) ∈ W}
+
+/-- A critical point of `f` belongs to `criticalPointsIn I f W` exactly when it lies in `W`. -/
+@[simp]
+theorem mem_criticalPointsIn {W : Set M} {x : criticalPoints I f} :
+    x ∈ criticalPointsIn I f W ↔ (x : M) ∈ W := Iff.rfl
 
 /-- Whether `x` is a critical point of `f` depends only on the germ of `f` at `x`. -/
 theorem _root_.Filter.EventuallyEq.mem_criticalPoints_iff {f₁ f₂ : M → ℝ}
@@ -348,6 +363,15 @@ theorem IsManifoldNondegenerateCriticalPoint.eventually_notMem_criticalPoints
   filter_upwards [htend.eventually h'.eventually_fderiv_ne_zero, htend.eventually hdiff,
     hsource] with y hy0 hyd hy
   rwa [mem_criticalPoints_iff_of_mem_extChartAt_source hy hyd]
+
+/-- On a locally compact manifold, a nondegenerate critical point has a compact neighbourhood
+containing no other critical point. -/
+theorem IsManifoldNondegenerateCriticalPoint.exists_isCompact_criticalPoints_inter_subset
+    [LocallyCompactSpace M] (h : IsManifoldNondegenerateCriticalPoint I f x) :
+    ∃ N ∈ 𝓝 x, IsCompact N ∧ criticalPoints I f ∩ N ⊆ {x} := by
+  obtain ⟨N, hN, hNs, hNc⟩ :=
+    local_compact_nhds (eventually_nhdsWithin_iff.1 h.eventually_notMem_criticalPoints)
+  exact ⟨N, hN, hNc, fun y hy ↦ by_contra fun hne ↦ hNs hy.2 hne hy.1⟩
 
 end Chart
 
@@ -610,9 +634,11 @@ theorem _root_.IsMaxOn.eq_of_le_of_two_criticalPoints {x₀ x₁ y : M} (hx₁ :
   rintro rfl
   exact hy.not_gt hlt
 
+omit [I.Boundaryless] in
 /-- A function on a nonempty compact boundaryless manifold has a critical point: a point where it
 attains its minimum if it is continuous, and otherwise a point where it is not differentiable. -/
-theorem criticalPoints_nonempty [CompactSpace M] [Nonempty M] : (criticalPoints I f).Nonempty := by
+theorem criticalPoints_nonempty [BoundarylessManifold I M] [CompactSpace M] [Nonempty M] :
+    (criticalPoints I f).Nonempty := by
   by_cases hf : Continuous f
   · obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMinOn univ_nonempty hf.continuousOn
     exact ⟨x, hx.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩

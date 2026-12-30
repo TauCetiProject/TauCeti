@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Sum
+import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
+import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Tutte
+import TauCeti.Combinatorics.Matroid.Flat.Sum
 import TauCeti.Combinatorics.Matroid.Rank.ENat
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.ENat.BigOperators
@@ -17,7 +20,8 @@ import Mathlib.Data.ENat.BigOperators
 The characteristic polynomial is multiplicative over direct sums: if finitely many finite
 matroids `M i` have pairwise disjoint ground sets, the characteristic polynomial of their direct
 sum `Matroid.disjointSigma M h` is the product of the characteristic polynomials of the `M i`
-(`Matroid.characteristicPolynomial_disjointSigma`).
+(`Matroid.characteristicPolynomial_disjointSigma`). The same holds for the sum `M.sum N` of two
+finite matroids on the disjoint union of their types (`Matroid.characteristicPolynomial_sum`).
 
 In Whitney's subset form `χ_M = ∑_{A ⊆ E} (-1)^|A| X^(r(E) - r(A))`, a subset of the union of
 the ground sets is the disjoint union of its traces on the summands, and its cardinality and rank
@@ -138,5 +142,27 @@ theorem reducedCharacteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul [None
     ← Nat.succ_pred_eq_of_pos Fintype.card_pos, pow_succ', mul_assoc] at hfac
   rw [← C_1] at hfac ⊢
   exact mul_left_cancel₀ (X_sub_C_ne_zero 1) hfac
+
+/-- **The characteristic polynomial of a binary sum** of finite matroids is the product of the
+characteristic polynomials. If one of the matroids has a loop, both sides are zero. -/
+@[simp]
+theorem characteristicPolynomial_sum {β : Type*} (M : Matroid α) (N : Matroid β) [M.Finite]
+    [N.Finite] :
+    (M.sum N).characteristicPolynomial =
+      M.characteristicPolynomial * N.characteristicPolynomial := by
+  by_cases h : (M.sum N).Loopless
+  · obtain ⟨_, _⟩ := loopless_sum_iff.1 h
+    have := Fintype.ofFinite M.Flat
+    have := Fintype.ofFinite N.Flat
+    have := Fintype.ofFinite (M.sum N).Flat
+    classical
+    let : LocallyFiniteOrder (M.Flat × N.Flat) := Fintype.toLocallyFiniteOrder
+    rw [characteristicPolynomial_eq_charPoly_flat, characteristicPolynomial_eq_charPoly_flat,
+      characteristicPolynomial_eq_charPoly_flat, (Flat.sumOrderIso M N).charPoly_eq,
+      TauCeti.charPoly_prod]
+  · rw [characteristicPolynomial_eq_zero_of_not_loopless _ h]
+    obtain hM | hN := not_and_or.1 (mt loopless_sum_iff.2 h)
+    · rw [characteristicPolynomial_eq_zero_of_not_loopless _ hM, zero_mul]
+    · rw [characteristicPolynomial_eq_zero_of_not_loopless _ hN, mul_zero]
 
 end Matroid

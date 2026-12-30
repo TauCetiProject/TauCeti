@@ -255,11 +255,6 @@ private theorem card_le_struve (ν : ℂ) :
     Multiset.card ({1} : Multiset ℂ) ≤ Multiset.card ({3 / 2, ν + 3 / 2} : Multiset ℂ) := by
   simp
 
-private theorem hasSum_struveSeries (ν x : ℂ) :
-    HasSum (fun k : ℕ => (Gamma (3 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹ * x ^ k)
-      ((𝐅 ν) x) := by
-  simpa using hasSum_regularizedHGFun (card_le_struve ν) x
-
 private theorem differentiable_struveSeries (ν : ℂ) : Differentiable ℂ (𝐅 ν) :=
   differentiable_regularizedHGFun_of_card_le (card_le_struve ν)
 
@@ -335,7 +330,8 @@ private theorem cpow_add_one_mul_pow {z : ℂ} (hz : z ≠ 0) (σ ν : ℂ) (k :
 private theorem hasSum_struveAux {z : ℂ} (hz : z ≠ 0) (σ ν : ℂ) :
     HasSum (fun k : ℕ => σ ^ k * (z / 2) ^ (2 * k + ν + 1) /
       (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2))) (struveAux σ ν z) := by
-  refine ((hasSum_struveSeries ν (σ * (z / 2) ^ 2)).mul_left ((z / 2) ^ (ν + 1))).congr_fun
+  refine ((hasSum_regularizedHGFun_one_pair_inv_Gamma (3 / 2) (ν + 3 / 2)
+    (σ * (z / 2) ^ 2)).mul_left ((z / 2) ^ (ν + 1))).congr_fun
     fun k => ?_
   rw [← cpow_add_one_mul_pow hz, show (k : ℂ) + 3 / 2 = 3 / 2 + k by ring,
     show (k : ℂ) + ν + 3 / 2 = ν + 3 / 2 + k by ring]
@@ -363,7 +359,8 @@ private theorem hasSum_struveAux_zero (σ z : ℂ) :
     HasSum (fun k : ℕ => 2 / π * (σ ^ k * z ^ (2 * k + 1) / ((2 * k + 1 : ℕ)‼ : ℂ) ^ 2))
       (struveAux σ 0 z) := by
   rw [struveAux, zero_add, cpow_one]
-  refine ((hasSum_struveSeries 0 (σ * (z / 2) ^ 2)).mul_left (z / 2)).congr_fun fun k => ?_
+  refine ((hasSum_regularizedHGFun_one_pair_inv_Gamma (3 / 2) (0 + 3 / 2)
+    (σ * (z / 2) ^ 2)).mul_left (z / 2)).congr_fun fun k => ?_
   have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   have hd : ((2 * k + 1 : ℕ)‼ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'
   have hsq : (√π : ℂ) ^ 2 = π := by rw [← ofReal_pow, Real.sq_sqrt Real.pi_pos.le]
@@ -489,6 +486,13 @@ theorem cpow_neg_mul_struveH (ν z : ℂ) :
     z ^ (-ν) * struveH ν z = z / 2 ^ (ν + 1) *
       regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) := by
   rw [struveH_eq_struveAux, cpow_neg_mul_struveAux_self, neg_one_mul]
+
+/-- The branch powers in `z^{−ν−1} 𝐇_ν(z)` cancel for `z ≠ 0`, giving an entire function. -/
+theorem cpow_neg_sub_one_mul_struveH (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    z ^ (-ν - 1) * struveH ν z =
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) / 2 ^ (ν + 1) := by
+  rw [cpow_sub _ _ hz, cpow_one, div_mul_eq_mul_div, cpow_neg_mul_struveH]
+  field_simp
 
 /-- The branch powers in `z^{−ν} 𝐋_ν(z)` cancel, including at zero, giving an entire function. -/
 theorem cpow_neg_mul_struveL (ν z : ℂ) :

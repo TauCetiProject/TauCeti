@@ -10,10 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Homomorphisms from a diagonalizable group over an extension, on points
@@ -36,6 +38,8 @@ which there are several such structures.
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.mapValue_pointsHomOfBaseChange`: naturality in `B`.
+* `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_monoidAlgebraBaseChange`: if `ν` is defined
+  over `E`, then `D(X)(B) → G(B)` is the map which it induces on points.
 * `TauCeti.DiagonalizableGroup.mapDomain_pointsHomOfBaseChange`: functoriality in `G`.
 * `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_toAlgHom`: for an `L`-algebra `B`, the
   description through the points of the scalar extensions to `L`.
@@ -93,6 +97,23 @@ theorem pointsHomOfBaseChange_toAlgHom [Algebra L B] [IsScalarTower E L B]
         (BialgHom.mapDomain ν ((pointsMulEquiv (R := L)).symm (pointsMulEquiv (R := E) z))) := by
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
   simp [pointsHomOfBaseChange_apply, point_apply]
+
+/-- If `ν` is the base change of a homomorphism `ν₀ : D(X) → G` over `E`, then `D(X)(B) → G(B)` is
+the map induced by `ν₀`, whatever `φ` is. -/
+@[simp]
+theorem pointsHomOfBaseChange_monoidAlgebraBaseChange (ν₀ : H →ₐc[E] MonoidAlgebra E X)
+    (φ : L →ₐ[E] B) :
+    pointsHomOfBaseChange (ν₀.monoidAlgebraBaseChange L) φ = BialgHom.mapDomain ν₀ := by
+  refine MonoidHom.ext fun z ↦ ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  let := φ.toRingHom.toAlgebra
+  have : IsScalarTower E L B := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  -- The point `z` is the evaluation of `E[X]` at a character `χ`, which extends to `L[X]`.
+  obtain ⟨χ, hχ⟩ := (MonoidAlgebra.lift E B X).surjective z.ofConv
+  have hz (x : X) : z.ofConv (MonoidAlgebra.single x 1) = χ x := by simp [← hχ]
+  have hφ (a : L) : φ a = algebraMap L B a := by simp [RingHom.algebraMap_toAlgebra]
+  have key := MonoidAlgebra.lift_mapRingHom_algebraMap (S := L) χ (ν₀ h)
+  rw [MonoidAlgebra.lift_apply', hχ, ← MonoidAlgebra.mapAlgHom_ofId_apply] at key
+  simpa [pointsHomOfBaseChange_apply, hz, hφ] using key
 
 /-- **Naturality in the value algebra**: `ψ : B → B'` carries the value at `z` of the homomorphism
 for `φ` to the value at `ψ(z)` of the homomorphism for `ψ ∘ φ`. -/

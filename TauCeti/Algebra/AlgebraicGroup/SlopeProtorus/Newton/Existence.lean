@@ -33,17 +33,27 @@ slope decomposition of the regular representation, which is infinite-dimensional
 ## Main results
 
 * `TauCeti.MaxUnramifiedCompletion.weightSpace_newtonHom`: for every representation `V`, the weight
-  spaces of `Breve E ⊗[E] V` for `ν_b` are its slope spaces.
-* `TauCeti.MaxUnramifiedCompletion.eq_newtonHom`: this determines `ν_b`.
+  spaces of `Breve E ⊗[E] V` for `ν_b` are its slope spaces. For the slope `0`,
+  `WithConv.weightSpace_newtonHom_one` allows any parameter `π`.
+* `newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top` in the namespace
+  `TauCeti.MaxUnramifiedCompletion`: `ν_b` is trivial exactly when the slope space of slope `0` of
+  the regular representation is everything.
+* `TauCeti.MaxUnramifiedCompletion.eq_newtonHom`: `ν_b` is the only homomorphism for which
+  the functions of slope `q` on `G_{Breve E}` have weight `q`, for every `q`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_apply_of_mem`: `ν_b` sends a function `x` of slope `q`
   to `ε(x) [q]`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_mapDomain_apply`,
   `TauCeti.MaxUnramifiedCompletion.newtonHom_comp_map`: `ν_b` is functorial in `G`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_one_tmul_of_isGroupLikeElem`: if `χ(b)` has the
   valuation of `π ^ m`, for a character `χ` of `G`, then `χ ∘ ν_b` is the character of slope `m`.
+* `TauCeti.MaxUnramifiedCompletion.exists_monoidAlgebraBaseChange_eq_newtonHom_iff`: `ν_b` is
+  defined over `E` exactly when `ν_{σ(b)} = ν_b`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_mul_mul_mapValue_inv`: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`.
-* `newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq` in the same namespace: an
-  element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
+* `WithConv.newtonHom_pow`: `ν_{b ^ n} = n ν_b` if `G` is commutative.
+* `newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv` in the namespace
+  `TauCeti.MaxUnramifiedCompletion`: `ν_{σ(b)} = b⁻¹ ν_b b`.
+* `newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq` in the namespace
+  `TauCeti.MaxUnramifiedCompletion`: an element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
 
 ## References
 
@@ -110,6 +120,31 @@ theorem weightSpace_newtonHom (hπ : Irreducible π) (V : Type*) [AddCommMonoid 
   rw [newtonHom_eq_of_irreducible b hπ]
   exact SlopeProtorus.weightSpace_newtonHom V _ _ _ q
 
+/-- The `1`-weight space of `Breve E ⊗[E] V` for `ν_b` is the slope space of slope `0`. The latter
+does not depend on the parameter `π` (`LinearMap.slopeSpace_zero`), so `π` need not be a
+uniformizer. -/
+theorem _root_.WithConv.weightSpace_newtonHom_one (V : Type*) [AddCommMonoid V] [Module E V]
+    [Comodule E H V] (π : Breve E) :
+    DiagonalizableGroup.weightSpace (Breve E ⊗[E] V) (newtonHom b).toCoalgHom 1 =
+      (Comodule.semilinearEndOfPoint V (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace π 0 := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  rw [← ofAdd_zero, weightSpace_newtonHom b hϖ, LinearMap.slopeSpace_zero,
+    LinearMap.slopeSpace_zero]
+
+variable {b} in
+/-- **`ν_b` is trivial exactly when the slope space of slope `0` of the regular representation is
+everything.** This slope space does not depend on the parameter `π`, which is arbitrary. -/
+theorem newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top (π : Breve E) :
+    newtonHom b =
+        (Bialgebra.unitBialgHom (Breve E) (SlopeProtorus.CoordinateRing (Breve E))).comp
+          (Bialgebra.counitBialgHom (Breve E) (Breve E ⊗[E] H)) ↔
+      (Comodule.semilinearEndOfPoint H (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace π 0 =
+        ⊤ := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  rw [newtonHom_eq_of_irreducible b hϖ, LinearMap.slopeSpace_zero _ π,
+    ← LinearMap.slopeSpace_zero _ (algebraMap E (Breve E) ϖ)]
+  exact SlopeProtorus.newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top _ _ _
+
 /-- **Uniqueness of the Newton morphism**: `ν_b` is the only homomorphism `ν : D → G_{Breve E}` such
 that the functions of slope `q` on `G_{Breve E}` have weight `q` for `ν`. -/
 theorem eq_newtonHom (hπ : Irreducible π)
@@ -135,6 +170,24 @@ theorem newtonHom_comp_map {H' : Type*} [Semiring H'] [HopfAlgebra E H'] (f : H'
     (newtonHom b).comp (Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f) =
       newtonHom (BialgHom.mapDomain (A := Breve E) f b) :=
   SlopeProtorus.newtonHom_comp_map _ _ _ f _
+
+/-- **Frobenius equivariance of the Newton morphism**: `ν_{σ(b)} = σ(ν_b)`, that is, `ν_{σ(b)}` is
+obtained from `ν_b` by applying `σ` to the coefficients. -/
+theorem newtonHom_mapValue_frobenius_rTensor (x : Breve E ⊗[E] H) :
+    newtonHom (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b)
+        ((frobenius E : Breve E →ₐ[E] Breve E).toLinearMap.rTensor H x) =
+      MonoidAlgebra.mapRingHom _ (frobenius E : Breve E →+* Breve E) (newtonHom b x) :=
+  SlopeProtorus.newtonHom_mapValue_rTensor _ _ _ _ rfl (AlgHomClass.commutes _ _) _ _ _ x
+
+/-- **Descent of the Newton morphism**: `ν_b` is the base change of a homomorphism `ν : D → G` over
+`E` exactly when `ν_{σ(b)} = ν_b`. Such a `ν` is unique by
+`BialgHom.monoidAlgebraBaseChange_injective`. -/
+theorem exists_monoidAlgebraBaseChange_eq_newtonHom_iff :
+    (∃ ν : H →ₐc[E] SlopeProtorus.CoordinateRing E,
+      ν.monoidAlgebraBaseChange (Breve E) = newtonHom b) ↔
+      newtonHom (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) = newtonHom b :=
+  SlopeProtorus.exists_monoidAlgebraBaseChange_eq_newtonHom_iff _ _ _
+    (fun _ ha ↦ (frobenius_eq_self_iff (E := E)).1 ha) _
 
 variable (H) in
 /-- The Newton morphism of the unit point is the trivial homomorphism. -/
@@ -182,7 +235,24 @@ theorem newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq
       (AlgHom.baseChangePointsMulEquiv (K := Breve E) g)).toBialgHom = newtonHom b := by
   rw [← newtonHom_mul_mul_mapValue_inv, hg]
 
+/-- **The Newton morphism of the Frobenius twist**: `ν_{σ(b)} = b⁻¹ ν_b b`, since `σ(b)` is the
+`σ`-conjugate of `b` by `b⁻¹`. -/
+theorem newtonHom_mapValue_frobenius_eq_comp_pointConjugationBialgEquiv_inv :
+    newtonHom (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) =
+      (newtonHom b).comp (HopfAlgebra.pointConjugationBialgEquiv
+        (AlgHom.baseChangePointsMulEquiv (K := Breve E) b⁻¹)).toBialgHom :=
+  SlopeProtorus.newtonHom_mapValue_eq_comp_pointConjugationBialgEquiv_inv _ _ _ _
+
 end Conjugation
+
+/-- **The Newton morphism of a power**, for a commutative group: `ν_{b ^ n} = n ν_b`. -/
+@[simp]
+theorem _root_.WithConv.newtonHom_pow [CommSemiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
+    (b : WithConv (H →ₐ[E] Breve E)) (n : ℕ) :
+    newtonHom (b ^ n) = (SlopeProtorus.scale (Breve E) n).comp (newtonHom b) := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  rw [newtonHom_eq_of_irreducible _ hπ, newtonHom_eq_of_irreducible _ hπ]
+  exact SlopeProtorus.newtonHom_pow _ _ _ n _
 
 end MaxUnramifiedCompletion
 

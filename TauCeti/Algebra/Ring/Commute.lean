@@ -63,6 +63,8 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
 * `Commute.one_sub_mul_left`, `Commute.one_sub_mul_right`: commutation with `1 - a * b`.
 * `Commute.one_sub_mul_add_sub`: `1 - a * (b + c - a * b * c) = (1 - a * b) * (1 - a * c)` when `a`
   commutes with `b`.
+* `Commute.one_sub_add_sub_mul`: `1 - (b + c - b * c * a) * a = (1 - b * a) * (1 - c * a)` when `a`
+  commutes with `c`.
 * `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
   with `u` and `Wₖ` satisfies the inhomogeneous recurrence `C W₀ = d₀`, `C Wₖ₊₁ = dₖ₊₁ + u Wₖ`
@@ -134,6 +136,15 @@ theorem one_sub_mul_add_sub (hab : Commute a b) (c : A) :
   have h : a * b * (a * c) = a * (a * b * c) := by
     rw [← mul_assoc, mul_assoc a b a, ← hab.eq, mul_assoc a]
   rw [mul_sub, mul_add, sub_mul, one_mul, mul_sub, mul_one, h]
+  abel
+
+/-- If `a` commutes with `c`, then `1 - (b + c - b * c * a) * a = (1 - b * a) * (1 - c * a)`. This
+is `Commute.one_sub_mul_add_sub` with all products reversed. -/
+theorem one_sub_add_sub_mul {c : A} (hac : Commute a c) (b : A) :
+    1 - (b + c - b * c * a) * a = (1 - b * a) * (1 - c * a) := by
+  have h : b * a * (c * a) = b * c * a * a := by
+    rw [mul_assoc b a, hac.left_comm, ← mul_assoc, ← mul_assoc]
+  rw [sub_mul, add_mul, mul_sub, mul_one, sub_mul, one_mul, h]
   abel
 
 end OneSubMul

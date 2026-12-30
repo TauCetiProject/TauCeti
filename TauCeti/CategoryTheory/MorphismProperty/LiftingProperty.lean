@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.LiftingProperties.Adjunction
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.CategoryTheory.MorphismProperty.IsSmall
 public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 
@@ -23,9 +24,17 @@ For an adjunction `F ⊣ G`, a morphism `p` has the right lifting property again
 `T.strictMap F` of a class `T` exactly when `G.map p` has the right lifting property against
 `T` (`CategoryTheory.Adjunction.rlp_strictMap`). Since the right lifting property against a
 class only depends on its isomorphism closure (`MorphismProperty.rlp_isoClosure`), the same holds
-for the essential image `T.map F` (`CategoryTheory.Adjunction.rlp_map`). Dually, `F` carries maps
+for the essential image `T.map F` (`CategoryTheory.Adjunction.rlp_map`). Dually, a morphism `i` has
+the left lifting property against the image of a class `T` under `G` exactly when `F.map i` has the
+left lifting property against `T` (`CategoryTheory.Adjunction.llp_strictMap` and
+`CategoryTheory.Adjunction.llp_map`). In particular, `F` carries maps
 with the left lifting property against a class `P` to maps with the left lifting property against
 every class whose image under `G` lies in `P` (`CategoryTheory.Adjunction.strictMap_llp_le_llp`).
+
+Hence the class of morphisms `i` such that `F.map i` lies in `T.llp` is determined by its right
+lifting class (`CategoryTheory.Adjunction.llp_rlp_inverseImage_llp`), and the class of morphisms `p`
+such that `G.map p` lies in `T.rlp` is determined by its left lifting class
+(`CategoryTheory.Adjunction.rlp_llp_inverseImage_rlp`).
 
 These are the formal steps that transfer generating cofibrations along a left adjoint, as in the
 construction of projective model structures on diagram categories or on module categories. The
@@ -34,6 +43,10 @@ transferred generators remain admissible for the small object argument.
 
 Passing to the opposite category exchanges the left and right lifting properties
 (`MorphismProperty.llp_op` and `MorphismProperty.rlp_op`).
+
+In a category with a terminal object, the split monomorphisms are the morphisms with the left
+lifting property against all morphisms to terminal objects
+(`MorphismProperty.splitMonomorphisms_eq_llp_isTerminal`).
 
 ## References
 
@@ -83,6 +96,13 @@ lemma rlp_isoClosure (T : MorphismProperty C) : T.isoClosure.rlp = T.rlp :=
   le_antisymm (antitone_rlp T.le_isoClosure) <| by
     rw [← le_llp_iff_le_rlp, isoClosure_le_iff, le_llp_iff_le_rlp]
 
+/-- The left lifting property against the isomorphism closure of a class is the left lifting
+property against the class itself. -/
+@[simp]
+lemma llp_isoClosure (T : MorphismProperty C) : T.isoClosure.llp = T.llp :=
+  le_antisymm (antitone_llp T.le_isoClosure) <| by
+    rw [le_llp_iff_le_rlp, isoClosure_le_iff, ← le_llp_iff_le_rlp]
+
 /-- The image of a family of morphisms is the family of their images. -/
 lemma strictMap_ofHoms {ι : Type*} {A B : ι → C} (f : ∀ i, A i ⟶ B i) (F : C ⥤ D) :
     (ofHoms f).strictMap F = ofHoms (fun i ↦ F.map (f i)) := by
@@ -114,6 +134,23 @@ lemma rlp_op (W : MorphismProperty C) : W.op.rlp = W.llp.op := by
   ext X Y f
   exact ⟨fun h _ _ g hg ↦ (h g.op hg).unop, fun h _ _ g hg ↦ (h g.unop hg).op⟩
 
+variable (C) in
+/-- In a category with a terminal object, the split monomorphisms are the morphisms with the left
+lifting property against all morphisms to terminal objects. -/
+theorem splitMonomorphisms_eq_llp_isTerminal [Limits.HasTerminal C] :
+    splitMonomorphisms C =
+      llp (fun _ Y _ ↦ Nonempty (Limits.IsTerminal Y) : MorphismProperty C) := by
+  ext X Y f
+  constructor
+  · intro (hf : IsSplitMono f) Z T p ⟨hT⟩
+    exact ⟨fun {a b} _ ↦ CommSq.HasLift.mk'
+      ⟨retraction f ≫ a, IsSplitMono.id_assoc f a, hT.hom_ext _ _⟩⟩
+  · intro hf
+    have := hf (Limits.terminal.from X) ⟨Limits.terminalIsTerminal⟩
+    have sq : CommSq (𝟙 X) f (Limits.terminal.from X) (Limits.terminal.from Y) :=
+      ⟨Limits.terminal.hom_ext _ _⟩
+    exact IsSplitMono.mk' ⟨sq.lift, sq.fac_left⟩
+
 end MorphismProperty
 
 namespace Adjunction
@@ -141,6 +178,34 @@ left adjoint `F` exactly when its image under the right adjoint has the right li
 against `T`. -/
 lemma rlp_map (T : MorphismProperty C) : (T.map F).rlp = T.rlp.inverseImage G := by
   rw [map_eq_isoClosure, rlp_isoClosure, adj.rlp_strictMap]
+
+/-- A morphism has the left lifting property against the images under a right adjoint `G` of
+the morphisms of `T` exactly when its image under the left adjoint has the left lifting
+property against `T`. -/
+lemma llp_strictMap (T : MorphismProperty D) :
+    (T.strictMap G).llp = T.llp.inverseImage F :=
+  gc_llp_rlp.l_comm_of_u_comm gc_llp_rlp (gc_strictMap F).dual (gc_strictMap G)
+    fun P ↦ (adj.rlp_strictMap P).symm
+
+/-- A morphism has the left lifting property against the essential image `T.map G` of `T` under a
+right adjoint `G` exactly when its image under the left adjoint has the left lifting property
+against `T`. -/
+lemma llp_map (T : MorphismProperty D) : (T.map G).llp = T.llp.inverseImage F := by
+  rw [map_eq_isoClosure, llp_isoClosure, adj.llp_strictMap]
+
+/-- For an adjunction `F ⊣ G` and a class `T` of morphisms of the target of `F`, the class of
+morphisms `i` such that `F.map i` has the left lifting property against `T` consists of all
+morphisms with the left lifting property against its right lifting class. -/
+lemma llp_rlp_inverseImage_llp (T : MorphismProperty D) :
+    (T.llp.inverseImage F).rlp.llp = T.llp.inverseImage F := by
+  rw [← adj.llp_strictMap, llp_rlp_llp]
+
+/-- For an adjunction `F ⊣ G` and a class `T` of morphisms of the source of `F`, the class of
+morphisms `p` such that `G.map p` has the right lifting property against `T` consists of all
+morphisms with the right lifting property against its left lifting class. -/
+lemma rlp_llp_inverseImage_rlp (T : MorphismProperty C) :
+    (T.rlp.inverseImage G).llp.rlp = T.rlp.inverseImage G := by
+  rw [← adj.rlp_strictMap, rlp_llp_rlp]
 
 /-- A left adjoint `F` carries maps with the left lifting property against `P` to maps with the
 left lifting property against every class `W` whose image under the right adjoint lies in `P`. -/

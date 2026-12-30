@@ -174,8 +174,6 @@ theorem bigradedUnblockedHomologyIsomorphic_of_commutationMovesTo {H : GridDiagr
     (fun _ hA _ ↦ hA.bigradedUnblockedHomologyIsomorphic_relabelRows_finRotate K)
     (fun _ hA _ ↦ hA.bigradedUnblockedHomologyIsomorphic_relabelColumns_finRotate K)
     (fun h hA hB ↦ hA.bigradedUnblockedHomologyIsomorphic_of_isCommutation K hB h)
-    (fun _ hA _ ↦ .refl hA K)
-    (fun _ ih hA hB ↦ (ih hB hA).symm)
     (fun h _ ih ih' hA hB ↦
       (ih hA (h.movesTo.isKnot_iff.mpr hA)).trans
         (ih' (h.movesTo.isKnot_iff.mpr hA) hB)) hG hH
@@ -218,8 +216,6 @@ theorem bigradedUnblockedHomologyIsomorphic_of_movesTo (hG' : G'.IsKnot) (h : G.
     (motive := fun A B ↦ ∀ (hA : A.2.IsKnot) (hB : B.2.IsKnot),
       hA.BigradedUnblockedHomologyIsomorphic hB K)
     (fun h hA hB ↦ hA.bigradedUnblockedHomologyIsomorphic_of_isMove K hB h)
-    (fun _ hA _ ↦ .refl hA K)
-    (fun _ ih hA hB ↦ (ih hB hA).symm)
     (fun h _ ih ih' hA hB ↦
       (ih hA (h.isKnot_iff.mpr hA)).trans (ih' (h.isKnot_iff.mpr hA) hB)) hG hG'
 

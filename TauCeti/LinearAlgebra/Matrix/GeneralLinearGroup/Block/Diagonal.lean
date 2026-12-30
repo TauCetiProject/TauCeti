@@ -33,6 +33,8 @@ invertible matrices so they act independently on the two summands.
   `TauCeti.coe_fromBlocksGL_mul_fromRows` its product with a matrix split into two row blocks.
 * `TauCeti.fromBlocksGL_injective` and `TauCeti.mem_range_fromBlocksGL_iff` identify the product
   with the block diagonal subgroup.
+* `TauCeti.fromBlocksGL_conj_one`: a conjugate placed in the upper left block is a conjugate by a
+  block diagonal matrix.
 * `TauCeti.det_fromBlocksGL` computes the determinant as the product of the block determinants.
 * `TauCeti.fromBlocksGL_scalar`: a scalar matrix is the block diagonal matrix of two scalar
   matrices.
@@ -151,6 +153,14 @@ theorem fromBlocksGL_injective :
   rw [coe_fromBlocksGL, coe_fromBlocksGL] at h
   obtain ⟨h₁, -, -, h₂⟩ := fromBlocks_inj.1 h
   exact Prod.ext (Units.ext h₁) (Units.ext h₂)
+
+/-- Placing a conjugate `g e g⁻¹` in the upper left block, with the identity in the lower right
+block, conjugates `e ⊕ 1` by `g ⊕ v`, for any invertible matrix `v`. -/
+theorem fromBlocksGL_conj_one (g e : GL m A) (v : GL k A) :
+    fromBlocksGL (g * e * g⁻¹, 1) =
+      fromBlocksGL (g, v) * fromBlocksGL (e, 1) * (fromBlocksGL (g, v))⁻¹ := by
+  rw [← map_inv, ← map_mul, ← map_mul]
+  simp
 
 /-- An invertible matrix lies in the range of `fromBlocksGL` if and only if both of its
 off-diagonal blocks vanish. -/

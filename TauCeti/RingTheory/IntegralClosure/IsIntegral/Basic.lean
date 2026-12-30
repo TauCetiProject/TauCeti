@@ -90,6 +90,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsIntegral.of_sq_add_mul_add_eq_zero`: if `y ^ 2 + b * y + c = 0` with `b` and `c` integral over
   `R` and commuting with each other, then `y` is integral over `R`. The algebra need not be
   commutative, and `y` need not commute with `b` or `c`.
+* `IsIntegral.of_isNilpotent_pow_sub_one`: an element some positive power of which is unipotent is
+  integral.
 * `Algebra.IsIntegral.of_finrank_pos`: a free algebra of positive finite rank over a commutative
   ring with the strong rank condition is integral.
 * `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`: an element of a subalgebra of an integral
@@ -253,6 +255,18 @@ theorem RingHom.IsIntegralElem.of_range_le {R S T : Type*} [CommRing R] [CommRin
   obtain ⟨q, hq, -, hqm⟩ := lifts_and_natDegree_eq_and_monic (f := g) (p := p.map f)
     ((lifts_iff_coeff_lifts _).mpr fun n ↦ h ⟨p.coeff n, by simp [coeff_map]⟩) (hp.map f)
   exact ⟨q, hqm, by rw [eval₂_eq_eval_map, hq, ← eval₂_eq_eval_map, hpx]⟩
+
+/-- If `g x` is integral along `g.comp f` and the kernel of `g` lies in the nilradical,
+then `x` is integral along `f`. -/
+theorem RingHom.IsIntegralElem.of_map_of_ker_le_nilradical {R S T : Type*}
+    [CommRing R] [CommRing S] [Ring T] {f : R →+* S} {g : S →+* T} {x : S}
+    (hx : (g.comp f).IsIntegralElem (g x)) (hker : RingHom.ker g ≤ nilradical S) :
+    f.IsIntegralElem x := by
+  obtain ⟨p, hp, hx⟩ := hx
+  have hmem : p.eval₂ f x ∈ RingHom.ker g := by
+    rw [RingHom.mem_ker, Polynomial.hom_eval₂, hx]
+  obtain ⟨n, hn⟩ := mem_nilradical.mp (hker hmem)
+  exact ⟨p ^ n, hp.pow n, by rw [Polynomial.eval₂_pow, hn]⟩
 
 /-- If a finite set `s ⊆ A` generates `A` as an `R`-algebra and every element of `s` is integral
 over `B` along `f : B →ₐ[R] A`, then `f` is module-finite. -/
@@ -550,6 +564,13 @@ theorem IsIntegral.of_sq_add_mul_add_eq_zero {R A : Type*} [CommRing R] [Ring A]
   refine Submodule.add_mem_sup (S.mem_toSubmodule.mpr (neg_mem (S.mul_mem ht hcS))) ?_
   simpa only [LinearMap.mulRight_apply] using Submodule.mem_map_of_mem
     (f := LinearMap.mulRight R y) (S.mem_toSubmodule.mpr (sub_mem hs (S.mul_mem ht hbS)))
+
+open Polynomial in
+/-- An element some positive power of which is unipotent is integral over every base ring. -/
+theorem IsIntegral.of_isNilpotent_pow_sub_one {R B : Type*} [CommRing R] [Ring B] [Algebra R B]
+    {T : B} {N : ℕ} (hN : N ≠ 0) (h : IsNilpotent (T ^ N - 1)) : IsIntegral R T := by
+  obtain ⟨m, hm⟩ := h
+  exact ⟨(X ^ N - 1) ^ m, (monic_X_pow_sub_C 1 hN).pow m, by simpa [← aeval_def] using hm⟩
 
 /-- **A positive finite rank forces integrality**: if `0 < Module.finrank K L` for a commutative
 ring `K` with the strong rank condition (for example a nontrivial commutative ring) and a free

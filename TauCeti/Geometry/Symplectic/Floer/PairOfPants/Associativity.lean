@@ -79,8 +79,9 @@ stated, and `N`, `N'` are the neck data of the two compositions
   (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, with
   `TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply` for its components jointly
   in `τ`, the domain point in real coordinates and the target point,
-  `TauCeti.Floer.differentiableAt_associativityPerturbation_domain` for their differentiability in
-  the domain point, and
+  `TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply_domain` for the same at a
+  fixed `τ`, `TauCeti.Floer.differentiableAt_associativityPerturbation_domain` for their
+  differentiability in the domain point, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation` for its components on a normed
   space target, in real coordinates on the domain,
   `TauCeti.Floer.contDiffOn_uncurry_associativityPerturbation` for the same off all three
@@ -434,13 +435,10 @@ whose only nonzero Hamiltonian is the output Hamiltonian `Hout`, at the end `∞
 theorem associativityPerturbation_eq_pairOfPantsPerturbation_single_inf (hL : 2 < L) (τ : ℝ)
     (hHout : Periodic Hout 1) {w : ℂ} (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
     associativityPerturbation H Hout G G' L τ w =
-      pairOfPantsPerturbation (Pi.single inf Hout) w := by
-  funext y
-  rw [pairOfPantsPerturbation_eq_smul_endAngularForm hw, Pi.single_eq_same,
-    ← associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf (H := H)
-      (G := G) (G' := G') hL τ hHout hw y]
-  ext v
-  simp
+      pairOfPantsPerturbation (Pi.single inf Hout) w :=
+  eq_pairOfPantsPerturbation_single_inf_of_cylindricalEndLift_inf
+    (fun _ x v hz ↦
+      associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hz x v) hw
 
 /-- Beyond the height `2` of the output end, read in the positive end chart `φ'_∞`, the
 associativity family is the pair-of-pants datum whose only nonzero Hamiltonian is the output
@@ -486,15 +484,9 @@ theorem associativityPerturbation_add_mul_cylindricalEndLift_eq_puncturedSphereP
           associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) x := by
   obtain ⟨hf₀, hf₃⟩ :=
     exp_neg_two_pi_mul_div_four_pos_and_three_mul_le_one (show 0 ≤ L by linarith)
-  have hd : associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
-      deriv zero.cylindricalEndLift z ≠ 0 :=
-    mul_ne_zero (associativityScale_ne_zero hf₀ τ i) (zero.deriv_cylindricalEndLift_ne_zero z)
   -- Every tangent vector of the sphere is the image of a tangent vector of the end.
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  obtain ⟨v, rfl⟩ : ∃ v', v = associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
-      (deriv zero.cylindricalEndLift z * v') :=
-    ⟨v / (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
-      deriv zero.cylindricalEndLift z), by rw [← mul_assoc, mul_div_cancel₀ v hd]⟩
+  refine eq_of_forall_apply_mul_deriv_cylindricalEndLift (associativityScale_ne_zero hf₀ τ i)
+    (q := zero) (z := z) fun v ↦ ?_
   rw [associativityPerturbation_cylindricalEndLift_of_pos hL τ hH hz,
     puncturedSpherePerturbation_cylindricalEndLift_of_pos
       (pairwise_add_le_norm_associativityCenter_sub hf₀.le hf₃ τ)
@@ -513,11 +505,9 @@ theorem associativityPerturbation_cylindricalEndLift_inf_eq_puncturedSpherePertu
   obtain ⟨hf₀, hf₃⟩ :=
     exp_neg_two_pi_mul_div_four_pos_and_three_mul_le_one (show 0 ≤ L by linarith)
   -- Every tangent vector of the sphere is the image of a tangent vector of the end.
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  obtain ⟨v, rfl⟩ : ∃ v', v = deriv inf.cylindricalEndLift z * v' :=
-    ⟨v / deriv inf.cylindricalEndLift z,
-      (mul_div_cancel₀ v (inf.deriv_cylindricalEndLift_ne_zero z)).symm⟩
-  rw [associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout hz,
+  refine eq_of_forall_apply_mul_deriv_cylindricalEndLift one_ne_zero (q := inf) (z := z)
+    fun v ↦ ?_
+  rw [one_mul, associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout hz,
     puncturedSpherePerturbation_cylindricalEndLift_inf_of_le
       (norm_associativityCenter_add_le hf₀.le (by linarith) τ) hHout hz]
 
@@ -742,6 +732,25 @@ theorem contMDiffAt_uncurry_associativityPerturbation_apply {n : ℕ∞}
         (contDiff_snd.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk contMDiffAt_snd)
   exact ((contMDiffAt_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq x).comp
     (q, x) hφ).clm_apply contMDiffAt_const
+
+/-- For `L > 4` and a fixed `τ`, off the input punctures of the configuration at `τ`, a component of
+the member `K_{L,τ}` of the associativity family, read in the real coordinates of the domain, is
+`C^n` jointly in the domain point and the target point. -/
+theorem contMDiffAt_uncurry_associativityPerturbation_apply_domain {n : ℕ∞}
+    (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry G')) (hL : 4 < L) {z : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) (x : M) (v : ℂ) :
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (uncurry fun z x ↦
+        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x v)
+      (z, x) :=
+  (contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG hGs hG' hG's hL v
+    (q := (τ, z)) hz x).comp (z, x)
+      (((contMDiffAt_const (c := τ)).prodMk_space contMDiffAt_fst).prodMk contMDiffAt_snd)
 
 /-- For `L > 4`, off the input punctures of the configuration at `τ`, a component of the
 associativity family, read in the real coordinates of the domain, is differentiable in the domain

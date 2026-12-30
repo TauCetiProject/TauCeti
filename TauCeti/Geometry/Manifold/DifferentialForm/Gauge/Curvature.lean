@@ -54,12 +54,15 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 * `TauCeti.gaugeCovariantDeriv_val_eq_mextDeriv`: `d_A ξ = dξ` for a function `ξ` whose
   brackets all vanish, such as a function into the centre of `𝔨`.
 * `TauCeti.gaugeCurvature_add_smul`: the curvature along a line of connections.
+* `TauCeti.gaugeCurvature_smul`: `F_(t A) = t dA + ½ t² [A ∧ A]`.
 * `TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`, `TauCeti.gaugeCurvature_add_of_apply_eq_zero`:
   adding a one-form `a` whose brackets all vanish leaves `d_A` on functions unchanged and adds
   `da` to the curvature.
 * `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
   curvature in the coefficients and under pullback.
 * `TauCeti.gaugeCurvature_mpullback_eq_zero`: pullbacks of flat forms are flat.
+* `TauCeti.gaugeCurvature_mpullback_bracket_eq_zero`: pullbacks of forms with central curvature
+  have central curvature.
 * `TauCeti.gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero`: a flat connection has
   central curvature, every bracket `[F_A(v, w), z]` vanishing.
 * `TauCeti.mpullback_gaugeCurvature_apply_pair`: the same under pullback along a map which is
@@ -72,6 +75,8 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
   the covariant derivative of `𝔨`-valued functions.
 * `TauCeti.mpullback_gaugeCovariantExtDeriv`: naturality under pullback of the covariant exterior
   derivative of `𝔨`-valued one-forms.
+* `TauCeti.mpullback_gaugeCovariantExtDeriv_apply_pair`: the same under pullback along a map which
+  is only `C²` at a point.
 * `TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `L ∘ F_A = d(L ∘ A)` when `L` kills brackets.
 * `TauCeti.gaugeCovariantExtDeriv_eq_mextDerivₗ`: `d_A b = db` for a one-form `b` whose brackets
   all vanish, such as a one-form with values in the centre of `𝔨`.
@@ -209,6 +214,14 @@ theorem gaugeCurvature_add_smul (hβ : ∀ a b, β a b = -β b a) (A b : SmoothF
     SmoothForm.wedgeWith_comm_one_one_of_antisymm β hβ A b]
   module
 
+/-- The curvature of `t A` is `t dA + ½ t² [A ∧ A]`. -/
+theorem gaugeCurvature_smul (t : ℝ) (A : SmoothForm I M 𝔨 1) :
+    gaugeCurvature β (t • A) =
+      t • mextDerivₗ I 1 A + (t ^ 2 / 2) • SmoothForm.wedgeWith β A A := by
+  rw [gaugeCurvature_def, map_smul, map_smul, map_smul, LinearMap.smul_apply, smul_smul, smul_smul]
+  congr 2
+  ring
+
 /-- The covariant derivative of the trivial connection `d` is the exterior derivative. -/
 @[simp]
 theorem gaugeCovariantDeriv_zero :
@@ -342,6 +355,18 @@ theorem gaugeCurvature_mpullback_eq_zero {E' H' M' : Type*} [NormedAddCommGroup 
   rw [← mpullback_gaugeCurvature, hA, map_zero]
 
 variable {β} in
+/-- **Pullbacks of forms with central curvature have central curvature.** For a smooth map `f`,
+if every bracket `[F_A(v, w), z]` vanishes, so does every bracket `[F_(f^* A)(v, w), z]`. -/
+theorem gaugeCurvature_mpullback_bracket_eq_zero {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] {f : M' → M} (hf : ContMDiff I' I ∞ f)
+    {A : SmoothForm I M 𝔨 1} (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (x : M')
+    (v : Fin 2 → TangentSpace I' x) (z : 𝔨) :
+    β ((gaugeCurvature β (SmoothForm.mpullback f hf A)).val x v) z = 0 := by
+  rw [← mpullback_gaugeCurvature, SmoothForm.mpullback_apply]
+  exact hF _ _ _
+
+variable {β} in
 /-- **A flat connection has central curvature**: if `F_A = 0`, every bracket `[F_A(v, w), z]`
 vanishes. -/
 theorem gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero {A : SmoothForm I M 𝔨 1}
@@ -450,5 +475,22 @@ theorem mpullback_gaugeCurvature_apply_pair {E' H' M' : Type*} [NormedAddCommGro
   rw [mpullback_apply_pair, gaugeCurvature_val β hβ, ← mpullback_apply_pair,
     mpullback_mextDeriv_at hf ((A.contMDiff (f x)).of_le (m := 1) (by simp)),
     mpullback_apply_one, mpullback_apply_one]
+
+/-- **The covariant exterior derivative pulled back at a point.** For a map `f` which is `C²` at
+`x`, the pullback of `d_A b` at `x` is computed from the pulled-back forms `a = f^* A` and
+`c = f^* b`, `(f^* (d_A b))_x (v, w) = dc_x (v, w) + ([a_x v, c_x w] - [a_x w, c_x v])`. Unlike
+`TauCeti.mpullback_gaugeCovariantExtDeriv`, `f` need not be smooth everywhere, as for a local
+section of a principal bundle. -/
+theorem mpullback_gaugeCovariantExtDeriv_apply_pair {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] {f : M' → M} {x : M'} (hf : ContMDiffAt I' I 2 f x)
+    (A b : SmoothForm I M 𝔨 1) (v w : TangentSpace I' x) :
+    mpullback (F := 𝔨) I' I f (gaugeCovariantExtDeriv β A b).val x ![v, w] =
+      mextDeriv (mpullback (F := 𝔨) I' I f b.val) x ![v, w] +
+        (β (mpullback (F := 𝔨) I' I f A.val x ![v]) (mpullback (F := 𝔨) I' I f b.val x ![w]) -
+          β (mpullback (F := 𝔨) I' I f A.val x ![w]) (mpullback (F := 𝔨) I' I f b.val x ![v])) := by
+  rw [mpullback_apply_pair, gaugeCovariantExtDeriv_val, ← mpullback_apply_pair,
+    mpullback_mextDeriv_at hf ((b.contMDiff (f x)).of_le (m := 1) (by simp)),
+    mpullback_apply_one, mpullback_apply_one, mpullback_apply_one, mpullback_apply_one]
 
 end TauCeti

@@ -164,8 +164,7 @@ variable [NeZero n] {ζ : F} (hζ : IsPrimitiveRoot ζ n)
 
 /-- The exponent in `[0, n)` of an `n`-th root of unity of `Fˢ` with respect to `ζ`. -/
 def kummerLog (x : KummerCoeff F n) : ℕ :=
-  ((hζ.map_of_injective (algebraMap F (SeparableClosure F)).injective).isUnit_unit
-    (NeZero.ne n)).zmodEquivRootsOfUnity.symm x |>.val
+  (hζ.kummerCoeffTrivialization.symm x).val
 
 /-- The chosen-root exponent is less than the order of the root. -/
 theorem kummerLog_lt (x : KummerCoeff F n) : kummerLog hζ x < n :=
@@ -175,12 +174,8 @@ theorem kummerLog_lt (x : KummerCoeff F n) : kummerLog hζ x < n :=
 theorem coe_toMul_eq_pow_kummerLog (x : KummerCoeff F n) :
     ((x.toMul : (SeparableClosure F)ˣ) : SeparableClosure F) =
       algebraMap F (SeparableClosure F) ζ ^ kummerLog hζ x := by
-  set hζs := (hζ.map_of_injective (algebraMap F (SeparableClosure F)).injective).isUnit_unit
-    (NeZero.ne n)
-  have h := hζs.coe_zmodEquivRootsOfUnity_apply_natCast (kummerLog hζ x)
-  rw [kummerLog, ZMod.natCast_zmod_val, AddEquiv.apply_symm_apply] at h
-  rw [h, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
-  rfl
+  rw [← hζ.coe_toMul_kummerCoeffTrivialization_natCast, kummerLog, ZMod.natCast_zmod_val,
+    LinearEquiv.apply_symm_apply]
 
 /-- An exponent less than the order of the root equals the chosen-root exponent. -/
 theorem kummerLog_eq {x : KummerCoeff F n} {m : ℕ} (hm : m < n)
@@ -193,8 +188,7 @@ theorem kummerLog_eq {x : KummerCoeff F n} {m : ℕ} (hm : m < n)
 /-- Chosen-root exponents add modulo the order of the root. -/
 theorem kummerLog_add (x y : KummerCoeff F n) :
     kummerLog hζ (x + y) = (kummerLog hζ x + kummerLog hζ y) % n := by
-  rw [kummerLog, map_add, ZMod.val_add]
-  rfl
+  simp only [kummerLog, map_add, ZMod.val_add]
 
 /-- A Galois element moves an `n`-th root `α` of `a` by the root of unity
 `ζ ^ kummerLog hζ (kummerCocycle hα σ)`. -/
@@ -223,20 +217,14 @@ variable [NeZero n] (ζ : F) (hζ : IsPrimitiveRoot ζ n)
 which two Kummer classes cup into `μₙ`. -/
 def kummerCupPairing : TopPairing (muNRep n F) (muNRep n F) (muNRep n F) where
   bil :=
-    have hζs := (hζ.map_of_injective (algebraMap F (SeparableClosure F)).injective).isUnit_unit
-      (NeZero.ne n)
     LinearMap.mk₂ (ZMod n)
       (fun x y =>
-        hζs.zmodEquivRootsOfUnity.symm
+        hζ.kummerCoeffTrivialization.symm
           ((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x) • y)
       (fun x x' y => by rw [map_add, map_add, add_smul])
       (fun c x y => by
-        have h₁ := ZMod.map_smul
-          (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm.toAddMonoidHom c x
-        have h₂ := ZMod.map_smul hζs.zmodEquivRootsOfUnity.symm.toAddMonoidHom c
-          ((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x)
-        simp only [AddEquiv.coe_toAddMonoidHom] at h₁ h₂
-        rw [h₁, h₂, smul_eq_mul, mul_smul])
+        rw [ZMod.map_smul (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm, map_smul,
+          smul_eq_mul, mul_smul])
       (fun x y y' => smul_add _ _ _)
       (fun c x y => smul_comm _ _ _)
   cont := continuous_of_discreteTopology
@@ -251,20 +239,8 @@ theorem kummerCupPairing_bil_apply {x : (muNRep n F).V} {i : ℤ}
       (SeparableClosure F)ˣ) : SeparableClosure F) = algebraMap F (SeparableClosure F) ζ ^ i)
     (y : (muNRep n F).V) :
     (kummerCupPairing ζ hζ).bil x y = i • y := by
-  have hζs := (hζ.map_of_injective (algebraMap F (SeparableClosure F)).injective).isUnit_unit
-    (NeZero.ne n)
-  have hu : (((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x).toMul :
-      (SeparableClosure F)ˣ) =
-      ((hζ.map_of_injective (algebraMap F (SeparableClosure F)).injective).isUnit
-        (NeZero.ne n)).unit ^ i :=
-    Units.ext (by simp [hx])
-  have hi : hζs.zmodEquivRootsOfUnity.symm
-      ((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x) = i := by
-    rw [← hζs.zmodEquivRootsOfUnity_symm_apply_zpow i
-      (hu ▸ ((galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).symm x).toMul.prop)]
-    exact congrArg _ (Additive.toMul.injective (Subtype.ext hu))
   simp only [kummerCupPairing, LinearMap.mk₂_apply]
-  rw [hi, Int.cast_smul_eq_zsmul]
+  rw [hζ.kummerCoeffTrivialization_symm_apply_of_eq_zpow hx, Int.cast_smul_eq_zsmul]
 
 /-- On explicit Kummer coefficients, pairing a power `ζ ^ i` with `y` multiplies `y` by `i`. -/
 theorem kummerCoeffPairing_kummerCupPairing_of_eq_pow {x : KummerCoeff F n} {i : ℤ}

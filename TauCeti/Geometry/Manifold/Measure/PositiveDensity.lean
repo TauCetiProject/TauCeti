@@ -22,12 +22,12 @@ and so is any such measure reweighted by a strictly positive continuous function
 and no orientation enters the definition.
 
 These measures are the integration measures of first-order analysis on manifolds without a
-preferred metric. Each is locally finite and positive on nonempty open sets. On a Lindelöf
-manifold they agree on every measure-zero question: their null sets are exactly the chartwise null
-sets `TauCeti.IsNullSet`, so their almost-everywhere filters all agree with
-`TauCeti.Manifold.ae I M`.
-Integrals do depend on the choice, but on a second countable manifold any two of them differ by a
-strictly positive continuous weight.
+preferred metric. For a finite-dimensional model and the Borel σ-algebras on the model and the
+manifold, each such measure is locally finite and positive on nonempty open sets. On a Lindelöf
+manifold they then agree on every measure-zero question: their null sets are exactly the chartwise
+null sets `TauCeti.IsNullSet`, so their almost-everywhere filters all agree with
+`TauCeti.Manifold.ae I M`. Integrals do depend on the choice, but on a second countable manifold any
+two of them differ by a strictly positive continuous weight.
 
 The general facts about chart pushforwards used here are in
 `TauCeti.Geometry.Manifold.Measure.Chart.Basic`.
@@ -87,7 +87,12 @@ variable (I) in
 chart it reads as every additive Haar measure `ν` on the model weighted by a strictly positive
 continuous function: the pushforward by `extChartAt I x` of `μ` restricted to the chart source is
 `ν` restricted to the chart target, with a density `y ↦ w y` that is continuous and positive on
-the target. -/
+the target.
+
+The notion is meant for a finite-dimensional model and Borel σ-algebras on `E` and `M`, which the
+results that need them assume separately. For other σ-algebras there may be no additive Haar measure
+on `E`, for instance for the σ-algebra of all subsets of `ℝ`, and then every measure on `M`
+satisfies the condition. -/
 def IsPositiveDensityMeasure (μ : Measure M) : Prop :=
   ∀ x : M, ∀ (ν : Measure E) [ν.IsAddHaarMeasure], ∃ w : E → ℝ,
     ContinuousOn w (extChartAt I x).target ∧ (∀ y ∈ (extChartAt I x).target, 0 < w y) ∧
