@@ -265,6 +265,15 @@ def isoOverTopEquiv {E F : GlobalShtuka ha c n x} : IsoOver ⊤ E F ≃ (E ≅ F
 @[simp] theorem isoOverTopEquiv_ofIso {E F : GlobalShtuka ha c n x} (e : E ≅ F) :
     isoOverTopEquiv (.ofIso e ⊤) = e := isoOverTopEquiv.apply_symm_apply e
 
+/-- The isomorphism of shtukas given by an isomorphism `e` over the whole of `X` restricts to `e` on
+every open. -/
+@[simp] theorem pullback_map_isoOverTopEquiv_hom_hom_hom_app {E F : GlobalShtuka ha c n x}
+    (e : IsoOver ⊤ E F) (V : (Limits.pullback S.hom f).Opens) (j : Fin (m + 1)) :
+    (FiniteLocallyFreeSheaf.pullback V.ι).map ((isoOverTopEquiv e).hom.hom.hom.app j) =
+      restrictOpenHom (le_top.trans (curveOpen_top f S).ge) (e.app j).hom := by
+  obtain ⟨e, rfl⟩ := isoOverTopEquiv.symm.surjective e
+  simp
+
 /-- **Global shtukas glue along two opens of the curve.** Let `U` and `U'` cover `X`, and let `e` be
 an isomorphism over `U ⊓ U'` between global shtukas `E` and `F` with the same legs. Then there is a
 global shtuka with these legs which is isomorphic to `E` over `U` and to `F` over `U'`, compatibly

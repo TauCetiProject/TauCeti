@@ -82,82 +82,86 @@ structure OnOpen (U : X.Opens) where
 
 namespace OnOpen
 
+/-- Morphisms in `OnOpen` are isomorphisms over `U` of the underlying shtukas. -/
+@[ext]
+structure Hom (E F : OnOpen ha c n x U) where
+  /-- The underlying isomorphism over `U`. -/
+  isoOver : IsoOver U E.shtuka F.shtuka
+
 instance : Groupoid (OnOpen ha c n x U) where
-  Hom E F := IsoOver U E.shtuka F.shtuka
-  id E := .refl U E.shtuka
-  comp e e' := e.trans e'
-  inv e := e.symm
-  id_comp e := IsoOver.ext_of_app fun j ↦ by simp
-  comp_id e := IsoOver.ext_of_app fun j ↦ by simp
-  assoc e e' e'' := IsoOver.ext_of_app fun j ↦ by simp
-  inv_comp e := IsoOver.ext_of_app fun j ↦ by simp
-  comp_inv e := IsoOver.ext_of_app fun j ↦ by simp
+  Hom := Hom
+  id E := ⟨.refl U E.shtuka⟩
+  comp e e' := ⟨e.isoOver.trans e'.isoOver⟩
+  inv e := ⟨e.isoOver.symm⟩
+  id_comp e := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
+  comp_id e := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
+  assoc e e' e'' := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
+  inv_comp e := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
+  comp_inv e := Hom.ext <| IsoOver.ext_of_app fun j ↦ by simp
 
-theorem id_eq (E : OnOpen ha c n x U) : 𝟙 E = IsoOver.refl U E.shtuka := (rfl)
+variable {E F G : OnOpen ha c n x U}
 
-theorem comp_eq {E F G : OnOpen ha c n x U} (e : E ⟶ F) (e' : F ⟶ G) :
-    e ≫ e' = IsoOver.trans e e' := (rfl)
+@[ext] theorem hom_ext {e e' : E ⟶ F} (h : e.isoOver = e'.isoOver) : e = e' := Hom.ext h
 
-theorem inv_eq {E F : OnOpen ha c n x U} (e : E ⟶ F) : inv e = IsoOver.symm e :=
-  (Groupoid.inv_eq_inv e).symm
+@[simp] theorem id_isoOver (E : OnOpen ha c n x U) :
+    Hom.isoOver (𝟙 E) = .refl U E.shtuka := (rfl)
+
+@[simp] theorem comp_isoOver (e : E ⟶ F) (e' : F ⟶ G) :
+    (e ≫ e').isoOver = e.isoOver.trans e'.isoOver := (rfl)
+
+@[simp] theorem inv_isoOver (e : E ⟶ F) : (inv e).isoOver = e.isoOver.symm :=
+  congrArg Hom.isoOver (Groupoid.inv_eq_inv e).symm
+
+variable (ha c n x) in
+/-- The functor restricting isomorphisms over `U` to a smaller open `U'`. -/
+@[expose, implicit_reducible, simps]
+def restrict (h : U' ≤ U) : OnOpen ha c n x U ⥤ OnOpen ha c n x U' where
+  obj E := ⟨E.shtuka⟩
+  map e := ⟨e.isoOver.mono h⟩
+  map_id E := hom_ext (IsoOver.ext_of_app fun j ↦ by simp)
+  map_comp e e' := hom_ext (by simp)
 
 end OnOpen
 
 variable (ha c n x) in
 /-- The functor sending a global shtuka to itself and an isomorphism of shtukas to its restriction
 to `U`. -/
-@[expose]
+@[expose, implicit_reducible, simps]
 def toOnOpen (U : X.Opens) : Core (GlobalShtuka ha c n x) ⥤ OnOpen ha c n x U where
   obj E := ⟨E.of⟩
-  map e := IsoOver.ofIso e.iso U
-  map_id E := IsoOver.ext_of_app fun j ↦ by simp [OnOpen.id_eq]
-  map_comp e e' := IsoOver.ext_of_app fun j ↦ by simp [OnOpen.comp_eq]
+  map e := ⟨.ofIso e.iso U⟩
+  map_id E := OnOpen.hom_ext (IsoOver.ext_of_app fun j ↦ by simp)
+  map_comp e e' := OnOpen.hom_ext (IsoOver.ext_of_app fun j ↦ by simp)
 
-theorem toOnOpen_map {E F : Core (GlobalShtuka ha c n x)} (e : E ⟶ F) :
-    (toOnOpen ha c n x U).map e = IsoOver.ofIso e.iso U := (rfl)
-
-section RestrictHom
-
-variable {E F G : Core (GlobalShtuka ha c n x)}
-
-/-- The restriction of an isomorphism over `U` between two global shtukas to a smaller open `U'`. -/
-def restrictHom (h : U' ≤ U) (e : (toOnOpen ha c n x U).obj E ⟶ (toOnOpen ha c n x U).obj F) :
-    (toOnOpen ha c n x U').obj E ⟶ (toOnOpen ha c n x U').obj F := IsoOver.mono e h
-
-theorem restrictHom_eq (h : U' ≤ U)
-    (e : (toOnOpen ha c n x U).obj E ⟶ (toOnOpen ha c n x U).obj F) :
-    restrictHom h e = IsoOver.mono e h := (rfl)
-
-@[simp, reassoc] theorem restrictHom_comp (h : U' ≤ U)
-    (e : (toOnOpen ha c n x U).obj E ⟶ (toOnOpen ha c n x U).obj F)
-    (e' : (toOnOpen ha c n x U).obj F ⟶ (toOnOpen ha c n x U).obj G) :
-    restrictHom h (e ≫ e') = restrictHom h e ≫ restrictHom h e' :=
-  IsoOver.mono_trans h e e'
+@[simp] theorem OnOpen.restrict_obj_toOnOpen_obj (h : U' ≤ U) (E : Core (GlobalShtuka ha c n x)) :
+    (OnOpen.restrict ha c n x h).obj ((toOnOpen ha c n x U).obj E) = (toOnOpen ha c n x U').obj E :=
+  rfl
 
 /-- Restricting an isomorphism of shtukas to `U` and then to `U'` is restricting it to `U'`. -/
-@[simp] theorem restrictHom_toOnOpen_map (h : U' ≤ U) (e : E ⟶ F) :
-    restrictHom h ((toOnOpen ha c n x U).map e) = (toOnOpen ha c n x U').map e :=
-  IsoOver.mono_ofIso h e.iso
+@[simp] theorem OnOpen.restrict_map_toOnOpen_map (h : U' ≤ U) {E F : Core (GlobalShtuka ha c n x)}
+    (e : E ⟶ F) : (OnOpen.restrict ha c n x h).map ((toOnOpen ha c n x U).map e) =
+      (toOnOpen ha c n x U').map e :=
+  OnOpen.hom_ext (by simp)
 
-@[simp] theorem restrictHom_id (h : U' ≤ U) :
-    restrictHom h (𝟙 ((toOnOpen ha c n x U).obj E)) = 𝟙 _ := by
-  rw [← CategoryTheory.Functor.map_id, restrictHom_toOnOpen_map, CategoryTheory.Functor.map_id]
+variable (ha c n x) in
+/-- Restricting shtukas to `U` and then to a smaller open `U'` is restricting them to `U'`. -/
+def toOnOpenCompRestrict (h : U' ≤ U) :
+    toOnOpen ha c n x U ⋙ OnOpen.restrict ha c n x h ≅ toOnOpen ha c n x U' :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (by simp)
 
-@[simp] theorem restrictHom_inv (h : U' ≤ U)
-    (e : (toOnOpen ha c n x U).obj E ⟶ (toOnOpen ha c n x U).obj F) :
-    restrictHom h (inv e) = inv (restrictHom h e) :=
-  IsIso.eq_inv_of_hom_inv_id (by
-    rw [← restrictHom_comp, IsIso.hom_inv_id, restrictHom_id])
+@[simp] theorem toOnOpenCompRestrict_hom_app (h : U' ≤ U) (E : Core (GlobalShtuka ha c n x)) :
+    (toOnOpenCompRestrict ha c n x h).hom.app E = 𝟙 ((toOnOpen ha c n x U').obj E) := (rfl)
 
-end RestrictHom
+@[simp] theorem toOnOpenCompRestrict_inv_app (h : U' ≤ U) (E : Core (GlobalShtuka ha c n x)) :
+    (toOnOpenCompRestrict ha c n x h).inv.app E = 𝟙 ((toOnOpen ha c n x U').obj E) := (rfl)
 
 instance : (toOnOpen ha c n x ⊤).Full where
-  map_surjective e := ⟨⟨isoOverTopEquiv e⟩,
-    (isoOverTopEquiv_symm_apply _).symm.trans (isoOverTopEquiv.symm_apply_apply e)⟩
+  map_surjective e := ⟨⟨isoOverTopEquiv e.isoOver⟩, OnOpen.hom_ext (by
+    rw [toOnOpen_map_isoOver, ← isoOverTopEquiv_symm_apply, Equiv.symm_apply_apply])⟩
 
 instance : (toOnOpen ha c n x ⊤).Faithful where
-  map_injective {_ _ e e'} h := CoreHom.ext (isoOverTopEquiv.symm.injective
-    ((isoOverTopEquiv_symm_apply e.iso).trans (h.trans (isoOverTopEquiv_symm_apply e'.iso).symm)))
+  map_injective h := CoreHom.ext (isoOverTopEquiv.symm.injective (by
+    simpa using congrArg OnOpen.Hom.isoOver h))
 
 instance : (toOnOpen ha c n x U).EssSurj where
   mem_essImage E := ⟨⟨E.shtuka⟩, ⟨Iso.refl _⟩⟩
@@ -167,14 +171,16 @@ instance : (toOnOpen ha c n x U).EssSurj where
 theorem existsUnique_toOnOpen_map_eq (hU : U ⊔ U' = ⊤) {E F : Core (GlobalShtuka ha c n x)}
     (e : (toOnOpen ha c n x U).obj E ⟶ (toOnOpen ha c n x U).obj F)
     (e' : (toOnOpen ha c n x U').obj E ⟶ (toOnOpen ha c n x U').obj F)
-    (h : restrictHom (inf_le_left : U ⊓ U' ≤ U) e = restrictHom inf_le_right e') :
+    (h : (OnOpen.restrict ha c n x (inf_le_left : U ⊓ U' ≤ U)).map e =
+      (OnOpen.restrict ha c n x inf_le_right).map e') :
     ∃! i : E ⟶ F, (toOnOpen ha c n x U).map i = e ∧ (toOnOpen ha c n x U').map i = e' := by
-  obtain ⟨r, ⟨rfl, rfl⟩, hu⟩ := IsoOver.existsUnique_mono_eq le_top le_top hU.ge e e' h
-  obtain ⟨i, rfl⟩ := (toOnOpen ha c n x ⊤).map_surjective r
-  exact ⟨i, ⟨(restrictHom_toOnOpen_map le_top i).symm, (restrictHom_toOnOpen_map le_top i).symm⟩,
-    fun i' hi' ↦ (toOnOpen ha c n x ⊤).map_injective (hu _
-      ⟨(restrictHom_toOnOpen_map le_top i').trans hi'.1,
-        (restrictHom_toOnOpen_map le_top i').trans hi'.2⟩)⟩
+  obtain ⟨r, ⟨hr, hr'⟩, hu⟩ := IsoOver.existsUnique_mono_eq le_top le_top hU.ge e.isoOver
+    e'.isoOver (by simpa using congrArg OnOpen.Hom.isoOver h)
+  obtain ⟨i, hi⟩ := (toOnOpen ha c n x ⊤).map_surjective (X := E) (Y := F) ⟨r⟩
+  obtain rfl : IsoOver.ofIso i.iso ⊤ = r := by simpa using congrArg OnOpen.Hom.isoOver hi
+  refine ⟨i, ⟨OnOpen.hom_ext (by simpa using hr), OnOpen.hom_ext (by simpa using hr')⟩,
+    fun i' hi' ↦ (toOnOpen ha c n x ⊤).map_injective (OnOpen.hom_ext (hu _ ?_))⟩
+  simp [← hi'.1, ← hi'.2]
 
 variable (ha c n x) in
 /-- The **Hecke correspondence** for global shtukas of rank `n` with legs `x`, without a bound on
@@ -189,44 +195,48 @@ namespace HeckeCorrespondence
 
 variable (ha c n x) in
 /-- The identity modification of a shtuka, as an object of the Hecke correspondence for `U`. -/
-@[expose, simps]
+@[expose, implicit_reducible, simps]
 def diagonal (U : X.Opens) : Core (GlobalShtuka ha c n x) ⥤ HeckeCorrespondence ha c n x U where
   obj E := { left := E, right := E, hom := 𝟙 _ }
   map e := { left := e, right := e, w := by simp }
 
 instance : (diagonal ha c n x U).Faithful where
-  map_injective h := congrArg CommaMorphism.left h
+  map_injective h := by simpa using congrArg CommaMorphism.left h
 
 /-- Without places to modify at, the Hecke correspondence consists of the identity modifications. -/
 instance : (diagonal ha c n x ⊤).IsEquivalence where
-  full.map_surjective e := ⟨e.left, Comma.hom_ext _ _ rfl
-    ((toOnOpen ha c n x ⊤).map_injective
-      ((Category.comp_id _).symm.trans (e.w.trans (Category.id_comp _))))⟩
+  full.map_surjective e := ⟨e.left, Comma.hom_ext _ _ (by simp)
+    ((toOnOpen ha c n x ⊤).map_injective (by simpa using e.w))⟩
   essSurj.mem_essImage E := ⟨E.left, ⟨Comma.isoMk (Iso.refl _)
-    (asIso ((toOnOpen ha c n x ⊤).preimage E.hom)) (by
-      -- The source and the target of `(diagonal ha c n x ⊤).obj E.left` are `E.left` by definition.
-      change (toOnOpen ha c n x ⊤).map (𝟙 E.left) ≫ E.hom =
-        𝟙 _ ≫ (toOnOpen ha c n x ⊤).map ((toOnOpen ha c n x ⊤).preimage E.hom)
-      simp)⟩⟩
-
-/-- The two isomorphisms of shtukas in a morphism of the Hecke correspondence commute with the
-modifications over every open contained in `U`. -/
-@[reassoc]
-theorem toOnOpen_map_left_restrictHom_hom (h : U' ≤ U) {E F : HeckeCorrespondence ha c n x U}
-    (e : E ⟶ F) : (toOnOpen ha c n x U').map e.left ≫ restrictHom h F.hom =
-      restrictHom h E.hom ≫ (toOnOpen ha c n x U').map e.right := by
-  simpa only [restrictHom_comp, restrictHom_toOnOpen_map] using congr(restrictHom h $e.w)
+    (asIso ((toOnOpen ha c n x ⊤).preimage E.hom)) (by simp)⟩⟩
 
 variable (ha c n x) in
 /-- A modification along `T` is a modification along every larger set `T'`: the functor between
 Hecke correspondences which restricts the isomorphism over `U` to a smaller open `U'`. -/
-@[expose, simps]
-def restrict (h : U' ≤ U) : HeckeCorrespondence ha c n x U ⥤ HeckeCorrespondence ha c n x U' where
-  obj E := { left := E.left, right := E.right, hom := restrictHom h E.hom }
-  map e := {
-    left := e.left
-    right := e.right
-    w := toOnOpen_map_left_restrictHom_hom h e }
+@[expose, implicit_reducible]
+def restrict (h : U' ≤ U) : HeckeCorrespondence ha c n x U ⥤ HeckeCorrespondence ha c n x U' :=
+  Comma.map (F₁ := 𝟭 _) (F₂ := 𝟭 _) (F := OnOpen.restrict ha c n x h)
+    (toOnOpenCompRestrict ha c n x h).inv (toOnOpenCompRestrict ha c n x h).hom
+
+section Restrict
+
+variable (h : U' ≤ U) {E F : HeckeCorrespondence ha c n x U}
+
+@[simp] theorem restrict_obj_left : ((restrict ha c n x h).obj E).left = E.left := (rfl)
+
+@[simp] theorem restrict_obj_right : ((restrict ha c n x h).obj E).right = E.right := (rfl)
+
+@[simp] theorem restrict_obj_hom :
+    ((restrict ha c n x h).obj E).hom = (OnOpen.restrict ha c n x h).map E.hom := by
+  simp [restrict]
+
+@[simp] theorem restrict_map_left (e : E ⟶ F) : ((restrict ha c n x h).map e).left = e.left :=
+  (rfl)
+
+@[simp] theorem restrict_map_right (e : E ⟶ F) : ((restrict ha c n x h).map e).right = e.right :=
+  (rfl)
+
+end Restrict
 
 section Comp
 
@@ -240,31 +250,33 @@ abbrev Composable (U U' : X.Opens) :=
   (Comma.snd (toOnOpen ha c n x U) (toOnOpen ha c n x U)) ⊡
     (Comma.fst (toOnOpen ha c n x U') (toOnOpen ha c n x U'))
 
+/-- The two isomorphisms of the middle shtukas in a morphism of composable pairs commute with the
+identifications `iso`. -/
+@[reassoc]
+theorem Composable.fst_right_comp_iso_hom {z z' : Composable ha c n x U U'} (φ : z ⟶ z') :
+    φ.fst.right ≫ z'.iso.hom = z.iso.hom ≫ φ.snd.left := by
+  simpa only [Comma.snd_map, Comma.fst_map] using φ.w
+
 variable (ha c n x) in
 /-- The composition of Hecke correspondences. It sends modifications `E ⤳ G` over `U` and `G ⤳ F`
 over `U'` to the composite `E ⤳ F` over an open `W` contained in both. -/
-@[expose, simps]
+@[expose, implicit_reducible, simps]
 def comp (h : W ≤ U) (h' : W ≤ U') :
     Composable ha c n x U U' ⥤ HeckeCorrespondence ha c n x W where
   obj z :=
     { left := z.fst.left
       right := z.snd.right
-      hom := restrictHom h z.fst.hom ≫ (toOnOpen ha c n x W).map z.iso.hom ≫
-        restrictHom h' z.snd.hom }
+      hom := (OnOpen.restrict ha c n x h).map z.fst.hom ≫ (toOnOpen ha c n x W).map z.iso.hom ≫
+        (OnOpen.restrict ha c n x h').map z.snd.hom }
   map {z z'} φ :=
     { left := φ.fst.left
       right := φ.snd.right
       w := by
-        have hφ : φ.fst.right ≫ z'.iso.hom = z.iso.hom ≫ φ.snd.left := φ.w
-        have : (toOnOpen ha c n x W).map φ.fst.left ≫ restrictHom h z'.fst.hom ≫
-            (toOnOpen ha c n x W).map z'.iso.hom ≫ restrictHom h' z'.snd.hom =
-              (restrictHom h z.fst.hom ≫ (toOnOpen ha c n x W).map z.iso.hom ≫
-                restrictHom h' z.snd.hom) ≫ (toOnOpen ha c n x W).map φ.snd.right := by
-          rw [toOnOpen_map_left_restrictHom_hom_assoc, ← Functor.map_comp_assoc, hφ,
-            Functor.map_comp_assoc, toOnOpen_map_left_restrictHom_hom, Category.assoc,
-            Category.assoc]
-        -- The composite modifications are the `hom` fields of the two objects.
-        exact this }
+        have h₁ := ((restrict ha c n x h).map φ.fst).w
+        have h₂ := ((restrict ha c n x h').map φ.snd).w
+        simp only [restrict_obj_hom, restrict_map_left, restrict_map_right] at h₁ h₂
+        rw [reassoc_of% h₁, ← Functor.map_comp_assoc, Composable.fst_right_comp_iso_hom,
+          Functor.map_comp_assoc, h₂, Category.assoc, Category.assoc] }
 
 namespace Composable
 
@@ -277,11 +289,10 @@ theorem toOnOpen_map_fst_right (φ : z ⟶ z') :
       (toOnOpen ha c n x U').map z.iso.hom ≫ z.snd.hom ≫
         (toOnOpen ha c n x U').map φ.snd.right ≫ inv z'.snd.hom ≫
           (toOnOpen ha c n x U').map z'.iso.inv := by
-  have hφ : φ.fst.right ≫ z'.iso.hom = z.iso.hom ≫ φ.snd.left := φ.w
   have hw : (toOnOpen ha c n x U').map φ.snd.left ≫ z'.snd.hom =
     z.snd.hom ≫ (toOnOpen ha c n x U').map φ.snd.right := φ.snd.w
   rw [← reassoc_of% hw, IsIso.hom_inv_id_assoc, ← Functor.map_comp, ← Functor.map_comp,
-    ← reassoc_of% hφ, Iso.hom_inv_id, Category.comp_id]
+    ← fst_right_comp_iso_hom_assoc, Iso.hom_inv_id, Category.comp_id]
 
 /-- If `U` and `U'` cover `X`, a morphism of composable pairs is determined by its values on the
 source and the target. -/
@@ -292,24 +303,28 @@ theorem hom_ext_of_sup_eq_top (hU : U ⊔ U' = ⊤) {φ ψ : z ⟶ z'} (hl : φ.
   have hm : φ.fst.right = ψ.fst.right :=
     (existsUnique_toOnOpen_map_eq hU _ _ (by simp)).unique ⟨rfl, rfl⟩
       ⟨by rw [h₁, h₁, hl], by rw [toOnOpen_map_fst_right, toOnOpen_map_fst_right, hr]⟩
-  have hφ (φ : z ⟶ z') : φ.fst.right ≫ z'.iso.hom = z.iso.hom ≫ φ.snd.left := φ.w
-  have hm' : φ.snd.left = ψ.snd.left := by rw [← cancel_epi z.iso.hom, ← hφ, ← hφ, hm]
+  have hm' : φ.snd.left = ψ.snd.left := by
+    rw [← cancel_epi z.iso.hom, ← fst_right_comp_iso_hom, ← fst_right_comp_iso_hom, hm]
   exact CategoricalPullback.hom_ext (Comma.hom_ext _ _ hl hm) (Comma.hom_ext _ _ hm' hr)
 
 /-- If `U` and `U'` cover `X`, isomorphisms `l` of the sources and `r` of the targets which commute
 with the composite modifications over `U ⊓ U'` come from a morphism of composable pairs. -/
 theorem exists_hom_of_sup_eq_top (hU : U ⊔ U' = ⊤) (l : z.fst.left ⟶ z'.fst.left)
     (r : z.snd.right ⟶ z'.snd.right)
-    (h : (toOnOpen ha c n x (U ⊓ U')).map l ≫ restrictHom inf_le_left z'.fst.hom ≫
-        (toOnOpen ha c n x _).map z'.iso.hom ≫ restrictHom inf_le_right z'.snd.hom =
-      (restrictHom inf_le_left z.fst.hom ≫ (toOnOpen ha c n x _).map z.iso.hom ≫
-        restrictHom inf_le_right z.snd.hom) ≫ (toOnOpen ha c n x _).map r) :
+    (h : (toOnOpen ha c n x (U ⊓ U')).map l ≫
+        (OnOpen.restrict ha c n x inf_le_left).map z'.fst.hom ≫
+          (toOnOpen ha c n x _).map z'.iso.hom ≫
+            (OnOpen.restrict ha c n x inf_le_right).map z'.snd.hom =
+      ((OnOpen.restrict ha c n x inf_le_left).map z.fst.hom ≫
+        (toOnOpen ha c n x _).map z.iso.hom ≫
+          (OnOpen.restrict ha c n x inf_le_right).map z.snd.hom) ≫ (toOnOpen ha c n x _).map r) :
     ∃ φ : z ⟶ z', φ.fst.left = l ∧ φ.snd.right = r := by
   obtain ⟨i, ⟨hi, hi'⟩, -⟩ := existsUnique_toOnOpen_map_eq hU
     (inv z.fst.hom ≫ (toOnOpen ha c n x U).map l ≫ z'.fst.hom)
     ((toOnOpen ha c n x U').map z.iso.hom ≫ z.snd.hom ≫
       (toOnOpen ha c n x U').map r ≫ inv z'.snd.hom ≫ (toOnOpen ha c n x U').map z'.iso.inv) (by
-    simp only [restrictHom_comp, restrictHom_inv, restrictHom_toOnOpen_map, IsIso.inv_comp_eq]
+    simp only [Functor.map_comp, Functor.map_inv, OnOpen.restrict_map_toOnOpen_map,
+      IsIso.inv_comp_eq]
     simp only [Category.assoc] at h
     rw [← reassoc_of% h]
     simp [← Functor.map_comp])
@@ -330,23 +345,19 @@ theorem isEquivalence_comp (h : W ≤ U) (h' : W ≤ U') (hU : U ⊔ U' = ⊤)
   obtain rfl : W = U ⊓ U' := le_antisymm (le_inf h h') hW
   refine { faithful.map_injective hφ := ?_, full.map_surjective φ := ?_,
            essSurj.mem_essImage w := ?_ }
-  · exact Composable.hom_ext_of_sup_eq_top hU (congrArg CommaMorphism.left hφ :)
-      (congrArg CommaMorphism.right hφ :)
-  · obtain ⟨ψ, hl, hr⟩ := Composable.exists_hom_of_sup_eq_top hU φ.left φ.right φ.w
-    exact ⟨ψ, Comma.hom_ext _ _ hl hr⟩
-  · obtain ⟨G, s, t, hst⟩ := exists_glue hU w.hom
-    -- By definition, morphisms in `OnOpen` are isomorphisms over the open, with `IsoOver.trans` as
-    -- composition.
-    let G' : Core (GlobalShtuka ha c n x) := ⟨G⟩
-    let s' : (toOnOpen ha c n x U).obj G' ⟶ (toOnOpen ha c n x U).obj w.left := s
-    let t' : (toOnOpen ha c n x U').obj G' ⟶ (toOnOpen ha c n x U').obj w.right := t
-    have hst' : restrictHom inf_le_left s' ≫ w.hom = restrictHom inf_le_right t' := hst
-    refine ⟨⟨⟨w.left, G', inv s'⟩, ⟨G', w.right, t'⟩, Iso.refl _⟩,
+  · exact Composable.hom_ext_of_sup_eq_top hU (by simpa using congrArg CommaMorphism.left hφ)
+      (by simpa using congrArg CommaMorphism.right hφ)
+  · obtain ⟨ψ, hl, hr⟩ := Composable.exists_hom_of_sup_eq_top hU φ.left φ.right
+      (by simpa only [comp_obj_hom] using φ.w)
+    exact ⟨ψ, Comma.hom_ext _ _ (by simpa using hl) (by simpa using hr)⟩
+  · obtain ⟨G, s, t, hst⟩ := exists_glue hU w.hom.isoOver
+    let s' : (toOnOpen ha c n x U).obj ⟨G⟩ ⟶ (toOnOpen ha c n x U).obj w.left := ⟨s⟩
+    let t' : (toOnOpen ha c n x U').obj ⟨G⟩ ⟶ (toOnOpen ha c n x U').obj w.right := ⟨t⟩
+    have hst' : (OnOpen.restrict ha c n x inf_le_left).map s' ≫ w.hom =
+        (OnOpen.restrict ha c n x inf_le_right).map t' :=
+      OnOpen.hom_ext (by simpa using hst)
+    refine ⟨⟨⟨w.left, ⟨G⟩, inv s'⟩, ⟨⟨G⟩, w.right, t'⟩, Iso.refl _⟩,
       ⟨Comma.isoMk (Iso.refl w.left) (Iso.refl w.right) ?_⟩⟩
-    -- By definition of `comp`, the source and the target of the composite are `w.left` and
-    -- `w.right`.
-    change (toOnOpen ha c n x _).map (𝟙 w.left) ≫ w.hom = (restrictHom h (inv s') ≫
-      (toOnOpen ha c n x _).map (𝟙 G') ≫ restrictHom h' t') ≫ (toOnOpen ha c n x _).map (𝟙 w.right)
     simp [← hst']
 
 /-- The case of `isEquivalence_comp` for modifications over `U'` followed by modifications over `U`,
