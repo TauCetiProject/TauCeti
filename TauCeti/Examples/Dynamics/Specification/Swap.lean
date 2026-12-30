@@ -23,6 +23,7 @@ them. In particular `T^[2] = id`.
 
 ## Main results
 
+* `TauCeti.Examples.involutive_of_eq_or_apply_eq`: such a map is its own inverse.
 * `TauCeti.Examples.hasWeakSpecification_of_eq_or_apply_eq`: such a map on a nonempty space has
   weak specification.
 * `TauCeti.Examples.not_hasStrongSpecification_of_eq_or_apply_eq`: such a map with a point `a`
@@ -45,7 +46,7 @@ namespace TauCeti.Examples
 variable {X : Type*} {T : X → X}
 
 /-- A map that moves every point to every other point is its own inverse. -/
-private theorem involutive_of_eq_or_apply_eq (hswap : ∀ z w : X, z = w ∨ T z = w) :
+theorem involutive_of_eq_or_apply_eq (hswap : ∀ z w : X, z = w ∨ T z = w) :
     Involutive T :=
   fun z ↦ (hswap (T z) z).elim (fun h ↦ by rw [h, h]) id
 

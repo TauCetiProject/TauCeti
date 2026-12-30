@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.EulerSequencePhase
 import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Basic.Complex.Basic
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # The Coulomb phase shift and the Coulomb normalising constant
@@ -308,14 +309,8 @@ theorem coulombC_succ (ℓ : ℕ) (η : ℝ) :
       Real.sqrt (((ℓ : ℝ) + 1) ^ 2 + η ^ 2) / (((ℓ : ℝ) + 1) * (2 * ℓ + 3)) * coulombC ℓ η := by
   have hn : ‖(ℓ : ℂ) + 1 + η * I‖ = Real.sqrt (((ℓ : ℝ) + 1) ^ 2 + η ^ 2) := by
     simpa using Complex.norm_add_mul_I ((ℓ : ℝ) + 1) η
-  -- Increasing ℓ adds two factors to the factorial in the denominator.
-  have hfac : ((2 * (ℓ + 1) + 1)! : ℝ) =
-      (2 * ℓ + 3) * (2 * ℓ + 2) * ((2 * ℓ + 1)! : ℝ) := by
-    have hindex : 2 * (ℓ + 1) + 1 = (2 * ℓ + 1) + 1 + 1 := by omega
-    rw [hindex, Nat.factorial_succ, Nat.factorial_succ]
-    push_cast
-    ring
-  rw [coulombC_def, coulombC_def, hfac, Nat.Gamma_natCast_succ_add_one_add_mul_I, norm_mul, hn]
+  rw [coulombC_def, coulombC_def, Nat.cast_factorial_two_mul_succ_add_one,
+    Nat.Gamma_natCast_succ_add_one_add_mul_I, norm_mul, hn]
   field_simp
   ring
 

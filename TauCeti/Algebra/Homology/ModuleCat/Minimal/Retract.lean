@@ -9,12 +9,10 @@ public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.ModuleCat.Minimal.Basic
-import Mathlib.Algebra.Category.ModuleCat.Kernels
-import Mathlib.Algebra.Homology.HomologicalComplexAbelian
-import Mathlib.Algebra.Homology.HomologicalComplexLimits
+import Mathlib.Algebra.Category.ModuleCat.Abelian
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
+import TauCeti.Algebra.Homology.Homotopy.Cancellation
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RingTheory.LocalRing.Module
 
@@ -29,15 +27,15 @@ free modules (every differential lands in `𝔪` times its target) together with
 `N` vanishes wherever `C` does; in particular a bounded cochain complex retracts onto a minimal
 one in the same term interval.
 
-The proof cancels contractible disks one at a time. If a differential `d : Cⁱ ⟶ Cʲ` sends some
-`y` outside `𝔪 Cʲ`, a linear form `s : Cʲ → R` takes the value `1` at `d y`. The homotopy
-`z ↦ s z • y` from `Cʲ` to `Cⁱ` produces the null-homotopic chain map `π` with
-`π y' = s (d y') • y` in degree `i`, `π z = s z • d y` in degree `j`, and `0` elsewhere. It is an
-idempotent projecting onto the disk `R y ⟶ R (d y)`, so its kernel is a deformation retract of
-`C` (`HomotopyEquiv.ofKernel`) whose ranks drop by one in degrees `i` and `j` and are unchanged
-elsewhere. Induction on the total rank ends at a minimal complex. By
-`HomologicalComplex.IsMinimal.isIso_hom_of_homotopyEquiv` the minimal retract is unique up to
-isomorphism of complexes.
+The proof cancels contractible summands, one disk at a time. If a differential `d : Cⁱ ⟶ Cʲ` sends
+some `y` outside `𝔪 Cʲ`, a linear form `s : Cʲ → R` takes the value `1` at `d y`, and the map
+`σ = (z ↦ s z • y)` from `Cʲ` to `Cⁱ` satisfies `σ ∘ d ∘ σ = σ`. By
+`HomologicalComplex.exists_homotopyEquiv_of_comp_d_comp_eq` the complex `C` retracts by deformation
+onto the kernel of the idempotent chain map `π` equal to `σ ∘ d` in degree `i`, to `d ∘ σ` in degree
+`j`, and `0` elsewhere. This `π` projects onto the disk `R y ⟶ R (d y)`, so the ranks of the retract
+drop by one in degrees `i` and `j` and are unchanged elsewhere. Induction on the total rank ends at
+a minimal complex. By `HomologicalComplex.IsMinimal.isIso_hom_of_homotopyEquiv` the minimal retract
+is unique up to isomorphism of complexes.
 
 The shape is assumed to have no loops `c.Rel i i`, as for chain and cochain complexes indexed by
 `ℕ` or `ℤ`, so that the two degrees of a disk are distinct.
@@ -69,85 +67,21 @@ namespace HomologicalComplex
 
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
 
-section Cancellation
-
-variable (C : HomologicalComplex (ModuleCat.{v} R) c) {i j : ι} (y : C.X i) (s : C.X j →ₗ[R] R)
-
-open scoped Classical in
-/-- The components of the homotopy `z ↦ s z • y` from degree `j` to degree `i`, zero elsewhere. -/
-private noncomputable def cancelHom (k l : ι) : C.X k ⟶ C.X l :=
-  if h : k = j ∧ l = i then
-    eqToHom (congrArg C.X h.1) ≫ ModuleCat.ofHom (s.smulRight y) ≫ eqToHom (congrArg C.X h.2.symm)
-  else 0
-
-private theorem cancelHom_self : cancelHom C y s j i = ModuleCat.ofHom (s.smulRight y) := by
-  simp [cancelHom]
-
-private theorem cancelHom_of_ne_left {k l : ι} (hk : k ≠ j) : cancelHom C y s k l = 0 := by
-  simp [cancelHom, hk]
-
-private theorem cancelHom_of_ne_right {k l : ι} (hl : l ≠ i) : cancelHom C y s k l = 0 := by
-  simp [cancelHom, hl]
-
-/-- The null-homotopic chain map `d h + h d` of the homotopy `h = cancelHom`. -/
-private noncomputable def cancelMap : C ⟶ C :=
-  Homotopy.nullHomotopicMap (cancelHom C y s)
-
-private theorem cancelMap_f (k : ι) :
-    (cancelMap C y s).f k = dNext k (cancelHom C y s) + prevD k (cancelHom C y s) :=
-  (rfl)
-
-variable {C y s}
-
-private theorem cancelMap_f_left (hij : c.Rel i j) (hne : i ≠ j) :
-    ((cancelMap C y s).f i).hom = (s ∘ₗ (C.d i j).hom).smulRight y := by
-  have h : prevD i (cancelHom C y s) = 0 := by
-    simp [prevD, cancelHom_of_ne_left C y s hne]
-  rw [cancelMap_f, dNext_eq _ hij, h, add_zero, cancelHom_self]
-  ext y'
-  simp
-
-private theorem cancelMap_f_right (hij : c.Rel i j) (hne : i ≠ j) :
-    ((cancelMap C y s).f j).hom = s.smulRight ((C.d i j).hom y) := by
-  have h : dNext j (cancelHom C y s) = 0 := by
-    simp [dNext, cancelHom_of_ne_right C y s hne.symm]
-  rw [cancelMap_f, prevD_eq _ hij, h, zero_add, cancelHom_self]
-  ext z
-  simp
-
-private theorem cancelMap_f_of_ne {k : ι} (hki : k ≠ i) (hkj : k ≠ j) :
-    (cancelMap C y s).f k = 0 := by
-  simp [cancelMap_f, dNext, prevD, cancelHom_of_ne_right C y s hki,
-    cancelHom_of_ne_left C y s hkj]
-
-private theorem cancelMap_idem (hij : c.Rel i j) (hne : i ≠ j) (hs : s ((C.d i j).hom y) = 1) :
-    cancelMap C y s ≫ cancelMap C y s = cancelMap C y s := by
-  ext k : 2
-  by_cases hki : k = i
-  · subst hki
-    ext y'
-    simp [cancelMap_f_left hij hne, hs]
-  by_cases hkj : k = j
-  · subst hkj
-    ext z
-    simp [cancelMap_f_right hij hne, hs]
-  simp [cancelMap_f_of_ne hki hkj]
-
-/-- The null-homotopy of `cancelMap`. -/
-private noncomputable def cancelHomotopy (hij : c.Rel i j) : Homotopy (cancelMap C y s) 0 :=
-  Homotopy.nullHomotopy _ fun k l hlk ↦ by
-    by_cases hk : k = j
-    · subst hk
-      exact cancelHom_of_ne_right C y s fun hl ↦ hlk (hl ▸ hij)
-    · exact cancelHom_of_ne_left C y s hk
-
-end Cancellation
-
 /-- A differential with a value outside `𝔪` times its target is one allowed by the shape. -/
 private theorem rel_of_d_apply_notMem {C : HomologicalComplex (ModuleCat.{v} R) c} {I : Ideal R}
     {i j : ι} {y : C.X i} (hy : (C.d i j).hom y ∉ I • (⊤ : Submodule R (C.X j))) : c.Rel i j := by
   by_contra h
   simp [C.shape i j h] at hy
+
+/-- If a deformation retract `N` of `C` is cut out in degree `k` by the idempotent `1 - q`, then its
+term in degree `k` is the kernel of `q` (`LinearMap.equivKerOfCompEqIdSub`). -/
+private theorem nonempty_linearEquiv_ker {N C : HomologicalComplex (ModuleCat.{v} R) c}
+    (e : HomotopyEquiv N C) (he : e.hom ≫ e.inv = 𝟙 N) {k : ι} {q : C.X k →ₗ[R] C.X k}
+    (hq : (e.inv ≫ e.hom).f k = 𝟙 _ - ModuleCat.ofHom q) :
+    Nonempty (N.X k ≃ₗ[R] LinearMap.ker q) :=
+  ⟨LinearMap.equivKerOfCompEqIdSub (i := (e.hom.f k).hom) (s := (e.inv.f k).hom)
+    (by rw [← ModuleCat.hom_comp, ← comp_f, he, id_f, ModuleCat.hom_id])
+    (by rw [← ModuleCat.hom_comp, ← comp_f, hq]; simp)⟩
 
 /-- **Cancelling a disk.** Let `C` be a complex of finite projective modules over a local ring
 `(R, 𝔪)`, and suppose the differential `d : Cⁱ ⟶ Cʲ`, with `i ≠ j`, sends some `y` outside
@@ -162,51 +96,39 @@ theorem exists_homotopyEquiv_of_d_apply_notMem [IsLocalRing R]
       e.hom ≫ e.inv = 𝟙 N ∧ (∀ k, Module.Free R (N.X k) ∧ Module.Finite R (N.X k)) ∧
       finrank R (N.X i) + 1 = finrank R (C.X i) ∧ finrank R (N.X j) + 1 = finrank R (C.X j) ∧
       ∀ k, k ≠ i → k ≠ j → finrank R (N.X k) = finrank R (C.X k) := by
-  have hij := rel_of_d_apply_notMem hy
   obtain ⟨s, hs⟩ := Module.isUnimodular_iff.1
     (Module.isUnimodular_iff_notMem_jacobson_smul_top.2
       (by rwa [IsLocalRing.ringJacobson_eq_maximalIdeal R]))
-  let p := cancelMap C y s
-  let e := HomotopyEquiv.ofKernel p (cancelMap_idem hij hne hs) (cancelHomotopy hij)
-  -- In each degree the term of `kernel p` is the kernel of a linear form taking the value `1`,
-  -- in degrees `i` and `j`, and all of `C` elsewhere.
-  have hi := TauCeti.IsLocalRing.finrank_ker_add_one_of_apply_eq_one
-    (φ := s ∘ₗ (C.d i j).hom) (w := y) hs
-  have hj := TauCeti.IsLocalRing.finrank_ker_add_one_of_apply_eq_one
-    (φ := s) (w := (C.d i j).hom y) hs
-  have hki : LinearMap.ker (p.f i).hom = LinearMap.ker (s ∘ₗ (C.d i j).hom) := by
-    rw [cancelMap_f_left hij hne,
-      LinearMap.ker_smulRight_of_apply_eq_one (φ := s ∘ₗ (C.d i j).hom) hs]
-  have hkj : LinearMap.ker (p.f j).hom = LinearMap.ker s := by
-    rw [cancelMap_f_right hij hne, LinearMap.ker_smulRight_of_apply_eq_one hs]
-  have hk {k : ι} (h₁ : k ≠ i) (h₂ : k ≠ j) : LinearMap.ker (p.f k).hom = ⊤ := by
-    rw [cancelMap_f_of_ne h₁ h₂, ModuleCat.hom_zero, LinearMap.ker_zero]
-  -- The terms of the kernel of a chain map are the kernels of its components.
-  let ek (k : ι) : (kernel p).X k ≃ₗ[R] LinearMap.ker (p.f k).hom :=
-    (PreservesKernel.iso (eval _ c k) p ≪≫ ModuleCat.kernelIsoKer (p.f k)).toLinearEquiv
-  refine ⟨kernel p, e, by simp [e], fun k ↦ ?_, ?_, ?_, ?_⟩
-  · suffices Module.Free R (LinearMap.ker (p.f k).hom) ∧
-        Module.Finite R (LinearMap.ker (p.f k).hom) by
-      obtain ⟨_, _⟩ := this
-      exact ⟨.of_equiv (ek k).symm, .equiv (ek k).symm⟩
-    by_cases h₁ : k = i
+  obtain ⟨N, e, he, hi, hj, hk⟩ := C.exists_homotopyEquiv_of_comp_d_comp_eq
+    (ModuleCat.ofHom (s.smulRight y)) hne (by ext; simp [hs])
+  -- The term of `N` is the kernel of a linear form taking the value `1` in degrees `i` and `j`, and
+  -- all of `C` elsewhere.
+  have hsd : (s ∘ₗ (C.d i j).hom) y = 1 := hs
+  obtain ⟨ei⟩ : Nonempty (N.X i ≃ₗ[R] LinearMap.ker (s ∘ₗ (C.d i j).hom)) := by
+    rw [← LinearMap.ker_smulRight_of_apply_eq_one hsd]
+    exact nonempty_linearEquiv_ker e he (hi.trans (by ext x; simp))
+  obtain ⟨ej⟩ : Nonempty (N.X j ≃ₗ[R] LinearMap.ker s) := by
+    rw [← LinearMap.ker_smulRight_of_apply_eq_one hs]
+    exact nonempty_linearEquiv_ker e he (hj.trans (by congr 1; ext; simp))
+  have ek (k : ι) (h₁ : k ≠ i) (h₂ : k ≠ j) : Nonempty (N.X k ≃ₗ[R] C.X k) :=
+    (nonempty_linearEquiv_ker (q := 0) e he ((hk k h₁ h₂).trans (by simp))).map
+      (·.trans (LinearEquiv.ofTop _ LinearMap.ker_zero))
+  refine ⟨N, e, he, fun k ↦ ?_, ?_, ?_, fun k h₁ h₂ ↦ (ek k h₁ h₂).some.finrank_eq⟩
+  · by_cases h₁ : k = i
     · subst h₁
-      rw [hki]
-      exact ⟨TauCeti.IsLocalRing.free_ker_of_apply_eq_one hs,
-        LinearMap.finite_ker_of_apply_eq_one hs⟩
+      have := TauCeti.IsLocalRing.free_ker_of_apply_eq_one hsd
+      have := LinearMap.finite_ker_of_apply_eq_one hsd
+      exact ⟨.of_equiv ei.symm, .equiv ei.symm⟩
     by_cases h₂ : k = j
     · subst h₂
-      rw [hkj]
-      exact ⟨TauCeti.IsLocalRing.free_ker_of_apply_eq_one hs,
-        LinearMap.finite_ker_of_apply_eq_one hs⟩
-    rw [hk h₁ h₂]
-    have : Module.Finite R (⊤ : Submodule R (C.X k)) := .equiv Submodule.topEquiv.symm
-    have : Module.Projective R (⊤ : Submodule R (C.X k)) := .of_equiv Submodule.topEquiv.symm
-    exact ⟨Module.free_of_projective_of_isLocalRing, ‹_›⟩
-  · rw [(ek i).finrank_eq, hki, hi]
-  · rw [(ek j).finrank_eq, hkj, hj]
-  · intro k h₁ h₂
-    rw [(ek k).finrank_eq, hk h₁ h₂, finrank_top]
+      have := TauCeti.IsLocalRing.free_ker_of_apply_eq_one hs
+      have := LinearMap.finite_ker_of_apply_eq_one hs
+      exact ⟨.of_equiv ej.symm, .equiv ej.symm⟩
+    obtain ⟨f⟩ := ek k h₁ h₂
+    have : Module.Free R (C.X k) := Module.free_of_projective_of_isLocalRing
+    exact ⟨.of_equiv f.symm, .equiv f.symm⟩
+  · rw [ei.finrank_eq, TauCeti.IsLocalRing.finrank_ker_add_one_of_apply_eq_one hsd]
+  · rw [ej.finrank_eq, TauCeti.IsLocalRing.finrank_ker_add_one_of_apply_eq_one hs]
 
 /-- **Minimal deformation retracts.** A complex `C` of finite projective modules over a local ring,
 with finitely many nonzero terms and indexed by a shape without loops, retracts by deformation onto

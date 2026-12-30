@@ -174,6 +174,15 @@ theorem mem_closedStarRealization_of_support_subset {σ τ : Finset ι} {x : Rea
   exact K.mem_closedStarRealization_iff.mpr
     ((K.isRelLowerSet_faces hτ).2 (Finset.union_subset hx hσ) ⟨w, Finset.mem_union_left _ hw⟩)
 
+/-- The vertex of every element of the carrier of a point of the realized closed star of `σ`
+lies in that closed star. -/
+theorem vertex_mem_closedStarRealization_of_mem_support {σ : Finset ι} {x : Realization K}
+    (hx : x ∈ K.closedStarRealization σ) {w : ι} (hw : w ∈ x.val.support) :
+    vertex K w ∈ K.closedStarRealization σ :=
+  K.mem_closedStarRealization_of_support_subset (K.mem_closedStarRealization_iff.mp hx)
+    (by rw [support_vertex]; exact Finset.singleton_subset_iff.mpr (Finset.mem_union_left _ hw))
+    Finset.subset_union_right
+
 /-- A realized closed star is a neighbourhood of every point whose carrier contains the
 finite vertex set. In particular this applies to the face barycentre. -/
 theorem closedStarRealization_mem_nhds {σ : Finset ι} {x : Realization K}

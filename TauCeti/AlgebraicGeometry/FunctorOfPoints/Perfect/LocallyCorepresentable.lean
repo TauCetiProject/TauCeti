@@ -38,8 +38,9 @@ perfections of the base changes to `R` of the affine charts of the scheme.
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.sieve_mem_perfectZariskiTopology`: charts which
-  contain every point over a perfect field cover `F` Zariski-locally.
+* `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.sieve_mem_perfectZariskiTopology`: a point whose
+  images over perfect fields lie in open charts lies in these charts Zariski-locally. In particular
+  charts which contain every point over a perfect field cover `F` Zariski-locally.
 * `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.isFieldwiseEmbedding`: open charts are fieldwise
   embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.isLocallyCorepresentable_of_isCorepresentable`: corepresentable
@@ -139,17 +140,20 @@ theorem IsLocallyCorepresentable.of_iso {G : PerfectFpAlgCat.{u} p R ⥤ Type u}
 
 variable [Fact p.Prime]
 
-/-- Open charts through which every point over a perfect field factors cover `F` Zariski-locally:
-every point `y ∈ F(A)` lies in some chart after passing to a Zariski covering of `A`. -/
+/-- If the images of a point `y ∈ F(A)` over the perfect fields under `A` factor through some of a
+family of open charts, then `y` lies in some chart of the family after passing to a Zariski covering
+of `A`. In particular, open charts through which every point over a perfect field factors cover `F`
+Zariski-locally. -/
 theorem IsOpenChart.sieve_mem_perfectZariskiTopology {ι : Type*} {E : ι → PerfectFpAlgCat.{u} p R}
-    {x : ∀ i, F.obj (E i)} (hx : ∀ i, IsOpenChart (x i))
-    (hF : ∀ (K : PerfectFpAlgCat.{u} p R), IsField K.obj → ∀ y : F.obj K,
-      ∃ (i : ι) (φ : E i ⟶ K), F.map φ (x i) = y)
-    {A : PerfectFpAlgCat.{u} p R} (y : F.obj A) {S : Sieve (op A)}
+    {x : ∀ i, F.obj (E i)} (hx : ∀ i, IsOpenChart (x i)) {A : PerfectFpAlgCat.{u} p R}
+    (y : F.obj A)
+    (hy : ∀ (K : PerfectFpAlgCat.{u} p R), IsField K.obj → ∀ φ : A ⟶ K,
+      ∃ (i : ι) (ψ : E i ⟶ K), F.map ψ (x i) = F.map φ y)
+    {S : Sieve (op A)}
     (hS : ∀ ⦃B : PerfectFpAlgCat.{u} p R⦄ (φ : A ⟶ B) (i : ι) (ψ : E i ⟶ B),
       F.map ψ (x i) = F.map φ y → S φ.op) : S ∈ perfectZariskiTopology p R (op A) := by
   refine mem_perfectZariskiTopology_iff.2 fun m _ ↦ ?_
-  obtain ⟨i, ψ, hψ⟩ := hF _ (A.isField_residueField m) (F.map (A.toResidueField m) y)
+  obtain ⟨i, ψ, hψ⟩ := hy _ (A.isField_residueField m) (A.toResidueField m)
   obtain ⟨I, hI⟩ := (hx i).exists_ideal y
   have hIm := PerfectFpAlgCat.map_toResidueField_eq_top_iff.1 ((hI _).1 ⟨ψ, hψ⟩)
   obtain ⟨a, haI, ham⟩ := Set.not_subset.1 hIm

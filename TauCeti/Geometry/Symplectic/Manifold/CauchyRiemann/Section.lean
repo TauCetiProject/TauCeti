@@ -64,7 +64,7 @@ namespace TauCeti
 open ContinuousW1p WeakDerivStep
 open ContinuousMap (closureToLp extendZero_of_mem)
 
-variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U] [FiniteDimensional ℝ U]
+variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
   [MeasurableSpace U] [BorelSpace U] {μ : Measure U} [μ.IsAddHaarMeasure] {Ω : Opens U}
   [CompactSpace (closure (Ω : Set U))] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -76,7 +76,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace ContMDiffAlmostComplexStructure
 
-variable [CompleteSpace E] {n : ℕ∞} (J : ContMDiffAlmostComplexStructure I n M)
+variable [FiniteDimensional ℝ U] [CompleteSpace E] {n : ℕ∞}
+  (J : ContMDiffAlmostComplexStructure I n M)
 
 /-- **The Cauchy–Riemann sections in two charts.** If the values of `u` lie in the domain of the
 transition map `τ` from the chart at `x` to the chart at `y`, then the section in the chart at `y`
