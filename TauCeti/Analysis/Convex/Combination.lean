@@ -61,8 +61,8 @@ These are what make the image of a simplex under a map affine on it, and injecti
 simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
 set (`Convex.sum_mem_of_ne_zero`), and the average of finitely many of its points
 (`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points indexed by `t < T`).
-A combination of points of `s` with nonnegative weights of any total `c` lies in the dilate
-`c • convexHull 𝕜 s` (`Finset.sum_smul_mem_smul_convexHull`).
+A combination of points of a nonempty set `s` with nonnegative weights of any total `c` lies in the
+dilate `c • convexHull 𝕜 s` (`Finset.sum_smul_mem_smul_convexHull`).
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex

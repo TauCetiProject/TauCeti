@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Preimage
 
 /-!
 # Products and sums over an extension by one or zero
@@ -38,17 +39,9 @@ terms `F j (Function.extend e x 0 j)` is the sum over the indices that `e` maps 
 theorem Function.Injective.prod_comp_extend_one (he : Function.Injective e) (s : Finset κ)
     [DecidablePred fun i ↦ e i ∈ s] (x : ι → R) (F : κ → R → M) (hF : ∀ j ∈ s, F j 1 = 1) :
     ∏ j ∈ s, F j (Function.extend e x 1 j) = ∏ i with e i ∈ s, F (e i) (x i) := by
-  have hbij : Set.BijOn e ({i | e i ∈ s} : Finset ι) (s ∩ Set.range e) :=
-    ⟨fun i hi ↦ ⟨by simpa using hi, Set.mem_range_self i⟩, he.injOn, by
-      rintro _ ⟨hj, i, rfl⟩
-      exact ⟨i, by simpa using hj, rfl⟩⟩
-  rw [← prod_extend_one (he.factorsThrough fun i ↦ F (e i) (x i)) hbij]
-  refine prod_congr rfl fun j hj ↦ ?_
-  by_cases h : ∃ i, e i = j
-  · obtain ⟨i, rfl⟩ := h
-    rw [he.extend_apply, he.extend_apply]
-  · rw [Function.extend_apply' _ _ _ h, Function.extend_apply' _ _ _ h, Pi.one_apply, Pi.one_apply,
-      hF j hj]
+  rw [← prod_preimage e s he.injOn _ fun j hj h ↦ by
+    rw [Function.extend_apply' _ _ _ h, Pi.one_apply, hF j hj]]
+  exact prod_congr (by ext; simp) fun i _ ↦ by rw [he.extend_apply]
 
 /-- Let `e` be an injection and `F j 1 = 1` for all `j`. If `e` maps every index `i` with `x i ≠ 1`
 into `s`, the product over `s` of the terms `F j (Function.extend e x 1 j)` is the product over all

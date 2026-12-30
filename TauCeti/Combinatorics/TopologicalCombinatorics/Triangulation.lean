@@ -535,11 +535,8 @@ theorem exists_mem_kuhnCells_image_extend_subset_iff {k : ℕ} (hN : 0 < N)
     exact mem_simplexGrid.2 ⟨fun i ↦ by simpa [e.injective.extend_apply] using h0 (e i),
       by simpa using h1⟩
   · obtain ⟨h0, h1⟩ := mem_simplexGrid.1 (h hx)
-    refine ⟨fun i ↦ ?_, by simpa using h1⟩
-    by_cases hi : ∃ a, e a = i
-    · obtain ⟨a, rfl⟩ := hi
-      simpa [e.injective.extend_apply] using h0 a
-    · simp [Function.extend_apply' _ _ _ hi]
+    exact ⟨fun i ↦ Set.mem_Ici.1 (Function.extend_mem e (v := 0) (S := fun _ ↦ Set.Ici 0)
+      (fun a ↦ Set.mem_Ici.2 (h0 a)) (fun _ ↦ Set.mem_Ici.2 le_rfl) i), by simpa using h1⟩
   all_goals
     refine ⟨fun h m ↦ ?_, fun h j ↦ ?_⟩
     · simpa only [mem_Iic, e.le_iff_le, filter_ge_eq_Iic] using h (e m)

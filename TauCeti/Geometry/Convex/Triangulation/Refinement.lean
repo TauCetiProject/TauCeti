@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import TauCeti.Algebra.BigOperators.Group.Finset.Extend
 import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Geometry.Convex.AEquivalent
 import TauCeti.LinearAlgebra.AffineSpace.Combination
@@ -39,8 +40,9 @@ triangulation of `N • P`, and the index of each of its simplices divides the i
 
 ## Main definitions
 
-* `Geometry.SimplicialComplex.canonicalRefinement K w N`: the canonical refinement of the dilate
-  `N • K` for the order `w`.
+* `Geometry.SimplicialComplex.canonicalRefinement K w N`: the canonical refinement of `K` at the
+  scale `N` for the order `w`. It refines the dilate `N • K` if `0 < N` and `w` lists all the
+  vertices of `K`.
 
 ## Main statements
 
@@ -50,7 +52,7 @@ triangulation of `N • P`, and the index of each of its simplices divides the i
 * `Geometry.SimplicialComplex.vertices_canonicalRefinement`: for `0 < N`, the vertices of the
   canonical refinement are the images of the grid points with support in a face of `K`.
 * `Geometry.SimplicialComplex.space_canonicalRefinement`: for `0 < N`, the canonical refinement
-  covers `N • |K|`.
+  covers `N • |K|`, if `w` lists all the vertices of `K`.
 * `Geometry.SimplicialComplex.exists_subset_smul_convexHull_of_mem_faces_canonicalRefinement`: each
   of its faces lies in the dilate of a face of `K`.
 * `Submodule.IsLatticeTriangulation.canonicalRefinement`: for `0 < N`, the canonical refinement of a
@@ -142,14 +144,28 @@ private lemma injOn_linearCombination (K : SimplicialComplex 𝕜 E) (w : Fin (n
         fun _ ↦ zero_smul 𝕜 _, hxy]
   · rw [not_imp_comm.1 (hxs i) hi, not_imp_comm.1 (hys i) hi]
 
-/-- **The canonical refinement** of the dilate `N • K` of a geometric simplicial complex `K`, for
-the order of its vertices given by `w`: the image under `x ↦ ∑ i, x i • w i` of the simplices of the
-Kuhn triangulation of `{x | 0 ≤ x, ∑ i, x i = N}` whose points have support in a face of `K`. -/
+/-- **The canonical refinement** of a geometric simplicial complex `K` at the scale `N`, for the
+order of points given by `w`: the image under `x ↦ ∑ i, x i • w i` of the simplices of the Kuhn
+triangulation of `{x | 0 ≤ x, ∑ i, x i = N}` whose points have support in a face of `K`. If `0 < N`
+and `w` lists all the vertices of `K`, it is a refinement of the whole dilate `N • K`. -/
 noncomputable def canonicalRefinement (K : SimplicialComplex 𝕜 E) (w : Fin (n + 1) ↪ E) (N : ℕ) :
     SimplicialComplex 𝕜 E :=
   ((kuhnComplex 𝕜 n N).restrictConvexHull {x | ∃ s ∈ K.faces, ∀ i, x i ≠ 0 → w i ∈ s}).map
     (Fintype.linearCombination 𝕜 w) (injOn_linearCombination K w N)
     fun _ _ ↦ ⟨(Fintype.linearCombination 𝕜 w).toAffineMap, fun _ _ ↦ rfl⟩
+
+omit [AddCommGroup E] [Module 𝕜 E] in
+/-- The points of the scaled simplex with support in a set of the points `w i` form an extreme
+subset. -/
+private lemma isExtreme_setOf_support_subset (w : Fin (n + 1) → E) (s : Finset E) :
+    IsExtreme 𝕜 (kuhnComplex 𝕜 n N).space
+      {y ∈ (kuhnComplex 𝕜 n N).space | ∀ i, y i ≠ 0 → w i ∈ s} := by
+  refine ⟨fun y hy ↦ hy.1, ?_⟩
+  rintro y hy z hz _ ⟨-, h⟩ ⟨a, b, ha, hb, -, rfl⟩
+  refine ⟨hy, fun i hi ↦ h i ?_⟩
+  have hy0 := (space_kuhnComplex_subset hy).1 i
+  have hz0 := (space_kuhnComplex_subset hz).1 i
+  exact (add_pos_of_pos_of_nonneg (mul_pos ha (hy0.lt_of_ne' hi)) (mul_nonneg hb.le hz0)).ne'
 
 /-- The points of a Kuhn simplex all have support in a face of `K` exactly when the simplex has one
 face of `K` containing the supports of all its vertices. -/
@@ -159,17 +175,15 @@ private lemma convexHull_subset_iff {u : Finset (Fin (n + 1) → 𝕜)}
       ∃ s ∈ K.faces, ∀ x ∈ u, ∀ i, x i ≠ 0 → w i ∈ s := by
   constructor
   · intro h
-    -- the support of the barycenter is the union of the supports of the vertices
-    have hne := (kuhnComplex 𝕜 n N).nonempty_of_mem_faces hu
-    have hpos : (0 : 𝕜) < #u := Nat.cast_pos.2 hne.card_pos
-    obtain ⟨s, hs, hsup⟩ := h (Finset.mem_convexHull'.2 ⟨fun _ ↦ (#u : 𝕜)⁻¹,
-      fun _ _ ↦ (inv_pos.2 hpos).le, by simp [hpos.ne'], rfl⟩)
-    refine ⟨s, hs, fun x hx i hi ↦ hsup i ?_⟩
-    have h0 (y) (hy : y ∈ u) : 0 ≤ y i :=
-      (space_kuhnComplex_subset ((kuhnComplex 𝕜 n N).subset_space hu hy)).1 i
-    rw [← smul_sum, Pi.smul_apply, Finset.sum_apply, smul_eq_mul]
-    exact (mul_pos (inv_pos.2 hpos)
-      (sum_pos' h0 ⟨x, hx, (h0 x hx).lt_of_ne' hi⟩)).ne'
+    -- a face of `K` containing the support of the barycenter contains those of the vertices
+    have hc : u.centerMass (fun _ ↦ (1 : 𝕜)) id ∈ convexHull 𝕜 (u : Set (Fin (n + 1) → 𝕜)) :=
+      u.centerMass_id_mem_convexHull (fun _ _ ↦ zero_le_one)
+        (sum_pos (fun _ _ ↦ one_pos) ((kuhnComplex 𝕜 n N).nonempty_of_mem_faces hu))
+    obtain ⟨s, hs, hsup⟩ := h hc
+    have hus := convexHull_subset_space hu
+    have hB := isExtreme_setOf_support_subset (𝕜 := 𝕜) (N := N) w s
+    exact ⟨s, hs, fun x hx ↦
+      (hB.subset_of_centerMass_mem (fun _ _ ↦ one_pos) hus ⟨hus hc, hsup⟩ hx).2⟩
   · rintro ⟨s, hs, h⟩ x hx
     refine ⟨s, hs, fun i hi ↦ ?_⟩
     obtain ⟨a, -, -, rfl⟩ := Finset.mem_convexHull'.1 hx
@@ -248,16 +262,9 @@ private lemma mem_space_restrictConvexHull (hs : s ∈ K.faces) (hx : x ∈ (kuh
     (hxs : ∀ i, x i ≠ 0 → w i ∈ s) :
     x ∈ ((kuhnComplex 𝕜 n N).restrictConvexHull
       {x | ∃ s ∈ K.faces, ∀ i, x i ≠ 0 → w i ∈ s}).space := by
-  have hB : IsExtreme 𝕜 (kuhnComplex 𝕜 n N).space
-      {y ∈ (kuhnComplex 𝕜 n N).space | ∀ i, y i ≠ 0 → w i ∈ s} := by
-    refine ⟨fun y hy ↦ hy.1, ?_⟩
-    rintro y hy z hz _ ⟨-, h⟩ ⟨a, b, ha, hb, -, rfl⟩
-    refine ⟨hy, fun i hi ↦ h i ?_⟩
-    have hy0 := (space_kuhnComplex_subset hy).1 i
-    have hz0 := (space_kuhnComplex_subset hz).1 i
-    exact (add_pos_of_pos_of_nonneg (mul_pos ha (hy0.lt_of_ne' hi)) (mul_nonneg hb.le hz0)).ne'
   obtain ⟨u, hu, hxu⟩ := mem_space_iff.1 hx
-  obtain ⟨t, -, ht, hxt⟩ := exists_subset_mem_restrict_faces hB hu hxu ⟨hx, hxs⟩
+  obtain ⟨t, -, ht, hxt⟩ := exists_subset_mem_restrict_faces
+    (isExtreme_setOf_support_subset w s) hu hxu ⟨hx, hxs⟩
   obtain ⟨ht, htB⟩ := mem_restrict_faces.1 ht
   exact mem_space_iff.2 ⟨t, mem_restrictConvexHull_faces.2
     ⟨ht, (convexHull_subset_iff ht).2 ⟨s, hs, fun y hy ↦ (htB hy).2⟩⟩, hxt⟩
@@ -323,10 +330,8 @@ theorem mem_faces_canonicalRefinement_iff_exists_orderEmbedding [DecidableEq E] 
   · rintro ⟨s, hs, k, e, hes, u, hu, rfl⟩
     refine ⟨_, (image_extend_mem_kuhnComplex_faces_iff hN e).2 hu, ⟨s, hs, ?_⟩, ?_⟩
     · simp only [forall_mem_image]
-      intro x _ i hi
-      obtain ⟨a, rfl⟩ :=
-        by_contra fun h ↦ hi (Function.extend_apply' x (0 : Fin (n + 1) → 𝕜) i h)
-      exact mem_coe.1 (hes ▸ Set.mem_range_self a)
+      exact fun x _ ↦ Function.extend_mem e (S := fun i ↦ {a | a ≠ 0 → w i ∈ s})
+        (fun a _ ↦ mem_coe.1 (hes ▸ Set.mem_range_self a)) fun _ h ↦ absurd rfl h
     · rw [image_image]
       exact image_congr fun x _ ↦ e.injective.sum_extend_zero_smul x w
 
@@ -354,9 +359,9 @@ open SimplicialComplex
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {L : Submodule ℤ E} {n : ℕ}
   {K : SimplicialComplex ℝ E} {w : Fin (n + 1) ↪ E} {N : ℕ} {s t : Finset E}
 
-/-- **The index does not grow under dilation**: the index of a simplex of the canonical refinement
-divides the index of every face `s` of the complex with vertices in `L` whose dilate contains the
-simplex. -/
+/-- **Index divisibility under canonical refinement**: the index of a simplex of the canonical
+refinement divides the index of every face `s` of the complex with vertices in `L` whose dilate
+contains the simplex. -/
 theorem latticeIndex_dvd_of_mem_faces_canonicalRefinement (hs : s ∈ K.faces)
     (hsL : (s : Set E) ⊆ L) (ht : t ∈ (K.canonicalRefinement w N).faces)
     (hts : (t : Set E) ⊆ (N : ℝ) • convexHull ℝ (s : Set E)) :

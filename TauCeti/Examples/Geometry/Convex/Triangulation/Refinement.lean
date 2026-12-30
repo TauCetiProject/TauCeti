@@ -61,8 +61,8 @@ theorem diagonal_notMem_faces (hw : univ.image w ∈ K.faces) :
   intro h
   have hmid (a b : E) : (2⁻¹ : 𝕜) • a + (2⁻¹ : 𝕜) • b ∈
       convexHull 𝕜 (({a, b} : Finset E) : Set E) := by
-    rw [coe_pair, convexHull_pair]
-    exact ⟨2⁻¹, 2⁻¹, by positivity, by positivity, by norm_num, rfl⟩
+    simpa only [coe_pair, convexHull_pair, midpoint_eq_smul_add, invOf_eq_inv, smul_add] using
+      midpoint_mem_segment (𝕜 := 𝕜) a b
   have hx := (K.canonicalRefinement w 2).inter_subset_convexHull h (diagonal_mem_faces hw)
     ⟨hmid _ _, by convert hmid (w 0 + w 2) (w 1 + w 3) using 1; module⟩
   -- the two diagonals have no common vertex

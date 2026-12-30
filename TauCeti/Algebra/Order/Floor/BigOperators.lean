@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Floor.BigOperators
 public import Mathlib.RingTheory.Int.Basic
+import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.ModEq
@@ -41,10 +42,9 @@ namespace Int
 theorem floor_sum_div_card_eq {ι K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     [FloorRing K] {s : Finset ι} {f : ι → K} {a : ℤ} (h : ∀ i ∈ s, (a : K) ≤ f i ∧ f i ≤ a + 1)
     (ha : ∃ i ∈ s, f i < a + 1) : ⌊(∑ i ∈ s, f i) / #s⌋ = a := by
-  have hpos : (0 : K) < #s := by exact_mod_cast card_pos.2 (ha.imp fun _ ↦ And.left)
-  rw [Int.floor_eq_iff, le_div_iff₀ hpos, div_lt_iff₀ hpos, mul_comm, mul_comm (_ + _),
-    ← nsmul_eq_mul, ← nsmul_eq_mul, ← sum_const, ← sum_const]
-  exact ⟨sum_le_sum fun i hi ↦ (h i hi).1, sum_lt_sum (fun i hi ↦ (h i hi).2) ha⟩
+  rw [Int.floor_eq_iff, ← expect_eq_sum_div_card]
+  exact ⟨le_expect (ha.imp fun _ ↦ And.left) fun i hi ↦ (h i hi).1,
+    expect_lt (fun i hi ↦ (h i hi).2) ha⟩
 
 /-- Hermite's identity for a difference of floors along a reduced rational rotation.
 The integer parts contributed by the numerator cancel between the two sums. -/
