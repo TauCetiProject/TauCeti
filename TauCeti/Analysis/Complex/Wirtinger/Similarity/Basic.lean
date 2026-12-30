@@ -36,6 +36,11 @@ Every solution `g` of `bar∂ g = a` is an integrating factor: `exp (-g) f` is h
 `g` comes from the Cauchy transform; the holomorphic zero factorization is Mathlib's
 `AnalyticAt.exists_eventuallyEq_pow_smul_ne_zero_iff`.
 
+A `C¹` function that solves the equation only up to an error `ε` on a disc still has a bounded
+integrating factor `exp (-g)`, whose product with `f` is uniformly close to a holomorphic function
+on smaller discs, with a distance linear in `ε`
+(`TauCeti.exists_contDiff_analyticOnNhd_norm_exp_neg_mul_sub_le`).
+
 ## References
 
 * I. N. Vekua, *Generalized Analytic Functions*, Chapter I.
@@ -74,6 +79,44 @@ theorem differentiableAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f
   refine (differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero
     (f := fun w ↦ exp (-g w) * f w) ((hg.neg.cexp).mul hf)).mpr ?_
   rw [conjWirtingerDeriv_exp_neg_mul_apply_one hg hf, hgeq, heq, sub_self, mul_zero]
+
+/-- **A bounded integrating factor for a nearly solved Cauchy–Riemann equation.** Let `f` be `C¹`
+on the disc `|z - c| < R` with `‖bar∂ f - a f‖ ≤ ε` there, for a `C¹` coefficient `a` with
+`‖a‖ ≤ B`, and let `ρ < R`. There are a `C¹` function `g` with `‖g‖ ≤ 4 R B` on the closed disc
+`|z - c| ≤ ρ` and a function `k` analytic there such that `exp (-g) f` is within
+`4 R exp (4 R B) ε` of `k` on that disc. -/
+theorem exists_contDiff_analyticOnNhd_norm_exp_neg_mul_sub_le {f a : ℂ → ℂ} {c : ℂ} {ρ R B ε : ℝ}
+    (hρR : ρ < R) (hf : ContDiffOn ℝ 1 f (Metric.ball c R))
+    (ha : ContDiffOn ℝ 1 a (Metric.ball c R)) (hB : ∀ z ∈ Metric.ball c R, ‖a z‖ ≤ B)
+    (hε : ∀ z ∈ Metric.ball c R, ‖conjWirtingerDeriv f z 1 - a z * f z‖ ≤ ε) :
+    ∃ g k : ℂ → ℂ, ContDiff ℝ 1 g ∧ AnalyticOnNhd ℂ k (Metric.closedBall c ρ) ∧
+      ∀ z ∈ Metric.closedBall c ρ, ‖g z‖ ≤ 4 * R * B ∧
+        ‖exp (-g z) * f z - k z‖ ≤ 4 * R * (Real.exp (4 * R * B) * ε) := by
+  rcases lt_or_ge ρ 0 with hρ | hρ
+  · exact ⟨0, 0, contDiff_const, by simp [Metric.closedBall_eq_empty.2 hρ],
+      by simp [Metric.closedBall_eq_empty.2 hρ]⟩
+  have hR' : (ρ + R) / 2 < R := by linarith
+  obtain ⟨g, hg, hga⟩ := exists_contDiff_conjWirtingerDeriv_apply_one_eq_and_norm_le hR' ha hB
+  have hsub : Metric.closedBall c ((ρ + R) / 2) ⊆ Metric.ball c R :=
+    Metric.closedBall_subset_ball hR'
+  have hε₀ : 0 ≤ ε := (norm_nonneg _).trans (hε c (Metric.mem_ball_self (hρ.trans_lt hρR)))
+  have hF : ContDiffOn ℝ 1 (fun z ↦ exp (-g z) * f z) (Metric.ball c R) :=
+    (hg.neg.cexp.contDiffOn).mul hf
+  have hdF : ∀ z ∈ Metric.ball c ((ρ + R) / 2),
+      ‖conjWirtingerDeriv (fun z ↦ exp (-g z) * f z) z 1‖ ≤ Real.exp (4 * R * B) * ε := by
+    intro z hz
+    have hzR := hsub (Metric.ball_subset_closedBall hz)
+    obtain ⟨hgz, hgB⟩ := hga z (Metric.ball_subset_closedBall hz)
+    rw [conjWirtingerDeriv_exp_neg_mul_apply_one (hg.differentiable one_ne_zero z)
+      ((hf.differentiableOn one_ne_zero z hzR).differentiableAt (Metric.isOpen_ball.mem_nhds hzR)),
+      hgz, norm_mul]
+    refine mul_le_mul ?_ (hε z hzR) (norm_nonneg _) (Real.exp_pos _).le
+    exact (norm_exp_le_exp_norm _).trans (Real.exp_le_exp.2 (by rwa [norm_neg]))
+  obtain ⟨k, hk, hFk⟩ := exists_analyticOnNhd_norm_sub_le_of_norm_conjWirtingerDeriv_apply_one_le
+    (by linarith : ρ < (ρ + R) / 2) (hF.mono (Metric.ball_subset_ball hR'.le)) hdF
+  refine ⟨g, k, hg, hk, fun z hz ↦
+    ⟨(hga z (Metric.closedBall_subset_closedBall (by linarith) hz)).2, (hFk z hz).trans ?_⟩⟩
+  gcongr
 
 /-- A `Cᵏ` integrating factor makes a solution of `bar∂ f = a f` holomorphic locally. -/
 theorem exists_contDiff_analyticAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul {a f : ℂ → ℂ}

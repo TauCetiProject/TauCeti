@@ -60,6 +60,8 @@ For the entropy power inequality with both entropies finite, apply Lieb's form w
 
 * `TauCeti.entropyPower_map_add_right`: the entropy power is translation invariant.
 * `TauCeti.entropyPower_map_smul`: the entropy power of the law of `a X` is `a² N(X)`.
+* `TauCeti.entropyPower_cond`: the entropy power of the uniform law on a set of volume `v` is
+  `v^(2/d) / (2πe)`.
 * `TauCeti.entropyPower_multivariateGaussian`: the entropy power of a Gaussian law.
 * `TauCeti.le_differentialEntropy_conv_map_sqrt`: Lieb's form of the entropy power inequality.
 * `TauCeti.entropyPower_add_le`: the entropy power inequality.
@@ -111,6 +113,16 @@ theorem entropyPower_map_add_right (a : EuclideanSpace ℝ ι) (μ : Measure (Eu
     entropyPower (μ.map (· + a)) = entropyPower μ := by
   rw [entropyPower_def, differentialEntropy_map_add_right, entropyPower_def]
 
+/-- The uniform law `volume[|s]` on a set `s` of finite positive volume has entropy power
+`(volume s)^(2/d) / (2πe)`, where `d` is the dimension. -/
+theorem entropyPower_cond {s : Set (EuclideanSpace ℝ ι)} (h0 : volume s ≠ 0)
+    (htop : volume s ≠ ∞) :
+    entropyPower (volume[|s]) =
+      ENNReal.ofReal (volume.real s ^ (2 / Fintype.card ι : ℝ) / (2 * π * exp 1)) := by
+  have hpos : 0 < volume.real s := ENNReal.toReal_pos h0 htop
+  rw [entropyPower_eq_ofReal (differentialEntropy_cond s), Real.rpow_def_of_pos hpos,
+    mul_comm (Real.log _)]
+
 section Nonempty
 
 variable [Nonempty ι]
@@ -159,15 +171,18 @@ theorem entropyPower_of_not_absolutelyContinuous [SFinite μ] (h : ¬ μ ≪ vol
     entropyPower μ = 0 :=
   entropyPower_eq_zero_iff.2 (differentialEntropy_of_not_absolutelyContinuous h)
 
+/-- In positive dimension a point mass has entropy power `0`. -/
+@[simp]
+theorem entropyPower_dirac (a : EuclideanSpace ℝ ι) : entropyPower (Measure.dirac a) = 0 :=
+  entropyPower_eq_zero_iff.2 (differentialEntropy_dirac a)
+
 /-- **Scaling the entropy power.** In positive dimension the image of a probability measure `μ`
 under `x ↦ a • x` has entropy power `a² N(μ)`. For `a = 0` the image is a point mass and both sides
 are `0`. -/
 theorem entropyPower_map_smul [IsProbabilityMeasure μ] (a : ℝ) :
     entropyPower (μ.map (a • ·)) = ENNReal.ofReal (a ^ 2) * entropyPower μ := by
   rcases eq_or_ne a 0 with rfl | ha
-  · have h : ¬ Measure.dirac (0 : EuclideanSpace ℝ ι) ≪ volume := fun h ↦ by
-      simpa using h (measure_singleton (0 : EuclideanSpace ℝ ι))
-    simpa using entropyPower_of_not_absolutelyContinuous h
+  · simp
   · have h0 : (0 : ℝ) ≤ 2 / Fintype.card ι := by positivity
     have hlog : 2 / Fintype.card ι * (Fintype.card ι * Real.log |a|) = Real.log (a ^ 2) := by
       rw [← sq_abs a, Real.log_pow, Nat.cast_ofNat]

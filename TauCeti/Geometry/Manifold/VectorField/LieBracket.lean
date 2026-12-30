@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -230,17 +231,8 @@ theorem mvfderiv_div_mvfderiv_sub_eq_mlieBracket {n : ℕ∞ω} {f : M → 𝕜}
   have h2n : (2 : ℕ∞ω) ≤ n := (le_minSmoothness (𝕜 := 𝕜) (n := (2 : ℕ∞ω))).trans hn
   have hdX := TauCeti.mdifferentiableAt_mvfderiv_apply hf h2n hX
   have hdY := TauCeti.mdifferentiableAt_mvfderiv_apply hf h2n hY
-  -- The derivative of `df(U) / f` along `Z`, by the quotient rule.
-  have hda {U Z : Π x : M, TangentSpace I x}
-      (hdU : MDiffAt (fun x ↦ mvfderiv I f x (U x)) p) :
-      mvfderiv I (fun x ↦ mvfderiv I f x (U x) / f x) p (Z p) =
-        (1 / f p) * mvfderiv I (fun x ↦ mvfderiv I f x (U x)) p (Z p) -
-          (mvfderiv I f p (U p) / f p ^ 2) * mvfderiv I f p (Z p) := by
-    have hq := congrArg (fun L ↦ L (Z p)) (hdU.hasMFDerivAt.div hfd.hasMFDerivAt hp).mfderiv
-    simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-    exact hq
-  have hcomm := mvfderiv_mlieBracket hf hn hX hY
-  rw [hda hdY, hda hdX, hcomm]
+  rw [mvfderiv_fun_div_apply hdY hfd hp, mvfderiv_fun_div_apply hdX hfd hp,
+    mvfderiv_mlieBracket hf hn hX hY]
   field_simp
   ring
 

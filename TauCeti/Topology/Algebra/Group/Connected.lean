@@ -57,7 +57,8 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
 * `Subgroup.ambientConnectedComponentOfOne`: the identity component of a subgroup, as a subgroup of
   the ambient group, with carrier `connectedComponentIn H 1`; it is closed when `H` is,
   compact when `H` is, and preserved by continuous self-maps of `G` that preserve `H` and fix `1`
-  (`Subgroup.mapsTo_ambientConnectedComponentOfOne`).
+  (`Subgroup.mapsTo_ambientConnectedComponentOfOne`). The connected component of `x ∈ H` in `H` is
+  the coset `x • H⁰` (`Subgroup.mem_connectedComponentIn_iff`).
 * `Subgroup.mem_ambientConnectedComponentOfOne_conj_iff`: the identity component of a conjugate
   subgroup `g H g⁻¹` is the conjugate of the identity component of `H`.
 * `TauCeti.exists_pow_mem_connectedComponentOfOne`: in a group with finitely many connected
@@ -317,6 +318,22 @@ theorem _root_.Subgroup.mapsTo_ambientConnectedComponentOfOne {H : Subgroup G} {
   have h := (hf.continuousOn.mapsTo_connectedComponentIn H.one_mem).mono_right
     (connectedComponentIn_mono _ (Set.mapsTo_iff_image_subset.1 hfH))
   rwa [hf1] at h
+
+open scoped Pointwise in
+/-- **Components of a subgroup are cosets of its identity component**: for `x ∈ H`, `y` lies in the
+connected component of `x` in `H` if and only if `x⁻¹ * y` lies in the identity component of `H`. -/
+@[to_additive /-- For `x ∈ H`, `y` lies in the connected component of `x` in the additive subgroup
+`H` if and only if `-x + y` lies in the identity component of `H`. -/]
+theorem _root_.Subgroup.mem_connectedComponentIn_iff {H : Subgroup G} {x y : G} (hx : x ∈ H) :
+    y ∈ connectedComponentIn (H : Set G) x ↔ x⁻¹ * y ∈ H.ambientConnectedComponentOfOne := by
+  have hH : Homeomorph.mulLeft x⁻¹ '' (H : Set G) = H := by
+    simpa only [Homeomorph.coe_mulLeft, ← Set.image_smul, smul_eq_mul] using
+      smul_coe_set (inv_mem hx)
+  have h := (Homeomorph.mulLeft x⁻¹).image_connectedComponentIn (s := (H : Set G)) hx
+  rw [hH] at h
+  simp only [Homeomorph.coe_mulLeft, inv_mul_cancel] at h
+  rw [← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne, ← h,
+    (mul_right_injective x⁻¹).mem_set_image]
 
 /-- **Identity components of conjugate subgroups.** If the members of `K` are the conjugates
 `g x g⁻¹` of the members `x` of `H`, then the members of the identity component of `K` are the

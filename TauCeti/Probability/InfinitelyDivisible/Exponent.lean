@@ -53,12 +53,16 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
   `TauCeti.LevyTriplet.continuous_exponent`: `ψ(0) = 0`, `ψ(-t) = conj ψ(t)`, and `ψ` is
   continuous.
 * `TauCeti.LevyTriplet.norm_exponent_le`: `‖ψ(t)‖ ≤ C (1 + t²)`, with an explicit `C`.
+* `MeasureTheory.Measure.charFun_ne_cexp_neg_mul_exponent`: if `t > 0` and `Re ψ(u) < 0`, then
+  `exp (-t ψ(u))` is not a value at `u` of the characteristic function of a probability measure.
 * `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
 * `TauCeti.LevyTriplet.zero_exponent`, `TauCeti.LevyTriplet.exponent_add`: the exponent of the zero
   triplet is `0`, and the exponent of `T + S` is the sum of the exponents.
 * `TauCeti.LevyTriplet.exponent_eq_of_integrable_truncate`: when the Lévy measure integrates
   `x 1_{|x| ≤ 1}`, the truncation term of the exponent integrates separately.
 * `TauCeti.LevyTriplet.gaussVar_mul_sq_div_two_le_neg_re_exponent`: `σ² u² / 2 ≤ -Re ψ(u)`.
+* `TauCeti.LevyTriplet.re_exponent_le_of_le`: a measure `ρ` below the Lévy measure gives
+  `Re ψ(t) ≤ Re (charFun ρ t) - ρ(ℝ)`.
 * `TauCeti.LevyTriplet.exponent_eq_of_isFiniteMeasure`: for a finite Lévy measure, the exponent
   with the truncation term integrated separately.
 * `TauCeti.LevyTriplet.exponent_restrict_one_lt_abs_add`: the exponent of `T` is that of `T` with
@@ -365,6 +369,33 @@ theorem re_exponent (T : LevyTriplet) (t : ℝ) :
 theorem re_exponent_nonpos (T : LevyTriplet) (t : ℝ) : (T.exponent t).re ≤ 0 := by
   rw [T.re_exponent, neg_nonpos]
   exact add_nonneg (by positivity) (T.levyMeasure.integral_one_sub_cos_mul_nonneg t)
+
+/-- **The sign of the exponent.** Let `ψ` be the exponent of a triplet, `t > 0` and `Re ψ(u) < 0`.
+Then `exp (-t ψ(u))` is not the value at `u` of the characteristic function of a probability
+measure, since its modulus is greater than `1`. -/
+theorem _root_.MeasureTheory.Measure.charFun_ne_cexp_neg_mul_exponent (μ : Measure ℝ)
+    [IsProbabilityMeasure μ] (T : LevyTriplet) {t : ℝ≥0} (ht : 0 < t) {u : ℝ}
+    (hu : (T.exponent u).re < 0) : charFun μ u ≠ cexp (-(t * T.exponent u)) := fun h ↦ by
+  have h1 := norm_charFun_le_one (μ := μ) u
+  rw [h, norm_exp, Real.exp_le_one_iff, neg_re, re_ofReal_mul] at h1
+  linarith [mul_neg_of_pos_of_neg (NNReal.coe_pos.2 ht) hu]
+
+/-- A measure `ρ` below the Lévy measure of `T` bounds the real part of the exponent by the
+compound Poisson exponent of `ρ`: `Re ψ(t) ≤ Re (charFun ρ t) - ρ(ℝ)`. -/
+theorem re_exponent_le_of_le (T : LevyTriplet) {ρ : Measure ℝ} (hρ : ρ ≤ T.levyMeasure) (t : ℝ) :
+    (T.exponent t).re ≤ (charFun ρ t).re - ρ.real Set.univ := by
+  -- For an infinite `ρ` the right side is `0 - 0`.
+  by_cases hρf : IsFiniteMeasure ρ
+  swap
+  · simpa [charFun_of_not_isFiniteMeasure hρf, measureReal_def, not_isFiniteMeasure_iff.1 hρf]
+      using T.re_exponent_nonpos t
+  have h1 := measureReal_univ_sub_re_charFun (μ := ρ) t
+  have h2 : ∫ x, (1 - Real.cos (t * x)) ∂ρ ≤ ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure :=
+    integral_mono_measure hρ (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.cos_le_one _))
+      (T.integrable_one_sub_cos_mul t)
+  have h3 : 0 ≤ (T.gaussVar : ℝ) * t ^ 2 / 2 := by positivity
+  rw [T.re_exponent]
+  linarith
 
 /-- The Lévy–Khintchine exponent vanishes at frequency `0`. -/
 @[simp]

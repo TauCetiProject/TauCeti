@@ -7,25 +7,30 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.GaloisSymbol
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
+import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import TauCeti.Algebra.AddCircle
+import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Descent
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Invariant
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
-# The local Tate isomorphism with roots of unity
+# The local Tate isomorphism
 
-Let `K` be a nonarchimedean local field containing the `n`-th roots of unity. This file proves
+Let `K` be a nonarchimedean local field and `n` a natural number invertible in `K`. This file proves
 **Tate's local isomorphism**: the Galois symbol
 
 ```text
 h : K₂(K)/n → H²(G_K, μₙ^{⊗2}),   {a, b} ↦ (a) ⌣ (b)
 ```
 
-is bijective (`TauCeti.galoisSymbolMod_bijective`). Equivalently, for a primitive `n`-th root of
-unity `ζ ∈ K`, the Brauer symbol `β_ζ : K₂(K)/n → Br K` is injective with image the `n`-torsion
-`Br(K)[n]` (`TauCeti.ClassFieldTheory.brauerSymbolMod_injective`,
-`TauCeti.ClassFieldTheory.brauerSymbolMod_range`). No assumption that `n` is prime to the residue
-characteristic is made: the statement covers, for instance, `n = 2` over `ℚ₂`.
+is bijective (`TauCeti.galoisSymbolMod_two_bijective_of_isNonarchimedeanLocalField`). No root of
+unity is assumed to lie in `K`, and `n` need not be prime to the residue characteristic: the
+statement covers, for instance, `n = 2` and `n = 9` over `ℚ₂` and `n = 3` over `ℚ₃`.
+
+Suppose first that `K` contains the `n`-th roots of unity. Then for a primitive `n`-th root of
+unity `ζ ∈ K`, the statement says that the Brauer symbol `β_ζ : K₂(K)/n → Br K` is injective
+with image the `n`-torsion `Br(K)[n]` (`TauCeti.ClassFieldTheory.brauerSymbolMod_injective`,
+`TauCeti.ClassFieldTheory.brauerSymbolMod_range`).
 
 By Tate's argument, the kernel of the norm-residue map `N : K₂(K) → μₙ` is `n K₂(K)`
 (`TauCeti.SymbolGroup.normResidueHom_eq_zero_iff`). The signed invariant formula identifies
@@ -35,6 +40,11 @@ kernel. Since `N` is onto `μₙ` and `inv_K : Br K ≃ ℚ/ℤ`, the image of `
 `β_ζ` is the Galois symbol followed by the injection `H²(G_K, μₙ^{⊗2}) → Br K` with image
 `Br(K)[n]` (`TauCeti.ClassFieldTheory.brauerSymbolMod_eq_h2MuTensorToBr_galoisSymbolMod`).
 
+In general, the Galois symbol modulo a prime `p ∣ n` is bijective over the local field `K(ζ_p)` by
+the first case. The degree of `K(ζ_p)/K` is prime to `p`, so it is bijective over `K` by transfer,
+and bijectivity at all primes dividing `n` implies bijectivity at `n`
+(`TauCeti.galoisSymbolMod_two_bijective_of_forall_cyclotomicField`).
+
 ## Main results
 
 * `TauCeti.ClassFieldTheory.brauerSymbol_eq_zero_iff_normResidueHom_eq_zero`,
@@ -43,9 +53,10 @@ kernel. Since `N` is onto `μₙ` and `inv_K : Br K ≃ ℚ/ℤ`, the image of `
 * `TauCeti.ClassFieldTheory.brauerSymbolMod_injective`,
   `TauCeti.ClassFieldTheory.brauerSymbolMod_range`: `β_ζ : K₂(K)/n → Br K` is injective with image
   `Br(K)[n]`.
-* `TauCeti.galoisSymbolMod_bijective`: the Galois symbol `K₂(K)/n → H²(G_K, μₙ^{⊗2})` is bijective.
-* `TauCeti.galoisSymbol_eq_zero_iff_exists_nsmul_eq`: the kernel of the Galois symbol on `K₂ᴹ(K)`
-  is `n K₂ᴹ(K)`.
+* `TauCeti.galoisSymbolMod_two_bijective_of_isNonarchimedeanLocalField`: the Galois symbol
+  `K₂(K)/n → H²(G_K, μₙ^{⊗2})` is bijective, for every `n` invertible in `K`.
+* `TauCeti.galoisSymbol_two_eq_zero_iff_exists_nsmul_eq_of_isNonarchimedeanLocalField`: the kernel
+  of the Galois symbol on `K₂ᴹ(K)` is `n K₂ᴹ(K)`, for every `n` invertible in `K`.
 
 ## References
 
@@ -121,9 +132,10 @@ end ClassFieldTheory
 
 omit [NeZero n] in
 open ClassFieldTheory in
-/-- **Tate's local isomorphism.** For a nonarchimedean local field `K` containing the `n`-th roots
-of unity, the Galois symbol `K₂(K)/n → H²(G_K, μₙ^{⊗2})`, `{a, b} ↦ (a) ⌣ (b)`, is bijective. -/
-theorem galoisSymbolMod_bijective (hn : IsUnit (n : K)) :
+/-- **Tate's local isomorphism in the presence of roots of unity**: if the nonarchimedean local
+field `K` contains the `n`-th roots of unity, the Galois symbol `K₂(K)/n → H²(G_K, μₙ^{⊗2})` is
+bijective. -/
+private theorem galoisSymbolMod_two_bijective_of_hasEnoughRootsOfUnity (hn : IsUnit (n : K)) :
     Function.Bijective (galoisSymbolMod hn two_ne_zero) := by
   have : NeZero n := ⟨by rintro rfl; simp at hn⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
@@ -136,18 +148,36 @@ theorem galoisSymbolMod_bijective (hn : IsUnit (n : K)) :
       ((h2MuTensorToBr_range ζ hζ _).1 ⟨c, rfl⟩)
     exact ⟨_, h2MuTensorToBr_injective ζ hζ ((he x).symm.trans hx)⟩
 
-omit [NeZero n] in
-open ClassFieldTheory in
-/-- **The kernel of the Galois symbol is `n K₂ᴹ(K)`.** For a nonarchimedean local field `K`
-containing the `n`-th roots of unity, the Galois symbol `K₂ᴹ(K) → H²(G_K, μₙ^{⊗2})` kills `x`
-exactly when `x` is `n` times a class in `K₂ᴹ(K)`. -/
-theorem galoisSymbol_eq_zero_iff_exists_nsmul_eq (hn : IsUnit (n : K)) {x : MilnorK.degree K 2} :
+omit [NeZero n] [HasEnoughRootsOfUnity K n] in
+/-- **Tate's local isomorphism.** For every nonarchimedean local field `K` and every `n` invertible
+in `K`, the Galois symbol `K₂(K)/n → H²(G_K, μₙ^{⊗2})`, `{a, b} ↦ (a) ⌣ (b)`, is bijective. No root
+of unity is required in `K`, and `n` may be divisible by the residue characteristic. -/
+theorem galoisSymbolMod_two_bijective_of_isNonarchimedeanLocalField (hn : IsUnit (n : K)) :
+    Function.Bijective (galoisSymbolMod hn two_ne_zero) := by
+  refine galoisSymbolMod_two_bijective_of_forall_cyclotomicField hn fun p hp hp' _ ↦ ?_
+  have : NeZero p := ⟨hp'.ne_zero⟩
+  have : NeZero (p : K) := ⟨fun h ↦ hp.ne_zero <| by
+    rw [← map_natCast (algebraMap K (CyclotomicField p K)), h, map_zero]⟩
+  -- `K(ζ_p)` is again a local field, and it contains the `p`-th roots of unity
+  let L := CyclotomicField p K
+  have : FiniteDimensional K L := IsCyclotomicExtension.finiteDimensional {p} K L
+  let := algebraicExtensionValuativeRel K L
+  let := algebraicExtensionNormedFieldTopology K L
+  have := finiteExtension_isNonarchimedeanLocalField K L
+  have : HasEnoughRootsOfUnity L p :=
+    ⟨⟨_, IsCyclotomicExtension.zeta_spec p K L⟩, inferInstance⟩
+  exact galoisSymbolMod_two_bijective_of_hasEnoughRootsOfUnity (K := L) hp
+
+omit [NeZero n] [HasEnoughRootsOfUnity K n] in
+/-- **The kernel of the Galois symbol is `n K₂ᴹ(K)`.** For every nonarchimedean local field `K` and
+every `n` invertible in `K`, the Galois symbol `K₂ᴹ(K) → H²(G_K, μₙ^{⊗2})` kills `x` exactly when
+`x` is `n` times a class in `K₂ᴹ(K)`. -/
+theorem galoisSymbol_two_eq_zero_iff_exists_nsmul_eq_of_isNonarchimedeanLocalField
+    (hn : IsUnit (n : K)) {x : MilnorK.degree K 2} :
     galoisSymbol hn 2 x = 0 ↔ ∃ y : MilnorK.degree K 2, n • y = x := by
-  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
-  have h := brauerSymbol_eq_zero_iff_galoisSymbol_eq_zero ζ hζ (MilnorK.degreeTwoEquiv K x)
-  rw [LinearEquiv.symm_apply_apply, brauerSymbol_eq_zero_iff_exists_nsmul_eq hζ] at h
-  rw [← h, (MilnorK.degreeTwoEquiv K).surjective.exists]
-  simp only [← map_nsmul, EmbeddingLike.apply_eq_iff_eq]
+  refine ⟨(galoisSymbolMod_injective_iff hn two_ne_zero).1
+    (galoisSymbolMod_two_bijective_of_isNonarchimedeanLocalField hn).1 x, ?_⟩
+  rintro ⟨y, rfl⟩
+  rw [map_nsmul, nsmul_galoisSymbol_eq_zero hn two_ne_zero]
 
 end TauCeti
