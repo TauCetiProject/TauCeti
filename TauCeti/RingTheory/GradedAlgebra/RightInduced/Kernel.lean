@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Cover
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Homogeneous kernels of induced covers
@@ -43,8 +44,7 @@ def strandAction : BalancedTensorProduct k S₀ W (G.piece t) →ₗ[S₀ᵐᵒ�
   toFun z := (cover G N d).hom (inclusion G W t z)
   map_add' x y := by rw [map_add, map_add]
   map_smul' b z := by
-    rw [inclusion_op_smul, map_smul]
-    rfl
+    rw [inclusion_op_smul, map_smul, RingHom.id_apply, DegreeZeroRight.rightBaseModule_smul]
 
 /-- The suffix action is the restriction of the cover along the suffix inclusion. -/
 theorem strandAction_apply (z : BalancedTensorProduct k S₀ W (G.piece t)) :
@@ -65,36 +65,45 @@ theorem strandAction_mem (z : BalancedTensorProduct k S₀ W (G.piece t)) :
 
 local notation "K" => kernelObj (cover G N d)
 
-private def kernelInclusion : (strandAction G N d t).ker →ₗ[S₀ᵐᵒᵖ] rightPiece G K (d + t) where
-  toFun z := ⟨⟨inclusion G W t z.val, z.prop⟩, (mem_ker_piece _ _).2 <| by
-    rw [add_comm, term_piece]
-    exact ⟨z.val, rfl⟩⟩
-  map_add' x y := Subtype.ext <| Subtype.ext <| map_add _ _ _
-  map_smul' b z := Subtype.ext <| Subtype.ext <| inclusion_op_smul G W b z.val
+-- The piece equivalence uses suffix degree first, while the action uses generator degree first.
+private def kernelStrandEquivGround :
+    (strandAction G N d t).ker ≃ₗ[k] rightPiece G K (d + t) := by
+  let e := (pieceEquiv G W d t).trans
+    (LinearEquiv.ofEq _ _ (congrArg (term G W d).grading.piece (add_comm t d)))
+  let g := ((cover G N d).hom.restrictScalars k).comp
+    ((term G W d).grading.piece (d + t)).subtype
+  refine (LinearMap.kerEquivOfComp (f := (strandAction G N d t).restrictScalars k) (g := g)
+    e (LinearEquiv.refl k N) ?_).trans
+    ((term G W d).grading.kerPieceEquivKerRestrict (cover G N d).isHomogeneous (d + t)).symm
+  refine LinearMap.ext fun z ↦ ?_
+  simp only [e, g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.refl_apply,
+    LinearMap.restrictScalars_apply, strandAction_apply, Submodule.subtype_apply,
+    LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, pieceEquiv_val]
+
+private theorem kernelStrandEquivGround_val (z : (strandAction G N d t).ker) :
+    (kernelStrandEquivGround G N d t z).val.val = inclusion G W t z.val := by
+  rw [kernelStrandEquivGround, LinearEquiv.trans_apply, coe_kerPieceEquivKerRestrict_symm_apply,
+    LinearMap.coe_kerEquivOfComp_apply, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    pieceEquiv_val]
 
 /-- The degree-`d + t` piece of the kernel of the cover is the kernel of the action
 of suffixes of degree `t`, as a right module over degree zero. -/
 def kernelStrandEquiv :
-    (strandAction G N d t).ker ≃ₗ[S₀ᵐᵒᵖ] rightPiece G K (d + t) := by
-  refine LinearEquiv.ofBijective (kernelInclusion G N d t) ⟨?_, ?_⟩
-  · intro x y he
-    exact Subtype.ext <| inclusion_injective G W t <|
-      congrArg (fun z : rightPiece G K (d + t) => z.val.val) he
-  · intro y
-    have hy := (mem_ker_piece _ _).1 ((mem_rightPiece G K (d + t) _).1 y.prop)
-    have hp := term_piece G W d t
-    rw [add_comm t d] at hp
-    rw [hp] at hy
-    obtain ⟨z, hz⟩ := hy
-    refine ⟨⟨z, LinearMap.mem_ker.mpr ?_⟩, Subtype.ext (Subtype.ext hz)⟩
-    rw [strandAction_apply, hz]
-    exact y.val.prop
+    (strandAction G N d t).ker ≃ₗ[S₀ᵐᵒᵖ] rightPiece G K (d + t) :=
+  (kernelStrandEquivGround G N d t).toAddEquiv.toLinearEquiv fun b z ↦ by
+    rw [LinearEquiv.coe_addEquiv_apply, LinearEquiv.coe_addEquiv_apply]
+    apply Subtype.ext
+    rw [Submodule.coe_smul, DegreeZeroRight.rightBaseModule_smul]
+    apply Subtype.ext
+    rw [Submodule.coe_smul, kernelStrandEquivGround_val, kernelStrandEquivGround_val,
+      Submodule.coe_smul, inclusion_op_smul]
 
 -- Keep the expanded carrier of the graded kernel out of both simp lookup keys.
 /-- The kernel comparison includes the homogeneous suffix in the full tensor product. -/
 @[simp] theorem kernelStrandEquiv_val (z : (strandAction G N d t).ker) :
     (DFunLike.coe (F := no_index _) (β := no_index _) (kernelStrandEquiv G N d t) z).val.val =
-      inclusion G W t z.val := (rfl)
+      inclusion G W t z.val :=
+  kernelStrandEquivGround_val G N d t z
 
 /-- Splitting off the homogeneous suffix recovers the original kernel element. -/
 @[simp] theorem inclusion_kernelStrandEquiv_symm (y : rightPiece G K (d + t)) :
