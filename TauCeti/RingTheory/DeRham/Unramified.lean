@@ -13,8 +13,10 @@ public import TauCeti.RingTheory.DeRham.Complex
 # The de Rham complex of a formally unramified algebra
 
 If `B` is formally unramified over `A`, for example étale or a localization, then `Ωⁿ_(B/A) = 0`
-for `n > 0`. So the de Rham complex has zero differentials and is exact in positive degrees, and
-every element of `B` is closed.
+for `n > 0`. So the de Rham complex has zero differentials and is exact in positive degrees,
+every form is closed (`ker_d_eq_top_of_formallyUnramified`), no nonzero form is exact
+(`range_d_eq_bot_of_formallyUnramified`), and every logarithmic `1`-form vanishes
+(`dlogForm_eq_zero_of_formallyUnramified`).
 -/
 
 public section
@@ -49,5 +51,17 @@ theorem complex_d_eq_zero_of_formallyUnramified (i j : ℕ) : (complex A B).d i 
 /-- The de Rham complex of a formally unramified algebra is exact in positive degrees. -/
 theorem exactAt_complex_succ_of_formallyUnramified (n : ℕ) : (complex A B).ExactAt (n + 1) :=
   HomologicalComplex.ExactAt.of_isZero (isZero_complex_X_succ_of_formallyUnramified A B n)
+
+/-- Every differential form of a formally unramified algebra is closed. -/
+theorem ker_d_eq_top_of_formallyUnramified (n : ℕ) : LinearMap.ker (d A B n) = ⊤ := by
+  rw [d_eq_zero_of_formallyUnramified, LinearMap.ker_zero]
+
+/-- The image of the de Rham differential of a formally unramified algebra is `⊥`. -/
+theorem range_d_eq_bot_of_formallyUnramified (n : ℕ) : LinearMap.range (d A B n) = ⊥ := by
+  rw [d_eq_zero_of_formallyUnramified, LinearMap.range_zero]
+
+/-- Every logarithmic `1`-form of a formally unramified algebra vanishes. -/
+theorem dlogForm_eq_zero_of_formallyUnramified (u : Bˣ) : dlogForm A B u = 0 :=
+  Subsingleton.elim _ _
 
 end TauCeti.DeRham
