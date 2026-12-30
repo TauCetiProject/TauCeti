@@ -8,10 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
@@ -50,10 +48,10 @@ The subgroup is the hull `M` of `𝔪`, the smallest closed subgroup whose Lie a
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.reductive_quotient_lieHull`: in characteristic zero, the hull of a reductive
-  Lie subalgebra with toral centre is reductive.
-* `TauCeti.HopfIdeal.lieSubalgebra_lieHull_of_hasCentralRadical`: if moreover the Lie subalgebra
-  contains the Lie algebra of the torus, then it is the Lie algebra of its hull.
+* `TauCeti.HopfIdeal.reductive_quotient_algebraicHullHopfIdeal`: in characteristic zero, the hull of
+  a reductive Lie subalgebra with toral centre is reductive.
+* `TauCeti.HopfIdeal.lieSubalgebra_algebraicHullHopfIdeal_of_hasCentralRadical`: if moreover the Lie
+  subalgebra contains the Lie algebra of the torus, then it is the Lie algebra of its hull.
 
 ## References
 
@@ -80,16 +78,17 @@ variable {k : Type u} [Field k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k}
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- If the centre of a reductive Lie subalgebra `𝔪` is toral, then every subspace of a
 representation stable under the hull of `𝔪` has a complement stable under the hull. -/
-private theorem exists_isCompl_stabilizerHopfIdeal_le_lieHull [Algebra.FiniteType k H]
+private theorem exists_isCompl_stabilizerHopfIdeal_le_algebraicHullHopfIdeal
+    [Algebra.FiniteType k H]
     [LieAlgebra.HasCentralRadical k 𝔪]
     (hZ : ∀ z ∈ LieAlgebra.center k 𝔪, (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
       (derivationCompLieHom (B := k) τ.hom).range)
     (V : Type v) [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V]
     (W : Submodule k V)
     (hW : W.stabilizerHopfIdeal H ≤
-      lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)))) :
+      (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal) :
     ∃ W' : Submodule k V, IsCompl W W' ∧ W'.stabilizerHopfIdeal H ≤
-      lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))) := by
+      (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal := by
   let ρ : 𝔪 →ₗ⁅k⁆ Module.End k V :=
     (Comodule.differential (R := k) (H := H) (M := V)).comp 𝔪.incl
   let _ : LieRingModule 𝔪 V := LieRingModule.compLieHom V ρ
@@ -114,11 +113,11 @@ private theorem exists_isCompl_stabilizerHopfIdeal_le_lieHull [Algebra.FiniteTyp
     rw [LieIdeal.coe_bracket_of_module, hρ, ← ht z z.property, derivationCompLieHom_apply]
     exact DiagonalizableGroup.differential_of_mem_weightSpace V τ.hom _ hv
   have := complementedLattice_lieSubmodule_of_iSup_weightSpace_center_eq_top hsup
-  rw [Submodule.stabilizerHopfIdeal_le_lieHull_iff] at hW
+  rw [Submodule.stabilizerHopfIdeal_le_algebraicHullHopfIdeal_iff] at hW
   obtain ⟨N, hN⟩ := exists_isCompl
     ({ W with lie_mem := fun {d _} hw ↦ hρ d _ ▸ hW d d.property _ hw } : LieSubmodule k 𝔪 V)
   refine ⟨N.toSubmodule, LieSubmodule.isCompl_toSubmodule.mpr hN,
-    Submodule.stabilizerHopfIdeal_le_lieHull_iff.mpr fun d hd w hw ↦ ?_⟩
+    Submodule.stabilizerHopfIdeal_le_algebraicHullHopfIdeal_iff.mpr fun d hd w hw ↦ ?_⟩
   rw [← hρ ⟨d, hd⟩]
   exact N.lie_mem hw
 
@@ -126,49 +125,50 @@ private theorem exists_isCompl_stabilizerHopfIdeal_le_lieHull [Algebra.FiniteTyp
 characteristic zero, let `𝔪` be a reductive Lie subalgebra of `Lie(Spec H)`, and let `τ` be a
 homomorphism from a diagonalizable group to `Spec H`. If the centre of `𝔪` is contained in the image
 of the differential of `τ`, then the hull of `𝔪` is a reductive group. -/
-theorem reductive_quotient_lieHull [Algebra.FiniteType k H] [LieAlgebra.HasCentralRadical k 𝔪]
+theorem reductive_quotient_algebraicHullHopfIdeal [Algebra.FiniteType k H]
+    [LieAlgebra.HasCentralRadical k 𝔪]
     (hZ : ∀ z ∈ LieAlgebra.center k 𝔪, (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
       (derivationCompLieHom (B := k) τ.hom).range) :
     reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
       (FiniteTypeCommHopfAlgCat.of k H)
-      (lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))))) := by
+      (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal) := by
   obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   have := hV.finite
   let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
-  let I := lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)))
+  let I := (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal
   let _ := Comodule.Corestrict (M := V) (CommHopfAlgCat.mkQuotient H I).hom.toCoalgHom
   exact reductiveCommHopfAlgProperty_of_isFaithful_of_isCompletelyReducible
     (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) I)
-    (geometricallyConnected_quotient_lieHull _) (M := V)
+    (Set.geometricallyConnected_quotient_algebraicHullHopfIdeal _) (M := V)
     (Comodule.isFaithful_corestrict_of_surjective _ (CommHopfAlgCat.mkQuotient_surjective H I) hV)
     ((Comodule.isCompletelyReducible_corestrict_mkQuotient_iff I).mpr
-      (exists_isCompl_stabilizerHopfIdeal_le_lieHull hZ V))
+      (exists_isCompl_stabilizerHopfIdeal_le_algebraicHullHopfIdeal hZ V))
 
 attribute [local instance] Derivation.adjointComodule in
 /-- Let `𝔪` be a reductive Lie subalgebra with toral centre. The bracket of two tangent vectors of
 the hull of `𝔪` belongs to `𝔪`. -/
-private theorem lie_mem_of_mem_lieSubalgebra_lieHull [Algebra.FiniteType k H]
+private theorem lie_mem_of_mem_lieSubalgebra_algebraicHullHopfIdeal [Algebra.FiniteType k H]
     [LieAlgebra.HasCentralRadical k 𝔪]
     (hZ : ∀ z ∈ LieAlgebra.center k 𝔪, (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
       (derivationCompLieHom (B := k) τ.hom).range)
     {x y : Derivation k H (Bialgebra.CounitAlgebra k H k)}
-    (hx : x ∈ (lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)))).lieSubalgebra
-      (B := k))
-    (hy : y ∈ (lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)))).lieSubalgebra
-      (B := k)) :
+    (hx : x ∈ (𝔪 : Set (Derivation k H
+      (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal.lieSubalgebra (B := k))
+    (hy : y ∈ (𝔪 : Set (Derivation k H
+      (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal.lieSubalgebra (B := k)) :
     ⁅x, y⁆ ∈ 𝔪 := by
   let e := Derivation.cotangentDualLieEquiv (R := k) (H := H)
-  let I := lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)))
+  let I := (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal
   let W : Submodule k (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
     (𝔪.comap e.toLieHom).toSubmodule
   have hmem (w) : w ∈ W ↔ e w ∈ 𝔪 := by
     rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom]
   have hW : W.stabilizerHopfIdeal H ≤ I := by
-    refine Submodule.stabilizerHopfIdeal_le_lieHull_iff.mpr fun d hd w hw ↦ ?_
+    refine Submodule.stabilizerHopfIdeal_le_algebraicHullHopfIdeal_iff.mpr fun d hd w hw ↦ ?_
     rw [Derivation.differential_adjointComodule, hmem, LieEquiv.map_lie, e.apply_symm_apply]
     exact 𝔪.lie_mem hd ((hmem w).mp hw)
   -- The hull stabilizes `𝔪` and a complement of it under the adjoint representation.
-  obtain ⟨W', hWW', hW'⟩ := exists_isCompl_stabilizerHopfIdeal_le_lieHull hZ _ W hW
+  obtain ⟨W', hWW', hW'⟩ := exists_isCompl_stabilizerHopfIdeal_le_algebraicHullHopfIdeal hZ _ W hW
   have hstable {U : Submodule k (Module.Dual k (Bialgebra.CotangentSpace k H))}
       (hU : U.stabilizerHopfIdeal H ≤ I) {d} (hd : d ∈ I.lieSubalgebra (B := k)) {u} (hu : u ∈ U) :
       ⁅e.symm d, u⁆ ∈ U := by
@@ -179,14 +179,14 @@ private theorem lie_mem_of_mem_lieSubalgebra_lieHull [Algebra.FiniteType k H]
     (hWW'.sup_eq_top ▸ Submodule.mem_top (x := e.symm y))
   have hqI : e q ∈ I.lieSubalgebra (B := k) := by
     rw [← sub_eq_iff_eq_add'.mpr hwq.symm, map_sub, e.apply_symm_apply]
-    exact sub_mem hy (subset_lieSubalgebra_lieHull _ ((hmem w).mp hw))
+    exact sub_mem hy (Set.subset_lieSubalgebra_algebraicHullHopfIdeal _ ((hmem w).mp hw))
   -- The component of `y` in the complement commutes with `𝔪`, hence with the whole hull.
   have hqstab : Comodule.stabilizerHopfIdeal k H q ≤ I := by
-    refine le_lieHull_iff.mpr fun d hd ↦ ?_
+    refine le_algebraicHullHopfIdeal_iff.mpr fun d hd ↦ ?_
     rw [SetLike.mem_coe, Comodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff,
       Derivation.differential_adjointComodule]
     refine Submodule.disjoint_def.mp hWW'.disjoint _ ?_
-      (hstable hW' (subset_lieSubalgebra_lieHull _ hd) hq)
+      (hstable hW' (Set.subset_lieSubalgebra_algebraicHullHopfIdeal _ hd) hq)
     rw [← lie_skew, ← e.symm_apply_apply q]
     exact W.neg_mem (hstable hW hqI (by rwa [hmem, e.apply_symm_apply]))
   have hxq : ⁅e.symm x, q⁆ = 0 := by
@@ -198,19 +198,20 @@ private theorem lie_mem_of_mem_lieSubalgebra_lieHull [Algebra.FiniteType k H]
   rwa [← hxy, hmem, LieEquiv.map_lie, e.apply_symm_apply, e.apply_symm_apply] at h
 
 /-- Let `𝔪` be a reductive Lie subalgebra whose centre is contained in the image of the Lie algebra
-of a diagonalizable group mapping to the hull of `𝔪`. Then that group maps dominantly to every
-commutative quotient `Spec A` of the hull. -/
+of a group `Spec E` mapping to the hull of `𝔪`. Then `Spec E` maps dominantly to every commutative
+quotient `Spec A` of the hull. -/
 private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
-    [LieAlgebra.HasCentralRadical k 𝔪]
+    [LieAlgebra.HasCentralRadical k 𝔪] {E : _root_.CommHopfAlgCat.{u} k} {τ : H ⟶ E}
     (hZ : ∀ z ∈ LieAlgebra.center k 𝔪, (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
       (derivationCompLieHom (B := k) τ.hom).range)
     {I : HopfIdeal k H}
-    (hI : I = lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))))
-    {τ' : CommHopfAlgCat.quotient H I ⟶ (DiagonalizableGroup.coordinateRing k G).obj}
+    (hI : I = (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal)
+    {τ' : CommHopfAlgCat.quotient H I ⟶ E}
     (hτ' : CommHopfAlgCat.mkQuotient H I ≫ τ' = τ)
     {A : _root_.CommHopfAlgCat.{u} k} [Coalgebra.IsCocomm k A]
     (p : A ⟶ CommHopfAlgCat.quotient H I) (hp : Function.Injective p.hom) :
     Function.Injective (p ≫ τ').hom := by
+  subst hτ'
   let q := CommHopfAlgCat.mkQuotient H I
   let J := HopfIdeal.ker (p ≫ τ').hom
   have hq : Function.Surjective q.hom := CommHopfAlgCat.mkQuotient_surjective H I
@@ -218,7 +219,7 @@ private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
     rw [derivationCompLieHom_mkQuotient]
     exact quotientLieHom_injective I
   have hle : (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))) ⊆
-      I.lieSubalgebra (B := k) := hI ▸ subset_lieSubalgebra_lieHull _
+      I.lieSubalgebra (B := k) := hI ▸ Set.subset_lieSubalgebra_algebraicHullHopfIdeal _
   -- Lift `𝔪` to a Lie algebra of tangent vectors of its hull.
   let j : 𝔪 →ₗ⁅k⁆ Derivation k (CommHopfAlgCat.quotient H I)
       (Bialgebra.CounitAlgebra k (CommHopfAlgCat.quotient H I) k) :=
@@ -230,30 +231,32 @@ private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
   -- of `𝔪` maps to the Lie algebra of the closed image of the diagonalizable group.
   have hjJ (m : 𝔪) : derivationCompLieHom (B := k) p.hom (j m) ∈ J.lieSubalgebra (B := k) := by
     obtain ⟨z, hz, d, hd, rfl⟩ := exists_mem_center_add_mem_derivedSeries k 𝔪 m
-    obtain ⟨t, ht⟩ := hZ z hz
+    obtain ⟨t, ht⟩ := (LieHom.mem_range _ _).mp (hZ z hz)
     have hjz : j z = derivationCompLieHom (B := k) τ'.hom t := by
       apply hqinj
-      rw [hj, ← derivationCompLieHom_hom_comp_apply, hτ']
-      exact ht.symm
+      rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply] at ht
+      rw [hj, ht]
     have hjd : derivationCompLieHom (B := k) p.hom (j d) = 0 := by
       -- `Spec A` is commutative, so its Lie algebra is abelian.
       have h := LieAlgebra.derivedSeries_one_le_ker
         ((derivationCompLieHom (B := k) p.hom).comp j).toLinearMap
         (fun x y ↦ by rw [LieHom.coe_toLinearMap, LieHom.map_lie, trivial_lie_zero]) hd
       rwa [LinearMap.mem_ker, LieHom.coe_toLinearMap, LieHom.comp_apply] at h
-    rw [map_add, map_add, hjd, add_zero, hjz, ← derivationCompLieHom_hom_comp_apply,
-      derivationCompLieHom_apply]
-    exact derivationComp_mem_lieSubalgebra_of_forall_eq_zero (fun x hx ↦ (mem_ker _).mp hx) t
+    have h : derivationCompLieHom (B := k) (p ≫ τ').hom t ∈ J.lieSubalgebra (B := k) := by
+      rw [derivationCompLieHom_apply]
+      exact derivationComp_mem_lieSubalgebra_of_forall_eq_zero (fun x hx ↦ (mem_ker _).mp hx) t
+    rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply] at h
+    rwa [map_add, map_add, hjd, add_zero, hjz]
   have hJ : (J.map p.hom).comapOfSurjective q.hom hq ≤ I := by
     conv_rhs => rw [hI]
-    refine le_lieHull_iff.mpr fun m hm ↦ ?_
+    refine le_algebraicHullHopfIdeal_iff.mpr fun m hm ↦ ?_
     have h := hjJ ⟨m, hm⟩
     rwa [← LieSubalgebra.mem_comap, ← lieSubalgebra_map,
       ← derivationComp_mem_lieSubalgebra_comapOfSurjective_iff _ q.hom hq,
       ← derivationCompLieHom_apply, hj] at h
-  have hJp := (map_eq_bot_iff J p.hom).mp (CommHopfAlgCat.eq_bot_of_comapOfSurjective_le _ hJ)
-  refine (ker_eq_bot_iff _).mp (le_bot_iff.mp fun x hx ↦ ?_)
-  exact mem_bot.mpr ((map_eq_zero_iff _ hp).mp (hJp hx))
+  refine (ker_eq_bot_iff _).mp (map_injective_of_faithfullyFlat p.hom
+    (p.faithfullyFlat_of_injective hp) ?_)
+  exact (CommHopfAlgCat.eq_bot_of_comapOfSurjective_le _ hJ).trans (map_bot p.hom).symm
 
 /-- Let `𝔪` be a reductive Lie subalgebra with toral centre. The derived Lie algebra of the hull of
 `𝔪` is contained in `𝔪`. -/
@@ -262,44 +265,53 @@ private theorem derivationCompLieHom_mkQuotient_mem_of_mem_derivedSeries [Algebr
     (hZ : ∀ z ∈ LieAlgebra.center k 𝔪, (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
       (derivationCompLieHom (B := k) τ.hom).range)
     {I : HopfIdeal k H}
-    (hI : I = lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))))
+    (hI : I = (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal)
     {y : Derivation k (CommHopfAlgCat.quotient H I)
       (Bialgebra.CounitAlgebra k (CommHopfAlgCat.quotient H I) k)}
     (hy : y ∈ LieAlgebra.derivedSeries k _ 1) :
     derivationCompLieHom (B := k) (CommHopfAlgCat.mkQuotient H I).hom y ∈ 𝔪 := by
   let δ := derivationCompLieHom (B := k) (CommHopfAlgCat.mkQuotient H I).hom
-  have hδ (a) : δ a ∈ (lieHull (𝔪 : Set (Derivation k H
-      (Bialgebra.CounitAlgebra k H k)))).lieSubalgebra (B := k) := by
+  have hδ (a) : δ a ∈ (𝔪 : Set (Derivation k H
+      (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal.lieSubalgebra (B := k) := by
     rw [← hI, lieSubalgebra_eq_range, ← derivationCompLieHom_mkQuotient]
     exact LieHom.mem_range_self _ a
   have h := LieAlgebra.derivedSeries_one_le_ker (𝔪.toSubmodule.mkQ ∘ₗ δ.toLinearMap) (fun a b ↦ by
     rw [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieHom.map_lie, Submodule.mkQ_apply,
       Submodule.Quotient.mk_eq_zero]
-    exact lie_mem_of_mem_lieSubalgebra_lieHull hZ (hδ a) (hδ b)) hy
+    exact lie_mem_of_mem_lieSubalgebra_algebraicHullHopfIdeal hZ (hδ a) (hδ b)) hy
   rwa [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
     Submodule.Quotient.mk_eq_zero] at h
 
 /-- **A reductive Lie subalgebra that contains the Lie algebra of a split torus, and whose centre
 lies in it, is algebraic.** Over a field of characteristic zero, let `𝔪` be a reductive Lie
-subalgebra of `Lie(Spec H)`, and let `τ` be a homomorphism to `Spec H` from a diagonalizable group
-whose character group has unique products, for instance from a split torus. If `𝔪` contains the
-image of the differential of `τ`, and this image contains the centre of `𝔪`, then `𝔪` is the Lie
-algebra of a closed subgroup, namely of its hull. -/
-theorem lieSubalgebra_lieHull_of_hasCentralRadical [Algebra.FiniteType k H]
-    [UniqueProds G] [LieAlgebra.HasCentralRadical k 𝔪]
+subalgebra of `Lie(Spec H)`, and let `τ` be a homomorphism to `Spec H` from a diagonalizable group,
+for instance from a split torus. If `𝔪` contains the image of the differential of `τ`, and this
+image contains the centre of `𝔪`, then `𝔪` is the Lie algebra of a closed subgroup, namely of its
+hull. -/
+theorem lieSubalgebra_algebraicHullHopfIdeal_of_hasCentralRadical [Algebra.FiniteType k H]
+    [LieAlgebra.HasCentralRadical k 𝔪]
     (hτ : (derivationCompLieHom (B := k) τ.hom).range ≤ 𝔪)
     (hZ : ∀ z ∈ LieAlgebra.center k 𝔪, (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
       (derivationCompLieHom (B := k) τ.hom).range) :
-    (lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)))).lieSubalgebra (B := k) =
-      𝔪 := by
-  refine le_antisymm (fun x hx ↦ ?_) (subset_lieSubalgebra_lieHull _)
-  let I := lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)))
+    (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal.lieSubalgebra
+      (B := k) = 𝔪 := by
+  refine le_antisymm (fun x hx ↦ ?_) (Set.subset_lieSubalgebra_algebraicHullHopfIdeal _)
+  let I := (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal
   let Q := CommHopfAlgCat.quotient H I
-  -- The torus is contained in the hull.
+  -- The identity component of the diagonalizable group is contained in the hull.
+  let σ := CommHopfAlgCat.mkQuotient (DiagonalizableGroup.coordinateRing k G).obj
+    (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := DiagonalizableGroup.coordinateRing k G))
+  have hσ : (derivationCompLieHom (B := k) (τ ≫ σ).hom).range =
+      (derivationCompLieHom (B := k) τ.hom).range :=
+    τ.range_derivationCompLieHom_comp_mkQuotient_identityComponent
+  have hZ' : ∀ z ∈ LieAlgebra.center k 𝔪,
+      (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
+        (derivationCompLieHom (B := k) (τ ≫ σ).hom).range := fun z hz ↦ hσ.ge (hZ z hz)
+  have hτσ := hσ.trans_le hτ
   obtain ⟨τ', hτ'⟩ := (exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
-    (DiagonalizableGroup.geometricallyConnected_coordinateRing k G) I τ).mpr
-      (hτ.trans (subset_lieSubalgebra_lieHull _))
-  have hQ := reductive_quotient_lieHull hZ
+    (FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent _) I (τ ≫ σ)).mpr
+      (hτσ.trans (Set.subset_lieSubalgebra_algebraicHullHopfIdeal _))
+  have hQ := reductive_quotient_algebraicHullHopfIdeal hZ
   have : Algebra.Smooth k Q := hQ.smooth
   let hD := CommHopfAlgCat.isNormal_derivedDefiningIdeal Q
   let _ := (CommHopfAlgCat.coinvariants hD).hopfAlgebra
@@ -309,19 +321,21 @@ theorem lieSubalgebra_lieHull_of_hasCentralRadical [Algebra.FiniteType k H]
   have hp : Function.Injective p.hom := (CommHopfAlgCat.faithfullyFlat_coinvariantsι hD).injective
   -- So a tangent vector of the hull is the sum of one of the torus and one of the derived subgroup.
   have hsurj := (p ≫ τ').derivationCompLieHom_surjective_of_injective
-    (injective_comp_of_isCocomm hZ rfl hτ' p hp) k
+    (injective_comp_of_isCocomm hZ' rfl hτ' p hp) k
   rw [lieSubalgebra_eq_range, ← derivationCompLieHom_mkQuotient, LieHom.mem_range] at hx
   obtain ⟨y, rfl⟩ := hx
   obtain ⟨t, ht⟩ := hsurj (derivationCompLieHom (B := k) p.hom y)
-  rw [derivationCompLieHom_hom_comp_apply] at ht
+  rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply] at ht
   have hy : y - derivationCompLieHom (B := k) τ'.hom t ∈ LieAlgebra.derivedSeries k _ 1 := by
     rw [hQ.derivedSeries_eq_lieIdeal_derivedDefiningIdeal,
       ← CommHopfAlgCat.ker_derivationCompLieHom_coinvariantsι_derivedDefiningIdeal, LieHom.mem_ker,
       map_sub, sub_eq_zero]
     exact ht.symm
   have hyt := derivationCompLieHom_mkQuotient_mem_of_mem_derivedSeries hZ rfl hy
-  rw [map_sub, ← derivationCompLieHom_hom_comp_apply, hτ'] at hyt
-  exact (𝔪.toSubmodule.sub_mem_iff_left (hτ (LieHom.mem_range_self _ t))).mp hyt
+  have hmt := hτσ (LieHom.mem_range_self _ t)
+  rw [← hτ', _root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply] at hmt
+  rw [map_sub] at hyt
+  exact (𝔪.toSubmodule.sub_mem_iff_left hmt).mp hyt
 
 end HopfIdeal
 

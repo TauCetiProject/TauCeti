@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.RootSpace
@@ -93,10 +93,6 @@ theorem isIso_of_comp_eq_coordinateMap (hf : IsIsogeny f)
     exact T.surjective
   have hker := hf.kerOfSurjective_le_of_isCentral hK T hC hτ hτs
     (hf.isCentralIsogeny_of_charZero hC).isCentral_kernelHopfIdeal
-  -- The lifted torus maps isomorphically to `T`, so it meets the kernel trivially.
-  have h := (kernelHopfIdeal f).comapOfSurjective_map τ.hom hτs
-  rw [← kernelHopfIdeal_comp, hτ, kernelHopfIdeal_eq_augmentation_of_surjective _ T.surjective,
-    HopfIdeal.comapOfSurjective_augmentation, sup_eq_left.mpr hker] at h
-  exact hf.isIso_iff_kernelHopfIdeal_eq_augmentation.mpr h.symm
+  exact hf.isIso_of_kerOfSurjective_le_kernelHopfIdeal hτs (hτ ▸ T.surjective) hker
 
 end TauCeti.CommHopfAlgCat.IsIsogeny

@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
 /-!
@@ -28,10 +27,11 @@ This file proves that the Borel subgroups of `G` containing `T` are exactly the 
 subgroups `P(ψ)` of the regular cocharacters `ψ` of `T`.
 
 Over any field of characteristic zero, the zero weight space of a regular `ψ` on `𝔤` is the Lie
-algebra of `T`, so the connected group `Z(ψ)` is `T`. Hence `P(ψ)`, an extension of `Z(ψ)` by
-the unipotent group `U(ψ)`, is connected and solvable. For maximality, let `B` be a connected
-solvable subgroup containing `P(ψ)`,
-and suppose that `B` has a positive root `α` with `⟨α, ψ⟩ < 0`. Then `-α` is positive for `P(ψ)`,
+algebra of `T`, so the connected group `Z(ψ)` is `T`
+(`TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`). Hence `P(ψ)`, an
+extension of `Z(ψ)` by the unipotent group `U(ψ)`, is connected and solvable. For maximality, let
+`B` be a connected solvable subgroup containing `P(ψ)`, and suppose that `B` has a positive root `α`
+with `⟨α, ψ⟩ < 0`. Then `-α` is positive for `P(ψ)`,
 hence for `B`. But a connected solvable subgroup has no pair of opposite positive roots: both root
 spaces would lie in the Lie algebra of its unipotent radical, and so would the bracket of two
 suitable root vectors, which is a nonzero vector of `Lie T`
@@ -48,8 +48,6 @@ contains `T`.
 
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff`: the
   positive roots of `P(ψ)` are the roots `α` with `⟨α, ψ⟩ ≥ 0`.
-* `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `Z(ψ) = T` for
-  regular `ψ`.
 * `TauCeti.SplitMaximalTorus.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter`: `P(ψ)`
   is a Borel subgroup for regular `ψ`.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_cocharacter`: every
@@ -113,23 +111,6 @@ variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
   (hψ : ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
     DiagonalizableGroup.pairing α ψ ≠ 0)
 include hH hψ
-
-/-- **The centralizer of a regular cocharacter is the maximal torus.** If `⟨α, ψ⟩ ≠ 0` for every
-root `α` of a reductive group over a field of characteristic zero with split maximal torus `T`,
-then `Z(ψ) = T`. -/
-theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal :
-    leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
-  have := hH.smooth
-  have := hH.geometricallyConnected.connectedSpace
-  -- The torus is smooth, as the lemma on regular cocharacters requires.
-  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective _ T.surjective).toIdeal) := by
-    rw [← T.definingIdeal_eq_kerOfSurjective]
-    exact (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
-  rw [T.definingIdeal_eq_kerOfSurjective]
-  refine BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective T.surjective
-    (fun x hx ↦ ?_) hψ
-  rw [← T.definingIdeal_eq_kerOfSurjective]
-  exact (T.mem_adjointWeightSpace_one_iff hH).mp hx
 
 /-- The dynamic parabolic subgroup of a regular cocharacter is smooth, connected and solvable. -/
 private theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter :

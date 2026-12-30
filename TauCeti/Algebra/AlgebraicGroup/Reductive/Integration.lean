@@ -9,9 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Subalgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
@@ -31,8 +31,8 @@ fails for `SL₂` and `PGL₂`, which have the same Lie algebra, and for the mul
 `θ` would have to be an integer. Both failures are visible on `T`. This file proves that `θ` is the
 differential of a homomorphism `G → G'` as soon as its restriction to `Lie(T)` is the differential
 of a homomorphism `T → G'`. Moreover, if `G'` is connected, then an isomorphism `Lie(G) ≃ Lie(G')`
-that restricts to the differential of an isomorphism of split maximal tori is the differential of an
-isomorphism `G ≅ G'`.
+that restricts to the differential of a closed immersion `T → G'`, for instance of an isomorphism of
+split maximal tori, is the differential of an isomorphism `G ≅ G'`.
 
 This reduces the construction of homomorphisms between reductive groups to linear algebra: a
 character lattice carries the information that the Lie algebra loses.
@@ -40,10 +40,12 @@ character lattice carries the information that the Lie algebra loses.
 The proof considers the graph of `θ`, a Lie subalgebra of `Lie(G × G')`. It is isomorphic to
 `Lie(G)`, so it is reductive, and its centre is contained in the Lie algebra of the graph of
 `T → G'`. Therefore it is the Lie algebra of a connected closed subgroup `M` of `G × G'`
-(`TauCeti.HopfIdeal.lieSubalgebra_lieHull_of_hasCentralRadical`). The projection `M → G` induces an
-isomorphism of Lie algebras, so it is an isogeny, and `T` lifts to `M`, so it is an isomorphism
-(`TauCeti.CommHopfAlgCat.IsIsogeny.isIso_of_comp_eq_coordinateMap`). Hence `M` is the graph of a
-homomorphism `G → G'`.
+(`TauCeti.HopfIdeal.lieSubalgebra_algebraicHullHopfIdeal_of_hasCentralRadical`). The projection
+`M → G` induces an isomorphism of Lie algebras, so it is an isogeny, and `T` lifts to `M`, so it is
+an isomorphism (`TauCeti.CommHopfAlgCat.IsIsogeny.isIso_of_comp_eq_coordinateMap`). Hence `M` is the
+graph of a homomorphism `G → G'`. This follows the proof of Theorem 1.5 of Nahlus, where the ground
+field is algebraically closed and `G` need not be reductive. There the radical of the graph is shown
+to be algebraic, and here the graph itself, through the hull.
 
 Homomorphisms of affine groups are written contravariantly, as morphisms of coordinate Hopf
 algebras.
@@ -58,6 +60,8 @@ algebras.
 
 ## References
 
+* N. Nahlus, *Homomorphisms of Lie algebras of algebraic groups and analytic groups*, Canad. Math.
+  Bull. 38 (1995), 352–359, Theorem 1.5, for the proof through the graph of `θ`.
 * A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), §§7.1–7.9.
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 23, for homomorphisms of reductive groups that
   extend a given homomorphism of maximal tori.
@@ -97,15 +101,15 @@ private theorem exists_range_derivationCompLieHom_eq_range
   have := hK.hasCentralRadical_lieAlgebra
   have : LieAlgebra.HasCentralRadical k γ.range := LieAlgebra.hasCentralRadical_of_equiv e
   have hle : (derivationCompLieHom (B := k) τ.hom).range ≤ γ.range := by
-    rw [hτ]
-    rintro _ ⟨t, rfl⟩
-    exact LieHom.mem_range_self γ _
-  refine ⟨HopfIdeal.lieHull γ.range, HopfIdeal.geometricallyConnected_quotient_lieHull _, ?_,
+    rw [hτ, ← SetLike.coe_subset_coe, LieHom.coe_range, LieHom.coe_range, LieHom.coe_comp]
+    exact Set.range_comp_subset_range _ _
+  refine ⟨Set.algebraicHullHopfIdeal γ.range,
+    Set.geometricallyConnected_quotient_algebraicHullHopfIdeal _, ?_,
     (HopfIdeal.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
       (DiagonalizableGroup.geometricallyConnected_coordinateRing k _) _ τ).mpr
-      (hle.trans (HopfIdeal.subset_lieSubalgebra_lieHull _))⟩
+      (hle.trans (Set.subset_lieSubalgebra_algebraicHullHopfIdeal _))⟩
   rw [HopfIdeal.derivationCompLieHom_mkQuotient, ← HopfIdeal.lieSubalgebra_eq_range]
-  refine HopfIdeal.lieSubalgebra_lieHull_of_hasCentralRadical hle fun z hz ↦ ?_
+  refine HopfIdeal.lieSubalgebra_algebraicHullHopfIdeal_of_hasCentralRadical hle fun z hz ↦ ?_
   -- The centre of `Lie(Spec K)` is contained in the Lie algebra of `T`.
   obtain ⟨x, rfl⟩ := e.surjective z
   have hx := T.center_le_lieSubalgebra_definingIdeal hK (e.apply_mem_center_iff.mp hz)
@@ -138,7 +142,7 @@ private theorem exists_derivationCompLieHom_eq_of_section
     exact HopfIdeal.quotientLieHom_injective I
   have hcomp {x y} (hy : derivationCompLieHom (B := k) q.hom y = γ x) :
       derivationCompLieHom (B := k) (i ≫ q).hom y = x := by
-    rw [derivationCompLieHom_hom_comp_apply, hy, hγ]
+    rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, hy, hγ]
   have hsurj (x) : ∃ y, derivationCompLieHom (B := k) q.hom y = γ x :=
     (LieHom.mem_range _ _).mp (hI.ge (LieHom.mem_range_self γ x))
   -- The closed subgroup with Lie algebra the image of `γ` maps isomorphically to `Spec K`.
@@ -156,13 +160,18 @@ private theorem exists_derivationCompLieHom_eq_of_section
     rw [Category.assoc, hτ']
     refine _root_.CommHopfAlgCat.Hom.eq_of_derivationCompLieHom_eq_of_geometricallyConnected
       (DiagonalizableGroup.geometricallyConnected_coordinateRing k _) _ _ (LieHom.ext fun t ↦ ?_)
-    rw [derivationCompLieHom_hom_comp_apply, hτ, LieHom.comp_apply, hγ]
+    rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, hτ, LieHom.comp_apply,
+      LieHom.comp_apply, hγ]
+  have hinv (y) : derivationCompLieHom (B := k) (inv (i ≫ q)).hom
+      (derivationCompLieHom (B := k) (i ≫ q).hom y) = y := by
+    have h : derivationCompLieHom (B := k) (inv (i ≫ q) ≫ i ≫ q).hom y = y := by
+      rw [IsIso.inv_hom_id, CommHopfAlgCat.hom_id_eq_bialgHom_id, derivationCompLieHom_id,
+        LieHom.id_apply]
+    rwa [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply] at h
   refine ⟨q ≫ inv (i ≫ q), LieHom.ext fun x ↦ ?_⟩
   obtain ⟨y, hy⟩ := hsurj x
-  rw [derivationCompLieHom_hom_comp_apply, ← hy]
-  conv_lhs => rw [← hcomp hy]
-  rw [← derivationCompLieHom_hom_comp_apply (inv (i ≫ q)) (i ≫ q), IsIso.inv_hom_id,
-    CommHopfAlgCat.hom_id_eq_bialgHom_id, derivationCompLieHom_id, LieHom.id_apply]
+  obtain rfl := hcomp hy
+  rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, hinv, hy]
 
 /-- **Integration of Lie algebra homomorphisms from a reductive group.** Over a field of
 characteristic zero, let `Spec K` be a reductive group with split maximal torus `T`, let `Spec H` be
@@ -199,13 +208,13 @@ theorem existsUnique_derivationCompLieHom_eq [Algebra.FiniteType k H]
       γ.comp (derivationCompLieHom (B := k) T.coordinateMap.hom) := by
     refine LieHom.ext fun t ↦ E.injective ?_
     rw [LieEquiv.coe_toLieHom, _root_.CommHopfAlgCat.tensorProductDesc_hom,
-      Derivation.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map, LieHom.comp_apply,
+      BialgHom.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map, LieHom.comp_apply,
       hE, ← LieHom.comp_apply, hφ]
   obtain ⟨g, hg⟩ := exists_derivationCompLieHom_eq_of_section hK T
     (_root_.CommHopfAlgCat.includeLeft K H) γ (fun x ↦ (hγ x).1) τ hτ
   let f := _root_.CommHopfAlgCat.includeRight K H ≫ g
   have hf : derivationCompLieHom (B := k) f.hom = θ := LieHom.ext fun x ↦ by
-    rw [derivationCompLieHom_hom_comp_apply, hg]
+    rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, hg]
     exact (hγ x).2
   refine ⟨f, ⟨hf, ?_⟩, fun f' hf' ↦
     f'.eq_of_derivationCompLieHom_eq_of_geometricallyConnected hK.geometricallyConnected f
@@ -215,34 +224,35 @@ theorem existsUnique_derivationCompLieHom_eq [Algebra.FiniteType k H]
   rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, hf, hφ]
 
 /-- **Isomorphisms of reductive groups from isomorphisms of Lie algebras.** Over a field of
-characteristic zero, let `Spec K` be a reductive group and `Spec H` a connected affine group of
-finite type, with split maximal tori `T` and `T'`. Let `θ : Lie(Spec K) ≃ Lie(Spec H)` be an
-isomorphism of Lie algebras whose restriction to `Lie(T)` is the differential of an isomorphism
-`ψ : T ≅ T'`. Then there is a unique isomorphism `Spec K ≅ Spec H` that has differential `θ` and
-extends `ψ`. -/
-theorem existsUnique_iso_derivationCompLieHom_eq [Algebra.FiniteType k H] {r' : ℕ}
+characteristic zero, let `Spec K` be a reductive group with split maximal torus `T`, let `Spec H` be
+a connected affine group of finite type, and let `θ : Lie(Spec K) ≃ Lie(Spec H)` be an isomorphism
+of Lie algebras. If the restriction of `θ` to `Lie(T)` is the differential of a closed immersion
+`T → Spec H`, for instance of an isomorphism of `T` with a split maximal torus of `Spec H`, then
+there is a unique isomorphism `Spec K ≅ Spec H` that has differential `θ` and extends the given
+homomorphism on `T`. -/
+theorem existsUnique_iso_derivationCompLieHom_eq [Algebra.FiniteType k H]
     (hK : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k K))
     (hH : geometricallyConnectedCommHopfAlgProperty k H)
-    (T : SplitMaximalTorus k K r) (T' : SplitMaximalTorus k H r')
+    (T : SplitMaximalTorus k K r)
     (θ : Derivation k K (Bialgebra.CounitAlgebra k K k) ≃ₗ⁅k⁆
       Derivation k H (Bialgebra.CounitAlgebra k H k))
-    (ψ : (DiagonalizableGroup.coordinateRing k
-        (SplitTorus.characterGroup (ULift.{u} (Fin r')))).obj ≅
-      (DiagonalizableGroup.coordinateRing k (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj)
-    (hψ : θ.toLieHom.comp (derivationCompLieHom (B := k) T.coordinateMap.hom) =
-      derivationCompLieHom (B := k) (T'.coordinateMap ≫ ψ.hom).hom) :
+    (φ : H ⟶ (DiagonalizableGroup.coordinateRing k
+      (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj)
+    (hφs : Function.Surjective φ.hom)
+    (hφ : θ.toLieHom.comp (derivationCompLieHom (B := k) T.coordinateMap.hom) =
+      derivationCompLieHom (B := k) φ.hom) :
     ∃! e : H ≅ K, derivationCompLieHom (B := k) e.hom.hom = θ.toLieHom ∧
-      e.hom ≫ T.coordinateMap = T'.coordinateMap ≫ ψ.hom := by
-  obtain ⟨f, ⟨hf, hfT⟩, huniq⟩ := T.existsUnique_derivationCompLieHom_eq hK θ.toLieHom _ hψ
+      e.hom ≫ T.coordinateMap = φ := by
+  obtain ⟨f, ⟨hf, hfT⟩, huniq⟩ := T.existsUnique_derivationCompLieHom_eq hK θ.toLieHom φ hφ
   have hbij : Function.Bijective (derivationCompLieHom (B := k) f.hom) := hf ▸ θ.bijective
   have hiso := CommHopfAlgCat.isIsogeny_of_injective_of_derivationCompLieHom_injective
     (CommHopfAlgCat.injective_of_surjective_differential hH _ hbij.surjective) hbij.injective
-  have hHr : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H) :=
-    (reductiveCommHopfAlgProperty_iff_of_isIsogeny (Q := FiniteTypeCommHopfAlgCat.of k H)
-      (G := FiniteTypeCommHopfAlgCat.of k K) f hiso hK.geometricallyConnected).mpr hK
-  have : IsIso f := hiso.isIso_of_comp_eq_coordinateMap hHr T' hK.geometricallyConnected
-    (τ := T.coordinateMap ≫ ψ.inv) (by rw [← Category.assoc, hfT, Category.assoc, ψ.hom_inv_id,
-      Category.comp_id])
+  -- The kernel is central, so it is contained in `T`, on which the isogeny is a closed immersion.
+  have hker := T.definingIdeal_le_of_isCentral hK
+    (hiso.isCentralIsogeny_of_charZero hK.geometricallyConnected).isCentral_kernelHopfIdeal
+  rw [T.definingIdeal_eq_kerOfSurjective] at hker
+  have : IsIso f :=
+    hiso.isIso_of_kerOfSurjective_le_kernelHopfIdeal T.surjective (hfT ▸ hφs) hker
   exact ⟨asIso f, ⟨hf, hfT⟩, fun e he ↦ Iso.ext (huniq e.hom he)⟩
 
 end TauCeti.SplitMaximalTorus

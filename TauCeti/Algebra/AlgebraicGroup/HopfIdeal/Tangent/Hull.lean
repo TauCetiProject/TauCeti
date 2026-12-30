@@ -14,7 +14,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 Let `G = Spec H` be an affine group over a field `k` and let `S` be a set of tangent vectors of `G`
 at the identity. Among the closed subgroups of `G` whose Lie algebra contains `S` there is a
 smallest one, because the Lie algebra of an intersection of closed subgroup schemes is the
-intersection of their Lie algebras. We call its Hopf ideal the *hull* of `S`.
+intersection of their Lie algebras. We call it the *algebraic hull* of `S`, or just its hull,
+and `Set.algebraicHullHopfIdeal` is its Hopf ideal.
 
 The hull is how information about a Lie subalgebra `𝔪` is turned into information about a group:
 if `𝔪` satisfies a condition that defines a closed subgroup of `G`, such as stabilizing a subspace
@@ -28,15 +29,17 @@ largest Hopf ideal.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.lieHull`: the Hopf ideal of the smallest closed subgroup whose Lie algebra
+* `Set.algebraicHullHopfIdeal`: the Hopf ideal of the smallest closed subgroup whose Lie algebra
   contains a set of tangent vectors.
-* `TauCeti.HopfIdeal.le_lieHull_iff`: its universal property.
-* `TauCeti.HopfIdeal.geometricallyConnected_quotient_lieHull`: the hull is geometrically connected
+* `TauCeti.HopfIdeal.le_algebraicHullHopfIdeal_iff`, `Set.mem_algebraicHullHopfIdeal_iff`: its
+  universal property, and its elements.
+* `TauCeti.HopfIdeal.gc_algebraicHullHopfIdeal`: the hull is left adjoint to the Lie algebra.
+* `Set.geometricallyConnected_quotient_algebraicHullHopfIdeal`: the hull is geometrically connected
   when `G` is of finite type.
-* `TauCeti.HopfIdeal.lieHull_lieSubalgebra`: in characteristic zero, a geometrically connected
-  closed subgroup is the hull of its Lie algebra.
-* `Submodule.stabilizerHopfIdeal_le_lieHull_iff`: a subspace of a representation is stable under the
-  hull of `S` exactly when it is stable under `S`.
+* `TauCeti.HopfIdeal.algebraicHullHopfIdeal_lieSubalgebra`: in characteristic zero, a geometrically
+  connected closed subgroup of finite type is the hull of its Lie algebra.
+* `Submodule.stabilizerHopfIdeal_le_algebraicHullHopfIdeal_iff`: a subspace of a representation is
+  stable under the hull of `S` exactly when it is stable under `S`.
 
 ## References
 
@@ -58,32 +61,71 @@ variable {B : Type w} [CommRing B] [Algebra R B]
 
 /-- The Hopf ideal of the smallest closed subgroup whose Lie algebra contains the set `S` of tangent
 vectors. -/
-noncomputable def lieHull (S : Set (Derivation R H (Bialgebra.CounitAlgebra R H B))) :
+noncomputable def _root_.Set.algebraicHullHopfIdeal
+    (S : Set (Derivation R H (Bialgebra.CounitAlgebra R H B))) :
     HopfIdeal R H :=
   sSup {I | S ⊆ I.lieSubalgebra (B := B)}
 
 variable {S S' : Set (Derivation R H (Bialgebra.CounitAlgebra R H B))} {I : HopfIdeal R H}
 
+/-- The Hopf ideal of the hull of `S` is the supremum of the Hopf ideals whose Lie algebra contains
+`S`. -/
+theorem _root_.Set.algebraicHullHopfIdeal_def
+    (S : Set (Derivation R H (Bialgebra.CounitAlgebra R H B))) :
+    S.algebraicHullHopfIdeal = sSup {I | S ⊆ I.lieSubalgebra (B := B)} :=
+  (rfl)
+
 /-- The Lie algebra of the hull of `S` contains `S`. -/
-theorem subset_lieSubalgebra_lieHull (S : Set (Derivation R H (Bialgebra.CounitAlgebra R H B))) :
-    S ⊆ (lieHull S).lieSubalgebra (B := B) :=
+theorem _root_.Set.subset_lieSubalgebra_algebraicHullHopfIdeal
+    (S : Set (Derivation R H (Bialgebra.CounitAlgebra R H B))) :
+    S ⊆ S.algebraicHullHopfIdeal.lieSubalgebra (B := B) :=
   fun _ hd ↦ mem_lieSubalgebra_sSup_iff.mpr fun _ hI ↦ hI hd
 
 /-- **The universal property of the hull**: a closed subgroup contains the hull of `S` exactly when
 its Lie algebra contains `S`. -/
-theorem le_lieHull_iff : I ≤ lieHull S ↔ S ⊆ I.lieSubalgebra (B := B) :=
-  ⟨fun h ↦ (subset_lieSubalgebra_lieHull S).trans (lieSubalgebra_antitone h), fun h ↦ le_sSup h⟩
+theorem le_algebraicHullHopfIdeal_iff :
+    I ≤ S.algebraicHullHopfIdeal ↔ S ⊆ I.lieSubalgebra (B := B) :=
+  ⟨fun h ↦ S.subset_lieSubalgebra_algebraicHullHopfIdeal.trans (lieSubalgebra_antitone h),
+    fun h ↦ le_sSup h⟩
+
+/-- A function vanishes on the hull of `S` exactly when it vanishes on some closed subgroup whose
+Lie algebra contains `S`. -/
+theorem _root_.Set.mem_algebraicHullHopfIdeal_iff {x : H} :
+    x ∈ S.algebraicHullHopfIdeal ↔ ∃ I : HopfIdeal R H, S ⊆ I.lieSubalgebra (B := B) ∧ x ∈ I :=
+  ⟨fun hx ↦ ⟨S.algebraicHullHopfIdeal, S.subset_lieSubalgebra_algebraicHullHopfIdeal, hx⟩,
+    fun ⟨_, hI, hx⟩ ↦ le_algebraicHullHopfIdeal_iff.mpr hI hx⟩
+
+/-- The hull, as a function from sets of tangent vectors to closed subgroups, is left adjoint to the
+Lie algebra. Closed subgroups are ordered by inclusion, which is the dual order on Hopf ideals. -/
+theorem gc_algebraicHullHopfIdeal :
+    GaloisConnection
+      (fun S : Set (Derivation R H (Bialgebra.CounitAlgebra R H B)) ↦
+        OrderDual.toDual S.algebraicHullHopfIdeal)
+      (fun I ↦ ((OrderDual.ofDual I).lieSubalgebra (B := B) :
+        Set (Derivation R H (Bialgebra.CounitAlgebra R H B)))) :=
+  fun _ _ ↦ le_algebraicHullHopfIdeal_iff
 
 /-- A larger set of tangent vectors has a larger hull, cut out by a smaller Hopf ideal. -/
-theorem lieHull_antitone :
-    Antitone (lieHull : Set (Derivation R H (Bialgebra.CounitAlgebra R H B)) → HopfIdeal R H) :=
-  fun _ _ h ↦ le_lieHull_iff.mpr (h.trans (subset_lieSubalgebra_lieHull _))
+theorem _root_.Set.algebraicHullHopfIdeal_antitone :
+    Antitone (Set.algebraicHullHopfIdeal :
+      Set (Derivation R H (Bialgebra.CounitAlgebra R H B)) → HopfIdeal R H) :=
+  fun _ _ h ↦ gc_algebraicHullHopfIdeal.monotone_l h
+
+/-- A set of tangent vectors and the Lie algebra of its hull have the same hull. -/
+@[simp]
+theorem _root_.Set.algebraicHullHopfIdeal_lieSubalgebra_algebraicHullHopfIdeal
+    (S : Set (Derivation R H (Bialgebra.CounitAlgebra R H B))) :
+    (S.algebraicHullHopfIdeal.lieSubalgebra (B := B) :
+      Set (Derivation R H (Bialgebra.CounitAlgebra R H B))).algebraicHullHopfIdeal =
+        S.algebraicHullHopfIdeal :=
+  gc_algebraicHullHopfIdeal.l_u_l_eq_l S
 
 /-- The hull of the empty set is the trivial subgroup. -/
 @[simp]
-theorem lieHull_empty :
-    lieHull (∅ : Set (Derivation R H (Bialgebra.CounitAlgebra R H B))) = augmentation R H :=
-  le_antisymm (le_augmentation R H _) (le_lieHull_iff.mpr (Set.empty_subset _))
+theorem _root_.Set.algebraicHullHopfIdeal_empty :
+    (∅ : Set (Derivation R H (Bialgebra.CounitAlgebra R H B))).algebraicHullHopfIdeal =
+      augmentation R H :=
+  le_antisymm (le_augmentation R H _) (le_algebraicHullHopfIdeal_iff.mpr (Set.empty_subset _))
 
 end Basic
 
@@ -93,37 +135,42 @@ variable {k : Type u} [Field k]
 
 /-- **The hull of a set of tangent vectors is geometrically connected**, in an affine group of
 finite type over a field. -/
-theorem geometricallyConnected_quotient_lieHull {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+theorem _root_.Set.geometricallyConnected_quotient_algebraicHullHopfIdeal
+    {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
     (S : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))) :
-    geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H (lieHull S)) := by
+    geometricallyConnectedCommHopfAlgProperty k
+      (CommHopfAlgCat.quotient H S.algebraicHullHopfIdeal) := by
   -- The identity component is defined for groups bundled with a proof of finite type. The quotient
   -- of such a group abbreviates the quotient of the underlying group.
-  let I : HopfIdeal k (FiniteTypeCommHopfAlgCat.of k H) := lieHull S
+  let I : HopfIdeal k (FiniteTypeCommHopfAlgCat.of k H) := S.algebraicHullHopfIdeal
   -- The identity component of the hull has the same Lie algebra, so it contains the hull.
   have hI : I.identityComponent = I := le_antisymm
-    (le_lieHull_iff.mpr (I.lieSubalgebra_identityComponent ▸ subset_lieSubalgebra_lieHull S))
+    (le_algebraicHullHopfIdeal_iff.mpr
+      (I.lieSubalgebra_identityComponent ▸ S.subset_lieSubalgebra_algebraicHullHopfIdeal))
     I.le_identityComponent
   have h := I.geometricallyConnected_identityComponent
   rwa [hI] at h
 
-/-- In characteristic zero, a geometrically connected closed subgroup is the hull of its Lie
-algebra. -/
-theorem lieHull_lieSubalgebra [CharZero k] {H : _root_.CommHopfAlgCat.{v} k} {I : HopfIdeal k H}
-    [Algebra.FiniteType k (H ⧸ I.toIdeal)]
+/-- In characteristic zero, a geometrically connected closed subgroup of finite type is the hull of
+its Lie algebra. -/
+theorem algebraicHullHopfIdeal_lieSubalgebra [CharZero k] {H : _root_.CommHopfAlgCat.{v} k}
+    {I : HopfIdeal k H} [Algebra.FiniteType k (H ⧸ I.toIdeal)]
     (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H I)) :
-    lieHull (I.lieSubalgebra (B := k) : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))) = I :=
+    (I.lieSubalgebra (B := k) :
+      Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal = I :=
   le_antisymm
-    (le_of_lieSubalgebra_le_of_geometricallyConnected hI (subset_lieSubalgebra_lieHull _))
-    (le_lieHull_iff.mpr subset_rfl)
+    (le_of_lieSubalgebra_le_of_geometricallyConnected hI
+      (Set.subset_lieSubalgebra_algebraicHullHopfIdeal _))
+    (le_algebraicHullHopfIdeal_iff.mpr subset_rfl)
 
 /-- The hull of `S` stabilizes a subspace of a representation exactly when `S` does. -/
-theorem _root_.Submodule.stabilizerHopfIdeal_le_lieHull_iff {H : Type v} [CommRing H]
+theorem _root_.Submodule.stabilizerHopfIdeal_le_algebraicHullHopfIdeal_iff {H : Type v} [CommRing H]
     [HopfAlgebra k H] {V : Type w} [AddCommGroup V] [Module k V] [Comodule k H V]
     {W : Submodule k V}
     {S : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))} :
-    W.stabilizerHopfIdeal H ≤ lieHull S ↔
+    W.stabilizerHopfIdeal H ≤ S.algebraicHullHopfIdeal ↔
       ∀ d ∈ S, ∀ w ∈ W, Comodule.differential (R := k) (H := H) (M := V) d w ∈ W := by
-  rw [le_lieHull_iff]
+  rw [le_algebraicHullHopfIdeal_iff]
   exact forall₂_congr fun d _ ↦ Submodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff W d
 
 end Field

@@ -161,9 +161,10 @@ theorem exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨g, rfl⟩ x hx
     obtain ⟨d, rfl⟩ := (LieHom.mem_range _ _).mp hx
-    rw [derivationCompLieHom_hom_comp_apply, derivationCompLieHom_mkQuotient,
-      lieSubalgebra_eq_range]
-    exact LieHom.mem_range_self _ _
+    rw [derivationCompLieHom_apply]
+    refine derivationComp_mem_lieSubalgebra_of_forall_eq_zero (fun y hy ↦ ?_) d
+    rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+      (CommHopfAlgCat.mkQuotient_eq_zero_iff H I y).mpr hy, map_zero]
   · obtain ⟨g, ⟨hg, _⟩, _⟩ :=
       CommHopfAlgCat.existsUnique_hom_of_surjective_of_derivationCompLieHom_eq hK
         (CommHopfAlgCat.mkQuotient H I).hom (CommHopfAlgCat.mkQuotient_surjective H I) f.hom

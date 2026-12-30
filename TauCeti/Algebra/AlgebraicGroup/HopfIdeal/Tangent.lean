@@ -443,12 +443,10 @@ theorem mem_lieSubalgebra_sSup_iff {s : Set (HopfIdeal R H)}
     {d : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
     d ∈ (sSup s).lieSubalgebra (B := B) ↔ ∀ I ∈ s, d ∈ I.lieSubalgebra (B := B) := by
   refine ⟨fun hd I hI ↦ lieSubalgebra_antitone (le_sSup hI) hd, fun hd ↦ ?_⟩
-  rw [mem_lieSubalgebra_iff, sSup_toIdeal]
-  intro x hx
-  induction hx using Submodule.iSup_induction' with
-  | mem I x hx => exact (mem_lieSubalgebra_iff _ d).mp (hd I I.property) x hx
-  | zero => exact map_zero d
-  | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
+  have h : (sSup s).toIdeal.restrictScalars R ≤ LinearMap.ker d.toLinearMap := by
+    rw [sSup_toIdeal, Submodule.restrictScalars_iSup]
+    exact iSup_le fun I ↦ (mem_lieSubalgebra_iff _ d).mp (hd I I.property)
+  exact (mem_lieSubalgebra_iff _ d).mpr h
 
 /-- The tangent Lie algebra cut out by a join of Hopf ideals consists of the derivations
 belonging to both tangent Lie algebras. -/

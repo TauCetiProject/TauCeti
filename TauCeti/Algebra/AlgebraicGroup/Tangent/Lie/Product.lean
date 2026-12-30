@@ -33,9 +33,9 @@ arbitrary commutative coefficient algebra; it needs no antipode, finiteness, or 
   factors.
 * `Derivation.tensorProductLieEquiv_symm_apply_tmul`: the inverse evaluated on a
   pure tensor.
-* `Derivation.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map`: the differential of
+* `BialgHom.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map`: the differential of
   a pair map is the pair of the two differentials.
-* `TauCeti.surjective_derivationCompLieHom_mulBialgHom_comp_map_iff`: surjectivity of the
+* `BialgHom.surjective_derivationCompLieHom_mulBialgHom_comp_map_iff`: surjectivity of the
   differential of the pair map is equivalent to joint surjectivity of the two differentials.
 * `Derivation.finrank_tangent_tensorProduct`: for finite-dimensional tangent spaces over a field,
   tangent dimensions add over products.
@@ -326,7 +326,7 @@ open TauCeti.Bialgebra.TensorProduct
 variable {D : Type*} [CommRing D] [Algebra R D]
 
 /-- The differential of a pair of maps to affine monoids is the pair of their differentials. -/
-theorem _root_.Derivation.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map
+theorem _root_.BialgHom.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map
     (x : Derivation R H (Bialgebra.CounitAlgebra R H D)) :
     Derivation.tensorProductLieEquiv (derivationCompLieHom (B := D)
       ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g)) x) =
@@ -337,7 +337,7 @@ theorem _root_.Derivation.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom
 
 /-- The differential of a pair of maps to affine monoids is surjective precisely when
 their two differentials are jointly surjective. -/
-theorem surjective_derivationCompLieHom_mulBialgHom_comp_map_iff :
+theorem _root_.BialgHom.surjective_derivationCompLieHom_mulBialgHom_comp_map_iff :
     Surjective (derivationCompLieHom (B := D)
       ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g))) ↔
       Surjective ((derivationCompLieHom (B := D) f).prod (derivationCompLieHom (B := D) g)) := by
@@ -347,7 +347,7 @@ theorem surjective_derivationCompLieHom_mulBialgHom_comp_map_iff :
       ⇑((derivationCompLieHom (B := D) f).prod (derivationCompLieHom (B := D) g)) := by
     funext x
     rw [Function.comp_apply, LieHom.prod_apply,
-      Derivation.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map]
+      BialgHom.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map]
   rw [← he]
   exact (EquivLike.comp_surjective _ e).symm
 
