@@ -25,6 +25,12 @@ restriction when the entries of `A` and `B` lie in `O_v = {x : v x ≤ 1}`
 (`Matrix.IsRectDiag`) is the diagonal tensor (`TauCeti.CoordTensor.diagonal`) of its diagonal, in
 the format of the matrix (`TauCeti.CoordTensor.ofMatrix_eq_diagonal`).
 
+Across the site `a`, the flattening of `ofMatrix hab M` is `M` itself, up to the reading of the
+indices (`TauCeti.CoordTensor.flattening_ofMatrix`), so its flattening rank is the rank of `M`
+(`TauCeti.CoordTensor.flatRank_ofMatrix`). Conversely, for any tensor `U` at the two sites, every
+submatrix of its flattening across `a`, as a tensor at `a` and `b`, is an integral restriction of
+`U` (`TauCeti.CoordTensor.isIntegralRestriction_ofMatrix_submatrix_flattening`).
+
 ## Main definitions
 
 * `TauCeti.CoordTensor.ofMatrix`: a matrix as a tensor at two sites.
@@ -32,11 +38,18 @@ the format of the matrix (`TauCeti.CoordTensor.ofMatrix_eq_diagonal`).
 
 ## Main results
 
+* `TauCeti.CoordTensor.map_ofMatrix`: a map applied to the coordinates is applied to the entries
+  of `M`.
 * `TauCeti.CoordTensor.restrictLE_ofMatrix_mul_mul`,
   `TauCeti.CoordTensor.isIntegralRestriction_ofMatrix_mul_mul`: `A * M * B` is a restriction of
   `M`, and an integral restriction when `A` and `B` have entries in `O_v`.
 * `TauCeti.CoordTensor.ofMatrix_eq_diagonal`: a rectangular diagonal matrix is the diagonal tensor
   of its diagonal.
+* `TauCeti.CoordTensor.flattening_ofMatrix`, `TauCeti.CoordTensor.flatRank_ofMatrix`: the
+  flattening across `a` is `M`, and the flattening rank is the rank of `M`.
+* `TauCeti.CoordTensor.isIntegralRestriction_ofMatrix_submatrix_flattening`: submatrices of the
+  flattening of a tensor at two sites are integral restrictions of it.
+* `TauCeti.CoordTensor.coeff_ofMatrix_eq_zero_iff`: the tensor is zero exactly when `M` is.
 * `TauCeti.CoordTensor.lt_dim_ofMatrix_of_rectDiag_ne_zero`: a row with a nonzero diagonal entry
   is an index at both sites.
 -/
@@ -82,6 +95,13 @@ the index at `a` and the column given by the index at `b`. -/
 theorem coeff_ofMatrix (M : Matrix (Fin m) (Fin n) K) (x : ∀ s, Fin ((ofMatrix hab M).dim s)) :
     (ofMatrix hab M).coeff x =
       M (Fin.cast (dim_ofMatrix_left hab M) (x _)) (Fin.cast (dim_ofMatrix_right hab M) (x _)) :=
+  (rfl)
+
+/-- Applying `f` to the coordinates of the tensor of `M` gives the tensor of `M.map f`. -/
+@[simp]
+theorem map_ofMatrix {L : Type*} (M : Matrix (Fin m) (Fin n) K) (f : K → L) :
+    (ofMatrix hab M).map f = ofMatrix hab (M.map f) :=
+  -- by definition, both sides have the format of `M` and the entries of `M` under `f`
   (rfl)
 
 /-- A row `i` with a nonzero diagonal entry `Matrix.rectDiag M i` is an index of `ofMatrix hab M`
@@ -135,6 +155,14 @@ theorem coeff_ofMatrix_ofMatrixIndexEquiv_symm (M : Matrix (Fin m) (Fin n) K) (i
     (j : Fin n) : (ofMatrix hab M).coeff ((ofMatrixIndexEquiv hab M).symm (i, j)) = M i j := by
   simp
 
+/-- The tensor `ofMatrix hab M` has all coordinates zero exactly when `M` is zero. -/
+@[simp]
+theorem coeff_ofMatrix_eq_zero_iff [Zero K] (M : Matrix (Fin m) (Fin n) K) :
+    (ofMatrix hab M).coeff = 0 ↔ M = 0 := by
+  refine ⟨fun h => ?_, fun h => funext fun x => by simp [coeff_ofMatrix, h]⟩
+  ext i j
+  simpa using congrFun h ((ofMatrixIndexEquiv hab M).symm (i, j))
+
 /-- The matrices at the two sites through which `A * M * B` is a restriction of `M`: `A` at `a`
 and the transpose of `B` at `b`. -/
 private def factor [CommSemiring K] {m' n' : ℕ} (A : Matrix (Fin m') (Fin m) K)
@@ -182,7 +210,60 @@ theorem ofMatrix_eq_diagonal [AddCommMonoid K] {D : Matrix (Fin m) (Fin n) K} (h
   · refine (hD hrc).trans (coeff_diagonal_eq_zero D.rectDiag fun j h => hrc ?_).symm
     simpa [hr, hc] using (h ⟨a, by simp⟩).trans (h ⟨b, by simp⟩).symm
 
+/-- The flattening of `ofMatrix hab M` across the site `a` is `M`, read through the indices at `a`
+and at `b`. -/
+theorem flattening_ofMatrix (M : Matrix (Fin m) (Fin n) K) :
+    (ofMatrix hab M).flattening {⟨a, by simp⟩} = M.submatrix
+      (fun x => Fin.cast (dim_ofMatrix_left hab M) (x ⟨_, Finset.mem_singleton_self _⟩))
+      (fun y => Fin.cast (dim_ofMatrix_right hab M)
+        (y ⟨⟨b, by simp⟩, by simp [Subtype.ext_iff, hab.symm]⟩)) := by
+  ext x y
+  simp [flattening_apply, Equiv.piEquivPiSubtypeProd_symm_apply, Subtype.ext_iff, hab.symm]
+
+/-- The flattening rank of `ofMatrix hab M` across the site `a` is the rank of `M`. -/
+@[simp]
+theorem flatRank_ofMatrix [Semiring K] (M : Matrix (Fin m) (Fin n) K) :
+    (ofMatrix hab M).flatRank {⟨a, by simp⟩} = M.rank := by
+  -- `a` is the only party of the rows and `b` the only one of the columns, so reading the indices
+  -- there is a bijection.
+  let _ : Unique {p // p ∈ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))} :=
+    ⟨⟨⟨_, Finset.mem_singleton_self _⟩⟩, fun p => Subtype.ext (Finset.mem_singleton.1 p.property)⟩
+  let _ : Unique {p // p ∉ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))} :=
+    ⟨⟨⟨⟨b, by simp⟩, by simp [Subtype.ext_iff, hab.symm]⟩⟩, fun ⟨p, hp⟩ => Subtype.ext <|
+      (Finset.eq_or_eq_of_mem_pair p).resolve_left (by simpa using hp)⟩
+  let er := (Equiv.piUnique fun p : {p // p ∈ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))} =>
+    Fin ((ofMatrix hab M).dim p)).trans (finCongr (dim_ofMatrix_left hab M))
+  let ec := (Equiv.piUnique fun p : {p // p ∉ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))} =>
+    Fin ((ofMatrix hab M).dim p)).trans (finCongr (dim_ofMatrix_right hab M))
+  rw [flatRank_def, flattening_ofMatrix]
+  -- `er` and `ec` evaluate at `default`, which is `a`, resp. `b`, by definition of the two
+  -- instances above.
+  exact M.rank_submatrix er ec
+
 variable [CommSemiring K] {m' n' : ℕ}
+
+/-- **Submatrices of the flattening are integral restrictions.** For a tensor `U` at the two sites
+`{a, b}` and an absolute value `v`, every submatrix of the flattening of `U` across the site `a`,
+as a tensor at `a` and `b`, is an integral restriction of `U`: its coordinates are coordinates of
+`U`. -/
+theorem isIntegralRestriction_ofMatrix_submatrix_flattening [Nontrivial K]
+    (v : AbsoluteValue K ℝ) (U : CoordTensor K ({a, b} : Finset X))
+    (ρ : Fin m → ∀ p : {p // p ∈ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))}, Fin (U.dim p))
+    (γ : Fin n → ∀ p : {p // p ∉ ({⟨a, by simp⟩} : Finset ({a, b} : Finset X))}, Fin (U.dim p)) :
+    (ofMatrix hab ((U.flattening {⟨a, by simp⟩}).submatrix ρ γ)).IsIntegralRestriction v U := by
+  refine isIntegralRestriction_of_coeff_eq v (fun p i => if hp : (p : X) = a then
+      ρ (Fin.cast (by simp [dim_ofMatrix, hp]) i) ⟨p, by simp [Subtype.ext_iff, hp]⟩
+    else γ (Fin.cast (by simp [dim_ofMatrix, hp]) i) ⟨p, by simp [Subtype.ext_iff, hp]⟩)
+    fun x => ?_
+  simp only [coeff_ofMatrix, submatrix_apply, flattening_apply]
+  congr 1
+  funext p
+  obtain ⟨p, hp⟩ := p
+  rcases Finset.mem_insert.1 hp with rfl | hpb
+  · simp [Equiv.piEquivPiSubtypeProd_symm_apply]
+  · rw [Finset.mem_singleton] at hpb
+    subst hpb
+    simp [Equiv.piEquivPiSubtypeProd_symm_apply, Subtype.ext_iff, hab.symm]
 
 /-- **Multiplication on both sides is a restriction.** `A * M * B`, as a tensor at the two sites
 `a ≠ b`, is a restriction of `M`, by `A` at `a` and the transpose of `B` at `b`. -/

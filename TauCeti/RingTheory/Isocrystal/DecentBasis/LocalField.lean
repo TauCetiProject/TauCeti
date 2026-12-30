@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
-import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
 import TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup
 
@@ -50,6 +48,8 @@ Newton vectors of length `n`. This holds in both characteristics.
 * `TauCeti.MaxUnramifiedCompletion.newtonVectorEquiv_mk_toMatrixGLₛₗ_eq_iff`: the class of the
   matrix of a semilinear automorphism `Φ` in a basis corresponds to `ν` exactly when `ν` is a tuple
   of Newton slopes of `Φ`.
+* `TauCeti.MaxUnramifiedCompletion.ncard_ne_bot_le_card_of_hasBlockSlopes`: a decomposition into
+  stable subspaces has at most as many nonzero summands as there are blocks.
 * `twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one`, in the namespace
   `TauCeti.MaxUnramifiedCompletion`: an invertible matrix `b` with
   `b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0` is `σ`-conjugate to `1`.
@@ -68,23 +68,6 @@ namespace TauCeti.MaxUnramifiedCompletion
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
-
-/-- **Reduction to the ring of integers of `Breve E`.** To prove a statement about `Breve E` and
-`σ`, one may use that `σ` restricts to an endomorphism of the complete discrete valuation ring
-`𝒪[Breve E]` which lifts a nontrivial power of Frobenius, and that every uniformizer of `E` is
-the image of a uniformizer of `𝒪[Breve E]` which is fixed by `σ`. -/
-private theorem of_integer_breve {P : Prop}
-    (h : ∀ {p f : ℕ} [Fact p.Prime] [CharP 𝓀[Breve E] p] {φ : 𝒪[Breve E] →+* 𝒪[Breve E]},
-      (∀ x, (frobenius E : Breve E →+* Breve E) (algebraMap 𝒪[Breve E] (Breve E) x) =
-        algebraMap 𝒪[Breve E] (Breve E) (φ x)) → f ≠ 0 →
-      (∀ x, IsLocalRing.residue 𝒪[Breve E] (φ x) = IsLocalRing.residue 𝒪[Breve E] x ^ p ^ f) →
-      (∀ {π : 𝒪[E]}, Irreducible π → ∃ ϖ, Irreducible ϖ ∧ φ ϖ = ϖ ∧
-        algebraMap 𝒪[Breve E] (Breve E) ϖ = algebraMap E (Breve E) π) → P) : P := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  refine h (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
-    fun {π} hπ ↦ ⟨_, hπ.algebraMap_integer_breve, by simp,
-      algebraMap_algebraMap_integer_breve π⟩
 
 /-- **The Newton vector of an isocrystal over `Breve E`.** Let `π` be a uniformizer of the
 nonarchimedean local field `E`. For every injective endomorphism `Φ` of a finite-dimensional
@@ -127,6 +110,20 @@ theorem existsUnique_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible π)
     obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
     rw [← hϖπ]
     exact LinearMap.existsUnique_hasBlockSlopes hσ hf hφ hϖ hφϖ hΦ
+
+/-- **Bound for the number of summands.** Let `Φ` be a semilinear endomorphism, for the arithmetic
+Frobenius, of a `Breve E`-vector space, and suppose that `Φ` is a direct sum of blocks. If the space
+is a direct sum of `Φ`-stable subspaces, then the number of nonzero summands is at most the number
+of blocks. -/
+theorem ncard_ne_bot_le_card_of_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible π) {V : Type*}
+    [AddCommGroup V] [Module (Breve E) V] {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V}
+    {S : Multiset ℚ} (hS : Φ.HasBlockSlopes (algebraMap E (Breve E) π) S) {J : Type*}
+    [DecidableEq J] {W : J → Submodule (Breve E) V} (hW : DirectSum.IsInternal W)
+    (hstable : ∀ j, ∀ v ∈ W j, Φ v ∈ W j) : {j | W j ≠ ⊥}.ncard ≤ S.card :=
+  of_integer_breve fun hσ hf hφ h ↦ by
+    obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
+    rw [← hϖπ] at hS
+    exact hS.ncard_ne_bot_le_card hσ hf hφ hϖ hφϖ hW hstable
 
 /-- Each `σ`-conjugacy class has exactly one Newton vector, and each Newton vector occurs for
 exactly one class. -/

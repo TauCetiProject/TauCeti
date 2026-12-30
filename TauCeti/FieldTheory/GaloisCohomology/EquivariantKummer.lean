@@ -125,16 +125,11 @@ section Cocycle
 
 variable {N : Subgroup (AbsoluteGaloisGroup K)} {α : (SeparableClosure K)ˣ}
 
-/-- The ratio `h α / α` is an `n`th root of unity when `h` fixes `αⁿ`. -/
-theorem smul_mul_inv_mem_rootsOfUnity_of_smul_pow_eq (hα : ∀ h ∈ N, h • α ^ n = α ^ n) (h : N) :
-    (h : AbsoluteGaloisGroup K) • α * α⁻¹ ∈ rootsOfUnity n (SeparableClosure K) := by
-  rw [mem_rootsOfUnity, mul_pow, ← smul_pow', inv_pow, hα _ h.property, mul_inv_cancel]
-
 /-- The function `h ↦ h α / α` on a subgroup `N` of `G_K` fixing `αⁿ`, with values in `μₙ`; the
 underlying function of `subgroupKummerCocycle`. -/
 private def subgroupKummerRatio (hα : ∀ h ∈ N, h • α ^ n = α ^ n) : N → KummerCoeff K n :=
   fun h => Additive.ofMul ⟨(h : AbsoluteGaloisGroup K) • α * α⁻¹,
-    smul_mul_inv_mem_rootsOfUnity_of_smul_pow_eq hα h⟩
+    smul_mul_inv_mem_rootsOfUnity_of_smul_pow_eq (hα _ h.property)⟩
 
 /-- The coefficient inclusion of `h α / α` is the coboundary ratio `h • α - α` in the units of
 `Kˢ`. -/

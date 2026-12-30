@@ -12,6 +12,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Order.Filter.Finite
 public import Mathlib.Order.WithBot
 
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Order.SuccPred.Nat
 import TauCeti.Order.SuccPred.IntermediateValue
 
@@ -57,7 +58,8 @@ numbers `k` exactly when `a = b = 0`, and otherwise it is nonzero for all large 
 (`TauCeti.eventually_add_mul_eq_zero_iff`): it vanishes for at most one `k` unless `b = 0`. In an
 Archimedean ordered semiring, truncating a finite `WithTop` element at natural casts eventually
 stabilizes (`WithTop.eventually_min_natCast_eq`). For any integer `m`, `min 0 (m - n)` tends to
-`-∞` as `n : ℕ` tends to `∞` (`TauCeti.tendsto_min_zero_sub_nat`).
+`-∞` as `n : ℕ` tends to `∞` (`TauCeti.tendsto_min_zero_sub_nat`), and every real `r` eventually
+lies in `Set.Icc (-(n : ℝ)) n` (`TauCeti.eventually_mem_Icc_neg_natCast`).
 
 An eventual right inverse of a map monotone on a final interval tends to `atTop`
 (`MonotoneOn.tendsto_atTop_of_eventually_apply_eq`).
@@ -311,6 +313,15 @@ theorem eventually_add_mul_eq_zero_iff {R : Type*} [Ring R] [NoZeroDivisors R] [
 theorem tendsto_min_zero_sub_nat (m : ℤ) :
     Tendsto (fun n : ℕ ↦ min (0 : ℤ) (m - n)) atTop atBot :=
   tendsto_atBot.2 fun N ↦ eventually_atTop.2 ⟨(m - N).toNat, fun n hn ↦ by omega⟩
+
+/-- Every element `r` of an archimedean partially ordered ring eventually lies in the symmetric
+interval `[-n, n]`. -/
+theorem eventually_mem_Icc_neg_natCast {α : Type*} [Ring α] [PartialOrder α] [IsOrderedRing α]
+    [Archimedean α] (r : α) :
+    ∀ᶠ n : ℕ in atTop, r ∈ Set.Icc (-(n : α)) n := by
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (-r),
+    tendsto_natCast_atTop_atTop.eventually_ge_atTop r] with n hn₁ hn₂
+  exact ⟨neg_le.mp hn₁, hn₂⟩
 
 end TauCeti
 

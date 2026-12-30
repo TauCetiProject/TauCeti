@@ -44,7 +44,8 @@ It also records a perturbation bound for quotients, `|x / a - y / b| ≤ 2 (e + 
 profiles `2 t / (t² + ρ²)` of two scales `t` and `r` outside the radius `r`, and the clearing
 bound `a * b ≤ 1` from `a ≤ (1 + b)⁻¹` for `0 ≤ b`, the identity `min 1 y * max 1 y⁻¹ = 1` for
 `0 < y`, and an error-budget bound: if `0 ≤ ε`, `0 < K` and `K` dominates `a + b` then
-`ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2`. It also records the absorption bound
+`ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2`, with its consequence `a x ≤ r / 2` for
+`x ≤ r / (2 (a + 1))`. It also records the absorption bound
 `C (K₀ + N) ≤ 2 C (1 + γ) (K + N)` from `K₀ + N = K + γ N + 2 β e H`, `H ≤ C (K₀ + N)` and
 `2 C β e H ≤ H / 2`, together with the bookkeeping bound
 `C (M + N P + N) ≤ C (1 + P) (M + N)` for nonnegative `C`, `M` and `P`.
@@ -136,6 +137,8 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
 * `TauCeti.nonneg_of_le_div_pow`: `0 ≤ A` from `0 ≤ a` and `a ≤ A / t ^ k` with `0 < t`.
 * `TauCeti.div_mul_add_mul_div_le_half`: `ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2` when
   `0 ≤ ε`, `0 < K` and `a + b ≤ K`.
+* `TauCeti.mul_le_half_of_le_div`: `a * x ≤ r / 2` for `0 ≤ a`, `0 ≤ r` and
+  `x ≤ r / (2 (a + 1))`.
 * `TauCeti.inv_sub_le_two_div`: `(b - a)⁻¹ ≤ 2 / b` for `0 < b` and `2 a < b`.
 * `TauCeti.div_sub_mul_le_two_mul_div_sq`: `a / ((b - a) b) ≤ 2 a / b²` for `0 ≤ a` and
   `2 a < b`.
@@ -180,6 +183,12 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
 It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
 (`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`), and that `|a| ≤ b` gives `|a / b| ≤ 1`
 (`TauCeti.abs_div_le_one_of_abs_le`).
+
+It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c b` and `c b' ≤ a'`
+(`TauCeti.div_le_add_div_add`).
+
+It records that distinct numbers `1 / (m + 1)` and `1 / (n + 1)`, for natural `m` and `n`, are at
+least `1 / ((n + 1) (n + 2))` apart (`TauCeti.one_div_mul_le_abs_one_div_sub_one_div`).
 -/
 
 public section
@@ -503,6 +512,15 @@ theorem div_mul_add_mul_div_le_half {α : Type*} [Field α] [LinearOrder α]
     _ ≤ ε / (2 * K) * K :=
         mul_le_mul_of_nonneg_left (by linarith) (by positivity)
     _ = ε / 2 := by field_simp
+
+/-- If `x ≤ r / (2 (a + 1))` then `a x ≤ r / 2`, for `a, r ≥ 0`: a choice of `x` that absorbs an
+error term `a x` into half of the budget `r`. -/
+theorem mul_le_half_of_le_div {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {a r x : α} (ha : 0 ≤ a) (hr : 0 ≤ r) (hx : x ≤ r / (2 * (a + 1))) : a * x ≤ r / 2 := by
+  have h := div_mul_add_mul_div_le_half (a := 0) (b := a) (K := a + 1) hr (by positivity)
+    (by linarith)
+  rw [mul_zero, zero_add] at h
+  exact (mul_le_mul_of_nonneg_left hx ha).trans h
 
 /-- Beyond twice `a`, where `b - a ≥ b / 2`, the inverse `(b - a)⁻¹` is at most `2 / b`. -/
 theorem inv_sub_le_two_div {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
@@ -846,6 +864,35 @@ theorem abs_div_le_one_of_abs_le {K : Type*} [Field K] [LinearOrder K] [IsStrict
   have hb : 0 ≤ b := (abs_nonneg a).trans h
   rw [abs_div, abs_of_nonneg hb]
   exact div_le_one_of_le₀ h hb
+
+/-- **An averaging inequality.** If `a ≤ c b` and `c b' ≤ a'` with `0 < b` and `0 ≤ b'`, then
+`a / b ≤ (a + a') / (b + b')`: adding to `(a, b)` a pair of ratio at least `c ≥ a / b` does not
+decrease the ratio. -/
+theorem div_le_add_div_add {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {a b a' b' c : α} (hb : 0 < b) (hb' : 0 ≤ b') (h : a ≤ c * b) (h' : c * b' ≤ a') :
+    a / b ≤ (a + a') / (b + b') := by
+  rw [div_le_div_iff₀ hb (add_pos_of_pos_of_nonneg hb hb'), mul_add, add_mul]
+  refine add_le_add_right ?_ _
+  exact (mul_le_mul_of_nonneg_right h hb').trans
+    ((mul_right_comm c b b').le.trans (mul_le_mul_of_nonneg_right h' hb.le))
+
+/-- The distance from `1 / (n + 1)` to every other number `1 / (m + 1)` with `m` a natural number is
+at least `1 / ((n + 1) (n + 2))`. -/
+theorem one_div_mul_le_abs_one_div_sub_one_div {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {m n : ℕ} (h : m ≠ n) :
+    1 / (((n : K) + 1) * ((n : K) + 2)) ≤ |1 / ((m : K) + 1) - 1 / ((n : K) + 1)| := by
+  have hm : (0 : K) < (m : K) + 1 := by positivity
+  have hn : (0 : K) < (n : K) + 1 := by positivity
+  rcases h.lt_or_gt with h | h
+  · have h1 : (m : K) + 1 ≤ n := by exact_mod_cast h
+    refine le_trans ?_ (le_abs_self _)
+    rw [div_sub_div _ _ hm.ne' hn.ne', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_nonneg (by positivity : (0 : K) ≤ ((n : K) + 1) * ((n : K) + 2))
+      (sub_nonneg.2 h1), mul_nonneg hn.le (sub_nonneg.2 h1)]
+  · have h1 : (n : K) + 1 ≤ m := by exact_mod_cast h
+    refine le_trans ?_ (neg_le_abs _)
+    rw [neg_sub, div_sub_div _ _ hn.ne' hm.ne', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_pos hm hn, mul_nonneg hn.le (sub_nonneg.2 h1)]
 
 end TauCeti
 

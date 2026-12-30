@@ -49,6 +49,10 @@ entry by entry.
 * `Matrix.trace_pow_sampleCovariance_eq_sum_prod`: the trace-word expansion of its moments, a sum
   over closed walks alternating between row and column indices.
 * `Matrix.sampleCovariance_smul`: scaling the data scales the covariance quadratically.
+* `Matrix.sampleCovariance_mul`: the sample covariance of `A X` is `A S Aᴴ`, where `S` is that
+  of `X`.
+* `Matrix.sampleCovariance_map_mul_of`: applying a real star-algebra homomorphism entrywise commutes
+  with the sample covariance of `A X`.
 * `Matrix.sampleCovariance_sub_colMean`: empirical centering subtracts the outer product of the
   empirical mean, including for an empty sample.
 
@@ -136,6 +140,16 @@ theorem sampleCovariance_map {𝕜' : Type*} [RCLike 𝕜'] (X : Matrix p n 𝕜
   congr 1
   simpa only [RCLike.algebraMap_eq_ofReal, StarAlgHom.coe_toAlgHom] using
     (f.toAlgHom.commutes (1 / (Fintype.card n : ℝ))).symm
+
+/-- A real star-algebra homomorphism commutes with the sample covariance of `A * X`, where `X` is
+given by its entries. -/
+theorem sampleCovariance_map_mul_of {𝕜' : Type*} [RCLike 𝕜'] {m : Type*} [Fintype m]
+    (A : Matrix p m 𝕜) (x : m → n → 𝕜) (f : 𝕜 →⋆ₐ[ℝ] 𝕜') :
+    sampleCovariance (A.map f * of fun i j ↦ f (x i j)) = (sampleCovariance (A * of x)).map f := by
+  have h : (of fun i j ↦ f (x i j)) = (of x).map f := by
+    ext i j
+    rw [map_apply, of_apply, of_apply]
+  rw [h, ← Matrix.map_mul, sampleCovariance_map]
 
 /-- The real trace of a sample covariance matrix is the column-normalized sum of squared entry
 norms. This holds for empty index types, with the usual zero conventions. -/
@@ -249,6 +263,14 @@ theorem sampleCovariance_smul (X : Matrix p n 𝕜) (c : 𝕜) :
   simp only [sampleCovariance_def, conjTranspose_smul, smul_mul, Matrix.mul_smul]
   rw [smul_smul (star c) c, mul_comm (star c) c,
     smul_comm (1 / (Fintype.card n : ℝ)) (c * star c)]
+
+/-- Multiplying the data on the left by `A` sandwiches the sample covariance between `A` and
+`Aᴴ`. -/
+theorem sampleCovariance_mul {m : Type*} [Fintype m] (A : Matrix p m 𝕜) (X : Matrix m n 𝕜) :
+    sampleCovariance (A * X) = A * sampleCovariance X * Aᴴ := by
+  rw [sampleCovariance_def, sampleCovariance_def, conjTranspose_mul, Matrix.mul_smul,
+    Matrix.smul_mul]
+  simp only [Matrix.mul_assoc]
 
 /-- Multiplying all data by a real scalar multiplies the sample covariance by its square.
 This includes zero scalars and empty samples. -/

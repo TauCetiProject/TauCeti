@@ -82,6 +82,8 @@ coefficient rings here may have nilpotents.
   commutes with polynomial substitution in restricted power series.
 * `PowerSeries.evalAt_rescale`: rescaling the variable rescales the point of evaluation.
 * `PowerSeries.commute_evalAt`: the values of a series at `b` commute with `b`.
+* `PowerSeries.hasSum_coeff_X_mul_smul_pow` and `PowerSeries.evalAt_X_mul_of_summable`: if the terms
+  of `f` at `b` are summable, then `(X f)(b) = b f(b)`, and the terms of `X f` at `b` are summable.
 * `PowerSeries.evalAt_add_of_summable` and `PowerSeries.evalAt_sum_of_summable`: evaluation
   commutes with binary and finite sums of series whose terms at the point are summable.
 * `PowerSeries.evalAt_smul_of_summable`: evaluation commutes with scalar multiplication when
@@ -252,6 +254,23 @@ theorem evalAt_smul_of_summable [ContinuousConstSMul R A] [T2Space A] {f : R⟦X
     (hf : Summable fun n ↦ coeff n f • b ^ n) (a : R) :
     (a • f).evalAt b = a • f.evalAt b :=
   (hasSum_evalAt_smul_of_summable hf a).tsum_eq
+
+/-- If the terms of `f` at `b` are summable, then the terms of `X f` at `b` sum to `b f(b)`. -/
+theorem hasSum_coeff_X_mul_smul_pow [ContinuousConstSMul A A] {f : R⟦X⟧} {b : A}
+    (hf : Summable fun n ↦ coeff n f • b ^ n) :
+    HasSum (fun n ↦ coeff n (X * f) • b ^ n) (b * f.evalAt b) := by
+  refine ((add_left_injective 1).hasSum_iff fun n hn ↦ ?_).mp ?_
+  · cases n with
+    | zero => simp
+    | succ n => exact absurd ⟨n, rfl⟩ hn
+  · simpa only [evalAt_def, Function.comp_def, coeff_succ_X_mul, pow_succ', mul_smul_comm,
+      smul_eq_mul] using hf.hasSum.const_smul b
+
+/-- Multiplying a series by `X` multiplies its value at `b` by `b`, if its terms at `b` are
+summable. -/
+theorem evalAt_X_mul_of_summable [ContinuousConstSMul A A] [T2Space A] {f : R⟦X⟧} {b : A}
+    (hf : Summable fun n ↦ coeff n f • b ^ n) : (X * f).evalAt b = b * f.evalAt b :=
+  (hasSum_coeff_X_mul_smul_pow hf).tsum_eq
 
 /-- Evaluation is additive on series whose terms at `b` are summable. -/
 theorem evalAt_add_of_summable [ContinuousAdd A] [T2Space A] {f g : R⟦X⟧} {b : A}

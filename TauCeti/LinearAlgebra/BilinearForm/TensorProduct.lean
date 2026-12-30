@@ -26,10 +26,16 @@ For an alternating form `ω`, the symmetric form `ω ⊗ ω` pairs `x ⊗ y - y 
 `2 ω(x, y)²` (`LinearMap.BilinForm.tmul_apply_tmul_sub_tmul_self`), so it is not alternating as
 soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(x, y) ≠ 0`.
 
+The tensor product is compatible with composing both forms, or only the second one, with linear maps
+(`LinearMap.BilinForm.tmul_compl₁₂` and `LinearMap.BilinForm.tmul_compl₁₂_right`). The first
+statement holds for bilinear maps with values in any modules (`LinearMap.BilinMap.tmul_compl₁₂`).
+
 The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
 their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). The tensor product of two
 nondegenerate forms is nondegenerate when the second module is projective
-(`LinearMap.BilinForm.Nondegenerate.tmul`).
+(`LinearMap.BilinForm.Nondegenerate.tmul`). If only the first form `B` is separating, on a
+projective module `M`, the left radical of `B ⊗ C` is `M ⊗ ker C`
+(`LinearMap.BilinForm.ker_tmul_of_separatingLeft`).
 -/
 
 public section
@@ -64,6 +70,17 @@ theorem tmul_isAlt {B : BilinMap A M₁ N₁} {C : BilinMap R M₂ N₂}
     simp only [map_add, LinearMap.add_apply, hx, hy, zero_add, add_zero]
     simpa using congr($hskew y x)
 
+/-- The tensor product of two bilinear maps, each composed with linear maps on both sides, is the
+tensor product composed with the tensor products of the maps. -/
+theorem tmul_compl₁₂ {M₁' M₂' : Type*} [AddCommMonoid M₁'] [Module R M₁'] [Module A M₁']
+    [IsScalarTower R A M₁'] [AddCommMonoid M₂'] [Module R M₂'] (B : BilinMap A M₁ N₁)
+    (C : BilinMap R M₂ N₂) (f f' : M₁' →ₗ[A] M₁) (g g' : M₂' →ₗ[R] M₂) :
+    BilinMap.tmul (B.compl₁₂ f f') (C.compl₁₂ g g') =
+      (BilinMap.tmul B C).compl₁₂ (TensorProduct.AlgebraTensorModule.map f g)
+        (TensorProduct.AlgebraTensorModule.map f' g') := by
+  ext
+  simp
+
 end BilinMap
 
 namespace BilinForm
@@ -80,6 +97,35 @@ theorem IsSymm.tmul_isAlt {B : BilinForm A M} {C : BilinForm R N}
   have h := congr(TensorProduct.AlgebraTensorModule.rid R A A $(BilinMap.tmul_isAlt hB.eq hC x))
   rw [map_zero] at h
   exact h
+
+/-- The tensor product of two forms, each composed with linear maps on both sides, is the tensor
+product form composed with the tensor products of the maps. -/
+theorem tmul_compl₁₂ {M' N' : Type*} [AddCommMonoid M'] [Module R M'] [Module A M']
+    [IsScalarTower R A M'] [AddCommMonoid N'] [Module R N'] (B : BilinForm A M)
+    (C : BilinForm R N) (f f' : M' →ₗ[A] M) (g g' : N' →ₗ[R] N) :
+    BilinForm.tmul (B.compl₁₂ f f') (C.compl₁₂ g g') =
+      (B.tmul C).compl₁₂ (TensorProduct.AlgebraTensorModule.map f g)
+        (TensorProduct.AlgebraTensorModule.map f' g') := by
+  ext
+  simp
+
+/-- Composing the second factor of a tensor product of forms with linear maps on both sides is
+composing the tensor product form with the maps they induce on the tensor products. -/
+@[simp]
+theorem tmul_compl₁₂_right {N' : Type*} [AddCommMonoid N'] [Module R N'] (B : BilinForm A M)
+    (C : BilinForm R N) (g g' : N' →ₗ[R] N) :
+    B.tmul (C.compl₁₂ g g') =
+      (B.tmul C).compl₁₂ (TensorProduct.AlgebraTensorModule.lTensor A M g)
+        (TensorProduct.AlgebraTensorModule.lTensor A M g') := by
+  ext
+  simp
+
+/-- Exchanging the arguments of a tensor product of forms exchanges them in both factors. -/
+theorem flip_tmul (B : BilinForm A M) (C : BilinForm R N) :
+    LinearMap.flip (B.tmul C) = BilinForm.tmul (LinearMap.flip B) (LinearMap.flip C) := by
+  refine TensorProduct.AlgebraTensorModule.ext fun m n =>
+    TensorProduct.AlgebraTensorModule.ext fun m' n' => ?_
+  simp only [LinearMap.flip_apply, BilinForm.tensorDistrib_tmul]
 
 section Pure
 
@@ -122,12 +168,10 @@ when the second module is projective. -/
 theorem Nondegenerate.tmul [Module.Projective R N]
     {B : BilinForm R M} {C : BilinForm R N} (hB : B.Nondegenerate) (hC : C.Nondegenerate) :
     (B.tmul C).Nondegenerate := by
-  have hflip : (B.tmul C).flip = B.flip.tmul C.flip := by
-    refine TensorProduct.ext' fun m n => TensorProduct.ext' fun m' n' => ?_
-    simp only [LinearMap.flip_apply, LinearMap.BilinForm.flip_apply, tmul_apply_tmul]
   refine ⟨?_, hB.2.tmul hC.2⟩
-  have h : (B.flip.tmul C.flip).SeparatingRight := hB.flip.2.tmul hC.flip.2
-  rw [← hflip] at h
+  have h : (BilinForm.tmul (LinearMap.flip B) (LinearMap.flip C)).SeparatingRight :=
+    hB.flip.2.tmul hC.flip.2
+  rw [← flip_tmul] at h
   exact h
 
 /-- The tensor product of perfect bilinear forms on finite projective modules is perfect. -/
@@ -145,6 +189,30 @@ instance isPerfPair_tmul [Module.Finite R M] [Module.Finite R N]
     simp [e, mul_comm]
   rw [he]
   exact LinearMap.IsPerfPair.of_bijective _ e.bijective
+
+/-- **The left radical of a tensor product of forms.** If `B` is left-separating on a projective
+module `M`, the left radical of `B ⊗ C` on `M ⊗ N` is `M ⊗ ker C`. -/
+theorem ker_tmul_of_separatingLeft [Module.Projective R M] {B : BilinForm R M}
+    (hB : B.SeparatingLeft) (C : BilinForm R N) :
+    LinearMap.ker (B.tmul C) =
+      LinearMap.range ((LinearMap.ker C).subtype.lTensor M) := by
+  have hker : (⨅ _ : Unit, LinearMap.ker C) = LinearMap.ker C := by simp
+  rw [← hker, Submodule.ext_iff]
+  intro t
+  rw [LinearMap.mem_ker, ← TensorProduct.forall_lTensor_eq_zero_iff_mem_range
+    (fun _ : Unit => C)]
+  simp only [forall_const]
+  have h (n : N) (m : M) : B.flip m ∘ₗ LinearMap.tensorComponent (LinearMap.applyₗ n) ∘ₗ
+      C.lTensor M = (B.tmul C).flip (m ⊗ₜ n) :=
+    TensorProduct.ext' fun m' n' => by simp [mul_comm]
+  constructor
+  · intro ht
+    refine TauCeti.tensor_eq_zero_of_forall_tensorComponent_eq_zero
+      (fun n : N => LinearMap.applyₗ n) (fun f hf => LinearMap.ext hf) _ fun n => hB _ fun m => ?_
+    simpa [ht] using LinearMap.congr_fun (h n m) t
+  · intro ht
+    refine TensorProduct.ext' fun m n => ?_
+    simpa [ht] using (LinearMap.congr_fun (h n m) t).symm
 
 end Pure
 

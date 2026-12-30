@@ -57,6 +57,8 @@ as before.
 * `TauCeti.zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn`: on a circle of radius `R ≠ 0`,
   `R ^ n • circleLaurentCoeff f c R n` is the `n`-th Fourier coefficient of `θ ↦ f(c + R e^{iθ})`
   on `[0, 2π]`.
+* `TauCeti.zpow_smul_circleLaurentCoeff_eq_integral`: the same quantity as the integral
+  `(2π)⁻¹ ∫ e^{-inθ} f(c + R e^{iθ}) dθ` over `[-π, π]`.
 * `TauCeti.tendsto_zpow_smul_circleLaurentCoeff`: `R ^ n • circleLaurentCoeff f c R n → 0` as
   `n → ±∞`, for every function `f` and radius `R`.
 * `TauCeti.tendsto_zpow_smul_circleLaurentCoeff_of_differentiable_on_annulus_off_countable`:
@@ -115,6 +117,28 @@ theorem zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn (f : ℂ → E) (c : ℂ)
   congr 1
   push_cast [sub_zero]
   rw [zpow_neg]
+  field_simp
+
+/-- On a circle of radius `R ≠ 0`, the Laurent coefficient of degree `n`, scaled by `R ^ n`, is the
+integral `(2π)⁻¹ ∫ e^{-inθ} f(c + R e^{iθ}) dθ` over the angles `θ ∈ [-π, π]`. -/
+theorem zpow_smul_circleLaurentCoeff_eq_integral (f : ℂ → E) (c : ℂ) {R : ℝ} (hR : R ≠ 0) (n : ℤ) :
+    R ^ n • circleLaurentCoeff f c R n =
+      (2 * π : ℂ)⁻¹ • ∫ θ in -π..π, exp (-(n * θ * I)) • f (circleMap c R θ) := by
+  have hper : Function.Periodic
+      (fun θ : ℝ ↦ exp (-(n * θ * I)) • f (circleMap c R θ)) (2 * π) := fun θ ↦ by
+    have h : -(n * (θ + 2 * π : ℝ) * I) = -(n * θ * I) - n * (2 * π * I) := by
+      push_cast; ring
+    simp only [h, exp_periodic.sub_int_mul_eq n, periodic_circleMap c R θ]
+  have hshift := hper.intervalIntegral_add_eq 0 (-π)
+  rw [zero_add, show -π + 2 * π = π by ring] at hshift
+  rw [zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn f c hR n, AddCircle.fourierCoeffOn_eq_integral,
+    ← hshift, ← Complex.coe_smul]
+  push_cast [sub_zero, one_div]
+  congr 1
+  refine intervalIntegral.integral_congr fun θ _ ↦ ?_
+  simp only [AddCircle.fourier_coe_apply]
+  congr 2
+  push_cast [sub_zero]
   field_simp
 
 /-- **Riemann--Lebesgue for Laurent coefficients**: on any circle of radius `R`, the Laurent

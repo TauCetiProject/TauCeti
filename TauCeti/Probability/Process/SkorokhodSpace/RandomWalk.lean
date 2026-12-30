@@ -154,15 +154,10 @@ theorem _root_.TauCeti.IsLevyProcessInLaw.tendstoInDistribution_stepPath_iff
         (fun n ↦ Measure.infinitePi fun _ : ℕ ↦ ρ n) P' ↔
       TendstoInDistribution (fun n (x : Fin (k n) → ℝ) ↦ ∑ i, x i) atTop (fun ω' ↦ Y ω' 1)
         (fun n ↦ Measure.pi fun _ ↦ ρ n) P' := by
-  have hY1 := hY.aemeasurable 1
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hL : IsLevyProcess (fun t ω' ↦ Y ω' t) P' := ⟨hY, ae_of_all _ fun ω' ↦ (Y ω').isCadlag⟩
-    have h1 := (h.cadlag_eval (J := {1}) (by simpa using hL.ae_continuousAt 1)).continuous_comp
-      (continuous_apply ⟨1, by simp⟩)
-    refine h1.congr_map (fun n ↦ by fun_prop) hY1 (.of_forall fun n ↦ ?_)
-      (by simp only [Function.comp_def])
-    simp only [Function.comp_def, stepPath_apply, mul_one, Nat.floor_natCast]
-    rw [(hasLaw_sum_range_infinitePi (ρ n) (k n)).map_eq, iidSumLaw_def]
+    exact tendstoInDistribution_sum_range_infinitePi_iff.1 <| by
+      simpa using h.cadlag_eval_apply (hL.ae_continuousAt 1)
   · exact (h.congr_map (W := id) (μ'' := P'.map fun ω' ↦ Y ω' 1) h.forall_aemeasurable
       aemeasurable_id (.of_forall fun _ ↦ rfl) Measure.map_id.symm).stepPath_levy hk hY rfl
 

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Unitary.Special
+public import TauCeti.Geometry.Lie.Adjoint.Conjugation
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
+import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.Geometry.Lie.Exponential.Matrix.SpecialUnitary
 import TauCeti.Geometry.Lie.Exponential.OneParameter
 import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
@@ -36,8 +38,10 @@ The same subspace is the tangent space of `SU(n)` for the closed-subgroup struct
 (`ClosedSubgroup.range_mvfderiv_subtypeVal_subtypeVal`); the statements here concern the native
 structure of `Matrix.specialUnitaryGroup n 𝕜`.
 
-Since the inclusion is an immersion, its differential at the identity identifies the Lie algebra
-of the Lie group `SU(n)` with `𝔰𝔲(n)`. Over `ℂ` this gives its dimension `n² - 1`
+Since the inclusion is an immersion, left translation by `Aᴴ` of its differential at `A`
+identifies the tangent space of `SU(n)` at `A` with `𝔰𝔲(n)` over `ℂ`
+(`Matrix.specialUnitaryGroup.tangentSpaceEquiv`). At the identity this identifies the Lie algebra
+of the Lie group `SU(n)` with `𝔰𝔲(n)`, which gives its dimension `n² - 1`
 (`Matrix.specialUnitaryGroup.finrank_groupLieAlgebra`), the dimension of the smooth manifold
 `SU(n)`.
 
@@ -51,6 +55,9 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
   (`Matrix.specialUnitaryGroup.mulExpCurve_zero`,
   `Matrix.specialUnitaryGroup.contMDiff_mulExpCurve`,
   `Matrix.specialUnitaryGroup.hasDerivAt_coe_mulExpCurve`).
+* `Matrix.specialUnitaryGroup.tangentSpaceEquiv`: over `ℂ`, the left trivialization
+  `v ↦ Aᴴ dA(v)` of the tangent space of `SU(n)` at `A`, an isomorphism onto `𝔰𝔲(n)`
+  (`Matrix.specialUnitaryGroup.coe_tangentSpaceEquiv_apply`).
 
 ## Main results
 
@@ -60,6 +67,8 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
   skew-Hermitian, equivalently with `V Aᴴ` trace-free and skew-Hermitian.
 * `Matrix.specialUnitaryGroup.finrank_groupLieAlgebra`: the Lie algebra of `SU(n)`, and so the
   model space of its smooth structure, has real dimension `n² - 1`.
+* `Matrix.specialUnitaryGroup.mfderiv_val_conjAct_smul`: read in the matrices, conjugation of
+  `A ∈ SU(n)` has derivative `Y A - A Y` at the identity, for `Y` the left trivialization.
 
 ## References
 
@@ -204,22 +213,139 @@ theorem mem_range_mfderiv_val_iff_mul_star {A : specialUnitaryGroup n 𝕜} {V :
     ClosedSubgroup.mem_matrixTangentSpace_iff_mul_star,
     ClosedSubgroup.mem_matrixLieAlgebra_specialUnitary_iff, coe_toClosedSubgroup]
 
+/-- Left translation by `Aᴴ` of the image in the matrices of a tangent vector of `SU(n)` at `A`;
+its values lie in `𝔰𝔲(n)`. -/
+private def tangentSpaceToMatrix (A : specialUnitaryGroup n ℂ) :
+    TangentSpace (model n ℂ) A →ₗ[ℝ] Matrix n n ℂ :=
+  LinearMap.mulLeft ℝ (star (A : Matrix n n ℂ)) ∘ₗ
+    (mvfderiv (model n ℂ) (Subtype.val : specialUnitaryGroup n ℂ → Matrix n n ℂ) A).toLinearMap
+
+private theorem tangentSpaceToMatrix_apply (A : specialUnitaryGroup n ℂ)
+    (v : TangentSpace (model n ℂ) A) :
+    tangentSpaceToMatrix A v =
+      star (A : Matrix n n ℂ) *
+        mvfderiv (model n ℂ) (Subtype.val : specialUnitaryGroup n ℂ → Matrix n n ℂ) A v := by
+  rw [tangentSpaceToMatrix, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+    ContinuousLinearMap.coe_coe]
+
+private theorem mul_tangentSpaceToMatrix (A : specialUnitaryGroup n ℂ)
+    (v : TangentSpace (model n ℂ) A) :
+    (A : Matrix n n ℂ) * tangentSpaceToMatrix A v =
+      mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ) Subtype.val A v := by
+  rw [tangentSpaceToMatrix_apply, ← Matrix.mul_assoc, mul_star_self, Matrix.one_mul,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+
+/-- **Left trivialization of the tangent spaces of `SU(n)`.** Left translation by `A⁻¹ = Aᴴ`
+identifies the tangent space of `SU(n)` at `A` with the Lie algebra `𝔰𝔲(n)`: a tangent vector `v`
+whose image in the matrices is `V` goes to the trace-free skew-Hermitian matrix `Aᴴ V`
+(`Matrix.specialUnitaryGroup.mul_tangentSpaceEquiv_apply`). -/
+def tangentSpaceEquiv (A : specialUnitaryGroup n ℂ) :
+    TangentSpace (model n ℂ) A ≃ₗ[ℝ] TauCeti.specialUnitaryLieAlgebra n :=
+  LinearEquiv.ofBijective
+    ((tangentSpaceToMatrix A).codRestrict (TauCeti.specialUnitaryLieAlgebra n).toSubmodule
+      fun v ↦ by
+        rw [LieSubalgebra.mem_toSubmodule, TauCeti.mem_specialUnitaryLieAlgebra_iff,
+          tangentSpaceToMatrix_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          NormedSpace.fromTangentSpace_apply]
+        exact mem_range_mfderiv_val_iff.1 ⟨v, rfl⟩)
+    ⟨fun v w h ↦ by
+      -- Left multiplication by `Aᴴ` is invertible, and the inclusion of `SU(n)` is an immersion.
+      have h' := congrArg (fun X : (TauCeti.specialUnitaryLieAlgebra n).toSubmodule ↦
+        (A : Matrix n n ℂ) * (X : Matrix n n ℂ)) h
+      simp only [LinearMap.codRestrict_apply, mul_tangentSpaceToMatrix] at h'
+      exact (isImmersion_val.isImmersionAt A).mfderiv_injective (by simp) h',
+    fun X ↦ by
+      obtain ⟨v, hv⟩ := (mem_range_mfderiv_val_iff (A := A) (V := (A : Matrix n n ℂ) * X)).2 (by
+        rw [← Matrix.mul_assoc, star_mul_self, Matrix.one_mul]
+        exact TauCeti.mem_specialUnitaryLieAlgebra_iff.1 X.property)
+      refine ⟨v, Subtype.ext ?_⟩
+      rw [LinearMap.codRestrict_apply]
+      -- Cancel the unitary `A` on the left.
+      exact (Unitary.mul_right_inj
+        (⟨A, specialUnitaryGroup_le_unitaryGroup A.property⟩ : unitaryGroup n ℂ)).1
+        ((mul_tangentSpaceToMatrix A v).trans hv)⟩
+
+/-- The image in the matrices of a tangent vector `v` of `SU(n)` at `A` is `A X`, where `X` is its
+left trivialization `Matrix.specialUnitaryGroup.tangentSpaceEquiv A v`. -/
+@[simp]
+theorem mul_tangentSpaceEquiv_apply (A : specialUnitaryGroup n ℂ)
+    (v : TangentSpace (model n ℂ) A) :
+    (A : Matrix n n ℂ) * (tangentSpaceEquiv A v : Matrix n n ℂ) =
+      mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ) Subtype.val A v :=
+  mul_tangentSpaceToMatrix A v
+
+/-- The left trivialization of a tangent vector `v` of `SU(n)` at `A` is `Aᴴ V`, where `V` is the
+image of `v` in the matrices. -/
+theorem coe_tangentSpaceEquiv_apply (A : specialUnitaryGroup n ℂ)
+    (v : TangentSpace (model n ℂ) A) :
+    (tangentSpaceEquiv A v : Matrix n n ℂ) =
+      star (A : Matrix n n ℂ) *
+        mvfderiv (model n ℂ) (Subtype.val : specialUnitaryGroup n ℂ → Matrix n n ℂ) A v := by
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    ← mul_tangentSpaceEquiv_apply, ← Matrix.mul_assoc, star_mul_self, Matrix.one_mul]
+
+/-- The tangent vector of `SU(n)` at `A` with left trivialization `X ∈ 𝔰𝔲(n)` has image `A X` in
+the matrices. -/
+@[simp]
+theorem mfderiv_val_tangentSpaceEquiv_symm_apply (A : specialUnitaryGroup n ℂ)
+    (X : TauCeti.specialUnitaryLieAlgebra n) :
+    mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ) Subtype.val A ((tangentSpaceEquiv A).symm X) =
+      (A : Matrix n n ℂ) * (X : Matrix n n ℂ) := by
+  rw [← mul_tangentSpaceEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- **The dimension of `SU(n)`.** The Lie algebra of the special unitary group `SU(n)` over `ℂ`,
 which is the model space of its smooth structure, has real dimension `n² - 1`. -/
 theorem finrank_groupLieAlgebra :
     finrank ℝ (GroupLieAlgebra (model n ℂ) (specialUnitaryGroup n ℂ)) =
-      Fintype.card n * Fintype.card n - 1 := by
-  -- The differential of the inclusion at `1` is injective, with range `𝔰𝔲(n)`.
-  have hinj := (isImmersion_val (n := n) (𝕜 := ℂ)).isImmersionAt 1 |>.mfderiv_injective (by simp)
-  have hrange : ((mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ) Subtype.val
-      (1 : specialUnitaryGroup n ℂ)).range : Submodule ℝ (Matrix n n ℂ)) =
-        (TauCeti.specialUnitaryLieAlgebra n).toSubmodule :=
-    -- Membership in the range is stated in the tangent space of the matrices, which is the
-    -- matrices themselves.
-    SetLike.ext fun V : Matrix n n ℂ ↦ (mem_range_mfderiv_val_iff (A := 1) (V := V)).trans <| by
-      simp only [OneMemClass.coe_one, star_one, Matrix.one_mul]
-      exact (TauCeti.mem_specialUnitaryLieAlgebra_iff (X := V)).symm
-  rw [← TauCeti.finrank_specialUnitaryLieAlgebra, ← LinearMap.finrank_range_of_inj hinj]
-  exact congrArg (fun S : Submodule ℝ (Matrix n n ℂ) ↦ finrank ℝ S) hrange
+      Fintype.card n * Fintype.card n - 1 :=
+  (tangentSpaceEquiv 1).finrank_eq.trans (TauCeti.finrank_specialUnitaryLieAlgebra n)
+
+/-- **The derivative of conjugation.** Read in the matrices, conjugating a fixed `A ∈ SU(n)` has
+derivative `Y A - A Y` at the identity along `ξ`, where `Y ∈ 𝔰𝔲(n)` is the left trivialization of
+`ξ`. The equation is stated in the matrices, which are the tangent space of the matrices at every
+point. -/
+theorem mfderiv_val_conjAct_smul (A : specialUnitaryGroup n ℂ)
+    (ξ : GroupLieAlgebra (model n ℂ) (ConjAct (specialUnitaryGroup n ℂ))) :
+    mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ)
+        (fun u : ConjAct (specialUnitaryGroup n ℂ) ↦
+          ((u • A : specialUnitaryGroup n ℂ) : Matrix n n ℂ)) 1 ξ =
+      (tangentSpaceEquiv 1 ξ : Matrix n n ℂ) * (A : Matrix n n ℂ) -
+        (A : Matrix n n ℂ) * (tangentSpaceEquiv 1 ξ : Matrix n n ℂ) := by
+  set Y := tangentSpaceEquiv 1 ξ
+  -- The derivative at `1` of the inclusion of `SU(n)` into the matrices, with values in the
+  -- matrices rather than in their tangent space at `1`, which is the same space.
+  let L₁ : GroupLieAlgebra (model n ℂ) (ConjAct (specialUnitaryGroup n ℂ)) →L[ℝ] Matrix n n ℂ :=
+    mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ) Subtype.val (1 : specialUnitaryGroup n ℂ)
+  -- On `ConjAct SU(n)`, whose charts are those of `SU(n)`, `ofConjAct` is the identity.
+  have hinner : HasMFDerivAt (model n ℂ) 𝓘(ℝ, Matrix n n ℂ)
+      (fun u : ConjAct (specialUnitaryGroup n ℂ) ↦
+        ((ConjAct.ofConjAct u : specialUnitaryGroup n ℂ) : Matrix n n ℂ)) 1 L₁ :=
+    (contMDiff_val.mdifferentiableAt (x := (1 : specialUnitaryGroup n ℂ)) (by simp)).hasMFDerivAt
+  have hY : L₁ ξ = (Y : Matrix n n ℂ) := by
+    have h := mul_tangentSpaceEquiv_apply 1 ξ
+    rw [OneMemClass.coe_one, Matrix.one_mul] at h
+    exact h.symm
+  have hfun : (fun u : ConjAct (specialUnitaryGroup n ℂ) ↦
+      ((u • A : specialUnitaryGroup n ℂ) : Matrix n n ℂ)) =
+      (fun M : Matrix n n ℂ ↦ M * (A : Matrix n n ℂ) * star M) ∘
+        fun u : ConjAct (specialUnitaryGroup n ℂ) ↦
+          ((ConjAct.ofConjAct u : specialUnitaryGroup n ℂ) : Matrix n n ℂ) := by
+    funext u
+    simp [ConjAct.smul_def, ← Matrix.star_eq_inv]
+  -- The product rule for `M ↦ M A Mᴴ` at `1`, whose derivative is `V ↦ A Vᴴ + V A`.
+  have hprod := ((hasFDerivAt_id (𝕜 := ℝ) (1 : Matrix n n ℂ)).mul_const'
+    (A : Matrix n n ℂ)).fun_mul' (hasFDerivAt_id (𝕜 := ℝ) (1 : Matrix n n ℂ)).star
+  simp only [id_eq] at hprod
+  have hderiv : fderiv ℝ (fun M : Matrix n n ℂ ↦ M * (A : Matrix n n ℂ) * star M) 1 (L₁ ξ) =
+      (Y : Matrix n n ℂ) * (A : Matrix n n ℂ) - (A : Matrix n n ℂ) * (Y : Matrix n n ℂ) := by
+    rw [hprod.fderiv, hY]
+    simp only [one_mul, ContinuousLinearMap.comp_id, star_one, MulOpposite.op_one, one_smul,
+      add_apply, smul_apply, ContinuousLinearEquiv.coe_coe, starL'_apply,
+      TauCeti.star_coe_specialUnitaryLieAlgebra, smul_eq_mul, mul_neg,
+      ContinuousLinearMap.id_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
+    abel
+  rw [hfun, mfderiv_comp_apply_of_eq 1 hprod.differentiableAt.mdifferentiableAt
+    hinner.mdifferentiableAt (OneMemClass.coe_one _) ξ, hinner.mfderiv, mfderiv_eq_fderiv]
+  exact hderiv
 
 end Matrix.specialUnitaryGroup

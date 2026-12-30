@@ -36,7 +36,9 @@ open CategoryTheory TensorProduct
 
 namespace CommAlgCat
 
-variable (V : Type u) {S : Type u} [CommRing V] [CommRing S] [Algebra V S]
+section BaseAlgebra
+
+variable (V : Type*) {S : Type u} [CommRing V] [CommRing S] [Algebra V S]
 
 /-- An `S`-algebra is a `V`-algebra through `S`. -/
 noncomputable local instance baseAlgebra (D : CommAlgCat.{u} S) : Algebra V D :=
@@ -45,6 +47,12 @@ noncomputable local instance baseAlgebra (D : CommAlgCat.{u} S) : Algebra V D :=
 /-- The `V`-algebra structure of an `S`-algebra through `S` is compatible with `S`. -/
 local instance baseScalarTower (D : CommAlgCat.{u} S) : IsScalarTower V S D :=
   IsScalarTower.of_algebraMap_eq' rfl
+
+end BaseAlgebra
+
+attribute [local instance] baseAlgebra baseScalarTower
+
+variable (V : Type u) {S : Type u} [CommRing V] [CommRing S] [Algebra V S]
 
 /-- Tensoring with a fixed `V`-module, `D ↦ D ⊗[V] M`, as a functor from commutative `S`-algebras
 to `S`-modules; `D` is a `V`-algebra through `S`. -/

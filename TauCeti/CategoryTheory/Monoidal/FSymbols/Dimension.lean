@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Pivotal
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace.Basic
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Biproduct
 
 /-!
@@ -28,6 +28,10 @@ model of F-symbols are the sums of these scalars over its basis vectors.
 * `TauCeti.FSymbols.IsDuality.leftDim_model_eq_sum_smul` and
   `TauCeti.FSymbols.IsDuality.rightDim_model_eq_sum_smul`: the dimensions of all objects of the
   model.
+* `TauCeti.FSymbols.IsDuality.leftDim_smul_simple` and
+  `TauCeti.FSymbols.IsDuality.rightDim_smul_simple`: twisting a pivotal structure of the model by a
+  monoidal automorphism of the identity functor with scalars `η` multiplies the left dimension of
+  `simple a` by `η_a⁻¹` and the right dimension by `η_a`.
 
 ## References
 
@@ -158,6 +162,34 @@ theorem leftDim_model_eq_sum_smul :
   intro Q X
   rw [leftDim_congr X.isoBiproduct, leftDim_biproduct, Finset.sum_smul]
   exact Finset.sum_congr rfl fun p _ ↦ h.leftDim_simple Q p.1
+
+/-- Twisting a pivotal structure of the model by a monoidal automorphism of the identity functor
+with scalars `η` multiplies the right dimension of `simple a` by `η_a`. -/
+theorem rightDim_smul_simple :
+    letI := h.rigidCategory
+    ∀ (α : Aut (LaxMonoidalFunctor.of (𝟭 (Model P.toPreFSymbols))))
+      (Q : PivotalCategory (Model P.toPreFSymbols)) (a : ι),
+      @rightDim (Model P.toPreFSymbols) _ _ _ (α • Q) (simple P.toPreFSymbols a) =
+        ((monoidalAutEquiv α).val a : R) •
+          @rightDim (Model P.toPreFSymbols) _ _ _ Q (simple P.toPreFSymbols a) := by
+  let := h.rigidCategory
+  intro α Q a
+  rw [h.rightDim_simple (α • Q), h.rightDim_simple Q, h.modelPivotalEquiv_smul, smul_smul,
+    mul_assoc, Units.val_mul]
+
+/-- Twisting a pivotal structure of the model by a monoidal automorphism of the identity functor
+with scalars `η` multiplies the left dimension of `simple a` by `η_a⁻¹`. -/
+theorem leftDim_smul_simple :
+    letI := h.rigidCategory
+    ∀ (α : Aut (LaxMonoidalFunctor.of (𝟭 (Model P.toPreFSymbols))))
+      (Q : PivotalCategory (Model P.toPreFSymbols)) (a : ι),
+      @leftDim (Model P.toPreFSymbols) _ _ _ (α • Q) (simple P.toPreFSymbols a) =
+        (↑((monoidalAutEquiv α).val a)⁻¹ : R) •
+          @leftDim (Model P.toPreFSymbols) _ _ _ Q (simple P.toPreFSymbols a) := by
+  let := h.rigidCategory
+  intro α Q a
+  rw [h.leftDim_simple (α • Q), h.leftDim_simple Q, h.modelPivotalEquiv_smul, smul_smul,
+    mul_assoc, mul_inv, Units.val_mul]
 
 end Model
 

@@ -43,7 +43,7 @@ splittings are indexed by a finite type.
 
 The shift comparison and its component lemmas are adapted from
 `TauCeti.GradedModuleCat.extendScalarsShiftIso` and its surrounding shift API in
-`TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars`.
+`TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars.Basic`.
 
 ## Main definitions
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Sum
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Place
 -- Proof-only: `F` is the exact constant field of `F(W)`.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 
 /-!
 # Bloch's function with divisor `(C² - 1)(O) - ∑_{0 ≠ a ∈ E[C]} (a)`

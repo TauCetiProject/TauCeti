@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Sylow
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # Sylow subgroups and conjugacy of prime-power order elements
@@ -25,6 +26,8 @@ divide the order, all elements of order `2` are conjugate and so form a single c
 
 * `Sylow.exists_isConj_of_orderOf_dvd_pow`: an element of prime-power order has a conjugate
   in any chosen Sylow subgroup.
+* `Sylow.not_dvd_relIndex_of_le_normalizer`: a Sylow `p`-subgroup `P` meets every subgroup `N` that
+  it normalizes, for instance every normal subgroup, in a Sylow `p`-subgroup of `N`.
 * `Sylow.card_eq_of_dvd_of_not_sq_dvd`: a Sylow `p`-subgroup has order `p` when `p` divides the
   order of the group but `p ^ 2` does not.
 * `Sylow.mul_card_sylow_dvd_card`: if `p` divides the order of the group, then so does `p` times
@@ -62,6 +65,15 @@ theorem exists_isConj_of_orderOf_dvd_pow [Finite (Sylow p G)]
     rw [← hc, Sylow.coe_subgroup_smul, ← MulAut.conj_apply]
     exact Subgroup.smul_mem_pointwise_smul _ _ _ (hQ (Subgroup.mem_zpowers g))
   exact ⟨⟨c * g * c⁻¹, hmem⟩, (isConj_iff.mpr ⟨c, rfl⟩).symm⟩
+
+/-- If a Sylow `p`-subgroup `P` normalizes `N`, then `p` does not divide `[N : P ⊓ N]`, so `P ⊓ N`
+is a Sylow `p`-subgroup of `N`. For normal `N` the hypothesis is
+`Subgroup.le_normalizer_of_normal`. -/
+theorem not_dvd_relIndex_of_le_normalizer (P : Sylow p G) [P.FiniteIndex] {N : Subgroup G}
+    (hN : (P : Subgroup G) ≤ Subgroup.normalizer N) : ¬ p ∣ (P : Subgroup G).relIndex N := by
+  -- `[N : P ⊓ N] = [P ⊔ N : P]` divides `[G : P]`.
+  rw [← Subgroup.relIndex_sup_of_le_normalizer hN]
+  exact fun h ↦ P.not_dvd_index (h.trans (Subgroup.relIndex_dvd_index_of_le le_sup_left))
 
 /-- A Sylow `p`-subgroup has order `p` when `p` divides the order of the group exactly once. -/
 theorem card_eq_of_dvd_of_not_sq_dvd (P : Sylow p G) (hdvd : p ∣ Nat.card G)

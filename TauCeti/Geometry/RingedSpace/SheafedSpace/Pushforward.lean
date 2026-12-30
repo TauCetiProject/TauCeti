@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.Geometry.RingedSpace.SheafedSpace
+public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
+
+import TauCeti.CategoryTheory.Thin
+
+/-!
+# The direct image of the structure sheaf of a sheafed space
+
+For a morphism `q : X ⟶ Z` of sheafed spaces, the sections of the direct image `q_* 𝒪_X` over an
+open `U` of `Z` are the functions on `q⁻¹ U`. This file packages it as a sheaf on `Z` together with
+the maps that come with it:
+
+* the pullback of functions `𝒪_Z ⟶ q_* 𝒪_X`;
+* the endomorphism of `q_* 𝒪_X` given by an endomorphism `φ` of `X` over `Z`, which preserves
+  `q⁻¹ U`, and which fixes the functions pulled back from `Z`;
+* for ringed spaces, the restriction of functions from `q⁻¹ U` to an open `V ⊆ q⁻¹ U`.
+
+## Main definitions
+
+* `AlgebraicGeometry.SheafedSpace.pushforwardSheaf`: the sheaf `q_* 𝒪_X`.
+* `AlgebraicGeometry.SheafedSpace.sheafMap`: the morphism `𝒪_Z ⟶ q_* 𝒪_X`.
+* `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd`: the endomorphism of `q_* 𝒪_X` given by `φ`.
+* `AlgebraicGeometry.SheafedSpace.pushforwardSheafRestrict`: the restriction of functions from
+  `q⁻¹ U` to an open `V ⊆ q⁻¹ U`.
+
+## Main results
+
+* `AlgebraicGeometry.SheafedSpace.sheafMap_comp_pushforwardSheafEnd`: functions pulled back
+  from `Z` are invariant under `φ`; for ringed spaces,
+  `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd_hom_app_sheafMap` says so on sections.
+-/
+
+public section
+
+open CategoryTheory Opposite TopologicalSpace
+
+namespace AlgebraicGeometry.SheafedSpace
+
+universe w v u
+
+noncomputable section
+
+section General
+
+variable {C : Type u} [Category.{v} C] {X Z : SheafedSpace.{u, v, w} C} {φ : X ⟶ X} (q : X ⟶ Z)
+
+/-- The direct image `q_* 𝒪_X` of the structure sheaf, a sheaf on `Z`. -/
+-- Exposed, so that its sections over `U` are by definition those of `𝒪_X` over `q⁻¹ U`. It is not
+-- an abbreviation, as `simp` would then rewrite the types of its sections in the lemmas below.
+@[expose]
+def pushforwardSheaf : TopCat.Sheaf C (Z : TopCat) :=
+  (TopCat.Sheaf.pushforward _ q.hom.base).obj X.sheaf
+
+/-- The restriction maps of `q_* 𝒪_X` are those of `𝒪_X` between the preimages under `q`. -/
+theorem pushforwardSheaf_obj_map {U V : (Opens Z)ᵒᵖ} (i : U ⟶ V) :
+    (pushforwardSheaf q).obj.map i = X.presheaf.map ((Opens.map q.hom.base).map i.unop).op :=
+  (rfl)
+
+/-- The morphism `𝒪_Z ⟶ q_* 𝒪_X` given by the pullback of functions along `q : X ⟶ Z`. For schemes
+this is `AlgebraicGeometry.Scheme.Hom.sheafMap`. -/
+def sheafMap : Z.sheaf ⟶ pushforwardSheaf q :=
+  ⟨q.hom.c⟩
+
+/-- On sections, `sheafMap` is the pullback of functions. -/
+theorem sheafMap_hom_app (U : (Opens Z)ᵒᵖ) :
+    (sheafMap q).hom.app U = q.hom.c.app U :=
+  (rfl)
+
+variable {q} (w : 𝟙 X.toPresheafedSpace ≫ q.hom = φ.hom ≫ q.hom)
+
+/-- The endomorphism of `q_* 𝒪_X` given by an endomorphism `φ` of `X` over `Z`: on the sections over
+`U` it is the pullback of functions along `φ`, which preserves `q⁻¹ U`. -/
+def pushforwardSheafEnd : pushforwardSheaf q ⟶ pushforwardSheaf q :=
+  ⟨{  app U := φ.hom.appLE _ _ (PresheafedSpace.map_base_obj_le_of_comp_eq w U.unop)
+      naturality _ _ _ :=
+        (PresheafedSpace.Hom.map_appLE ..).trans (PresheafedSpace.Hom.appLE_map ..).symm }⟩
+
+/-- On sections, `pushforwardSheafEnd` is the pullback of functions along `φ`. -/
+theorem pushforwardSheafEnd_hom_app (U : (Opens Z)ᵒᵖ) :
+    (pushforwardSheafEnd w).hom.app U =
+      φ.hom.appLE _ _ (PresheafedSpace.map_base_obj_le_of_comp_eq w U.unop) :=
+  (rfl)
+
+/-- The functions pulled back from `Z` are `φ`-invariant. -/
+@[reassoc (attr := simp)]
+theorem sheafMap_comp_pushforwardSheafEnd :
+    sheafMap q ≫ pushforwardSheafEnd w = sheafMap q := by
+  ext U : 3
+  exact PresheafedSpace.c_app_comp_appLE_of_comp_eq w U.unop
+
+end General
+
+section Ring
+
+variable {X Z : SheafedSpace.{v + 1, v, w} CommRingCat.{v}} (q : X ⟶ Z)
+
+/-- The restriction of functions from `q⁻¹ U` to an open `V ⊆ q⁻¹ U`, as a ring homomorphism on the
+sections of `q_* 𝒪_X` over `U`. -/
+def pushforwardSheafRestrict {U : Opens Z} {V : Opens X}
+    (hVU : V ≤ (Opens.map q.hom.base).obj U) :
+    (pushforwardSheaf q).obj.obj (op U) →+* X.presheaf.obj (op V) :=
+  (X.presheaf.map (homOfLE hVU).op).hom
+
+theorem pushforwardSheafRestrict_apply {U : Opens Z} {V : Opens X}
+    (hVU : V ≤ (Opens.map q.hom.base).obj U) (s : (pushforwardSheaf q).obj.obj (op U)) :
+    pushforwardSheafRestrict q hVU s = X.presheaf.map (homOfLE hVU).op s :=
+  (rfl)
+
+variable {q}
+
+/-- The functions pulled back from `Z` are `φ`-invariant. This is
+`sheafMap_comp_pushforwardSheafEnd` on sections. -/
+@[simp]
+theorem pushforwardSheafEnd_hom_app_sheafMap {φ : X ⟶ X}
+    (w : 𝟙 X.toPresheafedSpace ≫ q.hom = φ.hom ≫ q.hom) {U : (Opens Z)ᵒᵖ} (r : Z.sheaf.obj.obj U) :
+    (pushforwardSheafEnd w).hom.app U ((sheafMap q).hom.app U r) = (sheafMap q).hom.app U r := by
+  rw [← ConcreteCategory.comp_apply, sheafMap_hom_app, pushforwardSheafEnd_hom_app]
+  exact ConcreteCategory.congr_hom (PresheafedSpace.c_app_comp_appLE_of_comp_eq w U.unop) r
+
+/-- The restriction to `V` of a function pulled back from `U` is its pullback to `V`. -/
+@[simp]
+theorem pushforwardSheafRestrict_sheafMap {U : Opens Z} {V : Opens X}
+    (hVU : V ≤ (Opens.map q.hom.base).obj U) (r : Z.sheaf.obj.obj (op U)) :
+    pushforwardSheafRestrict q hVU ((sheafMap q).hom.app (op U) r) =
+      q.hom.appLE U V hVU r := by
+  rw [PresheafedSpace.Hom.appLE_def]
+  -- the composite is evaluated on sections one morphism at a time, by definition
+  rfl
+
+/-- Restricting a function on `q⁻¹ U` to `V` and then to `V' ⊆ V` is restricting it to `q⁻¹ U'` and
+then to `V'`, for `U' ⊆ U` with `V' ⊆ q⁻¹ U'`. -/
+theorem map_pushforwardSheafRestrict {U U' : Opens Z} {V V' : Opens X}
+    (hVU : V ≤ (Opens.map q.hom.base).obj U) (hVU' : V' ≤ (Opens.map q.hom.base).obj U')
+    (i : U' ⟶ U) (j : V' ⟶ V) (s : (pushforwardSheaf q).obj.obj (op U)) :
+    X.presheaf.map j.op (pushforwardSheafRestrict q hVU s) =
+      pushforwardSheafRestrict q hVU' ((pushforwardSheaf q).obj.map i.op s) := by
+  rw [pushforwardSheafRestrict_apply, pushforwardSheafRestrict_apply, pushforwardSheaf_obj_map]
+  exact _root_.CategoryTheory.Functor.map_map_apply_eq_map_map_apply X.presheaf (homOfLE hVU).op
+    j.op ((Opens.map q.hom.base).map i).op (homOfLE hVU').op s
+
+end Ring
+
+end
+
+end AlgebraicGeometry.SheafedSpace

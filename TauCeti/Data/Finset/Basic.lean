@@ -76,7 +76,8 @@ import TauCeti.Data.Set.PowersetCard
   key injective on `s`, enumerate the numbers below `#s` without repetition.
 * `Finset.Nonempty.exists_forall_lt_insert_eq` writes a nonempty finset of a linear order as its
   minimum inserted into a finset above it, and `Finset.min'_insert_of_forall_le` recovers that
-  minimum.
+  minimum. `Finset.filter_exists_lt_insert_of_forall_lt` recovers the finset above it, as the
+  elements that exceed some element.
 * `Finset.filter_lt_eq_erase_of_forall_le` identifies the elements above a lower bound with the
   erasure of the lower bound.
 * `Finset.exists_adjacent_eq_of_not_card_image_and_image_subset_Ioo` finds two consecutive points
@@ -880,6 +881,21 @@ theorem Nonempty.exists_forall_lt_insert_eq {α : Type*} [LinearOrder α] {s : F
     (hs : s.Nonempty) : ∃ a t, (∀ x ∈ t, a < x) ∧ insert a t = s :=
   ⟨s.min' hs, s.erase (s.min' hs), fun _ ht ↦ min'_lt_of_mem_erase_min' _ _ ht,
     insert_erase (min'_mem s hs)⟩
+
+/-- If `a` lies below every element of `s`, then the elements of `insert a s` that exceed some
+element of `insert a s` are those of `s`. -/
+theorem filter_exists_lt_insert_of_forall_lt {α : Type*} [Preorder α] [DecidableEq α] {a : α}
+    {s : Finset α} [DecidablePred fun x ↦ ∃ y ∈ insert a s, y < x] (h : ∀ x ∈ s, a < x) :
+    {x ∈ insert a s | ∃ y ∈ insert a s, y < x} = s := by
+  ext x
+  simp only [mem_filter, mem_insert]
+  constructor
+  · rintro ⟨rfl | hx, y, rfl | hy, hyx⟩
+    · exact absurd hyx (lt_irrefl _)
+    · exact absurd hyx (h y hy).not_gt
+    · exact hx
+    · exact hx
+  · exact fun hx ↦ ⟨Or.inr hx, a, Or.inl rfl, h x hx⟩
 
 /-- If a monotone map `f` is not injective on a finset `T` inside `Ioo a b`, or does not map `T`
 strictly between `f a` and `f b`, then it identifies two consecutive points `u < v` of

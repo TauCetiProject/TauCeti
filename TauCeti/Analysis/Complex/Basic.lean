@@ -97,7 +97,9 @@ by itself; at `z = r`, Lean's totalized inverse gives value one.
 
 Two integers whose images in `ℂ` are at distance less than `1` are equal
 (`TauCeti.eq_of_dist_intCast_lt_one`), so the unit ball around an integer `n` contains no other
-integer (`TauCeti.ne_intCast_of_mem_ball`). On any compact subset of `ℂ` avoiding the nonpositive
+integer (`TauCeti.ne_intCast_of_mem_ball`). If `‖z - n‖ ≤ 1/2`, then `n` is a nearest integer
+to `z` (`TauCeti.norm_sub_intCast_le_of_norm_sub_le_half`).
+On any compact subset of `ℂ` avoiding the nonpositive
 integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a positive uniform lower bound
 (`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
 numbers embedded in `ℂ` form a closed set (`Complex.isClosed_range_natCast`), and negating
@@ -138,7 +140,9 @@ same absolute value compare in norm as their imaginary parts compare in absolute
 point `z` of the closed upper half-plane does not decrease the norm
 (`Complex.norm_le_norm_add_ofReal_mul_I`), and every point `z + s * I` of the vertical line
 through such a `z` has norm at least `(‖z‖ + s) / 2`
-(`Complex.norm_add_div_two_le_norm_add_ofReal_mul_I`).
+(`Complex.norm_add_div_two_le_norm_add_ofReal_mul_I`). For any `z` and a vertical shift leading away
+from the real axis, `0 ≤ s * z.im`, one has `s ^ 2 + ‖z‖ ^ 2 ≤ ‖z + s * I‖ ^ 2`
+(`Complex.sq_add_sq_norm_le_sq_norm_add_ofReal_mul_I`).
 
 The difference of the real parts of two points is at most their distance
 (`Complex.re_sub_re_le_dist`), their squared distance is the sum of the squares of the differences
@@ -165,8 +169,9 @@ half-plane and in the slit plane (`Complex.re_ofReal_add_mul_pos`,
 
 At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 (`Complex.one_le_norm_sub_one`), so `s ≠ 1` (`Complex.ne_one_of_one_le_abs_im`) and
-`‖(s - 1)⁻¹‖ ≤ 1` (`Complex.norm_inv_sub_one_le_one`). For real `1 ≤ r`,
-`‖(r : ℂ) - 1‖ = r - 1` (`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
+`‖(s - 1)⁻¹‖ ≤ 1` (`Complex.norm_inv_sub_one_le_one`). For real `x`,
+`‖(x : ℂ) - 1‖ = |x - 1|` (`Complex.norm_ofReal_sub_one_eq_abs`), which is `x - 1` for `1 ≤ x`
+(`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
 in the closed unit disc about `1` (`Complex.norm_one_sub_ofReal_le_one`), so every point is at most
 `1` farther from `c` than from `1` (`Complex.norm_sub_ofReal_le_norm_sub_one_add_one`).
 For real `η > 0`, the point `1 - η μ` lies in the open unit disc exactly when
@@ -508,6 +513,17 @@ theorem ne_intCast_of_mem_ball {z : ℂ} {n : ℤ} (hz : z ∈ Metric.ball (n : 
   rintro rfl
   exact hne (congrArg _ (eq_of_dist_intCast_lt_one hz))
 
+/-- An integer within distance `1/2` of `z` is a nearest integer to `z`. -/
+theorem norm_sub_intCast_le_of_norm_sub_le_half {z : ℂ} {n : ℤ}
+    (h : ‖z - n‖ ≤ 1 / 2) (m : ℤ) : ‖z - n‖ ≤ ‖z - m‖ := by
+  rcases eq_or_ne m n with rfl | hm
+  · exact le_rfl
+  have h₁ : 1 ≤ dist (n : ℂ) (m : ℂ) :=
+    le_of_not_gt fun hlt => hm (eq_of_dist_intCast_lt_one hlt).symm
+  have ht := dist_triangle (n : ℂ) z (m : ℂ)
+  rw [dist_comm (n : ℂ) z, dist_eq_norm z, dist_eq_norm z (m : ℂ)] at ht
+  linarith
+
 open Complex in
 /-- `2 i Im (conj ω₁ ω₂) = ω₂ conj ω₁ - ω₁ conj ω₂`. -/
 theorem two_mul_I_mul_im_conj_mul {ω₁ ω₂ : ℂ} :
@@ -578,6 +594,22 @@ theorem eq_one_of_re_sum_eq_card_of_norm_le_one (s : Multiset ℂ)
 end Multiset
 
 namespace Complex
+
+/-- Membership in both open disks of radius `r` with conjugate centres `a ± b i` is
+determined by the larger vertical distance `|Im z| + |b|`. -/
+theorem norm_sub_add_mul_I_lt_and_norm_sub_sub_mul_I_lt_iff {z : ℂ} {a b r : ℝ} (hr : 0 ≤ r) :
+    (‖z - (a + b * I)‖ < r ∧ ‖z - (a - b * I)‖ < r) ↔
+      (z.re - a) ^ 2 + (|z.im| + |b|) ^ 2 < r ^ 2 := by
+  simp only [← sq_lt_sq₀ (norm_nonneg _) hr, Complex.sq_norm, normSq_apply, sub_re, add_re,
+    sub_im, add_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im, mul_zero,
+    mul_one, add_zero, sub_zero, zero_add, zero_sub, sub_neg_eq_add, ← sq]
+  rw [add_sq |z.im|, sq_abs, sq_abs, mul_assoc, ← abs_mul]
+  rcases abs_cases (z.im * b) with ⟨h, hs⟩ | ⟨h, hs⟩ <;> rw [h] <;>
+    constructor <;> intro H
+  · linarith [H.2]
+  · constructor <;> linarith
+  · linarith [H.1]
+  · constructor <;> linarith
 
 /-- Real arguments approaching `a` from above approach its complex image through a punctured
 neighborhood. -/
@@ -1000,6 +1032,15 @@ theorem norm_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) {s : ℝ} (hs 
   exact (norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq z (by simp)).2
     (abs_le_abs (by linarith) (by linarith))
 
+/-- For a vertical shift `s * I` leading away from the real axis, `0 ≤ s * z.im`, the squared
+distance of `z + s * I` from the origin is at least `s ^ 2 + ‖z‖ ^ 2`. -/
+theorem sq_add_sq_norm_le_sq_norm_add_ofReal_mul_I (z : ℂ) {s : ℝ} (hs : 0 ≤ s * z.im) :
+    s ^ 2 + ‖z‖ ^ 2 ≤ ‖z + (s : ℂ) * I‖ ^ 2 := by
+  have hre : (z + (s : ℂ) * I).re = z.re := by simp
+  have him : (z + (s : ℂ) * I).im = z.im + s := by simp
+  rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply, hre, him]
+  linarith
+
 /-- For `z` in the closed upper half-plane and every real `s`, the point `z + s * I` of the
 vertical line through `z` is at distance at least `(‖z‖ + s) / 2` from the origin. -/
 theorem norm_add_div_two_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) (s : ℝ) :
@@ -1041,9 +1082,13 @@ theorem norm_inv_sub_one_le_one {s : ℂ} (ht : 1 ≤ |s.im|) : ‖(s - 1)⁻¹�
   rw [norm_inv]
   exact inv_le_one_of_one_le₀ (one_le_norm_sub_one ht)
 
+/-- The distance from a real number to `1`, computed in `ℂ`, is `|x - 1|`. -/
+theorem norm_ofReal_sub_one_eq_abs (x : ℝ) : ‖(x : ℂ) - 1‖ = |x - 1| := by
+  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs]
+
 /-- For real `1 ≤ r`, the norm of `(r : ℂ) - 1` is `r - 1`. -/
 theorem norm_ofReal_sub_one {r : ℝ} (h : 1 ≤ r) : ‖(r : ℂ) - 1‖ = r - 1 := by
-  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonneg (sub_nonneg.mpr h)]
+  rw [norm_ofReal_sub_one_eq_abs, abs_of_nonneg (sub_nonneg.2 h)]
 
 /-- For `0 ≤ c ≤ 2`, the real point `c` lies in the closed unit disc about `1`. -/
 theorem norm_one_sub_ofReal_le_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2) : ‖(1 : ℂ) - c‖ ≤ 1 := by

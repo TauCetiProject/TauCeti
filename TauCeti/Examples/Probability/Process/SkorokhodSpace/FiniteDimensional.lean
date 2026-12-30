@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Measure.DiracProba
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.SkorokhodSpace.FiniteDimensional
 public import TauCeti.Probability.Process.SkorokhodSpace.FixedJumps
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
@@ -46,6 +47,18 @@ def unitStep (a : ℝ≥0) : Cadlag ℝ := ⟨_, isCadlag_ite_le a 1 0⟩
 /-- The values of `1_{[a, ∞)}`. -/
 theorem unitStep_apply (a t : ℝ≥0) : unitStep a t = if a ≤ t then 1 else 0 := by rfl
 
+/-- The path `1_{[a, ∞)}` is nondecreasing. -/
+theorem monotone_unitStep (a : ℝ≥0) : Monotone (unitStep a) := fun x y hxy ↦ by
+  simp only [unitStep_apply]
+  split_ifs with hx hy
+  exacts [le_rfl, absurd (hx.trans hxy) hy, zero_le_one, le_rfl]
+
+/-- The path `1_{[a, ∞)}` has bounded variation. -/
+theorem boundedVariationOn_unitStep (a : ℝ≥0) (S : Set ℝ≥0) : BoundedVariationOn (unitStep a) S :=
+  ((monotone_unitStep a).monotoneOn S).boundedVariationOn (C := 1) fun x _ ↦ by
+    rw [unitStep_apply]
+    split_ifs <;> simp
+
 /-- The path `1_{[a, ∞)}` is continuous away from `a`. -/
 theorem continuousAt_unitStep {a t : ℝ≥0} (h : t ≠ a) : ContinuousAt (unitStep a) t := by
   rcases h.lt_or_gt with h | h
@@ -67,6 +80,13 @@ theorem jumpSize_unitStep {a : ℝ≥0} (ha : 0 < a) (t : ℝ≥0) :
   split_ifs with h
   · rw [h, jumpSize_unitStep_self ha]
   · exact (jumpSize_eq_zero_iff _ _).2 (continuousAt_unitStep h)
+
+/-- For `a > 0`, the path `1_{[a, ∞)}` increases by `1` at its jump at `a`, and it has no other
+jump. -/
+theorem unitStep_sub_leftLim {a : ℝ≥0} (ha : 0 < a) (t : ℝ≥0) :
+    unitStep a t - leftLim (unitStep a) t = if t = a then 1 else 0 := by
+  rw [← jumpSize_unitStep ha t, jumpSize_eq_dist, dist_comm, Real.dist_eq,
+    abs_of_nonneg (sub_nonneg.2 ((monotone_unitStep a).leftLim_le le_rfl))]
 
 /-- For `a > 0`, the path `1_{[a, ∞)}` is discontinuous at `a`. -/
 theorem not_continuousAt_unitStep {a : ℝ≥0} (ha : 0 < a) : ¬ContinuousAt (unitStep a) a :=

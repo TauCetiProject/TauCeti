@@ -53,6 +53,8 @@ arbitrary, and the condition is on `d` alone.
 * `TauCeti.Bialgebra.expValuePoint_adDerivation`: equivariance for the adjoint action.
 * `TauCeti.Bialgebra.expValuePoint_inj`: the exponential is injective.
 * `TauCeti.HopfAlgebra.exists_expValuePoint_eq`: locally unipotent points are exponentials.
+* `TauCeti.Bialgebra.expValuePoint_smul_apply`: the coordinates of `exp (a • d)` are polynomials in
+  the scalar `a`.
 * `TauCeti.Bialgebra.pow_expValuePoint_apply`: the coordinates of `(exp d) ^ m` are polynomials
   in `m`.
 * `TauCeti.Bialgebra.forall_pow_expValuePoint_apply_eq_iff`: the functions which are constant on
@@ -188,16 +190,29 @@ theorem factorial_smul_coeff_expPointPolynomial_one_tmul (n : ℕ) (h : H) :
     -- Keep the comparison maps, so that `algEquivSelf` cancels its inverse.
     simp [-CounitAlgebra.algEquivSelf_apply, -CounitAlgebra.algEquivSelf_symm_apply]
 
+/-- **The exponential on a line is polynomial**: the value of `exp (a • d)` at `h` is a polynomial
+in `a`. -/
+theorem expValuePoint_smul_apply (a : A) (h : H) :
+    (expValuePoint (a • d) (by
+        rw [_root_.map_smul]
+        exact exists_iterate_leftInvariantDerivation_smul_eq_zero hd a)).ofConv h =
+      (expPointPolynomial (tangentBaseChangeLieEquiv d) hd (1 ⊗ₜ[R] h)).eval a := by
+  rw [← Polynomial.coe_aeval_eq_eval, ← expPointAt_apply, expPointAt_eq_toConv_expPoint]
+  refine (expValuePoint_apply _ h).trans ?_
+  have hsmul : tangentBaseChangeLieEquiv (R := R) (K := A) (H := H) (a • d) =
+      a • tangentBaseChangeLieEquiv d := _root_.map_smul _ a d
+  simp only [hsmul]
+
 /-- **The coordinates of the powers of an exponential are polynomials in the exponent.** -/
 theorem pow_expValuePoint_apply (m : ℕ) (h : H) :
     (expValuePoint d hd ^ m).ofConv h =
       (expPointPolynomial (tangentBaseChangeLieEquiv d) hd (1 ⊗ₜ[R] h)).eval (m : A) := by
-  let e := AlgHom.baseChangePointsMulEquiv (k := R) (K := A) (A := H) (R := A)
-  have hpow : e (expValuePoint d hd ^ m) = expPointAt (tangentBaseChangeLieEquiv d) hd (m : A) := by
-    rw [map_pow, baseChangePointsMulEquiv_expValuePoint, ← expPointAt_one, ← expPointAt_nsmul,
-      nsmul_one]
-  rw [← e.symm_apply_apply (expValuePoint d hd ^ m), AlgHom.baseChangePointsMulEquiv_symm_apply,
-    hpow, expPointAt_apply, Polynomial.coe_aeval_eq_eval]
+  have hm : ∀ x : A ⊗[R] H, ∃ n,
+      (leftInvariantDerivation (tangentBaseChangeLieEquiv (m • d)))^[n] x = 0 := by
+    simpa only [map_nsmul] using exists_iterate_leftInvariantDerivation_nsmul_eq_zero hd m
+  rw [← expValuePoint_nsmul hd m hm]
+  simp only [← Nat.cast_smul_eq_nsmul A m d]
+  exact expValuePoint_smul_apply hd _ h
 
 /-- **The functions which are constant on the powers of an exponential.** A function `f` on the
 group takes the value `f 1` at all powers `(exp d) ^ m` if and only if all positive convolution
