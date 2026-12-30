@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
-import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
@@ -194,21 +194,14 @@ theorem isOpen_range_toPGL : IsOpen (Set.range (toPGL : SpecialLinearGroup n ℝ
 
 /-- **The homomorphism `SL n ℝ → PGL(n, ℝ)` is proper.** -/
 theorem isProperMap_toPGL : IsProperMap (toPGL : SpecialLinearGroup n ℝ → PGL(n, ℝ)) := by
-  -- It is the quotient by the finite centre followed by an embedding onto an open, hence closed,
-  -- subgroup.
-  have hrange : Set.range (ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ)) =
-      ((ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ)).range : Set PGL(n, ℝ)) :=
-    (MonoidHom.coe_range _).symm
-  have hclosed : IsClosed (Set.range (ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ))) := by
-    rw [hrange]
-    exact Subgroup.isClosed_of_isOpen _
-      (hrange ▸ ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL.isOpen_range)
+  -- It is the composite of two open continuous maps, hence strict, and its kernel is the finite
+  -- centre of `SL n ℝ`.
   have hcomp : ⇑(toPGL : SpecialLinearGroup n ℝ →* PGL(n, ℝ)) =
       ProjectiveSpecialLinearGroup.toPGL ∘ QuotientGroup.mk :=
     funext fun g ↦ (ProjectiveSpecialLinearGroup.toPGL_mk g).symm
-  rw [hcomp]
-  exact (Topology.IsClosedEmbedding.isProperMap
-    ⟨ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL.isEmbedding, hclosed⟩).comp
-      (QuotientGroup.isProperMap_mk_of_isCompact isCompact_center)
+  rw [MonoidHom.isProperMap_iff_isStrictMap_and_isCompact_ker, toPGL_ker, hcomp]
+  exact ⟨(ProjectiveSpecialLinearGroup.isOpenMap_toPGL.comp QuotientGroup.isOpenMap_coe).isStrictMap
+    (ProjectiveSpecialLinearGroup.continuous_toPGL.comp QuotientGroup.continuous_mk),
+    isCompact_center⟩
 
 end Matrix.SpecialLinearGroup
