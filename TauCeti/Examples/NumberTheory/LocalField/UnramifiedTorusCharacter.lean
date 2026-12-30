@@ -107,6 +107,6 @@ example {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
     IsOpen (compactElements (WithConv (T.obj.obj →ₐ[E] E)) :
       Set (WithConv (T.obj.obj →ₐ[E] E))) :=
   have : Algebra.FiniteType E T.obj.obj := T.obj.property
-  isOpen_compactElements hT.splitsOver_breve
+  isOpen_compactElements_of_splitsOver hT.splitsOver_breve
 
 end TauCeti.MaxUnramifiedCompletion

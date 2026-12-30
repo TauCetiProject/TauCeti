@@ -60,7 +60,7 @@ need not be the quotient of the `A`-valued points.
   valuation is the group of compact elements.
 * `TauCeti.MaxUnramifiedCompletion.torusValuation_mapDomain`,
   `TauCeti.MaxUnramifiedCompletion.torusUnramifiedCharactersEquiv_pointsMap`: naturality in `T`.
-* `TauCeti.MaxUnramifiedCompletion.isOpen_compactElements`,
+* `TauCeti.MaxUnramifiedCompletion.isOpen_compactElements_of_splitsOver`,
   `TauCeti.MaxUnramifiedCompletion.isSmoothCharacter_torusUnramifiedCharactersEquiv`: the group of
   compact elements is open and unramified characters are smooth if `X` is finitely generated.
 
@@ -236,7 +236,7 @@ theorem compactElements_eq_ker_torusValuation :
 include hsplit in
 /-- The compact elements of `T(E)` form an open subgroup if the characters of `T` over `Breve E` are
 finitely generated. -/
-theorem isOpen_compactElements [Group.FG (CharacterGroup E (Breve E) H)] :
+theorem isOpen_compactElements_of_splitsOver [Group.FG (CharacterGroup E (Breve E) H)] :
     IsOpen (compactElements (WithConv (H →ₐ[E] E)) : Set (WithConv (H →ₐ[E] E))) := by
   rw [compactElements_eq_ker_torusValuation hsplit]
   exact isOpen_ker_torusValuation hsplit
@@ -307,7 +307,7 @@ theorem isSmoothCharacter_torusUnramifiedCharactersEquiv
     [Group.FG (CharacterGroup E (Breve E) H)]
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A)) :
     IsSmoothCharacter (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ) :=
-  (isOpen_compactElements hsplit).isSmoothCharacter_of_mem_unramifiedCharacters
+  (isOpen_compactElements_of_splitsOver hsplit).isSmoothCharacter_of_mem_unramifiedCharacters
     (torusUnramifiedCharactersEquiv hsplit s).property
 
 /-- The point of an unramified character `θ` sends a Frobenius-fixed cocharacter `λ` to `θ(λ(π))`,
