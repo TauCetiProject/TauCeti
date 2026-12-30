@@ -192,8 +192,8 @@ example : ¬ ∃ x : TaylorProduct ℤ, ∀ N : ℕ, Ideal.Quotient.mk (weightId
     Ideal.Quotient.mk _ (algebraMap ℤ _ N) := by
   rintro ⟨x, hx⟩
   have h (N : ℕ) (hN : 1 < N) : coord 1 0 0 x = N := by
-    rw [coord_apply, PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq.1 (hx N) 1 0 (by simpa using hN),
-      ← coord_apply]
+    rw [coord_apply, PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq.1 (hx N) 1 0
+      (by simpa using hN), ← coord_apply]
     simpa using coord_algebraMap (R := ℤ) 1 0 0 N
   have := (h 2 (by norm_num)).symm.trans (h 3 (by norm_num))
   norm_num at this

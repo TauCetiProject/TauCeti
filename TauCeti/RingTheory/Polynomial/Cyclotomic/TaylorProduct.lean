@@ -43,10 +43,10 @@ the reduced coordinates of weight less than `N`; it is surjective, and its kerne
 
 The product is the inverse limit of its finite Taylor quotients `TaylorProduct R ⧸ P_{R,N}`: two
 collections have the same class modulo `P_{R,N}` exactly when their coefficients of weight less
-than `N` agree (`TauCeti.PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq`), so the coefficient of weight
-`m (k + 1)` is retained from precision `m (k + 1) + 1` on. The filtration is therefore complete and
-separated: in a sequence whose consecutive terms agree modulo deeper and deeper `P_{R,N}`, each
-coefficient is eventually constant, and these eventual coefficients form the limit
+than `N` agree (`TauCeti.PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq`), so the coefficient
+of weight `m (k + 1)` is retained from precision `m (k + 1) + 1` on. The filtration is therefore
+complete and separated: in a sequence whose consecutive terms agree modulo deeper and deeper
+`P_{R,N}`, each coefficient is eventually constant, and these eventual coefficients form the limit
 (`TauCeti.PowerSeries.isCompleteFiltration_weightIdeal`). By
 `TauCeti.IsCompleteFiltration.toLimQuotients_bijective`, a family of classes compatible under the
 reductions comes from a unique collection.
@@ -115,10 +115,8 @@ finitely many coefficients have weight less than `N` (`TauCeti.PowerSeries.isOpe
 * `TauCeti.TaylorProduct.map_multiplicativeCoordinates`,
   `TauCeti.TaylorProduct.multiplicativeCoordinates_mem_weightIdeal_iff`: the change of variable
   commutes with coefficient change and preserves the weighted filtration.
-* `TauCeti.TaylorProduct.isRegular_X_add_C_pow_sub_one_of_pow_eq_one`,
-  `TauCeti.TaylorProduct.isRegular_pi_X_add_C_root_pow_sub_one`: over torsion-free rings, which may
-  depend on the order, `q ^ n - 1` is a nonzerodivisor for `n ≠ 0`, in each order and in the
-  product.
+* `TauCeti.TaylorProduct.isRegular_pi_X_add_C_root_pow_sub_one`: over torsion-free rings, which may
+  depend on the order, `q ^ n - 1` is a nonzerodivisor of the product for `n ≠ 0`.
 * `TauCeti.TaylorProduct.ite_dvd_ne_zero`: the idempotent of the orders divisible by `n` is nonzero.
 
 ## References
@@ -512,19 +510,6 @@ theorem multiplicativeCoordinates_mem_weightIdeal_iff {N : ℕ} {x : TaylorProdu
 
 end MultiplicativeCoordinates
 
-section Regular
-
-/-- Let `B` be torsion-free as a `ℤ`-module, and let `ζ` be a root of unity in `A_k(B)`. In the
-variable `x = q - ζ`, the element `q ^ n - 1` of `A_k(B)⟦x⟧` is a nonzerodivisor for every
-`n ≠ 0`. -/
-theorem isRegular_X_add_C_pow_sub_one_of_pow_eq_one {B : Type*} [CommRing B]
-    [Module.IsTorsionFree ℤ B] {k m n : ℕ} {ζ : AdjoinRoot (cyclotomic k B)} (hm : m ≠ 0)
-    (hζ : ζ ^ m = 1) (hn : n ≠ 0) :
-    IsRegular ((PowerSeries.X + PowerSeries.C ζ) ^ n - 1) :=
-  PowerSeries.isRegular_X_add_C_pow_sub_one (by rw [pow_mul, hζ, one_pow])
-    ((Polynomial.cyclotomic.monic k B).isRegular_natCast_adjoinRoot (mul_ne_zero hm hn))
-    (dvd_mul_left n m)
-
 /-- For torsion-free coefficient rings `B m`, which may depend on the order `m`, the family of the
 elements `q ^ n - 1`, written in the variables `x = q - z_m`, is a nonzerodivisor of the product
 `∏_m A_m(B m)⟦x⟧` for every `n ≠ 0`. -/
@@ -532,10 +517,10 @@ theorem isRegular_pi_X_add_C_root_pow_sub_one (B : ℕ+ → Type*) [∀ m, CommR
     [∀ m, Module.IsTorsionFree ℤ (B m)] {n : ℕ} (hn : n ≠ 0) :
     IsRegular fun m : ℕ+ ↦
       (PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) (B m)))) ^ n - 1 :=
-  Pi.isRegular_iff.2 fun m ↦ isRegular_X_add_C_pow_sub_one_of_pow_eq_one m.ne_zero
-    (Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one (B m) m) hn
-
-end Regular
+  Pi.isRegular_iff.2 fun m ↦ PowerSeries.isRegular_X_add_C_pow_sub_one
+    (by rw [pow_mul, Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one, one_pow])
+    ((cyclotomic.monic m (B m)).isRegular_natCast_adjoinRoot (mul_ne_zero m.ne_zero hn))
+    (dvd_mul_left n m)
 
 /-- For coefficient rings `B m`, which may depend on the order `m`, let `e` be the family in the
 product `∏_m A_m(B m)⟦x⟧` which is `1` in the orders divisible by `n` and `0` in the others. If

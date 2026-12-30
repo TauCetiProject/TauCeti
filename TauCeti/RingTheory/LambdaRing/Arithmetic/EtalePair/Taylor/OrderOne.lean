@@ -9,10 +9,12 @@ public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.RingTheory.Etale.HabiroRing.OrderOne
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Comparison
 import TauCeti.Data.Nat.Factorization.Cofactor
+import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Local
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.LocalDetection
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # The Taylor equalizer at `q = 1`
@@ -286,10 +288,11 @@ theorem q_sub_one_dvd_iff {f : P.taylorEqualizer} :
   refine ⟨⟨g, mem_taylorEqualizer_iff.2 fun p _ m n hn ↦ ?_⟩, ext fun m ↦ ?_⟩
   · -- The quotients are glued, as `q - 1` is regular on the ring where they are compared.
     have hreg : IsRegular (P.taylorExtend p hn (taylor m (q P - 1))) := by
-      have h := TaylorProduct.isRegular_X_add_C_pow_sub_one_of_pow_eq_one m.ne_zero
-        (ζ := cyclotomicTransition (P.TwistCompletion p m) (Dvd.intro_left p hn.symm)
+      have h := PowerSeries.isRegular_X_add_C_pow_sub_one
+        (c := cyclotomicTransition (P.TwistCompletion p m) (Dvd.intro_left p hn.symm)
           (AdjoinRoot.root (cyclotomic (m : ℕ) _)))
-        (by rw [← map_pow, root_adjoinRoot_cyclotomic_pow_eq_one, map_one]) one_ne_zero
+        (by rw [← map_pow, root_adjoinRoot_cyclotomic_pow_eq_one, map_one])
+        ((cyclotomic.monic _ _).isRegular_natCast_adjoinRoot m.ne_zero) (one_dvd _)
       simpa using h
     refine hreg.left ?_
     dsimp only

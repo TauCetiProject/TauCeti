@@ -294,6 +294,7 @@ theorem twistFrobeniusEquiv_symm_twistCompletionInclude (h : (n : ℕ) = p ^ v *
 
 /-- On `r ∈ R` the iterated twist Frobenius is the `v`-th iterate of the Frobenius of `R^_p`,
 followed by the completed inclusion `R^_p → (R^(m))^_p`. -/
+@[simp]
 theorem twistFrobeniusEquiv_one_tmul (h : (n : ℕ) = p ^ v * m) (r : P.alg) :
     twistFrobeniusEquiv P p h (algebraMap (P.Twist n) _ (TensorAlong.tmul 1 r)) =
       twistCompletionInclude P p m
@@ -334,6 +335,7 @@ theorem twistFrobeniusEquiv_zero (h : (m : ℕ) = p ^ 0 * m) :
 
 omit [Fact p.Prime] in
 /-- The completed inclusion is natural in the pair. -/
+@[simp]
 theorem twistCompletionMap_twistCompletionInclude {Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q)
     (x : AdicCompletion (span {(p : P.alg)}) P.alg) :
     twistCompletionMap φ p m (twistCompletionInclude P p m x) =

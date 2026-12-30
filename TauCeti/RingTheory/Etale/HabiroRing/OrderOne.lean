@@ -10,11 +10,13 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Etale.HabiroRing.Approximation
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.LocalDetection
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # The arithmetic Habiro ring at `q = 1`
@@ -272,8 +274,9 @@ theorem q_sub_one_dvd_iff {f : arithmeticHabiroRing R} :
   convert hx using 1
   funext m
   have := AdicCompletion.isTorsionFree_int_span_natCast (M := R) p (R := R)
-  have hreg := TaylorProduct.isRegular_X_add_C_pow_sub_one_of_pow_eq_one m.ne_zero
-    (root_adjoinRoot_cyclotomic_pow_eq_one (AdicCompletion (span {(p : R)}) R) m) one_ne_zero
+  have hreg := PowerSeries.isRegular_X_add_C_pow_sub_one
+    (root_adjoinRoot_cyclotomic_pow_eq_one (AdicCompletion (span {(p : R)}) R) m)
+    ((cyclotomic.monic _ _).isRegular_natCast_adjoinRoot m.ne_zero) (one_dvd _)
   rw [pow_one] at hreg
   refine hreg.left ?_
   dsimp only

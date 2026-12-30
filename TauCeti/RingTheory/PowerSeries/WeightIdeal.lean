@@ -41,8 +41,8 @@ coefficient ring may depend on `m`, as it does for the Habiro ring of an algebra
   `TauCeti.PowerSeries.iInf_weightIdeal`: the filtration is principal, decreasing, starts at the
   whole product and meets in zero.
 * `TauCeti.PowerSeries.isCompleteFiltration_weightIdeal`: the filtration is complete and separated.
-* `TauCeti.PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq`: the class modulo `weightIdeal A N` records exactly
-  the coefficients of weight less than `N`.
+* `TauCeti.PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq`: the class modulo
+  `weightIdeal A N` records exactly the coefficients of weight less than `N`.
 * `TauCeti.PowerSeries.isOpen_weightIdeal`: for discrete `A_m`, the ideals are open in the product
   topology on the coefficients.
 
