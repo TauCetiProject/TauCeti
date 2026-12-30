@@ -37,8 +37,6 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
 
 * `Polynomial.monic_monicThreeTerm`, `Polynomial.natDegree_monicThreeTerm`: `p_n` is monic of
   degree `n` (the degree statement over a nontrivial ring).
-* `Polynomial.monicThreeTerm_add_two_eq_shift`: the recurrence from its first coefficients,
-  `p_{n+2} = (X - α₀) p_{n+1}^{(1)} - β₁ p_n^{(2)}`, in terms of the shifted recurrences.
 * `Polynomial.map_monicThreeTerm`: the recurrence polynomials commute with ring homomorphisms
   applied to the coefficients.
 * `Polynomial.monicThreeTerm_congr`: `p_n` depends only on `α₀, …, α_{n-1}` and
@@ -138,22 +136,6 @@ theorem monicThreeTerm_add_two (n : ℕ) :
     monicThreeTerm α β (n + 2) =
       (X - C (α (n + 1))) * monicThreeTerm α β (n + 1) - C (β (n + 1)) * monicThreeTerm α β n := by
   simp [monicThreeTerm]
-
-/-- The three-term recurrence from its first coefficients:
-`p_{n+2} = (X - α₀) p_{n+1}^{(1)} - β₁ p_n^{(2)}`, where `p^{(j)}` is the recurrence with the
-coefficients `α_{k+j}` and `β_{k+j}`. -/
-theorem monicThreeTerm_add_two_eq_shift (n : ℕ) :
-    monicThreeTerm α β (n + 2) =
-      (X - C (α 0)) * monicThreeTerm (fun k ↦ α (k + 1)) (fun k ↦ β (k + 1)) (n + 1) -
-        C (β 1) * monicThreeTerm (fun k ↦ α (k + 2)) (fun k ↦ β (k + 2)) n := by
-  induction n using Nat.twoStepInduction with
-  | zero => simp [monicThreeTerm]; ring
-  | one => simp [monicThreeTerm]; ring
-  | more n ih₀ ih₁ =>
-    rw [monicThreeTerm_add_two α β (n + 2), ih₁, ih₀,
-      monicThreeTerm_add_two (fun k ↦ α (k + 1)) (fun k ↦ β (k + 1)) (n + 1),
-      monicThreeTerm_add_two (fun k ↦ α (k + 2)) (fun k ↦ β (k + 2)) n]
-    ring
 
 theorem monicThreeTerm_two :
     monicThreeTerm α β 2 = (X - C (α 1)) * (X - C (α 0)) - C (β 1) := by

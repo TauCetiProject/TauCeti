@@ -307,6 +307,13 @@ theorem chiMeasure_map_sq (hs : 0 < s) :
     filter_upwards [ae_pos_gammaMeasure (k / 2) (1 / 2)] with x hx
     simp [mul_pow, Real.sq_sqrt hx.le]
 
+/-- At positive degrees, squaring a chi variable of scale `s` gives a Gamma variable of rate
+`1 / (2 s²)`. -/
+theorem chiMeasure_map_sq_eq_gammaMeasure (hk : 0 < k) (hs : 0 < s) :
+    (chiMeasure k s).map (fun x ↦ x ^ 2) = gammaMeasure (k / 2) (1 / (2 * s ^ 2)) := by
+  rw [chiMeasure_map_sq hs, chiSquaredMeasure_eq_gammaMeasure hk,
+    gammaMeasure_map_const_mul (pow_pos hs 2), div_div]
+
 /-- Squaring a chi variable gives a scaled chi-squared variable. -/
 theorem hasLaw_chiSquaredMeasure_of_hasLaw_chiMeasure (hs : 0 < s)
     (hX : HasLaw X (chiMeasure k s) P) :

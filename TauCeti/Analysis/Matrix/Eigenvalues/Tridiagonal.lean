@@ -5,29 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Lagrange.Secular
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+public import TauCeti.LinearAlgebra.Lagrange.Secular
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
+import TauCeti.Analysis.Matrix.Eigenvalues.Nodal
 import TauCeti.Analysis.Matrix.Eigenvalues.PrincipalSubmatrix
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Matrix.Determinant.SparseRowCol
 
 /-!
-# Random tridiagonal matrices: eigenvalues and spectral weights
+# Real symmetric tridiagonal matrices: eigenvalues and spectral weights
 
 A sequence `p = ((a₀, b₀), …, (aₙ, bₙ))` of real pairs gives the symmetric tridiagonal matrix with
 diagonal `a₀, …, aₙ` and off-diagonal `b₀, …, bₙ₋₁`. This file relates its ordered eigenvalues and
 the squares `wⱼ` of the first coordinates of its unit eigenvectors, the *spectral weights*, to those
 of the matrix with the first row and column deleted, whose entries are the tail of `p`.
 
-If no off-diagonal entry vanishes, then the eigenvalues `y₀ > ⋯ > yₙ` are simple, they strictly
-interlace the eigenvalues `x₀ > ⋯ > xₙ₋₁` of the deleted matrix, and
-* `wⱼ = ∏ᵢ (yⱼ - xᵢ) / ∏_{k ≠ j} (yⱼ - yₖ)`;
+Let `y₀ ≥ ⋯ ≥ yₙ` be the eigenvalues, let `x₀ ≥ ⋯ ≥ xₙ₋₁` be those of the deleted matrix and let
+`w'` be the weights of the deleted matrix. Then
 * `a₀ = ∑ⱼ yⱼ - ∑ᵢ xᵢ`;
-* `b₀² w'ᵢ = -∏ⱼ (xᵢ - yⱼ) / ∏_{k ≠ i} (xᵢ - xₖ)`, where `w'` are the weights of the deleted matrix.
+* `wⱼ = ∏ᵢ (yⱼ - xᵢ) / ∏_{k ≠ j} (yⱼ - yₖ)` if the eigenvalue `yⱼ` is simple;
+* `b₀² w'ᵢ = -∏ⱼ (xᵢ - yⱼ) / ∏_{k ≠ i} (xᵢ - xₖ)` if the eigenvalue `xᵢ` is simple.
+
+If no off-diagonal entry vanishes, then all eigenvalues of both matrices are simple and the `xᵢ`
+strictly interlace the `yⱼ`.
 
 These identities turn the passage from size `n` to size `n + 1` into an explicit change of variables
 between `(x, y)` and `(x, a₀, b₀² w')`, which is how
@@ -36,19 +42,20 @@ the eigenvalues and the weights of the Dumitriu–Edelman matrices.
 
 ## Main definitions
 
-* `TauCeti.Probability.tridiagonalModel`: the symmetric tridiagonal matrix of a sequence of pairs.
-* `TauCeti.Probability.tridiagonalWeight`: its spectral weights at the first basis vector.
+* `TauCeti.tridiagonalModel`: the symmetric tridiagonal matrix of a sequence of pairs.
+* `TauCeti.tridiagonalWeight`: its spectral weights at the first basis vector.
 
 ## Main results
 
-* `TauCeti.Probability.strictAnti_orderedEigenvalues_tridiagonalModel`,
-  `TauCeti.Probability.strictInterlacing_orderedEigenvalues_tridiagonalModel`: simplicity of the
-  spectrum and strict interlacing.
-* `TauCeti.Probability.tridiagonalWeight_eq`,
-  `TauCeti.Probability.fst_zero_eq_sum_orderedEigenvalues_sub`,
-  `TauCeti.Probability.snd_zero_sq_mul_tridiagonalWeight`: the three identities above.
-* `TauCeti.Probability.secularCoeff_orderedEigenvalues_tridiagonalModel`: the last two of them in
+* `TauCeti.strictAnti_orderedEigenvalues_tridiagonalModel`,
+  `TauCeti.strictInterlacing_orderedEigenvalues_tridiagonalModel`: simplicity of the spectrum and
+  strict interlacing.
+* `TauCeti.tridiagonalWeight_eq`, `TauCeti.fst_zero_eq_sum_orderedEigenvalues_sub`,
+  `TauCeti.snd_zero_sq_mul_tridiagonalWeight`: the three identities above.
+* `TauCeti.secularCoeff_orderedEigenvalues_tridiagonalModel`: the first and the third of them in
   terms of `Lagrange.secularCoeff`.
+* `TauCeti.measurable_orderedEigenvalues_tridiagonalModel`: the ordered eigenvalues are measurable
+  functions of the entries.
 
 ## References
 
@@ -64,7 +71,7 @@ noncomputable section
 
 open Finset Matrix Polynomial selfAdjoint
 
-namespace TauCeti.Probability
+namespace TauCeti
 
 variable {n : ℕ}
 
@@ -78,7 +85,7 @@ def tridiagonalModel (p : Fin n → ℝ × ℝ) : selfAdjoint.submodule ℝ (Mat
       (fun k ↦ Function.extend Fin.val (fun i ↦ (p i).2) 0 (k - 1)) n,
     isHermitian_iff_isSymm.2 ((isSymm_jacobiMatrix_iff _ _ _).2 fun _ _ _ ↦ rfl)⟩
 
-/-- The matrix `TauCeti.Probability.tridiagonalModel` as a Jacobi matrix, with the parameters
+/-- The matrix `TauCeti.tridiagonalModel` as a Jacobi matrix, with the parameters
 extended by zero to all natural numbers. -/
 theorem coe_tridiagonalModel (p : Fin n → ℝ × ℝ) :
     (tridiagonalModel p : Matrix (Fin n) (Fin n) ℝ) =
@@ -87,7 +94,7 @@ theorem coe_tridiagonalModel (p : Fin n → ℝ × ℝ) :
         (fun k ↦ Function.extend Fin.val (fun i ↦ (p i).2) 0 (k - 1)) n :=
   (rfl)
 
-/-- The entries of `TauCeti.Probability.tridiagonalModel`. -/
+/-- The entries of `TauCeti.tridiagonalModel`. -/
 theorem tridiagonalModel_apply (p : Fin n → ℝ × ℝ) (i j : Fin n) :
     (tridiagonalModel p : Matrix (Fin n) (Fin n) ℝ) i j =
       if i = j then (p i).1 else if (j : ℕ) = i + 1 then (p i).2
@@ -101,18 +108,15 @@ theorem tridiagonalModel_apply (p : Fin n → ℝ × ℝ) (i j : Fin n) :
   · rw [show (i : ℕ) - 1 = j by omega, Fin.val_injective.extend_apply]
   · rfl
 
-/-- Extending a tuple by zero and shifting is extending its tail by zero. -/
-private theorem extend_val_succ (f : Fin (n + 1) → ℝ) (k : ℕ) :
-    Function.extend Fin.val f 0 (k + 1) = Function.extend Fin.val (fun i ↦ f i.succ) 0 k := by
-  by_cases hk : k < n
-  · exact (Fin.val_injective.extend_apply f 0 (Fin.succ ⟨k, hk⟩)).trans
-      (Fin.val_injective.extend_apply (fun i ↦ f i.succ) 0 ⟨k, hk⟩).symm
-  · rw [Function.extend_apply' _ _ _ fun ⟨_, _⟩ ↦ by omega,
-      Function.extend_apply' _ _ _ fun ⟨_, _⟩ ↦ by omega]
-    rfl
+/-- With zero off-diagonal entries, the tridiagonal matrix is the diagonal matrix. -/
+theorem tridiagonalModel_prodMk_zero (a : Fin n → ℝ) :
+    tridiagonalModel (fun i ↦ (a i, 0)) = selfAdjointDiagonal (𝕜 := ℝ) a := by
+  refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
+  simp [tridiagonalModel_apply, diagonal_apply]
 
 /-- Deleting the first row and column gives the tridiagonal matrix of the tail of the
 parameters. -/
+@[simp]
 theorem tridiagonalModel_submatrix_succ (p : Fin (n + 1) → ℝ × ℝ) :
     (tridiagonalModel p : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).submatrix Fin.succ Fin.succ =
       tridiagonalModel fun i ↦ p i.succ := by
@@ -126,38 +130,33 @@ theorem charpoly_tridiagonalModel_add_two (p : Fin (n + 2) → ℝ × ℝ) :
           (tridiagonalModel fun i ↦ p i.succ : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).charpoly -
         C ((p 0).2 ^ 2) *
           (tridiagonalModel fun i ↦ p i.succ.succ : Matrix (Fin n) (Fin n) ℝ).charpoly := by
-  have h₀ (f : Fin (n + 2) → ℝ) : Function.extend Fin.val f 0 0 = f 0 :=
-    Fin.val_injective.extend_apply f 0 0
-  rw [coe_tridiagonalModel p, coe_tridiagonalModel fun i ↦ p i.succ,
-    coe_tridiagonalModel fun i ↦ p i.succ.succ, charpoly_jacobiMatrix, charpoly_jacobiMatrix,
-    charpoly_jacobiMatrix, monicThreeTerm_add_two_eq_shift]
-  simp only [Nat.sub_self, h₀, sq]
-  congr 2
-  · refine monicThreeTerm_congr (fun k _ ↦ extend_val_succ _ k) fun k hk _ ↦ ?_
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-    simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel, extend_val_succ]
-  · refine monicThreeTerm_congr (fun k _ ↦ by rw [extend_val_succ, extend_val_succ])
-      fun k hk _ ↦ ?_
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-    simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel, show k + 1 + 2 - 1 = k + 1 + 1 by omega,
-      extend_val_succ]
+  rw [charpoly, det_succ_succ_eq_sub_of_sparse_row_col _
+    (fun i ↦ by simp [tridiagonalModel_apply, Fin.ext_iff])
+    (fun i ↦ by simp [tridiagonalModel_apply, Fin.ext_iff]),
+    ← submatrix_submatrix, ← charmatrix_submatrix _ (Fin.succ_injective _),
+    tridiagonalModel_submatrix_succ, ← charmatrix_submatrix _ (Fin.succ_injective _),
+    tridiagonalModel_submatrix_succ, ← charpoly, ← charpoly]
+  simp [tridiagonalModel_apply, sq]
 
 /-- The **spectral weights** of a tridiagonal matrix at the first basis vector:
 `tridiagonalWeight p j` is the square of the first coordinate of the unit eigenvector for the `j`-th
-largest eigenvalue, in Mathlib's eigenbasis. If no off-diagonal entry vanishes, then the eigenvalues
-are simple and the weights do not depend on the choice of the eigenbasis
-(`TauCeti.Probability.tridiagonalWeight_eq`). -/
+largest eigenvalue, in Mathlib's eigenbasis. At a simple eigenvalue it does not depend on the choice
+of the eigenbasis (`TauCeti.tridiagonalWeight_eq`). If no off-diagonal entry vanishes, then all
+eigenvalues are simple. -/
 def tridiagonalWeight (p : Fin (n + 1) → ℝ × ℝ) (j : Fin (n + 1)) : ℝ :=
   ((isHermitian_coe (tridiagonalModel p)).eigenvectorBasis
     (Fintype.equivOfCardEq (Fintype.card_fin _) (Fin.cast (Fintype.card_fin _).symm j)) 0) ^ 2
 
-/-- The characteristic polynomial of a symmetric matrix as the nodal polynomial of its ordered
-eigenvalues. -/
-private theorem charpoly_eq_nodal_orderedEigenvalues
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    (A : Matrix (Fin n) (Fin n) ℝ).charpoly = Lagrange.nodal univ (orderedEigenvalues A) := by
-  rw [(isHermitian_coe A).charpoly_eq_prod_eigenvalues₀, Lagrange.nodal_eq]
-  exact (Fintype.prod_equiv (finCongr (Fintype.card_fin n).symm) _ _ fun i ↦ by simp).symm
+/-- Defining formula for `TauCeti.tridiagonalWeight`. -/
+theorem tridiagonalWeight_def (p : Fin (n + 1) → ℝ × ℝ) (j : Fin (n + 1)) :
+    tridiagonalWeight p j = ((isHermitian_coe (tridiagonalModel p)).eigenvectorBasis
+      (Fintype.equivOfCardEq (Fintype.card_fin _) (Fin.cast (Fintype.card_fin _).symm j)) 0) ^ 2 :=
+  (rfl)
+
+/-- The spectral weights are nonnegative. -/
+theorem tridiagonalWeight_nonneg (p : Fin (n + 1) → ℝ × ℝ) (j : Fin (n + 1)) :
+    0 ≤ tridiagonalWeight p j :=
+  sq_nonneg _
 
 /-- The eigenvalues of a tridiagonal matrix without vanishing off-diagonal entries are simple. -/
 theorem strictAnti_orderedEigenvalues_tridiagonalModel {p : Fin (n + 1) → ℝ × ℝ}
@@ -169,13 +168,21 @@ theorem strictAnti_orderedEigenvalues_tridiagonalModel {p : Fin (n + 1) → ℝ 
       rwa [← Fin.val_injective.extend_apply (fun i ↦ (p i).2) 0] at this
   exact hanti.comp_strictMono (Fin.castOrderIso (Fintype.card_fin (n + 1)).symm).strictMono
 
+/-- `selfAdjoint.charpoly_eq_nodal_orderedEigenvalues` for the real matrix `tridiagonalModel p`,
+without coercions of the eigenvalues. -/
+private theorem charpoly_tridiagonalModel_eq_nodal (p : Fin n → ℝ × ℝ) :
+    (tridiagonalModel p : Matrix (Fin n) (Fin n) ℝ).charpoly =
+      Lagrange.nodal univ (orderedEigenvalues (tridiagonalModel p)) := by
+  simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+    charpoly_eq_nodal_orderedEigenvalues (tridiagonalModel p)
+
 /-- The characteristic polynomial of the matrix without its first row and column, in the indexing of
 the eigenvector–eigenvalue identity. -/
 private theorem charpoly_tridiagonalModel_submatrix_ne_zero (p : Fin (n + 1) → ℝ × ℝ) :
     ((tridiagonalModel p : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).submatrix
       (Subtype.val : {i : Fin (n + 1) // i ≠ 0} → Fin (n + 1)) Subtype.val).charpoly =
         Lagrange.nodal univ (orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ)) := by
-  rw [← charpoly_eq_nodal_orderedEigenvalues, ← tridiagonalModel_submatrix_succ,
+  rw [← charpoly_tridiagonalModel_eq_nodal, ← tridiagonalModel_submatrix_succ,
     ← charpoly_reindex (finSuccAboveEquiv 0).symm, reindex_apply, Equiv.symm_symm,
     submatrix_submatrix]
   simp only [Function.comp_def, finSuccAboveEquiv_apply, Fin.succAbove_zero]
@@ -193,7 +200,7 @@ theorem tridiagonalWeight_mul_eval_derivative_nodal (p : Fin (n + 1) → ℝ × 
   have h := hA.norm_sq_eigenvectorBasis_mul_eval_derivative_charpoly
     (Fintype.equivOfCardEq (Fintype.card_fin _) (Fin.cast (Fintype.card_fin _).symm j)) 0
   rw [charpoly_tridiagonalModel_submatrix_ne_zero, hA.eigenvalues_apply_equivOfCardEq,
-    charpoly_eq_nodal_orderedEigenvalues] at h
+    charpoly_tridiagonalModel_eq_nodal] at h
   simpa [tridiagonalWeight, orderedEigenvalues] using h
 
 /-- If no off-diagonal entry vanishes, then no eigenvector has a vanishing first coordinate. -/
@@ -208,20 +215,20 @@ theorem tridiagonalWeight_pos {p : Fin (n + 1) → ℝ × ℝ}
   rw [← Fin.val_mk (n := n + 1) (by omega : i < n + 1), Fin.val_injective.extend_apply]
   exact hp ⟨i, hi⟩
 
-/-- **The spectral weights in terms of the eigenvalues.** If no off-diagonal entry vanishes, then
-the weights are the Lagrange weights `∏ᵢ (yⱼ - xᵢ) / ∏_{k ≠ j} (yⱼ - yₖ)` of the eigenvalues `x` of
-the matrix without its first row and column at the eigenvalues `y` of the matrix. -/
-theorem tridiagonalWeight_eq {p : Fin (n + 1) → ℝ × ℝ}
-    (hp : ∀ i : Fin n, (p i.castSucc).2 ≠ 0) (j : Fin (n + 1)) :
+/-- **The spectral weights in terms of the eigenvalues.** At a simple eigenvalue `yⱼ` of the matrix
+the weight is the Lagrange weight `∏ᵢ (yⱼ - xᵢ) / ∏_{k ≠ j} (yⱼ - yₖ)` of the eigenvalues `x` of the
+matrix without its first row and column at the eigenvalues `y` of the matrix. -/
+theorem tridiagonalWeight_eq {p : Fin (n + 1) → ℝ × ℝ} {j : Fin (n + 1)}
+    (hj : ∀ k ≠ j, orderedEigenvalues (tridiagonalModel p) k ≠
+      orderedEigenvalues (tridiagonalModel p) j) :
     tridiagonalWeight p j =
       Lagrange.nodalWeight univ (orderedEigenvalues (tridiagonalModel p)) j *
         (Lagrange.nodal univ (orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ))).eval
           (orderedEigenvalues (tridiagonalModel p) j) := by
-  have hy := (strictAnti_orderedEigenvalues_tridiagonalModel hp).injective
   rw [← tridiagonalWeight_mul_eval_derivative_nodal,
     Lagrange.nodalWeight_eq_eval_derivative_nodal (mem_univ j), mul_comm, mul_assoc,
     mul_inv_cancel₀, mul_one]
-  exact Lagrange.eval_derivative_nodal_ne_zero (mem_univ j) fun _ _ h ↦ hy.ne h.symm
+  exact Lagrange.eval_derivative_nodal_ne_zero (mem_univ j) fun k _ hk ↦ (hj k hk).symm
 
 /-- If no off-diagonal entry vanishes, then the eigenvalues of the matrix without its first row and
 column strictly interlace those of the matrix. -/
@@ -237,7 +244,9 @@ theorem strictInterlacing_orderedEigenvalues_tridiagonalModel {p : Fin (n + 1) �
   have hne (j : Fin (n + 1)) : orderedEigenvalues (tridiagonalModel p) j ≠
       orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ) i := fun h ↦ by
     have hw := (tridiagonalWeight_pos hp j).ne'
-    rw [tridiagonalWeight_eq hp, h, Lagrange.eval_nodal_at_node (mem_univ i), mul_zero] at hw
+    rw [tridiagonalWeight_eq fun k hk ↦
+      (strictAnti_orderedEigenvalues_tridiagonalModel hp).injective.ne hk, h,
+      Lagrange.eval_nodal_at_node (mem_univ i), mul_zero] at hw
     exact hw rfl
   obtain ⟨-, h₁, h₂⟩ := interlaces_iff.1 (hA.interlaces_eigenvalues₀_submatrix (Fin.succEmb n))
   have hsub : (hA.submatrix (Fin.succEmb n)).eigenvalues₀ =
@@ -262,37 +271,41 @@ theorem fst_zero_eq_sum_orderedEigenvalues_sub (p : Fin (n + 1) → ℝ × ℝ) 
     simp [Matrix.trace, tridiagonalModel_apply]
   rw [h, h, Fin.sum_univ_succ, add_sub_cancel_right]
 
-/-- The square of the first off-diagonal entry times the spectral weights of the matrix without its
-first row and column, in terms of the eigenvalues of both matrices. Only the off-diagonal entries of
-the smaller matrix need not vanish. -/
-theorem snd_zero_sq_mul_tridiagonalWeight {p : Fin (n + 2) → ℝ × ℝ}
-    (hp : ∀ i : Fin n, (p i.castSucc.succ).2 ≠ 0) (i : Fin (n + 1)) :
+/-- The square of the first off-diagonal entry times a spectral weight of the matrix without its
+first row and column, at a simple eigenvalue of that smaller matrix, in terms of the eigenvalues of
+both matrices. If the off-diagonal entries of the smaller matrix do not vanish, then all its
+eigenvalues are simple; the first off-diagonal entry of the full matrix may vanish. -/
+theorem snd_zero_sq_mul_tridiagonalWeight {p : Fin (n + 2) → ℝ × ℝ} {i : Fin (n + 1)}
+    (hi : ∀ k ≠ i, orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ) k ≠
+      orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ) i) :
     (p 0).2 ^ 2 * tridiagonalWeight (fun i ↦ p i.succ) i =
       -(Lagrange.nodalWeight univ (orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ)) i *
         (Lagrange.nodal univ (orderedEigenvalues (tridiagonalModel p))).eval
           (orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ) i)) := by
-  rw [tridiagonalWeight_eq hp]
+  rw [tridiagonalWeight_eq hi]
   have h := congrArg (eval (orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ) i))
     (charpoly_tridiagonalModel_add_two p)
-  simp only [charpoly_eq_nodal_orderedEigenvalues, eval_sub, eval_mul, eval_C,
+  simp only [charpoly_tridiagonalModel_eq_nodal, eval_sub, eval_mul, eval_C,
     Lagrange.eval_nodal_at_node (mem_univ i), mul_zero, zero_sub] at h
   rw [h]
   ring
 
-/-- **The first row in terms of the eigenvalues.** The secular coefficients of the eigenvalues of
-the matrix, relative to those of the matrix without its first row and column, are the first diagonal
-entry and the products of the squared first off-diagonal entry with the spectral weights of the
-smaller matrix. -/
+/-- **The first row in terms of the eigenvalues.** If the matrix without its first row and column
+has simple spectrum, then the secular coefficients of the eigenvalues of the matrix, relative to
+those of the smaller matrix, are the first diagonal entry and the products of the squared first
+off-diagonal entry with the spectral weights of the smaller matrix. -/
 theorem secularCoeff_orderedEigenvalues_tridiagonalModel {p : Fin (n + 2) → ℝ × ℝ}
-    (hp : ∀ i : Fin n, (p i.castSucc.succ).2 ≠ 0) :
+    (hp : Function.Injective (orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ))) :
     Lagrange.secularCoeff (orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ))
         (orderedEigenvalues (tridiagonalModel p)) =
       Fin.cons (p 0).1 fun i ↦ (p 0).2 ^ 2 * tridiagonalWeight (fun i ↦ p i.succ) i := by
   refine funext (Fin.cases ?_ fun i ↦ ?_)
   · rw [Lagrange.secularCoeff_zero, Fin.cons_zero, ← fst_zero_eq_sum_orderedEigenvalues_sub]
-  · rw [Lagrange.secularCoeff_succ, Fin.cons_succ, snd_zero_sq_mul_tridiagonalWeight hp]
+  · rw [Lagrange.secularCoeff_succ, Fin.cons_succ,
+      snd_zero_sq_mul_tridiagonalWeight fun k hk ↦ hp.ne hk]
 
 /-- The spectral weights sum to `1`. -/
+@[simp]
 theorem sum_tridiagonalWeight (p : Fin (n + 1) → ℝ × ℝ) : ∑ j, tridiagonalWeight p j = 1 := by
   have hA : IsHermitian (tridiagonalModel p : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :=
     isHermitian_coe _
@@ -310,4 +323,9 @@ theorem continuous_tridiagonalModel : Continuous (tridiagonalModel (n := n)) := 
   simp only [Function.comp_apply, tridiagonalModel_apply]
   split_ifs <;> fun_prop
 
-end TauCeti.Probability
+/-- The ordered eigenvalues are a measurable function of the entries. -/
+theorem measurable_orderedEigenvalues_tridiagonalModel :
+    Measurable fun p : Fin n → ℝ × ℝ ↦ orderedEigenvalues (tridiagonalModel p) :=
+  (continuous_orderedEigenvalues.comp continuous_tridiagonalModel).measurable
+
+end TauCeti

@@ -15,12 +15,13 @@ import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 
 The theorem of Dumitriu and Edelman
 (`TauCeti.Probability.map_orderedEigenvalues_tridiagonalWeight`) describes the joint law of the
-eigenvalues and the spectral weights of a random tridiagonal matrix with independent Gaussian and
-chi entries. This file specializes it to the normalization `r = β n / 2`, at which the eigenvalues
-form the Hermite beta ensemble `TauCeti.Probability.hermiteBetaEnsemble β n`. So for every `β > 0`
-that ensemble is the law of the eigenvalues of a random matrix, whose entries are `N(0, 2 / (β n))`
-on the diagonal and `χ_{β (n - 1)}, …, χ_β`, divided by `√(β n)`, next to it. For `β = 1` and
-`β = 2` the matrix has the same eigenvalue law as the GOE and the GUE.
+eigenvalues and the spectral weights of a random symmetric tridiagonal matrix with independent
+Gaussian diagonal and chi superdiagonal entries. This file specializes it to the normalization
+`r = β n / 2`, at which the eigenvalues form the Hermite beta ensemble
+`TauCeti.Probability.hermiteBetaEnsemble β n`. So for every `β > 0` that ensemble is the law of the
+eigenvalues of a random matrix, whose entries are `N(0, 2 / (β n))` on the diagonal and
+`χ_{β (n - 1)}, …, χ_β`, divided by `√(β n)`, next to it. For `β = 1` and `β = 2` the matrix has the
+same eigenvalue law as the GOE and the GUE.
 
 ## Main results
 
@@ -50,14 +51,6 @@ namespace TauCeti.Probability
 
 variable {β : ℝ}
 
-/-- The Hermite beta ensemble is the beta ensemble with one-particle weight
-`exp (-(r / 2) t²)` for `r = β n / 2`. -/
-private theorem hermiteBetaEnsemble_eq_oneBodyBetaEnsemble (β : ℝ) (n : ℕ) :
-    hermiteBetaEnsemble β n =
-      oneBodyBetaEnsemble β (fun t ↦ Real.exp (-(β * n / 2 / 2) * t ^ 2)) n := by
-  rw [← betaGasMeasure_quadratic_eq_hermite, betaGasMeasure_eq_oneBodyBetaEnsemble]
-  ring_nf
-
 /-- **The tridiagonal model of the Hermite beta ensemble**, with its spectral weights: at the
 normalization `r = β (n + 1) / 2`, the eigenvalues have the law of the decreasing rearrangement of
 the Hermite beta ensemble, and the weights are independent of them, with the Dirichlet law with all
@@ -76,8 +69,8 @@ theorem map_orderedEigenvalues_tridiagonalWeight_hermite (β : ℝ) (n : ℕ) :
 
 /-- **Tridiagonal model of the Hermite beta ensemble.** For every `β > 0`, the Hermite beta
 ensemble, with its particles in decreasing order, is the law of the eigenvalues of a random
-symmetric tridiagonal matrix with independent entries. For `β = 0` and `n > 0` both sides are
-zero. -/
+symmetric tridiagonal matrix with independent diagonal and superdiagonal entries. For `β = 0` and
+`n > 0` both sides are zero. -/
 theorem map_orderedEigenvalues_tridiagonalModel_hermite (hβ : 0 ≤ β) (n : ℕ) :
     (tridiagonalEntryLaw β (β * n / 2) n).map (fun p ↦ orderedEigenvalues (tridiagonalModel p)) =
       (n.factorial : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x} := by

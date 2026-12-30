@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Lagrange.Secular
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.LinearAlgebra.Lagrange.Nodal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
 import TauCeti.Order.Fin.Interlacing
 
@@ -25,17 +26,23 @@ interlace are determined by the coefficients `(a, c₀, …, cₙ₋₁) = Lagra
 
 This file computes the Jacobian determinant of `y ↦ (a, c₀, …, cₙ₋₁)`, which has absolute value
 `∏_{i<j} |yᵢ - yⱼ| / ∏_{i<j} |xᵢ - xⱼ|` because the Jacobian matrix is, up to a scaling of its rows,
-a Cauchy matrix bordered by a row of ones. For the bordered matrix with corner `a`, border entries
-`√cᵢ` and block `diag(x)`, this is the change of variables from the entries to the eigenvalues.
+a Cauchy matrix bordered by a row of ones. For the symmetric matrix with corner `a`, border entries
+`√cᵢ` and block `diag(x)`, this is the change of variables from the corner entry and the squares of
+the border entries to the eigenvalues.
 
 ## Main results
 
 * `TauCeti.measurable_secularCoeff`: joint measurability in the poles and the points.
+* `TauCeti.measurableSet_image_secularCoeff`, `TauCeti.exists_measurable_secularCoeff_eq`: the
+  coefficients of the points that the poles strictly interlace form a measurable set, and measurable
+  functions of the poles and these points are measurable functions of the poles and the
+  coefficients.
 * `TauCeti.lintegral_image_secularCoeff`: the change of variables.
-* `TauCeti.exp_mul_prod_rpow_secularCoeff`: it turns a Gaussian weight in `a` and Gamma weights with
-  a common shape `s` in the `cᵢ` into the weight
+* `TauCeti.exp_mul_prod_rpow_secularCoeff`: it turns the product of the weight
+  `exp (-(r / 2) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ| ^ (2 s)` of the poles, a Gaussian weight in `a` and Gamma
+  weights with a common shape `s` in the `cᵢ` into the weight
   `exp (-(r / 2) ∑ⱼ yⱼ²) ∏_{i<j} |yᵢ - yⱼ| ∏_{i<j} |xᵢ - xⱼ| ∏ᵢ ∏ⱼ |xᵢ - yⱼ| ^ (s - 1)`, whose
-  integral over the `xᵢ` is the Dixon–Anderson integral.
+  integral over the `xᵢ` is a multiple of the Dixon–Anderson integral.
 
 ## References
 
@@ -64,12 +71,62 @@ theorem measurable_secularCoeff :
   · simp only [secularCoeff_succ, nodalWeight, eval_nodal]
     fun_prop
 
-/-- The product of the nodal weights is the inverse square of the Vandermonde determinant. -/
-private theorem prod_abs_nodalWeight (x : Fin n → ℝ) :
-    ∏ i, |nodalWeight univ x i| = (|(vandermonde x).det| ^ 2)⁻¹ := by
-  simp only [nodalWeight, abs_prod, abs_inv, prod_inv_distrib, det_vandermonde, ← compl_singleton]
-  rw [← prod_prod_Ioi_mul_eq_prod_prod_off_diag fun j i ↦ |x i - x j|, sq, ← prod_mul_distrib]
-  simp only [← prod_mul_distrib, abs_sub_comm (x _) (x _)]
+/-! ### The strictly interlacing pairs -/
+
+/-- The pairs `(x, y)` such that `x₀, …, xₙ₋₁` strictly interlaces `y₀, …, yₙ` in decreasing order:
+`yᵢ₊₁ < xᵢ < yᵢ` for every `i`. -/
+def strictInterlacingPairs (n : ℕ) : Set ((Fin n → ℝ) × (Fin (n + 1) → ℝ)) :=
+  {z | ∀ i, z.2 i.succ < z.1 i ∧ z.1 i < z.2 i.castSucc}
+
+@[simp]
+theorem mem_strictInterlacingPairs_iff {z : (Fin n → ℝ) × (Fin (n + 1) → ℝ)} :
+    z ∈ strictInterlacingPairs n ↔ ∀ i, z.2 i.succ < z.1 i ∧ z.1 i < z.2 i.castSucc :=
+  Iff.rfl
+
+/-- The set of strictly interlacing pairs is measurable. -/
+theorem measurableSet_strictInterlacingPairs (n : ℕ) :
+    MeasurableSet (strictInterlacingPairs n) := by
+  simp only [strictInterlacingPairs, Set.ofPred_forall, Set.ofPred_and]
+  exact .iInter fun i ↦ (measurableSet_lt (by fun_prop) (by fun_prop)).inter
+    (measurableSet_lt (by fun_prop) (by fun_prop))
+
+/-- The secular coefficients of the points that the poles `x` strictly interlace form a measurable
+set, the domain of integration in `TauCeti.lintegral_image_secularCoeff`. -/
+theorem measurableSet_image_secularCoeff (x : Fin n → ℝ) :
+    MeasurableSet (secularCoeff x '' {y | ∀ i, y i.succ < x i ∧ x i < y i.castSucc}) :=
+  MeasurableSet.image_of_measurable_injOn
+    (measurable_prodMk_left (measurableSet_strictInterlacingPairs n))
+    (measurable_secularCoeff.comp measurable_prodMk_left)
+    (injOn_secularCoeff_of_strictInterlacing x)
+
+/-- **Functions of an interlacing pair in secular coordinates.** A measurable function of a strictly
+interlacing pair `(x, y)` is a measurable function of `(x, Lagrange.secularCoeff x y)`, which can be
+chosen to vanish off the image of the strictly interlacing pairs. -/
+theorem exists_measurable_secularCoeff_eq {M : Type*} [MeasurableSpace M] [Zero M]
+    {H : (Fin n → ℝ) × (Fin (n + 1) → ℝ) → M} (hH : Measurable H) :
+    ∃ G : (Fin n → ℝ) × (Fin (n + 1) → ℝ) → M, Measurable G ∧
+      (∀ x y, (∀ i, y i.succ < x i ∧ x i < y i.castSucc) → G (x, secularCoeff x y) = H (x, y)) ∧
+      ∀ x, ∀ z ∉ secularCoeff x '' {y | ∀ i, y i.succ < x i ∧ x i < y i.castSucc},
+        G (x, z) = 0 := by
+  have := (measurableSet_strictInterlacingPairs n).standardBorel
+  set e : strictInterlacingPairs n → (Fin n → ℝ) × (Fin (n + 1) → ℝ) :=
+    fun z ↦ (z.val.1, secularCoeff z.val.1 z.val.2)
+  have hinj : Function.Injective e := by
+    rintro ⟨⟨x, y⟩, hy⟩ ⟨⟨x', y'⟩, hy'⟩ h
+    obtain ⟨rfl, h⟩ := Prod.mk.inj h
+    exact Subtype.ext (congrArg (Prod.mk x) (injOn_secularCoeff_of_strictInterlacing x hy hy' h))
+  have he : MeasurableEmbedding e :=
+    ((measurable_fst.prodMk measurable_secularCoeff).comp measurable_subtypeVal).measurableEmbedding
+      hinj
+  refine ⟨Function.extend e (fun z ↦ H z) 0,
+    he.measurable_extend (hH.comp measurable_subtypeVal) measurable_zero, fun x y hy ↦
+      hinj.extend_apply (fun z ↦ H z) 0 ⟨(x, y), hy⟩, fun x z hz ↦ ?_⟩
+  refine Function.extend_apply' _ _ _ ?_
+  rintro ⟨⟨⟨x', y⟩, hy⟩, h⟩
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+  exact hz ⟨y, hy, rfl⟩
+
+/-! ### The change of variables -/
 
 private theorem prod_abs_secularCoeff_succ (x : Fin n → ℝ) (y : Fin (n + 1) → ℝ) :
     ∏ i : Fin n, |secularCoeff x y i.succ| =
@@ -128,13 +185,11 @@ theorem lintegral_image_secularCoeff (x : Fin n → ℝ) (f : (Fin (n + 1) → �
     ∫⁻ z in secularCoeff x '' {y | ∀ i, y i.succ < x i ∧ x i < y i.castSucc}, f z =
       ∫⁻ y in {y : Fin (n + 1) → ℝ | ∀ i, y i.succ < x i ∧ x i < y i.castSucc},
         ENNReal.ofReal (|(vandermonde y).det| / |(vandermonde x).det|) * f (secularCoeff x y) := by
-  have hD : MeasurableSet {y : Fin (n + 1) → ℝ | ∀ i, y i.succ < x i ∧ x i < y i.castSucc} := by
-    measurability
+  have hD : MeasurableSet {y : Fin (n + 1) → ℝ | ∀ i, y i.succ < x i ∧ x i < y i.castSucc} :=
+    measurable_prodMk_left (measurableSet_strictInterlacingPairs n)
   rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hD
     (fun y hy ↦ (hasFDerivAt_secularCoeff (ne_of_strictInterlacing hy)).hasFDerivWithinAt)
-    fun y hy z hz hyz ↦ injOn_secularCoeff (strictAnti_left_of_strictInterlacing hy).injective
-      (strictAnti_right_of_strictInterlacing hy).antitone
-      (strictAnti_right_of_strictInterlacing hz).antitone hyz]
+    (injOn_secularCoeff_of_strictInterlacing x)]
   refine setLIntegral_congr_fun hD fun y hy ↦ ?_
   rw [ContinuousLinearMap.det, LinearMap.coe_toContinuousLinearMap, det_mulVecLin,
     abs_det_secularJacobian (ne_of_strictInterlacing hy)]

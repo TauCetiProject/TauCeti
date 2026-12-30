@@ -200,8 +200,9 @@ private theorem abs_det_residueJacobian_mul (hx : x ∈ interlacingBox a) (s : F
 /-- **The Dixon–Anderson change of variables.** For nodes `a₀ < a₁ < ⋯ < aₙ`, the substitution of
 the Lagrange weights `wⱼ = ∏ᵢ (aⱼ - xᵢ) / ∏_{k ≠ j} (aⱼ - aₖ)` turns the integral of the
 Dixon–Anderson integrand times a function of the weights over the interlacing configurations
-`a₀ < x₁ < a₁ < x₂ < ⋯ < xₙ < aₙ` into the integral of Dirichlet's integrand
-`∏ⱼ wⱼ ^ (sⱼ - 1)` times that function over the open simplex, in the coordinates `w₁, …, wₙ`. -/
+`a₀ < x₁ < a₁ < x₂ < ⋯ < xₙ < aₙ` into `∏_{i<j} |aᵢ - aⱼ| ^ (sᵢ + sⱼ - 1)` times the integral of
+Dirichlet's integrand `∏ⱼ wⱼ ^ (sⱼ - 1)` times that function over the open simplex, in the
+coordinates `w₁, …, wₙ`. -/
 theorem lintegral_dixonAnderson_mul (ha : StrictMono a) (s : Fin (n + 1) → ℝ)
     (f : (Fin (n + 1) → ℝ) → ℝ≥0∞) :
     ∫⁻ x in Set.univ.pi fun i : Fin n ↦ Ioo (a i.castSucc) (a i.succ),

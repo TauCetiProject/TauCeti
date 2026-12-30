@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Lagrange.Nodal
 import TauCeti.Order.Fin.Interlacing
 import TauCeti.RingTheory.Polynomial.Roots
 
@@ -19,10 +21,11 @@ of the quotient of the nodal polynomials is
 
 `∏ⱼ (X - yⱼ) / ∏ᵢ (X - xᵢ) = X - a - ∑ᵢ cᵢ / (X - xᵢ)`,
 
-with `a = ∑ⱼ yⱼ - ∑ᵢ xᵢ` and `cᵢ = -∏ⱼ (xᵢ - yⱼ) / ∏_{k ≠ i} (xᵢ - xₖ)`. The right-hand side is the
-*secular function* of a symmetric matrix with corner entry `a` that is bordered by a row and a
-column with squared entries `cᵢ` in an eigenbasis of the remaining block: the `xᵢ` are the
-eigenvalues of the block and the `yⱼ` those of the whole matrix.
+with `a = ∑ⱼ yⱼ - ∑ᵢ xᵢ` and `cᵢ = -∏ⱼ (xᵢ - yⱼ) / ∏_{k ≠ i} (xᵢ - xₖ)`. If every `cᵢ` has a square
+root `bᵢ` in the field, then the right-hand side is the *secular function* of the symmetric matrix
+with corner entry `a`, border entries `bᵢ` and remaining block `diag(x₀, …, xₙ₋₁)`: the `xᵢ` are the
+eigenvalues of the block and the `yⱼ` the roots of the characteristic polynomial of the whole
+matrix.
 
 This file defines the vector `(a, c₀, …, cₙ₋₁)` of coefficients as `Lagrange.secularCoeff x y`.
 For fixed poles it determines the points up to their order.
@@ -34,8 +37,9 @@ For fixed poles it determines the points up to their order.
 ## Main results
 
 * `Lagrange.nodal_univ_eq_mul_nodal_add_interpolate`: the expansion, with the denominators cleared.
-* `Lagrange.injOn_secularCoeff`: a nonincreasing tuple of points is determined by its secular
-  coefficients.
+* `Lagrange.injOn_secularCoeff`, `Lagrange.injOn_secularCoeff_of_strictInterlacing`: a nonincreasing
+  tuple of points is determined by its secular coefficients at distinct poles, in particular a tuple
+  that the poles strictly interlace.
 * `Lagrange.sum_sq_eq_secularCoeff`: `∑ⱼ yⱼ² = a² + 2 ∑ᵢ cᵢ + ∑ᵢ xᵢ²`.
 * `Lagrange.secularCoeff_succ_pos`: the `cᵢ` are positive if the poles strictly interlace the
   points.
@@ -51,8 +55,11 @@ namespace Lagrange
 
 variable {K : Type*} [Field K] {n : ℕ} {x : Fin n → K}
 
-/-- The coefficients `(a, c₀, …, cₙ₋₁)` of the partial fraction expansion
-`∏ⱼ (X - yⱼ) / ∏ᵢ (X - xᵢ) = X - a - ∑ᵢ cᵢ / (X - xᵢ)`. -/
+/-- The vector `(a, c₀, …, cₙ₋₁)` with `a = ∑ⱼ yⱼ - ∑ᵢ xᵢ` and
+`cᵢ = -∏ⱼ (xᵢ - yⱼ) / ∏_{k ≠ i} (xᵢ - xₖ)`. If the poles `xᵢ` are distinct, these are the
+coefficients of the partial fraction expansion
+`∏ⱼ (X - yⱼ) / ∏ᵢ (X - xᵢ) = X - a - ∑ᵢ cᵢ / (X - xᵢ)`
+(`Lagrange.nodal_univ_eq_mul_nodal_add_interpolate`). -/
 def secularCoeff (x : Fin n → K) (y : Fin (n + 1) → K) : Fin (n + 1) → K :=
   Fin.cons (∑ j, y j - ∑ i, x i) fun i ↦ -(nodalWeight univ x i * (nodal univ y).eval (x i))
 
@@ -61,30 +68,10 @@ theorem secularCoeff_zero (x : Fin n → K) (y : Fin (n + 1) → K) :
     secularCoeff x y 0 = ∑ j, y j - ∑ i, x i :=
   (rfl)
 
+@[simp]
 theorem secularCoeff_succ (x : Fin n → K) (y : Fin (n + 1) → K) (i : Fin n) :
     secularCoeff x y i.succ = -(nodalWeight univ x i * (nodal univ y).eval (x i)) :=
   (rfl)
-
-/-- The two coefficients of a nodal polynomial below the leading one, as power sums of the nodes.
-The factor `X ^ 2` avoids subtractions in the degrees. -/
-private theorem coeff_X_sq_mul_nodal (x : Fin n → K) :
-    (X ^ 2 * nodal univ x).coeff (n + 2) = 1 ∧ (X ^ 2 * nodal univ x).coeff (n + 1) = -∑ i, x i ∧
-      2 * (X ^ 2 * nodal univ x).coeff n = (∑ i, x i) ^ 2 - ∑ i, x i ^ 2 := by
-  have hlead {m : ℕ} (x : Fin m → K) : (X ^ 2 * nodal univ x).coeff (m + 2) = 1 := by
-    have h := (nodal_monic (s := univ) (v := x)).coeff_natDegree
-    rwa [natDegree_nodal, card_univ, Fintype.card_fin, ← coeff_X_pow_mul _ 2] at h
-  refine ⟨hlead x, ?_⟩
-  induction n with
-  | zero => simp [nodal_eq, coeff_X_pow]
-  | succ n ih =>
-    obtain ⟨h₁, h₂⟩ := ih fun i : Fin n ↦ x i.succ
-    have h : X ^ 2 * nodal univ x = X * (X ^ 2 * nodal univ fun i : Fin n ↦ x i.succ) -
-        C (x 0) * (X ^ 2 * nodal univ fun i : Fin n ↦ x i.succ) := by
-      rw [nodal_eq, nodal_eq, Fin.prod_univ_succ]
-      ring
-    rw [h, coeff_sub, coeff_sub, coeff_X_mul, coeff_X_mul, coeff_C_mul, coeff_C_mul, h₁,
-      hlead, Fin.sum_univ_succ, Fin.sum_univ_succ]
-    exact ⟨by ring, by linear_combination h₂⟩
 
 /-- **The secular expansion**, with the denominators cleared: the nodal polynomial of `n + 1` points
 is `(X - a) ∏ᵢ (X - xᵢ)`, with `a` the difference of the sums, plus the interpolation polynomial of
@@ -93,28 +80,24 @@ theorem nodal_univ_eq_mul_nodal_add_interpolate (hx : Function.Injective x) (y :
     nodal univ y = (X - C (∑ j, y j - ∑ i, x i)) * nodal univ x +
       interpolate univ x fun i ↦ (nodal univ y).eval (x i) := by
   set a := ∑ j, y j - ∑ i, x i with ha
-  obtain ⟨hy₂, hy₁, -⟩ := coeff_X_sq_mul_nodal y
-  obtain ⟨hx₂, hx₁, -⟩ := coeff_X_sq_mul_nodal x
+  have hy : (nodal univ y).IsMonicOfDegree (n + 1) := ⟨by simp, nodal_monic⟩
+  have hX : (nodal univ x).IsMonicOfDegree n := ⟨by simp, nodal_monic⟩
+  have hx' : ((X - C a) * nodal univ x).IsMonicOfDegree (n + 1) :=
+    add_comm n 1 ▸ (isMonicOfDegree_X_sub_one a).mul hX
   have hdeg : (nodal univ y - (X - C a) * nodal univ x).degree <
       (#(univ : Finset (Fin n)) : WithBot ℕ) := by
     rw [card_univ, Fintype.card_fin, degree_lt_iff_coeff_zero]
     intro m hm
-    have hhigh {k l : ℕ} (z : Fin k → K) (hl : k < l) :
-        (X ^ 2 * nodal univ z).coeff (l + 2) = 0 := by
-      rw [coeff_X_pow_mul]
-      exact coeff_eq_zero_of_natDegree_lt (by simpa [natDegree_nodal] using hl)
-    have h : X ^ 2 * (nodal univ y - (X - C a) * nodal univ x) = X ^ 2 * nodal univ y -
-        X * (X ^ 2 * nodal univ x) + C a * (X ^ 2 * nodal univ x) := by ring
-    rw [← coeff_X_pow_mul _ 2, h, coeff_add, coeff_sub, coeff_X_mul, coeff_C_mul]
-    obtain rfl | rfl | hm : m = n ∨ m = n + 1 ∨ n + 1 < m := by omega
-    · rw [hy₁, hx₁, hx₂, ha]
+    rw [coeff_sub, sub_eq_zero]
+    obtain rfl | hm := hm.eq_or_lt
+    · -- The coefficients below the leading ones are minus the sums of the roots.
+      have hcoeff {p : K[X]} (hp : p.IsMonicOfDegree (n + 1)) : p.coeff n = p.nextCoeff := by
+        rw [nextCoeff_of_natDegree_pos (by rw [hp.natDegree_eq]; exact n.succ_pos),
+          hp.natDegree_eq, Nat.add_sub_cancel]
+      rw [hcoeff hy, hcoeff hx', (monic_X_sub_C a).nextCoeff_mul nodal_monic, nextCoeff_X_sub_C,
+        nodal_eq, nodal_eq, prod_X_sub_C_nextCoeff, prod_X_sub_C_nextCoeff, ha]
       ring
-    · rw [hy₂, hx₂, hhigh x (Nat.lt_succ_self _)]
-      ring
-    · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hm)
-      rw [hhigh y hm, hhigh x (by omega : n < m + 1), show m + 1 + 1 = m + 2 from rfl,
-        hhigh x (by omega : n < m)]
-      ring
+    · exact hy.coeff_eq hx' hm
   refine sub_eq_iff_eq_add'.1 ((eq_interpolate hx.injOn hdeg).trans ?_)
   refine (interpolate_eq_iff_values_eq_on _ _ hx.injOn).2 fun i hi ↦ ?_
   simp [eval_nodal_at_node hi]
@@ -137,25 +120,38 @@ theorem injOn_secularCoeff [PartialOrder K] (hx : Function.Injective x) :
   obtain rfl : z = y ∘ σ := funext hσ
   simpa using Tuple.unique_antitone (f := y) (σ := 1) (by simpa using hy) hz
 
+/-- The points that the poles strictly interlace are determined by their secular coefficients. -/
+theorem injOn_secularCoeff_of_strictInterlacing [PartialOrder K] (x : Fin n → K) :
+    Set.InjOn (secularCoeff x) {y | ∀ i, y i.succ < x i ∧ x i < y i.castSucc} :=
+  fun _ hy _ hz h ↦ injOn_secularCoeff
+    (TauCeti.strictAnti_left_of_strictInterlacing hy).injective
+    (TauCeti.strictAnti_right_of_strictInterlacing hy).antitone
+    (TauCeti.strictAnti_right_of_strictInterlacing hz).antitone h
+
 /-- The second power sum of the points in terms of the poles and the secular coefficients. For the
 eigenvalues of a bordered symmetric matrix, it is the trace of its square. -/
 theorem sum_sq_eq_secularCoeff (hx : Function.Injective x) (y : Fin (n + 1) → K) :
     ∑ j, y j ^ 2 =
       secularCoeff x y 0 ^ 2 + 2 * ∑ i : Fin n, secularCoeff x y i.succ + ∑ i, x i ^ 2 := by
-  cases n with
-  | zero => simp
-  | succ n =>
+  match n with
+  | 0 => simp
+  | 1 =>
+    simp only [Fin.sum_univ_succ, Fin.prod_univ_succ, univ_unique, sum_singleton, prod_singleton,
+      secularCoeff_zero, secularCoeff_succ, nodalWeight, eval_nodal, erase_singleton, prod_empty,
+      Fin.default_eq_zero]
+    ring
+  | n + 2 =>
     have h := coeff_interpolate_card_sub_one (s := univ) (v := x) fun i ↦ (nodal univ y).eval (x i)
-    rw [← sub_eq_iff_eq_add'.2 (nodal_univ_eq_mul_nodal_add_interpolate hx y), card_univ,
-      Fintype.card_fin, Nat.add_sub_cancel, ← coeff_X_pow_mul _ 2] at h
-    obtain ⟨-, -, hy₀⟩ := coeff_X_sq_mul_nodal y
-    obtain ⟨-, hx₁, hx₀⟩ := coeff_X_sq_mul_nodal x
-    have hR : X ^ 2 * (nodal univ y - (X - C (∑ j, y j - ∑ i, x i)) * nodal univ x) =
-        X ^ 2 * nodal univ y - X * (X ^ 2 * nodal univ x) +
-          C (∑ j, y j - ∑ i, x i) * (X ^ 2 * nodal univ x) := by ring
-    rw [hR, coeff_add, coeff_sub, coeff_X_mul, coeff_C_mul, hx₁] at h
+    have hy₂ := two_mul_coeff_nodal_card_sub_two (s := univ) (by simp) y
+    have hx₂ := two_mul_coeff_nodal_card_sub_two (s := univ) (by simp) x
+    have hx₁ := prod_X_sub_C_coeff_card_pred univ x (by simp)
+    rw [← nodal_eq] at hx₁
+    rw [← sub_eq_iff_eq_add'.2 (nodal_univ_eq_mul_nodal_add_interpolate hx y)] at h
+    simp only [card_univ, Fintype.card_fin, Nat.add_one_sub_one, Nat.add_sub_cancel,
+      show n + 2 + 1 - 2 = n + 1 by omega] at h hy₂ hx₂ hx₁
+    rw [sub_mul, coeff_sub, coeff_sub, coeff_X_mul, coeff_C_mul, hx₁] at h
     simp only [secularCoeff_zero, secularCoeff_succ, sum_neg_distrib, mul_comm (nodalWeight _ _ _)]
-    linear_combination hy₀ - hx₀ - 2 * h
+    linear_combination hy₂ - hx₂ - 2 * h
 
 /-- The secular coefficients at the poles are positive if the poles strictly interlace the
 points. -/

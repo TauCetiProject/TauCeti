@@ -49,13 +49,17 @@ proves the results that do not depend on the choice of the weight.
   measure when `w` is nonnegative and the partition function is positive.
 * `TauCeti.Probability.measurePreserving_comp_perm_oneBodyBetaEnsemble`: permutation invariance.
 * `TauCeti.Probability.oneBodyBetaEnsemble_setOf_strictAnti`: the strictly decreasing chamber has
-  mass `1 / n!` when the ensemble is a probability measure.
+  mass `1 / n!` when the ensemble is a probability measure, and then
+  `TauCeti.Probability.isProbabilityMeasure_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble`:
+  `n!` times the restriction to the chamber is a probability measure.
 * `TauCeti.Probability.map_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble`: the law of a
   symmetric statistic.
 * `TauCeti.Probability.smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_eq_withDensity` and
   `TauCeti.Probability.smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_indicator_eq_withDensity`:
   the density of `n!` times the restriction to the chamber, for a general weight and for a weight
   supported on a given set.
+* `TauCeti.Probability.lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble`: integrals
+  against `n!` times the restriction to the chamber.
 * `TauCeti.Probability.oneBodyBetaEnsemble_one_map_eval_zero`: for `n = 1` the ensemble has
   the density `max (w(t) / ∫ w) 0`.
 
@@ -185,6 +189,15 @@ theorem oneBodyBetaEnsemble_setOf_strictAnti (β : ℝ) (w : ℝ → ℝ) (n : �
   ENNReal.eq_inv_of_mul_eq_one_left <| by
     rw [mul_comm, ← oneBodyBetaEnsemble_univ_eq_factorial_mul_setOf_strictAnti, measure_univ]
 
+/-- When the beta ensemble is a probability measure, so is `n!` times its restriction to the
+strictly decreasing chamber, the law of the decreasing rearrangement of its particles. -/
+theorem isProbabilityMeasure_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble (β : ℝ) (w : ℝ → ℝ)
+    (n : ℕ) [IsProbabilityMeasure (oneBodyBetaEnsemble β w n)] :
+    IsProbabilityMeasure
+      ((n.factorial : ℝ≥0∞) • (oneBodyBetaEnsemble β w n).restrict {x | StrictAnti x}) :=
+  ⟨by rw [smul_apply, smul_eq_mul, Measure.restrict_apply_univ,
+    ← oneBodyBetaEnsemble_univ_eq_factorial_mul_setOf_strictAnti, measure_univ]⟩
+
 /-- A permutation-invariant statistic has the same law under the beta ensemble as under `n!` times
 its restriction to the strictly decreasing chamber. -/
 theorem map_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble (β : ℝ) (w : ℝ → ℝ) {X : Type*}
@@ -232,6 +245,23 @@ theorem smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_indicator_eq_withDens
   classical
   simp only [indicator_apply, Fintype.prod_ite_zero, mem_ofPred_eq, ite_and, mul_ite, ite_mul,
     mul_zero, zero_mul, apply_ite ENNReal.ofReal, ENNReal.ofReal_zero]
+
+/-- Integrals against `n!` times the restriction of the beta ensemble to the strictly decreasing
+chamber, for a nonnegative one-particle weight, as integrals against the unnormalized weight. -/
+theorem lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble (β : ℝ) (hw : Measurable w)
+    (hw₀ : ∀ t, 0 ≤ w t) (n : ℕ) {f : (Fin n → ℝ) → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ x, f x ∂((n.factorial : ℝ≥0∞) • (oneBodyBetaEnsemble β w n).restrict {x | StrictAnti x}) =
+      n.factorial * ENNReal.ofReal (oneBodyBetaPartition β w n)⁻¹ *
+        ∫⁻ x in {x | StrictAnti x}, ENNReal.ofReal (oneBodyBetaWeight β w n x) * f x := by
+  have hd : Measurable fun x ↦ ENNReal.ofReal
+      ((oneBodyBetaPartition β w n)⁻¹ * oneBodyBetaWeight β w n x) := by fun_prop
+  rw [lintegral_smul_measure, smul_eq_mul, oneBodyBetaEnsemble_def,
+    restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
+    lintegral_withDensity_eq_lintegral_mul _ hd hf, mul_assoc,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  congr 1
+  refine lintegral_congr fun x ↦ ?_
+  rw [Pi.mul_apply, ENNReal.ofReal_mul' (oneBodyBetaWeight_nonneg hw₀ x), mul_assoc]
 
 /-- The one-point beta weight is the one-particle weight. -/
 @[simp]
