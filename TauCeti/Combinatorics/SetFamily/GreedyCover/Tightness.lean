@@ -80,34 +80,11 @@ theorem getElem_harmonicTightChoices (n k : ℕ) (hk : k < (harmonicTightChoices
     (harmonicTightChoices n)[k] = some ⟨k, by simpa using hk⟩ := by
   simp [harmonicTightChoices]
 
-private theorem harmonicTight_mem_take_iff {n k : ℕ} (e : Fin n) :
-    some e ∈ (harmonicTightChoices n).take k ↔ e.val < k := by
-  rw [harmonicTightChoices, List.ofFn_eq_map, ← List.map_take,
-    List.mem_map_of_injective (Option.some_injective _),
-    List.mem_take_iff_idxOf_lt (List.mem_finRange e), List.idxOf_finRange]
-
-private theorem harmonicTight_none_not_mem_take (n k : ℕ) :
-    none ∉ (harmonicTightChoices n).take k := by
-  rw [harmonicTightChoices, List.ofFn_eq_map]
-  intro h
-  obtain ⟨j, -, hj⟩ := List.mem_map.mp (List.mem_of_mem_take h)
-  cases hj
-
 private theorem harmonicTight_uncovered_iff {n k : ℕ} (e : Fin n) :
     (∀ i ∈ (harmonicTightChoices n).take k, e ∉ harmonicTightSets n i) ↔ k ≤ e.val := by
-  constructor
-  · intro h
-    by_contra! h'
-    exact h (some e) ((harmonicTight_mem_take_iff e).mpr h') (by simp [harmonicTightSets])
-  · intro h i hi
-    cases i with
-    | none => exact (harmonicTight_none_not_mem_take n k hi).elim
-    | some j =>
-      have hj := (harmonicTight_mem_take_iff j).mp hi
-      simp only [harmonicTightSets, mem_singleton]
-      intro hEq
-      subst j
-      omega
+  rw [harmonicTightChoices_def, List.ofFn_eq_map, ← List.map_take, List.forall_mem_map]
+  simp only [harmonicTightSets_some, mem_singleton, List.forall_mem_ne,
+    List.mem_take_iff_idxOf_lt (List.mem_finRange e), List.idxOf_finRange, not_lt]
 
 private theorem harmonicTight_gain_some {n k : ℕ} (e : Fin n) :
     gain (harmonicTightSets n) ((harmonicTightChoices n).take k) (some e) =
@@ -132,10 +109,8 @@ theorem isGreedy_harmonicTightChoices (n : ℕ) :
     IsGreedy (harmonicTightCost n) (harmonicTightSets n) (harmonicTightChoices n) := by
   rw [isGreedy_iff]
   intro k hk
-  have hk' : k < n := by simpa [harmonicTightChoices] using hk
-  have heq : (harmonicTightChoices n)[k] = some ⟨k, hk'⟩ := by
-    simp [harmonicTightChoices]
-  rw [heq, harmonicTight_gain_some]
+  have hk' : k < n := by simpa using hk
+  rw [getElem_harmonicTightChoices n k hk, harmonicTight_gain_some]
   simp only [le_refl, ite_true, zero_lt_one, true_and]
   intro j
   cases j with
