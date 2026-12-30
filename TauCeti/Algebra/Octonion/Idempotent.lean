@@ -39,8 +39,9 @@ representation is a conjugate of `SL₃(ℂ)`.
 
 ## Main results
 
-* `TauCeti.Octonion.eq_top_of_specialLinearAut_of_vectorAut`: the long-root SL₃ together with
-  the two vector families generates the automorphism group over a local ring.
+* `TauCeti.Octonion.eq_top_of_specialLinearAut_of_forall_upperAut_of_forall_lowerAut`:
+  the long-root SL₃ together with the two vector families generates the automorphism group
+  over a local ring.
 * `TauCeti.Octonion.trace_eq_one_of_isIdempotentElem`: over a ring without zero divisors an
   idempotent other than `0` and `1` has trace one.
 * `TauCeti.Octonion.exists_map_diagIdempotent_eq` and `TauCeti.Octonion.orbit_diagIdempotent`:
@@ -202,7 +203,7 @@ theorem orbit_diagIdempotent [IsLocalRing R] :
 
 /-- Over a local ring the long-root SL₃ and the upper and lower vector automorphisms
 generate the full automorphism group of the split octonions. -/
-theorem eq_top_of_specialLinearAut_of_vectorAut [IsLocalRing R]
+theorem eq_top_of_specialLinearAut_of_forall_upperAut_of_forall_lowerAut [IsLocalRing R]
     {H : Subgroup (automorphismGroup R (Octonion R))}
     (hs : (specialLinearAut (R := R)).range ≤ H)
     (hu : ∀ u, upperAut u ∈ H) (hl : ∀ t, lowerAut t ∈ H) : H = ⊤ := by
@@ -216,7 +217,7 @@ theorem eq_top_of_specialLinearAut_of_vectorAut [IsLocalRing R]
   apply (H.mul_mem_cancel_left (H.inv_mem hk)).mp
   apply hs
   rw [range_specialLinearAut_eq_stabilizer_diagIdempotent, MulAction.mem_stabilizer_iff,
-    mul_smul, inv_smul_eq_iff]
+    mul_smul, inv_smul_eq_iff, Subgroup.smul_def k, LinearEquiv.smul_def]
   exact hke.symm
 
 /-- **The stabilizer of an idempotent of trace one is a conjugate of the long-root `SL₃`**, over a
