@@ -27,22 +27,6 @@ variable (R : Type v) [CommRing R] {C : Type u} [DGCategory R C]
 
 open DGShiftClosure DGAdditiveClosure DGTwistedObject
 
-private theorem exists_shift_factors (X : DGShiftClosure C) :
-    ∃ (p : DGHom R X.shift X ((ι R).obj X.obj))
-      (s : DGHom R (-X.shift) ((ι R).obj X.obj) X),
-      dgComp R p s (add_neg_cancel _) = dgId R X := by
-  obtain ⟨Y, n⟩ := X
-  have e : (DGShiftClosure.shiftFunctor R n).obj ((ι R).obj Y) = ⟨Y, n⟩ := by
-    simp only [ι_obj, zero_add]
-  -- Fix the degrees before transporting the endpoints along the shift equality.
-  suffices ∀ Z : DGShiftClosure C, Z = ⟨Y, n⟩ →
-      ∃ (p : DGHom R n Z ((ι R).obj Y)) (s : DGHom R (-n) ((ι R).obj Y) Z),
-        dgComp R p s (add_neg_cancel _) = dgId R Z from this _ rfl
-  rw [← e]
-  rintro _ rfl
-  exact ⟨DGShiftClosure.fromShift R _ n, DGShiftClosure.toShift R _ n,
-    DGShiftClosure.dgComp_fromShift_toShift R _ n⟩
-
 private theorem exists_summand_factors (T : DGPretriangulatedEnvelope R C)
     (i : T.obj.obj.ι) :
     let X := T.obj.obj.X i
