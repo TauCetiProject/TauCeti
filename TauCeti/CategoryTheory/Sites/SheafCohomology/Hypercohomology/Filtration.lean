@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.StupidFiltration
-public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Hypercohomology
 
 /-!
@@ -65,109 +64,85 @@ theorem mem_homStupidFiltration_iff_hypercohomology
   -- Mathlib's `preadditiveCoyoneda_homologySequenceδ_apply`
   mem_homStupidFiltration
 
-section Action
+end TauCeti.CategoryTheory
 
-variable {R : Type*} [Semiring R] {K L : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℤ}
-  (ρ : R →+* End K) (n : ℤ)
+namespace RingHom
 
-/-- A semiring action on the complex induces an action by additive maps on hypercohomology. -/
-@[expose] noncomputable def hypercohomologyAction :
-    R →+* AddMonoid.End (((hypercohomology (J := J)).shift n).obj (Q.obj K)) :=
-  let F := Q ⋙ (hypercohomology (J := J)).shift n
-  let a := (F.mapEndRingHom K).comp ρ
-  { toFun := fun r ↦ (a r).asHom.hom
-    map_one' := by rw [map_one]; rfl
-    map_mul' := by intro r s; rw [map_mul]; rfl
-    map_zero' := by rw [map_zero]; rfl
-    map_add' := by intro r s; rw [map_add]; rfl }
+open TauCeti.CategoryTheory
 
-private lemma hypercohomologyAction_apply (r : R)
-    (x : ((hypercohomology (J := J)).shift n).obj (Q.obj K)) :
-    hypercohomologyAction ρ n r x =
-      ((((hypercohomology (J := J)).shift n).map (Q.map (ρ r).asHom)).hom) x := by
-  let F := Q ⋙ (hypercohomology (J := J)).shift n
-  change (((F.mapEndRingHom K) (ρ r)).asHom).hom x = _
-  rw [show (F.mapEndRingHom K) (ρ r) = F.mapEnd K (ρ r) from
-    congrFun (F.coe_mapEndRingHom K) (ρ r)]
-  rfl
+variable {A : Type*} [Category* A] [Abelian A] [HasDerivedCategory.{w} A]
+  {R : Type*} [Semiring R] {K L : CochainComplex A ℤ}
+  (ρ : R →+* End K) (Z : DerivedCategory A) (n : ℤ)
 
-/-- The module structure induced by a semiring action on the cochain complex. -/
-noncomputable abbrev hypercohomologyModule :
-    Module R (((hypercohomology (J := J)).shift n).obj (Q.obj K)) :=
-  Module.compHom _ (hypercohomologyAction ρ n)
-
-/-- The filtration by brutal truncations is stable under the action on hypercohomology. -/
-@[expose] noncomputable def hypercohomologyFiltration (p : ℤ) :
-    letI := hypercohomologyModule ρ n
-    Submodule R (((hypercohomology (J := J)).shift n).obj (Q.obj K)) :=
-  letI := hypercohomologyModule ρ n
-  { homStupidFiltration ((singleFunctor _ 0).obj
-      ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))) K p n with
+/-- The brutal-truncation filtration on shifted derived morphisms is stable under an action
+on the target complex. -/
+noncomputable def derivedHomFiltration (p : ℤ) :
+    letI := ρ.derivedHomModule Z n
+    Submodule R (Z ⟶ (Q.obj K)⟦n⟧) :=
+  letI := ρ.derivedHomModule Z n
+  { homStupidFiltration Z K p n with
     smul_mem' := by
       intro r x hx
-      change hypercohomologyAction ρ n r x ∈ _
-      rw [hypercohomologyAction_apply]
+      rw [derivedHom_smul]
       exact comp_shift_map_mem_homStupidFiltration (ρ r).asHom hx }
 
-/-- A class is in the filtered submodule precisely when it lifts to the truncation. -/
+/-- The additive subgroup underlying the stable filtration is the usual truncation image. -/
+@[simp]
+theorem derivedHomFiltration_toAddSubmonoid (p : ℤ) :
+    letI := ρ.derivedHomModule Z n
+    (ρ.derivedHomFiltration Z n p).toAddSubmonoid =
+      (homStupidFiltration Z K p n).toAddSubmonoid := by
+  unfold derivedHomFiltration
+  rfl
+
+/-- The filtration on shifted derived morphisms is decreasing. -/
+theorem antitone_derivedHomFiltration :
+    letI := ρ.derivedHomModule Z n
+    Antitone (ρ.derivedHomFiltration Z n) :=
+  fun _ _ h ↦ antitone_homStupidFiltration Z K n h
+
+/-- An equivariant map of complexes preserves the brutal-truncation filtration. -/
+theorem derivedHomLinearMap_mem (σ : R →+* End L) (f : K ⟶ L)
+    (hf : f ∈ ρ.equivariantHom σ) {p : ℤ} {x : Z ⟶ (Q.obj K)⟦n⟧}
+    (hx : letI := ρ.derivedHomModule Z n; x ∈ ρ.derivedHomFiltration Z n p) :
+    letI := σ.derivedHomModule Z n
+    ρ.derivedHomLinearMap Z n σ f hf x ∈ σ.derivedHomFiltration Z n p := by
+  rw [derivedHomLinearMap_apply]
+  unfold derivedHomFiltration at hx ⊢
+  exact comp_shift_map_mem_homStupidFiltration f hx
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w} (Sheaf J AddCommGrpCat.{v})]
+  {K' L' : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℤ}
+  (ρ' : R →+* End K') (n' : ℤ)
+
+/-- The hypercohomology filtration is the submodule given by the image of brutal truncation. -/
+noncomputable abbrev hypercohomologyFiltration :=
+  ρ'.derivedHomFiltration (hypercohomologySource (J := J)) n'
+
+/-- A class belongs to the hypercohomology filtration exactly when it lifts to the truncation. -/
 theorem mem_hypercohomologyFiltration_iff {p : ℤ}
-    (x : ((hypercohomology (J := J)).shift n).obj (Q.obj K)) :
-    letI := hypercohomologyModule ρ n
-    x ∈ hypercohomologyFiltration ρ n p ↔
-      ∃ y, ((hypercohomology (J := J)).shift n).map
-        (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE p))) y = x :=
-  mem_homStupidFiltration_iff_hypercohomology x
+    (x : ((hypercohomology (J := J)).shift n').obj (Q.obj K')) :
+    letI := ρ'.hypercohomologyModule n'
+    x ∈ ρ'.hypercohomologyFiltration n' p ↔
+      ∃ y, ((hypercohomology (J := J)).shift n').map
+        (Q.map (K'.ιStupidTrunc (ComplexShape.embeddingUpIntGE p))) y = x := by
+  unfold hypercohomologyFiltration derivedHomFiltration
+  exact TauCeti.CategoryTheory.mem_homStupidFiltration_iff_hypercohomology x
 
-/-- An equivariant cochain map induces a linear map on hypercohomology. -/
-@[expose] noncomputable def hypercohomologyLinearMap (σ : R →+* End L) (f : K ⟶ L)
-    (hf : ∀ r, (ρ r).asHom ≫ f = f ≫ (σ r).asHom) :
-    letI := hypercohomologyModule ρ n
-    letI := hypercohomologyModule σ n
-    ((hypercohomology (J := J)).shift n).obj (Q.obj K) →ₗ[R]
-      ((hypercohomology (J := J)).shift n).obj (Q.obj L) :=
-  letI := hypercohomologyModule ρ n
-  letI := hypercohomologyModule σ n
-  { (((hypercohomology (J := J)).shift n).map (Q.map f)).hom with
-    map_smul' := fun r x ↦ by
-      let F := Q ⋙ (hypercohomology (J := J)).shift n
-      change (((hypercohomology (J := J)).shift n).map (Q.map f)).hom
-        (hypercohomologyAction ρ n r x) =
-        hypercohomologyAction σ n r
-          ((((hypercohomology (J := J)).shift n).map (Q.map f)).hom x)
-      rw [hypercohomologyAction_apply, hypercohomologyAction_apply]
-      exact DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom
-        (by rw [← F.map_comp, ← F.map_comp, hf r] :
-          F.map (ρ r).asHom ≫ F.map f = F.map f ≫ F.map (σ r).asHom)) x }
-
-/-- The filtration of hypercohomology by submodules is decreasing. -/
+/-- The hypercohomology filtration is decreasing. -/
 theorem antitone_hypercohomologyFiltration :
-    letI := hypercohomologyModule ρ n
-    Antitone (hypercohomologyFiltration ρ n) :=
-  fun _ _ h ↦ antitone_homStupidFiltration _ K n h
+    letI := ρ'.hypercohomologyModule n'
+    Antitone (ρ'.hypercohomologyFiltration n') :=
+  ρ'.antitone_derivedHomFiltration (hypercohomologySource (J := J)) n'
 
-/-- The induced linear map preserves the filtration, using the truncated cochain map
-on a representative of the class. -/
-theorem hypercohomologyLinearMap_mem (σ : R →+* End L) (f : K ⟶ L)
-    (hf : ∀ r, (ρ r).asHom ≫ f = f ≫ (σ r).asHom) {p : ℤ}
-    {x : ((hypercohomology (J := J)).shift n).obj (Q.obj K)}
-    (hx : x ∈ hypercohomologyFiltration ρ n p) :
-    hypercohomologyLinearMap ρ n σ f hf x ∈ hypercohomologyFiltration σ n p :=
-  comp_shift_map_mem_homStupidFiltration f hx
+/-- An equivariant cochain map preserves the filtration on hypercohomology. -/
+theorem hypercohomologyLinearMap_mem (σ : R →+* End L') (f : K' ⟶ L')
+    (hf : f ∈ ρ'.equivariantHom σ) {p : ℤ}
+    {x : ((hypercohomology (J := J)).shift n').obj (Q.obj K')}
+    (hx : letI := ρ'.hypercohomologyModule n'; x ∈ ρ'.hypercohomologyFiltration n' p) :
+    letI := σ.hypercohomologyModule n'
+    ρ'.hypercohomologyLinearMap n' σ f hf x ∈ σ.hypercohomologyFiltration n' p :=
+  ρ'.derivedHomLinearMap_mem (hypercohomologySource (J := J)) n' σ f hf hx
 
-/-- An equivariant quasi-isomorphism gives a linear equivalence on hypercohomology.
-No assertion about the inverse preserving the filtration is needed. -/
-noncomputable def hypercohomologyLinearEquiv (σ : R →+* End L) (f : K ⟶ L)
-    (hf : ∀ r, (ρ r).asHom ≫ f = f ≫ (σ r).asHom) [QuasiIso f] :
-    letI := hypercohomologyModule ρ n
-    letI := hypercohomologyModule σ n
-    ((hypercohomology (J := J)).shift n).obj (Q.obj K) ≃ₗ[R]
-      ((hypercohomology (J := J)).shift n).obj (Q.obj L) := by
-  letI := hypercohomologyModule ρ n
-  letI := hypercohomologyModule σ n
-  exact LinearEquiv.ofBijective (hypercohomologyLinearMap ρ n σ f hf)
-    (ConcreteCategory.bijective_of_isIso (((hypercohomology (J := J)).shift n).map (Q.map f)))
-
-end Action
-
-
-end TauCeti.CategoryTheory
+end RingHom

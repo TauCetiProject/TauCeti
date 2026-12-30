@@ -32,12 +32,15 @@ namespace TauCeti.CategoryTheory
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w} (Sheaf J AddCommGrpCat.{v})]
 
+/-- The constant integral sheaf in degree zero, representing hypercohomology. -/
+noncomputable abbrev hypercohomologySource : DerivedCategory (Sheaf J AddCommGrpCat.{v}) :=
+  (singleFunctor _ 0).obj ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))
+
 /-- Degree-zero hypercohomology, the functor `Hom(ℤ[0], -)` on the derived category of abelian
 sheaves. Its shifts `(hypercohomology (J := J)).shift n` are the higher hypercohomology groups. -/
 noncomputable abbrev hypercohomology :
     DerivedCategory (Sheaf J AddCommGrpCat.{v}) ⥤ AddCommGrpCat.{w} :=
-  preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj
-    ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))))
+  preadditiveCoyoneda.obj (Opposite.op hypercohomologySource)
 
 variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
@@ -135,3 +138,63 @@ lemma rightDerivedFunctorCompHypercohomologyShiftIso_hom_app_apply (n : ℤ)
   rfl
 
 end CategoryTheory.Functor
+
+namespace RingHom
+
+open TauCeti.CategoryTheory
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w} (Sheaf J AddCommGrpCat.{v})]
+  {R : Type*} [Semiring R] {K L : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℤ}
+  (ρ : R →+* End K) (n : ℤ)
+
+/-- A cochain action induces an action on hypercohomology by postcomposition. -/
+noncomputable abbrev hypercohomologyAction := ρ.derivedHomAction (hypercohomologySource (J := J)) n
+
+/-- The action on hypercohomology is postcomposition with the shifted derived map. -/
+@[simp]
+theorem hypercohomologyAction_apply (r : R)
+    (x : ((hypercohomology (J := J)).shift n).obj (Q.obj K)) :
+    ρ.hypercohomologyAction n r x = x ≫ (Q.map (ρ r).asHom)⟦n⟧' :=
+  ρ.derivedHomAction_apply (hypercohomologySource (J := J)) n r x
+
+/-- The module structure on hypercohomology induced by a cochain action. -/
+noncomputable abbrev hypercohomologyModule :
+    Module R (((hypercohomology (J := J)).shift n).obj (Q.obj K)) :=
+  ρ.derivedHomModule (hypercohomologySource (J := J)) n
+
+/-- Scalars act on hypercohomology by the induced map of the complex. -/
+@[simp]
+theorem hypercohomology_smul (r : R)
+    (x : ((hypercohomology (J := J)).shift n).obj (Q.obj K)) :
+    letI := ρ.hypercohomologyModule n
+    r • x = x ≫ (Q.map (ρ r).asHom)⟦n⟧' :=
+  ρ.derivedHom_smul (hypercohomologySource (J := J)) n r x
+
+/-- An equivariant cochain map induces a linear map on hypercohomology. -/
+noncomputable abbrev hypercohomologyLinearMap (σ : R →+* End L) (f : K ⟶ L)
+    (hf : f ∈ ρ.equivariantHom σ) :=
+  ρ.derivedHomLinearMap (hypercohomologySource (J := J)) n σ f hf
+
+/-- The linear map on hypercohomology is the shifted functor map. -/
+@[simp]
+theorem hypercohomologyLinearMap_apply (σ : R →+* End L) (f : K ⟶ L)
+    (hf : f ∈ ρ.equivariantHom σ)
+    (x : ((hypercohomology (J := J)).shift n).obj (Q.obj K)) :
+    ρ.hypercohomologyLinearMap n σ f hf x = x ≫ (Q.map f)⟦n⟧' :=
+  ρ.derivedHomLinearMap_apply (hypercohomologySource (J := J)) n σ f hf x
+
+/-- An equivariant quasi-isomorphism induces a linear equivalence on hypercohomology. -/
+noncomputable abbrev hypercohomologyLinearEquiv (σ : R →+* End L) (f : K ⟶ L)
+    (hf : f ∈ ρ.equivariantHom σ) [QuasiIso f] :=
+  ρ.derivedHomLinearEquiv (hypercohomologySource (J := J)) n σ f hf
+
+/-- The forward map of the equivalence is the induced linear map. -/
+@[simp]
+theorem hypercohomologyLinearEquiv_apply (σ : R →+* End L) (f : K ⟶ L)
+    (hf : f ∈ ρ.equivariantHom σ) [QuasiIso f]
+    (x : ((hypercohomology (J := J)).shift n).obj (Q.obj K)) :
+    ρ.hypercohomologyLinearEquiv n σ f hf x = ρ.hypercohomologyLinearMap n σ f hf x :=
+  ρ.derivedHomLinearEquiv_apply (hypercohomologySource (J := J)) n σ f hf x
+
+end RingHom
