@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.FieldTheory.Kummer.Trace
 import TauCeti.RingTheory.Derivation.Valuation.Integers
 import TauCeti.RingTheory.Valuation.Galois
@@ -45,13 +46,12 @@ namespace Derivation
 
 variable {R E L M : Type*} [CommRing R] [Field E] [Field L] [Field M] [Algebra E L] [Algebra L M]
   [Algebra R M] {δ : Derivation R M M} {W : ValuationSubring M}
-  [Algebra E M] [IsScalarTower E L M] [FiniteDimensional E L] [IsGalois E L] {n : ℕ} {α : L}
-  {a : E}
+  [Algebra E M] [IsScalarTower E L M] [IsGalois E L] {n : ℕ} {α : L} {a : E}
 
 /-- Let `L = E(α)` be Galois over `E` with `α ^ n = a ∈ E`, for a unit `n` of `W`, and let `z ∈ L`
 have the largest value at `W` among its conjugates. If `w (δ x) ≤ w x` for all `x ∈ E`, then
 `w (δ z) ≤ w z`. -/
-private theorem valuation_apply_algebraMap_le_of_forall_algEquiv_le
+private theorem valuation_apply_algebraMap_le_of_forall_algEquiv_le [FiniteDimensional E L]
     (hn : W.valuation (n : M) = 1) (hα : α ^ n = algebraMap E L a)
     (htop : IntermediateField.adjoin E {α} = ⊤)
     (h : ∀ x : E, W.valuation (δ (algebraMap E M x)) ≤ W.valuation (algebraMap E M x)) {z : L}
@@ -107,6 +107,11 @@ theorem valuation_apply_algebraMap_le_of_pow_eq
     (htop : IntermediateField.adjoin E {α} = ⊤)
     (h : ∀ x : E, W.valuation (δ (algebraMap E M x)) ≤ W.valuation (algebraMap E M x)) (x : L) :
     W.valuation (δ (algebraMap L M x)) ≤ W.valuation (algebraMap L M x) := by
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    simp at hn
+  have : FiniteDimensional E L :=
+    TauCeti.finiteDimensional_of_pow_eq_of_adjoin_eq_top hn0 hα htop
   obtain ⟨e, he, heσ, hN⟩ := (W.comap (algebraMap L M)).exists_forall_valuation_algEquiv_le (E := E)
   obtain ⟨N, hN⟩ := hN x
   have he0 : algebraMap L M e ≠ 0 := by

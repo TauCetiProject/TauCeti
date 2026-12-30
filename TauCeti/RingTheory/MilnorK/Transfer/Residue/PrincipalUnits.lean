@@ -71,8 +71,9 @@ private theorem milnorResidue_towerTransfer_eq_zero (hv : Function.Surjective v)
   let ι := {A : ValuationSubring E // A.comap (algebraMap F E) = v.valuationSubring}
   have : Finite ι := (ValuationSubring.finite_setOf_comap_eq v.valuationSubring).to_subtype
   let := Fintype.ofFinite ι
+  have := IsRankOneDiscrete.of_surjective hv
   choose w hw hwA hext using fun A : ι ↦
-    exists_surjective_valuationSubring_eq_of_comap_eq hv A.property
+    exists_surjective_valuationSubring_eq_of_comap_eq A.property
   choose s hs using fun A : ι ↦ (w A).surjective_iff_exists_ord_eq_one.1 (hw A)
   have hgen (A : ι) : ∃ l' : List (ResidueField (w A).valuationSubring),
       IntermediateField.adjoin (ResidueField v.valuationSubring) {b | b ∈ l'} = ⊤ := by

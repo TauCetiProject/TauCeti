@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
+import Mathlib.FieldTheory.Extension
 import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.RingTheory.Etale.Field
 import TauCeti.RingTheory.Kaehler.DeRham.FormallySmooth
@@ -79,16 +80,8 @@ theorem dlog_eq_finrank_nsmul_of_map_eq_sum {F L M : Type*} [Field F] [Field L] 
     (hx : dlog A x = KaehlerDeRham.map (IsScalarTower.toAlgHom A F L) ω)
     (hz : map (algebraMap F M) z = ∑ σ : L →ₐ[F] M, map (σ : L →+* M) x) :
     dlog A z = Module.finrank F L • ω := by
-  have : Algebra.IsSeparable F L := ⟨fun y ↦ by
-    have hy : IsIntegral F y := .of_finite F y
-    -- The minimal polynomial of `y` is that of a root in `M`.
-    obtain ⟨r, hr⟩ := (hM y).exists_eval_eq_zero (by
-      rw [Polynomial.degree_map]
-      exact (minpoly.degree_pos hy).ne')
-    rw [Polynomial.eval_map_algebraMap] at hr
-    rw [IsSeparable, minpoly.eq_of_irreducible_of_monic (minpoly.irreducible hy) hr
-      (minpoly.monic hy)]
-    exact Algebra.IsSeparable.isSeparable F r⟩
+  have : Algebra.IsSeparable F L := .of_algHom F M
+    (IntermediateField.nonempty_algHom_of_splits fun y ↦ ⟨.of_finite F y, hM y⟩).some
   have : Algebra.FormallyEtale F M := .of_isSeparable F M
   apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := F) (B := M)
   have hσ (σ : L →ₐ[F] M) : dlog A (map (σ : L →+* M) x) =

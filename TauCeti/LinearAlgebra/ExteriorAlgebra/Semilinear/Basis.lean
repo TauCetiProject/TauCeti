@@ -84,9 +84,8 @@ theorem repr_semilinearMap_apply_of_orderEmbedding {ι κ : Type*} [LinearOrder 
     rw [b.ExteriorAlgebra.repr_symm_single, semilinearMap_smul, map_smul, _root_.smul_apply]
     by_cases ht : (t : Set ι) ⊆ Set.range e
     · obtain ⟨t, rfl⟩ : ∃ t' : Finset κ, t'.map e.toEmbedding = t := by
-        refine ⟨t.preimage e e.injective.injOn, Finset.coe_injective ?_⟩
-        rw [Finset.coe_map, Finset.coe_preimage]
-        exact Set.image_preimage_eq_of_subset ht
+        simpa only [Finset.map_eq_image, RelEmbedding.coe_toEmbedding] using
+          Finset.subset_range_iff.1 ht
       have h : semilinearMap f (b.ExteriorAlgebra (t.map e.toEmbedding)) =
           b'.ExteriorAlgebra t := by
         rw [b.exteriorAlgebra_eq_prod_map_sort, b'.exteriorAlgebra_eq_prod_map_sort, map_list_prod,

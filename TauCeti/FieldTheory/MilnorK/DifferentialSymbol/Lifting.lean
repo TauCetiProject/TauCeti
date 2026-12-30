@@ -102,7 +102,8 @@ private theorem exists_dlog_eq_finrank_nsmul_and_mem_span {F : Type u} [Field F]
   have h : adjoin E {b | b ∈ S.toList} = ⊤ := by simpa using hS
   refine ⟨towerTransfer h n ⟨y, hy⟩, (towerTransfer h n ⟨y, hy⟩).property,
     dlog_towerTransfer h ⟨y, hy⟩ hyω, fun W hW ↦ ?_⟩
-  obtain ⟨w, hw, rfl, -⟩ := Valuation.exists_surjective_valuationSubring_eq_of_comap_eq hv hW
+  have := Valuation.IsRankOneDiscrete.of_surjective hv
+  obtain ⟨w, hw, rfl, -⟩ := Valuation.exists_surjective_valuationSubring_eq_of_comap_eq hW
   have := w.valuationSubring_isDiscreteValuationRing_of_surjective hw
   have : Module.Finite w.valuationSubring (integralClosure w.valuationSubring L) :=
     IsIntegralClosure.finite w.valuationSubring E L _
@@ -254,10 +255,10 @@ private theorem valuation_apply_le_of_eq_sup {R : Type*} [CommRing R] [Algebra R
   have : IsScalarTower F E L := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower E L K := .of_algebraMap_eq fun _ ↦ rfl
   have : CharP K p := charP_of_injective_algebraMap (algebraMap F K).injective p
-  have : FiniteDimensional E L := .right F E L
   obtain ⟨hgal, -⟩ := isGalois_and_finrank_eq_of_dvd_sub_one p (fun _ ↦ rfl) hℓ hm
     (d := ⟨d, hdL⟩) hd hdE hL
-  obtain ⟨w, -, hw, -⟩ := Valuation.exists_surjective_valuationSubring_eq_of_comap_eq hv
+  have := Valuation.IsRankOneDiscrete.of_surjective hv
+  obtain ⟨w, -, hw, -⟩ := Valuation.exists_surjective_valuationSubring_eq_of_comap_eq (v := v)
     (A := W.comap (algebraMap L K)) (by
       rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq, hW])
   have : MulArchimedean (W.comap (algebraMap L K)).ValueGroup := by

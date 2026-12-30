@@ -130,9 +130,9 @@ private theorem prod_mul_repr_dlog_mem_maximalIdeal {ι : Type*} [LinearOrder ι
   · exact Ideal.mul_mem_right _ _ (Ideal.mem_of_dvd _ (Finset.dvd_prod_of_mem b hs) hb)
   refine Ideal.mul_mem_left _ _ ((residue_eq_zero_iff _).1 ?_)
   obtain ⟨s, rfl⟩ : ∃ s' : Finset ι, s'.map WithBot.coeOrderHom.toEmbedding = s := by
-    refine ⟨s.preimage _ WithBot.coe_injective.injOn, Finset.coe_injective ?_⟩
-    rw [Finset.coe_map, Finset.coe_preimage]
-    refine Set.image_preimage_eq_of_subset fun j hj ↦ ?_
+    classical
+    simp only [Finset.map_eq_image]
+    refine Finset.subset_range_iff.1 fun j hj ↦ ?_
     induction j with
     | bot => exact absurd hj hs
     | coe i => exact ⟨i, rfl⟩

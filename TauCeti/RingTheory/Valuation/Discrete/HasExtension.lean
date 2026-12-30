@@ -61,7 +61,7 @@ finite extension the converse holds.
 * `Valuation.normalization_comap_discreteNormalization` and `Valuation.ramificationIdx_eq_ordIndex`:
   compatibility with `ordIndex` and `normalization` on a division ring over a field.
 * `Valuation.exists_surjective_valuationSubring_eq_of_comap_eq`: every extension of the valuation
-  ring of a surjective `ℤᵐ⁰`-valued valuation to a finite field extension is the valuation ring of
+  ring of a rank-one discrete valuation to a finite field extension is the valuation ring of
   a surjective `ℤᵐ⁰`-valued valuation.
 * `Valuation.realAddValOver_algebraMap`, `Valuation.exists_realAddValOver_eq_ratCast_iff_of_pos`,
   and `Valuation.den_le_finrank_of_realAddValOver_eq_ratCast`: restriction, rational range
@@ -138,13 +138,13 @@ theorem isEquiv_comap_discreteNormalization (v : Valuation K ΓK)
   (w.isEquiv_discreteNormalization.comap (algebraMap K L)).trans
     (HasExtension.val_isEquiv_comap (vR := v) (vA := w)).symm
 
-/-- Every extension of the valuation ring of a normalized discrete valuation `v` to a finite field
+/-- Every extension of the valuation ring of a rank-one discrete valuation `v` to a finite field
 extension is the valuation ring of a normalized discrete valuation, which extends `v`. -/
-theorem exists_surjective_valuationSubring_eq_of_comap_eq {F E : Type*} [Field F] [Field E]
-    [Algebra F E] [FiniteDimensional F E] {v : Valuation F ℤᵐ⁰} (hv : Function.Surjective v)
-    {A : ValuationSubring E} (hA : A.comap (algebraMap F E) = v.valuationSubring) :
+theorem exists_surjective_valuationSubring_eq_of_comap_eq {F E Γ : Type*} [Field F]
+    [Field E] [Algebra F E] [FiniteDimensional F E] [LinearOrderedCommGroupWithZero Γ]
+    {v : Valuation F Γ} [v.IsRankOneDiscrete] {A : ValuationSubring E}
+    (hA : A.comap (algebraMap F E) = v.valuationSubring) :
     ∃ w : Valuation E ℤᵐ⁰, Function.Surjective w ∧ w.valuationSubring = A ∧ v.HasExtension w := by
-  have := IsRankOneDiscrete.of_surjective hv
   have hext : v.HasExtension A.valuation := ⟨isEquiv_iff_val_le_one.2 fun {x} ↦ by
     rw [comap_apply, A.valuation_le_one_iff, ← ValuationSubring.mem_comap, hA,
       mem_valuationSubring_iff]⟩
