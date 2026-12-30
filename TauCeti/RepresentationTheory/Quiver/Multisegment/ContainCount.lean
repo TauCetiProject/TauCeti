@@ -82,6 +82,15 @@ theorem containCount_singleton (s : IntInterval) (i j : ℤ) :
     containCount {s} i j = if i ∈ s ∧ j ∈ s then 1 else 0 := by
   rw [← Multiset.cons_zero, containCount_cons, containCount_zero, zero_add]
 
+/-- The occurrences containing two degrees are among those containing the first one. -/
+theorem containCount_le_degreeDimension (m : Multisegment) (i j : ℤ) :
+    containCount m i j ≤ degreeDimension m i := by
+  induction m using Multiset.induction_on with
+  | empty => simp
+  | cons s m ih =>
+    simp only [containCount_cons, degreeDimension_cons]
+    split_ifs <;> grind
+
 @[simp]
 theorem containCount_add (m₁ m₂ : Multisegment) (i j : ℤ) :
     containCount (m₁ + m₂) i j = containCount m₁ i j + containCount m₂ i j :=

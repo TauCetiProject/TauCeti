@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Quiver.GradedPair.AdjacentRank
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.GenericType
 
 /-!
@@ -28,43 +29,6 @@ namespace TauCeti.Examples.RepresentationTheory.Quiver.MultisegmentDual
 /-- The integer interval `[b, e]`. -/
 abbrev seg (b e : ℤ) (h : b ≤ e := by decide) : IntInterval :=
   ⟨(b, e), h⟩
-
-/-- The occurrences containing two degrees are among those containing the first one. -/
-private theorem containCount_le_degreeDimension (m : Multisegment) (i j : ℤ) :
-    containCount m i j ≤ degreeDimension m i := by
-  induction m using Multiset.induction_on with
-  | empty => simp
-  | cons s m ih =>
-    simp only [containCount_cons, degreeDimension_cons]
-    split_ifs <;> grind
-
-/-- For `i ≤ j`, the containment count of the dual at `[i, j]` is a generic path rank. -/
-private theorem containCount_dual (m : Multisegment) {i j : ℤ} (h : i ≤ j) :
-    m.dual.containCount i j = (m.standardPair .up).genericPathRank j (j - i).toNat := by
-  rw [genericPathRank_standardPair_up]
-  congr 1
-  omega
-
-/-- If the centralizer is zero, every generic path rank of positive length vanishes. -/
-private theorem genericPathRank_eq_zero {S : GradedCoordSpace} {d : StepDirection}
-    {P : GradedPair S d} (h : P.centralizer = ⊥) (a : ℤ) {k : ℕ} (hk : k ≠ 0) :
-    P.genericPathRank a k = 0 := by
-  obtain ⟨L, hL⟩ := P.exists_pathRank_eq_genericPathRank
-  have hL0 : (L : Module.End ℂ S.Carrier) = 0 := by
-    simpa [h] using L.property
-  rw [← hL, pathRank_def, operator_oppositePair, hL0, zero_pow hk, Submodule.map_zero,
-    finrank_bot]
-
-/-- If the centralizer of the standard raising pair is zero, the dual has the containment counts
-of the multisegment of singletons with the same grade dimensions. -/
-private theorem dual_eq_of_centralizer_eq_bot {m n : Multisegment}
-    (h : (m.standardPair .up).centralizer = ⊥)
-    (hdim : ∀ a, m.degreeDimension a = n.degreeDimension a)
-    (hn : ∀ i j, i < j → n.containCount i j = 0) : m.dual = n := by
-  refine eq_of_containCount_eq fun i j hij ↦ ?_
-  rcases hij.eq_or_lt with rfl | hlt
-  · rw [containCount_self, containCount_self, degreeDimension_dual, hdim]
-  · rw [containCount_dual m hij, genericPathRank_eq_zero h _ (by omega), hn i j hlt]
 
 /-- The dual of the chain `[0,2]` is `[0,0] + [1,1] + [2,2]`. -/
 example : dual {seg 0 2} = {seg 0 0, seg 1 1, seg 2 2} := by
@@ -103,29 +67,28 @@ rank one from degree `1` to degree `0`. -/
 private theorem genericPathRank_adjacent :
     (standardPair {seg 0 0, seg 1 1} .up).genericPathRank 1 1 = 1 := by
   set m : Multisegment := {seg 0 0, seg 1 1}
-  refine le_antisymm ?_ ?_
-  · refine ((genericPathRank_le_iff _ _ _ _).2 fun L ↦ ?_)
-    refine (pathRank_le _ _ _).trans ?_
-    rw [finrank_grade_standardSpace]
+  have hcut : cutPart m 0 = m := by
+    simp [cutPart_eq_filter, m]
+  have hmax : maximalPart m = m := by
+    ext s
+    rw [count_maximalPart]
+    split_ifs with h
+    · have hs := h.1
+      simp only [m, Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at hs
+      rcases hs with rfl | rfl <;> simp [m]
+    · refine (Multiset.count_eq_zero.2 fun hs ↦ h ⟨hs, fun t ht hst ↦ ?_⟩).symm
+      simp only [m, Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at hs ht
+      rcases hs with rfl | rfl <;> rcases ht with rfl | rfl <;>
+        simp [NonemptyInterval.le_def] at hst ⊢
+  have hw := chainWeight_maximalPart_of_cutPart_ne_zero (m := m) (a := 0) (by
+    rw [hcut]
+    simp [m])
+  have h2 : Multiset.card m = 2 := by
     simp [m]
-  · have hmap := map_univ_occurrenceInterval m
-    have h₀ : seg 0 0 ∈ (Finset.univ : Finset (Fin m.card)).val.map (occurrenceInterval m) := by
-      rw [hmap]
-      simp [m]
-    have h₁ : seg 1 1 ∈ (Finset.univ : Finset (Fin m.card)).val.map (occurrenceInterval m) := by
-      rw [hmap]
-      simp [m]
-    obtain ⟨i, -, hi⟩ := Multiset.mem_map.1 h₀
-    obtain ⟨j, -, hj⟩ := Multiset.mem_map.1 h₁
-    have hL := standardBlock_mem_centralizer (m := m) (i := i) (j := j) (by
-      rw [hi, hj, IntInterval.precedes_def]
-      decide)
-    refine le_trans ?_ ((standardPair m .up).pathRank_le_genericPathRank ⟨_, hL⟩ 1 1)
-    rw [pathRank_def, Submodule.one_le_finrank_iff, Submodule.ne_bot_iff]
-    have hj1 : (1 : ℤ) ∈ occurrenceInterval m j := by simp [hj]
-    refine ⟨_, Submodule.mem_map_of_mem (standardVector_mem_grade j 1), ?_⟩
-    rw [operator_oppositePair, pow_one, standardBlock_standardVector i j hj1]
-    simp [standardVector_eq_zero_iff, hi]
+  have h := genericPathRank_standardPair_up_add_chainWeight (m := m) 0
+  rw [hmax] at hw
+  rw [hw, hcut, h2, zero_add] at h
+  omega
 
 /-- The dual of `[0,0] + [1,1]` is the chain `[0,1]`. -/
 example : dual {seg 0 0, seg 1 1} = {seg 0 1} := by

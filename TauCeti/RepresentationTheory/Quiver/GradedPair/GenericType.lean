@@ -29,8 +29,6 @@ the standard raising pair of `m`. Every raising or lowering pair `P` then has ge
 
 * `TauCeti.GradedPair.genericType`: the interval type of a generic commuting opposite operator.
 * `TauCeti.GradedPair.genericLocus`: the commuting opposite operators of the generic type.
-* `TauCeti.GradedPair.centralizerTransposeEquiv`: transposition, as a linear equivalence from the
-  centralizer of a pair to the centralizer of its transpose.
 * `TauCeti.Multisegment.dual`: the dual multisegment.
 
 ## Main results
@@ -46,6 +44,9 @@ the standard raising pair of `m`. Every raising or lowering pair `P` then has ge
   its interval type.
 * `TauCeti.Multisegment.degreeDimension_dual`, `TauCeti.Multisegment.dual_shift`: duality
   preserves grade dimensions and commutes with translation.
+* `TauCeti.Multisegment.containCount_dual`: the containment counts of the dual are generic path
+  ranks; `TauCeti.Multisegment.dual_eq_of_centralizer_eq_bot` computes the dual when the
+  centralizer is zero.
 
 ## References
 
@@ -222,47 +223,6 @@ theorem centralizerShiftEquiv_mem_genericLocus_iff (P : GradedPair S d) (c : ℤ
 
 /-! ### Transposition -/
 
-open GradedCoordSpace in
-/-- An endomorphism commutes with a pair in its opposite degree exactly when its transpose
-commutes with the transposed pair in the opposite degree. -/
-theorem transposeEquiv_mem_centralizer_transpose_iff {P : GradedPair S d}
-    {L : Module.End ℂ S.Carrier} :
-    transposeEquiv S S L ∈ P.transpose.centralizer ↔ L ∈ P.centralizer := by
-  simp only [mem_centralizer_iff, operator_transpose, isHomogeneous_transposeEquiv_iff,
-    commute_transposeEquiv_iff, StepDirection.step_reverse, neg_neg]
-
-open GradedCoordSpace in
-/-- Transposition, as a linear equivalence from the centralizer of a pair to the centralizer of
-the transposed pair. -/
-def centralizerTransposeEquiv (P : GradedPair S d) :
-    P.centralizer ≃ₗ[ℂ] P.transpose.centralizer where
-  toFun L := ⟨transposeEquiv S S L, transposeEquiv_mem_centralizer_transpose_iff.2 L.property⟩
-  invFun L := ⟨transposeEquiv S S L, transposeEquiv_mem_centralizer_transpose_iff.1 <| by
-    simpa only [transposeEquiv_transposeEquiv] using L.property⟩
-  map_add' L L' := Subtype.ext (map_add _ _ _)
-  map_smul' c L := Subtype.ext (map_smul _ _ _)
-  left_inv L := Subtype.ext (transposeEquiv_transposeEquiv S S _)
-  right_inv L := Subtype.ext (transposeEquiv_transposeEquiv S S _)
-
-@[simp]
-theorem coe_centralizerTransposeEquiv_apply (P : GradedPair S d) (L : P.centralizer) :
-    (P.centralizerTransposeEquiv L : Module.End ℂ S.Carrier) =
-      GradedCoordSpace.transposeEquiv S S L :=
-  (rfl)
-
-@[simp]
-theorem coe_centralizerTransposeEquiv_symm_apply (P : GradedPair S d)
-    (L : P.transpose.centralizer) :
-    (P.centralizerTransposeEquiv.symm L : Module.End ℂ S.Carrier) =
-      GradedCoordSpace.transposeEquiv S S L :=
-  (rfl)
-
-/-- The opposite pair of a transposed operator is the transpose of the opposite pair. -/
-@[simp]
-theorem oppositePair_centralizerTransposeEquiv (P : GradedPair S d) (L : P.centralizer) :
-    P.transpose.oppositePair (P.centralizerTransposeEquiv L) = (P.oppositePair L).transpose :=
-  GradedPair.ext (by simp)
-
 /-- Transposition does not change the generic type. -/
 @[simp]
 theorem genericType_transpose (P : GradedPair S d) : P.transpose.genericType = P.genericType :=
@@ -289,11 +249,6 @@ operators commuting with the standard raising operator of `m`. -/
 def dual (m : Multisegment) : Multisegment :=
   (m.standardPair .up).genericType
 
-/-- Reversing the direction of a standard pair does not change its generic type. -/
-theorem genericType_standardPair_reverse (m : Multisegment) (d : StepDirection) :
-    (m.standardPair d.reverse).genericType = (m.standardPair d).genericType := by
-  rw [← transpose_standardPair, GradedPair.genericType_transpose]
-
 /-- The generic type of a standard pair, in either direction, is the dual of its
 multisegment. -/
 @[simp]
@@ -301,8 +256,8 @@ theorem genericType_standardPair (m : Multisegment) (d : StepDirection) :
     (m.standardPair d).genericType = m.dual := by
   cases d
   · rfl
-  · have h := genericType_standardPair_reverse m .up
-    rwa [StepDirection.reverse_up] at h
+  · rw [← StepDirection.reverse_up, ← transpose_standardPair, GradedPair.genericType_transpose]
+    rfl
 
 /-- The generic rank of the `k`-th power of the lowering operators commuting with the standard
 raising operator of `m`, from degree `a` to degree `a - k`, counts the intervals of the dual
@@ -311,6 +266,15 @@ theorem genericPathRank_standardPair_up (m : Multisegment) (a : ℤ) (k : ℕ) :
     (m.standardPair .up).genericPathRank a k = m.dual.containCount (a - k) a := by
   rw [GradedPair.genericPathRank_eq_containCount, genericType_standardPair, StepDirection.step_up,
     mul_one, containCount_comm]
+
+/-- For `i ≤ j`, the containment count of the dual at `[i, j]` is the generic rank of the
+`(j - i)`-th power of the lowering operators commuting with the standard raising operator of `m`,
+from degree `j`. -/
+theorem containCount_dual (m : Multisegment) {i j : ℤ} (h : i ≤ j) :
+    m.dual.containCount i j = (m.standardPair .up).genericPathRank j (j - i).toNat := by
+  rw [genericPathRank_standardPair_up]
+  congr 1
+  omega
 
 /-- Duality preserves every grade dimension. -/
 @[simp]
@@ -331,6 +295,18 @@ theorem totalLength_dual (m : Multisegment) : m.dual.totalLength = m.totalLength
 @[simp]
 theorem dual_zero : dual 0 = 0 := by
   rw [← totalLength_eq_zero_iff, totalLength_dual, totalLength_zero]
+
+/-- If the centralizer of the standard raising pair of `m` is zero, the dual of `m` is any
+multisegment `n` with the grade dimensions of `m` whose occurrences are all singletons. -/
+theorem dual_eq_of_centralizer_eq_bot {m n : Multisegment}
+    (h : (m.standardPair .up).centralizer = ⊥)
+    (hdim : ∀ a, m.degreeDimension a = n.degreeDimension a)
+    (hn : ∀ i j, i < j → n.containCount i j = 0) : m.dual = n := by
+  refine eq_of_containCount_eq fun i j hij ↦ ?_
+  rcases hij.eq_or_lt with rfl | hlt
+  · rw [containCount_self, containCount_self, degreeDimension_dual, hdim]
+  · rw [containCount_dual m hij,
+      GradedPair.genericPathRank_eq_zero_of_centralizer_eq_bot h _ (by omega), hn i j hlt]
 
 /-- Duality commutes with every integer translation. -/
 @[simp]

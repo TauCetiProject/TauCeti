@@ -197,24 +197,19 @@ theorem mem_centralizer_shift_iff {P : GradedPair S d} {c : ℤ} {L : Module.End
 /-- The identification of the centralizer of a pair with the centralizer of its shift by `c`,
 with the same underlying endomorphisms. -/
 noncomputable def centralizerShiftEquiv (P : GradedPair S d) (c : ℤ) :
-    P.centralizer ≃ₗ[ℂ] (P.shift c).centralizer where
-  toFun L := ⟨L, mem_centralizer_shift_iff.2 L.property⟩
-  invFun L := ⟨L, mem_centralizer_shift_iff.1 L.property⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
+    P.centralizer ≃ₗ[ℂ] (P.shift c).centralizer :=
+  LinearEquiv.ofEq _ _ (Submodule.ext fun _ ↦ mem_centralizer_shift_iff.symm)
 
 @[simp]
 theorem coe_centralizerShiftEquiv_apply (P : GradedPair S d) (c : ℤ) (L : P.centralizer) :
     (P.centralizerShiftEquiv c L : Module.End ℂ S.Carrier) = L :=
-  (rfl)
+  LinearEquiv.coe_ofEq_apply _ L
 
 @[simp]
 theorem coe_centralizerShiftEquiv_symm_apply (P : GradedPair S d) (c : ℤ)
     (L : (P.shift c).centralizer) :
-    ((P.centralizerShiftEquiv c).symm L : Module.End ℂ S.Carrier) = L :=
-  (rfl)
+    ((P.centralizerShiftEquiv c).symm L : Module.End ℂ S.Carrier) = L := by
+  rw [centralizerShiftEquiv, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
 
 /-- The opposite pair of the shifted pair is the shift of the opposite pair. -/
 @[simp]
