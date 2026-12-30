@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CanonicalClass
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Weight
 public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.Global
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Adjunction.Inequality
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CanonicalClass.Parity
@@ -47,13 +46,14 @@ and may meet each other; the theorem says that they do neither.
   By the general theory of good cycles each image then contains exactly `d([u i]) / 2` points and
   each point lies on one image. The images of negative square are exceptional spheres of
   multiplicity one, and those of multiplicity at least two are square-zero tori
-  (`TauCeti.SmoothAlmostComplexStructure.range_mem_exceptionalImages_and_eq_one_of_isGoodCycle`,
-  `TauCeti.SmoothAlmostComplexStructure.range_mem_squareZeroTorusImages_of_isGoodCycle`).
+  (`TauCeti.SmoothAlmostComplexStructure.`
+  `range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg`,
+  `TauCeti.SmoothAlmostComplexStructure.range_mem_squareZeroTorusImages_of_one_lt_mult`).
 * **A cycle in the canonical class.** A cycle of simple immersed curves of nonnegative index in the
   class `κ` likewise consists of disjoint embedded curves
   (`TauCeti.SmoothAlmostComplexStructure.`
   `isCanonicalCycle_and_injective_and_disjoint_of_sum_eq_canonicalClass`).
-* **Configurations.** Disjoint injective curves through the points, with their multiplicities, are a
+* **Configurations.** Disjoint embedded curves through the points, with their multiplicities, are a
   point configuration of embedded images (`TauCeti.sum_single_range_mem_pointConfigurations`), one
   of those over which Taubes's count (`TauCeti.SmoothAlmostComplexStructure.taubesCount`) runs.
 
@@ -78,50 +78,25 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
-/-- **Disjoint embedded curves through the points are a point configuration.** Let `u i` be finitely
-many injective immersed closed pseudoholomorphic curves with pairwise disjoint images, and `m i`
-positive multiplicities. If every point lies on one of the images, the images with the
-multiplicities `m i` are a point configuration of embedded pseudoholomorphic images in the class
-`∑ i, m i • (u i)_*[S i]`. -/
+/-- **Disjoint embedded curves through the points are a point configuration.** Let `C i` be finitely
+many embedded closed pseudoholomorphic curves with pairwise disjoint images, and `m i` positive
+multiplicities. If every point lies on one of the images, the images with the multiplicities `m i`
+are a point configuration of embedded pseudoholomorphic images in the class `∑ i, m i • [C i]`. -/
 theorem sum_single_range_mem_pointConfigurations {E H : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X] [ChartedSpace H X]
-    [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X} {ι P : Type*} [Fintype ι]
-    {S : ι → Type} [∀ i, TopologicalSpace (S i)] [∀ i, T2Space (S i)]
-    [∀ i, ChartedSpace ℂ (S i)] [∀ i, IsManifold 𝓘(ℂ) ∞ (S i)] [∀ i, CompactSpace (S i)]
-    [∀ i, ConnectedSpace (S i)] {u : ∀ i, C(S i, X)} {m : ι → ℕ}
-    (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
-    (hJu : ∀ i, IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i))
-    (himm : ∀ i x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I (u i) x))
-    (hinj : ∀ i, Function.Injective (u i))
-    (hdisj : Pairwise fun i j ↦ Disjoint (range (u i)) (range (u j))) (hm : ∀ i, 0 < m i)
-    {pts : Set X → Finset P} (hcov : ∀ p, ∃ i, p ∈ pts (range (u i))) :
-    ∑ i, Finsupp.single (range (u i)) (m i) ∈
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {X : Type}
+    [TopologicalSpace X] [T2Space X] [ChartedSpace H X] [IsManifold I ∞ X]
+    {J : SmoothAlmostComplexStructure I X} {ι P : Type*} [Fintype ι]
+    {C : ι → EmbeddedPseudoholomorphicCurve J} {m : ι → ℕ}
+    (hC : Pairwise fun i j ↦ Disjoint (range (C i).toFun) (range (C j).toFun)) (hm : ∀ i, 0 < m i)
+    {pts : Set X → Finset P} (hcov : ∀ p, ∃ i, p ∈ pts (range (C i).toFun)) :
+    ∑ i, Finsupp.single (range (C i).toFun) (m i) ∈
       pointConfigurations Disjoint (embeddedCurveClass J) pts
-        {T | IsEmbeddedPseudoholomorphicImage J T}
-        (∑ i, m i • (complexHomologicalOrientation (S i)).mapFundamentalClass
-          Complex.finrank_real_complex (u i)) := by
-  -- The support of the sum is the set of the images.
-  have hsupp (T : Set X) : T ∈ (∑ i, Finsupp.single (range (u i)) (m i)).support ↔
-      ∃ i, range (u i) = T := by
-    classical
-    have hm₀ (i : ι) : m i ≠ 0 := (hm i).ne'
-    simpa [Finsupp.single_apply, hm₀] using exists_congr fun i ↦ eq_comm
-  refine mem_pointConfigurations.2 ⟨mem_compatibleConfigurations.2 ⟨fun T hT ↦ ?_, ?_, ?_⟩,
-    fun p ↦ ?_⟩
-  · obtain ⟨i, rfl⟩ := (hsupp T).1 hT
-    exact (EmbeddedPseudoholomorphicCurve.ofInjective (u i) (hu i) (hJu i) (himm i)
-      (hinj i)).isEmbeddedPseudoholomorphicImage
-  · intro T hT T' hT' hTT'
-    obtain ⟨i, rfl⟩ := (hsupp T).1 hT
-    obtain ⟨j, rfl⟩ := (hsupp T').1 hT'
-    exact hdisj fun h ↦ hTT' (h ▸ rfl)
-  · rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finsupp.linearCombination_single,
-      embeddedCurveClass_range_of_injective (hu i) (hJu i) (himm i) (hinj i)]
+        {T | IsEmbeddedPseudoholomorphicImage J T} (∑ i, m i • (C i).homologyClass) := by
+  refine mem_pointConfigurations.2 ⟨?_, fun p ↦ ?_⟩
+  · rw [← embeddedCurveConfigurations_def]
+    exact sum_single_range_mem_embeddedCurveConfigurations hC
   · obtain ⟨i, hi⟩ := hcov p
-    exact ⟨range (u i), (hsupp _).2 ⟨i, rfl⟩, hi⟩
+    exact ⟨_, mem_support_sum_single_range_iff.2 ⟨i, hm i, rfl⟩, hi⟩
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
@@ -171,9 +146,11 @@ theorem exists_apply_self_add_canonicalClass_eq (hs : IsSomewhereInjective 𝓘(
       curveChernNumber_eq_singularKronecker G' J v (f := u) rfl]
   have hχ := RiemannSurface.eulerChar_eq_two_sub_two_mul_genus S
   obtain ⟨k, hk⟩ := J.even_intersectionForm_self_sub_canonicalClass G' hE (cl u)
-  change _ + (({q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.ncard : ℕ) : ℤ) ≤
-    _ + BJ (cl u) (cl u) at hle
-  change _ = _ + BJ (cl u) (cl u) ↔ Function.Injective u at hiff
+  -- The bundled smooth map `v` is `u`, as a function and as a continuous map.
+  have hvu : ⇑v = ⇑u := rfl
+  have hv : (⟨v, v.contMDiff.continuous⟩ : C(S, X)) = u := rfl
+  dsimp only at hle hiff
+  rw [hv, hvu] at hle hiff
   obtain ⟨δ, hδ⟩ := Int.eq_ofNat_of_zero_le
     (show 0 ≤ k + BJ (J.canonicalClass G' hE) (cl u) + 1 - RiemannSurface.genus S by lia)
   exact ⟨δ, by lia, by lia, by rw [← hiff]; lia⟩
@@ -204,6 +181,7 @@ theorem injective_and_range_mem_exceptionalImages_of_apply_self_neg
   obtain ⟨δ, hreg, hδ⟩ := hs.exists_isRegularSimpleCurve hE G' hu hJu himm hind
   have hinj := hδ.1 (hreg.singularity_eq_zero_of_apply_self_neg hneg)
   have hcl := EmbeddedPseudoholomorphicCurve.homologyClass_ofInjective u hu hJu himm hinj
+  rw [← EmbeddedPseudoholomorphicCurve.range_toFun_ofInjective u hu hJu himm hinj]
   exact ⟨hinj, (EmbeddedPseudoholomorphicCurve.ofInjective u hu hJu himm hinj)
     |>.range_mem_exceptionalImages_of_apply_self_neg G' hE
       (hcl ▸ sub_nonneg.2 hreg.apply_canonical_le_apply_self) (hcl ▸ hneg)⟩
@@ -217,27 +195,6 @@ namespace SmoothAlmostComplexStructure
 variable {ι : Type*} {S : ι → Type} [∀ i, TopologicalSpace (S i)]
   [∀ i, T2Space (S i)] [∀ i, ChartedSpace ℂ (S i)] [∀ i, IsManifold 𝓘(ℂ) ∞ (S i)]
   [∀ i, CompactSpace (S i)] [∀ i, ConnectedSpace (S i)] {u : ∀ i, C(S i, X)} {m : ι → ℕ}
-
-/-- The curves of a family of immersed closed curves with distinct images have pairwise nonnegative
-intersection numbers, and these vanish exactly for disjoint images. -/
-private theorem intersectionForm_nonneg_and_eq_zero_iff
-    (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
-    (hJu : ∀ i, IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i))
-    (himm : ∀ i x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I (u i) x))
-    (hne : Function.Injective fun i ↦ range (u i)) {i j : ι} (hij : i ≠ j) :
-    0 ≤ BJ (cl (u i)) (cl (u j)) ∧
-      (BJ (cl (u i)) (cl (u j)) = 0 ↔ Disjoint (range (u i)) (range (u j))) := by
-  have (i : ι) : IsManifold 𝓘(ℝ, ℂ) ∞ (S i) :=
-    .restrictScalars ℝ (‹∀ i, IsManifold 𝓘(ℂ) ∞ (S i)› i)
-  have hu₂ (i : ι) : ContMDiff 𝓘(ℝ, ℂ) I 2 (u i) := ((hJu i).contMDiff (hu i)).of_le (by simp)
-  have hfin := finite_setOf_apply_eq_of_range_ne (hu₂ i) (hJu i)
-    (fun x ↦ mfderiv_ne_zero_of_injective (himm i x)) (hu₂ j) (hJu j)
-    (fun x ↦ mfderiv_ne_zero_of_injective (himm j x)) (hne.ne hij)
-  exact ⟨(Nat.cast_nonneg _).trans
-      (ncard_le_intersectionForm_mapFundamentalClass_of_isPseudoholomorphic hE _ (hu i) (hJu i) _
-        (hu j) (hJu j) hfin),
-    intersectionForm_mapFundamentalClass_eq_zero_iff_of_isPseudoholomorphic hE _ (hu i) (hJu i) _
-      (hu j) (hJu j) hfin⟩
 
 variable [Fintype ι] {P : Type*} [Fintype P] {y : P → X} {A : secondHomology X}
 
@@ -269,9 +226,9 @@ theorem isGoodCycle_and_injective_and_disjoint_of_isGoodClass
     (hs i).exists_isRegularSimpleCurve hE G' (hu i) (hJu i) (himm i) (hind₀ i)
   have hgood : IsGoodCycle BJ (J.canonicalClass G' hE) A (fun i ↦ cl (u i)) m δ
       (fun i ↦ (toFinite {p | y p ∈ range (u i)}).toFinset) := by
-    refine isGoodCycle_of_isRegularSimpleCurve hm (fun hij ↦
-      (intersectionForm_nonneg_and_eq_zero_iff hE hu hJu himm hne hij).1) hreg (fun i ↦ ?_)
-      (fun i hneg ↦ ?_) hsum (fun p ↦ ?_) hdim
+    refine isGoodCycle_of_isRegularSimpleCurve hm (fun {i j} hij ↦
+      intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ (hu i) (hJu i) (himm i) _ (hu j)
+        (hJu j) (himm j) (hne.ne hij)) hreg (fun i ↦ ?_) (fun i hneg ↦ ?_) hsum (fun p ↦ ?_) hdim
     · rw [← ncard_eq_toFinset_card]
       exact hind i
     · obtain ⟨hinj, hex⟩ := (hs i).injective_and_range_mem_exceptionalImages_of_apply_self_neg
@@ -281,8 +238,9 @@ theorem isGoodCycle_and_injective_and_disjoint_of_isGoodClass
     · simpa using hcov p
   obtain rfl : δ = 0 := funext hgood.singularity_eq_zero
   refine ⟨hgood, fun i ↦ (hδ i).1 rfl, fun i j hij ↦ ?_⟩
-  exact (intersectionForm_nonneg_and_eq_zero_iff hE hu hJu himm hne hij).2.1
-    (hgood.apply_eq_zero (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hij)
+  exact (intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ (hu i) (hJu i) (himm i) _
+    (hu j) (hJu j) (himm j) (hne.ne hij)).1
+      (hgood.apply_eq_zero (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hij)
 
 /-- **Cycles of simple immersed curves in the canonical class are disjoint and embedded.** On a
 closed connected four-manifold oriented by its almost complex structure, let `∑ m i • [u i] = κ` be
@@ -303,53 +261,45 @@ theorem isCanonicalCycle_and_injective_and_disjoint_of_sum_eq_canonicalClass
       Pairwise fun i j ↦ Disjoint (range (u i)) (range (u j)) := by
   choose δ hreg hδ using fun i ↦
     (hs i).exists_isRegularSimpleCurve hE G' (hu i) (hJu i) (himm i) (hind i)
-  have hcan := isCanonicalCycle_of_isRegularSimpleCurve hm (fun hij ↦
-    (intersectionForm_nonneg_and_eq_zero_iff hE hu hJu himm hne hij).1) hreg hsum
+  have hcan := isCanonicalCycle_of_isRegularSimpleCurve hm (fun {i j} hij ↦
+    intersectionForm_mapFundamentalClass_nonneg_of_range_ne hE _ (hu i) (hJu i) (himm i) _ (hu j)
+      (hJu j) (himm j) (hne.ne hij)) hreg hsum
   exact ⟨hcan, fun i ↦ (hδ i).1 (hcan.singularity_eq_zero hreg i), fun i j hij ↦
-    (intersectionForm_nonneg_and_eq_zero_iff hE hu hJu himm hne hij).2.1
-      (hcan.apply_eq_zero_of_ne (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hij)⟩
+    (intersectionForm_mapFundamentalClass_eq_zero_iff_of_range_ne hE _ (hu i) (hJu i) (himm i) _
+      (hu j) (hJu j) (himm j) (hne.ne hij)).1
+        (hcan.apply_eq_zero_of_ne (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hij)⟩
 
 omit [ConnectedSpace X] in
-/-- **Components of negative square are exceptional spheres of multiplicity one.** If the classes of
-closed curves form a good cycle, `u i` is an injective immersed pseudoholomorphic curve among them,
-and `[u i] · [u i] < 0`, then the image of `u i` is an exceptional image and `m i = 1`. -/
-theorem range_mem_exceptionalImages_and_eq_one_of_isGoodCycle {δ : ι → ℕ}
-    {pts : ι → Finset P}
-    (h : IsGoodCycle BJ (J.canonicalClass G' hE) A (fun i ↦ cl (u i)) m δ pts) {i : ι}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i))
-    (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I (u i) x)) (hinj : Function.Injective (u i))
-    (hneg : BJ (cl (u i)) (cl (u i)) < 0) : range (u i) ∈ exceptionalImages J BJ ∧ m i = 1 := by
-  have hcl := EmbeddedPseudoholomorphicCurve.homologyClass_ofInjective (u i) hu hJu himm hinj
-  have hd : 0 ≤ BJ (cl (u i)) (cl (u i)) - BJ (J.canonicalClass G' hE) (cl (u i)) := by
+/-- **Components of negative square are exceptional spheres of multiplicity one.** If the class
+`c i` of a component of a good cycle is the class of an embedded pseudoholomorphic curve `C`, and
+`c i · c i < 0`, then the image of `C` is an exceptional image and `m i = 1`. -/
+theorem range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg {c : ι → secondHomology X}
+    {δ : ι → ℕ} {pts : ι → Finset P}
+    (h : IsGoodCycle BJ (J.canonicalClass G' hE) A c m δ pts) {i : ι}
+    (C : EmbeddedPseudoholomorphicCurve J) (hC : C.homologyClass = c i)
+    (hneg : BJ (c i) (c i) < 0) : range C.toFun ∈ exceptionalImages J BJ ∧ m i = 1 := by
+  have hd : 0 ≤ BJ (c i) (c i) - BJ (J.canonicalClass G' hE) (c i) := by
     rw [h.apply_self_sub_apply_canonical_eq i]
     positivity
-  exact ⟨(EmbeddedPseudoholomorphicCurve.ofInjective (u i) hu hJu himm hinj)
-      |>.range_mem_exceptionalImages_of_apply_self_neg G' hE (hcl ▸ hd) (hcl ▸ hneg),
+  exact ⟨C.range_mem_exceptionalImages_of_apply_self_neg G' hE (hC ▸ hd) (hC ▸ hneg),
     h.mult_eq_one_of_apply_self_neg (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hneg⟩
 
 omit [ConnectedSpace X] in
-/-- **Repeated components are square-zero tori.** If the classes of closed curves form a good
-cycle, `u i` is an injective immersed pseudoholomorphic curve among them, and `m i ≥ 2`, then the
-image of `u i` is an embedded torus of square zero. By
-`TauCeti.IsGoodCycle.eq_empty_of_one_lt_mult` and
-`TauCeti.IsGoodCycle.apply_canonical_eq_zero_of_one_lt_mult` it contains none of the points and is
-orthogonal to the canonical class. -/
-theorem range_mem_squareZeroTorusImages_of_isGoodCycle {δ : ι → ℕ}
-    {pts : ι → Finset P}
-    (h : IsGoodCycle BJ (J.canonicalClass G' hE) A (fun i ↦ cl (u i)) m δ pts) {i : ι}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i))
-    (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I (u i) x)) (hinj : Function.Injective (u i))
-    (hi : 1 < m i) : range (u i) ∈ squareZeroTorusImages J BJ := by
+/-- **Repeated components are square-zero tori.** If the class `c i` of a component of a good cycle
+is the class of an embedded pseudoholomorphic curve `C`, and `m i ≥ 2`, then the image of `C` is an
+embedded torus of square zero. By `TauCeti.IsGoodCycle.eq_empty_of_one_lt_mult` and
+`TauCeti.IsGoodCycle.apply_canonical_eq_zero_of_one_lt_mult` the component contains none of the
+points and is orthogonal to the canonical class. -/
+theorem range_mem_squareZeroTorusImages_of_one_lt_mult {c : ι → secondHomology X}
+    {δ : ι → ℕ} {pts : ι → Finset P}
+    (h : IsGoodCycle BJ (J.canonicalClass G' hE) A c m δ pts) {i : ι}
+    (C : EmbeddedPseudoholomorphicCurve J) (hC : C.homologyClass = c i) (hi : 1 < m i) :
+    range C.toFun ∈ squareZeroTorusImages J BJ := by
   have hB := HomologicalOrientation.isSymm_intersectionForm
     ((J.orientation hE).toHomologicalOrientation hE) hE rfl
-  let C := EmbeddedPseudoholomorphicCurve.ofInjective (u i) hu hJu himm hinj
-  have hcl : C.homologyClass = cl (u i) :=
-    EmbeddedPseudoholomorphicCurve.homologyClass_ofInjective (u i) _ _ _ _
   have hsq := h.apply_self_eq_zero_of_one_lt_mult hB hi
   have hκ := h.apply_canonical_eq_zero_of_one_lt_mult hB hi
-  rw [← hcl] at hsq hκ
+  rw [← hC] at hsq hκ
   have hadj := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
   exact C.range_mem_squareZeroTorusImages_iff.2 ⟨by lia, hsq⟩
 

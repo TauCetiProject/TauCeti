@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Adjunction
 import TauCeti.Data.Sym.Sym2.Card
 import TauCeti.Geometry.Manifold.MFDeriv.DoublePoints
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Adjunction.Inequality
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.Transverse
 
 /-!
@@ -25,27 +24,24 @@ this file proves that
 `c₁(u) = χ(S) + A · A - 2 δ`,
 
 where `δ` is the number of double points, the unordered pairs `{x, y}` with `x ≠ y` and `u x = u y`
-(`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard`). In particular
-`c₁(u) ≤ χ(S) + A · A`, with equality exactly when `u` is injective, that is, an embedding
-(`TauCeti.curveChernNumber_le_eulerChar_add_intersectionForm_of_range_mfderiv_sup_eq_top`,
-`curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective_of_range_mfderiv_sup_eq_top`).
+(`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard`).
+The resulting inequality `c₁(u) ≤ χ(S) + A · A`, with equality exactly when `u` is injective, holds
+for all immersed curves with finitely many double points
+(`TauCeti.curveChernNumber_add_ncard_doublePoints_le_eulerChar_add_intersectionForm`,
+`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective`, in
+`Adjunction/Inequality.lean`).
 
 **The proof.** In the adjunction formula for immersed curves
 (`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_sub_sum`) every ordered double point
 contributes the intersection index of the two branches of `u`, which is `1` when they are transverse
 (`TauCeti.intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top`). There are finitely many of them
 by `IsCompact.finite_doublePoints_of_range_mfderiv_sup_eq_top`, and twice as many as unordered ones
-(`Sym2.two_mul_ncard_fromRel`). The case of equality holds for all immersed curves with finitely
-many double points (`TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective`).
+(`Sym2.two_mul_ncard_fromRel`).
 
 ## Main results
 
 * `TauCeti.curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard`: the adjunction
   formula, with the number of double points.
-* `TauCeti.curveChernNumber_le_eulerChar_add_intersectionForm_of_range_mfderiv_sup_eq_top`,
-  `curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective_of_range_mfderiv_sup_eq_top`:
-  the adjunction inequality for transverse double points, and equality exactly for injective
-  curves.
 
 ## References
 
@@ -129,43 +125,6 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard
   rw [hsum, ← hδ]
   push_cast
   ring
-
-include hJu in
-/-- **The adjunction inequality for immersed curves with transverse double points.** Let `u : S → N`
-be an immersed pseudoholomorphic curve with transverse double points, from a nonempty closed
-connected Riemann surface, in the class `A` of a closed connected almost complex four-manifold,
-oriented by its almost complex structure. Then `c₁(u) ≤ χ(S) + A · A`. -/
-theorem curveChernNumber_le_eulerChar_add_intersectionForm_of_range_mfderiv_sup_eq_top
-    (hE : finrank ℝ E = 4) (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
-    (ht : ∀ x y, x ≠ y → u x = u y →
-      ((mfderiv 𝓘(ℝ, ℂ) I u x).range : Submodule ℝ E) ⊔ (mfderiv 𝓘(ℝ, ℂ) I u y).range = ⊤) :
-    let oS := complexHomologicalOrientation S
-    let oN := (J.orientation hE).toHomologicalOrientation hE
-    let f : C(S, N) := ⟨u, u.contMDiff.continuous⟩
-    curveChernNumber G' J u ≤ eulerChar S +
-      oN.intersectionForm hE rfl (oS.mapFundamentalClass Complex.finrank_real_complex f)
-        (oS.mapFundamentalClass Complex.finrank_real_complex f) := by
-  exact (curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard hJu G' hE himm
-    ht).trans_le (sub_le_self _ (by positivity))
-
-include hJu in
-/-- **Equality in the adjunction inequality characterizes embeddings.** Let `u : S → N` be an
-immersed pseudoholomorphic curve with transverse double points, from a nonempty closed connected
-Riemann surface, in the class `A` of a closed connected almost complex four-manifold, oriented by
-its almost complex structure. Then `c₁(u) = χ(S) + A · A` if and only if `u` is injective. Being an
-immersion of a compact surface, `u` is then an embedding. -/
-theorem curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective_of_range_mfderiv_sup_eq_top
-    (hE : finrank ℝ E = 4) (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
-    (ht : ∀ x y, x ≠ y → u x = u y →
-      ((mfderiv 𝓘(ℝ, ℂ) I u x).range : Submodule ℝ E) ⊔ (mfderiv 𝓘(ℝ, ℂ) I u y).range = ⊤) :
-    let oS := complexHomologicalOrientation S
-    let oN := (J.orientation hE).toHomologicalOrientation hE
-    let f : C(S, N) := ⟨u, u.contMDiff.continuous⟩
-    curveChernNumber G' J u = eulerChar S +
-      oN.intersectionForm hE rfl (oS.mapFundamentalClass Complex.finrank_real_complex f)
-        (oS.mapFundamentalClass Complex.finrank_real_complex f) ↔ Function.Injective u :=
-  curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective hJu G' hE himm
-    (finite_doublePoints_of_surface hE himm ht)
 
 end Adjunction
 

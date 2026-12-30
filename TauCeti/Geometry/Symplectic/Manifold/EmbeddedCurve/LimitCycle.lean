@@ -222,32 +222,17 @@ theorem exists_mem_embeddedCurveConfigurations_biUnion_support_eq [Finite κ]
   obtain ⟨m, hPD, hm⟩ := h.exists_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul hE hC hZ
   have hdich := h.range_subset_and_pos_or_disjoint_and_eq_zero hE hC hZ hZc hpos hm
   have hm₀ (i : κ) : 0 ≤ m i := (hdich i).elim (fun h ↦ h.2.le) fun h ↦ h.2.ge
-  -- Disjoint nonempty images are distinct, so `m` is a multiplicity function on the images.
-  let e : κ ↪ Set X := ⟨fun i ↦ range (C i).toFun, fun i j hij ↦ by_contra fun hne ↦
-    (range_nonempty (C i).toFun).ne_empty (disjoint_self.1 ((hC hne).mono_right hij.le))⟩
-  let n : κ →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i ↦ (m i).toNat
-  have he (i : κ) : e i = range (C i).toFun := rfl
-  have hn (i : κ) : (n i : ℤ) = m i := by simp [n, hm₀ i]
-  have hsupp (i : κ) : i ∈ n.support ↔ 0 < m i := by simp [n]
-  refine ⟨n.embDomain e, mem_embeddedCurveConfigurations.2 ⟨?_, ?_, ?_⟩, ?_⟩
-  · simp only [Finsupp.support_embDomain, Finset.mem_map]
-    rintro _ ⟨i, -, rfl⟩
-    exact (C i).isEmbeddedPseudoholomorphicImage
-  · rw [Finsupp.support_embDomain, Finset.coe_map]
-    rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩ hij
-    exact hC fun h ↦ hij (congrArg e h)
-  · rw [hPD, Finsupp.support_embDomain, Finset.sum_map]
-    refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_).trans
-      (Finset.sum_congr rfl fun i _ ↦ ?_)
-    · rw [Finsupp.embDomain_apply_self, Finsupp.notMem_support_iff.1 hi, zero_smul]
-    · rw [Finsupp.embDomain_apply_self, he, embeddedCurveClass_range, ← natCast_zsmul, hn]
-  · rw [Finsupp.support_embDomain]
-    refine Subset.antisymm (iUnion₂_subset fun S hS ↦ ?_) fun y hy ↦ ?_
-    · obtain ⟨i, hi, rfl⟩ := Finset.mem_map.1 hS
-      exact ((hdich i).resolve_right fun h ↦ ((hsupp i).1 hi).ne' h.2).1
+  refine ⟨∑ i, Finsupp.single (range (C i).toFun) (m i).toNat, ?_, ?_⟩
+  · have hsum : ∑ i, m i • (C i).homologyClass = ∑ i, (m i).toNat • (C i).homologyClass :=
+      Finset.sum_congr rfl fun i _ ↦ by rw [← natCast_zsmul, Int.toNat_of_nonneg (hm₀ i)]
+    rw [hPD, hsum]
+    exact sum_single_range_mem_embeddedCurveConfigurations hC
+  · refine Subset.antisymm (iUnion₂_subset fun S hS ↦ ?_) fun y hy ↦ ?_
+    · obtain ⟨i, hi, rfl⟩ := mem_support_sum_single_range_iff.1 hS
+      exact ((hdich i).resolve_right fun h ↦ (Int.lt_toNat.1 hi).ne' h.2).1
     · obtain ⟨i, hi⟩ := mem_iUnion.1 (hZ hy)
-      exact mem_iUnion₂.2 ⟨e i, Finset.mem_map_of_mem e ((hsupp i).2
-        ((hdich i).resolve_right fun h ↦ Set.disjoint_left.1 h.1 hi hy).2), hi⟩
+      exact mem_iUnion₂.2 ⟨_, mem_support_sum_single_range_iff.2 ⟨i, Int.lt_toNat.2
+        ((hdich i).resolve_right fun h ↦ Set.disjoint_left.1 h.1 hi hy).2, rfl⟩, hi⟩
 
 include hE in
 /-- **Torsion first Chern classes give empty limits.** In the setting of
