@@ -96,13 +96,15 @@ theorem exists_dynkinType_gram {ι : Type*} [Finite ι] {M : Matrix ι ι ℤ}
     rwa [he])
   obtain ⟨t, ht, hst, U, hU, hspan⟩ := hB.exists_cartanMatrix_of_normTwoShell hs hirr
   -- Lift the original generators to simple-root coordinates.
-  rw [← range_mulVecLin, LinearMap.range_eq_top, coe_mulVecLin] at hspan
-  choose f hf using fun i ↦ hspan (F.col i)
+  rw [← range_mulVecLin] at hspan
+  have hsurj := LinearMap.range_eq_top.mp hspan
+  rw [coe_mulVecLin] at hsurj
+  choose f hf using fun i ↦ hsurj (F.col i)
   have hC := posDef_map_intCast_iff.mp hst.posDef_map_intCast_cartanMatrix
   have hinj := U.mulVecLin_injective_of_conjTranspose_mul_mul_eq hU hC.mulVec_injective
   have hgen : span ℤ (range f) = ⊤ := by
     apply Submodule.map_injective_of_injective (f := U.mulVecLin) hinj
-    rw [Submodule.map_span, ← range_comp, Submodule.map_top, LinearMap.range_eq_top.mpr hspan,
+    rw [Submodule.map_span, ← range_comp, Submodule.map_top, hspan,
       coe_mulVecLin, Function.comp_def, funext hf]
     exact hF
   have hp (i j : ι) : f i ⬝ᵥ t.cartanMatrix *ᵥ f j = M i j := by

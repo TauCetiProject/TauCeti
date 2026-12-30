@@ -15,6 +15,7 @@ import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -262,20 +263,15 @@ instance : (hB.normTwoShellRootPairing k).IsReduced :=
       hB.isHermitian.isSymm.dotProduct_mulVec_comm]
 
 /-- Every base of a norm-two shell has simply-laced Cartan matrix. -/
+@[simp]
 theorem isSimplyLaced_cartanMatrix_normTwoShellRootPairing
     (b : (hB.normTwoShellRootPairing k).Base) : b.cartanMatrix.IsSimplyLaced := by
   have := hB.finite_normTwoShell.to_subtype
-  intro i j hij
-  have hne : i.val.val ≠ -j.val.val := by
-    intro he
-    apply b.root_ne_neg_of_ne i.property j.property (mt Subtype.ext hij)
-    ext x
-    simp [he]
-  have hle := b.cartanMatrix_le_zero_of_ne i j hij
-  have hge := hB.neg_one_le_dotProduct_mulVec i.val.property j.val.property hne
-  simp only [RootPairing.Base.cartanMatrix, RootPairing.Base.cartanMatrixIn_def,
-    pairingIn_normTwoShellRootPairing] at hle ⊢
-  omega
+  apply b.isSimplyLaced_of_isSymm
+  ext i j
+  simp only [transpose_apply, RootPairing.Base.cartanMatrix, RootPairing.Base.cartanMatrixIn_def,
+    pairingIn_normTwoShellRootPairing]
+  exact hB.isHermitian.isSymm.dotProduct_mulVec_comm
 
 variable [DecidableEq I] (hdiag : ∀ i, B i i = 2) (hoff : ∀ i j, i ≠ j → B i j ≤ 0)
 
@@ -392,9 +388,10 @@ theorem isIrreducible_normTwoShellRootPairing_of_span_eq_top {J : Type*}
       funext j
       simp only [P, L, Function.comp_apply, coroot_normTwoShellRootPairing,
         root_normTwoShellRootPairing, Matrix.mulVecLin_apply, Matrix.map_intCast_mulVec]
-    have hL : Function.Surjective L :=
-      mulVec_surjective_iff_isUnit.mpr ((isUnit_iff_isUnit_det _).mpr
-        (isUnit_det_map_intCast hB.det_pos.ne'))
+    have hL : Function.Surjective L := by
+      unfold L
+      rw [coe_mulVecLin, mulVec_surjective_iff_isUnit, isUnit_iff_isUnit_det]
+      exact isUnit_det_map_intCast hB.det_pos.ne'
     rw [hc, ← span_range_eq_span_range_comp_of_span_eq_top (S := k) hspan L,
       hL.range_eq, span_univ]
   · simpa only [P, pairingIn_normTwoShellRootPairing] using hconn
