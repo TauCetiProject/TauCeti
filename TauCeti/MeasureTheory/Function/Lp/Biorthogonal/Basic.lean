@@ -25,6 +25,8 @@ The classes of the coordinates are `TauCeti.BiorthogonalAt.coord`; they agree wi
 almost everywhere (`TauCeti.BiorthogonalAt.coeFn_coord`). For `x` in a Banach space, the test `bᵢ`
 recovers the coefficient of `aⱼ ⊗ x`
 (`TauCeti.BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp`).
+After conjugation, the coordinates and the tests may exchange their roles at the conjugate exponent
+(`TauCeti.BiorthogonalAt.conj_symm`).
 For one test `g` and finitely many functions `φᵢ` with `g φᵢ` integrable and `∫ g φᵢ = δᵢⱼ`, the
 integral of `g ∑ᵢ cᵢ φᵢ` is `cⱼ` (`TauCeti.integral_mul_sum_mul_of_biorthogonal`).
 
@@ -100,6 +102,24 @@ theorem BiorthogonalAt.injective_of_ae_eq {β : Type*} {a b : ι → Ω → 𝕜
   rw [← integral_congr_ae (hae.mono fun ω hω ↦ congrArg (· * conj (b j ω)) hω),
     h.integral_mul_conj_of_ne hne] at h1
   exact zero_ne_one h1
+
+/-- **Exchanging coordinates and tests.** If the coordinates `a i ∈ Lᵖ(μ)` have tests `b i`, then at
+the conjugate exponent the conjugated tests `conj (b i)`, as coordinates, have the conjugated
+coordinates `conj (a i)` as tests. -/
+theorem BiorthogonalAt.conj_symm {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) (q : ℝ≥0∞) [q.HolderConjugate p] :
+    BiorthogonalAt (fun i ω ↦ conj (b i ω)) (fun i ω ↦ conj (a i ω)) q μ where
+  memLp_left i := by
+    have : p.HolderConjugate q := (inferInstance : q.HolderConjugate p).symm
+    rw [← ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)]
+    exact (h.memLp_right i).star
+  memLp_right i := by
+    rw [ENNReal.HolderConjugate.conjExponent_eq (p := q) (q := p)]
+    exact (h.memLp_left i).star
+  integral_mul_conj_self i := by
+    simpa only [RCLike.conj_conj, mul_comm] using h.integral_mul_conj_self i
+  integral_mul_conj_of_ne i j hij := by
+    simpa only [RCLike.conj_conj, mul_comm] using h.integral_mul_conj_of_ne hij.symm
 
 /-- The `Lᵖ` classes of a family of coordinates with biorthogonal tests. -/
 def BiorthogonalAt.coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
