@@ -54,8 +54,12 @@ Since `E` is étale over `ℤ`, no assumption on the residue fields of `U` is ne
 * [Stacks Project, Theorem 101.21.6](https://stacks.math.columbia.edu/tag/06N3): an algebraic stack
   is Deligne-Mumford if and only if its diagonal is unramified.
   `AlgebraicGeometry.exists_etale_slice` is the scheme-theoretic input to the implication from an
-  unramified diagonal to an étale atlas. Here the slice is cut out by an étale `ℤ`-scheme mapping to
-  affine space, with coordinates that are roots of unity.
+  unramified diagonal to an étale atlas.
+* G. Laumon, L. Moret-Bailly, *Champs algébriques*, Théorème 8.1, and M. Olsson, *Algebraic Spaces
+  and Stacks*, Theorem 8.3.3, prove the same criterion. The proof here follows their plan: functions
+  whose differentials form a basis of the relative differentials at a point are étale coordinates
+  near it, and the atlas is sliced by pulling back along a morphism to affine space. Here that
+  morphism comes from an étale `ℤ`-scheme, with coordinates that are roots of unity.
 -/
 
 public section
@@ -81,7 +85,8 @@ theorem AffineSpace.exists_etale_homOfVector_mem {n : Type u} {U : Scheme.{u}}
   let K := AlgebraicClosure (U.residueField u)
   let k : Spec (.of K) ⟶ U :=
     Spec.map (CommRingCat.ofHom (algebraMap (U.residueField u) K)) ≫ U.fromSpecResidueField u
-  have hk (y) : k y = u := U.fromSpecResidueField_apply u _
+  have hk (y) : k y = u := by
+    rw [Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
   -- The preimage of `O` in `Spec K[Xᵢ]` is not empty, so it contains some `D(P)` with `P ≠ 0`.
   obtain ⟨z', hz', -⟩ := Scheme.exists_preimage_of_isPullback (isPullback_map (n := n) k) z
     (IsLocalRing.closedPoint K) (hk _).symm
@@ -197,8 +202,13 @@ private theorem exists_etale_slice_of_charts {R U V : Scheme.{u}} {A B C : Type 
   have hv : Etale (homOfVector (ι' ≫ t) v) := by
     have h := AffineSpace.etale_homOfVector_of_etale_aeval
       (RingHom.Etale.aeval_comp_equiv hxf Equiv.ulift) a
-    rwa [IsScalarTower.algebraMap_eq A B T, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc,
-      ha, ← Category.assoc] at h
+    have hv' : (Scheme.ΓSpecIso (.of T)).inv ∘ (algebraMap B T ∘ fun i ↦ algebraMap C B (y i)) ∘
+        Equiv.ulift = v := by
+      funext i
+      simp only [v, Function.comp_apply, Equiv.ulift_apply, CommRingCat.hom_ofHom,
+        IsScalarTower.algebraMap_apply C B T]
+    rwa [hv', IsScalarTower.algebraMap_eq A B T, CommRingCat.ofHom_comp, Spec.map_comp,
+      Category.assoc, ha, ← Category.assoc] at h
   have h := exists_etale_pullback_fst_comp_of_etale_homOfVector (ι' ≫ t) v q'
   -- The morphism `Spec T ⟶ 𝔸ⁿ_ℤ` given by the `yᵢ` factors through `Spec C`.
   let σ : Spec (.of T) ⟶ Spec (.of C) := Spec.map (CommRingCat.ofHom (algebraMap C T))

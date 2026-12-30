@@ -31,6 +31,13 @@ These points are used to cut a smooth atlas of a stack down to an étale one.
 ## Main results
 
 * `MvPolynomial.exists_etale_eval_ne_zero`: the existence of the point.
+
+## References
+
+* G. Laumon, L. Moret-Bailly, *Champs algébriques*, Théorème 8.1, and M. Olsson, *Algebraic Spaces
+  and Stacks*, Theorem 8.3.3: the proof that an algebraic stack with unramified diagonal is
+  Deligne-Mumford slices a smooth atlas over points of affine space. The points built here, with
+  coordinates that are roots of unity, serve that step.
 -/
 
 public section

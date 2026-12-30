@@ -28,6 +28,13 @@ the coordinates of `R` over `U` near a point may be taken to be functions on an 
 
 * `Algebra.exists_etale_aeval_away_of_span_D_image_eq_top`: étale coordinates in `s` on a basic open
   neighbourhood `D(f)` of a prime.
+
+## References
+
+* G. Laumon, L. Moret-Bailly, *Champs algébriques*, Théorème 8.1, and M. Olsson, *Algebraic Spaces
+  and Stacks*, Theorem 8.3.3: the choice of étale coordinates among functions whose differentials
+  generate is a step in the proof that an algebraic stack with unramified diagonal is
+  Deligne-Mumford.
 -/
 
 public section
