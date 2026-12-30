@@ -11,10 +11,8 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 import TauCeti.Analysis.Normed.Module.Basic
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Metric.Connection
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.LargeParameter.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.TwoFormEquations
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
 
 /-!
@@ -53,11 +51,10 @@ Clifford modules with a connection `∇ + a ⊗ J` and the curvature equation
 orthogonal sum of the metrics of its summands and the `Spinᶜ` connection of `A₀`
 (`TauCeti.SpinCStructure.metricSpinorBundle`, `TauCeti.SpinCStructure.metricSpinorConnection`).
 
-* Two connections on a circle bundle differ by an imaginary one-form, so `A = A₀ + i θ` for a real
-  one-form `θ`. The `Spinᶜ` connection of `A` is that of `A₀` plus `a ⊗ i` for `a = θ / 2`, and
-  `F_a = da`.
-* The spinor is `ψ = √r χ`. The Clifford two-form `σ_χ` of a positive spinor is `4 q(χ)`, so the
-  curvature equation is the one above.
+* The equations on the spinor bundle, for a real one-form `θ` with `F_a = dθ` and the spinor
+  `χ = ψ / √r`, are
+  `TauCeti.SpinCStructure.`
+  `exists_mextDerivₗ_eq_and_diracOperator_eq_zero_and_add_hodgeStar_eq`.
 * The frames in which the Clifford module is read are those of the points of the principal bundle.
 
 ## Main results
@@ -148,112 +145,11 @@ of `W⁺_x` to the `2`-eigenspace of the Clifford map of `ω₀`, which is the c
 the canonical `Spinᶜ` structure. -/
 local notation "P[" x "]" => SpinCStructure.cliffordProjection o hQ b ρ hρ s x Ω[x]
 
-/-- **Solutions in normalized form.** For the spinor `χ = ψ / √r` and the real one-form `θ` with
-`A = A₀ + i θ`, the Seiberg–Witten equations read `D_A⁺ χ = 0` and
-`(dθ)⁺ = r q(χ) - (r / 4) ω₀ + μ`. The forcing is bounded by `Λ`. -/
-private structure IsNormalizedSolution (A₀ : SmoothForm (I.prod (𝓡 1))
-      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1)
-    (ω₀ : SmoothForm I M ℝ 2) (Λ r : ℝ) (θ : SmoothForm I M ℝ 1)
-    (χ : ∀ x, s.halfSpinorBundle o hQ b ρ hρ 1 x) (μ : SmoothForm I M ℝ 2) : Prop where
-  contMDiff : ContMDiff I (I.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
-    (fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x (χ x))
-  dirac : ∀ x, D⁺[A₀ + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ I (𝓡 1))
-    (SmoothForm.mapCoeff realToCircleLieAlgebra θ)] χ x = 0
-  curvature : ∀ x, (SmoothForm.selfDualPart oX (mextDerivₗ I 1 θ)).val x =
-    r • alternatingFormEquiv (TangentSpace I x) 2 (s.quadraticTwoForm o hQ b ρ hρ x (χ x)) -
-      (r / 4) • ω₀.val x + μ.val x
-  forcing : ∀ x (u w : TangentSpace I x), |μ.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖
-
-variable {s hs oX} in
-/-- A normalized solution solves the equations of the abstract coarse bounds, on the spinor bundle
-with the orthogonal sum metric, for the one-form `θ / 2`. -/
-private theorem IsNormalizedSolution.equations {Λ r : ℝ}
-    {θ : SmoothForm I M ℝ 1} {χ : ∀ x, s.halfSpinorBundle o hQ b ρ hρ 1 x} {μ : SmoothForm I M ℝ 2}
-    (h : s.IsNormalizedSolution (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) hs oX A₀ ω₀ Λ r
-      θ χ μ) :
-    (∀ x, ((s.metricSpinorConnection o hQ b ρ hρ hs A₀ (leviCivitaConnection I M)
-        (isMetricCompatible_leviCivitaConnection I)).addOneForm (smulRightOneForm ((2 : ℝ)⁻¹ • θ)
-          (s.spinorComplexStructure o hQ b ρ hρ I))).diracOperator
-        (s.metricCliffordMul o hQ b ρ hρ I) (fun y ↦ s.positiveSpinor o hQ b ρ hρ I y (χ y)) x =
-          0) ∧
-    ∀ x (u w : TangentSpace I x),
-      (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ) +
-        SmoothForm.hodgeStar oX rfl (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ))).val x ![u, w] =
-      r / 4 * (cliffordTwoForm (s.metricCliffordMul o hQ b ρ hρ I)
-        (s.spinorComplexStructure o hQ b ρ hρ I)
-        (fun y ↦ s.positiveSpinor o hQ b ρ hρ I y (χ y)) x u w - ω₀.val x ![u, w]) +
-          μ.val x ![u, w] := by
-  refine ⟨fun x ↦ ?_, fun x u w ↦ ?_⟩
-  · rw [← metricSpinorConnection_add_mpullback_proj_mapCoeff]
-    apply metricSpinorBundle_ext <;>
-      rw [spinorComponents_diracOperator_metricSpinorConnection_positiveSpinor, h.dirac x,
-        map_zero] <;> rfl
-  · rw [_root_.map_smul, _root_.map_smul, ← smul_add, ← SmoothForm.selfDualPart_apply,
-      h.curvature x, cliffordTwoForm_positiveSpinor]
-    simp only [add_apply, sub_apply, smul_apply, smul_eq_mul]
-    ring
-
-omit [CompactSpace M] [ContinuousFiberNorm E (fun x : M ↦ TangentSpace I x)] in
-variable {s oX} in
-/-- **The frame hypotheses of the abstract bounds.** Read in the frames of points `p x` of the
-principal bundle, the metric spinor bundle is the model Clifford module with complex structure `i`.
-The projection of `ω₀` is self-adjoint, idempotent and complex linear, and in the frames it is the
-model projection of the two-vectors `Ω'_x` of `ω₀`, which are self-dual of norm `√2`. Positive
-spinors are positive in the frames. -/
-private theorem frame_hypotheses
-    (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
-      oX.orientationAt x) (hωsd : ω₀ ∈ SmoothForm.selfDualForms oX)
-    (hω₂ : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω₀.val x) (ω₀.val x) = 2)
-    (p : ∀ x, s.P x) :
-    (∀ x, Orientation.map (Fin (2 + 2)) (s.vectorFrame b (p x)).toLinearEquiv
-      (oX.orientationAt x) = o) ∧
-    (∀ x v ψ, s.spinorFrame o hQ b ρ hρ I (p x) (s.metricCliffordMul o hQ b ρ hρ I x v ψ) =
-      ρ (ι Q (s.vectorFrame b (p x) v)) (s.spinorFrame o hQ b ρ hρ I (p x) ψ)) ∧
-    (∀ x ψ, s.spinorFrame o hQ b ρ hρ I (p x) (s.spinorComplexStructure o hQ b ρ hρ I x ψ) =
-      Complex.I • s.spinorFrame o hQ b ρ hρ I (p x) ψ) ∧
-    (∀ x u v, ⟪s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[y]) x u, v⟫_ℝ =
-      ⟪u, s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[y]) x v⟫_ℝ) ∧
-    (∀ x ψ, s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[y]) x
-      (s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[y]) x ψ) =
-        s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[y]) x ψ) ∧
-    (∀ x, (s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[y]) x).comp
-      (s.spinorComplexStructure o hQ b ρ hρ I x) = (s.spinorComplexStructure o hQ b ρ hρ I x).comp
-        (s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[y]) x)) ∧
-    (∀ x u w, ⟪exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[x],
-      exteriorPower.ιMulti ℝ 2 ![s.vectorFrame b (p x) u, s.vectorFrame b (p x) w]⟫_ℝ =
-        ω₀.val x ![u, w]) ∧
-    (∀ x, o.hodgeStar (Fact.out : finrank ℝ V = 4).symm
-      (exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[x]) =
-        exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[x]) ∧
-    (∀ x, ‖exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[x]‖ ^ 2 = 2) ∧
-    (∀ x ψ (φ : positiveHalfSpinors o ρ), s.spinorFrame o hQ b ρ hρ I (p x) ψ = φ →
-      s.spinorFrame o hQ b ρ hρ I (p x) (s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[y]) x ψ) =
-        SeibergWitten.cliffordProjection o ρ
-          (exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[x]) φ) ∧
-    ∀ x ψ, s.spinorFrame o hQ b ρ hρ I (p x) (s.positiveSpinor o hQ b ρ hρ I x ψ) ∈
-      positiveHalfSpinors o ρ := by
-  have hΩ (x : M) := alternatingFormEquiv_symm_mem_selfDualForms (o := o) (b := b) (s := s) (hoX x)
-    hωsd
-  have hΩ₂ (x : M) : ‖Ω[x]‖ ^ 2 = 2 := by
-    rw [← ContinuousAlternatingMap.alternatingFormInner_self_eq_norm_sq, hω₂]
-  exact ⟨fun x ↦ hoX x ▸ s.map_vectorFrame_fiberOrientation (p x),
-    fun x ↦ s.spinorFrame_metricCliffordMul (p x),
-    fun x ↦ s.spinorFrame_spinorComplexStructure (p x),
-    fun x ↦ s.inner_spinorProjection_left_eq_right _,
-    fun x ↦ s.spinorProjection_spinorProjection (hΩ x) (hΩ₂ x),
-    s.spinorProjection_comp_spinorComplexStructure _,
-    fun x ↦ s.inner_map_vectorFrame_alternatingFormEquiv_symm_ιMulti (p x) (ω₀.val x),
-    fun x ↦ s.hodgeStar_map_vectorFrame_of_mem_selfDualForms (p x) (hΩ x),
-    fun x ↦ (congrArg (· ^ 2) (exteriorPower.norm_map (s.vectorFrame b (p x)).toLinearIsometry
-      Ω[x])).trans (hΩ₂ x),
-    fun x _ _ h ↦ s.spinorFrame_spinorProjection (p x) _ h,
-    fun x ψ ↦ (s.spinorFrame_positiveSpinor (IB := I) (p x) ψ).symm ▸
-      s.halfSpinorFrame_mem_positiveHalfSpinors (p x) _⟩
-
 variable [I.Boundaryless] [MeasurableSpace M] [BorelSpace M]
 
-/-- The coarse bounds for normalized solutions: on the spinor, on `1 - |χ|²` in `L¹`, on `F_a⁺`
-and on `F_a⁻`, with one constant independent of `r` and of the solution. -/
+/-- The coarse bounds for solutions `(θ, χ)` of the equations on the spinor bundle, where `χ` is a
+positive spinor: on the spinor, on `1 - |χ|²` in `L¹`, on `(dθ)⁺` and on `(dθ)⁻`, with one constant
+independent of `r` and of the solution. -/
 private theorem exists_forall_bounds_normalized [IsRiemannianManifold I M]
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
@@ -261,42 +157,47 @@ private theorem exists_forall_bounds_normalized [IsRiemannianManifold I M]
     (hω : ω₀.IsClosed) (hωsd : ω₀ ∈ SmoothForm.selfDualForms oX)
     (hω₂ : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω₀.val x) (ω₀.val x) = 2)
     (hA₀ : IsConnectionForm A₀) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
-    ∃ K > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ θ χ μ,
-      s.IsNormalizedSolution (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) hs oX A₀ ω₀ Λ r
-        θ χ μ →
+    ∃ K > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r → ∀ (θ : SmoothForm I M ℝ 1)
+        (χ : ∀ x, s.halfSpinorBundle o hQ b ρ hρ 1 x) (μ : SmoothForm I M ℝ 2),
+      ContMDiff I (I.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
+        (fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x (χ x)) →
+      (∀ x, ((s.metricSpinorConnection o hQ b ρ hρ hs A₀ (leviCivitaConnection I M)
+        (isMetricCompatible_leviCivitaConnection I)).addOneForm (smulRightOneForm θ
+          (s.spinorComplexStructure o hQ b ρ hρ I))).diracOperator
+          (s.metricCliffordMul o hQ b ρ hρ I)
+            (fun y ↦ s.positiveSpinor o hQ b ρ hρ I y (χ y)) x = 0) →
+      (∀ x (u w : TangentSpace I x),
+        (mextDerivₗ I 1 θ + SmoothForm.hodgeStar oX rfl (mextDerivₗ I 1 θ)).val x ![u, w] =
+          r / 4 * (cliffordTwoForm (s.metricCliffordMul o hQ b ρ hρ I)
+            (s.spinorComplexStructure o hQ b ρ hρ I)
+            (fun y ↦ s.positiveSpinor o hQ b ρ hρ I y (χ y)) x u w - ω₀.val x ![u, w]) +
+              μ.val x ![u, w]) →
+      (∀ x (u w : TangentSpace I x), |μ.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) →
       (∀ x, ‖χ x‖ ^ 2 ≤ 1 + K / r) ∧
       (∀ x, ‖χ x - P[x] (χ x)‖ ^ 2 ≤ K / r * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + K / r ^ 2) ∧
       r * ∫ x, |1 - ‖χ x‖ ^ 2| ∂riemannianVolume I M ≤ K ∧
       (∀ x, √(alternatingFormInner (TangentSpace I x) 2
-          ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ))).val x)
-          ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ))).val x)) ≤
+          ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 θ)).val x)
+          ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 θ)).val x)) ≤
         r / (4 * √2) * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + (K + 1) / (2 * √2) + √6 * Λ / 2) ∧
       ((∀ x (u w : TangentSpace I x),
         |(mextDerivₗ I 1 (SmoothForm.codifferential oX rfl μ)).val x ![u, w]| ≤
           Λ * ‖u‖ * ‖w‖) →
       ∀ x, √(alternatingFormInner (TangentSpace I x) 2
-          ((SmoothForm.antiSelfDualPart oX (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ))).val x)
-          ((SmoothForm.antiSelfDualPart oX (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ))).val x)) ≤
+          ((SmoothForm.antiSelfDualPart oX (mextDerivₗ I 1 θ)).val x)
+          ((SmoothForm.antiSelfDualPart oX (mextDerivₗ I 1 θ)).val x)) ≤
         r / (4 * √2) * (1 + K / √r) * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + K) := by
   have hLC := isMetricCompatible_leviCivitaConnection I (M := M)
   let p (x : M) : s.P x := Classical.arbitrary _
   let cov := s.metricSpinorConnection o hQ b ρ hρ hs A₀ (leviCivitaConnection I M) hLC
-  have : ContMDiffCovariantDerivative cov ∞ :=
-    s.contMDiffCovariantDerivative_metricSpinorConnection hs (leviCivitaConnection I M) hLC hA₀
   have hP := s.contMDiff_spinorProjection (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) hs ω₀
-  have hcov : cov.IsMetricCompatible :=
-    s.isMetricCompatible_metricSpinorConnection hs (leviCivitaConnection I M) hLC hA₀
-  have hcomp (x : M) :
-      cov.IsCliffordCompatibleAt (leviCivitaConnection I M) (s.metricCliffordMul o hQ b ρ hρ I) x :=
-    isCliffordCompatible_iff _ _ _ |>.1
-      (s.isCliffordCompatible_metricSpinorConnection hs A₀ (leviCivitaConnection I M) hLC) x
-  have hJp (x : M) : cov.hom cov (s.spinorComplexStructure o hQ b ρ hρ I) x = 0 :=
-    s.hom_metricSpinorConnection_spinorComplexStructure_eq_zero hs A₀ _ hLC x
+  obtain ⟨_, hcov, hcomp, hJp⟩ := s.metricSpinorConnection_leviCivitaConnection_compatible
+    (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) hs hA₀
   have hδ : SmoothForm.codifferential oX rfl ω₀ = 0 :=
     (SmoothForm.codifferential_eq_zero_iff_mextDeriv_eq_zero_of_mem_selfDualForms oX hωsd).2
       ((SmoothForm.isClosed_iff_mextDerivₗ_eq_zero ω₀).1 hω)
   obtain ⟨hτo, hκc, hκJ, hPadj, hPP, hPJ, hΩω, hΩ, hΩ₂, hPκ, hχ₀⟩ :=
-    s.frame_hypotheses (hQ := hQ) (ρ := ρ) (hρ := hρ) hoX hωsd hω₂ p
+    s.spinorFrame_and_spinorProjection_compatible (hQ := hQ) (ρ := ρ) (hρ := hρ) hoX hωsd hω₂ p
   obtain ⟨p₁, hp₁, p₂, hp₂, C_V, hC_V₀, hP₁, hP₂, hC_V⟩ :=
     cov.exists_norm_hom_le_and_norm_roughLaplacian_hom_le_and_norm_curvatureTensor_le hP
   obtain ⟨C', hC', r₂, -, H'⟩ :=
@@ -311,16 +212,15 @@ private theorem exists_forall_bounds_normalized [IsRiemannianManifold I M]
       ∃ K, C ^ 2 + 8 * C ≤ K ∧ 64 * (C + 1) ^ 6 ≤ K ∧ A ≤ K ∧ C' ≤ K :=
     ⟨max (C ^ 2 + 8 * C) (max (64 * (C + 1) ^ 6) (max A C')), by simp, by simp, by simp, by simp⟩
   refine ⟨K, hC'.trans_le hK₄, max (max 1 r₂) (max (32 * C) (C ^ 2 + 8 * C)),
-    le_max_of_le_left (le_max_left _ _), fun r hr θ χ μ h ↦ ?_⟩
+    le_max_of_le_left (le_max_left _ _), fun r hr θ χ μ hχ hdirac hcurv hμ ↦ ?_⟩
   obtain ⟨⟨hr₁, hr₂⟩, hr₃, hr₄⟩ := by simpa only [max_le_iff] using hr
   obtain ⟨h₁, h₂, -, h₃, h₅⟩ := SeibergWitten.coarse_bounds_of_diracOperator_eq_zero o hQ hρ hW oX
     hcov hcomp (s.mdifferentiableAt_metricCliffordMul hs) s.contMDiff_spinorComplexStructure hJp
     hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ hP₁ hP₂
-    hC_V le_rfl (zero_lt_one.trans_le hr₁) (s.contMDiff_positiveSpinor h.contMDiff)
-    (fun x ↦ hχ₀ x (χ x)) h.equations.1 h.equations.2 h.forcing
-  have h₄ := H' r hr₂ ((2 : ℝ)⁻¹ • θ) μ (fun x ↦ s.positiveSpinor o hQ b ρ hρ I x (χ x))
-    (s.contMDiff_positiveSpinor h.contMDiff) (fun x ↦ hχ₀ x (χ x)) h.equations.1 h.equations.2
-    h.forcing
+    hC_V le_rfl (zero_lt_one.trans_le hr₁) (s.contMDiff_positiveSpinor hχ)
+    (fun x ↦ hχ₀ x (χ x)) hdirac hcurv hμ
+  have h₄ := H' r hr₂ θ μ (fun x ↦ s.positiveSpinor o hQ b ρ hρ I x (χ x))
+    (s.contMDiff_positiveSpinor hχ) (fun x ↦ hχ₀ x (χ x)) hdirac hcurv hμ
   simp only [spinorProjection_positiveSpinor, ← map_sub, LinearIsometry.norm_map] at h₁ h₂ h₃ h₄ h₅
   exact ⟨fun x ↦ (h₁ x).trans (by gcongr), fun x ↦ (h₂ hr₁ hr₃ hr₄ x).trans (by gcongr),
     h₃.trans hK₃, fun x ↦ (h₅ hr₁ hr₃ hr₄ x).1.trans (by gcongr),
@@ -386,32 +286,16 @@ theorem exists_forall_coarse_bounds_of_halfSpinorDiracOperator_eq_zero [IsRieman
     ⟨max K ((K + 1) / (2 * √2) + √6 * Λ / 2), by simp, by simp⟩
   refine ⟨C, hK.trans_le hKC, r₁, by positivity, fun r hr A hA ψ μ hψ hD hF hμ hdμ ↦ ?_⟩
   have hr' : 0 < r := zero_lt_one.trans_le (hr₁.trans hr)
-  -- Write `A = A₀ + i θ`, so that `F_A - F_{A₀} = dθ`, and `ψ = √r χ`.
-  obtain ⟨θ, rfl, -⟩ := hA₀.existsUnique_eq_add_mpullback_proj_mapCoeff hA
-  rw [hA₀.circleCurvature_add_mpullback_proj_mapCoeff θ hA] at hF ⊢
-  have hP (x : M) : P[x] ((√r)⁻¹ • ψ x) = (√r)⁻¹ • P[x] (ψ x) := by
-    rw [RCLike.real_smul_eq_coe_smul (K := ℂ), _root_.map_smul,
-      ← RCLike.real_smul_eq_coe_smul (K := ℂ)]
-  have h : s.IsNormalizedSolution hs oX A₀ ω₀ Λ r θ (fun x ↦ (√r)⁻¹ • ψ x) μ :=
-    { contMDiff := hψ.const_smul_section (a := (√r)⁻¹)
-      dirac := fun x ↦ (s.halfSpinorDiracOperator_const_smul hs _ _ rfl _ (√r)⁻¹
-        ((hψ x).mdifferentiableAt (by simp))).trans (by rw [hD x, smul_zero])
-      curvature := fun x ↦ by
-        -- `r q(ψ / √r) = q(ψ)`, by the scaling `q(√r χ) = r q(χ)`.
-        have hψr : ((√r : ℝ) : ℂ) • (√r)⁻¹ • ψ x = ψ x := by
-          rw [Complex.coe_smul]
-          exact smul_inv_smul₀ (Real.sqrt_pos.2 hr').ne' _
-        rw [← _root_.map_smul, ← s.quadraticTwoForm_sqrt_smul hr'.le, hψr]
-        have h := hF x
-        simp only [map_add, Submodule.coe_add, Submodule.coe_sub, Submodule.coe_smul,
-          Pi.add_apply, Pi.sub_apply, Pi.smul_apply] at h
-        rw [eq_sub_of_add_eq' h]
-        abel
-      forcing := hμ }
-  obtain ⟨h₁, h₂, h₅, h₃, h₄⟩ := H r hr _ _ _ h
+  -- Write `(F_A - F_{A₀}) / 2 = dθ` and `ψ = √r χ`.
+  obtain ⟨θ, hθ, hdirac, hcurv⟩ :=
+    exists_mextDerivₗ_eq_and_diracOperator_eq_zero_and_add_hodgeStar_eq hA₀ hA hr' hψ hD hF
+  have hP (x : M) : P[x] ((√r)⁻¹ • ψ x) = (√r)⁻¹ • P[x] (ψ x) :=
+    ContinuousLinearMap.map_smul_of_tower _ _ _
+  obtain ⟨h₁, h₂, h₅, h₃, h₄⟩ := H r hr θ (fun x ↦ (√r)⁻¹ • ψ x) μ
+    (hψ.const_smul_section (a := (√r)⁻¹)) hdirac hcurv hμ
   replace h₄ := h₄ hdμ
   simp only [hP, ← smul_sub, TauCeti.norm_inv_sqrt_smul_sq hr'.le] at h₁ h₂ h₃ h₄ h₅
-  rw [add_sub_cancel_left, ← _root_.map_smul (mextDerivₗ I 1)]
+  rw [hθ]
   refine ⟨fun x ↦ ?_, fun x ↦ ?_, fun x ↦ (h₃ x).trans (by rw [add_assoc]; gcongr),
     fun x ↦ (h₄ x).trans (by gcongr), ?_⟩
   · refine ((div_le_iff₀ hr').1 (h₁ x)).trans ?_
