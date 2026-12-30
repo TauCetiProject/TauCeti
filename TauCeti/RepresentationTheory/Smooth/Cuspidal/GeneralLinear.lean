@@ -215,7 +215,7 @@ theorem IsQuasiCuspidal.isCompact_closure_image_support_smoothAverage_generalLin
 /-- **Quasi-cuspidal representations of `GLₙ` are compact modulo the centre**: over a nonarchimedean
 local field, the matrix coefficients of a quasi-cuspidal representation for smooth linear forms are
 supported in sets that are compact modulo the centre. -/
-theorem IsQuasiCuspidal.hasCompactMatrixCoefficientsModCenter_generalLinear
+instance IsQuasiCuspidal.hasCompactMatrixCoefficientsModCenter_generalLinear
     [IsQuasiCuspidal ρ] : HasCompactMatrixCoefficientsModCenter ρ :=
   .of_forall_apply_mem_coinvariantsKer
     IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinear
