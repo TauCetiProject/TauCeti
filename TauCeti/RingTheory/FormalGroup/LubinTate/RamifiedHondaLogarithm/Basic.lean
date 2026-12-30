@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Series
 public import TauCeti.RingTheory.FormalGroup.Module.Point
 public import Mathlib.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Localization
@@ -75,12 +76,6 @@ theorem ramifiedHondaLog_def (ϖ : Bˣ) (q : ℕ) (b : B) :
 theorem ramifiedHondaLog_zero (hq : q ≠ 0) : ramifiedHondaLog ϖ q 0 = 0 := by
   simp [ramifiedHondaLog_def, hq]
 
-private theorem inv_pow_mul_pow_sub_mul {N k : ℕ} (hk : k ≤ N) (b : B) :
-    ((ϖ⁻¹ ^ N : Bˣ) : B) * ((ϖ : B) ^ (N - k) * b) = ((ϖ⁻¹ ^ k : Bˣ) : B) * b := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-  rw [← mul_assoc, ← Units.val_pow_eq_pow_val, ← Units.val_mul, Nat.add_sub_cancel_left, pow_add,
-    mul_assoc, inv_pow ϖ j, inv_mul_cancel, mul_one]
-
 section Scaling
 
 variable (hc : c ∈ Set.Ioo 0 1) (hϖ : ∀ b : B, ‖(ϖ : B) * b‖ = c * ‖b‖)
@@ -88,10 +83,15 @@ include hϖ
 
 private theorem norm_inv_pow_mul_le (n : ℕ) {b : B} {R : ℝ} (hb : ‖b‖ ≤ R) :
     ‖((ϖ⁻¹ ^ n : Bˣ) : B) * b‖ ≤ |c⁻¹| ^ n * R := by
-  have h : ‖((ϖ⁻¹ ^ n : Bˣ) : B) * b‖ = c⁻¹ ^ n * ‖b‖ :=
-    by simpa only [normRingSeminorm_apply] using
-      RingSeminorm.map_units_inv_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
-        (by simpa only [normRingSeminorm_apply] using hϖ) n b
+  have h₁ (e : B) : ‖ϖ⁻¹ • e‖ * 1 = ‖e‖ * c⁻¹ := by
+    rcases eq_or_ne c 0 with rfl | hc
+    · have h₀ (e : B) : ‖e‖ = 0 := by
+        rw [← Units.mul_inv_cancel_left ϖ e, hϖ, zero_mul]
+      simp only [h₀, zero_mul]
+    · rw [mul_one, eq_mul_inv_iff_mul_eq₀ hc, mul_comm, ← hϖ, Units.smul_def, smul_eq_mul,
+        Units.mul_inv_cancel_left]
+  have h := norm_pow_smul_mul_pow h₁ n b
+  rw [one_pow, mul_one, Units.smul_def, smul_eq_mul, mul_comm ‖b‖] at h
   rw [h, ← abs_pow]
   exact mul_le_mul (le_abs_self _) hb (norm_nonneg b) (abs_nonneg _)
 
@@ -224,6 +224,43 @@ end FormalModule
 
 variable [CompleteSpace B] (hq : 1 < q)
 
+omit [IsUltrametricDist B] [CompleteSpace B] in
+include hπ in
+/-- If `ℓ(f(X)) = π ℓ(X)`, then the partial sums of `ℓ(f(x))` and `ϖ ℓ(x)` differ by a multiple of
+`ϖ⁻ᴺ ι(x) ^ q ^ (N + 1)`: this is the congruence for `N` multiplied by `ϖ⁻ᴺ` and evaluated
+at `x`. -/
+private theorem exists_sum_sub_mul_sum_eq (f : FormalGroupHom F G)
+    (hf : HasRamifiedHondaLog π q f.toPowerSeries) (x : F.TopNilpotentPoint S) (N : ℕ) :
+    ∃ e : S, (∑ k ∈ Finset.range (N + 1), ((ϖ⁻¹ ^ k : Bˣ) : B) *
+      ι (f.toTopNilpotentPointHom S x).val ^ q ^ k) -
+        ϖ * ∑ k ∈ Finset.range (N + 2), ((ϖ⁻¹ ^ k : Bˣ) : B) * ι x.val ^ q ^ k =
+      ((ϖ⁻¹ ^ N : Bˣ) : B) * (ι x.val ^ q ^ (N + 1) * ι e) := by
+  let _ : UniformSpace O := ⊥
+  let _ : ContinuousSMul O S := DiscreteTopology.instContinuousSMul O S
+  obtain ⟨e, he⟩ := hasRamifiedHondaLog_iff.1 hf N
+  refine ⟨PowerSeries.aeval x.hasEval e, ?_⟩
+  -- Evaluate the congruence at `x`.
+  replace he := congrArg (fun h ↦ ι (PowerSeries.aeval x.hasEval h)) he
+  have hfx : PowerSeries.aeval x.hasEval f.toPowerSeries =
+      (f.toTopNilpotentPointHom S x).val := by
+    rw [FormalGroupHom.val_toTopNilpotentPointHom, PowerSeries.coe_aeval]
+  simp only [map_sub, map_add, map_sum, map_mul, map_pow, PowerSeries.aeval_C, hfx,
+    AlgHomClass.commutes, hπ, PowerSeries.aeval_X] at he
+  -- Multiplication by `ϖ⁻ᴺ` turns the coefficients `ϖ ^ (N - k)` into `ϖ⁻ᵏ`.
+  have hcancel (j : ℕ) (b : B) : ((ϖ⁻¹ : Bˣ) : B) ^ j * ((ϖ : B) ^ j * b) = b := by
+    rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow, Units.inv_mul_cancel_left]
+  have hterm (d : ℕ → B) : ((ϖ⁻¹ ^ N : Bˣ) : B) *
+      ∑ k ∈ Finset.range (N + 1), (ϖ : B) ^ (N - k) * d k =
+        ∑ k ∈ Finset.range (N + 1), ((ϖ⁻¹ ^ k : Bˣ) : B) * d k := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (Finset.mem_range_succ_iff.1 hk)
+    simp [pow_add, mul_assoc, hcancel]
+  have hX : ((ϖ⁻¹ ^ N : Bˣ) : B) * ((ϖ : B) ^ (N + 1) * ι x.val) = ϖ * ι x.val := by
+    rw [pow_succ, mul_assoc, Units.val_pow_eq_pow_val, hcancel]
+  rw [← he, mul_sub, mul_add, hX, hterm, hterm, Finset.sum_range_succ' _ (N + 1)]
+  simp [pow_succ', mul_add, Finset.mul_sum, mul_assoc, add_comm]
+
 include hϖ hπ hq hι in
 /-- If the series of a homomorphism `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, then
 `ℓ(f(x)) = ϖ ℓ(x)` at every point `x` with `‖ι(x)‖ < 1`. -/
@@ -232,42 +269,18 @@ theorem HasRamifiedHondaLog.ramifiedHondaLog_toTopNilpotentPointHom (f : FormalG
     (hx : ‖ι x.val‖ < 1) :
     ramifiedHondaLog ϖ q (ι (f.toTopNilpotentPointHom S x).val) =
       ϖ * ramifiedHondaLog ϖ q (ι x.val) := by
-  let _ : UniformSpace O := ⊥
-  let _ : ContinuousSMul O S := DiscreteTopology.instContinuousSMul O S
   have hy := (f.norm_map_val_toTopNilpotentPointHom_le hι x).trans_lt hx
   have hs := (summable_ramifiedHondaLog hϖ hq hx).hasSum.tendsto_sum_nat
   have hs' := (summable_ramifiedHondaLog hϖ hq hy).hasSum.tendsto_sum_nat
   rw [← ramifiedHondaLog_def] at hs hs'
   rw [← sub_eq_zero]
+  -- The differences of the partial sums converge to the difference of the sums and to zero.
   refine tendsto_nhds_unique (((tendsto_add_atTop_iff_nat 1).2 hs').sub
     (((tendsto_add_atTop_iff_nat 2).2 hs).const_mul (ϖ : B))) ?_
-  -- the partial sums differ by a multiple of `ϖ⁻ᴺ ι(x) ^ q ^ (N + 1)`
   refine squeeze_zero_norm (a := fun N ↦ |c⁻¹| ^ N * ‖ι x.val‖ ^ q ^ N) (fun N ↦ ?_)
     (tendsto_pow_mul_pow_pow_atTop_nhds_zero |c⁻¹| (by rwa [abs_norm]) hq)
-  obtain ⟨e, he⟩ := hasRamifiedHondaLog_iff.1 hf N
-  replace he := congrArg (fun h ↦ ((ϖ⁻¹ ^ N : Bˣ) : B) * ι (PowerSeries.aeval x.hasEval h)) he
-  have hfx : PowerSeries.aeval x.hasEval f.toPowerSeries =
-      (f.toTopNilpotentPointHom S x).val := by
-    rw [FormalGroupHom.val_toTopNilpotentPointHom, PowerSeries.coe_aeval]
-  have hunit' (k : ℕ) : (ϖ : B) * ((ϖ⁻¹ ^ (k + 1) : Bˣ) : B) = ((ϖ⁻¹ ^ k : Bˣ) : B) := by
-    rw [← Units.val_mul, pow_succ', mul_inv_cancel_left]
-  have hterm (b : B) {k : ℕ} (hk : k ∈ Finset.range (N + 1)) :
-      ((ϖ⁻¹ ^ N : Bˣ) : B) * ((ϖ : B) ^ (N - k) * b) = ((ϖ⁻¹ ^ k : Bˣ) : B) * b :=
-    inv_pow_mul_pow_sub_mul (Finset.mem_range_succ_iff.1 hk) b
-  simp only [map_sub, map_add, map_sum, map_mul, map_pow, PowerSeries.aeval_C, hfx,
-    AlgHomClass.commutes, hπ, PowerSeries.aeval_X, mul_sub, mul_add, Finset.mul_sum] at he
-  rw [Finset.sum_congr rfl fun k hk ↦ hterm _ hk, Finset.sum_congr rfl fun k hk ↦ hterm _ hk] at he
-  have hsum : (∑ k ∈ Finset.range (N + 1), ((ϖ⁻¹ ^ k : Bˣ) : B) *
-      ι (f.toTopNilpotentPointHom S x).val ^ q ^ k) -
-        ϖ * ∑ k ∈ Finset.range (N + 2), ((ϖ⁻¹ ^ k : Bˣ) : B) * ι x.val ^ q ^ k =
-      ((ϖ⁻¹ ^ N : Bˣ) : B) * (ι x.val ^ q ^ (N + 1) * ι (PowerSeries.aeval x.hasEval e)) := by
-    have hN : ((ϖ⁻¹ ^ N : Bˣ) : B) * (ϖ : B) ^ (N + 1) = ϖ := by
-      simpa [pow_succ] using inv_pow_mul_pow_sub_mul N.zero_le (ϖ : B)
-    rw [← he, Finset.sum_range_succ' _ (N + 1), mul_add, Finset.mul_sum, ← mul_assoc _ _ (ι x.val),
-      hN]
-    simp only [← mul_assoc, hunit']
-    simp [add_comm]
-  rw [hsum]
+  obtain ⟨e, he⟩ := exists_sum_sub_mul_sum_eq hπ f hf x N
+  rw [he]
   refine norm_inv_pow_mul_le hϖ N ?_
   refine (norm_mul_le_of_norm_le_one_right (hι _) _).trans ?_
   refine (norm_pow_le' _ (pow_pos (by omega) _)).trans ?_

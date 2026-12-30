@@ -193,7 +193,10 @@ private theorem norm_ramifiedHondaLog_lift_sub_le_of_algebra :
       ‖ramifiedHondaLog ϖ q (τ ((ρ.act a).toTopNilpotentPointHom S x).val) -
         algebraMap O B a * ramifiedHondaLog ϖ q (τ x.val)‖ ≤ c := by
   let ι : B° →A[O] B := ⟨IsScalarTower.toAlgHom O B° B, continuous_subtypeVal⟩
-  have hι (b : B°) : ‖ι b‖ ≤ 1 := Subring.mem_unitClosedBall.1 b.property
+  have hι_apply (b : B°) : ι b = (b : B) := rfl
+  have hι (b : B°) : ‖ι b‖ ≤ 1 := by
+    rw [hι_apply]
+    exact Subring.mem_unitClosedBall.1 b.property
   have hB (b : B°) (hb : IsTopologicallyNilpotent b) : ‖ι b‖ < 1 :=
     (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hpow).1 (hb.map ι.cont)
   have := discreteTopology_quotient_span hc hϖ hπ
@@ -206,25 +209,27 @@ private theorem norm_ramifiedHondaLog_lift_sub_le_of_algebra :
       refine hcont.mono fun a ha ↦ ?_
       rwa [liftHom_apply, mk_eq_zero_iff hc hϖ hπ]⟩
   have hκ (b : B°) (hb : κ b = 0) : ‖ι b‖ ≤ c := by
-    rwa [Ideal.Quotient.mkA_apply, mk_eq_zero_iff hc hϖ hπ] at hb
+    rwa [Ideal.Quotient.mkA_apply, mk_eq_zero_iff hc hϖ hπ, ← hι_apply] at hb
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
   let _ := ρ.topNilpotentPointModule B°
   let _ := ρ.topNilpotentPointModule 𝓀
   let P := liftPoint (F := F) hc hτ hpow hcont
+  have hPval (z : F.TopNilpotentPoint S) :
+      (P z).val = ⟨τ z.val, Subring.mem_unitClosedBall.2 (hτ _)⟩ := rfl
   have hP (z : F.TopNilpotentPoint S) :
       ρ.mapTopNilpotentPoint κ (P z) = ρ.mapTopNilpotentPoint lam z := by
     ext
     rw [mapTopNilpotentPoint_apply, mapTopNilpotentPoint_apply,
-      FormalGroup.TopNilpotentPoint.val_map, FormalGroup.TopNilpotentPoint.val_map]
+      FormalGroup.TopNilpotentPoint.val_map, FormalGroup.TopNilpotentPoint.val_map, hPval]
     exact (Ideal.Quotient.mkA_apply O _ _).trans (liftHom_apply hc hϖ hπ hτ hadd halg z.val).symm
   have key {v w : F.TopNilpotentPoint B°}
       (h : ρ.mapTopNilpotentPoint κ v = ρ.mapTopNilpotentPoint κ w) :=
     ρ.norm_ramifiedHondaLogPointHom_sub_le hc hϖ hπ hq hρ hι hB κ hκ (by
       simpa only [mapTopNilpotentPoint_apply] using h)
   have hL (z : F.TopNilpotentPoint S) : ρ.ramifiedHondaLogPointHom hc hϖ hπ hι hq hρ hB (P z) =
-      ramifiedHondaLog ϖ q (τ z.val) :=
-    ρ.ramifiedHondaLogPointHom_apply hc hϖ hπ hι hq hρ hB (P z)
+      ramifiedHondaLog ϖ q (τ z.val) := by
+    rw [ramifiedHondaLogPointHom_apply, hι_apply, hPval]
   refine ⟨fun x y ↦ ?_, fun a x ↦ ?_⟩
   · have h := key (v := P (x + y)) (w := P x + P y) (by simp only [hP, map_add])
     rwa [map_add, hL, hL, hL] at h

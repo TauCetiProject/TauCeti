@@ -29,8 +29,6 @@ so that the zero seminorm, for instance on the zero ring, is allowed.
 * `RingSeminorm.localization_eq_div`: its value at a fraction, which characterizes it.
 * `RingSeminorm.localization_algebraMap`: it restricts to `p`.
 * `RingSeminorm.localization_algebraMap_mul`: an element that scales `p` scales the extension.
-* `RingSeminorm.map_units_inv_pow_mul_of_forall_map_mul_eq`: if a unit scales the seminorm by `c`,
-  then the powers of its inverse scale it by the powers of `c⁻¹`.
 * `RingSeminorm.exists_forall_map_mul_eq_of_mem_powers`: the hypothesis on `M` holds for the powers
   of an element that scales `p`.
 -/
@@ -48,18 +46,6 @@ theorem map_pow_mul_of_forall_map_mul_eq {x : R} {c : ℝ} (h : ∀ a, p (x * a)
   induction n generalizing a with
   | zero => simp
   | succ n ih => rw [pow_succ, mul_assoc, ih, h, pow_succ, mul_assoc]
-
-variable {p} in
-/-- If a unit `u` scales the seminorm `p` by `c`, then `u⁻¹ ^ n` scales it by `c⁻¹ ^ n`. -/
-theorem map_units_inv_pow_mul_of_forall_map_mul_eq {u : Rˣ} {c : ℝ}
-    (h : ∀ a, p (u * a) = c * p a) (n : ℕ) (a : R) :
-    p (((u⁻¹ ^ n : Rˣ) : R) * a) = c⁻¹ ^ n * p a := by
-  rw [Units.val_pow_eq_pow_val]
-  refine map_pow_mul_of_forall_map_mul_eq (fun b ↦ ?_) n a
-  have hb (b : R) : p b = c * p ((u⁻¹ : Rˣ) * b) := by rw [← h, Units.mul_inv_cancel_left]
-  rcases eq_or_ne c 0 with rfl | hc
-  · rw [hb (_ * b), zero_mul, inv_zero, zero_mul]
-  · rw [hb b, inv_mul_cancel_left₀ hc]
 
 variable {p} in
 /-- If `x` scales the seminorm `p` by a positive factor, so does every power of `x`. This is the

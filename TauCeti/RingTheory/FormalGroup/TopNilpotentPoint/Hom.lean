@@ -22,8 +22,9 @@ series `∑ fₙ xⁿ`. Zero constant term ensures that this value is again topo
 These maps preserve identities and composition and commute with continuous algebra maps.
 Consequently, a formal group isomorphism induces a natural additive equivalence on points.
 A homomorphism whose series becomes `X ^ q` over `A` raises coordinates to the `q`-th power
-(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow`). If taking the `q`-th power
-is bijective and `q ≠ 0`, the induced map is bijective
+(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow`). If `q ≠ 0` and
+every topologically nilpotent element of `A` has exactly one topologically nilpotent `q`-th root,
+the induced map is bijective
 (`TauCeti.FormalGroupHom.bijective_toTopNilpotentPointHom_of_map_eq_X_pow`).
 To first order, a homomorphism is multiplication by its linear coefficient
 (`TauCeti.FormalGroupHom.exists_val_toTopNilpotentPointHom_eq`).

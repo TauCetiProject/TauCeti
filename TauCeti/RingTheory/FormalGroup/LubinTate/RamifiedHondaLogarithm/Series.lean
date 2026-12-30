@@ -34,12 +34,14 @@ have coefficients in `O` because `g ≡ X ^ q` modulo `π` implies
 ## Main definitions
 
 * `TauCeti.HasRamifiedHondaLog π q g`: the series `ℓ = ∑ X ^ qⁿ / πⁿ` satisfies `ℓ(g) = π ℓ`.
+* `TauCeti.ramifiedHondaSeries`: the Lubin–Tate series for `π` with this property.
 
 ## Main results
 
 * `TauCeti.exists_isLubinTateSeries_hasRamifiedHondaLog`: there is a Lubin–Tate series for `π`
   with this property.
-* `TauCeti.HasRamifiedHondaLog.unique`: there is only one series with this property.
+* `TauCeti.HasRamifiedHondaLog.unique`: there is only one series with this property, so it is
+  `TauCeti.ramifiedHondaSeries` (`TauCeti.HasRamifiedHondaLog.eq_ramifiedHondaSeries`).
 * `TauCeti.HasRamifiedHondaLog.isLubinTateSeries`: every series with this property is a Lubin–Tate
   series.
 
@@ -229,11 +231,37 @@ theorem exists_isLubinTateSeries_hasRamifiedHondaLog [Finite (ResidueField O)]
     simp only [hD, Nat.sub_zero, pow_zero, pow_one, zero_add]
     ring
 
+section RamifiedHondaSeries
+
+variable [Finite (ResidueField O)] (hπ : maximalIdeal O = Ideal.span {π})
+  (hreg : π ∈ nonZeroDivisors O)
+
+/-- The Lubin–Tate series `g` for `π` with `ℓ(g(X)) = π ℓ(X)`, where `ℓ = ∑ X ^ qⁿ / πⁿ` and `q` is
+the cardinality of the residue field. -/
+noncomputable def ramifiedHondaSeries : O⟦X⟧ :=
+  (exists_isLubinTateSeries_hasRamifiedHondaLog hπ hreg).choose
+
+/-- The series `TauCeti.ramifiedHondaSeries` is a Lubin–Tate series for `π`. -/
+theorem isLubinTateSeries_ramifiedHondaSeries :
+    IsLubinTateSeries π q (ramifiedHondaSeries hπ hreg) :=
+  (exists_isLubinTateSeries_hasRamifiedHondaLog hπ hreg).choose_spec.1
+
+/-- The series `g = TauCeti.ramifiedHondaSeries` satisfies `ℓ(g(X)) = π ℓ(X)`. -/
+theorem hasRamifiedHondaLog_ramifiedHondaSeries :
+    HasRamifiedHondaLog π q (ramifiedHondaSeries hπ hreg) :=
+  (exists_isLubinTateSeries_hasRamifiedHondaLog hπ hreg).choose_spec.2
+
+/-- If `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`, then `g` is `TauCeti.ramifiedHondaSeries`. -/
+theorem HasRamifiedHondaLog.eq_ramifiedHondaSeries {g : O⟦X⟧} (hg : HasRamifiedHondaLog π q g) :
+    g = ramifiedHondaSeries hπ hreg :=
+  hg.unique hreg Finite.one_lt_card (hasRamifiedHondaLog_ramifiedHondaSeries hπ hreg)
+
+include hπ hreg in
 /-- If `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`, then `g` is a Lubin–Tate series for `π`. -/
-theorem HasRamifiedHondaLog.isLubinTateSeries [Finite (ResidueField O)]
-    (hπ : maximalIdeal O = Ideal.span {π}) (hreg : π ∈ nonZeroDivisors O) {g : O⟦X⟧}
-    (hg : HasRamifiedHondaLog π q g) : IsLubinTateSeries π q g := by
-  obtain ⟨g', hg', hlog⟩ := exists_isLubinTateSeries_hasRamifiedHondaLog hπ hreg
-  rwa [hg.unique hreg Finite.one_lt_card hlog]
+theorem HasRamifiedHondaLog.isLubinTateSeries {g : O⟦X⟧} (hg : HasRamifiedHondaLog π q g) :
+    IsLubinTateSeries π q g :=
+  hg.eq_ramifiedHondaSeries hπ hreg ▸ isLubinTateSeries_ramifiedHondaSeries hπ hreg
+
+end RamifiedHondaSeries
 
 end TauCeti
