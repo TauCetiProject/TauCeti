@@ -109,7 +109,7 @@ theorem eLpNorm_mul_eLpNorm_stdGaussian_le_of_integral (N : Seminorm ℝ E)
     {p q : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q) (hq : q ≠ ∞) :
     eLpNorm id p (gaussianReal 0 1) * eLpNorm N q (stdGaussian E) ≤
       eLpNorm id q (gaussianReal 0 1) * eLpNorm N p (stdGaussian E) := by
-  have hm := N.memLp_seminorm_stdGaussian hq
+  have hm := N.memLp_of_isGaussian (stdGaussian E) hq
   have hcross := (N.stdGaussian_single_crossing_iff_integral (convex_Ioi 0)
     (fun _ hr ↦ hr)).mpr (by rw [isOpen_Ioi.interior_eq]; exact h)
   refine TauCeti.eLpNorm_mul_eLpNorm_le_of_single_crossing hm.aestronglyMeasurable
