@@ -20,7 +20,7 @@ principal symbols.
 * **The full symbols of order `m`.** The submodules `S^m(E)`
   (`TauCeti.sectionClassicalFullSymbolsOfOrder`) multiply by adding the orders, and
   `S^(m - k)(E) ⊆ S^m(E)` for `k ∈ ℕ` (`TauCeti.sectionClassicalFullSymbolsOfOrder_le`). The full
-  symbol map `Ψ^m(E) → S^m(E)` (`TauCeti.sectionClassicalFullSymbolOfOrder`) is surjective with
+  symbol map `Ψ^m(E) → S^m(E)` (`TauCeti.sectionClassicalFullSymbolLinearMap`) is surjective with
   kernel `Ψ^{-∞}(E)`.
 * **The principal symbol sequence.** The principal symbol descends to `S^m(E)`
   (`TauCeti.sectionClassicalFullSymbolPrincipalSymbol`) and is multiplicative
@@ -98,7 +98,7 @@ instance instGradedMonoidSectionClassicalFullSymbolsOfOrder :
 
 variable (n M V E m) in
 /-- The full symbol map `Ψ^m(E) → S^m(E)` on the operators of order `m`. -/
-def sectionClassicalFullSymbolOfOrder :
+def sectionClassicalFullSymbolLinearMap :
     sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E) (W := V)
       (F := E) m →ₗ[ℂ] sectionClassicalFullSymbolsOfOrder n M V E m :=
   ((sectionClassicalFullSymbol n M V E).toLinearMap ∘ₗ
@@ -108,34 +108,34 @@ def sectionClassicalFullSymbolOfOrder :
     _ fun P ↦ sectionClassicalFullSymbol_mem_fullSymbolsOfOrder_iff.2 P.property
 
 @[simp]
-theorem coe_sectionClassicalFullSymbolOfOrder_apply
+theorem coe_sectionClassicalFullSymbolLinearMap_apply
     (P : sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E) (W := V)
       (F := E) m) :
-    (sectionClassicalFullSymbolOfOrder n M V E m P : SectionClassicalFullSymbolAlgebra n M V E) =
+    (sectionClassicalFullSymbolLinearMap n M V E m P : SectionClassicalFullSymbolAlgebra n M V E) =
       sectionClassicalFullSymbol n M V E
         ⟨P.val, mem_sectionClassicalPseudodifferentialRealOrderAlgebra_of_mem P.property⟩ :=
   (rfl)
 
-theorem sectionClassicalFullSymbolOfOrder_surjective :
-    Function.Surjective (sectionClassicalFullSymbolOfOrder n M V E m) := by
+theorem sectionClassicalFullSymbolLinearMap_surjective :
+    Function.Surjective (sectionClassicalFullSymbolLinearMap n M V E m) := by
   rintro ⟨_, P, hP, rfl⟩
-  exact ⟨⟨P.val, hP⟩, Subtype.ext (coe_sectionClassicalFullSymbolOfOrder_apply _)⟩
+  exact ⟨⟨P.val, hP⟩, Subtype.ext (coe_sectionClassicalFullSymbolLinearMap_apply _)⟩
 
 /-- **The full symbol of order `m` vanishes exactly on the operators of order `-∞`.** -/
-theorem sectionClassicalFullSymbolOfOrder_eq_zero_iff
+theorem sectionClassicalFullSymbolLinearMap_eq_zero_iff
     {P : sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E) (W := V)
       (F := E) m} :
-    sectionClassicalFullSymbolOfOrder n M V E m P = 0 ↔
+    sectionClassicalFullSymbolLinearMap n M V E m P = 0 ↔
       P.val ∈ sectionSmoothingPseudodifferentialOperators := by
-  rw [← Submodule.coe_eq_zero, coe_sectionClassicalFullSymbolOfOrder_apply,
+  rw [← Submodule.coe_eq_zero, coe_sectionClassicalFullSymbolLinearMap_apply,
     sectionClassicalFullSymbol_eq_zero_iff]
 
 /-- The principal symbol map vanishes on the operators whose full symbol vanishes. -/
-private theorem ker_sectionClassicalFullSymbolOfOrder_le :
-    LinearMap.ker (sectionClassicalFullSymbolOfOrder n M V E m) ≤
+private theorem ker_sectionClassicalFullSymbolLinearMap_le :
+    LinearMap.ker (sectionClassicalFullSymbolLinearMap n M V E m) ≤
       LinearMap.ker (sectionClassicalPrincipalSymbolLinearMap n V E V E m) := by
   intro P hP
-  rw [LinearMap.mem_ker, sectionClassicalFullSymbolOfOrder_eq_zero_iff] at hP
+  rw [LinearMap.mem_ker, sectionClassicalFullSymbolLinearMap_eq_zero_iff] at hP
   rw [ker_sectionClassicalPrincipalSymbolLinearMap]
   exact sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
     _ hP
@@ -148,18 +148,18 @@ End E)` induced by the principal symbol of the operators of order `m`. -/
 def sectionClassicalFullSymbolPrincipalSymbol :
     sectionClassicalFullSymbolsOfOrder n M V E m →ₗ[ℂ]
       sectionHomogeneousCotangentSymbols n V E V E m :=
-  (sectionClassicalFullSymbolOfOrder n M V E m).liftOfSurjective
-    sectionClassicalFullSymbolOfOrder_surjective
+  (sectionClassicalFullSymbolLinearMap n M V E m).liftOfSurjective
+    sectionClassicalFullSymbolLinearMap_surjective
     ⟨sectionClassicalPrincipalSymbolLinearMap n V E V E m,
-      ker_sectionClassicalFullSymbolOfOrder_le⟩
+      ker_sectionClassicalFullSymbolLinearMap_le⟩
 
 /-- The principal symbol of the full symbol of `P` is the principal symbol of `P`. -/
 @[simp]
-theorem sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolOfOrder
+theorem sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolLinearMap
     (P : sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E) (W := V)
       (F := E) m) :
     sectionClassicalFullSymbolPrincipalSymbol n M V E m
-      (sectionClassicalFullSymbolOfOrder n M V E m P) =
+      (sectionClassicalFullSymbolLinearMap n M V E m P) =
         sectionClassicalPrincipalSymbolLinearMap n V E V E m P :=
   LinearMap.equivOfSurjective_apply _ _
 
@@ -169,11 +169,11 @@ theorem mem_ker_sectionClassicalFullSymbolPrincipalSymbol_iff
     {a : sectionClassicalFullSymbolsOfOrder n M V E m} :
     a ∈ LinearMap.ker (sectionClassicalFullSymbolPrincipalSymbol n M V E m) ↔
       a.val ∈ sectionClassicalFullSymbolsOfOrder n M V E (m - 1) := by
-  obtain ⟨P, rfl⟩ := sectionClassicalFullSymbolOfOrder_surjective a
+  obtain ⟨P, rfl⟩ := sectionClassicalFullSymbolLinearMap_surjective a
   rw [LinearMap.mem_ker,
-    sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolOfOrder,
+    sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolLinearMap,
     ← LinearMap.mem_ker, ker_sectionClassicalPrincipalSymbolLinearMap, Submodule.mem_comap,
-    Submodule.subtype_apply, coe_sectionClassicalFullSymbolOfOrder_apply,
+    Submodule.subtype_apply, coe_sectionClassicalFullSymbolLinearMap_apply,
     sectionClassicalFullSymbol_mem_fullSymbolsOfOrder_iff]
 
 /-- **Exactness on the right.** On a σ-compact manifold every smooth homogeneous symbol of degree
@@ -182,7 +182,7 @@ theorem sectionClassicalFullSymbolPrincipalSymbol_surjective [SigmaCompactSpace 
     Function.Surjective (sectionClassicalFullSymbolPrincipalSymbol n M V E m) := by
   intro σ
   obtain ⟨P, rfl⟩ := sectionClassicalPrincipalSymbolLinearMap_surjective σ
-  exact ⟨_, sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolOfOrder P⟩
+  exact ⟨_, sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolLinearMap P⟩
 
 /-- **The principal symbol is multiplicative**: for full symbols `a` of order `m` and `b` of order
 `m'`, `σ_{m + m'}(a b)(x, ξ) = σ_m(a)(x, ξ) ∘ σ_{m'}(b)(x, ξ)`. -/
@@ -194,19 +194,19 @@ theorem sectionClassicalFullSymbolPrincipalSymbol_mul {m' : ℝ}
       ⟨a.val * b.val, SetLike.mul_mem_graded a.property b.property⟩).val x ξ =
         (sectionClassicalFullSymbolPrincipalSymbol n M V E m a).val x ξ ∘ₗ
           (sectionClassicalFullSymbolPrincipalSymbol n M V E m' b).val x ξ := by
-  obtain ⟨P, rfl⟩ := sectionClassicalFullSymbolOfOrder_surjective a
-  obtain ⟨Q, rfl⟩ := sectionClassicalFullSymbolOfOrder_surjective b
-  have h : (⟨_, SetLike.mul_mem_graded (sectionClassicalFullSymbolOfOrder n M V E m P).property
-      (sectionClassicalFullSymbolOfOrder n M V E m' Q).property⟩ :
+  obtain ⟨P, rfl⟩ := sectionClassicalFullSymbolLinearMap_surjective a
+  obtain ⟨Q, rfl⟩ := sectionClassicalFullSymbolLinearMap_surjective b
+  have h : (⟨_, SetLike.mul_mem_graded (sectionClassicalFullSymbolLinearMap n M V E m P).property
+      (sectionClassicalFullSymbolLinearMap n M V E m' Q).property⟩ :
         sectionClassicalFullSymbolsOfOrder n M V E (m + m')) =
-      sectionClassicalFullSymbolOfOrder n M V E (m + m')
+      sectionClassicalFullSymbolLinearMap n M V E (m + m')
         ⟨P.val ∘ₗ Q.val,
           comp_mem_sectionClassicalPseudodifferentialOperators P.property Q.property⟩ := by
     refine Subtype.ext ?_
-    simp only [coe_sectionClassicalFullSymbolOfOrder_apply, ← map_mul, MulMemClass.mk_mul_mk,
+    simp only [coe_sectionClassicalFullSymbolLinearMap_apply, ← map_mul, MulMemClass.mk_mul_mk,
       Module.End.mul_eq_comp]
   rw [h]
-  simp only [sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolOfOrder,
+  simp only [sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolLinearMap,
     coe_sectionClassicalPrincipalSymbolLinearMap_apply]
   exact sectionClassicalPrincipalSymbol_comp P.property Q.property x ξ
 

@@ -162,7 +162,7 @@ theorem iSup_sectionClassicalFullSymbolGrading_eq_top :
   refine eq_top_iff.2 fun a _ ↦ ?_
   obtain ⟨P, rfl⟩ := sectionClassicalFullSymbol_surjective a
   refine sectionClassicalPseudodifferentialRealOrderAlgebra_induction
-    (p := fun P hP ↦ sectionClassicalFullSymbol n M V E ⟨P, hP⟩ ∈
+    (motive := fun P hP ↦ sectionClassicalFullSymbol n M V E ⟨P, hP⟩ ∈
       ⨆ c, sectionClassicalFullSymbolGrading n M V E c)
     (fun m P hP ↦ Submodule.mem_iSup_of_mem (m : UnitAddCircle)
       (sectionClassicalFullSymbol_mem_grading_iff.2

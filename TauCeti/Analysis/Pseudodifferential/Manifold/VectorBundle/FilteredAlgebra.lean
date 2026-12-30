@@ -237,17 +237,17 @@ theorem sectionClassicalPseudodifferentialAlgebra_le_realOrderAlgebra :
 /-- **Induction on operators of all real orders.** A property of the operators in `Ψ^ℝ(E)` which
 holds for the classical operators of every order and is stable under sums holds on `Ψ^ℝ(E)`. -/
 theorem sectionClassicalPseudodifferentialRealOrderAlgebra_induction
-    {p : ∀ P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+    {motive : ∀ P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E → Prop}
     (mem : ∀ (m : ℝ) (P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hP : P ∈ sectionClassicalPseudodifferentialOperators m),
-      p P (mem_sectionClassicalPseudodifferentialRealOrderAlgebra_of_mem hP))
-    (add : ∀ P Q hP hQ, p P hP → p Q hQ → p (P + Q) (add_mem hP hQ))
+      motive P (mem_sectionClassicalPseudodifferentialRealOrderAlgebra_of_mem hP))
+    (add : ∀ P Q hP hQ, motive P hP → motive Q hQ → motive (P + Q) (add_mem hP hQ))
     {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hP : P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) : p P hP := by
+    (hP : P ∈ sectionClassicalPseudodifferentialRealOrderAlgebra n M V E) : motive P hP := by
   have h {Q : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} :=
     mem_sectionClassicalPseudodifferentialRealOrderAlgebra_iff (P := Q)
-  exact Submodule.iSup_induction' _ (motive := fun Q hQ ↦ p Q (h.2 hQ)) mem
+  exact Submodule.iSup_induction' _ (motive := fun Q hQ ↦ motive Q (h.2 hQ)) mem
     (mem 0 0 (zero_mem _)) (fun P Q hP hQ ↦ add P Q (h.2 hP) (h.2 hQ)) (h.1 hP)
 
 /-! ### The full symbol algebra -/
@@ -264,11 +264,11 @@ def sectionSmoothingPseudodifferentialTwoSidedIdeal :
       sectionSmoothingPseudodifferentialOperators}
     (zero_mem _) (fun hP hQ ↦ add_mem hP hQ) (fun hP ↦ neg_mem hP)
     (fun {P Q} hQ ↦ sectionClassicalPseudodifferentialRealOrderAlgebra_induction
-      (p := fun P _ ↦ P ∘ₗ Q.val ∈ sectionSmoothingPseudodifferentialOperators)
+      (motive := fun P _ ↦ P ∘ₗ Q.val ∈ sectionSmoothingPseudodifferentialOperators)
       (fun _ _ hP ↦ comp_mem_sectionSmoothingPseudodifferentialOperators_of_right hP hQ)
       (fun P P' _ _ hP hP' ↦ by rw [LinearMap.add_comp]; exact add_mem hP hP') P.property)
     (fun {P Q} hP ↦ sectionClassicalPseudodifferentialRealOrderAlgebra_induction
-      (p := fun Q _ ↦ P.val ∘ₗ Q ∈ sectionSmoothingPseudodifferentialOperators)
+      (motive := fun Q _ ↦ P.val ∘ₗ Q ∈ sectionSmoothingPseudodifferentialOperators)
       (fun _ _ hQ ↦ comp_mem_sectionSmoothingPseudodifferentialOperators_of_left hP hQ)
       (fun Q Q' _ _ hQ hQ' ↦ by rw [LinearMap.comp_add]; exact add_mem hQ hQ') Q.property)
 
