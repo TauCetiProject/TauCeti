@@ -391,6 +391,17 @@ theorem periodComparison_tmul (b : B) (x : ρ.periodInvariants B E) :
     ρ.periodComparison B E (b ⊗ₜ x) = b • (x : B ⊗[F] V) :=
   LinearMap.liftBaseChange_tmul _ _ _ _
 
+/-- Fontaine's comparison map carries the action on the left factor of `B ⊗[E] D_B(V)` to the
+diagonal action on `B ⊗[F] V`. -/
+theorem periodAction_periodComparison [SMulCommClass E G B] (g : G)
+    (x : B ⊗[E] ρ.periodInvariants B E) :
+    ρ.periodAction B g (ρ.periodComparison B E x) = ρ.periodComparison B E (g • x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b d =>
+    rw [periodComparison_tmul, periodAction_smul, (mem_periodInvariants_iff ρ).mp d.property g,
+      smul_tmul', periodComparison_tmul]
+  | add x y hx hy => rw [map_add, map_add, hx, hy, smul_add, map_add]
+
 variable {B E} in
 /-- The range of `periodComparison B E` is the `B`-span of the period invariants. -/
 theorem range_periodComparison :
@@ -403,6 +414,15 @@ theorem periodComparison_surjective_iff_span_eq_top :
     Function.Surjective (ρ.periodComparison B E) ↔
       Submodule.span B (ρ.periodInvariants B E : Set (B ⊗[F] V)) = ⊤ := by
   rw [← LinearMap.range_eq_top, range_periodComparison]
+
+/-- Surjectivity of Fontaine's comparison map does not depend on the ring `E` of invariant scalars
+over which the period invariants are taken. -/
+theorem periodComparison_surjective_iff_of_scalars (E' : Type*) [CommSemiring E'] [Algebra E' B]
+    [SMulCommClass F E' B] [SMulCommClass G E' B] :
+    Function.Surjective (ρ.periodComparison B E) ↔
+      Function.Surjective (ρ.periodComparison B E') := by
+  rw [periodComparison_surjective_iff_span_eq_top, periodComparison_surjective_iff_span_eq_top]
+  exact Iff.rfl
 
 /-- The trivial representation has surjective period comparison map `periodComparison B E`. -/
 theorem periodComparison_surjective_trivial :

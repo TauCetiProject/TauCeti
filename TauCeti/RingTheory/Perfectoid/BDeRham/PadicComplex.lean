@@ -12,6 +12,8 @@ public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 /-!
 # The logarithmic uniformizer over the integers of `ℂ_p`
 
+`B_dR` of `ℂ_p` is a field, and it is the fraction field of `B_dR⁺`
+(`TauCeti.PadicComplexInt.instFieldBDeRham`, `TauCeti.PadicComplexInt.instIsFractionRingBDeRham`).
 For a primitive system `ε` of `p`-power roots of unity, the period `log [ε]` generates the
 maximal ideal of `B_dR⁺` (`TauCeti.PadicComplexInt.irreducible_bDeRhamLogarithm`), which is the
 kernel of `θ` (`TauCeti.PadicComplexInt.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm`),
@@ -25,6 +27,15 @@ open Ideal
 namespace TauCeti.PadicComplexInt
 
 variable {p : ℕ} [Fact p.Prime]
+
+/-- `B_dR` of `ℂ_p` is a field. -/
+noncomputable instance instFieldBDeRham : Field (BDeRham 𝓞_ℂ_[p] p) :=
+  (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p]).toField
+
+/-- `B_dR` of `ℂ_p` is the fraction field of `B_dR⁺`. -/
+instance instIsFractionRingBDeRham :
+    IsFractionRing (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) :=
+  bDeRham_isFractionRing p ℂ_[p] 𝓞_ℂ_[p]
 
 /-- For a primitive system of `p`-power roots of unity in `ℂ_p`, the logarithmic period is a
 uniformizer of `B_dR⁺`. -/

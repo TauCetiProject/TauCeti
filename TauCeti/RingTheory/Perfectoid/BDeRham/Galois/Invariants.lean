@@ -26,6 +26,8 @@ invariants of the twists of `ℂ_p`, in the form
 ## Main results
 
 * `TauCeti.PadicComplexInt.smul_bDeRhamLogarithm`: `σ t = χ(σ) t`.
+* `TauCeti.PadicComplexInt.exists_sub_algebraMap_mem_of_forall_smul_bDeRham_sub_mem`: classes of
+  `B_dR` modulo a `B_dR⁺`-submodule that are fixed by an open subgroup come from its fixed field.
 * `TauCeti.PadicComplexInt.exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem`: an element of
   `B_dR` that is invariant modulo a `B_dR⁺`-submodule `S` is congruent to an element of `K`
   modulo `S`.
@@ -71,6 +73,25 @@ theorem smul_bDeRhamLogarithm {ε : PreTilt O p} (hε : ε.untilt = 1)
   rw [smul_bDeRhamPlus_eq, ← bDeRhamPlusGaloisAction_apply,
     bDeRhamPlusGaloisAction_bDeRhamLogarithm, PadicAlgCl.toBDeRhamPlus_padicInt]
 
+/-- **Invariants of `B_dR` modulo a `B_dR⁺`-submodule.** Let `j : Γ → Gal(PadicAlgCl p / ℚ_p)` have
+image a neighbourhood of `1`. If the class of `x ∈ B_dR` modulo a `B_dR⁺`-submodule `S` is fixed by
+`Γ`, then it is the class of an element of the fixed field of the image of `j`. -/
+theorem exists_sub_algebraMap_mem_of_forall_smul_bDeRham_sub_mem {Γ : Type*} [Group Γ]
+    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (hj : Set.range j ∈ 𝓝 1)
+    (S : Submodule (BDeRhamPlus O p) (BDeRham O p)) {x : BDeRham O p}
+    (hx : ∀ g : Γ, j g • x - x ∈ S) :
+    ∃ a ∈ IntermediateField.fixedField j.range,
+      x - algebraMap (PadicAlgCl p) (BDeRham O p) a ∈ S := by
+  obtain ⟨ε, hε⟩ := PreTilt.exists_isPrimitiveRootSystem (A := O) (p := p)
+  let := MulSemiringAction.compHom (BDeRhamPlus O p) j
+  let := MulSemiringAction.compHom (BDeRham O p) j
+  exact PadicComplex.exists_sub_algebraMap_mem_of_smul_sub_mem j hj
+    (fun g r ↦ BDeRham.smul_algebraMap_eq_algebraMap_smul p (j g) r)
+    (bDeRhamPlusResidue O p ℂ_[p]) (fun g r ↦ PadicComplexInt.bDeRhamPlusResidue_smul (j g) r)
+    (PadicAlgCl.toBDeRhamPlus p) (PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p)
+    (fun g a ↦ PadicAlgCl.smul_toBDeRhamPlus (j g) a) (irreducible_bDeRhamLogarithm hε)
+    (fun g ↦ smul_bDeRhamLogarithm hε.untilt_eq_one (j g)) S hx
+
 /-- **Galois invariants of `B_dR` modulo a `B_dR⁺`-submodule.** Let `K / ℚ_p` be finite and let `S`
 be a `B_dR⁺`-submodule of `B_dR`. If `σ x - x ∈ S` for every `σ ∈ Gal(PadicAlgCl p / K)`, then
 `x` is congruent modulo `S` to an element of `K`. -/
@@ -82,18 +103,9 @@ theorem exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem [FiniteDimensional �
   have : IsGalois K (PadicAlgCl p) := .tower_top_of_isGalois ℚ_[p] K (PadicAlgCl p)
   let j : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
     AlgEquiv.restrictScalarsHom ℚ_[p]
-  obtain ⟨ε, hε⟩ := PreTilt.exists_isPrimitiveRootSystem (A := O) (p := p)
-  let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
-  have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
-  obtain ⟨a, ha, h⟩ := PadicComplex.exists_sub_algebraMap_mem_of_smul_sub_mem j
-    (AlgEquiv.range_restrictScalarsHom_mem_nhds_one ℚ_[p] K (PadicAlgCl p))
-    (fun g r ↦ BDeRham.smul_algebraMap_eq_algebraMap_smul p g r)
-    (bDeRhamPlusResidue O p ℂ_[p])
-    (fun g r ↦ (PadicComplexInt.bDeRhamPlusResidue_smul g r).trans
-      (UniformSpace.Completion.algEquiv_restrictScalars_smul g _).symm)
-    (PadicAlgCl.toBDeRhamPlus p) (PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p)
-    (fun g a ↦ PadicAlgCl.smul_toBDeRhamPlus g a) (irreducible_bDeRhamLogarithm hε)
-    (fun g ↦ smul_bDeRhamLogarithm hε.untilt_eq_one g) S hx
+  obtain ⟨a, ha, h⟩ := exists_sub_algebraMap_mem_of_forall_smul_bDeRham_sub_mem j
+    (AlgEquiv.range_restrictScalarsHom_mem_nhds_one ℚ_[p] K (PadicAlgCl p)) S (x := x)
+    fun σ ↦ (restrictScalars_smul_bDeRham (K := ℚ_[p]) σ x).symm ▸ hx σ
   obtain ⟨b, rfl⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K) a).mpr fun σ ↦
     (IntermediateField.mem_fixedField_iff _ _).mp ha (j σ) ⟨σ, rfl⟩
   exact ⟨b, h⟩
@@ -133,7 +145,6 @@ theorem not_forall_smul_bDeRham_sub_eq_padicUnitLog [FiniteDimensional ℚ_[p] K
   rintro _ ⟨σ, rfl⟩
   have hz : σ • z - z = algebraMap ℚ_[p] (BDeRhamPlus O p)
       (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)) := by
-    have := bDeRham_isFractionRing p ℂ_[p] O
     refine IsFractionRing.injective (BDeRhamPlus O p) (BDeRham O p) ?_
     rw [map_sub, ← BDeRham.smul_algebraMap_eq_algebraMap_smul, h σ,
       IsScalarTower.algebraMap_apply ℚ_[p] (BDeRhamPlus O p) (BDeRham O p)]
@@ -153,8 +164,6 @@ theorem exists_eq_toBDeRhamPlus_mul_of_eventually_mul_smul_eq {a b : BDeRham O p
       ∃ α ∈ E, a = algebraMap (BDeRhamPlus O p) (BDeRham O p) (PadicAlgCl.toBDeRhamPlus p α) *
         b := by
   obtain ⟨ε, hε⟩ := PreTilt.exists_isPrimitiveRootSystem (A := O) (p := p)
-  let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
-  have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
   exact PadicComplex.exists_finiteDimensional_eq_algebraMap_mul_of_eventually_mul_smul_eq
     (fun g r ↦ BDeRham.smul_algebraMap_eq_algebraMap_smul p g r) (bDeRhamPlusResidue O p ℂ_[p])
     PadicComplexInt.bDeRhamPlusResidue_smul (PadicAlgCl.toBDeRhamPlus p)
