@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Order.Lattice.Complexification.Space
 import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.Cotype
 import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Lattice
 import TauCeti.Analysis.Normed.Order.Lattice.Power.Synthesis
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -67,9 +68,7 @@ private theorem lorentzEmbeddingConstant_mul_sq_le (hq : 1 ≤ q) :
     ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q (2 * q)) *
       ((√((2 * q - 1) / (2 - 1))).toNNReal : ℝ≥0∞) ^ 2 ≤ 6 * .ofReal q := by
   have hK : ((√((2 * q - 1) / (2 - 1))).toNNReal : ℝ≥0∞) ^ 2 = .ofReal (2 * q - 1) := by
-    rw [ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
-      Real.sq_sqrt (div_nonneg (by linarith) (by norm_num))]
-    congr 1
+    rw [ENNReal.ofNNReal_toNNReal, ENNReal.ofReal_sqrt_sq]
     norm_num
   calc _ ≤ ENNReal.ofReal 3 * .ofReal (2 * q - 1) := by
         rw [hK]
