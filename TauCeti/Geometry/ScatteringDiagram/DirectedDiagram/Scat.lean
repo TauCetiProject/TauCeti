@@ -27,7 +27,8 @@ walls inside a completion, which keeps it consistent at order `k` because equiva
 disjoint unions, and then applies uniqueness.
 
 The operation commutes with fixed-degree coefficient maps (`DirectedDiagram.map_scat`), among them
-the truncations of the wall spaces, and with affine coordinate changes
+the truncations of the wall spaces, with changes of the coefficient ring
+(`DirectedDiagram.mapRestrictScalars_scat`), and with affine coordinate changes
 (`DirectedDiagram.image_scat`).
 
 ## References
@@ -62,12 +63,10 @@ theorem IsOutgoingCompletion.levelEquivalent {E : DirectedDiagram (d := d) h H (
     (hE' : D'.IsOutgoingCompletion E') (hDD' : D.LevelEquivalent D' k) :
     E.LevelEquivalent E' k := by
   -- The walls added by `E`, and the diagram obtained from `E` by exchanging the initial walls.
-  let F : DirectedDiagram (d := d) h H κ :=
-    { wall := fun j => E.wall (.inr j)
-      finite_active := fun l => (E.finite_active l).preimage Sum.inr_injective.injOn }
+  let F : DirectedDiagram (d := d) h H κ := E.reindex .inr
   have hF : E = D.sum F := DirectedDiagram.ext <| funext fun
     | .inl j => (hE.wall_inl j).trans (sum_wall_inl D F j).symm
-    | .inr j => (sum_wall_inr D F j).symm
+    | .inr j => ((sum_wall_inr D F j).trans (E.reindex_wall .inr j)).symm
   have hexchange : E.LevelEquivalent (D'.sum F) k := hF ▸ hDD'.sum (.refl F k)
   refine hexchange.trans (levelTransportEquiv_iff_isLevelConsistent_and_levelEquivalent.mp <|
     levelTransportEquiv_of_outgoingCompletion _ _ k (fun j _ => ?_)
@@ -75,7 +74,8 @@ theorem IsOutgoingCompletion.levelEquivalent {E : DirectedDiagram (d := d) h H (
       (E'.isConsistent_iff.mp hE'.consistent k) (fun j _ => ?_) fun j _ => hE'.outgoing j).2
   · rw [sum_wall_inl, hE'.wall_inl]
     exact ⟨rfl, ⟨1, one_pos, (one_smul ℝ _).symm⟩, rfl⟩
-  · exact (sum_wall_inr D' F j).symm ▸ hE.outgoing j
+  · rw [sum_wall_inr, reindex_wall]
+    exact hE.outgoing j
 
 /-- Outgoing completions of equivalent initial data are equivalent. -/
 theorem IsOutgoingCompletion.equivalent {E : DirectedDiagram (d := d) h H (ι ⊕ κ)}
@@ -145,6 +145,22 @@ theorem map_scat {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L']
   obtain ⟨_, _, E, hE, -⟩ := exists_outgoingCompletion hD
   rw [← hE.equivalenceClass_eq_scat hD, EquivalenceClass.map_equivalenceClass]
   exact (hE.map f hf).equivalenceClass_eq_scat _
+
+/-- Scattering commutes with changes of the coefficient ring preserving the wall spaces. -/
+theorem mapRestrictScalars_scat {K S L' : Type*} [CommRing K] [Algebra ℚ K] [SMul K R]
+    [LieAlgebra K L] [IsScalarTower K R L] [IsScalarTower ℚ K L] [CommRing S] [Algebra ℚ S]
+    [SMul K S] [LieRing L'] [LieAlgebra S L'] [LieAlgebra K L'] [LieAlgebra ℚ L']
+    [IsScalarTower K S L'] [IsScalarTower ℚ K L'] [IsScalarTower ℚ S L']
+    {ℳ : Γ → Submodule S L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+    {H' : DirectedWallSpaces ρ ℳ} (hD : ∀ j, (D.wall j).IsFullHyperplane)
+    (f : GradedLieHom (PositiveDegreeMap.id d) (fun n => (ℒ n).restrictScalars K)
+      (fun n => (ℳ n).restrictScalars K))
+    (hf : ∀ n m, ∀ x ∈ (H.restrictScalars K).wall n m, f x ∈ (H'.restrictScalars K).wall n m) :
+    (D.scat hD).mapRestrictScalars f hf = (D.mapRestrictScalars f hf).scat
+      fun j => D.isFullHyperplane_mapRestrictScalars_wall f hf (hD j) := by
+  obtain ⟨_, _, E, hE, -⟩ := exists_outgoingCompletion hD
+  rw [← hE.equivalenceClass_eq_scat hD, EquivalenceClass.mapRestrictScalars_equivalenceClass]
+  exact (hE.mapRestrictScalars f hf).equivalenceClass_eq_scat _
 
 /-- Scattering commutes with compatible affine coordinate changes. -/
 theorem image_scat {Γ' Λ' V' L' : Type*} [AddCommGroup Γ'] [DecidableEq Γ'] [AddCommGroup Λ']

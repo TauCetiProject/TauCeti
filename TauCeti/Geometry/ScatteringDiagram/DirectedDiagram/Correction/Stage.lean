@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.PureBirth
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Correction.Step
-import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Refinement
+import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Equivalence.Basic
 
 /-!
 # Correction stages of directed scattering diagrams
@@ -104,13 +104,14 @@ theorem IsCorrectionStage.exists_succ [Module.Free ℤ Γ] {k : ℕ}
   -- Reassociate the indices of `F.sum E` and enumerate the new walls.
   let σ : ι ⊕ (κ ⊕ Fin n) ≃ (ι ⊕ κ) ⊕ μ :=
     (Equiv.sumAssoc ι κ (Fin n)).symm.trans (Equiv.sumCongr (Equiv.refl _) e.symm)
-  let G : DirectedDiagram (d := d) h H (ι ⊕ (κ ⊕ Fin n)) :=
-    { wall := (F.sum E).wall ∘ σ
-      finite_active := fun m => ((F.sum E).finite_active m).preimage σ.injective.injOn }
-  have hold (j : κ) : G.wall (.inr (.inl j)) = F.wall (.inr j) := sum_wall_inl F E (.inr j)
-  have hnew (j : Fin n) : G.wall (.inr (.inr j)) = E.wall (e.symm j) := sum_wall_inr F E _
-  refine ⟨n, G, ⟨fun j => (sum_wall_inl F E (.inl j)).trans (hF.wall_inl j),
-    ((Refinement.ofEquiv σ fun _ => rfl).isLevelConsistent_iff _).mp hE, ?_, ?_⟩, hold,
+  let G : DirectedDiagram (d := d) h H (ι ⊕ (κ ⊕ Fin n)) := (F.sum E).reindex σ.toEmbedding
+  have hG (j) : G.wall j = (F.sum E).wall (σ j) := (F.sum E).reindex_wall σ.toEmbedding j
+  have hold (j : κ) : G.wall (.inr (.inl j)) = F.wall (.inr j) :=
+    (hG _).trans (sum_wall_inl F E (.inr j))
+  have hnew (j : Fin n) : G.wall (.inr (.inr j)) = E.wall (e.symm j) :=
+    (hG _).trans (sum_wall_inr F E _)
+  refine ⟨n, G, ⟨fun j => (hG _).trans ((sum_wall_inl F E (.inl j)).trans (hF.wall_inl j)),
+    ((Refinement.ofEquiv σ hG).isLevelConsistent_iff _).mp hE, ?_, ?_⟩, hold,
     fun j => (hnew j).symm ▸ hbirth _⟩
   · rintro (j | j)
     exacts [(hold j).symm ▸ hF.outgoing j, (hnew j).symm ▸ hout _]

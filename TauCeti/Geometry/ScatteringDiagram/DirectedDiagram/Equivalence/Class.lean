@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Equivalence.Functoriality
+public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.RestrictScalars
 
 /-!
 # Equivalence classes of directed scattering diagrams
@@ -19,10 +20,11 @@ of its index type, still has a class, and two diagrams have the same class exact
 equivalent (`DirectedDiagram.equivalenceClass_eq_iff`,
 `DirectedDiagram.levelEquivalenceClass_eq_iff`).
 
-A class is determined by its order-`k` classes (`DirectedDiagram.EquivalenceClass.ext`).
-Consistency, fixed-degree coefficient maps and compatible affine coordinate changes descend to
-classes, and the order-`k` class of an image under a coordinate change is computed at any source
-order covering the cutoff modulus of `k`.
+A class is determined by its order-`k` classes (`DirectedDiagram.EquivalenceClass.ext`), and it is
+consistent exactly when these are (`DirectedDiagram.EquivalenceClass.isConsistent_iff`).
+Fixed-degree coefficient maps, changes of the coefficient ring and compatible affine coordinate
+changes descend to classes of both kinds. The order-`k` class of an image under a coordinate change
+is computed at any source order covering the cutoff modulus of `k`.
 -/
 
 public section
@@ -213,24 +215,24 @@ theorem lift_levelEquivalenceClass_eq_of_forall {α : Sort*}
     lift f hf (D.levelEquivalenceClass k) = a :=
   ha _ _ (D.equivalent_representative.levelEquivalent k)
 
-/-- Every order-`k` class is the order-`k` class of a class. -/
-theorem level_surjective (k : ℕ) :
-    Function.Surjective fun c : EquivalenceClass (d := d) h H => c.level k := fun c => by
-  induction c with | mk D
-  exact ⟨D.equivalenceClass, EquivalenceClass.level_equivalenceClass D k⟩
-
 /-- Lower the order of an order-`l` class to `k ≤ l`. -/
 def truncate (hkl : k ≤ l) (c : LevelEquivalenceClass (d := d) h H l) :
     LevelEquivalenceClass (d := d) h H k :=
   c.lift (fun _ D => D.levelEquivalenceClass k) fun _ _ _ _ hDE =>
-    levelEquivalenceClass_eq_iff.mpr (hDE.mono hkl)
+    levelEquivalenceClass_eq_iff.mpr (hDE.of_le hkl)
 
 /-- Lowering the order of the order-`l` class of a diagram gives its order-`k` class. -/
 @[simp]
 theorem truncate_levelEquivalenceClass (hkl : k ≤ l) (D : DirectedDiagram (d := d) h H ι) :
     (D.levelEquivalenceClass l).truncate hkl = D.levelEquivalenceClass k :=
   lift_levelEquivalenceClass_eq_of_forall fun _ _ hDE =>
-    levelEquivalenceClass_eq_iff.mpr (hDE.mono hkl).symm
+    levelEquivalenceClass_eq_iff.mpr (hDE.of_le hkl).symm
+
+/-- Lowering the order from `k` to `k` does nothing. -/
+@[simp]
+theorem truncate_refl (c : LevelEquivalenceClass (d := d) h H k) : c.truncate le_rfl = c := by
+  induction c with | mk D
+  simp
 
 /-- Lowering the order twice is lowering it once. -/
 @[simp]
@@ -247,7 +249,36 @@ theorem truncate_level (hkl : k ≤ l) (c : EquivalenceClass (d := d) h H) :
   induction c with | mk D
   simp
 
+/-- An order-`k` class is consistent when the diagrams representing it are consistent at order
+`k`. -/
+def IsConsistent (c : LevelEquivalenceClass (d := d) h H k) : Prop :=
+  c.lift (fun _ D => D.IsLevelConsistent k) fun _ _ _ _ hDE => propext hDE.isLevelConsistent_iff
+
+/-- The order-`k` class of a diagram is consistent exactly when the diagram is consistent at order
+`k`. -/
+@[simp]
+theorem isConsistent_levelEquivalenceClass {D : DirectedDiagram (d := d) h H ι} :
+    (D.levelEquivalenceClass k).IsConsistent ↔ D.IsLevelConsistent k :=
+  Iff.of_eq <| lift_levelEquivalenceClass_eq_of_forall fun _ _ hDE =>
+    propext hDE.isLevelConsistent_iff.symm
+
 end LevelEquivalenceClass
+
+namespace EquivalenceClass
+
+/-- Every order-`k` class is the order-`k` class of a class. -/
+theorem level_surjective (k : ℕ) :
+    Function.Surjective fun c : EquivalenceClass (d := d) h H => c.level k := fun c => by
+  induction c with | mk D
+  exact ⟨D.equivalenceClass, level_equivalenceClass D k⟩
+
+/-- A class is consistent exactly when all its order-`k` classes are. -/
+theorem isConsistent_iff {c : EquivalenceClass (d := d) h H} :
+    c.IsConsistent ↔ ∀ k, (c.level k).IsConsistent := by
+  induction c with | mk D
+  simp [D.isConsistent_iff]
+
+end EquivalenceClass
 
 /-! ### Changing coefficients -/
 
@@ -314,9 +345,131 @@ theorem map_map (c : EquivalenceClass (d := d) h H)
   rw [map_equivalenceClass, map_equivalenceClass, map_equivalenceClass,
     D.map_map f hf g hg k hk]
 
+/-- Changing coefficients preserves consistency of classes. -/
+theorem IsConsistent.map {c : EquivalenceClass (d := d) h H} (hc : c.IsConsistent) :
+    (c.map f hf).IsConsistent := by
+  induction c with | mk D
+  rw [map_equivalenceClass, isConsistent_equivalenceClass]
+  exact (isConsistent_equivalenceClass.mp hc).map f hf
+
 end EquivalenceClass
 
+namespace LevelEquivalenceClass
+
+/-- Changing coefficients commutes with lowering the order. -/
+@[simp]
+theorem truncate_map (hkl : k ≤ l) (c : LevelEquivalenceClass (d := d) h H l) :
+    (c.map f hf).truncate hkl = (c.truncate hkl).map f hf := by
+  induction c with | mk D
+  simp
+
+/-- The identity on coefficients fixes every order-`k` class. -/
+@[simp]
+theorem map_id (c : LevelEquivalenceClass (d := d) h H k) :
+    c.map (GradedLieHom.id ℒ) (fun _ _ _ hx => by simpa using hx) = c := by
+  induction c with | mk D
+  rw [map_levelEquivalenceClass, DirectedDiagram.map_id]
+
+/-- Successive coefficient maps of order-`k` classes agree with any fixed-degree map acting as
+their composite. -/
+theorem map_map (c : LevelEquivalenceClass (d := d) h H k)
+    (g : GradedLieHom (PositiveDegreeMap.id d) ℳ ℋ)
+    (hg : ∀ n m, ∀ x ∈ H'.wall n m, g x ∈ H''.wall n m)
+    (g' : GradedLieHom (PositiveDegreeMap.id d) ℒ ℋ) (hg' : ∀ x, g' x = g (f x)) :
+    (c.map f hf).map g hg = c.map g'
+      (fun n m x hx => hg' x ▸ hg n m (f x) (hf n m x hx)) := by
+  induction c with | mk D
+  rw [map_levelEquivalenceClass, map_levelEquivalenceClass, map_levelEquivalenceClass,
+    D.map_map f hf g hg g' hg']
+
+/-- Changing coefficients preserves consistency of order-`k` classes. -/
+theorem IsConsistent.map {c : LevelEquivalenceClass (d := d) h H k} (hc : c.IsConsistent) :
+    (c.map f hf).IsConsistent := by
+  induction c with | mk D
+  rw [map_levelEquivalenceClass, isConsistent_levelEquivalenceClass]
+  exact (isConsistent_levelEquivalenceClass.mp hc).map f hf
+
+end LevelEquivalenceClass
+
 end Map
+
+/-! ### Changing the coefficient ring -/
+
+section MapRestrictScalars
+
+variable {K S L' : Type*} [CommRing K] [Algebra ℚ K] [SMul K R] [LieAlgebra K L]
+  [IsScalarTower K R L] [IsScalarTower ℚ K L] [CommRing S] [Algebra ℚ S] [SMul K S]
+  [LieRing L'] [LieAlgebra S L'] [LieAlgebra K L'] [LieAlgebra ℚ L']
+  [IsScalarTower K S L'] [IsScalarTower ℚ K L'] [IsScalarTower ℚ S L']
+  {ℳ : Γ → Submodule S L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+  {H' : DirectedWallSpaces ρ ℳ}
+  (f : GradedLieHom (PositiveDegreeMap.id d) (fun n => (ℒ n).restrictScalars K)
+    (fun n => (ℳ n).restrictScalars K))
+  (hf : ∀ n m, ∀ x ∈ (H.restrictScalars K).wall n m, f x ∈ (H'.restrictScalars K).wall n m)
+
+/-- Change the coefficient ring of a class of directed diagrams along a `K`-linear fixed-degree
+graded Lie homomorphism. -/
+def EquivalenceClass.mapRestrictScalars (c : EquivalenceClass (d := d) h H) :
+    EquivalenceClass (d := d) h H' :=
+  c.lift (fun _ D => (D.mapRestrictScalars f hf).equivalenceClass) fun _ _ _ _ hDE =>
+    equivalenceClass_eq_iff.mpr (hDE.mapRestrictScalars f hf)
+
+/-- Change the coefficient ring of an order-`k` class of directed diagrams along a `K`-linear
+fixed-degree graded Lie homomorphism. -/
+def LevelEquivalenceClass.mapRestrictScalars (c : LevelEquivalenceClass (d := d) h H k) :
+    LevelEquivalenceClass (d := d) h H' k :=
+  c.lift (fun _ D => (D.mapRestrictScalars f hf).levelEquivalenceClass k) fun _ _ _ _ hDE =>
+    levelEquivalenceClass_eq_iff.mpr (hDE.mapRestrictScalars f hf)
+
+/-- Changing the coefficient ring of the class of a diagram gives the class of the changed
+diagram. -/
+@[simp]
+theorem EquivalenceClass.mapRestrictScalars_equivalenceClass (D : DirectedDiagram (d := d) h H ι) :
+    D.equivalenceClass.mapRestrictScalars f hf = (D.mapRestrictScalars f hf).equivalenceClass :=
+  lift_equivalenceClass_eq_of_forall fun _ _ hDE =>
+    equivalenceClass_eq_iff.mpr (hDE.mapRestrictScalars f hf).symm
+
+/-- Changing the coefficient ring of the order-`k` class of a diagram gives the order-`k` class of
+the changed diagram. -/
+@[simp]
+theorem LevelEquivalenceClass.mapRestrictScalars_levelEquivalenceClass
+    (D : DirectedDiagram (d := d) h H ι) :
+    (D.levelEquivalenceClass k).mapRestrictScalars f hf =
+      (D.mapRestrictScalars f hf).levelEquivalenceClass k :=
+  lift_levelEquivalenceClass_eq_of_forall fun _ _ hDE =>
+    levelEquivalenceClass_eq_iff.mpr (hDE.mapRestrictScalars f hf).symm
+
+/-- Changing the coefficient ring commutes with taking order-`k` classes. -/
+@[simp]
+theorem EquivalenceClass.level_mapRestrictScalars (c : EquivalenceClass (d := d) h H) (k : ℕ) :
+    (c.mapRestrictScalars f hf).level k = (c.level k).mapRestrictScalars f hf := by
+  induction c with | mk D
+  simp
+
+/-- Changing the coefficient ring commutes with lowering the order. -/
+@[simp]
+theorem LevelEquivalenceClass.truncate_mapRestrictScalars (hkl : k ≤ l)
+    (c : LevelEquivalenceClass (d := d) h H l) :
+    (c.mapRestrictScalars f hf).truncate hkl = (c.truncate hkl).mapRestrictScalars f hf := by
+  induction c with | mk D
+  simp
+
+/-- Changing the coefficient ring preserves consistency of classes. -/
+theorem EquivalenceClass.IsConsistent.mapRestrictScalars {c : EquivalenceClass (d := d) h H}
+    (hc : c.IsConsistent) : (c.mapRestrictScalars f hf).IsConsistent := by
+  induction c with | mk D
+  rw [mapRestrictScalars_equivalenceClass, isConsistent_equivalenceClass]
+  exact (isConsistent_equivalenceClass.mp hc).mapRestrictScalars f hf
+
+/-- Changing the coefficient ring preserves consistency of order-`k` classes. -/
+theorem LevelEquivalenceClass.IsConsistent.mapRestrictScalars
+    {c : LevelEquivalenceClass (d := d) h H k} (hc : c.IsConsistent) :
+    (c.mapRestrictScalars f hf).IsConsistent := by
+  induction c with | mk D
+  rw [mapRestrictScalars_levelEquivalenceClass, isConsistent_levelEquivalenceClass]
+  exact (isConsistent_levelEquivalenceClass.mp hc).mapRestrictScalars f hf
+
+end MapRestrictScalars
 
 /-! ### Changing coordinates -/
 
@@ -390,7 +543,71 @@ theorem image_image {Γ'' Λ'' V'' L'' : Type*} [AddCommGroup Γ''] [DecidableEq
   rw [image_equivalenceClass, image_equivalenceClass, image_equivalenceClass,
     DirectedDiagram.image_image]
 
+/-- A transported class is consistent exactly when the original class is. -/
+@[simp]
+theorem isConsistent_image_iff {c : EquivalenceClass (d := d) h H} :
+    (c.image e E hE).IsConsistent ↔ c.IsConsistent := by
+  induction c with | mk D
+  rw [image_equivalenceClass, isConsistent_equivalenceClass, isConsistent_equivalenceClass,
+    DirectedDiagram.isConsistent_image_iff]
+
 end EquivalenceClass
+
+namespace LevelEquivalenceClass
+
+/-- Lowering the target order of a transported class amounts to transporting it to the lower
+order. -/
+@[simp]
+theorem truncate_image {m : ℕ} (hkl : k ≤ l) (hm : E.degreeMap.modulus l ≤ m)
+    (c : LevelEquivalenceClass (d := d) h H m) :
+    (c.image e E hE hm).truncate hkl =
+      c.image e E hE ((E.degreeMap.monotone_modulus hkl).trans hm) := by
+  induction c with | mk D
+  simp
+
+/-- A class may be transported after lowering its order, if the lower order still covers the cutoff
+modulus. -/
+@[simp]
+theorem image_truncate {m : ℕ} (hl : E.degreeMap.modulus k ≤ l) (hlm : l ≤ m)
+    (c : LevelEquivalenceClass (d := d) h H m) :
+    (c.truncate hlm).image e E hE hl = c.image e E hE (hl.trans hlm) := by
+  induction c with | mk D
+  simp
+
+/-- The identity coordinate change fixes every order-`k` class. -/
+@[simp]
+theorem image_refl (c : LevelEquivalenceClass (d := d) h H k) :
+    c.image (Toric.IntegralAffineEquiv.refl h) (DirectedWallSpaces.CoordinateChange.refl d H)
+      (by simp) (DirectedWallSpaces.CoordinateChange.degreeMap_modulus_le_of_degree_comp _
+        (by ext; simp) k) = c := by
+  induction c with | mk D
+  rw [image_levelEquivalenceClass, DirectedDiagram.image_refl]
+
+/-- Successive coordinate changes compose on classes of finite order. -/
+theorem image_image {Γ'' Λ'' V'' L'' : Type*} [AddCommGroup Γ''] [DecidableEq Γ'']
+    [AddCommGroup Λ''] [LieRing L''] [LieAlgebra R L''] [LieAlgebra ℚ L''] [IsScalarTower ℚ R L'']
+    [NormedAddCommGroup V''] [NormedSpace ℝ V''] {ρ'' : Γ'' →+ Λ''} {ℋ : Γ'' → Submodule R L''}
+    {d'' : PositiveDegrees Γ''} [GradedLieAlgebra ℋ] [IsPositiveGrading d'' ℋ]
+    {i'' : Λ'' →+ V''} {h'' : Toric.IsIntegralLattice i''} {H'' : DirectedWallSpaces ρ'' ℋ}
+    (f : Toric.IntegralAffineEquiv h' h'') (F : DirectedWallSpaces.CoordinateChange d' d'' H' H'')
+    (hF : F.tangentEquiv = f.latticeEquiv) {m : ℕ} (hm : E.degreeMap.modulus l ≤ m)
+    (hl : F.degreeMap.modulus k ≤ l) (c : LevelEquivalenceClass (d := d) h H m) :
+    (c.image e E hE hm).image f F hF hl =
+      c.image (e.trans f) (E.trans F) (by simp [hE, hF])
+        (E.trans_degreeMap_modulus_le F hm hl) := by
+  induction c with | mk D
+  rw [image_levelEquivalenceClass, image_levelEquivalenceClass, image_levelEquivalenceClass,
+    DirectedDiagram.image_image]
+
+/-- Consistency at a source order covering the cutoff modulus passes to the transported class. -/
+theorem IsConsistent.image (hl : E.degreeMap.modulus k ≤ l)
+    {c : LevelEquivalenceClass (d := d) h H l} (hc : c.IsConsistent) :
+    (c.image e E hE hl).IsConsistent := by
+  induction c with | mk D
+  rw [image_levelEquivalenceClass, isConsistent_levelEquivalenceClass]
+  exact (isConsistent_levelEquivalenceClass.mp hc).image e E hE hl
+
+end LevelEquivalenceClass
 
 end Image
 

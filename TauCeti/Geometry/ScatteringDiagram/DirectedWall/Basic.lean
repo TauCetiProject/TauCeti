@@ -184,7 +184,8 @@ theorem commute_label_of_direction_eq (W' : DirectedWall (d := d) h H)
 /-- A wall is a full hyperplane if its support is an entire level set of its real normal. -/
 def IsFullHyperplane : Prop := ∃ b, W.support = {v | h.realCharacter W.normal v = b}
 
-/-- A full hyperplane is supported on a level set of its real normal. -/
+/-- A wall is a full hyperplane exactly when its support is an entire level set of its real
+normal. -/
 theorem isFullHyperplane_iff :
     W.IsFullHyperplane ↔ ∃ b, W.support = {v | h.realCharacter W.normal v = b} := (Iff.rfl)
 
@@ -241,6 +242,20 @@ theorem incoming_translate_iff (a : V) : (W.translate a).Incoming ↔ W.Incoming
 @[simp]
 theorem outgoing_translate_iff (a : V) : (W.translate a).Outgoing ↔ W.Outgoing := by
   simp [Outgoing]
+
+/-- Translation preserves and reflects full hyperplanes. -/
+@[simp]
+theorem isFullHyperplane_translate_iff (a : V) :
+    (W.translate a).IsFullHyperplane ↔ W.IsFullHyperplane := by
+  simp only [isFullHyperplane_iff, translate_support, translate_normal]
+  refine ⟨fun ⟨b, hb⟩ => ⟨b - h.realCharacter W.normal a, ?_⟩,
+    fun ⟨b, hb⟩ => ⟨b + h.realCharacter W.normal a, ?_⟩⟩
+  · ext v
+    rw [← Set.vadd_mem_vadd_set_iff (a := a), hb]
+    simp [eq_sub_iff_add_eq, add_comm]
+  · ext v
+    rw [Set.mem_vadd_set_iff_neg_vadd_mem, hb]
+    simp [add_comm, ← sub_eq_iff_eq_add, sub_eq_add_neg]
 
 variable (h H) in
 /-- The full hyperplane at the specified real offset, with a tangent degree and wall-group label. -/

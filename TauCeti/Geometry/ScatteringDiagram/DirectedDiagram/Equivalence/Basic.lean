@@ -30,12 +30,22 @@ scattering process may be changed.
 * Equivalent diagrams are consistent at the same orders
   (`DirectedDiagram.LevelEquivalent.isLevelConsistent_iff`), and transport equivalence is
   equivalence of consistent diagrams
-  (`DirectedDiagram.levelTransportEquiv_iff_isLevelConsistent_and_levelEquivalent`).
+  (`DirectedDiagram.levelTransportEquiv_iff_isLevelConsistent_and_levelEquivalent`). In particular
+  refinement preserves and reflects consistency
+  (`DirectedDiagram.Refinement.isLevelConsistent_iff`), consistent diagrams are transport equivalent
+  to their refinements (`DirectedDiagram.Refinement.levelTransportEquiv`), and consistency of an
+  iterated disjoint union does not depend on its bracketing
+  (`DirectedDiagram.isLevelConsistent_sum_assoc`).
 
 The path-ordered-product equivalence of scattering diagrams follows T. Mandel, *Scattering
 diagrams, theta functions, and refined tropical curve counts*,
 [arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), §2. The transitivity argument by
-simultaneous perturbation of vertices follows `TauCeti.FiniteWallDiagram.Equivalent.trans`.
+simultaneous perturbation of vertices follows `TauCeti.FiniteWallDiagram.Equivalent.trans`. The
+statements on consistency and transport equivalence of refinements are adapted from
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/Refinement.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors; original author: Claude Code.
 -/
 
 public section
@@ -150,6 +160,31 @@ theorem levelEquivalent_of_forall_common [Finite μ] {X : μ → Set V}
     ← levelPathProduct_def]
   exact hDE p' q' r' (hpr.trans hrr.symm) (hqr.trans hrr.symm)
 
+/-- Order-`k` equivalence may be checked on vertex lists that are also admissible for each of two
+auxiliary finite families of directed walls. The coefficients of these walls may differ from those
+of the diagrams, since only their supports matter. -/
+theorem levelEquivalent_of_forall_common_walls {L' ν : Type*} [LieRing L'] [LieAlgebra R L']
+    [LieAlgebra ℚ L'] [IsScalarTower ℚ R L'] {ℳ : Γ → Submodule R L'} [GradedLieAlgebra ℳ]
+    [IsPositiveGrading d ℳ] {H' : DirectedWallSpaces ρ ℳ} [Finite μ] [Finite ν]
+    (A : μ → DirectedWall (d := d) h H') (B : ν → DirectedWall (d := d) h H')
+    (hDE : ∀ ⦃x y : WallComplement (D.levelSupport k)⦄ ⦃x' y' : WallComplement (E.levelSupport k)⦄
+      ⦃u v : WallComplement fun a => (A a).support⦄ ⦃u' v' : WallComplement fun b => (B b).support⦄
+      (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y') (p' : AdmissiblePLPath u v)
+      (q' : AdmissiblePLPath u' v'),
+      p.vertices.map WallComplement.val = p'.vertices.map WallComplement.val →
+      q.vertices.map WallComplement.val = q'.vertices.map WallComplement.val →
+      p'.vertices.map WallComplement.val = q'.vertices.map WallComplement.val →
+        D.levelPathProduct k p = E.levelPathProduct k q) :
+    D.LevelEquivalent E k := by
+  refine levelEquivalent_of_forall_common (X := fun a => (Sum.elim A B a).support)
+    (fun a => (Sum.elim A B a).isConvexPolyhedron)
+    (fun a => (Sum.elim A B a).finrank_direction_add_one) fun _ _ _ _ _ _ p q r hpr hqr => ?_
+  obtain ⟨_, _, p', -, -, hp'⟩ :=
+    exists_path_vertices_map_val_eq_of_comp_eq Sum.inl (W' := fun a => (A a).support) rfl r
+  obtain ⟨_, _, q', -, -, hq'⟩ :=
+    exists_path_vertices_map_val_eq_of_comp_eq Sum.inr (W' := fun b => (B b).support) rfl r
+  exact hDE p q p' q' (hpr.trans hp'.symm) (hqr.trans hq'.symm) (hp'.trans hq'.symm)
+
 /-- Order-`k` equivalence is transitive, although a path admissible for the outer diagrams may
 fail to be admissible for the middle one. -/
 @[trans]
@@ -172,23 +207,15 @@ private theorem exists_levelPathProduct_eq_truncationMap (hkl : k ≤ l)
     (D.truncationMap_levelPathProduct hkl p).symm⟩
 
 /-- Diagrams equivalent at order `l` are equivalent at every lower order. -/
-theorem LevelEquivalent.mono (hkl : k ≤ l) (hDE : D.LevelEquivalent E l) :
+theorem LevelEquivalent.of_le (hkl : k ≤ l) (hDE : D.LevelEquivalent E l) :
     D.LevelEquivalent E k := by
-  refine levelEquivalent_of_forall_common (X := Sum.elim (D.levelSupport l) (E.levelSupport l))
-    (by rintro (j | j); exacts [(D.wall j).isConvexPolyhedron, (E.wall j).isConvexPolyhedron])
-    (by
-      rintro (j | j)
-      exacts [(D.wall j).finrank_direction_add_one, (E.wall j).finrank_direction_add_one])
-    fun _ _ _ _ _ _ p q r hpr hqr => ?_
-  obtain ⟨_, _, p', -, -, hp'⟩ :=
-    exists_path_vertices_map_val_eq_of_comp_eq Sum.inl (W' := D.levelSupport l) rfl r
-  obtain ⟨_, _, q', -, -, hq'⟩ :=
-    exists_path_vertices_map_val_eq_of_comp_eq Sum.inr (W' := E.levelSupport l) rfl r
+  refine levelEquivalent_of_forall_common_walls (fun j : D.active l => D.wall j)
+    (fun j : E.active l => E.wall j) fun _ _ _ _ _ _ _ _ p q p' q' hp hq hpq => ?_
   obtain ⟨_, _, p₁, hp₁, hp₁'⟩ := exists_levelPathProduct_eq_truncationMap hkl p'
   obtain ⟨_, _, q₁, hq₁, hq₁'⟩ := exists_levelPathProduct_eq_truncationMap hkl q'
-  rw [levelPathProduct_eq_of_map_vertices_eq rfl p p₁ (hpr.trans (hp₁.trans hp').symm),
-    levelPathProduct_eq_of_map_vertices_eq rfl q q₁ (hqr.trans (hq₁.trans hq').symm), hp₁', hq₁',
-    hDE.levelPathProduct_eq p' q' (hp'.trans hq'.symm)]
+  rw [levelPathProduct_eq_of_map_vertices_eq rfl p p₁ (hp.trans hp₁.symm),
+    levelPathProduct_eq_of_map_vertices_eq rfl q q₁ (hq.trans hq₁.symm), hp₁', hq₁',
+    hDE.levelPathProduct_eq p' q' hpq]
 
 /-- Every directed diagram is equivalent to itself. -/
 @[refl, simp]
@@ -246,16 +273,13 @@ theorem levelTransportEquiv_iff_isLevelConsistent_and_levelEquivalent :
   · refine (D.levelTransportEquiv_iff E k).mpr fun x y x' y' p q hx hy => ?_
     have hE := hDE.isLevelConsistent hD
     let := h.finiteDimensional
-    let W := Sum.elim (D.levelSupport k) (E.levelSupport k)
-    let u : WallComplement W := ⟨x.val, by
+    let W := Sum.elim (fun j : D.active k => D.wall j) fun j : E.active k => E.wall j
+    let u : WallComplement fun a => (W a).support := ⟨x.val, by
       rintro (j | j); exacts [x.notMem j, hx ▸ x'.notMem j]⟩
-    let v : WallComplement W := ⟨y.val, by
+    let v : WallComplement fun a => (W a).support := ⟨y.val, by
       rintro (j | j); exacts [y.notMem j, hy ▸ y'.notMem j]⟩
-    obtain ⟨r⟩ := AdmissiblePLPath.nonempty (W := W)
-      (by rintro (j | j); exacts [(D.wall j).isConvexPolyhedron, (E.wall j).isConvexPolyhedron])
-      (by
-        rintro (j | j)
-        exacts [(D.wall j).finrank_direction_add_one, (E.wall j).finrank_direction_add_one]) u v
+    obtain ⟨r⟩ := AdmissiblePLPath.nonempty (fun a => (W a).isConvexPolyhedron)
+      (fun a => (W a).finrank_direction_add_one) u v
     obtain ⟨_, _, p', hx₁, hy₁, hp'⟩ :=
       exists_path_vertices_map_val_eq_of_comp_eq Sum.inl (W' := D.levelSupport k) rfl r
     obtain ⟨_, _, q', hx₂, hy₂, hq'⟩ :=
@@ -272,33 +296,50 @@ theorem transportEquiv_iff_isConsistent_and_equivalent :
   simp only [transportEquiv_iff, levelTransportEquiv_iff_isLevelConsistent_and_levelEquivalent,
     isConsistent_iff, equivalent_iff, forall_and]
 
+/-- A refinement is consistent at the same orders as the diagram it refines. -/
+theorem Refinement.isLevelConsistent_iff (r : D.Refinement E) (k : ℕ) :
+    D.IsLevelConsistent k ↔ E.IsLevelConsistent k := (r.levelEquivalent k).isLevelConsistent_iff
+
+/-- A refinement is consistent exactly when the diagram it refines is. -/
+theorem Refinement.isConsistent_iff (r : D.Refinement E) : D.IsConsistent ↔ E.IsConsistent :=
+  r.equivalent.isConsistent_iff
+
+/-- A refinement of a level-consistent diagram has equivalent transport at that cutoff. -/
+theorem Refinement.levelTransportEquiv (r : D.Refinement E) (hD : D.IsLevelConsistent k) :
+    D.LevelTransportEquiv E k :=
+  levelTransportEquiv_iff_isLevelConsistent_and_levelEquivalent.mpr ⟨hD, r.levelEquivalent k⟩
+
+/-- A refinement of a consistent diagram has equivalent transport at every cutoff. -/
+theorem Refinement.transportEquiv (r : D.Refinement E) (hD : D.IsConsistent) :
+    D.TransportEquiv E :=
+  transportEquiv_iff_isConsistent_and_equivalent.mpr ⟨hD, r.equivalent⟩
+
+/-- Consistency at order `k` of an iterated disjoint union does not depend on its bracketing. -/
+theorem isLevelConsistent_sum_assoc (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (F : DirectedDiagram (d := d) h H μ) (k : ℕ) :
+    ((D.sum E).sum F).IsLevelConsistent k ↔ (D.sum (E.sum F)).IsLevelConsistent k :=
+  (Refinement.ofEquiv (Equiv.sumAssoc ι κ μ).symm fun j => by
+    rcases j with j | j | j <;>
+      simp only [Equiv.sumAssoc_symm_apply_inl, Equiv.sumAssoc_symm_apply_inr_inl,
+        Equiv.sumAssoc_symm_apply_inr_inr, sum_wall_inl, sum_wall_inr]).isLevelConsistent_iff k
+
 /-! ### Disjoint unions -/
 
 section Sum
 
 variable {η : Type*} [Finite η] (W : η → DirectedWall (d := d) h H)
 
-/-- Compute an order-`k` product along a matching path in a finite wall family containing the
-active walls, the other walls carrying the identity label. -/
-private theorem levelPathProduct_eq_wallPathProduct_subsetLabel (e : D.active k ↪ η)
+/-- The case of equal walls in `levelPathProduct_eq_wallPathProduct_subsetLabel`. -/
+private theorem levelPathProduct_eq_of_wall_eq (e : D.active k ↪ η)
     (he : ∀ j, W (e j) = D.wall j) {x y : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) {u v : WallComplement (fun a => (W a).support)}
     (r : AdmissiblePLPath u v)
     (hpr : p.vertices.map WallComplement.val = r.vertices.map WallComplement.val) :
     D.levelPathProduct k p = r.wallPathProduct (fun a => h.realCharacter (W a).normal)
-      (subsetLabel W (range e) k) (commute_subsetLabel W (range e) k) := by
-  obtain ⟨_, _, p', hcomm', -, -, hv, hp'⟩ := Quiver.Path.exists_wallPathProduct_eq_of_walls_eq
-    ((fun a => h.realCharacter (W a).normal) ∘ e) (subsetLabel W (range e) k ∘ e)
-    (W₂ := D.levelSupport k) (funext fun j => congrArg DirectedWall.support (he j))
-    (fun a b => commute_subsetLabel W (range e) k (e a) (e b))
-    ((restrictPrefunctor _ e).mapPath r)
-  rw [← r.wallPathProduct_restrict _ _ (commute_subsetLabel W (range e) k) e e.injective
-    fun _ ha => subsetLabel_of_notMem W k ha, ← hp', levelPathProduct_def]
-  refine (Quiver.Path.wallPathProduct_congr p (funext fun j => ?_) (funext fun j => ?_)).trans
-    (Quiver.Path.wallPathProduct_eq_of_map_vertices_eq _ _ hcomm' p p' ?_)
-  · rw [Function.comp_apply, he]
-  · rw [Function.comp_apply, subsetLabel_of_mem W k (mem_range_self j), he]
-  · exact hpr.trans (hv.trans (vertices_restrictPrefunctor _ _ r)).symm
+      (subsetLabel W (range e) k) (commute_subsetLabel W (range e) k) :=
+  D.levelPathProduct_eq_wallPathProduct_subsetLabel W e
+    (funext fun j => congrArg DirectedWall.support (he j))
+    (fun j => ⟨1, one_pos, by rw [he, one_smul]⟩) (fun j => by rw [he]) p r hpr
 
 /-- In a finite family containing the active walls of two diagrams equivalent at order `k`, the two
 masked label families have the same products along segments. -/
@@ -317,21 +358,9 @@ private theorem LevelEquivalent.segmentPathProduct_subsetLabel_eq (hD : D.LevelE
     (W := fun a => (W a).support) (W' := D'.levelSupport k) e'
     (funext fun j => congrArg DirectedWall.support (he' j)) s.toPath
   rw [← Quiver.Path.wallPathProduct_toPath, ← Quiver.Path.wallPathProduct_toPath,
-    ← levelPathProduct_eq_wallPathProduct_subsetLabel W e he p s.toPath hp,
-    ← levelPathProduct_eq_wallPathProduct_subsetLabel W e' he' p' s.toPath hp']
+    ← levelPathProduct_eq_of_wall_eq W e he p s.toPath hp,
+    ← levelPathProduct_eq_of_wall_eq W e' he' p' s.toPath hp']
   exact hD.levelPathProduct_eq p p' (hp.trans hp'.symm)
-
-/-- The active walls of a disjoint union are those of the two summands. -/
-private def activeSumEquiv (D : DirectedDiagram (d := d) h H ι) (E : DirectedDiagram (d := d) h H κ)
-    (k : ℕ) : (D.sum E).active k ≃ D.active k ⊕ E.active k where
-  toFun
-    | ⟨.inl j, hj⟩ => .inl ⟨j, by simpa only [mem_active, sum_wall_inl] using hj⟩
-    | ⟨.inr j, hj⟩ => .inr ⟨j, by simpa only [mem_active, sum_wall_inr] using hj⟩
-  invFun
-    | .inl j => ⟨.inl j.val, by simpa only [mem_active, sum_wall_inl] using j.property⟩
-    | .inr j => ⟨.inr j.val, by simpa only [mem_active, sum_wall_inr] using j.property⟩
-  left_inv := by rintro ⟨j | j, hj⟩ <;> rfl
-  right_inv := by rintro (j | j) <;> rfl
 
 /-- In a finite family containing the active walls of `D` and of `E` at distinct indices, the
 transport of `D.sum E` is computed by the pointwise product of the two masked label families. -/
@@ -345,13 +374,16 @@ private theorem levelPathProduct_sum_eq_wallPathProduct (e : D.active k ↪ η) 
       (fun a => subsetLabel W (range e) k a * subsetLabel W (range f) k a)
       (by simpa only [subsetLabel_union W hef] using
         commute_subsetLabel W (range e ∪ range f) k) := by
-  let g : (D.sum E).active k ↪ η := (activeSumEquiv D E k).toEmbedding.trans
+  let s : (D.sum E).active k ≃ D.active k ⊕ E.active k := Equiv.subtypeSum.trans <|
+    Equiv.sumCongr (Equiv.subtypeEquivRight fun j => by simp only [mem_active, sum_wall_inl])
+      (Equiv.subtypeEquivRight fun j => by simp only [mem_active, sum_wall_inr])
+  let g : (D.sum E).active k ↪ η := s.toEmbedding.trans
     ⟨Sum.elim e f, e.injective.sumElim f.injective fun a b hab =>
       disjoint_left.mp hef ⟨a, rfl⟩ ⟨b, hab.symm⟩⟩
   have hg : range g = range e ∪ range f := by
     simp only [g, Function.Embedding.coe_trans, Function.Embedding.coeFn_mk,
       EquivLike.range_comp, Sum.elim_range]
-  rw [levelPathProduct_eq_wallPathProduct_subsetLabel W g ?_ p r hpr]
+  rw [levelPathProduct_eq_of_wall_eq W g ?_ p r hpr]
   · exact Quiver.Path.wallPathProduct_congr r rfl (by rw [hg, subsetLabel_union W hef])
   · rintro ⟨j | j, hj⟩
     exacts [(he _).trans (sum_wall_inl D E j).symm, (hf _).trans (sum_wall_inr D E j).symm]

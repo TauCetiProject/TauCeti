@@ -29,6 +29,16 @@ variable {V ι G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite ι]
   {ha : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (a i) (a j)}
   {hb : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (b i) (b j)}
 
+/-- If the only crossing event of a segment `e'` is the event of `e` at time `t`, then the product
+along `e'` is the combined signed product of `e` at `t`. -/
+theorem segmentPathProduct_eq_crossingEventProduct_of_segmentCrossingEvents_eq
+    {x y x' y' : WallComplement W} (e : x ⟶ y) {t : ℝ} (e' : x' ⟶ y')
+    (he' : segmentCrossingEvents ν e' = [signedCrossingEvent ν x y t]) :
+    segmentPathProduct ν a ha e' = crossingEventProduct ν a ha e t := by
+  rw [Quiver.Path.segmentPathProduct_eq_prod_segmentCrossingEvents, he',
+    crossingEventProduct_eq_prod_toList]
+  simp
+
 /-- Label families with equal products along every admissible segment have equal combined signed
 products at every time of every admissible segment. -/
 theorem crossingEventProduct_eq_of_forall_segmentPathProduct_eq
@@ -39,9 +49,8 @@ theorem crossingEventProduct_eq_of_forall_segmentPathProduct_eq
   by_cases ht : t ∈ orderedCrossingTimes e
   · obtain ⟨_, _, u, v, e', -, -, he'⟩ :=
       exists_segmentCrossingEvents_eq_singleton ν e ht one_pos
-    simpa only [Quiver.Path.segmentPathProduct_eq_prod_segmentCrossingEvents, he',
-      List.reverse_singleton, List.map_singleton, List.prod_singleton,
-      crossingEventProduct_eq_prod_toList] using hab e'
+    simpa only [segmentPathProduct_eq_crossingEventProduct_of_segmentCrossingEvents_eq e e' he']
+      using hab e'
   · have hempty : signedCrossingEvent ν x y t = ∅ := by
       refine Finset.eq_empty_iff_forall_notMem.mpr fun ⟨i, s⟩ hi => ht ?_
       exact (mem_orderedCrossingTimes e t).mpr
