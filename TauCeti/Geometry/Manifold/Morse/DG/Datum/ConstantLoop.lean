@@ -13,22 +13,25 @@ import TauCeti.AlgebraicTopology.Singular.LocalHomology.ModTwo.Coefficients
 import TauCeti.Geometry.Manifold.Morse.DG.Fibration.ConstantLoop
 
 /-!
-# Constant loops and the Umkehr maps of closed manifolds and of compact domains
+# Constant loops and the Umkehr maps of closed manifolds and of sublevels
 
 Let `j : M → M'` be a continuous map between closed manifolds, with `M'` connected, and let
-`p₁ : M' → Y` be a weak homotopy equivalence, for instance the identity. Let `i : Y → 𝓛₀Y` be the
-inclusion of the constant loops into the contractible free loops (`TauCeti.constContractibleLoop`),
-and `𝓕 = C_*(Ω𝓛₀Y; ℤ/2)`, the DG local system on `𝓛₀Y` of the inclusion of a point. Suppose that
-`π₂(Y)` is nontrivial or squaring is not onto some `π_{ℓ+3}(Y)`. This file proves that some class of
-the DG Morse homology of `M'` with coefficients in `i^* 𝓕` is killed by the direct map `i_*` and not
-by an Umkehr map, in two cases. No orientation is needed.
+`p₁ : M' → Y` be a weak homotopy equivalence, for instance the identity. (A DG Morse datum of `M'`
+along such a `p₁` exists only when `M'` is connected.) Let `i : Y → 𝓛₀Y` be the inclusion of the
+constant loops into the contractible free loops (`TauCeti.constContractibleLoop`), and `𝓕 =
+C_*(Ω𝓛₀Y; ℤ/2)`, the DG local system on `𝓛₀Y` of the inclusion of a point. Suppose that `π₂(Y)` is
+nontrivial or squaring is not onto some `π_{ℓ+3}(Y)`. This file proves that some class of the DG
+Morse homology of `M'` with coefficients in `i^* 𝓕` is killed by the direct map `i_*` and not by an
+Umkehr map, in two cases. No orientation is needed.
 
 * **The Umkehr map `j_!`**, when `M` and `M'` have the same dimension and `j` has nonzero mod 2
   degree.
 * **The Umkehr map `(j|_W)_!` of the restriction of `j` to a sublevel `W = {f₀ ≤ b}`** of a Morse
   function on `M`, when some map `u : S → M` from a closed manifold of the dimension `n` of `M'` has
   image in `{f₀ < b}` and `j ∘ u` is not zero on `H_n(-; ℤ/2)`. Here `M` can have any dimension, and
-  `p₁` is the identity of `M'`.
+  `p₁` is the identity of `M'`. The sublevel `W` is a compact manifold with boundary for a regular
+  value `b`, and the statement holds for every `b`, with the superlevel complex of `-f₀` at `-b` as
+  the target of `(j|_W)_!`.
 
 Barraud, Damian, Humilière and Oancea use such classes to find closed characteristics on
 hypersurfaces of cotangent bundles. Let a hypersurface of `T^*Q` bound a relatively compact domain
@@ -140,7 +143,7 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
   [T2Space M]
   {M' : Type} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
-  [CompactSpace M'] [T2Space M'] [ConnectedSpace M']
+  [CompactSpace M'] [T2Space M']
   {Y₀ : Type*} [TopologicalSpace Y₀] {p₀ : C(M, Y₀)} {x₀ : Y₀}
   {Y : Type} [TopologicalSpace Y] {p₁ : C(M', Y)} {y₀ : Y}
   {D₀ : DGMorseDatum E p₀ x₀ (ZMod 2)} {D₁ : DGMorseDatum E' p₁ y₀ (ZMod 2)}
@@ -148,14 +151,15 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **Some class killed by the constant loops survives the Umkehr map**, over `ℤ/2`. Let `T` be a
 map datum along a continuous map `j : M → M'` between closed manifolds of the same dimension, with
-`M'` connected and `p₁ : M' → Y` a weak homotopy equivalence. Suppose that `j` does not kill the mod
-2 fundamental class `μ` of `M`, that is, that it has nonzero mod 2 degree, and that `π₂(Y, y₀)` is
-nontrivial or squaring is not onto some `π_{ℓ+3}(Y, y₀)`. Let `B` be a Brown model of `Y` whose
-cocycle is the Barraud–Cornea cocycle of the opposite of `D₁`, and let `ψ` lift the inclusion
-`i : Y → 𝓛₀Y` of the constant loops from this cocycle to the cocycle of a Brown model `N` of `𝓛₀Y`,
-up to the homotopy `κ` between the comparison maps of `B` and `N`. Then, for the coefficients
-`i^* C_*(Ω𝓛₀Y)`, in some degree `-n` the kernel of the direct map `i_*` along `ψ` is not contained
-in the kernel of the Umkehr map `j_!` of `T`. -/
+`p₁ : M' → Y` a weak homotopy equivalence. By `TauCeti.DGMorseDatum.pathConnectedSpace` it follows
+that `Y` and `M'` are path connected. Suppose that `j` does not kill the mod 2 fundamental class `μ`
+of `M`, that is, that it has nonzero mod 2 degree, and that `π₂(Y, y₀)` is nontrivial or squaring is
+not onto some `π_{ℓ+3}(Y, y₀)`. Let `B` be a Brown model of `Y` whose cocycle is the Barraud–Cornea
+cocycle of the opposite of `D₁`, and let `ψ` lift the inclusion `i : Y → 𝓛₀Y` of the constant loops
+from this cocycle to the cocycle of a Brown model `N` of `𝓛₀Y`, up to the homotopy `κ` between the
+comparison maps of `B` and `N`. Then, for the coefficients `i^* C_*(Ω𝓛₀Y)`, in some degree `-n` the
+kernel of the direct map `i_*` along `ψ` is not contained in the kernel of the Umkehr map `j_!` of
+`T`. -/
 theorem exists_not_ker_homologyMap_directHom_le_ker_homologyMap_umkehrHom_zmod_two
     [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFunction)] (T : D₀.MapDatum D₁ j g Hj)
     (hg : g x₀ = y₀) (hp₁ : p₁.IsWeakHomotopyEquivalence) (hdim : finrank ℝ E = finrank ℝ E')
@@ -201,11 +205,12 @@ theorem exists_not_ker_homologyMap_directHom_le_ker_homologyMap_umkehrHom_zmod_t
             (fibrationLocalSystem (ZMod 2) (ContinuousMap.const Unit (constContractibleLoop y₀))
               (constContractibleLoop y₀)))) (-(n : ℤ))).hom := by
   classical
+  have := D₁.pathConnectedSpace hp₁
+  have := hp₁.pathConnectedSpace_iff.2 this
   -- The degree is the coefficient of the image of `μ` in the fundamental class of `M'`.
   obtain ⟨ν, hν⟩ := exists_isFundamentalClass_of_two_eq_zero (M := M') (Λ := ZMod 2) (by decide)
     hdim.symm
   obtain ⟨d, hd, -⟩ := hν.existsUnique_eq_smul hdim.symm _
-  have := D₁.pathConnectedSpace hp₁
   obtain ⟨n, z, hz, hz₀⟩ :=
     D₁.neg.exists_ne_zero_homologyMap_rowFiniteDirectHom_constContractibleLoop_zmod_two hY hB N ψ
       hκ_mem hκ
@@ -218,9 +223,9 @@ theorem exists_not_ker_homologyMap_directHom_le_ker_homologyMap_umkehrHom_zmod_t
 
 end DGMorseDatum.MapDatum
 
-/-! ### The Umkehr map of a compact domain -/
+/-! ### The Umkehr map of a sublevel -/
 
-/-- **Some class killed by the constant loops survives the Umkehr map of a compact domain**, over
+/-- **Some class killed by the constant loops survives the Umkehr map of a sublevel**, over
 `ℤ/2`. Let `f₀` and `f₁` be Morse functions on closed connected manifolds `M` and `M'`, `j : M → M'`
 a continuous map, and `u : S → M` a map from a closed manifold of the dimension `n` of `M'`, with
 `f₀ ∘ u < b`. Suppose that `j ∘ u` is not zero on `H_n(-; ℤ/2)`, and that `π₂(M')` is nontrivial or
@@ -232,7 +237,11 @@ inclusion `i : M' → 𝓛₀M'` of the constant loops from this cocycle to the 
 coefficients `i^* C_*(Ω𝓛₀M')`, in some degree `-n` the kernel of the direct map `i_*` along `ψ` is
 not contained in the kernel of the Umkehr map `(j|_W)_!` of the restriction of `j` to
 `W = {f₀ ≤ b}`. For every `N`, such `B`, `ψ` and `κ` exist by
-`TauCeti.DGMorseDatum.exists_rowFiniteContinuationCocycle_map_homotopy`. -/
+`TauCeti.DGMorseDatum.exists_rowFiniteContinuationCocycle_map_homotopy`.
+
+This holds for every real `b`, and the target of `(j|_W)_!` is the homology of the superlevel
+complex of `-f₀` at `-b`. For a regular value `b`, `W` is a compact manifold with boundary, and the
+target is the homology of `(W, ∂W)` with coefficients in `j^* i^* C_*(Ω𝓛₀M')`. -/
 theorem IsMorse.exists_mapDatum_not_ker_directHom_le_ker_homologyMap_sublevelUmkehrHom_zmod_two
     {E E' E'' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']

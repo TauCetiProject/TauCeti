@@ -19,9 +19,12 @@ import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 
 Let `j : M → M'` be a continuous map between closed manifolds, `f₀` a Morse function on `M` and
 `W = {f₀ ≤ b}` a sublevel, a compact manifold with boundary for a regular value `b`. The Umkehr map
-of the restriction of `j` to `W` is
+of the restriction of `j` to `W` is then
 
 `(j|_W)_! : H_k(M'; 𝓕) → H_{k + dim M - dim M'}(W, ∂W; g^* 𝓕)`.
+
+Its target is defined for every `b`, as the homology of the superlevel complex of `-f₀` at `-b`, and
+the results of this file hold for every `b`.
 
 For fixed Morse data it is `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexSublevelUmkehrHom`. This
 file defines it for a map datum along `j` (`TauCeti.DGMorseDatum.MapDatum`), and bounds its kernel
@@ -100,10 +103,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (T : D₀.MapDatum D₁ j g Hj) (hg : g x₀ = y₀) (b : ℝ)
 
 /-- **The Umkehr map of the restriction of `j` to the sublevel `W = {f₀ ≤ b}`**, for a map datum
-along `j : M → M'`: a map `(j|_W)_! : C(M'; 𝓕) → C(W, ∂W; g^* 𝓕)` shifted by `dim M' - dim M` and
-natural in the DG local system. It is the Umkehr map of the map datum followed by the projection
-onto the superlevel complex of `-f₀` at `-b`, which is spanned by the critical points of `f₀` at or
-below `b`. -/
+along `j : M → M'` and any real `b`: a map `(j|_W)_!` from the DG Morse complex of `-f₁` with
+coefficients in `𝓕` to the superlevel complex of `-f₀` at `-b` with coefficients in `g^* 𝓕`, shifted
+by `dim M' - dim M` and natural in the DG local system `𝓕`. The superlevel complex is spanned by the
+critical points of `f₀` at or below `b`, and the map is the Umkehr map of the map datum followed by
+the projection onto it. For a regular value `b`, `W` is a compact manifold with boundary, and this
+is the chain-level form of `(j|_W)_! : H_*(M'; 𝓕) → H_*(W, ∂W; g^* 𝓕)`. -/
 def sublevelUmkehrHom : D₁.neg.dgMorseComplexFunctor ⟶
     DGLocalSystem.pullback k g hg ⋙ D₀.neg.dgMorseSuperlevelComplexFunctor (-b) ⋙
       shiftFunctor _ ((finrank ℝ E' : ℤ) - finrank ℝ E) :=
@@ -148,7 +153,7 @@ variable {E E' E'' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {M' : Type} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
   [CompactSpace M'] [T2Space M']
   {M'' : Type} [TopologicalSpace M''] [ChartedSpace E'' M''] [IsManifold 𝓘(ℝ, E'') ∞ M'']
-  [CompactSpace M''] [T2Space M''] [ConnectedSpace M'']
+  [CompactSpace M''] [T2Space M'']
   {k : Type} [CommRing k] [Subsingleton kˣ]
   {Y₀ Y Y₂ : Type} [TopologicalSpace Y₀] [TopologicalSpace Y] [TopologicalSpace Y₂]
   {p₀ : C(M, Y₀)} {x₀ : Y₀} {p₁ : C(M', Y)} {y₀ : Y} {p₂ : C(M'', Y₂)} {z₀ : Y₂}
@@ -164,11 +169,12 @@ open IsAdaptedPseudoGradient.IsMorseSmale in
 /-- **The kernel of the Umkehr map of a sublevel is killed by the degree**, for map data. Let `T₀`,
 `T₁` and `T` be map data along `u : M → M'`, `v : M' → M''` and `w : M → M''` between closed
 manifolds, such that the Morse–Smale map of `T` is that of `T₁` after that of `T₀`. Suppose that `M`
-and `M''` have the same dimension, that `M''` is connected, that the three maps to the spaces
-`Y₀`, `Y` and `Y₂` are weak homotopy equivalences, and that the Morse–Smale map of `T₀` has image in
-the sublevel `W = {f₁ ≤ b}` of `M'`. Let `d` be the degree of `w` with coefficients in the ring `k`,
-whose only unit is `1`: `w_* μ = d • ν` for the fundamental classes `μ` of `M` and `ν` of `M''`.
-Then `d` kills every class of the DG Morse homology of `M''` which `(v|_W)_!` kills. -/
+and `M''` have the same dimension, that the three maps to the spaces `Y₀`, `Y` and `Y₂` are weak
+homotopy equivalences, and that the Morse–Smale map of `T₀` has image in the sublevel
+`W = {f₁ ≤ b}` of `M'`, for any real `b`. By `TauCeti.DGMorseDatum.pathConnectedSpace` it follows
+that the three manifolds are path connected. Let `d` be the degree of `w` with coefficients in the
+ring `k`, whose only unit is `1`: `w_* μ = d • ν` for the fundamental classes `μ` of `M` and `ν` of
+`M''`. Then `d` kills every class of the DG Morse homology of `M''` which `(v|_W)_!` kills. -/
 theorem smul_eq_zero_of_homologyMap_sublevelUmkehrHom_eq_zero
     (T₀ : D₀.MapDatum D₁ u g Hu) (T₁ : D₁.MapDatum D₂ v g' Hv) (T : D₀.MapDatum D₂ w (g'.comp g) Hw)
     (hT : T.map = T₁.map.comp T₀.map) (hg : g x₀ = y₀) (hg' : g' y₀ = z₀)
@@ -184,6 +190,8 @@ theorem smul_eq_zero_of_homologyMap_sublevelUmkehrHom_eq_zero
     (𝓕 : DGLocalSystem Y₂ z₀ k) (i : ℤ) {α}
     (hα : (homologyMap ((T₁.sublevelUmkehrHom hg' b).app 𝓕) i).hom α = 0) : d • α = 0 := by
   classical
+  have := D₂.pathConnectedSpace hp₂
+  have := hp₂.pathConnectedSpace_iff.2 this
   obtain ⟨φ, hφ, F, hθφ, T, T'⟩ := T
   subst hT
   let H'' := MapDatum.evalHomotopy (D₀ := D₀) (D₁ := D₂) (Hj := Hw) ⟨_, hφ, F, hθφ, T, T'⟩
@@ -245,15 +253,18 @@ variable {E E' E'' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [CompactSpace M'] [T2Space M'] [ConnectedSpace M']
   {f₀ : M → ℝ} {f₁ : M' → ℝ}
 
-/-- **The kernel of the Umkehr map of a compact domain is killed by the degree**
+/-- **The kernel of the Umkehr map of a sublevel is killed by the degree**, for all Morse functions
 (Barraud–Damian–Humilière–Oancea, Proposition 5.13, for a sublevel of a closed manifold and without
 orientations). Let `f₀` and `f₁` be Morse functions on closed connected manifolds `M` and `M'`, and
 `j : M → M'` a continuous map. Let `u : S → M` be a map from a closed connected manifold of the
 dimension of `M'`, with `f₀ ∘ u < b`. Over a ring `k` whose only unit is `1`, there are DG Morse
 data with these Morse functions and a map datum along `j` such that, for every DG local system `𝓕`
-on `M'`, the degree of `j ∘ u` with coefficients in `k` kills the kernel of
-`(j|_W)_! : H_*(M'; 𝓕) → H_*(W, ∂W; j^* 𝓕)`, where `W = {f₀ ≤ b}`. The base point `x₀` of `M` is
-arbitrary, and that of `M'` is `j x₀`. -/
+on `M'`, the degree of `j ∘ u` with coefficients in `k` kills the kernel of `(j|_W)_!` on homology,
+where `W = {f₀ ≤ b}`. The base point `x₀` of `M` is arbitrary, and that of `M'` is `j x₀`.
+
+This holds for every real `b`, and the target of `(j|_W)_!` is the homology of the superlevel
+complex of `-f₀` at `-b`. For a regular value `b`, `W` is a compact manifold with boundary, and the
+map is `(j|_W)_! : H_*(M'; 𝓕) → H_*(W, ∂W; j^* 𝓕)`. -/
 theorem _root_.TauCeti.IsMorse.exists_mapDatum_smul_eq_zero_of_homologyMap_sublevelUmkehrHom_eq_zero
     [ConnectedSpace S] (hf₀ : IsMorse 𝓘(ℝ, E') f₀) (hf₁ : IsMorse 𝓘(ℝ, E'') f₁)
     (hdim : finrank ℝ E = finrank ℝ E'') (u : C(S, M)) (j : C(M, M')) {b : ℝ}
@@ -292,13 +303,17 @@ theorem _root_.TauCeti.IsMorse.exists_mapDatum_smul_eq_zero_of_homologyMap_suble
     MapDatum.smul_eq_zero_of_homologyMap_sublevelUmkehrHom_eq_zero T₀ T₁ T hT (hg _ rfl) rfl .id .id
       .id hdim (fun x ↦ (hU x).le) hμ hν hd 𝓕 i hα⟩
 
-/-- **The Umkehr map of a compact domain is injective over `ℤ/2`** when the domain contains the
+/-- **The Umkehr map of a sublevel is injective over `ℤ/2`** when the open sublevel contains the
 image of a closed manifold of nonzero mod 2 degree. Let `f₀` and `f₁` be Morse functions on closed
 connected manifolds `M` and `M'`, `j : M → M'` a continuous map, and `u : S → M` a map from a closed
 manifold of the dimension `n` of `M'`, with `f₀ ∘ u < b`. The manifold `S` need not be connected.
 Suppose that `j ∘ u` is not zero on `H_n(-; ℤ/2)`. Then there are DG Morse data with these Morse
-functions and a map datum along `j` such that `(j|_W)_! : H_*(M'; 𝓕) → H_*(W, ∂W; j^* 𝓕)` is
-injective for every DG local system `𝓕` on `M'`, where `W = {f₀ ≤ b}`. -/
+functions and a map datum along `j` such that `(j|_W)_!` is injective on homology for every DG local
+system `𝓕` on `M'`, where `W = {f₀ ≤ b}`.
+
+This holds for every real `b`, and the target of `(j|_W)_!` is the homology of the superlevel
+complex of `-f₀` at `-b`. For a regular value `b`, `W` is a compact manifold with boundary, and the
+map is `(j|_W)_! : H_*(M'; 𝓕) → H_*(W, ∂W; j^* 𝓕)`. -/
 theorem _root_.TauCeti.IsMorse.exists_mapDatum_homologyMap_sublevelUmkehrHom_injective_zmod_two
     (hf₀ : IsMorse 𝓘(ℝ, E') f₀) (hf₁ : IsMorse 𝓘(ℝ, E'') f₁)
     (hdim : finrank ℝ E = finrank ℝ E'') (u : C(S, M)) (j : C(M, M')) {b : ℝ}
