@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
+import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Variation
 import TauCeti.MeasureTheory.Integral.Bochner.Variation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
@@ -130,24 +131,6 @@ theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀ u)
   rw [← integral_smul, ← integral_smul]
   exact (integral_add (ht1.smul _) (ht2.smul _)).symm
 
-/-- The flux is essentially bounded if it is Lipschitz on an a.e. range of the solution. -/
-theorem exists_ae_norm_flux_le {K : Set E} {L : ℝ≥0} (hu : IsWeakConservationLaw f u₀ u)
-    (hf : LipschitzOnWith L f K)
-    (hmem : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K) :
-    ∃ B, ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), ‖f (u z.1 z.2)‖ ≤ B := by
-  obtain ⟨-, -, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
-  have : NeBot (ae ((volume.restrict (Ioi (0 : ℝ))).prod (volume : Measure ℝ))) :=
-    ae_neBot.2 (by rw [← Measure.measure_univ_ne_zero, ← univ_prod_univ, Measure.prod_prod]; simp)
-  obtain ⟨⟨t, x⟩, htx⟩ := hmem.exists
-  refine ⟨‖f (u t x)‖ + L * (M + ‖u t x‖), ?_⟩
-  filter_upwards [hM, hmem] with z hz hz0
-  have h1 := hf.dist_le_mul _ hz0 _ htx
-  rw [dist_eq_norm, dist_eq_norm] at h1
-  calc
-    _ ≤ ‖f (u t x)‖ + ‖f (u z.1 z.2) - f (u t x)‖ := norm_le_norm_add_norm_sub' _ _
-    _ ≤ ‖f (u t x)‖ + L * ‖u z.1 z.2 - u t x‖ := by gcongr
-    _ ≤ _ := by gcongr; exact (norm_sub_le _ _).trans (by gcongr)
-
 end IsWeakConservationLaw
 
 /-- **Lipschitz continuity in time of weak solutions.** Let `u` be a weak solution of
@@ -164,8 +147,8 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
     ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   have hmem : ∀ᵐ z : ℝ × ℝ ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K :=
     (Measure.quasiMeasurePreserving_fst.ae huK).mono fun z hz ↦ hz z.2
-  obtain ⟨B, hB⟩ := hu.exists_ae_norm_flux_le hf hmem
   obtain ⟨-, hum, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
+  obtain ⟨B, hB⟩ := hf.exists_eventually_norm_comp_le (g := Function.uncurry u) hmem hM
   have hfu : AEStronglyMeasurable (Function.uncurry fun t x ↦ f (u t x)) _ :=
     hf.continuousOn.comp_aestronglyMeasurable hum hmem
   have hfV : ∀ᵐ τ ∂(volume.restrict (Ioi 0)),
