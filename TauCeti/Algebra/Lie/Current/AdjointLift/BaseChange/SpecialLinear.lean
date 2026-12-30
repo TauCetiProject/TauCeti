@@ -171,8 +171,7 @@ theorem baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_cente
     baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g (s ⊗ₜ z) = s ⊗ₜ z := by
   rw [baseChangeLoopCompletedEnvelopingRingAut_apply]
   exact baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
-    (Subalgebra.mem_center_iff.2 <| Subalgebra.mem_center_iff.1 <|
-      Algebra.TensorProduct.tmul_mem_center (Subalgebra.mem_center_iff.2 (mul_comm · s)) hz)
+    (Algebra.TensorProduct.tmul_mem_center_baseChange s hz)
 
 omit [Algebra ℚ S] in
 /-- **Every loop of `SLₙ` with coefficients in `S` fixes `S ⊗ Z` pointwise**, for the centre `Z` of
