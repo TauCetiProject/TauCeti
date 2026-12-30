@@ -717,29 +717,6 @@ theorem gaussNorm_mul_le (hx : HasGaussNorm f c ρ x) (hy : HasGaussNorm f c ρ 
     gaussNorm f c ρ (x * y) ≤ gaussNorm f c ρ x * gaussNorm f c ρ y :=
   gaussNorm_le (gaussTerm_mul_le_mul hf hO hπ hc hc1 hρ hx hy)
 
-/-- **The inverse `y` of `1 - z`** has a finite Gauss norm, which is at most `1`, if this holds for
-`z` and `z₀ = 0`. Completeness of `A` is not assumed. -/
-theorem hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one {z : W A}
-    (hz : HasGaussNorm f c ρ z) (hz1 : gaussNorm f c ρ z ≤ 1) (hz0 : z.coeff 0 = 0)
-    (h : (1 - z) * y = 1) : HasGaussNorm f c ρ y ∧ gaussNorm f c ρ y ≤ 1 := by
-  -- The `n`-th coordinate of `y` is that of the partial sums of `∑ zⁱ` with more than `n` terms.
-  let S (n : ℕ) : W A := ∑ i ∈ Finset.range n, z ^ i
-  have hS (n : ℕ) : HasGaussNorm f c ρ (S n) ∧ gaussNorm f c ρ (S n) ≤ 1 := by
-    have h1 : gaussNorm f c ρ (1 : W A) ≤ 1 := gaussNorm_one_le hρ (by simpa using hO 1)
-    induction n with
-    | zero => simp [S, hρ]
-    | succ n ih =>
-      have hzS := hz.mul hf hO hπ hc hc1 hρ ih.1
-      rw [show S (n + 1) = z * S n + 1 from geom_sum_succ]
-      exact ⟨hzS.add hf hO hc hc1 hρ (hasGaussNorm_one hρ),
-        (gaussNorm_add_le_max hf hO hc hc1 hρ hzS (hasGaussNorm_one hρ)).trans <| max_le
-          ((gaussNorm_mul_le hf hO hπ hc hc1 hρ hz ih.1).trans
-            ((mul_le_of_le_one_left (gaussNorm_nonneg (apply_nonneg f) _) hz1).trans ih.2)) h1⟩
-  have hle (n : ℕ) : gaussTerm f c ρ y n ≤ 1 := by
-    rw [gaussTerm_def, coeff_eq_coeff_geom_sum hπ hz0 h n.lt_succ_self, ← gaussTerm_def]
-    exact ((hS _).1.gaussTerm_le n).trans (hS _).2
-  exact ⟨.of_forall_le hle, gaussNorm_le hle⟩
-
 end Mul
 
 /-- The `O`-subalgebra of the ramified Witt vectors `x` whose Gauss norm `|x|_ρ` is finite. -/
@@ -774,6 +751,29 @@ theorem gaussSeminorm_apply (x : gaussSubalgebra (π := π) hf hO hπ hc hc1 hρ
 theorem isNonarchimedean_gaussSeminorm :
     IsNonarchimedean (gaussSeminorm (π := π) hf hO hπ hc hc1 hρ) :=
   fun x y ↦ gaussNorm_add_le_max hf hO hc hc1 hρ x.property y.property
+
+include hf hO hπ hc hc1 hρ in
+/-- **The inverse `y` of `1 - z`** has a finite Gauss norm, which is at most `1`, if this holds for
+`z` and `z₀ = 0`. Completeness of `A` is not assumed. -/
+theorem hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one {z : W A}
+    (hz : HasGaussNorm f c ρ z) (hz1 : gaussNorm f c ρ z ≤ 1) (hz0 : z.coeff 0 = 0)
+    (h : (1 - z) * y = 1) : HasGaussNorm f c ρ y ∧ gaussNorm f c ρ y ≤ 1 := by
+  let Z : gaussSubalgebra (π := π) hf hO hπ hc hc1 hρ := ⟨z, hz⟩
+  have h1 : gaussSeminorm (π := π) hf hO hπ hc hc1 hρ 1 ≤ 1 := by
+    simpa using gaussNorm_one_le (π := π) (c := c) hρ (by simpa using hO 1)
+  have hZ : gaussSeminorm hf hO hπ hc hc1 hρ Z ≤ 1 := by simpa [Z] using hz1
+  -- The `n`-th coordinate of `y` is that of the partial sum of `∑ zⁱ` with `n + 1` terms.
+  have hle (n : ℕ) : gaussTerm f c ρ y n ≤ 1 := by
+    obtain ⟨i, -, hi⟩ := (isNonarchimedean_gaussSeminorm hf hO hπ hc hc1 hρ
+      ).finset_image_add_of_nonempty (Z ^ ·) (Finset.nonempty_range_add_one (n := n))
+    have hS := ((mem_gaussSubalgebra ..).1
+      (∑ i ∈ Finset.range (n + 1), Z ^ i).property).gaussTerm_le n
+    rw [← gaussSeminorm_apply hf hO hπ hc hc1 hρ] at hS
+    rw [gaussTerm_def, coeff_eq_coeff_geom_sum hπ hz0 h n.lt_succ_self, ← gaussTerm_def]
+    refine le_trans ?_ (hS.trans <| hi.trans <|
+      (map_pow_le_pow' h1 Z i).trans (pow_le_one₀ (apply_nonneg _ Z) hZ))
+    simp [Z]
+  exact ⟨.of_forall_le hle, gaussNorm_le hle⟩
 
 end Ring
 
