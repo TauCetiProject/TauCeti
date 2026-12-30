@@ -15,7 +15,6 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.BoundedContinuousMultip
 import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction.Parameter
 import TauCeti.Analysis.Calculus.Hadamard.Basic
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
-import TauCeti.Geometry.Symplectic.Floer.Linearization.ZeroLeft
 import TauCeti.MeasureTheory.Function.Lp.Deriv
 
 /-!
@@ -117,11 +116,13 @@ theorem carrierCayleyCoord_zero (q : ℝ × V) :
   simp [carrierCayleyCoord_def]
 
 /-- The Cayley coordinate is additive in the perturbation. -/
+@[simp]
 theorem carrierCayleyCoord_add (b c : ω.CayleyCarrier K) (q : ℝ × V) :
     carrierCayleyCoord J (b + c) q = carrierCayleyCoord J b q + carrierCayleyCoord J c q := by
   simp only [carrierCayleyCoord_def, map_add, add_apply, Submodule.coe_add, antilinearPart_add]
 
 /-- The Cayley coordinate is homogeneous in the perturbation. -/
+@[simp]
 theorem carrierCayleyCoord_smul (r : ℝ) (b : ω.CayleyCarrier K) (q : ℝ × V) :
     carrierCayleyCoord J (r • b) q = r • carrierCayleyCoord J b q := by
   simp only [carrierCayleyCoord_def, map_smul, smul_apply, Submodule.coe_smul,

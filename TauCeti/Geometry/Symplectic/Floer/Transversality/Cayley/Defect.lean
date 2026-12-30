@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
-import TauCeti.Geometry.Symplectic.Floer.Linearization.ZeroLeft
 
 /-!
 # The Cayley defect of a solution of the Floer equation
@@ -71,11 +70,7 @@ theorem cayleyDefect_ne_zero_of_floerOperator_eq_zero (hJ : ω.Tames (J z.2 (u z
   have h' : J' z.2 (u z) τ = -J z.2 (u z) τ := by
     rw [hs, sub_eq_zero] at h
     rw [← h, neg_neg]
-  have h₁ := hJ τ hτ
-  have h₂ := hJ' τ hτ
-  beta_reduce at h₁ h₂
-  rw [h', map_neg] at h₂
-  linarith
+  exact hτ ((injective_iff_map_eq_zero _).1 (hJ.injective_add hJ') τ (by simp [h']))
 
 /-- The Cayley defect of a `C¹` map is continuous. -/
 theorem continuous_cayleyDefect

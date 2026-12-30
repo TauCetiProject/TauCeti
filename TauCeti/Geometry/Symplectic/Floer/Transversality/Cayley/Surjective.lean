@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Analysis.Convex.Uniform.Space
 import TauCeti.Analysis.Calculus.ContDiff.LinearIsometry
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
-import TauCeti.Geometry.Symplectic.Floer.Linearization.ZeroLeft
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.OpenStrip
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Cokernel
 import TauCeti.Geometry.Symplectic.Floer.Transversality.RegularPoint
