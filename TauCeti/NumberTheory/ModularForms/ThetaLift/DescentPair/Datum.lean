@@ -58,6 +58,10 @@ action of an integral pair `(k, k')` whose reduction at the level places satisfi
 ## Main results
 
 * `TauCeti.ThetaLift.DescentPair.residueBlockDatum_eq`: explicit formula for `residueBlockDatum`.
+* `TauCeti.ThetaLift.DescentPair.residueBlockDatum_inv_mul_mul`: covariance of `residueBlockDatum`
+  under the residue action at `C` and `Q`.
+* `TauCeti.ThetaLift.DescentPair.blockDatumFn_kronecker_mulVec`: covariance of `blockDatumFn`
+  under the Kronecker action modulo `O.levelModulus c`.
 * `TauCeti.ThetaLift.DescentPair.pairWeilRep_ofFinite_blockDatum`: covariance of `blockDatum`
   under integral pairs `(k, k')` intertwining `O.chosenResidueHom` modulo `O.residueLevelGroup`.
 * `TauCeti.ThetaLift.DescentPair.pairWeilRep_ofFinite_right_blockDatum_of_mem_levelGroup`:
@@ -138,18 +142,27 @@ theorem pairThetaKernel_theta (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrim
     (O.pairThetaKernel W h₄ h₇ hθ).θ = θ :=
   W.pairThetaKernel_theta (O.charWAut W) (O.charVAut W) h₄ h₇ hθ
 
+private theorem det_ofFinite_eq_detNormOne {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ)
+    (k : finiteAdelicUnitaryGroup E ι) :
+    adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k) = detNormOne E ι k :=
+  Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite k)
+
+private theorem normOneRestriction_upsilon_det_ofFinite (W : WeilData Φ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ)
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι) :
+    HeckeCharacter.normOneRestriction W.υ
+      (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k)) = 1 := by
+  rw [det_ofFinite_eq_detNormOne]
+  simpa using (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := ∅)).apply_detNormOne
+    ⟨k, hk⟩
+
 /-- On determinants of integral finite points of `U(V)`, `O.charWAut` is `1`. -/
 theorem coe_charWAut_det_ofFinite (W : WeilData Φ) {k' : finiteAdelicUnitaryGroup E (Fin n)}
     (hk' : k' ∈ integralAdelicUnitaryGroup E (Fin n)) :
     ((O.charWAut W).val (adelicUnitaryGroup.det E 1 (adelicUnitaryGroup.ofFinite E 1 k')) : ℂ) =
       1 := by
-  have hdet : adelicUnitaryGroup.det E 1 (adelicUnitaryGroup.ofFinite E 1 k') =
-      detNormOne E (Fin n) k' :=
-    Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite k')
-  have hυ : HeckeCharacter.normOneRestriction W.υ (detNormOne E (Fin n) k') = 1 := by
-    simpa using (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := ∅)).apply_detNormOne
-      ⟨k', hk'⟩
-  simp [hdet, charW_apply, hυ]
+  rw [O.coe_charWAut_apply, charW_apply, normOneRestriction_upsilon_det_ofFinite W 1 hk', one_pow,
+    Circle.coe_one]
 
 /-- On determinants of integral finite points of `U(W)`, `O.charVAut` is the product of
 `O.chosenDetChar` and the tame parts at the twist places applied to the determinants of the
@@ -161,13 +174,8 @@ theorem coe_charVAut_det_ofFinite (W : WeilData Φ) {k : finiteAdelicUnitaryGrou
       (O.chosenDetChar (fun w ↦ residueProj E r w.val ⟨k, hk⟩) : ℂ) *
         ∏ w : O.twist,
           (O.twistTamePart w (GeneralLinearGroup.det (residueProj E r w.val ⟨k, hk⟩)) : ℂ) := by
-  have hdet : adelicUnitaryGroup.det E O.signs (adelicUnitaryGroup.ofFinite E O.signs k) =
-      detNormOne E r k :=
-    Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite k)
-  have hυ : HeckeCharacter.normOneRestriction W.υ (detNormOne E r k) = 1 := by
-    simpa using (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := ∅)).apply_detNormOne
-      ⟨k, hk⟩
-  rw [hdet, O.coe_charVAut_apply, charV_apply, hυ, one_pow, mul_one]
+  rw [O.coe_charVAut_apply, charV_apply, normOneRestriction_upsilon_det_ofFinite W O.signs hk,
+    one_pow, mul_one, det_ofFinite_eq_detNormOne]
   have hker : normOneIdelesEquivKer E⁺ E (detNormOne E r k) =
       detNormOne E r k :=
     Subtype.ext (by simp)
@@ -418,18 +426,19 @@ private theorem reindex_chosen_mul_fromRows_one_zero (w : O.chosen)
       Function.Embedding.coe_extendGL_mul_submatrix_one]
   have hsub := congrArg (fun M : Matrix (Fin n) r (𝔽 w.val) ↦ M.submatrix O.splitEquiv id) hmul
   rw [Matrix.submatrix_mul (e₂ := O.splitEquiv) _ _ _ _ O.splitEquiv.bijective,
-    Matrix.submatrix_mul (e₂ := id) _ _ _ _ Function.bijective_id] at hsub
+    Matrix.submatrix_mul (e₂ := id) _ _ _ _ Function.bijective_id,
+    Matrix.submatrix_id_id] at hsub
   exact hsub
 
 open Classical in
 /-- Covariance of `residueBlockDatum`: if `k' = diag(k, 1) * j` at the chosen places and `k' = j`
 at the twist places for `j ∈ O.residueLevelGroup`, then replacing `(X, Y)` by `(k'⁻¹ X k, k'⁻¹ Y k)`
 multiplies `residueBlockDatum` by `O.residueLevelGroupChar j * ∏_{w ∈ Q} ψ_w(det k_w)`. -/
-private theorem residueBlockDatum_inv_mul_mul
+theorem residueBlockDatum_inv_mul_mul
     (kC : ∀ w : O.chosen, GL r (𝔽 w.val)) (kT : ∀ w : O.twist, GL r (𝔽 w.val))
     (k'C : ∀ w : O.chosen, GL (Fin n) (𝔽 w.val)) (k'T : ∀ w : O.twist, GL (Fin n) (𝔽 w.val))
     (j : O.residueLevelGroup)
-    (hC : ∀ w : O.chosen, k'C w = O.embedding.extendGL (𝔽 w.val) (kC w) * O.residueLevelChosen w j)
+    (hC : ∀ w : O.chosen, k'C w = O.chosenResidueHom kC (.inl w) * j.val (.inl w))
     (hT : ∀ w : O.twist, k'T w = j.val (.inr w))
     (X : ∀ w : O.chosen, Matrix (Fin n) r (𝔽 w.val))
     (Y : ∀ w : O.twist, Matrix (Fin n) r (𝔽 w.val)) :
@@ -450,7 +459,8 @@ private theorem residueBlockDatum_inv_mul_mul
     simp [← map_inv, Equiv.coe_reindexGL]
   have hcov := descentBlockDatum_inv_mul_mul O.twistMulChar
     (fun w ↦ (X w).submatrix O.splitEquiv id) (fun w ↦ (Y w).submatrix O.splitEquiv id)
-    kC h (fun w ↦ O.reindex_chosen_mul_fromRows_one_zero w (kC w) (k'C w) j (hC w))
+    kC h (fun w ↦ O.reindex_chosen_mul_fromRows_one_zero w (kC w) (k'C w) j
+      ((hC w).trans (congrArg (· * j.val (.inl w)) (chosenResidueHom_apply_inl O kC w))))
     (fun w ↦ (kT w : Matrix r r (𝔽 w.val))) (fun w ↦ O.reindexResidueLevelTwist w j)
   rw [residueBlockDatum]
   have hL : (fun w ↦ ((↑(k'C w)⁻¹ : Matrix (Fin n) (Fin n) (𝔽 w.val)) * X w *
@@ -477,6 +487,42 @@ private theorem residueBlockDatum_inv_mul_mul
     simp [Circle.toUnits_apply]
 
 open Classical in
+/-- Covariance of `blockDatumFn` under the Kronecker action modulo `O.levelModulus c`: if
+`k' mod (C ⊕ Q) = O.chosenResidueHom (k mod C) · j` for `j ∈ O.residueLevelGroup`, then
+`([k']⁻¹ ⊗ [k]ᵀ) *ᵥ y` scales `O.blockDatumFn c hc y` by
+`O.residueLevelGroupChar j * ∏_{w ∈ Q} ψ_w(det(k mod w))`. -/
+theorem blockDatumFn_kronecker_mulVec {c : ℕ} (hc : c ≠ 0)
+    (k : integralAdelicUnitaryGroup E r) (k' : integralAdelicUnitaryGroup E (Fin n))
+    (j : O.residueLevelGroup)
+    (hred : residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist) k' =
+      O.chosenResidueHom (fun w ↦ residueProj E r w.val k) * j.val)
+    (y : Fin n × r → integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c).finitePart) :
+    O.blockDatumFn c hc
+        ((((integralAdelicUnitaryReduction E (Fin n) (O.levelModulus c).finitePart k')⁻¹ :
+              GL (Fin n) _) : Matrix (Fin n) (Fin n) _) ⊗ₖ
+            ((integralAdelicUnitaryReduction E r (O.levelModulus c).finitePart k : GL r _) :
+              Matrix r r _)ᵀ *ᵥ y) =
+      (O.residueLevelGroupChar j *
+        ∏ w : O.twist,
+          (O.twistTamePart w (GeneralLinearGroup.det (residueProj E r w.val k)) : ℂ)) *
+        O.blockDatumFn c hc y := by
+  have hC (w : O.chosen) : residueProj E (Fin n) w.val k' =
+      O.chosenResidueHom (fun w ↦ residueProj E r w.val k) (.inl w) * j.val (.inl w) := by
+    have := congrFun hred (.inl w)
+    rw [residuePi_apply, Pi.mul_apply] at this
+    -- `columnFixingPlaces_inl` holds definitionally (`rfl`) and cannot be rewritten in the
+    -- dependent `GL` type.
+    exact this
+  have hT (w : O.twist) : residueProj E (Fin n) w.val k' = j.val (.inr w) := by
+    have := congrFun hred (.inr w)
+    rw [residuePi_apply, Pi.mul_apply, chosenResidueHom_apply_inr, one_mul] at this
+    -- `columnFixingPlaces_inr` holds definitionally (`rfl`) and cannot be rewritten in the
+    -- dependent `GL` type.
+    exact this
+  simp only [blockDatumFn, map_quotientCompletedIdealResidue_kronecker_mulVec]
+  exact O.residueBlockDatum_inv_mul_mul _ _ _ _ j hC hT _ _
+
+open Classical in
 /-- **Covariance of the block datum.** Let `k ∈ K₀(r)` and `k' ∈ K₀(Fin n)` be integral points
 whose reductions at the level places satisfy
 `k' mod (C ⊕ Q) = O.chosenResidueHom (k mod C) · j` for `j ∈ O.residueLevelGroup`. Then the pair
@@ -499,17 +545,6 @@ theorem pairWeilRep_ofFinite_blockDatum (W : WeilData Φ) [DecidableEq (Infinite
   rw [blockDatum_def,
     W.pairWeilRep_ofFinite_modDatum (O.charWAut W) (O.charVAut W) h₄ h₇
       (O.isConjFree_levelModulus c) hk hk' (O.blockDatumFn c hc) v]
-  have hC (w : O.chosen) : residueProj E (Fin n) w.val ⟨k', hk'⟩ =
-      O.embedding.extendGL (𝔽 w.val) (residueProj E r w.val ⟨k, hk⟩) *
-        O.residueLevelChosen w j := by
-    have := congrFun hred (.inl w)
-    rw [residuePi_apply, Pi.mul_apply, chosenResidueHom_apply_inl] at this
-    exact this
-  have hT (w : O.twist) :
-      residueProj E (Fin n) w.val ⟨k', hk'⟩ = j.val (.inr w) := by
-    have := congrFun hred (.inr w)
-    rw [residuePi_apply, Pi.mul_apply, chosenResidueHom_apply_inr, one_mul] at this
-    exact this
   have hfn : (fun y ↦ O.blockDatumFn c hc
       ((((integralAdelicUnitaryReduction E (Fin n) (O.levelModulus c).finitePart ⟨k', hk'⟩)⁻¹ :
             GL (Fin n) _) : Matrix (Fin n) (Fin n) _) ⊗ₖ
@@ -518,11 +553,8 @@ theorem pairWeilRep_ofFinite_blockDatum (W : WeilData Φ) [DecidableEq (Infinite
       (O.residueLevelGroupChar j *
         ∏ w : O.twist,
           (O.twistTamePart w (GeneralLinearGroup.det (residueProj E r w.val ⟨k, hk⟩)) : ℂ)) •
-      O.blockDatumFn c hc := by
-    funext y
-    simp only [Pi.smul_apply, smul_eq_mul, blockDatumFn,
-      map_quotientCompletedIdealResidue_kronecker_mulVec]
-    exact O.residueBlockDatum_inv_mul_mul _ _ _ _ j hC hT _ _
+      O.blockDatumFn c hc :=
+    funext fun y ↦ O.blockDatumFn_kronecker_mulVec hc ⟨k, hk⟩ ⟨k', hk'⟩ j hred y
   rw [hfn, W.modDatum_smul_left, smul_smul]
   congr 1
   rw [WeilData.pairCharacter_apply, Units.val_mul, Units.val_inv_eq_inv_val,

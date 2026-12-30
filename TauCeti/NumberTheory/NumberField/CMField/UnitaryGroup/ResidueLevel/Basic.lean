@@ -161,9 +161,13 @@ theorem map_quotientCompletedIdealResidue_kronecker_mulVec {κ : Type*} [Fintype
       (((integralAdelicUnitaryReduction E κ N k')⁻¹ : GL κ _) : Matrix κ κ _) *
         Matrix.of (Function.curry y) *
         ((integralAdelicUnitaryReduction E ι N k : GL ι _) : Matrix ι ι _) := by
-    have hy : y = Function.uncurry (Matrix.of (Function.curry y)) := rfl
+    -- `Matrix.of` is definitionally the identity on functions, so
+    -- `Function.uncurry (Matrix.of (Function.curry y)) = y` (`Function.uncurry_curry`) and
+    -- `Matrix.of (Function.curry (Function.uncurry Z)) = Z` (`Function.curry_uncurry`).
+    have hy : y = Function.uncurry (Matrix.of (Function.curry y)) :=
+      (Function.uncurry_curry y).symm
     conv_lhs => rw [hy, Matrix.kronecker_mulVec_uncurry, Matrix.transpose_transpose]
-    rfl
+    exact Function.curry_uncurry _
   rw [hmul, Matrix.map_mul, Matrix.map_mul,
     residueProj_eq_map_integralAdelicUnitaryReduction hw,
     residueProj_eq_map_integralAdelicUnitaryReduction hw,

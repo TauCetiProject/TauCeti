@@ -548,12 +548,20 @@ theorem coe_charWAut_apply (W : WeilData Φ) (x : normOneIdeles E⁺ E) :
     ((O.charWAut W).val x : ℂ) = O.charW W x := by
   simp [charWAut, HeckeCharacter.normOneAutomorphicRestriction_apply]
 
+/-- `O.character` pulled back along `normOneIdelesEquivKer` is trivial on principal norm-one
+ideles. -/
+theorem character_comp_normOneIdelesEquivKer_apply_principal (x : normOneIdeles E⁺ E)
+    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) :
+    (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom) x = 1 := by
+  rw [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+    ContinuousMulEquiv.coe_toContinuousMonoidHom]
+  exact O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx)
+
 /-- The character `ν_V = μ υ^{⌊n/2⌋}` of `V`, read as an automorphic character of `U(1)`. -/
 def charVAut (W : WeilData Φ) : HeckeCharacter.normOneAutomorphicCharacters E :=
   HeckeCharacter.circleNormOneAutomorphicCharacter
       (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom)
-      (fun x hx ↦ show (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom) x = 1
-        from O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx)) *
+      O.character_comp_normOneIdelesEquivKer_apply_principal *
     W.υ.normOneAutomorphicRestriction ^ (n / 2)
 
 /-- Unfolding lemma for `charVAut`. -/
@@ -561,9 +569,7 @@ theorem charVAut_def (W : WeilData Φ) :
     O.charVAut W =
       HeckeCharacter.circleNormOneAutomorphicCharacter
           (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom)
-          (fun x hx ↦
-            show (O.character.comp (normOneIdelesEquivKer E⁺ E).toContinuousMonoidHom) x = 1
-              from O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx)) *
+          O.character_comp_normOneIdelesEquivKer_apply_principal *
         W.υ.normOneAutomorphicRestriction ^ (n / 2) :=
   (rfl)
 
