@@ -37,12 +37,22 @@ namespace TauCeti.GraphIFS.IsAttractor
 variable {V ι X : Type*} [DecidableEq V] [Fintype ι] [MetricSpace X] [MeasurableSpace X]
   [BorelSpace X] {G : GraphIFS V ι X} {K : V → Set X} {s : ℝ}
 
-/-- If the images `G e '' K (G.tgt e)` under the edges `e` leaving a vertex `v` overlap in sets of
+/-- Let `K` be an attractor of a graph-directed system `G` of similarities with finitely many edges.
+If the images `G e '' K (G.tgt e)` under the edges `e` leaving a vertex `v` overlap in sets of
 `s`-dimensional Hausdorff measure zero, then the measure of `K v` is the sum of the measures of the
-sets `K (G.tgt e)`, weighted by the powers `G.ratio e ^ s`. -/
-theorem hausdorffMeasure_eq_sum (hK : G.IsAttractor K) (hG : G.IsSimilarity) (hs : 0 ≤ s) {v : V}
+sets `K (G.tgt e)`, weighted by the powers `G.ratio e ^ s`. For `s < 0` both sides are `∞`. -/
+theorem hausdorffMeasure_eq_sum (hK : G.IsAttractor K) (hG : G.IsSimilarity) {v : V}
     (hd : (G.outEdges v : Set ι).Pairwise (AEDisjoint μH[s] on fun e ↦ G e '' K (G.tgt e))) :
     μH[s] (K v) = ∑ e ∈ G.outEdges v, (G.ratio e : ℝ≥0∞) ^ s * μH[s] (K (G.tgt e)) := by
+  rcases lt_or_ge s 0 with hs | hs
+  · -- In negative dimensions every nonempty set has infinite measure.
+    have htop (w : V) : μH[s] (K w) = ∞ :=
+      (Measure.hausdorffMeasure_zero_or_top hs _).resolve_left
+        (one_pos.trans_le (Measure.one_le_hausdorffMeasure_zero_of_nonempty (hK.nonempty w))).ne'
+    obtain ⟨e, he⟩ := hK.surjective_src v
+    rw [htop, eq_comm, ENNReal.sum_eq_top]
+    exact ⟨e, by simpa using he, by rw [htop, ENNReal.mul_top (ENNReal.rpow_pos
+      (ENNReal.coe_pos.2 (G.ratio_pos e)) ENNReal.coe_ne_top).ne']⟩
   have h : K v = ⋃ e ∈ G.outEdges v, G e '' K (G.tgt e) := by
     simpa using (hK.iUnion_image_eq v).symm
   rw [h, measure_biUnion_finset₀ hd fun e _ ↦

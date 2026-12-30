@@ -27,6 +27,10 @@ edge runs from `u` to `v`, is irreducible exactly when the multidigraph is stron
 this sense (`TauCeti.MultiDigraph.isIrreducible_iff_isSStronglyConnected`). The matrix of edge
 counts (`TauCeti.MultiDigraph.isIrreducible_adjMatrix_iff`) and matrices of sums of positive weights
 of the edges are of this kind.
+
+If the vertices are partially ordered, there is more than one of them and no edge descends, then the
+multidigraph is not strongly connected
+(`TauCeti.MultiDigraph.not_isSStronglyConnected_of_src_le_tgt`).
 -/
 
 public section
@@ -76,6 +80,16 @@ theorem isSStronglyConnected_iff_forall_transGen :
       obtain ⟨e, he⟩ := h
       obtain ⟨l, -, hw⟩ := ih
       exact ⟨l ++ [e], by simp, isWalk_append.2 ⟨_, hw, by simp [he]⟩⟩
+
+/-- Let the vertices be partially ordered, with at least two of them, such that the source of every
+edge is at most its target. Then some two vertices are not joined by a walk. -/
+theorem not_isSStronglyConnected_of_src_le_tgt [PartialOrder V] [Nontrivial V]
+    (h : ∀ e, G.src e ≤ G.tgt e) : ¬ G.IsSStronglyConnected := fun hG ↦ by
+  have hle (u v : V) : u ≤ v :=
+    Relation.transGen_minimal (r' := (· ≤ ·)) (by rintro _ _ ⟨e, rfl, rfl⟩; exact h e) u v
+      (isSStronglyConnected_iff_forall_transGen.1 hG u v)
+  obtain ⟨u, v, huv⟩ := exists_pair_ne V
+  exact huv ((hle u v).antisymm (hle v u))
 
 /-- Let `A` be a matrix with nonnegative entries whose `(u, v)` entry is positive exactly when some
 edge of the multidigraph `G` runs from `u` to `v`. Then `A` is irreducible exactly when all vertices

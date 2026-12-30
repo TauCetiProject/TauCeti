@@ -153,7 +153,8 @@ theorem iUnion_wordMap_image_eq (hK : G.IsAttractor K) (v : V) (n : ℕ) :
 
 /-- Let `C` be a family of nonempty closed sets, one for each of finitely many vertices, such that
 the map of each edge sends the set of its target into the set of its source. Then every attractor
-lies in `C`, vertex by vertex. -/
+lies in `C`, vertex by vertex. The proof adapts the maximum-distance argument first given in Tau
+Ceti for iterated function systems, as `TauCeti.IFS.IsAttractor.subset_of_isClosed`. -/
 theorem subset_of_isClosed [Finite V] (hK : G.IsAttractor K) {C : V → Set X}
     (hC : ∀ v, IsClosed (C v)) (hne : ∀ v, (C v).Nonempty)
     (hinv : ∀ e, MapsTo (G e) (C (G.tgt e)) (C (G.src e))) (v : V) : K v ⊆ C v := by

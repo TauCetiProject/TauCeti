@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Topology.Instances.CantorSet
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.OpenSetCondition
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.PerronRoot
-public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.OpenSetCondition
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CantorSet
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Digits
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.HausdorffMeasure
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Hutchinson
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.MeasureEquations
 
 /-!
 # The hypotheses of the theorem of Mauldin and Williams
@@ -25,8 +26,9 @@ finitely many vertices and edges, and let `s` be the exponent at which its Perro
 `G` is strongly connected and satisfies the open set condition, then every set `K v` of its
 attractor has positive and finite `s`-dimensional Hausdorff measure, hence Hausdorff dimension `s`
 (Mauldin and Williams 1988, Theorem 3). This file has three systems on `ℝ` which show that strong
-connectivity and the similarity hypothesis cannot be dropped. In all of them `(0, 1)` serves as the
-open set of every vertex. Let `C` be the middle-thirds Cantor set, of dimension `log 2 / log 3`.
+connectivity and the similarity hypothesis cannot be dropped. All of them satisfy the open set
+condition, with `(0, 1)` as the open set of every vertex. Let `C` be the middle-thirds Cantor set,
+of dimension `log 2 / log 3`.
 
 ## Infinite measure without strong connectivity
 
@@ -44,7 +46,7 @@ vertex `0` has the two loops of the Cantor set, and the vertex `1` has the loops
 `x ↦ (x + 1)/2`, whose attractor is `[0, 1]`. The Perron root at `β` is the larger of `2 * 3⁻¹ ^ β`
 and `2 * 2⁻¹ ^ β`, so `s = 1`. This is the dimension of `K 1 = [0, 1]`, but not of `K 0 = C`.
 
-## Smaller dimension for maps that are not similarities
+## Smaller dimension when the prescribed ratios are not exact
 
 The ratio of an edge is only an upper bound for the Lipschitz constant of its map. The system
 `TauCeti.Examples.looseCantor` has one vertex and the two loops of the Cantor set, with the ratios
@@ -63,78 +65,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Examples
 
-/-! ### Maps of digits -/
-
-section Digits
-
-variable {b : ℕ} (hb : 1 < b) {d d' : Fin b}
-
-private theorem dist_digitIFS (d : Fin b) (x y : ℝ) :
-    dist (digitIFS hb d x) (digitIFS hb d y) = ((b : ℝ≥0)⁻¹ : ℝ≥0) * dist x y := by
-  simp [Real.dist_eq, div_eq_inv_mul]
-
-private theorem lipschitzWith_digitIFS (d : Fin b) {r : ℝ≥0} (hr : (b : ℝ≥0)⁻¹ ≤ r) :
-    LipschitzWith r (digitIFS hb d) :=
-  ((digitIFS hb).lipschitz d).weaken (by simpa using hr)
-
-private theorem mapsTo_digitIFS_Icc (d : Fin b) : MapsTo (digitIFS hb d) (Icc 0 1) (Icc 0 1) := by
-  intro x hx
-  have hb₀ : (0 : ℝ) < b := by positivity
-  have hd : ((d : ℕ) : ℝ) + 1 ≤ b := mod_cast d.isLt
-  rw [digitIFS_apply]
-  exact ⟨div_nonneg (add_nonneg hx.1 (Nat.cast_nonneg _)) hb₀.le,
-    (div_le_one hb₀).2 (by linarith [hx.2])⟩
-
-private theorem mapsTo_digitIFS_Ioo (d : Fin b) : MapsTo (digitIFS hb d) (Ioo 0 1) (Ioo 0 1) := by
-  intro x hx
-  have hb₀ : (0 : ℝ) < b := by positivity
-  have hd : ((d : ℕ) : ℝ) + 1 ≤ b := mod_cast d.isLt
-  rw [digitIFS_apply]
-  exact ⟨div_pos (add_pos_of_pos_of_nonneg hx.1 (Nat.cast_nonneg _)) hb₀,
-    (div_lt_one hb₀).2 (by linarith [hx.2])⟩
-
-/-- The images of `(0, 1)` under the maps of two different digits are disjoint. -/
-private theorem disjoint_digitIFS_image_Ioo (h : d ≠ d') :
-    Disjoint (digitIFS hb d '' Ioo 0 1) (digitIFS hb d' '' Ioo 0 1) := by
-  wlog hlt : d < d' generalizing d d'
-  · exact (this h.symm (h.lt_or_gt.resolve_left hlt)).symm
-  have hd : ((d : ℕ) : ℝ) + 1 ≤ (d' : ℕ) := mod_cast hlt
-  refine disjoint_left.2 ?_
-  rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hxy⟩
-  rw [digitIFS_apply, digitIFS_apply, div_left_inj₀ (by positivity)] at hxy
-  linarith [hx.2, hy.1]
-
-/-- The images of two subsets of `[0, 1]` under the maps of two different digits meet in at most one
-point, so in a set of measure zero in every positive dimension. -/
-private theorem aedisjoint_digitIFS_image {s : ℝ} (hs : 0 < s) (h : d ≠ d') {A A' : Set ℝ}
-    (hA : A ⊆ Icc 0 1) (hA' : A' ⊆ Icc 0 1) :
-    AEDisjoint μH[s] (digitIFS hb d '' A) (digitIFS hb d' '' A') := by
-  wlog hlt : d < d' generalizing d d' A A'
-  · exact (this h.symm hA' hA (h.lt_or_gt.resolve_left hlt)).symm
-  have hd : ((d : ℕ) : ℝ) + 1 ≤ (d' : ℕ) := mod_cast hlt
-  have := Measure.nullSingletonClass_hausdorff ℝ hs
-  refine measure_mono_null (t := {((d' : ℕ) : ℝ) / b}) ?_ (measure_singleton _)
-  rintro _ ⟨⟨x, hx, rfl⟩, y, hy, hxy⟩
-  rw [digitIFS_apply, digitIFS_apply, div_left_inj₀ (by positivity)] at hxy
-  rw [mem_singleton_iff, digitIFS_apply, div_left_inj₀ (by positivity)]
-  linarith [(hA hx).2, (hA' hy).1]
-
-end Digits
-
-/-- A graph with the vertices `0`, `1` and no edge from `1` to `0` is not strongly connected. -/
-private theorem not_isSStronglyConnected {E : Type*} {G : MultiDigraph (Fin 2) E}
-    (h : ∀ e, G.src e ≤ G.tgt e) : ¬ G.IsSStronglyConnected := fun hG ↦ by
-  have hle {u v : Fin 2} (huv : Relation.TransGen (fun u v ↦ ∃ e, G.src e = u ∧ G.tgt e = v) u v) :
-      u ≤ v := by
-    induction huv with
-    | single he =>
-      obtain ⟨e, rfl, rfl⟩ := he
-      exact h e
-    | tail _ he ih =>
-      obtain ⟨e, rfl, rfl⟩ := he
-      exact ih.trans (h e)
-  exact absurd (hle (MultiDigraph.isSStronglyConnected_iff_forall_transGen.1 hG 1 0)) (by decide)
-
 /-- The exponent `log 2 / log 3` is the solution of `2 * 3⁻¹ ^ β = 1`. -/
 private theorem two_mul_inv_three_rpow_eq_one_iff {β : ℝ} :
     2 * (3 : ℝ)⁻¹ ^ β = 1 ↔ β = Real.log 2 / Real.log 3 := by
@@ -143,10 +73,6 @@ private theorem two_mul_inv_three_rpow_eq_one_iff {β : ℝ} :
 
 private theorem log_two_div_log_three_pos : 0 < Real.log 2 / Real.log 3 :=
   div_pos (Real.log_pos one_lt_two) (Real.log_pos (by norm_num))
-
-private theorem dimH_cantorSet_lt_one : dimH cantorSet < 1 := by
-  rw [dimH_cantorSet, ENNReal.ofReal_lt_one, div_lt_one (Real.log_pos (by norm_num))]
-  exact Real.log_lt_log two_pos (by norm_num)
 
 /-! ### Infinite measure without strong connectivity -/
 
@@ -158,7 +84,7 @@ noncomputable def cantorChain : GraphIFS (Fin 2) (Fin 5) ℝ where
   ratio _ := 3⁻¹
   ratio_pos _ := by positivity
   ratio_lt_one _ := inv_lt_one_of_one_lt₀ (by norm_num)
-  lipschitz _ := lipschitzWith_digitIFS _ _ (by simp)
+  lipschitz _ := ((isSimilarity_digitIFS _).lipschitzWith_iff _).2 (by simp)
   src := ![0, 0, 0, 1, 1]
   tgt := ![0, 0, 1, 1, 1]
 
@@ -188,7 +114,7 @@ theorem cantorChain_tgt : cantorChain.tgt = ![0, 0, 1, 1, 1] :=
 
 theorem isSimilarity_cantorChain : cantorChain.IsSimilarity where
   dist_image e x y := by
-    rw [cantorChain_eq_digitIFS, dist_digitIFS]
+    rw [cantorChain_eq_digitIFS, (isSimilarity_digitIFS _).dist_image]
     simp
 
 private theorem cantorChain_src_le_tgt : ∀ e, cantorChain.src e ≤ cantorChain.tgt e := by
@@ -196,7 +122,7 @@ private theorem cantorChain_src_le_tgt : ∀ e, cantorChain.src e ≤ cantorChai
 
 /-- No edge leads from the vertex `1` to the vertex `0`. -/
 theorem not_isSStronglyConnected_cantorChain : ¬ cantorChain.IsSStronglyConnected :=
-  not_isSStronglyConnected cantorChain_src_le_tgt
+  MultiDigraph.not_isSStronglyConnected_of_src_le_tgt cantorChain_src_le_tgt
 
 /-- Two edges of `cantorChain` with the same source carry the maps of different digits. -/
 private theorem cantorChain_digit_ne {e e' : Fin 5} (h : e ≠ e')
@@ -206,24 +132,26 @@ private theorem cantorChain_digit_ne {e e' : Fin 5} (h : e ≠ e')
   revert e e'
   decide
 
-/-- The maps of `cantorChain` send `(0, 1)` into itself. With
-`TauCeti.Examples.disjoint_cantorChain_image_Ioo`, this is the open set condition with the open set
-`(0, 1)` at both vertices. -/
-theorem mapsTo_cantorChain_Ioo (e : Fin 5) : MapsTo (cantorChain e) (Ioo 0 1) (Ioo 0 1) :=
-  mapsTo_digitIFS_Ioo _ _
+/-- The system `cantorChain` satisfies the open set condition, with the open set `(0, 1)` at both
+vertices. -/
+theorem openSetCondition_cantorChain : cantorChain.OpenSetCondition :=
+  GraphIFS.openSetCondition_iff.2 ⟨fun _ ↦ Ioo 0 1, fun _ ↦ isOpen_Ioo, by simp,
+    fun _ ↦ mapsTo_digitIFS_Ioo _ _,
+    fun _ _ h hsrc ↦ disjoint_digitIFS_image_Ioo _ (cantorChain_digit_ne h hsrc)⟩
 
-/-- The images of `(0, 1)` under two edges of `cantorChain` with the same source are disjoint. -/
-theorem disjoint_cantorChain_image_Ioo {e e' : Fin 5} (h : e ≠ e')
-    (hsrc : cantorChain.src e = cantorChain.src e') :
-    Disjoint (cantorChain e '' Ioo 0 1) (cantorChain e' '' Ioo 0 1) :=
-  disjoint_digitIFS_image_Ioo _ (cantorChain_digit_ne h hsrc)
+/-- The weighted incidence matrices of `cantorChain`. -/
+theorem weightMatrix_cantorChain (β : ℝ) :
+    cantorChain.weightMatrix β =
+      !![2 * (3 : ℝ)⁻¹ ^ β, (3 : ℝ)⁻¹ ^ β; 0, 2 * (3 : ℝ)⁻¹ ^ β] := by
+  ext u v
+  rw [GraphIFS.weightMatrix_apply, Finset.sum_filter, Fin.sum_univ_five]
+  fin_cases u <;> fin_cases v <;> simp [two_mul]
 
 /-- The Perron root of `cantorChain` at the exponent `β` is `2 * 3⁻¹ ^ β`. -/
 theorem perronRoot_cantorChain (β : ℝ) : cantorChain.perronRoot β = 2 * (3 : ℝ)⁻¹ ^ β := by
-  have h (v : Fin 2) : cantorChain.weightMatrix β v v = 2 * (3 : ℝ)⁻¹ ^ β := by
-    rw [GraphIFS.weightMatrix_apply, Finset.sum_filter, Fin.sum_univ_five]
-    fin_cases v <;> simp [two_mul]
-  simp only [cantorChain.perronRoot_eq_iSup_of_src_le_tgt cantorChain_src_le_tgt, h, ciSup_const]
+  rw [cantorChain.perronRoot_eq_iSup_of_src_le_tgt cantorChain_src_le_tgt, weightMatrix_cantorChain,
+    iSup, Fin.range_fin_two, sSup_pair]
+  simp
 
 /-- The Perron root of `cantorChain` is `1` at the dimension `log 2 / log 3` of the Cantor set. -/
 theorem perronRoot_cantorChain_eq_one_iff {β : ℝ} :
@@ -248,6 +176,7 @@ measure in this dimension. -/
 theorem hausdorffMeasure_eq_top_of_isAttractor_cantorChain {K : Fin 2 → Set ℝ}
     (hK : cantorChain.IsAttractor K) : μH[Real.log 2 / Real.log 3] (K 0) = ∞ := by
   have hs := log_two_div_log_three_pos
+  have := Measure.nullSingletonClass_hausdorff ℝ hs
   have hI := hK.subset_of_isClosed (C := fun _ ↦ Icc 0 1) (fun _ ↦ isClosed_Icc) (fun _ ↦ by simp)
     fun e ↦ mapsTo_digitIFS_Icc _ _
   have hC : μH[Real.log 2 / Real.log 3] (K 1) ≠ 0 :=
@@ -256,8 +185,9 @@ theorem hausdorffMeasure_eq_top_of_isAttractor_cantorChain {K : Fin 2 → Set �
     rw [← ENNReal.coe_rpow_of_nonneg _ hs.le, ← ENNReal.coe_two, ← ENNReal.coe_inv two_ne_zero,
       ENNReal.coe_inj, ← NNReal.coe_inj]
     simpa using eq_inv_of_mul_eq_one_right (two_mul_inv_three_rpow_eq_one_iff.2 rfl)
-  have key := hK.hausdorffMeasure_eq_sum isSimilarity_cantorChain hs.le (v := 0) fun e he e' he' h ↦
-    aedisjoint_digitIFS_image _ hs (cantorChain_digit_ne h (by simp_all)) (hI _) (hI _)
+  have key := hK.hausdorffMeasure_eq_sum isSimilarity_cantorChain (s := Real.log 2 / Real.log 3)
+    (v := 0) fun e he e' he' h ↦
+      aedisjoint_digitIFS_image _ (cantorChain_digit_ne h (by simp_all)) (hI _) (hI _)
   have hout : cantorChain.outEdges 0 = {0, 1, 2} := by
     ext e
     fin_cases e <;> simp
@@ -282,7 +212,8 @@ noncomputable def cantorInterval : GraphIFS (Fin 2) (Fin 4) ℝ where
   ratio := ![3⁻¹, 3⁻¹, 2⁻¹, 2⁻¹]
   ratio_pos e := by fin_cases e <;> simp
   ratio_lt_one e := by fin_cases e <;> exact inv_lt_one_of_one_lt₀ (by norm_num)
-  lipschitz e := by fin_cases e <;> exact lipschitzWith_digitIFS _ _ (by simp)
+  lipschitz e := by
+    fin_cases e <;> exact ((isSimilarity_digitIFS _).lipschitzWith_iff _).2 (by simp)
   src := ![0, 0, 1, 1]
   tgt := ![0, 0, 1, 1]
 
@@ -314,7 +245,7 @@ theorem cantorInterval_tgt : cantorInterval.tgt = ![0, 0, 1, 1] :=
 theorem isSimilarity_cantorInterval : cantorInterval.IsSimilarity where
   dist_image e x y := by
     rw [cantorInterval_eq_digitIFS]
-    fin_cases e <;> exact (dist_digitIFS _ _ x y).trans (by simp)
+    fin_cases e <;> exact ((isSimilarity_digitIFS _).dist_image _ x y).trans (by simp)
 
 private theorem cantorInterval_src_le_tgt (e : Fin 4) :
     cantorInterval.src e ≤ cantorInterval.tgt e := by
@@ -322,38 +253,35 @@ private theorem cantorInterval_src_le_tgt (e : Fin 4) :
 
 /-- No edge joins the two vertices. -/
 theorem not_isSStronglyConnected_cantorInterval : ¬ cantorInterval.IsSStronglyConnected :=
-  not_isSStronglyConnected cantorInterval_src_le_tgt
+  MultiDigraph.not_isSStronglyConnected_of_src_le_tgt cantorInterval_src_le_tgt
 
-/-- The maps of `cantorInterval` send `(0, 1)` into itself. With
-`TauCeti.Examples.disjoint_cantorInterval_image_Ioo`, this is the open set condition with the open
-set `(0, 1)` at both vertices. -/
-theorem mapsTo_cantorInterval_Ioo (e : Fin 4) : MapsTo (cantorInterval e) (Ioo 0 1) (Ioo 0 1) := by
+/-- The system `cantorInterval` satisfies the open set condition, with the open set `(0, 1)` at both
+vertices. -/
+theorem openSetCondition_cantorInterval : cantorInterval.OpenSetCondition := by
+  refine GraphIFS.openSetCondition_iff.2 ⟨fun _ ↦ Ioo 0 1, fun _ ↦ isOpen_Ioo, by simp,
+    fun e ↦ ?_, fun e e' h hsrc ↦ ?_⟩ <;>
   rw [cantorInterval_eq_digitIFS]
-  fin_cases e <;> exact mapsTo_digitIFS_Ioo _ _
+  · fin_cases e <;> exact mapsTo_digitIFS_Ioo _ _
+  · fin_cases e <;> fin_cases e' <;>
+      first
+      | exact absurd rfl h
+      | exact disjoint_digitIFS_image_Ioo _ (by decide)
+      | simp at hsrc
 
-/-- The images of `(0, 1)` under two edges of `cantorInterval` with the same source are disjoint. -/
-theorem disjoint_cantorInterval_image_Ioo {e e' : Fin 4} (h : e ≠ e')
-    (hsrc : cantorInterval.src e = cantorInterval.src e') :
-    Disjoint (cantorInterval e '' Ioo 0 1) (cantorInterval e' '' Ioo 0 1) := by
-  rw [cantorInterval_eq_digitIFS]
-  fin_cases e <;> fin_cases e' <;>
-    first
-    | exact absurd rfl h
-    | exact disjoint_digitIFS_image_Ioo _ (by decide)
-    | simp at hsrc
+/-- The weighted incidence matrices of `cantorInterval`. -/
+theorem weightMatrix_cantorInterval (β : ℝ) :
+    cantorInterval.weightMatrix β = !![2 * (3 : ℝ)⁻¹ ^ β, 0; 0, 2 * (2 : ℝ)⁻¹ ^ β] := by
+  ext u v
+  rw [GraphIFS.weightMatrix_apply, Finset.sum_filter, Fin.sum_univ_four]
+  fin_cases u <;> fin_cases v <;> simp [two_mul]
 
 /-- The Perron root of `cantorInterval` at the exponent `β` is the larger of `2 * 3⁻¹ ^ β` and
 `2 * 2⁻¹ ^ β`. -/
 theorem perronRoot_cantorInterval (β : ℝ) :
     cantorInterval.perronRoot β = max (2 * (3 : ℝ)⁻¹ ^ β) (2 * (2 : ℝ)⁻¹ ^ β) := by
-  have h₀ : cantorInterval.weightMatrix β 0 0 = 2 * (3 : ℝ)⁻¹ ^ β := by
-    simp [Finset.sum_filter, Fin.sum_univ_four, two_mul]
-  have h₁ : cantorInterval.weightMatrix β 1 1 = 2 * (2 : ℝ)⁻¹ ^ β := by
-    simp [Finset.sum_filter, Fin.sum_univ_four, two_mul]
-  rw [cantorInterval.perronRoot_eq_iSup_of_src_le_tgt cantorInterval_src_le_tgt, ← h₀, ← h₁]
-  have hb := finite_range fun v ↦ cantorInterval.weightMatrix β v v
-  exact (ciSup_le (Fin.forall_fin_two.2 ⟨le_max_left _ _, le_max_right _ _⟩)).antisymm
-    (max_le (le_ciSup hb.bddAbove 0) (le_ciSup hb.bddAbove 1))
+  rw [cantorInterval.perronRoot_eq_iSup_of_src_le_tgt cantorInterval_src_le_tgt,
+    weightMatrix_cantorInterval, iSup, Fin.range_fin_two, sSup_pair]
+  simp
 
 /-- The Perron root of `cantorInterval` is `1` at the exponent `1`. -/
 theorem perronRoot_cantorInterval_one : cantorInterval.perronRoot 1 = 1 := by
@@ -397,7 +325,7 @@ theorem dimH_zero_lt_one_of_isAttractor_cantorInterval {K : Fin 2 → Set ℝ}
   rw [isAttractor_cantorInterval_iff.1 hK]
   exact dimH_cantorSet_lt_one
 
-/-! ### Smaller dimension for maps that are not similarities -/
+/-! ### Smaller dimension when the prescribed ratios are not exact -/
 
 /-- The system of the Cantor set with ratios that are too large: over a graph with one vertex, the
 loops `x ↦ x/3` and `x ↦ (x + 2)/3`, with the Lipschitz bound `1/2`. -/
@@ -406,7 +334,10 @@ noncomputable def looseCantor : GraphIFS Unit (Fin 2) ℝ where
   ratio _ := 2⁻¹
   ratio_pos _ := by positivity
   ratio_lt_one _ := inv_lt_one_of_one_lt₀ (by norm_num)
-  lipschitz _ := lipschitzWith_digitIFS _ _ (by gcongr; norm_num)
+  lipschitz _ := ((isSimilarity_digitIFS _).lipschitzWith_iff _).2 <| by
+    rw [digitIFS_ratio]
+    gcongr
+    norm_num
   src _ := ()
   tgt _ := ()
 
@@ -434,9 +365,10 @@ theorem isSStronglyConnected_looseCantor : looseCantor.IsSStronglyConnected :=
   MultiDigraph.isSStronglyConnected_iff_forall_transGen.2 fun _ _ ↦ .single ⟨0, rfl, rfl⟩
 
 /-- The system `looseCantor` satisfies the open set condition, with the open set `(0, 1)`. -/
-theorem openSetCondition_looseCantor : looseCantor.toIFS.OpenSetCondition :=
-  IFS.openSetCondition_iff.2 ⟨Ioo 0 1, isOpen_Ioo, by simp, fun _ ↦ mapsTo_digitIFS_Ioo _ _,
-    fun e e' h ↦ disjoint_digitIFS_image_Ioo _ (by revert e e'; decide)⟩
+theorem openSetCondition_looseCantor : looseCantor.OpenSetCondition :=
+  GraphIFS.openSetCondition_iff.2 ⟨fun _ ↦ Ioo 0 1, fun _ ↦ isOpen_Ioo, by simp,
+    fun _ ↦ mapsTo_digitIFS_Ioo _ _,
+    fun e e' h _ ↦ disjoint_digitIFS_image_Ioo _ (by revert e e'; decide)⟩
 
 /-- The Perron root of `looseCantor` is `1` at the exponent `1`. -/
 theorem perronRoot_looseCantor_one : looseCantor.perronRoot 1 = 1 := by
