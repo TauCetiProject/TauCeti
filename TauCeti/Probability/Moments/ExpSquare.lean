@@ -64,7 +64,7 @@ public section
 open MeasureTheory Real
 open scoped ENNReal NNReal Nat
 
-variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SeminormedAddCommGroup E]
+variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SeminormedAddGroup E]
   {Z : Ω → E}
 
 /-- The exponential series of `exp (δ ‖z‖²)` in `ℝ≥0∞`. -/
@@ -87,7 +87,7 @@ including `k = 0`, then `𝔼 exp (δ ‖Z‖²) ≤ 𝔼 exp (δ ‖W‖²)` fo
 live on different measure spaces and in different seminormed groups, and both sides may be
 infinite. -/
 theorem lintegral_ofReal_exp_mul_norm_sq_mono {Ω' F : Type*} [MeasurableSpace Ω']
-    {ν : Measure Ω'} [SeminormedAddCommGroup F] {W : Ω' → F}
+    {ν : Measure Ω'} [SeminormedAddGroup F] {W : Ω' → F}
     (hZ : AEMeasurable (fun ω ↦ ‖Z ω‖ₑ) μ) (hW : AEMeasurable (fun ω ↦ ‖W ω‖ₑ) ν)
     {δ : ℝ} (hδ : 0 ≤ δ)
     (hmom : ∀ k : ℕ, ∫⁻ ω, ‖Z ω‖ₑ ^ (2 * k) ∂μ ≤ ∫⁻ ω, ‖W ω‖ₑ ^ (2 * k) ∂ν) :
@@ -187,12 +187,14 @@ theorem integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul (hZ : AEStronglyMeasur
     {δ : ℝ} (hsmall : 2 * exp 1 * K ^ 2 * δ * (eLpNorm Z 2 μ).toReal ^ 2 < 1) :
     Integrable (fun ω ↦ exp (δ * ‖Z ω‖ ^ 2)) μ := by
   have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  have hsq : AEStronglyMeasurable (fun ω ↦ ‖Z ω‖ ^ 2) μ :=
+    (continuous_norm.comp_aestronglyMeasurable hZ).pow 2
   rcases le_or_gt 0 δ with hδ | hδ
-  · refine ⟨continuous_exp.comp_aestronglyMeasurable ((hZ.norm.pow 2).const_mul δ),
+  · refine ⟨continuous_exp.comp_aestronglyMeasurable (hsq.const_mul δ),
       (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ (exp_pos _).le)).2 ?_⟩
     exact (lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul hZ hμ h2 K hmom hδ
       hsmall).trans_lt ENNReal.ofReal_lt_top
-  · exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ.le (hZ.norm.pow 2).aemeasurable
+  · exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ.le hsq.aemeasurable
       (.of_forall fun _ ↦ sq_nonneg _)
 
 /-- **Exponential square bound under hypercontractive moments.** Let `μ` have total mass at most

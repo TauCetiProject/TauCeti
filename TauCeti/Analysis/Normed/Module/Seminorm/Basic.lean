@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Analysis.Convex.Mul
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # Basic lemmas for seminorms
@@ -27,6 +29,10 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
   the step that turns estimates of the parts of a sum into a continuous seminorm.
 * `Seminorm.apply_sum_sum_le`: a seminorm of a double sum over a finite type `ι` whose terms are
   at most `B` is at most `(card ι)² B`.
+* `Seminorm.apply_smul_add_smul_le`: a combination `a • x + b • y` with coefficients of norm at
+  most one has seminorm at most `p x + p y`.
+* `Seminorm.two_mul_pow_le_pow_sub_add_pow_add`: midpoint convexity of the powers of a seminorm,
+  `2 * p x ^ n ≤ p (x - w) ^ n + p (x + w) ^ n`.
 * `Seminorm.lipschitzWith_of_le_mul_norm`: a seminorm on a seminormed space bounded by `L` times
   the norm is `L`-Lipschitz.
 * `Seminorm.apply_eq_norm_mul_apply_inv_norm_smul`: a seminorm over `ℝ` or `ℂ` is homogeneous
@@ -49,6 +55,16 @@ namespace Seminorm
 theorem norm_toSeminormedAddCommGroup {𝕜 E : Type*} [SeminormedRing 𝕜] [AddCommGroup E] [SMul 𝕜 E]
     (p : Seminorm 𝕜 E) (x : E) :
     @norm E p.toAddGroupSeminorm.toSeminormedAddCommGroup.toNorm x = p x := (rfl)
+
+/-- A combination `a • x + b • y` with coefficients of norm at most one has seminorm at most
+`p x + p y`. -/
+theorem apply_smul_add_smul_le {𝕜 E : Type*} [SeminormedRing 𝕜] [AddGroup E] [SMul 𝕜 E]
+    (p : Seminorm 𝕜 E) {a b : 𝕜} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (x y : E) :
+    p (a • x + b • y) ≤ p x + p y := by
+  refine (map_add_le_add p _ _).trans ?_
+  rw [map_smul_eq_mul, map_smul_eq_mul]
+  exact add_le_add (mul_le_of_le_one_left (apply_nonneg p x) ha)
+    (mul_le_of_le_one_left (apply_nonneg p y) hb)
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
 
@@ -83,6 +99,17 @@ theorem apply_sum_sum_le {ι : Type*} [Fintype ι] (p : Seminorm 𝕜 E) (f : ι
             Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _)
     _ ≤ ∑ _i : ι, ∑ _j : ι, B := Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => h i j
     _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+
+/-- **Midpoint convexity of the powers of a seminorm.** The value of `p ^ n` at `x` is at most the
+average of its values at `x - w` and `x + w`. -/
+theorem two_mul_pow_le_pow_sub_add_pow_add [SMul ℝ 𝕜] [NormSMulClass ℝ 𝕜] [Module ℝ E]
+    [IsScalarTower ℝ 𝕜 E] (p : Seminorm 𝕜 E) (n : ℕ) (x w : E) :
+    2 * p x ^ n ≤ p (x - w) ^ n + p (x + w) ^ n := by
+  have h := (p.convexOn.pow (fun x _ ↦ apply_nonneg p x) n).map_midpoint_le
+    (Set.mem_univ (x - w)) (Set.mem_univ (x + w))
+  rw [midpoint_sub_add, midpoint_eq_smul_add] at h
+  simp only [Pi.pow_apply, invOf_eq_inv, smul_eq_mul] at h
+  linarith
 
 /-- A seminorm on a seminormed space that is bounded by `L` times the norm is `L`-Lipschitz. -/
 theorem lipschitzWith_of_le_mul_norm {F : Type*} [SeminormedAddCommGroup F] [Module 𝕜 F]

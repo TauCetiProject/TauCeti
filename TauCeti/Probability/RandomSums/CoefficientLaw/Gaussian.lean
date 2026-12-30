@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Analysis.RCLike.Extend
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Standard Gaussian coefficients as Gaussian measures, and their linear combinations
@@ -18,7 +20,9 @@ random norms. The proof uses the real Gaussian linear-form law
 of `MeasureTheory.Measure.IsStandardGaussianLaw`.
 
 A standard Gaussian law on either scalar field is also a Gaussian measure on that field regarded as
-a real Banach space (`MeasureTheory.Measure.IsStandardGaussianLaw.isGaussian`), so results on
+a real Banach space (`MeasureTheory.Measure.IsStandardGaussianLaw.isGaussian`), and a finite family
+of independent standard Gaussian coefficients is centred
+(`MeasureTheory.Measure.IsStandardGaussianLaw.integral_id_pi_eq_zero`), so results on centred
 Gaussian measures apply to real and circular coefficients alike.
 
 ## References
@@ -81,11 +85,15 @@ theorem IsStandardGaussianLaw.isGaussian {ν : Measure 𝕜} (hν : IsStandardGa
     IsGaussian ν := by
   refine isGaussian_of_map_eq_gaussianReal fun L ↦ ?_
   -- Every real functional on `𝕜` is `z ↦ re (a * z)` for some scalar `a`.
-  have hL : ⇑L = fun z ↦ RCLike.re (StrongDual.extendRCLike (𝕜 := 𝕜) L 1 * z) := by
-    funext z
-    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
-      StrongDual.re_extendRCLike_apply]
-  rw [hL]
+  rw [← funext (StrongDual.re_extendRCLike_one_mul L)]
   exact ⟨0, _, isStandardGaussianLaw_iff.1 hν _⟩
+
+/-- A finite family of independent standard Gaussian coefficients is centred: the product law has
+mean zero. -/
+theorem IsStandardGaussianLaw.integral_id_pi_eq_zero {ι : Type*} [Fintype ι] {ν : Measure 𝕜}
+    (hν : IsStandardGaussianLaw ν) : (Measure.pi fun _ : ι ↦ ν)[id] = 0 := by
+  have := hν.isProbabilityMeasure
+  have := hν.symmetricLaw.isNegInvariant
+  exact integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)
 
 end MeasureTheory.Measure

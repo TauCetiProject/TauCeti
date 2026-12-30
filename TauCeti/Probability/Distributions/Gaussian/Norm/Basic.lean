@@ -46,6 +46,8 @@ finite-dimensionality of the target space.
 
 ## Main results
 
+* `ProbabilityTheory.IsGaussian.memLp_seminorm`: a continuous seminorm on a separable real Banach
+  space has finite moments of every finite order under a Gaussian measure.
 * `Seminorm.integral_sup'_mul_seminorm_le_integral_seminorm_sum_smul_gaussianReal`:
   expected seminorm of a centered Gaussian sum bounds the expected maximum summand seminorm.
 * `Seminorm.mul_sqrt_log_card_div_le_integral_seminorm_sum_smul_gaussianReal`:
@@ -316,6 +318,22 @@ end TauCeti.Probability
 
 end StandardGaussian
 
+section GaussianMeasure
+
+/-- A continuous seminorm on a separable real Banach space has finite moments of every finite order
+under a Gaussian measure. -/
+theorem ProbabilityTheory.IsGaussian.memLp_seminorm {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] (μ : Measure E) [IsGaussian μ] {p : Seminorm ℝ E} (hp : Continuous p)
+    {q : ENNReal} (hq : q ≠ ⊤) : MemLp p q μ := by
+  obtain ⟨C, -, hC⟩ := p.bound_of_continuous_normedSpace hp
+  refine (IsGaussian.memLp_id μ q hq).of_le_mul (c := C) hp.aestronglyMeasurable
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (apply_nonneg p x)]
+  exact hC x
+
+end GaussianMeasure
+
 section StdGaussian
 
 variable {ι E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -326,13 +344,9 @@ namespace Seminorm
 /-- Every real seminorm on a finite-dimensional real inner product space is integrable under the
 standard Gaussian law. -/
 theorem integrable_seminorm_stdGaussian (p : Seminorm ℝ E) :
-    Integrable p (stdGaussian E) := by
-  obtain ⟨C, _, hC⟩ := p.bound_of_continuous_normedSpace p.continuous_of_finiteDimensional
-  refine (IsGaussian.integrable_id.norm.const_mul C).mono'
-    p.continuous_of_finiteDimensional.aestronglyMeasurable
-    (Filter.Eventually.of_forall fun x ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (apply_nonneg p x)]
-  exact hC x
+    Integrable p (stdGaussian E) :=
+  (IsGaussian.memLp_seminorm _ p.continuous_of_finiteDimensional ENNReal.one_ne_top).integrable
+    le_rfl
 
 /-- If an orthonormal basis `b` of `E` satisfies `c ≤ p (b i)` for every `i`, then the expected
 value of `p` under `stdGaussian E` is at least `c * √(log (finrank ℝ E)) / 32`. -/

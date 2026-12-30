@@ -41,7 +41,7 @@ theorem map_add_eq_left_of_map_eq_zero {F α β : Type*} [AddGroup α] [AddCommM
 
 /-- The squares of the seminorms of `a + b` and `a - b` differ by at most `4 * (p a * p b)`, as for
 the absolute value on `ℝ`, where equality holds. -/
-theorem abs_map_add_sq_sub_map_sub_sq_le {F α : Type*} [AddCommGroup α] [FunLike F α ℝ]
+theorem abs_map_add_sq_sub_map_sub_sq_le {F α : Type*} [AddGroup α] [FunLike F α ℝ]
     [AddGroupSeminormClass F α ℝ] (p : F) (a b : α) :
     |p (a + b) ^ 2 - p (a - b) ^ 2| ≤ 4 * (p a * p b) := by
   have h1 := pow_le_pow_left₀ (apply_nonneg p _) (map_add_le_add p a b) 2

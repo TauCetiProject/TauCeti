@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
@@ -26,11 +27,15 @@ finite moment, and with `v = 𝔼 ‖S‖²`
 
 `𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for `0 ≤ δ` with `2 δ v < 1`.
 
-The space need not be complete. For the exact set of exponents `δ` with a finite exponential square
-moment see `TauCeti.Probability.IndependentSeries.GaussianExpSquare`.
+The space need not be complete. The exact set of exponents `δ` with a finite exponential square
+moment is determined in `TauCeti.Probability.IndependentSeries.GaussianExpSquare` for real
+coefficients and in `TauCeti.Probability.IndependentSeries.GaussianExpSquare.Complex` for circular
+ones.
 
 ## Main results
 
+* `ProbabilityTheory.iIndepFun.iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw`: almost
+  surely bounded partial sums are bounded in every finite moment.
 * `ProbabilityTheory.iIndepFun.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw`:
   convergence in probability implies convergence in every finite moment.
 * `ProbabilityTheory.iIndepFun.integrable_exp_mul_norm_sq_of_isStandardGaussianLaw`,
@@ -41,7 +46,8 @@ moment see `TauCeti.Probability.IndependentSeries.GaussianExpSquare`.
 
 The partial sums converge almost surely by Lévy's equivalence theorem, hence are almost surely
 bounded, and the comparison of their fourth and second moments makes the second moments bounded.
-The bound for `S` then follows from the bound for the partial sums by Fatou's lemma.
+The bound for `S` then follows from the bound for the partial sums, since convergent moment bounds
+pass to limits in probability.
 
 ## References
 
@@ -87,10 +93,13 @@ private theorem eLpNorm_partialSum_smul_le (hi : iIndepFun a μ) (ha : ∀ i, Ha
     exact_mod_cast Nat.doubleFactorial_pos _
   simpa using le_self_pow₀ h1 (mul_ne_zero two_ne_zero hk)
 
-/-- The partial sums of a convergent Gaussian series are bounded in every finite moment. -/
-private theorem iSup_eLpNorm_partialSum_smul_lt_top (hi : iIndepFun a μ)
+/-- **Almost surely bounded Gaussian partial sums are bounded in every finite moment.** Let the
+coefficients `aᵢ` be independent with a common standard Gaussian law over `ℝ` or `ℂ`. If almost
+every path of the partial sums of `∑ i, aᵢ xᵢ` is bounded, then the partial sums are bounded in
+`Lᵖ` for every `p < ∞`. They need not converge. -/
+theorem iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw)
-    (hS : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ partialSum (fun i ω ↦ a i ω • x i) n ω) atTop (𝓝 (S ω)))
+    (hb : ∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum (fun i ω ↦ a i ω • x i) n ω‖ ≤ M)
     {p : ℝ≥0∞} (hp : p ≠ ∞) :
     (⨆ n, eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) p μ) < ∞ := by
   have := hi.isProbabilityMeasure
@@ -100,12 +109,9 @@ private theorem iSup_eLpNorm_partialSum_smul_lt_top (hi : iIndepFun a μ)
         (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp'
           ((ha i).memLp (hν.memLp_id ENNReal.ofNat_ne_top))
   -- The comparison of fourth and second moments bounds the second moments.
-  have h2 : (⨆ n, eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ) < ∞ := by
-    refine iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded (q := (2 * 2 : ℕ)) (by norm_num)
-      hf (eLpNorm_partialSum_smul_le hi ha hν x two_ne_zero) ?_
-    filter_upwards [hS] with ω hω
-    obtain ⟨M, hM⟩ := hω.norm.bddAbove_range
-    exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
+  have h2 : (⨆ n, eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ) < ∞ :=
+    iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded (q := (2 * 2 : ℕ)) (by norm_num) hf
+      (eLpNorm_partialSum_smul_le hi ha hν x two_ne_zero) hb
   -- The even moments bound all the others.
   obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hp
   have hpk : p ≤ (2 * (k + 1) : ℕ) := hk.le.trans (by exact_mod_cast (by omega))
@@ -133,10 +139,13 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw (hi : 
   have hneg (i : ℕ) : IdentDistrib (fun ω ↦ -(a i ω • x i)) (fun ω ↦ a i ω • x i) μ μ := by
     have h : HasLaw (fun z : 𝕜 ↦ -1 * z) ν ν := ⟨by fun_prop, hν.map_const_mul (by simp)⟩
     simpa [Function.comp_def] using ((h.fun_comp (ha i)).identDistrib (ha i)).comp (hm i)
-  exact hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded (aestronglyMeasurable_smul ha x)
-    hneg hc hp hp' (iSup_eLpNorm_partialSum_smul_lt_top hi ha hν
-      (hind.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
-        (aestronglyMeasurable_smul ha x) hc) hp')
+  refine hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded (aestronglyMeasurable_smul ha x)
+    hneg hc hp hp' (iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw hi ha hν ?_ hp')
+  -- Almost every path converges, so it is bounded.
+  filter_upwards [hind.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
+    (aestronglyMeasurable_smul ha x) hc] with ω hω
+  obtain ⟨M, hM⟩ := hω.norm.bddAbove_range
+  exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
 
 private theorem lintegral_ofReal_exp_mul_norm_sq_partialSum_le (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw) (x : ℕ → E) (n : ℕ) {δ : ℝ}
@@ -179,26 +188,24 @@ private theorem lintegral_ofReal_exp_mul_norm_sq_le (hi : iIndepFun a μ)
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
     ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖S ω‖ ^ 2)) ∂μ ≤
       ENNReal.ofReal (√(1 - 2 * δ * (eLpNorm S 2 μ).toReal ^ 2))⁻¹ := by
-  borelize E
+  have := hi.isProbabilityMeasure
   have hv := hi.tendsto_eLpNorm_partialSum_smul_two ha hν hc δ
-  have hm (n : ℕ) : AEStronglyMeasurable (partialSum (fun i ω ↦ a i ω • x i) n) μ :=
-    aestronglyMeasurable_partialSum fun i _ ↦ aestronglyMeasurable_smul ha x i
-  have hind : iIndepFun (fun i ω ↦ a i ω • x i) μ :=
-    hi.comp (fun i z ↦ z • x i) fun i ↦ by fun_prop
-  have hae := hind.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
-    (aestronglyMeasurable_smul ha x) hc
-  -- The bounds for the partial sums converge to the bound for `S`, so Fatou's lemma applies.
-  have hbound := ENNReal.tendsto_ofReal
-    ((hv.const_sub 1).sqrt.inv₀ (sqrt_pos.2 (sub_pos.2 hsmall)).ne')
-  rw [← hbound.liminf_eq]
-  refine le_trans (le_of_eq (lintegral_congr_ae ?_)) ((lintegral_liminf_le' fun n ↦
-    (((hm n).norm.aemeasurable.pow_const 2).const_mul δ).exp.ennreal_ofReal).trans
-      (liminf_le_liminf ?_))
-  · filter_upwards [hae] with ω hω
-    exact (ENNReal.tendsto_ofReal
-      ((continuous_exp.tendsto _).comp ((hω.norm.pow 2).const_mul δ))).liminf_eq.symm
+  have hexp : Continuous fun y : E ↦ exp (δ * ‖y‖ ^ 2) := by fun_prop
+  have hm (n : ℕ) : AEStronglyMeasurable
+      (fun ω ↦ exp (δ * ‖partialSum (fun i ω ↦ a i ω • x i) n ω‖ ^ 2)) μ :=
+    hexp.comp_aestronglyMeasurable
+      (aestronglyMeasurable_partialSum fun i _ ↦ aestronglyMeasurable_smul ha x i)
+  have hS := (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw ha hν hc two_pos
+    ENNReal.ofNat_ne_top).1.aestronglyMeasurable
+  -- The bounds for the partial sums converge to the bound for `S`, and pass to the limit.
+  have h := (hc.continuous_comp hexp (.of_forall hm)).eLpNorm_le_of_tendsto (p := 1)
+    (.of_forall hm) ?_ (ENNReal.tendsto_ofReal
+      ((hv.const_sub 1).sqrt.inv₀ (sqrt_pos.2 (sub_pos.2 hsmall)).ne'))
+  · simpa only [eLpNorm_one_eq_lintegral_eNorm (hexp.comp_aestronglyMeasurable hS),
+      Real.eNorm_of_nonneg (exp_pos _).le] using h
   · filter_upwards [hv.eventually_lt_const hsmall] with n hn
-    exact lintegral_ofReal_exp_mul_norm_sq_partialSum_le hi ha hν x n hδ hn
+    simpa only [eLpNorm_one_eq_lintegral_eNorm (hm n), Real.eNorm_of_nonneg (exp_pos _).le] using
+      lintegral_ofReal_exp_mul_norm_sq_partialSum_le hi ha hν x n hδ hn
 
 /-- **Exponential square integrability of Gaussian series.** Let the coefficients `aᵢ` be
 independent with a common standard Gaussian law over `ℝ` or `ℂ`, let the partial sums of

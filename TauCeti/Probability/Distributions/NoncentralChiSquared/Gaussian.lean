@@ -20,7 +20,8 @@ Equivalently, the squared norm of a Gaussian vector with identity covariance has
 equal to the squared norm of its mean. The empty coordinate type gives the point mass at zero.
 In one dimension, the square of a unit-variance Gaussian with mean `m` has degree one and
 noncentrality `m ^ 2`. This gives the exponential moments `𝔼 exp (t * Y ^ 2)` of the square of a
-real Gaussian variable `Y` of arbitrary mean and variance.
+real Gaussian variable `Y` of arbitrary mean and variance, and in particular the value
+`(1 - 2 * t * v) ^ (-1 / 2)` for a centred variable of variance `v`.
 
 The identification uses the Gaussian-square moment-generating function and
 `TauCeti.Measure.ext_of_mgf`. The product-law equality also yields the construction for an
@@ -123,6 +124,14 @@ theorem _root_.ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal_noncent
       mgf_undef (X := id) (not_integrable_exp_mul_noncentralChiSquaredMeasure zero_le_one
         (.inl one_ne_zero) ht),
       ← Real.inv_sqrt_eq_rpow, Real.sqrt_eq_zero_of_nonpos (by linarith), inv_zero, zero_mul]
+
+/-- **Exponential square moment of a centred Gaussian variable.** If `Y` has law
+`gaussianReal 0 v`, then `𝔼 exp (t * Y ^ 2) = (1 - 2 * t * v) ^ (-1 / 2)`, written with a square
+root. When `1 ≤ 2 * t * v` the integrand is not integrable and both sides are `0`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {Y : Ω → ℝ} {v : ℝ≥0} (hY : HasLaw Y (gaussianReal 0 v) P)
+    (t : ℝ) : ∫ ω, exp (t * Y ω ^ 2) ∂P = (√(1 - 2 * t * v))⁻¹ := by
+  simpa [Real.inv_sqrt_eq_rpow] using hY.integral_exp_mul_sq_gaussianReal_noncentral t
 
 /-- The squared norm of an identity-covariance Gaussian has noncentral chi-squared law with
 noncentrality the squared norm of its mean. Dimension zero is included. -/

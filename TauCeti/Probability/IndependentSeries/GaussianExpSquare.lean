@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.ExpSquare
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Series
+import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!

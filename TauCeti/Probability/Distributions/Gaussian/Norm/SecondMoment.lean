@@ -10,14 +10,19 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Basic
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Normed.Group.Seminorm
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
+import TauCeti.Analysis.Normed.Operator.Rotation.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.Norm.Basic
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.Probability.Moments.ExpSquare
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -35,8 +40,6 @@ for `0 ≤ δ` with `2 δ v < 1`. The constants depend neither on the dimension 
 
 ## Main results
 
-* `ProbabilityTheory.IsGaussian.memLp_seminorm`: a continuous seminorm has finite moments of every
-  finite order.
 * `ProbabilityTheory.IsGaussian.integral_seminorm_pow_add_two_le`: the recursion
   `∫ p ^ (m + 2) ∂μ ≤ (m + 1) * (∫ p ^ 2 ∂μ) * ∫ p ^ m ∂μ`.
 * `ProbabilityTheory.IsGaussian.integral_seminorm_pow_two_mul_le`,
@@ -53,9 +56,11 @@ For independent `x` and `y` with law `μ`, consider
 at `θ = 0` and `(∫ p ^ m ∂μ) * ∫ p ^ 2 ∂μ` at `θ = π / 2`. The law of `(x, y)` is invariant under
 rotations, so an increment of the angle can be moved to the first factor, and it is invariant under
 `y ↦ -y`, so the integrand can be symmetrized. The convexity of `p` and the estimate
-`|p (a + b) ^ 2 - p (a - b) ^ 2| ≤ 4 * p a * p b` then bound the derivative of `-Ψ` by
-`2 m cos θ sin θ (∫ p ^ m ∂μ) (∫ p ^ 2 ∂μ)`, whose integral over `[0, π / 2]` is the asserted
-difference. No differentiability of `p` is needed. The exponential bound follows by comparing the
+`|p (a + b) ^ 2 - p (a - b) ^ 2| ≤ 4 * p a * p b` then bound the slopes of `-Ψ` from `θ` to nearby
+points on its right by a quantity tending to `2 m cos θ sin θ (∫ p ^ m ∂μ) (∫ p ^ 2 ∂μ)`. This is
+the derivative at `θ` of the comparison function `m sin θ ^ 2 (∫ p ^ m ∂μ) (∫ p ^ 2 ∂μ)`, so `Ψ`
+decreases over `[0, π / 2]` by at most `m (∫ p ^ m ∂μ) (∫ p ^ 2 ∂μ)`, which is the recursion.
+Neither `p` nor `Ψ` need be differentiable. The exponential bound follows by comparing the
 exponential series term by term with that of a real Gaussian variable of variance `v`.
 
 ## References
@@ -75,19 +80,6 @@ open scoped Nat Topology
 section Pointwise
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] (p : Seminorm ℝ V)
-
-/-- Midpoint convexity of the powers of a seminorm, for `c • x - w` and `c • x + w`. -/
-private theorem two_mul_pow_le_seminorm_sub_pow_add (m : ℕ) (x w : V) {c : ℝ} (hc : 0 ≤ c) :
-    2 * (c * p x) ^ (m + 1) ≤ p (c • x - w) ^ (m + 1) + p (c • x + w) ^ (m + 1) := by
-  have h1 : 2 * (c * p x) ≤ p (c • x - w) + p (c • x + w) := by
-    calc 2 * (c * p x) = p ((c • x - w) + (c • x + w)) := by
-          rw [show (c • x - w) + (c • x + w) = (2 * c) • x by module, map_smul_eq_mul,
-            Real.norm_of_nonneg (by positivity), mul_assoc]
-      _ ≤ _ := map_add_le_add p _ _
-  have h2 := (pow_le_pow_left₀ (by positivity) h1 (m + 1)).trans
-    (add_pow_le (apply_nonneg p _) (apply_nonneg p _) (m + 1))
-  rw [mul_pow, pow_succ, Nat.add_sub_cancel, mul_assoc] at h2
-  exact le_of_mul_le_mul_left h2 (by positivity)
 
 /-- The increment of the powers of a seminorm between the two rotations by the angles `±h`. -/
 private theorem abs_seminorm_sub_pow_sub_add_pow_le (m : ℕ) (x y : V) {h : ℝ} (h0 : 0 ≤ h)
@@ -115,8 +107,9 @@ private theorem abs_seminorm_sub_pow_sub_add_pow_le (m : ℕ) (x y : V) {h : ℝ
   calc _ ≤ 2 * h * p y * (m + 1) * (p x + h * p y) ^ m := by gcongr
     _ = _ := by ring
 
-/-- The pointwise estimate behind the derivative bound: moving the angle by `h` in the first factor
-of the symmetrized integrand decreases it by at most a quadratic term in `h` and a linear term. -/
+/-- The pointwise estimate behind the bound for the slopes of `rotMoment`: moving the angle by `h`
+in the first factor of the symmetrized integrand decreases it by at most a quadratic term in `h`
+and a linear term. -/
 private theorem seminorm_rotation_increment_le (m : ℕ) (x y : V) {c s h : ℝ} (hc : 0 ≤ c)
     (hs : 0 ≤ s) (h0 : 0 ≤ h) (h1 : h ≤ 1) :
     p x ^ (m + 1) * (p (c • x + s • y) ^ 2 + p (c • x - s • y) ^ 2) -
@@ -132,8 +125,9 @@ private theorem seminorm_rotation_increment_le (m : ℕ) (x y : V) {c s h : ℝ}
   rw [← abs_mul] at hprod
   have hsum : 2 * ((1 - (m + 1) * h ^ 2 / 2) * p x ^ (m + 1)) ≤
       p (cos h • x - sin h • y) ^ (m + 1) + p (cos h • x + sin h • y) ^ (m + 1) := by
-    refine le_trans ?_ (two_mul_pow_le_seminorm_sub_pow_add p m x (sin h • y) hcos)
-    rw [mul_pow]
+    have hmid := p.two_mul_pow_le_pow_sub_add_pow_add (m + 1) (cos h • x) (sin h • y)
+    rw [map_smul_eq_mul, Real.norm_of_nonneg hcos, mul_pow] at hmid
+    refine le_trans ?_ hmid
     gcongr
     -- Bernoulli's inequality for `cos h ≥ 1 - h ^ 2 / 2`.
     have hsq : h ^ 2 ≤ 1 := pow_le_one₀ h0 h1
@@ -145,20 +139,13 @@ private theorem seminorm_rotation_increment_le (m : ℕ) (x y : V) {c s h : ℝ}
     (add_nonneg (sq_nonneg (p (c • x + s • y))) (sq_nonneg (p (c • x - s • y))))
   linarith [neg_le_of_abs_le hprod]
 
-private theorem seminorm_smul_add_smul_le (a b : ℝ) (ha : |a| ≤ 1) (hb : |b| ≤ 1) (x y : V) :
-    p (a • x + b • y) ≤ p x + p y := by
-  refine (map_add_le_add p _ _).trans ?_
-  rw [map_smul_eq_mul, map_smul_eq_mul]
-  exact add_le_add (mul_le_of_le_one_left (apply_nonneg p x) ha)
-    (mul_le_of_le_one_left (apply_nonneg p y) hb)
-
 private theorem abs_pow_mul_sq_le (m : ℕ) (x y : V) {a b c d : ℝ} (ha : |a| ≤ 1) (hb : |b| ≤ 1)
     (hc : |c| ≤ 1) (hd : |d| ≤ 1) :
     |p (a • x + b • y) ^ (m + 1) * p (c • x + d • y) ^ 2| ≤ (p x + p y) ^ (m + 3) := by
   rw [abs_of_nonneg (by positivity), show m + 3 = m + 1 + 2 by ring, pow_add _ (m + 1)]
   gcongr
-  · exact seminorm_smul_add_smul_le p a b ha hb x y
-  · exact seminorm_smul_add_smul_le p c d hc hd x y
+  · exact p.apply_smul_add_smul_le ha hb x y
+  · exact p.apply_smul_add_smul_le hc hd x y
 
 private theorem abs_errMoment_integrand_le (m : ℕ) (z : V × V) {h : ℝ} (h0 : 0 ≤ h)
     (h1 : h ≤ 1) :
@@ -182,15 +169,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsGaussian μ]
   {p : Seminorm ℝ E}
 
-variable (μ) in
-/-- A continuous seminorm has finite moments of every finite order under a Gaussian measure. -/
-theorem memLp_seminorm (hp : Continuous p) {q : ENNReal} (hq : q ≠ ⊤) : MemLp p q μ := by
-  obtain ⟨C, -, hC⟩ := p.bound_of_continuous_normedSpace hp
-  refine (IsGaussian.memLp_id μ q hq).of_le_mul (c := C) hp.aestronglyMeasurable
-    (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (apply_nonneg p x)]
-  exact hC x
-
 private theorem integrable_prod_of_abs_le (hp : Continuous p) {G : E × E → ℝ} (hG : Continuous G)
     (k : ℕ) (h : ∀ z, |G z| ≤ (p z.1 + p z.2) ^ k) : Integrable G (μ.prod μ) := by
   have hk : (k : ENNReal) ≠ ⊤ := ENNReal.natCast_ne_top k
@@ -207,7 +185,7 @@ private noncomputable def rotMoment (m : ℕ) (θ : ℝ) : ℝ :=
 
 variable (μ p) in
 /-- The mixed moment `𝔼 [(p x + h * p y) ^ m * p x * p y ^ 2]` of independent `x` and `y` with law
-`μ`, which controls the derivative of `rotMoment`. -/
+`μ`, which bounds the decrease of `rotMoment` under a small increment of the angle. -/
 private noncomputable def errMoment (m : ℕ) (h : ℝ) : ℝ :=
   ∫ z, (p z.1 + h * p z.2) ^ m * p z.1 * p z.2 ^ 2 ∂μ.prod μ
 
@@ -231,59 +209,50 @@ private theorem continuous_rotMoment (hp : Continuous p) (m : ℕ) :
 private theorem rotMoment_add (hμ : μ[id] = 0) (hp : Continuous p) (m : ℕ) (θ h : ℝ) :
     rotMoment μ p m (θ + h) = ∫ z, p (cos h • z.1 - sin h • z.2) ^ (m + 1) *
       p (cos θ • z.1 + sin θ • z.2) ^ 2 ∂μ.prod μ := by
-  have hrot (x y : E) : cos (θ + h) • (cos h • x - sin h • y) +
-      sin (θ + h) • (sin h • x + cos h • y) = cos θ • x + sin θ • y := by
-    have h1 : cos (θ + h) * cos h + sin (θ + h) * sin h = cos θ := by
-      rw [← cos_sub, add_sub_cancel_right]
-    have h2 : sin (θ + h) * cos h - cos (θ + h) * sin h = sin θ := by
-      rw [← sin_sub, add_sub_cancel_right]
-    rw [← h1, ← h2]
-    module
   conv_lhs => rw [rotMoment, ← map_rotation_eq_self hμ (-h)]
   rw [integral_map (by fun_prop) (Continuous.aestronglyMeasurable (by fun_prop))]
   refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  simp only [ContinuousLinearMap.rotation_apply, cos_neg, sin_neg, neg_neg, neg_smul,
-    ← sub_eq_add_neg, hrot]
-
-/-- Symmetrization in the second variable. -/
-private theorem integrable_and_integral_add_comp_neg_snd (hμ : μ[id] = 0) {G : E × E → ℝ}
-    (hG : Integrable G (μ.prod μ)) :
-    Integrable (fun z ↦ G z + G (z.1, -z.2)) (μ.prod μ) ∧
-      ∫ z, (G z + G (z.1, -z.2)) ∂μ.prod μ = 2 * ∫ z, G z ∂μ.prod μ := by
-  have h : MeasurePreserving (Prod.map id (MeasurableEquiv.neg E)) (μ.prod μ) (μ.prod μ) :=
-    (MeasurePreserving.id μ).prod ⟨measurable_neg, map_neg_eq_self μ hμ⟩
-  have hG' : Integrable (fun z : E × E ↦ G (z.1, -z.2)) (μ.prod μ) :=
-    h.integrable_comp_of_integrable hG
-  refine ⟨hG.add hG', ?_⟩
-  rw [integral_add hG hG', two_mul]
-  congr 1
-  exact h.integral_comp ((MeasurableEquiv.refl E).prodCongr (.neg E)).measurableEmbedding G
+  -- The rotations by `-h` and `θ + h` compose to the rotation by `θ`.
+  have hrot := congrArg Prod.fst
+    (DFunLike.congr_fun (ContinuousLinearMap.rotation_comp_rotation (θ + h) (-h)) z)
+  rw [add_neg_cancel_right] at hrot
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.rotation_apply, cos_neg, sin_neg,
+    neg_neg, neg_smul, ← sub_eq_add_neg] at hrot ⊢
+  rw [hrot]
 
 private theorem rotMoment_sub_rotMoment_le (hμ : μ[id] = 0) (hp : Continuous p) (m : ℕ)
     {θ h : ℝ} (hc : 0 ≤ cos θ) (hs : 0 ≤ sin θ) (h0 : 0 ≤ h) (h1 : h ≤ 1) :
     rotMoment μ p m θ - rotMoment μ p m (θ + h) ≤
       ((m + 1) * h / 2 * rotMoment μ p m θ +
         2 * (m + 1) * cos θ * sin θ * errMoment μ p m h) * h := by
-  have hI (t : ℝ) : Integrable (fun z : E × E ↦ p (cos t • z.1 - sin t • z.2) ^ (m + 1) *
-      p (cos θ • z.1 + sin θ • z.2) ^ 2) (μ.prod μ) := by
-    simpa only [neg_smul, ← sub_eq_add_neg] using integrable_pow_mul_sq (μ := μ) hp m
+  have : μ.IsNegInvariant := ⟨map_neg_eq_self μ hμ⟩
+  -- The integrand of `rotMoment` at `θ + t`, after moving `t` to the first factor.
+  let G (t : ℝ) (z : E × E) : ℝ :=
+    p (cos t • z.1 - sin t • z.2) ^ (m + 1) * p (cos θ • z.1 + sin θ • z.2) ^ 2
+  have hG (t : ℝ) : Integrable (G t) (μ.prod μ) := by
+    simpa only [G, neg_smul, ← sub_eq_add_neg] using integrable_pow_mul_sq (μ := μ) hp m
       (abs_cos_le_one t) ((abs_neg _).trans_le (abs_sin_le_one t)) (abs_cos_le_one θ)
       (abs_sin_le_one θ)
-  have hI0 := hI 0
-  simp only [cos_zero, sin_zero, one_smul, zero_smul, sub_zero] at hI0
-  obtain ⟨hP, hP'⟩ := integrable_and_integral_add_comp_neg_snd hμ hI0
-  obtain ⟨hQ, hQ'⟩ := integrable_and_integral_add_comp_neg_snd hμ (hI h)
+  have hS (t : ℝ) : Integrable (fun z ↦ G t z + G t (z.1, -z.2)) (μ.prod μ) :=
+    (hG t).add (hG t).comp_neg_snd
+  have hSint (t : ℝ) :
+      ∫ z, (G t z + G t (z.1, -z.2)) ∂μ.prod μ = 2 * rotMoment μ p m (θ + t) := by
+    rw [integral_add_comp_neg_snd (hG t), rotMoment_add hμ hp, smul_eq_mul]
   have hR : Integrable (fun z : E × E ↦ (p z.1 + h * p z.2) ^ m * p z.1 * p z.2 ^ 2)
       (μ.prod μ) :=
     integrable_prod_of_abs_le hp (by fun_prop) (m + 3)
       fun z ↦ abs_errMoment_integrand_le p m z h0 h1
-  have key := integral_mono (hP.sub hQ) ((hP.const_mul ((m + 1) * h ^ 2 / 2)).add
+  have key := integral_mono ((hS 0).sub (hS h)) (((hS 0).const_mul ((m + 1) * h ^ 2 / 2)).add
     (hR.const_mul (4 * (m + 1) * h * cos θ * sin θ))) fun z ↦ by
       have := seminorm_rotation_increment_le p m z.1 z.2 hc hs h0 h1
-      simp only [Pi.sub_apply, Pi.add_apply, smul_neg, sub_neg_eq_add, ← sub_eq_add_neg]
+      simp only [G, Pi.sub_apply, Pi.add_apply, cos_zero, sin_zero, one_smul, zero_smul, sub_zero,
+        add_zero, smul_neg, sub_neg_eq_add, ← sub_eq_add_neg]
       linarith
-  rw [integral_sub' hP hQ, integral_add' (hP.const_mul _) (hR.const_mul _), integral_const_mul,
-    integral_const_mul, hP', hQ', ← rotMoment_add hμ hp, ← rotMoment, ← errMoment] at key
+  -- Expand the two integrals, then substitute the moments.
+  simp only [integral_sub' (hS 0) (hS h), integral_add' ((hS 0).const_mul _) (hR.const_mul _),
+    integral_const_mul] at key
+  simp only [hSint, add_zero] at key
+  rw [← errMoment] at key
   linarith
 
 private theorem tendsto_errMoment (hp : Continuous p) (m : ℕ) :
@@ -382,12 +351,9 @@ theorem integral_seminorm_pow_two_mul_le (hμ : μ[id] = 0) (hp : Continuous p) 
 
 private theorem lintegral_enorm_seminorm_pow (hp : Continuous p) (n : ℕ) :
     ∫⁻ x, ‖p x‖ₑ ^ n ∂μ = ENNReal.ofReal (∫ x, p x ^ n ∂μ) := by
-  have hint : Integrable (fun x ↦ p x ^ n) μ := by
-    simpa only [Real.norm_of_nonneg (apply_nonneg p _)] using
-      (memLp_seminorm μ hp (ENNReal.natCast_ne_top n)).integrable_norm_pow'
-  rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ by positivity)]
-  refine lintegral_congr fun x ↦ ?_
-  rw [Real.eNorm_of_nonneg (apply_nonneg p x), ENNReal.ofReal_pow (apply_nonneg p x)]
+  simpa only [Real.norm_of_nonneg (apply_nonneg p _)] using
+    (memLp_seminorm μ hp (ENNReal.natCast_ne_top n)).integrable_norm_pow'
+      |>.lintegral_enorm_pow_eq_ofReal_integral
 
 /-- The sharp even moments of a Gaussian seminorm, in terms of `eLpNorm`. For a centred Gaussian
 measure on a separable real Banach space and a continuous seminorm `p`, the `2k`-th power of the
@@ -396,13 +362,14 @@ theorem eLpNorm_seminorm_two_mul_pow_le (hμ : μ[id] = 0) (hp : Continuous p) (
     eLpNorm p (2 * k : ℕ) μ ^ (2 * k) ≤ (2 * k - 1 : ℕ)‼ * eLpNorm p 2 μ ^ (2 * k) := by
   rcases eq_or_ne k 0 with rfl | hk
   · simp
-  have hm := hp.aestronglyMeasurable (μ := μ)
-  have h2 := TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2) two_ne_zero hm
-  rw [Nat.cast_ofNat] at h2
-  rw [← TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * k) (by positivity) hm, pow_mul, ← h2,
-    lintegral_enorm_seminorm_pow hp, lintegral_enorm_seminorm_pow hp,
-    ← ENNReal.ofReal_pow (integral_nonneg fun _ ↦ sq_nonneg _), ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_mul (by positivity)]
+  have hnorm {n : ℕ} (hn : n ≠ 0) : eLpNorm p n μ ^ n = ENNReal.ofReal (∫ x, p x ^ n ∂μ) := by
+    rw [← TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow hn hp.aestronglyMeasurable,
+      lintegral_enorm_seminorm_pow hp]
+  have h2k : eLpNorm p 2 μ ^ (2 * k) = ENNReal.ofReal ((∫ x, p x ^ 2 ∂μ) ^ k) := by
+    have h2 : eLpNorm p 2 μ ^ 2 = ENNReal.ofReal (∫ x, p x ^ 2 ∂μ) := by
+      simpa only [Nat.cast_ofNat] using hnorm two_ne_zero
+    rw [pow_mul, h2, ENNReal.ofReal_pow (integral_nonneg fun _ ↦ sq_nonneg _)]
+  rw [hnorm (by positivity), h2k, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal (integral_seminorm_pow_two_mul_le hμ hp k)
 
 private theorem lintegral_ofReal_exp_mul_seminorm_sq_le (hμ : μ[id] = 0) (hp : Continuous p)
