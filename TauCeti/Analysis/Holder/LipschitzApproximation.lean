@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Holder.Normed
 public import Mathlib.Analysis.RCLike.Lemmas
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
-import Mathlib.Analysis.Calculus.BumpFunction.SmoothApprox
+import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Holder.Inclusion
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -30,8 +30,10 @@ On a metric space with a finite Borel measure, the bounded `θ`-Hölder function
 for `θ ≤ 1` and `1 ≤ p < ∞` (`TauCeti.HolderSpace.denseRange_toLp`): a bounded continuous function
 is the pointwise limit of a bounded sequence of Lipschitz functions.
 
-On a bounded open subset of a finite-dimensional real normed space, a continuous function tending to
-`0` at the frontier is a uniform limit of bounded `θ`-Hölder functions for `0 < θ ≤ 1`
+On a bounded subset of a finite-dimensional real normed space `E`, a continuous function on `E` is a
+uniform limit of bounded `θ`-Hölder functions for `0 < θ ≤ 1`
+(`TauCeti.HolderSpace.exists_forall_norm_sub_le_of_continuous`). On a bounded open set, so is a
+continuous function tending to `0` at the frontier, because its extension by zero is continuous
 (`TauCeti.HolderSpace.exists_forall_norm_sub_le_of_tendsto_frontier`).
 
 ## Main results
@@ -39,6 +41,8 @@ On a bounded open subset of a finite-dimensional real normed space, a continuous
 * `TauCeti.HolderSpace.exists_norm_sub_le_and_norm_le`: Lipschitz approximation of Hölder
   functions.
 * `TauCeti.HolderSpace.denseRange_toLp`: density of Hölder functions in `Lᵖ`.
+* `TauCeti.HolderSpace.exists_forall_norm_sub_le_of_continuous`: uniform approximation by Hölder
+  functions of a continuous function, on a bounded set.
 * `TauCeti.HolderSpace.exists_forall_norm_sub_le_of_tendsto_frontier`: uniform approximation by
   Hölder functions of a continuous function tending to `0` at the frontier of a bounded open set.
 -/
@@ -191,26 +195,33 @@ theorem denseRange_toLp [MeasurableSpace X] [BorelSpace X] {μ : Measure X} [IsF
   rw [Pi.sub_apply, Pi.sub_apply, hx, hx']
   simp
 
-/-- **Uniform approximation by Hölder functions.** On a bounded open subset `s` of a
-finite-dimensional real normed space, a continuous function that tends to `0` at the frontier of `s`
-is a uniform limit of bounded `θ`-Hölder functions, for `0 < θ ≤ 1`: its extension by zero is
-uniformly continuous, so it is a uniform limit of smooth functions. -/
-theorem exists_forall_norm_sub_le_of_tendsto_frontier {E F : Type*} [NormedAddCommGroup E]
+/-- **Uniform approximation by Hölder functions.** On a bounded subset `s` of a finite-dimensional
+real normed space `E`, a continuous function on `E` is a uniform limit of bounded `θ`-Hölder
+functions, for `0 < θ ≤ 1`: it is a uniform limit of `C¹` functions on `E`, which are Lipschitz on
+the compact set `closure s`. -/
+theorem exists_forall_norm_sub_le_of_continuous {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] {s : Set E} (hso : IsOpen s) (hsb : Bornology.IsBounded s) (hθ₀ : 0 < θ)
-    (hθ : θ ≤ 1) {f : E → F} (hf : ContinuousOn f s)
-    (hf0 : ∀ x ∈ frontier s, Tendsto f (𝓝[s] x) (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    {s : Set E} (hsb : Bornology.IsBounded s) (hθ₀ : 0 < θ) (hθ : θ ≤ 1) {f : E → F}
+    (hf : Continuous f) {ε : ℝ} (hε : 0 < ε) :
     ∃ g : HolderSpace θ s F, ∀ x : s, ‖g x - f x‖ ≤ ε := by
   have := FiniteDimensional.proper_real E
-  have hds : HasCompactSupport (s.indicator f) :=
-    .of_support_subset_isCompact hsb.isCompact_closure
-      (Set.support_indicator_subset.trans subset_closure)
-  obtain ⟨g, hg, hgd⟩ := (hds.uniformContinuous_of_continuous
-    (hf.continuous_indicator_of_tendsto_frontier hso hf0)).exists_contDiff_dist_le hε
-  obtain ⟨K, hK⟩ := (hg.of_le (by simp)).locallyLipschitz.locallyLipschitzOn (s := Set.univ)
+  obtain ⟨g, hg, hgd, -⟩ := hf.exists_contDiff_approx 1 continuous_const fun _ ↦ hε
+  obtain ⟨K, hK⟩ := hg.locallyLipschitz.locallyLipschitzOn (s := Set.univ)
     |>.exists_holderOnWith_of_isCompact hθ hsb.isCompact_closure (Set.subset_univ _)
   refine ⟨ofHolderOnWith hθ₀ hsb (hK.mono subset_closure), fun x ↦ ?_⟩
   rw [ofHolderOnWith_apply, ← dist_eq_norm]
-  simpa only [Set.indicator_of_mem x.property] using (hgd x).le
+  exact (hgd x).le
+
+/-- On a bounded open subset `s` of a finite-dimensional real normed space, a function continuous on
+`s` that tends to `0` at the frontier of `s` is a uniform limit of bounded `θ`-Hölder functions, for
+`0 < θ ≤ 1`: its extension by zero is continuous, so
+`TauCeti.HolderSpace.exists_forall_norm_sub_le_of_continuous` applies. -/
+theorem exists_forall_norm_sub_le_of_tendsto_frontier {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {s : Set E} (hso : IsOpen s) (hsb : Bornology.IsBounded s) (hθ₀ : 0 < θ) (hθ : θ ≤ 1)
+    {f : E → F} (hf : ContinuousOn f s) (hf0 : ∀ x ∈ frontier s, Tendsto f (𝓝[s] x) (𝓝 0))
+    {ε : ℝ} (hε : 0 < ε) : ∃ g : HolderSpace θ s F, ∀ x : s, ‖g x - f x‖ ≤ ε := by
+  simpa using exists_forall_norm_sub_le_of_continuous hsb hθ₀ hθ
+    (hf.continuous_indicator_of_tendsto_frontier hso hf0) hε
 
 end TauCeti.HolderSpace

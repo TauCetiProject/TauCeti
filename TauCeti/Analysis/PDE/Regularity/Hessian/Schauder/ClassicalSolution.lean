@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Holder.C2HolderBoundary.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Operator
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Holder.Algebra
 import TauCeti.Analysis.Holder.C2HolderBoundary.Extension
 import TauCeti.Analysis.Holder.Coefficient
 import TauCeti.Analysis.Holder.Jet.Bounds
@@ -18,9 +19,10 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Solvability
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
+import TauCeti.Analysis.Sobolev.Morrey.Exponent
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Topology.MetricSpace.Holder
-import TauCeti.Topology.UrysohnsLemma
+import TauCeti.Topology.TietzeExtension
 
 /-!
 # Regularity up to the boundary of classical solutions of the Dirichlet problem
@@ -146,15 +148,6 @@ private theorem ae_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq {q : ℝ�
     simp
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [real_inner_comm, inner_gradient_left]
-
-/-- For `0 < α < 1` the exponent `q = N / (1 - α)` is larger than `N`, and its Morrey exponent
-`1 - N / q` is `α`. -/
-private theorem exists_lt_and_one_sub_div_eq (hα₀ : 0 < α) (hα₁ : α < 1) {N : ℝ≥0} (hN : 0 < N) :
-    ∃ q : ℝ≥0, N < q ∧ 1 - N / q = α := by
-  have hα : 0 < 1 - α := tsub_pos_of_lt hα₁
-  refine ⟨N / (1 - α), (lt_div_iff₀ hα).2
-    (mul_lt_of_lt_one_right hN (tsub_lt_self one_pos hα₀)), ?_⟩
-  rw [div_div_cancel₀ hN.ne', tsub_tsub_cancel_of_le hα₁.le]
 
 /-- **Hölder bound by the `L^q` norm of the data.** On a bounded domain with `C^{2,α}` boundary,
 let `q > n + 1` have Morrey exponent `1 - (n + 1) / q = α`. An element `u` of `C^{2,α}(Ω)` vanishing
@@ -344,12 +337,10 @@ private theorem exists_forall_exists_holderWith_and_abs_sub_le
   obtain ⟨g, hg⟩ := happrox hε
   obtain ⟨w, ⟨hw, hLw⟩, -⟩ :=
     existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq hΩ hb hα₁ hα₀
-      hbdry (b := b) (c := 0) hlam ha (fun _ ↦ le_rfl)
-      (f - (ContinuousLinearMap.mul ℝ ℝ).compHolder₂ c g) 0
+      hbdry (b := b) (c := 0) hlam ha (fun _ ↦ le_rfl) (f - c * g) 0
   rw [sub_zero] at hw
   have hLw' (x : Ω) : nonDivergenceOperatorL hΩ hb hα₁.le a b 0 w x = f x - c x * g x := by
-    rw [hLw, HolderSpace.sub_apply, ContinuousLinearMap.compHolder₂_apply,
-      ContinuousLinearMap.mul_apply']
+    rw [hLw, HolderSpace.sub_apply, HolderSpace.mul_apply]
   have hvw := hD hv hv0 w hw (‖c‖ * ε) fun x ↦ by
     have h : c x * (g x - v x) = ∑ i, ∑ j, a i j x * fderiv ℝ (fderiv ℝ v) x
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
@@ -438,14 +429,13 @@ theorem exists_apply_eq_of_sum_mul_fderiv_fderiv_add_sum_mul_fderiv_add_mul_eq (
   obtain ⟨w, ⟨hw, hLw⟩, -⟩ :=
     existsUnique_sub_mem_vanishingOnFrontierSubmodule_and_nonDivergenceOperatorL_eq hΩ hb hα₁ hα₀
       hbdry (b := b) (c := 0) hlam ha (fun _ ↦ le_rfl)
-      (f - nonDivergenceOperatorL hΩ hb hα₁.le a b c φ -
-        (ContinuousLinearMap.mul ℝ ℝ).compHolder₂ c V) 0
+      (f - nonDivergenceOperatorL hΩ hb hα₁.le a b c φ - c * V) 0
   rw [sub_zero] at hw
   -- The maximum principle identifies `v` with `w`.
   obtain ⟨D, hD⟩ := exists_forall_abs_sub_le hΩ hb hα₁.le (b := b) hlam ha
   have hvw := hD hv huφ w hw 0 fun x ↦ by
-    rw [hLw, HolderSpace.sub_apply, ← hLv, ContinuousLinearMap.compHolder₂_apply, hV,
-      ContinuousLinearMap.mul_apply', add_sub_cancel_right, sub_self, abs_zero]
+    rw [hLw, HolderSpace.sub_apply, ← hLv, HolderSpace.mul_apply, hV, add_sub_cancel_right,
+      sub_self, abs_zero]
   refine ⟨w + φ, fun x ↦ ?_⟩
   have h := hvw x
   rw [mul_zero, abs_nonpos_iff, sub_eq_zero] at h
