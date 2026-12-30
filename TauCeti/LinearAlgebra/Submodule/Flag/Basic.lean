@@ -35,6 +35,7 @@ Every complete flag is the flag `b.toFlag` of a basis `b`, and `b` is *adapted* 
 
 * `Flag.exists_basis_toFlag_eq`: every complete flag is the flag of a basis.
 * `Flag.existsUnique_mem_finrank_eq`: a complete flag has exactly one member of each dimension.
+* `Module.Basis.toFlag_eq_toFlag_iff`: `b.toFlag = e.toFlag` exactly when `b.flag = e.flag`.
 * `Module.Basis.toFlag_eq_iff`: the bases adapted to a complete flag.
 
 ## References
@@ -131,6 +132,13 @@ theorem flagEquiv_toFlag (hn : finrank K V = n) (b : Basis (Fin n) K V) :
   exact SetLike.ext fun _ ↦ by rw [Basis.mem_toFlag, mem_flagEquiv_symm]
 
 end Submodule
+
+/-- Two bases have the same complete flag exactly when the spans of their initial segments
+agree. -/
+theorem Module.Basis.toFlag_eq_toFlag_iff {b e : Basis (Fin n) K V} :
+    b.toFlag = e.toFlag ↔ b.flag = e.flag := by
+  rw [← SetLike.coe_set_eq, toFlag_carrier, toFlag_carrier,
+    b.flag_strictMono.range_inj_of_wellFoundedLT e.flag_strictMono]
 
 /-- **Adapted bases.** Let `Φ` be the complete flag `V₀ < V₁ < ⋯ < Vₙ` of `V`. A basis `b` has the
 flag `Φ` exactly when `bᵢ ∈ Vᵢ₊₁ \ Vᵢ` for every `i < n`. -/
