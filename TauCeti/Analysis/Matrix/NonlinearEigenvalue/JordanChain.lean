@@ -171,6 +171,31 @@ theorem isJordanChain_coeff_taylorSeries_iff
     constantCoeff_taylorSeries, ← taylorSeries_mulVec (hF _) hx,
     (AnalyticAt.matrix_mulVec_apply hF hx _).X_pow_dvd_taylorSeries_iff]
 
+/-- The conjugated Taylor coefficients of an analytic row `x` form a left chain of length
+`k` exactly when `k` is positive, `x a` is nonzero and `x F` vanishes to order at least `k`. -/
+theorem isLeftJordanChain_coeff_taylorSeries_iff [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜}
+    (hG : ∀ r c, AnalyticAt 𝕜 (fun z ↦ G z r c) a) {x : 𝕜 → n → 𝕜}
+    (hx : ∀ r, AnalyticAt 𝕜 (fun z ↦ x z r) a) :
+    IsLeftJordanChain G a k (fun i r ↦ star (coeff i (taylorSeries (fun z ↦ x z r) a))) ↔
+      0 < k ∧ x a ≠ 0 ∧ ∀ c, k ≤ analyticOrderAt (fun z ↦ (x z ᵥ* G z) c) a := by
+  simpa only [isLeftJordanChain_iff, Pi.star_def, star_star, mulVec_transpose] using
+    (isJordanChain_coeff_taylorSeries_iff (F := fun z ↦ (G z)ᵀ) (k := k) (fun r c ↦ hG c r) hx)
+
+/-- If a column `V · c` of a matrix function is `∑ i < k, (z - a) ^ i • u i` for a Jordan
+chain `u` of length `k`, then the entries of column `c` of `F V` vanish to order at least `k`. -/
+theorem IsJordanChain.le_analyticOrderAt_mul_apply {u : ℕ → n → 𝕜}
+    (h : IsJordanChain F a k u) (hF : ∀ r c, AnalyticAt 𝕜 (fun z ↦ F z r c) a)
+    {ι : Type*} {V : 𝕜 → Matrix n ι 𝕜} {c : ι}
+    (hV : ∀ z r, V z r c = ∑ i ∈ Finset.range k, (z - a) ^ i * u i r) (r : m) :
+    k ≤ analyticOrderAt (fun z ↦ (F z * V z) r c) a := by
+  have hp (r) : AnalyticAt 𝕜 (fun z ↦ V z r c) a := by
+    simp only [hV]
+    fun_prop
+  have hch := (isJordanChain_congr (w := fun i r ↦ coeff i (taylorSeries (fun z ↦ V z r c) a))
+    fun i hi ↦ funext fun r ↦ by simp only [hV, coeff_taylorSeries_sum_range a _ hi]).mp h
+  simpa only [Matrix.mul_apply, mulVec, dotProduct] using
+    ((isJordanChain_coeff_taylorSeries_iff hF hp).mp hch).2.2 r
+
 variable [DecidableEq n] {A : 𝕜 → Matrix n n 𝕜}
 
 /-- A Jordan chain cannot be longer than the order of vanishing of the determinant. -/

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.Matrix.NonlinearEigenvalue.JordanChain
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.LinearAlgebra.Basis.SumExtend
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Keldysh's theorem at one eigenvalue
@@ -24,8 +25,8 @@ be assumed, because the existence of a complete system already excludes a determ
 identically near `a`.
 
 The result holds over every nontrivially normed field with an additive involution `star`, the
-conjugation when the field is `ℝ` or `ℂ`. Complete systems exist by
-`TauCeti.exists_isCompleteJordanSystem`.
+conjugation when the field is `ℝ` or `ℂ`. When the determinant has finite order at `a`, complete
+systems exist by `TauCeti.exists_isCompleteJordanSystem`.
 
 ## Main results
 
@@ -47,45 +48,6 @@ namespace TauCeti
 open Filter Function Matrix Module PowerSeries Topology
 
 variable {𝕜 n : Type*} [NontriviallyNormedField 𝕜]
-
-/-- The first `l` Taylor coefficients at `a` of `∑ i < l, (z - a) ^ i * x i` are the `x i`. -/
-private theorem coeff_taylorSeries_sum_range (a : 𝕜) (x : ℕ → 𝕜) {l s : ℕ} (hs : s < l) :
-    coeff s (taylorSeries (fun z ↦ ∑ i ∈ Finset.range l, (z - a) ^ i * x i) a) = x s := by
-  have ha : AnalyticAt 𝕜 (fun z ↦ z - a) a := by fun_prop
-  have h := ha.taylorSeries_eval (∑ i ∈ Finset.range l, Polynomial.monomial i (x i))
-  simp only [taylorSeries_sub_const, Polynomial.eval_finsetSum, Polynomial.eval_monomial, map_sum,
-    Polynomial.aeval_monomial, algebraMap_eq] at h
-  simp [mul_comm _ (x _), h, coeff_X_pow, hs]
-
-/-- The polar part at `a` of the product of `(z - a)⁻ˡ ∑ i < l, (z - a) ^ i * x i` with an analytic
-function `g`, in terms of the `x i` and the Taylor coefficients of `g`. -/
-private theorem exists_analyticAt_inv_pow_mul_eq (x : ℕ → 𝕜) (l : ℕ) {g : 𝕜 → 𝕜} {a : 𝕜}
-    (hg : AnalyticAt 𝕜 g a) :
-    ∃ ρ : 𝕜 → 𝕜, AnalyticAt 𝕜 ρ a ∧ ∀ z ≠ a,
-      (∑ i ∈ Finset.range l, (z - a) ^ i * x i) * ((z - a) ^ l)⁻¹ * g z =
-        ∑ k ∈ Finset.Icc 1 l, ((z - a) ^ k)⁻¹ *
-          ∑ i ∈ Finset.range (l - k + 1), x i * coeff (l - k - i) (taylorSeries g a) + ρ z := by
-  let p : 𝕜 → 𝕜 := fun z ↦ ∑ i ∈ Finset.range l, (z - a) ^ i * x i
-  have hp : AnalyticAt 𝕜 p a := by fun_prop
-  have hcoeff {s : ℕ} (hs : s < l) : coeff s (taylorSeries (p * g) a) =
-      ∑ i ∈ Finset.range (s + 1), x i * coeff (s - i) (taylorSeries g a) := by
-    rw [taylorSeries_mul hp hg, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      fun i j ↦ coeff i (taylorSeries p a) * coeff j (taylorSeries g a)]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [coeff_taylorSeries_sum_range a x (by grind)]
-  refine ⟨_, (hp.mul hg).iterate_dslope a l, fun z hz ↦ ?_⟩
-  have hz' : z - a ≠ 0 := sub_ne_zero.mpr hz
-  have htaylor := sum_add_pow_sub_smul_iterate_dslope (p * g) a z l
-  simp only [← coeff_taylorSeries, smul_eq_mul, Pi.mul_apply] at htaylor
-  rw [mul_right_comm, ← htaylor, add_mul, mul_right_comm, mul_inv_cancel₀ (pow_ne_zero l hz'),
-    one_mul, Finset.sum_mul]
-  congr 1
-  -- The Taylor coefficient of order `l - k` contributes to `(z - a)⁻ᵏ`.
-  refine Finset.sum_nbij' (l - ·) (l - ·) (by grind) (by grind) (by grind) (by grind)
-    fun s hs ↦ ?_
-  have hs : s < l := Finset.mem_range.mp hs
-  rw [Nat.sub_sub_self hs.le, ← hcoeff hs, mul_right_comm, ← div_eq_mul_inv,
-    pow_sub₀ _ hz' hs.le, mul_inv, inv_inv, div_eq_inv_mul]
 
 variable [Fintype n]
 
@@ -116,22 +78,6 @@ private structure JordanFactorization (F : 𝕜 → Matrix n n 𝕜) (a : 𝕜) 
   analyticAt_V : ∀ r c, AnalyticAt 𝕜 (fun z ↦ V z r c) a
   analyticAt_Φ : ∀ r c, AnalyticAt 𝕜 (fun z ↦ Φ z r c) a
   mul_eq : ∀ᶠ z in 𝓝 a, F z * V z = Φ z * diagonal fun c ↦ (z - a) ^ exponent c
-
-omit [DecidableEq n] in
-/-- If a column `V · c` of an analytic matrix function is `∑ i < k, (z - a) ^ i • u i` for a Jordan
-chain `u` of length `k`, then the entries of the column `c` of `F V` vanish to order `k`. -/
-private theorem IsJordanChain.le_analyticOrderAt_mul_apply {k : ℕ} {u : ℕ → n → 𝕜}
-    (h : IsJordanChain F a k u) (hF : ∀ r c, AnalyticAt 𝕜 (fun z ↦ F z r c) a)
-    {V : 𝕜 → Matrix n n 𝕜} {c : n}
-    (hV : ∀ z r, V z r c = ∑ i ∈ Finset.range k, (z - a) ^ i * u i r) (r : n) :
-    k ≤ analyticOrderAt (fun z ↦ (F z * V z) r c) a := by
-  have hp (r) : AnalyticAt 𝕜 (fun z ↦ V z r c) a := by
-    simp only [hV]
-    fun_prop
-  have hch := (isJordanChain_congr (w := fun i r ↦ coeff i (taylorSeries (fun z ↦ V z r c) a))
-    fun i hi ↦ funext fun r ↦ by simp only [hV, coeff_taylorSeries_sum_range a _ hi]).mp h
-  simpa only [Matrix.mul_apply, mulVec, dotProduct] using
-    ((isJordanChain_coeff_taylorSeries_iff hF hp).mp hch).2.2 r
 
 /-- A complete system of Jordan chains of an analytic function gives a factorization. -/
 private theorem IsCompleteJordanSystem.nonempty_jordanFactorization
@@ -211,10 +157,7 @@ private theorem length_pos (J : JordanFactorization F a l v) (j : Fin d) : 0 < l
 private theorem coord_mulVec (J : JordanFactorization F a l v) (y : n → 𝕜) (c : n) :
     J.b.coord c (J.V a *ᵥ y) = y c := by
   have : J.V a *ᵥ y = ∑ i, y i • J.b i := by
-    ext r
-    simp only [mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, ← J.col_V, col_apply,
-      smul_eq_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+    simp only [mulVec_eq_sum, op_smul_eq_smul, ← Matrix.col_def, J.col_V]
   rw [this, J.b.coord_apply, J.b.repr_sum_self]
 
 /-- The coordinate of index `c` vanishes on the span of heads with other indices. -/
@@ -238,8 +181,9 @@ private theorem exists_apply_σ_ne_zero (J : JordanFactorization F a l v)
       rw [mulVec_diagonal, hall, mul_zero]
     · rw [mulVec_diagonal, J.exponent_eq_zero c hc, pow_zero, one_mul]
   have hker : J.V a *ᵥ γ ∈ Submodule.span 𝕜 (Set.range fun j ↦ v j 0) := by
-    rw [h.span_eq, LinearMap.mem_ker, mulVecLin_apply, mulVec_mulVec, J.mul_eq.self_of_nhds,
-      ← mulVec_mulVec, hD, hγ]
+    rw [h.span_eq, LinearMap.mem_ker, mulVecLin_apply]
+    rw [mulVec_mulVec, J.mul_eq.self_of_nhds, ← mulVec_mulVec, hD]
+    exact hγ
   refine hγ0 (funext fun c ↦ ?_)
   by_cases hc : c ∈ Set.range J.σ
   · obtain ⟨j, rfl⟩ := hc
@@ -278,8 +222,8 @@ private theorem det_Φ_ne_zero (J : JordanFactorization F a l v)
         · simp [y, mulVec_diagonal, hc]
         · rw [mulVec_diagonal, ← mul_assoc, ← pow_add, Nat.add_sub_cancel' (hle c hc),
             Pi.smul_apply, smul_eq_mul]
-      rw [mulVec_mulVec, hz, ← mulVec_mulVec, hDy, mulVec_smul, Pi.smul_apply, smul_eq_mul,
-        Pi.mul_apply, Pi.pow_apply]
+      rw [mulVec_mulVec, hz, ← mulVec_mulVec, hDy]
+      simp only [mulVec_smul, Pi.smul_apply, smul_eq_mul, Pi.mul_apply, Pi.pow_apply]
     rw [analyticOrderAt_congr heq, analyticOrderAt_mul (by fun_prop) (hΦγ r),
       analyticOrderAt_centeredMonomial, Nat.cast_succ]
     gcongr
@@ -298,12 +242,12 @@ private theorem isLeftJordanChain [StarAddMonoid 𝕜] (J : JordanFactorization 
     IsLeftJordanChain F a (l j)
       fun i c ↦ star (coeff i (taylorSeries (fun z ↦ (J.Φ z)⁻¹ (J.σ j) c) a)) := by
   have hΦ := AnalyticAt.matrix_inv_apply J.analyticAt_Φ hdet
-  simp only [isLeftJordanChain_iff, Pi.star_def, star_star]
-  refine (isJordanChain_coeff_taylorSeries_iff (fun r c ↦ J.analyticAt c r) (hΦ (J.σ j))).mpr
+  refine (isLeftJordanChain_coeff_taylorSeries_iff J.analyticAt (hΦ (J.σ j))).mpr
     ⟨J.length_pos j, fun h0 ↦ hdet ?_, fun r ↦ ?_⟩
   · have hinv : (J.Φ a)⁻¹.det = 0 := det_eq_zero_of_row_eq_zero (J.σ j) (congrFun h0)
     simpa [det_nonsing_inv] using hinv
-  · refine (natCast_le_analyticOrderAt <| AnalyticAt.matrix_mulVec_apply
+  · simp only [← mulVec_transpose]
+    refine (natCast_le_analyticOrderAt <| AnalyticAt.matrix_mulVec_apply
       (M := fun z ↦ (F z)ᵀ) (fun r c ↦ J.analyticAt c r) (hΦ (J.σ j)) r).mpr
       ⟨_, AnalyticAt.matrix_inv_apply J.analyticAt_V J.det_V_ne_zero (J.σ j) r, ?_⟩
     filter_upwards [J.eventually_eq,
@@ -325,10 +269,10 @@ private theorem eventually_inv_apply_eq (J : JordanFactorization F a l v) :
       J.det_V_ne_zero).filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hz hzV hza r c
   have hD : (diagonal fun c ↦ (z - a) ^ J.exponent c)⁻¹ =
       diagonal fun c ↦ ((z - a) ^ J.exponent c)⁻¹ :=
-    inv_eq_right_inv (by simp [mul_inv_cancel₀ (pow_ne_zero _ (sub_ne_zero.mpr hza))])
-  rw [hz, Matrix.mul_inv_rev, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hzV.isUnit, hD,
-    ← Matrix.mul_assoc, Matrix.mul_apply,
-    ← Finset.sum_add_sum_compl (Finset.univ.map J.σ), Finset.sum_map]
+    inv_diagonal_of_ne_zero (fun c ↦ pow_ne_zero _ (sub_ne_zero.mpr hza))
+  rw [hz, Matrix.mul_inv_rev, Matrix.mul_inv_rev]
+  rw [nonsing_inv_nonsing_inv _ hzV.isUnit, hD, ← Matrix.mul_assoc]
+  rw [Matrix.mul_apply, ← Finset.sum_add_sum_compl (Finset.univ.map J.σ), Finset.sum_map]
   congr 1
   · simp only [mul_diagonal, J.exponent_σ, J.V_σ]
   · refine Finset.sum_congr rfl fun i hi ↦ ?_
