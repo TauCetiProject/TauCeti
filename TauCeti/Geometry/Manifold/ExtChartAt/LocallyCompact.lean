@@ -24,15 +24,19 @@ extended chart targets, the model space is locally compact
 Conversely, a locally compact Lindelöf manifold is covered by countably many compact subsets of
 chart sources (`ModelWithCorners.exists_countable_cover_isCompact_subset_extChartAt_source`).
 
-No smoothness, Hausdorffness, or boundarylessness assumption is needed.
+The two local compactness criteria and the countable cover require no smoothness, Hausdorffness, or
+boundarylessness. Over a complete nontrivially normed field, a compact subset of nonempty interior
+in an R₁ charted space also forces the model vector space to be finite-dimensional
+(`ModelWithCorners.finiteDimensional_of_isCompact_of_mem_interior`).
 
 ## Main results
 
 * `ModelWithCorners.locallyCompactSpace_of_nonempty_interior_extChartAt_target`: a compact subset
   with nonempty relative interior in an extended chart target forces local compactness of the model
   space.
-* `ModelWithCorners.finiteDimensional_of_isCompact_of_mem_interior`: by Riesz's theorem, a charted
-  space with a compact subset of nonempty interior is modelled on a finite-dimensional space.
+* `ModelWithCorners.finiteDimensional_of_isCompact_of_mem_interior`: over a complete nontrivially
+  normed field, a compact subset of nonempty interior in an R₁ charted space forces the model
+  vector space to be finite-dimensional.
 * `ModelWithCorners.locallyCompactSpace_of_extChartAt_interior_cover`: a covering family of compact
   pieces with covering relative interiors in inherited extended chart targets on a nonempty manifold
   forces local compactness of the model space.
@@ -51,9 +55,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H]
 
-/-- **A charted space with a compact subset of nonempty interior is modelled on a finite-dimensional
-space.** This is Riesz's theorem (`FiniteDimensional.of_locallyCompact_manifold`) on the interior
-of the compact set, which is a nonempty locally compact open subset. -/
+/-- Over a complete nontrivially normed field, an R₁ charted space with a compact subset of
+nonempty interior is modelled on a finite-dimensional space. -/
 theorem finiteDimensional_of_isCompact_of_mem_interior [CompleteSpace 𝕜]
     (I : ModelWithCorners 𝕜 E H) {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [R1Space M]
     {K : Set M} (hK : IsCompact K) {z : M} (hz : z ∈ interior K) : FiniteDimensional 𝕜 E := by

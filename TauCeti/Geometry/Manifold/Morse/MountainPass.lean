@@ -20,17 +20,18 @@ import TauCeti.Topology.Order.Sublevel
 /-!
 # The mountain pass lemma
 
-Let `g` be a smooth real function on a boundaryless manifold `M`, and let `x` and `y` be two points
-in the same connected component of the open sublevel `{g < b}`, separated by a barrier: `g x` and
-`g y` are less than `μ`, and every connected set from `x` to `y` contains a point where `μ ≤ g`. If,
-for some `a < μ`, the bands `g⁻¹[a, d]` with `d < b` are compact, then `g` has a critical point `z`
-with `μ ≤ g z < b` which is not a local minimum (`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin`).
+Let `g` be a smooth real function on a Hausdorff boundaryless manifold `M`, and let `x` and `y` lie
+in the same connected component of the open sublevel `{g < b}`. Suppose `g x` and `g y` are less
+than `μ`, and every connected set from `x` to `y` contains a point where `μ ≤ g`. If, for some
+`a < μ`, the bands `g⁻¹[a, d]` with `d < b` are compact, then `g` has a critical point `z` with
+`μ ≤ g z < b` which is not a local minimum (`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin`).
 
 A strict local minimum `x` is separated by such a barrier from every point `y ≠ x` with
 `g y ≤ g x`: a compact neighbourhood `N` of `x` on which `g > g x` away from `x` does not contain
 `y`, so every connected set from `x` to `y` meets its rim `N \ interior N`, on which `g` is bounded
-below by some `μ > g x`. So, if the bands `g⁻¹[c, d]` with `g x < c` and `d < b` are compact, there
-is a critical point `z` with `g x < g z < b` which is not a local minimum
+below by some `μ > g x`. If such a `y` lies in the connected component of `x` in `{g < b}` and the
+bands `g⁻¹[c, d]` with `g x < c` and `d < b` are compact, there is a critical point `z` with
+`g x < g z < b` which is not a local minimum
 (`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin_of_strictLocalMin`).
 
 The proof uses the mountain pass level
@@ -146,11 +147,11 @@ private theorem exists_pos_forall_isPreconnected_exists_lt (hg : ContMDiff I �
     (Set.disjoint_left.2 fun w (hw : g w < c) hw' ↦ (not_le.2 hw) (hUc hw')) hsub
     ⟨x, hxABC, hxc⟩ hz
 
-/-- **The mountain pass lemma.** Let `g` be smooth on a boundaryless manifold, and let `x` and `y`
-lie in the same connected component of `{g < b}` and be separated by a barrier: `g x < μ`, `g y < μ`
-and every connected set containing `x` and `y` contains a point where `μ ≤ g`. Suppose that, for
-some `a < μ`, the bands `g⁻¹[a, d]` with `d < b` are compact. Then `g` has a critical point `z` with
-`μ ≤ g z < b` that is not a local minimum. -/
+/-- **The mountain pass lemma.** Let `g` be smooth on a Hausdorff boundaryless manifold, and let `x`
+and `y` lie in the same connected component of `{g < b}`. Suppose `g x < μ`, `g y < μ`, and every
+connected set containing `x` and `y` contains a point where `μ ≤ g`. If for some `a < μ` the bands
+`g⁻¹[a, d]` with `d < b` are compact, then `g` has a critical point `z` with `μ ≤ g z < b` that is
+not a local minimum. -/
 theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g) {a b μ : ℝ} (ha : a < μ)
     (hcpt : ∀ d < b, IsCompact (g ⁻¹' Icc a d)) {x y : M}
     (hxμ : g x < μ) (hyμ : g y < μ)
@@ -265,10 +266,11 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin_of_strictLocalMin_of_contMDiffOn {
     (hyx.trans_lt hxμ) hμ hy
   exact ⟨z, hxμ.trans_le hμz, hz⟩
 
-/-- **The mountain pass lemma at a strict local minimum.** Let `g` be smooth on a boundaryless
-manifold with a strict local minimum `x`, and let `y ≠ x` lie in the connected component of `x` in
-`{g < b}`, with `g y ≤ g x`. Suppose the bands `g⁻¹[c, d]` are compact whenever `g x < c` and
-`d < b`. Then `g` has a critical point `z` with `g x < g z < b` that is not a local minimum. -/
+/-- **The mountain pass lemma at a strict local minimum.** Let `g` be smooth on a Hausdorff
+boundaryless manifold with a strict local minimum `x`, and let `y ≠ x` lie in the connected
+component of `x` in `{g < b}`, with `g y ≤ g x`. Suppose the bands `g⁻¹[c, d]` are compact whenever
+`g x < c` and `d < b`. Then `g` has a critical point `z` with `g x < g z < b` that is not a local
+minimum. -/
 theorem exists_mfderiv_eq_zero_not_isLocalMin_of_strictLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g) {b : ℝ}
     {x y : M} (hcpt : ∀ c d, g x < c → d < b → IsCompact (g ⁻¹' Icc c d))
     (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y ≤ g x) (hyx' : y ≠ x)
