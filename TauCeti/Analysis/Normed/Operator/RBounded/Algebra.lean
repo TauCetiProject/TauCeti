@@ -179,20 +179,9 @@ theorem familyBound_image_smulRight [OpensMeasurableSpace 𝕜] [SecondCountable
         ‖y‖ₑ * (lawNorm ν p (fun i ↦ f i (x i)) / lawNorm ν q x) := by
     simp only [ContinuousLinearMap.smulRight_apply, lawNorm_smul_const]
     rw [mul_comm, mul_div_assoc]
-  refine le_antisymm ?_ ?_
-  · rw [familyBound_def]
-    refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-    choose f hf hfT using hT
-    obtain rfl : (fun i ↦ (f i).smulRight y) = T := funext hfT
-    rw [hratio]
-    gcongr
-    exact div_le_familyBound hf x
-  · rw [familyBound_def (S := S)]
-    simp only [ENNReal.mul_iSup]
-    refine iSup_le fun k ↦ iSup_le fun f ↦ iSup_le fun hf ↦ iSup_le fun x ↦ ?_
-    rw [← hratio]
-    exact div_le_familyBound (T := fun i ↦ (f i).smulRight y)
-      (fun i ↦ Set.mem_image_of_mem _ (hf i)) x
+  -- A tuple in the image family is the image of a tuple in `S`.
+  simp only [familyBound_def, ENNReal.mul_iSup, ← Set.mem_univ_pi, ← Set.piMap_image_univ_pi,
+    iSup_image, Pi.map_apply, hratio]
 
 end NontriviallyNormedField
 
@@ -394,13 +383,7 @@ theorem familyBound_image_postcomp (J : Y →ₗᵢ[𝕜] Z) (S : Set (X →L[�
     -- `J` commutes with the random sum. Since `J` is an embedding, `J.eLpNorm_comp` needs no
     -- measurability, whereas `J.lawNorm_comp` assumes that `𝕜` is second countable.
     simp only [lawNorm_def, postcomp_apply, ← J.map_smul, ← _root_.map_sum J, J.eLpNorm_comp]
-  apply le_antisymm <;> rw [familyBound_def] <;>
-    refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  · choose A hA hAT using hT
-    obtain rfl : (fun i ↦ J.postcomp (A i)) = T := funext hAT
-    rw [hJ]
-    exact div_le_familyBound hA x
-  · rw [← hJ]
-    exact div_le_familyBound (fun i ↦ Set.mem_image_of_mem _ (hT i)) x
+  simp only [familyBound_def, ← Set.mem_univ_pi, ← Set.piMap_image_univ_pi, iSup_image,
+    Pi.map_apply, hJ]
 
 end LinearIsometry
