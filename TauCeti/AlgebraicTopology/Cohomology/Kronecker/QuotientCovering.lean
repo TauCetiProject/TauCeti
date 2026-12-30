@@ -71,14 +71,16 @@ private theorem comparison_dual :
   have hu := ((groupCohomology.functor k G n).mapIso u).hom_inv_id
   exact (congrArg (_ ≫ ·) hu).trans (Category.comp_id _)
 
+-- Specify the linear map codomain so simp indexes the pairing at N after carrier reduction.
 /-- For a quotient covering with contractible total space, the comparisons with group
 (co)homology identify evaluation of group cohomology with the singular Kronecker pairing. -/
 @[simp]
 theorem cohomologyEvaluation_singularCohomologyIsoGroupCohomology
     (α : B.singularCohomology (ModuleCat.of k k) k (ModuleCat.of k N) n)
     (z : ((singularChains k).obj B).homology n) :
-    groupCohomology.cohomologyEvaluation k G N n
-        ((hG.singularCohomologyIsoGroupCohomology k N n).hom α)
+    DFunLike.coe (F := _ →ₗ[k] N)
+        (groupCohomology.cohomologyEvaluation k G N n
+          ((hG.singularCohomologyIsoGroupCohomology k N n).hom α)).hom
         ((hG.singularHomologyIsoGroupHomology k n).hom z) =
       B.singularKronecker k n α z := by
   have := hG.toContinuousConstSMul

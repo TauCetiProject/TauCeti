@@ -31,7 +31,29 @@ open CategoryTheory FundamentalGroup TauCeti.HurewiczOne
 
 universe u
 
-namespace TauCeti.IsAspherical
+namespace TauCeti
+
+-- Specify the linear map codomain so simp indexes the pairing at N, as it does after
+-- reducing the carrier of ModuleCat.of k N.
+/-- The canonical comparisons on Milnor's classifying space identify the group cohomology
+pairing with the singular Kronecker pairing. -/
+@[simp]
+theorem cohomologyEvaluation_classifyingSpaceSingularCohomologyIsoGroupCohomology
+    (k : Type u) [CommRing k] (G : Type u) [Group G] (N : Type u) [AddCommGroup N]
+    [Module k N] (n : ℕ)
+    (β : (TopCat.of (classifyingSpace G)).singularCohomology
+      (ModuleCat.of k k) k (ModuleCat.of k N) n)
+    (z : ((singularChains k).obj (TopCat.of (classifyingSpace G))).homology n) :
+    DFunLike.coe (F := _ →ₗ[k] N)
+        (groupCohomology.cohomologyEvaluation k G N n
+          ((classifyingSpaceSingularCohomologyIsoGroupCohomology k G N n).hom β)).hom
+        ((classifyingSpaceSingularHomologyIsoGroupHomology k G n).hom z) =
+      (TopCat.of (classifyingSpace G)).singularKronecker k n β z := by
+  rw [classifyingSpaceSingularCohomologyIsoGroupCohomology_def,
+    classifyingSpaceSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology,
+    IsQuotientCoveringMap.cohomologyEvaluation_singularCohomologyIsoGroupCohomology]
+
+namespace IsAspherical
 
 variable {G : Type u} [Group G] {X : Type u} [TopologicalSpace X] [T2Space X]
   [Topology.CWComplex (Set.univ : Set X)] {x : X} (hX : IsAspherical X x)
@@ -44,8 +66,9 @@ class on the image of a homology class gives their original pairing on `X`. -/
 theorem cohomologyEvaluation_singularCohomologyIsoGroupCohomology (n : ℕ)
     (α : (TopCat.of X).singularCohomology (ModuleCat.of k k) k (ModuleCat.of k N) n)
     (z : ((singularChains k).obj (TopCat.of X)).homology n) :
-    groupCohomology.cohomologyEvaluation k G N n
-        ((hX.singularCohomologyIsoGroupCohomology Ψ k N n).hom α)
+    DFunLike.coe (F := _ →ₗ[k] N)
+        (groupCohomology.cohomologyEvaluation k G N n
+          ((hX.singularCohomologyIsoGroupCohomology Ψ k N n).hom α)).hom
         ((hX.singularHomologyIsoGroupHomology Ψ k n).hom z) =
       (TopCat.of X).singularKronecker k n α z := by
   let c := (hX.classifyingSpaceHomotopyEquiv Ψ).toFun
@@ -62,13 +85,8 @@ theorem cohomologyEvaluation_singularCohomologyIsoGroupCohomology (n : ℕ)
     TopCat.singularKronecker_naturality]
   -- The argument z is expressed in the homology of singularChains.
   erw [ModuleCat.comp_apply]
-  rw [classifyingSpaceSingularCohomologyIsoGroupCohomology_def,
-    classifyingSpaceSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology]
   -- The singular homology functor acts by the homology map of singular chains.
-  exact IsQuotientCoveringMap.cohomologyEvaluation_singularCohomologyIsoGroupCohomology
-    (E := TopCat.of (universalGSpace G))
-    (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
-    (isQuotientCoveringMap_classifyingSpaceProj G) k N n β
+  exact cohomologyEvaluation_classifyingSpaceSingularCohomologyIsoGroupCohomology k G N n β
     (HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom c)) n z)
 
 /-- **The sign in first cohomology.** The character of the comparison class, evaluated
@@ -88,4 +106,6 @@ theorem H1IsoOfIsTrivial_singularCohomologyIsoGroupCohomology_hom
     groupCohomology.cohomologyEvaluation_H1π_single, one_smul] at h
   exact neg_eq_iff_eq_neg.mp h
 
-end TauCeti.IsAspherical
+end IsAspherical
+
+end TauCeti
