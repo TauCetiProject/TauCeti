@@ -23,6 +23,7 @@ For multisets `s` and `s'` with multiplicity functions `m` and `m'`, the sum
 
 * `Multiset.sum_map_count_self`: `∑_{a ∈ s} m_a = ∑_q m_q²`.
 * `Multiset.two_mul_sum_map_count_le`: `2 ∑_{a ∈ s} m'_a ≤ ∑_{a ∈ s} m_a + ∑_{a ∈ s'} m'_a`.
+* `Multiset.count_map_product`: multiplicities after mapping a function over a multiset product.
 * `Multiset.count_map_product_add`: the multiplicities of pairwise sums.
 * `Multiset.count_map_product_sub`: the multiplicities of the differences `a - b`, for `a ∈ s` and
   `b ∈ t`; that of `0`, for `s = t`, is the sum of the squared multiplicities
@@ -60,7 +61,9 @@ theorem two_mul_sum_map_count_le (s s' : Multiset α) :
   refine Finset.sum_le_sum fun q _ => ?_
   nlinarith [sq_nonneg ((count q s : ℤ) - count q s')]
 
-private theorem count_map_product {β γ : Type*} (s : Multiset β) (t : Multiset γ)
+/-- Each occurrence of `a` in `s` contributes the multiplicity of `g` among the values
+`f (a, b)` for `b ∈ t` to the multiplicity of `g` in `(s ×ˢ t).map f`. -/
+theorem count_map_product {β γ : Type*} (s : Multiset β) (t : Multiset γ)
     (f : β × γ → α) (g : α) :
     count g ((s ×ˢ t).map f) = (s.map fun a => count g (t.map fun b => f (a, b))).sum := by
   simp only [SProd.sprod, product, map_bind, map_map, Function.comp_def, count_bind]
