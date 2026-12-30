@@ -33,6 +33,11 @@ values and the Mathieu functions are all built from them.
 
 * `TauCeti.existsUnique_isMathieuSolution`: for all `z₀, w₀, w₁ ∈ ℂ` there is a unique entire
   solution with `w(z₀) = w₀`, `w'(z₀) = w₁`.
+* `TauCeti.IsMathieuSolution.eq_zero_iff`: a solution is zero if and only if its value and its
+  derivative at one point are.
+* `TauCeti.IsMathieuSolution.apply_mul_eq_apply_mul`,
+  `TauCeti.IsMathieuSolution.deriv_mul_eq_deriv_mul`: two solutions whose Wronskian vanishes at one
+  point are linearly dependent, with explicit coefficients.
 * `TauCeti.IsMathieuSolution.eq_add`: every solution is `w(0) w_I + w'(0) w_II`, and
   `TauCeti.IsMathieuSolution.deriv_eq_add` is the same for its derivative.
 * `TauCeti.mathieuWI_neg`, `TauCeti.mathieuWII_neg`: `w_I` is even and `w_II` is odd.
@@ -87,6 +92,36 @@ theorem existsUnique_isMathieuSolution (a q z₀ w₀ w₁ : ℂ) :
 theorem IsMathieuSolution.eq_of_eq_of_deriv_eq {z₀ : ℂ} (hu : IsMathieuSolution a q u)
     (hw : IsMathieuSolution a q w) (h₀ : u z₀ = w z₀) (h₁ : deriv u z₀ = deriv w z₀) : u = w :=
   (existsUnique_isMathieuSolution a q z₀ (w z₀) (deriv w z₀)).unique ⟨hu, h₀, h₁⟩ ⟨hw, rfl, rfl⟩
+
+/-- A solution of Mathieu's equation is zero if and only if its value and its derivative at one
+point `z₀` are zero. -/
+theorem IsMathieuSolution.eq_zero_iff (hw : IsMathieuSolution a q w) (z₀ : ℂ) :
+    w = 0 ↔ w z₀ = 0 ∧ deriv w z₀ = 0 := by
+  refine ⟨fun h ↦ by simp [h], fun ⟨h₀, h₁⟩ ↦ ?_⟩
+  have h := hw.smul 0
+  rw [zero_smul] at h
+  exact hw.eq_of_eq_of_deriv_eq (z₀ := z₀) h (by simp [h₀]) (by simp [h₁])
+
+/-- Two solutions `v`, `w` of Mathieu's equation whose Wronskian vanishes at one point `z₀` are
+linearly dependent, with the coefficients `w z₀`, `v z₀` given by the values at `z₀`. -/
+theorem IsMathieuSolution.apply_mul_eq_apply_mul {v : ℂ → ℂ} {z₀ : ℂ}
+    (hv : IsMathieuSolution a q v) (hw : IsMathieuSolution a q w)
+    (h : v z₀ * deriv w z₀ = deriv v z₀ * w z₀) (z : ℂ) : w z₀ * v z = v z₀ * w z :=
+  congrFun ((hv.smul (w z₀)).eq_of_eq_of_deriv_eq (z₀ := z₀) (hw.smul (v z₀))
+    (by simp [mul_comm]) (by
+      rw [deriv_const_smul _ (hv.differentiable z₀), deriv_const_smul _ (hw.differentiable z₀),
+        smul_eq_mul, smul_eq_mul, h, mul_comm])) z
+
+/-- Two solutions `v`, `w` of Mathieu's equation whose Wronskian vanishes at one point `z₀` are
+linearly dependent, with the coefficients `w' z₀`, `v' z₀` given by the derivatives at `z₀`. -/
+theorem IsMathieuSolution.deriv_mul_eq_deriv_mul {v : ℂ → ℂ} {z₀ : ℂ}
+    (hv : IsMathieuSolution a q v) (hw : IsMathieuSolution a q w)
+    (h : v z₀ * deriv w z₀ = deriv v z₀ * w z₀) (z : ℂ) :
+    deriv w z₀ * v z = deriv v z₀ * w z :=
+  congrFun ((hv.smul (deriv w z₀)).eq_of_eq_of_deriv_eq (z₀ := z₀) (hw.smul (deriv v z₀))
+    (by simpa [mul_comm] using h) (by
+      rw [deriv_const_smul _ (hv.differentiable z₀), deriv_const_smul _ (hw.differentiable z₀),
+        smul_eq_mul, smul_eq_mul, mul_comm])) z
 
 end Existence
 

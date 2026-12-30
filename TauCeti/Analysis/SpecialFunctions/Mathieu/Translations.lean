@@ -25,6 +25,7 @@ DLMF 28.2.7 and 28.2.8, and the identities DLMF 28.2.9 to 28.2.13, which express
   `z ↦ w (z ± π)` of a solution are solutions.
 * `TauCeti.IsMathieuSolution.comp_add_pi_div_two`, `TauCeti.IsMathieuSolution.comp_sub_pi_div_two`:
   the translates `z ↦ w (z ± π / 2)` solve Mathieu's equation with parameters `a`, `-q`.
+* `TauCeti.IsMathieuSolution.comp_pi_div_two_sub`: so does the reflection `z ↦ w (π / 2 - z)`.
 * `TauCeti.IsMathieuSolution.apply_add_pi`, `TauCeti.IsMathieuSolution.apply_sub_pi`:
   `w (z ± π) = w (±π) w_I(z) + w' (±π) w_II(z)` for every solution `w`.
 * `TauCeti.IsMathieuSolution.apply_add_pi_div_two`,
@@ -111,6 +112,12 @@ theorem IsMathieuSolution.comp_sub_pi_div_two (hw : IsMathieuSolution a q w) :
   simpa only [sub_eq_add_neg] using hw.comp_add_const (c := -(π / 2)) (q' := -q) fun z ↦ by
     rw [mul_add, mul_neg, mul_div_cancel₀ _ (two_ne_zero' ℂ), ← sub_eq_add_neg,
       Complex.cos_sub_pi, mul_neg, neg_mul]
+
+/-- The reflection `z ↦ w (π / 2 - z)` in `π / 4` of a solution of Mathieu's equation with
+parameters `a`, `q` solves the equation with parameters `a`, `-q`. -/
+theorem IsMathieuSolution.comp_pi_div_two_sub (hw : IsMathieuSolution a q w) :
+    IsMathieuSolution a (-q) fun z ↦ w (π / 2 - z) := by
+  simpa only [neg_add_eq_sub] using hw.comp_add_pi_div_two.comp_neg
 
 /-- The translate by `π` of a solution `w` of Mathieu's equation in the basic solutions:
 `w (z + π) = w(π) w_I(z) + w'(π) w_II(z)`. -/
