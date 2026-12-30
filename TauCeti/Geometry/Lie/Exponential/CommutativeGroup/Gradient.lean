@@ -22,8 +22,9 @@ function `F` on an open set of the dual `𝔤*` has a gradient `k : 𝔤* → �
 `dF_c = (b ↦ b (k c))`. Suppose that smooth gradients are given near the points of a subset of
 `𝔤*`, and that their exponentials agree on the overlaps. Is there one smooth gradient with these
 exponentials? Two of the local gradients differ on a connected overlap by a constant in the kernel
-of `exp`, and their potentials by an affine function. This file shows that the local gradients can
-be corrected by such constants to a single one in two cases.
+of `exp` (`TauCeti.exists_eqOn_add_of_eqOn_mulInvariantExp`), and their potentials by an affine
+function. This file shows that the local gradients can be corrected by such constants to a single
+one in two cases.
 
 * The subset is an open star-convex set `U` (`TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp`).
   The exponentials form a continuous map `θ : U → G`. Since `U` is simply connected, `θ` lifts
@@ -42,8 +43,6 @@ The second case applies to toric manifolds and orbifolds with moment map `μ` an
 
 ## Main results
 
-* `TauCeti.exists_eqOn_add_of_eqOn_mulInvariantExp`: two continuous maps to `𝔤` with the same
-  exponential on a preconnected set differ there by a constant in the kernel of `exp`.
 * `TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp`: a map which is locally the exponential of a
   smooth gradient on an open star-convex set is the exponential of one smooth gradient.
 * `TauCeti.exists_hasFDerivAt_eqOn_mulInvariantExp_of_convex`: smooth gradients near the points of
@@ -73,40 +72,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [BoundarylessManifold I G] [IsMulCommutative G] [PreconnectedSpace G]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- **Lifts through the exponential are unique up to a period.** Two maps `k` and `k'` into the Lie
-algebra of a connected commutative Lie group which are continuous on a preconnected set `S`, and
-have the same exponential there, differ on `S` by a constant `d` with `exp d = 1`. -/
-theorem exists_eqOn_add_of_eqOn_mulInvariantExp {Z : Type*} [TopologicalSpace Z] {S : Set Z}
-    (hS : IsPreconnected S) {k k' : Z → E} (hk : ContinuousOn k S) (hk' : ContinuousOn k' S)
-    (h : ∀ z ∈ S, mulInvariantExp (I := I) (G := G) (k z : GroupLieAlgebra I G) =
-      mulInvariantExp (I := I) (G := G) (k' z : GroupLieAlgebra I G)) :
-    ∃ d : E, mulInvariantExp (I := I) (G := G) (d : GroupLieAlgebra I G) = 1 ∧
-      EqOn k (fun z ↦ k' z + d) S := by
-  have hadd (v w : E) : mulInvariantExp (I := I) (G := G) ((v + w : E) : GroupLieAlgebra I G) =
-      mulInvariantExp (I := I) (G := G) (v : GroupLieAlgebra I G) *
-        mulInvariantExp (I := I) (G := G) (w : GroupLieAlgebra I G) :=
-    GroupLieAlgebra.mulInvariantExp_add (I := I) (G := G) v w
-  have h0 : mulInvariantExp (I := I) (G := G) ((0 : E) : GroupLieAlgebra I G) = 1 :=
-    mulInvariantExp_zero (I := I) (G := G)
-  rcases S.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
-  · exact ⟨0, h0, eqOn_empty _ _⟩
-  have hd : mulInvariantExp (I := I) (G := G) ((k z₀ - k' z₀ : E) : GroupLieAlgebra I G) = 1 := by
-    rw [sub_eq_add_neg, hadd, h z₀ hz₀, ← hadd, add_neg_cancel, h0]
-  refine ⟨k z₀ - k' z₀, hd,
-    (isCoveringMap_mulInvariantExp (I := I) (G := G)).eqOn_of_comp_eqOn hS hk
-      (hk'.add continuousOn_const) (fun z hz ↦ ?_) hz₀ (by simp)⟩
-  simp only [comp_apply, hadd, hd, mul_one, h z hz]
-
-omit [FiniteDimensional ℝ E] in
-/-- Shifting a gradient `k = ∇F` by a constant `d` gives the gradient of `F + (c ↦ c d)`. -/
-private theorem hasFDerivAt_add_inclusionInDoubleDual {k : StrongDual ℝ E → E}
-    {F : StrongDual ℝ E → ℝ} {c : StrongDual ℝ E}
-    (hF : HasFDerivAt F (inclusionInDoubleDual ℝ E (k c)) c) (d : E) :
-    HasFDerivAt (fun c ↦ F c + inclusionInDoubleDual ℝ E d c)
-      (inclusionInDoubleDual ℝ E (k c + d)) c := by
-  rw [map_add]
-  exact hF.add (inclusionInDoubleDual ℝ E d).hasFDerivAt
 
 /-- **Continuous lifts of the exponential of a gradient are gradients.** Let `k` be continuous on a
 neighbourhood of `c₁`, and near `c₁` let `exp ∘ k = exp ∘ k₁` for a smooth gradient `k₁`. Then `k`
