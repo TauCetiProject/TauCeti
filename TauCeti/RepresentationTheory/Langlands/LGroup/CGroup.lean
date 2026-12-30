@@ -209,7 +209,8 @@ theorem continuous_d [TopologicalSpace K] [TopologicalSpace W] : Continuous (d h
 /-- The homomorphism `d` sends `[(g, z)]` to `z²`. -/
 @[simp]
 theorem d_mk (x : WithConv (H →ₐ[k] K) × Kˣ) : d hε σ hσ K (mk hε σ hσ K x) = x.2 ^ 2 := by
-  rw [d_apply, mk_apply, left_inl, CentralPushout.pointsMulEquiv_mapDomain_toDiagonalizable_mk]
+  rw [d_apply, mk_apply, left_inl, CentralPushout.mapDomain_toDiagonalizable_mk,
+    MulEquiv.apply_symm_apply]
   simp
 
 variable {K} in

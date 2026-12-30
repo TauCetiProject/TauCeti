@@ -82,17 +82,17 @@ noncomputable def mk :
       (A := A)).symm.toMonoidHom.comp <|
         (MonoidHom.id _).prodMap (pointsMulEquiv (R := R) (A := A) (G := Y)).symm.toMonoidHom
 
--- The lemmas below on images of classes under `BialgHom.mapDomain` and `pointsMulEquiv` are not
--- `@[simp]`: the simp lemmas `BialgHom.mapDomain_apply` and `pointsMulEquiv_apply` rewrite their
--- left sides.
 /-- The class of `(g, χ)` is the image of the point `(g, χ)` of `G × D(Y)` under the projection. -/
 theorem mk_apply (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) :
     mk hε hp x = BialgHom.mapDomain (ι hε hp)
       (AffineGroup.Product.pointsMulEquiv.symm (x.1, pointsMulEquiv.symm x.2)) :=
   (rfl)
 
+-- The simp lemmas below on images under `BialgHom.mapDomain` have priority `high`: otherwise the
+-- general simp lemma `BialgHom.mapDomain_apply` rewrites their left sides first.
 /-- The homomorphism out of `(G × D(Y)) / D(X)` given by a homomorphism out of `G × D(Y)` has the
 same value at the class of `(g, χ)` as the latter at `(g, χ)`. -/
+@[simp high]
 theorem mapDomain_lift_mk {B : Type*} [Semiring B] [Bialgebra R B]
     (f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y)
     (hf : (antidiagonal ε p).comp f =
@@ -110,11 +110,13 @@ theorem mk_ofWeight (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) (y : Y)
   simp [mk, BialgHom.mapDomain_apply]
 
 /-- The homomorphism `G → (G × D(Y)) / D(X)` sends `g` to the class of `(g, 1)`. -/
+@[simp high]
 theorem mapDomain_inl (g : WithConv (H →ₐ[R] A)) :
     BialgHom.mapDomain (inl hε hp) g = mk hε hp (g, 1) :=
   points_ext fun y h ↦ by simp [BialgHom.mapDomain_apply]
 
 /-- The homomorphism `D(Y) → (G × D(Y)) / D(X)` sends `t` to the class of `(1, t)`. -/
+@[simp high]
 theorem mapDomain_inr (t : WithConv (MonoidAlgebra R Y →ₐ[R] A)) :
     BialgHom.mapDomain (inr hε hp) t = mk hε hp (1, pointsMulEquiv t) :=
   points_ext fun y h ↦ by
@@ -163,8 +165,11 @@ theorem mk_eq_one_iff {g : WithConv (H →ₐ[R] A)} {χ : Y →* Aˣ} :
 variable {Z : Type*} [Group Z] {j : Z →* Y} (hj : p.comp j = 1)
 
 /-- The homomorphism `(G × D(Y)) / D(X) → D(Z)` sends the class of `(g, χ)` to `χ ∘ j`. -/
-theorem pointsMulEquiv_mapDomain_toDiagonalizable_mk (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) :
-    pointsMulEquiv (BialgHom.mapDomain (toDiagonalizable hε hp hj) (mk hε hp x)) = x.2.comp j := by
+@[simp high]
+theorem mapDomain_toDiagonalizable_mk (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) :
+    BialgHom.mapDomain (toDiagonalizable hε hp hj) (mk hε hp x) =
+      (pointsMulEquiv (R := R)).symm (x.2.comp j) := by
+  rw [MulEquiv.eq_symm_apply]
   ext z
   simp [BialgHom.mapDomain_apply, toDiagonalizable_single]
 
@@ -221,9 +226,7 @@ theorem range_mapDomain_inl (hjp : p.ker ≤ j.range) :
       (BialgHom.mapDomain (toDiagonalizable hε hp hj)).ker := by
   refine le_antisymm ?_ fun q hq ↦ exists_mapDomain_inl_eq hε hp hj hjp hq
   rintro _ ⟨g, rfl⟩
-  rw [MonoidHom.mem_ker, mapDomain_inl, ← map_eq_one_iff (pointsMulEquiv (R := R) (A := A) (G := Z))
-    pointsMulEquiv.injective, pointsMulEquiv_mapDomain_toDiagonalizable_mk]
-  exact MonoidHom.one_comp j
+  rw [MonoidHom.mem_ker, mapDomain_inl, mapDomain_toDiagonalizable_mk, MonoidHom.one_comp, map_one]
 
 /-- A point of `(G × D(Y)) / D(X)` is the class of a pair `(g, χ)` exactly when its image in `D(Z)`
 lifts to `D(Y)`, if `Z → Y → X` is exact. -/
@@ -232,12 +235,12 @@ theorem exists_mk_eq_iff (hjp : p.ker ≤ j.range) {q : WithConv (centralPushout
       pointsMulEquiv (BialgHom.mapDomain (toDiagonalizable hε hp hj) q) = χ.comp j := by
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨x.2, pointsMulEquiv_mapDomain_toDiagonalizable_mk ..⟩
+    exact ⟨x.2, by rw [mapDomain_toDiagonalizable_mk, MulEquiv.apply_symm_apply]⟩
   · rintro ⟨χ, hχ⟩
     obtain ⟨g, hg⟩ := exists_mapDomain_inl_eq hε hp hj hjp (q := q * (mk hε hp (1, χ))⁻¹) <| by
       rw [← map_eq_one_iff (pointsMulEquiv (R := R) (A := A) (G := Z)) pointsMulEquiv.injective,
-        map_mul, map_inv, map_mul, map_inv, hχ, pointsMulEquiv_mapDomain_toDiagonalizable_mk,
-        mul_inv_cancel]
+        map_mul, map_inv, map_mul, map_inv, hχ, mapDomain_toDiagonalizable_mk,
+        MulEquiv.apply_symm_apply, mul_inv_cancel]
     refine ⟨(g, 1) * (1, χ), ?_⟩
     rw [map_mul, ← mapDomain_inl, hg, inv_mul_cancel_right]
 
@@ -254,6 +257,7 @@ variable {H H' : Type*} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
 
 /-- The homomorphism `(G' × D(Y)) / D(X) → (G × D(Y)) / D(X)` given by a homomorphism `G' → G` under
 `D(X)` acts on the class of `(g, χ)` through `g`. -/
+@[simp high]
 theorem mapDomain_map_mk (f : H →ₐc[R] H') (hf : ε'.comp f = ε)
     (x : WithConv (H' →ₐ[R] A) × (Y →* Aˣ)) :
     BialgHom.mapDomain (map hε hε' hp f hf) (mk hε' hp x) =
@@ -279,6 +283,7 @@ theorem pointsAction_mapAut_mk (w : W) (x : WithConv (H →ₐ[R] A) × (Y →* 
 
 /-- The homomorphism `(G × D(Y)) / D(X) → D(Z)` is invariant under an action on `G` that fixes
 `D(X)`. -/
+@[simp high]
 theorem mapDomain_toDiagonalizable_pointsAction_mapAut {Z : Type*} [Monoid Z] {j : Z →* Y}
     (hj : p.comp j = 1) (w : W) (q : WithConv (centralPushout hε hp →ₐ[R] A)) :
     BialgHom.mapDomain (toDiagonalizable hε hp hj)
