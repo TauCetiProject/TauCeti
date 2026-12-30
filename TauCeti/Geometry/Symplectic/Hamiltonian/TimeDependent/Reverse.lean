@@ -32,7 +32,7 @@ namespace periodicOrbitsIn
 
 /-- The **time reversal** `t ↦ x(-t)` of a one-periodic orbit `x` of `H` with values in `C`, as a
 one-periodic orbit of the reversed Hamiltonian `-H_{-t}` with values in `C`. -/
-@[expose] def reverse (x : omega.periodicOrbitsIn H C) :
+def reverse (x : omega.periodicOrbitsIn H C) :
     omega.periodicOrbitsIn (fun t y ↦ -H (-t) y) C :=
   ⟨fun t ↦ x.val (-t), mem_periodicOrbitsIn.2 ⟨Periodic.comp_neg (periodic x),
     omega.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField (hasDerivAt x),
@@ -40,7 +40,7 @@ one-periodic orbit of the reversed Hamiltonian `-H_{-t}` with values in `C`. -/
 
 @[simp]
 theorem coe_reverse (x : omega.periodicOrbitsIn H C) : (reverse x).val = fun t ↦ x.val (-t) :=
-  rfl
+  (rfl)
 
 /-- Different orbits have different time reversals. -/
 theorem reverse_injective : Injective (reverse : omega.periodicOrbitsIn H C → _) :=

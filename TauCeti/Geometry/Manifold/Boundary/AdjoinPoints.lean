@@ -20,9 +20,10 @@ boundary points are exactly the new points
 (`TauCeti.AdjoinPoints.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq`). If it is moreover
 compact, the number of new points is even (`TauCeti.AdjoinPoints.even_natCard_of_boundary_eq`).
 
-This is how the spaces of trajectories of index one in Morse and Floer theory, together with the
-once-broken trajectories, become compact one-dimensional manifolds with boundary: gluing shows that
-the trajectories close to a broken one form the end of a ray.
+This is how, in Morse and Floer theory, the spaces of trajectories of index two modulo translation,
+and of continuation cylinders of index one, together with the once-broken ones, become compact
+one-dimensional manifolds with boundary: gluing shows that the elements close to a broken one form
+the end of a ray.
 -/
 
 public section

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Breaking
-public import TauCeti.Topology.Constructions.AdjoinPoints
 import TauCeti.Geometry.Manifold.Boundary.AdjoinPoints
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Chart
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.End
@@ -72,51 +71,6 @@ namespace TauCeti.SymplecticForm
 
 open Floer
 
-section Defs
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- The **compactified space of continuation cylinders** in `B` from the orbit `x` of `H₋` to the
-orbit `z` of `H₊`: the Floer cylinders of the data `(J, K_s, K_t)` together with the once-broken
-ones, where the cylinders close to a once-broken cylinder `b`, in the sense of
-`TauCeti.SymplecticForm.cylinderBreakingFilter`, form the punctured neighbourhoods of `b`. Only
-cylinders broken at one orbit are added, so the space is compact only when cylinders from `x` to `z`
-break at most once; see `TauCeti.SymplecticForm.compactSpace_compactifiedCylinderSpace`. It is
-Hausdorff by `TauCeti.SymplecticForm.t2Space_compactifiedCylinderSpace`. -/
-abbrev CompactifiedCylinderSpace (ω : SymplecticForm V) (J : ℝ × ℝ → V → AlmostComplexStructure V)
-    (Ks Kt : ℝ × ℝ → V → ℝ) (Jm Jp : ℝ → V → AlmostComplexStructure V) {Hm Hp : ℝ → V → ℝ}
-    {B : Set V} (x : ω.periodicOrbitsIn Hm B) (z : ω.periodicOrbitsIn Hp B) : Type _ :=
-  AdjoinPoints (cylinderBreakingFilter : ω.BrokenCylinderSpace J Ks Kt Jm Jp x z → _)
-
-end Defs
-
-section Hausdorff
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {H : ℝ × ℝ → V → ℝ}
-  {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {B : Set V}
-  {u₀ : ℝ × ℝ → V}
-
-/-- **The compactified space of continuation cylinders is Hausdorff.** Let `H` be a smooth homotopy
-and `J` a smooth family of almost complex structures, cylindrical near the ends, with `H` of period
-one in `t` and `J` tamed by `ω` on the compact set `B`. Then the space of Floer cylinders and
-once-broken cylinders in `B` from `x` to `z` is Hausdorff, since a family of cylinders breaks into
-at most one once-broken cylinder and then has no limit among the cylinders. -/
-theorem t2Space_compactifiedCylinderSpace
-    (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
-    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hHper : ∀ s t, H (s, t + 1) = H (s, t)) (hB : IsCompact B)
-    (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) {x : ω.periodicOrbitsIn Hm B}
-    {z : ω.periodicOrbitsIn Hp B} :
-    T2Space (ω.CompactifiedCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z) :=
-  AdjoinPoints.t2Space (fun _ _ ↦ interior_mem_cylinderBreakingFilter)
-    (fun _ _ ↦ disjoint_cylinderBreakingFilter hcyl hH hJ hHper hB hJt)
-    fun b u ↦ (disjoint_nhds_cylinderBreakingFilter u b).symm
-
-end Hausdorff
-
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {B B₀ : Set F}
   {J : ℝ × ℝ → F → AlmostComplexStructure F} {H : ℝ × ℝ → F → ℝ}
@@ -148,6 +102,25 @@ section Operator
 
 include hω hcyl hH hJ hHper hJper hB hJc hndm hndp hreg
 
+/-- The linearized operator on `W^{1,q}`, for `2 ≤ q < ∞`, of a regular continuation cylinder from
+`x` to `z` is Fredholm and onto, with index `deg z - deg x`. -/
+private theorem isFredholm_and_surjective_and_index_eq {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q)
+    (hqt : q ≠ ∞) {x : ω.periodicOrbitsIn Hm B} {z : ω.periodicOrbitsIn Hp B} {u : ℝ × ℝ → F}
+    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B x z) :
+    (ω.floerSobolevOperator q (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        H u).IsFredholm ∧
+      Surjective (ω.floerSobolevOperator q
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H u) ∧
+      (ω.floerSobolevOperator q (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        H u).index = floerDegree hHp z - floerDegree hHm x := by
+  obtain ⟨⟨E, hE⟩, -⟩ := mem_connectingCylinderSet.1 hu
+  exact isFredholm_floerSobolevOperator_and_surjective_and_index_eq_of_mem_connectingCylinderSet hω
+    hcyl contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hJper hB hJc hLm hLp
+    (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
+      (periodicOrbitsIn.apply_mem x))
+    (hndp _ (periodicOrbitsIn.periodic z) (periodicOrbitsIn.hasDerivAt z)
+      (periodicOrbitsIn.apply_mem z)) hu (hreg E _ hE) hq hqt
+
 /-- A regular continuation cylinder does not lower the degree, and one between orbits of the same
 degree is rigid: its linearized operator on `W^{1,q}` is bijective, for `2 ≤ q < ∞`. -/
 private theorem floerDegree_le_and_bijective {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ∞)
@@ -163,14 +136,8 @@ private theorem floerDegree_le_and_bijective {q : ℝ≥0∞} [Fact (1 ≤ q)] (
       (periodicOrbitsIn.apply_mem x))
     (hndp _ (periodicOrbitsIn.periodic z) (periodicOrbitsIn.hasDerivAt z)
       (periodicOrbitsIn.apply_mem z)) ⟨v.val, hv⟩, fun hxz ↦ ?_⟩
-  obtain ⟨⟨E, hE⟩, -⟩ := mem_connectingCylinderSet.1 hv
-  obtain ⟨hF, hs, hi⟩ :=
-    isFredholm_floerSobolevOperator_and_surjective_and_index_eq_of_mem_connectingCylinderSet hω hcyl
-      contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hJper hB hJc hLm hLp (hHm := hHm) (hHp := hHp)
-      (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
-        (periodicOrbitsIn.apply_mem x))
-      (hndp _ (periodicOrbitsIn.periodic z) (periodicOrbitsIn.hasDerivAt z)
-        (periodicOrbitsIn.apply_mem z)) hv (hreg E _ hE) hq hqt
+  obtain ⟨hF, hs, hi⟩ := isFredholm_and_surjective_and_index_eq hω hcyl hH hJ hHper hJper hB hJc
+    hLm hLp hndm hndp hreg (hHm := hHm) (hHp := hHp) hq hqt hv
   exact ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hF.finite_ker hs
     (by rw [hi, hxz, sub_self])
 
@@ -192,28 +159,6 @@ variable
   (hconfp : ∀ y z : ω.periodicOrbitsIn Hp B, floerDegree hHp z = floerDegree hHp y + 1 →
     ∀ v, ω.IsConnectingTrajectory Hp Jp B y z v → ∀ w, v w ∈ B₀)
 include hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hreg hregm hregp
-
-/-- **The compactified space of continuation cylinders of index one is compact.** Let `H` be a
-smooth homotopy and `J` a smooth family of almost complex structures, of period one in `t` and
-cylindrical near the ends, with `J` compatible with `ω = Im ⟪·, ·⟫`. Let the suspended vector fields
-of `H₋` and `H₊` be globally Lipschitz, and let the one-periodic orbits of `H₋` and `H₊` in the
-compact set `B` be nondegenerate. Suppose that the linearized operators on `W^{1,2}` of the
-finite-energy Floer cylinders in `B`, and of the nonstationary connecting trajectories in `B` of the
-two ends, are onto. If the degree of the orbit `z` of `H₊` is that of the orbit `x` of `H₋` plus
-one, then the space of Floer cylinders and once-broken cylinders in `B` from `x` to `z` is
-compact. -/
-theorem compactSpace_compactifiedCylinderSpace {x : ω.periodicOrbitsIn Hm B}
-    {z : ω.periodicOrbitsIn Hp B} (h : floerDegree hHp z = floerDegree hHm x + 1) :
-    CompactSpace (ω.CompactifiedCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z) := by
-  have := finite_brokenCylinderSpace hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm hndp hreg hregm
-    hregp h
-  refine AdjoinPoints.compactSpace fun U hUo hU ↦ ?_
-  have hmem : (⋃ b, U b) ∈ cocompact (ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) := by
-    rw [← iSup_cylinderBreakingFilter_eq_cocompact hω hcyl hH hJ hHper hJper hB hJc hLm hLp hndm
-      hndp hreg hregm hregp h]
-    exact mem_iSup.2 fun b ↦ mem_of_superset (hU b) (subset_iUnion U b)
-  obtain ⟨C, hC, hCU⟩ := mem_cocompact.1 hmem
-  exact hC.of_isClosed_subset (isOpen_iUnion hUo).isClosed_compl (compl_subset_comm.1 hCU)
 
 include hB₀ hB₀B hconf hconfm hconfp
 
@@ -308,15 +253,9 @@ theorem exists_chartedSpace_compactifiedCylinderSpace_of_floerDegree_eq
     ENNReal.ofNat_ne_top hcyl hH hHper hJ hJper hB hJt hLm hLp (periodicOrbitsIn.hasDerivAt x)
     (periodicOrbitsIn.hasDerivAt z) hndm hndp
     (fun w hw ↦ ⟨B₀, hB₀, hB₀B, hconf x z h.le w hw⟩) fun w hw ↦ by
-      obtain ⟨⟨E, hE⟩, -⟩ := mem_connectingCylinderSet.1 hw
-      obtain ⟨hF, hs, hi⟩ :=
-        isFredholm_floerSobolevOperator_and_surjective_and_index_eq_of_mem_connectingCylinderSet hω
-          hcyl contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hJper hB hJc hLm hLp (hHm := hHm)
-          (hHp := hHp) (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
-            (periodicOrbitsIn.apply_mem x))
-          (hndp _ (periodicOrbitsIn.periodic z) (periodicOrbitsIn.hasDerivAt z)
-            (periodicOrbitsIn.apply_mem z)) hw (hreg E _ hE) (q := 4) (by norm_num)
-          ENNReal.ofNat_ne_top
+      obtain ⟨hF, hs, hi⟩ := isFredholm_and_surjective_and_index_eq hω hcyl hH hJ hHper hJper hB
+        hJc hLm hLp hndm hndp hreg (hHm := hHm) (hHp := hHp) (q := 4) (by norm_num)
+        ENNReal.ofNat_ne_top hw
       exact ⟨hF, hs, by rw [hi, h]; simp⟩
   refine AdjoinPoints.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq
     (F := EuclideanSpace ℝ (Fin 1)) (by simp) (fun _ _ ↦ interior_mem_cylinderBreakingFilter)

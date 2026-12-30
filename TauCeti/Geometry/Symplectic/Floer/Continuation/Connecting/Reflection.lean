@@ -19,7 +19,8 @@ cylinder exchanges the ends. It takes the Floer cylinders from `x₋` to `x₊` 
 Floer cylinders from `x₊(-t)` to `x₋(-t)` for the reflected data `J(-z)`, `-K_s(-z)`, `-K_t(-z)`,
 and every such cylinder arises in this way
 (`TauCeti.SymplecticForm.comp_neg_mem_connectingCylinderSet_iff`). On the moduli spaces it is a
-homeomorphism (`TauCeti.SymplecticForm.reflectConnectingCylinderSpace`).
+homeomorphism (`TauCeti.SymplecticForm.reflectConnectingCylinderSpace`), restricted from the
+reflection `TauCeti.SymplecticForm.reflectCylinderMaps` of all continuous maps on the cylinder.
 
 For a homotopy from `(H₋, J₋)` to `(H₊, J₊)`, the reflected data are a homotopy from
 `(-H₊(-t), J₊(-t))` to `(-H₋(-t), J₋(-t))` (`TauCeti.Floer.IsCylindricalNearEnds.comp_neg`). So
@@ -36,6 +37,28 @@ public section
 open Function
 
 namespace TauCeti.SymplecticForm
+
+section Maps
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- The **reflection** `u ↦ (z ↦ u (-z))` of the space of continuous maps on the cylinder, a
+homeomorphism for the compact-open topology. It is its own inverse
+(`TauCeti.SymplecticForm.reflectCylinderMaps_symm`). -/
+noncomputable def reflectCylinderMaps : C(ℝ × ℝ, X) ≃ₜ C(ℝ × ℝ, X) :=
+  (Homeomorph.neg (ℝ × ℝ)).arrowCongr (.refl X)
+
+-- Mathlib has no lemma evaluating `Homeomorph.arrowCongr`, so its value is recorded here.
+@[simp]
+theorem reflectCylinderMaps_apply (u : C(ℝ × ℝ, X)) (z : ℝ × ℝ) :
+    reflectCylinderMaps u z = u (-z) :=
+  (rfl)
+
+@[simp]
+theorem reflectCylinderMaps_symm : (reflectCylinderMaps (X := X)).symm = reflectCylinderMaps :=
+  Homeomorph.ext fun u ↦ reflectCylinderMaps.symm_apply_eq.2 <| ContinuousMap.ext fun z ↦ by simp
+
+end Maps
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
@@ -79,25 +102,24 @@ noncomputable def reflectConnectingCylinderSpace (hKs : ∀ s t, Ks (s, t + 1) =
     ω.connectingCylinderSpace (fun z ↦ J (-z)) (fun z y ↦ -Ks (-z) y) (fun z y ↦ -Kt (-z) y) B
         (fun t ↦ xp (-t)) (fun t ↦ xm (-t)) ≃ₜ
       ω.connectingCylinderSpace J Ks Kt B xm xp :=
-  ((Homeomorph.neg (ℝ × ℝ)).arrowCongr (.refl V)).subtype fun v ↦ by
-    have hv (z : ℝ × ℝ) : (Homeomorph.neg (ℝ × ℝ)).arrowCongr (.refl V) v z = v (-z) := (rfl)
+  reflectCylinderMaps.subtype fun v ↦ by
     simp only [mem_connectingCylinderSpace]
     rw [← comp_neg_mem_connectingCylinderSet_iff hKs hKt]
-    simp only [hv, neg_neg]
+    simp only [reflectCylinderMaps_apply, neg_neg]
 
 @[simp]
 theorem coe_reflectConnectingCylinderSpace_apply (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t))
     (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t))
     (v : ω.connectingCylinderSpace (fun z ↦ J (-z)) (fun z y ↦ -Ks (-z) y)
       (fun z y ↦ -Kt (-z) y) B (fun t ↦ xp (-t)) (fun t ↦ xm (-t))) (z : ℝ × ℝ) :
-    (reflectConnectingCylinderSpace hKs hKt v).val z = v.val (-z) :=
-  (rfl)
+    (reflectConnectingCylinderSpace hKs hKt v).val z = v.val (-z) := by
+  simp [reflectConnectingCylinderSpace]
 
 @[simp]
 theorem coe_reflectConnectingCylinderSpace_symm_apply (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t))
     (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t)) (v : ω.connectingCylinderSpace J Ks Kt B xm xp)
     (z : ℝ × ℝ) :
-    ((reflectConnectingCylinderSpace hKs hKt).symm v).val z = v.val (-z) :=
-  (rfl)
+    ((reflectConnectingCylinderSpace hKs hKt).symm v).val z = v.val (-z) := by
+  simp [reflectConnectingCylinderSpace]
 
 end TauCeti.SymplecticForm
