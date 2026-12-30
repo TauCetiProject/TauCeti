@@ -53,10 +53,10 @@ path that does not enter `s` at a time in `[m, m + n)` enters it after time `m` 
 entrance time after time `m` of the path seen from time `n`
 (`hittingAfter_eq_hittingAfter_shift_iterate_add`).
 
-A path can be restarted at a random time `τ` over and over. When the first `k` of these times are
-finite, the `k`-th restarted path is the path seen from their sum
-(`iterate_stoppedValue_shift_iterate`), and for a measurable `τ` the states and the times of all the
-restarts are jointly measurable (`measurable_prodMk_iterate_stoppedValue`).
+A path can be restarted at a random time `τ` over and over. For a measurable `τ`, the states and
+times of all the restarts are jointly measurable (`measurable_prodMk_iterate_stoppedValue`). When
+the first `k` of these times are finite, the `k`-th restarted path is the path seen from their sum,
+by the general `MeasureTheory.iterate_stoppedValue_iterate`.
 
 The shift-specialized statements reuse the general time-reindexing path-law lemmas
 (`measurable_reindex`, `map_reindex_pathLaw`, `map_reindex_prefixProj_pathLaw`) from
@@ -324,22 +324,6 @@ theorem hittingAfter_eq_hittingAfter_shift_iterate_add {s : Set α} {x : ℕ →
     Function.hittingAfter x s m = Function.hittingAfter ((shift α)^[n] x) s m + n := by
   rw [← hittingAfter_coord_add,
     Function.hittingAfter_eq_of_le_hittingAfter (Nat.le_add_right m n) hn]
-
-omit [MeasurableSpace α] in
-/-- **The iterated restart is one shift.** Restarting the path `ω` at the time `τ`, `k` times in a
-row, gives `ω` seen from the sum of the `k` durations, provided that these are finite. -/
-theorem iterate_stoppedValue_shift_iterate {τ : (ℕ → α) → WithTop ℕ} {ω : ℕ → α}
-    {k : ℕ} (h : ∀ i < k, τ ((stoppedValue (fun n => (shift α)^[n]) τ)^[i] ω) ≠ ⊤) :
-    (stoppedValue (fun n => (shift α)^[n]) τ)^[k] ω =
-      (shift α)^[∑ i ∈ Finset.range k,
-        (τ ((stoppedValue (fun n => (shift α)^[n]) τ)^[i] ω)).untopD 0] ω := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 (h k k.lt_succ_self)
-    rw [Function.iterate_succ_apply', Finset.sum_range_succ, add_comm, Function.iterate_add_apply,
-      ← ih fun i hi => h i (hi.trans k.lt_succ_self), stoppedValue_of_eq hn.symm, ← hn,
-      WithTop.untopD_coe]
 
 /-- The states and the times of the iterated restarts of a path at a measurable time `τ` are
 jointly measurable functions of the path. An infinite time is read as `0`. -/

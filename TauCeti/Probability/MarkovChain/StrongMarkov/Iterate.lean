@@ -36,8 +36,8 @@ watched each time it hits a vertex of the coarser one different from the last on
 on the coarser graph run with independent random durations.
 
 That the path `θ^k ω` is `ω` seen from time `D₀ + ⋯ + D_(k-1)`, when these durations are finite, is
-`TauCeti.Probability.iterate_stoppedValue_shift_iterate`, and that the skeleton and the durations
-are measurable functions of the path is
+the case of the shift in `MeasureTheory.iterate_stoppedValue_iterate`, and that the skeleton and the
+durations are measurable functions of the path is
 `TauCeti.Probability.measurable_prodMk_iterate_stoppedValue`; neither involves a chain.
 
 ## Main results
@@ -130,18 +130,11 @@ private theorem markovChainLaw_dirac_setOf_apply_zero_mem_and_durations_zero_mem
     refine Measure.quasiMeasurePreserving_snd.ae (p := fun t : WithTop ℕ => t ≠ ⊤) ?_
     exact (ae_map_iff (Measurable.of_discrete.aemeasurable) (.of_discrete)).2
       (.of_forall fun n => WithTop.coe_ne_top)
-  have h0 := markovChainLaw_dirac_ae_apply_zero_mem_iff κ hB (ι b)
-  by_cases hb : ι b ∈ B
-  · rw [indicator_of_mem hb, Pi.one_apply, one_mul,
-      ← markovChainLaw_dirac_durations_zero_mem_inter hτ hι h C hE]
-    refine measure_congr ?_
-    filter_upwards [hfin, h0] with ω h1 h2
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, h1, h2, hb, ne_eq, not_false_eq_true,
-      true_and, and_true]
-  · rw [indicator_of_notMem hb, zero_mul]
-    refine measure_eq_zero_iff_ae_notMem.2 ?_
-    filter_upwards [h0] with ω h2 hω
-    exact hb (h2.1 hω.1)
+  rw [← markovChainLaw_dirac_durations_zero_mem_inter hτ hι h C hE,
+    ← κ.markovChainLaw_dirac_setOf_apply_zero_mem_inter hB]
+  refine measure_congr ?_
+  filter_upwards [hfin] with ω hω
+  simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, hω, ne_eq, not_false_eq_true, and_true]
 
 /-- The masses of cylinders under the joint law of the skeleton and the durations. -/
 private theorem markovChainLaw_dirac_setOf_forall_lt_skeleton_mem_and_durations_mem
