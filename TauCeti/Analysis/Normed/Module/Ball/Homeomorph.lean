@@ -54,8 +54,8 @@ sphere.
   and `OpenPartialHomeomorph.univBall_mem_ball`: the radial map onto a ball is an open embedding
   into that ball sending only `0` to the centre.
 * `OpenPartialHomeomorph.norm_univBall`, `OpenPartialHomeomorph.norm_univBall_lt_one_iff` and
-  `OpenPartialHomeomorph.norm_univBall_eq_one_iff`: the radial norm formula and its unit-sphere
-  criteria.
+  `OpenPartialHomeomorph.norm_univBall_eq_one_iff`: the radial norm formula and its unit-ball
+  and unit-sphere criteria.
 * `OpenPartialHomeomorph.univBall_image_sphere`: the sphere of the radius given by
   `TauCeti.unitBallParameter` is carried onto the unit sphere.
 * `TauCeti.unitBallParameter`, `TauCeti.unitBallParameter_def` and

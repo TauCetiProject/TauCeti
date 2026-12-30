@@ -730,7 +730,7 @@ private theorem contMDiff_invFunOn_sideBoundary [Nonempty N]
       hval.contMDiffAt)
 
 open Function in
-/-- **The boundary of a side of a smooth bicollar is diffeomorphic to `N`.** The forward map reads
+/-- **The boundary of a side of a `C^k` bicollar is `C^k`-diffeomorphic to `N`.** The forward map reads
 the first component of the inverse radial parametrization; the inverse is the radial inclusion at
 time zero. -/
 def sideBoundaryDiffeomorph [Nonempty N]
