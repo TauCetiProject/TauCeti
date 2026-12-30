@@ -30,9 +30,10 @@ compact operators in a dual system applies to them. For every `c ≠ 0`:
 The values `c = ±1/2` are those of the second-kind boundary integral equations of potential
 theory: the double-layer ansatz for the interior Dirichlet problem leads to `(1/2 - K) φ = -f`, and
 the single-layer ansatz for the interior Neumann problem to `(1/2 + K') ψ = g`. On the boundary of
-a bounded `C²` domain, Gauss's integral `∫ k(x, y) dσ(y) = -1/2` says that `K 1 = -1/2`: the
-constant `1` lies in the nullspace of `1/2 + K`. Hence `1/2 + K'` has a nonzero nullspace, and the
-interior Neumann equation `(1/2 + K') ψ = g` can only be solved when `∫ g dσ = 0`.
+a bounded `C²` domain in `ℝ × E` with `E ≠ 0`, so of ambient dimension at least two, Gauss's
+integral `∫ k(x, y) dσ(y) = -1/2` says that `K 1 = -1/2`: the constant `1` lies in the nullspace of
+`1/2 + K`. Hence, when the domain is moreover nonempty, `1/2 + K'` has a nonzero nullspace, and in
+any case the interior Neumann equation `(1/2 + K') ψ = g` can only be solved when `∫ g dσ = 0`.
 
 With the normalisation of `TauCeti.doubleLayerKernel`, Kress's operators are `2 K` and `2 K'`, and
 his eigenvalues `±1` become `±1/2`.
@@ -44,9 +45,12 @@ his eigenvalues `±1` become `±1/2`.
 * `Set.IsC2Domain.bijective_smul_one_sub_boundaryOperators_iff_injective`: `c - K` and `c - K'` are
   bijective if and only if `c - K` is injective.
 * `Set.IsC2Domain.apply_one_eq_of_isKernelOperator`: `K 1 = -1/2` on a bounded `C²` domain.
-* `Set.IsC2Domain.exists_ne_zero_apply_eq_of_isKernelOperator`: `K' ψ = -ψ/2` has a nonzero
-  solution.
-* `Set.IsC2Domain.integral_eq_zero_of_half_smul_add_eq`: if `(1/2 + K') ψ = g` then `∫ g dσ = 0`.
+* `Set.IsC2Domain.exists_ne_zero_apply_eq_of_isKernelOperator`: on a nonempty bounded `C²` domain,
+  `K' ψ = -ψ/2` has a nonzero solution.
+* `Set.IsC2Domain.integral_eq_zero_of_half_smul_add_eq`: on a bounded `C²` domain, if
+  `(1/2 + K') ψ = g` then `∫ g dσ = 0`.
+
+The last three results assume `E ≠ 0` (`Nontrivial E`), that is, ambient dimension at least two.
 
 ## References
 
@@ -64,21 +68,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {A B : C(frontier Ω, ℝ) →L[ℝ] C(frontier Ω, ℝ)}
 
 namespace Set.IsC2Domain
-
-/-- The integral operators of the double-layer kernel and of its transpose are compact and adjoint
-for `∫ φ ψ dσ`: `TauCeti.exists_boundaryOperators` for the given operators, which are determined
-by their kernels. -/
-private theorem isCompactOperator_and_adjoint (hΩ : Ω.IsC2Domain) [CompactSpace (frontier Ω)]
-    (hA : IsKernelOperator (surfaceMeasure Ω)
-      (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal x y) A)
-    (hB : IsKernelOperator (surfaceMeasure Ω)
-      (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal y x) B) :
-    IsCompactOperator A ∧ IsCompactOperator B ∧
-      ∀ φ ψ, ∫ x, A φ x * ψ x ∂surfaceMeasure Ω = ∫ x, φ x * B ψ x ∂surfaceMeasure Ω := by
-  obtain ⟨A', B', hA', hB', hAc, hBc, hAB⟩ := exists_boundaryOperators hΩ
-  obtain rfl := hA.unique hA'
-  obtain rfl := hB.unique hB'
-  exact ⟨hAc, hBc, hAB⟩
 
 /-- **Fredholm's alternative for the double-layer operator and its adjoint** (Kress, Chapter 4,
 with (6.35)–(6.36)). Let `Ω ⊆ ℝ × E` be a domain of class `C²` with compact frontier, `K` the
@@ -108,15 +97,15 @@ theorem fredholm_alternative_boundaryOperators (hΩ : Ω.IsC2Domain) [CompactSpa
         ∀ φ, A φ = c • φ → ∫ x, g x * φ x ∂surfaceMeasure Ω = 0 := by
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_surfaceMeasure
     (isCompact_iff_compactSpace.2 ‹_›)
-  obtain ⟨hAc, hBc, hAB⟩ := isCompactOperator_and_adjoint hΩ hA hB
+  obtain ⟨hAc, hBc, hAB⟩ := hΩ.isCompactOperator_and_integral_apply_mul hA hB
   -- The second solvability statement is the first one for the adjoint pair `(K', K)`.
   have hBA (ψ φ : C(frontier Ω, ℝ)) :
       ∫ x, B ψ x * φ x ∂surfaceMeasure Ω = ∫ x, ψ x * A φ x ∂surfaceMeasure Ω := by
     simp only [mul_comm (B ψ _), mul_comm (ψ _), hAB]
   obtain ⟨hbij, hAfin, hBfin, hfin, hsolv⟩ :=
-    fredholm_alternative_of_isKernelOperator (surfaceMeasure Ω) hc hA hB hAc hBc hAB
+    (surfaceMeasure Ω).fredholm_alternative_of_isKernelOperator hc hA hB hAc hBc hAB
   exact ⟨hbij, hAfin, hBfin, hfin, hsolv,
-    (fredholm_alternative_of_isKernelOperator (surfaceMeasure Ω) hc hB hA hBc hAc hBA).2.2.2.2⟩
+    ((surfaceMeasure Ω).fredholm_alternative_of_isKernelOperator hc hB hA hBc hAc hBA).2.2.2.2⟩
 
 /-- **Bijectivity from injectivity** (Riesz's theorem and Fredholm's alternative; Kress, Chapters 3
 and 4). On a `C²` domain with compact frontier, for `c ≠ 0`, the operators `c - K` and `c - K'` of
@@ -131,7 +120,7 @@ theorem bijective_smul_one_sub_boundaryOperators_iff_injective (hΩ : Ω.IsC2Dom
     Function.Bijective (c • 1 - A : C(frontier Ω, ℝ) →L[ℝ] C(frontier Ω, ℝ)) ∧
         Function.Bijective (c • 1 - B : C(frontier Ω, ℝ) →L[ℝ] C(frontier Ω, ℝ)) ↔
       Function.Injective (c • 1 - A : C(frontier Ω, ℝ) →L[ℝ] C(frontier Ω, ℝ)) := by
-  have hAc := (isCompactOperator_and_adjoint hΩ hA hB).1
+  have hAc := (hΩ.isCompactOperator_and_integral_apply_mul hA hB).1
   have hbij := (hΩ.fredholm_alternative_boundaryOperators hA hB hc).1
   exact ⟨fun h ↦ h.1.1, fun hinj ↦
     have hA' := (hAc.bijective_smul_one_sub_iff_injective hc).2 hinj
@@ -158,12 +147,11 @@ eigenfunction `ψ` with `K' ψ = -ψ/2`: by Fredholm's alternative its eigenspac
 dimension as that of `K` for `-1/2`, which contains the constant `1`. -/
 theorem exists_ne_zero_apply_eq_of_isKernelOperator (hΩ : Ω.IsC2Domain)
     (hb : Bornology.IsBounded Ω) (hne : Ω.Nonempty)
-    (hA : IsKernelOperator (surfaceMeasure Ω)
-      (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal x y) A)
     (hB : IsKernelOperator (surfaceMeasure Ω)
       (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal y x) B) :
     ∃ ψ : C(frontier Ω, ℝ), ψ ≠ 0 ∧ B ψ = (-1 / 2 : ℝ) • ψ := by
   have : CompactSpace (frontier Ω) := isCompact_iff_compactSpace.1 hb.isCompact_frontier
+  obtain ⟨A, -, hA, -⟩ := exists_boundaryOperators hΩ
   obtain ⟨x₀, hx₀⟩ : (frontier Ω).Nonempty :=
     nonempty_frontier_iff.2 ⟨hne, fun h ↦ NormedSpace.unbounded_univ ℝ _ (h ▸ hb)⟩
   obtain ⟨-, hAfin, hBfin, hfin, -, -⟩ :=
@@ -189,13 +177,12 @@ bounded `C²` domain, if `ψ` solves the boundary integral equation `ψ / 2 + K'
 interior Neumann problem, with `K'` the integral operator of the transposed double-layer kernel,
 then `g` has integral `0` against the surface measure. -/
 theorem integral_eq_zero_of_half_smul_add_eq (hΩ : Ω.IsC2Domain) (hb : Bornology.IsBounded Ω)
-    (hA : IsKernelOperator (surfaceMeasure Ω)
-      (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal x y) A)
     (hB : IsKernelOperator (surfaceMeasure Ω)
       (fun x y ↦ doubleLayerKernel Ω.outerUnitNormal y x) B) {ψ g : C(frontier Ω, ℝ)}
     (hψ : (1 / 2 : ℝ) • ψ + B ψ = g) :
     ∫ x, g x ∂surfaceMeasure Ω = 0 := by
   have : CompactSpace (frontier Ω) := isCompact_iff_compactSpace.1 hb.isCompact_frontier
+  obtain ⟨A, -, hA, -⟩ := exists_boundaryOperators hΩ
   obtain ⟨-, -, -, -, -, hsolv⟩ :=
     hΩ.fredholm_alternative_boundaryOperators hA hB (c := -1 / 2) (by norm_num)
   -- `-ψ/2 - K' ψ = -g` is solvable, and `1` is an eigenfunction of `K` for `-1/2`.

@@ -57,6 +57,8 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
 * `IsCompactOperator.finiteDimensional_ker_one_sub`: `ker (1 - K)` is finite dimensional. This
   holds on any Hausdorff topological vector space.
 * `IsCompactOperator.finiteDimensional_ker_pow_one_sub`: `ker ((1 - K) ^ n)` is finite dimensional.
+* `ContinuousLinearMap.ker_smul_one_sub`: for `c ≠ 0`, `ker (c - T) = ker (1 - c⁻¹ T)`, and
+  `IsCompactOperator.finiteDimensional_ker_smul_one_sub`: so `ker (c - K)` is finite dimensional.
 * `IsCompactOperator.isClosed_range_one_sub`: `range (1 - K)` is closed; neither `X` nor `𝕜` need
   be complete.
 * `IsCompactOperator.isClosed_range_pow_one_sub`: `range ((1 - K) ^ n)` is closed.
@@ -74,7 +76,8 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
   surjective.
 * `IsCompactOperator.bijective_one_sub_iff_injective`: so `1 - K` is bijective exactly when it is
   injective, and `IsCompactOperator.bijective_smul_one_sub_iff_injective`: so is `c - K` for every
-  scalar `c ≠ 0`.
+  scalar `c ≠ 0`. Over a complete field this says that `ker (c - K)` has dimension `0`
+  (`IsCompactOperator.bijective_smul_one_sub_iff_finrank_ker_eq_zero`).
 
 The argument is the classical Riesz theory of compact operators; see, for example, Conway,
 *A Course in Functional Analysis*, Chapter VI, Section 5, or Rudin, *Functional Analysis*,
@@ -103,6 +106,21 @@ theorem _root_.IsCompactOperator.isCompactOperator_one_sub_pow (hK : IsCompactOp
 
 end Pow
 
+section Rescaling
+
+variable {𝕜 M : Type*} [Field 𝕜] [TopologicalSpace M] [AddCommGroup M] [IsTopologicalAddGroup M]
+  [Module 𝕜 M] [ContinuousConstSMul 𝕜 M]
+
+/-- For a scalar `c ≠ 0`, the nullspace of `c - T` is that of `1 - c⁻¹ T`, since
+`c - T = c (1 - c⁻¹ T)`. -/
+theorem _root_.ContinuousLinearMap.ker_smul_one_sub {c : 𝕜} (hc : c ≠ 0) (T : M →L[𝕜] M) :
+    LinearMap.ker ((c • 1 - T : M →L[𝕜] M) : M →ₗ[𝕜] M) =
+      LinearMap.ker ((1 - c⁻¹ • T : M →L[𝕜] M) : M →ₗ[𝕜] M) := by
+  conv_lhs => rw [← smul_inv_smul₀ hc T, ← smul_sub]
+  rw [ContinuousLinearMap.toLinearMap_smul, LinearMap.ker_smul _ _ hc]
+
+end Rescaling
+
 section Kernel
 
 variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup M]
@@ -121,6 +139,14 @@ theorem _root_.IsCompactOperator.finiteDimensional_ker_pow_one_sub (hK : IsCompa
     (n : ℕ) : FiniteDimensional 𝕜 (LinearMap.ker (((1 - K : M →L[𝕜] M) : M →ₗ[𝕜] M) ^ n)) := by
   have h := (hK.isCompactOperator_one_sub_pow n).finiteDimensional_ker_one_sub
   rwa [sub_sub_cancel, ContinuousLinearMap.toLinearMap_pow] at h
+
+/-- For a compact operator `K` and a scalar `c ≠ 0`, the nullspace of `c - K` is finite
+dimensional. -/
+theorem _root_.IsCompactOperator.finiteDimensional_ker_smul_one_sub (hK : IsCompactOperator K)
+    {c : 𝕜} (hc : c ≠ 0) :
+    FiniteDimensional 𝕜 (LinearMap.ker ((c • 1 - K : M →L[𝕜] M) : M →ₗ[𝕜] M)) := by
+  rw [ContinuousLinearMap.ker_smul_one_sub hc]
+  exact (hK.smul c⁻¹).finiteDimensional_ker_one_sub
 
 end Kernel
 
@@ -326,12 +352,21 @@ bijective exactly when it is injective. -/
 theorem _root_.IsCompactOperator.bijective_smul_one_sub_iff_injective (hK : IsCompactOperator K)
     {c : 𝕜} (hc : c ≠ 0) :
     Function.Bijective (c • 1 - K : X →L[𝕜] X) ↔ Function.Injective (c • 1 - K : X →L[𝕜] X) := by
-  have hu : Function.Bijective fun x : X ↦ (Units.mk0 c hc) • x := MulAction.bijective _
-  rw [show c • 1 - K = c • (1 - c⁻¹ • K) by rw [smul_sub, smul_smul, mul_inv_cancel₀ hc, one_smul],
-    FunLike.coe_smul]
+  have hu : Function.Bijective fun x : X ↦ c • x := (isUnit_iff_ne_zero.mpr hc).smul_bijective
+  rw [← smul_inv_smul₀ hc K, ← smul_sub, FunLike.coe_smul]
   -- `c • (1 - c⁻¹ K)` is the composition of `1 - c⁻¹ K` with the bijection `x ↦ c • x`.
   exact (hu.of_comp_iff' _).trans
     ((hK.smul c⁻¹).bijective_one_sub_iff_injective.trans (hu.1.of_comp_iff _).symm)
+
+/-- For a compact operator `K` and a scalar `c ≠ 0` over a complete field, `c - K` is bijective
+exactly when its finite-dimensional nullspace has dimension `0`. -/
+theorem _root_.IsCompactOperator.bijective_smul_one_sub_iff_finrank_ker_eq_zero [CompleteSpace 𝕜]
+    (hK : IsCompactOperator K) {c : 𝕜} (hc : c ≠ 0) :
+    Function.Bijective (c • 1 - K : X →L[𝕜] X) ↔
+      finrank 𝕜 (LinearMap.ker ((c • 1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) = 0 := by
+  have := hK.finiteDimensional_ker_smul_one_sub hc
+  rw [hK.bijective_smul_one_sub_iff_injective hc, Submodule.finrank_eq_zero, LinearMap.ker_eq_bot,
+    ContinuousLinearMap.coe_coe]
 
 end IsCompactOperator
 
