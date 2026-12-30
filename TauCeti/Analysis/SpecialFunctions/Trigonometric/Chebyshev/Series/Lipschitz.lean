@@ -49,14 +49,20 @@ private theorem summable_norm_chebyshevCoeff_real {f : ℝ → ℝ} {L : ℝ≥0
     (hf : LipschitzOnWith L f (Icc (-1) 1)) : Summable fun k ↦ ‖chebyshevCoeff f k‖ := by
   let g (θ : ℝ) : ℂ := f (Real.cos θ)
   have hg : LipschitzWith L g := by
-    simpa using! Complex.isometry_ofReal.lipschitzWith.comp
-      (hf.to_restrict.comp (Real.lipschitzWith_cos.subtype_mk Real.cos_mem_Icc))
-  have hint : IntervalIntegrable (fun θ ↦ (f (Real.cos θ) : ℂ)) volume 0 π :=
-    hg.continuous.intervalIntegrable _ _
+    simpa only [one_mul, mul_one, lipschitzOnWith_univ, Function.comp_def, g] using
+      (Complex.isometry_ofReal.lipschitzWith.comp_lipschitzOnWith hf).comp
+        (Real.lipschitzWith_cos.lipschitzOnWith (s := univ)) (fun θ _ ↦ Real.cos_mem_Icc θ)
+  have hint := (hf.continuousOn.comp_continuous Real.continuous_cos Real.cos_mem_Icc)
+    |>.intervalIntegrable (μ := volume) 0 π
   -- The Fourier coefficients of `g` at positive frequencies are half the Chebyshev coefficients.
   have hc {k : ℕ} (hk : k ≠ 0) :
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos g k‖ = 2⁻¹ * ‖chebyshevCoeff f k‖ := by
-    rw [(hint.fourierCoeffOn_eq_half_chebyshevCoeff hk).1, Complex.norm_real, norm_mul]
+    have hmap := Complex.ofRealCLM.map_chebyshevCoeff hint k
+    simp only [Complex.ofRealCLM_apply] at hmap
+    unfold g
+    rw [(IntervalIntegrable.fourierCoeffOn_comp_cos_eq_half_chebyshevCoeff
+      (g := fun x ↦ (f x : ℂ)) (hg.continuous.intervalIntegrable _ _) hk).1,
+      ← hmap, norm_smul, Complex.norm_real]
     norm_num
   -- Parseval's identity for the bounded derivative of `g`.
   have hP := hasSum_sq_frequency_mul_sq_fourierCoeffOn Real.two_pi_pos
@@ -108,7 +114,7 @@ theorem _root_.LipschitzOnWith.hasSum_chebyshevCoeff [FiniteDimensional ℝ E] {
       TendstoUniformlyOn (chebyshevProj f) f atTop (Icc (-1) 1) :=
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have hs := hf.summable_norm_chebyshevCoeff
-  ⟨hs, fun _ hx ↦ hf.continuousOn.hasSum_chebyshevCoeff_of_summable_norm hs hx,
+  ⟨hs, fun _ hx ↦ hf.continuousOn.hasSum_chebyshevCoeff_of_summable hs.of_norm hx,
     hf.continuousOn.tendstoUniformlyOn_chebyshevProj_of_summable hs.of_norm⟩
 
 end TauCeti
