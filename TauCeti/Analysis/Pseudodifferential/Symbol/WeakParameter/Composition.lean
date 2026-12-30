@@ -50,6 +50,9 @@ an asymptotic expansion within the calculus.
 * `TauCeti.WeakParameterSymbol.HasParameterDecay.sharp_left`,
   `TauCeti.WeakParameterSymbol.HasParameterDecay.sharp_right`: if one factor decays in the
   parameter, so does the composition.
+* `TauCeti.WeakParameterSymbol.HasParameterDecay.sharpRemainder_left`,
+  `TauCeti.WeakParameterSymbol.HasParameterDecay.sharpRemainder_right`: the same for the remainders
+  of the composition expansion.
 
 ## The holomorphic dependence on the parameter
 
@@ -561,6 +564,42 @@ theorem toSymbol_sharpRemainder (b : WeakParameterSymbol n R W U d m')
   rw [coefficient_toSymbol, coefficient_sharpRemainder, Symbol.coefficient_sharpRemainder,
     ← toSymbol_sharp b ha hr]
   simp only [Pi.sub_apply, Finset.sum_apply, ← toSymbol_sharpTerm, coefficient_toSymbol]
+
+/-- The remainder of the composition expansion of `b # a` decays in the parameter if the left factor
+`b` does. -/
+theorem HasParameterDecay.sharpRemainder_left (hb : b.HasParameterDecay)
+    (ha : a.HasCompactSpatialSupport) (N : ℕ) : (b.sharpRemainder a ha N).HasParameterDecay := by
+  obtain ⟨c, hc⟩ := hasParameterDecay_iff.1 hb
+  refine hasParameterDecay_iff.2
+    ⟨WeakParameterSymbol.inclusion (le_of_eq (by ring)) le_rfl (c.sharpRemainder a ha N),
+      fun p r ↦ ?_⟩
+  by_cases hr : r ∈ R
+  · rw [coefficient_inclusion, ← coefficient_toSymbol _ hr, ← coefficient_toSymbol _ hr,
+      toSymbol_sharpRemainder, toSymbol_sharpRemainder, ← Pi.smul_apply, ← Symbol.coefficient_smul,
+      ← Symbol.smul_sharpRemainder]
+    exact congrFun (Symbol.coefficient_sharpRemainder_congr _ _
+      (funext fun q ↦ by simp [hc]) rfl N) p
+  · simp only [coefficient_of_notMem _ _ _ hr, smul_zero]
+
+/-- The remainder of the composition expansion of `b # a` decays in the parameter if the right
+factor `a` does. -/
+theorem HasParameterDecay.sharpRemainder_right (b : WeakParameterSymbol n R W U d m')
+    (had : a.HasParameterDecay) (ha : a.HasCompactSpatialSupport) (N : ℕ) :
+    (b.sharpRemainder a ha N).HasParameterDecay := by
+  obtain ⟨c, hc⟩ := hasParameterDecay_iff.1 had
+  obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
+  have hcK : c.HasCompactSpatialSupport := hasCompactSpatialSupport_iff.2
+    ⟨K, hK, fun x hx ξ r ↦ by rw [hc, hKa x hx, smul_zero]⟩
+  refine hasParameterDecay_iff.2
+    ⟨WeakParameterSymbol.inclusion (le_of_eq (by ring)) le_rfl (b.sharpRemainder c hcK N),
+      fun p r ↦ ?_⟩
+  by_cases hr : r ∈ R
+  · rw [coefficient_inclusion, ← coefficient_toSymbol _ hr, ← coefficient_toSymbol _ hr,
+      toSymbol_sharpRemainder, toSymbol_sharpRemainder, ← Pi.smul_apply, ← Symbol.coefficient_smul,
+      ← Symbol.sharpRemainder_smul]
+    exact congrFun (Symbol.coefficient_sharpRemainder_congr _ _ rfl
+      (funext fun q ↦ by simp [hc]) N) p
+  · simp only [coefficient_of_notMem _ _ _ hr, smul_zero]
 
 /-- **Leibniz's rule for the parameter derivatives of the remainder.** The `j`-th parameter
 derivative of the remainder is the sum of `(j choose i)` times the remainders of the compositions
