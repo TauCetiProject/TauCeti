@@ -50,7 +50,7 @@ def directedGeodesicNetwork (e : X × ℝ → X × ℝ → EReal) (p q : X × �
 /-- At an interior time, a point belongs to the network for a finite endpoint value
 exactly when it realizes equality in the reverse triangle inequality and both smaller
 networks are nonempty. The two geodesics witnessing nonemptiness may be chosen independently. -/
-theorem mem_directedGeodesicNetwork_iff_add_eq {e : X × ℝ → X × ℝ → EReal}
+theorem mem_directedGeodesicNetwork_iff_add_eq_and_nonempty {e : X × ℝ → X × ℝ → EReal}
     {p q z : X × ℝ} (h : ∀ a b c, e a b + e b c ≤ e a c)
     (hb : e p q ≠ ⊥) (ha : e p q ≠ ⊤) (hs : p.2 < z.2) (ht : z.2 < q.2) :
     z ∈ directedGeodesicNetwork e p q ↔
