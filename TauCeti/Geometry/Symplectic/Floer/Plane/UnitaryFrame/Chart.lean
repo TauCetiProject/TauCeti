@@ -63,7 +63,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {H : ℝ → M → ℝ} {T₀ : ℝ} {K : ℂ → M → ℂ →L[ℝ] ℝ}
   {J : ℝ × ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
   {Jₑ : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)} {u : ℝ × ℝ → M}
-  {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1} {m n : ℕ}
+  {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1} {m : ℕ}
+  {n : ℕ∞}
 
 omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
   [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -112,8 +113,8 @@ private theorem exists_pos_forall_mul_norm_le (p : PSSPlane)
 
 /-- **Unitary exponential charts with bounded coefficients along a PSS plane.** Let `(M, σ)` be a
 closed symplectic manifold with a Riemannian metric, `F` a complex inner product space of the real
-dimension of `M`, and `m < n` with `4 ≤ n`. Let `H` be a one-periodic Hamiltonian of class `Cⁿ⁺²`
-with a contractible one-periodic orbit `x`. Let `J` be a `Cⁿ` family over the plane of almost
+dimension of `M`, and `m < n` with `4 ≤ n ≤ ∞`. Let `H` be a one-periodic Hamiltonian of class
+`Cⁿ⁺²` with a contractible one-periodic orbit `x`. Let `J` be a `Cⁿ` family over the plane of almost
 complex structures on `M` compatible with `σ`, and `K` a one-form of class `C^{m+1}` on the plane
 with values in functions on `M`. Suppose that on the part `ε s ≥ T₀` of the end of the PSS plane,
 in the end coordinates `s + i t`, `J` depends only on `t` and `K` is `H(t) dt`. Let `u` be a `Cⁿ`
@@ -129,7 +130,7 @@ operator read in it, the latter rescaled by the cylindrical weight, are `C^m` in
 with derivatives in the fibre of order at most `m` bounded by `C`. The orbit need not be
 nondegenerate and `u` need not solve an equation. -/
 theorem exists_unitary_frame_forall_norm_iteratedFDeriv_le (p : PSSPlane) (hσ : σ.IsSymplectic)
-    (hF : finrank ℝ F = finrank ℝ E) (hn : 4 ≤ n) (hm : m < n) (hH : Periodic H 1)
+    (hF : finrank ℝ F = finrank ℝ E) (hn : 4 ≤ n) (hm : (m : ℕ∞) < n) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 2) (uncurry H))
     (hKH : ∀ w y, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
       K w y = H (p.endCoord w).im y • p.endAngularForm w)
@@ -185,7 +186,7 @@ theorem exists_unitary_frame_forall_norm_iteratedFDeriv_le (p : PSSPlane) (hσ :
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hmn : ((m : WithTop ℕ∞) + 1) ≤ n := mod_cast hm
+  have hmn : ((m : WithTop ℕ∞) + 1) ≤ n := mod_cast Order.add_one_le_of_lt hm
   have hul (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       Tendsto (u ∘ p.heightChart) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x.val t)) := by
     obtain ⟨η, hη⟩ := hux t ht 0
@@ -200,7 +201,7 @@ theorem exists_unitary_frame_forall_norm_iteratedFDeriv_le (p : PSSPlane) (hσ :
       contMDiff_fst).prodMk contMDiff_snd)).congr fun q ↦ by
         rw [← hJe' (T₀, q.1) le_rfl q.2]; rfl
   obtain ⟨T, hT, χ, Θ, Ψ, hχ, hχσ, hχJ, hΘ, hΘs, hχe⟩ :=
-    p.exists_contMDiff_unitary_frame_isUnitaryOrbitFrame (n := n) hσ (mod_cast hn) hF hH hHs hJσ
+    p.exists_contMDiff_unitary_frame_isUnitaryOrbitFrame (n := n) hσ hn hF hH hHs hJσ
       hJe hJₑ (fun z ↦ hJ _) hu (p.endLoopMap_eq_comp_heightChart u ▸ hul)
   refine ⟨T, hT, χ, Θ, Ψ, hχ, hχσ, hχJ, hΘ, hχe, ?_⟩
   have hχe' := p.forall_heightChart (P := fun z t ↦ ∀ v, χ z v = Θ t (u z) v) hχe

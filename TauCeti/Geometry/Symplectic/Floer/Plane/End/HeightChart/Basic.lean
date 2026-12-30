@@ -125,9 +125,8 @@ theorem heightChart_eq_comp_heightReflection (p : PSSPlane) :
   ext1 ζ
   rw [comp_apply, heightReflection_apply, heightChart_apply]
 
-/-- For every height `T` the plane is the union of a compact set, the disc of radius `exp (2π T)`,
-and the image under the height chart of the points of height more than `T` with angle in
-`[0, 1)`. -/
+/-- For every height `T` the plane is the union of a compact set and the image under the height
+chart of the points of height more than `T` with angle in `[0, 1)`. -/
 theorem exists_isCompact_univ_subset_union_image_heightChart (p : PSSPlane) (T : ℝ) :
     ∃ A : Set (ℝ × ℝ), IsCompact A ∧ univ ⊆ A ∪ p.heightChart '' (Ioi T ×ˢ Ico 0 1) := by
   refine ⟨_, TauCeti.isCompact_setOf_norm_equivRealProdCLM_symm_le (Real.exp (2 * π * T)),
