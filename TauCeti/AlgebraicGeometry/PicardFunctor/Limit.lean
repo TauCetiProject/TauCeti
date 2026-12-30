@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
 import Mathlib.Algebra.Category.Grp.FilteredColimits
 import Mathlib.CategoryTheory.Filtered.Connected
@@ -31,7 +32,9 @@ The comparison for rigidified classes uses `rigidifiedPicardFunctorIso`.
 
 For a test scheme affine over a Noetherian base, the approximation supplied by
 `CategoryTheory.Over.exists_isLimit_noetherian_of_isAffineHom` gives Noetherian stages
-to which the relative comparison applies.
+to which the relative comparison applies. Over a locally Noetherian base, every relative Picard
+class is, near each point of its test scheme, pulled back from the spectrum of a Noetherian ring
+(`TauCeti.AlgebraicGeometry.exists_isNoetherianRing_relativePicardPresheaf_map_eq`).
 
 ## References
 
@@ -126,5 +129,69 @@ theorem preservesColimit_rigidifiedPicardFunctor (i₀ : I)
   preserves hc :=
     ⟨IsLimit.isColimitRigidifiedPicardFunctor f (D := D)
       (isLimitConeUnopOfCocone D.op hc) i₀ x₀ hx₀⟩
+
+/-- **Relative Picard classes come from Noetherian affine bases.** Let `f` be quasi-compact and
+quasi-separated over a locally Noetherian scheme `S`. Near every point `t` of a scheme `T` over
+`S`, on an affine open `V ∋ t`, a relative Picard class on `T` is the pullback of a relative Picard
+class on the spectrum of a Noetherian ring over `S`. -/
+theorem exists_isNoetherianRing_relativePicardPresheaf_map_eq [IsLocallyNoetherian S] {T : Over S}
+    (x : (relativePicardPresheaf f).obj (op T)) (t : T.left) :
+    ∃ (V : T.left.Opens) (hV : IsAffineOpen V) (R : Type u) (_ : CommRing R)
+      (_ : IsNoetherianRing R) (r : Spec (.of R) ⟶ S)
+      (c : Over.mk (hV.fromSpec ≫ T.hom) ⟶ Over.mk r)
+      (y : (relativePicardPresheaf f).obj (op (Over.mk r))),
+      t ∈ V ∧ (relativePicardPresheaf f).map c.op y =
+        (relativePicardPresheaf f).map
+          (Over.homMk hV.fromSpec : Over.mk (hV.fromSpec ≫ T.hom) ⟶ T).op x := by
+  obtain ⟨U, hU, htU, -⟩ := exists_isAffineOpen_mem_and_subset (x := T.hom t) (U := ⊤) trivial
+  obtain ⟨V, hV, htV, hVU⟩ := exists_isAffineOpen_mem_and_subset (x := t) (U := T.hom ⁻¹ᵁ U) htU
+  let TV : Over S := Over.mk (hV.fromSpec ≫ T.hom)
+  let jV : TV ⟶ T := Over.homMk hV.fromSpec
+  obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective ((relativePicardPresheaf f).map jV.op x)
+  -- The class descends along `Spec Γ(T, V) ⟶ Spec Γ(S, U)` to a scheme `U₀` of finite type.
+  let v : Spec Γ(T.left, V) ⟶ Spec Γ(S, U) := Spec.map (T.hom.appLE U V hVU)
+  have hv : v ≫ hU.fromSpec = hV.fromSpec ≫ T.hom := IsAffineOpen.SpecMap_appLE_fromSpec _ hU hV hVU
+  let q := pullback.fst hU.fromSpec f
+  have H : IsPullback (pullback.lift (pullback.fst (hV.fromSpec ≫ T.hom) f ≫ v)
+      (pullback.snd (hV.fromSpec ≫ T.hom) f) (by rw [Category.assoc, hv, pullback.condition]))
+      (pullback.fst (hV.fromSpec ≫ T.hom) f) q v :=
+    .of_right (by simpa [hv] using (IsPullback.of_hasPullback (hV.fromSpec ≫ T.hom) f).flip)
+      (pullback.lift_fst _ _ _) (IsPullback.of_hasPullback hU.fromSpec f).flip
+  obtain ⟨U₀, _, _, u, h, b, Hh, hh, huv, hb⟩ :=
+    exists_isPullback_lineBundleClass_pullback_finiteType H a
+  have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : IsAffine U₀.left := isAffine_of_isAffineHom U₀.hom
+  have : IsLocallyNoetherian U₀.left := LocallyOfFiniteType.isLocallyNoetherian U₀.hom
+  have : IsNoetherianRing Γ(U₀.left, ⊤) :=
+    IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top _⟩
+  let e := pullbackRightPullbackFstIso hU.fromSpec f U₀.hom
+  let U₁ : Over S := Over.mk (U₀.hom ≫ hU.fromSpec)
+  have he₁ : e.hom ≫ pullback.fst U₁.hom f = pullback.fst U₀.hom q :=
+    pullbackRightPullbackFstIso_hom_fst _ _ _
+  have he₂ : e.hom ≫ pullback.snd U₁.hom f = pullback.snd U₀.hom q ≫ pullback.snd _ _ :=
+    pullbackRightPullbackFstIso_hom_snd _ _ _
+  let y₀ : (relativePicardPresheaf f).obj (op U₁) :=
+    QuotientGroup.mk (LineBundleClass.pullback e.inv b)
+  let ι₀ : TV ⟶ U₁ := Over.homMk u (by simp [U₁, TV, reassoc_of% huv, hv])
+  have hy₀ : (relativePicardPresheaf f).map ι₀.op y₀ = (relativePicardPresheaf f).map jV.op x := by
+    rw [← ha]
+    refine (relativePicardPresheaf_map_mk f ι₀.op _).trans (congrArg QuotientGroup.mk ?_)
+    rw [LineBundleClass.pullback_comp, ← hb]
+    congr 1
+    rw [Iso.comp_inv_eq]
+    apply pullback.hom_ext
+    · rw [Category.assoc, he₁, Hh.w]
+      simp [ι₀, TV]
+    · rw [Category.assoc, he₂, reassoc_of% hh]
+      simp [TV]
+  -- Replace the affine scheme of finite type by the spectrum of its ring of functions.
+  let r₀ : Spec (.of Γ(U₀.left, ⊤)) ⟶ S := U₀.left.isoSpec.inv ≫ U₁.hom
+  let e₁ : Over.mk r₀ ⟶ U₁ := Over.homMk U₀.left.isoSpec.inv
+  let ι₁ : TV ⟶ Over.mk r₀ := ι₀ ≫ Over.homMk U₀.left.isoSpec.hom (by simp [r₀, U₁])
+  have hι : ι₁ ≫ e₁ = ι₀ := by
+    ext1
+    simp [ι₁, e₁, U₁]
+  refine ⟨V, hV, _, _, inferInstance, r₀, ι₁, (relativePicardPresheaf f).map e₁.op y₀, htV, ?_⟩
+  rw [← Functor.map_comp_apply, ← op_comp, hι, hy₀]
 
 end TauCeti.AlgebraicGeometry
