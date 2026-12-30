@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Covering.DensityTheorem
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.LocallyNull
@@ -33,6 +34,12 @@ finite-dimensional real normed space.
   averages of `f` over the moving balls tend to `v`. This holds at the given point `x`, not only
   almost everywhere.
 
+* **Restricted measures.** The same two statements hold for the restriction of the Haar measure to
+  a set `s`, without conditions on `s`. At almost every point for the restricted measure the mean
+  oscillation over the centred open balls tends to zero. At a prescribed Lebesgue point `x` the
+  averages over balls `B(c i, δ r i) ⊆ B(x, r i) ∩ s` tend to the Lebesgue value, for a fixed ratio
+  `δ > 0`, because such a ball carries at least the fraction `δⁿ` of the measure of `B(x, r i)`.
+
 Approximate identities and the uncentred maximal function average over such balls: an open ball
 of radius `r` containing `x` has its centre within `r` of `x`, which is the case `K = 1`.
 
@@ -48,6 +55,11 @@ of radius `r` containing `x` has its centre within `r` of `x`, which is the case
   locally integrable function along moving open balls.
 * `MeasureTheory.Measure.ae_tendsto_average_ball_of_locallyIntegrableOn`: almost every point of an
   open set is a Lebesgue point, along centred open balls, of a function locally integrable there.
+* `TauCeti.tendsto_average_restrict_ball_of_tendsto_average_norm_sub`,
+  `MeasureTheory.Measure.ae_restrict_tendsto_average_ball_norm_sub`: the forms of the prescribed
+  and the almost everywhere statement for the measure restricted to a set.
+* `LipschitzWith.tendsto_average_ball_norm_sub`: Lipschitz maps preserve Lebesgue points along
+  centred open balls.
 
 ## References
 
@@ -59,7 +71,7 @@ of radius `r` containing `x` has its centre within `r` of `x`, which is the case
 public section
 
 open Filter Metric MeasureTheory Module Set
-open scoped Topology
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -84,6 +96,27 @@ private theorem eventually_ball_subset_ball_of_mem_closedBall {ι : Type*} {l : 
   rw [mem_closedBall, dist_comm] at hci
   have hK := mul_le_mul_of_nonneg_right (le_max_left K 0) (le_of_lt hri)
   linarith
+
+/-- **Lipschitz images of Lebesgue points.** Let `f` be integrable near `x` for a locally finite
+measure, and suppose the mean oscillation of `f` about `v` over `B(x, r)` tends to zero as `r → 0⁺`.
+Then for a Lipschitz map `g` the same holds for `g ∘ f` and the value `g v`. -/
+theorem _root_.LipschitzWith.tendsto_average_ball_norm_sub [IsLocallyFiniteMeasure μ] {G : Type*}
+    [NormedAddCommGroup G] {g : F → G} {K : ℝ≥0} (hg : LipschitzWith K g) {v : F}
+    (hf : IntegrableAtFilter f (𝓝 x) μ)
+    (hx : Tendsto (fun r => ⨍ y in ball x r, ‖f y - v‖ ∂μ) (𝓝[>] 0) (𝓝 0)) :
+    Tendsto (fun r => ⨍ y in ball x r, ‖g (f y) - g v‖ ∂μ) (𝓝[>] 0) (𝓝 0) := by
+  refine squeeze_zero' (.of_forall fun _ => average_nonneg fun _ => norm_nonneg _) ?_
+    (by simpa using hx.const_mul (K : ℝ))
+  have hsmall := (tendsto_closedBall_smallSets x).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+  filter_upwards [hsmall.eventually hf.eventually,
+    hsmall.eventually (μ.finiteAt_nhds x).eventually] with r hfr hμr
+  have hsub : IntegrableOn (fun y => f y - v) (ball x r) μ :=
+    (hfr.sub (integrableOn_const hμr.ne)).mono_set ball_subset_closedBall
+  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, mul_left_comm,
+    ← integral_const_mul (K : ℝ)]
+  exact mul_le_mul_of_nonneg_left (integral_mono_of_nonneg (.of_forall fun _ => norm_nonneg _)
+    (hsub.norm.const_mul _) (.of_forall fun y => hg.norm_sub_le _ _))
+    (inv_nonneg.2 measureReal_nonneg)
 
 end PseudoMetricSpace
 
@@ -133,6 +166,38 @@ theorem tendsto_average_ball_of_tendsto_average_norm_sub [NormedSpace ℝ F] [Co
     measure_ball_lt_top.ne (hfi.mono_set hsub) v
   rwa [div_self (Metric.measureReal_ball_pos μ (c i) hri).ne', one_mul] at h
 
+/-- **Averages over balls inside a set tend to the Lebesgue value.** Let `μ` be an additive Haar
+measure restricted to a set `s`, let `f` be integrable near `x` for this restriction, and suppose
+the mean oscillation of `f` about `v` over `B(x, r)`, for the restricted measure, tends to zero as
+`r → 0⁺`. Then the averages of `f` over balls `B(c i, δ r i) ⊆ B(x, r i) ∩ s` tend to `v` whenever
+the radii `r i` tend to `0⁺`, for a fixed ratio `δ > 0`. -/
+theorem tendsto_average_restrict_ball_of_tendsto_average_norm_sub [NormedSpace ℝ F]
+    [CompleteSpace F] {s : Set E} {δ : ℝ} (hδ : 0 < δ) (hr : Tendsto r l (𝓝[>] 0))
+    (hc : ∀ᶠ i in l, ball (c i) (δ * r i) ⊆ ball x (r i) ∩ s)
+    (hf : IntegrableAtFilter f (𝓝 x) (μ.restrict s))
+    (hx : Tendsto (fun r => ⨍ y in ball x r, ‖f y - v‖ ∂μ.restrict s) (𝓝[>] 0) (𝓝 0)) :
+    Tendsto (fun i => ⨍ y in ball (c i) (δ * r i), f y ∂μ.restrict s) l (𝓝 v) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_
+    (by simpa using (hx.comp hr).const_mul ((δ ^ finrank ℝ E)⁻¹))
+  filter_upwards [hc, hr.eventually self_mem_nhdsWithin,
+    ((tendsto_closedBall_smallSets x).comp (tendsto_nhds_of_tendsto_nhdsWithin hr)).eventually
+      hf.eventually] with i hci hri hfi
+  have hri : 0 < r i := hri
+  have hBs : μ.restrict s (ball (c i) (δ * r i)) = μ (ball (c i) (δ * r i)) :=
+    Measure.restrict_eq_self μ (hci.trans inter_subset_right)
+  have hB : 0 < μ.real (ball (c i) (δ * r i)) :=
+    Metric.measureReal_ball_pos μ _ (mul_pos hδ hri)
+  refine (norm_setAverage_sub_le_of_subset (hci.trans inter_subset_left)
+    (hBs ▸ (measure_ball_pos μ _ (mul_pos hδ hri)).ne') measure_ball_lt_top.ne
+    (hfi.mono_set ball_subset_closedBall) v).trans ?_
+  refine mul_le_mul_of_nonneg_right ?_ (average_nonneg fun _ => norm_nonneg _)
+  -- The small ball has `δⁿ` times the measure of `B(x, r i)`, and it lies in `s`.
+  rw [measureReal_def (s := ball (c i) (δ * r i)), hBs, ← measureReal_def, div_le_iff₀ hB,
+    μ.addHaar_real_ball_of_pos _ (mul_pos hδ hri), mul_pow, mul_assoc,
+    inv_mul_cancel_left₀ (by positivity), ← μ.addHaar_real_ball_of_pos x hri]
+  exact ENNReal.toReal_mono measure_ball_lt_top.ne (Measure.restrict_apply_le _ _)
+
 end Haar
 
 end TauCeti
@@ -172,6 +237,22 @@ theorem ae_tendsto_average_ball [NormedSpace ℝ F] [CompleteSpace F] (hf : Loca
   -- The centred balls `B(x, r)` are the case `K = 0` of the moving balls.
   exact TauCeti.tendsto_average_ball_of_tendsto_average_norm_sub hr hc (hf x)
     (hx (fun _ => x) id tendsto_id (.of_forall fun _ => by simp))
+
+/-- **Lebesgue differentiation theorem for a restricted Haar measure.** Let `μ` be an additive Haar
+measure, `s` any set and `f` locally integrable for the restriction of `μ` to `s`. At almost every
+point `x` for this restriction, the mean oscillation of `f` about `f x` over the balls `B(x, r)`,
+with respect to the restriction, tends to zero as `r → 0⁺`. -/
+theorem ae_restrict_tendsto_average_ball_norm_sub {s : Set E}
+    (hf : LocallyIntegrable f (μ.restrict s)) :
+    ∀ᵐ x ∂μ.restrict s,
+      Tendsto (fun r => ⨍ y in ball x r, ‖f y - f x‖ ∂μ.restrict s) (𝓝[>] 0) (𝓝 0) := by
+  filter_upwards [(Besicovitch.vitaliFamily (μ.restrict s)).ae_tendsto_average_norm_sub hf]
+    with x hx
+  -- At a positive radius the closed and the open ball differ by a null sphere.
+  refine (hx.comp (Besicovitch.tendsto_filterAt _ x)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with r hr
+  exact setAverage_congr (ae_restrict_of_ae
+    (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero x r (ne_of_gt hr)))
 
 /-- **Lebesgue differentiation theorem on an open set.** For an additive Haar measure and a
 function `f` locally integrable on an open set `U`, at almost every `x ∈ U` the averages of `f`
