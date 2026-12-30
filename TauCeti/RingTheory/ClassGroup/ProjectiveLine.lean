@@ -30,7 +30,7 @@ elements. Hence for every subgroup `Γ ≤ GL₂(K)` lying between the images of
 
 For a number field `K` with ring of integers `A`, these orbits are the cusps of the Bianchi and
 Hilbert modular groups, and their number is the class number. Since the class group is then
-finite, every subgroup `Γ ≤ GL₂(K)` meeting the image of `GL₂(A)` in a subgroup of finite index
+finite, every subgroup `Γ ≤ GL₂(K)` meeting the image of `SL₂(A)` in a subgroup of finite index
 has finitely many cusps.
 
 ## Main definitions
@@ -48,10 +48,12 @@ has finitely many cusps.
 * `Projectivization.idealClass_eq_idealClass_iff`: two points of `ℙ¹(K)` have the same ideal
   class if and only if an element of `SL₂(A)` carries one to the other.
 * `Projectivization.finite_orbitRel_quotient_of_relIndex_range_map_ne_zero`: for a finite class
-  group, a subgroup of `GL₂(K)` meeting the image of `GL₂(A)` with finite index has finitely many
+  group, a subgroup of `GL₂(K)` meeting the image of `SL₂(A)` with finite index has finitely many
   orbits on `ℙ¹(K)`.
 * `Projectivization.finite_orbitRel_quotient_map_of_finiteIndex`: for a finite class group, the
   image of a finite-index subgroup of `GL₂(A)` has finitely many orbits on `ℙ¹(K)`.
+* `Projectivization.finite_orbitRel_quotient_map_toGL_of_finiteIndex`: the same for finite-index
+  subgroups of `SL₂(A)`.
 
 ## References
 
@@ -241,15 +243,17 @@ theorem orbitRelQuotientEquivClassGroup_mk (Γ : Subgroup (GL (Fin 2) K))
   (rfl)
 
 /-- If the class group of `A` is finite, every subgroup `Γ ≤ GL₂(K)` meeting the image of
-`GL₂(A)` in a subgroup of finite index in that image has finitely many orbits on `ℙ¹(K)`. -/
+`SL₂(A)` in a subgroup of finite index in that image has finitely many orbits on `ℙ¹(K)`. -/
 theorem finite_orbitRel_quotient_of_relIndex_range_map_ne_zero [Finite (ClassGroup A)]
     {Γ : Subgroup (GL (Fin 2) K)}
-    (hΓ : Γ.relIndex (GeneralLinearGroup.map (algebraMap A K)).range ≠ 0) :
+    (hΓ : Γ.relIndex ((GeneralLinearGroup.map (algebraMap A K)).comp
+      SpecialLinearGroup.toGL).range ≠ 0) :
     Finite (orbitRel.Quotient Γ (ℙ K (Fin 2 → K))) := by
-  set G : Subgroup (GL (Fin 2) K) := (GeneralLinearGroup.map (algebraMap A K)).range
+  set G : Subgroup (GL (Fin 2) K) :=
+    ((GeneralLinearGroup.map (algebraMap A K)).comp SpecialLinearGroup.toGL).range
   have : Finite (orbitRel.Quotient G (ℙ K (Fin 2 → K))) :=
-    .of_equiv _ (orbitRelQuotientEquivClassGroup A _
-      (by rintro _ ⟨g, rfl⟩; exact ⟨_, rfl⟩) le_rfl).symm
+    .of_equiv _ (orbitRelQuotientEquivClassGroup A _ le_rfl
+      (by rintro _ ⟨g, rfl⟩; exact ⟨_, rfl⟩)).symm
   -- `Γ ⊓ G` has finitely many orbits as a finite-index subgroup of `G`, and each of its orbits
   -- lies in a `Γ`-orbit.
   have : (Γ ⊓ G).IsFiniteRelIndex G := ⟨by rwa [Subgroup.inf_relIndex_right]⟩
@@ -264,8 +268,23 @@ theorem finite_orbitRel_quotient_map_of_finiteIndex [Finite (ClassGroup A)]
     Finite (orbitRel.Quotient (H.map (GeneralLinearGroup.map (algebraMap A K)))
       (ℙ K (Fin 2 → K))) := by
   refine finite_orbitRel_quotient_of_relIndex_range_map_ne_zero (A := A) ?_
-  rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _
-    (GeneralLinearGroup.map_injective (IsFractionRing.injective A K)),
+  rw [MonoidHom.range_eq_map, ← Subgroup.map_map, Subgroup.relIndex_map_map_of_injective _ _
+    (GeneralLinearGroup.map_injective (IsFractionRing.injective A K))]
+  exact Subgroup.isFiniteRelIndex_of_finiteIndex.relIndex_ne_zero
+
+/-- If the class group of `A` is finite, the image in `GL₂(K)` of every finite-index subgroup of
+`SL₂(A)` has finitely many orbits on `ℙ¹(K)`. -/
+theorem finite_orbitRel_quotient_map_toGL_of_finiteIndex [Finite (ClassGroup A)]
+    {H : Subgroup SL(2, A)} [H.FiniteIndex] :
+    Finite (orbitRel.Quotient
+      (H.map ((GeneralLinearGroup.map (algebraMap A K)).comp SpecialLinearGroup.toGL))
+      (ℙ K (Fin 2 → K))) := by
+  have hf : Function.Injective ((GeneralLinearGroup.map (algebraMap A K)).comp
+      (SpecialLinearGroup.toGL : SL(2, A) →* GL (Fin 2) A)) :=
+    (GeneralLinearGroup.map_injective (IsFractionRing.injective A K)).comp
+      SpecialLinearGroup.toGL_injective
+  refine finite_orbitRel_quotient_of_relIndex_range_map_ne_zero (A := A) ?_
+  rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _ hf,
     Subgroup.relIndex_top_right]
   exact Subgroup.FiniteIndex.index_ne_zero
 
