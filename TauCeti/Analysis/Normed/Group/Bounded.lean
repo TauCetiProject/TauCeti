@@ -17,11 +17,12 @@ import TauCeti.Topology.Order.Cadlag
 A function into a seminormed additive group with bounded image on a set has a uniform norm bound
 there, recorded with a constant in `ℝ≥0`, the form in which Lipschitz and Hölder estimates take
 their bounds (`Bornology.IsBounded.exists_nnreal_forall_norm_le`). A function has bounded range
-exactly when its norms are bounded above (`TauCeti.isBounded_range_iff_bddAbove_norm`). An
-unbounded set stays unbounded after removing `{w | ‖w - c‖ ≤ ρ}`
-(`TauCeti.not_isBounded_inter_lt_norm_sub`). The left value at `s` of a function on a linear order,
-its limit along `atTop` on `Iio s`, satisfies every norm bound that the function satisfies on some
-`[a, s)` with `a < s` (`TauCeti.norm_le_of_tendsto_coe_Iio_atTop`).
+exactly when its norms are bounded above (`TauCeti.isBounded_range_iff_bddAbove_norm`), and the
+norm of a bounded group has a positive bound (`TauCeti.exists_pos_forall_norm_le`). An unbounded
+set stays unbounded after removing `{w | ‖w - c‖ ≤ ρ}` (`TauCeti.not_isBounded_inter_lt_norm_sub`).
+The left value at `s` of a function on a linear order, its limit along `atTop` on `Iio s`,
+satisfies every norm bound that the function satisfies on some `[a, s)` with `a < s`
+(`TauCeti.norm_le_of_tendsto_coe_Iio_atTop`).
 
 On a linear order with compact closed intervals, a function continuous on `[a, ∞)` with a limit at
 `+∞` is bounded on `[a, ∞)` (`ContinuousOn.exists_forall_ge_norm_le_of_tendsto`), and a continuous
@@ -65,6 +66,11 @@ theorem isBounded_range_iff_bddAbove_norm' {X E : Type*} [SeminormedGroup E] {f 
     IsBounded (Set.range f) ↔ BddAbove (Set.range fun x ↦ ‖f x‖) := by
   rw [← bddAbove_image_norm_iff', ← Set.range_comp]
   rfl
+
+/-- In a bounded seminormed group the norm has a positive upper bound. -/
+theorem exists_pos_forall_norm_le (E : Type*) [SeminormedAddGroup E] [BoundedSpace E] :
+    ∃ C : ℝ, 0 < C ∧ ∀ x : E, ‖x‖ ≤ C := by
+  simpa using (isBounded_univ.2 ‹BoundedSpace E›).exists_pos_norm_le
 
 /-- An unbounded set stays unbounded after removing `{w | ‖w - c‖ ≤ ρ}`: its far part
 `s ∩ {w | ρ < ‖w - c‖}` is unbounded. -/

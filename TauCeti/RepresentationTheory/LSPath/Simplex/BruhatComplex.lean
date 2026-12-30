@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.RepresentationTheory.LSPath.Simplex.Basic
 
-import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
-import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Geometry.Convex.ConvexSpace.Cardinality
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 

@@ -58,6 +58,8 @@ for even complexes to have a cobordism relation of their own.
 
 * `TauCeti.ModuleWithInvolution.exists_homologyδ_eq_iff`: a symmetric class is the boundary of a
   relative one if and only if its pullback along `g` vanishes.
+* `TauCeti.ModuleWithInvolution.exists_symmetricFormClass_eq_homologyδ`: the boundary of a relative
+  class of degree `1` is the class of a symmetric form if `K` vanishes in negative degrees.
 * `TauCeti.ModuleWithInvolution.symmetricThomMap_f_coeff_zero_apply`,
   `TauCeti.ModuleWithInvolution.symmetricThomMap_f_coeff_succ_apply`: the algebraic
   Thom construction on elements.
@@ -69,6 +71,8 @@ for even complexes to have a cobordism relation of their own.
 * `TauCeti.ModuleWithInvolution.relativeWuClass_eq_zero_iff_wuClass_homologyδ_eq_zero`: if
   `Hⁿ⁺¹(C') → Hⁿ⁺¹(C)` is injective, then the relative Wu class of a relative structure vanishes if
   and only if the Wu class of its boundary does.
+* `TauCeti.ModuleWithInvolution.quasiIso_relativeSymmetricPairingComplexMap`: homotopy invariance of
+  the relative complex.
 * `TauCeti.ModuleWithInvolution.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ`,
   `TauCeti.ModuleWithInvolution.relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap`:
   naturality of the boundary and of the relative Wu class in the pair.
@@ -119,6 +123,32 @@ theorem exists_homologyδ_eq_iff (g : K' ⟶ K) {m n : ℤ} (hmn : (down ℤ).Re
         m n hmn).hom η = q) ↔ (homologyMap (J.symmetricPairingComplexMap g) n).hom q = 0 :=
   ((ShortComplex.ab_exact_iff_function_exact _).1 (homotopyCofiber.exact_homologyδ_homologyMap
     (J.symmetricPairingComplexMap g) (fun j ↦ ⟨j + 1, rfl⟩) m n hmn) q).symm
+
+variable {J} in
+/-- Let `K` vanish in negative degrees. The boundary of the class of a relative cycle `(φ, ψ)` on
+`g : K' ⟶ K`, with `φ` of degree `0`, is the class of a symmetric form on `K_0`, the component `φ₀`
+of `φ`. -/
+theorem exists_symmetricFormClass_eq_homologyδ {g : K' ⟶ K} (hK : ∀ i < 0, IsZero (K.X i))
+    (z : (J.relativeSymmetricPairingComplex g).cycles 1) :
+    ∃ (β : K.X 0 →ₗ[R] J.FormDual (K.X 0)) (hβ : J.formTranspose β = β)
+      (hd : ∀ x y, β ((K.d 1 0).hom x) y = 0),
+      (J.symmetricPairingCoeff K 0 0).hom ((homotopyCofiber.fstX
+        (J.symmetricPairingComplexMap g) 1 0 rfl).hom
+          (((J.relativeSymmetricPairingComplex g).iCycles 1).hom z)) 0 0 ⟨by simp⟩ = β ∧
+      symmetricFormClass β hβ hd = (homotopyCofiber.homologyδ (J.symmetricPairingComplexMap g)
+        (fun j ↦ ⟨j + 1, rfl⟩) 1 0 rfl).hom
+          (((J.relativeSymmetricPairingComplex g).homologyπ 1).hom z) := by
+  let w := ((J.symmetricPairingComplex K).liftCycles
+    ((J.relativeSymmetricPairingComplex g).iCycles 1 ≫
+      homotopyCofiber.fstX (J.symmetricPairingComplexMap g) 1 0 rfl) _ rfl (by simp)).hom z
+  have hw : ((J.symmetricPairingComplex K).iCycles 0).hom w =
+      (homotopyCofiber.fstX (J.symmetricPairingComplexMap g) 1 0 rfl).hom
+        (((J.relativeSymmetricPairingComplex g).iCycles 1).hom z) := by
+    rw [← AddCommGrpCat.comp_apply, liftCycles_i, AddCommGrpCat.comp_apply]
+  obtain ⟨hβ, hd, h⟩ := exists_symmetricFormClass_eq_homologyπ hK w
+  refine ⟨_, hβ, hd, by rw [hw], h.trans ?_⟩
+  rw [← AddCommGrpCat.comp_apply, ← AddCommGrpCat.comp_apply,
+    homotopyCofiber.homologyπ_homologyδ]
 
 /-! ### The algebraic Thom map -/
 
@@ -537,6 +567,26 @@ theorem homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ {l m : �
   homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ _ _ _ _ _ _ _
 
 end
+
+/-- **Homotopy invariance of the relative complex.** A map of pairs whose components are homotopy
+equivalences induces a quasi-isomorphism of relative complexes of symmetric structures. -/
+theorem quasiIso_relativeSymmetricPairingComplexMap (α : Arrow.mk f ⟶ Arrow.mk f₁)
+    (hl : homotopyEquivalences _ _ α.left) (hr : homotopyEquivalences _ _ α.right) :
+    QuasiIso (J.relativeSymmetricPairingComplexMap α) := by
+  have h {K L : ChainComplex (ModuleCat.{v} R) ℤ} {φ : K ⟶ L} (hφ : homotopyEquivalences _ _ φ) :
+      QuasiIso (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) := by
+    obtain ⟨e, rfl⟩ := hφ
+    exact J.quasiIso_symmetricPairingComplexMap_formDualComplexMap e
+  -- The map of relative complexes is defined as the map of mapping cones given by the square `β`.
+  let β : Arrow.mk (J.symmetricPairingComplexMap (J.formDualComplexMap f)) ⟶
+      Arrow.mk (J.symmetricPairingComplexMap (J.formDualComplexMap f₁)) :=
+    Arrow.homMk (J.symmetricPairingComplexMap (J.formDualComplexMap α.left))
+      (J.symmetricPairingComplexMap (J.formDualComplexMap α.right)) (by
+        simp only [Arrow.mk_hom, ← symmetricPairingComplexMap_comp, ← formDualComplexMap_comp,
+          Arrow.w_mk])
+  have : QuasiIso β.left := h hl
+  have : QuasiIso β.right := h hr
+  exact homotopyCofiber.quasiIso_mapArrowHom _ _ _ β
 
 variable (f) in
 /-- The identity of a pair induces the identity of its relative complex. -/

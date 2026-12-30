@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 
 /-!
 # The principal square root and the slit plane
@@ -16,8 +18,9 @@ The principal square root has nonnegative real part, and its real part is strict
 exactly on the slit plane. Hence `√(z²) = z` for `Re z > 0` (`Complex.sqrt_sq_of_re_pos`), and
 `‖√z - √w‖ Re √w ≤ ‖z - w‖` for all `z` and `w`
 (`Complex.norm_sqrt_sub_sqrt_mul_sqrt_re_le`), where `Re √w ≥ √(‖w‖ / 2)` if `Re w ≥ 0`
-(`Complex.sqrt_norm_div_two_le_sqrt_re`). These facts control the branches in algebraic
-transformations involving sums of principal roots. The file also records the values
+(`Complex.sqrt_norm_div_two_le_sqrt_re`). Translating by a real `t ≥ 0` does not decrease the
+real part of the root (`Complex.sqrt_re_le_sqrt_ofReal_add_re`). These facts control the branches
+in algebraic transformations involving sums of principal roots. The file also records the values
 `√i = e^{π i / 4}` and `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
@@ -56,6 +59,18 @@ namespace Complex
 @[simp]
 theorem mul_self_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) * √x = x := by
   exact_mod_cast Real.mul_self_sqrt hx
+
+/-- Factoring the scaled square of `√(1 + y² / x²)` into conjugate complex factors. -/
+theorem mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq {x : ℝ} (hx : x ≠ 0) (y : ℝ) :
+    (√(1 + y ^ 2 / x ^ 2) : ℂ) * √(1 + y ^ 2 / x ^ 2) * (x : ℂ) ^ 2 =
+      (x + y * I) * (x - y * I) := by
+  have h := mul_conj (x + y * I)
+  rw [normSq_eq_norm_sq, norm_add_mul_I, Real.sqrt_sq_add_eq_mul_sqrt hx,
+    mul_pow, sq_abs] at h
+  simp only [ofReal_pow, ofReal_mul, map_add, map_mul, conj_ofReal, conj_I, mul_neg,
+    ← sub_eq_add_neg] at h
+  rw [h]
+  ring
 
 /-- The square of the principal square root is the original complex number. -/
 @[simp]
@@ -120,13 +135,9 @@ theorem ofReal_mul_I_cpow_one_half (c : ℝ) :
 argument `(arg τ - π / 2) / 2`. -/
 theorem sqrt_neg_I_mul {τ : ℂ} (hτ : 0 < τ.im) : sqrt (-I * τ) = (sqrt I)⁻¹ * sqrt τ := by
   have hτ₀ : τ ≠ 0 := fun h ↦ by simp [h] at hτ
-  have hlog : log (-I * τ) = log (-I) + log τ := by
-    refine (log_mul_eq_add_log_iff (neg_ne_zero.2 I_ne_zero) hτ₀).2 ?_
-    rw [arg_neg_I]
-    have h₀ : 0 ≤ arg τ := arg_nonneg_iff.2 hτ.le
-    constructor <;> linarith [arg_le_pi τ, Real.pi_pos]
+  have hlog := log_neg_I_mul hτ₀ (by linarith [arg_nonneg_iff.2 hτ.le, Real.pi_pos])
   rw [sqrt_eq_exp (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hτ₀), sqrt_eq_exp I_ne_zero,
-    sqrt_eq_exp hτ₀, hlog, log_neg_I, log_I, ← exp_neg, ← exp_add]
+    sqrt_eq_exp hτ₀, hlog, log_I, ← exp_neg, ← exp_add]
   congr 1
   ring
 
@@ -178,6 +189,15 @@ theorem norm_sqrt (z : ℂ) : ‖sqrt z‖ = √‖z‖ := by
 `√(‖z‖ / 2)`: the argument of `√z` lies in `[-π / 4, π / 4]`. -/
 theorem sqrt_norm_div_two_le_sqrt_re {z : ℂ} (hz : 0 ≤ z.re) : √(‖z‖ / 2) ≤ (sqrt z).re := by
   rw [sqrt, cpow_inv_two_re]
+  exact Real.sqrt_le_sqrt (by linarith)
+
+/-- Translation by a nonnegative real number does not decrease the real part of the principal
+square root. -/
+theorem sqrt_re_le_sqrt_ofReal_add_re {t : ℝ} (ht : 0 ≤ t) (w : ℂ) :
+    (sqrt w).re ≤ (sqrt (t + w)).re := by
+  have h := norm_sub_le ((t : ℂ) + w) t
+  rw [add_sub_cancel_left, norm_real, Real.norm_of_nonneg ht] at h
+  rw [sqrt, cpow_inv_two_re, sqrt, cpow_inv_two_re, add_re, ofReal_re]
   exact Real.sqrt_le_sqrt (by linarith)
 
 /-- The modulus of the difference of two principal square roots, times the real part of the second
