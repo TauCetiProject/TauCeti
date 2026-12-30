@@ -199,13 +199,12 @@ def filteredFunctor : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p) �
   obj := filteredObj
   map {M N} f := GradedModuleCat.submoduleFilteredHom (M := gradedObj M) (N := gradedObj N) _ _ _ _
     ((gradedFunctor p).map f) fun _ _ hv ↦ map_mem_filtrationSubmodule f hv
-  map_id M := FilteredObject.hom_ext <|
-    (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _).trans ((gradedFunctor p).map_id M)
-  map_comp f g := FilteredObject.hom_ext <|
-    (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _).trans <|
-      ((gradedFunctor p).map_comp f g).trans <| .symm <| congrArg₂ (· ≫ ·)
-        (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _)
-        (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _)
+  map_id M := by
+    simp only [(gradedFunctor p).map_id]
+    exact GradedModuleCat.submoduleFilteredHom_id _ _ _
+  map_comp f g := by
+    simp only [(gradedFunctor p).map_comp]
+    exact GradedModuleCat.submoduleFilteredHom_comp _ _ _ _ _ _ _ _ _ _ _
 
 @[simp]
 theorem filteredFunctor_obj : (filteredFunctor p).obj M = filteredObj M :=
@@ -247,14 +246,11 @@ theorem filteredObj_piece_eq_bot {n d : ℤ} (hd : d < 1 + b + (p - 1) * (b - n)
 filtration is finite in each degree. -/
 theorem finite_filteredObj_piece [∀ e, Module.Finite (ZMod p) (M.grading.piece e)]
     (n d : ℤ) : Module.Finite (ZMod p) (((filteredObj M).filtration.obj n).grading.piece d) := by
-  have (e : ℤ) : Finite (M.grading.piece e) := Module.finite_of_finite (ZMod p)
-  have h := finite_filtration_inter_grading (ℳ := fun e ↦ (M.grading.piece e).toAddSubgroup)
-    (prime_sub_one_pos p).le (b := b) (fun e he ↦ by simp [hb e he])
-    (fun e ↦ by simp [Set.toFinite]) n d
   have : Finite (((filteredObj M).filtration.obj n).grading.piece d) :=
     (gradedObj M).grading.finite_submodule_piece_of_finite_inter
-      (isHomogeneous_filtrationSubmodule M n) <| h.subset fun _ hv ↦
-        ⟨mem_filtrationSubmodule_iff.1 hv.1, mem_gradedObj_piece_iff.1 hv.2⟩
+      (isHomogeneous_filtrationSubmodule M n) <|
+        (finite_filtration_inter_grading_toAddSubgroup (prime_sub_one_pos p).le hb n d).subset
+          fun _ hv ↦ ⟨mem_filtrationSubmodule_iff.1 hv.1, mem_gradedObj_piece_iff.1 hv.2⟩
   exact .of_finite
 
 end TauCeti.SingerModule.OddPrime

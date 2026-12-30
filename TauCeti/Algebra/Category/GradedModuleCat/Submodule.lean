@@ -165,6 +165,22 @@ theorem coe_submoduleFilteredHom_natTrans_app_hom_apply (i : ι) (x : U i) :
     (M.submoduleι (U i) (hU' i) ≫ f) (range_submoduleι_comp_le (hU' i) f (hf i))) x)).trans ?_
   simp
 
+/-- The filtered map given by the identity is the identity. -/
+@[simp]
+theorem submoduleFilteredHom_id (h : ∀ i, U i ≤ (U i).comap (𝟙 M : M ⟶ M).hom) :
+    submoduleFilteredHom hU hU' hU hU' (𝟙 M) h = 𝟙 (M.submoduleFilteredObj hU hU') :=
+  FilteredObject.hom_ext (submoduleFilteredHom_hom _ _ _ _ _ _)
+
+/-- `submoduleFilteredHom` is compatible with composition. -/
+theorem submoduleFilteredHom_comp {P : GradedModuleCat.{v} 𝒜} {W : ι → Submodule A P}
+    (hW : Monotone W) (hW' : ∀ i, SetLike.IsHomogeneous P.grading.piece (W i)) (g : N ⟶ P)
+    (hg : ∀ i, V i ≤ (W i).comap g.hom) (hfg : ∀ i, U i ≤ (W i).comap (f ≫ g).hom) :
+    submoduleFilteredHom hU hU' hW hW' (f ≫ g) hfg =
+      submoduleFilteredHom hU hU' hV hV' f hf ≫ submoduleFilteredHom hV hV' hW hW' g hg :=
+  FilteredObject.hom_ext <| by
+    rw [FilteredObject.comp_hom, submoduleFilteredHom_hom, submoduleFilteredHom_hom,
+      submoduleFilteredHom_hom]
+
 end Hom
 
 section Colimit

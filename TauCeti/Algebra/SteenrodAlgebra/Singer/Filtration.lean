@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.SteenrodAlgebra.Singer.Basic
 import Mathlib.Data.Int.Interval
+import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -254,6 +256,17 @@ theorem finite_filtration_inter_grading (hc : 0 ≤ c) {b : ℤ} (hb : ∀ e < b
   · exact congrFun h ⟨r, hr⟩
   · rw [coeff_eq_zero_of_mem_filtration_of_mem_grading hc hb hr hv.1 hv.2,
       coeff_eq_zero_of_mem_filtration_of_mem_grading hc hb hr hw.1 hw.2]
+
+/-- The form of `finite_filtration_inter_grading` for a module over a finite ring which is graded by
+submodules, finitely generated in each degree. -/
+theorem finite_filtration_inter_grading_toAddSubgroup {R : Type*} [Ring R] [Finite R] [Module R M]
+    {𝒢 : ℤ → Submodule R M} [∀ e, Module.Finite R (𝒢 e)] (hc : 0 ≤ c) {b : ℤ}
+    (hb : ∀ e < b, 𝒢 e = ⊥) (n d : ℤ) :
+    ((filtration (fun e ↦ (𝒢 e).toAddSubgroup) c n : Set (SingerModule M)) ∩
+      grading (fun e ↦ (𝒢 e).toAddSubgroup) d).Finite :=
+  finite_filtration_inter_grading hc (b := b) (fun e he ↦ by simp [hb e he])
+    (fun e ↦ have : Finite (𝒢 e) := Module.finite_of_finite R
+      (𝒢 e : Set M).toFinite) n d
 
 end SingerModule
 

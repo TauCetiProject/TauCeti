@@ -153,13 +153,12 @@ def filteredFunctor : GradedModuleCat.{v} ModTwoSteenrodAlgebra.grading ⥤
   obj := filteredObj
   map {M N} f := GradedModuleCat.submoduleFilteredHom (M := gradedObj M) (N := gradedObj N) _ _ _ _
     (gradedFunctor.map f) fun _ _ hv ↦ map_mem_filtrationSubmodule f hv
-  map_id M := FilteredObject.hom_ext <|
-    (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _).trans (gradedFunctor.map_id M)
-  map_comp f g := FilteredObject.hom_ext <|
-    (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _).trans <|
-      (gradedFunctor.map_comp f g).trans <| .symm <| congrArg₂ (· ≫ ·)
-        (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _)
-        (GradedModuleCat.submoduleFilteredHom_hom _ _ _ _ _ _)
+  map_id M := by
+    simp only [gradedFunctor.map_id]
+    exact GradedModuleCat.submoduleFilteredHom_id _ _ _
+  map_comp f g := by
+    simp only [gradedFunctor.map_comp]
+    exact GradedModuleCat.submoduleFilteredHom_comp _ _ _ _ _ _ _ _ _ _ _
 
 @[simp]
 theorem filteredFunctor_obj : filteredFunctor.obj M = filteredObj M :=
@@ -201,13 +200,11 @@ theorem filteredObj_piece_eq_bot {n d : ℤ} (hd : d < 1 + 2 * b - n) :
 filtration is finite in each degree. -/
 theorem finite_filteredObj_piece [∀ e, Module.Finite (ZMod 2) (M.grading.piece e)]
     (n d : ℤ) : Module.Finite (ZMod 2) (((filteredObj M).filtration.obj n).grading.piece d) := by
-  have (e : ℤ) : Finite (M.grading.piece e) := Module.finite_of_finite (ZMod 2)
-  have h := finite_filtration_inter_grading (ℳ := fun e ↦ (M.grading.piece e).toAddSubgroup)
-    zero_le_one (b := b) (fun e he ↦ by simp [hb e he]) (fun e ↦ by simp [Set.toFinite]) n d
   have : Finite (((filteredObj M).filtration.obj n).grading.piece d) :=
     (gradedObj M).grading.finite_submodule_piece_of_finite_inter
-      (isHomogeneous_filtrationSubmodule M n) <| h.subset fun _ hv ↦
-        ⟨mem_filtrationSubmodule_iff.1 hv.1, mem_gradedObj_piece_iff.1 hv.2⟩
+      (isHomogeneous_filtrationSubmodule M n) <|
+        (finite_filtration_inter_grading_toAddSubgroup zero_le_one hb n d).subset fun _ hv ↦
+          ⟨mem_filtrationSubmodule_iff.1 hv.1, mem_gradedObj_piece_iff.1 hv.2⟩
   exact .of_finite
 
 end TauCeti.SingerModule.ModTwo
