@@ -184,7 +184,7 @@ theorem majorizes_cartanExponents_list_prod {gs : List (GL (Fin n) K)}
   | @cons g μ gs bounds h htail ih =>
     rw [List.sum_cons, List.prod_cons]
     exact ⟨h.1.add ih.1, (majorizes_cartanExponents_mul g gs.prod).trans
-      (h.2.add_of_monotone ih.2 h.1 ih.1)⟩
+      (h.2.add_of_monovary ih.2 (h.1.monovary ih.1))⟩
 
 /-- **The largest Cartan exponent is subadditive**: if the Cartan exponents of `g` are at most `c`
 and those of `h` are at most `d`, then those of `g * h` are at most `c + d`. -/
