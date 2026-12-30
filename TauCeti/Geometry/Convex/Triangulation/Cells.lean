@@ -19,8 +19,8 @@ Let `v 0, …, v k` be points and let `N > 0`. The canonical cells of the dilate
 (`TauCeti.TopologicalCombinatorics.kuhnCells`) under `x ↦ ∑ i, x i • v i`. For any points `v i`,
 their convex hulls cover the dilate. If a geometric simplicial complex has all these cells among its
 faces, they triangulate the dilate, and the complex induces this canonical triangulation there: its
-faces in the dilate are the nonempty subsets of the cells, and those with at least `k + 1` vertices
-are the cells.
+faces in the dilate are the nonempty subsets of the cells, and each of those with at least `k + 1`
+vertices is a cell.
 
 The intended application is to refinements of a dilated triangulation that lower the index of some
 simplices, and for which the canonical cells are separately prescribed as faces outside the closed

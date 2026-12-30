@@ -22,8 +22,8 @@ The restriction of a subdivision to any original simplex triangulates that simpl
 More generally, a subdivision induces a subdivision of every original subcomplex by retaining
 its whole closed simplices (`IsSubdivision.restrictConvexHull`). This restriction is available over
 an arbitrary ordered field, without topological or finite-dimensional assumptions. It rests on the
-fact that a simplex of a complex which is covered by other simplices lies in one of them
-(`exists_mem_convexHull_subset_of_subset_biUnion`).
+fact that a simplex which lies in a simplex of a complex and is covered by some simplices of that
+complex lies in one of them (`exists_mem_convexHull_subset_of_subset_biUnion`).
 
 Consequently the prescribed triangulation meets each remaining simplex in a subcomplex
 of its boundary, and the cell-extension theorem applies to the remaining simplices.
