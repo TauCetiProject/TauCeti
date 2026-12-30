@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 
@@ -33,10 +34,13 @@ For a maximal torus `T` of a reductive group and `K` an algebraic closure, the n
 weights are the absolute roots, and these are the Galois actions on the absolute roots and on the
 absolute Weyl group.
 
-It also compares two homomorphisms `T → G` and `T' → G` which both become diagonalizable over `K`.
-The isomorphisms between the characters of `T_K` and `T'_K` induced by conjugation by a `K`-point of
-`G` (`BialgHom.IsConjugationEquiv`) are preserved by `K ≃ₐ[k] K`, and they exist if `T_K` and `T'_K`
-are conjugate closed subgroups of `G_K`. The Weyl group is the case `T' = T`.
+It also compares two homomorphisms `T → G` and `T' → G'` of affine groups over `k`, where `T` and
+`T'` become diagonalizable over `K`, through a homomorphism `ψ : G_K → G'_K` which need not be
+defined over `k`. An isomorphism between the characters of `T_K` and `T'_K` can be induced by
+conjugation by a `K`-point of `G'` (`BialgHom.IsConjugationEquiv`), after `T_K` is mapped to `G'_K`
+by `ψ`. An automorphism `σ` of `K` over `k` carries the isomorphisms induced through `ψ` to those
+induced through the conjugate of `ψ` by `σ`. The Weyl group is the case `T' = T`, `G' = G` and `ψ`
+the identity.
 
 ## Main definitions
 
@@ -52,11 +56,9 @@ are conjugate closed subgroups of `G_K`. The Weyl group is the case `T' = T`.
 * `BialgHom.smul_mem_nontrivialAdjointWeights_iff`: the automorphisms of the splitting field permute
   the nontrivial adjoint weights.
 * `BialgHom.isConjugationEquiv_characterRestriction_iff`: the isomorphisms induced by conjugation in
-  terms of the `K`-points of `G`.
-* `BialgHom.exists_isConjugationEquiv_characterRestriction`: conjugate diagonalizable subgroups have
-  isomorphic character groups, through an isomorphism induced by conjugation.
-* `BialgHom.IsConjugationEquiv.conj_toMulAut`: the automorphisms of the splitting field preserve the
-  isomorphisms induced by conjugation between two character groups.
+  terms of the `K`-points of `G'`.
+* `BialgHom.IsConjugationEquiv.conj_toMulAut`: the automorphisms of the splitting field carry the
+  isomorphisms induced by conjugation through `ψ` to those through the conjugates of `ψ`.
 * `BialgHom.conj_toMulAut_mem_weylGroup`: the automorphisms of the splitting field normalize the
   Weyl group.
 
@@ -204,20 +206,22 @@ theorem smul_mem_nontrivialAdjointWeights_iff [Algebra.FiniteType k H] (σ : K �
 
 section Conjugation
 
-variable {f} {B : Type u} [CommRing B] [HopfAlgebra k B] {f' : H →ₐc[k] B}
+variable {f} {H' B : Type u} [CommRing H'] [HopfAlgebra k H'] [CommRing B] [HopfAlgebra k B]
+  {f' : H' →ₐc[k] B} {e : K ⊗[k] H' →ₐc[K] K ⊗[k] H}
   (hK' : Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k] B))) = ⊤)
 
-/-- An isomorphism `w` between the characters of `T_K` and `T'_K` is induced by conjugation exactly
-when conjugation by some `K`-point `g` of `G` carries `T'_K` to `T_K` through a homomorphism with
-character map `w`. -/
+/-- Let `T → G` and `T' → G'` be homomorphisms over `k`, and let `e` be the coordinate map of a
+homomorphism `ψ : G_K → G'_K`. An isomorphism `w` between the characters of `T_K` and `T'_K` is
+induced by conjugation in `G'_K` exactly when conjugation by some `K`-point `g` of `G'` carries
+`T'_K` to the image of `T_K` through a homomorphism with character map `w`. -/
 theorem isConjugationEquiv_characterRestriction_iff
     {w : GroupLike K (K ⊗[k] A) ≃* GroupLike K (K ⊗[k] B)} :
-    (f.characterRestriction hK).IsConjugationEquiv (f'.characterRestriction hK') w ↔
-      ∃ (g : WithConv (K ⊗[k] H →ₐ[K] K)) (u : K ⊗[k] A →ₐc[K] K ⊗[k] B),
+    ((f.characterRestriction hK).comp e).IsConjugationEquiv (f'.characterRestriction hK') w ↔
+      ∃ (g : WithConv (K ⊗[k] H' →ₐ[K] K)) (u : K ⊗[k] A →ₐc[K] K ⊗[k] B),
         (∀ χ, u χ.val = (w χ).val) ∧
           ∀ x, Bialgebra.TensorProduct.map (BialgHom.id K K) f'
               (HopfAlgebra.pointConjugationAlgHom g x) =
-            u (Bialgebra.TensorProduct.map (BialgHom.id K K) f x) := by
+            u (Bialgebra.TensorProduct.map (BialgHom.id K K) f (e x)) := by
   let ev := GroupLike.evaluationBialgEquiv K (K ⊗[k] A) hK
   let ev' := GroupLike.evaluationBialgEquiv K (K ⊗[k] B) hK'
   have hev (χ : GroupLike K (K ⊗[k] A)) : ev (MonoidAlgebra.single χ 1) = χ.val := by
@@ -227,7 +231,7 @@ theorem isConjugationEquiv_characterRestriction_iff
   have hρ (x : K ⊗[k] H) : ev (f.characterRestriction hK x) =
       Bialgebra.TensorProduct.map (BialgHom.id K K) f x := by
     rw [GroupLike.evaluationBialgEquiv_apply, liftGroupLikeBialgHom_characterRestriction]
-  have hρ' (x : K ⊗[k] H) : ev' (f'.characterRestriction hK' x) =
+  have hρ' (x : K ⊗[k] H') : ev' (f'.characterRestriction hK' x) =
       Bialgebra.TensorProduct.map (BialgHom.id K K) f' x := by
     rw [GroupLike.evaluationBialgEquiv_apply, liftGroupLikeBialgHom_characterRestriction]
   rw [isConjugationEquiv_iff]
@@ -241,7 +245,8 @@ theorem isConjugationEquiv_characterRestriction_iff
         BialgEquiv.symm_apply_apply]
       rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom] at hg
       have hx := AlgHom.congr_fun hg x
-      simp only [AlgHom.comp_apply, coe_toAlgHom, BialgEquiv.coe_toBialgHom] at hx
+      simp only [AlgHom.comp_apply, coe_toAlgHom, BialgHom.comp_apply,
+        BialgEquiv.coe_toBialgHom] at hx
       rw [hx]
   · rintro ⟨g, u, hu, hg⟩
     refine ⟨g, AlgHom.ext fun x ↦ (show Function.Injective ev' from ev'.injective) ?_⟩
@@ -254,40 +259,27 @@ theorem isConjugationEquiv_characterRestriction_iff
       | single χ a =>
         rw [MonoidAlgebra.domCongr_single]
         simp [ev, ev', hu]
-    simp only [AlgHom.comp_apply, coe_toAlgHom, AlgEquiv.coe_toAlgHom, hρ, hρ', hg, ← huw]
-
-/-- **Conjugate diagonalizable subgroups have isomorphic character groups**, through an isomorphism
-induced by conjugation: here `T_K` and `T'_K` are closed subgroups of `G_K`, and
-`T_K = g T'_K g⁻¹`. -/
-theorem exists_isConjugationEquiv_characterRestriction
-    (hf : Function.Surjective (Bialgebra.TensorProduct.map (BialgHom.id K K) f))
-    (hf' : Function.Surjective (Bialgebra.TensorProduct.map (BialgHom.id K K) f'))
-    {g : WithConv (K ⊗[k] H →ₐ[K] K)}
-    (h : HopfIdeal.kerOfSurjective _ hf = (HopfIdeal.kerOfSurjective _ hf').conjugate g) :
-    ∃ w, (f.characterRestriction hK).IsConjugationEquiv (f'.characterRestriction hK') w := by
-  let e : K ⊗[k] A ≃ₐc[K] K ⊗[k] B := (HopfIdeal.kerLiftBialgEquiv _ hf).symm.trans
-    ((HopfIdeal.quotientConjugationEquiv _ _ g h).trans (HopfIdeal.kerLiftBialgEquiv _ hf'))
-  refine ⟨e.mapGroupLike, (isConjugationEquiv_characterRestriction_iff hK hK').mpr
-    ⟨g, e.toBialgHom, fun χ ↦ (e.val_mapGroupLike χ).symm, fun x ↦ ?_⟩⟩
-  simp only [e, BialgEquiv.coe_toBialgHom, BialgEquiv.trans_apply,
-    HopfIdeal.kerLiftBialgEquiv_symm_apply, HopfIdeal.quotientConjugationEquiv_mk,
-    HopfIdeal.kerLiftBialgEquiv_apply, HopfIdeal.kerLiftBialgHom_mk]
+    simp only [AlgHom.comp_apply, coe_toAlgHom, BialgHom.comp_apply, AlgEquiv.coe_toAlgHom, hρ, hρ',
+      hg, ← huw]
 
 variable {hK hK'}
 
 /-- **The automorphisms of the splitting field preserve the isomorphisms induced by conjugation**:
-if `w` is induced by conjugation, then so is its conjugate by the actions of `σ` on the characters
-of `T_K` and of `T'_K`. -/
+if `w` is induced by conjugation in `G'_K`, through the homomorphism `ψ : G_K → G'_K` with
+coordinate map `e`, then the conjugate of `w` by the actions of `σ` on the characters of `T_K` and
+of `T'_K` is induced by conjugation through the conjugate of `ψ` by `σ`. -/
 theorem IsConjugationEquiv.conj_toMulAut (σ : K ≃ₐ[k] K)
     {w : GroupLike K (K ⊗[k] A) ≃* GroupLike K (K ⊗[k] B)}
-    (hw : (f.characterRestriction hK).IsConjugationEquiv (f'.characterRestriction hK') w) :
-    (f.characterRestriction hK).IsConjugationEquiv (f'.characterRestriction hK')
+    (hw : ((f.characterRestriction hK).comp e).IsConjugationEquiv
+      (f'.characterRestriction hK') w) :
+    ((f.characterRestriction hK).comp (e.scalarConj σ)).IsConjugationEquiv
+      (f'.characterRestriction hK')
       (((MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ).symm.trans w).trans
         (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] B)) σ)) := by
   rw [isConjugationEquiv_characterRestriction_iff] at hw ⊢
   obtain ⟨g, u, hu, hg⟩ := hw
   -- If the point `g` induces `w`, then its transport by `σ` induces the conjugate of `w`.
-  refine ⟨(SemilinearAut.standard H σ).toPointsAut g, u.scalarConj σ,
+  refine ⟨(SemilinearAut.standard H' σ).toPointsAut g, u.scalarConj σ,
     fun χ ↦ ?_, fun x ↦ ?_⟩
   · rw [← MulAut.inv_def, ← map_inv]
     simp only [scalarConj_apply, ← ScalarAut.val_smul, hu, MulEquiv.trans_apply,
@@ -300,12 +292,13 @@ theorem IsConjugationEquiv.conj_toMulAut (σ : K ≃ₐ[k] K)
       CommHopfAlgCat.hom_baseChangeMap _
     -- Apply `σ` to the conjugation equation for `g`; the restriction maps are defined over `k`.
     have hcomp : F'.hom.comp ((CommHopfAlgCat.baseChange (K := K)
-        (CommHopfAlgCat.of k H)).innerConjugationIso g).hom.hom = u.comp F.hom :=
+        (CommHopfAlgCat.of k H')).innerConjugationIso g).hom.hom = u.comp (F.hom.comp e) :=
       BialgHom.coe_toAlgHom_injective <| by
         rw [comp_toAlgHom, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
         exact AlgHom.ext hg
     have h := congrArg toAlgHom (TauCeti.CommHopfAlgCat.scalarConj_innerConjugation σ g F')
-    rw [CommHopfAlgCat.hom_comp, hcomp, scalarConj_comp, hF, hF', scalarConj_baseChange,
+    rw [CommHopfAlgCat.hom_comp, hcomp, scalarConj_comp, scalarConj_comp, hF, hF',
+      scalarConj_baseChange,
       scalarConj_baseChange] at h
     simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, comp_toAlgHom] at h
     rw [CommHopfAlgCat.innerConjugationIso_hom_toAlgHom] at h
@@ -327,7 +320,10 @@ theorem mem_weylGroup_characterRestriction_iff {w : MulAut (GroupLike K (K ⊗[k
           ∀ x, Bialgebra.TensorProduct.map (BialgHom.id K K) f
               (HopfAlgebra.pointConjugationAlgHom g⁻¹ x) =
             u (Bialgebra.TensorProduct.map (BialgHom.id K K) f x) := by
-  rw [← isConjugationEquiv_self_iff, isConjugationEquiv_characterRestriction_iff]
+  have h := isConjugationEquiv_characterRestriction_iff (f := f) (f' := f) (w := w)
+    (e := .id K (K ⊗[k] H)) hK hK
+  rw [comp_id] at h
+  rw [← isConjugationEquiv_self_iff, h]
   exact (Equiv.inv _).exists_congr_left.trans (by simp)
 
 /-- **The automorphisms of the splitting field normalize the Weyl group**: conjugating an element of
@@ -339,7 +335,10 @@ theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike 
         (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ)⁻¹ ∈
       weylGroup (f.characterRestriction hK) (characterRestriction_surjective hK hf) := by
   rw [← isConjugationEquiv_self_iff] at hw ⊢
-  convert hw.conj_toMulAut σ using 1
+  rw [← (f.characterRestriction hK).comp_id] at hw
+  have h := hw.conj_toMulAut σ
+  rw [AlgEquiv.scalarConj_bialgHom_id, comp_id] at h
+  convert h using 1
   ext1 χ
   simp only [MulAut.mul_apply, MulAut.inv_def, MulEquiv.trans_apply]
 

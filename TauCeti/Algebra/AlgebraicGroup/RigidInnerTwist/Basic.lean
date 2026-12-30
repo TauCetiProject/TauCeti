@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 
 /-!
@@ -47,6 +47,8 @@ and `f` are given by coordinate maps in the opposite direction.
 
 ## Main results
 
+* `TauCeti.RigidInnerTwist.isInnerTwist`: the isomorphism `ψ` of a rigid inner twist is an inner
+  twist in the sense of `TauCeti.GaloisPoints.IsInnerTwist`.
 * `TauCeti.RigidInnerTwist.hom_ext`: an isomorphism `(f, g)` is determined by `g`.
 
 ## References
@@ -91,6 +93,12 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [
   [Algebra k L] {W : Type*} [Group W] [TopologicalSpace W]
   [MulDistribMulAction W (GaloisPoints k H L)] {π : W →* (L ≃ₐ[k] L)}
   {Z : Subgroup (GaloisPoints k H L)}
+
+/-- **The isomorphism of a rigid inner twist is an inner twist**, if `π : W → Gal(L/k)` is
+surjective. The values of the cocycle are the points in the definition of an inner twist. -/
+theorem isInnerTwist (P : RigidInnerTwist H π Z) (hπ : Function.Surjective π) :
+    IsInnerTwist P.iso :=
+  isInnerTwist_iff.mpr <| hπ.forall.mpr fun w ↦ ⟨P.cocycle w, P.scalarConj_iso w⟩
 
 section Map
 

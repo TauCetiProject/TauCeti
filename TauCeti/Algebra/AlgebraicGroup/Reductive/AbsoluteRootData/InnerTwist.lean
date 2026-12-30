@@ -1,0 +1,212 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.FundamentalGroup
+public import TauCeti.RepresentationTheory.Coinvariants.Restriction
+
+/-!
+# Inner twists and the algebraic fundamental group
+
+Let `G` and `G'` be reductive groups over a field `k`, and let `ψ : G ≃ G'` be an inner twist: an
+isomorphism over the algebraic closure such that, for every absolute Galois automorphism `σ`, the
+isomorphisms `σ(ψ)` and `ψ` differ by an inner automorphism (`TauCeti.GaloisPoints.IsInnerTwist`).
+Then `G` and `G'` have the same based root datum with its Galois action, and the same algebraic
+fundamental group as a Galois module. The Galois modules of cocharacters of maximal tori of `G` and
+`G'` are not isomorphic in general, not even for `G' = G`.
+
+The isomorphism `π₁(G) ≃ π₁(G')` is `TauCeti.AbsoluteRootData.fundamentalGroupEquiv`. It is defined
+for every isomorphism over the algebraic closure, and it does not depend on a choice of points
+conjugating the maximal tori. The assumption that `ψ` is an inner twist makes it equivariant: the
+actions of `σ` on the two sides differ by an inner automorphism, which acts on the cocharacters
+through the Weyl group, and the Weyl group acts trivially on the quotient by the coroots.
+
+For a group over a local field, the Kottwitz homomorphism takes values in the coinvariants of
+`π₁(G)` under the inertia group, and the Kottwitz map on `B(G)` in those under the full Galois
+group. The isomorphism on coinvariants is given here for every homomorphism `f : Γ → Gal(k)`, and it
+is compatible with a change of `Γ`.
+
+As in the other files on absolute root data, `ψ` is given by its coordinate map `e`, from the
+coordinate algebra of `G'` to that of `G`. The case `G' = G`, with `ψ` the identity
+(`TauCeti.GaloisPoints.isInnerTwist_refl`), compares two maximal tori of one group.
+
+## Main definitions
+
+* `TauCeti.AbsoluteRootData.fundamentalGroupRepresentationEquiv`: the isomorphism of Galois modules
+  `π₁(G) ≃ π₁(G')` of an inner twist.
+* `TauCeti.AbsoluteRootData.fundamentalGroupCoinvariantsEquiv`: the isomorphism
+  `π₁(G)_Γ ≃ π₁(G')_Γ` for a homomorphism from `Γ` to the absolute Galois group.
+
+## Main results
+
+* `TauCeti.AbsoluteRootData.autCongr_comparison_comp_galoisAction`: the canonical equivalence of
+  based root data of an inner twist commutes with the Galois actions.
+* `TauCeti.AbsoluteRootData.ker_galoisAction_eq_of_isInnerTwist`: the same Galois automorphisms act
+  trivially on the based root data of `G` and `G'`.
+* `TauCeti.AbsoluteRootData.fundamentalGroupRepresentationEquiv_trans_conjIso`: the isomorphism of
+  Galois modules only depends on `ψ` up to inner automorphisms.
+* `TauCeti.AbsoluteRootData.compMap_fundamentalGroupCoinvariantsEquiv`: the isomorphisms on
+  coinvariants commute with the projections `π₁(G)_Γ' → π₁(G)_Γ`.
+
+## References
+
+* M. Borovoi, *Abelian Galois cohomology of reductive groups*, Mem. Amer. Math. Soc. 626 (1998),
+  §1.
+* T. A. Springer, *Reductive groups*, §3.2.
+-/
+
+public section
+
+open CategoryTheory RootPairing TauCeti.GaloisPoints
+open Representation (Coinvariants)
+
+namespace TauCeti.AbsoluteRootData
+
+universe u
+
+variable {k : Type u} [Field k] {H H' H'' : FiniteTypeCommHopfAlgCat.{u, u} k}
+  {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
+  [AddCommGroup Y'] [AddCommGroup X''] [AddCommGroup Y'']
+  (D : AbsoluteRootData H ι X Y) (D' : AbsoluteRootData H' ι' X' Y')
+  (D'' : AbsoluteRootData H'' ι'' X'' Y'')
+  {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H'.obj ≅
+    CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj}
+  {e' : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H''.obj ≅
+    CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H'.obj}
+
+/-! ### The based root datum -/
+
+/-- **Inner forms have the same based root datum with its Galois action**: the canonical equivalence
+of based root data given by an inner twist carries one Galois action to the other. -/
+theorem autCongr_comparison_comp_galoisAction (h : IsInnerTwist e) :
+    ((D.comparison D' e).autCongr : D.rootDatum.Aut →* D'.rootDatum.Aut).comp D.galoisAction =
+      D'.galoisAction :=
+  MonoidHom.ext fun σ ↦ (isInnerTwist_iff.mp h σ).elim fun _ hg ↦
+    D.autCongr_comparison_galoisAction D' hg
+
+/-- **The Galois automorphisms which act trivially on the based root datum are the same for inner
+forms.** -/
+theorem ker_galoisAction_eq_of_isInnerTwist (h : IsInnerTwist e) :
+    D.galoisAction.ker = D'.galoisAction.ker :=
+  Subgroup.ext fun σ ↦ (isInnerTwist_iff.mp h σ).elim fun _ hg ↦ D.galoisAction_eq_one_congr D' hg
+
+/-! ### The algebraic fundamental group -/
+
+/-- **An inner twist identifies the algebraic fundamental groups as Galois modules**: the
+isomorphism `TauCeti.AbsoluteRootData.fundamentalGroupEquiv`, which commutes with the Galois
+actions. -/
+noncomputable def fundamentalGroupRepresentationEquiv (h : IsInnerTwist e) :
+    D.fundamentalGroupRepresentation.Equiv D'.fundamentalGroupRepresentation :=
+  .mk (D.fundamentalGroupEquiv D' e) fun σ ↦ LinearMap.ext fun c ↦
+    (isInnerTwist_iff.mp h σ).elim fun _ hg ↦
+      D.fundamentalGroupEquiv_fundamentalGroupRepresentation D' hg c
+
+/-- The isomorphism of Galois modules of an inner twist is the canonical isomorphism. -/
+@[simp]
+theorem fundamentalGroupRepresentationEquiv_apply (h : IsInnerTwist e) (c : D.fundamentalGroup) :
+    D.fundamentalGroupRepresentationEquiv D' h c = D.fundamentalGroupEquiv D' e c :=
+  (rfl)
+
+/-- The isomorphism of Galois modules for an absolute root datum and itself is the identity. -/
+@[simp]
+theorem fundamentalGroupRepresentationEquiv_self :
+    D.fundamentalGroupRepresentationEquiv D (isInnerTwist_refl _ _) = .refl _ := by
+  ext c
+  simp
+
+/-- **The isomorphism of Galois modules only depends on the inner twist `ψ` up to inner
+automorphisms of `G`**: `ψ` and `ψ ∘ Ad(g)` give the same one. -/
+@[simp]
+theorem fundamentalGroupRepresentationEquiv_trans_conjIso (h : IsInnerTwist e)
+    (g : GaloisPoints k H.obj (AlgebraicClosure k)) :
+    D.fundamentalGroupRepresentationEquiv D' ((isInnerTwist_conjIso g).trans h) =
+      D.fundamentalGroupRepresentationEquiv D' h := by
+  ext c
+  simp
+
+/-- **The isomorphisms of Galois modules of inner twists compose.** -/
+@[simp]
+theorem fundamentalGroupRepresentationEquiv_trans (h : IsInnerTwist e) (h' : IsInnerTwist e') :
+    (D.fundamentalGroupRepresentationEquiv D' h).trans
+        (D'.fundamentalGroupRepresentationEquiv D'' h') =
+      D.fundamentalGroupRepresentationEquiv D'' (h.trans h') := by
+  ext c
+  simp
+
+/-- The inverse of the isomorphism of Galois modules of an inner twist is that of the inverse inner
+twist. -/
+@[simp]
+theorem fundamentalGroupRepresentationEquiv_symm (h : IsInnerTwist e) :
+    (D.fundamentalGroupRepresentationEquiv D' h).symm =
+      D'.fundamentalGroupRepresentationEquiv D h.symm :=
+  Representation.Equiv.ext <| funext <| LinearEquiv.congr_fun (D.fundamentalGroupEquiv_symm D' e)
+
+/-! ### Coinvariants -/
+
+variable {Γ Γ' : Type*} [Monoid Γ] [Monoid Γ'] (f : Γ →* Field.absoluteGaloisGroup k)
+
+/-- **An inner twist identifies the coinvariants of the algebraic fundamental groups** for every
+monoid `Γ` acting through a homomorphism `f` to the absolute Galois group. For the inclusion of the
+inertia group this is the isomorphism `π₁(G)_I ≃ π₁(G')_I`, and for `f` the identity it is the
+isomorphism of the Galois coinvariants. -/
+noncomputable def fundamentalGroupCoinvariantsEquiv (h : IsInnerTwist e) :
+    Coinvariants (D.fundamentalGroupRepresentation.comp f) ≃ₗ[ℤ]
+      Coinvariants (D'.fundamentalGroupRepresentation.comp f) :=
+  Coinvariants.congr ((D.fundamentalGroupRepresentationEquiv D' h).res f)
+
+/-- The isomorphism on coinvariants is induced by the canonical isomorphism of algebraic fundamental
+groups. -/
+@[simp]
+theorem fundamentalGroupCoinvariantsEquiv_mk (h : IsInnerTwist e) (c : D.fundamentalGroup) :
+    D.fundamentalGroupCoinvariantsEquiv D' f h (Coinvariants.mk _ c) =
+      Coinvariants.mk _ (D.fundamentalGroupEquiv D' e c) :=
+  (Coinvariants.congr_mk ((D.fundamentalGroupRepresentationEquiv D' h).res f) c).trans <|
+    congrArg _ <| (Representation.Equiv.res_apply _ f c).trans <|
+      D.fundamentalGroupRepresentationEquiv_apply D' h c
+
+/-- The isomorphism on coinvariants for an absolute root datum and itself is the identity. -/
+@[simp]
+theorem fundamentalGroupCoinvariantsEquiv_self :
+    D.fundamentalGroupCoinvariantsEquiv D f (isInnerTwist_refl _ _) = .refl ℤ _ := by
+  ext c
+  obtain ⟨c, rfl⟩ := Coinvariants.mk_surjective _ c
+  simp
+
+/-- The isomorphisms on coinvariants compose. -/
+@[simp]
+theorem fundamentalGroupCoinvariantsEquiv_trans (h : IsInnerTwist e) (h' : IsInnerTwist e') :
+    (D.fundamentalGroupCoinvariantsEquiv D' f h).trans
+        (D'.fundamentalGroupCoinvariantsEquiv D'' f h') =
+      D.fundamentalGroupCoinvariantsEquiv D'' f (h.trans h') := by
+  ext c
+  obtain ⟨c, rfl⟩ := Coinvariants.mk_surjective _ c
+  simp
+
+/-- The inverse of the isomorphism on coinvariants is that of the inverse inner twist. -/
+@[simp]
+theorem fundamentalGroupCoinvariantsEquiv_symm (h : IsInnerTwist e) :
+    (D.fundamentalGroupCoinvariantsEquiv D' f h).symm =
+      D'.fundamentalGroupCoinvariantsEquiv D f h.symm := by
+  ext c
+  obtain ⟨c, rfl⟩ := Coinvariants.mk_surjective _ c
+  simp [LinearEquiv.symm_apply_eq]
+
+/-- **The isomorphisms on coinvariants commute with a change of the acting monoid**, for instance
+with the projection from the coinvariants under inertia to those under the Galois group. -/
+@[simp]
+theorem compMap_fundamentalGroupCoinvariantsEquiv (φ : Γ' →* Γ) (h : IsInnerTwist e)
+    (c : Coinvariants (D.fundamentalGroupRepresentation.comp (f.comp φ))) :
+    Coinvariants.compMap (D'.fundamentalGroupRepresentation.comp f) φ
+        (MonoidHom.comp_assoc φ f _).symm
+        (D.fundamentalGroupCoinvariantsEquiv D' (f.comp φ) h c) =
+      D.fundamentalGroupCoinvariantsEquiv D' f h
+        (Coinvariants.compMap (D.fundamentalGroupRepresentation.comp f) φ
+          (MonoidHom.comp_assoc φ f _).symm c) := by
+  obtain ⟨c, rfl⟩ := Coinvariants.mk_surjective _ c
+  simp
+
+end TauCeti.AbsoluteRootData
