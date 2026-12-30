@@ -611,6 +611,12 @@ variable (A) in
     H1 (AbsoluteGaloisGroup K) (A.PointCoeff K) ≃+ continuousCohomology 1 A.pointRep :=
   galRepOfModuleH1Equiv ℤ K (A.PointCoeff K)
 
+variable (A) in
+/-- `A.pointRepH1Equiv` is the comparison `TauCeti.galRepOfModuleH1Equiv` for the Galois module
+`A(Kˢ)`. -/
+theorem pointRepH1Equiv_def : A.pointRepH1Equiv = galRepOfModuleH1Equiv ℤ K (A.PointCoeff K) :=
+  rfl
+
 /-- `pointRepH1Equiv` is pullback of explicit classes along `absoluteGaloisGroupRestrictEquiv K`
 and `pointRepEquiv`, followed by the comparison with continuous cohomology. -/
 theorem pointRepH1Equiv_apply (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) :

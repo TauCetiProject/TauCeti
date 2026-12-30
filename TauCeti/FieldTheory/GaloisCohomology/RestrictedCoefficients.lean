@@ -267,6 +267,7 @@ theorem resH1CoeffMap_injective_of_forall_exists (hinj : Function.Injective f)
     Function.Injective (resH1CoeffMap R hφψ f hf) := by
   have hinj' : Function.Injective (f.comp (resRepEquiv M R φ).symm.toAddMonoidHom) :=
     hinj.comp (AddEquiv.injective _)
+  rw [funext (resH1CoeffMap_apply R hφψ f hf)]
   refine (explicitMap1_injective_of_forall_exists
     (φ := (absoluteGaloisGroupRestrictEquiv L).symm.toContinuousMonoidHom)
     (absoluteGaloisGroupRestrictEquiv L).symm.surjective continuous_of_discreteTopology
@@ -288,6 +289,7 @@ theorem resH1CoeffMap_surjective_of_forall_exists [DiscreteTopology N]
   have hemb : Topology.IsEmbedding (f.comp (resRepEquiv M R φ).symm.toAddMonoidHom) :=
     (Topology.IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_of_discreteTopology
       (hinj.comp (AddEquiv.injective _)) fun _ _ ↦ isClosed_discrete _).isEmbedding
+  rw [funext (resH1CoeffMap_apply R hφψ f hf)]
   refine (explicitMap1_surjective_of_forall_exists (absoluteGaloisGroupRestrictEquiv L).symm
     hemb (map_symm_smul R hφψ f hf) fun y ↦ ?_).comp (AddEquiv.surjective _)
   obtain ⟨c, hc, hcf⟩ := hrep y

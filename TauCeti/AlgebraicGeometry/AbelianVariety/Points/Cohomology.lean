@@ -316,7 +316,7 @@ theorem resPointRepH1Map_resMap (τ : SeparableClosure K →ₐ[K] SeparableClos
         ((ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K M))
           (𝟙 (A.pointRep.res _)) 1).hom (A.pointRepH1Equiv x)) = A.pointRes τ x := by
   obtain ⟨τ', h, hτ'⟩ := exists_resPointRepH1Map_eq (K := K) (M := M)
-  rw [hτ', pointRes_eq_pointRes τ τ', pointRes_eq_explicitMap1]
+  rw [hτ', pointRes_eq_pointRes τ τ', pointRes_eq_explicitMap1, pointRepH1Equiv_def]
   exact resH1CoeffMap_resMap ℤ h _ _ x
 
 /-- **The change of coefficients `H¹(M, A(Kˢ)) → H¹(M, A(Mˢ))` is natural in the abelian

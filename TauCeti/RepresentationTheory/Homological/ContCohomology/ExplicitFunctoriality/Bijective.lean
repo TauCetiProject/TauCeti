@@ -71,19 +71,19 @@ theorem explicitMap1_surjective_of_forall_exists (e : H ≃ₜ* G) (hf : Topolog
   obtain ⟨c, rfl, hc⟩ := hrep y
   obtain ⟨hcont, hcocycle⟩ := mem_Z1_iff.1 c.property
   choose a ha using hc
+  have hequiv' (h : H) (m : M) : f (e h • m) = h • f m := by
+    simpa only [ContinuousMulEquiv.coe_toContinuousMonoidHom] using hequiv h m
   have hd : (fun g ↦ a (e.symm g)) ∈ Z1 G M := by
     refine mem_Z1_iff.2 ⟨hf.isInducing.continuous_iff.2 ?_, fun g h ↦ hf.injective ?_⟩
     · simpa only [Function.comp_def, ha] using hcont.comp (map_continuous e.symm)
     · obtain ⟨g, rfl⟩ := e.surjective g
       obtain ⟨h, rfl⟩ := e.surjective h
-      rw [map_add]
-      refine Eq.trans ?_ (congrArg (· + f _) (hequiv g _)).symm
-      simp only [← map_mul, ContinuousMulEquiv.symm_apply_apply, ha]
+      simp only [map_add, hequiv', ← map_mul, ContinuousMulEquiv.symm_apply_apply, ha]
       exact hcocycle g h
   refine ⟨((⟨_, hd⟩ : Z1 G M) : H1 G M), ?_⟩
   rw [explicitMap1_mk]
   refine congrArg _ (Subtype.ext (funext fun h ↦ ?_))
-  rw [cocyclesMap1_apply]
-  exact (congrArg (fun h ↦ f (a h)) (e.symm_apply_apply h)).trans (ha h)
+  simp only [cocyclesMap1_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+    ContinuousMulEquiv.symm_apply_apply, ha]
 
 end TauCeti.ContCohomology

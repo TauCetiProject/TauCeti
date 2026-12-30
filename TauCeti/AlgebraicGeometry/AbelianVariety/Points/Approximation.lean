@@ -12,6 +12,8 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Kernel
 import TauCeti.FieldTheory.GaloisCohomology.RestrictedCoefficients
 import TauCeti.GroupTheory.GroupAction.Orbit.Average
+import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.PointTopology.Scheme.SeparablePoint
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Smooth
 import TauCeti.Topology.Algebra.PointTopology.Scheme.TopologicalGroup
@@ -78,16 +80,13 @@ theorem Points.exists_mapHom_add_map_eq (hK : DenseRange (algebraMap K M)) (φ :
       Points.mapHom M φ Q + Points.map (separableClosure K M).val R = P := by
   obtain ⟨p, hp⟩ : ∃ p, p = overHomMulEquiv M B.toOver P.toMul := ⟨_, rfl⟩
   -- the image of `φ` on points over `M` is an open subgroup
-  have hopen : IsOpen (Set.range (mapMonoidHom (R := M) (Hom.toOverHom φ))) := by
-    rw [funext (mapMonoidHom_apply (R := M) (Hom.toOverHom φ))]
+  have hopen : IsOpen ((mapMonoidHom (R := M) (Hom.toOverHom φ)).range :
+      Set (SchemePointTopology.Points (R := M) B.toOver.hom)) := by
+    rw [MonoidHom.coe_range, funext (mapMonoidHom_apply (R := M) (Hom.toOverHom φ))]
     exact (isOpenMap_map_of_smooth (Hom.toSchemeHom φ) (Over.w (Hom.toOverHom φ))).isOpen_range
   -- so one of the points over the separable closure lies in the coset of `p`
-  have hcont : Continuous fun r : SchemePointTopology.Points (R := M) B.toOver.hom ↦ p * r⁻¹ :=
-    continuous_const.mul continuous_inv
-  obtain ⟨r, q, hq'⟩ := (denseRange_mapAlgHom_separableClosure B.toOver.hom hK).exists_mem_open
-    (hopen.preimage hcont) ⟨p, 1, (map_one _).trans (mul_inv_cancel p).symm⟩
-  have hq : mapMonoidHom (Hom.toOverHom φ) q =
-      p * (mapAlgHom (separableClosure K M).val r)⁻¹ := hq'
+  obtain ⟨r, _, ⟨q, rfl⟩, hq⟩ :=
+    (denseRange_mapAlgHom_separableClosure B.toOver.hom hK).exists_mul_eq hopen p
   refine ⟨.ofMul ((overHomMulEquiv M A.toOver).symm q),
     .ofMul ((overHomMulEquiv (separableClosure K M) B.toOver).symm r), ?_⟩
   refine Additive.toMul.injective ((overHomMulEquiv M B.toOver).injective ?_)
@@ -101,7 +100,7 @@ theorem Points.exists_mapHom_add_map_eq (hK : DenseRange (algebraMap K M)) (φ :
     rw [coe_overHomMulEquiv, overHomEquiv_specOverMap_comp, coe_overHomMulEquiv_symm,
       Equiv.apply_symm_apply]
   rw [toMul_add, Points.toMul_mapHom, Points.toMul_map, toMul_ofMul, toMul_ofMul, map_mul, h1, h2,
-    hq, inv_mul_cancel_right, hp]
+    mul_comm, hq, hp]
 
 variable [CharZero K] (τ : SeparableClosure K →ₐ[K] SeparableClosure M)
 
@@ -112,12 +111,9 @@ comes from `Kˢ` for every `g ∈ G_M`, then `P` is the sum of a point over `M` 
 theorem exists_sub_basePointCoeff_mem_range (hK : DenseRange (algebraMap K M)) {P : A.PointCoeff M}
     (h : ∀ g : AbsoluteGaloisGroup M, g • P - P ∈ (A.pointCoeffBaseChange τ).range) :
     ∃ b : A.Points M, P - A.basePointCoeff M b ∈ (A.pointCoeffBaseChange τ).range := by
-  -- the orbit of `P` is finite, because its stabilizer is open in a compact group
-  have hfin : (MulAction.orbit (AbsoluteGaloisGroup M) P).Finite := by
-    have := Subgroup.quotient_finite_of_isOpen _
-      (continuousSMul_iff_stabilizer_isOpen.1 (inferInstance :
-        ContinuousSMul (AbsoluteGaloisGroup M) (A.PointCoeff M)) P)
-    exact Set.finite_coe_iff.1 ((MulAction.orbitEquivQuotientStabilizer _ P).finite_iff.2 this)
+  -- the orbit of `P` is finite, because it is compact and discrete
+  have hfin : (MulAction.orbit (AbsoluteGaloisGroup M) P).Finite :=
+    (continuous_id.smul continuous_const).isCompact_orbit.finite_of_discrete
   obtain ⟨n, hn, m, hm, hnm⟩ := exists_nsmul_sub_mem_of_finite_orbit hfin h
   obtain ⟨b, rfl⟩ := mem_H0_pointCoeff_iff.1 hm
   have : Etale (Hom.toSchemeHom (mulBy A n)) :=
