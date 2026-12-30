@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Geometry.Symplectic.ExistsCompatible
 import TauCeti.Geometry.Symplectic.Floer.Compactness.UniformLimit
-import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist

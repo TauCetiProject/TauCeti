@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.DistinctTriples
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.SimpleSphere
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Moduli
 import TauCeti.Geometry.Manifold.Instances.OnePoint.IncidenceSlice
+import TauCeti.Geometry.Manifold.Instances.OnePoint.UnparametrizedMap
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.PreferredComp
 import TauCeti.Geometry.Symplectic.JHolomorphic.TransverseIncidence
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -56,8 +58,6 @@ compact-open topology are close in `C¹`
 * `TauCeti.exists_isOpen_isOpenEmbedding_quotientMk_sphere`: slices cut out by three transverse
   conditions of codimension two chart spaces of unparametrized and one-marked pseudoholomorphic
   spheres.
-* `TauCeti.IsSimpleSphere.stabilizer_eq_bot`: simple spheres have trivial stabilizer under
-  reparametrization.
 * `TauCeti.IsSimpleSphere.exists_distinctTriples_bijective_mfderiv`: a simple pseudoholomorphic
   sphere is transverse to such conditions at three points.
 * `TauCeti.SmoothTwoForm.exists_isOpen_isOpenEmbedding_quotientMk_areaSphereModuli`: charts of the
@@ -77,15 +77,6 @@ open scoped Manifold MatrixGroups TauCeti.ComplexManifold
 namespace TauCeti
 
 open SmoothAlmostComplexStructure
-
-/-- A continuous simple sphere with values in a Hausdorff space, as a point of the space of
-nonconstant maps, has trivial stabilizer under the reparametrization action. -/
-theorem IsSimpleSphere.stabilizer_eq_bot {X : Type*} [TopologicalSpace X] [T2Space X]
-    {u : NonconstantMap (OnePoint ℂ) X} (hu : IsSimpleSphere u) :
-    MulAction.stabilizer PSL(2, ℂ) u = ⊥ := by
-  refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦
-    hu.eq_one_of_forall_apply_smul_eq (map_continuous u) fun w ↦ ?_
-  conv_lhs => rw [← MulAction.mem_stabilizer_iff.1 hg, NonconstantMap.smul_apply_smul]
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
@@ -154,7 +145,7 @@ theorem IsSimpleSphere.exists_distinctTriples_bijective_mfderiv {u : OnePoint �
   let e := hinf.natEmbedding
   let b : Fin 3 → OnePoint ℂ := fun i ↦ e i
   have hb : Injective b := Subtype.val_injective.comp (e.injective.comp Fin.val_injective)
-  choose ρ hρ using fun i ↦ exists_contMDiffAt_bijective_mfderiv_comp
+  choose ρ hρ using fun i ↦ exists_contMDiffAt_bijective_mfderiv_comp (⊤ : ℕ∞)
     ((hu (b i)).mdifferentiableAt (by simp))
     ((hJu.isPseudoholomorphicAt (b i)).injective_mfderiv_iff_ne_zero.2 (e i).property)
   exact ⟨⟨b, mem_distinctTriples.2 hb⟩, ρ, hρ⟩

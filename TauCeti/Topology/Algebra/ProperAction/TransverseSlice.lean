@@ -286,7 +286,13 @@ theorem exists_isOpen_isOpenEmbedding_quotientMk_inter {S U : Set X} {x : X}
   have h := MulAction.isOpenEmbedding_quotientMk_of_gauge (A := univ) (𝓔 := univ) hV
     (hγ.mono (by simpa using hVU)) (fun y hy ↦ hγS y (hVU hy.1)) hone continuous_id (fun _ _ ↦ rfl)
     fun _ _ ↦ mem_univ _
-  exact (Homeomorph.Set.univ _).isOpenEmbedding.comp
-    (h.comp (Homeomorph.setCongr (by ext; simp)).isOpenEmbedding)
+  -- Remove the trivial conditions `[y] ∈ univ` and `y ∈ univ` from the domain and the codomain.
+  let e : ↥(V ∩ S) ≃ₜ {y : X | Quotient.mk (MulAction.orbitRel G X) y ∈ univ ∧ y ∈ V ∩ S} :=
+    Homeomorph.setCongr (by simp)
+  -- By definition `e` does not change the underlying point.
+  have he (y : ↥(V ∩ S)) : (e y : X) = y := rfl
+  convert (Homeomorph.Set.univ _).isOpenEmbedding.comp (h.comp e.isOpenEmbedding) using 1
+  funext y
+  simp [he]
 
 end ProperSMul
