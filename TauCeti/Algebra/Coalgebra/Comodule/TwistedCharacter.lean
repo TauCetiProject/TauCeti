@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Character
+public import Mathlib.LinearAlgebra.Trace
+public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -19,9 +21,9 @@ Let `M` be a comodule over `H`, and let `F` be a linear endomorphism of `M`. If 
 Hopf algebra, then `M` is a representation of the affine group `G = Spec H`. The *twisted character*
 of `F` is the regular function `tr(u F | H ⊗ M)` on `G`, where `u` is the universal point of `G`. If
 `H ⊗ M` is free over `H`, for example if `M` is free, then its value at a point `g` is `tr(g F)`.
-For `F = 1` it is the character of `M`. For example, if `M` is a free module with an action of
-`G ⋊ W` and `F` is the action of `w`, then the twisted character is the restriction of the character
-of `M` to the component `G × {w}`.
+For `F = 1` it is the character of `M` (`TauCeti.Comodule.twistedCharacter_one`). For example, if
+`M` is a free module with an action of `G ⋊ W` and `F` is the action of `w`, then the twisted
+character is the restriction of the character of `M` to the component `G × {w}`.
 
 The trace is zero by convention on a module without a finite basis. So the results need no
 finiteness assumption.
@@ -69,12 +71,6 @@ variable {k H M}
 theorem _root_.Module.End.twistedCharacter_apply (F : End k M) : twistedCharacter k H M F =
     LinearMap.trace H (H ⊗[k] M) (endOfPoint M (AlgHom.id k H) ∘ₗ F.baseChange H) :=
   (rfl)
-
-/-- The twisted character of the identity is the character. -/
-@[simp]
-theorem twistedCharacter_one : twistedCharacter k H M 1 = character k H M := by
-  rw [End.twistedCharacter_apply, LinearMap.baseChange_one, Module.End.one_eq_id, LinearMap.comp_id,
-    character_def]
 
 /-- In a finite basis, the twisted character of `F` is the trace of the product of the coefficient
 matrix with the matrix of `F`. -/

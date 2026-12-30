@@ -50,10 +50,10 @@ variable {k : Type u} {H : Type v} {M : Type w}
 section Semiring
 
 variable [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
-variable [AddCommMonoid M] [Module k M] [Comodule k H M] [Module.Free k M] [Module.Finite k M]
+variable [AddCommMonoid M] [Module k M] [Comodule k H M] [Module.Free k M]
 
-/-- **Characters are class functions.** The character of a finite free comodule is a regular
-class function. -/
+/-- **Characters are class functions.** The character of a free comodule is a regular class
+function. -/
 theorem character_mem_classFunctions :
     character k H M ∈ HopfAlgebra.classFunctions k H := by
   rw [HopfAlgebra.mem_classFunctions_iff_forall]
