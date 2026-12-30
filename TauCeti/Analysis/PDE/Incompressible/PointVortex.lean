@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
-# First moment of planar point vortices
+# Symmetries and first moment of planar point vortices
+
+A complex affine change of positions and a common rescaling of the circulations
+act on the equations by a change of time.
 
 Each pair contributes equal and opposite terms to the velocity of the first moment.
 Consequently the circulation-weighted sum of positions is constant on any interval
@@ -37,6 +41,36 @@ noncomputable def velocity (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) : ℂ :=
 theorem velocity_def (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) :
     velocity Γ z j = ∑ k, (Γ k : ℂ) * Complex.orientation.biotSavartKernel (z j - z k) :=
   (rfl)
+
+open scoped ComplexConjugate
+
+/-- Under a direct similarity the velocity rotates with the configuration and scales
+inversely with distance. The identity extends to the constant map and to collisions. -/
+theorem velocity_affine (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) (a b : ℂ) (c : ℝ) :
+    velocity (fun k => c * Γ k) (fun k => a * z k + b) j =
+      a * ((c / ‖a‖ ^ 2) • velocity Γ z j) := by
+  rw [velocity_def, velocity_def, Finset.smul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [add_sub_add_right_eq_sub, ← mul_sub]
+  simp only [Complex.biotSavartKernel_eq_mul_conj_inv, mul_inv_rev, map_mul, map_inv₀]
+  rw [Complex.inv_def (conj a), Complex.conj_conj, Complex.normSq_conj,
+    Complex.normSq_eq_norm_sq, Complex.real_smul, div_eq_mul_inv]
+  push_cast
+  ring
+
+/-- Transport the point-vortex equations under similarities and changes of circulation.
+Taking unit circulation factor gives translations, rotations and parabolic scaling.
+Taking spatial factor one and circulation factor minus one gives time reversal. -/
+theorem hasDerivWithinAt_affine {Γ : ι → ℝ} {z : ℝ → ι → ℂ} {s : Set ℝ}
+    (a b : ℂ) (c t : ℝ) (j : ι)
+    (hz : HasDerivWithinAt (fun r => z r j) (velocity Γ (z (c / ‖a‖ ^ 2 * t)) j)
+      s (c / ‖a‖ ^ 2 * t)) :
+    HasDerivWithinAt (fun r => a * z (c / ‖a‖ ^ 2 * r) j + b)
+      (velocity (fun k => c * Γ k) (fun k => a * z (c / ‖a‖ ^ 2 * t) k + b) j)
+      ((fun r => c / ‖a‖ ^ 2 * r) ⁻¹' s) t := by
+  rw [velocity_affine]
+  have ht := hasDerivAt_const_mul (x := t) (c / ‖a‖ ^ 2)
+  exact ((hz.scomp t ht.hasDerivWithinAt (fun _ h => h)).const_mul a).add_const b
 
 /-- Pairwise cancellation of the circulation-weighted velocities. -/
 @[simp]
