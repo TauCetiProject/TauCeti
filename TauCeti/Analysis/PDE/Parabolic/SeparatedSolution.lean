@@ -239,8 +239,9 @@ theorem eqOn_exp_smul_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
   have h₀' : w t₀ = Real.exp (-κ * (t₀ - t₀)) • W1p0.valueL s := by
     rw [h₀, sub_self, mul_zero, Real.exp_zero, one_smul]
   exact eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1 (a := fun _ => a) (b := fun _ => b)
-    (c := fun _ => c) (f := fun _ => 0) ha.comp_snd hb.comp_snd hc.comp_snd
-    (ae_of_all _ fun _ => hell) (ae_of_all _ fun _ => hb_bound) (ae_of_all _ fun _ => hc_bound)
+    (c := fun _ => c) (f := fun _ => 0) (ae_of_all _ fun _ => ha)
+    (ae_of_all _ fun _ => hb) (ae_of_all _ fun _ => hc) (ae_of_all _ fun _ => hell)
+    (ae_of_all _ fun _ => hb_bound) (ae_of_all _ fun _ => hc_bound)
     hd h₂ hu hu' (memLp_smul_const_restrict_Ioo (by fun_prop) s t₀ t₁)
     (memLp_smul_const_restrict_Ioo (by fun_prop)
       ((W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual (W1p0.valueL s)) t₀ t₁)

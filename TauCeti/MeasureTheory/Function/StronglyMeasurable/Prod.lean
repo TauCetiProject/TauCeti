@@ -17,10 +17,12 @@ measurable data in the second coordinate gives an a.e. strongly measurable funct
 product. This supplies joint measurability for parameter-dependent operator integrals.
 
 A jointly a.e. strongly measurable family of functions whose values lie almost everywhere in a
-measurable set `s`, for almost every parameter, can be replaced by a jointly strongly measurable
-family with all values in `s`, changing almost every member of the family only on a null set
+nonempty measurable set `s`, for almost every parameter, can be replaced by a jointly strongly
+measurable family with all values in `s`, changing almost every member of the family only on a null
+set
 (`MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_uncurry_forall_mem`). For functions
-on an open set with a norm bound almost everywhere, the bound then holds at every point
+on an open set with a norm bound almost everywhere, there is a jointly a.e. strongly measurable
+replacement for which the bound holds at every point, for almost every parameter
 (`MeasureTheory.AEStronglyMeasurable.exists_uncurry_forall_mem_norm_le`).
 -/
 
@@ -58,15 +60,15 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_uncurry_forall_mem {X : T
     ((Measure.ae_prod_iff_ae_ae₀ (hf.aemeasurable.nullMeasurableSet_preimage hs)).2 hmem)
   exact ⟨Function.curry g, hg, fun a b ↦ hgs (a, b), Measure.ae_ae_of_ae_prod hfg⟩
 
-/-- **Joint measurability of a bounded representative.** Let `f(t, ·)` be a family of functions
-on an open set `Ω`, jointly measurable in `(t, x)`, with `‖f(t, ·)‖ ≤ K` almost everywhere on `Ω`
-for almost every `t`. Then there is a jointly measurable family `f'` with `‖f'(t, x)‖ ≤ K` at every
-point `x` of `Ω` for almost every `t`, such that `f(t, ·) = f'(t, ·)` almost everywhere on `Ω` for
-almost every `t`. -/
+/-- **Joint a.e. strong measurability of a bounded representative.** Let `f(t, ·)` be a family of
+functions on an open set `Ω`, jointly a.e. strongly measurable in `(t, x)`, with `‖f(t, ·)‖ ≤ K`
+almost everywhere on `Ω` for almost every `t`. Then there is a jointly a.e. strongly measurable
+family `f'` with `‖f'(t, x)‖ ≤ K` at every point `x` of `Ω` for almost every `t`, such that
+`f(t, ·) = f'(t, ·)` almost everywhere on `Ω` for almost every `t`. -/
 theorem AEStronglyMeasurable.exists_uncurry_forall_mem_norm_le {T X G : Type*}
     [MeasurableSpace T] {ν : Measure T} [TopologicalSpace X] [MeasurableSpace X]
     {mu : Measure X} [SFinite mu] [mu.IsOpenPosMeasure]
-    {Omega : TopologicalSpace.Opens X} [NormedAddCommGroup G] {f : T → X → G} {K : ℝ}
+    {Omega : TopologicalSpace.Opens X} [SeminormedAddGroup G] {f : T → X → G} {K : ℝ}
     (hf : AEStronglyMeasurable (Function.uncurry f) (ν.prod (mu.restrict Omega)))
     (hK : ∀ᵐ t ∂ν, ∀ᵐ x ∂mu.restrict Omega, ‖f t x‖ ≤ K) :
     ∃ f' : T → X → G, AEStronglyMeasurable (Function.uncurry f') (ν.prod (mu.restrict Omega)) ∧

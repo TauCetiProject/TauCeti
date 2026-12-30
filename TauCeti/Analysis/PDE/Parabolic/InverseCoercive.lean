@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.Parabolic.NonsymmetricCoefficient
+import TauCeti.Analysis.PDE.Ellipticity.AlmostEverywhere
 import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Prod
 
@@ -26,7 +27,8 @@ for coefficients in `L^∞`. This file solves the initial-boundary value problem
 `∂ₜu + L(t) u = f` in `(t₀, t₁) × Ω`, `u = 0` on `(t₀, t₁) × ∂Ω`, `u(t₀) = u₀`
 
 under these hypotheses: weak solutions exist for `f ∈ L²(t₀, t₁; H⁻¹(Ω))` and `u₀ ∈ L²(Ω)`, and are
-unique. If moreover `a` is Lipschitz in time, `f = F ∈ L²(t₀, t₁; L²(Ω))` and `u₀ ∈ H¹₀(Ω)`, the
+unique. Uniqueness only uses that the coefficients are measurable in `x` for almost every `t`. If
+moreover `a` is Lipschitz in time, `f = F ∈ L²(t₀, t₁; L²(Ω))` and `u₀ ∈ H¹₀(Ω)`, the
 solution has improved regularity:
 
 * for symmetric `a`, with no regularity in `x`,
@@ -44,10 +46,13 @@ These are the theorems of `TauCeti.Analysis.PDE.Parabolic.DirichletProblem` and
 every point of `Ω`, with the pointwise operator-bound predicate
 `TauCeti.PDE.UniformlyEllipticOn`. The energy form of `L(t)` only sees the coefficients almost
 everywhere, and the coefficients can be changed for almost every `t` on a null subset of `Ω`,
-jointly measurably in `(t, x)`, so that their bounds hold at every point with the same constants
-(`TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq`). Where `a`
-is Lipschitz in `x`, it satisfies the operator bound at every point of `Ω` without any change
-(`TauCeti.PDE.IsUniformlyEllipticAE.uniformlyEllipticOn_of_continuousOn`).
+keeping joint a.e. strong measurability in `(t, x)`, so that their bounds hold at every point with
+the same constants
+(`TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq`). For
+uniqueness they are changed separately at almost every `t`
+(`TauCeti.PDE.IsUniformlyEllipticAE.exists_ae_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq`).
+Where `a` is Lipschitz in `x`, it satisfies the operator bound at every point of `Ω` without any
+change (`TauCeti.PDE.IsUniformlyEllipticAE.uniformlyEllipticOn_of_continuousOn`).
 
 ## Main declarations
 
@@ -58,7 +63,8 @@ All are in the namespace `TauCeti.PDE.IsUniformlyEllipticAE`.
   with explicit constants. These are the hypotheses of the abstract theory of `u' + A(t) u = f`.
 * `exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`: existence of weak solutions.
 * `eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1` and
-  `ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`: uniqueness.
+  `ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`: uniqueness, without joint measurability of
+  the coefficients.
 * `exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz`: the
   time-regularity estimate for symmetric `a`.
 * `exists_forall_norm_sq_add_integral_le_and_integral_norm_sq_le_of_lipschitz`: the improved
@@ -181,14 +187,28 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_energyFormH1
   filter_upwards [heq, hcongr] with t h ⟨h₁, h₂, h₃⟩ v
   rw [energyFormH1_congr_ae h₁ h₂ h₃, h v]
 
-omit ht
+end StandingHypotheses
+
+section SpatialMeasurability
+
+variable
+  (ha : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (a t) (mu.restrict Omega))
+  (hb : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (b t) (mu.restrict Omega))
+  (hc : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (c t) (mu.restrict Omega))
+  (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+    IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+  (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
+  (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma)
+
+include ha hb hc hell hb_bound hc_bound
 
 /-- **Uniqueness for the parabolic Dirichlet problem for inverse-coercive coefficients, at every
-time.** Under the hypotheses on the coefficients of
-`TauCeti.PDE.IsUniformlyEllipticAE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, two weak
-solutions of `∂ₜu + L(t) u = f`, `u = 0` on `(t₀, t₁) × ∂Ω`, whose continuous `L²(Ω)`-valued
-representatives agree at `t₀` have the same continuous representative on all of `[t₀, t₁]`. No sign
-condition on `c` is needed. -/
+time.** For almost every `t ∈ (t₀, t₁)` let the coefficients of `L(t)` be measurable on `Ω`, with
+`a(t, ·)` inverse-coercive on `Ω` with constants `λ, Λ`, and `‖b(t, ·)‖ ≤ β` and `|c(t, ·)| ≤ γ`
+almost everywhere on `Ω`; no joint measurability in `(t, x)` is needed. Then two weak solutions of
+`∂ₜu + L(t) u = f`, `u = 0` on `(t₀, t₁) × ∂Ω`, whose continuous `L²(Ω)`-valued representatives
+agree at `t₀` have the same continuous representative on all of `[t₀, t₁]`. No sign condition on `c`
+is needed. -/
 theorem eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
     {f : ℝ → StrongDual ℝ (W1p0 mu Omega 2)} {u₁ u₂ : ℝ → W1p0 mu Omega 2}
     {u₁' u₂' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)} {w₁ w₂ : ℝ → Lp ℝ 2 (mu.restrict Omega)}
@@ -214,18 +234,19 @@ theorem eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
     (hae₂ : (fun t => W1p0.valueL (u₂ t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] w₂)
     (h₀ : w₁ t₀ = w₂ t₀) :
     EqOn w₁ w₂ (Icc t₀ t₁) := by
-  obtain ⟨a', b', c', ha', hb', hc', hell', hb'_bound, hc'_bound, hcongr⟩ :=
-    exists_uniformlyEllipticOn_and_bounds_and_ae_ae_eq ha hb hc hell hb_bound hc_bound
+  obtain ⟨a', b', c', hell', ha', hb', hc', hb'_bound, hc'_bound, -, hform⟩ :=
+    exists_ae_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq ha hb hc hell hb_bound hc_bound
+      (delta := -gamma) (hc_bound.mono fun _ h ↦ h.mono fun _ hx ↦ neg_le_of_abs_le hx)
   refine PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1 (f := f) ha' hb' hc' hell'
     hb'_bound hc'_bound h₁ h₂ hu₁ hu₁' hu₂ hu₂' ?_ ?_ hw₁ hae₁ hw₂ hae₂ h₀
-  · filter_upwards [heq₁, hcongr] with t h ⟨g₁, g₂, g₃⟩ v
-    rw [← energyFormH1_congr_ae g₁ g₂ g₃, h v]
-  · filter_upwards [heq₂, hcongr] with t h ⟨g₁, g₂, g₃⟩ v
-    rw [← energyFormH1_congr_ae g₁ g₂ g₃, h v]
+  · filter_upwards [heq₁, hform] with t h hf v
+    rw [hf, h v]
+  · filter_upwards [heq₂, hform] with t h hf v
+    rw [hf, h v]
 
 /-- **Uniqueness for the parabolic Dirichlet problem for inverse-coercive coefficients.** Under the
 hypotheses on the coefficients of
-`TauCeti.PDE.IsUniformlyEllipticAE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, two weak
+`TauCeti.PDE.IsUniformlyEllipticAE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`, two weak
 solutions of `∂ₜu + L(t) u = f`, `u = 0` on `(t₀, t₁) × ∂Ω`, whose continuous `L²(Ω)`-valued
 representatives agree at `t₀` agree as elements of `H¹₀(Ω)` for almost every `t ∈ (t₀, t₁)`. No sign
 condition on `c` is needed. -/
@@ -260,7 +281,7 @@ theorem ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
   filter_upwards [hae₁, hae₂, ae_restrict_mem measurableSet_Ioo] with t h₁t h₂t ht
   exact W1p0.valueL_injective (h₁t.trans ((hw (Ioo_subset_Icc_self ht)).trans h₂t.symm))
 
-end StandingHypotheses
+end SpatialMeasurability
 
 /-! ### Improved regularity -/
 
