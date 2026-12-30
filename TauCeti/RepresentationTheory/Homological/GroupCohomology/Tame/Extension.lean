@@ -203,12 +203,8 @@ theorem finrank_H0_add_finrank_H2_of_quotient
   -- `infNatTrans k P 0` goes from `H0 (A.quotientToInvariants P)` to `H0 A` by definition.
   have h₀ : finrank k (H0 (A.quotientToInvariants P)) = finrank k (H0 A) :=
     (asIso ((infNatTrans k P 0).app A)).toLinearEquiv.finrank_eq
-  have h (i : ℕ) (hi : i ≤ 1) :
-      finrank k (groupCohomology (A.quotientToInvariants P) (i + 1)) =
-        finrank k (groupCohomology A (i + 1)) :=
-    have := isIso_HInfRes_f (S := P) A i fun j hj ↦ hA j (hj.trans hi)
-    (asIso (HInfRes A P (i + 1)).f).toLinearEquiv.finrank_eq
-  rw [← h₀, ← h 0 zero_le_one, ← h 1 le_rfl]
+  have h := finrank_groupCohomology_succ_quotientToInvariants (S := P) A
+  rw [← h₀, ← h 0 (fun i hi ↦ hA i (hi.trans zero_le_one)), ← h 1 hA]
   exact finrank_H0_add_finrank_H2 e (A.quotientToInvariants P)
 
 /-- **The dimension of `H¹` of an extension of the tame group.** If `A^P` is finite-dimensional
@@ -219,10 +215,9 @@ theorem finrank_H1_of_quotient (hA : Limits.IsZero (H1 (Rep.res P.subtype A))) :
       finrank k (A.quotientToInvariants P ⧸ LinearMap.range
         (d₁ q ((A.quotientToInvariants P).ρ (e (.of true)))
           ((A.quotientToInvariants P).ρ (e (.of false))))) := by
-  have := isIso_HInfRes_f (S := P) A 0 fun i hi ↦ Nat.eq_zero_of_le_zero hi ▸ hA
-  rw [← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
-  exact (asIso (HInfRes A P 1).f).toLinearEquiv.finrank_eq.symm.trans
-    (finrank_H1 e (A.quotientToInvariants P))
+  rw [← finrank_groupCohomology_succ_quotientToInvariants (S := P) A 0
+      (fun i hi ↦ Nat.eq_zero_of_le_zero hi ▸ hA), finrank_H1 e,
+    ← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
 
 /-- Suppose `A^P` is finite-dimensional over a field and `H¹(P, A) = 0`. If `q` is not an
 eigenvalue of the Frobenius generator on `A^P`, then `H¹(W, A)` has the dimension of the
@@ -231,10 +226,9 @@ theorem finrank_H1_eq_finrank_invariants_of_quotient
     (hA : Limits.IsZero (H1 (Rep.res P.subtype A)))
     (h : ¬End.HasEigenvalue ((A.quotientToInvariants P).ρ (e (.of true))) (q : k)) :
     finrank k (H1 A) = finrank k A.ρ.invariants := by
-  have := isIso_HInfRes_f (S := P) A 0 fun i hi ↦ Nat.eq_zero_of_le_zero hi ▸ hA
-  rw [← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
-  exact (asIso (HInfRes A P 1).f).toLinearEquiv.finrank_eq.symm.trans
-    (finrank_H1_eq_finrank_invariants e (A.quotientToInvariants P) h)
+  rw [← finrank_groupCohomology_succ_quotientToInvariants (S := P) A 0
+      (fun i hi ↦ Nat.eq_zero_of_le_zero hi ▸ hA), finrank_H1_eq_finrank_invariants e _ h,
+    ← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
 
 end Field
 
