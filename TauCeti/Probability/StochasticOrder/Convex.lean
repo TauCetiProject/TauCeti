@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StochasticOrder.IncreasingConvex
+import Mathlib.Analysis.Convex.Approximation
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Order.PartialSups
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.StopLoss
 
@@ -47,6 +50,8 @@ convolution gives that of the convex order, `TauCeti.ConvexOrderLE.conv`.
 * `TauCeti.convexOrderLE_iff_quantile`: the lower quantile integral form,
   `∫ u in Ioo 0 p, ν.quantile u ≤ ∫ u in Ioo 0 p, μ.quantile u` for every level `p ∈ [0, 1]`.
 * `TauCeti.ConvexOrderLE.integrable_and_integral_le`: the strong form.
+* `TauCeti.ConvexOrderLE.integral_le_of_convexOn`: for laws concentrated on a closed set, the test
+  functions may be convex and lower semicontinuous on that set only.
 * `TauCeti.ConvexOrderLE.increasingConvexOrderLE`: the convex order implies the increasing convex
   order, and `TauCeti.convexOrderLE_iff_increasingConvexOrderLE_and_integral_id_eq` characterises
   it as the increasing convex order with equal means.
@@ -65,7 +70,8 @@ convolution gives that of the convex order, `TauCeti.ConvexOrderLE.conv`.
 
 public section
 
-open MeasureTheory ProbabilityTheory Set
+open Filter MeasureTheory ProbabilityTheory Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -98,6 +104,56 @@ theorem ConvexOrderLE.integral_le (h : ConvexOrderLE μ ν) {φ : ℝ → ℝ}
     (hconv : ConvexOn ℝ univ φ) (hφμ : Integrable φ μ) (hφν : Integrable φ ν) :
     ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν :=
   h.2.2 φ hconv hφμ hφν
+
+/-- **The convex order tested on a closed set.** If `μ ≤cx ν` are finite measures concentrated on
+a closed set `s`, then `∫ φ dμ ≤ ∫ φ dν` for every function `φ` that is convex and lower
+semicontinuous on `s` and integrable under both. No convex extension of `φ` to the line is
+required: for `s = [0, ∞)` the function `x ↦ -√x` is admissible. -/
+theorem ConvexOrderLE.integral_le_of_convexOn [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ConvexOrderLE μ ν) {s : Set ℝ} (hs : IsClosed s) (hμs : ∀ᵐ x ∂μ, x ∈ s)
+    (hνs : ∀ᵐ x ∂ν, x ∈ s) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ s φ) (hφc : LowerSemicontinuousOn φ s)
+    (hφμ : Integrable φ μ) (hφν : Integrable φ ν) : ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν := by
+  -- On `s` the function `φ` is the supremum of countably many affine functions `g i`.
+  obtain ⟨l, c, hle, hsup⟩ := hφ.real_sSup_of_nat_affine_eq hs hφc
+  let g (i : ℕ) (x : ℝ) : ℝ := l i x + c i
+  have hgle (i : ℕ) {x : ℝ} (hx : x ∈ s) : g i x ≤ φ x := hle i ⟨x, hx⟩
+  have hgsup {x : ℝ} (hx : x ∈ s) : ⨆ i, g i x = φ x := by
+    simpa [g] using congrFun hsup ⟨x, hx⟩
+  have hconv (N : ℕ) : ConvexOn ℝ univ (partialSups g N) := by
+    have hg (i : ℕ) : ConvexOn ℝ univ (g i) :=
+      ((l i).toLinearMap.convexOn convex_univ).add_const (c i)
+    induction N with
+    | zero => simpa using hg 0
+    | succ N ih => simpa only [partialSups_add_one] using ih.sup (hg (N + 1))
+  have hint {m : Measure ℝ} [IsFiniteMeasure m] (hm : Integrable id m) (N : ℕ) :
+      Integrable (partialSups g N) m := by
+    have hg (i : ℕ) : Integrable (g i) m := ((l i).integrable_comp hm).add (integrable_const (c i))
+    induction N with
+    | zero => simpa using hg 0
+    | succ N ih => simpa only [partialSups_add_one] using ih.sup (hg (N + 1))
+  have hlim {m : Measure ℝ} [IsFiniteMeasure m] (hm : Integrable id m) (hms : ∀ᵐ x ∂m, x ∈ s)
+      (hφm : Integrable φ m) :
+      Tendsto (fun N ↦ ∫ x, partialSups g N x ∂m) atTop (𝓝 (∫ x, φ x ∂m)) := by
+    refine tendsto_integral_of_dominated_convergence (fun x ↦ |g 0 x| + |φ x|)
+      (fun N ↦ (hint hm N).aestronglyMeasurable)
+      ((by simpa using hint hm 0 : Integrable (g 0) m).abs.add hφm.abs) (fun N ↦ ?_) ?_
+    · filter_upwards [hms] with x hx
+      have h1 : g 0 x ≤ partialSups g N x := le_partialSups_of_le g N.zero_le x
+      have h2 : partialSups g N x ≤ φ x := by
+        rw [Pi.partialSups_apply]
+        exact partialSups_le _ _ _ fun i _ ↦ hgle i hx
+      rw [Real.norm_eq_abs, abs_le]
+      constructor <;> linarith [neg_abs_le (g 0 x), le_abs_self (φ x), abs_nonneg (g 0 x),
+        abs_nonneg (φ x)]
+    · filter_upwards [hms] with x hx
+      have hbdd : BddAbove (range fun i ↦ g i x) := ⟨φ x, forall_mem_range.2 fun i ↦ hgle i hx⟩
+      have h1 := tendsto_atTop_ciSup (partialSups fun i ↦ g i x).monotone
+        (bddAbove_range_partialSups.2 hbdd)
+      rw [ciSup_partialSups_eq hbdd, hgsup hx] at h1
+      simpa only [Pi.partialSups_apply] using h1
+  exact le_of_tendsto_of_tendsto' (hlim h.integrable_left hμs hφμ)
+    (hlim h.integrable_right hνs hφν) fun N ↦
+      h.integral_le (hconv N) (hint h.integrable_left N) (hint h.integrable_right N)
 
 /-- Laws in the convex order have the same mean. -/
 theorem ConvexOrderLE.integral_id_eq (h : ConvexOrderLE μ ν) : ∫ x, x ∂μ = ∫ x, x ∂ν := by

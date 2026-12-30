@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Distribution.TemperateGrowth
+public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.Taylor.Integrable
@@ -31,6 +33,9 @@ of polynomial growth of a Gaussian random variable has moments of every finite o
 a function of polynomial growth is integrable for a Gaussian measure
 (`ProbabilityTheory.IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow`), for instance the
 polynomial weights `(1 + ‖x‖) ^ n` (`ProbabilityTheory.IsGaussian.integrable_one_add_norm_pow`),
+the functions of polynomial growth of a continuous seminorm, which again have every finite moment
+(`ProbabilityTheory.IsGaussian.memLp_comp_seminorm_of_norm_le`), for instance its powers
+(`ProbabilityTheory.IsGaussian.integrable_seminorm_pow`),
 the mixed moments `u ^ i * v ^ j` of two such functions
 (`ProbabilityTheory.IsGaussian.integrable_pow_mul_pow_of_norm_le`), the values `L x (g x)` of a
 family of continuous linear maps on a direction field
@@ -137,6 +142,31 @@ theorem integrable_of_norm_le_mul_one_add_norm_pow {g : E → F} (hg : AEStrongl
 theorem integrable_one_add_norm_pow (n : ℕ) : Integrable (fun x : E ↦ (1 + ‖x‖) ^ n) μ :=
   integrable_of_norm_le_mul_one_add_norm_pow (C := 1) (m := n) (by fun_prop)
     (fun x ↦ by simp [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + ‖x‖)])
+
+open scoped ENNReal in
+/-- A function of polynomial growth of a continuous seminorm, for instance the seminorm itself, has
+moments of every finite order for a Gaussian measure. -/
+theorem memLp_comp_seminorm_of_norm_le {p : Seminorm ℝ E} (hp : Continuous p) {G : ℝ → F}
+    (hG : AEStronglyMeasurable (fun x ↦ G (p x)) μ) {C : ℝ} {m : ℕ}
+    (hGC : ∀ t, 0 ≤ t → ‖G t‖ ≤ C * (1 + t) ^ m) {q : ℝ≥0∞} (hq : q ≠ ∞) :
+    MemLp (fun x ↦ G (p x)) q μ := by
+  obtain ⟨B, hB, hpB⟩ := Seminorm.bound_of_continuous_normedSpace p hp
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hGC 0 le_rfl)
+  refine hasGaussianLaw_id.memLp_comp_of_norm_le (g := fun x ↦ G (p x)) hG
+    (C := C * (1 + B) ^ m) (m := m) (fun x ↦ ?_) hq
+  have h0 := apply_nonneg p x
+  refine (hGC _ h0).trans ?_
+  rw [mul_assoc, ← mul_pow]
+  gcongr
+  nlinarith [hpB x, norm_nonneg x]
+
+/-- The powers of a continuous seminorm are integrable for a Gaussian measure. -/
+theorem integrable_seminorm_pow {p : Seminorm ℝ E} (hp : Continuous p) (n : ℕ) :
+    Integrable (fun x ↦ p x ^ n) μ :=
+  memLp_one_iff_integrable.1 <| memLp_comp_seminorm_of_norm_le hp (G := fun t ↦ t ^ n) (C := 1)
+    (m := n) (by fun_prop) (fun t ht ↦ by
+      rw [one_mul, Real.norm_of_nonneg (pow_nonneg ht n)]
+      exact pow_le_pow_left₀ ht (by linarith) n) ENNReal.one_ne_top
 
 /-- Products of powers `u ^ i * v ^ j` of two real functions of polynomial growth are integrable
 for a Gaussian measure: these are the mixed moments of functions of polynomial growth. -/

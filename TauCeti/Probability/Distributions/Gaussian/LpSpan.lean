@@ -46,6 +46,8 @@ functions.
 
 * `TauCeti.Probability.eLpNorm_id_gaussianReal` and
   `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar`: the `Lᵖ` norms of the laws.
+* `TauCeti.Probability.eLpNorm_id_gaussianReal_eq_sqrt_mul`: the real constant is proportional to
+  the standard deviation.
 * `TauCeti.Probability.eLpNorm_id_gaussianReal_lt_top`,
   `TauCeti.Probability.eLpNorm_id_gaussianReal_ne_zero` and
   `TauCeti.Probability.toReal_eLpNorm_id_gaussianReal_pos`: the real Gaussian constant is finite
@@ -100,6 +102,21 @@ theorem eLpNorm_id_gaussianReal (v : ℝ≥0) {p : ℝ≥0∞} (hp₀ : p ≠ 0)
   rw [hmom, mul_div_assoc,
     Real.mul_rpow (by positivity) hΓ, ← Real.rpow_mul (by positivity),
     div_mul_eq_mul_div, mul_inv_cancel₀ hp'.ne', ← Real.sqrt_eq_rpow]
+
+/-- The `Lᵖ` norm, for every exponent, of a centered real Gaussian of variance `v` is `√v` times
+that of a standard one. -/
+theorem eLpNorm_id_gaussianReal_eq_sqrt_mul (v : ℝ≥0) (p : ℝ≥0∞) :
+    eLpNorm id p (gaussianReal 0 v) =
+      ENNReal.ofReal √v * eLpNorm id p (gaussianReal 0 1) := by
+  have hmap : (gaussianReal 0 1).map (√(v : ℝ) * ·) = gaussianReal 0 v := by
+    rw [gaussianReal_map_const_mul, mul_zero]
+    congr 1
+    ext
+    simp
+  rw [← hmap, eLpNorm_map_measure (by fun_prop) (by fun_prop)]
+  have h := eLpNorm_const_smul √(v : ℝ) (id : ℝ → ℝ) p (gaussianReal 0 1)
+  rw [Real.eNorm_of_nonneg (Real.sqrt_nonneg _)] at h
+  exact h
 
 /-- The `Lᵖ` norm of a centered real Gaussian of variance `v` grows like `√(v p / e)`:
 divided by `√p`, it tends to `√(v / e)` as `p → ∞`. -/
