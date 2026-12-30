@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Topology.PL.Compact
 import TauCeti.Analysis.Convex.Polyhedron.Boundary.Compact
+import TauCeti.Analysis.Convex.Polyhedron.Bounded
 import TauCeti.Analysis.Convex.Polyhedron.Image
 
 /-!
 # Compact polyhedral images under PL maps
 
-If a finite union of compact convex polyhedra in a real normed space is nonempty,
-one of its pieces gives finite-dimensionality of the source. A PL map then has
+If a finite union of compact convex polyhedra in a Hausdorff real topological vector space
+is nonempty, one of its pieces gives finite-dimensionality of the source. A PL map then has
 a finite affine decomposition on the union. Cutting each source polyhedron by
 the affine cells and mapping the intersections gives an exact finite union of
 compact convex polyhedra in a finite-dimensional Hausdorff real topological vector
@@ -34,7 +35,8 @@ open Set
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
   [ContinuousSMul ℝ F] [T2Space F] [FiniteDimensional ℝ F] {f : E → F}
 
@@ -50,7 +52,7 @@ theorem IsPLOn.exists_polyhedral_image {C : Finset (Set E)}
   obtain ⟨P, hP, hxP⟩ := mem_iUnion₂.mp hx
   obtain ⟨hcompact, hpoly⟩ := hC P hP
   have : FiniteDimensional ℝ E :=
-    hpoly.finiteDimensional_of_isBounded ⟨x, hxP⟩ hcompact.isBounded
+    hpoly.finiteDimensional_of_isVonNBounded ⟨x, hxP⟩ (hcompact.isVonNBounded ℝ)
   obtain ⟨n, D, A, hD, hcover, heq⟩ := isPiecewiseAffineOn_iff.mp
     (hf.isPiecewiseAffineOn_of_isCompact_of_finiteDimensional
       (C.isCompact_biUnion fun P hP => (hC P hP).1))
@@ -65,10 +67,10 @@ theorem IsPLOn.exists_polyhedral_image {C : Finset (Set E)}
         (hpoly.inter (hD i)).image (A i).toAffineMap⟩
   · have hcells : (⋃ p : C × Fin n, (p.1 : Set E) ∩ D p.2) = ⋃ P ∈ C, P := by
       rw [iUnion_prod', ← iUnion_inter_iUnion, iUnion_subtype, inter_eq_left.mpr hcover]
-    change (⋃ Q ∈ (hfinite.toFinset : Set (Set F)), Q) = _
-    rw [← sUnion_eq_biUnion, hfinite.coe_toFinset, sUnion_range, ← hcells, image_iUnion]
+    rw [← Finset.set_biUnion_coe, ← sUnion_eq_biUnion, hfinite.coe_toFinset, sUnion_range,
+      ← hcells, image_iUnion]
     have hsub (P : C) : (P : Set E) ⊆ ⋃ Q ∈ C, Q :=
-      subset_biUnion_of_mem (s := (C : Set (Set E))) (u := id) P.property
+      Finset.subset_set_biUnion_of_mem (f := id) P.property
     exact iUnion_congr fun p => ((heq p.2).mono
       (inter_subset_inter_left _ (hsub p.1))).image_eq.symm
 
