@@ -21,8 +21,8 @@ quotients and direct sums of compatible modules are compatible. The twist of a c
 by a character `χ` of `K` is compatible when `χ` is smooth with zero differential at `1`, in
 particular when `χ` is locally constant: a twist changes the action of `K` but not that of `𝔤`, so
 the differential of `χ` has to vanish. More generally, the twist by a character of the pair `(𝔤, K)`
-is compatible when the differential of the character of `K` is the character of `𝔤` composed with
-`ι`.
+is compatible when the character of `K` is smooth and its differential at `1` is the character of
+`𝔤` composed with `ι`.
 
 ## Main statements
 

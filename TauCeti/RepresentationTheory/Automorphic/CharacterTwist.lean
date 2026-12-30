@@ -26,10 +26,11 @@ differentiation, but changes them by `χ`: with `dχ` the differential of `χ`,
 So multiplication by `χ` is an isomorphism from a twist of the space of functions to that space. It
 preserves each condition in the definition of an automorphic form: left invariance under a subgroup
 on which `χ` is trivial, finiteness under a compact group and under the centre of the enveloping
-algebra, and, when `χ` has moderate growth, moderate growth. Consequently, if a space of functions
-is stable under multiplication by `χ` and `χ⁻¹`, then its irreducible admissible subquotients are
-stable under twisting by `χ`. For the space of automorphic forms and a character of the automorphic
-quotient, this says that the twist of an automorphic representation is automorphic.
+algebra, and, when `χ` has moderate growth, moderate growth for a nonnegative height. Consequently,
+if a space of functions is stable under multiplication by `χ` and `χ⁻¹`, then its irreducible
+admissible subquotients are stable under twisting by `χ`. For the space of automorphic forms and a
+character of the automorphic quotient, this says that the twist of an automorphic representation is
+automorphic.
 
 ## Main definitions
 
@@ -332,15 +333,16 @@ theorem isGFinite_mulCharacter_iff [ContMDiffMul I ∞ G] [ContinuousConstSMul (
   rw [← Representation.isGFinite_charTwist_iff (χ.val.comp j) ρ f]
   exact ⟨fun h ↦ h.of_injective e.toIntertwiningMap e.injective, fun h ↦ h.map e.toIntertwiningMap⟩
 
-/-- Multiplication by a character of moderate growth preserves moderate growth. -/
+/-- For a nonnegative height, multiplication by a character of moderate growth preserves moderate
+growth. -/
 theorem hasModerateGrowth_mulCharacter {ht : G × D → ℝ} (h₀ : ∀ x, 0 ≤ ht x)
     {χ : smoothCharacters I G D} (hχ : HasModerateGrowth ht fun p ↦ (χ.val p : ℂ))
     {f : adelicSmoothFunctions I G D} (hf : HasModerateGrowth ht f.val) :
     HasModerateGrowth ht (mulCharacter χ f).val :=
   (hχ.mul hf h₀).of_norm_le fun p ↦ by simp
 
-/-- Multiplication by a character of moderate growth whose inverse has moderate growth preserves
-and reflects moderate growth. -/
+/-- For a nonnegative height, multiplication by a character of moderate growth whose inverse has
+moderate growth preserves and reflects moderate growth. -/
 theorem hasModerateGrowth_mulCharacter_iff {ht : G × D → ℝ} (h₀ : ∀ x, 0 ≤ ht x)
     {χ : smoothCharacters I G D} (hχ : HasModerateGrowth ht fun p ↦ (χ.val p : ℂ))
     (hχ' : HasModerateGrowth ht fun p ↦ (χ.val p : ℂ)⁻¹) {f : adelicSmoothFunctions I G D} :
@@ -394,7 +396,7 @@ theorem pairCharacter_toMonoidHom_apply (j : K →* G) (χ : smoothCharacters I 
     (pairCharacter j χ).toMonoidHom a = χ.val (j a, 1) :=
   (rfl)
 
-variable [ContinuousConstSMul (ConjAct D) D] [SeparatelyContinuousMul D] {j : K →* G}
+variable [SeparatelyContinuousMul D] {j : K →* G}
   {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]
   [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]
   {W : Type*} [AddCommGroup W] [Module ℂ W] [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) W]

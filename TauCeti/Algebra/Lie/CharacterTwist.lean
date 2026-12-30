@@ -203,24 +203,20 @@ instance [Module.Finite R M] : Module.Finite R (LieCharacterTwist χ M) :=
 
 variable [LieRingModule L M] [LieModule R L M]
 
-instance : LieRingModule L (LieCharacterTwist χ M) where
-  bracket x m := toTwist χ (⁅x, ofTwist m⁆ + χ x • ofTwist m)
-  add_lie x y m := ofTwist_injective <| by
-    simp only [ofTwist_add, add_lie, map_add, add_smul]
-    abel
-  lie_add x m n := ofTwist_injective <| by
-    simp only [ofTwist_add, lie_add, smul_add]
-    abel
-  leibniz_lie x y m := ofTwist_injective <| by
-    simp only [ofTwist_add, lie_add, lie_smul, smul_add, lieCharacter_apply_lie, zero_smul,
-      add_zero, leibniz_lie x y (ofTwist m), smul_comm (χ y) (χ x)]
-    abel
+/-- `L` acts on the twist through the twist by `χ` of its action on `M`. -/
+instance : LieRingModule L (LieCharacterTwist χ M) :=
+  .compLieHom _ <| (LieCharacterTwist.linearEquiv χ M).symm.lieConj.toLieHom.comp
+    ((LieModule.toEnd R L M).charTwist χ)
+
+instance : LieModule R L (LieCharacterTwist χ M) :=
+  .compLieHom _ _
 
 /-- **The bracket of the twist** adds the scalar `χ x` to the action of `x`. -/
 @[simp]
 theorem ofTwist_lie (x : L) (m : LieCharacterTwist χ M) :
-    ofTwist ⁅x, m⁆ = ⁅x, ofTwist m⁆ + χ x • ofTwist m :=
-  (rfl)
+    ofTwist ⁅x, m⁆ = ⁅x, ofTwist m⁆ + χ x • ofTwist m := by
+  rw [LieRingModule.compLieHom_apply]
+  simp [LinearEquiv.conj_apply]
 
 /-- The twist of the action on `M` is the action on the twist of `M`. -/
 theorem _root_.LieHom.charTwist_toEnd_apply (x : L) (m : M) :
@@ -231,10 +227,6 @@ theorem _root_.LieHom.charTwist_toEnd_apply (x : L) (m : M) :
 theorem toTwist_lie (x : L) (m : M) :
     toTwist χ ⁅x, m⁆ = ⁅x, toTwist χ m⁆ - χ x • toTwist χ m :=
   ofTwist_injective (by simp)
-
-instance : LieModule R L (LieCharacterTwist χ M) where
-  smul_lie r x m := ofTwist_injective <| by simp [smul_add, smul_smul]
-  lie_smul r x m := ofTwist_injective <| by simp [smul_comm (χ x) r]
 
 variable (χ M) in
 /-- **The twist has the same Lie submodules**: the two brackets with `x` differ by a scalar. -/
