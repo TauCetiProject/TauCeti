@@ -15,7 +15,6 @@ public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
-import TauCeti.Analysis.Convex.StdSimplex.Dense
 import Mathlib.Tactic.Ring
 
 /-!
@@ -297,12 +296,6 @@ theorem exists_amariChentsov_ne_zero {p : ι → ℝ} (hp : p ≠ 0)
   exact div_ne_zero one_ne_zero (pow_ne_zero _ ha)
 
 end Forms
-
-/-- The uniform distribution on a nonempty finite type belongs to the open simplex. -/
-theorem inv_natCast_mem_openStdSimplex {R ι : Type*} [Semifield R] [LinearOrder R]
-    [IsStrictOrderedRing R] [Fintype ι] [Nonempty ι] :
-    (fun _ : ι ↦ (Fintype.card ι : R)⁻¹) ∈ openStdSimplex R ι := by
-  simpa using natCast_div_sum_mem_openStdSimplex (R := R) (k := fun _ : ι ↦ 1) (fun _ ↦ one_pos)
 
 /-! ### Congruent embeddings -/
 
