@@ -26,7 +26,9 @@ acts on such tuples by `x ↦ ∑ i, f i (x i)`, and `TauCeti.jointDualNorm a p 
 this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`. The joint sum norm is
 absolutely homogeneous (`TauCeti.jointSumNorm_smul`), and a coefficient functional of finite dual
 norm is bounded on every tuple of finite joint sum norm by the product of the two norms
-(`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`).
+(`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`). A bound of the coefficient sums for
+one family of coordinates by those for another bounds the dual norms in the opposite direction
+(`TauCeti.jointDualNorm_le_mul_jointDualNorm`).
 
 For one coordinate, `TauCeti.jointSumNorm_unique` and `TauCeti.jointDualNorm_unique` give the
 ordinary norm times the coordinate norm and the operator norm divided by it, respectively.
@@ -97,12 +99,21 @@ theorem jointSumNorm_def (x : ι → X) :
     jointSumNorm a p μ x = eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p μ :=
   (rfl)
 
+/-- The joint dual norm unfolded: the supremum over the closed unit ball. -/
+theorem jointDualNorm_def : jointDualNorm a p μ f =
+    ⨆ (x : ι → X) (_ : jointSumNorm a p μ x ≤ 1), ‖∑ i, f i (x i)‖ₑ :=
+  (rfl)
+
 /-- A coefficient sum `∑ i, a i • x i` with coordinates `a i ∈ Lᵖ(μ)` lies in `Lᵖ(μ; X)`. -/
 theorem memLp_sum_smul_const {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] {a : ι → Ω → 𝕜}
     (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     MemLp (fun ω ↦ ∑ i, a i ω • x i) p μ :=
   memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i))
+
+/-- The joint sum norm is finite for coordinates in `Lᵖ(μ)`. -/
+theorem jointSumNorm_ne_top (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) : jointSumNorm a p μ x ≠ ∞ :=
+  (memLp_sum_smul_const ha x).eLpNorm_ne_top
 
 /-- The coefficient functional is bounded by its dual norm on the closed unit ball. -/
 theorem enorm_sum_apply_le_jointDualNorm {x : ι → X} (hx : jointSumNorm a p μ x ≤ 1) :
@@ -147,6 +158,23 @@ theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a 
   · -- Normalize `x` to have joint sum norm one.
     exact ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 h0 hx fun c hc ↦ key c hc.le
 
+/-- **Comparison of joint dual norms.** If every coefficient sum with the coordinates `a'` has norm
+at most `B` times that of the sum with the coordinates `a` and the same vectors, then the dual norm
+for `a` is at most `B` times the dual norm for `a'`. The coordinates may live on different measure
+spaces and have different exponents. -/
+theorem jointDualNorm_le_mul_jointDualNorm {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'}
+    {a' : ι → Ω' → 𝕜} {p' B : ℝ≥0∞} (hf : jointDualNorm a' p' μ' f ≠ ∞)
+    (ha' : ∀ x : ι → X, jointSumNorm a' p' μ' x ≠ ∞)
+    (h : ∀ x : ι → X, jointSumNorm a' p' μ' x ≤ B * jointSumNorm a p μ x) :
+    jointDualNorm a p μ f ≤ B * jointDualNorm a' p' μ' f := by
+  refine jointDualNorm_le_iff.2 fun x hx ↦ ?_
+  calc ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a' p' μ' f * jointSumNorm a' p' μ' x :=
+        enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm hf (ha' x)
+    _ ≤ jointDualNorm a' p' μ' f * B := by
+        gcongr
+        exact (h x).trans (mul_le_of_le_one_right' hx)
+    _ = B * jointDualNorm a' p' μ' f := mul_comm _ _
+
 end Definitions
 
 /-- For a single coordinate the synthesis norm is the product of the two norms. -/
@@ -179,10 +207,12 @@ section Representatives
 
 variable {a : ι → Ω → 𝕜} [Fact (1 ≤ p)]
 
-/-- Bidual coefficients paired with the moments `∫ a i • F dμ` of an `X⋆`-valued function `F`
-give the integral pairing of `F` with the coefficient sum `∑ i, a i • z i` in `X⋆⋆`. -/
-theorem sum_apply_integral_smul (ha : ∀ i, MemLp (a i) p μ) {F : Ω → StrongDual 𝕜 X}
-    (hF : MemLp F p.conjExponent μ) (z : ι → StrongDual 𝕜 (StrongDual 𝕜 X)) :
+/-- Functionals `z i` applied to the moments `∫ a i • F dμ` of a function `F` give the integral
+pairing of `F` with the coefficient sum `∑ i, a i • z i`. For `X⋆`-valued `F` the `z i` are bidual
+coefficients. -/
+theorem sum_apply_integral_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    [NormedSpace ℝ V] [CompleteSpace V] (ha : ∀ i, MemLp (a i) p μ) {F : Ω → V}
+    (hF : MemLp F p.conjExponent μ) (z : ι → StrongDual 𝕜 V) :
     ∑ i, z i (∫ ω, a i ω • F ω ∂μ) = ∫ ω, (∑ i, a i ω • z i) (F ω) ∂μ := by
   have hint (i : ι) : Integrable (fun ω ↦ a i ω • F ω) μ := (ha i).integrable_smul hF
   have hpt (ω : Ω) : (∑ i, a i ω • z i) (F ω) = ∑ i, a i ω * z i (F ω) := by simp

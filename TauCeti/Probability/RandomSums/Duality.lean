@@ -51,8 +51,11 @@ For a centered unimodular law the operator side is at most the supremum of the n
 These estimates give dual cotype from primal type without assuming completeness or
 norm attainment by the dual functionals.
 
-A unit probability law is invariant under conjugation, so for it the dual side carries the same
-law (`MeasureTheory.Measure.IsUnitLaw.enorm_sum_apply_le_lawNorm_mul`). For uniform phases this
+A scalar law that is invariant under multiplication by the scalars of modulus one is invariant
+under conjugation (`TauCeti.SymmetricLaw.map_star_eq`): conjugation rotates each scalar, and such a
+law is preserved by an independent random rotation. For a unit probability law the dual side
+therefore carries the same law
+(`MeasureTheory.Measure.IsUnitLaw.enorm_sum_apply_le_lawNorm_mul`). For uniform phases this
 is the Steinhaus form `|∑ᵢ fᵢ (xᵢ)| ≤ steinhausMoment q f * steinhausMoment p x`
 (`TauCeti.norm_sum_apply_le_steinhausMoment_mul`), the phase analogue of
 `TauCeti.norm_sum_apply_le_rademacherMoment_mul`.
@@ -238,6 +241,55 @@ namespace MeasureTheory.Measure
 
 variable {Ω ι 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
   {μ : Measure Ω} {ν : Measure 𝕜} {ξ : ι → Ω → 𝕜}
+
+/-- **Conjugation invariance.** A scalar law that is invariant under multiplication by every scalar
+of modulus one, such as a unit law or a standard Gaussian law, is invariant under conjugation. The
+law need not be finite. -/
+theorem _root_.TauCeti.SymmetricLaw.map_star_eq [SFinite ν]
+    (hν : TauCeti.SymmetricLaw 𝕜 id ν) : ν.map star = ν := by
+  rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with h | h
+  · have hstar : (star : 𝕜 → 𝕜) = id := funext fun z ↦ by
+      rw [RCLike.star_def, RCLike.conj_eq_re_sub_im, h, mul_zero, sub_zero]
+      simpa [h] using RCLike.re_add_im z
+    rw [hstar, Measure.map_id]
+  -- Over `ℂ`, rotate by an independent uniform phase, transported to `𝕜` by the isomorphism `e`.
+  let u := TauCeti.Probability.phaseLaw
+  let e := (RCLike.complexRingEquiv h).symm
+  have he : Measurable e := (RCLike.complexLinearIsometryEquiv h).symm.continuous.measurable
+  have hes : Measurable e.symm := (RCLike.complexLinearIsometryEquiv h).continuous.measurable
+  have hn (w : ℂ) : ‖e w‖ = ‖w‖ := (RCLike.complexLinearIsometryEquiv h).symm.norm_map w
+  have hs : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  have hestar (w : ℂ) : e (star w) = star (e w) := by
+    apply RCLike.ext <;> simp [e, RCLike.complexRingEquiv]
+  have hrot : MeasurePreserving (fun q : 𝕜 × ℂ ↦ e q.2 * q.1) (ν.prod u) ν := by
+    have hskew := (MeasurePreserving.id u).skew_product (g := fun w z ↦ e w * z) (by fun_prop)
+      (TauCeti.Probability.ae_norm_eq_one_phaseLaw.mono fun w hw ↦ by
+        simpa using (TauCeti.symmetricLaw_iff.1 hν (e w) (by rw [hn, hw])).map_eq)
+    exact (measurePreserving_snd.comp hskew).comp measurePreserving_swap
+  -- The unimodular scalar `c z` with `star z = c z * z`.
+  let c : 𝕜 → 𝕜 := fun z ↦ if z = 0 then 1 else star z / z
+  have hc : Measurable c :=
+    Measurable.ite (measurableSet_singleton 0) measurable_const (hs.div measurable_id)
+  have hc1 (z : 𝕜) : ‖c z‖ = 1 := by
+    by_cases hz : z = 0 <;> simp [c, hz]
+  have hcz (z : 𝕜) : star z = c z * z := by
+    by_cases hz : z = 0 <;> simp [c, hz]
+  -- Conjugating the phase and rotating it by `c z` preserves the joint law of `z` and the phase.
+  have hF : MeasurePreserving (fun q : 𝕜 × ℂ ↦ (q.1, e.symm (c q.1) * star q.2))
+      (ν.prod u) (ν.prod u) :=
+    (MeasurePreserving.id ν).skew_product (g := fun z w ↦ e.symm (c z) * star w) (by fun_prop)
+      (.of_forall fun z ↦ by
+        rw [← Function.comp_def (e.symm (c z) * ·) star,
+          ← map_map (measurable_const_mul _) continuous_star.measurable,
+          isUnitLaw_phaseLaw.map_star_eq, isUnitLaw_phaseLaw.map_const_mul
+            (by rw [← hn, e.apply_symm_apply, hc1])])
+  have hcomp : star ∘ (fun q : 𝕜 × ℂ ↦ e q.2 * q.1) =
+      (fun q : 𝕜 × ℂ ↦ e q.2 * q.1) ∘ fun q ↦ (q.1, e.symm (c q.1) * star q.2) := by
+    ext q
+    simp only [Function.comp_apply, map_mul, e.apply_symm_apply, hestar, star_mul, hcz q.1]
+    ring
+  nth_rw 1 [← hrot.map_eq]
+  rw [map_map hs hrot.measurable, hcomp, (hrot.comp hF).map_eq]
 
 /-- Pairwise independent coordinates with a common unit probability law, such as independent
 real signs or uniform complex phases, are their own biorthogonal tests at every exponent,
