@@ -105,7 +105,7 @@ namespace TauCeti.ComplexProjectiveSpace
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
-variable {ι : Type} {n : ℕ} [Finite ι]
+variable {ι : Type} {n : ℕ}
 
 /-- **The Euler class of a weight line.** On the finite torus model `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`, the line
 of the character `t ↦ ∏ᵢ tᵢ ^ aᵢ` of weight `a ∈ ℤ^ι` has Euler class `∑ᵢ aᵢ pᵢ^* c`. -/
@@ -153,7 +153,7 @@ theorem complexEulerClass_torusModel_line_prod [Fintype ι] {L : Type} [NormedAd
 /-- **The finite models are compatible.** For a complex representation `V` of the torus, the Euler
 class of `ETₙ ×_T V → (CPⁿ)^ι` is the pullback, along the coordinatewise inclusion
 `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`, of the Euler class of `ETₙ₊₁ ×_T V → (CPⁿ⁺¹)^ι`. -/
-theorem complexEulerClass_torusModel_eq_map_inclusion (hV : finrank ℂ V = r + 1) :
+theorem complexEulerClass_torusModel_eq_map_inclusion [Finite ι] (hV : finrank ℂ V = r + 1) :
     complexEulerClass V
         (AssociatedBundle (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) V) hV =
       TopCat.singularCohomologyMap (TopCat.ofHom (ContinuousMap.piMap fun _ : ι ↦ inclusion n))
