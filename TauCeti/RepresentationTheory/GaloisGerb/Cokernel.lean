@@ -174,15 +174,19 @@ open CategoryTheory.Limits
 @[reassoc (attr := simp)]
 theorem comp_cokernelπ : f ≫ cokernelπ f = 0 := by
   let := MulSemiringAction.compHom K S.rightHom
-  exact hom_ext (EquivariantModuleCat.hom_ext (LinearMap.ext (cokernelπ_apply_hom f)))
+  ext v
+  simp only [comp_hom, zero_hom, EquivariantModuleCat.comp_hom, EquivariantModuleCat.zero_hom,
+    LinearMap.comp_apply, LinearMap.zero_apply, cokernelπ_apply_hom]
 
 /-- The graded quotient projection is a categorical cokernel of `f`. -/
 def cokernelIsColimit : IsColimit (CokernelCofork.ofπ (cokernelπ f) (comp_cokernelπ f)) := by
   let := MulSemiringAction.compHom K S.rightHom
   refine CokernelCofork.IsColimit.ofπ' _ _ ?_
   intro A k hk
-  have h : ∀ v, k.hom.hom (f.hom.hom v) = 0 :=
-    fun v ↦ congrArg (fun m : V ⟶ A ↦ m.hom.hom v) hk
+  have h : ∀ v, k.hom.hom (f.hom.hom v) = 0 := by
+    intro v
+    simpa only [comp_hom, zero_hom, EquivariantModuleCat.comp_hom, EquivariantModuleCat.zero_hom,
+      LinearMap.comp_apply, LinearMap.zero_apply] using congrArg (fun m : V ⟶ A ↦ m.hom.hom v) hk
   exact ⟨cokernelDesc f k h, cokernelπ_desc f k h⟩
 
 /-- Every morphism of gerb representations has a cokernel. -/
