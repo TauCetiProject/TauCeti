@@ -186,11 +186,11 @@ private theorem exists_test {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ → Bo
     (fun x => by simp [he x n])
     (fun {_ k w x} _ hkm hx z hzk => by
       rw [answers_getElem? (lt_of_lt_of_le hzk hkm) (fun _ _ => rfl), Option.some_inj]
-      simp only [join_apply]
-      split_ifs
-      · rfl
-      · simpa [toBaire_apply, List.getD_eq_getElem?_getD] using
-          congrArg Bool.toNat (hx (z / 2) (by omega)))
+      exact PiNat.mem_cylinder_iff.1 (join_mem_cylinder (p := p) (m := k)
+        (x := toBaire x) (y := toBaire fun i => w.getD i false)
+        (PiNat.mem_cylinder_iff.2 fun i hi => by
+          rw [toBaire_apply, toBaire_apply]
+          exact congrArg Bool.toNat (hx i hi))) z (by omega))
   exact ⟨m, List.all_eq_true.2 hm⟩
 
 /-! ### Primitive recursiveness of the search -/

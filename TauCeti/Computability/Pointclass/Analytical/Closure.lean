@@ -419,38 +419,91 @@ section Quantifiers
 
 variable {α β : Type*} [Primcodable α] [Primcodable β] {z : ℕ → ℕ}
 
+/-- `Σ¹₁(z)` pointsets are closed under existential quantification over Baire space. -/
+theorem IsSigma11In.exists_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
+    IsSigma11In z fun q : α × (ℕ → ℕ) => ∃ w : ℕ → ℕ, P (q.1, join q.2 w) := by
+  rw [isSigma11In_iff_join_right] at hP ⊢
+  obtain ⟨c, hc⟩ := hP
+  obtain ⟨L, hL⟩ := exists_code_eval_join_assoc_left
+  obtain ⟨Q, hQ⟩ := exists_code_map_join_right L
+  let c' : Code := c.subst Q
+  refine ⟨c', fun a y => ?_⟩
+  have hstep : ∀ w x : ℕ → ℕ,
+      Code.eval (join z (join (join y w) x) : ℕ →. ℕ) c (encode a) =
+        Code.eval (join z (join y (join w x)) : ℕ →. ℕ) c' (encode a) := fun w x => by
+    dsimp only [c']
+    rw [Code.eval_subst, hQ (hL y w x) z]
+  refine (exists_congr fun w => hc a (join y w)).trans ?_
+  simp only [hstep]
+  exact exists_join_iff
+    (P := fun v => ¬ (Code.eval (join z (join y v) : ℕ →. ℕ) c' (encode a)).Dom)
+
+/-- `Π¹₁(z)` pointsets are closed under universal quantification over Baire space. -/
+theorem IsPi11In.forall_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11In z P) :
+    IsPi11In z fun q : α × (ℕ → ℕ) => ∀ w : ℕ → ℕ, P (q.1, join q.2 w) :=
+  isSigma11In_not_iff.1
+    ((IsSigma11In.exists_baire (isSigma11In_not_iff.2 hP)).of_eq fun _ => by simp)
+
+/-- Projecting a `Σ¹₁(z)` pointset along Baire space yields a discrete `Σ¹₁(z)` predicate. -/
+theorem IsSigma11In.exists_baire_snd {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
+    TauCeti.IsSigma11In z fun a : α => ∃ y : ℕ → ℕ, P (a, y) := by
+  obtain ⟨c, hc⟩ := isSigma11In_iff_join_right.1 hP
+  refine TauCeti.isSigma11In_iff.2 ⟨c, fun a => ?_⟩
+  exact (exists_congr fun y => hc a y).trans
+    (exists_join_iff (P := fun v => ¬ (Code.eval (join z v : ℕ →. ℕ) c (encode a)).Dom))
+
+/-- Universal quantification of a `Π¹₁(z)` pointset along Baire space yields a discrete `Π¹₁(z)`
+predicate. -/
+theorem IsPi11In.forall_baire_snd {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11In z P) :
+    TauCeti.IsPi11In z fun a : α => ∀ y : ℕ → ℕ, P (a, y) :=
+  TauCeti.isSigma11In_not_iff.1
+    ((IsSigma11In.exists_baire_snd (isSigma11In_not_iff.2 hP)).of_eq fun _ => by simp)
+
+/-- `Σ¹₁` pointsets are closed under existential quantification over Baire space. -/
+theorem IsSigma11.exists_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
+    IsSigma11 fun q : α × (ℕ → ℕ) => ∃ w : ℕ → ℕ, P (q.1, join q.2 w) :=
+  (Computable.const 0).analyticalPointset_isSigma11In_iff.1
+    ((Computable.const 0).analyticalPointset_isSigma11In_iff.2 hP).exists_baire
+
+/-- `Π¹₁` pointsets are closed under universal quantification over Baire space. -/
+theorem IsPi11.forall_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11 P) :
+    IsPi11 fun q : α × (ℕ → ℕ) => ∀ w : ℕ → ℕ, P (q.1, join q.2 w) :=
+  isSigma11_not_iff.1 ((IsSigma11.exists_baire (isSigma11_not_iff.2 hP)).of_eq fun _ => by simp)
+
+/-- Projecting a `Σ¹₁` pointset along Baire space yields a discrete `Σ¹₁` predicate. -/
+theorem IsSigma11.exists_baire_snd {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
+    TauCeti.IsSigma11 fun a : α => ∃ y : ℕ → ℕ, P (a, y) :=
+  (Computable.const 0).isSigma11In_iff.1
+    ((Computable.const 0).analyticalPointset_isSigma11In_iff.2 hP).exists_baire_snd
+
+/-- Universal quantification of a `Π¹₁` pointset along Baire space yields a discrete `Π¹₁`
+predicate. -/
+theorem IsPi11.forall_baire_snd {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11 P) :
+    TauCeti.IsPi11 fun a : α => ∀ y : ℕ → ℕ, P (a, y) :=
+  TauCeti.isSigma11_not_iff.1
+    ((IsSigma11.exists_baire_snd (isSigma11_not_iff.2 hP)).of_eq fun _ => by simp)
+
 /-- `Σ¹₁` pointsets are closed under existential quantification over `ℕ`. -/
 private theorem isSigma11_exists_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
     IsSigma11 fun q : α × (ℕ → ℕ) => ∃ k : ℕ, P ((q.1, k), q.2) := by
-  obtain ⟨c, hc⟩ := isSigma11_iff.1 hP
-  obtain ⟨Q, hQ⟩ := exists_code_map_join_right (.comp .oracle .succ)
-  let c' : Code := c.subst Q
-  let c'' : Code := Code.comp c' (Code.pair (Code.pair .left .right) (Code.oracle.fixInput 1))
-  refine isSigma11_iff.2 ⟨c'', fun a y => ?_⟩
-  have heval : ∀ x : ℕ → ℕ,
-      Code.eval (join y x : ℕ →. ℕ) c'' (encode a) =
-        Code.eval (join y (fun i => x (i + 1)) : ℕ →. ℕ) c (encode (a, x 0)) := fun x => by
-    have hq : x 0 ∈ Code.eval (join y x : ℕ →. ℕ) (Code.oracle.fixInput 1) (encode a) := by
-      rw [Code.eval_fixInput, Code.eval_oracle, PFun.coe_val]
-      exact Part.mem_some_iff.2 (join_two_mul_add_one y x 0).symm
-    have htail : Code.eval (x : ℕ →. ℕ) (.comp .oracle .succ) =
-        ((fun i => x (i + 1) : ℕ → ℕ) : ℕ →. ℕ) := funext fun i => by
-      rw [Code.eval_comp, Code.eval_succ, PFun.some_bind, Code.eval_oracle, PFun.coe_val,
-        PFun.coe_val]
-    dsimp only [c'', c']
-    rw [Code.eval_comp_pair (a := encode a) (b := x 0) (by simp) hq,
-      Code.eval_subst, hQ htail y, Encodable.encode_prod_val, Encodable.encode_nat]
-  constructor
-  · rintro ⟨k, hk⟩
-    obtain ⟨x, hx⟩ := (hc (a, k) y).1 hk
-    let w : ℕ → ℕ := Stream'.cons k x
-    refine ⟨w, ?_⟩
-    rw [heval w]
-    have h0 : w 0 = k := Stream'.get_zero_cons k x
-    have ht : (fun i => w (i + 1)) = x := funext fun i => Stream'.get_succ_cons i x k
-    rwa [h0, ht]
-  · rintro ⟨x, hx⟩
-    exact ⟨x 0, (hc (a, x 0) y).2 ⟨fun i => x (i + 1), by rwa [heval] at hx⟩⟩
+  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
+  have hpre : IsSigma11 fun q : α × (ℕ → ℕ) => P ((q.1, q.2 1), fun i => q.2 (2 * i)) :=
+    hP.preimage (f := fun q => (q.1, q.2 1)) (F := fun q i => q.2 (2 * i))
+      ⟨Code.pair (Code.pair .left .right) (Code.oracle.fixInput 1), fun a v => by
+        rw [Code.eval_pair_of_left_eq_some (Code.eval_pair_left_right (encode a)),
+          Code.eval_fixInput, Code.eval_oracle, PFun.coe_val, Part.map_some,
+          Encodable.encode_prod_val, Encodable.encode_nat]⟩
+      ⟨Code.comp evenQ .right, fun _ v n => by
+        have hve := congrFun (heven (fun i => v (2 * i)) (fun i => v (2 * i + 1))) n
+        rw [join_even_odd v, PFun.coe_val] at hve
+        rw [Code.eval_comp, Code.eval_right, PFun.some_bind, Nat.unpair_pair, hve]⟩
+  refine hpre.exists_baire.of_eq fun ⟨a, y⟩ => ?_
+  have h1 : ∀ w : ℕ → ℕ, join y w 1 = w 0 := fun w => by simpa using join_two_mul_add_one y w 0
+  have h2 : ∀ w : ℕ → ℕ, (fun i => join y w (2 * i)) = y :=
+    fun w => funext fun i => join_two_mul y w i
+  simp only [h1, h2]
+  simpa [Function.eval_apply] using
+    ((Function.surjective_eval (β := fun _ : ℕ => ℕ) 0).exists (p := fun k => P ((a, k), y))).symm
 
 /-- `Σ¹₁` pointsets are closed under universal quantification over `ℕ`. -/
 private theorem isSigma11_forall_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
@@ -558,70 +611,6 @@ theorem IsDelta11In.forall_primcodable {P : (α × β) × (ℕ → ℕ) → Prop
     IsDelta11In z fun q : α × (ℕ → ℕ) => ∀ b : β, P ((q.1, b), q.2) :=
   isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hP).1.forall_primcodable,
     (isDelta11In_iff.1 hP).2.forall_primcodable⟩
-
-/-- `Σ¹₁(z)` pointsets are closed under existential quantification over Baire space. -/
-theorem IsSigma11In.exists_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
-    IsSigma11In z fun q : α × (ℕ → ℕ) => ∃ w : ℕ → ℕ, P (q.1, join q.2 w) := by
-  rw [isSigma11In_iff_join_right] at hP ⊢
-  obtain ⟨c, hc⟩ := hP
-  obtain ⟨L, hL⟩ := exists_code_eval_join_assoc_left
-  obtain ⟨Q, hQ⟩ := exists_code_map_join_right L
-  let c' : Code := c.subst Q
-  refine ⟨c', fun a y => ?_⟩
-  have hstep : ∀ w x : ℕ → ℕ,
-      Code.eval (join z (join (join y w) x) : ℕ →. ℕ) c (encode a) =
-        Code.eval (join z (join y (join w x)) : ℕ →. ℕ) c' (encode a) := fun w x => by
-    dsimp only [c']
-    rw [Code.eval_subst, hQ (hL y w x) z]
-  refine (exists_congr fun w => hc a (join y w)).trans ?_
-  simp only [hstep]
-  exact exists_join_iff
-    (P := fun v => ¬ (Code.eval (join z (join y v) : ℕ →. ℕ) c' (encode a)).Dom)
-
-/-- `Π¹₁(z)` pointsets are closed under universal quantification over Baire space. -/
-theorem IsPi11In.forall_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11In z P) :
-    IsPi11In z fun q : α × (ℕ → ℕ) => ∀ w : ℕ → ℕ, P (q.1, join q.2 w) :=
-  isSigma11In_not_iff.1
-    ((IsSigma11In.exists_baire (isSigma11In_not_iff.2 hP)).of_eq fun _ => by simp)
-
-/-- Projecting a `Σ¹₁(z)` pointset along Baire space yields a discrete `Σ¹₁(z)` predicate. -/
-theorem IsSigma11In.exists_baire_snd {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
-    TauCeti.IsSigma11In z fun a : α => ∃ y : ℕ → ℕ, P (a, y) := by
-  obtain ⟨c, hc⟩ := isSigma11In_iff_join_right.1 hP
-  refine TauCeti.isSigma11In_iff.2 ⟨c, fun a => ?_⟩
-  exact (exists_congr fun y => hc a y).trans
-    (exists_join_iff (P := fun v => ¬ (Code.eval (join z v : ℕ →. ℕ) c (encode a)).Dom))
-
-/-- Universal quantification of a `Π¹₁(z)` pointset along Baire space yields a discrete `Π¹₁(z)`
-predicate. -/
-theorem IsPi11In.forall_baire_snd {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11In z P) :
-    TauCeti.IsPi11In z fun a : α => ∀ y : ℕ → ℕ, P (a, y) :=
-  TauCeti.isSigma11In_not_iff.1
-    ((IsSigma11In.exists_baire_snd (isSigma11In_not_iff.2 hP)).of_eq fun _ => by simp)
-
-/-- `Σ¹₁` pointsets are closed under existential quantification over Baire space. -/
-theorem IsSigma11.exists_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
-    IsSigma11 fun q : α × (ℕ → ℕ) => ∃ w : ℕ → ℕ, P (q.1, join q.2 w) :=
-  (Computable.const 0).analyticalPointset_isSigma11In_iff.1
-    ((Computable.const 0).analyticalPointset_isSigma11In_iff.2 hP).exists_baire
-
-/-- `Π¹₁` pointsets are closed under universal quantification over Baire space. -/
-theorem IsPi11.forall_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11 P) :
-    IsPi11 fun q : α × (ℕ → ℕ) => ∀ w : ℕ → ℕ, P (q.1, join q.2 w) :=
-  isSigma11_not_iff.1 ((IsSigma11.exists_baire (isSigma11_not_iff.2 hP)).of_eq fun _ => by simp)
-
-/-- Projecting a `Σ¹₁` pointset along Baire space yields a discrete `Σ¹₁` predicate. -/
-theorem IsSigma11.exists_baire_snd {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
-    TauCeti.IsSigma11 fun a : α => ∃ y : ℕ → ℕ, P (a, y) :=
-  (Computable.const 0).isSigma11In_iff.1
-    ((Computable.const 0).analyticalPointset_isSigma11In_iff.2 hP).exists_baire_snd
-
-/-- Universal quantification of a `Π¹₁` pointset along Baire space yields a discrete `Π¹₁`
-predicate. -/
-theorem IsPi11.forall_baire_snd {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11 P) :
-    TauCeti.IsPi11 fun a : α => ∀ y : ℕ → ℕ, P (a, y) :=
-  TauCeti.isSigma11_not_iff.1
-    ((IsSigma11.exists_baire_snd (isSigma11_not_iff.2 hP)).of_eq fun _ => by simp)
 
 end Quantifiers
 
