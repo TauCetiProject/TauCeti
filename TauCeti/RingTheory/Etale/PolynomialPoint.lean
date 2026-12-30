@@ -17,7 +17,7 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 Let `R` be a commutative ring, `K` a separably closed field over `R` and `P` a nonzero polynomial
 over `K`. This file finds a point of affine space over `K` at which `P` does not vanish and whose
 coordinates come from an étale `R`-algebra `E`: there are elements `eᵢ` of `E` and a homomorphism `χ
-: E → K` over `R` with `P (χ eᵢ) ≠ 0` (`MvPolynomial.exists_etale_aeval_ne_zero`). In geometric
+: E → K` over `R` with `P (χ eᵢ) ≠ 0` (`MvPolynomial.exists_etale_eval_ne_zero`). In geometric
 terms, every nonempty open subset of the fibre of `𝔸ⁿ_R` over a geometric point meets the image of a
 morphism `Spec E ⟶ 𝔸ⁿ_R` with `Spec E` étale over `R`.
 
@@ -29,7 +29,7 @@ These points are used to cut a smooth atlas of a stack down to an étale one.
 
 ## Main results
 
-* `MvPolynomial.exists_etale_aeval_ne_zero`: the existence of the point.
+* `MvPolynomial.exists_etale_eval_ne_zero`: the existence of the point.
 -/
 
 public section
@@ -51,8 +51,8 @@ private noncomputable def rootsOfUnityPair (R : Type u) [CommRing R] (n : ℕ) (
 
 namespace MvPolynomial
 
-/-- The case of finitely many variables of `MvPolynomial.exists_etale_aeval_ne_zero`. -/
-private theorem exists_etale_aeval_ne_zero_of_finite (R : Type u) [CommRing R] {K : Type v}
+/-- The case of finitely many variables of `MvPolynomial.exists_etale_eval_ne_zero`. -/
+private theorem exists_etale_eval_ne_zero_of_finite (R : Type u) [CommRing R] {K : Type v}
     [Field K] [IsSepClosed K] [Algebra R K] {σ : Type w} [Finite σ] {P : MvPolynomial σ K}
     (hP : P ≠ 0) :
     ∃ (E : Type u) (_ : CommRing E) (_ : Algebra R E) (_ : Algebra.Etale R E) (e : σ → E)
@@ -89,14 +89,14 @@ private theorem exists_etale_aeval_ne_zero_of_finite (R : Type u) [CommRing R] {
 `R`, and let `P` be a nonzero polynomial over `K`. There are an étale
 `R`-algebra `E`, elements `eᵢ` of `E` and a homomorphism `χ : E → K` over `R` such that `P` does not
 vanish at the point `(χ eᵢ)`. -/
-theorem exists_etale_aeval_ne_zero (R : Type u) [CommRing R] {K : Type v} [Field K]
+theorem exists_etale_eval_ne_zero (R : Type u) [CommRing R] {K : Type v} [Field K]
     [IsSepClosed K] [Algebra R K] {σ : Type w} {P : MvPolynomial σ K} (hP : P ≠ 0) :
     ∃ (E : Type u) (_ : CommRing E) (_ : Algebra R E) (_ : Algebra.Etale R E) (e : σ → E)
       (χ : E →ₐ[R] K), eval (χ ∘ e) P ≠ 0 := by
   classical
   obtain ⟨s, Q, rfl⟩ := exists_finset_rename P
   obtain ⟨E, _, _, _, e, χ, h⟩ :=
-    exists_etale_aeval_ne_zero_of_finite R (P := Q) (by rintro rfl; simp at hP)
+    exists_etale_eval_ne_zero_of_finite R (P := Q) (by rintro rfl; simp at hP)
   refine ⟨E, _, _, inferInstance, fun i ↦ if hi : i ∈ s then e ⟨i, hi⟩ else 0, χ, ?_⟩
   rw [eval_rename]
   convert h

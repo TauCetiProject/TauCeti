@@ -9,14 +9,14 @@ public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.RingTheory.Etale.Basic
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.Coordinates
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Differentials
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
-import TauCeti.RingTheory.Etale.Coordinates
-import TauCeti.RingTheory.Etale.CoordinatesInSet
+import TauCeti.RingTheory.Etale.Coordinates.Basic
+import TauCeti.RingTheory.Etale.Coordinates.InSet
 import TauCeti.RingTheory.Etale.PolynomialPoint
-import TauCeti.RingTheory.Kaehler.BaseChange
 
 /-!
 # Étale slices of a smooth morphism
@@ -46,27 +46,25 @@ is étale over `ℤ`, no assumption on the residue fields of `U` is needed.
 * `AlgebraicGeometry.exists_etale_pullback_fst_comp_of_etale_homOfVector`: étale slices when étale
   coordinates are given.
 * `AlgebraicGeometry.exists_etale_slice`: étale slices of a smooth morphism.
+
+## References
+
+* [Stacks Project, Theorem 101.21.6](https://stacks.math.columbia.edu/tag/06N3): an algebraic stack
+  is Deligne-Mumford if and only if its diagonal is unramified.
+  `AlgebraicGeometry.exists_etale_slice` is the scheme-theoretic input to the implication from an
+  unramified diagonal to an étale atlas. Here the slice is cut out by an étale `ℤ`-scheme mapping to
+  affine space, with coordinates that are roots of unity.
 -/
 
 public section
 
-open CategoryTheory Limits TopologicalSpace TensorProduct
+open CategoryTheory Limits TopologicalSpace
 
 universe u
 
 namespace AlgebraicGeometry
 
 open AffineSpace
-
-/-- The morphism from the spectrum of an étale `ℤ`-algebra to the terminal scheme is étale. -/
-private theorem etale_terminal_from_spec (E : Type u) [CommRing E]
-    [Algebra (ULift.{u} ℤ) E] [Algebra.Etale (ULift.{u} ℤ) E] :
-    Etale (terminal.from (Spec (.of E))) := by
-  have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
-  have : Etale (Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) E))) :=
-    HasRingHomProperty.Spec_iff.2 (RingHom.etale_algebraMap.2 inferInstance)
-  rw [← terminal.comp_from (Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) E)))]
-  infer_instance
 
 /-- Let `O` be an open subset of the affine space `𝔸(n; U)` that contains a point over `u : U`.
 There are an étale `ℤ`-algebra `E` with elements `eᵢ`, a field-valued point `k : Spec K ⟶ U` at `u`
@@ -86,32 +84,30 @@ theorem AffineSpace.exists_etale_homOfVector_mem {n : Type u} {U : Scheme.{u}}
   -- The preimage of `O` in `Spec K[Xᵢ]` is not empty, so it contains some `D(P)` with `P ≠ 0`.
   obtain ⟨z', hz', -⟩ := Scheme.exists_preimage_of_isPullback (isPullback_map (n := n) k) z
     (IsLocalRing.closedPoint K) (hk _).symm
-  let O' : (Spec (.of (MvPolynomial n K))).Opens := ((SpecIso n (.of K)).inv ≫ map n k) ⁻¹ᵁ O
-  have hO' : (SpecIso n (.of K)).hom z' ∈ O' := by
-    change ((SpecIso n (.of K)).hom ≫ (SpecIso n (.of K)).inv ≫ map n k) z' ∈ O
-    rw [Iso.hom_inv_id_assoc]
+  have hO' : (SpecIso n (.of K)).hom z' ∈ ((SpecIso n (.of K)).inv ≫ map n k) ⁻¹ᵁ O := by
+    rw [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, Iso.hom_inv_id_assoc]
     exact hz' ▸ hz
   obtain ⟨_, ⟨_, ⟨P, rfl⟩, rfl⟩, hP, hPO⟩ :=
-    PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open hO' O'.isOpen
+    PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open hO' (Opens.isOpen _)
   have hP0 : P ≠ 0 := by
     rintro rfl
     exact hP (zero_mem _)
   let : Algebra (ULift.{u} ℤ) K := ((algebraMap ℤ K).comp ULift.ringEquiv.toRingHom).toAlgebra
-  obtain ⟨E, _, _, _, e, χ, hχ⟩ := MvPolynomial.exists_etale_aeval_ne_zero (ULift.{u} ℤ) hP0
-  refine ⟨E, _, _, inferInstance, e, K, _, k, χ, IsLocalRing.closedPoint K, hk _, ?_⟩
-  have h : homOfVector k (fun i ↦ (Scheme.ΓSpecIso (.of K)).inv (χ (e i))) =
-      Spec.map (CommRingCat.ofHom (MvPolynomial.aeval (R := K) (χ ∘ e)).toRingHom) ≫
-        (SpecIso n (.of K)).inv ≫ map n k := by
-    rw [← Category.assoc, ← homOfAlgebra_def]
-    refine AffineSpace.hom_ext ?_ fun i ↦ ?_
-    · simp
-    · simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, homOfVector_appTop_coord,
-        map_appTop_coord, homOfAlgebra_appTop_coord, Function.comp_apply]
-  have hy : Spec.map (CommRingCat.ofHom (MvPolynomial.aeval (R := K) (χ ∘ e)).toRingHom)
-      (IsLocalRing.closedPoint K) ∈ O' := hPO fun hmem ↦ hχ <| by
-    have : MvPolynomial.aeval (χ ∘ e) P ∈ IsLocalRing.maximalIdeal K := hmem
-    simpa using this
-  exact congr($h (IsLocalRing.closedPoint K)) ▸ hy
+  obtain ⟨E, _, _, _, e, χ, hχ⟩ := MvPolynomial.exists_etale_eval_ne_zero (ULift.{u} ℤ) hP0
+  let p : Spec (.of K) := IsLocalRing.closedPoint K
+  refine ⟨E, _, _, inferInstance, e, K, _, k, χ, p, hk _, ?_⟩
+  have h : Spec.map (CommRingCat.ofHom (MvPolynomial.aeval (R := K) (χ ∘ e)).toRingHom) ≫
+      (SpecIso n (.of K)).inv ≫ map n k =
+        homOfVector k (fun i ↦ (Scheme.ΓSpecIso (.of K)).inv (χ (e i))) := by
+    rw [← Category.assoc, ← homOfAlgebra_def, homOfAlgebra_eq_homOfVector, homOfVector_map,
+      homOfVector_inj]
+    exact ⟨by simp, rfl⟩
+  have hy : Spec.map (CommRingCat.ofHom (MvPolynomial.aeval (R := K) (χ ∘ e)).toRingHom) p ∈
+      ((SpecIso n (.of K)).inv ≫ map n k) ⁻¹ᵁ O := by
+    refine hPO ((PrimeSpectrum.mem_basicOpen P _).2 ?_)
+    rw [Spec.map_apply, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap]
+    simpa [p, IsLocalRing.closedPoint] using hχ
+  rwa [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, h] at hy
 
 /-- **Étale slices in coordinates.** Let `b : B ⟶ U` be a morphism of schemes and `x : B ⟶ 𝔸ⁿ_ℤ`
 finitely many functions on `B` which are étale coordinates of `B` over `U`. For every point `r` of
@@ -126,128 +122,43 @@ theorem exists_etale_pullback_fst_comp_of_etale_homOfVector {n : Type u} [Finite
         (pullback.fst ((toSpecMvPolyIntEquiv n).symm x) e ≫ b) q = b r := by
   obtain ⟨E, _, _, _, e, K, _, k, χ, y, hky, c, hc⟩ := exists_etale_homOfVector_mem
     ⟨Set.range (homOfVector b x), (homOfVector b x).isOpenMap.isOpen_range⟩ ⟨r, rfl⟩
-  let X := Spec (.of (MvPolynomial n (ULift.{u} ℤ)))
-  let ε : Spec (.of E) ⟶ X := (toSpecMvPolyIntEquiv n).symm
+  let ε : Spec (.of E) ⟶ Spec (.of (MvPolynomial n (ULift.{u} ℤ))) := (toSpecMvPolyIntEquiv n).symm
     fun i ↦ (Scheme.ΓSpecIso (.of E)).inv (e i)
-  have hE : Etale (ε ≫ terminal.from X) := by
+  have : Etale (terminal.from (Spec (.of E))) := (etale_terminal_from_Spec_iff E).2 inferInstance
+  have : LocallyOfFinitePresentation (ε ≫ terminal.from _) := by
     rw [terminal.comp_from]
-    exact etale_terminal_from_spec E
-  have : LocallyOfFinitePresentation (terminal.from X) := by
-    have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
-    have : LocallyOfFinitePresentation (Spec.map (CommRingCat.ofHom
-        (algebraMap (ULift.{u} ℤ) (MvPolynomial n (ULift.{u} ℤ))))) :=
-      HasRingHomProperty.Spec_iff.2 (RingHom.finitePresentation_algebraMap.2 inferInstance)
-    rw [← terminal.comp_from (Spec.map (CommRingCat.ofHom
-      (algebraMap (ULift.{u} ℤ) (MvPolynomial n (ULift.{u} ℤ)))))]
     infer_instance
+  have : Algebra.FinitePresentation ℤ (ULift.{u} ℤ) := .equiv ULift.algEquiv.symm
+  have : LocallyOfFinitePresentation (terminal.from (Spec (.of (MvPolynomial n (ULift.{u} ℤ))))) :=
+    (CommRingCat.locallyOfFinitePresentation_terminal_from_Spec_iff _).2
+      (.trans ℤ (ULift.{u} ℤ) (MvPolynomial n (ULift.{u} ℤ)))
   -- `B ×_{𝔸ⁿ} E` is the base change of `B ⟶ 𝔸(n; U)` along `U × E ⟶ 𝔸(n; U)`.
-  have hQ := (IsPullback.of_hasPullback ((toSpecMvPolyIntEquiv n).symm x) ε).lift_comp_snd
-    (pA := terminal.from U) (pX := terminal.from X) (b := b) (terminal.hom_ext _ _)
-  refine ⟨_, ε, locallyOfFinitePresentation_of_comp ε (terminal.from X), ?_, ?_⟩
-  · have := MorphismProperty.of_isPullback (P := @Etale) hQ
-      (inferInstanceAs (Etale (homOfVector b x)))
-    rw [← pullback.lift_fst (pullback.fst ((toSpecMvPolyIntEquiv n).symm x) ε ≫ b)
-      (pullback.snd _ _) (terminal.hom_ext (_ ≫ terminal.from U) (_ ≫ ε ≫ terminal.from X))]
+  have hQ := isPullback_homOfVector (f := b)
+    (IsPullback.of_hasPullback ((toSpecMvPolyIntEquiv n).symm x) ε)
+  have hb : pullback.lift (pullback.fst ((toSpecMvPolyIntEquiv n).symm x) ε ≫ b) (pullback.snd _ _)
+      (terminal.hom_ext _ _) ≫ pullback.fst (terminal.from U) (terminal.from (Spec (.of E))) =
+        pullback.fst ((toSpecMvPolyIntEquiv n).symm x) ε ≫ b := pullback.lift_fst _ _ _
+  refine ⟨_, ε, locallyOfFinitePresentation_of_comp ε (terminal.from _), ?_, ?_⟩
+  · have := MorphismProperty.of_isPullback (P := @Etale) hQ ‹Etale (homOfVector b x)›
+    rw [← hb]
     infer_instance
-  · let m : Spec (.of K) ⟶ pullback (terminal.from U) (ε ≫ terminal.from X) :=
+  · let m : Spec (.of K) ⟶ pullback (terminal.from U) (terminal.from (Spec (.of E))) :=
       pullback.lift k (Spec.map (CommRingCat.ofHom χ)) (terminal.hom_ext _ _)
-    have hm : m ≫ pullback.map _ _ (terminal.from U) (terminal.from X) (𝟙 U) ε (𝟙 _) (by simp)
-        (by simp) = homOfVector k (fun i ↦ (Scheme.ΓSpecIso (.of K)).inv (χ (e i))) := by
-      apply pullback.hom_ext
-      · exact Eq.trans (by simp [m]) (homOfVector_over _ _).symm
-      · refine Eq.trans (b := Spec.map (CommRingCat.ofHom χ) ≫ ε) (by simp [m]) ?_
-        refine Eq.trans ?_ (homOfVector_toSpecMvPoly _ _).symm
-        rw [comp_toSpecMvPolyIntEquiv_symm]
-        congr 1
-        ext i
-        exact congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom χ)) (e i)).symm
+    have hm : m ≫ homOfVector (pullback.fst _ _) (toSpecMvPolyIntEquiv n (pullback.snd _ _ ≫ ε)) =
+        homOfVector k (fun i ↦ (Scheme.ΓSpecIso (.of K)).inv (χ (e i))) := by
+      rw [comp_homOfVector, homOfVector_inj]
+      refine ⟨pullback.lift_fst _ _ _, funext fun i ↦ ?_⟩
+      rw [Function.comp_apply, ← toSpecMvPolyIntEquiv_comp, pullback.lift_snd_assoc,
+        specMap_comp_toSpecMvPolyIntEquiv_symm, Equiv.apply_symm_apply,
+        ConcreteCategory.hom_ofHom]
     obtain ⟨q, -, hq⟩ := Scheme.exists_preimage_of_isPullback hQ c (m y)
       (hc.trans congr($hm y).symm)
     refine ⟨q, ?_⟩
-    calc (pullback.fst ((toSpecMvPolyIntEquiv n).symm x) ε ≫ b) q
-        = (m ≫ pullback.fst _ _) y := by
-          rw [← pullback.lift_fst (pullback.fst ((toSpecMvPolyIntEquiv n).symm x) ε ≫ b)
-            (pullback.snd _ _) (terminal.hom_ext (_ ≫ terminal.from U) (_ ≫ ε ≫ terminal.from X))]
-          exact congrArg (pullback.fst (terminal.from U) (ε ≫ terminal.from X)) hq
-      _ = k y := congr($(show m ≫ pullback.fst _ _ = k from pullback.lift_fst _ _ _) y)
-      _ = (homOfVector b x ≫ 𝔸(n; U) ↘ U) r := hky
-      _ = b r := congr($(homOfVector_over b x) r)
+    rw [← hb, Scheme.Hom.comp_apply, hq, ← Scheme.Hom.comp_apply, pullback.lift_fst, hky,
+      ← Scheme.Hom.comp_apply, homOfVector_over]
 
-/-- Let `ι : B ⟶ R` and `s : R ⟶ V` be such that `ι ≫ s` factors as `σ : B ⟶ V₀` followed by a
-monomorphism `V₀ ⟶ V`. For `V₀ ⟶ X` and `e : E ⟶ X`, the induced morphism
-`B ×_X E ⟶ R ×_V (V₀ ×_X E)` is the base change of `ι`. -/
-private theorem isPullback_lift_slice {R V B V₀ X E : Scheme.{u}} {ι : B ⟶ R} {s : R ⟶ V}
-    {σ : B ⟶ V₀} {j : V₀ ⟶ V} [Mono j] (h : ι ≫ s = σ ≫ j) (x : V₀ ⟶ X) (e : E ⟶ X) :
-    IsPullback
-      (pullback.lift (pullback.fst (σ ≫ x) e ≫ ι)
-        (pullback.lift (pullback.fst (σ ≫ x) e ≫ σ) (pullback.snd _ _)
-          (by rw [Category.assoc, pullback.condition])) (by simp [h]) :
-        pullback (σ ≫ x) e ⟶ pullback s (pullback.fst x e ≫ j))
-      (pullback.fst (σ ≫ x) e) (pullback.fst s (pullback.fst x e ≫ j)) ι := by
-  have h₁ := (IsPullback.pullbackLift_fst_comp σ x e).comp_mono j
-  rw [← h] at h₁
-  exact h₁.flip.pullback_lift
-
-/-- If the morphism `Spec B ⟶ U × V` given by `Spec A ⟶ U` and `Spec C ⟶ V` is unramified, the
-differentials of the elements of `C` generate `Ω[B⁄A]`. -/
-private theorem span_D_image_range_eq_top {U V : Scheme.{u}} {A B C : Type u} [CommRing A]
-    [CommRing B] [CommRing C] [Algebra A B] [Algebra C B] (a : Spec (.of A) ⟶ U)
-    (c : Spec (.of C) ⟶ V)
-    [FormallyUnramified (prod.lift (Spec.map (CommRingCat.ofHom (algebraMap A B)) ≫ a)
-      (Spec.map (CommRingCat.ofHom (algebraMap C B)) ≫ c))] :
-    Submodule.span B (KaehlerDifferential.D A B '' Set.range (algebraMap C B)) = ⊤ := by
-  let φ : A ⊗[ℤ] C →ₐ[A] B :=
-    Algebra.TensorProduct.lift (Algebra.ofId A B) (algebraMap C B).toIntAlgHom fun _ _ ↦ .all _ _
-  algebraize [φ.toRingHom]
-  have : IsScalarTower A (A ⊗[ℤ] C) B := .of_algHom φ
-  have hφ (x : C) : algebraMap (A ⊗[ℤ] C) B (1 ⊗ₜ x) = algebraMap C B x := by
-    simp [RingHom.algebraMap_toAlgebra, φ]
-  -- `Spec B ⟶ U × V` factors through `Spec (A ⊗ C)`.
-  have : FormallyUnramified (Spec.map (CommRingCat.ofHom φ.toRingHom) ≫
-      prod.lift (Spec.map (CommRingCat.ofHom (algebraMap A (A ⊗[ℤ] C))) ≫ a)
-        (Spec.map (CommRingCat.ofHom
-          (Algebra.TensorProduct.includeRight (R := ℤ) (A := A) (B := C)).toRingHom) ≫ c)) := by
-    convert ‹FormallyUnramified (prod.lift (_ ≫ a) (_ ≫ c))› using 1
-    rw [prod.comp_lift, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-      ← CommRingCat.ofHom_comp]
-    congr 5
-    · exact φ.comp_algebraMap
-    · ext x
-      exact hφ x
-  have := FormallyUnramified.of_comp (Spec.map (CommRingCat.ofHom φ.toRingHom))
-    (prod.lift (Spec.map (CommRingCat.ofHom (algebraMap A (A ⊗[ℤ] C))) ≫ a) (Spec.map
-      (CommRingCat.ofHom
-        (Algebra.TensorProduct.includeRight (R := ℤ) (A := A) (B := C)).toRingHom) ≫ c))
-  have : Algebra.FormallyUnramified (A ⊗[ℤ] C) B :=
-    RingHom.formallyUnramified_algebraMap.1 (HasRingHomProperty.Spec_iff.1 this)
-  simpa only [hφ, ← Set.range_comp, Function.comp_def] using
-    TauCeti.KaehlerDifferential.span_range_D_algebraMap_one_tmul_eq_top_of_formallyUnramified
-      ℤ A C B
-
-/-- If the elements `vᵢ` of `T` make `T` étale over `A[Xᵢ]`, they are étale coordinates of `Spec T`
-over any `U` in which `Spec A` is open. -/
-private theorem etale_homOfVector_of_etale_aeval {U : Scheme.{u}} {A T n : Type u} [CommRing A]
-    [CommRing T] [Algebra A T] {v : n → T} (hv : (MvPolynomial.aeval (R := A) v).toRingHom.Etale)
-    (a : Spec (.of A) ⟶ U) [IsOpenImmersion a] :
-    Etale (homOfVector (Spec.map (CommRingCat.ofHom (algebraMap A T)) ≫ a)
-      ((Scheme.ΓSpecIso (.of T)).inv ∘ v)) := by
-  have h₁ : Etale (homOfAlgebra A v) := by
-    have : Etale (Spec.map (CommRingCat.ofHom (MvPolynomial.aeval (R := A) v).toRingHom)) :=
-      HasRingHomProperty.Spec_iff.2 hv
-    rw [homOfAlgebra_def]
-    infer_instance
-  have h₂ : Etale (map n a) :=
-    MorphismProperty.of_isPullback (isPullback_map a).flip inferInstance
-  have h₃ : homOfVector (Spec.map (CommRingCat.ofHom (algebraMap A T)) ≫ a)
-      ((Scheme.ΓSpecIso (.of T)).inv ∘ v) = homOfAlgebra A v ≫ map _ a := by
-    refine AffineSpace.hom_ext (by simp) fun i ↦ ?_
-    simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, homOfVector_appTop_coord,
-      map_appTop_coord, homOfAlgebra_appTop_coord, Function.comp_apply]
-  rw [h₃]
-  infer_instance
-
-/-- The existence of étale slices when `R`, `U` and `V` are covered by the spectra of `B`, `A` and
-`C`. -/
+/-- The existence of étale slices in charts: `Spec B`, `Spec A` and `Spec C` are compatible affine
+open charts of `R`, `U` and `V`, and the slice is found at a point `q` of the chart `Spec B`. -/
 private theorem exists_etale_slice_of_charts {R U V : Scheme.{u}} {A B C : Type u} [CommRing A]
     [CommRing B] [CommRing C] [Algebra A B] [Algebra C B] [Algebra.Smooth A B]
     (t : R ⟶ U) (s : R ⟶ V) [FormallyUnramified (prod.lift t s)]
@@ -265,38 +176,36 @@ private theorem exists_etale_slice_of_charts {R U V : Scheme.{u}} {A B C : Type 
     exact MorphismProperty.comp_mem @FormallyUnramified _ _ inferInstance inferInstance
   have : (PrimeSpectrum.asIdeal q).IsPrime := PrimeSpectrum.isPrime q
   obtain ⟨n, x, f, hx, hf, hxf⟩ := Algebra.exists_etale_aeval_away_of_span_D_image_eq_top
-    (span_D_image_range_eq_top a c) (PrimeSpectrum.asIdeal q)
+    (FormallyUnramified.span_D_image_range_algebraMap_eq_top a c) (PrimeSpectrum.asIdeal q)
   choose y hy using hx
   obtain rfl : (fun i ↦ algebraMap C B (y i)) = x := funext hy
   let T := Localization.Away f
   let ι' : Spec (.of T) ⟶ R := Spec.map (CommRingCat.ofHom (algebraMap B T)) ≫ ι
   have hι' : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap B T))) := inferInstance
   obtain ⟨q', hq'⟩ : ∃ q', Spec.map (CommRingCat.ofHom (algebraMap B T)) q' = q := by
-    have : q ∈ Set.range (PrimeSpectrum.comap (algebraMap B T)) := by
+    obtain ⟨q', hq'⟩ : q ∈ Set.range (PrimeSpectrum.comap (algebraMap B T)) := by
       rw [PrimeSpectrum.localization_away_comap_range T f]
-      exact hf
-    exact this
+      exact (PrimeSpectrum.mem_basicOpen f q).2 hf
+    exact ⟨q', (Spec.map_apply (CommRingCat.ofHom (algebraMap B T)) q').trans hq'⟩
   -- The functions `yᵢ` on `V` are étale coordinates of `Spec T` over `U`.
-  let v : ULift.{u} (Fin n) → T := fun i ↦ algebraMap C T (y i.down)
-  let v' : ULift.{u} (Fin n) → Γ(Spec (.of T), ⊤) := (Scheme.ΓSpecIso (.of T)).inv ∘ v
-  have hv : Etale (homOfVector (ι' ≫ t) v') := by
-    have h := etale_homOfVector_of_etale_aeval (RingHom.Etale.aeval_comp_equiv hxf Equiv.ulift) a
+  let v : ULift.{u} (Fin n) → Γ(Spec (.of T), ⊤) := fun i ↦
+    (Scheme.ΓSpecIso (.of T)).inv (CommRingCat.ofHom (algebraMap C T) (y i.down))
+  have hv : Etale (homOfVector (ι' ≫ t) v) := by
+    have h := AffineSpace.etale_homOfVector_of_etale_aeval
+      (RingHom.Etale.aeval_comp_equiv hxf Equiv.ulift) a
     rwa [IsScalarTower.algebraMap_eq A B T, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc,
       ha, ← Category.assoc] at h
-  have h := exists_etale_pullback_fst_comp_of_etale_homOfVector (ι' ≫ t) v' q'
+  have h := exists_etale_pullback_fst_comp_of_etale_homOfVector (ι' ≫ t) v q'
   -- The morphism `Spec T ⟶ 𝔸ⁿ_ℤ` given by the `yᵢ` factors through `Spec C`.
   let σ : Spec (.of T) ⟶ Spec (.of C) := Spec.map (CommRingCat.ofHom (algebraMap C T))
-  have hσ : (toSpecMvPolyIntEquiv _).symm v' = σ ≫ (toSpecMvPolyIntEquiv _).symm
+  have hσ : (toSpecMvPolyIntEquiv _).symm v = σ ≫ (toSpecMvPolyIntEquiv _).symm
       fun i ↦ (Scheme.ΓSpecIso (.of C)).inv (y i.down) := by
-    rw [comp_toSpecMvPolyIntEquiv_symm]
-    congr 1
-    ext i
-    exact congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap C T))) (y i.down))
+    simp only [v, σ, specMap_comp_toSpecMvPolyIntEquiv_symm]
   rw [hσ] at h
   obtain ⟨E, e, _, hE, l, hl⟩ := h
   have hs : ι' ≫ s = σ ≫ c := by
     simp [ι', σ, ← hc, IsScalarTower.algebraMap_eq C B T]
-  have hL := isPullback_lift_slice hs
+  have hL := IsPullback.pullbackLift_fst_comp_of_mono hs
     ((toSpecMvPolyIntEquiv _).symm fun i ↦ (Scheme.ΓSpecIso (.of C)).inv (y i.down)) e
   have hj := hL.w
   refine ⟨_, _, _, _, inferInstance, MorphismProperty.of_isPullback hL.flip inferInstance, ?_, l,

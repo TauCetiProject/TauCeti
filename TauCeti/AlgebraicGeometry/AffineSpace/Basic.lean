@@ -45,6 +45,11 @@ sections as polynomial variables, also after evaluation along an algebra map.
   the coordinate formula for the lifted spectrum comparison.
 * `AlgebraicGeometry.AffineSpace.comp_toSpecMvPolyIntEquiv_symm`: precomposition of the morphism
   to the integral affine space given by a family of functions.
+* `AlgebraicGeometry.AffineSpace.homOfVector_map`: change of the base of affine space on morphisms
+  given by a family of functions.
+* `AlgebraicGeometry.AffineSpace.isPullback_homOfVector`: a base change of the morphism
+  `X ⟶ 𝔸ⁿ_ℤ` given by functions on `X` is also a base change of the corresponding morphism
+  `X ⟶ 𝔸(n; S)`.
 * `AlgebraicGeometry.AffineSpace.homOfVector_appLE_coord`: the coordinate equation for
   `homOfVector` on restrictions to arbitrary opens.
 * `AlgebraicGeometry.AffineSpace.homOfVector_inj` and
@@ -65,7 +70,7 @@ sections as polynomial variables, also after evaluation along an algebra map.
 
 public section
 
-open CategoryTheory MvPolynomial
+open CategoryTheory Limits MvPolynomial
 
 namespace AlgebraicGeometry.AffineSpace
 
@@ -105,6 +110,26 @@ lemma comp_toSpecMvPolyIntEquiv_symm {X Y : Scheme.{u}} {n : Type u} (f : X ⟶ 
   rw [toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
     Function.comp_apply]
 
+/-- The image under `Spec.map ψ` of the ring-valued point of the integral affine space with
+coordinates `c` is the point with coordinates `ψ ∘ c`. -/
+lemma specMap_comp_toSpecMvPolyIntEquiv_symm {n : Type u} {C C' : CommRingCat.{u}} (ψ : C ⟶ C')
+    (c : n → C) :
+    Spec.map ψ ≫ (toSpecMvPolyIntEquiv n).symm (fun i ↦ (Scheme.ΓSpecIso C).inv (c i)) =
+      (toSpecMvPolyIntEquiv n).symm (fun i ↦ (Scheme.ΓSpecIso C').inv (ψ (c i))) := by
+  rw [comp_toSpecMvPolyIntEquiv_symm]
+  congr 1
+  funext i
+  exact congr($(Scheme.ΓSpecIso_inv_naturality ψ) (c i)).symm
+
+/-- Changing the base of affine space along `g` composes the base morphism of `homOfVector f v`
+with `g` and keeps the coordinates. -/
+@[reassoc (attr := simp)]
+lemma homOfVector_map {X S T : Scheme.{u}} {n : Type u} (f : X ⟶ S) (v : n → Γ(X, ⊤)) (g : S ⟶ T) :
+    homOfVector f v ≫ map n g = homOfVector (f ≫ g) v := by
+  refine hom_ext (by simp) fun i ↦ ?_
+  simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, map_appTop_coord,
+    homOfVector_appTop_coord]
+
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/
 @[simp]
@@ -128,6 +153,28 @@ lemma homOfVector_inj {X S : Scheme.{u}} {ι : Type u} {f g : X ⟶ S}
   · simpa using congr(($h).appTop (coord S i))
   · rintro ⟨rfl, rfl⟩
     rfl
+
+/-- Let `Q` be the base change along `e : E ⟶ 𝔸ⁿ_ℤ` of the morphism `X ⟶ 𝔸ⁿ_ℤ` given by functions
+`v` on `X`. For `f : X ⟶ S`, the morphism `Q ⟶ S × E` is the base change of the morphism
+`X ⟶ 𝔸(n; S)` given by `f` and `v`, along the morphism `S × E ⟶ 𝔸(n; S)` induced by `e`. -/
+theorem isPullback_homOfVector {X S E Q : Scheme.{u}} {n : Type u} {f : X ⟶ S} {v : n → Γ(X, ⊤)}
+    {e : E ⟶ Spec (.of (MvPolynomial n (ULift.{u} ℤ)))} {q₁ : Q ⟶ X} {q₂ : Q ⟶ E}
+    (h : IsPullback q₁ q₂ ((toSpecMvPolyIntEquiv n).symm v) e) :
+    IsPullback q₁
+      (pullback.lift (q₁ ≫ f) q₂ (terminal.hom_ext _ _) :
+        Q ⟶ pullback (terminal.from S) (terminal.from E))
+      (homOfVector f v)
+      (homOfVector (pullback.fst _ _) (toSpecMvPolyIntEquiv n (pullback.snd _ _ ≫ e))) := by
+  refine .mk' ?_ (fun T φ φ' h₁ h₂ ↦ h.hom_ext h₁ ?_) fun T a c hac ↦ ?_
+  · rw [comp_homOfVector, comp_homOfVector, homOfVector_inj, pullback.lift_fst]
+    refine ⟨rfl, funext fun i ↦ ?_⟩
+    rw [Function.comp_apply, Function.comp_apply, ← toSpecMvPolyIntEquiv_comp,
+      pullback.lift_snd_assoc, ← h.w, toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply]
+  · simpa using h₂ =≫ pullback.snd _ _
+  · have h₁ : a ≫ f = c ≫ pullback.fst _ _ := by simpa using hac =≫ 𝔸(n; S) ↘ S
+    have h₂ : a ≫ (toSpecMvPolyIntEquiv n).symm v = (c ≫ pullback.snd _ _) ≫ e := by
+      simpa [homOfVector_toSpecMvPoly] using hac =≫ toSpecMvPoly n S
+    exact ⟨h.lift a _ h₂, h.lift_fst _ _ _, by apply pullback.hom_ext <;> simp [h₁]⟩
 
 /-- Affine space in a nonempty family of coordinates over an infinite commutative ring `R` has
 infinitely many `R`-points over `Spec R`. For an infinite field these are its rational points. -/

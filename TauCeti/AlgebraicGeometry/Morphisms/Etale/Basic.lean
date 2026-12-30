@@ -84,6 +84,8 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   étale target surjective, is cartesian. This applies to two universal homeomorphisms.
 * `AlgebraicGeometry.Scheme.Hom.etale_iff_algebraEtale`: for affine `X`, `f : X ⟶ Spec R` is
   étale exactly when `Γ(X, ⊤)` is an étale `R`-algebra.
+* `AlgebraicGeometry.etale_terminal_from_Spec_iff`: `Spec E` is étale over the terminal scheme
+  exactly when `E` is étale over `ℤ`.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap`: for any étale `R`-algebra `A`,
   `Spec.algebraMap R A` is étale.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap_of_isSeparable`: for a separable `K`-algebra
@@ -175,6 +177,18 @@ theorem Scheme.Hom.etale_iff_algebraEtale (f : X ⟶ Spec (.of R)) [IsAffine X] 
     simp [hf]
   rw [HasRingHomProperty.iff_of_isAffine (P := @Etale), hf', CommRingCat.hom_comp,
     RingHom.Etale.respectsIso.cancel_left_isIso, CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
+
+open Limits in
+/-- The spectrum of a ring `E` is étale over the terminal scheme `Spec ℤ` if and only if `E` is
+étale over `ℤ`, lifted to the universe of `E`. -/
+theorem etale_terminal_from_Spec_iff (E : Type u) [CommRing E] [Algebra (ULift.{u} ℤ) E] :
+    Etale (terminal.from (Spec (.of E))) ↔ Algebra.Etale (ULift.{u} ℤ) E := by
+  have : MorphismProperty.RespectsIso @Etale.{u} :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
+  rw [← terminal.comp_from (Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) E))),
+    MorphismProperty.cancel_right_of_respectsIso (P := @Etale),
+    HasRingHomProperty.Spec_iff (P := @Etale), CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
 
 variable {K : Type u} [Field K]
 
