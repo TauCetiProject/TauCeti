@@ -33,7 +33,7 @@ whenever `R x y`, as soon as every member of an fpqc cover of `A` is related to 
 
 ## References
 
-* *Serre–Tate local moduli*, in *Surfaces Algébriques*, LNM 868 (1981), §1,
+* N. M. Katz, *Serre–Tate local moduli*, in *Surfaces Algébriques*, LNM 868 (1981), §1,
   for Drinfeld lifting along a nilpotent closed immersion with smooth lifting target.
 
 ## Provenance
