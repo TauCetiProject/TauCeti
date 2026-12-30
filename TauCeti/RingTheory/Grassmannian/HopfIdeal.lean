@@ -8,9 +8,11 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.Quotient
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.Algebra.HopfAlgebra.BaseChange
+public import TauCeti.RingTheory.Grassmannian.BaseChange
 public import TauCeti.RingTheory.Grassmannian.ClosedCondition
 
 import TauCeti.Algebra.Bialgebra.BaseChange
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 
 /-!
@@ -437,5 +439,32 @@ theorem hopfIdealLocus_grassmannianCongr (e : H ≃ₐc[R] H') (N : G(k, A ⊗[R
     hf.hopfIdealLocus_grassmannianEquiv φ (fun h ↦ by simp [φ, -BialgEquiv.symm_toCoalgEquiv]) N
 
 end Congr
+
+section Self
+
+variable {R : Type u} [CommRing R] {k : ℕ} {M : Type v} [AddCommGroup M] [Module R M]
+  {H : Type*} [CommRing H] [HopfAlgebra R H]
+
+/-- Let `e : M ≃ₗ[R] H` identify `M` with a commutative Hopf algebra `H` over `R`, and let `P` be
+a point of `G(k, M; R)` whose kernel is carried by `e` onto a Hopf ideal of `H`. Then extending
+scalars of `P` from `R` to itself and transporting it along `R ⊗[R] e` gives a point of
+`G(k, R ⊗[R] H; R)` on the Hopf-ideal locus. -/
+theorem hopfIdealLocus_grassmannianCongr_baseChange_self_eq_bot (e : M ≃ₗ[R] H)
+    (P : G(k, M; R)) (J : Ideal H) [J.IsHopfIdeal R]
+    (hJ : J.restrictScalars R = P.toSubmodule.map e.toLinearMap) :
+    ((e.baseChange R R M H).grassmannianCongr (P.baseChange R)).hopfIdealLocus = ⊥ := by
+  -- the kernel is the preimage of `J` under the bialgebra isomorphism `R ⊗[R] H ≃ H`
+  let J' : TauCeti.HopfIdeal R H := TauCeti.HopfIdeal.ofIsHopfIdeal (R := R) J
+  refine (hopfIdealLocus_eq_bot_iff _).2 ⟨(J'.comapOfSurjective
+    (Bialgebra.TensorProduct.lid R H).toBialgHom
+    (Bialgebra.TensorProduct.lid R H).surjective).toIdeal, ?_, inferInstance, inferInstance⟩
+  ext x
+  rw [Submodule.restrictScalars_mem, TauCeti.HopfIdeal.mem_toIdeal,
+    toSubmodule_grassmannianCongr_baseChange_self, ← hJ]
+  refine TauCeti.HopfIdeal.mem_comapOfSurjective.trans ?_
+  rw [← TauCeti.HopfIdeal.mem_toIdeal, TauCeti.HopfIdeal.ofIsHopfIdeal_toIdeal]
+  rfl
+
+end Self
 
 end Module.Grassmannian
