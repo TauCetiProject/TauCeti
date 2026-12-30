@@ -197,7 +197,8 @@ theorem isLocallyConstant_baseChange_cocycle_iff [FaithfulSMul E E'] {φ : LHom 
   exact ⟨fun hc ↦ hc.desc _ _ (AlgHom.pointsBaseChange_injective E'), fun hc ↦ hc.comp _⟩
 
 /-- Base change is compatible with pull-back. -/
-@[simp]
+-- The other direction would leave the continuity hypotheses undetermined for `simp`.
+@[simp ←]
 theorem baseChange_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (φ : LHom σ τ)
     (ι : W' →ₜ* W) (h : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)) :
     (φ.comap ι).baseChange E' ((h.comp ι.continuous_toFun).congr fun w ↦
@@ -249,7 +250,8 @@ theorem continuous_pointsBaseChange_comp_cocycle {ψ : LHom τ υ} {φ : LHom σ
     (comp_baseChange_cocycle_apply E' hψ hφ)
 
 /-- Base change is compatible with composition. -/
-@[simp]
+-- The other direction would leave the continuity hypotheses undetermined for `simp`.
+@[simp ←]
 theorem baseChange_comp (ψ : LHom τ υ) (φ : LHom σ τ)
     (hψ : Continuous fun w ↦ AlgHom.pointsBaseChange E' (ψ.cocycle w))
     (hφ : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)) :
@@ -284,7 +286,8 @@ theorem continuous_pointsBaseChange_smul_cocycle (g : WithConv (B →ₐ[E] E)) 
     (smul_baseChange_cocycle_apply E' g h)
 
 /-- The base change of the conjugate by `g` is the conjugate by the base change of `g`. -/
-@[simp]
+-- The other direction would leave the continuity hypotheses undetermined for `simp`.
+@[simp ←]
 theorem baseChange_smul (g : WithConv (B →ₐ[E] E)) (φ : LHom σ τ)
     (h : Continuous fun w ↦ AlgHom.pointsBaseChange E' (φ.cocycle w)) :
     (g • φ).baseChange E' (continuous_pointsBaseChange_smul_cocycle E' g h) =

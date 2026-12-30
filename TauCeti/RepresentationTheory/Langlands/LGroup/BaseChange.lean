@@ -192,13 +192,15 @@ def baseChangeMulEquivOfBijective (hK : Function.Bijective (algebraMap k K)) :
     LGroup σ k ≃* LGroup (baseChangeAction K σ) K :=
   (mapValueMulEquiv σ (AlgEquiv.ofBijective (Algebra.ofId k K) hK)).trans (baseChangeMulEquiv σ K K)
 
-@[simp]
+/-- The isomorphism is given by `baseChange`. -/
+-- Not `@[simp]`, and neither is the formula for the inverse: they would keep `simp` from cancelling
+-- the isomorphism with its inverse.
 theorem baseChangeMulEquivOfBijective_apply (hK : Function.Bijective (algebraMap k K))
     (x : LGroup σ k) : baseChangeMulEquivOfBijective σ K hK x = baseChange σ K x := by
   rw [baseChangeMulEquivOfBijective, MulEquiv.trans_apply, mapValueMulEquiv_apply, baseChange_apply]
   exact congrArg (fun f ↦ baseChangeMulEquiv σ K K (mapValue σ f x)) (Subsingleton.elim _ _)
 
-@[simp]
+/-- The inverse of the isomorphism is the change of coefficients along `K → k`. -/
 theorem baseChangeMulEquivOfBijective_symm_apply (hK : Function.Bijective (algebraMap k K))
     (y : LGroup (baseChangeAction K σ) K) :
     (baseChangeMulEquivOfBijective σ K hK).symm y =
