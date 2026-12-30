@@ -38,9 +38,9 @@ equivalences on Q-constructions, then so does its inclusion in `E`.
   `TauCeti.ExactStructure.QConstruction.map_ιOfLE_comp_map_ι`: the functors induced by inclusions of
   extension-closed subcategories compose.
 * `TauCeti.ExactStructure.QConstruction.nonempty_isColimit_directedCocone`: `Q(E)` is the colimit.
-* `TauCeti.ExactStructure.QConstruction.weakEquivalence_nerveMap_map_ι_of_monotone`: the inclusion
-  of a stage induces a weak equivalence of nerves of Q-constructions if the transitions out of it
-  do.
+* `QConstruction.weakEquivalence_nerveMap_map_ι_of_weakEquivalence_nerveMap_map_ιOfLE`:
+  the inclusion of a stage induces a weak equivalence of nerves of Q-constructions if the
+  transitions out of it do.
 
 ## References
 
@@ -164,8 +164,8 @@ theorem nonempty_isColimit_directedCocone [IsDirectedOrder ι]
 increasing family of extension-closed properties of the objects of `E`, such that every object
 satisfies some `P i`. If the inclusions of the exact subcategory on `P i` in the later ones induce
 weak equivalences of nerves of Q-constructions, then so does its inclusion in `E`. -/
-theorem weakEquivalence_nerveMap_map_ι_of_monotone [IsDirectedOrder ι]
-    (hcover : ∀ X, ∃ i, P i X) (i : ι)
+theorem weakEquivalence_nerveMap_map_ι_of_weakEquivalence_nerveMap_map_ιOfLE
+    [IsDirectedOrder ι] (hcover : ∀ X, ∃ i, P i X) (i : ι)
     (h : ∀ ⦃j⦄ (hij : i ≤ j), WeakEquivalence
       (nerveMap (map (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono hij))))) :
     WeakEquivalence (nerveMap (map (E.isConflationExact_ι (hP i)))) := by

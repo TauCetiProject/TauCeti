@@ -453,7 +453,7 @@ theorem weakEquivalence_nerveMap_map_of_isResolving : WeakEquivalence (nerveMap 
   have : (stage E F.essImage 0).IsResolving G.essImage := hess ▸ inferInstance
   have h₁ := weakEquivalence_nerveMap_map_of_length_le_one.{v, u} hG hG' fun X ↦
     ⟨.base (hess ▸ trivial), by simp⟩
-  have h₂ := weakEquivalence_nerveMap_map_ι_of_monotone
+  have h₂ := weakEquivalence_nerveMap_map_ι_of_weakEquivalence_nerveMap_map_ιOfLE
     (IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE E F.essImage)
     (E.monotone_admitsFiniteResolutionOfLengthLE _)
     (fun X ↦ E.exists_admitsFiniteResolutionOfLengthLE _ (IsResolving.finiteResolution X)) 0
