@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Cayley
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.SqAddSqSplitting
+import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 
 /-!
@@ -310,10 +311,9 @@ theorem lpsGraph_def (x y : ZMod q) :
 when `g⁻¹ h` lies in the connection set. -/
 theorem lpsGraph_adj {g h : lpsGroup p q} :
     (lpsGraph p q x y).Adj g h ↔ g ≠ h ∧ (g : PGL(2, ZMod q))⁻¹ * h ∈ lpsSet p q x y := by
-  have hinv : (h : PGL(2, ZMod q))⁻¹ * g ∈ lpsSet p q x y ↔
-      (g : PGL(2, ZMod q))⁻¹ * h ∈ lpsSet p q x y := by
-    rw [← Set.inv_mem_inv, inv_lpsSet, _root_.mul_inv_rev, inv_inv]
-  simp [lpsGraph_def, mulCayley_adj, hinv]
+  rw [lpsGraph_def]
+  apply mulCayley_adj_iff_ne_and_of_inv_eq
+  exact congrArg (Set.preimage ((↑) : lpsGroup p q → PGL(2, ZMod q))) (inv_lpsSet p x y)
 
 end Graph
 
