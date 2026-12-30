@@ -137,12 +137,13 @@ theorem conjModulus_eq_normalizedAbsoluteValue_stabilizerAdjointDet [Field K]
   rw [Subgroup.conjModulus_apply,
     ← I.projectiveDet_dualCotangentMap_quotientConjugationEquiv ⟨m, hm⟩,
     LinearMap.projectiveDet_eq_det, ← BialgEquiv.modulus_mapDomainContinuousMulEquiv]
-  refine ((quotientPointsContinuousMulEquiv K (.of K H) I).modulus_eq_modulus_of_forall_apply_eq
-    fun x ↦ ?_).symm
+  refine ((quotientPointsSubgroupContinuousMulEquiv K
+    (.of K H) I).modulus_eq_modulus_of_forall_apply_eq fun x ↦ ?_).symm
   rw [BialgEquiv.mapDomainContinuousMulEquiv_apply]
   refine Subtype.ext ?_
   rw [Subgroup.coe_normalizerConj_apply, InvMemClass.coe_inv]
   simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
-    coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv K I I m hI.symm x
+    coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv
+      K I I m hI.symm x
 
 end TauCeti.HopfIdeal

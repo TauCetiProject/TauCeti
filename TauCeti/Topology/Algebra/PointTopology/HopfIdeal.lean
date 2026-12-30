@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.Separation
@@ -23,9 +24,9 @@ zero sets of the continuous evaluations at the elements of `I`.
 
 * `TauCeti.PointTopology.isEmbedding_quotientPointsHom`: the point topology on a quotient
   coordinate algebra agrees with the subspace topology on its image.
-* `TauCeti.PointTopology.quotientPointsContinuousMulEquiv`: the points of the quotient coordinate
-  algebra are the points of the closed subgroup, by a multiplicative homeomorphism.
-* `TauCeti.PointTopology.coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
+* `TauCeti.PointTopology.quotientPointsSubgroupContinuousMulEquiv` is a multiplicative
+  homeomorphism from the points of the quotient onto the subgroup vanishing on the ideal.
+* `coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
   under these identifications, the coordinate isomorphism between a closed subgroup and its
   conjugate by a rational point is conjugation on the points with values in any algebra.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`: over a T1 ring the points of a closed
@@ -53,56 +54,90 @@ theorem isEmbedding_quotientPointsHom (H : _root_.CommHopfAlgCat.{u} R) (I : Hop
   exact (CommHopfAlgCat.mkQuotient H I).hom.isEmbedding_mapDomain_of_surjective
     (CommHopfAlgCat.mkQuotient_surjective H I)
 
-/-- **The points of a closed subgroup in its own coordinate algebra**: the `A`-points of `H ⧸ I` are
-the `A`-points of `Spec H` that kill `I`, by an isomorphism of groups that is a homeomorphism. No
-compatibility of the topology of `A` with its ring structure is assumed. -/
-noncomputable def quotientPointsContinuousMulEquiv (H : _root_.CommHopfAlgCat.{u} R)
-    (I : HopfIdeal R H) :
-    WithConv (H ⧸ I.toIdeal →ₐ[R] A) ≃ₜ* quotientPointsSubgroup H I (CommAlgCat.of R A) :=
+section
+
+variable (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
+
+/-- A multiplicative homeomorphism from the points of the quotient Hopf algebra to the
+subgroup of ambient points vanishing on `I`. This works for any topology on `A`. If
+`[IsTopologicalSemiring A]`, both sides are topological groups. -/
+noncomputable def quotientPointsSubgroupContinuousMulEquiv :
+    WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A) ≃ₜ*
+      quotientPointsSubgroup H I (CommAlgCat.of R A) :=
   ContinuousMonoidHom.equivRangeOfIsEmbedding
     ⟨(quotientPointsHom H I (CommAlgCat.of R A)).hom,
-      (isEmbedding_quotientPointsHom A H I).continuous⟩ (isEmbedding_quotientPointsHom A H I)
+      (isEmbedding_quotientPointsHom A H I).continuous⟩
+    (isEmbedding_quotientPointsHom A H I)
 
-/-- The point of `Spec H` attached to a point of `H ⧸ I` is its composite with the quotient map. -/
+-- Index by the equivalence itself. Indexing its source type unfolds the quotient
+-- carrier when building the key and misses applications to a variable Hopf algebra.
+/-- The forward map includes the quotient point in the ambient group. -/
 @[simp]
-theorem coe_quotientPointsContinuousMulEquiv_apply (H : _root_.CommHopfAlgCat.{u} R)
-    (I : HopfIdeal R H) (x : WithConv (H ⧸ I.toIdeal →ₐ[R] A)) :
-    (quotientPointsContinuousMulEquiv A H I x : WithConv (H →ₐ[R] A)) =
-      quotientPointsHom H I (CommAlgCat.of R A) x := by
-  rw [quotientPointsContinuousMulEquiv]
-  exact congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
+theorem coe_quotientPointsSubgroupContinuousMulEquiv_apply
+    (x : WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A)) :
+    (DFunLike.coe (F := no_index _) (α := no_index _)
+      (quotientPointsSubgroupContinuousMulEquiv A H I) x : WithConv (H →ₐ[R] A)) =
+      quotientPointsHom H I (CommAlgCat.of R A) x :=
+  congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
 
-/-- The point of `H ⧸ I` attached to a point `y` of the closed subgroup takes the value `y h` at the
-class of `h`. -/
+-- Index the coercion by the continuous equivalence, as for the evaluation rule above.
+/-- Forgetting the topology recovers the component of the algebraic isomorphism. -/
 @[simp]
-theorem quotientPointsContinuousMulEquiv_symm_apply_mk (H : _root_.CommHopfAlgCat.{u} R)
-    (I : HopfIdeal R H) (y : quotientPointsSubgroup H I (CommAlgCat.of R A)) (h : H) :
-    ((quotientPointsContinuousMulEquiv A H I).symm y).ofConv (Ideal.Quotient.mk I.toIdeal h) =
-      (y : WithConv (H →ₐ[R] A)).ofConv h := by
-  obtain ⟨x, rfl⟩ := (quotientPointsContinuousMulEquiv A H I).surjective y
-  rw [ContinuousMulEquiv.symm_apply_apply, coe_quotientPointsContinuousMulEquiv_apply]
-  exact (quotientPointsHom_apply_apply H I (CommAlgCat.of R A) x h).symm
+theorem quotientPointsSubgroupContinuousMulEquiv_toMulEquiv :
+    MulEquivClass.toMulEquiv (F := no_index _) (α := no_index _) (β := no_index _)
+      (quotientPointsSubgroupContinuousMulEquiv A H I) =
+      (quotientPointsSubgroupIso H I (CommAlgCat.of R A)).groupIsoToMulEquiv := by
+  refine MulEquiv.ext fun x ↦ ?_
+  rw [MulEquiv.coe_toMulEquiv]
+  -- The forward function of `groupIsoToMulEquiv` is the underlying group morphism
+  -- by definition. Expose that morphism so the evaluation formula matches.
+  change _ = (quotientPointsSubgroupIso H I (CommAlgCat.of R A)).hom x
+  rw [quotientPointsSubgroupIso_hom_apply]
+  exact Subtype.ext (coe_quotientPointsSubgroupContinuousMulEquiv_apply A H I x)
+
+/-- The inverse factors the ambient point through the quotient by `I`. -/
+theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply
+    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) :
+    (quotientPointsSubgroupContinuousMulEquiv A H I).symm g =
+      liftQuotientPoint H I (CommAlgCat.of R A) g
+        ((mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) g).mp g.property) := by
+  rw [ContinuousMulEquiv.symm_apply_eq]
+  apply Subtype.ext
+  rw [coe_quotientPointsSubgroupContinuousMulEquiv_apply, quotientPointsHom_liftQuotientPoint]
+
+-- Again index by the equivalence, for both bundled and unbundled Hopf algebras.
+/-- To evaluate the inverse on a residue class, evaluate the ambient point on a representative. -/
+@[simp]
+theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply_mk
+    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) (h : H) :
+    DFunLike.coe (F := no_index _) (α := no_index _)
+      ((quotientPointsSubgroupContinuousMulEquiv A H I).symm
+        (M := no_index _) (N := no_index _) g).ofConv
+      (no_index (Ideal.Quotient.mk I.toIdeal h)) = g.val.ofConv h := by
+  rw [quotientPointsSubgroupContinuousMulEquiv_symm_apply, liftQuotientPoint_mk]
+
+end
 
 /-- **Conjugation on the points of a closed subgroup.** Let `I` cut out the closed subgroup `N`, and
 let `J` cut out `gNg⁻¹` for a rational point `g`. Precomposition with the coordinate isomorphism
 from `H ⧸ J` to `H ⧸ I` sends a point `x` of `N` to the point `gxg⁻¹` of `gNg⁻¹`, with values in any
 algebra `A`. -/
-theorem coe_quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv {H : Type*}
+theorem coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv {H : Type*}
     [CommRing H] [HopfAlgebra R H] (I J : HopfIdeal R H) (g : WithConv (H →ₐ[R] R))
     (hJ : J = I.conjugate g) (x : WithConv (H ⧸ I.toIdeal →ₐ[R] A)) :
-    (quotientPointsContinuousMulEquiv A (.of R H) J
+    (quotientPointsSubgroupContinuousMulEquiv A (.of R H) J
         (BialgHom.mapDomain (I.quotientConjugationEquiv J g hJ).toBialgHom x) :
           WithConv (H →ₐ[R] A)) =
       AlgHom.mapValue (Algebra.ofId R A) g *
-        (quotientPointsContinuousMulEquiv A (.of R H) I x : WithConv (H →ₐ[R] A)) *
+        (quotientPointsSubgroupContinuousMulEquiv A (.of R H) I x : WithConv (H →ₐ[R] A)) *
           (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
   have h := congrArg (fun f ↦ BialgHom.mapDomain (A := A) f x)
     (I.quotientConjugationEquiv_toBialgHom_comp_mkBialgHom J g hJ)
   simp only [BialgHom.mapDomain_comp, MonoidHom.comp_apply,
     HopfAlgebra.mapDomain_pointConjugationBialgEquiv] at h
-  rw [coe_quotientPointsContinuousMulEquiv_apply, coe_quotientPointsContinuousMulEquiv_apply,
-    coe_quotientPointsHom, coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient,
-    CommHopfAlgCat.hom_mkQuotient]
+  rw [coe_quotientPointsSubgroupContinuousMulEquiv_apply,
+    coe_quotientPointsSubgroupContinuousMulEquiv_apply, coe_quotientPointsHom,
+    coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient, CommHopfAlgCat.hom_mkQuotient]
   exact h
 
 variable [T1Space A]
@@ -124,6 +159,7 @@ instance locallyCompactSpace_quotientPointsSubgroup [IsTopologicalSemiring A]
     [LocallyCompactSpace A] (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
     [Algebra.FiniteType R (H ⧸ I.toIdeal)] :
     LocallyCompactSpace (quotientPointsSubgroup H I (CommAlgCat.of R A)) :=
-  (quotientPointsContinuousMulEquiv A H I).symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
+  (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toHomeomorph.isClosedEmbedding
+    |>.locallyCompactSpace
 
 end TauCeti.PointTopology
