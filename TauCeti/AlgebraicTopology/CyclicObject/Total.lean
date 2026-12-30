@@ -598,7 +598,10 @@ private lemma normalizedTotalMixedComplexπ_hom_comp_inv_comp :
     (eval A _ q) _).2 ?_
   cases r with
   | zero => simp
-  | succ r => exact (AlgebraicTopology.DoldKan.degeneraciesVanish_succ_iff _).2 (hf r · q n h)
+  | succ r =>
+    -- The degeneracies of the simplicial object of the terms of degree `q` are by definition the
+    -- components of those of `X` (`SimplicialObject.whiskering_obj_obj_σ`).
+    exact (AlgebraicTopology.DoldKan.degeneraciesVanish_succ_iff _).2 (hf r · q n h)
 
 /-- The normalized total mixed complex is the quotient by the degenerate chains: a morphism out of
 the total mixed complex of a cyclic object which vanishes on the degeneracies factors through it. -/

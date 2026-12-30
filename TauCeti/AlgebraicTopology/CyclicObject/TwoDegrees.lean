@@ -168,8 +168,9 @@ private lemma isIso_extraDegeneracy_comp_normalization_f
     IsIso (X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫
       (X.normalization).f (n + 1)) := by
   have hT (x) : (X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫
-      (X.normalization).f (n + 1)) x = (X.normalization).f (n + 1) (X.extraDegeneracy n x) :=
-    ConcreteCategory.congr_hom (X.extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp
+      (X.normalization).f (n + 1)) x = (X.normalization).f (n + 1) (X.extraDegeneracy n x) := by
+    rw [← ModuleCat.comp_apply]
+    exact ConcreteCategory.congr_hom (X.extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp
       ((X.toSimplicial.degenerateChains_le_ker_iff _).1 fun y hy ↦
         (X.normalization_f_apply_eq_zero_iff _ y).2 hy)) x
   refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, fun y ↦ ?_⟩

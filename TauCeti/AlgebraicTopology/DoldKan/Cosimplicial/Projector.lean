@@ -118,7 +118,8 @@ theorem PInfty_f_comp_σ {n : ℕ} (i : Fin (n + 1)) : (PInfty X).f (n + 1) ≫ 
 kills. -/
 theorem comp_PInfty_f_eq_self {Z : C} {n : ℕ} {φ : Z ⟶ X.obj ⦋n + 1⦌}
     (hφ : ∀ i : Fin (n + 1), φ ≫ X.σ i = 0) : φ ≫ (PInfty X).f (n + 1) = φ :=
-  -- In the opposite category `φ` vanishes on degeneracies.
+  -- In the opposite category `φ` vanishes on degeneracies, which are by definition the opposites of
+  -- the codegeneracies.
   Quiver.Hom.op_inj <| (DoldKan.degeneraciesVanish_iff_PInfty_f_comp (X := opSimplicial X) φ.op).1
     ((DoldKan.degeneraciesVanish_succ_iff _).2 fun i ↦ congrArg Quiver.Hom.op (hφ i))
 

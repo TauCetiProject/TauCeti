@@ -106,7 +106,7 @@ noncomputable def mapMixedComplexIso :
         exact mapExtendIso_hom_comp_extendMap_f_comp F e (X.mapHochschildComplexIso F).hom
           (embeddingDownNatDownInt_f n) (embeddingDownNatDownInt_f (n + 1))
           (by simp)
-      · exact (F.map_isZero (isZero_extend_embeddingDownNatDownInt_X _ hi)).eq_of_src _ _
+      · exact (F.map_isZero (X.isZero_mixedComplex_X_of_neg hi)).eq_of_src _ _
     · rw [MixedComplex.shape_B _ i j hij, MixedComplex.shape_B _ i j hij, zero_comp, comp_zero]
 
 /-- The chain map underlying `mapMixedComplexIso` is the identification of the Hochschild

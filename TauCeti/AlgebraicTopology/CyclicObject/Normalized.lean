@@ -305,8 +305,8 @@ noncomputable def normalizedMixedComplexMap (f : X ⟶ Y) :
 @[reassoc (attr := simp)]
 lemma normalizedMixedComplexπ_naturality (f : X ⟶ Y) :
     X.normalizedMixedComplexπ ≫ normalizedMixedComplexMap f =
-      mixedComplexMap f ≫ Y.normalizedMixedComplexπ :=
-  normalizedMixedComplexπ_desc ..
+      mixedComplexMap f ≫ Y.normalizedMixedComplexπ := by
+  rw [normalizedMixedComplexMap, normalizedMixedComplexπ_desc]
 
 /-- In natural degrees, the morphism of normalized mixed complexes induced by a morphism of cyclic
 objects is the induced morphism of normalized Moore complexes. -/
