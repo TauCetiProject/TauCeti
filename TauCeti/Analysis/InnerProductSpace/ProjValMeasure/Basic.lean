@@ -13,6 +13,7 @@ Released under the Apache 2.0 license.
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
 public import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
@@ -60,6 +61,8 @@ from the structure's laws.
   pass to sums of vectors.
 * `ext_of_diag`, `ext`, `ext_iff_diag`, `ext_iff`: extensionality from either
   data field.
+* `toPosOpValMeasure`, `toPosOpValMeasure_effect`, `toPosOpValMeasure_diag`,
+  `toPosOpValMeasure_injective`: forgetful embedding into `TauCeti.PosOpValMeasure`.
 
 ## References
 
@@ -117,6 +120,42 @@ attribute [simp] ProjValMeasure.proj_univ
 
 namespace ProjValMeasure
 
+/-- Every projection-valued measure is a positive operator-valued measure. -/
+def toPosOpValMeasure (P : ProjValMeasure X H) : PosOpValMeasure X H where
+  effect := P.proj
+  diag := P.diag
+  diag_finite := P.diag_finite
+  inner_effect := P.inner_proj
+  effect_univ := P.proj_univ
+
+/-- The effects of `P.toPosOpValMeasure` are the projections of `P`. -/
+@[simp]
+theorem toPosOpValMeasure_effect (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
+    P.toPosOpValMeasure.effect B hB = P.proj B hB :=
+  (rfl)
+
+/-- The diagonal measures of `P.toPosOpValMeasure` are those of `P`. -/
+@[simp]
+theorem toPosOpValMeasure_diag (P : ProjValMeasure X H) (ξ : H) :
+    P.toPosOpValMeasure.diag ξ = P.diag ξ :=
+  (rfl)
+
+/-- Two PVMs with the same data fields are equal; the remaining fields are
+propositions. -/
+private lemma ext_fields {P Q : ProjValMeasure X H} (hproj : P.proj = Q.proj)
+    (hdiag : P.diag = Q.diag) : P = Q := by
+  obtain ⟨p, d, _, _, _, _⟩ := P
+  obtain ⟨q, e, _, _, _, _⟩ := Q
+  obtain rfl : p = q := hproj
+  obtain rfl : d = e := hdiag
+  rfl
+
+/-- The forgetful map from PVMs to POVMs is injective. -/
+theorem toPosOpValMeasure_injective :
+    Function.Injective (toPosOpValMeasure : ProjValMeasure X H → PosOpValMeasure X H) :=
+  fun _ _ h => ext_fields
+    (congrArg PosOpValMeasure.effect h) (congrArg PosOpValMeasure.diag h)
+
 /-! ## The classical axioms, recovered as theorems -/
 
 /-- Each scalar diagonal measure is finite, as witnessed by the `diag_finite`
@@ -128,22 +167,20 @@ instance instIsFiniteMeasureDiag (P : ProjValMeasure X H) (ξ : H) :
 /-- The diagonal identity with the projection in the first inner-product slot. -/
 lemma inner_proj_apply_left (P : ProjValMeasure X H) (B : Set X)
     (hB : MeasurableSet B) (ξ : H) :
-    ⟪P.proj B hB ξ, ξ⟫_ℂ = (((P.diag ξ) B).toReal : ℂ) := by
-  rw [← inner_conj_symm (P.proj B hB ξ) ξ, P.inner_proj, Complex.conj_ofReal]
+    ⟪P.proj B hB ξ, ξ⟫_ℂ = (((P.diag ξ) B).toReal : ℂ) :=
+  P.toPosOpValMeasure.inner_effect_apply_left B hB ξ
 
 /-- The projections do not depend on the measurability witness — proof
 irrelevance: only the set matters. -/
 lemma proj_congr (P : ProjValMeasure X H) {B₁ B₂ : Set X} (h : B₁ = B₂)
     (h₁ : MeasurableSet B₁) (h₂ : MeasurableSet B₂) :
-    P.proj B₁ h₁ = P.proj B₂ h₂ := by
-  subst h; rfl
+    P.proj B₁ h₁ = P.proj B₂ h₂ :=
+  P.toPosOpValMeasure.effect_congr h h₁ h₂
 
 /-- The projection of the empty measurable set is zero. -/
 @[simp]
-lemma proj_empty (P : ProjValMeasure X H) : P.proj ∅ MeasurableSet.empty = 0 := by
-  apply ContinuousLinearMap.eq_of_diagonal
-  intro ξ
-  simp [P.inner_proj]
+lemma proj_empty (P : ProjValMeasure X H) : P.proj ∅ MeasurableSet.empty = 0 :=
+  P.toPosOpValMeasure.effect_empty
 
 /-- Every measurable-set projection is idempotent. -/
 @[simp]
@@ -154,12 +191,8 @@ lemma proj_idem (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
 
 /-- Every measurable-set projection is self-adjoint. -/
 lemma isSelfAdjoint_proj (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
-    IsSelfAdjoint (P.proj B hB) := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff']
-  apply ContinuousLinearMap.eq_of_diagonal
-  intro ξ
-  rw [ContinuousLinearMap.adjoint_inner_right, P.inner_proj_apply_left,
-    P.inner_proj]
+    IsSelfAdjoint (P.proj B hB) :=
+  P.toPosOpValMeasure.isSelfAdjoint_effect B hB
 
 /-- Applying a measurable-set projection twice is the same as applying it once. -/
 @[simp]
@@ -202,7 +235,7 @@ theorem starProjection_range_proj (P : ProjValMeasure X H) (B : Set X)
 /-- For each measurable set `B`, the operator `P(B)` is positive. -/
 theorem isPositive_proj (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
     (P.proj B hB).IsPositive :=
-  .of_isStarProjection (P.isStarProjection_proj B hB)
+  P.toPosOpValMeasure.isPositive_effect B hB
 
 /-- Measurable-set projections commute, because intersection is symmetric. -/
 theorem proj_mul_comm (P : ProjValMeasure X H) (B C : Set X)
@@ -257,16 +290,8 @@ theorem proj_eq_zero_iff_range_eq_bot (P : ProjValMeasure X H) {B : Set X}
 their projections. -/
 lemma proj_union (P : ProjValMeasure X H) {B₁ B₂ : Set X}
     (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂) (hd : Disjoint B₁ B₂) :
-    P.proj (B₁ ∪ B₂) (hB₁.union hB₂) = P.proj B₁ hB₁ + P.proj B₂ hB₂ := by
-  have hdiag (ξ : H) :
-      ⟪ξ, P.proj (B₁ ∪ B₂) (hB₁.union hB₂) ξ⟫_ℂ =
-        ⟪ξ, (P.proj B₁ hB₁ + P.proj B₂ hB₂) ξ⟫_ℂ := by
-    simp only [add_apply, inner_add_right, P.inner_proj, measure_union hd hB₂,
-      ENNReal.toReal_add (measure_ne_top (μ := P.diag ξ) (s := B₁))
-        (measure_ne_top (μ := P.diag ξ) (s := B₂))]
-    push_cast
-    ring
-  exact ContinuousLinearMap.eq_of_diagonal _ _ hdiag
+    P.proj (B₁ ∪ B₂) (hB₁.union hB₂) = P.proj B₁ hB₁ + P.proj B₂ hB₂ :=
+  P.toPosOpValMeasure.effect_union hB₁ hB₂ hd
 
 /-- The range of the projection of a union is the sum of the ranges. The sets need not be
 disjoint. -/
@@ -287,11 +312,8 @@ theorem range_proj_union (P : ProjValMeasure X H) {B C : Set X} (hB : Measurable
 projection. -/
 @[simp]
 lemma proj_compl (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
-    P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H - P.proj B hB := by
-  have hsum := P.proj_union hB hB.compl disjoint_compl_right
-  rw [P.proj_congr (Set.union_compl_self B) (hB.union hB.compl) MeasurableSet.univ,
-    P.proj_univ] at hsum
-  linear_combination (norm := module) -hsum
+    P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H - P.proj B hB :=
+  P.toPosOpValMeasure.effect_compl B hB
 
 /-- The squared norm of the projection of `ξ` equals its diagonal measure
 on the measurable set, interpreted as a real number. -/
@@ -321,37 +343,24 @@ theorem enorm_sq_proj_apply (P : ProjValMeasure X H) (B : Set X)
 /-- The total mass of the diagonal measure as a real number. -/
 @[simp]
 theorem diag_real_univ (P : ProjValMeasure X H) (ξ : H) :
-    (P.diag ξ).real Set.univ = ‖ξ‖ ^ 2 := by
-  -- The projection of the whole space is the identity, so its norm identity
-  -- already computes the mass, without any complex-real coercion argument.
-  simpa [measureReal_def, P.proj_univ] using
-    (P.norm_sq_proj_apply Set.univ MeasurableSet.univ ξ).symm
+    (P.diag ξ).real Set.univ = ‖ξ‖ ^ 2 :=
+  P.toPosOpValMeasure.diag_real_univ ξ
 
 /-- The total mass of the diagonal measure in `ℝ≥0∞`. -/
 @[simp]
 theorem diag_univ (P : ProjValMeasure X H) (ξ : H) :
-    P.diag ξ Set.univ = ‖ξ‖ₑ ^ 2 := by
-  calc
-    P.diag ξ Set.univ = ENNReal.ofReal ((P.diag ξ).real Set.univ) := by
-      rw [measureReal_def,
-        ENNReal.ofReal_toReal (measure_ne_top (μ := P.diag ξ) (s := Set.univ))]
-    _ = ENNReal.ofReal (‖ξ‖ ^ 2) := by rw [P.diag_real_univ]
-    _ = ‖ξ‖ₑ ^ 2 := by
-      rw [ENNReal.ofReal_pow (norm_nonneg ξ), ofReal_norm]
+    P.diag ξ Set.univ = ‖ξ‖ₑ ^ 2 :=
+  P.toPosOpValMeasure.diag_univ ξ
 
 /-- The diagonal scalar measure of the zero vector is the zero measure. -/
 @[simp]
-theorem diag_zero (P : ProjValMeasure X H) : P.diag 0 = 0 := by
-  ext B hB
-  rw [← P.enorm_sq_proj_apply B hB 0]
-  simp
+theorem diag_zero (P : ProjValMeasure X H) : P.diag 0 = 0 :=
+  P.toPosOpValMeasure.diag_zero
 
 /-- Scaling a vector by `c` scales its diagonal scalar measure by `‖c‖ₑ ^ 2`. -/
 theorem diag_smul (P : ProjValMeasure X H) (c : ℂ) (ξ : H) :
-    P.diag (c • ξ) = (‖c‖ₑ ^ 2) • P.diag ξ := by
-  ext B hB
-  rw [smul_apply, ← P.enorm_sq_proj_apply B hB (c • ξ), map_smul, eNorm_smul, mul_pow,
-    P.enorm_sq_proj_apply B hB ξ, smul_eq_mul]
+    P.diag (c • ξ) = (‖c‖ₑ ^ 2) • P.diag ξ :=
+  P.toPosOpValMeasure.diag_smul c ξ
 
 /-- Negating a vector leaves its diagonal scalar measure unchanged. -/
 @[simp]
@@ -621,44 +630,26 @@ A `ProjValMeasure` is determined by either its projection field or its
 finite diagonal scalar measures. The identity `inner_proj` relates these
 fields; finite measure values are recovered from their real embeddings. -/
 
-/-- Two PVMs with the same data fields are equal; the remaining fields are
-propositions. -/
-private lemma ext_fields {P Q : ProjValMeasure X H} (hproj : P.proj = Q.proj)
-    (hdiag : P.diag = Q.diag) : P = Q := by
-  obtain ⟨p, d, _, _, _, _⟩ := P
-  obtain ⟨q, e, _, _, _, _⟩ := Q
-  obtain rfl : p = q := hproj
-  obtain rfl : d = e := hdiag
-  rfl
-
 /-- Two projection-valued measures with the same diagonal scalar measures
 are equal. -/
 theorem ext_of_diag {P Q : ProjValMeasure X H}
-    (h : ∀ ξ : H, P.diag ξ = Q.diag ξ) : P = Q := by
-  refine ext_fields ?_ (funext h)
-  funext B hB
-  apply ContinuousLinearMap.eq_of_diagonal
-  intro ξ
-  rw [P.inner_proj, Q.inner_proj, h ξ]
+    (h : ∀ ξ : H, P.diag ξ = Q.diag ξ) : P = Q :=
+  toPosOpValMeasure_injective (PosOpValMeasure.ext_of_diag h)
 
 /-- Two projection-valued measures agreeing on all measurable-set projections
 are equal. -/
 @[ext]
 theorem ext {P Q : ProjValMeasure X H}
     (h : ∀ (B : Set X) (hB : MeasurableSet B), P.proj B hB = Q.proj B hB) :
-    P = Q := by
-  refine ext_of_diag fun ξ => Measure.ext fun B hB => ?_
-  have hr : (((P.diag ξ) B).toReal : ℂ) = (((Q.diag ξ) B).toReal : ℂ) := by
-    rw [← P.inner_proj B hB ξ, ← Q.inner_proj B hB ξ, h B hB]
-  exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top (μ := P.diag ξ) (s := B))
-      (measure_ne_top (μ := Q.diag ξ) (s := B))).mp
-    (by exact_mod_cast hr)
+    P = Q :=
+  toPosOpValMeasure_injective (PosOpValMeasure.ext h)
 
 /-- Equality of projection-valued measures is equivalent to equality of all
 diagonal scalar measures. -/
 theorem ext_iff_diag {P Q : ProjValMeasure X H} :
-    P = Q ↔ ∀ ξ : H, P.diag ξ = Q.diag ξ :=
-  ⟨fun h ξ => by rw [h], ext_of_diag⟩
+    P = Q ↔ ∀ ξ : H, P.diag ξ = Q.diag ξ := by
+  rw [← toPosOpValMeasure_injective.eq_iff, PosOpValMeasure.ext_iff_diag]
+  rfl
 
 -- `@[ext]` on `ext` already generates `ProjValMeasure.ext_iff`.
 

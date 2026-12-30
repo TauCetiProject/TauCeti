@@ -1,15 +1,24 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and Kitware, Inc. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5,
+  qwen3.8-27b-dbirks-hyperqwen-huge, GPT-6
+-/
+/-
+Adapted in part from: Spectra (https://github.com/adambornemann-glitch/Spectra),
+  `Spectra/ProjValMeasure/Basic.lean` at commit
+  `8dbaaf6728d1342ae16acf79fd7eef7c59b37e63`.
+Copyright (c) 2026 Spectra Formalization Project.
+Authors: Adam Bornemann
+Released under the Apache 2.0 license.
 -/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 public import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
-public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
@@ -40,15 +49,34 @@ polarized complex measure `TauCeti.polarizedMeasure E.diag ψ ξ`.
   `TauCeti.PosOpValMeasure.hasSum_inner_effect_of_pairwise_disjoint`: weak-operator countable
   additivity.
 * `TauCeti.PosOpValMeasure.ext_of_diag`, `ext`, `ext_iff_diag`: extensionality.
-* `TauCeti.ProjValMeasure.toPosOpValMeasure`: every PVM is a POVM.
 * `TauCeti.PosOpValMeasure.compress`: compression `B ↦ V† E(B) V` along an isometry `V`.
 * `TauCeti.PosOpValMeasure.map`: pushforward along a measurable map.
+
+## Provenance
+
+The diagonal-measure structure, polarization proofs, and pushforward API generalize and are
+adapted from:
+
+* `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Basic.lean`,
+* `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Polarization.lean`, and
+* `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Map.lean`,
+
+which in turn were adapted from the AIQ-Kitware DKPS formalization (Copyright (c) 2026 Kitware,
+Inc., Apache-2.0) and Adam Bornemann's Spectra formalization (Copyright (c) 2026 Spectra
+Formalization Project, Apache-2.0).
 
 ## References
 
 * V. Paulsen, *Completely Bounded Maps and Operator Algebras*, Cambridge University Press (2002),
   Chapter 4.
 * E. B. Davies, *Quantum Theory of Open Systems*, Academic Press (1976), Chapter 3.
+* Adam Bornemann, *Spectra*, `Spectra/ProjValMeasure/Basic.lean`,
+  https://github.com/adambornemann-glitch/Spectra
+  (commit `8dbaaf6728d1342ae16acf79fd7eef7c59b37e63`).
+* AIQ-Kitware, *DKPS formalization*,
+  `ForTauCeti/Analysis/InnerProductSpace/ProjValMeasure/Basic.lean` and
+  `ForTauCeti/Analysis/InnerProductSpace/BorelCalculus/Polarization.lean`,
+  https://github.com/AIQ-Kitware/aiq-dkps-formalization.
 -/
 
 public section
@@ -110,20 +138,17 @@ lemma effect_empty (E : PosOpValMeasure X H) : E.effect ∅ MeasurableSet.empty 
   intro ξ
   simp [E.inner_effect]
 
-/-- Every effect of a POVM is self-adjoint. -/
-lemma isSelfAdjoint_effect (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
-    IsSelfAdjoint (E.effect B hB) := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff']
-  apply ContinuousLinearMap.eq_of_diagonal
-  intro ξ
-  rw [ContinuousLinearMap.adjoint_inner_right, E.inner_effect_apply_left, E.inner_effect]
-
 /-- Every effect of a POVM is a positive operator. -/
 theorem isPositive_effect (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
     (E.effect B hB).IsPositive := by
   refine (ContinuousLinearMap.isPositive_iff_complex _).mpr fun ξ => ?_
   rw [E.inner_effect_apply_left B hB ξ]
   exact ⟨by simp, by simp⟩
+
+/-- Every effect of a POVM is self-adjoint. -/
+lemma isSelfAdjoint_effect (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
+    IsSelfAdjoint (E.effect B hB) :=
+  (E.isPositive_effect B hB).isSelfAdjoint
 
 /-- Every effect of a POVM is nonnegative in the Loewner order. -/
 theorem effect_nonneg (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
@@ -193,14 +218,8 @@ theorem diag_univ (E : PosOpValMeasure X H) (ξ : H) :
 
 /-- The diagonal measure of the zero vector is the zero measure. -/
 @[simp]
-theorem diag_zero (E : PosOpValMeasure X H) : E.diag 0 = 0 := by
-  refine Measure.ext fun B hB => ?_
-  have h := E.inner_effect B hB 0
-  rw [inner_zero_left] at h
-  have h0 : E.diag 0 B = 0 :=
-    (ENNReal.toReal_eq_zero_iff (E.diag 0 B)).mp (Complex.ofReal_eq_zero.mp h.symm)
-      |>.resolve_right (measure_ne_top _ _)
-  simp [h0]
+theorem diag_zero (E : PosOpValMeasure X H) : E.diag 0 = 0 :=
+  Measure.measure_univ_eq_zero.mp (by simp)
 
 /-- Scaling a vector by `c` scales its diagonal measure by `‖c‖ₑ ^ 2`. -/
 theorem diag_smul (E : PosOpValMeasure X H) (c : ℂ) (ξ : H) :
@@ -228,17 +247,25 @@ noncomputable def polarizedComplexMeasure (E : PosOpValMeasure X H) (ψ ξ : H) 
     ComplexMeasure X :=
   polarizedMeasure E.diag ψ ξ
 
+/-- Complex polarization of a matrix element of a POVM effect through the diagonal measures. -/
+theorem inner_effect_eq_polarization (E : PosOpValMeasure X H) (ψ ξ : H)
+    (B : Set X) (hB : MeasurableSet B) :
+    ⟪ψ, E.effect B hB ξ⟫_ℂ =
+      (1 / 4 : ℂ) * ((E.diag (ξ + ψ)).real B + Complex.I * (E.diag (ξ + Complex.I • ψ)).real B -
+        (E.diag (ξ - ψ)).real B - Complex.I * (E.diag (ξ - Complex.I • ψ)).real B) := by
+  have hpol := LinearMap.inner_polarization (E.effect B hB) ψ ξ
+  rw [ContinuousLinearMap.coe_coe, E.inner_effect B hB (ξ + ψ),
+    E.inner_effect B hB (ξ + Complex.I • ψ), E.inner_effect B hB (ξ - ψ),
+    E.inner_effect B hB (ξ - Complex.I • ψ)] at hpol
+  simpa only [measureReal_def] using hpol.symm
+
 /-- The polarized complex measure evaluates to the matrix element `⟪ψ, E(B) ξ⟫_ℂ`. -/
 @[simp]
 theorem polarizedComplexMeasure_apply (E : PosOpValMeasure X H) (ψ ξ : H)
     (B : Set X) (hB : MeasurableSet B) :
     E.polarizedComplexMeasure ψ ξ B = ⟪ψ, E.effect B hB ξ⟫_ℂ := by
-  have hpol := LinearMap.inner_polarization (E.effect B hB) ψ ξ
-  rw [ContinuousLinearMap.coe_coe, E.inner_effect B hB (ξ + ψ),
-    E.inner_effect B hB (ξ + Complex.I • ψ), E.inner_effect B hB (ξ - ψ),
-    E.inner_effect B hB (ξ - Complex.I • ψ)] at hpol
-  rw [polarizedComplexMeasure, polarizedMeasure_apply _ ψ ξ hB]
-  simpa only [measureReal_def] using hpol
+  rw [E.inner_effect_eq_polarization ψ ξ B hB]
+  exact polarizedMeasure_apply _ ψ ξ hB
 
 /-- **Weak-operator countable additivity**: for pairwise disjoint measurable sets `f n` and any
 vectors `ψ, ξ`, the series `∑ n, ⟪ψ, E(f n) ξ⟫_ℂ` converges unconditionally to
@@ -295,24 +322,21 @@ theorem ext_iff_diag {E F : PosOpValMeasure X H} :
 noncomputable def compress {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K]
     (E : PosOpValMeasure X K) (V : H →ₗᵢ[ℂ] K) : PosOpValMeasure X H where
-  effect B hB := V.toContinuousLinearMap.adjoint.comp ((E.effect B hB).comp V.toContinuousLinearMap)
+  effect B hB := (E.effect B hB).compression V.toContinuousLinearMap
   diag ξ := E.diag (V ξ)
   diag_finite ξ := E.diag_finite (V ξ)
   inner_effect B hB ξ := by
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.adjoint_inner_right]
+    rw [ContinuousLinearMap.inner_compression_apply]
     exact E.inner_effect B hB (V ξ)
   effect_univ := by
-    ext ξ
-    refine ext_inner_left ℂ fun ψ => ?_
-    simp
+    rw [E.effect_univ, ← ContinuousLinearMap.one_def, ContinuousLinearMap.compression_one V,
+      ContinuousLinearMap.one_def]
 
 /-- Evaluating the compressed POVM gives `V† E(B) V`. -/
 @[simp]
 theorem compress_effect {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
     (E : PosOpValMeasure X K) (V : H →ₗᵢ[ℂ] K) (B : Set X) (hB : MeasurableSet B) :
-    (E.compress V).effect B hB =
-      V.toContinuousLinearMap.adjoint.comp ((E.effect B hB).comp V.toContinuousLinearMap) :=
+    (E.compress V).effect B hB = (E.effect B hB).compression V.toContinuousLinearMap :=
   (rfl)
 
 /-- The diagonal measure of the compressed POVM at `ξ` is `E.diag (V ξ)`. -/
@@ -325,18 +349,20 @@ theorem compress_diag {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ 
 /-- Compressing by the identity isometry leaves the POVM unchanged. -/
 @[simp]
 theorem compress_id (E : PosOpValMeasure X H) :
-    E.compress (LinearIsometry.id : H →ₗᵢ[ℂ] H) = E := by
-  ext B hB ξ
-  simp [ContinuousLinearMap.adjoint_id]
+    E.compress (LinearIsometry.id : H →ₗᵢ[ℂ] H) = E :=
+  PosOpValMeasure.ext fun B hB => by
+    simp [compress_effect]
 
 /-- Compressing along a composite isometry is iterated compression. -/
 theorem compress_comp {K L : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
     [NormedAddCommGroup L] [InnerProductSpace ℂ L] [CompleteSpace L]
     (E : PosOpValMeasure X L) (W : K →ₗᵢ[ℂ] L) (V : H →ₗᵢ[ℂ] K) :
-    E.compress (W.comp V) = (E.compress W).compress V := by
-  ext B hB ξ
-  refine ext_inner_left ℂ fun ψ => ?_
-  simp [ContinuousLinearMap.adjoint_inner_right]
+    E.compress (W.comp V) = (E.compress W).compress V :=
+  PosOpValMeasure.ext fun B hB => by
+    simp only [compress_effect]
+    rw [show (W.comp V).toContinuousLinearMap =
+        W.toContinuousLinearMap.comp V.toContinuousLinearMap from by ext; rfl]
+    exact (E.effect B hB).compression_comp W.toContinuousLinearMap V.toContinuousLinearMap
 
 /-- Push a POVM forward along a measurable map. -/
 noncomputable def map {Y : Type*} [MeasurableSpace Y] (E : PosOpValMeasure X H)
@@ -377,35 +403,5 @@ theorem map_map {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z] (E : PosOp
   simp [Set.preimage_comp]
 
 end PosOpValMeasure
-
-namespace ProjValMeasure
-
-/-- Every projection-valued measure is a positive operator-valued measure. -/
-def toPosOpValMeasure (P : ProjValMeasure X H) : PosOpValMeasure X H where
-  effect := P.proj
-  diag := P.diag
-  diag_finite := P.diag_finite
-  inner_effect := P.inner_proj
-  effect_univ := P.proj_univ
-
-/-- The effects of `P.toPosOpValMeasure` are the projections of `P`. -/
-@[simp]
-theorem toPosOpValMeasure_effect (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
-    P.toPosOpValMeasure.effect B hB = P.proj B hB :=
-  (rfl)
-
-/-- The diagonal measures of `P.toPosOpValMeasure` are those of `P`. -/
-@[simp]
-theorem toPosOpValMeasure_diag (P : ProjValMeasure X H) (ξ : H) :
-    P.toPosOpValMeasure.diag ξ = P.diag ξ :=
-  (rfl)
-
-/-- The forgetful map from PVMs to POVMs is injective. -/
-theorem toPosOpValMeasure_injective :
-    Function.Injective (toPosOpValMeasure : ProjValMeasure X H → PosOpValMeasure X H) :=
-  fun _ _ h => ProjValMeasure.ext fun B hB =>
-    congrArg (fun E : PosOpValMeasure X H => E.effect B hB) h
-
-end ProjValMeasure
 
 end TauCeti

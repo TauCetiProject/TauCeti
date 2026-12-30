@@ -69,6 +69,12 @@ theorem map_diag (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) (ξ 
     (P.map f hf).diag ξ = Measure.map f (P.diag ξ) :=
   (rfl)
 
+/-- Forgetting the projection structure commutes with measurable pushforward. -/
+@[simp]
+theorem toPosOpValMeasure_map (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) :
+    (P.map f hf).toPosOpValMeasure = P.toPosOpValMeasure.map f hf :=
+  PosOpValMeasure.ext fun B hB => by simp
+
 /-- Measurable maps agreeing PVM-almost everywhere transport the same PVM. -/
 theorem map_congr_ae (P : ProjValMeasure X H) {f g : X → Y}
     (hf : Measurable f) (hg : Measurable g) (hfg : f =ᶠ[P.ae] g) :
@@ -81,10 +87,8 @@ theorem map_congr_ae (P : ProjValMeasure X H) {f g : X → Y}
 /-- Transport along the identity measurable map leaves the PVM unchanged. -/
 @[simp]
 theorem map_id (P : ProjValMeasure X H) :
-    P.map (id : X → X) measurable_id = P := by
-  apply ProjValMeasure.ext
-  intro B hB
-  simp only [map_proj, Set.preimage_id]
+    P.map (id : X → X) measurable_id = P :=
+  toPosOpValMeasure_injective (by simp [toPosOpValMeasure_map])
 
 /-- Two measurable maps into a countably separated space transport a PVM to the same
 projection-valued measure exactly when they agree PVM-almost everywhere. -/
@@ -112,10 +116,8 @@ theorem map_eq_self_iff [MeasurableSpace.CountablySeparated X] (P : ProjValMeasu
 @[simp]
 theorem map_map (P : ProjValMeasure X H) (f : X → Y) (g : Y → Z)
     (hf : Measurable f) (hg : Measurable g) :
-    (P.map f hf).map g hg = P.map (g ∘ f) (hg.comp hf) := by
-  apply ProjValMeasure.ext
-  intro B hB
-  simp only [map_proj, Set.preimage_comp]
+    (P.map f hf).map g hg = P.map (g ∘ f) (hg.comp hf) :=
+  toPosOpValMeasure_injective (by simp [toPosOpValMeasure_map])
 
 /-- **Change of variables** for the integral against a projection-valued measure: integrating a
 bounded Borel symbol `f` on `Y` against the transported measure `P.map κ hκ` is integrating its
@@ -123,15 +125,7 @@ pullback `f ∘ κ` against `P`. -/
 theorem integral_map (P : ProjValMeasure X H) (κ : X → Y) (hκ : Measurable κ)
     (f : BoundedBorelFunction Y) :
     (P.map κ hκ).integral f = P.integral (BoundedBorelFunction.compStarAlgHom' κ hκ f) := by
-  -- Both sides are continuous in `f`, so it suffices to compare them on simple symbols, which
-  -- are sums of multiples of indicators of measurable sets.
-  refine (congrFun ((P.map κ hκ).eq_integral_of_continuous
-    (P.continuous_integral.comp (map_continuous _)) fun s => ?_) f).symm
-  rw [Function.comp_apply]
-  induction s using SimpleFunc.induction with
-  | @const c B hB =>
-    simp [BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero,
-      BoundedBorelFunction.compStarAlgHom'_indicator]
-  | add _ hs₁ hs₂ => simp only [map_add, hs₁, hs₂]
+  rw [← toPosOpValMeasure_integral, ← toPosOpValMeasure_integral, toPosOpValMeasure_map,
+    PosOpValMeasure.integral_map]
 
 end TauCeti.ProjValMeasure

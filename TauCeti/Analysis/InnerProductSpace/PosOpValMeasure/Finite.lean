@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Algebra.Star.Projection.Family
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
-import Mathlib.Analysis.InnerProductSpace.Orthonormal
-import Mathlib.LinearAlgebra.Matrix.Trace
-import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Sum
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # Finite-outcome POVMs and finite Naimark dilation
@@ -65,135 +65,82 @@ section MatrixDilation
 
 variable {𝕜 ι κ μ : Type*} [RCLike 𝕜] [Finite ι] [Fintype κ]
 
-/-- Helper: the inner product against a diagonal matrix on Euclidean space. -/
-private theorem inner_toEuclideanLin_diagonal {m : Type*} [Fintype m] [DecidableEq m]
-    (d : m → 𝕜) (u v : EuclideanSpace 𝕜 m) :
-    ⟪u, (Matrix.diagonal d).toEuclideanLin v⟫_𝕜 =
-      ∑ p : m, d p * (starRingEnd 𝕜 (u.ofLp p) * v.ofLp p) := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  simp only [Matrix.toEuclideanLin, Matrix.toLpLin_apply, Matrix.mulVec_diagonal,
-    Pi.star_apply, RCLike.star_def, WithLp.ofLp_toLp]
-  ring
-
-/-- Helper: block-coordinate projections `Q i` on `Fin m` are mutually orthogonal star
-projections summing to `1`. -/
-private theorem blockDiagProj_laws [DecidableEq κ] {m : ℕ} (tag : Fin m → κ) :
-    let Q : κ → Matrix (Fin m) (Fin m) 𝕜 :=
-      fun i => Matrix.diagonal fun p => if tag p = i then (1 : 𝕜) else 0
-    (∀ i, IsStarProjection (Q i)) ∧ (∀ i j, i ≠ j → Q i * Q j = 0) ∧ ∑ i, Q i = 1 := by
-  intro Q
-  refine ⟨fun i => (isStarProjection_iff' (p := Q i)).mpr ⟨?_, ?_⟩,
-    fun i j hij => ?_, ?_⟩
+/-- Helper: block-coordinate projections indexed by a tag map form a complete orthogonal
+projection family on `Fin m`. -/
+private theorem isCompleteOrthogonalProjectionFamily_diagonal_tag {m : ℕ}
+    (tag : Fin m → κ) :
+    IsCompleteOrthogonalProjectionFamily (R := Matrix (Fin m) (Fin m) 𝕜)
+      fun i => Matrix.diagonal ({p : Fin m | tag p = i}.indicator 1) := by
+  classical
+  have hstar (i : κ) :
+      IsStarProjection (Matrix.diagonal ({p : Fin m | tag p = i}.indicator (1 : Fin m → 𝕜))) :=
+    Matrix.isStarProjection_diagonal_indicator_one _
+  refine ⟨⟨⟨fun i => (hstar i).isIdempotentElem, fun i j hij => ?_⟩, ?_⟩,
+    fun i => (hstar i).isSelfAdjoint⟩
+  · dsimp only
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_zero]
+    congr 1
+    ext p
+    by_cases hp : tag p = i <;> simp [hp, hij]
   · ext p q
     by_cases hpq : p = q
-    · subst hpq; by_cases h : tag p = i <;> simp [Q, h]
-    · simp [Q, hpq]
-  · ext p q
-    by_cases hpq : p = q
-    · subst hpq; by_cases h : tag p = i <;> simp [Q, h]
-    · simp [Q, Matrix.diagonal_apply_ne _ (Ne.symm hpq), Matrix.diagonal_apply_ne _ hpq]
-  · ext p q
-    by_cases hpq : p = q
-    · subst hpq; by_cases hpi : tag p = i <;> simp [Q, hpi, hij]
-    · simp [Q, hpq]
-  · ext p q
-    by_cases hpq : p = q
-    · subst hpq; simp [Q]
-    · simp [Q, hpq]
-
-/-- Helper: a linear map `L` sending `x` to the coordinates of `A i x` in an orthonormal basis
-`b i` of `range (A i)` compresses the `i`-th block projection to `E i` when `(A i)ᴴ * A i = E i`. -/
-private theorem compress_blockDiagProj_eq [Fintype ι] [DecidableEq ι] [DecidableEq κ]
-    (E A : κ → Matrix ι ι 𝕜) (hfac : ∀ i, (A i)ᴴ * A i = E i)
-    (b : ∀ i : κ, OrthonormalBasis (Fin (E i).rank) 𝕜 (LinearMap.range (A i).toEuclideanLin))
-    (e : (Σ i : κ, Fin (E i).rank) ≃ Fin (∑ i, (E i).rank))
-    (i : κ) :
-    let m := ∑ k, (E k).rank
-    let L : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 (Fin m) :=
-      { toFun := fun x => WithLp.toLp 2 fun p =>
-          ⟪(b (e.symm p).1 (e.symm p).2 : EuclideanSpace 𝕜 ι), (A (e.symm p).1).toEuclideanLin x⟫_𝕜
-        map_add' := fun x y => by ext p; simp [inner_add_right]
-        map_smul' := fun c x => by ext p; simp [inner_smul_right] }
-    let V : Matrix (Fin m) ι 𝕜 := Matrix.toEuclideanLin.symm L
-    let Q : Matrix (Fin m) (Fin m) 𝕜 :=
-      Matrix.diagonal fun p => if (e.symm p).1 = i then (1 : 𝕜) else 0
-    E i = Vᴴ * Q * V := by
-  intro m L V Q
-  have hVL : V.toEuclideanLin = L := Matrix.toEuclideanLin.apply_symm_apply L
-  refine Matrix.toEuclideanLin.injective (LinearMap.ext fun y => ext_inner_left 𝕜 fun x => ?_)
-  have hinner : ⟪x, (Vᴴ * Q * V).toEuclideanLin y⟫_𝕜 =
-      ⟪L x, Q.toEuclideanLin (L y)⟫_𝕜 := by
-    rw [← hVL, ← LinearMap.adjoint_inner_right, ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint]
-    simp only [Matrix.toEuclideanLin, Matrix.toLpLin_mul_same, LinearMap.comp_apply]
-  have hQsum : ⟪L x, Q.toEuclideanLin (L y)⟫_𝕜 =
-      ∑ j : Fin (E i).rank,
-        ⟪(A i).toEuclideanLin x, (b i j : EuclideanSpace 𝕜 ι)⟫_𝕜 *
-          ⟪(b i j : EuclideanSpace 𝕜 ι), (A i).toEuclideanLin y⟫_𝕜 := by
-    rw [inner_toEuclideanLin_diagonal, ← Equiv.sum_comp e]
-    simp only [Equiv.symm_apply_apply]
-    rw [Fintype.sum_sigma]
-    refine (Finset.sum_eq_single i (fun k _ hk => by simp [hk]) (by simp)).trans ?_
-    have hL_apply (z : EuclideanSpace 𝕜 ι) (p : Fin m) :
-        (L z).ofLp p =
-          ⟪(b (e.symm p).1 (e.symm p).2 : EuclideanSpace 𝕜 ι),
-            (A (e.symm p).1).toEuclideanLin z⟫_𝕜 := rfl
-    refine Finset.sum_congr rfl fun j _ => ?_
-    have he : e.symm (e ⟨i, j⟩) = ⟨i, j⟩ := e.symm_apply_apply ⟨i, j⟩
-    rw [hL_apply x, hL_apply y, he, ite_eq_left rfl, one_mul, inner_conj_symm]
-  have hparseval :
-      ∑ j : Fin (E i).rank,
-        ⟪(A i).toEuclideanLin x, (b i j : EuclideanSpace 𝕜 ι)⟫_𝕜 *
-          ⟪(b i j : EuclideanSpace 𝕜 ι), (A i).toEuclideanLin y⟫_𝕜 =
-      ⟪(A i).toEuclideanLin x, (A i).toEuclideanLin y⟫_𝕜 := by
-    let ax : LinearMap.range (A i).toEuclideanLin := ⟨(A i).toEuclideanLin x, ⟨x, rfl⟩⟩
-    let ay : LinearMap.range (A i).toEuclideanLin := ⟨(A i).toEuclideanLin y, ⟨y, rfl⟩⟩
-    simpa only [Submodule.coe_inner] using (b i).sum_inner_mul_inner ax ay
-  have hA : ⟪(A i).toEuclideanLin x, (A i).toEuclideanLin y⟫_𝕜 =
-      ⟪x, (E i).toEuclideanLin y⟫_𝕜 := by
-    rw [← LinearMap.adjoint_inner_right, ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint, ← hfac i]
-    simp only [Matrix.toEuclideanLin, Matrix.toLpLin_mul_same, LinearMap.comp_apply]
-  exact (hinner.trans (hQsum.trans (hparseval.trans hA))).symm
+    · subst hpq
+      simp [Matrix.sum_apply, Set.indicator_apply]
+    · simp [Matrix.sum_apply, Matrix.diagonal_apply_ne _ hpq, Matrix.one_apply_ne hpq]
 
 /-- **Minimal finite-dimensional Naimark dilation**: every finite family `(E i)` of positive
-semidefinite matrices summing to `1` is the compression `E i = Vᴴ * Q i * V` of a family of
-pairwise orthogonal star projections summing to `1` on `Fin (∑ i, (E i).rank)` along an isometry
-`V` with `Vᴴ * V = 1`. -/
+semidefinite matrices summing to `1` is the compression `E i = Vᴴ * Q i * V` of a complete
+orthogonal projection family on `Fin (∑ i, (E i).rank)` along an isometry `V` with `Vᴴ * V = 1`. -/
 theorem exists_naimark_dilation_matrix [DecidableEq ι] (E : κ → Matrix ι ι 𝕜)
     (hpos : ∀ i, (E i).PosSemidef) (hsum : ∑ i, E i = 1) :
     ∃ (V : Matrix (Fin (∑ i, (E i).rank)) ι 𝕜)
       (Q : κ → Matrix (Fin (∑ i, (E i).rank)) (Fin (∑ i, (E i).rank)) 𝕜),
-      Vᴴ * V = 1 ∧ (∀ i, IsStarProjection (Q i)) ∧ (∀ i j, i ≠ j → Q i * Q j = 0) ∧
-      ∑ i, Q i = 1 ∧ ∀ i, E i = Vᴴ * Q i * V := by
+      Vᴴ * V = 1 ∧ IsCompleteOrthogonalProjectionFamily Q ∧ ∀ i, E i = Vᴴ * Q i * V := by
   classical
   have : Fintype ι := Fintype.ofFinite ι
-  let A : κ → Matrix ι ι 𝕜 := fun i => CFC.sqrt (E i)
-  have hfac (i : κ) : (A i)ᴴ * A i = E i := by
-    rw [Matrix.conjTranspose_sqrt, CFC.sqrt_mul_sqrt_self (E i) (hpos i).nonneg]
-  have hfin (i : κ) : Module.finrank 𝕜 (LinearMap.range (A i).toEuclideanLin) = (E i).rank := by
-    have hrank : (A i).rank = (E i).rank := (hpos i).rank_sqrt
-    rw [← hrank, Matrix.rank_eq_finrank_range_toEuclideanLin]
-  let b : ∀ i : κ, OrthonormalBasis (Fin (E i).rank) 𝕜 (LinearMap.range (A i).toEuclideanLin) :=
-    fun i => (stdOrthonormalBasis 𝕜 _).reindex (finCongr (hfin i))
+  choose A hA using fun i : κ =>
+    (hpos i).exists_eq_conjTranspose_mul_self_of_rank_le (m := Fin (E i).rank)
+      (by rw [Fintype.card_fin])
   let m : ℕ := ∑ i, (E i).rank
   let e : (Σ i : κ, Fin (E i).rank) ≃ Fin m :=
     (Fintype.equivFin (Σ i : κ, Fin (E i).rank)).trans (finCongr (by simp [m]))
-  let L : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 (Fin m) :=
-    { toFun := fun x => WithLp.toLp 2 fun p =>
-        ⟪(b (e.symm p).1 (e.symm p).2 : EuclideanSpace 𝕜 ι), (A (e.symm p).1).toEuclideanLin x⟫_𝕜
-      map_add' := fun x y => by ext p; simp [inner_add_right]
-      map_smul' := fun c x => by ext p; simp [inner_smul_right] }
-  let V : Matrix (Fin m) ι 𝕜 := Matrix.toEuclideanLin.symm L
+  let V : Matrix (Fin m) ι 𝕜 := Matrix.of fun p j => A (e.symm p).1 (e.symm p).2 j
   let Q : κ → Matrix (Fin m) (Fin m) 𝕜 :=
-    fun i => Matrix.diagonal fun p => if (e.symm p).1 = i then (1 : 𝕜) else 0
-  have ⟨hQproj, hQorth, hQsum⟩ := blockDiagProj_laws (𝕜 := 𝕜) (fun p => (e.symm p).1)
-  have hdil (i : κ) : E i = Vᴴ * Q i * V := compress_blockDiagProj_eq E A hfac b e i
+    fun i => Matrix.diagonal ({p : Fin m | (e.symm p).1 = i}.indicator 1)
+  have hQ : IsCompleteOrthogonalProjectionFamily Q :=
+    isCompleteOrthogonalProjectionFamily_diagonal_tag (𝕜 := 𝕜) (fun p => (e.symm p).1)
+  have hdil (i : κ) : E i = Vᴴ * Q i * V := by
+    ext r s
+    rw [hA i, Matrix.conjTranspose_mul_diagonal_mul_apply, ← Equiv.sum_comp e, Fintype.sum_sigma]
+    have hterm :
+        (∑ k : κ, ∑ j : Fin (E k).rank,
+            star (V (e ⟨k, j⟩) r) * ({p : Fin m | (e.symm p).1 = i}.indicator 1 (e ⟨k, j⟩)) *
+              V (e ⟨k, j⟩) s) =
+          ∑ j : Fin (E i).rank,
+            star (V (e ⟨i, j⟩) r) * ({p : Fin m | (e.symm p).1 = i}.indicator 1 (e ⟨i, j⟩)) *
+              V (e ⟨i, j⟩) s :=
+      Finset.sum_eq_single i
+        (fun k _ hk => Finset.sum_eq_zero fun j _ => by simp [e.symm_apply_apply, hk])
+        (fun h => (h (Finset.mem_univ i)).elim)
+    rw [hterm, Matrix.mul_apply]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have hV_eq (k : ι) : V (e ⟨i, j⟩) k = A i j k := by
+      change A (e.symm (e ⟨i, j⟩)).1 (e.symm (e ⟨i, j⟩)).2 k = A i j k
+      cases h : e.symm (e ⟨i, j⟩) with
+      | mk fst snd =>
+        have h' : (⟨fst, snd⟩ : Σ i : κ, Fin (E i).rank) = ⟨i, j⟩ :=
+          h.symm.trans (e.symm_apply_apply _)
+        cases h'
+        rfl
+    have he : e.symm (e ⟨i, j⟩) = ⟨i, j⟩ := e.symm_apply_apply ⟨i, j⟩
+    simp only [Set.mem_ofPred_eq, he, Set.indicator_of_mem, Pi.one_apply, mul_one,
+      Matrix.conjTranspose_apply, hV_eq, RCLike.star_def]
   have hV : Vᴴ * V = 1 := by
-    calc Vᴴ * V = Vᴴ * (∑ i, Q i) * V := by rw [hQsum, Matrix.mul_one]
+    calc Vᴴ * V = Vᴴ * (∑ i, Q i) * V := by rw [hQ.complete, Matrix.mul_one]
       _ = ∑ i, Vᴴ * Q i * V := by simp [Matrix.mul_sum, Matrix.sum_mul]
       _ = ∑ i, E i := Finset.sum_congr rfl fun i _ => (hdil i).symm
       _ = 1 := hsum
-  exact ⟨V, Q, hV, hQproj, hQorth, hQsum, hdil⟩
+  exact ⟨V, Q, hV, hQ, hdil⟩
 
 /-- **Minimality lower bound**: any matrix Naimark dilation of `(E i)` on an index type `μ` has
 cardinality at least `∑ i, (E i).rank`. -/
@@ -205,21 +152,14 @@ theorem sum_rank_le_of_naimark_dilation_matrix [Fintype μ] [DecidableEq μ]
   classical
   have : Fintype ι := Fintype.ofFinite ι
   have hle (i : κ) : (E i).rank ≤ (Q i).rank := by
-    have hfac : E i = (Q i * V)ᴴ * (Q i * V) := by
-      rw [Matrix.conjTranspose_mul, Matrix.mul_assoc,
-        show (Q i)ᴴ = Q i from by
-          simpa [Matrix.star_eq_conjTranspose] using (hQ i).isSelfAdjoint.star_eq,
-        ← Matrix.mul_assoc (Q i) (Q i) V, (hQ i).isIdempotentElem.eq, ← Matrix.mul_assoc, hdil i]
-    rw [hfac, Matrix.rank_conjTranspose_mul_self]
-    exact Matrix.rank_mul_le_left (Q i) V
-  have htr : ∑ i, (Q i).rank = Fintype.card μ := by
-    have hsum_eq : ∑ i, ((Q i).rank : 𝕜) = (Fintype.card μ : 𝕜) := by
-      have : ∑ i, (Q i).trace = (1 : Matrix μ μ 𝕜).trace := by
-        rw [← Matrix.trace_sum, hsum]
-      simpa only [Matrix.IsIdempotentElem.trace_eq_rank (hQ _).isIdempotentElem,
-        Matrix.trace_one] using this
-    exact_mod_cast hsum_eq
-  exact (Finset.sum_le_sum fun i _ => hle i).trans_eq htr
+    rw [hdil i]
+    exact (Matrix.rank_mul_le_left (Vᴴ * Q i) V).trans (Matrix.rank_mul_le_right Vᴴ (Q i))
+  have hsum_idem : IsIdempotentElem (∑ i, Q i) := hsum ▸ IsIdempotentElem.one
+  have hrank_sum : (∑ i, Q i).rank = ∑ i, (Q i).rank :=
+    ((Matrix.tfae_orthogonalIdempotents_of_isIdempotentElem_sum Q hsum_idem).out 1 3).mp
+      fun i => (hQ i).isIdempotentElem
+  rw [hsum, Matrix.rank_one] at hrank_sum
+  exact (Finset.sum_le_sum fun i _ => hle i).trans_eq hrank_sum.symm
 
 end MatrixDilation
 
@@ -326,8 +266,9 @@ theorem naimark_dilation_finite {n outcomes : ℕ} (M : FinitePOVM n outcomes) :
     ∃ (m : ℕ) (V : Matrix (Fin m) (Fin n) ℂ) (Q : Fin outcomes → Matrix (Fin m) (Fin m) ℂ),
       m ≤ n * outcomes ∧ Vᴴ * V = 1 ∧ (∀ i, IsStarProjection (Q i)) ∧ ∑ i, Q i = 1 ∧
         ∀ i, M.effect i = Vᴴ * Q i * V := by
-  obtain ⟨V, Q, hV, hQ, -, hsum, hdil⟩ :=
+  obtain ⟨V, Q, hV, hQ, hdil⟩ :=
     exists_naimark_dilation_matrix M.effect M.positive M.complete
-  exact ⟨∑ i, (M.effect i).rank, V, Q, M.sum_rank_le_mul, hV, hQ, hsum, hdil⟩
+  exact ⟨∑ i, (M.effect i).rank, V, Q, M.sum_rank_le_mul, hV, hQ.isStarProjection, hQ.complete,
+    hdil⟩
 
 end TauCeti

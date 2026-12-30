@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
+import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 
 /-!
 # The C⋆-algebra order on bounded Borel symbols
@@ -106,20 +107,18 @@ iff evaluating it at every point `x : X` produces a positive semidefinite comple
 theorem cstarMatrix_nonneg_iff {n : Type*} [Fintype n]
     (M : CStarMatrix n n (BoundedBorelFunction X)) :
     0 ≤ M ↔ ∀ x : X, (Matrix.of fun i j => M i j x).PosSemidef := by
-  rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]
-  refine ⟨fun hM x => ?_, fun hM z => ?_⟩
-  · have hpos : 0 ≤ M := CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr hM
-    have hsa : IsSelfAdjoint M := IsSelfAdjoint.of_nonneg hpos
-    rw [Matrix.posSemidef_iff_dotProduct_mulVec]
-    refine ⟨?_, fun v => ?_⟩
-    · ext i j
-      have hij : star (M j i) = M i j := by
-        have := congrArg (fun N : CStarMatrix n n (BoundedBorelFunction X) => N i j) hsa.star_eq
-        simpa [CStarMatrix.star_apply] using this
-      simpa [Matrix.conjTranspose_apply] using congrArg (fun f : BoundedBorelFunction X => f x) hij
-    · have hv := (nonneg_iff.mp (hM fun i => algebraMap ℂ (BoundedBorelFunction X) (v i))) x
-      simpa [dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc, algebraMap_apply] using hv
-  · rw [nonneg_iff]
+  refine ⟨fun hM x => ?_, fun hM => ?_⟩
+  · have hpos : 0 ≤ M.map (CompletelyPositiveMap.ofClass (evalStarAlgHom x)) :=
+      (CompletelyPositiveMap.ofClass (evalStarAlgHom x)).map_cstarMatrix_nonneg M hM
+    have heq : (Matrix.of fun i j => M i j x) =
+        M.map (CompletelyPositiveMap.ofClass (evalStarAlgHom x)) := by
+      ext i j
+      simp [CompletelyPositiveMap.coe_ofClass, evalStarAlgHom_apply]
+    rw [heq]
+    exact CStarMatrix.nonneg_iff_posSemidef.mp hpos
+  · rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]
+    intro z
+    rw [nonneg_iff]
     intro x
     have hv := (Matrix.posSemidef_iff_dotProduct_mulVec.mp (hM x)).2 (fun i => z i x)
     simpa [dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc] using hv

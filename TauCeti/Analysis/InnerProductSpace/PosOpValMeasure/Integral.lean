@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and Kitware, Inc. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 -/
 module
 
@@ -12,10 +12,10 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.FinMeasAdditive
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Commutative
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
-public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.CauchySchwarz
+import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -49,9 +49,15 @@ commutativity of the domain (`PositiveLinearMap.toCompletelyPositiveMapOfCommDom
   `integral_algebraMap`: values on simple symbols, indicators, the unit, and scalars.
 * `TauCeti.PosOpValMeasure.integral_diag_eq_inner_integral`: diagonal matrix elements are
   integrals against `E.diag ξ`.
-* `TauCeti.ProjValMeasure.toPosOpValMeasure_integral`: compatibility with PVM integration.
 * `TauCeti.PosOpValMeasure.compress_integral`, `integral_map`: compatibility with isometric
   compression and measurable pushforward.
+
+## Provenance
+
+The simple-function extension construction and the change-of-variables proof (`integral_map`)
+generalize and are adapted from `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Integral.lean`
+and `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Map.lean` (AIQ-Kitware DKPS formalization,
+Copyright (c) 2026 Kitware, Inc., Apache-2.0).
 
 ## References
 
@@ -59,6 +65,8 @@ commutativity of the domain (`PositiveLinearMap.toCompletelyPositiveMapOfCommDom
   Chapter 4.
 * W. F. Stinespring, *Positive functions on C⋆-algebras*, Proc. Amer. Math. Soc. 6 (1955),
   Theorem 4.
+* AIQ-Kitware, *DKPS formalization*,
+  https://github.com/AIQ-Kitware/aiq-dkps-formalization.
 -/
 
 public section
@@ -122,19 +130,9 @@ private theorem setToSimpleFunc_smulEffect_piecewise (E : PosOpValMeasure X H) (
 private def simpleIntegral (E : PosOpValMeasure X H) : SimpleFunc X ℂ →ₗ[ℂ] (H →L[ℂ] H) where
   toFun s := s.setToSimpleFunc E.smulEffect
   map_add' := E.setToSimpleFunc_smulEffect_add
-  map_smul' c s := by
-    induction s using SimpleFunc.induction with
-    | const d hB =>
-      rename_i B
-      have hsmul : c • SimpleFunc.piecewise B hB (SimpleFunc.const X d) (SimpleFunc.const X 0) =
-          SimpleFunc.piecewise B hB (SimpleFunc.const X (c * d)) (SimpleFunc.const X 0) := by
-        ext x
-        by_cases hx : x ∈ B <;> simp [SimpleFunc.piecewise_apply, hx]
-      rw [RingHom.id_apply, hsmul, SimpleFunc.const_zero,
-        setToSimpleFunc_smulEffect_piecewise, setToSimpleFunc_smulEffect_piecewise, smul_smul]
-    | add _ hs₁ hs₂ =>
-      rw [smul_add, setToSimpleFunc_smulEffect_add, setToSimpleFunc_smulEffect_add,
-        smul_add, hs₁, hs₂]
+  map_smul' c s :=
+    SimpleFunc.setToSimpleFunc_smul E.smulEffect E.finMeasAdditive_smulEffect
+      (fun a B b => by simp [smulEffect_apply, smul_smul]) c integrable_zero_measure
 
 private theorem simpleIntegral_apply (E : PosOpValMeasure X H) (s : SimpleFunc X ℂ) :
     E.simpleIntegral s =
@@ -149,14 +147,7 @@ private theorem sum_effect_preimage_singleton (E : PosOpValMeasure X H) {α : Ty
     (s : SimpleFunc X α) :
     ∑ c ∈ s.range, E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
   refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
-  have hpart : (⋃ c ∈ s.range, s ⁻¹' {c}) = Set.univ := by
-    ext x
-    simp
-  have hdisj : Set.Pairwise (s.range : Set α)
-      (Disjoint on fun c : α => s ⁻¹' ({c} : Set α)) := fun a _ b _ hab =>
-    Set.disjoint_left.mpr fun _ hxa hxb => hab (hxa.symm.trans hxb)
-  have hmeas : E.diag ξ Set.univ = ∑ c ∈ s.range, E.diag ξ (s ⁻¹' {c}) := by
-    rw [← hpart, measure_biUnion_finset hdisj (fun c _ => s.measurableSet_fiber c)]
+  have hmeas := (s.sum_range_measure_preimage_singleton (E.diag ξ)).symm
   have hsum_eq : ∑ c ∈ s.range, (((E.diag ξ) (s ⁻¹' {c})).toReal : ℂ) =
       (((E.diag ξ) Set.univ).toReal : ℂ) := by
     rw [hmeas, ENNReal.toReal_sum (fun c _ => measure_ne_top _ _)]
@@ -235,38 +226,22 @@ private theorem integralCLM_ofSimpleFunc (E : PosOpValMeasure X H) (s : SimpleFu
   LinearMap.extendOfNorm_eq BoundedBorelFunction.denseRange_ofSimpleFunc
     ⟨1, fun s => by simpa using E.norm_simpleIntegral_le s⟩ s
 
-private theorem norm_integralCLM_le (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
-    ‖E.integralCLM f‖ ≤ ‖f‖ := by
-  have h := LinearMap.opNorm_extendOfNorm_le
-    (f := E.simpleIntegral) (e := BoundedBorelFunction.ofSimpleFunc.toLinearMap)
-    BoundedBorelFunction.denseRange_ofSimpleFunc
-    zero_le_one (fun s => by simpa using E.norm_simpleIntegral_le s)
-  simpa using (E.integralCLM.le_opNorm f).trans (mul_le_mul_of_nonneg_right h (norm_nonneg f))
-
 private theorem integral_diag_eq_inner_integralCLM (E : PosOpValMeasure X H)
     (f : BoundedBorelFunction X) (ξ : H) :
     ∫ x, f x ∂(E.diag ξ) = ⟪ξ, E.integralCLM f ξ⟫_ℂ := by
   refine BoundedBorelFunction.denseRange_ofSimpleFunc.induction_on f ?_ fun s => ?_
   · refine isClosed_eq ?_ (continuous_const.inner (E.integralCLM.continuous.clm_apply
       continuous_const))
-    exact continuous_iff_continuousAt.mpr fun g => by
-      refine Metric.continuousAt_iff.mpr fun ε hε => ?_
-      let M : ℝ := (E.diag ξ).real Set.univ + 1
-      have hMpos : 0 < M := add_pos_of_nonneg_of_pos ENNReal.toReal_nonneg one_pos
-      refine ⟨ε / M, div_pos hε hMpos, fun {h} hdist => ?_⟩
-      rw [dist_eq_norm] at hdist ⊢
-      rw [← integral_sub (h.integrable _) (g.integrable _)]
-      calc ‖∫ x, (h - g) x ∂(E.diag ξ)‖
-          ≤ ‖h - g‖ * (E.diag ξ).real Set.univ :=
-            norm_integral_le_of_norm_le_const (Eventually.of_forall fun x =>
-              BoundedBorelFunction.norm_coe_le_norm (h - g) x)
-        _ < (ε / M) * M := by
-            have h1 : ‖h - g‖ * (E.diag ξ).real Set.univ ≤ (ε / M) * (E.diag ξ).real Set.univ :=
-              mul_le_mul_of_nonneg_right hdist.le ENNReal.toReal_nonneg
-            have h2 : (ε / M) * (E.diag ξ).real Set.univ < (ε / M) * M :=
-              mul_lt_mul_of_pos_left (lt_add_one _) (div_pos hε hMpos)
-            exact h1.trans_lt h2
-        _ = ε := div_mul_cancel₀ ε hMpos.ne'
+    exact continuous_iff_continuousAt.mpr fun g =>
+      continuousAt_of_dominated (bound := fun _ => ‖g‖ + 1)
+        (Eventually.of_forall fun h => h.measurable.aestronglyMeasurable)
+        (Filter.eventually_of_mem (Metric.ball_mem_nhds g zero_lt_one) fun h hh =>
+          Eventually.of_forall fun x => by
+            have hlt : ‖h - g‖ < 1 := by simpa [Metric.mem_ball, dist_eq_norm] using hh
+            exact (BoundedBorelFunction.norm_coe_le_norm h x).trans
+              (by linarith [norm_le_norm_sub_add h g]))
+        (integrable_const _)
+        (Eventually.of_forall fun x => (BoundedBorelFunction.continuous_eval x).continuousAt)
   · rw [integralCLM_ofSimpleFunc, ← E.integral_diag_eq_inner_simpleIntegral s ξ]
     simp only [BoundedBorelFunction.ofSimpleFunc_apply]
 
@@ -297,16 +272,8 @@ private theorem integral_eq_integralCLM (E : PosOpValMeasure X H) (f : BoundedBo
   rfl
 
 /-- Integration against a POVM is continuous for the supremum norm on symbols. -/
-theorem continuous_integral (E : PosOpValMeasure X H) : Continuous E.integral := by
-  have heq : ⇑E.integral = ⇑E.integralCLM := funext E.integral_eq_integralCLM
-  rw [heq]
-  exact E.integralCLM.continuous
-
-/-- Integration against a POVM is a contraction for the supremum norm. -/
-theorem norm_integral_le (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
-    ‖E.integral f‖ ≤ ‖f‖ := by
-  rw [E.integral_eq_integralCLM]
-  exact E.norm_integralCLM_le f
+theorem continuous_integral (E : PosOpValMeasure X H) : Continuous E.integral :=
+  map_continuous E.integral
 
 /-- A continuous map agreeing with `E.integral` on simple symbols equals `E.integral`. -/
 theorem eq_integral_of_continuous (E : PosOpValMeasure X H)
@@ -338,6 +305,12 @@ theorem integral_one (E : PosOpValMeasure X H) : E.integral 1 = 1 := by
   rw [← BoundedBorelFunction.indicator_univ (1 : BoundedBorelFunction X),
     E.integral_indicator MeasurableSet.univ, E.effect_univ, ContinuousLinearMap.one_def]
 
+/-- Integration against a POVM is a contraction for the supremum norm. -/
+theorem norm_integral_le (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
+    ‖E.integral f‖ ≤ ‖f‖ :=
+  (CompletelyPositiveMapClass.norm_map_one_le_one_iff E.integral).mp
+    (by rw [E.integral_one, ContinuousLinearMap.one_def]; exact ContinuousLinearMap.norm_id_le) f
+
 /-- Integrating a constant scalar symbol gives that scalar multiple of the identity. -/
 @[simp]
 theorem integral_algebraMap (E : PosOpValMeasure X H) (c : ℂ) :
@@ -354,17 +327,17 @@ theorem integral_diag_eq_inner_integral (E : PosOpValMeasure X H)
 /-- Compressing a POVM by an isometry compresses its integration map. -/
 theorem compress_integral {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] (E : PosOpValMeasure X K) (V : H →ₗᵢ[ℂ] K) (f : BoundedBorelFunction X) :
-    (E.compress V).integral f =
-      V.toContinuousLinearMap.adjoint.comp ((E.integral f).comp V.toContinuousLinearMap) := by
+    (E.compress V).integral f = (E.integral f).compression V.toContinuousLinearMap := by
   have hcont : Continuous fun g : BoundedBorelFunction X =>
-      V.toContinuousLinearMap.adjoint.comp ((E.integral g).comp V.toContinuousLinearMap) :=
-    (ContinuousLinearMap.compL ℂ H K H V.toContinuousLinearMap.adjoint).continuous.comp
+      (E.integral g).compression V.toContinuousLinearMap := by
+    simp_rw [ContinuousLinearMap.compression_def]
+    exact (ContinuousLinearMap.compL ℂ H K H V.toContinuousLinearMap.adjoint).continuous.comp
       (((ContinuousLinearMap.compL ℂ H K K).flip V.toContinuousLinearMap).continuous.comp
         E.continuous_integral)
   refine congrFun ((E.compress V).eq_integral_of_continuous hcont fun s => ?_).symm f
   rw [integral_ofSimpleFunc, integral_ofSimpleFunc]
   ext ξ
-  simp [map_sum, map_smul, compress_effect]
+  simp [map_sum, map_smul, compress_effect, ContinuousLinearMap.compression_def]
 
 /-- **Change of variables** for POVM integration. -/
 theorem integral_map {Y : Type*} [MeasurableSpace Y] (E : PosOpValMeasure X H)
@@ -380,20 +353,5 @@ theorem integral_map {Y : Type*} [MeasurableSpace Y] (E : PosOpValMeasure X H)
   | add _ hs₁ hs₂ => simp only [map_add, hs₁, hs₂]
 
 end PosOpValMeasure
-
-namespace ProjValMeasure
-
-/-- Integrating against `P.toPosOpValMeasure` agrees with integrating against `P`. -/
-@[simp]
-theorem toPosOpValMeasure_integral {X H : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    (P : ProjValMeasure X H) (f : BoundedBorelFunction X) :
-    P.toPosOpValMeasure.integral f = P.integral f := by
-  refine congrFun
-    (P.toPosOpValMeasure.eq_integral_of_continuous P.continuous_integral fun s => ?_).symm f
-  rw [PosOpValMeasure.integral_ofSimpleFunc, P.integral_ofSimpleFunc]
-  simp only [toPosOpValMeasure_effect]
-
-end ProjValMeasure
 
 end TauCeti
