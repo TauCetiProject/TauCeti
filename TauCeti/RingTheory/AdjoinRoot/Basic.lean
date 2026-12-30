@@ -1312,11 +1312,15 @@ given by the root is an isomorphism. -/
 theorem isField_of_irreducible_of_aeval_eq_zero {A : Type*} [Ring A] [Algebra F A] [Nontrivial A]
     [Module.Finite F A] {f : F[X]} (hf : Irreducible f) {a : A} (ha : aeval a f = 0)
     (hA : Module.finrank F A ≤ f.natDegree) : IsField A := by
-  have := Fact.mk hf
-  let φ : AdjoinRoot f →ₐ[F] A := (AdjoinRoot.algHomEquiv A f).symm ⟨a, ha⟩
-  have := (AdjoinRoot.powerBasis hf.ne_zero).finite
-  -- `AdjoinRoot f` is `F[X] ⧸ (f)` by definition.
-  have hdim : Module.finrank F (AdjoinRoot f) = f.natDegree := finrank_quotient_span_eq_natDegree
+  have : (Ideal.span {f}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hf
+  let := Ideal.Quotient.field (Ideal.span {f})
+  let φ : (F[X] ⧸ Ideal.span {f}) →ₐ[F] A := Ideal.Quotient.liftₐ _ (aeval a) fun p hp ↦ by
+    obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp hp
+    rw [map_mul, ha, zero_mul]
+  have hdim : Module.finrank F (F[X] ⧸ Ideal.span {f}) = f.natDegree :=
+    finrank_quotient_span_eq_natDegree
+  have : FiniteDimensional F (F[X] ⧸ Ideal.span {f}) :=
+    Module.finite_of_finrank_pos (hdim ▸ hf.natDegree_pos)
   have hφ : Function.Injective φ.toLinearMap := φ.toRingHom.injective
   let e := φ.algEquivOfFinrankEq
     (le_antisymm (LinearMap.finrank_le_finrank_of_injective hφ) (hdim ▸ hA))

@@ -121,7 +121,8 @@ theorem exists_mem_connectedSpace_pullback (Y : FiniteEtaleScheme W) [ConnectedS
   obtain ⟨B, ⟨e⟩⟩ := (essSurj_spec (.of A)).mem_essImage ((pullback i).obj Y)
   -- The restriction is an open subscheme of `Y`, so its coordinate ring is a domain.
   have : IsDomain B.unop.obj := by
-    obtain ⟨z', -, -⟩ := Scheme.Pullback.exists_preimage_pullback y z hz.symm
+    obtain ⟨z', -, -⟩ :=
+      Scheme.exists_preimage_of_isPullback (isPullback_pullbackFst i Y) y z hz.symm
     have : IsOpenImmersion (pullbackFst i Y) :=
       MorphismProperty.of_isPullback (isPullback_pullbackFst i Y).flip hi
     let e' := (specObjObjIso (.of A) B.unop).symm ≪≫ (finiteEtaleSchemeProperty _).ι.mapIso e

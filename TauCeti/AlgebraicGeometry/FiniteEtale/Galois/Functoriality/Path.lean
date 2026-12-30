@@ -127,7 +127,10 @@ theorem isPretransitive_range_mapAutFiberPath_iff (γ : fiber y₀ ≅ fiber y)
       mapAutFiberPath f rfl γ σ • e.hom w = e.hom (σ • w) := by
     rw [mapAutFiberPath_apply, mapAutFiber_eq_conjAut, eqToIso_refl, Iso.trans_refl,
       ← Iso.trans_conjAut]
-    exact Iso.conjAut_smul_hom_app _ _ _
+    -- On the fibre of `(pullback f).obj Y` the restriction of `σ` along `pullback f` acts as `σ` by
+    -- definition of whiskering.
+    exact Iso.conjAut_smul_hom_app _
+      (((Functor.whiskeringLeft _ _ _).obj (pullback f)).mapAut (fiber x) σ) w
   let e' : (fiber x).obj ((pullback f).obj Y)
       →ₑ[(mapAutFiberPath f rfl γ).toMonoidHom.rangeRestrict] (fiber y).obj Y :=
     ⟨e.hom, fun σ w ↦ (he σ w).symm⟩
