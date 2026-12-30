@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -338,11 +337,9 @@ weak derivative of the path. -/
 theorem ae_hasDerivAt_toZeroAtInfty (hp : p ≠ ∞)
     (u : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
-    ∀ᵐ t, HasDerivAt (toZeroAtInfty hp u) (weakFDeriv _ u t 1) t := by
-  filter_upwards [LocallyIntegrable.ae_hasDerivAt_integral
-    ((memLp_weakFDeriv_apply_one u).locallyIntegrable Fact.out)] with t ht
-  refine ((ht 0).add_const (toZeroAtInfty hp u 0)).congr_of_eventuallyEq (.of_forall fun r ↦
-    sub_eq_iff_eq_add.1 (integral_weakFDeriv_apply_one_eq_sub hp u 0 r).symm)
+    ∀ᵐ t, HasDerivAt (toZeroAtInfty hp u) (weakFDeriv _ u t 1) t :=
+  (hasWeakLineDerivOn_prev u).ae_hasDerivAt_top (toZeroAtInfty hp u).continuous
+    (prev_ae_eq_toZeroAtInfty hp u)
 
 /-- **The derivative of the continuous representative is the weak derivative.** For a continuous
 `g`, the continuous representative of a path `u` has derivative `g t` at every `t` exactly when the

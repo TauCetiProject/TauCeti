@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Chart.Related
 import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # Vector fields read in a tube around a path
@@ -113,32 +114,6 @@ theorem pathTubeField_eq_of_mfderiv_apply_eq (h : IsPathTube J x y Θ) {z : ℝ 
       timeDependentSuspensionField X (Θ z)) : pathTubeField J Θ X z = v := by
   have hinj := ((h.isLocalDiffeomorphAt hz).isInvertible_mfderiv (by simp)).injective
   exact congrArg Prod.snd (hinj ((h.mfderiv_apply_pathTubeField hz).trans hv.symm))
-
-/-- The coordinates in a tube of the image of a vector `(0, w)` under the derivative of the tube
-are `w`. -/
-private theorem pathTubeTangentCoord_mfderiv_apply (h : IsPathTube J x y Θ) {s : ℝ} {v : E}
-    (hv : (s, v) ∈ Θ.source) (w : E) :
-    pathTubeTangentCoord J Θ s (Θ (s, v)).2
-      (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (s, v) (0, w)).2 = w := by
-  -- The slice of the tube at the time `s` has derivative `w ↦ (dΘ (0, w)).2`.
-  have hslice : HasMFDerivAt 𝓘(ℝ, E) J (fun w ↦ (Θ (s, w)).2) v _ :=
-    (hasMFDerivAt_snd (I := 𝓘(ℝ, ℝ)) (I' := J) (Θ (s, v))).comp v
-      ((h.mdifferentiableAt hv).hasMFDerivAt.comp v
-        ((hasMFDerivAt_const s v).prodMk (hasMFDerivAt_id v)))
-  have hinv : (fun m ↦ (Θ.symm (s, m)).2) ∘ (fun w ↦ (Θ (s, w)).2) =ᶠ[𝓝 v] id := by
-    filter_upwards [(Continuous.prodMk_right s).continuousAt.preimage_mem_nhds
-      (Θ.open_source.mem_nhds hv)] with w hw
-    rw [Function.comp_apply, ← h.apply_mk hw, Θ.left_inv hw, id]
-  have hmem : (s, (Θ (s, v)).2) ∈ Θ.target := by
-    rw [← h.apply_mk hv]
-    exact Θ.map_source hv
-  have key := (mvfderiv_comp_apply v (h.mdifferentiableAt_symm_mk hmem)
-    hslice.mdifferentiableAt w).symm.trans
-      (DFunLike.congr_fun (hinv.mvfderiv_eq (I := 𝓘(ℝ, E))) w)
-  rw [hslice.mfderiv, mvfderiv_eq_fderiv, fderiv_id] at key
-  rw [pathTubeTangentCoord_def]
-  -- Up to evaluating the composite linear maps, which is definitional, this is `key`.
-  exact key
 
 /-- **The difference of two fields in a tube** is the difference of the fields on the manifold, in
 the coordinates of the tube on tangent vectors. The time component of the tube, which enters the
@@ -243,11 +218,10 @@ theorem hasMFDerivAt_iff_hasDerivAt_symm (h : IsPathTube J x y Θ)
   classical
   have hsource : ∀ᶠ t in 𝓝 s, (t, (Θ.symm (t, β t)).2) ∈ Θ.source := by
     filter_upwards [hβ] with t ht
-    rw [← h.symm_apply_mk ht]
-    exact Θ.map_target ht
+    simpa using (Θ.slice (fun _ hz ↦ h.fst_apply hz) t).map_target (by simpa using ht)
   have hval : (fun t ↦ (Θ (t, (Θ.symm (t, β t)).2)).2) =ᶠ[𝓝 s] β := by
     filter_upwards [hβ] with t ht
-    rw [← h.symm_apply_mk ht, Θ.right_inv ht]
+    simpa using (Θ.slice (fun _ hz ↦ h.fst_apply hz) t).right_inv (by simpa using ht)
   have hs : (Θ (s, (Θ.symm (s, β s)).2)).2 = β s := hval.self_of_nhds
   -- Apply the criterion for integral curves to a field with value `V` at the point `β s`.
   let X' : ℝ → (n : N) → TangentSpace J n := fun _ ↦ Function.update 0 (β s) V
