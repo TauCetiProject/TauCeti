@@ -338,7 +338,7 @@ theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one_sinIntegralAuxG {z : ℂ
   convert tendsto_integral_mul_exp_neg_mul_div_sq_add_one hz hz0 using 2
   have hq : IntegrableOn
       (fun t : ℝ ↦ Real.exp (-0 * t) • ((1 - (t : ℂ) ^ 2) / ((t : ℂ) ^ 2 + 1) ^ 2)) (Ioi 0) := by
-    simpa using integrableOn_exp_neg_mul_one_sub_sq_div_sq_add_one_sq (z := 0) le_rfl
+    simpa using integrable_one_sub_sq_div_sq_add_one_sq.integrableOn (s := Ioi 0)
   have hF : ContinuousOn
       (fun w : ℂ ↦ ∫ t in Ioi (0 : ℝ), cexp (-(w * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2))
       {w | 0 ≤ w.re} := by
@@ -412,8 +412,10 @@ theorem tendsto_integral_sin_div_add_sinIntegralAuxF {z : ℂ} (hz : z ∈ slitP
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with T hT
   rw [← intervalIntegral.integral_sub
-    (intervalIntegrable_div_add_of_mem_slitPlane hz (by fun_prop) hT)
-    (intervalIntegrable_div_add_of_mem_slitPlane hz (by fun_prop) hT),
+    (intervalIntegrable_div_add_of_mem_slitPlane hz
+      (Continuous.intervalIntegrable (by fun_prop) _ _) hT)
+    (intervalIntegrable_div_add_of_mem_slitPlane hz
+      (Continuous.intervalIntegrable (by fun_prop) _ _) hT),
     ← intervalIntegral.integral_const_mul]
   congr 1 with t
   rw [mul_comm I, ← neg_mul, Complex.exp_mul_I, ← Complex.cos_sub_sin_I]
@@ -433,8 +435,10 @@ theorem tendsto_integral_cos_div_add_sinIntegralAuxG {z : ℂ} (hz : z ∈ slitP
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with T hT
   rw [← intervalIntegral.integral_add
-    (intervalIntegrable_div_add_of_mem_slitPlane hz (by fun_prop) hT)
-    (intervalIntegrable_div_add_of_mem_slitPlane hz (by fun_prop) hT),
+    (intervalIntegrable_div_add_of_mem_slitPlane hz
+      (Continuous.intervalIntegrable (by fun_prop) _ _) hT)
+    (intervalIntegrable_div_add_of_mem_slitPlane hz
+      (Continuous.intervalIntegrable (by fun_prop) _ _) hT),
     ← intervalIntegral.integral_const_mul]
   congr 1 with t
   rw [mul_comm I, ← neg_mul, Complex.exp_mul_I, ← Complex.cos_sub_sin_I]
@@ -462,15 +466,21 @@ theorem sinIntegralAuxG_ofReal_im {x : ℝ} (hx : 0 ≤ x) : (sinIntegralAuxG x)
 theorem sinIntegralAuxF_ofReal_re_pos {x : ℝ} (hx : 0 ≤ x) : 0 < (sinIntegralAuxF x).re := by
   have hz : 0 ≤ (x : ℂ).re := by rwa [Complex.ofReal_re]
   rw [sinIntegralAuxF_eq_integral hz]
-  simpa using re_integral_weighted_exp_pos (x := x) (fun _ ↦ 1) (fun _ _ ↦ one_pos)
-    (by simpa using integrableOn_exp_neg_mul_div_sq_add_one hz)
+  have h := re_integral_mul_exp_neg_mul_pos (x := x)
+    (fun t ↦ 1 / (t ^ 2 + 1)) (fun t _ ↦ by positivity) (by
+      simpa only [ofReal_div, ofReal_add, ofReal_pow, ofReal_one, div_mul_eq_mul_div, one_mul] using
+        integrableOn_exp_neg_mul_div_sq_add_one hz)
+  simpa only [ofReal_div, ofReal_add, ofReal_pow, ofReal_one, div_mul_eq_mul_div, one_mul] using h
 
 /-- `g(x) > 0` for `x > 0`, from its Laplace integral DLMF 6.7.14. -/
 theorem sinIntegralAuxG_ofReal_re_pos {x : ℝ} (hx : 0 < x) : 0 < (sinIntegralAuxG x).re := by
   have hz : 0 < (x : ℂ).re := by rwa [Complex.ofReal_re]
   rw [sinIntegralAuxG_eq_integral hz]
-  exact re_integral_weighted_exp_pos (x := x) id (fun _ ht ↦ ht)
-    (integrableOn_mul_exp_neg_mul_div_sq_add_one hz)
+  have h := re_integral_mul_exp_neg_mul_pos (x := x)
+    (fun t ↦ t / (t ^ 2 + 1)) (fun t ht ↦ by positivity) (by
+      simpa only [ofReal_div, ofReal_add, ofReal_pow, ofReal_one, div_mul_eq_mul_div] using
+        integrableOn_mul_exp_neg_mul_div_sq_add_one hz)
+  simpa only [ofReal_div, ofReal_add, ofReal_pow, ofReal_one, div_mul_eq_mul_div] using h
 
 /-! ### Limits at the cut -/
 

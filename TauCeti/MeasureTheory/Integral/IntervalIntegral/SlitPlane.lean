@@ -20,12 +20,13 @@ open Complex MeasureTheory Set
 
 namespace TauCeti
 
-/-- Dividing a continuous function by `t + z` preserves integrability on `[0, T]`
+/-- Dividing by `t + z` preserves interval integrability on `[0, T]`
 when `z` belongs to the slit plane. -/
 theorem intervalIntegrable_div_add_of_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {h : ℝ → ℂ}
-    (hh : Continuous h) {T : ℝ} (hT : 0 ≤ T) :
+    {T : ℝ} (hh : IntervalIntegrable h volume 0 T) (hT : 0 ≤ T) :
     IntervalIntegrable (fun t : ℝ ↦ h t / (t + z)) volume 0 T := by
-  refine ContinuousOn.intervalIntegrable (hh.continuousOn.div (by fun_prop) fun t ht ↦ ?_)
+  simp only [div_eq_mul_inv]
+  refine hh.mul_continuousOn (ContinuousOn.inv₀ (by fun_prop) fun t ht ↦ ?_)
   rw [uIcc_of_le hT] at ht
   exact slitPlane_ne_zero (ofReal_add_mem_slitPlane hz ht.1)
 
