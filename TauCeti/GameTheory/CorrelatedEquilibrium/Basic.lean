@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GameTheory.MixedNash
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.GameTheory.PureNash.TwoPlayerExamples
 
@@ -178,12 +179,6 @@ section TwoPlayers
 
 open Matrix
 
-/-- A sum over the action profiles of two players with the same actions is a double sum. -/
-private theorem sum_fin_two_arrow {α : Type*} [Fintype α] (f : (Fin 2 → α) → ℝ) :
-    ∑ a, f a = ∑ x, ∑ y, f ![x, y] := by
-  rw [← (finTwoArrowEquiv α).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [finTwoArrowEquiv_symm_apply]
-
 /-- In Aumann's game of chicken, each player yields (action `0`) or dares (action `1`). The
 uniform distribution on the three profiles in which some player yields is a correlated
 equilibrium that pays `5` to each player. -/
@@ -193,7 +188,7 @@ example :
     let μ : (Fin 2 → Fin 2) → ℝ := fun a ↦ !![1 / 3, 1 / 3; 1 / 3, 0] (a 0) (a 1)
     IsCorrelatedEq u μ 0 ∧ ∀ i, ∑ a, μ a * u i a = 5 := by
   norm_num [isCorrelatedEq_iff, Fin.forall_fin_succ_pi, Fin.forall_fin_zero_pi, Fin.forall_fin_two,
-    sum_fin_two_arrow]
+    Fintype.sum_finTwoArrow]
 
 /-- The symmetric mixed Nash equilibrium of the game of chicken, in which each player yields with
 probability `2 / 3`, pays only `14 / 3` to each player. -/
@@ -202,7 +197,7 @@ example :
       fun i a ↦ ![!![6, 2; 7, 0], !![6, 7; 2, 0]] i (a 0) (a 1)
     let σ : Fin 2 → Fin 2 → ℝ := fun _ ↦ ![2 / 3, 1 / 3]
     IsNash u σ ∧ ∀ i, expectedUtility u σ i = 14 / 3 := by
-  norm_num [isNash_iff_pure, Fin.forall_fin_two, expectedUtility_def, sum_fin_two_arrow]
+  norm_num [isNash_iff_pure, Fin.forall_fin_two, expectedUtility_def, Fintype.sum_finTwoArrow]
 
 /-- In rock-paper-scissors, the uniform distribution on the three ties is a coarse correlated
 equilibrium: it pays `0` to each player, and so does every constant deviation from it. It is not a
@@ -215,11 +210,11 @@ example :
     IsCoarseCorrelatedEq u μ 0 ∧ ¬ IsCorrelatedEq u μ 0 := by
   refine ⟨isCoarseCorrelatedEq_iff.2 ⟨mem_simplex_iff.2 ⟨fun _ ↦ by positivity, ?_⟩, ?_⟩,
     fun h ↦ ?_⟩
-  · norm_num [sum_fin_two_arrow, Fin.sum_univ_three]
-  · simp [Fin.forall_fin_succ, sum_fin_two_arrow, Fin.sum_univ_three]
+  · norm_num [Fintype.sum_finTwoArrow, Fin.sum_univ_three]
+  · simp [Fin.forall_fin_succ, Fintype.sum_finTwoArrow, Fin.sum_univ_three]
   · -- Player `0` replaces each action by the one that beats it.
     have := (isCorrelatedEq_iff.1 h).2 0 (· + 1)
-    norm_num [sum_fin_two_arrow, Fin.sum_univ_three] at this
+    norm_num [Fintype.sum_finTwoArrow, Fin.sum_univ_three] at this
 
 /-- In matching pennies, a coarse correlated equilibrium with tolerances `ε` pays player `0` at
 least `-ε 0` and at most `ε 1`. -/
@@ -227,7 +222,7 @@ private theorem sum_mul_matchingPenniesPayoff_mem_Icc {μ : (Fin 2 → Fin 2) �
     (h : IsCoarseCorrelatedEq matchingPenniesPayoff μ ε) :
     ∑ a, μ a * matchingPenniesPayoff 0 a ∈ Set.Icc (-ε 0) (ε 1) := by
   have h' := (isCoarseCorrelatedEq_iff.1 h).2
-  norm_num [Fin.forall_fin_two, sum_fin_two_arrow] at h' ⊢
+  norm_num [Fin.forall_fin_two, Fintype.sum_finTwoArrow] at h' ⊢
   constructor <;> linarith
 
 /-- Every coarse correlated equilibrium of matching pennies with tolerances `0` gives both players
@@ -235,7 +230,7 @@ the expected payoff `0`. -/
 example {μ : (Fin 2 → Fin 2) → ℝ} (h : IsCoarseCorrelatedEq matchingPenniesPayoff μ 0) :
     ∀ i, ∑ a, μ a * matchingPenniesPayoff i a = 0 := by
   obtain ⟨h₀, h₁⟩ := sum_mul_matchingPenniesPayoff_mem_Icc h
-  norm_num [Fin.forall_fin_two, sum_fin_two_arrow] at h₀ h₁ ⊢
+  norm_num [Fin.forall_fin_two, Fintype.sum_finTwoArrow] at h₀ h₁ ⊢
   constructor <;> linarith
 
 /-- Matching pennies has no coarse correlated equilibrium, and so no correlated equilibrium, whose
