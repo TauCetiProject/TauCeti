@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Spectrum.Box
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
-import TauCeti.Analysis.Convex.Gauge.Lipschitz
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Epigraph
 import TauCeti.Analysis.Sobolev.LipschitzDomain.StarConvex
 
 /-!
@@ -32,73 +30,9 @@ open scoped NNReal
 
 variable {ι : Type*} [Fintype ι] {Ω : Set (EuclideanSpace ℝ ι)}
 
-/-- A star-shaped patch with inner ball of star centres of radius `r` and outer radius
-`R` is an ambient bi-Lipschitz image of the unit cube. The cube contains the
-open ball of radius `1/2` about its centre and fits inside a ball of radius `√(card ι)/2`. -/
-theorem IsOpen.exists_homeomorph_image_boxDomain_zero_one {p : EuclideanSpace ℝ ι}
-    {r R : ℝ≥0} (hΩ : IsOpen Ω) (hne : Ω.Nonempty) (hr : 0 < r)
-    (hstar : ∀ z ∈ ball p r, StarConvex ℝ z Ω) (hb : Ω ⊆ closedBall p R) :
-    ∃ e : EuclideanSpace ℝ ι ≃ₜ EuclideanSpace ℝ ι,
-      e '' (boxDomain (0 : ι → ℝ) 1 : Set _) = Ω ∧ LipschitzWith (2 * R * (2 + R * r⁻¹)) e ∧
-      LipschitzWith (r⁻¹ * (NNReal.sqrt (Fintype.card ι) / 2) *
-        (2 + NNReal.sqrt (Fintype.card ι))) e.symm := by
-  let c : EuclideanSpace ℝ ι := WithLp.toLp 2 fun _ ↦ (1 : ℝ) / 2
-  let Q := boxDomain (0 : ι → ℝ) 1
-  have hs : ∀ z ∈ ball c ((1 / 2 : ℝ≥0) : ℝ), StarConvex ℝ z (Q : Set _) := by
-    intro z hz x hx a b ha hb hab
-    refine mem_boxDomain.mpr fun i ↦ ?_
-    have hi := (PiLp.dist_apply_le z c i).trans_lt (mem_ball.mp hz)
-    norm_num [c, Real.dist_eq, abs_lt] at hi
-    have hz' : z i ∈ Ioo (0 : ℝ) 1 := by constructor <;> linarith
-    exact convex_Ioo _ _ hz' (mem_boxDomain.mp hx i) ha hb hab
-  have hQ : (Q : Set _) ⊆ closedBall c ((NNReal.sqrt (Fintype.card ι) / 2 : ℝ≥0) : ℝ) := by
-    intro x hx
-    rw [mem_closedBall, EuclideanSpace.dist_eq, Real.sqrt_le_left (by positivity)]
-    calc
-      _ ≤ ∑ _i : ι, ((1 : ℝ) / 2) ^ 2 := by
-        refine Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ dist_nonneg ?_ _
-        have hi := mem_boxDomain.mp hx i
-        norm_num [mem_Ioo] at hi
-        rw [Real.dist_eq, abs_le]
-        simp only [c]
-        constructor <;> linarith
-      _ = _ := by simp [div_eq_mul_inv, mul_pow]
-  obtain ⟨e, -, he, hf, hg⟩ := Q.isOpen.exists_homeomorph_image_eq_of_forall_starConvex
-    hΩ (nonempty_boxDomain (by simp)) hne (by norm_num : (0 : ℝ≥0) < 1 / 2) hr hs hstar hQ hb
-  exact ⟨e, he, by simpa using hf, by simpa using hg⟩
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace Set.IsLipschitzChartWith
-
-/-- For a centred chart the region inside the entire cylinder can be disconnected.
-Here the graph `1 - |y - 1|` meets the ceiling at `y = 1`, separating the sections over
-`0` and `2`. Consequently no continuous image of the cube can equal this chart region. -/
-theorem exists_not_isPreconnected_inter_normalCylinder :
-    ∃ (s : Set (WithLp 2 (ℝ × ℝ))) (φ : ℝ → ℝ), s.IsLipschitzDomainWith 1 ∧
-      s.IsLipschitzChartWith 1 (AffineIsometryEquiv.refl ℝ _) φ 1 3 ∧
-      ¬ IsPreconnected (s ∩ normalCylinder 1 3) := by
-  let φ : ℝ → ℝ := fun y ↦ 1 - dist y 1
-  have hφ : LipschitzWith 1 φ := by
-    intro x y
-    simpa [φ] using LipschitzWith.dist_left (1 : ℝ) x y
-  let g : C(ℝ, ℝ) := ⟨φ, hφ.continuous⟩
-  refine ⟨normalEpigraph g, φ, hφ.isLipschitzDomainWith_normalEpigraph (φ := g), ?_, ?_⟩
-  · rw [coe_normalEpigraph]
-    exact (isLipschitzChart_refl_setOf_lt_fst hφ zero_lt_one (by norm_num)).isLipschitzChartWith
-      (by norm_num [φ, Real.dist_eq])
-  · rw [coe_normalEpigraph]
-    intro hc
-    have hmem (y : ℝ) (hy : y = 0 ∨ y = 2) :
-        WithLp.toLp 2 ((1 : ℝ) / 2, y) ∈
-          {x : WithLp 2 (ℝ × ℝ) | g x.snd < x.fst} ∩ normalCylinder 1 3 := by
-      rcases hy with rfl | rfl <;> norm_num [g, φ, Real.dist_eq]
-    obtain ⟨x, ⟨hx, hx'⟩, hx1⟩ := hc.intermediate_value (hmem 0 (.inl rfl))
-      (hmem 2 (.inr rfl)) (WithLp.prod_continuous_ofLp 2 ℝ ℝ).snd.continuousOn
-      (by norm_num : (1 : ℝ) ∈ Icc _ _)
-    have hs : x.snd = 1 := hx1
-    have htop : 1 < x.fst := by simpa [g, φ, hs] using hx
-    exact htop.not_ge (mem_normalCylinder.mp hx').2.1.le
 
 variable {L : ℝ≥0} {e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)}
   {φ : E → ℝ} {a b : ℝ}
@@ -128,12 +62,10 @@ theorem exists_homeomorph_image_boxDomain_zero_one
     simp only [c, e.apply_symm_apply, WithLp.toLp_fst, WithLp.toLp_snd, h.apply_zero]
     positivity)
   have ho : IsOpen (Ω ∩ e ⁻¹' normalCylinder a b) := by
-    have heq : Ω ∩ e ⁻¹' normalCylinder a b =
-        (chartEpigraph e h.lipschitzWith.continuous : Set _) ∩ e ⁻¹' normalCylinder a b :=
-      inter_congr_right (fun _ hx ↦ (h.mem_iff hx.2).mpr (mem_chartEpigraph.mp hx.1))
-        fun _ hx ↦ mem_chartEpigraph.mpr ((h.mem_iff hx.2).mp hx.1)
-    rw [heq]
-    exact (chartEpigraph _ _).isOpen.inter ((isOpen_normalCylinder _ _).preimage e.continuous)
+    rw [← e.toHomeomorph.isOpen_image, AffineIsometryEquiv.coe_toHomeomorph,
+      image_inter_preimage, h.toIsLipschitzChart.image_inter_normalCylinder]
+    simpa only [coe_normalEpigraph, ContinuousMap.coe_mk] using
+      (normalEpigraph ⟨φ, h.lipschitzWith.continuous⟩).isOpen.inter (isOpen_normalCylinder a b)
   have hr : 0 < min b ((a - 3 * L * b) / 2) := lt_min hb (half_pos (sub_pos.mpr hgap))
   refine ho.exists_homeomorph_image_boxDomain_zero_one (p := c) ⟨c, hΩ, hc⟩
     (Real.toNNReal_pos.mpr hr) ?_ ?_

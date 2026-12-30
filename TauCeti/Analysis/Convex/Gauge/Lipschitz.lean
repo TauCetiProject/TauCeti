@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.GaugeRescale
-public import Mathlib.Analysis.Normed.Module.Convex
-import TauCeti.Analysis.Convex.Star
+import TauCeti.Analysis.Convex.Gauge.Basic
 
 /-!
 # Bi-Lipschitz radial rescaling of star-shaped sets
@@ -29,26 +28,6 @@ open scoped Pointwise NNReal
 
 namespace TauCeti
 
-/-- The gauge of a set star-shaped about every point of `t` is subadditive with the
-increment measured by the gauge of `t`. Adapted from Mathlib's `gauge_add_le` in
-`Mathlib.Analysis.Convex.Gauge` by Yaël Dillies and Bhavik Mehta. -/
-theorem gauge_add_le_of_forall_starConvex {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {s t : Set E} (ht : Absorbent ℝ t) (h : ∀ z ∈ t, StarConvex ℝ z s) (x y : E) :
-    gauge s (x + y) ≤ gauge s x + gauge t y := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp [gauge_empty, gauge_nonneg]
-  have ha := ht.mono (hs.subset_of_forall_starConvex h)
-  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-  obtain ⟨a, ha, ha', u, hu, rfl⟩ :=
-    exists_lt_of_gauge_lt ha (lt_add_of_pos_right (gauge s x) (half_pos hε))
-  obtain ⟨b, hb, hb', v, hv, rfl⟩ :=
-    exists_lt_of_gauge_lt ht (lt_add_of_pos_right (gauge t y) (half_pos hε))
-  refine (gauge_le_of_mem (a := a + b) (by positivity) ?_).trans_lt (by linarith)
-  rw [mem_smul_set_iff_inv_smul_mem₀ (by positivity : a + b ≠ 0), smul_add, add_comm,
-    smul_smul, smul_smul]
-  refine h v hv hu (by positivity) (by positivity) ?_
-  rw [← mul_add, add_comm, inv_mul_cancel₀ (by positivity)]
-
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {s t : Set E}
 
 /-- A ball of star centres gives the same Lipschitz bound for the gauge as an inscribed
@@ -60,24 +39,13 @@ theorem lipschitzWith_gauge_of_forall_starConvex {r : ℝ≥0} (hr : 0 < r)
   calc
     gauge s x = gauge s (y + (x - y)) := by simp
     _ ≤ gauge s y + gauge (ball (0 : E) r) (x - y) :=
-      gauge_add_le_of_forall_starConvex (absorbent_ball_zero hr) h _ _
+      (absorbent_ball_zero hr).gauge_add_le_of_forall_starConvex h _ _
     _ = _ := by rw [gauge_ball r.coe_nonneg, div_eq_inv_mul, NNReal.coe_inv, dist_eq_norm]
-
-/-- A bound on the outer radius of an absorbent set gives a lower bound on its gauge. -/
-theorem norm_le_mul_gauge {R : ℝ} (hs : Absorbent ℝ s)
-    (h : s ⊆ closedBall 0 R) (x : E) : ‖x‖ ≤ R * gauge s x := by
-  rcases le_or_gt R 0 with hR | hR
-  · obtain ⟨a, _, y, hy, rfl⟩ := hs.gauge_set_nonempty (x := x)
-    have hyR := mem_closedBall_zero_iff.mp (h hy)
-    have hz := le_antisymm hR ((norm_nonneg _).trans hyR)
-    simp [hz, norm_smul, le_antisymm (hyR.trans hR) (norm_nonneg _)]
-  rw [mul_comm, ← div_le_iff₀ hR, ← gauge_closedBall hR.le]
-  exact gauge_mono hs h x
 
 /-- A global Lipschitz bound for radial rescaling. Only the target needs a bound on
 its outer radius. The estimate holds through the origin, where the quotient of gauges
 need not be continuous. -/
-theorem lipschitzWith_gaugeRescale {K L R : ℝ≥0} (hs : LipschitzWith K (gauge s))
+theorem _root_.LipschitzWith.gaugeRescale {K L R : ℝ≥0} (hs : LipschitzWith K (gauge s))
     (ht : LipschitzWith L (gauge t)) (hR : ∀ x, ‖x‖ ≤ R * gauge t x) :
     LipschitzWith (K * R * (2 + R * L)) (gaugeRescale s t) := by
   let c (x : E) := gauge s x / gauge t x
@@ -86,11 +54,8 @@ theorem lipschitzWith_gaugeRescale {K L R : ℝ≥0} (hs : LipschitzWith K (gaug
     rw [mul_assoc]
     exact (le_abs_self _).trans ((hs.norm_le_mul gauge_zero x).trans
       (mul_le_mul_of_nonneg_left (hR x) K.coe_nonneg))
-  have hmul (x) : c x * gauge t x = gauge s x := by
-    rcases eq_or_ne (gauge t x) 0 with hx | hx
-    · rw [hx, mul_zero]
-      exact le_antisymm (gauge_nonneg _) (by simpa [hx] using hbound x)
-    exact div_mul_cancel₀ _ hx
+  have hmul (x) : c x * gauge t x = gauge s x :=
+    div_mul_cancel_of_imp fun hx ↦ le_antisymm (by simpa [hx] using hbound x) (gauge_nonneg _)
   have hle (x) : c x ≤ K * (R : ℝ) :=
     div_le_of_le_mul₀ (gauge_nonneg _) (by positivity) (hbound x)
   refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
@@ -117,20 +82,6 @@ theorem lipschitzWith_gaugeRescale {K L R : ℝ≥0} (hs : LipschitzWith K (gaug
       push_cast
       linarith only [mul_le_mul_of_nonneg_left hd R.coe_nonneg]
 
-end TauCeti
-
-/-- On an open star-shaped neighbourhood, the strict unit sublevel of the gauge
-recovers the set itself. -/
-theorem StarConvex.gauge_lt_one_iff_mem {E : Type*} [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [ContinuousSMul ℝ E] {s : Set E}
-    (h : StarConvex ℝ 0 s) (hs : IsOpen s) (hne : s.Nonempty) {x : E} :
-    gauge s x < 1 ↔ x ∈ s := by
-  have ha := absorbent_nhds_zero (𝕜 := ℝ) (hs.mem_nhds (h.mem hne))
-  exact ⟨fun hx ↦ by_contra fun hn ↦ hx.not_ge (one_le_gauge_of_notMem h (ha x) hn),
-    gauge_lt_one_of_mem_of_isOpen hs⟩
-
-namespace TauCeti
-
 /-- Collect the translated hypotheses needed for the two directions of the radial map. -/
 private theorem translated_gauge_bounds {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {s : Set E} {p : E} {r R : ℝ≥0}
@@ -151,10 +102,10 @@ private theorem translated_gauge_bounds {E : Type*} [SeminormedAddCommGroup E] [
     simpa only [Metric.vadd_closedBall, vadd_eq_add, neg_add_cancel] using
       (vadd_set_mono hb : -p +ᵥ s ⊆ -p +ᵥ closedBall p R)
   exact ⟨ha, NormedSpace.isVonNBounded_of_isBounded ℝ (isBounded_closedBall.subset hB),
-    lipschitzWith_gauge_of_forall_starConvex hr ht, norm_le_mul_gauge ha hB,
+    lipschitzWith_gauge_of_forall_starConvex hr ht, ha.norm_le_mul_gauge hB,
     fun _ ↦ ht₀.gauge_lt_one_iff_mem (hs.vadd (-p)) hn⟩
 
-/-- Two nonempty open sets star-shaped about balls are related by an ambient
+/-- Two nonempty bounded open sets star-shaped about balls are related by an ambient
 bi-Lipschitz homeomorphism sending the specified centres to one another.
 The constants depend only on the radii of the balls of star centres and the outer radii. -/
 theorem _root_.IsOpen.exists_homeomorph_image_eq_of_forall_starConvex
@@ -167,8 +118,8 @@ theorem _root_.IsOpen.exists_homeomorph_image_eq_of_forall_starConvex
       LipschitzWith (u⁻¹ * R * (2 + R * r⁻¹)) e.symm := by
   obtain ⟨sa, sb, sl, sn, sm⟩ := translated_gauge_bounds hs hsne hr hstar hsb
   obtain ⟨ta, tb, tl, tn, tm⟩ := translated_gauge_bounds ht htne hu htstar htb
-  have hf := lipschitzWith_gaugeRescale (R := U) sl tl tn
-  have hg := lipschitzWith_gaugeRescale (R := R) tl sl sn
+  have hf := sl.gaugeRescale (R := U) tl tn
+  have hg := tl.gaugeRescale (R := R) sl sn
   let f : E ≃ₜ E := ⟨gaugeRescaleEquiv _ _ sa sb ta tb, hf.continuous, hg.continuous⟩
   have hf_apply (x) : f x = gaugeRescale (-p +ᵥ s) (-q +ᵥ t) x := rfl
   have him : f '' (-p +ᵥ s) = -q +ᵥ t := by
