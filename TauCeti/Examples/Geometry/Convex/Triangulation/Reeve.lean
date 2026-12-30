@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
-import Mathlib.Analysis.Convex.Jensen
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Geometry.Convex.NormalizedVolume
 import TauCeti.Geometry.Convex.Triangulation.NormalizedVolume
@@ -82,10 +82,8 @@ theorem convexHull_vertices_inter (q : ℕ) :
   obtain ⟨n, rfl⟩ := hxL
   -- A linear inequality that holds at the vertices holds on their convex hull.
   have key (f : (Fin 3 → ℝ) →ₗ[ℝ] ℝ) (c : ℝ) (hf : ∀ y ∈ vertices q, f y ≤ c) :
-      f ((Int.castAddHom ℝ).compLeft (Fin 3) n) ≤ c := by
-    obtain ⟨y, hy, hxy⟩ := (f.convexOn convex_univ).exists_ge_of_mem_convexHull
-      (Set.subset_univ _) hx
-    exact hxy.trans (hf y hy)
+      f ((Int.castAddHom ℝ).compLeft (Fin 3) n) ≤ c :=
+    f.isLinear.le_of_mem_convexHull hf hx
   have h₁ := key (-.proj 1) 0 (by rw [forall_mem_vertices]; norm_num)
   have h₂ := key (-.proj 2) 0 (by rw [forall_mem_vertices]; norm_num)
   have h₃ := key (.proj 1) 1 (by rw [forall_mem_vertices]; norm_num)
