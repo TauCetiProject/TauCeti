@@ -89,6 +89,9 @@ the walls of the apartment locally finite.
   equipollent valuations differ by the shift by a unique vector of the span of the coroots.
 * `TauCeti.BruhatTits.Valuation.isCompatible_iff_filtration`: `φ` is compatible with `ν` if and
   only if each `z ∈ T` conjugates `U (a, k)` onto `U (a, k - a (ν z))`.
+* `TauCeti.BruhatTits.Valuation.isCompatible_shift_iff` and
+  `TauCeti.BruhatTits.Valuation.Equipollent.isCompatible_iff`: compatibility is invariant under
+  equipollence.
 
 ## Implementation notes
 
@@ -778,6 +781,13 @@ theorem isCompatible_shift_iff {ν : D.T → N} (v : N) :
   · convert h (k + P.root' i v) using 2 <;> ring_nf
   · rw [h]
     ring_nf
+
+variable {φ} in
+/-- Compatibility is invariant under equipollence. -/
+theorem Equipollent.isCompatible_iff {ν : D.T → N} {ψ : Valuation D} (h : φ.Equipollent ψ) :
+    φ.IsCompatible ν ↔ ψ.IsCompatible ν := by
+  obtain ⟨v, rfl⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 h)
+  simp
 
 /-- The sign of a compatible map is forced: if `φ` is compatible with both `ν` and `-ν`, then
 every root vanishes on every `ν z`. -/
