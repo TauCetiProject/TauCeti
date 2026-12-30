@@ -7,7 +7,6 @@ module
 
 public import TauCeti.InformationTheory.DifferentialEntropy.DeBruijn
 import TauCeti.Analysis.Calculus.Deriv.Matrix
-import TauCeti.InformationTheory.DifferentialEntropy.Gaussian
 import TauCeti.InformationTheory.DifferentialEntropy.HeatFlow
 import TauCeti.InformationTheory.FisherInformation.SmoothedDensity
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -47,16 +46,6 @@ namespace TauCeti.HeatFlowExamples
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Gaussian laws along the heat flow -/
-
-/-- The differential entropy of a Gaussian law along the heat flow:
-`h(N(m, S) ∗ N(0, t • 1)) = (1/2) log ((2πe)^d det (S + t • 1))` for positive semidefinite `S` and
-`t > 0`. -/
-theorem differentialEntropy_multivariateGaussian_conv (m : EuclideanSpace ℝ ι)
-    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {t : ℝ} (ht : 0 < t) :
-    differentialEntropy (multivariateGaussian m S ∗ multivariateGaussian 0 (t • 1)) =
-      ((Real.log ((2 * π * exp 1) ^ Fintype.card ι * (S + t • 1).det) / 2 : ℝ) : EReal) := by
-  rw [multivariateGaussian_conv_multivariateGaussian _ _ hS (Matrix.PosSemidef.one.smul ht.le),
-    add_zero, differentialEntropy_multivariateGaussian (hS.posDef_add_smul_one ht)]
 
 /-- **De Bruijn's identity for a Gaussian law, from the closed form.** Differentiating
 `t ↦ (1/2) log ((2πe)^d det (S + t • 1))` with Jacobi's formula gives `(1/2) trace (S + t • 1)⁻¹`,
@@ -103,7 +92,7 @@ example (x₀ : EuclideanSpace ℝ ι) {t : ℝ} (ht : 0 ≤ t) (y : EuclideanSp
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The symmetric two-point law `(δ_{x₀} + δ_{-x₀}) / 2` is a probability measure. -/
-theorem isProbabilityMeasure_twoPoint (x₀ : EuclideanSpace ℝ ι) :
+theorem isProbabilityMeasure_smul_dirac_add_dirac_neg (x₀ : EuclideanSpace ℝ ι) :
     IsProbabilityMeasure ((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) := by
   constructor
   simp only [smul_apply, add_apply, measure_univ, smul_eq_mul]
@@ -111,7 +100,7 @@ theorem isProbabilityMeasure_twoPoint (x₀ : EuclideanSpace ℝ ι) :
 
 omit [DecidableEq ι] in
 /-- The symmetric two-point law `(δ_{x₀} + δ_{-x₀}) / 2` has a finite second moment. -/
-theorem memLp_id_twoPoint (x₀ : EuclideanSpace ℝ ι) :
+theorem memLp_id_smul_dirac_add_dirac_neg (x₀ : EuclideanSpace ℝ ι) :
     MemLp id 2 ((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) :=
   ((memLp_dirac (by simp)).add_measure (memLp_dirac (by simp))).smul_measure (by simp)
 
@@ -122,8 +111,9 @@ example [Nonempty ι] (x₀ : EuclideanSpace ℝ ι) :
         (((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) ∗
           multivariateGaussian 0 (t • 1)))
       (𝓝[>] 0) (𝓝 ⊥) := by
-  have := isProbabilityMeasure_twoPoint x₀
-  convert tendsto_differentialEntropy_conv_nhdsGT_zero (memLp_id_twoPoint x₀) using 2
+  have := isProbabilityMeasure_smul_dirac_add_dirac_neg x₀
+  convert tendsto_differentialEntropy_conv_nhdsGT_zero
+    (memLp_id_smul_dirac_add_dirac_neg x₀) using 2
   refine (differentialEntropy_eq_bot_of_countable (Set.countable_singleton x₀) ?_).symm
   simp
 
@@ -133,8 +123,8 @@ example (x₀ : EuclideanSpace ℝ ι) {t : ℝ} (ht : 0 < t) :
     differentialEntropy
         (((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) ∗
           multivariateGaussian 0 (t • 1)) ≠ ⊥ := by
-  have := isProbabilityMeasure_twoPoint x₀
-  rw [differentialEntropy_conv_multivariateGaussian (memLp_id_twoPoint x₀) ht]
+  have := isProbabilityMeasure_smul_dirac_add_dirac_neg x₀
+  rw [differentialEntropy_conv_multivariateGaussian (memLp_id_smul_dirac_add_dirac_neg x₀) ht]
   exact EReal.coe_ne_bot _
 
 /-- In positive dimension, along the heat flow of the symmetric two-point law the differential
@@ -144,8 +134,8 @@ example [Nonempty ι] (x₀ : EuclideanSpace ℝ ι) :
         (((2⁻¹ : ℝ≥0∞) • (Measure.dirac x₀ + Measure.dirac (-x₀))) ∗
           multivariateGaussian 0 (t • 1)))
       (Set.Ioi 0) := by
-  have := isProbabilityMeasure_twoPoint x₀
-  exact strictMonoOn_differentialEntropy_conv (memLp_id_twoPoint x₀)
+  have := isProbabilityMeasure_smul_dirac_add_dirac_neg x₀
+  exact strictMonoOn_differentialEntropy_conv (memLp_id_smul_dirac_add_dirac_neg x₀)
 
 /-! ### Stam's inequality for Gaussian laws -/
 
