@@ -24,10 +24,14 @@ where the delayed time `τ t i j ≤ t` is the time at which the coordinate `j` 
 coordinate `i` was computed. The standing hypotheses of Tsitsiklis, without the upper bound `1` on
 the steps, are collected in two predicates.
 `TauCeti.IsAsyncSARecursion` contains the update rule, adapted iterates, adapted steps `α t i ≥ 0`
-whose squares are almost surely summable, delayed times `τ t i j ≤ t`, and a martingale-difference
-noise whose conditional variance grows at most quadratically with the past iterates. Steps above `1`
-are allowed at early times: since the squared steps are almost surely summable, almost surely the
-steps of all coordinates are at most `1` from some time on.
+whose squares are almost surely summable, delayed times `τ t i j ≤ t`, and a noise `w t` that is
+measurable at time `t + 1` and has every coordinate in `L²`. The conditional expectation of `w t i`
+at time `t`, as defined in Mathlib, is almost everywhere `0`, and that of its square grows at most
+quadratically with the past iterates. On a finite measure space this makes the noise a martingale
+difference. On an infinite one `w t i` need not be integrable, and Mathlib's conditional expectation
+is then `0` by convention. Steps above `1` are allowed at early times: since the squared steps are
+almost surely summable, almost surely the steps of all coordinates are at most `1` from some time
+on.
 `TauCeti.IsAsyncSA` extends it by the two hypotheses that make the iteration forget its past: almost
 surely the steps of every coordinate have a divergent sum and the delayed times tend to infinity.
 Neither predicate restricts the growth of `F`. On a finite measure space, the iterates are almost
@@ -104,9 +108,11 @@ variable {Ω : Type*} {m₀ : MeasurableSpace Ω}
 space, for the iterates `x`, the steps `α`, the noise `w`, the delayed times `τ` and the constants
 `A`, `B` of the variance bound: the iterates and the steps are adapted, the steps are nonnegative
 and almost surely have summable squares in every coordinate, the delayed times satisfy
-`τ t i j ≤ t`, the noise `w t` is an `ℱ (t + 1)`-measurable square-integrable martingale difference
-whose conditional second moments are at most `A + B * max_{s ≤ t} ‖x s‖ ^ 2`, and the iterates
+`τ t i j ≤ t`, the noise `w t` is `ℱ (t + 1)`-measurable with every coordinate in `L²`, the
+conditional expectation of `w t i` given `ℱ t`, as defined in Mathlib, is almost everywhere `0` and
+that of `w t i ^ 2` is almost everywhere at most `A + B * max_{s ≤ t} ‖x s‖ ^ 2`, and the iterates
 follow the update `x (t + 1) i = x t i + α t i * (F (fun j ↦ x (τ t i j) j) i - x t i + w t i)`.
+On a finite measure space the noise is then a martingale difference.
 
 Steps above `1` are allowed at early times; the summable squares almost surely exclude them from
 some time on. The step sums need not diverge and the delayed times need not tend to infinity: these
@@ -128,9 +134,12 @@ structure IsAsyncSARecursion (P : Measure Ω) (ℱ : Filtration ℕ m₀) (F : (
   measurable_noise : ∀ t, Measurable[ℱ (t + 1)] (w t)
   /-- Every coordinate of the noise is square-integrable. -/
   memLp_noise : ∀ t i, MemLp (fun ω ↦ w t ω i) 2 P
-  /-- The noise has conditional mean `0`. -/
+  /-- The conditional expectation of every coordinate of the noise, as defined in Mathlib, is almost
+  everywhere `0`. For a coordinate that is not integrable, which is only possible on an infinite
+  measure space, this holds by convention. -/
   condExp_noise : ∀ t i, P[fun ω ↦ w t ω i | ℱ t] =ᵐ[P] 0
-  /-- The conditional second moment of the noise grows at most quadratically with the past
+  /-- The conditional expectation of the square of every coordinate of the noise is almost
+  everywhere bounded by a constant plus a multiple of the squared maximal norm of the past
   iterates. -/
   condExp_noise_sq : ∀ t i, P[fun ω ↦ w t ω i ^ 2 | ℱ t] ≤ᵐ[P]
     fun ω ↦ A + B * (range (t + 1)).sup' nonempty_range_add_one (fun s ↦ ‖x s ω‖) ^ 2
@@ -408,10 +417,8 @@ private lemma IsAsyncSARecursion.exists_ae_tendsto_sum_div_runningMax [IsFiniteM
   have hv (t : ℕ) : Measurable[ℱ (t + 1)] (c t • fun ω ↦ w t ω i) :=
     ((hc t).mono (ℱ.mono t.le_succ)).measurable.smul (hwi t)
   have hv₂ (t : ℕ) : MemLp (c t • fun ω ↦ w t ω i) 2 P :=
-    (h.memLp_noise t i).of_le ((hv t).mono (ℱ.le _) le_rfl).aestronglyMeasurable
-      (ae_of_all _ fun ω ↦ by
-        rw [Pi.smul_apply', norm_smul, Real.norm_of_nonneg (hc0 t ω).le]
-        exact mul_le_of_le_one_left (norm_nonneg _) (hc1 t ω))
+    (memLp_top_of_bound ((hc t).mono (ℱ.le t)).aestronglyMeasurable 1 (ae_of_all _ fun ω ↦ by
+      rw [Real.norm_of_nonneg (hc0 t ω).le]; exact hc1 t ω)).smul (h.memLp_noise t i)
   have hsq (t : ℕ) : P[(c t • fun ω ↦ w t ω i) ^ 2 | ℱ t] ≤ᵐ[P]
       fun _ ↦ |A| + |B| * ‖ξ‖ ^ 2 := by
     have heq : (c t • fun ω ↦ w t ω i) ^ 2 = c t ^ 2 * fun ω ↦ w t ω i ^ 2 :=

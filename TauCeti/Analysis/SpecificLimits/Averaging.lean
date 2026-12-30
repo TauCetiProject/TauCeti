@@ -37,10 +37,11 @@ A noise that grows with the iterates is of the form `G t • w t` with a nondecr
 instance the running maximum of the norms of `z`. If the steps lie in `[0, 1]` and the partial sums
 of `∑ α t • w t` stay within `δ` of a point, then the noise contributes at most `2 * (G t * δ)` to
 the bound of `z (t + 1)`. For a fixed `δ` this alone does not bound `z`, since `G` may grow with
-`z`. In asynchronous stochastic approximation the normalized series `∑ α t • w t` converges, so that
-`δ` is as small as desired from a late time on, and the inputs are at most a factor `β < 1` times
-the running maximum plus a constant. For small `δ` this factor absorbs the error `2 * (G t * δ)`,
-and the iterates are bounded.
+`z`. In asynchronous stochastic approximation of a map `F` on a finite measure space, the normalized
+series `∑ α t • w t` converges almost surely, so that `δ` is as small as desired from a late time
+on. If moreover `F` has at most linear growth with a factor `β < 1`, then the inputs are at most `β`
+times the running maximum plus a constant. For small `δ` this factor absorbs the error
+`2 * (G t * δ)`, and the iterates are almost surely bounded.
 
 The steps `(1 + b) / (n + 1 + θ)` arise from recursions with a forcing and a noise,
 
@@ -182,9 +183,9 @@ theorem norm_succ_le_add_of_norm_sum_range_smul_sub_le {α G : ℕ → ℝ} {z g
     ‖z (t + 1)‖ ≤ c + 2 * (G t * δ) := by
   set R : ℕ → E := fun s ↦ ∑ r ∈ range s, α r • v r - L with hR_def
   have hGs (s : ℕ) (hs : s ≤ t) : 0 ≤ G s := hG0.trans (hG (Nat.zero_le t) hs (Nat.zero_le s))
-  have hGR (s r : ℕ) (hs : s ≤ t) (hr : r ≤ t + 1) : ‖G s • R r‖ ≤ G s * δ := by
-    rw [norm_smul, Real.norm_of_nonneg (hGs s hs)]
-    exact mul_le_mul_of_nonneg_left (hsum r hr) (hGs s hs)
+  have hGR {a : ℝ} (ha : 0 ≤ a) (r : ℕ) (hr : r ≤ t + 1) : ‖a • R r‖ ≤ a * δ := by
+    rw [norm_smul_of_nonneg ha]
+    exact mul_le_mul_of_nonneg_left (hsum r hr) ha
   -- `z (s + 1) - G s • R (s + 1)` is an average of `z s - G s • R s` and `g s - G s • R s`.
   have hstep (s : ℕ) (hs : s ≤ t) (hzs : ‖z s - G s • R s‖ ≤ c + G s * δ) :
       ‖z (s + 1) - G s • R (s + 1)‖ ≤ c + G s * δ := by
@@ -193,27 +194,24 @@ theorem norm_succ_le_add_of_norm_sum_range_smul_sub_le {α G : ℕ → ℝ} {z g
       simp only [hR_def, sum_range_succ, hz s hs]
       module
     have hgs : ‖g s - G s • R s‖ ≤ c + G s * δ :=
-      norm_sub_le_of_le (hg s hs) (hGR s s hs (by omega))
+      norm_sub_le_of_le (hg s hs) (hGR (hGs s hs) s (by omega))
     rw [heq]
     simpa only [AffineMap.lineMap_apply_module] using
       norm_lineMap_le_of_norm_le hzs hgs (t := α s) ⟨h0 s hs, h1 s hs⟩
   -- Raising the scale from `G s` to `G (s + 1)` costs at most `(G (s + 1) - G s) * δ`.
   have key (s : ℕ) (hs : s ≤ t) : ‖z s - G s • R s‖ ≤ c + G s * δ := by
     induction s with
-    | zero => exact norm_sub_le_of_le hz0 (hGR 0 0 hs (by omega))
+    | zero => exact norm_sub_le_of_le hz0 (hGR hG0 0 (by omega))
     | succ s ih =>
       have hGm : 0 ≤ G (s + 1) - G s :=
         sub_nonneg.2 (hG (Nat.le_of_succ_le hs) hs s.le_succ)
-      have hR : ‖(G (s + 1) - G s) • R (s + 1)‖ ≤ (G (s + 1) - G s) * δ := by
-        rw [norm_smul, Real.norm_of_nonneg hGm]
-        exact mul_le_mul_of_nonneg_left (hsum _ (by omega)) hGm
       have heq : z (s + 1) - G (s + 1) • R (s + 1) =
           (z (s + 1) - G s • R (s + 1)) - (G (s + 1) - G s) • R (s + 1) := by module
       rw [heq]
       exact (norm_sub_le_of_le (hstep s (Nat.le_of_succ_le hs) (ih (Nat.le_of_succ_le hs)))
-        hR).trans_eq (by ring)
+        (hGR hGm (s + 1) (by omega))).trans_eq (by ring)
   linarith [norm_sub_norm_le (z (t + 1)) (G t • R (t + 1)), hstep t le_rfl (key t le_rfl),
-    hGR t (t + 1) le_rfl le_rfl]
+    hGR (hGs t le_rfl) (t + 1) le_rfl]
 
 /-- **Averaging with vanishing inputs.** If eventually `0 ≤ α t ≤ 1`, `∑ α t = ∞` and the inputs
 `r t` tend to `0`, then the iteration `z (t + 1) = (1 - α t) • z t + α t • r t` tends to `0`, from
