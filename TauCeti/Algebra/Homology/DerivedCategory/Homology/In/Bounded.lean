@@ -37,6 +37,8 @@ role: in a given degree only finitely many summands contribute.
   envelope of generators in a weak Serre class has bounded cohomology in that class.
 * `DerivedCategory.bounded_inf_homologyIn_singleFunctor_obj_iff`: an object placed in one degree
   lies in `Dᵇ_P(C)` exactly when it satisfies `P`.
+* `DerivedCategory.bounded_inf_homologyIn_Q_obj_iff`: a complex defines an object of `Dᵇ_P(C)`
+  exactly when its homology satisfies `P` and vanishes outside a finite set of degrees.
 * `DerivedCategory.prop_obj_of_bounded_inf_homologyIn`,
   `DerivedCategory.prop_obj_obj_of_bounded_inf_homologyIn`: triangulated functors and bifunctors on
   `Dᵇ_P(C)` are controlled by their values on the objects of `P`.
@@ -69,6 +71,17 @@ theorem bounded_inf_homologyIn_singleFunctor_obj_iff (A : C) (n : ℤ) :
     (t.bounded ⊓ homologyIn P) ((singleFunctor C n).obj A) ↔ P A :=
   ⟨fun h ↦ (homologyIn_singleFunctor_obj_iff A n).1 h.2, fun h ↦
     ⟨⟨⟨n, inferInstance⟩, ⟨n, inferInstance⟩⟩, (homologyIn_singleFunctor_obj_iff A n).2 h⟩⟩
+
+omit [P.ContainsZero] in
+/-- The object of the derived category given by a complex `K` is bounded with homology in `P` if and
+only if the homology of `K` vanishes outside a finite set of degrees and satisfies `P`. -/
+theorem bounded_inf_homologyIn_Q_obj_iff {K : CochainComplex C ℤ} :
+    (t.bounded ⊓ homologyIn P) (Q.obj K) ↔
+      (∃ s : Finset ℤ, ∀ n ∉ s, IsZero (K.homology n)) ∧ ∀ n, P (K.homology n) :=
+  (bounded_iff_exists_finset_isZero_homology.and (homologyIn_iff _)).trans
+    (and_congr
+      (exists_congr fun _ ↦ forall₂_congr fun n _ ↦ ((homologyFunctorFactors C n).app K).isZero_iff)
+      (forall_congr' fun n ↦ P.prop_iff_of_iso ((homologyFunctorFactors C n).app K)))
 
 /-- If a weak Serre class contains the generators, then their thick envelope in any single
 degree consists of bounded objects with cohomology in that class. -/

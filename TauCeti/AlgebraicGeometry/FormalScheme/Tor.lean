@@ -53,8 +53,9 @@ modules is in `TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Tor`.
 * `TauCeti.FormalScheme.IdealSheafData.cohSupported_sup_derivedTor`: the Tor sheaves of coherent
   modules formally supported on `Y` and `Z` are coherent and formally supported on `Y ∩ Z`.
 * `TauCeti.FormalScheme.IdealSheafData.bounded_inf_homologyIn_derivedTensor`: on a regular formal
-  scheme of finite dimension, `⊗ᴸ` preserves bounded objects with coherent homology, and the
-  supports of the homology intersect.
+  scheme of finite dimension with coherent structure sheaf, `⊗ᴸ` preserves bounded objects with
+  coherent homology, and if the homology of the factors is formally supported on `Y` and `Z`, that
+  of the product is formally supported on `Y ∩ Z`.
 
 ## References
 
@@ -302,9 +303,9 @@ section Regular
 
 variable [X.sheaf.IsCoherentRing] [X.IsRegular] {ℒ : X.IdealSheafData}
 
-/-- The derived tensor product of coherent modules `F` and `G` formally supported on `Y = V(𝒥)` and
-`Z = V(𝒦)` is bounded, and its homology is coherent and formally supported on every `W = V(ℒ)` which
-contains `Y ∩ Z`. -/
+/-- On a regular formal scheme of finite dimension with coherent structure sheaf, the derived tensor
+product of coherent modules `F` and `G` formally supported on `Y = V(𝒥)` and `Z = V(𝒦)` is bounded,
+and its homology is coherent and formally supported on every `W = V(ℒ)` which contains `Y ∩ Z`. -/
 theorem bounded_inf_homologyIn_derivedTensor_single_single (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
     (F G : X.Modules) (hF : 𝒥.cohSupported F) (hG : 𝒦.cohSupported G) :
     (TStructure.t.bounded ⊓ homologyIn ℒ.cohSupported) (((derivedTensor X.Modules).obj
@@ -322,9 +323,10 @@ theorem bounded_inf_homologyIn_derivedTensor_single_single (hX : X.dim < ⊤) (h
     rw [← derivedTor_obj_obj]
     exact cohSupported_anti h _ (cohSupported_sup_derivedTor hF hG m)
 
-/-- The derived tensor product of bounded objects with coherent homology formally supported on
-`Y = V(𝒥)` and `Z = V(𝒦)` is bounded, and its homology is coherent and formally supported on every
-`W = V(ℒ)` which contains `Y ∩ Z`. -/
+/-- On a regular formal scheme of finite dimension with coherent structure sheaf, the derived tensor
+product of bounded objects with coherent homology formally supported on `Y = V(𝒥)` and `Z = V(𝒦)` is
+bounded, and its homology is coherent and formally supported on every `W = V(ℒ)` which contains
+`Y ∩ Z`. -/
 theorem bounded_inf_homologyIn_derivedTensor (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
     {K L : DerivedCategory X.Modules}
     (hK : (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) K)

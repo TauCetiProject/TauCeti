@@ -199,7 +199,11 @@ theorem torPairing_assoc [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcateg
   exact DerivedCategory.homologyClass_congr
     ((((derivedTensorAssociator X.Modules).app _).app _).app _) _ _
 
-/-! ### Enlargement of supports -/
+/-! ### Enlargement of supports
+
+These lemmas are not tagged `simp`: the inclusion `h'` of supports does not occur as data in their
+left-hand sides, so `simp` cannot find it.
+-/
 
 /-- The Tor pairing with values in a larger support is the image of the Tor pairing. -/
 theorem map_ιOfLE_torPairing [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcategory]

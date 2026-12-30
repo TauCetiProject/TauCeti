@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
 public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Homology
 
 import TauCeti.Algebra.Homology.CochainComplex.Double
-import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.ObjectProperty.Homology
 
 /-!
@@ -216,12 +215,8 @@ open _root_.DerivedCategory in
 /-- The object of the derived category given by a strict complex with support in `Y = V(𝒥)` is
 bounded, with homology in `Coh_Y(X)`. -/
 theorem bounded_inf_homologyIn_Q_obj {E : CochainComplex X.Modules ℤ} (hE : 𝒥.strictComplexes E) :
-    (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) (Q.obj E) := by
-  obtain ⟨s, hs⟩ := exists_finset_isZero_homology hE
-  exact ⟨bounded_iff_exists_finset_isZero_homology.2 ⟨s, fun n hn ↦
-    (hs n hn).of_iso ((homologyFunctorFactors X.Modules n).app E)⟩, (homologyIn_iff _).2 fun n ↦
-      𝒥.cohSupported.prop_of_iso ((homologyFunctorFactors X.Modules n).app E).symm
-        (cohSupported_homology hE n)⟩
+    (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) (Q.obj E) :=
+  bounded_inf_homologyIn_Q_obj_iff.2 ⟨exists_finset_isZero_homology hE, cohSupported_homology hE⟩
 
 /-- The homology class of a strict complex is that of the object it defines in the derived
 category. -/
@@ -232,11 +227,7 @@ theorem homologyClass_of_eq_homologyClass_Q_obj
     homologyClass 𝒥 (.of E) =
       (_root_.DerivedCategory.homologyClass (bounded_inf_homologyIn_Q_obj E.property) :
         AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory) := by
-  obtain ⟨s, hs⟩ := exists_finset_isZero_homology E.property
-  rw [homologyClass_of E hs, _root_.DerivedCategory.homologyClass_eq_sum _ fun n hn ↦
-    (hs n hn).of_iso ((_root_.DerivedCategory.homologyFunctorFactors X.Modules n).app E.obj)]
-  exact Finset.sum_congr rfl fun n _ ↦ congrArg _ (AbelianK0.of_congr (ObjectProperty.isoMk _
-    ((_root_.DerivedCategory.homologyFunctorFactors X.Modules n).app E.obj).symm))
+  rw [homologyClass_def, QuasiIsoK0.homologyClass_of_eq_homologyClass_Q_obj]
 
 end DerivedCategory
 
