@@ -38,8 +38,9 @@ AINTLIB's reversed scalar action.
   on a basis element is the degree of the double coset times the product of coefficients.
 * `LeftCosetModule.degree_smul`: acting by `t` multiplies the coefficient sum by `deg t`.
 * `LeftCosetModule.deg_single`, `RingHom` laws of `deg`: Proposition 3.3.
-* `HeckeCosetModule.single_mul_single_of_mulMap_eq_of_degree`: if the product is supported
-  on one double coset of product degree, its coefficient is one.
+* `HeckeCosetModule.single_mul_single_of_mulMap_eq_of_degree`: if one product lands
+  in a double coset of product degree, the two unit basis elements multiply to its unit basis
+  element.
 -/
 
 public section
@@ -141,50 +142,71 @@ open scoped HeckeCosetModule
 
 variable [IsHeckeTriple Δ H H]
 
-/-- **A product supported on one double coset of product degree.** If all pairs of
-representatives in the product of `D₁` and `D₂` land in `D₃`, and the degree of `D₃` is the
-product of their degrees, the corresponding unit basis elements multiply with coefficient one.
-The coefficient semiring need not admit cancellation by the degree. -/
+open Classical in
+/-- The sum of multiplicity-weighted degrees over the image of the product map equals the
+product of the two input degrees. -/
+private lemma multiplicity_degree_sum (D₁ D₂ : HeckeCoset Δ H H) :
+    ∑ D ∈ Finset.univ.image (HeckeCoset.mulMap H H H D₁.rep D₂.rep),
+      D.degree * multiplicity H H H (D₁.rep : G) (D₂.rep : G) (D.rep : G) =
+        D₁.degree * D₂.degree := by
+  classical
+  -- Adapt the degree calculation in `HeckeRing.GL2.multiplicity_degree_sum_eq`
+  -- (GL2/MultiplicationTable.lean) to the whole image and then a single output.
+  have hmul : single ℕ D₁ 1 * single ℕ D₂ 1 = structureConstants ℕ H H H D₁.rep D₂.rep := by
+    rw [single_mul_single]
+    exact (one_smul ℕ _).trans (one_smul ℕ _)
+  have hd := map_mul (LeftCosetModule.deg Δ H ℕ) (single ℕ D₁ 1) (single ℕ D₂ 1)
+  rw [hmul, LeftCosetModule.deg_single, LeftCosetModule.deg_single] at hd
+  rw [← sum_single ℕ (structureConstants ℕ H H H D₁.rep D₂.rep), sum_def, map_sum] at hd
+  simp only [LeftCosetModule.deg_single, nsmul_eq_mul, _root_.mul_one,
+    structureConstants_apply, Nat.cast_id] at hd
+  rw [← hd]
+  refine (Finset.sum_subset (support_structureConstants_subset ℕ D₁.rep D₂.rep) ?_).symm
+  intro D _ hD
+  have hz := notMem_support_iff.mp hD
+  rw [structureConstants_apply, Nat.cast_id] at hz
+  rw [hz, Nat.mul_zero]
+
+/-- **A product at full degree.** If one pair in the coset decomposition of `D₁ · D₂` lands
+in `D₃` and the degree of `D₃` is the product of their degrees, the corresponding unit basis
+elements multiply to the unit basis element at `D₃` over any coefficient semiring. -/
 theorem single_mul_single_of_mulMap_eq_of_degree (R : Type*) [Semiring R]
     (D₁ D₂ D₃ : HeckeCoset Δ H H)
-    (hmulMap : ∀ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃)
+    (hmulMap : ∃ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃)
     (hdegree : D₃.degree = D₁.degree * D₂.degree) :
     single R D₁ 1 * single R D₂ 1 = single R D₃ 1 := by
   classical
-  let m := multiplicity H H H (D₁.rep : G) (D₂.rep : G) (D₃.rep : G)
-  have hsc : structureConstants ℤ H H H D₁.rep D₂.rep = single ℤ D₃ (m : ℤ) := by
-    ext D
-    rw [structureConstants_apply, single_apply]
-    by_cases h : D₃ = D
-    · rw [ite_eq_left h, ← h]
-    rw [ite_eq_right h]
-    have hz : multiplicity H H H (D₁.rep : G) (D₂.rep : G) (D.rep : G) = 0 := by
-      by_contra hn
-      have hmem := (HeckeCoset.mem_image_mulMap_iff D₁.rep D₂.rep D).mpr hn
-      obtain ⟨p, _, hp⟩ := Finset.mem_image.mp hmem
-      exact h ((hmulMap p).symm.trans hp)
-    rw [hz, Nat.cast_zero]
-  have hprod : single ℤ D₁ 1 * single ℤ D₂ 1 = single ℤ D₃ (m : ℤ) := by
-    rw [single_mul_single, hsc]
-    exact (one_smul ℤ _).trans (one_smul ℤ _)
-  have hd := congrArg (LeftCosetModule.deg Δ H ℤ) hprod
-  rw [map_mul, LeftCosetModule.deg_single, LeftCosetModule.deg_single,
-    LeftCosetModule.deg_single] at hd
-  simp only [nsmul_eq_mul] at hd
-  rw [_root_.mul_one, _root_.mul_one] at hd
-  have he : (D₃.degree : ℤ) = D₁.degree * (D₂.degree : ℤ) := by
-    exact_mod_cast hdegree
-  have hpos : (D₃.degree : ℤ) ≠ 0 := by exact_mod_cast D₃.degree_pos.ne'
-  have hm : (m : ℤ) = 1 := by
-    apply mul_left_cancel₀ hpos
-    rw [← hd, ← he, _root_.mul_one]
-  have hm₁ : m = 1 := by exact_mod_cast hm
-  rw [mul_def]
-  exact mul_single_single_of_mulMap_eq R D₁ D₂ D₃ hmulMap hm₁.le
+  let S : Finset (HeckeCoset Δ H H) := Finset.univ.image (HeckeCoset.mulMap H H H D₁.rep D₂.rep)
+  let m (D : HeckeCoset Δ H H) := multiplicity H H H (D₁.rep : G) (D₂.rep : G) (D.rep : G)
+  have hmem : D₃ ∈ S := by
+    obtain ⟨p, hp⟩ := hmulMap
+    exact Finset.mem_image.mpr ⟨p, Finset.mem_univ _, hp⟩
+  have hpos : ∀ D ∈ S, 0 < m D := fun D hD ↦
+    Nat.pos_of_ne_zero ((HeckeCoset.mem_image_mulMap_iff D₁.rep D₂.rep D).mp hD)
+  have hd : ∑ D ∈ S, D.degree * m D = D₃.degree := by
+    rw [hdegree]
+    exact multiplicity_degree_sum D₁ D₂
+  rw [← Finset.sum_erase_add S _ hmem] at hd
+  have hle := Nat.le_mul_of_pos_right D₃.degree (hpos D₃ hmem)
+  have hz : ∑ D ∈ S.erase D₃, D.degree * m D = 0 := by omega
+  have hone : m D₃ = 1 := by
+    rw [hz, zero_add] at hd
+    exact Nat.eq_of_mul_eq_mul_left D₃.degree_pos (hd.trans (_root_.mul_one _).symm)
+  have hall : ∀ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃ := by
+    intro p
+    by_contra hp
+    have hD := Finset.mem_image_of_mem (HeckeCoset.mulMap H H H D₁.rep D₂.rep)
+      (Finset.mem_univ p)
+    have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ Nat.zero_le _).mp hz
+      _ (Finset.mem_erase.mpr ⟨hp, hD⟩)
+    exact (Nat.mul_pos (HeckeCoset.degree_pos _) (hpos _ hD)).ne' hzero
+  rw [mul_def, mul_single_single_eq_single_of_mulMap_eq R D₁ D₂ D₃ hall]
+  unfold m at hone
+  rw [hone, Nat.cast_one]
 
 -- A nonunit output degree in the coefficient semiring, with both input degrees greater than one.
 example (D₁ D₂ D₃ : HeckeCoset Δ H H)
-    (hmulMap : ∀ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃)
+    (hmulMap : ∃ p, HeckeCoset.mulMap H H H D₁.rep D₂.rep p = D₃)
     (h₁ : D₁.degree = 2) (h₂ : D₂.degree = 3) (h₃ : D₃.degree = 6) :
     single ℕ D₁ 1 * single ℕ D₂ 1 = single ℕ D₃ 1 := by
   apply single_mul_single_of_mulMap_eq_of_degree ℕ D₁ D₂ D₃ hmulMap

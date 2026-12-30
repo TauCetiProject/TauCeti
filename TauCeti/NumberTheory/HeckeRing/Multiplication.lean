@@ -35,6 +35,8 @@ Vendored from mathlib4 PR
 * `HeckeCosetModule.exists_mul_eq_of_mul_apply_ne_zero`: an element of a double coset in the
   support of a convolution product is a product of elements of double cosets in the supports of the
   factors — stated for three subgroups and `mul`.
+* `HeckeCosetModule.mul_single_single_eq_single_of_mulMap_eq`: when every pair lands in
+  `D₃`, the product of the unit basis elements is supported there with the cast multiplicity.
 * `HeckeCosetModule.mul_single_single_of_mulMap_eq`: when the coset decomposition of `D₁ · D₂`
   multiplies into a single coset `D₃` with multiplicity at most one, `[D₁] · [D₂] = [D₃]` —
   stated for three subgroups and `mul`, so it covers the bimodule case, not only the ring.
@@ -168,6 +170,26 @@ theorem exists_mul_eq_of_mul_apply_ne_zero [IsHeckeTriple Δ H₁ H₂] [IsHecke
   · rw [HeckeCoset.toSet_eq_doubleCoset_rep]
     exact (mul_mem_doubleCoset_iff_right (mul_mem hk hb)).2 (mem_doubleCoset_self H₂ H₃ _)
 
+/-- If every pair in the coset decomposition of `D₁ · D₂` lands in `D₃`, the convolution of
+the two unit basis elements is the single term at `D₃` with its multiplicity cast to `R`. -/
+lemma mul_single_single_eq_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) (D₃ : HeckeCoset Δ H₁ H₃)
+    (hmulMap : ∀ p, HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep p = D₃) :
+    mul R (single R D₁ 1) (single R D₂ 1) =
+      single R D₃ (multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D₃.rep : G) : R) := by
+  classical
+  have hsc : structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep =
+      single R D₃ (multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D₃.rep : G) : R) := by
+    rw [← structureConstants_apply R D₁.rep D₂.rep D₃]
+    refine (Finsupp.support_subset_singleton.mp
+      ((support_structureConstants_subset R D₁.rep D₂.rep).trans
+        (Finset.image_subset_iff.mpr fun p _ ↦ Finset.mem_singleton.mpr (hmulMap p)))).trans ?_
+    ext A
+    rw [Finsupp.single_apply]
+    exact (if_congr eq_comm rfl rfl).trans (single_apply R (D := D₃) (A := A)
+      (b := structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep D₃)).symm
+  rw [mul_single_single, hsc, one_smul, one_smul]
+
 /-- **The single-basis-element product criterion.** If every pair in the coset decomposition of
 `D₁ · D₂` multiplies into the single double coset `D₃`, and `D₃` occurs there with multiplicity
 at most one, then the product of the two basis elements is the third basis element.
@@ -186,17 +208,8 @@ lemma mul_single_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple
     rw [← HeckeCoset.mem_image_mulMap_iff]
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
     exact ⟨(Classical.arbitrary _, Classical.arbitrary _), hmulMap _⟩
-  have hzero : ∀ A : HeckeCoset Δ H₁ H₃, D₃ ≠ A →
-      multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (A.rep : G) = 0 := by
-    intro A hA
-    by_contra h0
-    refine hA ?_
-    have hmem := (HeckeCoset.mem_image_mulMap_iff _ _ A).mpr h0
-    simp only [Finset.mem_image, Finset.mem_univ, true_and] at hmem
-    obtain ⟨p, hp⟩ := hmem
-    rw [← hp, hmulMap p]
-  have hSC := structureConstants_eq_single R (D := D₃) (by omega) hzero
-  rw [mul_single_single, hSC, smul_single_one, smul_single_one]
+  have hone : multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D₃.rep : G) = 1 := by omega
+  rw [mul_single_single_eq_single_of_mulMap_eq R D₁ D₂ D₃ hmulMap, hone, Nat.cast_one]
 
 /-- The convolution product distributes over addition on the right. -/
 lemma mul_add [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
