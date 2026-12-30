@@ -177,8 +177,7 @@ theorem exists_comp_openSubgroupι_iff {T : Over S} (a : T ⟶ G.X) :
     (∃ b, b ≫ (G.openSubgroupι hU).hom.hom = a) ↔ Set.range a.left ⊆ U := by
   refine ⟨?_, fun ha ↦ ⟨_, G.openSubgroupLiftOfRange_openSubgroupι hU a ha⟩⟩
   rintro ⟨b, rfl⟩
-  rw [Over.comp_left, ← G.range_openSubgroupι hU]
-  exact Scheme.Hom.range_comp_subset_range _ _
+  exact G.range_comp_openOverι_subset b
 
 /-- A homomorphism of group schemes whose image lies in `U` factors through the open subgroup scheme
 `U`. Uniqueness follows by cancelling the monomorphism `openSubgroupι`. -/

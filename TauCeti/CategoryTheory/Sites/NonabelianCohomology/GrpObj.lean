@@ -116,7 +116,7 @@ public section
 open CategoryTheory Opposite MonoidalCategory CartesianMonoidalCategory
 open scoped MonObj
 
-universe t w v u
+universe t w v v' u u'
 
 namespace CategoryTheory.Grp
 
@@ -278,19 +278,22 @@ section Functor
 
 open scoped CategoryTheory.Obj
 
-variable {D : Type*} [Category.{v} D] [CartesianMonoidalCategory D] (K : GrothendieckTopology D)
+variable {D : Type u'} [Category.{v'} D] [CartesianMonoidalCategory D] (K : GrothendieckTopology D)
   [K.Subcanonical] (F : C ⥤ D) [F.Monoidal] [F.IsContinuous J K]
 
 variable (J) in
 /-- A monoidal functor `F` that is continuous for subcanonical topologies `J` and `K` sends the
 points of a group object `G` to points of `F G`. This is the resulting homomorphism of sheaves of
-groups `h_G ⟶ F_* h_{F G}`, given on sections by `x ↦ F.map x`. -/
+groups `h_G ⟶ F_* h_{F G}`, given on sections by `x ↦ F.map x`. The morphisms of the two sites may
+lie in different universes `v` and `v'`, so both sheaves of points are lifted to `max w v v'`. -/
 noncomputable def uliftYonedaGrpMap (G : Grp C) :
-    J.uliftYonedaGrp.{w}.obj G ⟶ (F.sheafPushforwardContinuous GrpCat.{max v w} J K).obj
-      (K.uliftYonedaGrp.{w}.obj (F.mapGrp.obj G)) :=
+    J.uliftYonedaGrp.{max w v'}.obj G ⟶
+      (F.sheafPushforwardContinuous GrpCat.{max w v v'} J K).obj
+        (K.uliftYonedaGrp.{max w v}.obj (F.mapGrp.obj G)) :=
   ObjectProperty.homMk
-    { app T := GrpCat.uliftFunctor.{w, v}.map
-        (GrpCat.ofHom (F.homMonoidHom (X := T.unop) (M := G.X)))
+    { app T := GrpCat.ofHom (((uliftYonedaGrpObjEquiv (J := K) (F.mapGrp.obj G)
+          (op (F.obj T.unop))).symm.toMonoidHom.comp F.homMonoidHom).comp
+        (uliftYonedaGrpObjEquiv G T).toMonoidHom)
       -- Restriction is precomposition with `f.unop` in `h_G` and with `F.map f.unop` in
       -- `F_* h_{F G}`, both by definition.
       naturality T T' f := GrpCat.hom_ext (MonoidHom.ext fun x ↦
@@ -301,18 +304,18 @@ variable (J) in
 /-- On sections, `uliftYonedaGrpMap` is the action of `F` on morphisms. -/
 @[simp]
 lemma uliftYonedaGrpObjEquiv_uliftYonedaGrpMap_hom_app (G : Grp C) (T : Cᵒᵖ)
-    (x : (J.uliftYonedaGrp.{w}.obj G).obj.obj T) :
+    (x : (J.uliftYonedaGrp.{max w v'}.obj G).obj.obj T) :
     uliftYonedaGrpObjEquiv (J := K) (F.mapGrp.obj G) (op (F.obj T.unop))
-      ((uliftYonedaGrpMap J K F G).hom.app T x) = F.map (uliftYonedaGrpObjEquiv G T x) :=
+      ((uliftYonedaGrpMap.{w} J K F G).hom.app T x) = F.map (uliftYonedaGrpObjEquiv G T x) :=
   (rfl)
 
 variable (J) in
 /-- The homomorphisms `uliftYonedaGrpMap` are natural in the group object. -/
 @[reassoc (attr := simp)]
 lemma uliftYonedaGrpMap_naturality {G H : Grp C} (φ : G ⟶ H) :
-    J.uliftYonedaGrp.{w}.map φ ≫ uliftYonedaGrpMap J K F H =
-      uliftYonedaGrpMap J K F G ≫ (F.sheafPushforwardContinuous GrpCat.{max v w} J K).map
-        (K.uliftYonedaGrp.map (F.mapGrp.map φ)) := by
+    J.uliftYonedaGrp.{max w v'}.map φ ≫ uliftYonedaGrpMap.{w} J K F H =
+      uliftYonedaGrpMap.{w} J K F G ≫ (F.sheafPushforwardContinuous GrpCat.{max w v v'} J K).map
+        (K.uliftYonedaGrp.{max w v}.map (F.mapGrp.map φ)) := by
   ext T x
   -- By definition, the left side sends `x` to `F.map (x ≫ φ)` and the right side sends it to
   -- `F.map x ≫ F.map φ`: see `uliftYonedaGrpObjEquiv_map_hom_app` and

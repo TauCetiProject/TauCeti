@@ -77,7 +77,7 @@ the big étale site of `S`. -/
 theorem isGroupExtension_identityComponentAt [Smooth G.X.hom] [IsAffine (G.X.hom.fiber s)]
     (hs : IsClosed ({s} : Set S)) :
     Sheaf.IsGroupExtension
-      ((Scheme.etaleTopology.over S).uliftYonedaGrp.{w}.map (G.identityComponentAtι hs))
+      ((Scheme.etaleTopology.over S).uliftYonedaGrp.{max w u}.map (G.identityComponentAtι hs))
       (G.toBigPushforward Scheme.etaleTopology (S.fromSpecResidueField s)
         (G.toComponentGroupAt s)) := by
   have : IsClosedImmersion (S.fromSpecResidueField s) :=

@@ -246,11 +246,8 @@ theorem comp_toComponentGroup_eq_one_iff {T : Over (Spec (.of k))} (x : T ⟶ G.
 def isColimitToComponentGroup :
     IsColimit (CokernelCofork.ofπ G.toComponentGroup
       G.identityComponentι_comp_toComponentGroup) :=
-  CokernelCofork.IsColimit.ofπ' _ _ fun f hf ↦
-    CokernelCofork.IsColimit.desc' (TauCeti.GroupScheme.isColimitKernelCofork G.toComponentGroup) f
-      (by
-        obtain ⟨j, hj⟩ := G.exists_comp_identityComponentι_eq_kernel_ι
-        rw [← hj, Category.assoc, hf, comp_zero])
+  isCokernelOfComp _ _ (TauCeti.GroupScheme.isColimitKernelCofork G.toComponentGroup) _
+    G.exists_comp_identityComponentι_eq_kernel_ι.choose_spec
 
 section Desc
 
