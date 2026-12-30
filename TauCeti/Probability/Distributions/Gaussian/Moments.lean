@@ -14,6 +14,7 @@ import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -52,6 +53,8 @@ The formulas follow the standard calculation in, for example, Johnson, Kotz, and
   `max v |x| ^ (-α)`, for `1 < α`, by a constant multiple of `v ^ (-(α - 1 / 2))`.
 * `integrable_abs_gaussianReal` and `integrable_abs_add_abs_gaussianReal` give absolute
   first-moment integrability for one or two Gaussian coordinates.
+* `eLpNorm_id_gaussianReal_eq_sqrt_mul` says that the `Lᵖ` norm of a centered real Gaussian law is
+  its standard deviation times that of the standard one, for every exponent.
 * `eLpNorm_id_gaussianReal_le` bounds the `Lᵖ` norm of a real Gaussian law, `p ≥ 1`, by its standard
   deviation and its mean.
 * `isMomentDeterminate_gaussianReal`: a real Gaussian law is determined by its moments, so the
@@ -195,6 +198,15 @@ theorem centralMoment_id_two_mul_add_one_gaussianReal (m : ℝ) (v : ℝ≥0) (n
     centralMoment id (2 * n + 1) (gaussianReal m v) = 0 :=
   (centralMoment_eq_integral_sub_pow (X := id) integral_id_gaussianReal _).trans
     (integral_sub_pow_two_mul_add_one_gaussianReal m v n)
+
+/-- The `Lᵖ` norm, for every exponent, of a centered real Gaussian of variance `v` is `√v` times
+that of a standard one. -/
+theorem eLpNorm_id_gaussianReal_eq_sqrt_mul (v : ℝ≥0) (p : ℝ≥0∞) :
+    eLpNorm id p (gaussianReal 0 v) =
+      ENNReal.ofReal √v * eLpNorm id p (gaussianReal 0 1) := by
+  rw [← gaussianReal_zero_one_map_const_mul _ (Real.sq_sqrt v.coe_nonneg),
+    ← Real.eNorm_of_nonneg (Real.sqrt_nonneg _)]
+  exact HasLaw.id.eLpNorm_eq_enorm_mul_of_map_mul p
 
 /-- For `p ≥ 1`, the `Lᵖ` norm of the real Gaussian law `N(m, v)` is at most `√v` times that of the
 standard Gaussian law, plus `|m|`. -/

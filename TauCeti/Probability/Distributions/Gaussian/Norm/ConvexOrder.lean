@@ -15,7 +15,6 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import TauCeti.MeasureTheory.Function.LpSeminorm.IntegralRpow
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Integrable
-import TauCeti.Probability.Distributions.Gaussian.LpSpan
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Norm.Stein
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -42,8 +41,9 @@ with its second moment. With `c q` the `L^q` norm of a standard real Gaussian va
 * `ProbabilityTheory.IsGaussian.convexOrderLE_map_seminorm_sq`: the convex order between the
   squares, with its stop-loss form
   `ProbabilityTheory.IsGaussian.integral_max_seminorm_sq_sub_le`.
-* `ProbabilityTheory.IsGaussian.integrable_and_integral_comp_seminorm_sq_le`: integrability and the
-  comparison of the means for a function of `p ^ 2` that is convex on `[0, ∞)`.
+* `ProbabilityTheory.IsGaussian.integrable_and_integral_comp_seminorm_sq_le`: for `φ` convex and
+  lower semicontinuous on `[0, ∞)`, if `φ (g ^ 2)` is integrable, then so is `φ (p ^ 2)`, and its
+  mean is at most that of `φ (g ^ 2)`.
 * `ProbabilityTheory.IsGaussian.eLpNorm_seminorm_le` and
   `ProbabilityTheory.IsGaussian.le_eLpNorm_seminorm`: the moments above and below the second.
 * `ProbabilityTheory.IsGaussian.eLpNorm_id_mul_eLpNorm_seminorm_le`: the comparison of two moments

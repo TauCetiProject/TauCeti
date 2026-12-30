@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Normed.Lp.Summation
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Remainder
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
@@ -47,8 +46,6 @@ functions.
 
 * `TauCeti.Probability.eLpNorm_id_gaussianReal` and
   `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar`: the `Lᵖ` norms of the laws.
-* `TauCeti.Probability.eLpNorm_id_gaussianReal_eq_sqrt_mul`: the real constant is proportional to
-  the standard deviation.
 * `TauCeti.Probability.eLpNorm_id_gaussianReal_lt_top`,
   `TauCeti.Probability.eLpNorm_id_gaussianReal_ne_zero` and
   `TauCeti.Probability.toReal_eLpNorm_id_gaussianReal_pos`: the real Gaussian constant is finite
@@ -103,15 +100,6 @@ theorem eLpNorm_id_gaussianReal (v : ℝ≥0) {p : ℝ≥0∞} (hp₀ : p ≠ 0)
   rw [hmom, mul_div_assoc,
     Real.mul_rpow (by positivity) hΓ, ← Real.rpow_mul (by positivity),
     div_mul_eq_mul_div, mul_inv_cancel₀ hp'.ne', ← Real.sqrt_eq_rpow]
-
-/-- The `Lᵖ` norm, for every exponent, of a centered real Gaussian of variance `v` is `√v` times
-that of a standard one. -/
-theorem eLpNorm_id_gaussianReal_eq_sqrt_mul (v : ℝ≥0) (p : ℝ≥0∞) :
-    eLpNorm id p (gaussianReal 0 v) =
-      ENNReal.ofReal √v * eLpNorm id p (gaussianReal 0 1) := by
-  rw [← gaussianReal_zero_one_map_const_mul _ (Real.sq_sqrt v.coe_nonneg),
-    ← Real.eNorm_of_nonneg (Real.sqrt_nonneg _)]
-  exact HasLaw.id.eLpNorm_eq_enorm_mul_of_map_mul p
 
 /-- The `Lᵖ` norm of a centered real Gaussian of variance `v` grows like `√(v p / e)`:
 divided by `√p`, it tends to `√(v / e)` as `p → ∞`. -/
