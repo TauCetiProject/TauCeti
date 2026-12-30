@@ -131,20 +131,9 @@ omit [MeasurableSpace E] [BorelSpace E] in
 /-- The cutoff at scale `R` equals one outside a closed set disjoint from the closed ball of
 radius `R`. -/
 private theorem tsupport_cutoff_sub_one_subset {R : ℝ} (hR : 0 < R) :
-    tsupport (⇑((bump (E := E)).lowPassSchwartz hR.ne') - 1) ⊆ (closedBall 0 R)ᶜ := by
-  have hsupp :
-      Function.support (⇑((bump (E := E)).lowPassSchwartz hR.ne') - 1) ⊆ (ball 0 (2 * R))ᶜ := by
-    intro ξ hξ hball
-    apply hξ
-    have : R⁻¹ • ξ ∈ closedBall (0 : E) 2 := by
-      rw [mem_ball_zero_iff] at hball
-      rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hR]
-      rw [inv_mul_le_iff₀ hR]
-      linarith
-    simp [bump.one_of_mem_closedBall this]
-  refine (closure_minimal hsupp isOpen_ball.isClosed_compl).trans ?_
-  refine Set.compl_subset_compl.2 (closedBall_subset_ball ?_)
-  linarith
+    tsupport (⇑((bump (E := E)).lowPassSchwartz hR.ne') - 1) ⊆ (closedBall 0 R)ᶜ :=
+  (bump.tsupport_lowPassSchwartz_sub_one_subset_compl_ball hR).trans <|
+    Set.compl_subset_compl.2 <| closedBall_subset_ball <| by simp only [bump]; linarith
 
 /-- **Bernstein's inequality without derivatives.** For `1 ≤ p ≤ q ≤ ∞` there is a constant `C`,
 depending only on `E`, `p` and `q`, such that an `Lᵖ` function `f` with values in any complex Banach

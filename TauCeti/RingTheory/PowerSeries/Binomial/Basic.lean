@@ -54,6 +54,7 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
 * `PowerSeries.derivative_binomialSeries`, `PowerSeries.one_add_X_mul_derivative_binomialSeries`,
   `PowerSeries.subst_binomialSeries_sub_one`, and `PowerSeries.binomialSeries_algebraMap`:
   derivative, logarithmic ODE, composition law, and scalar-tower compatibility of `binomialSeries`.
+* `PowerSeries.binomialSeries_nsmul`: `(1 + X) ^ (n • r) = ((1 + X) ^ r) ^ n`.
 * `PowerSeries.val_inv_invOneSubPow`, `PowerSeries.constantCoeff_invOneSubPow_zpow`, and
   `PowerSeries.coeff_one_invOneSubPow_zpow`: the inverse of `invOneSubPow R d` is `(1 - X) ^ d`,
   and the integer power `(1 - X) ^ (-k)` has constant coefficient `1` and coefficient `k` at `X`.
@@ -65,6 +66,8 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
 * `PowerSeries.binomialPow_add`, `PowerSeries.binomialPow_binomialPow`,
   `PowerSeries.binomialPow_mul`, `PowerSeries.derivative_binomialPow`,
   `PowerSeries.mul_derivative_binomialPow`: `R`-module laws and chain rules for `binomialPow`.
+* `PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq`: the differential equation
+  `(1 - 2aX + X²) F' = 2r (X - a) F` of `F = (1 - 2aX + X²) ^ r`.
 * `PowerSeries.binomialPow_mul_eq_mul_binomialPow_sub_one`: if `f u = v`, then
   `f ^ r u = v f ^ (r - 1)`.
 * `PowerSeries.pow_binomialPow_of_nsmul_eq_one`,
@@ -77,6 +80,8 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
   `(m k)`-th binomial root is the `m`-th one.
 * `PowerSeries.coeff_one_binomialPow`, `PowerSeries.coeff_two_binomialPow`: the linear and
   quadratic coefficients of `binomialPow`.
+* `PowerSeries.coeff_binomialPow_one_sub_C_mul_X_neg`: the coefficients `(r multichoose n) • aⁿ` of
+  `(1 - aX) ^ (-r)`.
 * `PowerSeries.subst_binomialPow`, `PowerSeries.rescale_binomialPow`,
   `PowerSeries.map_binomialPow`, `PowerSeries.binomialPow_algebraMap`,
   `PowerSeries.binomialPow_left_inj`, `PowerSeries.trunc_binomialPow_eq_trunc_binomialPow_iff`:
@@ -175,6 +180,14 @@ theorem binomialSeries_neg_mul (r : R) :
 theorem binomialSeries_mul_neg (r : R) :
     binomialSeries A r * binomialSeries A (-r) = 1 := by
   rw [← binomialSeries_add, add_neg_cancel, binomialSeries_zero]
+
+/-- The binomial series of a natural multiple is the corresponding power:
+`(1 + X) ^ (n • r) = ((1 + X) ^ r) ^ n`. -/
+theorem binomialSeries_nsmul (n : ℕ) (r : R) :
+    binomialSeries A (n • r) = binomialSeries A r ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [succ_nsmul, binomialSeries_add, ih, pow_succ]
 
 /-- Every binomial series is a unit in `A⟦X⟧`. -/
 theorem isUnit_binomialSeries (r : R) : IsUnit (binomialSeries A r) :=
@@ -502,9 +515,7 @@ theorem binomialPow_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r s :
 /-- Raising a formal binomial power `f.binomialPow r` to `n : ℕ` scales the exponent by `n`. -/
 theorem pow_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) (n : ℕ) :
     f.binomialPow r ^ n = f.binomialPow (n • r) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, ih, succ_nsmul, binomialPow_add hf]
+  rw [binomialPow_def, binomialPow_def, binomialSeries_nsmul, subst_pow (HasSubst.sub_one hf)]
 
 /-- If `n • r = -1`, then `(f.binomialPow r) ^ n * f = 1`. -/
 theorem pow_binomialPow_mul_eq_one {f : A⟦X⟧} (hf : constantCoeff f = 1)
@@ -586,6 +597,18 @@ theorem mul_derivative_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r 
   nth_rw 1 [← binomialPow_one (R := R) hf]
   rw [← binomialPow_add hf, add_sub_cancel]
 
+/-- **The differential equation of the formal binomial powers of `1 - 2aX + X²`**:
+`F = (1 - 2aX + X²)^r` satisfies `(1 - 2aX + X²) F' = 2r (X - a) F`. -/
+theorem mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq (a : A) (r : R) :
+    (1 - C (2 * a) * X + X ^ 2) * d⁄dX ((1 - C (2 * a) * X + X ^ 2 : A⟦X⟧).binomialPow r) =
+      (2 * r) • ((X - C a) * (1 - C (2 * a) * X + X ^ 2 : A⟦X⟧).binomialPow r) := by
+  have hQ' : d⁄dX (1 - C (2 * a) * X + X ^ 2 : A⟦X⟧) = 2 * (X - C a) := by
+    simp [two_mul]
+    ring
+  rw [mul_derivative_binomialPow (by simp), hQ', mul_comm 2 r, mul_smul, ofNat_smul_eq_nsmul,
+    nsmul_eq_mul, Nat.cast_ofNat]
+  ring_nf
+
 /-- Substituting a substitutable series `g` commutes with `binomialPow`. -/
 theorem subst_binomialPow {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g)
     (r : R) : (f.binomialPow r).subst g = binomialPow (f.subst g) r := by
@@ -597,6 +620,18 @@ theorem rescale_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) (r
     rescale a (f.binomialPow r) = (rescale a f).binomialPow r := by
   rw [rescale_eq_subst, rescale_eq_subst,
     subst_binomialPow hf (.of_constantCoeff_zero' (by simp))]
+
+/-- The coefficients of the formal binomial power `(1 - aX)^{-r}`: the `n`-th one is
+`(r multichoose n) • aⁿ`. -/
+theorem coeff_binomialPow_one_sub_C_mul_X_neg (a : A) (r : R) (n : ℕ) :
+    coeff n ((1 - C a * X : A⟦X⟧).binomialPow (-r)) = Ring.multichoose r n • a ^ n := by
+  have h : (1 - C a * X : A⟦X⟧) = rescale (-a) (1 + X) := by
+    rw [map_add, map_one, rescale_X, map_neg, neg_mul, ← sub_eq_add_neg]
+  rw [h, ← rescale_binomialPow (by simp), binomialPow_one_add_X, coeff_rescale,
+    binomialSeries_coeff, Ring.choose_neg']
+  rcases n.even_or_odd with hn | hn
+  · simp [hn.neg_pow, Int.negOnePow_even _ ((Int.even_natCast n).2 hn)]
+  · simp [hn.neg_pow, Int.negOnePow_odd _ ((Int.odd_natCast n).2 hn)]
 
 /-- Mapping coefficients along an `R`-algebra homomorphism commutes with `binomialPow`. -/
 @[simp]

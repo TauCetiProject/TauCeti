@@ -11,9 +11,12 @@ public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
-import TauCeti.Algebra.Module.Torsion.Map
+public import TauCeti.Algebra.Module.Torsion.Map
+import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
+import TauCeti.Topology.Compactness.InverseSystem
 
 /-!
 # Tate modules of abelian groups
@@ -48,13 +51,23 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.proj_succ`: consecutive components satisfy `p • x_(n+1) = x_n`.
 * `TauCeti.TateModule.proj_smul`: projection is semilinear for reduction
   `ℤ_p → ZMod (p ^ n)`.
+* `TauCeti.TateModule.map_commSq`: commuting squares of homomorphisms induce commuting squares.
 * `TauCeti.TateModule.exact_map`: Tate modules are left exact. An exact sequence
   `0 → A → B → C` induces an exact sequence `0 → T_p A → T_p B → T_p C`
   (`TauCeti.TateModule.mapLinearMap_injective`, `TauCeti.TateModule.range_mapLinearMap_eq_ker`).
+  It is assembled from the exactness of each level `A[pⁿ] → B[pⁿ] → C[pⁿ]`
+  (`TauCeti.TateModule.exact_levelMap`).
+* `TauCeti.TateModule.mem_range_map_iff`: if each level map `A[pⁿ] → B[pⁿ]` has finite kernel, a
+  point of `T_p B` comes from `T_p A` exactly when each of its components comes from `A[pⁿ]`.
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
-  locally constantly acts jointly continuously on Tate modules.
+  locally constantly acts jointly continuously on Tate modules. In particular a continuous action
+  of a topological group on a discrete group `A` gives a continuous `ℤ_p`-linear action on `T_p A`,
+  whose instances are scoped in `TauCeti.TateModule`.
+* `TauCeti.TateModule.exists_coe_proj_eq`: a compatible system of `p`-power divisions of `0` is a
+  point of the Tate module; `TauCeti.exists_forall_smul_succ_eq` gives such systems when `p` acts
+  surjectively.
 * `TauCeti.TateModule.surjective_of_forall_surjective_proj`: a continuous map from a compact
   space into the Tate module is surjective when each of its components is.
 * `TauCeti.TateModule.proj_surjective`: if the transition maps are surjective, so is every
@@ -233,15 +246,27 @@ theorem levelMap_apply (f : A →+ B) (n : ℕ) (x : TateModuleLevel p A n) :
     (levelMap f n x : B) = f x :=
   (rfl)
 
+/-- The map induced on a torsion level is `TauCeti.torsionByMap` for `pⁿ`. Mathlib defines
+`AddSubgroup.torsionBy A r` as `(Submodule.torsionBy ℤ A r).toAddSubgroup`, so the level `A[pⁿ]`
+and the `ℤ`-submodule `Submodule.torsionBy ℤ A pⁿ` have the same elements, and both maps apply `f`
+to them. -/
+theorem coe_levelMap_eq_torsionByMap (f : A →+ B) (n : ℕ) :
+    ⇑(levelMap (p := p) f n) = ⇑(torsionByMap ((p ^ n : ℕ) : ℤ) f.toIntLinearMap) :=
+  funext fun x ↦ Subtype.ext (coe_torsionByMap_apply ((p ^ n : ℕ) : ℤ) f.toIntLinearMap x).symm
+
+/-- The maps induced on torsion levels commute with the transition maps. -/
+theorem levelMap_tateModuleTransition (f : A →+ B) (n : ℕ) (x : TateModuleLevel p A (n + 1)) :
+    levelMap f n (tateModuleTransition p A n x) =
+      tateModuleTransition p B n (levelMap f (n + 1) x) :=
+  Subtype.ext (map_nsmul f p (x : A))
+
 /-- An additive homomorphism induces an additive homomorphism of Tate modules, componentwise. -/
 def map (f : A →+ B) : TateModule p A →+ TateModule p B :=
   (AddMonoidHom.pi fun n ↦ (levelMap (p := p) f n).comp (proj (p := p) n)).codRestrict
-    (tateModuleSubgroup p B) fun x n ↦ by
-      apply Subtype.ext
-      -- Coercing both torsion levels to their ambient groups exposes naturality of `nsmul`.
-      change p • f (proj (n + 1) x : A) = f (proj n x : A)
-      rw [← map_nsmul]
-      exact congrArg f (congrArg Subtype.val (proj_succ x n))
+    (tateModuleSubgroup p B) fun x ↦ mem_tateModuleSubgroup_iff.2 fun n ↦
+      -- The `n`-th component of the family is `levelMap f n (proj n x)` by definition of
+      -- `AddMonoidHom.pi` and `AddMonoidHom.comp`.
+      (levelMap_tateModuleTransition f n _).symm.trans (congrArg _ (proj_succ x n))
 
 /-- The map induced on Tate modules is computed componentwise. -/
 @[simp]
@@ -262,6 +287,15 @@ theorem map_comp {C : Type*} [AddCommGroup C] (g : B →+ C) (f : A →+ B) :
   ext x n
   rfl
 
+/-- A commuting square of additive homomorphisms induces one on Tate modules. -/
+theorem map_commSq {C D : Type*} [AddCommGroup C] [AddCommGroup D]
+    {f : A →+ B} {g : B →+ D} {h : A →+ C} {k : C →+ D}
+    (comm : ∀ a, g (f a) = k (h a)) (x : TateModule p A) :
+    map g (map f x) = map k (map h x) := by
+  have heq : g.comp f = k.comp h := AddMonoidHom.ext comm
+  simpa only [map_comp, AddMonoidHom.comp_apply] using
+    DFunLike.congr_fun (congrArg (map (p := p)) heq) x
+
 /-- A map injective on every torsion level induces an injective map on Tate modules. -/
 theorem map_injective (f : A →+ B)
     (hf : ∀ n, Function.Injective (levelMap (p := p) f n)) :
@@ -276,52 +310,44 @@ theorem map_injective_of_injective {f : A →+ B} (hf : Function.Injective f) :
   refine ext fun n ↦ Subtype.ext (hf ?_)
   simpa only [proj_map, levelMap_apply] using congrArg (fun z ↦ (proj n z : B)) h
 
-/-- If a homomorphism is injective on each torsion level, a Tate-module point lies in its
-image exactly when each component lies in the corresponding finite-level image. Uniqueness
-of the finite-level preimages ensures their compatibility. -/
-theorem mem_range_map_iff (f : A →+ B)
-    (hf : ∀ n, Function.Injective (levelMap (p := p) f n)) (x : TateModule p B) :
-    x ∈ (map f).range ↔ ∀ n, proj n x ∈ (levelMap f n).range := by
+/-- If a homomorphism has finite kernel on each torsion level, for instance if it is injective
+there, a Tate-module point lies in its image exactly when each component lies in the corresponding
+finite-level image. The preimages of a component form a coset of the finite kernel, so compatible
+preimages exist by Kőnig's lemma. -/
+theorem mem_range_map_iff (f : A →+ B) [∀ n, Finite (levelMap (p := p) f n).ker]
+    (x : TateModule p B) : x ∈ (map f).range ↔ ∀ n, proj n x ∈ (levelMap f n).range := by
   constructor
   · rintro ⟨y, rfl⟩ n
     exact ⟨proj n y, (proj_map f y n).symm⟩
   · intro hx
-    choose y hy using hx
-    have hcompat (n : ℕ) : tateModuleTransition p A n (y (n + 1)) = y n := by
-      apply hf n
-      apply Subtype.ext
-      simp only [levelMap_apply, tateModuleTransition_apply, map_nsmul]
-      have hnext := congrArg Subtype.val (hy (n + 1))
-      have hnow := congrArg Subtype.val (hy n)
-      simp only [levelMap_apply] at hnext hnow
-      rw [hnext, hnow]
-      exact congrArg Subtype.val (proj_succ x n)
+    obtain ⟨y, hcompat, hy⟩ :=
+      exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite_preimage
+        (fun n ↦ tateModuleTransition p A n) (fun n ↦ tateModuleTransition p B n)
+        (fun n ↦ levelMap f n) (levelMap_tateModuleTransition f) (fun n ↦ proj n x)
+        (proj_succ x) hx fun n ↦ Set.finite_coe_iff.1 ((levelMap f n).finite_fiber (proj n x))
     exact ⟨mk y hcompat, ext fun n ↦ by simpa only [proj_map, proj_mk] using hy n⟩
 
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
+
+/-- For an exact sequence `0 → A → B → C`, the sequence `A[pⁿ] → B[pⁿ] → C[pⁿ]` of torsion levels
+is exact. -/
+theorem exact_levelMap (hfg : Function.Exact f g) (hf : Function.Injective f) (n : ℕ) :
+    Function.Exact (levelMap (p := p) f n) (levelMap (p := p) g n) := by
+  rw [coe_levelMap_eq_torsionByMap, coe_levelMap_eq_torsionByMap]
+  exact exact_torsionByMap (f := f.toIntLinearMap) (g := g.toIntLinearMap) hfg hf
 
 /-- For an exact sequence `0 → A → B → C`, the sequence `T_p A → T_p B → T_p C` is exact.
 Injectivity of the first map is `map_injective_of_injective`. -/
 theorem exact_map (hfg : Function.Exact f g) (hf : Function.Injective f) :
     Function.Exact (map (p := p) f) (map (p := p) g) := by
+  have (n : ℕ) : Finite (levelMap (p := p) f n).ker := by
+    rw [(AddMonoidHom.ker_eq_bot_iff _).2 fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h))]
+    infer_instance
   intro x
-  rw [← AddMonoidHom.coe_range, SetLike.mem_coe,
-    mem_range_map_iff f fun n x y h ↦ injective_torsionByMap (r := ((p ^ n : ℕ) : ℤ))
-      (f := f.toIntLinearMap) hf (a₁ := x) (a₂ := y) (Subtype.ext <| by
-        simpa only [Subtype.ext_iff, levelMap_apply, coe_torsionByMap_apply,
-          AddMonoidHom.coe_toIntLinearMap] using h),
-    TateModule.ext_iff]
+  rw [← AddMonoidHom.coe_range, SetLike.mem_coe, mem_range_map_iff f, TateModule.ext_iff]
   refine forall_congr' fun n ↦ ?_
   rw [proj_map, map_zero, AddMonoidHom.mem_range]
-  have h := exact_torsionByMap (r := ((p ^ n : ℕ) : ℤ)) (f := f.toIntLinearMap)
-    (g := g.toIntLinearMap) hfg hf (proj n x)
-  simp only [Set.mem_range, Subtype.ext_iff, coe_torsionByMap_apply,
-    AddMonoidHom.coe_toIntLinearMap, ZeroMemClass.coe_zero] at h
-  simp only [Subtype.ext_iff, levelMap_apply, ZeroMemClass.coe_zero]
-  -- Mathlib defines `AddSubgroup.torsionBy A r` as `(Submodule.torsionBy ℤ A r).toAddSubgroup`.
-  -- Both existential binders therefore have the same carrier. After the application lemmas
-  -- above, their predicates differ only by the coercions of that carrier to `A`.
-  exact h.trans (exists_congr fun _ ↦ Iff.rfl)
+  exact exact_levelMap hfg hf n (proj n x)
 
 end Map
 
@@ -435,6 +461,75 @@ end Map
 
 end PadicModule
 
+/-! ### Systems of divisions -/
+
+section Division
+
+/-- A system of `p`-power divisions of `0` is a point of the Tate module. -/
+theorem exists_coe_proj_eq {α : ℕ → A} (hα : ∀ n, p • α (n + 1) = α n) (h0 : α 0 = 0) :
+    ∃ x : TateModule p A, ∀ n, (proj n x : A) = α n :=
+  ⟨mk (fun n ↦ ⟨α n, AddSubgroup.torsionBy.nsmul_iff.2 <| by
+    rw [pow_smul_eq_of_forall_smul_succ_eq hα, h0]⟩) fun n ↦ Subtype.ext <| by simp [hα],
+    fun n ↦ by simp⟩
+
+end Division
+
+/-! ### The action of a group acting on `A` -/
+
+section Action
+
+variable {G : Type*} [Group G] [DistribMulAction G A]
+
+/-- A group acting additively on `A` acts on the Tate module of `A` componentwise. For the
+absolute Galois group of a field and `A` the multiplicative group of a separable closure, this is
+the Galois action on the Tate twist `ℤ_p(1)`.
+
+The instance is scoped in `TauCeti.TateModule`: as a global instance it would give `ℤˣ`, and `ℤ_pˣ`
+when `A` is a `ℤ_p`-module, a second action on `T_p A` besides the one through scalars, equal to it
+but not by definition. It is defined for groups only, not for monoids: otherwise `ℕ`, and `ℤ_p` when
+`A` is a `ℤ_p`-module, would act in two ways wherever the scope is open. The components are written
+out, rather than quoted from `map`, so that for a subgroup `U` of `G` the action of `U` defined here
+and the restriction to `U` of the action of `G` agree by unfolding instances. -/
+scoped instance : SMul G (TateModule p A) where
+  smul g x := mk
+    (fun n ↦ ⟨g • (proj n x : A), by
+      simpa using (levelMap (DistribSMul.toAddMonoidHom A g) n (proj n x)).property⟩)
+    fun n ↦ Subtype.ext <| by
+      simpa using congrArg Subtype.val (proj_succ (map (DistribSMul.toAddMonoidHom A g) x) n)
+
+/-- The action of `g` on the Tate module is the map induced by the action of `g` on `A`. -/
+theorem smul_eq_map (g : G) (x : TateModule p A) :
+    g • x = map (DistribSMul.toAddMonoidHom A g) x :=
+  (rfl)
+
+/-- The components of `g • x` are obtained by letting `g` act on the components of `x`. -/
+@[simp]
+theorem coe_proj_smul (g : G) (x : TateModule p A) (n : ℕ) :
+    (proj n (g • x) : A) = g • (proj n x : A) :=
+  (rfl)
+
+/-- The map of Tate modules induced by an equivariant map `f` is equivariant: if
+`f (g • a) = h • f a` for all `a`, then `f (g • x) = h • f x` on Tate modules. -/
+theorem map_smul_of_equivariant {B H : Type*} [AddCommGroup B] [Group H] [DistribMulAction H B]
+    {f : A →+ B} {g : G} {h : H} (hf : ∀ a, f (g • a) = h • f a) (x : TateModule p A) :
+    map f (g • x) = h • map f x :=
+  ext fun n ↦ Subtype.ext <| by simp [hf]
+
+/-- The componentwise action on the Tate module is by additive maps. -/
+scoped instance : DistribMulAction G (TateModule p A) where
+  one_smul x := ext fun n ↦ Subtype.ext <| by simp
+  mul_smul g h x := ext fun n ↦ Subtype.ext <| by simp [mul_smul]
+  smul_zero g := ext fun n ↦ Subtype.ext <| by simp
+  smul_add g x y := ext fun n ↦ Subtype.ext <| by simp [smul_add]
+
+/-- The action on the Tate module is `ℤ_p`-linear. -/
+scoped instance [Fact p.Prime] : SMulCommClass G ℤ_[p] (TateModule p A) where
+  smul_comm g a x := by
+    simpa only [smul_eq_map, mapLinearMap_apply] using
+      (mapLinearMap (DistribSMul.toAddMonoidHom A g)).map_smul a x
+
+end Action
+
 /-! ### The inverse-limit topology -/
 
 /-- The inverse-limit topology, induced from the product of the discrete torsion levels. -/
@@ -535,6 +630,14 @@ theorem continuous_map_apply {G : Type*} [TopologicalSpace G] {B : Type*} [AddCo
   filter_upwards [hg, hy] with q hgq hyq
   rw [proj_map, proj_map, hyq]
   exact Subtype.ext hgq
+
+/-- **A continuous action on a discrete group `A` induces a continuous action on its Tate module.**
+-/
+scoped instance {G : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G A]
+    [TopologicalSpace A] [DiscreteTopology A] [ContinuousSMul G A] :
+    ContinuousSMul G (TateModule p A) where
+  continuous_smul := continuous_map_apply (f := DistribSMul.toAddMonoidHom A) fun _ _ ↦
+    (IsLocallyConstant.iff_continuous _).2 (continuous_id.smul continuous_const)
 
 /-! ### Freeness -/
 

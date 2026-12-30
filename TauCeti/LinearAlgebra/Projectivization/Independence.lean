@@ -22,6 +22,9 @@ carry an independent family to a dependent one. An independent family of points 
 (`Projectivization.Independent.injective`). The converse fails: for linearly independent `u` and
 `v`, the points `[u]`, `[v]`, `[u + v]` are pairwise distinct
 (`Projectivization.injective_mk_pair_add`), though dependent.
+
+For linearly independent `u` and `v`, the points `[u + a v]` for the scalars `a` are also pairwise
+distinct (`Projectivization.injective_mk_add_smul`).
 -/
 
 public section
@@ -61,6 +64,17 @@ theorem injective_mk_pair_add {u v : V} (h : LinearIndependent K ![u, v]) :
     (hne (LinearIndependent.pair_add_left_iff.2 h)).symm⟩
   rw [Matrix.range_cons_cons_empty, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
   exact ⟨hne h, hne (LinearIndependent.pair_add_right_iff.2 h)⟩
+
+/-- For linearly independent vectors `u` and `v`, the points `[u + a v]` for the scalars `a` are
+pairwise distinct. -/
+theorem injective_mk_add_smul {u v : V} (h : LinearIndependent K ![u, v]) :
+    Function.Injective fun a : K ↦ mk K (u + a • v)
+      fun h₀ ↦ one_ne_zero (LinearIndependent.pair_iff.1 h 1 a (by rwa [one_smul])).1 := by
+  intro a b hab
+  obtain ⟨c, hc⟩ := (mk_eq_mk_iff' K _ _ _ _).1 hab
+  rw [smul_add, smul_smul] at hc
+  obtain ⟨h₁, h₂⟩ := h.eq_of_pair (s := c) (t := c * b) (s' := 1) (t' := a) (by rwa [one_smul])
+  rw [← h₂, h₁, one_mul]
 
 variable {W : Type*} [AddCommGroup W] [Module K W]
 

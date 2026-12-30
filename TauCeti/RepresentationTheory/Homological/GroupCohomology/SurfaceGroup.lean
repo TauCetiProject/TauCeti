@@ -221,6 +221,20 @@ theorem finrank_cocycles₁_orientable_add_finrank :
     smul_eq_mul] at hrn
   omega
 
+variable {B : LinearMap.BilinForm k V}
+
+/-- **The dimension of the one-cocycles of a closed surface group, for a self-dual
+representation.** If `V` carries a nondegenerate `π`-invariant bilinear form, then
+`dim Z¹(S⁺(g, 0), V) + dim V = 2g dim V + dim V^π`, that is
+`dim Z¹ = (2g - 1) dim V + dim V^π`. -/
+theorem finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
+    (hB : TauCeti.Representation.IsInvariantForm ρ B) (hB' : B.Nondegenerate) :
+    finrank k (cocycles₁ (Rep.of ρ)) + finrank k V =
+      2 * g * finrank k V + finrank k ρ.invariants := by
+  rw [finrank_cocycles₁_orientable_add_finrank,
+    finrank_coinvariants_eq_finrank_invariants_dual,
+    (hB.equivDual hB').invariantsLinearEquiv.finrank_eq]
+
 end Fox
 
 section Cohomology
@@ -243,18 +257,6 @@ theorem finrank_H1_orientable_add_two_mul_finrank :
   omega
 
 variable {B : LinearMap.BilinForm k V}
-
-/-- **The dimension of the one-cocycles of a closed surface group, for a self-dual
-representation.** If `V` carries a nondegenerate `π`-invariant bilinear form, then
-`dim Z¹(S⁺(g, 0), V) + dim V = 2g dim V + dim V^π`, that is
-`dim Z¹ = (2g - 1) dim V + dim V^π`. -/
-theorem finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
-    (hB : TauCeti.Representation.IsInvariantForm ρ B) (hB' : B.Nondegenerate) :
-    finrank k (cocycles₁ (Rep.of ρ)) + finrank k V =
-      2 * g * finrank k V + finrank k ρ.invariants := by
-  rw [finrank_cocycles₁_orientable_add_finrank,
-    finrank_coinvariants_eq_finrank_invariants_dual,
-    (hB.equivDual hB').invariantsLinearEquiv.finrank_eq]
 
 /-- **The Euler formula for the first cohomology of a closed surface group.** If `V` carries a
 nondegenerate `π`-invariant bilinear form, then

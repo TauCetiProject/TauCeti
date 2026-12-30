@@ -42,11 +42,10 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
 * `MeasureTheory.Measure.hasMaximalSpanOne_map_natCast_sub`: for a law charging `0` of span `1`, the
   steps `k - c` have maximal span one.
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_eval_infinitePi`,
-  `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi`,
-  `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq` and
-  `MeasureTheory.Measure.integral_natCast_eval_infinitePi`: the span, the law of the sums and the
-  mean of independent offspring numbers read as integers, the form in which the lattice local limit
-  theorems take them, and the span of the steps `ω i - 1`.
+  `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi` and
+  `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq`: the span and the law of the sums of
+  independent offspring numbers read as integers, the form in which the lattice local limit theorems
+  take them, and the span of the steps `ω i - 1`.
 * `MeasureTheory.Measure.integral_sub_one_eval_infinitePi` and
   `MeasureTheory.Measure.variance_sub_one_eval_infinitePi`: the mean and the variance of the steps
   `ω i - 1`.
@@ -138,13 +137,6 @@ theorem infinitePi_real_setOf_sum_natCast_eq (ν : Measure ℕ) [IsProbabilityMe
   rw [measureReal_def, measureReal_def, ← h]
   simp only [Set.mem_singleton_iff, ← Nat.cast_sum, Nat.cast_inj]
 
-/-- The mean of each number of a family of independent numbers of law `ν` is the mean of `ν`. If
-`ν` has no finite mean, both sides are `0` by the convention of the Bochner integral. -/
-theorem integral_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν] {ι : Type*}
-    (i : ι) : ∫ ω : ι → ℕ, (ω i : ℝ) ∂infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
-  ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
-    (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
-
 /-- The steps `k - c` of a walk whose offspring law `ν` charges `0` and has span `1` have maximal
 span one, for every shift `c`. For `c = 1` these are the steps of the Łukasiewicz path. A
 probability law with `ν.offspringMean ≤ 1` other than `δ₁` charges `0`
@@ -218,7 +210,7 @@ theorem localLimit_convolutionPower_offspringSpan (ν : Measure ℕ) [IsProbabil
   have hcast := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := (Nat.cast : ℕ → ℤ)) .of_discrete
   have hvar : Var[fun ω : ℕ → ℕ ↦ (ω 0 : ℝ); P] = Var[fun k : ℕ ↦ (k : ℝ); ν] :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).variance_fun_comp .of_discrete
+    variance_natCast_eval_infinitePi ν 0
   have hmean : ∫ ω, (ω 0 : ℝ) ∂P = ∫ k, (k : ℝ) ∂ν := integral_natCast_eval_infinitePi ν 0
   refine localLimit_convolutionPower_offspringSpan_of_infinitePi ν fun ε hε ↦ ?_
   filter_upwards [localLimit_lattice_of_hasMaximalSpan (P := P) (fun i ω ↦ (ω i : ℤ))

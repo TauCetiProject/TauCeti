@@ -16,8 +16,9 @@ Let `φ : P → X(𝕜)` be a family of `𝕜`-points of a scheme `X` over `k`, 
 field `𝕜` such as `ℂ`. A point `x` of `X` with values in the dual numbers `𝕜[ε]` is a *jet* of `φ`
 at `w` in the direction `v` if every regular function `s` near `φ w` has at `x` the value
 `s (φ w) + (D (s ∘ φ) (w) v) ε`, the first-order expansion of `z ↦ s (φ z)` at `w` in the
-direction `v` (`TauCeti.SchemePointTopology.IsJet`). Jets are read on regular functions only; no
-tangent space is attached to `X`.
+direction `v` (`TauCeti.SchemePointTopology.IsJet`). Jets are read on regular functions only; the
+tangent vector of a jet, in the tangent space of the scheme `X`, is in
+`AnalyticFamily/TangentMap.lean`.
 
 A family analytic at `w` has exactly one jet at `w` in each direction. On an affine open
 neighbourhood `U` of `φ w` the jet is the point of the ring homomorphism `Γ(X, U) → 𝕜[ε]` of
@@ -39,7 +40,8 @@ for morphisms of schemes and for differentiable maps of parameter spaces.
   exist and are unique.
 * `TauCeti.SchemePointTopology.IsJet.map` and `TauCeti.SchemePointTopology.isJet_comp_iff`: the
   chain rule, for a morphism of schemes and for a map of parameter spaces.
-* `TauCeti.SchemePointTopology.IsJet.mapAlgHom_fstHom`: a jet at `w` reduces to `φ w` modulo `ε`.
+* `TauCeti.SchemePointTopology.IsJet.mapAlgHom_fstHom`: a jet at `w` reduces to `φ w` modulo `ε`;
+  `TauCeti.SchemePointTopology.IsJet.val_closedPoint`: it is supported at the same point of `X`.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.isJet_iff_of_isAffineOpen`: jets are tested on
   the regular functions on one affine open neighbourhood.
 * `Filter.EventuallyEq.isJet_iff`: families that agree near `w` have the same jets at `w`.
@@ -138,6 +140,11 @@ theorem mapAlgHom_fstHom (hx : IsJet φ w v x) : mapAlgHom (fstHom k 𝕜 𝕜) 
     (Scheme.preimage_eq_top_of_closedPoint_mem _ hw) fun s ↦ ?_)
   rw [mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _ hxU, hx U hw s]
   exact fst_jetDualNumber _ w v
+
+/-- A jet of `φ` at `w` takes the closed point to the point of `X` underlying `φ w`. -/
+theorem val_closedPoint (hx : IsJet φ w v x) :
+    x.val (closedPoint 𝕜[ε]) = (φ w).val (closedPoint 𝕜) := by
+  rw [← hx.mapAlgHom_fstHom, mapAlgHom_fstHom_val_closedPoint]
 
 /-- **The chain rule for jets, in the scheme**: the image under a morphism of schemes over `k` of
 a jet of `φ` is a jet of the image family. -/

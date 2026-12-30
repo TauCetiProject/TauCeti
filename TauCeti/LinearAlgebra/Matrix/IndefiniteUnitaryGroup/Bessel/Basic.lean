@@ -492,6 +492,32 @@ theorem splitGram_apply_eStar [DecidableEq μ] (a : Fin ϱ) (k : SplitIndex ϱ �
 
 end SplitGramRows
 
+section SplitGramMiddleGramRows
+
+variable {R : Type*} [Zero R] [One R] [Neg R] {ϱ : ℕ} {κ : Type*} [DecidableEq κ]
+
+/-- The row `f_{a+1}` of `splitGram ϱ (middleGram N)` has `-N` in column `z` when `a + 1 = ϱ`,
+`1` in column `e*_{a+1}` when `a + 1 < ϱ`, and `0` elsewhere. -/
+theorem splitGram_middleGram_besselFrame_succ (N : R) (a : Fin ϱ) (j : BesselIndex ϱ κ) :
+    splitGram ϱ (middleGram (κ := κ) N) (besselFrame a.succ) j =
+      match j with
+      | .inr (.inl (.inr ())) => if (a : ℕ) + 1 = ϱ then -N else 0
+      | .inr (.inr b) => if (b : ℕ) = a + 1 then 1 else 0
+      | _ => 0 := by
+  by_cases h : (a : ℕ) + 1 < ϱ
+  · rw [besselFrame_eq_inl h]
+    rcases j with b | (y | ⟨⟩) | b <;>
+      simp [Matrix.one_apply, Fin.ext_iff, show (a : ℕ) + 1 ≠ ϱ by omega, eq_comm]
+  · have hlast : a.succ = Fin.last ϱ := Fin.ext (by simp; omega)
+    rw [hlast, besselFrame_last, BesselIndex.z]
+    rcases j with b | (y | ⟨⟩) | b
+    · simp
+    · simp
+    · simp [show (a : ℕ) + 1 = ϱ by omega]
+    · simp [show (b : ℕ) ≠ a + 1 by omega]
+
+end SplitGramMiddleGramRows
+
 section SplitGramMulRows
 
 variable {R : Type*} [NonAssocSemiring R] {ϱ : ℕ} {μ : Type*} [Fintype μ] (T : Matrix μ μ R)

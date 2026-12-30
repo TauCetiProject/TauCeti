@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Topology.MetricSpace.Antilipschitz
+import Mathlib.Analysis.Normed.Group.Lemmas
 import TauCeti.Analysis.Calculus.ContDiff.Compact
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Normed.Operator.LowerBound
 
 /-!
 # Smoothness of operator families: coproducts, products and moving operators
@@ -25,11 +29,18 @@ derivative of `γ`, plus a commutator term from the motion of the operator. For 
 If a family `K` of left inverses of a family `L` is differentiable, differentiating
 `K y (L y v) = v` gives the derivative of `K` on the range of `L x`:
 `K' a (L x v) = -K x (L' a v)` (`HasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id`).
+
+A `C¹` family `A` whose member `A x` is bounded below (antilipschitz) controls one-jets: near `x`,
+the one-jet of `σ` is bounded by a constant times that of `y ↦ A y (σ y)`
+(`ContDiffAt.exists_pos_eventually_norm_add_norm_fderiv_le`). This uses that a bound below for a
+linear map persists, with any larger constant, for the nearby linear maps
+(`AntilipschitzWith.eventually_nhds_continuousLinearMap`).
 -/
 
 public section
 
-open scoped ContDiff
+open Filter
+open scoped ContDiff NNReal Topology
 
 variable {𝕜 E F G X : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -111,3 +122,48 @@ theorem HasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id {K : X → F →
   simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.flip_apply, zero_apply, map_zero, zero_add] at h0
   rw [eq_neg_iff_add_eq_zero, add_comm, h0]
+
+/-- **A `C¹` family of linear maps bounded below controls one-jets.** If `A x` is antilipschitz and
+`A` is `C¹` at `x`, then there is a constant `C > 0` such that for all `z` near `x` the one-jet
+`‖σ z‖ + ‖σ' z‖` of every function `σ` differentiable at `z` is at most `C` times the one-jet of
+`y ↦ A y (σ y)` at `z`. -/
+theorem ContDiffAt.exists_pos_eventually_norm_add_norm_fderiv_le {A : X → E →L[𝕜] F} {x : X}
+    (hA : ContDiffAt 𝕜 1 A x) {K₀ : ℝ≥0} (hK₀ : AntilipschitzWith K₀ (A x)) :
+    ∃ C > 0, ∀ᶠ z in 𝓝 x, ∀ σ : X → E, DifferentiableAt 𝕜 σ z →
+      ‖σ z‖ + ‖fderiv 𝕜 σ z‖ ≤ C * (‖A z (σ z)‖ + ‖fderiv 𝕜 (fun y ↦ A y (σ y)) z‖) := by
+  set K := K₀ + 1
+  set B : ℝ := ‖fderiv 𝕜 A x‖ + 1
+  have _ : 0 < B := by positivity
+  refine ⟨K + K * (B * K), by positivity, ?_⟩
+  filter_upwards [hA.continuousAt.eventually
+      (hK₀.eventually_nhds_continuousLinearMap (lt_add_one K₀)),
+    (hA.continuousAt_fderiv one_ne_zero).eventually (eventually_norm_sub_lt _ one_pos),
+    hA.eventually_differentiableAt le_rfl] with z hz hz1 hAz σ hσ
+  -- `A z` is bounded below uniformly in `z`.
+  have hlow (v : E) : ‖v‖ ≤ K * ‖A z v‖ := (A z).bound_of_antilipschitz hz v
+  have hBz : ‖fderiv 𝕜 A z‖ ≤ B := by
+    have := norm_le_norm_add_norm_sub' (fderiv 𝕜 A z) (fderiv 𝕜 A x)
+    linarith
+  set a : ℝ := ‖A z (σ z)‖
+  set b : ℝ := ‖fderiv 𝕜 (fun y ↦ A y (σ y)) z‖
+  have hd : ‖fderiv 𝕜 σ z‖ ≤ K * (b + B * (K * a)) := by
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ (hlow _).trans ?_
+    have h : A z (fderiv 𝕜 σ z w) =
+        fderiv 𝕜 (fun y ↦ A y (σ y)) z w - fderiv 𝕜 A z w (σ z) := by
+      rw [fderiv_clm_apply hAz hσ]
+      simp
+    have h1 : ‖A z (fderiv 𝕜 σ z w)‖ ≤ (b + B * (K * a)) * ‖w‖ := by
+      rw [h]
+      calc _ ≤ b * ‖w‖ + B * ‖w‖ * (K * a) :=
+            (norm_sub_le _ _).trans (add_le_add (ContinuousLinearMap.le_opNorm _ _)
+              ((ContinuousLinearMap.le_opNorm _ _).trans
+                (mul_le_mul ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)) (hlow _)
+                  (norm_nonneg _) (by positivity))))
+        _ = _ := by ring
+    calc _ ≤ K * ((b + B * (K * a)) * ‖w‖) := by gcongr
+      _ = _ := by ring
+  have hs := hlow (σ z)
+  have _ : 0 ≤ b := norm_nonneg _
+  have : 0 ≤ K * (B * K) * b := by positivity
+  calc _ ≤ K * a + K * (b + B * (K * a)) := add_le_add hs hd
+    _ ≤ _ := by linarith

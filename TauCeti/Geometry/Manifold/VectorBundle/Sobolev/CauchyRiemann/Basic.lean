@@ -61,8 +61,6 @@ sections the realization agrees with `D`
   smooth real Cauchy–Riemann operators differ by the zeroth-order term `(Zᵢ' - Zᵢ) uᵢ`.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevL_eq_add_smul_sub`: the realization is affine in the
   operator.
-* `TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_I_smul`: the zeroth-order term `Zᵢ` takes values
-  in complex antilinear maps.
 
 ## References
 
@@ -106,17 +104,6 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas �
   (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
   (μ : Measure ℂ) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)]
-
-omit [T2Space M] in
-include hD in
-/-- **The zeroth-order term is a `(0,1)`-form.** On the image of chart `i`, the zeroth-order term
-of a real Cauchy–Riemann operator takes values in complex antilinear maps. -/
-theorem FiniteBundleAtlas.chartZeroOrder_apply_I_smul {i : Fin A.n} {y : ℂ} (hy : y ∈ A.image i)
-    (u : F) (v : ℂ) :
-    A.chartZeroOrder D i y u (Complex.I • v) = -(Complex.I • A.chartZeroOrder D i y u v) := by
-  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
-  rw [A.chartZeroOrder_apply_eq_coord_tangentHom hD hy]
-  exact (A.isZeroOneForm_iff_coord_tangentHom i _ hy).1 (hD.isZeroOneForm _ _) v
 
 namespace IsRealCauchyRiemannOperator
 

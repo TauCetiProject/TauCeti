@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
@@ -20,11 +21,13 @@ import TauCeti.Algebra.Lie.Reductive.Toral
 /-!
 # Root spaces of a reductive group are lines
 
-Let `T` be a split maximal torus of a reductive group `G` over an algebraically closed field of
-characteristic zero. The adjoint action of `T` decomposes `Lie G` into weight spaces. This file
+Let `T` be a split maximal torus of a reductive group `G` over a field of characteristic zero.
+The adjoint action of `T` decomposes `Lie G` into weight spaces. This file
 proves that the weight space of the trivial character is `Lie T` and that every root space is
-one-dimensional. The dimension of a root space does not change under extension of the base field,
-so root spaces are lines over every field of characteristic zero.
+one-dimensional. The proofs pass to an algebraic closure, using scalar extension of weight spaces
+and of the Lie algebra of `T`.
+
+It follows that `Lie T` is central in `Lie G` only if `T` has no roots, that is, `Lie T = Lie G`.
 
 The Lie algebra of `G` is reductive, and `Lie T` is the sum of its centre and a Cartan subalgebra
 of its derived algebra, by the criterion of `LieHom.exists_isCartanSubalgebra_eq_comap`: tangent
@@ -34,6 +37,8 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`: the zero weight space is `Lie T`.
+* `TauCeti.SplitMaximalTorus.lieSubalgebra_definingIdeal_le_center_iff`: `Lie T` is central exactly
+  when it is all of `Lie G`.
 * `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_eq_one`: root spaces are one-dimensional.
 
 ## References
@@ -46,6 +51,7 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 public section
 
 open CategoryTheory Module TauCeti
+open scoped TensorProduct
 
 universe u
 
@@ -144,31 +150,74 @@ private theorem exists_cartan
     exact (T.mem_toral x).mpr
       (T.mem_lieSubalgebra_of_isSemisimple_differential V hV (he x hx) hss)
 
-/-- **The Lie algebra of a maximal torus of a reductive group is the zero weight space.** -/
+private theorem mem_lieSubalgebra_of_mem_adjointWeightSpace_one_of_isAlgClosed
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {x : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1) :
+    Derivation.cotangentLinearEquiv (B := k) x ∈ T.definingIdeal.lieSubalgebra (B := k) := by
+  have := hH.hasCentralRadical_dual_cotangentSpace
+  obtain ⟨C, hC, hTC⟩ := T.exists_cartan hH
+  rw [← mem_toral, hTC, ← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := C.comap _),
+    LieSubalgebra.mem_normalizer_iff']
+  intro y hy
+  rw [← hTC, mem_toral_iff] at hy
+  obtain ⟨d, rfl⟩ := hy
+  rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace d hx,
+    Derivation.algEquivSelf_apply_single_one, zero_smul]
+  exact zero_mem _
+
+open _root_.TauCeti.CommHopfAlgCat in
+omit [IsAlgClosed k] in
+/-- The Lie algebra of a split maximal torus of a reductive group over a field of
+characteristic zero is the zero weight space. -/
 theorem mem_adjointWeightSpace_one_iff
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {x : Dual k (Bialgebra.CotangentSpace k H)} :
     x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 ↔
       Derivation.cotangentLinearEquiv (B := k) x ∈ T.definingIdeal.lieSubalgebra (B := k) := by
-  have := hH.hasCentralRadical_dual_cotangentSpace
-  obtain ⟨C, hC, hTC⟩ := T.exists_cartan hH
-  have := T.isLieAbelian_toral
-  rw [← mem_toral]
   constructor
   · intro hx
-    rw [hTC, ← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := C.comap _),
-      LieSubalgebra.mem_normalizer_iff']
-    intro y hy
-    rw [← hTC, mem_toral_iff] at hy
-    obtain ⟨d, rfl⟩ := hy
-    rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace d hx,
-      Derivation.algEquivSelf_apply_single_one, zero_smul]
-    exact zero_mem _
+    let K := AlgebraicClosure k
+    have hxK : Derivation.cotangentDualBaseChangeEquiv k K H (1 ⊗ₜ[k] x) ∈
+        Derivation.adjointWeightSpace (T.baseChange K).coordinateMap.hom 1 := by
+      rw [T.adjointWeightSpace_baseChange K 1]
+      exact Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem 1 hx)
+    have h := (T.baseChange K).mem_lieSubalgebra_of_mem_adjointWeightSpace_one_of_isAlgClosed
+      (hH.baseChange (K := K)) hxK
+    rw [SplitMaximalTorus.definingIdeal_baseChange] at h
+    exact (cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfIdeal_iff
+      T.definingIdeal x).mp h
   · intro hx
+    have := T.isLieAbelian_toral
     obtain ⟨e, he⟩ := T.exists_regular
     refine he x ?_
     have ht := (T.mem_toral_iff _).mpr ⟨e, rfl⟩
-    exact LieSubalgebra.lie_eq_zero_of_mem ht hx
+    exact LieSubalgebra.lie_eq_zero_of_mem ht ((T.mem_toral x).mpr hx)
+
+omit [IsAlgClosed k] in
+/-- **The Lie algebra of a maximal torus of a reductive group is central only if it is the whole Lie
+algebra.** -/
+theorem lieSubalgebra_definingIdeal_le_center_iff
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) :
+    T.definingIdeal.lieSubalgebra (B := k) ≤
+        (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra ↔
+      T.definingIdeal.lieSubalgebra (B := k) = ⊤ := by
+  refine ⟨fun hT ↦ ?_, fun hT x hx ↦ (LieModule.mem_maxTrivSubmodule k _ _ _).mpr fun y ↦
+    T.lie_eq_zero_of_mem_lieSubalgebra_definingIdeal (hT ▸ LieSubalgebra.mem_top y) hx⟩
+  -- Some tangent vector of `T` centralizes only the zero weight space. It is central, so the zero
+  -- weight space is everything.
+  obtain ⟨e, he⟩ := T.exists_regular
+  have hc : Derivation.cotangentDualLieEquiv.symm
+      (derivationComp (B := k) T.coordinateMap.hom e) ∈
+        LieAlgebra.center k (Dual k (Bialgebra.CotangentSpace k H)) := by
+    refine (LieEquiv.apply_mem_center_iff _).mpr (hT ?_)
+    rw [lieSubalgebra_definingIdeal]
+    exact ⟨e, derivationCompLieHom_apply _ _⟩
+  refine eq_top_iff.mpr fun d _ ↦ ?_
+  have h := (T.mem_adjointWeightSpace_one_iff hH (x := Derivation.cotangentLinearEquiv.symm d)).mp
+    (he _ (by rw [← lie_skew, (LieModule.mem_maxTrivSubmodule k _ _ _).mp hc _, neg_zero]))
+  rwa [LinearEquiv.apply_symm_apply] at h
 
 private theorem finrank_adjointWeightSpace_eq_one_of_isAlgClosed
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))

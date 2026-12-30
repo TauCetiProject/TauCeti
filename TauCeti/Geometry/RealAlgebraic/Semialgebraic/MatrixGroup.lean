@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Image
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Subgroup
-public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
+public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
+import Mathlib.Analysis.Matrix.Normed
+import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
+import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 import TauCeti.Topology.Algebra.Group.FiniteCosets
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
 
@@ -19,7 +23,8 @@ of sets with semialgebraic coordinate images has semialgebraic coordinate image.
 
 For a subgroup `F`, one algebraic subgroup `H` contains each semialgebraic piece of
 `F` near the identity. The neighborhood can depend on the piece. The identity component
-of `H` lies in `F`. This gives a local constraint on polynomial arcs in `F`.
+of `H` lies in `F`. If the representation is a closed embedding into a real matrix group,
+that component itself contains each such piece near the identity.
 
 ## References
 
@@ -51,6 +56,22 @@ theorem TauCeti.IsSemialgebraic.image2_matrix_mul {m n p : Type*}
   simp [f, Equiv.sumArrowEquivProdArrow]
 
 variable [DecidableEq ι]
+
+/-- The set of invertible matrices in matrix coordinates is semialgebraic. -/
+theorem TauCeti.isSemialgebraic_range_matrixCoordinates_id {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] :
+    IsSemialgebraic (range (matrixCoordinates (MonoidHom.id (Matrix.GeneralLinearGroup ι 𝕜)))) := by
+  convert isSemialgebraic_eval_ne_zero (Matrix.mvPolynomialX ι ι 𝕜).det using 1
+  ext x
+  simp only [mem_ofPred_eq, Matrix.eval_det_mvPolynomialX]
+  constructor
+  · rintro ⟨g, rfl⟩
+    simp only [matrixCoordinates_apply, MonoidHom.id_apply]
+    exact g.det_ne_zero
+  · intro h
+    refine ⟨Matrix.GeneralLinearGroup.mkOfDetNeZero _ h, ?_⟩
+    funext ⟨i, j⟩
+    simp only [matrixCoordinates_apply, MonoidHom.id_apply,
+      Matrix.GeneralLinearGroup.val_mkOfDetNeZero, Matrix.of_apply]
 
 /-- Products preserve semialgebraic coordinate images. -/
 theorem TauCeti.IsSemialgebraic.image_matrixCoordinates_mul [MulOne G]
@@ -86,3 +107,43 @@ theorem Subgroup.exists_isAlgebraicSet_eventually_mem_of_matrixCoordinates
     (preimage_mono h).trans (hi.preimage_image _).subset
   obtain ⟨s, hfs⟩ := hs _ ht (he.symm ▸ hS)
   exact H.eventually_mem_of_finite_cosets (ha.isClosed hc) hfs
+
+open Matrix
+open scoped Matrix.Norms.Operator Manifold
+
+/-- Suppose `ρ` is a closed embedding into a real matrix group. For each subgroup `F`,
+one algebraic subgroup `H` works for all semialgebraic pieces of `F` in the coordinates
+of `ρ`. Its identity component lies in `F` and contains each piece near the identity.
+The neighborhood can depend on the piece. -/
+theorem Subgroup.exists_isAlgebraicSet_eventually_mem_ambientConnectedComponentOfOne
+    [Group G] [TopologicalSpace G] {ρ : G →* GeneralLinearGroup ι ℝ}
+    (hρ : IsClosedEmbedding ρ) (F : Subgroup G) :
+    letI := hρ.isInducing.isTopologicalGroup ρ
+    ∃ H : Subgroup G, IsAlgebraicSet (matrixCoordinates ρ) (H : Set G) ∧
+      H.ambientConnectedComponentOfOne ≤ F ∧
+      ∀ S : Set (ι × ι → ℝ), IsSemialgebraic S → S ⊆ matrixCoordinates ρ '' (F : Set G) →
+        ∀ᶠ g in 𝓝 (1 : G), matrixCoordinates ρ g ∈ S → g ∈ H.ambientConnectedComponentOfOne := by
+  have := hρ.isInducing.isTopologicalGroup ρ
+  have hcoord := continuous_matrixCoordinates hρ.continuous
+  have hi : Function.Injective (matrixCoordinates ρ) := by
+    intro g k h
+    rw [matrixCoordinates_def, matrixCoordinates_def] at h
+    exact hρ.injective (Units.ext (Function.uncurry_injective h))
+  obtain ⟨H, ha, hc, he⟩ := F.exists_isAlgebraicSet_eventually_mem_of_matrixCoordinates hcoord hi
+  have hemb : IsClosedEmbedding (ρ.comp H.subtype) :=
+    hρ.comp (ha.isClosed hcoord).isClosedEmbedding_subtypeVal
+  have := FiniteDimensional.completeSpace ℝ (Matrix ι ι ℝ)
+  -- The operator norm and the matrix entries give definitionally equal topologies.
+  -- Infer the charted space on units before specializing the ring to matrices.
+  have hloc {A : Type _} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
+      [CompleteSpace A] {φ : H →* Aˣ} (hφ : IsClosedEmbedding φ) : LocallyPathConnectedSpace H :=
+    hφ.locallyPathConnectedSpace_of_lieGroup 𝓘(ℝ, A)
+  have : LocallyPathConnectedSpace H := hloc (A := Matrix ι ι ℝ) hemb
+  have h : ∀ᶠ x in 𝓝 (1 : H), x ∈ Subgroup.connectedComponentOfOne H :=
+    isOpen_connectedComponent.mem_nhds mem_connectedComponent
+  have hsub : 𝓝 (1 : H) = Filter.comap Subtype.val (𝓝 (1 : G)) := nhds_subtype _ _
+  rw [hsub, eventually_comap] at h
+  refine ⟨H, ha, hc, fun S hs hf ↦ ?_⟩
+  filter_upwards [he S hs hf, h] with g hg hg'
+  intro hgS
+  exact Subgroup.mem_ambientConnectedComponentOfOne.mpr ⟨⟨g, hg hgS⟩, hg' _ rfl, rfl⟩

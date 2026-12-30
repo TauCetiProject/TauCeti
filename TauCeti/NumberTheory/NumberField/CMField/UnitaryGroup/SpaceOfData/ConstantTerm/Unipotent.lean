@@ -7,6 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ConstantTerm.Expansion
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.Degree
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Rational
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.CoordinateFrame
 
@@ -30,10 +33,18 @@ degree, and `g` fixes the zero term.
 * `TauCeti.FramedHermitianSpace.constantTerm_dataWeilRep_eq_adelicHeisenbergDatum_mul`: if `g`
   moves the vector only in positive degree, the constant terms of `ω(g) f` and `f` at the same
   vector differ by an explicit phase.
+* `TauCeti.FramedHermitianSpace.constantTerm_pairWeilRep_mul_mul_of_raisesDegree`: for the space of
+  maps between hermitian spaces `S` and `T` with degrees `e` and `d`, and adelic isometries `g₀`
+  of `S` and `h₀` of `T` with `x g₀ x⁻¹ - 1` and `x h₀ x⁻¹ - 1` raising the degrees by at least
+  `1`, the constant term of `ω_{a,b}(g₀ g, h₀ h) f` at `h₀ w g₀⁻¹` is that of `ω_{a,b}(g, h) f`
+  at `w`.
+* `TauCeti.FramedHermitianSpace.constantTerm_pairWeilRep_mul_mul_eq_adelicHeisenbergDatum_mul`: the
+  phase law: if moreover `h₀⁻¹ w g₀` agrees with `w` in degree `≤ 0`, the constant terms of
+  `ω_{a,b}(g₀ g, h₀ h) f` and `ω_{a,b}(g, h) f` at `w` differ by `β(w, h₀⁻¹ w g₀)`.
 
 ## References
 
-Adapted from `New.Grading.constTerm_mul_of_mem_unipotent` and the second half of
+Adapted from `New.Grading.constTerm_mul_of_mem_unipotent` (the pair form) and the second half of
 `New.Grading.IsEquivariant.unipotent_mul_constTerm` in
 `src/Lib/Weil/Periods/ConstantTerm.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
@@ -44,12 +55,14 @@ is a space of maps between graded spaces; here it is any space with a degree.
 public section
 noncomputable section
 
-open Matrix MeasureTheory NumberField
+open Matrix MeasureTheory NumberField TauCeti.GlobalNumberFields.HeckeCharacter
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.FramedHermitianSpace
 
 open ReproducingModel WeilData
+
+section Space
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
   [DecidableEq n] {s : n → ℤˣ} (V : FramedHermitianSpace E s) {deg : n → ℤ}
@@ -133,5 +146,89 @@ theorem constantTerm_dataWeilRep_eq_adelicHeisenbergDatum_mul {g : adelicUnitary
   rw [V.constantTerm_dataWeilRep_of_raisesDegree W hdeg hθ ν h₄ h₇ h₁ h₂,
     V.constantTerm_eq_adelicHeisenbergDatum_mul W _ hθ ν hu,
     ContinuousAddEquiv.symm_apply_apply, ContinuousAddEquiv.symm_apply_apply]
+
+end Space
+
+section Hom
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ}
+  (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s') {Φ : CMType E} (W : WeilData Φ)
+  {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E}
+  (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {d : n' → ℤ} {e : n → ℤ}
+  (hdeg : ∀ r r' : n' × n, d r.1 - e r.2 + (d r'.1 - e r'.2) ≠ 0 → (S.hom T).gram r r' = 0)
+  (hθ : ∀ z f, θ (W.dataHeisenbergRep _ ((S.hom T).rationalVectors z) f) = θ f)
+  [MeasurableSpace ((posDegreeSubspace E fun r : n' × n ↦ d r.1 - e r.2).adelicPoints ⧸
+    (posDegreeSubspace E fun r : n' × n ↦ d r.1 - e r.2).rationalPoints)]
+  [BorelSpace ((posDegreeSubspace E fun r : n' × n ↦ d r.1 - e r.2).adelicPoints ⧸
+    (posDegreeSubspace E fun r : n' × n ↦ d r.1 - e r.2).rationalPoints)]
+  (ν : Measure ((posDegreeSubspace E fun r : n' × n ↦ d r.1 - e r.2).adelicPoints ⧸
+    (posDegreeSubspace E fun r : n' × n ↦ d r.1 - e r.2).rationalPoints))
+  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
+
+/-- **Constant terms of the Weil representation of a pair under unipotent elements.** Let `e` and
+`d` be degrees on the coordinates of `S` and `T`, with `J r r' = 0` on `Hom(S, T)` unless the
+degrees `d(i) - e(j)` of the two entries add up to `0`. Let `g₀` and `h₀` be adelic isometries of
+`S` and `T` whose rational coordinates differ from the identity by matrices raising `e` and `d` by
+at least `1`, at the infinite and at the finite places. Then the constant term of
+`ω_{a,b}(g₀ g, h₀ h) f` along the entries of positive degree, at the image `h₀ w g₀⁻¹` of an adelic
+map `w`, is the constant term of `ω_{a,b}(g, h) f` at `w`. -/
+theorem constantTerm_pairWeilRep_mul_mul_of_raisesDegree {g₀ : adelicUnitaryGroup E s}
+    {h₀ : adelicUnitaryGroup E s'} (hg₁ : RaisesDegree e 1 ((S.rationalCoords g₀).1 - 1))
+    (hg₂ : RaisesDegree e 1 ((S.rationalCoords g₀).2 - 1))
+    (hh₁ : RaisesDegree d 1 ((T.rationalCoords h₀).1 - 1))
+    (hh₂ : RaisesDegree d 1 ((T.rationalCoords h₀).2 - 1)) (g : adelicUnitaryGroup E s)
+    (h : adelicUnitaryGroup E s') (w : (n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E]))
+    (f : W.spaceOfData (pairSigns s' s)) :
+    (S.hom T).constantTerm W (fun r r' h ↦ hdeg r r' h.ne') hθ ν
+        ((S.hom T).frameCoords (adelicUnitaryGroup.onHom E s s' (g₀, h₀) • w))
+        (W.pairWeilRep s s' a b h₄ h₇ (g₀ * g, h₀ * h) f) =
+      (S.hom T).constantTerm W (fun r r' h ↦ hdeg r r' h.ne') hθ ν ((S.hom T).frameCoords w)
+        (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
+  -- `g₀` and `h₀` have determinant `1`, so the character of the pair is trivial at `(g₀, h₀)`.
+  have hχ : pairCharacter s s' a b (g₀, h₀) = 1 := by
+    rw [pairCharacter_apply, S.det_eq_one_of_raisesDegree hg₁ one_pos hg₂ one_pos,
+      T.det_eq_one_of_raisesDegree hh₁ one_pos hh₂ one_pos, map_one, map_one, inv_one, mul_one]
+  rw [← Prod.mk_mul_mk, map_mul, mul_apply_eq_comp, pairWeilRep_apply, hχ, Units.val_one,
+    one_smul]
+  exact (S.hom T).constantTerm_dataWeilRep_of_raisesDegree W hdeg hθ ν h₄ h₇
+    (S.raisesDegree_rationalCoords_hom_onHom_fst_sub_one T hg₁ hh₁ zero_le_one)
+    (S.raisesDegree_rationalCoords_hom_onHom_snd_sub_one T hg₂ hh₂ zero_le_one) w _
+
+/-- **The phase law of constant terms of the Weil representation of a pair.** Let `e` and `d` be
+degrees on the coordinates of `S` and `T`, with `J r r' = 0` on `Hom(S, T)` unless the degrees
+`d(i) - e(j)` of the two entries add up to `0`, and let `g₀` and `h₀` be adelic isometries of `S`
+and `T` whose rational coordinates differ from `1` by matrices raising `e` and `d` by at least `1`.
+If the image `h₀⁻¹ w g₀` of an adelic map `w` agrees with `w` in degree `≤ 0`, then the constant
+term of `ω_{a,b}(g₀ g, h₀ h) f` at `w` is `β(w, h₀⁻¹ w g₀)` times that of `ω_{a,b}(g, h) f`, for the
+adelic Heisenberg datum `β` of `Hom(S, T)`. -/
+theorem constantTerm_pairWeilRep_mul_mul_eq_adelicHeisenbergDatum_mul {g₀ : adelicUnitaryGroup E s}
+    {h₀ : adelicUnitaryGroup E s'} (hg₁ : RaisesDegree e 1 ((S.rationalCoords g₀).1 - 1))
+    (hg₂ : RaisesDegree e 1 ((S.rationalCoords g₀).2 - 1))
+    (hh₁ : RaisesDegree d 1 ((T.rationalCoords h₀).1 - 1))
+    (hh₂ : RaisesDegree d 1 ((T.rationalCoords h₀).2 - 1))
+    {w : (n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])}
+    (hw : ∀ r, d r.1 - e r.2 ≤ 0 → (S.hom T).frameCoords
+      (adelicUnitaryGroup.onHom E s s' (g₀⁻¹, h₀⁻¹) • w) r = (S.hom T).frameCoords w r)
+    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s')
+    (f : W.spaceOfData (pairSigns s' s)) :
+    (S.hom T).constantTerm W (fun r r' h ↦ hdeg r r' h.ne') hθ ν ((S.hom T).frameCoords w)
+        (W.pairWeilRep s s' a b h₄ h₇ (g₀ * g, h₀ * h) f) =
+      adelicHeisenbergDatum (n' × n) (W.j / 2) W.half_j_mem_skewAdjoint (pairSigns s' s) w
+          (adelicUnitaryGroup.onHom E s s' (g₀⁻¹, h₀⁻¹) • w) *
+        (S.hom T).constantTerm W (fun r r' h ↦ hdeg r r' h.ne') hθ ν ((S.hom T).frameCoords w)
+          (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
+  -- Move `w` to `v = h₀⁻¹ w g₀` by the unipotent law, and back at the cost of a phase.
+  set v := adelicUnitaryGroup.onHom E s s' (g₀⁻¹, h₀⁻¹) • w
+  have hv : adelicUnitaryGroup.onHom E s s' (g₀, h₀) • v = w := by
+    simp only [v, ← Prod.inv_mk, map_inv, smul_inv_smul]
+  have hlaw := S.constantTerm_pairWeilRep_mul_mul_of_raisesDegree T W a b h₄ h₇ hdeg hθ ν hg₁ hg₂
+    hh₁ hh₂ g h v f
+  rw [hv] at hlaw
+  rw [hlaw, (S.hom T).constantTerm_eq_adelicHeisenbergDatum_mul W _ hθ ν
+      (w := (S.hom T).frameCoords w) (w' := (S.hom T).frameCoords v) fun r hr ↦ (hw r hr).symm,
+    ContinuousAddEquiv.symm_apply_apply, ContinuousAddEquiv.symm_apply_apply]
+
+end Hom
 
 end TauCeti.FramedHermitianSpace

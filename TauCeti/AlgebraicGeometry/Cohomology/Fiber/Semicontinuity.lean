@@ -18,6 +18,7 @@ import Mathlib.AlgebraicGeometry.Cover.Directed
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Loci
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.Fibers.ResidueField
@@ -57,6 +58,8 @@ Semicontinuity then descends from the affine charts through
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.fiberCohomologyFinrank_eq_zero_iff`: for a proper morphism, the
+  finrank of the cohomology of a coherent sheaf on a fibre is zero exactly when it vanishes;
 * `AlgebraicGeometry.Scheme.Hom.upperSemicontinuous_fiberCohomologyFinrank`: the semicontinuity
   theorem over a locally Noetherian base;
 * `AlgebraicGeometry.Scheme.Hom.isLocallyConstant_eulerCharBelow_fiber`: local constancy of the
@@ -106,6 +109,20 @@ private lemma eulerCharBelow_fiber_eq_sum (M : X.Modules) (n : ℕ) (s : S) :
       ∑ i ∈ Finset.range n, (-1) ^ i * (Scheme.Modules.fiberCohomologyFinrank M f i s : ℤ) := by
   simp only [Scheme.Modules.eulerCharBelow_def, Scheme.Modules.fiberCohomologyFinrank_def]
 
+/-- For `f` proper and `M` coherent, the cohomology of `M` on a fibre of `f` has finrank zero if and
+only if it vanishes. -/
+theorem fiberCohomologyFinrank_eq_zero_iff [IsProper f] (M : X.Modules) [M.IsFinitePresentation]
+    (n : ℕ) (s : S) :
+    Scheme.Modules.fiberCohomologyFinrank M f n s = 0 ↔
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj M) n) := by
+  let := f.fiberOverSpecResidueField s
+  have : IsProper (f.fiber s ↘ Spec (.of (S.residueField s))) :=
+    inferInstanceAs (IsProper (pullback.snd _ _))
+  have := Scheme.Modules.finite_cohomology_of_isProper (S.residueField s)
+    ((Scheme.Modules.pullback (f.fiberι s)).obj M) n
+  rw [Scheme.Modules.fiberCohomologyFinrank_def]
+  exact Module.finrank_zero_iff
+
 section Main
 
 variable [IsProper f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresentation]
@@ -122,7 +139,7 @@ private lemma upperSemicontinuous_fiberCohomologyFinrank_fromSpec {U : S.Opens}
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   have heq : (fun q : Spec (.of Γ(S, U)) ↦
       Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q)) =
       fun q : PrimeSpectrum Γ(S, U) ↦ Module.finrank q.asIdeal.ResidueField
@@ -170,7 +187,7 @@ private lemma isLocallyConstant_eulerCharBelow_fiber_fromSpec {U : S.Opens}
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   have hn' (q : PrimeSpectrum Γ(S, U)) (m : ℕ) (hm : n ≤ m) :
       Subsingleton (Cohomology ((Scheme.Modules.pullback (primeFiberι (f ⁻¹ᵁ U).toScheme q)).obj
         ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M)) m) :=

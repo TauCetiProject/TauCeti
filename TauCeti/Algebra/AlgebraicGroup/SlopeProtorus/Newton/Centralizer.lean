@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
-public import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Centralizer
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
@@ -24,8 +25,8 @@ commutative `E`-algebras with
 
 `J_b(A) = {g ∈ G(A ⊗[E] L) | b σ(g) = g b}`.
 
-In Lean this is the subgroup of the points fixed by the inner twist `g ↦ b σ(g) b⁻¹` of `σ`, in the
-form of `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`.
+In Lean the group `J_b(A)` is `AlgHom.twistedCentralizerBaseChange σ A b`, the value at `A` of the
+functor `AlgHom.twistedCentralizerFunctor σ b`.
 
 Fix `π ≠ 0` in `L` with `σ π = π`; slopes are taken with respect to `π`. Suppose that `L ⊗[E] H`,
 for the coordinate ring `H` of `G`, is the direct sum of the slope spaces of `b ∘ (σ ⊗ id)`, so that
@@ -61,9 +62,11 @@ a diagonalizable group `D(X)` and a homomorphism `D(X) → G` over `L` for which
   `TauCeti.SlopeProtorus.mapValue_map_cocharacterCentralizerHom`: naturality in `A`.
 * `TauCeti.SlopeProtorus.mapValue_productMap_newtonCentralizerHom`: for an `L`-algebra `B`, the
   composite `D(B) → J_b(B) → G(B)` is `ν_b` on points, so the homomorphism descends `ν_b`.
-* `TauCeti.SlopeProtorus.fixedSubgroupConjEquiv_newtonCentralizerHom`: compatibility with the
-  isomorphism `J_b ≃ J_{g b σ(g)⁻¹}` given by conjugation with `g`. For a cocharacter `r ν_b` this
-  is `TauCeti.SlopeProtorus.fixedSubgroupConjEquiv_cocharacterCentralizerHom`.
+* `TauCeti.SlopeProtorus.twistedCentralizerBaseChangeCongr_newtonCentralizerHom`: compatibility with
+  the isomorphism `J_b ≃ J_{g b σ(g)⁻¹}` given by conjugation with `g`. For a cocharacter `r ν_b`
+  this is `TauCeti.SlopeProtorus.twistedCentralizerBaseChangeCongr_cocharacterCentralizerHom`.
+* `TauCeti.SlopeProtorus.newtonCentralizerHom_mapDomain_scale`: if `l = r ν_b`, the value of `ν_b`
+  at `r z` is the value of `l` at the image of `z ∈ D(A)` under the character of slope `1`.
 * `TauCeti.SlopeProtorus.newtonCentralizerHom_pow`: if `l = n ν_b`, the `n`-th power of the value at
   `z ∈ D(A)` is the value of `l` at the image of `z` under the character of slope `1`.
 
@@ -85,19 +88,6 @@ namespace TauCeti
 
 variable {E L H X : Type*}
 
-/-- The map from `G(L)` to the points with values in `A ⊗[E] L`. -/
-local notation "incl[" E ", " L ", " A "]" =>
-  mapValue (R := E) (H := H) (includeRight : L →ₐ[E] A ⊗[E] L)
-
-/-- The action of `σ` on the points with values in `A ⊗[E] L`, through the factor `L`. -/
-local notation "act[" E ", " L ", " σ ", " A "]" =>
-  mapValue (R := E) (H := H) (map (AlgHom.id E A) (σ : L →ₐ[E] L))
-
-/-- The group of points with values in `A` of the `σ`-centralizer of `b`: the points `g` of `G` with
-values in `A ⊗[E] L` such that `b σ(g) = g b`. -/
-local notation "J[" E ", " L ", " σ ", " b ", " A "]" =>
-  fixedSubgroup (MonoidHom.comp (MulAut.conj (incl[E, L, A] b) : _ →* _) act[E, L, σ, A])
-
 namespace DiagonalizableGroup
 
 variable {A A' : Type*} [CommSemiring E] [Field L] [Algebra E L] [CommSemiring H]
@@ -110,14 +100,15 @@ attribute [local instance] Comodule.baseChange
 /-- Let `σ` fix `π`, let the slope spaces of `b ∘ (σ ⊗ id)` on `L ⊗[E] H` span, and let
 `ν : D(X)_L → G_L` be a homomorphism for which the vectors of slope `q` have a weight `χ q`. Then
 the value of `ν` at a point `z` of `D(X)` with values in `A` is in the `σ`-centralizer of `b`. -/
-theorem pointsHomOfBaseChange_mem_fixedSubgroup (hσπ : σ π = π)
+theorem pointsHomOfBaseChange_mem_twistedCentralizerBaseChange (hσπ : σ π = π)
     (hs : ⨆ q, (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q = ⊤)
     (hν : ∀ q, (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q ≤
       weightSpace (L ⊗[E] H) ν.toCoalgHom (χ q))
     (z : WithConv (MonoidAlgebra E X →ₐ[E] A)) :
     pointsHomOfBaseChange ν (includeRight : L →ₐ[E] A ⊗[E] L)
-      (mapValue (includeLeft : A →ₐ[E] A ⊗[E] L) z) ∈ J[E, L, σ, b, A] := by
-  rw [MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul]
+      (mapValue (includeLeft : A →ₐ[E] A ⊗[E] L) z) ∈
+        AlgHom.twistedCentralizerBaseChange σ A b := by
+  refine (AlgHom.mem_twistedCentralizerBaseChange_iff _).2 (Eq.symm ?_)
   refine Comodule.mul_mapValue_eq_mul_of_endOfPoint_slopeSpace includeRight
     (map_comp_includeRight _ _) hσπ hs (c := fun q ↦ z.ofConv (MonoidAlgebra.single (χ q) 1) ⊗ₜ 1)
     (fun q v hv ↦ ?_) (fun q ↦ by simp)
@@ -133,11 +124,11 @@ noncomputable def sigmaCentralizerHom (hσπ : σ π = π)
     (hs : ⨆ q, (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q = ⊤)
     (hν : ∀ q, (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q ≤
       weightSpace (L ⊗[E] H) ν.toCoalgHom (χ q)) :
-    WithConv (MonoidAlgebra E X →ₐ[E] A) →* J[E, L, σ, b, A] :=
+    WithConv (MonoidAlgebra E X →ₐ[E] A) →* AlgHom.twistedCentralizerBaseChange σ A b :=
   ((pointsHomOfBaseChange ν (includeRight : L →ₐ[E] A ⊗[E] L)).comp
     (mapValue (includeLeft : A →ₐ[E] A ⊗[E] L))).codRestrict _ fun z ↦ by
       rw [MonoidHom.comp_apply]
-      exact pointsHomOfBaseChange_mem_fixedSubgroup hσπ hs hν z
+      exact pointsHomOfBaseChange_mem_twistedCentralizerBaseChange hσπ hs hν z
 
 variable (hσπ : σ π = π)
   (hs : ⨆ q, (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q = ⊤)
@@ -167,7 +158,8 @@ theorem endOfPoint_sigmaCentralizerHom {V : Type*} [AddCommMonoid V] [Module E V
 
 /-- **The image of `sigmaCentralizerHom` is central** in the `σ`-centralizer. -/
 theorem sigmaCentralizerHom_mem_center (z : WithConv (MonoidAlgebra E X →ₐ[E] A)) :
-    sigmaCentralizerHom A hσπ hs hν z ∈ Subgroup.center J[E, L, σ, b, A] := by
+    sigmaCentralizerHom A hσπ hs hν z ∈
+      Subgroup.center (AlgHom.twistedCentralizerBaseChange σ A b) := by
   refine Subgroup.mem_center_iff.2 fun g ↦ Subtype.ext (Commute.symm ?_).eq
   let : Algebra L (A ⊗[E] L) := rightAlgebra
   have hφ : IsScalarTower.toAlgHom E L (A ⊗[E] L) = includeRight :=
@@ -183,7 +175,7 @@ theorem sigmaCentralizerHom_mem_center (z : WithConv (MonoidAlgebra E X →ₐ[E
   · rw [hφ]
     exact endOfPoint_sigmaCentralizerHom hσπ hs hν z (hν q hv)
   · rw [hφ]
-    exact (MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul _ _ _).1 g.property
+    exact ((AlgHom.mem_twistedCentralizerBaseChange_iff _).1 g.property).symm
 
 /-- `sigmaCentralizerHom` is natural in the `E`-algebra `A`. -/
 theorem mapValue_map_sigmaCentralizerHom (f : A →ₐ[E] A')
@@ -220,9 +212,8 @@ variable [Field E] [Field L] [Algebra E L] [Semiring H] [Bialgebra E H] {σ : L 
 
 attribute [local instance] Comodule.baseChange
 
-/-- If `l = r ν_b`, the vectors of slope `q` have weight `⌊q r⌋` for `l`: if there is one which is
-not `0`, then `q r` is an integer. Here `l` is regarded as a homomorphism from the diagonalizable
-group with character group `ℤ`. -/
+/-- If `l = r ν_b`, the vectors of slope `q` have weight `⌊q r⌋` for `l`. Here `l` is regarded as a
+homomorphism from the diagonalizable group with character group `ℤ`. -/
 private theorem slopeSpace_le_weightSpace_toMultiplicative_comp (hπ : π ≠ 0) (hσπ : σ π = π)
     (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π)) {r : ℚ}
     {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
@@ -231,13 +222,8 @@ private theorem slopeSpace_le_weightSpace_toMultiplicative_comp (hπ : π ≠ 0)
       DiagonalizableGroup.weightSpace (L ⊗[E] H)
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv L L ℤ).toBialgHom.comp l).toCoalgHom
           (ofAdd ⌊q * r⌋) := by
-  rw [← BialgHom.cocharacterWeightSpace_def,
-    cocharacterWeightSpace_eq_iSup_slopeSpace H hπ hσπ h hl]
-  by_cases hq : (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q = ⊥
-  · exact hq ▸ bot_le
-  · rw [← weightSpace_newtonHom H hπ hσπ h] at hq
-    obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl hq
-    exact le_iSup₂_of_le q (by rw [← hm, Int.floor_intCast]) le_rfl
+  rw [← BialgHom.cocharacterWeightSpace_def]
+  exact slopeSpace_le_cocharacterWeightSpace_floor H hπ hσπ h hl q
 
 end Bialgebra
 
@@ -251,7 +237,7 @@ variable (A) in
 `D(A) → J_b(A)` given by the Newton morphism `ν_b`, for a commutative `E`-algebra `A`. Here
 `J_b(A) = {g ∈ G(A ⊗[E] L) | b σ(g) = g b}`. -/
 noncomputable def newtonCentralizerHom :
-    WithConv (CoordinateRing E →ₐ[E] A) →* J[E, L, σ, b, A] :=
+    WithConv (CoordinateRing E →ₐ[E] A) →* AlgHom.twistedCentralizerBaseChange σ A b :=
   DiagonalizableGroup.sigmaCentralizerHom A hσπ h.submodule_iSup_eq_top
     (slopeSpace_le_weightSpace_newtonHom H hπ hσπ h)
 
@@ -278,7 +264,8 @@ theorem endOfPoint_newtonCentralizerHom {V : Type*} [AddCommMonoid V] [Module E 
 
 /-- **The image of `D(A) → J_b(A)` is central**: the values of `ν_b` commute with `J_b(A)`. -/
 theorem newtonCentralizerHom_mem_center (z : WithConv (CoordinateRing E →ₐ[E] A)) :
-    newtonCentralizerHom A hπ hσπ h z ∈ Subgroup.center J[E, L, σ, b, A] :=
+    newtonCentralizerHom A hπ hσπ h z ∈
+      Subgroup.center (AlgHom.twistedCentralizerBaseChange σ A b) :=
   DiagonalizableGroup.sigmaCentralizerHom_mem_center _ _ _ z
 
 /-- **Naturality in `A`** of the homomorphism `D(A) → J_b(A)`. -/
@@ -327,13 +314,14 @@ theorem mapDomain_newtonCentralizerHom {H' : Type*} [CommSemiring H'] [HopfAlgeb
 /-- **Transport under `σ`-conjugation**: the isomorphism `J_b(A) ≃ J_{g b σ(g)⁻¹}(A)` given by
 conjugation with `g ∈ G(L)` carries the homomorphism `D(A) → J_b(A)` to the one for
 `g b σ(g)⁻¹`. -/
-theorem fixedSubgroupConjEquiv_newtonCentralizerHom (g : WithConv (H →ₐ[E] L))
+theorem twistedCentralizerBaseChangeCongr_newtonCentralizerHom (g : WithConv (H →ₐ[E] L))
     (h' : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ
       (g * b * (mapValue σ g)⁻¹)).slopeSpace π)) (z : WithConv (CoordinateRing E →ₐ[E] A)) :
-    (act[E, L, σ, A].fixedSubgroupConjEquiv (incl[E, L, A] b) (incl[E, L, A] g)
+    (AlgHom.twistedCentralizerBaseChangeCongr σ A g rfl
         (newtonCentralizerHom A hπ hσπ h z) : WithConv (H →ₐ[E] A ⊗[E] L)) =
       newtonCentralizerHom A hπ hσπ h' z := by
-  rw [MonoidHom.coe_fixedSubgroupConjEquiv_apply, newtonCentralizerHom, newtonCentralizerHom,
+  rw [AlgHom.coe_twistedCentralizerBaseChangeCongr_apply, newtonCentralizerHom,
+    newtonCentralizerHom,
     DiagonalizableGroup.coe_sigmaCentralizerHom_apply,
     DiagonalizableGroup.coe_sigmaCentralizerHom_apply, newtonHom_mul_mul_mapValue_inv hπ hσπ h g h',
     DiagonalizableGroup.pointsHomOfBaseChange_comp_pointConjugationBialgEquiv]
@@ -349,7 +337,7 @@ variable (A) in
 /-- **The homomorphism to the `σ`-centralizer given by a cocharacter `l = r ν_b`**, on points. For
 a cocharacter `l` of `G` over `L` which is a multiple `r ν_b`, this is the homomorphism
 `Aˣ → J_b(A)` which sends `u` to `l(u)`, for a commutative `E`-algebra `A`. -/
-noncomputable def cocharacterCentralizerHom : Aˣ →* J[E, L, σ, b, A] :=
+noncomputable def cocharacterCentralizerHom : Aˣ →* AlgHom.twistedCentralizerBaseChange σ A b :=
   (DiagonalizableGroup.sigmaCentralizerHom A hσπ h.submodule_iSup_eq_top
     (slopeSpace_le_weightSpace_toMultiplicative_comp hπ hσπ h hl)).comp
       (Cocharacter.pointsHom A (AddMonoidAlgebra.toMultiplicativeBialgEquiv E E ℤ).symm.toBialgHom)
@@ -396,7 +384,8 @@ theorem endOfPoint_cocharacterCentralizerHom {V : Type*} [AddCommMonoid V] [Modu
 this says that `(r ν_b)(u)` is central in `J_b(E)` for every `u ∈ Eˣ`, for instance for a
 uniformizer. -/
 theorem cocharacterCentralizerHom_mem_center (u : Aˣ) :
-    cocharacterCentralizerHom A hπ hσπ h hl u ∈ Subgroup.center J[E, L, σ, b, A] := by
+    cocharacterCentralizerHom A hπ hσπ h hl u ∈
+      Subgroup.center (AlgHom.twistedCentralizerBaseChange σ A b) := by
   rw [cocharacterCentralizerHom_apply]
   exact DiagonalizableGroup.sigmaCentralizerHom_mem_center _ _ _ _
 
@@ -427,6 +416,20 @@ theorem mapValue_cocharacterCentralizerHom {B : Type*} [CommSemiring B] [Algebra
     DiagonalizableGroup.pointsMulEquiv_symm_pointsMulEquiv_pointsHom, Cocharacter.pointsHom_apply,
     Cocharacter.pointsHom_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, hl']
 
+/-- If `r ν_b` is the base change of a cocharacter `l₀` of `G` over `E`, then the homomorphism
+`Aˣ → J_b(A) ⊆ G(A ⊗[E] L)` sends `u` to the image of `l₀(u) ∈ G(A)`. -/
+theorem coe_cocharacterCentralizerHom_baseChangeCocharacter {l₀ : H →ₐc[E] LaurentPolynomial E}
+    (hl₀ : (character L 1).comp (l₀.baseChangeCocharacter L) =
+      (scale L r).comp (newtonHom hπ hσπ h)) (u : Aˣ) :
+    (cocharacterCentralizerHom A hπ hσπ h hl₀ u : WithConv (H →ₐ[E] A ⊗[E] L)) =
+      mapValue (includeLeft : A →ₐ[E] A ⊗[E] L) (Cocharacter.pointsHom A l₀ u) := by
+  let _ : Algebra L (A ⊗[E] L) := Algebra.TensorProduct.rightAlgebra
+  have h₀ := mapValue_cocharacterCentralizerHom hπ hσπ h hl₀ (AlgHom.id E (A ⊗[E] L))
+    (by ext a; simp [Algebra.TensorProduct.right_algebraMap_apply]) u
+  rw [AlgHom.mapValue_id, MonoidHom.id_apply, AlgHom.id_comp] at h₀
+  rw [h₀, MulEquiv.symm_apply_eq, Cocharacter.mapValue_pointsHom,
+    Cocharacter.baseChangePointsMulEquiv_pointsHom]
+
 /-- For `b = 1` the homomorphism `𝔾ₘ → J_b` given by `l = r ν_b` is trivial. -/
 @[simp]
 theorem cocharacterCentralizerHom_one
@@ -435,15 +438,13 @@ theorem cocharacterCentralizerHom_one
     (hl : (character L 1).comp l = (scale L r).comp (newtonHom hπ hσπ h)) :
     cocharacterCentralizerHom A hπ hσπ h hl = 1 := by
   -- `l` is trivial, since its composite with the character of slope `1` is.
-  have hl₀ : l = (Bialgebra.unitBialgHom L (LaurentPolynomial L)).comp
-      (Bialgebra.counitBialgHom L (L ⊗[E] H)) :=
-    character_comp_injective L one_ne_zero <| hl.trans <| BialgHom.ext fun x ↦ by
-      simp only [newtonHom_one, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply,
-        AlgHomClass.commutes]
+  have hl₀ : l = trivialCocharacter L (L ⊗[E] H) :=
+    character_comp_injective L one_ne_zero <| hl.trans <| by
+      rw [newtonHom_one, BialgHom.comp_unitBialgHom_comp_counitBialgHom]
+      exact (character_comp_trivialCocharacter L (L ⊗[E] H) 1).symm
   have hl₁ : (AddMonoidAlgebra.toMultiplicativeBialgEquiv L L ℤ).toBialgHom.comp l =
-      (Bialgebra.unitBialgHom L _).comp (Bialgebra.counitBialgHom L (L ⊗[E] H)) :=
-    BialgHom.ext fun x ↦ by
-      simp only [hl₀, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply, AlgHomClass.commutes]
+      (Bialgebra.unitBialgHom L _).comp (Bialgebra.counitBialgHom L (L ⊗[E] H)) := by
+    rw [hl₀, trivialCocharacter_def, BialgHom.comp_unitBialgHom_comp_counitBialgHom]
   refine MonoidHom.ext fun u ↦ Subtype.ext ?_
   rw [coe_cocharacterCentralizerHom_apply, hl₁,
     DiagonalizableGroup.pointsHomOfBaseChange_unitBialgHom_comp_counitBialgHom]
@@ -470,12 +471,12 @@ theorem mapDomain_cocharacterCentralizerHom {H' : Type*} [CommSemiring H'] [Hopf
 /-- **Transport under `σ`-conjugation**: the isomorphism `J_b(A) ≃ J_{b'}(A)` given by conjugation
 with `g ∈ G(L)`, for `b' = g b σ(g)⁻¹`, carries the homomorphism `Aˣ → J_b(A)` given by `l = r ν_b`
 to the one given by the cocharacter `l' = r ν_{b'}`. -/
-theorem fixedSubgroupConjEquiv_cocharacterCentralizerHom (g : WithConv (H →ₐ[E] L))
+theorem twistedCentralizerBaseChangeCongr_cocharacterCentralizerHom (g : WithConv (H →ₐ[E] L))
     (h' : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ
       (g * b * (mapValue σ g)⁻¹)).slopeSpace π))
     {l' : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
     (hl' : (character L 1).comp l' = (scale L r).comp (newtonHom hπ hσπ h')) (u : Aˣ) :
-    (act[E, L, σ, A].fixedSubgroupConjEquiv (incl[E, L, A] b) (incl[E, L, A] g)
+    (AlgHom.twistedCentralizerBaseChangeCongr σ A g rfl
         (cocharacterCentralizerHom A hπ hσπ h hl u) : WithConv (H →ₐ[E] A ⊗[E] L)) =
       cocharacterCentralizerHom A hπ hσπ h' hl' u := by
   have hll' : l' = l.comp (HopfAlgebra.pointConjugationBialgEquiv
@@ -483,9 +484,36 @@ theorem fixedSubgroupConjEquiv_cocharacterCentralizerHom (g : WithConv (H →ₐ
     character_comp_injective L one_ne_zero <| hl'.trans <| by
       rw [newtonHom_mul_mul_mapValue_inv hπ hσπ h g h', ← BialgHom.comp_assoc, ← hl,
         BialgHom.comp_assoc]
-  rw [MonoidHom.coe_fixedSubgroupConjEquiv_apply, coe_cocharacterCentralizerHom_apply,
+  rw [AlgHom.coe_twistedCentralizerBaseChangeCongr_apply, coe_cocharacterCentralizerHom_apply,
     coe_cocharacterCentralizerHom_apply, hll', ← BialgHom.comp_assoc,
     DiagonalizableGroup.pointsHomOfBaseChange_comp_pointConjugationBialgEquiv]
+
+/-- **Comparison of `ν_b` and `r ν_b` in `J_b`.** Let `l = r ν_b` for a rational number `r`. The
+value of `D(A) → J_b(A)` at the multiple `r z` of `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
+image of `z` under the character of `D` of slope `1`. -/
+theorem newtonCentralizerHom_mapDomain_scale (z : WithConv (CoordinateRing E →ₐ[E] A)) :
+    newtonCentralizerHom A hπ hσπ h (BialgHom.mapDomain (scale E r) z) =
+      cocharacterCentralizerHom A hπ hσπ h hl
+        (DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1)) := by
+  refine Subtype.ext <| ofConv_injective <|
+    Comodule.eq_of_endOfPoint_rTensor_eq (includeRight : L →ₐ[E] A ⊗[E] L) h.submodule_iSup_eq_top
+      (fun q v hv ↦ ?_) Comodule.regular_matrixCoefficientSubalgebra_eq_top
+  -- Both sides act on the vectors of slope `q` by a scalar. If there is one which is not `0`, then
+  -- `q r` is an integer `m`.
+  obtain rfl | hv₀ := eq_or_ne v 0
+  · simp only [map_zero]
+  obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl
+    ((Submodule.ne_bot_iff _).2 ⟨v, slopeSpace_le_weightSpace_newtonHom H hπ hσπ h q hv, hv₀⟩)
+  have hvm : v ∈ l.cocharacterWeightSpace (L ⊗[E] H) m := by
+    rw [cocharacterWeightSpace_eq_iSup_slopeSpace H hπ hσπ h hl]
+    exact Submodule.mem_iSup_of_mem q (Submodule.mem_iSup_of_mem hm.symm hv)
+  -- The two scalars are the values at `z` of the characters `[q r]` and `[1] ^ m`.
+  have hz : (BialgHom.mapDomain (scale E r) z).ofConv (MonoidAlgebra.single (ofAdd q) 1) =
+      ((DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1) ^ m : Aˣ) : A) := by
+    rw [← map_zpow, ← ofAdd_zsmul]
+    simp [← hm]
+  rw [endOfPoint_cocharacterCentralizerHom _ _ _ _ _ hvm,
+    endOfPoint_newtonCentralizerHom _ _ _ _ hv, hz]
 
 /-- **Comparison of `ν_b` and `n ν_b` in `J_b`.** Let `l = n ν_b` for a natural number `n`. The
 `n`-th power of the value of `D(A) → J_b(A)` at `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
@@ -496,27 +524,7 @@ theorem newtonCentralizerHom_pow {n : ℕ}
     newtonCentralizerHom A hπ hσπ h z ^ n =
       cocharacterCentralizerHom A hπ hσπ h hl
         (DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1)) := by
-  refine Subtype.ext <| ofConv_injective <|
-    Comodule.eq_of_endOfPoint_rTensor_eq (includeRight : L →ₐ[E] A ⊗[E] L) h.submodule_iSup_eq_top
-      (fun q v hv ↦ ?_) Comodule.regular_matrixCoefficientSubalgebra_eq_top
-  -- Both sides act on the vectors of slope `q` by a scalar. If there is one which is not `0`, then
-  -- `q n` is an integer `m`.
-  obtain rfl | hv₀ := eq_or_ne v 0
-  · simp only [map_zero]
-  obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl
-    ((Submodule.ne_bot_iff _).2 ⟨v, slopeSpace_le_weightSpace_newtonHom H hπ hσπ h q hv, hv₀⟩)
-  have hvm : v ∈ l.cocharacterWeightSpace (L ⊗[E] H) m := by
-    rw [cocharacterWeightSpace_eq_iSup_slopeSpace H hπ hσπ h hl]
-    exact Submodule.mem_iSup_of_mem q (Submodule.mem_iSup_of_mem hm.symm hv)
-  have hqm : ofAdd q ^ n = (ofAdd 1 : Multiplicative ℚ) ^ m := by
-    rw [← ofAdd_nsmul, ← ofAdd_zsmul, nsmul_eq_mul, zsmul_one, hm, mul_comm]
-  -- The two scalars are the values at `z` of the characters `[q] ^ n` and `[1] ^ m`.
-  have hz : (z ^ n).ofConv (MonoidAlgebra.single (ofAdd q) 1) =
-      ((DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1) ^ m : Aˣ) : A) := by
-    rw [← DiagonalizableGroup.charOfPoint_apply_coe, ← DiagonalizableGroup.pointsMulEquiv_apply,
-      map_pow, pow_apply, ← map_pow, hqm, map_zpow]
-  rw [endOfPoint_cocharacterCentralizerHom _ _ _ _ _ hvm, ← map_pow,
-    endOfPoint_newtonCentralizerHom _ _ _ _ hv, hz]
+  rw [← newtonCentralizerHom_mapDomain_scale, mapDomain_scale_natCast, map_pow]
 
 end Cocharacter
 

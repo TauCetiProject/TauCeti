@@ -5,23 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Projection
+public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Normalization
 public import TauCeti.AlgebraicGeometry.Normalization.Modification
 public import TauCeti.AlgebraicGeometry.Normalization.Regular
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import Mathlib.Algebra.Algebra.Hom.Rat
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
-# Normalization of the rational modular-polynomial plane curve
+# Normalization of the modular-polynomial plane curve over ℚ
 
-The normalization of the rational plane curve in its function field is a regular curve, smooth over
-`ℚ`, finite over the plane curve and an isomorphism over a dense open. Its function field is
-generated over `ℚ` by $j(τ)$ and $j(nτ)$. At level one the equation is the diagonal, so the
-normalization maps isomorphically to the plane curve.
+The normalization of the plane curve over `ℚ` in its function field is a regular curve,
+smooth over `ℚ`, finite over the plane curve and an isomorphism over a dense open. Its function
+field is generated over `ℚ` by $j(τ)$ and $j(nτ)$.
 
 ## References
 
@@ -45,18 +43,13 @@ variable (n : ℕ) [NeZero n]
 local notation "η" => Scheme.fromSpecStalk (modularPolynomialPlane n ℚ)
   (genericPoint (modularPolynomialPlane n ℚ))
 
-/-- The normalization morphism of the rational plane modular equation is finite. -/
-instance isFinite_rationalModularPolynomialPlaneNormalization : IsFinite (η).fromNormalization :=
-  isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
-    (modularPolynomialPlaneToSpec n ℚ)
-
-/-- Normalization preserves the dimension of the rational plane modular equation. -/
+/-- Normalization preserves the dimension of the plane modular equation over ℚ. -/
 theorem topologicalKrullDim_rationalModularPolynomialPlaneNormalization :
     topologicalKrullDim (η).normalization = 1 :=
   ((η).fromNormalization.topologicalKrullDim_eq_of_isClosedMap_of_surjective
     (η).fromNormalization.isClosedMap).trans (topologicalKrullDim_modularPolynomialPlane n ℚ)
 
-/-- The normalization of the rational modular equation is a regular curve. -/
+/-- The normalization of the modular equation over ℚ is a regular curve. -/
 instance isRegular_rationalModularPolynomialPlaneNormalization : IsRegular (η).normalization := by
   have := LocallyOfFiniteType.isLocallyNoetherian (modularPolynomialPlaneToSpec n ℚ)
   exact isRegular_normalization_fromSpecStalk_genericPoint
@@ -67,7 +60,7 @@ instance smooth_rationalModularPolynomialPlaneNormalization :
     Smooth ((η).fromNormalization ≫ modularPolynomialPlaneToSpec n ℚ) :=
   Scheme.Hom.smooth_of_isRegularLocalRing_stalk _
 
-/-- The function field of the normalized rational plane curve has characteristic zero, which makes
+/-- The function field of the normalized plane curve over ℚ has characteristic zero, which makes
 it a `ℚ`-algebra. -/
 instance : CharZero (η).normalization.functionField :=
   (RingHom.charZero_iff (η).fromNormalization.functionFieldMap.hom.injective).mp
@@ -76,7 +69,7 @@ instance : CharZero (η).normalization.functionField :=
 local notation "J" => meromorphicJ
 local notation "JN" => meromorphicJTransform (scaleGL n) val_det_scaleGL_pos
 
-/-- The normalized rational plane curve has function field generated over the rationals by
+/-- The normalized plane curve over ℚ has function field generated over the rationals by
 the two meromorphic $j$-functions. -/
 def rationalModularPolynomialNormalizationFunctionFieldEquiv :
     (η).normalization.functionField ≃ₐ[ℚ] IntermediateField.adjoin ℚ {J, JN} :=
@@ -91,13 +84,5 @@ on pullbacks of rational functions. -/
       ((η).fromNormalization.functionFieldMap x) =
       modularPolynomialPlaneFunctionFieldEquiv n ℚ x := by
   simp [rationalModularPolynomialNormalizationFunctionFieldEquiv]
-
-/-- At level one the normalization of the rational modular equation is already an isomorphism. -/
-instance : IsIso ((modularPolynomialPlane 1 ℚ).fromSpecStalk
-    (genericPoint (modularPolynomialPlane 1 ℚ))).fromNormalization := by
-  have : IsNormalScheme (modularPolynomialPlane 1 ℚ) :=
-    (isNormalScheme_Spec_iff _).mpr
-      (.of_equiv (modularPolynomialCoordinateRingOneEquiv ℚ).symm.toRingEquiv)
-  exact AlgebraicGeometry.IsModification.isIso_of_isFinite _
 
 end TauCeti.ModularForm

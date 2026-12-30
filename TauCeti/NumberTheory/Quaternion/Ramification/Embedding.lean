@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import TauCeti.Algebra.QuadraticAlgebra.Extension
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Isotropy
 import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
@@ -126,20 +127,10 @@ theorem nonempty_algHom_iff_forall_isField_tensorProduct {F K : Type*} [Field F]
   refine (QuadraticForm.represents_iff_locallyRepresentsScalar _ (d : F)).2
     ((QuadraticForm.locallyRepresentsScalar_iff _ (d : F)).2 ⟨fun v ↦ ?_, fun w ↦ ?_⟩)
   · rw [(QuadraticForm.atFinitePlaceWeightedSumSquares v _).represents_iff]
-    have hcoeff : (fun i : Fin 3 ↦ algebraMap F (v.adicCompletion F)
-        (![(a : F), b, -(a * b)] i)) = ![(v.unitAtFinitePlace a : v.adicCompletion F),
-          v.unitAtFinitePlace b, -(v.unitAtFinitePlace a * v.unitAtFinitePlace b)] := by
-      funext i
-      fin_cases i <;> simp [v.unitAtFinitePlace_apply]
-    rw [hcoeff]
-    exact represents_unitAtFinitePlace hx hxd (hfin v)
+    simpa only [← Function.comp_def, Matrix.comp_vec3, map_neg, map_mul, Units.val_mul,
+      v.unitAtFinitePlace_apply] using represents_unitAtFinitePlace hx hxd (hfin v)
   · rw [(QuadraticForm.atRealPlaceWeightedSumSquares w _).represents_iff]
-    have hcoeff : (fun i : Fin 3 ↦ embedding_of_isReal w.property (![(a : F), b, -(a * b)] i)) =
-        ![(unitAtRealPlace w a : ℝ), unitAtRealPlace w b,
-          -(unitAtRealPlace w a * unitAtRealPlace w b)] := by
-      funext i
-      fin_cases i <;> simp [unitAtRealPlace_apply]
-    rw [hcoeff]
-    exact represents_unitAtRealPlace hx hxd (hreal w)
+    simpa only [← Function.comp_def, Matrix.comp_vec3, map_neg, map_mul, Units.val_mul,
+      unitAtRealPlace_apply] using represents_unitAtRealPlace hx hxd (hreal w)
 
 end TauCeti.QuaternionAlgebra

@@ -12,8 +12,10 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+public import TauCeti.RepresentationTheory.Intertwining.Conj
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -27,6 +29,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 
 * `Representation.ofGL ρ`: the linear representation on `n → A` of a homomorphism
   `ρ : Γ →* GL_n(A)`.
+* `Matrix.GeneralLinearGroup.ofGLIntertwiner`: an invertible intertwining matrix gives an
+  equivalence of the two linear representations.
 * `Representation.ofGL_toHomUnits`: for a group, the representation of a homomorphism into
   matrices, made invertible by `MonoidHom.toHomUnits`, is the homomorphism read through
   `Matrix.toLinAlgEquiv'`.
@@ -60,6 +64,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   `f`-semilinear map `X ↦ Q f(X) Q⁻¹` on trace-zero matrices. It intertwines `ad⁰ ρ` with `ad⁰` of
   `g ↦ Q f(ρ g) Q⁻¹` (`TauCeti.adZeroRepresentation_conj_map_adZeroConjMap`) and is injective when
   `f` is (`TauCeti.adZeroConjMap_injective`).
+* `TauCeti.adZeroConjEquiv ρ Q`: for `Q ∈ GL_n(A)`, the equivalence `X ↦ Q X Q⁻¹` from `ad⁰ ρ` to
+  `ad⁰` of `g ↦ Q (ρ g) Q⁻¹`; as a map it is `TauCeti.adZeroConjMap (RingHom.id A) Q`.
 -/
 
 public section
@@ -159,6 +165,42 @@ theorem Equiv.exists_conj_ofGL {R : Type*} [CommRing R] {ρ₀ ρ₁ : Γ →* G
 
 end Representation
 
+namespace Matrix.GeneralLinearGroup
+
+open Representation
+
+variable {Γ A : Type*} [Monoid Γ] [CommSemiring A] {n : Type*} [Fintype n] [DecidableEq n]
+
+variable {ρ σ : Γ →* GL n A} (a : GL n A) (h : ∀ g, a * ρ g = σ g * a)
+
+/-- A single invertible matrix intertwining the actions gives an equivalence
+of the corresponding linear representations. -/
+def ofGLIntertwiner : Representation.Equiv (ofGL ρ) (ofGL σ) := by
+  have ha : (TauCeti.matrixLinearEquiv a).toLinearMap = a.val.mulVecLin :=
+    LinearMap.ext fun v ↦ TauCeti.matrixGeneralLinearEquiv_apply a v
+  refine Representation.Equiv.mk (TauCeti.matrixLinearEquiv a) fun g ↦ ?_
+  rw [ha, ofGL_apply, ofGL_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
+    Matrix.mulVecLin_comp_mulVecLin_eq_iff]
+  exact congrArg Units.val (h g)
+
+@[simp]
+theorem ofGLIntertwiner_apply (v : n → A) :
+    a.ofGLIntertwiner h v = a.val *ᵥ v :=
+  TauCeti.matrixGeneralLinearEquiv_apply a v
+
+@[simp]
+theorem ofGLIntertwiner_symm_apply (v : n → A) :
+    (a.ofGLIntertwiner h).symm v = (a⁻¹).val *ᵥ v := by
+  rw [← TauCeti.matrixGeneralLinearEquiv_apply a⁻¹ v, map_inv]
+  rfl
+
+@[simp]
+theorem ofGLIntertwiner_toLinearMap :
+    (a.ofGLIntertwiner h).toIntertwiningMap.toLinearMap = a.val.mulVecLin :=
+  LinearMap.ext fun v ↦ a.ofGLIntertwiner_apply h v
+
+end Matrix.GeneralLinearGroup
+
 namespace TauCeti
 
 section LeftMulRepresentation
@@ -210,6 +252,11 @@ theorem adRepresentation_apply (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
 theorem adRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
     adRepresentation (ρ.comp f) = (adRepresentation ρ).comp f :=
   (rfl)
+
+/-- Each `g` acts multiplicatively in the adjoint representation. -/
+theorem adRepresentation_apply_mul (ρ : G →* GL n A) (g : G) (X Y : Matrix n n A) :
+    adRepresentation ρ g (X * Y) = adRepresentation ρ g X * adRepresentation ρ g Y :=
+  map_mul (GeneralLinearGroup.innerAut (ρ g)) X Y
 
 theorem trace_adRepresentation (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
     trace (adRepresentation ρ g X) = trace X := by
@@ -370,6 +417,33 @@ theorem adZeroRepresentation_conj_map_adZeroConjMap (ρ : G →* GL n A) (f : A 
     ← map_mul, inv_mul_cancel_right]
 
 end ConjMap
+
+/-- Conjugation `X ↦ Q X Q⁻¹` by `Q ∈ GL(n, A)`, as an equivalence from `ad⁰ ρ` to `ad⁰` of
+`g ↦ Q (ρ g) Q⁻¹`. -/
+def adZeroConjEquiv (ρ : G →* GL n A) (Q : GL n A) :
+    (adZeroRepresentation ρ).Equiv
+      (adZeroRepresentation ((MulAut.conj Q : GL n A →* GL n A).comp ρ)) :=
+  -- Both sides are restrictions of `ad⁰` of the identity, by `adZeroRepresentation_comp`.
+  (adZeroRepresentation (.id (GL n A))).compConjEquiv ρ Q
+
+/-- The equivalence `adZeroConjEquiv ρ Q` is `adZeroConjMap` for the identity of `A`. -/
+@[simp]
+theorem adZeroConjEquiv_apply (ρ : G →* GL n A) (Q : GL n A)
+    (X : LinearMap.ker (traceLinearMap n A A)) :
+    adZeroConjEquiv ρ Q X = adZeroConjMap (RingHom.id A) Q X := by
+  -- The two sides of `compConjEquiv` are `ad⁰` of the two homomorphisms by definition.
+  have h : adZeroConjEquiv ρ Q X = adZeroRepresentation (.id (GL n A)) Q X :=
+    Representation.compConjEquiv_apply _ ρ Q X
+  rw [h]
+  exact Subtype.ext (by simp)
+
+/-- Conjugation by `Q` carries the action of `g` on `ad⁰ ρ` to its action on `ad⁰` of
+`g ↦ Q (ρ g) Q⁻¹`. -/
+theorem adZeroConjEquiv_adZeroRepresentation (ρ : G →* GL n A) (Q : GL n A) (g : G)
+    (X : LinearMap.ker (traceLinearMap n A A)) :
+    adZeroConjEquiv ρ Q (adZeroRepresentation ρ g X) =
+      adZeroRepresentation ((MulAut.conj Q : GL n A →* GL n A).comp ρ) g (adZeroConjEquiv ρ Q X) :=
+  (adZeroConjEquiv ρ Q).toIntertwiningMap.isIntertwining _ _ g X
 
 end adRepresentation
 

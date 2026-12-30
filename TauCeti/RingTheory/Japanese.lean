@@ -59,6 +59,8 @@ need to be tested.
   for an arbitrary model `K` of its fraction field, a finitely generated (possibly transcendental)
   field extension `L` of `K`, and any integral closure `C` of `R` in `L`.
 * `TauCeti.Ring.IsN1.of_isIntegrallyClosed`: an integrally closed ring is N-1.
+* `TauCeti.Ring.IsN1.fg_span_of_forall_isIntegral`: over a Noetherian N-1 domain, a module spanned
+  by integral fractions inside a larger domain is finitely generated.
 * `TauCeti.Ring.IsJapanese.of_field`: a field is Japanese.
 * `TauCeti.Ring.IsJapanese.of_isIntegrallyClosed`: a Noetherian integrally closed domain with
   perfect fraction field (for instance of characteristic zero, such as `ℤ` or the ring of integers
@@ -80,7 +82,7 @@ need to be tested.
 * `TauCeti.Ring.IsN1.of_span_eq_top`, `TauCeti.Ring.IsJapanese.of_span_eq_top`: being N-1,
   respectively Japanese, is local on `Spec R`: a domain is N-1, respectively Japanese, as soon as
   its localizations `R_{f_i}` are, for elements `f_i` generating the unit ideal (Stacks,
-  Lemma 10.161.6 (032J)).
+  Lemma 10.161.4 (032H)).
 * `TauCeti.Ring.finite_integralClosure_of_isSeparable`: for a Noetherian domain whose integral
   closure in a finite extension `M` of the fraction field is finite, the integral closure in every
   finite separable extension of `M` is finite (Stacks, Lemma 10.161.8 (032L), applied to the
@@ -170,6 +172,39 @@ instance of_isIntegrallyClosed [IsIntegrallyClosed R] : IsN1 R := by
   refine ⟨?_⟩
   rw [IsIntegrallyClosed.integralClosure_eq_bot R (FractionRing R)]
   infer_instance
+
+/-- Let `R` be a Noetherian N-1 domain contained in a domain `A`. The `R`-submodule of `A` spanned
+by a set `s` is finitely generated if each element of `s` is integral over `R` and is a fraction of
+elements of `R`, that is, is carried into `R` by a nonzero element of `R`. -/
+theorem fg_span_of_forall_isIntegral [IsDomain R] [IsNoetherianRing R] [IsN1 R] {A : Type*}
+    [CommRing A] [IsDomain A] [Algebra R A] [FaithfulSMul R A] {s : Set A}
+    (hint : ∀ x ∈ s, IsIntegral R x)
+    (hfrac : ∀ x ∈ s, ∃ r : R, r ≠ 0 ∧ r • x ∈ (algebraMap R A).range) :
+    (Submodule.span R s).FG := by
+  -- Compare inside the fraction field `F` of `A`, which contains the fraction field `K` of `R`.
+  let K := FractionRing R
+  let F := FractionRing A
+  let _ : Algebra K F := FractionRing.liftAlgebra R F
+  have : IsScalarTower R K F := FractionRing.isScalarTower_liftAlgebra R F
+  refine Submodule.fg_of_fg_map_injective (IsScalarTower.toAlgHom R A F).toLinearMap
+    (IsFractionRing.injective A F) ?_
+  have hfin : (Subalgebra.toSubmodule (integralClosure R K)).FG :=
+    Module.Finite.iff_fg.mp (inferInstanceAs (Module.Finite R (integralClosure R K)))
+  refine Submodule.FG.of_le (hfin.map (IsScalarTower.toAlgHom R K F).toLinearMap) ?_
+  rw [Submodule.map_span, Submodule.span_le]
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨r, hr, a, ha⟩ := hfrac x hx
+  have hrF : algebraMap R F r ≠ 0 := by
+    rw [IsScalarTower.algebraMap_apply R A F]
+    simpa using hr
+  have hy : algebraMap K F (algebraMap R K a / algebraMap R K r) = algebraMap A F x := by
+    rw [map_div₀, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
+      div_eq_iff hrF, IsScalarTower.algebraMap_apply R A F, ha, Algebra.smul_def, map_mul,
+      ← IsScalarTower.algebraMap_apply, mul_comm]
+  refine ⟨_, ?_, hy⟩
+  rw [SetLike.mem_coe, Subalgebra.mem_toSubmodule, mem_integralClosure_iff,
+    ← isIntegral_algebraMap_iff (B := F), hy]
+  exact (hint x hx).algebraMap
 
 end IsN1
 
@@ -464,7 +499,7 @@ theorem isJapanese_of_isLocalization [IsDomain R] [IsJapanese R] (M : Submonoid 
 
 /-- **Being N-1 is local on `Spec R`.** If the elements of `t` generate the unit ideal of a
 domain `R` and the localization `R_f` is N-1 for every nonzero `f ∈ t`, then `R` is N-1. Stacks,
-Lemma 10.161.6 (032J). -/
+Lemma 10.161.4 (032H). -/
 theorem IsN1.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
     (H : ∀ f ∈ t, f ≠ 0 → IsN1 (Localization.Away f)) : IsN1 R := by
   -- Only the nonzero `f ∈ t` matter, and for those `R_f` is a subring of `FractionRing R`.
@@ -479,7 +514,7 @@ theorem IsN1.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
 
 /-- **Being Japanese is local on `Spec R`.** If the elements of `t` generate the unit ideal of a
 domain `R` and the localization `R_f` is Japanese for every `f ∈ t`, then `R` is Japanese. Stacks,
-Lemma 10.161.6 (032J). The localization at `f = 0` is the zero ring, which is not a domain, and
+Lemma 10.161.4 (032H). The localization at `f = 0` is the zero ring, which is not a domain, and
 the hypothesis asks nothing of it. -/
 theorem IsJapanese.of_span_eq_top [IsDomain R] {t : Set R} (ht : Ideal.span t = ⊤)
     (H : ∀ f ∈ t, ∀ [IsDomain (Localization.Away f)], IsJapanese (Localization.Away f)) :

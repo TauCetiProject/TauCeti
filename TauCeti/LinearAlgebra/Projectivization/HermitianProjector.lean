@@ -8,12 +8,15 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Projectivization.Projector
 
 import Mathlib.LinearAlgebra.Matrix.Action
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -22,7 +25,8 @@ import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 For a vector `x : ι → K` over a field with an involution `star`,
 `TauCeti.rankOneHermitianProjector x` is the matrix `x x* / (x* x)`, with entries
 `x i * star (x j) / ∑ k, star (x k) * x k`. When `x* x ≠ 0` it is the orthogonal projector onto the
-line spanned by `x` for the Hermitian form `star v ⬝ᵥ w`. It is unchanged when `x` is rescaled, so
+line spanned by `x` for the Hermitian form `star v ⬝ᵥ w`, of rank one
+(`TauCeti.rank_rankOneHermitianProjector`). It is unchanged when `x` is rescaled, so
 it descends to a map `Projectivization.hermitianProjector : ℙ K (ι → K) → Matrix ι ι K`.
 
 The *Hermitian projector locus* `TauCeti.hermitianProjectorLocus ι K` consists of the star
@@ -59,6 +63,8 @@ imaginary parts of the entries. Its topological and semialgebraic properties are
 * `TauCeti.rankOneHermitianProjector_unitary_mulVec` and
   `Projectivization.hermitianProjector_unitary_smul`: moving a vector or a line by a unitary
   matrix `U` conjugates its Hermitian projector by `U`.
+* `Projectivization.hermitianProjector_equivProjectivization_infty`: the Hermitian projector of the
+  point at infinity of the projective line is `diag(1, 0)`.
 * `Projectivization.hermitianProjector_injective` and `Projectivization.range_hermitianProjector`:
   over `ℝ` or `ℂ` the Hermitian projector map is a bijection from `ℙ 𝕜 (ι → 𝕜)` onto the locus.
 * `Projectivization.image_hermitianProjector_affineOpen`: the image of a standard affine open.
@@ -149,6 +155,17 @@ theorem trace_rankOneHermitianProjector {x : ι → K} (hx : star x ⬝ᵥ x ≠
     (rankOneHermitianProjector x).trace = 1 := by
   rw [rankOneHermitianProjector, trace_smul, trace_vecMulVec, dotProduct_comm x, smul_eq_mul,
     inv_mul_cancel₀ hx]
+
+/-- The Hermitian projector of a vector `x` with `x* x ≠ 0` has rank `1`. -/
+theorem rank_rankOneHermitianProjector {x : ι → K} (hx : star x ⬝ᵥ x ≠ 0) :
+    (rankOneHermitianProjector x).rank = 1 := by
+  obtain ⟨i, hi⟩ : ∃ i, x i ≠ 0 := by
+    by_contra! h
+    exact hx (by simp [dotProduct, h])
+  rw [rankOneHermitianProjector_def, ← smul_vecMulVec]
+  refine rank_vecMulVec_eq_one_of_isUnit (i := i) (j := i) (Ne.isUnit ?_)
+  rw [vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
+  exact mul_ne_zero (mul_ne_zero (inv_ne_zero hx) hi) (star_ne_zero.mpr hi)
 
 /-- A vector `x` with `x* x ≠ 0` has the same Hermitian projector as `y` if and only if `x` and
 `y` span the same line. -/
@@ -254,6 +271,15 @@ def hermitianProjector (p : ℙ K (ι → K)) : Matrix ι ι K :=
 theorem hermitianProjector_mk (x : ι → K) (hx : x ≠ 0) :
     hermitianProjector (mk K x hx) = rankOneHermitianProjector x :=
   Projectivization.lift_mk _ _ x hx
+
+/-- The Hermitian projector of the point at infinity `[1 : 0]` of the projective line is
+`diag(1, 0)`. -/
+theorem hermitianProjector_equivProjectivization_infty [DecidableEq K] :
+    hermitianProjector (OnePoint.equivProjectivization K OnePoint.infty) = !![1, 0; 0, 0] := by
+  rw [OnePoint.equivProjectivization_apply_infinity, hermitianProjector_mk]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [rankOneHermitianProjector_apply, dotProduct, Fin.sum_univ_two]
 
 /-- For a field with trivial involution, such as `ℝ`, the Hermitian projector of a line is its
 rank-one projector. -/

@@ -23,7 +23,7 @@ Bessel-potential space `H^{s,p}(V)` continuously into `H^{s,p}(W)` for every rea
 density bundle, which does not depend on the partition up to isomorphism. For `p = 2` this is the
 action on the Hilbert spaces `H^s` (`TauCeti.SquareChartPartition.sobolevMapCLM`). The integer-order
 action on the finite-atlas Sobolev spaces `W^{k,p}` is `TauCeti.SobolevSection.bundleMapL`, in
-`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap`.
+`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic`.
 
 This is the case of dual density tests of a more general statement. A smooth bundle map `ϕ` from
 `V₁` to `V₂` acts on bundle tests (`TauCeti.BundleTest.mapCLM`), and its transpose `T ↦ T ∘ ϕ`
@@ -67,7 +67,8 @@ the spaces of two partitions (`TauCeti.SquareChartPartition.besselPotentialSpace
   with `TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialMapCLM`.
 * `TauCeti.SquareChartPartition.sobolevMapCLM`: its action `H^s(V) →L[ℝ] H^s(W)` on the Hilbert
   spaces, with `TauCeti.SquareChartPartition.toDistribution_sobolevMapCLM` and, on smooth
-  sections, `TauCeti.SquareChartPartition.sobolevMapCLM_ofContMDiffSection`.
+  sections, `TauCeti.SquareChartPartition.sobolevMapCLM_ofContMDiffSection` and, for a bundled
+  section of `Hom(V, W)`, `TauCeti.SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection`.
 
 ## References
 
@@ -339,6 +340,16 @@ theorem sobolevMapCLM_ofContMDiffSection [SigmaCompactSpace M] (σ : Cₛ^∞⟮
   congr 1
   ext x
   simp
+
+/-- On smooth sections, the action on `H^s` of a bundled smooth section `τ` of `Hom(V, W)` is
+`τ.clmApply`. This is `TauCeti.SquareChartPartition.sobolevMapCLM_ofContMDiffSection` with the
+section rebuilt from the function `⇑τ` replaced by `τ` itself. -/
+theorem sobolevMapCLM_contMDiff_ofContMDiffSection [SigmaCompactSpace M]
+    (τ : Cₛ^∞⟮I; F →L[ℝ] G, fun x ↦ V x →L[ℝ] W x⟯) (σ : Cₛ^∞⟮I; F, V⟯) :
+    A.sobolevMapCLM B τ.contMDiff s (A.ofContMDiffSection s σ) =
+      B.ofContMDiffSection s (τ.clmApply σ) :=
+  -- `⟨⇑τ, τ.contMDiff⟩` is `τ` by structure eta.
+  A.sobolevMapCLM_ofContMDiffSection B τ.contMDiff σ
 
 end SquareChartPartition
 

@@ -9,7 +9,6 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Kernel.Composition.Swap
 public import TauCeti.Probability.Kernel.Stieltjes
 public import TauCeti.Probability.Process.Predictable.Basic
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Martingale.Basic
 
@@ -37,7 +36,15 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 
 * `MeasureTheory.Measure.doleansMeasureOfMono_apply`, `lintegral_doleansMeasureOfMono`,
   `integral_doleansMeasureOfMono`: the Doléans measure of a set, and the integral of a function for
-  the Doléans measure, are iterated integrals.
+  the Doléans measure, are iterated integrals. `setLIntegral_doleansMeasureOfMono` is the version
+  for the integral over a measurable rectangle.
+* `AEMeasurable.lintegral_stieltjesMeasureOfMono`: the inner integrals of these iterated integrals
+  are almost everywhere measurable functions of `ω`.
+* `MeasureTheory.Measure.doleansMeasureOfMono_mono`,
+  `MeasureTheory.Measure.doleansMeasureOfMono_smul_left`,
+  `MeasureTheory.Measure.doleansMeasureOfMono_const_mul`: the Doléans measure is monotone in `P` and
+  in `dA`, if the larger measure on `Ω` is s-finite and the larger family of Stieltjes measures is
+  measurable. It is multiplied by `c` when `P` is, or when `A` is, for `c ≥ 0`.
 * `MeasureTheory.Measure.doleansMeasureOfMono_Ioc_prod`: if `a ≤ b` and `A b - A a` is integrable
   on `F`, the mass of `(a, b] × F` is `E[1_F (A b - A a)]`, with variants for `[⊥, b] × F` and
   `(a, ⊤] × F`. The increment is integrable if and only if `(a, b] × Ω` has finite mass
@@ -53,7 +60,9 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
   agree on predictable sets. Here `ι` has a bottom element and compact closed intervals.
   Hence `E[∫ H dA] = E[∫ H dB]` for predictable `H`, nonnegative
   (`Martingale.lintegral_lintegral_stieltjesMeasureOfMono_eq`) or integrable
-  (`Martingale.integral_integral_stieltjesMeasureOfMono_eq`).
+  (`Martingale.integral_integral_stieltjesMeasureOfMono_eq`). For predictable `H`
+  which is almost everywhere bounded on `(a, b] × Ω`, the integrals over `(a, b]` also have the same
+  expectation (`Martingale.integral_setIntegral_Ioc_stieltjesMeasureOfMono_eq`).
 * `MeasureTheory.StronglyAdapted.martingale_sub_iff_integrable_and_trim_doleansMeasureOfMono_eq`:
   conversely, if `A` and `B` are moreover adapted and `A ⊥ - B ⊥` is integrable, then `A - B` is a
   martingale as soon as the Doléans measures agree on predictable sets.
@@ -143,6 +152,29 @@ theorem lintegral_doleansMeasureOfMono {f : ι × Ω → ℝ≥0∞}
   rw [doleansMeasureOfMono, lintegral_swapCompProd _ _ hf]
   simp only [stieltjesKernelOfMono_apply hA]
 
+/-- The integral of a nonnegative function over a measurable rectangle `s × F` for the Doléans
+measure is the iterated integral `E[1_F ∫_s f(t, ω) dA_t(ω)]`. -/
+theorem setLIntegral_doleansMeasureOfMono {s : Set ι} {F : Set Ω} (hs : MeasurableSet s)
+    (hF : MeasurableSet F) {f : ι × Ω → ℝ≥0∞}
+    (hf : AEMeasurable f ((P.doleansMeasureOfMono A).restrict (s ×ˢ F))) :
+    ∫⁻ p in s ×ˢ F, f p ∂P.doleansMeasureOfMono A
+      = ∫⁻ ω in F, ∫⁻ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
+  rw [← lintegral_indicator (hs.prod hF), lintegral_doleansMeasureOfMono hA
+    ((aemeasurable_indicator_iff (hs.prod hF)).2 hf), ← lintegral_indicator hF]
+  refine lintegral_congr fun ω ↦ ?_
+  by_cases hω : ω ∈ F
+  · rw [indicator_of_mem hω, ← lintegral_indicator hs]
+    exact lintegral_congr fun t ↦ by by_cases ht : t ∈ s <;> simp [hω, ht]
+  · simp [hω]
+
+/-- If `f` is almost everywhere measurable for the Doléans measure, then so is its integral
+`ω ↦ ∫ f(t, ω) dA_t(ω)` over the paths for `P`. -/
+theorem _root_.AEMeasurable.lintegral_stieltjesMeasureOfMono {f : ι × Ω → ℝ≥0∞}
+    (hf : AEMeasurable f (P.doleansMeasureOfMono A)) :
+    AEMeasurable (fun ω ↦ ∫⁻ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω)) P := by
+  rw [doleansMeasureOfMono] at hf
+  simpa only [stieltjesKernelOfMono_apply hA] using hf.lintegral_swapCompProd
+
 /-- The Doléans measure of a measurable set is the expectation of the Stieltjes measures of its
 sections. -/
 theorem doleansMeasureOfMono_apply {C : Set (ι × Ω)} (hC : MeasurableSet C) :
@@ -158,18 +190,70 @@ theorem doleansMeasureOfMono_prod {s : Set ι} {F : Set Ω} (hs : MeasurableSet 
   rw [doleansMeasureOfMono, swapCompProd_prod _ _ hs hF]
   simp only [stieltjesKernelOfMono_apply hA]
 
+/-- If `f` is integrable for the Doléans measure, then its pathwise integrals `∫ f(t, ω) dA_t(ω)`
+are integrable. -/
+theorem _root_.MeasureTheory.Integrable.integral_doleansMeasureOfMono {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ι × Ω → E}
+    (hf : Integrable f (P.doleansMeasureOfMono A)) :
+    Integrable (fun ω ↦ ∫ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω)) P := by
+  rw [doleansMeasureOfMono] at hf
+  simpa only [stieltjesKernelOfMono_apply hA] using hf.integral_swapCompProd
+
 /-- The integral of an integrable function for the Doléans measure is the iterated integral
 `E[∫ f(t, ω) dA_t(ω)]`. -/
 theorem integral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : ι × Ω → E} (hf : Integrable f (P.doleansMeasureOfMono A)) :
     ∫ p, f p ∂P.doleansMeasureOfMono A
       = ∫ ω, ∫ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
-  rw [doleansMeasureOfMono_def] at hf ⊢
-  rw [integral_map measurable_swap.aemeasurable hf.aestronglyMeasurable,
-    integral_compProd (f := fun p ↦ f p.swap) (hf.comp_measurable measurable_swap)]
-  simp only [stieltjesKernelOfMono_apply hA, Prod.swap_prod_mk]
+  rw [doleansMeasureOfMono] at hf ⊢
+  simp only [integral_swapCompProd hf, stieltjesKernelOfMono_apply hA]
 
 end Apply
+
+/-! ### Monotonicity and homogeneity -/
+
+/-- The Doléans measure is monotone in the measure on `Ω` and in the Stieltjes measures of the
+paths. Only the larger measure on `Ω` has to be s-finite, and only the larger family of Stieltjes
+measures has to be measurable. -/
+theorem doleansMeasureOfMono_mono {Q : Measure Ω} [SFinite Q]
+    (hB : Measurable fun ω ↦ stieltjesMeasureOfMono (B · ω)) (hPQ : P ≤ Q)
+    (hAB : ∀ᵐ ω ∂P, stieltjesMeasureOfMono (A · ω) ≤ stieltjesMeasureOfMono (B · ω)) :
+    P.doleansMeasureOfMono A ≤ Q.doleansMeasureOfMono B := by
+  refine swapCompProd_mono hPQ (hAB.mono fun ω hω ↦ ?_)
+  by_cases hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω)
+  · rwa [stieltjesKernelOfMono_apply hA, stieltjesKernelOfMono_apply hB]
+  · simp [stieltjesKernelOfMono_of_not_measurable hA, Measure.zero_le]
+
+/-- The Doléans measure for `c P` is `c` times that for `P`. -/
+theorem doleansMeasureOfMono_smul_left (c : ℝ≥0∞) (P : Measure Ω) (A : ι → Ω → ℝ) :
+    (c • P).doleansMeasureOfMono A = c • P.doleansMeasureOfMono A :=
+  swapCompProd_smul_left c P _
+
+/-- The Doléans measure of `c A` is `c` times that of `A`, for `c ≥ 0`. -/
+theorem doleansMeasureOfMono_const_mul {c : ℝ} (hc : 0 ≤ c) (P : Measure Ω) (A : ι → Ω → ℝ) :
+    P.doleansMeasureOfMono (fun t ω ↦ c * A t ω) = ENNReal.ofReal c • P.doleansMeasureOfMono A := by
+  by_cases hP : SFinite P
+  swap
+  · simp [hP]
+  have h_smul {c : ℝ} (hc : 0 ≤ c) {B : ι → Ω → ℝ}
+      (hB : Measurable fun ω ↦ stieltjesMeasureOfMono (B · ω)) :
+      Measurable fun ω ↦ stieltjesMeasureOfMono fun t ↦ c * B t ω := by
+    simp only [stieltjesMeasureOfMono_const_mul hc]
+    refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
+    simp only [smul_apply, smul_eq_mul]
+    exact ((Measure.measurable_coe hs).comp hB).const_mul _
+  by_cases hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω)
+  · ext C hC
+    rw [doleansMeasureOfMono_apply (h_smul hc hA) hC, smul_apply, doleansMeasureOfMono_apply hA hC,
+      smul_eq_mul, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    simp only [stieltjesMeasureOfMono_const_mul hc, smul_apply, smul_eq_mul]
+  rcases hc.eq_or_lt with rfl | hc_pos
+  · ext C hC
+    rw [doleansMeasureOfMono_apply (by simp) hC]
+    simp
+  · have hcA : ¬ Measurable fun ω ↦ stieltjesMeasureOfMono fun t ↦ c * A t ω := fun h ↦ hA <| by
+      simpa [← mul_assoc, inv_mul_cancel₀ hc_pos.ne'] using h_smul (inv_nonneg.2 hc) h
+    simp [hA, hcA]
 
 /-! ### Doléans measures which agree on a σ-algebra -/
 
@@ -266,6 +350,33 @@ theorem doleansMeasureOfMono_Ioc_prod {a b : ι} {F : Set Ω} (hF : MeasurableSe
     simp only [(hA_mono _).stieltjesMeasureOfMono_Ioc (hA_rc _)]
   · rw [Ioc_eq_empty_of_le hab, empty_prod, measure_empty, eq_comm, ENNReal.ofReal_eq_zero]
     exact integral_nonpos fun ω ↦ sub_nonpos.2 (hA_mono ω hab)
+
+/-- A process which is almost everywhere bounded on `(a, b] × Ω` for the Doléans measure is
+integrable there if `A b - A a` is integrable. -/
+theorem integrableOn_doleansMeasureOfMono_Ioc_prod_univ {E : Type*} [NormedAddCommGroup E]
+    {a b : ι} (hint : Integrable (fun ω ↦ A b ω - A a ω) P) {f : ι × Ω → E}
+    (hf : AEStronglyMeasurable f ((P.doleansMeasureOfMono A).restrict (Ioc a b ×ˢ univ))) {C : ℝ}
+    (hC : ∀ᵐ p ∂(P.doleansMeasureOfMono A).restrict (Ioc a b ×ˢ univ), ‖f p‖ ≤ C) :
+    IntegrableOn f (Ioc a b ×ˢ univ) (P.doleansMeasureOfMono A) := by
+  refine .of_bound ?_ hf C hC
+  rw [doleansMeasureOfMono_Ioc_prod hA hA_mono hA_rc .univ hint.integrableOn]
+  exact ENNReal.ofReal_lt_top
+
+/-- The pathwise integrals over `(a, b]` of a process which is almost everywhere bounded on
+`(a, b] × Ω` for the Doléans measure are integrable if `A b - A a` is integrable. -/
+theorem integrable_setIntegral_Ioc_stieltjesMeasureOfMono {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b : ι} (hint : Integrable (fun ω ↦ A b ω - A a ω) P) {H : ι → Ω → E}
+    (hH : AEStronglyMeasurable (Function.uncurry H)
+      ((P.doleansMeasureOfMono A).restrict (Ioc a b ×ˢ univ))) {C : ℝ}
+    (hC : ∀ᵐ p ∂(P.doleansMeasureOfMono A).restrict (Ioc a b ×ˢ univ),
+      ‖Function.uncurry H p‖ ≤ C) :
+    Integrable (fun ω ↦ ∫ t in Ioc a b, H t ω ∂stieltjesMeasureOfMono (A · ω)) P := by
+  have h := ((integrableOn_doleansMeasureOfMono_Ioc_prod_univ hA hA_mono hA_rc hint hH
+    hC).integrable_indicator (measurableSet_Ioc.prod .univ)).integral_doleansMeasureOfMono
+      (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc)
+  refine h.congr (ae_of_all _ fun ω ↦ ?_)
+  simp only [← integral_indicator measurableSet_Ioc]
+  exact integral_congr_ae (ae_of_all _ fun t ↦ by simp [indicator_apply])
 
 /-- For `a ≤ b`, the increment `A b - A a` is integrable if and only if the Doléans measure of
 `(a, b] × Ω` is finite. -/
@@ -455,6 +566,39 @@ theorem integral_integral_stieltjesMeasureOfMono_eq (hAB : Martingale (A - B) �
     (hAB.trim_doleansMeasureOfMono_eq hA hA_mono hA_rc hA_int hB_mono hB_rc)
     (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc)
     (measurable_stieltjesMeasureOfMono hB hB_mono hB_rc) hH.stronglyMeasurable_uncurry hH_int
+
+/-- If `A` and `B` have nondecreasing right-continuous paths, `A` has integrable increments and
+`A - B` is a martingale, then `E[∫_{(a, b]} H dA] = E[∫_{(a, b]} H dB]` for every predictable `H`
+which is almost everywhere bounded on `(a, b] × Ω` for the Doléans measure of `A`. -/
+theorem integral_setIntegral_Ioc_stieltjesMeasureOfMono_eq (hAB : Martingale (A - B) 𝓕 P)
+    (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
+    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {H : ι → Ω → E} (hH : IsStronglyPredictable 𝓕 H) {a b : ι} {C : ℝ}
+    (hC : ∀ᵐ p ∂(P.doleansMeasureOfMono A).restrict (Ioc a b ×ˢ univ),
+      ‖Function.uncurry H p‖ ≤ C) :
+    ∫ ω, ∫ t in Ioc a b, H t ω ∂stieltjesMeasureOfMono (A · ω) ∂P
+      = ∫ ω, ∫ t in Ioc a b, H t ω ∂stieltjesMeasureOfMono (B · ω) ∂P := by
+  have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
+  have h_uncurry : Function.uncurry (fun t ω ↦ (Ioc a b).indicator (H · ω) t)
+      = (Ioc a b ×ˢ univ).indicator (Function.uncurry H) := by
+    ext ⟨t, ω⟩
+    simp [indicator_apply]
+  have hH_ind : IsStronglyPredictable 𝓕 fun t ω ↦ (Ioc a b).indicator (H · ω) t := by
+    rw [IsStronglyPredictable, h_uncurry]
+    exact hH.stronglyMeasurable_uncurry.indicator (measurableSet_predictable_Ioc_prod a b .univ)
+  have hint : Integrable (fun ω ↦ A b ω - A a ω) P := by
+    refine ((hA_int b).sub (hA_int a)).congr (ae_of_all _ fun ω ↦ ?_)
+    simp only [Pi.sub_apply, sub_sub_sub_cancel_right]
+  have h := hAB.integral_integral_stieltjesMeasureOfMono_eq hA hA_mono hA_rc hA_int hB_mono hB_rc
+    hH_ind <| by
+      rw [h_uncurry]
+      exact (Measure.integrableOn_doleansMeasureOfMono_Ioc_prod_univ hA hA_mono hA_rc hint
+        (hH.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable
+        hC).integrable_indicator (measurableSet_Ioc.prod .univ)
+  simpa only [integral_indicator measurableSet_Ioc] using h
 
 end Martingale
 

@@ -24,7 +24,11 @@ Galois group.
 * `PadicAlgCl.toBDeRhamPlus`: the embedding `PadicAlgCl p → B_dR⁺`.
 * `PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus`, `PadicAlgCl.toBDeRhamPlus_padicInt`,
   `PadicAlgCl.eq_toBDeRhamPlus`: its two defining properties and its uniqueness.
+* `PadicAlgCl.toBDeRhamPlus_padic`, `PadicAlgCl.isIntegral_toBDeRhamPlus`: it is `ℚ_p`-linear and
+  its values are integral over `ℚ_p`.
 * `PadicAlgCl.smul_toBDeRhamPlus`: it commutes with `Gal(PadicAlgCl p / K)`.
+* `TauCeti.PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq`: the action of
+  `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear.
 
 ## Provenance
 
@@ -105,11 +109,18 @@ noncomputable def toBDeRhamPlus : PadicAlgCl p →+* BDeRhamPlus O p :=
   (existsUnique_toBDeRhamPlus p).choose
 
 /-- The embedding `PadicAlgCl p → B_dR⁺` is the structure map on `ℤ_p`. -/
-@[simp]
 theorem toBDeRhamPlus_padicInt (c : ℤ_[p]) :
     toBDeRhamPlus p (algebraMap ℚ_[p] (PadicAlgCl p) c) =
       TauCeti.toBDeRhamPlus O p (TauCeti.WittVector.padicIntHom p (PreTilt O p) c) :=
   (existsUnique_toBDeRhamPlus p).choose_spec.1.1 c
+
+/-- The embedding `PadicAlgCl p → B_dR⁺` is the structure map on `ℚ_p`. -/
+@[simp]
+theorem toBDeRhamPlus_padic (r : ℚ_[p]) :
+    toBDeRhamPlus p (algebraMap ℚ_[p] (PadicAlgCl p) r) = algebraMap ℚ_[p] (BDeRhamPlus O p) r :=
+  RingHom.congr_fun (f := (toBDeRhamPlus p).comp (algebraMap ℚ_[p] (PadicAlgCl p)))
+    (IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) (RingHom.ext fun a ↦ by
+      simp [toBDeRhamPlus_padicInt, algebraMap_bDeRhamPlus_padicInt])) r
 
 /-- The embedding into `B_dR⁺` lifts the inclusion of `PadicAlgCl p` in `ℂ_p` along `θ`. -/
 @[simp]
@@ -118,6 +129,11 @@ theorem bDeRhamPlusResidue_toBDeRhamPlus (a : PadicAlgCl p) :
   (existsUnique_toBDeRhamPlus p).choose_spec.1.2 a
 
 variable {p}
+
+/-- The image of `PadicAlgCl p` in `B_dR⁺` is integral over `ℚ_p`. -/
+theorem isIntegral_toBDeRhamPlus (a : PadicAlgCl p) : IsIntegral ℚ_[p] (toBDeRhamPlus p a) :=
+  (Algebra.IsIntegral.isIntegral (R := ℚ_[p]) a).map_of_comp_eq (RingHom.id _) (toBDeRhamPlus p)
+    (RingHom.ext fun r ↦ (toBDeRhamPlus_padic p r).symm)
 
 /-- The embedding `PadicAlgCl p → B_dR⁺` is determined by its values on `ℤ_p` and modulo the
 kernel of `θ`. -/
@@ -151,3 +167,24 @@ theorem smul_toBDeRhamPlus (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : Padic
   exact congrArg (σ • toBDeRhamPlus p ·) (σ.symm_apply_apply a).symm
 
 end PadicAlgCl
+
+namespace TauCeti.PadicComplexInt
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "O" => 𝓞_ℂ_[p]
+
+variable {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
+  [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+
+/-- The action of `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear, where `K` acts on `B_dR` through
+its embedding in `B_dR⁺`. -/
+theorem smulCommClass_bDeRham_of_algebraMap_eq [Algebra K (BDeRham O p)]
+    (hK : ∀ a : K, algebraMap K (BDeRham O p) a = algebraMap (BDeRhamPlus O p) (BDeRham O p)
+      (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) :
+    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) K (BDeRham O p) where
+  smul_comm σ a b := by
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', hK,
+      BDeRham.smul_algebraMap_eq_algebraMap_smul, PadicAlgCl.smul_toBDeRhamPlus, AlgEquiv.commutes]
+
+end TauCeti.PadicComplexInt

@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- The finiteness of the roots of `X ^ n - 1`, used only in the proof of `weightChar_injective`.
-import Mathlib.Algebra.Polynomial.Roots
 -- `CharZero.infinite`, which specialises `weightChar_injective` to characteristic zero.
 public import Mathlib.Algebra.CharZero.Infinite
 -- Characteristic zero for a field that is a `ℚ`-algebra.
@@ -16,7 +14,9 @@ public import Mathlib.GroupTheory.Divisible
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.Algebra.BigOperators.ZPow
+public import TauCeti.Algebra.GroupWithZero.Units.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
 # The diagonal torus attached to a weighted basis
@@ -67,11 +67,13 @@ field distinct weights stay distinct (`TauCeti.weightChar_injective`).
   coefficient ring has divisible units, even when the character is not primitive.
 * `TauCeti.exists_torusCharacter_eq_of_sum_mul_eq_one`: a weight whose coordinates have a
   `ℤ`-linear combination equal to one takes every unit as a value.
-* `TauCeti.weightChar_injective`: over an infinite field, distinct weights give distinct
-  characters of the torus; `TauCeti.weightChar_injective_of_algebraRat` specializes this to
-  fields that are `ℚ`-algebras, and `TauCeti.exists_torusCharacter_ne` reads it pointwise.
+* `TauCeti.weightChar_injective`: over a domain with infinitely many units, distinct weights
+  give distinct characters of the torus. `TauCeti.weightChar_injective_of_algebraRat` specializes
+  this to fields that are `ℚ`-algebras, and `TauCeti.exists_torusCharacter_ne` reads it pointwise.
 * `TauCeti.eq_of_span_eq_top_of_torusCharacter_eq`: dually, weights generating the whole character
   lattice separate the points of the torus, over any coefficient ring.
+* `TauCeti.apply_mem_of_span_eq_top_of_torusCharacter_mem`: if such weights take values in a
+  subgroup of the units at a point of the torus, the coordinates of the point lie in it.
 * `TauCeti.basisDiagonalHom_injective` and `TauCeti.basisWeightTorus_injective`: a diagonal
   automorphism determines its scaling units, so spanning weights make the represented weight torus
   a monomorphism.
@@ -373,52 +375,31 @@ end WeightChar
 
 /-! ## Separating weights -/
 
-/-- In an infinite field no nonzero exponent kills every unit: the units killed by `d` are roots
-of `X ^ |d| - 1`, hence finitely many, while the nonzero elements are infinite in number. This is
-the one arithmetic input to `TauCeti.weightChar_injective`. No single unit need have infinite
-order — over the algebraic closure of `𝔽ₚ` none does — so the exponent has to be beaten by a unit
-depending on it. -/
-private theorem exists_zpow_ne_one (K : Type*) [Field K] [Infinite K] {d : ℤ} (hd : d ≠ 0) :
-    ∃ u : Kˣ, u ^ d ≠ 1 := by
-  by_contra hcon
-  push Not at hcon
-  have hpos : 0 < d.natAbs := Int.natAbs_pos.mpr hd
-  have hsub : (Set.univ : Set K) ⊆ insert 0 ↑(Polynomial.nthRootsFinset d.natAbs (1 : K)) := by
-    intro x _
-    rcases eq_or_ne x 0 with rfl | hx
-    · exact Set.mem_insert _ _
-    · have hu : Units.mk0 x hx ^ d.natAbs = 1 := pow_natAbs_eq_one.mpr (hcon _)
-      exact Set.mem_insert_of_mem _ (by
-        simpa [Polynomial.mem_nthRootsFinset hpos] using congrArg Units.val hu)
-  exact Set.infinite_univ
-    (((Polynomial.nthRootsFinset d.natAbs (1 : K)).finite_toSet.insert 0).subset hsub)
-
-/-- **Distinct weights give distinct characters of the split torus**, over an infinite field. Some
-hypothesis on the coefficients is needed: over `𝔽₂` the torus `𝔾ₘ^κ` has a single point and every
-weight gives the trivial character. A field of characteristic zero is infinite
-(`CharZero.infinite`), so that case is a specialisation. -/
-theorem weightChar_injective {K : Type*} [Field K] [Infinite K] :
+/-- **Distinct weights give distinct characters of the split torus** over a domain with
+infinitely many units. This includes all infinite fields. Over `𝔽₂` every weight gives
+the trivial character. -/
+theorem weightChar_injective {K : Type*} [CommRing K] [IsDomain K] [Infinite Kˣ] :
     Function.Injective (weightChar K (κ := κ)) := by
   classical
   intro μ ν h
   funext c
-  by_contra hne
-  obtain ⟨u, hu⟩ := exists_zpow_ne_one K (sub_ne_zero.mpr hne)
-  refine hu ?_
-  have hval := congrArg (fun χ : (κ → Kˣ) →* Kˣ ↦ χ (Pi.mulSingle c u)) h
+  apply Units.val_zpow_injective_of_infinite K
+  funext u
+  have hval := DFunLike.congr_fun h (Pi.mulSingle c u)
   simp only [weightChar_apply, torusCharacter_mulSingle] at hval
-  rw [_root_.zpow_sub, hval, mul_inv_cancel]
+  exact congrArg Units.val hval
 
-/-- Over an infinite field, two distinct weights take different values at some point of the split
-torus. This is `TauCeti.weightChar_injective` read pointwise. -/
-theorem exists_torusCharacter_ne {K : Type*} [Field K] [Infinite K] {μ ν : κ → ℤ}
-    (h : μ ≠ ν) : ∃ s : κ → Kˣ, torusCharacter s μ ≠ torusCharacter s ν := by
+/-- Two distinct weights of a split torus over a domain with infinitely many units take
+different values at some point. This is `TauCeti.weightChar_injective` read pointwise. -/
+theorem exists_torusCharacter_ne {K : Type*} [CommRing K] [IsDomain K] [Infinite Kˣ]
+    {μ ν : κ → ℤ} (h : μ ≠ ν) : ∃ s : κ → Kˣ, torusCharacter s μ ≠ torusCharacter s ν := by
   simpa only [weightChar_apply] using DFunLike.ne_iff.mp (weightChar_injective.ne h)
 
-/-- **Kernel inclusion between split-torus characters over an infinite field forces rational
-proportionality.** If every torus point killed by `ξ` is also killed by `η`, then `d • η = m • ξ`
-for some integer `m` and positive natural number `d`. -/
-theorem exists_nsmul_eq_zsmul_of_torusCharacter_eq_one_imp {K : Type*} [Field K] [Infinite K]
+/-- **Kernel inclusion between split-torus characters forces rational proportionality**
+over a domain with infinitely many units. If every torus point killed by `ξ` is also killed by
+`η`, then `d • η = m • ξ` for some integer `m` and positive natural number `d`. -/
+theorem exists_nsmul_eq_zsmul_of_torusCharacter_eq_one_imp {K : Type*}
+    [CommRing K] [IsDomain K] [Infinite Kˣ]
     {ξ η : κ → ℤ} (hker : ∀ s : κ → Kˣ, torusCharacter s ξ = 1 → torusCharacter s η = 1) :
     ∃ d : ℕ, 0 < d ∧ ∃ m : ℤ, d • η = m • ξ := by
   classical
@@ -460,28 +441,38 @@ theorem weightChar_injective_of_algebraRat (k : Type*) [Field k] [Algebra ℚ k]
 
 /-! ## Separating torus points -/
 
+/-- **Spanning weights detect membership of the coordinates in a subgroup.** If a family of
+characters generates the whole character lattice `κ → ℤ` and each of them takes a value in the
+subgroup `H` of the units at the point `s`, then every coordinate of `s` lies in `H`. -/
+theorem apply_mem_of_span_eq_top_of_torusCharacter_mem {wt : ι → κ → ℤ}
+    (hwt : Submodule.span ℤ (Set.range wt) = ⊤) {H : Subgroup Rˣ} {s : κ → Rˣ}
+    (h : ∀ i, torusCharacter s (wt i) ∈ H) (c : κ) : s c ∈ H := by
+  classical
+  have key : ∀ μ : κ → ℤ, torusCharacter s μ ∈ H := by
+    intro μ
+    have hμ : μ ∈ Submodule.span ℤ (Set.range wt) := by rw [hwt]; exact Submodule.mem_top
+    induction hμ using Submodule.span_induction with
+    | mem _ hx => obtain ⟨i, rfl⟩ := hx; exact h i
+    | zero => rw [torusCharacter_zero]; exact one_mem H
+    | add x y _ _ hx hy => rw [torusCharacter_add]; exact mul_mem hx hy
+    | smul a x _ hx => rw [torusCharacter_zsmul]; exact zpow_mem hx a
+  simpa only [torusCharacter_single, zpow_one] using key (Pi.single c 1)
+
 /-- **Spanning weights separate the points of the split torus.** If a family of characters
 generates the whole character lattice `κ → ℤ`, then two points at which every one of them takes
 the same value are equal.
 
 This and `TauCeti.weightChar_injective` separate in opposite variables, and their hypotheses are
-not comparable: here the family of weights is asked to be plentiful and the coefficient ring is
-arbitrary, there a single pair of weights is separated at the cost of an infinite field. -/
+different. Here one needs spanning weights over an arbitrary coefficient ring. To separate an
+arbitrary pair of weights, it suffices to work over a domain with infinitely many units. -/
 theorem eq_of_span_eq_top_of_torusCharacter_eq {wt : ι → κ → ℤ}
     (hwt : Submodule.span ℤ (Set.range wt) = ⊤) {s t : κ → Rˣ}
     (h : ∀ i, torusCharacter s (wt i) = torusCharacter t (wt i)) : s = t := by
-  classical
-  have key : ∀ μ : κ → ℤ, torusCharacter s μ = torusCharacter t μ := by
-    intro μ
-    have hμ : μ ∈ Submodule.span ℤ (Set.range wt) := by rw [hwt]; exact Submodule.mem_top
-    induction hμ using Submodule.span_induction with
-    | mem _ hx => obtain ⟨i, rfl⟩ := hx; exact h i
-    | zero => rw [torusCharacter_zero, torusCharacter_zero]
-    | add x y _ _ hx hy => rw [torusCharacter_add, torusCharacter_add, hx, hy]
-    | smul a x _ hx => rw [torusCharacter_zsmul, torusCharacter_zsmul, hx]
   funext c
-  have hc := key (Pi.single c 1)
-  rwa [← weightChar_apply R, ← weightChar_apply R, weightChar_single, weightChar_single] at hc
+  have hc : (s * t⁻¹) c ∈ (⊥ : Subgroup Rˣ) :=
+    apply_mem_of_span_eq_top_of_torusCharacter_mem hwt (fun i => by
+      rw [Subgroup.mem_bot, torusCharacter_mul, torusCharacter_inv, h i, mul_inv_cancel]) c
+  rwa [Subgroup.mem_bot, Pi.mul_apply, Pi.inv_apply, mul_inv_eq_one] at hc
 
 /-- **Spanning weights make the family of characters of the split torus injective on points.** -/
 theorem torusCharacterHom_injective {wt : ι → κ → ℤ}

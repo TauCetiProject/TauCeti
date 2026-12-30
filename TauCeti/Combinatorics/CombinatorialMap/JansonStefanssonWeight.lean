@@ -40,6 +40,7 @@ truncated and `1 - z⁻¹` is `0` for every `z ≤ 1`.
 * `TauCeti.CombinatorialMap.isAdmissible_iff_exists_tsum_add_inv_eq_one`: the criterion for
   admissibility.
 * `TauCeti.CombinatorialMap.IsAdmissible.isLeast_jsPartition`: `Z` is the least solution.
+* `TauCeti.CombinatorialMap.IsAdmissible.tsum_choose_mul_jsPartition_pow`: `f(Z) = 1 - Z⁻¹`.
 
 ## References
 
@@ -174,5 +175,11 @@ theorem IsAdmissible.isLeast_jsPartition (hq : IsAdmissible q) :
   · exact le_top
   · exact PlaneTree.totalWeight_le_of_tsum_mul_pow_le
       ((tsum_jsWeight_mul_pow_eq_self_iff hz').2 hz).le
+
+/-- For admissible face weights, `f(Z) = 1 - Z⁻¹`, where `Z` is the total weight and
+`f(z) = ∑ C(2k + 1, k) q_{k+1} z^k`. -/
+theorem IsAdmissible.tsum_choose_mul_jsPartition_pow (hq : IsAdmissible q) :
+    ∑' k, (2 * k + 1).choose k * q (k + 1) * jsPartition q ^ k = 1 - (jsPartition q)⁻¹ :=
+  ENNReal.eq_sub_of_add_eq (ENNReal.inv_ne_top.2 (jsPartition_ne_zero q)) hq.isLeast_jsPartition.1
 
 end TauCeti.CombinatorialMap

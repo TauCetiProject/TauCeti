@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
-import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Complex.Radial.Uniqueness
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Cayley
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Arctan
 
 /-!
 # Uniqueness for boundary functions of bounded holomorphic functions on the half-plane
@@ -27,8 +26,9 @@ transform `w ↦ i (1 + w) / (1 - w)` maps the radius of the unit disc ending at
 (`TauCeti.tendsto_I_mul_one_add_div_one_sub_nontangentialFilter`): along it
 `|Re z - x| = |x| (1 - r) / (1 + r) · Im z`. So the radial limits of `F` transported to the disc
 are the nontangential limits of `F`. The point `ζ` is `e^{iθ}` for the Cayley angle
-`θ = π + 2 arctan x` (`TauCeti.exp_cayleyAngle_mul_I`), and `θ ↦ tan ((θ - π) / 2)` is
-differentiable on `(0, 2π)`, so these angles form a set of positive measure when the points `x` do.
+`θ = π + 2 arctan x` (`TauCeti.exp_cayleyAngle_mul_I`), and `arctan` pulls null sets
+back to null sets (`Real.quasiMeasurePreserving_arctan`), so these angles form a set of positive
+measure when the points `x` do.
 
 ## References
 
@@ -64,15 +64,12 @@ theorem eqOn_const_of_upperHalfPlaneBoundaryFun_eq {F : ℂ → ℂ} {S : ℝ} {
     exact fun h0 ↦ hA (measure_mono_null_ae hgood h0)
   -- the corresponding angles
   have hE : volume (cayleyAngle '' A') ≠ 0 := by
-    intro h0
-    have hsub : A' ⊆ (fun t ↦ Real.tan ((t - π) / 2)) '' (cayleyAngle '' A') :=
-      fun x hx ↦ ⟨cayleyAngle x, mem_image_of_mem cayleyAngle hx, by simp [cayleyAngle_def]⟩
-    have hdiff : DifferentiableOn ℝ (fun t ↦ Real.tan ((t - π) / 2)) (cayleyAngle '' A') := by
-      rintro _ ⟨y, -, rfl⟩
-      refine (Real.differentiableAt_tan.2 ?_).comp _ (by fun_prop) |>.differentiableWithinAt
-      simpa [cayleyAngle_def] using (Real.cos_arctan_pos y).ne'
-    exact hA' (measure_mono_null hsub
-      (addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume hdiff h0))
+    have hq : QuasiMeasurePreserving cayleyAngle volume volume := by
+      rw [funext cayleyAngle_def]
+      exact ((measurePreserving_add_left volume π).quasiMeasurePreserving.comp
+        (Measure.quasiMeasurePreserving_smul volume (two_ne_zero (α := ℝ)))).comp
+        Real.quasiMeasurePreserving_arctan
+    exact fun h0 ↦ hA' (measure_mono_null (subset_preimage_image _ _) (hq.preimage_null h0))
   -- the transported function on the disc
   set g : ℂ → ℂ := fun w ↦ F (I * (1 + w) / (1 - w))
   have hgS : ∀ w ∈ ball (0 : ℂ) 1, ‖g w‖ ≤ S :=

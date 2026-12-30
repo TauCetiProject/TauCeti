@@ -36,6 +36,8 @@ nullhomotopies of a map, once one of them is chosen, with the homotopy classes o
 
 * `ContinuousMap.Homotopy.Homotopic`: homotopy of homotopies relative to their ends.
 * `ContinuousMap.Homotopy.homotopic_iff_exists`: the same relation as a homotopy on `I × X`.
+* `ContinuousMap.HomotopyRel.homotopyAt`: a homotopy relative to the ends between two homotopies,
+  at a fixed time.
 * `ContinuousMap.Homotopy.Homotopic.of_reparam`: a homotopy is homotopic to its
   reparametrizations.
 * `ContinuousMap.Homotopy.Homotopic.trans_assoc`, `trans_refl`, `refl_trans`, `trans_symm`,
@@ -143,6 +145,13 @@ theorem hcomp {F F' : Homotopy f₀ f₁} {G G' : Homotopy f₁ f₂} (hF : F.Ho
 theorem symm₂ {F F' : Homotopy f₀ f₁} (h : F.Homotopic F') : F.symm.Homotopic F'.symm := by
   obtain ⟨A, hA₀, hA₁⟩ := homotopic_iff_exists.1 h
   exact homotopic_iff_exists.2 ⟨A.symm, fun t x ↦ by simp [hA₀], fun t x ↦ by simp [hA₁]⟩
+
+/-- Composing homotopies with a map on the target respects homotopy relative to the ends. -/
+theorem refl_comp {Z : Type*} [TopologicalSpace Z] {F G : Homotopy f₀ f₁} (h : F.Homotopic G)
+    (g : C(Y, Z)) : ((Homotopy.refl g).comp F).Homotopic ((Homotopy.refl g).comp G) :=
+  -- By the definitions of `Homotopy.comp` and `Homotopy.refl`, the underlying map of
+  -- `(Homotopy.refl g).comp F` is `g.comp F.toContinuousMap`.
+  HomotopicRel.comp_continuousMap h g
 
 /-- A homotopy is homotopic to its reparametrization by an endpoint-preserving map `φ : I → I`. -/
 theorem of_reparam {F G : Homotopy f₀ f₁} (φ : I → I) (hφ : Continuous φ) (h₀ : φ 0 = 0)
@@ -282,3 +291,37 @@ theorem homotopic_iff_evalAtEquiv {y₀ y₁ : Y} {F G : Homotopy (const X y₀)
           DFunLike.congr_fun (evalAtEquiv_apply G x) t
 
 end ContinuousMap.Homotopy
+
+namespace ContinuousMap.HomotopyRel
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f₀ f₁ : C(X, Y)}
+
+/-- A homotopy `A`, relative to the ends, from the homotopy `F` to the homotopy `G`, taken at time
+`s`: the homotopy `(t, x) ↦ A (s, (t, x))` from `f₀` to `f₁`. -/
+def homotopyAt {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) (s : I) :
+    Homotopy f₀ f₁ where
+  toFun q := A (s, q)
+  continuous_toFun := by fun_prop
+  map_zero_left x := (A.eq_fst s (by simp)).trans (F.apply_zero x)
+  map_one_left x := (A.eq_fst s (by simp)).trans (F.apply_one x)
+
+@[simp]
+theorem homotopyAt_apply {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) (s : I) (q : I × X) :
+    A.homotopyAt s q = A (s, q) :=
+  (rfl)
+
+@[simp]
+theorem homotopyAt_zero {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) :
+    A.homotopyAt 0 = F :=
+  Homotopy.ext A.apply_zero
+
+@[simp]
+theorem homotopyAt_one {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) :
+    A.homotopyAt 1 = G :=
+  Homotopy.ext A.apply_one
+
+end ContinuousMap.HomotopyRel

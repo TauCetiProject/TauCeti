@@ -7,15 +7,17 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Retraction
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
-public import Mathlib.Topology.Homotopy.Equiv
+public import Mathlib.Topology.Homotopy.Contractible
 
 /-!
 # The homotopy type of an open star
 
 The open star of a set of vertices is homotopy equivalent to the realization of the full
-subcomplex on those vertices. The forward map normalizes the retained barycentric coordinates;
-the inverse is the simplicial inclusion. This packages `openStarDeformation` and
-`restrictRealizationHomeomorph` for transporting CW-type witnesses.
+subcomplex on those vertices (`openStarHomotopyEquiv`). The forward map normalizes the retained
+barycentric coordinates and the inverse is the simplicial inclusion. This packages
+`openStarDeformation` and `restrictRealizationHomeomorph` for transporting CW-type witnesses.
+For a single vertex the subcomplex realizes to a point, so the open star is contractible
+(`contractibleSpace_openStarRealization`).
 
 The complement of a full subcomplex is the open star of the complementary vertex set. After
 barycentric subdivision, this also computes the homotopy type of complements of arbitrary
@@ -71,5 +73,17 @@ theorem coe_openStarHomotopyEquiv_symm_apply (x : Realization (K.restrict s)) :
   -- Unfolding the inverse composition identifies it with the inclusion of the restricted
   -- realization homeomorphism; the inclusion does not change the underlying point.
   exact K.restrictRealizationHomeomorph_apply s x
+
+/-- Every open vertex star of an abstract simplicial realization is contractible. -/
+theorem contractibleSpace_openStarRealization (v : ι) :
+    ContractibleSpace (K.openStarRealization v) := by
+  classical
+  let L := K.restrict ({v} : Set ι)
+  let : Unique (Realization L) :=
+    { default := vertex L default
+      uniq x := Realization.eq_vertex_of_support_eq L x
+        (support_nonempty L x).eq_singleton_default }
+  rw [← K.openStarRealizationSet_singleton v]
+  exact (K.openStarHomotopyEquiv {v}).contractibleSpace
 
 end AbstractSimplicialComplex

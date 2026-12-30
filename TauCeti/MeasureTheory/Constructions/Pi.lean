@@ -36,6 +36,10 @@ Conversely, if a function of the retained coordinates is almost everywhere stron
 function on the whole product, then it is so on the product of the retained factors, provided that
 all factors are σ-finite and the discarded ones are nonzero.
 
+**Boxes and points for arbitrary factors.** Without σ-finiteness, a finite product measure gives
+a box at most the product of the measures of its sides (`MeasureTheory.Measure.pi_pi_le`), and a
+point exactly the product of the masses of its coordinates (`TauCeti.pi_singleton`).
+
 **Splitting off the first coordinate.** `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons` in
 the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`). Read forwards,
 `Fin.cons` carries the product of a measure `μ` on `α 0` with the product measure `Measure.pi ν`
@@ -166,6 +170,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons_succ` — the same for a product measure
   `Measure.pi μ` given in advance, whose first factor `μ 0` is split off;
+* `MeasureTheory.Measure.lintegral_pi_le_lintegral_finCons` — the integral of an arbitrary function
+  is at most the iterated integral over the remaining coordinates and the first one;
 * `MeasureTheory.Measure.measurePreserving_finCons_prod` — prepending first coordinates to both
   points of a pair is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
@@ -246,6 +252,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
   predicate;
+* `MeasureTheory.Measure.map_pi_prod` — a finite product of binary products of σ-finite measures
+  rearranges into the binary product of the finite products;
 * `MeasureTheory.volume_pi_prod_eq_pi` — the volume on a finite product of pairs is the product of
   the product volumes;
 * `MeasureTheory.volume_preserving_sumFinOne` — combining two scalar coordinates and an `ι`-indexed
@@ -304,6 +312,23 @@ theorem _root_.MeasureTheory.Measure.ae_pi_of_ae {ι : Type*} [Fintype ι] {α :
     refine le_antisymm ((Measure.pi_pi_le _ _).trans_eq ?_) bot_le
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simpa only [update_self] using ae_iff.1 (h i))
   exact hi
+
+/-- A finite product measure gives a point the product of the masses of its coordinates, for
+arbitrary factors: Mathlib's `MeasureTheory.Measure.pi_singleton` without σ-finiteness. -/
+theorem pi_singleton {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) (f : ∀ i, α i) : Measure.pi μ {f} = ∏ i, μ i {f i} := by
+  refine le_antisymm (by simpa [univ_pi_singleton] using Measure.pi_pi_le μ fun i ↦ {f i}) ?_
+  -- Every box containing the point has at least this product as the product of the measures of
+  -- its sides.
+  have h : (∏ i, μ i {f i}) • OuterMeasure.dirac f ≤
+      OuterMeasure.pi fun i ↦ (μ i).toOuterMeasure := by
+    refine OuterMeasure.le_pi.2 fun s _ ↦ ?_
+    by_cases hf : f ∈ univ.pi s
+    · simpa [hf] using Finset.prod_le_prod fun i _ ↦
+        measure_mono (singleton_subset_iff.2 (hf i (mem_univ i)))
+    · simp [hf]
+  rw [Measure.pi]
+  simpa using (h {f}).trans (le_toMeasure_apply _ _ _)
 
 open Classical in
 /-- One inequality of `measurePreserving_pi_comp_embedding`, for arbitrary factors whose discarded
@@ -437,6 +462,18 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons_succ {n : ℕ}
       ((μ 0).prod (Measure.pi fun i : Fin n ↦ μ i.succ)) (Measure.pi μ) := by
   have hμ : (Fin.cons (μ 0) fun i ↦ μ i.succ : ∀ i, Measure (α i)) = μ := Fin.cons_self_tail μ
   simpa only [hμ] using Measure.measurePreserving_finCons (μ 0) fun i : Fin n ↦ μ i.succ
+
+/-- **Tonelli's inequality for the first coordinate.** For a function `F` on a product space that
+need not be measurable, the integral of `F` is at most the iterated integral, first over the
+remaining coordinates and then over the first one. -/
+theorem _root_.MeasureTheory.Measure.lintegral_pi_le_lintegral_finCons {n : ℕ}
+    {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (F : (∀ i, α i) → ℝ≥0∞) :
+    ∫⁻ x, F x ∂Measure.pi μ ≤
+      ∫⁻ w, ∫⁻ y, F (Fin.cons w y) ∂Measure.pi (fun i : Fin n ↦ μ i.succ) ∂μ 0 := by
+  rw [← (Measure.measurePreserving_finCons_succ μ).lintegral_comp_emb
+    TauCeti.MeasureTheory.measurableEmbedding_finCons]
+  exact lintegral_prod_le _
 
 /-- **Prepending a coordinate, for volume.** `Fin.cons` carries the volume of `β × (Fin n → β)`
 to the volume of `Fin (n + 1) → β`: `MeasureTheory.Measure.measurePreserving_finCons_succ` with
@@ -1272,6 +1309,26 @@ theorem pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm {ι : Type*} [Fintype ι
   rw [← (measurePreserving_piEquivPiSubtypeProd μ p).symm.measure_preimage hs.nullMeasurableSet,
     Measure.prod_apply_symm ((MeasurableEquiv.piEquivPiSubtypeProd α p).symm.measurable hs)]
   rfl
+
+/-- A finite product of binary products of σ-finite measures rearranges into the binary product of
+the two finite products. This is `MeasureTheory.measurePreserving_arrowProdEquivProdArrow` for
+spaces that may depend on the index. -/
+theorem map_pi_prod {ι : Type*} [Fintype ι] {α β : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    [∀ i, MeasurableSpace (β i)] (μ : ∀ i, Measure (α i)) (ν : ∀ i, Measure (β i))
+    [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)] :
+    (Measure.pi fun i ↦ (μ i).prod (ν i)).map (fun x ↦ (fun i ↦ (x i).1, fun i ↦ (x i).2)) =
+      (Measure.pi μ).prod (Measure.pi ν) := by
+  refine (prod_eq_generateFrom generateFrom_pi generateFrom_pi isPiSystem_pi isPiSystem_pi
+    (FiniteSpanningSetsIn.pi fun i ↦ (μ i).toFiniteSpanningSetsIn)
+    (FiniteSpanningSetsIn.pi fun i ↦ (ν i).toFiniteSpanningSetsIn) ?_).symm
+  rintro _ ⟨s, hs, rfl⟩ _ ⟨t, ht, rfl⟩
+  have hpre : (fun x : ∀ i, α i × β i ↦ (fun i ↦ (x i).1, fun i ↦ (x i).2)) ⁻¹'
+      (univ.pi s ×ˢ univ.pi t) = univ.pi fun i ↦ s i ×ˢ t i := by
+    ext
+    simp [Set.mem_pi, forall_and]
+  rw [Measure.map_apply (by fun_prop) ((MeasurableSet.univ_pi fun i ↦ hs i trivial).prod
+    (MeasurableSet.univ_pi fun i ↦ ht i trivial)), hpre]
+  simp_rw [Measure.pi_pi, Measure.prod_prod, Finset.prod_mul_distrib]
 
 end MeasureTheory.Measure
 

@@ -69,6 +69,8 @@ space. The inner product is needed to interpret the gradient as a weak derivativ
   `TauCeti.W1p.gradient_coe` identifying them with the components of the ambient jet.
 * `TauCeti.W1p.directionalGradientL`: the directional weak derivative `⟪v, ∇u⟫` as a continuous
   linear map to `Lᵖ`.
+* `TauCeti.W1p.integrable_inner_gradient_mul_value`: the product of a directional derivative and a
+  value is integrable for Hölder conjugate exponents.
 * `TauCeti.W1p.coe_ae_eq_toLp_value_gradient`: the ambient jet of a Sobolev function is almost
   everywhere its value-gradient pair.
 * `TauCeti.Sobolev1Jet.norm_toLp_le_max_one_mul`: the pointwise jet bound behind precomposition
@@ -564,6 +566,13 @@ theorem W1p.memLp_gradient (u : W1p mu ⊤ p) : MemLp (W1p.gradient u : E → E)
 /-- On the whole space, the weak gradient of a `W^{1,1}` function is integrable. -/
 theorem W1p.integrable_gradient (u : W1p mu ⊤ 1) : Integrable (W1p.gradient u : E → E) mu :=
   memLp_one_iff_integrable.1 (W1p.memLp_gradient u)
+
+/-- For Hölder conjugate exponents, the product of a directional derivative of an element of
+`W^{1,p}(Ω)` and an element of `W^{1,q}(Ω)` is integrable on `Ω`. -/
+theorem W1p.integrable_inner_gradient_mul_value {q : ENNReal} [Fact (1 <= q)]
+    [p.HolderConjugate q] (f : W1p mu Omega p) (g : W1p mu Omega q) (v : E) :
+    Integrable (fun x ↦ ⟪W1p.gradient f x, v⟫_ℝ * W1p.value g x) (mu.restrict Omega) :=
+  ((Lp.memLp (W1p.gradient f)).inner_const v).integrable_mul (Lp.memLp (W1p.value g))
 
 /-- Two Sobolev functions are equal when their value and weak-gradient components are equal. -/
 @[ext]

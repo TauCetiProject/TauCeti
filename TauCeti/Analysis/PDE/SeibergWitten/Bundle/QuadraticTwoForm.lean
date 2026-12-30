@@ -32,7 +32,7 @@ This file assembles them into fibrewise maps of the bundles of a `Spinᶜ` struc
 * `TauCeti.SpinCStructure.quadraticTwoForm`: the real-quadratic map `q_x : W⁺_x → ⋀² (E x)`.
 
 A point `p` of the principal bundle over `x` is a unitary frame `[p, -] : S⁺ ≃ W⁺_x` and gives the
-linear isometry `κ_p : E x ≃ V` (`TauCeti.SpinCStructure.vectorFrame`). In this frame `C_x` is
+linear isometry `κ_p : E x ≃ V` (`TauCeti.OrthonormalFrameLift.vectorFrame`). In this frame `C_x` is
 `C` transported by `⋀² κ_p` and `[p, -]` (`TauCeti.SpinCStructure.cliffordRestriction_mk`), and
 `q_x` is `q` transported by `[p, -]⁻¹` and `⋀² κ_p⁻¹`
 (`TauCeti.SpinCStructure.quadraticTwoForm_mk`).
@@ -85,10 +85,14 @@ smoothness of `C_x` and `q_x` along smooth sections is in
 * `TauCeti.SpinCStructure.norm_quadraticTwoForm_sq`: `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`.
 * `TauCeti.SpinCStructure.inner_quadraticTwoForm_eq_re_inner`: `⟪q_x(ψ), α⟫ = Re⟪ψ, C_x(α) ψ⟫ / 4`.
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
-  `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
+  `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`, and
+  `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply`:
+  `C_x(a ∧ b) ψ = i (c(a) c(b) ψ + ⟪a, b⟫ ψ)` in general.
 * `TauCeti.SpinCStructure.sum_sum_inner_smul_cliffordMul_cliffordMul`:
   `i ∑ⱼ ∑ₖ ⟪α, eⱼ ∧ eₖ⟫ c(eⱼ) c(eₖ) ψ = 2 C_x(α) ψ` for an orthonormal basis `eᵢ` of `E x`.
-* `TauCeti.SpinCStructure.norm_cliffordRestriction_apply_le`: `‖C_x(α) ψ‖ ≤ √2 ‖α‖ ‖ψ‖`.
+* `TauCeti.SpinCStructure.norm_cliffordRestriction_apply_le`: `‖C_x(α) ψ‖ ≤ √2 ‖α‖ ‖ψ‖`, and
+  `TauCeti.SpinCStructure.abs_re_inner_cliffordRestriction_apply_self_le`:
+  `|Re⟪C_x(α) ψ, ψ⟫| ≤ √2 ‖α‖ ‖ψ‖²`.
 * `TauCeti.SpinCStructure.apply_cliffordRestriction_of_forall_apply_cliffordMul`: an endomorphism
   of `W⁺_x` commuting with all products `c(u) c(w)` commutes with every `C_x(α)`.
 * `TauCeti.SpinCStructure.eq_trace_div_two_smul_of_forall_apply_cliffordMul`: the commutant of
@@ -449,6 +453,16 @@ theorem isSelfAdjoint_cliffordRestriction (s : SpinCStructure F E 4) {x : X}
     ((toPositiveHalfSpinors o hQ b ρ hρ).symm.trans
       (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p)).conjStarAlgEquiv
 
+/-- `C_x(α) ψ` is orthogonal to the infinitesimal gauge direction `i ψ` for the real inner
+product: `Re⟪i ψ, C_x(α) ψ⟫ = 0`. -/
+theorem re_inner_I_smul_cliffordRestriction_apply (s : SpinCStructure F E 4) {x : X}
+    (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    (⟪Complex.I • ψ, s.cliffordRestriction o hQ b ρ hρ x α ψ⟫_ℂ).re = 0 := by
+  have h := (s.isSelfAdjoint_cliffordRestriction (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ)
+    α).isSymmetric.im_inner_self_apply ψ
+  rw [inner_smul_left, Complex.conj_I, neg_mul, Complex.neg_re, Complex.I_mul_re, neg_neg]
+  simpa using h
+
 /-- **`C_x(α)` is trace free.** -/
 @[simp]
 theorem trace_cliffordRestriction (s : SpinCStructure F E 4) {x : X} (α : ⋀[ℝ]^2 (E x)) :
@@ -495,6 +509,38 @@ theorem cliffordRestriction_ιMulti_apply_of_inner_eq_zero (s : SpinCStructure F
     SeibergWitten.coe_cliffordRestriction_ιMulti_apply_of_inner_eq_zero o ρ hQ h']
   simp [map_mul]
 
+/-- The scalar algebra of `cliffordRestriction_ιMulti_apply`. -/
+private theorem smul_neg_sq_smul_add_add {M : Type*} [AddCommGroup M] [Module ℂ M] (t n : ℝ)
+    (B ψ : M) : (t : ℂ) • ((-n ^ 2 : ℝ) : ℂ) • ψ + B + ((t * n ^ 2 : ℝ) : ℂ) • ψ = B := by
+  push_cast
+  module
+
+/-- **The Clifford map on a wedge**: `C_x(u ∧ w) ψ = i (c(u) c(w) ψ + ⟪u, w⟫ ψ)`. -/
+theorem cliffordRestriction_ιMulti_apply (s : SpinCStructure F E 4) {x : X} (u w : E x)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.cliffordRestriction o hQ b ρ hρ x (exteriorPower.ιMulti ℝ 2 ![u, w]) ψ =
+      Complex.I • (s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x w ψ) + ((⟪u, w⟫_ℝ : ℝ) : ℂ) • ψ) := by
+  -- Only the component of `w` orthogonal to `u` contributes to `u ∧ w`.
+  obtain ⟨y, hy, w, hw, rfl⟩ := (ℝ ∙ u).exists_add_mem_mem_orthogonal w
+  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hy
+  have h := Submodule.mem_orthogonal_singleton_iff_inner_right.1 hw
+  have hι : exteriorPower.ιMulti ℝ 2 ![u, t • u + w] = exteriorPower.ιMulti ℝ 2 ![u, w] := by
+    rw [exteriorPower.ιMulti_two_add_right, exteriorPower.ιMulti_two_smul_right,
+      exteriorPower.ιMulti_two_self, smul_zero, zero_add]
+  have hc : s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
+        (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x (t • u + w) ψ) =
+      (t : ℂ) • ((-‖u‖ ^ 2 : ℝ) : ℂ) • ψ +
+        s.cliffordMul o hQ b ρ hρ (ε := (-1 : ℂ)) (neg_neg (1 : ℂ)).symm x u
+          (s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) rfl x w ψ) := by
+    rw [map_add, LinearMap.add_apply, map_add, _root_.map_smul, LinearMap.smul_apply,
+      LinearMap.map_smul_of_tower, cliffordMul_cliffordMul]
+    exact congrArg (· + _) (Complex.coe_smul t _).symm
+  have hg : ⟪u, t • u + w⟫_ℝ = t * ‖u‖ ^ 2 := by
+    rw [inner_add_right, h, add_zero, real_inner_smul_right, real_inner_self_eq_norm_sq]
+  rw [hι, cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h, hg, hc]
+  exact congrArg (Complex.I • ·) (smul_neg_sq_smul_add_add t ‖u‖ _ ψ).symm
+
 /-- **The Clifford map as a contraction**: for an orthonormal basis `eᵢ` of `E x`,
 `i ∑ⱼ ∑ₖ ⟪α, eⱼ ∧ eₖ⟫ c(eⱼ) c(eₖ) ψ = 2 C_x(α) ψ`. This is how the curvature term of a Weitzenböck
 formula acts through the Clifford map. -/
@@ -522,6 +568,17 @@ theorem norm_cliffordRestriction_apply_le (s : SpinCStructure F E 4) {x : X}
     LinearIsometryEquiv.norm_map, ← (toPositiveHalfSpinors o hQ b ρ hρ).norm_map ψ,
     ← exteriorPower.norm_map_linearIsometryEquiv (s.vectorFrame b p) α]
   exact SeibergWitten.norm_cliffordRestriction_apply_le o hQ hρ _ _
+
+/-- **The quadratic form of the action of a two-vector**: `|Re⟪C_x(α) ψ, ψ⟫| ≤ √2 ‖α‖ ‖ψ‖²`. -/
+theorem abs_re_inner_cliffordRestriction_apply_self_le (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    |(⟪s.cliffordRestriction o hQ b ρ hρ x α ψ, ψ⟫_ℂ).re| ≤ √2 * ‖α‖ * ‖ψ‖ ^ 2 :=
+  calc _ ≤ ‖s.cliffordRestriction o hQ b ρ hρ x α ψ‖ * ‖ψ‖ :=
+        (Complex.abs_re_le_norm _).trans (norm_inner_le_norm _ _)
+    _ ≤ √2 * ‖α‖ * ‖ψ‖ * ‖ψ‖ := by
+        gcongr
+        exact s.norm_cliffordRestriction_apply_le _ _
+    _ = √2 * ‖α‖ * ‖ψ‖ ^ 2 := by ring
 
 /-- An endomorphism of `W⁺_x` commuting with all products `c(u) c(w)` commutes with the Clifford map
 `C_x` of every two-vector: the two-vectors `u ∧ w` with `u ⟂ w` span. -/
@@ -581,21 +638,13 @@ theorem re_inner_cliffordMul_cliffordMul_I_smul (s : SpinCStructure F E 4) {x : 
         ((ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ u)).wedge
           (ContinuousAlternatingMap.ofSubsingleton ℝ (E x) ℝ (0 : Fin 1) (innerSL ℝ v)))
         (alternatingFormEquiv (E x) 2 (s.quadraticTwoForm o hQ b ρ hρ x ψ)) := by
-  -- Only the component `w` of `v` orthogonal to `u` contributes, to either side.
-  obtain ⟨y, hy, w, hw, rfl⟩ := (ℝ ∙ u).exists_add_mem_mem_orthogonal v
-  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hy
-  have h := Submodule.mem_orthogonal_singleton_iff_inner_right.1 hw
-  have hι : exteriorPower.ιMulti ℝ 2 ![u, t • u + w] = exteriorPower.ιMulti ℝ 2 ![u, w] := by
-    rw [exteriorPower.ιMulti_two_add_right, exteriorPower.ιMulti_two_smul_right,
-      exteriorPower.ιMulti_two_self, smul_zero, zero_add]
-  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti (t • u + w),
-    ← alternatingFormEquiv_ιMulti_pair, hι, alternatingFormInner_alternatingFormEquiv,
-    real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
-    cliffordRestriction_ιMulti_apply_of_inner_eq_zero s h]
-  simp only [map_smul, map_add, LinearMap.add_apply, LinearMap.smul_apply,
-    LinearMap.map_smul_of_tower, cliffordMul_cliffordMul, smul_add, inner_add_right,
-    Complex.add_re, inner_smul_right, inner_smul_right_eq_smul, inner_self_eq_norm_sq_to_K]
-  simp [← Complex.ofReal_pow]
+  have h : (⟪ψ, Complex.I • ((⟪u, v⟫_ℝ : ℝ) : ℂ) • ψ⟫_ℂ).re = 0 := by
+    rw [inner_smul_right, inner_smul_right, inner_self_eq_norm_sq_to_K]
+    simp [← Complex.ofReal_pow]
+  rw [ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti v, ← alternatingFormEquiv_ιMulti_pair,
+    alternatingFormInner_alternatingFormEquiv, real_inner_comm, inner_quadraticTwoForm_eq_re_inner,
+    cliffordRestriction_ιMulti_apply, smul_add, inner_add_right, Complex.add_re, h, map_smul,
+    map_smul]
   ring
 
 end TauCeti.SpinCStructure

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
-public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
+public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
 import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -15,15 +15,19 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgumen
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
-# Bessel functions of order `±1/2`, and `Y` at half-odd orders
+# Bessel and Hankel functions of order `±1/2`, and `Y` at half-odd orders
 
-At the orders `±1/2` the Bessel functions are elementary (DLMF 10.16.1, 10.39.1): off the
+At the orders `±1/2` the Bessel and Hankel functions are elementary (DLMF 10.16.1, 10.16.2,
+10.39.1): off the
 negative real axis (`arg z ≠ π`, which includes `z = 0`, where both sides are `0` with the
 junk value `0^{1/2} = 0`), with principal powers,
 
 `J_{1/2}(z) = (2/(πz))^{1/2} sin z`,    `J_{−1/2}(z) = (2/(πz))^{1/2} cos z`,
 `Y_{1/2}(z) = −(2/(πz))^{1/2} cos z`,   `Y_{−1/2}(z) = (2/(πz))^{1/2} sin z`,
-`I_{−1/2}(z) = (2/(πz))^{1/2} cosh z`.
+`I_{−1/2}(z) = (2/(πz))^{1/2} cosh z`,
+`H⁽¹⁾_{1/2}(z) = −i (2/(πz))^{1/2} e^{iz}`,   `H⁽²⁾_{1/2}(z) = i (2/(πz))^{1/2} e^{−iz}`,
+`H⁽¹⁾_{−1/2}(z) = (2/(πz))^{1/2} e^{iz}`,     `H⁽²⁾_{−1/2}(z) = (2/(πz))^{1/2} e^{−iz}`
+(DLMF 10.16.2).
 
 The `₀F₁` series at the parameters `1/2` and `3/2` are `cosh` and `sinh`
 (`TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/SquareArgument.lean`), which gives
@@ -48,11 +52,17 @@ spherical Bessel functions to `J` and `Y`. The order `1/2` of `I` is `Complex.be
 * `Complex.besselY_natCast_add_one_half_eq_besselJ`,
   `Complex.besselY_neg_natCast_add_one_half_eq_besselJ`: `Y_{±(n+1/2)}` through `J_{∓(n+1/2)}`;
 * `Complex.besselI_neg_one_half_eq_cosh_div`, `Complex.besselI_neg_one_half`,
-  `Real.besselI_neg_one_half`: `I_{−1/2}`.
+  `Real.besselI_neg_one_half`: `I_{−1/2}`;
+* `Complex.hankelH1_one_half_eq_exp_div`, `Complex.hankelH2_one_half_eq_exp_div`,
+  `Complex.hankelH1_neg_one_half_eq_exp_div`, `Complex.hankelH2_neg_one_half_eq_exp_div`: the
+  Hankel functions of order `±1/2` on all of `ℂ`, with the denominator `√π (z/2)^{1/2}`;
+* `Complex.hankelH1_one_half`, `Complex.hankelH2_one_half`, `Complex.hankelH1_neg_one_half`,
+  `Complex.hankelH2_neg_one_half`: the same off the negative real axis, with the prefactor
+  `(2/(πz))^{1/2}` (DLMF 10.16.2).
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, 10.2.3, 10.16.1 and 10.39.1,
+* NIST Digital Library of Mathematical Functions, 10.2.3, 10.16.1, 10.16.2 and 10.39.1,
   <https://dlmf.nist.gov/10.16>, <https://dlmf.nist.gov/10.39>.
 * G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
   (4.6.3)–(4.6.4) and (4.12.4)–(4.12.5).
@@ -60,7 +70,8 @@ spherical Bessel functions to `J` and `Y`. The order `1/2` of `I` is `Complex.be
 The statements are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
 files `DLMF/Bessel/RegularizedSeries.lean` (`besselJ_half`, `besselJ_neg_half`) and
 `DLMF/Bessel/Elementary.lean` (`besselY_half_eq`, `besselY_neg_half_eq`, `besselY_half`,
-`besselY_neg_half`); the proofs follow main's `Complex.besselI_one_half`.
+`besselY_neg_half`, `hankelH1_half`, `hankelH2_half`, `hankelH1_neg_half`, `hankelH2_neg_half`);
+the proofs follow main's `Complex.besselI_one_half`.
 -/
 
 public section
@@ -184,6 +195,66 @@ theorem besselI_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselI (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * cosh z := by
   rw [two_div_pi_mul_cpow_one_half hz,
     besselI_neg_one_half_eq_cosh_div, div_eq_mul_one_div, mul_comm]
+
+/-- At every complex argument, `H⁽¹⁾_{1/2}(z) = −i e^{iz} / (√π (z/2)^{1/2})`, with the principal
+power (DLMF 10.16.2). The quotient is totalized to zero at `z = 0`. -/
+theorem hankelH1_one_half_eq_exp_div (z : ℂ) :
+    hankelH1 (1 / 2) z = -I * exp (I * z) / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
+  rw [hankelH1_def, besselY_one_half_eq_neg_besselJ, besselJ_one_half_eq_sin_div,
+    besselJ_neg_one_half_eq_cos_div, mul_comm I z, exp_mul_I]
+  linear_combination sin z / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) * I_sq
+
+/-- At every complex argument, `H⁽²⁾_{1/2}(z) = i e^{−iz} / (√π (z/2)^{1/2})`, with the principal
+power (DLMF 10.16.2). The quotient is totalized to zero at `z = 0`. -/
+theorem hankelH2_one_half_eq_exp_div (z : ℂ) :
+    hankelH2 (1 / 2) z = I * exp (-I * z) / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
+  rw [hankelH2_def, besselY_one_half_eq_neg_besselJ, besselJ_one_half_eq_sin_div,
+    besselJ_neg_one_half_eq_cos_div, neg_mul, mul_comm I z, ← neg_mul, exp_mul_I, cos_neg, sin_neg]
+  linear_combination sin z / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) * I_sq
+
+/-- At every complex argument, `H⁽¹⁾_{−1/2}(z) = e^{iz} / (√π (z/2)^{1/2})`, with the principal
+power (DLMF 10.16.2). The quotient is totalized to zero at `z = 0`. -/
+theorem hankelH1_neg_one_half_eq_exp_div (z : ℂ) :
+    hankelH1 (-(1 / 2)) z = exp (I * z) / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
+  rw [hankelH1_def, besselY_neg_one_half_eq_besselJ, besselJ_one_half_eq_sin_div,
+    besselJ_neg_one_half_eq_cos_div, mul_comm I z, exp_mul_I]
+  ring
+
+/-- At every complex argument, `H⁽²⁾_{−1/2}(z) = e^{−iz} / (√π (z/2)^{1/2})`, with the principal
+power (DLMF 10.16.2). The quotient is totalized to zero at `z = 0`. -/
+theorem hankelH2_neg_one_half_eq_exp_div (z : ℂ) :
+    hankelH2 (-(1 / 2)) z = exp (-I * z) / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
+  rw [hankelH2_def, besselY_neg_one_half_eq_besselJ, besselJ_one_half_eq_sin_div,
+    besselJ_neg_one_half_eq_cos_div, neg_mul, mul_comm I z, ← neg_mul, exp_mul_I, cos_neg, sin_neg]
+  ring
+
+/-- Off the negative real axis, `H⁽¹⁾_{1/2}(z) = −i (2/(πz))^{1/2} e^{iz}`, with the principal
+power (DLMF 10.16.2). -/
+theorem hankelH1_one_half {z : ℂ} (hz : z.arg ≠ π) :
+    hankelH1 (1 / 2) z = -I * (2 / (π * z)) ^ (1 / 2 : ℂ) * exp (I * z) := by
+  rw [two_div_pi_mul_cpow_one_half hz, hankelH1_one_half_eq_exp_div]
+  ring
+
+/-- Off the negative real axis, `H⁽²⁾_{1/2}(z) = i (2/(πz))^{1/2} e^{−iz}`, with the principal
+power (DLMF 10.16.2). -/
+theorem hankelH2_one_half {z : ℂ} (hz : z.arg ≠ π) :
+    hankelH2 (1 / 2) z = I * (2 / (π * z)) ^ (1 / 2 : ℂ) * exp (-I * z) := by
+  rw [two_div_pi_mul_cpow_one_half hz, hankelH2_one_half_eq_exp_div]
+  ring
+
+/-- Off the negative real axis, `H⁽¹⁾_{−1/2}(z) = (2/(πz))^{1/2} e^{iz}`, with the principal
+power (DLMF 10.16.2). -/
+theorem hankelH1_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
+    hankelH1 (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * exp (I * z) := by
+  rw [two_div_pi_mul_cpow_one_half hz, hankelH1_neg_one_half_eq_exp_div, div_eq_mul_one_div,
+    mul_comm]
+
+/-- Off the negative real axis, `H⁽²⁾_{−1/2}(z) = (2/(πz))^{1/2} e^{−iz}`, with the principal
+power (DLMF 10.16.2). -/
+theorem hankelH2_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
+    hankelH2 (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * exp (-I * z) := by
+  rw [two_div_pi_mul_cpow_one_half hz, hankelH2_neg_one_half_eq_exp_div, div_eq_mul_one_div,
+    mul_comm]
 
 end Complex
 

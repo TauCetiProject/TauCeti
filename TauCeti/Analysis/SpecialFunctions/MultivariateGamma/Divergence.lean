@@ -193,7 +193,8 @@ private theorem exists_closedBall_subset_posDef_bounds (B : Matrix (Fin p) (Fin 
             (B * (A : Matrix (Fin p) (Fin p) ℝ)).trace ≤ τ := by
   let A₀ : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) :=
     ⟨1, Matrix.isHermitian_iff_isSelfAdjoint.1 Matrix.isHermitian_one⟩
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 (isOpen_posDefMatrix p) A₀ Matrix.PosDef.one
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1
+    Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule A₀ Matrix.PosDef.one
   set r := min (ε / 2) (δ / 3)
   have hr0 : 0 < r := lt_min (half_pos hε) (by positivity)
   set K := Metric.closedBall A₀ r
@@ -320,7 +321,7 @@ theorem not_integrableOn_posDef_det_rpow_mul_exp_neg_trace_mul (hB : B.IsHermiti
   refine hfin.ne ?_
   rw [← lintegral_posDef_det_rpow_mul_exp_neg_trace_mul_eq_top hB hBpd ha]
   -- On the cone the determinant is positive, so the integrand is its own norm.
-  refine setLIntegral_congr_fun (measurableSet_posDefMatrix p) fun A hA => ?_
+  refine setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint fun A hA => ?_
   exact Real.eNorm_eq_ofReal
     (mul_nonneg (Real.rpow_nonneg (Matrix.PosDef.det_pos hA).le _) (exp_nonneg _))
 

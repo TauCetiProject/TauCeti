@@ -53,7 +53,8 @@ A basic condition on a commutative ring `A` is a pair `(a, s)` of an ideal `a` a
   of a set `S` of primes, then an element of the coordinate ring is zero as soon as it vanishes at
   the primes of `S` satisfying the condition.
 * `TauCeti.BasicCondition.carrier_eq_empty_iff`: the carrier is empty if and only if the image of
-  `s` in `A ⧸ a` is nilpotent.
+  `s` in `A ⧸ a` is nilpotent, and `subsingleton_coordinateRing_iff` says that this happens
+  exactly when the coordinate ring is zero.
 * `TauCeti.BasicCondition.carrier_radical`: the carrier does not change when `a` is replaced by
   its radical, and `isReduced_coordinateRing` says that the coordinate ring of a radical ideal is
   reduced.
@@ -77,9 +78,11 @@ open PrimeSpectrum Topology
 
 namespace TauCeti
 
-/-- A condition given by vanishing on an ideal and nonvanishing of one coefficient. -/
+/-- A condition on the primes of `A` given by the vanishing of the elements of an ideal and the
+nonvanishing of one element. -/
 structure BasicCondition (A : Type*) [CommRing A] where
-  /-- The ideal of the elements that vanish on the condition. -/
+  /-- An ideal of elements required to vanish on the condition. It may be smaller than the ideal of
+  all elements that vanish on the carrier. -/
   equations : Ideal A
   /-- The element that does not vanish on the condition. -/
   inequation : A
@@ -129,6 +132,11 @@ theorem coefficientMap_apply (x : A) :
     c.coefficientMap x =
       algebraMap (A ⧸ c.equations) c.coordinateRing (Ideal.Quotient.mk c.equations x) := by
   rw [coefficientMap_def, RingHom.comp_apply]
+
+/-- The algebra map from the parameter ring to the coordinate ring is the coefficient map. -/
+theorem algebraMap_eq_coefficientMap : algebraMap A c.coordinateRing = c.coefficientMap := by
+  rw [coefficientMap_def, IsScalarTower.algebraMap_eq A (A ⧸ c.equations) c.coordinateRing,
+    Ideal.Quotient.algebraMap_eq]
 
 /-- The coefficient map kills the equations. -/
 @[simp]
@@ -281,6 +289,11 @@ theorem carrier_eq_empty_iff :
     c.carrier = ∅ ↔ IsNilpotent (Ideal.Quotient.mk c.equations c.inequation) := by
   rw [← image_comap_basicOpen_eq_carrier, Set.image_eq_empty,
     TopologicalSpace.Opens.coe_eq_empty, basicOpen_eq_bot_iff]
+
+/-- The coordinate ring is the zero ring exactly when the condition is empty. This uses that a
+nonzero commutative ring has a prime ideal. -/
+theorem subsingleton_coordinateRing_iff : Subsingleton c.coordinateRing ↔ c.carrier = ∅ := by
+  rw [← range_comap_coefficientMap, Set.range_eq_empty_iff, isEmpty_iff_subsingleton]
 
 /-- The condition `V(s²) ∩ D(s)` is empty. -/
 example (s : A) : (⟨Ideal.span {s ^ 2}, s⟩ : BasicCondition A).carrier = ∅ :=

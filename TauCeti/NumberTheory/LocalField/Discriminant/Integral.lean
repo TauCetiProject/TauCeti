@@ -25,8 +25,7 @@ yields the height identity in terms of `artinSlopeList K L M` and the Galois mea
 
 * `TauCeti.natCard_lowerRamificationGroup_zero_mul_discriminantExponent`: discrete lower-index
   formula.
-* `TauCeti.intervalIntegrable_embeddingOrbitCount`,
-  `TauCeti.intervalIntegrable_const_sub_embeddingOrbitCount`,
+* `TauCeti.intervalIntegrable_const_sub_embeddingOrbitCount`,
   `TauCeti.intervalIntegrable_finrank_sub_embeddingOrbitCount`,
   `TauCeti.integrableOn_finrank_sub_embeddingOrbitCount_Ioi`,
   `TauCeti.discriminantExponent_eq_integral`,
@@ -200,16 +199,6 @@ private theorem finrank_sub_embeddingOrbitCount_eq_zero_on_Ioi {N : ℕ}
       (Subtype.mk_lt_mk.2 (Set.mem_Ioi.1 hu))
   simp [(Subtype.ext (max_eq_left hu_ge) :
     (⟨max u (-1), le_max_right u (-1)⟩ : RamificationIndexDomain) = ⟨u, hu_ge⟩), hocc]
-
-omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
-  [ValuativeExtension K L] in
-/-- The extended orbit count `u ↦ [G : G^{max u (-1)} H]` is interval-integrable on every compact
-interval. -/
-theorem intervalIntegrable_embeddingOrbitCount (a b : ℝ) :
-    IntervalIntegrable (fun u : ℝ ↦
-        (embeddingOrbitCount K L M ⟨max u (-1), le_max_right u (-1)⟩ : ℝ)) volume a b :=
-  Monotone.intervalIntegrable fun _ _ h ↦
-    Nat.cast_le.2 (embeddingOrbitCount_mono K L M (Subtype.mk_le_mk.2 (max_le_max_right _ h)))
 
 omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [ValuativeExtension K L] in

@@ -16,6 +16,7 @@ import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Geometry.Diffeomorphism.RelativeCongr
@@ -171,9 +172,7 @@ private theorem finite_fixingSubgroup_of_nonempty [IsZLattice ℝ L] (hn : n ≠
     Finite (fixingSubgroup (I := 𝓘(ℂ)) (n := n) s) := by
   obtain ⟨x, hx⟩ := hs
   obtain ⟨p, rfl⟩ := Quotient.mk_surjective x
-  have hL : L ≠ ⊥ := fun h ↦ by
-    simpa [h] using (IsZLattice.span_top (K := ℝ) (L := L))
-  have := L.finite_stabilizer_units hL
+  have := L.finite_stabilizer_units (IsZLattice.ne_bot ℝ L)
   choose u hu b hb using fun φ : fixingSubgroup (I := 𝓘(ℂ)) (n := n) s ↦
     (φ : AddAction.orbitRel.Quotient L ℂ ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ _).exists_apply_mk_eq_mul_add hn
   refine Finite.of_injective (fun φ ↦ (⟨u φ, hu φ⟩ : MulAction.stabilizer ℂˣ L)) fun φ ψ h ↦ ?_

@@ -35,6 +35,8 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
 * `CommHopfAlgCat.innerConjugationIso_eq_refl_iff`: conjugation by a point is trivial exactly when
   the point is central. In particular, inner automorphisms of a commutative group are trivial
   (`CommHopfAlgCat.innerConjugationIso_eq_refl`).
+* `CommHopfAlgCat.innerConjugationIso_hom_comp_self_eq_id_iff`: conjugation by a point is an
+  involution exactly when the square of the point is central.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
@@ -154,6 +156,14 @@ theorem innerConjugationIso_inv_point
   rw [Iso.symm_hom, Iso.inv_hom_id]
   rw [← Iso.trans_hom, ← innerConjugationIso_mul, inv_mul_cancel,
     innerConjugationIso_one, Iso.refl_hom]
+
+/-- Conjugation by a point is an involution exactly when the square of the point is central. -/
+theorem innerConjugationIso_hom_comp_self_eq_id_iff
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (innerConjugationIso H g).hom ≫ (innerConjugationIso H g).hom = 𝟙 H ↔
+      HopfAlgebra.IsCentralPoint (g * g) := by
+  rw [← innerConjugationIso_eq_refl_iff, innerConjugationIso_mul, Iso.ext_iff, Iso.trans_hom,
+    Iso.refl_hom]
 
 /-- The action of the group `G(R)` on the coordinate ring by inner automorphisms. On points, `g`
 acts by `x ↦ g x g⁻¹`, see

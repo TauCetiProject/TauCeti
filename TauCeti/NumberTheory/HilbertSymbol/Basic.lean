@@ -30,6 +30,15 @@ The symbol factors through square classes, so its value can be computed from any
 representatives. Inverting either parameter preserves its square class and hence the symbol,
 as expressed by `TauCeti.hilbertSymbol_inv_left` and `TauCeti.hilbertSymbol_inv_right`.
 
+## Main results
+
+* `TauCeti.hilbertSymbol_eq_one_iff_exists_unit_norm_eq`: `(a, b) = 1` exactly when `b` is the
+  norm of a unit of `K[√a]`.
+* `TauCeti.hilbertSymbol_comm`: the symbol is symmetric when `2` is invertible.
+
+* `TauCeti.represents_weightedSumSquares_of_hilbertSymbol_eq_one`: when `2` is invertible,
+  a Hilbert symbol of `1` implies that `⟨a, b, -ab⟩` represents every scalar.
+
 ## References
 
 * J.-P. Serre, *A Course in Arithmetic*, Chapter III, §1, Proposition 1.
@@ -259,10 +268,12 @@ theorem represents_weightedSumSquares_of_hilbertSymbol_eq_one {a b : Kˣ}
     Represents (weightedSumSquares K ![(a : K), b, -(a * b)]) d := by
   obtain ⟨x, y, hxy⟩ := (hilbertSymbol_eq_one_iff a b).1 h
   refine represents_of_nondegenerate_of_not_anisotropic _
-    (nondegenerate_weightedSumSquares_iff.2 fun i ↦ ?_) (fun ha ↦ b.ne_zero ?_) d
+    (nondegenerate_weightedSumSquares_iff.2 fun i ↦ ?_) ?_ d
   · fin_cases i <;> simp [isRegular_iff_ne_zero]
-  · refine congrFun (ha ![(b : K), a * y, x] ?_) 0
-    simp only [weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val, smul_eq_mul]
+  · refine not_anisotropic_weightedSumSquares_of_ternary_eq_zero _
+      (i := 1) (j := 2) (k := 0) (by decide) (by decide) (by decide)
+      (x := a * y) (y := x) b.ne_zero ?_
+    simp only [Matrix.cons_val]
     linear_combination (a * b : K) * hxy
 
 /-- Isomorphic quaternion algebras have the same norm-equation sign. -/

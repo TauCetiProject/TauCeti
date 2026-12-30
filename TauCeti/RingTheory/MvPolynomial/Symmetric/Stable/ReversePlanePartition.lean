@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Young.ReversePlanePartition
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PrincipalSpecialization
 import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
+import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
 # The hook generating functions of reverse plane partitions
@@ -36,6 +37,9 @@ gives the second.
   semiring.
 * `YoungDiagram.powerSeriesMk_natCard_reversePlanePartition_mul_prod_hookLength`: the hook
   generating function of the reverse plane partitions of shape `μ`.
+* `YoungDiagram.natCard_reversePlanePartition_eq_natCard_weight_hookLength`: the reverse plane
+  partitions of shape `μ` and size `n` are as many as the functions `a` on the cells of `μ` with
+  `∑_u a(u) h(u) = n`.
 * `YoungDiagram.powerSeriesMk_natCard_isPositive_reversePlanePartition_mul_prod_hookLength`: the
   hook generating function of those with positive entries.
 
@@ -90,6 +94,18 @@ theorem powerSeriesMk_natCard_reversePlanePartition_mul_prod_hookLength (R : Typ
   rw [← mul_assoc,
     ← stablePrincipalSpecialization_of_stableSchur_eq_X_pow_mul_powerSeriesMk_natCard,
     stablePrincipalSpecialization_of_stableSchur_mul_prod, mul_one]
+
+/-- For every `n` there are as many reverse plane partitions of shape `μ` and size `n` as functions
+`a` on the cells of `μ` with `∑ u, a u * h u = n`, where `h u` is the hook length of `u`. -/
+theorem natCard_reversePlanePartition_eq_natCard_weight_hookLength (μ : YoungDiagram) (n : ℕ) :
+    Nat.card {π : ReversePlanePartition μ // π.size = n} =
+      Nat.card {a : μ.cells →₀ ℕ // Finsupp.weight (fun u => μ.hookLength u.val) a = n} := by
+  have h₁ := μ.powerSeriesMk_natCard_reversePlanePartition_mul_prod_hookLength ℤ
+  have h₂ := PowerSeries.mk_natCard_weight_mul_prod_one_sub_X_pow (R := ℤ)
+    (d := fun u : μ.cells => μ.hookLength u.val) fun u => (μ.hookLength_pos u.val).ne'
+  rw [Finset.prod_coe_sort μ.cells fun c => 1 - X ^ μ.hookLength c] at h₂
+  simpa using congrArg (PowerSeries.coeff n)
+    (left_inv_eq_right_inv h₁ ((mul_comm _ _).trans h₂))
 
 /-- **The hook generating function of positive reverse plane partitions**: for every Young diagram
 `μ`, `(∑_π q^|π|) · ∏_(u ∈ μ) (1 - q^(h(u))) = q^|μ|`, where `π` runs over the reverse plane

@@ -8,17 +8,17 @@ module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
 
-import Mathlib.Algebra.Homology.ShortComplex.Ab
-import TauCeti.Algebra.Category.Grp.ForgetCorepresentable
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Leray.Basic
 
 /-!
 # Detecting cohomology classes by a Čech cover
 
-If the first Čech cohomology of a sheaf vanishes, a degree-one derived class that
-restricts to zero on a cover of the terminal object is zero. The argument
-corrects the local primitives of a resolution cocycle by a Čech coboundary.
+A morphism of abelian sheaves inducing zero on first Čech cohomology for a cover of
+the terminal object kills each degree-one derived class that restricts to zero on that
+cover. Taking the identity recovers detection when first Čech cohomology vanishes. The argument
+corrects the local primitives of a resolution cocycle by a Čech `0`-cochain of the sheaf whose
+differential represents the discrepancies between them on the intersections.
 In higher degrees, vanishing of the lower cohomology groups on the intersections
 allows dimension shifting in both Čech and sheaf cohomology.
 
@@ -32,22 +32,14 @@ open CategoryTheory Limits Opposite HomologicalComplex
 
 namespace TauCeti.CategoryTheory
 
-universe u v
+universe u v w
 
 variable {C : Type u} [Category.{v} C] [HasFiniteProducts C] {J : GrothendieckTopology C}
     [HasSheafify J AddCommGrpCat.{v}] {ι : Type v} (U : ι → C) {T : C} (hT : IsTerminal T)
 
 private abbrev cech (F : Sheaf J AddCommGrpCat.{v}) := (cechComplexFunctor U).obj F.obj
 
-omit [HasSheafify J AddCommGrpCat.{v}] in
-private theorem cechExactAt_one_lift
-    {F : Sheaf J AddCommGrpCat.{v}} (h : (cech U F).ExactAt 1)
-    (x : (cech U F).X 1) (hx : (cech U F).d 1 2 x = 0) :
-    ∃ y : (cech U F).X 0, (cech U F).d 0 1 y = x := by
-  have hshort := (HomologicalComplex.exactAt_iff' (cech U F) 0 1 2 (by simp) (by simp)).mp h
-  exact (ShortComplex.ab_exact_iff_function_exact _).mp hshort x |>.mp hx
-
-variable [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
+variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
 /-- Local primitives of a resolution cocycle give a primitive in degree-zero Čech cochains. -/
 private theorem exists_local_cech_primitive
@@ -63,8 +55,6 @@ private theorem exists_local_cech_primitive
   let I₀ := R.cocomplex.X 0
   let I₁ := R.cocomplex.X 1
   let d := R.cocomplex.d 0 1
-  let C₀ := cech U I₀
-  let β := (cechComplexFunctor U).map d.hom
   have hA (W : C) (j k : ℕ) : Subsingleton ((R.cocomplex.X j).H' (k + 1) W) :=
     Abelian.Ext.subsingleton_of_injective _ (R.cocomplex.X j) k
   have hlocal (a : Fin 1 → ι) : ∃ b : I₀.obj.obj (op (∏ᶜ fun j ↦ U (a j))),
@@ -78,23 +68,60 @@ private theorem exists_local_cech_primitive
     rw [Sheaf.H'.cohomologyPresheaf_map_resolutionClass] at ex
     exact (Sheaf.H'.resolutionClass_succ_eq_zero_iff (R.ι.f 0)
       R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ V (hA V) _ _).mp ex
-  choose b hb using hlocal
-  let bHom (i : Fin 1 → ι) := (AddCommGrpCat.uliftZMultiplesAddEquiv _).symm (b i)
-  let c : C₀.X 0 := Pi.lift bHom (ULift.up 1)
-  refine ⟨c, ?_⟩
-  apply Concrete.limit_ext
-  rintro ⟨i⟩
-  let V := ∏ᶜ fun j ↦ U (i j)
-  let π (G : Sheaf J AddCommGrpCat.{v}) :
-      (cech U G).X 0 ⟶ G.obj.obj (op V) := Pi.π _ i
-  have hβ : π I₁ (β.f 0 c) = d.hom.app (op V) (π I₀ c) :=
-    ConcreteCategory.congr_hom (cechComplexFunctor_map_f_π U I₀.obj d.hom 0 i) c
-  have hi : π I₀ c = b i :=
-    (ConcreteCategory.congr_hom (Pi.lift_comp_π bHom i) (ULift.up 1)).trans
-      (AddCommGrpCat.uliftZMultiplesAddEquiv_symm_apply_one (b i))
-  have haug : π I₁ (cechAugmentation₀ U hT I₁.obj s) = I₁.obj.map (hT.from V).op s :=
-    ConcreteCategory.congr_hom (cechAugmentation₀_comp_π U hT I₁.obj i) s
-  exact hβ.trans ((congrArg _ hi).trans ((hb i).trans haug.symm))
+  exact exists_cechComplexFunctor_map_f_eq U I₀.obj d.hom 0 (cechAugmentation₀ U hT I₁.obj s)
+    fun a ↦ (hlocal a).imp fun b hb ↦
+      hb.trans (cechAugmentation₀_comp_cechXIso_hom_π_apply U hT I₁.obj a s).symm
+
+/-- A coefficient morphism inducing zero on first Čech cohomology for a cover of the
+terminal object kills degree-one classes that vanish on the members of that cover. -/
+theorem cohomologyPresheafFunctor_map_app_one_eq_zero_of_homologyMap_eq_zero
+    (hU : J.CoversTop U) {F F' : Sheaf J AddCommGrpCat.{v}} (φ : F ⟶ F')
+    (R : InjectiveResolution F) (R' : InjectiveResolution F')
+    (h : homologyMap ((cechComplexFunctor U).map φ.hom) 1 = 0)
+    (x : (F.cohomologyPresheaf 1).obj (op T))
+    (hx : ∀ i, (F.cohomologyPresheaf 1).map (hT.from (U i)).op x = 0) :
+    ((Sheaf.cohomologyPresheafFunctor J 1).map φ).app (op T) x = 0 := by
+  let I₁ := R.cocomplex.X 1
+  let a := R.ι.f 0
+  let d := R.cocomplex.d 0 1
+  have hA (W : C) (j k : ℕ) : Subsingleton ((R.cocomplex.X j).H' (k + 1) W) :=
+    Abelian.Ext.subsingleton_of_injective _ (R.cocomplex.X j) k
+  obtain ⟨s, hs, rfl⟩ := Sheaf.H'.resolutionClass_surjective (R.ι.f 0)
+    R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ T (hA T) x
+  obtain ⟨c, hc⟩ := exists_local_cech_primitive U hT R s hs hx
+  have hzero : (cech U I₁).d 0 1 (((cechComplexFunctor U).map d.hom).f 0 c) = 0 := by
+    rw [hc]
+    exact ConcreteCategory.congr_hom (cechAugmentation₀_comp_d U hT I₁.obj) s
+  let G := sheafToPresheaf J AddCommGrpCat.{v} ⋙ cechComplexFunctor U
+  let E (n : ℕ) := G ⋙ HomologicalComplex.eval AddCommGrpCat.{v} (ComplexShape.up ℕ) n
+  let S := ShortComplex.mk a d R.ι_f_zero_comp_complex_d
+  have hS : (S.map (E 1)).Exact :=
+    R.exact₀.map_of_mono_of_preservesKernel (E 1) inferInstance inferInstance
+  have : Mono ((S.map G).f.f 2) := (E 2).map_mono a
+  let ψ := InjectiveResolution.desc φ R' R
+  let S' := ShortComplex.mk (R'.ι.f 0) (R'.cocomplex.d 0 1) R'.ι_f_zero_comp_complex_d
+  let τ : S ⟶ S' := ShortComplex.Hom.mk φ (ψ.f 0) (ψ.f 1)
+    (InjectiveResolution.desc_commutes_zero φ R' R).symm (ψ.comm 0 1)
+  -- Correct the transported local primitives using the vanishing on Čech cohomology.
+  obtain ⟨w, hdw, hw⟩ := ShortComplex.Hom.addCommGrpCat_exists_d_eq_zero_and_f_eq
+    (S := S.map G) (T := S'.map G) (G.mapShortComplex.map τ) (l := 2) hS
+    ((addCommGrpCat_homologyMap_eq_zero_iff (cech U F) 1
+      ((cechComplexFunctor U).map φ.hom) (k := 0) (m := 2) (ComplexShape.prev_eq' _ (by simp))
+      (ComplexShape.next_eq' _ (by simp))).mp h) c hzero
+  obtain ⟨t, ht⟩ := exists_global_of_cech_zero U hT hU (R'.cocomplex.X 0) w hdw
+  have hMono : Mono (cechAugmentation₀ U hT (R'.cocomplex.X 1).obj) :=
+    mono_cechAugmentation₀_of_quasiIsoAt U hT _
+      (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU (R'.cocomplex.X 1))
+  rw [Sheaf.H'.cohomologyPresheafFunctor_map_app_resolutionClass _ _ _ _ _ (R'.ι.f 0)
+    R'.ι_f_zero_comp_complex_d R'.exact₀ R'.cocomplex_exactAt_succ
+    (InjectiveResolution.desc_commutes_zero φ R' R)]
+  refine (Sheaf.H'.resolutionClass_succ_eq_zero_iff (R'.ι.f 0) R'.ι_f_zero_comp_complex_d
+    R'.exact₀ R'.cocomplex_exactAt_succ T
+    (fun j n ↦ Abelian.Ext.subsingleton_of_injective _ (R'.cocomplex.X j) n) _ _).mpr ⟨t, ?_⟩
+  apply (AddCommGrpCat.mono_iff_injective _).mp hMono
+  exact (augmentation₀_naturality_apply U hT _ (R'.cocomplex.d 0 1).hom t).symm.trans
+    ((congrArg _ ht).trans (hw.trans ((congrArg (((cechComplexFunctor U).map
+      (ψ.f 1).hom).f 0) hc).trans (augmentation₀_naturality_apply U hT _ (ψ.f 1).hom s))))
 
 /-- If the first Čech cohomology vanishes, restrictions to a covering family
 detect zero in degree-one sheaf cohomology. -/
@@ -104,54 +131,10 @@ theorem cohomologyPresheaf_one_eq_zero_of_cechExactAt
     (x : (F.cohomologyPresheaf 1).obj (op T))
     (hx : ∀ i, (F.cohomologyPresheaf 1).map (hT.from (U i)).op x = 0) :
     x = 0 := by
-  let I₀ := R.cocomplex.X 0
-  let I₁ := R.cocomplex.X 1
-  let a := R.ι.f 0
-  let d := R.cocomplex.d 0 1
-  let C₀ := cech U I₀
-  let CF := cech U F
-  let α := (cechComplexFunctor U).map a.hom
-  let β := (cechComplexFunctor U).map d.hom
-  have hA (W : C) (j k : ℕ) : Subsingleton ((R.cocomplex.X j).H' (k + 1) W) :=
-    Abelian.Ext.subsingleton_of_injective _ (R.cocomplex.X j) k
-  obtain ⟨s, hs, rfl⟩ := Sheaf.H'.resolutionClass_surjective (R.ι.f 0)
-    R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ T (hA T) x
-  obtain ⟨c, hc⟩ := exists_local_cech_primitive U hT R s hs hx
-  have hzero : β.f 1 (C₀.d 0 1 c) = 0 := by
-    have hz := ConcreteCategory.congr_hom (cechAugmentation₀_comp_d U hT I₁.obj) s
-    exact (β.comm_apply 0 1 c).symm.trans ((congrArg _ hc).trans hz)
-  let E (n : ℕ) := sheafToPresheaf J AddCommGrpCat.{v} ⋙ cechComplexFunctor U ⋙
-    HomologicalComplex.eval AddCommGrpCat.{v} (ComplexShape.up ℕ) n
-  let S := ShortComplex.mk a d R.ι_f_zero_comp_complex_d
-  have hS : (S.map (E 1)).Exact :=
-    R.exact₀.map_of_mono_of_preservesKernel (E 1) inferInstance inferInstance
-  obtain ⟨w, hw⟩ := (ShortComplex.ab_exact_iff_function_exact _).mp hS _ |>.mp hzero
-  -- Evaluation of the mapped exact sequence gives the degree-one Čech maps.
-  change α.f 1 w = C₀.d 0 1 c at hw
-  have hmono : Mono (α.f 2) := (E 2).map_mono (f := a)
-  have hw' : CF.d 1 2 w = 0 := by
-    apply (AddCommGrpCat.mono_iff_injective (α.f 2)).mp hmono
-    rw [map_zero]
-    have hw'' : C₀.d 1 2 (α.f 1 w) = α.f 2 (CF.d 1 2 w) := α.comm_apply 1 2 w
-    rw [← hw'', hw]
-    exact ConcreteCategory.congr_hom (C₀.d_comp_d 0 1 2) c
-  obtain ⟨z, hz⟩ := cechExactAt_one_lift U h w hw'
-  have hcz : C₀.d 0 1 (c - α.f 0 z) = 0 := by
-    have hz' : C₀.d 0 1 (α.f 0 z) = α.f 1 (CF.d 0 1 z) := α.comm_apply 0 1 z
-    rw [map_sub, hz', hz, hw, sub_self]
-  obtain ⟨t, ht⟩ := exists_global_of_cech_zero U hT hU I₀ _ hcz
-  have htd := ConcreteCategory.congr_hom (augmentation₀_naturality U hT _ d.hom) t
-  simp only [ConcreteCategory.comp_apply] at htd
-  have hαβ : β.f 0 (α.f 0 z) = 0 :=
-    ConcreteCategory.congr_hom (S.map (E 0)).zero z
-  rw [ht, map_sub, hc, hαβ, sub_zero] at htd
-  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT I₁.obj).mp
-    (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU I₁)
-  have hMono : Mono (cechAugmentation₀ U hT I₁.obj) := mono_of_isLimit_fork L
-  have hdt : d.hom.app (op T) t = s :=
-    (AddCommGrpCat.mono_iff_injective _).mp hMono htd.symm
-  exact (Sheaf.H'.resolutionClass_succ_eq_zero_iff (R.ι.f 0) R.ι_f_zero_comp_complex_d
-    R.exact₀ R.cocomplex_exactAt_succ T (hA T) s hs).mpr ⟨t, hdt⟩
+  have hz := (HomologicalComplex.exactAt_iff_isZero_homology _ _).mp h
+  have hmap := cohomologyPresheafFunctor_map_app_one_eq_zero_of_homologyMap_eq_zero
+    U hT hU (𝟙 F) R R (hz.eq_of_src _ _) x hx
+  simpa using hmap
 
 section Higher
 

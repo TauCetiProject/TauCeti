@@ -46,6 +46,8 @@ for `0 < θ < 1` (Bergh–Löfström, Theorem 5.1.2, for finite sequences).
   (`norm_ofPiLp`).
 * `TauCeti.CompatibleCouple.ComplexMethodSpace.piLpEquiv`: for `0 < θ < 1`, the linear isometry
   equivalence `ℓ^q([X₀, X₁]_θ) ≃ₗᵢ[ℂ] [ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ`.
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.piLpReflEquiv`: for a single normed space `X`, the
+  linear isometry equivalence `[ℓ^{q₀}(X), ℓ^{q₁}(X)]_θ ≃ₗᵢ[ℂ] ℓ^q(X)` with plain values.
 
 ## The argument
 
@@ -165,7 +167,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_of_lt (hθ : θ ∈ Ic
         (fun k => C.sumSpaceEmbed (ComplexMethodSpace.toSum (u k))) ∧ ‖v‖ ≤ N := by
   classical
   choose F g hF hFθ hg using fun k =>
-    (ComplexMethodSpace.norm_lt_iff_exists_isBoundedStripFunction hθ).1 (hc k)
+    ComplexMethodSpace.norm_lt_iff_exists_isBoundedStripFunction.1 (hc k)
   have hb (k : ι) : 0 < c k / N := div_pos ((norm_nonneg _).trans_lt (hc k)) hN
   have hcN (k : ι) : c k = N * (c k / N) := by field_simp
   -- the multiplier `(c k / N) ^ ((z - θ) (r₁ - r₀))` of the `k`-th coordinate
@@ -199,7 +201,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_of_lt (hθ : θ ∈ Ic
     (fun _ => rfl) (fun _ => rfl)
   obtain ⟨v, hv⟩ :=
     (ComplexMethodSpace.exists_toSum_eq_iff_isBoundedStripFunction hθ).2 ⟨_, _, hΦ, rfl⟩
-  refine ⟨v, ?_, (ComplexMethodSpace.norm_le_of_isBoundedStripFunction hθ hΦ hv).trans ?_⟩
+  refine ⟨v, ?_, (ComplexMethodSpace.norm_le_of_isBoundedStripFunction hΦ hv).trans ?_⟩
   · rw [hv]
     simp [m, ← hFθ, map_sum, Finset.univ_sum_single]
   · exact norm_prod_le_iff.2 ⟨BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ hN.le hG₀,
@@ -474,7 +476,7 @@ theorem norm_toLp_piLpProj_le (hθ : θ ∈ Ioo 0 1)
   have hw : ‖((r⁻¹ : ℝ) : ℂ) • v‖ < 1 := by
     rwa [norm_smul, hc, inv_mul_lt_iff₀ hr0, mul_one]
   obtain ⟨F, G, hF, hFθ, hG⟩ :=
-    (norm_lt_iff_exists_isBoundedStripFunction (Ioo_subset_Icc_self hθ)).1 hw
+    norm_lt_iff_exists_isBoundedStripFunction.1 hw
   have h : ‖WithLp.toLp q fun k => piLpProj q₀ q₁ k (((r⁻¹ : ℝ) : ℂ) • v)‖ ≤ 1 := by
     by_contra! h
     refine (Real.one_lt_rpow h hp).not_ge ?_
@@ -540,5 +542,48 @@ theorem piLpEquiv_symm_apply (hθ : θ ∈ Ioo 0 1)
 end ComplexMethodSpace
 
 end Reverse
+
+/-! ### A single space: `[ℓ^{q₀}(X), ℓ^{q₁}(X)]_θ = ℓ^q(X)` -/
+
+section Refl
+
+namespace ComplexMethodSpace
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [Fact (1 ≤ q)]
+
+/-- For a normed space `X`, `0 < θ < 1` and `1 / q = (1 - θ) / q₀ + θ / q₁`, the complex
+interpolation space of the couple `(ℓ^{q₀}(ι; X), ℓ^{q₁}(ι; X))` is `ℓ^q(ι; X)`, with equal
+norms: `[ℓ^{q₀}(X), ℓ^{q₁}(X)]_θ = ℓ^q(X)`. This is `piLpEquiv` for the couple `(X, X)`, combined
+with `[X, X]_θ = X` (`reflEquiv`). The equivalence sends an element to the family it represents
+(`ofLp_piLpReflEquiv`). -/
+def piLpReflEquiv (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) :
+    ((refl ℂ X).piLp ι q₀ q₁).ComplexMethodSpace θ ≃ₗᵢ[ℂ] PiLp q fun _ : ι => X :=
+  (piLpEquiv hθ hq).symm.trans
+    (LinearIsometryEquiv.piLpCongrRight q fun _ => reflEquiv (Ioo_subset_Icc_self hθ))
+
+/-- The identification `[ℓ^{q₀}(X), ℓ^{q₁}(X)]_θ = ℓ^q(X)` sends an element to the family it
+represents. -/
+@[simp]
+theorem ofLp_piLpReflEquiv (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (v : ((refl ℂ X).piLp ι q₀ q₁).ComplexMethodSpace θ) :
+    WithLp.ofLp (piLpReflEquiv hθ hq v) = ((refl ℂ X).piLp ι q₀ q₁).sumSpaceEmbed (toSum v) := by
+  funext k
+  simp [piLpReflEquiv]
+
+/-- The inverse of `[ℓ^{q₀}(X), ℓ^{q₁}(X)]_θ = ℓ^q(X)` sends a family to the element representing
+it. -/
+@[simp]
+theorem sumSpaceEmbed_toSum_piLpReflEquiv_symm (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (f : PiLp q fun _ : ι => X) :
+    ((refl ℂ X).piLp ι q₀ q₁).sumSpaceEmbed (toSum ((piLpReflEquiv hθ hq).symm f)) =
+      WithLp.ofLp f := by
+  rw [← ofLp_piLpReflEquiv hθ hq, LinearIsometryEquiv.apply_symm_apply]
+
+end ComplexMethodSpace
+
+end Refl
 
 end TauCeti.CompatibleCouple
