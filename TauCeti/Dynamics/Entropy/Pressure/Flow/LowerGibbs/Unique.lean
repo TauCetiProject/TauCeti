@@ -33,8 +33,7 @@ potential with the flow Bowen property, and `μ` a flow-invariant probability sa
 Gibbs property at a small enough scale `r`. Bowen's argument, adapted to flows, shows that the free
 energy `h_ν(g 1) + ∫ F dν` of every flow-invariant probability `ν` singular to `μ` is strictly
 below the flow pressure `P_g(F)`
-(`Flow.HasLowerGibbsProperty.measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingular`,
-with the expansive-flow wrappers in `TauCeti.IsExpansiveFlow`).
+(`Flow.HasLowerGibbsProperty.measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingular`).
 
 The proof follows the map argument of `TauCeti.Dynamics.Entropy.Pressure.Gibbs.Unique`, using
 labels adapted to flow Bowen balls (`Flow.exists_measurable_label_ball_flowBowenEntourage`). By
@@ -55,7 +54,8 @@ Consequently every flow equilibrium state is absolutely continuous with respect 
 (`Flow.HasLowerGibbsProperty.absolutelyContinuous_of_isFlowEquilibriumState`), and a flow-ergodic
 lower Gibbs measure is the unique equilibrium state of `F`
 (`Flow.HasLowerGibbsProperty.isFlowEquilibriumState_iff_eq`,
-`Flow.HasLowerGibbsProperty.existsUnique_isFlowEquilibriumState`).
+`Flow.HasLowerGibbsProperty.existsUnique_isFlowEquilibriumState`, with the expansive-flow wrappers
+in `TauCeti.IsExpansiveFlow`).
 
 ## References
 
@@ -74,26 +74,13 @@ open scoped ENNReal
 
 namespace Flow
 
-variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+section PseudoMetric
 
-omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- Two points with the same label, for a label whose fibers lie in the flow Bowen balls
-`B_t(x i, 2 * r)`, have dynamical distance less than `4 * r` over `[0, t]`. -/
-private theorem dynamicalDistance_lt_of_label_eq {g : Flow ℝ X} {r t : ℝ} (hr : 0 < r)
-    {N : ℕ} {x : Fin N → X} {ℓ : X → Fin N}
-    (hmem : ∀ y, y ∈ (g.flowBowenEntourage {p | dist p.1 p.2 < 2 * r} t).ball (x (ℓ y)))
-    {y z : X} (hyz : ℓ y = ℓ z) : g.dynamicalDistance t y z < 4 * r := by
-  have hy := (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt (by positivity : 0 < 2 * r)).1
-    (SetRel.mem_ball.1 (hmem y))
-  have hz := (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt (by positivity : 0 < 2 * r)).1
-    (SetRel.mem_ball.1 (hmem z))
-  rw [hyz] at hy
-  rw [g.dynamicalDistance_comm t z (x (ℓ z))] at hz
-  linarith [g.dynamicalDistance_triangle t y (x (ℓ z)) z]
+variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
 
 /-- Integral upper bound along an adapted flow label using the flow Bowen property. -/
 private theorem natCast_mul_integral_le_integral_add {g : Flow ℝ X} {F : C(X, ℝ)}
-    {r K_B P : ℝ} (hr : 0 < r)
+    {r K_B P : ℝ}
     (hB : ∀ (t : ℝ) ⦃x y : X⦄, 0 ≤ t →
       (∀ s ∈ Icc 0 t, dist (g s x) (g s y) ≤ 2 * r) →
       |(∫ s in (0 : ℝ)..t, F (g s x)) - ∫ s in (0 : ℝ)..t, F (g s y)| ≤ K_B)
@@ -120,9 +107,8 @@ private theorem natCast_mul_integral_le_integral_add {g : Flow ℝ X} {F : C(X, 
       g.flowAverage_eq_self_of_mem hν]
   have hle := integral_le_integral_comp_add_mul hℓ.aemeasurable hSn a (n * P + K_B) <|
     Filter.Eventually.of_forall fun y ↦ by
-      have hd := (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt (by positivity : 0 < 2 * r)).1
-        (SetRel.mem_ball.1 (hmem y))
-      have hbound := hB n hn₀ fun s hs ↦ (g.dist_apply_le_dynamicalDistance hs _ _).trans hd.le
+      have hbound := hB n hn₀ fun s hs ↦
+        (Flow.mem_ball_flowBowenEntourage_dist_lt.1 (hmem y) s hs).le
       simp only [a]
       linarith [(abs_le.1 hbound).2]
   rw [probReal_univ, one_mul] at hle
@@ -161,61 +147,23 @@ private theorem natCast_mul_measureEntropy_add_integral_le {g : Flow ℝ X} {F :
     rw [abs_of_nonneg hn₀, ENNReal.ofReal_natCast] at hH
     have := ENNReal.toReal_mono (countablePartitionEntropy_ne_top (ν : Measure X) ℓ) hH
     rwa [ENNReal.toReal_mul, ENNReal.toReal_natCast, toReal_countablePartitionEntropy] at this
-  have hS := natCast_mul_integral_le_integral_add (P := P) hr hB hν hℓ hmem
+  have hS := natCast_mul_integral_le_integral_add (P := P) hB hν hℓ hmem
   set a : Fin N → ℝ := fun i ↦ (∫ s in (0 : ℝ)..n, F (g s (x i))) - n * P
   have ha (i : Fin N) : exp (a i) ≤ K_G * (μ : Measure X).real (ℓ ⁻¹' {i}) := by
     have hinv := hμ.inv_le (x i) n hn₀
-    have hexp_eq : exp (a i) = (exp (n * P - ∫ s in (0 : ℝ)..n, F (g s (x i))))⁻¹ := by
-      rw [← exp_neg]; simp only [a]; congr 1; ring
-    rw [hexp_eq, inv_le_iff_one_le_mul₀ (exp_pos _)]
-    have hmul := (inv_le_iff_one_le_mul₀ hμ.const_pos).1 hinv
-    refine hmul.trans ?_
-    calc (μ : Measure X).real ((g.flowBowenEntourage {p | dist p.1 p.2 < r} n).ball (x i)) *
-            exp (n * P - ∫ s in (0 : ℝ)..n, F (g s (x i))) * K_G
-        ≤ (μ : Measure X).real (ℓ ⁻¹' {i}) *
-            exp (n * P - ∫ s in (0 : ℝ)..n, F (g s (x i))) * K_G :=
-          mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_right (measureReal_mono (hsub i)) (exp_pos _).le) hμ.const_pos.le
-      _ = K_G * (μ : Measure X).real (ℓ ⁻¹' {i}) *
-            exp (n * P - ∫ s in (0 : ℝ)..n, F (g s (x i))) := by ring
+    rw [← neg_sub (∫ s in (0 : ℝ)..n, F (g s (x i))) (n * P), exp_neg,
+      le_mul_inv_iff₀ (exp_pos _), inv_mul_le_iff₀ hμ.const_pos] at hinv
+    exact hinv.trans (mul_le_mul_of_nonneg_left (measureReal_mono (hsub i)) hμ.const_pos.le)
   have hcount := labelEntropy_add_integral_le_log_add_mul_log (ν := (ν : Measure X)) hℓ ha J
   linarith [hHr, hS, hcount]
-
-omit [MeasurableSpace X] [BorelSpace X] in
-/-- **Adapted-label atoms inside a flow-thickened open set.** Let `K` and `K_t` be compact sets
-with `g(K_t × K) ⊆ U` for an open set `U`, and suppose the two-sided Bowen balls of radius
-`4 * r` lie in orbit segments over `K_t`. Then for some `m : ℕ`, whenever a label's fibers lie in
-flow Bowen balls of radius `2 * r` over `[0, 2 * m + 1]`, any point sharing its label with a point
-of `g m ⁻¹' K` lies in `g m ⁻¹' U`. -/
-private theorem exists_apply_mem_of_label_eq {g : Flow ℝ X} {K U : Set X} {K_t : Set ℝ}
-    {r : ℝ} (hr : 0 < r) (hK : IsCompact K) (hKt : IsCompact K_t) (hU : IsOpen U)
-    (hKU : (fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K) ⊆ U)
-    (hsub_exp : ∀ x, g.twoSidedBowenBall x (4 * r) ⊆ (fun u ↦ g u x) '' K_t) :
-    ∃ m : ℕ, ∀ {N : ℕ} {x : Fin N → X} {ℓ : X → Fin N},
-      (∀ y, y ∈ (g.flowBowenEntourage {p | dist p.1 p.2 < 2 * r}
-          (2 * m + 1 : ℕ)).ball (x (ℓ y))) →
-        ∀ y z, ℓ y = ℓ z → g m z ∈ K → g m y ∈ U := by
-  have hS : IsCompact ((fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K)) :=
-    (hKt.prod hK).image g.cont'
-  obtain ⟨ρ, hρ, hρU⟩ := hS.exists_thickening_subset_open hU hKU
-  obtain ⟨m, hm⟩ := g.exists_forall_exists_mem_dist_lt_of_twoSidedBowenBall_subset hsub_exp hρ
-  refine ⟨m, fun {N x ℓ} hmem y z hyz hz ↦ ?_⟩
-  have hdist := dynamicalDistance_lt_of_label_eq hr hmem hyz
-  obtain ⟨u, hu, huy⟩ := hm (g m z) (g m y) fun t ht ↦ by
-    have ht' : t + m ∈ Icc (0 : ℝ) (2 * m + 1 : ℕ) := by
-      push_cast; exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    rw [← g.map_add, ← g.map_add, dist_comm]
-    exact (g.dist_apply_le_dynamicalDistance ht' y z).trans hdist.le
-  exact hρU (Metric.mem_thickening_iff.2
-    ⟨g u (g m z), ⟨(u, g m z), ⟨hu, hz⟩, rfl⟩, huy⟩)
 
 namespace HasLowerGibbsProperty
 
 /-- **Bowen's inequality for singular measures (flow form).** Let `g` be a continuous flow on a
-compact metric space whose two-sided Bowen balls of radius `4 * r` lie in orbit segments over a
-compact time set `K_t`, `F` a continuous potential satisfying the flow Bowen bound at scale `2 * r`,
-and `μ` a lower Gibbs probability at scale `r`. Every flow-invariant probability `ν` singular to
-`μ` has free energy strictly below the flow pressure `P_g(F)`. -/
+compact pseudometric space whose two-sided Bowen balls of radius `4 * r` lie in orbit segments
+over a compact time set `K_t`, `F` a continuous potential satisfying the flow Bowen bound at scale
+`2 * r`, and `μ` a lower Gibbs probability at scale `r`. Every flow-invariant probability `ν`
+singular to `μ` has free energy strictly below the flow pressure `P_g(F)`. -/
 theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingular
     {g : Flow ℝ X} {F : C(X, ℝ)} {μ ν : ProbabilityMeasure X} {r K_G K_B : ℝ} {K_t : Set ℝ}
     (hμ : HasLowerGibbsProperty g F μ r K_G) (hKt : IsCompact K_t)
@@ -248,11 +196,11 @@ theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingul
       |>.quasiMeasurePreserving)
     (fun t ↦ (Flow.mem_flowInvariantProbabilities.1 hν t).quasiMeasurePreserving) hνμ K_t
     (r := 2⁻¹) (by rw [measure_univ]; norm_num) (ENNReal.ofReal_pos.2 (exp_pos (-(2 * (L + 1)))))
-  obtain ⟨m, hm⟩ := exists_apply_mem_of_label_eq hr hKc hKt hUo hKU hsub_exp
+  obtain ⟨m, hm⟩ := g.exists_apply_mem_of_label_eq hKc hKt hUo hKU hsub_exp
   have hνKm : (2 : ℝ)⁻¹ ≤ (ν : Measure X).real (g m ⁻¹' K) := by
-    rw [(Flow.mem_flowInvariantProbabilities.1 hν m).measureReal_preimage
-      hKc.measurableSet.nullMeasurableSet]
-    simpa only [measureReal_def, ENNReal.toReal_inv, ENNReal.toReal_ofNat] using
+    rw [measureReal_def, (Flow.mem_flowInvariantProbabilities.1 hν m).measure_preimage_emb
+      (g.toHomeomorph m).measurableEmbedding]
+    simpa only [ENNReal.toReal_inv, ENNReal.toReal_ofNat] using
       ENNReal.toReal_mono (measure_ne_top (ν : Measure X) K) hνK.le
   obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ :=
     g.exists_measurable_label_ball_flowBowenEntourage hr (Nat.cast_nonneg (2 * m + 1))
@@ -261,7 +209,8 @@ theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingul
       |>.measureReal_preimage hUo.measurableSet.nullMeasurableSet]
     exact ENNReal.toReal_le_of_le_ofReal (exp_pos _).le hμU.le
   obtain ⟨J, hνC, hμC, hμC₀⟩ := exists_finset_preimage_measureReal_bounds (ℓ := ℓ)
-    (A := g m ⁻¹' K) (B := g m ⁻¹' U) (hm hmem) (by norm_num : (0 : ℝ) < 2⁻¹) hνKm hμU'
+    (A := g m ⁻¹' K) (B := g m ⁻¹' U) (hm (by push_cast; linarith) hmem)
+    (by norm_num : (0 : ℝ) < 2⁻¹) hνKm hμU'
     fun z _ ↦ (hμ.measureReal_ball_flowBowenEntourage_pos (x (ℓ z)) (Nat.cast_nonneg _)).trans_le
       (measureReal_mono (hsub (ℓ z)))
   have key := natCast_mul_measureEntropy_add_integral_le hμ hKt hsub_exp hB hν hℓ hsub hmem J
@@ -269,6 +218,16 @@ theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingul
     simpa using log_le_log hμC₀ hμC
   have hn : (0 : ℝ) ≤ ((2 * m + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
   nlinarith [mul_le_mul_of_nonneg_left hle hn]
+
+end HasLowerGibbsProperty
+
+end PseudoMetric
+
+section Metric
+
+variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+
+namespace HasLowerGibbsProperty
 
 /-- **Flow equilibrium states are absolutely continuous with respect to a lower Gibbs measure.**
 Assumes the two-sided Bowen balls of radius `4 * r` lie in orbit segments over a compact time set
@@ -343,6 +302,8 @@ theorem existsUnique_isFlowEquilibriumState
     fun _ hν ↦ (hμ.isFlowEquilibriumState_iff_eq hKt hsub_exp hB hμe).1 hν⟩
 
 end HasLowerGibbsProperty
+
+end Metric
 
 end Flow
 

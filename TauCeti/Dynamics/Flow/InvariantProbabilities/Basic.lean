@@ -8,12 +8,11 @@ module
 public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
-import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.HasLaw
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Prod.AESection
@@ -100,9 +99,8 @@ theorem exists_measurableSet_preimage_eq_of_mutuallySingular {μ ν : Measure X}
   refine ⟨{x | ∀ᵐ t : ℝ, ϕ t x ∉ s}, TauCeti.measurableSet_setOfPred_ae hset, fun r ↦ ?_, ?_, ?_⟩
   · ext x
     simp only [mem_preimage, mem_ofPred_eq, ← ϕ.map_add]
-    refine ⟨fun h ↦ ?_, fun h ↦ (measurePreserving_add_right volume r).quasiMeasurePreserving.ae h⟩
-    simpa only [neg_add_cancel_right] using
-      (measurePreserving_add_right volume (-r)).quasiMeasurePreserving.ae h
+    exact (measurePreserving_add_right volume r).ae_comp_iff (p := fun t ↦ ϕ t x ∉ s)
+      (measurable_prodMk_left (x := x) hset).nullMeasurableSet
   · exact mem_ae_iff.1 <| (Measure.ae_ae_comm hset).2 <| Eventually.of_forall fun t ↦
       (hν t).ae (measure_eq_zero_iff_ae_notMem.1 hνs)
   · have hμ_ae : ∀ᵐ x ∂μ, ∀ᵐ t : ℝ, ϕ t x ∈ s :=
@@ -114,11 +112,11 @@ theorem exists_measurableSet_preimage_eq_of_mutuallySingular {μ ν : Measure X}
 
 /-- **Compact–open separation of mutually singular quasi-invariant measures along a time set.**
 If two measures `ν` and `μ` are quasi-invariant under a continuous real flow `ϕ` with `ν ⟂ₘ μ`,
-`ν` finite and compactly inner regular, `μ` s-finite and outer regular, `K_t` is a set of times,
+`ν` s-finite and inner regular, `μ` s-finite and outer regular, `K_t` is a set of times,
 `r < ν univ`, and `0 < ε`, then there are a compact `K` and an open `U` with
 `ϕ(K_t × K) ⊆ U`, `r < ν K`, and `μ U < ε`. -/
 theorem exists_isCompact_isOpen_of_mutuallySingular {μ ν : Measure X}
-    [SFinite μ] [μ.OuterRegular] [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop]
+    [SFinite μ] [μ.OuterRegular] [SFinite ν] [ν.InnerRegular]
     (hμ : ∀ t : ℝ, QuasiMeasurePreserving (ϕ t) μ μ)
     (hν : ∀ t : ℝ, QuasiMeasurePreserving (ϕ t) ν ν) (hνμ : ν ⟂ₘ μ)
     (K_t : Set ℝ) {r ε : ℝ≥0∞} (hr : r < ν univ) (hε : 0 < ε) :
@@ -126,9 +124,8 @@ theorem exists_isCompact_isOpen_of_mutuallySingular {μ ν : Measure X}
       (fun p : ℝ × X ↦ ϕ p.1 p.2) '' (K_t ×ˢ K) ⊆ U ∧ r < ν K ∧ μ U < ε := by
   obtain ⟨A, hAm, hAinv, hνA, hμA⟩ :=
     ϕ.exists_measurableSet_preimage_eq_of_mutuallySingular hμ hν hνμ
-  have hνA_eq : ν A = ν univ := by rw [← measure_add_measure_compl hAm, hνA, add_zero]
-  obtain ⟨K, hKA, hKc, hνK⟩ :=
-    hAm.exists_lt_isCompact_of_ne_top (measure_ne_top ν A) (hνA_eq.symm ▸ hr)
+  have hνA_eq : ν A = ν univ := measure_of_measure_compl_eq_zero hνA
+  obtain ⟨K, hKA, hKc, hνK⟩ := hAm.exists_lt_isCompact (hνA_eq.symm ▸ hr)
   have hsubA : (fun p : ℝ × X ↦ ϕ p.1 p.2) '' (K_t ×ˢ K) ⊆ A := by
     rintro _ ⟨⟨u, x⟩, ⟨-, hx⟩, rfl⟩
     simpa only [← mem_preimage, hAinv u] using hKA hx

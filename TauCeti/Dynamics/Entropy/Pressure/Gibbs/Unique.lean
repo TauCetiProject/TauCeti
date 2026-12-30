@@ -20,7 +20,6 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
 import TauCeti.Dynamics.Expansive.Entropy
 import TauCeti.Dynamics.Expansive.FiniteWindow
 import TauCeti.Dynamics.TopologicalEntropy.AdaptedLabel
-import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.InformationTheory.LabelEntropy.Weighted
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.MeasureTheory.Integral.ContinuousMap

@@ -418,12 +418,12 @@ theorem exists_forall_exists_mem_dist_lt_of_twoSidedBowenBall_subset [CompactSpa
       exact (mem_iInter.1 hmem n) t (abs_le.1 hn)
     obtain ⟨u, hu, heq⟩ := hsub p.1 hball
     exact mem_biUnion hu (by simpa [← heq] using hρ)
-  obtain ⟨s, hs⟩ := hW.isClosed_compl.isCompact.elim_finite_subfamily_closed F hF hdisj
-  refine ⟨s.sup id, fun x y hxy ↦ ?_⟩
-  have hmem : (x, y) ∈ ⋂ n ∈ s, F n := mem_iInter₂.2 fun n hn t ht ↦ by
-    have hle : (n : ℝ) ≤ (s.sup id : ℕ) := by exact_mod_cast Finset.le_sup (f := id) hn
-    exact hxy t ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have hWmem : (x, y) ∈ W := by_contra fun hn ↦ disjoint_left.1 hs hn hmem
+  have hanti : Antitone F := fun m n hmn p hp t ht ↦
+    hp t (Icc_subset_Icc (neg_le_neg (Nat.cast_le.2 hmn)) (Nat.cast_le.2 hmn) ht)
+  obtain ⟨m, hm⟩ :=
+    hW.isClosed_compl.isCompact.elim_directed_family_closed F hF hdisj hanti.directed_ge
+  refine ⟨m, fun x y hxy ↦ ?_⟩
+  have hWmem : (x, y) ∈ W := by_contra fun hn ↦ disjoint_left.1 hm hn hxy
   simpa only [W, mem_iUnion, mem_ofPred_eq, exists_prop] using hWmem
 
 end Flow

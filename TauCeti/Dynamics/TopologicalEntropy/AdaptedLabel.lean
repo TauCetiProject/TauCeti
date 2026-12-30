@@ -9,7 +9,6 @@ public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Dynamics.Flow.DynamicalDistance
 import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
-import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.Dynamics.TopologicalEntropy.NetCover
 import TauCeti.MeasureTheory.Function.MeasurableSelection
 
@@ -35,6 +34,10 @@ between two Bowen balls, so masses of atoms are controlled by the Gibbs property
 are small in the dynamical distance `d_n`. This is the partition used to show that the
 equilibrium states of an expansive homeomorphism are absolutely continuous with respect to a Gibbs
 measure.
+
+The `Flow` namespace gives the counterparts for continuous real flows and their Bowen balls:
+`Flow.exists_measurable_label_ball_flowBowenEntourage`, `Flow.dynamicalDistance_lt_of_label_eq`,
+and `Flow.exists_apply_mem_of_label_eq`.
 
 ## References
 
@@ -152,13 +155,56 @@ theorem exists_measurable_label_ball_flowBowenEntourage {X : Type*} [PseudoMetri
       b ∈ (letI := g.dynamicalPseudoMetricSpace t
            Dynamics.dynEntourage (id : X → X) {p | dist p.1 p.2 < ρ} 1).ball a ↔
         b ∈ (g.flowBowenEntourage {p | dist p.1 p.2 < ρ} t).ball a := by
-    simp only [SetRel.mem_ball, Dynamics.mem_dynEntourage, Nat.lt_one_iff, forall_eq,
-      Function.iterate_zero, id_eq, mem_ofPred_eq, g.dist_dynamicalPseudoMetricSpace,
-      abs_of_nonneg ht, g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hρ]
+    simp only [Dynamics.dynEntourage_one, SetRel.mem_ball, mem_ofPred_eq,
+      g.dist_dynamicalPseudoMetricSpace, abs_of_nonneg ht,
+      g.mem_flowBowenEntourage_iff_dynamicalDistance_lt hρ]
   let := g.dynamicalPseudoMetricSpace t
   obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ :=
     TauCeti.exists_measurable_label_ball_dynEntourage (T := (id : X → X)) continuous_id hr 1
   exact ⟨N, x, ℓ, hℓ, fun i b hb ↦ hsub i ((hball r hr (x i) b).2 hb),
     fun y ↦ (hball (2 * r) (by positivity) (x (ℓ y)) y).1 (hmem y)⟩
+
+/-- Two points with the same label, for a label whose fibers lie in the flow Bowen balls
+`B_t(x i, 2 * r)`, have dynamical distance less than `4 * r` over `[0, t]`. -/
+theorem dynamicalDistance_lt_of_label_eq {X : Type*} [PseudoMetricSpace X] {g : Flow ℝ X}
+    {r t : ℝ} (hr : 0 < r) {ι : Type*} {x : ι → X} {ℓ : X → ι}
+    (hmem : ∀ y, y ∈ (g.flowBowenEntourage {p | dist p.1 p.2 < 2 * r} t).ball (x (ℓ y)))
+    {y z : X} (hyz : ℓ y = ℓ z) : g.dynamicalDistance t y z < 4 * r := by
+  have hy := (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt (by positivity : 0 < 2 * r)).1
+    (SetRel.mem_ball.1 (hmem y))
+  have hz := (g.mem_flowBowenEntourage_iff_dynamicalDistance_lt (by positivity : 0 < 2 * r)).1
+    (SetRel.mem_ball.1 (hmem z))
+  rw [hyz] at hy
+  rw [g.dynamicalDistance_comm t z (x (ℓ z))] at hz
+  linarith [g.dynamicalDistance_triangle t y (x (ℓ z)) z]
+
+/-- **Adapted-label atoms inside a flow-thickened open set.** Let `K` and `K_t` be compact sets
+with `g(K_t × K) ⊆ U` for an open set `U`, and suppose the two-sided Bowen balls of radius
+`4 * r` lie in orbit segments over `K_t`. Then for some `m : ℕ`, whenever `2 * m ≤ T` and a
+label's fibers lie in flow Bowen balls of radius `2 * r` over `[0, T]`, any point sharing its
+label with a point of `g m ⁻¹' K` lies in `g m ⁻¹' U`. -/
+theorem exists_apply_mem_of_label_eq {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
+    {g : Flow ℝ X} {K U : Set X} {K_t : Set ℝ} {r : ℝ}
+    (hK : IsCompact K) (hKt : IsCompact K_t) (hU : IsOpen U)
+    (hKU : (fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K) ⊆ U)
+    (hsub_exp : ∀ x, g.twoSidedBowenBall x (4 * r) ⊆ (fun u ↦ g u x) '' K_t) :
+    ∃ m : ℕ, ∀ {T : ℝ}, 2 * (m : ℝ) ≤ T → ∀ {ι : Type*} {x : ι → X} {ℓ : X → ι},
+      (∀ y, y ∈ (g.flowBowenEntourage {p | dist p.1 p.2 < 2 * r} T).ball (x (ℓ y))) →
+        ∀ y z, ℓ y = ℓ z → g m z ∈ K → g m y ∈ U := by
+  have hS : IsCompact ((fun p : ℝ × X ↦ g p.1 p.2) '' (K_t ×ˢ K)) :=
+    (hKt.prod hK).image g.cont'
+  obtain ⟨ρ, hρ, hρU⟩ := hS.exists_thickening_subset_open hU hKU
+  obtain ⟨m, hm⟩ := g.exists_forall_exists_mem_dist_lt_of_twoSidedBowenBall_subset hsub_exp hρ
+  refine ⟨m, fun {T} hT {ι x ℓ} hmem y z hyz hz ↦ ?_⟩
+  have hr : 0 < r := by
+    have h0 := g.mem_ball_flowBowenEntourage_dist_lt.1 (hmem y) 0 ⟨le_rfl, by linarith⟩
+    linarith [dist_nonneg (x := g 0 y) (y := g 0 (x (ℓ y)))]
+  have hdist := g.dynamicalDistance_lt_of_label_eq hr hmem hyz
+  obtain ⟨u, hu, huy⟩ := hm (g m z) (g m y) fun t ht ↦ by
+    have ht' : t + m ∈ Icc (0 : ℝ) T := ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    rw [← g.map_add, ← g.map_add, dist_comm]
+    exact (g.dist_apply_le_dynamicalDistance ht' y z).trans hdist.le
+  exact hρU (Metric.mem_thickening_iff.2
+    ⟨g u (g m z), ⟨(u, g m z), ⟨hu, hz⟩, rfl⟩, huy⟩)
 
 end Flow
