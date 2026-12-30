@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Analysis.CStarAlgebra.Category.Functor
-public import TauCeti.CategoryTheory.Dagger.Monoidal
+public import TauCeti.CategoryTheory.Dagger.Monoidal.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 

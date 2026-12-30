@@ -128,7 +128,7 @@ theorem exists_ricciTransport_Icc (ht₀ : t₀ ∈ Icc a b)
     continuousOn_ricciEndomorphism_of_ricciFlow x hg hflow
   by_cases hab : a < b
   swap
-  · obtain ⟨P, hi, hd, hinv⟩ := exists_isInvertible_hasDerivAt_clm_Icc ht₀ A hA
+  · obtain ⟨P, hi, hd, hinv⟩ := Real.exists_isInvertible_hasDerivAt_clm_Icc t₀ A hA
     refine ⟨P, hi, hd, hinv, ?_⟩
     intro t ht v w
     have heq : t = t₀ := Set.subsingleton_Icc_of_ge (not_lt.mp hab) ht ht₀
