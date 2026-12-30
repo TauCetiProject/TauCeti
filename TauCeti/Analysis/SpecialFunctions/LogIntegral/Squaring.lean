@@ -53,7 +53,6 @@ theorem logIntegral_sub_logIntegral_rpow_le_mul_sq {x β : ℝ} (hx : 1 < x)
   have hsq := (rpow_pow_comm hx₀.le β 2).symm
   have hxx : 1 < x ^ 2 := by nlinarith
   have hww : 1 < (x ^ β) ^ 2 := by nlinarith
-  have hle : (x ^ β) ^ 2 ≤ x ^ 2 := by gcongr
   have hlog : β * log (x ^ 2) = 2 * log (x ^ β) := by
     rw [log_pow, log_rpow hx₀]
     push_cast
@@ -61,8 +60,7 @@ theorem logIntegral_sub_logIntegral_rpow_le_mul_sq {x β : ℝ} (hx : 1 < x)
   -- Squaring increases the interval length by the factor `x + x ^ β`.
   have hnum : x * (x - x ^ β) ≤ x ^ 2 - (x ^ β) ^ 2 := by
     nlinarith only [mul_nonneg (sub_nonneg.mpr hwx) (zero_lt_one.trans hw).le]
-  rw [hsq, logIntegral_sub_logIntegral_eq_integral_inv_log hw hx,
-    logIntegral_sub_logIntegral_eq_integral_inv_log hww hxx]
+  rw [hsq, logIntegral_sub_logIntegral_eq_integral_inv_log hw hx]
   calc
     _ ≤ (x - x ^ β) / log (x ^ β) := by
       simpa only [pow_one] using integral_inv_log_pow_le 1 hw hwx
@@ -75,7 +73,7 @@ theorem logIntegral_sub_logIntegral_rpow_le_mul_sq {x β : ℝ} (hx : 1 < x)
           mul_le_mul_of_nonneg_right hnum (mul_nonneg hβ.le (log_pos hxx).le)
         _ = _ := by rw [hlog]; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left
-      (by simpa only [pow_one] using le_integral_inv_log_pow 1 hww hle) (by positivity)
+      (le_logIntegral_sub_logIntegral hww hxx) (by positivity)
 
 /-- For any prescribed positive ratio, the corrected logarithmic-integral main term at `x`
 is at most that ratio times its value at `x²`, for all sufficiently large `x`. The cutoff is
