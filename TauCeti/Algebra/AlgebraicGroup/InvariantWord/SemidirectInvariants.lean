@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.ComponentIdempotent
-public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
-public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 public import TauCeti.GroupTheory.FreeGroup.Substitution.Induction
 public import TauCeti.RingTheory.PiTensorProduct.Equiv
 import Mathlib.RingTheory.Spectrum.Maximal.Localization
@@ -33,8 +32,6 @@ sufficient to compare values in local rings, and there each point of `J` comes f
 
 ## Main definitions
 
-* `TauCeti.CommHopfAlgCat.pointsFunctorAction`: the action of `Q` on the functor of points of
-  `Spec H`.
 * `TauCeti.ConstantGroup.tupleCoordinateAlgEquiv`: the coordinate algebra of `J^ι` as a product.
 * `TauCeti.ConstantGroup.semidirectInvariants`: the natural invariant functions on tuples of pairs.
 * `TauCeti.ConstantGroup.semidirectInvariantsEquiv`: the comparison of the two forms.
@@ -62,30 +59,9 @@ noncomputable section
 open CategoryTheory PiTensorProduct TensorProduct WithConv
 open TauCeti.CommHopfAlgCat TauCeti.HopfAlgebra
 
-universe u v w w'
+universe u
 
 namespace TauCeti
-
-namespace CommHopfAlgCat
-
-variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R} {Q : Type w} [Monoid Q]
-  (ρ : Q →* Aut H)
-
-/-- The action of `Q` on the functor of points of `Spec H`. It is `pointsAction` for each algebra of
-values, as an action on the objects of the functor. The definition is exposed, so that the
-automorphisms agree by definition with those of `pointsAction`. -/
-@[expose] def pointsFunctorAction (A : CommAlgCat.{w'} R) :
-    Q →* MulAut ((HopfAlgebra.pointsFunctor (R := R) (H := H)).obj A) :=
-  pointsAction ρ A
-
-/-- The action on the functor of points is natural in the algebra of values. -/
-theorem map_pointsFunctorAction ⦃A B : CommAlgCat.{w'} R⦄ (f : A ⟶ B) (q : Q)
-    (x : (HopfAlgebra.pointsFunctor (R := R) (H := H)).obj A) :
-    (HopfAlgebra.pointsFunctor (R := R) (H := H)).map f (pointsFunctorAction ρ A q x) =
-      pointsFunctorAction ρ B q ((HopfAlgebra.pointsFunctor (R := R) (H := H)).map f x) :=
-  mapValue_pointsAction ρ f.hom q x
-
-end CommHopfAlgCat
 
 namespace ConstantGroup
 
@@ -94,7 +70,7 @@ variable {R : Type u} [CommRing R] {Q : Type u} [Finite Q] [Group Q]
 
 section Evaluation
 
-variable (ι : Type*) [Fintype ι]
+variable (ι : Type*) [Finite ι]
 
 /-- The coordinate algebra of `(Spec H ⋊ Q_R)^ι` is the product over `s : ι → Q` of the coordinate
 algebras of `(Spec H)^ι`. The component at `s` is the restriction to the part of `(Spec H ⋊ Q_R)^ι`
@@ -108,7 +84,7 @@ theorem tupleCoordinateAlgEquiv_tprod (f : ι → (action ρ).coordinateHopfAlge
       tprod R fun i ↦ semidirectProductAlgEquiv ρ (f i) (s i) := by
   simp [tupleCoordinateAlgEquiv]
 
-variable {ι} {A : Type u} [CommRing A] [Algebra R A]
+variable {ι : Type*} [Fintype ι] {A : Type u} [CommRing A] [Algebra R A]
 
 /-- The value of a function on `(Spec H ⋊ Q_R)^ι` at a tuple of pairs in `H(A) ⋊ Q` is the value of
 its component at the tuple of the coordinates in `Q`. -/
@@ -139,18 +115,17 @@ private theorem tupleEval_conj_of_forall
     tupleEval (fun i ↦ BialgHom.mapDomain (action ρ).coordinateInl.hom g * x i *
       (BialgHom.mapDomain (action ρ).coordinateInl.hom g)⁻¹) f = tupleEval x f := by
   refine MaximalSpectrum.toPiLocalization_injective S (funext fun P ↦ ?_)
-  let φ : S →ₐ[R] Localization.AtPrime P.asIdeal := IsScalarTower.toAlgHom R S _
-  -- The component at `P` of the map to the product of the localizations is `φ` by definition.
-  change φ (tupleEval (fun i ↦ _ * x i * _) f) = φ (tupleEval x f)
-  choose y hy using fun i ↦ semidirectPoint_surjective ρ (AlgHom.mapValue φ (x i))
+  rw [MaximalSpectrum.toPiLocalization_apply_apply, MaximalSpectrum.toPiLocalization_apply_apply,
+    ← IsScalarTower.toAlgHom_apply R S, ← IsScalarTower.toAlgHom_apply R S]
+  choose y hy using fun i ↦ semidirectPoint_surjective ρ
+    (AlgHom.mapValue (IsScalarTower.toAlgHom R S (Localization.AtPrime P.asIdeal)) (x i))
   simp only [map_tupleEval, map_mul, map_inv, ← BialgHom.mapDomain_mapValue_apply, ← hy,
     ← semidirectPoint_conj_inl]
   exact hf _ _ y
 
-/-- A function on `(Spec H ⋊ Q_R)ⁿ` is invariant under conjugation by `Spec H` if its values at the
-tuples of points that come from pairs in `H(A) ⋊ Q` do not change under conjugation by `H(A)`. It is
-sufficient to compare values in local rings, where each point of `Spec H ⋊ Q_R` comes from a
-pair. -/
+/-- A function on `(Spec H ⋊ Q_R)ⁿ` is invariant under conjugation by `Spec H` exactly when, for
+each commutative `R`-algebra `A`, its values at the tuples of points that come from pairs in
+`H(A) ⋊ Q` do not change under conjugation by `H(A)`. -/
 theorem mem_tupleInvariantsAlong_coordinateInl_iff :
     f ∈ (action ρ).coordinateInl.hom.tupleInvariantsAlong (Fin n) ↔
       ∀ (A : Type u) [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A))
@@ -186,51 +161,38 @@ private def toInvariants :
     fun f ↦ InvariantWordAlgebra.mem_invariants.mpr ⟨
       fun a x ↦ (map_tupleEval a.hom _ f.val).trans <| congrArg (tupleEval · f.val) <|
         funext fun i ↦ (mapValue_semidirectPoint ρ a.hom (x i)).trans <|
-          congrArg (semidirectPoint ρ _) <| (SemidirectProduct.ext
-            ((InvariantWordAlgebra.points_map_left _ _ _ a (x i)).trans
-              (pointsFunctor_map_eq_mapValue a (x i).left))
-            (InvariantWordAlgebra.points_map_right _ _ _ a (x i))).symm,
+          congrArg (semidirectPoint ρ _) <| (InvariantWordAlgebra.points_map_mk
+            (φ := pointsFunctorAction ρ) a (x i).left (x i).right).symm,
       fun _ g x ↦ (congrArg (tupleEval · f.val) <| funext fun i ↦
         semidirectPoint_conj_inl ρ g (x i)).trans <| tupleEval_conj_mapDomain f.property g _⟩
 
-/-- The tuple of pairs in `H(⨂ H) ⋊ Q` with the universal tuple of points of `Spec H` and the
-components `s` in `Q`. -/
-private def univPair (s : Fin n → Q) (i : Fin n) :
-    WithConv (H →ₐ[R] ⨂[R] _ : Fin n, H) ⋊[pointsAction ρ (⨂[R] _ : Fin n, H)] Q :=
-  ⟨univTuple R H (Fin n) i, s i⟩
-
-omit [Finite Q] in
-/-- The value of a natural function at a tuple of pairs is the image of its value at the universal
-tuple with the same components in `Q`. -/
-private theorem tupleEval_apply_univPair (F : semidirectInvariants ρ n) (A : CommAlgCat.{u} R)
-    (x : Fin n → WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Q) :
-    tupleEval (fun i ↦ (x i).left) (F.val (.of R (⨂[R] _ : Fin n, H))
-      (univPair ρ fun i ↦ (x i).right)) = F.val A x :=
-  ((InvariantWordAlgebra.mem_invariants.mp F.property).1
-    (CommAlgCat.ofHom (tupleEval fun i ↦ (x i).left) : .of R (⨂[R] _ : Fin n, H) ⟶ A) _).trans <|
-      congrArg (F.val A) <| funext fun i ↦ SemidirectProduct.ext
-        ((InvariantWordAlgebra.points_map_left ..).trans <|
-          (pointsFunctor_map_eq_mapValue _ _).trans (mapValue_tupleEval_univTuple _ i))
-        (InvariantWordAlgebra.points_map_right ..)
+private theorem toInvariants_apply (f : (action ρ).coordinateInl.hom.tupleInvariantsAlong (Fin n))
+    (A : CommAlgCat.{u} R) (x) : (toInvariants ρ f).val A x =
+      tupleEval (S := A) (fun i ↦ semidirectPoint ρ A (x i)) f.val :=
+  rfl
 
 /-- The function on `(Spec H ⋊ Q_R)ⁿ` of a natural function on tuples of pairs: its component at
 `s : Fin n → Q` is the value at the universal tuple with the components `s`. -/
 private def ofInvariants : semidirectInvariants ρ n →ₐ[R]
     ⨂[R] _ : Fin n, (action ρ).coordinateHopfAlgebra :=
   (tupleCoordinateAlgEquiv ρ (Fin n)).symm.toAlgHom.comp <|
-    AlgHom.pi fun s ↦ (Pi.evalAlgHom R _ (univPair ρ s)).comp <|
-      (Pi.evalAlgHom R _ (CommAlgCat.of R (⨂[R] _ : Fin n, H))).comp (semidirectInvariants ρ n).val
+    AlgHom.pi fun s ↦ (Pi.evalAlgHom R _ fun i ↦
+      SemidirectProduct.mk (univTuple R H (Fin n) i) (s i)).comp <|
+        (Pi.evalAlgHom R _ (CommAlgCat.of R (⨂[R] _ : Fin n, H))).comp
+          (semidirectInvariants ρ n).val
 
 private theorem tupleCoordinateAlgEquiv_ofInvariants (F : semidirectInvariants ρ n)
     (s : Fin n → Q) : tupleCoordinateAlgEquiv ρ (Fin n) (ofInvariants ρ F) s =
-      F.val (.of R (⨂[R] _ : Fin n, H)) (univPair ρ s) :=
+      F.val (.of R (⨂[R] _ : Fin n, H)) fun i ↦
+        SemidirectProduct.mk (univTuple R H (Fin n) i) (s i) :=
   congrFun ((tupleCoordinateAlgEquiv ρ (Fin n)).apply_symm_apply _) s
 
 private theorem tupleEval_ofInvariants (F : semidirectInvariants ρ n) (A : CommAlgCat.{u} R)
     (x : Fin n → WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Q) :
     tupleEval (fun i ↦ semidirectPoint ρ A (x i)) (ofInvariants ρ F) = F.val A x := by
   rw [tupleEval_semidirectPoint, tupleCoordinateAlgEquiv_ofInvariants]
-  exact tupleEval_apply_univPair ρ F A x
+  exact InvariantWordAlgebra.tupleEval_apply_univTuple
+    (InvariantWordAlgebra.mem_invariants.mp F.property).1 A (fun i ↦ (x i).left) fun i ↦ (x i).right
 
 private theorem ofInvariants_mem (F : semidirectInvariants ρ n) :
     ofInvariants ρ F ∈ (action ρ).coordinateInl.hom.tupleInvariantsAlong (Fin n) :=
@@ -247,12 +209,17 @@ component, and these points determine a function. -/
 def semidirectInvariantsEquiv :
     (action ρ).coordinateInl.hom.tupleInvariantsAlong (Fin n) ≃ₐ[R] semidirectInvariants ρ n :=
   .ofAlgHom (toInvariants ρ) ((ofInvariants ρ).codRestrict _ (ofInvariants_mem ρ))
-    (AlgHom.ext fun F ↦ Subtype.ext <| funext fun A ↦ funext fun x ↦ tupleEval_ofInvariants ρ F A x)
+    (AlgHom.ext fun F ↦ Subtype.ext <| funext fun A ↦ funext fun x ↦ by
+      rw [AlgHom.comp_apply, AlgHom.id_apply]
+      refine (toInvariants_apply ρ _ A x).trans ?_
+      rw [AlgHom.coe_codRestrict]
+      exact tupleEval_ofInvariants ρ F A x)
     (AlgHom.ext fun f ↦ Subtype.ext <| (tupleCoordinateAlgEquiv ρ (Fin n)).injective <|
       funext fun s ↦ by
-        refine (tupleCoordinateAlgEquiv_ofInvariants ρ _ s).trans ?_
-        refine (tupleEval_semidirectPoint ρ (univPair ρ s) f.val).trans ?_
-        exact DFunLike.congr_fun tupleEval_univTuple _)
+        rw [AlgHom.comp_apply, AlgHom.coe_codRestrict, tupleCoordinateAlgEquiv_ofInvariants]
+        refine (toInvariants_apply ρ f _ _).trans <| (tupleEval_semidirectPoint ρ
+          (fun i ↦ SemidirectProduct.mk (univTuple R H (Fin n) i) (s i)) f.val).trans ?_
+        simp only [tupleEval_univTuple, AlgHom.id_apply])
 
 variable {m : ℕ}
 
@@ -266,7 +233,7 @@ theorem semidirectInvariantsEquiv_apply
     (f : (action ρ).coordinateInl.hom.tupleInvariantsAlong (Fin n)) (A : CommAlgCat.{u} R) (x) :
     (semidirectInvariantsEquiv ρ n f).val A x =
       tupleEval (S := A) (fun i ↦ semidirectPoint ρ A (x i)) f.val :=
-  (rfl)
+  toInvariants_apply ρ f A x
 
 /-- The function on `(Spec H ⋊ Q_R)ⁿ` of a natural function `F` has at the points that a tuple of
 pairs gives the value of `F` at this tuple. -/
@@ -274,7 +241,7 @@ theorem tupleEval_semidirectInvariantsEquiv_symm (F : semidirectInvariants ρ n)
     (A : CommAlgCat.{u} R) (x : Fin n → WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Q) :
     tupleEval (fun i ↦ semidirectPoint ρ A (x i)) ((semidirectInvariantsEquiv ρ n).symm F).val =
       F.val A x :=
-  tupleEval_ofInvariants ρ F A x
+  (semidirectInvariantsEquiv_apply ρ _ A x).symm.trans <| by rw [AlgEquiv.apply_symm_apply]
 
 /-- The comparison commutes with the reindexing of the coordinates. -/
 theorem semidirectInvariantsEquiv_reindexInvariants (ζ : Fin m → Fin n)
@@ -282,8 +249,10 @@ theorem semidirectInvariantsEquiv_reindexInvariants (ζ : Fin m → Fin n)
     semidirectInvariantsEquiv ρ n (reindexInvariants ζ f) =
       InvariantWordAlgebra.reindex _ _ _ ζ (semidirectInvariantsEquiv ρ m f) :=
   Subtype.ext <| funext fun A ↦ funext fun x ↦
-    (tupleEval_reindexInvariants ζ f _).trans <|
-      (InvariantWordAlgebra.reindex_apply _ _ _ ζ (semidirectInvariantsEquiv ρ m f) A x).symm
+    (semidirectInvariantsEquiv_apply ρ _ A x).trans <|
+      (tupleEval_reindexInvariants ζ f _).trans <|
+        (semidirectInvariantsEquiv_apply ρ f A (x ∘ ζ)).symm.trans
+          (InvariantWordAlgebra.reindex_apply _ _ _ ζ (semidirectInvariantsEquiv ρ m f) A x).symm
 
 /-- The inverse of the comparison commutes with the reindexing of the coordinates. -/
 theorem semidirectInvariantsEquiv_symm_reindex (ζ : Fin m → Fin n) (F : semidirectInvariants ρ m) :
@@ -300,12 +269,14 @@ theorem semidirectInvariantsEquiv_mergeInvariants
       InvariantWordAlgebra.substitute _ _ _ (FreeGroup.mulLast n)
         (semidirectInvariantsEquiv ρ (n + 1) f) :=
   Subtype.ext <| funext fun A ↦ funext fun x ↦
-    (tupleEval_mergeInvariants f _).trans <| Eq.trans
-      (congrArg (tupleEval · f.val) <| (Fin.comp_contractNth (· * ·) (· * ·)
-        (map_mul (semidirectPoint ρ A)) _ x).symm.trans <|
-          congrArg (semidirectPoint ρ A ∘ ·) (FreeGroup.lift_comp_mulLast x).symm) <|
-      (InvariantWordAlgebra.substitute_apply _ _ _ _ (semidirectInvariantsEquiv ρ (n + 1) f)
-        A x).symm
+    (semidirectInvariantsEquiv_apply ρ _ A x).trans <|
+      (tupleEval_mergeInvariants f _).trans <| Eq.trans
+        (congrArg (tupleEval · f.val) <| (Fin.comp_contractNth (· * ·) (· * ·)
+          (map_mul (semidirectPoint ρ A)) _ x).symm.trans <|
+            congrArg (semidirectPoint ρ A ∘ ·) (FreeGroup.lift_comp_mulLast x).symm) <|
+        (semidirectInvariantsEquiv_apply ρ f A _).symm.trans
+          (InvariantWordAlgebra.substitute_apply _ _ _ _ (semidirectInvariantsEquiv ρ (n + 1) f)
+            A x).symm
 
 /-- The inverse of the comparison sends the substitution of the product of the last two letters to
 the pullback along the multiplication of the last two coordinates. -/
@@ -334,7 +305,8 @@ theorem semidirectInvariantsEquiv_componentIdempotent [DecidableEq (Fin n → Q)
       InvariantWordAlgebra.componentFunctions _ _ _ (Pi.single q 1) :=
   Subtype.ext <| funext fun A ↦ funext fun x ↦ by
     classical
-    refine Eq.trans ?_ (InvariantWordAlgebra.componentFunctions_apply _ _ _ _ A x).symm
+    refine (semidirectInvariantsEquiv_apply ρ _ A x).trans <|
+      Eq.trans ?_ (InvariantWordAlgebra.componentFunctions_apply _ _ _ _ A x).symm
     refine (tupleEval_componentIdempotent _ q _).trans <|
       (Finset.prod_congr rfl fun i _ ↦ ofConv_semidirectPoint_delta ρ (x i) (q i)).trans ?_
     simp [Pi.single_apply, funext_iff, Finset.prod_ite_zero]

@@ -27,10 +27,10 @@ pseudocharacter on the component idempotents. A crossed cocycle `c` for `η` giv
 `γ ↦ (c γ, η γ)` to the points of `J`, and the excursion family of `c` corresponds to the
 pseudocharacter of this homomorphism.
 
-If `Spec H` is connected and `Q_R` is the group of components, then `Spec H` is the identity
-component of `J`. Then the second object is the one of Quast for the generalized reductive group
-`J`, and the first one is the one of Fargues and Scholze. No condition on `H` is necessary for the
-comparison, and no continuity is imposed.
+If `Spec H` is a reductive group scheme with connected fibres, then `J` is generalized reductive
+with the identity component `Spec H`. Then the second object is the one of Quast for `J`, and the
+first one is the one of Fargues and Scholze. No condition on `H` is necessary for the comparison,
+and no continuity is imposed.
 
 ## Main definitions
 

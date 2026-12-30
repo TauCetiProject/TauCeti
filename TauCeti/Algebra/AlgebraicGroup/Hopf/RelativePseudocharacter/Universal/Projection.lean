@@ -29,6 +29,8 @@ No surjectivity of `π`, and no reductivity, finiteness or continuity is imposed
 ## Main declarations
 
 * `TauCeti.HopfAlgebra.RelativePseudocharacter.projectionIdeal`: the ideal of the equations for `η`.
+* `TauCeti.HopfAlgebra.RelativePseudocharacter.projectionIdeal_le_iff`: an ideal contains it exactly
+  when it contains the equations.
 * `TauCeti.HopfAlgebra.RelativePseudocharacter.projectionIdeal_le_ker_iff`: a homomorphism is zero
   on this ideal exactly when its relative pseudocharacter has the projection `η`.
 * `TauCeti.HopfAlgebra.RelativePseudocharacter.ProjectedUniversalAlgebra`: the representing algebra.
@@ -67,6 +69,19 @@ def projectionIdeal (η : Γ →* Q) : Ideal (UniversalAlgebra r Γ) :=
   Ideal.span (Set.range fun γ : Γ ↦
     (universal r Γ).toAlgHom 1 (componentIdempotent hp fun _ ↦ η γ) (fun _ ↦ γ) - 1)
 
+/-- The equations for `η` are in the ideal of `η`. -/
+theorem toAlgHom_componentIdempotent_sub_one_mem_projectionIdeal (η : Γ →* Q) (γ : Γ) :
+    (universal r Γ).toAlgHom 1 (componentIdempotent hp fun _ ↦ η γ) (fun _ ↦ γ) - 1 ∈
+      projectionIdeal hp η :=
+  Ideal.subset_span ⟨γ, rfl⟩
+
+variable {hp} in
+/-- An ideal contains the ideal of `η` exactly when it contains the equations for `η`. -/
+theorem projectionIdeal_le_iff {η : Γ →* Q} {I : Ideal (UniversalAlgebra r Γ)} :
+    projectionIdeal hp η ≤ I ↔ ∀ γ : Γ,
+      (universal r Γ).toAlgHom 1 (componentIdempotent hp fun _ ↦ η γ) (fun _ ↦ γ) - 1 ∈ I := by
+  simp only [projectionIdeal, Ideal.span_le, Set.range_subset_iff, SetLike.mem_coe]
+
 section Semiring
 
 variable {A B : Type*} [Semiring A] [Algebra O A] [Semiring B] [Algebra O B] [DecidableEq Q]
@@ -76,8 +91,8 @@ variable {hp} in
 pseudocharacter has the projection `η`. -/
 theorem projectionIdeal_le_ker_iff {η : Γ →* Q} {ψ : UniversalAlgebra r Γ →ₐ[O] A} :
     projectionIdeal hp η ≤ RingHom.ker ψ.toRingHom ↔ (homEquiv ψ).HasProjection hp η := by
-  simp only [projectionIdeal, hasProjection_iff, Ideal.span_le, Set.range_subset_iff,
-    SetLike.mem_coe, RingHom.sub_mem_ker_iff_eq, homEquiv_toAlgHom_apply]
+  simp only [projectionIdeal_le_iff, hasProjection_iff, RingHom.sub_mem_ker_iff_eq,
+    homEquiv_toAlgHom_apply]
   simp
 
 end Semiring
@@ -102,7 +117,8 @@ theorem isCoprime_projectionIdeal {η η' : Γ →* Q} (h : η ≠ η') :
     have hortho := (completeOrthogonalIdempotents_componentIdempotent (ι := Fin 1) hp).ortho
       (i := fun _ ↦ η γ) (j := fun _ ↦ η' γ) fun hq ↦ hγ (congrFun hq 0)
     simpa [e] using congrArg (fun f ↦ (universal r Γ).toAlgHom 1 f fun _ ↦ γ) hortho
-  have hη (η : Γ →* Q) : e (η γ) - 1 ∈ projectionIdeal hp η := Ideal.subset_span ⟨γ, rfl⟩
+  have hη (η : Γ →* Q) : e (η γ) - 1 ∈ projectionIdeal hp η :=
+    toAlgHom_componentIdempotent_sub_one_mem_projectionIdeal hp η γ
   refine Ideal.isCoprime_iff_exists.mpr
     ⟨_, neg_mem (hη η), _, neg_mem (Ideal.mul_mem_left _ (e (η γ)) (hη η')), ?_⟩
   linear_combination -he
@@ -113,9 +129,9 @@ theorem projectionIdeal_le_comap_map {η : Γ →* Q} {η' : Γ' →* Q} (g : Γ
     (hg : η'.comp g = η) :
     projectionIdeal hp η ≤ (projectionIdeal hp η').comap (UniversalAlgebra.map r g) := by
   subst hg
-  refine Ideal.span_le.mpr (Set.range_subset_iff.mpr fun γ ↦ Ideal.mem_comap.mpr ?_)
+  refine projectionIdeal_le_iff.mpr fun γ ↦ Ideal.mem_comap.mpr ?_
   rw [RingHom.coe_coe, map_sub, map_one, UniversalAlgebra.map_universal]
-  exact Ideal.subset_span ⟨g γ, rfl⟩
+  exact toAlgHom_componentIdempotent_sub_one_mem_projectionIdeal hp η' (g γ)
 
 /-! ### The representing algebra -/
 
@@ -258,6 +274,14 @@ theorem projectedHomEquiv_symm_projectedUniversal
     projectedHomEquiv.symm Θ ((projectedUniversal hp η).toAlgHom n f γ) = Θ.val.toAlgHom n f γ := by
   rw [projectedUniversal_apply, projectedHomEquiv_symm_mk, homEquiv_symm_universal]
 
+/-- The identity of the representing algebra corresponds to the universal relative pseudocharacter
+with the projection `η`. -/
+@[simp]
+theorem projectedHomEquiv_id :
+    projectedHomEquiv (AlgHom.id O (ProjectedUniversalAlgebra (r := r) hp η)) =
+      ⟨projectedUniversal hp η, hasProjection_projectedUniversal hp η⟩ :=
+  Subtype.ext <| by rw [coe_projectedHomEquiv, map_id]
+
 /-- The representing bijection is natural in the coefficient algebra. -/
 @[simp]
 theorem projectedHomEquiv_comp (φ : A →ₐ[O] B)
@@ -266,12 +290,28 @@ theorem projectedHomEquiv_comp (φ : A →ₐ[O] B)
       ⟨(projectedHomEquiv ψ).val.map φ, (projectedHomEquiv ψ).property.map φ⟩ :=
   Subtype.ext <| by simp only [coe_projectedHomEquiv, map_map]
 
+/-- The inverse of the representing bijection is natural in the coefficient algebra. -/
+@[simp]
+theorem projectedHomEquiv_symm_map (φ : A →ₐ[O] B)
+    (Θ : {Θ : RelativePseudocharacter r Γ A // Θ.HasProjection hp η}) :
+    projectedHomEquiv.symm ⟨Θ.val.map φ, Θ.property.map φ⟩ =
+      φ.comp (projectedHomEquiv.symm Θ) := by
+  rw [Equiv.symm_apply_eq, projectedHomEquiv_comp, Subtype.mk.injEq, Equiv.apply_symm_apply]
+
 /-- The representing bijection is natural in `Γ`. -/
 theorem projectedHomEquiv_comp_map {η' : Γ' →* Q} (g : Γ →* Γ') (hg : η'.comp g = η)
     (ψ : ProjectedUniversalAlgebra (r := r) hp η' →ₐ[O] A) :
     projectedHomEquiv (ψ.comp (ProjectedUniversalAlgebra.map hp g hg)) =
       ⟨(projectedHomEquiv ψ).val.comap g, hg ▸ (projectedHomEquiv ψ).property.comap g⟩ :=
   Subtype.ext <| ext_apply fun n f γ ↦ by simp
+
+/-- The inverse of the representing bijection is natural in `Γ`. -/
+@[simp]
+theorem projectedHomEquiv_symm_comap {η' : Γ' →* Q} (g : Γ →* Γ') (hg : η'.comp g = η)
+    (Θ : {Θ : RelativePseudocharacter r Γ' A // Θ.HasProjection hp η'}) :
+    projectedHomEquiv.symm ⟨Θ.val.comap g, hg ▸ Θ.property.comap g⟩ =
+      (projectedHomEquiv.symm Θ).comp (ProjectedUniversalAlgebra.map hp g hg) := by
+  rw [Equiv.symm_apply_eq, projectedHomEquiv_comp_map, Subtype.mk.injEq, Equiv.apply_symm_apply]
 
 end HomEquiv
 
