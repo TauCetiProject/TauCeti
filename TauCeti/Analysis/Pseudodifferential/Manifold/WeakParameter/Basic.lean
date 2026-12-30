@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Basic
-import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.CoordinateChange
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Quantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Restrict
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
 
 /-!
 # Weakly parametric pseudodifferential operators on a manifold
@@ -272,32 +272,16 @@ private theorem exists_quantizeSchwartzValue_eq_complexChartCompression_of_disjo
         quantizeSchwartzValue (b.toSymbol r.property).coefficient u x =
           e.complexChartCompression he φ ψ (P r) (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
   obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) φ ψ
-  have hχ1 (y : CoordinateSpace n) (hy : y ∈ tsupport φ ∪ tsupport ψ) : χ y = 1 :=
-    hχ.self_of_nhdsSet y hy
   obtain ⟨a, ha⟩ := hP.2 e he χ χ
   -- The symbol of `φ Op(a(r)) ψ` has every frequency order.
   obtain ⟨b, hb⟩ := WeakParameterSymbol.exists_quantizeSchwartzValue_eq_smul_of_disjoint hφψ a m'
   refine ⟨b, fun r u x ↦ ?_⟩
-  set v : 𝓢(CoordinateSpace n, ℂ) := (ψ.hasCompactSupport.smul_right (f' := u)).toSchwartzMap
-    (ψ.contDiff.smul (u.smooth ⊤))
-  have hv (y : CoordinateSpace n) : v y = ψ y • u y := rfl
-  rw [← WeakParameterSymbol.eval_eq_toSymbol b r.property, hb r hv,
-    WeakParameterSymbol.eval_eq_toSymbol a r.property]
-  have hpull : e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff v (v.smooth ⊤)) =
-      e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) := by
-    ext p
-    by_cases hp : p ∈ e.source
-    · rw [e.complexCutoffPullback_apply_of_mem he _ _ hp,
-        e.complexCutoffPullback_apply_of_mem he _ _ hp, ContMDiffMap.coe_ofContDiff,
-        ContMDiffMap.coe_ofContDiff, hv]
-      by_cases hψ : ψ (e p) = 0
-      · simp [hψ]
-      · rw [hχ1 _ (Or.inr (subset_tsupport _ hψ)), one_smul]
-    · rw [e.complexCutoffPullback_apply_of_notMem he _ _ hp,
-        e.complexCutoffPullback_apply_of_notMem he _ _ hp]
-  -- `φ χ = φ`.
-  rw [ha, e.complexChartCompression_apply, e.complexChartCompression_apply, hpull, smul_smul,
-    mul_comm, mul_eq_right_of_ne_zero_imp_eq_one fun hφ ↦ hχ1 x (Or.inl (subset_tsupport _ hφ))]
+  rw [← WeakParameterSymbol.eval_eq_toSymbol b r.property,
+    hb r (SchwartzMap.smulLeftCLM_apply_apply
+      (ψ.hasCompactSupport.hasTemperateGrowth ψ.contDiff) u),
+    WeakParameterSymbol.eval_eq_toSymbol a r.property, ha,
+    e.smul_complexChartCompression_smulLeftCLM he
+      (fun y hy ↦ hχ.self_of_nhdsSet y (Or.inl hy)) fun y hy ↦ hχ.self_of_nhdsSet y (Or.inr hy)]
 
 /-- **Uniform pseudolocality.** If `P` is a weakly parametric pseudodifferential operator and `f`,
 `g` are smooth functions with disjoint supports, then the family `u ↦ f · P(r) (g u)` is a weakly
