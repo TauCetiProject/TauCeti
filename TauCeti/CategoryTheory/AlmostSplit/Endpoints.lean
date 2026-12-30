@@ -11,9 +11,9 @@ public import TauCeti.CategoryTheory.Exact.Injective
 /-!
 # Endpoints of almost split conflations
 
-For any exact structure, an injective first term or a projective last term would
-split the conflation. Thus the endpoint obstructions for almost split sequences
-also hold for injectivity and projectivity relative to the chosen exact structure.
+In an exact category, a right almost split deflation has nonprojective target
+and a left almost split inflation has noninjective source. Each obstruction
+holds independently of the other map in the conflation.
 -/
 
 public section
@@ -22,17 +22,36 @@ open CategoryTheory CategoryTheory.Limits TauCeti
 
 universe v u
 
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+  [HasBinaryBiproducts C] {E : ExactStructure C}
+
+namespace TauCeti
+
+variable {X Y : C}
+
+/-- The target of a right almost split deflation of `E` is nonprojective relative to `E`. -/
+theorem IsRightAlmostSplit.not_isProjective {g : X ⟶ Y} (hg : IsRightAlmostSplit g)
+    (h : E.IsDeflation g) : ¬ E.isProjective Y := by
+  obtain ⟨_, _, _, hc⟩ := (E.isDeflation_iff g).mp h
+  exact fun hp ↦ hg.not_isSplitEpi (E.splittingOfProjective hc hp).isSplitEpi_g
+
+/-- The source of a left almost split inflation of `E` is noninjective relative to `E`. -/
+theorem IsLeftAlmostSplit.not_isInjective {f : X ⟶ Y} (hf : IsLeftAlmostSplit f)
+    (h : E.IsInflation f) : ¬ E.isInjective X := by
+  obtain ⟨_, _, _, hc⟩ := (E.isInflation_iff f).mp h
+  exact fun hi ↦ hf.not_isSplitMono (E.splittingOfInjective hc hi).isSplitMono_f
+
+end TauCeti
+
 namespace CategoryTheory.ShortComplex.IsAlmostSplit
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
-  [HasBinaryBiproducts C] {E : ExactStructure C} {S : ShortComplex C}
+variable {S : ShortComplex C}
 
 /-- An almost split conflation of `E` starts at a noninjective object and ends at a
 nonprojective object relative to `E`. -/
 theorem not_isInjective_and_not_isProjective (hc : E.Conflation S) (hS : S.IsAlmostSplit) :
     ¬ E.isInjective S.X₁ ∧ ¬ E.isProjective S.X₃ :=
-  have hn : IsEmpty S.Splitting := isEmpty_splitting_of_isRightAlmostSplit hS.isRightAlmostSplit_g
-  ⟨fun h ↦ hn.false (E.splittingOfInjective hc h),
-    fun h ↦ hn.false (E.splittingOfProjective hc h)⟩
+  ⟨hS.isLeftAlmostSplit_f.not_isInjective (E.isInflation_f hc),
+    hS.isRightAlmostSplit_g.not_isProjective (E.isDeflation_g hc)⟩
 
 end CategoryTheory.ShortComplex.IsAlmostSplit

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Exact.YonedaExt.FullSubcategory
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
-public import TauCeti.CategoryTheory.Exact.YonedaExt.TrivialIdeal
 
 /-!
 # Derived extensions in an extension-closed full subcategory
@@ -44,23 +43,26 @@ noncomputable def Ext1.fullSubcategoryExtLinearEquiv (Z X : P.FullSubcategory) :
 @[simp]
 theorem Ext1.fullSubcategoryExtLinearEquiv_apply {Z X : P.FullSubcategory}
     (ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X) :
-    Ext1.fullSubcategoryExtLinearEquiv hP R Z X ξ = (Ext1.ambient hP ξ).toExt := by
+    Ext1.fullSubcategoryExtLinearEquiv hP R Z X ξ =
+      (Ext1.map (isConflationExact_ι hP) ξ).toExt := by
   rw [Ext1.fullSubcategoryExtLinearEquiv, LinearEquiv.trans_apply,
     Ext1.abelianLinearEquiv_apply, Ext1.fullSubcategoryLinearEquiv_apply]
 
 /-- Passing to the ambient derived class and back recovers the internal class. -/
 @[simp]
-theorem Ext1.fullSubcategoryExtLinearEquiv_symm_toExt_ambient {Z X : P.FullSubcategory}
+theorem Ext1.fullSubcategoryExtLinearEquiv_symm_toExt_map {Z X : P.FullSubcategory}
     (ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X) :
-    (Ext1.fullSubcategoryExtLinearEquiv hP R Z X).symm (Ext1.ambient hP ξ).toExt = ξ := by
+    (Ext1.fullSubcategoryExtLinearEquiv hP R Z X).symm
+      (Ext1.map (isConflationExact_ι hP) ξ).toExt = ξ := by
   simpa only [Ext1.fullSubcategoryExtLinearEquiv_apply] using
     (Ext1.fullSubcategoryExtLinearEquiv hP R Z X).symm_apply_apply ξ
 
 /-- The internal representative maps back to the original derived class. -/
 @[simp]
-theorem Ext1.toExt_ambient_fullSubcategoryExtLinearEquiv_symm {Z X : P.FullSubcategory}
+theorem Ext1.toExt_map_fullSubcategoryExtLinearEquiv_symm {Z X : P.FullSubcategory}
     (α : Ext.{w} Z.obj X.obj 1) :
-    (Ext1.ambient hP ((Ext1.fullSubcategoryExtLinearEquiv hP R Z X).symm α)).toExt = α := by
+    (Ext1.map (isConflationExact_ι hP)
+      ((Ext1.fullSubcategoryExtLinearEquiv hP R Z X).symm α)).toExt = α := by
   simpa only [Ext1.fullSubcategoryExtLinearEquiv_apply] using
     (Ext1.fullSubcategoryExtLinearEquiv hP R Z X).apply_symm_apply α
 
@@ -79,22 +81,25 @@ noncomputable def Ext1.fullSubcategoryAddEquiv (Z X : P.FullSubcategory) :
 @[simp]
 theorem Ext1.fullSubcategoryAddEquiv_apply {Z X : P.FullSubcategory}
     (ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X) :
-    Ext1.fullSubcategoryAddEquiv hP Z X ξ = (Ext1.ambient hP ξ).toExt := by
+    Ext1.fullSubcategoryAddEquiv hP Z X ξ =
+      (Ext1.map (isConflationExact_ι hP) ξ).toExt := by
   exact Ext1.fullSubcategoryExtLinearEquiv_apply hP ℤ ξ
 
 /-- The inverse comparison recovers an internal class from its ambient derived class. -/
 @[simp]
-theorem Ext1.fullSubcategoryAddEquiv_symm_toExt_ambient {Z X : P.FullSubcategory}
+theorem Ext1.fullSubcategoryAddEquiv_symm_toExt_map {Z X : P.FullSubcategory}
     (ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X) :
-    (Ext1.fullSubcategoryAddEquiv hP Z X).symm (Ext1.ambient hP ξ).toExt = ξ := by
+    (Ext1.fullSubcategoryAddEquiv hP Z X).symm
+      (Ext1.map (isConflationExact_ι hP) ξ).toExt = ξ := by
   simpa only [Ext1.fullSubcategoryAddEquiv_apply] using
     (Ext1.fullSubcategoryAddEquiv hP Z X).symm_apply_apply ξ
 
 /-- The internal representative of a derived class gives back the original class. -/
 @[simp]
-theorem Ext1.toExt_ambient_fullSubcategoryAddEquiv_symm {Z X : P.FullSubcategory}
+theorem Ext1.toExt_map_fullSubcategoryAddEquiv_symm {Z X : P.FullSubcategory}
     (α : Ext.{w} Z.obj X.obj 1) :
-    (Ext1.ambient hP ((Ext1.fullSubcategoryAddEquiv hP Z X).symm α)).toExt = α := by
+    (Ext1.map (isConflationExact_ι hP)
+      ((Ext1.fullSubcategoryAddEquiv hP Z X).symm α)).toExt = α := by
   simpa only [Ext1.fullSubcategoryAddEquiv_apply] using
     (Ext1.fullSubcategoryAddEquiv hP Z X).apply_symm_apply α
 
@@ -102,24 +107,23 @@ theorem Ext1.toExt_ambient_fullSubcategoryAddEquiv_symm {Z X : P.FullSubcategory
 theorem forall_ext1_eq_zero_fullSubcategory_iff (Z X : P.FullSubcategory) :
     (∀ ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X, ξ = 0) ↔
       Subsingleton (Ext.{w} Z.obj X.obj 1) := by
-  let e : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X ≃+
-      Ext.{w} Z.obj X.obj 1 := Ext1.fullSubcategoryAddEquiv hP Z X
-  exact (subsingleton_iff_forall_eq 0).symm.trans e.toEquiv.subsingleton_congr
+  exact (forall_ext1_eq_zero_fullSubcategory_iff_subsingleton_ext1 hP Z X).trans
+    (Ext1.subsingleton_abelian_iff Z.obj X.obj)
 
 /-- Projectivity for the induced exact structure is detected by ambient extensions
 with kernel in the subcategory. -/
 theorem isProjective_fullSubcategory_iff (X : P.FullSubcategory) :
     ((ExactStructure.abelian C).fullSubcategory P hP).isProjective X ↔
       ∀ Y : P.FullSubcategory, Subsingleton (Ext.{w} X.obj Y.obj 1) := by
-  rw [isProjective_iff_forall_ext1_eq_zero]
-  exact forall_congr' fun Y ↦ forall_ext1_eq_zero_fullSubcategory_iff hP X Y
+  rw [isProjective_fullSubcategory_iff_subsingleton_ext1]
+  exact forall_congr' fun Y ↦ Ext1.subsingleton_abelian_iff X.obj Y.obj
 
 /-- Injectivity for the induced exact structure is detected by ambient extensions
 with cokernel in the subcategory. -/
 theorem isInjective_fullSubcategory_iff (X : P.FullSubcategory) :
     ((ExactStructure.abelian C).fullSubcategory P hP).isInjective X ↔
       ∀ Y : P.FullSubcategory, Subsingleton (Ext.{w} Y.obj X.obj 1) := by
-  rw [isInjective_iff_forall_ext1_eq_zero]
-  exact forall_congr' fun Y ↦ forall_ext1_eq_zero_fullSubcategory_iff hP Y X
+  rw [isInjective_fullSubcategory_iff_subsingleton_ext1]
+  exact forall_congr' fun Y ↦ Ext1.subsingleton_abelian_iff Y.obj X.obj
 
 end TauCeti.ExactStructure
