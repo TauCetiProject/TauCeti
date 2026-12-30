@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Singular.Acyclic.FundamentalGroup
 import TauCeti.AlgebraicTopology.PathComponent
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
-import TauCeti.AlgebraicTopology.GraphOfSpaces.Segment.OpenCover
 import TauCeti.AlgebraicTopology.Singular.Acyclic.HomotopyPushout
 
 /-!

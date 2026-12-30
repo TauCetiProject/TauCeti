@@ -287,15 +287,10 @@ noncomputable def segmentInlHomotopy :
 theorem segmentInlHomotopy_apply (x : I × C) : segmentInlHomotopy f g x =
     (segment f g).cylinder false (x.2, Icc.convexComb 0 half x.1) := (rfl)
 
-/-- The homotopy from the first vertex space moves linearly from height `0` to height `1/2`. -/
-theorem segmentHeight_segmentInlHomotopy (x : I × C) :
-    segmentHeight f g (segmentInlHomotopy f g x) = Icc.convexComb 0 half x.1 := by
-  simp
-
 /-- The homotopy from the first vertex space stays in the lower part of the cover. -/
 theorem segmentInlHomotopy_mem_lowerHeights (x : I × C) :
     segmentInlHomotopy f g x ∈ segmentHeight f g ⁻¹' lowerHeights := by
-  rw [mem_preimage, segmentHeight_segmentInlHomotopy]
+  rw [mem_preimage, segmentInlHomotopy_apply, segmentHeight_cylinder_false]
   exact ordConnected_lowerHeights.convexComb_mem zero_mem_lowerHeights
     half_mem_lowerHeights_inter_upperHeights.1 x.1
 
@@ -314,15 +309,10 @@ noncomputable def segmentInrHomotopy :
 theorem segmentInrHomotopy_apply (x : I × C) : segmentInrHomotopy f g x =
     (segment f g).cylinder false (x.2, Icc.convexComb 1 half x.1) := (rfl)
 
-/-- The homotopy from the second vertex space moves linearly from height `1` to height `1/2`. -/
-theorem segmentHeight_segmentInrHomotopy (x : I × C) :
-    segmentHeight f g (segmentInrHomotopy f g x) = Icc.convexComb 1 half x.1 := by
-  simp
-
 /-- The homotopy from the second vertex space stays in the upper part of the cover. -/
 theorem segmentInrHomotopy_mem_upperHeights (x : I × C) :
     segmentInrHomotopy f g x ∈ segmentHeight f g ⁻¹' upperHeights := by
-  rw [mem_preimage, segmentHeight_segmentInrHomotopy]
+  rw [mem_preimage, segmentInrHomotopy_apply, segmentHeight_cylinder_false]
   exact ordConnected_upperHeights.convexComb_mem one_mem_upperHeights
     half_mem_lowerHeights_inter_upperHeights.2 x.1
 

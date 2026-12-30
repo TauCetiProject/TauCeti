@@ -10,7 +10,6 @@ public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
 import TauCeti.AlgebraicTopology.GraphOfSpaces.Segment.OpenCover
 import TauCeti.Topology.Homotopy.HomotopyPullback.OpenCover
 import TauCeti.Topology.Homotopy.HomotopyPullback.Pasting
-import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # The cube theorem for double mapping cylinders
