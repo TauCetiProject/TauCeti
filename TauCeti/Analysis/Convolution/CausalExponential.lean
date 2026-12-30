@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Convolution.AtInfinity
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Normed.Group.Bounded
 
 /-!
 # Causal exponential integrals
@@ -27,9 +30,31 @@ set, inherits the `Lᵖ` bound of the input on the set.
 public section
 
 open MeasureTheory Set Filter ContinuousLinearMap
-open scoped ENNReal Interval Convolution
+open scoped ENNReal Interval Convolution Topology
 
 namespace TauCeti
+
+open Complex in
+/-- **An Abelian average.** If `g` is continuous on `[0, ∞)` and tends to `c` at infinity, then
+`∫₀^T e^{-s(T - u)} g(u) du` tends to `c / s` for `Re s > 0`. -/
+theorem tendsto_intervalIntegral_cexp_neg_mul_sub_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {s : ℂ} {g : ℝ → E} {c : E}
+    (hg : ContinuousOn g (Ici 0)) (hc : Tendsto g atTop (𝓝 c)) (hs : 0 < s.re) :
+    Tendsto (fun T : ℝ ↦ ∫ u in (0 : ℝ)..T, cexp (-s * (T - u)) • g u) atTop (𝓝 (s⁻¹ • c)) := by
+  obtain ⟨C, hC⟩ := hg.exists_forall_ge_norm_le_of_tendsto hc
+  have hneg : (-s).re < 0 := by simpa using hs
+  have hlim := tendsto_posConvolution_lsmul_atTop (M := C)
+    (integrableOn_exp_mul_complex_Ioi hneg 0)
+    ((hg.mono Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi)
+    ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ hC t (le_of_lt ht)) hc
+  rw [integral_exp_mul_complex_Ioi hneg] at hlim
+  simp only [ofReal_zero, mul_zero, Complex.exp_zero, neg_div_neg_eq, one_div] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with T hT
+  rw [posConvolution, indicator_of_mem hT]
+  simpa using intervalIntegral.integral_comp_sub_left (a := 0) (b := T)
+    (fun u : ℝ ↦ cexp (-s * (T - u)) • g u) T
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
