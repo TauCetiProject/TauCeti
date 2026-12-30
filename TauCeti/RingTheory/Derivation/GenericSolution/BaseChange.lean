@@ -7,9 +7,8 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.Derivation.GenericSolution.Bounded
-import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.RingTheory.PowerSeries.GaussNorm.BaseChange
 import TauCeti.RingTheory.PowerSeries.Independence
 
@@ -17,8 +16,9 @@ import TauCeti.RingTheory.PowerSeries.Independence
 # Base change of generic solutions
 
 Let `F` be a commutative differential ℚ-algebra and `L` a commutative differential
-`F`-algebra. For a finite free differential module over `F`, scalar extension of
-its formal solutions is given on initial values by Mathlib's `IsBaseChange.toDualBaseChange`.
+`F`-algebra. For any differential module over `F`, scalar extension of formal solutions
+acts on initial values by `TauCeti.Module.Dual.baseChangeEvaluation`. For finite projective
+modules this map on duals is an equivalence.
 On vectors `1 ⊗ v` it simply extends coefficients.
 On `a ⊗ v` there is an additional factor, the generic Taylor expansion of `a`.
 
@@ -57,7 +57,7 @@ section Algebraic
 variable {F : Type*} [CommRing F] [Algebra ℚ F] [Differential F]
   {L : Type v} [CommRing L] [Algebra ℚ L] [Differential L] [Algebra F L]
   [DifferentialAlgebra F L]
-  {V : Type*} [AddCommGroup V] [Module F V] [Module.Free F V] [Module.Finite F V]
+  {V : Type*} [AddCommGroup V] [Module F V]
   {D : V →+ V} (hD : IsDifferentialModuleMap F D)
   {S : Submodule F F⟦X⟧} {T : Submodule L L⟦X⟧}
 
@@ -69,7 +69,7 @@ def genericSolutionsBaseChange :
       ((L ⊗[F] V) →ₛₗ[genericTaylor L] L⟦X⟧) :=
   (genericSolutions ⊤ (hD.baseChangeMap L)).subtype ∘ₗ
     (hD.baseChange L).formalSolutionsEquivDual.symm.toLinearMap ∘ₗ
-    (TensorProduct.isBaseChange F V L).toDualBaseChange.toLinearMap ∘ₗ
+    Module.Dual.baseChangeEvaluation ∘ₗ
     (initialValue.domRestrict (genericSolutions S D)).baseChange L
 
 /-- Extending a tensor of generic solutions gives a horizontal map. -/
@@ -89,7 +89,8 @@ private theorem genericSolutionsBaseChange_tmul_one_tmul
     LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul, coe_formalSolutionsEquivDual_symm_apply,
     coeff_formalSolution, coeff_smul, coeff_map]
   rw [← TensorProduct.mk_apply (1 : L) v, ← hiter.iterate_right n v,
-    IsBaseChange.toDualBaseChange_tmul, coeff_apply_of_mem_genericSolutions f.property]
+    TensorProduct.mk_apply, Module.Dual.baseChangeEvaluation_tmul, mul_one,
+    coeff_apply_of_mem_genericSolutions f.property]
   simp only [LinearMap.domRestrict_apply, initialValue_apply, map_rat_smul, smul_eq_mul,
     mul_smul_comm]
 
@@ -101,10 +102,13 @@ theorem genericSolutionsBaseChange_tmul_tmul (c : L) (f : genericSolutions S D) 
   rw [← genericSolutionsBaseChange_tmul_one_tmul, ← smul_eq_mul, ← LinearMap.map_smulₛₗ,
     smul_tmul', smul_eq_mul, mul_one]
 
+variable [Module.Finite F V] [Module.Projective F V]
+
 /-- Flat scalar extension of solutions is injective even with a restriction on their values. -/
 theorem genericSolutionsBaseChange_injective [Module.Flat F L] :
     Function.Injective (hD.genericSolutionsBaseChange L S) := by
-  simp only [genericSolutionsBaseChange, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  simp only [genericSolutionsBaseChange, ← Module.Dual.baseChangeEvaluationEquiv_toLinearMap,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   refine Subtype.val_injective.comp (LinearEquiv.injective _ |>.comp
     (LinearEquiv.injective _ |>.comp ?_))
   rw [LinearMap.baseChange_eq_lTensor]
@@ -118,7 +122,8 @@ theorem range_genericSolutionsBaseChange_top :
   have hinit : initialValue.domRestrict (genericSolutions (⊤ : Submodule F F⟦X⟧) D) =
       hD.formalSolutionsEquivDual.toLinearMap :=
     LinearMap.ext fun f ↦ (hD.formalSolutionsEquivDual_apply f).symm
-  simp only [genericSolutionsBaseChange, hinit, LinearMap.range_comp, LinearMap.range_baseChange,
+  simp only [genericSolutionsBaseChange, hinit, ← Module.Dual.baseChangeEvaluationEquiv_toLinearMap,
+    LinearMap.range_comp, LinearMap.range_baseChange,
     Submodule.baseChange_top, Submodule.map_top, LinearEquiv.range, Submodule.range_subtype]
 
 /-- A criterion for scalar extension to identify two spaces of generic solutions when
