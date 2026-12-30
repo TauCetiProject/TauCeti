@@ -15,6 +15,9 @@ import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 For a group with a topology, assume the coset actions of open subgroups are smooth.
 The functor `Action.SmoothSet.openCosets` indexes these actions by inclusion.
 The point `Action.SmoothSet.openCosetsPoint` belongs to the jointly surjective site.
+The base elements are compatible with projections (`Action.SmoothSet.map_openCosetsPointBase`).
+Their images give all elements of the fibre (`Action.SmoothSet.exists_map_openCosetsPointBase`),
+with equality detected by restriction (`Action.SmoothSet.map_openCosetsPointBase_eq_iff`).
 For presheaves with values in a category admitting small colimits in the group universe,
 `Action.SmoothSet.pointedGermCocone` presents the presheaf fibre as a colimit
 (`Action.SmoothSet.isColimitPointedGermCocone`). Its legs are the maps
@@ -91,6 +94,46 @@ theorem openCosetsPoint_fiber :
 noncomputable def openCosetsPointBase (H : OpenSubgroup G) :
     (openCosetsPoint h).fiber.obj ((openCosets h).obj H) :=
   ofIsCofiltered.fiberMk.{u} (p := openCosets h) (U := H) (𝟙 _)
+
+/-- The image of the base element is represented by the given morphism. -/
+private theorem map_openCosetsPointBase_eq_fiberMk {H : OpenSubgroup G} {X : SmoothSet G}
+    (f : (openCosets h).obj H ⟶ X) :
+    (openCosetsPoint h).fiber.map f (openCosetsPointBase h H) =
+      ofIsCofiltered.fiberMk.{u} (p := openCosets h) (U := H) f := by
+  have e := ofIsCofiltered.fiber_map_fiberMk.{u} (p := openCosets h) (U := H)
+    (𝟙 ((openCosets h).obj H)) f
+  rw [Category.id_comp] at e
+  exact e
+
+/-- A coset projection sends the base element to the base element. -/
+@[simp↓]
+theorem map_openCosetsPointBase {H K : OpenSubgroup G} (f : H ⟶ K) :
+    (openCosetsPoint h).fiber.map ((openCosets h).map f) (openCosetsPointBase h H) =
+      openCosetsPointBase h K :=
+  (map_openCosetsPointBase_eq_fiberMk h ((openCosets h).map f)).trans
+    (ofIsCofiltered.fiberMk_map.{u} (openCosets h) f)
+
+/-- Every element of the fibre is the image of a base element. -/
+theorem exists_map_openCosetsPointBase {X : SmoothSet G} (x : (openCosetsPoint h).fiber.obj X) :
+    ∃ (H : OpenSubgroup G) (f : (openCosets h).obj H ⟶ X),
+      (openCosetsPoint h).fiber.map f (openCosetsPointBase h H) = x := by
+  obtain ⟨H, f, hf⟩ := ofIsCofiltered.fiberMk_jointly_surjective.{u}
+    (p := openCosets h) (X := X) x
+  exact ⟨H, f, (map_openCosetsPointBase_eq_fiberMk h f).trans hf⟩
+
+/-- Two maps agree on the base element precisely when they agree after restriction
+to a smaller open subgroup. -/
+theorem map_openCosetsPointBase_eq_iff {H : OpenSubgroup G} {X : SmoothSet G}
+    (f g : (openCosets h).obj H ⟶ X) :
+    (openCosetsPoint h).fiber.map f (openCosetsPointBase h H) =
+      (openCosetsPoint h).fiber.map g (openCosetsPointBase h H) ↔
+    ∃ (V : OpenSubgroup G) (q : V ⟶ H), (openCosets h).map q ≫ f = (openCosets h).map q ≫ g := by
+  rw [map_openCosetsPointBase_eq_fiberMk, map_openCosetsPointBase_eq_fiberMk]
+  refine ⟨fun e => ofIsCofiltered.exists_of_fiberMk_eq_fiberMk.{u} e, ?_⟩
+  rintro ⟨V, q, e⟩
+  rw [← ofIsCofiltered.fiberMk_map_comp.{u} (openCosets h) q f, e,
+    ofIsCofiltered.fiberMk_map_comp.{u}]
+
 
 variable {A : Type*} [Category* A] [HasColimitsOfSize.{u, u} A]
 
