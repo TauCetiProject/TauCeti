@@ -14,7 +14,7 @@ import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 
 The finite tests for the bound `TauCeti.RBounded.familyBound ν p q S` of an operator family need
 only be carried out for input vectors in a dense set (`Dense.familyBound_le_of_forall`). Here the
-coefficient law `ν` is any probability law and the moments `p` and `q` are arbitrary. If the scalar
+coefficient law `ν` is any finite measure and the moments `p` and `q` are arbitrary. If the scalar
 moment of order `q` is finite, then the random norm of order `q` is continuous in the input vectors.
 If it is infinite, then `familyBound ν p q S` vanishes.
 
@@ -41,11 +41,11 @@ namespace TauCeti.RBounded
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
   {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {ν : Measure 𝕜} [IsFiniteMeasure ν]
   {p q : ℝ≥0∞}
 
 /-- A constant that passes every finite test with input vectors in a dense set bounds
-`familyBound`, for every probability law and all moments. No scalar moment is assumed to be
+`familyBound`, for every finite measure `ν` and all moments. No scalar moment is assumed to be
 finite. -/
 theorem _root_.Dense.familyBound_le_of_forall {D : Set X} (hD : Dense D) {S : Set (X →L[𝕜] Y)}
     {C : ℝ≥0∞}
@@ -72,7 +72,7 @@ theorem _root_.Dense.familyBound_le_of_forall {D : Set X} (hD : Dense D) {S : Se
 /-- Let `S` and `T` be families of operators from `X` to `Lˢ(μ; Y)`, `1 ≤ s ≤ ∞`, and let `D` be
 dense in `X`. If for every `G ∈ T` and every `x ∈ D` there are operators `F n ∈ S`, which may depend
 on `x`, with `F n x → G x` almost everywhere, then the bound of `T` is at most that of `S`, for
-every probability law and all moments `p` and `q`. No scalar moment is assumed to be finite. -/
+every finite measure `ν` and all moments `p` and `q`. No scalar moment is assumed to be finite. -/
 theorem _root_.Dense.familyBound_Lp_le_of_ae_tendsto {D : Set X} (hD : Dense D) {Ω : Type*}
     [MeasurableSpace Ω] {μ : Measure Ω} {s : ℝ≥0∞} [Fact (1 ≤ s)] {S T : Set (X →L[𝕜] Lp Y s μ)}
     (h : ∀ G ∈ T, ∀ x ∈ D, ∃ F : ℕ → X →L[𝕜] Lp Y s μ, (∀ n, F n ∈ S) ∧

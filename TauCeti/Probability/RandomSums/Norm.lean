@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.MeasureTheory.Integral.Pi
 
@@ -18,12 +19,13 @@ import TauCeti.MeasureTheory.Integral.Pi
 
 `MeasureTheory.Measure.lawNorm ν s x` is the extended Lˢ norm of a finite linear combination with
 independent coefficients of law `ν`. The product model makes sense for arbitrary laws, including
-laws without finite moments. It provides the random norm used in type and cotype tests. A finite
-scalar moment makes every finite-vector test finite (`MeasureTheory.MemLp.lawNorm_ne_top`), while
-for a probability law with infinite scalar moment the random norm of every nonzero tuple is infinite
-(`MeasureTheory.Measure.lawNorm_eq_top`). A tuple supported at one coordinate has the scalar moment
-times the norm of its vector (`MeasureTheory.AEStronglyMeasurable.lawNorm_single`), and a tuple of
-multiples of one vector has the random norm of its scalar coefficients times the norm of that vector
+laws without finite moments. It provides the random norm used in type and cotype tests. If `ν` is a
+finite measure, then a finite scalar moment makes the random norm of every finite tuple finite
+(`MeasureTheory.MemLp.lawNorm_ne_top`), while an infinite scalar moment makes the random norm of
+every nonzero tuple infinite (`MeasureTheory.Measure.lawNorm_eq_top`). For an a.e. strongly
+measurable probability law, a tuple supported at one coordinate has the scalar moment times the norm
+of its vector (`MeasureTheory.AEStronglyMeasurable.lawNorm_single`). A tuple of multiples of one
+vector has the random norm of its scalar coefficients times the norm of that vector
 (`MeasureTheory.Measure.lawNorm_smul_const`). Keeping the entries of one fiber of a map and
 replacing the others by zero leaves the random sum over that fiber
 (`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). If the scalar moment of some nonzero
@@ -151,8 +153,8 @@ private theorem lawNorm_eq_of_measurePreserving_eval (hν : AEStronglyMeasurable
         congr 1
         exact eLpNorm_comp_measurePreserving hν hi
 
-/-- For an a.e. strongly measurable scalar law, a tuple supported at one coordinate has random
-norm equal to the scalar moment times the norm of its vector. -/
+/-- For an a.e. strongly measurable probability law on the scalars, a tuple supported at one
+coordinate has random norm equal to the scalar moment times the norm of its vector. -/
 theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_single [DecidableEq ι]
     [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) (i : ι) (x : E) :
     lawNorm ν s (Pi.single i x) = eLpNorm id s ν * ‖x‖ₑ := by
@@ -196,29 +198,31 @@ theorem lawNorm_mono_exponent [IsProbabilityMeasure ν] (hst : s ≤ t) (x : ι 
     lawNorm ν s x ≤ lawNorm ν t x :=
   eLpNorm_le_eLpNorm_of_exponent_le hst
 
-/-- A finite scalar moment makes every finite synthesis map belong to Lˢ. -/
-theorem _root_.MeasureTheory.MemLp.sum_smul_pi [IsProbabilityMeasure ν]
+/-- For a finite measure `ν`, a finite scalar moment makes every finite synthesis map belong
+to Lˢ. -/
+theorem _root_.MeasureTheory.MemLp.sum_smul_pi [IsFiniteMeasure ν]
     (hν : MemLp id s ν) (x : ι → E) :
     MemLp (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s (Measure.pi fun _ : ι ↦ ν) := by
   refine memLp_finsetSum Finset.univ (f := fun i (z : ι → 𝕜) ↦ z i • x i) ?_
   intro i _
   have hi : MemLp (fun z : ι → 𝕜 ↦ z i) s (Measure.pi fun _ : ι ↦ ν) :=
-    hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)
+    TauCeti.memLp_comp_eval (fun _ : ι ↦ ν) (fun _ _ ↦ inferInstance) hν
   exact hi.smul (memLp_top_const (x i))
 
-/-- A finite scalar moment `MemLp id s ν` makes the random norm of every finite tuple finite,
-including at `s = ∞` for bounded laws. -/
-theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsProbabilityMeasure ν]
+/-- For a finite measure `ν`, a finite scalar moment `MemLp id s ν` makes the random norm of every
+finite tuple finite, including at `s = ∞` for bounded laws. -/
+theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsFiniteMeasure ν]
     (hν : MemLp id s ν) (x : ι → E) :
     lawNorm ν s x ≠ ∞ :=
   (hν.sum_smul_pi x).eLpNorm_ne_top
 
-/-- For a probability law with infinite scalar moment of order `s`, the random norm of order `s` of
-every nonzero tuple is infinite. The law is otherwise arbitrary: it need not be symmetric, and `id`
-need not be a.e. strongly measurable. -/
-theorem lawNorm_eq_top [IsProbabilityMeasure ν] (hν : eLpNorm id s ν = ∞) {x : ι → E}
+/-- For a finite measure `ν` with infinite scalar moment of order `s`, the random norm of order `s`
+of every nonzero tuple is infinite. The measure is otherwise arbitrary: it need not be symmetric,
+and `id` need not be a.e. strongly measurable. -/
+theorem lawNorm_eq_top [IsFiniteMeasure ν] (hν : eLpNorm id s ν = ∞) {x : ι → E}
     (hx : x ≠ 0) : lawNorm ν s x = ∞ := by
   classical
+  have : NeZero ν := ⟨fun h ↦ by simp [h] at hν⟩
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
   by_contra hfin
   have hsum : MemLp (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s (Measure.pi fun _ : ι ↦ ν) :=

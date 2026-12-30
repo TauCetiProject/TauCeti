@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.DominatedConvergence
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
@@ -19,7 +21,7 @@ semicontinuous in `x` for every coefficient law and every exponent, including la
 finite moments and `s = ∞`: this is Fatou's lemma for the pointwise convergent random sums
 (`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`). No measurability of the random sums is
 assumed. In particular, the random norms of the values of strongly measurable functions depend
-measurably on the point (`MeasureTheory.Measure.measurable_lawNorm_apply`). For a probability law
+measurably on the point (`MeasureTheory.Measure.measurable_lawNorm_apply`). For a finite measure
 with a finite scalar moment of order `s` the random norm of order `s` is continuous, at every
 exponent `0 ≤ s ≤ ∞` (`MeasureTheory.MemLp.continuous_lawNorm`).
 
@@ -69,11 +71,10 @@ theorem lowerSemicontinuous_lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) :
   have hlim : ∀ z : ι → 𝕜,
       Tendsto (fun n ↦ ∑ i, z i • x n i) atTop (𝓝 (∑ i, z i • y i)) := fun z ↦
     tendsto_finsetSum _ fun i _ ↦ ((continuous_apply i).tendsto y |>.comp hxy).const_smul (z i)
-  calc ν.lawNorm s y ≤ atTop.liminf fun n ↦ ν.lawNorm s (x n) := by
-        simp only [lawNorm_def]
-        exact Lp.eLpNorm_lim_le_liminf_eLpNorm hm _
-          (aestronglyMeasurable_of_tendsto_ae atTop hm (.of_forall hlim)) (.of_forall hlim)
-    _ ≤ b := liminf_le_of_frequently_le' (.of_forall hx)
+  rw [mem_preimage, mem_Iic, lawNorm_def]
+  exact Lp.eLpNorm_le_of_ae_tendsto (u := atTop)
+    (.of_forall fun n ↦ (lawNorm_def ν s (x n)).symm.trans_le (hx n)) hm
+    (aestronglyMeasurable_of_tendsto_ae atTop hm (.of_forall hlim)) (.of_forall hlim)
 
 /-- The random norms of the values of finitely many strongly measurable functions depend
 measurably on the point, for every coefficient law and every exponent. -/
@@ -84,13 +85,25 @@ theorem measurable_lawNorm_apply {T : Type*} [MeasurableSpace T] {ν : Measure �
   exact (lowerSemicontinuous_lawNorm ν s).measurable.comp
     (StronglyMeasurable.of_eval hf).measurable
 
-/-- For a probability law with a finite scalar moment of order `s`, the random norm of order `s` of
+/-- For a finite measure with a finite scalar moment of order `s`, the random norm of order `s` of
 a finite sum is continuous in its vector coefficients. The exponent is arbitrary, including `s < 1`
 and `s = ∞`. -/
-theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {ν : Measure 𝕜} [IsFiniteMeasure ν]
     {s : ℝ≥0∞} (hν : MemLp id s ν) : Continuous (fun x : ι → E ↦ ν.lawNorm s x) := by
+  have hm (y : ι → E) := hν.aestronglyMeasurable.sum_smul_pi y
   rcases eq_or_ne s ∞ with rfl | hs
-  · -- At `s = ∞` the random norm is Lipschitz, by the triangle inequality.
+  · -- At `s = ∞` the scalar essential bound holds in every coordinate, so the random norm is
+    -- Lipschitz by the triangle inequality.
+    have hb : ∀ᵐ z ∂Measure.pi (fun _ : ι ↦ ν), ∀ i, ‖z i‖ₑ ≤ eLpNorm id ∞ ν :=
+      ae_pi_of_ae (p := fun _ a ↦ ‖a‖ₑ ≤ eLpNorm id ∞ ν) fun _ ↦ by
+        rw [eLpNorm_exponent_top hν.aestronglyMeasurable]
+        exact ae_le_eLpNormEssSup
+    have hle (y : ι → E) : ν.lawNorm ∞ y ≤ eLpNorm id ∞ ν * ∑ i, ‖y i‖ₑ := by
+      rw [lawNorm_def, eLpNorm_exponent_top (hm y), Finset.mul_sum]
+      refine eLpNormEssSup_le_of_ae_eNorm_bound (hb.mono fun z hz ↦ ?_)
+      refine (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+      rw [eNorm_smul]
+      exact mul_le_mul_left (hz i) _
     refine continuous_of_le_add_edist (eLpNorm id ∞ ν * Fintype.card ι)
       (ENNReal.mul_ne_top hν.eLpNorm_ne_top (ENNReal.natCast_ne_top _)) fun x y ↦ ?_
     have hsum : ∑ i, ‖(x - y) i‖ₑ ≤ Fintype.card ι * edist x y := by
@@ -101,15 +114,14 @@ theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {ν : Measure 𝕜} [IsPro
       _ ≤ ν.lawNorm ∞ y + ν.lawNorm ∞ (x - y) := lawNorm_add_le le_top _ _
       _ ≤ ν.lawNorm ∞ y + eLpNorm id ∞ ν * (Fintype.card ι * edist x y) := by
         gcongr
-        exact (hν.aestronglyMeasurable.lawNorm_le_eLpNorm_mul_sum_eNorm le_top _).trans (by gcongr)
+        exact (hle _).trans (by gcongr)
       _ = _ := by rw [mul_assoc]
   -- At a finite exponent, use dominated convergence along a convergent, hence bounded, sequence.
   refine continuous_iff_seqContinuous.2 fun u x hu ↦ ?_
   obtain ⟨R, hR⟩ := hu.norm.bddAbove_range
-  have hm (y : ι → E) := hν.aestronglyMeasurable.sum_smul_pi y
   have hG : MemLp (fun z : ι → 𝕜 ↦ ∑ i, ‖z i‖ * R) s (Measure.pi fun _ : ι ↦ ν) :=
     memLp_finsetSum _ fun i _ ↦
-      (hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)).norm.mul_const R
+      (TauCeti.memLp_comp_eval (fun _ : ι ↦ ν) (fun _ _ ↦ inferInstance) hν).norm.mul_const R
   have h := TauCeti.tendsto_eLpNorm_of_ae_tendsto (l := atTop) hs
     (e := fun n (z : ι → 𝕜) ↦ ‖∑ i, z i • u n i‖ₑ) (g := fun z ↦ ‖∑ i, z i • x i‖ₑ)
     (G := fun z ↦ ‖∑ i, ‖z i‖ * R‖ₑ) (fun n ↦ (hm (u n)).eNorm)

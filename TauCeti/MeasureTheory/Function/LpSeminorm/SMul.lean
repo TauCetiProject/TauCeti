@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import Mathlib.Analysis.Normed.Module.Span
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import Mathlib.Topology.MetricSpace.Dilation
 
 /-!
 # Scalar multiplication and `Lᵖ` seminorms
@@ -77,15 +78,10 @@ the `Lᵖ` analogue of `MeasureTheory.integrable_smul_const`. The normed field n
 complete. -/
 theorem memLp_smul_const_iff {f : α → 𝕜} {c : E} (hc : c ≠ 0) :
     MemLp (fun x ↦ f x • c) p μ ↔ MemLp f p μ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hemb : Topology.IsEmbedding fun a : 𝕜 ↦ a • c := Topology.IsEmbedding.subtypeVal.comp
-      (ContinuousLinearEquiv.toSpanNonzeroSingleton 𝕜 c hc).toHomeomorph.isEmbedding
-    have hf := hemb.aestronglyMeasurable_comp_iff.1 h.aestronglyMeasurable
-    have hnorm := h.norm.mul_const ‖c‖⁻¹
-    simp only [norm_smul, mul_assoc, mul_inv_cancel₀ (norm_ne_zero_iff.2 hc), mul_one] at hnorm
-    exact (memLp_norm_iff hf).1 hnorm
-  · refine h.of_le_mul (c := ‖c‖) (h.aestronglyMeasurable.smul_const c) (.of_forall fun x ↦ ?_)
-    rw [norm_smul, mul_comm]
+  let g : 𝕜 →ᵈ E := Dilation.mkOfDistEq (fun a ↦ a • c) ⟨‖c‖₊, nnNorm_ne_zero_iff.2 hc, fun a b ↦ by
+    rw [dist_eq_norm_sub, ← sub_smul, norm_smul, mul_comm, coe_nnNorm, dist_eq_norm_sub]⟩
+  exact (Dilation.lipschitzWith g).memLp_comp_iff_of_antilipschitz (Dilation.antilipschitzWith g)
+    (zero_smul 𝕜 c)
 
 /-- **The `L^∞` class of a scalar path through a vector.** If a scalar function `f` is essentially
 bounded, so is `x ↦ a - f x • b` for all vectors `a` and `b` of a normed space. -/

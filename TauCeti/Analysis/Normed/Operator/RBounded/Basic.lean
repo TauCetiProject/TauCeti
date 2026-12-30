@@ -47,8 +47,7 @@ The main statements are:
   the scalar `q`-moment is finite.
 * `TauCeti.RBounded.familyBound_eq_zero_of_eLpNorm_eq_zero` and
   `TauCeti.RBounded.familyBound_eq_zero_of_eLpNorm_eq_top`: every family has `familyBound` zero if
-  the scalar `p`-moment vanishes, or if the law is a probability law with infinite scalar
-  `q`-moment.
+  the scalar `p`-moment vanishes, or if `ν` is a finite measure with infinite scalar `q`-moment.
 * `TauCeti.RBounded.familyBound_le_of_forall_injective`: for a field-symmetric law `g` (such as
   a standard Gaussian law) and an almost surely unimodular law `u` (such as signs or phases), a
   constant passing the equal-moment `u`-tests with pairwise distinct operators bounds the
@@ -244,9 +243,9 @@ theorem familyBound_eq_zero_of_eLpNorm_eq_zero (h : eLpNorm id p ν = 0) :
     rw [lawNorm_def, eLpNorm_exponent_zero (hν.sum_smul_pi _)]
   · exact lawNorm_eq_zero_of_eLpNorm_eq_zero hp h _
 
-/-- If the scalar input moment of a probability law is infinite, then every family has `familyBound`
-zero: every nonzero tuple has infinite random norm, so its test ratio is zero. -/
-theorem familyBound_eq_zero_of_eLpNorm_eq_top [IsProbabilityMeasure ν] (h : eLpNorm id q ν = ∞) :
+/-- If the scalar input moment of a finite measure `ν` is infinite, then every family has
+`familyBound` zero: every nonzero tuple has infinite random norm, so its test ratio is zero. -/
+theorem familyBound_eq_zero_of_eLpNorm_eq_top [IsFiniteMeasure ν] (h : eLpNorm id q ν = ∞) :
     familyBound ν p q S = 0 := by
   refine le_antisymm (familyBound_le_of_forall_of_ne_top fun k T _ x hx ↦ ?_) bot_le
   obtain rfl : x = 0 := by_contra fun hx0 ↦ hx (lawNorm_eq_top h hx0)
