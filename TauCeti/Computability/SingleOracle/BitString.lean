@@ -94,7 +94,7 @@ This file develops the three components of that finite-extension machinery:
 * `TauCeti.Oracle.Single.Code.partrec_findConvergentExt`,
   `TauCeti.Oracle.Single.Code.rePred_hasConvergentExt`,
   `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`,
-  `TauCeti.Oracle.Single.Code.computableIn₂_cond_evaln_bitAnswers_output`: effectivity of
+  `ComputableIn.cond_evaln_bitAnswers_output`: effectivity of
   convergent-extension search, halting against a fixed string, and filtered bounded evaluation of
   one encoded candidate extension.
 * `TauCeti.dom_bitChainOracle_iff`, `TauCeti.dom_bitChainOracle_eq_univ_iff`,
@@ -713,9 +713,9 @@ theorem mem_eval_oracle_of_mem_findConvergentExt {c : Code} {x : ℕ} {β : List
 
 /-- Given an oracle-computable Boolean test `f` on finite binary suffixes, decoding a single
 candidate `(τ, k)` from `m`, testing `f τ`, and running bounded evaluation `evaln` of `c` at `x`
-against `bitAnswers (σ ++ τ)` for `k` steps to return its optional output is binary computable
+against `bitAnswers (σ ++ τ)` with fuel `k` to return its optional output is binary computable
 in the same oracle set `O`. -/
-theorem computableIn₂_cond_evaln_bitAnswers_output {O : Set (ℕ →. ℕ)} {f : List Bool → Bool}
+theorem _root_.ComputableIn.cond_evaln_bitAnswers_output {O : Set (ℕ →. ℕ)} {f : List Bool → Bool}
     (hf : ComputableIn O f) (σ : List Bool) (c : Code) :
     ComputableIn₂ O fun (x m : ℕ) =>
       (decode (α := List Bool × ℕ) m).bind fun p =>

@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Order.Ideal
 public import TauCeti.Computability.SetDegree
-import Mathlib.Order.Filter.AtTopBot.Tendsto
-import TauCeti.Computability.RE
+import Mathlib.Data.List.Enum
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Computability.SingleOracle.BitString
+import TauCeti.Computability.VeryIndependent
 
 /-!
 # Spector's exact pair theorem
@@ -76,57 +76,36 @@ open Code
 every newly fixed coordinate `σ.length + i` whose column index `(σ.length + i).unpair.2` is below
 `n` carries the membership bit of `A`. -/
 private def Compatible (A : ℕ → Set ℕ) (n : ℕ) (σ τ : List Bool) : Prop :=
-  ∀ (i : ℕ) (hi : i < τ.length), (σ.length + i).unpair.2 < n →
-    (τ[i] = true ↔ (σ.length + i).unpair.1 ∈ A (σ.length + i).unpair.2)
+  ∀ p ∈ τ.zipIdx σ.length, p.2.unpair.2 < n → (p.1 = true ↔ p.2.unpair.1 ∈ A p.2.unpair.2)
 
 private theorem compatible_nil (A : ℕ → Set ℕ) (n : ℕ) (σ : List Bool) :
-    Compatible A n σ [] := fun _ hi => (Nat.not_lt_zero _ hi).elim
+    Compatible A n σ [] := by
+  simp [Compatible]
 
 private theorem compatible_append {A : ℕ → Set ℕ} {n : ℕ} {σ τ₁ τ₂ : List Bool}
     (h₁ : Compatible A n σ τ₁) (h₂ : Compatible A n (σ ++ τ₁) τ₂) :
     Compatible A n σ (τ₁ ++ τ₂) := by
-  intro i hi hcol
-  by_cases hlt : i < τ₁.length
-  · rw [List.getElem_append_left hlt]
-    exact h₁ i hlt hcol
-  · have hsub : i - τ₁.length < τ₂.length := by rw [List.length_append] at hi; omega
-    have hidx : (σ ++ τ₁).length + (i - τ₁.length) = σ.length + i := by
-      rw [List.length_append]; omega
-    rw [List.getElem_append_right (Nat.le_of_not_lt hlt)]
-    simpa only [hidx] using h₂ (i - τ₁.length) hsub (by simpa only [hidx] using hcol)
+  rw [Compatible, List.zipIdx_append, List.forall_mem_append, ← List.length_append]
+  exact ⟨h₁, h₂⟩
 
 private theorem compatible_of_extendsBits {A : ℕ → Set ℕ} {B : Set ℕ} {n : ℕ} {σ τ : List Bool}
     (hB : B.ExtendsBits (σ ++ τ))
     (hcol : ∀ z, σ.length ≤ z → z.unpair.2 < n → (z ∈ B ↔ z.unpair.1 ∈ A z.unpair.2)) :
-    Compatible A n σ τ := fun _ hi hlt =>
-  ((Set.extendsBits_append.1 hB).2 (List.getElem?_eq_getElem hi)).symm.trans
-    (hcol _ (Nat.le_add_right _ _) hlt)
+    Compatible A n σ τ :=
+  List.forall_mem_zipIdx.2 fun _ hi hlt =>
+    ((Set.extendsBits_append.1 hB).2 (List.getElem?_eq_getElem hi)).symm.trans
+      (hcol _ (Nat.le_add_right _ _) hlt)
 
 /-- The required bit at coordinate `z` for the first `n` columns of `A` (and `false` elsewhere). -/
 private noncomputable def colBit (A : ℕ → Set ℕ) (n : ℕ) (z : ℕ) : Bool := by
   classical
-  exact decide (z.unpair.2 < n ∧ z.unpair.1 ∈ A z.unpair.2)
+  exact decide (z ∈ joinOn A (Set.Iio n))
 
 private theorem computableIn_colBit {A : ℕ → Set ℕ} {O : ℕ →. ℕ} {n : ℕ}
     (hA : ∀ j < n, (A j).oracle ≤ᵀ O) : ComputableIn {O} (colBit A n) := by
   classical
-  induction n with
-  | zero =>
-    exact (ComputableIn.const false).of_eq fun z => by simp [colBit]
-  | succ n ih =>
-    have hprev := ih fun j hj => hA j (Nat.lt_succ_of_lt hj)
-    have hcur := ((A n).turingReducible_iff_computableIn_decide_mem O).1 (hA n n.lt_succ_self)
-    have hguard : ComputableIn {O} fun z : ℕ => z.unpair.2 == n :=
-      (Primrec.beq.comp (Primrec.snd.comp Primrec.unpair) (Primrec.const n)).computableIn
-    have hval := (Primrec.cond Primrec.fst (Primrec.fst.comp Primrec.snd)
-      (Primrec.snd.comp Primrec.snd)).computableIn.comp <|
-      hguard.pair <| (hcur.comp (Primrec.fst.comp Primrec.unpair).computableIn).pair hprev
-    refine RecursiveIn.of_eq hval fun z => ?_
-    simp only [Part.some_inj, colBit]
-    by_cases h : z.unpair.2 = n
-    · simp [h]
-    · have hiff : z.unpair.2 < n + 1 ↔ z.unpair.2 < n := by omega
-      simp [h, hiff]
+  exact ((joinOn A (Set.Iio n)).turingReducible_iff_computableIn_decide_mem O).1
+    (joinOn_turingReducible_of_finite (Set.finite_Iio n) hA)
 
 /-- Extend `σ` by one bit that is compatible with the first `n` columns of `A`. -/
 private noncomputable def extendOne (A : ℕ → Set ℕ) (n : ℕ) (σ : List Bool) : List Bool :=
@@ -134,11 +113,7 @@ private noncomputable def extendOne (A : ℕ → Set ℕ) (n : ℕ) (σ : List B
 
 private theorem compatible_singleton_colBit (A : ℕ → Set ℕ) (n : ℕ) (σ : List Bool) :
     Compatible A n σ [colBit A n σ.length] := by
-  intro i hi hlt
-  have rfl_i : i = 0 := by simp at hi; omega
-  subst rfl_i
-  have hlt' : (Nat.unpair σ.length).2 < n := by simpa using hlt
-  simp [colBit, hlt']
+  simp +contextual [Compatible, colBit, mem_joinOn]
 
 private theorem compatible_extendOne_append {A : ℕ → Set ℕ} {n : ℕ} {σ τ : List Bool}
     (hτ : Compatible A n σ τ) :
@@ -156,12 +131,12 @@ private noncomputable def checkCompat (A : ℕ → Set ℕ) (n : ℕ) (σ τ : L
 private theorem checkCompat_eq_true_iff {A : ℕ → Set ℕ} {n : ℕ} {σ τ : List Bool} :
     checkCompat A n σ τ = true ↔ Compatible A n σ τ := by
   simp only [checkCompat, List.all_eq_true, id_eq, List.forall_mem_map, List.mem_range,
-    Bool.or_eq_true, decide_eq_true_eq, Compatible]
+    Bool.or_eq_true, decide_eq_true_eq, Compatible, List.forall_mem_zipIdx]
   refine forall₂_congr fun i hi => ?_
   rw [List.getElem?_eq_getElem hi, Option.some.injEq, or_iff_not_imp_left, not_le]
   refine forall_congr' fun hlt => ?_
-  by_cases hmem : (σ.length + i).unpair.1 ∈ A (σ.length + i).unpair.2 <;>
-    cases τ[i] <;> simp [colBit, hlt, hmem]
+  rw [Bool.eq_iff_iff]
+  simp [colBit, mem_joinOn, hlt]
 
 private theorem computableIn_checkCompat {A : ℕ → Set ℕ} {O : ℕ →. ℕ} {n : ℕ} (σ : List Bool)
     (hA : ∀ j < n, (A j).oracle ≤ᵀ O) :
@@ -180,8 +155,7 @@ private theorem computableIn_checkCompat {A : ℕ → Set ℕ} {O : ℕ →. ℕ
     Primrec.option_some.computableIn.comp ((computableIn_colBit hA).comp hidx)
   have hbeq : ComputableIn {O} fun p : List Bool × ℕ =>
       decide (p.1[p.2]? = some (colBit A n (σ.length + p.2))) :=
-    (Primrec.beq (α := Option Bool)).computableIn.comp (hget.pair hcol) |>.of_eq fun p => by
-      simp [beq_eq_decide]
+    Primrec.eq.decide.computableIn.comp (hget.pair hcol)
   have hbit : ComputableIn₂ {O} fun (τ : List Bool) (i : ℕ) =>
       decide (n ≤ (σ.length + i).unpair.2) ||
         decide (τ[i]? = some (colBit A n (σ.length + i))) :=
@@ -277,24 +251,8 @@ private theorem mem_bitLimit_iff_of_column {A : ℕ → Set ℕ} {σ : ℕ → L
       (List.getElem?_eq_getElem hi)
     rwa [show (σ m).length + (z - (σ m).length) = z from hidx] at h
   exact hbit.trans <| by
-    simpa only [hidx] using hcompat (z - (σ m).length) hi (by rw [hidx]; exact hcol.trans_le hnm)
-
-/-- Changing finitely many membership bits preserves Turing reducibility: if `S` and `T` agree
-from some cutoff `N` onward and `S.oracle ≤ᵀ O`, then `T.oracle ≤ᵀ O`. -/
-private theorem oracle_turingReducible_of_eventually_iff {S T : Set ℕ} {O : ℕ →. ℕ} {N : ℕ}
-    (hagree : ∀ x, N ≤ x → (x ∈ S ↔ x ∈ T)) (hS : S.oracle ≤ᵀ O) : T.oracle ≤ᵀ O := by
-  have hD₁ : (S \ T).Finite :=
-    (Set.finite_Iio N).subset fun x hx =>
-      lt_of_not_ge fun hge => hx.2 ((hagree x hge).1 hx.1)
-  have hD₂ : (T \ S).Finite :=
-    (Set.finite_Iio N).subset fun x hx =>
-      lt_of_not_ge fun hge => hx.2 ((hagree x hge).2 hx.1)
-  have heq : T = (S ∩ (S \ T)ᶜ) ∪ (T \ S) := by
-    rw [← Set.sdiff_eq, Set.sdiff_sdiff_right_self, Set.inter_comm S, Set.inter_union_sdiff]
-  rw [heq]
-  exact Set.union_turingReducible
-    (hS.inter_oracle (hD₁.computablePred.not.oracle_turingReducible _))
-    (hD₂.computablePred.oracle_turingReducible _)
+    simpa only [hidx] using List.forall_mem_zipIdx.1 hcompat (z - (σ m).length) hi
+      (by rw [hidx]; exact hcol.trans_le hnm)
 
 /-- Every set `A j` is Turing reducible to the limit set of a compatible growing chain, because its
 characteristic function differs from the `j`-th column of the limit set on only finitely many
@@ -303,15 +261,15 @@ private theorem oracle_turingReducible_bitLimit {A : ℕ → Set ℕ} {σ : ℕ 
     (hσ : ∀ n, ∃ τ, σ (n + 1) = σ n ++ τ ∧ Compatible A n (σ n) τ ∧ 0 < τ.length) (j : ℕ) :
     (A j).oracle ≤ᵀ (bitLimit σ).oracle := by
   let S : Set ℕ := (Nat.pair · j) ⁻¹' bitLimit σ
-  have hagree : ∀ x, (σ (j + 1)).length ≤ x → (x ∈ S ↔ x ∈ A j) := by
-    intro x hx
-    have hpair : (σ (j + 1)).length ≤ Nat.pair x j := hx.trans (Nat.left_le_pair x j)
-    have hmem := mem_bitLimit_iff_of_column hσ hpair (by simp : (Nat.pair x j).unpair.2 < j + 1)
-    simpa [S] using hmem
-  have hS : S.oracle ≤ᵀ (bitLimit σ).oracle :=
+  have hfin : (symmDiff S (A j)).Finite :=
+    (Set.finite_Iio (σ (j + 1)).length).subset fun x hx => lt_of_not_ge fun hge => by
+      have hpair : (σ (j + 1)).length ≤ Nat.pair x j := hge.trans (Nat.left_le_pair x j)
+      have hmem := mem_bitLimit_iff_of_column hσ hpair
+        (by simp : (Nat.pair x j).unpair.2 < j + 1)
+      simp [S, Set.mem_symmDiff, hmem] at hx
+  exact (Set.oracle_turingEquivalent_of_finite_symmDiff hfin).2.trans <|
     (bitLimit σ).oracle_preimage_turingReducible
       (Primrec₂.natPair.comp Primrec.id (Primrec.const j)).to_comp
-  exact oracle_turingReducible_of_eventually_iff hagree hS
 
 /-- If `B` extends `σB`, `C` extends `σC`, both `B` and `C` agree with the first `n` columns of
 `A` at and beyond their respective prefixes, and no compatible extensions of `σB` and `σC` make
@@ -333,7 +291,7 @@ private theorem turingReducible_of_not_splits {A : ℕ → Set ℕ} {B C X : Set
         ((evaln (bitAnswers (σB ++ p.1)) p.2 c x).map Halt.output) none
   let search (x : ℕ) : Part ℕ := Nat.rfindOpt (probe x)
   have hprobe_comp : ComputableIn₂ {(A n).oracle} probe :=
-    computableIn₂_cond_evaln_bitAnswers_output (computableIn_checkCompat σB hA) σB c
+    (computableIn_checkCompat σB hA).cond_evaln_bitAnswers_output σB c
   have hsearch_rec : RecursiveIn {(A n).oracle} search := RecursiveIn.rfindOpt hprobe_comp
   refine hsearch_rec.of_eq fun x => ?_
   have hXval : X.indicator 1 x ∈ eval B.oracle c x := by simp [hc]
@@ -370,8 +328,7 @@ sequence. -/
 theorem _root_.Monotone.exists_isExactPair {a : ℕ → SetDegree} (ha : Monotone a) :
     ∃ b c : SetDegree, IsExactPair a b c := by
   classical
-  let A (n : ℕ) : Set ℕ := (of_surjective (a n)).choose
-  have hA_eq (n : ℕ) : of (A n) = a n := (of_surjective (a n)).choose_spec
+  obtain ⟨A, rfl⟩ := of_surjective.comp_left a
   let σB (n : ℕ) : List Bool := (stages A n).1
   let σC (n : ℕ) : List Bool := (stages A n).2
   have hσB : ∀ n, ∃ τ, σB (n + 1) = σB n ++ τ ∧ Compatible A n (σB n) τ ∧ 0 < τ.length :=
@@ -383,7 +340,8 @@ theorem _root_.Monotone.exists_isExactPair {a : ℕ → SetDegree} (ha : Monoton
   have hprefC : ∀ n, σC n <+: σC (n + 1) := fun n =>
     let ⟨_, hτ, _, _⟩ := hσC n; hτ ▸ List.prefix_append _ _
   refine ⟨of (bitLimit σB), of (bitLimit σC), ?_⟩
-  rw [show a = fun n => of (A n) from funext fun n => (hA_eq n).symm, isExactPair_of_iff]
+  dsimp only [Function.comp_def]
+  rw [isExactPair_of_iff]
   intro X
   refine ⟨fun ⟨hXB, hXC⟩ => ?_, fun ⟨n, hn⟩ =>
     ⟨hn.trans (oracle_turingReducible_bitLimit hσB n),
@@ -403,7 +361,7 @@ theorem _root_.Monotone.exists_isExactPair {a : ℕ → SetDegree} (ha : Monoton
       ((extendsBits_bitLimit hprefC (n + 1)).of_prefix hprefC') hr₂
     exact (hne (Part.mem_unique (hc ▸ h₁) (hd ▸ h₂))).elim
   · exact turingReducible_of_not_splits
-      (fun j hj => of_le_of.1 (by rw [hA_eq j, hA_eq n]; exact ha hj.le))
+      (fun j hj => of_le_of.1 (ha hj.le))
       (extendsBits_bitLimit hprefB n) (extendsBits_bitLimit hprefC n)
       (fun _ hz hcol => mem_bitLimit_iff_of_column hσB hz hcol)
       (fun _ hz hcol => mem_bitLimit_iff_of_column hσC hz hcol)
