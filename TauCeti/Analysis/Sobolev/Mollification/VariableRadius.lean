@@ -579,7 +579,8 @@ theorem variableMollification_apply (ζ r : E → ℝ) (u : E → X) (μ : Measu
   rw [variableMollification]
 
 omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- **Where the radius vanishes the function is unchanged**, for a profile of integral one. -/
+/-- **Where the radius vanishes the function is unchanged**, for a profile of integral one and a
+function with values in a Banach space. -/
 theorem variableMollification_eq_self [CompleteSpace X] (hζ : ∫ y, ζ y ∂μ = 1) (hr : r x = 0) :
     variableMollification ζ r u μ x = u x := by
   simp [variableMollification_apply, hr, integral_smul_const, hζ]
@@ -610,7 +611,8 @@ theorem variableMollification_congr (hζs : ∀ y, 1 < ‖y‖ → ζ y = 0)
     simp only [h hmem]
 
 omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- The mollification of a constant function is the constant times the integral of the profile. -/
+/-- The mollification of a constant function with values in a Banach space is the constant times the
+integral of the profile. -/
 theorem variableMollification_const [CompleteSpace X] (ζ r : E → ℝ) (c : X) (μ : Measure E)
     (x : E) : variableMollification ζ r (fun _ => c) μ x = (∫ y, ζ y ∂μ) • c := by
   rw [variableMollification_apply, integral_smul_const]

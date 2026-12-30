@@ -12,11 +12,12 @@ import TauCeti.MeasureTheory.Integral.Prod.LocallyIntegrable
 /-!
 # Weak derivatives of integrals with a parameter
 
-Weak differentiation commutes with integration over a parameter. If almost every slice `f (·, y)`
-has the weak directional derivative `f' (·, y)` on an open set `Ω`, and `f` and `f'` are integrable
-on `K × Y` for every compact `K ⊆ Ω`, then `x ↦ ∫ y, f (x, y)` has the weak derivative
-`x ↦ ∫ y, f' (x, y)` on `Ω`. No regularity in the parameter is needed: testing against a smooth
-compactly supported function and Fubini's theorem reduce the claim to the slices.
+Weak differentiation commutes with integration over a parameter. Let `f` and `f'` take values in a
+Banach space. If almost every slice `f (·, y)` has the weak directional derivative `f' (·, y)` on an
+open set `Ω`, and `f` and `f'` are integrable on `K × Y` for every compact `K ⊆ Ω`, then
+`x ↦ ∫ y, f (x, y)` has the weak derivative `x ↦ ∫ y, f' (x, y)` on `Ω`. No regularity
+in the parameter is needed: testing against a smooth compactly supported function and Fubini's
+theorem reduce the claim to the slices.
 
 ## Main declarations
 
@@ -35,10 +36,10 @@ variable {E F Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [MeasurableSpace Y] {μ : Measure E} [SFinite μ] {ν : Measure Y} [SFinite ν]
   {Ω : Opens E} {f f' : E × Y → F} {v : E}
 
-/-- **Weak differentiation under the integral sign.** If for almost every `y` the slice `f (·, y)`
-has the weak derivative `f' (·, y)` in the direction `v` on `Ω`, and `f` and `f'` are integrable on
-`K × Y` for every compact `K ⊆ Ω`, then `x ↦ ∫ y, f (x, y)` has the weak derivative
-`x ↦ ∫ y, f' (x, y)` in the direction `v` on `Ω`. -/
+/-- **Weak differentiation under the integral sign.** Let `f` and `f'` take values in a Banach
+space. If for almost every `y` the slice `f (·, y)` has the weak derivative `f' (·, y)` in the
+direction `v` on `Ω`, and `f` and `f'` are integrable on `K × Y` for every compact `K ⊆ Ω`, then
+`x ↦ ∫ y, f (x, y)` has the weak derivative `x ↦ ∫ y, f' (x, y)` in the direction `v` on `Ω`. -/
 theorem hasWeakLineDerivOn_integral_prod_left
     (hf : ∀ K ⊆ (Ω : Set E), IsCompact K → Integrable f ((μ.restrict K).prod ν))
     (hf' : ∀ K ⊆ (Ω : Set E), IsCompact K → Integrable f' ((μ.restrict K).prod ν))

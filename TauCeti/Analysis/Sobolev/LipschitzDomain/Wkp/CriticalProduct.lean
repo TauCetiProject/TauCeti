@@ -37,10 +37,10 @@ The proof is an induction on `m` with directional weak derivatives: the Leibniz 
 derivative of the product as a sum of products of the same kind in which `a` or `b` has increased by
 one.
 
-For `a = 0` the bounded elements of `W^{m,d/m}` are also stable under composition with a function
-`g` of class `C^m`, and the composition is continuous for the same notion of convergence. By the
-chain rule `D(g ∘ u) = Dg(u) (Du)`, this follows by induction from the products with `a = 0` and
-`b = 1`.
+For `1 ≤ m < d`, the bounded elements of `W^{m,d/m}` with values in a finite-dimensional space are
+also stable under composition with a function `g` of class `C^m` from that space to a Banach space,
+and the composition is continuous for the same notion of convergence. By the chain rule
+`D(g ∘ u) = Dg(u) (Du)`, this follows by induction from the products with `a = 0` and `b = 1`.
 
 ## Main results
 
@@ -393,8 +393,9 @@ private theorem contDiff_comp_of_critical (hΩ : (Ω : Set E).IsLipschitzDomain 
   exact ⟨by simpa using hmem, by simpa using hlim⟩
 
 /-- **Composition with `C^m` functions is continuous on the critical spaces.** On a bounded
-Lipschitz domain in dimension `d`, let `1 ≤ m < d` and let `g` be `C^m`. If `u i → u₀` in
-`W^{m, d/m}(Ω)` and boundedly in `L^∞(Ω)`, then `g ∘ u i → g ∘ u₀` in `W^{m, d/m}(Ω)`. -/
+Lipschitz domain in dimension `d`, let `1 ≤ m < d` and let `g` be a `C^m` map from a
+finite-dimensional space to a Banach space. If `u i → u₀` in `W^{m, d/m}(Ω)` and boundedly in
+`L^∞(Ω)`, then `g ∘ u i → g ∘ u₀` in `W^{m, d/m}(Ω)`. -/
 theorem TendstoWkp.contDiff_comp_of_critical (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hm : 1 ≤ m) (hmd : m < finrank ℝ E) (hg : ContDiff ℝ m g)
     {u : ι → E → V₁} {u₀ : E → V₁} (hu0 : BoundedTendstoLp ∞ u u₀ l (μ.restrict Ω))
@@ -404,8 +405,8 @@ theorem TendstoWkp.contDiff_comp_of_critical (hΩ : (Ω : Set E).IsLipschitzDoma
   (TauCeti.contDiff_comp_of_critical hΩ hb hm hmd hg hu0 hu hu₀ h).2
 
 /-- **Composition with `C^m` functions preserves the critical spaces.** On a bounded Lipschitz
-domain in dimension `d`, let `1 ≤ m < d` and let `g` be `C^m`. If `u ∈ W^{m, d/m}(Ω)` is bounded,
-then `g ∘ u ∈ W^{m, d/m}(Ω)`. -/
+domain in dimension `d`, let `1 ≤ m < d` and let `g` be a `C^m` map from a finite-dimensional space
+to a Banach space. If `u ∈ W^{m, d/m}(Ω)` is bounded, then `g ∘ u ∈ W^{m, d/m}(Ω)`. -/
 theorem MemWkp.contDiff_comp_of_critical (hΩ : (Ω : Set E).IsLipschitzDomain E')
     (hb : IsBounded (Ω : Set E)) (hm : 1 ≤ m) (hmd : m < finrank ℝ E) (hg : ContDiff ℝ m g)
     {u : E → V₁} (hu0 : MemLp u ∞ (μ.restrict Ω)) (hu : MemWkp m (finrank ℝ E / m) Ω u μ) :
@@ -415,8 +416,9 @@ theorem MemWkp.contDiff_comp_of_critical (hΩ : (Ω : Set E).IsLipschitzDomain E
     (boundedTendstoLp_const hu0) (.of_forall fun _ => hu) hu (tendstoWkp_const u)).1
 
 /-- **Composition with `C^m` functions, locally.** Let `Ω` be an open set in dimension `d`, let
-`1 ≤ m < d` and let `g` be `C^m`. If `u` is bounded and in `W^{m, d/m}` on every open `W` with
-compact closure in `Ω`, then `g ∘ u` lies in `W^{m, d/m}` on every such `W`. -/
+`1 ≤ m < d` and let `g` be a `C^m` map from a finite-dimensional space to a Banach space. If `u` is
+bounded and in `W^{m, d/m}` on every open `W` with compact closure in `Ω`, then `g ∘ u` lies in
+`W^{m, d/m}` on every such `W`. -/
 theorem memWkp_contDiff_comp_of_critical_of_forall (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
     (hg : ContDiff ℝ m g) {u : E → V₁}
     (hu0 : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
@@ -429,9 +431,9 @@ theorem memWkp_contDiff_comp_of_critical_of_forall (hm : 1 ≤ m) (hmd : m < fin
     MemWkp.contDiff_comp_of_critical hVL hVb hm hmd hg (hu0 V hV hVΩ) (hu V hV hVΩ)) hW hWΩ
 
 /-- **Continuity of composition with `C^m` functions, locally.** Let `Ω` be an open set in dimension
-`d`, let `1 ≤ m < d` and let `g` be `C^m`. If `u i → u₀` in `W^{m, d/m}_loc(Ω)`, and boundedly in
-`L^∞` on every open `W` with compact closure in `Ω`, then `g ∘ u i → g ∘ u₀` in
-`W^{m, d/m}_loc(Ω)`. -/
+`d`, let `1 ≤ m < d` and let `g` be a `C^m` map from a finite-dimensional space to a Banach space.
+If `u i → u₀` in `W^{m, d/m}_loc(Ω)`, and boundedly in `L^∞` on every open `W` with compact closure
+in `Ω`, then `g ∘ u i → g ∘ u₀` in `W^{m, d/m}_loc(Ω)`. -/
 theorem TendstoWkpLoc.contDiff_comp_of_critical (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
     (hg : ContDiff ℝ m g) {u : ι → E → V₁} {u₀ : E → V₁}
     (hu0 : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →

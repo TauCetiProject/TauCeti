@@ -39,7 +39,8 @@ arbitrary.
 * `TauCeti.BoundedTendstoLp.add`, `TauCeti.BoundedTendstoLp.neg`, `TauCeti.BoundedTendstoLp.sub`,
   `TauCeti.BoundedTendstoLp.clm_comp`: linear operations.
 * `TauCeti.BoundedTendstoLp.continuous_comp`: composition with a continuous function preserves
-  bounded convergence in `L^∞` on a finite measure space.
+  bounded convergence in `L^∞` on a finite measure space, for functions with values in a proper
+  space.
 * `TauCeti.BoundedTendstoLp.bilin`: Hölder products of boundedly convergent families.
 -/
 

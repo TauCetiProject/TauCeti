@@ -14,7 +14,6 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.CriticalProduct
 import TauCeti.Analysis.Sobolev.Local.MeanOscillation
 import TauCeti.Analysis.Sobolev.Mollification.VariableRadius
 import TauCeti.Data.ENNReal.NatCastDiv
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Sets.Opens
 
 /-!

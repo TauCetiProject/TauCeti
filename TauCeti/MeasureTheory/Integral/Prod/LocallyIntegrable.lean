@@ -13,8 +13,9 @@ public import Mathlib.MeasureTheory.Integral.Prod
 
 Let `f` be a function on `X × Y` that is integrable on `K × Y` for every compact `K ⊆ s`. This holds
 for instance if `f` is integrable on `s × Y`, but `f` need not be integrable near the boundary of
-`s`. Then the parameter integral `x ↦ ∫ y, f (x, y)` is locally integrable on `s`, and Fubini's
-theorem holds against continuous weights with compact support in `s`.
+`s`. If `X` is locally compact and `s` is locally closed, for instance open or closed, then the
+parameter integral `x ↦ ∫ y, f (x, y)` is locally integrable on `s`. Fubini's theorem holds against
+continuous weights with compact support in `s`, and needs neither of these two assumptions.
 
 ## Main results
 
@@ -33,8 +34,9 @@ variable {X Y F : Type*} [TopologicalSpace X] [MeasurableSpace X] [MeasurableSpa
   [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X} {ν : Measure Y} [SFinite ν]
   {s : Set X} {f : X × Y → F}
 
-/-- If `f` is integrable on `K × Y` for every compact `K ⊆ s`, its integral over the second variable
-is locally integrable on `s`. -/
+/-- Let `s` be a locally closed subset, for instance an open or a closed one, of a locally compact
+space. If `f` is integrable on `K × Y` for every compact `K ⊆ s`, its integral over the second
+variable is locally integrable on `s`. -/
 theorem locallyIntegrableOn_integral_prod_left [LocallyCompactSpace X] (hs : IsLocallyClosed s)
     (hf : ∀ K ⊆ s, IsCompact K → Integrable f ((μ.restrict K).prod ν)) :
     LocallyIntegrableOn (fun x => ∫ y, f (x, y) ∂ν) s μ :=
