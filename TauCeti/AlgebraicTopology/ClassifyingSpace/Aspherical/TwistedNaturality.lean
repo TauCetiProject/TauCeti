@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.TwistedGroupHomology
 public import TauCeti.AlgebraicTopology.LocalCoefficient.ChangeOfGroup
-import TauCeti.AlgebraicTopology.ClassifyingSpace.CWComplex
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Uniqueness
 import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Square
 
@@ -44,51 +43,6 @@ universe u
 variable {k : Type u} [CommRing k] {G H : Type u} [Group G] [Group H]
   {A : Rep.{u} k G} {D : Rep.{u} k H}
 
-namespace MonoidHom
-
-private theorem app_eq_fiberIso (D : Rep.{u} k H) {z : classifyingSpace H}
-    (hz : z = classifyingSpaceBasepoint H) :
-    (classifyingSpaceLocalSystemIsoOfRepresentation k D).app (FundamentalGroupoid.mk z) =
-      IsQuotientCoveringMap.associatedLocalSystemFiberIso
-        (E := TopCat.of (universalGSpace H))
-        (p := TopCat.ofHom ⟨classifyingSpaceProj H, continuous_classifyingSpaceProj H⟩)
-        (isQuotientCoveringMap_classifyingSpaceProj H) k D (x := FundamentalGroupoid.mk z)
-        ⟨universalGSpaceBasepoint H,
-          (classifyingSpaceProj_universalGSpaceBasepoint H).trans hz.symm⟩ := by
-  subst z
-  rw [classifyingSpaceLocalSystemIsoOfRepresentation_app_basepoint,
-    classifyingSpaceLocalSystemBasepointIso_def]
-
-/-- In the coordinates of the distinguished sheets the map of Milnor local systems over
-`Bφ` acts on the base fibre by `ξ`. -/
-@[reassoc]
-theorem classifyingSpaceLocalSystemIsoOfRepresentation_inv_app_mapOver
-    (φ : G →* H) (ξ : A ⟶ Rep.res φ D) :
-    (classifyingSpaceLocalSystemIsoOfRepresentation k A).inv.app
-        (FundamentalGroupoid.mk (classifyingSpaceBasepoint G)) ≫
-      (φ.classifyingSpaceLocalSystemMapOver k ξ).app
-        (FundamentalGroupoid.mk (classifyingSpaceBasepoint G)) =
-    ModuleCat.ofHom ξ.hom.toLinearMap ≫ (classifyingSpaceLocalSystemIsoOfRepresentation k D).inv.app
-      (FundamentalGroupoid.mk (φ.classifyingSpaceMap (classifyingSpaceBasepoint G))) := by
-  rw [← Iso.app_inv, ← Iso.app_inv, app_eq_fiberIso A rfl,
-    app_eq_fiberIso D φ.classifyingSpaceMap_basepoint]
-  apply (Iso.inv_comp_eq _).2
-  -- The fibre of the pullback is definitionally the fibre at the image point.
-  erw [← Category.assoc]
-  apply (Iso.eq_comp_inv _).2
-  exact IsQuotientCoveringMap.associatedLocalSystemMapOver_app_comp_fiberIso_hom
-    (E := TopCat.of (universalGSpace G))
-    (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
-    (F := TopCat.of (universalGSpace H))
-    (q := TopCat.ofHom ⟨classifyingSpaceProj H, continuous_classifyingSpaceProj H⟩)
-    (isQuotientCoveringMap_classifyingSpaceProj G) k
-    (isQuotientCoveringMap_classifyingSpaceProj H) (TopCat.ofHom φ.universalGSpaceMap)
-    (fun g x ↦ φ.universalGSpaceMap_smul g x) (TopCat.ofHom φ.classifyingSpaceMap)
-    (ConcreteCategory.hom_ext _ _ fun x ↦ φ.classifyingSpaceMap_proj x) ξ
-    (x := FundamentalGroupoid.mk (classifyingSpaceBasepoint G)) _ _ φ.universalGSpaceMap_basepoint
-
-end MonoidHom
-
 namespace TauCeti
 
 open _root_.FundamentalGroup
@@ -121,7 +75,7 @@ private theorem mapOver_comp_constant_path {z : classifyingSpace G}
 
 /-- Transport along any pointed homotopy between the composites `Bφ ∘ c` and `d ∘ f`
 identifies the two ways to map the local system on `X` into the pullback from `BH`. -/
-theorem ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality_over
+theorem _root_.MulEquiv.ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality_over
     (K : (φ.classifyingSpaceMap.comp c).HomotopyRel (d.comp f) {x}) :
     ((ofRepresentationIsoPullbackClassifyingSpaceLocalSystem Ψ hc hcΨ A).hom ≫
         (pullback (X := TopCat.of X) (Y := TopCat.of (classifyingSpace G)) c).map
@@ -157,7 +111,7 @@ theorem ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality_ov
 variable [T2Space X] [Topology.CWComplex (Set.univ : Set X)]
 
 /-- The two routes from the twisted chains of `X` to those of `BH` are chain homotopic. -/
-theorem nonempty_twistedChainComplexHomotopy_classifyingSpaceMap :
+theorem _root_.MulEquiv.nonempty_twistedChainComplexHomotopy_classifyingSpaceMap :
     Nonempty (Homotopy
       (twistedChainComplexCoefficientMap
           (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem Ψ hc hcΨ A).hom ≫
@@ -183,8 +137,8 @@ theorem nonempty_twistedChainComplexHomotopy_classifyingSpaceMap :
   exact TopCat.Homotopy.nonempty_twistedChainComplexHomotopy_square
     (a := TopCat.ofHom c) (b := TopCat.ofHom φ.classifyingSpaceMap)
     (c := TopCat.ofHom f) (d := TopCat.ofHom d) K.toHomotopy _ _ _ _
-    (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality_over
-      Ψ Ψ' hc hcΨ hd hdΨ hf hφ ξ K)
+    (Ψ.ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality_over
+      Ψ' hc hcΨ hd hdΨ hf hφ ξ K)
 
 namespace IsAspherical
 
@@ -199,8 +153,8 @@ theorem twistedHomologyIsoGroupHomology_hom_naturality_over (n : ℕ) :
         (ofRepresentation (X := TopCat.of Y) y (D.ρ.comp Ψ'.toMonoidHom)) n ≫
       (hY.twistedHomologyIsoGroupHomology Ψ' hd hdΨ D n).hom =
     (hX.twistedHomologyIsoGroupHomology Ψ hc hcΨ A n).hom ≫ groupHomology.map φ ξ n := by
-  obtain ⟨K⟩ := nonempty_twistedChainComplexHomotopy_classifyingSpaceMap
-    Ψ Ψ' hc hcΨ hd hdΨ hf hφ ξ
+  obtain ⟨K⟩ := Ψ.nonempty_twistedChainComplexHomotopy_classifyingSpaceMap
+    Ψ' hc hcΨ hd hdΨ hf hφ ξ
   have h := K.homologyMap_eq n
   simp only [HomologicalComplex.homologyMap_comp] at h
   rw [twistedHomologyIsoGroupHomology_hom, twistedHomologyIsoGroupHomology_hom,
@@ -239,8 +193,8 @@ theorem twistedCohomologyIsoGroupCohomology_inv_naturality_over (n : ℕ) :
         twistedCohomologyCoefficientMap k (ModuleCat.of k N)
           (φ.ofRepresentationMapOver (X := TopCat.of X) (Y := TopCat.of Y)
             Ψ.toMonoidHom Ψ'.toMonoidHom hf hφ ξ) n := by
-  obtain ⟨K⟩ := nonempty_twistedChainComplexHomotopy_classifyingSpaceMap
-    Ψ Ψ' hc hcΨ hd hdΨ hf hφ ξ
+  obtain ⟨K⟩ := Ψ.nonempty_twistedChainComplexHomotopy_classifyingSpaceMap
+    Ψ' hc hcΨ hd hdΨ hf hφ ξ
   have h := (K.linearYonedaFunctorMap k (ModuleCat.of k N)).homologyMap_eq n
   simp only [op_comp, Functor.map_comp, HomologicalComplex.homologyMap_comp, Category.assoc] at h
   rw [twistedCohomologyIsoGroupCohomology_inv, twistedCohomologyIsoGroupCohomology_inv,
@@ -311,22 +265,6 @@ variable (h : IsAspherical (classifyingSpace G) (classifyingSpaceBasepoint G))
   (heΨ : ∀ a, classifyingSpaceFundamentalGroupMulEquiv G (mapOfEq e he a) =
     classifyingSpaceFundamentalGroupMulEquiv G a)
 
-/-- For the identity comparison of Milnor's model the map to the pulled-back system is
-the inverse of the monodromy identification, up to the identity pullback isomorphism. -/
-@[simp, reassoc]
-theorem ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_id_comp :
-    (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem
-        (classifyingSpaceFundamentalGroupMulEquiv G) (c := ContinuousMap.id _)
-        (ContinuousMap.id_apply _) (fun a ↦ by rw [mapOfEq_id]) A).hom ≫
-      (pullbackIdIso (TopCat.of (classifyingSpace G))).hom.app (classifyingSpaceLocalSystem k A) =
-    (classifyingSpaceLocalSystemIsoOfRepresentation k A).inv := by
-  refine Groupoid.natTrans_ext (FundamentalGroupoid.nonempty_hom
-    (X := TopCat.of (classifyingSpace G)) (FundamentalGroupoid.mk (classifyingSpaceBasepoint G))) ?_
-  rw [NatTrans.comp_app, pullbackIdIso_hom_app_app]
-  -- The identity pullback has the same fibre at the base point.
-  erw [Category.comp_id, ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_app_mk]
-  rfl
-
 namespace IsAspherical
 
 /-- On Milnor's model the twisted homology comparison agrees with the comparison from
@@ -343,7 +281,7 @@ theorem twistedHomologyIsoGroupHomology_classifyingSpace (n : ℕ) :
     twistedHomologyCoefficientIso_inv]
   -- The map of the identity has source bundled using TopCat.ofHom.
   erw [twistedHomologyMap_id, ← twistedHomologyCoefficientMap_comp_assoc,
-    ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_id_comp]
+    A.ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_id_comp]
 
 /-- On Milnor's model the twisted cohomology comparison agrees with the comparison from
 the orbit cover after identifying the representation system with the associated system. -/
@@ -359,7 +297,7 @@ theorem twistedCohomologyIsoGroupCohomology_classifyingSpace (n : ℕ) :
   apply Iso.ext_inv
   rw [twistedCohomologyIsoGroupCohomology_inv, Iso.trans_inv,
     twistedCohomologyCoefficientIso_inv]
-  rw [← ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_id_comp A,
+  rw [← A.ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_id_comp,
     twistedCohomologyCoefficientMap_comp]
   -- The map of the identity has source bundled using TopCat.ofHom.
   erw [twistedCohomologyMap_id k (ModuleCat.of k N) (classifyingSpaceLocalSystem k A)]

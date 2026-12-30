@@ -44,12 +44,24 @@ noncomputable def ofRepresentationMapOver :
         exact ξ.hom.isIntertwining' (Ψ g)⟩ ≫
     (ofRepresentationPullbackIso y f hf (D.ρ.comp Ψ')).hom
 
+/-- The morphism over a pointed map factors as the map of representations followed by
+the canonical identification with the pullback. -/
+theorem ofRepresentationMapOver_def :
+    φ.ofRepresentationMapOver Ψ Ψ' hf hφ ξ =
+      ofRepresentationMap x (ρ := A.ρ.comp Ψ)
+          (σ := (D.ρ.comp Ψ').comp (FundamentalGroup.mapOfEq f hf))
+          ⟨ξ.hom.toLinearMap, fun g ↦ by
+            simp only [comp_apply, hφ]
+            exact ξ.hom.isIntertwining' (Ψ g)⟩ ≫
+        (ofRepresentationPullbackIso y f hf (D.ρ.comp Ψ')).hom :=
+  (rfl)
+
 /-- The coefficient map over a pointed map acts by `ξ` on the base fibre. -/
 @[simp]
 theorem ofRepresentationMapOver_app_mk :
     (φ.ofRepresentationMapOver Ψ Ψ' hf hφ ξ).app (FundamentalGroupoid.mk x) =
       ModuleCat.ofHom ξ.hom.toLinearMap := by
-  rw [ofRepresentationMapOver, NatTrans.comp_app]
+  rw [ofRepresentationMapOver_def, NatTrans.comp_app]
   ext a
   -- The fibres on both sides of the pullback identification are the module of D.
   exact (ofRepresentationPullbackIso_hom_app_mk_apply y f hf _ _).trans
