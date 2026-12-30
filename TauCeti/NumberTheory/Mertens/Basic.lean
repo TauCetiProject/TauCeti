@@ -606,10 +606,10 @@ theorem sum_Icc_vonMangoldt_div_mul_log_le_sum_primesLE_neg_log_one_sub_inv (x :
       (mod_cast Nat.one_lt_of_mem_primesLE hp) _)
 
 /-- For every real `x`, the prime-power excess between the logarithmic Euler-product sum and the
-weighted von Mangoldt sum is at most `10 / √x`. -/
+weighted von Mangoldt sum is at most `4 / √x`. -/
 theorem sum_primesLE_neg_log_one_sub_inv_sub_sum_Icc_vonMangoldt_le (x : ℝ) :
     (∑ p ∈ Nat.primesLE ⌊x⌋₊, -Real.log (1 - (p : ℝ)⁻¹)) -
-        (∑ n ∈ Icc 2 ⌊x⌋₊, Λ n / (n * Real.log n)) ≤ 10 / Real.sqrt x := by
+        (∑ n ∈ Icc 2 ⌊x⌋₊, Λ n / (n * Real.log n)) ≤ 4 / Real.sqrt x := by
   rw [sum_Icc_vonMangoldt_div_mul_log_eq, ← sum_sub_distrib]
   calc ∑ p ∈ Nat.primesLE ⌊x⌋₊,
         (-Real.log (1 - (p : ℝ)⁻¹) - ∑ k ∈ Icc 1 (p.log ⌊x⌋₊), 1 / ((k : ℝ) * (p : ℝ) ^ k))
@@ -620,7 +620,6 @@ theorem sum_primesLE_neg_log_one_sub_inv_sub_sum_Icc_vonMangoldt_le (x : ℝ) :
     _ ≤ 2 * (2 / Real.sqrt x) :=
         mul_le_mul_of_nonneg_left (sum_primesLE_inv_pow_log_succ_le x) zero_le_two
     _ = 4 / Real.sqrt x := by ring
-    _ ≤ 10 / Real.sqrt x := by gcongr; norm_num
 
 /-- **Mertens's second theorem in von Mangoldt form, uniform on `[2, ∞)`.** There is an absolute
 constant `C` such that for every real `x ≥ 2`,
@@ -630,7 +629,7 @@ theorem exists_abs_sum_Icc_vonMangoldt_div_mul_log_sub_log_log_sub_le :
       |∑ n ∈ Icc 2 ⌊x⌋₊, Λ n / (n * Real.log n) -
           Real.log (Real.log x) - Real.eulerMascheroniConstant| ≤ C / Real.log x := by
   obtain ⟨C, hC⟩ := exists_abs_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub_le
-  refine ⟨C + 20, fun x hx ↦ ?_⟩
+  refine ⟨C + 8, fun x hx ↦ ?_⟩
   have hx0 : 0 < x := by linarith
   have hlog : 0 < Real.log x := Real.log_pos (by linarith)
   have hsq : 0 < Real.sqrt x := Real.sqrt_pos_of_pos hx0
@@ -638,15 +637,15 @@ theorem exists_abs_sum_Icc_vonMangoldt_div_mul_log_sub_log_log_sub_le :
     have h := Real.log_le_rpow_div hx0.le (by norm_num : (0 : ℝ) < 1 / 2)
     rw [← Real.sqrt_eq_rpow] at h
     linarith
-  have h10 : 10 / Real.sqrt x ≤ 20 / Real.log x := by
+  have h4 : 4 / Real.sqrt x ≤ 8 / Real.log x := by
     rw [div_le_div_iff₀ hsq hlog]
     linarith
   set D := (∑ p ∈ Nat.primesLE ⌊x⌋₊, -Real.log (1 - (p : ℝ)⁻¹)) -
     (∑ n ∈ Icc 2 ⌊x⌋₊, Λ n / (n * Real.log n))
   have hD0 : 0 ≤ D :=
     sub_nonneg.mpr (sum_Icc_vonMangoldt_div_mul_log_le_sum_primesLE_neg_log_one_sub_inv x)
-  have hDle : D ≤ 20 / Real.log x :=
-    (sum_primesLE_neg_log_one_sub_inv_sub_sum_Icc_vonMangoldt_le x).trans h10
+  have hDle : D ≤ 8 / Real.log x :=
+    (sum_primesLE_neg_log_one_sub_inv_sub_sum_Icc_vonMangoldt_le x).trans h4
   have hsplit : ∑ n ∈ Icc 2 ⌊x⌋₊, Λ n / (n * Real.log n) -
       Real.log (Real.log x) - Real.eulerMascheroniConstant =
       ((∑ p ∈ Nat.primesLE ⌊x⌋₊, -Real.log (1 - (p : ℝ)⁻¹)) -
