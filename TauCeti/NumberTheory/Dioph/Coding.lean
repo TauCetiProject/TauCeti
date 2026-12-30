@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Computability.RE
 public import Mathlib.NumberTheory.Dioph
 import Mathlib.Computability.Primrec.List
+import Mathlib.Data.List.GetD
 import TauCeti.Computability.Primrec.Int
 import TauCeti.Computability.RE
 import TauCeti.NumberTheory.Dioph.NormalForm
@@ -91,33 +92,26 @@ theorem ofNatCode_encodeCode (c : IntPolyCode) : ofNatCode (encodeCode c) = c :=
   induction c with
   | const z =>
     rw [ofNatCode]
-    simp only [encodeCode, show (6 * Encodable.encode z) % 6 = 0 by omega,
-      show (6 * Encodable.encode z) / 6 = Encodable.encode z by omega, dite_true]
-    exact congrArg const (Denumerable.ofNat_encode z)
+    simp only [encodeCode, Nat.mul_mod_right, Nat.mul_div_cancel_left _ (by decide : 0 < 6),
+      dite_true, Denumerable.ofNat_encode]
   | free i =>
     rw [ofNatCode]
-    simp [encodeCode, show (6 * i + 1) % 6 = 1 by omega, show (6 * i + 1) / 6 = i by omega]
+    simp [encodeCode, Nat.mul_add_mod_self_left, Nat.mul_add_div (by decide : 0 < 6)]
   | witness j =>
     rw [ofNatCode]
-    simp [encodeCode, show (6 * j + 2) % 6 = 2 by omega, show (6 * j + 2) / 6 = j by omega]
+    simp [encodeCode, Nat.mul_add_mod_self_left, Nat.mul_add_div (by decide : 0 < 6)]
   | add a b iha ihb =>
     rw [ofNatCode]
-    simp [encodeCode, Nat.unpair_pair, iha, ihb,
-      show (6 * Nat.pair a.encodeCode b.encodeCode + 3) / 6 =
-        Nat.pair a.encodeCode b.encodeCode by omega,
-      show (6 * Nat.pair a.encodeCode b.encodeCode + 3) % 6 = 3 by omega]
+    simp [encodeCode, Nat.mul_add_mod_self_left, Nat.mul_add_div (by decide : 0 < 6),
+      Nat.unpair_pair, iha, ihb]
   | sub a b iha ihb =>
     rw [ofNatCode]
-    simp [encodeCode, Nat.unpair_pair, iha, ihb,
-      show (6 * Nat.pair a.encodeCode b.encodeCode + 4) / 6 =
-        Nat.pair a.encodeCode b.encodeCode by omega,
-      show (6 * Nat.pair a.encodeCode b.encodeCode + 4) % 6 = 4 by omega]
+    simp [encodeCode, Nat.mul_add_mod_self_left, Nat.mul_add_div (by decide : 0 < 6),
+      Nat.unpair_pair, iha, ihb]
   | mul a b iha ihb =>
     rw [ofNatCode]
-    simp [encodeCode, Nat.unpair_pair, iha, ihb,
-      show (6 * Nat.pair a.encodeCode b.encodeCode + 5) / 6 =
-        Nat.pair a.encodeCode b.encodeCode by omega,
-      show (6 * Nat.pair a.encodeCode b.encodeCode + 5) % 6 = 5 by omega]
+    simp [encodeCode, Nat.mul_add_mod_self_left, Nat.mul_add_div (by decide : 0 < 6),
+      Nat.unpair_pair, iha, ihb]
 
 /-- `encodeCode` is a left inverse to `ofNatCode`. -/
 theorem encodeCode_ofNatCode (n : ℕ) : encodeCode (ofNatCode n) = n := by
@@ -244,8 +238,8 @@ theorem exists_eval_eq_fin {n m : ℕ} (p : MvPolynomial (Fin n ⊕ Fin m) ℤ) 
           (fun j : Fin m => y.getD j.val 0)) p := by
   obtain ⟨c, hc⟩ := exists_toMvPolynomial_eq (MvPolynomial.rename (Sum.map Fin.val Fin.val) p)
   refine ⟨c, fun x y => ?_⟩
-  rw [← eval_toMvPolynomial, hc, MvPolynomial.eval_rename]
-  exact congrArg (fun f => MvPolynomial.eval f p) (by ext (i | j) <;> rfl)
+  rw [← eval_toMvPolynomial, hc, MvPolynomial.eval_rename, Sum.elim_comp_map]
+  rfl
 
 /-- Substitutes the constant `a` for the free variable `free 0`, leaving all other variables
 unchanged. -/
@@ -308,23 +302,20 @@ theorem primrec_witness : Primrec IntPolyCode.witness :=
 /-- The addition constructor `IntPolyCode.add` is primitive recursive. -/
 theorem primrec_add : Primrec₂ IntPolyCode.add :=
   Primrec.encode_iff.1 <|
-    ((primrec_six_mul_add 3).comp
-      (Primrec₂.natPair.comp (Primrec.encode.comp .fst) (Primrec.encode.comp .snd))).of_eq
-      fun ⟨a, b⟩ => by simp [encode_eq_encodeCode, encodeCode]
+    ((primrec_six_mul_add 3).comp (Primrec.encode (α := IntPolyCode × IntPolyCode))).of_eq
+      fun ⟨a, b⟩ => by simp [encode_eq_encodeCode, encodeCode, Encodable.encode_prod_val]
 
 /-- The subtraction constructor `IntPolyCode.sub` is primitive recursive. -/
 theorem primrec_sub : Primrec₂ IntPolyCode.sub :=
   Primrec.encode_iff.1 <|
-    ((primrec_six_mul_add 4).comp
-      (Primrec₂.natPair.comp (Primrec.encode.comp .fst) (Primrec.encode.comp .snd))).of_eq
-      fun ⟨a, b⟩ => by simp [encode_eq_encodeCode, encodeCode]
+    ((primrec_six_mul_add 4).comp (Primrec.encode (α := IntPolyCode × IntPolyCode))).of_eq
+      fun ⟨a, b⟩ => by simp [encode_eq_encodeCode, encodeCode, Encodable.encode_prod_val]
 
 /-- The multiplication constructor `IntPolyCode.mul` is primitive recursive. -/
 theorem primrec_mul : Primrec₂ IntPolyCode.mul :=
   Primrec.encode_iff.1 <|
-    ((primrec_six_mul_add 5).comp
-      (Primrec₂.natPair.comp (Primrec.encode.comp .fst) (Primrec.encode.comp .snd))).of_eq
-      fun ⟨a, b⟩ => by simp [encode_eq_encodeCode, encodeCode]
+    ((primrec_six_mul_add 5).comp (Primrec.encode (α := IntPolyCode × IntPolyCode))).of_eq
+      fun ⟨a, b⟩ => by simp [encode_eq_encodeCode, encodeCode, Encodable.encode_prod_val]
 
 /-- Substituting a parameter `a : ℤ` into `free 0` of a fixed code `c` is primitive recursive. -/
 theorem primrec_substFreeZero (c : IntPolyCode) :
@@ -468,6 +459,12 @@ theorem rePred_exists_forall_eval_eq_zero :
 
 end IntPolyCode
 
+/-- Extracting the first `m` entries of a list with default `d` is surjective onto `Fin m → α`,
+with right inverse `List.ofFn`. -/
+theorem surjective_list_getD_fin {α : Type*} (m : ℕ) (d : α) :
+    Function.Surjective fun (l : List α) (i : Fin m) => l.getD i.val d :=
+  fun y => ⟨List.ofFn y, funext fun i => by simp⟩
+
 /-- Every finite system of multivariate integer polynomial equations defines a recursively
 enumerable subset of `Fin n → ℤ`. -/
 theorem rePred_exists_eval_int_eq_zero {n m r : ℕ}
@@ -477,25 +474,15 @@ theorem rePred_exists_eval_int_eq_zero {n m r : ℕ}
   choose cs hcs using fun j : Fin r => IntPolyCode.exists_eval_eq_fin (p j)
   have hlist : Computable fun x : Fin n → ℤ => (List.ofFn cs, List.ofFn x) :=
     Computable.pair (Computable.const _)
-      ((Primrec.vector_toList.comp Primrec.vector_ofFn').of_eq List.Vector.toList_ofFn).to_comp
+      (Computable.list_ofFn fun i => Computable.fin_app.comp .id (Computable.const i))
   have hre : REPred fun x : Fin n → ℤ =>
       ∃ y : List ℤ, ∀ c ∈ List.ofFn cs, c.eval (List.ofFn x) y = 0 :=
     IntPolyCode.rePred_exists_forall_eval_eq_zero.comp hlist
   refine hre.of_eq fun x => ?_
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨fun j => y.getD j.val 0, fun j => ?_⟩
-    have hmem : cs j ∈ List.ofFn cs := List.mem_ofFn.2 ⟨j, rfl⟩
-    have h := hy (cs j) hmem
-    rw [hcs j] at h
-    exact (congrArg (fun f => MvPolynomial.eval f (p j)) (by
-      ext (i | k) <;> simp)).trans h
-  · rintro ⟨y, hy⟩
-    refine ⟨List.ofFn y, fun c hc => ?_⟩
-    obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hc
-    rw [hcs j, ← hy j]
-    exact congrArg (fun f => MvPolynomial.eval f (p j)) (by
-      ext (i | k) <;> simp)
+  have hx : (fun i : Fin n => (List.ofFn x).getD i.val 0) = x := funext fun i => by simp
+  simpa only [List.forall_mem_ofFn_iff, hcs, hx] using
+    ((surjective_list_getD_fin m (0 : ℤ)).exists
+      (p := fun y : Fin m → ℤ => ∀ j, MvPolynomial.eval (Sum.elim x y) (p j) = 0)).symm
 
 end TauCeti
 
@@ -508,25 +495,19 @@ theorem rePred {n : ℕ} {S : Set (Fin n → ℕ)} (hS : Dioph S) :
   obtain ⟨c, hc⟩ := TauCeti.IntPolyCode.exists_eval_eq_fin p
   have hcomp : Computable fun x : Fin n → ℕ => (c, List.ofFn x) :=
     Computable.pair (Computable.const c)
-      ((Primrec.vector_toList.comp Primrec.vector_ofFn').of_eq List.Vector.toList_ofFn).to_comp
+      (Computable.list_ofFn fun i => Computable.fin_app.comp .id (Computable.const i))
   have hre : REPred fun x : Fin n → ℕ => ∃ y : List ℕ, c.evalNat (List.ofFn x) y = 0 :=
     TauCeti.IntPolyCode.rePred_exists_evalNat_eq_zero.comp hcomp
   refine hre.of_eq fun x => ?_
   rw [hp x]
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨fun j => y.getD j.val 0, ?_⟩
-    rw [TauCeti.IntPolyCode.evalNat_eq, hc] at hy
-    rw [← hy]
-    refine congrArg (fun f => MvPolynomial.eval f p) (by
-      ext (i | j)
-      · simp [List.getD_eq_getElem?_getD]
-      · simp [List.getD_eq_getElem?_getD]
-        cases y[j.val]? <;> rfl)
-  · rintro ⟨y, hy⟩
-    refine ⟨List.ofFn y, ?_⟩
-    rw [TauCeti.IntPolyCode.evalNat_eq, hc, ← hy]
-    refine congrArg (fun f => MvPolynomial.eval f p) (by
-      ext (i | j) <;> simp [List.getD_eq_getElem?_getD])
+  have hx : (fun i : Fin n => ((List.ofFn x).map Nat.cast).getD i.val (0 : ℤ)) = Nat.cast ∘ x :=
+    funext fun i => by rw [← Nat.cast_zero, List.getD_map]; simp
+  have hy (y : List ℕ) :
+      (fun j : Fin m => (y.map Nat.cast).getD j.val (0 : ℤ)) =
+        Nat.cast ∘ fun j : Fin m => y.getD j.val 0 :=
+    funext fun j => by rw [← Nat.cast_zero, List.getD_map]; rfl
+  simpa only [TauCeti.IntPolyCode.evalNat_eq, hc, hx, hy, ← Sum.comp_elim] using
+    ((TauCeti.surjective_list_getD_fin m 0).exists
+      (p := fun y : Fin m → ℕ => MvPolynomial.eval (Nat.cast ∘ Sum.elim x y) p = 0)).symm
 
 end Dioph
