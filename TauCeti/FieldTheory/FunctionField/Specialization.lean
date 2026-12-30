@@ -9,16 +9,15 @@ public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.FieldTheory.FunctionField.Basic
-import Mathlib.Algebra.Order.SuccPred.WithBot
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.FieldTheory.FunctionField.Place.Existence
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 import TauCeti.FieldTheory.FunctionField.ResidueField
-import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.FiniteType.AlgHom
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import TauCeti.RingTheory.KrullDimension.CurveThroughPoint
+import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Transcendence
 
@@ -47,7 +46,7 @@ an algebra map `A → k((t))`. This file produces branches with prescribed limit
 * `TauCeti.IsFunctionField.exists_algHom_laurentSeries_of_ker_le_ker`: branches of a curve centred
   at a given point.
 * `TauCeti.ker_le_ker_iff_exists_algHom_laurentSeries`: curve selection.
-* `TauCeti.exists_algHom_laurentSeries_of_forall_mem_span`: curve selection for the closed subset
+* `AlgHom.exists_algHom_laurentSeries_of_forall_mem_span`: curve selection for the closed subset
   cut out by a system of equations.
 
 ## References
@@ -169,13 +168,9 @@ private theorem exists_algHom_laurentSeries_of_ker_le_ker {S : Type*} [CommRing 
   obtain ⟨p, hp, hfp', hpr, hap, hdim⟩ :=
     Ideal.exists_isPrime_notMem_ringKrullDim_quotient_le_one k h ha
   have hlt : p < RingHom.ker (r : S →+* k) := lt_of_le_of_ne hpr fun h ↦ hap (h ▸ hra)
-  have hdim0 : ringKrullDim (S ⧸ p) ≠ 0 := fun h ↦ by
-    have : Ring.KrullDimLE 0 (S ⧸ p) := Ring.krullDimLE_iff.mpr h.le
-    exact hlt.ne ((Ideal.Quotient.maximal_of_isField p
-      Ring.KrullDimLE.isField_of_isDomain).eq_of_le (RingHom.ker_ne_top _) hpr)
   have hF : IsFunctionField k p.ResidueField := p.isFunctionField_residueField_iff.mpr <|
-    hdim.antisymm <| (WithBot.one_le_iff_pos _).mpr <|
-      ringKrullDim_nonneg_of_nontrivial.lt_of_ne' hdim0
+    hdim.antisymm <| (le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial).trans
+      (ringKrullDim_quotient_add_one_le_of_lt hlt)
   -- The branch is the expansion, at a place centred at `r`, of a lift of the curve to `A`.
   obtain ⟨L, _, _, hL, q, hq⟩ :=
     IsFunctionField.exists_ker_comp_eq_of_mem_range_comap (p := ⟨p, hp⟩) hF
@@ -210,8 +205,8 @@ theorem ker_le_ker_iff_exists_algHom_laurentSeries {S : Type*} [CommRing S] [Alg
 algebra `A` over an algebraically closed field `k`, let `f : S → A` be a map of finite type algebras
 and `r` a rational point of `Spec S`. If `r` lies in the closure of the image of the closed subset
 `F = 0` of `Spec A`, then some branch of `Spec A` kills every `F j` and tends to `r` in `Spec S`. -/
-theorem exists_algHom_laurentSeries_of_forall_mem_span {ι S : Type*} [CommRing S] [Algebra k S]
-    [Algebra.FiniteType k S] {F : ι → A} (f : S →ₐ[k] A) (r : S →ₐ[k] k)
+theorem _root_.AlgHom.exists_algHom_laurentSeries_of_forall_mem_span {ι S : Type*} [CommRing S]
+    [Algebra k S] [Algebra.FiniteType k S] {F : ι → A} (f : S →ₐ[k] A) (r : S →ₐ[k] k)
     (h : ∀ s, f s ∈ Ideal.span (Set.range F) → r s = 0) :
     ∃ φ : A →ₐ[k] LaurentSeries k, (∀ j, φ (F j) = 0) ∧
       ∀ s, 0 ≤ (φ (f s)).order ∧ (φ (f s)).coeff 0 = r s := by

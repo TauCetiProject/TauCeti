@@ -86,7 +86,7 @@ theorem exists_branch_of_mem_zeroLocus_vanishingIdeal
   have : Algebra.FiniteType k (LaurentRing (MvPolynomial σ k) K) :=
     .trans (S := MvPolynomial σ k) inferInstance inferInstance
   let f : MvPolynomial σ k →ₐ[k] LaurentRing (MvPolynomial σ k) K := singleZeroAlgHom
-  exact exists_algHom_laurentSeries_of_forall_mem_span (F := F) f (MvPolynomial.aeval c)
+  exact f.exists_algHom_laurentSeries_of_forall_mem_span (F := F) (MvPolynomial.aeval c)
     fun g hg ↦ MvPolynomial.mem_zeroLocus_iff.mp hc g (mem_vanishingIdeal_of_single_mem_span hg)
 
 /-- **Zeros escaping to infinity.** Let `F` be a system of Laurent polynomials in finitely many
