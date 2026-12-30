@@ -308,16 +308,13 @@ theorem LinearMap.injective_of_surjective_of_ker_le_smul {A M M' : Type*}
     (hr : I ≤ Ring.jacobson A) (hsurj : Function.Surjective φ)
     (h' : LinearMap.ker φ ≤ I • ⊤) : Function.Injective φ := by
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property φ LinearMap.id hsurj
-  have hker := LinearMap.ker_eq_range_of_comp_eq_id hσ
-  refine LinearMap.ker_eq_bot.mp (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _
-    (by rw [hker]; exact Submodule.fg_range _) ?_ hr)
-  intro x hx
-  let π := LinearMap.id (R := A) (M := M) - σ ∘ₗ φ
-  have hm : π x ∈ (I • (⊤ : Submodule A M)).map π :=
-    Submodule.mem_map.mpr ⟨x, h' hx, rfl⟩
-  rw [Submodule.map_smul'', Submodule.map_top, ← hker] at hm
-  simpa only [π, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply,
-    LinearMap.mem_ker.mp hx, map_zero, sub_zero] using hm
+  have hφσ : Function.LeftInverse φ σ := LinearMap.congr_fun hσ
+  -- The section `σ` is surjective modulo `I`, hence surjective, and so `φ` is its inverse.
+  refine (hφσ.rightInverse_of_surjective
+    (LinearMap.surjective_of_surjective_comp_mkQ σ I hr fun y ↦ ?_)).injective
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ y
+  exact ⟨φ x, (Submodule.Quotient.eq _).mpr
+    (h' (by rw [LinearMap.mem_ker, map_sub, hφσ, sub_self]))⟩
 
 namespace TauCeti
 

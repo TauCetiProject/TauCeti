@@ -139,7 +139,8 @@ private theorem nonempty_iso_of_isInvariant {M : Fiber R S}
 /-- Let `s : M → D i` be a semilinear map whose reduction is an isomorphism, in the sense that it is
 the composite of a semilinear map `g : M → N` inducing an isomorphism on reductions with the
 restriction of `N` to `X i`. Then the linear extension `(f i)^* M → D i` is bijective. -/
-private theorem _root_.TauCeti.IsPadicLift.bijective_linearMap_desc (hρ : IsPadicLift ρ p) {M : Fiber R S}
+private theorem _root_.TauCeti.IsPadicLift.bijective_linearMap_desc (hρ : IsPadicLift ρ p)
+    {M : Fiber R S}
     {g : carrier M →ₛₗ[(ρ.app (op S)).hom] carrier N} [IsIso (reduceDesc ρ g)] {i : ι}
     {s : carrier M →ₛₗ[(R.map (f i).op).hom] carrier (D.obj i)}
     (hs : ∀ m, linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ (s m)) = oneTmul (f i) N (g m)) :
@@ -178,7 +179,8 @@ private theorem _root_.TauCeti.IsPadicLift.bijective_linearMap_desc (hρ : IsPad
 /-- **Effective descent along a `p`-adic lift.** Let `ρ : R ⟶ R'` be a `p`-adic lift such that
 additive cocycles along `f` with values in `R'` are coboundaries. If the reduction of a descent
 datum of finite projective modules over `R` along `f` is effective, then so is the descent datum. -/
-theorem _root_.TauCeti.IsPadicLift.exists_nonempty_iso (hρ : IsPadicLift ρ p) (hf : SplitsCocycles R' f)
+theorem _root_.TauCeti.IsPadicLift.exists_nonempty_iso (hρ : IsPadicLift ρ p)
+    (hf : SplitsCocycles R' f)
     (e : ((finiteProjectiveOver R').toDescentData f).obj N ≅ ((mapRing ρ).mapDescentData f).obj D) :
     ∃ M, Nonempty (((finiteProjectiveOver R).toDescentData f).obj M ≅ D) := by
   obtain ⟨M, g, _⟩ := hρ.exists_isIso_reduceDesc N

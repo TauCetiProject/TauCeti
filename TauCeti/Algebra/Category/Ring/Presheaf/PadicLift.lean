@@ -19,8 +19,8 @@ condition holds. Examples are the reductions of the rings of Witt vectors, and o
 vectors, of perfect rings of characteristic `p`.
 
 The sheaf condition for `R'` implies the sheaf condition for `R` along the same family
-(`IsPadicLift.isSheafFor`). If `p ^ k` does not vanish everywhere, the image modulo `p` of a quotient
-by `p ^ k` is independent of the choice of quotient. This allows us to glue the successive
+(`IsPadicLift.isSheafFor`). If `p ^ k` does not vanish everywhere, the image modulo `p` of a
+quotient by `p ^ k` is independent of the choice of quotient. This allows us to glue the successive
 corrections to a section of `R` using only gluing in `R'`.
 
 ## References

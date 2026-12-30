@@ -181,7 +181,8 @@ private theorem defect_add_nsmul {Y : C} (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i
 include hρ
 
 include e in
-private theorem _root_.TauCeti.IsPadicLift.exists_isInvariantMod_succ (hf : SplitsCocycles R' f) {k : ℕ}
+private theorem _root_.TauCeti.IsPadicLift.exists_isInvariantMod_succ (hf : SplitsCocycles R' f)
+    {k : ℕ}
     {x : ∀ i, carrier (D.obj i)} (hx : IsInvariantMod D p k x) :
     ∃ z : ∀ i, carrier (D.obj i), IsInvariantMod D p (k + 1) fun i ↦ x i + p ^ k • z i := by
   choose a ha using hx

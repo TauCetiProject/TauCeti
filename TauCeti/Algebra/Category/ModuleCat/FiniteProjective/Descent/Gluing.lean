@@ -76,7 +76,8 @@ theorem _root_.TauCeti.HasScalarGluing.exists_oneTmul_eq (h : HasScalarGluing R 
       (hv : v ≫ f j = q), restrict (f i) u q hu M (t i) = restrict (f j) v q hv M (t j)) :
     ∃ m, ∀ i, oneTmul (f i) M m = t i := by
   obtain ⟨n, e, l, -, hl⟩ := exists_dualBasis M
-  choose a ha using fun b ↦ hasScalarGluing_iff.mp h (fun i ↦ functional (f i) (l b) (t i)) fun Y i j u v huv ↦ by
+  choose a ha using fun b ↦ hasScalarGluing_iff.mp h
+    (fun i ↦ functional (f i) (l b) (t i)) fun Y i j u v huv ↦ by
     rw [← functional_restrict (f i) u _ rfl, ← functional_restrict (f j) v _ huv.symm,
       ht _ u v rfl huv.symm]
   refine ⟨∑ b, a b • e b, fun i ↦ ?_⟩

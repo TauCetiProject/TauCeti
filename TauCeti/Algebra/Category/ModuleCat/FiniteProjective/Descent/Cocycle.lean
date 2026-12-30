@@ -77,7 +77,8 @@ theorem _root_.TauCeti.SplitsCocycles.exists_eq_sub (h : SplitsCocycles R f) (N 
     subst h
     rfl
   -- The coordinates of `y` are additive cocycles.
-  have hz (a : Fin n) := splitsCocycles_iff.mp h (fun Y i j u v h ↦ functional (u ≫ f i) (l a) (y _ u v rfl h.symm))
+  have hz (a : Fin n) := splitsCocycles_iff.mp h
+    (fun Y i j u v h ↦ functional (u ≫ f i) (l a) (y _ u v rfl h.symm))
     { comp Y Z i j u v h g := by
         rw [← functional_restrict (u ≫ f i) g (g ≫ u ≫ f i) rfl, ← hnat]
         exact hq a (Category.assoc _ _ _) _ _ _ _
