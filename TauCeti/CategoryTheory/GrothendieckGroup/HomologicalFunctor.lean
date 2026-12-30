@@ -27,9 +27,6 @@ t-structure (`CategoryTheory.Triangulated.TStructure.heartK0Equiv`).
 
 * `TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_eq_of_isZero`: enlarging the finite set of degrees
   beyond the support of the cohomology does not change the alternating class.
-* `CategoryTheory.ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_shift_obj_of_distTriang`: the
-  alternating sum of the values of an additive function on the cohomology is additive on
-  distinguished triangles.
 * `TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_of_distTriang`: the alternating class of the
   cohomology is additive on distinguished triangles.
 * `TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_of_distTriang_of_prop`: the same in abelian `K₀` of
@@ -62,27 +59,6 @@ theorem sum_negOnePow_of_shift_obj_eq_of_isZero [EssentiallySmall.{w} A] (X : C)
 
 variable [HasZeroObject C] [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive]
   [Pretriangulated C] [F.IsHomological]
-
-/-- **Alternating sums of an additive function along the cohomology of a distinguished triangle.**
-Let `F` be a homological functor with a shift sequence, `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` a distinguished triangle
-whose vertices have cohomology in a class `P` closed under kernels and cokernels, and `v` a function
-additive on short exact sequences in `P`. For finite sets `s₁`, `s₂`, `s₃` of degrees outside which
-the cohomology of `X`, `Y` and `Z` vanishes,
-`∑ n ∈ s₂, (-1)ⁿ v (Fⁿ Y) = ∑ n ∈ s₁, (-1)ⁿ v (Fⁿ X) + ∑ n ∈ s₃, (-1)ⁿ v (Fⁿ Z)`. -/
-theorem _root_.CategoryTheory.ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_shift_obj_of_distTriang
-    {P : ObjectProperty A} [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] {G : Type*}
-    [AddCommGroup G] {v : A → G} (hv : P.IsAdditiveOn v) {T : Triangle C} (hT : T ∈ distTriang C)
-    (hP₁ : ∀ n, P ((F.shift n).obj T.obj₁)) (hP₂ : ∀ n, P ((F.shift n).obj T.obj₂))
-    (hP₃ : ∀ n, P ((F.shift n).obj T.obj₃)) {s₁ s₂ s₃ : Finset ℤ}
-    (h₁ : ∀ n ∉ s₁, IsZero ((F.shift n).obj T.obj₁))
-    (h₂ : ∀ n ∉ s₂, IsZero ((F.shift n).obj T.obj₂))
-    (h₃ : ∀ n ∉ s₃, IsZero ((F.shift n).obj T.obj₃)) :
-    ∑ n ∈ s₂, (n.negOnePow : ℤ) • v ((F.shift n).obj T.obj₂) =
-      ∑ n ∈ s₁, (n.negOnePow : ℤ) • v ((F.shift n).obj T.obj₁) +
-        ∑ n ∈ s₃, (n.negOnePow : ℤ) • v ((F.shift n).obj T.obj₃) :=
-  hv.sum_negOnePow_smul_X₂_of_exact (F.homologySequence_exact₂ T hT)
-    (fun n ↦ F.homologySequence_exact₃ T hT n (n + 1) rfl)
-    (fun n ↦ F.homologySequence_exact₁ T hT n (n + 1) rfl) hP₁ hP₂ hP₃ h₁ h₂ h₃
 
 /-- **The alternating class of the cohomology in `K₀` of a subcategory is additive on distinguished
 triangles.** Let `F` be a homological functor with a shift sequence, and let

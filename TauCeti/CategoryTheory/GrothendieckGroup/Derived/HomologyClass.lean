@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
-import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.GrothendieckGroup.HomologicalFunctor
 import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
@@ -37,7 +36,7 @@ homomorphism sends the homology class of every `K` in `Dᵇ_P(A)` to that of `F(
 for bifunctors which are triangulated in each variable, such as derived tensor products
 (`TauCeti.AbelianK0.map₂OfTriangulated`). These statements replace the convergence of the
 hyperhomology spectral sequences of `F`: a composite of derived functors is computed on `K₀` by the
-composite homomorphism.
+composite homomorphism (`TauCeti.AbelianK0.mapOfTriangulated_comp`).
 
 ## Main definitions
 
@@ -56,6 +55,10 @@ composite homomorphism.
 * `TauCeti.AbelianK0.mapOfTriangulated_homologyClass` and
   `TauCeti.AbelianK0.map₂OfTriangulated_homologyClass_homologyClass`: the values of these
   homomorphisms on homology classes.
+* `TauCeti.AbelianK0.mapOfTriangulated_id`, `TauCeti.AbelianK0.mapOfTriangulated_comp`,
+  `TauCeti.AbelianK0.mapOfTriangulated_congr`: functoriality of these homomorphisms.
+* `TauCeti.AbelianK0.map₂OfTriangulated_congr`, `TauCeti.AbelianK0.map₂OfTriangulated_eq_flip`: the
+  biadditive maps of isomorphic bifunctors, and the exchange of the variables.
 
 ## References
 
@@ -213,6 +216,27 @@ theorem mapOfTriangulated_of
     mapOfTriangulated F h (.of X) = homologyClass (h X.obj X.property) :=
   lift_of _ X
 
+variable {F} in
+/-- Isomorphic triangulated functors induce the same homomorphism `K₀(P) →+ K₀(Q)`. -/
+theorem mapOfTriangulated_congr {F' : DerivedCategory A ⥤ DerivedCategory B} [F'.CommShift ℤ]
+    [F'.IsTriangulated] (e : F ≅ F')
+    (h : ∀ X, P X → (TStructure.t.bounded ⊓ homologyIn Q) (F.obj ((singleFunctor A 0).obj X))) :
+    mapOfTriangulated F h = mapOfTriangulated F' fun X hX ↦
+      ObjectProperty.prop_of_iso _ (e.app _) (h X hX) :=
+  hom_ext fun X ↦ by
+    rw [mapOfTriangulated_of, mapOfTriangulated_of]
+    exact homologyClass_congr (e.app _) _ _
+
+/-- The identity functor of `D(A)` induces the identity of `K₀(P)`. -/
+@[simp]
+theorem mapOfTriangulated_id (h : ∀ X, P X →
+      (TStructure.t.bounded ⊓ homologyIn P) ((𝟭 (DerivedCategory A)).obj
+        ((singleFunctor A 0).obj X))) :
+    mapOfTriangulated (𝟭 (DerivedCategory A)) h = AddMonoidHom.id (AbelianK0 P.FullSubcategory) :=
+  hom_ext fun X ↦ by
+    rw [mapOfTriangulated_of, AddMonoidHom.id_apply]
+    exact homologyClass_singleFunctor_zero_obj (h X.obj X.property)
+
 private lemma mapOfTriangulated_homologyClass_singleFunctor_obj
     (h : ∀ X, P X → (TStructure.t.bounded ⊓ homologyIn Q) (F.obj ((singleFunctor A 0).obj X)))
     {X : A} (hX : P X) (i : ℤ)
@@ -271,6 +295,22 @@ theorem mapOfTriangulated_homologyClass
   exact hadd (TStructure.t.triangleLTLTGELT_distinguished (m + 1) (m + 1 + 1) (by lia) K) hlt hGELT
     hn (hgr (m + 1))
 
+omit [Q.IsClosedUnderExtensions] in
+/-- **The homomorphism on `K₀` of a composite of triangulated functors** is the composite of their
+homomorphisms, if the target class `R` is a weak Serre subcategory. -/
+theorem mapOfTriangulated_comp {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w₃} C]
+    {R : ObjectProperty C} [R.ContainsZero] [R.IsClosedUnderKernels] [R.IsClosedUnderCokernels]
+    [R.IsClosedUnderFiniteProducts] [EssentiallySmall.{w₄} R.FullSubcategory]
+    [R.IsClosedUnderExtensions] (G : DerivedCategory B ⥤ DerivedCategory C) [G.CommShift ℤ]
+    [G.IsTriangulated]
+    (h : ∀ X, P X → (TStructure.t.bounded ⊓ homologyIn Q) (F.obj ((singleFunctor A 0).obj X)))
+    (h' : ∀ Y, Q Y → (TStructure.t.bounded ⊓ homologyIn R) (G.obj ((singleFunctor B 0).obj Y))) :
+    mapOfTriangulated (F ⋙ G) (fun X hX ↦ prop_obj_of_bounded_inf_homologyIn G h' (h X hX)) =
+      (mapOfTriangulated G h').comp (mapOfTriangulated F h) :=
+  hom_ext fun X ↦ by
+    rw [AddMonoidHom.comp_apply, mapOfTriangulated_of, mapOfTriangulated_of,
+      mapOfTriangulated_homologyClass G h' (h X.obj X.property)]
+
 end Functor
 
 /-! ### Bifunctors triangulated in each variable -/
@@ -309,6 +349,34 @@ theorem map₂OfTriangulated_of_of
     map₂OfTriangulated F h (.of X) (.of Y) =
       homologyClass (h X.obj Y.obj X.property Y.property) := by
   rw [map₂OfTriangulated, lift_of, mapOfTriangulated_of]
+
+variable {F} in
+/-- Isomorphic bifunctors, triangulated in each variable, induce the same biadditive map. -/
+theorem map₂OfTriangulated_congr {F' : DerivedCategory A ⥤ DerivedCategory B ⥤ DerivedCategory C}
+    [∀ K, (F'.obj K).CommShift ℤ] [∀ K, (F'.obj K).IsTriangulated]
+    [∀ L, (F'.flip.obj L).CommShift ℤ] [∀ L, (F'.flip.obj L).IsTriangulated] (e : F ≅ F')
+    (h : ∀ X Y, P X → Q Y → (TStructure.t.bounded ⊓ homologyIn R)
+      ((F.obj ((singleFunctor A 0).obj X)).obj ((singleFunctor B 0).obj Y))) :
+    map₂OfTriangulated F h = map₂OfTriangulated F' fun X Y hX hY ↦
+      ObjectProperty.prop_of_iso _ ((e.app _).app _) (h X Y hX hY) :=
+  hom_ext fun X ↦ hom_ext fun Y ↦ by
+    rw [map₂OfTriangulated_of_of, map₂OfTriangulated_of_of]
+    exact homologyClass_congr ((e.app _).app _) _ _
+
+variable {F} in
+/-- If `F(K, L) ≅ F'(L, K)`, naturally in `K` and `L`, then the biadditive maps of `F` and `F'`
+differ by the exchange of the variables. -/
+theorem map₂OfTriangulated_eq_flip
+    {F' : DerivedCategory B ⥤ DerivedCategory A ⥤ DerivedCategory C}
+    [∀ L, (F'.obj L).CommShift ℤ] [∀ L, (F'.obj L).IsTriangulated]
+    [∀ K, (F'.flip.obj K).CommShift ℤ] [∀ K, (F'.flip.obj K).IsTriangulated] (e : F ≅ F'.flip)
+    (h : ∀ X Y, P X → Q Y → (TStructure.t.bounded ⊓ homologyIn R)
+      ((F.obj ((singleFunctor A 0).obj X)).obj ((singleFunctor B 0).obj Y))) :
+    map₂OfTriangulated F h = (map₂OfTriangulated F' fun Y X hY hX ↦
+      ObjectProperty.prop_of_iso _ ((e.app _).app _) (h X Y hX hY)).flip :=
+  hom_ext fun X ↦ hom_ext fun Y ↦ by
+    rw [AddMonoidHom.flip_apply, map₂OfTriangulated_of_of, map₂OfTriangulated_of_of]
+    exact homologyClass_congr ((e.app _).app _) _ _
 
 variable [R.IsClosedUnderExtensions]
 

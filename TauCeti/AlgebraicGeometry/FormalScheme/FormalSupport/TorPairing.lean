@@ -10,8 +10,6 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.CupProduct
 public import TauCeti.AlgebraicGeometry.FormalScheme.Tor
 public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
 
-import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
-import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associator.Basic
 
 /-!
@@ -78,42 +76,9 @@ namespace TauCeti.FormalScheme.IdealSheafData
 variable {X : FormalScheme.{u}} [X.sheaf.IsCoherentRing] [HasDerivedCategory.{w} X.Modules]
   {𝒥 𝒦 ℒ 𝒜 ℬ 𝒞 : X.IdealSheafData}
 
-/-! ### The derived tensor product of coherent modules with supports -/
-
 section Regular
 
 variable [X.IsRegular]
-
-/-- The derived tensor product of coherent modules `F` and `G` formally supported on `Y = V(𝒥)` and
-`Z = V(𝒦)` is bounded, and its homology is coherent and formally supported on every `W = V(ℒ)` which
-contains `Y ∩ Z`. -/
-theorem bounded_inf_homologyIn_derivedTensor_single_single (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
-    (F G : X.Modules) (hF : 𝒥.cohSupported F) (hG : 𝒦.cohSupported G) :
-    (TStructure.t.bounded ⊓ homologyIn ℒ.cohSupported) (((derivedTensor X.Modules).obj
-      ((singleFunctor X.Modules 0).obj F)).obj ((singleFunctor X.Modules 0).obj G)) := by
-  obtain ⟨d, hd⟩ := dim_lt_top_iff.1 hX
-  refine ⟨bounded_iff_exists_finset_isZero_homology.2 ⟨Finset.Icc (-d) 0, fun n hn ↦ ?_⟩,
-    (homologyIn_iff _).2 fun n ↦ ?_⟩ <;> obtain h₀ | h₀ := lt_or_ge 0 n
-  · exact isZero_homology_derivedTensor_single_single_of_pos F G h₀
-  · obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat h₀
-    rw [← derivedTor_obj_obj]
-    exact isZero_derivedTor_of_dim_le hd F G (by simpa using hn)
-  · exact ObjectProperty.prop_of_isZero _
-      (isZero_homology_derivedTensor_single_single_of_pos F G h₀)
-  · obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat h₀
-    rw [← derivedTor_obj_obj]
-    exact cohSupported_anti h _ (cohSupported_sup_derivedTor hF hG m)
-
-/-- The derived tensor product of bounded objects with coherent homology formally supported on
-`Y = V(𝒥)` and `Z = V(𝒦)` is bounded, and its homology is coherent and formally supported on every
-`W = V(ℒ)` which contains `Y ∩ Z`. -/
-theorem bounded_inf_homologyIn_derivedTensor (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
-    {K L : DerivedCategory X.Modules}
-    (hK : (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) K)
-    (hL : (TStructure.t.bounded ⊓ homologyIn 𝒦.cohSupported) L) :
-    (TStructure.t.bounded ⊓ homologyIn ℒ.cohSupported) (((derivedTensor X.Modules).obj K).obj L) :=
-  prop_obj_obj_of_bounded_inf_homologyIn _
-    (bounded_inf_homologyIn_derivedTensor_single_single hX h) hK hL
 
 variable [EssentiallySmall.{w₁} 𝒥.cohSupported.FullSubcategory]
   [EssentiallySmall.{w₂} 𝒦.cohSupported.FullSubcategory]
@@ -188,12 +153,9 @@ theorem torPairing_comm (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
     (x : AbelianK0 𝒥.cohSupported.FullSubcategory) (y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
     (torPairing hX h x y : AbelianK0 ℒ.cohSupported.FullSubcategory) =
       torPairing hX (h.trans_eq (sup_comm _ _)) y x := by
-  suffices torPairing hX h = (torPairing hX (h.trans_eq (sup_comm _ _))).flip from
-    DFunLike.congr_fun (DFunLike.congr_fun this x) y
-  refine AbelianK0.hom_ext fun F ↦ AbelianK0.hom_ext fun G ↦ ?_
-  rw [AddMonoidHom.flip_apply, torPairing_of_of_eq_homologyClass, torPairing_of_of_eq_homologyClass]
-  exact DerivedCategory.homologyClass_congr
-    (((derivedTensorBraiding X.Modules).app _).app _) _ _
+  have := AbelianK0.map₂OfTriangulated_eq_flip (derivedTensorBraiding X.Modules)
+    (bounded_inf_homologyIn_derivedTensor_single_single hX h)
+  exact DFunLike.congr_fun (DFunLike.congr_fun this x) y
 
 /-- The Tor pairing is associative, for any choice of the supports in which the products are
 taken. -/

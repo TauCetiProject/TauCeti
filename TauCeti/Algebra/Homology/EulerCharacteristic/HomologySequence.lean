@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.HomologySequence
 public import Mathlib.CategoryTheory.Abelian.Subcategory
+public import Mathlib.CategoryTheory.Triangulated.HomologicalFunctor
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 
 import Mathlib.Algebra.FiniteSupport.Basic
@@ -36,7 +37,9 @@ for every long exact sequence in `P`
 (`CategoryTheory.ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact`). At each of its terms,
 `CategoryTheory.ShortComplex.Exact.additive_X₂_eq_image_add_image` expresses the value of `v` as the
 sum of the values on the images of the incoming and of the outgoing map; summing with alternating
-signs, the images cancel in pairs.
+signs, the images cancel in pairs. The same holds for the long exact cohomology sequence of a
+homological functor on a distinguished triangle
+(`CategoryTheory.ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_shift_obj_of_distTriang`).
 
 In abelian `K₀` of the full subcategory of `P`, the identity reads
 `∑ n, (-1)ⁿ [Hⁿ K₂] = ∑ n, (-1)ⁿ [Hⁿ K₁] + ∑ n, (-1)ⁿ [Hⁿ K₃]`
@@ -47,6 +50,9 @@ identity in `K₀(C)`, since `K₀` of a subcategory need not inject into `K₀(
 
 * `CategoryTheory.ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact`: additivity along a
   long exact sequence.
+* `CategoryTheory.ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_shift_obj_of_distTriang`:
+  additivity of the alternating sum of the values on the cohomology of a homological functor along a
+  distinguished triangle.
 * `CategoryTheory.ShortComplex.ShortExact.sum_negOnePow_smul_homology_X₂`: additivity for a
   function additive on short exact sequences in `P`.
 * `TauCeti.AbelianK0.sum_negOnePow_of_homology_of_shortExact`: additivity in abelian `K₀` of the
@@ -62,7 +68,7 @@ identity in `K₀(C)`, since `K₀` of a subcategory need not inject into `K₀(
 
 public section
 
-open CategoryTheory CategoryTheory.Limits TauCeti
+open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated TauCeti
 
 universe w v u
 
@@ -128,6 +134,28 @@ theorem ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact (hv : P.IsA
   rw [finsum_add_distrib hfb hfc, finsum_add_distrib hfc hfa, finsum_add_distrib hfa hfb₁,
     finsum_negOnePow_smul_add_one b]
   abel
+
+/-- **Alternating sums of an additive function along the cohomology of a distinguished triangle.**
+Let `F` be a homological functor with a shift sequence, `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` a distinguished triangle
+whose vertices have cohomology in a class `P` closed under kernels and cokernels, and `v` a function
+additive on short exact sequences in `P`. For finite sets `s₁`, `s₂`, `s₃` of degrees outside which
+the cohomology of `X`, `Y` and `Z` vanishes,
+`∑ n ∈ s₂, (-1)ⁿ v (Fⁿ Y) = ∑ n ∈ s₁, (-1)ⁿ v (Fⁿ X) + ∑ n ∈ s₃, (-1)ⁿ v (Fⁿ Z)`. -/
+theorem ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_shift_obj_of_distTriang
+    {D : Type*} [Category* D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
+    [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] (F : D ⥤ C) [F.ShiftSequence ℤ]
+    [F.IsHomological] (hv : P.IsAdditiveOn v) {T : Triangle D} (hT : T ∈ distTriang D)
+    (hP₁ : ∀ n, P ((F.shift n).obj T.obj₁)) (hP₂ : ∀ n, P ((F.shift n).obj T.obj₂))
+    (hP₃ : ∀ n, P ((F.shift n).obj T.obj₃)) {s₁ s₂ s₃ : Finset ℤ}
+    (h₁ : ∀ n ∉ s₁, IsZero ((F.shift n).obj T.obj₁))
+    (h₂ : ∀ n ∉ s₂, IsZero ((F.shift n).obj T.obj₂))
+    (h₃ : ∀ n ∉ s₃, IsZero ((F.shift n).obj T.obj₃)) :
+    ∑ n ∈ s₂, (n.negOnePow : ℤ) • v ((F.shift n).obj T.obj₂) =
+      ∑ n ∈ s₁, (n.negOnePow : ℤ) • v ((F.shift n).obj T.obj₁) +
+        ∑ n ∈ s₃, (n.negOnePow : ℤ) • v ((F.shift n).obj T.obj₃) :=
+  hv.sum_negOnePow_smul_X₂_of_exact (F.homologySequence_exact₂ T hT)
+    (fun n ↦ F.homologySequence_exact₃ T hT n (n + 1) rfl)
+    (fun n ↦ F.homologySequence_exact₁ T hT n (n + 1) rfl) hP₁ hP₂ hP₃ h₁ h₂ h₃
 
 namespace ShortComplex.ShortExact
 
