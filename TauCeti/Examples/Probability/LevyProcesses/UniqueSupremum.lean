@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.BrownianMotion.Basic
 public import TauCeti.Probability.LevyProcesses.UniqueSupremum
 public import TauCeti.Probability.Process.Poisson.Filtered
 
 /-!
 # Examples: Lévy processes which reach their supremum at a single time
 
-* Brownian motion spends no time at zero, so for Lebesgue-almost every horizon `t`, almost surely,
-  it reaches its supremum over `[0, t]` at a single time.
+* Brownian motion spends no time at zero (`ProbabilityTheory.IsPreBrownianReal.diffuseTime`), so for
+  Lebesgue-almost every horizon `t`, almost surely, it reaches its supremum over `[0, t]` at a
+  single time.
 * A Poisson process `N` of rate `α` with unit negative drift, `t ↦ N t - t`, which is the
   compensated Poisson process only when `α = 1`, spends no time at zero: at each fixed time which is
   not an integer it is almost surely nonzero. This holds although its Lévy measure is finite and it
@@ -32,17 +34,6 @@ namespace TauCeti.Examples.LevyUniqueSupremum
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- A pre-Brownian motion spends no time at zero, since its laws at positive times are nondegenerate
-Gaussian laws. -/
-theorem diffuseTime_of_isPreBrownianReal {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B P) :
-    DiffuseTime B P := by
-  refine diffuseTime_iff_ae_ne.2 ?_
-  filter_upwards [Measure.ae_ne nnvolume 0] with t ht
-  have := nullSingletonClass_gaussianReal (μ := 0) ht
-  refine ae_of_ae_map (p := (· ≠ 0)) (hB.aemeasurable t) ?_
-  rw [(hB.hasLaw_eval t).map_eq]
-  exact Measure.ae_ne _ 0
-
 -- For almost every horizon `t`, almost surely, a Brownian path reaches its supremum over `[0, t]`
 -- only at its supremum time.
 example {B : Ω → Cadlag ℝ} (hB : IsBrownianReal (fun t ω ↦ B ω t) P) (hm : Measurable B) :
@@ -51,7 +42,7 @@ example {B : Ω → Cadlag ℝ} (hB : IsBrownianReal (fun t ω ↦ B ω t) P) (h
         s = (B ω).supTime t :=
   (IsLevyProcess.of_isBrownianReal hB
     (Cadlag.measurable_iff_eval.1 hm)).ae_ae_apply_eq_runningSup_or_leftLim_eq_runningSup_iff
-      (diffuseTime_of_isPreBrownianReal hB.toIsPreBrownianReal)
+      hB.toIsPreBrownianReal.diffuseTime
 
 section Poisson
 

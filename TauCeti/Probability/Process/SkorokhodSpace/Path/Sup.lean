@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SkorokhodSpace.Concat
-public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
+public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
 
 /-!
@@ -15,9 +14,9 @@ import TauCeti.Probability.Process.SkorokhodSpace.Extrema
 For a real càdlàg path `x` and times `s ≤ t`, `TauCeti.Cadlag.pathSup x s t = sup_{[s,t]} x` is the
 supremum of `x` over the compact interval `[s, t]`, on which a càdlàg path is bounded. For `s > t`
 the interval is empty and `pathSup x s t` is the junk value `sSup ∅ = 0`
-(`TauCeti.Cadlag.pathSup_of_lt`). This is the counterpart of the infimum `TauCeti.Cadlag.pathInf`,
-and extends the running supremum, which is the case `s = 0`
-(`TauCeti.Cadlag.pathSup_zero_left`).
+(`TauCeti.Cadlag.pathSup_of_lt`). It is the negated infimum `TauCeti.Cadlag.pathInf` of the negated
+path (`TauCeti.Cadlag.pathInf_negPath`), from which its order properties follow, and it extends the
+running supremum, which is the case `s = 0` (`TauCeti.Cadlag.pathSup_zero_left`).
 
 The supremum over `[s, s + u]` is the value at `s` plus the running supremum at `u` of the path
 restarted at `s` (`TauCeti.Cadlag.pathSup_self_add`). So the supremum is jointly Borel measurable in
@@ -26,6 +25,8 @@ the path and both ends of the interval (`TauCeti.Cadlag.measurable_pathSup₃`).
 ## Main declarations
 
 * `TauCeti.Cadlag.pathSup`: the supremum `sup_{[s,t]} x`.
+* `TauCeti.Cadlag.pathInf_negPath`, `TauCeti.Cadlag.pathSup_negPath`: negating the path exchanges
+  its suprema and its infima, up to sign.
 * `TauCeti.Cadlag.le_pathSup`, `TauCeti.Cadlag.pathSup_le_iff`, `TauCeti.Cadlag.lt_pathSup_iff`:
   its order characterization, and `TauCeti.Cadlag.leftLim_le_pathSup`: it is also at least the left
   limits of the path inside the interval.
@@ -39,7 +40,7 @@ the path and both ends of the interval (`TauCeti.Cadlag.measurable_pathSup₃`).
 public section
 
 open Filter Function Set
-open scoped NNReal Topology
+open scoped NNReal Pointwise Topology
 
 namespace TauCeti.Cadlag
 
@@ -57,17 +58,23 @@ noncomputable def pathSup (s t : ℝ≥0) : ℝ :=
 /-- The defining formula of the supremum over an interval. -/
 theorem pathSup_def (s t : ℝ≥0) : x.pathSup s t = sSup (x '' Icc s t) := (rfl)
 
+/-- The infimum of the negated path over `[s, t]` is the negated supremum of the path. -/
+@[simp] theorem pathInf_negPath (s t : ℝ≥0) : (negPath x).pathInf s t = -x.pathSup s t := by
+  rw [pathInf_def, coe_negPath, image_comp, image_neg_eq_neg, Real.sInf_neg, pathSup]
+
+/-- The supremum of the negated path over `[s, t]` is the negated infimum of the path. -/
+@[simp] theorem pathSup_negPath (s t : ℝ≥0) : (negPath x).pathSup s t = -x.pathInf s t := by
+  rw [← neg_eq_iff_eq_neg, ← pathInf_negPath, negPath_negPath]
+
 /-- The supremum over `[s, t]` is at least the value at any time of `[s, t]`. -/
-theorem le_pathSup (hsr : s ≤ r) (hrt : r ≤ t) : x r ≤ x.pathSup s t :=
-  le_csSup (x.bddAbove_image_Icc s t) ⟨r, ⟨hsr, hrt⟩, rfl⟩
+theorem le_pathSup (hsr : s ≤ r) (hrt : r ≤ t) : x r ≤ x.pathSup s t := by
+  simpa using (negPath x).pathInf_le hsr hrt
 
 /-- The supremum over `[s, t]` is at most `a` exactly when the path is, at every time of
 `[s, t]`. -/
 theorem pathSup_le_iff (hst : s ≤ t) {a : ℝ} :
     x.pathSup s t ≤ a ↔ ∀ r, s ≤ r → r ≤ t → x r ≤ a := by
-  rw [pathSup, csSup_le_iff (x.bddAbove_image_Icc s t) ((nonempty_Icc.2 hst).image _),
-    forall_mem_image]
-  simp only [mem_Icc, and_imp]
+  simpa using (negPath x).le_pathInf_iff hst (a := -a)
 
 /-- The supremum over `[s, t]` exceeds `a` exactly when the path does, at some time of `[s, t]`. -/
 theorem lt_pathSup_iff (hst : s ≤ t) {a : ℝ} :
@@ -76,21 +83,19 @@ theorem lt_pathSup_iff (hst : s ≤ t) {a : ℝ} :
 
 /-- The supremum over the interval `[t, t]` is the value at `t`. -/
 @[simp] theorem pathSup_self (t : ℝ≥0) : x.pathSup t t = x t := by
-  simp [pathSup]
+  rw [← neg_inj, ← pathInf_negPath, pathInf_self, negPath_apply]
 
 /-- For `t < s` the interval `[s, t]` is empty and the supremum is the junk value `0`. -/
 theorem pathSup_of_lt (hts : t < s) : x.pathSup s t = 0 := by
-  rw [pathSup, Icc_eq_empty hts.not_ge, image_empty, Real.sSup_empty]
+  simpa using (negPath x).pathInf_of_lt hts
 
 /-- The supremum over `[0, t]` is the running supremum at `t`. -/
 @[simp] theorem pathSup_zero_left (t : ℝ≥0) : x.pathSup 0 t = x.runningSup t := by
   rw [pathSup, runningSup_apply, ← Icc_bot, bot_eq_zero]
 
-/-- The supremum over `[s, t]` is at least the left limit of the path at any time `r ∈ (s, t]`,
-since `x (r-)` is a limit of values of `x` on `[s, r)`. -/
-theorem leftLim_le_pathSup (hsr : s < r) (hrt : r ≤ t) : leftLim x r ≤ x.pathSup s t :=
-  isClosed_Iic.mem_of_mapClusterPt (mapClusterPt_leftLim x r) <|
-    mem_of_superset (Ioc_mem_nhdsLE hsr) fun _ hu ↦ x.le_pathSup hu.1.le (hu.2.trans hrt)
+/-- The supremum over `[s, t]` is at least the left limit of the path at any time `r ∈ (s, t]`. -/
+theorem leftLim_le_pathSup (hsr : s < r) (hrt : r ≤ t) : leftLim x r ≤ x.pathSup s t := by
+  simpa using (negPath x).pathInf_le_leftLim hsr hrt
 
 variable {x} in
 /-- If the path reaches its supremum over `[0, t]`, as a value or as a left limit, at a time
@@ -104,11 +109,9 @@ theorem pathSup_eq_runningSup_of_max_leftLim_eq (hrs : r < s) (hst : s ≤ t)
 over `[τ + s, τ + t]`, seen from its value at `τ`. -/
 theorem pathSup_restart (τ : ℝ≥0) (hst : s ≤ t) :
     (restart τ x).pathSup s t = x.pathSup (τ + s) (τ + t) - x τ := by
-  refine eq_of_forall_ge_iff fun a ↦ ?_
-  simp only [sub_le_iff_le_add, pathSup_le_iff _ hst, pathSup_le_iff _ (add_le_add_right hst τ),
-    restart_apply]
-  simpa only [image_const_add_Icc, mem_Icc, and_imp] using
-    (forall_mem_image (f := (τ + ·)) (s := Icc s t) (p := fun r ↦ x r ≤ a + x τ)).symm
+  have h := (negPath x).pathInf_restart τ hst
+  rw [restart_negPath, pathInf_negPath, pathInf_negPath, negPath_apply] at h
+  linarith
 
 /-- The supremum over `[s, s + u]` is the value at `s` plus the running supremum at `u` of the path
 restarted at `s`. -/

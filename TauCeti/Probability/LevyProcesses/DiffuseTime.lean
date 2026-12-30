@@ -18,11 +18,11 @@ import TauCeti.Probability.LevyProcesses.Triplet
 
 A real process `X` spends no time at zero, `TauCeti.DiffuseTime X P`, if `P (X t = 0) = 0` for
 Lebesgue-almost every time `t`. Under this hypothesis, for Lebesgue-almost every horizon `t`, a Lévy
-process almost surely reaches its supremum over `[0, t]` at a single time. The hypothesis holds for
-a nonzero deterministic drift (`TauCeti.diffuseTime_drift`), and for every Lévy process with a
-Gaussian part or an infinite Lévy measure (`TauCeti.IsLevyProcessInLaw.diffuseTime_of_triplet`). It
-fails for the zero process and for the compound Poisson processes, which stay at `0` until their
-first jump.
+process with càdlàg paths almost surely reaches its supremum over `[0, t]`, as a value or as a left
+limit, at a single time. The hypothesis holds for a nonzero deterministic drift
+(`TauCeti.diffuseTime_drift`), and for every Lévy process with a Gaussian part or an infinite Lévy
+measure (`TauCeti.IsLevyProcessInLaw.diffuseTime_of_triplet`). It fails for the zero process and for
+the compound Poisson processes, which stay at `0` until their first jump.
 
 For a Lévy process the level `0` can be replaced by any other: if `X` spends no time at zero, then
 for every `a`, `P (X t = a) = 0` for almost every `t`
@@ -30,8 +30,9 @@ for every `a`, `P (X t = a) = 0` for almost every `t`
 the sum of the drift `t` and of a compound Poisson process has an atom at `t` at every time `t`. The
 proof looks at pairs of times. For `r ≤ s` the increment `X s - X r` has the law of `X (s - r)`, so
 for almost every pair `(r, s)` with `r ≤ s`, and by symmetry for almost every pair, the values `X r`
-and `X s` are almost surely different, and they are not both `a`. So the set of times at which a
-path is at `a` has a Lebesgue-null square, and is itself null.
+and `X s` are almost surely different, and they are not both `a`. Now replace `X` by a càdlàg
+modification, which is jointly measurable. For almost every path of this modification, the set of
+times at which the path is at `a` has a Lebesgue-null square, and is itself null.
 
 ## References
 

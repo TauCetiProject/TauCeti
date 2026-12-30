@@ -286,7 +286,8 @@ theorem exists_mem_Icc_runningSup_eq {s : ℝ≥0} (h : x.runningSup s < x.runni
   have hle : firstPassage (x.runningSup s) x ≤ t := firstPassage_le_of_lt_runningSup h
   exact ⟨(firstPassage (x.runningSup s) x).toNNReal,
     ⟨ENNReal.le_toNNReal_of_coe_le (le_firstPassage_of_runningSup_le le_rfl)
-      (ne_top_of_le_ne_top ENNReal.coe_ne_top hle), ENNReal.toNNReal_mono ENNReal.coe_ne_top hle⟩,
+      (ne_top_of_le_ne_top ENNReal.coe_ne_top hle),
+      by simpa only [ENNReal.toNNReal_coe] using ENNReal.toNNReal_mono ENNReal.coe_ne_top hle⟩,
     runningSup_firstPassage _ x⟩
 
 /-- A path and its running supremum pass every level at the same time. -/

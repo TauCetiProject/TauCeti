@@ -12,7 +12,7 @@ import TauCeti.Probability.Independence.Fubini
 import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
 import TauCeti.Probability.Process.SkorokhodSpace.Filtration
-import TauCeti.Probability.Process.SkorokhodSpace.PathSup
+import TauCeti.Probability.Process.SkorokhodSpace.Path.Sup
 import TauCeti.Probability.Process.SkorokhodSpace.ReversedSupremum
 
 /-!
@@ -73,9 +73,9 @@ private theorem ae_ae_pathSup_ne (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) 
   have hg : Measurable fun x : Cadlag ℝ ↦ x.runningSup u :=
     (measurable_eval u).comp continuous_runningSup.measurable
   simp only [pathSup_self_add]
-  refine ae_ae_of_forall_indepFun (X := fun r ω ↦ (restart r (X ω)).runningSup u)
+  refine ae_ae_of_ae_indepFun (X := fun r ω ↦ (restart r (X ω)).runningSup u)
     (Y := fun r ω ↦ X ω r) (p := fun x y ↦ z ≠ y + x) (ρ := P.map fun ω ↦ (X ω).runningSup u)
-    (fun r ↦ ?_) (fun r ↦ ?_) ?_ ?_ (.of_forall fun w ↦ ?_)
+    (.of_forall fun r ↦ ?_) (.of_forall fun r ↦ ?_) ?_ ?_ (.of_forall fun w ↦ ?_)
   · have h := ((hX.hasIndepIncrements.indepFun_cadlag_stop_restart hX.measurable hX.ae_eval_zero
       r).comp (measurable_eval r) hg).symm
     simpa only [comp_def, stop_apply, min_self] using h
@@ -99,10 +99,10 @@ private theorem ae_ae_runningSup_ne_pathSup (hX : IsLevyProcessInLaw (fun t ω �
   have hG (r : ℝ≥0) := measurable_pathSup r (r + u)
   refine (ae_nnvolume_const_add_iff a).1 ?_
   -- Read everything relative to the value at `a`.
-  refine (ae_ae_of_forall_indepFun (P := P) (X := fun _ ω ↦ (X ω).runningSup a - X ω a)
-    (Y := fun r ω ↦ (restart a (X ω)).pathSup r (r + u)) (p := (· ≠ ·)) (fun r ↦ ?_)
-    (fun _ ↦ hasLaw_map (hF.comp hXm).aemeasurable) ?_ ?_ (.of_forall fun z ↦ ?_)).mono
-    fun r hr ↦ ?_
+  refine (ae_ae_of_ae_indepFun (P := P) (X := fun _ ω ↦ (X ω).runningSup a - X ω a)
+    (Y := fun r ω ↦ (restart a (X ω)).pathSup r (r + u)) (p := (· ≠ ·))
+    (.of_forall fun r ↦ ?_) (.of_forall fun _ ↦ hasLaw_map (hF.comp hXm).aemeasurable) ?_ ?_
+    (.of_forall fun z ↦ ?_)).mono fun r hr ↦ ?_
   · have h := (hX.hasIndepIncrements.indepFun_cadlag_stop_restart hX.measurable hX.ae_eval_zero
       a).comp hF (hG r)
     simpa only [comp_def, runningSup_stop, stop_apply, min_self] using h

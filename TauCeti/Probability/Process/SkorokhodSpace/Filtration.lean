@@ -115,8 +115,8 @@ theorem _root_.ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFil
 càdlàg path has independent increments, stationary or not, and almost surely starts at `0`, then
 the path stopped at a fixed time `s` is independent of the path restarted at `s`. -/
 theorem _root_.ProbabilityTheory.HasIndepIncrements.indepFun_cadlag_stop_restart
-    {E : Type*} [NormedAddCommGroup E] [SecondCountableTopology E] [MeasurableSpace E]
-    [BorelSpace E] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : Ω → Cadlag E}
+    [SecondCountableTopology E] [AddCommGroup E] [ContinuousSub E] {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : Ω → Cadlag E}
     (hY : HasIndepIncrements (fun t ω ↦ Y ω t) P) (hm : ∀ t, Measurable fun ω ↦ Y ω t)
     (h0 : ∀ᵐ ω ∂P, Y ω 0 = 0) (s : ℝ≥0) :
     IndepFun (fun ω ↦ stop s (Y ω)) (fun ω ↦ restart s (Y ω)) P := by
@@ -129,12 +129,9 @@ theorem _root_.ProbabilityTheory.HasIndepIncrements.indepFun_cadlag_stop_restart
     refine measurable_iff_eval.2 fun t ↦ ?_
     simpa only [restart_apply] using
       measurable_pi_iff.1 (comap_measurable f) ⟨s + t, Set.mem_Ici.2 le_self_add⟩
-  · -- The stopped path is read off the values up to `s`.
-    let f (ω : Ω) (u : Set.Iic s) : E := Y ω u
-    let _ : MeasurableSpace Ω := .comap f inferInstance
-    refine measurable_iff_eval.2 fun t ↦ ?_
-    simpa only [stop_apply] using
-      measurable_pi_iff.1 (comap_measurable f) ⟨min t s, min_le_right t s⟩
+  · -- The stopped path is known at time `s` for the natural filtration of the path.
+    rw [← Filtration.naturalOfMeasurable_eq_comap (fun t ω ↦ Y ω t) hm s]
+    exact ((Filtration.naturalOfMeasurable_le_iff _ hm _).1 le_rfl).measurable_cadlag_stop s
 
 end Canonical
 

@@ -10,10 +10,11 @@ public import TauCeti.MeasureTheory.Measure.NNReal
 /-!
 # Processes which spend no time at zero
 
-A real process `X` *spends no time at zero*, `TauCeti.DiffuseTime X P`, if `P (X t = 0) = 0` for
-Lebesgue-almost every time `t`. For a jointly measurable process this says that almost every path
-has a Lebesgue-null zero set (`TauCeti.diffuseTime_iff_ae_ae_ne`). The property is invariant under
-negation (`TauCeti.diffuseTime_neg_iff`), and holds for a nonzero deterministic drift
+A process `X` with values in a type with a zero *spends no time at zero*, `TauCeti.DiffuseTime X P`,
+if `P (X t = 0) = 0` for Lebesgue-almost every time `t`. For a jointly measurable process and an
+s-finite measure `P` this says that almost every path has a Lebesgue-null zero set
+(`TauCeti.diffuseTime_iff_ae_ae_ne`). The property is invariant under negation
+(`TauCeti.diffuseTime_neg_iff`), and holds for a nonzero deterministic real drift
 (`TauCeti.diffuseTime_drift`).
 
 For a Lévy process it holds as soon as there is a Gaussian part or an infinite Lévy measure, and it
@@ -31,11 +32,15 @@ open scoped NNReal
 
 namespace TauCeti
 
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ}
+variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- A real process **spends no time at zero** if, for Lebesgue-almost every time `t`, its value at
+section Zero
+
+variable [Zero E] {X : ℝ≥0 → Ω → E}
+
+/-- A process **spends no time at zero** if, for Lebesgue-almost every time `t`, its value at
 time `t` is almost surely nonzero. -/
-def DiffuseTime (X : ℝ≥0 → Ω → ℝ) (P : Measure Ω) : Prop :=
+def DiffuseTime (X : ℝ≥0 → Ω → E) (P : Measure Ω) : Prop :=
   ∀ᵐ t ∂nnvolume, P {ω | X t ω = 0} = 0
 
 /-- The defining property of a process which spends no time at zero. -/
@@ -47,15 +52,18 @@ nonzero. -/
 theorem diffuseTime_iff_ae_ne : DiffuseTime X P ↔ ∀ᵐ t ∂nnvolume, ∀ᵐ ω ∂P, X t ω ≠ 0 := by
   simp only [diffuseTime_iff_measure_eq_zero, ae_iff, ne_eq, not_not]
 
-/-- A jointly measurable process spends no time at zero exactly when almost every path is nonzero
-at Lebesgue-almost every time. -/
-theorem diffuseTime_iff_ae_ae_ne [SFinite P] (hX : Measurable (uncurry X)) :
+/-- For an s-finite measure, a jointly measurable process spends no time at zero exactly when almost
+every path is nonzero at Lebesgue-almost every time. -/
+theorem diffuseTime_iff_ae_ae_ne [MeasurableSpace E] [MeasurableSingletonClass E] [SFinite P]
+    (hX : Measurable (uncurry X)) :
     DiffuseTime X P ↔ ∀ᵐ ω ∂P, ∀ᵐ t ∂nnvolume, X t ω ≠ 0 :=
   diffuseTime_iff_ae_ne.trans <|
     Measure.ae_ae_comm (p := fun t ω ↦ X t ω ≠ 0) (hX (measurableSet_singleton 0).compl)
 
+end Zero
+
 /-- A process spends no time at zero exactly when its negation spends no time at zero. -/
-@[simp] theorem diffuseTime_neg_iff :
+@[simp] theorem diffuseTime_neg_iff [SubtractionMonoid E] {X : ℝ≥0 → Ω → E} :
     DiffuseTime (fun t ω ↦ -X t ω) P ↔ DiffuseTime X P := by
   simp only [diffuseTime_iff_ae_ne, ne_eq, neg_eq_zero]
 
