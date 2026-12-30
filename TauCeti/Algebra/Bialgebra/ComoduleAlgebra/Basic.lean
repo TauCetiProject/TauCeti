@@ -18,8 +18,8 @@ import TauCeti.Algebra.TensorProduct.MapLinear
 # Comodule algebras and coinvariants
 
 Let `H` be an `R`-bialgebra. A (right) `H`-comodule algebra is an `R`-algebra `A` with a right
-`H`-comodule structure whose coaction `ρ : A → A ⊗[R] H` is a homomorphism of algebras. When `H`
-and `A` are commutative this is a right action `X × G → X` of the affine monoid scheme
+`H`-comodule structure whose coaction `ρ : A → A ⊗[R] H` is a homomorphism of algebras. When `R`,
+`H` and `A` are commutative rings this is a right action `X × G → X` of the affine monoid scheme
 `G = Spec H` on the affine scheme `X = Spec A`, over `Spec R`; the regular comodule algebra `H`
 is the action of `G` on itself by right translation.
 
@@ -62,8 +62,8 @@ on the ambient group by right translation, the analogous constructions are the c
 * `TauCeti.ComoduleAlgebra.coact_symm_apply`: the inverse of an isomorphism of algebras that
   intertwines the coactions intertwines the coactions.
 * `TauCeti.ComoduleAlgebra.eqLocus_coactAlgHom`: for a commutative ring `A`, the coinvariants are
-  the equalizer of the two algebra maps `A ⇉ A ⊗[R] H`, `a ↦ a ⊗ 1` and the coaction. For
-  commutative `H` these are the pullbacks along the projection and the action
+  the equalizer of the two algebra maps `A ⇉ A ⊗[R] H`, `a ↦ a ⊗ 1` and the coaction. When
+  `R` and `H` are commutative rings these are the pullbacks along the projection and the action
   `Spec (A ⊗[R] H) ⇉ Spec A`.
 
 ## References
@@ -82,8 +82,8 @@ universe u v w x
 
 /-- A right **comodule algebra** over an `R`-bialgebra `H`: an `R`-algebra `A` with a right
 `H`-comodule structure whose coaction `A → A ⊗[R] H` is multiplicative and unital, so that it is
-a homomorphism of `R`-algebras. For commutative `H` and `A` it is an action of the affine monoid
-scheme `Spec H` on the affine scheme `Spec A`. -/
+a homomorphism of `R`-algebras. When `R`, `H` and `A` are commutative rings it is an action of
+the affine monoid scheme `Spec H` on the affine scheme `Spec A`. -/
 class ComoduleAlgebra (R : Type u) (H : Type v) (A : Type w) [CommSemiring R] [Semiring H]
     [Bialgebra R H] [Semiring A] [Algebra R A] extends Comodule R H A where
   /-- The coaction is unital. -/
@@ -196,8 +196,9 @@ theorem coact_algebraMap (r : R) :
   rw [← coactAlgHom_apply, AlgHom.commutes, Algebra.TensorProduct.algebraMap_apply]
 
 /-- The **coinvariants** `A^{co H}` of a comodule algebra: the subalgebra of elements `a` with
-`coact a = a ⊗ 1`, the equalizer of the coaction and `a ↦ a ⊗ 1`. These are the functions on
-`Spec A` invariant under the action of `Spec H`. Its underlying set is the fixed subcomodule
+`coact a = a ⊗ 1`, the equalizer of the coaction and `a ↦ a ⊗ 1`. When `R`, `H` and `A` are
+commutative rings, these are the functions on `Spec A` invariant under the action of `Spec H`. Its
+underlying set is the fixed subcomodule
 `TauCeti.Comodule.fixedSubcomodule` (`TauCeti.ComoduleAlgebra.coe_coinvariants`). -/
 noncomputable def coinvariants : Subalgebra R A :=
   AlgHom.equalizer (coactAlgHom R H A) Algebra.TensorProduct.includeLeft
@@ -438,8 +439,8 @@ variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [Semiring H] [B
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
 
 /-- The equalizer `{a : a ⊗ 1 = coact a}` of the two maps `A ⇉ A ⊗[R] H` is the set of
-coinvariants. For commutative `H` the two maps are the pullbacks along the projection and the action
-`Spec (A ⊗[R] H) ⇉ Spec A`. -/
+coinvariants. When `R` and `H` are commutative rings the two maps are the pullbacks along the
+projection and the action `Spec (A ⊗[R] H) ⇉ Spec A`. -/
 theorem eqLocus_coactAlgHom :
     ((algebraMap A (A ⊗[R] H)).eqLocus (coactAlgHom R H A).toRingHom : Set A) =
       coinvariants R H A := by
