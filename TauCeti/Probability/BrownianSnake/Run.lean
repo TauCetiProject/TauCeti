@@ -5,32 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.HittingTime
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import TauCeti.Topology.ContinuousMap.RunningInf
 public import TauCeti.Topology.PathSpace.Moore
+import TauCeti.Probability.Process.HittingTime
 
 /-!
 # Continuous explorations by Moore paths
 
 A **run** in a topological space `X` is a continuous family `s ↦ W s` of Moore paths in `X`,
 indexed by an exploration time `s ∈ [0, ∞)`: an element of `C([0, ∞), MoorePath X)` with the
-compact-open topology, that is, local uniform convergence in the exploration time. The length
+compact-open topology (for metric `X`, local uniform convergence in the exploration time for the
+distance of stopped paths). The length
 `W.life s` of the path `W s` is the **lifetime** at time `s`, and its endpoint `W.tip s` is the
 **tip**. Path-valued processes such as the Brownian snake, which erase and regrow a path along a
 lifetime process, are random runs.
 
-For two exploration times `s, t`, the **trunk** `W.trunk s t` is the least lifetime on the interval
-between them. A run is **coherent**, or has the *snake property*, when any two of its paths agree
-up to the trunk between their exploration times: whatever was erased between them was regrown from
-the common part. The trunk depends continuously on the run and on both times
-(`TauCeti.BrownianSnake.Run.continuous_trunk`), and for Hausdorff `X` coherence is a closed
-condition (`TauCeti.BrownianSnake.Run.isClosed_setOf_coherent`). Freezing a run at a time and
-shifting its origin of time are continuous operations that preserve coherence.
+For two exploration times `s, t`, the **minimal lifetime** `W.lifeMin s t` is the least lifetime on
+the interval between them. A run is **coherent**, or has the *snake property*, when any two of its
+paths agree up to the minimal lifetime between their exploration times: whatever was erased between
+them was regrown from the common part. The minimal lifetime depends continuously on the run and on
+both times (`TauCeti.BrownianSnake.Run.continuous_lifeMin`), and for Hausdorff `X` coherence is a
+closed condition (`TauCeti.BrownianSnake.Run.isClosed_setOf_coherent`). Freezing a run at a time
+and shifting its origin of time are continuous operations that preserve coherence; more generally,
+reparametrizing time by any continuous map does (`TauCeti.BrownianSnake.Run.Coherent.comp`).
 
 The **duration** `W.duration` is the last time of positive lifetime, and the **first zero**
-`W.firstZero` is the first time of zero lifetime, `∞` if there is none; its finite-valued version
-is the **erasure time** `W.erasure`. All three are Borel functions of the run.
+`W.firstZero` is the first time of zero lifetime, `∞` if there is none, that is, the hitting time
+of `0` by the lifetime (`Function.hittingAfter`); its finite-valued version is the **erasure time**
+`W.erasure`. All three are Borel functions of the run.
 In `ℝ≥0` the supremum of an unbounded set is `0`, so a duration of `0` does not by itself say that
 the lifetime returns to `0`.
 
@@ -41,10 +46,13 @@ Borel σ-algebra (`ContinuousMap.measurableSpace`).
 
 * `TauCeti.BrownianSnake.Run`: continuous families of Moore paths.
 * `TauCeti.BrownianSnake.Run.life`, `TauCeti.BrownianSnake.Run.tip`,
-  `TauCeti.BrownianSnake.Run.trunk`: the lifetime, the tip and the trunk between two times.
+  `TauCeti.BrownianSnake.Run.lifeMin`: the lifetime, the tip and the minimal lifetime between two
+  times.
 * `TauCeti.BrownianSnake.Run.Coherent`: the snake property, and
   `TauCeti.BrownianSnake.Run.isClosed_setOf_coherent`.
 * `TauCeti.BrownianSnake.Run.freeze`, `TauCeti.BrownianSnake.Run.shift`: freezing and shifting.
+* `TauCeti.BrownianSnake.Run.duration`, with `TauCeti.BrownianSnake.Run.le_duration` and
+  `TauCeti.BrownianSnake.Run.life_duration`.
 * `TauCeti.BrownianSnake.Run.measurable_duration`, `TauCeti.BrownianSnake.Run.measurable_firstZero`,
   `TauCeti.BrownianSnake.Run.measurable_erasure`.
 
@@ -105,76 +113,82 @@ theorem continuous_tip : Continuous (tip : Run X → C(ℝ≥0, X)) :=
 
 /-- A run evaluated at an exploration time and a spatial parameter is jointly continuous in the
 run, the time and the parameter. -/
-theorem continuous_apply_apply : Continuous fun p : Run X × ℝ≥0 × ℝ≥0 ↦ p.1 p.2.1 p.2.2 := by
+theorem continuous_eval_eval : Continuous fun p : Run X × ℝ≥0 × ℝ≥0 ↦ p.1 p.2.1 p.2.2 := by
   fun_prop
 
-/-! ### The trunk between two exploration times -/
+/-! ### The minimal lifetime between two exploration times -/
 
-/-- The **trunk** between two exploration times: the least lifetime on the interval between them.
-In a coherent run, the paths at the two times agree up to this length. -/
-def trunk (W : Run X) (s t : ℝ≥0) : ℝ≥0 :=
+/-- The **minimal lifetime** between two exploration times: the least lifetime on the interval
+between them. In a coherent run, the paths at the two times agree up to this length. -/
+def lifeMin (W : Run X) (s t : ℝ≥0) : ℝ≥0 :=
   sInf (W.life '' uIcc s t)
 
-theorem trunk_def (W : Run X) (s t : ℝ≥0) : W.trunk s t = sInf (W.life '' uIcc s t) :=
+theorem lifeMin_def (W : Run X) (s t : ℝ≥0) : W.lifeMin s t = sInf (W.life '' uIcc s t) :=
   (rfl)
 
-theorem trunk_of_le (W : Run X) (h : s ≤ t) : W.trunk s t = sInf (W.life '' Icc s t) := by
-  rw [trunk_def, uIcc_of_le h]
+theorem lifeMin_of_le (W : Run X) (h : s ≤ t) : W.lifeMin s t = sInf (W.life '' Icc s t) := by
+  rw [lifeMin_def, uIcc_of_le h]
 
-theorem trunk_comm (W : Run X) (s t : ℝ≥0) : W.trunk s t = W.trunk t s := by
-  rw [trunk_def, trunk_def, uIcc_comm]
+theorem lifeMin_comm (W : Run X) (s t : ℝ≥0) : W.lifeMin s t = W.lifeMin t s := by
+  rw [lifeMin_def, lifeMin_def, uIcc_comm]
 
 @[simp]
-theorem trunk_self (W : Run X) (s : ℝ≥0) : W.trunk s s = W.life s := by
-  simp [trunk_def]
+theorem lifeMin_self (W : Run X) (s : ℝ≥0) : W.lifeMin s s = W.life s := by
+  simp [lifeMin_def]
 
-/-- The trunk is attained between the two times. -/
-theorem exists_mem_uIcc_life_eq_trunk (W : Run X) (s t : ℝ≥0) :
-    ∃ r ∈ uIcc s t, W.life r = W.trunk s t :=
+/-- The minimal lifetime is attained between the two times. -/
+theorem exists_mem_uIcc_life_eq_lifeMin (W : Run X) (s t : ℝ≥0) :
+    ∃ r ∈ uIcc s t, W.life r = W.lifeMin s t :=
   (isCompact_uIcc.image W.life.continuous).sInf_mem (nonempty_uIcc.image _)
 
-theorem trunk_le (W : Run X) {r : ℝ≥0} (hr : r ∈ uIcc s t) : W.trunk s t ≤ W.life r :=
+theorem lifeMin_le (W : Run X) {r : ℝ≥0} (hr : r ∈ uIcc s t) : W.lifeMin s t ≤ W.life r :=
   csInf_le (OrderBot.bddBelow _) (mem_image_of_mem _ hr)
 
-/-- The trunk is the greatest lower bound of the lifetimes between the two times. -/
-theorem le_trunk_iff {a : ℝ≥0} : a ≤ W.trunk s t ↔ ∀ r ∈ uIcc s t, a ≤ W.life r := by
-  refine ⟨fun h r hr ↦ h.trans (W.trunk_le hr), fun h ↦ ?_⟩
-  obtain ⟨r, hr, hr'⟩ := W.exists_mem_uIcc_life_eq_trunk s t
+/-- The minimal lifetime is the greatest lower bound of the lifetimes between the two times. -/
+theorem le_lifeMin_iff {a : ℝ≥0} : a ≤ W.lifeMin s t ↔ ∀ r ∈ uIcc s t, a ≤ W.life r := by
+  refine ⟨fun h r hr ↦ h.trans (W.lifeMin_le hr), fun h ↦ ?_⟩
+  obtain ⟨r, hr, hr'⟩ := W.exists_mem_uIcc_life_eq_lifeMin s t
   exact hr' ▸ h r hr
 
-theorem trunk_le_life_left (W : Run X) (s t : ℝ≥0) : W.trunk s t ≤ W.life s :=
-  W.trunk_le left_mem_uIcc
+theorem lifeMin_le_life_left (W : Run X) (s t : ℝ≥0) : W.lifeMin s t ≤ W.life s :=
+  W.lifeMin_le left_mem_uIcc
 
-theorem trunk_le_life_right (W : Run X) (s t : ℝ≥0) : W.trunk s t ≤ W.life t :=
-  W.trunk_le right_mem_uIcc
+theorem lifeMin_le_life_right (W : Run X) (s t : ℝ≥0) : W.lifeMin s t ≤ W.life t :=
+  W.lifeMin_le right_mem_uIcc
 
-/-- The trunk from time `0` is the running infimum of the lifetime. -/
-theorem trunk_zero_left (W : Run X) (t : ℝ≥0) : W.trunk 0 t = W.life.runningInf t := by
-  rw [trunk_def, ContinuousMap.runningInf_apply, uIcc_of_le zero_le, ← bot_eq_zero, Icc_bot]
+/-- The minimal lifetime from time `0` is the running infimum of the lifetime. -/
+theorem lifeMin_zero_left (W : Run X) (t : ℝ≥0) : W.lifeMin 0 t = W.life.runningInf t := by
+  rw [lifeMin_def, ContinuousMap.runningInf_apply, uIcc_of_le zero_le, ← bot_eq_zero, Icc_bot]
 
-/-- The trunk from time `0` vanishes exactly when the lifetime vanishes by time `t`. -/
-theorem trunk_zero_left_eq_zero_iff : W.trunk 0 t = 0 ↔ ∃ s ≤ t, W.life s = 0 := by
-  constructor
-  · intro h
-    obtain ⟨r, hr, hr'⟩ := W.exists_mem_uIcc_life_eq_trunk 0 t
-    rw [uIcc_of_le zero_le] at hr
-    exact ⟨r, hr.2, hr'.trans h⟩
-  · rintro ⟨s, hs, h⟩
-    refine le_antisymm ((W.trunk_le ?_).trans h.le) zero_le
-    rw [uIcc_of_le zero_le]
-    exact ⟨zero_le, hs⟩
-
-/-- The trunk is jointly continuous in the run and both exploration times. -/
-theorem continuous_trunk : Continuous fun p : Run X × ℝ≥0 × ℝ≥0 ↦ p.1.trunk p.2.1 p.2.2 :=
+/-- The minimal lifetime is jointly continuous in the run and both exploration times. -/
+theorem continuous_lifeMin : Continuous fun p : Run X × ℝ≥0 × ℝ≥0 ↦ p.1.lifeMin p.2.1 p.2.2 :=
   (ContinuousMap.continuous_sInf_image_uIcc.comp (continuous_life.prodMap continuous_id)).congr
-    fun p ↦ (trunk_def p.1 p.2.1 p.2.2).symm
+    fun p ↦ (lifeMin_def p.1 p.2.1 p.2.2).symm
 
-/-- The trunk of a continuous family of runs between continuously varying times is continuous. -/
+/-- The minimal lifetime of a continuous family of runs between continuously varying times is
+continuous. -/
 @[fun_prop]
-protected theorem _root_.Continuous.run_trunk {Y : Type*} [TopologicalSpace Y] {f : Y → Run X}
+protected theorem _root_.Continuous.run_lifeMin {Y : Type*} [TopologicalSpace Y] {f : Y → Run X}
     {a b : Y → ℝ≥0} (hf : Continuous f) (ha : Continuous a) (hb : Continuous b) :
-    Continuous fun y ↦ (f y).trunk (a y) (b y) :=
-  continuous_trunk.comp (f := fun y ↦ (f y, a y, b y)) (by fun_prop)
+    Continuous fun y ↦ (f y).lifeMin (a y) (b y) :=
+  continuous_lifeMin.comp (f := fun y ↦ (f y, a y, b y)) (by fun_prop)
+
+/-- Reparametrizing time by a continuous map `φ` can only lower the minimal lifetime: by the
+intermediate value theorem, `φ` covers the interval between `φ a` and `φ b`. -/
+theorem lifeMin_comp_le (W : Run X) (φ : C(ℝ≥0, ℝ≥0)) (a b : ℝ≥0) :
+    lifeMin (W.comp φ) a b ≤ W.lifeMin (φ a) (φ b) := by
+  refine le_lifeMin_iff.2 fun r hr ↦ ?_
+  obtain ⟨r', hr', rfl⟩ := intermediate_value_uIcc φ.continuous.continuousOn hr
+  exact lifeMin_le (W.comp φ) hr'
+
+/-- The minimal lifetime of a run reparametrized by a continuous nondecreasing map `φ` is the
+minimal lifetime between the reparametrized times. -/
+theorem lifeMin_comp_of_monotone (W : Run X) {φ : C(ℝ≥0, ℝ≥0)} (hφ : Monotone φ) (a b : ℝ≥0) :
+    lifeMin (W.comp φ) a b = W.lifeMin (φ a) (φ b) := by
+  have h : φ '' uIcc a b = uIcc (φ a) (φ b) :=
+    φ.continuous.continuousOn.image_uIcc_of_monotoneOn (hφ.monotoneOn _)
+  rw [lifeMin_def, lifeMin_def, ← h, image_image]
+  exact congrArg sInf (image_congr fun _ _ ↦ by simp)
 
 /-! ### Freezing and shifting -/
 
@@ -221,33 +235,43 @@ theorem continuous_shift : Continuous fun p : Run X × ℝ≥0 ↦ p.1.shift p.2
     simpa only [Function.uncurry_def, shift_apply] using
       (by fun_prop : Continuous fun q : (Run X × ℝ≥0) × ℝ≥0 ↦ q.1.1 (q.1.2 + q.2))
 
-/-- The trunk of a frozen run is the trunk between the frozen times. -/
-theorem trunk_freeze (W : Run X) (s a b : ℝ≥0) :
-    (W.freeze s).trunk a b = W.trunk (min a s) (min b s) := by
-  have h : (fun u ↦ min u s) '' uIcc a b = uIcc (min a s) (min b s) :=
-    ContinuousOn.image_uIcc_of_monotoneOn (by fun_prop) fun _ _ _ _ h ↦ min_le_min_right s h
-  rw [trunk_def, trunk_def, ← h, image_image]
-  exact congrArg sInf (image_congr fun _ _ ↦ by simp)
+/-- A continuous family of runs frozen at continuously varying times is continuous. -/
+@[fun_prop]
+protected theorem _root_.Continuous.run_freeze {Y : Type*} [TopologicalSpace Y] {f : Y → Run X}
+    {a : Y → ℝ≥0} (hf : Continuous f) (ha : Continuous a) : Continuous fun y ↦ (f y).freeze (a y) :=
+  continuous_freeze.comp (f := fun y ↦ (f y, a y)) (by fun_prop)
 
-/-- The trunk of a shifted run is the trunk between the shifted times. -/
-theorem trunk_shift (W : Run X) (s a b : ℝ≥0) :
-    (W.shift s).trunk a b = W.trunk (s + a) (s + b) := by
-  have h : (fun u ↦ s + u) '' uIcc a b = uIcc (s + a) (s + b) :=
-    ContinuousOn.image_uIcc_of_monotoneOn (by fun_prop) fun _ _ _ _ h ↦ by gcongr
-  rw [trunk_def, trunk_def, ← h, image_image]
-  exact congrArg sInf (image_congr fun _ _ ↦ by simp)
+/-- A continuous family of runs shifted by continuously varying times is continuous. -/
+@[fun_prop]
+protected theorem _root_.Continuous.run_shift {Y : Type*} [TopologicalSpace Y] {f : Y → Run X}
+    {a : Y → ℝ≥0} (hf : Continuous f) (ha : Continuous a) : Continuous fun y ↦ (f y).shift (a y) :=
+  continuous_shift.comp (f := fun y ↦ (f y, a y)) (by fun_prop)
+
+/-- The minimal lifetime of a frozen run is the minimal lifetime between the frozen times. -/
+@[simp]
+theorem lifeMin_freeze (W : Run X) (s a b : ℝ≥0) :
+    (W.freeze s).lifeMin a b = W.lifeMin (min a s) (min b s) :=
+  W.lifeMin_comp_of_monotone (φ := ⟨fun u ↦ min u s, by fun_prop⟩)
+    (fun _ _ h ↦ min_le_min_right s h) a b
+
+/-- The minimal lifetime of a shifted run is the minimal lifetime between the shifted times. -/
+@[simp]
+theorem lifeMin_shift (W : Run X) (s a b : ℝ≥0) :
+    (W.shift s).lifeMin a b = W.lifeMin (s + a) (s + b) :=
+  W.lifeMin_comp_of_monotone (φ := ⟨fun u ↦ s + u, by fun_prop⟩)
+    (fun _ _ h ↦ by simpa using h) a b
 
 /-! ### Coherence -/
 
 /-- A run is **coherent**, or has the *snake property*, if the paths at any two exploration times
-agree up to the trunk between these times. -/
+agree up to the minimal lifetime between these times. -/
 def Coherent (W : Run X) : Prop :=
-  ∀ s t u, u ≤ W.trunk s t → W s u = W t u
+  ∀ s t u, u ≤ W.lifeMin s t → W s u = W t u
 
-theorem coherent_def : W.Coherent ↔ ∀ s t u, u ≤ W.trunk s t → W s u = W t u :=
+theorem coherent_def : W.Coherent ↔ ∀ s t u, u ≤ W.lifeMin s t → W s u = W t u :=
   Iff.rfl
 
-theorem Coherent.apply_eq (hW : W.Coherent) (hu : u ≤ W.trunk s t) : W s u = W t u :=
+theorem Coherent.apply_eq (hW : W.Coherent) (hu : u ≤ W.lifeMin s t) : W s u = W t u :=
   hW s t u hu
 
 /-- All the paths of a coherent run start at the same point. -/
@@ -255,19 +279,19 @@ theorem Coherent.source_eq (hW : W.Coherent) (s t : ℝ≥0) : (W s).source = (W
   rw [MoorePath.source_def, MoorePath.source_def]
   exact hW.apply_eq zero_le
 
-/-- Coherence tested at the spatial parameters `min u (W.trunk s t)`, which depend continuously on
+/-- Coherence tested at the spatial parameters `min u (W.lifeMin s t)`, which depend continuously on
 the run. -/
-theorem coherent_iff_apply_min_trunk :
-    W.Coherent ↔ ∀ s t u, W s (min u (W.trunk s t)) = W t (min u (W.trunk s t)) :=
+theorem coherent_iff_apply_min_lifeMin :
+    W.Coherent ↔ ∀ s t u, W s (min u (W.lifeMin s t)) = W t (min u (W.lifeMin s t)) :=
   ⟨fun hW _ _ _ ↦ hW.apply_eq (min_le_right _ _), fun h s t u hu ↦ by
     simpa only [min_eq_left hu] using h s t u⟩
 
 /-- Coherence is a closed condition on runs in a Hausdorff space. -/
 theorem isClosed_setOf_coherent [T2Space X] : IsClosed {W : Run X | W.Coherent} := by
   have h : {W : Run X | W.Coherent} = ⋂ (s) (t) (u),
-      {W : Run X | W s (min u (W.trunk s t)) = W t (min u (W.trunk s t))} := by
+      {W : Run X | W s (min u (W.lifeMin s t)) = W t (min u (W.lifeMin s t))} := by
     ext W
-    simp only [mem_ofPred_eq, mem_iInter, coherent_iff_apply_min_trunk]
+    simp only [mem_ofPred_eq, mem_iInter, coherent_iff_apply_min_lifeMin]
   rw [h]
   refine isClosed_iInter fun s ↦ isClosed_iInter fun t ↦ isClosed_iInter fun u ↦ ?_
   exact isClosed_eq (by fun_prop) (by fun_prop)
@@ -276,13 +300,17 @@ theorem isClosed_setOf_coherent [T2Space X] : IsClosed {W : Run X | W.Coherent} 
 theorem coherent_const (w : MoorePath X) : Coherent (ContinuousMap.const ℝ≥0 w) :=
   fun _ _ _ _ ↦ rfl
 
+/-- A coherent run reparametrized by any continuous map of time is coherent. -/
+theorem Coherent.comp (hW : W.Coherent) (φ : C(ℝ≥0, ℝ≥0)) : Coherent (W.comp φ) :=
+  fun a b _ hu ↦ hW.apply_eq (hu.trans (W.lifeMin_comp_le φ a b))
+
 /-- A frozen coherent run is coherent. -/
-theorem Coherent.freeze (hW : W.Coherent) (s : ℝ≥0) : (W.freeze s).Coherent := fun a b u hu ↦
-  hW.apply_eq (by rwa [trunk_freeze] at hu)
+theorem Coherent.freeze (hW : W.Coherent) (s : ℝ≥0) : (W.freeze s).Coherent :=
+  hW.comp _
 
 /-- A shifted coherent run is coherent. -/
-theorem Coherent.shift (hW : W.Coherent) (s : ℝ≥0) : (W.shift s).Coherent := fun a b u hu ↦
-  hW.apply_eq (by rwa [trunk_shift] at hu)
+theorem Coherent.shift (hW : W.Coherent) (s : ℝ≥0) : (W.shift s).Coherent :=
+  hW.comp _
 
 /-! ### Duration and first zero -/
 
@@ -294,6 +322,23 @@ def duration (W : Run X) : ℝ≥0 :=
 
 theorem duration_def (W : Run X) : W.duration = sSup {s | 0 < W.life s} :=
   (rfl)
+
+/-- If the times of positive lifetime are bounded, they all come before the duration. -/
+theorem le_duration (hW : BddAbove {s | 0 < W.life s}) (hs : 0 < W.life s) : s ≤ W.duration :=
+  le_csSup hW hs
+
+/-- If the times of positive lifetime are unbounded, the duration is `0`. -/
+theorem duration_eq_zero_of_not_bddAbove (hW : ¬BddAbove {s | 0 < W.life s}) : W.duration = 0 := by
+  rw [duration_def, csSup_of_not_bddAbove hW, sSup_empty, bot_eq_zero]
+
+/-- If the times of positive lifetime are bounded, the lifetime vanishes at the duration: these
+times form an open set, which does not contain its supremum. -/
+theorem life_duration (hW : BddAbove {s | 0 < W.life s}) : W.life W.duration = 0 := by
+  by_contra h
+  obtain ⟨u, hdu, hu⟩ := exists_Ico_subset_of_mem_nhds
+    ((isOpen_lt continuous_const W.life.continuous).mem_nhds (pos_iff_ne_zero.2 h)) (exists_gt _)
+  obtain ⟨v, hdv, hvu⟩ := exists_between hdu
+  exact hdv.not_ge (le_duration hW (hu ⟨hdv.le, hvu⟩))
 
 /-- If the times of positive lifetime are bounded, the lifetime vanishes after the duration. -/
 theorem life_eq_zero_of_duration_lt (hW : BddAbove {s | 0 < W.life s}) (hs : W.duration < s) :
@@ -310,7 +355,7 @@ theorem duration_eq_iSup_rat (W : Run X) :
     rw [duration_def, h, sSup_empty, bot_eq_zero]
     simp only [h', ↓reduceIte, ciSup_const]
   have hopen : IsOpen {s | 0 < W.life s} := isOpen_lt continuous_const W.life.continuous
-  rw [duration_def, iSup]
+  rw [duration_def, ← sSup_range]
   refine csSup_eq_csSup_of_forall_exists_le (fun x hx ↦ ?_) ?_
   · obtain ⟨u, hxu, hu⟩ := exists_Ico_subset_of_mem_nhds (hopen.mem_nhds hx) (exists_gt x)
     obtain ⟨q, -, hxq, hqu⟩ := (NNReal.lt_iff_exists_rat_btwn x u).1 hxu
@@ -325,6 +370,7 @@ theorem duration_eq_iSup_rat (W : Run X) :
     · exact ⟨x₀, hx₀, zero_le⟩
 
 /-- The duration is a Borel function of the run. -/
+@[fun_prop]
 theorem measurable_duration : Measurable (duration : Run X → ℝ≥0) := by
   have hlife (t : ℝ≥0) : Measurable fun W : Run X ↦ W.life t :=
     ((continuous_eval_const t).comp continuous_life).measurable
@@ -332,71 +378,64 @@ theorem measurable_duration : Measurable (duration : Run X → ℝ≥0) := by
   exact .iSup fun q ↦ .ite (measurableSet_lt measurable_const (hlife _)) measurable_const
     measurable_const
 
-/-- The **first zero** of the lifetime of a run, `∞` if the lifetime never vanishes. -/
+/-- The **first zero** of the lifetime of a run, `∞` if the lifetime never vanishes: the hitting
+time of `0` by the lifetime. -/
 def firstZero (W : Run X) : ℝ≥0∞ :=
-  ⨅ (s : ℝ≥0) (_ : W.life s = 0), (s : ℝ≥0∞)
+  Function.hittingAfter W.life {0} 0
 
-theorem firstZero_def (W : Run X) : W.firstZero = ⨅ (s : ℝ≥0) (_ : W.life s = 0), (s : ℝ≥0∞) :=
+theorem firstZero_def (W : Run X) : W.firstZero = Function.hittingAfter W.life {0} 0 :=
   (rfl)
+
+/-- The first zero is `∞` exactly when the lifetime never vanishes. -/
+theorem firstZero_eq_top_iff : W.firstZero = ⊤ ↔ ∀ s, W.life s ≠ 0 :=
+  Function.hittingAfter_eq_top_iff.trans (by simp)
+
+/-- The first zero is at most `t` exactly when the lifetime vanishes by time `t`. -/
+theorem firstZero_le_coe_iff : W.firstZero ≤ t ↔ ∃ s ≤ t, W.life s = 0 :=
+  (isClosed_singleton.hittingAfter_le_iff_of_isRightContinuous (X := fun s (_ : Unit) ↦ W.life s)
+    (ω := ()) W.life.continuous.isRightContinuous).trans (by simp)
+
+/-- If the lifetime vanishes, it vanishes at its first zero. -/
+theorem exists_firstZero_eq (h : ∃ s, W.life s = 0) :
+    ∃ s : ℝ≥0, W.firstZero = s ∧ W.life s = 0 := by
+  obtain ⟨s, hs, -, h0⟩ := isClosed_singleton.exists_hittingAfter_eq_of_isRightContinuous
+    (X := fun s (_ : Unit) ↦ W.life s) (a := 0) (ω := ()) W.life.continuous.isRightContinuous
+    (firstZero_eq_top_iff.not.2 (by simpa using h))
+  exact ⟨s, hs, h0⟩
 
 /-- The **erasure time** of a run: the first zero of its lifetime, `0` if the lifetime never
 vanishes. -/
 def erasure (W : Run X) : ℝ≥0 :=
-  sInf {s | W.life s = 0}
+  W.firstZero.toNNReal
 
-theorem erasure_def (W : Run X) : W.erasure = sInf {s | W.life s = 0} :=
+theorem erasure_def (W : Run X) : W.erasure = W.firstZero.toNNReal :=
   (rfl)
 
-theorem erasure_le (W : Run X) (hs : W.life s = 0) : W.erasure ≤ s :=
-  csInf_le (OrderBot.bddBelow _) hs
+/-- If the lifetime vanishes, the first zero is the erasure time. -/
+theorem coe_erasure (h : ∃ s, W.life s = 0) : (W.erasure : ℝ≥0∞) = W.firstZero := by
+  obtain ⟨s, hs, -⟩ := exists_firstZero_eq h
+  rw [erasure_def, hs, ENNReal.toNNReal_coe]
+
+theorem erasure_le (hs : W.life s = 0) : W.erasure ≤ s := by
+  rw [← ENNReal.coe_le_coe, coe_erasure ⟨s, hs⟩]
+  exact firstZero_le_coe_iff.2 ⟨s, le_rfl, hs⟩
 
 /-- If the lifetime vanishes, it vanishes at the erasure time. -/
-theorem life_erasure (W : Run X) (h : ∃ s, W.life s = 0) : W.life W.erasure = 0 :=
-  (isClosed_eq W.life.continuous continuous_const).csInf_mem h (OrderBot.bddBelow _)
-
-/-- If the lifetime vanishes, the first zero is the erasure time. -/
-theorem coe_erasure (W : Run X) (h : ∃ s, W.life s = 0) : (W.erasure : ℝ≥0∞) = W.firstZero := by
-  rw [erasure_def, ENNReal.coe_sInf (s := {s | W.life s = 0}) h]
-  rfl
-
-/-- The first zero is `∞` exactly when the lifetime never vanishes. -/
-theorem firstZero_eq_top_iff : W.firstZero = ⊤ ↔ ∀ s, W.life s ≠ 0 := by
-  simp [firstZero_def]
-
-/-- The erasure time is the first zero, with `0` in place of `∞`. -/
-theorem erasure_eq_toNNReal_firstZero (W : Run X) : W.erasure = W.firstZero.toNNReal := by
-  by_cases h : ∃ s, W.life s = 0
-  · rw [← W.coe_erasure h, ENNReal.toNNReal_coe]
-  · simp only [not_exists] at h
-    have h' : {s | W.life s = 0} = ∅ := eq_empty_of_forall_notMem h
-    rw [firstZero_eq_top_iff.2 h, erasure_def, h', ENNReal.toNNReal_top, NNReal.sInf_empty]
-
-/-- The first zero is at most `t` exactly when the lifetime vanishes by time `t`. -/
-theorem firstZero_le_coe_iff : W.firstZero ≤ t ↔ ∃ s ≤ t, W.life s = 0 := by
-  by_cases h : ∃ s, W.life s = 0
-  · rw [← W.coe_erasure h, ENNReal.coe_le_coe]
-    exact ⟨fun ht ↦ ⟨_, ht, W.life_erasure h⟩, fun ⟨s, hs, h0⟩ ↦ (W.erasure_le h0).trans hs⟩
-  · simp only [not_exists] at h
-    simp only [firstZero_eq_top_iff.2 h, top_le_iff, ENNReal.coe_ne_top, false_iff, not_exists,
-      not_and]
-    exact fun s _ ↦ h s
+theorem life_erasure (h : ∃ s, W.life s = 0) : W.life W.erasure = 0 := by
+  obtain ⟨s, hs, h0⟩ := exists_firstZero_eq h
+  rwa [erasure_def, hs, ENNReal.toNNReal_coe]
 
 /-- The first zero is a Borel function of the run. -/
-theorem measurable_firstZero : Measurable (firstZero : Run X → ℝ≥0∞) := by
-  refine measurable_of_Iic fun x ↦ ?_
-  induction x with
-  | top => simp
-  | coe t =>
-    have h : firstZero ⁻¹' Iic (t : ℝ≥0∞) = {W : Run X | W.trunk 0 t = 0} := by
-      ext W
-      simp [firstZero_le_coe_iff, trunk_zero_left_eq_zero_iff]
-    rw [h]
-    exact (isClosed_eq (by fun_prop) continuous_const).measurableSet
+@[fun_prop]
+theorem measurable_firstZero : Measurable (firstZero : Run X → ℝ≥0∞) :=
+  measurable_hittingAfter_of_isClosed (X := fun t (W : Run X) ↦ W.life t)
+    (fun t ↦ ((continuous_eval_const t).comp continuous_life).measurable)
+    (fun W ↦ W.life.continuous) isClosed_singleton 0
 
 /-- The erasure time is a Borel function of the run. -/
-theorem measurable_erasure : Measurable (erasure : Run X → ℝ≥0) := by
-  simp_rw [funext erasure_eq_toNNReal_firstZero]
-  exact measurable_firstZero.ennreal_toNNReal
+@[fun_prop]
+theorem measurable_erasure : Measurable (erasure : Run X → ℝ≥0) :=
+  measurable_firstZero.ennreal_toNNReal
 
 end Run
 

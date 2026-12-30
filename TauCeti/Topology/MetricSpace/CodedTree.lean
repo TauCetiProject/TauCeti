@@ -741,18 +741,8 @@ end CodedTree
 theorem _root_.Continuous.codingMin {X : Type*} [TopologicalSpace X] {f : X → C(I, ℝ)}
     {s t : X → I} (hf : Continuous f) (hs : Continuous s) (ht : Continuous t) :
     Continuous fun x ↦ TauCeti.codingMin (f x) (s x) (t x) := by
-  have : Continuous fun p : C(I, ℝ) × I × I ↦ TauCeti.codingMin p.1 p.2.1 p.2.2 := by
-    refine continuous_prod_of_continuous_lipschitzWith _ 1 (fun g ↦ ?_)
-      fun p ↦ lipschitzWith_codingMin p.1 p.2
-    -- for fixed `g`, `m_g(s, t) = (g s + g t - d_g(s, t)) / 2` and `d_g` is a distance on `T_g`
-    have h : (fun p : I × I ↦ TauCeti.codingMin g p.1 p.2) = fun p ↦
-        (g p.1 + g p.2 - dist (CodedTree.proj g p.1) (CodedTree.proj g p.2)) / 2 := by
-      ext p
-      rw [CodedTree.dist_proj, codingDist_def]
-      ring
-    rw [h]
-    fun_prop
-  exact this.comp (hf.prodMk (hs.prodMk ht))
+  simpa only [codingMin_def, Function.comp_def] using
+    ContinuousMap.continuous_sInf_image_uIcc.comp (hf.prodMk (hs.prodMk ht))
 
 /-- `d_g(s, t)` is jointly continuous in the coding function `g` and the two times `s` and `t`. -/
 @[fun_prop]
