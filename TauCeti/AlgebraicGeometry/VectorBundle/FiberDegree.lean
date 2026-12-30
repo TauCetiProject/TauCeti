@@ -38,6 +38,8 @@ function on the base.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree`: the degree on a fibre;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree_eq_eulerCharBelow_sub`:
+  its formula in terms of Euler characteristics;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree_pullback_of_isPullback`:
   compatibility with base change;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree_frobeniusTwist`: the
@@ -80,6 +82,20 @@ theorem fiberDegree_def (g : Z ⟶ S) (E : FixedRank Z r) (s : S) :
       letI := g.fiberOverSpecResidueField s
       vectorBundleDegree (S.residueField s) ((pullback (g.fiberι s)).obj E) :=
   (rfl)
+
+/-- The degree on a fibre `ι : Z_s ⟶ Z` in terms of Euler characteristics of pullbacks from `Z`:
+it is `χ(ι^* E) - r · χ(ι^* 𝒪_Z)`. -/
+theorem fiberDegree_eq_eulerCharBelow_sub (g : Z ⟶ S) (E : FixedRank Z r) (s : S) :
+    letI := g.fiberOverSpecResidueField s
+    fiberDegree g E s =
+      Scheme.Modules.eulerCharBelow (S.residueField s) (g.fiber s)
+          ((Scheme.Modules.pullback (g.fiberι s)).obj E.obj.obj) 2 -
+        r * Scheme.Modules.eulerCharBelow (S.residueField s) (g.fiber s)
+          ((Scheme.Modules.pullback (g.fiberι s)).obj (InvertibleSheaf.trivial Z).obj) 2 := by
+  let _ := g.fiberOverSpecResidueField s
+  rw [fiberDegree_def, vectorBundleDegree_def, pullback_obj_obj,
+    FiniteLocallyFreeSheaf.pullback_obj_obj,
+    ← eulerCharBelow_congr _ (InvertibleSheaf.pullbackTrivialObjIso (g.fiberι s)) 2]
 
 /-- Isomorphic vector bundles have the same degree on every fibre. -/
 theorem fiberDegree_congr (g : Z ⟶ S) {E F : FixedRank Z r} (e : E.obj ≅ F.obj) (s : S) :
@@ -157,9 +173,7 @@ theorem fiberDegree_eq_vectorBundleDegree (k : Type u) [Field k] [Z.Over (Spec (
     rw [← (q.fiberι s).eulerCharBelow_pullback_of_isIso k M 2,
       Scheme.Modules.eulerCharBelow_eq_finrank_mul (k := k) (κ := (Spec (.of k)).residueField s) hq,
       h₁, Nat.cast_one, one_mul]
-  rw [fiberDegree_def, vectorBundleDegree_def, vectorBundleDegree_def, pullback_obj_obj,
-    FiniteLocallyFreeSheaf.pullback_obj_obj,
-    ← eulerCharBelow_congr _ (InvertibleSheaf.pullbackTrivialObjIso (q.fiberι s)) 2, key, key]
+  rw [fiberDegree_eq_eulerCharBelow_sub, vectorBundleDegree_def, key, key]
 
 /-- **The degree is locally constant in proper flat families of curves.** Let `g : Z ⟶ S` be proper
 and flat of relative dimension at most one over a locally Noetherian scheme. Then the degree of a
@@ -172,10 +186,7 @@ theorem isLocallyConstant_fiberDegree (g : Z ⟶ S) [IsLocallyNoetherian S] [IsP
   convert (key E.obj).sub ((IsLocallyConstant.const (r : ℤ)).mul
     (key ((InvertibleSheaf.toFiniteLocallyFree Z).obj (InvertibleSheaf.trivial Z)))) using 1
   funext s
-  let _ := g.fiberOverSpecResidueField s
-  rw [fiberDegree_def, vectorBundleDegree_def, pullback_obj_obj,
-    FiniteLocallyFreeSheaf.pullback_obj_obj,
-    ← eulerCharBelow_congr _ (InvertibleSheaf.pullbackTrivialObjIso (g.fiberι s)) 2]
+  rw [fiberDegree_eq_eulerCharBelow_sub]
   simp only [Pi.sub_apply, Pi.mul_apply, Function.const_apply, ObjectProperty.ιOfLE_obj_obj]
 
 end

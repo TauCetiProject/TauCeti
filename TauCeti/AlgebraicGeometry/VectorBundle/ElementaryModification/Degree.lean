@@ -111,7 +111,8 @@ theorem fiberDegree_eq_add_finrank {Z S T : Scheme.{u}} {g : Z ⟶ S} [IsProper 
   have hj' : ((FiniteLocallyFreeSheaf.pullback (g.fiberι s)).map j).hom.IsElementaryModification
       (γ.fiberCompMap g s) :=
     (Hom.isElementaryModification_pullback_map_hom_iff _ j).mpr
-      (hj.pullback (.of_hasPullback g (S.fromSpecResidueField s)) (γ.isPullback_fiberCompMap g s).flip)
+      (hj.pullback (.of_hasPullback g (S.fromSpecResidueField s))
+        (γ.isPullback_fiberCompMap g s).flip)
   have : (γ.fiberCompMap g s).IsOver (Spec (.of (S.residueField s))) :=
     ⟨γ.fiberCompMap_fiberToSpecResidueField g s⟩
   have : IsProper (g.fiber s ↘ Spec (.of (S.residueField s))) :=

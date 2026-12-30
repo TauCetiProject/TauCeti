@@ -79,19 +79,25 @@ shtuka `E₀ ⤳ E₁ ⤳ E₂` with these legs: the first modification is eleme
 graph of the pole, and the second one is elementary of sign `-1` along the graph of the zero. So the
 first modification extends to an elementary modification `E₀ ⟶ E₁`, and the inverse of the second
 one to an elementary modification `E₂ ⟶ E₁`, see `isTwoLeg_iff`. -/
-abbrev GlobalShtuka.isTwoLeg (ha : Nat.card k = p ^ a) (pole zero : S ⟶ Over.mk f) (r : ℕ) :
+def GlobalShtuka.isTwoLeg (ha : Nat.card k = p ^ a) (pole zero : S ⟶ Over.mk f) (r : ℕ) :
     ObjectProperty (GlobalShtuka ha id r ![pole, zero]) :=
   isElementaryOfSign ha id r ![pole, zero] ![1, -1]
+deriving ObjectProperty.IsClosedUnderIsomorphisms
+
+/-- The two minuscule bounds are the condition on the signs of the legs for the signs `1, -1`. -/
+theorem GlobalShtuka.isTwoLeg_def {pole zero : S ⟶ Over.mk f} {r : ℕ} :
+    isTwoLeg ha pole zero r = isElementaryOfSign ha id r ![pole, zero] ![1, -1] :=
+  (rfl)
 
 /-- A global shtuka satisfies the two minuscule bounds if and only if its modifications extend to
 elementary modifications `E₀ ⟶ E₁` and `E₂ ⟶ E₁`. -/
 theorem GlobalShtuka.isTwoLeg_iff {pole zero : S ⟶ Over.mk f} {r : ℕ}
     {E : GlobalShtuka ha id r ![pole, zero]} : isTwoLeg ha pole zero r E ↔
       ExtendsToElementaryModification (graphSection pole) (E.chain.modification 0).hom ∧
-        ExtendsToElementaryModification (graphSection zero) (E.chain.modification 1).inv :=
-  isElementaryOfSign_iff.trans (Fin.forall_fin_two.trans
-    (and_congr FiniteLocallyFreeSheaf.isElementaryOfSign_one_iff
-      FiniteLocallyFreeSheaf.isElementaryOfSign_neg_one_iff))
+        ExtendsToElementaryModification (graphSection zero) (E.chain.modification 1).inv := by
+  rw [isTwoLeg_def, isElementaryOfSign_iff, Fin.forall_fin_two]
+  exact and_congr FiniteLocallyFreeSheaf.isElementaryOfSign_one_iff
+    FiniteLocallyFreeSheaf.isElementaryOfSign_neg_one_iff
 
 namespace TwoLegShtuka
 
