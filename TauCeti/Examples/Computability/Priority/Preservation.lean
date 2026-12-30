@@ -77,7 +77,8 @@ example :
     evaln (setAnswers (stageLimit boundaryStages)) 1 oracle 0 =
       some ⟨0, 1⟩ :=
   evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_usePrefixRestraint_eq_empty
-    (r := fun _ _ => some 1) (e := 0) (s := 0) monotone_boundaryStages (by simp [boundaryStages])
+    (r := fun _ _ => some 1) (e := 0) (s := 0) (fun _ hr => monotone_boundaryStages hr.le)
+    (by simp [boundaryStages])
     (fun _ _ z hz => ⟨1, rfl, hz⟩) fun t _ => by
       ext x
       simp only [mem_injuriesAt_usePrefixRestraint, boundaryStages, Finset.notMem_empty, iff_false]
@@ -111,7 +112,8 @@ example :
   have h {n : ℕ} {d : Halt} (hd : evaln (setAnswers ↑(Finset.Ico 3 (0 + 3))) 3 oracle n = some d)
       (hu : d.use ≤ 3) : evaln (setAnswers (stageLimit fun s => Finset.Ico 3 (s + 3))) 3 oracle n =
         some d :=
-    evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_eq_empty monotone_Ico_three hd
+    evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_eq_empty
+      (fun _ hr => monotone_Ico_three hr.le) hd
       (fun _ _ z hz => ⟨2, rfl, by omega⟩) fun t _ => injuriesAt_Ico_three_eq_empty t
   exact ⟨h (by simp) (by simp), h (by simp) (by simp)⟩
 

@@ -158,12 +158,11 @@ theorem exists_isTrueStage_ge (hA : Monotone A) (hinf : (stageLimit A).Infinite)
 /-- An enumeration has true stages beyond every stage exactly when it enumerates an infinite
 set. -/
 theorem stageLimit_infinite_iff_forall_exists_isTrueStage_ge (hA : Monotone A) :
-    (stageLimit A).Infinite ↔ ∀ t, ∃ s, t ≤ s ∧ ∃ a, IsTrueStage A s a := by
-  refine ⟨exists_isTrueStage_ge hA, fun h hfin => ?_⟩
-  -- a finite enumerated set lies in one stage, after which no witness can enter
-  obtain ⟨s₀, hs₀⟩ := (stageLimit_finite_iff hA.directed_le).1 hfin
-  obtain ⟨s, hs, a, ha⟩ := h s₀
-  exact (mem_fresh.1 ha.1).2 (hA hs (Finset.mem_coe.1 (hs₀ ▸ ha.mem_stageLimit)))
+    (stageLimit A).Infinite ↔ ∀ t, ∃ s, t ≤ s ∧ ∃ a, IsTrueStage A s a :=
+  ⟨exists_isTrueStage_ge hA, fun h =>
+    (stageLimit_infinite_iff_forall_exists_fresh_nonempty hA).2 fun t =>
+      let ⟨s, hs, a, ha⟩ := h t
+      ⟨s, hs, a, ha.mem_fresh⟩⟩
 
 /-- An infinite enumerated set has infinitely many true stages. -/
 theorem infinite_setOf_isTrueStage (hA : Monotone A) (hinf : (stageLimit A).Infinite) :

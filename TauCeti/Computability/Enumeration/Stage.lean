@@ -11,6 +11,7 @@ public import Mathlib.Data.Finset.Sum
 public import Mathlib.Order.Monotone.Defs
 import Mathlib.Data.Set.Finite.Lattice
 public import Mathlib.Data.Set.Lattice.Indexed
+import TauCeti.Data.Fin.Crossing
 
 /-!
 # Finite-stage enumerations: limits and fresh entries
@@ -102,13 +103,10 @@ stage `t'` with `s ≤ t' < t`. -/
 theorem exists_mem_fresh_of_notMem_of_mem [DecidableEq α] {A : ℕ → Finset α} {s t : ℕ} {x : α}
     (hst : s ≤ t) (hs : x ∉ A s) (ht : x ∈ A t) :
     ∃ t', s ≤ t' ∧ t' < t ∧ x ∈ fresh A t' := by
-  induction t, hst using Nat.le_induction with
-  | base => exact absurd ht hs
-  | succ t hst ih =>
-    by_cases hxt : x ∈ A t
-    · obtain ⟨t', h₁, h₂, h₃⟩ := ih hxt
-      exact ⟨t', h₁, h₂.trans t.lt_succ_self, h₃⟩
-    · exact ⟨t, hst, t.lt_succ_self, mem_fresh.2 ⟨ht, hxt⟩⟩
+  obtain ⟨l, h₁, -, h₃, h₄⟩ := Fin.exists_not_castSucc_and_succ_of_le (k := t)
+    (fun i => x ∈ A i.val) (a := ⟨s, Nat.lt_succ_of_le hst⟩) (b := Fin.last t)
+    (Fin.le_def.2 hst) hs ht
+  exact ⟨l.val, Fin.le_def.1 h₁, l.isLt, mem_fresh.2 ⟨h₄, h₃⟩⟩
 
 /-- **No new entry between two stages.** If `A s ⊆ A t` for `s ≤ t` and `x` does not enter at any
 stage in `[s, t)`, then `x` belongs to `A s` if and only if it belongs to `A t`. -/
@@ -209,8 +207,9 @@ theorem exists_subset_stage_of_subset_stageLimit {A : ℕ → Finset α} (hA : D
 theorem stageLimit_finite_iff {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A) :
     (stageLimit A).Finite ↔ ∃ s, stageLimit A = A s := by
   refine ⟨fun hfin => ?_, fun ⟨s, hs⟩ => hs ▸ (A s).finite_toSet⟩
-  obtain ⟨s, hs⟩ := exists_subset_stage_of_subset_stageLimit hA (D := hfin.toFinset) (by simp)
-  exact ⟨s, Set.Subset.antisymm (fun x hx => hs (hfin.mem_toFinset.2 hx)) (subset_stageLimit A s)⟩
+  obtain ⟨s, hs⟩ := exists_subset_stage_of_subset_stageLimit hA (D := hfin.toFinset)
+    hfin.coe_toFinset.subset
+  exact ⟨s, Set.Subset.antisymm (hfin.toFinset_subset.mp hs) (subset_stageLimit A s)⟩
 
 /-- Directed finite stages have unbounded cardinalities exactly when their limit is infinite. -/
 theorem stageLimit_infinite_iff {A : ℕ → Finset α} (hA : Directed (· ⊆ ·) A) :
@@ -223,7 +222,7 @@ theorem stageLimit_infinite_iff {A : ℕ → Finset α} (hA : Directed (· ⊆ �
   · intro h hfin
     obtain ⟨s, hs⟩ := h (hfin.toFinset.card + 1)
     have hle : (A s).card ≤ hfin.toFinset.card :=
-      Finset.card_le_card fun x hx => hfin.mem_toFinset.mpr (subset_stageLimit A s hx)
+      Finset.card_le_card (hfin.subset_toFinset.mpr (subset_stageLimit A s))
     omega
 
 /-- Under monotone stages, the limit is infinite if and only if fresh entries appear beyond every
@@ -248,9 +247,10 @@ theorem exists_forall_mem_iff_mem_stageLimit {A : ℕ → Finset α} (hA : Monot
     ∃ s₀, ∀ s, s₀ ≤ s → ∀ x ∈ S, (x ∈ A s ↔ x ∈ stageLimit A) := by
   have hfin : (S ∩ stageLimit A).Finite := hS.inter_of_left _
   obtain ⟨s₀, hs₀⟩ := exists_subset_stage_of_subset_stageLimit hA.directed_le
-    (D := hfin.toFinset) fun x hx => (hfin.mem_toFinset.1 hx).2
+    (D := hfin.toFinset) (hfin.coe_toFinset.symm ▸ Set.inter_subset_right)
+  have hsub : S ∩ stageLimit A ⊆ A s₀ := hfin.toFinset_subset.mp hs₀
   exact ⟨s₀, fun s hs x hx =>
-    ⟨fun h => subset_stageLimit A s h, fun h => hA hs (hs₀ (hfin.mem_toFinset.2 ⟨hx, h⟩))⟩⟩
+    ⟨fun h => subset_stageLimit A s h, fun h => hA hs (hsub ⟨hx, h⟩)⟩⟩
 
 /-- **Finite-prefix stabilization.** Under monotone stages, the stages eventually agree with the
 limit below any bound `u`. -/

@@ -281,7 +281,8 @@ theorem zero_mem_eval_of_mem_set {k s₀ : ℕ}
       (ofNat Code (k / 2)) x = some d := by
     rw [set_eq_stageLimit]
     exact Code.evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_eq_empty
-      (monotone_stage _) hrun_succ (fun t ht _ hz => ⟨d.use, hrest t ht, hz.le⟩) hinj_empty
+      (fun _ hr => monotone_stage _ hr.le) hrun_succ (fun t ht _ hz => ⟨d.use, hrest t ht, hz.le⟩)
+      hinj_empty
   rw [← hout₀]
   exact Code.evaln_sound hlim (by simp)
 
