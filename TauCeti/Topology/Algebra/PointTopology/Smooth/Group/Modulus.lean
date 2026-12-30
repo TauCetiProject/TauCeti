@@ -16,7 +16,6 @@ import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupScheme.Equidimensional
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.MeasureTheory.Measure.Haar.IndexRatio
-import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Haar
 
@@ -82,8 +81,6 @@ private theorem BialgEquiv.modulus_mapDomainContinuousMulEquiv_of_normed
   have hg : g.left = Spec.map (CommRingCat.ofHom (φ.toBialgHom : H →+* H)) :=
     hopfSpec_map_hom_hom_left _
   let ψ := ContinuousAut.congr e (φ.mapDomainContinuousMulEquiv (R := K))
-  have hψ (x) : ψ (e x) = e (φ.mapDomainContinuousMulEquiv (R := K) x) := by
-    rw [ContinuousAut.congr_apply_apply, e.symm_apply_apply]
   have : LocallyCompactSpace (SchemePointTopology.Points (R := K) G.hom) :=
     e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
   have : TotallyDisconnectedSpace (SchemePointTopology.Points (R := K) G.hom) :=
@@ -93,10 +90,11 @@ private theorem BialgEquiv.modulus_mapDomainContinuousMulEquiv_of_normed
   have h := SchemePointTopology.mulEquivHaarChar_eq_normalizedAbsoluteValue_det_dualCotangentMap
     (n := n) φ.toBialgHom g hg ψ fun x ↦ by
       obtain ⟨x, rfl⟩ := e.surjective x
-      rw [hψ, BialgEquiv.mapDomainContinuousMulEquiv_apply]
+      rw [ContinuousAut.congr_apply_apply, e.symm_apply_apply,
+        BialgEquiv.mapDomainContinuousMulEquiv_apply]
       exact φ.toBialgHom.affineContinuousMulEquiv_mapDomain g hg x
   rw [mulEquivHaarChar_eq_modulus] at h
-  rw [e.modulus_eq_modulus_of_forall_apply_eq fun x ↦ (hψ x).symm]
+  rw [← ContinuousAut.modulus_congr e]
   exact_mod_cast h
 
 /-- **The modulus of an algebraic automorphism of a smooth affine group over a local field**: let
