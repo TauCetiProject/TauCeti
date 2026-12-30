@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import TauCeti.Algebra.Jordan.Spectral
+public import TauCeti.Algebra.Jordan.Spectral.Basic
 import TauCeti.Analysis.Normed.Module.Span
 import TauCeti.Topology.Algebra.Algebra.Idempotent.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
