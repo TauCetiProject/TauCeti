@@ -106,6 +106,12 @@ theorem ker_mk : RingHom.ker (mk k : MvPolynomial (Fin 4) k →+* NodeRing k) =
     Ideal.span {X 0 * X 1 - X 2 * X 3} :=
   Ideal.mk_ker
 
+/-- The coordinate ring of the threefold node is an algebra of finite presentation. -/
+instance : Algebra.FinitePresentation k (NodeRing k) :=
+  .of_surjective (mk_surjective k) (by
+    rw [AlgHom.toRingHom_eq_coe, ker_mk]
+    exact Submodule.fg_span_singleton _)
+
 /-- The coordinate functions `x, y, z, w` on the threefold node. -/
 def coord (i : Fin 4) : NodeRing k :=
   mk k (X i)
