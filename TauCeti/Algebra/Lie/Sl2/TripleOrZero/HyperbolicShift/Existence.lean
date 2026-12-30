@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.InvariantForm
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.PrimitivePair
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Flip
 import TauCeti.LinearAlgebra.QuadraticForm.SepClosed
 
 /-!

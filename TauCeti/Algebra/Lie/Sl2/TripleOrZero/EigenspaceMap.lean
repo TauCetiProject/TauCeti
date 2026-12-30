@@ -132,7 +132,7 @@ theorem lie_mem_ker_toEnd_e_inf_eigenspace (t : IsSl2TripleOrZero h e f) {x : L}
     (hfx : ⁅f, x⁆ = 0) {μ : K} {u : M}
     (hu : u ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace μ) :
     ⁅x, u⁆ ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace μ := by
-  have hhx : ⁅h, x⁆ = 0 := by rw [← t.lie_e_f, lie_lie, hex, hfx, lie_zero, lie_zero, sub_zero]
+  have hhx := t.lie_h_eq_zero hex hfx
   simp only [Submodule.mem_inf, LinearMap.mem_ker, End.mem_eigenspace_iff, toEnd_apply_apply]
     at hu ⊢
   rw [lie_lie_comm_of_lie_eq_zero hex, lie_lie_comm_of_lie_eq_zero hhx, hu.1, hu.2, lie_zero,

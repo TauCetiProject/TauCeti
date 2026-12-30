@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.InvariantForm
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.ToEndPow
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Skew-adjoint operators of pairs of primitive vectors
@@ -36,8 +37,9 @@ acts on these operators as a derivation, `⁅x, T_n(u, v)⁆ = T_n(x u, v) + T_n
 operators `T_n(u, v)` span the centralizer of the triple is not proved here.
 
 The definition, the exchange of `u` and `v`, the derivation property and the commutation with `h`
-hold over every commutative ring. Characteristic zero and finite dimension are used for the
-commutation with `e` and `f` and for the action on the spaces `U_m`.
+hold over every commutative ring, and so does the commutation with `f` if `fⁿ⁺¹` kills `u` and `v`.
+Characteristic zero and finite dimension are used for this property of primitive vectors, for the
+commutation with `e` and for the action on the spaces `U_m`.
 
 ## Main definitions
 
@@ -49,6 +51,8 @@ commutation with `e` and `f` and for the action on the spaces `U_m`.
   form with `B y x = ε * B x y`.
 * `LinearMap.BilinForm.lie_skewAdjointOfPrimitivePair`: elements commuting with `f` act as
   derivations.
+* `LinearMap.BilinForm.lie_skewAdjointOfPrimitivePair_eq_zero`: `T_n(u, v)` commutes with `f` if
+  `fⁿ⁺¹` kills `u` and `v`.
 * `TauCeti.IsSl2TripleOrZero.lie_h_skewAdjointOfPrimitivePair`,
   `TauCeti.IsSl2TripleOrZero.lie_e_skewAdjointOfPrimitivePair` and
   `TauCeti.IsSl2TripleOrZero.lie_f_skewAdjointOfPrimitivePair`: `T_n(u, v)` commutes with the
@@ -99,8 +103,7 @@ theorem skewAdjointOfPrimitivePair_swap (u v : M) : skewAdjointOfPrimitivePair h
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   have hk : k ≤ n := by grind
   have hsign : (-1 : K) ^ (n - k) = (-1) ^ n * (-1) ^ k := by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-    rw [Nat.add_sub_cancel, pow_add, mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, mul_one]
+    rw [← TauCeti.neg_one_pow_add_eq_sub hk, add_comm, pow_add]
   rw [Nat.sub_sub_self hk, skewAdjointOfPair_swap, hsign]
   module
 
@@ -113,6 +116,23 @@ theorem lie_skewAdjointOfPrimitivePair {x : skewAdjointLieSubalgebra B} (hx : �
   have hxf : ⁅x, f⁆ = 0 := by rw [← lie_skew, hx, neg_zero]
   simp only [skewAdjointOfPrimitivePair_apply, lie_sum, lie_smul, lie_skewAdjointOfPair,
     TauCeti.lie_pow_toEnd_of_lie_eq_zero hxf, smul_add, Finset.sum_add_distrib]
+
+/-- The operator `T_n(u, v)` commutes with `f` if `fⁿ⁺¹` kills `u` and `v`. -/
+theorem lie_skewAdjointOfPrimitivePair_eq_zero {u v : M}
+    (hu : (toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1)) u = 0)
+    (hv : (toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1)) v = 0) :
+    ⁅f, skewAdjointOfPrimitivePair hB f n u v⁆ = 0 := by
+  -- The bracket telescopes along `G k = (-1)ᵏ S(fᵏ u, fⁿ⁺¹⁻ᵏ v)`, and `G 0 = G (n + 1) = 0`.
+  let G (k : ℕ) : skewAdjointLieSubalgebra B := (-1 : K) ^ k •
+    skewAdjointOfPair hB ((toEnd K (skewAdjointLieSubalgebra B) M f ^ k) u)
+      ((toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1 - k)) v)
+  rw [skewAdjointOfPrimitivePair_apply, lie_sum,
+    Finset.sum_congr rfl (g := fun k ↦ G k - G (k + 1)) fun k hk ↦ ?_, Finset.sum_range_sub']
+  · simp [G, hu, hv]
+  · have hk : n + 1 - k = n - k + 1 := by grind
+    simp only [G, lie_smul, lie_skewAdjointOfPair, hk, Nat.add_sub_add_right,
+      pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
+    module
 
 end LinearMap.BilinForm
 
@@ -156,18 +176,9 @@ theorem lie_f_skewAdjointOfPrimitivePair (t : IsSl2TripleOrZero h e f)
       (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K))
     (hv : v ∈ LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
       (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K)) :
-    ⁅f, skewAdjointOfPrimitivePair hB f n u v⁆ = 0 := by
-  -- The bracket telescopes along `G k = (-1)ᵏ S(fᵏ u, fⁿ⁺¹⁻ᵏ v)`, and `G 0 = G (n + 1) = 0`.
-  let G (k : ℕ) : skewAdjointLieSubalgebra B := (-1 : K) ^ k •
-    skewAdjointOfPair hB ((toEnd K (skewAdjointLieSubalgebra B) M f ^ k) u)
-      ((toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1 - k)) v)
-  rw [skewAdjointOfPrimitivePair_apply, lie_sum,
-    Finset.sum_congr rfl (g := fun k ↦ G k - G (k + 1)) fun k hk ↦ ?_, Finset.sum_range_sub']
-  · simp [G, t.toEnd_f_pow_succ_apply_eq_zero hu, t.toEnd_f_pow_succ_apply_eq_zero hv]
-  · have hk : n + 1 - k = n - k + 1 := by grind
-    simp only [G, lie_smul, lie_skewAdjointOfPair, hk, Nat.add_sub_add_right,
-      pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
-    module
+    ⁅f, skewAdjointOfPrimitivePair hB f n u v⁆ = 0 :=
+  lie_skewAdjointOfPrimitivePair_eq_zero hB f n (t.toEnd_f_pow_succ_apply_eq_zero hu)
+    (t.toEnd_f_pow_succ_apply_eq_zero hv)
 
 /-- For primitive `u` and `v` of weight `n`, the operator `T_n(u, v)` commutes with `e`. -/
 theorem lie_e_skewAdjointOfPrimitivePair (t : IsSl2TripleOrZero h e f)
@@ -220,8 +231,7 @@ theorem skewAdjointOfPrimitivePair_lie (t : IsSl2TripleOrZero h e f)
         B u ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) p) • v := by
   rw [t.skewAdjointOfPrimitivePair_lie_aux hB hu hv hp, ← hB p,
     apply_toEnd_pow_apply_of_lieInvariant B.lieInvariant_skewAdjointLieSubalgebra]
-  -- The two signs `(-1)ⁿ` cancel.
-  simp [← mul_assoc, ← mul_pow]
+  rw [TauCeti.neg_one_pow_mul_neg_one_pow_mul]
 
 /-- The operator `T_n(u, v)` kills the primitive vectors of the weights `m ≠ n`. -/
 theorem skewAdjointOfPrimitivePair_lie_eq_zero (t : IsSl2TripleOrZero h e f)

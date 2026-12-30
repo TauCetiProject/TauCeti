@@ -120,8 +120,8 @@ variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 
 /-- A hyperbolic shift commutes with the neutral element `h = ⁅e, f⁆`. -/
 theorem lie_h (s : IsHyperbolicShift K M h e f y J) (t : IsSl2TripleOrZero h e f) :
-    ⁅h, y⁆ = 0 := by
-  rw [← t.lie_e_f, lie_lie, s.lie_e, s.lie_f, lie_zero, lie_zero, sub_zero]
+    ⁅h, y⁆ = 0 :=
+  t.lie_h_eq_zero s.lie_e s.lie_f
 
 /-- **A hyperbolic shift determines its set.** If `y` is a hyperbolic shift for `J` and for `J'`,
 then `J = J'`: both are the set of the `n` such that `y` has the eigenvalue `1` on the primitive
@@ -434,18 +434,16 @@ theorem eq_empty_of_mapDomain_eq (s : IsHyperbolicShift K M h e f y J)
 theorem lie_eq_zero_of_notMem (s : IsHyperbolicShift K M h e f y J) (t : IsSl2TripleOrZero h e f)
     {n : ℕ} (hn : n ∉ J) {p : M}
     (hp : p ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K)) : ⁅y, p⁆ = 0 := by
-  simp only [Submodule.mem_inf, LinearMap.mem_ker, End.mem_eigenspace_iff, toEnd_apply_apply] at hp
-  have hy := s.lie_lie_lie_of_lie_e_eq_zero p hp.1
+  have hy := s.lie_lie_lie_of_lie_e_eq_zero p (by simpa using hp.1)
+  have h1 := t.lie_mem_ker_toEnd_e_inf_eigenspace s.lie_e s.lie_f hp
+  have h2 := t.lie_mem_ker_toEnd_e_inf_eigenspace s.lie_e s.lie_f h1
   -- As `y³ p = y p`, the vectors `y² p ± y p` are eigenvectors of `y` for `±1`, so they vanish.
   have hbot {c : K} (hc : finrank K ↥(LinearMap.ker (toEnd K L M e) ⊓
       (toEnd K L M h).eigenspace (n : K) ⊓ (toEnd K L M y).eigenspace c) = 0)
       (hcy : ⁅y, ⁅y, ⁅y, p⁆⁆ + c • ⁅y, p⁆⁆ = c • (⁅y, ⁅y, p⁆⁆ + c • ⁅y, p⁆)) :
       ⁅y, ⁅y, p⁆⁆ + c • ⁅y, p⁆ = 0 := by
-    refine (Submodule.eq_bot_iff _).mp (Submodule.finrank_eq_zero.mp hc) _ ?_
-    simp only [Submodule.mem_inf, LinearMap.mem_ker, End.mem_eigenspace_iff, toEnd_apply_apply]
-    refine ⟨⟨?_, ?_⟩, hcy⟩ <;>
-      simp [lie_lie_comm_of_lie_eq_zero s.lie_e, lie_lie_comm_of_lie_eq_zero (s.lie_h t), hp.1,
-        hp.2, smul_comm c (n : K)]
+    exact (Submodule.eq_bot_iff _).mp (Submodule.finrank_eq_zero.mp hc) _
+      ⟨add_mem h2 (Submodule.smul_mem _ c h1), End.mem_eigenspace_iff.mpr hcy⟩
   have h₁ := hbot (c := 1)
     (by simp [s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one, hn]) (by simp [hy, add_comm])
   have h₂ := hbot (c := -1)
