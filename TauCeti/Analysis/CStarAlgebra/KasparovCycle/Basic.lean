@@ -466,11 +466,13 @@ variable (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom α f)
 @[simp] theorem comap_id : P.comap (.id ℂ A) (.id α) = P := (rfl)
 
 /-- Restriction along a composite is the iterated restriction. -/
+@[simp]
 theorem comap_comap {A'' : Type*} [NonUnitalRing A''] [StarRing A''] [Module ℂ A'']
     {α'' : StarGrading A''} (g : A'' →⋆ₙₐ[ℂ] A') (hg : α''.IsGradedHom α' g) :
     (P.comap f hf).comap g hg = P.comap (f.comp g) (hf.comp hg) :=
   (rfl)
 
+@[simp]
 theorem opposite_comap : (P.comap f hf).opposite = P.opposite.comap f hf :=
   KasparovCycle.ext rfl (NonUnitalStarAlgHom.ext fun a ↦ by simp [hf.map_apply]) rfl
 
@@ -516,6 +518,7 @@ theorem op_map (U : CStarModuleUnitary B E F) : (P.map U).op = U.conjStarAlgEqui
 theorem map_refl : P.map (.refl B E) = P :=
   KasparovCycle.ext P.grading.map_refl (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (by simp)
 
+@[simp]
 theorem map_map (U : CStarModuleUnitary B E F) (V : CStarModuleUnitary B F G) :
     (P.map U).map V = P.map (U.trans V) :=
   KasparovCycle.ext (P.grading.map_map U V)
@@ -533,7 +536,7 @@ theorem IsDegenerate.map {P : KasparovCycle α β E} (hP : P.IsDegenerate)
 theorem isDegenerate_map_iff (U : CStarModuleUnitary B E F) :
     (P.map U).IsDegenerate ↔ P.IsDegenerate := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map U⟩
-  simpa [map_map, CStarModuleUnitary.self_trans_symm] using h.map U.symm
+  simpa [CStarModuleUnitary.self_trans_symm] using h.map U.symm
 
 /-- Transporting the opposite cycle gives the opposite of the transported cycle. -/
 @[simp]
@@ -560,6 +563,7 @@ theorem map_selfAdjointPart (U : CStarModuleUnitary B E F) :
     P.selfAdjointPart.map U = (P.map U).selfAdjointPart :=
   KasparovCycle.ext rfl rfl (by simp [map_realPart])
 
+@[simp]
 theorem map_comap (U : CStarModuleUnitary B E F) (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom α f) :
     (P.comap f hf).map U = (P.map U).comap f hf :=
   KasparovCycle.ext rfl (NonUnitalStarAlgHom.ext fun _ ↦ by simp) rfl

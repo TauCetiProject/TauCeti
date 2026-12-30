@@ -18,7 +18,7 @@ generated, by the tensors of the generators.
 
 ## Main statements
 
-* `TauCeti.InteriorTensorProduct.isCountablyGenerated`: countable generation of `E ⊗_B F`.
+* `CStarModule.IsCountablyGenerated.interiorTensorProduct`: countable generation of `E ⊗_B F`.
 
 ## References
 
@@ -28,9 +28,9 @@ generated, by the tensors of the generators.
 
 public section
 
-open MulOpposite TensorProduct CStarModule
+open MulOpposite TensorProduct TauCeti TauCeti.InteriorTensorProduct
 
-namespace TauCeti
+namespace CStarModule
 
 variable {A B E F : Type*}
   [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
@@ -39,13 +39,11 @@ variable {A B E F : Type*}
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F] [CompleteSpace F]
   {φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F}
 
-open InteriorTensor
-
-namespace InteriorTensorProduct
+open TauCeti.InteriorTensor
 
 /-- The interior tensor product of two countably generated modules is countably generated, by the
 tensors of the generators. -/
-theorem isCountablyGenerated (hE : IsCountablyGenerated Bᵐᵒᵖ E)
+theorem IsCountablyGenerated.interiorTensorProduct (hE : IsCountablyGenerated Bᵐᵒᵖ E)
     (hF : IsCountablyGenerated A F) : IsCountablyGenerated A (InteriorTensorProduct E φ) := by
   obtain ⟨s, hs, hsd⟩ := isCountablyGenerated_iff.1 hE
   obtain ⟨t, ht, htd⟩ := isCountablyGenerated_iff.1 hF
@@ -71,6 +69,4 @@ theorem isCountablyGenerated (hE : IsCountablyGenerated Bᵐᵒᵖ E)
   rintro _ ⟨⟨x, y⟩, rfl⟩
   exact h₂ x y
 
-end InteriorTensorProduct
-
-end TauCeti
+end CStarModule

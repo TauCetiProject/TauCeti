@@ -74,6 +74,7 @@ theorem isDegenerate_ofGradedHom_iff : (ofGradedHom ψ hψ hB).IsDegenerate ↔ 
   · exact NonUnitalStarAlgHom.ext fun a ↦ by simp [h]
 
 /-- The restriction of the cycle of `ψ` along `f` is the cycle of `ψ ∘ f`. -/
+@[simp]
 theorem comap_ofGradedHom (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom α f) :
     (ofGradedHom ψ hψ hB).comap f hf = ofGradedHom (ψ.comp f) (hψ.comp hf) hB :=
   KasparovCycle.ext (by simp) (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (by simp)

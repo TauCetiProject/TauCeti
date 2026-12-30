@@ -77,7 +77,7 @@ noncomputable def interiorTensor (P : KasparovCycle α β.op E) (S : CStarModule
   grading := InteriorTensorProduct.grading P.grading S hχ
   rep := (rTensorStarAlgHom E χ).toNonUnitalStarAlgHom.comp P.rep
   op := rTensorStarAlgHom E χ P.op
-  isCountablyGenerated := InteriorTensorProduct.isCountablyGenerated P.isCountablyGenerated hF
+  isCountablyGenerated := P.isCountablyGenerated.interiorTensorProduct hF
   isGradedHom_rep := StarGrading.isGradedHom_iff.2 fun a ↦ by
     simp [P.isGradedHom_rep.map_apply]
   op_mem_odd := by simp [StarGrading.mem_odd, StarGrading.mem_odd.1 P.op_mem_odd]
@@ -142,11 +142,13 @@ theorem IsDegenerate.interiorTensor (hP : P.IsDegenerate) :
     simp only [op_interiorTensor, rep_interiorTensor_apply, ← rTensorStarAlgHom_apply, ← map_mul,
       ← map_star, hP.star_op_mul_rep]
 
+@[simp]
 theorem opposite_interiorTensor : (P.interiorTensor S χ hχ hK hF).opposite =
     P.opposite.interiorTensor S χ hχ hK hF :=
   KasparovCycle.ext (grading_ext fun x y ↦ by simp [neg_tmul])
     (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (by simp)
 
+@[simp]
 theorem comap_interiorTensor (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom α f) :
     (P.interiorTensor S χ hχ hK hF).comap f hf = (P.comap f hf).interiorTensor S χ hχ hK hF :=
   KasparovCycle.ext (by simp) (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (by simp)
@@ -256,10 +258,12 @@ theorem IsDegenerate.changeCoeff (hP : P.IsDegenerate) :
     (P.changeCoeff ψ hψ hC).IsDegenerate :=
   hP.interiorTensor ..
 
+@[simp]
 theorem opposite_changeCoeff :
     (P.changeCoeff ψ hψ hC).opposite = P.opposite.changeCoeff ψ hψ hC :=
   P.opposite_interiorTensor ..
 
+@[simp]
 theorem comap_changeCoeff (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom α f) :
     (P.changeCoeff ψ hψ hC).comap f hf = (P.comap f hf).changeCoeff ψ hψ hC :=
   P.comap_interiorTensor ..

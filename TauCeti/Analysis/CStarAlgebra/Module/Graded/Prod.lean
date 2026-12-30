@@ -64,6 +64,7 @@ theorem prod_apply (z : C⋆ᵐᵒᵈ(A, E × F)) :
   (rfl)
 
 /-- The opposite of a direct sum of gradings is the direct sum of the opposites. -/
+@[simp]
 theorem neg_prod : -(S.prod S') = (-S).prod (-S') :=
   ext fun _ ↦ (equiv A (E × F)).injective <| Prod.ext (by simp) (by simp)
 
