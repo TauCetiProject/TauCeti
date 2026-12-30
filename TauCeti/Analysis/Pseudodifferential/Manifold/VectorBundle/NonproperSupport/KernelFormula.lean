@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.Regularization
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.Analysis.RCLike.Extend
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Montel
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SmoothKernel
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -15,6 +14,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Montel
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.DoubleDual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.PointMass
+import TauCeti.MeasureTheory.Integral.StrongDual
 
 /-!
 # The kernel formula for locally smoothing operators on distributional sections
@@ -34,9 +34,10 @@ and it sends a compactly supported distributional section `T` of `E` to a smooth
 for every real linear functional `φ` on `F_x`, where `g` is any compactly supported smooth function
 equal to `1` near the support of `T`
 (`TauCeti.apply_testSectionSmoothingExtension_eq_kernelDualDensity`). The smooth section
-`y ↦ φ(K(x, y) ·) μ` of the dual-density bundle of `E` is `TauCeti.kernelDualDensity`. Here `T` acts
-on dual-density tests, so `μ` enters as a smooth density. For a Riemannian metric on `M` it is the
-Riemannian density, and `μ` is the Riemannian volume
+`y ↦ φ(K(x, y) ·) μ` of the dual-density bundle of `E` is `TauCeti.kernelDualDensity`. It represents
+`A` on tests (`TauCeti.apply_eq_integralDensity_kernelDualDensity`). Here `T` acts on dual-density
+tests, so `μ` enters as a smooth density. For a Riemannian metric on `M` it is the Riemannian
+density, and `μ` is the Riemannian volume
 (`TauCeti.integral_riemannianVolume_eq_integralDensity_riemannianDensitySection`).
 
 The formula does not depend on a choice of density. For every `x` and `φ` there is exactly one
@@ -84,26 +85,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 variable {K : ∀ x y : M, E y →L[ℂ] F x}
 
-/-- At a fixed `x`, a kernel `K(x, y) : E_y → F_x` smooth in trivializations gives a smooth function
-`y ↦ φ (K(x, y) (s y))` for every smooth section `s` of `E` and continuous real linear map `φ` from
-`F_x` to a normed space. -/
-theorem contMDiff_apply_kernel_apply
-    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
-        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
-          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
-          (t'.baseSet ×ˢ t.baseSet))
-    (x : M) {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] (φ : F x →L[ℝ] Z)
-    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, Z) ∞ fun y ↦ φ (K x y (s y)) := fun y ↦ by
-  let e := trivializationAt W F x
-  have hx : x ∈ e.baseSet := mem_baseSet_trivializationAt W F x
-  have h := (Bundle.contMDiffAt_totalSpace_iff.1 ((contMDiff_kernel_apply hK s).comp
-    (contMDiff_const.prodMk contMDiff_id : ContMDiff _ _ ∞ fun y : M ↦ (x, y)) y)).2
-  refine ((φ ∘L e.symmL ℝ x).contMDiff.contMDiffAt.comp y h).congr_of_eventuallyEq
-    (.of_forall fun z ↦ congrArg φ ?_)
-  exact ((e.symmL_apply (R := ℝ) hx _).trans (e.symm_apply_apply_mk hx _)).symm
-
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [∀ x, Module ℝ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)] [VectorBundle ℝ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [∀ x, IsScalarTower ℝ ℂ (F x)]
@@ -139,6 +120,40 @@ theorem kernelDualDensity_apply_apply
     kernelDualDensity ρ hK x φ y v = φ (K x y v) • ρ y :=
   (rfl)
 
+/-- **The dual-density section of a smooth kernel represents the operator on tests.** Let
+`K(x, y) : E_y → F_x` be a smooth kernel and `μ` the measure of a smooth density `ρ`, and suppose
+that `ψ (A s x) = ∫ ψ (K(x, y) (s y)) dμ(y)` for a test `s` of `E`, a point `x` and all complex
+linear functionals `ψ` on `F_x`. Then `φ (A s x) = ∫ φ (K(x, y) (s y)) ρ_y` for every real linear
+functional `φ` on `F_x`. -/
+theorem apply_eq_integralDensity_kernelDualDensity
+    {A : BundleTest 𝓘(ℝ, CoordinateSpace n) V E → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {ρ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℝ, DensityBundle 𝓘(ℝ, CoordinateSpace n) M⟯}
+    (hρ : ∀ f : M → ℝ, Continuous f → HasCompactSupport f →
+      ∫ y, f y ∂μ = integralDensity fun y ↦ f y • ρ y)
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    {x : M} {s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E}
+    (hKA : ∀ ψ : F x →L[ℂ] ℂ, ψ (A s x) = ∫ y, ψ (K x y (s y)) ∂μ) (φ : F x →L[ℝ] ℝ) :
+    φ (A s x) = integralDensity fun y ↦ kernelDualDensity ρ hK x φ y (s y) := by
+  have := VectorBundle.continuousSMul ℂ W F x
+  have hc : HasCompactSupport fun y ↦ K x y (s y) :=
+    s.isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _)
+      (closure_mono fun y hy hsy ↦ hy (by simp [hsy]))
+  have hint (ψ : F x →L[ℂ] ℂ) : Integrable (fun y ↦ ψ (K x y (s y))) μ := by
+    simpa only [BundleTest.toSection_apply] using
+      integrable_kernel_apply (μ := μ) hK (BundleTest.toSection ℂ _ V E s) (x := x)
+        (by simpa only [BundleTest.toSection_apply] using hc) ψ
+  have hφ : Continuous fun y ↦ φ (K x y (s y)) := by
+    simpa only [BundleTest.toSection_apply] using
+      (contMDiff_apply_kernel_apply hK x φ (BundleTest.toSection ℝ _ V E s)).continuous
+  rw [strongDual_real_apply_eq_integral (𝕜 := ℂ) hint hKA φ,
+    hρ _ hφ (hc.comp_left (map_zero φ))]
+  simp
+
 /-! ### The kernel formula -/
 
 variable [NeZero n] [SigmaCompactSpace M]
@@ -171,7 +186,7 @@ private theorem exists_forall_apply_testSectionSmoothingExtension_smulLeftDualCL
         (𝓝 (φ (testSectionSmoothingExtension A hA ⟨BundleTest.smulLeftDualCLM g S,
           BundleTest.mem_compactlySupportedDual.2
             (BundleTest.isCompact_dsupport_smulLeftDualCLM g S hg)⟩ x))) := by
-    refine (hψ _).congr fun j ↦ ?_
+    refine (hψ _ (testSectionSmoothingExtension A hA _).contMDiff.continuous).congr fun j ↦ ?_
     rw [integralDensity_testSectionSmoothingExtension hA _ hh (hh1.filter_mono (nhdsSet_mono
       ((BundleTest.dsupport_smulLeftDualCLM_subset g S).trans inter_subset_right))),
       BundleTest.smulLeftDualCLM_apply]
@@ -186,7 +201,9 @@ private theorem exists_forall_apply_testSectionSmoothingExtension_smulLeftDualCL
     ⟨_, key (ContinuousLinearMap.toUniformConvergenceCLM _ _ _ f)⟩
   exact ⟨k, fun S ↦ tendsto_nhds_unique (key S) ((S.continuous.tendsto k).comp hk)⟩
 
-/-- The test `k` representing the values of `A (g S)` represents the values of `A` on tests. -/
+/-- For a compactly supported smooth function `g`, a point `x` and a linear functional `φ` on the
+fibre at `x`, there is one dual-density test `k` with `φ (A (g S) x) = S k` for every distributional
+section `S` and `φ (A (g t) x) = ∫ k(t)` for every test `t`. -/
 private theorem exists_forall_apply_smulLeftCLM_eq_integralDensity
     (hA : A ∈ testSectionSmoothingPseudodifferentialOperators)
     {g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hg : HasCompactSupport g) (x : M)
@@ -206,10 +223,9 @@ private theorem exists_forall_apply_smulLeftCLM_eq_integralDensity
   rw [← BundleDistribution.ofSection_apply (hint t), ← hk,
     ← testSectionSmoothingExtension_ofSection hA]
   congr 3
-  refine Subtype.ext (DFunLike.ext _ _ fun χ ↦ ?_)
-  rw [BundleTest.smulLeftDualCLM_apply, BundleDistribution.ofSection_apply (hint _),
-    BundleDistribution.ofSection_apply (hint t)]
-  simp
+  exact Subtype.ext ((congrArg (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V)
+    (funext fun y ↦ BundleTest.smulLeftCLM_apply g t y)).trans
+      (BundleDistribution.smulLeftDualCLM_ofSection_of_locallyIntegrableSection g (hint t)).symm)
 
 /-- **Locally smoothing operators have density-valued kernels.** For a locally smoothing operator
 `A : Γ_c(E) → Γ(F)`, a point `x` and a real linear functional `φ` on `F_x`, there is exactly one
@@ -291,24 +307,8 @@ theorem apply_testSectionSmoothingExtension_eq_kernelDualDensity
     (hg1 : ∀ᶠ y in 𝓝ˢ (BundleTest.dsupport T.val), g y = 1) (φ : F x →L[ℝ] ℝ) :
     φ (testSectionSmoothingExtension A hA T x) = T.val (BundleTest.cutoff (V →L[ℝ] ℝ)
       (fun y ↦ E y →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M y) g hg
-        (kernelDualDensity ρ hK x φ)) := by
-  refine apply_testSectionSmoothingExtension_eq_cutoff hA (fun s ↦ ?_) T hg hg1
-  have := VectorBundle.continuousSMul ℂ W F x
-  have hzero (y : M) (hy : s y = 0) : K x y (s y) = 0 := by rw [hy, map_zero]
-  have hc : HasCompactSupport fun y ↦ K x y (s y) :=
-    s.isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _)
-      (closure_mono fun y hy hsy ↦ hy (hzero y hsy))
-  -- The real functional `φ` is the real part of a complex one.
-  have hint := integrable_kernel_apply (μ := μ) hK (BundleTest.toSection ℂ _ V E s) (x := x)
-    (by simpa only [BundleTest.toSection_apply] using hc) (StrongDual.extendRCLike φ : F x →L[ℂ] ℂ)
-  simp only [BundleTest.toSection_apply] at hint
-  have h := congrArg RCLike.re (hKA s (StrongDual.extendRCLike φ))
-  rw [← integral_re hint] at h
-  simp only [StrongDual.re_extendRCLike_apply] at h
-  have hφc : HasCompactSupport fun y ↦ φ (K x y (s y)) := hc.comp_left (map_zero φ)
-  rw [h, hρ _ ?_ hφc]
-  · simp
-  · simpa only [BundleTest.toSection_apply] using
-      (contMDiff_apply_kernel_apply hK x φ (BundleTest.toSection ℝ _ V E s)).continuous
+        (kernelDualDensity ρ hK x φ)) :=
+  apply_testSectionSmoothingExtension_eq_cutoff hA
+    (fun s ↦ apply_eq_integralDensity_kernelDualDensity hρ hK (hKA s) φ) T hg hg1
 
 end TauCeti

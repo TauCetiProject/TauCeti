@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
-import Mathlib.MeasureTheory.Integral.PeakFunction
+import TauCeti.Geometry.Manifold.Measure.PeakFunction
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Cutoff
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 
 /-!
 # Point masses are limits of dual-density tests
@@ -22,13 +21,14 @@ This file constructs a sequence `ψ` of dual-density tests of `V` with
 
 `∫ ψ j (u) → φ (u x)`
 
-for every smooth section `u` of `V`, compactly supported or not
-(`TauCeti.DualDensityTest.exists_forall_tendsto_integralDensity_apply`). So a value of a smooth
+for every continuous section `u` of `V`, compactly supported or not
+(`TauCeti.DualDensityTest.exists_forall_tendsto_integralDensity_apply`). So a value of a continuous
 section is a limit of its pairings as a distributional section.
 
 For a Riemannian metric on `M`, with density `ρ`, and a fibre metric on `V`, the functional `φ` is
 the inner product with the value at `x` of a test `w`. Let `bⱼ` be smooth bump functions at `x`
-whose supports shrink to `x`, normalized to have integral `1`. Then `ψ j = ⟪bⱼ w, ·⟫ ρ`, and
+whose supports shrink to `x`, normalized to have integral `1`
+(`TauCeti.exists_seq_hasCompactSupport_tendsto_integral_smul`). Then `ψ j = ⟪bⱼ w, ·⟫ ρ`, and
 `∫ ψ j (u)` is the average of the continuous function `⟪w, u⟫` with weight `bⱼ`.
 
 ## References
@@ -40,47 +40,9 @@ whose supports shrink to `x`, normalized to have integral `1`. Then `ψ j = ⟪b
 public section
 
 open Bundle Filter MeasureTheory Set Topology
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold RealInnerProductSpace
 
 namespace TauCeti
-
-/-- On a Hausdorff manifold with a measure which is finite on compact sets and positive on nonempty
-open sets, there are smooth compactly supported functions whose integrals against a continuous
-function `h` converge to `h x`. -/
-private theorem exists_seq_tendsto_integral_mul {E H M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-    [FirstCountableTopology M] [MeasurableSpace M] [BorelSpace M] (μ : Measure M)
-    [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] (x : M) :
-    ∃ f : ℕ → C^∞⟮I, M; ℝ⟯, ∀ h : M → ℝ, Continuous h → HasCompactSupport h →
-      Tendsto (fun j ↦ ∫ y, f j y * h y ∂μ) atTop (𝓝 (h x)) := by
-  obtain ⟨U, hU⟩ := (𝓝 x).exists_antitone_basis
-  choose b _ hbU using fun j ↦
-    (SmoothBumpFunction.nhds_basis_tsupport (I := I) x).mem_iff.1 (hU.mem j)
-  have hint (j : ℕ) : Integrable (b j) μ :=
-    (b j).continuous.integrable_of_hasCompactSupport (b j).hasCompactSupport
-  have hpos (j : ℕ) : 0 < ∫ y, b j y ∂μ :=
-    (b j).continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (b j).hasCompactSupport
-      (fun _ ↦ (b j).nonneg) (x := x) (by simp)
-  -- The bump functions vanish off a given neighbourhood of `x` from some index on.
-  have hzero {u : Set M} (hu : u ∈ 𝓝 x) : ∀ᶠ j in atTop, ∀ y ∉ u, b j y = 0 := by
-    filter_upwards [hU.eventually_subset hu] with j hj y hy
-    exact image_eq_zero_of_notMem_tsupport fun h ↦ hy (hj (hbU j h))
-  refine ⟨fun j ↦ (∫ y, b j y ∂μ)⁻¹ • ⟨b j, (b j).contMDiff⟩, fun h hh hhc ↦ ?_⟩
-  have hx := (b 0).hasCompactSupport.isCompact
-  refine tendsto_integral_peak_smul_of_integrable_of_tendsto (t := tsupport (b 0))
-    (φ := fun j y ↦ (∫ y, b j y ∂μ)⁻¹ * b j y) (isClosed_tsupport _).measurableSet
-    ?_ hx.measure_ne_top (.of_forall fun j y ↦ mul_nonneg (inv_nonneg.2 (hpos j).le) (b j).nonneg)
-    (fun u hu hxu ↦ ?_) ?_ (.of_forall fun j ↦ ((hint j).const_mul _).aestronglyMeasurable)
-    (hh.integrable_of_hasCompactSupport hhc) hh.continuousAt
-  · exact (b 0).tsupport_mem_nhds
-  · refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-    filter_upwards [hzero (hu.mem_nhds hxu)] with j hj y hy
-    simpa [hj y hy] using hε
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hzero (b 0).tsupport_mem_nhds] with j hj
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by simp [hj y hy],
-      integral_const_mul, inv_mul_cancel₀ (hpos j).ne']
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -92,9 +54,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-- **Point masses are limits of dual-density tests.** For a linear functional `φ` on the fibre of
 `V` at `x` there is a sequence of dual-density tests `ψ` of `V` with `∫ ψ j (u) → φ (u x)` for every
-smooth section `u` of `V`, compactly supported or not. -/
+continuous section `u` of `V`, compactly supported or not. -/
 theorem DualDensityTest.exists_forall_tendsto_integralDensity_apply (x : M) (φ : V x →L[ℝ] ℝ) :
-    ∃ ψ : ℕ → DualDensityTest I M F V, ∀ u : Cₛ^∞⟮I; F, V⟯,
+    ∃ ψ : ℕ → DualDensityTest I M F V, ∀ u : Π x, V x,
+      Continuous (fun x ↦ TotalSpace.mk' F x (u x)) →
       Tendsto (fun j ↦ integralDensity fun y ↦ ψ j y (u y)) atTop (𝓝 (φ (u x))) := by
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
@@ -119,15 +82,23 @@ theorem DualDensityTest.exists_forall_tendsto_integralDensity_apply (x : M) (φ 
   -- The functional `φ` is the inner product with the value at `x` of a test `w`.
   obtain ⟨w, hw⟩ := BundleTest.exists_apply_eq (I := I) (F := F) x
     ((InnerProductSpace.toDual ℝ (V x)).symm φ)
-  obtain ⟨f, hf⟩ := exists_seq_tendsto_integral_mul (I := I) (riemannianVolume I M) x
+  obtain ⟨f, -, hf⟩ :=
+    exists_seq_hasCompactSupport_tendsto_integral_smul I (riemannianVolume I M) x
   refine ⟨fun j ↦ BundleTest.dualDensityCLE g riemannianDensitySection_ne_zero
-    (BundleTest.smulLeftCLM (f j) w), fun u ↦ ?_⟩
-  have hc := ContMDiffSection.hasCompactSupport_inner (s := BundleTest.toSection ℝ I F V w) (t := u)
-    (.inl (BundleTest.mem_range_toSection.1 (LinearMap.mem_range_self _ w)))
-  have h := hf _ (ContMDiffSection.continuous_inner (BundleTest.toSection ℝ I F V w) u) hc
-  simp only [BundleTest.toSection_apply, hw, InnerProductSpace.toDual_symm_apply] at h
+    (BundleTest.smulLeftCLM (f j) w), fun u hu ↦ ?_⟩
+  have hwu : Continuous fun y ↦ ⟪w y, u y⟫ := w.contMDiff.continuous.inner_bundle hu
+  have hc : HasCompactSupport fun y ↦ ⟪w y, u y⟫ :=
+    w.isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _)
+      (closure_mono fun y hy hwy ↦ hy (by simp [hwy]))
+  have h := hf hwu
+  simp only [hw, InnerProductSpace.toDual_symm_apply] at h
   refine h.congr fun j ↦ ?_
-  rw [BundleTest.integralDensity_dualDensityCLE_riemannianDensitySection g fun _ _ _ ↦ rfl]
-  simp only [BundleTest.smulLeftCLM_apply, real_inner_smul_left]
+  simp only [smul_eq_mul]
+  rw [integral_riemannianVolume_eq_integralDensity_riemannianDensitySection
+    (f := fun y ↦ f j y * ⟪w y, u y⟫) ((f j).contMDiff.continuous.mul hwu) hc.mul_left]
+  refine congrArg integralDensity (funext fun y ↦ ?_)
+  rw [BundleTest.dualDensityCLE_apply_apply, BundleTest.smulLeftCLM_apply, map_smul]
+  -- The inner product of the fibre at `y` is `g.inner y` by definition.
+  rfl
 
 end TauCeti
