@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.Topology.Algebra.PointTopology.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Basic
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.MultiplicativeGroup
 
 /-!
 # Restriction of scalars on adelic points
@@ -653,9 +654,8 @@ theorem multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_finiteDiagonal
       FiniteAdeleRing.unitEmbedding (𝓞 E) E
         (MultiplicativeGroup.pointsMulEquiv (basePointsMulEquiv F E E[T;T⁻¹] x)) := by
   rw [multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_apply,
-    finiteAdelicPointsContinuousMulEquiv_finiteDiagonal, AdelicPoints.finiteDiagonal_def,
-    MultiplicativeGroup.pointsMulEquiv_mapValue]
-  exact Units.ext (by simp)
+    finiteAdelicPointsContinuousMulEquiv_finiteDiagonal,
+    MultiplicativeGroup.pointsMulEquiv_finiteDiagonal]
 
 section FiniteIdelePointsHom
 
@@ -747,9 +747,7 @@ theorem multiplicativeGroupAdelicPointsContinuousMulEquiv_diagonal
       IdeleGroup.unitEmbedding (𝓞 E) E
         (MultiplicativeGroup.pointsMulEquiv (basePointsMulEquiv F E E[T;T⁻¹] x)) := by
   rw [multiplicativeGroupAdelicPointsContinuousMulEquiv_apply,
-    adelicPointsContinuousMulEquiv_diagonal, AdelicPoints.diagonal_def,
-    MultiplicativeGroup.pointsMulEquiv_mapValue]
-  exact Units.ext (by simp)
+    adelicPointsContinuousMulEquiv_diagonal, MultiplicativeGroup.pointsMulEquiv_diagonal]
 
 variable {F E} in
 /-- The finite idele attached to the finite component of an `𝔸_F`-point of `Res_{E/F} 𝔾ₘ` is the
@@ -762,10 +760,8 @@ theorem multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_finiteProjection
         (multiplicativeGroupAdelicPointsContinuousMulEquiv F E x) := by
   rw [multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_apply,
     multiplicativeGroupAdelicPointsContinuousMulEquiv_apply,
-    finiteAdelicPointsContinuousMulEquiv_finiteProjection, AdelicPoints.finiteProjection_def,
-    MultiplicativeGroup.pointsMulEquiv_mapValue]
-  generalize MultiplicativeGroup.pointsMulEquiv (adelicPointsContinuousMulEquiv F E _ x) = u
-  exact Units.ext (by simp)
+    finiteAdelicPointsContinuousMulEquiv_finiteProjection,
+    MultiplicativeGroup.pointsMulEquiv_finiteProjection]
 
 section IdelePointsHom
 

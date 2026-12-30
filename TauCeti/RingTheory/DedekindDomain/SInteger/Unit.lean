@@ -68,10 +68,13 @@ being reconciled name by name. **`unit_fg_of_units` and
 `algebraMap_unitEmptyEquivUnits_apply` are the exceptions: they have no #40791 analogue, so at
 bump time they must be re-homed onto Mathlib's `Set.unit_fg`, not dropped with the rest.**
 
-**Four declarations here are not that PR's**, and are marked as such where they occur:
+**Five declarations here are not that PR's**, and are marked as such where they occur:
 
 * `mem_unit_iff` is the membership lemma for `Set.unit`, which neither #40791 nor Mathlib states;
   it is the companion of `Set.mem_integer_iff` next door, and `@[simp]` for the same reason.
+* `unit_eq_units_integer` says that `Set.unit` is the group of units of the submonoid `S.integer K`,
+  as an equality of subgroups of `Kˣ`. Mathlib's `Set.unitEquivUnitsInteger` is the isomorphism with
+  the units of the ring `S.integer K`, which does not decide membership of a given unit of `K`.
 * `unit_mono` is stated for an arbitrary `S ⊆ S'`, of which #40791's `unit_empty_le` is the
   `S = ∅` case.
 * **`unit_fg_of_units` is new here**, with no counterpart in #40791: upstream gives
@@ -118,6 +121,18 @@ that definitional unfolding. The companion of `Set.mem_integer_iff` for the othe
 same API. -/
 @[simp] theorem mem_unit_iff {x : Kˣ} :
     x ∈ S.unit K ↔ ∀ v ∉ S, (v : HeightOneSpectrum R).valuation K (x : K) = 1 := Iff.rfl
+
+/-- The `S`-units are the units of the submonoid of `S`-integers: a unit of `K` is an `S`-unit
+exactly when it and its inverse are `S`-integers. -/
+theorem unit_eq_units_integer : S.unit K = (S.integer K).toSubmonoid.units := by
+  ext x
+  have hx (v : HeightOneSpectrum R) : v.valuation K (x : K) = 1 ↔
+      v.valuation K (x : K) ≤ 1 ∧ v.valuation K ((x⁻¹ : Kˣ) : K) ≤ 1 := by
+    rw [Units.val_inv_eq_inv_val, map_inv₀, inv_le_one₀ (by simp [pos_iff_ne_zero]),
+      le_antisymm_iff]
+  rw [mem_unit_iff, Submonoid.mem_units_iff]
+  simp only [Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring, mem_integer_iff, hx,
+    forall_and]
 
 /-- The `S`-units grow with `S`: enlarging the set of allowed primes only weakens the condition
 `v x = 1` for `v ∉ S`. mathlib4#40791's `unit_empty_le` is the case `S = ∅`. -/
