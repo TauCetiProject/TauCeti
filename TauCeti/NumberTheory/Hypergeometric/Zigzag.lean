@@ -51,6 +51,9 @@ the multiplicities of the class `0`.
 * `TauCeti.Hypergeometric.Parameters.countingFunction`: the counting function `Z`, with
   `height_card_filter_rep_le`, `height_succ_eq_countingFunction`, its behaviour
   `countingFunction_vadd_rep_add` under shifts and `countingFunction_neg_rep_neg` under negation.
+* `TauCeti.Hypergeometric.Parameters.crossing_counts_eq`: a closed unit-step walk crosses every
+  edge upwards as often as downwards; `up_heights_eq_down_heights`: hence the multiset of heights
+  from which its up-steps leave equals the multiset of lower endpoints of its down-steps.
 * `TauCeti.Hypergeometric.Parameters.blockStart`: the position of the block of a class, with
   `take_count_drop_blockStart`, `getElem_sortedReps_of_le_of_lt`, `height_blockStart`, the block
   form `height_blockStart_add_of_mem_α`, `blockStart_le`, `lt_blockStart_add_count` (every entry
@@ -229,6 +232,78 @@ theorem height_of_two_mul_degree_le (hi : 2 * P.degree ≤ i) : P.height i = 0 :
 
 theorem height_two_mul_degree : P.height (2 * P.degree) = 0 :=
   P.height_of_two_mul_degree_le le_rfl
+
+/-! ### Crossing counts -/
+
+/-- A closed unit-step walk crosses every edge as often upwards as downwards: for each height `h`
+the number of up-steps from `h` to `h + 1` equals the number of down-steps from `h + 1` to `h`. -/
+private theorem crossing_counts_eq (h : ℤ) :
+    ((Finset.range (2 * P.degree)).filter fun i =>
+        P.height i = h ∧ P.height (i + 1) = h + 1).card =
+      ((Finset.range (2 * P.degree)).filter fun i =>
+        P.height i = h + 1 ∧ P.height (i + 1) = h).card := by
+  -- Sum the differences of the indicator of `{i | h < height i}` along the walk.
+  let f : ℕ → ℤ := fun i => if h < P.height i then 1 else 0
+  have hstep (i : ℕ) (hi : i < 2 * P.degree) :
+      f (i + 1) - f i =
+        (if P.height i = h ∧ P.height (i + 1) = h + 1 then (1 : ℤ) else 0) -
+          (if P.height i = h + 1 ∧ P.height (i + 1) = h then (1 : ℤ) else 0) := by
+    rcases P.height_succ_eq_add_one_or_sub_one hi with hup | hdown
+    · simp only [f, hup]
+      split_ifs <;> omega
+    · simp only [f, hdown]
+      split_ifs <;> omega
+  have hsum : ∑ i ∈ Finset.range (2 * P.degree), (f (i + 1) - f i) = 0 := by
+    rw [Finset.sum_range_sub f]
+    simp only [f, P.height_two_mul_degree, P.height_zero]
+    split_ifs <;> omega
+  have hcongr :
+      ∑ i ∈ Finset.range (2 * P.degree), (f (i + 1) - f i) =
+        ∑ i ∈ Finset.range (2 * P.degree),
+          ((if P.height i = h ∧ P.height (i + 1) = h + 1 then (1 : ℤ) else 0) -
+            (if P.height i = h + 1 ∧ P.height (i + 1) = h then (1 : ℤ) else 0)) :=
+    Finset.sum_congr rfl fun i hi => hstep i (Finset.mem_range.1 hi)
+  have hZ : (((Finset.range (2 * P.degree)).filter fun i =>
+        P.height i = h ∧ P.height (i + 1) = h + 1).card : ℤ) -
+      (((Finset.range (2 * P.degree)).filter fun i =>
+        P.height i = h + 1 ∧ P.height (i + 1) = h).card : ℤ) = 0 := by
+    have hsum' :
+        (∑ i ∈ Finset.range (2 * P.degree),
+            (if P.height i = h ∧ P.height (i + 1) = h + 1 then (1 : ℤ) else 0)) -
+          (∑ i ∈ Finset.range (2 * P.degree),
+            (if P.height i = h + 1 ∧ P.height (i + 1) = h then (1 : ℤ) else 0)) = 0 := by
+      rw [← Finset.sum_sub_distrib, ← hcongr]
+      exact hsum
+    simpa only [Finset.sum_boole] using hsum'
+  exact Nat.cast_injective (R := ℤ) (sub_eq_zero.mp hZ)
+
+/-- The lower endpoints of the down-steps and the starting heights of the up-steps have the same
+multiset: both count the crossings of each edge of the closed walk. -/
+theorem up_heights_eq_down_heights :
+    ((Multiset.range (2 * P.degree)).filter fun i =>
+        P.height (i + 1) = P.height i + 1).map P.height =
+      ((Multiset.range (2 * P.degree)).filter fun i =>
+        P.height (i + 1) = P.height i - 1).map (fun i => P.height i - 1) := by
+  rw [Multiset.ext]
+  intro h
+  rw [Multiset.count_map, Multiset.count_map, Multiset.filter_filter, Multiset.filter_filter]
+  -- Both sides count positions in `range (2 * degree)` satisfying a filtered condition.
+  have hcard (p : ℕ → Prop) [DecidablePred p] :
+      ((Multiset.range (2 * P.degree)).filter p).card =
+        ((Finset.range (2 * P.degree)).filter p).card := rfl
+  rw [hcard, hcard]
+  have h₁ : (Finset.range (2 * P.degree)).filter
+        (fun i => h = P.height i ∧ P.height (i + 1) = P.height i + 1) =
+      (Finset.range (2 * P.degree)).filter
+        (fun i => P.height i = h ∧ P.height (i + 1) = h + 1) :=
+    Finset.filter_congr fun i _ => by omega
+  have h₂ : (Finset.range (2 * P.degree)).filter
+        (fun i => h = P.height i - 1 ∧ P.height (i + 1) = P.height i - 1) =
+      (Finset.range (2 * P.degree)).filter
+        (fun i => P.height i = h + 1 ∧ P.height (i + 1) = h) :=
+    Finset.filter_congr fun i _ => by omega
+  rw [h₁, h₂]
+  exact P.crossing_counts_eq h
 
 /-- At the last entry of a block of equal entries the walk is at the counting function: if the
 `i`-th entry is followed by no entry or by a larger one, the height after it is `Z` of it. -/

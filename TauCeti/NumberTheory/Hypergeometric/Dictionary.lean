@@ -26,9 +26,11 @@ The classes `k / a` attached to an index `a` are exactly the classes of additive
 once. So a class `x` occurs in `α` as often as its order occurs in `A`, which gives the
 cardinality `∑_{a ∈ A} φ(a)`, disjointness of `α` and `β`, injectivity of the dictionary and its
 common denominator `lcm (A + B)`. Scaling by an integer prime to an index permutes the classes of
-that order, so the parameter pair of a datum is Galois stable. Conversely a Galois-stable pair
-gives every class of a fixed order the same multiplicity, because two classes of the same order are
-unit multiples of each other, and is the pair of a unique cyclotomic datum.
+that order, so the parameter pair of a datum is Galois stable (`isGaloisStable_toParameters`), and
+hence fixed by every scaling by a unit prime to its common denominator
+(`Parameters.IsGaloisStable.scale_eq`) as well as by negation (`neg_toParameters`). Conversely a
+Galois-stable pair gives every class of a fixed order the same multiplicity, because two classes of
+the same order are unit multiples of each other, and is the pair of a unique cyclotomic datum.
 
 ## Main declarations
 
@@ -45,6 +47,9 @@ unit multiples of each other, and is the pair of a unique cyclotomic datum.
   `toParameters_injective`, `toParameters_swap`, `denominator_toParameters`,
   `range_toParameters` (the image is the Galois-stable pairs) and
   `existsUnique_toParameters_eq`.
+* `TauCeti.Hypergeometric.CyclotomicData.isGaloisStable_toParameters` and `neg_toParameters`:
+  the parameter pair of a datum is Galois stable, hence fixed by scaling by a unit, and fixed by
+  negation.
 
 ## References
 
