@@ -41,6 +41,9 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`, a
   vanishes on singletons.
 * `TauCeti.circleDensityMeasure_eq_withDensity`: for a measurable density `φ` the measure
   `circleDensityMeasure φ` is `normalizedCircleArcLength` with density `φ`.
+* `TauCeti.integral_normalizedCircleArcLength` and
+  `TauCeti.integrable_normalizedCircleArcLength_iff`: integration against normalised arc length is
+  `Real.circleAverage` over the unit circle, and integrability is `CircleIntegrable`.
 * `TauCeti.measurePreserving_circleExp_restrict_Ioc`: the angular parametrization sends
   Lebesgue measure on any full period to arclength, using `AddCircle.measurePreserving_mk`.
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
@@ -234,6 +237,34 @@ theorem circleDensityMeasure_eq_withDensity {φ : ℂ → ℝ}
 @[simp]
 theorem circleDensityMeasure_one : circleDensityMeasure 1 = normalizedCircleArcLength := by
   simp [circleDensityMeasure_eq_withDensity (φ := 1) aemeasurable_const]
+
+/-- Integration against normalised arc length is the circle average over the unit circle. No
+regularity is required of the integrand `g`. -/
+theorem integral_normalizedCircleArcLength {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℂ → E) : ∫ z : Circle, g z ∂normalizedCircleArcLength = circleAverage g 0 1 := by
+  rw [← circleDensityMeasure_one, integral_circleDensityMeasure (φ := 1)
+    aestronglyMeasurable_const fun _ _ ↦ zero_le_one]
+  simp only [Pi.one_apply, one_smul]
+
+/-- A function on `ℂ` is integrable against normalised arc length exactly when it is circle
+integrable on the unit circle. -/
+theorem integrable_normalizedCircleArcLength_iff {E : Type*} [NormedAddCommGroup E] {g : ℂ → E} :
+    Integrable (fun z : Circle ↦ g z) normalizedCircleArcLength ↔ CircleIntegrable g 0 1 := by
+  have hcomp : (fun z : Circle ↦ g z) ∘ AddCircle.homeomorphCircle' ∘
+      (AddCircle.measurableEquivIoc (2 * π) 0).symm =
+        (fun θ ↦ g (circleMap 0 1 θ)) ∘ ((↑) : Ioc 0 (0 + 2 * π) → ℝ) := by
+    funext θ
+    rw [Function.comp_apply, Function.comp_apply,
+      (MeasurableEquiv.symm_apply_eq _).2 (AddCircle.equivIoc_coe_eq θ.property).symm,
+      AddCircle.homeomorphCircle'_apply_mk]
+    simp [Circle.coe_exp, circleMap]
+  have hpres := MeasurePreserving.symm (AddCircle.measurableEquivIoc (2 * π) 0)
+    (AddCircle.measurePreserving_equivIoc (2 * π))
+  rw [normalizedCircleArcLength_def, integrable_smul_measure (by positivity) ENNReal.ofReal_ne_top,
+    circleArcLength_def, AddCircle.homeomorphCircle'.measurableEmbedding.integrable_map_iff,
+    ← hpres.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _), Function.comp_assoc, hcomp,
+    ← integrableOn_iff_comap_subtypeVal measurableSet_Ioc, zero_add, circleIntegrable_def,
+    intervalIntegrable_iff_integrableOn_Ioc_of_le (by positivity)]
 
 /-- Normalised arc length assigns zero mass to every singleton. -/
 instance nullSingletonClass_normalizedCircleArcLength :

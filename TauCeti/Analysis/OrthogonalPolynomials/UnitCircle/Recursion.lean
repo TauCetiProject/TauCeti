@@ -50,6 +50,7 @@ because `|z| = 1` on the circle.
   `TauCeti.reversedPoly_monicOP_succ_of_forall_degree_lt` and the norm recursion
   `TauCeti.polyInner_monicOP_succ_self_of_forall_degree_lt` hold under the same assumption.
 * `TauCeti.polyInner_monicOP_succ_self`: `‖Φₙ₊₁‖² = (1 - |αₙ|²) ‖Φₙ‖²`.
+* `TauCeti.antitone_re_polyInner_monicOP_self`: the norms `‖Φₙ‖²` decrease.
 * `TauCeti.norm_verblunsky_lt_one`: the Verblunsky coefficients lie in the open unit disc.
 * `TauCeti.polyInner_monicOP_self`: `‖Φₙ‖² = μ(circle) ∏_{j<n} (1 - |αⱼ|²)`.
 
@@ -277,6 +278,14 @@ theorem norm_verblunsky_lt_one (hμ : IsNontrivial μ) (n : ℕ) : ‖verblunsky
   rw [polyInner_monicOP_succ_self hμ, Complex.re_ofReal_mul] at h₁
   have h := pos_of_mul_pos_left h₁ h₂.le
   nlinarith [norm_nonneg (verblunsky μ n)]
+
+/-- The squared norms `‖Φₙ‖²` in `L²(μ)` decrease: `z Φₙ` is monic of degree `n + 1` with the norm
+of `Φₙ`, so the extremal property of `Φₙ₊₁` applies. -/
+theorem antitone_re_polyInner_monicOP_self (μ : Measure Circle) :
+    Antitone fun n ↦ (polyInner μ (monicOP μ n) (monicOP μ n)).re :=
+  antitone_nat_of_succ_le fun n ↦ by
+    simpa using polyInner_monicOP_le μ (monic_X.mul (monicOP_monic μ n))
+      (by rw [natDegree_X_mul (monicOP_monic μ n).ne_zero, natDegree_monicOP])
 
 theorem verblunskyProd_def (μ : Measure Circle) (n : ℕ) :
     verblunskyProd μ n = ∏ j ∈ Finset.range n, (1 - ‖verblunsky μ j‖ ^ 2) := (rfl)

@@ -39,6 +39,8 @@ coefficient.
   `‖F(x)‖ ≤ 2 ^ (d - 1) M(f) ‖x‖ ^ d ‖x 0 / x 1 - α‖` when `x 1 ≠ 0`.
 * `Polynomial.mahlerMeasure_eq_norm_coeff_zero_of_one_le_norm`: if every complex root of `p`
   has absolute value at least `1`, the Mahler measure of `p` is `‖p.coeff 0‖`.
+* `Polynomial.mahlerMeasure_eq_norm_leadingCoeff_of_norm_le_one`: if every complex root of `p`
+  has absolute value at most `1`, the Mahler measure of `p` is `‖p.leadingCoeff‖`.
 
 Here `‖x‖ = max ‖x 0‖ ‖x 1‖` is the sup norm on `Fin 2 → ℂ`.
 
@@ -154,5 +156,13 @@ theorem mahlerMeasure_eq_norm_coeff_zero_of_one_le_norm {p : ℂ[X]}
   rw [mahlerMeasure_eq_leadingCoeff_mul_prod_roots, hprod,
     (IsAlgClosed.splits p).coeff_zero_eq_leadingCoeff_mul_prod_roots]
   simp [norm_pow, Multiset.norm_prod]
+
+/-- If every complex root of `p` has absolute value at most `1`, the Mahler measure of `p` is
+the absolute value of its leading coefficient. -/
+theorem mahlerMeasure_eq_norm_leadingCoeff_of_norm_le_one {p : ℂ[X]}
+    (hp : ∀ z ∈ p.roots, ‖z‖ ≤ 1) : p.mahlerMeasure = ‖p.leadingCoeff‖ := by
+  have hprod : (p.roots.map fun a ↦ max 1 ‖a‖) = p.roots.map fun _ ↦ 1 :=
+    Multiset.map_congr rfl fun a ha ↦ max_eq_left (hp a ha)
+  rw [mahlerMeasure_eq_leadingCoeff_mul_prod_roots, hprod, Multiset.prod_map_one, mul_one]
 
 end Polynomial

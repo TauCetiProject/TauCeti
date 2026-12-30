@@ -6,18 +6,23 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
+public import TauCeti.MeasureTheory.Group.Circle
 import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
-# The Mahler measure of a complex polynomial as an integral over `[0, 1]`
+# The Mahler measure of a complex polynomial as an integral over the circle
 
 For `Q ∈ ℂ[X]`, Mathlib's `Polynomial.logMahlerMeasure Q` is the circle average of
 `log ‖Q‖` on the unit circle. Parametrizing the circle by `s ↦ e^{2πi s}`, `s ∈ [0, 1]`, it is
-the integral `∫_{[0,1]} log ‖Q(e^{2πi s})‖ ds`.
+the integral `∫_{[0,1]} log ‖Q(e^{2πi s})‖ ds`. It is also the integral of `log ‖Q‖` over
+`Circle` against normalized arc length.
 
 ## Main results
 
+* `Polynomial.integrable_log_norm_eval_circle` and `Polynomial.integral_log_norm_eval_circle`:
+  `log ‖Q‖` is integrable against normalized arc length on `Circle`, with integral
+  `Q.logMahlerMeasure`.
 * `Polynomial.integrableOn_log_norm_eval_exp_two_pi_I_mul`: `s ↦ log ‖Q(e^{2πi s})‖` is
   integrable on `[0, 1]`.
 * `Polynomial.integral_log_norm_eval_exp_two_pi_I_mul`: its integral is `Q.logMahlerMeasure`.
@@ -26,8 +31,8 @@ the integral `∫_{[0,1]} log ‖Q(e^{2πi s})‖ ds`.
 * `Polynomial.countable_setOf_eval_exp_two_pi_I_mul_eq_zero`: for `Q ≠ 0`, the set of `s ∈ ℝ`
   with `Q(e^{2πi s}) = 0` is countable.
 
-The proofs are adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
-file `POLY/IntegerPolynomial/SeveralVariables.lean`.
+The proofs of the statements over `[0, 1]` and `ℝ` are adapted from B. Braams, `lean-POLY`
+(<https://github.com/bjbraams/lean-POLY>), file `POLY/IntegerPolynomial/SeveralVariables.lean`.
 -/
 
 public section
@@ -35,6 +40,20 @@ public section
 open MeasureTheory
 
 namespace Polynomial
+
+/-- The logarithm of the norm of a complex polynomial is integrable against normalized arc length on
+the unit circle. -/
+theorem integrable_log_norm_eval_circle (Q : ℂ[X]) :
+    Integrable (fun z : Circle ↦ Real.log ‖Q.eval (z : ℂ)‖) TauCeti.normalizedCircleArcLength :=
+  (TauCeti.integrable_normalizedCircleArcLength_iff (g := fun z ↦ Real.log ‖Q.eval z‖)).2
+    ((circleIntegrable_def _ _ _).2 Q.intervalIntegrable_mahlerMeasure)
+
+/-- The logarithmic Mahler measure of `Q` is the integral of `log ‖Q‖` against normalized arc length
+on the unit circle. -/
+theorem integral_log_norm_eval_circle (Q : ℂ[X]) :
+    ∫ z : Circle, Real.log ‖Q.eval (z : ℂ)‖ ∂TauCeti.normalizedCircleArcLength =
+      Q.logMahlerMeasure := by
+  rw [TauCeti.integral_normalizedCircleArcLength fun z ↦ Real.log ‖Q.eval z‖, logMahlerMeasure_def]
 
 /-- The function `s ↦ log ‖Q(e^{2πi s})‖` is integrable on `[0, 1]`. -/
 theorem integrableOn_log_norm_eval_exp_two_pi_I_mul (Q : ℂ[X]) :

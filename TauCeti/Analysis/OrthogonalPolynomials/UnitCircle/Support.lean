@@ -29,6 +29,12 @@ exactly when no nonzero polynomial of degree less than `n` has norm `0` in `L²(
   than `n` points if and only if `α₀, ..., αₙ₋₁` lie in the open unit disc.
 * `TauCeti.isNontrivial_iff_forall_norm_verblunsky_lt_one`: a nonzero finite measure is nontrivial
   if and only if all its Verblunsky coefficients lie in the open unit disc.
+* `TauCeti.isNontrivial_iff_forall_norm_verblunsky_ne_one`: it is nontrivial if and only if no
+  Verblunsky coefficient has modulus one.
+* `TauCeti.isNontrivial_iff_forall_polyInner_monicOP_self_ne_zero` and
+  `TauCeti.eventually_polyInner_monicOP_self_eq_zero`: a finite measure is nontrivial if and only if
+  every monic orthogonal polynomial has nonzero norm; for every measure carried by a finite set,
+  those of large degree have norm `0`.
 * `TauCeti.forall_norm_verblunsky_lt_one_and_norm_eq_one_iff` and
   `TauCeti.norm_verblunsky_of_card`: the measures carried by exactly `N + 1` points are those with
   `|αₙ| < 1` for `n < N` and `|α_N| = 1`.
@@ -41,7 +47,7 @@ exactly when no nonzero polynomial of degree less than `n` has norm `0` in `L²(
 
 public section
 
-open MeasureTheory Polynomial
+open Filter MeasureTheory Polynomial
 open scoped ComplexOrder
 
 namespace TauCeti
@@ -149,6 +155,51 @@ theorem norm_verblunsky_le_one_of_forall_norm_lt_one (h : ∀ j < n, ‖verbluns
     mul_nonneg_iff_of_pos_right (re_polyInner_monicOP_self_pos hdef), sub_nonneg,
     sq_le_one_iff₀ (norm_nonneg _)] at h₁
   exact h₁
+
+/-- A nonzero finite measure on the unit circle is nontrivial if and only if none of its Verblunsky
+coefficients has modulus one: the first coefficient outside the open unit disc has modulus one. -/
+theorem isNontrivial_iff_forall_norm_verblunsky_ne_one [IsFiniteMeasure μ] [NeZero μ] :
+    IsNontrivial μ ↔ ∀ n, ‖verblunsky μ n‖ ≠ 1 := by
+  refine isNontrivial_iff_forall_norm_verblunsky_lt_one.trans
+    ⟨fun h n ↦ (h n).ne, fun h n ↦ ?_⟩
+  induction n using Nat.strong_induction_on with
+  | _ n ih => exact (norm_verblunsky_le_one_of_forall_norm_lt_one ih).lt_of_ne (h n)
+
+/-- A finite measure on the unit circle is nontrivial if and only if all its monic orthogonal
+polynomials have nonzero norm. -/
+theorem isNontrivial_iff_forall_polyInner_monicOP_self_ne_zero [IsFiniteMeasure μ] :
+    IsNontrivial μ ↔ ∀ n, polyInner μ (monicOP μ n) (monicOP μ n) ≠ 0 := by
+  refine ⟨fun hμ n ↦ mt hμ.polyInner_self_eq_zero_iff.1 (monicOP_monic μ n).ne_zero,
+    fun h ↦ isNontrivial_iff.2 fun s hs ↦ ?_⟩
+  -- The monic polynomial with the zero set `s` has norm `0`.
+  let p : ℂ[X] := ∏ z ∈ s, (X - C (z : ℂ))
+  have hp : polyInner μ p p = 0 := by
+    rw [polyInner_def]
+    refine integral_eq_zero_of_ae ((measure_eq_zero_iff_ae_notMem.1 hs).mono fun z hz ↦ ?_)
+    have hz' : p.eval (z : ℂ) = 0 := by
+      rw [eval_prod]
+      exact Finset.prod_eq_zero (by simpa using hz) (by simp)
+    simp [hz']
+  have hle := polyInner_monicOP_le μ (P := p) (monic_prod_X_sub_C _ s)
+    (natDegree_finsetProd_X_sub_C_eq_card s _)
+  rw [hp] at hle
+  exact (re_polyInner_self_pos_iff.2 (h _)).not_ge hle
+
+/-- If a finite set carries the measure `μ`, then the monic orthogonal polynomials of all
+sufficiently large degrees have norm `0`. -/
+theorem eventually_polyInner_monicOP_self_eq_zero (hμ : ¬IsNontrivial μ) :
+    ∀ᶠ n in atTop, polyInner μ (monicOP μ n) (monicOP μ n) = 0 := by
+  by_cases hfin : IsFiniteMeasure μ
+  swap
+  · exact .of_forall fun n ↦ by rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hfin,
+      polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hfin]
+  obtain ⟨N, hN⟩ : ∃ N, polyInner μ (monicOP μ N) (monicOP μ N) = 0 := by
+    simpa [isNontrivial_iff_forall_polyInner_monicOP_self_ne_zero] using hμ
+  filter_upwards [eventually_ge_atTop N] with n hn
+  by_contra h
+  refine (re_polyInner_self_pos_iff.2 h).not_ge
+    ((antitone_re_polyInner_monicOP_self μ hn).trans_eq ?_)
+  simp [hN]
 
 /-- The nonzero finite measure `μ` is carried by `N + 1` points and by no fewer if and only if its
 Verblunsky coefficients satisfy `|αₙ| < 1` for `n < N` and `|α_N| = 1`. -/

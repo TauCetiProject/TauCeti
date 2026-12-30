@@ -34,6 +34,8 @@ product is definite on polynomials, since a nonzero polynomial has finitely many
 * `TauCeti.polyInner_self_eq_integral_norm_sq`: `polyInner μ p p = ∫ ‖p z‖² dμ(z)`.
 * `TauCeti.IsNontrivial.polyInner_self_eq_zero_iff`: for a finite nontrivial measure, only the
   zero polynomial has norm `0`.
+* `TauCeti.IsNontrivial.mono_ac`: if a nontrivial measure is absolutely continuous with respect to
+  `ν`, then `ν` is nontrivial.
 * `TauCeti.polyInner_X_pow_left`: `polyInner μ (Xᵐ) p = ∫ z⁻ᵐ p(z) dμ(z)`.
 * `TauCeti.polyInner_X_pow_X_pow`: `polyInner μ (Xʲ) (Xᵏ)` is the moment `circleMoment μ (k - j)`.
 * `TauCeti.polyInner_eq_sum_sum_coeff`: `⟨p, q⟩ = ∑_{j,k} conj pⱼ qₖ circleMoment μ (k - j)`.
@@ -280,6 +282,10 @@ theorem IsNontrivial.of_nullSingletonClass [NullSingletonClass μ] [NeZero μ] :
     IsNontrivial μ := fun s hs ↦
   NeZero.ne μ <| Measure.measure_univ_eq_zero.1 <| measure_mono_null (by simp)
     (measure_union_null (s.finite_toSet.measure_zero μ) hs)
+
+/-- A measure is nontrivial if a nontrivial measure is absolutely continuous with respect to it. -/
+theorem IsNontrivial.mono_ac {ν : Measure Circle} (hμ : IsNontrivial μ) (h : μ ≪ ν) :
+    IsNontrivial ν := fun s hs ↦ hμ s (h hs)
 
 variable [IsFiniteMeasure μ]
 
