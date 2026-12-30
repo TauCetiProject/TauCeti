@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Algebra.Polynomial.RootChain
 import Mathlib.Analysis.Polynomial.Norm
-import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.Analysis.Polynomial.SupNorm.Ultrametric
 import TauCeti.Analysis.Polynomial.Ultra
@@ -160,13 +159,8 @@ theorem exists_hasRootChain_eval_one_eq_one_of_norm_coeff_sub_lt_one
     (hP : ∀ i, ‖(P.comp (C d * X)).coeff i‖ ≤ 1)
     (hcongr : ∀ i, ‖(T * (∏ j ∈ range t, (X - C (q ^ j))) - P.comp (C d * X)).coeff i‖ < 1)
     (hT : 1 ≤ ‖T.eval 1‖) :
-    ∃ e : K[X], P.HasRootChain e q d t ∧ (∀ i, ‖e.coeff i‖ ≤ 1) ∧ e.eval 1 = 1 := by
-  classical
-  refine exists_hasRootChain_eval_one_eq_one_of_dvd_of_norm_coeff_sub_lt_one ?_ hP hcongr hT
-  rw [← Finset.prod_image (f := fun x ↦ X - C x) hpow]
-  refine Finset.prod_X_sub_C_dvd_iff.mpr fun x hx ↦ ?_
-  obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-  rw [isRoot_comp, eval_mul, eval_C, eval_X]
-  exact hroot i (mem_range.mp hi)
+    ∃ e : K[X], P.HasRootChain e q d t ∧ (∀ i, ‖e.coeff i‖ ≤ 1) ∧ e.eval 1 = 1 :=
+  exists_hasRootChain_eval_one_eq_one_of_dvd_of_norm_coeff_sub_lt_one
+    ((prod_X_sub_C_pow_dvd_comp_iff hpow).mpr hroot) hP hcongr hT
 
 end Polynomial
