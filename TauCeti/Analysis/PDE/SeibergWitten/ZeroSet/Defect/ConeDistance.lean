@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ClosedManifold
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 
 /-!
 # The positivity and the mass of a curvature form with Taubes's coarse estimates
@@ -118,26 +119,11 @@ private theorem sq_sub_two_mul_sq_le {r K w p c : ℝ} (hr : 1 ≤ r) (hK : 0 �
 private theorem neg_mul_sqrt_le_sub_div_sqrt_two {r K w m c : ℝ} (hr : 1 ≤ r) (hK : 0 ≤ K)
     (hw₁ : w ≤ 1) (hc : r / 8 * w - 9 / 8 * K ≤ c)
     (hm : m ≤ r / (4 * √2) * (1 + K / √r) * w + K) : -(3 * K * √r) ≤ c - m / √2 := by
-  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
-  have h2' : 1.4 < √2 := Real.lt_sqrt_of_sq_lt (by norm_num)
+  have h := div_sqrt_two_le_of_le_mul_add (by linarith) hm
+  have hK₂ : K / √2 ≤ K := div_le_self hK Real.one_lt_sqrt_two.le
   have hr₁ : 1 ≤ √r := Real.one_le_sqrt.2 hr
-  have hrr : √r * √r = r := Real.mul_self_sqrt (by linarith)
-  have h : m / √2 ≤ r / 8 * w + K * √r / 8 * w + K := by
-    rw [div_le_iff₀ (by positivity)]
-    refine hm.trans ?_
-    have h₁ : r / (4 * √2) * (1 + K / √r) * w = (r / 8 * w + K * √r / 8 * w) * √2 := by
-      have h4 : r / (4 * √2) = r / 8 * √2 := by
-        rw [div_eq_iff (by positivity)]
-        linear_combination (-r / 2) * h2
-      have h5 : r * (K / √r) = K * √r := by
-        rw [mul_div_assoc', div_eq_iff (by positivity)]
-        linear_combination (-K) * hrr
-      rw [h4]
-      linear_combination (√2 / 8 * w) * h5
-    rw [h₁]
-    nlinarith
   have h₃ : K ≤ K * √r := le_mul_of_one_le_right hK hr₁
-  have h₂ : K * √r / 8 * w ≤ K * √r / 8 := mul_le_of_le_one_right (by positivity) hw₁
+  have h₂ : K * √r * w ≤ K * √r := mul_le_of_le_one_right (by positivity) hw₁
   linarith
 
 /-- **The distance to the cone of positive `(1,1)`-forms, from Taubes's coarse estimates**, in an

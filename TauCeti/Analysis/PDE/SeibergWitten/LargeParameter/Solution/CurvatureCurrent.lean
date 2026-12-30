@@ -21,6 +21,7 @@ import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.ScalarOneForm
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.VectorBundle.ContinuousSection
 import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
@@ -240,13 +241,6 @@ variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (fin
   {JL : Π x : M, L x →L[ℝ] L x} {ν : Π x : M, L x →L[ℝ] V x}
   {cov : _root_.CovariantDerivative I F V} {covL : _root_.CovariantDerivative I F' L}
   {j : SmoothAlmostComplexStructure I M} {oM : Manifold.Orientation I M (Fin (2 + 2))}
-
-/-- The Kähler form `ω` of a compatible metric tames `j`, as `ω(v, j v) = |j v|²`. -/
-private theorem tames_kahlerTwoForm (hjo : j.IsCompatibleOrientation oM) :
-    SmoothTwoForm.Tames (j.kahlerTwoForm hjo.inner_apply_apply) j := by
-  refine SmoothTwoForm.tames_iff.2 fun x v hv ↦ ?_
-  rw [SmoothBundleForm.eval₂_apply, j.kahlerTwoForm_apply_two, hjo.inner_apply_apply]
-  exact real_inner_self_pos.2 hv
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The unitary frames of a compatible almost complex structure, in terms of its values. -/
@@ -709,7 +703,8 @@ theorem exists_forall_lintegral_coneDefect_cutoffCurrent_le_of_isLargeParameterS
         ((covL.addOneForm (smulRightOneForm θ JL)).cutoffCurrent JL ψ α)) ≤ C := by
   obtain ⟨C, hC, r₀, hr₀, hint⟩ := exists_forall_integral_le o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo
     hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hΛ
-  obtain ⟨C', hC'⟩ := (tames_kahlerTwoForm hjo).exists_lintegral_enorm_le oM
+  obtain ⟨C', hC'⟩ :=
+    (j.compatible_kahlerTwoForm hjo.inner_apply_apply).tames.exists_lintegral_enorm_le oM
   set A := (-integralTopForm oM ((covL.lineCurvatureForm JL).wedge
     (j.kahlerTwoForm hjo.inner_apply_apply).val)).toNNReal
   refine ⟨C.toNNReal + 6 * (C' * (A + C.toNNReal)), r₀, hr₀, fun r hr θ η χ h α hα hαχ ↦ ?_⟩
@@ -833,8 +828,8 @@ theorem exists_forall_mapClusterPt_formCurrent_lineCurvatureForm_isPositive
             ((covL.lineCurvatureForm JL).wedge (j.kahlerTwoForm hjo.inner_apply_apply).val)) ∧
         Current.mass T ≤ C * ENNReal.ofReal (-((2 * π)⁻¹ * integralTopForm oM
             ((covL.lineCurvatureForm JL).wedge (j.kahlerTwoForm hjo.inner_apply_apply).val))) := by
-  obtain ⟨C, hC⟩ :=
-    (tames_kahlerTwoForm hjo).exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive
+  have htame := (j.compatible_kahlerTwoForm hjo.inner_apply_apply).tames
+  obtain ⟨C, hC⟩ := htame.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive
     (F := F') (V := L) (J := JL) hω oM (exists_unitary_frame hjo)
   refine ⟨C, fun {Λ} hΛ {ι l} _ {r} hr {θ η χ} h {α} hα hαχ ↦ ?_⟩
   have := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
