@@ -730,11 +730,11 @@ private noncomputable def levelWords : ℕ → List ℕ
   | _ => []
 
 /-- The words of the four levels have at most twenty-six letters. -/
-private theorem lt_of_mem_levelWords {i : ℕ} (hi : i < 4) {w : ℕ} (hw : w ∈ levelWords i) :
+private theorem lt_of_mem_levelWords {i w : ℕ} (hw : w ∈ levelWords i) :
     w < 4 ^ 26 := by
   have hfield {v M j : ℕ} (hv : v ≤ 52) : Nat.bitField v M j < 4 ^ 26 :=
     (Nat.bitField_lt v M j).trans_le (Nat.pow_le_pow_right two_pos hv)
-  interval_cases i
+  rcases i with _ | _ | _ | _ | i
   · rcases List.mem_append.1 hw with hw | hw <;> obtain ⟨j, -, rfl⟩ := List.mem_map.1 hw <;>
       exact hfield (by decide)
   · obtain ⟨j, -, rfl⟩ := List.mem_map.1 hw
@@ -742,6 +742,7 @@ private theorem lt_of_mem_levelWords {i : ℕ} (hi : i < 4) {w : ℕ} (hw : w �
   · obtain ⟨j, -, rfl⟩ := List.mem_map.1 hw
     exact hfield (by decide)
   · exact (by decide : ∀ w ∈ levelWords 3, w < 4 ^ 26) w hw
+  · exact absurd hw List.not_mem_nil
 
 /-- The elements of the model given by the words of level `i`. -/
 private noncomputable def transversal (i : ℕ) : List (Equiv.Perm (Fin 4060)) :=
@@ -760,9 +761,9 @@ numbers of the points and not as permutations, which takes the kernel much less 
 memory. -/
 private theorem sortedTransversalCheck_eq_true :
     TauCeti.sortedTransversalCheck basePoint transversal 4 = true :=
-  sortedTransversalCheck_of_numberedTransversalCheck (Fin.valOrderEmb 4060)
+  sortedTransversalCheck_eq_true_of_numberedTransversalCheck (Fin.valOrderEmb 4060)
     (ev := Nat.digitsWordImage 4 letterImage 26)
-    (fun _ hi _ hw ↦ word_apply_val (lt_of_mem_levelWords hi hw)) (by decide +kernel)
+    (fun _ _ _ hw ↦ word_apply_val (lt_of_mem_levelWords hw)) (by decide +kernel)
 
 private theorem length_transversal :
     ∀ i < 4, (transversal i).length = [4060, 1755, 1024, 20].getD i 0 := by

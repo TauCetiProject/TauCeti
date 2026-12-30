@@ -457,15 +457,16 @@ private noncomputable def levelWords : ℕ → List ℕ
   | _ => []
 
 /-- The words of the three levels have at most twenty-eight letters. -/
-private theorem lt_of_mem_levelWords {i : ℕ} (hi : i < 3) {w : ℕ} (hw : w ∈ levelWords i) :
+private theorem lt_of_mem_levelWords {i w : ℕ} (hw : w ∈ levelWords i) :
     w < 2 ^ (28 + 1) := by
   have hfield {M j : ℕ} : Nat.bitField 17 M j < 2 ^ (28 + 1) :=
     (Nat.bitField_lt 17 M j).trans (by decide)
-  interval_cases i
+  rcases i with _ | _ | _ | i
   · rcases List.mem_append.1 hw with hw | hw <;> obtain ⟨j, -, rfl⟩ := List.mem_map.1 hw <;>
       exact hfield
   · exact (by decide : ∀ w ∈ levelWords 1, w < 2 ^ (28 + 1)) w hw
   · exact (by decide : ∀ w ∈ levelWords 2, w < 2 ^ (28 + 1)) w hw
+  · exact absurd hw List.not_mem_nil
 
 /-- The elements of the model given by the words of level `i`. -/
 private noncomputable def transversal (i : ℕ) : List (Equiv.Perm (Fin 6156)) :=
@@ -484,9 +485,9 @@ numbers of the points and not as permutations, which takes the kernel much less 
 memory. -/
 private theorem sortedTransversalCheck_eq_true :
     TauCeti.sortedTransversalCheck basePoint transversal 3 = true :=
-  sortedTransversalCheck_of_numberedTransversalCheck (Fin.valOrderEmb 6156)
+  sortedTransversalCheck_eq_true_of_numberedTransversalCheck (Fin.valOrderEmb 6156)
     (ev := Nat.binaryWordImage letterImage 28)
-    (fun _ hi _ hw ↦ word_apply_val (lt_of_mem_levelWords hi hw)) (by decide +kernel)
+    (fun _ _ _ hw ↦ word_apply_val (lt_of_mem_levelWords hw)) (by decide +kernel)
 
 private theorem length_transversal :
     ∀ i < 3, (transversal i).length = [6156, 85, 96].getD i 0 := by
