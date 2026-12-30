@@ -60,11 +60,14 @@ theorem pointGauge_pointOfMatrix_tangentOfMatrix (D : Derivation R B B) (g : GL 
     ← GeneralLinear.tangentMatrix_pointGauge, tangentOfMatrix_tangentMatrix,
     tangentOfMatrix_tangentMatrix, Derivation.derivationComp_pointGauge]
 
+-- `simp` indexes the carrier of `coordinateHopfAlgebra n R`, which occurs in the types on the left,
+-- differently in a lemma and in a goal, hence the `no_index`.
 /-- **The adjoint connection of `PGLₙ` in terms of matrices.** For the connection given by `A`, the
 adjoint connection sends the tangent vector given by `x` to the one given by `Dx + [A, x]`. -/
 @[simp]
 theorem adConnection_tangentOfMatrix (D : Derivation R B B) (A x : Matrix (Fin n) (Fin n) B) :
-    D.adConnection (tangentOfMatrix n A) (tangentOfMatrix n x) =
+    D.adConnection (H := no_index _) (no_index (tangentOfMatrix n A))
+        (no_index (tangentOfMatrix n x)) =
       tangentOfMatrix n (D.matrixAdConnection A x) := by
   obtain ⟨A, rfl⟩ := (GeneralLinear.tangentLinearEquivMatrix (R := R) (B := B) n).surjective A
   obtain ⟨x, rfl⟩ := (GeneralLinear.tangentLinearEquivMatrix (R := R) (B := B) n).surjective x

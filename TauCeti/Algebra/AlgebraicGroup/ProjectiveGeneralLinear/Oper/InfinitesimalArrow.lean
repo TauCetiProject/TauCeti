@@ -232,10 +232,14 @@ noncomputable def infinitesimalOperArrow (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
   IsomonodromyGroupoid.homMk (infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p) v)
     (pointGauge_loopTangentKer_operTangent_eq_iff.2 ⟨v, rfl, rfl⟩)
 
+-- `simp` indexes the carrier of `coordinateHopfAlgebra 2 k`, which occurs in the types of arrows,
+-- differently in a lemma and in a goal. The `simp` lemmas about given arrows therefore use
+-- `no_index`.
+
 /-- The gauge transformation of the infinitesimal arrow with label `v` is the loop `1 - ε x_v`. -/
 @[simp]
 theorem gauge_infinitesimalOperArrow (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
-    IsomonodromyGroupoid.gauge (infinitesimalOperArrow k p v) =
+    IsomonodromyGroupoid.gauge (H := no_index _) (infinitesimalOperArrow k p v) =
       infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p) v :=
   IsomonodromyGroupoid.gauge_homMk _ _
 
@@ -357,6 +361,13 @@ theorem infinitesimalOperArrowEquiv_apply (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
       ⟨_, infinitesimalOperArrow k p v, gauge_infinitesimalOperArrow_mem p v⟩ :=
   (rfl)
 
+/-- The label of the arrow `TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrow k p v` is `v`. -/
+@[simp]
+theorem infinitesimalOperArrowEquiv_symm_infinitesimalOperArrow (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
+    (infinitesimalOperArrowEquiv k p).symm
+      (no_index ⟨_, infinitesimalOperArrow k p v, gauge_infinitesimalOperArrow_mem p v⟩) = v := by
+  rw [← infinitesimalOperArrowEquiv_apply, Equiv.symm_apply_apply]
+
 /-- **The label of an arrow**: the inverse of
 `TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrowEquiv` sends an arrow `f` which is the
 identity modulo `ε` to the Laurent series `v` for which the gauge transformation of `f` is
@@ -367,7 +378,7 @@ theorem infinitesimalOperLoop_infinitesimalOperArrowEquiv_symm {p p' : R[ε]⸨X
       IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p'}
     (hf : IsomonodromyGroupoid.gauge f ∈ loopTangentKer k (coordinateHopfAlgebra 2 k) R) :
     (infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p)
-        ((infinitesimalOperArrowEquiv k p).symm ⟨p', f, hf⟩) :
+        ((infinitesimalOperArrowEquiv k p).symm (no_index ⟨p', f, hf⟩)) :
           WithConv (coordinateHopfAlgebra 2 k →ₐ[k] R[ε]⸨X⸩)) =
       IsomonodromyGroupoid.gauge f := by
   have h := (infinitesimalOperArrowEquiv k p).apply_symm_apply ⟨p', f, hf⟩
