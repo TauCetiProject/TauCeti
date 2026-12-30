@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Extreme
+import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # An extreme point that is not exposed
@@ -30,11 +31,6 @@ def region : Set (ℝ × ℝ) :=
 /-- The stadium as a convex hull of two discs. -/
 theorem region_def : region =
     convexHull ℝ ({p | (p.1 + 1) ^ 2 + p.2 ^ 2 ≤ 1} ∪ {p | (p.1 - 1) ^ 2 + p.2 ^ 2 ≤ 1}) := (rfl)
-
-/-- Membership in the stadium in terms of the generating discs. -/
-theorem mem_region_iff {p : ℝ × ℝ} : p ∈ region ↔
-    p ∈ convexHull ℝ ({p | (p.1 + 1) ^ 2 + p.2 ^ 2 ≤ 1} ∪ {p | (p.1 - 1) ^ 2 + p.2 ^ 2 ≤ 1}) :=
-  Iff.rfl
 
 /-- The filled stadium is convex. -/
 theorem convex_region : Convex ℝ region := convex_convexHull ℝ _
@@ -76,8 +72,10 @@ theorem junction_notMem_exposedPoints : (1, 1) ∉ region.exposedPoints ℝ := b
   have left : (-1, 1) ∈ region := subset_convexHull ℝ _ (Or.inl (by norm_num))
   have ha : 0 < f (1, 0) := by
     by_contra! h
-    have e : ((-1, 1) : ℝ × ℝ) = (1, 1) - (2 : ℝ) • (1, 0) := by ext <;> norm_num
-    have he := (hf _ left).2 (by rw [e, map_sub, map_smul, smul_eq_mul]; linarith)
+    have he := (hf _ left).2 (by
+      rw [f.apply_mk_eq_smul_add_smul 1 1, f.apply_mk_eq_smul_add_smul (-1) 1]
+      simp only [smul_eq_mul]
+      linarith)
     norm_num at he
   let b := f (0, 1)
   obtain ⟨t, ht, h⟩ := exists_pos_mul_lt (lt_min ha zero_lt_one) (max b 1)
@@ -87,10 +85,9 @@ theorem junction_notMem_exposedPoints : (1, 1) ∉ region.exposedPoints ℝ := b
     refine subset_convexHull ℝ _ (Or.inr ?_)
     simp only [Set.mem_ofPred_eq]
     nlinarith [mul_nonneg (sq_nonneg t) (show 0 ≤ 1 - t ^ 2 by nlinarith)]
-  have e : ((1 + t, 1 - t ^ 2) : ℝ × ℝ) = (1, 1) + t • (1, 0) - t ^ 2 • (0, 1) := by
-    ext <;> simp
   have hmax := (hf _ arc).1
-  simp only [e, map_sub, map_add, map_smul, smul_eq_mul] at hmax
+  rw [f.apply_mk_eq_smul_add_smul (1 + t) _, f.apply_mk_eq_smul_add_smul 1 1] at hmax
+  simp only [smul_eq_mul] at hmax
   unfold b at ht'
   linarith [mul_lt_mul_of_pos_left ht' ht]
 
