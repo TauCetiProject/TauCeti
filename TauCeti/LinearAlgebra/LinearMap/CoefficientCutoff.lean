@@ -139,6 +139,11 @@ theorem linearIndependent_of_positiveCoefficientKey_injective
     Subtype.ext <| hL <| Prod.ext
       (by simp [LinearMap.mem_ker.mp G.property, LinearMap.mem_ker.mp G'.property])
       (by simpa [f] using h)
+  -- The images `f (v b)` are exactly the stated coefficient columns.
+  have hfv : f ∘ v = fun b j (n : Fin L) ↦ C j ((n : ℕ) + 1) (v b) := by
+    funext b
+    simp [f]
+  rw [← hfv]
   exact hv.map_injOn f hf.injOn
 
 /-- If the positive coefficient key at cutoff `L` is injective, the principal target is
