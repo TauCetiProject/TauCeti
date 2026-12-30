@@ -44,6 +44,13 @@ theorem isPolynomialIdentity_iff {f : FreeAlgebra R X} :
     f.IsPolynomialIdentity A ↔ ∀ x : X → A, lift R x f = 0 :=
   Iff.rfl
 
+/-- A letter is a polynomial identity of the zero algebra only. -/
+@[simp]
+theorem isPolynomialIdentity_ι_iff {x : X} :
+    (ι R x).IsPolynomialIdentity A ↔ Subsingleton A :=
+  ⟨fun h => subsingleton_of_forall_eq 0 fun a => by simpa using h fun _ => a,
+    fun _ _ => Subsingleton.elim _ _⟩
+
 namespace IsPolynomialIdentity
 
 variable {f g : FreeAlgebra R X}
