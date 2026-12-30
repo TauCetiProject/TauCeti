@@ -18,8 +18,6 @@ the `L`-structure along `g`; the `L'`-structure can be taken to be the reduct.
 
 ## Main results
 
-* `FirstOrder.Language.coe_con_self`: in `M` as an `L[[M]]`-structure, each constant `L.con m`
-  interprets to `m`.
 * `FirstOrder.Language.Equiv.liftWithConstants` lifts a structure equivalence to a language with
   new constants whose interpretations are carried across by the equivalence.
 * `FirstOrder.Language.Embedding.toWithConstants` lifts an embedding between expansions by
@@ -474,12 +472,6 @@ def Equiv.liftWithConstants {L : Language} {M N ι : Type*} [L.Structure M] [L.S
 theorem Equiv.liftWithConstants_apply {L : Language} {M N ι : Type*} [L.Structure M] [L.Structure N]
     (e : M ≃[L] N) (a : ι → M) (x : M) : e.liftWithConstants a x = e x := by rfl
 
-/-- In `M` equipped with its canonical `L[[M]]`-structure, the constant `L.con m` denotes `m`. -/
-@[simp]
-theorem coe_con_self {L : Language} {M : Type*} [L.Structure M] (m : M) :
-    (L.con m : M) = m :=
-  rfl
-
 /-- An `L`-embedding between `L[[γ]]`-expansions that preserves the interpretations of the added
 constants lifts to an `L[[γ]]`-embedding. -/
 def Embedding.toWithConstants {L : Language} {M N γ : Type*} [L.Structure M] [L.Structure N]
@@ -496,11 +488,10 @@ def Embedding.toWithConstants {L : Language} {M N γ : Type*} [L.Structure M] [L
     | 0, .inr c =>
       let c' : γ := c
       have hM : Structure.funMap (L := L[[γ]]) (M := M) (n := 0) (L.con c') x = (L.con c' : M) :=
-        congrArg (Structure.funMap (L := L[[γ]]) (M := M) (n := 0) (L.con c')) (Unique.eq_default x)
+        funMap_eq_coe_constants
       have hN : Structure.funMap (L := L[[γ]]) (M := N) (n := 0) (L.con c') (f.toFun ∘ x) =
           (L.con c' : N) :=
-        congrArg (Structure.funMap (L := L[[γ]]) (M := N) (n := 0) (L.con c'))
-          (Unique.eq_default (f.toFun ∘ x))
+        funMap_eq_coe_constants
       (congrArg f.toFun hM).trans ((hf c').trans hN.symm)
     | _ + 1, .inr c => isEmptyElim c
   map_rel' {n} R x :=

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.AtomicDiagram
 public import TauCeti.ModelTheory.ModelCompleteness
+import TauCeti.ModelTheory.Term.Constants
 
 /-!
 # The atomic diagram criterion for model completeness
@@ -25,6 +26,9 @@ is read in `L[[M]]` along `L.lhomWithConstants M`.
   sentences entailed by `T ∪ diag(M)` are exactly those true in `M`.
 * `FirstOrder.Language.Theory.IsModelComplete.isComplete_union_atomicDiagram`: `T ∪ diag(M)` is
   complete for every nonempty model `M` of `T`, in any universe.
+* `FirstOrder.Language.Theory.realize_embedding_of_isComplete_union_atomicDiagram`: if
+  `T ∪ diag(M)` is complete, every embedding from `M` into a model of `T` preserves and reflects
+  every formula.
 * `FirstOrder.Language.Theory.isModelComplete_iff_forall_isComplete_union_atomicDiagram`: `T` is
   model complete if and only if `T ∪ diag(M)` is complete for every nonempty model `M` of `T`.
 
@@ -89,6 +93,24 @@ theorem IsModelComplete.isComplete_union_atomicDiagram (h : T.IsModelComplete)
   · exact Or.inl (h.models_sentence_union_atomicDiagram_iff.2 hφ)
   · exact Or.inr (h.models_sentence_union_atomicDiagram_iff.2 ((Sentence.realize_not M).2 hφ))
 
+/-- If `T ∪ diag(M)` is complete, then every `L`-embedding from `M` into a model of `T`
+preserves and reflects every formula. -/
+theorem realize_embedding_of_isComplete_union_atomicDiagram
+    {M : Type w} {N : Type w'} [L.Structure M] [L.Structure N] [M ⊨ T] [N ⊨ T] [Nonempty M]
+    (h : ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M).IsComplete)
+    (f : M ↪[L] N) {α : Type*} (φ : L.Formula α) (x : α → M) :
+    φ.Realize (f ∘ x) ↔ φ.Realize x := by
+  have : Nonempty N := .map f ‹_›
+  let : (constantsOn M).Structure N := constantsOn.structure f
+  have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
+    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
+  have : N ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
+    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, f.model_atomicDiagram⟩
+  have hMN : M ≅[L[[M]]] N := h.models_elementarily_equivalent M N
+  have hφ := (hMN.realize_sentence (Formula.equivSentence (φ.relabel x))).symm
+  simp only [Formula.realize_equivSentence, Formula.realize_relabel] at hφ
+  exact hφ
+
 /-- **The atomic diagram criterion for model completeness.** A theory `T` is model complete if and
 only if `T ∪ diag(M)` is complete for every nonempty model `M` of `T`. -/
 theorem isModelComplete_iff_forall_isComplete_union_atomicDiagram :
@@ -98,14 +120,6 @@ theorem isModelComplete_iff_forall_isComplete_union_atomicDiagram :
   refine ⟨fun h M _ _ _ => h.isComplete_union_atomicDiagram M, fun h => ?_⟩
   rw [isModelComplete_iff]
   intro M N _ _ _ _ _ _ f n φ x
-  let : (constantsOn M).Structure N := constantsOn.structure f
-  have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
-  have : N ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
-    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, f.model_atomicDiagram⟩
-  have hMN : M ≅[L[[M]]] N := (h M).models_elementarily_equivalent M N
-  have hφ := (hMN.realize_sentence (Formula.equivSentence (φ.relabel x))).symm
-  simp only [Formula.realize_equivSentence, Formula.realize_relabel] at hφ
-  exact hφ
+  exact realize_embedding_of_isComplete_union_atomicDiagram (h M) f φ x
 
 end FirstOrder.Language.Theory

@@ -9,6 +9,7 @@ public import Mathlib.ModelTheory.Complexity
 public import Mathlib.ModelTheory.ElementaryMaps
 public import TauCeti.ModelTheory.LanguageMap
 import TauCeti.ModelTheory.Complexity
+import TauCeti.ModelTheory.Term.Constants
 
 /-!
 # Atomic diagrams of first-order structures
@@ -91,69 +92,61 @@ instance model_atomicDiagram_self : M ⊨ L.atomicDiagram M :=
 theorem isSatisfiable_atomicDiagram [Nonempty M] : (L.atomicDiagram M).IsSatisfiable :=
   Theory.Model.isSatisfiable M
 
-private theorem ofModelsAtomicDiagram_injective {N : Type w'} [L[[M]].Structure N]
-    [N ⊨ L.atomicDiagram M] :
-    Function.Injective fun m : M => (L.con m : N) := by
-  intro m₁ m₂ hm
-  by_contra hne
-  let φ : L[[M]].Sentence := (Constants.term (L.con m₁)).equal (Constants.term (L.con m₂))
-  have hM : ¬ M ⊨ φ := by
-    rw [Sentence.Realize, Formula.realize_equal, Term.realize_constants, Term.realize_constants,
-      coe_con_self, coe_con_self]
-    exact hne
-  have hN' : ¬ N ⊨ φ := (Sentence.realize_not N).1 <|
-    Theory.realize_sentence_of_mem _ (mem_atomicDiagram_not_of_isAtomic L M
-      (Formula.isAtomic_equal _ _) hM)
-  rw [Sentence.Realize, Formula.realize_equal, Term.realize_constants, Term.realize_constants]
-    at hN'
-  exact hN' hm
-
-private theorem ofModelsAtomicDiagram_map_fun {N : Type w'} [L.Structure N] [L[[M]].Structure N]
-    [(L.lhomWithConstants M).IsExpansionOn N] [N ⊨ L.atomicDiagram M]
-    {n : ℕ} (g : L.Functions n) (x : Fin n → M) :
-    (L.con (funMap g x) : N) = funMap g fun i => (L.con (x i) : N) := by
-  let t₁ : L[[M]].Term Empty :=
-    Term.func ((L.lhomWithConstants M).onFunction g) fun i => Constants.term (L.con (x i))
-  let t₂ : L[[M]].Term Empty := Constants.term (L.con (funMap g x))
-  have hM : M ⊨ t₁.equal t₂ := by
-    rw [Sentence.Realize, Formula.realize_equal, Term.realize_func,
-      (L.lhomWithConstants M).map_onFunction, Term.realize_constants, coe_con_self]
-    exact congrArg (funMap g) (funext fun i => (Term.realize_constants).trans (coe_con_self _))
-  have hN' : N ⊨ t₁.equal t₂ := Theory.realize_sentence_of_mem _
-    (mem_atomicDiagram_of_isAtomic L M (Formula.isAtomic_equal t₁ t₂) hM)
-  rw [Sentence.Realize, Formula.realize_equal, Term.realize_func,
-    (L.lhomWithConstants M).map_onFunction, Term.realize_constants] at hN'
-  exact hN'.symm.trans (congrArg (funMap g) (funext fun _ => Term.realize_constants))
-
-private theorem ofModelsAtomicDiagram_map_rel {N : Type w'} [L.Structure N] [L[[M]].Structure N]
-    [(L.lhomWithConstants M).IsExpansionOn N] [N ⊨ L.atomicDiagram M]
-    {n : ℕ} (R : L.Relations n) (x : Fin n → M) :
-    RelMap R (fun i => (L.con (x i) : N)) ↔ RelMap R x := by
-  let φ : L[[M]].Sentence :=
-    ((L.lhomWithConstants M).onRelation R).formula fun i => Constants.term (L.con (x i))
-  have hRM : M ⊨ φ ↔ RelMap R x := by
-    rw [Sentence.Realize, Formula.realize_rel, (L.lhomWithConstants M).map_onRelation]
-    exact iff_of_eq <| congrArg (RelMap R) <|
-      funext fun _ => Term.realize_constants.trans (coe_con_self _)
-  have hRN : N ⊨ φ ↔ RelMap R (fun i => (L.con (x i) : N)) := by
-    rw [Sentence.Realize, Formula.realize_rel, (L.lhomWithConstants M).map_onRelation]
-    exact iff_of_eq (congrArg (RelMap R) (funext fun _ => Term.realize_constants))
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · by_contra hM
+/-- An `L[[M]]`-expansion `N` models the atomic diagram of `M` if and only if `N` and `M` satisfy
+the same quantifier-free sentences of `L[[M]]`. -/
+theorem model_atomicDiagram_iff_isQF_realize_iff {N : Type w'} [L[[M]].Structure N] :
+    N ⊨ L.atomicDiagram M ↔ ∀ φ : L[[M]].Sentence, φ.IsQF → (N ⊨ φ ↔ M ⊨ φ) := by
+  refine ⟨fun hN φ hφ => ?_, fun h => Theory.model_iff _ |>.2 fun φ hφ =>
+    (h φ (isQF_of_mem_atomicDiagram L M hφ)).2 hφ.2⟩
+  change BoundedFormula.Realize φ (default : Empty → N) default ↔
+    BoundedFormula.Realize φ (default : Empty → M) default
+  induction hφ with
+  | falsum => exact Iff.rfl
+  | of_isAtomic h =>
+    refine ⟨fun hN' => by_contra fun hM' => ?_, fun hM' =>
+      Theory.realize_sentence_of_mem _ (mem_atomicDiagram_of_isAtomic L M h hM')⟩
     exact (Sentence.realize_not N).1
-      (Theory.realize_sentence_of_mem _ (mem_atomicDiagram_not_of_isAtomic L M
-        (IsAtomic.rel _ _) (fun h' => hM (hRM.1 h')))) (hRN.2 h)
-  · exact hRN.1 (Theory.realize_sentence_of_mem _
-      (mem_atomicDiagram_of_isAtomic L M (IsAtomic.rel _ _) (hRM.2 h)))
+      (Theory.realize_sentence_of_mem _ (mem_atomicDiagram_not_of_isAtomic L M h hM')) hN'
+  | imp _ _ ih₁ ih₂ => exact imp_congr ih₁ ih₂
+
+/-- An `L[[M]]`-expansion `N` models the atomic diagram of `M` if and only if every
+quantifier-free sentence of `L[[M]]` true in `M` holds in `N`. -/
+theorem model_atomicDiagram_iff_isQF_realize {N : Type w'} [L[[M]].Structure N] :
+    N ⊨ L.atomicDiagram M ↔ ∀ φ : L[[M]].Sentence, φ.IsQF → M ⊨ φ → N ⊨ φ := by
+  rw [model_atomicDiagram_iff_isQF_realize_iff]
+  exact ⟨fun h φ hφ => (h φ hφ).2, fun h φ hφ =>
+    ⟨fun hN => by_contra fun hM => (Sentence.realize_not N).1
+      (h φ.not hφ.not ((Sentence.realize_not M).2 hM)) hN, h φ hφ⟩⟩
+
+private theorem exists_embedding_ofModelsAtomicDiagram {N : Type w'} [L.Structure N]
+    [L[[M]].Structure N] [(L.lhomWithConstants M).IsExpansionOn N] [hN : N ⊨ L.atomicDiagram M] :
+    ∃ g : M ↪[L] N, ⇑g = fun m => (L.con m : N) := by
+  refine exists_embedding_eq_of_isQF_realize fun ψ hψ hM => ?_
+  have hqf : (Formula.equivSentence ψ).IsQF := by
+    dsimp [Formula.equivSentence, BoundedFormula.relabelEquiv]
+    rw [BoundedFormula.isQF_constantsVarsEquiv_symm_iff]
+    exact hψ.mapTermRel
+  have hM' : M ⊨ Formula.equivSentence ψ := by
+    rw [Formula.realize_equivSentence]
+    simpa only [coe_con_constantsOn_structure (L := L) id] using hM
+  exact (Formula.realize_equivSentence N ψ).1
+    (((model_atomicDiagram_iff_isQF_realize_iff L M).1 hN _ hqf).2 hM')
 
 /-- The canonical `L`-embedding of `M` into any model of its atomic diagram, sending each element
 `m : M` to the interpretation of the constant `L.con m` in `N`. -/
 def Embedding.ofModelsAtomicDiagram (N : Type w') [L.Structure N] [L[[M]].Structure N]
-    [(L.lhomWithConstants M).IsExpansionOn N] [N ⊨ L.atomicDiagram M] : M ↪[L] N where
-  toFun m := (L.con m : N)
-  inj' := ofModelsAtomicDiagram_injective L M
-  map_fun' := ofModelsAtomicDiagram_map_fun L M
-  map_rel' := ofModelsAtomicDiagram_map_rel L M
+    [(L.lhomWithConstants M).IsExpansionOn N] [N ⊨ L.atomicDiagram M] : M ↪[L] N :=
+  have hex := exists_embedding_ofModelsAtomicDiagram L M (N := N)
+  { toFun m := (L.con m : N)
+    inj' := by
+      obtain ⟨g, hg⟩ := hex
+      simpa only [hg] using g.injective
+    map_fun' {n} f x := by
+      obtain ⟨g, hg⟩ := hex
+      simpa only [hg] using g.map_fun f x
+    map_rel' {n} R x := by
+      obtain ⟨g, hg⟩ := hex
+      simpa only [hg] using g.map_rel R x }
 
 section DiagramLemma
 
@@ -186,10 +179,9 @@ theorem Embedding.ofModelsAtomicDiagram_eq_ofModelsElementaryDiagram
 constant `L.con m`, then `N` models the atomic diagram of `M`. -/
 theorem model_atomicDiagram_of_embedding (f : M ↪[L] N)
     (hf : ∀ m : M, f m = (L.con m : N)) : N ⊨ L.atomicDiagram M :=
-  Theory.model_iff _ |>.2 fun _ hφ => by
-    have hqf := isQF_of_mem_atomicDiagram L M hφ
-    have := (hqf.realize_formula_embedding (f.toWithConstants hf) (v := default)).2 hφ.2
-    rwa [Subsingleton.elim ((f.toWithConstants hf) ∘ default) default] at this
+  Theory.model_iff _ |>.2 fun _ hφ =>
+    (isQF_of_mem_atomicDiagram L M hφ).isExistential.realize_sentence_of_embedding
+      (f.toWithConstants hf) hφ.2
 
 /-- The target of any `L`-embedding `f : M ↪[L] N` models the atomic diagram of `M` when each
 constant `L.con m` is interpreted as `f m`. -/
@@ -206,25 +198,6 @@ theorem model_atomicDiagram_iff_exists_embedding :
     N ⊨ L.atomicDiagram M ↔ ∃ f : M ↪[L] N, ∀ m : M, f m = (L.con m : N) :=
   ⟨fun _ => ⟨Embedding.ofModelsAtomicDiagram L M N, fun _ => rfl⟩,
     fun ⟨f, hf⟩ => model_atomicDiagram_of_embedding L M f hf⟩
-
-/-- An `L[[M]]`-expansion `N` models the atomic diagram of `M` if and only if `N` and `M` satisfy
-the same quantifier-free sentences of `L[[M]]`. -/
-theorem model_atomicDiagram_iff_isQF_realize_iff :
-    N ⊨ L.atomicDiagram M ↔ ∀ φ : L[[M]].Sentence, φ.IsQF → (N ⊨ φ ↔ M ⊨ φ) := by
-  refine ⟨fun _ φ hφ => ?_, fun h => Theory.model_iff _ |>.2 fun φ hφ =>
-    (h φ (isQF_of_mem_atomicDiagram L M hφ)).2 hφ.2⟩
-  let g := (Embedding.ofModelsAtomicDiagram L M N).toWithConstants fun _ => rfl
-  have := hφ.realize_formula_embedding g (v := default)
-  rwa [Subsingleton.elim (g ∘ default) default] at this
-
-/-- An `L[[M]]`-expansion `N` models the atomic diagram of `M` if and only if every
-quantifier-free sentence of `L[[M]]` true in `M` holds in `N`. -/
-theorem model_atomicDiagram_iff_isQF_realize :
-    N ⊨ L.atomicDiagram M ↔ ∀ φ : L[[M]].Sentence, φ.IsQF → M ⊨ φ → N ⊨ φ := by
-  rw [model_atomicDiagram_iff_isQF_realize_iff]
-  exact ⟨fun h φ hφ => (h φ hφ).2, fun h φ hφ =>
-    ⟨fun hN => by_contra fun hM => (Sentence.realize_not N).1
-      (h φ.not hφ.not ((Sentence.realize_not M).2 hM)) hN, h φ hφ⟩⟩
 
 end DiagramLemma
 
