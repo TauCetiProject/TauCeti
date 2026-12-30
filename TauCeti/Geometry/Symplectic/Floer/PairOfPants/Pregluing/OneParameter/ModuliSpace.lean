@@ -1,0 +1,564 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Basic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
+import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.End
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Decay
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Perturbation
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
+
+/-!
+# A regular broken pair of pants is an end of the moduli space
+
+Let `S = ℂ ∖ {0, 1}` be the pair of pants, in the real coordinates `ℝ × ℝ ≃ ℂ`, let `u` be a Floer
+pair of pants in a symplectic vector space `(V, ω)` with asymptotic orbits `y_r` at the three ends,
+and let `v` be a Floer cylinder from `y_q` to an orbit `x₊` breaking off the end `q`. Suppose that
+`(u, v)` is regular of index one: the linearized operator `D_u` is invertible, and `D_v` is onto
+with a one-dimensional kernel. Then the gluing theorem corrects the pre-glued maps
+`w_R = TauCeti.Floer.preglueEnd q (y q) u v R` by small sections `ξ_R ∈ W^{1,p}_0(S)` to solutions
+`w_R + ξ_R` of the Floer equation, and the family `R ↦ w_R + ξ_R` is an open embedding of a ray into
+any set of solutions with the right actions at the ends that contains it
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.End`). This file shows that
+the glued maps are points of the moduli space of Floer pairs of pants with the orbit `y_q` replaced
+by `x₊`: they have finite energy, take values in the prescribed set, and converge to the right
+orbits. The gluing parameter `R` therefore parametrizes an open embedding of a ray into this moduli
+space, along which the pairs of pants break into `(u, v)` as `R → ∞`, and whose image contains every
+element of the moduli space close enough to `(u, v)`. Such broken configurations are the expected
+boundary points of the one-dimensional moduli spaces of pairs of pants.
+
+The energy is bounded without computing it on the pre-glued maps. Any solution `w + ξ` with values
+in a compact set, where `w` is a `C¹` map asymptotic to orbits together with its derivative and
+`ξ ∈ W^{1,p}_0(S)`, has loops converging to these orbits, with converging actions, so that the
+energy identity bounds its energy by the actions and the curvature of the perturbation
+(`TauCeti.SymplecticForm.exists_forall_add_continuousValue_mem_floerPairsOfPants`). The bound does
+not depend on `w`, hence not on `R`. The map `w` need not solve the equation, and it does not for
+`w = w_R`.
+
+## Main results
+
+* `TauCeti.SymplecticForm.`
+  `exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOfPants`: solutions
+  `w_R + ξ` with `ξ` small are Floer pairs of pants, with an energy bound independent of `R`.
+* `TauCeti.SymplecticForm.exists_isOpenEmbedding_floerPairOfPantsSpace_of_broken`: a regular
+  broken pair of pants `(u, v)` of index one is an end of the moduli space: the glued family is an
+  open embedding of a ray into the moduli space, with energies bounded uniformly, which converges to
+  `(u, v)` and whose image contains every element of the moduli space near `(u, v)`.
+
+## References
+
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on gluing Floer cylinders to the ends of the pair of pants.
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 3, on gluing and on the pair-of-pants product.
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
+  Colloquium Publications 52 (2012), Chapter 10, on gluing.
+-/
+
+public section
+
+open Filter Set Topology Function MeasureTheory TauCeti.ThricePuncturedSphere
+  TauCeti.ConformalSobolev
+open scoped ENNReal NNReal Manifold
+
+namespace TauCeti.SymplecticForm
+
+open Floer Real
+
+section Membership
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+  {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+  {B : Set V}
+
+/-- **Glued pairs of pants have finite energy.** Let `K` be equal to `H_r(t) dt` beyond `T₀` on each
+end `r`, for `1`-periodic Hamiltonians `H_r`, and let the perturbation be of class `C³` and
+`J(z, x)` of class `C²` on `S × V`, for `S = ℂ ∖ {0, 1}`, with `J(z, x)` tamed by `ω` for `x` in the
+compact set `B`. Suppose that beyond `T₀` the structures `J(z, x)` read in the positive end chart of
+every end `r` are `J_r(t, x)`.
+
+Let `u` be a `C¹` map on `S` asymptotic to orbits `y_r` along the ends, with its derivative for
+`r ≠ q`, and let `v` be a `C¹` cylinder asymptotic to `y_q` as `s → -∞`, and with its derivative to
+an orbit `x₊` as `s → ∞`. No convergence of the derivative of `u` is needed along the end `q`, where
+`w_R` is a translate of `v` far out. Let `u` and `v` take values in a compact set `B₀` of which `B`
+is a neighbourhood. For `2 < p < ∞` there are `E` and `r > 0` such that, for every large gluing
+parameter `R` and every `ξ ∈ W^{1,p}_0(S)` with `‖ξ‖ ≤ r`, if `w_R + ξ` is a `C³` solution of the
+Floer equation on `S`, where `w_R = preglueEnd q (y q) u v R`, then it is a Floer pair of pants in
+`B` of energy at most `E`, whose actions at the ends are those of the `y_r` for `r ≠ q` and of `x₊`
+for `r = q`. The maps `u` and `v` need not solve any equation. -/
+theorem exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOfPants
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    (hKs : ContDiffOn ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ 2
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {B₀ : Set V} (hB₀ : IsCompact B₀) (hB₀B : B ∈ 𝓝ˢ B₀) {q : Puncture}
+    {y : Puncture → ℝ → V} (hy : ∀ r t,
+      HasDerivAt (y r) (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t)) t)
+    {xp : ℝ → V}
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (xp t)) t)
+    {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (huB : MapsTo u thricePuncturedSphereReal B₀)
+    (huy : ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop)
+    (hduy : ∀ r ≠ q, TendstoUniformly (fun s t ↦ fderiv ℝ (u ∘ positiveEndChart r) (s, t) -
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t))) (fun _ ↦ 0) atTop)
+    (hv : ContDiff ℝ 1 v) (hvB : ∀ z, v z ∈ B₀) (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) (y q) atBot)
+    (hvxp : TendstoUniformly (fun s t ↦ v (s, t)) xp atTop)
+    (hdvxp : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t) -
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (xp t))) (fun _ ↦ 0) atTop)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) :
+    ∃ E, ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V thricePuncturedSphereReal cylindricalWeight p,
+      ‖ξ‖ ≤ r →
+      ContDiffOn ℝ 3 (fun z ↦ preglueEnd q (y q) u v R z +
+        continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) thricePuncturedSphereReal →
+      (∀ z ∈ thricePuncturedSphereReal,
+        ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          (fun z ↦ preglueEnd q (y q) u v R z +
+            continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) z = 0) →
+      (fun z ↦ preglueEnd q (y q) u v R z +
+          continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) ∈
+        ω.floerPairsOfPants K J H B E (fun r ↦
+          ω.hamiltonianAction (positiveEndHamiltonian H r) (update y q xp r)) ∧
+      ∀ r, TendstoUniformly (fun s t ↦ ((fun z ↦ preglueEnd q (y q) u v R z +
+          continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) ∘ positiveEndChart r) (s, t))
+        (update y q xp r) atTop := by
+  have hyper : Periodic (y q) 1 := .of_tendsto (.of_forall hvper) hvx.tendsto_at
+  have hxpper : Periodic xp 1 := .of_tendsto (.of_forall hvper) hvxp.tendsto_at
+  have hy' (r : Puncture) (t : ℝ) : HasDerivAt (update y q xp r)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (update y q xp r t)) t := by
+    rcases eq_or_ne r q with rfl | hr
+    · simpa only [update_self] using hxp t
+    · simpa only [update_of_ne hr] using hy r t
+  obtain ⟨E, hE⟩ := exists_forall_add_continuousValue_mem_floerPairsOfPants hKH hH hB hJt hJeq
+    hKs hKt hJ hy'
+  obtain ⟨r, hr, hmem⟩ := exists_pos_eventually_preglueEnd_add_continuousValue_mem hB₀ huB hvB
+    hyper hvper (huy q) hvx hB₀B p
+  have hHq := contDiff_uncurry_positiveEndHamiltonian
+    (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q) hKs hKt)
+  have hyq := contDiff_one_of_hasDerivAt_hamiltonianVectorField ω (hHq.of_le (by norm_num)) (hy q)
+  refine ⟨E, r, hr, ?_⟩
+  filter_upwards [hmem, eventually_gt_atTop 1] with R hmemR hR ξ hξ hs hF
+  have hloop (r : Puncture) : TendstoUniformly (fun s t ↦
+      (preglueEnd q (y q) u v R ∘ positiveEndChart r) (s, t)) (update y q xp r) atTop := by
+    refine Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc (c := 1)
+      (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) ?_ one_pos
+      (tendstoUniformlyOn_preglueEnd_positiveEndChart (x := y) hyper hvper
+        (fun _ ↦ (huy r).tendstoUniformlyOn) hvxp.tendstoUniformlyOn hR)
+    rcases eq_or_ne r q with rfl | hr
+    · simpa only [update_self] using hxpper
+    · simpa only [update_of_ne hr] using Periodic.of_tendsto
+        (.of_forall fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one])
+        (huy r).tendsto_at
+  refine ⟨hE hp hpt (contDiffOn_preglueEnd hyq hyper hu hv hvper hR.le) hloop (fun r ↦ ?_) ξ hs
+    (hmemR ξ hξ) hF, fun r ↦ ?_⟩
+  · convert tendstoUniformly_fderiv_preglueEnd_comp_positiveEndChart_sub (x := y q) hyper hvper
+      hduy hdvxp hR r using 5 with s t
+    rcases eq_or_ne r q with rfl | hr
+    · simp only [update_self]
+    · simp only [update_of_ne hr]
+  · exact tendstoUniformly_add_continuousValue_comp_positiveEndChart hp hpt ξ r (hloop r)
+
+end Membership
+
+section Broken
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+  {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+  {B : Set V}
+  (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+  (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+  (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
+  (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+  {L : Puncture → ℝ≥0}
+  (hL : ∀ r, LipschitzWith (L r)
+    (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+  (hnd : ∀ r, ∀ y : ℝ → V, Periodic y 1 →
+    (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+    (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
+      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
+  (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (thricePuncturedSphereReal ×ˢ univ))
+  (hKt : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (thricePuncturedSphereReal ×ˢ univ))
+  (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+    (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (thricePuncturedSphereReal ×ˢ univ))
+  {q : Puncture} {y : Puncture → ℝ → V} {xp : ℝ → V} {u v : ℝ × ℝ → V}
+
+include hKH hH hB hJt hJeq hL hnd hKs hKt hJ
+
+omit hB hL hnd in
+/-- The Hamiltonians and almost complex structures at the ends are regular and periodic, and the
+structures are tamed by `ω` on `B`. -/
+private theorem contDiff_and_periodic_and_tames_end :
+    (∀ r, ContDiff ℝ 3 (uncurry (H r))) ∧
+      (∀ r, ContDiff ℝ 3 (uncurry (positiveEndHamiltonian H r))) ∧
+      (∀ r, ContDiff ℝ 2 fun p : ℝ × V ↦ (Je r p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
+      (∀ r, Periodic (Je r) 1) ∧ ∀ r t, ∀ x ∈ B, ω.Tames (Je r t x) := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hHs (r : Puncture) : ContDiff ℝ 3 (uncurry (H r)) :=
+    contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r) (hKs.of_le (hle (n := 3)))
+      (hKt.of_le (hle (n := 3)))
+  exact ⟨hHs, fun r ↦ contDiff_uncurry_positiveEndHamiltonian (hHs r),
+    fun r ↦ contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq
+      (hJ.of_le (hle (n := 2))) (hJeq r), fun r ↦ periodic_of_forall_positiveEndChart_eq r (hJeq r),
+    fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)⟩
+
+omit hKH hH hB hJt hJeq hL hnd in
+/-- Floer pairs of pants are solutions of class `C³` of the Floer equation in operator form. -/
+private theorem contDiffOn_and_floerOperator_eq_zero_of_mem_floerPairsOfPants {E : ℝ}
+    {a : Puncture → ℝ} {w : ℝ × ℝ → V} (hw : w ∈ ω.floerPairsOfPants K J H B E a) :
+    ContDiffOn ℝ 3 w thricePuncturedSphereReal ∧ ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) w z = 0 := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  exact ⟨contDiffOn_of_mem_floerPairsOfPants (ℓ := 3) (hKs.of_le (hle (n := 4)))
+    (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3))) hw, fun z hz ↦
+      (ω.floerOperator_eq_zero_iff J _ _ w z).2 (isComplexLinearMap_of_mem_floerPairsOfPants hw hz)⟩
+
+/-- **The two levels of a broken pair of pants converge exponentially**, at a common rate `κ` and
+with a common constant: the pair of pants `u` along all of its ends, and the cylinder `v` which
+breaks off its end `q` at both of its ends. -/
+private theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken
+    (hu : ∃ E, u ∈ ω.floerPairsOfPants K J H B E fun r ↦
+      ω.hamiltonianAction (positiveEndHamiltonian H r) (y r))
+    (huy : ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop)
+    (hy : ∀ t, HasDerivAt (y q)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y q t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (xp t)) t)
+    (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (Je q) B (y q) xp v) :
+    ∃ κ > 0, ∃ C,
+      (∀ r, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ positiveEndChart r) (s, t) - y r t‖ +
+        ‖fderiv ℝ (u ∘ positiveEndChart r) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+          (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t))‖ ≤
+            C * exp (-(κ * s))) ∧
+      (∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - y q t‖ +
+        ‖fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+          (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y q t))‖ ≤
+            C * exp (κ * s)) ∧
+      ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - xp t‖ +
+        ‖fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+          (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (xp t))‖ ≤
+            C * exp (-(κ * s)) := by
+  obtain ⟨-, hHe, hJe, hJp, hJet⟩ :=
+    contDiff_and_periodic_and_tames_end hKH hH hJt hJeq hKs hKt hJ
+  obtain ⟨E, hu⟩ := hu
+  obtain ⟨κ₁, hκ₁, C₁, h₁⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
+      hKH hH hB hJet hJeq hL hnd hKs hKt hJ hu huy
+  obtain ⟨κ₂, hκ₂, C₂, R, h₂⟩ := hv.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp (hHe q)
+    (periodic_positiveEndHamiltonian (hH q)) (hJe q) (hJp q) hB (hJet q) (hL q) hy
+    (hnd q _ hv.left_periodic hy (hv.left_mem hB.isClosed)) hxp
+    (hnd q _ hv.right_periodic hxp (hv.right_mem hB.isClosed))
+  -- Weaken both estimates to the smaller rate and the larger constant.
+  have hC0 : 0 ≤ max |C₁| |C₂| := (abs_nonneg _).trans (le_max_left _ _)
+  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, fun r ↦ ?_,
+    eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs h₂
+      ((le_abs_self _).trans (le_max_right _ _)) hC0 (min_le_right _ _)⟩
+  filter_upwards [h₁, eventually_ge_atTop 0] with s hs hs0 t _
+  exact (hs r t).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+    ((le_abs_self _).trans (le_max_left _ _)) hC0 (min_le_left _ _) hs0)
+
+omit hL hnd in
+/-- The loops to which a Floer pair of pants in `B` converges at the ends are one-periodic orbits of
+the end Hamiltonians in `B`. -/
+private theorem periodic_and_hasDerivAt_and_mem_of_tendstoUniformly {E : ℝ} {a : Puncture → ℝ}
+    (hu : u ∈ ω.floerPairsOfPants K J H B E a)
+    (huy : ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop)
+    (r : Puncture) : Periodic (y r) 1 ∧ (∀ t, HasDerivAt (y r)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t)) t) ∧ ∀ t, y r t ∈ B := by
+  obtain ⟨-, hHe, hJe, hJp, hJet⟩ := contDiff_and_periodic_and_tames_end hKH hH hJt hJeq hKs hKt hJ
+  have h := isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants (hKH r) (hH r)
+    (hJeq r) hKs hKt hJ hu (huy r)
+  exact ⟨h.end_periodic, h.end_hasDerivAt ((hHe r).of_le (by norm_num))
+    (periodic_positiveEndHamiltonian (hH r)) (hJe r).continuous hB (hJet r) (hJp r),
+    h.end_mem hB.isClosed⟩
+
+/-- The glued maps of a broken pair of pants with values in a compact set `B₀` of which `B` is a
+neighbourhood are Floer pairs of pants in `B`, with the ends `y_r` for `r ≠ q` and `x₊` for
+`r = q`. -/
+private theorem exists_eventually_forall_mem_floerPairsOfPants_of_broken {E₀ : ℝ}
+    (hu : u ∈ ω.floerPairsOfPants K J H B E₀ fun r ↦
+      ω.hamiltonianAction (positiveEndHamiltonian H r) (y r))
+    (huy : ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (xp t)) t)
+    (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (Je q) B (y q) xp v)
+    {B₀ : Set V} (hB₀ : IsCompact B₀) (hB₀B : B ∈ 𝓝ˢ B₀)
+    (huB₀ : MapsTo u thricePuncturedSphereReal B₀) (hvB₀ : ∀ z, v z ∈ B₀)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) :
+    ∃ E, ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V thricePuncturedSphereReal cylindricalWeight p,
+      ‖ξ‖ ≤ r →
+      ContDiffOn ℝ 3 (fun z ↦ preglueEnd q (y q) u v R z +
+        continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) thricePuncturedSphereReal →
+      (∀ z ∈ thricePuncturedSphereReal,
+        ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+          (fun z ↦ preglueEnd q (y q) u v R z +
+            continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) z = 0) →
+      (fun z ↦ preglueEnd q (y q) u v R z +
+          continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) ∈
+        ω.floerPairsOfPants K J H B E (fun r ↦
+          ω.hamiltonianAction (positiveEndHamiltonian H r) (update y q xp r)) ∧
+      ∀ r, TendstoUniformly (fun s t ↦ ((fun z ↦ preglueEnd q (y q) u v R z +
+          continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) ∘ positiveEndChart r) (s, t))
+        (update y q xp r) atTop := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hy := periodic_and_hasDerivAt_and_mem_of_tendstoUniformly hKH hH hB hJt hJeq hKs hKt hJ
+    hu huy
+  obtain ⟨κ, hκ, C, huC, -, hvC⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken hKH hH hB hJt hJeq hL hnd
+      hKs hKt hJ ⟨E₀, hu⟩ huy (hy q).2.1 hxp hv
+  -- By periodicity the exponential bounds on `[0, 1]` give uniform convergence of the derivatives.
+  have hlim (r : Puncture) {w : ℝ × ℝ → V} (hw : ∀ s, Periodic (fun t ↦ w (s, t)) 1) {x : ℝ → V}
+      (hx : Periodic x 1) (h : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖w (s, t) - x t‖ +
+        ‖fderiv ℝ w (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+          (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (x t))‖ ≤
+            C * exp (-(κ * s))) :
+      TendstoUniformly (fun s t ↦ fderiv ℝ w (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (x t))) (fun _ ↦ 0) atTop :=
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
+      (fun s t ↦ by simp only [periodic_positiveEndHamiltonian (hH r) t, hx t,
+        fderiv_add_snd_of_periodic_snd (𝕜 := ℝ) hw s t])
+      (fun _ ↦ rfl) (tendsto_const_mul_exp_neg_mul_atTop C hκ) (h.mono fun s hs t ht ↦ by
+        rw [sub_zero]
+        exact le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
+  exact exists_eventually_forall_preglueEnd_add_continuousValue_mem_floerPairsOfPants hKH hH hB hJt
+    hJeq (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hB₀ hB₀B
+    (fun r ↦ (hy r).2.1) hxp (contDiffOn_one_of_mem_floerPairsOfPants hu) huB₀ huy
+    (fun r _ ↦ hlim r (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) (hy r).1
+      (huC r))
+    (hv.contDiff_nat 1) hvB₀ hv.periodic hv.tendstoUniformly_atBot hv.tendstoUniformly_atTop
+    (hlim q hv.periodic hv.right_periodic hvC) hp hpt
+
+variable (hu : ∃ E, u ∈ ω.floerPairsOfPants K J H B E fun r ↦
+      ω.hamiltonianAction (positiveEndHamiltonian H r) (y r))
+    (huy : ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop)
+    (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (Je q) B (y q) xp v)
+    (hnv : ∃ s t, v (s, t) ≠ v (0, t))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    {CJ : ℝ} {KJ LG M N : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ' : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ KJ) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ LG) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hXs : ∀ z y, DifferentiableAt ℝ
+      (ω.hamiltonianVectorField fun x ↦ K (Complex.equivRealProdCLM.symm z) x 1) y)
+    (hXt : ∀ z y, DifferentiableAt ℝ
+      (ω.hamiltonianVectorField fun x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) y)
+    (hsu : Surjective (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u))
+    (hku : (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).ker = ⊥)
+    (hsv : Surjective (ω.floerSobolevOperator p
+      (fun w y ↦ (Je q w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) v))
+    (hkv : Module.finrank ℝ (ω.floerSobolevOperator p
+      (fun w y ↦ (Je q w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) v).ker = 1)
+
+include hu huy hv hnv hp hpt hJC hJ' hJ'K hJ'L hG hG'K hG'L hXs hXt hsu hku hsv hkv
+
+/-- **The glued family of a regular broken pair of pants**, with sections `ξ_R → 0` for which the
+glued maps are smooth solutions of the Floer equation, and which is an open embedding of a ray into
+the moduli space, with the limits and the neighbourhood statement of
+`TauCeti.SymplecticForm.exists_isOpenEmbedding_preglueEnd_add_continuousValue_of_regular`, as soon
+as the moduli space contains the glued maps for every large `R`. -/
+private theorem exists_tendsto_zero_and_isOpenEmbedding_of_broken :
+    ∃ ξ : ℝ → W1p V thricePuncturedSphereReal cylindricalWeight p, Tendsto ξ atTop (𝓝 0) ∧
+      (∀ᶠ R in atTop,
+        ContDiffOn ℝ (⊤ : ℕ∞) (fun z ↦ preglueEnd q (y q) u v R z +
+          continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z)
+            thricePuncturedSphereReal ∧
+        ∀ z ∈ thricePuncturedSphereReal,
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+            (fun z ↦ preglueEnd q (y q) u v R z +
+              continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) z = 0) ∧
+      ((∀ᶠ R in atTop, ∀ f : C(thricePuncturedSphereReal, V),
+          (∀ z, f z = preglueEnd q (y q) u v R z +
+            continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) →
+          f ∈ ω.floerPairOfPantsSpace K J H B (update y q xp)) →
+        ∃ (R₀ : ℝ) (G : Ioi R₀ → ω.floerPairOfPantsSpace K J H B (update y q xp)),
+          (∀ R z, (G R).val z = preglueEnd q (y q) u v R z +
+            continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) ∧
+          IsOpenEmbedding G ∧ Tendsto G atTop (cocompact _) ∧
+          TendstoLocallyUniformlyOn (fun R z ↦ preglueEnd q (y q) u v R z +
+            continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) u atTop
+              thricePuncturedSphereReal ∧
+          TendstoLocallyUniformly (fun R ζ ↦
+            preglueEnd q (y q) u v R (positiveEndChart q (ζ + (2 * R, 0))) +
+              continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R)
+                (positiveEndChart q (ζ + (2 * R, 0)))) v atTop ∧
+          ∀ r : ℝ, ∃ C ⊆ thricePuncturedSphereReal, IsCompact C ∧ ∃ D : Set (ℝ × ℝ),
+            IsCompact D ∧ ∃ ε > 0, ∃ ρ, ∀ f ∈ ω.floerPairOfPantsSpace K J H B (update y q xp),
+              ∀ w : ℝ × ℝ → V, (∀ z, f z = w z) → ∀ R ≥ ρ,
+              (∀ z ∈ C, dist (w z) (u z) < ε) →
+              (∀ ζ ∈ D, dist (w (positiveEndChart q (ζ + (2 * R, 0)))) (v ζ) < ε) →
+              ∃ R' : Ioi R₀, r < R' ∧ (G R').val = f) := by
+  obtain ⟨-, hHe, hJe, hJp, hJK⟩ := contDiff_and_periodic_and_tames_end hKH hH hJt hJeq hKs hKt hJ
+  obtain ⟨E₀, hu⟩ := hu
+  have hy := periodic_and_hasDerivAt_and_mem_of_tendstoUniformly hKH hH hB hJt hJeq hKs hKt hJ
+    hu huy
+  have hxp := (hv.hasDerivAt_ends ((hHe q).of_le (by norm_num))
+    (periodic_positiveEndHamiltonian (hH q)) (hJe q).continuous (hJp q) hB (hJK q)).2
+  obtain ⟨κ, hκ, C, he, hvl, hvr⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken hKH hH hB hJt hJeq hL hnd
+      hKs hKt hJ ⟨E₀, hu⟩ huy (hy q).2.1 hxp hv
+  have hmem {E a w} (hw : w ∈ ω.floerPairsOfPants K J H B E a) :=
+    contDiffOn_and_floerOperator_eq_zero_of_mem_floerPairsOfPants hKs hKt hJ hw
+  -- The linearized operators have bounded right inverses.
+  have := Submodule.finiteDimensional_of_le (K := ℝ) hku.le
+  have : FiniteDimensional ℝ (ω.floerSobolevOperator p _ _ _ v).ker := .of_finrank_eq_succ hkv
+  obtain ⟨Qu, hQu⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsu
+  obtain ⟨Qv, hQv⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsv
+  have hj := hv.memLp_jet_fderiv_apply_one_zero hp hpt (hHe q)
+    (periodic_positiveEndHamiltonian (hH q)) (hJe q) (hJp q) hB (hJK q) (hL q) (hy q).2.1
+    (hnd q _ hv.left_periodic (hy q).2.1 (hv.left_mem hB.isClosed)) hxp (hnd q _ hv.right_periodic
+      hxp (hv.right_mem hB.isClosed)) (by simp [LinearMap.range_eq_top.2 hsv])
+  obtain ⟨z₀, hz₀⟩ := hv.exists_fderiv_apply_one_zero_ne_zero hnv
+  obtain ⟨C', ξ, hξ, hM⟩ := exists_isOpenEmbedding_preglueEnd_add_continuousValue_of_regular
+    (ω := ω) hH hB hJK hL hnd (R₁ := max T₀ 2)
+    (fun r ζ hζ ↦ hJeq r ζ ((le_max_left _ _).trans hζ))
+    (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (fun r z _ hz ↦
+      have h := eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm (hKH r) hz
+      ⟨congrArg (fun k x ↦ k x 1) h, congrArg (fun k x ↦ k x Complex.I) h⟩)
+    (hy q).2.1 (hy q).2.2 hxp (hv.right_mem hB.isClosed) (fun r _ ↦ (hy r).2.1)
+    (fun r _ ↦ (hy r).2.2) ((hmem hu).1.of_le (by norm_num)) (hmem hu).2 (hv.contDiff_nat 1)
+    hv.periodic (fun z ↦ (ω.floerOperator_eq_zero_iff (fun p y ↦ Je q p.2 y) _ _ v z).2
+      (hv.isComplexLinearMap z)) hκ (he q) (fun r _ ↦ he r) hvl hvr hp hpt hJ hKs hKt hJC hJ'
+    hJ'K hJ'L hG hG'K hG'L hXs hXt (ContinuousLinearMap.ext hQu) hku
+    (ContinuousLinearMap.ext hQv) hkv hj (z₀ := z₀) (m := innerSL ℝ (fderiv ℝ v z₀ (1, 0)))
+    (by simpa using hz₀)
+  -- The elements of the moduli space are solutions with the right actions at the ends.
+  refine ⟨ξ, squeeze_zero_norm' (hξ.mono fun R hR ↦ hR.2.1)
+    (tendsto_const_mul_exp_neg_mul_atTop C' hκ), hξ.mono fun R hR ↦ hR.2.2,
+    hM _ fun f hf ↦ ?_⟩
+  obtain ⟨w, hfw, ⟨_, hw⟩, _⟩ := mem_floerPairOfPantsSpace.1 hf
+  refine ⟨w, hfw, (hmem hw).1.of_le (by norm_num), (hmem hw).2, fun r ζ hζ ↦
+    mapsTo_of_mem_floerPairsOfPants hw (positiveEndChart_mem_thricePuncturedSphereReal
+      (two_pos.trans_le ((le_max_right _ _).trans hζ))), ?_, fun r hr ↦ ?_⟩
+  · simpa only [update_self] using tendsto_hamiltonianAction_of_mem_floerPairsOfPants hw q
+  · simpa only [update_of_ne hr] using tendsto_hamiltonianAction_of_mem_floerPairsOfPants hw r
+
+/-- **A regular broken pair of pants is an end of the moduli space.** Let the perturbation `K` and
+the structures `J(z, x)` on `S = ℂ ∖ {0, 1}` be smooth, equal to `H_r(t) dt` and `J_r(t, x)` beyond
+`T₀` on each end `r`, for `1`-periodic Hamiltonians `H_r`, with `J(z, x)` tamed by `ω` for `x` in
+the compact set `B`. Suppose that the suspended Hamiltonian vector field of every end Hamiltonian
+`H'_r` (`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its evolution is
+defined, and that every one-periodic orbit in `B` of every `H'_r` is nondegenerate. Let `J`, its
+derivative `J'` in `x` and the derivative `G'` in `x` of the zeroth-order term of the Floer equation
+in the orthonormal frame of the cylindrical metric
+(`TauCeti.SymplecticForm.floerConformalZerothOrder`) be bounded, with `J'` and `G'` uniformly
+Lipschitz in `x`. These derivatives, and those in `x` of the Hamiltonian vector fields of the
+coefficients of `K`, are required to exist at every `z ∈ ℂ`, including the punctures.
+
+Let `u` be a Floer pair of pants with ends `y_r`, and `v` a nonstationary Floer trajectory from
+`y_q` to the orbit `x₊` of the end Hamiltonian at `q`, both with values in a compact set `B₀` of
+which `B` is a neighbourhood. For `2 < p < ∞`, suppose that `(u, v)` is regular of index one: the
+linearized operators `D_u` on `W^{1,p}_0(S)` and `D_v` on `W^{1,p}(ℝ × S¹)` are onto, `D_u` is
+injective and the kernel of `D_v` is a line.
+
+Then there are `R₀` and maps `g_R` whose restrictions `G_R` to `S`, for `R > R₀`, lie in the moduli
+space `ω.floerPairOfPantsSpace K J H B` of Floer pairs of pants in `B` with the end `x₊` at `q` and
+`y_r` at the other ends `r`, with the following properties.
+
+* `R ↦ G_R` is an open embedding of the ray `(R₀, ∞)` into the moduli space, and the `G_R` leave
+  every compact subset of the moduli space as `R → ∞`.
+* The energies of the `g_R` are bounded uniformly in `R > R₀`.
+* As `R → ∞`, `g_R` converges to `u` locally uniformly on `S`, and `g_R(φ'_q(s + 2R, t))` converges
+  to `v(s, t)` locally uniformly, where `φ'_q` is the positive end chart.
+* For every `r` there are compact sets `C ⊆ S` and `D`, `ε > 0` and `ρ` such that every element of
+  the moduli space that is within `ε` of `u` on `C` and has, for some `R ≥ ρ`, its translate by `2R`
+  in the end chart `φ'_q` within `ε` of `v` on `D` is `G_{R'}` for some `R' > r`. The translate is
+  read in any extension of the element to the plane. -/
+theorem exists_isOpenEmbedding_floerPairOfPantsSpace_of_broken {B₀ : Set V} (hB₀ : IsCompact B₀)
+    (hB₀B : B ∈ 𝓝ˢ B₀) (huB₀ : MapsTo u thricePuncturedSphereReal B₀) (hvB₀ : ∀ z, v z ∈ B₀) :
+    ∃ (R₀ : ℝ) (g : ℝ → ℝ × ℝ → V)
+      (G : Ioi R₀ → ω.floerPairOfPantsSpace K J H B (update y q xp)),
+      (∀ R z, (G R).val z = g R z) ∧ IsOpenEmbedding G ∧ Tendsto G atTop (cocompact _) ∧
+      (∃ E, ∀ R > R₀, g R ∈ ω.floerPairsOfPants K J H B E fun r ↦
+        ω.hamiltonianAction (positiveEndHamiltonian H r) (update y q xp r)) ∧
+      TendstoLocallyUniformlyOn g u atTop thricePuncturedSphereReal ∧
+      TendstoLocallyUniformly
+        (fun (R : ℝ) ζ ↦ g R (positiveEndChart q (ζ + (2 * R, 0)))) v atTop ∧
+      ∀ r : ℝ, ∃ C ⊆ thricePuncturedSphereReal, IsCompact C ∧ ∃ D : Set (ℝ × ℝ),
+        IsCompact D ∧ ∃ ε > 0, ∃ ρ, ∀ f ∈ ω.floerPairOfPantsSpace K J H B (update y q xp),
+          ∀ w : ℝ × ℝ → V, (∀ z, f z = w z) → ∀ R ≥ ρ,
+          (∀ z ∈ C, dist (w z) (u z) < ε) →
+          (∀ ζ ∈ D, dist (w (positiveEndChart q (ζ + (2 * R, 0)))) (v ζ) < ε) →
+          ∃ R' : Ioi R₀, r < R' ∧ (G R').val = f := by
+  obtain ⟨ξ, hξ0, hξ, hM⟩ := exists_tendsto_zero_and_isOpenEmbedding_of_broken hKH hH hB hJt hJeq
+    hL hnd hKs hKt hJ hu huy hv hnv hp hpt hJC hJ' hJ'K hJ'L hG hG'K hG'L hXs hXt hsu hku hsv hkv
+  obtain ⟨-, hHe, hJe, hJp, hJK⟩ := contDiff_and_periodic_and_tames_end hKH hH hJt hJeq hKs hKt hJ
+  obtain ⟨E₀, hu⟩ := hu
+  -- Beyond `R₂` the glued maps are Floer pairs of pants of energy at most `E`.
+  obtain ⟨E, r, hr, hmemg⟩ := exists_eventually_forall_mem_floerPairsOfPants_of_broken hKH hH hB
+    hJt hJeq hL hnd hKs hKt hJ hu huy (hv.hasDerivAt_ends ((hHe q).of_le (by norm_num))
+      (periodic_positiveEndHamiltonian (hH q)) (hJe q).continuous (hJp q) hB (hJK q)).2 hv hB₀
+    hB₀B huB₀ hvB₀ hp hpt
+  obtain ⟨R₂, hR₂⟩ := eventually_atTop.1 ((hmemg.and hξ).and
+    ((tendsto_zero_iff_norm_tendsto_zero.1 hξ0).eventually_le_const hr))
+  have hg {R : ℝ} (hR : R₂ ≤ R) := by
+    obtain ⟨⟨hm, hs, hF⟩, hn⟩ := hR₂ R hR
+    exact hm (ξ R) hn (hs.of_le (by simp)) hF
+  obtain ⟨R₀, G, hG, hemb, hco, hgu, hgv, hnear⟩ := hM ((eventually_ge_atTop R₂).mono
+    fun R hR f hf ↦ (mem_floerPairOfPantsSpace_iff_of_forall_apply_eq hf).2
+      ⟨⟨E, (hg hR).1⟩, (hg hR).2⟩)
+  -- Restrict the family to the ray beyond `R₂`, where the energy bound holds.
+  let i : Ioi (max R₀ R₂) → Ioi R₀ := inclusion (Ioi_subset_Ioi (le_max_left _ _))
+  have hi : IsOpenEmbedding i := .of_comp i isOpen_Ioi.isOpenEmbedding_subtypeVal
+    isOpen_Ioi.isOpenEmbedding_subtypeVal
+  have hit : Tendsto i atTop atTop := tendsto_atTop_atTop_of_monotone (fun _ _ h ↦ h) fun b ↦
+    ⟨⟨max b (max R₀ R₂ + 1), (lt_add_one _).trans_le (le_max_right _ _)⟩, le_max_left (b : ℝ) _⟩
+  refine ⟨max R₀ R₂, fun R z ↦ preglueEnd q (y q) u v R z +
+    continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z, G ∘ i, fun R ↦ hG (i R),
+    hemb.comp hi, hco.comp hit, ⟨E, fun R hR ↦ (hg ((le_max_right _ _).trans hR.le)).1⟩, hgu, hgv,
+    fun r ↦ ?_⟩
+  obtain ⟨C, hC, hCc, D, hDc, ε, hε, ρ, h⟩ := hnear (max r (max R₀ R₂))
+  refine ⟨C, hC, hCc, D, hDc, ε, hε, ρ, fun f hf w hfw R hR hwu hwv ↦ ?_⟩
+  obtain ⟨R', hR', hfR'⟩ := h f hf w hfw R hR hwu hwv
+  exact ⟨⟨R', (le_max_right _ _).trans_lt hR'⟩, (le_max_left _ _).trans_lt hR', hfR'⟩
+
+end Broken
+
+end TauCeti.SymplecticForm
