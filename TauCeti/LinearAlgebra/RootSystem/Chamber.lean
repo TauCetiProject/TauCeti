@@ -10,6 +10,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.RootSystem.Dominance
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Positive.Reduction
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The dominant chamber of a base
@@ -60,6 +63,10 @@ Weyl-invariant.
   regular dominance.
 * `RootPairing.Base.exists_coroot'_pos_of_mem_dominantChamber`: a dominant weight that some coroot
   does not kill is positive on some simple coroot.
+* `RootPairing.coroot'_add_height_flip_pos_iff_of_mem_dominantChamber` and
+  `RootPairing.coroot'_add_height_flip_neg_iff_of_mem_dominantChamber`: over a partially ordered
+  domain, for dominant `x` the sign of `⟨x, β^∨⟩ + ht(β^∨)` is the sign of the root `β`, even
+  when `ρ` does not exist in the weight lattice.
 * `RootPairing.posCorootSum_reflection`: a simple reflection shifts `posCorootSum` by minus twice
   its simple coroot functional.
 * `RootPairing.exists_mem_dominantChamber_of_finite_weylGroup` and
@@ -118,9 +125,10 @@ since the coroot functional of a negated root is the negative of the original, a
 over everything keeps the predicate manifestly Weyl-invariant, which is what the chamber arguments
 downstream use.
 
-The statements that measure a coroot against the base assume `P.flip.IsReduced` alongside
-`P.IsReduced`; Mathlib's `RootPairing.instFlipIsReduced` supplies it whenever `N` is torsion free,
-which is automatic over a field.
+In the `PosRoots` section the unshifted lemmas assume `P.flip.IsReduced`
+alongside `P.IsReduced`. Mathlib's `RootPairing.instFlipIsReduced` supplies the former whenever
+`N` is torsion free, which is automatic over a field. The sign lemmas for
+`⟨x, β^∨⟩ + ht(β^∨)` assume neither instance, since the base supplies both.
 
 ## References
 
@@ -592,6 +600,46 @@ theorem mem_dominantChamber_iff_forall_mem_posRoots :
   exact (mem_dominantChamber P b x).mpr fun i hi ↦ h i (support_subset_posRoots P b hi)
 
 end Preorder
+
+section ShiftedPairing
+
+omit [P.IsReduced] [P.flip.IsReduced]
+
+variable {P b} [PartialOrder R] [IsOrderedAddMonoid R]
+  [ZeroLEOneClass R]
+
+/-- At a dominant weight `⟨x, β^∨⟩ + ht(β^∨)` is positive exactly for the positive roots `β`. -/
+theorem coroot'_add_height_flip_pos_iff_of_mem_dominantChamber {x : M}
+    (hx : x ∈ dominantChamber P b)
+    {i : ι} : 0 < P.coroot' i x + (b.flip.height i : R) ↔ b.IsPos i := by
+  have := b.isReduced
+  have := P.flip_isReduced
+  have hpos {j : ι} (hj : b.IsPos j) : 0 < P.coroot' j x + (b.flip.height j : R) :=
+    add_pos_of_nonneg_of_pos (coroot'_nonneg_of_mem_posRoots P b hx ((mem_posRoots P b j).mpr hj))
+      (Int.cast_pos.mpr ((Base.isPos_iff _).mp ((Base.isPos_flip_iff P b j).mpr hj)))
+  refine ⟨fun h ↦ by_contra fun hi ↦ ?_, hpos⟩
+  have hneg := hpos ((isPos_reflectionPerm_self_iff_mem_negRoots P b i).mpr
+    ((mem_negRoots P b i).mpr hi))
+  rw [Base.coroot'_add_height_flip_reflectionPerm_self, neg_pos] at hneg
+  exact hneg.asymm h
+
+/-- At a dominant weight `⟨x, β^∨⟩ + ht(β^∨)` is negative exactly for the negative roots `β`. -/
+theorem coroot'_add_height_flip_neg_iff_of_mem_dominantChamber {x : M}
+    (hx : x ∈ dominantChamber P b)
+    {i : ι} : P.coroot' i x + (b.flip.height i : R) < 0 ↔ ¬ b.IsPos i := by
+  rw [← neg_pos, ← Base.coroot'_add_height_flip_reflectionPerm_self,
+    coroot'_add_height_flip_pos_iff_of_mem_dominantChamber hx,
+    isPos_reflectionPerm_self_iff_mem_negRoots, mem_negRoots]
+
+/-- At a dominant weight none of the numbers `⟨x, β^∨⟩ + ht(β^∨)` is zero. -/
+theorem coroot'_add_height_flip_ne_zero_of_mem_dominantChamber {x : M}
+    (hx : x ∈ dominantChamber P b)
+    (i : ι) : P.coroot' i x + (b.flip.height i : R) ≠ 0 := by
+  by_cases hi : b.IsPos i
+  · exact ((coroot'_add_height_flip_pos_iff_of_mem_dominantChamber hx).mpr hi).ne'
+  · exact ((coroot'_add_height_flip_neg_iff_of_mem_dominantChamber hx).mpr hi).ne
+
+end ShiftedPairing
 
 /-! #### Simple coroot values in an ordered group
 
