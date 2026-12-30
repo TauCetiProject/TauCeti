@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Divisor.Hyperplane
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Prime
+import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections.RegularPair
 
@@ -35,11 +36,11 @@ homogeneous coordinate ring has a regular sequence of two forms of positive degr
 For an elliptic `W`, the line bundle `𝒪_E(3m[0])` of the multiple `3m[0]` of the zero section has
 the class of `𝒪_E(m)` (`WeierstrassCurve.mk_sectionDivisorLineBundle_three_mul`). Hence its global
 sections are, as an `R`-module, the degree-`m` part of `A`
-(`WeierstrassCurve.nonempty_linearEquiv_sectionDivisorLineBundle_three_mul`): the homogeneous
-coordinate ring is the ring of sections of the pole sheaves of orders divisible by three. This
-isomorphism is not canonical: it is induced by an isomorphism of line bundles `𝒪_E(3m[0]) ≅ 𝒪_E(m)`,
-which is only determined up to a unit, and no comparison of the form `X / Z` with the function `x`
-is made here.
+(`WeierstrassCurve.nonempty_linearEquiv_sectionDivisorLineBundle_three_mul`): degree by degree,
+the sections of the pole sheaves of orders divisible by three are the graded pieces of `A`, as
+`R`-modules; compatibility with multiplication is not proved here. This isomorphism is not
+canonical: it is induced by an isomorphism of line bundles `𝒪_E(3m[0]) ≅ 𝒪_E(m)`, which is only
+determined up to a unit, and no comparison of the form `X / Z` with the function `x` is made here.
 
 ## Main results
 
@@ -84,7 +85,7 @@ theorem bijective_toTwistingSheaf_top (m : ℕ) :
 model. -/
 theorem twistingSheaf_top_eq_zero_of_neg {m : ℤ} (hm : m < 0)
     (s : Γ(Proj.twistingSheaf W.toProjective.grading m, ⊤)) : s = 0 :=
-  Proj.twistingSheaf_top_eq_zero_of_regular_pair
+  Proj.twistingSheaf_top_eq_zero_of_regular_pair_of_neg
     (W.toProjective.coord_mem_grading 2) one_pos (W.toProjective.coord_mem_grading 1) one_pos
     W.toProjective.coord_two_mem_nonZeroDivisors
     (fun _ ↦ W.toProjective.coord_two_dvd_of_dvd_coord_one_mul) hm s
@@ -115,6 +116,24 @@ theorem gradingLinearEquivTwistingSheafTop_apply (m : ℕ) (r : W.toProjective.g
       Proj.toTwistingSheaf W.toProjective.grading (rfl : (m : ℤ) = m) ⊤ r :=
   (rfl)
 
+/-- The inverse of `gradingLinearEquivTwistingSheafTop` recovers the form `r` from the global
+section `r / 1`. -/
+@[simp]
+theorem gradingLinearEquivTwistingSheafTop_symm_toTwistingSheaf (m : ℕ)
+    (r : W.toProjective.grading m) :
+    (W.gradingLinearEquivTwistingSheafTop m).symm
+      (Proj.toTwistingSheaf W.toProjective.grading (rfl : (m : ℤ) = m) ⊤ r) = r :=
+  (W.gradingLinearEquivTwistingSheafTop m).symm_apply_apply r
+
+/-- Every global section `s` of `𝒪(m)` is the section `r / 1` of the form `r` that the inverse of
+`gradingLinearEquivTwistingSheafTop` assigns to it. -/
+@[simp]
+theorem toTwistingSheaf_gradingLinearEquivTwistingSheafTop_symm (m : ℕ)
+    (s : Γ(Proj.twistingSheaf W.toProjective.grading m, ⊤)) :
+    Proj.toTwistingSheaf W.toProjective.grading (rfl : (m : ℤ) = m) ⊤
+      ((W.gradingLinearEquivTwistingSheafTop m).symm s) = s :=
+  (W.gradingLinearEquivTwistingSheafTop m).apply_symm_apply s
+
 /-- **The sections of `𝒪(3m[0])` are the forms of degree `m`.** On the projective model of an
 elliptic Weierstrass curve, the global sections of the line bundle of the divisor `3m[0]` are, as
 an `R`-module, the degree-`m` part of the homogeneous coordinate ring: the line bundle has the class
@@ -123,15 +142,13 @@ theorem nonempty_linearEquiv_sectionDivisorLineBundle_three_mul [W.IsElliptic] (
     Nonempty (Γ((sectionDivisorLineBundle W.projModelZero_projModelOver (3 * m)).obj, ⊤) ≃ₗ[R]
       W.toProjective.grading m) := by
   obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp (W.mk_sectionDivisorLineBundle_three_mul m)
-  -- an isomorphism of sheaves of modules is linear on global sections over the base ring, which
-  -- acts through the global functions
+  -- an isomorphism of sheaves of modules is linear on global sections over the base ring, by
+  -- functoriality of the global sections as `R`-modules
   let eR : Γ((sectionDivisorLineBundle W.projModelZero_projModelOver (3 * m)).obj, ⊤) ≃ₗ[R]
       Γ(Proj.twistingSheaf W.toProjective.grading m, ⊤) :=
-    { Scheme.Modules.sectionsLinearEquiv e ⊤ with
-      map_smul' := fun c x ↦ by
-        rw [RingHom.id_apply, Scheme.Modules.base_smul_globalSections,
-          Scheme.Modules.base_smul_globalSections]
-        exact (Scheme.Modules.sectionsLinearEquiv e ⊤).map_smul _ x }
+    (Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop R _).trans
+      (((Scheme.Modules.globalSectionsBaseFunctor R W.projModel).mapIso e).toLinearEquiv.trans
+        (Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop R _).symm)
   exact ⟨eR.trans (W.gradingLinearEquivTwistingSheafTop m).symm⟩
 
 end WeierstrassCurve

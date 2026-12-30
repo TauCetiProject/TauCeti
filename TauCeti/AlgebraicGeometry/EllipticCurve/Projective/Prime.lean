@@ -79,34 +79,22 @@ private noncomputable def cubic : (MvPolynomial (Fin 2) R)[X] :=
   Cubic.toPoly ⟨1, X 1 * C W'.a₂, X 1 * (C W'.a₄ * X 1 - C W'.a₁ * X 0),
     X 1 * (C W'.a₆ * X 1 ^ 2 - C W'.a₃ * X 0 * X 1 - X 0 ^ 2)⟩
 
+-- In `R[Y, Z][X]`, the variables `Y` and `Z` are the constants `X 0` and `X 1`.
+private theorem finSuccEquiv_X_one :
+    finSuccEquiv R 2 (X 1) = Polynomial.C (X 0 : MvPolynomial (Fin 2) R) :=
+  finSuccEquiv_X_succ (j := 0)
+
+private theorem finSuccEquiv_X_two :
+    finSuccEquiv R 2 (X 2) = Polynomial.C (X 1 : MvPolynomial (Fin 2) R) :=
+  finSuccEquiv_X_succ (j := 1)
+
 private theorem finSuccEquiv_polynomial : finSuccEquiv R 2 W'.polynomial = -W'.cubic := by
-  have hX1 : finSuccEquiv R 2 (X 1) = Polynomial.C (X 0) := finSuccEquiv_X_succ (j := 0)
-  have hX2 : finSuccEquiv R 2 (X 2) = Polynomial.C (X 1) := finSuccEquiv_X_succ (j := 1)
   have hC (a : R) : finSuccEquiv R 2 (C a) = Polynomial.C (C a) := (finSuccEquiv R 2).commutes a
   simp only [polynomial, cubic, Cubic.toPoly, map_add, map_sub, map_mul, map_pow, map_one,
-    one_mul, finSuccEquiv_X_zero, hX1, hX2, hC]
+    one_mul, finSuccEquiv_X_zero, finSuccEquiv_X_one, finSuccEquiv_X_two, hC]
   ring
 
 private theorem monic_cubic : W'.cubic.Monic := Cubic.monic_of_a_eq_one'
-
-/-- The class of the homogeneous coordinate `Z` is a nonzerodivisor of the homogeneous coordinate
-ring `R[X, Y, Z] ⧸ (W'(X, Y, Z))` of a Weierstrass curve. -/
-theorem coord_two_mem_nonZeroDivisors : W'.coord 2 ∈ nonZeroDivisors W'.CoordinateRing := by
-  -- as a polynomial in `X` over `R[Y, Z]`, the Weierstrass polynomial is the negative of the
-  -- monic `cubic`, so a class vanishes exactly when the remainder modulo `cubic` does
-  have key (q : MvPolynomial (Fin 3) R) : Ideal.Quotient.mk (Ideal.span {W'.polynomial}) q = 0 ↔
-      finSuccEquiv R 2 q %ₘ W'.cubic = 0 := by
-    rw [Ideal.Quotient.eq_zero_iff_dvd, ← map_dvd_iff (finSuccEquiv R 2), finSuccEquiv_polynomial,
-      Polynomial.modByMonic_eq_zero_iff_dvd W'.monic_cubic]
-    exact neg_dvd (a := W'.cubic)
-  refine mem_nonZeroDivisors_iff_left.mpr fun x hx ↦ ?_
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-  -- `Z` is a constant of `R[Y, Z][X]`, so the remainder of `Z * p` is `Z` times that of `p`
-  rw [← map_mul, key, map_mul, ← Fin.succ_one_eq_two, finSuccEquiv_X_succ,
-    ← Polynomial.smul_eq_C_mul, Polynomial.smul_modByMonic] at hx
-  -- and `Z` is a nonzerodivisor of `R[Y, Z]`, so it acts injectively on polynomials over it
-  rw [key]
-  exact isRegular_X.left.isSMulRegular.polynomial.right_eq_zero_of_smul hx
 
 -- Two classes agree exactly when the cubic divides the difference of their images in `R[Y, Z][X]`.
 private theorem mk_eq_mk_iff (p q : MvPolynomial (Fin 3) R) :
@@ -116,6 +104,23 @@ private theorem mk_eq_mk_iff (p q : MvPolynomial (Fin 3) R) :
     finSuccEquiv_polynomial]
   exact neg_dvd (a := W'.cubic)
 
+/-- The class of the homogeneous coordinate `Z` is a nonzerodivisor of the homogeneous coordinate
+ring `R[X, Y, Z] ⧸ (W'(X, Y, Z))` of a Weierstrass curve. -/
+theorem coord_two_mem_nonZeroDivisors : W'.coord 2 ∈ nonZeroDivisors W'.CoordinateRing := by
+  -- as a polynomial in `X` over `R[Y, Z]`, the Weierstrass polynomial is the negative of the
+  -- monic `cubic`, so a class vanishes exactly when the remainder modulo `cubic` does
+  have key (q : MvPolynomial (Fin 3) R) : Ideal.Quotient.mk (Ideal.span {W'.polynomial}) q = 0 ↔
+      finSuccEquiv R 2 q %ₘ W'.cubic = 0 := by
+    simpa [Polynomial.modByMonic_eq_zero_iff_dvd W'.monic_cubic] using W'.mk_eq_mk_iff q 0
+  refine mem_nonZeroDivisors_iff_left.mpr fun x hx ↦ ?_
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+  -- `Z` is a constant of `R[Y, Z][X]`, so the remainder of `Z * p` is `Z` times that of `p`
+  rw [← map_mul, key, map_mul, finSuccEquiv_X_two, ← Polynomial.smul_eq_C_mul,
+    Polynomial.smul_modByMonic] at hx
+  -- and `Z` is a nonzerodivisor of `R[Y, Z]`, so it acts injectively on polynomials over it
+  rw [key]
+  exact isRegular_X.left.isSMulRegular.polynomial.right_eq_zero_of_smul hx
+
 /-- **`Y` is a nonzerodivisor modulo `Z`** in the homogeneous coordinate ring of a Weierstrass
 curve: if the class of `Z` divides the class of `Y` times `a`, it divides `a`. Modulo `Z` the
 equation becomes `X³ = 0`, which does not involve `Y`. -/
@@ -124,14 +129,12 @@ theorem coord_two_dvd_of_dvd_coord_one_mul {a : W'.CoordinateRing}
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
   obtain ⟨b, hb⟩ := h
   obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective b
-  -- in `R[Y, Z][X]`, the variables `Y` and `Z` are the constants `X 0` and `X 1`
-  have hY : finSuccEquiv R 2 (X 1) = Polynomial.C (X 0) := finSuccEquiv_X_succ (j := 0)
-  have hZ : finSuccEquiv R 2 (X 2) = Polynomial.C (X 1) := finSuccEquiv_X_succ (j := 1)
   set P := finSuccEquiv R 2 p with hP
   -- the remainders of `Y p` and `Z q` modulo the monic cubic agree
   have hrem : (X 0 : MvPolynomial (Fin 2) R) • (P %ₘ W'.cubic) =
       (X 1 : MvPolynomial (Fin 2) R) • (finSuccEquiv R 2 q %ₘ W'.cubic) := by
-    rw [← map_mul, ← map_mul, mk_eq_mk_iff, map_mul, map_mul, hY, hZ] at hb
+    rw [← map_mul, ← map_mul, mk_eq_mk_iff, map_mul, map_mul, finSuccEquiv_X_one,
+      finSuccEquiv_X_two] at hb
     rw [← Polynomial.smul_modByMonic, ← Polynomial.smul_modByMonic, Polynomial.smul_eq_C_mul,
       Polynomial.smul_eq_C_mul]
     exact Polynomial.modByMonic_eq_of_dvd_sub W'.monic_cubic hb
@@ -144,7 +147,7 @@ theorem coord_two_dvd_of_dvd_coord_one_mul {a : W'.CoordinateRing}
       (k := 1) (l := 1)).mp (by simpa using Dvd.intro _ hi.symm)
   -- and `p` is congruent to `Z` times the polynomial `T` modulo the cubic
   refine ⟨Ideal.Quotient.mk _ ((finSuccEquiv R 2).symm T), ?_⟩
-  rw [← map_mul, mk_eq_mk_iff, map_mul, hZ, AlgEquiv.apply_symm_apply, ← hT, ← hP]
+  rw [← map_mul, mk_eq_mk_iff, map_mul, finSuccEquiv_X_two, AlgEquiv.apply_symm_apply, ← hT, ← hP]
   exact ⟨P /ₘ W'.cubic, by linear_combination -(Polynomial.modByMonic_add_div P W'.cubic)⟩
 
 private theorem map_cubic {S : Type*} [CommRing S] (f : R →+* S) :
