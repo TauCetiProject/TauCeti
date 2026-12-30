@@ -369,10 +369,7 @@ private theorem even_card_seenEdges_interval (hG : G.IsBerge) (hp : p.IsInducedP
   have hl : q.length = 1 := by
     have hmod := Nat.odd_iff.mp ho
     by_contra hn
-    obtain ⟨w, hw, h⟩ := hG.exists_mem_interior_adj hq ho (by omega)
-      (fun h ↦ by
-        have := hq.length_eq_two_of_mem_support h hsx htx
-        omega) hsx htx
+    obtain ⟨w, hw, h⟩ := hG.exists_mem_interior_adj hq ho (by omega) hsx htx
     exact hi w hw x hx h
   have hmem := hq.isChordless.mem_edges q.start_mem_support q.end_mem_support
     (adj_of_length_eq_one hl)

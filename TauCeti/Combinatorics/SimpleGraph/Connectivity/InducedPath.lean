@@ -12,9 +12,9 @@ import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 /-!
 # Connectivity and longest induced paths
 
-Inside a finite connected vertex set we can choose a longest induced path. If its length
-is at least two, deleting either end preserves preconnectedness. For simultaneous deletion
-the only possible obstruction comes from common neighbours of the ends avoiding the interior.
+Inside a finite connected vertex set we can choose a longest induced path. Deleting either end
+preserves preconnectedness. For simultaneous deletion the only possible obstruction comes from
+common neighbours of the ends avoiding the interior.
 These deletions are used in the induction of the Roussel–Rubio lemma.
 -/
 
@@ -50,13 +50,13 @@ namespace Walk
 preconnectedness provided that, when deleting both, every common neighbour
 off the path sees an interior vertex. -/
 theorem IsInducedPath.preconnected_induce_of_maximal {q : G.Walk u v}
-    (hq : q.IsInducedPath) (hl : 2 ≤ q.length) (hs : ∀ w ∈ q.support, w ∈ X)
+    (hq : q.IsInducedPath) (hs : ∀ w ∈ q.support, w ∈ X)
     (hmax : ∀ {s t : V} (r : G.Walk s t), r.IsInducedPath → (∀ w ∈ r.support, w ∈ X) →
       q.support ⊆ r.support → r.length ≤ q.length)
     (hX : (G.induce X).Preconnected) (hYX : Y ⊆ X) (hd : X \ {u, v} ⊆ Y)
     (hboth : u ∉ Y → v ∉ Y → ∀ z ∈ X, z ∉ q.support → G.Adj u z → G.Adj v z →
       ∃ w ∈ q.interior, G.Adj w z) : (G.induce Y).Preconnected := by
-  apply hq.isPath.preconnected_induce_of_boundary hl hs hX hYX hd
+  apply hq.isPath.preconnected_induce_of_boundary hs hX hYX hd
   intro x hxY hxm e
   by_contra! hn
   have hno (w) (hw : w ∈ q.interior) : ¬G.Adj w x := by

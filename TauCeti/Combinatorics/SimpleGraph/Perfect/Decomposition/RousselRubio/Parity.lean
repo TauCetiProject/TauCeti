@@ -261,15 +261,15 @@ private theorem exception_of_deletions (hG : G.IsBerge) (hp : p.IsInducedPath)
   have ha := hs _ q.start_mem_support
   have hb := hs _ q.end_mem_support
   have hab : a ≠ b := hq.isPath.nil_iff_eq.not.mp (not_nil_iff_lt_length.mpr (by omega))
-  have ha' := ih (X \ {a}) (by grind) (hq.preconnected_induce_of_maximal hlq hs
+  have ha' := ih (X \ {a}) (by grind) (hq.preconnected_induce_of_maximal hs
     (fun r hr hs _ ↦ hmax r hr hs) hc Set.sdiff_subset (by grind) (by grind))
-  have hb' := ih (X \ {b}) (by grind) (hq.preconnected_induce_of_maximal hlq hs
+  have hb' := ih (X \ {b}) (by grind) (hq.preconnected_induce_of_maximal hs
     (fun r hr hs _ ↦ hmax r hr hs) hc Set.sdiff_subset (by grind) (by grind))
   have ho := hG.odd_antipath hp hl hu hv hi hq hlq hs
     (Finset.card_pos.mp ha'.pos) (Finset.card_pos.mp hb'.pos)
-  have hab' := ih (X \ {a, b}) (by grind) (hq.preconnected_induce_of_maximal hlq hs
-    (fun r hr hs _ ↦ hmax r hr hs) hc Set.sdiff_subset (Set.Subset.refl _) fun _ _ _ _ hz hu hv ↦
-      hG.compl.exists_mem_interior_adj hq ho (by have := Nat.odd_iff.mp ho; omega) hz hu hv)
+  have hab' := ih (X \ {a, b}) (by grind) (hq.preconnected_induce_of_maximal hs
+    (fun r hr hs _ ↦ hmax r hr hs) hc Set.sdiff_subset (Set.Subset.refl _) fun _ _ _ _ _ hu hv ↦
+      hG.compl.exists_mem_interior_adj hq ho (by have := Nat.odd_iff.mp ho; omega) hu hv)
   obtain ⟨e, he, h₁, h₂⟩ := p.exists_extra_completeEdge hab (by simp [hem]) ha' hb' hab'
   refine hG.exception_of_extra_edge hp ?_ hu hv hq hlq hs ho he h₁ h₂
   exact disjoint_of_length_ne_two hp (by omega) hu hv

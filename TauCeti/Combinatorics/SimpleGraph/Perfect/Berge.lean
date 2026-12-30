@@ -145,11 +145,14 @@ theorem IsBerge.even_length_iff_of_isInducedPath (hG : G.IsBerge) {u v : V} {p q
   rw [Walk.length_append, Walk.length_reverse] at this
   exact Nat.even_add.1 this
 
-/-- In a Berge graph, a vertex outside an induced path of odd length at least three that is
-adjacent to both ends of the path is adjacent to some interior vertex of it. -/
+/-- In a Berge graph, a vertex adjacent to both ends of an induced path of odd length
+at least three is adjacent to some interior vertex of it. -/
 theorem IsBerge.exists_mem_interior_adj (hG : G.IsBerge) {u v x : V} {p : G.Walk u v}
-    (hp : p.IsInducedPath) (hodd : Odd p.length) (hl : 3 ≤ p.length) (hx : x ∉ p.support)
+    (hp : p.IsInducedPath) (hodd : Odd p.length) (hl : 3 ≤ p.length)
     (hux : G.Adj u x) (hvx : G.Adj v x) : ∃ y ∈ p.interior, G.Adj y x := by
+  have hx : x ∉ p.support := fun h ↦ by
+    have := hp.length_eq_two_of_mem_support h hux hvx
+    omega
   by_contra! hn
   have := hG.even_length_of_isHole (hp.isHole_concat_concat (by lia) hx hux hvx hn)
   rw [Walk.length_concat, Walk.length_concat] at this
@@ -181,7 +184,7 @@ theorem IsBerge.exists_mem_support_adj_of_odd_interval (hG : G.IsBerge)
   obtain ⟨w, hw, hadj⟩ := hG.exists_mem_interior_adj hpath
     (by simpa [Nat.odd_add_one] using ho)
     (by have := ho.pos; simp only [Walk.length_concat, Walk.length_cons]; omega)
-    (by simp [hz, hza.ne, hzb.ne]) hza.symm hzb.symm
+    hza.symm hzb.symm
   rw [Walk.interior_cons_concat _ _ ha hb] at hw
   exact ⟨hz, w, hw, hadj⟩
 
@@ -196,14 +199,10 @@ theorem IsBerge.adj_or_adj_of_odd_antipath (hG : G.IsBerge) {a b x : V}
     by_contra h
     have hne := hr.isPath.nil_iff_eq.not.mp (Walk.not_nil_iff_lt_length.mpr ho.pos)
     exact h₁ (hr.adj_iff_length_eq_one.mp ((G.compl_adj _ _).mpr ⟨hne, h⟩))
-  have hxa : x ≠ a := fun e ↦ hn.2 (e.symm ▸ hab.symm)
-  have hxb : x ≠ b := fun e ↦ hn.1 (e.symm ▸ hab)
-  have hxr : x ∉ r.support := fun h ↦
-    (Walk.mem_support_iff_eq_or_mem_interior.mp h).elim hxa fun h ↦
-      h.elim hxb fun h ↦ (hx _ h).ne rfl
   obtain ⟨w, hw, h⟩ := hG.compl.exists_mem_interior_adj hr ho
-    (by have := Nat.odd_iff.mp ho; omega) hxr
-    ((G.compl_adj _ _).mpr ⟨hxa.symm, hn.1⟩) ((G.compl_adj _ _).mpr ⟨hxb.symm, hn.2⟩)
+    (by have := Nat.odd_iff.mp ho; omega)
+    ((G.compl_adj _ _).mpr ⟨fun (e : a = x) ↦ hn.2 (e ▸ hab.symm), hn.1⟩)
+    ((G.compl_adj _ _).mpr ⟨fun (e : b = x) ↦ hn.1 (e ▸ hab), hn.2⟩)
   exact ((G.compl_adj _ _).mp h).2 (hx w hw).symm
 
 /-- In a Berge graph, two vertices each adjacent to every vertex of an even antipath
