@@ -20,7 +20,8 @@ public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Congruence
 * `TauCeti.Examples.coeff_one_X_mul_congruenceNahmSeries_two`,
   `TauCeti.Examples.coeff_two_X_mul_congruenceNahmSeries_two`: the first coefficients for `m = 2`
   and `k = 1`.
-* `TauCeti.Examples.aeval_torusScaleAlgHom_X`: the operator of order `2` kills `t`.
+* `TauCeti.Examples.aeval_torusScaleAlgHom_qPochhammer_two_X_eq_zero`: the operator of order `2`
+  kills `t`.
 * `TauCeti.Examples.aeval_torusScaleAlgHom_congruenceNahmSeries_one_three`,
   `TauCeti.Examples.aeval_torusScaleAlgHom_congruenceNahmSeries_one_two`: the equations for `A = 1`
   and `k = 0` of the orders `3` and `2`.
@@ -48,7 +49,7 @@ theorem coeff_two_X_mul_congruenceNahmSeries_two (A : Matrix (Fin 1) (Fin 1) ℤ
     coeff_congruenceNahmSeries_of_not_dvd (i := 0) A q _ (by simp), mul_zero]
 
 /-- The operator `(1 - σ) (1 - q⁻¹ σ)` of order `2` kills the initial term `t` for `k = 1`. -/
-theorem aeval_torusScaleAlgHom_X (q : Rˣ) :
+theorem aeval_torusScaleAlgHom_qPochhammer_two_X_eq_zero (q : Rˣ) :
     Polynomial.aeval (torusScaleAlgHom q (Pi.single 0 1)).toLinearMap
       (qPochhammer Polynomial.X (Polynomial.C (↑q⁻¹ : R)) 2) (X 0 : MvPowerSeries (Fin 1) R) =
         0 := by

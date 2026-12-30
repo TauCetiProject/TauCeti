@@ -243,7 +243,7 @@ theorem qPochhammerInvSeries_inv (q : Aˣ) :
   ext n
   rw [coeff_qPochhammerInvSeries, coeff_rescale, coeff_qPochhammerSeries,
     ringInverse_qPochhammer_inv_self,
-    Nat.mul_succ_div_two_eq_add_mul_pred_div_two]
+    Nat.mul_succ_div_two_eq_add_mul_sub_one_div_two]
   ring
 
 /-- `E_q` commutes with coefficient ring homomorphisms when all `1 - q ^ (n + 1)` are units. -/
@@ -313,12 +313,11 @@ theorem qPochhammerSeries_eq_one_sub_X_mul_rescale {q : A} (hq : ∀ n, IsUnit (
   ext (_ | n)
   · simp
   · rw [sub_mul, one_mul, map_sub, coeff_succ_X_mul, coeff_rescale, coeff_rescale]
-    have htri : (n + 1) * n / 2 = n * (n - 1) / 2 + n := by
-      simpa only [Nat.add_sub_cancel] using Nat.triangle_succ n
     have hstep : (1 - q ^ (n + 1)) * coeff (n + 1) (qPochhammerSeries q) =
         -q ^ n * coeff n (qPochhammerSeries q) := by
       rw [coeff_qPochhammerSeries, coeff_qPochhammerSeries, qPochhammer_succ, ← pow_succ',
-        Ring.inverse_mul (Or.inr (hq n)), Nat.add_sub_cancel, htri, pow_add q (n * (n - 1) / 2) n,
+        Ring.inverse_mul (Or.inr (hq n)), Nat.add_sub_cancel, mul_comm (n + 1) n,
+        Nat.mul_succ_div_two_eq_add_mul_sub_one_div_two, pow_add q n (n * (n - 1) / 2),
         pow_succ (-1 : A) n]
       linear_combination
         (-q ^ n * ((-1) ^ n * q ^ (n * (n - 1) / 2) * Ring.inverse (qPochhammer q q n))) *

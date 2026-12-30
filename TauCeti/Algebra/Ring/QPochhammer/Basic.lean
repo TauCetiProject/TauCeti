@@ -372,7 +372,7 @@ theorem qPochhammer_inv (x q : Rˣ) (n : ℕ) :
 theorem qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
     qPochhammer (↑q⁻¹ : R) ↑q⁻¹ n =
       (-1) ^ n * (↑q⁻¹ : R) ^ (n * (n + 1) / 2) * qPochhammer (q : R) q n := by
-  rw [qPochhammer_inv, Nat.mul_succ_div_two_eq_add_mul_pred_div_two, pow_add,
+  rw [qPochhammer_inv, Nat.mul_succ_div_two_eq_add_mul_sub_one_div_two, pow_add,
     mul_assoc ((-1 : R) ^ n)]
 
 /-- Inversion of the parameters in the reciprocal of `(x; q)_n`: for units `x` and `q`,
@@ -392,7 +392,7 @@ theorem ringInverse_qPochhammer_inv (x q : Rˣ) (n : ℕ) :
 theorem ringInverse_qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
     Ring.inverse (qPochhammer (↑q⁻¹ : R) ↑q⁻¹ n) =
       (-1) ^ n * (q : R) ^ (n * (n + 1) / 2) * Ring.inverse (qPochhammer (q : R) q n) := by
-  rw [ringInverse_qPochhammer_inv, Nat.mul_succ_div_two_eq_add_mul_pred_div_two, pow_add,
+  rw [ringInverse_qPochhammer_inv, Nat.mul_succ_div_two_eq_add_mul_sub_one_div_two, pow_add,
     mul_assoc ((-1 : R) ^ n)]
 
 /-- Reversal of the factors: `(x q ^ n; q⁻¹)_n = (x q; q)_n` for a unit `q`. Both products have the
