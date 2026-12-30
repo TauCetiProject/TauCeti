@@ -35,6 +35,11 @@ left multiplication on such pairs. The hypothesis `p ^ 2 = 1` is needed: the rel
   `TauCeti.Khovanov.SkewExteriorAlgebra.death_gen_none_mul_map_some`: the death kills the image of
   the birth and sends `gen none * map R p some z` to `z`; so death after birth is zero, and death
   after birth and multiplication by the new generator is the identity.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.death_mul_map_some` and
+  `TauCeti.Khovanov.SkewExteriorAlgebra.death_map_some_mul`: the death commutes with multiplication
+  by elements of `V(S)`, from the right exactly and from the left up to `p` to the superdegree.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.death_map_optionMap`: the death is natural in the surviving
+  circles.
 * `TauCeti.Khovanov.SkewExteriorAlgebra.death_map_some_mul_gen_none`: the right contraction differs
   from the left one by `p` to the superdegree.
 * `TauCeti.Khovanov.SkewExteriorAlgebra.baseChangeEquiv_tmul_death`: the death commutes with
@@ -174,6 +179,7 @@ theorem optionEquivProd_symm_apply (hp : p ^ 2 = 1) (y z : SkewExteriorAlgebra R
     (optionEquivProd hp).symm (y, z) = map R p some y + gen R p none * map R p some z := (rfl)
 
 /-- The decomposition of `map R p some y + gen R p none * map R p some z` is `(y, z)`. -/
+@[simp]
 theorem optionEquivProd_map_some_add_gen_none_mul (hp : p ^ 2 = 1)
     (y z : SkewExteriorAlgebra R p S) :
     optionEquivProd hp (map R p some y + gen R p none * map R p some z) = (y, z) := by
@@ -214,6 +220,45 @@ theorem death_gen_none_mul_map_some (hp : p ^ 2 = 1) (z : SkewExteriorAlgebra R 
 theorem death_gen_none (hp : p ^ 2 = 1) : death hp (gen R p (none : Option S)) = 1 := by
   simpa using death_gen_none_mul_map_some (R := R) (S := S) hp 1
 
+/-- The death of the generator of a surviving circle is zero. -/
+@[simp]
+theorem death_gen_some (hp : p ^ 2 = 1) (s : S) : death hp (gen R p (some s)) = 0 := by
+  rw [← map_gen, death_map_some]
+
+/-- The death of `gen R p none * gen R p (some s)` is `gen R p s`. -/
+@[simp]
+theorem death_gen_none_mul_gen_some (hp : p ^ 2 = 1) (s : S) :
+    death hp (gen R p none * gen R p (some s)) = gen R p s := by
+  rw [← map_gen, death_gen_none_mul_map_some]
+
+/-- The death is linear for right multiplication by the image of the birth. -/
+theorem death_mul_map_some (hp : p ^ 2 = 1) (x : SkewExteriorAlgebra R p (Option S))
+    (y : SkewExteriorAlgebra R p S) : death hp (x * map R p some y) = death hp x * y := by
+  obtain ⟨⟨u, v⟩, rfl⟩ := (optionEquivProd hp).symm.surjective x
+  rw [optionEquivProd_symm_apply, add_mul, mul_assoc, ← map_mul, ← map_mul,
+    death_map_some_add_gen_none_mul, death_map_some_add_gen_none_mul]
+
+/-- Left multiplication by the image of the birth of `y` of superdegree `k` passes through the
+death up to `p ^ k.val`. -/
+theorem death_map_some_mul (hp : p ^ 2 = 1) {k : ZMod 2} {y : SkewExteriorAlgebra R p S}
+    (hy : y ∈ superGrading R p S k) (x : SkewExteriorAlgebra R p (Option S)) :
+    death hp (map R p some y * x) = p ^ k.val • (y * death hp x) := by
+  obtain ⟨⟨u, v⟩, rfl⟩ := (optionEquivProd hp).symm.surjective x
+  have hy' : map R p some y ∈ superGrading R p (Option S) k := map_mem_wordSpan (fun _ ↦ rfl) hy
+  rw [optionEquivProd_symm_apply, mul_add, ← mul_assoc, mul_eq_pow_smul_mul_of_mem_superGrading hy'
+    (TauCeti.GradedAlgebra.mem_wordSpan_self (gen R p) _ none), mul_one, smul_mul_assoc,
+    mul_assoc, ← map_mul, ← map_mul, ← mul_smul_comm, ← map_smul, death_map_some_add_gen_none_mul,
+    death_map_some_add_gen_none_mul]
+
+/-- **Naturality of the death** in the surviving circles. -/
+theorem death_map_optionMap {T : Type*} (hp : p ^ 2 = 1) (g : S → T)
+    (x : SkewExteriorAlgebra R p (Option S)) :
+    death hp (map R p (Option.map g) x) = map R p g (death hp x) := by
+  obtain ⟨⟨u, v⟩, rfl⟩ := (optionEquivProd hp).symm.surjective x
+  have h : Option.map g ∘ some = some ∘ g := rfl
+  rw [optionEquivProd_symm_apply, map_add, map_mul, map_gen, Option.map_none, map_map, map_map, h,
+    ← map_map, ← map_map, death_map_some_add_gen_none_mul, death_map_some_add_gen_none_mul]
+
 /-- **The right contraction.** For `z` of superdegree `k`, the death of
 `map R p some z * gen R p none` is `p ^ k.val • z`. -/
 theorem death_map_some_mul_gen_none (hp : p ^ 2 = 1) {k : ZMod 2} {z : SkewExteriorAlgebra R p S}
@@ -237,12 +282,7 @@ theorem baseChangeEquiv_tmul_death (hp : p ^ 2 = 1) (hp' : algebraMap R R' p = p
       death (p := p') (by rw [← hp', ← map_pow, hp, map_one])
         (baseChangeEquiv hp' (r ⊗ₜ[R] x)) := by
   obtain ⟨⟨y, z⟩, rfl⟩ := (optionEquivProd hp).symm.surjective x
-  have h : r ⊗ₜ[R] (gen R p none * map R p some z) =
-      (1 ⊗ₜ[R] gen R p none) * (r ⊗ₜ[R] map R p some z) := by
-    rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  rw [optionEquivProd_symm_apply, death_map_some_add_gen_none_mul, TensorProduct.tmul_add, map_add,
-    h, map_mul, baseChangeEquiv_tmul_gen, one_smul, baseChangeEquiv_tmul_map,
-    baseChangeEquiv_tmul_map, death_map_some_add_gen_none_mul]
+  simp [TensorProduct.tmul_add, baseChangeEquiv_tmul_mul, baseChangeEquiv_tmul_map]
 
 end BaseChange
 
