@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.TotallySplit
 import Mathlib.RingTheory.Unramified.Field
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
 
 /-!
 # The idempotent of a scalar extension at a point
@@ -68,16 +70,6 @@ class IsBaseChangeFactor (φ : A →ₐ[K] L) : Prop where
 
 variable (φ : A →ₐ[K] L)
 
-private theorem mul_eq_liftEquivRight_smul {φ : A →ₐ[K] L} {p : L ⊗[K] A}
-    (hp : ∀ a, (1 : L) ⊗ₜ[K] a * p = φ a • p) (t : L ⊗[K] A) :
-    t * p = liftEquivRight K L A L φ t • p := by
-  induction t with
-  | add t u ht hu => rw [add_mul, ht, hu, map_add, add_smul]
-  | tmul c a =>
-    have hc : c ⊗ₜ[K] a = c • ((1 : L) ⊗ₜ[K] a) := by simp [TensorProduct.smul_tmul']
-    rw [hc, smul_mul_assoc, hp, map_smul, smul_assoc]
-    simp
-
 section Idempotent
 
 variable [φ.IsBaseChangeFactor]
@@ -94,7 +86,8 @@ theorem liftEquivRight_factorIdempotent :
 /-- An element of `L ⊗[K] A` acts on the idempotent at `φ` as its value at `φ`. -/
 theorem mul_factorIdempotent (t : L ⊗[K] A) :
     t * φ.factorIdempotent = liftEquivRight K L A L φ t • φ.factorIdempotent :=
-  mul_eq_liftEquivRight_smul (IsBaseChangeFactor.exists_one_tmul_mul_eq (φ := φ)).choose_spec.1 t
+  (mem_jointEigenspace _).1 ((mem_jointEigenspace_liftEquivRight_iff φ).2
+    (IsBaseChangeFactor.exists_one_tmul_mul_eq (φ := φ)).choose_spec.1) t
 
 /-- `1 ⊗ a` acts on the idempotent at `φ` as `φ a`. -/
 theorem one_tmul_mul_factorIdempotent (a : A) :
@@ -110,9 +103,10 @@ variable {φ} in
 `φ a`. -/
 theorem eq_factorIdempotent {p : L ⊗[K] A} (hp : ∀ a, (1 : L) ⊗ₜ[K] a * p = φ a • p)
     (hp' : liftEquivRight K L A L φ p = 1) : p = φ.factorIdempotent := by
-  have h := mul_eq_liftEquivRight_smul hp φ.factorIdempotent
-  rwa [mul_comm, mul_factorIdempotent, hp', liftEquivRight_factorIdempotent, one_smul, one_smul,
-    eq_comm] at h
+  have h := (mem_jointEigenspace _).1
+    ((mem_jointEigenspace_liftEquivRight_iff φ).2 hp) φ.factorIdempotent
+  rwa [smul_eq_mul, mul_comm, mul_factorIdempotent, hp', liftEquivRight_factorIdempotent,
+    one_smul, one_smul, eq_comm] at h
 
 variable {φ} in
 /-- Over a domain, the idempotent at `φ` has value `0` at every other point. -/
@@ -160,9 +154,8 @@ variable {K A L : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing L] [I
 /-- The `φ`-coordinate of the splitting is the evaluation at `φ`. -/
 theorem tensorProductEquivPi_apply (t : L ⊗[K] A) :
     tensorProductEquivPi K L A t φ = liftEquivRight K L A L φ t := by
-  induction t with
-  | add t u ht hu => simp only [map_add, Pi.add_apply, ht, hu]
-  | tmul c a => simp
+  simpa using
+    AlgHom.congr_fun (evalAlgHom_comp_tensorProductEquivPiBaseChange (T := L) φ) t
 
 private theorem one_tmul_mul_tensorProductEquivPi_symm_single_one [DecidableEq (A →ₐ[K] L)]
     (a : A) : (1 : L) ⊗ₜ[K] a * (tensorProductEquivPi K L A).symm (Pi.single φ 1) =

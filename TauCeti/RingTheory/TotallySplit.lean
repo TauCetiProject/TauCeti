@@ -52,8 +52,6 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   totally split.
 * `Algebra.IsFiniteSplit.card_algHom_eq_finrank`: a totally split algebra has exactly
   `finrank K A` characters.
-* `Algebra.IsFiniteSplit.finite_algHom_self`: a totally split algebra over a domain has finitely
-  many characters.
 * `Algebra.IsFiniteSplit.pi_id_bijective`: evaluation at all characters identifies a totally split
   algebra over a domain with the algebra of functions on its characters.
 * `AlgHom.exists_eq_ofId_comp_of_isFiniteSplit`: every `R`-algebra map from a totally split
@@ -126,12 +124,6 @@ theorem Algebra.IsFiniteSplit.card_algHom_eq_finrank {K A : Type*} [Field K] [Co
     e.toLinearEquiv.finrank_eq]
   simp
 
-/-- A totally split algebra over a domain has finitely many characters. -/
-theorem Algebra.IsFiniteSplit.finite_algHom_self {K A : Type*} [CommRing K] [IsDomain K]
-    [CommRing A] [Algebra K A] [Algebra.IsFiniteSplit K A] : Finite (A →ₐ[K] K) := by
-  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun K A
-  exact .of_equiv _ ((Pi.evalAlgHomEquiv K (Fin n)).trans (e.symm.arrowCongr AlgEquiv.refl))
-
 /-- **A totally split algebra is the algebra of functions on its characters.** If `A` is
 isomorphic to a finite product of copies of the domain `K`, for instance a field, then evaluation at
 all characters `A →ₐ[K] K` is an isomorphism from `A` onto the algebra of `K`-valued functions on
@@ -178,7 +170,7 @@ variable (K Ω A : Type*) [CommRing K] [CommRing Ω] [IsDomain Ω] [Algebra K Ω
 
 /-- An algebra that becomes a finite split algebra over `Ω` has finitely many `Ω`-points. -/
 theorem finite_algHom [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] : Finite (A →ₐ[K] Ω) :=
-  have := _root_.Algebra.IsFiniteSplit.finite_algHom_self (K := Ω) (A := Ω ⊗[K] A)
+  have := Finite.algHom Ω (Ω ⊗[K] A) Ω
   Finite.of_injective _ (liftEquivRight K Ω A Ω).injective
 
 /-- If `Ω ⊗[K] A` is totally split, evaluation identifies it with the algebra of functions on
