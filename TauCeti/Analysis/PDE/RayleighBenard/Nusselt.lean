@@ -37,14 +37,19 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] (μ : Measure X)
 
 /-- Upper time mean of horizontal integrals at height `z`, with `μ` the normalized
 cell measure. The field arguments are time, horizontal position and height. -/
-@[expose] noncomputable def longTimeHorizontalAverage (f : ℝ → X → ℝ → ℝ) (z : ℝ) : EReal :=
+noncomputable def longTimeHorizontalAverage (f : ℝ → X → ℝ → ℝ) (z : ℝ) : EReal :=
   limsup (fun s : ℝ => ↑(⨍ t in (0 : ℝ)..s, ∫ x, f t x z ∂μ : ℝ)) atTop
+
+/-- Compute the upper mean as the limsup of finite-time averages of cell integrals. -/
+theorem longTimeHorizontalAverage_def (f : ℝ → X → ℝ → ℝ) (z : ℝ) :
+    longTimeHorizontalAverage μ f z =
+      limsup (fun s : ℝ => ↑(⨍ t in (0 : ℝ)..s, ∫ x, f t x z ∂μ : ℝ)) atTop := (rfl)
 
 /-- A stationary profile independent of horizontal position is unchanged by averaging. -/
 @[simp]
 theorem longTimeHorizontalAverage_profile [IsProbabilityMeasure μ] (g : ℝ → ℝ) (z : ℝ) :
     longTimeHorizontalAverage μ (fun _ _ => g) z = g z := by
-  unfold longTimeHorizontalAverage
+  rw [longTimeHorizontalAverage_def]
   refine (limsup_congr (v := fun _ => (g z : EReal)) ?_).trans (limsup_const _)
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
   simp [interval_average_eq, intervalIntegral.integral_const, inv_mul_cancel_left₀ hs.ne']
@@ -63,7 +68,7 @@ theorem longTimeHorizontalAverage_rescale {e : X → Y} (he : MeasurableEmbeddin
     rfl
   rw [← hu, ← EReal.limsup_const_mul_of_nonneg_of_ne_top (by exact_mod_cast hc)
     (EReal.coe_ne_top c)]
-  unfold longTimeHorizontalAverage
+  rw [longTimeHorizontalAverage_def]
   apply limsup_congr
   filter_upwards with s
   simp only [Function.comp_apply, u, he.integral_map, MeasureTheory.integral_const_mul,
@@ -95,15 +100,20 @@ theorem verticalHeatFlux_conduction (H z : ℝ) :
   simp [verticalHeatFlux_def, ((hasDerivAt_id' z).div_const H |>.const_sub 1).deriv]
 
 /-- Height average of the long-time horizontal mean of the vertical heat flux. -/
-@[expose] noncomputable def nusseltNumber (H : ℝ) (w T : ℝ → X → ℝ → ℝ) : ℝ :=
+noncomputable def nusseltNumber (H : ℝ) (w T : ℝ → X → ℝ → ℝ) : ℝ :=
   ⨍ z in (0 : ℝ)..H,
     (longTimeHorizontalAverage μ (fun t x => verticalHeatFlux (w t x) (T t x)) z).toReal
+
+/-- Compute the Nusselt number by integrating the real part of the upper mean in height. -/
+theorem nusseltNumber_def (H : ℝ) (w T : ℝ → X → ℝ → ℝ) :
+    nusseltNumber μ H w T = ⨍ z in (0 : ℝ)..H,
+      (longTimeHorizontalAverage μ (fun t x => verticalHeatFlux (w t x) (T t x)) z).toReal := (rfl)
 
 /-- Pure conduction gives `1 / H`, hence one at unit height. -/
 @[simp]
 theorem nusseltNumber_conduction [IsProbabilityMeasure μ] (H : ℝ) :
     nusseltNumber μ H 0 (fun _ _ y => 1 - y / H) = 1 / H := by
-  simp only [nusseltNumber, Pi.zero_apply, longTimeHorizontalAverage_profile,
+  simp only [nusseltNumber_def, Pi.zero_apply, longTimeHorizontalAverage_profile,
     EReal.toReal_coe, verticalHeatFlux_conduction, interval_average_eq, sub_zero,
     intervalIntegral.integral_const, smul_eq_mul]
   by_cases hH : H = 0
@@ -120,7 +130,8 @@ theorem nusseltNumber_rescale {e : X → Y} (he : MeasurableEmbedding e)
       H * nusseltNumber (μ.map e) H w T := by
   rcases hH.eq_or_lt with h | h
   · subst H
-    simp [nusseltNumber, verticalHeatFlux_def, longTimeHorizontalAverage, interval_average_eq]
+    simp [nusseltNumber_def, verticalHeatFlux_def, longTimeHorizontalAverage_def,
+      interval_average_eq]
   let f := fun t x => verticalHeatFlux (w t x) (T t x)
   let g := fun z => (longTimeHorizontalAverage (μ.map e) f z).toReal
   have hflux (z : ℝ) :
@@ -128,9 +139,9 @@ theorem nusseltNumber_rescale {e : X → Y} (he : MeasurableEmbedding e)
         (fun y => H * w (H ^ 2 * t) (e x) (H * y))
         (fun y => T (H ^ 2 * t) (e x) (H * y))) z =
       H * longTimeHorizontalAverage (μ.map e) f (H * z) := by
-    simp only [longTimeHorizontalAverage, verticalHeatFlux_rescale]
+    simp only [longTimeHorizontalAverage_def, verticalHeatFlux_rescale]
     exact longTimeHorizontalAverage_rescale μ he (pow_pos h 2) h.le f (H * z)
-  simp only [nusseltNumber, hflux, EReal.toReal_mul, EReal.toReal_coe, interval_average_eq,
+  simp only [nusseltNumber_def, hflux, EReal.toReal_mul, EReal.toReal_coe, interval_average_eq,
     sub_zero, inv_one, one_mul, intervalIntegral.integral_const_mul, smul_eq_mul]
   rw [integral_comp_mul_left g h.ne', mul_zero, mul_one, smul_eq_mul]
 
