@@ -120,7 +120,7 @@ theorem hasSum_norm_integral_mul_jacobi_sq {g : ℝ → 𝕜} (hα : -1 < α) (h
   obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiMeasure (𝕜 := 𝕜) hα hβ
   have h := b.hasSum_norm_integral_inner_sq
     (φ := fun n x ↦ algebraMap ℝ 𝕜 ((jacobi α β n).eval x))
-    (fun n ↦ (jacobiNormSq_pos hα hβ n).le)
+    (c := jacobiNormSq α β)
     (by simpa only [map_mul, map_inv₀, div_eq_inv_mul, smul_eq_mul] using hb) hg
   refine h.congr_fun fun n ↦ ?_
   rw [← integral_inner_conj_symm, RCLike.norm_conj]

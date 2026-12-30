@@ -442,15 +442,17 @@ theorem monic_ne_zero (μ : Measure ℝ) (n : ℕ) : monic μ n ≠ 0 :=
 
 section Orthogonality
 
+/-- For square-integrable `monic μ k`, the squared norm `⟨monic μ k, monic μ k⟩` is positive
+while `k` is less than the number of points of the support. -/
+theorem pairing_monic_self_pos {k : ℕ}
+    (hsq : Integrable (fun x ↦ (monic μ k).eval x * (monic μ k).eval x) μ)
+    (hk : (k : ℕ∞) < μ.support.encard) :
+    0 < pairing μ (monic μ k) (monic μ k) :=
+  pairing_self_pos_of_natDegree_lt hsq
+    (monic_ne_zero μ k) (by rwa [natDegree_monic])
+
 variable (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
 include hint
-
-/-- The squared norm `⟨monic μ k, monic μ k⟩` is positive while `k` is less than the number of
-points of the support. -/
-theorem pairing_monic_self_pos {k : ℕ} (hk : (k : ℕ∞) < μ.support.encard) :
-    0 < pairing μ (monic μ k) (monic μ k) :=
-  pairing_self_pos_of_natDegree_lt (integrable_eval_mul_eval hint _ _)
-    (monic_ne_zero μ k) (by rwa [natDegree_monic])
 
 /-- The monic orthogonal polynomials are pairwise orthogonal: `⟨monic μ n, monic μ m⟩ = 0` for
 `m < n`. (If `⟨monic μ m, monic μ m⟩ = 0`, then `monic μ m` vanishes on the support.) -/

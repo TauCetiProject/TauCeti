@@ -103,7 +103,8 @@ theorem hankelDet_moment_pos_iff {n : ℕ} :
     0 < hankelDet (moment id · μ) n ↔ (n : ℕ∞) ≤ μ.support.encard := by
   rw [hankelDet_moment_eq_prod hint]
   refine ⟨fun h => ?_, fun h => Finset.prod_pos fun k hk => normSq_def μ (monic μ) k ▸
-    pairing_monic_self_pos hint ((Nat.cast_lt.2 (Finset.mem_range.1 hk)).trans_le h)⟩
+    pairing_monic_self_pos (integrable_eval_mul_eval hint _ _)
+      ((Nat.cast_lt.2 (Finset.mem_range.1 hk)).trans_le h)⟩
   by_contra! hlt
   -- the support has `K < n` points, and then `monic μ K` vanishes on it
   obtain ⟨K, hK⟩ := ENat.ne_top_iff_exists.1 hlt.ne_top

@@ -79,7 +79,7 @@ private theorem exists_sq_le_on_Ico {σ τ : ℝ} (hβ : -1 < β) (hσ : 0 < σ)
   obtain ⟨M₁, hM₁, h₁⟩ := TauCeti.exists_sq_mul_sub_rpow_le (a := 0) (b := 1) hσ
     (φ := fun t ↦ (1 - t) ^ (α + 1) * (1 + t) ^ (β + 1) * g' t ^ 2)
     (fun t ht ↦ (hg t ⟨by linarith [ht.1], ht.2⟩).continuousAt.continuousWithinAt)
-    (fun t ht ↦ hg t ⟨by linarith [ht.1], ht.2⟩)
+    (fun t ht ↦ (hg t ⟨by linarith [ht.1], ht.2⟩).hasDerivWithinAt)
     (hint.mono_set (Ioo_subset_Ioo_left (by norm_num))) fun t ht ↦ by
       rw [mul_comm]
       exact mul_le_mul_of_nonneg_right (one_sub_rpow_le_mul hβ hασ ht) (sq_nonneg _)

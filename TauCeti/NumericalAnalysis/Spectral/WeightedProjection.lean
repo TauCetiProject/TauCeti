@@ -125,8 +125,8 @@ theorem IsWeightedProjection.add (hp : IsWeightedProjection α β N u p) {v : �
   simp only [Pi.add_apply, eval_add, add_sub_add_comm, add_mul]
   rw [integral_add (f := fun x ↦ (u x - p.eval x) * r.eval x)
     (g := fun x ↦ (v x - q.eval x) * r.eval x)
-    (integrable_mul_eval_jacobiMeasure (hu.sub (hm p)) r)
-    (integrable_mul_eval_jacobiMeasure (hv.sub (hm q)) r),
+    ((hu.sub (hm p)).mul_eval_jacobiMeasure r)
+    ((hv.sub (hm q)).mul_eval_jacobiMeasure r),
     hp.integral_eq_zero hr, hq.integral_eq_zero hr, zero_add]
 
 /-- The difference of weighted projections projects the difference of integrable inputs. -/
@@ -143,7 +143,7 @@ theorem IsWeightedProjection.eq (hα : -1 < α) (hβ : -1 < β) (hu : Integrable
     p = q :=
   let hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
   eq_of_integral_sub_mul_eval_eq_zero (fun k _ ↦ hμ.integrable_pow k) (by simp [hμ.encard_support])
-    (fun t _ ↦ integrable_mul_eval_jacobiMeasure hu t) hp.natDegree_le hq.natDegree_le hp.2 hq.2
+    (fun t _ ↦ hu.mul_eval_jacobiMeasure t) hp.natDegree_le hq.natDegree_le hp.2 hq.2
 
 /-- An integrable function has exactly one weighted projection for each degree bound `N`. -/
 theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
@@ -151,7 +151,7 @@ theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
   obtain ⟨p, hp, -, horth⟩ := exists_partialSum_eq_eval N
     (fun k _ ↦ (isOrthogonalityMeasure_jacobiMeasure hα hβ).integrable_pow k)
     (isOrthogonal_jacobi hα hβ)
-    (fun t _ ↦ integrable_mul_eval_jacobiMeasure hu t)
+    (fun t _ ↦ hu.mul_eval_jacobiMeasure t)
   exact existsUnique_of_exists_of_unique ⟨p, hp, horth⟩ fun _ _ h₁ h₂ ↦ h₁.eq hα hβ hu h₂
 
 /-- The weighted projection minimizes squared error among polynomials of degree at most `N`. -/

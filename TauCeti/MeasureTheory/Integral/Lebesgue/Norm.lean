@@ -52,11 +52,9 @@ theorem lintegral_enorm_add_sq_le_two_mul [TopologicalSpace E] [ESeminormedAddMo
   simpa [ENNReal.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num] using
     ENNReal.rpow_add_le_mul_rpow_add_rpow ‖f x‖ₑ ‖g x‖ₑ one_le_two
 
-variable [SeminormedAddCommGroup E]
-
 /-- **Squared triangle inequality for lower square energies.** The lower square energy of
 `f - g` is at most twice the sum of those of `f - h` and `g - h`. -/
-theorem lintegral_enorm_sub_sq_le_two_mul {f g h : α → E}
+theorem lintegral_enorm_sub_sq_le_two_mul [SeminormedAddGroup E] {f g h : α → E}
     (hfh : AEMeasurable (fun x ↦ ‖f x - h x‖ₑ ^ 2) μ) :
     ∫⁻ x, ‖f x - g x‖ₑ ^ 2 ∂μ ≤
       2 * ((∫⁻ x, ‖f x - h x‖ₑ ^ 2 ∂μ) + ∫⁻ x, ‖g x - h x‖ₑ ^ 2 ∂μ) := by
@@ -94,6 +92,8 @@ theorem ae_eq_iff_lintegral_enorm_sub_sq_eq_zero {E : Type*} [NormedAddCommGroup
   rw [lintegral_eq_zero_iff' hfg]
   simp only [Filter.EventuallyEq, Pi.zero_apply,
     pow_eq_zero_iff (by norm_num : 2 ≠ 0), eNorm_eq_zero, sub_eq_zero]
+
+variable [SeminormedAddCommGroup E]
 
 /-- **Integrated Cauchy–Schwarz bound for scaled norm sums.** For a finite family of functions
 `h l : α → E` with almost everywhere measurable squared extended norms, the lower Lebesgue

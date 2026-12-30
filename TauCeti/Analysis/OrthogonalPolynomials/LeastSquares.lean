@@ -275,51 +275,61 @@ theorem exists_partialSum_eq_eval (n : ℕ)
     simp_rw [eval_smul, smul_eq_mul, mul_left_comm _ a]
     rw [integral_const_mul, ht, mul_zero]
 
-/-- **Orthogonality of the residual.** For a measure with finite moments, an orthogonal system
-`p` and `f ∈ L²(μ)`, the residual `f - S_n f` of the partial sum
+/-- **Orthogonality of the residual.** With moments through order `2 * n`, an orthogonal system
+`p` and mixed moments of `f` through degree `n`, the residual `f - S_n f` of the partial sum
 `S_n f = ∑_{k ≤ n} ((∫ f p_k dμ) / h_k) p_k` is orthogonal to every polynomial of degree at most
 `n`. -/
 theorem integral_sub_partialSum_mul_eval_eq_zero
-    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (hp : IsOrthogonal μ p)
-    (hf : MemLp f 2 μ) (hq : q.natDegree ≤ n) :
+    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ => x ^ k) μ)
+    (hp : IsOrthogonal μ p)
+    (hf : ∀ t : ℝ[X], t.natDegree ≤ n → Integrable (fun x ↦ f x * t.eval x) μ)
+    (hq : q.natDegree ≤ n) :
     ∫ x, (f x - ∑ k ∈ range (n + 1),
       (∫ y, f y * (p k).eval y ∂μ) / normSq μ p k * (p k).eval x) * q.eval x ∂μ = 0 := by
-  obtain ⟨s, -, hS, horth⟩ := exists_partialSum_eq_eval n (fun k _ ↦ hint k) hp
-    (fun t _ ↦ hf.integrable_mul (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top t))
+  obtain ⟨s, -, hS, horth⟩ := exists_partialSum_eq_eval n hint hp hf
   simp_rw [hS]
   exact horth q hq
 
-/-- **Pythagoras for the partial sum.** For a measure with finite moments, an orthogonal system
+/-- Moments through order `2 * n` make every polynomial of degree at most `n` square-integrable. -/
+theorem memLp_two_eval_of_natDegree_le
+    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ => x ^ k) μ) (hq : q.natDegree ≤ n) :
+    MemLp (fun x ↦ q.eval x) 2 μ := by
+  apply (memLp_two_iff_integrable_sq q.continuous.aestronglyMeasurable).2
+  simpa only [sq] using integrable_eval_mul_eval_of_natDegree_le hint hq hq
+
+/-- **Pythagoras for the partial sum.** For moments through order `2 * n`, an orthogonal system
 `p`, `f ∈ L²(μ)` and a polynomial `q` of degree at most `n`,
 `∫ (f - q)² dμ = ∫ (f - S_n f)² dμ + ∫ (S_n f - q)² dμ`, where
 `S_n f = ∑_{k ≤ n} ((∫ f p_k dμ) / h_k) p_k`. -/
-theorem integral_sq_sub_eval_eq_add (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+theorem integral_sq_sub_eval_eq_add
+    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ => x ^ k) μ)
     (hp : IsOrthogonal μ p) (hf : MemLp f 2 μ) (hq : q.natDegree ≤ n) :
     ∫ x, (f x - q.eval x) ^ 2 ∂μ =
       ∫ x, (f x - ∑ k ∈ range (n + 1),
         (∫ y, f y * (p k).eval y ∂μ) / normSq μ p k * (p k).eval x) ^ 2 ∂μ +
       ∫ x, (∑ k ∈ range (n + 1),
         (∫ y, f y * (p k).eval y ∂μ) / normSq μ p k * (p k).eval x - q.eval x) ^ 2 ∂μ := by
-  obtain ⟨s, hsn, hS, horth⟩ := exists_partialSum_eq_eval n (fun k _ ↦ hint k) hp
-    (fun t _ ↦ hf.integrable_mul (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top t))
+  obtain ⟨s, hsn, hS, horth⟩ := exists_partialSum_eq_eval n hint hp
+    (fun _ ht ↦ hf.integrable_mul (memLp_two_eval_of_natDegree_le hint ht))
   simp_rw [hS]
   have hcross := horth (s - q) ((natDegree_sub_le _ _).trans (max_le hsn hq))
   have hfs : MemLp (fun x ↦ f x - s.eval x) 2 μ :=
-    hf.sub (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top s)
+    hf.sub (memLp_two_eval_of_natDegree_le hint hsn)
   have hsq : MemLp (fun x ↦ s.eval x - q.eval x) 2 μ :=
-    (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top s).sub
-      (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top q)
+    (memLp_two_eval_of_natDegree_le hint hsn).sub
+      (memLp_two_eval_of_natDegree_le hint hq)
   have h := hfs.integral_add_sq hsq
   simp only [sub_add_sub_cancel] at h
   simp only [eval_sub] at hcross
   rwa [hcross, mul_zero, add_zero] at h
 
-/-- **Least squares.** For a measure with finite moments, an orthogonal system `p` and a
+/-- **Least squares.** For moments through order `2 * n`, an orthogonal system `p` and a
 measurable function `f`, the partial sum `S_n f = ∑_{k ≤ n} ((∫ f p_k dμ) / h_k) p_k`
 approximates `f` in `L²(μ)` at least as well as every polynomial `q` of degree at most `n`
 (Andrews–Askey–Roy, Theorem 5.7.1; Ismail, Theorem 2.1.5). For `f ∉ L²(μ)` both integrals are
 zero, as `f - S_n f` and `f - q` are not square integrable. -/
-theorem integral_sq_sub_partialSum_le (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+theorem integral_sq_sub_partialSum_le
+    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ => x ^ k) μ)
     (hp : IsOrthogonal μ p) (hf : AEStronglyMeasurable f μ) (hq : q.natDegree ≤ n) :
     ∫ x, (f x - ∑ k ∈ range (n + 1),
         (∫ y, f y * (p k).eval y ∂μ) / normSq μ p k * (p k).eval x) ^ 2 ∂μ ≤
@@ -329,8 +339,9 @@ theorem integral_sq_sub_partialSum_le (hint : ∀ n : ℕ, Integrable (fun x : �
     exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ sq_nonneg _)
   · have hS : MemLp (fun x ↦ ∑ k ∈ range (n + 1),
         (∫ y, f y * (p k).eval y ∂μ) / normSq μ p k * (p k).eval x) 2 μ :=
-      memLp_finsetSum _ fun k _ ↦
-        (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top (p k)).const_mul _
+      memLp_finsetSum _ fun k hk ↦
+        (memLp_two_eval_of_natDegree_le hint
+          ((hp.natDegree_eq k).le.trans (Nat.lt_succ_iff.1 (mem_range.1 hk)))).const_mul _
     rw [integral_undef fun hi ↦ h2 ?_]
     · exact integral_nonneg fun _ ↦ sq_nonneg _
     · have h := ((memLp_two_iff_integrable_sq (hf.sub hS.aestronglyMeasurable)).2 hi).add hS
@@ -340,19 +351,20 @@ theorem integral_sq_sub_partialSum_le (hint : ∀ n : ℕ, Integrable (fun x : �
 that approximates `f ∈ L²(μ)` as well as the partial sum
 `S_n f = ∑_{k ≤ n} ((∫ f p_k dμ) / h_k) p_k` equals it `μ`-almost everywhere. -/
 theorem ae_eq_partialSum_of_integral_sq_sub_eq
-    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (hp : IsOrthogonal μ p)
+    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ => x ^ k) μ)
+    (hp : IsOrthogonal μ p)
     (hf : MemLp f 2 μ) (hq : q.natDegree ≤ n)
     (h : ∫ x, (f x - q.eval x) ^ 2 ∂μ = ∫ x, (f x - ∑ k ∈ range (n + 1),
         (∫ y, f y * (p k).eval y ∂μ) / normSq μ p k * (p k).eval x) ^ 2 ∂μ) :
     (fun x ↦ q.eval x) =ᵐ[μ] fun x ↦ ∑ k ∈ range (n + 1),
       (∫ y, f y * (p k).eval y ∂μ) / normSq μ p k * (p k).eval x := by
   rw [integral_sq_sub_eval_eq_add hint hp hf hq, add_eq_left] at h
-  obtain ⟨s, -, hS, -⟩ := exists_partialSum_eq_eval n (fun k _ ↦ hint k) hp
-    (fun t _ ↦ hf.integrable_mul (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top t))
+  obtain ⟨s, hsn, hS, -⟩ := exists_partialSum_eq_eval n hint hp
+    (fun _ ht ↦ hf.integrable_mul (memLp_two_eval_of_natDegree_le hint ht))
   simp_rw [hS] at h ⊢
   have hsq : MemLp (fun x ↦ s.eval x - q.eval x) 2 μ :=
-    (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top s).sub
-      (memLp_eval hint (p := 2) ENNReal.ofNat_ne_top q)
+    (memLp_two_eval_of_natDegree_le hint hsn).sub
+      (memLp_two_eval_of_natDegree_le hint hq)
   rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) hsq.integrable_sq] at h
   filter_upwards [h] with x hx
   exact (sub_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 hx)).symm

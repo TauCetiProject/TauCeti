@@ -757,7 +757,7 @@ theorem MeasureTheory.MemLp.integral_norm_sq_le_integral_norm_add_sq_of_integral
     ∫ x, ‖f x‖ ^ 2 ∂μ ≤ ∫ x, ‖f x + g x‖ ^ 2 ∂μ := by
   have ho : ⟪hf.toLp f, hg.toLp g⟫_𝕜 = 0 :=
     (L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp).trans h
-  change _ ≤ ∫ x, ‖(f + g) x‖ ^ 2 ∂μ
+  simp only [← Pi.add_apply]
   rw [← Lp.norm_sq_eq_integral_of_ae_eq hf.coeFn_toLp,
     ← Lp.norm_sq_eq_integral_of_ae_eq (hf.add hg).coeFn_toLp, MemLp.toLp_add hf hg,
     sq, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ ho]
@@ -768,14 +768,21 @@ open Real in
 using the unnormalized functions `φ i`. -/
 theorem HilbertBasis.hasSum_norm_integral_inner_sq {ι X 𝕜 E : Type*} [MeasurableSpace X]
     {μ : Measure X} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-    (b : HilbertBasis ι 𝕜 (Lp E 2 μ)) {φ : ι → X → E} {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i)
+    (b : HilbertBasis ι 𝕜 (Lp E 2 μ)) {φ : ι → X → E} {c : ι → ℝ}
     (hb : ∀ i, ⇑(b i) =ᵐ[μ] fun x ↦ (algebraMap ℝ 𝕜 (√(c i)))⁻¹ • φ i x)
     {g : X → E} (hg : MemLp g 2 μ) :
     HasSum (fun i ↦ ‖∫ x, ⟪g x, φ i x⟫_𝕜 ∂μ‖ ^ 2 / c i) (∫ x, ‖g x‖ ^ 2 ∂μ) := by
   have h := b.hasSum_norm_inner_sq (hg.toLp g)
   rw [Lp.norm_sq_eq_integral_of_ae_eq hg.coeFn_toLp] at h
   refine h.congr_fun fun n ↦ ?_
+  have hc : 0 < c n := by
+    by_contra! hcn
+    apply b.orthonormal.ne_zero n
+    apply Lp.ext
+    refine (hb n).trans (Filter.EventuallyEq.trans ?_ (Lp.coeFn_zero E 2 μ).symm)
+    filter_upwards with x
+    simp [Real.sqrt_eq_zero_of_nonpos hcn]
   rw [norm_inner_symm, L2.toLp_inner_of_ae_eq hg (hb n)]
   simp_rw [inner_smul_right, integral_const_mul, norm_mul, norm_inv,
     RCLike.algebraMap_eq_ofReal, RCLike.norm_ofReal, mul_pow, inv_pow, sq_abs,
-    sq_sqrt (hc n), div_eq_inv_mul]
+    sq_sqrt hc.le, div_eq_inv_mul]

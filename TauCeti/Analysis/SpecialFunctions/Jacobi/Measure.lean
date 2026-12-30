@@ -299,7 +299,7 @@ theorem integrable_eval_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (q : ℝ[X
   exact pow_le_one₀ (abs_nonneg x) (abs_le.2 ⟨hx.1.le, hx.2.le⟩)
 
 /-- Multiplication by a polynomial preserves integrability against any Jacobi measure. -/
-theorem integrable_mul_eval_jacobiMeasure {u : ℝ → ℝ}
+theorem _root_.MeasureTheory.Integrable.mul_eval_jacobiMeasure {u : ℝ → ℝ}
     (hu : Integrable u (jacobiMeasure α β))
     (r : ℝ[X]) : Integrable (fun x ↦ u x * r.eval x) (jacobiMeasure α β) := by
   rw [← Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioo_jacobiMeasure α β)]

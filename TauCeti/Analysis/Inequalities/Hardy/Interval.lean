@@ -238,12 +238,13 @@ theorem isLeast_hardy_deriv_Ioc_constant {p : ℝ} (hp : 1 < p) {a : ℝ} (ha : 
   exact (hC F hF hF0).not_gt hFlt
 
 open Real in
-/-- Let `G` be continuous on `[a, b)` with derivative `G'` on `(a, b)`.
+/-- Let `G` be continuous on `[a, b)` with right derivative `G'` on `(a, b)`.
 If `G' ^ 2 * (b - t) ^ (σ + 1)` has an integrable majorant on `(a, b)` and `0 < σ`, then
 `G ^ 2 * (b - t) ^ σ` is bounded on `[a, b)`. -/
 theorem exists_sq_mul_sub_rpow_le {a b σ : ℝ} (hσ : 0 < σ) {G G' φ : ℝ → ℝ}
     (hGc : ContinuousOn G (Ico a b))
-    (hG : ∀ t ∈ Ioo a b, HasDerivAt G (G' t) t) (hφ : IntegrableOn φ (Ioo a b))
+    (hG : ∀ t ∈ Ioo a b, HasDerivWithinAt G (G' t) (Ioi t) t)
+    (hφ : IntegrableOn φ (Ioo a b))
     (hle : ∀ t ∈ Ioo a b, G' t ^ 2 * (b - t) ^ (σ + 1) ≤ φ t) :
     ∃ M, 0 ≤ M ∧ ∀ x ∈ Ico a b, G x ^ 2 * (b - x) ^ σ ≤ M := by
   rcases le_or_gt b a with hab | hab
@@ -255,10 +256,11 @@ theorem exists_sq_mul_sub_rpow_le {a b σ : ℝ} (hσ : 0 < σ) {G G' φ : ℝ �
     (mul_nonneg (sq_nonneg _) (rpow_nonneg hab.le _))
     (mul_nonneg (inv_nonneg.2 hσ.le) (setIntegral_nonneg measurableSet_Ioo hφ0)), fun x hx ↦ ?_⟩
   have hsub : Ioo a x ⊆ Ioo a b := Ioo_subset_Ioo_right hx.2.le
-  have hder (t : ℝ) (ht : t ∈ Ioo a b) : HasDerivAt (fun t ↦ G t ^ 2 * (b - t) ^ σ)
-      (2 * G t * G' t * (b - t) ^ σ - G t ^ 2 * (σ * (b - t) ^ (σ - 1))) t := by
+  have hder (t : ℝ) (ht : t ∈ Ioo a b) : HasDerivWithinAt (fun t ↦ G t ^ 2 * (b - t) ^ σ)
+      (2 * G t * G' t * (b - t) ^ σ - G t ^ 2 * (σ * (b - t) ^ (σ - 1))) (Ioi t) t := by
     have h := ((hG t ht).pow 2).mul
-      (((hasDerivAt_id t).const_sub b).rpow_const (p := σ) (.inl (sub_pos.2 ht.2).ne'))
+      (((hasDerivAt_id t).const_sub b).rpow_const (p := σ)
+        (.inl (sub_pos.2 ht.2).ne')).hasDerivWithinAt
     refine h.congr_deriv ?_
     simp only [id, Pi.pow_apply]
     push_cast
@@ -268,7 +270,7 @@ theorem exists_sq_mul_sub_rpow_le {a b σ : ℝ} (hσ : 0 < σ) {G G' φ : ℝ �
   have key := intervalIntegral.sub_le_integral_of_hasDeriv_right_of_le hx.1
     (((hGc.mono (Icc_subset_Ico_right hx.2)).pow 2).mul
       ((continuousOn_const.sub continuousOn_id).rpow_const fun _ _ ↦ Or.inr hσ.le))
-    (fun t ht ↦ (hder t (hsub ht)).hasDerivWithinAt) hint fun t ht ↦ ?_
+    (fun t ht ↦ hder t (hsub ht)) hint fun t ht ↦ ?_
   · rw [intervalIntegral.integral_of_le hx.1, integral_Ioc_eq_integral_Ioo,
       integral_const_mul] at key
     have hmono := mul_le_mul_of_nonneg_left (setIntegral_mono_set hφ

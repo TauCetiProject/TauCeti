@@ -35,8 +35,9 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 ## Main results
 
 * `IsOrthogonal.pairing_eq`: `⟨p m, p n⟩ = h_n δ_{mn}`, and `IsOrthogonal.tsum_sum_dirac_eq` its
-  form for weighted point masses; `normSq_pos_of_natDegree_lt`: `h_n > 0` when `p n ≠ 0` has
-  degree less than the number of points of the support, and `IsOrthogonalityMeasure.normSq_pos`
+  form for weighted point masses; `normSq_pos_of_natDegree_lt`: `h_n > 0` when square-integrable
+  `p n ≠ 0` has degree less than the number of points of the support, and
+  `IsOrthogonalityMeasure.normSq_pos`
   for an orthogonality measure.
 * `IsOrthogonal.pairing_eq_zero_of_natDegree_lt`: `p n` is orthogonal to every polynomial of
   degree `< n`.
@@ -168,11 +169,12 @@ theorem orthonormal_zero (μ : Measure ℝ) :
     orthonormal μ 0 = C (Real.sqrt (μ.real Set.univ))⁻¹ := by
   simp [orthonormal_def]
 
-/-- With finite moments, a nonzero member `p n` of a sequence of polynomials whose degree is less
-than the number of points of the support of `μ` has positive squared norm `h_n > 0`. -/
-theorem normSq_pos_of_natDegree_lt (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
+/-- A nonzero square-integrable polynomial `p n` whose degree is less than
+the number of points of the support of `μ` has positive squared norm `h_n > 0`. -/
+theorem normSq_pos_of_natDegree_lt {n : ℕ}
+    (hsq : Integrable (fun x ↦ (p n).eval x * (p n).eval x) μ)
     (hn : p n ≠ 0) (hdeg : ((p n).natDegree : ℕ∞) < μ.support.encard) : 0 < normSq μ p n :=
-  pairing_self_pos_of_natDegree_lt (integrable_eval_mul_eval hint _ _) hn hdeg
+  pairing_self_pos_of_natDegree_lt hsq hn hdeg
 
 /-- For an orthogonality measure, every nonzero member of a sequence of polynomials has positive
 squared norm `h_n > 0`. -/
@@ -306,8 +308,9 @@ theorem eq_sum_pairing_of_natDegree_lt (hint : ∀ n : ℕ, Integrable (fun x : 
       exact Submodule.smul_mem _ _
         (Submodule.subset_span ⟨k, Set.mem_Iio.2 (Finset.mem_range.1 hk), rfl⟩)
   have horth (j : ℕ) (hj : j < q.natDegree + 1) : pairing μ r (p j) = 0 := by
-    have hpos : 0 < normSq μ p j := normSq_pos_of_natDegree_lt hint (hp.ne_zero j)
-      (by rw [hp.natDegree_eq]; exact (Nat.cast_le.2 (Nat.lt_succ_iff.1 hj)).trans_lt hq)
+    have hpos : 0 < normSq μ p j :=
+      normSq_pos_of_natDegree_lt (integrable_eval_mul_eval hint _ _) (hp.ne_zero j)
+        (by rw [hp.natDegree_eq]; exact (Nat.cast_le.2 (Nat.lt_succ_iff.1 hj)).trans_lt hq)
     rw [pairing_sub_left hint, pairing_sum_left hint,
       Finset.sum_eq_single j (fun k _ hkj => by
         rw [pairing_C_mul_left, hp.pairing_eq_zero k j hkj, mul_zero])
