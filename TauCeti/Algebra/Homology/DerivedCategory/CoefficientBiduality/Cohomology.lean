@@ -155,7 +155,7 @@ theorem derivedCoefficientDualHomologyEquiv_naturality {X Y : D} (f : X ⟶ Y) (
   intro x
   exact congrArg (fun g ↦ (g a).hom x) ((coefficientDualHomologyIso R n).hom.naturality f.op)
 
-private theorem isZero_homology_derivedCoefficientDual_of_isZero (X : D) (i : ℤ)
+private theorem isZero_homology_derivedDual_coefficient_of_isZero (X : D) (i : ℤ)
     (h : IsZero ((H (-i)).obj X)) : IsZero ((H i).obj ((G).obj (op X))) := by
   have := ModuleCat.subsingleton_of_isZero h
   have := (derivedCoefficientDualHomologyEquiv R X i).toEquiv.subsingleton_congr.mpr
@@ -164,20 +164,20 @@ private theorem isZero_homology_derivedCoefficientDual_of_isZero (X : D) (i : �
 
 /-- The derived coefficient dual sends a lower cohomological bound to the opposite
 upper bound, without any finiteness assumption on cohomology. -/
-theorem isLE_derivedCoefficientDual (X : D) (n : ℤ) [X.IsGE n] :
+theorem isLE_derivedDual_coefficient (X : D) (n : ℤ) [X.IsGE n] :
     ((G).obj (op X)).IsLE (-n) := by
   rw [DerivedCategory.isLE_iff]
   intro i hi
-  exact isZero_homology_derivedCoefficientDual_of_isZero R X i
+  exact isZero_homology_derivedDual_coefficient_of_isZero R X i
     (DerivedCategory.isZero_of_isGE X n (-i) (by omega))
 
 /-- The derived coefficient dual sends an upper cohomological bound to the opposite
 lower bound, without any finiteness assumption on cohomology. -/
-theorem isGE_derivedCoefficientDual (X : D) (n : ℤ) [X.IsLE n] :
+theorem isGE_derivedDual_coefficient (X : D) (n : ℤ) [X.IsLE n] :
     ((G).obj (op X)).IsGE (-n) := by
   rw [DerivedCategory.isGE_iff]
   intro i hi
-  exact isZero_homology_derivedCoefficientDual_of_isZero R X i
+  exact isZero_homology_derivedDual_coefficient_of_isZero R X i
     (DerivedCategory.isZero_of_isLE X n (-i) (by omega))
 
 /-- The coefficient dual restricts to a contravariant functor on the bounded derived
@@ -187,8 +187,8 @@ def derivedCoefficientDualBounded :
   DerivedCategory.TStructure.t.bounded.lift
     (DerivedCategory.Bounded.ι.op ⋙ G) fun X ↦ by
       obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := X.unop.property
-      exact ⟨⟨-b, isGE_derivedCoefficientDual R X.unop.obj b⟩,
-        ⟨-a, isLE_derivedCoefficientDual R X.unop.obj a⟩⟩
+      exact ⟨⟨-b, isGE_derivedDual_coefficient R X.unop.obj b⟩,
+        ⟨-a, isLE_derivedDual_coefficient R X.unop.obj a⟩⟩
 
 /-- On underlying objects, bounded coefficient duality is the derived coefficient dual. -/
 @[simp]
@@ -216,39 +216,39 @@ private local instance isIso_derivedBidual_coefficient_app_of_reflexive (X : D)
 
 /-- For an object with reflexive cohomology, an upper bound on its coefficient dual is
 equivalent to the opposite lower bound on the original object. -/
-theorem isLE_derivedCoefficientDual_iff (X : D) (n : ℤ)
+theorem isLE_derivedDual_coefficient_iff (X : D) (n : ℤ)
     [∀ i : ℤ, Module.IsReflexive R ((H i).obj X)] :
     ((G).obj (op X)).IsLE (-n) ↔ X.IsGE n := by
   constructor
   · intro h
     have : (((G).rightOp ⋙ G).obj X).IsGE n := by
       simpa only [Functor.comp_obj, Functor.rightOp_obj, neg_neg] using
-        isGE_derivedCoefficientDual R ((G).obj (op X)) (-n)
+        isGE_derivedDual_coefficient R ((G).obj (op X)) (-n)
     exact DerivedCategory.TStructure.t.isGE_of_iso
       (asIso ((derivedBidual R Ω).app X)).symm n
   · intro h
-    exact isLE_derivedCoefficientDual R X n
+    exact isLE_derivedDual_coefficient R X n
 
 /-- For an object with reflexive cohomology, a lower bound on its coefficient dual is
 equivalent to the opposite upper bound on the original object. -/
-theorem isGE_derivedCoefficientDual_iff (X : D) (n : ℤ)
+theorem isGE_derivedDual_coefficient_iff (X : D) (n : ℤ)
     [∀ i : ℤ, Module.IsReflexive R ((H i).obj X)] :
     ((G).obj (op X)).IsGE (-n) ↔ X.IsLE n := by
   constructor
   · intro h
     have : (((G).rightOp ⋙ G).obj X).IsLE n := by
       simpa only [Functor.comp_obj, Functor.rightOp_obj, neg_neg] using
-        isLE_derivedCoefficientDual R ((G).obj (op X)) (-n)
+        isLE_derivedDual_coefficient R ((G).obj (op X)) (-n)
     exact DerivedCategory.TStructure.t.isLE_of_iso
       (asIso ((derivedBidual R Ω).app X)).symm n
   · intro h
-    exact isGE_derivedCoefficientDual R X n
+    exact isGE_derivedDual_coefficient R X n
 
 variable [IsNoetherianRing R]
 
 /-- Over a Noetherian self-injective ring, finite generation in degree `-n` implies
 finite generation of the derived dual's cohomology in degree `n`. -/
-instance finite_homology_derivedCoefficientDual (X : D) (n : ℤ)
+instance finite_homology_derivedDual_coefficient (X : D) (n : ℤ)
     [Module.Finite R ((H (-n)).obj X)] :
     Module.Finite R ((H n).obj ((G).obj (op X))) :=
   Module.Finite.equiv (derivedCoefficientDualHomologyEquiv R X n).symm
