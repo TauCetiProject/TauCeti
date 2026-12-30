@@ -24,7 +24,7 @@ the section attached to an integral point `n` multiplies points by `n`.
 
 * `ChevalleyDatum.groupSchemePointMulEquiv`, `ChevalleyDatum.schemePointsMulEquiv`: morphisms from
   `Spec A` to the group scheme as homomorphisms out of the coordinate algebra, and as matrices.
-* `ChevalleyDatum.integralSection`: the section over `ℤ` given by an integral point.
+* `ChevalleyDatum.integralSection`: integral points as sections over `ℤ` of the group scheme.
 
 ## Main results
 
@@ -85,6 +85,7 @@ def schemePointsMulEquiv (A : Type) [CommRing A] :
 
 /-- The matrix point of the morphism attached to a homomorphism out of the coordinate algebra is the
 specialization of the universal point along the homomorphism. -/
+@[simp↓]
 theorem schemePointsMulEquiv_groupSchemePointMulEquiv (A : Type) [CommRing A]
     (q : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] A)) :
     D.schemePointsMulEquiv A (D.groupSchemePointMulEquiv A q) =
@@ -133,52 +134,43 @@ theorem schemePointsMulEquiv_specMap_comp {A B : Type} [CommRing A] [CommRing B]
   rwa [HopfAlgebra.mapPoints_apply, CommAlgCat.hom_ofHom, ← AlgHom.mapValue_apply,
     ← AlgHom.toRingHom_eq_coe] at h
 
-/-- The section `Spec ℤ ⟶ G` of the group scheme given by an integral point: the section
-corresponding to the `ℤ`-valued point of the scheme `G`. -/
-def integralSection (n : D.points ℤ) :
-    𝟙_ (Over (Spec (CommRingCat.of ℤ))) ⟶ D.groupScheme.X :=
-  (specSectionsMulEquiv ℤ D.groupScheme.X).symm ((D.schemePointsMulEquiv ℤ).symm n)
+/-- The integral points of `D` are the sections `Spec ℤ ⟶ G` of the group scheme, as groups: the
+section given by an integral point corresponds to the `ℤ`-valued point of the scheme `G`. -/
+def integralSection :
+    D.points ℤ ≃* (𝟙_ (Over (Spec (CommRingCat.of ℤ))) ⟶ D.groupScheme.X) :=
+  (D.schemePointsMulEquiv ℤ).symm.trans (specSectionsMulEquiv ℤ D.groupScheme.X).symm
+
+/-- The integral point of a section is the matrix of its restriction to `Spec ℤ`. -/
+@[simp↓]
+theorem integralSection_symm_apply (x : 𝟙_ (Over (Spec (CommRingCat.of ℤ))) ⟶ D.groupScheme.X) :
+    D.integralSection.symm x = D.schemePointsMulEquiv ℤ (toUnit _ ≫ x) := by
+  rw [integralSection, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, MulEquiv.symm_symm,
+    specSectionsMulEquiv_apply]
 
 /-- The section given by an integral point `n`, restricted to `Spec A`, is the image of `n` in the
 `A`-valued points. -/
+@[simp↓]
 theorem toUnit_comp_integralSection (A : Type) [CommRing A] (n : D.points ℤ) :
     toUnit ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ))) ≫ D.integralSection n =
       (D.schemePointsMulEquiv A).symm
         ((D.pointsPresentation ℤ).map (D.pointsPresentation A) (Int.castRingHom A) n) := by
-  rw [MulEquiv.eq_symm_apply, integralSection, ← comp_toUnit_assoc
+  rw [MulEquiv.eq_symm_apply, integralSection, MulEquiv.trans_apply, ← comp_toUnit_assoc
       ((Spec.map (CommRingCat.ofHom (Algebra.ofId ℤ A).toRingHom)).asOver (Spec (.of ℤ))),
     toUnit_comp_specSectionsMulEquiv_symm, schemePointsMulEquiv_specMap_comp,
     MulEquiv.apply_symm_apply, RingHom.ext_int (Int.castRingHom A) (Algebra.ofId ℤ A).toRingHom]
 
 /-- The underlying morphism of the section given by an integral point is the spectrum of evaluation
 at the point. -/
-@[simp]
+@[simp↓]
 theorem integralSection_left (n : D.points ℤ) :
     (D.integralSection n).left =
       Spec.map (CommRingCat.ofHom (D.evalRingHom n)) ≫ eqToHom D.groupScheme_X_left.symm := by
   rw [← schemePointsMulEquiv_symm_apply_left, ← toUnit_comp_specSectionsMulEquiv_symm ℤ _
-    ((D.schemePointsMulEquiv ℤ).symm n), ← integralSection, Over.comp_left, Over.toUnit_left,
-    specZIsTerminal.hom_ext (Over.hom _) (𝟙 _)]
+    ((D.schemePointsMulEquiv ℤ).symm n), ← MulEquiv.trans_apply, ← integralSection,
+    Over.comp_left, Over.toUnit_left, specZIsTerminal.hom_ext (Over.hom _) (𝟙 _)]
   -- `rw` cannot cancel the identity: the underlying scheme of the monoidal unit over `Spec ℤ` is
   -- `Spec ℤ` only after unfolding.
   exact (Category.id_comp _).symm
-
-/-- The section given by a product of integral points is the product of the sections. -/
-@[simp]
-theorem integralSection_mul (m n : D.points ℤ) :
-    D.integralSection (m * n) = D.integralSection m * D.integralSection n := by
-  simp only [integralSection, map_mul]
-
-/-- The section given by the identity is the identity section. -/
-@[simp]
-theorem integralSection_one : D.integralSection 1 = 1 := by
-  simp only [integralSection, map_one]
-
-/-- The section given by the inverse of an integral point is the inverse of the section. -/
-@[simp]
-theorem integralSection_inv (n : D.points ℤ) :
-    D.integralSection n⁻¹ = (D.integralSection n)⁻¹ := by
-  simp only [integralSection, map_inv]
 
 /-- **Left translation of the group scheme by an integral point `n` is multiplication by `n` on
 points** with values in every commutative ring. -/

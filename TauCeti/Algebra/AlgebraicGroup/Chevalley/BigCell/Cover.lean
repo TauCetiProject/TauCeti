@@ -49,7 +49,8 @@ translate.
   in one translate.
 * `ChevalleyDatum.exists_mem_range_bigCellTranslateι`: the translates cover the group scheme.
 * `ChevalleyDatum.smoothOfRelativeDimension_groupScheme_X_hom`: the group scheme is smooth over `ℤ`
-  of relative dimension `t.rank + t.numRoots`.
+  of relative dimension `t.rank + t.numRoots`; in particular it is smooth
+  (`ChevalleyDatum.smooth_groupScheme_X_hom`).
 
 ## References
 
@@ -90,11 +91,10 @@ instance isOpenImmersion_bigCellTranslateι (n : D.points ℤ) :
 /-- The translate by the identity is the big cell. -/
 @[simp]
 theorem bigCellTranslateι_one : D.bigCellTranslateι 1 = D.blockBigCellι ρ := by
-  rw [bigCellTranslateι_def, integralSection_one, leftTranslation_one_hom, Over.id_left,
-    Category.comp_id]
+  rw [bigCellTranslateι_def, map_one, leftTranslation_one_hom, Over.id_left, Category.comp_id]
 
 /-- The translates of the big cell have the same structure morphism to `Spec ℤ` as the big cell. -/
-@[reassoc]
+@[reassoc (attr := simp↓)]
 theorem bigCellTranslateι_comp_groupScheme_X_hom (n : D.points ℤ) :
     D.bigCellTranslateι n ≫ D.groupScheme.X.hom = D.blockBigCellι ρ ≫ D.groupScheme.X.hom := by
   rw [bigCellTranslateι_def, Category.assoc, Over.w]
@@ -197,6 +197,10 @@ instance smoothOfRelativeDimension_groupScheme_X_hom :
     rw [bigCellTranslateι_comp_groupScheme_X_hom]
     infer_instance
   exact h
+
+/-- The group scheme of a Chevalley datum is smooth over `ℤ`. -/
+instance smooth_groupScheme_X_hom : Smooth D.groupScheme.X.hom :=
+  SmoothOfRelativeDimension.smooth (t.rank + t.numRoots) _
 
 end
 
