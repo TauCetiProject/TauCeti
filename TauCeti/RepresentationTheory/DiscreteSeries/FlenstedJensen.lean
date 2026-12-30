@@ -43,11 +43,11 @@ is `c_λ(1) = 1` (`TauCeti.DiscreteSeries.flenstedJensen_one`): `m_Λ` is contin
 The definitions make sense for every `l`. When the entries of `l` are distinct and of one parity and
 `a_g⁻¹ g` is strictly accretive (as it is for `g ∈ G`), `c_λ(g) = Ξ_l(a, a⁻¹ g)` for every block
 diagonal `a` with `a⁻¹ g` strictly accretive
-(`TauCeti.DiscreteSeries.flenstedJensen_eq_flenstedJensenIntegral`). The decay of `c_λ`, its square
-integrability and Schur orthogonality need a gap between the entries of `l` of different signs
-(`TauCeti.DiscreteSeries.HasGap`). When `c_λ` is not square integrable the integral defining `deg_λ`
-is `0`, and so is `deg_λ`, the value `1 / ∞` of the formal degree of a function that is not square
-integrable.
+(`TauCeti.DiscreteSeries.flenstedJensen_eq_flenstedJensenIntegral`). A gap between entries of `l`
+of different signs (`TauCeti.DiscreteSeries.HasGap`) controls their separation in `λ + ρ`, which
+in turn controls the decay of `c_λ`. When `c_λ` is not square integrable the integral defining
+`deg_λ` is `0`, and so is `deg_λ`, the value `1 / ∞` of the formal degree of a function that is not
+square integrable.
 
 ## Main definitions
 
@@ -78,6 +78,9 @@ integrable.
   `New.HCParam.dsCoeff`, `New.HCParam.formalDegree` and `New.HCParam.dsKernel` in
   `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, and `c_λ(1) = 1` follows `New.dsCoeff_one` in
   `src/Lib/DiscreteSeries/FlenstedJensen/PsiKTypes.lean`.
+* The integral bound generalizes the integral estimate in `New.norm_dsCoeff_sq_mul_det_pow_le_one`
+  in `src/Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability.lean` of
+  <https://github.com/leanprover-community/riemann-hypothesis> at `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -126,10 +129,7 @@ theorem norm_flenstedJensenIntegral_le_inv {l : ι → ℤ}
   let w (u : maxCompact ε) := ‖u.val.val.principalMinorProd (lowestKType ε l)‖ ^ 2
   have hw : Integrable w (haarProb (maxCompact ε)) :=
     integrable_norm_principalMinorProd_sq_maxCompact ε (lowestKType ε l)
-  have hpw : Integrable (fun u ↦ w (p * u)) (haarProb (maxCompact ε)) :=
-    ((continuous_norm_principalMinorProd_sq_maxCompact ε (lowestKType ε l)).comp
-      (continuous_const.mul continuous_id)).integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _)
+  have hpw := hw.comp_mul_left p
   have hK := kTypeNormSq_pos ε (lowestKType ε l)
   rw [flenstedJensenIntegral_def, norm_div, Complex.norm_real, Real.norm_of_nonneg hK.le,
     div_le_iff₀ hK]

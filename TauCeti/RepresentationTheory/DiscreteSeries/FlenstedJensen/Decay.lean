@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.Frobenius
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Polar
@@ -17,15 +15,18 @@ import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting
 /-!
 # Noncompact decay of Flensted-Jensen's function
 
-For a doubled Harish-Chandra parameter with gap `h` and a signed unitary matrix `g`, the fourth
-power of the norm of Flensted-Jensen's function at `g` is at most `(1 + ‖y‖²)⁻ʰ`, where `y`
-is the noncompact part of `g` and the norm of `y` is the Frobenius norm. One application of this
-pointwise estimate is to bound integrals of the coefficient away from the maximal compact subgroup.
+Let `l` be an integer parameter with distinct entries of one parity and `g` a signed unitary
+matrix. If the entries of `paramAddRho l` at indices of different signs are at least `h` apart,
+then the fourth power of the norm of Flensted-Jensen's function at `g` is at most
+`(1 + ‖y‖²)⁻ʰ`, where `y` is the noncompact part of `g` and the norm is the Frobenius norm.
+One application is to bound integrals of the coefficient away from the maximal compact subgroup.
 
 ## Main results
 
+* `TauCeti.DiscreteSeries.norm_flenstedJensen_pow_four_le_of_shifted_gap`: noncompact decay
+  controlled by the separation of the shifted parameter at indices of different signs.
 * `TauCeti.DiscreteSeries.norm_flenstedJensen_pow_four_le_of_hasGap`: noncompact decay for a
-  signed unitary matrix and a parameter with the stated gap.
+  doubled parameter with `HasGap h`.
 
 ## References
 
@@ -43,10 +44,13 @@ namespace TauCeti.DiscreteSeries
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {l : ι → ℤ}
 
-/-- If `l` has gap `h` for the signs `ε` and `g` preserves the corresponding Hermitian form,
-then the fourth power of the norm of its Flensted-Jensen coefficient is at most
-`((1 + ‖y‖ ^ 2) ^ h)⁻¹`, where `y` is the noncompact part of `g`. -/
-theorem norm_flenstedJensen_pow_four_le_of_hasGap {h : ℕ} (hl : HasGap h ε l)
+/-- Let `l` have distinct entries of one parity, and let `g` preserve the Hermitian form with
+signs `ε`. If the entries of `paramAddRho l` at indices of different signs are at least `h` apart,
+then the fourth power of the norm of the Flensted-Jensen coefficient is at most
+`((1 + ‖y‖ ^ 2) ^ h)⁻¹`, where `y` is the noncompact part of `g` with its Frobenius norm. -/
+theorem norm_flenstedJensen_pow_four_le_of_shifted_gap {h : ℕ} (hl : l.Injective)
+    (hpar : ∀ i j, Even (l i - l j))
+    (hgap : ∀ i j, ε i ≠ ε j → (h : ℤ) ≤ |paramAddRho l i - paramAddRho l j|)
     (g : TauCeti.Fock.unitaryGroup ε) :
     ‖flenstedJensen ε l g.val.val‖ ^ 4 ≤ ((1 + ‖noncompactPart ε g.val.val‖ ^ 2) ^ h)⁻¹ := by
   obtain ⟨k, hk, hku, z, hz, hz_pos, hg⟩ :=
@@ -54,13 +58,9 @@ theorem norm_flenstedJensen_pow_four_le_of_hasGap {h : ℕ} (hl : HasGap h ε l)
   have hk_mem : k ∈ maxCompact ε :=
     (mem_maxCompact_iff ε).2 ⟨hk, mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 hku⟩
   have hk_diag := (mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε hk).1 hk_mem
-  have hpar (i j : ι) : Even (l i - l j) := by
-    obtain ⟨a, ha⟩ := hl.parity i
-    obtain ⟨b, hb⟩ := hl.parity j
-    exact ⟨a - b, by omega⟩
   have hkz : k.val⁻¹ * g.val.val = z.val := by
     rw [hg, Units.val_mul, nonsing_inv_mul_cancel_left _ _ (isUnit_iff_ne_zero.2 k.det_ne_zero)]
-  rw [flenstedJensen_eq_flenstedJensenIntegral hl.injective hpar
+  rw [flenstedJensen_eq_flenstedJensenIntegral hl hpar
     (isStrictlyAccretive_inv_compactPart_mul_coe g) hk_diag
     (hkz.symm ▸ hz_pos.isStrictlyAccretive), hkz]
   have hz_form : z.valᴴ * diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) * z.val =
@@ -77,7 +77,7 @@ theorem norm_flenstedJensen_pow_four_le_of_hasGap {h : ℕ} (hl : HasGap h ε l)
     refine hz_pos.norm_det_compactPart_pow_le_of_mem_unitaryGroup hz_form
       (fun i j hij ↦ ?_) hu.1
       (compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2 hu.2)
-    simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm] using hl.le_abs_paramAddRho_sub hij
+    simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm] using hgap i j hij
   have hbound := norm_flenstedJensenIntegral_le_inv (l := l) ⟨k, hk_mem⟩ z.val
     (Real.sqrt_pos.2 hDh) hden
   have hnc : ‖noncompactPart ε g.val.val‖ = ‖noncompactPart ε z.val‖ := by
@@ -96,5 +96,15 @@ theorem norm_flenstedJensen_pow_four_le_of_hasGap {h : ℕ} (hl : HasGap h ε l)
       apply (inv_le_inv₀ (by positivity) (by positivity)).2
       exact pow_le_pow_left₀ (by positivity)
         (one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq hz_form) h
+
+/-- If `l` has gap `h` for the signs `ε` and `g` preserves the corresponding Hermitian form,
+then the fourth power of the norm of its Flensted-Jensen coefficient is at most
+`((1 + ‖y‖ ^ 2) ^ h)⁻¹`, where `y` is the noncompact part of `g` with its Frobenius norm. -/
+theorem norm_flenstedJensen_pow_four_le_of_hasGap {h : ℕ} (hl : HasGap h ε l)
+    (g : TauCeti.Fock.unitaryGroup ε) :
+    ‖flenstedJensen ε l g.val.val‖ ^ 4 ≤ ((1 + ‖noncompactPart ε g.val.val‖ ^ 2) ^ h)⁻¹ :=
+  norm_flenstedJensen_pow_four_le_of_shifted_gap hl.injective
+    (fun i j ↦ by simpa using (hl.parity i).sub (hl.parity j))
+    (fun _ _ hij ↦ hl.le_abs_paramAddRho_sub hij) g
 
 end TauCeti.DiscreteSeries
