@@ -57,6 +57,8 @@ measure, both values of the duality are `⊤`, and `X` need not be a numeraire.
 * `MeasureTheory.Measure.coe_klDiv_add_measure_univ_eq_klIntegral_add`,
   `MeasureTheory.Measure.klIntegral_eq_klDiv`: comparison with Mathlib's `klDiv`, for finite
   measures.
+* `MeasureTheory.Measure.klDiv_lt_klIntegral`: for finite `P`, if `μ(𝓧) < P(𝓧)` and `klIntegral P μ`
+  is finite, then `klDiv P μ` is strictly smaller than `klIntegral P μ`.
 * `MeasureTheory.Measure.klIntegral_eq_erealIntegral_log_inv_rnDeriv`: for σ-finite `P` and finite
   `μ`, `klIntegral P μ` is the integral of `log (dμ/dP)⁻¹`, with no absolute continuity or
   integrability assumption.
@@ -188,6 +190,19 @@ theorem klIntegral_eq_klDiv [IsFiniteMeasure P] (h : P univ = μ univ) :
   have : IsFiniteMeasure μ := ⟨h ▸ measure_lt_top P univ⟩
   rw [klIntegral_eq_boltzmannEntropy, TauCeti.klDiv_eq_boltzmannEntropy_of_measure_univ_eq h]
 
+/-- If `P` is finite, `μ` has a strictly smaller mass and `klIntegral P μ` is finite, then Mathlib's
+`klDiv P μ` is strictly smaller than `klIntegral P μ`. -/
+theorem klDiv_lt_klIntegral [IsFiniteMeasure P] (h : μ univ < P univ)
+    (h_top : klIntegral P μ ≠ ⊤) : (klDiv P μ : EReal) < klIntegral P μ := by
+  have : IsFiniteMeasure μ := ⟨h.trans (measure_lt_top P univ)⟩
+  have h_eq := coe_klDiv_add_measure_univ_eq_klIntegral_add (P := P) (μ := μ)
+  have h_div : (klDiv P μ : EReal) ≠ ⊤ := by
+    simpa using klIntegral_eq_top_iff_klDiv_eq_top.not.1 h_top
+  -- Otherwise the side of `h_eq` with the smaller mass is strictly smaller.
+  by_contra! h_le
+  exact (EReal.add_lt_add_of_lt_of_le (EReal.coe_ennreal_lt_coe_ennreal_iff.2 h) h_le
+    klIntegral_ne_bot h_div).ne (by rw [add_comm, ← h_eq, add_comm])
+
 /-! ### The integral as an expected logarithm -/
 
 /-- For σ-finite `P` and finite `μ`, the Kullback–Leibler integral `klIntegral P μ` is the extended
@@ -255,18 +270,8 @@ theorem klDiv_cond_restrict_lt_klIntegral (Q : Measure 𝓧) {A : Set 𝓧} (hA 
   have hA_top : Q A ≠ ∞ := hA_lt.ne_top
   have : IsProbabilityMeasure Q[|A] :=
     ProbabilityTheory.cond_isProbabilityMeasure_of_finite hA hA_top
-  have : IsFiniteMeasure (Q.restrict A) := ⟨by simpa using hA_top.lt_top⟩
-  have h := coe_klDiv_add_measure_univ_eq_klIntegral_add (P := Q[|A]) (μ := Q.restrict A)
-  have h_top : klIntegral Q[|A] (Q.restrict A) ≠ ⊤ := by
-    simp [klIntegral_cond_restrict Q hA hA_top, hA]
-  have h_div : (klDiv Q[|A] (Q.restrict A) : EReal) ≠ ⊤ := by
-    simpa using klIntegral_eq_top_iff_klDiv_eq_top.not.1 h_top
-  have hQ : (Q.restrict A univ : EReal) < Q[|A] univ :=
-    EReal.coe_ennreal_lt_coe_ennreal_iff.2 (by simpa using hA_lt)
-  -- Otherwise the side of `h` with the smaller mass is strictly smaller.
-  by_contra! h_le
-  exact (EReal.add_lt_add_of_lt_of_le hQ h_le klIntegral_ne_bot h_div).ne
-    (by rw [add_comm, ← h, add_comm])
+  exact klDiv_lt_klIntegral (by simpa using hA_lt)
+    (by simp [klIntegral_cond_restrict Q hA hA_top, hA])
 
 /-! ### Weak duality and the variational formula -/
 
