@@ -17,6 +17,8 @@ with fewer than `κ` members each has fewer than `κ` members.
 
 ## Main declarations
 
+* `ZFSet.card_range_le`: the range of a function on the elements of `x` has cardinality at most
+  `card x`.
 * `ZFSet.card_iUnion_lt_of_isRegular`: a union of fewer than a regular `κ` sets, each with fewer
   than `κ` members, has fewer than `κ` members.
 -/
@@ -30,6 +32,13 @@ open Cardinal
 namespace ZFSet
 
 variable {κ : Cardinal.{u}}
+
+/-- The range of a function on the elements of a ZFC set `x` has cardinality at most
+`card x`. -/
+theorem card_range_le {x : ZFSet.{u}} (f : x → ZFSet.{u}) : card (range f) ≤ card x := by
+  rw [← lift_le.{u + 1}]
+  exact (lift_card_range_le.{u + 1, u} (f := f)).trans_eq
+    (by rw [cardinalMk_coe_sort, lift_lift])
 
 /-- For a regular cardinal `κ`, a union of fewer than `κ` sets, each with fewer than `κ` members,
 has fewer than `κ` members. -/
