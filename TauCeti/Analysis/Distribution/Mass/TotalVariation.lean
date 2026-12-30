@@ -9,7 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.VariationMeasure
 public import TauCeti.Analysis.Distribution.Mass.Measure
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 
-import TauCeti.Analysis.Distribution.TestFunction.Divergence
+import TauCeti.Analysis.Distribution.TestFunction.Divergence.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!

@@ -15,7 +15,6 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
 # The divergence of a test vector field
@@ -55,9 +54,7 @@ total variation of a function and the perimeter of a set are suprema of the pair
 * `TauCeti.integral_divergenceCLM_mul_congr_ae`: the pairing `∫ u div φ` only depends on `u`
   almost everywhere on `Ω`.
 * `TauCeti.smulTestField`: a `Cⁿ` scalar test function times a vector field of class `Cⁿ` on `Ω`.
-* `TauCeti.divergenceCLM_smulTestField`: the divergence product rule for `TauCeti.smulTestField`.
-* `TestFunction.exists_divergenceCLM_eventuallyEq_finrank`: near each point of `Ω`, some test
-  vector field has divergence equal to the dimension.
+* `TauCeti.divergenceCLM_smulTestField`: the divergence product rule for this test field.
 * `TauCeti.trace_fderiv_eq_sum_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the divergence
   `tr (D f)` is the sum `∑ⱼ ∂ⱼ fⱼ` of the coordinate derivatives.
 * `TauCeti.trace_fderiv_exp_neg_smul`: the weighted divergence
@@ -234,19 +231,6 @@ omit [FiniteDimensional ℝ E] in
 theorem coe_smulTestField {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b Ω)
     (φ : 𝓓^{n}(Ω, ℝ)) : ⇑(smulTestField hb φ) = fun x ↦ φ x • b x :=
   (rfl)
-
-open Module in
-open scoped Topology in
-/-- Near each point of an open set, some test vector field has divergence equal to the
-dimension. -/
-theorem _root_.TestFunction.exists_divergenceCLM_eventuallyEq_finrank {x : E} (hx : x ∈ Ω) :
-    ∃ φ : 𝓓(Ω, E), divergenceCLM φ =ᶠ[𝓝 x] fun _ ↦ (finrank ℝ E : ℝ) := by
-  obtain ⟨ψ, hψ⟩ := TestFunction.exists_eventually_eq_one_nhds (n := ⊤) hx
-  let φ : 𝓓(Ω, E) := smulTestField (b := id) contDiffOn_id ψ
-  have hφ : ⇑φ =ᶠ[𝓝 x] id := hψ.mono fun y hy ↦ by simp [φ, hy]
-  refine ⟨φ, (hφ.fderiv (𝕜 := ℝ)).mono fun y hy ↦ ?_⟩
-  rw [divergenceCLM_apply, hy, fderiv_id]
-  exact LinearMap.trace_id ℝ E
 
 /-- The divergence of a translated test vector field is the translate of its divergence. -/
 @[simp]

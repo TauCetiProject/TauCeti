@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Mass.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.FormCurrent
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Normed.Group.Int
+import TauCeti.Analysis.Normed.Ring.IntUnits
 
 /-!
 # The mass of the current of a form

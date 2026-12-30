@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
 public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Analysis.Normed.Group.Int
+import TauCeti.Analysis.Normed.Ring.IntUnits
 import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 

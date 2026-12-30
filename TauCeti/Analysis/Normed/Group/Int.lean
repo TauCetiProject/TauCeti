@@ -22,9 +22,6 @@ nonzero (`TauCeti.one_le_pi_norm_iff_ne_zero`).
 
 A nontrivial normed ring with `‖n • a‖ = ‖n‖ * ‖a‖` for `n : ℤ` has characteristic zero
 (`TauCeti.charZero_of_normSMulClass_int`).
-
-In every seminormed ring with `‖1‖ = 1`, the cast of a sign `ε : ℤˣ` has extended norm `1`
-(`TauCeti.eNorm_intCast_units`).
 -/
 
 public section
@@ -40,12 +37,6 @@ theorem charZero_of_normSMulClass_int (α : Type*) [NormedRing α] [NormSMulClas
     [Nontrivial α] : CharZero α :=
   charZero_of_inj_zero fun n hn ↦ by
     simpa [hn] using (norm_natCast_eq_mul_norm_one α n).symm
-
-/-- The cast of a sign to a seminormed ring with `‖1‖ = 1` has extended norm `1`. -/
-@[simp]
-theorem eNorm_intCast_units {α : Type*} [SeminormedRing α] [NormOneClass α] (ε : ℤˣ) :
-    ‖((ε : ℤ) : α)‖ₑ = 1 := by
-  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
 
 /-- The sup norm of the cast of an integer vector to a vector over a seminormed ring `α` in which
 integer scalars multiply norms is its own sup norm times `‖1‖`. -/
