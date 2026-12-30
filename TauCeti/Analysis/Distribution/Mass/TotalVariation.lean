@@ -134,10 +134,11 @@ variable {𝓕 : Type*} [FunLike 𝓕 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) ℝ]
 
 include hT
 
+omit [BorelSpace E] in
 /-- A linear map given by the divergence pairing with a weight that is not locally integrable is
 zero. -/
-private theorem coe_eq_zero_of_not_locallyIntegrableOn (hu : ¬LocallyIntegrableOn u Ω μ) :
-    ⇑T = 0 := by
+private theorem coe_eq_zero_of_not_locallyIntegrableOn [OpensMeasurableSpace E]
+    (hu : ¬LocallyIntegrableOn u Ω μ) : ⇑T = 0 := by
   -- Adding a test field with nonintegrable product to one with integrable product gives another
   -- nonintegrable product. Linearity then makes the pairing with the original field vanish.
   obtain ⟨x, hx, hxu⟩ : ∃ x ∈ Ω, ¬IntegrableAtFilter u (𝓝[(Ω : Set E)] x) μ := by

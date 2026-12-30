@@ -47,47 +47,6 @@ namespace Orientation
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {A : Set E}
 
-section Current
-
-variable {m : ℕ} (o : Orientation ℝ E (Fin m)) {n : ℕ∞}
-
-/-- The restriction to a measurable set of the standard top-dimensional integration current
-evaluates a test form by integrating its oriented coefficient over that set. -/
-theorem massRestrict_integrationCurrent_apply (hA : MeasurableSet A)
-    (b : OrthonormalBasis (Fin m) ℝ E) (hb : b.toBasis.orientation = o)
-    (ω : 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ)) :
-    massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ω =
-      ∫ x in A, ω x b ∂volume := by
-  have : Fact (finrank ℝ E = m) := ⟨by simpa using finrank_eq_card_basis b.toBasis⟩
-  have hAi : LocallyIntegrableOn (A.indicator (1 : E → ℝ)) Ω volume :=
-    locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ)
-  rw [← o.weightedIntegrationCurrent_indicator_one hA,
-    o.weightedIntegrationCurrent_apply hAi b hb]
-  simpa only [Pi.one_def, smul_eq_mul] using
-    TauCeti.integral_indicator_one_smul (𝕜 := ℝ) (μ := volume) (f := fun x ↦ ω x b) hA
-
-/-- Restricting the set current to tests on a smaller open set gives the set current on
-that open set. Both currents are zero if the degree is not the dimension of the space. -/
-@[simp]
-theorem massRestrict_integrationCurrent_comp_monoCLM (hA : MeasurableSet A)
-    {Ω' : Opens E} (h : Ω' ≤ Ω) :
-    massRestrict (o.integrationCurrent Ω) (hA.preimage measurable_subtypeVal) ∘L
-      (monoCLM ℝ : 𝓓^{n}(Ω', E [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ)) =
-      massRestrict (o.integrationCurrent Ω') (hA.preimage measurable_subtypeVal) := by
-  by_cases hm : finrank ℝ E = m
-  swap
-  · rw [o.integrationCurrent_eq_zero_of_finrank_ne Ω hm,
-      o.integrationCurrent_eq_zero_of_finrank_ne Ω' hm]
-    simp
-  have : Fact (finrank ℝ E = m) := ⟨hm⟩
-  have hAi : LocallyIntegrableOn (A.indicator (1 : E → ℝ)) Ω volume :=
-    locallyIntegrableOn_indicator_const hA.nullMeasurableSet (1 : ℝ)
-  rw [← o.weightedIntegrationCurrent_indicator_one hA,
-    o.weightedIntegrationCurrent_comp_monoCLM hAi h,
-    o.weightedIntegrationCurrent_indicator_one hA]
-
-end Current
-
 section Boundary
 
 variable {k : ℕ} [Fact (finrank ℝ E = k + 1)] (o : Orientation ℝ E (Fin (k + 1)))
