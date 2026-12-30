@@ -22,6 +22,7 @@ import TauCeti.NumberTheory.NumberField.SplittingField
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
+import TauCeti.RingTheory.Coprime.Primitive
 
 /-!
 # Dyadic twists of conic fields
@@ -71,8 +72,9 @@ over `ℚ`, and no completions. As `b ≡ 1 mod 4`, the group `I` fixes `√b`, 
 * `TauCeti.ncard_isUnramifiedOverQuadAt_two_twist_eq_two`: there are exactly two such `t` if
   `a ≢ 1 mod 4` and `b ≡ 1 mod 8`.
 * `TauCeti.emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`: for `a ≡ 3 mod 4` and `b ≡ 1 mod 4`,
-  exactly one of the first two coordinates of an integral point is odd, unless all three coordinates
-  are even; `TauCeti.not_two_dvd_of_primitive` excludes this for primitive points.
+  exactly one of the first two coordinates of an integral point is odd, and the third is odd, unless
+  all three coordinates are even;
+  `TauCeti.not_two_dvd_and_two_dvd_and_two_dvd_of_primitive` excludes this for primitive points.
 * `TauCeti.mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`,
   `TauCeti.IsConicFieldOf.mod_four_eq_three` and
   `TauCeti.IsConicFieldOf.not_isUnramifiedOverQuadAt_two`: the case `a ≢ 1 mod 4`, `b ≡ 5 mod 8`.
@@ -287,12 +289,11 @@ section Arithmetic
 variable {a b X Y Z : ℤ}
 
 /-- The coordinates of a primitive integral point are not all even. -/
-theorem not_two_dvd_of_primitive (h : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) :
-    ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z) := by
+theorem not_two_dvd_and_two_dvd_and_two_dvd_of_primitive
+    (h : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z) := by
   rintro ⟨hX, hY, hZ⟩
-  obtain ⟨u, v, w, h⟩ := h
-  have h2 : (2 : ℤ) ∣ 1 :=
-    h ▸ dvd_add (dvd_add (hX.mul_left u) (hY.mul_left v)) (hZ.mul_left w)
+  have h2 : (2 : ℤ) ∣ 1 := dvd_of_dvd_mul_of_primitive h (by simpa using hX) (by simpa using hY)
+    (by simpa using hZ)
   omega
 
 /-- The equation of the conic modulo `4`, for `b ≡ 1 mod 4`. Here `X² ≡ X % 2 mod 4`. -/
@@ -331,10 +332,11 @@ private theorem mod_two_of_mod_four_eq_two (ha : a % 4 = 2) (hb : b % 4 = 1)
 
 /-- **Parity of integral points.** Let `(X, Y, Z)` be an integral point of `X² - a Y² - b Z² = 0`
 whose coordinates are not all even, with `a ≡ 3 mod 4` and `b ≡ 1 mod 4`. Then exactly one of `X`,
-`Y` is odd. For a primitive point, `TauCeti.not_two_dvd_of_primitive` gives the hypothesis `hp`. -/
+`Y` is odd, and `Z` is odd. For a primitive point,
+`TauCeti.not_two_dvd_and_two_dvd_and_two_dvd_of_primitive` gives the hypothesis `hp`. -/
 theorem emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero (ha : a % 4 = 3) (hb : b % 4 = 1)
     (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hp : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z)) :
-    X % 2 = 1 ∧ Y % 2 = 0 ∨ X % 2 = 0 ∧ Y % 2 = 1 := by
+    (X % 2 = 1 ∧ Y % 2 = 0 ∨ X % 2 = 0 ∧ Y % 2 = 1) ∧ Z % 2 = 1 := by
   have h := emod_two_sub_emod_four_eq_zero hb hpt
   rw [ha] at h
   omega
@@ -343,12 +345,10 @@ theorem emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero (ha : a % 4 = 3) (hb : b % 
 private theorem mod_four_of_mod_four_eq_three (ha : a % 4 = 3) (hb : b % 8 = 1)
     (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hp : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z)) :
     (X % 2 = 1 ∧ Y % 4 = 0) ∨ (X % 2 = 0 ∧ Y % 2 = 1 ∧ (X + Y * ((1 + a) / 2)) % 4 = 0) := by
-  have h4 := emod_two_sub_emod_four_eq_zero (by omega) hpt
   have h8 := sq_emod_four_sub_emod_eight_eq_zero hpt
-  rw [ha] at h4
   rw [hb] at h8
-  rcases (by omega : X % 2 = 1 ∧ Y % 2 = 0 ∧ Z % 2 = 1 ∨ X % 2 = 0 ∧ Y % 2 = 1 ∧ Z % 2 = 1) with
-    ⟨hX, hY, hZ⟩ | ⟨hX, hY, _⟩
+  obtain ⟨⟨hX, hY⟩ | ⟨hX, hY⟩, hZ⟩ :=
+    emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero ha (by omega) hpt hp
   · refine .inl ⟨hX, ?_⟩
     rcases (by omega : X % 4 = 1 ∨ X % 4 = 3) with h | h <;>
       rcases (by omega : Y % 4 = 0 ∨ Y % 4 = 2) with h' | h' <;>
@@ -516,7 +516,7 @@ theorem exists_forall_isUnramifiedOverQuadAt_two_of_mod_eight_eq_one (ha : Squar
     exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero hne hpt
   exact IsDyadicallyNormalizable.exists_forall_isUnramifiedOverQuadAt_two_mul
     (isDyadicallyNormalizable_or (TauCeti.Int.not_four_dvd_of_squarefree ha) ha4 hb hpt'
-      (not_two_dvd_of_primitive hprim)) ha ha1 (by omega) hq
+      (not_two_dvd_and_two_dvd_and_two_dvd_of_primitive hprim)) ha ha1 (by omega) hq
 
 /-- **Existence of an unramified dyadic twist, for `a ≡ b ≡ 1 mod 4`.** Let `a, b ≠ 1` be squarefree
 with `a ≡ b ≡ 1 mod 4`, and let `(x, y, z) ≠ 0` be a rational point of `x² - a y² - b z² = 0`. For
@@ -534,7 +534,8 @@ theorem exists_forall_isUnramifiedOverQuadAt_two_of_mod_four_eq_one (ha : Square
       IsDyadicallyNormalizable d X W :=
     ⟨1, 0, X, W, by simp, by simp, by simp, hW, hX, .inl hd⟩
   obtain ⟨hX, hY | hZ⟩ :=
-    mod_two_of_mod_four_eq_one ha4 hb4 hpt' (not_two_dvd_of_primitive hprim)
+    mod_two_of_mod_four_eq_one ha4 hb4 hpt'
+      (not_two_dvd_and_two_dvd_and_two_dvd_of_primitive hprim)
   · exact IsDyadicallyNormalizable.exists_forall_isUnramifiedOverQuadAt_two_mul
       (.inl (hn ha4 hX hY)) ha ha1 hb4 hq
   · -- A conic field of `(a, b)` at `(x, y, z)` is one of `(b, a)` at `(2x, 2z, 2y)`.
@@ -653,7 +654,8 @@ theorem mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero (ha : ¬(4 : ℤ) 
   obtain ⟨_, X, Y, Z, -, rfl, rfl, rfl, hpt', hprim⟩ :=
     exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero hne hpt
   by_contra ha3
-  exact conic_ne_zero_of_mod_four_eq_two (by omega) hb (not_two_dvd_of_primitive hprim) hpt'
+  exact conic_ne_zero_of_mod_four_eq_two (by omega) hb
+    (not_two_dvd_and_two_dvd_and_two_dvd_of_primitive hprim) hpt'
 
 /-- For `a ≢ 1 mod 4` not divisible by `4` and `b ≡ 5 mod 8`, a conic field of `(a, b)` can only
 exist if `a ≡ 3 mod 4`. -/

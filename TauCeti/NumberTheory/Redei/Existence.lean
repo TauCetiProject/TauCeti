@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HilbertSymbol.Conic
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 import TauCeti.NumberTheory.Redei.DyadicTwist
+import TauCeti.RingTheory.Coprime.Primitive
 
 /-!
 # Existence of minimally ramified conic fields
@@ -29,6 +30,8 @@ at `2` unless one of `a`, `b` is `1 mod 4`, and by symmetry this may be taken to
 
 ## Main results
 
+* `TauCeti.IsConicFieldOf.conicSymbol_eq_one`: over any field with `2 ≠ 0`, the conic of `(a, b)`
+  has a point as soon as `(a, b)` has a conic field, for `a, b ≠ 0`.
 * `Squarefree.exists_forall_isMinRamifiedOf`: for a primitive integral point, the conic field at
   one of its twists by `1, -1, 2, -2` is minimally ramified.
 * `Squarefree.exists_isMinRamifiedOf`: for every nonzero rational point of the conic, the conic
@@ -46,6 +49,27 @@ at `2` unless one of `a`, `b` is `1 mod 4`, and by symmetry this may be taken to
 public section
 
 namespace TauCeti
+
+/-- If a pair `(a, b)` of nonzero elements of a field with `2 ≠ 0` has a conic field, then the conic
+`a x² + b y² = 1` has a point. -/
+theorem IsConicFieldOf.conicSymbol_eq_one {K F : Type*} [Field K] [NeZero (2 : K)] [Field F]
+    [Algebra K F] {a b x y z : K} (h : IsConicFieldOf a b x y z F) (ha : a ≠ 0) (hb : b ≠ 0) :
+    conicSymbol K a b = 1 := by
+  obtain ⟨hne, hpt, -⟩ := isConicFieldOf_iff.mp h
+  by_cases hz : z = 0
+  · -- `x² = a y²` with `x ≠ 0`, so `(y / x, 0)` is a point.
+    subst hz
+    have hx : x ≠ 0 := by
+      rintro rfl
+      have hy : y = 0 := by simpa [ha] using hpt
+      exact hne (by simp [hy])
+    refine (conicSymbol_eq_one_iff a b).mpr ⟨y / x, 0, ?_⟩
+    field_simp
+    linear_combination -hpt
+  · rw [conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq two_ne_zero _ hb]
+    refine ⟨x / z, y / z, ?_⟩
+    field_simp
+    linear_combination -hpt
 
 variable {a b : ℤ}
 
@@ -74,7 +98,7 @@ private theorem exists_forall_dyadic_of_mod_four_eq_one (ha : Squarefree a) (hb 
     exact ⟨t, ht, fun F _ _ hF ↦ ⟨fun _ ↦ h F hF, by omega⟩⟩
   have ha3 : a % 4 = 3 := mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero
     (Int.not_four_dvd_of_squarefree ha) ha4 (by omega) hne hpt'
-  rcases emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero ha3 hb4 hpt hp with ⟨hX, hY⟩ | ⟨hX, hY⟩
+  obtain ⟨⟨hX, hY⟩ | ⟨hX, hY⟩, -⟩ := emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero ha3 hb4 hpt hp
   · refine ⟨1, by simp, fun F _ _ hF ↦ ⟨by omega, fun _ _ ↦ ?_⟩⟩
     refine IsConicFieldOf.isTwoMinimalAt (u := X / 2) (v := Y / 2) (z := Z) ?_
     have hX' : (X : ℚ) = 2 * (X / 2 : ℤ) + 1 := by exact_mod_cast (by omega : X = 2 * (X / 2) + 1)
@@ -94,14 +118,11 @@ private theorem isMinRamifiedOf_of_twist (ha : Squarefree a) (hb : Squarefree b)
     (hab : a % 4 = 3 → b % 8 = 5 → IsTwoMinimalAt a b F)
     (hba : b % 4 = 3 → a % 8 = 5 → IsTwoMinimalAt b a F) :
     IsMinRamifiedOf a b (t * X) (t * Y) (t * Z) F := by
-  obtain ⟨u, v, w, huvw⟩ := hprim
   have hF' : IsConicFieldOf (a : ℚ) b (t * X : ℤ) (t * Y : ℤ) (t * Z : ℤ) F := by simpa using hF
   have key := (hF'.isMinRamifiedOf_iff ha hb ha1 fun p hp hp2 ⟨hX, hY, hZ⟩ ↦ ?_).mpr ⟨h2, hab, hba⟩
   · simpa using key
   -- A prime dividing all coordinates of the twist divides `t`, and so `2`.
-  have hpt : (p : ℤ) ∣ t := by
-    have := dvd_add (dvd_add (hX.mul_left u) (hY.mul_left v)) (hZ.mul_left w)
-    rwa [show u * (t * X) + v * (t * Y) + w * (t * Z) = t by linear_combination t * huvw] at this
+  have hpt : (p : ℤ) ∣ t := dvd_of_dvd_mul_of_primitive hprim hX hY hZ
   have hpt2 : (p : ℤ) ∣ 2 := hpt.trans (by rcases ht with rfl | rfl | rfl | rfl <;> decide)
   exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (by exact_mod_cast hpt2))
 
@@ -113,7 +134,7 @@ private theorem exists_forall_isMinRamifiedOf_of_mod_four_eq_one (ha : Squarefre
       IsConicFieldOf (a : ℚ) b (t * X) (t * Y) (t * Z) F →
         IsMinRamifiedOf a b (t * X) (t * Y) (t * Z) F := by
   obtain ⟨t, ht, h⟩ := exists_forall_dyadic_of_mod_four_eq_one ha hb ha1 hb1 hb4 hpt
-    (not_two_dvd_of_primitive hprim)
+    (not_two_dvd_and_two_dvd_and_two_dvd_of_primitive hprim)
   refine ⟨t, ht, fun F _ _ hF ↦ ?_⟩
   obtain ⟨h2, h2min⟩ := h F hF
   exact isMinRamifiedOf_of_twist ha hb ha1 hprim ht hF (fun h ↦ h2 (by omega)) h2min (by omega)
@@ -183,18 +204,14 @@ theorem _root_.Squarefree.exists_isMinRamified_iff (ha : Squarefree a) (hb : Squ
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) :
     (∃ (F : Type) (_ : Field F) (_ : NumberField F), IsMinRamified a b F) ↔
       conicSymbol ℚ (a : ℚ) b = 1 := by
-  rw [conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq two_ne_zero _
-    (Int.cast_ne_zero.mpr hb.ne_zero)]
+  have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr ha.ne_zero
+  have hb0 : (b : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hb.ne_zero
   constructor
   · rintro ⟨F, _, _, h⟩
     obtain ⟨x, y, z, hF⟩ := isMinRamified_iff.mp h
-    have hz : z ≠ 0 :=
-      hF.isConicFieldOf.z_ne_zero (ha.isSquare_intCast_rat_iff_eq_one.not.mpr ha1)
-    obtain ⟨-, hpt, -⟩ := isConicFieldOf_iff.mp hF.isConicFieldOf
-    refine ⟨x / z, y / z, ?_⟩
-    field_simp
-    linear_combination -hpt
-  · rintro ⟨x, y, hxy⟩
+    exact hF.isConicFieldOf.conicSymbol_eq_one ha0 hb0
+  · rw [conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq two_ne_zero _ hb0]
+    rintro ⟨x, y, hxy⟩
     obtain ⟨t, -, F, _, _, hF⟩ := ha.exists_isMinRamifiedOf hb ha1 hb1 (x := x) (y := y) (z := 1)
       (by simp) (by linear_combination -hxy)
     exact ⟨F, ‹_›, ‹_›, hF.isMinRamified⟩
