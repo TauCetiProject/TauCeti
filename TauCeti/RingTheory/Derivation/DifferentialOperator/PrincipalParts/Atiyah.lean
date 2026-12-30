@@ -44,6 +44,8 @@ order at most `1` to its symbol `x ⊗ da ↦ D (a • x) - a • D x`
 * `TauCeti.PrincipalParts.ofTensorKaehler_injective`,
   `TauCeti.PrincipalParts.exact_ofTensorKaehler_counit` and
   `TauCeti.PrincipalParts.counit_surjective`: exactness of the Atiyah sequence.
+* `TauCeti.PrincipalParts.equivProd`: the canonical `R`-linear splitting
+  `P¹(M) ≃ₗ[R] M × (M ⊗[A] Ω[A⁄R])` of the Atiyah sequence.
 * `TauCeti.PrincipalParts.mapAlgebra_ofTensorKaehler_tmul` and
   `TauCeti.PrincipalParts.map_ofTensorKaehler`: naturality along algebra towers and in the
   module.
@@ -189,6 +191,44 @@ theorem exact_ofTensorKaehler_counit :
   · simpa [hz] using jet_counit_add_ofTensorKaehler_toTensorKaehler z
   · rintro ⟨t, rfl⟩
     exact counit_ofTensorKaehler t
+
+/-- Two `M`-valued one-forms have the same image under `ofTensorKaehler` iff they are equal. -/
+@[simp]
+theorem ofTensorKaehler_inj {t₁ t₂ : M ⊗[A] Ω[A⁄R]} :
+    ofTensorKaehler R A M t₁ = ofTensorKaehler R A M t₂ ↔ t₁ = t₂ :=
+  ofTensorKaehler_injective.eq_iff
+
+/-- The retraction `toTensorKaehler : P¹(M) → M ⊗[A] Ω[A⁄R]` is surjective. -/
+theorem toTensorKaehler_surjective : Function.Surjective (toTensorKaehler R A M) :=
+  Function.RightInverse.surjective toTensorKaehler_ofTensorKaehler
+
+variable (R A M) in
+/-- The canonical `R`-linear splitting `P¹(M) ≃ₗ[R] M × (M ⊗[A] Ω[A⁄R])` of the Atiyah exact
+sequence, sending `z` to `(counit z, toTensorKaehler z)` with inverse
+`(m, t) ↦ jet 1 m + ofTensorKaehler t`. -/
+def equivProd : PrincipalParts R A M 1 ≃ₗ[R] M × (M ⊗[A] Ω[A⁄R]) :=
+  LinearEquiv.ofLinearMap
+    ((counit R A M 1).restrictScalars R |>.prod (toTensorKaehler R A M))
+    ((jet R A M 1).coprod ((ofTensorKaehler R A M).restrictScalars R))
+    (by
+      ext x : 2
+      · simp
+      · simp)
+    (by
+      ext z
+      simp [jet_counit_add_ofTensorKaehler_toTensorKaehler])
+
+/-- Forward evaluation of `TauCeti.PrincipalParts.equivProd`. -/
+@[simp]
+theorem equivProd_apply (z : PrincipalParts R A M 1) :
+    equivProd R A M z = (counit R A M 1 z, toTensorKaehler R A M z) :=
+  (rfl)
+
+/-- Inverse evaluation of `TauCeti.PrincipalParts.equivProd`. -/
+@[simp]
+theorem equivProd_symm_apply (p : M × (M ⊗[A] Ω[A⁄R])) :
+    (equivProd R A M).symm p = jet R A M 1 p.1 + ofTensorKaehler R A M p.2 :=
+  (rfl)
 
 /-- For `M = A` the inclusion of the Atiyah sequence sends `da` to the class of `1 ⊗ a - a ⊗ 1`,
 which is the identification of `Ω[A⁄R]` with `I / I²` for the diagonal ideal `I`. -/
