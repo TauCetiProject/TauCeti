@@ -73,8 +73,8 @@ theorem isSpanFirstOrder_iff_sub_mem_span_residual
       WithLp.linearEquiv 2 ℝ (ι → ℝ) '' (-((fun i ↦ ∇ f (x i)) '' Iio k)) := by
     rw [← image_neg_eq_neg, image_image, image_image]
     exact image_congr fun i _ ↦ by simp [hf]
-  rw [hset, ← LinearEquiv.coe_toLinearMap, span_image, span_neg, mem_map_equiv,
-    coe_symm_linearEquiv, toLp_sub, toLp_ofLp, toLp_ofLp]
+  rw [hset, span_image_linearEquiv]
+  simp
 
 /-- **Span methods on quadratic functions are Krylov methods.** On a function with gradient
 `y ↦ A y - b`, the `k`-th iterate of a span method, such as gradient descent with any step sizes or
