@@ -20,8 +20,9 @@ characteristic `p` this allows every base ring whose image lies in `A ^ p`.
 
 ## Main results
 
-* `KaehlerDifferential.map_bijective_of_forall_D_algebraMap_eq_zero`: `Ω[A⁄R] → Ω[A⁄S]` is
-  bijective when `d` over `R` vanishes on the image of `S`.
+* `KaehlerDifferential.map_bijective_of_forall_D_algebraMap_eq_zero` and
+  `KaehlerDifferential.equivOfForallDAlgebraMapEqZero`: `Ω[A⁄R] ≃ₗ[A] Ω[A⁄S]` when `d` over `R`
+  vanishes on the image of `S`.
 * `KaehlerDifferential.map_bijective_of_formallyUnramified_base`: this holds when `S/R` is formally
   unramified, and `KaehlerDifferential.equivOfFormallyUnramifiedBase` is the resulting equivalence.
 
@@ -48,6 +49,28 @@ theorem map_bijective_of_forall_D_algebraMap_eq_zero (h : ∀ s : S, D R A (alge
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, map_surjective R S A⟩
   obtain ⟨y, rfl⟩ := (exact_mapBaseChange_map R S A x).1 hx
   rw [h0, LinearMap.zero_apply]
+
+/-- The canonical identification `Ω[A⁄R] ≃ₗ[A] Ω[A⁄S]` when `D R A` vanishes on the image of
+`S`. -/
+def equivOfForallDAlgebraMapEqZero (h : ∀ s : S, D R A (algebraMap S A s) = 0) :
+    Ω[A⁄R] ≃ₗ[A] Ω[A⁄S] :=
+  LinearEquiv.ofBijective (map R S A A)
+    (map_bijective_of_forall_D_algebraMap_eq_zero R S A h)
+
+/-- `equivOfForallDAlgebraMapEqZero` is the canonical map `KaehlerDifferential.map R S A A`. -/
+@[simp]
+theorem equivOfForallDAlgebraMapEqZero_apply (h : ∀ s : S, D R A (algebraMap S A s) = 0)
+    (x : Ω[A⁄R]) :
+    equivOfForallDAlgebraMapEqZero R S A h x = map R S A A x :=
+  (rfl)
+
+/-- The inverse of `equivOfForallDAlgebraMapEqZero` preserves the differential of a function. -/
+@[simp]
+theorem equivOfForallDAlgebraMapEqZero_symm_D (h : ∀ s : S, D R A (algebraMap S A s) = 0)
+    (a : A) :
+    (equivOfForallDAlgebraMapEqZero R S A h).symm (D S A a) = D R A a := by
+  rw [LinearEquiv.symm_apply_eq]
+  simp
 
 variable [Algebra.FormallyUnramified R S]
 
