@@ -291,6 +291,7 @@ theorem contMDiffAt_deckFiberEquiv [CompleteSpace F] {E'' H'' P : Type*} [Normed
         (Ψ (b p) (deckFiberEquiv hφ Ψ g (b p) (w p)))) p₀ := by
     refine (Pullback.contMDiffAt_iff φ φ.contMDiff.contMDiffAt).2
       ⟨hb, h₂.congr_of_eventuallyEq (.of_forall fun p ↦ ?_)⟩
+    dsimp only [Function.comp_apply]
     rw [apply_deckFiberEquiv]
     exact mk_fiberCast (R := ℂ) (E := V) (hφ g⁻¹ (b p)) _
   simpa only [ContinuousLinearEquiv.symm_apply_apply] using
