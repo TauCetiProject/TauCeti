@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.TotallyReal.Frame
+import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # Real-linear complex structures are conjugate to multiplication by `i`
@@ -36,6 +37,9 @@ close to `i`.
   real-linear automorphism `Φ₁`.
 * `ContinuousLinearMap.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul`:
   `A Φ = Φ i` for some real-linear isomorphism `Φ : ℂⁿ → E`, on a real normed space `E`.
+* `ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_comp_I_smul_of_finrank_eq`:
+  `A Φ = Φ i` for some real-linear isomorphism `Φ : V → E`, for any complex normed space `V` of
+  the real dimension of `E`.
 * `ContinuousLinearEquiv.symm_apply_eq_I_smul_symm_of_comp_eq`: in such a frame,
   `Φ⁻¹ A = i Φ⁻¹`.
 * `TauCeti.exists_euclideanSpace_bijective_coprod`: complex frames of a complement of a complex
@@ -110,6 +114,26 @@ theorem exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul {E : Typ
   refine ⟨n, Φ₁.trans Ψ, ContinuousLinearMap.ext fun v ↦ ?_⟩
   have h := congr(Ψ ($hΦ₁ v))
   simpa [B] using h
+
+/-- **Complex frames modelled on a given complex space.** A real-linear `A` with `A² = -1` on a
+finite-dimensional real normed space `E` is multiplication by `i` in a frame modelled on any
+finite-dimensional complex normed space `V` of the same real dimension: some real-linear
+isomorphism `Φ : V → E` satisfies `A Φ = Φ i`. -/
+theorem exists_continuousLinearEquiv_comp_eq_comp_I_smul_of_finrank_eq {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] (A : E →L[ℝ] E)
+    (hA : A ∘L A = -ContinuousLinearMap.id ℝ E)
+    (hV : Module.finrank ℝ V = Module.finrank ℝ E) :
+    ∃ Φ : V ≃L[ℝ] E,
+      A ∘L (Φ : V →L[ℝ] E) = (Φ : V →L[ℝ] E) ∘L (I • ContinuousLinearMap.id ℝ V) := by
+  obtain ⟨n, Ψ, hΨ⟩ := A.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul hA
+  -- `V` and `ℂⁿ` have the same complex dimension, so they are complex-linearly isomorphic.
+  have hn : Module.finrank ℂ V = Module.finrank ℂ (EuclideanSpace ℂ (Fin n)) := by
+    have h := hV.trans Ψ.toLinearEquiv.finrank_eq.symm
+    rw [finrank_real_of_complex, finrank_real_of_complex] at h
+    omega
+  let Θ : V ≃L[ℂ] EuclideanSpace ℂ (Fin n) := ContinuousLinearEquiv.ofFinrankEq hn
+  refine ⟨(Θ.restrictScalars' ℝ).trans Ψ, ContinuousLinearMap.ext fun v ↦ ?_⟩
+  simpa using congr($hΨ (Θ v))
 
 end ContinuousLinearMap
 
