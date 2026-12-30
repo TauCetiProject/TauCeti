@@ -707,9 +707,7 @@ theorem Equipollent.existsUnique_mem_corootSpan {ψ : Valuation D} (h : φ.Equip
   have hv : (P.flip.rootSpanProj w : N) ∈ P.corootSpan ℝ :=
     P.rootSpan_flip ℝ ▸ (P.flip.rootSpanProj w).property
   have hvw (i : ι) : P.root' i (P.flip.rootSpanProj w) = P.root' i w := by
-    have h := RootPairing.mem_corootKer.mp (P.flip.sub_coe_rootSpanProj_mem_corootKer w) i
-    rw [P.flip_coroot', map_sub, sub_eq_zero] at h
-    exact h.symm
+    simpa using P.flip.toLinearMap_coe_rootSpanProj_coroot i w
   have hψ : ψ = φ.shift (P.flip.rootSpanProj w) := ext fun i u ↦ by rw [hw, shift_apply, hvw]
   exact ⟨_, ⟨hv, hψ⟩, fun v' ⟨hv', h'⟩ ↦ φ.shift_injOn_corootSpan hv' hv (h'.symm.trans hψ)⟩
 
