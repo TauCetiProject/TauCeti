@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Data.Set.Countable
+public import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.Order.Directed
 
 /-!
 # Projective locally cyclic modules
@@ -23,7 +26,8 @@ vanishes at no nonzero element (`LinearMap.eq_zero_of_apply_eq_zero_of_directed`
 basis of a projective locally cyclic module, the coordinate functionals that do not vanish at a
 fixed nonzero element are the only nonzero ones. Hence the module is finitely generated, and then
 cyclic (`Module.Projective.isPrincipal_top_of_directed`). Conversely, a cyclic module `A ∙ x` that
-is torsion-free over a domain is free of rank at most one (`Submodule.projective_span_singleton`).
+is torsion-free over a domain is free of rank at most one (`Submodule.free_span_singleton`),
+hence projective (`Module.Projective.of_free`).
 So a torsion-free locally cyclic module over a domain is projective exactly when it is cyclic
 (`Module.Projective.iff_isPrincipal_top_of_directed`). This is the projective dimension `0` case
 of Osofsky's computation of the projective dimension of such modules from the number of
@@ -73,12 +77,9 @@ theorem directed_span_singleton_of_iSup_eq_top {ι : Type*} {a : ι → M}
     exact fun x y ↦ ⟨x, le_rfl, by rw [h0 x, h0 y]⟩
   have hmem (x : M) : ∃ i, x ∈ A ∙ a i :=
     (mem_iSup_of_directed _ hdir).mp (htop ▸ mem_top)
-  intro x y
-  obtain ⟨i, hi⟩ := hmem x
-  obtain ⟨j, hj⟩ := hmem y
-  obtain ⟨k, hik, hjk⟩ := hdir i j
-  exact ⟨a k, (span_singleton_le_iff_mem _ _).mpr (hik hi),
-    (span_singleton_le_iff_mem _ _).mpr (hjk hj)⟩
+  exact hdir.of_forall_exists
+    (fun x ↦ (hmem x).imp fun _ hx ↦ (span_singleton_le_iff_mem _ _).mpr hx)
+    (fun i ↦ ⟨a i, le_rfl⟩)
 
 /-- A countably generated locally cyclic module is the union of an increasing sequence of cyclic
 submodules. -/
@@ -102,16 +103,6 @@ theorem exists_monotone_iSup_span_singleton_eq_top_of_directed
   exact mem_iSup_of_mem n (hg_le n (mem_span_singleton_self _))
 
 end Semiring
-
-/-- A cyclic submodule `A ∙ x` of a torsion-free module over a domain is projective: it is zero or
-isomorphic to `A`. -/
-instance projective_span_singleton [Ring A] [IsDomain A] [AddCommGroup M] [Module A M]
-    [Module.IsTorsionFree A M] (x : M) :
-    Module.Projective A (A ∙ x) := by
-  obtain rfl | hx := eq_or_ne x 0
-  · rw [span_singleton_eq_bot.mpr rfl]
-    infer_instance
-  exact .of_equiv' (LinearEquiv.toSpanNonzeroSingleton A M x hx)
 
 end Submodule
 
@@ -157,8 +148,8 @@ theorem isPrincipal_top_of_directed [NoZeroDivisors A] [Module.Projective A M]
   let T := (s x).support
   have hT : ⊤ ≤ span A (T : Set M) := by
     intro y _
-    rw [← hs y, Finsupp.linearCombination_apply]
-    refine sum_mem fun m hm ↦ smul_mem _ _ (subset_span ?_)
+    rw [← hs y]
+    refine linearCombination_mem_of_forall_mem_support _ fun m hm ↦ subset_span ?_
     by_contra hmT
     have hf := (FunLike.evalLinearMap A (M →₀ A) m ∘ₗ s).eq_zero_of_apply_eq_zero_of_directed
       h hx (Finsupp.notMem_support_iff.mp hmT)

@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Rat.Encodable
-public import Mathlib.Data.Rat.Lemmas
-public import Mathlib.Tactic.FieldSimp
 public import TauCeti.Algebra.Category.ModuleCat.Projective.LocallyCyclic
 public import TauCeti.Algebra.Module.Projective.Rat
+import TauCeti.Data.Rat.ZMultiples
 
 /-!
 # Tests: projective dimension of locally cyclic modules
@@ -31,20 +30,13 @@ example : projectiveDimension (ModuleCat.of ℤ ℚ) = 1 := by
   -- Two fractions `a / b` and `c / d` are integer multiples of `1 / (b d)`.
   have h : Directed (· ≤ ·) fun x : ℚ ↦ ℤ ∙ x := by
     intro x y
-    have hx : (x.den : ℚ) ≠ 0 := by positivity
-    have hy : (y.den : ℚ) ≠ 0 := by positivity
-    refine ⟨1 / (x.den * y.den : ℚ), ?_, ?_⟩ <;>
-      simp only [Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
-    · refine ⟨x.num * y.den, ?_⟩
-      conv_rhs => rw [← Rat.num_div_den x]
-      rw [zsmul_eq_mul]
-      push_cast
-      field_simp
-    · refine ⟨y.num * x.den, ?_⟩
-      conv_rhs => rw [← Rat.num_div_den y]
-      rw [zsmul_eq_mul]
-      push_cast
-      field_simp
+    have hD : x.den * y.den ≠ 0 := mul_ne_zero x.den_nz y.den_nz
+    refine ⟨((x.den * y.den : ℕ) : ℚ)⁻¹, ?_, ?_⟩ <;>
+      dsimp only <;>
+      rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton,
+        ← AddSubgroup.mem_zmultiples_iff, Rat.mem_zmultiples_inv_natCast_iff hD]
+    · exact dvd_mul_right _ _
+    · exact dvd_mul_left _ _
   exact projectiveDimension_eq_one_of_directed h Set.countable_univ Submodule.span_univ
     fun hp ↦ not_projective_int_rat ((Module.Projective.iff_isPrincipal_top_of_directed h).mpr hp)
 
