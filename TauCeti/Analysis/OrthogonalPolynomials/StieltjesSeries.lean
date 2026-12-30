@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.MeasureTheory.Measure.ResolventTransform
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import TauCeti.RingTheory.PowerSeries.Pade.Basic
 import TauCeti.Algebra.Field.Basic
@@ -13,6 +14,7 @@ import TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import TauCeti.RingTheory.PowerSeries.Pade.Baker
 
 /-!
@@ -37,7 +39,9 @@ a Baker pair in this case too.
 
 The kernel `1 / (1 + z u)` is that of Baker and Graves-Morris. The functions of
 `TauCeti.IsStieltjesFunction` are defined on `(0, ∞)` with the kernel `1 / (w + u)`; the two are
-related by `w = 1 / z` (`stieltjesFun_eq_inv_mul_integral`). Neither is related to Mathlib's
+related by `w = 1 / z`. In terms of Mathlib's `MeasureTheory.resolventTransform`, we have
+`f(z) = z⁻¹ * resolventTransform μ (-z⁻¹)` for nonzero `z`
+(`stieltjesFun_eq_inv_mul_resolventTransform`). Neither function is Mathlib's
 `StieltjesFunction`, a right-continuous monotone function.
 
 ## Main definitions
@@ -111,10 +115,11 @@ theorem stieltjesFun_zero (μ : Measure ℝ) : stieltjesFun μ 0 = μ.real Set.u
 
 /-! ## Analyticity and the remainder -/
 
-/-- The Stieltjes function in terms of the kernel `1 / (w + u)`, at `w = 1 / z`. -/
-theorem stieltjesFun_eq_inv_mul_integral (μ : Measure ℝ) (hz : z ≠ 0) :
-    stieltjesFun μ z = z⁻¹ * ∫ u, (z⁻¹ + (u : ℂ))⁻¹ ∂μ := by
-  simp only [stieltjesFun_def, TauCeti.inv_one_add_mul_eq hz, integral_const_mul]
+/-- The Stieltjes function in terms of the resolvent transform at `-1 / z`. -/
+theorem stieltjesFun_eq_inv_mul_resolventTransform (μ : Measure ℝ) (hz : z ≠ 0) :
+    stieltjesFun μ z = z⁻¹ * resolventTransform μ (-z⁻¹) := by
+  simp only [stieltjesFun_def, TauCeti.inv_one_add_mul_eq hz, integral_const_mul,
+    resolventTransform_apply, Complex.resolvent_real_eq_inv, sub_neg_eq_add, add_comm z⁻¹]
 
 open TauCeti
 
@@ -136,7 +141,8 @@ theorem analyticOnNhd_slitPlane_stieltjesFun (hpos : ∀ᵐ u ∂μ, 0 ≤ u) :
   refine ((hinv.mul (hd.differentiableAt.comp z hinv)).congr_of_eventuallyEq
     ?_).differentiableWithinAt
   filter_upwards [isOpen_ne.mem_nhds hz0] with w hw
-  simp [Function.comp_def, stieltjesFun_eq_inv_mul_integral μ hw, stieltjesExtension_def, hmap]
+  simp [Function.comp_def, stieltjesFun_eq_inv_mul_resolventTransform μ hw, stieltjesExtension_def,
+    hmap, resolventTransform_apply, Complex.resolvent_real_eq_inv, sub_neg_eq_add, add_comm]
 
 /-- **The Stieltjes series with its remainder.** If `μ` is a measure on `[0, ∞)` with finite moments
 of the orders `j < N` and `z` is not in `(-∞, 0]`, then

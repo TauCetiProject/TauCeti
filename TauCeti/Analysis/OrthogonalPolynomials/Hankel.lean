@@ -247,7 +247,9 @@ theorem hankelDet_shifted_moment_pos_iff {d n : ℕ} (hpos : ∀ᵐ u ∂μ, 0 �
     (hint : ∀ k, k + 2 ≤ 2 * n → Integrable (fun u : ℝ ↦ u ^ (d + k)) μ) :
     0 < hankelDet (fun k ↦ ∫ u, u ^ (d + k) ∂μ) n ↔
       (n : ℕ∞) ≤ (μ.withDensity fun u ↦ ENNReal.ofReal (u ^ d)).support.encard := by
-  rw [← funext (moment_withDensity_pow (X := fun u ↦ u) aemeasurable_id hpos)]
+  have h := moment_withDensity_pow (μ := μ) (X := id) (d := d) aemeasurable_id hpos
+  simp only [id_eq] at h
+  rw [← funext h]
   apply hankelDet_moment_pos_iff
   intro k hk
   rw [MeasureTheory.integrable_withDensity_ofReal_iff (ρ := fun u : ℝ ↦ u ^ d)

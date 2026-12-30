@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.Pade.LowestTerms
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.RingTheory.PowerSeries.MomentSeries
 
 /-!
@@ -98,9 +99,7 @@ theorem exists_isBakerPade_of_coeff_eq_sum_mul_pow {ι : Type*} [Fintype ι] (β
   have hdeg : (momentDenominator β).natDegree ≤ Fintype.card ι := by
     rw [momentDenominator_def]
     refine (natDegree_prod_le _ _).trans ?_
-    refine le_trans (Finset.sum_le_sum (g := fun _ ↦ 1) fun i _ ↦ ?_) (by simp)
-    rw [sub_eq_neg_add, ← neg_mul, ← map_neg, ← Polynomial.C_1]
-    exact natDegree_linear_le
+    exact (Finset.sum_le_sum fun i _ ↦ natDegree_one_sub_C_mul_X_le (β i)).trans (by simp)
   have hp : IsPadePair f m n (trunc (m + 1) (f * (momentDenominator β : PowerSeries R)))
       (momentDenominator β) := by
     refine isPadePair_iff_eq_trunc.2
