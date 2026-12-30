@@ -22,7 +22,7 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.JorgensenSequence
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup

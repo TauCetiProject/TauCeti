@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Taylor
@@ -38,6 +39,12 @@ same power of `q(f)` (`Module.End.genEigenspace_aeval_zero_le_of_dvd`,
 `f² - μ` (`Module.End.mem_maxGenEigenspace_aeval_X_sq_sub_C`). Over a field, geometric chains
 of roots `q ^ i / d` (`i < k`) cancel from `P` when adjacent roots cancel one step at a time
 (`Module.End.aeval_apply_eq_zero_of_eq_prod_mul`).
+
+Conversely, if `p(f)` kills a nonzero vector and `p` is a nonzero polynomial that splits, then some
+root of `p` is an eigenvalue of `f`
+(`Module.End.exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero`). So over an algebraically closed
+field the eigenvalues of `f ^ n`, for `n ≠ 0`, are the `n`-th powers of those of `f`
+(`Module.End.HasEigenvalue.exists_pow_eq`).
 
 For a family of endomorphisms, a multivariate polynomial acts on a joint eigenvector by its value
 at the tuple of eigenvalues (`MvPolynomial.algHom_apply_eq_aeval_smul_of_jointEigenvector`).
@@ -121,6 +128,38 @@ theorem maxGenEigenspace_le_maxGenEigenspace_aeval {R M : Type*} [CommRing R] [A
     [Module R M] (f : End R M) (p : R[X]) (μ : R) :
     f.maxGenEigenspace μ ≤ (aeval f p).maxGenEigenspace (p.eval μ) :=
   genEigenspace_le_genEigenspace_aeval f p μ ⊤
+
+/-- If a nonzero vector is killed by `p(f)` for a nonzero polynomial `p` that splits, then some root
+of `p` is an eigenvalue of `f`. The space need not be finite-dimensional. -/
+theorem exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] {f : End K V} {p : K[X]} (hp : p.Splits) (hp0 : p ≠ 0) {v : V} (hv : v ≠ 0)
+    (h : aeval f p v = 0) : ∃ μ, p.IsRoot μ ∧ f.HasEigenvalue μ := by
+  suffices H : ∀ s : Multiset K, aeval f (s.map (X - C ·)).prod v = 0 →
+      ∃ μ ∈ s, f.HasEigenvalue μ by
+    rw [hp.eq_prod_roots, map_mul, aeval_C, mul_apply_eq_comp, Module.algebraMap_end_apply,
+      smul_eq_zero_iff_right (leadingCoeff_ne_zero.2 hp0)] at h
+    exact (H _ h).imp fun μ hμ ↦ ⟨isRoot_of_mem_roots hμ.1, hμ.2⟩
+  intro s
+  induction s using Multiset.induction with
+  | empty => exact fun h ↦ absurd (by simpa using h) hv
+  | cons μ s ih =>
+    intro h
+    by_cases hs : aeval f (s.map (X - C ·)).prod v = 0
+    · exact (ih hs).imp fun _ ↦ And.imp_left Multiset.mem_cons_of_mem
+    · refine ⟨μ, Multiset.mem_cons_self μ s, hasEigenvalue_of_hasEigenvector
+        ⟨mem_eigenspace_iff.2 (sub_eq_zero.1 ?_), hs⟩⟩
+      simpa [Module.algebraMap_end_apply] using h
+
+/-- Over an algebraically closed field every eigenvalue of `f ^ n`, for `n ≠ 0`, is the `n`-th power
+of an eigenvalue of `f`. The space need not be finite-dimensional. -/
+theorem HasEigenvalue.exists_pow_eq {K V : Type*} [Field K] [IsAlgClosed K] [AddCommGroup V]
+    [Module K V] {f : End K V} {n : ℕ} (hn : n ≠ 0) {μ : K} (h : (f ^ n).HasEigenvalue μ) :
+    ∃ ν, ν ^ n = μ ∧ f.HasEigenvalue ν := by
+  obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+  obtain ⟨ν, hν, hf⟩ := exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero (f := f)
+    (IsAlgClosed.splits (X ^ n - C μ)) (X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hn) μ) hv.2
+    (by simp [hv.apply_eq_smul, Module.algebraMap_end_apply])
+  exact ⟨ν, by simpa [sub_eq_zero] using hν, hf⟩
 
 /-- If `p` divides `q`, a vector killed by `p(f)` is killed by `q(f)`. -/
 theorem aeval_apply_eq_zero_of_dvd {R M : Type*} [CommSemiring R] [AddCommMonoid M]

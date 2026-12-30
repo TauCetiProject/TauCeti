@@ -595,7 +595,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_
   classical
   -- A locally finite partition of unity `gᵢ`, and cutoffs `hᵢ` equal to `1` near the
   -- supports of the `gᵢ`, supported in compact sets `Bᵢ`, `(Bᵢ)` locally finite.
-  obtain ⟨ι, g, h, B, hBc, hB, hgB, hhB, hhg, -, hg1⟩ :=
+  obtain ⟨ι, g, h, B, hBc, hB, hgB, hhB, hhg, -, -, hg1⟩ :=
     exists_locallyFinite_finsum_complex_eq_one 𝓘(ℝ, CoordinateSpace n) (M := M)
   have hgc (i : ι) : HasCompactSupport (g i) :=
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)

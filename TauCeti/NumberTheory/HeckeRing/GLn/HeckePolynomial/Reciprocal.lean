@@ -35,6 +35,8 @@ This is the root rule relating a Hecke eigensystem to its dual.
   `TauCeti.scaleRoots_glnHeckePolynomial_eq_mul_prod_X_sub_C_of_eval`: factorization of the
   twisted / root-scaled Hecke polynomial induced by a `q`-Pochhammer relation on reciprocal Hecke
   polynomials.
+* `TauCeti.neg_coeff_pred_glnHeckePolynomial_eq_of_lift_factorization`: the negative
+  subleading coefficient from a reciprocal `q`-Pochhammer lift relation.
 * `TauCeti.zero_mem_roots_glnHeckePolynomial_iff`: over an integral domain, if `T₀ ≠ 0`, then `0`
   is a root of the Hecke polynomial exactly when `q^{n-1} Tₙ = 0`.
 * `TauCeti.roots_glnHeckePolynomial_of_mul_eq_rev`: over a field, if `T₀ ≠ 0` and
@@ -50,6 +52,10 @@ This is the root rule relating a Hecke eigensystem to its dual.
 Adapted and generalized from `New.scaleRoots_heckePoly_eq`
 (`src/Lib/GaloisRep/Main/ThetaLift.lean`) of [grh-lean](https://github.com/lsernau/grh-lean)
 (commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+The subleading-coefficient formula is adapted from
+`New.Selmer.neg_coeff_eq_of_hasLiftHeckePolynomial` in
+`src/New/Congruences/GaloisRepresentations/RowsFromEigensystems.lean` of grh-lean (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -122,6 +128,25 @@ theorem scaleRoots_glnHeckePolynomial_eq_mul_prod_X_sub_C_of_eval [IsDomain A] [
   refine eq_of_infinite_eval_eq _ _ <| Set.infinite_univ.mono fun x _ ↦ ?_
   simpa only [Set.mem_ofPred_eq, eval_mul, eval_comp, eval_qPochhammer, eval_C, eval_X] using
     h_eval x
+
+/-- A `q`-Pochhammer factorization of reciprocal Hecke polynomials determines the negative
+subleading coefficient of the target polynomial. The geometric sum is multiplied by the
+coefficient `T 0` of `X^n` in the source polynomial, which is one for a normalized eigensystem. -/
+theorem neg_coeff_pred_glnHeckePolynomial_eq_of_lift_factorization {q μ ν : A} {n N s : ℕ}
+    {T : Fin (n + 1) → A} {U : Fin (N + 1) → A} (hn : 0 < n) (hN : 0 < N)
+    (hfactor : (glnHeckePolynomial N q U).reflect N =
+      ((glnHeckePolynomial n q T).reflect n).comp (C μ * X) *
+        qPochhammer (C ν * X) (C q) s) :
+    -(glnHeckePolynomial N q U).coeff (N - 1) =
+      μ * T ⟨1, Nat.succ_lt_succ hn⟩ + (ν * ∑ l ∈ range s, q ^ l) * T 0 := by
+  have h0 : ((glnHeckePolynomial n q T).reflect n).coeff 0 = T 0 := by
+    simp
+  have h1 : ((glnHeckePolynomial n q T).reflect n).coeff 1 = -T ⟨1, Nat.succ_lt_succ hn⟩ := by
+    simpa [show Nat.choose 1 2 = 0 by decide] using
+      coeff_reflect_glnHeckePolynomial q T ⟨1, Nat.succ_lt_succ hn⟩
+  rw [← revAt_le hN, ← coeff_reflect, hfactor, mul_coeff_one]
+  simp [h0, h1, coeff_one_qPochhammer_C_mul_X]
+  ring
 
 /-- **The root `0` of a Hecke polynomial.** Over an integral domain, if `T₀ ≠ 0`, then `0` is a
 root of the Hecke polynomial exactly when its constant coefficient `(-1)^n q^{n(n-1)/2} Tₙ`

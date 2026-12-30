@@ -748,13 +748,13 @@ private theorem lift_comp_coeff_iteratedCoeff (hdB : IsUngradedDGAlgebra dB) (g 
 
 /-- **The box tensor product of a composite is the product of the box tensor products**:
 `(g ∘ f) ⊠ N = (f ⊠ N) * (g ⊠ N)` for homomorphisms `f : P → P'` and `g : P' → P''` of type `DA`
-bimodules, when `dB` is a differential, over a ring of characteristic two, and `N` is bounded or
-the coefficients of `f` and `g` vanish from some arity on. In the matrix convention of morphisms of
-type `D` structures, the product `(f ⊠ N) * (g ⊠ N)` is the composite of `f ⊠ N` followed by
-`g ⊠ N`. Unlike the composites of morphisms in the type `D` argument
-(`TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_coeff_eq_zero`), this holds on
-the nose: a path along `N` of length `i + j` is a path of length `i`, seen by `fᵢ`, followed by one
-of length `j`, seen by `gⱼ`. -/
+bimodules, when `dB` is a differential, over a ring of characteristic two, and `N` is bounded or the
+coefficients of `f` and `g` vanish from some arity on. In the matrix convention of morphisms of type
+`D` structures, the product `(f ⊠ N) * (g ⊠ N)` is the composite of `f ⊠ N` followed by `g ⊠ N`.
+Unlike the composites of morphisms in the type `D` argument
+(`TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy`), this holds on the nose: a path
+along `N` of length `i + j` is a path of length `i`, seen by `fᵢ`, followed by one of length `j`,
+seen by `gⱼ`. -/
 theorem boxMorphism_comp (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'')
     (f : TypeDAHom P P') (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
     (hg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :

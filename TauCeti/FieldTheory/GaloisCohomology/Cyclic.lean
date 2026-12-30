@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyc
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HerbrandQuotient
 public import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.Invariant.Units
 
@@ -100,7 +101,7 @@ theorem exists_unitsMap_eq_of_smul_eq {K L : Type*} [Field K] [Field L] [Algebra
   Algebra.IsInvariant.exists_unitsMap_eq (G := L ≃ₐ[K] L) fun σ ↦ by
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg σ)
     have h : (g ^ k) • x = x := (MulAction.stabilizer _ x).zpow_mem hx k
-    simpa [AlgEquiv.smul_units_def] using congrArg Units.val h
+    exact ((g ^ k).smul_units_eq_self_iff x).1 h
 
 section Periodic
 

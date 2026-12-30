@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightNhds
+import Mathlib.Topology.Order.AtTopBotIxx
+import Mathlib.Topology.Order.Separable
 import TauCeti.Topology.Closure
 
 /-!
@@ -34,7 +36,8 @@ order has a countable such `D`.
 
 The file also describes the one-sided neighbourhoods `𝓝[s ∩ Iio a] a` and `𝓝[s ∩ Ioi a] a` along a
 set `s`: they are nontrivial when `s` is dense and `a` is not isolated on that side, and countably
-generated when `s` is countable, even if the space is not first countable.
+generated when `s` is countable, even if the space is not first countable. If `s` is moreover dense,
+then all the one-sided neighbourhoods `𝓝[<] a` and `𝓝[>] a` are countably generated.
 
 The file also records that the initial segments `Iic u` converge pointwise to `Iic t` as `u`
 decreases to `t`, and to `Iio t` as `u` increases to `t`.
@@ -53,6 +56,8 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
 * `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio` and
   `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Ioi`: the one-sided neighbourhoods along a
   countable set are countably generated.
+* `Dense.isCountablyGenerated_nhdsLT` and `Dense.isCountablyGenerated_nhdsGT`: the one-sided
+  neighbourhoods are countably generated if there is a countable dense set.
 * `TauCeti.exists_seq_strictAnti_tendsto_of_le_nhdsGT`: a strictly decreasing sequence tending to
   `a` along a countably generated filter finer than `𝓝[>] a`.
 * `Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed` and
@@ -188,6 +193,20 @@ theorem Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio {X : Type*} [Lin
   · rintro ⟨v, hv, hvU⟩
     exact mem_of_superset
       (inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hv.2))) hvU
+
+/-- In a linear order with a countable dense set, the neighbourhoods of a point from the left are
+countably generated. -/
+@[to_dual /-- In a linear order with a countable dense set, the neighbourhoods of a point from the
+right are countably generated. -/]
+theorem Dense.isCountablyGenerated_nhdsLT {X : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] {s : Set X} (hs : Dense s) (hsc : s.Countable) (a : X) :
+    (𝓝[<] a).IsCountablyGenerated := by
+  rcases eq_or_neBot (𝓝[<] a) with h | h
+  · rw [h]
+    exact isCountablyGenerated_bot
+  have : TopologicalSpace.SeparableSpace X := ⟨s, hsc, hs⟩
+  rw [← map_coe_Iio_atTop a (fun b hb ↦ h.ne (nhdsLT_eq_bot_iff.2 (.inr ⟨b, hb⟩)))]
+  infer_instance
 
 /-- Along a nontrivial countably generated filter finer than the right neighbourhoods of `a`, there
 is a strictly decreasing sequence, which can be chosen with any property that holds eventually. -/

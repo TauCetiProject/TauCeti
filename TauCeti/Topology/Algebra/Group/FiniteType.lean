@@ -40,10 +40,10 @@ open scoped Pointwise
 
 namespace Subgroup
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- An open level has a finite double coset set when `G ⧸ Γ` is compact. -/
-theorem finite_doubleCoset_of_compactSpace_quotient
+theorem finite_doubleCoset_of_compactSpace_quotient [SeparatelyContinuousMul G]
     (Γ K : Subgroup G) [CompactSpace (G ⧸ Γ)] (hK : IsOpen (K : Set G)) :
     Finite (DoubleCoset.Quotient (Γ : Set G) K) := by
   classical
@@ -72,6 +72,8 @@ theorem finite_doubleCoset_of_compactSpace_quotient
     refine ⟨((k * g)⁻¹ * q.out⁻¹)⁻¹, Γ.inv_mem hγ, k⁻¹, K.inv_mem hk, ?_⟩
     simp [mul_inv_rev, mul_assoc]
   exact finite_univ_iff.mp (himage ▸ S.finite_toSet.image _)
+
+variable [IsTopologicalGroup G]
 
 /-- If `K` is compact and `Γ \ G / K` is finite, a compact set has left `Γ`-translates covering
 `G`. No separation, openness or discreteness hypothesis is needed. -/

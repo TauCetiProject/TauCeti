@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.LineSum.Component
 public import TauCeti.Order.Partition.Sum
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Setoid
 
 /-!
@@ -40,6 +41,8 @@ partition with a part that violates this.
   irreducible components.
 * `Matrix.HasMarginals.supportPartition_eq_iff`: the support partition is the only partition into
   irreducible components.
+* `Matrix.HasMarginals.supportPartition_le_iff`: the partitions coarser than the support partition
+  are the partitions into components.
 * `Matrix.HasMarginals.forall_apply_ne_iff`: no entry is equal to the line sum exactly when no
   irreducible component has just one row.
 * `Matrix.HasMarginals.submatrix_eq_blockDiagonal'`: a matrix with constant line sums is block
@@ -90,6 +93,35 @@ theorem HasMarginals.supportPartition_eq_iff
       ∀ B ∈ P.parts, A.IsIrreducibleLineSumComponent r B.toLeft B.toRight := by
   simp only [supportPartition_def, SimpleGraph.blocks_reachableSetoid_eq_iff, Subtype.forall,
     isIrreducibleLineSumComponent_iff_exists_supp_eq hr hA, toLeft_disjSum_toRight]
+
+/-- If all line sums of `A` are equal to `r ≠ 0`, a partition `P` of the rows and columns together
+is coarser than the support partition of `A` exactly when each of its parts is a component of
+`A`. -/
+theorem HasMarginals.supportPartition_le_iff
+    (hA : A.HasMarginals (fun _ => r) (fun _ => r)) (hr : r ≠ 0)
+    {P : Finpartition (univ : Finset (ι ⊕ κ))} :
+    A.supportPartition ≤ P ↔ ∀ B ∈ P.parts, A.IsLineSumComponent r B.toLeft B.toRight := by
+  rw [Finpartition.le_iff_forall_part_subset]
+  refine ⟨fun h B hB => ?_, fun h v => ?_⟩
+  · -- The row and the column of a nonzero entry lie in the same part of `P`.
+    have key {i : ι} {j : κ} (hij : A i j ≠ 0) : .inl i ∈ B ↔ .inr j ∈ B := by
+      have hadj : A.supportGraph.Adj (.inl i) (.inr j) := (A.supportGraph_adj_inl_inr i j).2 hij
+      have hj : .inr j ∈ P.part (.inl i) := h _ (mem_part_supportPartition.2 hadj.reachable)
+      have hi : .inl i ∈ P.part (.inr j) := h _ (mem_part_supportPartition.2 hadj.symm.reachable)
+      exact ⟨fun hiB => P.part_eq_of_mem hB hiB ▸ hj, fun hjB => P.part_eq_of_mem hB hjB ▸ hi⟩
+    refine (isLineSumComponent_iff_forall_mem_iff_mem hr hA).2
+      ⟨?_, fun i j hij => by simpa using key hij⟩
+    obtain ⟨i | j, hv⟩ := P.nonempty_of_mem_parts hB
+    · exact ⟨i, mem_toLeft.2 hv⟩
+    · obtain ⟨i, hij⟩ := (hA.biTotal_ne_zero (fun _ => hr) fun _ => hr).2 j
+      exact ⟨i, mem_toLeft.2 ((key hij).2 hv)⟩
+  · -- A component contains the connected component of each of its rows and columns.
+    have hsub := (h _ (P.part_mem.2 (mem_univ v))).supp_subset hA
+      (SimpleGraph.ConnectedComponent.connectedComponentMk_mem (v := v))
+      (by rw [toLeft_disjSum_toRight]; exact P.mem_part (mem_univ v))
+    rw [toLeft_disjSum_toRight] at hsub
+    exact fun w hw => hsub (SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff.2
+      (mem_part_supportPartition.1 hw))
 
 /-- If all line sums of `A` are equal to `r ≠ 0`, no entry of `A` is equal to `r` exactly when no
 part of the support partition contains just one row. -/
