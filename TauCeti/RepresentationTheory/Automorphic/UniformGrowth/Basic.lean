@@ -36,6 +36,9 @@ decay; with it the stages of negative exponent are zero as soon as `H` is unboun
   invariant under `Γ`.
 * `TauCeti.adelicSmoothFunctions.uniformModerateGrowth I H Γ`: the functions of uniform moderate
   growth which are left invariant under `Γ`.
+* `TauCeti.adelicSmoothFunctions.uniformModerateGrowthSubrepresentation I Γ K`,
+  `TauCeti.adelicSmoothFunctions.uniformModerateGrowthFiniteSubrepresentation I Γ K`: the same
+  space for a height `K`, as a representation of `G × D` and of `D` by right translation.
 
 ## Main results
 
@@ -344,5 +347,53 @@ theorem rightTranslate_mem_uniformModerateGrowth [ContinuousConstSMul (ConjAct D
     rightTranslate_mem_uniformGrowth y ?_ (uniformGrowth_monotone hH (le_max_left N 0) hN)⟩
   exact (isBigO_refl _ _).comp_mul_right_rpow_of_le (le_max_right N 0)
     (fun x ↦ zero_le_one.trans (hH x)) y fun x ↦ (Real.le_norm_self _).trans (h x)
+
+section Subrepresentation
+
+variable [ContinuousConstSMul (ConjAct D) D]
+
+variable (I Γ) in
+/-- The functions of uniform moderate growth for a height `K` which are left invariant under `Γ`, as
+a subrepresentation of the right translations by `G × D`. -/
+def uniformModerateGrowthSubrepresentation (K : GroupHeight (G × D)) :
+    Subrepresentation (rightTranslate I G D) where
+  toSubmodule := uniformModerateGrowth I K Γ
+  apply_mem_toSubmodule y _ := rightTranslate_mem_uniformModerateGrowth K.one_le y
+    ((HasModerateGrowth.iff_isBigO K.nonneg).2
+      ⟨1, zero_le_one, by simpa using K.isBigO_rpow_comp_mul_right 1 y⟩)
+
+@[simp]
+theorem uniformModerateGrowthSubrepresentation_toSubmodule (K : GroupHeight (G × D)) :
+    (uniformModerateGrowthSubrepresentation I Γ K).toSubmodule = uniformModerateGrowth I K Γ :=
+  (rfl)
+
+@[simp]
+theorem mem_uniformModerateGrowthSubrepresentation {K : GroupHeight (G × D)}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ uniformModerateGrowthSubrepresentation I Γ K ↔ f ∈ uniformModerateGrowth I K Γ :=
+  Iff.rfl
+
+variable (I Γ) in
+/-- The restriction of `uniformModerateGrowthSubrepresentation` to the right translations by `D`. -/
+def uniformModerateGrowthFiniteSubrepresentation (K : GroupHeight (G × D)) :
+    Subrepresentation (finiteRightTranslate I G D) where
+  toSubmodule := (uniformModerateGrowthSubrepresentation I Γ K).toSubmodule
+  apply_mem_toSubmodule t f hf := by
+    simpa only [rightTranslate_one_mk] using
+      (uniformModerateGrowthSubrepresentation I Γ K).apply_mem_toSubmodule (1, t) hf
+
+@[simp]
+theorem uniformModerateGrowthFiniteSubrepresentation_toSubmodule (K : GroupHeight (G × D)) :
+    (uniformModerateGrowthFiniteSubrepresentation I Γ K).toSubmodule =
+      uniformModerateGrowth I K Γ :=
+  (rfl)
+
+@[simp]
+theorem mem_uniformModerateGrowthFiniteSubrepresentation {K : GroupHeight (G × D)}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ uniformModerateGrowthFiniteSubrepresentation I Γ K ↔ f ∈ uniformModerateGrowth I K Γ :=
+  Iff.rfl
+
+end Subrepresentation
 
 end TauCeti.adelicSmoothFunctions
