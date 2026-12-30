@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
-import Mathlib.Analysis.LocallyConvex.AbsConvex
 import TauCeti.Analysis.LocallyConvex.Barrel
 import TauCeti.Topology.Algebra.OpenMapping.Complete
 
@@ -23,8 +22,9 @@ spaces of distributions. The price is that the target is locally convex.
 
 For the proof let `G ⊆ E × F` be the graph of `f`. Since `(x, y) - (0, y - f x)` lies in `G`, the
 map `j : F → (E × F) ⧸ G`, `y ↦ [(0, y)]`, is a continuous linear bijection onto a Hausdorff space.
-If `U` is an absolutely convex neighbourhood of `0` in `F`, then the closure of `f ⁻¹' U` is a
-barrel, hence a neighbourhood of `0`, and this makes the closure of `j '' U` a neighbourhood of `0`.
+If `U` is a neighbourhood of `0` in `F`, then the closure of `f ⁻¹' U` is a neighbourhood of `0`
+(`LinearMap.closure_preimage_mem_nhds_zero_of_barrelledSpace`), and this makes the closure of
+`j '' U` a neighbourhood of `0`.
 As `F` is complete and first countable, `j` is then open
 (`TauCeti.isOpenMap_of_closure_image_mem_nhds`). So `f` is continuous, because
 `j (f x) = -[(x, 0)]` is continuous in `x`.
@@ -56,24 +56,6 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 
 namespace LinearMap
 
-omit [IsUniformAddGroup F] in
-/-- **Linear maps from a barrelled space are nearly continuous**: the closure of the preimage of a
-neighbourhood of zero in a locally convex space is a neighbourhood of zero. -/
-private theorem closure_preimage_mem_nhds_zero (f : E →ₗ[𝕜] F) {U : Set F} (hU : U ∈ 𝓝 (0 : F)) :
-    closure (f ⁻¹' U) ∈ 𝓝 (0 : E) := by
-  obtain ⟨V, ⟨hV, hVc⟩, hVU⟩ := (nhds_hasBasis_absConvex 𝕜 F).mem_iff.1 hU
-  refine mem_of_superset ?_ (closure_mono (preimage_mono hVU))
-  rw [id_eq]
-  refine TauCeti.IsBarrel.mem_nhds_zero (𝕜 := 𝕜) ⟨isClosed_closure, ?_, ?_⟩
-  · refine AbsConvex.closure ⟨fun a ha ↦ ?_, hVc.2.linear_preimage f⟩
-    rintro _ ⟨x, hx, rfl⟩
-    simpa using hVc.1 a ha (smul_mem_smul_set hx)
-  · refine Absorbent.mono (fun x ↦ ?_) subset_closure
-    filter_upwards [absorbent_nhds_zero (𝕜 := 𝕜) hV (f x),
-      Bornology.eventually_ne_cobounded (0 : 𝕜)] with a ha ha0
-    rw [singleton_subset_iff, mem_smul_set_iff_inv_smul_mem₀ ha0] at ha ⊢
-    simpa using ha
-
 variable [CompleteSpace F] [(𝓝 (0 : F)).IsCountablyGenerated]
 
 /-- **The closed graph theorem for barrelled spaces.** A linear map with closed graph from a
@@ -81,9 +63,8 @@ barrelled space over `ℝ` or `ℂ` to a complete first countable locally convex
 Fréchet space, is continuous. -/
 theorem continuous_of_isClosed_graph_of_barrelledSpace (f : E →ₗ[𝕜] F)
     (hf : IsClosed (f.graph : Set (E × F))) : Continuous f := by
-  have : T3Space ((E × F) ⧸ f.graph) := by
-    have : IsClosed (f.graph.toAddSubgroup : Set (E × F)) := hf
-    exact QuotientAddGroup.instT3Space (N := f.graph.toAddSubgroup)
+  -- So the quotient by the graph is Hausdorff (`Submodule.t3_quotient_of_isClosed`).
+  have : IsClosed (f.graph : Set (E × F)) := hf
   -- The map `y ↦ [(0, y)]` is a continuous linear injection of `F` into the quotient by the graph.
   let j : F →L[𝕜] (E × F) ⧸ f.graph := f.graph.mkQL ∘L ContinuousLinearMap.inr 𝕜 E F
   have hj (x : E) (y : F) : f.graph.mkQ (x, y) = j (y - f x) := by
@@ -99,7 +80,7 @@ theorem continuous_of_isClosed_graph_of_barrelledSpace (f : E →ₗ[𝕜] F)
     obtain ⟨V, hV, hVU⟩ := exists_nhds_half_neg hU
     have hq : IsOpenMap f.graph.mkQ := f.graph.isOpenMap_mkQ
     have hprod : closure (f ⁻¹' V) ×ˢ V ∈ 𝓝 (0 : E × F) :=
-      prod_mem_nhds (f.closure_preimage_mem_nhds_zero hV) hV
+      prod_mem_nhds (f.closure_preimage_mem_nhds_zero_of_barrelledSpace hV) hV
     refine mem_of_superset (by simpa using hq.image_mem_nhds hprod) ?_
     rintro _ ⟨⟨x, y⟩, ⟨hx, hy⟩, rfl⟩
     have hc : Continuous fun x : E ↦ f.graph.mkQ (x, y) :=
