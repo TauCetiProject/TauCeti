@@ -71,8 +71,8 @@ theorem torus_eq_eqToHom_comp_hopfSpec_map :
     ← UniversalEnvelopingAlgebra.kostantWeightTorusToToral_def, groupSchemeι_def,
     UniversalEnvelopingAlgebra.kostantWeightTorusToToral_comp_ι]
 
-/-- The torus of a Chevalley datum followed by the spectrum of a homomorphism of Hopf algebras is the
-spectrum of the composite homomorphism. -/
+/-- The torus of a Chevalley datum followed by the spectrum of a homomorphism of Hopf algebras is
+the spectrum of the composite homomorphism. -/
 theorem torus_comp_hopfSpec_map {Y : _root_.CommHopfAlgCat.{0} ℤ}
     (f : Y ⟶ D.coordinateHopfAlgebra) :
     D.torus ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of ℤ)).map f.op =

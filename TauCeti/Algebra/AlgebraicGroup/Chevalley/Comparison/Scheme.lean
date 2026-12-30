@@ -91,21 +91,19 @@ theorem schemePointsMulEquiv_comp_comparison (A : Type) [CommRing A]
     E.schemePointsMulEquiv A (p ≫ (D.comparison E h).hom.hom) =
       D.comparisonPoints E h A (D.schemePointsMulEquiv A p) := by
   obtain ⟨q, rfl⟩ := (D.groupSchemePointMulEquiv A).surjective p
-  have h1 : D.groupSchemePointMulEquiv A q ≫ (D.comparison E h).hom.hom =
-      E.groupSchemePointMulEquiv A ((D.comparisonCoordinateMap E h).hom.mapDomain q) := by
-    refine Over.OverMorphism.ext ?_
-    rw [Over.comp_left, groupSchemePointMulEquiv_apply_left, groupSchemePointMulEquiv_apply_left,
-      BialgHom.mapDomain_apply]
-    have hc : (D.comparison E h).hom.hom.left = eqToHom D.groupScheme_X_left ≫
-        Spec.map (CommRingCat.ofHom (D.comparisonCoordinateMap E h).hom.toAlgHom.toRingHom) ≫
-          eqToHom E.groupScheme_X_left.symm := by
-      rw [comparison_def, hopfSpec_map_hom_hom_left]
-      exact ((Category.id_comp _).trans (Category.comp_id _)).symm
-    refine (congrArg (fun r ↦ (Spec.map (CommRingCat.ofHom q.ofConv.toRingHom) ≫
-      eqToHom D.groupScheme_X_left.symm) ≫ r) hc).trans ?_
-    rw [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ← Category.assoc,
-      ← Spec.map_comp]
-    rfl
+  have hG (G : ChevalleyDatum t ht) : G.groupScheme =
+      (hopfSpec (CommRingCat.of ℤ)).obj (Opposite.op G.coordinateHopfAlgebra) :=
+    UniversalEnvelopingAlgebra.kostantToralGroupScheme_eq_hopfSpec _ _ _ _ _ _ _ _
+  have h1 := CommHopfAlgCat.pointMulEquivOfPresentation_mapDomain (R := ℤ) A (hG E) (hG D)
+    (E.groupSchemePointMulEquiv A) (D.groupSchemePointMulEquiv A)
+    (E.groupSchemePointMulEquiv_apply_left A) (D.groupSchemePointMulEquiv_apply_left A)
+    (D.comparisonCoordinateMap E h) q
+  -- `hG` holds by definition, so the transports along it are identities.
+  have hc : D.comparison E h = eqToHom (hG D) ≫
+      (hopfSpec (CommRingCat.of ℤ)).map (D.comparisonCoordinateMap E h).op ≫
+        eqToHom (hG E).symm :=
+    ((Category.id_comp _).trans (Category.comp_id _)).symm
+  rw [← hc, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h1
   rw [h1, schemePointsMulEquiv_groupSchemePointMulEquiv,
     schemePointsMulEquiv_groupSchemePointMulEquiv, map_universalPoint, map_universalPoint,
     toConv_ofConv, toConv_ofConv, mulEquiv_mapDomain_comparisonCoordinateMap]

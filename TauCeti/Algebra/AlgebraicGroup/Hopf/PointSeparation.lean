@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.RingTheory.FiniteType.PointSeparation
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.RingTheory.GeometricPoints
 
 /-!
 # Morphisms from a reduced affine group are determined on geometric points
@@ -27,9 +26,8 @@ is determined by its effect on the points over all algebraically closed fields.
   `K` are equal.
 * `BialgHom.eq_unit_comp_counit_of_forall_mapDomain_eq_one`: a homomorphism from `Spec H` is trivial
   if it is trivial on the points over `K`.
-* `AlgHom.ext_of_forall_isAlgClosed`, `BialgHom.ext_of_forall_isAlgClosed`: over any base ring,
-  homomorphisms into a reduced ring that agree on the points over all algebraically closed fields
-  are equal.
+* `BialgHom.ext_of_forall_isAlgClosed`: over any base ring, homomorphisms into a reduced ring that
+  agree on the points over all algebraically closed fields are equal.
 
 ## References
 
@@ -41,20 +39,6 @@ public section
 open WithConv TauCeti
 
 universe u v w
-
-/-- **Algebra homomorphisms into a reduced ring are determined on geometric points**: they are equal
-if they agree after every homomorphism to an algebraically closed field. -/
-theorem AlgHom.ext_of_forall_isAlgClosed {R : Type v} {S : Type u} {H : Type w} [CommRing R]
-    [CommRing S] [IsReduced S] [Algebra R S] [Semiring H] [Algebra R H] {f g : H →ₐ[R] S}
-    (h : ∀ (k : Type u) [Field k] [IsAlgClosed k] [Algebra R k] (p : S →ₐ[R] k),
-      p.comp f = p.comp g) : f = g := by
-  refine AlgHom.ext fun x ↦ ?_
-  rw [← sub_eq_zero, ← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
-  intro P hP
-  rw [← Ideal.algebraMap_residueField_eq_zero, map_sub, sub_eq_zero]
-  apply (algebraMap P.ResidueField (AlgebraicClosure P.ResidueField)).injective
-  exact DFunLike.congr_fun (h _ ((IsScalarTower.toAlgHom R P.ResidueField _).comp
-    (IsScalarTower.toAlgHom R S P.ResidueField))) x
 
 /-- **Homomorphisms from a reduced affine monoid are determined on geometric points**: two bialgebra
 homomorphisms into a reduced ring are equal if they agree on the points over every algebraically
