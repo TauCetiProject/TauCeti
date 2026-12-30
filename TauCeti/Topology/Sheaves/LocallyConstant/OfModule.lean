@@ -549,6 +549,20 @@ def compactOpensSheafFunctorCompGlobalSectionsIso :
     -- with different (only definitionally equal) carriers, so they cannot rewrite this goal.
     exact compactOpensSectionsTopEquiv_map f.hom x
 
+@[simp]
+theorem compactOpensSheafFunctorCompGlobalSectionsIso_hom_app
+    (M : ModuleCat.{u} (LocallyConstant X Λ)) :
+    (compactOpensSheafFunctorCompGlobalSectionsIso X Λ).hom.app M =
+      (globalSectionsCompactOpensSheafIso X Λ M).hom :=
+  (rfl)
+
+@[simp]
+theorem compactOpensSheafFunctorCompGlobalSectionsIso_inv_app
+    (M : ModuleCat.{u} (LocallyConstant X Λ)) :
+    (compactOpensSheafFunctorCompGlobalSectionsIso X Λ).inv.app M =
+      (globalSectionsCompactOpensSheafIso X Λ M).inv :=
+  (rfl)
+
 end Sheaf
 
 end TauCeti

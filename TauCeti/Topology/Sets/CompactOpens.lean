@@ -74,8 +74,8 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
 * `TopologicalSpace.CompactOpens.exists_subset_preimage_subtypeVal_eq`: in a prespectral space,
   every compact open subset of a subspace contained in an open set `U` is cut out by a compact open
   subset of the whole space contained in `U`.
-* `TopologicalSpace.CompactOpens.le_iSup_toOpens`: in a prespectral space, every open set is the
-  union of the compact open sets it contains.
+* `TopologicalSpace.CompactOpens.le_iSup_toOpens`: in a prespectral space, every open set is
+  covered by the compact open sets it contains.
 * `TopologicalSpace.CompactOpens.exists_finset_le_sup_of_forall_mem`: a compact open set covered
   by compact open sets satisfying `P` is covered by finitely many of them.
 * `TopologicalSpace.CompactOpens.exists_le_subset_mem`,
@@ -436,7 +436,7 @@ theorem exists_le_and_subset_of_mem_iSup {ι : Type*} {U : ι → Opens X} {W : 
   obtain ⟨V, hVW, hVU, hxV⟩ := exists_le_subset_mem (U i).isOpen hx hi
   exact ⟨V, ⟨hVW, i, hVU⟩, hxV⟩
 
-/-- In a prespectral space, every open set is the union of the compact open sets it contains. -/
+/-- In a prespectral space, every open set is covered by the compact open sets it contains. -/
 theorem le_iSup_toOpens (U : Opens X) :
     U ≤ ⨆ W : {W : CompactOpens X // (W : Set X) ⊆ U}, W.val.toOpens := by
   intro x hx

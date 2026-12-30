@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Sheaves.LocallyConstant.OfModule
-import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # Sheaves on a locally profinite set as smooth and complete modules
@@ -16,14 +15,16 @@ and `R` a commutative ring. The global sections `F(X)` of a sheaf `F` of `R`-mod
 complete module over `C(X, R) = LocallyConstant X R`
 (`TopCat.Sheaf.globalSectionsToCompleteModules`), and a `C(X, R)`-module `M` gives a sheaf `F_M`
 with `F_M(W) = 1_W·M` for compact open `W` (`TauCeti.compactOpensSheaf`). This file proves that
-these constructions are inverse to each other.
+these constructions are mutually inverse on complete modules, and that `F ↦ F(X)^s` and
+`M ↦ F_M` are mutually inverse on smooth modules.
 
 The key step is that every sheaf is recovered from its global sections: `F ≅ F_{F(X)}`
 (`TopCat.Sheaf.isoCompactOpensSheaf`). A section `s` of `F` over an open `U` goes to the family
 of global sections indexed by the compact opens `W ⊆ U` whose coordinate at `W` is the extension
-by zero of `s|_W` (`TopCat.Sheaf.extendByZero`), the unique global section that restricts to
-`s|_W` on `W` and is fixed by `1_W`. Since `F` is a sheaf and the compact opens inside `U` cover
-`U`, this is a bijection.
+by zero of `s|_W` (`TopCat.Sheaf.extendByZero`, defined in
+`TauCeti/Topology/Sheaves/LocallyConstant/GlobalSections.lean`): the unique global section that
+restricts to `s|_W` on `W` and is fixed by `1_W`. Since `F` is a sheaf and the compact opens
+inside `U` cover `U`, this is a bijection.
 
 Combined with the identification `F_M(X) ≅ M^c` of the global sections of `F_M` with the complete
 part, this gives the equivalence between sheaves of `R`-modules and complete `C(X, R)`-modules
@@ -31,17 +32,19 @@ part, this gives the equivalence between sheaves of `R`-modules and complete `C(
 complete modules gives the equivalence with smooth modules
 (`TauCeti.sheafSmoothModulesEquivalence`): a sheaf goes to the smooth part of its global sections,
 the global sections fixed by `1_W` for some compact open `W`, which are its compactly supported
-sections, and a smooth module `M` goes back to `F_M`. Along the way, `F_M` depends only on the
-complete part of `M` (`TauCeti.compactOpensSheafIsoCompletePart`).
+sections, and a smooth module `M` goes back to `F_M`. For this, `F_M` depends only on the
+complete part of `M`: `F_M ≅ F_{F_M(X)} ≅ F_{M^c}`
+(`TauCeti.compactOpensSheafFunctorIsoCompletePart`).
 
 ## Main definitions
 
-* `TopCat.Sheaf.extendByZero F hU`: extension by zero from a clopen `U`, inverse to restriction
-  on the global sections fixed by `1_U`.
 * `TopCat.Sheaf.compactOpensSectionsEquiv F U`: the sections of `F` over `U` are the compatible
   families of global sections over the compact opens inside `U`.
 * `TopCat.Sheaf.isoCompactOpensSheaf F`: the isomorphism `F ≅ F_{F(X)}`.
-* `TauCeti.compactOpensSheafIsoCompletePart`: the isomorphism `F_M ≅ F_{M^c}`.
+* `TauCeti.compactOpensSheafFunctorIsoCompletePart X R`: the isomorphism `F_M ≅ F_{M^c}`,
+  natural in `M`.
+* `TauCeti.compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso X R`: the isomorphism
+  `F_M(X) ≅ M` for complete `M`, natural in `M`.
 * `TauCeti.sheafCompleteModulesEquivalence X R`: sheaves of `R`-modules on `X` are equivalent to
   complete `C(X, R)`-modules, through `F ↦ F(X)` and `M ↦ F_M`.
 * `TauCeti.sheafSmoothModulesEquivalence X R`: sheaves of `R`-modules on `X` are equivalent to
@@ -66,59 +69,6 @@ noncomputable section
 namespace TopCat.Sheaf
 
 variable {X : TopCat.{u}} {R : Type u} [CommRing R] (F : X.Sheaf (ModuleCat.{u} R))
-
-/-! ### Extension by zero from a clopen -/
-
-/-- Extension by zero from a clopen `U`: the global section that restricts to `s` on `U` and is
-fixed by `1_U` (`TopCat.Sheaf.eq_extendByZero_iff`), so that it vanishes off `U`. -/
-def extendByZero {U : Opens X} (hU : IsClosed (U : Set X)) :
-    F.sectionsLocallyConstantModule U →ₗ[LocallyConstant X R]
-      F.sectionsLocallyConstantModule ⊤ :=
-  Submodule.subtype _ ∘ₗ (F.charFnRangeEquivSections hU).symm.toLinearMap
-
-/-- Extension by zero followed by restriction is the identity. -/
-@[simp]
-theorem restrict_extendByZero {U : Opens X} (hU : IsClosed (U : Set X))
-    (s : F.sectionsLocallyConstantModule U) :
-    F.restrictLocallyConstantSections (homOfLE le_top) (F.extendByZero hU s) = s :=
-  (F.charFnRangeEquivSections_apply hU _).symm.trans
-    ((F.charFnRangeEquivSections hU).apply_symm_apply s)
-
-/-- An extension by zero from `U` is fixed by `1_U`. -/
-@[simp]
-theorem charFn_smul_extendByZero {U : Opens X} (hU : IsClosed (U : Set X))
-    (s : F.sectionsLocallyConstantModule U) :
-    LocallyConstant.charFn R ⟨hU, U.isOpen⟩ • F.extendByZero hU s = F.extendByZero hU s := by
-  obtain ⟨t, ht⟩ := ((F.charFnRangeEquivSections hU).symm s).property
-  simp only [extendByZero, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    Submodule.subtype_apply, ← ht, LinearMap.lsmul_apply, smul_smul,
-    (LocallyConstant.isIdempotentElem_charFn R ⟨hU, U.isOpen⟩).eq]
-
-/-- The extension by zero of `s` is the global section that is fixed by `1_U` and restricts to
-`s` on `U`. -/
-theorem eq_extendByZero_iff {U : Opens X} (hU : IsClosed (U : Set X))
-    (s : F.sectionsLocallyConstantModule U) (t : F.sectionsLocallyConstantModule ⊤) :
-    t = F.extendByZero hU s ↔ LocallyConstant.charFn R ⟨hU, U.isOpen⟩ • t = t ∧
-      F.restrictLocallyConstantSections (homOfLE le_top) t = s := by
-  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ?_⟩
-  · rintro rfl
-    exact ⟨F.charFn_smul_extendByZero hU s, F.restrict_extendByZero hU s⟩
-  · have ht : (⟨t, t, h₁⟩ : LinearMap.range _) = (F.charFnRangeEquivSections hU).symm s :=
-      (F.charFnRangeEquivSections hU).eq_symm_apply.2
-        ((F.charFnRangeEquivSections_apply hU _).trans h₂)
-    exact congrArg Subtype.val ht
-
-/-- Extension by zero commutes with morphisms of sheaves. -/
-theorem hom_app_extendByZero {G : X.Sheaf (ModuleCat.{u} R)} (φ : F ⟶ G) {U : Opens X}
-    (hU : IsClosed (U : Set X)) (s : F.sectionsLocallyConstantModule U) :
-    φ.hom.app (op ⊤) (F.extendByZero hU s) = G.extendByZero hU (φ.hom.app (op U) s) := by
-  refine (G.eq_extendByZero_iff hU _ _).2 ⟨?_, ?_⟩
-  · exact (map_smul ((globalSectionsLocallyConstant X R).map φ).hom _ _).symm.trans
-      (congrArg _ (F.charFn_smul_extendByZero hU s))
-  · rw [restrictLocallyConstantSections_apply, ← ConcreteCategory.comp_apply,
-      ← φ.hom.naturality, ConcreteCategory.comp_apply]
-    exact congrArg _ ((F.restrictLocallyConstantSections_apply _ _).symm.trans
-      (F.restrict_extendByZero hU s))
 
 variable [T2Space X]
 
@@ -155,13 +105,11 @@ def toCompactOpensSections (U : Opens X) :
         (CompactOpens.isIdempotentElem_charFn R V).eq, mul_comm (W.val.charFn R), mul_smul,
         compactOpens_charFn_smul_extendByZero]
     · -- Over `W ⊓ V ⊆ V` the factor `1_V` is invisible, and `W ⊓ V ⊆ W`.
-      rw [CompactOpens.charFn_def]
-      exact (F.restrictLocallyConstantSections_charFn_smul V.toClopens.isClopen
-        (CompactOpens.toOpens_mono (inf_le_right (a := W.val))) _).trans
-        ((F.restrictLocallyConstantSections_restrictLocallyConstantSections
-          (homOfLE (CompactOpens.toOpens_mono inf_le_left)) (homOfLE le_top) _).symm.trans
-          ((congrArg _ (F.restrict_extendByZero _ _)).trans
-            (F.restrictLocallyConstantSections_restrictLocallyConstantSections _ _ _)))
+      rw [CompactOpens.charFn_def, F.restrictLocallyConstantSections_charFn_smul
+          V.toClopens.isClopen (CompactOpens.toOpens_mono (inf_le_right (a := W.val))),
+        F.restrict_extendByZero_of_le _ (CompactOpens.toOpens_mono inf_le_left),
+        restrictLocallyConstantSections_restrictLocallyConstantSections]
+      rfl
 
 @[simp]
 theorem toCompactOpensSections_apply (U : Opens X) (s : F.sectionsLocallyConstantModule U)
@@ -227,24 +175,17 @@ theorem surjective_toCompactOpensSections (U : Opens X) :
     F.restrictLocallyConstantSections (homOfLE le_top) (x.val W)
   -- Over `V ⊆ W`, the restriction of `x W` is that of `1_V • x W = x V`.
   have ht {V W : {W : CompactOpens X // (W : Set X) ⊆ U}} (h : V.val ≤ W.val) :
-      F.presheaf.map (homOfLE (CompactOpens.toOpens_mono h)).op (t W) = t V := by
-    refine (F.restrictLocallyConstantSections_apply _ _).symm.trans
-      ((F.restrictLocallyConstantSections_restrictLocallyConstantSections _ _ _).trans
-        ((F.restrictLocallyConstantSections_charFn_smul V.val.toClopens.isClopen subset_rfl
-          _).symm.trans (congrArg _ ?_)))
+      F.restrictLocallyConstantSections (homOfLE (X := Opens X) h) (t W) = t V := by
+    refine (F.restrictLocallyConstantSections_restrictLocallyConstantSections _ _ _).trans
+      ((F.restrictLocallyConstantSections_charFn_smul (U := V.val.toOpens)
+        V.val.toClopens.isClopen Set.Subset.rfl _).symm.trans (congrArg _ ?_))
     rw [← CompactOpens.charFn_def]
     exact TauCeti.compactOpensSections.charFn_smul_apply_of_le x h
-  obtain ⟨s, hs, -⟩ := F.existsUnique_gluing' (fun W ↦ W.val.toOpens) U
-    (fun W ↦ homOfLE (CompactOpens.toOpens_le_iff.2 W.property))
-    (CompactOpens.le_iSup_toOpens U) t <| Presheaf.isCompatible_of_forall_exists_map_eq fun V W ↦
-      ⟨(V.val ⊔ W.val).toOpens, t ⟨V.val ⊔ W.val, Set.union_subset V.property W.property⟩,
-        CompactOpens.toOpens_mono le_sup_left, CompactOpens.toOpens_mono le_sup_right,
-        ht (V := V) (W := ⟨_, _⟩) le_sup_left, ht (V := W) (W := ⟨_, _⟩) le_sup_right⟩
+  obtain ⟨s, hs, -⟩ := F.existsUnique_gluing_compactOpens (CompactOpens.le_iSup_toOpens U) t ht
   refine ⟨s, TauCeti.compactOpensSections.ext fun W ↦ ?_⟩
   rw [toCompactOpensSections_apply]
   exact ((F.compactOpens_eq_extendByZero_iff W.val _ _).2
-    ⟨TauCeti.compactOpensSections.charFn_smul_apply_self x W,
-      (hs W).symm.trans (F.restrictLocallyConstantSections_apply _ s).symm⟩).symm
+    ⟨TauCeti.compactOpensSections.charFn_smul_apply_self x W, (hs W).symm⟩).symm
 
 /-- The sections of `F` over `U` are the compatible families of global sections over the compact
 opens inside `U`, that is, the sections over `U` of the sheaf `F_{F(X)}` attached to the global
@@ -260,6 +201,17 @@ theorem compactOpensSectionsEquiv_apply (U : Opens X) (s : F.sectionsLocallyCons
     F.compactOpensSectionsEquiv U s = F.toCompactOpensSections U s :=
   (rfl)
 
+/-- The section glued from a compatible family restricts on each compact open `W ⊆ U` to the
+restriction of the `W`-th member of the family. -/
+theorem restrict_compactOpensSectionsEquiv_symm (U : Opens X)
+    (x : TauCeti.compactOpensSections X R (F.sectionsLocallyConstantModule ⊤) U)
+    (W : {W : CompactOpens X // (W : Set X) ⊆ U}) :
+    F.restrictLocallyConstantSections (homOfLE (CompactOpens.toOpens_le_iff.2 W.property))
+        ((F.compactOpensSectionsEquiv U).symm x) =
+      F.restrictLocallyConstantSections (homOfLE le_top) (x.val W) := by
+  conv_rhs => rw [← (F.compactOpensSectionsEquiv U).apply_symm_apply x]
+  rw [compactOpensSectionsEquiv_apply, toCompactOpensSections_apply, restrict_extendByZero]
+
 /-- The identification of sections with compatible families of global sections is `R`-linear, for
 the `R`-module structure of the sections of `F_{F(X)}` given by the constant functions. -/
 private def sectionsLinearEquiv (U : Opens X) :
@@ -269,6 +221,10 @@ private def sectionsLinearEquiv (U : Opens X) :
   toFun := F.toCompactOpensSections U
   invFun := (F.compactOpensSectionsEquiv U).symm
   map_add' := map_add _
+  -- Intended defeq: `F.sectionsLocallyConstantModule U` and the sections of `F_{F(X)}` have the
+  -- same carriers as `F.presheaf.obj (op U)` and the families, and `r` acts on both through the
+  -- constant function `r` (`sectionsLocallyConstantModule_const_smul`,
+  -- `compactOpensSheaf_smul_eq_const_smul`), so linearity over `C(X, R)` gives `R`-linearity.
   map_smul' r s := (congrArg _ (F.sectionsLocallyConstantModule_const_smul r s).symm).trans
     (((F.toCompactOpensSections U).map_smul _ s).trans
       (TauCeti.compactOpensSheaf_smul_eq_const_smul X R _ r _).symm)
@@ -285,6 +241,9 @@ def isoCompactOpensSheaf :
       ext s
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
         ModuleCat.hom_ofHom]
+      -- Intended defeq: `sectionsLinearEquiv` acts by `toCompactOpensSections`, and the sheaf
+      -- restriction of `F` is `restrictLocallyConstantSections`; the two carriers differ only by
+      -- the module structure, so the simp lemmas for either side cannot rewrite the other.
       exact (congrArg (F.sectionsLinearEquiv _)
         (F.restrictLocallyConstantSections_apply i.unop s).symm).trans
         ((F.toCompactOpensSections_restrict i.unop s).trans
@@ -306,82 +265,7 @@ end TopCat.Sheaf
 
 namespace TauCeti
 
-variable {X : TopCat.{u}} [T2Space X]
-
-/-! ### The sheaf of a module depends only on its complete part -/
-
-section CompletePart
-
-variable {R : Type*} [CommRing R] {M : Type*} [AddCommGroup M] [Module (LocallyConstant X R) M]
-
-/-- Applying `M → M^c` coordinatewise identifies compatible families of vectors of `M` with those
-of `M^c`: a family of `M^c` is determined by the `W`-th coordinates of its members. -/
-theorem bijective_compactOpensSections_map_toCompletePart (U : Opens X) :
-    Function.Bijective (compactOpensSections.map U (toCompletePart X R M)) := by
-  refine ⟨fun x y h ↦ compactOpensSections.ext fun W ↦ ?_, fun y ↦ ?_⟩
-  · have hW := congrArg (fun z ↦ (z.val W : completePart X R M).val W.val) h
-    simp only [compactOpensSections.map_apply, toCompletePart_apply_coe,
-      compactOpensSections.charFn_smul_apply_self] at hW
-    exact hW
-  · refine ⟨⟨fun W ↦ (y.val W : completePart X R M).val W.val,
-      mem_compactOpensSections_iff.2 fun W V ↦ ?_⟩, compactOpensSections.ext fun W ↦ ?_⟩
-    · -- Both sides are the coordinate of `y W` at `W ⊓ V`.
-      rw [mem_completePart_iff.1 (y.val W).property W.val V,
-        ← mem_compactOpensSections_iff.1 y.property W V, Submodule.coe_smul, Pi.smul_apply,
-        mem_completePart_iff.1 (y.val W).property, inf_assoc, inf_idem]
-    · rw [compactOpensSections.map_apply]
-      exact (eq_toCompletePart_of_charFn_smul_eq
-        (compactOpensSections.charFn_smul_apply_self y W)).symm
-
-/-- Applying `M → M^c` coordinatewise is natural in `M`. -/
-theorem compactOpensSections_map_toCompletePart_map {N : Type*} [AddCommGroup N]
-    [Module (LocallyConstant X R) N] {U : Opens X} (f : M →ₗ[LocallyConstant X R] N)
-    (x : compactOpensSections X R M U) :
-    compactOpensSections.map U (toCompletePart X R N) (compactOpensSections.map U f x) =
-      compactOpensSections.map U (completePartMap X R f)
-        (compactOpensSections.map U (toCompletePart X R M) x) := by
-  rw [← LinearMap.comp_apply, ← compactOpensSections.map_comp,
-    ← completePartMap_comp_toCompletePart, compactOpensSections.map_comp, LinearMap.comp_apply]
-
-end CompletePart
-
-section Sheaf
-
-variable [PrespectralSpace X] {R : Type u} [CommRing R]
-
-/-- The sheaf `F_M` depends only on the complete part of `M`: applying `M → M^c` coordinatewise
-gives `F_M ≅ F_{M^c}`. -/
-def compactOpensSheafIsoCompletePart (M : Type u) [AddCommGroup M]
-    [Module (LocallyConstant X R) M] :
-    compactOpensSheaf X R M ≅ compactOpensSheaf X R (completePart X R M) :=
-  (sheafCompose (Opens.grothendieckTopology X) (ModuleCat.restrictScalars.{u}
-    (LocallyConstant.constRingHom : R →+* LocallyConstant X R))).mapIso <|
-    (fullyFaithfulSheafToPresheaf _ _).preimageIso
-      (X := ⟨compactOpensPresheaf X R M, isSheaf_compactOpensPresheaf X R M⟩)
-      (Y := ⟨compactOpensPresheaf X R (completePart X R M),
-        isSheaf_compactOpensPresheaf X R _⟩) <|
-    NatIso.ofComponents (fun U ↦ (LinearEquiv.ofBijective _
-      (bijective_compactOpensSections_map_toCompletePart (R := R) (M := M) U.unop)).toModuleIso)
-      fun i ↦ by
-        ext x
-        exact (compactOpensSections.restrict_map i.unop.le _ x).symm
-
-@[simp]
-theorem compactOpensSheafIsoCompletePart_hom_hom_app_apply (M : Type u) [AddCommGroup M]
-    [Module (LocallyConstant X R) M] (U : (Opens X)ᵒᵖ) (x : compactOpensSections X R M U.unop) :
-    (compactOpensSheafIsoCompletePart M).hom.hom.app U x =
-      compactOpensSections.map U.unop (toCompletePart X R M) x :=
-  (rfl)
-
-variable (X R)
-
-/-- The isomorphisms `F_M ≅ F_{M^c}` are natural in `M`. -/
-def compactOpensSheafFunctorIsoCompletePart :
-    compactOpensSheafFunctor X R ≅
-      completePartFunctor.{u, u} X R ⋙ compactOpensSheafFunctor X R :=
-  NatIso.ofComponents (fun M ↦ compactOpensSheafIsoCompletePart M) fun {M N} f ↦ by
-    ext U x
-    exact compactOpensSections_map_toCompletePart_map f.hom x
+variable (X : TopCat.{u}) [T2Space X] [PrespectralSpace X] (R : Type u) [CommRing R]
 
 /-- Every sheaf of `R`-modules is the sheaf attached to its global sections, naturally in the
 sheaf: `F_{F(X)} ≅ F`. -/
@@ -389,18 +273,51 @@ def globalSectionsCompCompactOpensSheafFunctorIso :
     TopCat.Sheaf.globalSectionsLocallyConstant X R ⋙ compactOpensSheafFunctor X R ≅ 𝟭 _ :=
   (NatIso.ofComponents (fun F ↦ F.isoCompactOpensSheaf) fun {F G} φ ↦ by
     ext U s
+    -- Intended defeq: both components act by `toCompactOpensSections`, and
+    -- `compactOpensSheafFunctor` acts on families by `compactOpensSections.map`, so the square is
+    -- `toCompactOpensSections_hom_app` on the native sections of `F`.
     exact F.toCompactOpensSections_hom_app φ U.unop s).symm
 
-/-- For a complete module `M`, the canonical map `M → M^c` is an isomorphism, naturally in `M`. -/
-def completeModulesιCompCompletePartFunctorIso :
-    (completeModules X R).ι ⋙ completePartFunctor.{u, u} X R ≅ (completeModules X R).ι :=
-  (NatIso.ofComponents (fun M ↦ (LinearEquiv.ofBijective _ M.property).toModuleIso) fun f ↦ by
-    ext m
-    exact (LinearMap.congr_fun (completePartMap_comp_toCompletePart f.hom.hom) m).symm).symm
+@[simp]
+theorem globalSectionsCompCompactOpensSheafFunctorIso_hom_app (F : X.Sheaf (ModuleCat.{u} R)) :
+    (globalSectionsCompCompactOpensSheafFunctorIso X R).hom.app F = F.isoCompactOpensSheaf.inv :=
+  (rfl)
+
+@[simp]
+theorem globalSectionsCompCompactOpensSheafFunctorIso_inv_app (F : X.Sheaf (ModuleCat.{u} R)) :
+    (globalSectionsCompCompactOpensSheafFunctorIso X R).inv.app F = F.isoCompactOpensSheaf.hom :=
+  (rfl)
+
+/-- The sheaf `F_M` depends only on the complete part of `M`, naturally in `M`:
+`F_M ≅ F_{F_M(X)} ≅ F_{M^c}`, by `TopCat.Sheaf.isoCompactOpensSheaf` and the identification
+`F_M(X) ≅ M^c` of `TauCeti.compactOpensSheafFunctorCompGlobalSectionsIso`. -/
+def compactOpensSheafFunctorIsoCompletePart :
+    compactOpensSheafFunctor X R ≅
+      completePartFunctor.{u, u} X R ⋙ compactOpensSheafFunctor X R :=
+  (Functor.rightUnitor _).symm ≪≫ Functor.isoWhiskerLeft (compactOpensSheafFunctor X R)
+      (globalSectionsCompCompactOpensSheafFunctorIso X R).symm ≪≫
+    (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight
+      (compactOpensSheafFunctorCompGlobalSectionsIso X R) (compactOpensSheafFunctor X R)
+
+@[simp]
+theorem compactOpensSheafFunctorIsoCompletePart_hom_app (M : ModuleCat.{u} (LocallyConstant X R)) :
+    (compactOpensSheafFunctorIsoCompletePart X R).hom.app M =
+      ((compactOpensSheafFunctor X R).obj M).isoCompactOpensSheaf.hom ≫
+        (compactOpensSheafFunctor X R).map ((globalSectionsCompactOpensSheafIso X R M).hom) := by
+  simp [compactOpensSheafFunctorIsoCompletePart]
+  rfl
+
+@[simp]
+theorem compactOpensSheafFunctorIsoCompletePart_inv_app (M : ModuleCat.{u} (LocallyConstant X R)) :
+    (compactOpensSheafFunctorIsoCompletePart X R).inv.app M =
+      (compactOpensSheafFunctor X R).map ((globalSectionsCompactOpensSheafIso X R M).inv) ≫
+        ((compactOpensSheafFunctor X R).obj M).isoCompactOpensSheaf.inv := by
+  simp [compactOpensSheafFunctorIsoCompletePart]
+  rfl
 
 /-- For a complete module `M`, the global sections of `F_M` are `M`: `F_M(X) ≅ M^c ≅ M`,
 naturally in `M`. -/
-def compactOpensSheafCompGlobalSectionsIso :
+def compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso :
     (completeModules X R).ι ⋙ compactOpensSheafFunctor X R ⋙
         TopCat.Sheaf.globalSectionsToCompleteModules X R ≅ 𝟭 _ :=
   ((completeModules X R).fullyFaithfulι.whiskeringRight _).preimageIso
@@ -408,19 +325,100 @@ def compactOpensSheafCompGlobalSectionsIso :
       TopCat.Sheaf.globalSectionsToCompleteModules X R) (Y := 𝟭 _)
     (Functor.isoWhiskerLeft (completeModules X R).ι
         (compactOpensSheafFunctorCompGlobalSectionsIso X R) ≪≫
-      completeModulesιCompCompletePartFunctorIso X R)
+      completeModulesιCompCompletePartFunctorIso.{u, u} X R)
+
+/-- The isomorphism `F_M(X) ≅ M` is `F_M(X) ≅ M^c ≅ M`. -/
+theorem compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso_hom_app_hom
+    (M : (completeModules X R).FullSubcategory) :
+    ((compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso X R).hom.app M).hom =
+      (compactOpensSheafFunctorCompGlobalSectionsIso X R).hom.app M.obj ≫
+        (completeModulesιCompCompletePartFunctorIso.{u, u} X R).hom.app M :=
+  (rfl)
+
+/-- The isomorphism `M ≅ F_M(X)` is `M ≅ M^c ≅ F_M(X)`. -/
+theorem compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso_inv_app_hom
+    (M : (completeModules X R).FullSubcategory) :
+    ((compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso X R).inv.app M).hom =
+      (completeModulesιCompCompletePartFunctorIso.{u, u} X R).inv.app M ≫
+        (compactOpensSheafFunctorCompGlobalSectionsIso X R).inv.app M.obj :=
+  (rfl)
+
+/-- The isomorphism `F_M(X) ≅ M` sends a global section of `F_M` to the vector whose image in
+`M^c` is the section, read as a point of `M^c` by `TauCeti.globalSectionsCompactOpensSheafIso`. -/
+theorem toCompletePart_compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso_hom
+    (M : (completeModules X R).FullSubcategory) (x : compactOpensSections X R M.obj ⊤) :
+    toCompletePart X R M.obj
+        (((compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso X R).hom.app M).hom x) =
+      (globalSectionsCompactOpensSheafIso X R M.obj).hom x := by
+  rw [compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso_hom_app_hom,
+    compactOpensSheafFunctorCompGlobalSectionsIso_hom_app]
+  exact toCompletePart_completeModulesιCompCompletePartFunctorIso_hom_app X R M
+    ((globalSectionsCompactOpensSheafIso X R M.obj).hom x)
+
+/-- The isomorphism `M ≅ F_M(X)` sends `m` to the global section of `F_M` with coordinate
+`1_W • m` at each compact open `W`. -/
+theorem compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso_inv_app_hom_apply
+    (M : (completeModules X R).FullSubcategory) (m : M.obj)
+    (W : {W : CompactOpens X // (W : Set X) ⊆ (⊤ : Opens X)}) :
+    (((compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso X R).inv.app M).hom m :
+        compactOpensSections X R M.obj ⊤).val W = W.val.charFn R • m := by
+  simp only [compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso_inv_app_hom,
+    compactOpensSheafFunctorCompGlobalSectionsIso_inv_app,
+    completeModulesιCompCompletePartFunctorIso_inv_app]
+  exact (globalSectionsCompactOpensSheafIso_inv_apply_coe X R M.obj _ W).trans
+    (toCompletePart_apply_coe m W.val)
+
+/-- The triangle identity for `F ↦ F(X)` and `M ↦ F_M` on complete modules: the map
+`F_M → F_{F_M(X)}` induced by `M ≅ F_M(X)` is `TopCat.Sheaf.isoCompactOpensSheaf`. -/
+theorem compactOpensSheafFunctor_map_compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso
+    (M : (completeModules X R).FullSubcategory) :
+    (compactOpensSheafFunctor X R).map
+        ((compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso X R).inv.app M).hom =
+      (compactOpensSheaf X R M.obj).isoCompactOpensSheaf.hom := by
+  set g := ((compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso X R).inv.app M).hom
+  have key (U : (Opens X)ᵒᵖ) (x : compactOpensSections X R M.obj U.unop) :
+      ((compactOpensSheafFunctor X R).map g).hom.app U x =
+        (compactOpensSheaf X R M.obj).isoCompactOpensSheaf.hom.hom.app U x := by
+    rw [compactOpensSheafFunctor_map_hom_app_apply]
+    refine Eq.trans ?_
+      (TopCat.Sheaf.isoCompactOpensSheaf_hom_hom_app_apply (compactOpensSheaf X R M.obj) U x).symm
+    refine compactOpensSections.ext fun W ↦ (compactOpensSections.map_apply _ x W).trans ?_
+    refine Eq.trans ?_
+      (TopCat.Sheaf.toCompactOpensSections_apply (compactOpensSheaf X R M.obj) _ x W).symm
+    refine ((TopCat.Sheaf.compactOpens_eq_extendByZero_iff _ W.val _ _).2
+      ⟨(map_smul g.hom _ _).symm.trans
+        (congrArg g.hom (compactOpensSections.charFn_smul_apply_self x W)), ?_⟩)
+    -- Restriction of sections of `F_M` restricts families, so both sides are coordinates at `V`.
+    refine (TopCat.Sheaf.restrictLocallyConstantSections_apply (compactOpensSheaf X R M.obj) _
+      _).trans (Eq.trans ?_
+        (TopCat.Sheaf.restrictLocallyConstantSections_apply (compactOpensSheaf X R M.obj) _ x).symm)
+    refine (compactOpensSheaf_presheaf_map_apply X R M.obj _ _).trans
+      (Eq.trans ?_ (compactOpensSheaf_presheaf_map_apply X R M.obj _ x).symm)
+    refine compactOpensSections.ext fun V ↦ (compactOpensSections.restrict_apply _ _ V).trans
+      (Eq.trans ?_ (compactOpensSections.restrict_apply _ x V).symm)
+    exact (compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso_inv_app_hom_apply X R M
+      (x.val W) ⟨V.val, Set.subset_univ _⟩).trans (compactOpensSections.charFn_smul_apply_of_le x
+        (W := W) (V := ⟨V.val, V.property.trans W.property⟩) V.property)
+  ext U x
+  exact key U x
 
 /-- Sheaves of `R`-modules on a locally profinite set `X` are equivalent to complete
 `C(X, R)`-modules: a sheaf goes to its global sections `F(X)`, and a complete module `M` goes to
 the sheaf `F_M` with `F_M(W) = 1_W·M` for compact open `W`. The unit is the isomorphism
-`F ≅ F_{F(X)}` of `TopCat.Sheaf.isoCompactOpensSheaf`. The definition is exposed so that its
-functors and unit can be read off. -/
+`F ≅ F_{F(X)}` of `TopCat.Sheaf.isoCompactOpensSheaf`, and the counit is the isomorphism
+`F_M(X) ≅ M^c ≅ M` of
+`TauCeti.compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso`. The definition is
+exposed so that its functors, unit and counit can be read off. -/
 @[expose] def sheafCompleteModulesEquivalence :
     X.Sheaf (ModuleCat.{u} R) ≌ (completeModules X R).FullSubcategory :=
-  (CategoryTheory.Equivalence.mk ((completeModules X R).ι ⋙ compactOpensSheafFunctor X R)
+  (CategoryTheory.Equivalence.mk' ((completeModules X R).ι ⋙ compactOpensSheafFunctor X R)
     (TopCat.Sheaf.globalSectionsToCompleteModules X R)
-    (compactOpensSheafCompGlobalSectionsIso X R).symm
-    (globalSectionsCompCompactOpensSheafFunctorIso X R)).symm
+    (compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso X R).symm
+    (globalSectionsCompCompactOpensSheafFunctorIso X R) fun M ↦ by
+      rw [Iso.symm_hom, globalSectionsCompCompactOpensSheafFunctorIso_hom_app]
+      exact (Iso.comp_inv_eq_id _).2
+        (compactOpensSheafFunctor_map_compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso
+          X R M)).symm
 
 @[simp]
 theorem sheafCompleteModulesEquivalence_functor :
@@ -436,9 +434,29 @@ theorem sheafCompleteModulesEquivalence_inverse :
 
 /-- The unit of the equivalence is the isomorphism `F ≅ F_{F(X)}`. -/
 @[simp]
-theorem sheafCompleteModulesEquivalence_unitIso_app (F : X.Sheaf (ModuleCat.{u} R)) :
-    (sheafCompleteModulesEquivalence X R).unitIso.app F = F.isoCompactOpensSheaf :=
+theorem sheafCompleteModulesEquivalence_unitIso_hom_app (F : X.Sheaf (ModuleCat.{u} R)) :
+    (sheafCompleteModulesEquivalence X R).unitIso.hom.app F = F.isoCompactOpensSheaf.hom :=
   (rfl)
+
+@[simp]
+theorem sheafCompleteModulesEquivalence_unitIso_inv_app (F : X.Sheaf (ModuleCat.{u} R)) :
+    (sheafCompleteModulesEquivalence X R).unitIso.inv.app F = F.isoCompactOpensSheaf.inv :=
+  (rfl)
+
+/-- The counit of the equivalence is the isomorphism `F_M(X) ≅ M^c ≅ M`. -/
+@[simp]
+theorem sheafCompleteModulesEquivalence_counitIso :
+    (sheafCompleteModulesEquivalence X R).counitIso =
+      compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso X R :=
+  (rfl)
+
+/-- The counit `F_M(X) → M` sends a global section of `F_M` to the vector whose image in `M^c` is
+the section. -/
+theorem toCompletePart_sheafCompleteModulesEquivalence_counitIso_hom_app
+    (M : (completeModules X R).FullSubcategory) (x : compactOpensSections X R M.obj ⊤) :
+    toCompletePart X R M.obj (((sheafCompleteModulesEquivalence X R).counitIso.hom.app M).hom x) =
+      (globalSectionsCompactOpensSheafIso X R M.obj).hom x :=
+  toCompletePart_compactOpensSheafFunctorCompGlobalSectionsToCompleteModulesIso_hom X R M x
 
 /-- Sheaves of `R`-modules on a locally profinite set `X` are equivalent to smooth
 `C(X, R)`-modules: a sheaf goes to the smooth part `F(X)^s` of its global sections, the global
@@ -472,7 +490,5 @@ theorem sheafSmoothModulesEquivalence_functor_obj_obj (F : X.Sheaf (ModuleCat.{u
     ((sheafSmoothModulesEquivalence X R).functor.obj F).obj =
       ModuleCat.of _ (smoothPart (compactOpenIdeal X R) (F.sectionsLocallyConstantModule ⊤)) :=
   (rfl)
-
-end Sheaf
 
 end TauCeti

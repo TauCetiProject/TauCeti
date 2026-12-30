@@ -44,7 +44,9 @@ smooth only when `T` is compact.
 
 These categories matter because, for a locally profinite set `T`, both are equivalent to the
 category of sheaves of `Λ`-modules on `T`, through compactly supported and through global sections
-respectively (Hansen–Kaletha–Weinstein, Lemma B.2.5, not proved here). In this way smooth
+respectively (Hansen–Kaletha–Weinstein, Lemma B.2.5; see `TauCeti.sheafSmoothModulesEquivalence`
+and `TauCeti.sheafCompleteModulesEquivalence` in
+`TauCeti/Topology/Sheaves/LocallyConstant/SmoothModules.lean`). In this way smooth
 `C(T, Λ)`-modules describe étale sheaves on the constant diamond attached to `T` over a geometric
 point.
 
@@ -56,6 +58,7 @@ point.
   `C_c(T, Λ) ⊗ M ≅ M^s`, `f ⊗ m ↦ f • m`.
 * `TauCeti.toCompletePart T Λ M`: the canonical map `M → M^c`, `m ↦ (1_U • m)_U`.
 * `TauCeti.completeModules T Λ`: the modules `M` for which `M → M^c` is bijective.
+* `TauCeti.completeModulesιCompCompletePartFunctorIso T Λ`: `M ≅ M^c`, naturally in complete `M`.
 * `TauCeti.smoothCompleteEquivalence T Λ`: the equivalence between smooth and complete modules.
 
 ## References
@@ -569,6 +572,34 @@ theorem completePartFunctor_obj (M : ModuleCat.{max u v} (LocallyConstant T Λ))
 theorem completePartFunctor_map_hom {M N : ModuleCat.{max u v} (LocallyConstant T Λ)}
     (f : M ⟶ N) : ((completePartFunctor T Λ).map f).hom = completePartMap T Λ f.hom :=
   rfl
+
+/-- For a complete module `M`, the canonical map `M → M^c` is an isomorphism, naturally in `M`. -/
+noncomputable def completeModulesιCompCompletePartFunctorIso :
+    (completeModules T Λ : ObjectProperty (ModuleCat.{max u v} (LocallyConstant T Λ))).ι ⋙
+        completePartFunctor.{u, v} T Λ ≅ (completeModules T Λ).ι :=
+  (NatIso.ofComponents (fun M => (LinearEquiv.ofBijective _ M.property).toModuleIso) fun f => by
+    ext m
+    -- Intended defeq: `completePartFunctor`, `ι` and `toModuleIso` leave the underlying linear
+    -- maps unchanged, so the square is `completePartMap_comp_toCompletePart` applied to `m`.
+    exact (LinearMap.congr_fun (completePartMap_comp_toCompletePart f.hom.hom) m).symm).symm
+
+/-- The inverse of `M ≅ M^c` is the canonical map `M → M^c`. -/
+@[simp]
+theorem completeModulesιCompCompletePartFunctorIso_inv_app
+    (M : (completeModules T Λ :
+      ObjectProperty (ModuleCat.{max u v} (LocallyConstant T Λ))).FullSubcategory) :
+    (completeModulesιCompCompletePartFunctorIso.{u, v} T Λ).inv.app M =
+      ModuleCat.ofHom (toCompletePart T Λ M.obj) :=
+  (rfl)
+
+/-- The isomorphism `M^c ≅ M` sends `x` to the vector whose image in `M^c` is `x`. -/
+theorem toCompletePart_completeModulesιCompCompletePartFunctorIso_hom_app
+    (M : (completeModules T Λ :
+      ObjectProperty (ModuleCat.{max u v} (LocallyConstant T Λ))).FullSubcategory)
+    (x : completePart T Λ M.obj) :
+    toCompletePart T Λ M.obj ((completeModulesιCompCompletePartFunctorIso.{u, v} T Λ).hom.app M x) =
+      x :=
+  (LinearEquiv.ofBijective _ M.property).apply_symm_apply x
 
 /-- The complete part as a functor from smooth to complete `C(T, Λ)`-modules. -/
 @[expose]
