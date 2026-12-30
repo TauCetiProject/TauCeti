@@ -442,8 +442,6 @@ private theorem lt_reducedMomentMap_mk_iff_pos (hi : IsIntegralLattice i) {x : d
   refine forall₂_congr fun j _ ↦ ?_
   rw [reducedMomentMap_mk_apply, lt_add_iff_pos_left, div_pos_iff_of_pos_right two_pos]
 
-variable [Fintype (activeSet (facetPairing i u) c v)]
-
 /-- The coordinates in `A` of the normalized representative do not change when the point is moved
 by the kernel torus. Both normalized representatives lie in one orbit of the kernel torus and
 have the same nonnegative real coordinates outside `A`. The element relating them therefore

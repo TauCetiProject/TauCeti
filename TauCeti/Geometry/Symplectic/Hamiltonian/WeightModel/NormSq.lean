@@ -71,11 +71,13 @@ private noncomputable def complexCoord (s : Finset ι) :
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] (s → ℂ) :=
   (complexCoordEquiv s : _ →L[ℝ] _).comp (coordRestrict s)
 
+omit [Fintype ι] in
 private theorem complexCoord_apply (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (k : s) : complexCoord s v k = v.1 k + v.2 k * Complex.I := by
   simp [complexCoord, complexCoordEquiv, coordRestrict_apply_fst (A := (s : Set ι)) v k,
     coordRestrict_apply_snd (A := (s : Set ι)) v k]
 
+omit [Fintype ι] in
 private theorem norm_complexCoord_sq (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (k : s) : ‖complexCoord s v k‖ ^ 2 = v.1 k ^ 2 + v.2 k ^ 2 := by
   rw [complexCoord_apply, Complex.sq_norm, Complex.normSq_add_mul_I]
@@ -91,7 +93,8 @@ private theorem apply_eq_add_add_sum (hs : ∀ k, k ∈ s ↔ β k ≠ 0) {r : �
       ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((-(1 / 2) : ℝ) • T ((β k).comp r)) := by
   have hsum : T ((weightMomentMap β v).comp r) =
       ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((-(1 / 2) : ℝ) • T ((β k).comp r)) := by
-    rw [weightMomentMap_comp_eq s (fun k hk ↦ not_not.1 (mt (hs k).2 hk)) r v,
+    rw [weightMomentMap_comp_eq s r (fun k hk ↦ by
+        rw [not_not.1 (mt (hs k).2 hk), ContinuousLinearMap.zero_comp]) v,
       weightMomentMap_def, map_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [map_smul, norm_complexCoord_sq, smul_smul, coordRestrict_apply_fst,
@@ -100,6 +103,7 @@ private theorem apply_eq_add_add_sum (hs : ∀ k, k ∈ s ↔ β k ≠ 0) {r : �
     ring
   rw [← hsum, ← h, add_assoc, ← map_add, ← map_add, sub_add_cancel, add_sub_cancel]
 
+omit [Fintype ι] in
 /-- If `Q` is onto from the covectors vanishing on `F`, `D` is onto the covectors vanishing on `F`
 and vanishes on the vectors supported on the coordinates of nonzero weight, then
 `v ↦ (Q (D v), (zₖ)_{βₖ ≠ 0})` is onto. -/

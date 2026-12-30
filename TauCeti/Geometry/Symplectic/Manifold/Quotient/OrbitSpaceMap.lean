@@ -43,7 +43,9 @@ orbit spaces that agree on overlaps glue.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.comp`: composites are symplectic.
+* `TauCeti.SmoothTwoForm.exists_contMDiffOn_isSymplecticMapOn_comp`: local lifts compose, so
+  composites of symplectic maps are symplectic
+  (`TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.comp`).
 * `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.symm`: the inverse of a bijective symplectic map
   between orbit spaces of the same dimension is symplectic.
 * `TauCeti.SmoothTwoForm.IsOrbitSpaceSymplecticMap.natCard_stabilizer_le`: for proper actions with
@@ -158,14 +160,16 @@ theorem isOrbitSpaceSymplecticMap_id (σ₁ : SmoothTwoForm I₁ P₁) :
     IsOrbitSpaceSymplecticMap (G₁ := G₁) (G₂ := G₁) σ₁ σ₁ id :=
   (isSymplecticMap_id σ₁).isOrbitSpaceSymplecticMap contMDiff_id fun _ ↦ rfl
 
-namespace IsOrbitSpaceSymplecticMap
-
-/-- Composites of symplectic maps of orbit spaces are symplectic. -/
-theorem comp (hψ : IsOrbitSpaceSymplecticMap σ₂ σ₃ ψ) (hφ : IsOrbitSpaceSymplecticMap σ₁ σ₂ φ) :
-    IsOrbitSpaceSymplecticMap σ₁ σ₃ (ψ ∘ φ) := by
-  intro x
-  obtain ⟨U, hU, hxU, f, hf, hfσ, hfφ⟩ := hφ x
-  obtain ⟨V, hV, hxV, g, hg, hgσ, hgψ⟩ := hψ (f x)
+/-- **Composing local lifts.** Let `f` be a smooth lift of `φ` near `x` that pulls `σ₂` back to
+`σ₁`, and `g` a smooth lift of `ψ` near `f x` that pulls `σ₃` back to `σ₂`. Then `ψ ∘ φ` has a
+smooth lift near `x` that pulls `σ₃` back to `σ₁`. -/
+theorem exists_contMDiffOn_isSymplecticMapOn_comp {x : P₁} {U : Set P₁} (hU : IsOpen U)
+    (hxU : x ∈ U) {f : P₁ → P₂} (hf : ContMDiffOn I₁ I₂ ∞ f U) (hfσ : σ₁.IsSymplecticMapOn σ₂ f U)
+    (hfφ : ∀ y ∈ U, Quotient.mk _ (f y) = φ (Quotient.mk _ y)) {V : Set P₂} (hV : IsOpen V)
+    (hxV : f x ∈ V) {g : P₂ → P₃} (hg : ContMDiffOn I₂ I₃ ∞ g V)
+    (hgσ : σ₂.IsSymplecticMapOn σ₃ g V) (hgψ : ∀ y ∈ V, Quotient.mk _ (g y) = ψ (Quotient.mk _ y)) :
+    ∃ W : Set P₁, IsOpen W ∧ x ∈ W ∧ ∃ h : P₁ → P₃, ContMDiffOn I₁ I₃ ∞ h W ∧
+      σ₁.IsSymplecticMapOn σ₃ h W ∧ ∀ y ∈ W, Quotient.mk _ (h y) = (ψ ∘ φ) (Quotient.mk _ y) := by
   have hUV : MapsTo f (U ∩ f ⁻¹' V) V := fun _ hy ↦ hy.2
   have hUf := hf.continuousOn.isOpen_inter_preimage hU hV
   refine ⟨U ∩ f ⁻¹' V, hUf, ⟨hxU, hxV⟩, g ∘ f, hg.comp (hf.mono inter_subset_left) hUV,
@@ -174,6 +178,16 @@ theorem comp (hψ : IsOrbitSpaceSymplecticMap σ₂ σ₃ ψ) (hφ : IsOrbitSpac
       (fun y hy ↦ (hf.contMDiffAt (hU.mem_nhds hy.1)).mdifferentiableAt (by simp)),
     fun y hy ↦ ?_⟩
   rw [comp_apply, comp_apply, hgψ _ hy.2, hfφ y hy.1]
+
+namespace IsOrbitSpaceSymplecticMap
+
+/-- Composites of symplectic maps of orbit spaces are symplectic. -/
+theorem comp (hψ : IsOrbitSpaceSymplecticMap σ₂ σ₃ ψ) (hφ : IsOrbitSpaceSymplecticMap σ₁ σ₂ φ) :
+    IsOrbitSpaceSymplecticMap σ₁ σ₃ (ψ ∘ φ) := by
+  intro x
+  obtain ⟨U, hU, hxU, f, hf, hfσ, hfφ⟩ := hφ x
+  obtain ⟨V, hV, hxV, g, hg, hgσ, hgψ⟩ := hψ (f x)
+  exact exists_contMDiffOn_isSymplecticMapOn_comp hU hxU hf hfσ hfφ hV hxV hg hgσ hgψ
 
 /-- Symplectic maps of orbit spaces are continuous. -/
 protected theorem continuous (hφ : IsOrbitSpaceSymplecticMap σ₁ σ₂ φ) : Continuous φ := by

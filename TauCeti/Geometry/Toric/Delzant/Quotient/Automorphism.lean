@@ -12,8 +12,9 @@ public import TauCeti.Geometry.Toric.Delzant.Quotient.ResidualTorus
 
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.Countable
+import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.OrbifoldTwist
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.RealExtension
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Twist
@@ -50,7 +51,9 @@ parametrized by an open subset of `ℂ^A`, and the parametrization is symplectic
 is moved back into the slice by smooth angles in the Lie algebra of `K`, which does not change the
 pullback of the symplectic form. So `φ` induces on `ℂ^A` an equivariant correspondence with a smooth
 symplectic germ. It has countable values, since only countably many elements of `K` are supported on
-`A`. By `TauCeti.exists_hasFDerivAt_rel_weightRotation_halfSqRadii` it is a gradient twist.
+`A`. By `TauCeti.exists_hasFDerivAt_rel_weightRotation_halfSqRadii` it locally contains the graph of
+a gradient twist of `ℂ^A`. The correspondence can still be multivalued, but all its values at a
+point have the same class in `Z / K`, so this gradient twist induces `φ`.
 
 ## Main results
 
@@ -119,8 +122,10 @@ private def slice (w : EuclideanSpace ℝ A × EuclideanSpace ℝ A) :
   realExtension (fun w j ↦ √(2 * (sliceMoment c b (halfSqRadii w) (i (u j)) - c j))) w
 
 variable (i u c) in
-/-- The half squared radii `s` of the points of the slice: outside `A`, the corresponding covector
-satisfies the facet inequalities strictly. -/
+/-- The parameter domain of the slice: the open set of those `s : A → ℝ` for which the covector `y`
+with `⟨y, b_j⟩ = s_j + c_j` satisfies the facet inequalities outside `A` strictly. Its elements can
+have negative entries; those with nonnegative entries are the half squared radii of the points `w`
+of `ℂ^A` which parametrize the slice. -/
 private def sliceRadii : Set (A → ℝ) :=
   {s | ∀ j ∉ A, c j < sliceMoment c b s (i (u j))}
 
@@ -194,29 +199,31 @@ private theorem exists_linearCombination_eq_zero_and_weightRotation {E : Type*}
   choose ψ hψ hFψ using hphase
   -- The angles outside `A` are the phases `ψ_j`; those in `A` cancel their image in `V`.
   set X : E → V := fun w ↦ ∑ j : {j // j ∉ A}, ψ j w • i (u j)
-  set t : E → ι → ℝ := fun w j ↦ if h : j ∈ A then -b.coord ⟨j, h⟩ (X w) else ψ j w
+  set t : E → ι → ℝ := fun w ↦
+    Function.extend Subtype.val (fun j : A ↦ -b.coord j (X w)) fun j ↦ ψ j w
   refine ⟨t, ?_, fun w ↦ ?_, ?_⟩
   · filter_upwards [eventually_all.2 hψ] with w hw
     have hX : ContDiffAt ℝ ∞ X w := ContDiffAt.sum fun j _ ↦ (hw j).smul contDiffAt_const
     refine contDiffAt_pi.2 fun j ↦ ?_
     by_cases hj : j ∈ A
-    · simp only [t, hj, dite_true]
+    · simp only [t, Function.extend_val_apply hj]
       exact ((LinearMap.toContinuousLinearMap (b.coord ⟨j, hj⟩)).contDiff.contDiffAt.comp w hX).neg
-    · simpa only [t, hj, dite_false] using hw j
+    · simpa only [t, Function.extend_val_apply' hj] using hw j
   · rw [Fintype.linearCombination_apply, ← Fintype.sum_subtype_add_sum_subtype (· ∈ A)]
     have h₁ : ∑ j : {j // j ∈ A}, t w j • i (u j) = -X w := by
       rw [← b.sum_repr (X w), ← Finset.sum_neg_distrib]
       refine Fintype.sum_equiv (Equiv.refl _) _ _ fun j ↦ ?_
-      simp only [t, j.property, dite_true, neg_smul, Equiv.refl_apply, Basis.coord_apply]
+      simp only [t, Function.extend_val_apply j.property, neg_smul, Equiv.refl_apply,
+        Basis.coord_apply]
       rw [← hb j]
     have h₂ : ∑ j : {j // j ∉ A}, t w j • i (u j) = X w :=
-      Finset.sum_congr rfl fun j _ ↦ by simp only [t, j.property, dite_false]
+      Finset.sum_congr rfl fun j _ ↦ by simp only [t, Function.extend_val_apply' j.property]
     rw [h₁, h₂, neg_add_cancel]
   · filter_upwards [eventually_all.2 hFψ] with w hw j hj
     have h : complexCoordCLM j (weightRotation (-t w) (F w)) =
         (√(2 * halfSqRadii (F w) j) : ℝ) := by
       rw [complexCoordCLM_weightRotation, ← norm_complexCoordCLM, hw j hj, Pi.neg_apply]
-      simp only [t, hj, dite_false]
+      simp only [t, Function.extend_val_apply' hj]
       rw [mul_left_comm, ← Complex.exp_add, ← hw j hj]
       simp
     rw [complexCoordCLM_apply, complexEuclideanEquivRealProd_symm_apply] at h
@@ -294,7 +301,7 @@ private theorem exists_slice_eq_weightRotation
     have h := hw j
     rw [← hb j, sliceMoment_basis, add_left_inj, ← halfSqRadii_weightRotation (-t w)] at h
     rw [halfSqRadii_coordRestrict, h]
-  have hGF : ∀ᶠ w in 𝓝 w₀, slice i u c b (G w) = F' w := by
+  have hGF : slice i u c b ∘ G =ᶠ[𝓝 w₀] F' := by
     filter_upwards [htF, hFμ, hGs] with w hw hFw hGw
     refine (eq_realExtension (fun j ↦ ⟨(coordRestrict_apply_fst _ j).symm,
       (coordRestrict_apply_snd _ j).symm⟩) fun j hj ↦ ?_).symm
@@ -303,11 +310,11 @@ private theorem exists_slice_eq_weightRotation
   refine ⟨G, t, hG, ?_, hGF.mono fun w hw ↦ ⟨htβ w, hw⟩⟩
   have hsr : ∀ᶠ w in 𝓝 w₀, halfSqRadii w ∈ sliceRadii i u c b :=
     continuous_halfSqRadii.continuousAt.preimage_mem_nhds ((isOpen_sliceRadii b).mem_nhds hw₀)
-  filter_upwards [ht, hF, hFσ, hG, hGs, hsr, hGF.eventually_nhds, hFμ.eventually_nhds]
+  filter_upwards [ht, hF, hFσ, hG, hGs, hsr, hGF.eventuallyEq_nhds, hFμ.eventually_nhds]
     with w hw hFw hFσw hGw hGsw hsw hGFw hFμw v v'
   have hsG : halfSqRadii (G w) ∈ sliceRadii i u c b := hGsw ▸ hsw
   have hd : fderiv ℝ F' w = (fderiv ℝ (slice i u c b) (G w)).comp (fderiv ℝ G w) := by
-    rw [← (show slice i u c b ∘ G =ᶠ[𝓝 w] F' from hGFw).fderiv_eq]
+    rw [← hGFw.fderiv_eq]
     exact fderiv_comp w ((contDiffAt_slice hsG).differentiableAt (by simp))
       (hGw.differentiableAt (by simp))
   have h := stdSymplecticForm_fderiv_weightRotation_comp (hw.neg.differentiableAt (by simp))
@@ -416,21 +423,6 @@ private theorem SliceRel.rotate {x : EuclideanSpace ℝ A × EuclideanSpace ℝ 
   · rw [coe_vadd_delzantLevel, hθ, hz', slice_weightRotation]
   · rw [← vadd_mk, hφT θ z hz, h, vadd_mk]
 
-omit [Fintype ι] [FiniteDimensional ℝ V] hb in
-/-- If `κ` is the gradient of a function `f` of the half squared radii, then `-Σ_j κ_j b_j` is the
-gradient of the function `y ↦ -f ((⟨y, b_j⟩ - c_j)_j)` of the moment value. -/
-private theorem hasFDerivAt_neg_comp_sub {κ : (A → ℝ) → A → ℝ} {f : (A → ℝ) → ℝ}
-    {y : StrongDual ℝ V} (h : HasFDerivAt f (∑ j, κ (fun j ↦ y (b j) - c j) j •
-      (ContinuousLinearMap.proj j : (A → ℝ) →L[ℝ] ℝ)) (fun j ↦ y (b j) - c j)) :
-    HasFDerivAt (fun y : StrongDual ℝ V ↦ -f fun j ↦ y (b j) - c j)
-      (NormedSpace.inclusionInDoubleDual ℝ V (-∑ j, κ (fun j ↦ y (b j) - c j) j • b j)) y := by
-  have hL : HasFDerivAt (fun (y : StrongDual ℝ V) (j : A) ↦ y (b j) - c j)
-      (ContinuousLinearMap.pi fun j ↦ ContinuousLinearMap.apply ℝ ℝ (b j)) y :=
-    hasFDerivAt_pi.2 fun j ↦ (ContinuousLinearMap.apply ℝ ℝ (b j)).hasFDerivAt.sub_const _
-  refine (h.comp y hL).neg.congr_fderiv ?_
-  ext y'
-  simp [NormedSpace.dual_def]
-
 /-- If a map of the Delzant quotient that commutes with the torus relates a point `w` of the slice
 to its rotation by the angles `ξ`, then on the classes with the moment value of `w` it is the action
 of the elements `[t]` of the torus with `Σ_j t_j i(u_j) = -Σ_j ξ_j b_j`. -/
@@ -463,9 +455,13 @@ private theorem SliceRel.eq_vadd {q : DelzantQuotient i u c}
   have hker : (fun j ↦ (ζ j : AddCircle (2 * π))) - (fun j ↦ (t j : AddCircle (2 * π))) ∈
       (facetTorusHom i u (2 * π)).ker := by
     rw [AddMonoidHom.mem_ker, map_sub, facetTorusHom_coe, facetTorusHom_coe, hζ, sub_self]
-  rw [← hθ, hφT θ _ hzq, h, ← hz'ζ, ← sub_add_cancel
-    (fun j ↦ (ζ j : AddCircle (2 * π))) (fun j ↦ (t j : AddCircle (2 * π))), add_vadd,
-    mk_vadd_of_mem_ker hker, ← vadd_mk, vadd_vadd, vadd_vadd, add_comm θ]
+  -- So the two elements have the same class in the residual torus, and act in the same way.
+  have hact (q' : DelzantQuotient i u c) : (fun j ↦ (ζ j : AddCircle (2 * π))) +ᵥ q' =
+      (fun j ↦ (t j : AddCircle (2 * π))) +ᵥ q' := by
+    rw [← coe_vadd, ← coe_vadd, QuotientAddGroup.eq_iff_sub_mem.2 hker]
+  calc φ q = θ +ᵥ φ (mk z) := by rw [← hθ, hφT θ _ hzq]
+    _ = θ +ᵥ ((fun j ↦ (ζ j : AddCircle (2 * π))) +ᵥ mk z) := by rw [h, ← hz'ζ, ← vadd_mk]
+    _ = (fun j ↦ (t j : AddCircle (2 * π))) +ᵥ q := by rw [hact, vadd_comm, hθ]
 
 omit [Fintype A] in
 /-- Every moment value is that of a point of `ℂ^A`. -/
@@ -502,14 +498,12 @@ private theorem exists_hasFDerivAt_eq_vadd_of_slice (hi : IsIntegralLattice i)
       ∀ q, reducedMomentMap hβ q ∈ W → ∀ t : ι → ℝ,
         Fintype.linearCombination ℝ (fun j ↦ i (u j)) t = k (reducedMomentMap hβ q) →
           φ q = (fun j ↦ (t j : AddCircle (2 * π))) +ᵥ q := by
-  classical
   set L : StrongDual ℝ V → A → ℝ := fun y j ↦ y (b j) - c j
   have hL : ContDiff ℝ ∞ L :=
     contDiff_pi.2 fun j ↦ (contDiff_id.clm_apply contDiff_const).sub contDiff_const
   obtain ⟨w₀, hw₀ : _ = L _⟩ := exists_halfSqRadii_eq hb hβ q₀
   have hs₀ : halfSqRadii w₀ ∈ sliceRadii i u c b := fun j hj ↦ by
-    rw [hw₀, sliceMoment_eq]
-    exact hA j hj
+    simpa only [hw₀, L, sliceMoment_eq] using hA j hj
   have hU₀ : sliceMoment c b (halfSqRadii w₀) ∈ U := by rwa [hw₀, sliceMoment_eq]
   obtain ⟨F, hF, hFσ, hFφ⟩ := hlift w₀ hs₀ hU₀
   set W₀ : Set (A → ℝ) := sliceRadii i u c b ∩ sliceMoment c b ⁻¹' U
@@ -518,7 +512,7 @@ private theorem exists_hasFDerivAt_eq_vadd_of_slice (hi : IsIntegralLattice i)
   have hφμ' {w : EuclideanSpace ℝ A × EuclideanSpace ℝ A} (hw : halfSqRadii w ∈ W₀) :
       reducedMomentMap hβ (c := c) ⁻¹' {sliceMoment c b (halfSqRadii w)} ⊆
         {q | reducedMomentMap hβ (φ q) = reducedMomentMap hβ q} :=
-    fun q hq ↦ hφμ q (by rw [show reducedMomentMap hβ q = _ from hq]; exact hw.2)
+    fun q hq ↦ hφμ q (mem_singleton_iff.1 (mem_preimage.1 hq) ▸ hw.2)
   have hnear : ∀ᶠ w in 𝓝 w₀, halfSqRadii w ∈ W₀ :=
     continuous_halfSqRadii.continuousAt.preimage_mem_nhds (hW₀.mem_nhds ⟨hs₀, hU₀⟩)
   -- Normalize the lift `F` into the slice, and apply the classification in `ℂ^A`.
@@ -533,7 +527,8 @@ private theorem exists_hasFDerivAt_eq_vadd_of_slice (hi : IsIntegralLattice i)
       (fun ξ w hw x h ↦ h.rotate fun θ z hz ↦ hφT θ _ (by
         rw [reducedMomentMap_mk_of_eq_slice hb hβ hz hw.1]; exact hw.2))
       (fun w hw x h ↦ h.halfSqRadii_eq hb hβ (hφμ' hw) hw.1)
-      (fun w hw ↦ countable_setOf_sliceRel hb hβ hi (hφμ' hw) hw.1) (x₀ := w₀) ⟨hs₀, hU₀⟩ hG hGσ (by
+      (fun w hw ↦ (countable_setOf_sliceRel hb hβ hi (hφμ' hw) hw.1).isTotallyDisconnected)
+      ⟨hs₀, hU₀⟩ hG hGσ (by
         filter_upwards [hFφ, hGF] with w ⟨z, z', hz, hz', h⟩ ⟨htw, hw⟩
         exact ⟨z, (fun j ↦ (t w j : AddCircle (2 * π))) +ᵥ z', hz,
           by rw [coe_vadd_delzantLevel, torusRotation_coe, hz', hw], h.trans (mk_vadd_of_mem_ker (by
@@ -541,7 +536,8 @@ private theorem exists_hasFDerivAt_eq_vadd_of_slice (hi : IsIntegralLattice i)
   refine ⟨L ⁻¹' V', fun y ↦ -∑ j, κ (L y) j • b j, fun y ↦ -f (L y), hV'.preimage hL.continuous,
     by rwa [mem_preimage, ← hw₀], fun y hy ↦ ?_, ?_,
     (hf.comp hL.contDiffOn (mapsTo_preimage L V')).neg,
-    fun y hy ↦ hasFDerivAt_neg_comp_sub (hfκ _ hy), fun q hq t' ht' ↦ ?_⟩
+    fun y hy ↦ (hasFDerivAt_comp_apply_sub (hfκ _ hy)).neg.congr_fderiv (map_neg _ _).symm,
+    fun q hq t' ht' ↦ ?_⟩
   · simpa only [mem_preimage, L, sliceMoment_eq] using (hV'W₀ hy).2
   · have h := contDiffOn_pi.1 (hκ.comp hL.contDiffOn (mapsTo_preimage L V'))
     exact (ContDiffOn.sum fun j _ ↦ (h j).smul contDiffOn_const).neg
@@ -572,7 +568,6 @@ private theorem stdSymplecticForm_fderiv_eq_of_comp_subtypeVal {E : Type*} [Norm
     {s : O → delzantLevel i u c} {f : delzantLevel i u c → delzantLevel i u c}
     {W : Set (delzantLevel i u c)} {F S : E → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
     (hF : F ∘ Subtype.val = Subtype.val ∘ f ∘ s) (hS : S ∘ Subtype.val = Subtype.val ∘ s) {x : O}
-    (hFx : DifferentiableAt ℝ F x) (hSx : DifferentiableAt ℝ S x)
     (hsx : letI := delzantLevelChartedSpace hΔ hβ
       MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x)
     (hfx : letI := delzantLevelChartedSpace hΔ hβ
@@ -592,31 +587,34 @@ private theorem stdSymplecticForm_fderiv_eq_of_comp_subtypeVal {E : Type*} [Norm
       stdSymplecticForm (fderiv ℝ S x v) (fderiv ℝ S x v') := by
   let _ := delzantLevelChartedSpace hΔ hβ
   have := isManifold_delzantLevel hΔ hβ ∞
-  -- Read both sides through the inclusion of `O`, whose differential is surjective.
-  obtain ⟨a, rfl⟩ := (bijective_mfderiv_subtype_val (I := 𝓘(ℝ, E)) x).2 v
-  obtain ⟨a', rfl⟩ := (bijective_mfderiv_subtype_val (I := 𝓘(ℝ, E)) x).2 v'
-  have hval := (contMDiff_subtypeVal (n := 1) (I := 𝓘(ℝ, E)) (U := O) x).mdifferentiableAt
-    one_ne_zero
   have hcoe (z) := (contMDiff_coe_delzantLevel hΔ hβ (m := ∞) z).mdifferentiableAt (by simp)
-  have hcomp {g : E → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hg : DifferentiableAt ℝ g x)
-      (a : TangentSpace 𝓘(ℝ, E) x) : fderiv ℝ g x (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Subtype.val x a) =
-        mfderiv 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (g ∘ Subtype.val) x a := by
-    rw [mfderiv_comp_apply x hg.mdifferentiableAt hval, mfderiv_eq_fderiv]
+  -- The differentials of `F` and `S` at `x`, through the chain rule on the level.
+  have hF' (a : TangentSpace 𝓘(ℝ, E) x) : mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
+      𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) Subtype.val (f (s x))
+        (mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
+          𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) f (s x)
+          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x a)) =
+      fderiv ℝ F x a := by
+    rw [← mfderiv_comp_apply (s x) (hcoe _) hfx, ← mfderiv_comp_apply x ((hcoe _).comp _ hfx) hsx,
+      Function.comp_assoc, ← hF, Manifold.mfderiv_comp_subtype_val_apply, mfderiv_eq_fderiv]
     -- The identifications of a normed space with its tangent spaces are the identity.
     rfl
+  have hS' (a : TangentSpace 𝓘(ℝ, E) x) : mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
+      𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) Subtype.val (s x)
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x a) =
+      fderiv ℝ S x a := by
+    rw [← mfderiv_comp_apply x (hcoe _) hsx, ← hS, Manifold.mfderiv_comp_subtype_val_apply,
+      mfderiv_eq_fderiv]
+    -- As above.
+    rfl
   have h := hfσ.apply hxW
-    (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x a)
-    (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x a')
+    (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x v)
+    (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x v')
   rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
     SymplecticForm.fromTangentSpace_constSmooth_apply,
     SymplecticForm.fromTangentSpace_constSmooth_apply] at h
   simp only [NormedSpace.fromTangentSpace_apply] at h
-  rw [← mfderiv_comp_apply (s x) (hcoe _) hfx, ← mfderiv_comp_apply (s x) (hcoe _) hfx,
-    ← mfderiv_comp_apply x ((hcoe _).comp _ hfx) hsx,
-    ← mfderiv_comp_apply x ((hcoe _).comp _ hfx) hsx,
-    ← mfderiv_comp_apply x (hcoe _) hsx, ← mfderiv_comp_apply x (hcoe _) hsx] at h
-  rw [Function.comp_assoc] at h
-  rw [hcomp hFx, hcomp hFx, hcomp hSx, hcomp hSx, hF, hS]
+  rw [← hF' v, ← hF' v', ← hS' v, ← hS' v']
   exact h
 
 /-- Following the slice by a smooth map `f` of the level that preserves the restricted form gives a
@@ -644,7 +642,6 @@ private theorem exists_contDiffAt_eq_apply_slice {A : Set ι} [Fintype A] {b : B
         stdSymplecticForm (fderiv ℝ F w v) (fderiv ℝ F w v') = stdSymplecticForm v v') ∧
       ∀ᶠ w in 𝓝 w₀, ∃ z ∈ W,
         (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) = slice i u c b w ∧ f z = F w := by
-  classical
   let _ := delzantLevelChartedSpace hΔ hβ
   have := isManifold_delzantLevel hΔ hβ ∞
   -- The slice as a smooth map `s` from an open subset `O` of `ℂ^A` to the level.
@@ -659,9 +656,9 @@ private theorem exists_contDiffAt_eq_apply_slice {A : Set ι} [Fintype A] {b : B
     contMDiff_codRestrict_delzantLevel hΔ hβ hs' _
   have hcoe := contMDiff_coe_delzantLevel hΔ hβ (m := ∞)
   set F : EuclideanSpace ℝ A × EuclideanSpace ℝ A → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
-    fun w ↦ if hw : w ∈ O then f (s ⟨w, hw⟩) else 0
-  have hFs : F ∘ Subtype.val = Subtype.val ∘ f ∘ s := funext fun w ↦ by
-    simp only [F, Function.comp_apply, w.property, dite_true]
+    Function.extend Subtype.val (Subtype.val ∘ f ∘ s) 0
+  have hFs : F ∘ Subtype.val = Subtype.val ∘ f ∘ s :=
+    Function.extend_comp Subtype.val_injective _ _
   have hnear : ∀ᶠ w in 𝓝 w₀, ∃ hw : w ∈ O, s ⟨w, hw⟩ ∈ W := by
     filter_upwards [(O.isOpen.isOpenMap_subtypeVal _ (hW.preimage hs.continuous)).mem_nhds
       ⟨⟨w₀, hw₀⟩, hW₀, rfl⟩] with _ ⟨w, hw, h⟩
@@ -673,12 +670,10 @@ private theorem exists_contDiffAt_eq_apply_slice {A : Set ι} [Fintype A] {b : B
       exact (hcoe _).comp x ((hf.contMDiffAt (hW.mem_nhds hx)).comp x (hs x))
     exact (contMDiffAt_subtype_iff.1 h).contDiffAt
   refine ⟨F, hnear.mono fun w ⟨hw, hwW⟩ ↦ hFsmooth ⟨w, hw⟩ hwW, ?_, hnear.mono fun w ⟨hw, hwW⟩ ↦
-    ⟨s ⟨w, hw⟩, hwW, rfl, by simp only [F, hw, dite_true]⟩⟩
+    ⟨s ⟨w, hw⟩, hwW, rfl, (Function.extend_val_apply (g := Subtype.val ∘ f ∘ s) hw).symm⟩⟩
   filter_upwards [hnear] with w ⟨hw, hwW⟩ v v'
-  have hsw := contDiffAt_slice (i := i) (u := u) (c := c) (b := b) (w := w) hw
   exact (stdSymplecticForm_fderiv_eq_of_comp_subtypeVal hΔ hβ (x := ⟨w, hw⟩) (S := slice i u c b)
-    hFs rfl ((hFsmooth ⟨w, hw⟩ hwW).differentiableAt (by simp)) (hsw.differentiableAt (by simp))
-    ((hs _).mdifferentiableAt (by simp))
+    hFs rfl ((hs _).mdifferentiableAt (by simp))
     ((hf.contMDiffAt (hW.mem_nhds hwW)).mdifferentiableAt (by simp)) hfσ hwW v v').trans
       (stdSymplecticForm_fderiv_slice hw v v')
 

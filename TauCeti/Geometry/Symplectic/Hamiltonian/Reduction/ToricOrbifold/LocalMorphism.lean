@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
+import TauCeti.Geometry.Symplectic.Manifold.Quotient.OrbitSpaceMap
+
 /-!
 # Local morphisms of symplectic toric orbifolds
 
@@ -135,13 +137,7 @@ protected theorem comp (hψ : IsToricOrbifoldMapOn σ₂ π₂ μ₂ σ₃ π₃
     obtain ⟨W, hW, hxW, f, hf, hfσ, hfφ⟩ := hφ.exists_lift hx
     obtain ⟨W', hW', hxW', f', hf', hfσ', hfψ⟩ :=
       hψ.exists_lift (x := f x) (hφ.apply_eq hx (hfφ x hxW).symm ▸ hx)
-    have hopen : IsOpen (W ∩ f ⁻¹' W') := hf.continuousOn.isOpen_inter_preimage hW hW'
-    refine ⟨_, hopen, ⟨hxW, hxW'⟩, f' ∘ f, hf'.comp (hf.mono inter_subset_left) fun _ h ↦ h.2,
-      hfσ'.comp (hfσ.mono inter_subset_left) (fun _ h ↦ h.2)
-        (fun y hy ↦ (hf'.contMDiffAt (hW'.mem_nhds hy.2)).mdifferentiableAt (by simp))
-        (fun y hy ↦ (hf.contMDiffAt (hW.mem_nhds hy.1)).mdifferentiableAt (by simp)),
-      fun y hy ↦ ?_⟩
-    rw [comp_apply, comp_apply, hfψ _ hy.2, hfφ y hy.1]
+    exact exists_contMDiffOn_isSymplecticMapOn_comp hW hxW hf hfσ hfφ hW' hxW' hf' hfσ' hfψ
   mk_smul {g₁ g₃} hg {x₁ x₃} hU hx := by
     obtain ⟨g₂, hg₂⟩ := hπ₂ (π₁ g₁)
     obtain ⟨x₂, hx₂⟩ := Quotient.exists_rep (φ (Quotient.mk _ x₁))

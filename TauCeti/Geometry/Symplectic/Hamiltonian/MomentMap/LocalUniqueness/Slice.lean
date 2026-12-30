@@ -192,15 +192,16 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
   -- The extension by zero `ℂ^s → ℂⁿ`, read back in `T_x M` through the chart.
   let ext : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ]
       EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) :=
-    { toFun := realExtension (A := (s : Set (Fin n))) 0
-      map_add' := fun z w ↦ by ext k <;> by_cases hk : k ∈ s <;> simp [hk]
-      map_smul' := fun c z ↦ by ext k <;> by_cases hk : k ∈ s <;> simp [hk] }
+    let e := LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Function.Embedding.subtype (· ∈ s))
+    e.toLinearMap.prodMap e.toLinearMap
+  have hext (z) : ext z = realExtension (A := (s : Set (Fin n))) 0 z := by
+    ext k <;> by_cases hk : k ∈ s <;> simp [ext, hk, Function.extend_val_apply]
   let j : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ] TangentSpace I' x :=
     D.symm.toLinearMap ∘ₗ ext
   have hDj (z) : mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x
       (j z) = realExtension (A := (s : Set (Fin n))) 0 z := by
     rw [← hD]
-    exact D.apply_symm_apply (realExtension (A := (s : Set (Fin n))) 0 z)
+    exact (D.apply_symm_apply (ext z)).trans (hext z)
   -- `ℂ^s` lies in `W^σ`, since the orbit directions have no coordinates in `s`.
   have hjU (z) : j z ∈ (hσ.symplecticFormAt x).orthogonal
       ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) := by
@@ -223,8 +224,7 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
       hDj, hDj, stdSymplecticForm_realExtension]
   have hd' : finrank ℝ (EuclideanSpace ℝ s × EuclideanSpace ℝ s) =
       finrank ℝ (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x) := by
-    rw [finrank_prod, finrank_euclideanSpace, Fintype.card_coe, ← hd]
-    ring
+    rw [finrank_prod, finrank_euclideanSpace, Fintype.card_coe, ← hd, two_mul]
   refine ⟨SymplecticForm.reducedSpaceEquivOfSlice _ _ stdSymplecticForm j hjU hjω hd',
     SymplecticForm.isSymplectomorphism_reducedSpaceEquivOfSlice _ _ _, fun g z ↦ ?_⟩
   rw [SymplecticForm.reducedSpaceEquivOfSlice_apply,

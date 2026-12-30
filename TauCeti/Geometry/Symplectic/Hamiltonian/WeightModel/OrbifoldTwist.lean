@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Twist
@@ -26,23 +25,25 @@ commutes with the rotations only up to elements of `Γ`.
 
 So let `r` be a relation between points of `ℂ^ι`, where `r x y` is to be read as: the map of the
 quotient sends the class of `x` to the class of `y`. Suppose that `r` is equivariant under the
-rotations and preserves `s`, that every `x` is related to only countably many points, and that near
-`x₀` the relation contains the graph of a smooth map `G` preserving the symplectic form. Then every
-`x` with `s x` near `s x₀` is related to its rotation by the angles `k (s x)`, for the gradient `k`
-of a smooth function (`TauCeti.exists_hasFDerivAt_rel_weightRotation_halfSqRadii`).
+rotations and preserves `s`, that the points related to any `x` form a totally disconnected set, for
+instance a countable one, and that near `x₀` the relation contains the graph of a smooth map `G`
+preserving the symplectic form. Then every `x` with `s x` near `s x₀` is related to its rotation by
+the angles `k (s x)`, for the gradient `k` of a smooth function
+(`TauCeti.exists_hasFDerivAt_rel_weightRotation_halfSqRadii`). So near `s x₀` the relation contains
+the graph of a gradient twist; it can be multivalued, and need not be equal to that graph.
 
 **The proof.** Rotating the coordinates of `x` towards those of `x₀` gives a point near `x₀` as soon
 as `s x` is near `s x₀`. Applying `G` there and rotating back extends `G` to a smooth map `Φ`
 defined over a neighbourhood of `s x₀`, whose graph again lies in `r`. For a path `ξ_τ` of rotations
-the points `ξ_τ⁻¹ Φ(ξ_τ x)` form a continuous path of points related to `x`. There are only
-countably many of those, so the path is constant. Hence `Φ` commutes with the rotations and, by the
-same argument, agrees with `G` near `x₀`. So `Φ` is symplectic, and the classification for maps
-applies to it.
+the points `ξ_τ⁻¹ Φ(ξ_τ x)` form a continuous path of points related to `x`. The points related to
+`x` form a totally disconnected set, so the path is constant. Hence `Φ` commutes with the rotations
+and, by the same argument, agrees with `G` near `x₀`. So `Φ` is symplectic, and the classification
+for maps applies to it.
 
 ## Main results
 
 * `TauCeti.exists_hasFDerivAt_rel_weightRotation_halfSqRadii`: equivariant symplectic
-  correspondences with countable values contain gradient twists.
+  correspondences with totally disconnected values contain gradient twists.
 
 ## References
 
@@ -150,23 +151,24 @@ end Align
 
 variable [Fintype ι]
 
-/-! ### Correspondences with countable values -/
+/-! ### Correspondences with totally disconnected values -/
 
 variable {G : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
   {r : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → Prop}
 
 /-- **Continuous selections of an equivariant correspondence are equivariant.** Let `r` be an
-equivariant relation such that only countably many points are related to `x`. A selection `G` of `r`
-which is continuous on a set containing the points `weightRotation (τ • ξ) x`, for `τ ∈ [0, 1]`,
-commutes at `x` with the rotation by `ξ`. -/
-private theorem apply_weightRotation_eq_of_countable
+equivariant relation such that the points related to `x` form a totally disconnected set. A
+selection `G` of `r` which is continuous on a set containing the points `weightRotation (τ • ξ) x`,
+for `τ ∈ [0, 1]`, commutes at `x` with the rotation by `ξ`. -/
+private theorem apply_weightRotation_eq_of_isTotallyDisconnected
     {S : Set (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)}
     (hrot : ∀ ξ, ∀ x ∈ S, ∀ y, r x y → r (weightRotation ξ x) (weightRotation ξ y))
     (hG : ContinuousOn G S) (hrG : ∀ x ∈ S, r x (G x))
-    {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hcount : {y | r x y}.Countable) {ξ : ι → ℝ}
+    {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hdisc : IsTotallyDisconnected {y | r x y})
+    {ξ : ι → ℝ}
     (hpath : ∀ τ ∈ Icc (0 : ℝ) 1, weightRotation (τ • ξ) x ∈ S) :
     G (weightRotation ξ x) = weightRotation ξ (G x) := by
-  -- The continuous path `g` takes values in a countable set, so it is constant.
+  -- The continuous path `g` takes values in a totally disconnected set, so it is constant.
   set g := fun τ : ℝ ↦ weightRotation (-(τ • ξ)) (G (weightRotation (τ • ξ) x))
   have hg : ContinuousOn g (Icc 0 1) := by
     have h₁ : Continuous fun τ : ℝ ↦ weightRotation (τ • ξ) x :=
@@ -179,7 +181,7 @@ private theorem apply_weightRotation_eq_of_countable
     rintro _ ⟨τ, hτ, rfl⟩
     simpa only [mem_ofPred_eq, weightRotation_neg_apply_weightRotation] using
       hrot (-(τ • ξ)) _ (hpath τ hτ) _ (hrG _ (hpath τ hτ))
-  have h := hcount.isTotallyDisconnected _ hgr (isPreconnected_Icc.image g hg)
+  have h := hdisc _ hgr (isPreconnected_Icc.image g hg)
     (mem_image_of_mem g (right_mem_Icc.2 zero_le_one))
     (mem_image_of_mem g (left_mem_Icc.2 zero_le_one))
   simp only [g, one_smul, zero_smul, neg_zero, weightRotation_zero,
@@ -193,15 +195,14 @@ private theorem eventually_forall_weightRotation_smul_alignAngle_mem
     {N : Set (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (hN : N ∈ 𝓝 x₀) :
     ∀ᶠ x in 𝓝 x₀, ∀ τ ∈ Icc (0 : ℝ) 1, weightRotation (τ • alignAngle x₀ x) x ∈ N := by
   have hR : Tendsto (fun p : (ι → ℝ) × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ↦
-      weightRotation p.1 p.2) (𝓝 0 ×ˢ 𝓝 x₀) (𝓝 x₀) := by
-    simpa [nhds_prod_eq] using
-      (contDiff_weightRotation (ι := ι) (n := 0)).continuous.tendsto (0, x₀)
-  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 (hR hN)
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hp
-  filter_upwards [tendsto_alignAngle (x₀ := x₀) (Metric.ball_mem_nhds 0 hδ), hq] with x hx hqx τ hτ
-  refine hpq (hball _ ?_) hqx
-  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hτ.1]
-  exact (mul_le_of_le_one_left (norm_nonneg _) hτ.2).trans_lt (mem_ball_zero_iff.1 hx)
+      weightRotation p.1 p.2) (𝓝 (0, x₀)) (𝓝 x₀) := by
+    simpa using (contDiff_weightRotation (ι := ι) (n := 0)).continuous.tendsto (0, x₀)
+  refine isCompact_Icc.eventually_forall_of_forall_eventually fun τ _ ↦ ?_
+  have hθ : Tendsto (fun z : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) × ℝ ↦
+      z.2 • alignAngle x₀ z.1) (𝓝 (x₀, τ)) (𝓝 0) := by
+    simpa using (continuousAt_snd (p := (x₀, τ))).tendsto.smul
+      ((tendsto_alignAngle (x₀ := x₀)).comp continuousAt_fst.tendsto)
+  exact (hR.comp (hθ.prodMk_nhds continuousAt_fst.tendsto)) hN
 
 /-- A map which near `x` is the conjugate, by a rotation, of a map preserving the standard
 symplectic form at the rotated point preserves the standard symplectic form at `x`. -/
@@ -221,13 +222,13 @@ private theorem stdSymplecticForm_fderiv_of_eventuallyEq_conj
   exact (hsympl _ _).trans (stdSymplecticForm_weightRotation ξ v w)
 
 /-- **Extending a germ over a neighbourhood of an orbit.** Let `r` be an equivariant relation such
-that only countably many points are related to each point, and let `G` be a selection of `r` near
-`x₀`, smooth and preserving the standard symplectic form. Then there is a selection `Φ` of `r`, over
-a neighbourhood `U` of the half squared radii of `x₀`, which is smooth, equivariant and preserves
-the standard symplectic form. -/
+that the points related to each point form a totally disconnected set, and let `G` be a selection of
+`r` near `x₀`, smooth and preserving the standard symplectic form. Then there is a selection `Φ` of
+`r`, over a neighbourhood `U` of the half squared radii of `x₀`, which is smooth, equivariant and
+preserves the standard symplectic form. -/
 private theorem exists_contDiffOn_equivariant_selection {W : Set (ι → ℝ)} (hW : IsOpen W)
     (hrot : ∀ ξ, ∀ x ∈ halfSqRadii ⁻¹' W, ∀ y, r x y → r (weightRotation ξ x) (weightRotation ξ y))
-    (hcount : ∀ x ∈ halfSqRadii ⁻¹' W, {y | r x y}.Countable)
+    (hdisc : ∀ x ∈ halfSqRadii ⁻¹' W, IsTotallyDisconnected {y | r x y})
     {x₀ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hx₀ : x₀ ∈ halfSqRadii ⁻¹' W)
     (hG : ∀ᶠ x in 𝓝 x₀, ContDiffAt ℝ ∞ G x)
     (hsympl : ∀ᶠ x in 𝓝 x₀, ∀ v w,
@@ -267,15 +268,15 @@ private theorem exists_contDiffOn_equivariant_selection {W : Set (ι → ℝ)} (
     simpa only [weightRotation_neg_apply_weightRotation] using
       hrot (-alignAngle x₀ x) _ h.2.2.2 _ h.2.2.1
   have hΦrot : ∀ ξ, ∀ x ∈ halfSqRadii ⁻¹' U, Φ (weightRotation ξ x) = weightRotation ξ (Φ x) :=
-    fun ξ x hx ↦ apply_weightRotation_eq_of_countable
-      (fun ξ x hx ↦ hrot ξ x (hUW hx)) hΦ.continuousOn hrΦ (hcount x (hUW hx))
+    fun ξ x hx ↦ apply_weightRotation_eq_of_isTotallyDisconnected
+      (fun ξ x hx ↦ hrot ξ x (hUW hx)) hΦ.continuousOn hrΦ (hdisc x (hUW hx))
       fun τ _ ↦ (hinv _ _).2 hx
   -- On `N` the maps `Φ` and `G` agree, as `G` commutes with the rotations towards `x₀`.
   have hΦG : ∀ x ∈ N, Φ x = G x := fun x hx ↦ by
-    have h := apply_weightRotation_eq_of_countable (r := r) (S := N₀)
+    have h := apply_weightRotation_eq_of_isTotallyDisconnected (r := r) (S := N₀)
       (fun ξ x hx ↦ hrot ξ x (hN₀ x hx).2.2.2)
       (fun x hx ↦ (hN₀ x hx).1.continuousAt.continuousWithinAt)
-      (fun x hx ↦ (hN₀ x hx).2.2.1) (hcount x (hN₀ x (hNN₀' hx)).2.2.2) (hN x hx)
+      (fun x hx ↦ (hN₀ x hx).2.2.1) (hdisc x (hN₀ x (hNN₀' hx)).2.2.2) (hN x hx)
     simp only [Φ, h, weightRotation_neg_apply_weightRotation]
   refine ⟨U, Φ, hU, hxU, hUW, hΦ, hrΦ, hΦrot, fun x hx v w ↦ ?_⟩
   -- Near `x`, the map `Φ` is `G` conjugated by a fixed rotation `ξ`.
@@ -289,16 +290,18 @@ private theorem exists_contDiffOn_equivariant_selection {W : Set (ι → ℝ)} (
   exact stdSymplecticForm_fderiv_of_eventuallyEq_conj hloc (hGx.1.differentiableAt (by simp))
     hGx.2.1 v w
 
-/-- **Equivariant symplectic correspondences are gradient twists.** Let `r` be a relation between
-points of `ℂ^ι`, over an open set `W` of values of the half squared radii `s`, which is equivariant
-under the rotations, preserves `s`, and relates each point to only countably many points. Suppose
-that near `x₀` it contains the graph of a smooth map `G` preserving the standard symplectic form.
-Then near `s x₀` there is a smooth function `F`, with smooth gradient `k`, such that every `x` is
-related to its rotation by the angles `k (s x)`. -/
+/-- **Equivariant symplectic correspondences contain gradient twists.** Let `r` be a relation
+between points of `ℂ^ι`, over an open set `W` of values of the half squared radii `s`, which is
+equivariant under the rotations, preserves `s`, and relates each point to a totally disconnected set
+of points, for instance to only countably many. Suppose that near `x₀` it contains the graph of a
+smooth map `G` preserving the standard symplectic form. Then near `s x₀` there is a smooth function
+`F`, with smooth gradient `k`, such that every `x` is related to its rotation by the angles
+`k (s x)`. The point `x` can be related to other points too, so near `s x₀` the relation contains
+the graph of a gradient twist, but need not be equal to it. -/
 theorem exists_hasFDerivAt_rel_weightRotation_halfSqRadii {W : Set (ι → ℝ)} (hW : IsOpen W)
     (hrot : ∀ ξ, ∀ x ∈ halfSqRadii ⁻¹' W, ∀ y, r x y → r (weightRotation ξ x) (weightRotation ξ y))
     (hrad : ∀ x ∈ halfSqRadii ⁻¹' W, ∀ y, r x y → halfSqRadii y = halfSqRadii x)
-    (hcount : ∀ x ∈ halfSqRadii ⁻¹' W, {y | r x y}.Countable)
+    (hdisc : ∀ x ∈ halfSqRadii ⁻¹' W, IsTotallyDisconnected {y | r x y})
     {x₀ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hx₀ : x₀ ∈ halfSqRadii ⁻¹' W)
     (hG : ∀ᶠ x in 𝓝 x₀, ContDiffAt ℝ ∞ G x)
     (hsympl : ∀ᶠ x in 𝓝 x₀, ∀ v w,
@@ -309,7 +312,7 @@ theorem exists_hasFDerivAt_rel_weightRotation_halfSqRadii {W : Set (ι → ℝ)}
       (∀ c ∈ V, HasFDerivAt F (∑ j, k c j • (proj j : (ι → ℝ) →L[ℝ] ℝ)) c) ∧
       ∀ x, halfSqRadii x ∈ V → r x (weightRotation (k (halfSqRadii x)) x) := by
   obtain ⟨U, Φ, hU, hxU, hUW, hΦ, hrΦ, hΦrot, hΦσ⟩ :=
-    exists_contDiffOn_equivariant_selection hW hrot hcount hx₀ hG hsympl hrG
+    exists_contDiffOn_equivariant_selection hW hrot hdisc hx₀ hG hsympl hrG
   obtain ⟨V, k, F, hV, -, hxV, hVU, hk, hF, hFk, hΦk⟩ :=
     exists_hasFDerivAt_eq_weightRotation_halfSqRadii hU hΦ hΦrot
       (fun x hx ↦ hrad x (hUW hx) _ (hrΦ x hx)) hΦσ hxU

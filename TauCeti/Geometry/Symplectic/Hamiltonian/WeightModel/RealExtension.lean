@@ -5,39 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.RealExtension
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
-
 /-!
-# Restricting complex coordinates, and extending them by real functions
+# Real extensions of complex coordinates in the weight model
 
-Let `A` be a set of indices. Reading the coordinates in `A` of a point of `ℂ^ι` is a continuous
-linear map `ℂ^ι → ℂ^A` (`TauCeti.coordRestrict`). In the other direction, let `r : ℂ^A → ℝ^ι` be a
-function. The *real extension* of `w ∈ ℂ^A` by `r` is the point of `ℂ^ι` whose coordinates in `A`
-are those of `w` and whose coordinates outside `A` are the real numbers `r_j(w)`
-(`TauCeti.realExtension`). Since the new coordinates have no imaginary part, they do not contribute
-to the standard symplectic form `Σ_j dq_j ∧ dp_j`: for every differentiable `r`, the map
-`w ↦ realExtension r w` pulls the standard form of `ℂ^ι` back to that of `ℂ^A`
-(`TauCeti.stdSymplecticForm_fderiv_realExtension`). It also
-intertwines the rotations of `ℂ^A` with those of the coordinates of `ℂ^ι` in `A`, when `r` is
-invariant (`TauCeti.realExtension_weightRotation`). For `r = 0` it is the extension by zero.
+Let `A` be a set of indices. For a function `r : ℂ^A → ℝ^ι`, the real extension of `w ∈ ℂ^A` by `r`
+is the point of `ℂ^ι` whose coordinates in `A` are those of `w` and whose coordinates outside `A`
+are the real numbers `r_j(w)` (`TauCeti.realExtension`). Since the new coordinates have no imaginary
+part, they do not contribute to the standard symplectic form `Σ_j dq_j ∧ dp_j`: for every
+differentiable `r`, the map `w ↦ realExtension r w` pulls the standard form of `ℂ^ι` back to that of
+`ℂ^A` (`TauCeti.stdSymplecticForm_fderiv_realExtension`). It also intertwines the rotations of `ℂ^A`
+with those of the coordinates of `ℂ^ι` in `A`, when `r` is invariant
+(`TauCeti.realExtension_weightRotation`).
 
-Maps of this form are slices for the kernel torus on the level sets of Delzant's construction: the
-moduli of the coordinates outside `A` are determined by those in `A`, and the kernel torus rotates
-them to positive real numbers.
-
-## Main definitions
-
-* `TauCeti.coordRestrict`: the coordinates in `A` of a point of `ℂ^ι`.
-* `TauCeti.realExtension`: the extension of `w ∈ ℂ^A` by real coordinates outside `A`.
+Some maps of this form are slices for the kernel torus on the level sets of Delzant's construction.
+Suppose that the normals of the facets in `A` form a basis. Then the coordinates in `A` of a point
+of the level determine its moment value, and so the moduli of its coordinates outside `A`. Take for
+`r` these prescribed moduli, over the open set of those `w` for which the inequalities of the facets
+outside `A` are strict, so that the moduli are positive. A point of the level over this set has
+nonzero coordinates outside `A`, and the kernel torus rotates them to positive real numbers, since
+the angles outside `A` of an element of its Lie algebra can be prescribed.
 
 ## Main results
 
 * `TauCeti.halfSqRadii_realExtension_of_mem`, `TauCeti.halfSqRadii_realExtension_of_notMem`: the
   half squared radii of a real extension, and `TauCeti.halfSqRadii_realExtension_sqrt_add`: real
   extensions with prescribed half squared radii.
-* `TauCeti.contDiffAt_realExtension`: the real extension by a smooth function is smooth.
 * `TauCeti.halfSqRadii_coordRestrict`, `TauCeti.coordRestrict_weightRotation`: the half squared
   radii of the coordinates in `A`, and their rotations.
 * `TauCeti.stdSymplecticForm_coordRestrict`: the standard form of two vectors with no imaginary part
@@ -64,34 +59,13 @@ variable {ι : Type*} {A : Set ι}
 
 section Restrict
 
-variable [Fintype ι] [Fintype A]
-
-variable (A) in
-/-- The coordinates `z_j`, `j ∈ A`, of a point of `ℂ^ι = ℝ^ι × ℝ^ι`. -/
-def coordRestrict :
-    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] EuclideanSpace ℝ A × EuclideanSpace ℝ A :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun v ↦ (WithLp.toLp 2 fun j ↦ v.1 j, WithLp.toLp 2 fun j ↦ v.2 j)
-      map_add' := fun v w ↦ by ext <;> simp
-      map_smul' := fun c v ↦ by ext <;> simp }
-
-/-- The `q`-coordinates of `TauCeti.coordRestrict A v` are those of `v` indexed by `A`. -/
-@[simp]
-theorem coordRestrict_apply_fst (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (j : A) :
-    (coordRestrict A v).1 j = v.1 j :=
-  (rfl)
-
-/-- The `p`-coordinates of `TauCeti.coordRestrict A v` are those of `v` indexed by `A`. -/
-@[simp]
-theorem coordRestrict_apply_snd (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (j : A) :
-    (coordRestrict A v).2 j = v.2 j :=
-  (rfl)
-
 /-- The half squared radii of `TauCeti.coordRestrict A x` are those of `x` indexed by `A`. -/
 @[simp]
 theorem halfSqRadii_coordRestrict (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (j : A) :
     halfSqRadii (coordRestrict A x) j = halfSqRadii x j := by
   simp
+
+variable [Fintype ι] [Fintype A]
 
 /-- Restricting to the coordinates in `A` intertwines the rotation of `ℂ^ι` by the angles `θ` with
 the rotation of `ℂ^A` by the angles `θ_j`, `j ∈ A`. -/
@@ -114,32 +88,8 @@ theorem stdSymplecticForm_coordRestrict {x y : EuclideanSpace ℝ ι × Euclidea
 
 end Restrict
 
-open Classical in
-/-- The point of `ℂ^ι` whose coordinates in `A` are those of `w ∈ ℂ^A` and whose coordinates
-outside `A` are the real numbers `r w j`. -/
-def realExtension (r : EuclideanSpace ℝ A × EuclideanSpace ℝ A → ι → ℝ)
-    (w : EuclideanSpace ℝ A × EuclideanSpace ℝ A) : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
-  (WithLp.toLp 2 fun j ↦ if h : j ∈ A then w.1 ⟨j, h⟩ else r w j,
-    WithLp.toLp 2 fun j ↦ if h : j ∈ A then w.2 ⟨j, h⟩ else 0)
-
 variable (r : EuclideanSpace ℝ A × EuclideanSpace ℝ A → ι → ℝ)
   (w : EuclideanSpace ℝ A × EuclideanSpace ℝ A) {j : ι}
-
-@[simp]
-theorem realExtension_fst_of_mem (hj : j ∈ A) : (realExtension r w).1 j = w.1 ⟨j, hj⟩ := by
-  simp only [realExtension, PiLp.toLp_apply, dite_eq_left_of_eq_true (eq_true hj)]
-
-@[simp]
-theorem realExtension_snd_of_mem (hj : j ∈ A) : (realExtension r w).2 j = w.2 ⟨j, hj⟩ := by
-  simp only [realExtension, PiLp.toLp_apply, dite_eq_left_of_eq_true (eq_true hj)]
-
-@[simp]
-theorem realExtension_fst_of_notMem (hj : j ∉ A) : (realExtension r w).1 j = r w j := by
-  simp only [realExtension, PiLp.toLp_apply, dite_eq_right_of_eq_false (eq_false hj)]
-
-@[simp]
-theorem realExtension_snd_of_notMem (hj : j ∉ A) : (realExtension r w).2 j = 0 := by
-  simp only [realExtension, PiLp.toLp_apply, dite_eq_right_of_eq_false (eq_false hj)]
 
 /-- The half squared radii of a real extension in `A` are those of the given point. -/
 @[simp]
@@ -169,39 +119,9 @@ theorem halfSqRadii_realExtension_sqrt_add
   · rw [halfSqRadii_realExtension_of_notMem _ _ hj, Real.sq_sqrt (by linarith [hc j hj])]
     ring
 
-/-- A point of `ℂ^ι` is the real extension of `w` as soon as its coordinates in `A` are those of `w`
-and its coordinates outside `A` are the real numbers `r w j`. -/
-theorem eq_realExtension {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
-    (hA : ∀ j : A, x.1 j = w.1 j ∧ x.2 j = w.2 j) (hr : ∀ j ∉ A, x.1 j = r w j ∧ x.2 j = 0) :
-    x = realExtension r w := by
-  ext j <;> by_cases hj : j ∈ A
-  · simpa [hj] using (hA ⟨j, hj⟩).1
-  · simpa [hj] using (hr j hj).1
-  · simpa [hj] using (hA ⟨j, hj⟩).2
-  · simpa [hj] using (hr j hj).2
-
-/-- The real extension by a continuous function is continuous. -/
-theorem continuous_realExtension (hr : ∀ j ∉ A, Continuous (r · j)) :
-    Continuous (realExtension r) := by
-  refine Continuous.prodMk (PiLp.continuous_toLp _ _ |>.comp (continuous_pi fun j ↦ ?_))
-    (PiLp.continuous_toLp _ _ |>.comp (continuous_pi fun j ↦ ?_)) <;>
-    by_cases hj : j ∈ A
-  · simp only [hj, dite_true]
-    fun_prop
-  · simpa only [hj, dite_false] using hr j hj
-  · simp only [hj, dite_true]
-    fun_prop
-  · simpa only [hj, dite_false] using continuous_const
-
 section Symplectic
 
 variable [Fintype ι] [Fintype A]
-
-/-- The coordinates in `A` of a real extension of `w` are those of `w`. -/
-@[simp]
-theorem coordRestrict_realExtension (r : EuclideanSpace ℝ A × EuclideanSpace ℝ A → ι → ℝ)
-    (w : EuclideanSpace ℝ A × EuclideanSpace ℝ A) : coordRestrict A (realExtension r w) = w := by
-  ext j <;> simp
 
 /-- **Real extensions preserve the standard symplectic form** of `ℂ^A`; in particular the extension
 by zero does. -/
@@ -212,18 +132,6 @@ theorem stdSymplecticForm_realExtension
   rw [← stdSymplecticForm_coordRestrict (fun _ ↦ realExtension_snd_of_notMem r z)
     fun _ ↦ realExtension_snd_of_notMem r' w, coordRestrict_realExtension,
     coordRestrict_realExtension]
-
-/-- The real extension by a smooth function is smooth. -/
-theorem contDiffAt_realExtension {n : WithTop ℕ∞} (hr : ∀ j ∉ A, ContDiffAt ℝ n (r · j) w) :
-    ContDiffAt ℝ n (realExtension r) w := by
-  refine ContDiffAt.prodMk (contDiffAt_piLp' 2 fun j ↦ ?_) (contDiffAt_piLp' 2 fun j ↦ ?_) <;>
-    by_cases hj : j ∈ A
-  · simp only [hj, dite_true]
-    fun_prop
-  · simpa only [hj, dite_false] using hr j hj
-  · simp only [hj, dite_true]
-    fun_prop
-  · simpa only [hj, dite_false] using contDiffAt_const
 
 /-- **Real extensions are symplectic.** The differential of `w ↦ realExtension r w` pulls the
 standard symplectic form of `ℂ^ι` back to that of `ℂ^A`: the coordinates outside `A` are real, so
