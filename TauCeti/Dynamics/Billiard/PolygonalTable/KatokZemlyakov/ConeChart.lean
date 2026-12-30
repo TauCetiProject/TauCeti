@@ -130,7 +130,7 @@ private theorem wedgePoint_eq_wedgePoint (h : T.IsVertexRadius v u α ρ) {r t :
       refine ⟨1, .inl rfl, by exact_mod_cast h₂, ?_⟩
       push_cast
       nlinarith
-  have hsj := Int.units_mul_eq_one_or_eq_neg_one hδ j.negOnePow
+  have hsj := Int.isUnit_iff.1 (j.negOnePow.isUnit.mul (Int.isUnit_iff.2 hδ))
   have hjj : j + (j.negOnePow : ℤ) * ((j.negOnePow : ℤ) * δ) = j + δ := by
     rw [← mul_assoc, Int.units_coe_mul_self, one_mul]
   rw [wedgePoint, wedgePoint, negOnePow_add_mul_sub hδ htj]
@@ -253,7 +253,7 @@ private theorem exists_eq_add_of_turn_eq (h : T.IsVertexRadius v u α ρ) {m n :
       (by rw [← coe_wedgeLabel h, hk, coe_wedgeLabel]) hβ
   · -- On a side, the copies are equal or neighbours.
     obtain ⟨δ, hδ, htδ⟩ := exists_eq_intCast_mul_of_abs_eq hbd
-    have hsj := Int.units_mul_eq_one_or_eq_neg_one hδ i.negOnePow
+    have hsj := Int.isUnit_iff.1 (i.negOnePow.isUnit.mul (Int.isUnit_iff.2 hδ))
     rw [htδ, ← mul_assoc, ← Int.cast_mul] at hc hk
     rcases (h.mem_isotropy_iff_eq_one_or_eq_conjReflection hsj hr hc).1 hk with h₁ | h₁
     · rw [inv_mul_eq_one] at h₁

@@ -42,7 +42,6 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 * `Int.cast_units_sq`, `Int.cast_units_mul_self`, `Int.cast_units_mul_mul_cast`: the square of a
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
 * `Int.abs_units_mul`: multiplication by a sign preserves the absolute value.
-* `Int.units_mul_eq_one_or_eq_neg_one`: a sign times an integer `±1` is again `±1`.
 * `Int.units_smul_eq_cast_mul`: a sign acts on a ring by multiplication by its image.
 * `Int.units_smul_eq_zero_iff`: a sign kills an element of an additive group only when the
   element is zero.
@@ -151,11 +150,6 @@ theorem cast_units_ne_zero {R : Type*} [Ring R] [Nontrivial R] (u : ℤˣ) : ((u
 /-- Multiplication by a sign `u : ℤˣ` preserves the absolute value. -/
 theorem abs_units_mul (u : ℤˣ) (y : ℤ) : |(u : ℤ) * y| = |y| := by
   rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-
-/-- A sign `u : ℤˣ` times an integer equal to `1` or `-1` is again `1` or `-1`. -/
-theorem units_mul_eq_one_or_eq_neg_one {δ : ℤ} (hδ : δ = 1 ∨ δ = -1) (u : ℤˣ) :
-    (u : ℤ) * δ = 1 ∨ (u : ℤ) * δ = -1 :=
-  Int.isUnit_iff.1 (u.isUnit.mul (Int.isUnit_iff.2 hδ))
 
 /-- A sign `u : ℤˣ` acts on a ring by multiplication by its image: `u • c = u * c`. -/
 theorem units_smul_eq_cast_mul {R : Type*} [Ring R] (u : ℤˣ) (c : R) :

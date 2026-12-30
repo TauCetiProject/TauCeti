@@ -122,19 +122,6 @@ theorem coneAngle_translationSurface_of_interiorAngle_eq {p : T.translationSurfa
   rw [TranslationSurface.coneAngle_def,
     multiplicity_translationSurface_of_interiorAngle_eq hmn hα]
 
-/-- A developing function differs from the translation charts of the surface locally by a
-constant. -/
-theorem IsDevelopingOn.exists_eventuallyEq_chartAt_translationSurface
-    {f : T.KatokZemlyakovSurface → ℂ} {V : Set T.KatokZemlyakovSurface} (hf : IsDevelopingOn f V)
-    {q : ↥T.translationSurface.conePointsᶜ} (hq : ↑q ∈ V) :
-    ∃ c : ℂ, (fun y : ↥T.translationSurface.conePointsᶜ => f y) =ᶠ[𝓝 q]
-      fun y => c + chartAt ℂ q y :=
-  -- By definition, `conePoints` and `translationAtlas` of `translationSurface` are `vertexPoints`
-  -- and `chartedSpaceComplVertexPoints`, so this is the statement for the complement
-  -- of the vertex points. The equality `conePoints_translationSurface` cannot be used to rewrite,
-  -- since the type `↥conePointsᶜ` and its charted space structure depend on `conePoints`.
-  hf.exists_eventuallyEq_chartAt hq
-
 /-- **The charts on the copies of the interior of the table and at its sides are translation charts
 of the surface.** -/
 theorem exists_mem_maximalAtlas_translationSurface
