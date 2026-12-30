@@ -29,7 +29,6 @@ The same formula twists a Lie homomorphism `f` from `L` into an associative alge
 ## Main definitions
 
 * `LieHom.charTwist f χ`: the twist of a homomorphism `f` into an associative algebra by `χ`.
-
 * `TauCeti.LieCharacterTwist χ M`: the twist of the Lie module `M` by the character `χ`.
 * `TauCeti.LieCharacterTwist.linearEquiv`: the identification of the underlying `R`-modules.
 * `TauCeti.LieCharacterTwist.lieSubmoduleOrderIso`: the twist has the same Lie submodules.

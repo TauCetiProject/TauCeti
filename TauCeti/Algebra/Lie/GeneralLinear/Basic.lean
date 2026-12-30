@@ -375,10 +375,17 @@ def glTraceTwistHom {A : Type*} [Ring A] [Algebra R A] (f : Matrix n n R →ₗ�
     Matrix n n R →ₗ⁅R⁆ A :=
   f.charTwist (c • traceLieCharacter R n)
 
+/-- The trace twist by `c` is the twist by the character `c · tr`. This makes the lemmas on
+`LieHom.charTwist`, such as `LieHom.charTwist_charTwist`, available for trace twists. -/
+theorem glTraceTwistHom_eq_charTwist {A : Type*} [Ring A] [Algebra R A]
+    (f : Matrix n n R →ₗ⁅R⁆ A) (c : R) :
+    glTraceTwistHom f c = f.charTwist (c • traceLieCharacter R n) :=
+  (rfl)
+
 @[simp]
 theorem glTraceTwistHom_apply {A : Type*} [Ring A] [Algebra R A] (f : Matrix n n R →ₗ⁅R⁆ A)
     (c : R) (X : Matrix n n R) : glTraceTwistHom f c X = f X + (c * X.trace) • 1 := by
-  simp [glTraceTwistHom]
+  simp [glTraceTwistHom_eq_charTwist]
 
 variable (R n) in
 /-- The projection `A ↦ A - (tr A / card n) • 1` of `gl n R` onto `sl n R` along the scalar
