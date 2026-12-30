@@ -71,22 +71,6 @@ private def rayTransport {z : ℕ → X} (q : ∀ k, Path (z k) (z (k + 1))) (k 
   | 0 => 𝟙 _
   | k + 1 => rayTransport q k ≫ Path.Homotopic.Quotient.mk (q k)
 
-/-- The chains supported on single simplices with the nonzero coefficients of a family `c` have
-total coefficient `c ρ` on each simplex `ρ`. -/
-private lemma finsum_twistedChainComplexCoeff_ιTwistedChainComplex_support {k : ℕ}
-    (c : ∀ σ : (TopCat.toSSet.obj X) _⦋k⦌, L.obj (initialVertex σ))
-    (ρ : (TopCat.toSSet.obj X) _⦋k⦌) :
-    ∑ᶠ i : {σ // c σ ≠ 0}, (twistedChainComplexCoeff L ρ).hom
-      ((ιTwistedChainComplex L k i.val).hom (c i.val)) = c ρ := by
-  have h := congrFun (extendLocallyFiniteFun_id (c := c)) ρ
-  simp only [extendLocallyFiniteFun_apply, matrixCoeff_apply, ModuleCat.hom_id,
-    LinearMap.id_apply] at h
-  refine (finsum_comp_eq_of_injective Subtype.val_injective
-    (fun σ ↦ (twistedChainComplexCoeff L ρ).hom ((ιTwistedChainComplex L k σ).hom (c σ)))
-    fun σ hσ ↦ ?_).trans h
-  have hσ' : c σ = 0 := by simpa using hσ
-  rw [hσ', map_zero, map_zero]
-
 variable [T2Space X] [WeaklyLocallyCompactSpace X] [LocallyPathConnectedSpace X]
   [SigmaCompactSpace X]
 
