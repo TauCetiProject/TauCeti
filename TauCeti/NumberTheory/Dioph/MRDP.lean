@@ -185,25 +185,22 @@ open scoped Vector3
 theorem diophPFun {n : ℕ} {f : (Fin n → ℕ) →. ℕ} (hf : Partrec f) : DiophPFun f := by
   have hf' : Nat.Partrec fun k =>
       Part.bind (Part.ofOption
-        (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) f := by
-    unfold Partrec at hf
-    simpa only [show @Encodable.encode ℕ _ = id from funext Encodable.encode_nat,
-      Part.map_id'] using hf.of_eq fun k => by simp [Part.map_id']
+        (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) (fun a => f a) :=
+    Partrec.nat_iff.1 (Computable.decode.ofOption.bind (hf.comp Computable.snd).to₂)
   let enc (x : Fin n → ℕ) : ℕ := Encodable.encode (List.ofFn x)
   have hd : Dioph {v : Option (Fin n) → ℕ |
       v Option.none ∈ (fun k => Part.bind (Part.ofOption
-        (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) f)
+        (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) (fun a => f a))
         (enc (v ∘ some))} :=
     dioph_comp2 (S := fun k y => y ∈ Part.bind (Part.ofOption
-        (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) f)
+        (@Encodable.decode (Fin n → ℕ) Primcodable.finArrow.toEncodable k)) (fun a => f a))
       (reindex_diophFn some (Dioph.encode_fin_dioph n)) (proj_dioph Option.none) hf'.dioph_graph
   refine hd.ext fun v => ?_
   have henc : enc (v ∘ some) =
       @Encodable.encode (Fin n → ℕ) Primcodable.finArrow.toEncodable (v ∘ some) :=
     (Primcodable.encode_finArrow (v ∘ some)).symm
   simp only [henc, @Encodable.encodek (Fin n → ℕ) Primcodable.finArrow.toEncodable (v ∘ some),
-    PFun.graph, Set.mem_ofPred_eq, Part.coe_some]
-  exact (Part.mem_bind_iff (g := fun a => (f a : Part ℕ))).trans (by simp)
+    PFun.graph, Set.mem_ofPred_eq, Part.coe_some, Part.bind_some]
 
 /-- Every partial recursive function on finite tuples of natural numbers has a Diophantine
 domain. -/

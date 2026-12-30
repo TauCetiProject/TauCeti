@@ -69,15 +69,10 @@ theorem int_neg : Primrec (Neg.neg : ℤ → ℤ) :=
 theorem int_subNatNat : Primrec₂ Int.subNatNat :=
   (ite (nat_le.comp snd fst)
     (int_natCast.comp (nat_sub.comp fst snd))
-    (int_negSucc.comp (pred.comp (nat_sub.comp snd fst)))).to₂.of_eq fun a b => by
+    (int_neg.comp (int_natCast.comp (nat_sub.comp snd fst)))).to₂.of_eq fun a b => by
       by_cases h : b ≤ a
       · simp [h, Int.subNatNat_eq_coe, Int.natCast_sub h]
-      · simp only [h, ↓reduceIte, Int.subNatNat_eq_coe]
-        have : (a : ℤ) - (b : ℤ) = -((b - a : ℕ) : ℤ) := by omega
-        rw [this]
-        have : b - a = (b - a - 1) + 1 := by omega
-        rw [this]
-        rfl
+      · simp [h, Int.subNatNat_eq_coe, Int.natCast_sub (Nat.le_of_not_ge h)]
 
 /-- Integer addition is primitive recursive. -/
 theorem int_add : Primrec₂ ((· + ·) : ℤ → ℤ → ℤ) :=
@@ -110,10 +105,11 @@ theorem int_mul : Primrec₂ ((· * ·) : ℤ → ℤ → ℤ) :=
       (int_natCast.comp
         (nat_mul.comp (succ.comp (snd.comp fst)) (succ.comp snd))).to₂).to₂).to₂.of_eq
     fun a b => by
-      cases a <;> cases b <;>
-        simp only [Int.ofNat_eq_natCast, Int.negSucc_eq, Int.natCast_mul, Int.mul_neg,
-          Int.neg_mul, Int.neg_neg]
-      all_goals simp [Int.natCast_add]
+      cases a <;> cases b <;> simp only [Int.ofNat_eq_natCast]
+      · exact (Int.ofNat_mul_ofNat _ _).symm
+      · exact (Int.ofNat_mul_negSucc _ _).symm
+      · exact (Int.negSucc_mul_ofNat _ _).symm
+      · exact (Int.negSucc_mul_negSucc _ _).symm
 
 /-- Raising an integer to a natural-number power is primitive recursive. -/
 theorem int_pow : Primrec₂ ((· ^ ·) : ℤ → ℕ → ℤ) :=

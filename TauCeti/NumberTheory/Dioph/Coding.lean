@@ -10,6 +10,7 @@ public import Mathlib.Computability.Primrec.List
 import Mathlib.Data.List.GetD
 import Mathlib.Data.List.ProdSigma
 import Mathlib.Data.Option.NAry
+import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Ring
 import TauCeti.Computability.Primrec.Int
 import TauCeti.Computability.Primrec.List
@@ -278,22 +279,18 @@ theorem encodeCode_ofNatCode : ∀ n : ℕ, encodeCode (ofNatCode n) = n := by
   | ind n ih =>
     rw [ofNatCode]
     have := Nat.div_add_mod n 5
-    have hmod : n % 5 = 0 ∨ n % 5 = 1 ∨ n % 5 = 2 ∨ n % 5 = 3 ∨ n % 5 = 4 := by omega
-    rcases hmod with h | h | h | h | h
-    · simp only [h, ↓reduceDIte, encodeCode, Denumerable.encode_ofNat]; omega
-    · simp only [h, show (1 : ℕ) ≠ 0 by omega, ↓reduceDIte, encodeCode]; omega
-    · simp only [h, show (2 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 1 by omega, ↓reduceDIte,
-        encodeCode]
+    have : n % 5 < 5 := Nat.mod_lt n (by decide : 0 < 5)
+    interval_cases h : n % 5
+    · simp only [↓reduceDIte, encodeCode, Denumerable.encode_ofNat]; omega
+    · simp [encodeCode]; omega
+    · simp [encodeCode]; omega
+    · have hpos : 0 < n := by omega
+      simp [encodeCode, ih _ (unpair_div_five_left_lt hpos),
+        ih _ (unpair_div_five_right_lt hpos)]
       omega
-    · have hpos : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at h)
-      simp only [h, show (3 : ℕ) ≠ 0 by omega, show (3 : ℕ) ≠ 1 by omega,
-        show (3 : ℕ) ≠ 2 by omega, ↓reduceDIte, encodeCode,
-        ih _ (unpair_div_five_left_lt hpos), ih _ (unpair_div_five_right_lt hpos), Nat.pair_unpair]
-      omega
-    · have hpos : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at h)
-      simp only [h, show (4 : ℕ) ≠ 0 by omega, show (4 : ℕ) ≠ 1 by omega,
-        show (4 : ℕ) ≠ 2 by omega, show (4 : ℕ) ≠ 3 by omega, ↓reduceDIte, encodeCode,
-        ih _ (unpair_div_five_left_lt hpos), ih _ (unpair_div_five_right_lt hpos), Nat.pair_unpair]
+    · have hpos : 0 < n := by omega
+      simp [encodeCode, ih _ (unpair_div_five_left_lt hpos),
+        ih _ (unpair_div_five_right_lt hpos)]
       omega
 
 /-- Round-trip identity `ofNatCode (encodeCode e) = e`. -/
@@ -439,9 +436,8 @@ private theorem primrec_recStep {α σ : Type*} [Primcodable α] [Primcodable σ
           ((hcomb ha).comp (.id |>.pair hq))
           ((hcomb hm).comp (.id |>.pair hq)))))).to₂.of_eq fun a L => by
     dsimp only [recStep]
-    have hmod : L.length % 5 = 0 ∨ L.length % 5 = 1 ∨ L.length % 5 = 2 ∨
-        L.length % 5 = 3 ∨ L.length % 5 = 4 := by omega
-    rcases hmod with h | h | h | h | h <;> simp [h]
+    have : L.length % 5 < 5 := Nat.mod_lt L.length (by decide : 0 < 5)
+    interval_cases L.length % 5 <;> simp
 
 /-- Primitive-recursive structural recursion on `PolyCode`, with a parameter `a : α`. -/
 theorem primrec_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
@@ -459,18 +455,18 @@ theorem primrec_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
   have hrec : Primrec₂ recOf :=
     Primrec.nat_strong_rec recOf (primrec_recStep hc hf hw ha hm) fun a n => by
       have hlen : ((List.range n).map (recOf a)).length = n := by simp
-      have hmod : n % 5 = 0 ∨ n % 5 = 1 ∨ n % 5 = 2 ∨ n % 5 = 3 ∨ n % 5 = 4 := by omega
       dsimp only [recStep, recOf]
       rw [hlen, ofNat_eq_ofNatCode, ofNatCode]
-      rcases hmod with h | h | h | h | h
-      · simp [h]
-      · simp [h]
-      · simp [h]
-      · have hpos : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at h)
-        simp [h, List.getElem?_range (unpair_div_five_left_lt hpos),
+      have : n % 5 < 5 := Nat.mod_lt n (by decide : 0 < 5)
+      interval_cases h : n % 5
+      · simp
+      · simp
+      · simp
+      · have hpos : 0 < n := by omega
+        simp [List.getElem?_range (unpair_div_five_left_lt hpos),
           List.getElem?_range (unpair_div_five_right_lt hpos), ofNat_eq_ofNatCode]
-      · have hpos : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at h)
-        simp [h, List.getElem?_range (unpair_div_five_left_lt hpos),
+      · have hpos : 0 < n := by omega
+        simp [List.getElem?_range (unpair_div_five_left_lt hpos),
           List.getElem?_range (unpair_div_five_right_lt hpos), ofNat_eq_ofNatCode]
   exact (hrec.comp Primrec.fst (Primrec.encode.comp Primrec.snd)).to₂.of_eq fun a e => by
     simp [recOf]
@@ -525,6 +521,25 @@ inductive IsNormalForm : PolyCode → Prop
   | zero : IsNormalForm (.const 0)
   | add {m p : PolyCode} : IsMonomial m → IsNormalForm p → IsNormalForm (.add m p)
 
+/-- A right-associated fold of `fun i acc => mul (f i) acc` starting from `const 1` satisfies
+`PolyCode.IsVarProd f`. -/
+theorem isVarProd_foldr (f : ℕ → PolyCode) (l : List ℕ) :
+    IsVarProd f (l.foldr (fun i acc => mul (f i) acc) (const 1)) := by
+  induction l with
+  | nil => exact .one
+  | cons i _ ih => exact .mul i ih
+
+/-- A coded polynomial satisfies `PolyCode.IsVarProd f` if and only if it is a
+right-associated product of variables `f i` terminated by `const 1`. -/
+theorem isVarProd_iff_exists_foldr {f : ℕ → PolyCode} {p : PolyCode} :
+    IsVarProd f p ↔ ∃ l : List ℕ, p = l.foldr (fun i acc => mul (f i) acc) (const 1) := by
+  refine ⟨fun hp => ?_, fun ⟨l, hl⟩ => hl ▸ isVarProd_foldr f l⟩
+  induction hp with
+  | one => exact ⟨[], rfl⟩
+  | mul i _ ih =>
+    obtain ⟨l, rfl⟩ := ih
+    exact ⟨i :: l, rfl⟩
+
 private abbrev Monom := ℤ × List ℕ × List ℕ
 
 private def mulMonom (m₁ m₂ : Monom) : Monom :=
@@ -553,12 +568,6 @@ preserving evaluation and the relative factor order within each variable block (
 factors before witness factors in each monomial), not across blocks. -/
 def normalize (e : PolyCode) : PolyCode :=
   ofMonomialList e.toMonomialList
-
-private theorem isVarProd_foldr (f : ℕ → PolyCode) (l : List ℕ) :
-    IsVarProd f (l.foldr (fun i acc => .mul (f i) acc) (.const 1)) := by
-  induction l with
-  | nil => exact .one
-  | cons i _ ih => exact .mul i ih
 
 private theorem coeff_ne_zero_of_mem_toMonomialList {e : PolyCode} {t : Monom}
     (ht : t ∈ e.toMonomialList) : t.1 ≠ 0 := by
@@ -668,23 +677,14 @@ theorem normalize_witness (j : ℕ) :
       add (mul (const 1) (mul (const 1) (mul (witness j) (const 1)))) (const 0) :=
   (rfl)
 
-private theorem exists_foldr_of_isVarProd {f : ℕ → PolyCode} {p : PolyCode}
-    (hp : IsVarProd f p) :
-    ∃ l : List ℕ, p = l.foldr (fun i acc => .mul (f i) acc) (.const 1) := by
-  induction hp with
-  | one => exact ⟨[], rfl⟩
-  | mul i _ ih =>
-    obtain ⟨l, rfl⟩ := ih
-    exact ⟨i :: l, rfl⟩
-
 private theorem exists_ofMonomialList_of_isNormalForm {e : PolyCode} (he : e.IsNormalForm) :
     ∃ l : List Monom, (∀ t ∈ l, t.1 ≠ 0) ∧ e = ofMonomialList l := by
   induction he with
   | zero => exact ⟨[], by simp, rfl⟩
   | add hm _ ih =>
     rcases hm with ⟨hc, hfs, hws⟩
-    obtain ⟨fs, rfl⟩ := exists_foldr_of_isVarProd hfs
-    obtain ⟨ws, rfl⟩ := exists_foldr_of_isVarProd hws
+    obtain ⟨fs, rfl⟩ := isVarProd_iff_exists_foldr.1 hfs
+    obtain ⟨ws, rfl⟩ := isVarProd_iff_exists_foldr.1 hws
     obtain ⟨l, hl, rfl⟩ := ih
     exact ⟨(_, fs, ws) :: l, by simpa [hc] using hl, rfl⟩
 
@@ -734,11 +734,8 @@ theorem normalize_mul_of_normalize_left_eq_add {p q m p' : PolyCode}
 theorem normalize_mul_of_normalize_right_eq_add {p q m n q' : PolyCode}
     (hp : p.normalize = add m (const 0)) (hq : q.normalize = add n q') :
     (mul p q).normalize = (add (mul m n) (mul m q')).normalize := by
-  obtain ⟨t, rest, hp₁, rfl, hrest_eq, ht, _⟩ := toMonomialList_eq_cons_of_normalize hp
-  have hrest : rest = [] := by
-    cases rest with
-    | nil => rfl
-    | cons _ _ => simp [ofMonomialList_cons] at hrest_eq
+  obtain ⟨t, rest, hp₁, rfl, _, ht, hl⟩ := toMonomialList_eq_cons_of_normalize hp
+  have hrest : rest = [] := by simpa [toMonomialList] using hl.symm
   subst hrest
   obtain ⟨s, l, hq₂, rfl, rfl, hs, hl⟩ := toMonomialList_eq_cons_of_normalize hq
   simp [normalize, toMonomialList, mulMonomList, hp₁, hq₂, toMonomialList_monomToCode ht,
