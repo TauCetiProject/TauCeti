@@ -29,8 +29,8 @@ Artin map, `χ` is replaced by `χ⁻¹`.
 
 ## Main definitions
 
-* `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv K L A`: the multiplicative equivalence between
-  the continuous homomorphisms `C_K → A` and `W_{L/K} → A`.
+* `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv K L A`: the multiplicative equivalence
+  between the continuous homomorphisms `C_K → A` and `W_{L/K} → A`.
 
 ## Main results
 
