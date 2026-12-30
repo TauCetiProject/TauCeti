@@ -12,7 +12,8 @@ public import TauCeti.RingTheory.Connection.TensorProduct
 # Pullback of a tensor product of connections
 
 The pullback of `∇ ⊗ 1 + 1 ⊗ ∇'` along `A → B` is the tensor product of the pullbacks, under
-`B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗ (B ⊗ N)`.
+`B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗ (B ⊗ N)` (`isHorizontal_distribBaseChange` and its inverse
+`isHorizontal_distribBaseChange_symm`).
 -/
 
 public section
@@ -47,5 +48,16 @@ theorem isHorizontal_distribBaseChange (c : ModuleConnection d M) (c' : ModuleCo
     · induction c' n using TensorProduct.inductionOn with
       | tmul x ω => simp
       | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+
+/-- The inverse of `distribBaseChange` is also horizontal from the tensor product of the pullbacks
+to the pullback of the tensor product. -/
+theorem isHorizontal_distribBaseChange_symm (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (d' : Derivation S B Ω') (φ : B ⊗[A] Ω →ₗ[B] Ω')
+    (hφ : ∀ a, φ ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a)) :
+    ((c.baseChange d' φ hφ).tensor (c'.baseChange d' φ hφ)).IsHorizontal
+      ((c.tensor c').baseChange d' φ hφ)
+      (AlgebraTensorModule.distribBaseChange A B M N).symm.toLinearMap :=
+  (isHorizontal_distribBaseChange c c' d' φ hφ).symm
+    (e := AlgebraTensorModule.distribBaseChange A B M N)
 
 end TauCeti.ModuleConnection
