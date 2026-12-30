@@ -19,6 +19,9 @@ between positive-definite symmetric matrices and positive-diagonal lower-triangu
 
 * `TauCeti.eq_cholesky_of_mul_transpose_self_eq` identifies any positive-diagonal lower-triangular
   Gram factor with the Cholesky factor.
+* `TauCeti.cholesky_eq_reindex_iff`: relabelling the rows and columns of a positive definite
+  matrix by a permutation `σ` relabels its Cholesky factor exactly when `σ` keeps the order of
+  the indices of every nonzero entry of the factor below the diagonal.
 * `TauCeti.cholesky_choleskyReconstruction` is the inverse identity from factors to matrices.
 * `TauCeti.choleskyEquiv` is the resulting equivalence.
 
@@ -45,6 +48,35 @@ theorem eq_cholesky_of_mul_transpose_self_eq {p : ℕ} (A : PosDefMatrix p)
   exact L.property.1.eq_of_mul_transpose_self_eq (cholesky A).property.1 L.property.2
       (cholesky A).property.2
     (hL.trans (cholesky_mul_transpose A).symm)
+
+/-- **Relabelling a Cholesky factorization.** Let `B` be the positive definite real matrix `A`
+with its rows and columns relabelled by a permutation `σ`, so that `B (σ i) (σ j) = A i j`. Then
+the Cholesky factor of `B` is the Cholesky factor of `A` relabelled by `σ` exactly when `σ` keeps
+the order of the indices of every nonzero entry below the diagonal of the Cholesky factor of
+`A`. -/
+theorem cholesky_eq_reindex_iff {n : ℕ} {A B : PosDefMatrix n} {σ : Equiv.Perm (Fin n)}
+    (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) =
+      Matrix.reindex σ σ (A.val : Matrix (Fin n) (Fin n) ℝ)) :
+    (cholesky B).val = Matrix.reindex σ σ (cholesky A).val ↔
+      ∀ i j, j < i → (cholesky A).val i j ≠ 0 → σ j < σ i := by
+  refine ⟨fun h i j hji hij ↦ ?_, fun hσ ↦ ?_⟩
+  · -- the entry `(σ i, σ j)` of the lower triangular factor of `B` is nonzero
+    refine (σ.injective.ne hji.ne').lt_of_le' (not_lt.1 fun hlt ↦ hij ?_)
+    simpa [h] using (cholesky B).property.1 (OrderDual.toDual_lt_toDual.mpr hlt)
+  · -- the relabelled factor is lower triangular with positive diagonal, and squares to `B`
+    have hlow : (Matrix.reindex σ σ (cholesky A).val).IsLowerTriangular :=
+      Matrix.blockTriangular_reindex_iff.2 fun i j hab ↦ by
+        simp only [Function.comp_apply, OrderDual.toDual_lt_toDual] at hab
+        rcases lt_trichotomy i j with hlt | rfl | hgt
+        · exact (cholesky A).property.1 (OrderDual.toDual_lt_toDual.mpr hlt)
+        · exact absurd hab (lt_irrefl _)
+        · by_contra hne
+          exact (hσ i j hgt hne).asymm hab
+    let L : PosDiagLowerTriangular n :=
+      ⟨Matrix.reindex σ σ (cholesky A).val, hlow, fun a ↦ (cholesky A).property.2 (σ.symm a)⟩
+    refine congrArg Subtype.val (eq_cholesky_of_mul_transpose_self_eq B L ?_).symm
+    simp only [L, hB, Matrix.reindex_apply]
+    rw [Matrix.transpose_submatrix, Matrix.submatrix_mul_equiv, cholesky_mul_transpose]
 
 /-- Taking the Cholesky factor after reconstructing a matrix from a positive-diagonal
 lower-triangular factor returns that factor. -/

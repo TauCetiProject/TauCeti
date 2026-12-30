@@ -30,7 +30,10 @@ extending the `R`-action on an `I`-power-torsion module. Consequently, the `R`-s
 `AdicCompletion I R`-submodules coincide
 (`TauCeti.AdicCompletion.submoduleOrderIsoOfPrimaryComponent`), preserving Artinianness and
 Noetherianness, and every `R`-linear map out of such a module is automatically completion-linear
-(`TauCeti.AdicCompletion.restrictScalarsEquivOfPrimaryComponent`).
+(`TauCeti.AdicCompletion.restrictScalarsEquivOfPrimaryComponent`). For the same reason, scalars of
+`AdicCompletion I R` move across `M ⊗[R] Q` when `Q` is killed by `I ^ n`, so that
+`M ⊗[AdicCompletion I R] Q = M ⊗[R] Q`
+(`TauCeti.AdicCompletion.compatibleSMul_of_pow_le_annihilator`).
 
 For a finite `R`-module `N`, `TauCeti.AdicCompletion.torsionLiftEquiv` identifies `R`-linear maps
 `N → M` with completion-linear maps `AdicCompletion I N → M`; its inverse is restriction along
@@ -418,6 +421,39 @@ theorem smul_eq_of_mem_torsionBySet (a : AdicCompletion I R) (hI : I.FG) {x : M}
   simp [ha, algebraMap_apply, evalₐ_of]
 
 end AdicCompletion
+
+namespace TauCeti.AdicCompletion
+
+open _root_.AdicCompletion TensorProduct
+
+variable {R : Type*} [CommRing R] {I : Ideal R}
+
+/-- Let `I` be a finitely generated ideal of `R` and `R̂` the `I`-adic completion. If an
+`R̂`-module `Q` is killed by `I ^ n`, then scalars of `R̂` move across `M ⊗[R] Q` for every
+`R̂`-module `M`, so that `M ⊗[R̂] Q = M ⊗[R] Q`: every element of `R̂` is congruent modulo
+`I ^ n R̂` to an element of `R`. -/
+theorem compatibleSMul_of_pow_le_annihilator (hI : I.FG) {n : ℕ} (M Q : Type*) [AddCommGroup M]
+    [Module R M] [Module (AdicCompletion I R) M] [IsScalarTower R (AdicCompletion I R) M]
+    [AddCommGroup Q] [Module R Q] [Module (AdicCompletion I R) Q]
+    [IsScalarTower R (AdicCompletion I R) Q] (hQ : I ^ n ≤ Module.annihilator R Q) :
+    CompatibleSMul R (AdicCompletion I R) M Q where
+  smul_tmul a m q := by
+    obtain ⟨r, hr⟩ := exists_sub_algebraMap_mem_map_pow hI n a
+    -- The difference `e = a - r` lies in `I ^ n • R̂`, so it kills `Q` and `(e • m) ⊗ q = 0`.
+    have he : a - algebraMap R _ r ∈ (I ^ n • ⊤ : Submodule R (AdicCompletion I R)) := by
+      rwa [Ideal.smul_top_eq_map]
+    have key : ∀ m : M, ((a - algebraMap R _ r) • m) ⊗ₜ[R] q = 0 := by
+      refine Submodule.smul_induction_on he (fun i hi b _ m ↦ ?_) fun x y hx hy m ↦ ?_
+      · rw [smul_assoc, smul_tmul, Module.mem_annihilator.mp (hQ hi) q, tmul_zero]
+      · rw [add_smul, add_tmul, hx, hy, add_zero]
+    -- On `q`, killed by `I ^ n`, the scalar `a` acts as `r`.
+    have hq : a • q = r • q := a.smul_eq_of_sub_mem_map_pow r
+      ((Submodule.mem_torsionBySet_iff _ _).mpr fun ⟨_, hi⟩ ↦ Module.mem_annihilator.mp (hQ hi) q)
+      hr
+    rw [hq, ← smul_tmul, ← sub_add_cancel a (algebraMap R _ r)]
+    simp only [add_smul, add_tmul, key, zero_add, algebraMap_smul]
+
+end TauCeti.AdicCompletion
 
 namespace LinearMap
 

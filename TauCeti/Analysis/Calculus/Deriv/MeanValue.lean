@@ -41,6 +41,8 @@ equating it with a derivative value, and covers `u = v`.
 
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
 * `TauCeti.antitoneOn_of_hasDerivAt_nonpos`: antitonicity from a nonpositive derivative.
+* `TauCeti.le_of_hasDerivAt_le`: if `f` and `g` are continuous on a convex set, `f' ≤ g'` on its
+  interior and `f a ≤ g a`, then `f ≤ g` on the part of the set to the right of `a`.
 * `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos`: strict monotonicity on `[a, b]` from a positive
   derivative on `(a, b)`.
@@ -70,6 +72,12 @@ equating it with a derivative value, and covers `u = v`.
   `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
 * `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
   there and a common limit at `a⁻` coincide on `(-∞, a)`.
+* `TauCeti.eqOn_const_Icc_of_hasDerivAt_zero`: a function continuous on `[a, b]` with zero
+  derivative on `(a, b)` is constant on `[a, b]`.
+* `TauCeti.eqOn_deriv_of_deriv_deriv_eq_zero`, `TauCeti.eqOn_add_smul_of_deriv_deriv_eq_zero`:
+  a function `C²` on `(a, b)` with values in a real normed space, continuous on `[a, b]` together
+  with its derivative, that solves `φ'' = 0` on `(a, b)` has constant derivative `φ' a` on
+  `[a, b]` and is the affine function `φ a + (θ - a) φ' a` there.
 
 ## The mean value theorem for second differences
 
@@ -114,6 +122,21 @@ theorem antitoneOn_of_hasDerivAt_nonpos {D : Set ℝ} (hD : Convex ℝ D) {f f' 
   antitoneOn_of_hasDerivWithinAt_nonpos hD
     (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
     (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
+
+/-- **Comparison of derivatives.** If `f` and `g` are continuous on a convex set `D ⊆ ℝ` and have
+derivatives `f' ≤ g'` at every point of the interior of `D`, then `f a ≤ g a` at a point `a ∈ D`
+implies `f t ≤ g t` at every `t ∈ D` with `a ≤ t`. -/
+theorem le_of_hasDerivAt_le {D : Set ℝ} (hD : Convex ℝ D) {f g f' g' : ℝ → ℝ}
+    (hf : ContinuousOn f D) (hg : ContinuousOn g D)
+    (hf' : ∀ x ∈ interior D, HasDerivAt f (f' x) x)
+    (hg' : ∀ x ∈ interior D, HasDerivAt g (g' x) x)
+    (h : ∀ x ∈ interior D, f' x ≤ g' x) {a t : ℝ} (ha : a ∈ D) (ht : t ∈ D) (hat : a ≤ t)
+    (h0 : f a ≤ g a) : f t ≤ g t := by
+  have hmono := monotoneOn_of_hasDerivWithinAt_nonneg hD (hg.sub hf)
+    (fun x hx => ((hg' x hx).sub (hf' x hx)).hasDerivWithinAt)
+    (fun x hx => sub_nonneg.2 (h x hx)) ha ht hat
+  simp only [Pi.sub_apply] at hmono
+  linarith
 
 /-- If `G'' ≤ M` on `[a, b]` and `G' a = 0`, then `G b - G a ≤ M / 2 * (b - a) ^ 2`. -/
 theorem sub_le_of_hasDerivAt_deriv_le {G G' G'' : ℝ → ℝ} {M a b : ℝ} (hab : a ≤ b)
@@ -419,5 +442,50 @@ theorem eqOn_Iio_of_deriv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     simpa using tendsto_nhds_unique h hfL
   intro t ht
   simpa [hC0] using hC ht
+
+section SecondDerivZero
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f φ : ℝ → E} {a b : ℝ}
+
+/-- **Constancy on a closed interval.** A function that is continuous on `[a, b]` and has zero
+derivative at every point of `(a, b)` is constant on `[a, b]`. Mathlib's
+`constant_of_has_deriv_right_zero` also asks for a zero right derivative at `a`. -/
+theorem eqOn_const_Icc_of_hasDerivAt_zero (hf : ContinuousOn f (Icc a b))
+    (hf' : ∀ t ∈ Ioo a b, HasDerivAt f 0 t) : EqOn f (fun _ ↦ f a) (Icc a b) := by
+  intro θ hθ
+  rcases eq_or_lt_of_le (hθ.1.trans hθ.2) with rfl | hab
+  · rw [le_antisymm hθ.2 hθ.1]
+  obtain ⟨c, hc⟩ := isOpen_Ioo.exists_is_const_of_deriv_eq_zero isPreconnected_Ioo
+    (fun t ht ↦ (hf' t ht).differentiableAt.differentiableWithinAt) fun t ht ↦ (hf' t ht).deriv
+  have hcl : EqOn f (fun _ ↦ c) (Icc a b) := EqOn.of_subset_closure hc hf continuousOn_const
+    Ioo_subset_Icc_self (closure_Ioo hab.ne).ge
+  exact (hcl hθ).trans (hcl ⟨le_rfl, hab.le⟩).symm
+
+/-- **The derivative of a solution of `φ'' = 0`.** A function `φ` that is `C²` on `(a, b)`, whose
+derivative is continuous on `[a, b]`, and that solves `φ'' = 0` on `(a, b)` has constant
+derivative `φ' a` on `[a, b]`. -/
+theorem eqOn_deriv_of_deriv_deriv_eq_zero (hφ : ContDiffOn ℝ 2 φ (Ioo a b))
+    (hφ₁ : ContinuousOn (deriv φ) (Icc a b)) (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = 0) :
+    EqOn (deriv φ) (fun _ ↦ deriv φ a) (Icc a b) :=
+  eqOn_const_Icc_of_hasDerivAt_zero hφ₁ fun t ht ↦
+    h t ht ▸ ((hφ.deriv_of_isOpen isOpen_Ioo (m := 1) (by norm_num)).differentiableOn
+      one_ne_zero).hasDerivAt (Ioo_mem_nhds ht.1 ht.2)
+
+/-- **The general solution of `φ'' = 0`.** A function `φ` that is `C²` on `(a, b)`, continuous on
+`[a, b]` together with its derivative, and that solves `φ'' = 0` on `(a, b)` is the affine function
+`φ a + (θ - a) φ' a` on `[a, b]`. -/
+theorem eqOn_add_smul_of_deriv_deriv_eq_zero (hφ : ContDiffOn ℝ 2 φ (Ioo a b))
+    (hφ₀ : ContinuousOn φ (Icc a b)) (hφ₁ : ContinuousOn (deriv φ) (Icc a b))
+    (h : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = 0) :
+    EqOn φ (fun θ ↦ φ a + (θ - a) • deriv φ a) (Icc a b) := by
+  have hconst := eqOn_const_Icc_of_hasDerivAt_zero (f := fun θ ↦ φ θ - (θ - a) • deriv φ a)
+    (hφ₀.sub (by fun_prop)) fun t ht ↦ by
+      have hd := (hφ.differentiableOn two_ne_zero).hasDerivAt (Ioo_mem_nhds ht.1 ht.2)
+      refine (hd.sub (((hasDerivAt_id t).sub_const a).smul_const (deriv φ a))).congr_deriv ?_
+      simp [eqOn_deriv_of_deriv_deriv_eq_zero hφ hφ₁ h (Ioo_subset_Icc_self ht)]
+  intro θ hθ
+  simpa [sub_eq_iff_eq_add] using hconst hθ
+
+end SecondDerivZero
 
 end TauCeti

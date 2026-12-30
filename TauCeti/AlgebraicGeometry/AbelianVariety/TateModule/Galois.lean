@@ -50,6 +50,11 @@ noncomputable def tateModuleGaloisRepresentation :
 
 variable {A}
 
+/-- The Galois representation acts by the induced map on separable-closure points. -/
+theorem tateModuleGaloisRepresentation_apply (σ : AbsoluteGaloisGroup K) (x : A.tateModule ℓ) :
+    A.tateModuleGaloisRepresentation ℓ σ x = TateModule.map (Points.map σ.toAlgHom) x :=
+  TateModule.mapLinearMap_apply _ x
+
 /-- On the `n`-th torsion level the Galois representation acts on the geometric point. -/
 @[simp]
 theorem coe_proj_tateModuleGaloisRepresentation
@@ -57,8 +62,7 @@ theorem coe_proj_tateModuleGaloisRepresentation
     (TateModule.proj n (A.tateModuleGaloisRepresentation ℓ σ x) :
         A.Points (SeparableClosure K)).toMul =
       σ • (TateModule.proj n x : A.Points (SeparableClosure K)).toMul := by
-  simp only [tateModuleGaloisRepresentation, MonoidHom.coe_mk, OneHom.coe_mk,
-    TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
+  simp only [tateModuleGaloisRepresentation_apply, TateModule.proj_map, TateModule.levelMap_apply,
     Points.toMul_map_algEquiv]
 
 /-- The Galois action on the Tate module is jointly continuous. -/

@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diagonal.QExpansion
-import TauCeti.NumberTheory.ModularForms.HeckeSlash.Independence
+import TauCeti.NumberTheory.ModularForms.HeckeSlash.Prime
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.QExpansion
 
 /-!
@@ -191,9 +191,7 @@ private lemma exists_slash_heckeTNat_eq [NeZero N] (hp : p.Prime) (hpN : p.Copri
   have hσ11 := gamma0Twist_apply_one_one hpN
   have hT : ⇑(heckeTNat k p f) = ∑ i, ⇑f ∣[k] primeRep (gamma0Twist N p hpN) p i := by
     rw [coe_heckeTNat]
-    exact heckeSlashSum_coe_eq_sum_of_rightCosets k (diagCosetGamma1 N p) _
-      (doubleCoset_out_diagCosetGamma1_eq_iUnion_rightCosets_of_prime hp hσ10 hσ11)
-      (op_primeRep_smul_injective (G := Gamma1 N) hp.one_lt) f
+    exact heckeSlashSum_diagCosetGamma1_eq_sum_primeRep k hp hpN f
   -- each representative of the double coset is `diag(1, p)` times an element of `Γ₁(N)`
   have hρ : ∀ i, ∃ ρ ∈ Gamma1 N, D * mapGL ℚ ρ = primeRep (gamma0Twist N p hpN) p i := by
     rintro (_ | b)

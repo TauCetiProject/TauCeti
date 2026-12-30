@@ -389,6 +389,21 @@ theorem eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint [IsHuberRing A] {Apl
     exact (trivialSection_mem_spa_iff Aplus p).mp (hp ▸ y.property)
   exact Subtype.ext (eq_of_specializes_of_isRankLeOne h' hsupp hx htriv)
 
+/-- An analytic point of the adic spectrum of a Huber ring has exactly one generization
+of rank at most one. -/
+theorem existsUnique_specializes_isRankLeOne [IsHuberRing A] {Aplus : Subring A}
+    (x : spa Aplus) (hx : IsAnalyticPoint x.val) :
+    ∃! y : spa Aplus, y ⤳ x ∧ @ValuativeRel.IsRankLeOne A _ y.val.toValuativeRel := by
+  obtain ⟨y, hy, hs, hr⟩ := exists_specializes_isRankLeOne x
+  refine ⟨y, ⟨hy, hr⟩, fun z hz ↦ ?_⟩
+  have hzx := (subtype_specializes_iff _ _).mp hz.1
+  have hzs := IsContinuous.supp_eq_of_specializes
+    ((mem_spa_iff Aplus z.val).mp z.property).1 hx hzx
+  exact Subtype.ext (hzx.eq_of_specializes_of_isRankLeOne_of_supp_eq
+    ((subtype_specializes_iff _ _).mp hy) hzs hs hz.2 hr
+    (notMem_range_trivialSection_of_supp_eq ((mem_spa_iff Aplus z.val).mp z.property).1 hx hzs)
+    (notMem_range_trivialSection_of_supp_eq ((mem_spa_iff Aplus y.val).mp y.property).1 hx hs))
+
 /-- **The maximal points of `Spa(A, A⁺)`.** An analytic point of the adic spectrum of a Huber ring
 has rank at most one exactly when it has no generization in `Spa(A, A⁺)` other than itself. Over a
 Tate ring every point is analytic (`TauCeti.ValuationSpectrum.isAnalyticPoint_of_isTateRing`). -/

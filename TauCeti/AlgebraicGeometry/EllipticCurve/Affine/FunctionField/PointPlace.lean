@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.AffineModel.Prime
 -- Proof-only: `Valuation.algebraMap_coordinateRing_le_one`, the integrality of the coordinate ring
 -- at a valuation with no pole at `x`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.CoordinateRingIntegral
+import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 
 /-!
 # Rational points as degree-one places of an elliptic function field
@@ -55,6 +56,8 @@ the normalized adic place of the maximal ideal `(X - x, Y - y)`.
 * `WeierstrassCurve.Affine.setOf_exists_notMem_integers_eq_singleton_infinity`: the same fact as an
   equality of sets.
 * `TauCeti.Place.degree_infinity`: the place at infinity has degree one.
+* `WeierstrassCurve.Affine.isIntegrallyClosedIn_functionField`: `F` is the exact field of constants
+  of `F(W)`, also for a singular `W`.
 * `WeierstrassCurve.Affine.valuation_pointEquivDegreeOnePlace_some_sub_lt_one`: the value at a
   rational point of a quotient of polynomials in `x` and `y` whose denominator does not vanish
   there.
@@ -346,6 +349,12 @@ end Place
 end TauCeti
 
 namespace WeierstrassCurve.Affine
+
+/-- **`F` is the exact field of constants of the function field of a Weierstrass curve**, since the
+place at infinity is rational. The curve can be singular. -/
+theorem isIntegrallyClosedIn_functionField {F : Type*} [Field F] (W : WeierstrassCurve.Affine F) :
+    IsIntegrallyClosedIn F W.FunctionField :=
+  (TauCeti.Place.infinity W).isIntegrallyClosedIn_of_degree_eq_one TauCeti.Place.degree_infinity
 
 open TauCeti WeierstrassCurve.Affine
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 
@@ -58,6 +59,8 @@ isomorphism classes is in
   affine pointed curves, in coordinates.
 * `TauCeti.PointedWeierstrassCurve.addOrderOf_smul_point`: over a field, changes of variables
   preserve the order of the marked point.
+* `TauCeti.PointedWeierstrassCurve.mk_mapAlong_mem_exactOrder_iff`: homomorphisms of fields preserve
+  and reflect exact order `N`.
 * `TauCeti.PointedWeierstrassCurve.smul_mk_zsmul_point`: over a field, changes of variables
   commute with multiplying the marked point by `n`.
 -/
@@ -113,6 +116,10 @@ variable (C : VariableChange R) (X : PointedWeierstrassCurve R)
 
 @[simp]
 theorem smul_curve : (C • X).curve = C • X.curve := rfl
+
+/-- A change of variables of a pointed elliptic curve is a pointed elliptic curve. -/
+instance isElliptic_curve_smul [X.curve.IsElliptic] : (C • X).curve.IsElliptic :=
+  inferInstanceAs (C • X.curve).IsElliptic
 
 theorem smul_point : (C • X).point = (equivVariableChange X.curve C).symm X.point := rfl
 
@@ -179,6 +186,15 @@ variable {F : Type*} [Field F] [DecidableEq F] (C : VariableChange F)
 theorem addOrderOf_smul_point : addOrderOf (C • X).point = addOrderOf X.point := by
   rw [smul_point, ← coe_addEquivVariableChange_symm, AddEquiv.addOrderOf_eq]
 
+/-- The identification of the points of `C • X` with those of `X` matches the marked points, on the
+trivial base changes. -/
+theorem pointEquivVariableChange_equivBaseChangeSelf_smul_point :
+    X.curve.pointEquivVariableChange F C
+      (equivBaseChangeSelf (C • X.curve).toAffine (C • X).point) =
+        equivBaseChangeSelf X.curve.toAffine X.point := by
+  rw [pointEquivVariableChange_equivBaseChangeSelf, smul_point, ← coe_addEquivVariableChange_symm,
+    AddEquiv.apply_symm_apply]
+
 /-- Over a field, a change of variables preserves which multiples of the marked point vanish. -/
 @[simp]
 theorem nsmul_smul_point_eq_zero_iff (n : ℕ) : n • (C • X).point = 0 ↔ n • X.point = 0 := by
@@ -198,6 +214,16 @@ theorem mem_exactOrder_iff {N : ℕ} :
     X ∈ exactOrder F N ↔ X.curve.IsElliptic ∧ addOrderOf X.point = N :=
   Iff.rfl
 
+/-- **Base change of pointed curves** along a homomorphism of fields preserves and reflects that the
+curve is elliptic with a marked point of exact order `N`. -/
+theorem mk_mapAlong_mem_exactOrder_iff {K : Type*} [Field K] [DecidableEq K] (φ : F →+* K)
+    (hφ : Function.Injective φ) {W : WeierstrassCurve F} {P : W.toAffine.Point} {N : ℕ} :
+    (⟨W.map φ, P.mapAlong φ hφ⟩ : PointedWeierstrassCurve K) ∈ exactOrder K N ↔
+      (⟨W, P⟩ : PointedWeierstrassCurve F) ∈ exactOrder F N := by
+  rw [mem_exactOrder_iff, mem_exactOrder_iff, isElliptic_iff, isElliptic_iff,
+    WeierstrassCurve.map_Δ, isUnit_map_iff, ← Affine.Point.mapAlongHom_apply,
+    addOrderOf_injective _ (Affine.Point.mapAlongHom_injective φ hφ)]
+
 /-- Over a field, a change of variables commutes with multiplying the marked point by `n`. -/
 theorem smul_mk_zsmul_point (n : ℤ) :
     C • (⟨X.curve, n • X.point⟩ : PointedWeierstrassCurve F) =
@@ -208,6 +234,10 @@ theorem smul_mk_zsmul_point (n : ℤ) :
   rw [smul_point, ← coe_addEquivVariableChange_symm, map_zsmul]
 
 variable {N : ℕ}
+
+/-- The curves in `exactOrder F N` are elliptic. -/
+instance isElliptic_curve_coe_exactOrder (Y : exactOrder F N) : Y.val.curve.IsElliptic :=
+  ((mem_exactOrder_iff _).mp Y.property).1
 
 /-- Multiplying a marked point of exact order `N * M` by `M ≠ 0` gives a point of exact order
 `N`. -/

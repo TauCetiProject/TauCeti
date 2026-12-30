@@ -1,0 +1,125 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.ConstantExtension
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Symmetry
+public import TauCeti.FieldTheory.FunctionField.ConstantExtension.FixedField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+
+/-!
+# Extending the base field of an elliptic cyclic cover
+
+Let `W` be an elliptic curve over a field `F`, let `R` be a rational point and `n` an integer, and
+let `L = F(W)(y)` with `y ^ m = f` be the function field of the cyclic cover `Y ^ m = f` of `W`
+defined by the normalized cover function `f` (`WeierstrassCurve.Affine.coverFunction`). Let `K / F`
+be a field extension. The cover function of the curve over `K`, for the image of `R`, is the image
+of `f` (`WeierstrassCurve.Affine.map_coverFunction`), so the function field of the cover over `K`
+is generated over `K(W)` by the image of `y`.
+
+This file takes an extension `E` of both `K(W)` and `L`, compatible with the embedding
+`F(W) → K(W)` and generated over `K(W)` by the image of `y`. Then `E` is the function field of the
+cover over `K`, and it is obtained from `L` by extending constants: `E = L · K`
+(`WeierstrassCurve.constantCompositum_eq_top_of_adjoin_algebraMap_eq_top`). Suppose that `m` is
+invertible in `F`. For `K / F` algebraic, the reflection of `E` is the `K`-linear extension of the
+reflection of `L`. So for `K / F` separable the quotient of the cover by its reflection has the same
+genus over `K` as over `F`.
+
+## Main results
+
+* `WeierstrassCurve.Affine.algebraMap_pow_eq_coverFunction`: the image of `y` is an `m`-th root of
+  the cover function over `K`.
+* `WeierstrassCurve.Affine.constantExtension_coverReflection`: if `m` is invertible in `F`, the
+  reflection is compatible with algebraic extensions of the base field.
+* `WeierstrassCurve.Affine.genus_fixedField_zpowers_coverReflection_baseChange`: if `m` is
+  invertible in `F`, the genus of the field of invariants of the reflection is unchanged by
+  separable extensions of the base field.
+
+## References
+
+* OpenAI, [*Modularity of elliptic curves over imaginary quadratic fields*](
+  https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/Modularity-of-elliptic-curves-over-imaginary-quadratic-fields-October-4-2026/paper.pdf),
+  Lemma 3.1 and Proposition 5.2.
+-/
+
+public section
+
+open TauCeti IntermediateField
+
+open scoped IntermediateField
+
+namespace WeierstrassCurve.Affine
+
+variable {F : Type*} [Field F] {W : Affine F} [W.IsElliptic] [DecidableEq F]
+  {L : Type*} [Field L] [Algebra W.FunctionField L] {n : ℤ} {R : W.Point} {m : ℕ} {y : L}
+
+variable {K : Type*} [Field K] [DecidableEq K] [Algebra F K]
+  {E : Type*} [Field E] [Algebra (W.map (algebraMap F K)).FunctionField E] [Algebra L E]
+  (hLE : ∀ g, algebraMap L E (algebraMap W.FunctionField L g) =
+    algebraMap (W.map (algebraMap F K)).FunctionField E (FunctionField.map W (algebraMap F K) g))
+
+include hLE in
+/-- **The equation of the cover over an extension `K` of the base field**: the image in `E` of an
+`m`-th root of the cover function of `R` is an `m`-th root of the cover function of the image of `R`
+over `K`. -/
+theorem algebraMap_pow_eq_coverFunction
+    (hy : y ^ m = algebraMap W.FunctionField L (W.coverFunction n R)) :
+    algebraMap L E y ^ m = algebraMap (W.map (algebraMap F K)).FunctionField E
+      ((W.map (algebraMap F K)).coverFunction n
+        (R.mapAlong (algebraMap F K) (algebraMap F K).injective)) := by
+  rw [← map_pow, hy, hLE, map_coe_coverFunction]
+
+variable [Algebra K E] [IsScalarTower K (W.map (algebraMap F K)).FunctionField E]
+
+variable [Algebra F L] [IsScalarTower F W.FunctionField L] [Algebra F E] [IsScalarTower F L E]
+  [IsScalarTower F K E]
+  (hgen : W.FunctionField⟮y⟯ = ⊤)
+  (hy : y ^ m = algebraMap W.FunctionField L (W.coverFunction n R))
+  (hS : n • R ≠ -(n • R)) (hR : n • R ≠ R) (hnegR : n • R ≠ -R)
+  (hgen' : (W.map (algebraMap F K)).FunctionField⟮algebraMap L E y⟯ = ⊤)
+
+/-- **The reflection is compatible with extension of the base field**: the reflection of the cover
+over `K` is the `K`-linear extension of the reflection of the cover over `F`, for `K / F` algebraic
+and `m` invertible in `F`. -/
+theorem constantExtension_coverReflection [Algebra.IsAlgebraic F K] (hm : (m : F) ≠ 0) :
+    (coverReflection hgen hy hS hR hnegR).constantExtension
+        (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy hm hS hR hnegR)
+        (constantCompositum_eq_top_of_adjoin_algebraMap_eq_top hLE hgen') =
+      coverReflection hgen' (algebraMap_pow_eq_coverFunction hLE hy)
+        (Point.zsmul_mapAlong_ne_neg_zsmul_mapAlong _ _ hS)
+        (Point.zsmul_mapAlong_ne_mapAlong _ _ hR)
+        (Point.zsmul_mapAlong_ne_neg_mapAlong _ _ hnegR) := by
+  set w' := coverReflection hgen' (algebraMap_pow_eq_coverFunction hLE hy)
+    (Point.zsmul_mapAlong_ne_neg_zsmul_mapAlong _ _ hS) (Point.zsmul_mapAlong_ne_mapAlong _ _ hR)
+    (Point.zsmul_mapAlong_ne_neg_mapAlong _ _ hnegR)
+  have hw'K (g : (W.map (algebraMap F K)).FunctionField) : w' (algebraMap _ E g) =
+      algebraMap _ E (Affine.negFunctionFieldEquiv (W.map (algebraMap F K)) g) :=
+    coverReflection_algebraMap ..
+  have hw'y : w' (algebraMap L E y) = (algebraMap L E y)⁻¹ := coverReflection_apply_gen ..
+  refine (AlgEquiv.eq_constantExtension _ _ _ w' fun x ↦ ?_).symm
+  -- Both sides are ring homomorphisms in `x`, so it suffices to check `F(W)` and `y`.
+  suffices h : (w' : E →+* E).comp (algebraMap L E) =
+      (algebraMap L E).comp (coverReflection hgen hy hS hR hnegR : L →+* L) from congr($h x)
+  refine TauCeti.IntermediateField.ringHom_ext_of_adjoin_eq_top hgen (RingHom.ext fun g ↦ ?_) ?_
+  · simp [hLE, hw'K]
+  · simp [hw'y]
+
+/-- **The genus of the quotient by the reflection is unchanged by a separable extension of the base
+field**, if `m` is invertible in `F`. -/
+theorem genus_fixedField_zpowers_coverReflection_baseChange [Algebra.IsSeparable F K]
+    (hm : (m : F) ≠ 0) :
+    genus K (fixedField (Subgroup.zpowers (coverReflection hgen'
+        (algebraMap_pow_eq_coverFunction hLE hy)
+        (Point.zsmul_mapAlong_ne_neg_zsmul_mapAlong _ _ hS)
+        (Point.zsmul_mapAlong_ne_mapAlong _ _ hR)
+        (Point.zsmul_mapAlong_ne_neg_mapAlong _ _ hnegR)))) =
+      genus F (fixedField (Subgroup.zpowers (coverReflection hgen hy hS hR hnegR))) := by
+  rw [← constantExtension_coverReflection hLE hgen hy hS hR hnegR hgen' hm,
+    ← AlgEquiv.constantExtensionHom_apply, ← MonoidHom.map_zpowers,
+    genus_fixedField_map_constantExtensionHom _ _ _
+      (isFunctionField_of_pow_eq_coverFunction hgen hy hS hR hnegR)]
+
+end WeierstrassCurve.Affine

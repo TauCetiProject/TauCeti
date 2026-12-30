@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
-public import TauCeti.LinearAlgebra.BilinearForm.Trace
+public import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.InnerProductSpace.Dual
 
@@ -38,6 +38,8 @@ covariant tensor, making it independent of any choice of basis.
 * `LinearMap.BilinMap.metricTrace_eq_sum`: in an orthonormal basis, the metric trace is the sum of
   the diagonal values, so it is at most the dimension times a bound on these
   (`LinearMap.BilinMap.norm_metricTrace_le`).
+* `LinearMap.BilinMap.metricTrace_eq_sum_of_forall_sum_inner_smul_eq`: the same formula for a
+  Parseval frame, that is for vectors `sₐ` with `y = ∑ₐ ⟪sₐ, y⟫ sₐ` for every `y`.
 * `LinearMap.BilinForm.traceOf_eq_metricTrace`: the metric trace is the trace
   `LinearMap.BilinForm.traceOf` with respect to the inner product.
 * `LinearMap.BilinMap.metricTrace_eq_sum_dualBasis`: in an arbitrary basis, the metric trace pairs
@@ -108,6 +110,21 @@ theorem metricTrace_eq_sum {ι : Type*} [Fintype ι] (B : BilinMap ℝ W N)
     (b : OrthonormalBasis ι ℝ W) : metricTrace B = ∑ i, B (b i) (b i) := by
   rw [metricTrace_apply, InnerProductSpace.canonicalCovariantTensor_eq_sum W b, map_sum]
   simp only [TensorProduct.lift.tmul]
+
+/-- **The metric trace in a Parseval frame.** If `y = ∑ₐ ⟪sₐ, y⟫ sₐ` for every vector `y`, then the
+metric trace is the sum of the diagonal values at the `sₐ`. The vectors `sₐ` need not be linearly
+independent; for an orthonormal basis this is `LinearMap.BilinMap.metricTrace_eq_sum`. -/
+theorem metricTrace_eq_sum_of_forall_sum_inner_smul_eq {α : Type*} [Fintype α]
+    (B : BilinMap ℝ W N) {s : α → W} (hs : ∀ y, ∑ a, ⟪s a, y⟫_ℝ • s a = y) :
+    metricTrace B = ∑ a, B (s a) (s a) := by
+  let b := stdOrthonormalBasis ℝ W
+  calc metricTrace B = ∑ i, B (b i) (∑ a, ⟪s a, b i⟫_ℝ • s a) := by
+        simp only [hs, metricTrace_eq_sum B b]
+    _ = ∑ a, B (∑ i, ⟪b i, s a⟫_ℝ • b i) (s a) := by
+        simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply]
+        rw [Finset.sum_comm]
+        simp only [real_inner_comm]
+    _ = ∑ a, B (s a) (s a) := by simp only [b.sum_repr']
 
 /-- The trace of a bilinear map with respect to a nondegenerate form which is the inner product is
 its metric trace. -/

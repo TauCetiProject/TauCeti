@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Module.Lattice.RationalFiltration
 public import TauCeti.LinearAlgebra.TensorProduct.Filtration.Lattice
 import TauCeti.Algebra.Module.Lattice.GaloisStable.Filtration
 import TauCeti.Algebra.Module.Lattice.GaloisStable.TraceFiltration
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 
 /-!
 # Galois-stable lattices correspond to filtrations

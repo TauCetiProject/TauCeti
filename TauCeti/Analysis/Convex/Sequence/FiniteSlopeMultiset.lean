@@ -162,6 +162,24 @@ theorem count_slopeMultiset_of_isFiniteFace (d : FiniteSlopeData ℝ) {σ : ℝ}
     rw [Finset.mem_filter_univ, ← d.unitSlope_heights]
     exact hf.unitSlope_eq (by dsimp only; omega) (by dsimp only; omega)
 
+/-- Horizontal translation preserves all finite slope multiplicities. -/
+@[simp] theorem slopeMultiset_translate (d : FiniteSlopeData Γ) (k : ℕ) :
+    (d.translate k).slopeMultiset = d.slopeMultiset := by
+  rw [slopeMultiset_def, slopeMultiset_def, List.ofFn_congr (d.translate_length k)]
+  simp
+
 end FiniteSlopeData
+
+/-- Extending a truncation by one edge inserts the next unit slope. -/
+theorem InfiniteSlopeData.slopeMultiset_truncate_succ {Γ : Type*} [Preorder Γ]
+    (d : InfiniteSlopeData Γ) (n : ℕ) :
+    (d.truncate (n + 1)).slopeMultiset = (d.truncate n).slopeMultiset + {d.slope n} := by
+  have h (k : ℕ) : (d.truncate k).slopeMultiset =
+      (List.ofFn fun i : Fin k => d.slope i : Multiset Γ) := by
+    rw [FiniteSlopeData.slopeMultiset_def, List.ofFn_congr (d.truncate_length k)]
+    simp
+  rw [h, h, List.ofFn_succ', List.concat_eq_append, ← Multiset.coe_add,
+    Multiset.coe_singleton]
+  simp
 
 end TauCeti

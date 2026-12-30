@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Bool
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 public import TauCeti.Probability.Kernel.Invariance
+public import TauCeti.Probability.Kernel.Matrix.AcceptReject
 public import TauCeti.Probability.MarkovChain.Examples.Absorbing
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.MarkovChain.Mixing
@@ -49,9 +50,12 @@ invariance, detailed balance, Kac's formula and convergence in total variation.
   `twoStateChain_meanReturnTime_true`).
 
 The absorbing chain `absorbingChain p` is the case `a = 1 - p`, `b = 0`
-(`absorbingChain_eq_twoStateChain`). For `a = b = 1` the chain always switches: its invariant law
-is uniform, yet started at `false` the distance to equilibrium is `1` at every time, so the
-aperiodicity hypothesis of the convergence theorem cannot be dropped.
+(`absorbingChain_eq_twoStateChain`). An accept–reject kernel on `Bool` is a two-state chain if the
+products `q false true * acc false true` and `q true false * acc true false` of proposal and
+acceptance lie in `[0, 1]`; they are then `a` and `b` (`acceptRejectKernel_eq_twoStateChain`). For
+`a = b = 1` the chain always switches: its invariant law is uniform, yet started at `false` the
+distance to equilibrium is `1` at every time, so the aperiodicity hypothesis of the convergence
+theorem cannot be dropped.
 
 ## References
 
@@ -122,6 +126,31 @@ theorem absorbingChain_eq_twoStateChain (p : unitInterval) :
   cases x
   · simp [bernoulliMeasure_def, add_comm]
   · simp
+
+/-- An accept–reject kernel on two states whose products `a` and `b` of proposal and acceptance off
+the diagonal lie in `[0, 1]` is the two-state chain with these probabilities of moving. The entries
+of `q` and `acc` are otherwise arbitrary real numbers. -/
+theorem acceptRejectKernel_eq_twoStateChain {q : Matrix Bool Bool ℝ} {acc : Bool → Bool → ℝ}
+    {a b : unitInterval} (ha : q false true * acc false true = a)
+    (hb : q true false * acc true false = b) :
+    acceptRejectKernel q acc = twoStateChain a b := by
+  rw [← Kernel.toMatrix_inj]
+  ext x y
+  rw [toMatrix_acceptRejectKernel_apply, Kernel.toMatrix_apply,
+    ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def]
+  have ha' := unitInterval.nonneg a
+  have hb' := unitInterval.nonneg b
+  have ha₁ := unitInterval.le_one a
+  have hb₁ := unitInterval.le_one b
+  cases x <;> cases y <;>
+    simp only [acceptRejectMatrix_apply, Fintype.sum_bool, ha, hb, ite_true, Real.coe_toNNReal',
+      twoStateChain_false_real_false, twoStateChain_true_real_true]
+  · rw [max_eq_left (by linarith)]
+    ring
+  · simp [ha']
+  · simp [hb']
+  · rw [max_eq_left (by linarith)]
+    ring
 
 /-- **One step of the two-state chain.** The new mass at `true` is the flow `a` out of `false`
 plus the mass `1 - b` that stays at `true`. -/

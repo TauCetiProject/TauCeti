@@ -27,9 +27,12 @@ import TauCeti.Topology.Instances.ENNReal
 The lazy version of a step law `μ` on a monoid is `ν = (δ₁ + μ) / 2`: at each time the lazy walk
 stays put with probability `1/2` and otherwise takes a step of law `μ`. Its step kernel is the
 lazy version `(I + κ) / 2` of the step kernel of `μ`. For a lazy Markov chain every tail event
-agrees up to a null set with a shift-invariant event (Lyons–Peres, Theorem 14.18), so passing to
-the lazy walk is how the tail and the invariant σ-algebra of a random walk are compared, and the
-entropy criterion for the tail is transferred back to the walk through the halving below.
+agrees up to a null set with a shift-invariant event (Lyons–Peres, Theorem 14.18). In their proof
+that an irreducible walk of finite step entropy on a countable group has the Liouville property
+exactly when its Avez entropy is zero (Theorem 14.20), Lyons and Peres therefore pass to the lazy
+walk, and return to the walk through the halving of the entropy below. For a walk on a countable
+group started at a point, tail events agree with invariant events without laziness
+(`MeasureTheory.Measure.exists_measurableSet_invariants_ae_eq_multiplicativeWalk`).
 
 Up to time `n` the lazy walk takes a binomial number of genuine steps:
 `ν^{*n} = 2⁻ⁿ ∑ₖ C(n, k) μ^{*k}`, that is, `ν^{*n}` is the law of the walk of `μ` observed at an
@@ -70,7 +73,7 @@ is `n / 2`, the lazy walk has half the speed. This needs neither cancellation no
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  Theorem 14.18 and Lemma 14.19 with its proof, pp. 480–481.
+  Theorem 14.18, Lemma 14.19 with its proof, and Theorem 14.20, pp. 480–481.
 -/
 
 public section

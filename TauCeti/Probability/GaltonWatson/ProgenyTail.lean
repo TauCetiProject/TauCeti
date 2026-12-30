@@ -10,8 +10,10 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.RandomWalk.HittingTime
+public import TauCeti.Probability.StochasticOrder.UpperSets
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.ExplorationCoupling
 
 /-!
@@ -49,6 +51,8 @@ replaced by Poisson laws.
   `MeasureTheory.Measure.markovChainLaw_gwKernel_lt_totalProgeny_le_convolutionPower`: the
   results below for the Galton–Watson chain started from `j` individuals, whose exploration walk
   is `j + x₀ + ⋯ + x_{s-1} - s`.
+* `MeasureTheory.Measure.markovChainLaw_gwKernel_le_totalProgeny_mono`: the tail of the total
+  progeny increases with the offspring law, in the usual stochastic order.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_measure_firstHit`: `P(T = k)` is
   the probability that the exploration walk first reaches `0` at time `k`.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_le_totalProgeny_eq`: the walk form of the tail,
@@ -82,7 +86,7 @@ increases. The statements for a Galton–Watson process are the case `j = 1`.
 
 public section
 
-open Finset MeasureTheory ProbabilityTheory TauCeti.Probability
+open Finset MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
@@ -144,19 +148,6 @@ theorem markovChainLaw_gwKernel_le_totalProgeny_eq (hind : iIndepFun X P)
   induction k with
   | zero => simp
   | succ k ih =>
-    -- The process: `{T ≥ k}` is the disjoint union of `{T ≥ k + 1}` and `{T = k}`.
-    have hT : markovChainLaw (dirac j) ν.gwKernel {x | (k : ℕ∞) ≤ totalProgeny x} =
-        markovChainLaw (dirac j) ν.gwKernel {x | ((k + 1 : ℕ) : ℕ∞) ≤ totalProgeny x} +
-          markovChainLaw (dirac j) ν.gwKernel {x | totalProgeny x = k} := by
-      rw [← measure_union _ (measurableSet_totalProgeny_eq _)]
-      · congr 1
-        ext x
-        rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-          le_iff_lt_or_eq, Nat.cast_succ, ENat.add_one_le_iff (ENat.natCast_ne_top k), eq_comm]
-      · refine Set.disjoint_left.2 fun x h₁ h₂ ↦ ?_
-        simp only [Set.mem_ofPred_eq] at h₁ h₂
-        rw [h₂, Nat.cast_le] at h₁
-        omega
     -- The walk: staying positive before time `k` is staying positive before time `k + 1`, or
     -- first reaching `0` at time `k`.
     have hA : NullMeasurableSet {ω | k < j + ∑ i ∈ range k, X i ω} P :=
@@ -175,8 +166,31 @@ theorem markovChainLaw_gwKernel_le_totalProgeny_eq (hind : iIndepFun X P)
       exact and_congr_right fun hpos ↦
         ⟨fun hle ↦ le_antisymm hle (le_add_sum_range_of_forall_lt hpos), fun heq ↦ heq.le⟩
     rw [hinter, hdiff, ← markovChainLaw_gwKernel_totalProgeny_eq_measure_firstHit hind hX j k,
-      ← ih, hT] at hW
+      ← ih, measure_le_totalProgeny_eq_add] at hW
     exact (ENNReal.add_left_inj (measure_ne_top _ _)).1 hW.symm
+
+/-- **The total progeny is stochastically increasing in the offspring law.** If `ν` is below `ν'`
+in the usual stochastic order, then for every `k` the Galton–Watson chain started from `j`
+individuals has total progeny at least `k` with at most the probability under the offspring law `ν`
+that it has under `ν'`. -/
+theorem markovChainLaw_gwKernel_le_totalProgeny_mono {ν' : Measure ℕ} [IsProbabilityMeasure ν']
+    (h : StochasticLE ν ν') (j k : ℕ) :
+    markovChainLaw (dirac j) ν.gwKernel {x | (k : ℕ∞) ≤ totalProgeny x} ≤
+      markovChainLaw (dirac j) ν'.gwKernel {x | (k : ℕ∞) ≤ totalProgeny x} := by
+  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  have hiid' := ν'.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  rw [markovChainLaw_gwKernel_le_totalProgeny_eq hiid.iIndepFun hiid.hasLaw,
+    markovChainLaw_gwKernel_le_totalProgeny_eq hiid'.iIndepFun hiid'.hasLaw]
+  -- Compare the exploration walks step by step.
+  induction k generalizing j with
+  | zero => simp
+  | succ k ih =>
+    rcases eq_or_ne j 0 with rfl | hj
+    · refine (measure_mono_null (fun x hx ↦ ?_) measure_empty).trans_le zero_le
+      simpa using hx 0 k.succ_pos
+    rw [infinitePi_setOf_forall_lt_add_sum_succ ν hj, infinitePi_setOf_forall_lt_add_sum_succ ν' hj]
+    exact (lintegral_mono fun r ↦ ih (j - 1 + r)).trans (h.lintegral_le .of_discrete
+      ((monotone_infinitePi_setOf_forall_lt_add_sum ν' k).comp (monotone_id.const_add _)))
 
 /-- **A tail bound for the total progeny, from `j` individuals.** For the Galton–Watson chain
 started from `j` individuals, the total progeny exceeds `t` with probability at most the

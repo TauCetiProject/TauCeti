@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 
 /-!
 # Matrix realizations of differentials of representations
 
 A coordinate bialgebra map out of `O(GLₙ)` gives a matrix-valued tangent Lie homomorphism.
-It is injective when the coordinate map is surjective, over any coefficient algebra.
+It is injective when the coordinate map is surjective, over any coefficient algebra. For the
+quotient map of a closed subgroup scheme of `GLₙ`, it is the matrix of the image of a tangent
+vector under the inclusion (`TauCeti.GeneralLinear.tangentMatrixLieHom_mkBialgHom_apply`).
 -/
 
 public section
@@ -44,6 +47,15 @@ theorem tangentMatrixLieHom_injective_of_surjective
     Function.Injective (tangentMatrixLieHom (B := B) q) :=
   (tangentLieEquivMatrix (R := R) (B := B) n).injective.comp
     (derivationCompLieHom_injective_of_surjective q hq)
+
+/-- For a closed subgroup scheme of `GLₙ`, the matrix realization of its quotient map sends a
+tangent vector to the matrix of its image in the Lie algebra of `GLₙ`. -/
+theorem tangentMatrixLieHom_mkBialgHom_apply (I : HopfIdeal R (coordinateHopfAlgebra R n))
+    (d : Derivation R (coordinateHopfAlgebra R n ⧸ I.toIdeal)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n ⧸ I.toIdeal) B)) :
+    tangentMatrixLieHom (Bialgebra.Quotient.mkBialgHom I.toIdeal) d =
+      tangentMatrix n (I.quotientLieHom d) := by
+  rw [tangentMatrixLieHom_apply, HopfIdeal.quotientLieHom_apply]
 
 end
 

@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Affine
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Zariski
 import TauCeti.AlgebraicGeometry.Sites.StackQuasiCompact
 import TauCeti.CategoryTheory.Sites.Descent.Pair
+import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # Fpqc descent of quasi-coherent modules
@@ -32,6 +33,9 @@ modules.
   for quasi-coherent modules in the fpqc topology.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_isStack_fppfTopology`: the stack property
   in the coarser fppf topology.
+* `TauCeti.AlgebraicGeometry.Descent.exists_quasicoherentSheaf_nonempty_iso_of_mem_fpqcTopology`:
+  effective descent for module data with quasi-coherent components along a family generating a
+  covering sieve for the fpqc topology.
 * `TauCeti.AlgebraicGeometry.Descent.nonempty_iso_of_pair`: gluing isomorphisms on an fpqc cover
   by two monomorphisms.
 * `TauCeti.AlgebraicGeometry.Descent.exists_glue_of_pair`: gluing two quasi-coherent sheaves along
@@ -69,6 +73,20 @@ the fpqc topology. -/
 instance qcohPseudofunctor_isStack_fppfTopology :
     qcohPseudofunctor.{u}.IsStack Scheme.fppfTopology :=
   Pseudofunctor.IsStack.of_le Scheme.fppfTopology_le_fpqcTopology
+
+/-- **Effective descent for data of modules.** Suppose the family `f` generates a covering
+sieve for the fpqc topology. A descent datum for `modulesPseudofunctor` along `f` with
+quasi-coherent components is isomorphic to the canonical datum of a quasi-coherent sheaf. -/
+theorem exists_quasicoherentSheaf_nonempty_iso_of_mem_fpqcTopology {ι : Type v} {S : Scheme.{u}}
+    {X : ι → Scheme.{u}} (f : ∀ i, X i ⟶ S) (hf : Sieve.ofArrows X f ∈ Scheme.fpqcTopology S)
+    (D : modulesPseudofunctor.DescentData f)
+    (hD : ∀ i, (show (X i).Modules from D.obj i).IsQuasicoherent) :
+    ∃ M : QuasicoherentSheaf S,
+      Nonempty ((modulesPseudofunctor.toDescentData f).obj M.obj ≅ D) := by
+  have := qcohPseudofunctor.isEquivalence_toDescentData f hf
+  exact isQuasicoherent.{u}.ι.mem_essImage_comp_toDescentData
+    (F := qcohPseudofunctor) f
+    (fun _ ↦ ObjectProperty.fullyFaithfulι _) D (fun i ↦ ⟨⟨D.obj i, hD i⟩, ⟨.refl _⟩⟩)
 
 /-- Compatible local isomorphisms of quasi-coherent sheaves on an fpqc cover by two
 monomorphisms give a global isomorphism. -/
@@ -127,7 +145,7 @@ theorem exists_glue_of_pair {S U V W : Scheme.{u}} {f : U ⟶ S} {g : V ⟶ S}
     (Pseudofunctor.DescentData.ofPair H L M e')
   obtain ⟨s, t, h⟩ := Pseudofunctor.DescentData.exists_iso_of_iso_ofPair
     (F := qcohPseudofunctor) H L M e' φ
-  exact ⟨P, (ObjectProperty.ι _).mapIso s, (ObjectProperty.ι _).mapIso t,
+  exact ⟨P, (QuasicoherentSheaf.toModules U).mapIso s, (QuasicoherentSheaf.toModules V).mapIso t,
     (qcohPseudofunctor_toDescentData_obj_hom_comp_iff (Limits.pairArrows f g)
       (i := .left) (j := .right) H.toCommSq P s.hom t.hom e'.hom).mp h⟩
 
