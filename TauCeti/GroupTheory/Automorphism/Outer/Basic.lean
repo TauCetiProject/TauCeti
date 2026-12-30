@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Subgroup.Center
 public import TauCeti.Algebra.Group.End
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+import Mathlib.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
@@ -60,6 +61,10 @@ For commutative `G` every inner automorphism is trivial, and `OuterAut G` is `Mu
 * `MulAut.congr_inv'`: transport along the inversion `G ≃* Gᵐᵒᵖ` is `MulEquiv.op`.
 * `TauCeti.OuterAut.mk_eq_one_iff` and `TauCeti.OuterAut.mk_eq_mk_iff`: two automorphisms have the
   same outer class exactly when they differ by an inner automorphism.
+* `TauCeti.OuterAut.card_mul_card_quotient_center`: the order of the outer automorphism group times
+  the order of the quotient by the centre is the order of the automorphism group.
+* `TauCeti.OuterAut.subsingleton_iff`: the outer automorphism group is trivial exactly when all
+  automorphisms are inner.
 * `TauCeti.OuterAut.instSubsingleton`: the outer automorphism group of a trivial group is trivial.
 
 ## References
@@ -182,6 +187,26 @@ instance instSubsingleton [Subsingleton G] : Subsingleton (OuterAut G) :=
 /-- The outer class of an automorphism is trivial exactly when the automorphism is inner. -/
 theorem mk_eq_one_iff {φ : MulAut G} : (φ : OuterAut G) = 1 ↔ ∃ g : G, MulAut.conj g = φ :=
   QuotientGroup.eq_one_iff φ
+
+/-- The order of the outer automorphism group times the order of the quotient by the centre is
+the order of the automorphism group. For infinite types these orders use the convention
+`Nat.card = 0`. -/
+theorem card_mul_card_quotient_center :
+    Nat.card (OuterAut G) * Nat.card (G ⧸ Subgroup.center G) = Nat.card (MulAut G) := by
+  rw [Nat.card_congr (MulAut.quotientCenterEquivRangeConj G).toEquiv]
+  exact (Subgroup.card_eq_card_quotient_mul_card_subgroup (MulAut.conj : G →* MulAut G).range).symm
+
+/-- The outer automorphism group is trivial exactly when every automorphism is inner. -/
+theorem subsingleton_iff :
+    Subsingleton (OuterAut G) ↔ ∀ φ : MulAut G, ∃ g : G, MulAut.conj g = φ := by
+  constructor
+  · intro h φ
+    exact mk_eq_one_iff.mp (h.elim _ _)
+  · intro h
+    have eq_one (a : OuterAut G) : a = 1 := by
+      obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
+      exact mk_eq_one_iff.mpr (h φ)
+    exact ⟨fun a b ↦ (eq_one a).trans (eq_one b).symm⟩
 
 /-- Two automorphisms have the same outer class exactly when they differ by an inner
 automorphism. -/
