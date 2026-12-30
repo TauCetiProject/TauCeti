@@ -75,7 +75,7 @@ theorem injective_pairing {B : M →ₗ[ℤ] N →ₗ[ℤ] ℤ} (hB : Function.B
     rcases eq_or_ne n 0 with rfl | hn
     · exact ⟨0, hB.1 (LinearMap.ext fun y ↦ by
         simpa using (zero_dvd_iff.1 (by simpa using hdvd y)).symm)⟩
-    · exact (LinearMap.forall_dvd_apply_iff_exists_smul_eq hB
+    · exact (B.forall_dvd_apply_iff_exists_smul_eq hB
         (IsRegular.of_ne_zero (Int.natCast_ne_zero.2 hn)).left).1 hdvd
   refine (Submodule.Quotient.mk_eq_zero _).2 ⟨x', ?_⟩
   simp

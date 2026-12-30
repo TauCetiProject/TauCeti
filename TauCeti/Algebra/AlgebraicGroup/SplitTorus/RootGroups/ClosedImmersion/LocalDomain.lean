@@ -8,36 +8,37 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Fiberwise
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.ClosedImmersion.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finite
-import TauCeti.Algebra.Coalgebra.MonoidAlgebra.Surjective
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ClosedImmersion
 
 /-!
-# The closed immersion criterion over a discrete valuation ring
+# The closed immersion criterion over a local domain of dimension at most one
 
-Let `O` be a discrete valuation ring with fraction field `K` and residue field `κ`, and let `G` be
-an affine group scheme of finite type over `O` with a split maximal torus `T`, whose special fibre
-is smooth and connected and has a system of root groups for `T`. Let `φ : G → G'` be a homomorphism
-of affine group schemes over `O` whose generic fibre is a closed immersion. If `κ` does not have
-characteristic two, or if no coroot is divisible by two in the cocharacter lattice, then the kernel
-of `φ` is trivial. So `φ` is a closed immersion as soon as it is finite.
+Let `O` be a Noetherian local domain of dimension at most one, for example a discrete valuation
+ring, with fraction field `K` and residue field `κ`. Let `G` be an affine group scheme of finite
+type over `O` with a split maximal torus `T`, whose special fibre is smooth and connected and has a
+system of root groups for `T`. Let `φ : G → G'` be a homomorphism of affine group schemes over `O`
+whose generic fibre is a closed immersion. If `κ` does not have characteristic two, or if no coroot
+is divisible by two in the cocharacter lattice, then the kernel of `φ` is trivial. So `φ` is a
+closed immersion as soon as it is finite.
 
-This is the part of the criterion of Prasad and Yu that concerns the fibres. Their theorem
-also says that `φ` is finite, which is not proved here.
+This is the part of the criterion of Prasad and Yu that concerns the fibres. Finiteness of `φ` is
+not proved here. It follows from their theorem, which says that `φ` is a closed immersion, under
+additional hypotheses: `O` is a discrete valuation ring, `G` is reductive, `G'` is of finite type,
+and there is a condition on the geometric generic fibre.
 
 The argument has three steps.
 
-* The restriction of `φ` to `T` is a closed immersion. The image of a homomorphism of coalgebras
-  into the group algebra of the character lattice has, over a Noetherian domain, coefficient ideals
-  that are `0` or the whole ring, so surjectivity over `K` gives surjectivity over `O`.
+* The restriction of `φ` to `T` is a closed immersion, because it is one over `K`
+  (`TauCeti.SplitMaximalTorus.surjective_comp_coordinateMap_of_surjective_baseChangeMap`).
 * By the criterion over a field the special fibre of `φ` is a closed immersion.
 * A closed subgroup of finite type over `O` with trivial generic and special fibres is trivial.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.surjective_comp_coordinateMap_of_surjective_baseChangeMap`: the first
-  step, over a Noetherian domain.
 * `TauCeti.SplitMaximalTorus.RootGroups.surjective_baseChangeMap_of_surjective_baseChangeMap`: a
   homomorphism that is a closed immersion on one fibre is a closed immersion on every other fibre
-  that satisfies the assumptions of the criterion over a field.
+  that satisfies the assumptions of the criterion over a field. The base is a Noetherian ring with
+  connected spectrum.
 * `TauCeti.SplitMaximalTorus.RootGroups.kernelHopfIdeal_eq_augmentation_of_isFractionRing`: the
   kernel of `φ` is trivial.
 * `TauCeti.SplitMaximalTorus.RootGroups.surjective_iff_finite_of_isFractionRing`: `φ` is a closed
@@ -55,37 +56,19 @@ open CategoryTheory TauCeti.CommHopfAlgCat
 
 universe u v w
 
-namespace TauCeti.SplitMaximalTorus
+namespace TauCeti.SplitMaximalTorus.RootGroups
 
-variable {R : Type u} [CommRing R] [IsDomain R] {H H' : CommHopfAlgCat.{u} R}
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] {H H' : CommHopfAlgCat.{u} R}
   [Algebra.FiniteType R H] {r : ℕ}
-
-/-- **On a torus, a closed immersion spreads out from one fibre.** Let `R` be a Noetherian domain
-and `φ : G → G'` a homomorphism of affine group schemes over `R`. If `φ` becomes a closed immersion
-over some nonzero `R`-algebra `K`, for example over the fraction field, then its restriction to a
-split maximal torus is a closed immersion over `R`. -/
-theorem surjective_comp_coordinateMap_of_surjective_baseChangeMap [IsNoetherianRing R]
-    (T : SplitMaximalTorus R H r) (K : Type*) [CommRing K] [Nontrivial K] [Algebra R K]
-    {f : H' ⟶ H} (hf : Function.Surjective (baseChangeMap (K := K) f).hom) :
-    Function.Surjective (f ≫ T.coordinateMap).hom := by
-  refine CoalgHom.surjective_of_surjective_baseChange_monoidAlgebra (K := K)
-    (f ≫ T.coordinateMap).hom.toCoalgHom ?_
-  have h := (baseChangeMap_surjective (K := K) T.coordinateMap T.surjective).comp hf
-  rw [← BialgHom.coe_comp, ← _root_.CommHopfAlgCat.hom_comp, ← baseChangeMap_comp] at h
-  -- The base change of a homomorphism of Hopf algebras is by definition that of its linear map.
-  exact h
-
-namespace RootGroups
-
 variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
 
-/-- **Closed immersions pass from one fibre to another.** Let `R` be a Noetherian domain and
-`φ : G → G'` a homomorphism of affine group schemes over `R` that becomes a closed immersion over
-some nonzero `R`-algebra `K`. Let `k` be a field over `R` such that `G_k` is smooth and connected
-with a system of root groups for `T_k`. If `2 ≠ 0` in `k` or no coroot is divisible by two, then
-`φ_k` is a closed immersion. -/
-theorem surjective_baseChangeMap_of_surjective_baseChangeMap [IsNoetherianRing R]
+/-- **Closed immersions pass from one fibre to another.** Let `R` be a Noetherian ring with
+connected spectrum and `φ : G → G'` a homomorphism of affine group schemes over `R` that becomes a
+closed immersion over some nonzero `R`-algebra `K`. Let `k` be a field over `R` such that `G_k` is
+smooth and connected with a system of root groups for `T_k`. If `2 ≠ 0` in `k` or no coroot is
+divisible by two, then `φ_k` is a closed immersion. -/
+theorem surjective_baseChangeMap_of_surjective_baseChangeMap [PreconnectedSpace (PrimeSpectrum R)]
     (K : Type*) [CommRing K] [Nontrivial K] [Algebra R K] {k : Type u} [Field k] [Algebra R k]
     [Algebra.Smooth k (CommHopfAlgCat.baseChange (K := k) H)]
     [ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := k) H))]
@@ -99,7 +82,7 @@ theorem surjective_baseChangeMap_of_surjective_baseChangeMap [IsNoetherianRing R
   exact (ConcreteCategory.bijective_of_isIso _).2.comp
     (baseChangeMap_surjective _ (T.surjective_comp_coordinateMap_of_surjective_baseChangeMap K hf))
 
-variable [IsDiscreteValuationRing R]
+variable [IsLocalRing R] [Ring.DimensionLEOne R]
   [Algebra.Smooth (IsLocalRing.ResidueField R)
     (CommHopfAlgCat.baseChange (K := IsLocalRing.ResidueField R) H)]
   [ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := IsLocalRing.ResidueField R) H))]
@@ -110,13 +93,14 @@ variable [IsDiscreteValuationRing R]
 
 include D hP hf
 
-/-- **A homomorphism over a discrete valuation ring that is a closed immersion generically has
-trivial kernel.** The special fibre of `G` is smooth and connected with a system of root groups `D`,
-and either the residue characteristic is not two or no coroot is divisible by two. The target is an
-arbitrary affine group scheme. -/
+/-- **A homomorphism over a Noetherian local domain of dimension at most one that is a closed
+immersion generically has trivial kernel.** The base may for example be a discrete valuation ring.
+The special fibre of `G` is smooth and connected with a system of root groups `D`, and either the
+residue characteristic is not two or no coroot is divisible by two. The target is an arbitrary
+affine group scheme. -/
 theorem kernelHopfIdeal_eq_augmentation_of_isFractionRing :
     kernelHopfIdeal f = HopfIdeal.augmentation R H := by
-  refine HopfIdeal.eq_augmentation_of_isDiscreteValuationRing K _ ?_ ?_
+  refine HopfIdeal.eq_augmentation_of_dimensionLEOne K _ ?_ ?_
   · rw [baseChangeHopfIdeal_kernelHopfIdeal]
     exact kernelHopfIdeal_eq_augmentation_of_surjective _ hf
   · rw [baseChangeHopfIdeal_kernelHopfIdeal]
@@ -131,6 +115,4 @@ theorem surjective_iff_finite_of_isFractionRing :
     (f.surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite h).mpr
       (D.kernelHopfIdeal_eq_augmentation_of_isFractionRing hP K hf)⟩
 
-end RootGroups
-
-end TauCeti.SplitMaximalTorus
+end TauCeti.SplitMaximalTorus.RootGroups

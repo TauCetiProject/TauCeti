@@ -9,11 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImm
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 public import TauCeti.LinearAlgebra.RootSystem.IntegralValues
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Lie
 
 /-!
@@ -41,7 +38,8 @@ and `φ` is a closed immersion exactly when the homomorphism of Hopf algebras is
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootGroups.dualCotangentMap_injective`: the differential of `φ` is
-  injective, over any commutative ring in which every coroot has a value that is not a zero divisor.
+  injective, over any commutative ring in which every coroot has a value that is not a zero divisor,
+  if the cotangent space of `G` at the identity is projective.
 * `TauCeti.SplitMaximalTorus.RootGroups.definingIdeal_le_of_isCentral`: closed central subgroups of
   `G` are contained in `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.surjective_of_surjective_comp_coordinateMap` and
@@ -82,15 +80,20 @@ theorem coroot'_smul_eq_zero_of_derivationComp_eq_zero
       (c • derivationComp (B := A) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1)) = 0)
     (χ : ULift.{u} (Fin r) →₀ ℤ) : P.coroot' i χ • c = 0 := by
   obtain ⟨h, hh⟩ := hf (MonoidAlgebra.single (.ofAdd χ) 1)
-  have hlie : derivationCompLieHom (B := A) f.hom (c • derivationComp (B := A)
-      (T.cocharacter P (P.coroot i)) (MultiplicativeGroup.tangentLinearEquiv.symm 1)) = 0 := by
-    rw [← D.lie_rootVector_opposite, ← smul_lie, LieHom.map_lie, derivationCompLieHom_apply, hc,
-      zero_lie]
+  -- The multiple `c dα_i^∨(1)` of the bracket is the value `dα_i^∨(c)` of the differential.
+  have hsmul : c • derivationComp (B := A) (T.cocharacter P (P.coroot i))
+      (MultiplicativeGroup.tangentLinearEquiv.symm 1) =
+      derivationComp (T.cocharacter P (P.coroot i))
+        (MultiplicativeGroup.tangentLinearEquiv.symm c) := by
+    simp only [← derivationCompLieHom_apply, ← _root_.map_smul, smul_eq_mul, mul_one]
+  have hlie : derivationComp f.hom (derivationComp (B := A) (T.cocharacter P (P.coroot i))
+      (MultiplicativeGroup.tangentLinearEquiv.symm c)) = 0 := by
+    rw [← hsmul, ← D.lie_rootVector_opposite, ← smul_lie, ← derivationCompLieHom_apply,
+      LieHom.map_lie, derivationCompLieHom_apply, hc, zero_lie]
   have hcomp : (T.cocharacter P (P.coroot i)).comp f.hom =
       (f ≫ T.coordinateMap).hom.cocharacter (P.toLinearMap.coweightCocharacter (P.coroot i)) := by
     rw [cocharacter_def, BialgHom.cocharacter_comp, _root_.CommHopfAlgCat.hom_comp]
-  rw [← derivationCompLieHom_apply, ← _root_.map_smul, ← _root_.map_smul, smul_eq_mul, mul_one,
-    ← LieHom.comp_apply, ← derivationCompLieHom_comp, hcomp, derivationCompLieHom_apply] at hlie
+  rw [← LinearMap.comp_apply, ← derivationComp_comp, hcomp] at hlie
   have := BialgHom.algEquivSelf_derivationComp_cocharacter _
     (P.toLinearMap.coweightCocharacter (P.coroot i)) c hh
   rw [hlie, zero_apply, map_zero] at this
@@ -98,9 +101,10 @@ theorem coroot'_smul_eq_zero_of_derivationComp_eq_zero
   exact (this.trans <| congrArg (· • c) <| P.toLinearMap.pairing_coweightCocharacter _ _).symm
 
 include D in
-/-- If `φ : G → G'` restricts to a closed immersion on `T` and some value of the coroot `α_i^∨` on
-the characters is not a zero divisor in the base ring, then the differential of `φ` is injective on
-the weight space of `α_i`. -/
+/-- Suppose that the cotangent space of `G` at the identity is projective. If `φ : G → G'` restricts
+to a closed immersion on `T` and some value of the coroot `α_i^∨` on the characters is not a zero
+divisor in the base ring, then the differential of `φ` is injective on the weight space of
+`α_i`. -/
 theorem injOn_dualCotangentMap_adjointWeightSpace_root
     [Module.Projective R (Bialgebra.CotangentSpace R H)]
     (hf : Function.Surjective (f ≫ T.coordinateMap).hom) {i : ι}
@@ -113,23 +117,26 @@ theorem injOn_dualCotangentMap_adjointWeightSpace_root
       fun x hx ↦ ?_)
   obtain ⟨c, rfl⟩ := (D.rootSpaceEquiv i).surjective x
   suffices c = 0 by rw [this, map_zero]
-  rw [LinearMap.domRestrict_apply, coe_rootSpaceEquiv_apply_eq_dualCotangentMap] at hx
-  have h := congrArg (Derivation.cotangentLinearEquiv (B := R)) hx
-  rw [Derivation.cotangentLinearEquiv_dualCotangentMap,
-    Derivation.cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply, map_zero,
-    derivationComp_eq_smul, LinearEquiv.apply_symm_apply] at h
+  have hc : Derivation.cotangentLinearEquiv (B := R) (D.rootSpaceEquiv i c).val =
+      derivationComp (D.rootHom i).hom (gaTangentLinearEquiv.symm c) := by
+    rw [coe_rootSpaceEquiv_apply_eq_dualCotangentMap,
+      Derivation.cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply]
+  have h : derivationComp (B := R) f.hom
+      (derivationComp (D.rootHom i).hom (gaTangentLinearEquiv.symm c)) = 0 := by
+    rw [← hc, ← Derivation.cotangentLinearEquiv_dualCotangentMap, ← LinearMap.domRestrict_apply, hx,
+      map_zero]
+  rw [derivationComp_eq_smul, LinearEquiv.apply_symm_apply] at h
   have h' := D.coroot'_smul_eq_zero_of_derivationComp_eq_zero hf h χ
   rw [zsmul_eq_mul] at h'
   exact (mul_left_mem_nonZeroDivisors_eq_zero_iff hχ).mp h'
 
 include D in
-/-- **The infinitesimal criterion.** Let `φ : G → G'` be a homomorphism that restricts to a closed
-immersion on `T`, and suppose that every coroot has a value on the characters that is not a zero
-divisor in the base ring. Then the differential `Lie G → Lie G'` is injective. -/
+/-- **The infinitesimal criterion.** Suppose that the cotangent space of `G` at the identity is
+projective. Let `φ : G → G'` be a homomorphism that restricts to a closed immersion on `T`, and
+suppose that every coroot has a value on the characters that is not a zero divisor in the base ring.
+Then the differential `Lie G → Lie G'` is injective. -/
 theorem dualCotangentMap_injective
     [Module.Projective R (Bialgebra.CotangentSpace R H)]
-    [Module.Finite R (Bialgebra.CotangentSpace R H')]
-    [Module.Projective R (Bialgebra.CotangentSpace R H')]
     (hf : Function.Surjective (f ≫ T.coordinateMap).hom)
     (hP : ∀ i, ∃ χ, (P.coroot' i χ : R) ∈ nonZeroDivisors R) :
     Function.Injective (Derivation.dualCotangentMap f.hom) := by
@@ -170,11 +177,19 @@ theorem definingIdeal_le_of_isCentral {I : HopfIdeal k H} (hI : I.IsCentral) :
   exact LieHom.mem_range_self _ _
 
 include D in
-/-- The field criterion for a target of finite type, in terms of the kernel. -/
-private theorem kernelHopfIdeal_eq_augmentation_of_finiteType
-    [Algebra.FiniteType k H'] (hf : Function.Surjective (f ≫ T.coordinateMap).hom)
+/-- **The closed immersion criterion over a field.** Let `G` be a smooth connected affine group over
+a field `k` with a system of root groups for a split maximal torus `T`, and let `φ : G → G'` be a
+homomorphism to an affine group whose restriction to `T` is a closed immersion. If `k` has
+characteristic different from two, or if no coroot is divisible by two in the cocharacter lattice,
+then `φ` is a closed immersion.
+
+The condition on the coroots cannot be dropped: in characteristic two the Frobenius of `SL₂` factors
+through an isogeny `PGL₂ → SL₂` that is a closed immersion on the maximal torus. -/
+theorem surjective_of_surjective_comp_coordinateMap
+    (hf : Function.Surjective (f ≫ T.coordinateMap).hom)
     (hP : (2 : k) ≠ 0 ∨ ∀ i, ¬ ∃ y, (2 : ℤ) • y = P.coroot i) :
-    kernelHopfIdeal f = HopfIdeal.augmentation k H := by
+    Function.Surjective f.hom := by
+  refine f.surjective_of_kernelHopfIdeal_eq_augmentation ?_
   have hinj : Function.Injective (derivationCompLieHom (B := k) f.hom) := by
     have h := D.dualCotangentMap_injective hf fun i ↦
       ((P.exists_intCast_coroot'_ne_zero_iff i).mpr (hP.imp_right (· i))).imp
@@ -198,30 +213,6 @@ private theorem kernelHopfIdeal_eq_augmentation_of_finiteType
     HopfIdeal.comapOfSurjective_augmentation, sup_eq_left.mpr] at haug
   · exact haug
   · exact fun z hz ↦ hle ((T.mem_definingIdeal z).mpr ((HopfIdeal.mem_kerOfSurjective _ _).mp hz))
-
-include D in
-/-- **The closed immersion criterion over a field.** Let `G` be a smooth connected affine group over
-a field `k` with a system of root groups for a split maximal torus `T`, and let `φ : G → G'` be a
-homomorphism to an affine group whose restriction to `T` is a closed immersion. If `k` has
-characteristic different from two, or if no coroot is divisible by two in the cocharacter lattice,
-then `φ` is a closed immersion.
-
-The condition on the coroots cannot be dropped: in characteristic two the Frobenius of `SL₂` factors
-through an isogeny `PGL₂ → SL₂` that is a closed immersion on the maximal torus. -/
-theorem surjective_of_surjective_comp_coordinateMap
-    (hf : Function.Surjective (f ≫ T.coordinateMap).hom)
-    (hP : (2 : k) ≠ 0 ∨ ∀ i, ¬ ∃ y, (2 : ℤ) • y = P.coroot i) :
-    Function.Surjective f.hom := by
-  have : Algebra.FiniteType k (image f) :=
-    _root_.CommHopfAlgCat.finiteType_of_injective _ (imageι_injective f)
-  have hs : Function.Surjective (imageι f ≫ T.coordinateMap).hom := by
-    refine Function.Surjective.of_comp (g := (mkImage f).hom) ?_
-    rwa [← BialgHom.coe_comp, ← _root_.CommHopfAlgCat.hom_comp, ← Category.assoc,
-      mkImage_comp_imageι]
-  have := (imageι f).surjective_of_kernelHopfIdeal_eq_augmentation
-    (D.kernelHopfIdeal_eq_augmentation_of_finiteType hs hP)
-  rw [← mkImage_comp_imageι f, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-  exact this.comp (mkImage_surjective f)
 
 include D in
 /-- The closed immersion criterion as an equivalence: under the assumptions of

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Defs
-import Mathlib.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.Dual.Divisibility
 
 /-!
@@ -21,8 +20,8 @@ when the coroot is divisible by two.
 
 * `RootPairing.eq_zero_of_forall_root'_smul_eq_zero_of_forall_coroot'_smul_eq_zero`: an element of
   an additive group annihilated by all values of a root and of its coroot is zero.
-* `RootPairing.exists_intCast_coroot'_ne_zero_iff`: some value of a coroot is nonzero in a ring `S`
-  exactly when `2 ≠ 0` in `S` or the coroot is not divisible by two.
+* `RootPairing.exists_intCast_coroot'_ne_zero_iff`: some value of a coroot is nonzero in a nonzero
+  ring `S` exactly when `2 ≠ 0` in `S` or the coroot is not divisible by two.
 -/
 
 public section
@@ -40,7 +39,7 @@ theorem eq_zero_of_forall_root'_smul_eq_zero_of_forall_coroot'_smul_eq_zero
     {G : Type*} [AddGroup G] {a : G} (i : ι)
     (hroot : ∀ y, P.root' i y • a = 0) (hcoroot : ∀ x, P.coroot' i x • a = 0) : a = 0 := by
   by_cases h : ∀ y, 2 ∣ P.root' i y
-  · obtain ⟨x, hx⟩ := (LinearMap.forall_dvd_apply_iff_exists_smul_eq
+  · obtain ⟨x, hx⟩ := (P.toLinearMap.forall_dvd_apply_iff_exists_smul_eq
       (LinearMap.IsPerfPair.bijective_left P.toLinearMap)
       (IsRegular.of_ne_zero two_ne_zero).left).mp h
     have hone : P.coroot' i x = 1 := by
@@ -62,7 +61,7 @@ theorem exists_intCast_coroot'_ne_zero_iff {S : Type*} [Ring S] [Nontrivial S] (
   · have : CharP S 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
     -- `P.coroot' i x` is by definition the pairing of `x` with `P.coroot i`.
     have h : (∀ x, 2 ∣ P.coroot' i x) ↔ ∃ y, (2 : ℤ) • y = P.coroot i :=
-      LinearMap.forall_dvd_apply_iff_exists_smul_eq
+      P.toLinearMap.flip.forall_dvd_apply_iff_exists_smul_eq
         (LinearMap.IsPerfPair.bijective_right P.toLinearMap) (IsRegular.of_ne_zero two_ne_zero).left
     simp only [← h, h2, ne_eq, not_true_eq_false, false_or, not_forall,
       CharP.intCast_eq_zero_iff S 2, Nat.cast_ofNat]

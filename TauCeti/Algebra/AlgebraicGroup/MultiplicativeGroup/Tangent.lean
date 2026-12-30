@@ -245,6 +245,7 @@ theorem derivationMulEquivTangentKer_tangentLinearEquiv_symm (b : B) :
 
 /-- The dual-number point `1 + ε d` of the tangent vector `d = tangentLinearEquiv.symm b` of `𝔾ₘ`
 is the dual-number unit `1 + ε b`. -/
+@[simp]
 theorem dualNumberPoint_tangentLinearEquiv_symm {R : Type u} [CommRing R] [Algebra R B] (b : B) :
     ((tangentLinearEquiv (R := R) (B := B)).symm b).dualNumberPoint =
       WithConv.toConv (laurentEval (dualNumberUnit b)) := by
@@ -298,6 +299,7 @@ theorem derivationMulEquivTangentKer_derivationComp_tangentLinearEquiv_symm
 
 /-- The dual-number point `1 + ε dl(b)` attached to the differential of a cocharacter `l` on the
 tangent vector `b` of `𝔾ₘ` is the image of the dual-number unit `1 + ε b` under `l`. -/
+@[simp]
 theorem dualNumberPoint_derivationComp_tangentLinearEquiv_symm {R H B : Type*} [CommRing R]
     [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B] (l : H →ₐc[R] LaurentPolynomial R)
     (b : B) :

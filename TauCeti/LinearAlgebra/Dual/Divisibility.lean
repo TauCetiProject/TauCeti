@@ -38,7 +38,7 @@ theorem LinearMap.exists_smul_eq_of_forall_dvd {f : M →ₗ[R] R}
 /-- Let `B` identify `M` with the dual of `N`. A vector of `M` all of whose pairings with `N` are
 divisible by a regular element `a` is itself divisible by `a`. -/
 theorem LinearMap.forall_dvd_apply_iff_exists_smul_eq {R M N : Type*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {B : M →ₗ[R] N →ₗ[R] R}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (B : M →ₗ[R] N →ₗ[R] R)
     (hB : Function.Bijective B) {a : R} (ha : IsLeftRegular a) {x : M} :
     (∀ y, a ∣ B x y) ↔ ∃ x', a • x' = x := by
   refine ⟨fun h ↦ ?_, ?_⟩

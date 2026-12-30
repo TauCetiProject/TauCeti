@@ -7,16 +7,14 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Commutator
 
 /-!
 # The bracket of opposite root vectors
 
 Let `x_i : 𝔾ₐ → G` be a system of root groups for a split maximal torus `T` of an affine group `G`
-over a commutative ring. The differential of `x_i` at `1` is a root vector `e_i` in `Lie G`. This
-file proves
+over a commutative ring. The differential of `x_i` at `0` sends the unit tangent vector `1` of
+`𝔾ₐ` to a root vector `e_i` in `Lie G`. This file proves
 
 `[e_i, e_{-i}] = dα_i^∨(1)`,
 
@@ -62,17 +60,20 @@ theorem commutatorElement_rootPoints_opposite (i : ι) {a b : A} (ha : a * a = 0
       T.corootPoints P i c := by
   have ha' : (↑c⁻¹ : A) * a = a := by
     rw [Units.inv_mul_eq_iff_eq_mul, hc]; linear_combination -b * ha
-  have hb' : (↑c⁻¹ : A) * b = b := by
-    rw [Units.inv_mul_eq_iff_eq_mul, hc]; linear_combination -a * hb
-  -- The coroot point commutes with `x_{-i}(b)`, because `c⁻² b = b`.
-  have hcb : (↑(c ^ P.pairing (P.reflectionPerm i i) i) : A) * b = b := by
-    rw [P.pairing_reflectionPerm_self_left, P.pairing_same, zpow_neg, zpow_ofNat, ← inv_pow, sq,
-      Units.val_mul, mul_assoc, hb', hb']
-  rw [commutatorElement_def, D.rootPoints_mul_opposite i a b c hc, ha', hb', mul_inv_cancel_right,
-    mul_inv_eq_iff_eq_mul, corootPoints_mul_rootPoints, hcb]
+  -- `c` fixes `b`, so all its powers do.
+  have hcb : c ∈ MulAction.stabilizer Aˣ b := by
+    rw [MulAction.mem_stabilizer_iff, Units.smul_def, smul_eq_mul, hc]
+    linear_combination a * hb
+  have hb' (n : ℤ) : (↑(c ^ n) : A) * b = b := by
+    simpa only [MulAction.mem_stabilizer_iff, Units.smul_def, smul_eq_mul] using zpow_mem hcb n
+  have h := D.rootPoints_mul_opposite i a b c hc
+  rw [ha', ← zpow_neg_one, hb'] at h
+  rw [commutatorElement_def, h, mul_inv_cancel_right, mul_inv_eq_iff_eq_mul,
+    corootPoints_mul_rootPoints, hb']
 
-/-- **The bracket of opposite root vectors is the differential of the coroot**: if `e_i` is the
-differential of `x_i` at `1`, then `[e_i, e_{-i}] = dα_i^∨(1)`. -/
+/-- **The bracket of opposite root vectors is the differential of the coroot**: if `e_i` is
+the image of the unit tangent vector `1` under the differential of `x_i` at `0`, then
+`[e_i, e_{-i}] = dα_i^∨(1)`. -/
 theorem lie_rootVector_opposite (i : ι) :
     ⁅derivationComp (B := A) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1),
         derivationComp (B := A) (D.rootHom (P.reflectionPerm i i)).hom
@@ -81,10 +82,9 @@ theorem lie_rootVector_opposite (i : ι) :
         (MultiplicativeGroup.tangentLinearEquiv.symm 1) := by
   have h (j : ι) := D.rootPoints_inr j (1 : A)
   simp only [one_smul] at h
-  symm
-  rw [Derivation.eq_lie_iff_commutatorElement_dualNumberPoint, ← h, ← h, mapValue_rootPoints,
-    mapValue_rootPoints, BialgHom.dualNumberPoint_derivationComp_tangentLinearEquiv_symm,
-    ← corootPoints_def, mapValue_corootPoints]
+  refine (Derivation.eq_lie_iff_commutatorElement_dualNumberPoint.mpr ?_).symm
+  simp only [← h, mapValue_rootPoints, ← corootPoints_def, mapValue_corootPoints,
+    BialgHom.dualNumberPoint_derivationComp_tangentLinearEquiv_symm]
   -- The commutator of `x_i(ε)` and `x_{-i}(ε')` is `α_i^∨(1 + ε ε')`.
   refine (D.commutatorElement_rootPoints_opposite i ?_ ?_ _ ?_).symm
   · rw [← map_mul, inr_mul_inr, map_zero]

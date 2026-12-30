@@ -47,6 +47,8 @@ along `h ↦ 1 ⊗ h`.
   kills `J_K`.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_augmentation`: base change preserves the
   augmentation ideal, so the identity section base-changes to the identity section.
+* `TauCeti.HopfIdeal.baseChangeHopfIdeal_eq_augmentation_of_algHom`: triviality of `J_{K₁}` passes
+  to `J_{K₂}` along a `k`-algebra map `K₁ → K₂`.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_faithfullyFlat`: faithfully flat base
   change reflects containment of Hopf ideals.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_injective`: faithfully flat base change reflects
@@ -422,6 +424,25 @@ theorem baseChangeHopfIdeal_eq_augmentation_iff [Module.FaithfullyFlat k K] {J :
       J = HopfIdeal.augmentation k H := by
   rw [← baseChangeHopfIdeal_augmentation]
   exact baseChangeHopfIdeal_injective.eq_iff
+
+/-- If the base change of a closed subgroup to `K₁` is trivial, so is its base change to every
+`k`-algebra `K₂` that receives a homomorphism from `K₁`. -/
+theorem _root_.TauCeti.HopfIdeal.baseChangeHopfIdeal_eq_augmentation_of_algHom
+    (J : HopfIdeal k H) {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁]
+    [Algebra k K₂] (f : K₁ →ₐ[k] K₂)
+    (h : baseChangeHopfIdeal (K := K₁) J =
+      HopfIdeal.augmentation K₁ (baseChange (K := K₁) H)) :
+    baseChangeHopfIdeal (K := K₂) J = HopfIdeal.augmentation K₂ (baseChange (K := K₂) H) := by
+  refine le_antisymm (HopfIdeal.le_augmentation _ _ _) ?_
+  rw [← baseChangeHopfIdeal_augmentation, ← HopfIdeal.toIdeal_le_toIdeal,
+    baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
+  intro x hx
+  have hx₁ : (1 : K₁) ⊗ₜ[k] x ∈ baseChangeHopfIdeal (K := K₁) J := by
+    rw [h, ← baseChangeHopfIdeal_augmentation]
+    exact one_tmul_mem_baseChangeHopfIdeal (HopfIdeal.mem_toIdeal.mp hx)
+  have hx₂ := map_mem_baseChangeHopfIdeal J f hx₁
+  rw [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, map_one, LinearMap.id_apply] at hx₂
+  exact HopfIdeal.mem_toIdeal.mpr hx₂
 
 /-- The quotient of a base change by a base-changed Hopf ideal is the base change of the
 quotient: `(K ⊗[k] H) ⧸ J_K ≅ K ⊗[k] (H ⧸ J)`.

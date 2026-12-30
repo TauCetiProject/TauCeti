@@ -172,7 +172,7 @@ of `D(X)` and `π` the coordinate morphism of a homomorphism `D(X) → G`. If th
 restricts to the character `x` of `D(X)`, then the derivative of `h` along the tangent vector `b`
 of `𝔾ₘ` under `𝔾ₘ → D(X) → G` is `⟨x, ψ⟩ b`. -/
 theorem BialgHom.algEquivSelf_derivationComp_cocharacter {R H X B : Type*} [CommRing R]
-    [CommRing H] [HopfAlgebra R H] [CommGroup X] [Ring B] [Algebra R B]
+    [CommRing H] [Bialgebra R H] [CommGroup X] [Ring B] [Algebra R B]
     (π : H →ₐc[R] MonoidAlgebra R X) (ψ : X →* Multiplicative ℤ) (b : B) {h : H} {x : X}
     (hh : π h = MonoidAlgebra.single x 1) :
     TauCeti.Bialgebra.CounitAlgebra.algEquivSelf R H B
