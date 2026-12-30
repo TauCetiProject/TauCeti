@@ -18,6 +18,9 @@ lies in the diagonal of `f`: the base change of `Y ×_X Y ⟶ X` along `g` facto
 `CategoryTheory.IsPullback.diagonal` identifies the base change of a diagonal along an arbitrary
 cartesian square, and `CategoryTheory.IsPullback.diagonal_lift` exhibits `U ×_X V ⟶ U ×_Y V` as a
 base change of the diagonal of `X ⟶ Y`.
+For the chosen fibre products, `CategoryTheory.Limits.isPullback_mapDesc_diagonal` needs only
+`U ×_X V`, `X ×_Y X` and `U ×_Y V`. If `X ⟶ Y` is mono, the first pullback suffices and
+`CategoryTheory.Limits.pullback.isIso_mapDesc_of_mono` makes the comparison an isomorphism.
 `CategoryTheory.Limits.isPullback_diagonal_baseChange` is the first for the chosen fibre products.
 It yields `Scheme.Pullback.mem_range_diagonal_baseChange_iff` for distinct fibre powers.
 
@@ -101,6 +104,22 @@ theorem IsPullback.diagonal_lift {a : U ⟶ X} {b : V ⟶ X} {f : X ⟶ Y} [HasP
   · simpa using (key c).1.symm
   · apply h'.hom_ext <;> simp [hp, hq]
   · apply h.hom_ext <;> simp [← hm, hp, hq]
+
+/-- For maps `a : U ⟶ Y`, `b : V ⟶ Y` and `g : Y ⟶ Z`, suppose that `U ×_Y V`, `Y ×_Z Y` and
+`U ×_Z V` exist. The comparison `U ×_Y V ⟶ U ×_Z V` is a base change of the diagonal of `g`. -/
+theorem Limits.isPullback_mapDesc_diagonal (a : U ⟶ Y) (b : V ⟶ Y) (g : Y ⟶ Z)
+    [HasPullback a b] [HasPullback g g] [HasPullback (a ≫ g) (b ≫ g)] :
+    IsPullback (pullback.fst a b ≫ a) (pullback.mapDesc a b g) (pullback.diagonal g)
+      (pullback.map (a ≫ g) (b ≫ g) g g a b (𝟙 Z) (Category.comp_id _) (Category.comp_id _)) :=
+  (IsPullback.of_hasPullback a b).diagonal_lift
+    (IsPullback.of_hasPullback (a ≫ g) (b ≫ g)) (by simp [pullback.mapDesc, pullback.map])
+    (by simp [pullback.mapDesc, pullback.map])
+
+/-- If `U ×_Y V` exists and `g : Y ⟶ Z` is mono, the comparison `U ×_Y V ⟶ U ×_Z V` is an
+isomorphism. -/
+instance Limits.pullback.isIso_mapDesc_of_mono (a : U ⟶ Y) (b : V ⟶ Y) (g : Y ⟶ Z)
+    [Mono g] [HasPullback a b] : IsIso (pullback.mapDesc a b g) :=
+  (isPullback_mapDesc_diagonal a b g).isIso_snd_of_isIso
 
 /-- The diagonal of a pullback is the pullback of the diagonal. -/
 theorem Limits.isPullback_diagonal_baseChange {C : Type*} [Category* C]

@@ -52,6 +52,19 @@ components `𝟙 X`, and its image is closed exactly when that of `pullback.diag
   are open immersions and identities of such spaces.
 * `TauCeti.AdicSpace.IsSeparated.of_isEmpty`: morphisms out of the empty adic space are
   separated.
+* `CategoryTheory.IsPullback.range_snd_hom_base_of_diagonal`: for a map of self-products over
+  an adic map, pulling back a diagonal pulls back its image if the source morphism is locally
+  of weakly finite type with locally stably sheafy source.
+* `TauCeti.AdicSpace.isEmbedding_mapDesc_of_mono`: if `X ×_Y X` exists and `g : Y ⟶ Z` is mono,
+  the comparison `X ×_Y X ⟶ X ×_Z X` is an embedding on points.
+* `TauCeti.AdicSpace.IsSeparated.isClosed_range_mapDesc`: for `f : X ⟶ Y` locally of weakly
+  finite type and `g` separated, the comparison has closed range when both self-products exist.
+  Under these hypotheses, `IsSeparated.isClosedMap_mapDesc_or_surjective_diagonal` turns a
+  comparison embedding or mono first factor into a closed map or a surjective diagonal.
+* `TauCeti.AdicSpace.IsSeparated.comp_of_isClosedMap_or_surjective`: separated `f` and `g` with
+  both self-products as above compose if the comparison is closed on points or the first
+  diagonal is surjective on points. `IsSeparated.comp_of_isEmbedding_or_mono` covers the case
+  of an embedding or a mono first factor.
 * `CategoryTheory.IsPullback.range_diagonal_snd_hom_base`: for a base change `q : X' ⟶ Y'` of a
   morphism `f` locally of weakly finite type along an adic morphism from a locally stably sheafy
   space, the image of the diagonal of `q` is the preimage of the image of the diagonal of `f`
@@ -211,6 +224,33 @@ section BaseChange
 
 variable {X' Y' : AdicSpace.{u}}
 
+/-- Let `p : X' ⟶ X` lie over the adic map `g : Y' ⟶ Y` with respect to `q : X' ⟶ Y'` and
+`f : X ⟶ Y`. Suppose both self-products exist, `q` is locally of weakly finite type and `X'`
+is locally stably sheafy. Pulling back the diagonal of `f` along the induced map of
+self-products pulls back its image on points. -/
+theorem _root_.CategoryTheory.IsPullback.range_snd_hom_base_of_diagonal
+    {P : AdicSpace.{u}} {p : X' ⟶ X} {q : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y}
+    [HasPullback f f] [HasPullback q q] {w : q ≫ g = p ≫ f}
+    {a : P ⟶ X} {b : P ⟶ pullback q q}
+    (hs : IsPullback a b (pullback.diagonal f) (pullback.map q q f f p p g w w))
+    (hq : LocallyOfWeaklyFiniteType q) (hg : IsAdic g) (hX' : X'.IsLocallyStablySheafy) :
+    Set.range b.hom.base =
+      (pullback.map q q f f p p g w w).hom.base ⁻¹' Set.range (pullback.diagonal f).hom.base := by
+  -- The diagonal of `f` is a section of the first projection.
+  have hΔ : LocallyOfWeaklyFiniteType (pullback.diagonal f) :=
+    LocallyOfWeaklyFiniteType.of_comp (g := pullback.fst f f)
+      (by rw [pullback.diagonal_fst]; exact MorphismProperty.id_mem _ X)
+  have hr : IsAdic (pullback.map q q f f p p g w w) := by
+    apply IsAdic.of_comp (g := pullback.fst f f ≫ f)
+    have hcomp : pullback.map q q f f p p g w w ≫ pullback.fst f f ≫ f =
+        (pullback.fst q q ≫ q) ≫ g := by
+      simp [← w]
+    rw [hcomp]
+    exact IsAdic.isMultiplicative.comp_mem _ _
+      ((LocallyOfWeaklyFiniteType.pullback_fst hq.isAdic hq hX').comp hq).isAdic hg
+  exact hs.range_snd_hom_base hΔ hr
+    (isLocallyStablySheafy_pullback_of_locallyOfWeaklyFiniteType_left hq hq.isAdic hX')
+
 /-- **The diagonal of a base change**: let `IsPullback p q f g` be a pullback square in
 `AdicSpace` with `f : X ⟶ Y` locally of weakly finite type, `g : Y' ⟶ Y` adic and `Y'` locally
 stably sheafy. Then a point of `X' ×_{Y'} X'` lies in the image of the diagonal of `q : X' ⟶ Y'`
@@ -223,22 +263,7 @@ theorem _root_.CategoryTheory.IsPullback.range_diagonal_snd_hom_base {p : X' ⟶
         Set.range (pullback.diagonal f).hom.base := by
   have hq := hf.of_isPullback hs hg hY'
   have hX' := hY'.of_isPullback_of_locallyOfWeaklyFiniteType hs hf hg
-  -- the diagonal of `f` is a section of `pullback.fst f f`, hence locally of weakly finite type
-  have hΔ : LocallyOfWeaklyFiniteType (pullback.diagonal f) :=
-    LocallyOfWeaklyFiniteType.of_comp (g := pullback.fst f f)
-      (by rw [pullback.diagonal_fst]; exact MorphismProperty.id_mem _ X)
-  -- the comparison map is adic, since its composite with `X ×_Y X ⟶ Y` factors through `g`
-  have hr : IsAdic (pullback.map q q f f p p g hs.w.symm hs.w.symm) := by
-    apply IsAdic.of_comp (g := pullback.fst f f ≫ f)
-    have hcomp : pullback.map q q f f p p g hs.w.symm hs.w.symm ≫ pullback.fst f f ≫ f =
-        (pullback.fst q q ≫ q) ≫ g := by
-      simp [hs.w]
-    rw [hcomp]
-    exact IsAdic.isMultiplicative.comp_mem _ _
-      ((LocallyOfWeaklyFiniteType.pullback_fst hq.isAdic hq hX').comp hq).isAdic hg
-  -- the diagonal of `q` is the base change of the diagonal of `f` along the comparison map
-  exact hs.diagonal.range_snd_hom_base hΔ hr
-    (isLocallyStablySheafy_pullback_of_locallyOfWeaklyFiniteType_left hq hq.isAdic hX')
+  exact hs.diagonal.range_snd_hom_base_of_diagonal hq hg hX'
 
 /-- **Base-change stability of separatedness**, for separatedness in the sense of Huber 1996,
 Definition 1.3.1: in a pullback square `IsPullback p q f g` with `f : X ⟶ Y` separated,
@@ -256,6 +281,73 @@ theorem IsSeparated.of_isPullback {p : X' ⟶ X} {q : X' ⟶ Y'} {f : X ⟶ Y} {
     (pullback.map q q f f p p g hs.w.symm hs.w.symm).hom.base.hom.continuous
 
 end BaseChange
+
+section Composition
+
+open Topology
+
+variable {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+
+/-- If `X ×_Y X` exists and `g : Y ⟶ Z` is mono, the comparison `X ×_Y X ⟶ X ×_Z X` is a
+topological embedding on points. -/
+theorem isEmbedding_mapDesc_of_mono (f : X ⟶ Y) (g : Y ⟶ Z) [Mono g] [HasPullback f f] :
+    IsEmbedding (pullback.mapDesc f f g).hom.base :=
+  (isHomeomorph_hom_base_of_isIso (pullback.mapDesc f f g)).isEmbedding
+
+variable [HasPullback f f] [HasPullback (f ≫ g) (f ≫ g)]
+
+/-- If `f` is locally of weakly finite type and `g` is separated, the comparison between
+the self-products of `f` and `f ≫ g`, when they exist, has closed range. -/
+theorem IsSeparated.isClosed_range_mapDesc (hg : IsSeparated g) (hf : LocallyOfWeaklyFiniteType f) :
+    IsClosed (Set.range (pullback.mapDesc f f g).hom.base) := by
+  have := hg.hasPullback
+  have hs := isPullback_mapDesc_diagonal f f g
+  have hX := hg.isLocallyStablySheafy.of_locallyOfWeaklyFiniteType hf
+  rw [hs.range_snd_hom_base_of_diagonal (hf.comp hg.locallyOfWeaklyFiniteType)
+    (MorphismProperty.id_mem _ Z) hX]
+  exact hg.isClosed_range_diagonal.preimage
+    (pullback.map (f ≫ g) (f ≫ g) g g f f (𝟙 Z)
+      (Category.comp_id _) (Category.comp_id _)).hom.base.hom.continuous
+
+/-- Suppose `f` and `g` are separated and the self-products of `f` and `f ≫ g` exist. If the
+comparison is closed on points or the first diagonal is surjective on points, the composite
+is separated. -/
+theorem IsSeparated.comp_of_isClosedMap_or_surjective (hf : IsSeparated f) (hg : IsSeparated g)
+    (h : IsClosedMap (pullback.mapDesc f f g).hom.base ∨
+      Function.Surjective (pullback.diagonal f).hom.base) : IsSeparated (f ≫ g) := by
+  refine (isSeparated_iff _).mpr ⟨hf.locallyOfWeaklyFiniteType.comp hg.locallyOfWeaklyFiniteType,
+    hf.isLocallyStablySheafy, ?_⟩
+  have hd : pullback.diagonal (f ≫ g) = pullback.diagonal f ≫ pullback.mapDesc f f g := by
+    apply pullback.hom_ext <;> simp [pullback.mapDesc, pullback.map]
+  rw [hd, comp_hom_base, Set.range_comp]
+  rcases h with hc | hs
+  · exact hc _ hf.isClosed_range_diagonal
+  · rw [hs.range_eq, Set.image_univ]
+    exact hg.isClosed_range_mapDesc hf.locallyOfWeaklyFiniteType
+
+/-- Let `f` be locally of weakly finite type and `g` separated, with self-products of `f` and
+`f ≫ g`. A comparison embedding or a mono first factor gives a closed comparison map or a
+surjective first diagonal on points. -/
+theorem IsSeparated.isClosedMap_mapDesc_or_surjective_diagonal (hg : IsSeparated g)
+    (hf : LocallyOfWeaklyFiniteType f)
+    (h : IsEmbedding (pullback.mapDesc f f g).hom.base ∨ Mono f) :
+    IsClosedMap (pullback.mapDesc f f g).hom.base ∨
+      Function.Surjective (pullback.diagonal f).hom.base := by
+  rcases h with he | hm
+  · have hc : IsClosedEmbedding (pullback.mapDesc f f g).hom.base :=
+      ⟨he, hg.isClosed_range_mapDesc hf⟩
+    exact .inl hc.isClosedMap
+  · exact .inr (isHomeomorph_hom_base_of_isIso (pullback.diagonal f)).surjective
+
+/-- For separated `f` and `g` with self-products of `f` and `f ≫ g`, the composite is separated
+if the comparison is a topological embedding or `f` is mono. -/
+theorem IsSeparated.comp_of_isEmbedding_or_mono (hf : IsSeparated f) (hg : IsSeparated g)
+    (h : IsEmbedding (pullback.mapDesc f f g).hom.base ∨ Mono f) :
+    IsSeparated (f ≫ g) :=
+  hf.comp_of_isClosedMap_or_surjective hg
+    (hg.isClosedMap_mapDesc_or_surjective_diagonal hf.locallyOfWeaklyFiniteType h)
+
+end Composition
 
 section Affinoid
 
