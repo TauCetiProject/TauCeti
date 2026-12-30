@@ -6,10 +6,9 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
-import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
+import TauCeti.MeasureTheory.Integral.Exp.BoundedIntegrand
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Kernel.MeasurableIntegral
@@ -161,21 +160,9 @@ theorem IsPoissonRandomMeasure.complexMGF_integral (h : IsPoissonRandomMeasure P
   have hmgf (u : ℂ) : Tendsto (fun k ↦ complexMGF (Y k) P u) atTop
       (𝓝 (cexp (∫ x, (cexp (u * f x) - 1) ∂Λ))) := by
     simp_rw [heq]
-    refine Tendsto.cexp (tendsto_integral_of_dominated_convergence
-      (fun x ↦ ‖u‖ * ‖f x‖ * Real.exp (‖u‖ * C)) (fun k ↦ ?_)
-      ((hf.norm.const_mul _).mul_const _) (fun k ↦ ?_) ?_)
-    · exact (by fun_prop : Continuous fun y : ℝ ↦ cexp (u * y) - 1
-        ).comp_aestronglyMeasurable (s k).aestronglyMeasurable
-    · filter_upwards [hlim, hC] with x hx hCx
-      rw [Complex.exp_eq_exp_ℂ]
-      refine (TauCeti.norm_exp_sub_one_le _).trans ((le_abs_self _).trans
-        (abs_exp_sub_one_le_mul_exp ?_ ?_))
-      · rw [abs_norm, norm_mul, norm_real]
-        exact mul_le_mul_of_nonneg_left (hx.1 k) (norm_nonneg u)
-      · rw [abs_norm, norm_mul, norm_real]
-        exact mul_le_mul_of_nonneg_left ((hx.1 k).trans hCx) (norm_nonneg u)
-    · exact hlim.mono fun x hx ↦
-        ((((continuous_ofReal.tendsto _).const_mul u).cexp).sub_const 1).comp hx.2
+    exact (MeasureTheory.tendsto_integral_cexp_mul_sub_one (s := fun k ↦ s k)
+      (fun k ↦ (s k).aestronglyMeasurable) hf.abs (fun k ↦ hlim.mono fun _ hx ↦ hx.1 k)
+      hC (hlim.mono fun _ hx ↦ hx.2) u).cexp
   -- The squared modulus is a real exponential at twice the real part of z.
   have hsq (y : ℝ) : ‖cexp (z * y)‖ ^ 2 = Real.exp (2 * z.re * y) := by
     rw [norm_exp_mul_ofReal, sq, ← Real.exp_add, two_mul, add_mul]
