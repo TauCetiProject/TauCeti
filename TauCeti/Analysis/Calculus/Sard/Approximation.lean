@@ -13,10 +13,11 @@ import TauCeti.Analysis.Calculus.Sard.OutermostStratum
 /-!
 # Smooth approximation with a prescribed regular value
 
-A `C^n` map between finite-dimensional real vector spaces need not have any regular value near a
-given one: Sard's theorem asks for more derivatives than dimensions, and Whitney constructed a `C¹`
-function on the plane whose critical values contain an interval. But it is `C^n`-close, on compact
-sets, to a smooth map with a prescribed regular value
+A `C^n` map `E → F` between finite-dimensional real vector spaces need not have any regular value
+near a given one: Sard's theorem requires `n ≥ max 1 (dim E - dim F + 1)`, and when
+`dim E > dim F` this can fail for smaller `n`. For instance Whitney constructed a `C¹` function on
+the plane whose critical values contain an interval. But every `C^n` map is `C^n`-close, on
+compact sets, to a smooth map with a prescribed regular value
 (`ContDiffOn.exists_contDiff_norm_iteratedFDeriv_sub_le_and_surjective_fderiv`): first smooth the
 map, then translate the smoothing by a small vector given by Sard's theorem. So arguments which
 only need to change a map a little can use Sard's theorem at every order of differentiability.
@@ -63,12 +64,11 @@ theorem ContDiffOn.exists_contDiff_norm_iteratedFDeriv_sub_le_and_surjective_fde
     rw [norm_sub_rev] at h1
     have h2 : ‖iteratedFDeriv ℝ k (fun x ↦ φ i x + (y - c)) x - iteratedFDeriv ℝ k (φ i) x‖ ≤
         ε / 2 := by
-      rw [fun_iteratedFDeriv_add_apply ((hφ i).1.of_le (by exact_mod_cast le_top)).contDiffAt
-        contDiff_const.contDiffAt, add_sub_cancel_left]
       rcases eq_or_ne k 0 with rfl | hk0
-      · rw [norm_iteratedFDeriv_zero, ← dist_eq_norm]
+      · rw [fun_iteratedFDeriv_add_apply ((hφ i).1.of_le (by exact_mod_cast le_top)).contDiffAt
+          contDiff_const.contDiffAt, add_sub_cancel_left, norm_iteratedFDeriv_zero, ← dist_eq_norm]
         exact hcy.le
-      · rw [iteratedFDeriv_const_of_ne hk0, Pi.zero_apply, norm_zero]
+      · rw [iteratedFDeriv_add_const_apply (Nat.one_le_iff_ne_zero.2 hk0), sub_self, norm_zero]
         exact (half_pos hε).le
     calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ (iteratedFDeriv ℝ k (φ i) x) _
       _ ≤ ε := by linarith
