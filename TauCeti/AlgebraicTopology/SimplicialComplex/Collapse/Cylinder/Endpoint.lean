@@ -17,7 +17,8 @@ The staircase triangulation of `K × [0,1]` collapses onto the copy of `K` at ti
 Remove the lower vertices in decreasing order. At each stage a lower vertex is dominated by
 its upper partner, so dominated-vertex deletion supplies a sequence of elementary collapses.
 All faces of the terminal copy are retained throughout. In particular, the cylinder on any
-finite collapsible complex is collapsible, without a cone or apex-order hypothesis.
+finite collapsible complex is collapsible, without a cone or apex-order hypothesis. If the complex
+collapses to a vertex, the cylinder collapses to the terminal copy of that vertex.
 
 ## References
 
@@ -165,6 +166,17 @@ theorem collapsesTo_orderedProd_interval_one (K : PreAbstractSimplicialComplex �
   rw [← hR, ← trimmedCylinder_empty]
   exact collapsesTo_trimmedCylinder_empty K hfin R
 
+/-- If a complex collapses to a vertex, then its ordered product with the interval collapses to
+the terminal copy of that vertex. -/
+theorem CollapsesTo.point_orderedProd_interval {v : ι} {K : PreAbstractSimplicialComplex ι}
+    (h : CollapsesTo K (point v)) :
+    CollapsesTo (orderedProd K (⊤ : PreAbstractSimplicialComplex (Fin 2)))
+      (point (v, (1 : Fin 2))) := by
+  have hfin : K.faces.Finite := Collapsible.finite_faces (collapsible_iff.mpr ⟨v, h⟩)
+  rw [← map_point (fun a ↦ (a, (1 : Fin 2)))]
+  exact (collapsesTo_orderedProd_interval_one K hfin).trans
+    (h.map _ (Prod.mk_left_injective 1))
+
 /-- Taking a staircase cylinder preserves collapsibility. -/
 theorem Collapsible.orderedProd_interval {K : PreAbstractSimplicialComplex ι}
     (h : Collapsible K) :
@@ -189,7 +201,8 @@ theorem collapsesTo_orderedCylinder_one (K : AbstractSimplicialComplex ι)
     K.toPreAbstractSimplicialComplex hfin
 
 /-- The ordered cylinder of a collapsible complex is collapsible. This supplies the
-collapsible-base case of the cylinder collapsibility problem. -/
+collapsible-base case of the cylinder collapsibility problem. It applies to finite cones, which are
+collapsible by `PreAbstractSimplicialComplex.IsCone.collapsible`. -/
 theorem collapsible_orderedCylinder_of_collapsible (K : AbstractSimplicialComplex ι)
     (h : PreAbstractSimplicialComplex.Collapsible K.toPreAbstractSimplicialComplex) :
     PreAbstractSimplicialComplex.Collapsible K.orderedCylinder.toPreAbstractSimplicialComplex := by

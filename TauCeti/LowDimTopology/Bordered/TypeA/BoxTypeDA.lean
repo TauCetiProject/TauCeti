@@ -1305,6 +1305,17 @@ theorem exists_forall_ge_typeABoxModule_act_eq_zero [CharP R 2]
   ⟨K * L + 1, fun k hk => by
     rw [typeABoxModule_act, P.typeABoxAct_eq_zero_of_mul_lt Mm hK hL (by omega)]⟩
 
+variable {P} in
+/-- If the conditions that the operations of `M` and of `P` vanish from some arity on both have the
+alternative `p`, so does that for `M ⊠ P`. When `M ⊠ P` is the first factor of a box tensor product,
+`p` says that the second factor is bounded. -/
+theorem or_exists_forall_ge_typeABoxModule_act_eq_zero [CharP R 2] {p : Prop}
+    (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hM : p ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hP : p ∨ ∃ L, ∀ l, L ≤ l → P.coeff l = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (P.typeABoxModule Mm hMP).act k = 0 :=
+  (or_and_left.mpr ⟨hM, hP⟩).imp_right fun h =>
+    P.exists_forall_ge_typeABoxModule_act_eq_zero Mm h.1 h.2
+
 /-- **For a differential module, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.**
 A differential module, viewed as an `A∞` module, has no operations beyond `m₂`, so only the cuts
 of `a₁, …, aₙ` into at most one block contribute: `m₁ ψ = dM ψ + ψ ⬝ δ₀` and

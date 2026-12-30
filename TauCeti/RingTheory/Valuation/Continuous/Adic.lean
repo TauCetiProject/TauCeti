@@ -30,8 +30,8 @@ makes `v (x ^ n * c) ≤ v x ^ n`.
 
 For real valuations there is a sufficient criterion in terms of generators: if `I = Ideal.span s`,
 a valuation `v : Valuation A ℝ≥0` that is at most `1` on `I` and at most some `c < 1` on the
-generators `s` is continuous: by `Valuation.map_le_pow_of_mem_span_pow_succ` it is at most `c ^ N`
-on `I ^ (N + 1)`. This is how rank-one points of adic spectra, such as the Gauss points of
+generators `s` is continuous: by `Valuation.map_le_mul_pow_of_mem_span_pow_succ` it is at most
+`c ^ N` on `I ^ (N + 1)`. This is how rank-one points of adic spectra, such as the Gauss points of
 `Spa(A_inf, A_inf)`, are shown to be continuous.
 
 ## Main results
@@ -123,6 +123,7 @@ theorem isContinuous_of_isAdic (hI : IsAdic (Ideal.span s)) (h1 : ∀ a ∈ Idea
   rw [← coe_ltAddSubgroupOfNeZero hγ]
   exact AddSubgroup.isOpen_mono (H₁ := (Ideal.span s ^ (N + 1)).toAddSubgroup)
     (fun a ha ↦ (mem_ltAddSubgroupOfNeZero hγ).mpr
-      ((v.map_le_pow_of_mem_span_pow_succ hs h1 ha).trans_lt hN)) (hI.isOpen_pow _)
+      (((v.map_le_mul_pow_of_mem_span_pow_succ h1 hs ha).trans_eq (one_mul _)).trans_lt hN))
+    (hI.isOpen_pow _)
 
 end Valuation

@@ -20,7 +20,6 @@ import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -265,14 +264,9 @@ theorem norm_correctionDeriv_le (v : SolenoidalW1p E 2 μ) :
     ‖hψ.correctionDeriv μ v‖ ≤ L * ‖(toLpL E 2 μ v : Lp E 2 μ)‖ := by
   have hL : 0 ≤ L := hψ.bound_nonneg
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, ← Lp.integral_norm_sq_eq_norm_sq]
-  refine le_trans ?_ (hψ.integral_sq_hilbertSchmidtNorm_correctionDeriv_le μ v)
-  refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-    (Lp.memLp (hψ.correctionDeriv μ v)).hilbertSchmidtNorm.integrable_sq
-    (.of_forall fun x ↦ ?_)
-  obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ E
-  exact pow_le_pow_left₀ (norm_nonneg _)
-    (norm_le_hilbertSchmidtNorm _ b (hilbertSchmidtEnergy_ne_top _ b)) 2
+  rw [mul_pow]
+  exact (Lp.norm_sq_le_integral_sq_hilbertSchmidtNorm _).trans
+    (hψ.integral_sq_hilbertSchmidtNorm_correctionDeriv_le μ v)
 
 /-! ### The three terms of the localized equation -/
 

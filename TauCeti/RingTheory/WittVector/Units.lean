@@ -62,6 +62,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.teichmuller_add_p_mul_coeff_zero`, `WittVector.teichmuller_add_p_mul_coeff_succ`:
   the Witt coordinates of `[a] + p u` in characteristic `p`.
 * `WittVector.isUnit_iff_isUnit_coeff_zero`: in characteristic `p`, `x` is a unit iff `x₀` is.
+* `WittVector.isLocalHom_constantCoeff`, `WittVector.isLocalRing`: in characteristic `p`, the map
+  `x ↦ x₀` is a local homomorphism, and `𝕎 R` is a local ring if `R` is.
 * `WittVector.exists_dvd_p_pow_of_isNilpotent_coeff`: in characteristic `p`, a Witt vector whose
   first coordinates are nilpotent and whose next one is a unit divides a power of `p`. So it becomes
   a unit in `𝕎 R[1/p]` (`WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff`).
@@ -253,6 +255,15 @@ Witt vector is a unit exactly when its zeroth Witt coordinate is a unit of `R`. 
 theorem isUnit_iff_isUnit_coeff_zero {x : 𝕎 R} : IsUnit x ↔ IsUnit (x.coeff 0) :=
   ⟨fun h ↦ by simpa using h.map (constantCoeff (p := p) (R := R)),
     fun ⟨_, ha⟩ ↦ (mkUnit ha.symm).isUnit⟩
+
+/-- In characteristic `p`, the zeroth Witt coordinate `𝕎 R → R` is a local homomorphism. -/
+instance isLocalHom_constantCoeff : IsLocalHom (constantCoeff : 𝕎 R →+* R) :=
+  ⟨fun _ h ↦ isUnit_iff_isUnit_coeff_zero.mpr h⟩
+
+/-- In characteristic `p`, the ring of Witt vectors of a local ring is local. For a perfect field
+it is even a discrete valuation ring, by Mathlib's `WittVector.isDiscreteValuationRing`. -/
+instance isLocalRing [IsLocalRing R] : IsLocalRing (𝕎 R) :=
+  (constantCoeff : 𝕎 R →+* R).domain_isLocalRing
 
 /-- Let `R` be a ring of characteristic `p`. A Witt vector `x` over `R` whose coordinates `x_i`, for
 `i < n`, are nilpotent and whose coordinate `x_n` is a unit divides a power of `p`. -/

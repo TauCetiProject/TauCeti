@@ -112,10 +112,11 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue`, with `x`, `u`, `v` and the
 `w_k` of class `C²` and of period one in `t`, and `1 ≤ p < ∞`, there are elements `ξ_k` of
 `W^{1,p}(ℝ × S¹, V)` whose norms tend to zero and which, for all large `k`, are the classes of the
-jets of `w_k - w_{R_k}`. -/
+jets of `w_k - w_{R_k}`. The rate `κ` at which `u` and `v` converge to their ends and the rate `κ'`
+of the neck and end bounds on the `w_k` may differ. -/
 theorem exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue {ι : Type*} {l : Filter ι}
-    {x xm xp : ℝ → V} {u v : ℝ × ℝ → V} {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ : ℝ}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hκ : 0 < κ) (hR : Tendsto R l atTop)
+    {x xm xp : ℝ → V} {u v : ℝ × ℝ → V} {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C C' κ κ' ρ : ℝ}
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞) (hκ : 0 < κ) (hκ' : 0 < κ') (hR : Tendsto R l atTop)
     (hx : ContDiff ℝ 2 x) (hu : ContDiff ℝ 2 u) (hv : ContDiff ℝ 2 v)
     (hw : ∀ k, ContDiff ℝ 2 (w k)) (hxper : Periodic x 1)
     (hup : ∀ s, Periodic (fun t ↦ u (s, t)) 1) (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
@@ -134,18 +135,18 @@ theorem exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue {ι : Type*} {l
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤ C * Real.exp (-(κ * s)))
     (hwx : ∀ᶠ k in l, ∀ s, |s| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - x t‖ +
       ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤
-        C * Real.exp (-(κ * (R k - |s|))))
+        C' * Real.exp (-(κ' * (R k - |s|))))
     (hwm : ∀ᶠ k in l, ∀ s ≤ -R k - ρ, ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - xm t‖ +
       ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xm t)‖ ≤
-        C * Real.exp (κ * (s + R k)))
+        C' * Real.exp (κ' * (s + R k)))
     (hwp : ∀ᶠ k in l, ∀ s, R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - xp t‖ +
       ‖fderiv ℝ (w k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv xp t)‖ ≤
-        C * Real.exp (-(κ * (s - R k)))) :
+        C' * Real.exp (-(κ' * (s - R k)))) :
     ∃ ξ : ι → CylinderSobolev.W1p V p, Tendsto (fun k ↦ ‖ξ k‖) l (𝓝 0) ∧
       ∀ᶠ k in l, (ξ k : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
         jet (w k - preglue x u v (R k)) := by
   obtain ⟨hmem, hlim⟩ := eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue p
-    (zero_lt_one.trans_le Fact.out).ne' hκ hR
+    (zero_lt_one.trans_le Fact.out).ne' hκ hκ' hR
     (hx.of_le one_le_two) (hu.of_le one_le_two) (hv.of_le one_le_two)
     (fun k ↦ (hw k).of_le one_le_two) hwu hdwu hwv hdwv hux hum hvx hvp hwx hwm hwp
   -- The differences `w_k - w_{R_k}` are `C²` and of period one in `t`.
@@ -261,16 +262,14 @@ private theorem exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue_of_exp
     obtain ⟨s, hs⟩ := hux.exists
     nlinarith [(norm_nonneg _).trans (hs 0), Real.exp_pos (-(κ * s))]
   have hW (e : ℝ) : C * Real.exp e ≤ 2 * C * Real.exp e := by nlinarith [Real.exp_pos e]
-  exact exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue (C := 2 * C) (ρ := ρ) hpt hκ hR
-    (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hH hx) hu hv hw hxp
-    hup hvp hwper hwu hdwu hwv hdwv
+  exact exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue (C := 2 * C) (ρ := ρ) hpt hκ hκ
+    hR (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hH hx) hu hv hw hxp hup hvp
+    hwper hwu hdwu hwv hdwv
     ((hux.and hdux).mono fun s h t _ ↦ by rw [(hx t).deriv]; linarith [h.1 t, h.2 t])
     (hum.mono fun s h t ht ↦ (h t ht).trans (hW _))
     ((hvx.and hdvx).mono fun s h t _ ↦ by rw [(hx t).deriv]; linarith [h.1 t, h.2 t])
     (hvxp.mono fun s h t ht ↦ (h t ht).trans (hW _))
-    (hwx.mono fun k h s hs t ht ↦ (h s hs t ht).trans (hW _))
-    (hwm.mono fun k h s hs t ht ↦ (h s hs t ht).trans (hW _))
-    (hwp.mono fun k h s hs t ht ↦ (h s hs t ht).trans (hW _))
+    hwx hwm hwp
 
 /-- **Floer cylinders of domain-dependent data converging to a broken trajectory are glued
 solutions.** Let `2 < p < ∞`. Let `u` and `v` be `C²` cylinders of period one in `t`, solving the

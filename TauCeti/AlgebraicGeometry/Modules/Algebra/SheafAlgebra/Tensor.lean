@@ -420,7 +420,6 @@ def ofAlgebraTensorIso : ofAlgebra R A ⊗ ofAlgebra R B ≅ ofAlgebra R (A ⊗[
 monoidal functor `M ↦ M~`. -/
 @[simp]
 theorem ofAlgebraTensorIso_hom_hom_hom :
-    letI : (tilde.functor (.of R)).Braided := tildeBraided
     (ofAlgebraTensorIso R A B).hom.hom.hom =
       (eqToHom (ofAlgebra_obj_X R A) ⊗ₘ eqToHom (ofAlgebra_obj_X R B)) ≫
         Functor.LaxMonoidal.μ (tilde.functor (.of R)) (ModuleCat.of R A) (ModuleCat.of R B) ≫
@@ -441,7 +440,6 @@ variable {R A B} {A' B' : Type u} [Ring A'] [Algebra R A'] [Ring B'] [Algebra R 
 theorem ofAlgebraTensorIso_hom_naturality (f : A →ₐ[R] A') (g : B →ₐ[R] B') :
     (ofAlgebraHom f ⊗ₘ ofAlgebraHom g) ≫ (ofAlgebraTensorIso R A' B').hom =
       (ofAlgebraTensorIso R A B).hom ≫ ofAlgebraHom (Algebra.TensorProduct.map f g) := by
-  let : (tilde.functor (.of R)).Braided := tildeBraided
   have h := Functor.LaxMonoidal.μ_natural (tilde.functor (.of R))
     (ModuleCat.ofHom f.toLinearMap) (ModuleCat.ofHom g.toLinearMap)
   refine hom_ext_of_hom ?_
