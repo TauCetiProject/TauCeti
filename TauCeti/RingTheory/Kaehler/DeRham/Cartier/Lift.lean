@@ -45,7 +45,13 @@ We show that:
   `TauCeti.KaehlerDeRham.cartierLift_smul`: action of `ℱ` on scalars, coordinate differentials,
   and scalar multiples.
 * `TauCeti.KaehlerDeRham.eq_cartierLift`: the values on scalars and on the basis determine `ℱ`.
-* `TauCeti.KaehlerDeRham.cartierLift_mem_exteriorPower`: `ℱ` preserves exterior degree.
+* `TauCeti.KaehlerDeRham.cartierLift_mem_exteriorPower`,
+  `TauCeti.KaehlerDeRham.cartierLift_iterate_mem_exteriorPower`: `ℱ` and its iterates preserve
+  exterior degree.
+* `TauCeti.KaehlerDeRham.cartierLift_iterate_algebraMap`,
+  `TauCeti.KaehlerDeRham.cartierLift_iterate_smul`,
+  `TauCeti.KaehlerDeRham.extDeriv_cartierLift_iterate`: iterated action of `ℱ` on scalars,
+  scalar multiples, and closedness of positive iterates.
 * `TauCeti.KaehlerDeRham.extDeriv_cartierLift`: every value of `ℱ` is closed.
 * `TauCeti.KaehlerDeRham.quotientMk_cartierLift`: `[ℱ ω] = inverseCartier p R B ω`.
 
@@ -171,5 +177,41 @@ theorem quotientMk_cartierLift (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
   refine congrArg _ (Subtype.ext ?_)
   rw [RingHom.codRestrict_apply]
   simpa only [hb i] using cartierLift_ι_basis p b x i
+
+/-- On scalars, the `m`-fold iterate of `cartierLift` raises to the `p ^ m`-th power. -/
+@[simp]
+theorem cartierLift_iterate_algebraMap (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) (m : ℕ) (h : B) :
+    (cartierLift p b x)^[m] (algebraMap B _ h) = algebraMap B _ (h ^ (p ^ m)) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Function.iterate_succ_apply', ih, cartierLift_algebraMap, ← pow_mul, ← pow_succ]
+
+/-- The `m`-fold iterate of `cartierLift` is `p ^ m`-semilinear over `B`. -/
+@[simp]
+theorem cartierLift_iterate_smul (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B) (m : ℕ) (h : B)
+    (ω : ExteriorAlgebra B Ω[B⁄R]) :
+    (cartierLift p b x)^[m] (h • ω) = h ^ (p ^ m) • (cartierLift p b x)^[m] ω := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    simp only [Function.iterate_succ_apply', ih, cartierLift_smul, ← pow_mul, ← pow_succ]
+
+/-- Every iterate of `cartierLift` preserves every exterior power `⋀[B]^n Ω[B⁄R]`. -/
+theorem cartierLift_iterate_mem_exteriorPower (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
+    (m : ℕ) {n : ℕ} {ω : ExteriorAlgebra B Ω[B⁄R]} (hω : ω ∈ ⋀[B]^n Ω[B⁄R]) :
+    (cartierLift p b x)^[m] ω ∈ ⋀[B]^n Ω[B⁄R] := by
+  induction m with
+  | zero => exact hω
+  | succ m ih =>
+    rw [Function.iterate_succ_apply']
+    exact cartierLift_mem_exteriorPower p b x ih
+
+/-- Every positive iterate of `cartierLift` has zero exterior derivative. -/
+theorem extDeriv_cartierLift_iterate (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
+    (hb : ∀ i, b i = D R B (x i)) (m : ℕ) (ω : ExteriorAlgebra B Ω[B⁄R]) :
+    extDeriv R B ((cartierLift p b x)^[m + 1] ω) = 0 := by
+  rw [Function.iterate_succ_apply']
+  exact extDeriv_cartierLift p b x hb _
 
 end TauCeti.KaehlerDeRham
