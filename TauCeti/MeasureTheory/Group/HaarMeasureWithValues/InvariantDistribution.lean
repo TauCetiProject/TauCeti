@@ -130,6 +130,20 @@ section Unique
 variable [CommSemiring A] [IsTopologicalGroup G] [T2Space G] {U₀ : OpenSubgroup G}
 
 open scoped Pointwise in
+/-- A linear functional on `C_c^∞(G, A)` that is invariant under left translation is integration
+against a Haar measure. -/
+private theorem exists_integral_eq_of_forall_compactlySupportedRep
+    {L : compactlySupported A G A →ₗ[A] A}
+    (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) :
+    ∃ ν : HaarMeasureWithValues A G, ν.integral = L := by
+  have hinv (g : G) (K : CompactOpens G) : (CompactOpensAddContent.equivDual A G).symm L (g • K) =
+      (CompactOpensAddContent.equivDual A G).symm L K := by
+    rw [CompactOpensAddContent.equivDual_symm_apply, CompactOpensAddContent.equivDual_symm_apply,
+      ← compactlySupportedRep_apply_compactOpenIndicator, hL]
+  refine ⟨⟨_, hinv⟩, ?_⟩
+  rw [← CompactOpensAddContent.equivDual_apply]
+  exact (CompactOpensAddContent.equivDual A G).apply_symm_apply L
+
 /-- **Uniqueness of invariant functionals, over a commutative semiring.** For a compact
 open subgroup `U₀`, a Haar measure `μ` and an `A`-linear functional `L` on `C_c^∞(G, A)` that is
 invariant under left translation, `L(f) μ(U₀) = L(1_{U₀}) ∫ f dμ`. -/
@@ -141,14 +155,7 @@ theorem apply_mul_apply_toCompactOpens_eq_apply_mul_integral (hU₀ : IsCompact 
       L ⟨compactOpenIndicator (U₀.toCompactOpens hU₀) 1,
         compactOpenIndicator_mem_compactlySupported _ 1⟩ * μ.integral f := by
   -- `L` is integration against a Haar measure `ν`, and `ν(U₀) • μ = μ(U₀) • ν`.
-  obtain ⟨ν, rfl⟩ : ∃ ν : HaarMeasureWithValues A G, ν.integral = L := by
-    have hinv (g : G) (K : CompactOpens G) : (CompactOpensAddContent.equivDual A G).symm L (g • K) =
-        (CompactOpensAddContent.equivDual A G).symm L K := by
-      rw [CompactOpensAddContent.equivDual_symm_apply, CompactOpensAddContent.equivDual_symm_apply,
-        ← compactlySupportedRep_apply_compactOpenIndicator, hL]
-    refine ⟨⟨_, hinv⟩, ?_⟩
-    rw [← CompactOpensAddContent.equivDual_apply]
-    exact (CompactOpensAddContent.equivDual A G).apply_symm_apply L
+  obtain ⟨ν, rfl⟩ := exists_integral_eq_of_forall_compactlySupportedRep hL
   have key : μ (U₀.toCompactOpens hU₀) • ν.toCompactOpensAddContent =
       ν (U₀.toCompactOpens hU₀) • μ.toCompactOpensAddContent :=
     CompactOpensAddContent.ext fun K ↦ by

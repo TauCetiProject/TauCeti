@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.LocallyConstant.CompactSupport.RestrictedProduct
-import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Update
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
 import TauCeti.RepresentationTheory.Smooth.CompactSupport.RestrictedProduct
@@ -150,9 +149,15 @@ theorem ofMeasureRCLike_restrictedHaar_integralOpenSubgroup (𝕜 : Type*) [RCLi
       ∏ᶠ i, ofMeasureRCLike 𝕜 (m i) ((U i).toCompactOpens (hU i)) := by
   simp only [ofMeasureRCLike_apply, OpenSubgroup.coe_toCompactOpens,
     coe_integralOpenSubgroup_eq_box, Measure.real, restrictedHaar_box_self]
-  simpa [ENNReal.toRealHom, ENNReal.toNNRealHom, ENNReal.coe_toNNReal_eq_toReal] using
-    map_finprod ((algebraMap ℝ 𝕜 : ℝ →* 𝕜).comp (ENNReal.toRealHom : ENNReal →* ℝ))
-      (hasFiniteMulSupport_iff_eventually_eq_one.2 hm)
+  -- Both sides are products over the finitely many `i` with `m i (U i) ≠ 1`.
+  have hS (i) (hi : i ∉ (eventually_cofinite.1 hm).toFinset) : m i (U i) = 1 := by simpa using hi
+  rw [finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ by
+      by_contra h
+      exact mem_mulSupport.1 hi (hS i h),
+    finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ by
+      by_contra h
+      exact mem_mulSupport.1 hi (by rw [hS i h, ENNReal.toReal_one, RCLike.ofReal_one]),
+    ENNReal.toReal_prod, RCLike.ofReal_prod]
 
 end Measure
 
