@@ -50,8 +50,8 @@ section SigmaFinite
 variable [SigmaFinite P] [SigmaFinite Q]
 
 /-- The Hellinger integral is a continuous function of the order on the set of positive orders at
-which it is finite, the order `1` being excluded unless `P ≪ Q`. The left limit at `1` is the mass
-of the part of `P` absolutely continuous with respect to `Q`
+which it is finite, the order `1` being excluded unless `P ≪ Q`. If `Q` is finite, the left limit
+at `1` is the mass of the part of `P` absolutely continuous with respect to `Q`
 (`TauCeti.tendsto_hellingerIntegral_nhdsLT_one`), while the value at `1` is the mass of `P`. -/
 theorem continuousOn_hellingerIntegral :
     ContinuousOn (fun α : ℝ ↦ hellingerIntegral α P Q)
