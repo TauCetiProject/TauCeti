@@ -49,7 +49,9 @@ on `∀ i : Fin n, α i.succ` to the product measure `Measure.pi (Fin.cons μ ν
 `MeasureTheory.volume_preserving_finCons`. Applied to both points of a pair, it carries
 `(μ ⊗ μ) ⊗ (Measure.pi ν ⊗ Measure.pi ν)` to the square of `Measure.pi (Fin.cons μ ν)`, which
 splits an integral over pairs of points into one over pairs of first coordinates and one over pairs
-of remaining coordinates.
+of remaining coordinates. At the other end of a tuple, `Fin.snoc` carries the product of
+`Measure.pi` on the first `n` factors with the last factor to `Measure.pi μ`
+(`MeasureTheory.Measure.measurePreserving_finSnoc`).
 
 **Currying.** A product measure over the pairs `⟨i, j⟩` of a sigma type is the product over `i`
 of the product measures over `j`: `MeasurableEquiv.piCurry` carries one to the other. Mathlib has
@@ -174,6 +176,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   is at most the iterated integral over the remaining coordinates and the first one;
 * `MeasureTheory.Measure.measurePreserving_finCons_prod` — prepending first coordinates to both
   points of a pair is measure preserving;
+* `MeasureTheory.Measure.measurePreserving_finSnoc` — appending the last coordinate with `Fin.snoc`
+  is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
   preserving;
 * `TauCeti.measurePreserving_flip`: exchanging the two arguments of a function of two finite
@@ -501,6 +505,23 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons_prod {n : ℕ}
       ((Measure.pi (Fin.cons μ ν)).prod (Measure.pi (Fin.cons μ ν))) :=
   have h := Measure.measurePreserving_finCons μ ν
   (h.prod h).comp (measurePreserving_prodProdProdComm _ _ _ _)
+
+/-- **Appending the last coordinate.** `Fin.snoc` carries the product of `Measure.pi` on the first
+`n` factors `μ i.castSucc` with the last factor `μ (Fin.last n)` to `Measure.pi μ` on
+`Fin (n + 1) → E`. In particular, for a single σ-finite measure `P`, it carries
+`(Measure.pi fun _ : Fin n ↦ P).prod P` to `Measure.pi fun _ : Fin (n + 1) ↦ P`. -/
+theorem _root_.MeasureTheory.Measure.measurePreserving_finSnoc {n : ℕ}
+    {E : Type*} [MeasurableSpace E] (μ : Fin (n + 1) → Measure E) [∀ i, SigmaFinite (μ i)] :
+    MeasurePreserving (fun p : (Fin n → E) × E ↦ (Fin.snoc p.fst p.snd : Fin (n + 1) → E))
+      ((Measure.pi fun i : Fin n ↦ μ i.castSucc).prod (μ (Fin.last n))) (Measure.pi μ) := by
+  have hmp : MeasurePreserving
+      ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ E) (Fin.last n)).symm ∘ Prod.swap)
+      ((Measure.pi fun i : Fin n ↦ μ i.castSucc).prod (μ (Fin.last n))) (Measure.pi μ) := by
+    simpa only [Fin.succAbove_last] using
+      ((measurePreserving_piFinSuccAbove μ (Fin.last n)).symm).comp Measure.measurePreserving_swap
+  refine hmp.congr (TauCeti.MeasureTheory.measurable_finSnoc n) (.of_forall fun p ↦ ?_)
+  exact (MeasurableEquiv.symm_apply_eq _).2
+    (Prod.ext (by simp) (funext fun i ↦ by simp))
 
 /-- **Currying a finite product measure.** A product measure indexed by the pairs `⟨i, j⟩` with
 `j : κ i` is carried by `MeasurableEquiv.piCurry` to the product over `i` of the product measures

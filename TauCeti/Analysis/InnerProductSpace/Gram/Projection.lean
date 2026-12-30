@@ -36,6 +36,8 @@ finite-dimensionality hypothesis is needed, and either family may be empty.
   `det (gram (Sum.elim u v)) = det (gram u) * det (gram (fun j ↦ Wᗮ.starProjection (v j)))`.
 * `Matrix.det_gram_sumElim_eq_mul_infDist_sq`: completing a finite family `u` by one vector `g`
   multiplies its Gram determinant by the squared distance from `g` to `span (range u)`.
+* `Matrix.det_gram_finSnoc`: appending one vector `v` to a finite family `u : Fin k → E` multiplies
+  its Gram determinant by the squared norm of `(span (range u))ᗮ.starProjection v`.
 
 ## References
 
@@ -117,6 +119,26 @@ theorem det_gram_sumElim_eq_mul_infDist_sq (u : ι → E) (g : E) :
   congr 1
   rw [det_unique, gram_apply, inner_self_eq_norm_sq_to_K, starProjection_orthogonal_val,
     ← dist_eq_norm, dist_starProjection_eq_infDist]
+  norm_cast
+
+/-- Appending one vector `v` to a finite family `u` multiplies its Gram determinant by the squared
+norm of the orthogonal projection of `v` onto `(span 𝕜 (Set.range u))ᗮ`. -/
+theorem det_gram_finSnoc {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] {k : ℕ} (u : Fin k → E) (v : E)
+    [(span 𝕜 (Set.range u)).HasOrthogonalProjection] :
+    (gram 𝕜 (Fin.snoc u v)).det =
+      (gram 𝕜 u).det * ((‖(span 𝕜 (Set.range u))ᗮ.starProjection v‖ ^ 2 : ℝ) : 𝕜) := by
+  have hcomp : Fin.snoc u v ∘ finSumFinEquiv = Sum.elim u fun _ : Fin 1 ↦ v := by
+    rw [← Fin.append_right_eq_snoc u (fun _ : Fin 1 ↦ v)]
+    exact Fin.append_comp_sumElim
+  have hsub : (gram 𝕜 (Fin.snoc u v)).submatrix finSumFinEquiv finSumFinEquiv =
+      gram 𝕜 (Sum.elim u fun _ : Fin 1 ↦ v) := by
+    ext x y
+    simpa [Matrix.submatrix_apply, Matrix.gram_apply] using
+      congrArg₂ (inner 𝕜) (congrFun hcomp x) (congrFun hcomp y)
+  rw [← Matrix.det_submatrix_equiv_self finSumFinEquiv, hsub,
+    det_gram_sumElim_eq_mul_det_gram_starProjection u (fun _ : Fin 1 ↦ v) rfl,
+    Matrix.det_fin_one, Matrix.gram_apply, inner_self_eq_norm_sq_to_K]
   norm_cast
 
 end Matrix

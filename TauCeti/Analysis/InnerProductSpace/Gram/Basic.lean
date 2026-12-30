@@ -28,6 +28,9 @@ For a family `u` of real vectors of norm at most `1` and a family `v` of real un
 increments `A p p + A q q - 2 A p q` of the entrywise product `gram ℝ u ⊙ gram ℝ v` are at most
 those of the sum `gram ℝ u + gram ℝ v`
 (`Matrix.gram_hadamard_gram_increment_le_gram_add_gram_increment`).
+
+The Gram matrix `Matrix.gram 𝕜` depends continuously on the family of vectors
+(`Matrix.continuous_gram`).
 -/
 
 public section
@@ -94,3 +97,10 @@ theorem Matrix.gram_hadamard_gram_increment_le_gram_add_gram_increment {ι E F :
   have hb : ⟪v p, v q⟫ ≤ 1 := by simpa [hv] using real_inner_le_norm (v p) (v q)
   simp only [hadamard_apply, Matrix.add_apply, gram_apply, real_inner_self_eq_norm_sq, hv]
   nlinarith [mul_nonneg (sub_nonneg.2 ha) (sub_nonneg.2 hb)]
+
+/-- The Gram matrix of a family of vectors is continuous in the family. -/
+@[fun_prop]
+theorem Matrix.continuous_gram {𝕜 E ι : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] :
+    Continuous (Matrix.gram 𝕜 : (ι → E) → Matrix ι ι 𝕜) :=
+  continuous_matrix fun i j ↦ (continuous_apply i).inner (continuous_apply j)

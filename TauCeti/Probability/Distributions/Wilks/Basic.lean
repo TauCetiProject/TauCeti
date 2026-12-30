@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Beta.Basic
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Wilks' lambda law
@@ -36,8 +37,9 @@ beta laws.
 
 ## Main results
 
-* `TauCeti.Probability.wilksMeasure_zero_left` and `TauCeti.Probability.wilksMeasure_one_left` —
-  in dimension `0` the Dirac mass at `1`, in dimension `1` the law `Beta(ν / 2, q / 2)`;
+* `TauCeti.Probability.wilksMeasure_zero_left`, `TauCeti.Probability.wilksMeasure_one_left`, and
+  `TauCeti.Probability.wilksMeasure_succ` — in dimension `0` the Dirac mass at `1`, in dimension
+  `1` the law `Beta(ν / 2, q / 2)`, and the multiplicative dimension recursion from `k` to `k + 1`;
 * `TauCeti.Probability.wilksMeasure_of_lt` and `TauCeti.Probability.wilksMeasure_zero_right` —
   the degenerate parameters `ν < p`, and `q = 0` in positive dimension, give the zero measure;
 * `TauCeti.Probability.isProbabilityMeasure_wilksMeasure_iff` — the exact parameter range of a
@@ -130,6 +132,37 @@ theorem wilksMeasure_zero_right (hp : 0 < p) : wilksMeasure p ν 0 = 0 := by
   convert Measure.map_zero _
   rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
   exact Finset.prod_eq_zero (i := ⟨0, hp⟩) (Finset.mem_univ _) (by simp)
+
+/-- Wilks' law in dimension `k + 1` is the multiplicative convolution of Wilks' law in dimension
+`k` with the last beta factor `Beta((ν - k) / 2, q / 2)`. Outside the valid parameter range
+(`k + 1 ≤ ν` and `1 ≤ q`) both sides are the zero measure. -/
+theorem wilksMeasure_succ (k ν q : ℕ) :
+    wilksMeasure (k + 1) ν q =
+      ((wilksMeasure k ν q).prod (betaMeasure (((ν : ℝ) - k) / 2) ((q : ℝ) / 2))).map
+        (fun p ↦ p.fst * p.snd) := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · simp [wilksMeasure_zero_right (Nat.succ_pos k), betaMeasure_zero_right]
+  rcases lt_or_ge ν (k + 1) with hlt | hk
+  · rw [wilksMeasure_of_lt hlt]
+    rcases lt_or_eq_of_le (Nat.lt_succ_iff.1 hlt) with hlt' | rfl
+    · simp [wilksMeasure_of_lt hlt']
+    · simp [betaMeasure_zero_left]
+  have hq' := wilks_half_pos hq
+  have (i : Fin (k + 1)) :
+      IsProbabilityMeasure (betaMeasure (((ν : ℝ) - (i : ℕ)) / 2) ((q : ℝ) / 2)) :=
+    isProbabilityMeasureBeta ((wilks_threshold_pos hk).trans_le (wilks_shape_ge i)) hq'
+  have hmp := Measure.measurePreserving_finSnoc
+    (fun i : Fin (k + 1) ↦ betaMeasure (((ν : ℝ) - (i : ℕ)) / 2) ((q : ℝ) / 2))
+  have hpi := hmp.map_eq
+  simp only [Fin.val_castSucc, Fin.val_last] at hpi
+  rw [wilksMeasure_def, wilksMeasure_def,
+    ← Measure.map_id (μ := betaMeasure (((ν : ℝ) - k) / 2) ((q : ℝ) / 2)),
+    Measure.map_prod_map _ _ (by fun_prop) measurable_id, ← hpi,
+    Measure.map_map (by fun_prop) hmp.measurable,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1
+  funext p
+  simp [Function.comp_apply, Fin.prod_univ_castSucc]
 
 /-- For `p ≤ ν` and `1 ≤ q` Wilks' law is a probability measure. -/
 theorem isProbabilityMeasure_wilksMeasure (hp : p ≤ ν) (hq : 1 ≤ q) :
