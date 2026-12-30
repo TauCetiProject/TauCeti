@@ -48,6 +48,14 @@ theorem exteriorPowerFiniteLocallyFree_def (k : ℕ) :
         eqToHom (FiniteLocallyFreeSheaf.exteriorPower_obj_obj k Q).symm :=
   (rfl)
 
+/-- The exterior power of a composite `m ≫ p : E' ⟶ E ⟶ Q` is `⋀ᵏ m` followed by `⋀ᵏ p`. -/
+@[reassoc]
+theorem exteriorPowerFiniteLocallyFree_comp {E' : X.Modules} (m : E' ⟶ E) (k : ℕ) :
+    (m ≫ p).exteriorPowerFiniteLocallyFree k =
+      (exteriorPower k).map m ≫ p.exteriorPowerFiniteLocallyFree k := by
+  rw [exteriorPowerFiniteLocallyFree_def, exteriorPowerFiniteLocallyFree_def, Functor.map_comp,
+    Category.assoc]
+
 private theorem comp_eqToHom_comp_eqToIso_trans_hom {C : Type*} [Category* C] {A B B' D : C}
     (f : A ⟶ B) (h : B' = B) (i : B ≅ D) :
     (f ≫ eqToHom h.symm) ≫ (eqToIso h ≪≫ i).hom = f ≫ i.hom := by

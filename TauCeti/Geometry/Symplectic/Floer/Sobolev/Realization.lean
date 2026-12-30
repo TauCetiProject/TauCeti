@@ -67,8 +67,9 @@ treated in `TauCeti.Geometry.Symplectic.Floer.Continuation.SobolevRealization`.
   inverse are essentially bounded (`TauCeti.SymplecticForm.memLp_floerJetCoeff_of_comp_eq_id`).
   Along `u + d` it is the operator along `u` of the moved data
   (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`), and data that agree
-  near a set have the same operator along maps into it
-  (`TauCeti.SymplecticForm.floerSobolevOperator_congr_data_of_eventually_nhdsSet`).
+  near a set have the same coefficients and the same operator along maps into it
+  (`TauCeti.SymplecticForm.floerJetCoeff_congr_data_of_eventually_nhdsSet` and
+  `TauCeti.SymplecticForm.floerSobolevOperator_congr_data_of_eventually_nhdsSet`).
 * For data cylindrical near the ends (`TauCeti.Floer.IsCylindricalNearEnds`), if the loops of `u`
   converge uniformly at both ends and the slice defects `∂t u - X_{H±_t}(u)` of the end data tend
   uniformly to zero at the corresponding end, the coefficients are bounded
@@ -316,6 +317,19 @@ theorem floerJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V)
   rw [floerJetCoeff_def, floerJetCoeff_def,
     ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h, h.eq_of_nhds]
 
+/-- **Data that agree near a set have the same coefficients along maps into it.** If `J'`, `H'`
+agree with `J`, `H` near `K` for all `t`, and `u` takes values in `K`, then the coefficient fields
+of the linearized Floer operators of the two data along `u` are equal. -/
+theorem floerJetCoeff_congr_data_of_eventually_nhdsSet (ω : SymplecticForm V)
+    {J J' : ℝ → V → V →L[ℝ] V} {H H' : ℝ → V → ℝ} {K : Set V}
+    (h : ∀ᶠ y in 𝓝ˢ K, ∀ t, J' t y = J t y ∧ H' t y = H t y) {u : ℝ × ℝ → V}
+    (hu : ∀ z, u z ∈ K) (z : ℝ × ℝ) :
+    ω.floerJetCoeff (fun p ↦ J' p.2) (fun _ _ ↦ 0) (fun p ↦ H' p.2) u z =
+      ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z := by
+  have hz := (eventually_nhdsSet_iff_forall.1 h) (u z) (hu z)
+  exact ω.floerJetCoeff_congr_data_of_eventuallyEq u (hz.mono fun _ hy ↦ (hy z.2).1) .rfl
+    (hz.mono fun _ hy ↦ (hy z.2).2)
+
 /-- **Data that agree near a set have the same linearized operator along maps into it.** If `J'`,
 `H'` agree with `J`, `H` near `K` for all `t`, and `u` takes values in `K`, then the linearized
 Floer operators of the two data along `u` are equal. -/
@@ -327,10 +341,7 @@ theorem floerSobolevOperator_congr_data_of_eventually_nhdsSet
       ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u := by
   rw [floerSobolevOperator_def, floerSobolevOperator_def]
   congr 2
-  funext z
-  have hz := (eventually_nhdsSet_iff_forall.1 h) (u z) (hu z)
-  exact ω.floerJetCoeff_congr_data_of_eventuallyEq u (hz.mono fun _ hy ↦ (hy z.2).1) .rfl
-    (hz.mono fun _ hy ↦ (hy z.2).2)
+  exact funext (ω.floerJetCoeff_congr_data_of_eventually_nhdsSet h hu)
 
 /-- **The coefficient field of a translate.** The coefficient field on jets of the data
 `w ↦ (J, K_s, K_t, u) (w + v)` at `z` is that of the data `(J, K_s, K_t, u)` at `z + v`. -/

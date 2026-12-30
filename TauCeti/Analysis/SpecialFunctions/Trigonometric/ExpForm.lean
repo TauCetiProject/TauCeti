@@ -26,6 +26,10 @@ of the sine addition formula, and writes
   `e^{επi} = -1` and `e^{w + επi} = -e^w` for `ε = ±1`.
 * `Complex.exp_mul_sin_add_exp_mul_sin`:
   `e^{-επia} sin(π(b − a)) + e^{επi(b−a)} sin(πa) = sin(πb)` for `ε = ±1`.
+* `Complex.exp_neg_add_mul_I_mul`, `Complex.exp_neg_sub_mul_I_mul`:
+  `e^{−(a ± ib)t} = e^{−at} (cos(bt) ∓ i sin(bt))`.
+* `Complex.one_sub_exp_neg_mul_mul_cos_mul_div`: `(1 − e^{−at} cos(bt))/t` is the half-sum of
+  `(1 − e^{−(a + ib)t})/t` and `(1 − e^{−(a − ib)t})/t`.
 * `Complex.neg_two_mul_I_mul_sin`: `−2i sin x = e^{−ix} − e^{ix}`.
 * `Complex.one_sub_exp_mul_I`: `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`.
 * `Complex.one_sub_exp_two_mul_I_mul`, `Complex.one_add_exp_two_mul_I_mul`:
@@ -104,6 +108,28 @@ end Complex
 open scoped Real
 
 namespace Complex
+
+/-- `e^{−(a + ib)t} = e^{−at} (cos(bt) − i sin(bt))`. -/
+theorem exp_neg_add_mul_I_mul (a b t : ℂ) :
+    exp (-((a + b * I) * t)) =
+      exp (-(a * t)) * (cos (b * t) - sin (b * t) * I) := by
+  rw [show -((a + b * I) * t) = -(a * t) + -(b * t) * I by ring, exp_add_mul_I,
+    cos_neg, sin_neg, neg_mul, ← sub_eq_add_neg]
+
+/-- `e^{−(a − ib)t} = e^{−at} (cos(bt) + i sin(bt))`. -/
+theorem exp_neg_sub_mul_I_mul (a b t : ℂ) :
+    exp (-((a - b * I) * t)) =
+      exp (-(a * t)) * (cos (b * t) + sin (b * t) * I) := by
+  rw [show -((a - b * I) * t) = -(a * t) + b * t * I by ring, exp_add_mul_I]
+
+/-- `(1 − e^{−at} cos(bt))/t` is the half-sum of `(1 − e^{−(a + ib)t})/t` and
+`(1 − e^{−(a − ib)t})/t`. -/
+theorem one_sub_exp_neg_mul_mul_cos_mul_div (a b t : ℂ) :
+    (1 - exp (-(a * t)) * cos (b * t)) / t =
+      2⁻¹ * ((1 - exp (-((a + b * I) * t))) / t) +
+        2⁻¹ * ((1 - exp (-((a - b * I) * t))) / t) := by
+  rw [exp_neg_add_mul_I_mul, exp_neg_sub_mul_I_mul]
+  ring
 
 /-- `−2i sin x = e^{−ix} − e^{ix}`. -/
 theorem neg_two_mul_I_mul_sin (x : ℂ) : -2 * I * sin x = exp (-(x * I)) - exp (x * I) := by

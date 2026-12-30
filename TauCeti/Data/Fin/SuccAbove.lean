@@ -27,6 +27,11 @@ indexed by a sum of two blocks.
 * `Fin.val_succAbove`: the value of `p.succAbove i`, read off the comparison of `i` with `p`.
 * `Fin.castSucc_le_succAbove`: `p.succAbove i` lies weakly above `i.castSucc`.
 * `Fin.val_predAbove`: the value of `p.predAbove i`, read off the comparison of `i` with `p`.
+* `Fin.predAbove_eq_iff_of_lt` and `Fin.predAbove_eq_iff_of_gt`: the only preimage under
+  `p.predAbove` of an index different from `p`.
+* `Fin.comp_succ_succAbove_comp_predAbove`: when adjacent entries at `p.castSucc` and `p.succ`
+  agree, deleting `p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers the
+  tuple.
 * `Fin.natAdd_succAbove_castAdd` and `Fin.natAdd_succAbove_natAdd`: skipping a point of the
   second block of `Fin (n + (m + 1))`, on either block.
 * `Fin.eq_succ_or_eq_castSucc_or_eq_succAbove`: every index of `Fin (n + 1)` is `i.succ`,
@@ -76,6 +81,29 @@ theorem val_predAbove {n : ℕ} (p : Fin n) (i : Fin (n + 1)) :
   · rw [predAbove_of_le_castSucc _ _ h]
     rw [le_def, val_castSucc] at h
     simp [h]
+
+/-- An index `i` below `p` has the single preimage `i.castSucc` under `p.predAbove`. -/
+theorem predAbove_eq_iff_of_lt {n : ℕ} {p i : Fin n} (h : i < p) {x : Fin (n + 1)} :
+    p.predAbove x = i ↔ x = i.castSucc := by
+  simp only [lt_def, Fin.ext_iff, val_predAbove, val_castSucc] at h ⊢
+  split_ifs <;> omega
+
+/-- An index `i` above `p` has the single preimage `i.succ` under `p.predAbove`. -/
+theorem predAbove_eq_iff_of_gt {n : ℕ} {p i : Fin n} (h : p < i) {x : Fin (n + 1)} :
+    p.predAbove x = i ↔ x = i.succ := by
+  simp only [lt_def, Fin.ext_iff, val_predAbove, val_succ] at h ⊢
+  split_ifs <;> omega
+
+/-- When `f` takes equal values at the adjacent indices `p.castSucc` and `p.succ`, deleting
+`p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers `f`. -/
+theorem comp_succ_succAbove_comp_predAbove {α : Type*} {n : ℕ} {f : Fin (n + 1) → α} {p : Fin n}
+    (hf : f p.castSucc = f p.succ) :
+    (f ∘ p.succ.succAbove) ∘ p.predAbove = f := by
+  funext i
+  by_cases hi : i = p.succ
+  · subst hi
+    simp [hf]
+  · simp [Function.comp_apply, Fin.succ_succAbove_predAbove hi]
 
 /-- Skipping a point of the second block of `Fin (n + (m + 1))` fixes the first block. -/
 @[simp]
