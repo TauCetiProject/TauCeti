@@ -330,26 +330,19 @@ theorem pullbackMap_comp {G H K : Over S} [MonObj G] [MonObj H] [MonObj K]
         (by rw [Over.comp_left, ← Category.assoc, hf, hg] :
           η[G].left ≫ (f ≫ g).left = η[K].left) =
       pullbackMap H K g hg ≫ pullbackMap G H f hf := by
-  rw [pullbackMap_def G K (f ≫ g), pullbackMap_def H K g]
-  have hgh : η[G].left ≫ f.left = 𝟙 S ≫ η[H].left := by simpa using hf
-  have hhk : η[H].left ≫ g.left = 𝟙 S ≫ η[K].left := by simpa using hg
-  have hgk : η[G].left ≫ (f ≫ g).left = 𝟙 S ≫ η[K].left := by
+  have hfg : η[G].left ≫ (f ≫ g).left = η[K].left := by
     rw [Over.comp_left, ← Category.assoc, hf, hg]
-    simp
-  have hcompU : η[G].left ≫ (f.left ≫ g.left) = (𝟙 S ≫ 𝟙 S) ≫ η[K].left :=
-    ((CommSq.mk hgh).vert_comp (CommSq.mk hhk)).w
-  have hcongrLaw := invariantDifferentialsPullbackHom_congr (S := S) (S' := S)
-    (G := K) (G' := G) (g₁ := 𝟙 S) (g₂ := 𝟙 S ≫ 𝟙 S)
-    (p₁ := (f ≫ g).left) (p₂ := f.left ≫ g.left)
-    (Over.hom_commSq G K (f ≫ g))
-    ((Over.hom_commSq G H f).horiz_comp (Over.hom_commSq H K g))
-    (Over.comp_left f g) (Category.id_comp (𝟙 S)).symm hgk hcompU
-  rw [← hcongrLaw]
-  simp only [Category.assoc]
-  rw [invariantDifferentialsPullbackHom_comp_pullbackMap (g := 𝟙 S) (H := K) (H' := H)
-    (q := g.left) (sq := Over.hom_commSq H K g) (hq := hhk) (G' := G) (f' := f)
-    (hleft' := hf)]
-  simp [Scheme.Modules.pullbackCongr]
+  have hnat := invariantDifferentialsPullbackHom_naturality (S := S) (S' := S)
+    (g := 𝟙 S) (G := G) (H := K) (f := f ≫ g) hfg
+    (G' := G) (H' := H) (p := 𝟙 G.left) (Hp := Over.hom_commSq G G (𝟙 G))
+    (hp := by simp)
+    (q := g.left) (Hq := Over.hom_commSq H K g) (hq := by simpa using hg)
+    (f' := f) (hleft' := hf) (hf := by simp [Over.comp_left])
+  rw [invariantDifferentialsPullbackHom_id G] at hnat
+  rw [pullbackMap_def H K g hg, Category.assoc, ← hnat,
+    NatIso.naturality_1 (Scheme.Modules.pullbackId S) (pullbackMap G K (f ≫ g) hfg),
+    pullbackMap_def G K (f ≫ g) hfg]
+  rfl
 end
 
 end TauCeti.GroupScheme

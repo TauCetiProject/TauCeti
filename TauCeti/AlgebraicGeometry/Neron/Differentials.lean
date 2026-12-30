@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
-public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Affine
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Neron.Localization
@@ -19,14 +18,15 @@ is `ω_M = e^* Ω¹_{M/S}`, where `e : S → M` is the identity section; it is t
 differentials of the group scheme `M`. This file defines the determinant of `ω_M`, the integral
 Hodge line, computes the rank of `ω_M` over a connected base and identifies its sections using an
 affine chart. It compares invariant differentials with the generic fibre, with base changes and
-localizations, and with the conormal module of an affine chart through the identity section. It
-also proves functoriality of pullback along extended homomorphisms of Néron models.
+localizations. The conormal comparison of an affine chart through the identity section is the
+general group-scheme API in `GroupScheme/InvariantDifferentials/Affine.lean`. It also proves
+functoriality of pullback along extended homomorphisms of Néron models.
 -/
 
 public section
 
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry
-open scoped CategoryTheory.Obj MonObj TensorProduct
+open scoped CategoryTheory.Obj MonObj
 
 namespace TauCeti.AlgebraicGeometry.Neron
 
@@ -281,55 +281,6 @@ theorem rank {K : Type u} [Field K] {S : Scheme.{u}} {j : Spec (.of K) ⟶ S}
   have : SmoothOfRelativeDimension g A.toOver.hom :=
     smoothOfRelativeDimension_of_topologicalKrullDim_eq A.toOver.hom hg
   exact rank_of_smoothOfRelativeDimension (j := j) (A := A.toOver) M s
-
-/-- **The conormal module at the identity is the module of invariant differentials.** On an
-affine base `S = Spec R`, let `chart : Spec B ⟶ M` be a formally étale affine chart of a Néron
-model `M` through the identity section, with augmentation `ε : B →ₐ[R] R` given by the identity
-section. Then the conormal module `ker ε / (ker ε)²` is the module of global sections of `ω_M`.
-The chart is an arbitrary affine chart, not necessarily a group scheme. -/
-noncomputable def affineColie {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
-    {T : Scheme.{u}} {j : T ⟶ Spec (.of R)} {A : Over T} [GrpObj A]
-    (M : NeronModel j A) (chart : Spec (.of B) ⟶ M.model.left)
-    [TauCeti.AlgebraicGeometry.FormallyEtale chart]
-    (hchart : chart ≫ M.model.hom = Spec.map (CommRingCat.ofHom (algebraMap R B)))
-    (ε : B →ₐ[R] R)
-    (hu : Spec.map (CommRingCat.ofHom (ε : B →+* R)) ≫ chart = η[M.model].left) :
-    (RingHom.ker (ε : B →+* R)).Cotangent ≃ₗ[R]
-      (AlgebraicGeometry.moduleSpecΓFunctor (R := CommRingCat.of R)).obj
-        (TauCeti.GroupScheme.invariantDifferentials M.model) :=
-  TauCeti.GroupScheme.affineColie (G := M.model) chart hchart ε hu
-
-/-- `NeronDifferentials.affineColie` is the general conormal comparison. -/
-theorem affineColie_eq {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
-    {T : Scheme.{u}} {j : T ⟶ Spec (.of R)} {A : Over T} [GrpObj A]
-    (M : NeronModel j A) (chart : Spec (.of B) ⟶ M.model.left)
-    [TauCeti.AlgebraicGeometry.FormallyEtale chart]
-    (hchart : chart ≫ M.model.hom = Spec.map (CommRingCat.ofHom (algebraMap R B)))
-    (ε : B →ₐ[R] R)
-    (hu : Spec.map (CommRingCat.ofHom (ε : B →+* R)) ≫ chart = η[M.model].left) :
-    affineColie (M := M) chart hchart ε hu =
-      TauCeti.GroupScheme.affineColie (G := M.model) chart hchart ε hu :=
-  (rfl)
-
-/-- The conormal class of an element of `ker ε` maps under `affineColie` to the chart comparison
-of its Kähler differential. -/
-@[simp]
-theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebra R B]
-    {T : Scheme.{u}} {j : T ⟶ Spec (.of R)} {A : Over T} [GrpObj A]
-    (M : NeronModel j A) (chart : Spec (.of B) ⟶ M.model.left)
-    [TauCeti.AlgebraicGeometry.FormallyEtale chart]
-    (hchart : chart ≫ M.model.hom = Spec.map (CommRingCat.ofHom (algebraMap R B)))
-    (ε : B →ₐ[R] R)
-    (hu : Spec.map (CommRingCat.ofHom (ε : B →+* R)) ≫ chart = η[M.model].left)
-    (x : RingHom.ker (ε : B →+* R)) :
-    letI : Algebra B R := (ε : B →+* R).toAlgebra
-    affineColie (M := M) chart hchart ε hu ((RingHom.ker (ε : B →+* R)).toCotangent x) =
-      (TauCeti.GroupScheme.affineColieSectionsIso (G := M.model) chart hchart ε hu).inv
-        (((CommRingCat.ofHom (ε : B →+* R)).moduleSpecΓPullbackTildeIso
-            (ModuleCat.of B Ω[B⁄R])).hom
-          (1 ⊗ₜ[B] KaehlerDifferential.D R B (x : B))) := by
-  let _ : Algebra B R := (ε : B →+* R).toAlgebra
-  exact TauCeti.GroupScheme.affineColie_toCotangent (G := M.model) chart hchart ε hu x
 
 end NeronDifferentials
 

@@ -238,13 +238,15 @@ theorem localize_genericι_comp_fst (M : NeronModel (S.fromSpecStalk (genericPoi
   rw [congrArg Over.Hom.left (localize_genericIso_inv M s)]
   simp only [Over.comp_left]
   -- Unfold the total space to expose the underlying pullback projection.
-  change (M.genericIso.inv.left ≫
-      ((Over.pullbackCompIsoOfEq (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).inv.app
-        M.model).left ≫
+  change ((Over.Hom.left M.genericIso.inv ≫
+        Over.Hom.left ((Over.pullbackCompIsoOfEq
+          (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).inv.app M.model)) ≫
       pullback.fst (pullback.snd M.model.hom (S.fromSpecStalk s))
-        (S.specFunctionFieldToSpecStalk s) ≫
-      pullback.fst M.model.hom (S.fromSpecStalk s)) =
-    M.genericIso.inv.left ≫ pullback.fst M.model.hom (S.fromSpecStalk (genericPoint S))
+        (S.specFunctionFieldToSpecStalk s)) ≫
+      pullback.fst M.model.hom (S.fromSpecStalk s) =
+    Over.Hom.left M.genericIso.inv ≫
+      pullback.fst M.model.hom (S.fromSpecStalk (genericPoint S))
+  rw [Category.assoc, Category.assoc]
   rw [Over.pullbackCompIsoOfEq_inv_app_left_fst_fst]
 
 /-- Localization commutes with extension of morphisms to Néron models: the base change to

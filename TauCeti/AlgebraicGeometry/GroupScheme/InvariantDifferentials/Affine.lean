@@ -100,6 +100,9 @@ theorem affineColieSectionsIso_hom {R B : Type u} [CommRing R] [CommRing B]
               (AlgebraicGeometry.Scheme.relativeDifferentialsOverSpecIso
                 (Spec (.of B)) R).hom ≫
               (AlgebraicGeometry.relativeDifferentialsSpecIso R (CommRingCat.of B)).hom)) := by
+  simp only [affineColieSectionsIso, Functor.mapIso_hom, Iso.app_hom, Iso.trans_hom,
+    Iso.symm_hom]
+  rw [Category.assoc]
   rfl
 
 /-- **The conormal module at the identity is the module of invariant differentials.** Let `G` be

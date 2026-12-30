@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Rank
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.BaseChange
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Base change of invariant differentials
@@ -99,26 +100,11 @@ theorem invariantDifferentialsBaseChangeIso_pullbackMap
     (Scheme.Modules.pullback g).map (pullbackMap G H f hleft) ≫
         (invariantDifferentialsBaseChangeIso g G G' p Hp hp).hom =
       (invariantDifferentialsBaseChangeIso g H H' q Hq hq).hom ≫
-        pullbackMap G' H' f' (by
-          apply Hq.hom_ext
-          · calc
-              (η[G'].left ≫ f'.left) ≫ q = η[G'].left ≫ (f'.left ≫ q) := by
-                rw [Category.assoc]
-              _ = η[G'].left ≫ (p ≫ f.left) := by rw [hf]
-              _ = (η[G'].left ≫ p) ≫ f.left := by rw [Category.assoc]
-              _ = (g ≫ η[G].left) ≫ f.left := by rw [hp]
-              _ = g ≫ (η[G].left ≫ f.left) := by rw [Category.assoc]
-              _ = g ≫ η[H].left := by rw [hleft]
-              _ = η[H'].left ≫ q := by rw [hq]
-          · calc
-              (η[G'].left ≫ f'.left) ≫ H'.hom = η[G'].left ≫ (f'.left ≫ H'.hom) := by
-                rw [Category.assoc]
-              _ = η[G'].left ≫ G'.hom := by rw [Over.w f']
-              _ = 𝟙 S' := by
-                simpa only [Over.tensorUnit_hom] using (Over.w η[G'])
-              _ = η[H'].left ≫ H'.hom := by
-                symm
-                simpa only [Over.tensorUnit_hom] using (Over.w η[H'])) := by
+        pullbackMap G' H' f'
+          (congrArg Over.Hom.left (Over.hom_ext_of_isPullback Hq (x := η[G'] ≫ f')
+            (y := η[H']) (by
+              rw [Over.comp_left,
+                ((CommSq.mk hp).horiz_comp (CommSq.mk hf).flip).w, hleft, ← hq]))) := by
   rw [invariantDifferentialsBaseChangeIso_hom, invariantDifferentialsBaseChangeIso_hom]
   exact invariantDifferentialsPullbackHom_naturality G H f hleft G' H' p Hp.toCommSq hp
     q Hq.toCommSq hq f' _ hf
