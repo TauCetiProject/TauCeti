@@ -7,8 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Lebesgue.ShellSum
 
 /-!
 # Hörmander's condition for Calderón–Zygmund kernels on doubling spaces
@@ -22,9 +23,9 @@ the second variable reads
 for an exponent `ε`. This estimate implies **Hörmander's condition**
 
 `∫_{d(x, y') > 2 d(y, y')} ‖K x y - K x y'‖ dμ(x) ≤ D² C / (1 - 2 ^ (-ε))`
-(`TauCeti.IsDoubling.setLIntegral_enorm_sub_le`), where `D` is the doubling constant of `μ`; the
-bound is finite when `ε > 0`. This is the kernel input of the weak type `(1, 1)` bound for
-Calderón–Zygmund operators on doubling spaces.
+(`TauCeti.IsDoubling.setLIntegral_enorm_sub_le_of_enorm_sub_mul_measure_ball_le`), where `D` is the
+doubling constant of `μ`; the bound is finite when `ε > 0`. This is the kernel input of the weak
+type `(1, 1)` bound for Calderón–Zygmund operators on doubling spaces.
 
 The proof sums over the annuli `2ⁿ d(y, y') ≤ d(x, y') < 2ⁿ⁺¹ d(y, y')`. On the `n`-th annulus the
 integrand is at most `C 2^(-n ε) / μ(B(x, 2ⁿ d(y, y')))`, and doubling compares the ball
@@ -48,19 +49,6 @@ namespace TauCeti.IsDoubling
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {μ : Measure X} [IsLocallyFiniteMeasure μ] {D : ℝ≥0}
-
-/-- A point at distance `d ≥ 2ⁿ s` from `y₀` has `(s / d) ^ ε ≤ (2 ^ (-ε)) ^ n`. -/
-private theorem div_rpow_le_rpow_neg_pow {s d ε : ℝ} (hs : 0 < s) (hε : 0 < ε) (n : ℕ)
-    (hd : 2 ^ n * s ≤ d) : (s / d) ^ ε ≤ ((2 : ℝ) ^ (-ε)) ^ n := by
-  have hd0 : 0 < d := (by positivity : 0 < (2 : ℝ) ^ n * s).trans_le hd
-  have h : s / d ≤ ((2 : ℝ) ^ n)⁻¹ := by
-    rw [div_le_iff₀ hd0, ← div_eq_inv_mul, le_div_iff₀ (by positivity), mul_comm]
-    exact hd
-  calc (s / d) ^ ε ≤ (((2 : ℝ) ^ n)⁻¹) ^ ε := Real.rpow_le_rpow (by positivity) h hε.le
-    _ = ((2 : ℝ) ^ (-ε)) ^ n := by
-        rw [Real.inv_rpow (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two,
-          ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, ← Real.rpow_neg zero_le_two]
-        ring_nf
 
 /-- On the annulus `2ⁿ s ≤ d(x, y₀) < 2ⁿ⁺¹ s` within `d(x, y₀) > 2 s`, a function with the
 majorant of `TauCeti.IsDoubling.setLIntegral_le_of_mul_measure_ball_le` has integral at most
@@ -94,8 +82,10 @@ private theorem setLIntegral_annulus_le [μ.IsOpenPosMeasure] (hD : IsDoubling �
         _ ≤ D ^ 2 * μ (ball x (2 ^ n * s)) := hD.measure_ball_two_pow_mul_le x _ 2
         _ ≤ D ^ 2 * μ (ball x (dist x y₀)) := by gcongr
     have hq : ENNReal.ofReal ((s / dist x y₀) ^ ε) ≤ q ^ n := by
-      rw [← ENNReal.ofReal_pow (by positivity)]
-      exact ENNReal.ofReal_le_ofReal (div_rpow_le_rpow_neg_pow hs hε n hxn)
+      rw [← ENNReal.ofReal_pow (by positivity), ← Real.inv_pow_rpow zero_le_two]
+      refine ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow (by positivity) ?_ hε.le)
+      rw [div_le_iff₀ (by linarith), ← div_eq_inv_mul, le_div_iff₀ (by positivity), mul_comm]
+      exact hxn
     calc g x * V ≤ g x * (D ^ 2 * μ (ball x (dist x y₀))) := by gcongr
       _ = D ^ 2 * (g x * μ (ball x (dist x y₀))) := mul_left_comm _ _ _
       _ ≤ D ^ 2 * (C * q ^ n) := mul_le_mul_right ((hg x hx).trans (mul_le_mul_right hq C)) _
@@ -116,24 +106,21 @@ private theorem setLIntegral_le_of_mul_measure_ball_le_of_pos [μ.IsOpenPosMeasu
       g x * μ (ball x (dist x y₀)) ≤ C * ENNReal.ofReal ((s / dist x y₀) ^ ε)) :
     ∫⁻ x in {x | 2 * s < dist x y₀}, g x ∂μ ≤
       D ^ 2 * C * (1 - ENNReal.ofReal (2 ^ (-ε)))⁻¹ := by
-  set q := ENNReal.ofReal ((2 : ℝ) ^ (-ε))
-  -- The annuli `2ⁿ s ≤ d(x, y₀) < 2ⁿ⁺¹ s`, restricted to `d(x, y₀) > 2 s`.
-  set A : ℕ → Set X := fun n ↦
-    {x | 2 * s < dist x y₀} ∩ ({x | 2 ^ n * s ≤ dist x y₀} ∩ {x | dist x y₀ < 2 ^ (n + 1) * s})
-  have hcover : {x | 2 * s < dist x y₀} ⊆ ⋃ n, A n := by
+  set U := {x | 2 * s < dist x y₀}
+  have hU : MeasurableSet U :=
+    measurableSet_lt measurable_const (continuous_id.dist continuous_const).measurable
+  -- The annuli `2ⁿ s ≤ d(x, y₀) < 2ⁿ⁺¹ s` cover `U`.
+  have hcover : U ⊆ ⋃ n : ℕ, {x | 2 ^ n * s ≤ dist x y₀} ∩ {x | dist x y₀ < 2 ^ (n + 1) * s} := by
     intro x hx
     have h1 : 1 ≤ dist x y₀ / s := by
       rw [le_div_iff₀ hs]
       linarith [mem_ofPred_eq ▸ hx]
     obtain ⟨n, hn, hn'⟩ := exists_nat_pow_near h1 one_lt_two
-    exact mem_iUnion.2 ⟨n, hx, (le_div_iff₀ hs).1 hn, (div_lt_iff₀ hs).1 hn'⟩
-  have hA (n : ℕ) : ∫⁻ x in A n, g x ∂μ ≤ D ^ 2 * C * q ^ n :=
-    setLIntegral_annulus_le hD hs hε hg n
-  calc ∫⁻ x in {x | 2 * s < dist x y₀}, g x ∂μ ≤ ∫⁻ x in ⋃ n, A n, g x ∂μ :=
-        lintegral_mono_set hcover
-    _ ≤ ∑' n, ∫⁻ x in A n, g x ∂μ := lintegral_iUnion_le _ _
-    _ ≤ ∑' n, D ^ 2 * C * q ^ n := tsum_le_tsum hA
-    _ = D ^ 2 * C * (1 - q)⁻¹ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+    exact mem_iUnion.2 ⟨n, (le_div_iff₀ hs).1 hn, (div_lt_iff₀ hs).1 hn'⟩
+  rw [← lintegral_indicator hU, mul_comm]
+  refine lintegral_le_of_shells (support_indicator_subset.trans hcover) fun n ↦ ?_
+  rw [setLIntegral_indicator hU]
+  exact (setLIntegral_annulus_le hD hs hε hg n).trans_eq (mul_comm _ _)
 
 /-- **Summation over annuli on a doubling space.** Let `μ` be a locally finite doubling measure
 with constant `D`, `s ≥ 0`, and `g` a function bounded off `closedBall y₀ (2 s)` by
@@ -182,7 +169,8 @@ space. Let `μ` be a locally finite doubling measure with constant `D`, and let 
 
 Then `∫_{d(x, y') > 2 d(y, y')} ‖K x y - K x y'‖ dμ(x) ≤ D² C / (1 - 2 ^ (-ε))` for all `y`,
 `y'`. The bound is finite for `ε > 0`. -/
-theorem setLIntegral_enorm_sub_le (hD : IsDoubling μ D) {E : Type*} [SeminormedAddCommGroup E]
+theorem setLIntegral_enorm_sub_le_of_enorm_sub_mul_measure_ball_le (hD : IsDoubling μ D)
+    {E : Type*} [SeminormedAddCommGroup E]
     {K : X → X → E} {C : ℝ≥0∞} {ε : ℝ}
     (hK : ∀ x y y', 2 * dist y y' ≤ dist x y →
       ‖K x y - K x y'‖ₑ * μ (ball x (dist x y)) ≤ C * ENNReal.ofReal ((dist y y' / dist x y) ^ ε))
