@@ -768,10 +768,9 @@ private instance : Equiv.Perm.HasTable 13 76 81 b⁻¹ :=
 
 /- The eight relators, one at a time. All but the first two are checked by the tables of their
 words. -/
-private theorem relator0 : a ^ 2 = 1 := by
+private theorem relator0 : a ^ 2 = 1 :=
   -- `a` is defined as an involution, so its inverse is the same function
-  rw [pow_two, ← inv_eq_iff_mul_eq_one]
-  rfl
+  isSelfInv_iff_sq_eq_one.mp rfl
 
 private theorem relator1 : b ^ 3 = 1 := by
   -- the inverse of `b` is defined as the square of `b`

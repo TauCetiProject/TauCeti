@@ -630,11 +630,9 @@ private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageB⁻¹ := .of
 /-! ### Orders -/
 
 /-- The first image is an involution. -/
-theorem orderOf_imageA : orderOf imageA = 2 := by
-  refine orderOf_eq_prime ?_ (by decide +kernel)
+theorem orderOf_imageA : orderOf imageA = 2 :=
   -- `imageA` is defined as an involution, so its inverse is the same function
-  rw [pow_two, ← inv_eq_iff_mul_eq_one]
-  rfl
+  orderOf_eq_prime (isSelfInv_iff_sq_eq_one.mp rfl) (by decide +kernel)
 
 /-- The second image has order five. -/
 theorem orderOf_imageB : orderOf imageB = 5 :=

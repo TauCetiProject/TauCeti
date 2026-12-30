@@ -111,11 +111,9 @@ private instance : Equiv.Perm.HasTable 7 10 10 a⁻¹ :=
 private instance : Equiv.Perm.HasTable 7 10 10 b⁻¹ := .ofPerm _ (by decide)
 
 /-- The first file generator is an involution. -/
-theorem orderOf_a : orderOf a = 2 := by
-  refine orderOf_eq_prime ?_ (by decide +kernel)
+theorem orderOf_a : orderOf a = 2 :=
   -- `a` is defined as an involution, so its inverse is the same function
-  rw [pow_two, ← inv_eq_iff_mul_eq_one]
-  rfl
+  orderOf_eq_prime (isSelfInv_iff_sq_eq_one.mp rfl) (by decide +kernel)
 
 /-- The second file generator has order five. -/
 theorem orderOf_b : orderOf b = 5 :=

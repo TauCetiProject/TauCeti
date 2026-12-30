@@ -747,7 +747,7 @@ private theorem relators_sq :
     imageA ^ 2 = 1 ∧ imageB ^ 2 = 1 ∧ imageC ^ 2 = 1 ∧ imageD ^ 2 = 1 ∧ imageE ^ 2 = 1 ∧
       imageF ^ 2 = 1 ∧ imageG ^ 2 = 1 := by
   -- each image is defined as an involution, so its inverse is the same function
-  and_intros <;> rw [pow_two, ← inv_eq_iff_mul_eq_one] <;> rfl
+  and_intros <;> exact isSelfInv_iff_sq_eq_one.mp rfl
 
 private theorem relators_commute_ab :
     (imageA * imageC) ^ 2 = 1 ∧ (imageA * imageD) ^ 2 = 1 ∧ (imageA * imageE) ^ 2 = 1 ∧
