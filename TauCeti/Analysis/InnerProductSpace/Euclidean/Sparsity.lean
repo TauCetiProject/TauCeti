@@ -208,7 +208,7 @@ theorem convexOn_restrictedL1Norm (S : Finset ι) :
 
 /-- The nonnegative multiple of a restricted ℓ¹ norm is a closed proper convex
 extended-real function. -/
-theorem closedProperConvex_mul_restrictedL1Norm (S : Finset ι) {lam : ℝ}
+theorem _root_.Finset.closedProperConvex_mul_restrictedL1Norm (S : Finset ι) {lam : ℝ}
     (hlam : 0 ≤ lam) :
     TauCeti.ClosedProperConvex
       (fun x : EuclideanSpace ℝ ι ↦ ((lam * x.restrictedL1Norm S : ℝ) : EReal)) := by

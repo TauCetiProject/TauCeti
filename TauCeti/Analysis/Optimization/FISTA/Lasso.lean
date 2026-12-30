@@ -40,7 +40,7 @@ theorem _root_.ContinuousLinearMap.fista_leastSquares_l1_rate {ι : Type*} [Fint
   have hg : ClosedProperConvex
       (fun x : EuclideanSpace ℝ ι ↦ ((lam * ∑ j, |x j| : ℝ) : EReal)) := by
     simpa only [EuclideanSpace.restrictedL1Norm_def] using
-      EuclideanSpace.closedProperConvex_mul_restrictedL1Norm (Finset.univ : Finset ι) hlam
+      (Finset.univ : Finset ι).closedProperConvex_mul_restrictedL1Norm hlam
   have h := (A.toLinearMap.convexOn_leastSquares b).fista_rate
     (A.lipschitzSmoothWith_leastSquares b) hg hη
     (by simpa only [NNReal.coe_pow, coe_nnNorm] using hηK) x₀ u hk
