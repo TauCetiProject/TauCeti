@@ -61,7 +61,7 @@ theorem continuousOn_renyiDiv [SigmaFinite P] [SigmaFinite Q] :
       {α : ℝ | 0 < α ∧ α ≠ 1 ∧ renyiDiv α P Q ≠ ∞} :=
     ENNReal.continuousOn_toReal.comp
       (continuousOn_hellingerIntegral.mono fun α hα ↦
-        ⟨hα.1, .inl hα.2.1, (renyiDiv_ne_top_iff.mp hα.2.2).2⟩)
+        ⟨.inl hα.1.ne', .inl hα.2.1, (renyiDiv_ne_top_iff.mp hα.2.2).2⟩)
       fun α hα ↦ (renyiDiv_ne_top_iff.mp hα.2.2).2
   refine (ENNReal.continuous_ofReal.comp_continuousOn ((hH.log fun α hα ↦ ?_).div
     (continuousOn_id.sub continuousOn_const) fun α hα ↦ sub_ne_zero.mpr hα.2.1)).congr

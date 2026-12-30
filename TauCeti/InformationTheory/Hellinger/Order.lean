@@ -19,8 +19,10 @@ import TauCeti.Probability.Moments.Basic
 
 For σ-finite measures `P` and `Q`, the Hellinger integral `H α = ∫⁻ p ^ α q ^ (1 - α)` is studied
 as a function of the order `α`. In the interior of the set of real orders at which it is finite it
-is analytic, with derivative `∫ (dP/dQ) ^ α log (dP/dQ) dQ`. Continuity up to the end points of this
-set is `TauCeti.continuousOn_hellingerIntegral`, proved in
+is analytic, with derivative `∫ (dP/dQ) ^ α log (dP/dQ) dQ`. Continuity on the whole set, end points
+included, except at the order `1` if `P` is not absolutely continuous with respect to `Q` and at the
+order `0` if `Q` is not absolutely continuous with respect to `P`, is
+`TauCeti.continuousOn_hellingerIntegral`, proved in
 `TauCeti.InformationTheory.Hellinger.Continuity`.
 
 These statements come from the formula
