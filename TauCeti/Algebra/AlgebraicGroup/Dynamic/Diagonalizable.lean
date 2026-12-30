@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharact
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 
@@ -52,6 +53,8 @@ projective.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
+* `BialgHom.existsUnique_groupLike_liftBialgHom_eq_single`: if `D(X) → G` is a closed immersion with
+  image `Z_G(λ)`, then every character of `D(X)` extends uniquely to a character of `P_G(λ)`.
 * `BialgHom.exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero`: over a semisimple base ring,
   if the image of `D(X)` contains `Z_G(λ)`, the function `p ↦ f(lim p)` on `P_G(-λ)`, with the limit
   taken under `-λ`, depends linearly on the restriction of the function `f` to `D(X)`.
@@ -132,6 +135,49 @@ theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing 
     exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
 
 end Levi
+
+section Character
+
+variable {R H : Type u} {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
+  {π : H →ₐc[R] MonoidAlgebra R X} {ψ : X →* Multiplicative ℤ}
+
+/-- **Characters of `D(X)` extend to the dynamic parabolic subgroup.** Let `D(X)` be a closed
+diagonalizable subgroup of `G`, let `ψ` be a cocharacter of `D(X)` and `λ = π.cocharacter ψ`.
+Suppose that `D(X)` contains `Z_G(λ)`: the functions that vanish on `D(X)` vanish on `Z_G(λ)`. Then
+every character `x` of `D(X)` is the restriction of a unique character of `P_G(λ)`. For a Borel
+subgroup `B = P_G(λ)` with maximal torus `T = D(X)` this is `X(B) = X(T)`. -/
+theorem existsUnique_groupLike_liftBialgHom_eq_single (hπ : Function.Surjective π)
+    (hψ : ∀ h, π h = 0 → h ∈ Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)) (x : X) :
+    ∃! χ : GroupLike R (H ⧸ (Cocharacter.parabolicDefiningHopfIdeal (π.cocharacter ψ)).toIdeal),
+      Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ)
+        χ.val = MonoidAlgebra.single x 1 := by
+  -- Restriction to `D(X)` is an isomorphism from `Z_G(λ)`.
+  let r := Bialgebra.Quotient.liftBialgHom _ π (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ)
+  have hr (h : H) : r (Ideal.Quotient.mk _ h) = π h := Bialgebra.Quotient.liftBialgHom_mk _ _ _ h
+  have hinj : Function.Injective r := (injective_iff_map_eq_zero r).mpr fun a ha ↦ by
+    obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective a
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (hψ h ((hr h).symm.trans ha))
+  have hbij : Function.Bijective r := ⟨hinj, fun y ↦ (hπ y).imp' _ fun h hh ↦ (hr h).trans hh⟩
+  let e := BialgEquiv.ofBijective r hbij
+  -- The characters of `P_G(λ)` are those of `Z_G(λ)`, compatibly with the restriction to `D(X)`.
+  have hres (χ : GroupLike R
+      (H ⧸ (Cocharacter.parabolicDefiningHopfIdeal (π.cocharacter ψ)).toIdeal)) :
+      Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ)
+        χ.val = r ((π.cocharacter ψ).parabolicCharacterEquivLevi χ).val := by
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective χ.val
+    rw [parabolicCharacterEquivLevi_apply, val_mapGroupLike, ← ha, ← Ideal.Quotient.mkₐ_eq_mk R,
+      CommHopfAlgCat.quotientMapOfLe_mk]
+    simp [r]
+  let χ₀ := e.symm.mapGroupLike (MonoidAlgebra.groupLikeOf R X x)
+  have hχ₀ : r χ₀.val = MonoidAlgebra.single x 1 := by
+    rw [← BialgEquiv.coe_ofBijective r hbij]
+    simp [χ₀, e]
+  refine ⟨(π.cocharacter ψ).parabolicCharacterEquivLevi.symm χ₀, ?_, fun χ hχ ↦ ?_⟩
+  · simp only [hres, MulEquiv.apply_symm_apply, hχ₀]
+  · rw [MulEquiv.eq_symm_apply]
+    exact GroupLike.val_injective (hinj (by rw [← hres, hχ, hχ₀]))
+
+end Character
 
 section Limit
 

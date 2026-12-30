@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Corestrict
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -35,8 +36,9 @@ are in `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule`.
 * `TauCeti.DiagonalizableGroup.detWeight`: the product of the weights of a subspace, with
   multiplicities. It is the product of the weights of any basis of weight vectors
   (`TauCeti.DiagonalizableGroup.detWeight_eq_prod`), and is computed for a sum of weight spaces in
-  `TauCeti.DiagonalizableGroup.detWeight_biSup_weightSpace` and for the line of a weight vector in
-  `TauCeti.DiagonalizableGroup.detWeight_span_singleton`.
+  `TauCeti.DiagonalizableGroup.detWeight_biSup_weightSpace`, or
+  `Module.Basis.detWeight_biSup_weightSpace_eq_prod` in a basis of weight vectors, and for
+  the line of a weight vector in `TauCeti.DiagonalizableGroup.detWeight_span_singleton`.
 * `TauCeti.DiagonalizableGroup.detWeight_sup`: the determinant weight of the sum of two independent
   stable subspaces is the product of their determinant weights.
 * `TauCeti.DiagonalizableGroup.range_exteriorPower_map_subtype_le_weightSpace`: the determinant
@@ -190,6 +192,23 @@ theorem detWeight_biSup_weightSpace (s : Set X) :
   · rw [finprod_eq_if, ite_eq_right hy, inf_comm,
       ((isInternal_weightSpace V π).submodule_iSupIndep.disjoint_biSup hy).eq_bot,
       finrank_bot, pow_zero]
+
+/-- **The determinant weight of a sum of weight spaces, in a basis of weight vectors**: the product
+of the weights in `s` of the basis vectors. -/
+theorem _root_.Module.Basis.detWeight_biSup_weightSpace_eq_prod {ι : Type*} [Fintype ι]
+    (b : Basis ι k V) {x : ι → X} (hb : ∀ i, b i ∈ weightSpace V π (x i)) (s : Set X)
+    [DecidablePred (· ∈ s)] :
+    detWeight π (⨆ y ∈ s, weightSpace V π y) = ∏ i with x i ∈ s, x i := by
+  have h : ⨆ y ∈ s, weightSpace V π y =
+      Submodule.span k (Set.range fun i : {i // x i ∈ s} ↦ b i) := by
+    simp_rw [b.diagonalizableGroupWeightSpace_eq_span π hb, ← Submodule.span_iUnion]
+    rw [Set.range_comp' b Subtype.val, Subtype.range_coe_subtype, ← Set.image_iUnion₂]
+    congr 2
+    ext i
+    simp
+  rw [h, detWeight_span_range (v := fun i : {i // x i ∈ s} ↦ b i)
+    (b.linearIndependent.comp _ Subtype.val_injective) fun i ↦ hb i]
+  exact (Finset.prod_subtype _ (by simp) x).symm
 
 variable (V π) in
 /-- The determinant weight of the whole space. -/

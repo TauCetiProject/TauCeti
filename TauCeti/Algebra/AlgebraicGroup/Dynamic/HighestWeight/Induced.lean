@@ -44,8 +44,9 @@ For a split connected reductive group over a field with a split maximal torus `T
 cocharacter `ψ` that is positive on the positive roots, `P(-l)` is the Borel subgroup `B⁻` and
 `U(l)` is the unipotent radical of `B⁺`. If `∇(x) = Ind_{B⁻}^G x` is nonzero, it has a unique
 simple subrepresentation (`GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule`), and by the
-results here this is the simple representation of highest weight `x`. This file does not decide
-for which `x` the representation `∇(x)` is nonzero.
+results here this is the simple representation of highest weight `x`. The representation `∇(x)` is
+nonzero exactly when `x` is dominant; this is proved in
+`TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Existence`.
 
 All weights `y` of `Ind_{P(-l)}^G χ` satisfy `⟨y, ψ'⟩ ≤ ⟨x, ψ'⟩` for each cocharacter `ψ'` which is
 nonnegative on the adjoint weights on which `ψ` is nonnegative
@@ -326,9 +327,10 @@ variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smoo
   {χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
 
 omit [ConnectedSpace (PrimeSpectrum H)] in
-/-- If the nontrivial adjoint weights are roots and `ψ` is positive on the simple roots, then the
+/-- Let `G` be smooth over a field, let the nontrivial adjoint weights of `D(M)` be roots of a root
+datum with base `b`, and let the cocharacter `ψ` be positive on the simple roots. Then the
 nontrivial adjoint weights on which `ψ` is nonnegative are positive roots. -/
-private theorem exists_eq_ofAdd_root_mem_posRoots
+theorem exists_eq_ofAdd_root_mem_posRoots
     (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
     (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) {α : Multiplicative M}
     (hα : α ∈ Derivation.nontrivialAdjointWeights π) (h : 0 ≤ pairing α ψ) :
