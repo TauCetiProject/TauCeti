@@ -109,8 +109,8 @@ theorem isBigO_regularizedHGFun_sub_sum_cobounded (a z : ℂ) {δ : ℝ} (hδ : 
     tendsto_norm_cobounded_atTop.eventually_ge_atTop _
   filter_upwards [mem_inf_of_left h1, mem_inf_of_right (mem_principal_self _)] with b hb hbS
   have hbS : ∀ k : ℕ, δ ≤ ‖b + k‖ := hbS
-  have hsum := hasSum_Gamma_mul_regularizedHGFun_singleton a z (b := b) fun k =>
-    fun he => (norm_pos_iff.1 (hδ.trans_le (hbS k))) (add_eq_zero_iff_eq_neg.mpr he)
+  have hsum := hasSum_Gamma_mul_regularizedHGFun_singleton a z
+    (ne_neg_natCast_of_le_norm hδ hbS)
   have htail := (hasSum_nat_add_iff' n).2 hsum
   refine (htail.norm_le_of_bounded (hasSum_geometric_two.mul_left (C / ‖b‖ ^ n))
     fun m => norm_kummer_term_add_le hδ hbS hδL hzL hb m).trans_eq ?_
@@ -127,8 +127,8 @@ theorem norm_Gamma_mul_regularizedHGFun_sub_exp_le {a b z : ℂ} {R : ℝ}
   set K := ‖2 * a - b‖
   have hK0 : 0 ≤ K := norm_nonneg _
   have hb0 : 0 < ‖b‖ := zero_lt_one.trans_le (by simpa using (hb 0).2)
-  have hM := hasSum_Gamma_mul_regularizedHGFun_singleton a z (b := b) fun k =>
-    fun he => (norm_pos_iff.1 (hb0.trans_le (hb k).1)) (add_eq_zero_iff_eq_neg.mpr he)
+  have hM := hasSum_Gamma_mul_regularizedHGFun_singleton a z
+    (ne_neg_natCast_of_le_norm hb0 fun k => (hb k).1)
   have hE : HasSum (fun s : ℕ => (z / 2) ^ s / (s ! : ℂ)) (exp (z / 2)) := by
     rw [Complex.exp_eq_exp_ℂ]
     exact NormedSpace.expSeries_div_hasSum_exp (z / 2)
