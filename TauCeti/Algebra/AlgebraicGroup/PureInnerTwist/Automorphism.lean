@@ -110,8 +110,8 @@ variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 `G'(L)`. -/
 private noncomputable def autEquivFixedPoints :
     Aut P ≃* FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k P.form L) where
-  toFun e := ⟨mapOver P.iso.hom (Hom.point e.asIso.hom),
-    (P.cocycle_eq_iff _).mp (Hom.cocycle_eq e.asIso.hom)⟩
+  toFun e := ⟨mapOver P.iso.hom (RigidInnerTwist.Hom.point e.asIso.hom),
+    (P.cocycle_eq_iff _).mp (RigidInnerTwist.Hom.cocycle_eq e.asIso.hom)⟩
   invFun x := .of ((Groupoid.isoEquivHom P P).symm (homOfPoint (mapOver P.iso.inv x.val)
     ((P.cocycle_eq_iff _).mpr (by
       rw [mapOver_hom_mapOver_inv]
@@ -124,12 +124,12 @@ private noncomputable def autEquivFixedPoints :
     simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point, mapOver_hom_mapOver_inv]
   map_mul' a b := by
     ext1
-    simp only [Aut.mul_asIso, Iso.trans_hom, comp_point, map_mul, Subgroup.coe_mul]
+    simp only [Aut.mul_asIso, Iso.trans_hom, RigidInnerTwist.comp_point, map_mul, Subgroup.coe_mul]
 
 @[simp]
 private theorem coe_autEquivFixedPoints_apply (e : Aut P) :
     (P.autEquivFixedPoints e : GaloisPoints k P.form L) =
-      mapOver P.iso.hom (Hom.point e.asIso.hom) :=
+      mapOver P.iso.hom (RigidInnerTwist.Hom.point e.asIso.hom) :=
   (rfl)
 
 /-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, the automorphism group
@@ -142,7 +142,8 @@ noncomputable def autEquiv : Aut P ≃* WithConv (P.form →ₐ[k] k) :=
 `ψ(g)`. -/
 @[simp]
 theorem ofRational_autEquiv (e : Aut P) :
-    ofRational k P.form L (P.autEquiv e) = mapOver P.iso.hom (Hom.point e.asIso.hom) := by
+    ofRational k P.form L (P.autEquiv e) =
+      mapOver P.iso.hom (RigidInnerTwist.Hom.point e.asIso.hom) := by
   rw [autEquiv, MulEquiv.trans_apply, ofRational_fixedPointsEquiv_symm,
     coe_autEquivFixedPoints_apply]
 
@@ -150,18 +151,20 @@ theorem ofRational_autEquiv (e : Aut P) :
 `g = ψ⁻¹(x)`. -/
 @[simp]
 theorem point_autEquiv_symm (x : WithConv (P.form →ₐ[k] k)) :
-    Hom.point (P.autEquiv.symm x).asIso.hom = mapOver P.iso.inv (ofRational k P.form L x) := by
+    RigidInnerTwist.Hom.point (P.autEquiv.symm x).asIso.hom =
+      mapOver P.iso.inv (ofRational k P.form L x) := by
   obtain ⟨e, rfl⟩ := P.autEquiv.surjective x
   rw [MulEquiv.symm_apply_apply, ofRational_autEquiv, mapOver_inv_mapOver_hom]
 
 /-- An automorphism `(f, g)` of a pure inner twist `(G', ψ, z)` acts on `G'` as conjugation by the
 corresponding element `ψ(g)` of `G'(k)`. -/
 theorem aut_iso_hom_eq_innerConjugationIso_hom (e : Aut P) :
-    (Hom.iso e.asIso.hom).hom = (P.form.innerConjugationIso (P.autEquiv e)).hom := by
+    (RigidInnerTwist.Hom.iso e.asIso.hom).hom =
+      (P.form.innerConjugationIso (P.autEquiv e)).hom := by
   apply baseChangeMap_injective_hom (K := L) (algebraMap k L).injective
   rw [← conjIso_ofRational, ofRational_autEquiv, ← cancel_mono P.iso.hom,
     conjIso_mapOver_hom_comp]
-  exact Hom.baseChangeMap_comp e.asIso.hom
+  exact RigidInnerTwist.Hom.baseChangeMap_comp e.asIso.hom
 
 end Galois
 
