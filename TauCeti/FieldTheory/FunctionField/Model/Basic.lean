@@ -229,35 +229,35 @@ instance : SMul (GL (Fin (n + 1)) k) (Model k F n) where
       exact y.adjoin_div_coordSpan_eq_top
 
 @[simp]
-theorem coords_smul_matrix :
+theorem coords_GL_smul :
     (A • x).coords = A.val.map (algebraMap k F) *ᵥ x.coords := (rfl)
 
 instance : MulAction (GL (Fin (n + 1)) k) (Model k F n) :=
   letI : MulAction (GL (Fin (n + 1)) k) (Fin (n + 1) → F) :=
     MulAction.compHom (Fin (n + 1) → F) (GeneralLinearGroup.map (algebraMap k F))
   Function.Injective.mulAction Model.coords (fun _ _ h => Model.ext h) fun B y => by
-    rw [coords_smul_matrix, MulAction.compHom_smul_def, Units.smul_def,
+    rw [coords_GL_smul, MulAction.compHom_smul_def, Units.smul_def,
       Matrix.smul_eq_mulVec, GeneralLinearGroup.val_map_apply]
 
 instance : SMulCommClass Fˣ (GL (Fin (n + 1)) k) (Model k F n) where
   smul_comm c B y := by
     apply Model.ext
-    rw [coords_smul, coords_smul_matrix, coords_smul_matrix, coords_smul, Matrix.mulVec_smul]
+    rw [coords_smul, coords_GL_smul, coords_GL_smul, coords_smul, Matrix.mulVec_smul]
 
 /-- Invertible changes of coordinates preserve the linear system. -/
 @[simp]
-theorem coordSpan_smul_matrix : (A • x).coordSpan = x.coordSpan := by
-  rw [coordSpan_eq, coords_smul_matrix,
+theorem coordSpan_GL_smul : (A • x).coordSpan = x.coordSpan := by
+  rw [coordSpan_eq, coords_GL_smul,
     GeneralLinearGroup.span_range_map_mulVec, coordSpan_eq]
 
 /-- The model divisor is invariant under linear changes of coordinates. -/
 @[simp]
-theorem divisor_smul_matrix : (A • x).divisor hF = x.divisor hF :=
-  (A • x).divisor_eq_of_coordSpan_eq hF (x.coordSpan_smul_matrix A)
+theorem divisor_GL_smul : (A • x).divisor hF = x.divisor hF :=
+  (A • x).divisor_eq_of_coordSpan_eq hF (x.coordSpan_GL_smul A)
 
 @[simp]
-theorem degree_smul_matrix : (A • x).degree hF = x.degree hF := by
-  rw [degree_eq, divisor_smul_matrix, degree_eq]
+theorem degree_GL_smul : (A • x).degree hF = x.degree hF := by
+  rw [degree_eq, divisor_GL_smul, degree_eq]
 
 end ChangeCoords
 
@@ -282,9 +282,9 @@ theorem isComplete_smul_iff (c : Fˣ) : (c • x).IsComplete hF ↔ x.IsComplete
 
 open scoped MatrixGroups in
 @[simp]
-theorem isComplete_smul_matrix_iff (A : GL (Fin (n + 1)) k) :
+theorem isComplete_GL_smul_iff (A : GL (Fin (n + 1)) k) :
     (A • x).IsComplete hF ↔ x.IsComplete hF := by
-  rw [isComplete_iff, coordSpan_smul_matrix, divisor_smul_matrix, isComplete_iff]
+  rw [isComplete_iff, coordSpan_GL_smul, divisor_GL_smul, isComplete_iff]
 
 /-- If the coordinates span all sections of `D`, the model is complete because they also
 span all sections of the model divisor. -/
