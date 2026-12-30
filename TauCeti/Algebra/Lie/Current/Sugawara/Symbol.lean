@@ -27,14 +27,24 @@ the finite sum `∑ᵢ ∑ₘ :(xᵢ tᵐ) (yᵢ tⁿ⁻ᵐ):` for Killing-dual 
 order `2 N - 2 - n` of the quadratic Casimir element `Ω = ∑ᵢ xᵢ yᵢ` in `S(L)`.
 
 The symbol of an element of the center of `Û` is an invariant of the formal currents `L⟦u⟧` in the
-arc algebra. This holds at every central value and for every Lie algebra `L` over a field.
+arc algebra. This holds at every central value and for every Lie algebra `L` over a field. It is
+stated for an algebra `A` receiving `U(ĝ)`, with a left ideal whose preimage in `U(ĝ)` lies in the
+preimage of `I_N` and which is stable under right multiplication by the currents of nonnegative
+order. So it applies both to `Û` with the kernel of `Û → U / I_N`, and to the endomorphisms of the
+vacuum module that commute with the action of the vertex center, with the left ideal of those that
+kill the vacuum. If the symbols of a family of central elements generate these invariants, every
+central element that is congruent to an element of the image of `U(ĝ)` is congruent to a polynomial
+in the family.
 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.exists_symbol_sugawaraMode_eq_jetCoord`: the symbol of `Sₙ` in `U / I_N`
   is the jet coordinate `Ω⁽²ᴺ⁻²⁻ⁿ⁾`.
 * `TauCeti.CurrentAlgebra.orderExtensionArcEquiv_symbol_mem_currentInvariants`: the symbols of
-  central elements of `Û` are invariants on arcs.
+  central elements are invariants on arcs.
+* `TauCeti.CurrentAlgebra.exists_sub_aeval_mem_of_currentInvariants_le`: central elements whose
+  symbols generate the invariants on arcs generate, modulo the left ideal, the central elements
+  congruent to an element of the image of `U(ĝ)`.
 
 ## References
 
@@ -182,38 +192,75 @@ end Modes
 section Center
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
+  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K} {N : ℕ}
 
 local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
 local notation "E" => LieAlgebra.ofTwoCocycle c
 local notation "B" => orderExtensionLieSubalgebra Φ hΦ hΦs
-local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
-local notation "Z" => Subalgebra.center K Û
+local notation "J" => Submodule.span (UniversalEnvelopingAlgebra K E) (Set.range fun x : B N ↦
+  UniversalEnvelopingAlgebra.ι K (x : E) -
+    algebraMap K (UniversalEnvelopingAlgebra K E) (orderCharacter Φ hΦ hΦs a N x))
 
-/-- **Symbols of central elements are invariants on arcs.** If an element `z` of the center of `Û`
-is represented in `U / I_N` by an element `w` of `U(ĝ)` of filtration degree `n`, then the symbol
-of `w` in degree `n`, read in the arc algebra of `S(L)`, is invariant under the formal currents
-`L⟦u⟧`. -/
-theorem orderExtensionArcEquiv_symbol_mem_currentInvariants {N n : ℕ} (z : Z)
-    (w : pbwFiltration K E n)
-    (hw : (z : Û) - toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.mk (centralElement c) a w) ∈
-      completedOrderLeftIdeal Φ hΦ hΦs a N) :
+variable {A : Type*} [Ring A] [Algebra K A]
+
+/-- **Symbols of central elements are invariants on arcs.** Let `f : U(ĝ) → A` be an algebra
+homomorphism and `I` a left ideal of `A` whose preimage lies in the left ideal of `U(ĝ)` generated
+by the `ι x - χ x` for `x` in `tᴺ L[[t]] ⊕ K`, that is, in the preimage of `I_N`, and which is
+stable under right multiplication by the images of the currents `x tᵐ`, `m ≥ 0`. If a central
+element `z` of `A` agrees modulo `I` with the image of an element `w` of `U(ĝ)` of filtration degree
+`n`, then the symbol of `w` in degree `n`, read in the arc algebra of `S(L)`, is invariant under the
+formal currents `L⟦u⟧`.
+
+This applies to the completed enveloping algebra with the kernel of its projection to `U / I_N`,
+and to the endomorphisms of the vacuum module that commute with the action of the vertex center,
+with the left ideal of those that kill the vacuum. -/
+theorem orderExtensionArcEquiv_symbol_mem_currentInvariants {n : ℕ}
+    {f : UniversalEnvelopingAlgebra K E →ₐ[K] A} {I : Submodule A A}
+    (hI : ∀ u, f u ∈ I → u ∈ J)
+    (hcur : ∀ (m : ℕ) (x : L), ∀ y ∈ I, y * f (UniversalEnvelopingAlgebra.ι K
+      (ofProd c (HahnSeries.single (m : ℤ) (1 : K) ⊗ₜ[K] x, 0))) ∈ I)
+    (z : Subalgebra.center K A) (w : pbwFiltration K E n) (hw : (z : A) - f w ∈ I) :
     orderExtensionArcEquiv Φ hΦ hΦs N
         (SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E n w)) ∈
       ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) := by
   rw [orderExtensionArcEquiv_mem_currentInvariants_iff]
-  intro m x
-  refine LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero (orderCharacter Φ hΦ hΦs a N)
-    (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
-    (I := completedOrderLeftIdeal Φ hΦ hΦs a N) (a := z) ?_ ?_ ?_ w
-    (by rwa [AlgHom.comp_apply])
-  · intro u hu
-    rwa [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff] at hu
-  · intro y hy
-    have := mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal
-      (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg m) 1 x) hy
-    simpa [envelopingι_apply, CentralQuotient.ι_apply] using this
-  · exact (Subalgebra.mem_center_iff.1 z.property _).symm
+  exact fun m x ↦ LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero
+    (orderCharacter Φ hΦ hΦs a N) hI (hcur m x) (Subalgebra.mem_center_iff.1 z.property _).symm w hw
+
+/-- **Generation of central elements from invariants on arcs.** Let `f : U(ĝ) → A` be an algebra
+homomorphism and `I` a left ideal of `A` whose preimage is the left ideal of `U(ĝ)` generated by
+the `ι x - χ x` for `x` in `tᴺ L[[t]] ⊕ K`, that is, the preimage of `I_N`, and which is stable
+under right multiplication by the images of the currents `x tᵐ`, `m ≥ 0`. Let `ζ i` be central
+elements of `A`, congruent modulo `I` to the images of elements `w i` of filtration degree `d i`.
+If the symbols of the `w i`, read in the arc algebra of `S(L)`, generate the invariants of the
+formal currents `L⟦u⟧`, then every central element congruent modulo `I` to an element of the image
+of `U(ĝ)` is congruent modulo `I` to a polynomial in the `ζ i`. -/
+theorem exists_sub_aeval_mem_of_currentInvariants_le {σ : Type*}
+    {f : UniversalEnvelopingAlgebra K E →ₐ[K] A} {I : Submodule A A}
+    (hI : ∀ u, f u ∈ I ↔ u ∈ J)
+    (hcur : ∀ (m : ℕ) (x : L), ∀ y ∈ I, y * f (UniversalEnvelopingAlgebra.ι K
+      (ofProd c (HahnSeries.single (m : ℤ) (1 : K) ⊗ₜ[K] x, 0))) ∈ I)
+    (ζ : σ → Subalgebra.center K A) (d : σ → ℕ) (w : ∀ i, pbwFiltration K E (d i))
+    (hζ : ∀ i, (ζ i : A) - f (w i) ∈ I)
+    (hL : ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) ≤
+      Algebra.adjoin K (Set.range fun i ↦ orderExtensionArcEquiv Φ hΦ hΦs N
+        (SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E (d i) (w i)))))
+    (z : Subalgebra.center K A) {u : UniversalEnvelopingAlgebra K E} (hu : (z : A) - f u ∈ I) :
+    ∃ p : MvPolynomial σ K, ((z - MvPolynomial.aeval ζ p : Subalgebra.center K A) : A) ∈ I := by
+  refine LieCharacter.exists_sub_aeval_mem_of_forall_mem_adjoin (orderCharacter Φ hΦ hΦs a N)
+    (fun u ↦ (hI u).2) ζ d w hζ (fun n y v hv ↦ ?_) z hu
+  -- the symbol of a central element is an invariant, hence a polynomial in the given symbols
+  have hinv := hL (orderExtensionArcEquiv_symbol_mem_currentInvariants (fun u ↦ (hI u).1) hcur
+    y v hv)
+  have hrange : (Set.range fun i ↦ orderExtensionArcEquiv Φ hΦ hΦs N
+      (SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E (d i) (w i)))) =
+      (orderExtensionArcEquiv Φ hΦ hΦs N : _ →ₐ[K] _) '' Set.range fun i ↦
+        SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E (d i) (w i)) := by
+    rw [← Set.range_comp]
+    exact congrArg Set.range (funext fun i ↦ by rw [Function.comp_apply, AlgEquiv.coe_toAlgHom])
+  rw [hrange, ← AlgHom.map_adjoin] at hinv
+  obtain ⟨y, hy, hyv⟩ := hinv
+  exact (orderExtensionArcEquiv Φ hΦ hΦs N).injective hyv ▸ hy
 
 end Center
 

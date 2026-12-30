@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
 public import TauCeti.Algebra.Lie.Current.Center
 public import TauCeti.Algebra.Vertex.Center
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The affine vertex center and nonnegative-current invariants
@@ -18,6 +19,8 @@ for Loop Groups, §3.3.1, Lemma 3.3.2. The main results are:
 
 * Center membership is equivalent to annihilation by every nonnegative current mode.
 * The center is the common kernel of the nonnegative formal-current actions.
+* The modes of a central state commute with the action of the enveloping algebra, so the action
+  of the center on the vacuum module is by endomorphisms of that module.
 * Vacuum values of completed-enveloping central elements are vertex-central.
 
 These results include arbitrary levels and invariant symmetric forms, without a conformal vector.
@@ -29,7 +32,7 @@ public section
 noncomputable section
 
 open scoped TensorProduct LaurentSeries VertexOperator
-open LieAlgebra VertexOperator
+open LieAlgebra VertexOperator TauCeti.UniversalEnvelopingAlgebra
 open LieAlgebra.ofTwoCocycle (centralElement)
 attribute [local instance 1100] HahnSeries.instAlgebra
 
@@ -136,6 +139,45 @@ theorem center_vacuumFormalVertexAxioms_eq_iInf_ker_envelopingAction :
     exact hv u ((mem_orderLieSubalgebra R L 0 u).mp u.property)
   · intro hv u hu
     exact hv (⟨u, (mem_orderLieSubalgebra R L 0 u).mpr hu⟩ : orderLieSubalgebra R L 0)
+
+/-- **Central states act by endomorphisms of the vacuum module.** Every mode `v₍ₙ₎` of a central
+state `v` commutes with the action of `U(ĝ) / (ι K - a)`: it is the endomorphism of the vacuum
+module sending the vacuum to `v₍ₙ₎|0⟩`. -/
+theorem ncoeff_vacuumFormalVertexAxioms_field_apply_smul_of_mem_center
+    {v : VacuumModule Φ hΦ hΦs a} (hv : v ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) (n : ℤ)
+    (u : CentralQuotient R (centralElement c) a) (m : VacuumModule Φ hΦ hΦs a) :
+    (((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v)[[n]]) (u • m) =
+      u • (((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v)[[n]]) m := by
+  -- the modes of `v` commute with the modes of the currents
+  have hcomm (x : L) (k : ℤ) :
+      Commute ((J x)[[k]]) (((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v)[[n]]) := by
+    have h := (vacuumFormalVertexAxioms Φ hΦ hΦs a).lie_ncoeff_field_eq_zero_of_mem_center hv
+      (((J x)[[-1]]) (vacuum Φ hΦ hΦs a)) k n
+    rwa [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum, ← commute_iff_lie_eq] at h
+  -- so `v₍ₙ₎|0⟩` is invariant, and `v₍ₙ₎` is the `U`-linear map sending the vacuum to it
+  have hinv := (mem_center_vacuumFormalVertexAxioms_iff_forall_envelopingι_smul_eq_zero Φ hΦ hΦs a
+    ((((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v)[[n]]) (vacuum Φ hΦ hΦs a))).mp
+    ((mem_center_vacuumFormalVertexAxioms_iff_forall_ncoeff_currentField_apply_eq_zero
+      Φ hΦ hΦs a _).mpr fun x k hk ↦ by
+        rw [(hcomm x k).apply_apply, ncoeff_currentField_vacuum_eq_zero x hk, map_zero])
+  have htop : LinearMap.eqLocus ((vacuumLift _ hinv).restrictScalars R)
+      (((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v)[[n]]) = ⊤ := by
+    apply eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem
+    · rw [LinearMap.mem_eqLocus, LinearMap.restrictScalars_apply, vacuumLift_vacuum]
+    · intro x k b hb
+      rw [LinearMap.mem_eqLocus, LinearMap.restrictScalars_apply] at hb ⊢
+      rw [← (hcomm x k).apply_apply, ← hb, ncoeff_currentField, envelopingAction_apply,
+        envelopingAction_apply, map_smul]
+  rw [← LinearMap.eqLocus_eq_top.1 htop, LinearMap.restrictScalars_apply,
+    LinearMap.restrictScalars_apply, map_smul]
+
+/-- The action of the center of the affine vertex algebra on the vacuum module commutes with the
+action of `U(ĝ) / (ι K - a)`. -/
+instance : SMulCommClass (CentralQuotient R (centralElement c) a)
+    (vacuumFormalVertexAxioms Φ hΦ hΦs a).center (VacuumModule Φ hΦ hΦs a) where
+  smul_comm u z m := by
+    rw [FormalVertexAxioms.center_smul_def, FormalVertexAxioms.center_smul_def,
+      ncoeff_vacuumFormalVertexAxioms_field_apply_smul_of_mem_center Φ hΦ hΦs a z.property]
 
 /-- Central elements of the completed enveloping algebra give nonnegative-current invariant
 vacuum values, hence vertex-central states. -/

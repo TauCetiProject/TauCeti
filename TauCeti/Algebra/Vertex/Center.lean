@@ -13,7 +13,8 @@ public import Mathlib.RingTheory.Derivation.Basic
 # The center of a formal vertex algebra
 
 The center consists of states killed by all nonnegative products. Its multiplication is the
-negative-one product and translation is a derivation. The finite-sum proofs follow the
+negative-one product and translation is a derivation. The vertex algebra is a module over its
+center, a central state acting by its negative-one mode. The finite-sum proofs follow the
 commutative vertex algebra arguments in Fedor K. Popov and Leonardo Rastelli's Lean_VOA,
 `VOA/Core/Commutativity.lean`, revision faedf8eb9e3fe275d3ac09e645aac694e496e965.
 The native statements retain the arbitrary commutative scalar ring and use unique divisibility
@@ -144,6 +145,55 @@ instance : Algebra R A.center :=
 theorem coe_algebraMap_center (r : R) :
     ((algebraMap R A.center r : A.center) : V) = r • A.vacuum := by
   simp only [Algebra.algebraMap_eq_smul_one, Submodule.coe_smul, coe_center_one]
+
+/-! ### The vertex algebra as a module over its center -/
+
+omit [HasUniqueDiv V] in
+/-- A central state `z` acts on the vertex algebra by its negative-one mode `z₍₋₁₎`. -/
+instance : SMul A.center V where
+  smul z v := ((A.field z)[[-1]]) v
+
+omit [HasUniqueDiv V] in
+/-- A central state acts on the vertex algebra by its negative-one mode. -/
+theorem center_smul_def (z : A.center) (v : V) : z • v = ((A.field z)[[-1]]) v :=
+  (rfl)
+
+/-- A formal vertex algebra is a module over its center, a central state `z` acting by its
+negative-one mode `z₍₋₁₎`. On the center itself this is multiplication. -/
+instance : Module A.center V where
+  one_smul v := by simp [center_smul_def]
+  mul_smul z w v := by
+    -- move the central states to the right, where the product is associative
+    rw [center_smul_def, center_smul_def, center_smul_def,
+      A.ncoeff_neg_one_field_apply_comm (z * w).property (v := v), coe_center_mul,
+      A.ncoeff_neg_one_field_apply_comm z.property (v := w),
+      ← A.ncoeff_neg_one_field_apply_assoc v w z.property,
+      ← A.ncoeff_neg_one_field_apply_comm z.property (v := ((A.field v)[[-1]]) w),
+      A.ncoeff_neg_one_field_apply_comm w.property (v := v)]
+  smul_zero z := by simp [center_smul_def]
+  smul_add z v w := by simp [center_smul_def]
+  add_smul z w v := by simp [center_smul_def]
+  zero_smul v := by simp [center_smul_def]
+
+omit [HasUniqueDiv V] in
+/-- On the vacuum a central state acts by creating itself. -/
+@[simp]
+theorem center_smul_vacuum (z : A.center) : z • A.vacuum = z := by
+  rw [center_smul_def, A.ncoeff_neg_one_field_apply_vacuum]
+
+/-- The action of the center on itself is its multiplication, so the inclusion of the center is a
+homomorphism of modules over it. -/
+@[simp]
+theorem center_smul_coe (z w : A.center) : z • (w : V) = (z * w : A.center) := by
+  rw [center_smul_def, coe_center_mul]
+
+/-- The action of the center commutes with the scalars. -/
+instance : SMulCommClass A.center R V where
+  smul_comm z r v := by simp [center_smul_def]
+
+/-- The action of the center is compatible with the scalars. -/
+instance : IsScalarTower R A.center V where
+  smul_assoc r z v := by simp [center_smul_def]
 
 /-- The canonical derivation on the commutative center algebra is translation. -/
 def centerDerivation : Derivation R A.center A.center where

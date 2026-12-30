@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.JetAlgebra.Derivation
 import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
 import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.SpecialLinear.ArcInvariants
-import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
 
 /-!
 # The Feigin--Frenkel isomorphism for `sl₂`
@@ -131,32 +130,25 @@ private theorem exists_sub_sugawaraCenterHom_mem (h : (2 * a) • Φ = killingFo
     exists_symbol_sugawaraMode_eq_jetCoord Φ hΦ hΦs a (n := 2 * N - 2 - k) (N := N) (by omega)
   obtain ⟨b, hb⟩ := exists_sub_toCompletedEnveloping_mem (z : Û) N
   obtain ⟨u, rfl⟩ := CentralQuotient.mk_surjective (centralElement c) a b
-  have key := LieCharacter.exists_sub_aeval_mem_of_forall_mem_adjoin
-    (orderCharacter Φ hΦ hΦs a N)
+  have key := exists_sub_aeval_mem_of_currentInvariants_le
     (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
     (I := completedOrderLeftIdeal Φ hΦ hΦs a N)
-    (fun _ hu ↦ by
-      rwa [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff])
+    (fun _ ↦ by rw [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff])
+    (fun m x y hy ↦ ?_)
     (fun k : ℕ ↦ sugawaraCenterHom h (LaurentCoordinateAlgebra.coord () (k - 2 * N)))
-    (fun _ ↦ 2) w (fun k ↦ ?_) (fun n z v hv ↦ ?_) z (u := u) (by rwa [AlgHom.comp_apply])
+    (fun _ ↦ 2) w (fun k ↦ ?_) (hL.trans_eq ?_) z (u := u) (by rwa [AlgHom.comp_apply])
   · obtain ⟨p, hp⟩ := key
     refine ⟨MvPolynomial.aeval (fun k : ℕ ↦ LaurentCoordinateAlgebra.coord () (k - 2 * N)) p, ?_⟩
     rw [mem_centerOrderIdeal_iff_coe_mem, ← AlgHom.comp_apply, MvPolynomial.comp_aeval]
     exact hp
+  · have := mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal
+      (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg m) 1 x) hy
+    simpa [envelopingι_apply, CentralQuotient.ι_apply] using this
   · have hk : -((k : ℤ) - 2 * N) - 2 = 2 * N - 2 - k := by ring
     rw [coe_sugawaraCenterHom_coord, hk, AlgHom.comp_apply]
     exact hw k
-  · rw [AlgHom.comp_apply] at hv
-    have hinv := hL (orderExtensionArcEquiv_symbol_mem_currentInvariants z v hv)
-    have hrange : Set.range (jetCoord K ⊤ (symmetricCasimir K L)) =
-        (orderExtensionArcEquiv Φ hΦ hΦs N : _ →ₐ[K] _) '' Set.range fun k ↦
-          SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E 2 (w k)) := by
-      rw [← Set.range_comp]
-      refine congrArg Set.range (funext fun k ↦ ?_)
-      rw [Function.comp_apply, AlgEquiv.coe_toAlgHom, hsymb, sub_sub_cancel, Int.toNat_natCast]
-    rw [hrange, ← AlgHom.map_adjoin] at hinv
-    obtain ⟨y, hy, hyv⟩ := hinv
-    exact (orderExtensionArcEquiv Φ hΦ hΦs N).injective hyv ▸ hy
+  · refine congrArg (fun s ↦ Algebra.adjoin K (Set.range s)) (funext fun k ↦ ?_)
+    rw [hsymb, sub_sub_cancel, Int.toNat_natCast]
 
 /-- **Surjectivity from invariants on arcs.** At the critical level, if every function on the arcs
 of `L*` invariant under the formal currents is a polynomial in the jet coordinates of the quadratic
