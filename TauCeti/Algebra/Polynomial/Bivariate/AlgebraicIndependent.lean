@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Bivariate
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Algebraic independence of the indeterminates of `R[X][Y]`
@@ -54,7 +55,9 @@ theorem Transcendental.algebraicIndependent_X_C {K E : Type*} [CommRing K] [Comm
     AlgebraicIndependent K ![(X : E[X]), C w] := by
   have h := (Bivariate.algebraicIndependent_C_X_X K).map'
     (f := Polynomial.mapAlgHom (Polynomial.aeval w : K[X] →ₐ[K] E))
-    (Polynomial.map_injective _ (transcendental_iff_injective.mp hw))
-  convert h.comp (Equiv.swap 0 1) (Equiv.swap 0 1).injective using 1
-  ext i : 1
-  fin_cases i <;> simp
+    (by
+      rw [Polynomial.coe_mapAlgHom]
+      exact Polynomial.map_injective _ (transcendental_iff_injective.mp hw))
+  simpa only [Matrix.comp_vec2, Matrix.cons_cons_comp_swap_zero_one, Polynomial.coe_mapAlgHom,
+    map_C, map_X, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, aeval_X] using
+    h.comp (Equiv.swap 0 1) (Equiv.swap 0 1).injective

@@ -87,6 +87,7 @@ theorem dicksonQuadratic_inv (a c : K) :
   rw [dicksonQuadratic_def, dicksonQuadratic_def, inv_inv, add_comm c⁻¹, sub_sq_comm]
 
 /-- Dickson quadratic factors commute with coefficient maps. -/
+@[simp]
 theorem map_dicksonQuadratic {L : Type*} [Field L] (φ : K →+* L) (a c : K) :
     (dicksonQuadratic a c).map φ = dicksonQuadratic (φ a) (φ c) := by
   simp [dicksonQuadratic_def]
@@ -165,6 +166,24 @@ private theorem eval_dickson_root {a c : K} {n : ℕ} (hcn : c ^ n = 1) :
 private noncomputable def rootProd (a ζ : K) (m : ℕ) : (RatFunc K)[X] :=
   (X - C (root a 1)) * ∏ k ∈ Finset.Icc 1 m, (X - C (root a (ζ ^ k))) * (X - C (root a (ζ ^ k)⁻¹))
 
+/-- Pair the nonconstant powers in an odd cycle with their inverses. -/
+private theorem prod_range_pow_eq_mul_prod_inv {G M : Type*} [GroupWithZero G] [CommMonoid M]
+    {ζ : G} {m : ℕ} (hζ : ζ ^ (2 * m + 1) = 1) (f : G → M) :
+    ∏ j ∈ Finset.range (2 * m + 1), f (ζ ^ j) =
+      f 1 * ∏ k ∈ Finset.Icc 1 m, f (ζ ^ k) * f (ζ ^ k)⁻¹ := by
+  have h0 := (IsUnit.of_pow_eq_one hζ (by omega)).ne_zero
+  calc
+    _ = f 1 * ∏ i ∈ Finset.range (m + m), f (ζ ^ (i + 1)) := by
+      rw [Finset.prod_range_succ', pow_zero, mul_comm, two_mul]
+    _ = f 1 * ∏ i ∈ Finset.range m, f (ζ ^ (i + 1)) * f (ζ ^ (m + m - i)) := by
+      rw [Finset.prod_range_add, Finset.prod_mul_distrib,
+        Finset.prod_range_add_sub_eq (fun j ↦ f (ζ ^ j))]
+    _ = _ := by
+      rw [Finset.prod_Icc_one_eq_prod_range]
+      refine congrArg (f 1 * ·) (Finset.prod_congr rfl fun i hi ↦ ?_)
+      have : m + m - i = 2 * m + 1 - (i + 1) := by omega
+      rw [this, pow_sub₀ _ h0 (by simp at hi; omega), hζ, one_mul]
+
 /-- After `y = v + a / v`, the difference `Dₙ(x, a) - Dₙ(y, a)` is `rootProd a ζ m`. -/
 private theorem dickson_sub_C_eval_eq_rootProd {ζ : K} {m : ℕ}
     (hζ : IsPrimitiveRoot ζ (2 * m + 1)) (a : K) :
@@ -179,22 +198,13 @@ private theorem dickson_sub_C_eval_eq_rootProd {ζ : K} {m : ℕ}
     _ = ∏ j ∈ Finset.range (2 * m + 1), f j := by
       refine eq_prod_X_sub_C_of_monic_of_isRoot (x := fun j ↦ root a (ζ ^ j))
         hm.monic (by rw [hm.natDegree_eq, Finset.card_range]) ?_ ?_
-      · exact fun i hi j hj hij ↦ hζ.pow_inj (Finset.mem_range.mp hi)
-          (Finset.mem_range.mp hj) (root_injective a hij)
+      · exact (root_injective a).comp_injOn hζ.injOn_pow
       · intro j _
         rw [IsRoot.def, eval_sub, eval_C, eval_dickson_root (by
-          rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]), sub_self]
+          rw [pow_right_comm, hζ.pow_eq_one, one_pow]), sub_self]
     _ = rootProd a ζ m := by
-      -- Separate the zeroth root and reverse the last m factors to pair inverse powers.
-      rw [Finset.prod_range_succ', two_mul, Finset.prod_range_add,
-        ← Finset.prod_range_add_sub_eq f m m, rootProd, Finset.prod_Icc_one_eq_prod_range,
-        Finset.prod_mul_distrib, mul_comm _ (f 0)]
-      simp only [f, pow_zero]
-      congr 2
-      refine Finset.prod_congr rfl fun i hi ↦ ?_
-      have : m + m - i = 2 * m + 1 - (i + 1) := by omega
-      rw [this, pow_sub₀ _ (hζ.ne_zero (by omega)) (by simp at hi; omega),
-        hζ.pow_eq_one, one_mul]
+      unfold rootProd f
+      exact prod_range_pow_eq_mul_prod_inv hζ.pow_eq_one (fun c ↦ X - C (root a c))
 
 end Substitution
 

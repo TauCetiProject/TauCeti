@@ -9,7 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.MvPolynomial.DividedDifference
 import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Algebra.Polynomial.Eval.Coeff
-import Mathlib.Tactic.FinCases
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # The separated difference `(f(x) - f(y)) / (x - y)`
@@ -175,6 +175,7 @@ theorem separatedDifference_mul_X (f : R[X]) :
   rw [separatedDifference_leibniz, eval₂_X, separatedDifference_X, mul_one]
 
 /-- The separated difference commutes with every ring homomorphism of the coefficients. -/
+@[simp]
 theorem map_separatedDifference (f : R[X]) (φ : R →+* S) :
     (separatedDifference f).map φ = separatedDifference (f.map φ) := by
   have h : (f.map φ).toMvPolynomial (0 : Fin 2) =
@@ -185,8 +186,8 @@ theorem map_separatedDifference (f : R[X]) (φ : R →+* S) :
     separatedDifference_eq_aeval_firstDividedDifference, h, MvPolynomial.firstDividedDifference_map,
     MvPolynomial.map_aeval_eq_aeval_map_map]
   congr 2
-  funext i
-  fin_cases i <;> simp
+  simpa only [Function.comp_def, MvPolynomial.map_X, map_zero] using
+    Matrix.comp_vec3 (MvPolynomial.map φ) (MvPolynomial.X (1 : Fin 2)) (MvPolynomial.X 0) 0
 
 /-- The **chain rule** for separated differences: with `u = h(x)` and `v = h(y)`,
 `sd(g ∘ h) = sd(g)(u, v) · sd(h)`. -/
@@ -240,12 +241,12 @@ theorem separatedDifference_mul (f : R[X]) :
     separatedDifference f * (MvPolynomial.X 0 - MvPolynomial.X 1) =
       f.eval₂ MvPolynomial.C (MvPolynomial.X 0) - f.eval₂ MvPolynomial.C (MvPolynomial.X 1) := by
   rw [separatedDifference_eq_aeval_firstDividedDifference, mul_comm]
-  have h := congrArg
-    (MvPolynomial.aeval ![MvPolynomial.X (R := R) (1 : Fin 2), MvPolynomial.X 0, 0])
-    (MvPolynomial.sub_mul_firstDividedDifference (f.toMvPolynomial 0))
-  simpa only [map_mul, map_sub, MvPolynomial.aeval_X, MvPolynomial.rename_toMvPolynomial,
-    MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero, Matrix.cons_val_one,
-    aeval_def, MvPolynomial.algebraMap_eq] using h
+  have h := MvPolynomial.sub_mul_eval₂_firstDividedDifference (f.toMvPolynomial 0)
+    MvPolynomial.C (MvPolynomial.X (1 : Fin 2)) (MvPolynomial.X 0) 0
+  rw [← MvPolynomial.algebraMap_eq, ← MvPolynomial.aeval_def, ← MvPolynomial.aeval_def,
+    ← MvPolynomial.aeval_def] at h
+  simpa only [MvPolynomial.aeval_toMvPolynomial, Matrix.cons_val_zero, aeval_def,
+    MvPolynomial.algebraMap_eq] using h
 
 /-- The separated difference is the unique `P` with `P · (x - y) = f(x) - f(y)`, over every
 commutative ring. -/
