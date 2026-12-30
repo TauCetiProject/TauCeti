@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
 import TauCeti.AlgebraicGeometry.Descent.FixedField
+import TauCeti.AlgebraicGeometry.GroupAction.GlobalSections
 import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
@@ -55,57 +56,6 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-section SectionsAction
-
-variable {E Ω : Type u} [Field E] [Field Ω] [Algebra E Ω] {P : Scheme.{u}}
-  {s : P ⟶ Spec (.of Ω)} {σ : Gal(Ω/E) → (P ⟶ P)}
-
-/-- Pullback of global functions along `σ g` is semilinear over `Ω`. -/
-private theorem appTop_algebraMap (hσs : ∀ g, σ g ≫ s = s ≫ specComap Ω Gal(Ω/E) g)
-    (g : Gal(Ω/E)) (a : Ω) :
-    letI : P.Over (Spec (.of Ω)) := ⟨s⟩
-    letI := P.algebraOfOver Ω ⊤
-    (σ g).appTop (algebraMap Ω Γ(P, ⊤) a) = algebraMap Ω Γ(P, ⊤) (g a) := by
-  let : P.Over (Spec (.of Ω)) := ⟨s⟩
-  have hs : σ g ≫ (P ↘ Spec (.of Ω)) = (P ↘ Spec (.of Ω)) ≫
-      Spec.map (CommRingCat.ofHom (MulSemiringAction.toRingHom Gal(Ω/E) Ω g)) := by
-    rw [← specComap_def]
-    -- The local `Over` instance takes `s` as the structure morphism of `P`.
-    exact hσs g
-  have h := Hom.appTop_baseRingToGlobalSections_of_comp_eq hs a
-  rw [MulSemiringAction.toRingHom_apply, AlgEquiv.smul_def] at h
-  rwa [algebraMap_eq_baseRingToStructurePresheaf_app, baseRingToStructurePresheaf_app_top]
-
-/-- The action of `Gal(Ω/E)` on the global functions of a scheme over `Ω` given by a semilinear
-system. -/
-private theorem exists_sectionsAction (hσ1 : σ 1 = 𝟙 P) (hσmul : ∀ g h, σ (g * h) = σ g ≫ σ h)
-    (hσs : ∀ g, σ g ≫ s = s ≫ specComap Ω Gal(Ω/E) g) :
-    letI : P.Over (Spec (.of Ω)) := ⟨s⟩
-    letI := P.algebraOfOver Ω ⊤
-    letI := Algebra.compHom Γ(P, ⊤) (algebraMap E Ω)
-    ∃ act : Gal(Ω/E) →* (Γ(P, ⊤) ≃ₐ[E] Γ(P, ⊤)), ∀ g x, act g x = (σ g).appTop x := by
-  have hact := appTop_algebraMap hσs
-  let : P.Over (Spec (.of Ω)) := ⟨s⟩
-  let : Algebra Ω Γ(P, ⊤) := P.algebraOfOver Ω ⊤
-  let : Algebra E Γ(P, ⊤) := Algebra.compHom Γ(P, ⊤) (algebraMap E Ω)
-  -- The `E`-algebra structure is by definition restricted from `Ω`.
-  have : IsScalarTower E Ω Γ(P, ⊤) := .of_algebraMap_eq' rfl
-  let φ (g : Gal(Ω/E)) : Γ(P, ⊤) →ₐ[E] Γ(P, ⊤) := AlgHom.mk' (σ g).appTop.hom fun c x ↦ by
-    rw [Algebra.smul_def, map_mul, IsScalarTower.algebraMap_apply E Ω Γ(P, ⊤), hact, g.commutes,
-      ← IsScalarTower.algebraMap_apply, ← Algebra.smul_def]
-  have hφ (g x) : φ g x = (σ g).appTop x := congrFun (AlgHom.coe_mk' _ _) x
-  let act₀ : Gal(Ω/E) →* (Γ(P, ⊤) →ₐ[E] Γ(P, ⊤)) :=
-    { toFun := φ
-      map_one' := AlgHom.ext fun x ↦ by
-        rw [hφ, hσ1, Hom.id_appTop, CommRingCat.id_apply, AlgHom.one_apply]
-      map_mul' g h := AlgHom.ext fun x ↦ by
-        rw [AlgHom.mul_apply, hφ, hφ, hφ, hσmul, Hom.comp_appTop, CommRingCat.comp_apply] }
-  refine ⟨(AlgEquiv.algHomUnitsEquiv E Γ(P, ⊤)).toMonoidHom.comp act₀.toHomUnits, fun g x ↦ ?_⟩
-  rw [← hφ]
-  simp [act₀]
-
-end SectionsAction
-
 /-- **Effective descent of affine schemes from a finitely generated extension.** Let `E` be a field
 of characteristic zero and `Ω` an algebraically closed extension of `E` of infinite transcendence
 degree. Let `P` be a scheme over `Ω` with a semilinear system `σ`, that is, endomorphisms `σ g` over
@@ -142,28 +92,41 @@ theorem exists_isPullback_of_isPullback_of_fg {E Ω : Type u} [Field E] [CharZer
     · rw [hσπ₀ 1 (one_mem _), Category.id_comp]
     · rw [hσs, specComap_one, Category.comp_id, Category.id_comp]
   have hspan := span_range_appTop_eq_top_of_isPullback hP₀
-  have hsemi := appTop_algebraMap hσs
-  obtain ⟨act, hact⟩ := exists_sectionsAction hσ1 hσmul hσs
+  -- As `σ` reverses the composition of automorphisms, `g ↦ σ g⁻¹` is an action on `P`.
+  let act : Gal(Ω/E) →* Aut P := (Aut.unitsEndEquivAut P).toMonoidHom.comp <| MonoidHom.toHomUnits
+    { toFun g := End.of (σ g⁻¹)
+      map_one' := End.ext (by rw [inv_one, hσ1, End.one_asHom])
+      map_mul' g h := End.ext (by rw [mul_inv_rev, hσmul, End.mul_asHom]) }
+  -- `Aut.unitsEndEquivAut` and `MonoidHom.toHomUnits` keep the underlying morphism, by definition.
+  have hact (g) : (act g).asIso.hom = σ g⁻¹ := rfl
   let : P.Over (Spec (.of Ω)) := ⟨s⟩
   let : Algebra Ω Γ(P, ⊤) := P.algebraOfOver Ω ⊤
   let : Algebra E Γ(P, ⊤) := Algebra.compHom Γ(P, ⊤) (algebraMap E Ω)
+  -- The `E`-algebra structure is by definition restricted from `Ω`.
   have : IsScalarTower E Ω Γ(P, ⊤) := .of_algebraMap_eq' rfl
+  let : MulSemiringAction Gal(Ω/E) Γ(P, ⊤) := globalSectionsMulSemiringAction act
+  have hsmul (g : Gal(Ω/E)) (x : Γ(P, ⊤)) : g • x = (σ g).appTop x := by
+    rw [globalSectionsMulSemiringAction_smul_def, hact, inv_inv]
+  have hsemi (g : Gal(Ω/E)) (a : Ω) (x : Γ(P, ⊤)) : g • (a • x) = g a • (g • x) :=
+    globalSectionsMulSemiringAction_smul_smul (σ := act)
+      -- The local `Over` instance takes `s` as the structure morphism of `P`.
+      (fun g ↦ by rw [hact, specAction_asIso_hom]; exact hσs g⁻¹) g a x
+  have : SMulCommClass Gal(Ω/E) E Γ(P, ⊤) := ⟨fun g c x ↦ by
+    rw [← algebraMap_smul Ω c x, hsemi, g.commutes, algebraMap_smul]⟩
   -- The model is the spectrum of the ring of invariant global functions.
-  let : MulSemiringAction Gal(Ω/E) Γ(P, ⊤) := .compHom _ act
-  have : SMulCommClass Gal(Ω/E) E Γ(P, ⊤) := ⟨fun g ↦ map_smul (act g)⟩
   let S := FixedPoints.subalgebra E Γ(P, ⊤) Gal(Ω/E)
-  have hS (x) : x ∈ S ↔ ∀ g, act g x = x := FixedPoints.mem_subalgebra
   refine ⟨_, _, _, inferInstance, isPullback_isoSpec_hom_SpecMap_of_isBaseChange s S.val
-    (act.isBaseChange_fixedSubalgebra_of_fg hΩ (fun g a x ↦ ?_) hL ?_ S hS), fun g ↦ ?_⟩
-  · rw [hact, hact, Algebra.smul_def, map_mul, hsemi, ← Algebra.smul_def]
+    ((MulSemiringAction.toAlgAut Gal(Ω/E) E Γ(P, ⊤)).isBaseChange_fixedSubalgebra_of_fg hΩ hsemi hL
+      ?_ S fun _ ↦ FixedPoints.mem_subalgebra), fun g ↦ ?_⟩
   · rw [eq_top_iff, ← hspan]
     refine Submodule.span_mono ?_
     rintro _ ⟨b, rfl⟩ g hg
-    rw [hact, ← CommRingCat.comp_apply, ← Hom.comp_appTop, hσπ₀ g hg]
+    rw [MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply, hsmul,
+      ← CommRingCat.comp_apply, ← Hom.comp_appTop, hσπ₀ g hg]
   · rw [← Scheme.isoSpec_hom_naturality_assoc, ← Spec.map_comp]
     congr 2
     ext x
     simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, RingHom.coe_coe,
-      Subalgebra.coe_val, ← hact] using (hS x).1 x.property g
+      Subalgebra.coe_val, ← hsmul] using FixedPoints.mem_subalgebra.1 x.property g
 
 end AlgebraicGeometry.Scheme

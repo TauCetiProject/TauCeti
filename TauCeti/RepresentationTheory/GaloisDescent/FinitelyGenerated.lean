@@ -15,7 +15,6 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.RestrictScalars
 import TauCeti.FieldTheory.IntermediateField.Adjoin.SubmoduleRelation
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.Embedding
-import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.RepresentationTheory.GaloisDescent.FiniteIndex
 import TauCeti.RepresentationTheory.GaloisDescent.Injective
@@ -34,8 +33,10 @@ representation of `Gal(Ω/E)`, the group of all automorphisms of `Ω` over `E`, 
 `V`. If there is a finitely generated extension `L / E` in `Ω` such that the vectors fixed by the
 automorphisms over `L` span `V`, then already the vectors fixed by all of `Gal(Ω/E)` span `V`, and
 `Ω ⊗[E] V^Gal(Ω/E) → V` is bijective. So a semilinear system which is split over some finitely
-generated extension of `E` is split over `E`. There is no dimension restriction on `V`. For an
-`Ω`-algebra with a semilinear action by ring automorphisms, the fixed points are an `E`-form.
+generated extension of `E` is split over `E`. There is no dimension restriction on `V`. Likewise, if
+`Gal(Ω/E)` acts semilinearly on an `Ω`-algebra by ring automorphisms, and the elements fixed by the
+automorphisms over some finitely generated extension of `E` span the algebra, then the elements
+fixed by all of `Gal(Ω/E)` are an `E`-form of it.
 
 The extension `L` has to be the same for all vectors, and `Ω / E` must have infinite transcendence
 degree. The Kähler differentials of `Ω / E` are spanned by the differentials `dt`, and `dt` is fixed
@@ -51,7 +52,8 @@ single field `L = E(t)` works for all vectors.
   representations spanned by their invariant vectors.
 * `TauCeti.GaloisDescent.liftBaseChange_invariants_bijective_of_fg`: then `V` is the scalar
   extension of its space of invariant vectors.
-* `MonoidHom.isBaseChange_fixedSubalgebra_of_fg`: the version for algebras.
+* `MonoidHom.isBaseChange_fixedSubalgebra_of_fg`: the version for algebras, under the same
+  hypothesis.
 
 ## Proof
 
@@ -94,21 +96,6 @@ omit [Module Ω V] in
 private theorem mem_fixedBy {K : IntermediateField E Ω} {v : V} :
     v ∈ fixedBy ρ K ↔ ∀ g ∈ K.fixingSubgroup, ρ g v = v := by
   simp [fixedBy, Representation.mem_invariants]
-
-/-- The conjugate `x ↦ ρ g (p (g⁻¹ x))` of a polynomial `p` with coefficients in `V` is given by a
-polynomial with coefficients in `V`. -/
-private theorem exists_eval_eq_apply_eval
-    (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
-    (g : Gal(Ω/E)) (p : PolynomialModule Ω V) :
-    ∃ q : PolynomialModule Ω V,
-      ∀ x, PolynomialModule.eval x q = ρ g (PolynomialModule.eval (g⁻¹ x) p) := by
-  induction p using PolynomialModule.induction_linear with
-  | zero => exact ⟨0, by simp⟩
-  | add p p' hp hp' =>
-    obtain ⟨q, hq⟩ := hp
-    obtain ⟨q', hq'⟩ := hp'
-    exact ⟨q + q', fun x ↦ by simp [hq, hq']⟩
-  | single n v => exact ⟨.single Ω n (ρ g v), fun x ↦ by simp [hsemi]⟩
 
 /-- The operator `ρ g`, as a map semilinear along `g`. -/
 private def semilinearEnd (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
@@ -163,7 +150,11 @@ private theorem apply_eq_of_moves [IsAlgClosed Ω] [CharZero E]
     (hy : ρ τ y = y) (hsy : d.eval s • y = PolynomialModule.eval s U) (hc : c ∈ K)
     (hdc : d.eval c ≠ 0) :
     ρ τ ((d.eval c)⁻¹ • PolynomialModule.eval c U) = (d.eval c)⁻¹ • PolynomialModule.eval c U := by
-  obtain ⟨U', hU'⟩ := exists_eval_eq_apply_eval hsemi τ U
+  -- The conjugate `x ↦ ρ τ (U (τ⁻¹ x))` of `U` is a polynomial with coefficients in `V`.
+  let f := semilinearEnd hsemi τ
+  let U' : PolynomialModule Ω V := .ofCoeff Ω (U.coeff.mapRange f (map_zero f))
+  have hU' (x : Ω) : PolynomialModule.eval x U' = ρ τ (PolynomialModule.eval (τ⁻¹ x) U) := by
+    simpa [f, semilinearEnd_apply] using PolynomialModule.eval_ofCoeff_mapRange f U (τ⁻¹ x)
   -- Clearing denominators, the claim at `c` reads `Φ(c) = 0`. By `d(s) • y = U(s)`, `Φ(s) = 0`.
   let Φ : PolynomialModule Ω V := (τ • d) • U - d • U'
   have hΦ (x : Ω) : PolynomialModule.eval x Φ = τ (d.eval (τ⁻¹ x)) • PolynomialModule.eval x U -
@@ -289,8 +280,7 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
       (ρ.invariants_comp_subtype_antitone (fixingSubgroup_antitone <|
         TauCeti.IntermediateField.restrictScalars_adjoin_le_of_le (hle K t) {σ t}) hy) i
   obtain ⟨q, P, hq, hsy⟩ :=
-    TauCeti.IntermediateField.exists_aeval_smul_eq_sum_of_repr_mem b fun i ↦
-      (mem_restrictScalars E).1 (hrepr i)
+    b.exists_aeval_smul_eq_sum_of_repr_mem fun i ↦ (mem_restrictScalars E).1 (hrepr i)
   let d : Ω[X] := q.map (algebraMap _ Ω)
   let U : PolynomialModule Ω V := ∑ i ∈ (b.repr y).support,
     (P i).map (algebraMap _ Ω) • PolynomialModule.single Ω 0 (b i)
@@ -325,16 +315,15 @@ private theorem mem_span_of_adj_algebraic
     {K : IntermediateField E Ω} {x : Ω} (hx : IsAlgebraic K x) {w : V}
     (hw : w ∈ fixedBy ρ (adj K x)) :
     w ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
-  have horb := finite_orbit_of_isIntegral_fixedField
-    (hx.isIntegral.tower_top (A := fixedField K.fixingSubgroup))
-  have hcomap : (adj K x).fixingSubgroup.comap K.fixingSubgroup.subtype =
-      MulAction.stabilizer K.fixingSubgroup x := by
-    ext g
-    rw [Subgroup.mem_comap, mem_fixingSubgroup_restrictScalars_adjoin_simple,
-      MulAction.mem_stabilizer_iff, Subgroup.smul_def, AlgEquiv.smul_def]
-    exact and_iff_right g.property
-  have : ((adj K x).fixingSubgroup.comap K.fixingSubgroup.subtype).FiniteIndex :=
-    hcomap ▸ (MulAction.finite_orbit_iff_finiteIndex_stabilizer x).mp horb
+  have hle : K ≤ adj K x := le_of_isScalarTower
+  have hadj : extendScalars hle = K⟮x⟯ :=
+    restrictScalars_injective E (extendScalars_restrictScalars hle)
+  have := adjoin.finiteDimensional hx.isIntegral
+  have : ((adj K x).fixingSubgroup.comap K.fixingSubgroup.subtype).FiniteIndex := by
+    refine ⟨?_⟩
+    rw [Subgroup.comap_subtype, ← Subgroup.relIndex,
+      relIndex_fixingSubgroup_eq_index_extendScalars hle, hadj]
+    exact Subgroup.FiniteIndex.index_ne_zero
   refine mem_span_invariants_of_finiteIndex (F := Ω) (τ := ρ.comp K.fixingSubgroup.subtype)
     K.fixingSubgroup.subtype (adj K x).fixingSubgroup (fun g hg ↦ ?_)
     (fun g a v ↦ by simpa [AlgEquiv.smul_def] using hsemi g a v) fun g hg ↦ mem_fixedBy.1 hw g hg

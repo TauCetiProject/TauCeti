@@ -29,8 +29,8 @@ multiplication by polynomials in `x`.
 
 * `TauCeti.IntermediateField.exists_aeval_mul_mem_of_mem_span_adjoin_simple`: finitely many elements
   of the `K⟮x⟯`-span of such a set `S` are carried into `S` by one nonzero polynomial in `x`.
-* `TauCeti.IntermediateField.exists_aeval_smul_eq_sum_of_repr_mem`: a vector whose coordinates in
-  a basis lie in `K⟮x⟯` has a multiple whose coordinates are polynomials in `x`.
+* `Module.Basis.exists_aeval_smul_eq_sum_of_repr_mem`: a vector whose coordinates in a basis lie in
+  `K⟮x⟯` has a multiple whose coordinates are polynomials in `x`.
 * `TauCeti.IntermediateField.sum_map_mul_mem_of_mem_adjoin`: clearing denominators transfers
   `∑ l ∈ s, φ (r l) * v l ∈ W` to `∑ l ∈ s, φ (f (r l)) * v l ∈ W` for `v l ∈ adjoin K S`.
 * `TauCeti.IntermediateField.sum_map_mul_mem_of_mem_adjoin_submonoid`: generator form for a
@@ -91,8 +91,8 @@ theorem exists_aeval_mul_mem_of_mem_span_adjoin_simple {x : L} {S : Set L} (h0 :
 /-- **Clearing the denominators of coordinates.** If the coordinates of a vector `y` in a basis `b`
 of an `L`-vector space lie in `K⟮x⟯`, then a multiple of `y` by a nonzero polynomial in `x` over `K`
 has coordinates which are polynomials in `x` over `K`. -/
-theorem exists_aeval_smul_eq_sum_of_repr_mem {x : L} {ι V : Type*} [AddCommGroup V] [Module L V]
-    (b : Module.Basis ι L V) {y : V} (hy : ∀ i, b.repr y i ∈ K⟮x⟯) :
+theorem _root_.Module.Basis.exists_aeval_smul_eq_sum_of_repr_mem {x : L} {ι V : Type*}
+    [AddCommGroup V] [Module L V] (b : Module.Basis ι L V) {y : V} (hy : ∀ i, b.repr y i ∈ K⟮x⟯) :
     ∃ (q : K[X]) (P : ι → K[X]), Polynomial.aeval x q ≠ 0 ∧
       Polynomial.aeval x q • y = ∑ i ∈ (b.repr y).support, Polynomial.aeval x (P i) • b i := by
   obtain ⟨q, hq, hqP⟩ := exists_aeval_mul_mem_of_mem_span_adjoin_simple

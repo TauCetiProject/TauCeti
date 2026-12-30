@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!

@@ -80,10 +80,10 @@ All names are in the namespace `AlgebraicGeometry.Scheme`.
   `E₂` of `L / k`, each of them the fixed field of the automorphisms of `L` over it, meet in `k`,
   then for the last three statements it is enough to have invariance, respectively equivariance,
   under the automorphisms fixing `E₁` and those fixing `E₂`.
-* `existsUnique_comp_eq_and_isPullback_of_isInvariant`: let `K` be a field between `k` and `L` which
-  is the fixed field of a group `G` acting on `L`. If `P` is the base change of a scheme over `k`
-  and of a scheme over `K`, compatibly with the action of `G`, then the second scheme is the base
-  change of the first.
+* `existsUnique_comp_eq_and_isPullback_of_isInvariant`: let `K` be the fixed field of a group `G`
+  acting on `L`, and `k` a commutative ring with a compatible map to `K`, for instance a subfield.
+  If `P` is the base change of a scheme over `k` and of a scheme over `K`, compatibly with the
+  action of `G`, then the second scheme is the base change of the first.
 
 ## References
 
@@ -400,13 +400,14 @@ end IntermediateField
 
 section IntermediateModel
 
-/-- **Models over an intermediate field.** Let `L / K / k` be a tower of fields and `G` a group
-acting on `L` with fixed field `K`. Let `P` be a scheme over `L` with endomorphisms `σ g` over the
-action of `G`, let `X₀` be a scheme over `K` and `X` a scheme over `k`, and suppose that `P` is the
-base change of both, with projections invariant under all `σ g`. Then the projection to `X` factors
-through a unique morphism `q : X₀ ⟶ X`, and `q` exhibits `X₀` as the base change of `X` to `K`. -/
+/-- **Models over an intermediate field.** Let `L / K` be a field extension, `G` a group acting
+on `L` with fixed field `K` and `k` a commutative ring with a map to `K`, for instance a subfield.
+Let `P` be a scheme over `L` with endomorphisms `σ g` over the action of `G`, let `X₀` be a scheme
+over `K` and `X` a scheme over `k`, and suppose that `P` is the base change of both, with
+projections invariant under all `σ g`. Then the projection to `X` factors through a unique morphism
+`q : X₀ ⟶ X`, and `q` exhibits `X₀` as the base change of `X` to `K`. -/
 theorem existsUnique_comp_eq_and_isPullback_of_isInvariant
-    {k K L : Type u} [Field k] [Field K] [Field L] [Algebra k K] [Algebra K L] [Algebra k L]
+    {k K L : Type u} [CommRing k] [Field K] [Field L] [Algebra k K] [Algebra K L] [Algebra k L]
     [IsScalarTower k K L] {G : Type v} [Group G] [MulSemiringAction G L]
     [Algebra.IsInvariant K L G] {P : Scheme.{u}} {s : P ⟶ Spec (.of L)} {σ : G → (P ⟶ P)}
     (hσs : ∀ g, σ g ≫ s = s ≫ specComap L G g) {X₀ : Scheme.{u}}

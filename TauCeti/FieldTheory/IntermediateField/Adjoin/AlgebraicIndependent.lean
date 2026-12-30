@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.FieldTheory.AlgebraicClosure
+import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.RingTheory.Adjoin.Polynomial.Bivariate
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
@@ -239,5 +240,5 @@ theorem Transcendental.adjoin_simple_comm {K E : Type*} [Field K] [Field E] [Alg
 /-- A finitely generated intermediate field has finite transcendence degree. -/
 theorem IntermediateField.FG.trdeg_lt_aleph0 {F E : Type*} [Field F] [Field E] [Algebra F E]
     {K : IntermediateField F E} (hK : K.FG) : Algebra.trdeg F K < Cardinal.aleph0 := by
-  obtain ⟨S, rfl⟩ := hK
-  exact (TauCeti.trdeg_adjoin_le _).trans_lt (by simp)
+  have := IntermediateField.essFiniteType_iff.mpr hK
+  exact _root_.trdeg_lt_aleph0 F K

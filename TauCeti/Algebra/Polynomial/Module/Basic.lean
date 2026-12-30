@@ -23,6 +23,10 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   (`PolynomialModule.coe_lsingle`).
 * The coefficients of `PolynomialModule.map R' φ x` are the images under `φ` of those of `x`
   (`PolynomialModule.coeff_map`).
+* A map `f : M → M'` semilinear along a ring homomorphism `φ : R → R'` can be applied to the
+  coefficients of `x : PolynomialModule R M`, and the value of the result at `φ r` is the image
+  under `f` of the value of `x` at `r` (`PolynomialModule.eval_ofCoeff_mapRange`). It extends
+  Mathlib's `PolynomialModule.eval_map` to semilinear maps.
 * The action of `R[X]` has a top coefficient formula: if the coefficients of `f : R[X]` above `l`
   kill `x : PolynomialModule R M` and the coefficients of `x` above `d` vanish, the coefficient of
   `f • x` in degree `l + d` is `f.coeff l • x.coeff d`
@@ -199,6 +203,18 @@ theorem exists_sum_map_lof_comp_component_eq {κ : Type*} [DecidableEq κ] {M : 
   · rw [DFinsupp.notMem_support_iff.1 hk, map_zero]
 
 end DirectSum
+
+/-- Let `f : M → M'` be semilinear along a ring homomorphism `φ : R → R'`, and apply `f` to the
+coefficients of a polynomial `x` with coefficients in `M`. The value of the result at `φ r` is the
+image under `f` of the value of `x` at `r`. -/
+@[simp]
+theorem eval_ofCoeff_mapRange {R' M M' : Type*} [CommRing R'] [AddCommGroup M] [Module R M]
+    [AddCommGroup M'] [Module R' M'] {φ : R →+* R'} (f : M →ₛₗ[φ] M') (x : PolynomialModule R M)
+    (r : R) :
+    eval (φ r) (ofCoeff R' (x.coeff.mapRange f (map_zero f))) = f (eval r x) := by
+  rw [eval_apply, eval_apply, coeff_ofCoeff, Finsupp.sum_mapRange_index fun _ ↦ smul_zero _,
+    map_finsuppSum]
+  simp only [map_smulₛₗ, map_pow]
 
 section Span
 
