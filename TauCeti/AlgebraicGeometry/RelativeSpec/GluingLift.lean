@@ -12,12 +12,12 @@ import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
 /-!
-# Morphisms to and from relatively glued spectra
+# Functions on, and morphisms to, relatively glued spectra
 
 Let `F` be a presheaf of rings on the affine opens of a scheme `X`, under the structure presheaf and
 coequifibered over it. Mathlib glues the spectra `Spec F(U)` to a scheme affine over `X`
 (`AlgebraicGeometry.Scheme.AffineZariskiSite.relativeGluingData`). This file describes the functions
-on the glued scheme, and the morphisms to and from it, in terms of `F`.
+on the glued scheme, and the morphisms to it, in terms of `F`.
 
 * The functions on the part over an affine open `U` of `X` are `F(U)`.
 * For a scheme `q : T ⟶ X` over `X`, a morphism from `F` to the presheaf `U ↦ Γ(T, q⁻¹ U)` under the
