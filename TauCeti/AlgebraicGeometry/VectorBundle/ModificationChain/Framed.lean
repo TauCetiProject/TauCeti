@@ -29,8 +29,8 @@ nontrivial automorphisms, so that isomorphism classes of framed chains lose no i
 * `TauCeti.AlgebraicGeometry.FramedModificationChain.subsingleton_hom`: rigidity;
 * `TauCeti.AlgebraicGeometry.FramedModificationChain.trivialIsoMk`: isomorphisms from the trivial
   framed chain;
-* `TauCeti.AlgebraicGeometry.FramedModificationChain.nonempty_iso_trivial`: framed chains whose
-  modifications are defined everywhere are trivial;
+* `TauCeti.AlgebraicGeometry.FramedModificationChain.nonempty_iso_trivial_of_modification_eq_map`:
+  framed chains whose modifications are restrictions of isomorphisms of bundles are trivial;
 * `TauCeti.AlgebraicGeometry.FramedModificationChain.restrict`,
   `TauCeti.AlgebraicGeometry.FramedModificationChain.pullback`: restriction to smaller opens and
   pullback along a morphism of schemes.
@@ -255,11 +255,14 @@ theorem subsingleton_hom (hU : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι (U j)
     (C D : FramedModificationChain n U) : Subsingleton (C ⟶ D) :=
   ⟨fun f g ↦ hom_ext (ModificationChain.hom_ext_of_app hU _ (app_last_eq f g))⟩
 
-/-- A framed chain whose modifications are defined on all of `X` is isomorphic to the trivial one.
--/
-theorem nonempty_iso_trivial (hU : ∀ j, U j = ⊤) (C : FramedModificationChain n U) :
+/-- A framed chain whose modifications are restrictions of isomorphisms of bundles on `X` is
+isomorphic to the trivial one. -/
+theorem nonempty_iso_trivial_of_modification_eq_map (C : FramedModificationChain n U)
+    (φ : ∀ j : Fin k, (C.bundle j.castSucc).obj ≅ (C.bundle j.succ).obj)
+    (hφ : ∀ j, (C.modification j).hom =
+      (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (φ j).hom) :
     Nonempty (trivial n U ≅ C) := by
-  obtain ⟨e, he⟩ := C.toModificationChain.exists_const_iso_of_eq_top hU
+  obtain ⟨e, he⟩ := C.toModificationChain.exists_const_iso_of_modification_eq_map φ hφ
   let t : (ModificationChain.const n U).obj (FixedRank.free X n) ≅
       (ModificationChain.const n U).obj (C.bundle (Fin.last k)) :=
     (ModificationChain.const n U).mapIso (ObjectProperty.isoMk _ C.trivialization)
@@ -270,6 +273,14 @@ theorem nonempty_iso_trivial (hU : ∀ j, U j = ⊤) (C : FramedModificationChai
   refine ⟨isoMk (t ≪≫ e :) ((app_frame_iff _).mpr ?_)⟩
   rw [trivialization_trivial]
   exact (Category.id_comp _).trans h
+
+/-- A framed chain whose modifications are defined on all of `X` is isomorphic to the trivial one.
+-/
+theorem nonempty_iso_trivial (hU : ∀ j, U j = ⊤) (C : FramedModificationChain n U) :
+    Nonempty (trivial n U ≅ C) :=
+  have (j : Fin k) := isEquivalence_pullback_ι_of_eq_top (hU j)
+  C.nonempty_iso_trivial_of_modification_eq_map
+    (fun j ↦ (FiniteLocallyFreeSheaf.pullback (ι (U j))).preimageIso (C.modification j)) (by simp)
 
 end Trivialization
 
