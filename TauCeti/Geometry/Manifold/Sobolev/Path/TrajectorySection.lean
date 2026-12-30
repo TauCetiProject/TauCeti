@@ -11,7 +11,10 @@ public import TauCeti.Geometry.Manifold.Sobolev.Path.LpBundle
 public import TauCeti.Geometry.Manifold.Sobolev.Path.VectorField
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
+import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # The trajectory section on the space of Sobolev paths
@@ -66,6 +69,12 @@ function the index is the difference of the Morse indices of `x` and `y`.
 * `TauCeti.IsPathTube.trajectorySection_ae_eq_fderiv_apply`: its transformation law.
 * `TauCeti.IsPathTube.mvfderiv_trajectorySection_eq_coordChange_comp`: the transformation law of its
   derivative at a zero.
+* `TauCeti.IsPathTube.injective_mvfderiv_trajectorySection_iff`,
+  `TauCeti.IsPathTube.surjective_mvfderiv_trajectorySection_iff`,
+  `TauCeti.IsPathTube.bijective_fderiv_trajectorySection_comp_symm_iff`: hence whether its
+  derivative at a zero is injective, surjective or bijective does not depend on the tube.
+* `TauCeti.IsPathTube.eventually_trajectorySection_eq_zero_iff_eq`: a zero at which the derivative
+  is bijective is isolated.
 * `TauCeti.IsPathTube.hasStrictFDerivAt_trajectorySection_comp_symm`: its derivative.
 * `TauCeti.IsPathTube.isFredholm_fderiv_trajectorySection_comp_symm`,
   `TauCeti.IsPathTube.index_fderiv_trajectorySection_comp_symm`: its derivative is Fredholm, with
@@ -81,7 +90,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Set TopologicalSpace TauCeti.WeakDerivStep
+open Filter Function MeasureTheory Set TopologicalSpace TauCeti.WeakDerivStep
 open scoped ENNReal Manifold Topology
 
 namespace TauCeti
@@ -241,7 +250,8 @@ zero of the trajectory section with graph in the images of two tubes `Θ` and `�
 `β` of the section read in `Θ'` is the derivative of the section read in `Θ`, followed by the
 transition map from `Θ` to `Θ'` of the bundle `TauCeti.SobolevPathSpace.lpBundleCore` of `Lᵖ` vector
 fields along paths. In particular, whether the derivative is injective or surjective does not depend
-on the tube. -/
+on the tube (`TauCeti.IsPathTube.injective_mvfderiv_trajectorySection_iff`,
+`TauCeti.IsPathTube.surjective_mvfderiv_trajectorySection_iff`). -/
 theorem mvfderiv_trajectorySection_eq_coordChange_comp (h' : IsPathTube J x y Θ')
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
       fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N))
@@ -252,11 +262,10 @@ theorem mvfderiv_trajectorySection_eq_coordChange_comp (h' : IsPathTube J x y Θ
         (mvfderiv 𝓘(ℝ, SobolevPath p E) (h.trajectorySection hp X) β) := by
   have hs := h.isOpen_sobolevChart_source.mem_nhds hβ
   have hs' := h'.isOpen_sobolevChart_source.mem_nhds hβ'
-  have hbase (i : {Θ // IsPathTube J x y Θ}) : (SobolevPathSpace.lpBundleCore J hp x y).baseSet i =
-      (i.property.sobolevChart hp).source := SobolevPathSpace.lpBundleCore_localTriv_baseSet i
   refine mvfderiv_eq_comp_of_eventuallyEq_clm_apply ?_
     (((SobolevPathSpace.lpBundleCore J hp x y).continuousOn_coordChange ⟨Θ, h⟩
-      ⟨Θ', h'⟩).continuousAt (by simpa only [hbase] using inter_mem hs hs'))
+      ⟨Θ', h'⟩).continuousAt (by
+        simpa only [SobolevPathSpace.lpBundleCore_baseSet] using inter_mem hs hs'))
     (((h.contMDiffOn_trajectorySection hbot htop hx hy le_rfl hX).contMDiffAt hs).mdifferentiableAt
       one_ne_zero) hzero
   filter_upwards [hs, hs'] with γ hγ hγ'
@@ -264,15 +273,87 @@ theorem mvfderiv_trajectorySection_eq_coordChange_comp (h' : IsPathTube J x y Θ
   filter_upwards [SobolevPathSpace.coeFn_lpBundleCore_coordChange ⟨Θ, h⟩ ⟨Θ', h'⟩ hγ hγ'
       (h.trajectorySection hp X γ),
     h.trajectorySection_ae_eq_fderiv_apply hbot htop hx hy h' hX hγ hγ'] with s h₁ h₂
-  have hmem : (s, (Θ.symm (s, γ s)).2) ∈ (Θ.trans Θ'.symm).source := by
-    have hn := h.mem_sobolevChart_source.1 hγ s
-    rw [← h.symm_apply_mk hn, Θ.trans_source, Θ'.symm_source]
-    exact ⟨Θ.map_target hn, by
-      rw [mem_preimage, Θ.right_inv hn]; exact h'.mem_sobolevChart_source.1 hγ' s⟩
+  have hmem := h.mk_snd_symm_mem_trans_symm_source (h.mem_sobolevChart_source.1 hγ s)
+    (h'.mem_sobolevChart_source.1 hγ' s)
   rw [h₁, h₂, h.toZeroAtInfty_sobolevChart_apply hγ, fderiv_slice_right
     (((h.contDiffOn_pathTubeTransition h').differentiableOn (by simp)).differentiableAt
       ((Θ.trans Θ'.symm).open_source.mem_nhds hmem))]
   simp
+
+/-- **Injectivity of the derivative at a zero does not depend on the tube.** At a zero of the
+trajectory section with graph in the images of two tubes, the derivative of the section read in one
+tube is injective exactly when that read in the other is. -/
+theorem injective_mvfderiv_trajectorySection_iff (h' : IsPathTube J x y Θ')
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N))
+    {β : SobolevPathSpace J hp x y} (hβ : β ∈ (h.sobolevChart hp).source)
+    (hβ' : β ∈ (h'.sobolevChart hp).source) (hzero : h.trajectorySection hp X β = 0) :
+    Injective (mvfderiv 𝓘(ℝ, SobolevPath p E) (h'.trajectorySection hp X) β) ↔
+      Injective (mvfderiv 𝓘(ℝ, SobolevPath p E) (h.trajectorySection hp X) β) := by
+  rw [h.mvfderiv_trajectorySection_eq_coordChange_comp hbot htop hx hy h' hX hβ hβ' hzero,
+    ContinuousLinearMap.coe_comp]
+  have hbij := (SobolevPathSpace.lpBundleCore J hp x y).coordChange_bijective (i := ⟨Θ, h⟩)
+    (j := ⟨Θ', h'⟩) (by rwa [SobolevPathSpace.lpBundleCore_baseSet])
+    (by rwa [SobolevPathSpace.lpBundleCore_baseSet])
+  exact hbij.injective.of_comp_iff _
+
+/-- **Surjectivity of the derivative at a zero does not depend on the tube.** At a zero of the
+trajectory section with graph in the images of two tubes, the derivative of the section read in one
+tube is surjective exactly when that read in the other is. -/
+theorem surjective_mvfderiv_trajectorySection_iff (h' : IsPathTube J x y Θ')
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N))
+    {β : SobolevPathSpace J hp x y} (hβ : β ∈ (h.sobolevChart hp).source)
+    (hβ' : β ∈ (h'.sobolevChart hp).source) (hzero : h.trajectorySection hp X β = 0) :
+    Surjective (mvfderiv 𝓘(ℝ, SobolevPath p E) (h'.trajectorySection hp X) β) ↔
+      Surjective (mvfderiv 𝓘(ℝ, SobolevPath p E) (h.trajectorySection hp X) β) := by
+  rw [h.mvfderiv_trajectorySection_eq_coordChange_comp hbot htop hx hy h' hX hβ hβ' hzero,
+    ContinuousLinearMap.coe_comp]
+  have hbij := (SobolevPathSpace.lpBundleCore J hp x y).coordChange_bijective (i := ⟨Θ, h⟩)
+    (j := ⟨Θ', h'⟩) (by rwa [SobolevPathSpace.lpBundleCore_baseSet])
+    (by rwa [SobolevPathSpace.lpBundleCore_baseSet])
+  exact Surjective.of_comp_iff' hbij _
+
+/-- **Bijectivity of the derivative at a zero does not depend on the tube.** At a zero of the
+trajectory section with graph in the images of two tubes, the derivative of the section read in the
+chart of one tube is bijective exactly when that read in the chart of the other is. -/
+theorem bijective_fderiv_trajectorySection_comp_symm_iff (h' : IsPathTube J x y Θ')
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N))
+    {β : SobolevPathSpace J hp x y} (hβ : β ∈ (h.sobolevChart hp).source)
+    (hβ' : β ∈ (h'.sobolevChart hp).source) (hzero : h.trajectorySection hp X β = 0) :
+    Bijective (fderiv ℝ (h'.trajectorySection hp X ∘ (h'.sobolevChart hp).symm)
+        (h'.sobolevChart hp β)) ↔
+      Bijective (fderiv ℝ (h.trajectorySection hp X ∘ (h.sobolevChart hp).symm)
+        (h.sobolevChart hp β)) := by
+  rw [← h'.bijective_mvfderiv_iff hβ', ← h.bijective_mvfderiv_iff hβ, Bijective, Bijective,
+    h.injective_mvfderiv_trajectorySection_iff hbot htop hx hy h' hX hβ hβ' hzero,
+    h.surjective_mvfderiv_trajectorySection_iff hbot htop hx hy h' hX hβ hβ' hzero]
+
+/-- **A regular zero of the trajectory section is isolated.** If the derivative at a zero `β` of the
+trajectory section, read in the chart of a tube, is bijective, then near `β`, in the topology of the
+space of Sobolev paths, `β` is the only zero of the section. -/
+theorem eventually_trajectorySection_eq_zero_iff_eq
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N))
+    {β : SobolevPathSpace J hp x y} (hβ : β ∈ (h.sobolevChart hp).source)
+    (hzero : h.trajectorySection hp X β = 0)
+    (hbij : Bijective (fderiv ℝ (h.trajectorySection hp X ∘ (h.sobolevChart hp).symm)
+      (h.sobolevChart hp β))) :
+    ∀ᶠ γ in 𝓝 β, h.trajectorySection hp X γ = 0 ↔ γ = β := by
+  have hC := (h.contDiffOn_trajectorySection_comp_symm (hp := hp) hbot htop hx hy le_rfl
+    hX).contDiffAt
+    (h.isOpen_sobolevChart_target.mem_nhds ((h.sobolevChart hp).map_source hβ))
+  -- By the inverse function theorem the section is injective near `β` in the chart.
+  obtain ⟨t, ht, hinj⟩ := hC.exists_mem_nhds_injOn one_ne_zero
+    (ContinuousLinearMap.isInvertible_iff_bijective.2 hbij)
+  have hsrc := h.isOpen_sobolevChart_source.mem_nhds hβ
+  have hcont := ((h.contMDiffOn_sobolevChart (hp := hp)).contMDiffAt hsrc).continuousAt
+  filter_upwards [hsrc, hcont.preimage_mem_nhds ht] with γ hγ hγ'
+  refine ⟨fun hγ₀ ↦ (h.sobolevChart hp).injOn hγ hβ (hinj hγ' (mem_of_mem_nhds ht) ?_),
+    fun hγβ ↦ hγβ ▸ hzero⟩
+  rw [comp_apply, comp_apply, (h.sobolevChart hp).left_inv hγ, (h.sobolevChart hp).left_inv hβ,
+    hγ₀, hzero]
 
 /-- **The derivative of the trajectory section.** In the chart of the tube, the trajectory section
 of a `C¹` field is strictly differentiable at every Sobolev path `ξ₀` in the image of the chart,
