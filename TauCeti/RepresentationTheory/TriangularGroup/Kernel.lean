@@ -60,6 +60,11 @@ Klimyk–Vilenkin's survey (Chapter 4, §1.4 (14)–(17), p. 206) states the sam
   `0 < Re w < Re z < 1` the kernel integrands converge absolutely.
 * `TauCeti.triangularKernel_neg_eq_zero`: `K_{ε,-ε}(g) = 0` when `ε a ≥ 0`.
 * `TauCeti.triangularKernel_one`: the kernels of the identity vanish.
+* `TauCeti.triangularKernel_mul_centralElement`: a central factor `z(b)` multiplies the kernels by
+  `e^{σb}`.
+* `TauCeti.triangularKernel_one_one_eq_zero_of_re_mul_pos`,
+  `TauCeti.triangularKernel_eq_zero_of_re_nonpos`: `K_{++}(g) = 0` for `Re(σd) > 0`, and
+  `K_{εη}(w, z; g) = 0` for `Re w ≤ 0` and `ηa > 0`, the kernel integrals being divergent.
 * `TauCeti.triangularKernel_reflect`: replacing `(a, d)` by `(-a, -d)` exchanges the sign indices.
 * `TauCeti.triangularKernel_translationElement_eq_integral`: `K_{εη}(g_+(t))` as an integral of
   `x^{w - 1} |εx + t|^{-z}`.
@@ -278,4 +283,110 @@ theorem triangularKernel_one_one_modulationElement {σ : ℂ} (ω : ℂ) {w z : 
     rw [show w - z - 1 = (w - 1) + -z by ring, cpow_add _ _ hx0]
     ring_nf
 
+/-- A central factor `z(b)` multiplies the kernels by `e^{σb}`. -/
+theorem triangularKernel_mul_centralElement (σ ω : ℂ) (ε η : ℤˣ) (w z : ℂ) (g : TriangularGroup)
+    (b : ℝ) :
+    triangularKernel σ ω ε η w z (g * centralElement b) =
+      cexp (σ * b) * triangularKernel σ ω ε η w z g := by
+  have hc (x : ℝ) : triangularCocycle σ ω (g * centralElement b) x =
+      cexp (σ * b) * triangularCocycle σ ω g x := by
+    rw [triangularCocycle_def, triangularCocycle_def, ← Complex.exp_add]
+    simp only [mul_τ, mul_d, mul_b, centralElement_τ, centralElement_d, centralElement_b, mul_zero,
+      add_zero]
+    push_cast
+    ring_nf
+  simp only [triangularKernel_def, hc, mul_τ, mul_a, centralElement_τ, centralElement_a, add_zero,
+    zero_add, Real.exp_zero, mul_one]
+  rw [mul_div_assoc', ← integral_const_mul]
+  congr 2 with x
+  ring
+
+private theorem tendsto_rpow_mul_exp_mul_atTop (s : ℝ) {κ : ℝ} (hκ : 0 < κ) :
+    Filter.Tendsto (fun x : ℝ ↦ x ^ s * Real.exp (κ * x)) Filter.atTop Filter.atTop := by
+  refine (tendsto_exp_mul_div_rpow_atTop (-s) κ hκ).congr' ?_
+  filter_upwards [Filter.eventually_gt_atTop 0] with x hx
+  rw [Real.rpow_neg hx.le, div_inv_eq_mul, mul_comm]
+
+/-- The kernel `K_{++}(w, z; g)` vanishes for `Re(σd) > 0`, because the multiplier grows
+exponentially on the domain of integration and the kernel integral diverges. -/
+theorem triangularKernel_one_one_eq_zero_of_re_mul_pos {σ : ℂ} (ω w z : ℂ) {g : TriangularGroup}
+    (h : 0 < (σ * g.d).re) : triangularKernel σ ω 1 1 w z g = 0 := by
+  rw [triangularKernel_def, integral_undef, zero_div]
+  intro hi
+  have hκ : 0 < σ.re * g.d := by simpa using h
+  set y : ℝ → ℝ := fun x ↦ Real.exp g.τ * x + g.a
+  have hy : Filter.Tendsto y Filter.atTop Filter.atTop :=
+    Filter.tendsto_atTop_add_const_right _ _
+      (Filter.tendsto_id.const_mul_atTop (Real.exp_pos g.τ))
+  -- half of the exponential growth absorbs each of the two powers
+  have hκ' : 0 < σ.re * g.d / 2 * Real.exp (-g.τ) := by positivity
+  have hlim := ((tendsto_rpow_mul_exp_mul_atTop (w - 1).re (half_pos hκ)).atTop_mul_atTop₀
+    ((tendsto_rpow_mul_exp_mul_atTop (-z).re hκ').comp hy)).const_mul_atTop
+      (Real.exp_pos (ω.re * g.τ + σ.re * g.b - σ.re * g.d / 2 * Real.exp (-g.τ) * g.a))
+  obtain ⟨M, hM⟩ := Filter.eventually_atTop.1 ((hlim.eventually_ge_atTop 1).and
+    ((Filter.eventually_gt_atTop 0).and (hy.eventually_gt_atTop 0)))
+  have hsub : Ici M ⊆ {x : ℝ | 0 < x ∧
+      0 < ((1 : ℤˣ) : ℝ) * (Real.exp g.τ * (((1 : ℤˣ) : ℝ) * x) + g.a)} := fun x hx ↦ by
+    simpa [y] using (hM x hx).2
+  have hone : IntegrableOn (fun _ : ℝ ↦ (1 : ℝ)) (Ici M) := by
+    refine (IntegrableOn.mono_set hi hsub).norm.mono' (by fun_prop)
+      ((ae_restrict_iff' measurableSet_Ici).2 (.of_forall fun x hx ↦ ?_))
+    obtain ⟨h₁, hx₀, hy₀⟩ := hM x hx
+    rw [norm_one]
+    refine h₁.trans_eq ?_
+    simp only [Units.val_one, Int.cast_one, one_mul, norm_mul, norm_triangularCocycle,
+      Function.comp_apply]
+    rw [norm_cpow_eq_rpow_re_of_pos hx₀, abs_of_pos hy₀, norm_cpow_eq_rpow_re_of_pos hy₀]
+    have he : Real.exp (-g.τ) * Real.exp g.τ = 1 := by rw [← Real.exp_add]; simp
+    have hexp : Real.exp (ω.re * g.τ + σ.re * (g.d * x + g.b)) =
+        Real.exp (ω.re * g.τ + σ.re * g.b - σ.re * g.d / 2 * Real.exp (-g.τ) * g.a) *
+          (Real.exp (σ.re * g.d / 2 * x) *
+            Real.exp (σ.re * g.d / 2 * Real.exp (-g.τ) * y x)) := by
+      rw [← Real.exp_add, ← Real.exp_add]
+      congr 1
+      simp only [y]
+      linear_combination (-(σ.re * g.d / 2 * x)) * he
+    rw [hexp]
+    ring
+  simp at hone
+
+/-- The kernel `K_{εη}(w, z; g)` vanishes for `Re w ≤ 0` if `ηa > 0`: the domain of integration
+contains an interval `(0, δ)`, on which the kernel integral diverges like `∫ x^{w - 1} dx`. -/
+theorem triangularKernel_eq_zero_of_re_nonpos (σ ω : ℂ) (ε : ℤˣ) {η : ℤˣ} {w : ℂ} (z : ℂ)
+    {g : TriangularGroup} (hw : w.re ≤ 0) (h : 0 < η * g.a) :
+    triangularKernel σ ω ε η w z g = 0 := by
+  rw [triangularKernel_def, integral_undef, zero_div]
+  intro hi
+  have ha : g.a ≠ 0 := by rintro ha; simp [ha] at h
+  set G : ℝ → ℂ := fun x ↦ triangularCocycle σ ω g (ε * x) *
+    ((|Real.exp g.τ * (ε * x) + g.a| : ℝ) : ℂ) ^ (-z)
+  have hG₀ : G 0 ≠ 0 := by
+    simp [G, triangularCocycle_def, cpow_eq_zero_iff, ha]
+  have hG : ContinuousAt G 0 := by
+    have hc : ContinuousAt (fun x : ℝ ↦ ((|Real.exp g.τ * (ε * x) + g.a| : ℝ) : ℂ)) 0 := by
+      fun_prop
+    simp only [G, triangularCocycle_def]
+    exact ContinuousAt.mul (by fun_prop) (ContinuousAt.comp (g := fun v : ℂ ↦ v ^ (-z))
+      (continuousAt_cpow_const (ofReal_mem_slitPlane.2 (by simpa using ha))) hc)
+  have hS : ContinuousAt (fun x : ℝ ↦ (η : ℝ) * (Real.exp g.τ * (ε * x) + g.a)) 0 := by fun_prop
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1
+    ((hG.norm.eventually (lt_mem_nhds (half_lt_self (norm_pos_iff.2 hG₀)))).and
+      (hS.eventually (lt_mem_nhds (by simpa using h))))
+  have hmem (x : ℝ) (hx : x ∈ Ioo 0 δ) := hball (y := x) (by
+    rw [Real.dist_0_eq_abs, abs_of_pos hx.1]; exact hx.2)
+  have hsub : Ioo 0 δ ⊆ {x : ℝ | 0 < x ∧ 0 < (η : ℝ) * (Real.exp g.τ * (ε * x) + g.a)} :=
+    fun x hx ↦ ⟨hx.1, (hmem x hx).2⟩
+  have hint : IntegrableOn (fun x : ℝ ↦ (x : ℂ) ^ (w - 1)) (Ioo 0 δ) := by
+    refine ((IntegrableOn.mono_set hi hsub).norm.const_mul
+      (‖G 0‖ / 2)⁻¹).mono' (Measurable.aestronglyMeasurable (by fun_prop))
+      ((ae_restrict_iff' measurableSet_Ioo).2 (.of_forall fun x hx ↦ ?_))
+    have hG₁ : 0 < ‖G 0‖ / 2 := by positivity
+    have hle : ‖G 0‖ / 2 ≤ ‖G x‖ := (hmem x hx).1.le
+    calc ‖(x : ℂ) ^ (w - 1)‖ ≤ (‖G 0‖ / 2)⁻¹ * ‖(x : ℂ) ^ (w - 1) * G x‖ := by
+          rw [← div_eq_inv_mul, le_div_iff₀ hG₁, norm_mul (_ ^ _)]
+          gcongr
+      _ = _ := by simp only [G, mul_assoc]
+  have := (intervalIntegral.integrableOn_Ioo_cpow_iff hδ).1 hint
+  rw [sub_re, one_re] at this
+  linarith
 end TauCeti
