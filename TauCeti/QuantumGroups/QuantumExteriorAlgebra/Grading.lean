@@ -76,7 +76,8 @@ theorem monomial_mem_exteriorPower (S : Finset ι) : monomial q S ∈ exteriorPo
     exact Submodule.mem_one.2 ⟨1, by simp⟩
   | insert a S ha ih =>
     have haS : a ∉ S := fun h ↦ lt_irrefl a (ha a h)
-    rw [monomial_insert_of_forall_lt q ha, Finset.card_insert_of_notMem haS, exteriorPower_def,
+    rw [exteriorPower_def] at ih
+    rw [monomial_insert_of_forall_gt q ha, Finset.card_insert_of_notMem haS, exteriorPower_def,
       pow_succ']
     exact Submodule.mul_mem_mul (Submodule.subset_span ⟨a, rfl⟩) ih
 
@@ -97,6 +98,7 @@ theorem exteriorPower_eq_span (k : ℕ) :
         Set.singleton_subset_iff, ← monomial_empty q]
       exact Submodule.subset_span ⟨∅, by simp, rfl⟩
     | succ k ih =>
+      rw [exteriorPower_def] at ih
       rw [exteriorPower_def, pow_succ']
       refine (mul_le_mul_right ih _).trans ?_
       rw [Submodule.span_mul_span, Submodule.span_le]
@@ -117,15 +119,15 @@ theorem exteriorPower_eq_span (k : ℕ) :
 fiber of `Finset.card` over `k`. -/
 private theorem exteriorPower_eq_span_basis (k : ℕ) :
     exteriorPower q ι k = Submodule.span R (basis q ι '' {S | #S = k}) := by
-  rw [exteriorPower_eq_span, coe_basis]
-  rfl
+  have h : Set.powersetCard ι k = {S | #S = k} := Set.ext fun _ ↦ Set.powersetCard.mem_iff
+  rw [exteriorPower_eq_span, coe_basis, h]
 
 /-- **Membership in a quantum exterior power**: an element lies in `Λ^k_q(R^ι)` if and only if
 every monomial `x_S` occurring in it has `#S = k`. -/
 theorem mem_exteriorPower_iff {k : ℕ} {a : QuantumExteriorAlgebra q ι} :
     a ∈ exteriorPower q ι k ↔ ∀ S ∈ ((basis q ι).repr a).support, #S = k := by
   rw [exteriorPower_eq_span_basis, Module.Basis.mem_span_image]
-  rfl
+  simp only [Set.subset_def, Finset.mem_coe, Set.mem_ofPred_eq]
 
 /-- The quantum exterior algebra is the internal direct sum of its quantum exterior powers. -/
 theorem isInternal_exteriorPower : DirectSum.IsInternal (exteriorPower q ι) := by
@@ -141,16 +143,31 @@ namespace exteriorPower
 /-- The **basis of ordered monomials** of the `k`-th quantum exterior power: the monomials `x_S`
 with `#S = k`, indexed by the `k`-element subsets of `ι`. -/
 def basis (k : ℕ) : Module.Basis (Set.powersetCard ι k) R (exteriorPower q ι k) :=
-  ((QuantumExteriorAlgebra.basis q ι).spanImageFiber Finset.card k).map
+  (((QuantumExteriorAlgebra.basis q ι).spanImageFiber Finset.card k).reindex
+    (Equiv.subtypeEquivRight fun _ ↦ Set.powersetCard.mem_iff.symm)).map
     (LinearEquiv.ofEq _ _ (exteriorPower_eq_span_basis q ι k).symm)
 
 /-- The basis vector of the `k`-th quantum exterior power indexed by `S` is the ordered monomial
 `x_S`. -/
 @[simp]
 theorem coe_basis_apply (k : ℕ) (S : Set.powersetCard ι k) :
-    (basis q ι k S : QuantumExteriorAlgebra q ι) = monomial q S :=
-  ((QuantumExteriorAlgebra.basis q ι).spanImageFiber_apply Finset.card k S).trans
-    (congrFun (coe_basis q ι) _)
+    (basis q ι k S : QuantumExteriorAlgebra q ι) = monomial q S := by
+  simp only [exteriorPower.basis, Module.Basis.map_apply, Module.Basis.reindex_apply,
+    LinearEquiv.coe_ofEq_apply, Module.Basis.spanImageFiber_apply, coe_basis,
+    Equiv.subtypeEquivRight_symm_apply_coe]
+
+/-- The coordinates of an element of the `k`-th quantum exterior power in its monomial basis are
+its coordinates in the monomial basis of the quantum exterior algebra. -/
+-- Written fully qualified: the source lint for dot-notation namespaces matches this namespace's
+-- last component with Mathlib's unrelated `exteriorPower` namespace.
+@[simp]
+theorem _root_.TauCeti.QuantumExteriorAlgebra.exteriorPower.basis_repr_apply (k : ℕ)
+    (a : exteriorPower q ι k) (S : Set.powersetCard ι k) :
+    (basis q ι k).repr a S =
+      (QuantumExteriorAlgebra.basis q ι).repr (a : QuantumExteriorAlgebra q ι) S := by
+  simp only [exteriorPower.basis, Module.Basis.map_repr, Module.Basis.repr_reindex_apply,
+    LinearEquiv.trans_apply, LinearEquiv.ofEq_symm, Module.Basis.spanImageFiber_repr_apply,
+    LinearEquiv.coe_ofEq_apply, Equiv.subtypeEquivRight_symm_apply_coe]
 
 /-- Each quantum exterior power is a free module. -/
 instance (k : ℕ) : Module.Free R (exteriorPower q ι k) :=

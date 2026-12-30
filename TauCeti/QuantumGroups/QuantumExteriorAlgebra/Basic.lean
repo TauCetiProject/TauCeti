@@ -203,17 +203,18 @@ theorem monomial_singleton (i : ι) : monomial q {i} = x q i :=
 
 /-- Adding to `S` an element `i` smaller than every element of `S` multiplies the monomial by
 `xᵢ` on the left. -/
-theorem monomial_insert_of_forall_lt {i : ι} {S : Finset ι} (h : ∀ j ∈ S, i < j) :
+theorem monomial_insert_of_forall_gt {i : ι} {S : Finset ι} (h : ∀ j ∈ S, i < j) :
     monomial q (insert i S) = x q i * monomial q S :=
   orderedProd_insert_of_forall_gt _ h
 
 /-- **Left multiplication by a generator**, the case `i ∈ S`: `xᵢ x_S = 0`. -/
+@[simp]
 theorem x_mul_monomial_of_mem {i : ι} {S : Finset ι} (hi : i ∈ S) :
     x q i * monomial q S = 0 := by
   induction S using Finset.induction_on_min with
   | empty => simp at hi
   | insert a S ha ih =>
-    rw [monomial_insert_of_forall_lt q ha]
+    rw [monomial_insert_of_forall_gt q ha]
     rcases Finset.mem_insert.1 hi with rfl | hi
     · rw [← mul_assoc, x_mul_x_self, zero_mul]
     · rw [← mul_assoc, x_mul_x_of_lt q (ha i hi), smul_mul_assoc, mul_assoc, ih hi, mul_zero,
@@ -234,15 +235,15 @@ theorem x_mul_monomial_of_notMem {i : ι} {S : Finset ι} (hi : i ∉ S) :
         simpa [hlt] using fun j hj ↦ hlt.trans (ha j hj)
       have hcount : #{j ∈ insert a S | j < i} = 0 := by
         simpa using fun j hj ↦ (hall j hj).le
-      rw [hcount, pow_zero, one_smul, monomial_insert_of_forall_lt q hall]
+      rw [hcount, pow_zero, one_smul, monomial_insert_of_forall_gt q hall]
     · have hall : ∀ j ∈ insert i S, a < j := by simpa [hgt] using ha
       have hcount : #{j ∈ insert a S | j < i} = #{j ∈ S | j < i} + 1 := by
         rw [Finset.filter_insert, ite_eq_left hgt, Finset.card_insert_of_notMem (by simp [haS])]
       -- Move `xᵢ` past `x_a`, then past the rest of the monomial by induction.
       have hmove : x q i * monomial q (insert a S) =
           (-q * (-q) ^ #{j ∈ S | j < i}) • monomial q (insert a (insert i S)) := by
-        rw [monomial_insert_of_forall_lt q ha, ← mul_assoc, x_mul_x_of_lt q hgt, smul_mul_assoc,
-          mul_assoc, ih hiS, mul_smul_comm, smul_smul, ← monomial_insert_of_forall_lt q hall]
+        rw [monomial_insert_of_forall_gt q ha, ← mul_assoc, x_mul_x_of_lt q hgt, smul_mul_assoc,
+          mul_assoc, ih hiS, mul_smul_comm, smul_smul, ← monomial_insert_of_forall_gt q hall]
       rw [hmove, hcount, pow_succ', Finset.insert_comm]
 
 /-- **Product of ordered monomials**: `x_S x_T` vanishes unless `S` and `T` are disjoint, in which
@@ -255,7 +256,7 @@ theorem monomial_mul_monomial (S T : Finset ι) :
   | empty => simp
   | insert a S ha ih =>
     have haS : a ∉ S := fun h ↦ lt_irrefl a (ha a h)
-    rw [monomial_insert_of_forall_lt q ha, mul_assoc, ih]
+    rw [monomial_insert_of_forall_gt q ha, mul_assoc, ih]
     by_cases hST : Disjoint S T
     · rw [ite_eq_left hST, mul_smul_comm]
       by_cases haT : a ∈ T
@@ -281,6 +282,7 @@ theorem monomial_mul_monomial_of_disjoint {S T : Finset ι} (h : Disjoint S T) :
   rw [monomial_mul_monomial, ite_eq_left h]
 
 /-- **Product of ordered monomials** of overlapping sets: `x_S x_T = 0`. -/
+@[simp]
 theorem monomial_mul_monomial_of_not_disjoint {S T : Finset ι} (h : ¬Disjoint S T) :
     monomial q S * monomial q T = 0 := by
   rw [monomial_mul_monomial, ite_eq_right h]

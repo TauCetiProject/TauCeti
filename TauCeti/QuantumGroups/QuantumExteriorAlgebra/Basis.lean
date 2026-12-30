@@ -128,7 +128,7 @@ private theorem model_monomial (S : Finset ι) :
   | insert a S ha ih =>
     have haS : a ∉ S := fun h ↦ lt_irrefl a (ha a h)
     have hcount : #{j ∈ S | j < a} = 0 := by simpa using fun j hj ↦ (ha j hj).le
-    rw [monomial_insert_of_forall_lt q ha, map_mul, mul_apply_eq_comp, ih, model, lift_x,
+    rw [monomial_insert_of_forall_gt q ha, map_mul, mul_apply_eq_comp, ih, model, lift_x,
       leftMulModel_single]
     simp [haS, hcount]
 
@@ -137,7 +137,7 @@ theorem linearIndependent_monomial : LinearIndependent R (monomial q : Finset ι
   let f : QuantumExteriorAlgebra q ι →ₗ[R] Finset ι →₀ R :=
     LinearMap.applyₗ (Finsupp.single ∅ 1) ∘ₗ (model q).toLinearMap
   have hf : f ∘ monomial q = fun S ↦ Finsupp.single S 1 :=
-    funext fun S ↦ model_monomial q S
+    funext fun S ↦ by simpa [f] using model_monomial q S
   exact LinearIndependent.of_comp f (hf ▸ Finsupp.linearIndependent_single_one R (Finset ι))
 
 /-! ### The basis -/
@@ -153,6 +153,13 @@ def basis : Module.Basis (Finset ι) R (QuantumExteriorAlgebra q ι) :=
 @[simp]
 theorem coe_basis : ⇑(basis q ι) = monomial q :=
   Module.Basis.coe_mk _ _
+
+/-- The coordinates of the ordered monomial `x_S` in the monomial basis: `x_S` has coordinate `1`
+at `S` and `0` elsewhere. -/
+@[simp]
+theorem basis_repr_monomial (S : Finset ι) :
+    (basis q ι).repr (monomial q S) = Finsupp.single S 1 := by
+  rw [← coe_basis q ι, Module.Basis.repr_self]
 
 /-- The quantum exterior algebra is a free module. -/
 instance : Module.Free R (QuantumExteriorAlgebra q ι) :=
