@@ -43,7 +43,7 @@ theorem parameterSection_def :
 
 /-- Applying the affine global-sections isomorphism recovers the deformation parameter. -/
 @[simp]
-theorem parameterSection_ΓSpecIso_hom :
+theorem ΓSpecIso_hom_parameterSection :
     (Scheme.ΓSpecIso (.of I.extendedReesAlgebra)).hom (parameterSection I) = tInv I := by
   simp [parameterSection]
 
@@ -57,6 +57,12 @@ noncomputable def parameterDivisor :
 theorem parameterDivisor_def :
     parameterDivisor I = Scheme.IdealSheafData.ofIdealSpec (R := .of I.extendedReesAlgebra)
       (Ideal.span {tInv I}) := parameterDivisor.eq_def I
+
+/-- The parameter divisor is cut out by the global deformation parameter. -/
+theorem parameterDivisor_eq_ofIdealTop :
+    parameterDivisor I = Scheme.IdealSheafData.ofIdealTop (Ideal.span {parameterSection I}) := by
+  rw [parameterDivisor_def, Scheme.IdealSheafData.ofIdealSpec, Ideal.map_span,
+    Set.image_singleton, parameterSection_def]
 
 /-- The parameter ideal defines an effective Cartier divisor on the affine deformation space. -/
 theorem isEffectiveCartier_parameterDivisor : (parameterDivisor I).IsEffectiveCartier := by
