@@ -110,9 +110,8 @@ theorem torsionBy_card_add_one_eq_top_of_frobeniusTrace_eq_zero (hW : W.frobeniu
   eq_top_iff.2 fun P _ ↦ AddSubgroup.torsionBy.nsmul_iff.2
     (W.card_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero hW hE P)
 
-/-- **At trace zero, `W` has full `d`-torsion over the quadratic extension for `d ∣ q + 1`**:
-multiplication by `d` on the group `W(E)` of order `(q + 1)²` has kernel `W(E)[d]` and image
-inside `W(E)[(q + 1) / d]`, and `n`-torsion has at most `n²` elements. -/
+/-- **At trace zero, `W(E)[d]` has `d²` points for `d ∣ q + 1`**, where `E` is the quadratic
+extension of the field `F` with `q` elements. -/
 theorem natCard_torsionBy_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
     (hE : Module.finrank F E = 2) {d : ℕ} (hd : d ∣ Nat.card F + 1) :
     Nat.card (AddSubgroup.torsionBy (W⁄E).toAffine.Point (d : ℤ)) = d ^ 2 := by
