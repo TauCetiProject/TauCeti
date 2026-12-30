@@ -83,13 +83,11 @@ theorem mem_closedDomain (hτ : IsTrace τ) {x : B} :
 
 /-- The closed domain is closed; this makes it a C⋆-algebra
 (`TwoSidedIdeal.nonUnitalCStarAlgebra`). -/
-instance isClosed_closedDomain (hτ : IsTrace τ) : IsClosed (hτ.closedDomain : Set B) := by
-  rw [coe_closedDomain]
-  exact isClosed_closure
+instance isClosed_closedDomain (hτ : IsTrace τ) : IsClosed (hτ.closedDomain : Set B) :=
+  hτ.domainIdeal.isClosed_topologicalClosure
 
-theorem domain_subset_closedDomain (hτ : IsTrace τ) : (domain τ : Set B) ⊆ hτ.closedDomain := by
-  rw [coe_closedDomain]
-  exact subset_closure
+theorem domain_subset_closedDomain (hτ : IsTrace τ) : (domain τ : Set B) ⊆ hτ.closedDomain :=
+  fun _ hx ↦ hτ.domainIdeal.le_topologicalClosure (hτ.mem_domainIdeal.2 hx)
 
 theorem finitePart_subset_closedDomain (hτ : IsTrace τ) : finitePart τ ⊆ hτ.closedDomain :=
   finitePart_subset_domain.trans hτ.domain_subset_closedDomain
@@ -121,9 +119,9 @@ theorem _root_.TauCeti.domain_subset_of_finitePart_subset {J : TwoSidedIdeal B}
 containing the finite part `𝔪_τ⁺`. -/
 theorem closedDomain_le_iff (hτ : IsTrace τ) {J : TwoSidedIdeal B} [hJ : IsClosed (J : Set B)] :
     hτ.closedDomain ≤ J ↔ finitePart τ ⊆ J := by
-  refine ⟨fun h ↦ hτ.finitePart_subset_closedDomain.trans h, fun h ↦ ?_⟩
-  rw [← SetLike.coe_subset_coe, coe_closedDomain]
-  exact closure_minimal (domain_subset_of_finitePart_subset h) hJ
+  rw [closedDomain, TwoSidedIdeal.topologicalClosure_le_iff _ _ hJ, ← SetLike.coe_subset_coe,
+    coe_domainIdeal]
+  exact ⟨finitePart_subset_domain.trans, domain_subset_of_finitePart_subset⟩
 
 /-- **A trace is infinite off its closed domain**: `τ(x) = ∞` for every `x ∈ B₊ \ I_τ`. -/
 theorem map_eq_top_of_notMem_closedDomain (hτ : IsTrace τ) {x : B} (hx : 0 ≤ x)
