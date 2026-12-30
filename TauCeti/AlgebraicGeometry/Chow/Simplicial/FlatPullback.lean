@@ -21,8 +21,11 @@ import TauCeti.AlgebraicGeometry.Scheme.Basic
 Let `f : Y ⟶ X` be a morphism of pure relative dimension `e` between schemes locally of finite type
 over a field. Pulling back cycles along the maps of algebraic simplices induced by `f` sends the
 group `z_j(X, n)` of face-admissible cycles to `z_{j + e}(Y, n)`, in every simplicial degree `n`
-(`Chow.simplicialCyclesPullback`). The grading is by dimension; in terms of codimension the pullback
-preserves the grading.
+(`Chow.simplicialCyclesPullback`). The grading is by dimension. If `X` and `Y` are equidimensional
+of dimensions `d` and `d + e`, then codimension `p` corresponds to `j = d - p` on `X` and to `j + e`
+on `Y`, so the pullback preserves the codimension. This fails without the assumption on the
+dimensions: the inclusion of the origin in the affine line has pure relative dimension `0`, and the
+pullback along it sends the origin, of codimension one, to a cycle of codimension zero.
 
 The multiplicities are those of `AlgebraicGeometry.AlgebraicCycle.pullback`. As for
 `Chow.cyclesPullback`, flatness is not needed to define the map; for `f` flat it is the flat
