@@ -30,6 +30,9 @@ coefficients are integers, so base change carries `q_l` over `R` to `q_l` over e
 * `TauCeti.QuadraticForm.splitForm_two_mul_add_one_apply`,
   `TauCeti.QuadraticForm.splitFormTwoMulAddOneIsometryEquivProdSq`: `q_{2n+1}` is the orthogonal
   sum of `q_{2n}` in the outer coordinates and the square of the middle coordinate.
+* `TauCeti.QuadraticForm.polar_splitForm_single`,
+  `TauCeti.QuadraticForm.polarBilin_splitForm_single`: the polar form of `q_l` on coordinate
+  vectors.
 * `TauCeti.QuadraticForm.splitForm_add_two_apply`: `q_{l+2}(x) = x₀ x_{l+1} + q_l(x₁, …, x_l)`.
 * `TauCeti.QuadraticForm.map_splitForm`, `TauCeti.QuadraticForm.map_polar_splitForm`: `q_l` and its
   polar form commute with ring homomorphisms.
@@ -167,6 +170,16 @@ theorem polar_splitForm_single (x : Fin l → R) (j : Fin l) (b : R) :
     rcases lt_or_gt_of_ne hm' with h | h
     · rw [ite_eq_left (by omega), ite_eq_right (by omega), add_zero]
     · rw [ite_eq_right (by omega), ite_eq_left (by omega), zero_add]
+
+/-- The polar form of `q_l` at the coordinate vector `e_i` is the coordinate form of index `i'`, and
+twice the `i`-th coordinate form for the middle index `i = i'`. -/
+theorem polarBilin_splitForm_single (i : Fin l) :
+    (splitForm R l).polarBilin (Pi.single i 1) =
+      if i = i.rev then (2 : R) • (Pi.basisFun R (Fin l)).coord i
+      else (Pi.basisFun R (Fin l)).coord i.rev := by
+  refine LinearMap.ext fun v ↦ ?_
+  rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm, polar_splitForm_single]
+  split_ifs <;> simp
 
 /-- The value of `q_l` at `b e_j` is `b²` for the middle index `j = j'`, and `0` otherwise. -/
 theorem splitForm_single (j : Fin l) (b : R) :

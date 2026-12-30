@@ -33,6 +33,8 @@ action `x ↦ w (x + ρ) - ρ`, written without fractional characters.
 * `TauCeti.GeneralLinear.coroot'_diagonalStaircase`: `δ` pairs to `1` with every simple coroot.
 * `TauCeti.GeneralLinear.twoWeylVector_diagonalRootBase_apply`: the sum of the positive roots is
   `2ρ = (n, n - 2, …, -n)`, so `2δ - 2ρ` is the constant character with value `n`.
+* `TauCeti.GeneralLinear.exists_two_smul_eq_twoWeylVector_iff`: `ρ` is a character exactly when `n`
+  is even.
 * `TauCeti.GeneralLinear.smul_diagonalStaircase_sub_diagonalStaircase`: a Weyl-group element `w`
   moves `δ` by `-∑_{α > 0, w⁻¹ α < 0} α`, the shift of `ρ`.
 * `TauCeti.GeneralLinear.smul_add_diagonalStaircase_sub_diagonalStaircase`: the `δ`-shifted Weyl
@@ -77,21 +79,6 @@ theorem coroot'_diagonalStaircase (n : ℕ) {p : DiagonalRootIndex.{u} (n + 1)}
   rw [diagonalRootDatum_coroot'_apply]
   simp [Fin.val_succ]
 
-/-- A character killed by every simple coroot has all its coordinates equal. -/
-private theorem apply_eq_apply_zero_of_forall_coroot'_eq_zero (n : ℕ)
-    {x : ULift.{u} (Fin (n + 1)) →₀ ℤ}
-    (hx : ∀ p ∈ (diagonalRootBase.{u} n).support, (diagonalRootDatum (n + 1)).coroot' p x = 0)
-    (a : ULift.{u} (Fin (n + 1))) : x a = x (ULift.up 0) := by
-  obtain ⟨a⟩ := a
-  induction a using Fin.induction with
-  | zero => rfl
-  | succ i ih =>
-    have h := hx _ ((mem_diagonalRootBase_support n _).2 ⟨i, rfl⟩)
-    rw [diagonalRootDatum_coroot'_apply] at h
-    simp only [diagonalSimpleRootIndex_fst, diagonalSimpleRootIndex_snd] at h
-    rw [← ih]
-    omega
-
 /-- The coordinates of the sum of the positive roots add up to `0`, since those of each root
 `e_i - e_j` do. -/
 private theorem sum_twoWeylVector_diagonalRootBase_apply (n : ℕ) :
@@ -130,7 +117,9 @@ private theorem two_smul_diagonalStaircase_sub_twoWeylVector_apply (n : ℕ)
   have hz : ∀ p ∈ (diagonalRootBase.{u} n).support,
       (diagonalRootDatum (n + 1)).coroot' p z = 0 := fun _ hp ↦
     coroot'_two_smul_sub_twoWeylVector_eq_zero _ _ hp (coroot'_diagonalStaircase n hp)
-  have hconst := apply_eq_apply_zero_of_forall_coroot'_eq_zero n hz
+  have hconst (c : ULift.{u} (Fin (n + 1))) : z c = z (ULift.up 0) :=
+    mem_corootKer_diagonalRootDatum_iff.mp (RootPairing.mem_corootKer.mpr
+      (RootPairing.coroot'_eq_zero_of_forall_mem_support _ (diagonalRootBase n) hz)) _ _
   have hsum : ∑ b, z b = (n + 1) * z (ULift.up 0) := by
     rw [Finset.sum_congr rfl fun b _ ↦ hconst b, Finset.sum_const, Finset.card_univ,
       Fintype.card_ulift, Fintype.card_fin, nsmul_eq_mul]
@@ -156,6 +145,22 @@ theorem twoWeylVector_diagonalRootBase_apply (n : ℕ) (a : ULift.{u} (Fin (n + 
   have h := two_smul_diagonalStaircase_sub_twoWeylVector_apply n a
   rw [sub_apply, smul_apply, diagonalStaircase_apply, smul_eq_mul] at h
   linear_combination -h
+
+/-- **Half the sum of the positive roots of `GL_(n+1)` is a character exactly when `n` is even.** -/
+theorem exists_two_smul_eq_twoWeylVector_iff {n : ℕ} :
+    (∃ θ, (2 : ℤ) • θ = twoWeylVector (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n)) ↔
+      Even n := by
+  refine ⟨fun ⟨θ, h⟩ ↦ ?_, fun ⟨m, hm⟩ ↦
+    ⟨Finsupp.equivFunOnFinite.symm fun a ↦ (m : ℤ) - (a.down : ℕ), ?_⟩⟩
+  · have := DFunLike.congr_fun h ⟨0⟩
+    rw [twoWeylVector_diagonalRootBase_apply, smul_apply, smul_eq_mul] at this
+    simp only [Fin.val_zero] at this
+    rw [Nat.even_iff]
+    omega
+  · ext a
+    rw [twoWeylVector_diagonalRootBase_apply, smul_apply, smul_eq_mul,
+      Finsupp.equivFunOnFinite_symm_apply_apply]
+    omega
 
 /-- **The staircase moves under the Weyl group as the Weyl vector does**:
 `w δ - δ = -∑_{α > 0, w⁻¹ α < 0} α`. -/

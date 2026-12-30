@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Witten
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
+public import TauCeti.Geometry.Manifold.Morse.Boundary.GradedIntegral
 public import TauCeti.Geometry.Manifold.Morse.Stable.Unstable.Integral
+import TauCeti.Geometry.Manifold.Morse.Boundary.Stokes
 import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 
 /-!
@@ -18,7 +19,8 @@ with the Morse cochain complex through the integration map `I_t(ω)(p) = ∫_{W^
 which integrates a form of degree `ind p` against the weight `e^{t f}` over the unstable manifold of
 the critical point `p`. This file constructs `I_t` in every degree `k`, for a Morse–Smale adapted
 pseudo-gradient of a Morse function on a compact manifold, and proves that it is onto the real Morse
-cochains of degree `k`, for every `t`. The manifold need not be orientable.
+cochains of degree `k` and that it intertwines `d_t` with the Morse coboundary up to sign, for every
+`t`. The manifold need not be orientable.
 
 **The map.** At a critical point `p` of index `k`, the value of `I_t ω` is the integral of
 `e^{t f} ω` over `W^u(p)`, oriented by the orientation data `𝔬` of the integral Morse complex
@@ -36,9 +38,12 @@ form `θ` which vanishes off `U` and has a nonzero integral over `W^u(p)`
 whose Witten integral vanishes exactly at the critical points of index `k` other than `p`. Every
 Morse cochain of degree `k` is the integral of a combination of these forms.
 
-The cochain identity relating `I_t` in consecutive degrees, which needs Stokes' theorem on the
-compactified unstable manifolds, is proved here in no degree; between degrees zero and one it is
-`TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_wittenExtDerivₗ`.
+**The cochain identity.** Since `e^{t f} d_t θ = d (e^{t f} θ)`, Stokes' theorem on the unstable
+manifolds (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.unstableIntegral_mextDerivₗ`) turns the
+integral of `e^{t f} d_t θ` over `W^u(p)` into minus the sum of the integrals of `e^{t f} θ` over
+the unstable manifolds of index one less, weighted by the signed counts of trajectories from `p`. In
+terms of the integral Morse differential `∂`, this says `I_t (d_t θ) = -(I_t θ) ∘ ∂` in every
+degree. In particular the integral of a `d_t`-closed form is a Morse cocycle.
 
 ## Main definitions
 
@@ -51,6 +56,10 @@ compactified unstable manifolds, is proved here in no degree; between degrees ze
   point of index `k`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_surjective`: it is onto the Morse
   cochains of degree `k`.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_wittenExtDerivₗ`: the cochain
+  identity `I_t (d_t θ) = -(I_t θ) ∘ ∂`.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_comp_signedMorseBoundaryAt_eq_zero`:
+  the integral of a `d_t`-closed form is a Morse cocycle.
 
 ## References
 
@@ -125,17 +134,13 @@ private theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds (h : hX.IsMorseSm
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k}) :
     (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p},
       hX.flow.unstableSet p'.val.val)ᶜ ∈ 𝓝 p.val.val := by
-  have := hf.finite_criticalPoints.to_subtype
-  have hcl : IsClosed (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f //
-      manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p}, closure (hX.flow.unstableSet p'.val.val)) :=
-    (Set.toFinite _).isClosed_biUnion fun _ _ ↦ isClosed_closure
-  refine Filter.mem_of_superset (hcl.isOpen_compl.mem_nhds ?_)
-    (compl_subset_compl.2 (biUnion_mono subset_rfl fun _ _ ↦ subset_closure))
+  obtain ⟨O, hO, hOlt⟩ := h.exists_mem_nhds_forall_manifoldMorseIndex_lt hf p.val.property
+  refine Filter.mem_of_superset hO fun y hy ↦ ?_
   simp only [mem_compl_iff, mem_iUnion, not_exists]
   intro p' hp' hmem
-  refine (h.manifoldMorseIndex_lt_of_mem_closure_unstableSet_inter_unstableSet hf
-    (fun he ↦ hp' (Subtype.ext (Subtype.ext he.symm)))
-    ⟨_, hmem, hX.mem_unstableSet_self p.val.property⟩).ne ?_
+  -- a point of `W^u(p')` near `p` would give `ind p < ind p'`, although both are `k`
+  refine (hOlt p'.val.val p'.val.property (fun he ↦ hp' (Subtype.ext (Subtype.ext he))) y hy
+    hmem).ne ?_
   rw [p.property, p'.property]
 
 /-- **The Witten integration map is onto the Morse cochains, in every degree.** For every Morse
@@ -165,6 +170,30 @@ theorem IsMorseSmale.wittenIntegral_surjective (h : hX.IsMorseSmale) (t : ℝ) :
   · exact div_mul_cancel₀ _ (hθ1 p')
   · rw [unstableIntegral_eq_zero (𝔬.coord_mfderiv_chart p'.val) hf fun y hy ↦ hθ0 p y ?_, mul_zero]
     exact not_not.2 (mem_biUnion (x := p') hp.symm hy)
+
+/-- **The cochain identity of the Witten integration map, in every degree.** For every Morse
+function on a compact manifold, every Morse–Smale adapted pseudo-gradient, all orientation data and
+every `t`, the Witten integration maps intertwine the Witten differential `d_t` with the integral
+Morse coboundary `a ↦ a ∘ ∂` up to sign: `I_t (d_t θ) = -(I_t θ) ∘ ∂` for every `k`-form `θ`. -/
+theorem IsMorseSmale.wittenIntegral_wittenExtDerivₗ (h : hX.IsMorseSmale) (t : ℝ)
+    (θ : SmoothForm 𝓘(ℝ, E) M ℝ k) :
+    h.wittenIntegral 𝔬 hf t (wittenExtDerivₗ f t k θ) =
+      -(h.wittenIntegral 𝔬 hf t θ ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ k) := by
+  refine Finsupp.lhom_ext fun p n ↦ ?_
+  rw [← Finsupp.smul_single_one, map_zsmul, map_zsmul]
+  congr 1
+  rw [wittenIntegral_single, expSMulEquiv_wittenExtDerivₗ, LinearMap.neg_apply,
+    LinearMap.comp_apply, apply_signedMorseBoundaryAt_single, Int.cast_one, one_mul,
+    h.unstableIntegral_mextDerivₗ hf 𝔬 p.property]
+  exact congrArg _ (finsum_congr fun q ↦ by
+    rw [wittenIntegral_single, Int.cast_one, one_mul, mul_comm])
+
+/-- **The Witten integral of a `d_t`-closed form is a Morse cocycle, in every degree.** Under the
+Morse–Smale condition, if `d_t θ = 0`, then `(I_t θ) ∘ ∂ = 0`. -/
+theorem IsMorseSmale.wittenIntegral_comp_signedMorseBoundaryAt_eq_zero (h : hX.IsMorseSmale) {t : ℝ}
+    {θ : SmoothForm 𝓘(ℝ, E) M ℝ k} (hθ : wittenExtDerivₗ f t k θ = 0) :
+    h.wittenIntegral 𝔬 hf t θ ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ k = 0 := by
+  rw [← neg_eq_zero, ← h.wittenIntegral_wittenExtDerivₗ, hθ, map_zero]
 
 end Witten
 

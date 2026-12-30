@@ -334,7 +334,7 @@ theorem eventually_nhds_floerPlaneSpace_exists_eq_add_continuousValue (hp : 2 < 
   have hconv : TendstoLocallyUniformly (fun u : ω.floerPlaneSpace K J B x ↦ ⇑u.val) w.val (𝓝 w) :=
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 (continuous_subtypeVal.tendsto w)
   have hdconv := IsFloerPlane.tendstoLocallyUniformly_fderiv hKH hH hB hJt hJeq hKs hKt hJ
-    isFloerPlane_val (isFloerPlane_val w).contDiff fun z ↦ hconv.tendsto_at z
+    isFloerPlane_val fun z ↦ hconv.tendsto_at z
   have hsob := eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes hKH hH hB
     hJet hJeq hL hnd hKs hKt hJ (hE x _ (isFloerPlane_val w))
     (fun u ↦ hE x _ (isFloerPlane_val u)) hconv hdconv p hpt
