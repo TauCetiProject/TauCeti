@@ -50,8 +50,9 @@ namespace HopfIdeal.IsUnipotentRadicalCandidate
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I J : HopfIdeal k H}
 
 /-- Let `I ≤ J` cut out closed subgroups `Spec (H ⧸ J) ⊆ Spec (H ⧸ I)` of an affine group. If the
-smaller one is geometrically connected and smooth unipotent, and normal in the larger one, then it is
-a unipotent-radical candidate of the larger one. Normality in the ambient group is not required. -/
+smaller one is geometrically connected and smooth unipotent, and normal in the larger one, then it
+is a unipotent-radical candidate of the larger one. Normality in the ambient group is not
+required. -/
 theorem of_isNormal_map_mkQuotient (hIJ : I ≤ J)
     (h_normal : (J.map (CommHopfAlgCat.mkQuotient H.obj I).hom).IsNormal)
     (h_connected : geometricallyConnectedCommHopfAlgProperty k
