@@ -119,6 +119,24 @@ theorem mem_mostFrobeniiOf {X : Set D} :
       ∃ O ⊆ V, IsOpen O ∧ O.Nonempty ∧ ∀ᶠ q in cofinite, ∀ d, place d = q → frob d ∈ O → d ∈ X :=
   Iff.rfl
 
+/-- If the Frobenius elements over the places `w n` lie in decreasing closed sets `S n` whose
+intersection has empty interior, then most Frobenius data have places outside the range of `w`. -/
+theorem eventually_notMem_range_mostFrobeniiOf
+    {w : ℕ → P} {S : ℕ → Set G} (hS : Antitone S) (hclosed : ∀ n, IsClosed (S n))
+    (hthin : interior (⋂ n, S n) = ∅)
+    (hw : ∀ n d, place d = w n → frob d ∈ S n) :
+    ∀ᶠ d in mostFrobeniiOf place frob, place d ∉ Set.range w := by
+  refine mem_mostFrobeniiOf.2 fun V hV hVne ↦ ?_
+  obtain ⟨x, hxV, hx⟩ :=
+    (interior_eq_empty_iff_dense_compl.mp hthin).inter_open_nonempty V hV hVne
+  simp only [Set.mem_compl_iff, Set.mem_iInter, not_forall] at hx
+  obtain ⟨N, hxN⟩ := hx
+  refine ⟨V \ S N, Set.sdiff_subset, hV.sdiff (hclosed N), ⟨x, hxV, hxN⟩, ?_⟩
+  exact ((Set.finite_lt_nat N).image w).eventually_cofinite_notMem.mono fun q hq d hd hdo ↦ by
+    rintro ⟨i, hi⟩
+    have hNi : N ≤ i := le_of_not_gt fun hiN ↦ hq ⟨i, hiN, hi.trans hd⟩
+    exact hdo.2 (hS hNi (hw i d hi.symm))
+
 /-- If all but finitely many places have a property, then so does the place of most data: `place`
 tends to the cofinite filter along the filter of most Frobenii. -/
 theorem tendsto_place_mostFrobeniiOf : Tendsto place (mostFrobeniiOf place frob) cofinite :=
