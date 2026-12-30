@@ -44,6 +44,8 @@ whose cones are acyclic.
   null-homotopy is the identity.
 * `CochainComplex.mappingCone.lift_comp_triangle_mor₃`: the composite of a lift into a mapping cone
   with the third morphism of its triangle.
+* `CochainComplex.homotopyEquivalences_iff_isZero_quotient_obj_mappingCone`: a morphism is a
+  homotopy equivalence exactly when its mapping cone is zero in the homotopy category.
 * `CochainComplex.mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map`: the mapping cone
   of a morphism inverted by the homotopy category is contractible.
 * `CochainComplex.mappingCone.isIso_quotient_map_of_cone_contraction`: a contraction of the
@@ -277,14 +279,22 @@ section
 
 variable [HasZeroObject C]
 
+/-- A morphism of cochain complexes is a homotopy equivalence if and only if its mapping cone is
+zero in the homotopy category. -/
+theorem _root_.CochainComplex.homotopyEquivalences_iff_isZero_quotient_obj_mappingCone :
+    homotopyEquivalences _ _ f ↔ IsZero ((HomotopyCategory.quotient C _).obj (mappingCone f)) := by
+  rw [← isIso_quotient_map_iff_homotopyEquivalences]
+  exact (Triangle.isZero₃_iff_isIso₁ _
+    (HomotopyCategory.mappingCone_triangleh_distinguished f)).symm
+
 /-- The mapping cone of a morphism which becomes an isomorphism in the homotopy category is
 contractible. -/
 theorem nonempty_homotopy_id_zero_of_isIso_quotient_map
     [IsIso ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).map f)] :
     Nonempty (Homotopy (𝟙 (mappingCone f)) 0) :=
   (HomotopyCategory.isZero_quotient_obj_iff _).1
-    (Triangle.isZero₃_of_isIso₁ _ (HomotopyCategory.mappingCone_triangleh_distinguished f)
-      (inferInstanceAs (IsIso ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).map f))))
+    ((homotopyEquivalences_iff_isZero_quotient_obj_mappingCone f).1
+      ((isIso_quotient_map_iff_homotopyEquivalences f).1 inferInstance))
 
 /-- If the mapping cone of a cochain map is contractible, its image in the homotopy
 category is invertible. -/

@@ -11,11 +11,13 @@ import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Affine.Isometry
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.Topology.Algebra.Affine.Segment
 
 /-!
@@ -38,7 +40,9 @@ of the simplex spanned by an affine basis of a real normed space consists of the
 nonnegative barycentric coordinates, one of which vanishes
 (`AffineBasis.mem_frontier_convexHull_iff`), and in a finite-dimensional space any given point
 lies in the interior of the simplex of some affine basis, with a prescribed index type of
-cardinality one more than the dimension (`AffineBasis.exists_mem_interior_convexHull`).
+cardinality one more than the dimension (`AffineBasis.exists_mem_interior_convexHull`). Such a
+space also contains simplices so large that no set of a given diameter meets all their facets
+(`TauCeti.exists_affineBasis_forall_exists_disjoint`).
 
 ## Main results
 
@@ -54,6 +58,8 @@ cardinality one more than the dimension (`AffineBasis.exists_mem_interior_convex
 * `AffineBasis.exists_mem_interior_convexHull`: a finite-dimensional real normed space has an
   affine basis, indexed by any type of the right size, whose simplex has a given point in its
   interior.
+* `TauCeti.exists_affineBasis_forall_exists_disjoint`: a finite-dimensional real normed space
+  contains simplices so large that no set of diameter at most `D` meets all their facets.
 * `Affine.Simplex.finite_of_affineSpan_eq_top`: a coordinate space spanned by a simplex has finitely
   many coordinates.
 * `Affine.Simplex.closedInterior_faceOpposite_subset_closure_setOf_coord_pos`: the relative
@@ -239,3 +245,45 @@ theorem exists_mem_interior_convexHull {ι E : Type*} [Fintype ι] [NormedAddCom
   simpa [AffineBasis.coe_reindex, EquivLike.range_comp] using hb
 
 end AffineBasis
+
+namespace TauCeti
+
+open Set
+
+/-- Every finite-dimensional real normed space contains simplices so large that no set of diameter
+at most `D` meets all the facets. -/
+theorem exists_affineBasis_forall_exists_disjoint {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (D : ℝ) :
+    ∃ b : AffineBasis (Fin (Module.finrank ℝ E + 1)) ℝ E, ∀ s : Set E,
+      (∀ x ∈ s, ∀ y ∈ s, dist x y ≤ D) → ∃ i, Disjoint s (convexHull ℝ (b '' {i}ᶜ)) := by
+  obtain ⟨b₀⟩ := AffineBasis.exists_affineBasis_of_finiteDimensional (k := ℝ) (P := E)
+    (Fintype.card_fin (Module.finrank ℝ E + 1))
+  choose K hK using fun i ↦ (b₀.coord i).lipschitzWith_of_finiteDimensional
+  -- Dilate the simplex by a factor `R` which is large compared to the Lipschitz constants of the
+  -- barycentric coordinates.
+  obtain ⟨R, hR⟩ := exists_gt (max 0 (∑ i, K i * D))
+  obtain ⟨hR₀, hRD⟩ := max_lt_iff.1 hR
+  refine ⟨Units.mk0 R hR₀.ne' • b₀, fun s hs ↦ ?_⟩
+  by_contra! h
+  choose y hys hy using fun i ↦ not_disjoint_iff.1 (h i)
+  have hcoord (i) : b₀.coord i (R⁻¹ • y i) = 0 := by
+    simpa [Units.smul_def] using (AffineBasis.mem_affineSpan_image_iff _).1
+      (convexHull_subset_affineSpan _ (hy i)) i (by simp)
+  -- The barycentric coordinates of a point of `s` are too small to have sum `1`.
+  have hsum := b₀.sum_coord_apply_eq_one (R⁻¹ • y 0)
+  have hle (i) : b₀.coord i (R⁻¹ • y 0) ≤ R⁻¹ * (K i * D) := by
+    calc b₀.coord i (R⁻¹ • y 0) ≤ dist (b₀.coord i (R⁻¹ • y 0)) (b₀.coord i (R⁻¹ • y i)) := by
+          rw [hcoord, dist_zero_right]
+          exact Real.le_norm_self _
+      _ ≤ K i * dist (R⁻¹ • y 0) (R⁻¹ • y i) := (hK i).dist_le_mul _ _
+      _ = R⁻¹ * (K i * dist (y 0) (y i)) := by
+          rw [dist_smul₀, Real.norm_of_nonneg (inv_nonneg.2 hR₀.le)]
+          ring
+      _ ≤ R⁻¹ * (K i * D) := by
+          gcongr
+          exact hs _ (hys 0) _ (hys i)
+  have := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hle i
+  rw [hsum, ← Finset.mul_sum, ← div_eq_inv_mul, one_le_div hR₀] at this
+  exact this.not_gt hRD
+
+end TauCeti

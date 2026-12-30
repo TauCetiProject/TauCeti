@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Module.Submodule
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Dense spans
@@ -29,7 +30,9 @@ and so is one containing a separable densely spanning set
 (`TopologicalSpace.IsSeparable.separableSpace_of_dense_span`). A linear map has dense range when no
 proper closed submodule contains its range (`DenseRange.of_forall_isClosed_submodule_eq_top`), and
 a dense range together with any open submodule spans the target
-(`LinearMap.range_sup_eq_top_of_denseRange`).
+(`LinearMap.range_sup_eq_top_of_denseRange`). For linear maps with open kernels from a module with
+separately continuous addition, agreement on a densely spanning family implies equality
+(`LinearMap.eq_of_isOpen_ker_of_dense`). The target can be purely algebraic.
 -/
 
 public section
@@ -174,3 +177,18 @@ theorem LinearMap.range_sup_eq_top_of_denseRange {R M N : Type*} [Semiring R] [A
   -- `DenseRange.exists_mul_eq` on open subgroups does not apply.
   obtain ⟨x, hx⟩ := hf.exists_mem_open (hP.preimage (continuous_sub_left y)) ⟨y, by simp⟩
   exact Submodule.mem_sup.2 ⟨f x, f.mem_range_self x, y - f x, hx, by simp⟩
+
+/-- Two linear maps with open kernels from a module with separately continuous addition are equal
+if they agree on topological generators. -/
+theorem LinearMap.eq_of_isOpen_ker_of_dense {R M P I : Type*} [Semiring R] [AddCommGroup M]
+    [Module R M] [TopologicalSpace M] [SeparatelyContinuousAdd M] [AddCommMonoid P] [Module R P]
+    {s : I → M} (hs : Dense (Submodule.span R (Set.range s) : Set M)) {φ ψ : M →ₗ[R] P}
+    (hφ : IsOpen (φ.ker : Set M)) (hψ : IsOpen (ψ.ker : Set M)) (h : ∀ i, φ (s i) = ψ (s i)) :
+    φ = ψ := by
+  -- Both maps are continuous for the discrete topology on the target.
+  let _ : TopologicalSpace P := ⊥
+  have : DiscreteTopology P := ⟨rfl⟩
+  let φ' : M →L[R] P := ⟨φ, (φ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker hφ).continuous⟩
+  let ψ' : M →L[R] P := ⟨ψ, (ψ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker hψ).continuous⟩
+  have : φ' = ψ' := ContinuousLinearMap.ext_on hs (Set.forall_mem_range.2 h)
+  exact congrArg ContinuousLinearMap.toLinearMap this
