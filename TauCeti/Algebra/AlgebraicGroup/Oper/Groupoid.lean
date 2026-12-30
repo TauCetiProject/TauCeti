@@ -41,6 +41,7 @@ isomorphism classes are the tuples of coordinates (`IsSl2Triple.operClassEquiv`)
 
 * `Derivation.OperGroupoid D e`: the groupoid of opers on the trivial torsor.
 * `Derivation.OperGroupoid.homEquiv`: its arrows as elements of `T(B) N(B)`.
+* `Derivation.OperGroupoid.toGaugeGroupoid`: the functor sending an oper to its connection.
 * `Derivation.OperGroupoid.map`: base change along an algebra map intertwining the derivations.
 * `IsSl2Triple.operOfCoordsEquivalence`: the equivalence with the discrete category of coordinates.
 * `IsSl2Triple.operClassEquiv`: the bijection from isomorphism classes of opers to coordinates.
@@ -225,6 +226,43 @@ theorem isIsomorphic_objEquiv_iff :
       ∃ g ∈ π.operGaugeGroup b B, D.pointGauge g A = A' :=
   Groupoid.isIsomorphic_iff_nonempty_hom.trans <| homEquiv.nonempty_congr.trans nonempty_subtype
 
+variable (D e) in
+/-- **The connection of an oper**, as a functor from the groupoid of opers to the gauge groupoid. It
+is the inclusion into the isomonodromy groupoid of opers followed by its comparison functor, see
+`Derivation.OperGroupoid.inclusion_comp_toGaugeGroupoid`. -/
+noncomputable def toGaugeGroupoid : D.OperGroupoid e ⥤ D.GaugeGroupoid H :=
+  wideSubcategoryInclusion (operGauge D e) ⋙ IsomonodromyGroupoid.toGaugeGroupoid D Subtype.val
+
+variable (D e) in
+/-- The connection of an oper is that of the oper as an object of the isomonodromy groupoid. -/
+theorem inclusion_comp_toGaugeGroupoid :
+    wideSubcategoryInclusion (operGauge D e) ⋙ IsomonodromyGroupoid.toGaugeGroupoid D Subtype.val =
+      toGaugeGroupoid D e :=
+  (rfl)
+
+/-- The functor sends an oper to its connection. -/
+@[simp]
+theorem toGaugeGroupoid_obj_objEquiv
+    (A : {A : Derivation R H (Bialgebra.CounitAlgebra R H B) // IsOper e A}) :
+    (toGaugeGroupoid D e).obj (objEquiv D e A) = GaugeGroupoid.objEquiv D A.val :=
+  IsomonodromyGroupoid.toGaugeGroupoid_obj_objEquiv A
+
+/-- The connection of the oper underlying `a`. -/
+@[simp]
+theorem objEquiv_symm_toGaugeGroupoid_obj (a : D.OperGroupoid e) :
+    (GaugeGroupoid.objEquiv D).symm ((toGaugeGroupoid D e).obj a) =
+      ((objEquiv D e).symm a).val :=
+  IsomonodromyGroupoid.objEquiv_symm_toGaugeGroupoid_obj a.obj
+
+/-- The functor does not change the gauge transformations. -/
+@[simp]
+theorem gauge_toGaugeGroupoid_map {a b' : D.OperGroupoid e} (f : a ⟶ b') :
+    GaugeGroupoid.gauge ((toGaugeGroupoid D e).map f) = gauge f :=
+  IsomonodromyGroupoid.gauge_toGaugeGroupoid_map f.hom
+
+instance : (toGaugeGroupoid D e).Faithful := by
+  rw [← inclusion_comp_toGaugeGroupoid]; infer_instance
+
 section Map
 
 variable {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C) {D' : Derivation R C C}
@@ -251,6 +289,13 @@ theorem map_comp_inclusion :
         (fun A ↦ ⟨Derivation.mapValue φ A.val, A.property.mapValue φ⟩) fun _ ↦ rfl :=
   (rfl)
 
+/-- The connection of an oper commutes with base change. -/
+theorem map_comp_toGaugeGroupoid :
+    map φ hφ ⋙ toGaugeGroupoid D' e = toGaugeGroupoid D e ⋙ GaugeGroupoid.map φ D' hφ := by
+  rw [← inclusion_comp_toGaugeGroupoid, ← inclusion_comp_toGaugeGroupoid, ← Functor.assoc,
+    map_comp_inclusion, Functor.assoc, IsomonodromyGroupoid.map_comp_toGaugeGroupoid,
+    Functor.assoc]
+
 @[simp]
 theorem map_obj_objEquiv
     (A : {A : Derivation R H (Bialgebra.CounitAlgebra R H B) // IsOper e A}) :
@@ -271,6 +316,11 @@ theorem objEquiv_symm_map_obj (a : D.OperGroupoid e) :
 theorem gauge_map {a b' : D.OperGroupoid e} (f : a ⟶ b') :
     gauge ((map φ hφ).map f) = AlgHom.mapValue φ (gauge f) :=
   IsomonodromyGroupoid.gauge_map _ _ _ _ f.hom
+
+/-- Base change of opers along an injective algebra map is faithful. -/
+theorem faithful_map (hφinj : Function.Injective φ) : (map (e := e) φ hφ).Faithful :=
+  have := GaugeGroupoid.faithful_map (H := H) φ D' hφ hφinj
+  .of_comp_eq (map_comp_toGaugeGroupoid φ hφ)
 
 variable (D e) in
 /-- Base change along the identity is the identity functor. -/
@@ -401,6 +451,15 @@ theorem operOfCoordsFunctor_obj (q : Discrete (κ → B)) :
       ⟨operOfCoords e (fun j ↦ (p j : Module.Dual k (Bialgebra.CotangentSpace k H))) q.as,
         t.isOper_operOfCoords (fun j ↦ (p j).property) q.as⟩ :=
   (rfl)
+
+/-- The oper with coordinates `q` is isomorphic to the oper `a` exactly when `q` is the tuple of
+Drinfeld–Sokolov coordinates of `a`. -/
+theorem isIsomorphic_operOfCoordsFunctor_obj_iff {q : Discrete (κ → B)} {a : D.OperGroupoid e} :
+    IsIsomorphic ((t.operOfCoordsFunctor D p).obj q) a ↔
+      q.as = t.operCoords hspan D p ((OperGroupoid.objEquiv D e).symm a).property := by
+  obtain ⟨A, rfl⟩ := (OperGroupoid.objEquiv D e).surjective a
+  rw [operOfCoordsFunctor_obj, t.isIsomorphic_operGroupoid_iff hspan D p, operCoords_operOfCoords,
+    Equiv.symm_apply_apply]
 
 include hspan in
 /-- For an adjoint root datum the functor from coordinates to opers is an equivalence: every
