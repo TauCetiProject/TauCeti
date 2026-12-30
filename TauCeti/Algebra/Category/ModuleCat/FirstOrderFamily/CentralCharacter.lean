@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Ext
-public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.DerivationClass
-public import TauCeti.Algebra.Homology.Ext.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.Basic
 import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
-import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BaseChange
 
 /-!
 # The extension class of a first-order family with a central character
@@ -21,27 +19,20 @@ discrete `Λ`-modules over `R`, flat to first order, on which `Z` acts through a
 reduction `Y₀ = S ⊗[R] Y` through `χ`, and the variation of the central character
 (`TauCeti.centralVariation`) of the class of `Y` in `Ext¹(Y₀, Y₀)` is multiplication by `f (d z)`.
 
-A family `Y` which is flat to first order, with an isomorphism of `Y₀` with a module `M`, is a
-first-order deformation of `M`, and has a class in `Ext¹(M, M)`. Let `D` be a continuous derivation
-of `Λ`, and let `d = χ ∘ D`. The class of the self-extension of `M` given by `D` has the same
-variation as that of `Y`. Therefore the two classes differ by the class of an extension of `M` by
-itself with central character `χ`. This uses the character of `Y` only. If `Y` is moreover
-identified with the restriction along `1 + e D` of another deformation of `M`, the difference is the
-class of the latter.
-
-## Main definitions
-
-* `CommAlgCat.IsFirstOrderThickening.deformationClass`: the class of a first-order deformation.
+Let `Y₀` be identified with a module `M`, so that `Y` is a first-order deformation of `M`, with a
+class in `Ext¹(M, M)` (`CommAlgCat.IsFirstOrderThickening.deformationClass`). Let `D` be a
+continuous derivation of `Λ`, and let `d = χ ∘ D`. The class of the self-extension of `M` given by
+`D` has the same variation as that of `Y`. Therefore the two classes differ by the class of an
+extension of `M` by itself with central character `χ`. This uses the character of `Y` only.
 
 ## Main results
 
 * `CommAlgCat.IsFirstOrderThickening.centralVariation_extClass_hom_hom_apply`: the variation of the
-  central character of a family.
-* `CommAlgCat.IsFirstOrderThickening.deformationClass_naturality`: naturality of the class.
+  central character of a family, and
+  `CommAlgCat.IsFirstOrderThickening.centralVariation_deformationClass_hom_hom_apply`: that of a
+  deformation.
 * `CommAlgCat.IsFirstOrderThickening.deformationClass_sub_extClass_mem_range_mapExtAddHom`: the
   comparison with the class of a derivation, up to extensions with central character `χ`.
-* `CommAlgCat.IsFirstOrderThickening.deformationClass_eq_add_extClass`: the sum formula, for a
-  deformation compared with a restriction along `1 + e D`.
 
 ## References
 
@@ -60,18 +51,6 @@ open ModuleCat (fullSubcategory_comp_hom_hom_apply)
 open scoped TensorProduct ModuleCat.Algebra
 
 namespace CommAlgCat
-
-/-- If `Λ` has center acting on the family `Y` through `χ'`, and `f ∘ χ'` is a character `χ` with
-values in `k`, then the center acts on the reduction of `Y` along `f` through `χ`. -/
-theorem centralCharacterModules_discreteReduction {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ]
-    [Algebra k Λ] [TopologicalSpace Λ] {R S : CommAlgCat.{u} k} {f : R ⟶ S}
-    {χ : Subalgebra.center k Λ →ₐ[k] k} {χ' : Subalgebra.center k Λ →ₐ[k] R}
-    (hχ : f.hom.comp χ' = (Algebra.ofId k S).comp χ)
-    {Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory}
-    (hY : relativeCentralCharacterModules χ' Y.obj) :
-    centralCharacterModules χ ((discreteReduction Λ f).obj Y).obj :=
-  (relativeCentralCharacterModules_ofId_comp_iff χ _).1
-    (hχ ▸ relativeCentralCharacterModules_moduleCatBaseChange f hY)
 
 namespace IsFirstOrderThickening
 
@@ -121,71 +100,9 @@ section Deformation
 
 variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [TopologicalSpace Λ]
   {R S : CommAlgCat.{u} k} {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e)
-  {Y Z : (relativeDiscreteModules.{u} k Λ R).FullSubcategory}
-  {M N : (discreteModules.{u} Λ).FullSubcategory}
+  {Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory}
+  {M : (discreteModules.{u} Λ).FullSubcategory}
   [HasExt.{w'} (discreteModules.{u} Λ).FullSubcategory]
-
-/-- **The class of a first-order deformation.** A family `Y` of discrete `Λ`-modules, flat to first
-order, together with an isomorphism `θ` of its reduction with `M`, is a first-order deformation of
-`M`. Its class in `Ext¹(M, M)` is the extension class of `Y`, transported along `θ`. -/
-noncomputable def deformationClass (hY : IsFlatToFirstOrder h.mul_self Y.obj)
-    (θ : (discreteReduction Λ f).obj Y ≅ M) : Ext.{w'} M M 1 :=
-  extAddEquivOfIso θ θ 1 (h.extClass hY)
-
-/-- The class of a deformation is characterized by its compatibility with the class of the family
-along the isomorphism `θ`. -/
-theorem deformationClass_eq_iff (hY : IsFlatToFirstOrder h.mul_self Y.obj)
-    (θ : (discreteReduction Λ f).obj Y ≅ M) {x : Ext.{w'} M M 1} :
-    h.deformationClass hY θ = x ↔
-      (h.extClass hY).comp (Ext.mk₀ θ.hom) (add_zero 1) = (Ext.mk₀ θ.hom).comp x (zero_add 1) := by
-  constructor
-  · rintro rfl
-    simp [deformationClass]
-  · intro hx
-    simp [deformationClass, hx]
-
-/-- Changing the marking `θ` of a deformation by an isomorphism `i` transports its class
-along `i`. -/
-theorem deformationClass_trans (hY : IsFlatToFirstOrder h.mul_self Y.obj)
-    (θ : (discreteReduction Λ f).obj Y ≅ M) (i : M ≅ N) :
-    h.deformationClass hY (θ ≪≫ i) = extAddEquivOfIso i i 1 (h.deformationClass hY θ) := by
-  simp [deformationClass]
-
-/-- A family is a deformation of its own reduction, with the same class. -/
-@[simp]
-theorem deformationClass_refl (hY : IsFlatToFirstOrder h.mul_self Y.obj) :
-    h.deformationClass hY (Iso.refl _) = h.extClass hY := by
-  rw [deformationClass_eq_iff, Iso.refl_hom, Ext.comp_mk₀_id, Ext.mk₀_id_comp]
-
-/-- The class of a deformation is natural: a morphism of families whose reduction corresponds to
-`α : M ⟶ N` identifies the pushforward and the pullback along `α` of the two classes. -/
-theorem deformationClass_naturality (hY : IsFlatToFirstOrder h.mul_self Y.obj)
-    (hZ : IsFlatToFirstOrder h.mul_self Z.obj) {θ : (discreteReduction Λ f).obj Y ≅ M}
-    {η : (discreteReduction Λ f).obj Z ≅ N} (φ : Y ⟶ Z) {α : M ⟶ N}
-    (hφ : (discreteReduction Λ f).map φ ≫ η.hom = θ.hom ≫ α) :
-    (h.deformationClass hY θ).comp (Ext.mk₀ α) (add_zero 1) =
-      (Ext.mk₀ α).comp (h.deformationClass hZ η) (zero_add 1) := by
-  have hη := (h.deformationClass_eq_iff hZ η).1 rfl
-  -- the squares of `φ` and `η`, pasted
-  have hφη : (h.extClass hY).comp (Ext.mk₀ (θ.hom ≫ α)) (add_zero 1) =
-      (Ext.mk₀ (θ.hom ≫ α)).comp (h.deformationClass hZ η) (zero_add 1) := by
-    rw [← hφ, ← Ext.mk₀_comp_mk₀_assoc, ← hη, ← Ext.comp_assoc_of_third_deg_zero,
-      ← h.extClass_naturality hY hZ φ]
-    simp
-  calc (h.deformationClass hY θ).comp (Ext.mk₀ α) (add_zero 1)
-      = (Ext.mk₀ θ.inv).comp ((h.extClass hY).comp (Ext.mk₀ (θ.hom ≫ α)) (add_zero 1))
-          (zero_add 1) := by simp [deformationClass]
-    _ = (Ext.mk₀ α).comp (h.deformationClass hZ η) (zero_add 1) := by
-      rw [hφη, Ext.mk₀_comp_mk₀_assoc, θ.inv_hom_id_assoc]
-
-/-- Two deformations of `M` have the same class if there is a morphism of families between them
-which induces the identity of `M`. -/
-theorem deformationClass_eq_of_hom (hY : IsFlatToFirstOrder h.mul_self Y.obj)
-    (hZ : IsFlatToFirstOrder h.mul_self Z.obj) {θ : (discreteReduction Λ f).obj Y ≅ M}
-    {η : (discreteReduction Λ f).obj Z ≅ M} (φ : Y ⟶ Z)
-    (hφ : (discreteReduction Λ f).map φ ≫ η.hom = θ.hom) :
-    h.deformationClass hY θ = h.deformationClass hZ η := by
-  simpa using h.deformationClass_naturality hY hZ φ (hφ.trans (Category.comp_id _).symm)
 
 /-- **The variation of the central character of a deformation.** Let `Y` be a deformation of a
 module `M` with central character `χ`, on which the center acts through `χ'`. If
@@ -225,7 +142,7 @@ variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [Topol
   [SeparatelyContinuousAdd Λ] {D : derivationLieAlgebra k Λ}
   {R S : CommAlgCat.{max v u} k} {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e)
   (hD : Continuous (D : Module.End k Λ))
-  {Y Z : (relativeDiscreteModules.{max v u} k Λ R).FullSubcategory}
+  {Y : (relativeDiscreteModules.{max v u} k Λ R).FullSubcategory}
 
 /-- **Deformations along which the central character moves by a derivation.** Let `M` be a discrete
 module with central character `χ`, and `Y` a first-order deformation of `M` on which the center acts
@@ -251,39 +168,6 @@ theorem deformationClass_sub_extClass_mem_range_mapExtAddHom
   exact (h.centralVariation_deformationClass_hom_hom_apply hY θ hχ' hM
     ((DFunLike.congr_fun hχ z).symm.trans (Derivation.firstOrderCharacter_apply ..)) m).trans
       (DerivationExtension.centralVariation_extClass_hom_hom_apply hD hM z m).symm
-
-/-- **Restriction along `1 + e D` adds the class of `D`.** Let `Y` and `Z` be first-order
-deformations of `M`, and let `i` be a morphism to `Z` from the restriction of `Y` along `1 + e D`
-which induces the identity of `M`. Then the class of `Z` is the sum of the class of `Y` and of the
-class of the self-extension of `M` given by `D`. -/
-theorem deformationClass_eq_add_extClass
-    {M : (discreteModules.{max v u} Λ).FullSubcategory}
-    (hY : IsFlatToFirstOrder h.mul_self Y.obj) (hZ : IsFlatToFirstOrder h.mul_self Z.obj)
-    {θ : (discreteReduction Λ f).obj Y ≅ M} {η : (discreteReduction Λ f).obj Z ≅ M}
-    (i : (discreteFirstOrderRestriction h.mul_self hD).obj Y ⟶ Z)
-    (hi : (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y ≫
-      (discreteReduction Λ f).map i ≫ η.hom = θ.hom) :
-    h.deformationClass hZ η =
-      h.deformationClass hY θ + DerivationExtension.extClass.{v, u} hD M := by
-  let Y' := (discreteFirstOrderRestriction h.mul_self hD).obj Y
-  have hY' : IsFlatToFirstOrder h.mul_self Y'.obj :=
-    isFlatToFirstOrder_firstOrderRestriction_iff.2 hY
-  let ρ : (discreteReduction Λ f).obj Y ≅ (discreteReduction Λ f).obj Y' :=
-    (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).app Y
-  -- marked by `ρ⁻¹`, the restriction of `Y` is a deformation of the reduction of `Y`
-  have hc : h.deformationClass hY' ρ.symm = h.extClass hY +
-      DerivationExtension.extClass.{v, u} hD ((discreteReduction Λ f).obj Y) := by
-    have hρ := congrArg (fun x ↦ x.comp (Ext.mk₀ ρ.inv) (add_zero 1))
-      (h.extClass_firstOrderRestriction hD hY)
-    simpa [deformationClass, ρ] using hρ.symm
-  have hE : extAddEquivOfIso θ θ 1
-      (DerivationExtension.extClass.{v, u} hD ((discreteReduction Λ f).obj Y)) =
-        DerivationExtension.extClass.{v, u} hD M := by
-    rw [extAddEquivOfIso_apply, DerivationExtension.extClass_naturality, Ext.mk₀_comp_mk₀_assoc,
-      θ.inv_hom_id, Ext.mk₀_id_comp]
-  have hi' : (discreteReduction Λ f).map i ≫ η.hom = (ρ.symm ≪≫ θ).hom := (ρ.eq_inv_comp).2 hi
-  rw [← h.deformationClass_eq_of_hom hY' hZ i hi', deformationClass_trans, hc, map_add, hE,
-    deformationClass]
 
 end Derivation
 

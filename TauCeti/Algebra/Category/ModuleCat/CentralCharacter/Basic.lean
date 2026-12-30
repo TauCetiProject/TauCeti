@@ -207,21 +207,6 @@ instance (J : Type*) [Category* J] :
   inferInstanceAs
     ((discreteModules A ⊓ centralCharacterModules.{v} χ).IsClosedUnderColimitsOfShape J)
 
-/-- The inclusion of a strict character fiber into all discrete modules preserves finite limits. -/
-instance preservesFiniteLimits_ιOfLE_discreteCentralCharacterModules :
-    PreservesFiniteLimits
-      (ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules.{v} χ)) :=
-  inferInstanceAs (PreservesFiniteLimits ((discreteModules A).lift
-    (discreteCentralCharacterModules.{v} χ).ι _))
-
-/-- The inclusion of a strict character fiber into all discrete modules preserves finite
-colimits. -/
-instance preservesFiniteColimits_ιOfLE_discreteCentralCharacterModules :
-    PreservesFiniteColimits
-      (ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules.{v} χ)) :=
-  inferInstanceAs (PreservesFiniteColimits ((discreteModules A).lift
-    (discreteCentralCharacterModules.{v} χ).ι _))
-
 end Discrete
 
 section Transport

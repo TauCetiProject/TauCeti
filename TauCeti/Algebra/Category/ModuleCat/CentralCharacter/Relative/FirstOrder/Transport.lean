@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Family
 public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.CentralCharacter
+public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.DerivationClass
 
 /-!
 # Extension classes of families transported by a relative lift
