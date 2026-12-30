@@ -43,8 +43,7 @@ therefore a clique with `m` elements, and the bound `√q = m` is attained.
   distinct elements is a square.
 * `TauCeti.indepNum_eq_and_cliqueNum_eq_of_isClique`: for `q ≡ 1 (mod 4)`, a clique with `m`
   vertices and `√q < m + 1` give `α = ω = m`.
-* `TauCeti.cliqueNum_paleyGraph_le_three`: when `-1` is a square, `ω ≤ 3` follows from the absence
-  of cliques `{0, 1, c, d}`.
+* `TauCeti.cliqueFree_paleyGraph_iff`: it suffices to search for cliques through `0` and `1`.
 
 ## References
 
@@ -185,35 +184,36 @@ theorem indepNum_eq_and_cliqueNum_eq_of_isClique (hF : Nat.card F % 4 = 1) {m : 
   have h := (indepNum_le_sqrt_and_cliqueNum_le_sqrt hF).2
   exact Nat.lt_succ_iff.mp (by exact_mod_cast h.trans_lt hq)
 
-/-- In a finite field in which `-1` is a square, if there are no distinct `c`, `d` outside
-`{0, 1}` with `c`, `d`, `c - 1`, `d - 1` and `c - d` all squares, that is, no clique `{0, 1, c, d}`
-of the Paley graph, then the Paley graph has no clique with `4` vertices: by arc-transitivity, an
-edge of such a clique can be moved to `{0, 1}`. -/
-theorem cliqueNum_paleyGraph_le_three (hsq : IsSquare (-1 : F))
-    (h : ∀ c d : F, c ≠ 0 → d ≠ 0 → c ≠ 1 → d ≠ 1 → c ≠ d → IsSquare c → IsSquare d →
-      IsSquare (c - 1) → IsSquare (d - 1) → ¬IsSquare (c - d)) :
-    (paleyGraph F).cliqueNum ≤ 3 := by
+/-- The Paley graph has no clique of size `n + 2` exactly when the common neighbours of
+`0` and `1` contain no clique of size `n`. Arc-transitivity lets us fix this edge even when
+the Paley graph is complete. -/
+theorem cliqueFree_paleyGraph_iff {n : ℕ} :
+    (paleyGraph F).CliqueFree (n + 2) ↔
+      (paleyGraph F).CliqueFreeOn ((paleyGraph F).commonNeighbors 0 1) n := by
   classical
-  by_contra! h4
-  obtain ⟨s, hs⟩ := (paleyGraph F).exists_isNClique_cliqueNum
-  obtain ⟨t, hts, ht⟩ := exists_subset_card_eq (hs.card_eq ▸ h4 : 4 ≤ #s)
-  obtain ⟨u, v, w, x, huv, huw, hux, hvw, hvx, hwx, rfl⟩ := card_eq_four.1 ht
-  have hc := hs.isClique.subset (by exact_mod_cast hts)
-  have h01 : (paleyGraph F).Adj 0 1 := by
-    rw [paleyGraph_adj]
-    exact ⟨zero_ne_one, .inr (by simp)⟩
-  obtain ⟨e, heu, hev⟩ := exists_iso_apply_eq_apply_eq (hc (by simp) (by simp) huv) h01
-  -- The images of `w` and `x` are adjacent to each other and to `e u = 0` and `e v = 1`.
-  have he {a b : F} (ha : a ∈ ({u, v, w, x} : Finset F)) (hb : b ∈ ({u, v, w, x} : Finset F))
-      (hab : a ≠ b) : e a ≠ e b ∧ IsSquare (e a - e b) :=
-    (paleyGraph_adj_iff_of_isSquare_neg_one hsq).1
-      (e.map_adj_iff.2 (hc (by exact_mod_cast ha) (by exact_mod_cast hb) hab))
-  obtain ⟨hw0, hw0'⟩ := heu ▸ he (b := u) (by simp) (by simp) huw.symm
-  obtain ⟨hx0, hx0'⟩ := heu ▸ he (b := u) (by simp) (by simp) hux.symm
-  obtain ⟨hw1, hw1'⟩ := hev ▸ he (b := v) (by simp) (by simp) hvw.symm
-  obtain ⟨hx1, hx1'⟩ := hev ▸ he (b := v) (by simp) (by simp) hvx.symm
-  obtain ⟨hwx', hwx''⟩ := he (by simp) (by simp) hwx
-  rw [sub_zero] at hw0' hx0'
-  exact h (e w) (e x) hw0 hx0 hw1 hx1 hwx' hw0' hx0' hw1' hx1' hwx''
+  have h01 : (paleyGraph F).Adj 0 1 :=
+    paleyGraph_adj.mpr ⟨zero_ne_one, .inr (by simp)⟩
+  constructor
+  · intro h
+    have h₀ := (h.cliqueFreeOn _ (s := Set.univ)).of_succ _ (Set.mem_univ (0 : F))
+    rw [Set.univ_inter] at h₀
+    exact h₀.of_succ _ (a := 1) h01
+  intro h s hs
+  obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp (show 1 < #s by rw [hs.card_eq]; omega)
+  obtain ⟨e, heu, hev⟩ := exists_iso_apply_eq_apply_eq (hs.isClique hu hv huv) h01
+  let t := s.image e.toHom
+  have ht : (paleyGraph F).IsNClique (n + 2) t := e.toHom.isNClique_image hs
+  have h₀ : (0 : F) ∈ t := mem_image.mpr ⟨u, hu, heu⟩
+  have h₁ : (1 : F) ∈ t := mem_image.mpr ⟨v, hv, hev⟩
+  have hsub : ({0, 1} : Finset F) ⊆ t :=
+    Finset.insert_subset_iff.mpr ⟨h₀, singleton_subset_iff.mpr h₁⟩
+  apply h (t := t \ {0, 1})
+  · intro x hx
+    obtain ⟨hxt, hx⟩ := mem_sdiff.mp hx
+    simp only [mem_insert, mem_singleton, not_or] at hx
+    exact (mem_commonNeighbors _).mpr
+      ⟨ht.isClique h₀ hxt (Ne.symm hx.1), ht.isClique h₁ hxt (Ne.symm hx.2)⟩
+  · refine ⟨ht.isClique.subset (by exact_mod_cast sdiff_subset), ?_⟩
+    rw [card_sdiff_of_subset hsub, ht.card_eq, card_pair zero_ne_one, Nat.add_sub_cancel]
 
 end TauCeti
