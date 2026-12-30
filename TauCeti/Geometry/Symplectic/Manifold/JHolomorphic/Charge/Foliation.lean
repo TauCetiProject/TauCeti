@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.ChargeDivisor
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Foliation
-public import Mathlib.MeasureTheory.Measure.Haar.Basic
+import TauCeti.Analysis.Complex.UnitDisc.Basic
 
 /-!
 # The support of a positive cohomology assignment in a foliation by pseudoholomorphic discs
@@ -19,9 +19,9 @@ Seiberg–Witten solutions, `Z` is the support of the limiting curve and the cha
 intersection numbers with discs. This file reads `Z` near one of its points `y` in a chart
 `e : N × 𝔻 → Y` foliated by `J`-holomorphic discs (`TauCeti.IsDiscFoliation`).
 
-**The central leaf.** Some foliation at `y`, inside any neighbourhood of `y`, has a central leaf
-meeting `Z` only at its centre `y`, while all its leaves meet `Z` only at parameters `‖z‖ ≤ ρ`, for
-any prescribed `ρ > 0`
+**The central leaf.** Let `Y` have no boundary and finite real dimension at least four. Then some
+foliation at `y`, inside any neighbourhood of `y`, has a central leaf meeting `Z` at most at its
+centre `y`, while all its leaves meet `Z` only at parameters `‖z‖ ≤ ρ`, for any prescribed `ρ > 0`
 (`TauCeti.PositiveCohomologyAssignment.exists_isDiscFoliation_and_eq_zero`). For closed `Z` of
 finite area the central leaf can be taken to meet `Z` in a countable compact set
 (`TauCeti.exists_isDiscFoliation_and_norm_le`). The integrality of the charges makes that set finite
@@ -43,14 +43,15 @@ around a smaller disc in the central leaf.
   `TauCeti.PositiveCohomologyAssignment.natDegree_chargePolynomial_leaves`,
   `TauCeti.PositiveCohomologyAssignment.continuousOn_coeff_chargePolynomial_leaves`).
 
-**Four-manifolds.** When `Y` has dimension four, almost every leaf meets `Z` in a finite set
-(`TauCeti.IsDiscFoliation.ae_finite_preimage_leaves`). So near `y`, over a set `S` of transverse
-parameters of full measure containing that of the leaf through `y`, `Z` is the set of roots of monic
-polynomials `P_w` of one degree `m > 0` whose coefficients are continuous on `S`, with
-`P_0 = Xᵐ` (`TauCeti.PositiveCohomologyAssignment.exists_isDiscFoliation_and_isRoot_iff`). In
-particular a leaf over `S` meets `Z` in at most `m` points. This is the multivalued graph from which
-the branches of the curve are obtained; their regularity, and that `Z` is a pseudoholomorphic curve
-near `y`, are not proved here.
+**Four-manifolds.** When `Y` has dimension four and no boundary, almost every leaf meets `Z` in a
+finite set (`TauCeti.IsDiscFoliation.ae_finite_preimage_leaves`). So near `y`, over a set `S` of
+transverse parameters of full measure containing that of the leaf through `y`, `Z` is the set of
+roots of the charge polynomials `P_w` of the leaves, which are monic of one degree `m > 0` with
+coefficients continuous on `S`, and `P_0 = Xᵐ`
+(`TauCeti.PositiveCohomologyAssignment.exists_isDiscFoliation_and_isRoot_iff`). In particular a leaf
+over `S` meets `Z` in at most `m` points. This is the multivalued graph from which the branches of
+the curve are obtained; their regularity, and that `Z` is a pseudoholomorphic curve near `y`, are
+not proved here.
 
 ## Main results
 
@@ -62,7 +63,7 @@ near `y`, are not proved here.
   positive, and every leaf meets the support, as soon as one does.
 * `TauCeti.PositiveCohomologyAssignment.exists_isDiscFoliation_and_isRoot_iff`: near a point of the
   support in a four-manifold, the support is, over almost all transverse parameters, the root set of
-  monic polynomials of a fixed degree with continuous coefficients.
+  the charge polynomials of the leaves, of a fixed degree and with continuous coefficients.
 
 ## References
 
@@ -127,11 +128,11 @@ theorem localCharge_leaves_pos {w : N} (hfin : (h.leaves.curry w ⁻¹' Z).Finit
 
 /-- The charge polynomial of a leaf meeting `Z` in a finite set has degree the charge of the leaf.
 -/
-theorem natDegree_chargePolynomial_leaves {w : N} (hfin : (h.leaves.curry w ⁻¹' Z).Finite)
-    (hc : IsCompact (h.leaves.curry w ⁻¹' Z)) :
-    ((A.chargePolynomial (h.leaves.curry w)).natDegree : ℤ) = A.charge (h.leaves.curry w) hc := by
+theorem natDegree_chargePolynomial_leaves {w : N} (hfin : (h.leaves.curry w ⁻¹' Z).Finite) :
+    ((A.chargePolynomial (h.leaves.curry w)).natDegree : ℤ) =
+      A.charge (h.leaves.curry w) hfin.isCompact := by
   rw [natDegree_chargePolynomial]
-  exact A.card_chargeMultiset hc hfin.toFinset (fun z ↦ by simp)
+  exact A.card_chargeMultiset hfin.isCompact hfin.toFinset (fun z ↦ by simp)
     fun z hz ↦ (A.localCharge_leaves_pos h hfin (by simpa using hz)).le
 
 /-- **A leaf meets `Z` in the roots of its charge polynomial**, if it meets `Z` in a finite set. -/
@@ -159,9 +160,9 @@ end Leaves
 
 section Existence
 
-variable {N E H Y : Type*} [NormedAddCommGroup N] [InnerProductSpace ℝ N] [FiniteDimensional ℝ N]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+variable {N E H Y : Type*} [NormedAddCommGroup N] [InnerProductSpace ℝ N]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I ∞ Y]
   {J : SmoothAlmostComplexStructure I Y} {Z : Set Y} (A : PositiveCohomologyAssignment J Z)
 
@@ -190,16 +191,14 @@ theorem exists_isDiscFoliation_and_eq_zero (hE : 4 ≤ finrank ℝ E)
         mem_preimage.2 (mem_ofPred.2 ⟨z.norm_lt_one, by simpa using hz⟩))
       (fun z ↦ e₁ (0, z)) (fun z ↦ by simp) (h₁.isPseudoholomorphicOn 0)
   -- So a small disc about the centre contains no other point of `Z`.
-  obtain ⟨R₀, hR₀, hiso⟩ := Metric.eventually_nhds_iff_ball.1
-    (((hfin.image ((↑) : 𝔻 → ℂ)).subset (sdiff_subset (t := {0}))).isClosed.isOpen_compl.mem_nhds
-      (x := 0) (by simp))
+  obtain ⟨R₀, hR₀, hiso⟩ := (0 : 𝔻).exists_pos_forall_mem_ball_eq hfin.toFinset
   obtain ⟨R, hR, hRlt⟩ := exists_between (lt_min hR₀ one_pos)
   have hiso' (z : ℂ) (hz : ‖z‖ ≤ R) (hzZ : e₁ (0, z) ∈ Z) : z = 0 := by
     have hz1 : ‖z‖ < 1 := hz.trans_lt (hRlt.trans_le (min_le_right _ _))
-    by_contra hne
-    exact hiso z (mem_ball_zero_iff.2 (hz.trans_lt (hRlt.trans_le (min_le_left _ _))))
-      ⟨⟨.mk z hz1, by simpa using hzZ, by simp⟩, hne⟩
-  obtain ⟨e, he, het, heq, hT⟩ := exists_isDiscFoliation_of_forall_notMem h₁.contMDiffOn
+    have h0 := hiso (.mk z hz1) (hfin.mem_toFinset.2 (by simpa using hzZ))
+      (by simpa using hz.trans_lt (hRlt.trans_le (min_le_left _ _)))
+    simpa using congrArg ((↑) : 𝔻 → ℂ) h0
+  obtain ⟨e, he, het, heq, hT⟩ := h₁.contMDiffOn.exists_isDiscFoliation_of_forall_notMem
     h₁.contMDiffOn_symm (fun p hp ↦ h₁.isPseudoholomorphicAt p.1 (h₁.mem_source_iff.1 hp)) hZc hR
     (ρ := ρ) (fun z hz ↦ h₁.mem_source_iff.2 (hz.trans_lt (hRlt.trans_le (min_le_right _ _))))
     fun z hz hzR hzZ ↦ by
@@ -216,20 +215,23 @@ theorem exists_isDiscFoliation_and_eq_zero (hE : 4 ≤ finrank ℝ E)
 positive cohomology assignment. Let `y ∈ Z`, with image of `Z ∩ U` in the extended chart at `y` of
 finite two-dimensional Hausdorff measure for some neighbourhood `U` of `y`. Then there are a
 foliation `e` of a neighbourhood of `y = e (0, 0)` inside `U` by `J`-holomorphic discs, over a given
-real plane `N`, an integer `m > 0`, a set `S ⊆ N` of full measure containing `0`, and polynomials
-`P w` such that every leaf meets `Z`, and for `w ∈ S` the polynomial `P w` is monic of degree `m`
-with roots exactly the `z` in the unit disc with `e (w, z) ∈ Z`. The coefficients of `P w` are
-continuous in `w ∈ S`, and `P 0 = X ^ m`. -/
+real plane `N`, an integer `m > 0` and a set `S ⊆ N` of full measure containing `0` such that every
+leaf meets `Z`, and for `w ∈ S` the charge polynomial `P w` of the leaf over `w`, which is monic,
+has degree `m` and roots exactly the `z` in the unit disc with `e (w, z) ∈ Z`. The coefficients of
+`P w` are continuous in `w ∈ S`, and `P 0 = X ^ m`. The multiplicity of a root is the local charge
+of the leaf there. -/
 theorem exists_isDiscFoliation_and_isRoot_iff [MeasurableSpace N] [BorelSpace N]
     (ν : Measure N) [ν.IsAddHaarMeasure] (hE : finrank ℝ E = 4) (hN : finrank ℝ N = 2)
     (hZc : IsClosed Z) {y : Y} (hy : y ∈ Z) {U : Set Y} (hU : U ∈ 𝓝 y)
     (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
-    ∃ (e : OpenPartialHomeomorph (N × ℂ) Y) (m : ℕ) (S : Set N) (P : N → ℂ[X]),
-      IsDiscFoliation J e ∧ e 0 = y ∧ e.target ⊆ U ∧ 0 < m ∧
-      (∀ w, ∃ z, ‖z‖ < 1 ∧ e (w, z) ∈ Z) ∧ (∀ᵐ w ∂ν, w ∈ S) ∧ 0 ∈ S ∧ P 0 = X ^ m ∧
-      (∀ k, ContinuousOn (fun w ↦ (P w).coeff k) S) ∧
-      ∀ w ∈ S, (P w).Monic ∧ (P w).natDegree = m ∧
-        ∀ z, (P w).IsRoot z ↔ ‖z‖ < 1 ∧ e (w, z) ∈ Z := by
+    ∃ (e : OpenPartialHomeomorph (N × ℂ) Y) (h : IsDiscFoliation J e) (m : ℕ) (S : Set N),
+      e 0 = y ∧ e.target ⊆ U ∧ 0 < m ∧
+      (∀ w, ∃ z, ‖z‖ < 1 ∧ e (w, z) ∈ Z) ∧ (∀ᵐ w ∂ν, w ∈ S) ∧ 0 ∈ S ∧
+      A.chargePolynomial (h.leaves.curry 0) = X ^ m ∧
+      (∀ k, ContinuousOn (fun w ↦ (A.chargePolynomial (h.leaves.curry w)).coeff k) S) ∧
+      ∀ w ∈ S, (A.chargePolynomial (h.leaves.curry w)).natDegree = m ∧
+        ∀ z, (A.chargePolynomial (h.leaves.curry w)).IsRoot z ↔ ‖z‖ < 1 ∧ e (w, z) ∈ Z := by
+  have : FiniteDimensional ℝ N := Module.finite_of_finrank_pos (by omega)
   obtain ⟨e, h, he0, htgt, h0, hT⟩ := A.exists_isDiscFoliation_and_eq_zero (N := N) hE.ge
     (by omega) hZc (inter_mem hU ((chartAt H y).open_source.mem_nhds (mem_chart_source H y)))
     (ne_top_of_le_ne_top hZ (measure_mono (image_mono
@@ -242,15 +244,13 @@ theorem exists_isDiscFoliation_and_isRoot_iff [MeasurableSpace N] [BorelSpace N]
   have hdeg {w : N} (hw : (h.leaves.curry w ⁻¹' Z).Finite) :
       (A.chargePolynomial (h.leaves.curry w)).natDegree =
         (A.chargePolynomial (h.leaves.curry 0)).natDegree := by
-    rw [← Nat.cast_inj (R := ℤ), A.natDegree_chargePolynomial_leaves h hw
-      (h.isCompact_preimage_leaves hZc hρ hT w), A.natDegree_chargePolynomial_leaves h hfin₀
-      (h.isCompact_preimage_leaves hZc hρ hT 0), A.charge_leaves_eq h hZc hρ hT w 0]
-  refine ⟨e, (A.chargePolynomial (h.leaves.curry 0)).natDegree,
-    {w | (h.leaves.curry w ⁻¹' Z).Finite}, fun w ↦ A.chargePolynomial (h.leaves.curry w), h, he0,
-    htgt.trans inter_subset_left, ?_, fun w ↦ ?_, ?_, hfin₀, ?_,
-    A.continuousOn_coeff_chargePolynomial_leaves h hZc hρ hT, fun w hw ↦
-      ⟨A.monic_chargePolynomial _, hdeg hw, fun z ↦ A.isRoot_chargePolynomial_leaves_iff h hw⟩⟩
-  · exact_mod_cast (hpos 0).trans_eq (A.natDegree_chargePolynomial_leaves h hfin₀ _).symm
+    rw [← Nat.cast_inj (R := ℤ), A.natDegree_chargePolynomial_leaves h hw,
+      A.natDegree_chargePolynomial_leaves h hfin₀, A.charge_leaves_eq h hZc hρ hT w 0]
+  refine ⟨e, h, (A.chargePolynomial (h.leaves.curry 0)).natDegree,
+    {w | (h.leaves.curry w ⁻¹' Z).Finite}, he0, htgt.trans inter_subset_left, ?_, fun w ↦ ?_, ?_,
+    hfin₀, ?_, A.continuousOn_coeff_chargePolynomial_leaves h hZc hρ hT, fun w hw ↦
+      ⟨hdeg hw, fun z ↦ A.isRoot_chargePolynomial_leaves_iff h hw⟩⟩
+  · exact_mod_cast (hpos 0).trans_eq (A.natDegree_chargePolynomial_leaves h hfin₀).symm
   · obtain ⟨z, hz⟩ := A.exists_leaves_mem h hZc hρ hT (z₀ := 0) (by simp) hy0 w
     exact ⟨z, z.norm_lt_one, hz⟩
   · refine h.ae_finite_preimage_leaves ν hZc hρ hT (htgt.trans inter_subset_right)
@@ -258,7 +258,6 @@ theorem exists_isDiscFoliation_and_isRoot_iff [MeasurableSpace N] [BorelSpace N]
     rw [hN, Nat.cast_ofNat]
     exact measure_mono (image_mono (inter_subset_inter_right _ (htgt.trans inter_subset_left)))
   · -- The central leaf meets `Z` only at `0`, so `0` is the only root of its polynomial.
-    beta_reduce
     rw [A.chargePolynomial_eq_X_sub_C_pow (z₀ := 0) fun z hz ↦
       coe_injective (h0 z z.norm_lt_one (by simpa using hz))]
     simp

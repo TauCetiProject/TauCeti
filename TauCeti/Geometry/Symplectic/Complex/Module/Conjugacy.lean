@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.LinearAlgebra.TotallyReal.Frame
 
 /-!
@@ -40,6 +41,8 @@ close to `i`.
   `Φ⁻¹ A = i Φ⁻¹`.
 * `TauCeti.exists_euclideanSpace_bijective_coprod`: complex frames of a complement of a complex
   line `D (ℂ)`, for `D : ℂ → E` real-linear with `D 1 + A (D i) = 0`.
+* `TauCeti.exists_bijective_coprod_smulRight`: a real space of dimension two less than that of a
+  complex space `F` embeds as a complement of the complex line spanned by `ξ ≠ 0`.
 * `TauCeti.IsMaximalTotallyReal.exists_continuousLinearEquiv_pi_comp_eq_comp_I_smul_and_mem_iff`:
   for a maximal totally real subspace `L` of `A`, a frame `Φ : ℂⁿ → E` with `A Φ = Φ i` carrying
   the real vectors `ℝⁿ` onto `L`.
@@ -172,6 +175,27 @@ theorem exists_euclideanSpace_bijective_coprod {A : V →L[ℝ] V}
     simp [φ, hDα, Submodule.coe_prodEquivOfIsCompl']
   rw [hcoprod]
   exact Ψ.bijective.comp φ.bijective
+
+/-- **Real parameter spaces for a complement of a complex line.** A real normed space `N` of
+dimension two less than that of the complex space `F` embeds as a complement of the complex line
+spanned by `ξ ≠ 0`: the map `(w, z) ↦ ι w + z ξ` is bijective for some real-linear `ι : N → F`. -/
+theorem exists_bijective_coprod_smulRight {N F : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N]
+    [FiniteDimensional ℝ N] [NormedAddCommGroup F] [NormedSpace ℂ F]
+    (hN : Module.finrank ℝ N + 2 = Module.finrank ℝ F) {ξ : F} (hξ : ξ ≠ 0) :
+    ∃ ι : N →L[ℝ] F,
+      Function.Bijective (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ)) := by
+  have hF : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
+  set L : ℂ →ₗ[ℝ] F := ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ).toLinearMap
+  have hL : Function.Injective L := fun z z' h ↦ smul_left_injective ℂ hξ (by simpa [L] using h)
+  obtain ⟨C, hC⟩ := (LinearMap.range L).exists_isCompl
+  have hrank : Module.finrank ℝ N = Module.finrank ℝ C := by
+    have h₁ := Submodule.finrank_add_eq_of_isCompl hC
+    rw [LinearMap.finrank_range_of_inj hL, finrank_real_complex] at h₁
+    omega
+  let f := LinearEquiv.ofFinrankEq N C hrank
+  refine ⟨LinearMap.toContinuousLinearMap (C.subtype ∘ₗ (f : N →ₗ[ℝ] C)), ?_⟩
+  exact LinearMap.bijective_coprod_iff.2 ⟨C.injective_subtype.comp f.injective, hL, by
+    simpa [LinearEquiv.range_comp, L] using hC.symm⟩
 
 namespace IsMaximalTotallyReal
 

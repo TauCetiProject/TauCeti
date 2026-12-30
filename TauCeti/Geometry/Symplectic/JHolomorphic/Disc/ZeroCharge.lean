@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Complex.CauchyRiemann.Derivative
 
 /-!
 # Zero charges of pseudoholomorphic discs through a regular zero
@@ -93,13 +94,10 @@ theorem fderiv_eq_restrictScalars_toSpanSingleton_of_add_apply_eq_zero {u : ℂ 
     (hu : fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
     fderiv ℝ u z =
       (ContinuousLinearMap.toSpanSingleton ℂ (fderiv ℝ u z 1)).restrictScalars ℝ := by
-  set T := fderiv ℝ u z
-  -- Multiplying `T 1 + i T i = 0` by `i` gives `T i = i T 1`.
-  have hI : T I = I • T 1 := by
-    rw [hJ] at hu
-    linear_combination (norm := match_scalars <;> simp) (-I) • hu
-  refine ContinuousLinearMap.coe_injective (Complex.basisOneI.ext fun i ↦ ?_)
-  fin_cases i <;> simp [Complex.coe_basisOneI, hI]
+  rw [hJ] at hu
+  by_cases h : DifferentiableAt ℝ u z
+  · exact (h.hasFDerivAt_smulRight_of_cauchyRiemann hu).fderiv.trans (by ext; simp)
+  · simp [fderiv_zero_of_not_differentiableAt h]
 
 section PrescribedDirection
 

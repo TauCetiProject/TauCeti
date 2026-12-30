@@ -11,9 +11,8 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
+import TauCeti.Analysis.Complex.CauchyRiemann.Derivative
 import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.FamilyChart
-import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # The chart of a tube foliated by pseudoholomorphic normal discs
@@ -126,7 +125,7 @@ private theorem hasFDerivAt_mk_zero_of_cauchyRiemann {Φ : E × ℂ → F} {ι :
     (hCR : fderiv ℝ (fun w ↦ Φ (p, w)) 0 1 + I • fderiv ℝ (fun w ↦ Φ (p, w)) 0 I = 0) :
     HasFDerivAt Φ (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀)) (p, 0) := by
   have hslice : DifferentiableAt ℝ (fun w ↦ Φ (p, w)) 0 := hΦ.comp 0 (by fun_prop)
-  have hD := (hasFDerivAt_smulRight_of_cauchyRiemann hslice hCR).fderiv
+  have hD := (hslice.hasFDerivAt_smulRight_of_cauchyRiemann hCR).fderiv
   have hfst : fderiv ℝ (fun x ↦ Φ (x, 0)) p = ι := hι.fderiv_eq.trans ι.fderiv
   convert hΦ.hasFDerivAt using 1
   refine ContinuousLinearMap.ext fun q ↦ ?_

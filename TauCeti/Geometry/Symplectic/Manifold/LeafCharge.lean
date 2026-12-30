@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
-public import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import Mathlib.MeasureTheory.Measure.Hausdorff
+import TauCeti.MeasureTheory.Function.Coarea.UnitDisc
 
 /-!
 # Almost every leaf of a family of discs meets a set of locally finite area finitely
@@ -26,21 +29,19 @@ four-manifold `P = ℂ` is the transverse coordinate. The family is given by a m
 `μH[dim P] (u⁻¹(Z) ∩ U) < ∞`. This holds, for instance, when near each such point `u` is a
 diffeomorphism onto an open subset of `Y` in which `Z` has finite `H²` for a Riemannian distance:
 the local inverses of `u` are Lipschitz, and Lipschitz maps do not increase `μH[2]` by more than a
-constant factor (`LipschitzOnWith.hausdorffMeasure_image_le`); for the foliations by
-pseudoholomorphic discs of `TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Foliation` it is
-`TauCeti.IsDiscFoliation.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top`.
+constant factor (`LipschitzOnWith.hausdorffMeasure_image_le`); for a partial homeomorphism `u` with
+`C¹` inverse it is `OpenPartialHomeomorph.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top`.
 
 By Eilenberg's inequality, for almost every `w` the slice of `S` over `w` is discrete
 (`TauCeti.ae_isDiscrete_preimage_prodMk`). When `σ_w⁻¹(Z)` is compact it is therefore finite
-(`TauCeti.ae_finite_preimage_of_isCompact`), and the integer of the leaf is the sum of its local
-charges over it (`TauCeti.PositiveCohomologyAssignment.ae_charge_eq_sum_localCharge`). When moreover
-the leaf is `J`-holomorphic, the integer is at least the number of these points
+(`MeasureTheory.Measure.ae_finite_setOf_unitDisc_of_isCompact`), and the integer of the leaf is the
+sum of its local charges over it
+(`TauCeti.PositiveCohomologyAssignment.ae_charge_eq_sum_localCharge`). When moreover the leaf is
+`J`-holomorphic, the integer is at least the number of these points
 (`TauCeti.PositiveCohomologyAssignment.ae_card_le_charge`).
 
 ## Main results
 
-* `TauCeti.ae_finite_preimage_of_isCompact`: for almost every `w` with `σ_w⁻¹(Z)` compact,
-  `σ_w⁻¹(Z)` is finite.
 * `TauCeti.PositiveCohomologyAssignment.ae_charge_eq_sum_localCharge`: for almost every `w` with
   `σ_w⁻¹(Z)` compact, `σ_w⁻¹(Z)` is finite and the integer of `σ_w` is the sum of its local
   charges over it.
@@ -61,33 +62,6 @@ open MeasureTheory Measure Metric Set Module
 open Complex.UnitDisc
 open scoped Complex.UnitDisc Manifold ContDiff Topology
 
-namespace TauCeti
-
-/-- **Almost every leaf with compact preimage of `Z` meets `Z` finitely.** Let `σ_w = u (w, ·)` on
-`𝔻` be a family of discs in a topological space `Y`, parametrized by a finite-dimensional real
-normed space `P` with an additive Haar measure `ν`, and suppose that every point `(w, z)` of
-`u⁻¹(Z)` with `‖z‖ < 1` has a neighborhood `U` with `μH[dim P] (u⁻¹(Z) ∩ U) < ∞`. Then for
-`ν`-almost every `w` the set `σ_w⁻¹(Z)` is finite if it is compact. -/
-theorem ae_finite_preimage_of_isCompact {P Y : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    [FiniteDimensional ℝ P] [MeasurableSpace P] [BorelSpace P] (ν : Measure P) [ν.IsAddHaarMeasure]
-    [TopologicalSpace Y] {Z : Set Y} {σ : P → C(𝔻, Y)} {u : P × ℂ → Y}
-    (hu : ∀ w (z : 𝔻), u (w, z) = σ w z)
-    (hS : ∀ p ∈ u ⁻¹' Z, ‖p.2‖ < 1 → ∃ U ∈ 𝓝 p, μH[finrank ℝ P] (u ⁻¹' Z ∩ U) ≠ ⊤) :
-    ∀ᵐ w ∂ν, IsCompact (σ w ⁻¹' Z) → (σ w ⁻¹' Z).Finite := by
-  set S := u ⁻¹' Z ∩ {p : P × ℂ | ‖p.2‖ < 1}
-  have hS' : ∀ p ∈ S, ∃ U ∈ 𝓝 p, μH[finrank ℝ P] (S ∩ U) ≠ ⊤ := fun p hp ↦
-    let ⟨U, hU, hUS⟩ := hS p hp.1 hp.2
-    ⟨U, hU, ne_top_of_le_ne_top hUS (measure_mono (inter_subset_inter_left _ inter_subset_left))⟩
-  filter_upwards [ae_isDiscrete_preimage_prodMk ν hS'] with w hw h
-  -- The image of `σ_w⁻¹(Z)` in `ℂ` is a compact subset of the discrete slice of `S` over `w`.
-  have hsub : ((↑) : 𝔻 → ℂ) '' (σ w ⁻¹' Z) ⊆ Prod.mk w ⁻¹' S := by
-    rintro _ ⟨z, hz, rfl⟩
-    exact ⟨by simpa [hu] using hz, z.norm_lt_one⟩
-  exact (((h.image continuous_coe).finite (hw.mono hsub)).preimage coe_injective.injOn).subset
-    (subset_preimage_image _ _)
-
-end TauCeti
-
 namespace TauCeti.PositiveCohomologyAssignment
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
@@ -106,8 +80,11 @@ theorem ae_charge_eq_sum_localCharge (hu : ∀ w (z : 𝔻), u (w, z) = σ w z)
     (hS : ∀ p ∈ u ⁻¹' Z, ‖p.2‖ < 1 → ∃ U ∈ 𝓝 p, μH[finrank ℝ P] (u ⁻¹' Z ∩ U) ≠ ⊤) :
     ∀ᵐ w ∂ν, ∀ h : IsCompact (σ w ⁻¹' Z), ∃ s : Finset 𝔻, (∀ z, σ w z ∈ Z ↔ z ∈ s) ∧
       A.charge (σ w) h = ∑ z ∈ s, A.localCharge (σ w) z := by
-  filter_upwards [ae_finite_preimage_of_isCompact ν hu hS] with w hw h
-  have hfin := hw h
+  filter_upwards [ν.ae_finite_setOf_unitDisc_of_isCompact hS] with w hw h
+  have heq : {z : 𝔻 | (w, (z : ℂ)) ∈ u ⁻¹' Z} = σ w ⁻¹' Z := by
+    ext z
+    simp [hu]
+  have hfin := heq ▸ hw (heq ▸ h)
   have hs (z : 𝔻) : σ w z ∈ Z ↔ z ∈ hfin.toFinset := by simp
   exact ⟨hfin.toFinset, hs, A.charge_eq_sum_localCharge h _ hs⟩
 

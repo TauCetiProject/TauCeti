@@ -30,10 +30,10 @@ derivative of `J` and its Lipschitz constant are small on the ball of radius `4`
 argument, `x ↦ J(t x)` with small `t > 0`, makes them so, and rescaling the disc back,
 `z ↦ t v(z / (t μ))`, gives solutions near `0` of the original equation.
 
-* Through the centre `0` there is a solution in every complex direction: for every `ξ ∈ F` there
-  is a `C¹` solution near `0` with `u(0) = 0` and `∂ₛu(0) = ξ`
-  (`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_contDiffAt`). In a complex frame of
-  the tangent space (`TauCeti.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`),
+* Through the centre `0` there is a solution in every complex direction: for every `ξ ∈ F` there is
+  a `C¹` solution near `0` with `u(0) = 0` and `∂ₛu(0) = ξ`
+  (`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_contDiffAt`). In a complex frame of the
+  tangent space (`ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`),
   the same holds through any point `p` of a real space at which `J(p)² = -1`
   (`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_apply_apply_eq_neg`).
 * If moreover `J(x)² = -1` near `0`, the Beltrami coefficient `Q = -cayleyCoord i J` of `J` is of
@@ -257,9 +257,10 @@ real-linear isomorphism `Φ : ℂⁿ → E` and the endomorphism field `J'` on `
 the affine chart `x ↦ p + Φ x`, `Φ (J'(x) v) = J(p + Φ x) (Φ v)`, which is of class `C^m` near `0`
 with `J'(0) v = i v`. The chart has derivative `Φ ∘ du` along any map `u : ℂ → ℂⁿ`, and carries
 solutions of `∂ₛu + J'(u) ∂ₜu = 0` to solutions of `∂ₛu + J(u) ∂ₜu = 0`. -/
-theorem exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {J : E → E →L[ℝ] E} {p : E}
-    {m : WithTop ℕ∞} (hJ : ContDiffAt ℝ m J p) (hJJ : ∀ v, J p (J p v) = -v) :
+theorem _root_.ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {J : E → E →L[ℝ] E} {p : E} {m : WithTop ℕ∞} (hJ : ContDiffAt ℝ m J p)
+    (hJJ : ∀ v, J p (J p v) = -v) :
     ∃ (n : ℕ) (Φ : EuclideanSpace ℂ (Fin n) ≃L[ℝ] E)
       (J' : EuclideanSpace ℂ (Fin n) → EuclideanSpace ℂ (Fin n) →L[ℝ] EuclideanSpace ℂ (Fin n)),
       (∀ x v, Φ (J' x v) = J (p + Φ x) (Φ v)) ∧ ContDiffAt ℝ m J' 0 ∧ (∀ v, J' 0 v = I • v) ∧
@@ -296,14 +297,14 @@ finite-dimensional real normed space `E`, be of class `C²` near `p` with `J(p)�
 `ξ ∈ E` there is a `C¹` map `u` from a disc about `0` in `ℂ` to `E` with `u(0) = p` and
 `∂ₛu(0) = ξ` which solves `∂ₛu + J(u) ∂ₜu = 0`. This is
 `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_contDiffAt` in a complex frame of
-`(E, J(p))` (`TauCeti.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`). -/
+`(E, J(p))` (`ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`). -/
 theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_apply_apply_eq_neg {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {J : E → E →L[ℝ] E} {p : E}
     (hJ : ContDiffAt ℝ 2 J p) (hJJ : ∀ v, J p (J p v) = -v) (ξ : E) :
     ∃ ε > 0, ∃ u : ℂ → E, ContDiffOn ℝ 1 u (ball 0 ε) ∧ u 0 = p ∧ fderiv ℝ u 0 1 = ξ ∧
       ∀ z ∈ ball (0 : ℂ) ε, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0 := by
   obtain ⟨n, Φ, J', -, hJ', hJ'0, htr⟩ :=
-    exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg hJ hJJ
+    hJ.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg hJJ
   obtain ⟨ε, hε, u, huC, hu0, hu1, hCR⟩ :=
     exists_fderiv_one_add_apply_fderiv_I_eq_zero_of_contDiffAt hJ' hJ'0 (Φ.symm ξ)
   -- The disc `p + Φ ∘ u`.

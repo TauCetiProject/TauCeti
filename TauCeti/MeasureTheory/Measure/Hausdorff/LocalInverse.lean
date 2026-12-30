@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Hausdorff
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 
 /-!
 # Local finiteness of Hausdorff measure under a map with a Lipschitz local inverse
@@ -22,11 +23,13 @@ bi-Lipschitz coordinates. No measurability of `Z` is needed.
 * `LipschitzOnWith.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top`: the preimage of a set of
   finite Hausdorff measure under a map with a Lipschitz local left inverse has finite Hausdorff
   measure near the point.
+* `ContinuousLinearEquiv.exists_pos_mapsTo_ball_and_hausdorffMeasure_preimage_inter_ne_top`: the
+  same on a ball, for an affine isomorphism `x ↦ p + Φ x` of normed spaces.
 -/
 
 public section
 
-open Filter MeasureTheory Set
+open Filter MeasureTheory Metric Set
 open scoped MeasureTheory NNReal Topology
 
 /-- **Hausdorff measure of a preimage under a map with a Lipschitz local inverse.** Let `f` be
@@ -44,3 +47,27 @@ theorem LipschitzOnWith.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top {
     ((measure_mono fun x' hx' ↦ ?_).trans
       ((hg.mono inter_subset_right).hausdorffMeasure_image_le hd))⟩
   exact ⟨f x', ⟨hx'.1, hx'.2.1⟩, hx'.2.2⟩
+
+/-- **Hausdorff measure of a preimage in affine coordinates.** Let `Φ : F → E` be a continuous
+linear isomorphism of normed spaces, and let `Z ⊆ E` have finite `d`-dimensional Hausdorff measure,
+`d ≥ 0`, in the ball of radius `r > 0` about `p`. Then the affine chart `x ↦ p + Φ x` maps some ball
+about `0` into that ball, and the preimage of `Z` has finite `d`-dimensional Hausdorff measure in
+it. -/
+theorem ContinuousLinearEquiv.exists_pos_mapsTo_ball_and_hausdorffMeasure_preimage_inter_ne_top
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [MeasurableSpace F] [BorelSpace F] (Φ : F ≃L[𝕜] E) {p : E} {Z : Set E} {r d : ℝ} (hr : 0 < r)
+    (hd : 0 ≤ d) (hZ : μH[d] (Z ∩ ball p r) ≠ ⊤) :
+    ∃ r' > 0, MapsTo (fun x ↦ p + Φ x) (ball 0 r') (ball p r) ∧
+      μH[d] ((fun x ↦ p + Φ x) ⁻¹' Z ∩ ball 0 r') ≠ ⊤ := by
+  have hcont : ContinuousAt (fun x ↦ p + Φ x) 0 := by fun_prop
+  have hlip : LipschitzWith ‖(Φ.symm : E →L[𝕜] F)‖₊ fun w ↦ Φ.symm (w - p) :=
+    ((Φ.symm : E →L[𝕜] F).lipschitzWith.comp
+      (LipschitzWith.id.sub (LipschitzWith.const p))).weaken (by simp)
+  have hball : ball p r ∈ 𝓝 (p + Φ 0) := by simpa using ball_mem_nhds p hr
+  obtain ⟨U, hU, hZU⟩ :=
+    (hlip.lipschitzOnWith (s := ball p r)).exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top
+      hball hcont (.of_forall fun x ↦ by simp) hd hZ
+  obtain ⟨r', hr', hr'U⟩ := Metric.mem_nhds_iff.1 (inter_mem hU (hcont.preimage_mem_nhds hball))
+  exact ⟨r', hr', fun x hx ↦ (hr'U hx).2, ne_top_of_le_ne_top hZU
+    (measure_mono (inter_subset_inter_right _ fun x hx ↦ (hr'U hx).1))⟩
