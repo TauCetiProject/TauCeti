@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Separable
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Monotone.Basic
@@ -180,8 +180,8 @@ theorem measurable_eval [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E
 /-- The set of paths continuous at a given time is Borel for the J1 topology. -/
 @[measurability]
 theorem measurableSet_setOf_continuousAt [PseudoEMetricSpace E] (t : ℝ≥0) :
-    MeasurableSet {x : Cadlag E | ContinuousAt x t} := by
-  simpa only [continuousAt_eval_iff] using measurableSet_of_continuousAt fun x : Cadlag E ↦ x t
+    MeasurableSet {x : Cadlag E | ContinuousAt x t} :=
+  (isGδ_setOf_continuousAt t).measurableSet
 
 /-- The pairs of a path and a time at which the path is continuous form a measurable set. -/
 @[measurability]

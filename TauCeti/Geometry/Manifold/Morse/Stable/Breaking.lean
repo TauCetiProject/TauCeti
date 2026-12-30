@@ -12,6 +12,7 @@ import TauCeti.Dynamics.Flow.Breaking
 import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Breaking of trajectories and finiteness of index-one trajectories on a compact manifold
@@ -78,7 +79,9 @@ ambient space.
   the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the Morse index strictly increases (respectively decreases) at the critical points other than `q`
   (respectively `p`) whose stable (respectively unstable) manifolds meet the closure of `W^s(q)`
-  (respectively `W^u(p)`).
+  (respectively `W^u(p)`). In particular a critical point `r` has a neighbourhood meeting no
+  unstable manifold of another critical point of index at most that of `r`
+  (`IsMorseSmale.exists_mem_nhds_forall_manifoldMorseIndex_lt`).
 * `IsMorseSmale.nonempty_unstableSet_inter_stableSet_of_mem_closure_unstableSet_inter_unstableSet`
   and its time reversal
   `IsMorseSmale.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet`, in
@@ -244,7 +247,7 @@ theorem tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint {b r : M} {c 
       Tendsto (fun n ↦ hX.flow (Flow.levelCrossingTime hX.flow f c (y n)) (y n)) l
         (𝓝 (hX.levelPoint c z₀)) ∧ ∀ᶠ n in l, c < f (y n) := by
   have hcont : Continuous f := hX.mdifferentiable.continuous
-  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint (ne_of_apply_ne f (hrc.trans hcb).ne') hrc hcb hz₀
+  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint hrc hcb hz₀
   have hlt : c < f y₀ := hcb.trans_le
     (Flow.le_of_mem_stableSet_of_antitone hy₀ hcont.continuousAt (hX.antitone_flow _))
   have hev : ∀ᶠ n in l, c < f (y n) := ((hcont.tendsto _).comp hy).eventually (lt_mem_nhds hlt)
@@ -266,7 +269,7 @@ theorem tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint {p a : M} {c 
       Tendsto (fun n ↦ hX.flow (Flow.levelCrossingTime hX.flow f c (y n)) (y n)) l
         (𝓝 (hX.levelPoint c z₀)) ∧ ∀ᶠ n in l, f (y n) < c := by
   have hcont : Continuous f := hX.mdifferentiable.continuous
-  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint (ne_of_apply_ne f (hac.trans hcp).ne') hac hcp hz₀
+  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint hac hcp hz₀
   have hlt : f y₀ < c := (Flow.le_of_mem_unstableSet_of_antitone hy₀ hcont.continuousAt
     (hX.antitone_flow _)).trans_lt hac
   have hev : ∀ᶠ n in l, f (y n) < c := ((hcont.tendsto _).comp hy).eventually (gt_mem_nhds hlt)
@@ -388,6 +391,28 @@ theorem IsMorseSmale.manifoldMorseIndex_lt_of_mem_closure_unstableSet_inter_unst
   let ⟨_, hy, hya⟩ := hne
   h.manifoldMorseIndex_lt_of_reflTransGen hf (reflTransGen_of_mem_closure_unstableSet hf hy hya)
     hap
+
+omit hX in
+/-- **Unstable manifolds near a critical point.** Under the Morse–Smale condition, a critical point
+`r` has a neighbourhood which meets no unstable manifold of another critical point of index at most
+that of `r`. -/
+theorem IsMorseSmale.exists_mem_nhds_forall_manifoldMorseIndex_lt
+    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {r : M}
+    (hr : r ∈ criticalPoints 𝓘(ℝ, E) f) :
+    ∃ O ∈ 𝓝 r, ∀ r' ∈ criticalPoints 𝓘(ℝ, E) f, r' ≠ r → ∀ y ∈ O, y ∈ hX.flow.unstableSet r' →
+      manifoldMorseIndex 𝓘(ℝ, E) f r < manifoldMorseIndex 𝓘(ℝ, E) f r' := by
+  set S : Set M := {r' ∈ criticalPoints 𝓘(ℝ, E) f | r ∉ closure (hX.flow.unstableSet r')}
+  have hS : S.Finite := hf.finite_criticalPoints.subset (sep_subset _ _)
+  refine ⟨(⋃ r' ∈ S, closure (hX.flow.unstableSet r'))ᶜ,
+    (hS.isClosed_biUnion fun _ _ ↦ isClosed_closure).isOpen_compl.mem_nhds ?_,
+    fun r' hr' hne y hy hyr ↦ ?_⟩
+  · simp only [mem_compl_iff, mem_iUnion, not_exists]
+    exact fun r' hr' ↦ hr'.2
+  · have hrcl : r ∈ closure (hX.flow.unstableSet r') := by
+      by_contra hcl
+      exact hy (mem_biUnion (x := r') ⟨hr', hcl⟩ (subset_closure hyr))
+    exact h.manifoldMorseIndex_lt_of_mem_closure_unstableSet_inter_unstableSet hf hne.symm
+      ⟨r, hrcl, hX.mem_unstableSet_self hr⟩
 
 namespace IsMorseSmale
 
@@ -519,7 +544,7 @@ theorem IsMorseSmale.finite_unstableSet_inter_stableSet_inter_level
       (hX.isDiscrete_unstableSet_inter_stableSet_level hf hind
         fun _ hy ↦ h.span_mtangentConeAt_sup_eq_top hy.1)
   · -- Outside `(f q, f p)` the slice is empty.
-    have hpq : p ≠ q := by rintro rfl; omega
+    have hpq : p ≠ q := ne_of_manifoldMorseIndex_eq_add_one hind
     refine finite_empty.subset fun y hy ↦ hc ?_
     exact hy.2 ▸ hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq hy.1
 
@@ -540,7 +565,7 @@ theorem mem_of_tendsto_upperLevelPoint_of_mem_unstableSet {hX : IsAdaptedPseudoG
     (hu : ∀ n, u n ∈ hX.flow.unstableSet p) (hlim : Tendsto u atTop (𝓝 y))
     (hw : Tendsto (fun n ↦ hX.upperLevelPoint c (u n)) atTop (𝓝 w)) :
     w ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a ∧ f w = c := by
-  have hpa : p ≠ a := by rintro rfl; omega
+  have hpa : p ≠ a := ne_of_manifoldMorseIndex_eq_add_one hind
   have hcont : Continuous f := hX.mdifferentiable.continuous
   -- Flowing backward, the `u n` accumulate at a point `z ≠ a` of `W^s(a)`.
   obtain ⟨z, hz, hza, n, t, hn, -, hzlim⟩ :=
@@ -576,9 +601,9 @@ theorem mem_of_tendsto_upperLevelPoint_of_mem_unstableSet {hX : IsAdaptedPseudoG
       hX.levelPoint c (hX.flow (t k) (u (n k))) = hX.levelPoint c (u (n k)) := by
     filter_upwards [hbelow, hex] with k hk hk'
     obtain ⟨a', hpa', hxa'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet
-      (hu (n k)) (ne_of_apply_ne f (hk.trans hcp).ne)
+      (hu (n k)) (Set.ne_of_mem_Ioo_apply ⟨hk, hcp⟩).symm
     exact hX.levelPoint_flow hpa' hxa' hk' _
-  obtain ⟨hmem, hc⟩ := hX.mapsTo_levelPoint hpa hac hcp ⟨hzp', hz⟩
+  obtain ⟨hmem, hc⟩ := hX.mapsTo_levelPoint hac hcp ⟨hzp', hz⟩
   exact tendsto_nhds_unique (hw'.comp hn) (h1.congr' h2) ▸ ⟨hmem, hc⟩
 
 omit hX in

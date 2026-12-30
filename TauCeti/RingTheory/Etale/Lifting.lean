@@ -5,13 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Perfect
-public import Mathlib.FieldTheory.Separable
-public import Mathlib.RingTheory.Etale.Basic
-public import Mathlib.RingTheory.Extension.Basic
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.RingHom.Etale
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.Etale.Field
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -43,6 +38,8 @@ algebra over a finite field lift uniquely along surjections with nilpotent kerne
   algebra over the finite residue field of a local ring `O`, stated for `O`-algebra maps.
 * `AlgHom.existsUnique_lift_kerSquareLift`: unique lifting along `θ.kerSquareLift` for any
   surjective `θ : R →ₐ[A] B`.
+* `AlgHom.formallyEtale_iff_existsUnique_lift_quotient`: a homomorphism of `R`-algebras is formally
+  étale if and only if it has unique infinitesimal lifts, tested on homomorphisms of `R`-algebras.
 -/
 
 public section
@@ -174,5 +171,55 @@ theorem existsUnique_lift_kerSquareLift
     (fun b ↦ let ⟨r, hr⟩ := hθ b; ⟨Ideal.Quotient.mk _ r, (θ.kerSquareLift_mk r).trans hr⟩)
     ⟨2, by rw [← AlgHom.toRingHom_eq_coe, θ.ker_kerSquareLift, Ideal.cotangentIdeal_square,
       Ideal.zero_eq_bot]⟩ s
+
+/-- A homomorphism `μ : S → T` of `R`-algebras is formally étale if and only if it has unique
+infinitesimal lifts, tested on homomorphisms of `R`-algebras: for every `R`-algebra `C` with a
+square-zero ideal `I`, every `g : S → C` and every `f₀ : T → C ⧸ I` that agrees with `g` on `S`
+modulo `I`, there is a unique `f : T → C` that restricts to `g` and reduces to `f₀`.
+
+The test algebras `C` range over any one universe `max v w t` above those of `S` and `T`. -/
+theorem formallyEtale_iff_existsUnique_lift_quotient.{t, u₀, v, w} {R : Type u₀}
+    {S : Type v} {T : Type w} [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra R T]
+    (μ : S →ₐ[R] T) :
+    μ.toRingHom.FormallyEtale ↔
+      ∀ (C : Type (max v w t)) [CommRing C] [Algebra R C] (I : Ideal C), I ^ 2 = ⊥ →
+        ∀ (g : S →ₐ[R] C) (f₀ : T →ₐ[R] C ⧸ I), f₀.comp μ = (Ideal.Quotient.mkₐ R I).comp g →
+          ∃! f : T →ₐ[R] C, f.comp μ = g ∧ (Ideal.Quotient.mkₐ R I).comp f = f₀ := by
+  algebraize [μ.toRingHom]
+  have : IsScalarTower R S T := .of_algebraMap_eq' μ.comp_algebraMap.symm
+  -- `μ` is the structure map of the `S`-algebra `T`, by the definition of that algebra.
+  refine RingHom.formallyEtale_algebraMap.trans ⟨fun _ C _ _ I hI g f₀ h ↦ ?_, fun H ↦ ?_⟩
+  · -- Make `C` an `S`-algebra through `g`, and lift as `S`-algebras.
+    algebraize [g.toRingHom]
+    have : IsScalarTower R S C := .of_algebraMap_eq' g.comp_algebraMap.symm
+    obtain ⟨f, hf, huniq⟩ := (Algebra.FormallyEtale.comp_bijective S T I hI).existsUnique
+      { toRingHom := f₀.toRingHom, commutes' := AlgHom.congr_fun h }
+    refine ⟨f.restrictScalars R, ⟨AlgHom.ext f.commutes, ?_⟩, fun k hk ↦ ?_⟩
+    · ext x
+      simpa using AlgHom.congr_fun hf x
+    · have := huniq { toRingHom := k.toRingHom, commutes' := AlgHom.congr_fun hk.1 }
+        (by ext x; simpa using AlgHom.congr_fun hk.2 x)
+      ext x
+      simpa using AlgHom.congr_fun this x
+  · -- Mathlib's criterion for `ULift T` over `S` tests on algebras in the universe of `C`.
+    let e : ULift.{t} T ≃ₐ[S] T := ULift.algEquiv
+    suffices Algebra.FormallyEtale S (ULift.{t} T) from .of_equiv e
+    refine Algebra.FormallyEtale.iff_comp_bijective.mpr fun C _ _ I hI ↦
+      Function.bijective_iff_existsUnique _ |>.mpr fun f₀ ↦ ?_
+    -- Make the `S`-algebra `C` an `R`-algebra through `S`.
+    let _ : Algebra R C := Algebra.compHom C (algebraMap R S)
+    have : IsScalarTower R S C := .of_algebraMap_eq fun _ ↦ rfl
+    obtain ⟨f, ⟨hfg, hf⟩, huniq⟩ := H C I hI (IsScalarTower.toAlgHom R S C)
+      ((f₀.comp e.symm.toAlgHom).restrictScalars R)
+      (AlgHom.ext (f₀.comp e.symm.toAlgHom).commutes)
+    let f' : T →ₐ[S] C := { toRingHom := f.toRingHom, commutes' := AlgHom.congr_fun hfg }
+    refine ⟨f'.comp e.toAlgHom, ?_, fun k hk ↦ ?_⟩
+    · ext x
+      simpa [f'] using AlgHom.congr_fun hf (e x)
+    · have := huniq ((k.comp e.symm.toAlgHom).restrictScalars R)
+        ⟨AlgHom.ext (k.comp e.symm.toAlgHom).commutes, by
+          ext x; simpa using AlgHom.congr_fun hk (e.symm x)⟩
+      ext x
+      simpa [f'] using AlgHom.congr_fun this (e x)
 
 end AlgHom

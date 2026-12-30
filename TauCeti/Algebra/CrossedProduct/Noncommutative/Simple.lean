@@ -31,6 +31,8 @@ nonzero ideals and on simplicity need a group.
   nonzero element of `S`.
 * `TauCeti.CrossedSystem.Algebra.isSimpleRing_iff`: the crossed product is simple if and only if
   `S` is nontrivial and its only `G`-stable ideals are `⊥` and `⊤`.
+* `TauCeti.CrossedSystem.Algebra.isSimpleRing_of_injective_action`: over a coefficient field,
+  an injective action gives a simple crossed product.
 * `TauCeti.CrossedSystem.Algebra.mem_center_iff`: the centre consists of the `G`-fixed elements
   of `S`.
 
@@ -235,5 +237,23 @@ theorem isSimpleRing_iff
       exact I.one_mem_iff.1 h
 
 end CommRing
+
+section Field
+
+variable {k : Type u} {S : Type v} {G : Type w} [CommSemiring k] [Group G] [Field S]
+  [_root_.Algebra k S] {c : CrossedSystem k S G}
+
+/-- If the action `c.action` of `G` on the coefficient field `S` is injective, then the crossed
+product of `c` is a simple ring. This is the field case of `isSimpleRing_iff`. -/
+theorem isSimpleRing_of_injective_action (hc : Function.Injective c.action) :
+    IsSimpleRing (Algebra c) := by
+  refine (isSimpleRing_iff c fun g hg x hx ↦ ?_).2
+    ⟨inferInstance, fun J _ ↦ eq_bot_or_eq_top J⟩
+  obtain ⟨y, hy⟩ : ∃ y : S, c.action g y ≠ y := by
+    by_contra! hall
+    exact hg (hc (by rw [c.action_one]; exact AlgEquiv.ext hall))
+  exact (mul_eq_zero.1 (hx y)).resolve_right (sub_ne_zero.2 hy)
+
+end Field
 
 end TauCeti.CrossedSystem.Algebra

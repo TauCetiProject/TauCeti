@@ -33,7 +33,9 @@ closed support inside an open set multiplies a section continuous on that set in
 continuous section (`ContinuousOn.smul_section_of_tsupport`). For global continuity of
 fibrewise sums, differences and negatives along a varying base map from another space, use
 `Continuous.add_totalSpace`, `Continuous.sub_totalSpace`, `Continuous.neg_totalSpace` and
-`Continuous.sum_totalSpace`.
+`Continuous.sum_totalSpace`; for fibrewise affine combinations `(1 - c y) • s y + c y • t y` with a
+continuous coefficient, such as straight-line homotopies, use
+`Continuous.one_sub_smul_add_smul_totalSpace`.
 The continuous sections form `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 
 A linear trivialization reconstructs a section from arbitrary model coordinates by
@@ -173,6 +175,18 @@ theorem Continuous.sum_totalSpace {ι : Type*} (S : Finset ι) (s : ι → ∀ y
         ih (fun j hj ↦ hs j (Finset.mem_insert_of_mem hj))
       refine (hterm.add_totalSpace 𝕜 hrest).congr fun y ↦ ?_
       rw [Finset.sum_insert hi]
+
+variable (F) in
+/-- **Affine combinations of sections are continuous.** Let `s` and `t` be continuous maps into a
+vector bundle over a common, possibly varying, base map `b`, and `c` a continuous scalar function.
+Then the fibrewise affine combination `(1 - c y) • s y + c y • t y` depends continuously on `y`.
+It lies in the segment from `s y` to `t y` when `c y ∈ [0, 1]`, which is not assumed. -/
+theorem Continuous.one_sub_smul_add_smul_totalSpace {c : Y → 𝕜}
+    (hs : Continuous fun y ↦ TotalSpace.mk' F (b y) (s y))
+    (ht : Continuous fun y ↦ TotalSpace.mk' F (b y) (t y)) (hc : Continuous c) :
+    Continuous fun y ↦ TotalSpace.mk' F (b y) ((1 - c y) • s y + c y • t y) :=
+  Continuous.add_totalSpace 𝕜 (Continuous.smul_totalSpace (continuous_const.sub hc) hs)
+    (Continuous.smul_totalSpace hc ht)
 
 end MovingBase
 

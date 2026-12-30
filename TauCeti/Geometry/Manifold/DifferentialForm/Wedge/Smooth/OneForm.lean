@@ -27,6 +27,11 @@ the form in which it acts on sections which are not smooth, such as those of a S
 * `TauCeti.SmoothBundleForm.wedgeOneSection`: the wedge of one-forms along `μ`, as a smooth section
   of the bundle of bilinear maps.
 
+## Main results
+
+* `TauCeti.SmoothBundleForm.continuous_uncurry_pairing`: a smooth bilinear pairing of vector bundles
+  of finite rank is jointly continuous on each fibre.
+
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
@@ -96,8 +101,10 @@ variable (μ : Cₛ^∞⟮I; F₁ →L[ℝ] F₂ →L[ℝ] F₃, fun x : M ↦ V
 
 omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F₁ V₁ I]
   [ContMDiffVectorBundle ∞ F₂ V₂ I] [ContMDiffVectorBundle ∞ F₃ V₃ I] in
-/-- A bilinear pairing of the fibres is jointly continuous, since they are finite-dimensional. -/
-private theorem continuous_uncurry_pairing (x : M) :
+/-- A smooth bilinear pairing of vector bundles of finite rank is jointly continuous on each fibre,
+since the fibres are finite-dimensional. This is the continuity hypothesis of
+`TauCeti.SmoothBundleForm.wedgeWith`. -/
+theorem continuous_uncurry_pairing (x : M) :
     Continuous (Function.uncurry fun a b ↦ μ x a b) := by
   have := VectorBundle.finiteDimensional ℝ F₁ V₁ x
   have := VectorBundle.finiteDimensional ℝ F₂ V₂ x

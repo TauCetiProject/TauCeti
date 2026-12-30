@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.AdicCompletion.Bijective
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
@@ -20,7 +21,10 @@ import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Flat.AdicComplete
 import TauCeti.RingTheory.Flat.Hom
+import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.Flat.ResidueBasis
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Quotient.Totient
 
 /-!
 # Orthonormalizable modules
@@ -53,8 +57,13 @@ modules (`TauCeti.isOrthonormalizable_iff_exists_linearEquiv`).
   finite free module over a complete ring (`TauCeti.IsOrthonormalizable.of_finite_free`).
 * `TauCeti.IsOrthonormalizable.adicCompletion`: for `I` finitely generated, the completion of a
   module whose reductions are free, such as a free module, is orthonormalizable.
+* `TauCeti.IsOrthonormalizable.of_flat`: a flat module complete for a maximal ideal is
+  orthonormalizable.
 * `TauCeti.IsOrthonormalizable.bijective_map_linearCombination`: lifted bases induce a
   bijection on completions.
+* `LinearMap.exists_comp_comp_eq_self_and_sub_mem_of_isOrthonormalizable`: for a maximal ideal `I`,
+  every map from a complete module to an orthonormalizable one has a generalized inverse `σ`, with
+  `σ ∘ f ∘ σ = σ` exactly and `f ∘ σ ∘ f = f` modulo `I`.
 * `TauCeti.isOrthonormalizable_iff_exists_linearEquiv`: for `I` finitely generated, `V` is
   orthonormalizable exactly when it is isomorphic to the completion of a free module.
 * `TauCeti.IsOrthonormalizable.flat`: over a noetherian ring an orthonormalizable module is
@@ -124,6 +133,27 @@ theorem of_linearEquiv [IsOrthonormalizable I V] (e : V ≃ₗ[R] W) : IsOrthono
   free_quotientSMulTop _ := .of_equiv <|
     (e.quotientSMulTopCongr _).extendScalarsOfSurjective Ideal.Quotient.mk_surjective
 
+/-- **Complete flat modules are orthonormalizable.** Let `I` be a maximal ideal of `R`, for instance
+the maximal ideal of a local ring. A flat `I`-adically complete module `V` is orthonormalizable for
+`I`: each reduction `V ⧸ Iⁿ V` is free over `R ⧸ Iⁿ`, possibly of infinite rank. The ring `R` need
+not be noetherian or complete, and `V` need not be finitely generated. -/
+theorem of_flat [I.IsMaximal] [Module.Flat R V] [IsAdicComplete I V] : IsOrthonormalizable I V where
+  isAdicComplete := ‹_›
+  free_quotientSMulTop n := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · have : Subsingleton (V ⧸ (I ^ 0 • ⊤ : Submodule R V)) := by
+        simp [Submodule.Quotient.subsingleton_iff]
+      exact Module.Free.of_subsingleton _ _
+    -- `V ⧸ Iⁿ V` is flat over the local ring `R ⧸ Iⁿ`, whose maximal ideal, the image of `I`, is
+    -- nilpotent.
+    have := Ideal.isLocalRing_quotient_pow I hn
+    have hmax : (I.map (Ideal.Quotient.mk (I ^ n))).IsMaximal :=
+      .map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
+        (by simpa using Ideal.pow_le_self hn)
+    refine free_of_flat_of_isNilpotent_maximalIdeal ⟨n, ?_⟩
+    rw [← IsLocalRing.eq_maximalIdeal hmax, ← Ideal.map_pow, Ideal.map_quotient_self,
+      Ideal.zero_eq_bot]
+
 /-- For a finitely generated ideal `I`, the `I`-adic completion of a module all of whose
 reductions `M ⧸ Iⁿ M` are free over `R ⧸ Iⁿ`, such as a free module, is orthonormalizable: its
 reductions are those of the module. -/
@@ -131,10 +161,8 @@ theorem adicCompletion (hI : I.FG) {M : Type*} [AddCommGroup M] [Module R M]
     [∀ n, Module.Free (R ⧸ I ^ n) (M ⧸ (I ^ n • ⊤ : Submodule R M))] :
     IsOrthonormalizable I (AdicCompletion I M) where
   isAdicComplete := AdicCompletion.isAdicComplete hI
-  free_quotientSMulTop n := .of_equiv <| (((Submodule.quotEquivOfEq _ _
-      (AdicCompletion.pow_smul_top_eq_ker_eval hI)).trans
-      ((AdicCompletion.eval I M n).quotKerEquivOfSurjective
-        (AdicCompletion.eval_surjective I M n))).extendScalarsOfSurjective
+  free_quotientSMulTop n := .of_equiv <|
+    ((AdicCompletion.evalQuotientEquiv hI M n).extendScalarsOfSurjective
       Ideal.Quotient.mk_surjective).symm
 
 /-- **Orthonormalizable modules over a noetherian ring are flat.** In particular, over a
@@ -233,6 +261,80 @@ theorem adicCompletionEquivOfBasis_of (c : ι →₀ R) :
   simp [adicCompletionEquivOfBasis, AdicCompletion.map_of]
 
 end LiftedBasis
+
+/-- Let `σ ∘ f` fix a family `v` whose images under `f` span the image of `f` modulo `I`. Then
+`f ∘ σ ∘ f = f` modulo `I`. -/
+private theorem sub_comp_comp_mem_smul_top {M : Type*} [AddCommGroup M] [Module R M]
+    {f : M →ₗ[R] V} {σ : V →ₗ[R] M} {b : Set (V ⧸ (I • ⊤ : Submodule R V))} {v : b → M}
+    (hv : ∀ t, Submodule.Quotient.mk (f (v t)) = (t : V ⧸ (I • ⊤ : Submodule R V)))
+    (hσ : ∀ t, σ (f (v t)) = v t)
+    (hspan : ∀ x, Submodule.Quotient.mk (f x) ∈ span (R ⧸ I) b) (x : M) :
+    f x - f (σ (f x)) ∈ I • (⊤ : Submodule R V) := by
+  -- Write `f x` modulo `I` as a combination of the `f (v t)`, lifted to `y` with `σ (f y) = y`.
+  obtain ⟨l, hl⟩ := (Finsupp.mem_span_iff_linearCombination _ _ _).mp (hspan x)
+  obtain ⟨r, rfl⟩ := Finsupp.mapRange_surjective _ (map_zero _) Ideal.Quotient.mk_surjective l
+  set y := Finsupp.linearCombination R v r
+  have hy : σ (f y) = y := by
+    rw [Finsupp.apply_linearCombination, Finsupp.apply_linearCombination]
+    exact congr(Finsupp.linearCombination R $(funext hσ) r)
+  have hxy : f x - f y ∈ I • (⊤ : Submodule R V) := by
+    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub, sub_eq_zero, ← hl,
+      Finsupp.apply_linearCombination,
+      Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange (v := f ∘ v) hv r]
+  have : f x - f (σ (f x)) = (f x - f y) - f (σ (f x - f y)) := by
+    rw [map_sub σ, map_sub f, hy]
+    abel
+  rw [this]
+  exact sub_mem hxy (Submodule.smul_top_le_comap_smul_top I (f ∘ₗ σ) hxy)
+
+/-- **Generalized inverses modulo a maximal ideal.** Let `I` be a maximal ideal, `V` an
+orthonormalizable module for `I` and `f : M →ₗ[R] V` a linear map from an `I`-adically complete
+module. There is `σ : V →ₗ[R] M` with `σ ∘ f ∘ σ = σ` on the nose and `f ∘ σ ∘ f = f` modulo `I V`.
+So `σ ∘ f` and `f ∘ σ` are idempotents of `M` and `V`, between whose ranges `f` and `σ` are mutually
+inverse isomorphisms, and `f` vanishes modulo `I` on the complementary summand `ker (σ ∘ f)`. -/
+theorem _root_.LinearMap.exists_comp_comp_eq_self_and_sub_mem_of_isOrthonormalizable
+    [I.IsMaximal] [IsOrthonormalizable I V] {M : Type*} [AddCommGroup M] [Module R M]
+    [IsAdicComplete I M] (f : M →ₗ[R] V) :
+    ∃ σ : V →ₗ[R] M, σ ∘ₗ f ∘ₗ σ = σ ∧ ∀ x, f x - f (σ (f x)) ∈ I • (⊤ : Submodule R V) := by
+  classical
+  let := Ideal.Quotient.field I
+  -- Choose `v : b → M` such that the classes of `f ∘ v` are a basis `b` of the span of the image
+  -- of `f` modulo `I`, and extend `b` to a basis `B` of `V ⧸ I V`.
+  obtain ⟨b, hbs, hspan, hli⟩ := exists_linearIndependent (R ⧸ I)
+    (Set.range fun x ↦ (Submodule.Quotient.mk (f x) : V ⧸ (I • ⊤ : Submodule R V)))
+  replace hli : LinearIndepOn (R ⧸ I) id b := linearIndependent_set_coe_iff.mp hli
+  choose v hv using fun t : b ↦ hbs t.property
+  simp only at hv
+  let B := Basis.extend hli
+  have hbB : b ⊆ hli.extend (Set.subset_univ b) := Basis.subset_extend hli
+  choose u hu using fun t : hli.extend (Set.subset_univ b) ↦
+    Submodule.Quotient.mk_surjective _ (t : V ⧸ (I • ⊤ : Submodule R V))
+  -- Lift `B` to `w`, using `f ∘ v` on `b`, and let `σ` send `w` to `v` on `b` and to `0` elsewhere.
+  let w : hli.extend (Set.subset_univ b) → V := fun t ↦
+    if h : (t : V ⧸ (I • ⊤ : Submodule R V)) ∈ b then f (v ⟨t, h⟩) else u t
+  have hw (t) : Submodule.Quotient.mk (w t) = B t := by
+    rw [Basis.extend_apply_self]
+    by_cases h : (t : V ⧸ (I • ⊤ : Submodule R V)) ∈ b
+    · simpa [w, h] using hv ⟨t, h⟩
+    · simpa [w, h] using hu t
+  have hbij := bijective_map_linearCombination B w hw
+  let s : hli.extend (Set.subset_univ b) → M := fun t ↦
+    if h : (t : V ⧸ (I • ⊤ : Submodule R V)) ∈ b then v ⟨t, h⟩ else 0
+  obtain ⟨σ, hσ⟩ := (AdicCompletion.bijective_comp_of_map_bijective hbij).2
+    (Finsupp.linearCombination R s)
+  have hσw (t) : σ (w t) = s t := by
+    simpa using congr($hσ (Finsupp.single t 1))
+  have hσfv (t : b) : σ (f (v t)) = v t := by
+    simpa [w, s, t.property] using hσw ⟨t, hbB t.property⟩
+  refine ⟨σ, AdicCompletion.injective_comp_of_map_surjective hbij.2 ?_,
+    sub_comp_comp_mem_smul_top hv hσfv fun x ↦ hspan ▸ subset_span ⟨x, rfl⟩⟩
+  -- Both sides agree on the lifted basis `w`.
+  refine Finsupp.lhom_ext' fun t ↦ LinearMap.ext_ring ?_
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, Finsupp.linearCombination_single,
+    one_smul, hσw]
+  by_cases h : (t : V ⧸ (I • ⊤ : Submodule R V)) ∈ b
+  · simp [s, h, hσfv]
+  · simp [s, h]
 
 end IsOrthonormalizable
 

@@ -91,7 +91,7 @@ variable (R) in
 /-- The basis `(y, x)` of the affine Lie algebra, in which the translation precedes the
 dilation, so that its increasing PBW monomials are the ordered monomials `ι y ^ a ι x ^ b`. -/
 private noncomputable def translationFirstBasis : Module.Basis (Fin 2) R L :=
-  (Module.Basis.finTwoProd R).reindex (Equiv.swap 0 1)
+  ((Module.Basis.finTwoProd R).map toProdl.symm).reindex (Equiv.swap 0 1)
 
 private theorem translationFirstBasis_zero :
     translationFirstBasis R 0 = translation R := by

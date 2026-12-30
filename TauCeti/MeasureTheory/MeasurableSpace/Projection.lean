@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
 
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.MeasureTheory.Measure.Count
 import TauCeti.MeasureTheory.MeasurableSpace.Graph
 
 /-!
@@ -33,7 +34,8 @@ Projecting the set of injective `n`-tuples in the sections of a measurable set `
 that the number of points of the section `{x | (x, ω) ∈ s}` is almost everywhere measurable in `ω`
 (`MeasurableSet.aemeasurable_encard_section`). So the expected value of a random count, such as the
 number of zeros of a random function in a Borel set, can be computed as a lower integral, possibly
-infinite.
+infinite, and it is a measure as a function of the Borel set
+(`MeasurableSet.exists_measure_eq_lintegral_encard_section`).
 
 Applied to graphs, measurable projection shows that the image of a measurable set under a
 measurable map is null-measurable. Hence `μ.map f s = μ (f ⁻¹' s)` holds for every set `s`, when
@@ -124,6 +126,32 @@ theorem aemeasurable_encard_section (hs : MeasurableSet s) :
     by_cases hn : ω ∈ {ω | (n : ℕ∞) ≤ {x | (x, ω) ∈ s}.encard} <;> simp [indicator, hn]
   simp_rw [h]
   exact .iSup fun n ↦ aemeasurable_const.indicator₀ (hs.nullMeasurableSet_le_encard_section n)
+
+/-- **The mean number of points of measurable sections is a measure.** If `s ⊆ X × Ω` is measurable,
+`X` is standard Borel and `μ` is an s-finite measure on `Ω`, then the integral over `ω` of the
+number of points `x ∈ B` with `(x, ω) ∈ s` is countably additive in the measurable set `B`: it is
+the value at `B` of a measure on `X`, the intensity measure of the random set
+`{x | (x, ω) ∈ s}`. -/
+theorem exists_measure_eq_lintegral_encard_section (hs : MeasurableSet s) (μ : Measure Ω)
+    [SFinite μ] :
+    ∃ ν : Measure X, ∀ B, MeasurableSet B →
+      ν B = ∫⁻ ω, ({x ∈ B | (x, ω) ∈ s}.encard : ℝ≥0∞) ∂μ := by
+  have hcount {B : Set X} (hB : MeasurableSet B) (ω : Ω) :
+      ({x ∈ B | (x, ω) ∈ s}.encard : ℝ≥0∞) = Measure.count {x ∈ B | (x, ω) ∈ s} :=
+    (Measure.count_apply (hB.inter (measurable_prodMk_right hs))).symm
+  refine ⟨.ofMeasurable (fun B _ ↦ ∫⁻ ω, ({x ∈ B | (x, ω) ∈ s}.encard : ℝ≥0∞) ∂μ) (by simp)
+    fun B hB hd ↦ ?_, fun B hB ↦ Measure.ofMeasurable_apply B hB⟩
+  have hm (i : ℕ) : AEMeasurable (fun ω ↦ ({x ∈ B i | (x, ω) ∈ s}.encard : ℝ≥0∞)) μ :=
+    aemeasurable_encard_section (s := {p | p.1 ∈ B i ∧ p ∈ s}) ((measurable_fst (hB i)).inter hs)
+  rw [← lintegral_tsum hm]
+  refine lintegral_congr fun ω ↦ ?_
+  simp only [hcount (.iUnion hB), hcount (hB _)]
+  have hU : {x ∈ ⋃ i, B i | (x, ω) ∈ s} = ⋃ i, {x ∈ B i | (x, ω) ∈ s} := by
+    ext x
+    simp
+  have hBs (i : ℕ) : MeasurableSet {x ∈ B i | (x, ω) ∈ s} :=
+    (hB i).inter (measurable_prodMk_right hs)
+  rw [hU, measure_iUnion (fun i j hij ↦ (hd hij).mono (sep_subset _ _) (sep_subset _ _)) hBs]
 
 end MeasurableSet
 

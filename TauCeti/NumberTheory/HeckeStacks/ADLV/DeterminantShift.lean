@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Superbasic
-import TauCeti.RingTheory.Valuation.Integers
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # The determinant components of the superbasic locus
@@ -251,25 +251,11 @@ theorem existsUnique_extendedSemiModule_superbasicPhi
     ∃! E : ExtendedSemiModule m h μ, E.φ = fun a ↦
       (g • standard R K (Fin h)).toSubmodule.superbasicPhi v σ ϖ m (a + d) := by
   let O := (AddValuation.toValuation v).integer
-  have hrange : (GeneralLinearGroup.map (n := Fin h) (algebraMap R K)).range =
-      (GeneralLinearGroup.map (algebraMap O K)).range := by
-    have hmap : GeneralLinearGroup.map (n := Fin h) (algebraMap R K) =
-        (GeneralLinearGroup.map (algebraMap O K)).comp
-          (GeneralLinearGroup.mapEquiv (Fin h) hR.equivInteger).toMonoidHom := by
-      ext g i j
-      exact (hR.coe_equivInteger_apply _).symm
-    rw [hmap, MonoidHom.range_comp, MonoidHom.range_eq_top.mpr (MulEquiv.surjective _),
-      ← MonoidHom.range_eq_map]
-  rw [hrange] at hg
+  rw [← hR.range_map_algebraMap_integer] at hg
   have hcarrier : ((g • standard R K (Fin h)).toSubmodule : Set (Fin h → K)) =
-      (GeneralLinearGroup.coefficientLattice g : Submodule O (Fin h → K)) := by
-    rw [GeneralLinearGroup.toSubmodule_smul_standard_eq_coefficientLattice]
-    ext x
-    simp only [SetLike.mem_coe, GeneralLinearGroup.mem_coefficientLattice_iff]
-    refine ⟨fun ⟨y, hy⟩ ↦ ⟨hR.equivInteger ∘ y, hy ▸ congrArg _ (funext fun i ↦ ?_)⟩,
-      fun ⟨y, hy⟩ ↦ ⟨hR.equivInteger.symm ∘ y, hy ▸ congrArg _ (funext fun i ↦ ?_)⟩⟩
-    · exact hR.coe_equivInteger_apply _
-    · exact hR.algebraMap_equivInteger_symm_apply _
+      (GeneralLinearGroup.coefficientLattice g : Submodule O (Fin h → K)) :=
+    (coe_toSubmodule _).trans
+      (GeneralLinearGroup.coe_smul_standard_eq_coefficientLattice_integer hR g)
   have hmem (x : Fin h → K) : x ∈ g • standard R K (Fin h) ↔
       x ∈ (GeneralLinearGroup.coefficientLattice g : Submodule O (Fin h → K)) :=
     Set.ext_iff.mp hcarrier x

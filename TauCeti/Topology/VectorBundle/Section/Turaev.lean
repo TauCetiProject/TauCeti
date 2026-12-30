@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.VectorBundle.Section.Basic
 public import TauCeti.Topology.VectorBundle.Section.Homotopy
+import Mathlib.Topology.UrysohnsLemma
+import TauCeti.LinearAlgebra.Ray
 import TauCeti.Topology.VectorBundle.Section.Piecewise
+import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Turaev's homology relation on nowhere vanishing vector fields
@@ -27,12 +30,23 @@ descend to classes by `TauCeti.VectorFieldClass.lift`. In a real vector bundle t
 preserved by `V ↦ -V`, so classes can be reversed, `-[V] = [-V]`
 (`TauCeti.VectorFieldClass.neg_mk`).
 
-If two sections agree outside the open interiors of finitely many embedded closed three-balls with
-disjoint images, changing one into the other a ball at a time is a chain of homologous sections, so
-they have the same class (`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`). Hence a
-section with zeros in such balls determines a class as soon as its zeros can be removed inside the
-balls, and this class does not depend on how they are removed
-(`TauCeti.VectorFieldClass.ofModification_eq_mk`).
+Let `X` be Hausdorff. If two sections agree outside the open interiors of finitely many embedded
+closed three-balls with disjoint images, changing one into the other a ball at a time is a chain of
+homologous sections, so they have the same class
+(`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`). Hence a section with zeros in
+such balls determines a class as soon as its zeros can be removed inside the balls, and this class
+does not depend on how they are removed (`TauCeti.VectorFieldClass.ofModification_eq_mk`).
+Similarly, over a normal Hausdorff space, two sections homotopic through sections without zeros
+outside a closed set covered by the open interiors of such balls, of which there is at least one,
+have the same class
+(`TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball`).
+
+More generally, over a locally compact Hausdorff space it is enough that the two sections of a real
+vector bundle are nowhere opposite outside the open balls
+(`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball_not_sameRay_neg`): the first can be
+moved to a section which agrees with the second there, along straight lines and without creating
+zeros. There must be at least one ball, since the relation is empty when `X` contains no embedded
+three-ball.
 
 ## Main definitions
 
@@ -51,14 +65,21 @@ balls, and this class does not depend on how they are removed
   by `TauCeti.HomologousOffBall`.
 * `TauCeti.HomologousOffBall.neg`, `TauCeti.VectorFieldClass.neg_mk`: reversal of vector fields
   respects the relation and acts on classes.
-* `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`: sections which agree outside
-  the open interiors of finitely many embedded closed three-balls with disjoint images have the same
-  class.
+* `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`: over a Hausdorff space,
+  sections which agree outside the open interiors of finitely many embedded closed three-balls with
+  disjoint images have the same class.
+* `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball_not_sameRay_neg`: over a locally
+  compact Hausdorff space, and for at least one ball, the same for sections of a real vector bundle
+  which are nowhere opposite outside the open balls.
+* `TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball`:
+  over a normal Hausdorff space, sections homotopic through sections without zeros outside a closed
+  set covered by the open interiors of finitely many, and at least one, embedded closed three-balls
+  with disjoint images have the same class.
 * `TauCeti.VectorFieldClass.ofModification_spec`: the class of a modification inside any set is
   represented by a modification.
-* `TauCeti.VectorFieldClass.ofModification_eq_mk`: the class of a modification inside the open
-  interiors of finitely many embedded closed three-balls with disjoint images does not depend on the
-  modification.
+* `TauCeti.VectorFieldClass.ofModification_eq_mk`: over a Hausdorff space, the class of a
+  modification inside the open interiors of finitely many embedded closed three-balls with disjoint
+  images does not depend on the modification.
 
 ## References
 
@@ -73,6 +94,7 @@ public section
 noncomputable section
 
 open Bundle Function Metric Set Topology
+open scoped unitInterval
 
 namespace TauCeti
 
@@ -220,11 +242,33 @@ theorem mk_eq_mk_of_forall_notMem_iUnion_ball [T2Space X] {ι : Type*} [Finite �
   have := Fintype.ofFinite ι
   exact key Finset.univ W hW hW₀ fun x hx ↦ h x (by simpa [U] using hx)
 
+/-- **Sections homotopic outside a closed set inside disjoint balls have the same class.** Let `φ i`
+be finitely many embeddings, at least one, of the closed unit ball of `ℝ³` in a normal Hausdorff
+space, with disjoint images, each sending the open unit ball to an open set. Two continuous nowhere
+vanishing sections which are homotopic through sections without zeros outside a closed set `P`
+covered by the images of the open balls have the same class. -/
+theorem mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball [T2Space X] [NormalSpace X]
+    {ι : Type*} [Finite ι] [Nonempty ι] {φ : ι → closedBall (0 : ℝ³) 1 → X}
+    (hφ : ∀ i, IsEmbedding (φ i)) (hU : ∀ i, IsOpen (φ i '' {x | ‖(x : ℝ³)‖ < 1}))
+    (hd : Pairwise (Disjoint on fun i ↦ range (φ i))) {P : Set X} (hP : IsClosed P)
+    (hPφ : P ⊆ ⋃ i, φ i '' {x | ‖(x : ℝ³)‖ < 1})
+    (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
+    (hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) (hW₀ : ∀ x, W x ≠ 0)
+    (h : NonvanishingHomotopicOn F Pᶜ V W) : mk hV hV₀ = mk hW hW₀ := by
+  -- `V` is homotopic over all of `X` to a section `V'` which agrees with `W` outside the balls.
+  obtain ⟨V', hVV', hV'W⟩ := h.exists_nonvanishingHomotopicOn_univ_eqOn hP
+    (isOpen_iUnion hU).isClosed_compl (disjoint_compl_right.mono_left hPφ) hV fun x _ ↦ hV₀ x
+  exact (mk_eq_mk hV hV₀ (continuousOn_univ.1 hVV'.continuousOn_right)
+    (fun x ↦ hVV'.ne_zero_right (mem_univ x))
+      (hVV'.homologousOffBall (hφ (Classical.arbitrary ι)) (hU _))).trans
+    (mk_eq_mk_of_forall_notMem_iUnion_ball hφ hU hd _ _ hW hW₀ hV'W)
+
 /-- **The class of the nowhere vanishing modifications of a section.** Let `V` be a section,
 possibly with zeros, which agrees outside `A` with some continuous nowhere vanishing section. This
-is the class of one such section (`TauCeti.VectorFieldClass.ofModification_spec`). When `A` is the
-union of the interiors of finitely many embedded closed three-balls with disjoint images it does not
-depend on the choice (`TauCeti.VectorFieldClass.ofModification_eq_mk`). -/
+is the class of one such section (`TauCeti.VectorFieldClass.ofModification_spec`). When `X` is
+Hausdorff and `A` is the union of the open interiors of finitely many embedded closed three-balls
+with disjoint images, it does not depend on the choice
+(`TauCeti.VectorFieldClass.ofModification_eq_mk`). -/
 def ofModification (V : ∀ x, E x) (A : Set X)
     (h : ∃ W : ∀ x, E x, Continuous (fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) ∧ (∀ x, W x ≠ 0) ∧
       ∀ x ∉ A, W x = V x) : VectorFieldClass F E :=
@@ -296,5 +340,64 @@ theorem neg_mk (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV�
 end VectorFieldClass
 
 end Neg
+
+section NowhereOpposite
+
+variable {X : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {E : X → Type*}
+  [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)]
+  [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] {V W : ∀ x, E x}
+
+/-- **Sections which are nowhere opposite outside disjoint balls have the same class.** Let `φ i`
+be finitely many, and at least one, embeddings of the closed unit ball of `ℝ³` in a locally compact
+Hausdorff space, with disjoint images, each sending the open unit ball to an open set. Let `V` and
+`W` be continuous nowhere vanishing sections of a real vector bundle such that `V` and `-W` point in
+the same direction at no point outside the images of the open balls. Then `V` and `W` have the same
+class. -/
+theorem VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball_not_sameRay_neg {ι : Type*}
+    [Finite ι] [Nonempty ι] {φ : ι → closedBall (0 : ℝ³) 1 → X} (hφ : ∀ i, IsEmbedding (φ i))
+    (hU : ∀ i, IsOpen (φ i '' {x | ‖(x : ℝ³)‖ < 1}))
+    (hd : Pairwise (Disjoint on fun i ↦ range (φ i)))
+    (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
+    (hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) (hW₀ : ∀ x, W x ≠ 0)
+    (h : ∀ x ∉ ⋃ i, φ i '' {x | ‖(x : ℝ³)‖ < 1}, ¬ SameRay ℝ (V x) (-W x)) :
+    mk hV hV₀ = mk hW hW₀ := by
+  -- The straight line from `V` to `W`, and the compact set `K` of the points where it has a zero.
+  let L : ∀ q : X × I, E q.1 := fun q ↦ (1 - q.2 : ℝ) • V q.1 + (q.2 : ℝ) • W q.1
+  have hL {Y : Type _} [TopologicalSpace Y] {p : Y → X} {t : Y → ℝ} (hp : Continuous p)
+      (ht : Continuous t) : Continuous fun y ↦
+        (⟨p y, (1 - t y) • V (p y) + t y • W (p y)⟩ : TotalSpace F E) :=
+    (hV.comp hp).one_sub_smul_add_smul_totalSpace F (hW.comp hp) ht
+  let K : Set X := Prod.fst '' {q : X × I | L q = 0}
+  have hK : IsClosed K := isClosedMap_fst_of_compactSpace _ <|
+    (hL continuous_fst (continuous_subtypeVal.comp continuous_snd)).isClosed_setOf_snd_eq_zero ℝ
+  have hKU : K ⊆ ⋃ i, φ i '' {x | ‖(x : ℝ³)‖ < 1} := by
+    rintro _ ⟨⟨x, t⟩, ht, rfl⟩
+    by_contra hx
+    exact h x hx (sameRay_neg_of_one_sub_smul_add_smul_eq_zero t.property ht)
+  have hKc : IsCompact K := .of_isClosed_subset
+    (isCompact_iUnion fun i ↦ isCompact_range (hφ i).continuous) hK
+    (hKU.trans (iUnion_mono fun i ↦ image_subset_range _ _))
+  -- A cutoff `c` vanishing on `K` and equal to one outside the open balls.
+  obtain ⟨c, hcK, hc₁, hc⟩ := exists_continuous_zero_one_of_isCompact hKc
+    (isOpen_iUnion hU).isClosed_compl (disjoint_compl_right_iff_subset.2 hKU)
+  -- Moving from `V` towards `W` up to the time `c` creates no zeros.
+  have hne (x : X) (t : I) : (1 - t * c x) • V x + (t * c x) • W x ≠ 0 := by
+    by_cases hx : x ∈ K
+    · simpa [hcK hx] using hV₀ x
+    · exact fun h0 ↦ hx ⟨(x, ⟨t * c x, unitInterval.mul_mem t.property (hc x)⟩), h0, rfl⟩
+  have hW' : Continuous fun x ↦ (⟨x, (1 - c x) • V x + c x • W x⟩ : TotalSpace F E) :=
+    hL continuous_id c.continuous
+  have hW'₀ (x : X) : (1 - c x) • V x + c x • W x ≠ 0 := by simpa using hne x 1
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  refine (mk_eq_mk hV hV₀ hW' hW'₀ (NonvanishingHomotopicOn.homologousOffBall
+    (nonvanishingHomotopicOn_iff.2 ⟨fun x t ↦ (1 - t * c x) • V x + (t * c x) • W x,
+      Continuous.continuousOn ?_, fun x _ ↦ hne x, fun x _ ↦ by simp, fun x _ ↦ by simp⟩)
+    (hφ i) (hU i))).trans
+    (mk_eq_mk_of_forall_notMem_iUnion_ball hφ hU hd hW' hW'₀ hW hW₀ fun x hx ↦ ?_)
+  · exact hL continuous_fst (t := fun q : X × I ↦ q.2 * c q.1) (by fun_prop)
+  · simp [hc₁ hx]
+
+end NowhereOpposite
 
 end TauCeti
