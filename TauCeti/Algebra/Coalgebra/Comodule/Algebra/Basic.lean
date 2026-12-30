@@ -148,6 +148,12 @@ definition, which `TauCeti.ComoduleAlgebra.quotient` uses. -/
     simpa only [Algebra.TensorProduct.toRingHom_includeLeft, Submodule.restrictScalars_mem] using
       hI a ha
 
+/-- The underlying submodule of the subcomodule of a coaction-stable ideal is that of the ideal. -/
+@[simp]
+theorem _root_.Ideal.toSubcomodule_toSubmodule {I : Ideal A} {hI} :
+    (I.toSubcomodule (R := R) (C := C) hI).toSubmodule = I.restrictScalars R :=
+  (rfl)
+
 /-- Membership in the subcomodule of a coaction-stable ideal is membership in the ideal. -/
 @[simp]
 theorem _root_.Ideal.mem_toSubcomodule {I : Ideal A} {hI} {a : A} :

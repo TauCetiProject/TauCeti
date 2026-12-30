@@ -119,13 +119,8 @@ theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Se
     {a : A} (h𝒜 : Comodule.coact (R := R) (C := H) a ∈ decomposeTensor 𝒜 H i)
     (haφ : φ a ∈ coinvariants R H B) : a ∈ coinvariants R H A := by
   rw [decomposeTensor_apply] at h𝒜
+  have ha : a ∈ 𝒜 i := Comodule.mem_of_coact_mem_range h𝒜
   obtain ⟨t, ht⟩ := h𝒜
-  -- The counit projection of `𝒜 i ⊗ H` takes values in `𝒜 i`, and it sends `coact a` to `a`.
-  have ha : a ∈ 𝒜 i := by
-    have e := LinearMap.congr_fun (Comodule.cofreeCounit_comp_rTensor (C := H) (𝒜 i).subtype) t
-    simp only [LinearMap.comp_apply, ht, Comodule.cofreeCounit_def, LinearEquiv.coe_toLinearMap,
-      Comodule.rid_lTensor_counit_coact] at e
-    exact e ▸ Subtype.property _
   -- By flatness, `φ ⊗ id` is injective on `𝒜 i ⊗ H`, and it identifies `t` with `a ⊗ 1`.
   have ht' : t = ⟨a, ha⟩ ⊗ₜ[R] 1 := by
     apply Module.Flat.rTensor_preserves_injective_linearMap (φ.toLinearMap ∘ₗ (𝒜 i).subtype)

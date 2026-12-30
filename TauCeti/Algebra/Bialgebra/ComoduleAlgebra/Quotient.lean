@@ -113,7 +113,8 @@ theorem _root_.Ideal.coact_liftₐ (I : Ideal A) [I.IsTwoSided]
   let g : Comodule.Hom R H (A ⧸ I) B :=
     (I.toSubcomodule hI).liftQ (f.toComoduleHom hf) fun a ha ↦ by
       rw [LinearMap.mem_ker, AlgHom.toComoduleHom_toLinearMap, AlgHom.toLinearMap_apply]
-      exact h a (Ideal.mem_toSubcomodule.1 (Subcomodule.mem_toSubmodule.1 ha))
+      rw [Ideal.toSubcomodule_toSubmodule, Submodule.restrictScalars_mem] at ha
+      exact h a ha
   refine AlgHom.coact_apply_of_toLinearMap_eq _ (f := g) (LinearMap.ext fun y ↦ ?_) x
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
   exact (Subcomodule.liftQ_apply _ _ _ a).trans <| (f.toComoduleHom_apply hf a).trans
@@ -138,10 +139,9 @@ theorem coact_mem_map_includeLeft_colon_singleton {I : Ideal A}
       (I.colon {f}).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
   refine ((I.toSubcomodule hI).comap
     (mulRightHom f hf)).coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
+  rw [Subcomodule.comap_toSubmodule, Ideal.toSubcomodule_toSubmodule]
   ext b
-  rw [Subcomodule.mem_toSubmodule, Subcomodule.mem_comap, mulRightHom_apply,
-    Ideal.mem_toSubcomodule, Submodule.restrictScalars_mem, Submodule.mem_colon_singleton,
-    smul_eq_mul]
+  simp [Submodule.mem_colon_singleton]
 
 /-- Let `H` be flat, and let `q : A → C` be an equivariant map whose kernel is the left annihilator
 of an invariant `f`. Then `q a` is invariant if and only if `a * f` is. -/
