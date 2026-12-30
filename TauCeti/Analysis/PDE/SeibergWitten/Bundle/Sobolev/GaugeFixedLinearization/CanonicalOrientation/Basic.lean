@@ -23,7 +23,7 @@ spinor `ψ` has two orientations.
   four-manifold.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationCanonicalOrientation` depends on `j`, and is
   transported from the complex-linear end `L₁` of Taubes's homotopy. It is the orientation for which
-  the solution at a large multiple of the canonical spinor has sign `+1`.
+  the linearization at a large multiple of the canonical spinor has sign `+1`.
 
 The almost complex structure also orients `det T`, since `T` is a compact perturbation of the
 complex-linear operator `T₁`, the end of the homotopy `T_t` of abelian deformation operators. This

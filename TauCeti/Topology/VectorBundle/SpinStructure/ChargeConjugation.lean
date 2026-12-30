@@ -231,11 +231,9 @@ theorem frameFiber_chargeConjInl (s : SpinCStructure F V n) {x : X} (p : s.P x) 
 theorem fiberOrientation_chargeConj (s : SpinCStructure F V n)
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
     OrthonormalFrameLift.fiberOrientation s.chargeConj o x =
-      OrthonormalFrameLift.fiberOrientation s o x := by
-  let p : s.P x := Classical.arbitrary (s.P x)
-  rw [s.fiberOrientation_eq_map_frameAt det_toSpecialOrthogonal_pos o p,
-    s.chargeConj.fiberOrientation_eq_map_frameAt det_toSpecialOrthogonal_pos o
-      (s.chargeConjInl x p), frameAt_chargeConjInl]
+      OrthonormalFrameLift.fiberOrientation s o x :=
+  s.fiberOrientation_extend χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
+    spinCGroup.continuous_toSpecialOrthogonal_apply det_toSpecialOrthogonal_pos o x
 
 /-- **The frame of `[p, h]`** in the charge conjugate of a `Spinᶜ` structure is the frame of `p`
 composed with the rotation of `h`. -/

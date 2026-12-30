@@ -17,8 +17,8 @@ smooth `Spinᶜ` structure on `X` inducing the orientation of `J`, and let `s'` 
 conjugate. The structure `J` orients the determinant line of the gauge-fixed linearization of the
 Seiberg–Witten equations of `s` at every `(A, ψ)`, and that of the equations of `s'` at `(Ā, Θ ψ)`
 (`TauCeti.SpinCStructure.gaugeFixedLinearizationCanonicalOrientation`). Both signs refer to the same
-`J`, but charge conjugation is conjugate linear on spinors, so it does not carry one orientation to
-the other. The main result is
+`J`, but charge conjugation is conjugate linear on spinors, so it need not carry one orientation to
+the other; the two differ by a sign. The main result is
 
 `sign' (Ā, Θ ψ) = (-1) ^ ((b₀ - b₁ + b₂⁺) / 2) · sign (A, ψ)`
 
@@ -375,7 +375,7 @@ theorem detLineSign_gaugeFixedLinearizationCanonicalOrientation_chargeConj_of_co
 positive spinor with `c(J v) u = i c(v) u` for all tangent vectors `v`, on a connected closed almost
 Hermitian four-manifold whose positive half-spinors have complex dimension `2`. For all large `c`,
 the linearization of the Seiberg–Witten equations of the charge conjugate structure at
-`(Ā, Θ (√c u))` has the canonical sign `(-1) ^ ((1 - b₁ + b₂⁺) / 2)`. The proof uses that at
+`(Ā, Θ (√c u))` has the canonical sign `(-1) ^ ((1 - b₁ + b₂⁺) / 2)`. In contrast, at
 `(A, √c u)` the canonical sign is `1` (`TauCeti.SpinCStructure.`
 `exists_forall_detLineSign_gaugeFixedLinearizationCanonicalOrientation_sqrt_smul_eq_one`). -/
 theorem
