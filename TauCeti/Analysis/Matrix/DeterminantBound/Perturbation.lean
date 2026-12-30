@@ -84,12 +84,13 @@ theorem norm_det_add_smul_le (A B : Matrix n n R) {c : R} {V M : ℝ} (hc : ‖c
     congr 1
     ring
   refine (sum_le_sum fun I _ ↦ hterm I).trans_eq ?_
-  rw [sum_const, card_univ, Fintype.card_finset, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
+  simp
 
-/-- **Laurent's bound, Waldschmidt's form** (W00 Lemma 7.4, for `r = 1`). Let `L` be the number
-of rows, `‖c‖ ≤ exp (-V)` and `χ₀ > 0`, and suppose that for every set `I` of rows the
-determinant `Δ_I` of the matrix whose rows in `I` are those of `A` and whose other rows are those
-of `B` satisfies `‖Δ_I‖ ≤ exp (-χ₀ #I ^ 2 + (χ₁ - V) #I + χ₂)`. Then
+/-- **Laurent's bound, Waldschmidt's form** (Waldschmidt, *Diophantine Approximation on Linear
+Algebraic Groups*, Lemma 7.4, for `r = 1`). Let `L` be the number of rows, `‖c‖ ≤ exp (-V)` and
+`χ₀ > 0`, and suppose that for every set `I` of rows the determinant `Δ_I` of the matrix whose
+rows in `I` are those of `A` and whose other rows are those of `B` satisfies
+`‖Δ_I‖ ≤ exp (-χ₀ #I ^ 2 + (χ₁ - V) #I + χ₂)`. Then
 `‖det (A + c • B)‖ ≤ exp (-L V + χ₁ ^ 2 / (4 χ₀) + χ₂ + L log 2)`. -/
 theorem norm_det_add_smul_le_of_sq (A B : Matrix n n R) {c : R} {V χ₀ χ₁ χ₂ : ℝ}
     (hc : ‖c‖ ≤ exp (-V)) (hχ₀ : 0 < χ₀)

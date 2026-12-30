@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 
 /-!
 # The determinant of `A + c • B` as a sum over sets of rows
@@ -16,10 +17,10 @@ of the matrix whose rows in `s` are those of `A` and whose other rows are those 
 (`Matrix.det_add_eq_sum`). Scaling `B` by `c` multiplies the term of `s` by `c` once for each row
 outside `s` (`Matrix.det_add_smul_eq_sum`).
 
-This expansion, due to M. Laurent, is how one bounds a determinant that is a small perturbation
-of another: if `c` is small, the terms with many rows from `B` are small, and the other terms are
-controlled by bounds on the determinants with many rows from `A`. The analytic form of this bound
-is `Matrix.norm_det_add_smul_le`.
+M. Laurent uses this classical expansion to bound an interpolation determinant that is a small
+perturbation of another: if `c` is small, the terms with many rows from `B` are small, and the
+other terms are controlled by bounds on the determinants with many rows from `A`. The analytic
+form of this bound is `Matrix.norm_det_add_smul_le`.
 
 ## Main results
 
@@ -68,8 +69,7 @@ theorem det_add_smul_eq_sum (A B : Matrix n n R) (c : R) :
       diagonal (fun i ↦ if i ∈ s then 1 else c) * of fun i ↦ if i ∈ s then A i else B i := by
     ext i j
     by_cases hi : i ∈ s <;> simp [hi]
-  rw [h, det_mul, det_diagonal, Finset.prod_ite, Finset.prod_const_one, one_mul,
-    Finset.prod_const, Finset.filter_not, Finset.filter_mem_eq_inter, Finset.univ_inter,
-    ← Finset.compl_eq_univ_sdiff, Finset.card_compl]
+  rw [h, det_mul, det_diagonal, ← prod_mul_prod_compl_eq_prod_ite s (fun _ ↦ 1) fun _ ↦ c]
+  simp [card_compl]
 
 end Matrix

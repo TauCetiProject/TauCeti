@@ -11,6 +11,7 @@ import Mathlib.Data.Finset.Piecewise
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Perturbation
 
 /-!
 # Determinants along rank-one perturbations
@@ -31,7 +32,7 @@ when the original matrix is singular and the coefficient ring has zero divisors.
 linear algebra behind determinant skein identities: positive and negative crossings
 change the same matrix by different scalar multiples of one rank-one matrix.
 
-The proof uses Mathlib's alternating multilinear determinant expansion. Terms choosing
+The proof expands the determinant over sets of rows (`Matrix.det_add_eq_sum`). Terms choosing
 at least two rows of the perturbation vanish because those rows are proportional, and a term
 choosing one row is a cofactor expansion along it.
 
@@ -63,13 +64,11 @@ theorem det_add_vecMulVec (A : Matrix ι ι R) (u v : ι → R) :
   have hD (M : Matrix ι ι R) : D (fun i ↦ M i) = M.det := rfl
   let e (s : Finset ι) := D (s.piecewise (fun _ => v) (fun i => A i))
   have hexpand : (A + vecMulVec u v).det = ∑ s : Finset ι, (∏ i ∈ s, u i) * e s := by
-    have hm : (fun i => (A + vecMulVec u v) i) = (fun i => u i • v) + (fun i => A i) := by
-      ext i j
-      simp [vecMulVec_apply, add_comm]
-    refine (congrArg D hm).trans <| (D.map_add_univ _ _).trans <|
-      Finset.sum_congr rfl fun s _ => ?_
+    rw [add_comm, det_add_eq_sum]
+    refine Finset.sum_congr rfl fun s _ => ?_
     convert D.map_piecewise_smul u (s.piecewise (fun _ => v) fun i => A i) s using 2
-    exact congrArg D <| s.piecewise_congr (fun i hi => by simp [hi]) fun i hi => by simp [hi]
+    exact congrArg D <| s.piecewise_congr (fun i hi => by ext; simp [hi, vecMulVec_apply])
+      fun i hi => by simp [hi]
   -- The singleton `{i}` gives the determinant with row `i` replaced by `v`, a cofactor
   -- expansion along that row; sets with two rows give `0`.
   have hterm (s : Finset ι) : (∏ i ∈ s, u i) * e s =
