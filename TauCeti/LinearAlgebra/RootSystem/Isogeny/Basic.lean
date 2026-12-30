@@ -196,8 +196,8 @@ def ofHom [Module.Finite ℤ M₂] (f : P.Hom Q)
     weightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective hf hrank
     coweightMap_finiteIndex :=
       LinearMap.finiteIndex_range_of_injective hf' (by rw [← hP, ← hQ, hrank])
-    weight_coweight_transpose := fun x y ↦
-      LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) x
+    weight_coweight_transpose := fun x y ↦ by
+      simpa using LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) x
     root_weightMap := by simp [RootPairing.Hom.root_weightMap_apply]
     coroot_coweightMap := by simp [RootPairing.Hom.coroot_coweightMap_apply] }
 

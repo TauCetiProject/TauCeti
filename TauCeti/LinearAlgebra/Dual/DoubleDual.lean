@@ -77,13 +77,15 @@ reflexive module over a domain. The domain need not be Noetherian. -/
 theorem Submodule.isReflexive_dualCoannihilator {R M : Type*} [CommRing R] [IsDomain R]
     [AddCommGroup M] [Module R M] [Module.Finite R M] [IsReflexive R M]
     (W : Submodule R (Dual R M)) : IsReflexive R W.dualCoannihilator := by
-  refine ⟨fun x y h ↦ Subtype.ext ((bijective_dual_eval R M).injective (LinearMap.ext fun f ↦
-    LinearMap.congr_fun h (f ∘ₗ W.dualCoannihilator.subtype))), fun φ ↦ ?_⟩
+  refine ⟨fun x y h ↦ Subtype.ext ((bijective_dual_eval R M).injective (LinearMap.ext fun f ↦ by
+    simpa using LinearMap.congr_fun h (f ∘ₗ W.dualCoannihilator.subtype))), fun φ ↦ ?_⟩
   obtain ⟨x, hx⟩ := (bijective_dual_eval R M).surjective (φ ∘ₗ W.dualCoannihilator.dualRestrict)
-  have hx (f : Dual R M) : f x = φ (W.dualCoannihilator.dualRestrict f) := LinearMap.congr_fun hx f
+  have hx (f : Dual R M) : f x = φ (W.dualCoannihilator.dualRestrict f) := by
+    simpa using LinearMap.congr_fun hx f
   have hxW : x ∈ W.dualCoannihilator := (Submodule.mem_dualCoannihilator _).mpr fun f hf ↦ by
-    rw [hx, show W.dualCoannihilator.dualRestrict f = 0 from LinearMap.ext fun y ↦
-      (Submodule.mem_dualCoannihilator _).mp y.property f hf, map_zero]
+    rw [hx, show W.dualCoannihilator.dualRestrict f = 0 by
+      ext y
+      simpa using (Submodule.mem_dualCoannihilator _).mp y.property f hf, map_zero]
   refine ⟨⟨x, hxW⟩, LinearMap.ext fun g ↦ ?_⟩
   -- a nonzero multiple of `g` extends to `M`, because finitely many functionals separate `M`
   obtain ⟨n, j, hj⟩ := Module.Finite.exists_injective_linearMap_pi_of_isTorsionFree R M
@@ -95,10 +97,8 @@ theorem Submodule.isReflexive_dualCoannihilator {R M : Type*} [CommRing R] [IsDo
   obtain ⟨f, hf⟩ : m • g ∈ LinearMap.range W.dualCoannihilator.dualRestrict :=
     Submodule.span_le.mpr (Set.range_subset_iff.mpr fun a ↦ LinearMap.mem_range_self _ _) hmg
   refine mul_left_cancel₀ hm ?_
-  have := hx f
-  rw [hf, map_smul] at this
-  rw [← smul_eq_mul, ← smul_eq_mul, ← this]
-  exact (LinearMap.congr_fun hf ⟨x, hxW⟩).symm
+  calc m * g ⟨x, hxW⟩ = f x := by simpa using (LinearMap.congr_fun hf ⟨x, hxW⟩).symm
+    _ = m * φ g := by rw [hx, hf, map_smul, smul_eq_mul]
 
 namespace TauCeti.Module.Dual
 

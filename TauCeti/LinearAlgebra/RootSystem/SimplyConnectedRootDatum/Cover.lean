@@ -398,7 +398,7 @@ theorem simplyConnectedProdTorusHom_weightMap_injective :
   rw [simplyConnectedProdTorusHom_weightMap, LinearMap.prod_apply, Prod.mk_eq_zero] at hx
   exact P.eq_zero_of_mem_corootKer_of_forall_mem_corootKer_flip
     (b.ker_simplyConnectedCoverHom_weightMap.le hx.1)
-    fun y hy ↦ LinearMap.congr_fun hx.2 ⟨y, hy⟩
+    fun y hy ↦ by simpa using LinearMap.congr_fun hx.2 ⟨y, hy⟩
 
 /-- The coweights of the simply connected cover times a torus embed in those of the based root
 datum. -/
