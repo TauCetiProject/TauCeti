@@ -11,8 +11,8 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.SimpleDim
 /-!
 # Global dimension and standard modules
 
-Over a hereditary semiprimary ring, standards for any reflexive relation have
-division endomorphism rings. A nonzero endomorphism lifts to a nonzero
+Over a hereditary ring with nilpotent Jacobson radical, standards for any reflexive
+relation have division endomorphism rings. A nonzero endomorphism lifts to a nonzero
 endomorphism of the projective cover, so it acts nontrivially on the simple head.
 
 When the standards have division endomorphism rings, their common projective
@@ -30,11 +30,12 @@ universe u v w
 
 variable {R : Type u} [Ring R]
 
-/-- Trace standards over a hereditary semiprimary ring have division endomorphism
-rings for every reflexive relation on the labels. -/
-theorem hasDivisionStandardEnds_of_globalDimension_le_one [IsSemiprimaryRing R]
+/-- Over a hereditary ring with nilpotent Jacobson radical, trace standards have
+division endomorphism rings for every reflexive relation on the labels. -/
+theorem hasDivisionStandardEnds_of_globalDimension_le_one
     {I : Type w} [r : LE I] [Std.Refl r.le] (D : LabelledCovers.{u, v} R I)
-    (hd : globalDimension.{v} R ≤ 1) : HasDivisionStandardEnds D := by
+    (hd : globalDimension.{v} R ≤ 1) (hJ : IsNilpotent (Ring.jacobson R)) :
+    HasDivisionStandardEnds D := by
   apply (hasDivisionStandardEnds_def D).mpr
   intro i
   have hi : i ≤ i := Std.Refl.refl i
@@ -46,8 +47,7 @@ theorem hasDivisionStandardEnds_of_globalDimension_le_one [IsSemiprimaryRing R]
   intro h
   have hproj : g ≫ D.projection i = 0 := by
     rw [← standardQuotientπ_standardHead D i hi, reassoc_of% hg, h, comp_zero]
-  exact (D.cover i).comp_ne_zero_of_globalDimension_le_one hd
-    IsSemiprimaryRing.isNilpotent hg₀ hproj
+  exact (D.cover i).comp_ne_zero_of_globalDimension_le_one hd hJ hg₀ hproj
 
 namespace HasDivisionStandardEnds
 
