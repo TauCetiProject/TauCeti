@@ -32,6 +32,7 @@ The local choices need not be linear. Density and successive approximation give
 zero-boundary Sobolev lifts for all mean-zero Lᵖ data on each patch. We split the pressure
 into such data by correcting the integrals on overlaps, then extend the Sobolev lifts
 by zero and sum them to obtain a velocity whose divergence is the given pressure.
+The open mapping theorem then lets us choose global lifts with a uniform bound.
 
 ## References
 
@@ -92,42 +93,39 @@ theorem exists_divergenceL_eq_of_testFunction (hp : p ≠ ∞)
   rw [show 3 * C / 2 / (1 - 1 / 2) = 3 * C by ring] at hvb
   exact hvb
 
-/-- A finite open cover of a connected set transfers bounded divergence lifting from
-the patches to the union. Each patch can have its own bound. -/
+/-- If every mean-zero Lᵖ datum on each patch of a finite open cover admits a
+zero-boundary divergence lift, then all mean-zero Lᵖ data on the connected union
+admit uniformly bounded lifts. No estimates on the patchwise lifts are needed. -/
 theorem _root_.IsConnected.exists_divergenceL_eq_of_iUnion {κ : Type*} [Finite κ]
     (hc : IsConnected (Ω : Set X)) (hμ : μ Ω ≠ ∞)
     {V : κ → Opens X} (hV : (⋃ j, (V j : Set X)) = Ω)
-    (hloc : ∀ j, ∃ C : ℝ, 0 ≤ C ∧ ∀ q : Lp ℝ p (μ.restrict (V j)),
-      (∫ x in V j, q x ∂μ) = 0 → ∃ v : ι → W1p0 μ (V j) p,
-        divergenceL v = q ∧ ‖v‖ ≤ C * ‖q‖) :
+    (hloc : ∀ j, ∀ q : Lp ℝ p (μ.restrict (V j)),
+      (∫ x in V j, q x ∂μ) = 0 → ∃ v : ι → W1p0 μ (V j) p, divergenceL v = q) :
     ∃ C > (0 : ℝ), ∀ q : Lp ℝ p (μ.restrict Ω), (∫ x in Ω, q x ∂μ) = 0 →
       ∃ v : ι → W1p0 μ Ω p, divergenceL v = q ∧ ‖v‖ ≤ C * ‖q‖ := by
   let := Fintype.ofFinite κ
-  choose C hC hsolve using hloc
-  obtain ⟨A, hA, T, hT⟩ := hc.exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero
+  obtain ⟨_, _, T, hT⟩ := hc.exists_sum_extendByZeroLpₗᵢ_of_integral_eq_zero
     (E := ℝ) (p := p) hμ (fun j ↦ (V j).isOpen) hV
   have hsub (j) : V j ≤ Ω := SetLike.coe_subset_coe.mp
     ((subset_iUnion (fun j ↦ (V j : Set X)) j).trans hV.subset)
-  have hsum := Finset.sum_nonneg (s := Finset.univ) fun j _ ↦ hC j
-  refine ⟨(∑ j, C j) * A + 1, by positivity, fun q hq ↦ ?_⟩
-  obtain ⟨hzero, heq, hb⟩ := hT q hq
-  choose v hv hvb using fun j ↦ hsolve j (T j q) (hzero j)
-  let w (j : κ) (i : ι) := extendByZeroL (hsub j) (v j i)
-  refine ⟨∑ j, w j, ?_, ?_⟩
-  · rw [map_sum, ← heq]
+  have : IsFiniteMeasure (μ.restrict Ω) := isFiniteMeasure_restrict.mpr hμ
+  let I : Lp ℝ p (μ.restrict Ω) →L[ℝ] ℝ := univ.setIntegralLp (measure_lt_top _ _)
+  have hI (f : Lp ℝ p (μ.restrict Ω)) : I f = ∫ x in Ω, f x ∂μ := by simp [I]
+  let D : (ι → W1p0 μ Ω p) →L[ℝ] I.ker :=
+    divergenceL.codRestrict I.ker fun v ↦ by
+      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hI, setIntegral_divergenceL_eq_zero hμ]
+  have hsurj : Function.Surjective D := by
+    intro q
+    obtain ⟨hzero, heq, _⟩ := hT q ((hI q).symm.trans q.property)
+    choose v hv using fun j ↦ hloc j (T j q) (hzero j)
+    let w (j : κ) (i : ι) := extendByZeroL (hsub j) (v j i)
+    refine ⟨∑ j, w j, Subtype.ext ?_⟩
+    rw [ContinuousLinearMap.coe_codRestrict_apply, map_sum, ← heq]
     exact Finset.sum_congr rfl fun j _ ↦ by simp only [w, divergenceL_extendByZeroL, hv]
-  · calc
-      _ ≤ ∑ j, C j * (A * ‖q‖) := by
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-        have ht := (Finset.single_le_sum (fun l _ ↦ norm_nonneg (T l q))
-          (Finset.mem_univ j)).trans hb
-        refine le_trans ?_ ((hvb j).trans (mul_le_mul_of_nonneg_left ht (hC j)))
-        refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun i ↦ ?_
-        simp only [w, norm_extendByZeroL]
-        exact norm_le_pi_norm _ _
-      _ ≤ _ := by
-        rw [← Finset.sum_mul, ← mul_assoc]
-        exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _)
+  obtain ⟨C, hC, hsolve⟩ := D.exists_preimage_norm_le (E := ι → W1p0 μ Ω p) hsurj
+  refine ⟨C, hC, fun q hq ↦ ?_⟩
+  obtain ⟨v, hv, hvb⟩ := hsolve ⟨q, (hI q).trans hq⟩
+  exact ⟨v, congrArg Subtype.val hv, hvb⟩
 
 /-- **From classical to Sobolev lifts.** Suppose every test of integral zero has a
 compactly supported smooth divergence lift whose derivative in Lᵖ is bounded by a
@@ -180,9 +178,11 @@ theorem exists_divergence_ae_eq_of_divergenceCLM_on_cover {κ : Type*} [Finite �
   have hμV (j) : μ (V j) ≠ ∞ :=
     measure_ne_top_of_subset ((subset_iUnion (fun j ↦ (V j : Set X)) j).trans hV.subset) hμ
   obtain ⟨C, hC, hsolve⟩ := hc.exists_divergenceL_eq_of_iUnion (p := p) (μ := μ)
-    hμ hV fun j ↦ by
+    hμ hV fun j q hq ↦ by
       obtain ⟨A, hA⟩ := hloc j
-      exact exists_divergenceL_eq_of_divergenceCLM hp (hμV j) hA
+      obtain ⟨_, _, hlift⟩ := exists_divergenceL_eq_of_divergenceCLM hp (hμV j) hA
+      obtain ⟨v, hv, _⟩ := hlift q hq
+      exact ⟨v, hv⟩
   refine ⟨(√(Fintype.card ι : ℝ) * C + 1)⁻¹, by positivity, fun q hq ↦ ?_⟩
   obtain ⟨v, hv, hvb⟩ := hsolve q hq
   rw [divergenceL_apply] at hv
