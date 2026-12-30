@@ -33,7 +33,9 @@ of each degree `a` form a complex for the shape `ComplexShape.up A`
 (`TauCeti.gradedMatrixComplexBasis`), on which the differential is given by the rows of `D`
 (`TauCeti.gradedMatrixComplex_d_basis`). Conversely, a complex whose terms have bases indexed by
 the generators of each degree, on which the differential is given by the rows of `D`, is
-isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`). For generators
+isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`). In particular a
+bijection of the generators preserving the degrees and the entries of the matrices identifies the
+two complexes (`TauCeti.gradedMatrixComplexIsoOfEquiv`). For generators
 of integer degrees `emb (ind i)`, for an embedding `emb` of the chain complexes indexed by `ℕ` into
 the cochain complexes indexed by `ℤ` such as `n ↦ -n` or `n ↦ p - n`, a chain complex `C` indexed by
 `ℕ` whose term of degree `n` has a basis indexed by the generators of index `n`, on which the
@@ -546,6 +548,37 @@ theorem isoGradedMatrixComplexOfBasis_inv_f_basis (a : A) (i : {i // e i = a}) :
   simp [isoGradedMatrixComplexOfBasis, Basis.equiv_symm, Basis.equiv_apply]
 
 end OfBasis
+
+section OfEquiv
+
+omit [Fintype ν]
+
+variable (σ : ι ≃ κ) (he : ∀ i, e' (σ i) = e i) (hσD : D'.submatrix σ σ = D)
+
+/-- **Relabelling the generators.** A bijection `σ` of the generators which preserves the degrees
+and the entries of the matrices, `e' (σ i) = e i` and `D' (σ i) (σ k) = D i k`, gives an
+isomorphism of the complexes of the graded matrices, sending each generator `i` to `σ i`
+(`TauCeti.gradedMatrixComplexIsoOfEquiv_hom_f_basis`). -/
+def gradedMatrixComplexIsoOfEquiv :
+    gradedMatrixComplex e D hD hDD ≅ gradedMatrixComplex e' D' hD' hDD' :=
+  let σ' (a : A) : {i // e i = a} ≃ {k // e' k = a} := σ.subtypeEquiv fun i ↦ by rw [he]
+  (isoGradedMatrixComplexOfBasis e D hD hDD
+    (fun a ↦ (gradedMatrixComplexBasis e' D' hD' hDD' a).reindex (σ' a).symm)
+    fun a a' i ↦ by
+      simp only [Basis.reindex_apply, Equiv.symm_symm, gradedMatrixComplex_d_basis]
+      refine (Fintype.sum_equiv (σ' a') _ _ fun k ↦ ?_).symm
+      rw [← hσD, submatrix_apply, Equiv.subtypeEquiv_apply, Equiv.subtypeEquiv_apply]).symm
+
+/-- The isomorphism `TauCeti.gradedMatrixComplexIsoOfEquiv` sends each generator `i` to `σ i`. -/
+@[simp]
+theorem gradedMatrixComplexIsoOfEquiv_hom_f_basis (a : A) (i : {i // e i = a}) :
+    ((gradedMatrixComplexIsoOfEquiv (hD := hD) (hDD := hDD) (hD' := hD') (hDD' := hDD') σ he
+        hσD).hom.f a).hom (gradedMatrixComplexBasis e D hD hDD a i) =
+      gradedMatrixComplexBasis e' D' hD' hDD' a ⟨σ i, (he i).trans i.property⟩ := by
+  rw [gradedMatrixComplexIsoOfEquiv, Iso.symm_hom, isoGradedMatrixComplexOfBasis_inv_f_basis,
+    Basis.reindex_apply, Equiv.symm_symm, Equiv.subtypeEquiv_apply]
+
+end OfEquiv
 
 end Complex
 

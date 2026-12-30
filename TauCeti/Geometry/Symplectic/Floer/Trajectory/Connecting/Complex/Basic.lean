@@ -45,6 +45,9 @@ level `b` are the image of the cohomology of the subcomplex
 
 That the matrix squares to zero is an assumption here. It is proved in
 `TauCeti.Geometry.Symplectic.Floer.Gluing.Differential` for regular data with an a priori bound.
+For Hamiltonians quadratic at infinity, the independence of the complex from `K` and its action
+filtration are proved in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex.QuadraticAtInfinity`.
 
 ## References
 
@@ -129,14 +132,6 @@ variable {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostComplexStructure V} 
   {hH' : ContDiff ℝ 2 (uncurry H')} [Fintype (ω.periodicOrbitsIn H' K')]
   {hsq' : ω.floerMatrix J' K' hH' * ω.floerMatrix J' K' hH' = 0}
 
-/-- The bijection between the orbits of degree `n` given by a degree-preserving bijection of the
-orbits. -/
-private def degreeEquiv (e : ω.periodicOrbitsIn H K ≃ ω.periodicOrbitsIn H' K')
-    (hdeg : ∀ x, floerDegree hH' (e x) = floerDegree hH x) (n : ℤ) :
-    {x : ω.periodicOrbitsIn H K // floerDegree hH x = n} ≃
-      {y : ω.periodicOrbitsIn H' K' // floerDegree hH' y = n} :=
-  e.subtypeEquiv fun x ↦ by rw [hdeg]
-
 /-- **Identifying Floer complexes.** Let `e` be a bijection from the one-periodic orbits of `H` in
 `K` to those of `H'` in `K'` which preserves the degrees and the entries of the Floer matrices. Then
 the Floer complexes are isomorphic, by the isomorphism sending each orbit `x` to `e x`
@@ -145,13 +140,7 @@ def floerComplexIsoOfEquiv (e : ω.periodicOrbitsIn H K ≃ ω.periodicOrbitsIn 
     (hdeg : ∀ x, floerDegree hH' (e x) = floerDegree hH x)
     (hmat : (ω.floerMatrix J' K' hH').submatrix e e = ω.floerMatrix J K hH) :
     ω.floerComplex J K hH hsq ≅ ω.floerComplex J' K' hH' hsq' :=
-  (isoGradedMatrixComplexOfBasis (floerDegree hH) (ω.floerMatrix J K hH)
-    (fun _ _ ↦ floerDegree_eq_add_one_of_floerMatrix_ne_zero) hsq
-    (fun n ↦ (ω.floerComplexBasis J' K' hH' hsq' n).reindex (degreeEquiv ω K hH e hdeg n).symm)
-    fun m n x ↦ by
-      simp only [Basis.reindex_apply, Equiv.symm_symm, floerComplex_d_basis]
-      rw [← (degreeEquiv ω K hH e hdeg n).sum_comp]
-      exact Finset.sum_congr rfl fun y _ ↦ by rw [← hmat]; rfl).symm
+  gradedMatrixComplexIsoOfEquiv e hdeg hmat
 
 /-- The isomorphism `TauCeti.SymplecticForm.floerComplexIsoOfEquiv` sends each orbit `x` to
 `e x`. -/
@@ -163,9 +152,18 @@ theorem floerComplexIsoOfEquiv_hom_f_basis (e : ω.periodicOrbitsIn H K ≃ ω.p
     ((ω.floerComplexIsoOfEquiv J K hH hsq (hsq' := hsq') e hdeg hmat).hom.f n).hom
         (ω.floerComplexBasis J K hH hsq n x) =
       ω.floerComplexBasis J' K' hH' hsq' n ⟨e x, (hdeg x).trans x.property⟩ :=
-  (isoGradedMatrixComplexOfBasis_inv_f_basis _ _ n x).trans (Basis.reindex_apply _ _ _)
+  gradedMatrixComplexIsoOfEquiv_hom_f_basis e hdeg hmat n x
 
 end Complex
+
+/-- The Floer matrix raises the degree, written as the double negative `-(-floerDegree hH x)` of
+the index of the Floer twisting cocycle, by one. -/
+private theorem neg_neg_floerDegree_eq_add_one {V : Type uV} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V} {H : ℝ → V → ℝ}
+    (J : ℝ → V → AlmostComplexStructure V) (K : Set V) (hH : ContDiff ℝ 2 (uncurry H))
+    (x y : ω.periodicOrbitsIn H K) (hxy : ω.floerMatrix J K hH x y ≠ 0) :
+    - -floerDegree hH y = - -floerDegree hH x + 1 := by
+  rw [neg_neg, neg_neg, floerDegree_eq_add_one_of_floerMatrix_ne_zero hxy]
 
 /-! ### The twisting cocycle over a differential graded algebra -/
 
@@ -179,41 +177,19 @@ variable {V : Type uV} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensi
   (hsq : ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0)
 
 /-- **The Floer twisting cocycle** over a differential graded algebra `𝒜` over `ZMod 2`, for a Floer
-matrix which squares to zero. The generators are the one-periodic orbits of `H` in `K`, the index is
-minus the Floer degree, and the entries are those of the Floer matrix, as scalars in `𝒜`. -/
+matrix which squares to zero: the twisting cocycle `TauCeti.TwistingCocycle.ofMatrix` of the Floer
+matrix. The generators are the one-periodic orbits of `H` in `K`, the index is minus the Floer
+degree, and the entries are those of the Floer matrix, as scalars in `𝒜`. -/
 def floerTwistingCocycle :
-    TwistingCocycle 𝒜 d (ω.periodicOrbitsIn H K) fun x ↦ -floerDegree hH x where
-  m x y := algebraMap (ZMod 2) A (ω.floerMatrix J K hH x y)
-  mem_graded x y := by
-    by_cases hxy : ω.floerMatrix J K hH x y = 0
-    · rw [hxy, map_zero]
-      exact zero_mem _
-    · rw [floerDegree_eq_add_one_of_floerMatrix_ne_zero hxy, show
-        -(floerDegree hH x + 1) - -floerDegree hH x + 1 = 0 by ring]
-      exact SetLike.algebraMap_mem_graded 𝒜 _
-  twisting x y := by
-    -- The nonzero terms of the sum all have the sign `-1`.
-    have hterm (z : ω.periodicOrbitsIn H K) :
-        (-floerDegree hH x - -floerDegree hH z).negOnePow •
-          (algebraMap (ZMod 2) A (ω.floerMatrix J K hH x z) *
-            algebraMap (ZMod 2) A (ω.floerMatrix J K hH z y)) =
-          -algebraMap (ZMod 2) A (ω.floerMatrix J K hH x z * ω.floerMatrix J K hH z y) := by
-      by_cases hxz : ω.floerMatrix J K hH x z = 0
-      · simp [hxz]
-      · rw [floerDegree_eq_add_one_of_floerMatrix_ne_zero hxz, show
-          -floerDegree hH x - -(floerDegree hH x + 1) = 1 by ring, Int.negOnePow_one,
-          Units.neg_smul, one_smul, map_mul]
-    simp_rw [hterm, Finset.sum_neg_distrib, ← map_sum]
-    rw [h.map_algebraMap, ← Matrix.mul_apply, hsq, Matrix.zero_apply, map_zero, neg_zero]
-  one_sided x y hxy := by
-    rw [floerMatrix_apply_of_floerDegree_ne (by omega), map_zero]
+    TwistingCocycle 𝒜 d (ω.periodicOrbitsIn H K) fun x ↦ -floerDegree hH x :=
+  .ofMatrix h (ω.floerMatrix J K hH) (neg_neg_floerDegree_eq_add_one J K hH) hsq
 
 /-- The entries of the Floer twisting cocycle are those of the Floer matrix. -/
 @[simp]
 theorem floerTwistingCocycle_m (x y : ω.periodicOrbitsIn H K) :
     (floerTwistingCocycle J K hH h hsq).m x y =
       algebraMap (ZMod 2) A (ω.floerMatrix J K hH x y) :=
-  (rfl)
+  TwistingCocycle.ofMatrix_m ..
 
 end Cocycle
 
@@ -232,55 +208,11 @@ variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensiona
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
   {dM : M →ₗ[ZMod 2] M} (hM : IsDGRightModule h ℳ dM)
 
-omit [Fintype (ω.periodicOrbitsIn H K)] in
-/-- The Floer matrix raises the degree, written as the double negative `-(-floerDegree hH x)` of
-the index of the Floer twisting cocycle, by one. -/
-private theorem neg_neg_floerDegree_eq_add_one (x y : ω.periodicOrbitsIn H K)
-    (hxy : ω.floerMatrix J K hH x y ≠ 0) :
-    - -floerDegree hH y = - -floerDegree hH x + 1 := by
-  rw [neg_neg, neg_neg, floerDegree_eq_add_one_of_floerMatrix_ne_zero hxy]
-
-/-- The orbits of degree `n`, with the degree written as a double negative. -/
-private def negNegEquiv (n : ℤ) : {x : ω.periodicOrbitsIn H K // floerDegree hH x = n} ≃
-    {x : ω.periodicOrbitsIn H K // - -floerDegree hH x = n} :=
-  Equiv.subtypeEquivRight fun x ↦ by rw [neg_neg]
-
-/-- The Floer differential in the basis of orbits, with the degrees written as double negatives. -/
-private theorem floerComplex_d_reindex_negNegEquiv (m n : ℤ)
-    (x : {x : ω.periodicOrbitsIn H K // - -floerDegree hH x = m}) :
-    ((ω.floerComplex J K hH hsq).d m n).hom
-        ((ω.floerComplexBasis J K hH hsq m).reindex (negNegEquiv K hH m) x) =
-      ∑ y : {y : ω.periodicOrbitsIn H K // - -floerDegree hH y = n}, ω.floerMatrix J K hH x y •
-        (ω.floerComplexBasis J K hH hsq n).reindex (negNegEquiv K hH n) y := by
-  simp only [Basis.reindex_apply, floerComplex_d_basis]
-  rw [← (negNegEquiv K hH n).symm.sum_comp]
-  rfl
-
-/-- The Floer complex is the complex of the Floer matrix for the degrees written as double
-negatives. -/
-private def floerComplexIsoNegNeg : ω.floerComplex J K hH hsq ≅
-    gradedMatrixComplex (fun x ↦ - -floerDegree hH x) (ω.floerMatrix J K hH)
-      (neg_neg_floerDegree_eq_add_one J K hH) hsq :=
-  isoGradedMatrixComplexOfBasis _ _ _ _
-    (fun n ↦ (ω.floerComplexBasis J K hH hsq n).reindex (negNegEquiv K hH n))
-    (floerComplex_d_reindex_negNegEquiv J K hH hsq)
-
-/-- The isomorphism `floerComplexIsoNegNeg` sends each orbit to itself. -/
-private theorem floerComplexIsoNegNeg_hom_f_basis (n : ℤ)
-    (x : {x : ω.periodicOrbitsIn H K // floerDegree hH x = n}) :
-    ((floerComplexIsoNegNeg J K hH hsq).hom.f n).hom (ω.floerComplexBasis J K hH hsq n x) =
-      gradedMatrixComplexBasis _ _ _ _ n (negNegEquiv K hH n x) := by
-  have h := isoGradedMatrixComplexOfBasis_hom_f_basis (D := ω.floerMatrix J K hH)
-    (hD := neg_neg_floerDegree_eq_add_one J K hH) (hDD := hsq)
-    (fun n ↦ (ω.floerComplexBasis J K hH hsq n).reindex (negNegEquiv K hH n))
-    (floerComplex_d_reindex_negNegEquiv J K hH hsq) n (negNegEquiv K hH n x)
-  rwa [Basis.reindex_apply, Equiv.symm_apply_apply] at h
-
 /-- The entries of the Floer twisting cocycle act on every module by the entries of the Floer
 matrix. -/
 theorem op_floerTwistingCocycle_m_smul (x y : ω.periodicOrbitsIn H K) (α : M) :
-    op ((floerTwistingCocycle J K hH h hsq).m x y) • α = ω.floerMatrix J K hH x y • α := by
-  rw [floerTwistingCocycle_m, ← MulOpposite.algebraMap_apply, algebraMap_smul]
+    op ((floerTwistingCocycle J K hH h hsq).m x y) • α = ω.floerMatrix J K hH x y • α :=
+  TwistingCocycle.op_ofMatrix_m_smul ..
 
 /-- **The Floer complex with coefficients is a tensor product.** For a differential graded right
 module `M` over `𝒜`, the twisted complex of the Floer twisting cocycle with coefficients in `M` is
@@ -293,7 +225,8 @@ def tensorFloerComplexIso :
     gradedCochainComplex ℳ dM hM.isHomogeneous (fun _ x ↦ hM.sq_zero x) ⊗
         ω.floerComplex J K hH hsq ≅
       (floerTwistingCocycle J K hH h hsq).twistedCochainComplex dM hM :=
-  whiskerLeftIso _ (floerComplexIsoNegNeg J K hH hsq) ≪≫
+  whiskerLeftIso _ (gradedMatrixComplexIsoOfEquiv (Equiv.refl _)
+      (fun _ ↦ by rw [Equiv.refl_apply, neg_neg]) (by rw [Equiv.coe_refl, submatrix_id_id])) ≪≫
     TwistingCocycle.twistedCochainComplexMatrixTensorIso hM (floerTwistingCocycle J K hH h hsq)
       (ω.floerMatrix J K hH) (neg_neg_floerDegree_eq_add_one J K hH) hsq
       (op_floerTwistingCocycle_m_smul J K hH hsq)
@@ -314,14 +247,15 @@ theorem twistedCochainComplexXEquiv_tensorFloerComplexIso_hom_f_ιTensorObj_tmul
               (α ⊗ₜ ω.floerComplexBasis J K hH hsq q x))) : ω.periodicOrbitsIn H K → M) =
       Pi.single x.val (gradedCochainComplexXEquiv p α : M) := by
   rw [tensorFloerComplexIso, Iso.trans_hom, HomologicalComplex.comp_f, ModuleCat.hom_comp,
-    LinearMap.comp_apply, whiskerLeftIso_hom, ← id_tensorHom]
-  refine Eq.trans (congrArg (fun z ↦ (twistedCochainComplexXEquiv _ _ hM n
-    (((TwistingCocycle.twistedCochainComplexMatrixTensorIso hM _ _ _ hsq _).hom.f n).hom z) :
-      ω.periodicOrbitsIn H K → M)) ((HomologicalComplex.ι_tensorHom_apply _ _ _ _ _ _ _ _).trans
-        (congrArg _ (congrArg _ (floerComplexIsoNegNeg_hom_f_basis J K hH hsq q x))))) ?_
+    LinearMap.comp_apply]
+  -- The whiskered isomorphism has source `gradedMatrixComplex`, so the Floer complex is unfolded
+  -- for the whiskering to be rewritten.
+  unfold floerComplex floerComplexBasis
+  rw [whiskerLeftIso_hom, HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul,
+    gradedMatrixComplexIsoOfEquiv_hom_f_basis]
   open TwistingCocycle in
   exact twistedCochainComplexXEquiv_twistedCochainComplexMatrixTensorIso_hom_f_ιTensorObj_tmul_basis
-    hM _ _ _ hsq _ p q n hpq α (negNegEquiv K hH q x)
+    hM _ _ _ hsq _ p q n hpq α _
 
 end Tensor
 

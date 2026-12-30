@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex.Basic
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Monotone
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
