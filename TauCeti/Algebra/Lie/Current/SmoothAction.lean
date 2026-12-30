@@ -65,6 +65,9 @@ The actions are linear maps into `Module.End R M`; representations are Lie algeb
   polynomial action exactly when it restricts to it.
 * `TauCeti.CurrentAlgebra.extendAction_lie`, `TauCeti.CurrentAlgebra.extendExtensionAction_lie`:
   extension preserves commutators.
+* `TauCeti.CurrentAlgebra.extendAction_mul_sub_mul_eq_add_smul`,
+  `TauCeti.CurrentAlgebra.extendAction_mul_sub_mul`: extension preserves the commutator relations of
+  a residue central extension whose central element acts by any operator, or by a scalar.
 * `TauCeti.CurrentAlgebra.forall_comp_extendAction_eq_iff`,
   `TauCeti.CurrentAlgebra.forall_comp_extendExtensionAction_eq_iff`: a linear map intertwines two
   extensions exactly when it intertwines the polynomial actions.
@@ -267,17 +270,46 @@ theorem eventually_apply_lie_trunc_eq (u v : C) (m : M) :
     (orderSubmodule_antitone R L hN (ofLoop_trunc_sub_mem_orderSubmodule R L N ⁅u, v⁆))
   rwa [sub_sub_sub_cancel_right, ← LieHom.map_lie, ← map_sub] at h
 
+/-- **Extension preserves commutators up to the residue pairing.** If the commutators of the
+operators `ρ p` of the polynomial currents are given by the bracket and the residue pairing of `Φ`
+times an operator `Z`, then so are those of the operators of the formal currents. -/
+theorem extendAction_mul_sub_mul_eq_add_smul (Φ : LinearMap.BilinForm R L) (Z : Module.End R M)
+    (hρΦ : ∀ p q : P, ρ p * ρ q - ρ q * ρ p =
+      ρ ⁅p, q⁆ + LieAlgebra.LoopAlgebra.residuePairing R ℤ L Φ p q • Z) (u v : C) :
+    extendAction ρ hρ u * extendAction ρ hρ v - extendAction ρ hρ v * extendAction ρ hρ u =
+      extendAction ρ hρ ⁅u, v⁆ + residuePairing R L Φ u v • Z := by
+  ext m
+  obtain ⟨Mu, hu⟩ := exists_mem_orderSubmodule R L u
+  obtain ⟨Mv, hv⟩ := exists_mem_orderSubmodule R L v
+  obtain ⟨N, h, huv, hvu, hNu, hNv⟩ := (eventually_apply_lie_trunc_eq ρ hρ u v m |>.and <|
+    eventually_apply_trunc_apply_trunc_eq ρ hρ u v m |>.and <|
+    eventually_apply_trunc_apply_trunc_eq ρ hρ v u m |>.and <|
+    eventually_ge_atTop (1 - Mu) |>.and <| eventually_ge_atTop (1 - Mv)).exists
+  rw [LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, LinearMap.add_apply, ← h, ← huv,
+    ← hvu, ← residuePairing_ofLoop_trunc R L Φ hu hv (by omega : 0 < N + Mv)
+      (by omega : 0 < Mu + N), residuePairing_ofLoop, ← mul_apply_eq_comp, ← mul_apply_eq_comp,
+    ← LinearMap.sub_apply, hρΦ, LinearMap.add_apply]
+
+/-- **Extension preserves the affine commutator relations.** If the operators `ρ p` of the
+polynomial currents satisfy the commutator relations of the residue central extension of `Φ` at the
+central value `a`, then so do the operators of the formal currents. -/
+theorem extendAction_mul_sub_mul (Φ : LinearMap.BilinForm R L) (a : R)
+    (hρΦ : ∀ p q : P, ρ p * ρ q - ρ q * ρ p = ρ ⁅p, q⁆ +
+      algebraMap R (Module.End R M) (a * LieAlgebra.LoopAlgebra.residuePairing R ℤ L Φ p q))
+    (u v : C) :
+    extendAction ρ hρ u * extendAction ρ hρ v - extendAction ρ hρ v * extendAction ρ hρ u =
+      extendAction ρ hρ ⁅u, v⁆ + algebraMap R (Module.End R M) (a * residuePairing R L Φ u v) := by
+  have hZ (r : R) : algebraMap R (Module.End R M) (a * r) = r • algebraMap R _ a := by
+    rw [mul_comm, map_mul, ← Algebra.smul_def]
+  simp only [hZ] at hρΦ ⊢
+  exact extendAction_mul_sub_mul_eq_add_smul ρ hρ Φ _ hρΦ u v
+
 /-- Extension preserves commutators: if the polynomial action takes brackets to commutators, then
 so does its extension. -/
 theorem extendAction_lie (hρL : ∀ p q : P, ρ ⁅p, q⁆ = ρ p * ρ q - ρ q * ρ p) (u v : C) :
     extendAction ρ hρ ⁅u, v⁆ =
       extendAction ρ hρ u * extendAction ρ hρ v - extendAction ρ hρ v * extendAction ρ hρ u := by
-  ext m
-  obtain ⟨N, h, huv, hvu⟩ := (eventually_apply_lie_trunc_eq ρ hρ u v m |>.and <|
-    eventually_apply_trunc_apply_trunc_eq ρ hρ u v m |>.and <|
-    eventually_apply_trunc_apply_trunc_eq ρ hρ v u m).exists
-  rw [← h, hρL, LinearMap.sub_apply, LinearMap.sub_apply, mul_apply_eq_comp,
-    mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp, huv, hvu]
+  simpa using (extendAction_mul_sub_mul_eq_add_smul ρ hρ 0 0 (fun p q ↦ by simp [hρL]) u v).symm
 
 /-- A linear map intertwines the extensions of two smooth polynomial actions exactly when it
 intertwines the polynomial actions. -/
@@ -485,29 +517,19 @@ theorem extendExtensionAction_lie (ρ : ofTwoCocycle cP →ₗ[R] Module.End R M
         extendExtensionAction ρ hρ y * extendExtensionAction ρ hρ x := by
   obtain ⟨⟨u, a⟩, rfl⟩ := (ofProd cC).surjective x
   obtain ⟨⟨v, b⟩, rfl⟩ := (ofProd cC).surjective y
-  -- First compare the commutator of the current parts with the bracket of currents.
-  have key : extendAction (ρ ∘ₗ sP) hρ ⁅u, v⁆ +
-      ρ (ofProd cP (0, (TrivialLieModule.equiv R P R).symm (residuePairing R L Φ u v))) =
-      extendAction (ρ ∘ₗ sP) hρ u * extendAction (ρ ∘ₗ sP) hρ v -
-        extendAction (ρ ∘ₗ sP) hρ v * extendAction (ρ ∘ₗ sP) hρ u := by
-    ext m
-    obtain ⟨Mu, hu⟩ := exists_mem_orderSubmodule R L u
-    obtain ⟨Mv, hv⟩ := exists_mem_orderSubmodule R L v
-    obtain ⟨N, h₁, h₂, h₃, hNu, hNv⟩ := (eventually_apply_lie_trunc_eq _ hρ u v m |>.and <|
-      eventually_apply_trunc_apply_trunc_eq _ hρ u v m |>.and <|
-      eventually_apply_trunc_apply_trunc_eq _ hρ v u m |>.and <|
-      eventually_ge_atTop (1 - Mu) |>.and <| eventually_ge_atTop (1 - Mv)).exists
-    have h := congr($(hρL (sP (trunc R L N u)) (sP (trunc R L N v))) m)
-    rw [LinearMap.add_apply, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp,
-      ← h₁, ← h₂, ← h₃, ← residuePairing_ofLoop_trunc R L Φ hu hv (by omega : 0 < N + Mv)
-        (by omega : 0 < Mu + N)]
+  -- First compare the commutator of the current parts with the bracket of currents. The central
+  -- term is a multiple of the operator of `K`.
+  have hZ (r : R) : ρ (ofProd cP (0, (TrivialLieModule.equiv R P R).symm r)) =
+      r • ρ (ofProd cP (0, (TrivialLieModule.equiv R P R).symm 1)) := by
+    rw [← map_smul, ← of_smul, Prod.smul_mk, smul_zero, ← map_smul, smul_eq_mul, mul_one]
+  have key := extendAction_mul_sub_mul_eq_add_smul (ρ ∘ₗ sP) hρ Φ _ (fun p q ↦ by
+    rw [← hZ]
     simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv,
-        LinearMap.coe_inl,
-      Function.comp_apply, bracket_ofTwoCocycle, Equiv.symm_apply_apply,
+      LinearMap.coe_inl, Function.comp_apply, ← hρL, bracket_ofTwoCocycle, Equiv.symm_apply_apply,
       LoopAlgebra.twoCocycleOfBilinear_coe, twoCochain_val_apply,
-      LoopAlgebra.twoCochainOfBilinear_apply_apply, trivial_lie_zero, add_zero, sub_zero,
-      LinearMap.sub_apply, mul_apply_eq_comp, residuePairing_ofLoop] at h ⊢
-    rw [← h, ← LinearMap.add_apply, ← map_add, ← of_add, Prod.mk_add_mk, add_zero, zero_add]
+      LoopAlgebra.twoCochainOfBilinear_apply_apply, trivial_lie_zero, add_zero, sub_zero]
+    rw [← map_add, ← of_add, Prod.mk_add_mk, add_zero, zero_add]) u v
+  rw [← hZ] at key
   have hK (z : ZP) := commute_extendAction ρ hρ hρL z
   have hKK (z z' : ZP) : ρ (ofProd cP (0, z)) * ρ (ofProd cP (0, z')) =
       ρ (ofProd cP (0, z')) * ρ (ofProd cP (0, z)) := by
@@ -517,7 +539,7 @@ theorem extendExtensionAction_lie (ρ : ofTwoCocycle cP →ₗ[R] Module.End R M
     exact sub_eq_zero.mp hc.symm
   simp only [bracket_ofTwoCocycle, Equiv.symm_apply_apply, twoCocycleOfBilinear_coe,
     twoCochain_val_apply, twoCochainOfBilinear_apply_apply, trivial_lie_zero, add_zero, sub_zero,
-    extendExtensionAction_ofProd, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, key,
+    extendExtensionAction_ofProd, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, ← key,
     add_mul, mul_add, hK]
   rw [hKK]
   abel
