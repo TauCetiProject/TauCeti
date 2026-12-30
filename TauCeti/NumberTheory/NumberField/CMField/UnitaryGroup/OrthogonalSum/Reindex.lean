@@ -41,8 +41,9 @@ restricts `Matrix.GeneralLinearGroup.reindexContinuousMulEquiv` as
 `src/Lib/Adelic/AutomorphicForms/BlockPeriods.lean` of
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
 which descends from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
-Anthropic, PBC). There the reindexing is of the whole adelic group; here it is of the archimedean
-group, as a topological group.
+Anthropic, PBC). There the reindexing is of the whole adelic group; here it is adapted both for
+the archimedean group (as a topological group) and for the finite-adelic group
+(`TauCeti.finiteAdelicUnitaryGroup.reindexEquiv`).
 -/
 
 public section

@@ -41,7 +41,7 @@ their theta lifts.
   stable under `∏_w GL_n(𝔽_w)`.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_goodForms_iff`: for characters injective on the
   relevant roots of unity, a form is good exactly when `e₀` fixes it.
-* `TauCeti.OneSidedBound.AdmissibleData.surjective_goodProjTranslate`: under the same
+* `TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate_surjective`: under the same
   injectivity hypothesis, `goodProjTranslate` is surjective onto `D.goodForms`.
 * `TauCeti.OneSidedBound.AdmissibleData.piTensor_mul_goodIdempotent_eq_zero`: for `T w` injective
   on the relevant roots of unity, a pure tensor one of whose factors is a hyperplane character sum
@@ -58,6 +58,12 @@ in `src/New/UpperBound/Objects/Rows.lean` and
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0),
 which descends from lsernau/grh-lean (Copyright 2026 Anthropic, PBC). There the index type is
 the row index of `Y₀` and the space is one of the spaces of the data; here both are arbitrary.
+
+`TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate`, with `coe_goodProjTranslate_apply` and
+`goodProjTranslate_surjective`, is adapted from `New.Data.goodProjTranslate` in
+`grh/src/New/UpperBound/Size/ArchimedeanSize.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
+PBC) at commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
@@ -276,7 +282,7 @@ def goodProjTranslate
 
 /-- When each `T w` is injective on the relevant roots of unity, the scaled good projection
 translate `|G₀| · e₀ · s₀` is surjective onto `D.goodForms V μ e T`. -/
-theorem surjective_goodProjTranslate
+theorem goodProjTranslate_surjective
     {T : ∀ w : D.auxiliaryPrimePlaces,
       MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ}
     (hT : ∀ w (Q : Polynomial (ResidueField (w.val.adicCompletionIntegers E))), Irreducible Q →
@@ -294,10 +300,7 @@ theorem surjective_goodProjTranslate
       GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ)⁻¹ •
       V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀⁻¹ y.val, ?_⟩
   apply Subtype.ext
-  have hs : V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀
-      (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀⁻¹ y.val) = y.val := by
-    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-  rw [coe_goodProjTranslate_apply, map_smul, map_smul, hs,
+  rw [coe_goodProjTranslate_apply, map_smul, map_smul, Representation.self_inv_apply,
     (D.mem_goodForms_iff V μ e hT).1 y.prop, smul_smul, mul_inv_cancel₀ hcard, one_smul]
 
 end TauCeti.OneSidedBound.AdmissibleData
