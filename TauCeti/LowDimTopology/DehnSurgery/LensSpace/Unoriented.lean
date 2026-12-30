@@ -32,7 +32,6 @@ omit [NeZero p] in
 /-- The canonical unit encoding the surgery denominator has residue q. -/
 theorem unknot_slopeValue_unit_eq (hℓ : (ℓ 1 : ZMod p) = -q * ℓ 0) :
     ((-(ℓ 1 * (ℓ 0)⁻¹) : (ZMod p)ˣ) : ZMod p) = q := by
-  change ↑(-(ℓ 1 * (ℓ 0)⁻¹)) = (q : ZMod p)
   rw [Units.val_neg, Units.val_mul, hℓ, mul_assoc, Units.mul_inv, mul_one, neg_neg]
 
 /-- Every matrix-isotopic p/q filling of the unknot exterior is homeomorphic to
