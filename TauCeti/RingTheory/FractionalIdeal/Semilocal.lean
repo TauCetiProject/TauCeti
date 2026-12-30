@@ -48,11 +48,20 @@ theorem TauCeti.isFractional_iInf_restrictScalars {R K : Type*} [CommRing R] [Is
   choose d hd h using hden
   refine ⟨∏ m, d m, prod_mem fun m _ ↦ hd m, fun x hx ↦ ?_⟩
   let : Field K := IsFractionRing.toField R
-  change (∏ m, d m) • x ∈ (⊥ : Subalgebra R K)
+  have hmap (m : MaximalSpectrum R) :
+      Localization.mapToFractionRing K m.asIdeal.primeCompl
+        (Localization.AtPrime m.asIdeal) m.asIdeal.primeCompl_le_nonZeroDivisors =
+      IsScalarTower.toAlgHom R (Localization.AtPrime m.asIdeal) K :=
+    (IsLocalization.algHom_subsingleton m.asIdeal.primeCompl).elim _ _
+  change IsLocalization.IsInteger R ((∏ m, d m) • x)
+  rw [IsLocalization.IsInteger, RingHom.mem_rangeS', ← Algebra.mem_bot,
+    ← MaximalSpectrum.iInf_localization_eq_bot R K, Algebra.mem_iInf]
   rw [Submodule.mem_iInf] at hx
-  rw [← MaximalSpectrum.iInf_localization_eq_bot R K, Algebra.mem_iInf]
   intro m
   rw [Localization.subalgebra.ofField_eq, Localization.subalgebra, Subalgebra.copy_eq]
   obtain ⟨r, hr⟩ := Finset.dvd_prod_of_mem d (Finset.mem_univ m)
   rw [hr, mul_comm, mul_smul, ← IsScalarTower.algebraMap_smul (Localization.AtPrime m.asIdeal)]
-  exact IsLocalization.isInteger_smul (h m x (hx m))
+  rw [hmap m]
+  apply (IsScalarTower.toAlgHom R (Localization.AtPrime m.asIdeal) K).mem_range'.mpr
+  simpa only [IsScalarTower.coe_toAlgHom', IsLocalization.IsInteger, RingHom.mem_rangeS'] using
+    IsLocalization.isInteger_smul (h m x (hx m))
