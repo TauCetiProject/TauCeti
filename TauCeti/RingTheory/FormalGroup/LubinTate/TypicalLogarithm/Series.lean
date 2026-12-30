@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
+import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 import TauCeti.RingTheory.PowerSeries.AdicSum
 
@@ -75,16 +76,6 @@ private theorem X_pow_dvd_of_X_pow_dvd_C_pow_mul {π : O} (hreg : π ∈ nonZero
   have := h i hi
   rwa [← map_pow, coeff_C_mul, mul_left_mem_nonZeroDivisors_eq_zero_iff (pow_mem hreg m)] at this
 
-/-- Raising to a power at least two improves an `X`-adic congruence of series without constant
-term. -/
-private theorem X_pow_succ_dvd_pow_sub_pow {a b : O⟦X⟧} (ha : X ∣ a) (hb : X ∣ b) {n m : ℕ}
-    (hm : 2 ≤ m) (h : X ^ n ∣ a - b) : X ^ (n + 1) ∣ a ^ m - b ^ m := by
-  obtain ⟨m, rfl⟩ : ∃ l, m = l + 1 := ⟨m - 1, by omega⟩
-  have hsplit : a ^ (m + 1) - b ^ (m + 1) = (a ^ m - b ^ m) * a + (a - b) * b ^ m := by ring
-  rw [hsplit, pow_succ]
-  exact dvd_add (mul_dvd_mul (h.trans (sub_dvd_pow_sub_pow a b m)) ha)
-    (mul_dvd_mul h (dvd_pow hb (by omega)))
-
 variable [IsLocalRing O] {π : O}
 
 local notation "q" => Nat.card (ResidueField O)
@@ -149,14 +140,17 @@ private theorem exists_X_add_seriesSum_eq [Finite (ResidueField O)] (hreg : π �
   obtain ⟨a, ha, -⟩ := MvPowerSeries.existsUnique_fixedPoint_of_order_sub T
     fun {a b n} hab i ↦ by
       rw [Subsingleton.elim i ()]
-      have h' : X ^ n ∣ a.val () - b.val () := by
-        simpa only [X_pow_dvd_iff, ← nat_le_order_iff, order_eq_order] using hab ()
+      have hdvd {m : ℕ} {e : O⟦X⟧} : X ^ m ∣ e ↔ (m : ℕ∞) ≤ MvPowerSeries.order e := by
+        rw [X_pow_dvd_iff, ← nat_le_order_iff, order_eq_order]
+      have h' : X ^ n ∣ a.val () - b.val () := hdvd.2 (hab ())
       have hstep (k : ℕ) : X ^ (n + 1) ∣ d (a.val ()) k - d (b.val ()) k := by
         refine X_pow_dvd_of_X_pow_dvd_C_pow_mul hreg (m := k + 2) ?_
         rw [mul_sub, ← hd, ← hd, sub_sub_sub_cancel_left]
-        refine X_pow_succ_dvd_pow_sub_pow (X_dvd_X_pow_add_C_mul (b.prop ()))
-          (X_dvd_X_pow_add_C_mul (a.prop ()))
-          (Finite.one_lt_card.trans_le (Nat.le_self_pow k.succ_ne_zero q)) ?_
+        refine hdvd.2 ((add_le_add_left (hdvd.1 ?_) 1).trans
+          (MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow
+            (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul (b.prop ())))
+            (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul (a.prop ())))
+            (Finite.one_lt_card.trans_le (Nat.le_self_pow k.succ_ne_zero q))))
         rw [add_sub_add_left_eq_sub, ← mul_sub]
         exact (dvd_sub_comm.1 h').mul_left _
       have : X ^ (n + 1) ∣ X + seriesSum (d (a.val ())) - (X + seriesSum (d (b.val ()))) := by
@@ -164,7 +158,7 @@ private theorem exists_X_add_seriesSum_eq [Finite (ResidueField O)] (hreg : π �
         simp only [add_sub_add_left_eq_sub, map_sub, coeff_adicSum_apply, map_sum,
           LinearMap.toSpanSingleton_apply, one_smul, ← Finset.sum_sub_distrib]
         exact Finset.sum_eq_zero fun k _ ↦ by simpa using X_pow_dvd_iff.1 (hstep k) m hm
-      simpa only [X_pow_dvd_iff, ← nat_le_order_iff, order_eq_order] using this
+      exact hdvd.1 this
   exact ⟨a.val (), a.prop (), congrFun (congrArg Subtype.val ha) ()⟩
 
 /-- **The Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`.** If the maximal ideal of the local ring

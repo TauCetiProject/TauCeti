@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Eige
 
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitClosedBall
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -94,48 +95,41 @@ section Lift
 variable {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1)
 
 /-- The multiplicative map `a ↦ [a]` from `A⁺` to the interval ring. -/
-private noncomputable def teichmullerLift (A' : Subalgebra O A) : A' →* B where
-  toFun a := t 0 (a : A)
-  map_one' := by simp
-  map_mul' a b := by simp
+private noncomputable def teichmullerLift : A' →* B :=
+  (toIntervalRing hpow hπ hc hr hs hA').toRingHom.toMonoidHom.comp teichmuller
 
-private theorem teichmullerLift_apply (a : A') :
-    teichmullerLift hpow hπ hc hr hs A' a = t 0 (a : A) := rfl
+private theorem teichmullerLift_apply (a : A') : teichmullerLift hpow hπ hc hr hs hA' a =
+    toIntervalRing hpow hπ hc hr hs hA' (teichmuller a) := rfl
 
-private theorem teichmullerLift_eq (a : A') : teichmullerLift hpow hπ hc hr hs A' a =
-    toIntervalRing hpow hπ hc hr hs hA' (teichmuller a) := by
-  simp [teichmullerLift_apply]
+private theorem teichmullerLift_eq_teichmullerMonomial (a : A') :
+    teichmullerLift hpow hπ hc hr hs hA' a = t 0 (a : A) := by
+  rw [teichmullerLift_apply, toIntervalRing_teichmuller, teichmullerMonomial_zero_left]
 
-include hA' in
 private theorem norm_teichmullerLift_le_one (a : A') :
-    ‖teichmullerLift hpow hπ hc hr hs A' a‖ ≤ 1 := by
-  rw [teichmullerLift_eq hpow hπ hc hr hs hA']
-  exact norm_toIntervalRing_le_one hpow hπ hc hr hs hA' _
+    ‖teichmullerLift hpow hπ hc hr hs hA' a‖ ≤ 1 :=
+  norm_toIntervalRing_le_one hpow hπ hc hr hs hA' _
 
-include hA' in
 private theorem norm_teichmullerLift_add_sub_le (a b : A') :
-    ‖teichmullerLift hpow hπ hc hr hs A' (a + b) -
-      (teichmullerLift hpow hπ hc hr hs A' a + teichmullerLift hpow hπ hc hr hs A' b)‖ ≤ c := by
-  simp only [teichmullerLift_eq hpow hπ hc hr hs hA', ← map_add, ← map_sub]
+    ‖teichmullerLift hpow hπ hc hr hs hA' (a + b) -
+      (teichmullerLift hpow hπ hc hr hs hA' a + teichmullerLift hpow hπ hc hr hs hA' b)‖ ≤ c := by
+  simp only [teichmullerLift_apply, ← map_add, ← map_sub]
   exact norm_toIntervalRing_le_of_coeff_zero_eq_zero hpow hπ hc hr hs hA' (by
     simp [add_coeff_zero, sub_coeff_zero])
 
-include hA' in
 private theorem norm_teichmullerLift_algebraMap_sub_le (a : O) :
-    ‖teichmullerLift hpow hπ hc hr hs A' (algebraMap O A' a) - algebraMap O B a‖ ≤ c := by
-  rw [teichmullerLift_eq hpow hπ hc hr hs hA',
-    ← AlgHom.commutes (toIntervalRing hpow hπ hc hr hs hA'), ← map_sub]
+    ‖teichmullerLift hpow hπ hc hr hs hA' (algebraMap O A' a) - algebraMap O B a‖ ≤ c := by
+  rw [teichmullerLift_apply, ← AlgHom.commutes (toIntervalRing hpow hπ hc hr hs hA'), ← map_sub]
   exact norm_toIntervalRing_le_of_coeff_zero_eq_zero hpow hπ hc hr hs hA' (by
     simp [sub_coeff_zero, algebraMap_coeff_zero])
 
 private theorem eventually_norm_teichmullerLift_le [UniformSpace A]
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
-    ∀ᶠ a in 𝓝 (0 : A'), ‖teichmullerLift hpow hπ hc hr hs A' a‖ ≤ c := by
+    ∀ᶠ a in 𝓝 (0 : A'), ‖teichmullerLift hpow hπ hc hr hs hA' a‖ ≤ c := by
   have hc₀ := hc.1
   have h : ∀ᶠ a in 𝓝 (0 : A), f a < min (c ^ r⁻¹) (c ^ s⁻¹) :=
     hf.mem_of_mem (lt_min (by positivity) (by positivity))
   filter_upwards [(continuous_subtypeVal (p := (· ∈ A'))).tendsto 0 h] with a ha
-  rw [teichmullerLift_apply, norm_teichmullerMonomial, zpow_zero, one_mul]
+  rw [teichmullerLift_eq_teichmullerMonomial, norm_teichmullerMonomial, zpow_zero, one_mul]
   have ha' : f (a : A) < c ^ r⁻¹ ∧ f (a : A) < c ^ s⁻¹ := lt_min_iff.1 ha
   exact max_le ((Real.le_rpow_inv_iff_of_pos (apply_nonneg f _) hc₀.le hr).1 ha'.1.le)
     ((Real.le_rpow_inv_iff_of_pos (apply_nonneg f _) hc₀.le hs).1 ha'.2.le)
@@ -210,7 +204,7 @@ private theorem norm_teichmullerSeries_sub_le (x y : F.TopNilpotentPoint A') (a 
   have hle := norm_teichmullerLift_le_one hpow hπ hc hr hs hA'
   have hadd := norm_teichmullerLift_add_sub_le hpow hπ hc hr hs hA'
   have halg := norm_teichmullerLift_algebraMap_sub_le hpow hπ hc hr hs hA'
-  have hcont := eventually_norm_teichmullerLift_le hpow hπ hc hr hs (A' := A') hf
+  have hcont := eventually_norm_teichmullerLift_le hpow hπ hc hr hs hA' hf
   have hΘ (z : F.TopNilpotentPoint A') := norm_teichmullerSeries_sub_typicalLog_le hpow hπ hc hr hs
     ((isTopologicallyNilpotent_iff_apply_lt_one (hpow := hpow) hf).1 z.hasEval)
   have hmax {b₁ b₂ : B} (h₁ : ‖b₁‖ ≤ c) (h₂ : ‖b₂‖ ≤ c) : ‖b₁ + b₂‖ ≤ c :=
@@ -219,7 +213,7 @@ private theorem norm_teichmullerSeries_sub_le (x y : F.TopNilpotentPoint A') (a 
   · have h := ρ.norm_typicalLog_lift_add_sub_le hc hu hϖ Finite.one_lt_card hlog
       norm_algebraMap_intervalRing_le_one hle hadd halg hpowB hcont x y
     convert hmax (hmax (hΘ (x + y)) h) ((norm_neg _).trans_le (hmax (hΘ x) (hΘ y))) using 2
-    simp only [teichmullerLift_apply]
+    simp only [teichmullerLift_eq_teichmullerMonomial]
     ring
   · have h := ρ.norm_typicalLog_lift_smul_sub_le hc hu hϖ Finite.one_lt_card hlog
       norm_algebraMap_intervalRing_le_one hle hadd halg hpowB hcont a x
@@ -227,7 +221,7 @@ private theorem norm_teichmullerSeries_sub_le (x y : F.TopNilpotentPoint A') (a 
       (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) a)
     convert hmax (hmax (hΘ ((ρ.act a).toTopNilpotentPointHom A' x)) h)
       ((norm_neg _).trans_le ((ha _).trans (hΘ x))) using 2
-    simp only [teichmullerLift_apply]
+    simp only [teichmullerLift_eq_teichmullerMonomial]
     ring
 
 omit [PerfectRing A (Nat.card (ResidueField O))] [UniformSpace A] [T2Space A]
@@ -264,10 +258,10 @@ include hpow hπ hg hA'' hf in
 private theorem bijective_toTopNilpotentPointHom_act_self :
     Function.Bijective ((ρ.act π).toTopNilpotentPointHom A') := by
   refine ⟨fun x y h ↦ ?_, fun x ↦ ?_⟩
-  · have h' := congrArg (fun z ↦ (z.val : A)) h
-    simp only [val_toTopNilpotentPointHom_act_self (hπ := hπ) ρ hg, SubmonoidClass.coe_pow] at h'
-    exact FormalGroup.TopNilpotentPoint.ext (Subtype.ext
-      (PerfectRing.bijective_frobenius.injective h'))
+  · refine FormalGroup.TopNilpotentPoint.ext
+      (PerfectRing.injective_pow_of_submonoidClass (p := q) A' ?_)
+    simpa only [val_toTopNilpotentPointHom_act_self (hπ := hπ) ρ hg] using
+      congrArg FormalGroup.TopNilpotentPoint.val h
   · have hy : ((ψ).symm (x.val : A)) ^ q = x.val := powMulEquiv_symm_pow_p _ _ _
     have hx := (isTopologicallyNilpotent_iff_apply_lt_one (hpow := hpow) hf).1 x.hasEval
     have hy1 : f ((ψ).symm (x.val : A)) < 1 := by

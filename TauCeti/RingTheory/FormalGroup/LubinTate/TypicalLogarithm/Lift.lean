@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.LubinTate.TypicalLogarithm.Basic
 
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitClosedBall
+import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
 # The logarithm of a multiplicative lift
@@ -100,34 +102,25 @@ private def ballIdeal (hc : c ∈ Set.Ioo 0 1) : Ideal (unitBall hO) where
   carrier := {b | ‖(b : B)‖ ≤ c}
   add_mem' ha hb := (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ha hb)
   zero_mem' := by simpa using hc.1.le
-  smul_mem' a b hb := (norm_mul_le (a : B) b).trans
-    ((mul_le_of_le_one_left (norm_nonneg _) (norm_le_one hO a)).trans hb)
+  smul_mem' a b hb := (norm_mul_le_of_norm_le_one_left (norm_le_one hO a) (b : B)).trans hb
 
-/-- The closed unit ball modulo the ball of radius `c`, with the discrete topology. This is a
-separate type because the quotient ring already carries the quotient topology, which is discrete
-only propositionally. -/
-private def BallQuotient : Type _ := unitBall hO ⧸ ballIdeal hO hc
+/-- The ball of radius `c` is open, so the quotient by it is discrete. -/
+private theorem discreteTopology_quotient_ballIdeal :
+    DiscreteTopology (unitBall hO ⧸ ballIdeal hO hc) :=
+  QuotientAddGroup.discreteTopology <| by
+    convert (IsUltrametricDist.isOpen_closedBall (0 : B) hc.1.ne').preimage
+      (continuous_subtypeVal (p := (· ∈ unitBall hO))) using 1
+    ext b
+    exact mem_closedBall_zero_iff.symm
 
-private instance : CommRing (BallQuotient hc hO) :=
-  inferInstanceAs (CommRing (unitBall hO ⧸ ballIdeal hO hc))
-
-private instance : Algebra O (BallQuotient hc hO) :=
-  inferInstanceAs (Algebra O (unitBall hO ⧸ ballIdeal hO hc))
-
-private instance : UniformSpace (BallQuotient hc hO) := ⊥
-
-private instance : DiscreteTopology (BallQuotient hc hO) := ⟨rfl⟩
-
-/-- The projection from the closed unit ball. -/
-private def ballMk : unitBall hO →ₐ[O] BallQuotient hc hO :=
-  Ideal.Quotient.mkₐ O (ballIdeal hO hc)
-
-private theorem ballMk_eq_zero_iff {b : unitBall hO} : ballMk hc hO b = 0 ↔ ‖(b : B)‖ ≤ c :=
+private theorem mk_ballIdeal_eq_zero_iff {b : unitBall hO} :
+    Ideal.Quotient.mk (ballIdeal hO hc) b = 0 ↔ ‖(b : B)‖ ≤ c :=
   Ideal.Quotient.eq_zero_iff_mem
 
-private theorem ballMk_eq_iff {a b : unitBall hO} :
-    ballMk hc hO a = ballMk hc hO b ↔ ‖(a - b : B)‖ ≤ c := by
-  rw [← sub_eq_zero, ← map_sub, ballMk_eq_zero_iff, AddSubgroupClass.coe_sub]
+private theorem mk_ballIdeal_eq_iff {a b : unitBall hO} :
+    Ideal.Quotient.mk (ballIdeal hO hc) a = Ideal.Quotient.mk (ballIdeal hO hc) b ↔
+      ‖(a - b : B)‖ ≤ c :=
+  Ideal.Quotient.eq
 
 variable {S : Type*} [CommRing S] [Algebra O S] {τ : S →* B} (hτ : ∀ a, ‖τ a‖ ≤ 1)
   (hadd : ∀ a b, ‖τ (a + b) - (τ a + τ b)‖ ≤ c)
@@ -135,19 +128,16 @@ variable {S : Type*} [CommRing S] [Algebra O S] {τ : S →* B} (hτ : ∀ a, �
 
 /-- The homomorphism of `O`-algebras induced by `τ`, from `S` to the closed unit ball modulo the
 ball of radius `c`. -/
-private def liftHom : S →ₐ[O] BallQuotient hc hO where
-  toFun a := ballMk hc hO ⟨τ a, (mem_unitBall hO).2 (hτ a)⟩
-  map_one' := (congrArg _ (Subtype.ext (map_one τ))).trans (map_one (ballMk hc hO))
-  map_zero' := (ballMk_eq_zero_iff hc hO).2 (by simpa using halg 0)
-  map_mul' a b := by
-    rw [← map_mul]
-    exact congrArg _ (Subtype.ext (map_mul τ a b))
-  map_add' a b := by
-    rw [← map_add]
-    exact (ballMk_eq_iff hc hO).2 (hadd a b)
-  commutes' a := by
-    rw [← AlgHom.commutes (ballMk hc hO)]
-    exact (ballMk_eq_iff hc hO).2 (halg a)
+private def liftHom : S →ₐ[O] unitBall hO ⧸ ballIdeal hO hc where
+  toFun a := Ideal.Quotient.mk _ ⟨τ a, (mem_unitBall hO).2 (hτ a)⟩
+  map_one' := (congrArg _ (Subtype.ext (map_one τ))).trans (map_one _)
+  map_zero' := (mk_ballIdeal_eq_zero_iff hc hO).2 (by simpa using halg 0)
+  map_mul' a b := (congrArg _ (Subtype.ext (map_mul τ a b))).trans (map_mul _ _ _)
+  map_add' a b := ((mk_ballIdeal_eq_iff hc hO).2 (hadd a b)).trans (map_add _ _ _)
+  commutes' a := (mk_ballIdeal_eq_iff hc hO).2 (halg a)
+
+private theorem liftHom_apply (a : S) : liftHom hc hO hτ hadd halg a =
+    Ideal.Quotient.mk _ ⟨τ a, (mem_unitBall hO).2 (hτ a)⟩ := rfl
 
 omit [IsUltrametricDist B] in
 include hc in
@@ -183,39 +173,40 @@ private theorem norm_typicalLog_lift_sub_le (x y : F.TopNilpotentPoint S) (a : O
   have hι (b : unitBall hO) : ‖ι b‖ ≤ 1 := norm_le_one hO b
   have hB (b : unitBall hO) (hb : IsTopologicallyNilpotent b) : ‖ι b‖ < 1 :=
     (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hpow).1 (hb.map ι.cont)
-  let κ : unitBall hO →A[O] BallQuotient hc hO := ⟨ballMk hc hO,
-    continuous_of_continuousAt_zero (ballMk hc hO) <| by
-      rw [ContinuousAt, map_zero, nhds_discrete (BallQuotient hc hO), tendsto_pure]
-      filter_upwards [(continuous_subtypeVal (p := (· ∈ unitBall hO))).tendsto 0
-        (Metric.closedBall_mem_nhds 0 hc.1)] with b hb
-      exact (ballMk_eq_zero_iff hc hO).2 (mem_closedBall_zero_iff.1 hb)⟩
-  let lam : S →A[O] BallQuotient hc hO := ⟨liftHom hc hO hτ hadd halg,
+  have := discreteTopology_quotient_ballIdeal hc hO
+  let _ : UniformSpace (unitBall hO ⧸ ballIdeal hO hc) :=
+    (⊥ : UniformSpace (unitBall hO ⧸ ballIdeal hO hc)).replaceTopology DiscreteTopology.eq_bot
+  have : DiscreteUniformity (unitBall hO ⧸ ballIdeal hO hc) := ⟨UniformSpace.replaceTopology_eq _ _⟩
+  let κ : unitBall hO →A[O] unitBall hO ⧸ ballIdeal hO hc :=
+    Ideal.Quotient.mkA O (ballIdeal hO hc)
+  let lam : S →A[O] unitBall hO ⧸ ballIdeal hO hc := ⟨liftHom hc hO hτ hadd halg,
     continuous_of_continuousAt_zero (liftHom hc hO hτ hadd halg) <| by
-      rw [ContinuousAt, map_zero, nhds_discrete (BallQuotient hc hO), tendsto_pure]
-      exact hcont.mono fun a ha ↦ (ballMk_eq_zero_iff hc hO).2 ha⟩
-  have hκ (b : unitBall hO) (hb : κ b = 0) : ‖ι b‖ ≤ c := (ballMk_eq_zero_iff hc hO).1 hb
-  let P := liftPoint (F := F) hc hO hτ hpow hcont
-  have hP (z : F.TopNilpotentPoint S) : FormalGroup.TopNilpotentPoint.map F κ (P z) =
-      FormalGroup.TopNilpotentPoint.map F lam z := by
-    ext
-    rw [FormalGroup.TopNilpotentPoint.val_map, FormalGroup.TopNilpotentPoint.val_map]
-    rfl -- `lam` is by definition the class of `τ`
-  have key {v w : F.TopNilpotentPoint (unitBall hO)}
-      (h : FormalGroup.TopNilpotentPoint.map F κ v = FormalGroup.TopNilpotentPoint.map F κ w) :=
-    ρ.norm_typicalLogPoint_sub_le hc hϖ hπ hq hρ hι hB κ hκ h
-  have hL (z : F.TopNilpotentPoint S) : ρ.typicalLogPoint hc hϖ hπ hι hq hρ hB (P z) =
-      typicalLog ϖ q (τ z.val) :=
-    ρ.typicalLogPoint_apply hc hϖ hπ hι hq hρ hB (P z)
+      rw [ContinuousAt, map_zero, nhds_discrete (unitBall hO ⧸ ballIdeal hO hc), tendsto_pure]
+      exact hcont.mono fun a ha ↦ (mk_ballIdeal_eq_zero_iff hc hO).2 ha⟩
+  have hκ (b : unitBall hO) (hb : κ b = 0) : ‖ι b‖ ≤ c :=
+    (mk_ballIdeal_eq_zero_iff hc hO).1 ((Ideal.Quotient.mkA_apply O _ b).symm.trans hb)
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
   let _ := ρ.topNilpotentPointModule (unitBall hO)
+  let _ := ρ.topNilpotentPointModule (unitBall hO ⧸ ballIdeal hO hc)
+  let P := liftPoint (F := F) hc hO hτ hpow hcont
+  have hP (z : F.TopNilpotentPoint S) :
+      ρ.mapTopNilpotentPoint κ (P z) = ρ.mapTopNilpotentPoint lam z := by
+    ext
+    rw [mapTopNilpotentPoint_apply, mapTopNilpotentPoint_apply,
+      FormalGroup.TopNilpotentPoint.val_map, FormalGroup.TopNilpotentPoint.val_map]
+    exact (Ideal.Quotient.mkA_apply O _ _).trans (liftHom_apply hc hO hτ hadd halg z.val).symm
+  have key {v w : F.TopNilpotentPoint (unitBall hO)}
+      (h : ρ.mapTopNilpotentPoint κ v = ρ.mapTopNilpotentPoint κ w) :=
+    ρ.norm_typicalLogPoint_sub_le hc hϖ hπ hq hρ hι hB κ hκ (by
+      simpa only [mapTopNilpotentPoint_apply] using h)
+  have hL (z : F.TopNilpotentPoint S) : ρ.typicalLogPoint hc hϖ hπ hι hq hρ hB (P z) =
+      typicalLog ϖ q (τ z.val) :=
+    ρ.typicalLogPoint_apply hc hϖ hπ hι hq hρ hB (P z)
   constructor
   · have h := key (v := P (x + y)) (w := P x + P y) (by simp only [hP, map_add])
     rwa [map_add, hL, hL, hL] at h
-  · have h := key (v := P (a • x)) (w := a • P x) (by
-      rw [hP, smul_topNilpotentPoint, smul_topNilpotentPoint,
-        ← FormalGroupHom.toTopNilpotentPointHom_map, ← FormalGroupHom.toTopNilpotentPointHom_map,
-        hP])
+  · have h := key (v := P (a • x)) (w := a • P x) (by simp only [hP, map_smul])
     rwa [map_smul, Algebra.smul_def, hL, hL, smul_topNilpotentPoint] at h
 
 include hc hϖ hπ hq hρ hτ hadd halg hpow hcont hO in

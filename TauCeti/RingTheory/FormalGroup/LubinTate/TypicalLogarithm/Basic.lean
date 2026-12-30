@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.TypicalLogarithm.Series
 public import TauCeti.RingTheory.FormalGroup.Module.Point
 public import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Localization
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 
@@ -82,18 +84,13 @@ section Scaling
 variable (hc : c ∈ Set.Ioo 0 1) (hϖ : ∀ b : B, ‖(ϖ : B) * b‖ = c * ‖b‖)
 include hϖ
 
-/-- If multiplication by `ϖ` scales the norm by `c`, then so does multiplication by `ϖᵐ` by `cᵐ`. -/
-private theorem norm_unit_pow_mul (m : ℕ) (b : B) : ‖(ϖ : B) ^ m * b‖ = c ^ m * ‖b‖ := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [pow_succ', pow_succ', mul_assoc, mul_assoc, hϖ, ih]
-
 private theorem norm_inv_pow_mul (m : ℕ) (b : B) :
     ‖((ϖ⁻¹ ^ m : Bˣ) : B) * b‖ = c⁻¹ ^ m * ‖b‖ := by
   rcases eq_or_ne c 0 with rfl | hc
   · have h₀ (b : B) : ‖b‖ = 0 := by simpa using hϖ (((ϖ⁻¹ : Bˣ) : B) * b)
     rw [h₀, h₀, mul_zero]
-  have h := norm_unit_pow_mul hϖ m (((ϖ⁻¹ ^ m : Bˣ) : B) * b)
+  have h : ‖(ϖ : B) ^ m * (((ϖ⁻¹ ^ m : Bˣ) : B) * b)‖ = c ^ m * ‖((ϖ⁻¹ ^ m : Bˣ) : B) * b‖ :=
+    RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B) hϖ m _
   rw [← mul_assoc, ← Units.val_pow_eq_pow_val, ← Units.val_mul, inv_pow, mul_inv_cancel,
     Units.val_one, one_mul] at h
   rw [inv_pow, h, inv_pow, inv_mul_cancel_left₀ (pow_ne_zero m hc)]
@@ -121,8 +118,10 @@ private theorem eq_zero_of_norm_pow_mul_le {d : B} {M : ℕ}
     (h : ∀ j, ‖(ϖ : B) ^ (M + j) * d‖ ≤ c⁻¹ * (c ^ (j + 1)) ^ 2) : d = 0 := by
   have hc₀ := hc.1
   have hle (j : ℕ) : ‖(ϖ : B) ^ M * d‖ ≤ c * c ^ j := by
+    have hj : ‖(ϖ : B) ^ j * ((ϖ : B) ^ M * d)‖ = c ^ j * ‖(ϖ : B) ^ M * d‖ :=
+      RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B) hϖ j _
     have := h j
-    rw [add_comm, pow_add, mul_assoc, norm_unit_pow_mul hϖ] at this
+    rw [add_comm, pow_add, mul_assoc, hj] at this
     refine le_of_mul_le_mul_left (this.trans_eq ?_) (pow_pos hc₀ j)
     field_simp
     ring
@@ -175,11 +174,9 @@ variable {O : Type*} [CommRing O] [Algebra O B] {π : O}
 /-- Homomorphisms of formal groups do not increase the norm of points. -/
 private theorem norm_map_val_toTopNilpotentPointHom_le (hι : ∀ s, ‖ι s‖ ≤ 1)
     (f : FormalGroupHom F G) (x : F.TopNilpotentPoint S) :
-    ‖ι (f.toTopNilpotentPointHom S x).val‖ ≤ ‖ι x.val‖ := by
-  obtain ⟨e, he⟩ := f.exists_val_toTopNilpotentPointHom_eq x
-  rw [he, show ∀ a : S, a * x.val + x.val ^ 2 * e = (a + x.val * e) * x.val by intro a; ring,
-    map_mul]
-  exact norm_mul_le_of_norm_le_one_left (hι _) _
+    ‖ι (f.toTopNilpotentPointHom S x).val‖ ≤ ‖ι x.val‖ :=
+  norm_map_le_norm_map_of_mem_span_singleton (φ := (ι : S →+* B)) hι
+    (f.val_toTopNilpotentPointHom_mem _ (Ideal.mem_span_singleton_self x.val))
 
 variable [IsUltrametricDist B] (hc : c ∈ Set.Ioo 0 1) (hϖ : ∀ b : B, ‖(ϖ : B) * b‖ = c * ‖b‖)
   (hπ : algebraMap O B π = ϖ) (hι : ∀ s, ‖ι s‖ ≤ 1)
@@ -210,7 +207,7 @@ private theorem norm_map_val_pow_smul_le {R : ℝ} (hcR : c ≤ R) (hR : R ≤ 1
     refine (norm_add_le_max _ _).trans (max_le ?_ ?_)
     · rw [hϖ]
       gcongr
-    · refine (norm_mul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _) (hι _)).trans ?_)
+    · refine (norm_mul_le_of_norm_le_one_right (hι _) _).trans ?_
       rw [pow_two]
       exact (norm_mul_le _ _).trans (by gcongr)
 
@@ -281,7 +278,7 @@ theorem HasTypicalLogarithm.typicalLog_toTopNilpotentPointHom (f : FormalGroupHo
     simp [add_comm]
   rw [hsum]
   refine norm_inv_pow_mul_le hϖ N ?_
-  refine (norm_mul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _) (hι _)).trans ?_)
+  refine (norm_mul_le_of_norm_le_one_right (hι _) _).trans ?_
   refine (norm_pow_le' _ (pow_pos (by omega) _)).trans ?_
   exact pow_le_pow_of_le_one (norm_nonneg _) hx.le (Nat.pow_le_pow_right (by omega) (by omega))
 
@@ -300,7 +297,7 @@ private theorem norm_typicalLog_add_sub_le {δ : ℝ} (hδ : δ ≤ c) {x y : F.
   have hlog {b : B} (hb : ‖b‖ ≤ δ) := norm_typicalLog_sub_le_of_le hc hϖ hq hδ hb
   obtain ⟨e, he⟩ := TopNilpotentPoint.exists_val_add_eq F x y
   have hxy : ‖ι x.val * ι y.val * ι e‖ ≤ δ ^ 2 :=
-    (norm_mul_le _ _).trans <| (mul_le_of_le_one_right (norm_nonneg _) (hι e)).trans <|
+    (norm_mul_le_of_norm_le_one_right (hι e) _).trans <|
       (norm_mul_le _ _).trans <| by rw [pow_two]; gcongr
   have hsum : ‖ι (x + y).val‖ ≤ δ := by
     rw [he, map_add, map_add, map_mul, map_mul]
@@ -334,7 +331,7 @@ private theorem norm_typicalLog_smul_sub_le {δ : ℝ} (hδ : δ ≤ c) (a : O)
   have hle : δ ^ 2 ≤ c⁻¹ * δ ^ 2 :=
     le_mul_of_one_le_left (sq_nonneg δ) ((one_le_inv₀ hc₀).2 hc.2.le)
   have hxe : ‖ι x.val ^ 2 * ι e‖ ≤ δ ^ 2 :=
-    (norm_mul_le _ _).trans <| (mul_le_of_le_one_right (norm_nonneg _) (hι e)).trans <|
+    (norm_mul_le_of_norm_le_one_right (hι e) _).trans <|
       (norm_pow_le' _ two_pos).trans (by gcongr)
   have hsplit : typicalLog ϖ q (ι ((ρ.act a).toTopNilpotentPointHom S x).val) -
       algebraMap O B a * typicalLog ϖ q (ι x.val) =
