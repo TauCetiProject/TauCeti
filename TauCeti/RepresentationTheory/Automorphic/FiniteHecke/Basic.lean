@@ -46,8 +46,9 @@ automorphic forms.
 
 * `TauCeti.adelicSmoothFunctions.integratedAction_normalizedIndicator_eq_self_iff_mem_level`: `e_J`
   fixes exactly the functions of level `J`.
-* `TauCeti.adelicSmoothFunctions.integratedAction_ofMeasureRCLike_apply`: the values of `R(a) f`
-  as Bochner integrals.
+* `TauCeti.adelicSmoothFunctions.integratedAction_ofMeasureRCLike_apply`: for the Haar measure
+  defined by a left-invariant Borel measure `m` which is finite on compact sets, the values of
+  `R(a) f` as Bochner integrals against `m`.
 * `TauCeti.adelicSmoothFunctions.integratedAction_representation`,
   `TauCeti.adelicSmoothFunctions.integratedAction_rightTranslate`: `R(a)` commutes with the
   enveloping algebra and with `G`.
