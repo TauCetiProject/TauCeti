@@ -197,12 +197,26 @@ theorem corootPoints_dualNumberUnit {A : Type*} [CommRing A] [Algebra R A] (i : 
 theorem corootVector_reflectionPerm_self (i : ι) :
     T.corootVector P (P.reflectionPerm i i) = -T.corootVector P i := by
   refine Derivation.dualNumberPoint_injective ?_
+  -- Stated for a general `A`: for `A = R` there are two actions of `R` on the tangent vectors.
+  have hA (A : Type u) [CommRing A] [Algebra R A] (j : ι) :
+      T.corootPoints P j (dualNumberUnit (1 : A)) =
+        (Derivation.mapValue (Algebra.ofId R A) (T.corootVector P j)).dualNumberPoint := by
+    rw [corootPoints_dualNumberUnit, one_smul]
   have h (j : ι) : (T.corootVector P j).dualNumberPoint =
       T.corootPoints P j (dualNumberUnit 1) := by
-    rw [corootPoints_dualNumberUnit, Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply]
-    exact congrArg _ (one_smul R _).symm
+    rw [hA, Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply]
   rw [h, corootPoints_reflectionPerm_self, ← h, ← zero_sub, Derivation.dualNumberPoint_sub,
     Derivation.dualNumberPoint_zero, one_mul]
+
+/-- The coroot vector `H_i` is the image of a tangent vector of `T`: the image of the unit tangent
+vector of `𝔾ₘ` under the differential of the coroot, as a cocharacter of `T`. -/
+private theorem corootVector_eq_derivationComp_coordinateMap (i : ι) :
+    T.corootVector P i = derivationComp T.coordinateMap.hom
+      (derivationComp ((BialgHom.id R _).cocharacter
+          (P.toLinearMap.coweightCocharacter (P.coroot i)))
+        (MultiplicativeGroup.tangentLinearEquiv.symm 1)) := by
+  rw [corootVector_def, cocharacter_def, ← BialgHom.cocharacter_id_comp, derivationComp_comp,
+    LinearMap.comp_apply]
 
 /-- **The torus acts trivially on the coroot vector**: `Ad(t) H_i = H_i` for the points `t` of `T`
 with values in every `R`-algebra `A`. -/
@@ -212,11 +226,9 @@ theorem adDerivation_mapDomain_mapValue_corootVector {A : Type*} [CommRing A] [A
         (T.coordinateMap.hom.mapDomain t))
         (Derivation.mapValue (Algebra.ofId R A) (T.corootVector P i)) =
       Derivation.mapValue (Algebra.ofId R A) (T.corootVector P i) := by
-  -- The coroot factors through the commutative group `T`.
-  rw [corootVector_def, cocharacter_def, ← BialgHom.cocharacter_id_comp, derivationComp_comp,
-    LinearMap.comp_apply, Derivation.mapValue_derivationComp,
-    ← Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply, ← derivationComp_adDerivation,
-    Derivation.adDerivation_eq_self_of_isCocomm]
+  rw [corootVector_eq_derivationComp_coordinateMap, Derivation.mapValue_derivationComp,
+    ← Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
+    Derivation.adDerivation_mapDomain_derivationComp_of_isCocomm]
 
 /-- The coroot vector `H_i` has weight `1` for the adjoint action of `T`, if the cotangent space of
 `G` at the identity is projective. -/
@@ -226,9 +238,8 @@ theorem cotangentLinearEquiv_symm_corootVector_mem_adjointWeightSpace_one
       Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
   have h := T.coordinateMap.hom.range_dualCotangentMap_le_adjointWeightSpace_one (.id R _)
   rw [BialgHom.id_comp] at h
-  -- The coroot factors through `T`, so its differential factors through `Lie T`.
-  rw [corootVector_def, cocharacter_def, ← BialgHom.cocharacter_id_comp, derivationComp_comp,
-    LinearMap.comp_apply, ← Derivation.dualCotangentMap_cotangentLinearEquiv_symm]
+  rw [corootVector_eq_derivationComp_coordinateMap,
+    ← Derivation.dualCotangentMap_cotangentLinearEquiv_symm]
   exact h (LinearMap.mem_range_self _ _)
 
 end CorootVector

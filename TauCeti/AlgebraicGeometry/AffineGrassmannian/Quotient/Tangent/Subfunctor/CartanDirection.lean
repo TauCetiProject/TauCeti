@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subfunctor.RootCurve
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.HahnSeries.Addition
 
 /-!
 # Cartan directions in curve spans of the loop Grassmannian
@@ -109,10 +111,7 @@ theorem single_neg_smul_corootVector_mem_cartanCurveTangentSpan {i : ι} (hi : i
         T.cartanCurveTangentSpan b μ y := by
   have h := Submodule.smul_mem _ a
     ((cartanCurveTangentSpan_le_iff (T := T) (y := y)).mp le_rfl i hi n hn hn')
-  have ha : a • (HahnSeries.single (-n : ℤ) 1 : k⸨X⸩) = HahnSeries.single (-n : ℤ) a := by
-    rw [Algebra.smul_def, HahnSeries.algebraMap_apply, Algebra.algebraMap_self_apply,
-      HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
-  rwa [← smul_assoc, ha] at h
+  rwa [← smul_assoc, ← hahnSeries_single_smul, smul_eq_mul, mul_one] at h
 
 /-- The submodule `C^cur_{y,μ}` increases with `μ`. -/
 theorem cartanCurveTangentSpan_mono {ν : Y} (h : P.flip.rootLE b.flip μ ν) :
@@ -129,11 +128,11 @@ theorem mem_cartanCurveTangentSpan_iff {x : Derivation k H (Bialgebra.CounitAlge
       Derivation.mapValueLinear (HahnSeries.coeff.linearMap m) x ∈
         Submodule.span k (T.corootVector P '' {i | i ∈ b.support ∧ m < 0 ∧
           -m ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i)}) := by
-  have hC : Algebra.ofId k k⸨X⸩ = IsScalarTower.toAlgHom k k k⸨X⸩ := Subsingleton.elim _ _
   refine ⟨fun hx m ↦ ?_, fun hx ↦ ?_⟩
   · refine (cartanCurveTangentSpan_le_iff (W := (Submodule.span k _).comap
       (Derivation.mapValueLinear (HahnSeries.coeff.linearMap m)))).mpr (fun i hi n hn hn' ↦ ?_) hx
-    rw [Submodule.mem_comap, hC, Derivation.mapValueLinear_coeff_single_one_smul_mapValue_toAlgHom]
+    rw [Submodule.mem_comap, ← IsScalarTower.toAlgHom_eq_ofId,
+      Derivation.mapValueLinear_coeff_single_one_smul_mapValue_toAlgHom]
     split_ifs with h
     · exact Submodule.subset_span ⟨i, ⟨hi, by omega, by omega⟩, rfl⟩
     · exact zero_mem _
@@ -148,7 +147,7 @@ theorem mem_cartanCurveTangentSpan_iff {x : Derivation k H (Bialgebra.CounitAlge
       | mem d hd =>
         obtain ⟨i, ⟨hi, hm, hm'⟩, rfl⟩ := hd
         obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = -n := ⟨m.natAbs, by omega⟩
-        rw [← hC]
+        rw [IsScalarTower.toAlgHom_eq_ofId]
         exact single_neg_smul_corootVector_mem_cartanCurveTangentSpan hi (by omega) (by omega) 1
       | zero => rw [map_zero, smul_zero]; exact zero_mem _
       | add d d' _ _ h h' => rw [map_add, smul_add]; exact add_mem h h'
@@ -192,8 +191,7 @@ theorem cartanCurveTangentSpan_le_adTangentValuedIn :
     map_smul, Derivation.adRepresentation_apply, adDerivation_mapDomain_mapValue_corootVector,
     Bialgebra.mem_tangentValuedIn_iff]
   intro h
-  rw [Subsingleton.elim (Algebra.ofId k k⸨X⸩) (IsScalarTower.toAlgHom k k k⸨X⸩),
-    Derivation.algEquivSelf_single_smul_mapValue_toAlgHom_apply,
+  rw [← IsScalarTower.toAlgHom_eq_ofId, Derivation.algEquivSelf_single_smul_mapValue_toAlgHom_apply,
     LaurentSeries.single_mem_principalPartSubmodule_iff]
   exact .inr (by omega)
 
