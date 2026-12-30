@@ -145,16 +145,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 variable (k : Type u) [CommRing k] {R : Type v} [CommRing R] [Algebra k R] [Invertible (2 : R)]
 
-/-- The infinitesimal change of coordinate, written with the derivation of Laurent series as a
-derivation over `k`. -/
-theorem operLieDeriv_eq_relativeLaurentSeriesDerivation (v q : R⸨X⸩) :
-    operLieDeriv v q = v * relativeLaurentSeriesDerivation k R q +
-      2 * (relativeLaurentSeriesDerivation k R v * q) - ⅟(2 : R⸨X⸩) *
-        relativeLaurentSeriesDerivation k R (relativeLaurentSeriesDerivation k R
-          (relativeLaurentSeriesDerivation k R v)) := by
-  simp only [operLieDeriv_eq, relativeLaurentSeriesDerivation_apply,
-    laurentSeriesAlgebraDerivation_apply]
-
 /-- **The loop `1 - ε x_v`** in `PGL₂` over the dual numbers `R[ε]`, for the traceless matrix `x_v`
 with lower left entry `v` whose infinitesimal gauge transformation preserves the canonical form of
 the oper with coordinate `q`. -/

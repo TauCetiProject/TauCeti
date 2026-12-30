@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Lie.Current.Sugawara.OuterDerivation
 
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Lie.Current.LevelDeformation.ProductDefect
+import TauCeti.Algebra.Lie.Killing.Basic
 
 /-!
 # The Poisson property of the Segal--Sugawara map, and the anchor in oper coordinates
@@ -225,14 +226,7 @@ characteristic zero and for a nontrivial Lie algebra. -/
 theorem neg_six_div_ne_zero [CharZero K] [Nontrivial L] :
     -(6 / (a * Module.finrank K L)) ≠ 0 := by
   have h2 := two_mul_ne_zero_of_smul_eq_killingForm h
-  have : FiniteDimensional K L := by
-    -- otherwise `L` has no finite basis, so all traces and the Killing form are zero
-    by_contra hL
-    refine (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero ?_
-    ext x y
-    rw [LieModule.traceForm_apply_apply, LinearMap.trace, dite_eq_right, LinearMap.zero_apply,
-      LinearMap.zero_apply, LinearMap.zero_apply]
-    exact fun ⟨_, ⟨b⟩⟩ ↦ hL (.of_basis b)
+  have : FiniteDimensional K L := TauCeti.finite_of_isKilling
   simp [right_ne_zero_of_mul h2, Module.finrank_pos.ne']
 
 /-! ### The anchor -/

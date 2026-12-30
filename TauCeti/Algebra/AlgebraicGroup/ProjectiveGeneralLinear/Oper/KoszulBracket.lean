@@ -73,8 +73,11 @@ private theorem wronskianCoeff_swap (n : ℤ) (ξ η : Ω) :
   rw [wronskianCoeff_apply, wronskianCoeff_apply, ← mul_neg, ← HahnSeries.coeff_neg, neg_sub,
     mul_comm (val ξ ()), mul_comm (LaurentSeries.derivative S (val ξ ()))]
 
-private theorem continuous_wronskianCoeff [TopologicalSpace S] [DiscreteTopology S] (n : ℤ)
-    (ξ : Ω) : Continuous (wronskianCoeff q r n ξ) := by
+private theorem continuous_wronskianCoeff [TopologicalSpace S] (n : ℤ) (ξ : Ω) :
+    Continuous (wronskianCoeff q r n ξ) := by
+  refine continuous_le_rng bot_le ?_
+  let : TopologicalSpace S := ⊥
+  have : DiscreteTopology S := ⟨rfl⟩
   have hcoeff (a b : S⸨X⸩) (n : ℤ) : (a * b).coeff n =
       LaurentSeries.residueProductPairing S b (HahnSeries.single (-1 - n) 1 * a) := by
     rw [LaurentSeries.residueProductPairing_apply, mul_left_comm, mul_comm b,
@@ -126,8 +129,11 @@ private theorem torsionValue_swap (p : Unit × ℤ) (ξ η : Ω) :
     map_neg]
   ring
 
-private theorem continuous_torsionValue [TopologicalSpace S] [DiscreteTopology S] (p : Unit × ℤ)
-    (ξ : Ω) : Continuous (torsionValue q hρ p ξ) := by
+private theorem continuous_torsionValue [TopologicalSpace S] (p : Unit × ℤ) (ξ : Ω) :
+    Continuous (torsionValue q hρ p ξ) := by
+  refine continuous_le_rng bot_le ?_
+  let : TopologicalSpace S := ⊥
+  have : DiscreteTopology S := ⟨rfl⟩
   have hc := CompletedDifferential.continuous_coeff (k := R) p
   have hs := (ρ).continuous_completedSharp_uncurry hρ
   have he : Continuous (ev : 𝒜 → S) := continuous_eval _
@@ -137,39 +143,46 @@ private theorem continuous_torsionValue [TopologicalSpace S] [DiscreteTopology S
 private theorem torsionValue_d_coord_d_coord (n i j : ℤ) :
     torsionValue q hρ ((), -1 - n) (d Unit R (coord () i)) (d Unit R (coord () j)) =
       wronskianCoeff q r n (d Unit R (coord () i)) (d Unit R (coord () j)) := by
-  have hp : (completedOperPoisson R (coord () i) (coord () j) : 𝒜) =
-      algebraMap R 𝒜 ((j - i : ℤ) : R) * coord () (i + j + 2) + algebraMap R 𝒜
-        (if i + j + 4 = 0 then ⅟(2 : R) * ((i + 1) * (i + 2) * (i + 3) : ℤ) else 0) := by
-    rw [completedOperPoisson_coord_coord, operPoisson_X_X, ← MvPolynomial.algebraMap_eq]
-    split_ifs <;> simp [-map_intCast, -MvPolynomial.algebraMap_eq]
+  classical
+  -- the cocycle of the bracket is constant, so the differential kills it
+  have hd : d Unit R ((ρ) (coord () i) (coord () j)) =
+      algebraMap R 𝒜 (r * (j - i : ℤ)) • d Unit R (coord () (i + j + 2)) := by
+    have hp : completedOperPoisson R (coord () i) (coord () j) =
+        ((j - i : ℤ) : R) • coord () (i + j + 2) + algebraMap R 𝒜
+          (if i + j + 4 = 0 then ⅟(2 : R) * ((i + 1) * (i + 2) * (i + 3) : ℤ) else 0) := by
+      rw [completedOperPoisson_coord_coord, operPoisson_X_X, ← MvPolynomial.algebraMap_eq,
+        Algebra.smul_def]
+      split_ifs <;> simp [-map_intCast, -MvPolynomial.algebraMap_eq]
+    rw [PoissonBracket.smul_apply, _root_.smul_apply, hp, Derivation.map_smul, map_add,
+      Derivation.map_smul, Derivation.map_algebraMap, add_zero, smul_smul, algebraMap_smul]
+  -- the coefficients of the `dq_j` are constant, so the Hamiltonian derivations kill them
   have hsharp (i j : ℤ) (ξ : Ω) : (ρ).completedSharp hρ ξ
       (CompletedDifferential.coeff ((), i) (d Unit R (coord () j))) = 0 := by
-    classical
     rw [coeff_d_coord]
     split_ifs <;> simp
-  rw [torsionValue_apply, PoissonBracket.completedKoszulBracket_d_d, hsharp, hsharp,
-    wronskianCoeff_apply, CompletedDifferential.valueAt_d, CompletedDifferential.valueAt_d,
-    gradient_coord, gradient_coord, PoissonBracket.smul_apply, _root_.smul_apply, hp]
-  classical
-  rw [Derivation.map_smul, map_add, ← Algebra.smul_def, Derivation.map_smul,
-    Derivation.map_algebraMap, add_zero, ← algebraMap_smul 𝒜 r,
-    ← algebraMap_smul 𝒜 ((j - i : ℤ) : R), LinearMap.map_smul, LinearMap.map_smul, coeff_d_coord]
-  simp only [smul_eq_mul, map_mul, AlgHom.commutes, map_intCast, map_zero, sub_zero, add_zero,
-    Pi.single_eq_same, Prod.mk.injEq, true_and]
-  have hder (m : ℤ) : LaurentSeries.derivative S (HahnSeries.single m (1 : S)) =
-      HahnSeries.single (m - 1) (m : S) := by
-    simp
-  rw [hder, hder, HahnSeries.single_mul_single, HahnSeries.single_mul_single,
-    show -1 - i - 1 + (-1 - j) = -1 - (i + j + 2) by ring,
-    show -1 - i + (-1 - j - 1) = -1 - (i + j + 2) by ring, HahnSeries.coeff_sub,
-    HahnSeries.coeff_single, HahnSeries.coeff_single]
-  split_ifs with h₁ h₂ h₂
-  · rw [map_one]
+  -- the values of the `dq_j` are monomials, and `X ^ a` and `X ^ b` have the Wronskian
+  -- `(a - b) X ^ (a + b - 1)`
+  have hW : LaurentSeries.derivative S (HahnSeries.single (-1 - i) (1 : S)) *
+        HahnSeries.single (-1 - j) 1 - HahnSeries.single (-1 - i) 1 *
+          LaurentSeries.derivative S (HahnSeries.single (-1 - j) (1 : S)) =
+      HahnSeries.single (-1 - (i + j + 2)) ((j - i : ℤ) : S) := by
+    have hder (m : ℤ) : LaurentSeries.derivative S (HahnSeries.single m (1 : S)) =
+        HahnSeries.single (m - 1) (m : S) := by simp
+    rw [hder, hder, HahnSeries.single_mul_single, HahnSeries.single_mul_single,
+      show -1 - i - 1 + (-1 - j) = -1 - (i + j + 2) by ring,
+      show -1 - i + (-1 - j - 1) = -1 - (i + j + 2) by ring, ← HahnSeries.single_sub]
+    congr 1
     push_cast
     ring
-  · omega
-  · omega
-  · simp
+  rw [torsionValue_apply, PoissonBracket.completedKoszulBracket_d_d, hsharp, hsharp, hd,
+    wronskianCoeff_apply, CompletedDifferential.valueAt_d, CompletedDifferential.valueAt_d,
+    gradient_coord, gradient_coord, Pi.single_eq_same, Pi.single_eq_same, hW,
+    HahnSeries.coeff_single, map_smul, coeff_d_coord]
+  have hn : ((), -1 - n) = ((), i + j + 2) ↔ n = -1 - (i + j + 2) := by
+    rw [Prod.mk.injEq, eq_self, true_and]
+    omega
+  simp only [hn]
+  split_ifs <;> simp
 
 private theorem torsionValue_eq_wronskianCoeff (n : ℤ) (ξ η : Ω) :
     torsionValue q hρ ((), -1 - n) ξ η = wronskianCoeff q r n ξ η := by

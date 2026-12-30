@@ -223,6 +223,24 @@ theorem operLieDeriv_eq (a q : R⸨X⸩) :
     laurentSeriesAlgebraDerivation_apply, Function.iterate_succ, Function.iterate_zero,
     Function.comp_apply, id_eq, HahnSeries.invOf_ofNat, map_ofNat]
 
+section Relative
+
+-- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-- The infinitesimal change of coordinate, written with the derivation of Laurent series as a
+derivation over a base ring `k`. -/
+theorem operLieDeriv_eq_relativeLaurentSeriesDerivation (k : Type*) [CommRing k] [Algebra k R]
+    (v q : R⸨X⸩) :
+    operLieDeriv v q = v * relativeLaurentSeriesDerivation k R q +
+      2 * (relativeLaurentSeriesDerivation k R v * q) - ⅟(2 : R⸨X⸩) *
+        relativeLaurentSeriesDerivation k R (relativeLaurentSeriesDerivation k R
+          (relativeLaurentSeriesDerivation k R v)) := by
+  simp only [operLieDeriv_eq, relativeLaurentSeriesDerivation_apply,
+    laurentSeriesAlgebraDerivation_apply]
+
+end Relative
+
 @[simp]
 theorem operLieDeriv_zero (q : R⸨X⸩) : operLieDeriv 0 q = 0 := by
   simp [operLieDeriv_def]
