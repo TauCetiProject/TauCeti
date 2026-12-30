@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
 public import TauCeti.RepresentationTheory.Automorphic.RightTranslation
+public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
 # Checks: discrete decomposition of `L²` of an adelic quotient
@@ -69,6 +70,6 @@ example {G H : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [OpensM
     (π.subrepresentation N hN).IsDiscretelyDecomposable :=
   (hπ.subrepresentation hN).isDiscretelyDecomposable fun _ ↦
     ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
-      (fun v ↦ by simpa [continuous_induced_rng, Function.comp_def] using hcont v) μ h
+      (ContRepresentation.continuous_subrepresentation_apply hcont) μ h
 
 end TauCeti.Examples.RightTranslation
