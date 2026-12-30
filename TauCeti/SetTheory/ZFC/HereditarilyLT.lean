@@ -244,7 +244,8 @@ theorem mem_hereditarilyLT_succ_iff_exists_collapse {κ : Cardinal.{u}} (hκ : �
         _ ≤ κ + 1 := by gcongr
         _ = κ := add_eq_left hκ (one_le_aleph0.trans hκ)
     let X : Type u := Shrink.{u} S
-    let e : X ≃ (S : Set ZFSet.{u}) := (equivShrink S).symm
+    let e : X ≃ (S : Set ZFSet.{u}) :=
+      (equivShrink S).symm.trans (Equiv.subtypeEquivRight fun _ ↦ SetLike.mem_coe.symm)
     let memS := fun a b : (S : Set ZFSet.{u}) ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})
     let r : X → X → Prop := Function.onFun memS e
     have hwf : WellFounded r := mem_wf.onFun
@@ -257,7 +258,10 @@ theorem mem_hereditarilyLT_succ_iff_exists_collapse {κ : Cardinal.{u}} (hκ : �
       WellFounded.collapse_injective_iff.1 (by
         rw [← funext hcol]
         exact Subtype.val_injective.comp e.injective)
-    exact ⟨X, r, hwf, hScard, hext, e.symm ⟨x, hxS⟩, by
+    have hX : #X ≤ κ := by
+      rw [← lift_le.{u + 1}, lift_mk_shrink'', cardinalMk_coe_sort, lift_le]
+      exact hScard
+    exact ⟨X, r, hwf, hX, hext, e.symm ⟨x, SetLike.mem_coe.2 hxS⟩, by
       rw [← hcol, Equiv.apply_symm_apply]⟩
   · rintro ⟨X, r, hwf, hX, -, t, rfl⟩
     exact hereditarilyLT_mono (Order.succ_le_succ hX) (collapse_mem_hereditarilyLT_succ r t)

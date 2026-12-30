@@ -204,7 +204,16 @@ theorem exists_countable_elementary_class (C : ZFClass.{u}) (hC : C.Countable) :
   let X : ZFClass.{u} := (S : Set ZFSet.{u})
   have hX_count : X.Countable :=
     Cardinal.mk_le_aleph0_iff.1 (by simpa [X, Cardinal.lift_aleph0] using hS : #X = ℵ₀).le
-  exact ⟨X, hX_count, hCS, S.subtype, fun x ↦ S.subtype_apply⟩
+  let e : X ≃[Language.set] S :=
+    { toEquiv := Equiv.subtypeEquivRight fun _ ↦ SetLike.mem_coe
+      map_rel' := by
+        rintro _ ⟨⟩ v
+        rw [← S.subtype.map_rel Language.mem, ZFSet.relMap_mem, ZFClass.relMap_mem]
+        simp only [Function.comp_apply, S.subtype_apply, Equiv.toFun_as_coe,
+          Equiv.subtypeEquivRight_apply] }
+  refine ⟨X, hX_count, hCS, S.subtype.comp e.toElementaryEmbedding, fun x ↦ ?_⟩
+  rw [ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding, S.subtype_apply]
+  rfl
 
 section Absoluteness
 

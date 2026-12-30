@@ -214,8 +214,7 @@ elementary embedding of the transitive set `ZFSet.range X.collapse` into `M`. -/
 noncomputable def collapseSetSymmElementaryEmbedding [Small.{u} X] {M : Type*}
     [Language.set.Structure M] (f : X ↪ₑ[Language.set] M) (hM : M ⊨ set.extensionality) :
     ZFSet.range X.collapse ↪ₑ[Language.set] M :=
-  (f.collapseSymmElementaryEmbedding hM).comp
-    (ZFClass.collapseSetRangeEquiv X).toElementaryEmbedding
+  f.comp (X.collapseSetEquiv ((f.map_sentence set.extensionality).2 hM)).symm.toElementaryEmbedding
 
 /-- The embedding `FirstOrder.Language.ElementaryEmbedding.collapseSetSymmElementaryEmbedding`
 sends the collapse of `x` to `f x`. -/
@@ -223,9 +222,7 @@ sends the collapse of `x` to `f x`. -/
 theorem collapseSetSymmElementaryEmbedding_apply_collapse [Small.{u} X] {M : Type*}
     [Language.set.Structure M] (f : X ↪ₑ[Language.set] M) (hM : M ⊨ set.extensionality) (x : X) :
     f.collapseSetSymmElementaryEmbedding hM ⟨X.collapse x, ZFSet.mem_range_self x⟩ = f x := by
-  simpa [collapseSetSymmElementaryEmbedding, collapseSymmElementaryEmbedding,
-    ZFClass.collapseSetEquiv] using
-    ZFClass.collapseSetEquiv_symm_apply_collapse ((f.map_sentence set.extensionality).2 hM) x
+  simp [collapseSetSymmElementaryEmbedding]
 
 /-- On any element of a transitive subclass `T ⊆ X`,
 `FirstOrder.Language.ElementaryEmbedding.collapseSetSymmElementaryEmbedding` agrees with `f`. -/
@@ -234,13 +231,10 @@ theorem collapseSetSymmElementaryEmbedding_apply_of_isTransitive_subset [Small.{
     (hM : M ⊨ set.extensionality) (hT : T.IsTransitive) (hTX : T ⊆ X)
     (y : ZFSet.range X.collapse) (hy : (y : ZFSet.{u}) ∈ T) :
     f.collapseSetSymmElementaryEmbedding hM y = f ⟨y.val, hTX hy⟩ := by
-  rw [collapseSetSymmElementaryEmbedding, ElementaryEmbedding.comp_apply,
-    Equiv.coe_toElementaryEmbedding]
-  have hy' : (ZFClass.collapseSetRangeEquiv X y : ZFSet.{u}) = y :=
-    ZFClass.coe_collapseSetRangeEquiv_apply X y
-  have := f.collapseSymmElementaryEmbedding_apply_of_isTransitive_subset hM hT hTX
-    (ZFClass.collapseSetRangeEquiv X y) (hy' ▸ hy)
-  exact this.trans (congrArg f (Subtype.ext hy'))
+  have hy_eq : y = ⟨X.collapse ⟨y.val, hTX hy⟩, ZFSet.mem_range_self _⟩ :=
+    Subtype.ext (ZFClass.collapse_eq_of_isTransitive_subset hT hTX (x := ⟨y.val, hTX hy⟩) hy).symm
+  conv_lhs => rw [hy_eq]
+  rw [collapseSetSymmElementaryEmbedding_apply_collapse]
 
 end FirstOrder.Language.ElementaryEmbedding
 
