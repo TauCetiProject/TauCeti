@@ -8,9 +8,9 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
+import TauCeti.Topology.Instances.NNReal
 
 /-!
 # The norm of the relative global Weil group
@@ -284,15 +284,16 @@ theorem finite_range_relativeGlobalWeilNormPow_iff {s : ℂ} :
     (Set.range (relativeGlobalWeilNormPow K L s)).Finite ↔ s = 0 := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · let χ : RelativeGlobalWeilGroup K L →* ℂˣ := relativeGlobalWeilNormPow K L s
-    have : Finite χ.range := h
+    have : Finite χ.range := by
+      rw [← SetLike.coe_sort_coe, MonoidHom.coe_range]
+      exact h.to_subtype
     rw [← neg_eq_zero, ← HeckeCharacter.isFiniteOrder_normPow_iff (K := L),
       HeckeCharacter.isFiniteOrder_iff]
     refine ⟨Nat.card χ.range, Nat.card_pos, fun c ↦ ?_⟩
     rw [← relativeGlobalWeilNormPow_inl (K := K)]
-    exact congrArg Subtype.val (pow_card_eq_one'
+    simpa [χ] using congrArg Subtype.val (pow_card_eq_one'
       (x := χ.rangeRestrict ((relativeGlobalWeilExtension K L).inl c)))
   · rintro rfl
-    rw [relativeGlobalWeilNormPow_zero]
-    exact (Set.finite_singleton 1).subset (Set.range_subset_iff.2 fun _ ↦ rfl)
+    simp
 
 end TauCeti.ClassFieldTheory
