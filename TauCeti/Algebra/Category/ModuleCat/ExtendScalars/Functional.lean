@@ -50,44 +50,30 @@ section Functional
 
 variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] {N : ModuleCat.{w} A} (f : A →+* B)
 
--- With `f.toAlgebra`, `(extendScalars f).obj N` is by definition `B ⊗[A] N`.
-private noncomputable def extendScalarsFunctionalFun (ε : N →ₗ[A] A) :
-    (extendScalars f).obj N →ₗ[B] B :=
-  letI := f.toAlgebra
-  Module.Dual.baseChange B ε
-
-private theorem extendScalarsFunctionalFun_tmul (ε : N →ₗ[A] A) (b : B) (n : N) :
-    extendScalarsFunctionalFun f ε (b ⊗ₜ[A,f] n) = b * f (ε n) := by
-  let := f.toAlgebra
-  -- With `f.toAlgebra`, `(extendScalars f).obj N` is by definition `B ⊗[A] N` and `b ⊗ₜ[A,f] n`
-  -- is `b ⊗ₜ[A] n`.
-  change Module.Dual.baseChange B ε (b ⊗ₜ[A] n) = b * f (ε n)
-  rw [Module.Dual.baseChange_apply_tmul, Algebra.smul_def, mul_comm, RingHom.algebraMap_toAlgebra]
-
-private theorem extendScalarsFunctionalFun_oneTmul (ε : N →ₗ[A] A) (n : N) :
-    extendScalarsFunctionalFun f ε (ExtendScalars.oneTmul f N n) = f (ε n) := by
-  rw [ExtendScalars.oneTmul_apply]
-  exact (extendScalarsFunctionalFun_tmul f ε 1 n).trans (one_mul _)
-
 /-- The extension of scalars of a linear functional `ε : N → A` along `f : A →+* B`: the functional
 `b ⊗ n ↦ b * f (ε n)` on `B ⊗_A N`, bundled as an `f`-semilinear map in `ε`. -/
 noncomputable def extendScalarsFunctional :
-    (N →ₗ[A] A) →ₛₗ[f] ((extendScalars f).obj N →ₗ[B] B) where
-  toFun := extendScalarsFunctionalFun f
-  map_add' ε ε' := ExtendScalars.linearMap_ext f fun n ↦ by
-    simp [extendScalarsFunctionalFun_oneTmul]
-  map_smul' a ε := ExtendScalars.linearMap_ext f fun n ↦ by
-    simp [extendScalarsFunctionalFun_oneTmul]
+    (N →ₗ[A] A) →ₛₗ[f] ((extendScalars f).obj N →ₗ[B] B) := by
+  letI := f.toAlgebra
+  exact
+    { toFun := Module.Dual.baseChange B
+      map_add' := map_add (Module.Dual.baseChange B)
+      map_smul' := fun a ε ↦ by
+        exact (map_smul (Module.Dual.baseChange B) a ε).trans (algebraMap_smul B a _).symm }
 
 @[simp]
 theorem extendScalarsFunctional_tmul (ε : N →ₗ[A] A) (b : B) (n : N) :
-    extendScalarsFunctional f ε (b ⊗ₜ[A,f] n) = b * f (ε n) :=
-  extendScalarsFunctionalFun_tmul f ε b n
+    extendScalarsFunctional f ε (b ⊗ₜ[A,f] n) = b * f (ε n) := by
+  let := f.toAlgebra
+  -- Under `f.toAlgebra`, the functional and tensor are the ordinary base-change constructions.
+  change Module.Dual.baseChange B ε (b ⊗ₜ[A] n) = b * f (ε n)
+  rw [Module.Dual.baseChange_apply_tmul, Algebra.smul_def, mul_comm, RingHom.algebraMap_toAlgebra]
 
 @[simp]
 theorem extendScalarsFunctional_oneTmul (ε : N →ₗ[A] A) (n : N) :
-    extendScalarsFunctional f ε (ExtendScalars.oneTmul f N n) = f (ε n) :=
-  extendScalarsFunctionalFun_oneTmul f ε n
+    extendScalarsFunctional f ε (ExtendScalars.oneTmul f N n) = f (ε n) := by
+  rw [ExtendScalars.oneTmul_apply]
+  exact (extendScalarsFunctional_tmul f ε 1 n).trans (one_mul _)
 
 /-- **Extension of scalars of a dual basis.** If `n = ∑ⱼ εⱼ(n) • eⱼ` for all `n : N`, then
 `y = ∑ⱼ (B ⊗ εⱼ)(y) • (1 ⊗ eⱼ)` for all `y : B ⊗_A N`. -/

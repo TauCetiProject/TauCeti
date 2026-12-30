@@ -16,6 +16,7 @@ import Mathlib.Tactic.Abel
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.Splice
 import TauCeti.GroupTheory.Perm.WreathProduct.Basic
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # The cycles of a permutation acting separately on the two halves of a sum
@@ -35,6 +36,8 @@ one. Every cycle stays inside one of the two halves, so all the cycle data simpl
   adjoined fixed points into the orbits of a permutation leaves its number of orbits.
 * `Equiv.Perm.isCycleOn_sumCongr_mul_swap_fiber`: one transposition splices a whole finite cycle
   of the right summand into a cycle of the left one.
+* `Equiv.Perm.exists_sumCongr_one_eq_iff`, `Equiv.Perm.exists_one_sumCongr_eq_iff`: the permutations
+  of the form `sumCongr τ 1` are those that fix the right summand, and likewise for `sumCongr 1 τ`.
 * `Equiv.Perm.sumCongr_zpow`, `Equiv.Perm.sumCongr_pow`: powers are taken summandwise.
 * `Equiv.Perm.minimalPeriod_sumCongr_inl`, `Equiv.Perm.minimalPeriod_sumCongr_inr`: so are the
   lengths of the cycles.
@@ -106,6 +109,26 @@ theorem one_sumCongr_eq_extendDomain (τ : Perm β) :
   | Sum.inr b =>
     simpa using
       (τ.extendDomain_apply_image (Equiv.sumIsRight (α := α) (β := β)).symm b).symm
+
+/-- A permutation of a sum type extends a permutation of the left summand by the identity iff it
+fixes the right summand. -/
+theorem exists_sumCongr_one_eq_iff {σ : Perm (α ⊕ β)} :
+    (∃ τ : Perm α, Perm.sumCongr τ 1 = σ) ↔ ∀ b, σ (.inr b) = .inr b := by
+  refine ⟨by rintro ⟨τ, rfl⟩ b; simp, fun h ↦ ?_⟩
+  let e := (sumComm β α).trans (σ.trans (sumComm α β))
+  have he (b : β) : e (.inl b) = .inl b := by simp [e, h]
+  refine ⟨e.sumRestrictRight he, Equiv.ext ?_⟩
+  rintro (a | b)
+  · rw [Perm.sumCongr_apply, Sum.map_inl, ← Sum.swap_inr, inr_sumRestrictRight_apply]
+    simp [e]
+  · simp [h]
+
+/-- A permutation of a sum type extends a permutation of the right summand by the identity iff it
+fixes the left summand. -/
+theorem exists_one_sumCongr_eq_iff {σ : Perm (α ⊕ β)} :
+    (∃ τ : Perm β, Perm.sumCongr 1 τ = σ) ↔ ∀ a, σ (.inl a) = .inl a :=
+  ⟨by rintro ⟨τ, rfl⟩ a; simp, fun h ↦
+    ⟨σ.sumRestrictRight h, DFunLike.coe_injective (σ.coe_eq_sumMap_sumRestrictRight h).symm⟩⟩
 
 /-- The two halves of a sum permutation are disjoint: each of them fixes everything the other
 can move. -/

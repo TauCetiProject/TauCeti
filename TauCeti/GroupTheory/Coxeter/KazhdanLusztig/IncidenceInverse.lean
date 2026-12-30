@@ -26,8 +26,7 @@ by the Eulerian identity, and is zero otherwise.
 
 Expanding each power of `-(P - 1)` over strict Bruhat chains gives the strict-chain formula
 `J(u, v) = ∑_{u = a₀ < ⋯ < a_m = v} (-1)^m P(a₀, a₁) ⋯ P(a_{m-1}, a_m)`, with no repeated
-vertices. Along such a chain the degree bounds of the KL polynomials add up:
-twice the degree of the product, plus the number of steps, is at most `ℓ(v) - ℓ(u)`.
+vertices.
 
 ## References
 
@@ -243,36 +242,5 @@ theorem pIncidenceInverse_eq_sum_strictChains (u v : W) :
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
   exact geometricInverse_neg_sub_one_apply_eq_sum_strictChains _ cs.pPolynomial_self _ u v
-
-/-- Along a strict Bruhat chain with `m` steps from `a` to `b`, the product of the KL
-polynomials of the steps satisfies `2 deg + m ≤ ℓ(b) - ℓ(a)`. -/
-theorem two_mul_natDegree_prod_zipWith_pPolynomial_add_le {a b : W} {m : ℕ} {l : List W}
-    (hl : letI := cs.bruhatPartialOrder
-      letI := cs.bruhatLocallyFiniteOrder
-      l ∈ TauCeti.strictChains a b m) :
-    2 * (l.zipWith cs.pPolynomial l.tail).prod.natDegree + m ≤ cs.length b - cs.length a := by
-  let _ := cs.bruhatPartialOrder
-  let _ := cs.bruhatLocallyFiniteOrder
-  induction m generalizing a l with
-  | zero =>
-    obtain ⟨rfl, rfl⟩ := TauCeti.mem_strictChains_zero.1 hl
-    simp
-  | succ m ih =>
-    obtain ⟨c, hc, l', hl', rfl⟩ := TauCeti.mem_strictChains_succ.1 hl
-    have hac : a < c := (Finset.mem_Ioc.1 hc).1
-    have hac' : cs.BruhatLE a c := by
-      have h := hac.le
-      rwa [cs.bruhatPartialOrder_le] at h
-    have hcb : cs.BruhatLE c b := by
-      have h := TauCeti.le_of_mem_strictChains hl'
-      rwa [cs.bruhatPartialOrder_le] at h
-    have h₁ := cs.two_mul_natDegree_pPolynomial_lt hac' hac.ne
-    have h₂ := ih hl'
-    have h₃ := hcb.length_le
-    have h₄ : (cs.pPolynomial a c * (l'.zipWith cs.pPolynomial l'.tail).prod).natDegree ≤
-        (cs.pPolynomial a c).natDegree + (l'.zipWith cs.pPolynomial l'.tail).prod.natDegree :=
-      natDegree_mul_le
-    rw [TauCeti.prod_zipWith_cons_of_mem_strictChains _ a hl']
-    omega
 
 end CoxeterSystem

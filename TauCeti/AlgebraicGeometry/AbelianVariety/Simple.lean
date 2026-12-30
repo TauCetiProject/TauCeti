@@ -144,9 +144,9 @@ theorem isSimple_iff_of_iso (e : A ≅ B) : IsSimple A ↔ IsSimple B :=
 variable {L : Type u} [Field L] [Algebra K L] in
 /-- Simplicity descends along every extension of the ground field. -/
 theorem IsSimple.of_baseChange (h : (A.baseChange L).IsSimple) : A.IsSimple := by
-  have hA := topologicalKrullDim_eq_of_isPullback_Spec_map_of_field (A.isPullback_baseChangeπ L)
+  have hA := A.dim_baseChange L
   refine ⟨fun hz ↦ h.dim_ne_zero (hA.trans hz), fun {B} i hi ↦ ?_⟩
-  have hB := topologicalKrullDim_eq_of_isPullback_Spec_map_of_field (B.isPullback_baseChangeπ L)
+  have hB := B.dim_baseChange L
   rcases h.dim_eq_zero_or_isIso (Hom.baseChange i L) inferInstance with hz | hiso
   · exact .inl (hB.symm.trans hz)
   · right

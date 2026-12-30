@@ -294,6 +294,25 @@ theorem meshSize_le_iff {r : ℝ} (hr : 0 ≤ r) :
     M.meshSize ≤ r ↔ ∀ i, Metric.diam (M.cell i).closedInterior ≤ r :=
   ⟨fun h i => (M.diam_le_meshSize i).trans h, M.meshSize_le hr⟩
 
+/-- The mesh size is at most the diameter of the open mesh domain. -/
+theorem meshSize_le_diam_domainOpens :
+    M.meshSize ≤ Metric.diam (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
+  rw [← Metric.diam_closure, M.closure_domainOpens]
+  exact M.meshSize_le Metric.diam_nonneg fun i ↦
+    Metric.diam_mono (M.closedInterior_subset_domain i) M.isCompact_domain.isBounded
+
+/-- In positive dimension the mesh size vanishes only for the empty mesh, that is, when the open
+mesh domain is empty. In dimension zero every cell is a point, of diameter zero. -/
+theorem meshSize_eq_zero_iff [NeZero d] : M.meshSize = 0 ↔ M.domainOpens = ⊥ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ le_antisymm
+    (by simpa [h] using M.meshSize_le_diam_domainOpens) M.meshSize_nonneg⟩
+  have hempty : IsEmpty (Fin M.numCells) := ⟨fun i ↦ by
+    have hpos := (M.cell i).cellDiam_pos
+    rw [Affine.Simplex.cellDiam_def] at hpos
+    exact (hpos.trans_le (M.diam_le_meshSize i)).ne' h⟩
+  ext x
+  simp [M.coe_domainOpens, M.domain_eq_iUnion]
+
 theorem exists_diam_eq_meshSize [Nonempty (Fin M.numCells)] :
     ∃ i, Metric.diam (M.cell i).closedInterior = M.meshSize := by
   rw [meshSize]
@@ -452,6 +471,15 @@ theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
     (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
   exact M.disjoint_interior h
 
+/-- A cell whose vertices are vertices of the cell `j` is the cell `j`. -/
+theorem eq_of_range_points_subset {i j : Fin M.numCells}
+    (h : range (M.cell i).points ⊆ range (M.cell j).points) : i = j := by
+  by_contra hij
+  have hK : (M.cell i).closedInterior ⊆ (M.cell j).closedInterior := by
+    simpa only [Affine.Simplex.convexHull_eq_closedInterior] using convexHull_mono (𝕜 := ℝ) h
+  exact ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin).ne_empty
+    ((M.disjoint_interior_closedInterior hij).eq_bot_of_le (interior_mono hK))
+
 /-- Two distinct cells meet inside a facet of the first: they cannot have all vertices in common,
 since their open cells are disjoint. -/
 theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (hij : i ≠ j) :
@@ -459,12 +487,7 @@ theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (
       ((M.cell i).faceOpposite a).closedInterior := by
   obtain ⟨a, ha⟩ : ∃ a, (M.cell i).points a ∉ range (M.cell j).points := by
     by_contra! h
-    have hsub : (M.cell i).closedInterior ⊆ (M.cell j).closedInterior := by
-      rw [← Affine.Simplex.convexHull_eq_closedInterior,
-        ← Affine.Simplex.convexHull_eq_closedInterior]
-      exact convexHull_mono (range_subset_iff.2 h)
-    obtain ⟨x, hx⟩ := (M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin
-    exact disjoint_left.mp (M.disjoint_interior_closedInterior hij) hx (interior_mono hsub hx)
+    exact hij (M.eq_of_range_points_subset (range_subset_iff.2 h))
   refine ⟨a, ?_⟩
   rw [M.conforming, ← Affine.Simplex.convexHull_eq_closedInterior,
     Affine.Simplex.range_faceOpposite_points]
