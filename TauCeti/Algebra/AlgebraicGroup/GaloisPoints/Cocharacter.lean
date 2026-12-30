@@ -77,6 +77,13 @@ theorem ofCocharacter_oppositeCocharacter (ν : L ⊗[k] H →ₐc[L] LaurentPol
     ofCocharacter ν.oppositeCocharacter z = (ofCocharacter ν z)⁻¹ := by
   rw [ofCocharacter_apply, pointsHom_oppositeCocharacter, ← ofCocharacter_apply, map_inv]
 
+/-- The values of a power of a cocharacter are the powers of those of the cocharacter. -/
+@[simp]
+theorem ofCocharacter_powCocharacter (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (n : ℤ) (z : Lˣ) :
+    ofCocharacter (ν.powCocharacter n) z = ofCocharacter ν z ^ n := by
+  rw [ofCocharacter_apply, BialgHom.pointsHom_powCocharacter, map_zpow, map_zpow,
+    ← ofCocharacter_apply]
+
 /-- If `G` is commutative, the values of a product of cocharacters are the products of their
 values. -/
 @[simp]

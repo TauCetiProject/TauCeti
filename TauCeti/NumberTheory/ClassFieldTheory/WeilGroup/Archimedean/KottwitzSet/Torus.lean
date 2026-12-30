@@ -183,17 +183,48 @@ end Free
 
 variable [Coalgebra.IsCocomm ℝ H]
 
+/-- The algebraic 1-cocycle of a sum of cocharacters is the product of their algebraic
+1-cocycles. -/
+@[simp]
+theorem torusCocycle_add (μ μ' : CocharacterGroup ℝ ℂ H) :
+    torusCocycle hsplit (μ + μ') = torusCocycle hsplit μ * torusCocycle hsplit μ' :=
+  algebraicCocycle_ext_j (cocharacterOfBialgHom_injective hsplit (by simp; abel))
+    (by simp [ofAdd_add])
+
 /-- The algebraic 1-cocycle of a cocharacter, as a homomorphism from the cocharacters to the group
 of algebraic 1-cocycles. -/
 noncomputable def torusCocycleHom :
     Multiplicative (CocharacterGroup ℝ ℂ H) →* AlgebraicCocycle extension H :=
-  .mk' (fun μ ↦ torusCocycle hsplit μ.toAdd) fun μ μ' ↦ algebraicCocycle_ext_j
-    (cocharacterOfBialgHom_injective hsplit (by simp; abel)) (by simp [ofAdd_add])
+  .mk' (fun μ ↦ torusCocycle hsplit μ.toAdd) fun μ μ' ↦ torusCocycle_add hsplit μ.toAdd μ'.toAdd
 
 @[simp]
 theorem torusCocycleHom_apply (μ : Multiplicative (CocharacterGroup ℝ ℂ H)) :
     torusCocycleHom hsplit μ = torusCocycle hsplit μ.toAdd :=
   (rfl)
+
+@[simp]
+theorem torusCocycle_zero : torusCocycle hsplit 0 = 1 :=
+  map_one (torusCocycleHom hsplit)
+
+@[simp]
+theorem torusCocycle_neg (μ : CocharacterGroup ℝ ℂ H) :
+    torusCocycle hsplit (-μ) = (torusCocycle hsplit μ)⁻¹ :=
+  map_inv (torusCocycleHom hsplit) (.ofAdd μ)
+
+@[simp]
+theorem torusCocycle_sub (μ μ' : CocharacterGroup ℝ ℂ H) :
+    torusCocycle hsplit (μ - μ') = torusCocycle hsplit μ / torusCocycle hsplit μ' :=
+  map_div (torusCocycleHom hsplit) (.ofAdd μ) (.ofAdd μ')
+
+@[simp]
+theorem torusCocycle_nsmul (n : ℕ) (μ : CocharacterGroup ℝ ℂ H) :
+    torusCocycle hsplit (n • μ) = torusCocycle hsplit μ ^ n :=
+  map_pow (torusCocycleHom hsplit) (.ofAdd μ) n
+
+@[simp]
+theorem torusCocycle_zsmul (n : ℤ) (μ : CocharacterGroup ℝ ℂ H) :
+    torusCocycle hsplit (n • μ) = torusCocycle hsplit μ ^ n :=
+  map_zpow (torusCocycleHom hsplit) (.ofAdd μ) n
 
 /-- The class of `torusCocycle hsplit μ`, as a homomorphism in `μ`. -/
 private noncomputable def torusClassHom :
@@ -214,8 +245,9 @@ private theorem ker_torusClassHom : (torusClassHom hsplit).ker =
     ((MonoidHom.id _).toCoinvariants (cocharacterAut H conjAe)).ker := by
   ext μ
   simp only [MonoidHom.mem_ker]
-  rw [← map_one (torusClassHom hsplit), ← toAdd_eq_zero]
-  simp [torusClassHom_apply, mk_torusCocycle_eq_mk_torusCocycle_iff]
+  rw [← toAdd_eq_zero]
+  simpa [torusClassHom_apply] using
+    mk_torusCocycle_eq_mk_torusCocycle_iff hsplit (μ := μ.toAdd) (μ' := 0)
 
 /-! ### The isomorphism -/
 

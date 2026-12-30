@@ -236,7 +236,7 @@ namespace AlgebraicH1
 variable (S H) in
 /-- For a commutative group, lying in the same orbit of `T(L)` is a congruence relation on the group
 of algebraic 1-cocycles. By definition, `AlgebraicH1 S H` is the quotient by this relation. -/
-@[expose] noncomputable def orbitCon : Con (AlgebraicCocycle S H) where
+noncomputable def orbitCon : Con (AlgebraicCocycle S H) where
   __ := MulAction.orbitRel (GaloisPoints k H L) (AlgebraicCocycle S H)
   mul' := by
     rintro _ b _ b' ⟨g, rfl⟩ ⟨g', rfl⟩
@@ -260,7 +260,7 @@ noncomputable def mkHom : AlgebraicCocycle S H →* AlgebraicH1 S H :=
 
 @[simp]
 theorem mkHom_apply (b : AlgebraicCocycle S H) : mkHom S H b = mk b :=
-  (rfl)
+  quotientMk_eq_mk b
 
 /-- The class of a product is the product of the classes. -/
 @[simp]
