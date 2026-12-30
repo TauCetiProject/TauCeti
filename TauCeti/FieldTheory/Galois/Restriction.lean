@@ -388,6 +388,7 @@ theorem IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (σ : 
   exact AlgEquiv.restrictNormal_commutes (σ.restrictScalars F) H x
 
 /-- Restriction `Gal(L/K) → Gal(H/F)` is continuous for the Krull topologies. -/
+@[fun_prop]
 theorem IntermediateField.continuous_restrictRestrictAlgEquivMapHom :
     Continuous (IntermediateField.restrictRestrictAlgEquivMapHom F H K L) := by
   refine continuous_of_continuousAt_one _ ?_
