@@ -32,7 +32,9 @@ contained in a face of `K` are mapped bijectively onto `N • |K|` by `x ↦ ∑
 canonical refinement is the image of the Kuhn simplices consisting of such points. For `0 < N` the
 Kuhn triangulation restricts to the Kuhn triangulation of every face of the simplex, so the
 refinement restricts on the dilate of a face `s` of `K` to the canonical triangulation of
-`N • conv s` for the order of the points of `s` in `w`.
+`N • conv s` for the order of the points of `s` in `w`: the restriction is the canonical refinement
+of the complex of the faces of `s`, whose simplices are images of Kuhn simplices for the faces of
+`s`.
 
 If `K` is a lattice triangulation of `P` and `0 < N`, then the canonical refinement is a lattice
 triangulation of `N • P`, and the index of each of its simplices divides the index of any face of
@@ -49,6 +51,9 @@ triangulation of `N • P`, and the index of each of its simplices divides the i
 * `Geometry.SimplicialComplex.mem_faces_canonicalRefinement_iff_exists_orderEmbedding`: for `0 < N`,
   the faces of the canonical refinement are the images of the Kuhn simplices for the ordered faces
   of `K`.
+* `Geometry.SimplicialComplex.restrict_canonicalRefinement`: the faces of the canonical refinement
+  in the dilate of a face `s` of `K` form the canonical refinement of the complex of the faces of
+  `s`.
 * `Geometry.SimplicialComplex.vertices_canonicalRefinement`: for `0 < N`, the vertices of the
   canonical refinement are the images of the grid points with support in a face of `K`.
 * `Geometry.SimplicialComplex.space_canonicalRefinement`: for `0 < N`, the canonical refinement
@@ -93,34 +98,6 @@ private lemma sum_smul_mem_natCast_smul_convexHull (hs : s.Nonempty) (hx0 : ∀ 
     ∑ i, x i • w i ∈ (N : 𝕜) • convexHull 𝕜 (s : Set E) :=
   hxN ▸ sum_smul_mem_smul_convexHull (coe_nonempty.2 hs) (fun i _ ↦ hx0 i) fun i _ ↦ hxs i
 
-/-- A combination supported on a face `s` of `K` that lies in the dilate of a face `t` is supported
-on `t`. -/
-private lemma mem_of_sum_smul_mem_smul_convexHull (hs : s ∈ K.faces) (ht : t ∈ K.faces)
-    (hx0 : ∀ i, 0 ≤ x i) (hxN : ∑ i, x i = N) (hxs : ∀ i, x i ≠ 0 → w i ∈ s)
-    (h : ∑ i, x i • w i ∈ (N : 𝕜) • convexHull 𝕜 (t : Set E)) {i : Fin (n + 1)} (hi : x i ≠ 0) :
-    w i ∈ t := by
-  classical
-  obtain rfl | hN := N.eq_zero_or_pos
-  · have h0 : ∀ i, x i = 0 := by simpa [sum_eq_zero_iff_of_nonneg fun i _ ↦ hx0 i] using hxN
-    exact absurd (h0 i) hi
-  have hN' : (N : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
-  -- the point lies in the dilate of `s ∩ t`, and its coordinates with respect to `s` are unique
-  have hst := K.inter_subset_convexHull hs ht ⟨(Set.mem_smul_set_iff_inv_smul_mem₀ hN' _ _).1
-    (sum_smul_mem_natCast_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN hxs),
-    (Set.mem_smul_set_iff_inv_smul_mem₀ hN' _ _).1 h⟩
-  rw [← coe_inter, Finset.mem_convexHull'] at hst
-  obtain ⟨μ, -, hμ1, hμ⟩ := hst
-  have := (K.indep hs).eq_apply_of_sum_smul_eq w.injective
-    (a := fun v ↦ if v ∈ t then N * μ v else 0) hxs
-    (by rw [← sum_filter, filter_mem_eq_inter, ← mul_sum, hμ1, mul_one, hxN])
-    (by
-      simp only [ite_smul, zero_smul]
-      rw [← sum_filter, filter_mem_eq_inter]
-      simp only [mul_smul]
-      rw [← smul_sum, hμ, smul_inv_smul₀ hN']) (hxs i hi)
-  by_contra hit
-  exact hi (by simpa [hit] using this)
-
 /-- The points of the scaled simplex with support in a face of `K` are determined by the
 combinations of the points `w i` that they give. -/
 private lemma injOn_linearCombination (K : SimplicialComplex 𝕜 E) (w : Fin (n + 1) ↪ E) (N : ℕ) :
@@ -133,8 +110,11 @@ private lemma injOn_linearCombination (K : SimplicialComplex 𝕜 E) (w : Fin (n
   obtain ⟨hx0, hxN⟩ := space_kuhnComplex_subset hx
   obtain ⟨hy0, hyN⟩ := space_kuhnComplex_subset hy
   simp only [Fintype.linearCombination_apply] at hxy
-  have hys (i) (hi : y i ≠ 0) : w i ∈ s := mem_of_sum_smul_mem_smul_convexHull ht hs hy0 hyN hyt
-    (hxy ▸ sum_smul_mem_natCast_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN hxs) hi
+  have hys (i) (hi : y i ≠ 0) : w i ∈ s := mem_of_sum_smul_mem_smul_convexHull ht hs
+    (fun i _ ↦ hy0 i) (fun i _ ↦ hyt i) (by
+      rw [hyN, ← hxy]
+      exact sum_smul_mem_natCast_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN hxs)
+    (mem_univ i) hi
   funext i
   by_cases hi : w i ∈ s
   · rw [← w.injective.extend_apply y 0 i]
@@ -219,6 +199,29 @@ theorem exists_subset_smul_convexHull_of_mem_faces_canonicalRefinement
   obtain ⟨hx0, hxN⟩ := space_kuhnComplex_subset ((kuhnComplex 𝕜 n N).subset_space hu hx)
   exact sum_smul_mem_natCast_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN (hus x hx)
 
+/-- **The canonical refinement restricts to the canonical triangulations of the dilated faces**: its
+faces with vertices in the dilate of a face `s` of `K` form the canonical refinement of the complex
+of the faces of `s`. -/
+theorem restrict_canonicalRefinement (hs : s ∈ K.faces) :
+    (K.canonicalRefinement w N).restrict ((N : 𝕜) • convexHull 𝕜 (s : Set E)) =
+      (K.restrict (s : Set E)).canonicalRefinement w N := by
+  classical
+  ext t
+  rw [mem_restrict_faces]
+  constructor
+  · rintro ⟨ht, hts⟩
+    obtain ⟨u, hu, ⟨r, hr, hur⟩, rfl⟩ := mem_faces_canonicalRefinement.1 ht
+    refine mem_faces_canonicalRefinement.2
+      ⟨u, hu, ⟨s, mem_restrict_faces.2 ⟨hs, subset_rfl⟩, fun x hx i hi ↦ ?_⟩, rfl⟩
+    obtain ⟨hx0, hxN⟩ := space_kuhnComplex_subset ((kuhnComplex 𝕜 n N).subset_space hu hx)
+    exact mem_of_sum_smul_mem_smul_convexHull hr hs (fun i _ ↦ hx0 i) (fun i _ ↦ hur x hx i)
+      (hxN ▸ hts (mem_coe.2 (mem_image_of_mem _ hx))) (mem_univ i) hi
+  · intro ht
+    obtain ⟨r, hr, htr⟩ := exists_subset_smul_convexHull_of_mem_faces_canonicalRefinement ht
+    obtain ⟨u, hu, ⟨r', hr', hur'⟩, rfl⟩ := mem_faces_canonicalRefinement.1 ht
+    exact ⟨mem_faces_canonicalRefinement.2 ⟨u, hu, ⟨r', restrict_le hr', hur'⟩, rfl⟩,
+      htr.trans (Set.smul_set_mono (convexHull_mono (mem_restrict_faces.1 hr).2))⟩
+
 /-- **The vertices of the canonical refinement**: at a positive scale they are the combinations of
 the points `w i` whose coefficients are a grid point with support in a face of `K`. -/
 @[simp] theorem vertices_canonicalRefinement (hN : 0 < N) :
@@ -295,8 +298,8 @@ vertices of `K`. -/
       exact ⟨hx0, by rw [hx1, ← mul_sum, hμ1, mul_one]⟩
     · simp only [Fintype.linearCombination_apply, hxq, mul_smul, smul_sum]
 
-/-- **The canonical refinement restricts to the canonical triangulations of the dilated faces**: at
-a positive scale, its faces are the images of the Kuhn simplices in the coordinates of a single
+/-- **The canonical refinement is the union of the canonical triangulations of the dilated faces**:
+at a positive scale, its faces are the images of the Kuhn simplices in the coordinates of a single
 face `s` of `K`, whose points are listed in the order of `w`. -/
 theorem mem_faces_canonicalRefinement_iff_exists_orderEmbedding [DecidableEq E] (hN : 0 < N) :
     t ∈ (K.canonicalRefinement w N).faces ↔ ∃ s ∈ K.faces, ∃ (k : ℕ)
@@ -373,13 +376,8 @@ theorem latticeIndex_dvd_of_mem_faces_canonicalRefinement (hs : s ∈ K.faces)
       (Set.subsingleton_singleton.anti (hts.trans (Set.zero_smul_set_subset _)))]
     exact one_dvd _
   -- the simplex is a face of the canonical refinement of the complex of the faces of `s`
-  have ht' : t ∈ ((K.restrict (s : Set E)).canonicalRefinement w N).faces := by
-    obtain ⟨u, hu, ⟨s', hs', hus'⟩, rfl⟩ := mem_faces_canonicalRefinement.1 ht
-    refine mem_faces_canonicalRefinement.2
-      ⟨u, hu, ⟨s, mem_restrict_faces.2 ⟨hs, subset_rfl⟩, fun x hx i hi ↦ ?_⟩, rfl⟩
-    obtain ⟨hx0, hxN⟩ := space_kuhnComplex_subset ((kuhnComplex ℝ n N).subset_space hu hx)
-    exact mem_of_sum_smul_mem_smul_convexHull hs' hs hx0 hxN (hus' x hx)
-      (hts (mem_coe.2 (mem_image_of_mem _ hx))) hi
+  have ht' : t ∈ ((K.restrict (s : Set E)).canonicalRefinement w N).faces :=
+    restrict_canonicalRefinement (w := w) (N := N) hs ▸ mem_restrict_faces.2 ⟨ht, hts⟩
   -- so it is a face of a canonical cell of the dilate of a face `r ⊆ s`
   obtain ⟨r, hr, k, e, her, u, hu, rfl⟩ :=
     (mem_faces_canonicalRefinement_iff_exists_orderEmbedding hN).1 ht'
