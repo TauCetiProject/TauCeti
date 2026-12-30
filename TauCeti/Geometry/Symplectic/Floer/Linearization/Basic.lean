@@ -27,8 +27,9 @@ zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
 in `(z, y)` when `J` is `Cⁿ` and the Hamiltonians are `Cⁿ⁺¹`
 (`contDiff_uncurry_floerZerothOrder`); for such data with `n ≥ 1`, the target derivatives of `J`
 and `G` are jointly continuous and the Hamiltonian vector fields are differentiable
-(`continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff`), in
-particular for the data `(J_t, 0, H_t)` of `K = H_t dt` (`floerData_of_contDiff`).
+(`continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff`,
+`floerData_of_contDiff_uncurry`), in particular for the data `(J_t, 0, H_t)` of `K = H_t dt`
+(`floerData_of_contDiff`).
 Adding a jointly `C¹` variation `δK` to `K_s` keeps it continuous
 (`continuous_floerZerothOrder_add`), and a jointly `C²` one subtracts `dX_{δK}` from its target
 derivative (`hasFDerivAt_floerZerothOrder_add`). We differentiate it along jointly `C²` families
@@ -467,13 +468,41 @@ theorem continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField
   · exact (hXt.differentiable one_ne_zero).comp ((differentiable_const z).prodMk
       differentiable_id) y
 
+/-- **Regularity of `C¹`, `C²`, `C²` Floer data.** Floer data `(J, K_s, K_t)` with `J` jointly `C¹`
+and `K_s`, `K_t` jointly `C²` in `(z, y)` have the regularity the Newton iteration asks of Floer
+data: `J` and the zeroth-order term `G` are continuous and differentiable in the target point, with
+continuous derivatives, and the Hamiltonian vector fields are differentiable. This is
+`continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff` for the
+derivatives `fderiv ℝ (J z)` and `fderiv ℝ (G z)`, together with the differentiability of `J` and
+`G` in the target point. -/
+theorem floerData_of_contDiff_uncurry (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hJ : ContDiff ℝ 1 (Function.uncurry J))
+    (hKs : ContDiff ℝ 2 (Function.uncurry Ks)) (hKt : ContDiff ℝ 2 (Function.uncurry Kt)) :
+    (∀ z y, HasFDerivAt (J z) (fderiv ℝ (J z) y) y) ∧
+    (∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z)
+      (fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y) y) ∧
+    (Continuous (Function.uncurry J) ∧
+      Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)) ∧
+      Continuous (Function.uncurry fun z y ↦ fderiv ℝ (J z) y) ∧
+      Continuous (Function.uncurry fun z y ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y)) ∧
+    ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y ∧
+      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y := by
+  have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J z) (fderiv ℝ (J z) y) y :=
+    (hJ.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
+  have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (ω.floerZerothOrder J Ks Kt z)
+      (fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y) y :=
+    ((ω.contDiff_uncurry_floerZerothOrder (n := 1) hJ hKs
+      hKt).contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
+  exact ⟨hJd, hGd,
+    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
+      (ℓ := 1) le_rfl hJ hKs hKt hJd hGd⟩
+
 /-- **Regularity of the data of `K = H_t dt`.** The Floer data `(J_t, 0, H_t)` on the plane, for a
 family `J_t(y)` jointly `C¹` and a Hamiltonian `H_t(y)` jointly `C²` in `(t, y)`, have the
 regularity the Newton iteration asks of Floer data: `J` and the zeroth-order term `G` are
 continuous and differentiable in the target point, with continuous derivatives, and the
-Hamiltonian vector fields are differentiable. This specializes
-`continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff` to these
-data, together with the derivatives in the target point. -/
+Hamiltonian vector fields are differentiable. This specializes `floerData_of_contDiff_uncurry` to
+these data. -/
 theorem floerData_of_contDiff (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ}
     (hJ : ContDiff ℝ 1 (Function.uncurry J)) (hH : ContDiff ℝ 2 (Function.uncurry H)) :
     (∀ (z : ℝ × ℝ) y, HasFDerivAt (J z.2) (fderiv ℝ (J z.2) y) y) ∧
@@ -489,17 +518,7 @@ theorem floerData_of_contDiff (ω : SymplecticForm V) {J : ℝ → V → V →L[
       DifferentiableAt ℝ (ω.hamiltonianVectorField (H z.2)) y := by
   have hpt {n : WithTop ℕ∞} : ContDiff ℝ n fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
     contDiff_fst.snd.prodMk contDiff_snd
-  have hJz : ContDiff ℝ 1 (Function.uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.comp hpt
-  set G := ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-  have hGz : ContDiff ℝ 1 (Function.uncurry G) :=
-    ω.contDiff_uncurry_floerZerothOrder hJz contDiff_const (hH.comp hpt)
-  have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J z.2) (fderiv ℝ (J z.2) y) y :=
-    (hJz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (G z) (fderiv ℝ (G z) y) y :=
-    (hGz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  exact ⟨hJd, hGd,
-    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff (ℓ := 1)
-      le_rfl hJz contDiff_const ((hH.of_le (by norm_num)).comp hpt) hJd hGd⟩
+  exact ω.floerData_of_contDiff_uncurry (hJ.comp hpt) contDiff_const (hH.comp hpt)
 
 /-- **Smoothness of the zeroth-order term on an open set.** If `J` is `Cⁿ` and the Hamiltonians
 `K_s` and `K_t` are `Cⁿ⁺¹` jointly in `(z, y)` on `U × V`, `U` open, then the zeroth-order term
