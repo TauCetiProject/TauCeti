@@ -14,7 +14,6 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.FieldTheory.Galois.FiniteOrbit
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.GroupTheory.GroupAction.Effective
-import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.Topology.LocallyConstant.SeparatesPoints
 
@@ -146,10 +145,8 @@ theorem of_isOpen_stabilizer (Γ K Ω : Type*) [Group Γ] [TopologicalSpace Γ]
       by_contra! H
       exact hne (hG.faithful.eq_of_smul_eq_smul H)
     exact ⟨fun g : Γ ↦ g • x, ⟨_, Set.mem_range_self x, LocallyConstant.coe_mk _ _⟩, hx⟩
-  -- The orbits are finite, because the stabilizers are open in a compact group.
-  have : IsGalois K Ω := Algebra.IsInvariant.isGalois_of_finite_orbit K (G := Γ) fun x ↦ by
-    have : Finite (Γ ⧸ stabilizer Γ x) := Subgroup.quotient_finite_of_isOpen _ (h x)
-    exact (finite_orbit_iff_finiteIndex_stabilizer x).mpr Subgroup.finiteIndex_of_finite_quotient
+  have : IsGalois K Ω := Algebra.IsInvariant.isGalois_of_finite_orbit K (G := Γ) fun x ↦
+    (isLocallyConstant_smul_of_isOpen_stabilizer (h x)).range_finite
   exact { isOpen_stabilizer := h }
 
 /-- **Artin's theorem for profinite groups**. A compact topological group `Γ` acting faithfully

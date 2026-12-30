@@ -12,8 +12,9 @@ public import Mathlib.Data.Finset.Sum
 # Images and erasures of finite sets on sum types, and families indexed by them
 
 These identities compute the image of a disjoint sum, the two projections of an image under
-`Sum.map`, of a filtered set, and after erasing an element of either summand. They are used to
-calculate joins of simplicial complexes factor by factor.
+`Sum.map`, of a filtered set, and after erasing an element of either summand, and the
+intersection of two disjoint sums. They are used to calculate joins of simplicial complexes factor
+by factor.
 
 A family indexed by a finite set `s` of `α ⊕ β` is the pair of its restrictions to the sets of
 left and right indices of `s`, such as the left part `s.toLeft` and the right part `s.toRight`
@@ -36,6 +37,7 @@ with restriction to a smaller finite set.
   `Finset.toRight_erase_inr`: projections after erasing an element of either summand.
 * `Finset.toLeft_empty` and `Finset.toRight_empty`: projections of the empty set.
 * `Finset.toLeft_filter` and `Finset.toRight_filter`: projections of a filtered set.
+* `Finset.disjSum_inter_disjSum`: the intersection of two disjoint sums is taken summand by summand.
 * `Finset.disjoint_disjSum_iff`: disjointness from a disjoint sum is characterized by disjointness
   from its two projections.
 * `Equiv.piFinsetSum_restrict₂`: splitting a family commutes with restriction.
@@ -134,6 +136,12 @@ theorem toRight_filter (s : Finset (α ⊕ β)) (p : α ⊕ β → Prop) [Decida
     {x ∈ s | p x}.toRight = {b ∈ s.toRight | p (Sum.inr b)} := by
   ext
   simp
+
+/-- The intersection of two disjoint sums is the disjoint sum of the intersections. -/
+@[simp]
+theorem disjSum_inter_disjSum [DecidableEq α] [DecidableEq β] (s s' : Finset α)
+    (t t' : Finset β) : s.disjSum t ∩ s'.disjSum t' = (s ∩ s').disjSum (t ∩ t') := by
+  ext (x | x) <;> simp
 
 /-- Disjointness from a disjoint sum is equivalent to disjointness from its two projections. -/
 @[simp]

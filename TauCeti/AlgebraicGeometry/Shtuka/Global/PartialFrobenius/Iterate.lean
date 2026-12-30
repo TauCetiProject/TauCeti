@@ -310,6 +310,36 @@ theorem iteratePartialFrobenius_obj_frobeniusIso_hom (E : GlobalShtuka ha (c 0) 
     have h₀ := ih h' ((partialFrobenius (h 0 r.succ_pos)).obj E) (by omega)
     exact ((reassoc_of% h₀) _).trans (Functor.map_comp _ _ _).symm
 
+section Endpoints
+
+variable (E : GlobalShtuka ha (c 0) n (x 0)) {j₀ j₁ : Fin (m + 2)}
+
+/-- `iterateBundleTwistIso_zero_hom` for indices which are only provably equal to `0` and
+`m + 1`. -/
+theorem iterateBundleTwistIso_hom_eq_comp_frobeniusIsoOfEq_inv (h₀ : j₀ = 0)
+    (h₁ : j₁ = Fin.last (m + 1)) {j : ℕ} (hj : j + r = m + 1) :
+    (iterateBundleTwistIso h E j j₀ (by simp [h₀, hj]) (by omega) j₀.isLt).hom =
+      (iterateBundleIso h E j j₁ (by simp [h₁, hj]) j₁.isLt).hom ≫
+        (E.frobeniusIsoOfEq h₀ h₁).inv := by
+  subst h₀ h₁
+  rw [frobeniusIsoOfEq_rfl]
+  -- The indices `0` and `m + 1` are by definition the values of `0` and `Fin.last (m + 1)`.
+  exact iterateBundleTwistIso_zero_hom h E hj
+
+/-- `iteratePartialFrobenius_obj_frobeniusIso_hom` for indices which are only provably equal to `0`
+and `m + 1`. -/
+theorem frobeniusIsoOfEq_hom_comp_iterateBundleTwistIso_hom (h₀ : j₀ = 0)
+    (h₁ : j₁ = Fin.last (m + 1)) {i : ℕ} (hi : i = r) (hr : i < m + 2) :
+    (((iteratePartialFrobenius h).obj E).frobeniusIsoOfEq h₀ h₁).hom ≫
+        (iterateBundleTwistIso h E j₁ i (by simp [h₁, hi, add_comm]) j₁.isLt hr).hom =
+      (frobeniusTwist f S ha).map (iterateBundleIso h E j₀ i (by simp [h₀, hi]) hr).hom := by
+  subst h₀ h₁ hi
+  rw [frobeniusIsoOfEq_rfl]
+  -- The indices `0` and `m + 1` are by definition the values of `0` and `Fin.last (m + 1)`.
+  exact iteratePartialFrobenius_obj_frobeniusIso_hom h E hr
+
+end Endpoints
+
 /-- `iterateBundleTwistIso` is natural in the shtuka. -/
 theorem iterateBundleTwistIso_naturality {E F : GlobalShtuka ha (c 0) n (x 0)} (φ : E ⟶ F)
     {j i : ℕ} (hr : j + r = i + (m + 1)) (hj : j < m + 2) (hi : i < m + 2) :

@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.Flow
 public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.Dynamics.Flow.Basic
+import TauCeti.Dynamics.OmegaLimit
 
 /-!
 # The non-wandering set of a flow
@@ -101,11 +102,10 @@ theorem omegaLimit_subset_nonwanderingSet [AddCommMonoid τ] [Preorder τ]
   intro p hp
   rw [mem_nonwanderingSet_iff_exists_apply_mem]
   intro U hU
-  have h := ((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hp).frequently hU
-  -- The orbit of `x` visits `U` at a time `a`, and again at a time later than `a + T`.
-  obtain ⟨a, ha⟩ := h.exists
   refine frequently_atTop.2 fun T ↦ ?_
-  obtain ⟨b, hb, hbU⟩ := frequently_atTop.1 h (a + T)
+  -- The orbit of `x` visits `U` at a time `a`, and again at a time later than `a + T`.
+  obtain ⟨a, -, ha⟩ := TauCeti.exists_ge_mem_of_mem_omegaLimit hp hU T
+  obtain ⟨b, hb, hbU⟩ := TauCeti.exists_ge_mem_of_mem_omegaLimit hp hU (a + T)
   obtain ⟨c, rfl⟩ := exists_add_of_le hb
   have hTc : T ≤ T + c := le_of_add_le_add_left (by simpa only [add_assoc] using hb)
   refine ⟨T + c, hTc, φ a x, ha, ?_⟩
@@ -116,8 +116,6 @@ time monoid. -/
 theorem mem_nonwanderingSet_of_apply_eq_self [AddCommMonoid τ] [PartialOrder τ]
     [IsDirectedOrder τ] [Archimedean τ] {φ : Flow τ X} {x : X} {T : τ} (hT : 0 < T)
     (hx : φ T x = x) : x ∈ φ.nonwanderingSet :=
-  mem_nonwanderingSet_of_frequently_apply_eq_self <| frequently_atTop.2 fun s ↦
-    let ⟨n, hn⟩ := Archimedean.arch s hT
-    ⟨n • T, hn, nsmul_apply_eq_self hx n⟩
+  mem_nonwanderingSet_of_frequently_apply_eq_self (frequently_apply_eq_self_of_apply_eq_self hT hx)
 
 end Flow

@@ -11,6 +11,7 @@ public import Mathlib.Probability.Independence.Integration
 public import TauCeti.Probability.Distributions.CompoundPoisson.RandomSum
 public import TauCeti.Probability.Distributions.Poisson.SizeBias
 public import TauCeti.Probability.RandomMeasure.LaplaceFunctional
+import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
 
 /-!
 # Finite Poisson sampling laws
@@ -260,15 +261,9 @@ theorem laplaceFunctional_finitePoissonLaw (r : ℝ≥0) (Q : Measure X)
       (ENNReal.expNeg (∫⁻ x, 1 - (ENNReal.expNeg (f x) : ℝ≥0∞)
         ∂((r : ℝ≥0∞) • Q)) : ℝ≥0∞) := by
   let b := ∫⁻ x, (ENNReal.expNeg (f x) : ℝ≥0∞) ∂Q
-  have hb : b ≤ 1 := by
-    simpa [b] using lintegral_mono (μ := Q)
-      (fun x => ENNReal.coe_le_one_iff.mpr (ENNReal.expNeg_le_one (f x)))
-  have hsub : (∫⁻ x, 1 - (ENNReal.expNeg (f x) : ℝ≥0∞) ∂Q) = 1 - b := by
-    rw [lintegral_sub (by fun_prop) (ne_top_of_le_ne_top ENNReal.one_ne_top hb)
-      (Filter.Eventually.of_forall fun x =>
-        ENNReal.coe_le_one_iff.mpr (ENNReal.expNeg_le_one (f x)))]
-    simp [b]
-  rw [lintegral_smul_measure, hsub, Measure.laplaceFunctional_def]
+  have hb : b ≤ 1 := lintegral_coe_expNeg_le_one (μ := Q) f
+  rw [lintegral_smul_measure, lintegral_one_sub_coe_expNeg hf.aemeasurable, measure_univ,
+    Measure.laplaceFunctional_def]
   simp only [id_eq]
   have hfinite := lintegral_exp_neg_finitePoissonLaw r Q hf
   simp_rw [← ENNReal.coe_expNeg] at hfinite

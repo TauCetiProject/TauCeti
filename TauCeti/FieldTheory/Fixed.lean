@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Fixed
 public import Mathlib.RingTheory.Invariant.Basic
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Semilinear actions and the fixed field of a normal subgroup
@@ -25,6 +26,8 @@ is normal, then `G ⧸ H` acts on `Lᴴ` by automorphisms and semilinearly on `D
 
 ## Main results
 
+* `TauCeti.FixedPoints.isInvariant_subfield`: for a group acting on a field by automorphisms,
+  every fixed element comes from the fixed subfield.
 * `TauCeti.FixedPoints.smulCommClass_subfield_of_smulDistribClass`: a semilinear action of a monoid
   is linear over the fixed field.
 * `Subgroup.smulDistribClass_quotient_fixedPoints`: for `H` normal, the action of `G ⧸ H` on the
@@ -34,6 +37,11 @@ is normal, then `G ⧸ H` acts on `Lᴴ` by automorphisms and semilinearly on `D
 public section
 
 namespace TauCeti
+
+/-- For a group acting on a field, each fixed element comes from the fixed subfield. -/
+instance FixedPoints.isInvariant_subfield (G L : Type*) [Group G] [Field L]
+    [MulSemiringAction G L] : Algebra.IsInvariant (FixedPoints.subfield G L) L G :=
+  inferInstanceAs (Algebra.IsInvariant (FixedPoints.subring L G) L G)
 
 /-- The actions of `M` and its fixed field on `D` commute if the scalar action is semilinear. -/
 instance FixedPoints.smulCommClass_subfield_of_smulDistribClass {M L D : Type*} [Monoid M]

@@ -5,20 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Fixed
 public import Mathlib.FieldTheory.Galois.Basic
-public import Mathlib.GroupTheory.Index
-public import TauCeti.RingTheory.Invariant.FiniteOrbit
+public import TauCeti.FieldTheory.Fixed
+public import TauCeti.RingTheory.Invariant.Orbit.Finite
+
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # Artin's theorem for actions with finite orbits
 
-Let a group `G`, of any cardinality, act on a domain `L` by ring automorphisms, and let the field
-`K` be its ring of invariants (`Algebra.IsInvariant K L G`). An element `x` of `L` is integral over
-`K` exactly when its orbit is finite (`TauCeti.RingTheory.Invariant.FiniteOrbit`). Its minimal
-polynomial is then the product of `X - y` over the orbit, so it is separable, its roots are the
-orbit, and its degree is the index of the stabilizer. If `L` is a field, `L / K` is therefore Galois
-as soon as every orbit is finite.
+Let a group `G` act on a domain `L` by ring automorphisms. Let `K` be a commutative ring with
+an algebra map into `L`. The polynomial results use two inclusions. `Algebra.IsInvariant K L G`
+puts the fixed elements in the image of `K`, so finite orbit products lift to `K[X]`.
+`SMulCommClass G K L` makes that image fixed, so the orbit of a root consists of roots.
+Together these hypotheses identify integrality with finiteness of the orbit
+(`TauCeti.RingTheory.Invariant.Orbit.Finite`). For an integral element, its minimal polynomial
+maps to the product over its orbit. If `K` is a field, this implies separability. If both rings
+are fields and all orbits are finite, the extension is Galois.
 
 The group need not be finite, act faithfully or carry a topology. The cases of interest are the
 fixed subfield `FixedPoints.subfield G L` of an action, the fixed field of a subgroup of `Gal(L/K)`,
@@ -28,18 +31,19 @@ ring, integrality is Mathlib's `Algebra.IsInvariant.isIntegral`.
 
 ## Main results
 
-* `TauCeti.Algebra.IsInvariant.map_minpoly_eq_prod_orbit`: the minimal polynomial of `x` is the
-  product of `X - y` over the orbit of `x`.
-* `TauCeti.Algebra.IsInvariant.orbit_eq_rootSet_minpoly`: the orbit is the root set of the minimal
-  polynomial.
-* `TauCeti.Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer`: the degree of `x` is the
-  index of its stabilizer.
-* `TauCeti.Algebra.IsInvariant.isSeparable_of_isIntegral`: integral elements are separable.
+* `TauCeti.Algebra.IsInvariant.map_minpoly_eq_prod_orbit`: for an element with finite orbit,
+  the minimal polynomial maps to the product of `X - y` over the orbit.
+* `TauCeti.Algebra.IsInvariant.orbit_eq_rootSet_minpoly`: the orbit of an integral element is
+  the root set of its minimal polynomial.
+* `TauCeti.Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer`: the degree of the minimal
+  polynomial is the index of the stabilizer, with both sides zero for an infinite orbit.
+* `TauCeti.Algebra.IsInvariant.isSeparable_of_isIntegral`: if `K` is a field, integral elements
+  are separable over `K`.
 * `TauCeti.Algebra.IsInvariant.isGalois_of_isAlgebraic` and
-  `TauCeti.Algebra.IsInvariant.isGalois_of_finite_orbit`: the extension is Galois if it is
-  algebraic, or if all orbits are finite.
-* `TauCeti.FixedPoints.isGalois_subfield`: **Artin's theorem** for the fixed subfield of an action
-  with finite orbits.
+  `TauCeti.Algebra.IsInvariant.isGalois_of_finite_orbit`: for fields `K` and `L`, the extension
+  is Galois if it is algebraic or if all orbits are finite.
+* `TauCeti.FixedPoints.isGalois_subfield`: a field is Galois over the fixed subfield of a group
+  action with finite orbits.
 
 ## References
 
@@ -55,55 +59,55 @@ namespace TauCeti.Algebra.IsInvariant
 
 section Domain
 
-variable (K : Type*) {L : Type*} (G : Type*) [Field K] [CommRing L] [IsDomain L] [Algebra K L]
+variable (K : Type*) {L : Type*} (G : Type*) [CommRing K] [CommRing L] [IsDomain L] [Algebra K L]
   [Group G] [MulSemiringAction G L] [SMulCommClass G K L] [Algebra.IsInvariant K L G]
 
 variable {G} in
-/-- **Artin's minimal polynomial for a finite orbit**: over the field of invariants of a group, the
+/-- **Artin's minimal polynomial for a finite orbit**: over the ring of invariants of a group, the
 minimal polynomial of an element with finite orbit is, read in `L[X]`, the product of `X - y` over
 that orbit. -/
 theorem map_minpoly_eq_prod_orbit {x : L} (hx : (orbit G x).Finite) :
     (minpoly K x).map (algebraMap K L) = ∏ y ∈ hx.toFinset, (X - C y) := by
-  obtain ⟨q, hq, _⟩ := exists_monic_map_eq_prod_orbit K hx
-  have hint : IsIntegral K x := isIntegral_of_finite_orbit K hx
-  have hmonic : ((minpoly K x).map (algebraMap K L)).Monic := (minpoly.monic hint).map _
-  -- the minimal polynomial divides the lift of the orbit product
-  have hqx : aeval x q = 0 := by
-    rw [aeval_def, ← eval_map, hq, eval_prod]
-    exact Finset.prod_eq_zero (hx.mem_toFinset.mpr (mem_orbit_self x)) (by simp)
-  have h₁ : (minpoly K x).map (algebraMap K L) ∣ ∏ y ∈ hx.toFinset, (X - C y) :=
-    hq ▸ Polynomial.map_dvd _ (minpoly.dvd _ x hqx)
-  -- and each element of the orbit is a simple factor of the minimal polynomial
-  have h₂ : ∏ y ∈ hx.toFinset, (X - C y) ∣ (minpoly K x).map (algebraMap K L) := by
-    rw [Finset.prod_eq_multiset_prod, Multiset.prod_X_sub_C_dvd_iff_le_roots hmonic.ne_zero,
-      Finset.val_le_iff_val_subset]
-    intro y hy
-    rw [mem_roots hmonic.ne_zero, IsRoot.def, eval_map, ← aeval_def]
-    exact (mem_rootSet.mp ((minpoly.monic hint).orbit_subset_rootSet (minpoly.aeval K x)
-      (hx.mem_toFinset.mp hy))).2
-  exact eq_of_monic_of_associated hmonic (monic_prod_of_monic _ _ fun y _ ↦ monic_X_sub_C y)
-    (associated_of_dvd_dvd h₁ h₂)
+  obtain ⟨q, hq, hqm⟩ := exists_monic_map_eq_prod_orbit K hx
+  have hm := minpoly.monic (isIntegral_of_finite_orbit K hx)
+  refine eq_of_monic_of_dvd_of_natDegree_le (monic_prod_X_sub_C id hx.toFinset) (hm.map _) ?_ ?_
+  · refine Finset.prod_X_sub_C_dvd_iff.mpr fun y hy ↦ ?_
+    rw [IsRoot.def, eval_map_algebraMap]
+    exact aeval_eq_zero_of_mem_rootSet (hm.orbit_subset_rootSet (minpoly.aeval K x)
+      (hx.mem_toFinset.mp hy))
+  · have hqx : aeval x q = 0 := by
+      refine aeval_root_of_mapAlg_eq_multiset_prod_X_sub_C hx.toFinset.val
+        (hx.mem_toFinset.mpr (mem_orbit_self x)) ?_
+      rw [Polynomial.mapAlg_eq_map, hq, Finset.prod_map_val]
+    rw [hm.natDegree_map, ← hq, hqm.natDegree_map]
+    exact natDegree_le_natDegree (minpoly.min K x hqm hqx)
 
-/-- **The orbit of an integral element is the root set of its minimal polynomial** over the field of
+/-- **The orbit of an integral element is the root set of its minimal polynomial** over the ring of
 invariants. -/
 theorem orbit_eq_rootSet_minpoly {x : L} (hx : IsIntegral K x) :
     orbit G x = (minpoly K x).rootSet L := by
-  have hfin := hx.finite_orbit G
-  ext y
-  rw [mem_rootSet, aeval_def, ← eval_map, map_minpoly_eq_prod_orbit K hfin, eval_prod,
-    Finset.prod_eq_zero_iff]
-  simp [minpoly.ne_zero hx, sub_eq_zero]
+  classical
+  rw [rootSet_def, aroots_def, map_minpoly_eq_prod_orbit K (hx.finite_orbit G),
+    roots_prod_X_sub_C]
+  simp
 
-/-- **The degree over the field of invariants is the index of the stabilizer.** When the orbit is
+/-- **The degree over the ring of invariants is the index of the stabilizer.** When the orbit is
 infinite both sides are `0`: the element is then not integral over the invariants. -/
 theorem natDegree_minpoly_eq_index_stabilizer (x : L) :
     (minpoly K x).natDegree = (stabilizer G x).index := by
   rw [index_stabilizer]
   by_cases hx : (orbit G x).Finite
-  · rw [← natDegree_map (algebraMap K L), map_minpoly_eq_prod_orbit K hx,
-      natDegree_prod _ _ fun y _ ↦ X_sub_C_ne_zero y, Set.ncard_eq_toFinset_card _ hx]
-    simp
+  · rw [← (minpoly.monic (isIntegral_of_finite_orbit K hx)).natDegree_map (algebraMap K L),
+      map_minpoly_eq_prod_orbit K hx, Set.ncard_eq_toFinset_card _ hx]
+    exact natDegree_finsetProd_X_sub_C_eq_card hx.toFinset id
   · rw [minpoly.eq_zero (mt (IsIntegral.finite_orbit G) hx), natDegree_zero, Set.Infinite.ncard hx]
+
+end Domain
+
+section Separable
+
+variable (K : Type*) {L : Type*} (G : Type*) [Field K] [CommRing L] [IsDomain L] [Algebra K L]
+  [Group G] [MulSemiringAction G L] [SMulCommClass G K L] [Algebra.IsInvariant K L G]
 
 include G in
 /-- **Elements integral over the field of invariants are separable over it**, whatever the
@@ -114,7 +118,7 @@ theorem isSeparable_of_isIntegral {x : L} (hx : IsIntegral K x) : IsSeparable K 
   simp only [Polynomial.map_sub, map_X, map_C]
   exact separable_prod_X_sub_C_iff'.mpr (IsFractionRing.injective L (FractionRing L)).injOn
 
-end Domain
+end Separable
 
 section Field
 
@@ -145,11 +149,6 @@ end Field
 end TauCeti.Algebra.IsInvariant
 
 namespace TauCeti.FixedPoints
-
-/-- The fixed subfield of an action is its field of invariants. -/
-instance isInvariant_subfield (G L : Type*) [Group G] [Field L] [MulSemiringAction G L] :
-    Algebra.IsInvariant (FixedPoints.subfield G L) L G where
-  isInvariant x hx := ⟨⟨x, hx⟩, rfl⟩
 
 /-- **Artin's theorem**: a field is Galois over the fixed subfield of a group action with finite
 orbits. The group need not be finite and the action need not be faithful. -/

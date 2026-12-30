@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.RingTheory.Polynomial.Monic.Roots
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -53,7 +54,7 @@ public section
 
 namespace TauCeti
 
-open Polynomial ComplexConjugate Complex
+open _root_.Polynomial ComplexConjugate Complex
 
 /-- The Frobenius angles of `P ∈ ℤ[X]`: the multiset of the numbers `arg z / π`, where `z` runs
 over the complex roots of `P` with `0 ≤ im z`, counted with multiplicity. A pair of non-real
@@ -210,16 +211,8 @@ theorem IsWeilPolynomial.aroots_eq_map_frobeniusAngles_add {q : ℕ} {P : ℤ[X]
 theorem IsWeilPolynomial.eq_of_frobeniusAngles_eq {q : ℕ} {P Q : ℤ[X]}
     (hP : IsWeilPolynomial q P) (hQ : IsWeilPolynomial q Q)
     (h : frobeniusAngles P = frobeniusAngles Q) : P = Q := by
-  have hroots : P.aroots ℂ = Q.aroots ℂ := by
-    rw [hP.aroots_eq_map_frobeniusAngles_add, hQ.aroots_eq_map_frobeniusAngles_add, h]
-  have hPm := hP.monic.map (algebraMap ℤ ℂ)
-  have hQm := hQ.monic.map (algebraMap ℤ ℂ)
-  refine map_injective _ (RingHom.injective_int (algebraMap ℤ ℂ)) ?_
-  refine eq_of_monic_of_associated hPm hQm (associated_of_dvd_dvd ?_ ?_)
-  · exact (IsAlgClosed.dvd_iff_roots_le_roots hPm.ne_zero hQm.ne_zero).mpr
-      (by rw [← aroots_def, ← aroots_def, hroots])
-  · exact (IsAlgClosed.dvd_iff_roots_le_roots hQm.ne_zero hPm.ne_zero).mpr
-      (by rw [← aroots_def, ← aroots_def, hroots])
+  refine hP.monic.eq_of_aroots_eq (K := ℂ) hQ.monic (IsAlgClosed.splits _) (IsAlgClosed.splits _) ?_
+  rw [hP.aroots_eq_map_frobeniusAngles_add, hQ.aroots_eq_map_frobeniusAngles_add, h]
 
 /-- A real number has angle `0` or `1`. -/
 private theorem arg_div_pi_eq_zero_or_eq_one {z : ℂ} (hz : z.im = 0) :

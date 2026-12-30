@@ -57,6 +57,8 @@ because `locTopology` is deliberately not an instance; this is the same preamble
   `…restrictionRingHom_mem_completionIdealImage` : on the image of `Aₛ` it is the map of
   localisations, and it carries the closure of each basic neighbourhood `locIdealImage` into the
   corresponding closure.
+* `TauCeti.Huber.PairOfDefinition.denseRange_restrictionRingHomOfSubset` : enlarging the numerator
+  set at fixed denominator gives a restriction map with dense range.
 * `TauCeti.Huber.PairOfDefinition.restrictionRingHomOfSubset_heq` : changing the source and target
   presentations without changing their candidate rings of definition leaves the restriction map
   unchanged.
@@ -99,6 +101,9 @@ then a distinguished one, and `isPowerBounded_divBy` already covers it.
 So the construction here is unconditional where AINTLIB's rests on an assumed class.
 
 ## References
+
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Definition 2.7.3(b),
+  p. 57, for the density condition in a glueing square.
 
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1–§8.2 for the structure
   presheaf and its restriction maps, and Proposition 8.2 for the containment form. Proposition
@@ -485,6 +490,31 @@ theorem restrictionRingHomOfSubset_comp_toCompletionLoc :
       = toCompletionLoc P T' s S' hden' :=
   restrictionRingHom_comp_toCompletionLoc P T s S hden T' s S' hden' 1 (mul_one s).symm
     fun u hu ↦ by simpa using hTT' u hu
+
+/-- Enlarging the numerator set while keeping the denominator fixed gives a restriction
+map with dense range. In the simple Laurent cover this applies to the restriction from
+the piece with numerator set `{1}` to the overlap with numerator set `{s², 1}`. -/
+theorem denseRange_restrictionRingHomOfSubset :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    letI := locUniformSpace P T' s S' hden'
+    letI := isUniformAddGroup_locUniformSpace P T' s S' hden'
+    letI := isTopologicalRing_locUniformSpace P T' s S' hden'
+    DenseRange (restrictionRingHomOfSubset P T s S hden T' S' hden' hTT') := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  let _ := locUniformSpace P T' s S' hden'
+  have _ := isUniformAddGroup_locUniformSpace P T' s S' hden'
+  have _ := isTopologicalRing_locUniformSpace P T' s S' hden'
+  let f : S →+* S' := IsLocalization.Away.lift s (IsLocalization.Away.isUnit_of_dvd s (dvd_refl s))
+  refine UniformSpace.Completion.denseRange_coe.mono ?_
+  rintro _ ⟨y, rfl⟩
+  obtain ⟨x, rfl⟩ := (IsLocalization.bijective (.powers s) f
+    (IsLocalization.Away.lift_comp s _)).surjective y
+  exact ⟨↑x, restrictionRingHom_coe P T s S hden T' s S' hden' 1 (mul_one s).symm
+    (fun u hu ↦ by simpa using hTT' u hu) x⟩
 
 /-- **The two properties determine the enlargement restriction map**, the specialisation of
 `TauCeti.Huber.PairOfDefinition.eq_restrictionRingHom`. -/

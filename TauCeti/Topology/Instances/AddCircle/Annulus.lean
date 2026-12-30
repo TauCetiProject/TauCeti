@@ -55,6 +55,10 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 * `TauCeti.trans_stripDeck_apply_add_of_apply_add`,
   `Homeomorph.annulusHomeomorphOfLift_trans_stripDeck`: composing with a deck translation preserves
   commuting with the deck translation and does not change the induced homeomorphism.
+* `TauCeti.prodMap_apply_coe_eq_of_lift`: if a map of the fibres carries a lift of `f` to a lift of
+  `g` at a point of the strip, then it carries `f` to `g` at the class of this point.
+* `TauCeti.mapsTo_graph_iff_of_lift`: a map with a lift over the graph of `ψ : AddCircle ℓ → Y` maps
+  this graph into itself exactly when the lift does.
 * `TauCeti.eventually_forall_snd_apply_mem_of_apply_add`: for `ℓ > 0` and a continuous such map,
   a tube lemma uniform in `x`.
 * `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
@@ -165,6 +169,35 @@ theorem periodic_coe_apply_of_apply_add {F : ℝ × Y → ℝ × Y}
     Periodic (fun x : ℝ => Prod.map ((↑) : ℝ → AddCircle ℓ) id (F (x, y))) ℓ := by
   intro x
   refine Prod.ext ?_ ?_ <;> simp [hF (x, y)]
+
+/-- Let `F` and `G` be lifts of `f` and `g` at the points `(x, y)` and `(x, i y)`. If the map of the
+fibres `i : Y → Z` carries `F (x, y)` to `G (x, i y)`, then it carries the value of `f` at the class
+of `(x, y)` to that of `g` at the class of `(x, i y)`. -/
+theorem prodMap_apply_coe_eq_of_lift {Z : Type*} {i : Y → Z} {f : AddCircle ℓ × Y → AddCircle ℓ × Y}
+    {g : AddCircle ℓ × Z → AddCircle ℓ × Z} {F : ℝ × Y → ℝ × Y} {G : ℝ × Z → ℝ × Z} {x : ℝ} {y : Y}
+    (hf : f ((x : AddCircle ℓ), y) = (((F (x, y)).1 : AddCircle ℓ), (F (x, y)).2))
+    (hg : g ((x : AddCircle ℓ), i y) = (((G (x, i y)).1 : AddCircle ℓ), (G (x, i y)).2))
+    (h : Prod.map id i (F (x, y)) = G (x, i y)) :
+    Prod.map id i (f ((x : AddCircle ℓ), y)) = g ((x : AddCircle ℓ), i y) := by
+  rw [hf, hg, ← h]
+  simp only [Prod.map_apply, Prod.map_fst, Prod.map_snd, id_eq]
+
+/-- Let `F` be a lift of `f` at the points `(x, ψ x)` over the graph of `ψ : AddCircle ℓ → Y`. Then
+`f` maps the graph of `ψ` into itself exactly when `F` maps every point `(x, ψ x)` to a point of the
+same form. -/
+theorem mapsTo_graph_iff_of_lift {f : AddCircle ℓ × Y → AddCircle ℓ × Y} {F : ℝ × Y → ℝ × Y}
+    {ψ : AddCircle ℓ → Y} (hf : ∀ x : ℝ, f ((x : AddCircle ℓ), ψ x) =
+      (((F (x, ψ x)).1 : AddCircle ℓ), (F (x, ψ x)).2)) :
+    MapsTo f {z | z.2 = ψ z.1} {z | z.2 = ψ z.1} ↔
+      ∀ x : ℝ, (F (x, ψ x)).2 = ψ (F (x, ψ x)).1 := by
+  have h (x : ℝ) : f ((x : AddCircle ℓ), ψ x) ∈ {z | z.2 = ψ z.1} ↔
+      (F (x, ψ x)).2 = ψ (F (x, ψ x)).1 := by
+    rw [hf, mem_ofPred_eq]
+  refine ⟨fun hψ x ↦ (h x).1 (hψ rfl), ?_⟩
+  rintro hψ ⟨θ, y⟩ hy
+  obtain rfl : y = ψ θ := hy
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
+  exact (h x).2 (hψ x)
 
 /-- A subset of the strip preserved by the deck translation contains, with a point, all the points
 of the strip with the same class in the strip quotient. -/

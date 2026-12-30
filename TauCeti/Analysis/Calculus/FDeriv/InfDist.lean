@@ -17,9 +17,13 @@ is exactly one (`TauCeti.norm_fderiv_infDist_eq_one`): moving from `x` straight 
 nearest point of `s` decreases the distance at almost unit speed. Combined with Rademacher's
 theorem, this says that in a finite-dimensional space the distance function solves the eikonal
 equation `‖D (infDist · s)‖ = 1` almost everywhere off the closure of `s`, while its derivative
-vanishes on the closure (`TauCeti.norm_fderiv_infDist_ae_eq_indicator`). This is the identity that
-turns the coarea formula for the distance function into a formula for the volume of parallel
-sets.
+vanishes almost everywhere on the closure (`TauCeti.norm_fderiv_infDist_ae_eq_indicator`). This is
+the identity that turns the coarea formula for the distance function into a formula for the volume
+of parallel sets.
+
+The vanishing of the derivative at almost every point `x` of `closure s`
+(`TauCeti.ae_hasFDerivAt_infDist_zero`) says that `infDist y s` is `o(‖y - x‖)` as `y → x`: the set
+`s`, which need not be measurable, has points much closer to `y` than `x` is.
 -/
 
 public section
@@ -89,19 +93,27 @@ section Rademacher
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
+/-- For an arbitrary set `s`, the distance to `s` has derivative zero at almost every point of the
+closure of `s`. -/
+theorem ae_hasFDerivAt_infDist_zero (s : Set E) :
+    ∀ᵐ x ∂μ, x ∈ closure s → HasFDerivAt (infDist · s) (0 : E →L[ℝ] ℝ) x := by
+  filter_upwards [(lipschitz_infDist_pt (s := s)).ae_differentiableAt (μ := μ)] with x hx hcl
+  -- On the closure the distance attains its minimum.
+  have hmin : IsLocalMin (infDist · s) x := Eventually.of_forall fun y => by
+    simp only [(mem_closure_iff_infDist_zero (closure_nonempty_iff.1 ⟨x, hcl⟩)).1 hcl]
+    exact infDist_nonneg
+  exact hmin.fderiv_eq_zero ▸ hx.hasFDerivAt
+
 /-- **The distance to a set solves the eikonal equation almost everywhere.** Against an additive
 Haar measure on a finite-dimensional real normed space, the derivative of the distance to a
-nonempty set `s` has norm one at almost every point off the closure of `s`, and vanishes on the
-closure. -/
+nonempty set `s` has norm one at almost every point off the closure of `s`, and vanishes at almost
+every point of the closure. -/
 theorem norm_fderiv_infDist_ae_eq_indicator {s : Set E} (hs : s.Nonempty) :
     (fun x => ‖fderiv ℝ (infDist · s) x‖) =ᵐ[μ] (closure s)ᶜ.indicator 1 := by
-  filter_upwards [(lipschitz_infDist_pt (s := s)).ae_differentiableAt (μ := μ)] with x hx
+  filter_upwards [(lipschitz_infDist_pt (s := s)).ae_differentiableAt (μ := μ),
+    ae_hasFDerivAt_infDist_zero s] with x hx hx₀
   by_cases hcl : x ∈ closure s
-  · -- On the closure the distance attains its minimum.
-    have hmin : IsLocalMin (infDist · s) x := Eventually.of_forall fun y => by
-      simp only [(mem_closure_iff_infDist_zero hs).1 hcl]
-      exact infDist_nonneg
-    rw [hmin.fderiv_eq_zero, indicator_of_notMem (not_not.2 hcl), norm_zero]
+  · rw [(hx₀ hcl).fderiv, indicator_of_notMem (not_not.2 hcl), norm_zero]
   · rw [indicator_of_mem hcl, norm_fderiv_infDist_eq_one hs hcl hx, Pi.one_apply]
 
 end Rademacher

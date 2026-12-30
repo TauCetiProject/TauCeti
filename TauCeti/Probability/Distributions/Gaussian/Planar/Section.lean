@@ -83,21 +83,13 @@ theorem _root_.Convex.exists_eq_strip_or_gaussianSectionMass_profile
         stripRadius w f 0 = a ∧
         Tendsto (fun t ↦ cdf (gaussianReal 0 1) (f t)) (𝓝[<] w)
           (𝓝 (gaussianSectionMass ν C w))) := by
-  have hproper : C ≠ univ := by
-    rintro rfl
-    rw [probReal_univ] at hm
-    linarith [cdf_gaussianReal_lt_one 0 one_ne_zero a]
   let w := infDist (0 : E) Cᶜ
-  have haw : a ≤ w :=
-    hC.le_infDist_compl_of_two_mul_cdf_sub_one_le_measureReal_stdGaussian hneg hproper hm.ge
+  obtain ⟨haw, hg⟩ : a ≤ w ∧ IsGreatest {r : ℝ | closedBall (0 : E) r ⊆ C} w :=
+    hC.le_infDist_compl_and_isGreatest_of_measureReal_stdGaussian_eq hc hneg ha hm
   have hw := ha.trans_le haw
-  have h0 : (0 : E) ∈ C := ball_infDist_compl_subset (mem_ball_self hw)
-  have hb : closedBall (0 : E) w ⊆ C :=
-    (closedBall_infDist_compl_subset_closure h0).trans hc.closure_eq.subset
-  have hg : IsGreatest {r : ℝ | closedBall (0 : E) r ⊆ C} w := by
-    refine ⟨hb, fun r hr ↦ (le_infDist (nonempty_compl.mpr hproper)).2 fun y hy ↦ ?_⟩
-    rw [dist_comm]
-    exact le_of_not_gt fun h ↦ hy (hr (mem_closedBall.mpr h.le))
+  have hb : closedBall (0 : E) w ⊆ C := hg.1
+  have h0 : (0 : E) ∈ C := hb (mem_closedBall_self hw.le)
+  have hproper : C ≠ univ := fun h ↦ hw.ne' (by simp [w, h])
   obtain ⟨ν, hν, hs⟩ :=
     hC.exists_norm_eq_one_forall_abs_inner_le_infDist_compl ⟨0, h0⟩ hneg hproper
   have hsub : C ⊆ {x | |⟪x, ν⟫| ≤ w} := fun x hx ↦ hs x hx

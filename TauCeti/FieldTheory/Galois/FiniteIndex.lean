@@ -43,9 +43,9 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 * `IntermediateField.isIntegral_fixedField_iff_finite_orbit`: `x` is integral over `M^U` exactly
   when its `U`-orbit is finite.
 * `IntermediateField.map_minpoly_fixedField_eq_prod_orbit`: the minimal polynomial of `x` over
-  `M^U` is the product of `X - y` over the orbit of `x`.
-* `IntermediateField.orbit_eq_rootSet_minpoly_fixedField`: the orbit is the root set of the
-  minimal polynomial.
+  `M^U` is the product of `X - y` over the orbit of `x` when this orbit is finite.
+* `IntermediateField.orbit_eq_rootSet_minpoly_fixedField`: the orbit of an integral element
+  is the root set of its minimal polynomial.
 * `IntermediateField.natDegree_minpoly_fixedField_eq_index_stabilizer`: the degree of `x` over
   `M^U` is the index of its stabilizer in `U`.
 * `IntermediateField.isSeparable_fixedField_of_isIntegral`: every element integral over `M^U` is
@@ -101,7 +101,8 @@ theorem finite_orbit_of_isIntegral_fixedField (hx : IsIntegral (fixedField U) x)
 orbit is finite.** -/
 theorem isIntegral_fixedField_iff_finite_orbit :
     IsIntegral (fixedField U) x ↔ (orbit U x).Finite :=
-  ⟨finite_orbit_of_isIntegral_fixedField, isIntegral_fixedField_of_finite_orbit⟩
+  TauCeti.Algebra.IsInvariant.isIntegral_iff_finite_orbit (B := M) (G := U) (x := x)
+    (fixedField U)
 
 /-- **Artin's minimal polynomial for a finite orbit**: over the fixed field of a group `U` of
 automorphisms, the minimal polynomial of an element with finite `U`-orbit is, read in `M[X]`,
