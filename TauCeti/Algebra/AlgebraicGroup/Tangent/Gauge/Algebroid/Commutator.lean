@@ -89,8 +89,8 @@ theorem commutatorElement_firstOrderPair (hzs : s * z.right s = 0) (hzt : s * z.
   have hst : s * t * t = 0 := by rw [mul_assoc, ht, mul_zero]
   have hts : s * t * s = 0 := by rw [mul_right_comm, hs, zero_mul]
   have hsts : s * t * (s * t) = 0 := by rw [← mul_assoc, hts, zero_mul]
-  have hds := mul_mul_commutator_apply_left_eq_zero hzs hzt hws
-  have hdt := mul_mul_commutator_apply_right_eq_zero hzt hws hwt
+  have hds := mul_mul_commutator_apply_eq_zero hzt hws hzs hws
+  have hdt := mul_mul_commutator_apply_eq_zero hzt hws hzt hwt
   have hl := commutatorElement_firstOrderPoint s hs ht z.left w.left
   have hr := commutatorElement_firstOrderAlgEquiv hs ht hzs hzt hws hwt
   rw [commutatorElement_def, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, mul_assoc] at hl hr ⊢

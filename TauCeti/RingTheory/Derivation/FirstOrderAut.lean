@@ -145,34 +145,26 @@ theorem firstOrderAlgEquiv_comm_iff {D : Derivation R A A} (hD : D s = 0) (d : D
 
 section Commutator
 
+/-- If `s d` and `t d'` kill `u`, `s d` kills `t` and `t d'` kills `s`, then `s t ⁅d, d'⁆`
+kills `u`. -/
+theorem mul_mul_commutator_apply_eq_zero {s t u : A} {d d' : Derivation R A A}
+    (hdt : s * d t = 0) (hds' : t * d' s = 0) (hdu : s * d u = 0) (hdu' : t * d' u = 0) :
+    s * t * ⁅d, d'⁆ u = 0 := by
+  have h := congrArg d hdu'
+  have h' := congrArg d' hdu
+  simp only [leibniz, smul_eq_mul, map_zero] at h h'
+  rw [commutator_apply]
+  linear_combination s * h - t * h' - d' u * hdt + d u * hds'
+
 variable {s} {t : A} (ht : t * t = 0) {d d' : Derivation R A A}
   (hds : s * d s = 0) (hdt : s * d t = 0) (hds' : t * d' s = 0) (hdt' : t * d' t = 0)
 include hds hdt hds' hdt'
 
-omit hdt' in
-/-- If `s d` and `t d'` kill `s` and `s d` kills `t`, then `s t ⁅d, d'⁆` kills `s`. -/
-theorem mul_mul_commutator_apply_left_eq_zero : s * t * ⁅d, d'⁆ s = 0 := by
-  have h := congrArg d hds'
-  have h' := congrArg d' hds
-  simp only [leibniz, smul_eq_mul, map_zero] at h h'
-  rw [commutator_apply]
-  linear_combination s * h - t * h' - d' s * hdt + d s * hds'
-
-omit hds in
-/-- If `s d` and `t d'` kill `t` and `t d'` kills `s`, then `s t ⁅d, d'⁆` kills `t`. -/
-theorem mul_mul_commutator_apply_right_eq_zero : s * t * ⁅d, d'⁆ t = 0 := by
-  have h := congrArg d hdt'
-  have h' := congrArg d' hdt
-  simp only [leibniz, smul_eq_mul, map_zero] at h h'
-  rw [commutator_apply]
-  linear_combination s * h - t * h' - d' t * hdt + d t * hds'
-
-/-- If `s d` and `t d'` kill `s` and `t`, then so does `s t ⁅d, d'⁆`; in particular it kills
-`s t`. -/
+/-- If `s d` and `t d'` kill `s` and `t`, then `s t ⁅d, d'⁆` kills `s t`. -/
 theorem mul_mul_commutator_apply_mul_eq_zero : s * t * ⁅d, d'⁆ (s * t) = 0 := by
-  rw [leibniz, smul_eq_mul, smul_eq_mul]
-  linear_combination s * mul_mul_commutator_apply_right_eq_zero hdt hds' hdt' +
-    t * mul_mul_commutator_apply_left_eq_zero hds hdt hds'
+  apply mul_mul_commutator_apply_eq_zero hdt hds' <;> rw [leibniz, smul_eq_mul, smul_eq_mul]
+  · linear_combination s * hdt + t * hds
+  · linear_combination s * hdt' + t * hds'
 
 /-- **The commutator of two first-order automorphisms**: if the derivations `s d` and `t d'` kill
 the square-zero parameters `s` and `t`, then `⁅1 + s d, 1 + t d'⁆ = 1 + s t ⁅d, d'⁆`. -/
@@ -180,8 +172,8 @@ theorem commutatorElement_firstOrderAlgEquiv :
     ⁅firstOrderAlgEquiv s hs d hds, firstOrderAlgEquiv t ht d' hdt'⁆ =
       firstOrderAlgEquiv (s * t) (by rw [mul_mul_mul_comm, hs, zero_mul]) ⁅d, d'⁆
         (mul_mul_commutator_apply_mul_eq_zero hds hdt hds' hdt') := by
-  have hs' := mul_mul_commutator_apply_left_eq_zero hds hdt hds'
-  have ht' := mul_mul_commutator_apply_right_eq_zero hdt hds' hdt'
+  have hs' := mul_mul_commutator_apply_eq_zero hdt hds' hds hds'
+  have ht' := mul_mul_commutator_apply_eq_zero hdt hds' hdt hdt'
   rw [commutatorElement_def, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul]
   ext a
   have h : a + s * d a + t * d' (a + s * d a) = a + s * d a + t * d' a + s * t * d' (d a) := by
