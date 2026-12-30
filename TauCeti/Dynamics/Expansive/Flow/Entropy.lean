@@ -12,6 +12,7 @@ public import TauCeti.Dynamics.Expansive.EntropyExpansive
 public import TauCeti.Dynamics.Expansive.Flow.BowenBall
 public import TauCeti.Dynamics.Flow.InvariantProbabilities.Basic
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.EntropyExpansive
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Flow.Basic
 
 /-!
 # Entropy of the time maps of an expansive flow
@@ -93,6 +94,41 @@ theorem isEntropyExpansive_dynamicalPseudoMetricSpace {K : Set ℝ} (hK : IsComp
     (g.toHomeomorph t)).2 fun x ↦ ?_
   rw [g.localStableSet_inter_localUnstableSet_dynamicalPseudoMetricSpace ht]
   exact g.coverEntropy_twoSidedBowenBall_eq_zero hK hε (hsub x) t
+
+/-- Under a compact orbit-segment bound on two-sided Bowen balls of positive radius, every time
+map has finite topological entropy. -/
+theorem coverEntropy_lt_top_of_twoSidedBowenBall_subset {K : Set ℝ} (hK : IsCompact K)
+    (hε : 0 < ε) (hsub : ∀ x, g.twoSidedBowenBall x ε ⊆ (g · x) '' K) (t : ℝ) :
+    coverEntropy (g t) univ < ⊤ := by
+  have hexp := g.isEntropyExpansive_dynamicalPseudoMetricSpace hK hε.le hsub t
+  let := g.dynamicalPseudoMetricSpace t
+  exact hexp.coverEntropy_lt_top (g.continuous_toFun t) hε
+
+/-- **Entropy bound from a flow-small countable label.** Under a compact orbit-segment bound on
+two-sided Bowen balls of radius `ε ≥ 0`, for any flow-invariant probability `ν`, any `t : ℝ`,
+and any measurable countable label `a` whose fibers have dynamical diameter at most `ε` over
+`[0, |t|]`, we have `|t| * h_ν(g 1) ≤ H_ν(a)`. -/
+theorem ofReal_abs_mul_measureEntropy_le_countablePartitionEntropy_of_twoSidedBowenBall_subset
+    [MeasurableSpace X] [BorelSpace X] {K : Set ℝ} (hK : IsCompact K) (hε : 0 ≤ ε)
+    (hsub : ∀ x, g.twoSidedBowenBall x ε ⊆ (g · x) '' K)
+    {ν : ProbabilityMeasure X} (hν : ν ∈ flowInvariantProbabilities g) (t : ℝ)
+    {κ : Type*} [Countable κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+    {a : X → κ} (ha : Measurable a)
+    (hsmall : ∀ x y, a x = a y → g.dynamicalDistance |t| x y ≤ ε) :
+    ENNReal.ofReal |t| * measureEntropy (ν : Measure X) (g 1) ≤
+      countablePartitionEntropy (ν : Measure X) a := by
+  rcases eq_or_ne (countablePartitionEntropy (ν : Measure X) a) ∞ with hH | hH
+  · simp [hH]
+  rw [← g.measureEntropy_flow hν t]
+  have hexp := g.isEntropyExpansive_dynamicalPseudoMetricSpace hK hε hsub t
+  have hdist := g.dist_dynamicalPseudoMetricSpace t
+  have heq : measureEntropy (ν : Measure X) (g t) =
+      partitionEntropyRate (ν : Measure X) (g t) a := by
+    let := g.dynamicalPseudoMetricSpace t
+    exact hexp.measureEntropy_eq_partitionEntropyRate (mem_flowInvariantProbabilities.1 hν t)
+      (g.continuous_toFun t) ha hH fun x y hxy ↦ (hdist x y).trans_le (hsmall x y hxy)
+  rw [heq]
+  exact partitionEntropyRate_le _ _ _
 
 end Compact
 

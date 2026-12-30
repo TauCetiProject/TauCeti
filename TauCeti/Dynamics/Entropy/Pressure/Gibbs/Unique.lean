@@ -24,6 +24,7 @@ import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.InformationTheory.LabelEntropy.Weighted
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
@@ -123,24 +124,14 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : Equiv.Perm X} {�
   -- Birkhoff sums: on the fiber of `i` they are at most `S_n φ (x i) + K_B`.
   set a : Fin N → ℝ := fun i ↦ birkhoffSum T φ n (x i) - n * P
   have hφi : Integrable φ ν := φ.integrable ν
-  have haint : Integrable (fun y ↦ a (ℓ y)) ν :=
-    Integrable.of_bound ((measurable_of_finite a).comp hℓ).aestronglyMeasurable
-      (∑ i, ‖a i‖) (Filter.Eventually.of_forall fun y ↦
-        Finset.single_le_sum (f := fun i ↦ ‖a i‖) (fun i _ ↦ norm_nonneg _) (Finset.mem_univ _))
   have hS : ∫ y, birkhoffSum T φ n y ∂ν ≤ ∫ y, a (ℓ y) ∂ν + n * P + K_B := by
-    have hconst : ∫ y, (a (ℓ y) + n * P + K_B) ∂ν = ∫ y, a (ℓ y) ∂ν + n * P + K_B := by
-      have h₁ : ∫ y, (a (ℓ y) + n * P + K_B) ∂ν = ∫ y, (a (ℓ y) + n * P) ∂ν + ∫ _, K_B ∂ν :=
-        integral_add (haint.add (integrable_const _)) (integrable_const _)
-      have h₂ : ∫ y, (a (ℓ y) + n * P) ∂ν = ∫ y, a (ℓ y) ∂ν + ∫ _, (n * P : ℝ) ∂ν :=
-        integral_add haint (integrable_const _)
-      rw [h₁, h₂]
-      simp
-    rw [← hconst]
-    refine integral_mono (integrable_birkhoffSum hνT hφi)
-      ((haint.add (integrable_const _)).add (integrable_const _)) fun y ↦ ?_
-    have := hB n fun j hj ↦ (hmem y j hj).le
-    simp only [a]
-    linarith [neg_abs_le (birkhoffSum T φ n (x (ℓ y)) - birkhoffSum T φ n y)]
+    have hle := integral_le_integral_comp_add_mul hℓ.aemeasurable (integrable_birkhoffSum hνT hφi)
+      a (n * P + K_B) <| Filter.Eventually.of_forall fun y ↦ by
+        have := hB n fun j hj ↦ (hmem y j hj).le
+        simp only [a]
+        linarith [neg_abs_le (birkhoffSum T φ n (x (ℓ y)) - birkhoffSum T φ n y)]
+    rw [probReal_univ, one_mul] at hle
+    linarith
   rw [hνT.integral_birkhoffSum hφi, nsmul_eq_mul] at hS
   -- Weights: the lower Gibbs bound gives `exp (a i) ≤ K_G μ(ℓ⁻¹{i})`.
   have ha (i : Fin N) : exp (a i) ≤ K_G * μ.real (ℓ ⁻¹' {i}) := by
@@ -211,25 +202,13 @@ theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mut
     simpa [measureReal_def] using ENNReal.toReal_mono (measure_ne_top ν K) hνK.le
   -- The union `C` of the fibers meeting `T^[m] ⁻¹' K` of an adapted label of length `2 m + 1`.
   obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ := exists_measurable_label_ball_dynEntourage hT hr (2 * m + 1)
-  classical
-  set J : Finset (Fin N) := Finset.univ.filter fun i ↦ ∃ z, T^[m] z ∈ K ∧ ℓ z = i
-  have hKC : T^[m] ⁻¹' K ⊆ ℓ ⁻¹' J := fun z hz ↦ by simpa [J] using ⟨z, hz, rfl⟩
-  have hCU : ℓ ⁻¹' J ⊆ T^[m] ⁻¹' U := fun y hy ↦ by
-    obtain ⟨z, hz, hzy⟩ := (Finset.mem_filter.1 (Finset.mem_coe.1 (mem_preimage.1 hy))).2
-    exact hm hmem y z hzy.symm hz
-  have hνC : 2⁻¹ ≤ ν.real (ℓ ⁻¹' J) := hνKm.trans (measureReal_mono hKC)
-  have hμC : μ.real (ℓ ⁻¹' J) ≤ exp (-(2 * (L + 1))) := by
-    refine (measureReal_mono hCU).trans ?_
+  have hμU' : μ.real (T^[m] ⁻¹' U) ≤ exp (-(2 * (L + 1))) := by
     rw [(hμT.iterate m).measureReal_preimage hUo.measurableSet.nullMeasurableSet]
     exact ENNReal.toReal_le_of_le_ofReal (exp_pos _).le hμU.le
-  have hμC₀ : 0 < μ.real (ℓ ⁻¹' J) := by
-    obtain ⟨y, hy⟩ : (T^[m] ⁻¹' K).Nonempty := nonempty_of_measure_ne_zero fun h0 ↦ by
-      rw [measureReal_def, h0, ENNReal.toReal_zero] at hνKm
-      norm_num at hνKm
-    have hsubC : (dynEntourage T {p | dist p.1 p.2 < r} (2 * m + 1)).ball (x (ℓ y)) ⊆
-        ℓ ⁻¹' J := (hsub _).trans (preimage_mono (singleton_subset_iff.2 (hKC hy)))
-    exact ((mul_pos (inv_pos.2 (by linarith)) (exp_pos _)).trans_le
-      (hG _ _ (by omega))).trans_le (measureReal_mono hsubC)
+  obtain ⟨J, hνC, hμC, hμC₀⟩ := exists_finset_preimage_measureReal_bounds (ℓ := ℓ)
+    (A := T^[m] ⁻¹' K) (B := T^[m] ⁻¹' U) (hm hmem) (by norm_num : (0 : ℝ) < 2⁻¹) hνKm hμU'
+    fun z _ ↦ ((mul_pos (inv_pos.2 (by linarith)) (exp_pos _)).trans_le
+      (hG _ _ (by omega))).trans_le (measureReal_mono (hsub (ℓ z)))
   have key := natCast_mul_measureEntropy_add_integral_le h hT φ hνT hrδ (by linarith)
     (fun n x y hxy ↦ hB n fun j hj ↦ (hxy j hj).trans hrB) hG (by omega) hℓ hsub hmem J
   have hlog : log (μ.real (ℓ ⁻¹' J)) ≤ -(2 * (L + 1)) := by simpa using log_le_log hμC₀ hμC

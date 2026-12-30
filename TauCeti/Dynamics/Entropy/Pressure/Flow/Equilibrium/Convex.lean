@@ -34,8 +34,8 @@ If the time-one map has finite topological entropy:
   state exactly when almost every one of its ergodic components is.
 * `Flow.existsUnique_isFlowEquilibriumState_iff`: there is a unique equilibrium state exactly when
   there is a unique ergodic one.
-* `Flow.IsFlowEquilibriumState.of_eq_add`: normalizing a flow-invariant summand of an equilibrium
-  state gives an equilibrium state.
+* `Flow.IsFlowEquilibriumState.of_eq_add`: a probability measure obtained by normalizing a
+  flow-invariant summand of an equilibrium state is an equilibrium state.
 
 ## References
 
@@ -152,7 +152,8 @@ theorem existsUnique_isFlowEquilibriumState_iff (F : C(X, ℝ))
 
 /-- **Normalized invariant summands of flow equilibrium states.** When the time-one map has finite
 topological entropy, let a flow equilibrium state `ν` be the sum `ν₁ + ν₂` of a flow-invariant
-measure `ν₁` and another measure. Then the probability `ρ = (ν₁ univ)⁻¹ • ν₁` is a flow equilibrium
+measure `ν₁` and another measure. If `ρ` is a probability measure with
+`(ρ : Measure X) = (ν₁ univ)⁻¹ • ν₁` (so in particular `ν₁ ≠ 0`), then `ρ` is a flow equilibrium
 state. -/
 theorem IsFlowEquilibriumState.of_eq_add {F : C(X, ℝ)} (hfin : coverEntropy (ϕ 1) univ < ⊤)
     {ν : ProbabilityMeasure X} (hν : IsFlowEquilibriumState ϕ F ν)

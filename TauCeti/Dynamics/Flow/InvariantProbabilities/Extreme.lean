@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 import Mathlib.Algebra.Group.Action.TypeTags
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
+import TauCeti.MeasureTheory.Group.TypeTags
 
 /-!
 # Extreme invariant probabilities of continuous flows
@@ -85,6 +86,7 @@ theorem extremePoints_flowInvariantProbabilities :
   · rintro ⟨ν, h, rfl⟩
     exact (mem_extremePoints_flowInvariantProbabilities_iff ϕ ν).2 h
 
+omit [BorelSpace X] in
 /-- A flow-invariant probability measure absolutely continuous with respect to a flow-ergodic
 probability measure equals it. -/
 theorem eq_of_absolutelyContinuous {μ ν : ProbabilityMeasure X}
@@ -92,15 +94,11 @@ theorem eq_of_absolutelyContinuous {μ ν : ProbabilityMeasure X}
     (hν : ν ∈ flowInvariantProbabilities ϕ) (hνμ : (ν : Measure X) ≪ (μ : Measure X)) :
     ν = μ := by
   let : AddAction τ X := ϕ.toAddAction
-  let : MeasurableConstSMul (Multiplicative τ) X :=
-    ⟨fun t ↦ (ϕ.continuous_toFun t.toAdd).measurable⟩
-  let : SMulInvariantMeasure (Multiplicative τ) X (μ : Measure X) :=
-    ⟨fun t _ hs ↦ hμ.measure_preimage_vadd t.toAdd hs⟩
-  let : SMulInvariantMeasure (Multiplicative τ) X (ν : Measure X) :=
-    ⟨fun t _ hs ↦
-      (mem_flowInvariantProbabilities.1 hν t.toAdd).measure_preimage hs.nullMeasurableSet⟩
+  let : MeasurableConstVAdd τ X := ⟨fun t ↦ (mem_flowInvariantProbabilities.1 hν t).measurable⟩
+  let : VAddInvariantMeasure τ X (ν : Measure X) :=
+    ⟨fun t _ hs ↦ (mem_flowInvariantProbabilities.1 hν t).measure_preimage hs.nullMeasurableSet⟩
   have : ErgodicSMul (Multiplicative τ) X (μ : Measure X) :=
-    ⟨fun hs ht ↦ hμ.aeconst_of_forall_preimage_vadd_ae_eq hs fun t ↦ ht (Multiplicative.ofAdd t)⟩
+    TauCeti.ergodicVAdd_iff_ergodicSMul_multiplicative.1 hμ
   exact ProbabilityMeasure.toMeasure_injective
     (ErgodicSMul.eq_of_absolutelyContinuous (Multiplicative τ) hνμ)
 

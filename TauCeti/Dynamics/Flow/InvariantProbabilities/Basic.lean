@@ -8,12 +8,15 @@ module
 public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
+import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Prod.AESection
 
 /-!
 # Invariant probabilities of continuous flows
@@ -81,63 +84,58 @@ theorem measurableVAdd₂_toAddAction_flow :
     @MeasurableVAdd₂ ℝ X ϕ.toAddAction.toVAdd inferInstance inferInstance :=
   @MeasurableVAdd₂.mk ℝ X ϕ.toAddAction.toVAdd _ _ ϕ.cont'.measurable
 
-/-- **Invariant separation of mutually singular flow-invariant measures.** If two σ-finite
-measures `ν` and `μ` are invariant under a continuous real flow `ϕ` and mutually singular, there is
-a measurable set `A`, strictly invariant under every time map `ϕ t`, with `ν Aᶜ = 0` and
+/-- **Invariant separation of mutually singular flow-quasi-invariant measures.** If two s-finite
+measures `ν` and `μ` are quasi-invariant under a continuous real flow `ϕ` and mutually singular,
+there is a measurable set `A`, strictly invariant under every time map `ϕ t`, with `ν Aᶜ = 0` and
 `μ A = 0`. -/
 theorem exists_measurableSet_preimage_eq_of_mutuallySingular {μ ν : Measure X}
-    [SigmaFinite μ] [SigmaFinite ν]
-    (hμ : ∀ t : ℝ, MeasurePreserving (ϕ t) μ μ)
-    (hν : ∀ t : ℝ, MeasurePreserving (ϕ t) ν ν) (hνμ : ν ⟂ₘ μ) :
+    [SFinite μ] [SFinite ν]
+    (hμ : ∀ t : ℝ, QuasiMeasurePreserving (ϕ t) μ μ)
+    (hν : ∀ t : ℝ, QuasiMeasurePreserving (ϕ t) ν ν) (hνμ : ν ⟂ₘ μ) :
     ∃ A : Set X, MeasurableSet A ∧ (∀ t : ℝ, ϕ t ⁻¹' A = A) ∧ ν Aᶜ = 0 ∧ μ A = 0 := by
   obtain ⟨s, hs, hνs, hμs⟩ := hνμ
-  let f (x : X) : ℝ≥0∞ := ∫⁻ t : ℝ, s.indicator 1 (ϕ t x) ∂volume
-  have hmeas : Measurable fun p : ℝ × X ↦ s.indicator (1 : X → ℝ≥0∞) (ϕ p.1 p.2) :=
-    (measurable_const.indicator hs).comp ϕ.cont'.measurable
-  have hf : Measurable f := hmeas.lintegral_prod_left'
-  have hinv (r : ℝ) (x : X) : f (ϕ r x) = f x := by
-    simp only [f, ← ϕ.map_add]
-    exact lintegral_add_right_eq_self (fun t ↦ s.indicator 1 (ϕ t x)) r
-  refine ⟨f ⁻¹' {0}, hf (measurableSet_singleton 0), fun r ↦ ?_, ?_, ?_⟩
-  · ext x; simp [hinv]
-  · have hzero : ∫⁻ x, f x ∂ν = 0 := by
-      simp only [f]
-      rw [lintegral_lintegral_swap (f := fun x t ↦ s.indicator 1 (ϕ t x))
-        (hmeas.comp measurable_swap).aemeasurable]
-      have ht (t : ℝ) : ∫⁻ x, s.indicator 1 (ϕ t x) ∂ν = 0 := by
-        rw [show (fun x ↦ s.indicator (1 : X → ℝ≥0∞) (ϕ t x)) = (ϕ t ⁻¹' s).indicator 1 by
-          ext x; by_cases hx : ϕ t x ∈ s <;> simp [indicator, hx],
-          lintegral_indicator_one ((hν t).measurable hs),
-          (hν t).measure_preimage hs.nullMeasurableSet, hνs]
-      simp [ht]
-    exact measure_mono_null (fun x hx ↦ hx) ((lintegral_eq_zero_iff hf).1 hzero)
-  · have hmeas' : Measurable fun p : ℝ × X ↦ sᶜ.indicator (1 : X → ℝ≥0∞) (ϕ p.1 p.2) :=
-      (measurable_const.indicator hs.compl).comp ϕ.cont'.measurable
-    have hlow : μ (f ⁻¹' {0}) ≤
-        ∫⁻ x, (∫⁻ t in Icc (0 : ℝ) 1, sᶜ.indicator 1 (ϕ t x) ∂volume) ∂μ := by
-      rw [← lintegral_indicator_one (hf (measurableSet_singleton 0))]
-      refine lintegral_mono fun x ↦ ?_
-      by_cases hx : x ∈ f ⁻¹' {0}
-      · have hfx : ∫⁻ t : ℝ, s.indicator 1 (ϕ t x) ∂volume = 0 := hx
-        have hae : ∀ᵐ t ∂volume, ϕ t x ∉ s := by
-          filter_upwards [(lintegral_eq_zero_iff
-            (hmeas.comp (measurable_id.prodMk measurable_const))).1 hfx] with t ht
-          simpa [indicator] using ht
-        rw [indicator_of_mem hx, Pi.one_apply,
-          lintegral_congr_ae (g := fun _ ↦ (1 : ℝ≥0∞)) (ae_restrict_of_ae (hae.mono
-            fun t ht ↦ by simp [indicator_of_mem (mem_compl ht)]))]
-        simp
-      · rw [indicator_of_notMem hx]
-        exact zero_le
-    refine nonpos_iff_eq_zero.1 (hlow.trans_eq ?_)
-    rw [lintegral_lintegral_swap (f := fun x t ↦ sᶜ.indicator 1 (ϕ t x))
-      (hmeas'.comp measurable_swap).aemeasurable]
-    have ht (t : ℝ) : ∫⁻ x, sᶜ.indicator 1 (ϕ t x) ∂μ = 0 := by
-      rw [show (fun x ↦ sᶜ.indicator (1 : X → ℝ≥0∞) (ϕ t x)) = (ϕ t ⁻¹' sᶜ).indicator 1 by
-        ext x; by_cases hx : ϕ t x ∈ s <;> simp [indicator, hx],
-        lintegral_indicator_one ((hμ t).measurable hs.compl),
-        (hμ t).measure_preimage hs.compl.nullMeasurableSet, hμs]
-    simp [ht]
+  have hφ : Measurable fun p : X × ℝ ↦ ϕ p.2 p.1 :=
+    (ϕ.continuous continuous_snd continuous_fst).measurable
+  have hset : MeasurableSet {p : X × ℝ | ϕ p.2 p.1 ∉ s} := (hs.preimage hφ).compl
+  refine ⟨{x | ∀ᵐ t : ℝ, ϕ t x ∉ s}, TauCeti.measurableSet_setOfPred_ae hset, fun r ↦ ?_, ?_, ?_⟩
+  · ext x
+    simp only [mem_preimage, mem_ofPred_eq, ← ϕ.map_add]
+    refine ⟨fun h ↦ ?_, fun h ↦ (measurePreserving_add_right volume r).quasiMeasurePreserving.ae h⟩
+    simpa only [neg_add_cancel_right] using
+      (measurePreserving_add_right volume (-r)).quasiMeasurePreserving.ae h
+  · exact mem_ae_iff.1 <| (Measure.ae_ae_comm hset).2 <| Eventually.of_forall fun t ↦
+      (hν t).ae (measure_eq_zero_iff_ae_notMem.1 hνs)
+  · have hμ_ae : ∀ᵐ x ∂μ, ∀ᵐ t : ℝ, ϕ t x ∈ s :=
+      (Measure.ae_ae_comm (hs.preimage hφ)).2 <| Eventually.of_forall fun t ↦
+        (hμ t).ae (ae_iff.2 hμs)
+    exact measure_eq_zero_iff_ae_notMem.2 <| hμ_ae.mono fun x hx hA ↦
+      let ⟨_, h1, h2⟩ := (hx.and hA).exists
+      h2 h1
+
+/-- **Compact–open separation of mutually singular quasi-invariant measures along a time set.**
+If two measures `ν` and `μ` are quasi-invariant under a continuous real flow `ϕ` with `ν ⟂ₘ μ`,
+`ν` finite and compactly inner regular, `μ` s-finite and outer regular, `K_t` is a set of times,
+`r < ν univ`, and `0 < ε`, then there are a compact `K` and an open `U` with
+`ϕ(K_t × K) ⊆ U`, `r < ν K`, and `μ U < ε`. -/
+theorem exists_isCompact_isOpen_of_mutuallySingular {μ ν : Measure X}
+    [SFinite μ] [μ.OuterRegular] [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop]
+    (hμ : ∀ t : ℝ, QuasiMeasurePreserving (ϕ t) μ μ)
+    (hν : ∀ t : ℝ, QuasiMeasurePreserving (ϕ t) ν ν) (hνμ : ν ⟂ₘ μ)
+    (K_t : Set ℝ) {r ε : ℝ≥0∞} (hr : r < ν univ) (hε : 0 < ε) :
+    ∃ K U : Set X, IsCompact K ∧ IsOpen U ∧
+      (fun p : ℝ × X ↦ ϕ p.1 p.2) '' (K_t ×ˢ K) ⊆ U ∧ r < ν K ∧ μ U < ε := by
+  obtain ⟨A, hAm, hAinv, hνA, hμA⟩ :=
+    ϕ.exists_measurableSet_preimage_eq_of_mutuallySingular hμ hν hνμ
+  have hνA_eq : ν A = ν univ := by rw [← measure_add_measure_compl hAm, hνA, add_zero]
+  obtain ⟨K, hKA, hKc, hνK⟩ :=
+    hAm.exists_lt_isCompact_of_ne_top (measure_ne_top ν A) (hνA_eq.symm ▸ hr)
+  have hsubA : (fun p : ℝ × X ↦ ϕ p.1 p.2) '' (K_t ×ˢ K) ⊆ A := by
+    rintro _ ⟨⟨u, x⟩, ⟨-, hx⟩, rfl⟩
+    simpa only [← mem_preimage, hAinv u] using hKA hx
+  obtain ⟨U, hSU, hUo, hμU⟩ :=
+    ((fun p : ℝ × X ↦ ϕ p.1 p.2) '' (K_t ×ˢ K)).exists_isOpen_lt_of_lt (μ := μ) ε
+      ((measure_mono_null hsubA hμA).trans_lt hε)
+  exact ⟨K, U, hKc, hUo, hSU, hνK, hμU⟩
 
 /-- Average the pushforwards of a probability under the time maps over the unit interval. -/
 noncomputable def flowAverage (ν : ProbabilityMeasure X) : ProbabilityMeasure X :=

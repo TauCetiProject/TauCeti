@@ -22,6 +22,8 @@ and the domination coefficient can be any real number.
 ## Main results
 
 * `MeasureTheory.integral_comp_eq_sum_measureReal_preimage_singleton`.
+* `MeasureTheory.integral_le_integral_comp_add_mul`: integrating a pointwise bound by a function
+  of a finitely valued random variable plus a constant.
 * `MeasureTheory.integral_apply_eq_sum_setIntegral_preimage_singleton`: for any measure, the
   integral of `x ↦ F (Y x) x` is the sum over `b` of the integrals of `F b` over the fibres of `Y`.
   `MeasureTheory.integrable_apply_iff_forall_integrableOn_preimage_singleton` is the corresponding
@@ -53,6 +55,21 @@ theorem integral_comp_eq_sum_measureReal_preimage_singleton {Ω β E : Type*} [M
   rw [← integral_map hY StronglyMeasurable.of_discrete.aestronglyMeasurable,
     integral_fintype Integrable.of_finite]
   simp_rw [measureReal_def, Measure.map_apply_of_aemeasurable hY (measurableSet_singleton _)]
+
+/-- If an integrable real function `f` is bounded almost everywhere by `a ∘ Y + c` for an
+almost everywhere measurable map `Y` into a finite type and a constant `c`, then for a finite
+measure `μ`, `∫ x, f x ∂μ ≤ (∫ x, a (Y x) ∂μ) + μ.real Set.univ * c`. -/
+theorem integral_le_integral_comp_add_mul {α β : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] [Finite β] [MeasurableSpace β] [MeasurableSingletonClass β]
+    {Y : α → β} (hY : AEMeasurable Y μ) {f : α → ℝ} (hf : Integrable f μ) (a : β → ℝ) (c : ℝ)
+    (h : ∀ᵐ x ∂μ, f x ≤ a (Y x) + c) :
+    ∫ x, f x ∂μ ≤ (∫ x, a (Y x) ∂μ) + μ.real Set.univ * c := by
+  have ha : Integrable (fun x ↦ a (Y x)) μ :=
+    (Integrable.of_finite (μ := μ.map Y)).comp_aemeasurable hY
+  calc ∫ x, f x ∂μ ≤ ∫ x, (a (Y x) + c) ∂μ :=
+        integral_mono_ae hf (ha.add (integrable_const c)) h
+    _ = (∫ x, a (Y x) ∂μ) + μ.real Set.univ * c := by
+        rw [integral_add ha (integrable_const c), integral_const, smul_eq_mul]
 
 section Fibres
 
