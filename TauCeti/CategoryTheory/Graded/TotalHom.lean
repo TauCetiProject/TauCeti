@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Graded.Basic
 public import TauCeti.Algebra.Module.GradedModule.DirectSum
 public import TauCeti.Algebra.Module.GradedModule.Multilinear.Basic
 public import Mathlib.LinearAlgebra.Multilinear.DirectSum
-import TauCeti.Data.Fin.Tuple.Chain
+import TauCeti.Data.Fin.Chain
 
 /-!
 # The total module of morphisms of a graded linear quiver
