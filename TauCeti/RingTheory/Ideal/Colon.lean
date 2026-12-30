@@ -39,6 +39,7 @@ Pullback along a surjective ring homomorphism commutes with colon of ideals.
   `(N : x)` of `S`.
 * `Ideal.comap_colon_of_surjective`: pullback along a surjective ring homomorphism commutes with
   colon of ideals.
+* `Ideal.map_colon_le`: the extension of a colon ideal lies in the colon ideal of the extension.
 * `Ideal.inf_span_singleton_eq_span_singleton_mul_colon`: `I ∩ (f) = f · (I : f)`.
 * `Ideal.colon_singleton_eq_of_inf_span_singleton_eq`: for regular `f`, if `I ∩ (f) = f · J`
   then `(I : f) = J`.
@@ -137,6 +138,15 @@ theorem comap_colon_of_surjective {R S F : Type*} [Semiring R] [Semiring S]
   · simpa only [map_mul] using h (f y) hy
   · obtain ⟨z, rfl⟩ := hf y
     simpa only [map_mul] using h z hy
+
+/-- The extension of a colon ideal along a ring homomorphism is contained in the colon ideal of the
+extension. -/
+theorem map_colon_le {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) (I : Ideal R)
+    (s : Set R) : (I.colon s).map f ≤ (I.map f).colon (f '' s) := by
+  refine map_le_iff_le_comap.mpr fun x hx ↦ mem_comap.mpr <| Submodule.mem_colon.mpr ?_
+  rintro _ ⟨y, hy, rfl⟩
+  rw [smul_eq_mul, ← map_mul]
+  exact mem_map_of_mem f (Submodule.mem_colon.mp hx y hy)
 
 variable {R : Type*} [CommSemiring R] {I J : Ideal R} {f : R}
 

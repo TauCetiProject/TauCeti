@@ -5,16 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.TensorProduct.Defs
-public import TauCeti.RingTheory.DeltaRing.TensorProduct
-public import TauCeti.RingTheory.DeltaRing.DerivedComplete
-import Mathlib.RingTheory.AdicCompletion.LocalRing
+public import TauCeti.RingTheory.AdicCompletion.CompletedTensorProduct
+public import TauCeti.RingTheory.DeltaRing.Completion
+public import TauCeti.RingTheory.DeltaRing.TensorProduct.Basic
 
 /-!
-# Maps out of completed tensor products of δ-rings
+# Completed tensor products of `δ`-rings
 
-Compatible δ-maps to a complete target extend uniquely to the completed tensor product
-when the ideal of completion contains the prime and maps into the target ideal.
+Let `A → B` and `A → C` be `δ`-maps and let `J` be an ideal of `A` whose extension to `B ⊗[A] C`
+contains `p`. The completed tensor product `J.completedTensorProduct B C` carries the `δ`-structure
+of the completion (`TauCeti.DeltaRing.adicCompletion`) of the pushout `B ⊗[A] C` of `δ`-rings. A pair
+of `δ`-maps out of `B` and `C` that agree on `A` and carry `J` into the ideal of a complete `δ`-ring
+extends to a `δ`-map out of the completed tensor product. When `J` is finitely generated the
+extension is unique, so the completed tensor product is the pushout among complete `δ`-rings.
+
+## Main results
+
+* `TauCeti.DeltaRing.exists_isDeltaMap_completedTensorProduct`: existence, for an arbitrary `J`.
+* `TauCeti.DeltaRing.existsUnique_isDeltaMap_completedTensorProduct`: existence and uniqueness, for a
+  finitely generated `J`.
+
+## References
+
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Remark 2.7 and Lemma 2.17.
 -/
 
 public section
@@ -22,51 +36,73 @@ public section
 open scoped TensorProduct
 open Algebra.TensorProduct
 
-
-universe u w
-
 namespace TauCeti.DeltaRing
 
-variable {p : ℕ} [Fact p.Prime] {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
-  [DeltaRing p A] [DeltaRing p B] [DeltaRing p C]
+variable {p : ℕ} [Fact p.Prime] {A B C E : Type*} [CommRing A] [CommRing B] [CommRing C]
+  [CommRing E] [DeltaRing p A] [DeltaRing p B] [DeltaRing p C] [DeltaRing p E] [Algebra A B]
+  [Algebra A C] {J : Ideal A} {L : Ideal E} [IsAdicComplete L E] {a : B →+* E} {b : C →+* E}
 
-/-- The universal property of the completed tensor product for continuous δ-maps. -/
-theorem existsUnique_tensor_lift [Algebra A B] [Algebra A C]
+/-- Two `δ`-maps out of `B` and `C` that agree on `A` and carry `J` into the ideal `L` of an
+`L`-adically complete `δ`-ring extend to a `δ`-map out of the `J`-adically completed tensor
+product. The ideal `J` need not be finitely generated. -/
+theorem exists_isDeltaMap_completedTensorProduct
     (hf : IsDeltaMap p (algebraMap A B)) (hg : IsDeltaMap p (algebraMap A C))
-    {J : Ideal A} (hJ : J.FG) (hp : (p : B ⊗[A] C) ∈ J.map (algebraMap A (B ⊗[A] C)))
-    {E : Type w} [CommRing E] [DeltaRing p E] {L : Ideal E} [IsAdicComplete L E]
-    {a : B →+* E} {b : C →+* E} (ha : IsDeltaMap p a) (hb : IsDeltaMap p b)
+    (hp : (p : B ⊗[A] C) ∈ J.map (algebraMap A (B ⊗[A] C)))
+    (ha : IsDeltaMap p a) (hb : IsDeltaMap p b)
     (hab : a.comp (algebraMap A B) = b.comp (algebraMap A C))
     (hle : J.map (a.comp (algebraMap A B)) ≤ L) :
     letI := tensorProduct p hf hg
     letI := DeltaRing.adicCompletion hp
-    let φ := algebraMap (B ⊗[A] C) (Algebra.TensorProduct.adicCompletion J B C)
-    ∃! q : Algebra.TensorProduct.adicCompletion J B C →+* E, IsDeltaMap p q ∧
+    let φ := algebraMap (B ⊗[A] C) (J.completedTensorProduct B C)
+    ∃ q : J.completedTensorProduct B C →+* E, IsDeltaMap p q ∧
       q.comp (φ.comp includeLeftRingHom) = a ∧ q.comp (φ.comp includeRight.toRingHom) = b := by
   let := tensorProduct p hf hg
   let := DeltaRing.adicCompletion hp
-  let T := B ⊗[A] C
-  let K := J.map (algebraMap A T)
-  let φ := algebraMap T (AdicCompletion K T)
-  obtain ⟨k, ⟨hk, hka, hkb⟩, huniq⟩ :=
-    existsUnique_isDeltaMap_tensorProduct hf hg ha hb hab
-  have hK : K.map k ≤ L := by
-    unfold K T
-    rw [Ideal.map_map, algebraMap_def, ← RingHom.comp_assoc, hka]
-    exact hle
-  let q := AdicCompletion.liftOfComplete k hK
-  have hq : q.comp φ = k := RingHom.ext (AdicCompletion.liftOfComplete_algebraMap k hK)
-  have hfg := hJ.map (algebraMap A T)
-  have hD : IsDerivedComplete (K.map k) E :=
-    (IsDerivedComplete.of_isAdicComplete (I := L) (M := E)).of_le hK
-  refine ⟨q, ⟨isDeltaMap_of_comp_algebraMap_adicCompletion hfg hp
-    (hq ▸ hD) (hq ▸ hk), ?_, ?_⟩, ?_⟩
-  · exact (RingHom.comp_assoc _ _ _).symm.trans (by rw [hq, hka])
-  · exact (RingHom.comp_assoc _ _ _).symm.trans (by rw [hq, hkb])
-  rintro r ⟨hr, hra, hrb⟩
-  have hrk : r.comp φ = k := huniq _ ⟨hr.comp (isDeltaMap_algebraMap_adicCompletion hp),
-    (RingHom.comp_assoc _ _ _).trans hra, (RingHom.comp_assoc _ _ _).trans hrb⟩
-  exact AdicCompletion.liftOfComplete_unique hfg k hK
-    (by rw [← Ideal.map_le_iff_le_comap, Ideal.map_map, hrk]; exact hK) hrk
+  obtain ⟨k, ⟨hk, hka, hkb⟩, -⟩ := existsUnique_isDeltaMap_tensorProduct hf hg ha hb hab
+  have hK : (J.map (algebraMap A (B ⊗[A] C))).map k ≤ L := by
+    have h : k.comp (algebraMap A (B ⊗[A] C)) = a.comp (algebraMap A B) := by
+      rw [← hka, RingHom.comp_assoc, algebraMap_def]
+    rwa [Ideal.map_map, h]
+  refine ⟨AdicCompletion.liftOfComplete k hK, isDeltaMap_liftOfComplete hp hk hK,
+    RingHom.ext fun x ↦ ?_, RingHom.ext fun x ↦ ?_⟩
+  · simpa only [RingHom.comp_apply, AdicCompletion.liftOfComplete_algebraMap] using
+      RingHom.congr_fun hka x
+  · simpa only [RingHom.comp_apply, AdicCompletion.liftOfComplete_algebraMap] using
+      RingHom.congr_fun hkb x
+
+/-- **Universal property of the completed tensor product of `δ`-rings.** For a finitely generated
+ideal `J`, the extension of `exists_isDeltaMap_completedTensorProduct` is unique. Finite generation
+makes a ring homomorphism out of the completion continuous. -/
+theorem existsUnique_isDeltaMap_completedTensorProduct (hJ : J.FG)
+    (hf : IsDeltaMap p (algebraMap A B)) (hg : IsDeltaMap p (algebraMap A C))
+    (hp : (p : B ⊗[A] C) ∈ J.map (algebraMap A (B ⊗[A] C)))
+    (ha : IsDeltaMap p a) (hb : IsDeltaMap p b)
+    (hab : a.comp (algebraMap A B) = b.comp (algebraMap A C))
+    (hle : J.map (a.comp (algebraMap A B)) ≤ L) :
+    letI := tensorProduct p hf hg
+    letI := DeltaRing.adicCompletion hp
+    let φ := algebraMap (B ⊗[A] C) (J.completedTensorProduct B C)
+    ∃! q : J.completedTensorProduct B C →+* E, IsDeltaMap p q ∧
+      q.comp (φ.comp includeLeftRingHom) = a ∧ q.comp (φ.comp includeRight.toRingHom) = b := by
+  let := tensorProduct p hf hg
+  let := DeltaRing.adicCompletion hp
+  obtain ⟨q, hq, hqa, hqb⟩ :=
+    exists_isDeltaMap_completedTensorProduct hf hg hp ha hb hab hle
+  refine ⟨q, ⟨hq, hqa, hqb⟩, fun r ⟨_, hra, hrb⟩ ↦ ?_⟩
+  -- A map out of the completion that restricts to `a` on `B` carries the extension of `J` into `L`.
+  have hcont {s : J.completedTensorProduct B C →+* E} (hs : s.comp
+      ((algebraMap (B ⊗[A] C) (J.completedTensorProduct B C)).comp includeLeftRingHom) = a) :
+      (J.map (algebraMap A (B ⊗[A] C))).map
+        (algebraMap (B ⊗[A] C) (J.completedTensorProduct B C)) ≤ L.comap s := by
+    have h : (s.comp (algebraMap (B ⊗[A] C) (J.completedTensorProduct B C))).comp
+        (algebraMap A (B ⊗[A] C)) = a.comp (algebraMap A B) := 
+      RingHom.ext fun x ↦ by
+        simpa only [RingHom.comp_apply, includeLeftRingHom_apply, algebraMap_apply] using
+          RingHom.congr_fun hs (algebraMap A B x)
+    rwa [← Ideal.map_le_iff_le_comap, Ideal.map_map, Ideal.map_map, h]
+  refine AdicCompletion.ringHom_ext (hJ.map _) (hcont hra) (hcont hqa) ?_
+  refine Algebra.TensorProduct.ringHom_ext (RingHom.ext fun x ↦ ?_) (RingHom.ext fun x ↦ ?_)
+  · simpa only [RingHom.comp_apply] using RingHom.congr_fun (hra.trans hqa.symm) x
+  · simpa only [RingHom.comp_apply] using RingHom.congr_fun (hrb.trans hqb.symm) x
 
 end TauCeti.DeltaRing

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Prismatic.Bounded
+public import TauCeti.RingTheory.Prismatic.Bounded.Basic
 public import TauCeti.RingTheory.Prismatic.Hom
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 

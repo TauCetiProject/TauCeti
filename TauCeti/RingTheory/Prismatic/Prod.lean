@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Prismatic.Category
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Prod
 import TauCeti.RingTheory.Ideal.Prod
 import TauCeti.RingTheory.PicardGroup.Prod
-import TauCeti.RingTheory.Prismatic.Bounded
+import TauCeti.RingTheory.Prismatic.Bounded.Basic
 
 /-!
 # The product of two prisms

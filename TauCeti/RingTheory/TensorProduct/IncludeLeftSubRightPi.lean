@@ -6,12 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+import TauCeti.LinearAlgebra.TensorProduct.Pi.TensorPi
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Operations.LinearEquiv
 
 /-!
-# Pairwise descent data for finite products
+# The Amitsur difference of a finite product of algebras
 
-The Amitsur difference for a finite product of algebras vanishes modulo an ideal
-if the corresponding differences vanish on all pairwise tensor products.
+The coordinate projections identify the tensor square of a finite product `∏ i, B i` of
+`A`-algebras with the product of the `B i ⊗[A] B j`. Under this identification the Amitsur
+difference `b ⊗ 1 - 1 ⊗ b` of a family `b` has the components `b i ⊗ 1 - 1 ⊗ b j`, so that it
+vanishes modulo an ideal of `A` exactly when all these components do.
+
+## Main results
+
+* `Ideal.includeLeftSubRight_pi_mem_smul_iff`: the criterion for a finite family.
 -/
 
 public section
@@ -22,23 +31,18 @@ open Algebra.TensorProduct
 
 namespace Ideal
 
-/-- Pairwise matching modulo `K` implies matching for the product algebra.
-The family may be empty. -/
-theorem includeLeftSubRight_pi_mem_smul {A ι : Type*} [CommSemiring A] [Finite ι]
-    (K : Ideal A) {B : ι → Type*} [∀ i, Ring (B i)] [∀ i, Algebra A (B i)]
-    (b : ∀ i, B i)
-    (h : ∀ i j, b i ⊗ₜ[A] (1 : B j) - (1 : B i) ⊗ₜ[A] b j ∈
-      (K • ⊤ : Submodule A (B i ⊗[A] B j))) :
-    includeLeftSubRight A (∀ i, B i) b ∈ (K • ⊤ : Submodule A _) := by
+/-- For a finite, possibly empty, family of `A`-algebras `B i`, the Amitsur difference of
+`b : ∀ i, B i` vanishes modulo the ideal `K` of `A` exactly when `b i ⊗ 1` and `1 ⊗ b j` agree
+modulo `K` in `B i ⊗[A] B j` for all `i` and `j`. -/
+theorem includeLeftSubRight_pi_mem_smul_iff {A ι : Type*} [CommSemiring A] [Finite ι]
+    (K : Ideal A) {B : ι → Type*} [∀ i, Ring (B i)] [∀ i, Algebra A (B i)] (b : ∀ i, B i) :
+    includeLeftSubRight A (∀ i, B i) b ∈ (K • ⊤ : Submodule A _) ↔
+      ∀ i j, b i ⊗ₜ[A] (1 : B j) - (1 : B i) ⊗ₜ[A] b j ∈
+        (K • ⊤ : Submodule A (B i ⊗[A] B j)) := by
   classical
-  let := Fintype.ofFinite ι
-  rw [includeLeftSubRight_apply, ← Finset.univ_sum_single b,
-    ← Finset.univ_sum_single (1 : ∀ i, B i), TensorProduct.sum_tmul, TensorProduct.sum_tmul]
-  simp only [TensorProduct.tmul_sum, ← Finset.sum_sub_distrib]
-  refine Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ ?_
-  have hm := Submodule.smul_top_le_comap_smul_top K
-    (_root_.TensorProduct.map (LinearMap.single A B i) (LinearMap.single A B j)) (h i j)
-  simpa only [Submodule.mem_comap, map_sub, _root_.TensorProduct.map_tmul,
-    LinearMap.coe_single, Pi.one_apply] using hm
+  let e := TauCeti.piTensorPi A B B (l := Prod.fst) (r := Prod.snd) Function.bijective_id
+  rw [← e.apply_mem_smul_top_iff, mem_smul_top_pi_iff, Prod.forall]
+  simp only [e, includeLeftSubRight_apply, map_sub, Pi.sub_apply, TauCeti.piTensorPi_tmul,
+    Pi.one_apply]
 
 end Ideal

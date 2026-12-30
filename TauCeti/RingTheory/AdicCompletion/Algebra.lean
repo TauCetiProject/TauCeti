@@ -242,6 +242,21 @@ theorem exists_mem_mk_eq_evalₐ {K : Ideal R} {x : AdicCompletion I R}
     simp [Ideal.Quotient.algebraMap_eq]
   simpa only [Ideal.map_map, heq, AlgHom.coe_toRingHom] using h
 
+/-- Let `T` be an `R`-algebra and complete it along `I T`. If the image of `x : T` in the completion
+lies in the extension of an ideal `K` of `R`, then `x` lies in `(I ^ n + K) T` for every `n`. No
+finite generation of `I` is needed. -/
+theorem _root_.Ideal.mem_sup_smul_top_of_adicCompletion_mem_map {T : Type*} [CommRing T]
+    [Algebra R T] (I K : Ideal R) {x : T}
+    (h : of (I.map (algebraMap R T)) T x ∈
+      K.map (algebraMap R (AdicCompletion (I.map (algebraMap R T)) T))) (n : ℕ) :
+    x ∈ ((I ^ n ⊔ K) • ⊤ : Submodule R T) := by
+  rw [IsScalarTower.algebraMap_eq R T (AdicCompletion (I.map (algebraMap R T)) T),
+    ← Ideal.map_map] at h
+  obtain ⟨a, ha, he⟩ := exists_mem_mk_eq_evalₐ h n
+  rw [evalₐ_of] at he
+  rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.map_sup, Ideal.map_pow]
+  exact Submodule.mem_sup.mpr ⟨x - a, Ideal.Quotient.eq.mp he.symm, a, ha, sub_add_cancel _ _⟩
+
 /-- For a finitely generated ideal `I`, every element of the adic completion is congruent modulo
 the extension of `I ^ n` to the image of an element of `R`. -/
 theorem exists_sub_algebraMap_mem_map_pow (fg : I.FG) (n : ℕ) (x : AdicCompletion I R) :
@@ -450,6 +465,19 @@ theorem liftOfComplete_algebraMap {T : Type*} [CommRing T] {J : Ideal T} [IsAdic
     (φ : R →+* T) (hφ : I.map φ ≤ J) (r : R) :
     liftOfComplete φ hφ (algebraMap R (AdicCompletion I R) r) = φ r :=
   liftOfComplete_of φ hφ r
+
+/-- If `x` and `r` agree modulo `I ^ n`, then `liftOfComplete φ hφ x` and `φ r` agree modulo
+`J ^ n`. No finite generation of `I` is needed. -/
+theorem liftOfComplete_sub_mem_pow {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (φ : R →+* T) (hφ : I.map φ ≤ J) {n : ℕ} {x : AdicCompletion I R} {r : R}
+    (h : evalₐ I n x = Ideal.Quotient.mk (I ^ n) r) : liftOfComplete φ hφ x - φ r ∈ J ^ n := by
+  let : Algebra ℤ R := Ring.toIntAlgebra _
+  let : Algebra ℤ T := Ring.toIntAlgebra _
+  rw [← Ideal.Quotient.eq]
+  simp only [liftOfComplete, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AlgEquiv.coe_toAlgHom]
+  rw [mk_ofAlgEquiv_symm, evalₐ_mapₐ, h, Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe, RingHom.toIntAlgHom_apply]
 
 /-- `liftOfComplete` maps the extended ideal `I R̂` into `J`. -/
 theorem map_le_comap_liftOfComplete {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]

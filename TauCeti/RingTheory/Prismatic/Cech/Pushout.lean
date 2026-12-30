@@ -5,34 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Prismatic.Cech
+public import TauCeti.RingTheory.DeltaRing.TensorProduct.Basic
+public import TauCeti.RingTheory.Prismatic.Cech.Basic
 public import TauCeti.RingTheory.Prismatic.Flat.Basic
-import Mathlib.RingTheory.AdicCompletion.LocalRing
-import TauCeti.RingTheory.AdicCompletion.Regular.Flat
-import TauCeti.RingTheory.AdicCompletion.Flat.Reduction
-import TauCeti.RingTheory.DeltaRing.DerivedComplete
-public import TauCeti.RingTheory.DeltaRing.TensorProduct.Completion
+public import TauCeti.RingTheory.Prismatic.Orientation
+import TauCeti.RingTheory.DeltaRing.TensorProduct.Completion
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Flat.CompletelyFlat.Quotient
-import TauCeti.RingTheory.Prismatic.Bounded
-import TauCeti.RingTheory.Prismatic.Flat.Bounded
-import TauCeti.RingTheory.Prismatic.Orientation
+import TauCeti.RingTheory.Prismatic.Bounded.Basic
+import TauCeti.RingTheory.Prismatic.Bounded.Flat
+import TauCeti.RingTheory.Prismatic.Flat.TensorProduct
 
 /-!
-# Completed tensor products of prisms
+# Pushouts of bounded prisms along flat maps
 
-Let `(A, I) → (B, IB)` be a map to an orientable bounded prism. For a flat map of
-prisms `(A, I) → (C, IC)`, the classical `(p, I)`-adic completion of `B ⊗[A] C` is a
-bounded prism. It represents pairs of compatible prism maps into bounded prisms.
+Let `(A, I) → (B, J)` be a map to an orientable bounded prism and `(A, I) → (C, K)` a flat map of
+prisms. The `(p, I)`-adic completion of `B ⊗[A] C` is an orientable bounded prism, and it is the
+pushout of the two maps among bounded prisms.
 
-Flatness after reduction modulo each power of `(p, I)` survives base change from `A` to
-`B`. Consequently a generator of `IB` stays regular on the completed tensor product,
-and the quotient by this generator has bounded `p`-power torsion. The mapping property
-follows from those of the tensor product of δ-rings and of classical completion.
+Flatness modulo each power of `(p, I)` survives base change from `A` to `B`, although `B ⊗[A] C`
+need not be flat over `B`. Consequently a generator of `J` stays regular on the completion, and the
+quotient by this generator has bounded `p`-power torsion. The universal property is that of the
+completed tensor product of `δ`-rings.
+
+## Main results
+
+* `TauCeti.Prism.Hom.exists_bounded_pushout`: the prism structure and its universal property.
 
 ## References
 
-* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Corollary 3.12.
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Corollary 3.12.
 -/
 
 public section
@@ -44,7 +46,7 @@ universe u w
 
 namespace TauCeti.Prism
 
-open DeltaRing DerivedDeRham
+open DeltaRing
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -53,17 +55,17 @@ variable {A C : Type u} {B : Type*} [CommRing A] [CommRing B] [CommRing C] [Delt
 
 namespace Hom
 
-/-- **Bounded pushout along a flat map.** Given a map to an orientable bounded prism
-`Q` and a flat map to `R`, the completed tensor product carries a bounded prism structure
-with the expected ideal and the universal property for maps into bounded prisms.
-We do not require the map to `Q` to be flat. -/
+/-- **Bounded pushout along a flat map.** Let `f : (A, I) → (B, J)` be a map to an orientable bounded
+prism, not assumed flat, and `g : (A, I) → (C, K)` a flat map of prisms. The `(p, I)`-adic completion
+`D` of `B ⊗[A] C` carries a `δ`-structure for which `B ⊗[A] C → D` is a `δ`-map, and `(D, I D)` is
+an orientable bounded prism. With the maps `f.cechLeft g` and `f.cechRight g` it is the pushout of
+`f` and `g` among bounded prisms. -/
 theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
     (hb : Q.IsBounded) (ho : Q.IsOrientable) (hg : g.IsFlat) :
     letI := f.toRingHom.toAlgebra
     letI := g.toRingHom.toAlgebra
-    letI := tensorProduct p (show IsDeltaMap p (algebraMap A B) from f.isDeltaMap)
-      (show IsDeltaMap p (algebraMap A C) from g.isDeltaMap)
-    let D := Algebra.TensorProduct.adicCompletion P.idealOfDefinition B C
+    letI := tensorProduct p f.isDeltaMap_algebraMap g.isDeltaMap_algebraMap
+    let D := P.idealOfDefinition.completedTensorProduct B C
     ∃ (_ : DeltaRing p D) (U : Prism p D) (i : Hom Q U) (j : Hom R U),
       U.IsBounded ∧ U.IsOrientable ∧ U.ideal = P.ideal.map (algebraMap A D) ∧
       i.toRingHom = (f.cechLeft g).toRingHom ∧ j.toRingHom = (f.cechRight g).toRingHom ∧
@@ -73,15 +75,15 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
           ∃! q : Hom U V, q.comp i = a ∧ q.comp j = b := by
   let := f.toRingHom.toAlgebra
   let := g.toRingHom.toAlgebra
-  have hf' : IsDeltaMap p (algebraMap A B) := f.isDeltaMap
-  have hg' : IsDeltaMap p (algebraMap A C) := g.isDeltaMap
+  have hf' : IsDeltaMap p (algebraMap A B) := f.isDeltaMap_algebraMap
+  have hg' : IsDeltaMap p (algebraMap A C) := g.isDeltaMap_algebraMap
   let := tensorProduct p hf' hg'
   let J := P.idealOfDefinition
   let T := B ⊗[A] C
-  let D := Algebra.TensorProduct.adicCompletion J B C
+  let D := J.completedTensorProduct B C
   let φ := algebraMap T D
   have hK : Q.idealOfDefinition.map (algebraMap B T) = J.map (algebraMap A T) := by
-    rw [← f.map_idealOfDefinition, ← RingHom.algebraMap_toAlgebra f.toRingHom,
+    rw [← f.map_idealOfDefinition_algebraMap (RingHom.algebraMap_toAlgebra _).symm,
       Ideal.map_algebraMap_map_algebraMap]
   have hp : (p : T) ∈ J.map (algebraMap A T) := by
     rw [← hK, idealOfDefinition, Ideal.map_sup, Ideal.map_span_natCast]
@@ -89,10 +91,11 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
   let := DeltaRing.adicCompletion hp
   have hc : IsDeltaMap p φ := isDeltaMap_algebraMap_adicCompletion hp
   have hl := hc.comp (isDeltaMap_includeLeft_tensorProduct hf' hg')
-  obtain ⟨U, hu, hou, hI⟩ := exists_bounded_prism hb ho (flat_quotient_tensorProduct f g hg) hK hl
+  obtain ⟨U, hu, hou, hI⟩ :=
+    hb.exists_prism_adicCompletion ho (hg.flat_quotient_tensorProduct f) hK hl
   have hI' : U.ideal = P.ideal.map (algebraMap A D) := by
-    have hfI : P.ideal.map (algebraMap A B) = Q.ideal := f.map_ideal_eq
-    rw [hI, ← hfI, Ideal.map_algebraMap_map_algebraMap]
+    rw [hI, ← f.map_ideal_algebraMap (RingHom.algebraMap_toAlgebra _).symm,
+      Ideal.map_algebraMap_map_algebraMap]
   let l : B →+* D := φ.comp includeLeftRingHom
   let r : C →+* D := φ.comp includeRight.toRingHom
   have hcomm : l.comp f.toRingHom = r.comp g.toRingHom :=
@@ -102,16 +105,14 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
     (hc.comp (isDeltaMap_includeRight_tensorProduct hf' hg'))
     (hcomm.symm.trans (comp_toRingHom i f).symm)
   have hj : j.toRingHom = r := ofComp_toRingHom ..
-  refine ⟨inferInstance, U, i, j, hu, hou, hI', RingHom.ext ?_, hj.trans (RingHom.ext ?_),
-    (ofComp_comp ..).symm, hc, ?_⟩
-  · exact fun b ↦ (cechLeft_apply f g b).symm
-  · exact fun c ↦ (cechRight_apply f g c).symm
+  refine ⟨inferInstance, U, i, j, hu, hou, hI', RingHom.ext fun b ↦ (cechLeft_apply f g b).symm,
+    hj.trans (RingHom.ext fun c ↦ (cechRight_apply f g c).symm), (ofComp_comp ..).symm, hc, ?_⟩
   intro E _ _ V hV a b hab
   have := hV.isAdicComplete
   have hfg : J.FG := (Submodule.fg_span_singleton _).sup P.fg_ideal
   have hle : J.map (a.toRingHom.comp f.toRingHom) ≤ Ideal.span {(p : E)} ⊔ V.ideal := by
     rw [← Ideal.map_map, f.map_idealOfDefinition, a.map_idealOfDefinition]
-  obtain ⟨q, ⟨hq, hqa, hqb⟩, huniq⟩ := existsUnique_tensor_lift hf' hg' hfg hp
+  obtain ⟨q, ⟨hq, hqa, hqb⟩, huniq⟩ := existsUnique_isDeltaMap_completedTensorProduct hfg hf' hg' hp
     a.isDeltaMap b.isDeltaMap (by
       simpa only [comp_toRingHom, RingHom.algebraMap_toAlgebra] using congrArg toRingHom hab) hle
   refine ⟨Hom.ofComp i a q hq hqa, ⟨ofComp_comp .., Hom.ext ?_⟩, fun t ht ↦ Hom.ext ?_⟩
@@ -119,7 +120,8 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
     exact hqb
   · rw [ofComp_toRingHom]
     exact huniq _ ⟨t.isDeltaMap, (comp_toRingHom t i).symm.trans (congrArg toRingHom ht.1),
-      by rw [← show j.toRingHom = φ.comp includeRight.toRingHom from hj, ← comp_toRingHom, ht.2]⟩
+      (congrArg t.toRingHom.comp hj).symm.trans <|
+        (comp_toRingHom t j).symm.trans (congrArg toRingHom ht.2)⟩
 
 end Hom
 

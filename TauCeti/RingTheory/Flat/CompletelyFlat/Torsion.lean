@@ -160,11 +160,4 @@ theorem isCompletelyFlatModule_iff_forall_primaryComponent_eq_top :
   rw [pow_one]
   exact (Module.isTorsionBySet_iff_subset_annihilator _ _).1 hN
 
-/-- Complete flatness passes to retracts because higher Tor preserves retracts. -/
-theorem IsCompletelyFlatModule.of_retract {M N : ModuleCat.{u} A}
-    (h : IsCompletelyFlatModule A I M) (r : Retract N M) : IsCompletelyFlatModule A I N := by
-  refine isCompletelyFlatModule_iff_forall_isTorsionBySet.2 fun N hN n hn ↦ ?_
-  exact (isCompletelyFlatModule_iff_forall_isTorsionBySet.1 h N hN n hn).of_mono
-    ((r.map (Tor (ModuleCat.{u} A) n)).app N).i
-
 end TauCeti.DerivedDeRham

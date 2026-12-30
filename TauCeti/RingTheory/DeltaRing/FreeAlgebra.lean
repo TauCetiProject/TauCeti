@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DeltaRing.Free
-public import TauCeti.RingTheory.DeltaRing.TensorProduct
+public import TauCeti.RingTheory.DeltaRing.TensorProduct.Basic
 public import TauCeti.RingTheory.MvPolynomial.WeightFiltration
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 

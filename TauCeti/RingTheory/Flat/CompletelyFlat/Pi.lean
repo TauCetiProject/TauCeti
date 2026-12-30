@@ -7,11 +7,10 @@ module
 
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Pi
-import TauCeti.RingTheory.Flat.CompletelyFlat.Torsion
 import TauCeti.RingTheory.Flat.Pi
 
 /-!
-# Complete flatness of products of modules
+# Complete flatness of a finite product of modules
 
 Let `I` be an ideal of a commutative ring `A`. A finite product of `A`-modules is `I`-completely
 flat exactly when every factor is. It is `I`-completely faithfully flat exactly when moreover the
@@ -26,8 +25,6 @@ The last condition can be tested on the maximal ideals of `A` that contain `I`: 
 * `TauCeti.DerivedDeRham.isCompletelyFlatModule_pi_iff`,
   `TauCeti.DerivedDeRham.isCompletelyFaithfullyFlatModule_pi_iff`: the two criteria for a finite
   product.
-* `TauCeti.DerivedDeRham.IsCompletelyFlatModule.of_pi`: complete flatness passes to each
-  factor of an arbitrary product by retraction.
 -/
 
 public section
@@ -38,20 +35,7 @@ universe u
 
 namespace TauCeti.DerivedDeRham
 
-variable {A : Type u} [CommRing A] {I : Ideal A}
-
-/-- Each factor of an `I`-completely flat product of modules is `I`-completely flat. -/
-theorem IsCompletelyFlatModule.of_pi {ι : Type u} {B : ι → Type u}
-    [∀ i, AddCommGroup (B i)] [∀ i, Module A (B i)]
-    (h : IsCompletelyFlatModule A I (ModuleCat.of A (∀ i, B i))) (i : ι) :
-    IsCompletelyFlatModule A I (ModuleCat.of A (B i)) := by
-  classical
-  let r : Retract (ModuleCat.of A (B i)) (ModuleCat.of A (∀ i, B i)) :=
-    ⟨ModuleCat.ofHom (LinearMap.single A B i), ModuleCat.ofHom (LinearMap.proj i),
-      by ext; simp⟩
-  exact h.of_retract r
-
-variable {ι : Type} [Finite ι] {M : ι → ModuleCat.{u} A}
+variable {A : Type u} [CommRing A] {I : Ideal A} {ι : Type} [Finite ι] {M : ι → ModuleCat.{u} A}
 
 /-- A finite product of modules is completely flat exactly when every factor is. -/
 theorem isCompletelyFlatModule_pi_iff :

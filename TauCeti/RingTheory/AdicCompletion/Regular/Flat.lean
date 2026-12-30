@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 public import Mathlib.RingTheory.AdicCompletion.Algebra
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import TauCeti.RingTheory.Flat.Ideal
+import TauCeti.RingTheory.Ideal.RegularPow
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 
 /-!
@@ -34,29 +34,6 @@ public section
 open scoped TensorProduct
 
 variable {A T : Type*} [CommRing A] [CommRing T] [Algebra A T] {r d : A}
-
-/-- If `d` is regular and `r ^ k` kills the `r ^ (n+k)`-torsion modulo `d`,
-then `d * a ∈ (r,d) ^ (n+k+(n+1))` implies `a ∈ (r,d) ^ n`. -/
-theorem IsRegular.mem_pow_of_mul_mem_pow {k : ℕ} (hd : IsRegular d) (n : ℕ)
-    (hb : ∀ x : A, d ∣ r ^ (n + k) * x → d ∣ r ^ k * x) (a : A)
-    (ha : d * a ∈ (Ideal.span {r} ⊔ Ideal.span {d}) ^ (n + k + (n + 1))) :
-    a ∈ (Ideal.span {r} ⊔ Ideal.span {d}) ^ n := by
-  obtain ⟨b, hb', c, hc, hbc⟩ := Submodule.mem_sup.mp (Ideal.sup_pow_add_le_pow_sup_pow ha)
-  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hb' hc
-  obtain ⟨b, rfl⟩ := hb'
-  obtain ⟨c, rfl⟩ := hc
-  have hdiv : d ∣ r ^ (n + k) * b := by
-    rw [eq_sub_of_add_eq hbc]
-    exact dvd_sub (dvd_mul_right _ _) (dvd_mul_of_dvd_left (dvd_pow_self _ (Nat.succ_ne_zero n)) _)
-  obtain ⟨z, hz⟩ := hb _ hdiv
-  have he : a = r ^ n * z + d ^ n * c := by
-    apply hd.left
-    dsimp only
-    rw [← hbc, pow_add, mul_assoc, hz, pow_succ', mul_add, mul_left_comm (r ^ n), mul_assoc]
-  rw [he]
-  refine Ideal.add_mem _ (Ideal.mul_mem_right _ _ ?_) (Ideal.mul_mem_right _ _ ?_)
-  · exact Ideal.pow_mem_pow (Submodule.mem_sup_left (Ideal.mem_span_singleton_self r)) n
-  · exact Ideal.pow_mem_pow (Submodule.mem_sup_right (Ideal.mem_span_singleton_self d)) n
 
 /-- If `d` is regular and the quotient by `d` has bounded `r`-power torsion, then `d`
 is regular on the `(r, d)`-adic completion of every algebra flat modulo all powers
@@ -84,8 +61,12 @@ theorem IsRegular.algebraMap_adicCompletion_of_flat_quotient {k : ℕ} (hd : IsR
   unfold K at hm ⊢
   rw [← Ideal.map_pow] at hm ⊢
   have := hflat m
-  exact Ideal.mem_map_of_mul_mem_map_of_flat_quotient
-    (hd.mem_pow_of_mul_mem_pow n (hb (n + k))) hm
+  have hle : ((Ideal.span {r} ⊔ Ideal.span {d}) ^ m).colon {d} ≤ J ^ n := fun a ha ↦
+    hd.mem_pow_of_mul_mem_pow n (hb (n + k)) a (by
+      rwa [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm] at ha)
+  refine Ideal.map_mono hle ?_
+  rwa [Ideal.map_colon_singleton_of_flat_quotient, Submodule.mem_colon_singleton, smul_eq_mul,
+    mul_comm]
 
 open scoped Pointwise
 

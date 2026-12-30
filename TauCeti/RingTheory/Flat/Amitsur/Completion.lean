@@ -5,21 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.TensorProduct.Defs
-public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.Ideal.Over
+public import TauCeti.RingTheory.AdicCompletion.CompletedTensorProduct
+import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.Flat.Amitsur.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Operations
-import TauCeti.RingTheory.AdicCompletion.Flat.Reduction
 import TauCeti.RingTheory.TensorProduct.IncludeLeftSubRightPi
 
 /-!
-# Descent for the completed Amitsur equalizer
+# Degree-zero descent with completed overlaps
 
-Let `A` be `J`-adically complete and `B` a `J`-adically separated algebra faithfully flat
-modulo every power of `J`. An element of `B` whose two images in the completed tensor
-square agree comes from a unique element of `A`. The analogue modulo `K` uses the
-levels `J ^ n ⊔ K`, without commuting completion with quotient. Finite families satisfy
-the corresponding equalizers with pairwise completed overlaps.
+Let `J` be an ideal of `A` and `S i` a finite family of `A`-algebras whose product is faithfully
+flat modulo every power of `J`; none of the `S i` has to be flat over `A`. Suppose that `A` is
+`J`-adically complete and every `S i` is `J`-adically separated. A family of elements `b i : S i`
+whose images agree in every completed tensor product `J.completedTensorProduct (S i) (S j)` comes
+from a unique element of `A`.
+
+For a second ideal `K` the same holds for families in the quotients `S i ⧸ K S i`, matching modulo
+the extension of `K` to the completed tensor products. The proof uses faithfully flat descent modulo
+`J ^ n ⊔ K` for every `n` (`TauCeti.RingTheory.Flat.Amitsur.Quotient`), so that completion never has
+to commute with the quotient by `K`.
+
+## Main results
+
+* `Ideal.existsUnique_of_adicCompletion_eq_pi`,
+  `Ideal.existsUnique_quotient_of_adicCompletion_eq_pi`: descent along a finite family, in `A` and
+  in `A ⧸ K`.
+* `Ideal.existsUnique_of_adicCompletion_eq`, `Ideal.existsUnique_quotient_of_adicCompletion_eq`:
+  descent along a single algebra.
+
+## References
+
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Corollary 3.12, where this descent is used.
 -/
 
 public section
@@ -32,28 +52,6 @@ open Algebra.TensorProduct
 namespace Ideal
 
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
-
-/-- If the base change to `A/K` is faithfully flat, an element whose Amitsur difference
-vanishes modulo `K` descends to a unique residue class modulo `K`. -/
-theorem exists_forall_sub_mem_smul_iff_of_includeLeftSubRight_mem_smul (K : Ideal A)
-    [Module.FaithfullyFlat (A ⧸ K) ((A ⧸ K) ⊗[A] B)] {b : B}
-    (h : includeLeftSubRight A B b ∈ (K • ⊤ : Submodule A _)) :
-    ∃ a : A, ∀ c : A, algebraMap A B c - b ∈ (K • ⊤ : Submodule A B) ↔ c - a ∈ K := by
-  have he : includeLeftSubRight (A ⧸ K) ((A ⧸ K) ⊗[A] B) (1 ⊗ₜ[A] b) = 0 := by
-    rw [← distribBaseChange_includeLeftSubRight_apply, LinearMap.lTensor_tmul]
-    have hz := (Submodule.Quotient.mk_eq_zero _).mpr h
-    rw [← _root_.TensorProduct.quotTensorEquivQuotSMul_symm_mk, hz, map_zero, map_zero]
-  obtain ⟨x, hx⟩ := (Algebra.IsEffective.of_faithfullyFlat _ _ _).mp he
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [Algebra.linearMap_apply] at hx
-  refine ⟨a, fun c ↦ ?_⟩
-  rw [← Ideal.Quotient.eq, ← (FaithfulSMul.algebraMap_injective (A ⧸ K)
-    ((A ⧸ K) ⊗[A] B)).eq_iff, hx]
-  rw [← (_root_.TensorProduct.quotTensorEquivQuotSMul B K).injective.eq_iff]
-  simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-    _root_.TensorProduct.quotTensorEquivQuotSMul_mk_tmul,
-    _root_.TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul,
-    Algebra.smul_def c, mul_one, Submodule.Quotient.eq]
 
 /-- Pass to the limit in the equalizers modulo `J ^ n ⊔ K`. Here `q` is either the
 identity or reduction modulo `K`. -/
@@ -92,8 +90,8 @@ theorem existsUnique_of_adicCompletion_eq_pi (J : Ideal A) [IsAdicComplete J A]
     [∀ i, IsHausdorff J (S i)]
     (hflat : ∀ n, Module.FaithfullyFlat (A ⧸ J ^ n) ((A ⧸ J ^ n) ⊗[A] (∀ i, S i)))
     (b : ∀ i, S i)
-    (h : ∀ i j, algebraMap (S i ⊗[A] S j) (adicCompletion J (S i) (S j)) (b i ⊗ₜ[A] 1) =
-      algebraMap (S i ⊗[A] S j) (adicCompletion J (S i) (S j)) (1 ⊗ₜ[A] b j)) :
+    (h : ∀ i j, algebraMap (S i ⊗[A] S j) (J.completedTensorProduct (S i) (S j)) (b i ⊗ₜ[A] 1) =
+      algebraMap (S i ⊗[A] S j) (J.completedTensorProduct (S i) (S j)) (1 ⊗ₜ[A] b j)) :
     ∃! a : A, ∀ i, algebraMap A (S i) a = b i := by
   apply existsUnique_of_mem_smul J ⊥ _root_.id Function.surjective_id _ _ b _ _ _
   · intro n x y
@@ -102,9 +100,9 @@ theorem existsUnique_of_adicCompletion_eq_pi (J : Ideal A) [IsAdicComplete J A]
     rw [sup_bot_eq]
     exact hflat n
   · intro n
-    apply includeLeftSubRight_pi_mem_smul
+    rw [includeLeftSubRight_pi_mem_smul_iff]
     intro i j
-    apply Ideal.mem_sup_of_adicCompletion_mem_map
+    apply Ideal.mem_sup_smul_top_of_adicCompletion_mem_map
     rw [Ideal.map_bot, Ideal.mem_bot, map_sub]
     exact sub_eq_zero.mpr (h i j)
   · intro x
@@ -119,9 +117,9 @@ theorem existsUnique_quotient_of_adicCompletion_eq_pi (J K : Ideal A)
     (hflat : ∀ n, Module.FaithfullyFlat (A ⧸ (J ^ n ⊔ K))
       ((A ⧸ (J ^ n ⊔ K)) ⊗[A] (∀ i, S i)))
     (b : ∀ i, S i)
-    (h : ∀ i j, algebraMap (S i ⊗[A] S j) (adicCompletion J (S i) (S j)) (b i ⊗ₜ[A] 1) -
-      algebraMap (S i ⊗[A] S j) (adicCompletion J (S i) (S j)) (1 ⊗ₜ[A] b j) ∈
-      K.map (algebraMap A (adicCompletion J (S i) (S j)))) :
+    (h : ∀ i j, algebraMap (S i ⊗[A] S j) (J.completedTensorProduct (S i) (S j)) (b i ⊗ₜ[A] 1) -
+      algebraMap (S i ⊗[A] S j) (J.completedTensorProduct (S i) (S j)) (1 ⊗ₜ[A] b j) ∈
+      K.map (algebraMap A (J.completedTensorProduct (S i) (S j)))) :
     ∃! a : A ⧸ K, ∀ i, algebraMap (A ⧸ K) (S i ⧸ K.map (algebraMap A (S i))) a =
       Ideal.Quotient.mk _ (b i) := by
   apply existsUnique_of_mem_smul J K (Ideal.Quotient.mk K) Ideal.Quotient.mk_surjective
@@ -129,9 +127,9 @@ theorem existsUnique_quotient_of_adicCompletion_eq_pi (J K : Ideal A)
   · intro n x y
     simpa using Ideal.smodEq_quotient_mk_iff (J ^ n) K x y
   · intro n
-    apply includeLeftSubRight_pi_mem_smul
+    rw [includeLeftSubRight_pi_mem_smul_iff]
     intro i j
-    apply Ideal.mem_sup_of_adicCompletion_mem_map
+    apply Ideal.mem_sup_smul_top_of_adicCompletion_mem_map
     rw [map_sub]
     exact h i j
   · intro x
@@ -155,8 +153,8 @@ theorem existsUnique_of_adicCompletion_eq (J : Ideal A) [IsAdicComplete J A]
     [IsHausdorff J B]
     (hflat : ∀ n, Module.FaithfullyFlat (A ⧸ J ^ n) ((A ⧸ J ^ n) ⊗[A] B))
     (b : B)
-    (h : algebraMap (B ⊗[A] B) (adicCompletion J B B) (b ⊗ₜ[A] 1) =
-      algebraMap (B ⊗[A] B) (adicCompletion J B B) (1 ⊗ₜ[A] b)) :
+    (h : algebraMap (B ⊗[A] B) (J.completedTensorProduct B B) (b ⊗ₜ[A] 1) =
+      algebraMap (B ⊗[A] B) (J.completedTensorProduct B B) (1 ⊗ₜ[A] b)) :
     ∃! a : A, algebraMap A B a = b := by
   simpa only [forall_const] using
     existsUnique_of_adicCompletion_eq_pi (S := fun _ : Unit ↦ B) J (fun n ↦ by
@@ -169,9 +167,9 @@ theorem existsUnique_quotient_of_adicCompletion_eq (J K : Ideal A) [IsAdicComple
     [IsHausdorff J (B ⧸ K.map (algebraMap A B))]
     (hflat : ∀ n, Module.FaithfullyFlat (A ⧸ (J ^ n ⊔ K)) ((A ⧸ (J ^ n ⊔ K)) ⊗[A] B))
     (b : B)
-    (h : algebraMap (B ⊗[A] B) (adicCompletion J B B) (b ⊗ₜ[A] 1) -
-      algebraMap (B ⊗[A] B) (adicCompletion J B B) (1 ⊗ₜ[A] b) ∈
-      K.map (algebraMap A (adicCompletion J B B))) :
+    (h : algebraMap (B ⊗[A] B) (J.completedTensorProduct B B) (b ⊗ₜ[A] 1) -
+      algebraMap (B ⊗[A] B) (J.completedTensorProduct B B) (1 ⊗ₜ[A] b) ∈
+      K.map (algebraMap A (J.completedTensorProduct B B))) :
     ∃! a : A ⧸ K, algebraMap (A ⧸ K) (B ⧸ K.map (algebraMap A B)) a =
       Ideal.Quotient.mk _ b := by
   simpa only [forall_const] using

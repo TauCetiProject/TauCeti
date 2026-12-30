@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Prismatic.Category
 
@@ -19,6 +20,8 @@ the ideal.
 ## Main definitions
 
 * `TauCeti.Prism.Hom.reductionMap f`: the ring homomorphism `A ⧸ I → B ⧸ J` induced by `f`.
+* `TauCeti.Prism.Hom.quotientTo f`: the ring homomorphism `B ⧸ J → D ⧸ I D` induced by an
+  `A`-algebra map `B → D`.
 * `TauCeti.PrismCat.reduction`: the reduction as a functor to commutative rings.
 * `TauCeti.PrismCat.toReduction`: the natural transformation given by `A → A ⧸ I`.
 
@@ -64,6 +67,50 @@ theorem reductionMap_id (P : Prism p A) : (Hom.id P).reductionMap = RingHom.id (
 theorem reductionMap_comp (g : Hom Q R) (f : Hom P Q) :
     (g.comp f).reductionMap = g.reductionMap.comp f.reductionMap :=
   Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ by simp)
+
+/-- The map `B/J → D/ID` associated to an `A`-algebra map `B → D`, where `B` is the target of a map
+of prisms `(A, I) → (B, J)`. -/
+def quotientTo (f : Hom P Q) {D : Type*} [CommRing D] [Algebra A D] :
+    letI := f.toRingHom.toAlgebra
+    (B →ₐ[A] D) → (B ⧸ Q.ideal) →+* (D ⧸ P.ideal.map (algebraMap A D)) := by
+  let := f.toRingHom.toAlgebra
+  intro φ
+  refine Ideal.quotientMap _ φ.toRingHom (Ideal.map_le_iff_le_comap.mp ?_)
+  rw [← f.map_ideal_algebraMap (RingHom.algebraMap_toAlgebra _).symm, Ideal.map_map,
+    AlgHom.toRingHom_eq_coe, φ.comp_algebraMap]
+
+/-- `quotientTo` sends the class of `b` to the class of `φ b`. -/
+@[simp]
+theorem quotientTo_mk (f : Hom P Q) {D : Type*} [CommRing D] [Algebra A D] :
+    letI := f.toRingHom.toAlgebra
+    ∀ (φ : B →ₐ[A] D) (b : B),
+      f.quotientTo φ (Ideal.Quotient.mk Q.ideal b) = Ideal.Quotient.mk _ (φ b) := by
+  intro φ b
+  simp only [quotientTo, Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
+/-- On the classes coming from `A/I`, the map `quotientTo` is the structure map of the
+`A/I`-algebra `D/ID`. -/
+@[simp]
+theorem quotientTo_reductionMap (f : Hom P Q) {D : Type*} [CommRing D] [Algebra A D] :
+    letI := f.toRingHom.toAlgebra
+    ∀ (φ : B →ₐ[A] D) (a : A ⧸ P.ideal), f.quotientTo φ (f.reductionMap a) =
+      algebraMap (A ⧸ P.ideal) (D ⧸ P.ideal.map (algebraMap A D)) a := by
+  let := f.toRingHom.toAlgebra
+  intro φ a
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+  rw [reductionMap_mk, quotientTo_mk, Ideal.Quotient.algebraMap_quotient_map_quotient,
+    ← φ.commutes, RingHom.algebraMap_toAlgebra, coe_toRingHom]
+
+/-- An equation in `B/J` between the image of a class of `A/I` and the class of `b` is the same
+equation in `B/IB`, for the algebra structure on `B` given by the map of prisms. -/
+theorem reductionMap_eq_iff (f : Hom P Q) (a : A ⧸ P.ideal) (b : B) :
+    letI := f.toRingHom.toAlgebra
+    f.reductionMap a = Ideal.Quotient.mk Q.ideal b ↔
+      algebraMap (A ⧸ P.ideal) (B ⧸ P.ideal.map (algebraMap A B)) a = Ideal.Quotient.mk _ b := by
+  let := f.toRingHom.toAlgebra
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
+  rw [reductionMap_mk, Ideal.Quotient.algebraMap_quotient_map_quotient, Ideal.Quotient.eq,
+    Ideal.Quotient.eq, RingHom.algebraMap_toAlgebra, f.map_ideal_eq, coe_toRingHom]
 
 end Prism.Hom
 

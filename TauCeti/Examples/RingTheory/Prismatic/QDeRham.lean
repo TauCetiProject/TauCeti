@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Ring.QInteger
 import TauCeti.RingTheory.PowerSeries.QInteger
 import TauCeti.RingTheory.Polynomial.QInteger
-import TauCeti.RingTheory.Prismatic.Bounded
+import TauCeti.RingTheory.Prismatic.Bounded.Basic
 import TauCeti.RingTheory.Prismatic.QDeRham
 import TauCeti.RingTheory.Prismatic.Transversal
 

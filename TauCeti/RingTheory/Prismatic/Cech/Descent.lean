@@ -5,161 +5,116 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Prismatic.Cech
-public import TauCeti.RingTheory.Prismatic.Flat.Basic
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
-import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.Prismatic.Bounded.Hom
+public import TauCeti.RingTheory.Prismatic.Cech.Basic
+public import TauCeti.RingTheory.Prismatic.Flat.Family
+public import TauCeti.RingTheory.Prismatic.Reduction
 import TauCeti.RingTheory.Flat.Amitsur.Completion
+import TauCeti.RingTheory.Prismatic.Bounded.Hom
 import TauCeti.RingTheory.Prismatic.Flat.Bounded
-import TauCeti.RingTheory.Flat.CompletelyFlat.Pi
-import TauCeti.RingTheory.Flat.CompletelyFlat.Quotient
 
 /-!
 # Degree-zero Čech descent on bounded prisms
 
-For a bounded prism `(A, I)`, the two structure rings are `A` and `A/I`. On the overlap
-of two maps to `B` and `C` the matching equations are taken in the `(p,I)`-adic
-completion of `B ⊗[A] C` and its quotient by the extension of `I`, respectively.
+Let `(A, I)` be a bounded prism and `f i : (A, I) → (S i, J i)` a finite jointly faithfully flat
+family of maps of prisms. A family of sections `b i : S i` comes from a section over `A` exactly when
+`b i` and `b j` have the same image in the completed overlap of `f i` and `f j` for all `i` and `j`,
+and that section is then unique. The same holds for the Hodge–Tate structure rings `A/I` and
+`S i/J i`, with the quotients of the completed overlaps by the extension of `I`.
 
-For a finite cover, complete faithful flatness of the product gives faithful flatness
-modulo every power and after further reduction modulo `I`. Each member is flat, hence
-bounded. This gives completeness for both rings. The equivalences below express the
-equalizer condition, including uniqueness, for families and for a single cover.
+These are the equalizer statements in degree zero for the structure sheaves of the site of bounded
+prisms. Every `S i` is bounded, hence complete, and the product of the `S i` is faithfully flat
+modulo every power of `(p, I)`, so the descent of `TauCeti.RingTheory.Flat.Amitsur.Completion`
+applies. No prism of the family has to be orientable.
+
+## Main results
+
+* `TauCeti.Prism.Hom.JointlyFaithfullyFlat.cech_eq_iff`,
+  `TauCeti.Prism.Hom.JointlyFaithfullyFlat.cech_quotient_eq_iff`: descent for a finite family.
+* `TauCeti.Prism.Hom.IsFaithfullyFlat.cech_eq_iff`,
+  `TauCeti.Prism.Hom.IsFaithfullyFlat.cech_quotient_eq_iff`: descent for a single map.
 
 ## References
 
-* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Corollary 3.12.
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Corollary 3.12.
 -/
 
 public section
 
-open Algebra.TensorProduct
-open scoped TensorProduct
-
 universe u
 
-namespace TauCeti.Prism
+namespace TauCeti.Prism.Hom
 
-open DerivedDeRham
-
-variable {p : ℕ} [Fact p.Prime] {A B : Type u} [CommRing A] [CommRing B]
-  [DeltaRing p A] [DeltaRing p B]
-  {P : Prism p A} {Q : Prism p B}
-
-namespace Hom
+variable {p : ℕ} [Fact p.Prime] {A : Type u} [CommRing A] [DeltaRing p A] {P : Prism p A}
 
 section Family
 
-variable {ι : Type u} {S : ι → Type u} [∀ i, CommRing (S i)] [∀ i, DeltaRing p (S i)]
+variable {ι : Type*} [Finite ι] {S : ι → Type u} [∀ i, CommRing (S i)] [∀ i, DeltaRing p (S i)]
   {U : ∀ i, Prism p (S i)} {f : ∀ i, Hom P (U i)}
 
-/-- A finite family covers when the product is completely faithfully flat over the
-source. No individual member is required to be faithful. -/
-def IsCover (f : ∀ i, Hom P (U i)) : Prop :=
-  let : ∀ i, Algebra A (S i) := fun i ↦ (f i).toRingHom.toAlgebra
-  Finite ι ∧ IsCompletelyFaithfullyFlatModule A P.idealOfDefinition (ModuleCat.of A (∀ i, S i))
-
-/-- A family covers exactly when it is finite and its product is completely faithfully flat. -/
-theorem isCover_iff (f : ∀ i, Hom P (U i)) :
-    letI : ∀ i, Algebra A (S i) := fun i ↦ (f i).toRingHom.toAlgebra
-    IsCover f ↔ Finite ι ∧
-      IsCompletelyFaithfullyFlatModule A P.idealOfDefinition (ModuleCat.of A (∀ i, S i)) :=
-  Iff.rfl
-
-/-- Every member of a cover is flat. -/
-theorem IsCover.isFlat (hf : IsCover f) (i : ι) : (f i).IsFlat := by
-  let : ∀ i, Algebra A (S i) := fun i ↦ (f i).toRingHom.toAlgebra
-  exact ((f i).isFlat_iff).2 (hf.2.isCompletelyFlatModule.of_pi i)
-
-/-- Pairwise matching sections of the structure ring descend uniquely. -/
-theorem IsCover.cech_eq_iff (hf : IsCover f) (hP : P.IsBounded)
+/-- **Descent of sections along a finite family.** For a finite jointly faithfully flat family over
+a bounded prism, sections over the members match on all pairwise completed overlaps exactly when they
+come from a unique section over the base. -/
+theorem JointlyFaithfullyFlat.cech_eq_iff (hf : JointlyFaithfullyFlat f) (hP : P.IsBounded)
     (b : ∀ i, S i) :
     (∀ i j, (f i).cechLeft (f j) (b i) = (f i).cechRight (f j) (b j)) ↔
       ∃! a : A, ∀ i, f i a = b i := by
   let : ∀ i, Algebra A (S i) := fun i ↦ (f i).toRingHom.toAlgebra
-  have : Finite ι := hf.1
   have : IsAdicComplete P.idealOfDefinition A := hP.isAdicComplete
-  have : ∀ i, IsAdicComplete P.idealOfDefinition (S i) :=
-    fun i ↦ (f i).isAdicComplete_of_bounded ((hf.isFlat i).isBounded hP)
-  refine ⟨fun h ↦ Ideal.existsUnique_of_adicCompletion_eq_pi P.idealOfDefinition ?_ b (by
-    simpa only [cechLeft_apply, cechRight_apply] using h), ?_⟩
-  · exact fun n ↦ (isCompletelyFaithfullyFlatModule_iff.1
-      (hf.2.of_pow_le (le_refl (P.idealOfDefinition ^ n)))).2
-  · rintro ⟨a, ha, -⟩ i j
-    rw [← ha, ← ha]
-    exact (((f i).cechLeft (f j)).commutes a).trans (((f i).cechRight (f j)).commutes a).symm
+  have (i : ι) : IsAdicComplete P.idealOfDefinition (S i) :=
+    (f i).isAdicComplete_of_bounded ((hf.isFlat i).isBounded hP)
+  refine ⟨fun h ↦ ?_, fun ⟨a, ha, _⟩ i j ↦ ?_⟩
+  · simpa only [RingHom.algebraMap_toAlgebra, coe_toRingHom] using
+      Ideal.existsUnique_of_adicCompletion_eq_pi P.idealOfDefinition
+        (fun n ↦ hf.faithfullyFlat_quotient_tensorProduct_pi
+          (fun i ↦ (RingHom.algebraMap_toAlgebra (f i).toRingHom).symm) (le_refl (_ ^ n))) b
+        (by simpa only [cechLeft_apply, cechRight_apply] using h)
+  · rw [← ha i, ← ha j]
+    exact (f i).cechLeft_map_eq_cechRight_map (f j) a
 
-/-- Pairwise matching sections of the quotient structure ring descend uniquely. -/
-theorem IsCover.cech_quotient_eq_iff (hf : IsCover f) (hP : P.IsBounded)
-    (b : ∀ i, S i ⧸ (U i).ideal) :
+/-- **Descent of Hodge–Tate sections along a finite family.** For a finite jointly faithfully flat
+family over a bounded prism `(A, I)`, sections of the quotients `S i/J i` match on all pairwise
+completed overlaps modulo `I` exactly when they come from a unique element of `A/I`. -/
+theorem JointlyFaithfullyFlat.cech_quotient_eq_iff (hf : JointlyFaithfullyFlat f)
+    (hP : P.IsBounded) (b : ∀ i, S i ⧸ (U i).ideal) :
     (∀ i j, (f i).quotientTo ((f i).cechLeft (f j)) (b i) =
       (f j).quotientTo ((f i).cechRight (f j)) (b j)) ↔
-      ∃! a : A ⧸ P.ideal, ∀ i, (f i).quotientMap a = b i := by
+      ∃! a : A ⧸ P.ideal, ∀ i, (f i).reductionMap a = b i := by
   let : ∀ i, Algebra A (S i) := fun i ↦ (f i).toRingHom.toAlgebra
-  have : Finite ι := hf.1
   have := hP.isAdicComplete_quotient
-  have : ∀ i, IsAdicComplete P.idealOfDefinition (S i ⧸ P.ideal.map (algebraMap A (S i))) :=
-    fun i ↦ (f i).isAdicComplete_quotient_of_bounded ((hf.isFlat i).isBounded hP)
-  constructor
+  have (i : ι) : IsAdicComplete P.idealOfDefinition (S i ⧸ P.ideal.map (algebraMap A (S i))) :=
+    (f i).isAdicComplete_quotient_of_bounded ((hf.isFlat i).isBounded hP)
+  refine ⟨?_, fun ⟨a, ha, _⟩ i j ↦ ?_⟩
   · choose x hx using fun i ↦ Ideal.Quotient.mk_surjective (b i)
     intro h
-    simp only [← hx, quotientMap_eq_iff, quotientTo_mk, cechLeft_apply, cechRight_apply] at h ⊢
-    refine Ideal.existsUnique_quotient_of_adicCompletion_eq_pi P.idealOfDefinition P.ideal ?_ x ?_
-    · exact fun n ↦ (isCompletelyFaithfullyFlatModule_iff.1
-        (hf.2.of_pow_le (le_sup_left : P.idealOfDefinition ^ n ≤ _ ⊔ P.ideal))).2
-    · exact fun i j ↦ Ideal.Quotient.eq.mp (h i j)
-  · rintro ⟨a, ha, -⟩ i j
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    rw [← ha, ← ha, quotientMap_mk, quotientMap_mk, quotientTo_mk, quotientTo_mk]
-    exact congrArg (Ideal.Quotient.mk _)
-      ((((f i).cechLeft (f j)).commutes a).trans (((f i).cechRight (f j)).commutes a).symm)
-
-/-- The empty family covers precisely over the zero prism. -/
-theorem isCover_iff_of_isEmpty [IsEmpty ι] (f : ∀ i, Hom P (U i)) :
-    IsCover f ↔ Subsingleton A := by
-  let : ∀ i, Algebra A (S i) := fun i ↦ (f i).toRingHom.toAlgebra
-  constructor
-  · intro hf
-    have h : Module.FaithfullyFlat (A ⧸ P.idealOfDefinition)
-        ((A ⧸ P.idealOfDefinition) ⊗[A] (∀ i, S i)) :=
-      (isCompletelyFaithfullyFlatModule_iff.1 hf.2).2
-    have hs : Subsingleton (A ⧸ P.idealOfDefinition) :=
-      (FaithfulSMul.algebraMap_injective (A ⧸ P.idealOfDefinition)
-        ((A ⧸ P.idealOfDefinition) ⊗[A] (∀ i, S i))).subsingleton
-    exact Ideal.subsingleton_of_le_jacobson (I := P.idealOfDefinition)
-      P.isDerivedComplete.le_jacobson
-  · intro h
-    have : Module.FaithfullyFlat A (∀ i, S i) :=
-      ⟨fun m hm ↦ (hm.ne_top (Subsingleton.elim _ _)).elim⟩
-    exact ⟨inferInstance, isCompletelyFaithfullyFlatModule_of_faithfullyFlat
-      (ModuleCat.of A (∀ i, S i))⟩
+    simp only [← hx, reductionMap_eq_iff, quotientTo_mk, cechLeft_apply, cechRight_apply] at h ⊢
+    exact Ideal.existsUnique_quotient_of_adicCompletion_eq_pi P.idealOfDefinition P.ideal
+      (fun n ↦ hf.faithfullyFlat_quotient_tensorProduct_pi
+        (fun i ↦ (RingHom.algebraMap_toAlgebra (f i).toRingHom).symm)
+        (le_sup_left : P.idealOfDefinition ^ n ≤ _ ⊔ P.ideal)) x
+      fun i j ↦ Ideal.Quotient.eq.mp (h i j)
+  · rw [← ha i, ← ha j, quotientTo_reductionMap, quotientTo_reductionMap]
 
 end Family
 
-/-- The one-member covers are exactly the faithfully flat maps of prisms. -/
-theorem isCover_singleton_iff {ι : Type u} [Unique ι] (f : Hom P Q) :
-    IsCover (fun _ : ι ↦ f) ↔ f.IsFaithfullyFlat := by
-  let := f.toRingHom.toAlgebra
-  let e := (LinearEquiv.funUnique ι A B).toModuleIso
-  rw [f.isFaithfullyFlat_iff]
-  exact ⟨fun h ↦ h.2.of_iso e, fun h ↦ ⟨inferInstance, h.of_iso e.symm⟩⟩
+variable {B : Type u} [CommRing B] [DeltaRing p B] {Q : Prism p B}
 
-/-- The structure ring is the equalizer for a single faithfully flat cover. -/
+/-- **Descent of sections along a faithfully flat map** of prisms with bounded source: `b` has equal
+images in the completed overlap of `f` with itself exactly when it comes from a unique section over
+the source. -/
 theorem IsFaithfullyFlat.cech_eq_iff {f : Hom P Q} (hf : f.IsFaithfullyFlat)
     (hP : P.IsBounded) (b : B) :
     f.cechLeft f b = f.cechRight f b ↔ ∃! a : A, f a = b := by
   simpa only [forall_const] using
-    ((isCover_singleton_iff (ι := PUnit.{u+1}) f).mpr hf).cech_eq_iff hP (fun _ ↦ b)
+    (jointlyFaithfullyFlat_iff_of_unique (f := fun _ : Unit ↦ f)).2 hf |>.cech_eq_iff hP fun _ ↦ b
 
-/-- The quotient by the prism ideal is the equalizer for a single faithfully flat cover. -/
+/-- **Descent of Hodge–Tate sections along a faithfully flat map** of prisms with bounded source. -/
 theorem IsFaithfullyFlat.cech_quotient_eq_iff {f : Hom P Q} (hf : f.IsFaithfullyFlat)
     (hP : P.IsBounded) (b : B ⧸ Q.ideal) :
     f.quotientTo (f.cechLeft f) b = f.quotientTo (f.cechRight f) b ↔
-      ∃! a : A ⧸ P.ideal, f.quotientMap a = b := by
+      ∃! a : A ⧸ P.ideal, f.reductionMap a = b := by
   simpa only [forall_const] using
-    ((isCover_singleton_iff (ι := PUnit.{u+1}) f).mpr hf).cech_quotient_eq_iff hP (fun _ ↦ b)
+    (jointlyFaithfullyFlat_iff_of_unique (f := fun _ : Unit ↦ f)).2 hf
+      |>.cech_quotient_eq_iff hP fun _ ↦ b
 
-end Hom
-
-end TauCeti.Prism
+end TauCeti.Prism.Hom
