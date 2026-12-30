@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.AsymptoticSum
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Homogeneous
+import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.SymbolMap
 
 /-!
 # Weakly polyhomogeneous symbols
@@ -41,6 +42,10 @@ The terms are required to be quasi-homogeneous above one radius common to all of
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coefficient_term_eq`: for `μ > m - 1`, the terms are
   determined by the symbol at large frequencies and at the parameters whose dilation orbit stays in
   `R`.
+* `TauCeti.WeakParameterSymbol.IsPolyhomogeneous.spatialDeriv`,
+  `TauCeti.WeakParameterSymbol.IsPolyhomogeneous.frequencyDeriv`,
+  `TauCeti.WeakParameterSymbol.IsPolyhomogeneous.comp`: position derivatives keep the degree,
+  frequency derivatives lower it by `1`, and pointwise compositions add the degrees.
 * `TauCeti.WeakParameterSymbol.isPolyhomogeneous_ofSymbol`: classical symbols of order `m`, as
   symbols independent of the parameter, are weakly polyhomogeneous of degree `m`.
 
@@ -225,6 +230,42 @@ theorem IsAsymptoticSum.isPolyhomogeneous_of_forall_isAsymptoticSum
       (WeakParameterSymbol.inclusion (by simp) le_rfl (c j)) (e j))
     (he : ∀ j k : ℕ, (e j k).IsQuasiHomogeneousAbove (μ - j - k) ρ) : a.IsPolyhomogeneous μ :=
   ⟨ρ, _, isQuasiHomogeneousAbove_diagonalTerms he, ha.diagonalTerms hc⟩
+
+/-- **The pointwise composition of weakly polyhomogeneous symbols** of degrees `μ'` and `μ` is
+weakly polyhomogeneous of degree `μ' + μ`. -/
+theorem IsPolyhomogeneous.comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] {μ' : ℝ}
+    {b : WeakParameterSymbol n R W U d m'} {a : WeakParameterSymbol n R V W d m}
+    (hb : b.IsPolyhomogeneous μ') (ha : a.IsPolyhomogeneous μ) :
+    (b.comp a).IsPolyhomogeneous (μ' + μ) := by
+  obtain ⟨ρ', s, hs, hbs⟩ := hb
+  obtain ⟨ρ, t, ht, hat⟩ := ha
+  exact ⟨max ρ' ρ, _, isQuasiHomogeneousAbove_diagonalTerms fun j k ↦
+    ((((hs j).mono (le_max_left _ _)).comp ((ht k).mono (le_max_right _ _))).inclusion _
+      ).congr_degree (by ring), hbs.comp_diagonalTerms hat⟩
+
+section Deriv
+
+variable [CompleteSpace W]
+
+/-- A position derivative of a weakly polyhomogeneous symbol is weakly polyhomogeneous of the same
+degree. -/
+theorem IsPolyhomogeneous.spatialDeriv {a : WeakParameterSymbol n R V W d m}
+    (ha : a.IsPolyhomogeneous μ) (l : Fin n) : (spatialDeriv l a).IsPolyhomogeneous μ := by
+  obtain ⟨ρ, t, ht, hat⟩ := ha
+  exact (hat.spatialDeriv l).isPolyhomogeneous (fun _ ↦ le_rfl) (fun k ↦ (ht k).spatialDeriv l)
+    (funext fun p ↦ funext fun r ↦ by simp)
+
+/-- A frequency derivative of a weakly polyhomogeneous symbol of degree `μ` is weakly
+polyhomogeneous of degree `μ - 1`. -/
+theorem IsPolyhomogeneous.frequencyDeriv {a : WeakParameterSymbol n R V W d m}
+    (ha : a.IsPolyhomogeneous μ) (l : Fin n) :
+    (frequencyDeriv l a).IsPolyhomogeneous (μ - 1) := by
+  obtain ⟨ρ, t, ht, hat⟩ := ha
+  exact (hat.frequencyDeriv l).isPolyhomogeneous (fun k ↦ (sub_right_comm m (k : ℝ) 1).le)
+    (fun k ↦ ((ht k).frequencyDeriv (lt_add_one ρ) l).congr_degree (sub_right_comm _ _ _))
+    (funext fun p ↦ funext fun r ↦ by simp)
+
+end Deriv
 
 /-- **Classical symbols are weakly polyhomogeneous.** A classical symbol of order `m`, as a symbol
 independent of the parameter, is weakly polyhomogeneous of degree `m`. -/

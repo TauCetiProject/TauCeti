@@ -58,6 +58,8 @@ remainder is the remainder of the Borel sum `TauCeti.Symbol.borelSum` of the sym
 * `TauCeti.WeakParameterSymbol.diagonalTerms`,
   `TauCeti.WeakParameterSymbol.IsAsymptoticSum.diagonalTerms`: expanding every term `cⱼ ∼ ∑ₖ e j k`
   of an asymptotic sum gives the asymptotic sum of the diagonal sums `∑_{j + k = l} e j k`.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.comp_diagonalTerms`: the pointwise composition of
+  asymptotic sums `b ∼ ∑ⱼ sⱼ` and `a ∼ ∑ₖ tₖ` is the asymptotic sum of `∑_{j + k = l} sⱼ ∘ tₖ`.
 
 ## References
 
@@ -408,6 +410,32 @@ theorem IsAsymptoticSum.sub {b b' : WeakParameterSymbol n R V W d (m 0)}
     (h' : b'.IsAsymptoticSum a') : (b - b').IsAsymptoticSum fun k ↦ a k - a' k := by
   simpa only [sub_eq_add_neg] using h.add h'.neg
 
+section Comp
+
+variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] {μ : ℝ}
+
+/-- Composing an asymptotic sum pointwise with a fixed symbol on the left gives the asymptotic sum
+of the compositions. -/
+theorem IsAsymptoticSum.comp_left {a : WeakParameterSymbol n R V W d (m 0)}
+    {t : ∀ k, WeakParameterSymbol n R V W d (m k)} (h : a.IsAsymptoticSum t)
+    (b : WeakParameterSymbol n R W U d μ) :
+    IsAsymptoticSum (m := fun k ↦ μ + m k) (b.comp a) fun k ↦ b.comp (t k) := fun N ↦ by
+  obtain ⟨c, hc⟩ := h N
+  refine ⟨b.comp c, funext fun p ↦ funext fun r ↦ ?_⟩
+  simp [← hc, ContinuousLinearMap.comp_finsetSum]
+
+/-- Composing an asymptotic sum pointwise with a fixed symbol on the right gives the asymptotic sum
+of the compositions. -/
+theorem IsAsymptoticSum.comp_right {b : WeakParameterSymbol n R W U d (m 0)}
+    {s : ∀ k, WeakParameterSymbol n R W U d (m k)} (h : b.IsAsymptoticSum s)
+    (a : WeakParameterSymbol n R V W d μ) :
+    IsAsymptoticSum (m := fun k ↦ m k + μ) (b.comp a) fun k ↦ (s k).comp a := fun N ↦ by
+  obtain ⟨c, hc⟩ := h N
+  refine ⟨c.comp a, funext fun p ↦ funext fun r ↦ ?_⟩
+  simp [← hc, ContinuousLinearMap.finsetSum_comp]
+
+end Comp
+
 section Rearrangement
 
 variable {μ : ℝ}
@@ -455,6 +483,27 @@ theorem IsAsymptoticSum.diagonalTerms {b : WeakParameterSymbol n R V W d μ}
   simp only [coefficient_add, coefficient_sum, coefficient_inclusion, hsum, ← hs, ht',
     sum_sub_distrib]
   abel
+
+/-- **The pointwise composition of asymptotic sums.** If `b ∼ ∑ⱼ sⱼ` with `sⱼ` of order `μ' - j`
+and `a ∼ ∑ₖ tₖ` with `tₖ` of order `μ - k`, then `b ∘ a` is an asymptotic sum of the diagonal sums
+`∑_{j + k = l} sⱼ ∘ tₖ` of orders `μ' + μ - l`. -/
+theorem IsAsymptoticSum.comp_diagonalTerms {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
+    {μ' : ℝ} {b : WeakParameterSymbol n R W U d μ'} {a : WeakParameterSymbol n R V W d μ}
+    {s : ∀ j : ℕ, WeakParameterSymbol n R W U d (μ' - j)}
+    {t : ∀ k : ℕ, WeakParameterSymbol n R V W d (μ - k)}
+    (hb : IsAsymptoticSum (m := fun j : ℕ ↦ μ' - j) (inclusion (by simp) le_rfl b) s)
+    (ha : IsAsymptoticSum (m := fun k : ℕ ↦ μ - k) (inclusion (by simp) le_rfl a) t) :
+    IsAsymptoticSum (m := fun l : ℕ ↦ μ' + μ - l) (inclusion (by simp) le_rfl (b.comp a))
+      (WeakParameterSymbol.diagonalTerms fun j k ↦
+        inclusion (le_of_eq (by ring)) le_rfl ((s j).comp (t k))) := by
+  refine IsAsymptoticSum.diagonalTerms
+    (c := fun j ↦ inclusion (le_of_eq (by ring)) le_rfl ((s j).comp a)) (fun N ↦ ?_) fun j N ↦ ?_
+  · obtain ⟨c, hc⟩ := hb.comp_right a N
+    refine ⟨inclusion (le_of_eq (by ring)) le_rfl c, funext fun p ↦ funext fun r ↦ ?_⟩
+    simpa using congrFun (congrFun hc p) r
+  · obtain ⟨c, hc⟩ := ha.comp_left (s j) N
+    refine ⟨inclusion (le_of_eq (by ring)) le_rfl c, funext fun p ↦ funext fun r ↦ ?_⟩
+    simpa using congrFun (congrFun hc p) r
 
 end Rearrangement
 
