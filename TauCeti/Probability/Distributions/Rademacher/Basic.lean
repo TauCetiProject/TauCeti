@@ -343,7 +343,7 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_sq_eq_one_of_rademacherMeasure
     rcases hω with hω | hω <;> simp [hω]
 
 /-- The product of two independent fair signs is independent of either factor separately. -/
-theorem _root_.ProbabilityTheory.IndepFun.indepFun_mul_rademacher
+theorem _root_.ProbabilityTheory.IndepFun.indepFun_mul_of_hasLaw_rademacherMeasure
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {r s : Ω → ℝ} (h : IndepFun r s P)
     (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
     IndepFun (fun ω ↦ r ω * s ω) r P ∧ IndepFun (fun ω ↦ r ω * s ω) s P := by

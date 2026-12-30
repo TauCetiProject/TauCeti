@@ -42,7 +42,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {r s : Ω → ℝ}
 /-- The diagonal event separates the joint law of `(rs · r, s)` from that of `(r, s)`.
 The transformed pair lies on the diagonal almost surely, while the independent pair
 lies there with probability one half. -/
-private theorem _root_.ProbabilityTheory.IndepFun.not_identDistrib_mul_rademacher
+private theorem _root_.ProbabilityTheory.IndepFun.not_identDistrib_mul_of_hasLaw_rademacherMeasure
     (h : IndepFun r s P)
     (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
     ¬ IdentDistrib (fun ω ↦ (r ω * s ω * r ω, s ω)) (fun ω ↦ (r ω, s ω)) P P := by
@@ -88,11 +88,11 @@ theorem _root_.ProbabilityTheory.IndepFun.randomization_counterexample
   have hne : ¬ IdentDistrib (fun ω i ↦ U i ω • X i ω) (fun ω i ↦ X i ω) P P := by
     intro hd
     have hp := hd.comp (show Measurable (fun z : Fin 2 → ℝ ↦ (z 0, z 1)) by fun_prop)
-    apply h.not_identDistrib_mul_rademacher hr hs
+    apply h.not_identDistrib_mul_of_hasLaw_rademacherMeasure hr hs
     simpa [Function.comp_def, U, X] using hp
   refine ⟨hi, hsym, hm, hu, ?_, fun hj ↦ hne (hi.randomize_joint hsym hj hm hu), hne⟩
   intro i
-  obtain ⟨h₀, h₁⟩ := h.indepFun_mul_rademacher hr hs
+  obtain ⟨h₀, h₁⟩ := h.indepFun_mul_of_hasLaw_rademacherMeasure hr hs
   have hp : IndepFun (fun ω ↦ r ω * s ω) (X i) P := by
     fin_cases i
     exacts [h₀, h₁]
