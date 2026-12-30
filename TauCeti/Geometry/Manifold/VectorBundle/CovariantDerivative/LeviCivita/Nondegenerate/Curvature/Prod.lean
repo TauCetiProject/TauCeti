@@ -20,6 +20,10 @@ scalar curvature are the sums of those of the factors:
 `R((u₁, u₂), (v₁, v₂)) (w₁, w₂) = (R₁(u₁, v₁) w₁, R₂(u₂, v₂) w₂)`,
 `Ric((u₁, u₂), (v₁, v₂)) = Ric₁(u₁, v₁) + Ric₂(u₂, v₂)`, and `S(x, y) = S₁(x) + S₂(y)`.
 
+The three connections are assumed smooth (`ContMDiffCovariantDerivative _ ∞`), and the regularity
+class `k` in which the metrics are bundled must satisfy `2 ≤ k`: the statements do not cover metrics
+whose Levi-Civita connections have finite regularity.
+
 These are the formulas for warped products with warping function `1`. The Riemannian case is
 `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Prod`.
 

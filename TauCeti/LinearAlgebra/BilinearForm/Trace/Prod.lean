@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.Trace.Prod
 
 On `A × C`, identified with `V` by a linear equivalence, let `B` be the orthogonal sum
 `B₁ + c B₂` of nondegenerate forms. The trace with respect to `B` of a bilinear form
-that is also a sum of forms `C₁` on `A` and `C₂` on `C` is `tr_{B₁} C₁ + c⁻¹ tr_{B₂} C₂`. This is
+that is also a sum of forms `D₁` on `A` and `D₂` on `C` is `tr_{B₁} D₁ + c⁻¹ tr_{B₂} D₂`. This is
 the algebra behind the scalar curvature of products and warped products, where `c` is the square of
 the warping function.
 

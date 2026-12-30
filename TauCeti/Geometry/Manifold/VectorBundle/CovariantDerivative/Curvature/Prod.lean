@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.WarpedProd
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 
 /-!
@@ -126,23 +127,6 @@ theorem curvatureOperator_leviCivitaConnection_prodVectorField (hX₁ : CMDiff �
     leviCivitaConnection_prodVectorField (hd hZ₁ hZ₂ p).1 (hd hZ₁ hZ₂ p).2, map_sub, map_sub]
   simp only [tangentSpaceProdEquiv_prodVectorField, curvatureOperator_apply, Prod.mk_sub_mk]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
-/-- The orthogonal product of the metrics of the factors is the inner product of the product. -/
-private theorem prodTangentSpace_ofRiemannianBundle_apply (p : M × N)
-    (v w : TangentSpace (I.prod J) p) :
-    (ofRiemannianBundle I M).prodTangentSpace (ofRiemannianBundle J N) p v w = inner ℝ v w := by
-  rw [prodTangentSpace_apply, ofRiemannianBundle_apply, ofRiemannianBundle_apply,
-    inner_tangentSpace_prod]
-
-variable (I J) in
-/-- The Levi-Civita connection of a Riemannian product is one of the orthogonal product of the
-associated nondegenerate metrics. -/
-private theorem isLeviCivitaConnection_prodTangentSpace :
-    ((ofRiemannianBundle I M).prodTangentSpace (ofRiemannianBundle J N)).IsLeviCivitaConnection
-      (leviCivitaConnection (I.prod J) (M × N)) :=
-  (isLeviCivitaConnection_iff_of_apply_eq_inner prodTangentSpace_ofRiemannianBundle_apply).2
-    (isLeviCivitaConnection_leviCivitaConnection (I.prod J))
-
 variable [T2Space M] [T2Space N]
 
 /-- **The curvature tensor of a product metric** is the product of the curvature tensors of the
@@ -155,7 +139,7 @@ theorem tangentSpaceProdEquiv_curvatureTensor_leviCivitaConnection_prod (p : M �
         (leviCivitaConnection J N).curvatureTensor p.2 (tangentSpaceProdEquiv p u).2
           (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2) := by
   rw [IsLeviCivitaConnection.tangentSpaceProdEquiv_curvatureTensor_prodTangentSpace
-    (isLeviCivitaConnection_prodTangentSpace I J)
+    (isLeviCivitaConnection_prodTangentSpace_leviCivitaConnection I M J N)
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp)]
 
@@ -181,7 +165,8 @@ theorem ricciTensor_leviCivitaConnection_prod (p : M × N) (u v : TangentSpace (
           (tangentSpaceProdEquiv p v).1 +
         (leviCivitaConnection J N).ricciTensor p.2 (tangentSpaceProdEquiv p u).2
           (tangentSpaceProdEquiv p v).2 := by
-  rw [(isLeviCivitaConnection_prodTangentSpace I J).ricciTensor_prodTangentSpace
+  rw [IsLeviCivitaConnection.ricciTensor_prodTangentSpace
+    (isLeviCivitaConnection_prodTangentSpace_leviCivitaConnection I M J N)
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp)]
 
@@ -191,10 +176,11 @@ theorem scalarCurvature_leviCivitaConnection_prod (p : M × N) :
     (leviCivitaConnection (I.prod J) (M × N)).scalarCurvature p =
       (leviCivitaConnection I M).scalarCurvature p.1 +
         (leviCivitaConnection J N).scalarCurvature p.2 := by
-  have hS := (isLeviCivitaConnection_prodTangentSpace I J).scalarCurvature_prodTangentSpace
+  have hS := IsLeviCivitaConnection.scalarCurvature_prodTangentSpace
+    (isLeviCivitaConnection_prodTangentSpace_leviCivitaConnection I M J N)
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
     (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p
-  rwa [scalarCurvature_eq_of_apply_eq_inner _ _ (prodTangentSpace_ofRiemannianBundle_apply p),
+  rwa [prodTangentSpace_ofRiemannianBundle, scalarCurvature_ofRiemannianBundle,
     scalarCurvature_ofRiemannianBundle, scalarCurvature_ofRiemannianBundle] at hS
 
 end TauCeti.Manifold
