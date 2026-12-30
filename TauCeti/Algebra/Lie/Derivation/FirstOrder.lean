@@ -108,6 +108,16 @@ theorem firstOrderAlgEquiv_symm_apply (D : derivationLieAlgebra K B) (x : B) :
     (firstOrderAlgEquiv e he D).symm x = x - e • (D : Module.End K B) x :=
   (rfl)
 
+/-- The automorphism `1 + e • D` fixes the multiples of `e`. -/
+theorem firstOrderAlgEquiv_apply_smul (D : derivationLieAlgebra K B) (x : B) :
+    firstOrderAlgEquiv e he D (e • x) = e • x := by
+  rw [firstOrderAlgEquiv_apply, map_smul, smul_smul, he, zero_smul, add_zero]
+
+/-- The inverse automorphism `1 - e • D` fixes the multiples of `e`. -/
+theorem firstOrderAlgEquiv_symm_apply_smul (D : derivationLieAlgebra K B) (x : B) :
+    (firstOrderAlgEquiv e he D).symm (e • x) = e • x := by
+  rw [AlgEquiv.symm_apply_eq, firstOrderAlgEquiv_apply_smul]
+
 variable {e} in
 /-- **First-order automorphisms are natural**: if an additive map `φ : B → C` intertwines the
 derivation `P` with `Q` and multiplication by `e` with multiplication by `e'`, it intertwines
@@ -128,8 +138,7 @@ include hσ
 
 /-- The inverse of an automorphism `1 + e • D` fixes the multiples of `e`. -/
 theorem symm_apply_smul_of_eq_firstOrderAlgEquiv (x : B) : σ.symm (e • x) = e • x := by
-  rw [RingEquiv.symm_apply_eq, hσ, firstOrderAlgEquiv_apply, map_smul, smul_smul, he, zero_smul,
-    add_zero]
+  rw [RingEquiv.symm_apply_eq, hσ, firstOrderAlgEquiv_apply_smul]
 
 /-- For the inverse of an automorphism `σ = 1 + e • D` and a scalar `r`,
 `r • σ⁻¹ (-(e • x)) = -((r * e) • x)`. -/
