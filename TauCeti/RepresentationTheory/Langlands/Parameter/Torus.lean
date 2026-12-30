@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Langlands.Parameter.LanglandsGroup
 public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import TauCeti.Algebra.Group.Subgroup.FiniteRange
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
 # Langlands parameters with values in a torus
@@ -25,7 +26,7 @@ parameters are the continuous crossed cocycles `W → G(K)`. Without this assump
 cocycle can fail to give a parameter, by `TauCeti.Langlands.LGroup.isSemisimple_inr_iff`.
 
 If `W` acts trivially on `G`, then this order is one, and the parameters are the continuous
-homomorphisms `W → G(K)`. If `G` is also commutative, then `G(K)` acts trivially on them by
+homomorphisms `W → G(K)`. If the group `G(K)` is also commutative, then it acts trivially on them by
 conjugation, so the classes of parameters are the continuous homomorphisms `W → G(K)`. For `G = 𝔾ₘ`,
 which is the dual group of `GL₁`, they are the continuous characters `W → Kˣ`.
 
@@ -92,7 +93,8 @@ def weilCocycleEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g
           (c.property.semidirectProduct_mk continuous_id).congr fun w ↦
             (c.val.toSplitting_apply w).symm⟩,
         c.val.toSplitting.rightHom_splitting,
-        fun _ ↦ LGroup.isSemisimple_of_forall_isSemisimplePoint hs _⟩
+        fun _ ↦ LGroup.isSemisimple_of_forall_isSemisimplePoint hs <|
+          σ.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _)⟩
       left_inv r := Subtype.ext <| ContinuousMonoidHom.ext fun w ↦
         DFunLike.congr_fun (CrossedCocycle.toSplitting_toCrossedCocycle
           (splittingOfRight r.val r.property.1)) w
@@ -179,14 +181,14 @@ namespace ParameterClass
 variable [SeparatelyContinuousMul (LGroup σ K)] [Subsingleton (H ⟶ S)] (hσ : σ = 1)
 
 /-- **Classes of parameters with values in a torus with trivial action are homomorphisms.** If `W`
-acts trivially on a commutative affine group `G` all of whose `K`-points are semisimple, and every
-homomorphism `S → G` is trivial, then the classes of Langlands parameters are the continuous
-homomorphisms `W → G(K)`. -/
-def continuousMonoidHomEquiv [Coalgebra.IsCocomm K H]
+acts trivially on an affine group `G` whose `K`-points are semisimple and commute with each other,
+and every homomorphism `S → G` is trivial, then the classes of Langlands parameters are the
+continuous homomorphisms `W → G(K)`. The group `G` itself need not be commutative. -/
+def continuousMonoidHomEquiv [IsMulCommutative (WithConv (H →ₐ[K] K))]
     (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) :
     ParameterClass σ S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) where
   toFun := MulAction.orbitRelQuotientLift (Parameter.continuousMonoidHomEquiv hσ hs) fun h φ ↦
-    congrArg _ <| Parameter.smul_eq_self (Subgroup.mem_center_iff.mpr fun g ↦ mul_comm g h)
+    congrArg _ <| Parameter.smul_eq_self (Subgroup.mem_center_iff.mpr fun g ↦ mul_comm' g h)
       (fun w ↦ by simp [hσ]) φ
   invFun χ := Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hσ hs).symm χ)
   left_inv c := by
@@ -195,14 +197,14 @@ def continuousMonoidHomEquiv [Coalgebra.IsCocomm K H]
   right_inv χ := by rw [MulAction.orbitRelQuotientLift_mk, Equiv.apply_symm_apply]
 
 @[simp]
-theorem continuousMonoidHomEquiv_mk [Coalgebra.IsCocomm K H]
+theorem continuousMonoidHomEquiv_mk [IsMulCommutative (WithConv (H →ₐ[K] K))]
     (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (φ : Parameter σ S) :
     continuousMonoidHomEquiv hσ hs (Quotient.mk _ φ) =
       Parameter.continuousMonoidHomEquiv hσ hs φ :=
   MulAction.orbitRelQuotientLift_mk φ
 
 @[simp]
-theorem continuousMonoidHomEquiv_symm_apply [Coalgebra.IsCocomm K H]
+theorem continuousMonoidHomEquiv_symm_apply [IsMulCommutative (WithConv (H →ₐ[K] K))]
     (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (χ : W →ₜ* WithConv (H →ₐ[K] K)) :
     (continuousMonoidHomEquiv (σ := σ) (S := S) hσ hs).symm χ =
       Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hσ hs).symm χ) := (rfl)

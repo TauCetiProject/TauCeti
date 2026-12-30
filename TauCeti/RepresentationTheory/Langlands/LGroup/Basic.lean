@@ -51,8 +51,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 * `TauCeti.Langlands.LGroup.conj_inl_left`: conjugation by `G(K)` on the component of `w` is
   twisted conjugation on `G(K)`.
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
-  subgroup of `W` acts trivially, in particular if `W` acts through a discrete group
-  (`TauCeti.Langlands.LGroup.isTopologicalGroup_comp`) or trivially
+  subgroup of `W` acts trivially, in particular if `W` acts through a continuous homomorphism to a
+  discrete group (`TauCeti.Langlands.LGroup.isTopologicalGroup_comp`) or trivially
   (`TauCeti.Langlands.LGroup.isTopologicalGroup_one`).
 * `TauCeti.Langlands.LGroup.map_injective`: functoriality preserves injectivity.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Finite
-public import Mathlib.Data.Nat.Cast.Basic
 import TauCeti.Algebra.Group.Subgroup.Finite
 
 /-!

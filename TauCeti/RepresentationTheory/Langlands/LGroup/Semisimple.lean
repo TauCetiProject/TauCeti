@@ -62,10 +62,12 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
 * `MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker`: in characteristic zero, for a
   homomorphism to the L-group that takes finitely many `G(K)`-coordinates on the elements of degree
   zero, semisimplicity of all values can be tested at one element of nonzero degree.
-* `TauCeti.Langlands.LGroup.isSemisimple_of_forall_isSemisimplePoint` and
-  `TauCeti.Langlands.LGroup.forall_isSemisimple_iff`: if the order of `σ(W)` is nonzero in `K`, then
-  every element of the L-group is semisimple exactly when every point of `G` is, for example if `G`
-  is a torus.
+* `TauCeti.Langlands.LGroup.isSemisimple_of_forall_isSemisimplePoint`: if every point of `G` is
+  semisimple, for example if `G` is a torus, then `(g, w)` is semisimple as soon as `w` acts on `G`
+  with order nonzero in `K`. The field `K` need not be perfect.
+* `TauCeti.Langlands.LGroup.forall_isSemisimple_iff`: if `K` is perfect and the order of `σ(W)` is
+  nonzero in `K`, then every element of the L-group is semisimple exactly when every point of `G`
+  is.
 * `TauCeti.Langlands.LGroup.IsSemisimple.map` and
   `TauCeti.Langlands.LGroup.isSemisimple_map_iff_of_surjective`: homomorphisms of L-groups preserve
   semisimple elements, and closed immersions detect them, if `K` is perfect and `f w` acts on `G'`
@@ -207,14 +209,15 @@ theorem isSemisimple_inr [NeZero (Nat.card σ.range : K)] (w : W) :
     IsSemisimple (inr w : LGroup σ K) :=
   (isSemisimple_inr_iff w).mpr (σ.range.natCast_orderOf_ne_zero ⟨w, rfl⟩ (NeZero.ne _))
 
-/-- If the order of `σ(W)` is nonzero in `K` and every point of `G` is semisimple, for example if
-`G` is a torus, then every element of the L-group is semisimple. The converse is part of
-`forall_isSemisimple_iff`. -/
-theorem isSemisimple_of_forall_isSemisimplePoint [NeZero (Nat.card σ.range : K)]
-    (h : ∀ g : WithConv (H →ₐ[k] K), IsSemisimplePoint g) (x : LGroup σ K) : IsSemisimple x := by
+/-- If every point of `G` is semisimple, for example if `G` is a torus, then an element `(g, w)` of
+the L-group is semisimple as soon as the order of the automorphism by which `w` acts on `G` is
+nonzero in `K`. This holds for all elements if the order of `σ(W)` is nonzero in `K`. If moreover
+`K` is perfect, then `forall_isSemisimple_iff` gives the converse. -/
+theorem isSemisimple_of_forall_isSemisimplePoint
+    (h : ∀ g : WithConv (H →ₐ[k] K), IsSemisimplePoint g) {x : LGroup σ K}
+    (hn : (orderOf (σ x.right) : K) ≠ 0) : IsSemisimple x := by
   -- A power of `x` with exponent nonzero in `K` goes to a point of `G` in the finite form.
-  rw [← isSemisimple_pow_iff (σ.range.natCast_orderOf_ne_zero ⟨x.right, rfl⟩ (NeZero.ne _)),
-    isSemisimple_def, toFiniteForm_of_map_right_eq_one]
+  rw [← isSemisimple_pow_iff hn, isSemisimple_def, toFiniteForm_of_map_right_eq_one]
   · exact (h _).mapDomain _
   · rw [pow_right, map_pow]
     exact Subtype.ext (pow_orderOf_eq_one _)
@@ -334,11 +337,13 @@ theorem isSemisimple_inl_iff (g : WithConv (H →ₐ[k] K)) :
     IsSemisimple (inl g : LGroup σ K) ↔ IsSemisimplePoint g :=
   isSemisimple_iff_of_map_right_eq_one (by simp)
 
-/-- If the order of `σ(W)` is nonzero in `K`, then every element of the L-group is semisimple
-exactly when every point of `G` is semisimple. -/
+/-- If `K` is perfect and the order of `σ(W)` is nonzero in `K`, then every element of the L-group
+is semisimple exactly when every point of `G` is semisimple. -/
 theorem forall_isSemisimple_iff [NeZero (Nat.card σ.range : K)] :
     (∀ x : LGroup σ K, IsSemisimple x) ↔ ∀ g : WithConv (H →ₐ[k] K), IsSemisimplePoint g :=
-  ⟨fun h g ↦ (isSemisimple_inl_iff g).mp (h _), isSemisimple_of_forall_isSemisimplePoint⟩
+  ⟨fun h g ↦ (isSemisimple_inl_iff g).mp (h _), fun h x ↦
+    isSemisimple_of_forall_isSemisimplePoint h <|
+      σ.range.natCast_orderOf_ne_zero ⟨x.right, rfl⟩ (NeZero.ne _)⟩
 
 section Map
 

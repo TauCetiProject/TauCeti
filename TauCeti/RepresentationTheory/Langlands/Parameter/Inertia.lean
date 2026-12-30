@@ -14,7 +14,7 @@ import TauCeti.RepresentationTheory.Langlands.LGroup.Profinite
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
-# Langlands parameters over a normed field are finite on inertia
+# Finiteness of the `G(K)`-coordinate of a Langlands parameter on inertia
 
 Let `F` be a nonarchimedean local field with Weil group `W_F` and inertia group `I_F`, and let `G`
 be an affine group of finite type over `K` with an action of `W_F`, where `K` is a normed field
@@ -58,20 +58,20 @@ private theorem isLocallyConstant_inertia (φ : Parameter σ S) :
   exact (φ.toContinuousMonoidHom.comp
     ((ContinuousMonoidHom.inl _ _).comp ι)).isLocallyConstant_left_lGroup
 
-/-- **A parameter has finite image on inertia.** Let `G` be of finite type and let `K` be a normed
-field whose norm is homogeneous under integer multiplication, for example `ℂ` or `ℝ`. Then the
-`G(K)`-coordinate of a Langlands parameter of a nonarchimedean local field takes finitely many
-values on the inertia group. -/
+/-- **The `G(K)`-coordinate of a parameter has finite image on inertia.** Let `G` be of finite type
+and let `K` be a normed field whose norm is homogeneous under integer multiplication, for example
+`ℂ` or `ℝ`. Then the `G(K)`-coordinate of a Langlands parameter of a nonarchimedean local field
+takes finitely many values on the inertia group. -/
 theorem finite_range_inertia (φ : Parameter σ S) :
     (Set.range fun τ : inertiaSubgroup F ↦ (φ (inertiaToWeil F τ, 1)).left).Finite := by
   have : CompactSpace (inertiaSubgroup F) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup F).isCompact
   exact φ.isLocallyConstant_inertia.range_finite
 
-/-- **A parameter is trivial on an open subgroup of inertia.** Let `G` be of finite type and let `K`
-be a normed field whose norm is homogeneous under integer multiplication, for example `ℂ` or `ℝ`.
-Then the `G(K)`-coordinate of a Langlands parameter of a nonarchimedean local field has the value
-`1` on an open subgroup of the inertia group. -/
+/-- **The `G(K)`-coordinate of a parameter is trivial on an open subgroup of inertia.** Let `G` be
+of finite type and let `K` be a normed field whose norm is homogeneous under integer multiplication,
+for example `ℂ` or `ℝ`. Then the `G(K)`-coordinate of a Langlands parameter of a nonarchimedean
+local field has the value `1` on an open subgroup of the inertia group. -/
 theorem exists_openSubgroup_inertia (φ : Parameter σ S) :
     ∃ U : OpenSubgroup (inertiaSubgroup F), ∀ τ ∈ U, (φ (inertiaToWeil F τ, 1)).left = 1 := by
   let c := φ.cocycle.comap ((MonoidHom.inl _ _).comp (inertiaToWeil F))

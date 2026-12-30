@@ -23,11 +23,12 @@ import TauCeti.RepresentationTheory.Langlands.Parameter.Torus
 * For `GL₁` over a nonarchimedean local field `F` of characteristic zero, the classes of Langlands
   parameters are the continuous characters of `Fˣ`, by the reciprocity isomorphism.
 * For `GL₁` over `ℝ`, they are the continuous characters of `ℝˣ`, by the norm of the Weil group.
-* The parameter `(w, g) ↦ (g, w)` for `G = SL₂`, the dual group of `PGL₂`, is trivial on the Weil
-  group and is the identity on `SL₂`.
+* The `SL₂(ℂ)`-coordinate of the parameter `(w, g) ↦ (g, w)` for `G = SL₂`, the dual group of
+  `PGL₂`, is trivial on the Weil group and is the identity on `SL₂(ℂ)`.
 * The condition of semisimplicity is not automatic. The unramified homomorphism to `GL₂(ℂ)` that
-  sends Frobenius elements to `!![1, 1; 0, 1]` is not the restriction of a Langlands parameter. Nor
-  is the unipotent homomorphism `WeilGroupReal.logNormUnipotent` of the Weil group of `ℝ`.
+  sends elements of degree one to `!![1, 1; 0, 1]` is not the `GL₂(ℂ)`-coordinate, on the
+  Weil group, of a Langlands parameter. Nor is the unipotent homomorphism
+  `WeilGroupReal.logNormUnipotent` of the Weil group of `ℝ`.
 -/
 
 public section
@@ -78,8 +79,8 @@ example {W : Type*} [Group W] [TopologicalSpace W] [IsTopologicalGroup W] :
 
 /-! ### Semisimplicity -/
 
-/-- If `w` acts trivially on `GL₂` and a Langlands parameter sends `w` to `!![1, t; 0, 1]`, then
-`t = 0`. -/
+/-- If `w` acts trivially on `GL₂` and the `GL₂(ℂ)`-coordinate of a Langlands parameter at `w` is
+`!![1, t; 0, 1]`, then `t = 0`. -/
 theorem eq_zero_of_apply_eq_upperRightHom {W : Type*} [Group W] [TopologicalSpace W]
     {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)} [Finite σ.range]
     {S : CommHopfAlgCat ℂ} (φ : Parameter σ S) {w : W} (hw : σ w = 1) {t : ℂ}
@@ -89,8 +90,8 @@ theorem eq_zero_of_apply_eq_upperRightHom {W : Type*} [Group W] [TopologicalSpac
     GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin', h] at hs
   exact UpperUnitriangularGroup.isSemisimple_upperRightHom_iff.mp hs
 
-/-- The unramified homomorphism `w ↦ !![1, deg w; 0, 1]` is not the restriction to the Weil group of
-a Langlands parameter with values in `GL₂(ℂ)`. -/
+/-- The unramified homomorphism `w ↦ !![1, deg w; 0, 1]` is not the `GL₂(ℂ)`-coordinate, on the Weil
+group, of a Langlands parameter for the trivial action on `GL₂`. -/
 example {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
     [IsNonarchimedeanLocalField F]
     {σ : WeilGroup F →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)} [Finite σ.range]
@@ -102,7 +103,7 @@ example {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   simpa [hw] using eq_zero_of_apply_eq_upperRightHom φ (by simp [hσ]) (h w)
 
 /-- The unipotent homomorphism `w ↦ !![1, log |N w|; 0, 1]` of the Weil group of `ℝ` is not the
-restriction of a Langlands parameter with values in `GL₂(ℂ)`. -/
+`GL₂(ℂ)`-coordinate, on the Weil group, of a Langlands parameter for the trivial action on `GL₂`. -/
 example {σ : WeilGroupReal →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)}
     [Finite σ.range] (hσ : σ = 1) {S : CommHopfAlgCat ℂ} :
     ¬ ∃ φ : Parameter σ S, ∀ w, GeneralLinear.pointToGeneralLinear 2 (φ (w, 1)).left =
