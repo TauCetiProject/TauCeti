@@ -516,12 +516,8 @@ theorem exists_tendsto_forall_energyFormH1_eq_of_tendsto_ae [DecidableEq ι] [No
     (fun i => (ha' i).memLp_energyIntegrand_zero_drift (ham' i) hc hc_bound)
     (by have := ha.pos; positivity) hlower ham' (fun i => ?_) hlim hu hu'
     fun i => sub_mem (u' i).property hu0
-  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx η ξ
-  rw [Matrix.sub_mulVec, dotProduct_sub]
-  calc _ ≤ _ := abs_sub _ _
-    _ ≤ Lam * ‖η‖ * ‖ξ‖ + Lam * ‖η‖ * ‖ξ‖ :=
-      add_le_add (ha.upper_bound hx η ξ) ((ha' i).upper_bound hx η ξ)
-    _ = (Lam + Lam) * ‖η‖ * ‖ξ‖ := by ring
+  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+  exact abs_dotProduct_sub_mulVec_le (ha.upper_bound hx) ((ha' i).upper_bound hx)
 
 end PDE
 
