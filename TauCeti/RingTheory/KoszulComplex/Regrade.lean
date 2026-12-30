@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
@@ -120,8 +119,14 @@ theorem cochain_d_neg_one_apply (x : (cochain φ).X (-1)) :
     exteriorPower.zeroEquiv R M
       ((cochainXIso φ 0).hom.hom (((cochain φ).d (-1) 0).hom x)) =
       φ (exteriorPower.oneEquiv R M ((cochainXIso φ 1).hom.hom x)) := by
-  have hx := HomologicalComplex.extend_d_comp_extendXIso_hom_apply embeddingDownNat
-    (koszulComplex φ) (i := 1) (j := 0) rfl rfl x
+  have h : (cochain φ).d (-1) 0 ≫ (cochainXIso φ 0).hom =
+      (cochainXIso φ 1).hom ≫ (koszulComplex φ).d 1 0 := by
+    have hd : (cochain φ).d (-1) 0 =
+        (cochainXIso φ 1).hom ≫ (koszulComplex φ).d 1 0 ≫ (cochainXIso φ 0).inv :=
+      cochain_d φ 0
+    rw [hd, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  have hx := congr(($h).hom x)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hx
   exact (congrArg (exteriorPower.zeroEquiv R M) hx).trans
     ((congrArg (exteriorPower.zeroEquiv R M) (koszulComplex_d_apply φ 0 _)).trans
       (zeroEquiv_koszulDifferential_zero φ _))
@@ -174,7 +179,11 @@ lemma cochainHomologyNegOneEquivKer_apply (a : R)
         (((cochain (LinearMap.toSpanSingleton R R a)).iCycles (-1)).hom x)) := by
   unfold cochainHomologyNegOneEquivKer
   rw [HomologicalComplex.coe_homologyEquivOfIncomingDEqZero_homologyπ]
-  rfl
+  let i := cochainXIso (LinearMap.toSpanSingleton R R a) 1
+  let y := ((cochain (LinearMap.toSpanSingleton R R a)).iCycles (-1)).hom x
+  exact (LinearEquiv.trans_apply (e₁₂ := i.toLinearEquiv)
+    (e₂₃ := exteriorPower.oneEquiv R R) y).trans
+    (congrArg (exteriorPower.oneEquiv R R) (Iso.toLinearEquiv_apply i y))
 
 /-- A degree-zero class maps to its coordinate modulo the image of the functional. -/
 @[simp]
@@ -210,7 +219,7 @@ lemma cochainHomologyZeroEquivSpan_apply (a : R)
         ((cochainXIso (LinearMap.toSpanSingleton R R a) 0).hom.hom
           (((cochain (LinearMap.toSpanSingleton R R a)).iCycles 0).hom x))) := by
   rw [cochainHomologyZeroEquivSpan, LinearEquiv.trans_apply, cochainHomologyZeroEquiv_apply]
-  rfl
+  exact Submodule.quotEquivOfEq_mk _ _ _ _
 
 /-- At the zero element the degree `-1` class is the coordinate of the cycle. -/
 @[simp]
@@ -219,8 +228,9 @@ lemma cochainHomologyNegOneZeroEquiv_apply
     cochainHomologyNegOneZeroEquiv
       (((cochain (LinearMap.toSpanSingleton R R 0)).homologyπ (-1)).hom x) =
       exteriorPower.oneEquiv R R ((cochainXIso (LinearMap.toSpanSingleton R R 0) 1).hom.hom
-        (((cochain (LinearMap.toSpanSingleton R R 0)).iCycles (-1)).hom x)) :=
-  cochainHomologyNegOneEquivKer_apply 0 x
+        (((cochain (LinearMap.toSpanSingleton R R 0)).iCycles (-1)).hom x)) := by
+  rw [cochainHomologyNegOneZeroEquiv, LinearEquiv.trans_apply, LinearEquiv.ofTop_apply,
+    cochainHomologyNegOneEquivKer_apply]
 
 /-- At the zero element the degree-zero class is the scalar coordinate of the cycle. -/
 @[simp]
@@ -231,7 +241,6 @@ lemma cochainHomologyZeroZeroEquiv_apply
       exteriorPower.zeroEquiv R R ((cochainXIso (LinearMap.toSpanSingleton R R 0) 0).hom.hom
         (((cochain (LinearMap.toSpanSingleton R R 0)).iCycles 0).hom x)) := by
   rw [cochainHomologyZeroZeroEquiv, LinearEquiv.trans_apply, cochainHomologyZeroEquivSpan_apply]
-  -- The quotient by the zero ideal evaluates the representative itself.
-  rfl
+  exact Submodule.quotEquivOfEqBot_apply_mk _ _ _
 
 end TauCeti.koszulComplex
