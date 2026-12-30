@@ -6,17 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Dual.BaseChange
-import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Dual annihilators after scalar extension
 
-Let `A` be an `R`-algebra, `M` a finite projective `R`-module and `L` a submodule of `M` with a
-complement `T`. The isomorphism `A ⊗[R] M^* ≅ (A ⊗[R] M)^*`
-(`TauCeti.Module.Dual.baseChangeEvaluationEquiv`) carries the scalar extension `A L^⊥` of the dual
-annihilator of `L` onto the dual annihilator `(A L)^⊥` of the scalar extension of `L`
-(`TauCeti.Module.Dual.map_baseChange_dualAnnihilator`).
+Let `A` be an `R`-algebra, `M` an `R`-module and `L` a submodule of `M` such that `M / L` is
+finite projective (for instance, `M` finite projective and `L` complemented). The evaluation map
+`A ⊗[R] M^* → (A ⊗[R] M)^*` (`TauCeti.Module.Dual.baseChangeEvaluation`) carries the scalar
+extension `A L^⊥` of the dual annihilator of `L` onto the dual annihilator `(A L)^⊥` of the scalar
+extension of `L` (`TauCeti.Module.Dual.map_baseChange_dualAnnihilator`).
 
 This is the case of the quotient map `q : M → M / L` of the identification of the base change of
 the range of `q^*` with the range of the dual of the base change of `q`
@@ -33,16 +32,14 @@ namespace TauCeti.Module.Dual
 
 variable {R M A : Type*} [CommRing R] [AddCommGroup M] [Module R M] [CommRing A] [Algebra R A]
 
-/-- For a finite projective module `M` and complementary submodules `L` and `T`, the isomorphism
-`A ⊗[R] M^* ≅ (A ⊗[R] M)^*` carries the scalar extension `A L^⊥` of the dual annihilator of `L`
+/-- For a submodule `L` of `M` with `M / L` finite projective, the evaluation map
+`A ⊗[R] M^* → (A ⊗[R] M)^*` carries the scalar extension `A L^⊥` of the dual annihilator of `L`
 onto the dual annihilator `(A L)^⊥` of the scalar extension of `L`. -/
-theorem map_baseChange_dualAnnihilator [Module.Finite R M] [Module.Projective R M]
-    {L T : Submodule R M} (h : IsCompl L T) :
-    (L.dualAnnihilator.baseChange A).map
-        (baseChangeEvaluationEquiv (R := R) (M := M) (A := A)).toLinearMap =
+theorem map_baseChange_dualAnnihilator (L : Submodule R M) [Module.Finite R (M ⧸ L)]
+    [Module.Projective R (M ⧸ L)] :
+    (L.dualAnnihilator.baseChange A).map (baseChangeEvaluation (R := R) (M := M) (A := A)) =
       (L.baseChange A).dualAnnihilator := by
-  have := Module.Projective.quotient_of_isCompl h
-  rw [baseChangeEvaluationEquiv_toLinearMap, ← L.range_dualMap_mkQ_eq,
+  rw [← L.range_dualMap_mkQ_eq,
     ← LinearMap.range_baseChange, L.mkQ.map_range_baseChange_dualMap_eq,
     LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_surjective _
       (LinearMap.baseChange_surjective A L.mkQ_surjective),

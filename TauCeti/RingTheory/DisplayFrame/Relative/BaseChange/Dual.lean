@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DisplayFrame.Relative.BaseChange.Basic
 public import TauCeti.RingTheory.DisplayFrame.Relative.Transposition
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Dual.BaseChange.Annihilator
 
 /-!
@@ -24,7 +25,7 @@ is an isomorphism of modules (`TauCeti.Module.Dual.baseChangeEvaluationEquiv`). 
 that it is an isomorphism of windows
 (`TauCeti.RelativeDisplayFrame.Window.toDualBaseChange`, with inverse
 `TauCeti.RelativeDisplayFrame.Window.ofDualBaseChange`), natural in the window
-(`TauCeti.RelativeDisplayFrame.Window.Hom.baseChange_dual_comp_toDualBaseChange`,
+(`TauCeti.RelativeDisplayFrame.Window.Hom.dual_baseChange_comp_toDualBaseChange`,
 `TauCeti.RelativeDisplayFrame.Window.Hom.ofDualBaseChange_comp_dual_baseChange`). This is the
 compatibility of base change with duality of Mihatsch, (11.2). Through the strict homomorphism
 `W_O(R) → W_O(R')` of Witt `O`-frames it says that base change of `O`-displays along a map of
@@ -55,7 +56,7 @@ the elements `1 ⊗ F₁ y`, `y ∈ Q`, which generate `S' ⊗ P`
 * `TauCeti.RelativeDisplayFrame.Window.ofDualBaseChange_comp_toDualBaseChange`,
   `TauCeti.RelativeDisplayFrame.Window.toDualBaseChange_comp_ofDualBaseChange`: base change commutes
   with duals.
-* `TauCeti.RelativeDisplayFrame.Window.Hom.baseChange_dual_comp_toDualBaseChange`,
+* `TauCeti.RelativeDisplayFrame.Window.Hom.dual_baseChange_comp_toDualBaseChange`,
   `TauCeti.RelativeDisplayFrame.Window.Hom.ofDualBaseChange_comp_dual_baseChange`: naturality.
 * `TauCeti.RelativeDisplayFrame.Window.dual_toDualBaseChange_comp_toDualDual`,
   `TauCeti.RelativeDisplayFrame.Window.dual_toDualBaseChange_toDualDual_oneTmul`: compatibility
@@ -129,10 +130,13 @@ private theorem map_dualBaseChangeEquiv_span_dualAnnihilator {L T : Submodule S 
   have := W.projective
   rw [ModuleCat.ExtendScalars.span_image_oneTmul_eq_baseChange,
     ModuleCat.ExtendScalars.span_image_oneTmul_eq_baseChange]
+  have := Module.Projective.quotient_of_isCompl h
   -- `dualBaseChangeEquiv` is by definition `baseChangeEvaluationEquiv` for `f.toAlgebra`, and
   -- `(extendScalars f).obj (of S M)` is by definition `S' ⊗[S] M`, so the module-level equality
   -- applies as is.
-  exact TauCeti.Module.Dual.map_baseChange_dualAnnihilator h
+  exact (congrArg (fun g ↦ (L.dualAnnihilator.baseChange S').map g)
+    TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap).trans
+    (TauCeti.Module.Dual.map_baseChange_dualAnnihilator L)
 
 /-- The isomorphism `S' ⊗ P^* ≅ (S' ⊗ P)^*` intertwines the Frobenius of the base change of the
 dual with the Frobenius of the dual of the base change. -/
@@ -317,7 +321,7 @@ theorem toDualBaseChange_comp_ofDualBaseChange :
 `g : P → P₂`, it carries the base change of the transpose of `g` to the transpose of the base
 change of `g`. -/
 @[simp]
-theorem Hom.baseChange_dual_comp_toDualBaseChange {P₂ : Type w} [AddCommGroup P₂] [Module S P₂]
+theorem Hom.dual_baseChange_comp_toDualBaseChange {P₂ : Type w} [AddCommGroup P₂] [Module S P₂]
     {W₂ : F.Window P₂} (g : Hom W W₂) :
     (g.baseChange f).dual.comp (W₂.toDualBaseChange f) =
       (W.toDualBaseChange f).comp (g.dual.baseChange f) := by
@@ -341,7 +345,7 @@ theorem Hom.ofDualBaseChange_comp_dual_baseChange {P₂ : Type w} [AddCommGroup 
         (((g.baseChange f).dual.comp (W₂.toDualBaseChange f)).comp (W₂.ofDualBaseChange f)) := by
       rw [Hom.comp_assoc, toDualBaseChange_comp_ofDualBaseChange, Hom.comp_id]
     _ = _ := by
-      rw [Hom.baseChange_dual_comp_toDualBaseChange, ← Hom.comp_assoc, ← Hom.comp_assoc,
+      rw [Hom.dual_baseChange_comp_toDualBaseChange, ← Hom.comp_assoc, ← Hom.comp_assoc,
         ofDualBaseChange_comp_toDualBaseChange, Hom.id_comp]
 
 /-- The comparison `S' ⊗ P^* ≅ (S' ⊗ P)^*` is compatible with biduality: on `1 ⊗ x`, the transpose
