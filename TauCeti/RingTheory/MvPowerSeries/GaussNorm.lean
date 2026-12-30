@@ -46,6 +46,8 @@ the radii: bounded weighted coefficients at radii `c` stay bounded at smaller ra
 
 ## Main results
 
+* `MvPowerSeries.gaussNorm_le_iff`: a bound on the Gauss norm of a multivariate power series
+  with bounded weighted coefficients is equivalent to the same bound on each weighted coefficient.
 * `MvPowerSeries.norm_coeff_mul_mul_prod_le`: the weighted coefficients of `f * g` at `n` are at
   most `r * s` when those of `f` and `g` at the exponents `m ≤ n` are at most `r` and `s`.
 * `MvPowerSeries.norm_coeff_pow_mul_prod_le`: the same for `g ^ j`, with the bound `ρ ^ j`.
@@ -232,6 +234,12 @@ end MvPowerSeries
 namespace MvPowerSeries
 
 variable {σ S : Type*} [Semiring S] {v : S → ℝ} {c c' : σ → ℝ} {f : MvPowerSeries σ S}
+
+/-- When the weighted coefficients at radii `c` for the coefficient function `v` are bounded,
+the Gauss norm is at most `b` exactly when every weighted coefficient is at most `b`. -/
+theorem gaussNorm_le_iff {b : ℝ} (hf : HasGaussNorm v c f) :
+    gaussNorm v c f ≤ b ↔ ∀ n : σ →₀ ℕ, v (coeff n f) * n.prod (c · ^ ·) ≤ b := by
+  rw [gaussNorm, ciSup_le_iff hf]
 
 /-- Shrinking the radii decreases each weighted coefficient. -/
 private theorem mul_prod_pow_le_mul_prod_pow (hv : ∀ x, 0 ≤ v x) (hc' : 0 ≤ c') (hcc' : c' ≤ c)

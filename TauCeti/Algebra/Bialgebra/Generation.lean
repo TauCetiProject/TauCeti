@@ -75,7 +75,7 @@ theorem Set.ContainsBasicOpenPoints.productIdeal {S : Set (WithConv (H →ₐ[k]
   have ht : Ideal.Quotient.mkₐ k I g ⊗ₜ[k] Ideal.Quotient.mkₐ k J g' ≠ 0 :=
     tmul_ne_zero (mt Ideal.Quotient.eq_zero_iff_mem.mp hg)
       (mt Ideal.Quotient.eq_zero_iff_mem.mp hg')
-  obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero (K := k)
+  obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero
     φ.finitePresentation_of_isNoetherianRing ht
   rw [hφ] at ha h
   refine containsBasicOpenPoints_iff.mpr ⟨a, ha, fun z hz hza ↦ ?_⟩

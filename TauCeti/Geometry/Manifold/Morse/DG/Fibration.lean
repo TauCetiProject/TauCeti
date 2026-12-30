@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.Augmentation
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Independence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.DerivedTensor
-public import TauCeti.Geometry.Manifold.Morse.DG.CellEvaluation
+public import TauCeti.Geometry.Manifold.Morse.DG.Cell.Evaluation
 
 /-!
 # The fibration comparison of the DG Morse complex

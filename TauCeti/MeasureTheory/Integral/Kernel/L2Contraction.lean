@@ -8,28 +8,37 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # `L²` contraction bounds for product integral operators
 
 This file defines `TauCeti.IsL2Contraction` for finite families of integral-operator kernels and
-proves invariance under measure-preserving reindexing and closure under binary and finite dependent
-products of measure spaces.
+proves invariance under measure-preserving reindexing, closure under bounded measurable input
+multipliers with a squared-norm density, and closure under products of measure spaces.
 
 ## Main declarations
 
 * `TauCeti.IsL2Contraction`, `TauCeti.isL2Contraction_iff`: the `L²` contraction predicate.
 * `TauCeti.IsL2Contraction.of_comp_equiv`: invariance under index and measure-preserving maps.
+* `TauCeti.IsL2Contraction.mul_left_withDensity`: finitely many bounded measurable multipliers
+  on the input variable give a contraction against their sum-of-squares density.
 * `TauCeti.IsL2Contraction.prod`: closure under binary products of s-finite measure spaces.
 * `TauCeti.IsL2Contraction.pi`: closure under finite dependent products of `SigmaFinite` spaces.
 
-## Attribution
+## References
 
 Adapted from `New.IsL2Contraction`, `of_comp_equiv`, `prod`, and `pi` in
 `grh/src/Lib/General/Measure/IntegralOperators.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to normed (commutative) real algebras and
 dependent families of measure spaces.
+
+The multiplier result abstracts the column step of `New.isL2Contraction_of_columns` in
+`src/New/Spanning/Bessel/OpenCellBound.lean` of
+[riemann-hypothesis][rh] (commit `bc0e48a9c6`, Apache 2.0), which descends from grh-lean.
+
+[rh]: https://github.com/leanprover-community/riemann-hypothesis
 -/
 
 public section
@@ -38,8 +47,8 @@ namespace TauCeti
 open MeasureTheory Finset
 
 section Basic
-variable {𝕜 X Y I : Type*} [NormedRing 𝕜] [NormedSpace ℝ 𝕜] [MeasurableSpace 𝕜]
-  [MeasurableSpace X] [MeasurableSpace Y] [Fintype I]
+variable {𝕜 X Y I : Type*} [NonUnitalNormedRing 𝕜] [NormedSpace ℝ 𝕜]
+  [MeasurableSpace 𝕜] [MeasurableSpace X] [MeasurableSpace Y] [Fintype I]
 
 /-- A finite family of kernels `k i : X → Y → 𝕜` is an `L²` contraction for `(m, μ, n)` when
 `∫⁻ x, ∑ i, ‖∫ y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂n` for every bounded measurable
@@ -69,6 +78,41 @@ theorem IsL2Contraction.of_comp_equiv {X' Y' I' : Type*} [MeasurableSpace X'] [M
   simp only [← hm.map_eq, ← hμ.map_eq, ← hn.map_eq, lintegral_map_equiv, integral_map_equiv,
     ← EI.sum_comp, h_kernel]
   exact h (fun y ↦ φ (EY y)) C (hφ.comp EY.measurable) fun y ↦ hC (EY y)
+
+/-- For jointly measurable contraction kernels with an s-finite integration measure `μ`,
+multiplying on the left by finitely many bounded measurable functions `w j` of the input
+variable gives a contraction with reference measure weighted by `∑ j, ‖w j y‖ₑ ^ 2`. -/
+theorem IsL2Contraction.mul_left_withDensity [BorelSpace 𝕜] [SecondCountableTopology 𝕜]
+    {J : Type*} [Fintype J] {m : Measure X} {μ n : Measure Y} [SFinite μ]
+    {k : I → X → Y → 𝕜} (h : IsL2Contraction m μ n k)
+    (hk : ∀ i, Measurable (Function.uncurry (k i))) {w : J → Y → 𝕜}
+    (hw : ∀ j, Measurable (w j)) {B : J → ℝ} (hB : ∀ j y, ‖w j y‖ ≤ B j) :
+    IsL2Contraction m μ (n.withDensity fun y ↦ ∑ j, ‖w j y‖ₑ ^ 2)
+      (fun (ji : J × I) x y ↦ w ji.1 y * k ji.2 x y) := by
+  rw [isL2Contraction_iff]
+  intro φ C hφ hC
+  have htest (j : J) : Measurable (fun y ↦ φ y * w j y) := hφ.mul (hw j)
+  have hbound (j : J) (y : Y) : ‖φ y * w j y‖ ≤ C * B j :=
+    norm_mul_le_of_le (hC y) (hB j y)
+  have hmeas (j : J) (i : I) :
+      Measurable (fun x ↦ ‖∫ y, (φ y * w j y) * k i x y ∂μ‖ₑ ^ 2) :=
+    (((htest j).comp measurable_snd).mul (hk i)).stronglyMeasurable.integral_prod_right'
+      |>.measurable.eNorm.pow_const 2
+  simp only [Fintype.sum_prod_type, ← mul_assoc]
+  calc
+    _ = ∑ j, ∫⁻ x, ∑ i, ‖∫ y, (φ y * w j y) * k i x y ∂μ‖ₑ ^ 2 ∂m :=
+      lintegral_finsetSum _ fun j _ ↦ Finset.measurable_sum _ fun i _ ↦ hmeas j i
+    _ ≤ ∑ j, ∫⁻ y, ‖φ y * w j y‖ₑ ^ 2 ∂n :=
+      Finset.sum_le_sum fun j _ ↦ (isL2Contraction_iff.mp h) _ _ (htest j) (hbound j)
+    _ ≤ ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂n.withDensity (fun y ↦ ∑ j, ‖w j y‖ₑ ^ 2) := by
+      rw [← lintegral_finsetSum _ (fun j _ ↦ (htest j).eNorm.pow_const 2),
+        lintegral_withDensity_eq_lintegral_mul n
+          (Finset.measurable_sum _ fun j _ ↦ (hw j).eNorm.pow_const 2) (hφ.eNorm.pow_const 2)]
+      refine lintegral_mono fun y ↦ ?_
+      simp only [Pi.mul_apply, Finset.sum_mul]
+      refine Finset.sum_le_sum fun j _ ↦ ?_
+      rw [← mul_pow, mul_comm ‖w j y‖ₑ]
+      exact pow_le_pow_left (eNorm_mul_le _ _) 2
 end Basic
 
 section Prod
