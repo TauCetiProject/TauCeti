@@ -16,13 +16,14 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 /-!
 # Principal congruence subgroups of `GL_m` over a valued field
 
-Let `F` be a field with a valuative relation, for instance a nonarchimedean local field, with
-valuation ring `𝒪`. For `a ≠ 0` in `𝒪`, the matrices `g ∈ GL_m(F)` such that `g` and `g⁻¹` are
-congruent to `1` modulo `a 𝒪` form the subgroup `TauCeti.subringCongruenceSubgroup m 𝒪[F] a⁻¹`. For
+Let `F` be a field with a valuation `v`, for instance a nonarchimedean local field, with ring of
+integers `𝒪`. For `a ≠ 0` in `𝒪`, the matrices `g ∈ GL_m(F)` such that `g` and `g⁻¹` are
+congruent to `1` modulo `a 𝒪` form the subgroup `TauCeti.subringCongruenceSubgroup m 𝒪 a⁻¹`. For
 `a` in the maximal ideal this subgroup `C` has an *Iwahori factorization* `C = (C ∩ N) (C ∩ B⁻)`,
 with `N` the upper unitriangular and `B⁻` the lower triangular matrices. The second factor is
-contracted by `l ↦ t⁻¹ l t` for `t = diag(t₁, …, t_m)` with `|t₁| ≤ ⋯ ≤ |t_m|`. If `F`
-has the valuative topology, every neighbourhood of `1` contains these subgroups for small `a`.
+contracted by `l ↦ t⁻¹ l t` for `t = diag(t₁, …, t_m)` with `|t₁| ≤ ⋯ ≤ |t_m|`. If `F` has
+the topology of a valuative relation, every neighbourhood of `1` contains these subgroups for small
+`a`.
 
 `TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology` treats the points
 of a smooth affine group scheme and one cocharacter. The results here are about matrices.
@@ -50,24 +51,25 @@ namespace TauCeti
 
 section Valuation
 
-variable {m F : Type*} [Fintype m] [Field F] [ValuativeRel F]
+variable {m F : Type*} [Fintype m] [Field F] {Γ₀ : Type*}
+  [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀}
 
-/-- For `a ≠ 0` in the valuation ring, the congruence subgroup of level `a⁻¹` consists of the `g`
-such that `g` and `g⁻¹` are congruent to `1` modulo `a`. -/
+/-- For `a ≠ 0` in the ring of integers of a valuation, the congruence subgroup of level `a⁻¹`
+consists of the `g` such that `g` and `g⁻¹` are congruent to `1` modulo `a`. -/
 theorem mem_subringCongruenceSubgroup_inv_iff [DecidableEq m] {a : F} (ha : a ≠ 0)
-    (ha1 : valuation F a ≤ 1) {g : GL m F} :
-    g ∈ subringCongruenceSubgroup m 𝒪[F] a⁻¹ ↔
-      (∀ i j, valuation F ((g : Matrix m m F) i j - (1 : Matrix m m F) i j) ≤ valuation F a) ∧
-        ∀ i j, valuation F ((g⁻¹ : GL m F) i j - (1 : Matrix m m F) i j) ≤ valuation F a := by
-  have hsmul (x : GL m F) : a⁻¹ • ((x : Matrix m m F) - 1) ∈ 𝒪[F].matrix ↔
-      ∀ i j, valuation F ((x : Matrix m m F) i j - (1 : Matrix m m F) i j) ≤ valuation F a := by
+    (ha1 : v a ≤ 1) {g : GL m F} :
+    g ∈ subringCongruenceSubgroup m v.integer a⁻¹ ↔
+      (∀ i j, v ((g : Matrix m m F) i j - (1 : Matrix m m F) i j) ≤ v a) ∧
+        ∀ i j, v ((g⁻¹ : GL m F) i j - (1 : Matrix m m F) i j) ≤ v a := by
+  have hsmul (x : GL m F) : a⁻¹ • ((x : Matrix m m F) - 1) ∈ v.integer.matrix ↔
+      ∀ i j, v ((x : Matrix m m F) i j - (1 : Matrix m m F) i j) ≤ v a := by
     simp only [Subring.mem_matrix, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul,
       Valuation.mem_integer_iff, map_mul, map_inv₀]
     exact forall₂_congr fun i j ↦
-      inv_mul_le_one₀ (pos_iff_ne_zero.2 ((valuation F).ne_zero_iff.2 ha))
-  have hint (x : GL m F) (hx : ∀ i j, valuation F ((x : Matrix m m F) i j - (1 : Matrix m m F) i j)
-      ≤ valuation F a) : (x : Matrix m m F) ∈ 𝒪[F].matrix := fun i j ↦ by
-    have h1 : (1 : Matrix m m F) i j ∈ 𝒪[F] := one_mem (𝒪[F].matrix (n := m)) i j
+      inv_mul_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 ha))
+  have hint (x : GL m F) (hx : ∀ i j, v ((x : Matrix m m F) i j - (1 : Matrix m m F) i j)
+      ≤ v a) : (x : Matrix m m F) ∈ v.integer.matrix := fun i j ↦ by
+    have h1 : (1 : Matrix m m F) i j ∈ v.integer := one_mem (v.integer.matrix (n := m)) i j
     simpa using add_mem ((Valuation.mem_integer_iff ..).2 ((hx i j).trans ha1)) h1
   refine ⟨fun h ↦ ⟨(hsmul g).1 (mem_subringCongruenceSubgroup.1 h).2.2,
     (hsmul g⁻¹).1 (mem_subringCongruenceSubgroup.1 (inv_mem h)).2.2⟩, fun h ↦ ?_⟩
@@ -77,65 +79,65 @@ theorem mem_subringCongruenceSubgroup_inv_iff [DecidableEq m] {a : F} (ha : a �
 congruence subgroup of level `a⁻¹` is `u * l` with `u` upper unitriangular and `l` lower triangular,
 both in the subgroup. -/
 theorem exists_eq_mul_of_mem_subringCongruenceSubgroup [LinearOrder m] {a : F} (ha : a ≠ 0)
-    (ha1 : valuation F a < 1) {g : GL m F} (hg : g ∈ subringCongruenceSubgroup m 𝒪[F] a⁻¹) :
-    ∃ u ∈ upperUnitriangularGroup m F, u ∈ subringCongruenceSubgroup m 𝒪[F] a⁻¹ ∧
-      ∃ l ∈ subringCongruenceSubgroup m 𝒪[F] a⁻¹, (l : Matrix m m F).IsLowerTriangular ∧
+    (ha1 : v a < 1) {g : GL m F} (hg : g ∈ subringCongruenceSubgroup m v.integer a⁻¹) :
+    ∃ u ∈ upperUnitriangularGroup m F, u ∈ subringCongruenceSubgroup m v.integer a⁻¹ ∧
+      ∃ l ∈ subringCongruenceSubgroup m v.integer a⁻¹, (l : Matrix m m F).IsLowerTriangular ∧
         g = u * l := by
-  let b : 𝒪[F] := ⟨a, ha1.le⟩
-  have hb (x : 𝒪[F]) : x ∈ Ideal.span {b} ↔ valuation F (x : F) ≤ valuation F a := by
+  let b : v.integer := ⟨a, ha1.le⟩
+  have hb (x : v.integer) : x ∈ Ideal.span {b} ↔ v (x : F) ≤ v a := by
     rw [Ideal.mem_span_singleton]
-    exact (Valuation.integer.integers (valuation F)).dvd_iff_le
-  have hI : Ideal.span {b} ≤ Ring.jacobson 𝒪[F] := by
+    exact (Valuation.integer.integers v).dvd_iff_le
+  have hI : Ideal.span {b} ≤ Ring.jacobson v.integer := by
     rw [IsLocalRing.ringJacobson_eq_maximalIdeal, Ideal.span_singleton_le_iff_mem]
-    exact (valuation F).mem_maximalIdeal_iff.2 ha1
-  have hmem (x : GL m 𝒪[F]) : GeneralLinearGroup.map (algebraMap 𝒪[F] F) x ∈
-      subringCongruenceSubgroup m 𝒪[F] a⁻¹ ↔
+    exact v.mem_maximalIdeal_iff.2 ha1
+  have hmem (x : GL m v.integer) : GeneralLinearGroup.map (algebraMap v.integer F) x ∈
+      subringCongruenceSubgroup m v.integer a⁻¹ ↔
         x ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (Ideal.span {b}))).ker := by
-    have hent (y : GL m 𝒪[F]) (i j : m) :
-        ((GeneralLinearGroup.map (algebraMap 𝒪[F] F) y : GL m F) : Matrix m m F) i j -
-          (1 : Matrix m m F) i j = ((y i j - (1 : Matrix m m 𝒪[F]) i j : 𝒪[F]) : F) := by
+    have hent (y : GL m v.integer) (i j : m) :
+        ((GeneralLinearGroup.map (algebraMap v.integer F) y : GL m F) : Matrix m m F) i j -
+          (1 : Matrix m m F) i j = ((y i j - (1 : Matrix m m v.integer) i j : v.integer) : F) := by
       rw [GeneralLinearGroup.map_apply, Algebra.algebraMap_ofSubsemiring_apply]
       rcases eq_or_ne i j with rfl | hij <;> simp [*]
     rw [mem_subringCongruenceSubgroup_inv_iff ha ha1.le, ← map_inv]
     simp only [hent, ← hb]
     rw [← GeneralLinearGroup.mem_ker_map_quotientMk_iff,
       ← GeneralLinearGroup.mem_ker_map_quotientMk_iff, inv_mem_iff, and_self]
-  obtain ⟨g', rfl⟩ : g ∈ HeckeRing.GLn.integralGL 𝒪[F] F m :=
+  obtain ⟨g', rfl⟩ : g ∈ HeckeRing.GLn.integralGL v.integer F m :=
     have h := mem_subringCongruenceSubgroup.1 hg
     HeckeRing.GLn.mem_integralGL_integer_iff.2
       ⟨Subring.mem_matrix.1 h.1, Subring.mem_matrix.1 h.2.1⟩
   obtain ⟨u, hu, huI, hl⟩ :=
     exists_mem_ker_map_quotientMk_isLowerTriangular_inv_mul hI ((hmem g').1 hg)
-  refine ⟨GeneralLinearGroup.map (algebraMap 𝒪[F] F) u, ?_, (hmem u).2 huI,
-    GeneralLinearGroup.map (algebraMap 𝒪[F] F) (u⁻¹ * g'),
+  refine ⟨GeneralLinearGroup.map (algebraMap v.integer F) u, ?_, (hmem u).2 huI,
+    GeneralLinearGroup.map (algebraMap v.integer F) (u⁻¹ * g'),
     (hmem _).2 (mul_mem (inv_mem huI) ((hmem g').1 hg)), ?_, ?_⟩
   · simpa only [UpperUnitriangularGroup.coe_map] using
-      (UpperUnitriangularGroup.map (algebraMap 𝒪[F] F) ⟨u, hu⟩).property
-  · exact Matrix.BlockTriangular.map (algebraMap 𝒪[F] F) hl
+      (UpperUnitriangularGroup.map (algebraMap v.integer F) ⟨u, hu⟩).property
+  · exact Matrix.BlockTriangular.map (algebraMap v.integer F) hl
   · rw [← map_mul, mul_inv_cancel_left]
 
 /-- Conjugation by `t⁻¹`, for `t = diag(t₁, …, t_m)` with `|t₁| ≤ ⋯ ≤ |t_m|`, maps the lower
 triangular matrices in a congruence subgroup into this subgroup. -/
 theorem inv_diagGL_mul_mul_diagGL_mem_subringCongruenceSubgroup [LinearOrder m] {c : F}
-    {l : GL m F} (hl : l ∈ subringCongruenceSubgroup m 𝒪[F] c)
+    {l : GL m F} (hl : l ∈ subringCongruenceSubgroup m v.integer c)
     (hlow : (l : Matrix m m F).IsLowerTriangular) {t : m → Fˣ}
-    (ht : Monotone fun i ↦ valuation F (t i : F)) :
+    (ht : Monotone fun i ↦ v (t i : F)) :
     (GeneralLinearGroup.diagonal t)⁻¹ * l * GeneralLinearGroup.diagonal t ∈
-      subringCongruenceSubgroup m 𝒪[F] c := by
-  -- Conjugation by `t⁻¹` maps lower triangular matrices with entries in `𝒪[F]` to such matrices.
-  have key {M : Matrix m m F} (hM : M.IsLowerTriangular) (h : M ∈ 𝒪[F].matrix) :
+      subringCongruenceSubgroup m v.integer c := by
+  -- Conjugation by `t⁻¹` maps lower triangular matrices over `v.integer` to such matrices.
+  have key {M : Matrix m m F} (hM : M.IsLowerTriangular) (h : M ∈ v.integer.matrix) :
       ((GeneralLinearGroup.diagonal t)⁻¹ : GL m F) * M * GeneralLinearGroup.diagonal t ∈
-        𝒪[F].matrix := fun i j ↦ by
+        v.integer.matrix := fun i j ↦ by
     rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply,
       mul_diagonal, diagonal_mul]
     rcases lt_or_ge i j with hij | hji
     · rw [hM hij, mul_zero, zero_mul]
-      exact zero_mem 𝒪[F]
+      exact zero_mem v.integer
     · refine (Valuation.mem_integer_iff ..).2 ?_
       rw [mul_right_comm, map_mul]
       refine mul_le_one ?_ ((Valuation.mem_integer_iff ..).1 (h i j))
       rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_mul, map_inv₀]
-      exact inv_mul_le_one₀ (pos_iff_ne_zero.2 ((valuation F).ne_zero_iff.2 (t i).ne_zero)) |>.2
+      exact inv_mul_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t i).ne_zero)) |>.2
         (ht hji)
   rw [mem_subringCongruenceSubgroup] at hl ⊢
   refine ⟨by simpa only [Units.val_mul] using key hlow hl.1, ?_, ?_⟩

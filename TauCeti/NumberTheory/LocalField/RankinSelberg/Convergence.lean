@@ -102,8 +102,8 @@ theorem continuous_equalRankIntegrand_out {ψ : AddChar F ℂ} {W W' : GL (Fin (
 private theorem enorm_mul_mul_cpow_le {A A' B B' x : ℝ≥0} (hx : 0 < x) {N : ℕ} {w w' s : ℂ}
     {σ : ℝ} (hw : ‖w‖ ≤ A * B ^ N) (hw' : ‖w'‖ ≤ A' * B' ^ N) (hs : s.re = σ) :
     ‖w * w' * ((x : ℝ) : ℂ) ^ s‖ₑ ≤ ((A * A' * (B * B') ^ N * x ^ σ : ℝ≥0) : ℝ≥0∞) := by
-  refine ENNReal.coe_le_coe.2 (NNReal.coe_le_coe.1 ?_)
-  rw [coe_nnNorm, norm_mul, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos (NNReal.coe_pos.2 hx), hs]
+  rw [eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm, norm_mul, norm_mul,
+    Complex.norm_cpow_eq_rpow_re_of_pos (NNReal.coe_pos.2 hx), hs]
   push_cast
   rw [mul_pow, mul_mul_mul_comm]
   gcongr

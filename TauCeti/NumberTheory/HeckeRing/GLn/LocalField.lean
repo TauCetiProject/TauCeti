@@ -33,10 +33,11 @@ valuation ring with finite residue field, `GL_n(𝒪[F])` is commensurated by `G
 * `HeckeRing.GLn.compactSpace_integralGL_integer`, `HeckeRing.GLn.isCompact_integralGL_integer`:
   `GL_n(𝒪[F])` is compact.
 * `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
-  membership in `GL_n(𝒪[F])` in terms of the entries.
+  membership in `GL_n(𝒪)` in terms of the entries, for the ring of integers `𝒪` of a valuation.
 * `HeckeRing.GLn.exists_forall_le_toAdd_normalizedValuation_of_row_mem`: a row of `diag(t) k`, for
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
-* `HeckeRing.GLn.exists_eq_mul_diagGL_mul_mem_integralGL`: the Iwasawa decomposition.
+* `HeckeRing.GLn.exists_eq_mul_diagGL_mul_mem_integralGL`: the Iwasawa decomposition, for the ring
+  of integers of a valuation.
 -/
 
 public section
@@ -62,21 +63,22 @@ instance compactSpace_integralGL_integer : CompactSpace (integralGL 𝒪[F] F n)
 theorem isCompact_integralGL_integer : IsCompact (integralGL 𝒪[F] F n : Set (GL n F)) :=
   isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer F n)
 
-/-- Over a field with a valuative relation, `GL_m(𝒪[F])` consists of the matrices `g ∈ GL_m(F)` such
-that the entries of `g` and of `g⁻¹` are integral. -/
+/-- For a valuation `v` of a field `F` with ring of integers `𝒪`, the group `GL_m(𝒪)` consists of
+the matrices `g ∈ GL_m(F)` such that the entries of `g` and of `g⁻¹` are integral. -/
 theorem mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Field F]
-    [ValuativeRel F] {g : GL m F} :
-    g ∈ integralGL 𝒪[F] F m ↔
-      (∀ i j, (g : Matrix m m F) i j ∈ 𝒪[F]) ∧ ∀ i j, (g⁻¹ : GL m F) i j ∈ 𝒪[F] := by
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL m F} :
+    g ∈ integralGL v.integer F m ↔
+      (∀ i j, (g : Matrix m m F) i j ∈ v.integer) ∧ ∀ i j, (g⁻¹ : GL m F) i j ∈ v.integer := by
   rw [integralGL, Algebra.algebraMap_ofSubring]
   exact GeneralLinearGroup.mem_range_map_subtype_iff _
 
-/-- A diagonal matrix lies in `GL_m(𝒪[F])` exactly when its diagonal entries have valuation `1`. -/
+/-- A diagonal matrix lies in `GL_m(𝒪)`, for the ring of integers `𝒪` of a valuation, exactly when
+its diagonal entries have valuation `1`. -/
 theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq m] [Field F]
-    [ValuativeRel F] {t : m → Fˣ} :
-    GeneralLinearGroup.diagonal t ∈ integralGL 𝒪[F] F m ↔ ∀ i, valuation F (t i : F) = 1 := by
-  have hent (r : m → Fˣ) : (∀ i j, (GeneralLinearGroup.diagonal r : Matrix m m F) i j ∈ 𝒪[F]) ↔
-      ∀ i, valuation F (r i : F) ≤ 1 := by
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {t : m → Fˣ} :
+    GeneralLinearGroup.diagonal t ∈ integralGL v.integer F m ↔ ∀ i, v (t i : F) = 1 := by
+  have hent (r : m → Fˣ) : (∀ i j, (GeneralLinearGroup.diagonal r : Matrix m m F) i j ∈ v.integer) ↔
+      ∀ i, v (r i : F) ≤ 1 := by
     refine ⟨fun h i ↦ by simpa [Valuation.mem_integer_iff] using h i i, fun h i j ↦ ?_⟩
     rw [GeneralLinearGroup.coe_diagonal_apply, diagonal_apply]
     split_ifs
@@ -85,7 +87,7 @@ theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq
   rw [mem_integralGL_integer_iff, ← map_inv, hent, hent, ← forall_and]
   refine forall_congr' fun i ↦ ?_
   rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_inv₀,
-    inv_le_one₀ (pos_iff_ne_zero.2 ((valuation F).ne_zero_iff.2 (t i).ne_zero)), ← le_antisymm_iff]
+    inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t i).ne_zero)), ← le_antisymm_iff]
 
 variable {F n} in
 /-- Let `F` be a nonarchimedean local field, `i` an index and `E` a compact set of vectors. For
@@ -112,14 +114,15 @@ theorem exists_forall_le_toAdd_normalizedValuation_of_row_mem (i : n) {E : Set (
   rw [mul_inv_cancel_right] at h
   exact (congr_fun h i).trans (by simp [GeneralLinearGroup.coe_diagonal_apply])
 
-/-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪[F])` over a field with a valuative relation:
-every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and `k ∈ GL_m(𝒪[F])`. -/
+/-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
+valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and
+`k ∈ GL_m(𝒪)`. -/
 theorem exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [Fintype m] [LinearOrder m]
-    [Field F] [ValuativeRel F] (g : GL m F) :
-    ∃ u ∈ upperUnitriangularGroup m F, ∃ t : m → Fˣ, ∃ k ∈ integralGL 𝒪[F] F m,
+    [Field F] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) (g : GL m F) :
+    ∃ u ∈ upperUnitriangularGroup m F, ∃ t : m → Fˣ, ∃ k ∈ integralGL v.integer F m,
       g = u * GeneralLinearGroup.diagonal t * k := by
   obtain ⟨u, hu, t, σ, k, ⟨k, -, rfl⟩, h⟩ :=
-    exists_eq_mul_diagGL_mul_permutationGL_mul (valuation F).valuationSubring g
+    exists_eq_mul_diagGL_mul_permutationGL_mul v.valuationSubring g
   refine ⟨u, hu, t, permutationGL σ * _, mul_mem (⟨permutationGL σ, map_permutationGL _ σ⟩) ?_,
     by rw [h, mul_assoc _ (permutationGL σ)]⟩
   refine mem_integralGL_integer_iff.2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩

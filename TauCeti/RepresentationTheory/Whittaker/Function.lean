@@ -79,12 +79,14 @@ theorem isWhittakerFunction_whittakerMap {V : Type*} [AddCommGroup V] [Module �
     IsWhittakerFunction ((Units.coeHom ℂ).compAddChar ψ) (Representation.whittakerMap ℓ v).val :=
   isWhittakerFunction_iff_mem_coindV.2 (Representation.whittakerMap ℓ v).property
 
-/-- For a unitary character `ψ` and a Whittaker functional `ℓ` for `ψ⁻¹`, the function
-`g ↦ ℓ (ρ g v)` is a Whittaker function for the inverse of `ψ` as a character with values in `ℂ`. -/
+/-- For a Whittaker functional `ℓ` for `φ ∘ ψ⁻¹`, the function `g ↦ ℓ (ρ g v)` is a Whittaker
+function for the inverse of `φ ∘ ψ` as a character with values in `ℂ`. Here `ψ` has values in a
+commutative monoid `M` with a homomorphism `φ` to `ℂˣ`, for instance in `ℂˣ` or, for unitary `ψ`, in
+the unit circle. -/
 theorem isWhittakerFunction_inv_whittakerMap {V : Type*} [AddCommGroup V] [Module ℂ V]
-    {ρ : Representation ℂ (GL (Fin (n + 1)) R) V} {ψ : AddChar R Circle}
-    (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹)) (v : V) :
-    IsWhittakerFunction ((Units.coeHom ℂ).compAddChar (Circle.toUnits.compAddChar ψ))⁻¹
+    {ρ : Representation ℂ (GL (Fin (n + 1)) R) V} {M : Type*} [CommMonoid M]
+    {φ : M →* ℂˣ} {ψ : AddChar R M} (ℓ : ρ.whittakerFunctionals (φ.compAddChar ψ⁻¹)) (v : V) :
+    IsWhittakerFunction ((Units.coeHom ℂ).compAddChar (φ.compAddChar ψ))⁻¹
       (Representation.whittakerMap ℓ v).val := by
   convert isWhittakerFunction_whittakerMap ℓ v using 1
   ext x

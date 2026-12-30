@@ -86,7 +86,7 @@ theorem iUnion_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
     ⋃ a : m → ℤ, iwasawaCell π a = Set.univ := by
   refine Set.eq_univ_of_forall fun q ↦ ?_
   induction q using Quotient.inductionOn with | _ g
-  obtain ⟨u, hu, t, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_mem_integralGL g
+  obtain ⟨u, hu, t, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_mem_integralGL (valuation F) g
   -- Move the unit parts of the diagonal entries into `k`.
   let a (i : m) : ℤ := (normalizedValuation F (t i)).toAdd
   let s (i : m) : Fˣ := t i / π ^ a i

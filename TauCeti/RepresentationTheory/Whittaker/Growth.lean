@@ -246,21 +246,28 @@ private theorem exists_forall_sum_norm_uniformizer_zpow_le_pow
   refine (hstep k hk u (by simp only [hu]; exact antitone_const) fun i ↦ by simp [hu]).trans ?_
   rw [pow_succ', mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ hB0
+  let G (k : Fin (n + 1) → ℤ) : ℝ := ∑ i, ‖(ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal
+    fun i : Fin (n + 1) ↦ π ^ (c * (n - (i : ℕ)) + k i)) (x i))‖
+  have hG0 : G 0 = ∑ i, ‖(ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal
+      fun i : Fin (n + 1) ↦ π ^ (c * (n - (i : ℕ)))) (x i))‖ := by simp [G]
+  rw [← hG0]
   -- Move `k` to `0` along the steps `k ↦ k - sign k`, which preserve monotonicity.
-  convert Int.le_pow_mul_apply_zero_of_forall_sub_sign (p := Antitone)
-    (G := fun k ↦ ∑ i, ‖(ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal
-      fun i : Fin (n + 1) ↦ π ^ (c * (n - (i : ℕ)) + k i)) (x i))‖)
-    (fun _ hk ↦ Int.sub_sign_monotone.comp_antitone hk) hB0 (fun k hk ↦ ?_) hk hN using 6
-  · simp
-  · have hπv (k : ℤ) : (normalizedValuation F (π ^ k)).toAdd = k := by
-      rw [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd]
-    convert hstep (fun i ↦ k i - (k i).sign) (Int.sub_sign_monotone.comp_antitone hk)
-      (fun i ↦ π ^ (k i).sign) ?_ fun i ↦ ?_
-    · simp [← _root_.zpow_add, add_assoc]
-    · simp only [hπv]
-      exact Int.sign_monotone.comp_antitone hk
-    · rw [hπv]
-      rcases Int.sign_trichotomy (k i) with h | h | h <;> simp [h]
+  refine Int.le_pow_mul_apply_zero_of_forall_sub_sign (p := Antitone) (G := G)
+    (fun _ hk ↦ Int.sub_sign_monotone.comp_antitone hk) hB0 (fun k hk ↦ ?_) hk hN
+  have hπv (k : ℤ) : (normalizedValuation F (π ^ k)).toAdd = k := by
+    rw [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd]
+  have hfac : (fun i : Fin (n + 1) ↦ π ^ (c * (n - (i : ℕ)) + k i)) =
+      (fun i : Fin (n + 1) ↦ π ^ (c * (n - (i : ℕ)) + (k i - (k i).sign))) *
+        fun i ↦ π ^ (k i).sign := funext fun i ↦ by
+    rw [Pi.mul_apply, ← _root_.zpow_add, add_assoc, sub_add_cancel]
+  simp only [G]
+  rw [hfac]
+  refine hstep (fun i ↦ k i - (k i).sign) (Int.sub_sign_monotone.comp_antitone hk)
+    (fun i ↦ π ^ (k i).sign) ?_ fun i ↦ ?_
+  · simp only [hπv]
+    exact Int.sign_monotone.comp_antitone hk
+  · rw [hπv]
+    rcases Int.sign_trichotomy (k i) with h | h | h <;> simp [h]
 
 /-- **Growth of a Whittaker function on the torus.** For an admissible smooth representation of
 `GLₙ₊₁(F)`, a Whittaker functional for a nontrivial additive character and a vector `v`,
@@ -350,7 +357,7 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
   induction hv using Submodule.span_induction with
   | mem w hw =>
     obtain ⟨v₀, hv₀, g, rfl⟩ : ∃ v₀ ∈ T, ∃ g, ρ g (ρ.asModuleEquiv v₀) = w := by simpa using hw
-    obtain ⟨u, hu, s, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_mem_integralGL g
+    obtain ⟨u, hu, s, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_mem_integralGL (valuation F) g
     set w := ρ k (ρ.asModuleEquiv v₀)
     have hwS : w ∈ S := Finset.mem_biUnion.2 ⟨v₀, hv₀, (hfin _).mem_toFinset.2 ⟨k, hk, rfl⟩⟩
     refine ⟨A w * B₀ ^ ∑ i, (normalizedValuation F (s i)).toAdd.natAbs, fun t ↦ ?_⟩
