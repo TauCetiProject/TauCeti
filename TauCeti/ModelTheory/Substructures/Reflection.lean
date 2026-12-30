@@ -65,7 +65,7 @@ theorem dirSupClosed_setOf_isElementary (hmono : Monotone W)
     DirSupClosed {β : ι | (W β).IsElementary} := by
   intro t ht ht₀ _ b hb
   have : Nonempty t := ht₀.to_subtype
-  rw [Set.mem_ofPred_eq, iSup_eq_of_isLUB hmono hcont ht₀ hb]
+  rw [Set.mem_ofPred_eq, eq_iSup_of_isLUB hmono hcont ht₀ hb]
   exact isElementary_iSup (hmono.comp (Set.subtypeVal_monotone t)).directed_le fun i ↦ ht i.prop
 
 /-- If `max ℵ₀ L.card` is strictly below `Order.cof ι`, then `ℵ₀ < Order.cof ι`. -/
@@ -143,7 +143,7 @@ private theorem isCofinal_setOf_isElementary [WellFoundedLT ι] (hmono : Monoton
   obtain ⟨β, hLUB⟩ :=
     (isChain_of_trichotomous (upperBounds (Set.range seq))).exists_isLeast_of_wellFoundedLT hbdd
   have hWβ : W β = ⨆ a : Set.range seq, W a.val :=
-    iSup_eq_of_isLUB hmono hcont (Set.range_nonempty seq) hLUB
+    eq_iSup_of_isLUB hmono hcont (Set.range_nonempty seq) hLUB
   have : Nonempty (Set.range seq) := (Set.range_nonempty seq).to_subtype
   have hdir : Directed (· ≤ ·) fun a : Set.range seq ↦ W a.val :=
     (hmono.comp (Set.subtypeVal_monotone _)).directed_le

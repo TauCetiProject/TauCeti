@@ -17,7 +17,7 @@ Additions to Mathlib's `Mathlib.ModelTheory.Substructures`.
 
 * `FirstOrder.Language.Substructure.exists_forall_mem_of_directed`: a finitely indexed family of
   elements of a directed union of substructures lies in one of them.
-* `FirstOrder.Language.Substructure.iSup_eq_of_isLUB`: at a supremum of a nonempty index set, a
+* `FirstOrder.Language.Substructure.eq_iSup_of_isLUB`: at a supremum of a nonempty index set, a
   monotone continuous chain of substructures equals the supremum over that set.
 * `FirstOrder.Language.Substructure.mem_closure_range_iff_exists_term`: the substructure generated
   by the range of a family `v` consists of the values at `v` of terms in the indices of `v`.
@@ -49,7 +49,7 @@ theorem exists_forall_mem_of_directed {ι κ : Type*} [Nonempty ι] [Finite κ]
 
 /-- At a supremum `b` of a nonempty set `t`, a monotone continuous chain of substructures indexed
 by a linear order satisfies `W b = ⨆ a : t, W a.val`. -/
-theorem iSup_eq_of_isLUB {ι : Type*} [LinearOrder ι] {W : ι → L.Substructure M}
+theorem eq_iSup_of_isLUB {ι : Type*} [LinearOrder ι] {W : ι → L.Substructure M}
     (hmono : Monotone W)
     (hcont : ∀ b : ι, Order.IsSuccLimit b → (W b : Set M) = ⋃ a < b, (W a : Set M))
     {t : Set ι} (ht₀ : t.Nonempty) {b : ι} (hb : IsLUB t b) :
