@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Between
 public import Mathlib.Analysis.Convex.Combination
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.LinearAlgebra.AffineSpace.Centroid
 
 /-!
@@ -44,7 +45,9 @@ relative interior point of the facet.
 Over a linearly ordered division ring there is no topology to speak of relative interiors, but the
 centroid of a finite set `s` still behaves like a relative interior point of the convex hull of
 `s`: for every point `p` of the affine span of `s`, a point strictly beyond the centroid on the ray
-from `p` remains in the convex hull (`Finset.exists_lineMap_centroid_mem_convexHull`).
+from `p` remains in the convex hull (`Finset.exists_lineMap_centroid_mem_convexHull`). In
+particular, the centroid of a nonempty finite set lies in its convex hull
+(`Finset.centroid_mem_convexHull_of_nonempty`).
 
 This is what makes a point outside a "visible" set lie off the affine span of every simplex in it,
 as used for cones of geometric simplicial complexes. It also shows that an affine map injective on
@@ -274,26 +277,6 @@ variable {𝕜 E ι : Type*} [DivisionRing 𝕜] [LinearOrder 𝕜] [IsOrderedRi
 
 namespace AffineBasis
 
-/-- Over every large enough finite set of indices, the barycentric coordinates of a point `q` sum to
-`1` and recombine to `q`. -/
-private theorem exists_finset_forall_sum_coord {k V : Type*} [Ring k] [AddCommGroup V] [Module k V]
-    (b : AffineBasis ι k V) (q : V) : ∃ t : Finset ι, ∀ u : Finset ι, t ⊆ u →
-      ∑ l ∈ u, b.coord l q = 1 ∧ ∑ l ∈ u, b.coord l q • b l = q := by
-  rcases subsingleton_or_nontrivial k with _ | _
-  · have := Module.subsingleton k V
-    exact ⟨∅, fun _ _ ↦ ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
-  obtain ⟨t, w, hw, hq⟩ := (mem_affineSpan_iff_eq_affineCombination k V).1
-    (b.tot.symm ▸ AffineSubspace.mem_top k V q)
-  have h0 (l : ι) (hl : l ∉ t) : b.coord l q = 0 :=
-    hq ▸ b.coord_apply_combination_of_notMem hl hw
-  have h1 (l : ι) (hl : l ∈ t) : b.coord l q = w l :=
-    hq ▸ b.coord_apply_combination_of_mem hl hw
-  refine ⟨t, fun u htu ↦ ⟨?_, ?_⟩⟩
-  · rw [← sum_subset htu fun l _ hl ↦ h0 l hl, sum_congr rfl h1, hw]
-  · rw [← sum_subset htu fun l _ hl ↦ by rw [h0 l hl, zero_smul],
-      sum_congr rfl fun l hl ↦ by rw [h1 l hl],
-      ← t.affineCombination_eq_linear_combination _ _ hw, hq]
-
 /-- Let `b` be an affine basis, `s` a convex set containing a point `v` with nonzero `j`-th
 coordinate and the basis points other than `b j`, and `y` a point whose ratio
 `c = b.coord j y / b.coord j v` is nonnegative. Then `y` lies in `s` as soon as the weights
@@ -304,8 +287,8 @@ theorem mem_of_coord_div_nonneg (b : AffineBasis ι 𝕜 E) {s : Set E} (hs : Co
     (hc : 0 ≤ b.coord j y / b.coord j v)
     (hμ : ∀ l, l ≠ j → 0 ≤ b.coord l y - b.coord j y / b.coord j v * b.coord l v) : y ∈ s := by
   classical
-  obtain ⟨ty, hty⟩ := b.exists_finset_forall_sum_coord y
-  obtain ⟨tv, htv⟩ := b.exists_finset_forall_sum_coord v
+  obtain ⟨ty, hty⟩ := b.exists_finset_forall_linear_combination_coord_eq_self y
+  obtain ⟨tv, htv⟩ := b.exists_finset_forall_linear_combination_coord_eq_self v
   set t : Finset ι := insert j (ty ∪ tv)
   obtain ⟨hsum_y, hcomb_y⟩ := hty t (subset_union_left.trans (subset_insert j _))
   obtain ⟨hsum_v, hcomb_v⟩ := htv t (subset_union_right.trans (subset_insert j _))
@@ -322,32 +305,19 @@ theorem mem_of_coord_div_nonneg (b : AffineBasis ι 𝕜 E) {s : Set E} (hs : Co
   have hz : ∀ l ∈ t, Function.update (⇑b) j v l ∈ s := fun l _ ↦ by
     by_cases hl : l = j <;> simp [hl, hv, hb]
   have hsum : ∑ l ∈ t, Function.update μ j c l = 1 := by
-    rw [sum_update_of_mem (mem_insert_self j _),
-      sum_sdiff_eq_sub (singleton_subset_iff.2 (mem_insert_self j _)), sum_singleton, hμj, hsumμ,
-      sub_zero, add_sub_cancel]
+    simp [t, sum_update_of_mem, sum_sdiff_eq_sub, hμj, hsumμ]
   have hcomb : ∑ l ∈ t, Function.update μ j c l • Function.update (⇑b) j v l = y := by
     have hfun : (fun l ↦ Function.update μ j c l • Function.update (⇑b) j v l) =
         Function.update (fun l ↦ μ l • b l) j (c • v) := by
       funext l
       by_cases hl : l = j <;> simp [hl]
-    rw [hfun, sum_update_of_mem (mem_insert_self j _),
-      sum_sdiff_eq_sub (singleton_subset_iff.2 (mem_insert_self j _)), sum_singleton, hμj,
-      zero_smul, sub_zero, hcombμ, add_sub_cancel]
+    simp [hfun, t, sum_update_of_mem, sum_sdiff_eq_sub, hμj, hcombμ]
   rw [← hcomb]
   exact hs.sum_mem_of_ne_zero hwt hsum fun l hl _ ↦ hz l hl
 
 end AffineBasis
 
 namespace Finset
-
-/-- The centroid of a nonempty finite set lies in its convex hull. Mathlib's
-`Finset.centroid_mem_convexHull` requires a field. -/
-private theorem centroid_mem_convexHull_of_nonempty {s : Finset E} (hs : s.Nonempty) :
-    s.centroid 𝕜 id ∈ convexHull 𝕜 (s : Set E) := by
-  have hc : s.centroid 𝕜 id = (#s : 𝕜)⁻¹ • ∑ i ∈ s, i := by
-    simpa using centroid_vsub_eq_smul_sum_vsub 𝕜 (p := id) hs (0 : E)
-  rw [hc]
-  exact (convex_convexHull 𝕜 _).inv_card_smul_sum_mem hs fun i hi ↦ subset_convexHull 𝕜 _ hi
 
 /-- For every point `p` in the affine span of a finite set `s`, some point strictly beyond
 the centroid of `s` on the ray from `p` still lies in the convex hull of `s`. -/
@@ -391,13 +361,23 @@ theorem exists_lineMap_centroid_mem_convexHull (s : Finset E) {p : E}
     rw [inv_mul_cancel₀ hn.ne', one_mul, add_sub_cancel_right]
   refine ⟨ε, hε, ?_⟩
   have hq : AffineMap.lineMap p (s.centroid 𝕜 id) (1 + ε) = ∑ i : s, μ i • (i : E) := by
-    rw [AffineMap.lineMap_apply_module, hc, hpw, sub_add_cancel_left, neg_smul, smul_sum,
-      smul_sum, add_comm, ← sub_eq_add_neg, ← sum_sub_distrib]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [smul_smul, smul_smul, sub_smul]
+    simp only [μ, AffineMap.lineMap_apply_module, hc, hpw, sub_add_cancel_left, smul_sum,
+      smul_smul, neg_mul, neg_smul, sub_smul, sum_neg_distrib, sum_sub_distrib]
+    abel
   rw [hq]
   exact (convex_convexHull 𝕜 _).sum_mem_of_ne_zero (fun i _ ↦ hμ i) hμsum fun i _ _ ↦
     subset_convexHull 𝕜 _ i.property
+
+/-- The centroid of a nonempty finite set lies in its convex hull. Mathlib's
+`Finset.centroid_mem_convexHull` requires a field. -/
+theorem centroid_mem_convexHull_of_nonempty {s : Finset E} (hs : s.Nonempty) :
+    s.centroid 𝕜 id ∈ convexHull 𝕜 (s : Set E) := by
+  have hc : s.centroid 𝕜 id ∈ affineSpan 𝕜 (s : Set E) := by
+    simpa [← centroid_univ] using centroid_mem_affineSpan_of_nonempty 𝕜 ((↑) : s → E)
+      (univ_nonempty_iff.2 hs.to_subtype)
+  -- The point beyond the centroid on the ray from the centroid itself is the centroid.
+  obtain ⟨ε, -, h⟩ := s.exists_lineMap_centroid_mem_convexHull hc
+  simpa using h
 
 end Finset
 
@@ -441,7 +421,7 @@ theorem eq_zero_of_injOn_convexHull (f : E →ᵃ[𝕜] P) {s : Set E}
     abel
   rw [hpt] at hmem
   have heq : ε • v + c = c := hf hmem hc_hull <| by
-    rw [← vadd_eq_add, f.map_vadd, map_smul, hfv, smul_zero, zero_vadd]
+    simp [← vadd_eq_add, hfv]
   simpa [hε.ne'] using heq
 
 /-- An affine map is injective on the affine span of a set as soon as it is injective on its convex

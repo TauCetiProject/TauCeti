@@ -113,11 +113,12 @@ theorem pos_iff_pos_of_disjoint_affineSegment {x y x' y' : P} {d : V}
     have hμ : μ ∈ Set.Icc (0 : k) 1 :=
       ⟨div_nonneg hpos.le hsub.le, div_le_one_of_le₀ (by simpa using hle) hsub.le⟩
     have heq : AffineMap.lineMap a b μ = AffineMap.lineMap a' b' μ := by
-      rw [← vsub_eq_zero_iff_eq, AffineMap.lineMap_vsub_lineMap, ← hr₀, ← hr₁,
-        AffineMap.lineMap_apply_module, smul_smul, smul_smul, ← add_smul]
+      have hμr : μ * (r₀ - r₁) = r₀ := div_mul_cancel₀ _ hsub.ne'
       have h0 : (1 - μ) * r₀ + μ * r₁ = 0 := by
-        rw [sub_mul, one_mul, sub_add, ← mul_sub, div_mul_cancel₀ _ hsub.ne', sub_self]
-      rw [h0, zero_smul]
+        rw [mul_sub] at hμr
+        rw [sub_mul, one_mul, sub_add, hμr, sub_self]
+      rw [← vsub_eq_zero_iff_eq, AffineMap.lineMap_vsub_lineMap, ← hr₀, ← hr₁]
+      simp only [AffineMap.lineMap_apply_module, smul_smul, ← add_smul, h0, zero_smul]
     exact Set.disjoint_left.1 hd ⟨μ, hμ, rfl⟩ ⟨μ, hμ, heq.symm⟩
   exact ⟨aux hdisj h₀d h₁d,
     aux (by rwa [affineSegment_comm k y x, affineSegment_comm k y' x']) h₁d h₀d⟩
