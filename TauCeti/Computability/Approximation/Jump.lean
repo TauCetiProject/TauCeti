@@ -17,11 +17,10 @@ bounded diagonal computation succeeds. Its bits converge to the jump's character
 function. Running a bounded computation against these approximate bits and returning zero
 on failure gives a total approximation to any total function computable in `Z'`.
 
-This file also provides the Boolean version `Set.jumpApproximationBool` and the finite-prefix
-list evaluator `TauCeti.Approximation.jumpApproximationList` (with primitive recursiveness and
-agreement on prefixes of length at least the stage fuel), together with the existential
-characterizations `Set.mem_jump_iff_exists_jumpApproximation` and
-`Set.mem_jump_iff_exists_jumpApproximationBool`.
+This file also provides the existential characterization
+`Set.mem_jump_iff_exists_jumpApproximation` and the finite-prefix list evaluator
+`TauCeti.Approximation.jumpApproximationList` (with primitive recursiveness and agreement on
+prefixes of length at least the stage fuel).
 
 Together with the computation of a limit in the jump, this proves both directions of the
 relativized Limit Lemma, for total functions between primitive-codable types and for
@@ -117,29 +116,6 @@ theorem mem_jump_iff_exists_jumpApproximation {Z : Set ℕ} {e : ℕ} :
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 ((jumpApproximation_eq_one_iff Z s e).1 hs)
     exact mem_jump.2 (Part.dom_iff_mem.2 ⟨d.output, Code.evaln_sound hd (by simp)⟩)
 
-/-- Boolean version of `Set.jumpApproximation`: `true` when the bounded diagonal run at fuel `s`
-succeeds against `Z`, `false` otherwise. -/
-noncomputable def jumpApproximationBool (Z : Set ℕ) (s e : ℕ) : Bool :=
-  (Code.evaln (Code.setAnswers Z) s (Denumerable.ofNat Code e) e).isSome
-
-/-- Unfolding the Boolean bounded diagonal-halting approximation. -/
-theorem jumpApproximationBool_def (Z : Set ℕ) (s e : ℕ) :
-    Z.jumpApproximationBool s e =
-      (Code.evaln (Code.setAnswers Z) s (Denumerable.ofNat Code e) e).isSome :=
-  (rfl)
-
-/-- The Boolean jump approximation is `true` exactly when `Set.jumpApproximation` equals `1`. -/
-theorem jumpApproximationBool_eq_true_iff (Z : Set ℕ) (s e : ℕ) :
-    Z.jumpApproximationBool s e = true ↔ Z.jumpApproximation s e = 1 := by
-  rw [jumpApproximationBool_def, jumpApproximation_eq_one_iff]
-
-/-- An index belongs to `Z.jump` exactly when its Boolean bounded diagonal-halting approximation
-is `true` at some stage. -/
-theorem mem_jump_iff_exists_jumpApproximationBool {Z : Set ℕ} {e : ℕ} :
-    e ∈ Z.jump ↔ ∃ s, Z.jumpApproximationBool s e = true :=
-  mem_jump_iff_exists_jumpApproximation.trans
-    (exists_congr fun _ => (jumpApproximationBool_eq_true_iff Z _ _).symm)
-
 end Set
 
 namespace TauCeti.Approximation
@@ -164,11 +140,12 @@ theorem primrec_jumpApproximationList :
         (Primrec.snd.comp Primrec.snd)
 
 /-- On an indicator prefix of length `k ≥ s`, `jumpApproximationList` agrees with
-`Set.jumpApproximationBool` at stage `s`. -/
+`decide (Z.jumpApproximation s e = 1)` at stage `s`. -/
 theorem jumpApproximationList_range_map_indicator {Z : Set ℕ} {k s e : ℕ} (hs : s ≤ k) :
     jumpApproximationList ((List.range k).map (Z.indicator 1)) s e =
-      Z.jumpApproximationBool s e := by
-  rw [jumpApproximationList_def, Set.jumpApproximationBool_def,
+      decide (Z.jumpApproximation s e = 1) := by
+  rw [Bool.eq_iff_iff, jumpApproximationList_def, decide_eq_true_eq,
+    Set.jumpApproximation_eq_one_iff,
     show Code.setAnswers Z = fun z => some (Z.indicator 1 z) from funext (Code.setAnswers_apply Z),
     Code.evaln_range_map_of_le (Z.indicator 1) hs]
 

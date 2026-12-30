@@ -161,6 +161,9 @@ end BasicReductions
 
 section CompProdToKL
 
+private noncomputable def jumpApproxMatrix (U : Set ℕ) (p : ℕ × ℕ) : Bool :=
+  decide (U.jumpApproximation p.2 p.1 = 1)
+
 private def witnessNodeCheck (l σ : List ℕ) : Bool :=
   (List.range σ.length).all fun i =>
     let a := σ.getD i 0
@@ -209,7 +212,7 @@ private theorem primrec₂_witnessNodeCheck : Primrec₂ witnessNodeCheck := by
 private theorem witnessNodeCheck_eq_true_iff {A : Set ℕ} {σ : List ℕ} {k : ℕ}
     (hk : σ.length + σ.sum ≤ k) :
     witnessNodeCheck ((List.range k).map (A.indicator 1)) σ = true ↔
-      σ ∈ witnessCodeTree (fun p => A.jumpApproximationBool p.2 p.1) := by
+      σ ∈ witnessCodeTree (jumpApproxMatrix A) := by
   rw [mem_witnessCodeTree_iff_bounded]
   simp only [witnessNodeCheck, List.all_eq_true, List.mem_range, Bool.or_eq_true, Bool.and_eq_true,
     Bool.not_eq_true', decide_eq_true_eq]
@@ -218,15 +221,15 @@ private theorem witnessNodeCheck_eq_true_iff {A : Set ℕ} {σ : List ℕ} {k : 
     simpa [List.getD_eq_getElem?_getD, hi] using List.le_sum_of_mem (List.getElem_mem hi)
   have hs_iff : ∀ s < σ.length,
       Approximation.jumpApproximationList ((List.range k).map (A.indicator 1)) s i =
-        A.jumpApproximationBool s i :=
+        jumpApproxMatrix A (i, s) :=
     fun s hs => Approximation.jumpApproximationList_range_map_indicator (by omega)
   have ha_eq :
       Approximation.jumpApproximationList ((List.range k).map (A.indicator 1))
-        (σ.getD i 0 - 1) i = A.jumpApproximationBool (σ.getD i 0 - 1) i :=
+        (σ.getD i 0 - 1) i = jumpApproxMatrix A (i, σ.getD i 0 - 1) :=
     Approximation.jumpApproximationList_range_map_indicator (by omega)
   have ht_iff : ∀ t < σ.getD i 0 - 1,
       Approximation.jumpApproximationList ((List.range k).map (A.indicator 1)) t i =
-        A.jumpApproximationBool t i :=
+        jumpApproxMatrix A (i, t) :=
     fun t ht => Approximation.jumpApproximationList_range_map_indicator (by omega)
   simp only [ha_eq]
   constructor
@@ -255,7 +258,7 @@ private theorem approxJoinOracle_eq_of_eqOn {ans₁ ans₂ : ℕ → Option ℕ}
   · rfl
 
 private theorem approxJoinOracle_eq_setAnswers {Z U : Set ℕ} {e : Code} {f : ℕ → ℕ} {L z : ℕ}
-    (hf : ∀ i, (f i).unpair.1 = witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i)
+    (hf : ∀ i, (f i).unpair.1 = witnessCode (jumpApproxMatrix U) i)
     (hz : z < L) :
     approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e))
       (Descriptive.Tree.initialSegment f L) z =
@@ -272,20 +275,22 @@ private theorem approxJoinOracle_eq_setAnswers {Z U : Set ℕ} {e : Code} {f : �
     have hz' : z = 2 * (z / 2) + 1 := by omega
     have hlt : z / 2 < L := by omega
     have hget : ((Descriptive.Tree.initialSegment f L).getD (z / 2) 0).unpair.1 =
-        witnessCode (fun p => U.jumpApproximationBool p.2 p.1) (z / 2) := by
+        witnessCode (jumpApproxMatrix U) (z / 2) := by
       rw [List.getD_eq_getElem _ _ (by simpa using hlt),
         Descriptive.Tree.getElem_initialSegment, hf]
     rw [hget]
     by_cases h : z / 2 ∈ U.jump
-    · have hne : witnessCode (fun p => U.jumpApproximationBool p.2 p.1) (z / 2) ≠ 0 :=
-        witnessCode_ne_zero_iff.2 (Set.mem_jump_iff_exists_jumpApproximationBool.1 h)
+    · have hne : witnessCode (jumpApproxMatrix U) (z / 2) ≠ 0 :=
+        witnessCode_ne_zero_iff.2 <|
+          let ⟨s, hs⟩ := Set.mem_jump_iff_exists_jumpApproximation.1 h
+          ⟨s, by simpa [jumpApproxMatrix] using hs⟩
       rw [ite_eq_left hne,
         Set.indicator_of_mem (by rw [hz', Set.two_mul_add_one_mem_join]; exact h)]
       rfl
-    · have heq0 : witnessCode (fun p => U.jumpApproximationBool p.2 p.1) (z / 2) = 0 :=
+    · have heq0 : witnessCode (jumpApproxMatrix U) (z / 2) = 0 :=
         witnessCode_eq_zero_iff.2 fun s =>
           Bool.eq_false_iff.2 fun htr =>
-            h (Set.mem_jump_iff_exists_jumpApproximationBool.2 ⟨s, htr⟩)
+            h (Set.mem_jump_iff_exists_jumpApproximation.2 ⟨s, of_decide_eq_true htr⟩)
       rw [ite_eq_right (not_not.2 heq0),
         Set.indicator_of_notMem (by rw [hz', Set.two_mul_add_one_mem_join]; exact h)]
 
@@ -300,7 +305,7 @@ private theorem approxJoinOracle_eqOn_append (ans : ℕ → Option ℕ) (σ : Li
   · rw [ite_eq_right hpar, ite_eq_right hpar, List.getD_append σ [x] 0 (z / 2) (by omega)]
 
 private def compProdNatTree (Z U : Set ℕ) (e : Code) : Set (List ℕ) :=
-  {σ | (σ.map fun x => x.unpair.1) ∈ witnessCodeTree (fun p => U.jumpApproximationBool p.2 p.1) ∧
+  {σ | (σ.map fun x => x.unpair.1) ∈ witnessCodeTree (jumpApproxMatrix U) ∧
     (∀ i < σ.length, (σ.getD i 0).unpair.2 < 2) ∧
     ∀ k ≤ σ.length, ∀ d,
       Code.evaln (approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e)) σ) σ.length e
@@ -329,7 +334,7 @@ private theorem isFinitelyBranching_compProdNatTree (Z U : Set ℕ) (e : Code) :
     IsFinitelyBranching (compProdNatTree Z U e) := by
   refine isFinitelyBranching_iff.2 fun σ hσ => ?_
   have hB := isFinitelyBranching_iff.1
-    (isFinitelyBranching_witnessCodeTree (b := fun p => U.jumpApproximationBool p.2 p.1))
+    (isFinitelyBranching_witnessCodeTree (b := jumpApproxMatrix U))
     (σ.map fun x => x.unpair.1) hσ.1
   refine ((hB.prod (Set.finite_lt_nat 2)).image fun p : ℕ × ℕ => Nat.pair p.1 p.2).subset ?_
   rintro x ⟨hw, hb, -⟩
@@ -342,11 +347,11 @@ private theorem isPath_compProdNatTree_of_isPath {Z U : Set ℕ} {e : Code} {T :
     (he : ComputesCharFun ((Z.join U).join U.jump).oracle e (encodeTree T))
     {g : ℕ → Bool} (hg : IsPath g T) :
     IsNatPath
-      (fun i => Nat.pair (witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i) (g i).toNat)
+      (fun i => Nat.pair (witnessCode (jumpApproxMatrix U) i) (g i).toNat)
       (compProdNatTree Z U e) := by
   let f : ℕ → ℕ := fun i =>
-    Nat.pair (witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i) (g i).toNat
-  have hf1 : ∀ i, (f i).unpair.1 = witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i :=
+    Nat.pair (witnessCode (jumpApproxMatrix U) i) (g i).toNat
+  have hf1 : ∀ i, (f i).unpair.1 = witnessCode (jumpApproxMatrix U) i :=
     fun i => by simp [f]
   refine isPath_iff.2 fun L => ⟨?_, ?_, ?_⟩
   · rw [Descriptive.Tree.map_initialSegment]
@@ -376,15 +381,15 @@ private theorem exists_isPath_of_isNatPath_compProdNatTree {Z U : Set ℕ} {e : 
     {T : Set (List Bool)}
     (he : ComputesCharFun ((Z.join U).join U.jump).oracle e (encodeTree T))
     {f : ℕ → ℕ} (hf : IsNatPath f (compProdNatTree Z U e)) :
-    (∀ i, (f i).unpair.1 = witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i) ∧
+    (∀ i, (f i).unpair.1 = witnessCode (jumpApproxMatrix U) i) ∧
     (∀ i, (f i).unpair.2 < 2) ∧
     IsPath (fun i => decide ((f i).unpair.2 = 1)) T := by
   have hwpath : IsNatPath (fun i => (f i).unpair.1)
-      (witnessCodeTree (fun p => U.jumpApproximationBool p.2 p.1)) :=
+      (witnessCodeTree (jumpApproxMatrix U)) :=
     isPath_iff.2 fun L => by
       have := (isPath_iff.1 hf L).1
       rwa [Descriptive.Tree.map_initialSegment] at this
-  have hf1 : ∀ i, (f i).unpair.1 = witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i :=
+  have hf1 : ∀ i, (f i).unpair.1 = witnessCode (jumpApproxMatrix U) i :=
     congrFun (isPath_witnessCodeTree_iff.1 hwpath)
   have hf2 : ∀ i, (f i).unpair.2 < 2 := fun i => by
     have := (isPath_iff.1 hf (i + 1)).2.1 i (by simp)
@@ -674,7 +679,8 @@ theorem wkl_compProd_tj_strongWeihrauchReducible_kl :
     rw [Set.mem_join]
     rcases Nat.mod_two_eq_zero_or_one m with hpar | hpar
     · simp only [hpar, ↓reduceIte, zero_ne_one, false_and, or_false, true_and, decide_eq_true_eq,
-        hf1, witnessCode_ne_zero_iff, ← Set.mem_jump_iff_exists_jumpApproximationBool]
+        hf1, witnessCode_ne_zero_iff, jumpApproxMatrix,
+        ← Set.mem_jump_iff_exists_jumpApproximation]
     · simp [hpar, mem_pathSet_iff, g]
 
 /-- **Exact strong Weihrauch degree of König's lemma**: `KL ≡_sW WKL * TJ`

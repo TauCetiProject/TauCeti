@@ -75,16 +75,14 @@ private theorem haltsAt_of_isPrefix {X : Set ℕ} {e : ℕ} {u v : List Bool} (h
 private theorem mem_jump_join_iff_exists_haltsAt (X : Set ℕ) (f : ℕ → Bool) (e : ℕ) :
     e ∈ ({n | f n = true}.join X).jump ↔
       ∃ m : ℕ, haltsAt X e (Descriptive.Tree.initialSegment f m) = true := by
-  have hanswers : ∀ z y, Code.setAnswers ({n | f n = true}.join X) z = some y ↔
-      y ∈ ({n | f n = true}.join X).oracle z := fun z y => by
-    rw [Code.setAnswers_apply, Set.oracle_apply, Option.some.injEq, Part.mem_some_iff, eq_comm]
   have hExt : ∀ m, ({n | f n = true} : Set ℕ).ExtendsBits
       (Descriptive.Tree.initialSegment f m) := fun m =>
     Set.extendsBits_iff_getElem.2 fun i _ => by simp [Descriptive.Tree.initialSegment_def]
   rw [Set.mem_jump, Part.dom_iff_mem]
   constructor
   · rintro ⟨y, hy⟩
-    obtain ⟨k, d, hd, -⟩ := (Code.mem_eval_iff_exists_evaln hanswers).1 hy
+    obtain ⟨k, d, hd, -⟩ :=
+      (Code.mem_eval_iff_exists_evaln fun _ _ => Code.setAnswers_eq_some_iff_mem_oracle).1 hy
     refine ⟨k, Option.isSome_iff_exists.2 ⟨d, ?_⟩⟩
     rw [Descriptive.Tree.length_initialSegment]
     exact Code.evaln_eq_some_of_eqOn hd fun z hz => by
@@ -94,7 +92,9 @@ private theorem mem_jump_join_iff_exists_haltsAt (X : Set ℕ) (f : ℕ → Bool
   · rintro ⟨m, hm⟩
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hm
     rw [Descriptive.Tree.length_initialSegment] at hd
-    refine ⟨d.output, (Code.mem_eval_iff_exists_evaln hanswers).2 ⟨m, d, ?_, rfl⟩⟩
+    refine ⟨d.output,
+      (Code.mem_eval_iff_exists_evaln fun _ _ => Code.setAnswers_eq_some_iff_mem_oracle).2
+        ⟨m, d, ?_, rfl⟩⟩
     exact Code.evaln_eq_some_of_eqOn hd fun z hz => by
       have hzm : z < m := (Set.mem_Iio.1 hz).trans_le (Code.evaln_use_le hd)
       exact (Code.setAnswers_join_eq_prefixJoinAnswers_of_extendsBits (hExt m)
