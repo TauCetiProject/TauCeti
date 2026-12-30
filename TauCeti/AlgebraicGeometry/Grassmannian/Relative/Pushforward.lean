@@ -432,14 +432,10 @@ theorem comap_grassmannianUniversalIdeal_eq_ofIdealTop (U : X.affineOpens) {A : 
       · rw [Category.assoc, grassmannianPullbackToPullbackFromSpec_fst, reassoc_of% hθ₁, hχ₂]
         -- the two sides differ only in writing `includeRight` as an `AlgHom` or a `RingHom`
         rfl
-      · have h₁ : (pullback f U.property.fromSpec).isoSpec.inv ≫ pullback.snd _ _ =
-            Spec.map (CommRingCat.ofHom
-              (algebraMap Γ(X, U.val) Γ(pullback f U.property.fromSpec, ⊤))) :=
-          (Iso.inv_comp_eq _).2 (isoSpec_hom_SpecMap_algebraMap f U.property).symm
-        -- `erw` for the same chart-versus-scheme mismatch as in the first component
+      · -- `erw` for the same chart-versus-scheme mismatch as in the first component
         erw [Category.assoc, grassmannianPullbackToPullbackFromSpec_snd, reassoc_of% hθ₂]
         refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (toSchemeHom_toSpec N)).trans ?_)
-        refine Eq.trans ?_ (congrArg (_ ≫ ·) h₁).symm
+        refine Eq.trans ?_ (congrArg (_ ≫ ·) (isoSpec_inv_pullbackSnd f U.property)).symm
         rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
         congr 2
         ext a
