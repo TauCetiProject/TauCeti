@@ -9,9 +9,9 @@ public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.GlobalDimens
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Numerical
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.ArtinAlgebra
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.GrothendieckGroup
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Quasihereditary.Orthogonality
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Euler
 import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
-import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Standard.Hom
+import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Comparison
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Quasihereditary.GlobalDimension
 
 /-!
@@ -23,8 +23,10 @@ dimension of the endomorphism algebra of the corresponding simple. In the split
 case the costandard classes form the integral basis dual to the standard classes
 for this pairing, with standards in the first argument.
 
-We use `TauCeti.extEulerBilinear` on the exact Grothendieck group, the standard
-basis of `HasDivisionStandardEnds.standardClassBasis` and the duality criterion
+The object formula follows from the prestandard calculation by identifying
+proper costandards with costandards. For virtual classes we use `TauCeti.extEulerBilinear`
+on the exact Grothendieck group, the standard basis of
+`HasDivisionStandardEnds.standardClassBasis` and the duality criterion
 `Module.Basis.dualBases_of_toDual_eq`.
 -/
 
@@ -52,25 +54,11 @@ off the diagonal and the dimension of the simple endomorphism algebra on it. -/
 theorem extEuler_standardQuotient_costandard (i j : I) [Decidable (i = j)]
     (ha : IsEulerAdmissible.{t} k (standardQuotient D.P i) (costandard E j)) :
     extEuler k ha = if i = j then (Module.finrank k (Module.End A (D.L j)) : ℤ) else 0 := by
-  have hb : IsExtBoundedBy.{t} (standardQuotient D.P i) (costandard E j) 1 := by
-    constructor
-    rintro (_ | n) hn
-    · exact (Nat.not_succ_le_zero _ hn).elim
-    · exact subsingleton_of_forall_eq 0 (h.ext_standardQuotient_costandard_eq_zero hι)
-  rw [extEuler_eq k ha hb, truncatedExtEuler_succ, truncatedExtEuler_zero,
-    (Ext.linearEquiv₀ (R := k) (X := standardQuotient D.P i) (Y := costandard E j)).finrank_eq]
-  split
-  next hij =>
-    subst i
-    have hd := ((isQuasihereditary_def D).mp h).2
-    let e := (Linear.homCongr k (Iso.refl (standardQuotient D.P j))
-      (hd.properCostandardIsoCostandard hι j).symm).trans
-      (standardProperCostandardHomLinearEquiv (hι j) k)
-    rw [e.finrank_eq, (ModuleCat.homLinearEquiv (S := k) (M := D.L j) (N := D.L j)).finrank_eq]
-    simp
-  next hij =>
-    have := subsingleton_of_forall_eq 0 (hom_standardQuotient_costandard_eq_zero hι hij)
-    simp [Module.finrank_zero_of_subsingleton]
+  obtain ⟨hs, hd⟩ := (isQuasihereditary_def D).mp h
+  let e := (hd.properCostandardIsoCostandard hι j).symm
+  have ha' := ha.of_iso (Iso.refl _) e
+  exact (extEuler_of_iso ha ha' (Iso.refl _) e).trans
+    (hs.extEuler_standardQuotient_properCostandard k hι i j ha')
 
 end Evaluation
 
