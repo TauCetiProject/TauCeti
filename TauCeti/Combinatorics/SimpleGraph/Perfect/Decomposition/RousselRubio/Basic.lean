@@ -186,6 +186,7 @@ theorem IsLeap.exists_isInducedPath_compl (h : p.IsLeap a b) (hp : p.IsPath)
   grind
 
 /-- An indexed edge is complete exactly when both vertices see all of `X`. -/
+@[simp high]
 theorem mk_getVert_mem_completeEdges_iff {i : ℕ} (hi : i < p.length) :
     s(p.getVert i, p.getVert (i + 1)) ∈ p.completeEdges X ↔
       (∀ w ∈ X, G.Adj (p.getVert i) w) ∧ ∀ w ∈ X, G.Adj (p.getVert (i + 1)) w := by
@@ -221,10 +222,10 @@ theorem IsPath.length_eq_one_and_card_completeEdges_eq_one (hp : p.IsPath)
   have hpos := Finset.card_pos.mpr he
   exact ⟨hl, by omega⟩
 
-/-- If there are no complete edges and the three deletion counts are odd,
+/-- If the number of complete edges is even and the three deletion counts are odd,
 deleting both vertices makes some edge complete that neither deletion alone does. -/
 theorem exists_extra_completeEdge (p : G.Walk u v) (hab : a ≠ b)
-    (hem : p.completeEdges X = ∅)
+    (hem : Even (p.completeEdges X).card)
     (ha : Odd (p.completeEdges (X \ {a})).card)
     (hb : Odd (p.completeEdges (X \ {b})).card)
     (hab' : Odd (p.completeEdges (X \ {a, b})).card) :
@@ -233,12 +234,13 @@ theorem exists_extra_completeEdge (p : G.Walk u v) (hab : a ≠ b)
   classical
   let A := p.completeEdges (X \ {a})
   let B := p.completeEdges (X \ {b})
-  have hi : A ∩ B = ∅ := by
+  have hi : A ∩ B = p.completeEdges X := by
     have he : (X \ {a}) ∪ (X \ {b}) = X := by grind
-    rw [← completeEdges_union, he, hem]
+    rw [← completeEdges_union, he]
   have heven : Even (A ∪ B).card := by
-    rw [Finset.card_union_of_disjoint (Finset.disjoint_iff_inter_eq_empty.mpr hi)]
-    exact ha.add_odd hb
+    have h := ha.add_odd hb
+    rw [← Finset.card_union_add_card_inter A B, hi, Nat.even_add] at h
+    exact h.mpr hem
   have hsub : A ∪ B ⊆ p.completeEdges (X \ {a, b}) :=
     Finset.union_subset (p.completeEdges_anti (by grind)) (p.completeEdges_anti (by grind))
   have hlt := lt_of_le_of_ne (Finset.card_le_card hsub) fun h ↦

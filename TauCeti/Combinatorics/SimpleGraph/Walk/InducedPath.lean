@@ -361,11 +361,12 @@ theorem IsInducedPath.isHole_concat_concat_concat {p : G.Walk u v} (hp : p.IsInd
   obtain ⟨hm, hzu, hzw⟩ := mem_interior.mp hz
   exact hzu (hnx z (by simpa [hzw] using hm) ha)
 
-/-- For an induced three-edge path, an induced antipath between its internal vertices
+/-- For an induced path of length at least three, an induced antipath between its second
+and penultimate vertices
 closes through the two ends to form a hole of length `r.length + 3` in the complement,
 provided both ends are adjacent to every interior vertex of the antipath. -/
-theorem IsInducedPath.exists_isHole_compl_of_length_eq_three {p : G.Walk u v}
-    (hp : p.IsInducedPath) (hl : p.length = 3)
+theorem IsInducedPath.exists_isHole_compl_of_three_le_length {p : G.Walk u v}
+    (hp : p.IsInducedPath) (hl : 3 ≤ p.length)
     {r : Gᶜ.Walk p.snd p.penultimate} (hr : r.IsInducedPath)
     (hu : ∀ w ∈ r.interior, G.Adj u w) (hv : ∀ w ∈ r.interior, G.Adj v w) :
     ∃ (htu : Gᶜ.Adj p.penultimate u) (huv : Gᶜ.Adj u v) (hvs : Gᶜ.Adj v p.snd),
@@ -375,8 +376,9 @@ theorem IsInducedPath.exists_isHole_compl_of_length_eq_three {p : G.Walk u v}
   have htv := p.adj_penultimate hnil
   have huv : Gᶜ.Adj v u := Adj.symm ((G.compl_adj _ _).mpr ⟨hp.isPath.nil_iff_eq.not.mp hnil,
     fun h ↦ by have := hp.adj_iff_length_eq_one.mp h; omega⟩)
-  have hst : G.Adj p.snd p.penultimate := by
-    simpa only [snd, penultimate, hl] using p.adj_getVert_succ (i := 1) (by omega)
+  have hst : p.snd ≠ p.penultimate := fun h ↦ by
+    have := hp.isPath.getVert_injOn (by simp; omega) (by simp) h
+    omega
   have hsv : Gᶜ.Adj p.snd v := by
     have hn := (hp.adj_getVert_iff_succ (i := 1) (by omega) le_rfl).not.mpr (by omega)
     exact (G.compl_adj _ _).mpr
@@ -387,7 +389,7 @@ theorem IsInducedPath.exists_isHole_compl_of_length_eq_three {p : G.Walk u v}
     exact (G.compl_adj _ _).mpr
       ⟨(G.ne_of_adj_of_not_adj htv ((G.compl_adj _ _).mp huv.symm).2).symm,
         by simpa [penultimate] using hn⟩
-  have hrpos := not_nil_iff_lt_length.mp (hr.isPath.nil_iff_eq.not.mpr hst.ne)
+  have hrpos := not_nil_iff_lt_length.mp (hr.isPath.nil_iff_eq.not.mpr hst)
   have outside {a b z : V} {q : Gᶜ.Walk a b}
       (hz : ∀ w ∈ q.interior, G.Adj z w) (ha : Gᶜ.Adj z a) (hb : G.Adj z b) :
       z ∉ q.support ∧ ∀ w ∈ q.support, Gᶜ.Adj w z → w = a := by

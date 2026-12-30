@@ -126,29 +126,6 @@ private theorem extend_antipath (hq : q.IsInducedPath) (hs : ∀ w ∈ q.support
   rw [interior_cons_concat _ _ hnx (by simpa using hny)] at hw
   exact hs w hw
 
--- If the new ends were nonadjacent, closing through x would give an odd antihole.
-private theorem adj_of_even_antipath (hG : G.IsBerge) (hq : q.IsInducedPath)
-    (hl : 2 ≤ q.length) (hs : ∀ w ∈ q.support, w ∈ X) (he : Even q.length)
-    (hx : Misses G X a x) (hy : Misses G X b y) : G.Adj x y := by
-  obtain ⟨hnx, ha, hax⟩ := hx.unique hs
-  obtain ⟨hny, hb, hby⟩ := hy.unique (q := q.reverse) (by simpa)
-  have hab := hq.isPath.nil_iff_eq.not.mp (not_nil_iff_lt_length.mpr (by omega))
-  have hne := G.ne_of_adj_of_not_adj (hy.2.2 _ (hs _ q.start_mem_support) hab) hx.2.1
-  by_contra hn
-  have hyx := (G.compl_adj _ _).mpr ⟨hne, fun h ↦ hn h.symm⟩
-  have hc := hq.isHole_concat_concat_concat (by omega) hb.symm hyx ha
-    (by simpa using hny) hnx (by simpa using hby) hax
-  exact Nat.not_odd_iff_even.mpr he (by
-    simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc)
-
-private theorem odd_of_three (hG : G.IsBerge) (hp : p.IsInducedPath) (hl : p.length = 3)
-    (hu : ∀ w ∈ X, G.Adj u w) (hv : ∀ w ∈ X, G.Adj v w)
-    {r : Gᶜ.Walk p.snd p.penultimate} (hr : r.IsInducedPath) (hs : r.interior ⊆ X) :
-    Odd r.length := by
-  obtain ⟨_, _, _, hc⟩ := hp.exists_isHole_compl_of_length_eq_three hl hr
-    (fun w hw ↦ hu w (hs hw)) (fun w hw ↦ hv w (hs hw))
-  simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc
-
 private theorem exists_edge_missing (hp : p.IsPath)
     (hdis : ∀ w ∈ p.support, w ∉ X)
     (hi : ∀ w ∈ p.interior, ¬∀ z ∈ X, G.Adj w z)
@@ -183,15 +160,19 @@ private theorem odd_antipath (hG : G.IsBerge) (hp : p.IsInducedPath) (hl : 3 ≤
   obtain ⟨j, hjl, hjb⟩ := exists_edge_missing hp.isPath hdis hi hb
   obtain ⟨hlen, hij⟩ := Nat.eq_three_of_consecutive_internal_pairs hl hil hjl
     fun k k₁ k₂ k₃ k₄ l l₁ l₂ l₃ l₄ ↦
-      (hp.adj_getVert_iff_succ k₄.le l₄.le).mp (hG.adj_of_even_antipath hq hlq hs he
-        (hia k k₁ k₂ k₃ k₄) (hjb l l₁ l₂ l₃ l₄))
+      (hp.adj_getVert_iff_succ k₄.le l₄.le).mp (hG.adj_of_even_antipath hq hlq he
+        (fun w hw ↦ ⟨fun h hn ↦ (hia k k₁ k₂ k₃ k₄).2.1 (hn ▸ h),
+          (hia k k₁ k₂ k₃ k₄).2.2 w (hs w hw)⟩)
+        (fun w hw ↦ ⟨fun h hn ↦ (hjb l l₁ l₂ l₃ l₄).2.1 (hn ▸ h),
+          (hjb l l₁ l₂ l₃ l₄).2.2 w (hs w hw)⟩))
   have hst : G.Adj p.snd p.penultimate := by
     simpa only [snd, penultimate, hlen] using p.adj_getVert_succ (i := 1) (by omega)
   have odd {s t : V} {r : Gᶜ.Walk s t} (hr : r.IsInducedPath)
       (hrX : ∀ w ∈ r.support, w ∈ X) (hx : Misses G X s p.snd)
       (hy : Misses G X t p.penultimate) : Odd r.length := by
     obtain ⟨l, hpath, hlen', hlX⟩ := extend_antipath hr hrX hx hy hst
-    simpa [hlen', Nat.odd_add] using hG.odd_of_three hp hlen hu hv hpath hlX
+    simpa [hlen', Nat.odd_add] using hG.odd_length_antipath_of_three_le_length hp hlen.ge hpath
+      (fun w hw ↦ hu w (hlX hw)) (fun w hw ↦ hv w (hlX hw))
   apply Nat.not_odd_iff_even.mpr he
   rcases hij with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact odd hq hs (hia 1 (by omega) le_rfl (by omega) (by omega))
@@ -275,20 +256,21 @@ private theorem exception_of_deletions (hG : G.IsBerge) (hp : p.IsInducedPath)
     Exception p X := by
   obtain ⟨x, hx, y, hy, h⟩ := G.exists_adj_of_not_isIndepSet hn
   obtain ⟨a, b, q, hq, hlq, hs, hmax⟩ :=
-    hc.exists_longest_isInducedPath hf hx hy h.ne (fun e ↦ ((G.compl_adj _ _).mp e).2 h)
+    (hc ⟨x, hx⟩ ⟨y, hy⟩).exists_longest_isInducedPath hf h.ne
+      (fun e ↦ ((G.compl_adj _ _).mp e).2 h)
   have ha := hs _ q.start_mem_support
   have hb := hs _ q.end_mem_support
   have hab : a ≠ b := hq.isPath.nil_iff_eq.not.mp (not_nil_iff_lt_length.mpr (by omega))
-  have ha' := ih (X \ {a}) (by grind) (hq.preconnected_induce_of_longest hlq hs hmax hc
-    Set.sdiff_subset (by grind) (by grind))
-  have hb' := ih (X \ {b}) (by grind) (hq.preconnected_induce_of_longest hlq hs hmax hc
-    Set.sdiff_subset (by grind) (by grind))
+  have ha' := ih (X \ {a}) (by grind) (hq.preconnected_induce_of_maximal hlq hs
+    (fun r hr hs _ ↦ hmax r hr hs) hc Set.sdiff_subset (by grind) (by grind))
+  have hb' := ih (X \ {b}) (by grind) (hq.preconnected_induce_of_maximal hlq hs
+    (fun r hr hs _ ↦ hmax r hr hs) hc Set.sdiff_subset (by grind) (by grind))
   have ho := hG.odd_antipath hp hl hu hv hi hq hlq hs
     (Finset.card_pos.mp ha'.pos) (Finset.card_pos.mp hb'.pos)
-  have hab' := ih (X \ {a, b}) (by grind) (hq.preconnected_induce_of_longest hlq hs hmax hc
-    Set.sdiff_subset (Set.Subset.refl _) fun _ _ _ _ hz hu hv ↦
+  have hab' := ih (X \ {a, b}) (by grind) (hq.preconnected_induce_of_maximal hlq hs
+    (fun r hr hs _ ↦ hmax r hr hs) hc Set.sdiff_subset (Set.Subset.refl _) fun _ _ _ _ hz hu hv ↦
       hG.compl.exists_mem_interior_adj hq ho (by have := Nat.odd_iff.mp ho; omega) hz hu hv)
-  obtain ⟨e, he, h₁, h₂⟩ := p.exists_extra_completeEdge hab hem ha' hb' hab'
+  obtain ⟨e, he, h₁, h₂⟩ := p.exists_extra_completeEdge hab (by simp [hem]) ha' hb' hab'
   refine hG.exception_of_extra_edge hp ?_ hu hv hq hlq hs ho he h₁ h₂
   exact disjoint_of_length_ne_two hp (by omega) hu hv
 

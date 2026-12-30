@@ -24,16 +24,17 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} {X Y : Set V} {u v : V}
 
-/-- Two distinct nonadjacent vertices in a finite preconnected set ensure
+/-- Two distinct nonadjacent vertices joined within a finite set ensure
 that a longest induced path in the set has length at least two. -/
-theorem Preconnected.exists_longest_isInducedPath (hX : (G.induce X).Preconnected)
-    (hf : X.Finite) (hu : u ∈ X) (hv : v ∈ X) (hne : u ≠ v) (hn : ¬G.Adj u v) :
+theorem Reachable.exists_longest_isInducedPath {hu : u ∈ X} {hv : v ∈ X}
+    (hX : (G.induce X).Reachable ⟨u, hu⟩ ⟨v, hv⟩) (hf : X.Finite)
+    (hne : u ≠ v) (hn : ¬G.Adj u v) :
     ∃ (a b : V) (q : G.Walk a b), q.IsInducedPath ∧ 2 ≤ q.length ∧
       (∀ w ∈ q.support, w ∈ X) ∧
       ∀ {s t : V} (r : G.Walk s t), r.IsInducedPath → (∀ w ∈ r.support, w ∈ X) →
         r.length ≤ q.length := by
   obtain ⟨a, b, q, hq, hsub, hmax⟩ := G.exists_longest_isInducedPath hf ⟨u, hu⟩
-  obtain ⟨r⟩ := hX ⟨u, hu⟩ ⟨v, hv⟩
+  obtain ⟨r⟩ := hX
   obtain ⟨p, hp, hc, hs⟩ := Walk.exists_isPath_isChordless_of_forall_mem_support _
     r.forall_mem_support_map_induce
   have hi : p.IsInducedPath := ⟨hp, hc⟩
@@ -45,13 +46,13 @@ theorem Preconnected.exists_longest_isInducedPath (hX : (G.induce X).Preconnecte
 
 namespace Walk
 
-/-- Deleting either or both ends of a longest induced path preserves
+/-- Deleting either or both ends of an induced path maximal under extension preserves
 preconnectedness provided that, when deleting both, every common neighbour
 off the path sees an interior vertex. -/
-theorem IsInducedPath.preconnected_induce_of_longest {q : G.Walk u v}
+theorem IsInducedPath.preconnected_induce_of_maximal {q : G.Walk u v}
     (hq : q.IsInducedPath) (hl : 2 ≤ q.length) (hs : ∀ w ∈ q.support, w ∈ X)
     (hmax : ∀ {s t : V} (r : G.Walk s t), r.IsInducedPath → (∀ w ∈ r.support, w ∈ X) →
-      r.length ≤ q.length)
+      q.support ⊆ r.support → r.length ≤ q.length)
     (hX : (G.induce X).Preconnected) (hYX : Y ⊆ X) (hd : X \ {u, v} ⊆ Y)
     (hboth : u ∉ Y → v ∉ Y → ∀ z ∈ X, z ∉ q.support → G.Adj u z → G.Adj v z →
       ∃ w ∈ q.interior, G.Adj w z) : (G.induce Y).Preconnected := by
@@ -68,6 +69,7 @@ theorem IsInducedPath.preconnected_induce_of_longest {q : G.Walk u v}
     have hp' := hp.concat h (fun h ↦ hxm (hm.mem_iff.mp h)) fun w hw hwb hwx ↦
       hno w (hi ▸ mem_interior.mpr ⟨hw, G.ne_of_adj_of_not_adj hwx hax, hwb⟩) hwx
     have := hmax _ hp' (by simp [hm.mem_iff]; grind)
+      (fun w hw ↦ by simp [hm.mem_iff, hw])
     simp [he] at this
   have hu := e.elim id (ext hq (.refl _) rfl rfl)
   have hv := e.elim (ext hq.reverse (by simp) (by simp) (by simp)) id

@@ -234,6 +234,7 @@ theorem interior_cons_concat {a b : V} (ha : G.Adj a s) (hb : G.Adj t b)
 
 /-- The vertex at a path index is internal exactly when the index is strictly
 between zero and the path length. -/
+@[simp high]
 theorem IsPath.getVert_mem_interior_iff (hp : p.IsPath) {i : ℕ} :
     p.getVert i ∈ p.interior ↔ 0 < i ∧ i < p.length := by
   by_cases hi : i ≤ p.length

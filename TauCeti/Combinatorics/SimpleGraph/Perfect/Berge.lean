@@ -206,6 +206,47 @@ theorem IsBerge.adj_or_adj_of_odd_antipath (hG : G.IsBerge) {a b x : V}
     ((G.compl_adj _ _).mpr ⟨hxa.symm, hn.1⟩) ((G.compl_adj _ _).mpr ⟨hxb.symm, hn.2⟩)
   exact ((G.compl_adj _ _).mp h).2 (hx w hw).symm
 
+/-- In a Berge graph, two vertices each adjacent to every vertex of an even antipath
+of length at least two except its corresponding end must be adjacent to each other. -/
+theorem IsBerge.adj_of_even_antipath (hG : G.IsBerge) {a b x y : V}
+    {q : Gᶜ.Walk a b} (hq : q.IsInducedPath) (hl : 2 ≤ q.length) (he : Even q.length)
+    (hx : ∀ w ∈ q.support, G.Adj x w ↔ w ≠ a)
+    (hy : ∀ w ∈ q.support, G.Adj y w ↔ w ≠ b) : G.Adj x y := by
+  have outside {c d z : V} {r : Gᶜ.Walk c d} (hn : ¬r.Nil)
+      (hz : ∀ w ∈ r.support, G.Adj z w ↔ w ≠ c) :
+      z ∉ r.support ∧ Gᶜ.Adj z c ∧ ∀ w ∈ r.support, Gᶜ.Adj w z → w = c := by
+    have hzc : z ≠ c := by
+      rintro rfl
+      exact ((G.compl_adj _ _).mp (r.adj_snd hn)).2
+        ((hz _ (r.getVert_mem_support 1)).mpr (r.adj_snd hn).ne.symm)
+    refine ⟨fun h ↦ ((hz z h).mpr hzc).ne rfl,
+      (G.compl_adj _ _).mpr ⟨hzc, fun h ↦ (hz c r.start_mem_support).mp h rfl⟩, ?_⟩
+    exact fun w hw h ↦ by_contra fun hn ↦
+      ((G.compl_adj _ _).mp h).2 ((hz w hw).mpr hn).symm
+  have hn : ¬q.Nil := Walk.not_nil_iff_lt_length.mpr (by omega)
+  obtain ⟨hnx, ha, hax⟩ := outside hn hx
+  obtain ⟨hny, hb, hby⟩ := outside (r := q.reverse) (by simpa using hn) (by simpa using hy)
+  have hab := hq.isPath.nil_iff_eq.not.mp hn
+  have hne := G.ne_of_adj_of_not_adj ((hy a q.start_mem_support).mpr hab)
+    (fun h ↦ (hx a q.start_mem_support).mp h rfl)
+  by_contra hxy
+  have hyx := (G.compl_adj _ _).mpr ⟨hne, fun h ↦ hxy h.symm⟩
+  have hc := hq.isHole_concat_concat_concat (by omega) hb.symm hyx ha
+    (by simpa using hny) hnx (by simpa using hby) hax
+  exact Nat.not_odd_iff_even.mpr he (by
+    simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc)
+
+/-- In a Berge graph, an induced antipath between the second and penultimate vertices of
+an induced path of length at least three has odd length if both ends of the path see every
+interior vertex of the antipath. -/
+theorem IsBerge.odd_length_antipath_of_three_le_length (hG : G.IsBerge) {u v : V}
+    {p : G.Walk u v} (hp : p.IsInducedPath) (hl : 3 ≤ p.length)
+    {r : Gᶜ.Walk p.snd p.penultimate} (hr : r.IsInducedPath)
+    (hu : ∀ w ∈ r.interior, G.Adj u w) (hv : ∀ w ∈ r.interior, G.Adj v w) :
+    Odd r.length := by
+  obtain ⟨_, _, _, hc⟩ := hp.exists_isHole_compl_of_three_le_length hl hr hu hv
+  simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc
+
 /-- A graph is Berge exactly when every hole in it and in its complement has even length. -/
 theorem isBerge_iff_forall_isHole :
     G.IsBerge ↔
