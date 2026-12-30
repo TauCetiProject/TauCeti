@@ -76,13 +76,13 @@ theorem summable_norm_baileyPair_snd_mul_pow
     (mul_le_mul_of_nonneg_left hbc (by positivity))
 
 /-- The product of the two infinite step denominators is nonzero for `‖q‖ < 1`. -/
-theorem BaileyStepUnits.denom_ne_zero (v : BaileyStepUnits a q ρ₁ ρ₂) (hq : ‖q‖ < 1) :
+theorem BaileyStepUnits.tprod_mul_tprod_ne_zero (v : BaileyStepUnits a q ρ₁ ρ₂) (hq : ‖q‖ < 1) :
     (∏' k : ℕ, (1 - a * q * ↑(ρ₁⁻¹) * q ^ k)) *
       (∏' k : ℕ, (1 - a * q * ↑(ρ₂⁻¹) * q ^ k)) ≠ 0 := by
   have : Nontrivial R := NormOneClass.nontrivial
-  have h := v.denom_factors_ne_zero
-  exact mul_ne_zero ((tprod_one_sub_mul_pow_ne_zero_iff hq _).2 fun n ↦ (h n).1)
-    ((tprod_one_sub_mul_pow_ne_zero_iff hq _).2 fun n ↦ (h n).2)
+  have h := v.isUnit_denom_factors
+  exact mul_ne_zero ((tprod_one_sub_mul_pow_ne_zero_iff hq _).2 fun n ↦ (h n).1.ne_zero)
+    ((tprod_one_sub_mul_pow_ne_zero_iff hq _).2 fun n ↦ (h n).2.ne_zero)
 
 private theorem summable_norm_bailey_weight (hq : ‖q‖ < 1)
     (hα : Summable fun n ↦ ‖α n * T ^ n‖) :
@@ -100,11 +100,11 @@ theorem summable_norm_baileyStepAlpha (v : BaileyStepUnits a q ρ₁ ρ₂) (hq 
     (hα : Summable fun n ↦ ‖α n * T ^ n‖) :
     Summable fun n ↦ ‖baileyStepAlpha v α n‖ := by
   have : Nontrivial R := NormOneClass.nontrivial
-  have h := v.denom_factors_ne_zero
+  have h := v.isUnit_denom_factors
   have hd := ((tendsto_norm_qPochhammer_atTop hq (a * q * ↑(ρ₁⁻¹))).mul
     (tendsto_norm_qPochhammer_atTop hq (a * q * ↑(ρ₂⁻¹)))).inv₀
-      (mul_ne_zero (tprod_norm_one_sub_mul_pow_ne_zero hq fun n ↦ (h n).1)
-        (tprod_norm_one_sub_mul_pow_ne_zero hq fun n ↦ (h n).2))
+      (mul_ne_zero (tprod_norm_one_sub_mul_pow_ne_zero hq fun n ↦ (h n).1.ne_zero)
+        (tprod_norm_one_sub_mul_pow_ne_zero hq fun n ↦ (h n).2.ne_zero))
   rw [← Nat.cofinite_eq_atTop] at hd
   have hinv (n : ℕ) : ‖(↑((v.denom n)⁻¹) : R)‖ = ‖(v.denom n : R)‖⁻¹ :=
     map_units_inv normHom (v.denom n)
@@ -213,7 +213,7 @@ theorem hasSum_baileyPair_snd_mul_qPochhammer_mul_qPochhammer_mul_pow
     (qPochhammer_ne_zero_of_norm_lt_one hq hq.le)
   have ht' := (tprod_one_sub_mul_pow_ne_zero_iff hq T).2
     (qPochhammer_ne_zero_of_norm_lt_one ht hq.le)
-  have hd := v.denom_ne_zero hq
+  have hd := v.tprod_mul_tprod_ne_zero hq
   rw [hβ.of_norm.hasSum_iff]
   -- Keep the infinite products atomic while clearing the three nonzero factors.
   generalize P q = b at hq' he
