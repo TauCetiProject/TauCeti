@@ -203,20 +203,16 @@ private theorem sub_notMem_and_card_add_le_and_sup_eq
   rw [card_union_of_disjoint hdisj] at hU hcard
   exact ⟨hnot hx hy, by omega, by omega, Submodule.eq_of_le_of_finrank_le hle (by omega)⟩
 
-omit [CharZero 𝕜] in
-/-- Points of a translated staircase cell of dimension `n` do not include `n + 2` affinely
-independent ones. -/
+/-- A translated staircase cell of dimension `n` has at most `n + 1` points, so if `S` lies in one
+and `S ∪ T` has at least `n + 2` points, `T` is nonempty. -/
 private theorem nonempty_of_subset_image_kuhnCellVertices
-    (hS : S ⊆ (kuhnCellVertices c).image fun x ↦ a + ∑ i, x i • v i)
-    (hind : AffineIndependent 𝕜 ((↑) : ↥(S ∪ T) → E)) (hcard : n + 2 ≤ #(S ∪ T)) : T.Nonempty := by
+    (hS : S ⊆ (kuhnCellVertices c).image fun x ↦ a + ∑ i, x i • v i) (hcard : n + 2 ≤ #(S ∪ T)) :
+    T.Nonempty := by
   refine ne_empty_iff_nonempty.1 ?_
   rintro rfl
-  have := finite_vectorSpan_of_finite 𝕜 (Set.finite_range v)
-  rw [union_empty] at hind hcard
-  have h := AffineIndepOn.finrank_vectorSpan S.finite_toSet (card_pos.1 (by omega)) hind
-  rw [Set.ncard_coe_finset] at h
-  have := Submodule.finrank_mono (vectorSpan_le_of_subset_image_kuhnCellVertices 𝕜 hS)
-  have := finrank_vectorSpan_range_le 𝕜 v (Fintype.card_fin _)
+  rw [union_empty] at hcard
+  have := (card_le_card hS).trans card_image_le
+  rw [card_kuhnCellVertices] at this
   omega
 
 /-- **The lattice of a simplex between two canonical cells.** For points `v 0, …, v n`, let `S` and
@@ -334,8 +330,9 @@ and `p` one of the indices. Take points with weights `a + z` for `z ∈ Z` and w
 for `w ∈ W`, all of the same sum `t`, where `z` and `w` are integer points that vanish at `p`. So
 the two sets of points lie in the hyperplanes where the weight at `p` is `a p` and `b p`. Suppose
 that for any two points of `Z` all partial sums of one exceed those of the other by `0` or `1`, and
-likewise for `W`. If all these points lie in `L` and at least `n + 2` of them are distinct and
-affinely independent, their index is `|b p - a p|` times the index of `{v 0, …, v (n + 1)}`.
+likewise for `W`. If all these points lie in `L`, and together they form an affinely independent set
+of at least `n + 2` points, the index of this set is `|b p - a p|` times the index of
+`{v 0, …, v (n + 1)}`.
 
 If one hyperplane passes through a box point whose weight at `p` lies strictly between `0` and `1`,
 and the other one is the next with an integer weight at `p`, the factor is less than `1`. -/
@@ -360,9 +357,8 @@ theorem Submodule.latticeIndex_image_union_image_eq_abs_mul [Module ℝ E] {L : 
       |b p - a p| * L.latticeIndex (univ.image v) := by
   obtain ⟨c, hc⟩ := exists_image_subset_image_kuhnCellVertices (v := v) hZ hZsum hZchain
   obtain ⟨d, hd⟩ := exists_image_subset_image_kuhnCellVertices (v := v) hW hWsum hWchain
-  obtain ⟨_, hy⟩ := nonempty_of_subset_image_kuhnCellVertices hc hind hcard
-  obtain ⟨_, hx⟩ := nonempty_of_subset_image_kuhnCellVertices hd
-    (by rwa [union_comm]) (by rwa [union_comm])
+  obtain ⟨_, hy⟩ := nonempty_of_subset_image_kuhnCellVertices hc hcard
+  obtain ⟨_, hx⟩ := nonempty_of_subset_image_kuhnCellVertices hd (by rwa [union_comm])
   obtain ⟨z, hz, rfl⟩ := mem_image.1 hx
   obtain ⟨w, hw, rfl⟩ := mem_image.1 hy
   have hΔ : insert (v p) (univ.image fun i ↦ v (p.succAbove i)) = univ.image v := by

@@ -9,10 +9,8 @@ public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
-import TauCeti.Order.Fin.Basic
+import TauCeti.Order.Fin.InitialSegment
 
 /-!
 # Cells of the Kuhn subdivision
@@ -193,52 +191,6 @@ theorem kuhnCellVertices_injective (n : ℕ) : Function.Injective (kuhnCellVerti
     kuhnCellVertices c = kuhnCellVertices d ↔ c = d :=
   (kuhnCellVertices_injective n).eq_iff
 
-/-- If any two points of a nonempty finite set `s` are comparable by partial sums, `s` has a point
-with the smallest partial sums. -/
-private theorem exists_forall_prefixSum_le {n : ℕ} {s : Finset (Fin (n + 1) → ℤ)}
-    (hne : s.Nonempty) (h : ∀ x ∈ s, ∀ y ∈ s,
-      (∀ k, prefixSum k x ≤ prefixSum k y) ∨ ∀ k, prefixSum k y ≤ prefixSum k x) :
-    ∃ x ∈ s, ∀ y ∈ s, ∀ k, prefixSum k x ≤ prefixSum k y := by
-  obtain ⟨x, hx, hmin⟩ := s.exists_min_image (fun x ↦ ∑ k ∈ range (n + 2), prefixSum k x) hne
-  refine ⟨x, hx, fun y hy ↦ (h x hx y hy).elim id fun hyx k ↦ ?_⟩
-  -- The partial sums of `y` are at most those of `x`, and their total is not smaller.
-  have heq := (sum_eq_sum_iff_of_le fun k _ ↦ hyx k).1
-    ((sum_le_sum fun k _ ↦ hyx k).antisymm (hmin y hy))
-  obtain hk | hk := lt_or_ge k (n + 2)
-  · exact (heq k (mem_range.2 hk)).ge
-  · have := heq (n + 1) (by simp)
-    simp only [prefixSum_of_le le_rfl, prefixSum_of_le (show n + 1 ≤ k by omega)] at this ⊢
-    exact this.ge
-
-/-- Finitely many subsets of `Fin n`, any two of them comparable, become initial segments after a
-permutation of `Fin n`. -/
-private theorem exists_perm_forall_exists_mem_iff_lt {ι : Type*} {n : ℕ} {s : Finset ι}
-    {U : ι → Finset (Fin n)} (h : ∀ x ∈ s, ∀ y ∈ s, U x ⊆ U y ∨ U y ⊆ U x) :
-    ∃ σ : Equiv.Perm (Fin n), ∀ x ∈ s, ∃ t : Fin (n + 1), ∀ j,
-      j ∈ U x ↔ (σ.symm j).castSucc < t := by
-  -- Sort the elements by the number of sets containing them, in decreasing order.
-  let F (j : Fin n) : ℤ := -#{x ∈ s | j ∈ U x}
-  have hσ : Monotone fun k ↦ F (Tuple.sort F k) := Tuple.monotone_sort F
-  refine ⟨Tuple.sort F, fun x hx ↦ ?_⟩
-  have hlower : IsLowerSet {k : Fin n | Tuple.sort F k ∈ U x} := fun l k hkl hl ↦ by
-    by_contra hk
-    -- Every set containing `sort F k` contains `U x`, hence `sort F l`. The set `U x` itself
-    -- contains only `sort F l`.
-    have hlt : #{y ∈ s | Tuple.sort F k ∈ U y} < #{y ∈ s | Tuple.sort F l ∈ U y} := by
-      refine card_lt_card (ssubset_iff_of_subset (fun y hy ↦ ?_) |>.2 ⟨x, ?_, ?_⟩)
-      · obtain ⟨hy, hky⟩ := mem_filter.1 hy
-        exact mem_filter.2
-          ⟨hy, (h x hx y hy).elim (fun hxy ↦ hxy hl) fun hyx ↦ absurd (hyx hky) hk⟩
-      · exact mem_filter.2 ⟨hx, hl⟩
-      · exact fun h ↦ hk (mem_filter.1 h).2
-    exact hlt.not_ge (Int.ofNat_le.1 (neg_le_neg_iff.1 (hσ hkl)))
-  obtain ⟨m, hm⟩ := Fin.isLowerSet_iff_exists_eq_setOf_val_lt.1 hlower
-  refine ⟨⟨min m n, by omega⟩, fun j ↦ ?_⟩
-  have := Set.ext_iff.1 hm ((Tuple.sort F).symm j)
-  simp only [Set.mem_ofPred_eq, Equiv.apply_symm_apply] at this
-  rw [this, Fin.lt_def]
-  simp
-
 /-- **Sets of vertices of a staircase chain by partial sums.** A finite set of integer points lies
 in the vertex set of a staircase chain exactly when all its points have the same coordinate sum and,
 for any two of them, all partial sums of one exceed those of the other by `0` or `1`. -/
@@ -256,33 +208,27 @@ theorem exists_subset_kuhnCellVertices_iff {n : ℕ} {s : Finset (Fin (n + 1) �
   · intro h
     obtain rfl | hne := s.eq_empty_or_nonempty
     · exact ⟨(0, 1), empty_subset _⟩
-    obtain ⟨v, hv, hmin⟩ := exists_forall_prefixSum_le hne fun x hx y hy ↦ by
-      have := (h x hx y hy).2
-      grind
+    obtain ⟨v, hv, hmin⟩ := s.exists_minimalFor (fun x k ↦ prefixSum k x) hne
     have hstep {y : Fin (n + 1) → ℤ} (hy : y ∈ s) (k : ℕ) :
         prefixSum k y = prefixSum k v ∨ prefixSum k y = prefixSum k v + 1 := by
-      have := hmin y hy k
-      have := (h v hv y hy).2
-      grind
+      refine (h v hv y hy).2.elim (fun hvy ↦ hvy k) fun hyv ↦ .inl ?_
+      have hle (k : ℕ) : prefixSum k y ≤ prefixSum k v := by have := hyv k; omega
+      exact (hle k).antisymm (hmin hy hle k)
     -- The steps taken on the way from `v` to the points of `s` form comparable sets.
-    obtain ⟨σ, hσ⟩ := exists_perm_forall_exists_mem_iff_lt (s := s)
-      (U := fun x ↦ {j : Fin n | prefixSum (j.val + 1) x = prefixSum (j.val + 1) v + 1})
-      fun x hx y hy ↦ (h x hx y hy).2.imp (fun hxy j ↦ by
-        have := hxy (j.val + 1)
-        have := hstep hy (j.val + 1)
-        simp only [mem_filter_univ]
-        omega) fun hyx j ↦ by
-        have := hyx (j.val + 1)
-        have := hstep hx (j.val + 1)
-        simp only [mem_filter_univ]
-        omega
-    refine ⟨(v, σ), fun x hx ↦ mem_kuhnCellVertices.2 ?_⟩
-    obtain ⟨t, ht⟩ := hσ x hx
+    let U (x : Fin (n + 1) → ℤ) : Set (Fin n) :=
+      {j | prefixSum (j.val + 1) x = prefixSum (j.val + 1) v + 1}
+    have hU : IsChain (· ⊆ ·) (U '' s) := by
+      rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ -
+      refine (h x hx y hy).2.imp (fun hxy j (hj : _ = _) ↦ ?_) fun hyx j (hj : _ = _) ↦ ?_
+      · exact (hstep hy _).resolve_left (by have := hxy (j.val + 1); omega)
+      · exact (hstep hx _).resolve_left (by have := hyx (j.val + 1); omega)
+    obtain ⟨e, he⟩ := hU.exists_equiv_fin_forall_mem_iff_lt (Nat.card_fin n)
+    refine ⟨(v, e.symm), fun x hx ↦ mem_kuhnCellVertices.2 ?_⟩
+    obtain ⟨t, ht⟩ := he _ ⟨x, hx, rfl⟩
     refine ⟨t, eq_of_sum_eq_of_forall_prefixSum_eq (by simpa using (h v hv x hx).1) fun j ↦ ?_⟩
-    have hj := ht j
+    have hj : prefixSum (j.val + 1) x = prefixSum (j.val + 1) v + 1 ↔ _ := ht j
     have := hstep hx (j.val + 1)
-    rw [mem_filter_univ] at hj
-    rw [prefixSum_kuhnVertex]
+    rw [prefixSum_kuhnVertex, Equiv.symm_symm]
     grind
 
 -- Only the first step can make every vertex after the base lie on the last-coordinate hyperplane.
