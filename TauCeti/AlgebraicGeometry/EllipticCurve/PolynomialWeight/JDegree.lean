@@ -102,16 +102,10 @@ theorem mapDegree_j_eq_iff (hW : W.HasWeightAtMost d) [(W.baseChange (RatFunc K)
           (Localization.AtPrime (idealX K).asIdeal)) := by
   have hΔ : W.Δ ≠ 0 := fun h ↦ (W.baseChange (RatFunc K)).isUnit_Δ.ne_zero <| by
     rw [baseChange, map_Δ, h, map_zero]
-  -- at a height-one prime, good or multiplicative reduction says that `Δ` or `c₄` is a unit there
-  have hred (V : WeierstrassCurve K[X]) (v : HeightOneSpectrum K[X]) :
-      ((V.baseChange (RatFunc K)).HasGoodReduction (Localization.AtPrime v.asIdeal) ∨
-        (V.baseChange (RatFunc K)).HasMultiplicativeReduction
-          (Localization.AtPrime v.asIdeal)) ↔ V.c₄ ∉ v.asIdeal ∨ V.Δ ∉ v.asIdeal := by
-    rw [hasGoodReduction_baseChange_iff_Δ_notMem,
-      hasMultiplicativeReduction_baseChange_iff_Δ_mem_and_c₄_notMem]
-    tauto
-  simp_rw [W.j_baseChange_ratFunc, hW.mapDegree_c₄_pow_div_Δ_eq_iff hΔ,
-    isCoprime_iff_forall_notMem_or_notMem hΔ, hred, idealX_span, Ideal.mem_span_singleton,
-    X_dvd_iff, hW.coeff_zero_reflect_c₄, hW.coeff_zero_reflect_Δ]
+  simp_rw [W.baseChange_j_eq_div, hW.mapDegree_c₄_pow_div_Δ_eq_iff hΔ,
+    isCoprime_iff_forall_notMem_or_notMem hΔ,
+    hasGoodReduction_or_hasMultiplicativeReduction_baseChange_iff_Δ_notMem_or_c₄_notMem,
+    idealX_span, Ideal.mem_span_singleton, X_dvd_iff, hW.coeff_zero_reflect_c₄,
+    hW.coeff_zero_reflect_Δ, or_comm]
 
 end WeierstrassCurve.HasWeightAtMost

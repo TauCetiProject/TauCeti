@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import TauCeti.FieldTheory.RatFunc.Degree
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # Weierstrass equations over a polynomial ring with bounded weights
@@ -52,7 +53,6 @@ vanishes, and so does the `j`-invariant of the generic fibre when it is an ellip
   reflection of the discriminant at weight `12d`.
 * `WeierstrassCurve.HasWeightAtMost.coeff_zero_reflect_Δ`: the value of the discriminant at `s = 0`
   on the chart at infinity is the coefficient of `t^(12d)` of `Δ`, and likewise for `c₄`.
-* `WeierstrassCurve.j_baseChange_ratFunc`: the `j`-invariant over `K(t)` is `c₄³ / Δ`.
 * `WeierstrassCurve.HasWeightAtMost.mapDegree_j_le`: the functional `j`-invariant has map degree
   at most `12d`.
 
@@ -312,14 +312,6 @@ end HasWeightAtMost
 
 /-! ### The degree of the functional `j`-invariant -/
 
-/-- When a Weierstrass equation over `K[t]` defines an elliptic curve over `K(t)`, its
-`j`-invariant is the fraction `c₄³ / Δ` of the polynomials `c₄` and `Δ`. -/
-theorem j_baseChange_ratFunc {K : Type*} [Field K] (W : WeierstrassCurve K[X])
-    [(W.baseChange (RatFunc K)).IsElliptic] :
-    (W.baseChange (RatFunc K)).j =
-      algebraMap K[X] (RatFunc K) W.c₄ ^ 3 / algebraMap K[X] (RatFunc K) W.Δ := by
-  rw [j_eq, baseChange, map_c₄, map_Δ, div_eq_inv_mul]
-
 namespace HasWeightAtMost
 
 variable {K : Type*} [Field K] {W : WeierstrassCurve K[X]} {d : ℕ}
@@ -339,7 +331,7 @@ theorem mapDegree_c₄_pow_div_Δ_le (hW : W.HasWeightAtMost d) :
 functional `j`-invariant has degree at most `12d`. -/
 theorem mapDegree_j_le (hW : W.HasWeightAtMost d) [(W.baseChange (RatFunc K)).IsElliptic] :
     (W.baseChange (RatFunc K)).j.mapDegree ≤ 12 * d := by
-  rw [W.j_baseChange_ratFunc]
+  rw [W.baseChange_j_eq_div]
   exact hW.mapDegree_c₄_pow_div_Δ_le
 
 end HasWeightAtMost
