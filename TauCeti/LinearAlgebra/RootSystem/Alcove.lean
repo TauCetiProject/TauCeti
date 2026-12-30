@@ -109,6 +109,8 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   the fundamental alcove contains a point at which every root `α` takes the value
   `ht(α) / (ht(θ) + 1)`.
 * `RootPairing.fundamentalAlcove_nonempty`: so the fundamental alcove is nonempty.
+* `RootPairing.Base.exists_forall_isPos_root'_mem_Ioo`: for a root pairing which may be reducible,
+  there is a point at which every positive root takes a value in `(0, 1)`.
 
 ## References
 
@@ -759,6 +761,24 @@ theorem fundamentalAlcove_nonempty [Finite ι] [Nonempty ι] :
     (fundamentalAlcove P b).Nonempty :=
   let ⟨x₀, hx₀, _⟩ := exists_mem_fundamentalAlcove_root'_eq_height_div b
   ⟨x₀, hx₀⟩
+
+/-- **There is a point at which every positive root takes a value in `(0, 1)`**, for a finite root
+pairing over a linearly ordered field, which may be reducible. In the irreducible case this is
+`RootPairing.fundamentalAlcove_nonempty`. -/
+theorem Base.exists_forall_isPos_root'_mem_Ioo [Finite ι] :
+    ∃ x, ∀ i, b.IsPos i → P.root' i x ∈ Ioo 0 1 := by
+  obtain ⟨n, hn⟩ := (finite_range b.height).bddAbove
+  have hD : (0 : R) < ((max n 0 : ℤ) : R) + 1 := by positivity
+  obtain ⟨x, hx⟩ := b.exists_forall_root'_eq fun _ ↦ (((max n 0 : ℤ) : R) + 1)⁻¹
+  refine ⟨x, fun i hi ↦ ?_⟩
+  have hxi : P.root' i x = b.height i / (((max n 0 : ℤ) : R) + 1) := by
+    have h := b.apply_root_eq_height_zsmul (P.toLinearMap.flip x) (fun j hj ↦ hx j hj) i
+    rwa [zsmul_eq_mul, ← div_eq_mul_inv] at h
+  have hle : (b.height i : R) ≤ (max n 0 : ℤ) :=
+    Int.cast_le.mpr ((hn (mem_range_self i)).trans (le_max_left _ _))
+  have hpos : (0 : R) < b.height i := Int.cast_pos.mpr hi
+  rw [hxi, mem_Ioo, div_lt_one hD]
+  exact ⟨div_pos hpos hD, hle.trans_lt (lt_add_one _)⟩
 
 end Field
 

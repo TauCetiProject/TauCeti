@@ -221,9 +221,7 @@ theorem affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_of_isBasic
     exact (WithZero.exp_lt_one_iff.2 (by simp)).ne (hvπ.symm.trans hone)
   · refine hb.eq_of_kottwitzInvariant_eq hv hvπ hσπ hper
       (TwistedConjClasses.isBasic_mk_iwahoriWeylLift_of_pow_eq_inl hu hσπ hm hwm) ?_
-    rw [h, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift, hl,
-      Valuation.ord_def, hu, hvπ]
-    simp
+    rw [h, TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift hv (hu ▸ hvπ), hl]
 
 end FullSupport
 

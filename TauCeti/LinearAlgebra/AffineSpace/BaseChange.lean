@@ -94,6 +94,12 @@ theorem baseChange_comp (f : N →ᵃ[R] Q) (g : M →ᵃ[R] N) :
     (f.comp g).baseChange S = (f.baseChange S).comp (g.baseChange S) :=
   (eq_baseChange_iff.mpr fun x ↦ by simp).symm
 
+/-- Base change respects the product of affine automorphisms. -/
+theorem baseChange_mul (f g : M ≃ᵃ[R] M) :
+    (f * g).toAffineMap.baseChange S =
+      (f.toAffineMap.baseChange S).comp (g.toAffineMap.baseChange S) :=
+  baseChange_comp S f.toAffineMap g.toAffineMap
+
 /-- The base change of the identity is the identity. -/
 @[simp]
 theorem baseChange_id : (AffineMap.id R M).baseChange S = AffineMap.id S (S ⊗[R] M) :=

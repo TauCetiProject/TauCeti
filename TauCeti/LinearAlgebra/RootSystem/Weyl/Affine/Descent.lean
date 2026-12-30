@@ -28,6 +28,10 @@ integer at `y` (`RootPairing.finite_separatingAffineRoots`).
 
 * `RootPairing.ncard_separatingAffineRoots_affineCoreflection_lt`
 * `RootPairing.exists_list_prod_affineCoreflection_apply_mem`
+* `RootPairing.exists_mem_forall_affineCoreflection_notMem`: the orbit of a point under a group `G`
+  of affine automorphisms contains a point which no reflection in `G` brings closer to `x`.
+* `RootPairing.exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty`: the affine Weyl group
+  carries every point into the closure of the alcove of `x`.
 
 ## References
 
@@ -87,6 +91,51 @@ private lemma affineRootPerm_notMem {x y : N} {j : ι} {k : ℤ} {p : ι × ℤ}
   have h2 : (p.2 : R) ≤ P.root' p.1 y := not_lt.mp fun h ↦ hpy ⟨hp.1, h⟩
   linarith [h.2]
 
+/-- If `αⱼ - k` separates `x` from `y`, the affine roots separating `x` from the reflection of `y` in
+the hyperplane `αⱼ = k` inject into the other affine roots separating `x` from `y`. -/
+private lemma exists_mapsTo_injOn_separatingAffineRoots {x y : N} {j : ι} {k : ℤ}
+    (h : (j, k) ∈ P.separatingAffineRoots x y) :
+    ∃ f : ι × ℤ → ι × ℤ,
+      MapsTo f (P.separatingAffineRoots x (P.affineCoreflection j k y))
+        (P.separatingAffineRoots x y \ {(j, k)}) ∧
+      InjOn f (P.separatingAffineRoots x (P.affineCoreflection j k y)) := by
+  classical
+  have hself (z : N) : P.root' j (P.affineCoreflection j k z) = 2 * k - P.root' j z :=
+    root'_affineCoreflection_self P j k z
+  obtain ⟨hx, hy⟩ := P.mem_separatingAffineRoots.mp h
+  -- keep the affine roots separating `x` from `y`, and compose the others with the reflection
+  let f (p : ι × ℤ) : ι × ℤ :=
+    if p ∈ P.separatingAffineRoots x y then p else P.affineRootPerm j k p
+  refine ⟨f, fun p hp ↦ ?_, fun p hp q hq hpq ↦ ?_⟩
+  · by_cases hpy : p ∈ P.separatingAffineRoots x y
+    · simp only [f, ite_eq_left hpy]
+      refine ⟨hpy, ?_⟩
+      rintro rfl
+      have := (P.mem_separatingAffineRoots.mp hp).2
+      simp only [hself] at this hx hy
+      linarith
+    · simp only [f, ite_eq_right hpy]
+      refine ⟨affineRootPerm_mem h hp hpy, fun h ↦ ?_⟩
+      have h1 := P.root'_affineRootPerm_sub j k p (P.affineCoreflection j k x)
+      rw [h, affineCoreflection_affineCoreflection, hself] at h1
+      have := (P.mem_separatingAffineRoots.mp hp).1
+      simp only at h1 hx
+      linarith
+  · by_cases hpy : p ∈ P.separatingAffineRoots x y <;>
+      by_cases hqy : q ∈ P.separatingAffineRoots x y <;>
+      simp only [f, hpy, hqy, ite_true, ite_false] at hpq
+    · exact hpq
+    · exact (affineRootPerm_notMem hq hqy (hpq ▸ hp)).elim
+    · exact (affineRootPerm_notMem hp hpy (hpq ▸ hq)).elim
+    · exact (P.affineRootPerm j k).injective hpq
+
+/-- Reflecting in a separating hyperplane keeps the set of separating affine roots finite. -/
+theorem finite_separatingAffineRoots_affineCoreflection {x y : N} {j : ι} {k : ℤ}
+    (h : (j, k) ∈ P.separatingAffineRoots x y) (hfin : (P.separatingAffineRoots x y).Finite) :
+    (P.separatingAffineRoots x (P.affineCoreflection j k y)).Finite :=
+  let ⟨_, hf, hinj⟩ := exists_mapsTo_injOn_separatingAffineRoots h
+  .of_injOn hf hinj hfin.sdiff
+
 /-- **Reflecting in a separating hyperplane lowers the number of separating affine roots.** Let `P`
 be a crystallographic root pairing over a linearly ordered commutative ring, and suppose that
 finitely many affine roots separate `x` from `y`, among them `αⱼ - k`. Then fewer affine roots
@@ -95,37 +144,8 @@ theorem ncard_separatingAffineRoots_affineCoreflection_lt {x y : N} {j : ι} {k 
     (h : (j, k) ∈ P.separatingAffineRoots x y) (hfin : (P.separatingAffineRoots x y).Finite) :
     (P.separatingAffineRoots x (P.affineCoreflection j k y)).ncard <
       (P.separatingAffineRoots x y).ncard := by
-  classical
-  have hself (z : N) : P.root' j (P.affineCoreflection j k z) = 2 * k - P.root' j z :=
-    root'_affineCoreflection_self P j k z
-  obtain ⟨hx, hy⟩ := P.mem_separatingAffineRoots.mp h
-  -- keep the affine roots separating `x` from `y`, and compose the others with the reflection
-  let f (p : ι × ℤ) : ι × ℤ :=
-    if p ∈ P.separatingAffineRoots x y then p else P.affineRootPerm j k p
-  have hle : (P.separatingAffineRoots x (P.affineCoreflection j k y)).ncard ≤
-      (P.separatingAffineRoots x y \ {(j, k)}).ncard := by
-    refine ncard_le_ncard_of_injOn f (fun p hp ↦ ?_) (fun p hp q hq hpq ↦ ?_) hfin.sdiff
-    · by_cases hpy : p ∈ P.separatingAffineRoots x y
-      · simp only [f, ite_eq_left hpy]
-        refine ⟨hpy, ?_⟩
-        rintro rfl
-        have := (P.mem_separatingAffineRoots.mp hp).2
-        simp only [hself] at this hx hy
-        linarith
-      · simp only [f, ite_eq_right hpy]
-        refine ⟨affineRootPerm_mem h hp hpy, fun h ↦ ?_⟩
-        have h1 := P.root'_affineRootPerm_sub j k p (P.affineCoreflection j k x)
-        rw [h, affineCoreflection_affineCoreflection, hself] at h1
-        have := (P.mem_separatingAffineRoots.mp hp).1
-        simp only at h1 hx
-        linarith
-    · by_cases hpy : p ∈ P.separatingAffineRoots x y <;>
-        by_cases hqy : q ∈ P.separatingAffineRoots x y <;>
-        simp only [f, hpy, hqy, ite_true, ite_false] at hpq
-      · exact hpq
-      · exact (affineRootPerm_notMem hq hqy (hpq ▸ hp)).elim
-      · exact (affineRootPerm_notMem hp hpy (hpq ▸ hq)).elim
-      · exact (P.affineRootPerm j k).injective hpq
+  obtain ⟨f, hf, hinj⟩ := exists_mapsTo_injOn_separatingAffineRoots h
+  have hle := ncard_le_ncard_of_injOn f hf hinj hfin.sdiff
   have := ncard_sdiff_singleton_add_one h hfin
   omega
 
@@ -157,5 +177,36 @@ theorem exists_list_prod_affineCoreflection_apply_mem {V : Type*} [AddGroup V]
   refine ⟨l ++ [(j, k)], by rwa [hprod], ?_⟩
   rw [hprod, List.length_append, List.length_singleton, pow_succ, mul_neg_one, neg_zsmul, ← hlφ,
     htφ, neg_neg]
+
+variable (P) in
+/-- **Descent in the orbit of a subgroup.** Let `G` be a group of affine automorphisms of the
+coweight space, and suppose that finitely many affine roots separate `x` from `y`. Then the orbit
+`G y` contains a point `f y` such that no reflection in an affine root hyperplane separating `x`
+from `f y` belongs to `G`. -/
+theorem exists_mem_forall_affineCoreflection_notMem (G : Subgroup (N ≃ᵃ[R] N)) {x y : N}
+    (hfin : (P.separatingAffineRoots x y).Finite) :
+    ∃ f ∈ G, ∀ j (k : ℤ), (j, k) ∈ P.separatingAffineRoots x (f y) →
+      P.affineCoreflection j k ∉ G := by
+  let S := {f : G | (P.separatingAffineRoots x (f.val y)).Finite}
+  have : Nonempty S := ⟨1, hfin⟩
+  let f := Function.argmin fun f : S ↦ (P.separatingAffineRoots x (f.val.val y)).ncard
+  refine ⟨f.val, f.val.property, fun j k h hG ↦ ?_⟩
+  exact (ncard_separatingAffineRoots_affineCoreflection_lt h f.property).not_ge
+    (Function.argmin_le (fun f : S ↦ (P.separatingAffineRoots x (f.val.val y)).ncard)
+      ⟨⟨_, mul_mem hG f.val.property⟩,
+        finite_separatingAffineRoots_affineCoreflection h f.property⟩)
+
+variable (P) in
+/-- **The affine Weyl group carries every point into the closure of the alcove of `x`**: for all
+points `x` and `y`, no affine root separates `x` from some image of `y`. The pairing may be
+reducible. -/
+theorem exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty [Finite ι] [Archimedean R]
+    (x y : N) :
+    ∃ f ∈ P.affineWeylGroup, P.separatingAffineRoots x (f y) = ∅ := by
+  obtain ⟨f, hf, h⟩ := P.exists_mem_forall_affineCoreflection_notMem P.affineWeylGroup
+    (finite_separatingAffineRoots (x := x) (y := y) (fun _ ↦ exists_int_gt _)
+      fun _ ↦ exists_int_lt _)
+  exact ⟨f, hf, eq_empty_of_forall_notMem fun p hp ↦
+    h p.1 p.2 hp (P.affineCoreflection_mem_affineWeylGroup p.1 p.2)⟩
 
 end RootPairing
