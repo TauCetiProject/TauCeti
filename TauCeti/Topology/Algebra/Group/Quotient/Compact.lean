@@ -135,7 +135,8 @@ theorem isCompact_image_mk_preimage_mk (N : Subgroup G) {H : Subgroup G}
   have : CompactSpace (H ⧸ (N ⊓ H).subgroupOf H) := by rwa [inf_subgroupOf_right]
   convert ((isProperMap_quotientMapOfLE (inf_le_right : N ⊓ H ≤ H)).isCompact_preimage hS).image
     (continuous_quotientMapOfLE (inf_le_left : N ⊓ H ≤ N))
-  rw [← Set.image_preimage_eq (quotientMapOfLE _ ⁻¹' S) QuotientGroup.mk_surjective, Set.image_image]
+  rw [← Set.image_preimage_eq (quotientMapOfLE _ ⁻¹' S) QuotientGroup.mk_surjective,
+    Set.image_image]
   simp only [← Set.preimage_comp, Function.comp_def, quotientMapOfLE_apply_mk]
 
 end ContinuousMul

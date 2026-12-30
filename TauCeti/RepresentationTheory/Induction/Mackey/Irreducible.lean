@@ -187,7 +187,9 @@ theorem mackeyDisjoint_iff_inv_notMem_intertwiningSet (A : FDRep k H) (s : G) :
     Representation.mem_intertwiningSet_iff_exists_intertwiningMap, not_exists_not,
     ← subsingleton_iff_forall_eq]
   -- The representations underlying the two restrictions of `A` are the compositions of `A.ρ` with
-  -- the inclusion of the Mackey subgroup and with `mackeyToH`.
+  -- the inclusion of the Mackey subgroup and with `mackeyToH`. For the second there is no lemma
+  -- like `Subgroup.resFDRep_ρ`, since `Action.res` along a general homomorphism has none. It holds
+  -- by `rfl` for the same reason: both sides act at `y` by `A.ρ (mackeyToH _ _ _ y)` by definition.
   have h1 := (forget₂_ρ _).trans (((mackeySubgroup g⁻¹ H H).subgroupOf H).resFDRep_ρ A)
   have h2 : ((forget₂ (FDRep k _) (Rep k _)).obj
       ((Action.res (FGModuleCat k) (mackeyToH g⁻¹ H H)).obj A)).ρ =
