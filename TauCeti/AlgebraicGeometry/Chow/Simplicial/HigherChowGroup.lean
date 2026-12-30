@@ -84,6 +84,44 @@ def higherChowGroupIso {n : ℕ} {m : ℤ} (h : (n : ℤ) = m) :
   (simplicialCycleComplex k X j).extendHomologyIso ComplexShape.embeddingDownNat
     (congrArg Neg.neg h)
 
+variable (X j) in
+/-- On the classes of cycles, the comparison of the higher Chow group with the homology of Bloch's
+cycle complex is the identification of the cycles of the extended complex with those of the
+complex. -/
+@[reassoc (attr := simp)]
+theorem homologyπ_higherChowGroupIso_hom {n : ℕ} {m : ℤ} (h : (n : ℤ) = m) :
+    ((simplicialCycleComplex k X j).extend ComplexShape.embeddingDownNat).homologyπ (-m) ≫
+        (higherChowGroupIso k X j h).hom =
+      ((simplicialCycleComplex k X j).extendCyclesIso ComplexShape.embeddingDownNat
+        (congrArg Neg.neg h)).hom ≫ (simplicialCycleComplex k X j).homologyπ n :=
+  HomologicalComplex.homologyπ_extendHomologyIso_hom ..
+
+variable (X j) in
+/-- On the classes of cycles, the inverse of the comparison of the higher Chow group with the
+homology of Bloch's cycle complex is the identification of the cycles of the complex with those of
+the extended complex. -/
+@[reassoc (attr := simp)]
+theorem homologyπ_higherChowGroupIso_inv {n : ℕ} {m : ℤ} (h : (n : ℤ) = m) :
+    (simplicialCycleComplex k X j).homologyπ n ≫ (higherChowGroupIso k X j h).inv =
+      ((simplicialCycleComplex k X j).extendCyclesIso ComplexShape.embeddingDownNat
+        (congrArg Neg.neg h)).inv ≫
+        ((simplicialCycleComplex k X j).extend ComplexShape.embeddingDownNat).homologyπ (-m) :=
+  HomologicalComplex.homologyπ_extendHomologyIso_inv ..
+
+/-- The comparison of the higher Chow groups with the homology of Bloch's cycle complex is natural
+for morphisms of the cycle complexes, possibly of different schemes and in different dimension
+gradings. -/
+@[reassoc (attr := simp)]
+theorem higherChowGroupIso_hom_naturality {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] {j' : ℤ}
+    (φ : simplicialCycleComplex k X j ⟶ simplicialCycleComplex k Y j') {n : ℕ} {m : ℤ}
+    (h : (n : ℤ) = m) :
+    HomologicalComplex.homologyMap
+        (HomologicalComplex.extendMap φ ComplexShape.embeddingDownNat) (-m) ≫
+        (higherChowGroupIso k Y j' h).hom =
+      (higherChowGroupIso k X j h).hom ≫ HomologicalComplex.homologyMap φ n :=
+  HomologicalComplex.extendHomologyIso_hom_naturality ..
+
 /-- The higher Chow groups vanish in negative degrees. -/
 theorem isZero_higherChowGroup_of_neg {n : ℤ} (hn : n < 0) : IsZero (higherChowGroup k X j n) :=
   ((simplicialCycleComplex k X j).extend_exactAt ComplexShape.embeddingDownNat _ fun m ↦ by
@@ -132,24 +170,32 @@ private def cyclesHigherChowClass :
     (simplicialCyclesZeroEquiv X j).symm.toAddMonoidHom
 
 omit [IsLocallyNoetherian X] in
+/-- The value of the class map at a cycle on `X`. -/
+private lemma cyclesHigherChowClass_apply (β : cyclesOfDimension X j) :
+    cyclesHigherChowClass k X j β =
+      (simplicialCycleModule k X j).homologyZeroClass ((simplicialCyclesZeroEquiv X j).symm β) :=
+  -- the class map is by definition this composite
+  rfl
+
+omit [IsLocallyNoetherian X] in
 /-- The class of the cycle on `X` given by a cycle on the `0`-simplex is the class of the latter. -/
 private lemma cyclesHigherChowClass_simplicialCyclesZeroEquiv (α : simplicialCycles X j 0) :
     cyclesHigherChowClass k X j (simplicialCyclesZeroEquiv X j α) =
-      (simplicialCycleModule k X j).homologyZeroClass α :=
-  congrArg (simplicialCycleModule k X j).homologyZeroClass
-    ((simplicialCyclesZeroEquiv X j).symm_apply_apply α)
+      (simplicialCycleModule k X j).homologyZeroClass α := by
+  rw [cyclesHigherChowClass_apply, AddEquiv.symm_apply_apply]
 
 omit [IsLocallyNoetherian X] in
 /-- Every class in degree zero is the class of a cycle on `X`. -/
 private lemma cyclesHigherChowClass_surjective :
-    Function.Surjective (cyclesHigherChowClass k X j) :=
-  (simplicialCycleModule k X j).homologyZeroClass_surjective.comp
-    (simplicialCyclesZeroEquiv X j).symm.surjective
+    Function.Surjective (cyclesHigherChowClass k X j) := fun c ↦ by
+  obtain ⟨α, rfl⟩ := (simplicialCycleModule k X j).homologyZeroClass_surjective c
+  exact ⟨simplicialCyclesZeroEquiv X j α, cyclesHigherChowClass_simplicialCyclesZeroEquiv k α⟩
 
 /-- The class of a cycle on `X` vanishes exactly when it is rationally equivalent to zero. -/
 private lemma ker_cyclesHigherChowClass : (cyclesHigherChowClass k X j).ker = RatEquiv X j := by
   ext β
-  rw [AddMonoidHom.mem_ker, mem_ratEquiv_iff_exists_simplicialFace_sub_eq k]
+  rw [AddMonoidHom.mem_ker, cyclesHigherChowClass_apply,
+    mem_ratEquiv_iff_exists_simplicialFace_sub_eq k]
   refine (simplicialCycleModule k X j).homologyZeroClass_eq_zero_iff.trans
     (exists_congr fun α ↦ ?_)
   -- the simplices of `simplicialCycleModule k X j` are by definition the simplicial cycles
@@ -176,11 +222,9 @@ theorem higherChowGroupZeroEquiv_homologyZeroClass (α : simplicialCycles X j 0)
     higherChowGroupZeroEquiv k X j ((higherChowGroupIso k X j Nat.cast_zero).inv
         ((simplicialCycleModule k X j).homologyZeroClass α)) =
       cycleClass (simplicialCyclesZeroEquiv X j α) := by
-  rw [← cyclesHigherChowClass_simplicialCyclesZeroEquiv]
-  exact (congrArg (ChowGroup.liftEquiv _ _ _).symm
-    ((higherChowGroupIso k X j Nat.cast_zero).inv_hom_id_apply _)).trans
-      (ChowGroup.liftEquiv_symm_apply _ (ker_cyclesHigherChowClass k)
-        (cyclesHigherChowClass_surjective k) _)
+  rw [higherChowGroupZeroEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply, Iso.toLinearEquiv_apply, Iso.inv_hom_id_apply,
+    ← cyclesHigherChowClass_simplicialCyclesZeroEquiv, ChowGroup.liftEquiv_symm_apply]
 
 /-- The inverse of the identification in degree zero sends the class of a cycle on `X` to the class
 of the corresponding cycle on the `0`-simplex. -/

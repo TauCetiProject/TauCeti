@@ -299,17 +299,25 @@ private def cyclesHomologyClass :
     (cubicalCyclesZeroEquiv X j).symm.toAddMonoidHom
 
 omit [IsLocallyNoetherian X] in
+/-- The value of the class map at a cycle on `X`. -/
+private lemma cyclesHomologyClass_apply (β : cyclesOfDimension X j) :
+    cyclesHomologyClass X j k β =
+      (cubicalCycleModule k X j).homologyZeroClass ((cubicalCyclesZeroEquiv X j).symm β) :=
+  -- the class map is by definition this composite
+  rfl
+
+omit [IsLocallyNoetherian X] in
 /-- The class of the cycle on `X` given by a `0`-cube is the class of the `0`-cube. -/
 private lemma cyclesHomologyClass_cubicalCyclesZeroEquiv (α : cubicalCycles X j 0) :
     cyclesHomologyClass X j k (cubicalCyclesZeroEquiv X j α) =
-      (cubicalCycleModule k X j).homologyZeroClass α :=
-  congrArg (cubicalCycleModule k X j).homologyZeroClass
-    ((cubicalCyclesZeroEquiv X j).symm_apply_apply α)
+      (cubicalCycleModule k X j).homologyZeroClass α := by
+  rw [cyclesHomologyClass_apply, AddEquiv.symm_apply_apply]
 
 /-- The class of a cycle on `X` vanishes exactly when it is rationally equivalent to zero. -/
 private lemma ker_cyclesHomologyClass : (cyclesHomologyClass X j k).ker = RatEquiv X j := by
   ext β
-  rw [AddMonoidHom.mem_ker, mem_ratEquiv_iff_exists_cubicalFace_sub_eq k]
+  rw [AddMonoidHom.mem_ker, cyclesHomologyClass_apply,
+    mem_ratEquiv_iff_exists_cubicalFace_sub_eq k]
   refine (cubicalCycleModule k X j).homologyZeroClass_eq_zero_iff.trans
     (exists_congr fun α ↦ ?_)
   have h : (cubicalCycleModule k X j).faceDiff 0 α =
@@ -323,8 +331,9 @@ private lemma ker_cyclesHomologyClass : (cyclesHomologyClass X j k).ker = RatEqu
 omit [IsLocallyNoetherian X] in
 /-- Every homology class in degree zero is the class of a cycle on `X`. -/
 private lemma cyclesHomologyClass_surjective : Function.Surjective (cyclesHomologyClass X j k) :=
-  (cubicalCycleModule k X j).homologyZeroClass_surjective.comp
-    (cubicalCyclesZeroEquiv X j).symm.surjective
+  fun c ↦ by
+    obtain ⟨α, rfl⟩ := (cubicalCycleModule k X j).homologyZeroClass_surjective c
+    exact ⟨cubicalCyclesZeroEquiv X j α, cyclesHomologyClass_cubicalCyclesZeroEquiv k α⟩
 
 /-- **The cubical higher Chow group in degree zero is the Chow group**: the homology in degree zero
 of the cubical cycle complex of `X` in dimension grading `j` is `CH_j(X)`, by sending the class of a
@@ -340,8 +349,8 @@ theorem cubicalCycleComplexHomologyZeroEquiv_homologyZeroClass (α : cubicalCycl
     cubicalCycleComplexHomologyZeroEquiv k X j
       ((cubicalCycleModule k X j).homologyZeroClass α) =
         cycleClass (cubicalCyclesZeroEquiv X j α) := by
-  rw [← cyclesHomologyClass_cubicalCyclesZeroEquiv]
-  exact ChowGroup.liftEquiv_symm_apply _ _ _ _
+  rw [cubicalCycleComplexHomologyZeroEquiv, ← cyclesHomologyClass_cubicalCyclesZeroEquiv,
+    ChowGroup.liftEquiv_symm_apply]
 
 /-- The inverse of the comparison sends the class of a cycle on `X` to the homology class of the
 corresponding `0`-cube. -/
