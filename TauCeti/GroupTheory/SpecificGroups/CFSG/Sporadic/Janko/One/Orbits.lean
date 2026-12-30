@@ -33,7 +33,9 @@ The words are evaluated through the tables of the inverse generators
 (`Equiv.Perm.binaryWord_apply_eq_iff`), and the generators act on the rows of the relation, kept as
 bit masks, as networks of delta swaps (`Nat.benesDeltaSwaps`). The relation, networks and words are
 finite proof data; neither the group order nor the orbit computation is assumed. All finite checks
-are performed in the Lean kernel.
+are performed in the Lean kernel. The proofs for the first two basic orbits, by words for the lower
+bound and an invariant relation for the upper bound, follow the same method as
+`TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Orbits`.
 
 ## References
 
@@ -410,8 +412,8 @@ private def relationRows : Fin 266 → ℕ := fun i =>
 private def related (x y : Fin 266) : Bool := (relationRows x).testBit y.val
 
 /- The rows of the relation as a function on `ℕ`. The generators act on them, as bit masks, by
-networks of delta swaps. Nothing is proved about the networks: the checks in
-`testBit_row_apply_apply` are all that is used of them. -/
+networks of delta swaps. How the networks were found is not checked. That they act as the
+generators, on the bits of the points and on the rows, is checked in `testBit_row_apply_apply`. -/
 private def row (x : ℕ) : ℕ := relationRows (Fin.ofNat 266 x)
 
 private theorem related_eq (x y : Fin 266) : related x y = (row x).testBit y := by

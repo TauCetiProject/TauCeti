@@ -291,10 +291,12 @@ private noncomputable def transversal (i : ℕ) : List (Equiv.Perm (Fin 2058)) :
 
 /-- The finite check of the levels: every word of level `i` sends `basePoint i` to the point it is
 paired with and fixes the earlier points of the sequence, and the points paired with the words
-are strictly increasing. Comparing consecutive points checks their distinctness in linear time;
-`TauCeti.transversalCheck` states the same conditions on the lists `transversal i`, but it
-compares all pairs of images, and the kernel does not finish that on the `2058` words of the first
-level. -/
+are strictly increasing. As in `TauCeti.transversalCheck`, the elements of a level fix the earlier
+points and send the point of the level to distinct points. Here the images are also prescribed, and
+that they are distinct follows from their strict order, which is checked in linear time:
+`TauCeti.transversalCheck` compares all pairs of images, and the kernel does not finish that on the
+`2058` words of the first level. That a level is not empty, the other condition there, follows
+separately from its length (`length_levelWords`). -/
 private theorem levelWords_spec : ∀ i < 7,
     (∀ p ∈ levelWords i, p.1 < 2058 ∧
       binaryWord a b p.2 (basePoint i) = Fin.ofNat 2058 p.1 ∧

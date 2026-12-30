@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.Table.BinaryWord
 import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
+import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Table
 
 /-!
 # Basic orbits and a base of the McLaughlin permutation model
@@ -36,7 +37,7 @@ and the parities of the numbers of neighbours in the sets which the adjacencies 
 possibilities. An element fixing `0, …, 5` fixes sixteen points whose rows tell all 275 points
 apart, so it is the identity.
 
-The words are evaluated through the tables of the inverse generators
+The words are evaluated through the tables of the inverse generators in `McLaughlin.Table`
 (`Equiv.Perm.binaryWord_apply_eq_iff`), and the generators act on the rows of the relation, kept as
 bit masks, as networks of delta swaps (`Nat.benesDeltaSwaps`). Every finite equation is checked in
 the kernel; the word, relation and network data carry no unproved group-theoretic assumptions.
@@ -55,12 +56,6 @@ public section
 open MulAction
 
 namespace TauCeti.Sporadic.McL
-
-/- The tables from which the words in the generators are evaluated
-(`Equiv.Perm.binaryWord_apply_eq_iff`). -/
-private instance : Equiv.Perm.HasTable 9 25 11 a⁻¹ := .ofPerm a⁻¹ (by decide)
-
-private instance : Equiv.Perm.HasTable 9 25 11 b⁻¹ := .ofPerm b⁻¹ (by decide)
 
 private def pointWords : Fin 275 → ℕ := fun i ↦
   (#[
@@ -399,8 +394,8 @@ rows `relationRows`. Every element of `McL` preserves it (`related_apply_apply`)
 @[expose] def related (x y : Fin 275) : Bool := (relationRows x).testBit y.val
 
 /- The rows of the relation as a function on `ℕ`. The generators act on them, as bit masks, by
-networks of delta swaps. Nothing is proved about the networks: the checks in
-`testBit_row_apply_apply` are all that is used of them. -/
+networks of delta swaps. How the networks were found is not checked. That they act as the
+generators, on the bits of the points and on the rows, is checked in `testBit_row_apply_apply`. -/
 private def row (x : ℕ) : ℕ := relationRows (Fin.ofNat 275 x)
 
 private theorem related_eq (x y : Fin 275) : related x y = (row x).testBit y := by
@@ -543,7 +538,11 @@ private theorem mem_orbit_stabilizer_iff (x : Fin 275) :
     exact h.trans (by decide +kernel)
   · intro hx
     obtain ⟨h0, h1⟩ := stabilizerWords_apply x hx
-    exact ⟨⟨binaryWord a b (stabilizerWords x), binaryWord_mem a_mem b_mem _, h0⟩, h1⟩
+    have hfix : binaryWord a b (stabilizerWords x) ∈
+        stabilizer (Equiv.Perm (Fin 275)) (0 : Fin 275) :=
+      mem_stabilizer_iff.mpr (by simpa only [Equiv.Perm.smul_def] using h0)
+    refine ⟨⟨_, Subgroup.mem_inf.mpr ⟨binaryWord_mem a_mem b_mem _, hfix⟩⟩, ?_⟩
+    simpa only [subgroup_smul_def, Equiv.Perm.smul_def] using h1
 
 /-- The exact orbit of `1` under the stabilizer of `0` in the ATLAS model. -/
 theorem orbit_stabilizer_zero_one :
@@ -684,7 +683,8 @@ private theorem mem_orbit_fixing_zero_one_iff (x : Fin 275) :
     have hfix : binaryWord a b (twoPointWords x) ∈
         fixingSubgroup (Equiv.Perm (Fin 275)) ({0, 1} : Set (Fin 275)) := by
       simpa [mem_fixingSubgroup_iff] using And.intro hg0 hg1
-    exact ⟨⟨binaryWord a b (twoPointWords x), binaryWord_mem a_mem b_mem _, hfix⟩, hg2⟩
+    refine ⟨⟨_, Subgroup.mem_inf.mpr ⟨binaryWord_mem a_mem b_mem _, hfix⟩⟩, ?_⟩
+    simpa only [subgroup_smul_def, Equiv.Perm.smul_def] using hg2
 
 /-- The exact orbit of `2` under the pointwise stabilizer of `{0, 1}` in the ATLAS model. -/
 theorem orbit_fixing_zero_one_two :
@@ -859,6 +859,10 @@ theorem stabilizerChain_six_eq_bot : McL.stabilizerChain (Fin.ofNat 275) 6 = ⊥
 -- Its letters use the same terminal-bit encoding as the preceding orbit witnesses.
 private def tailWord : Equiv.Perm (Fin 275) := binaryWord a b 17219424491389283195
 
+private theorem tailWord_mem : tailWord ∈ McL := by
+  rw [tailWord]
+  exact binaryWord_mem a_mem b_mem _
+
 private theorem tailWord_spec :
     (∀ x : Fin 275, x.val < 5 → tailWord x = x) ∧ tailWord 5 = 215 := by
   simp only [tailWord, Equiv.Perm.binaryWord_apply_eq_iff]
@@ -880,7 +884,7 @@ theorem orbit_fixing_zero_one_two_three_four_five :
   · intro hx
     rcases hx with rfl | rfl
     · exact mem_orbit_self _
-    · refine mem_orbit_iff.mpr ⟨⟨tailWord, binaryWord_mem a_mem b_mem _, ?_⟩, tailWord_spec.2⟩
+    · refine mem_orbit_iff.mpr ⟨⟨tailWord, tailWord_mem, ?_⟩, tailWord_spec.2⟩
       apply (mem_fixingSubgroup_iff (Equiv.Perm (Fin 275))).mpr
       intro z hz
       rcases hz with rfl | rfl | rfl | rfl | rfl

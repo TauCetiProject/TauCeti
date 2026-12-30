@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 import TauCeti.GroupTheory.Perm.Table.BinaryWord
 import TauCeti.GroupTheory.Perm.InvariantRelation
 import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Switching
 import Mathlib.Algebra.Group.Action.Prod
 
 /-!
@@ -502,8 +503,9 @@ private def switchA : ℕ :=
 private def switchB : ℕ :=
   18278400262083617689057574473834376662942654463476109051084616110188406936597298104
 
-/- The generators act on rows, as bit masks, by networks of delta swaps. Nothing is proved about the
-networks: the checks in `adj_a` and `adj_b` are all that is used of them. -/
+/- The generators act on rows, as bit masks, by networks of delta swaps. How the networks were found
+is not checked. That they act as the generators, on the bits of the points and on the switched rows,
+is checked in `adj_a` and `adj_b`. -/
 
 /- The masks of the first nine of the 17 delta swaps that permute the bits of a bit mask as the
 generator `a` permutes the points, as fields of width `512` of a number
@@ -578,43 +580,20 @@ private def networkA : List (ℕ × ℕ) := Nat.benesDeltaSwaps 9 swapMasksALow 
 
 private def networkB : List (ℕ × ℕ) := Nat.benesDeltaSwaps 9 swapMasksBLow swapMasksBHigh
 
-/- The mask that complements a row of `n` bits if `t` holds, and keeps it otherwise. -/
-private def switchMask (n : ℕ) (t : Bool) : ℕ := bif t then 2 ^ n - 1 else 0
-
-private theorem switchMask_lt (n : ℕ) (t : Bool) : switchMask n t < 2 ^ n := by
-  cases t
-  exacts [Nat.two_pow_pos n, Nat.sub_one_lt (Nat.two_pow_pos n).ne']
-
-private theorem testBit_switchMask {n i : ℕ} (t : Bool) (hi : i < n) :
-    (switchMask n t).testBit i = t := by
-  cases t
-  · exact Nat.zero_testBit i
-  · exact (Nat.testBit_two_pow_sub_one n i).trans (decide_eq_true hi)
-
-/- A permutation `g` switches a graph, given by its rows, with respect to the set `s` when a network
-of delta swaps moves the bits of a mask as `g` moves the points, and sends the row of every point
-`x`, switched with respect to `s`, to the row of `g x`. -/
-private theorem testBit_row_apply_apply_of_switch {n : ℕ} {row : ℕ → ℕ} {l : List (ℕ × ℕ)}
-    {g : Equiv.Perm (Fin n)} {s : ℕ} (hs : s < 2 ^ n) (hrow : ∀ x : Fin n, row x < 2 ^ n)
-    (h : ∀ x : Fin n, Nat.deltaSwaps l (2 ^ (x : ℕ)) = 2 ^ (g x : ℕ) ∧
-      Nat.deltaSwaps l (row x ^^^ s ^^^ switchMask n (s.testBit x)) = row (g x)) (x y : Fin n) :
-    (row (g x)).testBit (g y) = ((row x).testBit y ^^ s.testBit x ^^ s.testBit y) := by
-  have hbit := testBit_deltaSwaps_apply (fun x ↦ (h x).1)
-    (Nat.xor_lt_two_pow (Nat.xor_lt_two_pow (hrow x) hs) (switchMask_lt n (s.testBit x))) y
-  simpa only [(h x).2, Nat.testBit_xor, testBit_switchMask _ y.isLt, Bool.xor_right_comm] using hbit
-
 private theorem graphRow_lt : ∀ x : Fin 276, graphRow x < 2 ^ 276 := by
   decide +kernel
 
 private theorem adj_a : ∀ x y : Fin 276,
-    adj (a x) (a y) = (adj x y ^^ switchA.testBit x.val ^^ switchA.testBit y.val) :=
-  testBit_row_apply_apply_of_switch (l := networkA) (by decide +kernel) graphRow_lt
-    (by decide +kernel)
+    adj (a x) (a y) = (adj x y ^^ switchA.testBit x.val ^^ switchA.testBit y.val) := by
+  simpa only [adj] using testBit_bitRow_apply_apply_of_deltaSwaps_switch (row := graphRow)
+    (l := networkA) (g := a) (s := switchA) (by decide +kernel) graphRow_lt
+    (by decide +kernel) (by decide +kernel)
 
 private theorem adj_b : ∀ x y : Fin 276,
-    adj (b x) (b y) = (adj x y ^^ switchB.testBit x.val ^^ switchB.testBit y.val) :=
-  testBit_row_apply_apply_of_switch (l := networkB) (by decide +kernel) graphRow_lt
-    (by decide +kernel)
+    adj (b x) (b y) = (adj x y ^^ switchB.testBit x.val ^^ switchB.testBit y.val) := by
+  simpa only [adj] using testBit_bitRow_apply_apply_of_deltaSwaps_switch (row := graphRow)
+    (l := networkB) (g := b) (s := switchB) (by decide +kernel) graphRow_lt
+    (by decide +kernel) (by decide +kernel)
 
 /-- The parity of the number of edges of the graph among three points. -/
 private def triangleParity (p : Fin 276 × Fin 276 × Fin 276) : Bool :=
@@ -785,6 +764,7 @@ private def stabGenA : Equiv.Perm (Fin 276) := binaryWord a b 3192139406738
 
 private def stabGenB : Equiv.Perm (Fin 276) := binaryWord a b 188222839641502868
 
+-- Lean finds the words by unfolding `stabGenA` and `stabGenB`.
 private instance : Equiv.Perm.HasTable 9 23 12 stabGenA⁻¹ := .binaryWordInv a b _
 
 private instance : Equiv.Perm.HasTable 9 23 12 stabGenB⁻¹ := .binaryWordInv a b _
@@ -804,11 +784,15 @@ private theorem mem_stabilizerChain_three_of_apply {g : Equiv.Perm (Fin 276)}
 
 private theorem stabGenA_mem : stabGenA ∈ Co3.stabilizerChain basePoint 3 := by
   obtain ⟨⟨h0, h1, h2⟩, _⟩ := stabGen_fix
-  exact mem_stabilizerChain_three_of_apply (binaryWord_mem a_mem b_mem _) h0 h1 h2
+  refine mem_stabilizerChain_three_of_apply ?_ h0 h1 h2
+  rw [stabGenA]
+  exact binaryWord_mem a_mem b_mem _
 
 private theorem stabGenB_mem : stabGenB ∈ Co3.stabilizerChain basePoint 3 := by
   obtain ⟨_, ⟨h0, h1, h2⟩⟩ := stabGen_fix
-  exact mem_stabilizerChain_three_of_apply (binaryWord_mem a_mem b_mem _) h0 h1 h2
+  refine mem_stabilizerChain_three_of_apply ?_ h0 h1 h2
+  rw [stabGenB]
+  exact binaryWord_mem a_mem b_mem _
 
 private theorem binaryWord_mem_stabilizerChain_four {w : ℕ}
     (h3 : binaryWord stabGenA stabGenB w 3 = 3) :
@@ -959,7 +943,7 @@ private theorem eq_one_of_mem_stabilizerChain_six {g : Equiv.Perm (Fin 276)}
     (hg : g ∈ Co3.stabilizerChain basePoint 6) : g = 1 := by
   have hseeds : ∀ s ∈ seeds, s.val < 6 := by simp [seeds]
   exact eq_one_of_bitRowCell_of_bitPlanesCell (row := graphRow) (k := 1) (F := fixedPts)
-    (adj_apply_of_mem_stabilizerChain hg (by decide))
+    (by simpa only [adj] using adj_apply_of_mem_stabilizerChain hg (by decide))
     (fun s hs ↦ apply_eq_of_mem_stabilizerChain hg s (hseeds s hs)) (by decide +kernel)
     (by decide +kernel)
 

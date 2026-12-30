@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Orbits
 public import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 import TauCeti.GroupTheory.Perm.Table.BinaryWord
+import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Table
 import Mathlib.NumberTheory.Divisors
 
 /-!
@@ -81,12 +82,6 @@ private def farWords (i : Fin 275) : ℕ :=
     |>.getD (i.val / 25) #[]
     |>.getD (i.val % 25) 0
 
-/- The tables from which the words in the generators are evaluated
-(`Equiv.Perm.binaryWord_apply_eq_iff`). -/
-private instance : Equiv.Perm.HasTable 9 25 11 a⁻¹ := .ofPerm a⁻¹ (by decide)
-
-private instance : Equiv.Perm.HasTable 9 25 11 b⁻¹ := .ofPerm b⁻¹ (by decide)
-
 private theorem farWords_apply : ∀ x : Fin 275, x ∈ farPoints →
     binaryWord a b (farWords x) 0 = 0 ∧ binaryWord a b (farWords x) 3 = x := by
   simp only [Equiv.Perm.binaryWord_apply_eq_iff]
@@ -114,7 +109,11 @@ theorem orbit_stabilizer_zero_three :
       exact ((mem_farPoints 3).mp (by decide)).2 h31
   · intro hx
     obtain ⟨h0, h3⟩ := farWords_apply x ((mem_farPoints x).mpr hx)
-    exact mem_orbit_iff.mpr ⟨⟨_, Subgroup.mem_inf.mpr ⟨binaryWord_mem a_mem b_mem _, h0⟩⟩, h3⟩
+    have hfix : binaryWord a b (farWords x) ∈
+        stabilizer (Equiv.Perm (Fin 275)) (0 : Fin 275) :=
+      mem_stabilizer_iff.mpr (by simpa only [Equiv.Perm.smul_def] using h0)
+    refine mem_orbit_iff.mpr ⟨⟨_, Subgroup.mem_inf.mpr ⟨binaryWord_mem a_mem b_mem _, hfix⟩⟩, ?_⟩
+    simpa only [subgroup_smul_def, Equiv.Perm.smul_def] using h3
 
 /-- The complementary orbit of the point stabilizer has length 162. -/
 @[simp] theorem ncard_orbit_stabilizer_zero_three :
