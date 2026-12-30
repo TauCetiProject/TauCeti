@@ -38,11 +38,11 @@ members of a family of subgroups that shrinks to `1`.
 ## Main results
 
 * `TauCeti.Langlands.LGroup.isUnramifiedOn_conj_iff` and
-  `TauCeti.Langlands.LGroup.isUnramifiedOn_map_conj_iff`: if `I` acts trivially on `G₂`, then being
-  unramified on `I` depends only on the equivalence class of `ρ` under `G₂(K)` and on the conjugacy
-  class of `I`.
-* `TauCeti.Langlands.LGroup.isUnramifiedOn_iff_map`: compatibility with pull-back along a
-  homomorphism `W' → W`.
+  `TauCeti.Langlands.LGroup.isUnramifiedOn_subgroupMap_conj_iff`: if `I` acts trivially on `G₂`,
+  then being unramified on `I` depends only on the equivalence class of `ρ` under `G₂(K)` and on the
+  conjugacy class of `I`.
+* `TauCeti.Langlands.LGroup.isUnramifiedOn_iff_isUnramifiedOn_subgroupMap`: compatibility with
+  pull-back along a homomorphism `W' → W`.
 * `TauCeti.Langlands.LGroup.exists_comp_map_eq_iff_isUnramifiedOn`: `ρ` descends to a quotient of
   `W` exactly when it is unramified on the kernel.
 * `TauCeti.Langlands.LGroup.IsUnramifiedOn.isSemisimple_descend`: if `ρ` preserves semisimple
@@ -138,7 +138,8 @@ theorem isUnramifiedOn_conj_iff (hI : I ≤ σ₂.ker) (g : WithConv (H₂ →�
 /-- **Conjugate subgroups.** If `I` acts trivially on `G₂`, then a homomorphism over `W` is
 unramified on a conjugate of `I` exactly when it is unramified on `I`. For an inertia group this
 says that the notion does not depend on the choice of the local Weil map in its conjugacy class. -/
-theorem isUnramifiedOn_map_conj_iff (hρ : rightHom.comp ρ = rightHom) (hI : I ≤ σ₂.ker) (u : W) :
+theorem isUnramifiedOn_subgroupMap_conj_iff (hρ : rightHom.comp ρ = rightHom) (hI : I ≤ σ₂.ker)
+    (u : W) :
     IsUnramifiedOn ρ (I.map (MulAut.conj u).toMonoidHom) ↔ IsUnramifiedOn ρ I := by
   simp only [isUnramifiedOn_iff, Subgroup.mem_map, forall_exists_index, and_imp,
     forall_apply_eq_imp_iff₂]
@@ -158,7 +159,7 @@ theorem isUnramifiedOn_map_conj_iff (hρ : rightHom.comp ρ = rightHom) (hI : I 
 pull-back of `ρ` along `ι`. Then `ρ'` is unramified on `I` exactly when `ρ` is unramified on `ι(I)`.
 This applies to the restriction of an L-homomorphism to a place, where `ι` is the local Weil map,
 and to the inflation from the Galois form to the Weil form of the L-group. -/
-theorem isUnramifiedOn_iff_map {W' : Type*} [Group W'] {ι : W' →* W}
+theorem isUnramifiedOn_iff_isUnramifiedOn_subgroupMap {W' : Type*} [Group W'] {ι : W' →* W}
     {ρ' : LGroup (σ₁.comp ι) K →* LGroup (σ₂.comp ι) K} (hρ' : rightHom.comp ρ' = rightHom)
     (h : (map (𝟙 H₂) ι (fun _ ↦ by simp) K).comp ρ' =
       ρ.comp (map (𝟙 H₁) ι (fun _ ↦ by simp) K)) (I : Subgroup W') :
@@ -197,6 +198,21 @@ theorem IsUnramifiedOn.descend_map (h : IsUnramifiedOn ρ η.ker) (hη : Functio
     h.descend hη (map (𝟙 H₁) η (fun _ ↦ by simp) K x) =
       map (𝟙 H₂) η (fun _ ↦ by simp) K (ρ x) :=
   MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ x
+
+/-- The induced homomorphism maps a point `g` of `G₁` to the class of `ρ (g, 1)`. -/
+@[simp]
+theorem IsUnramifiedOn.descend_inl (h : IsUnramifiedOn ρ η.ker) (hη : Function.Surjective η)
+    (g : WithConv (H₁ →ₐ[k] K)) :
+    h.descend hη (inl g) = map (𝟙 H₂) η (fun _ ↦ by simp) K (ρ (inl g)) := by
+  rw [← h.descend_map hη, map_inl]
+  simp
+
+/-- The induced homomorphism maps the image of `w ∈ W` to the class of `ρ (1, w)`. -/
+@[simp]
+theorem IsUnramifiedOn.descend_inr (h : IsUnramifiedOn ρ η.ker) (hη : Function.Surjective η)
+    (w : W) :
+    h.descend hη (inr (η w)) = map (𝟙 H₂) η (fun _ ↦ by simp) K (ρ (inr w)) := by
+  rw [← h.descend_map hη, map_inr]
 
 /-- The induced homomorphism is characterised by its compatibility with `ρ`. -/
 theorem IsUnramifiedOn.eq_descend (h : IsUnramifiedOn ρ η.ker) (hη : Function.Surjective η)
@@ -254,8 +270,7 @@ section Semisimple
 
 variable {k : Type u} [Field k] {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} {W W' : Type*} [Group W]
   [Group W'] {η : W →* W'} {τ₁ : W' →* Aut H₁} {τ₂ : W' →* Aut H₂} [Finite τ₁.range]
-  [Finite τ₂.range] [Finite (τ₁.comp η).range] [Finite (τ₂.comp η).range]
-  {K : Type u} [Field K] [PerfectField K] [Algebra k K]
+  [Finite τ₂.range] {K : Type u} [Field K] [PerfectField K] [Algebra k K]
   {ρ : LGroup (τ₁.comp η) K →* LGroup (τ₂.comp η) K}
 
 /-- **Semisimple classes.** If `ρ` preserves semisimple elements, as an admissible L-homomorphism
@@ -263,7 +278,12 @@ does, then so does the homomorphism induced on a quotient. For the quotient by i
 the map from semisimple conjugacy classes of `G₁` to those of `G₂` over Frobenius. -/
 theorem IsUnramifiedOn.isSemisimple_descend (h : IsUnramifiedOn ρ η.ker)
     (hη : Function.Surjective η)
-    (hρ : ∀ x, IsSemisimple x → IsSemisimple (ρ x)) {y : LGroup τ₁ K}
+    (hρ :
+      haveI : Finite (τ₁.comp η).range :=
+        MonoidHom.finite_range_comp (τ₁.rangeRestrict.comp η) τ₁.range.subtype
+      haveI : Finite (τ₂.comp η).range :=
+        MonoidHom.finite_range_comp (τ₂.rangeRestrict.comp η) τ₂.range.subtype
+      ∀ x, IsSemisimple x → IsSemisimple (ρ x)) {y : LGroup τ₁ K}
     (hy : IsSemisimple y) : IsSemisimple (h.descend hη y) := by
   obtain ⟨x, rfl⟩ := map_id_left_surjective K hη y
   rw [h.descend_map, isSemisimple_map_id_left_iff]

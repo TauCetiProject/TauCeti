@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Order.Filter.SmallSets
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
+public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!
 # Idele classes of the local units above a place
@@ -51,8 +52,7 @@ variable {K : Type*} (L : Type*) [Field K] [Field L] [NumberField L] [Algebra K 
 the places `w` of `L` above a finite place `v` of `K`. -/
 def unitsAboveIdeleClass (v : HeightOneSpectrum (𝓞 K)) : Subgroup (IdeleClassGroup (𝓞 L) L) :=
   (((QuotientGroup.mk' _).comp (integralUnitIdele (𝓞 L) L)).comp
-    (extendByOneIntegralUnits L
-      {w : HeightOneSpectrum (𝓞 L) | w.asIdeal.under (𝓞 K) = v.asIdeal})).range
+    (extendByOneIntegralUnits L (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) {v}))).range
 
 variable {L}
 
@@ -60,7 +60,7 @@ variable {L}
 local units at the places above `v`, extended by `1`. -/
 theorem mem_unitsAboveIdeleClass_iff {v : HeightOneSpectrum (𝓞 K)} {x : IdeleClassGroup (𝓞 L) L} :
     x ∈ unitsAboveIdeleClass L v ↔
-      ∃ u : ∀ w : {w : HeightOneSpectrum (𝓞 L) | w.asIdeal.under (𝓞 K) = v.asIdeal},
+      ∃ u : ∀ w : HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) {v},
           (w.val.adicCompletionIntegers L)ˣ,
         QuotientGroup.mk (integralUnitIdele (𝓞 L) L (extendByOneIntegralUnits L _ u)) = x :=
   .rfl
@@ -74,9 +74,8 @@ theorem tendsto_unitsAboveIdeleClass :
       (unitsAboveIdeleClass L v : Set (IdeleClassGroup (𝓞 L) L))) cofinite (𝓝 1).smallSets := by
   -- A place `w` of `L` lies above at most one place of `K`.
   have h (w : HeightOneSpectrum (𝓞 L)) : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite,
-      w ∉ {w : HeightOneSpectrum (𝓞 L) | w.asIdeal.under (𝓞 K) = v.asIdeal} := by
-    refine eventually_cofinite.mpr (Set.Subsingleton.finite fun v hv v' hv' ↦ ?_)
-    exact HeightOneSpectrum.ext ((not_not.mp hv).symm.trans (not_not.mp hv'))
+      w ∉ HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) {v} := by
+    simp [eq_comm]
   have hf : Continuous ((QuotientGroup.mk' _).comp (integralUnitIdele (𝓞 L) L) :
       (integralAdeles (𝓞 L) L)ˣ →* IdeleClassGroup (𝓞 L) L) :=
     QuotientGroup.continuous_mk.comp continuous_integralUnitIdele

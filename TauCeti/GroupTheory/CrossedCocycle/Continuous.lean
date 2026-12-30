@@ -159,20 +159,20 @@ theorem exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups (hc : Continuou
     (hα : (α.ker : Set Γ) ∈ 𝓝 1) (hH : HasNoSmallSubgroups H) :
     ∃ N ∈ 𝓝 (1 : Γ), ∀ I : Subgroup Γ, (I : Set Γ) ⊆ N → I ≤ α.ker ⊓ c.ker := by
   -- On the kernel of the action `c` restricts to a homomorphism.
-  let f : α.ker →* H :=
-    { toFun γ := c γ
-      map_one' := c.apply_one
-      map_mul' γ δ := by simp [c.apply_mul, MonoidHom.mem_ker.mp γ.property] }
-  obtain ⟨N, hN, h⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups
-    (hc.comp_of_eq continuous_subtypeVal.continuousAt rfl) hH
+  let f : α.ker →* H := equivMonoidHom <| c.comapOfEq α.ker.subtype <|
+    MonoidHom.ext fun γ ↦ MonoidHom.mem_ker.mp γ.property
+  have hf (γ : α.ker) : f γ = c γ := by simp [f]
+  have hf' : ContinuousAt f 1 := (hc.comp_of_eq continuous_subtypeVal.continuousAt rfl).congr
+    (.of_forall fun γ ↦ (hf γ).symm)
+  obtain ⟨N, hN, h⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hf' hH
   refine ⟨Subtype.val '' N, ?_, fun I hI ↦ ?_⟩
   · rw [← map_nhds_subtypeVal_eq_nhds (one_mem α.ker) hα]
     exact image_mem_map hN
   have hIα : I ≤ α.ker := fun γ hγ ↦ Subtype.coe_image_subset _ N (hI hγ)
   have hIN : (I.subgroupOf α.ker : Set α.ker) ⊆ N :=
     Set.preimage_subset_of_surjOn Subtype.val_injective hI
-  exact le_inf hIα fun γ hγ ↦ mem_ker.mpr
-    (MonoidHom.mem_ker.mp (h _ hIN (Subgroup.mem_subgroupOf.mpr hγ : ⟨γ, hIα hγ⟩ ∈ _)))
+  exact le_inf hIα fun γ hγ ↦ mem_ker.mpr <| (hf ⟨γ, hIα hγ⟩).symm.trans <|
+    MonoidHom.mem_ker.mp (h _ hIN (Subgroup.mem_subgroupOf.mpr hγ))
 
 /-- On a nonarchimedean group, for example a Galois group with the Krull topology, a crossed cocycle
 that is continuous at `1` with values in a group with no small subgroups has open kernel, if the

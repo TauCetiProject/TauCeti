@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.RestrictActing
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
@@ -215,9 +216,14 @@ end Definition
 homomorphism `f : W →* W'`. Then an element `(g, w)` of the L-group for `W` is semisimple exactly
 when `(g, f w)` is semisimple in the L-group for `W'`. The finite form for `W` is a closed subgroup
 of the finite form for `W'`, so no assumption on the characteristic is needed. -/
+@[simp]
 theorem isSemisimple_map_id_left_iff [PerfectField K] {W' : Type*} [Group W'] {f : W →* W'}
-    {σ' : W' →* Aut H} [Finite σ'.range] [Finite (σ'.comp f).range] (x : LGroup (σ'.comp f) K) :
+    {σ' : W' →* Aut H} [Finite σ'.range] (x : LGroup (σ'.comp f) K) :
+    haveI : Finite (σ'.comp f).range :=
+      MonoidHom.finite_range_comp (σ'.rangeRestrict.comp f) σ'.range.subtype
     IsSemisimple (map (𝟙 H) f (σ' := σ') (fun _ ↦ by simp) K x) ↔ IsSemisimple x := by
+  have : Finite (σ'.comp f).range :=
+    MonoidHom.finite_range_comp (σ'.rangeRestrict.comp f) σ'.range.subtype
   have hle : (σ'.comp f).range ≤ σ'.range :=
     (MonoidHom.range_comp σ' f).trans_le (Subgroup.map_le_range _ _)
   let j : (σ'.comp f).range →* σ'.range := Subgroup.inclusion hle

@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Above
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
-import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # Homomorphisms of L-groups are unramified almost everywhere
@@ -60,14 +59,12 @@ namespace TauCeti.Langlands.LGroup
 
 universe u
 
-section Galois
-
-variable {F : Type*} [Field F] {k : Type u} [Field k] {H₁ H₂ : _root_.CommHopfAlgCat.{u} k}
-  {σ₁ : Field.absoluteGaloisGroup F →* Aut H₁} {σ₂ : Field.absoluteGaloisGroup F →* Aut H₂}
-
 section Ramification
 
-variable [NumberField F] {K : Type*} [CommRing K] [Algebra k K] {ρ : LGroup σ₁ K →* LGroup σ₂ K}
+variable {F : Type*} [Field F] [NumberField F] {k : Type u} [CommRing k]
+  {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} {σ₁ : Field.absoluteGaloisGroup F →* Aut H₁}
+  {σ₂ : Field.absoluteGaloisGroup F →* Aut H₂} {K : Type*} [CommRing K] [Algebra k K]
+  {ρ : LGroup σ₁ K →* LGroup σ₂ K}
 
 /-- If `ρ` is unramified on the Galois group of a finite normal extension `L/F`, then it is
 unramified at every finite place `v` of `F` that is unramified in `L`, that is, on the inertia group
@@ -81,7 +78,11 @@ theorem IsUnramifiedOn.inertiaGroup {L : IntermediateField F (AlgebraicClosure F
 
 end Ramification
 
-variable [Algebra.FiniteType k H₂] {K : Type*} [NormedCommRing K] [NormSMulClass ℤ K] [Algebra k K]
+section Galois
+
+variable {F : Type*} [Field F] {k : Type u} [Field k] {H₁ H₂ : _root_.CommHopfAlgCat.{u} k}
+  {σ₁ : Field.absoluteGaloisGroup F →* Aut H₁} {σ₂ : Field.absoluteGaloisGroup F →* Aut H₂}
+  [Algebra.FiniteType k H₂] {K : Type*} [NormedCommRing K] [NormSMulClass ℤ K] [Algebra k K]
   {ρ : LGroup σ₁ K →* LGroup σ₂ K}
 
 /-- **Finite level.** Let `ρ` be a homomorphism of L-groups over the absolute Galois group of `F`
@@ -111,9 +112,8 @@ theorem eventually_isUnramifiedOn_inertiaGroup [NumberField F] (hρ : rightHom.c
       ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsPrime →
         Q.under (𝓞 F) = v.asIdeal → IsUnramifiedOn ρ (inertiaGroup F Q) := by
   obtain ⟨L, _, _, h⟩ := exists_isUnramifiedOn_fixingSubgroup hρ hc hσ
-  have : NumberField L := .of_module_finite F L
-  filter_upwards [(Chebotarev.ramifiedPrimes F L).finite_toSet.compl_mem_cofinite] with v hv Q _ hQ
-  exact h.inertiaGroup hQ hv
+  filter_upwards [eventually_inertiaGroup_le_of_isOpen L.fixingSubgroup_isOpen] with v hv Q hQ hQv
+  exact h.mono (hv Q hQ hQv)
 
 end Galois
 
