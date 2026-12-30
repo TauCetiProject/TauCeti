@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 public import TauCeti.RepresentationTheory.Tensor.External
 public import TauCeti.RepresentationTheory.Tensor.Induction.Basic
 import TauCeti.RepresentationTheory.Tensor.Induction.Trace

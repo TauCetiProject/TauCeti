@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Stable.InductionProduct
 public import TauCeti.RepresentationTheory.Tensor.WreathProduct
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WreathProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Map
+import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Map
 import TauCeti.RepresentationTheory.Symmetric.Stable.SchurPositive
