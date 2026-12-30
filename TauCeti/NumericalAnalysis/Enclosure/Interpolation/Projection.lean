@@ -254,6 +254,16 @@ theorem iccExtend_intervalRepresentativeL_pwLinearInterpolation_apply_node (hab 
   exact (isPiecewiseLinearInterpolation_pwLinearInterpolation hab.le ht).iccExtend_apply_node
     hab ht ht0 ht1 _ j
 
+/-- The continuous representative of the interpolation error vanishes at every mesh node. -/
+theorem iccExtend_intervalRepresentativeL_sub_pwLinearInterpolation_apply_node (hab : a < b)
+    (ht : StrictMono t) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b)
+    (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) (j : Fin (N + 1)) :
+    IccExtend hab.le (intervalRepresentativeL hab (u - pwLinearInterpolation hab t u)) (t j) =
+      0 := by
+  have h := iccExtend_intervalRepresentativeL_pwLinearInterpolation_apply_node hab ht ht0 ht1 u j
+  rw [IccExtend_apply, IccExtend_apply] at h
+  rw [IccExtend_apply, map_sub, sub_apply, h, sub_self]
+
 /-- The interpolant is piecewise linear on the mesh. -/
 theorem pwLinearInterpolation_mem_pwLinearSubmodule (hab : a < b) (ht : StrictMono t)
     (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
@@ -300,12 +310,8 @@ theorem setIntegral_gradient_sub_pwLinearInterpolation_mul_gradient_eq_zero (hab
     ∫ x in Ioo a b, gradient (u - pwLinearInterpolation hab t u) x * gradient v x = 0 := by
   rw [setIntegral_gradient_mul_gradient_of_mem_pwLinearSubmodule hab ht ht0 ht1 _ hv]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  have hnode (j : Fin (N + 1)) :
-      IccExtend hab.le (intervalRepresentativeL hab (u - pwLinearInterpolation hab t u)) (t j) =
-        0 := by
-    have h := iccExtend_intervalRepresentativeL_pwLinearInterpolation_apply_node hab ht ht0 ht1 u j
-    rw [IccExtend_apply, IccExtend_apply] at h
-    rw [IccExtend_apply, map_sub, sub_apply, h, sub_self]
+  have hnode :=
+    iccExtend_intervalRepresentativeL_sub_pwLinearInterpolation_apply_node hab ht ht0 ht1 u
   rw [hnode, hnode, sub_self, zero_mul, zero_div]
 
 /-- A class that is piecewise linear on the mesh and vanishes at every node is zero. -/
