@@ -11,11 +11,11 @@ public import TauCeti.Probability.Renewal.Lattice.Basic
 # Admissible window lengths for renewal theorems
 
 Local renewal theorems describe the renewal mass of a window `(x - h, x]` of fixed length `h` for
-large `x`. If the gap law `μ` is lattice, the renewal measure is carried by the multiples of the
-greatest span `g`, and the mass of a window has a limit behaviour that does not depend on the
-position of `x` modulo `g` only if `h` is a multiple of `g`; the natural choice is `h = g`, for
-which the window holds exactly one multiple of `g`. If `μ` is nonlattice, every length `h > 0` is
-allowed.
+large `x`. Let the gap law `μ` be not concentrated at `0`. If `μ` is lattice, it has a greatest span
+`g`, and the renewal measure is carried by the multiples of `g`. The number of multiples of `g` in
+the window is the same for every `x` if `h` is a multiple of `g`, but otherwise depends on the
+position of `x` modulo `g`. The natural choice is `h = g`, for which the window holds exactly one
+multiple of `g`. If `μ` is nonlattice, every length `h > 0` is allowed.
 
 `MeasureTheory.Measure.IsRenewalWindow μ h` is this condition on `h`. It allows the two cases to be
 stated together.

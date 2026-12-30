@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.Distributions.Stable.Positive
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.CompletelyMonotone.Laplace.NegativeMoment
 import TauCeti.Probability.Distributions.Stable.PDF
 
@@ -104,16 +105,13 @@ theorem tendsto_mul_setIntegral_Ioc_rpow_neg_positiveStableMeasure_Gamma (hα : 
     filter_upwards [ae_nonneg_positiveStableMeasure hα hΓ.le, h0] with x hx hx0
     exact hx.lt_of_ne' hx0
   rw [← mul_integral_rpow_neg_positiveStableMeasure_Gamma hα]
-  simp_rw [← integral_indicator measurableSet_Ioc]
-  refine (tendsto_integral_filter_of_dominated_convergence (fun x ↦ ‖x ^ (-α)‖)
-    (.of_forall fun δ ↦ hint.aestronglyMeasurable.indicator measurableSet_Ioc)
-    (.of_forall fun δ ↦ .of_forall fun x ↦ norm_indicator_le_norm_self _ _) hint.norm
-    ?_).const_mul α
-  filter_upwards [hpos] with x hx
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [Ioo_mem_nhdsGT (lt_min hx (inv_pos.2 hx))] with δ hδ
-  have h1 := lt_min_iff.1 hδ.2
-  have hmem : x ∈ Ioc δ δ⁻¹ := ⟨h1.1, (le_inv_comm₀ hδ.1 hx).1 h1.2.le⟩
-  rw [indicator_of_mem hmem]
+  have hcover : AECover (positiveStableMeasure α (Real.Gamma (1 - α))) (𝓝[>] 0)
+      fun δ : ℝ ↦ Ioc δ δ⁻¹ := by
+    refine ⟨?_, fun _ ↦ measurableSet_Ioc⟩
+    filter_upwards [hpos] with x hx
+    filter_upwards [Ioo_mem_nhdsGT (lt_min hx (inv_pos.2 hx))] with δ hδ
+    have h1 := lt_min_iff.1 hδ.2
+    exact ⟨h1.1, (le_inv_comm₀ hδ.1 hx).1 h1.2.le⟩
+  exact (hcover.integral_tendsto_of_countably_generated hint).const_mul α
 
 end TauCeti.Probability

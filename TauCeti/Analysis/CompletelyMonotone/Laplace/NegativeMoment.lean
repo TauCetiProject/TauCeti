@@ -18,15 +18,16 @@ for `q > 0`,
 `∫ p ^ (-q) dμ(p) = Γ(q)⁻¹ ∫₀^∞ u ^ (q - 1) (∫ e^(-u p) dμ(p)) du`,
 
 an identity in `[0, ∞]` in which an atom at `0` makes both sides infinite. For the measure with
-Laplace transform `t ↦ exp (-c t ^ α)`, a one-sided stable law of index `α`, the right-hand side is
-an Euler integral, and every negative moment is finite and given by a quotient of Gamma values.
+Laplace transform `t ↦ exp (-c t ^ α)`, `c > 0` and `α > 0`, a one-sided stable law of index `α`,
+the right-hand side is an Euler integral, and every negative moment is finite and given by a
+quotient of Gamma values.
 
 ## Main results
 
 * `TauCeti.lintegral_rpow_neg_eq_lintegral_laplaceTransformENN`: the negative moments as Mellin
   integrals of the Laplace transform.
 * `TauCeti.RepresentsLaplace.lintegral_rpow_neg_of_exp_neg_mul_rpow`: the one-sided stable law with
-  Laplace transform `t ↦ exp (-c t ^ α)` has the negative moments
+  Laplace transform `t ↦ exp (-c t ^ α)`, `c > 0` and `α > 0`, has the negative moments
   `∫ p ^ (-q) = c ^ (-q / α) Γ(q / α + 1) / Γ(q + 1)`, `q ≥ 0`.
 
 ## References

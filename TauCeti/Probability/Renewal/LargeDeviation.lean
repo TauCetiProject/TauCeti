@@ -37,6 +37,8 @@ theorems with infinite mean need. The bound fails at `x = 0`, where `F^{∗0} = 
 
 ## Main results
 
+* `MeasureTheory.Measure.exists_eventually_mul_measureReal_convolutionPower_Icc_le`: for `c > 0`
+  and large `x`, the bound `x F^{∗n}([z, z + h]) ≤ C` for every `z` and every `n ≥ c / G(x)`.
 * `MeasureTheory.Measure.exists_measureReal_convolutionPower_Icc_le`: the local large deviation
   bound.
 * `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`: the uniform window
@@ -299,5 +301,53 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
     _ = (2 * K₁ + 1) * C₁ * K₂ / c * n * tailFn F x / a n := by
         field_simp
         ring
+
+/-- **The uniform window bound at indices of order at least `1 / G(x)`.** Let `F` be a probability
+measure on `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`.
+Then for every `h ≥ 0` and `c > 0` there is `C ≥ 0` such that, for all large `x`,
+`x F^{∗n}([z, z + h]) ≤ C` for every `n` with `n G(x) ≥ c` and every `z`. -/
+theorem exists_eventually_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
+    [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F))
+    (h : ℝ≥0) {c : ℝ} (hc : 0 < c) :
+    ∃ C, 0 ≤ C ∧ ∀ᶠ x : ℝ in atTop, ∀ n : ℕ, c ≤ n * tailFn F x → ∀ z : ℝ≥0,
+      x * (F.convolutionPower n).real (Icc z (z + h)) ≤ C := by
+  obtain ⟨a, ha, han⟩ := hF.exists_tendsto_mul_comp (antitone_tailFn F) (neg_lt_zero.2 hα.1)
+  replace han := han.comp tendsto_natCast_atTop_atTop
+  obtain ⟨C, hC⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han h
+  have hC0 : 0 ≤ C := (mul_nonneg (ha _).le measureReal_nonneg).trans (hC 0 0)
+  -- The norming constants of these indices are at least `b x`.
+  set b : ℝ := (8 / c) ^ (-α)⁻¹
+  have hb : 0 < b := by positivity
+  have hbα : b ^ (-α) = 8 / c := Real.rpow_inv_rpow (by positivity) (neg_ne_zero.2 hα.1.ne')
+  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 (han.eventually_lt_const one_lt_two)
+  have hpos := hF.pos_of_antitone (antitone_tailFn F)
+  refine ⟨C / b, by positivity, ?_⟩
+  filter_upwards [(hF.tendsto_div b hb).eventually_const_lt
+      (show 4 / c < b ^ (-α) by rw [hbα]; gcongr; norm_num),
+    (tendsto_tailFn_atTop F).eventually_lt_const (show 0 < c / (n₀ + 1) by positivity)]
+    with x hx1 hx2 n hn z
+  have hn₀n : n₀ ≤ n := by
+    by_contra! hlt
+    have : (n : ℝ) ≤ n₀ + 1 := by
+      have : (n : ℝ) ≤ n₀ := Nat.cast_le.2 hlt.le
+      linarith
+    rw [lt_div_iff₀ (by positivity)] at hx2
+    nlinarith [hpos x]
+  have hbx : b * x ≤ a n := by
+    by_contra! hlt
+    have h1 : 4 / c * tailFn F x < tailFn F (a n) :=
+      ((lt_div_iff₀ (hpos x)).1 hx1).trans_le (antitone_tailFn F (by rw [mul_comm]; exact hlt.le))
+    have h2 : (n : ℝ) * tailFn F (a n) < 2 := hn₀ n hn₀n
+    have h3 : 4 ≤ n * (4 / c * tailFn F x) := by
+      calc (4 : ℝ) = 4 / c * c := by field_simp
+        _ ≤ 4 / c * (n * tailFn F x) := by gcongr
+        _ = n * (4 / c * tailFn F x) := by ring
+    have h4 := mul_le_mul_of_nonneg_left h1.le n.cast_nonneg
+    linarith
+  rw [le_div_iff₀ hb]
+  calc x * (F.convolutionPower n).real (Icc z (z + h)) * b
+      = b * x * (F.convolutionPower n).real (Icc z (z + h)) := by ring
+    _ ≤ a n * (F.convolutionPower n).real (Icc z (z + h)) := by gcongr
+    _ ≤ C := hC n z
 
 end MeasureTheory.Measure

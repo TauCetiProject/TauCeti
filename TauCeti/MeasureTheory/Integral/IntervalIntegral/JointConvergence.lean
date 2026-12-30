@@ -30,7 +30,9 @@ The interval may also vary, for a measure without atoms. Let `f` be continuous o
 `K ⊆ ℝ × X`, and let `γ i` be continuous curves on `[a i, b i]` with graphs in `K`, where `a i → α`
 and `b i → β`. If `γ i` converges pointwise on `(α, β)` to a curve `x` whose graph over `(α, β)`
 lies in `K`, then the integrals of `f (t, γ i t)` over `a i..b i` tend to that of `f (t, x t)` over
-`α..β` (`TauCeti.tendsto_intervalIntegral_comp_of_tendsto_endpoints`).
+`α..β` (`TauCeti.tendsto_intervalIntegral_comp_of_tendsto_endpoints`). For measurable functions
+`G i` with a common bound, almost everywhere convergence on the limit interval is enough
+(`TauCeti.tendsto_intervalIntegral_of_norm_le_const`).
 
 Over a compact space `X`, the integral of `F t (γ t)` for a jointly continuous `F` depends
 uniformly continuously on the curve `γ`: the integrals along two continuous curves that are close
@@ -175,6 +177,41 @@ theorem tendsto_intervalIntegral_comp_of_tendsto_endpoints {ι X E : Type*} [Top
         · have hβt : β < t := lt_of_not_ge fun h' ↦ ht' ⟨h, h'⟩
           exact (hb.eventually_lt_const hβt).mono fun i hi hi' ↦ hi.not_ge hi'.2
       exact tendsto_const_nhds.congr' (hev.mono fun i hi ↦ (indicator_of_notMem hi _).symm)
+
+/-- **Bounded convergence over intervals with convergent ends.** Let `μ` be a locally finite measure
+without atoms, and let the functions `G i` be measurable and bounded in norm by a common constant.
+If `a i → α`, `b i → β`, and `G i t → g t` for almost every `t` between `α` and `β`, then
+`∫ t in a i..b i, G i t ∂μ` tends to `∫ t in α..β, g t ∂μ`. -/
+theorem tendsto_intervalIntegral_of_norm_le_const {ι E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure ℝ} [IsLocallyFiniteMeasure μ] [NullSingletonClass μ]
+    {l : Filter ι} [l.IsCountablyGenerated] {G : ι → ℝ → E} {g : ℝ → E} {a b : ι → ℝ} {α β C : ℝ}
+    (hG : ∀ᶠ i in l, AEStronglyMeasurable (G i) μ) (hC : ∀ᶠ i in l, ∀ᵐ t ∂μ, ‖G i t‖ ≤ C)
+    (ha : Tendsto a l (𝓝 α)) (hb : Tendsto b l (𝓝 β))
+    (hlim : ∀ᵐ t ∂μ, t ∈ Ι α β → Tendsto (fun i ↦ G i t) l (𝓝 (g t))) :
+    Tendsto (fun i ↦ ∫ t in a i..b i, G i t ∂μ) l (𝓝 (∫ t in α..β, g t ∂μ)) := by
+  have hmain : Tendsto (fun i ↦ ∫ t in α..β, G i t ∂μ) l (𝓝 (∫ t in α..β, g t ∂μ)) :=
+    intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C)
+      (hG.mono fun _ hi ↦ hi.restrict) (hC.mono fun _ hi ↦ hi.mono fun _ ht _ ↦ ht)
+      intervalIntegrable_const hlim
+  -- The integrals between an end and its limit tend to `0`.
+  have hend {c : ι → ℝ} {γ : ℝ} (hc : Tendsto c l (𝓝 γ)) :
+      Tendsto (fun i ↦ ∫ t in γ..c i, G i t ∂μ) l (𝓝 0) := by
+    have hcont := (intervalIntegral.continuous_primitive (μ := μ)
+      (fun _ _ ↦ intervalIntegrable_const (c := C)) γ).abs.tendsto γ
+    rw [intervalIntegral.integral_same, abs_zero] at hcont
+    refine squeeze_zero_norm' ?_ (hcont.comp hc)
+    filter_upwards [hC] with i hi
+    exact intervalIntegral.norm_integral_le_abs_of_norm_le (ae_restrict_of_ae hi)
+      intervalIntegrable_const
+  have hsum := (hmain.add (hend hb)).sub (hend ha)
+  rw [add_zero, sub_zero] at hsum
+  refine hsum.congr' ?_
+  filter_upwards [hG, hC] with i hi hiC
+  have hint (u v : ℝ) : IntervalIntegrable (G i) μ u v :=
+    (intervalIntegrable_const (c := C)).mono_fun hi.restrict
+      (ae_restrict_of_ae (hiC.mono fun t ht ↦ ht.trans (le_abs_self C)))
+  rw [intervalIntegral.integral_add_adjacent_intervals (hint _ _) (hint _ _),
+    intervalIntegral.integral_interval_sub_left (hint _ _) (hint _ _)]
 
 /-- **Integrals along nearby curves are uniformly close.** Let `F` be jointly continuous on
 `ℝ × X` for a compact space `X`, with values in a normed space, and let `e : X → Y` be an injective
