@@ -33,7 +33,7 @@ statements for the matrix of a bundled partial equivalence; the lemmas here take
 ## Main results
 
 * `Matrix.mul_apply_of_apply_eq_ite_weight_left` and `Matrix.mul_apply_of_apply_eq_ite_left`:
-  the entry `(X * N) a b` when the active preimages of `a` under `σ` are characterized by `k = c`.
+  the entry `(X * N) a b` when `σ k = a ↔ k = c` for every active index `k`.
 * `Matrix.mul_apply_of_apply_eq_ite_weight_right` and `Matrix.mul_apply_of_apply_eq_ite_right`:
   the entry `(N * X) a b`.
 * `Matrix.sum_smul_of_apply_eq_ite_weight` and `Matrix.sum_smul_of_apply_eq_ite`:
@@ -46,9 +46,10 @@ namespace Matrix
 
 variable {l m n o α M : Type*} {p : n → Prop} [DecidablePred p]
 
-/-- Multiplying on the left by a weighted matrix of a partial map `σ` on indices at a row `a`
-whose active preimages under `σ` satisfy `σ k = a ↔ k = c` picks out row `c`, scaled on the left by
-the weight of column `c`, when `p c` holds, and returns zero otherwise. -/
+/-- Let `a` be a row and `c` an index such that every index `k` satisfying `p k` has
+`σ k = a ↔ k = c`. Then row `a` of the product with a weighted matrix of the partial map `σ` on the
+left is row `c`, scaled on the left by the weight of column `c`, when `p c` holds, and zero
+otherwise. -/
 theorem mul_apply_of_apply_eq_ite_weight_left [NonUnitalNonAssocSemiring α]
     [Fintype n] [DecidableEq m] {X : Matrix m n α} {σ : n → m} {ε : n → α}
     (hX : ∀ a b, X a b = if p b ∧ a = σ b then ε b else 0)
@@ -63,9 +64,9 @@ theorem mul_apply_of_apply_eq_ite_weight_left [NonUnitalNonAssocSemiring α]
     simp [hX, this]
   · simp
 
-/-- Multiplying on the left by the matrix of a partial map `σ` on indices at a row `a` whose active
-preimages under `σ` satisfy `σ k = a ↔ k = c` picks out row `c` when `p c` holds, and returns zero
-otherwise. -/
+/-- Let `a` be a row and `c` an index such that every index `k` satisfying `p k` has
+`σ k = a ↔ k = c`. Then row `a` of the product with the matrix of the partial map `σ` on the left is
+row `c` when `p c` holds, and zero otherwise. -/
 theorem mul_apply_of_apply_eq_ite_left [NonAssocSemiring α] [Fintype n] [DecidableEq m]
     {X : Matrix m n α} {σ : n → m} (hX : ∀ a b, X a b = if p b ∧ a = σ b then 1 else 0)
     {a : m} {c : n} (hc : ∀ k, p k → (σ k = a ↔ k = c)) (N : Matrix n o α) (b : o) :
