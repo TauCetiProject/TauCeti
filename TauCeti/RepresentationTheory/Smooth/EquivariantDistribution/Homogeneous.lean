@@ -76,6 +76,22 @@ theorem congrLeftₗ_mem_eigendistributionKer {τ : X ≃ₜ X} {θ : H → H}
   rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, map_sub, map_smul, this, ← hθ h]
   exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv (θ h) _
 
+/-- Let `K` be a subgroup in the kernel of `χ`. Modulo the eigendistribution kernel, the sum of the
+translates of `f` by representatives of `K ⧸ L` is `[K : L]` times `f`. -/
+private theorem relNorm_sub_smul_mem {K : Subgroup H} (hχ : ∀ h ∈ K, χ h = 1) (L : Subgroup K)
+    [Fintype (K ⧸ L)] (f : compactlySupported k X k) :
+    relNorm ((compactlySupportedRep k H X k).comp K.subtype) L f -
+      (Fintype.card (K ⧸ L) : k) • f ∈ eigendistributionKer X χ := by
+  have : relNorm ((compactlySupportedRep k H X k).comp K.subtype) L f -
+      (Fintype.card (K ⧸ L) : k) • f =
+        ∑ q : K ⧸ L, (compactlySupportedRep k H X k (q.out : H) f - f) := by
+    simp [relNorm_apply, Finset.sum_sub_distrib, Nat.cast_smul_eq_nsmul]
+  rw [this]
+  refine sum_mem fun q _ ↦ ?_
+  have := apply_sub_smul_mem_coinvariantsKer_charTwist_inv (χ := χ)
+    (ρ := compactlySupportedRep k H X k) (q.out : H) f
+  rwa [hχ _ q.out.property, Units.val_one, one_smul] at this
+
 end Transport
 
 /-- If the kernel of `χ` is not open, then the eigendistribution kernel is the space of all test
@@ -190,14 +206,8 @@ private theorem exists_smul_orbitIndicator_sub_mem [CharZero k] {K : OpenSubgrou
         intro q _ hq
         obtain ⟨g, hg, h'⟩ := hC _ hq
         exact h ⟨(q.out : H) * g, mul_mem q.out.property hg, by rw [mul_smul, h', smul_inv_smul]⟩
-    have h₂ : s - (Fintype.card ((K : Subgroup H) ⧸ L) : k) • e' =
-        ∑ q : (K : Subgroup H) ⧸ L, (σ q.out e' - e') := by
-      simp [s, relNorm_apply, Finset.sum_sub_distrib, Nat.cast_smul_eq_nsmul]
-    rw [h₁, h₂]
-    refine sum_mem fun q _ ↦ ?_
-    have := apply_sub_smul_mem_coinvariantsKer_charTwist_inv (χ := χ)
-      (ρ := compactlySupportedRep k H X k) (q.out : H) e'
-    rwa [hχ _ q.out.property, Units.val_one, one_smul] at this
+    rw [h₁]
+    exact relNorm_sub_smul_mem hχ L e'
 
 /-- Modulo the eigendistribution kernel, the indicator of `K₁ • y` is a multiple of the indicator
 of `K₂ • x`, for any two points and any compact open subgroups in the kernel of `χ`. -/
