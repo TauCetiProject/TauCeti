@@ -29,7 +29,8 @@ realisation is a field `Address → Cadlag ℝ`. Every address carries a path, i
 of daughters that are never born, whose initial size `0` makes them start a fresh system from `0`.
 
 * `TauCeti.GrowthFragmentation.graft w Y` is the field with root path `w` and the field `Y j` below
-  the letter `j`.
+  the letter `j`. Every field is uniquely of this form
+  (`TauCeti.GrowthFragmentation.graft_eval_nil_cons`, `TauCeti.GrowthFragmentation.graft_inj`).
 * `TauCeti.GrowthFragmentation.graftLaw S w` is the law of `graft w Y` when the subtrees `Y j` are
   independent with laws `S (daughter w j)`.
 * `TauCeti.GrowthFragmentation.IsSystem P S` states the branching recursion: `S x` is the mixture
@@ -74,38 +75,57 @@ open BranchingRandomWalk (Address)
 
 /-! ### Grafting subtrees -/
 
-/-- The field with root path `w` and the field `Y j` below the letter `j`: the path at the address
-`j :: u` is the path of `Y j` at `u`. -/
-def graft (w : Cadlag ℝ) (Y : ℕ → Address → Cadlag ℝ) : Address → Cadlag ℝ
+/-- The field with root value `w` and the field `Y j` below the letter `j`: the value at the address
+`j :: u` is the value of `Y j` at `u`. For a growth-fragmentation the values are the paths of the
+cells; the operation makes sense for fields with values in any type. -/
+def graft {α : Type*} (w : α) (Y : ℕ → Address → α) : Address → α
   | [] => w
   | j :: u => Y j u
 
-/-- The path of a grafted field at the root is the root path. -/
-@[simp] theorem graft_nil (w : Cadlag ℝ) (Y : ℕ → Address → Cadlag ℝ) : graft w Y [] = w := (rfl)
+section Graft
 
-/-- The path of a grafted field at `j :: u` is the path of the subtree `Y j` at `u`. -/
-@[simp] theorem graft_cons (w : Cadlag ℝ) (Y : ℕ → Address → Cadlag ℝ) (j : ℕ) (u : Address) :
+variable {α : Type*}
+
+/-- The value of a grafted field at the root is the root value. -/
+@[simp] theorem graft_nil (w : α) (Y : ℕ → Address → α) : graft w Y [] = w := (rfl)
+
+/-- The value of a grafted field at `j :: u` is the value of the subtree `Y j` at `u`. -/
+@[simp] theorem graft_cons (w : α) (Y : ℕ → Address → α) (j : ℕ) (u : Address) :
     graft w Y (j :: u) = Y j u := (rfl)
 
-/-- Grafting is jointly measurable in the root path and the subtrees. -/
+/-- Every field is the graft of its subtrees below the letters onto its root value. -/
+@[simp] theorem graft_eval_nil_cons (X : Address → α) :
+    graft (X []) (fun j u ↦ X (j :: u)) = X := by
+  funext u
+  cases u <;> simp
+
+/-- A grafted field determines its root value and its subtrees. -/
+@[simp] theorem graft_inj {w w' : α} {Y Y' : ℕ → Address → α} :
+    graft w Y = graft w' Y' ↔ w = w' ∧ Y = Y' := by
+  refine ⟨fun h ↦ ⟨by simpa using congrFun h [], ?_⟩, fun ⟨hw, hY⟩ ↦ by rw [hw, hY]⟩
+  funext j u
+  simpa using congrFun h (j :: u)
+
+/-- Grafting is jointly measurable in the root value and the subtrees. -/
 @[fun_prop]
-theorem measurable_graft :
-    Measurable fun p : Cadlag ℝ × (ℕ → Address → Cadlag ℝ) ↦ graft p.1 p.2 := by
+theorem measurable_graft [MeasurableSpace α] :
+    Measurable fun p : α × (ℕ → Address → α) ↦ graft p.1 p.2 := by
   refine measurable_pi_iff.2 fun u ↦ ?_
   cases u with
   | nil => exact measurable_fst
   | cons j u => exact (measurable_pi_apply u).comp ((measurable_pi_apply j).comp measurable_snd)
 
-/-- A grafted field lies in a box of paths exactly when its root path lies in the side at the root,
-if the root is constrained, and each subtree lies in the box of its constraints. -/
-theorem graft_mem_pi_iff {w : Cadlag ℝ} {Y : ℕ → Address → Cadlag ℝ} {s : Set Address}
-    {t : Address → Set (Cadlag ℝ)} :
+/-- A grafted field lies in a box exactly when its root value lies in the side at the root, if the
+root is constrained, and each subtree lies in the box of its constraints. -/
+theorem graft_mem_pi_iff {w : α} {Y : ℕ → Address → α} {s : Set Address} {t : Address → Set α} :
     graft w Y ∈ s.pi t ↔
       ([] ∈ s → w ∈ t []) ∧ ∀ j, Y j ∈ {u | j :: u ∈ s}.pi fun u ↦ t (j :: u) := by
   refine ⟨fun h ↦ ⟨h [], fun j u hu ↦ h (j :: u) hu⟩, fun h u hu ↦ ?_⟩
   cases u with
   | nil => exact h.1 hu
   | cons j u => exact h.2 j u hu
+
+end Graft
 
 /-- The law of the grafted field `graft w Y` when the subtrees `Y j` are independent with laws
 `S (daughter w j)`: each daughter of the root path `w` starts an independent system from its
@@ -129,21 +149,50 @@ instance (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) [IsMarkovKernel S] (w : C
   unfold graftLaw
   infer_instance
 
+/-- The product of the system laws of the daughters depends measurably on the root path. Where some
+`S (daughter w j)` is not a probability measure, the product is `0`. -/
+private theorem measurable_infinitePi_daughter (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) :
+    Measurable fun w ↦ Measure.infinitePi fun j ↦ S (daughter w j) := by
+  have hd (j : ℕ) : Measurable fun w ↦ S (daughter w j) :=
+    S.measurable.comp ((measurable_pi_apply j).comp measurable_daughter)
+  have hs : MeasurableSet {w | ∀ j, IsProbabilityMeasure (S (daughter w j))} := by
+    simp_rw [isProbabilityMeasure_iff, ofPred_forall]
+    exact .iInter fun j ↦
+      (Measure.measurable_coe .univ).comp (hd j) (measurableSet_singleton 1)
+  refine measurable_of_restrict_of_restrict_compl hs ?_ ?_
+  · exact TauCeti.MeasureTheory.measurable_infinitePi.comp
+      (f := fun (w : {w | ∀ j, IsProbabilityMeasure (S (daughter w j))}) j ↦
+        (⟨S (daughter w.val j), w.property j⟩ : ProbabilityMeasure _)) <|
+      Measurable.of_eval fun j ↦ ((hd j).comp measurable_subtypeVal).subtype_mk
+  · convert measurable_const (a := (0 : Measure (ℕ → Address → Cadlag ℝ))) using 1
+    exact funext fun w ↦
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure w.property
+
+/-- The kernel sending a root path to the law of the independent subtrees below it. -/
+private noncomputable def subtreesKernel (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) :
+    Kernel (Cadlag ℝ) (ℕ → Address → Cadlag ℝ) where
+  toFun w := Measure.infinitePi fun j ↦ S (daughter w j)
+  measurable' := measurable_infinitePi_daughter S
+
+private theorem subtreesKernel_apply (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) (w : Cadlag ℝ) :
+    subtreesKernel S w = Measure.infinitePi fun j ↦ S (daughter w j) := rfl
+
+private theorem isFiniteKernel_subtreesKernel (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) :
+    IsFiniteKernel (subtreesKernel S) := by
+  refine ⟨1, ENNReal.one_lt_top, fun w ↦ ?_⟩
+  rw [subtreesKernel_apply]
+  by_cases h : ∀ j, IsProbabilityMeasure (S (daughter w j))
+  · exact prob_le_one
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure h]
+
 /-- The probability that the grafted field lies in a given measurable set is a measurable function
 of the root path. -/
-theorem measurable_graftLaw_apply (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) [IsMarkovKernel S]
+theorem measurable_graftLaw_apply (S : Kernel ℝ≥0 (Address → Cadlag ℝ))
     {B : Set (Address → Cadlag ℝ)} (hB : MeasurableSet B) :
     Measurable fun w ↦ graftLaw S w B := by
-  let K : Kernel (Cadlag ℝ) (ℕ → Address → Cadlag ℝ) :=
-    { toFun := fun w ↦ Measure.infinitePi fun j ↦ S (daughter w j)
-      measurable' := TauCeti.MeasureTheory.measurable_infinitePi.comp
-        (f := fun w j ↦ (⟨S (daughter w j), inferInstance⟩ : ProbabilityMeasure _)) <|
-        Measurable.of_eval fun j ↦ (S.measurable.comp
-          ((measurable_pi_apply j).comp measurable_daughter)).subtype_mk }
-  have : IsMarkovKernel K :=
-    ⟨fun w ↦ (inferInstance : IsProbabilityMeasure (Measure.infinitePi fun j ↦ S (daughter w j)))⟩
-  simp_rw [graftLaw_apply S _ hB]
-  exact Kernel.measurable_kernel_prodMk_left (κ := K) (measurable_graft hB)
+  have := isFiniteKernel_subtreesKernel S
+  have h := Kernel.measurable_kernel_prodMk_left (κ := subtreesKernel S) (measurable_graft hB)
+  simpa only [graftLaw_apply S _ hB, subtreesKernel_apply, preimage_preimage] using h
 
 /-! ### The branching recursion -/
 
@@ -228,9 +277,9 @@ private noncomputable def field (f : ℝ≥0 → unitInterval → Cadlag ℝ) :
 private theorem field_eq_graft (f : ℝ≥0 → unitInterval → Cadlag ℝ) (x : ℝ≥0)
     (U : Address → unitInterval) :
     field f x U = graft (f x (U []))
-      (fun j ↦ field f (daughter (f x (U [])) j) fun v ↦ U (j :: v)) := by
-  funext u
-  cases u <;> rfl
+      (fun j ↦ field f (daughter (f x (U [])) j) fun v ↦ U (j :: v)) :=
+  -- The root path and the subtrees of `field f x U` are given by the equations defining `field`.
+  (graft_eval_nil_cons (field f x U)).symm
 
 private theorem measurable_field {f : ℝ≥0 → unitInterval → Cadlag ℝ}
     (hf : Measurable (Function.uncurry f)) :
