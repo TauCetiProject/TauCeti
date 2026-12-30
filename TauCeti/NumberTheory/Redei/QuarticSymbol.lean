@@ -321,7 +321,7 @@ divisible by `a ^ 4` and has the same prime factors as `a`. -/
 private theorem redeiValue_eq_quarticSymbol {c : ℤ} (h : IsRedeiAdmissible a a c)
     (hE : IsConicFieldOf (a : ℚ) a x y z E) (haN : a ^ 4 ∣ N)
     (hN : ∀ p : ℕ, p.Prime → p ∣ N → (p : ℤ) ∣ a) : redeiValue E c = quarticSymbol c a := by
-  have ha : ¬IsSquare (a : ℚ) := h.squarefree₁.isSquare_intCast_rat_iff_eq_one.not.mpr h.ne_one₁
+  have ha := h.not_isSquare_left
   have := hE.isCyclic_algEquiv_of_isSquare_mul ha ha ⟨_, rfl⟩
   have h1 (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hpa : (p : ℤ) ∣ a) : p % 4 = 1 :=
     have : Fact p.Prime := ⟨hp⟩
@@ -379,7 +379,7 @@ theorem redeiValue_self {a c : ℤ} (h : IsRedeiAdmissible a a c) (F : Type*) [F
     [NumberField F] (hF : IsMinRamified a a F) : redeiValue F c = quarticSymbol c a := by
   obtain ⟨x, y, z, hF'⟩ := isMinRamified_iff.mp hF
   have hconic := hF'.isConicFieldOf
-  have ha : ¬IsSquare (a : ℚ) := h.squarefree₁.isSquare_intCast_rat_iff_eq_one.not.mpr h.ne_one₁
+  have ha := h.not_isSquare_left
   have := hconic.isGalois
   have := hconic.isCyclic_algEquiv_of_isSquare_mul ha ha ⟨_, rfl⟩
   have : IsAbelianGalois ℚ F := { }

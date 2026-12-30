@@ -7,10 +7,10 @@ module
 
 public import TauCeti.NumberTheory.HilbertSymbol.Conic
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
-import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 
 /-!
 # Localizing solvable conics
@@ -43,11 +43,9 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one_of_conicSymbol_eq_one {k : Type*}
     [Algebra k L] {b c : k} (h : conicSymbol k b c = 1) {B C : Lˣ} (hB : (B : L) = algebraMap k L b)
     (hC : (C : L) = algebraMap k L c) :
     hilbertSymbol (v.unitAtFinitePlace B) (v.unitAtFinitePlace C) = 1 := by
-  obtain ⟨x, y, hxy⟩ := (conicSymbol_eq_one_iff _ _).mp h
-  rw [← conicSymbol_eq_hilbertSymbol two_ne_zero, conicSymbol_eq_one_iff]
-  refine ⟨algebraMap L _ (algebraMap k L x), algebraMap L _ (algebraMap k L y), ?_⟩
-  have := congrArg (fun q ↦ algebraMap L (v.adicCompletion L) (algebraMap k L q)) hxy
-  simpa [hB, hC] using this
+  rw [← conicSymbol_eq_hilbertSymbol two_ne_zero]
+  simpa [hB, hC] using
+    conicSymbol_map_eq_one ((algebraMap L (v.adicCompletion L)).comp (algebraMap k L)) h
 
 open scoped AdicCompletionExtension in
 /-- **Local squares from a rational conic.** If `b x² + c y² = 1` has a rational point and, at an
@@ -63,13 +61,14 @@ theorem isSquare_algebraMap_adicCompletion_of_conicSymbol_eq_one {p : ℕ} [Fact
   let u : HeightOneSpectrum (𝓞 ℚ) := v.under (𝓞 ℚ)
   have hvu : v.asIdeal.LiesOver u.asIdeal := ⟨rfl⟩
   have hup : u.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := .tower_bot v.asIdeal u.asIdeal _
-  have he : u.asIdeal.ramificationIdx ℤ = 1 :=
-    u.ramificationIdx_eq_one_of_even_padicValRat (p := p) (s := 1) (q := 1) hp2 (by simp)
-      (Subsingleton.elim _ _) (by simp)
+  -- `u` is unramified over `ℤ`, because `𝓞 ℚ` is `ℤ`.
+  have he : u.asIdeal.ramificationIdx ℤ = 1 := by
+    rw [← Ideal.ramificationIdx_ringOfIntegers_rat_eq_int,
+      Ideal.ramificationIdx_eq_one_of_isUnramifiedAt]
   have hval {q : ℚ} (hq : q ≠ 0) : log (u.valuation ℚ q) = -padicValRat p q := by
     simpa [he] using congrArg log (u.valuation_algebraMap_rat (L := ℚ) (p := p) hq)
   have hsym := hilbertSymbol_unitAtFinitePlace_eq_one_of_conicSymbol_eq_one (v := u) h
-    (B := Units.mk0 b hb0) (C := Units.mk0 c hc0) rfl rfl
+    (B := Units.mk0 b hb0) (C := Units.mk0 c hc0) (by simp) (by simp)
   rw [hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even (u.valuation_two_eq_one hp2)
     (by simpa [hval hb0] using hb)] at hsym
   -- So `b` is a square in `ℚ_u`, hence in `L_v`.

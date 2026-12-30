@@ -64,7 +64,7 @@ theorem prod_hilbertSymbol_unitAtRealPlace_eq_one_iff (h : IsRedeiAdmissible a b
     (∏ w : {w : InfinitePlace L // w.IsReal},
       hilbertSymbol (unitAtRealPlace w β) (unitAtRealPlace w γ)) = 1 ↔
       archDefect F c + archDefect F' b = 0 := by
-  have ha := h.squarefree₁.isSquare_intCast_rat_iff_eq_one.not.mpr h.ne_one₁
+  have ha := h.not_isSquare_left
   have hb0 := h.squarefree₂.ne_zero
   have hc0 := h.squarefree₃.ne_zero
   rcases h.squarefree₁.ne_zero.lt_or_gt with ha0 | ha0

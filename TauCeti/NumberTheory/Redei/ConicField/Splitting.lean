@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Redei.Symbol
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.NumberField.LocalGlobal.SquareRoot
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -60,13 +61,9 @@ theorem splitDefect_eq_zero_iff_isSquare (h : IsConicFieldOf a b x y z F) (hp2 :
   obtain ⟨φ⟩ := h.nonempty_algHom hα htop
   let _ : Algebra L F := φ.toRingHom.toAlgebra
   have := IsGalois.tower_top_of_isGalois ℚ L F
-  obtain ⟨-, -, -, sb, -, -, hsb, -⟩ := isConicFieldOf_iff.mp h
-  have hsa : algebraMap L F α ^ 2 = algebraMap ℚ F a := by
-    rw [← map_pow, hα, ← IsScalarTower.algebraMap_apply]
-  obtain ⟨r, hr, htopF⟩ := h.exists_sq_eq_and_adjoin_eq_top ha hsa hsb
-  obtain ⟨⟨P, hP, hPv⟩⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 F)))
-  let w : HeightOneSpectrum (𝓞 F) := ⟨P, hP, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot P⟩
-  have : w.asIdeal.LiesOver v.asIdeal := hPv
+  obtain ⟨sb, r, hsb, hr, htopF⟩ := h.exists_sq_eq_and_adjoin_algebraMap_eq_top ha hα
+  obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 L) (𝓞 F) v
+  have : w.asIdeal.LiesOver v.asIdeal := HeightOneSpectrum.under_eq_iff_liesOver.mp hw
   have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := .trans w.asIdeal v.asIdeal _
   rw [splitDefect_eq_zero_iff_inertiaDeg_eq_one w.asIdeal, Ideal.inertiaDeg_tower v.asIdeal, hf,
     one_mul]

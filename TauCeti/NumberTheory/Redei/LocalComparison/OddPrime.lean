@@ -8,9 +8,7 @@ module
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 public import TauCeti.NumberTheory.Redei.Symbol
-import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
-import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.FinitePlace
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
@@ -56,110 +54,10 @@ open scoped Pointwise
 
 namespace TauCeti
 
-section Global
-
-variable {K : Type*} [Field K] [NumberField K]
-
-variable {v : HeightOneSpectrum (𝓞 K)}
-
-private theorem hilbertSymbol_mul_mul (a a' b b' : Kˣ) :
-    hilbertSymbol (v.unitAtFinitePlace (a * a')) (v.unitAtFinitePlace (b * b')) =
-      hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b) *
-        hilbertSymbol (v.unitAtFinitePlace a') (v.unitAtFinitePlace b') *
-          (hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b') *
-            hilbertSymbol (v.unitAtFinitePlace a') (v.unitAtFinitePlace b)) := by
-  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  simp only [map_mul, hilbertSymbol_mul_left_adicCompletion,
-    hilbertSymbol_mul_right (K := v.adicCompletion K) two_ne_zero]
-  ac_rfl
-
-/-- At a place `v` not above `2`, let `ββ'` and `γγ'` lie in the square classes of `b` and `c`,
-which have odd valuation and symbol `(b, c)_v = 1`. Then `(β, γ)_v (β', γ')_v` compares the
-squareness at `v` of the one of `β`, `β'` and the one of `γ`, `γ'` that have even valuation. -/
-private theorem hilbertSymbol_mul_hilbertSymbol_eq_one_iff (h2 : v.valuation K 2 = 1)
-    {β β' γ γ' b c s t : Kˣ} (hβ : β * β' = b * s ^ 2) (hγ : γ * γ' = c * t ^ 2)
-    (hbc : hilbertSymbol (v.unitAtFinitePlace b) (v.unitAtFinitePlace c) = 1)
-    (hb : Odd (log (v.valuation K (b : K)))) (hc : Odd (log (v.valuation K (c : K))))
-    {P Q : Prop} (hP : Even (log (v.valuation K (β : K))) → (P ↔ IsSquare (v.unitAtFinitePlace β)))
-    (hP' : Even (log (v.valuation K (β' : K))) → (P ↔ IsSquare (v.unitAtFinitePlace β')))
-    (hQ : Even (log (v.valuation K (γ : K))) → (Q ↔ IsSquare (v.unitAtFinitePlace γ)))
-    (hQ' : Even (log (v.valuation K (γ' : K))) → (Q ↔ IsSquare (v.unitAtFinitePlace γ'))) :
-    hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace γ) *
-      hilbertSymbol (v.unitAtFinitePlace β') (v.unitAtFinitePlace γ') = 1 ↔ (P ↔ Q) := by
-  -- One of the two factors of an element of odd valuation has even valuation.
-  have hodd {δ δ' d r : Kˣ} (h : δ * δ' = d * r ^ 2) (hd : Odd (log (v.valuation K (d : K)))) :
-      Even (log (v.valuation K (δ : K))) ∧ ¬Even (log (v.valuation K (δ' : K))) ∨
-        Even (log (v.valuation K (δ' : K))) ∧ ¬Even (log (v.valuation K (δ : K))) := by
-    have h' := congrArg (fun u : Kˣ ↦ log (v.valuation K (u : K))) h
-    have hne (u : Kˣ) : v.valuation K (u : K) ≠ 0 := (Valuation.ne_zero_iff _).mpr u.ne_zero
-    simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow, log_mul (hne _) (hne _),
-      log_mul (hne _) (pow_ne_zero 2 (hne _)), log_pow] at h'
-    grind
-  -- The product for one factor of even and one of odd valuation on each side.
-  have hsym {δ δ' ε ε' : Kˣ} (hδ : Even (log (v.valuation K (δ : K))))
-      (hδ' : ¬Even (log (v.valuation K (δ' : K)))) (hε : Even (log (v.valuation K (ε : K))))
-      (hε' : ¬Even (log (v.valuation K (ε' : K)))) :
-      hilbertSymbol (v.unitAtFinitePlace δ) (v.unitAtFinitePlace ε') *
-        hilbertSymbol (v.unitAtFinitePlace δ') (v.unitAtFinitePlace ε) = 1 ↔
-          (IsSquare (v.unitAtFinitePlace δ) ↔ IsSquare (v.unitAtFinitePlace ε)) := by
-    rw [← Int.units_eq_iff_mul_eq_one, ← Int.units_eq_one_iff_eq_one_iff_eq,
-      hilbertSymbol_comm (v.unitAtFinitePlace δ'),
-      hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even h2 hδ, or_iff_left hε',
-      hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even h2 hε, or_iff_left hδ']
-  -- Exchanging `γ` and `γ'` multiplies the product by `(b, c)_v = 1`.
-  have hswap := hilbertSymbol_mul_mul (v := v) β β' γ γ'
-  simp only [hβ, hγ, map_mul, map_pow, hilbertSymbol_mul_sq_left, hilbertSymbol_mul_sq_right,
-    hbc] at hswap
-  replace hswap := (Int.units_eq_iff_mul_eq_one _ _).mpr hswap.symm
-  rcases hodd hβ hb with ⟨h1, h1'⟩ | ⟨h1, h1'⟩ <;> rcases hodd hγ hc with ⟨h3, h3'⟩ | ⟨h3, h3'⟩
-  · rw [hswap, hsym h1 h1' h3 h3', hP h1, hQ h3]
-  · rw [hsym h1 h1' h3 h3', hP h1, hQ' h3]
-  · rw [mul_comm, hsym h1 h1' h3 h3', hP' h1, hQ h3]
-  · rw [hswap, mul_comm, hsym h1 h1' h3 h3', hP' h1, hQ' h3]
-
-/-- At a place `v` not above `2`, let `ββ'` be a local square, `β` of even valuation and `γγ'` of
-odd valuation. Then `(β, γ)_v (β', γ')_v = 1` exactly when `β` is a local square. -/
-private theorem hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare (h2 : v.valuation K 2 = 1)
-    {β β' γ γ' : Kˣ} (hsq : IsSquare (algebraMap K (v.adicCompletion K) ((β * β' : Kˣ) : K)))
-    (hβ : Even (log (v.valuation K (β : K))))
-    (hγ : Odd (log (v.valuation K ((γ * γ' : Kˣ) : K)))) :
-    hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace γ) *
-      hilbertSymbol (v.unitAtFinitePlace β') (v.unitAtFinitePlace γ') = 1 ↔
-        IsSquare (v.unitAtFinitePlace β) := by
-  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  rw [← HeightOneSpectrum.unitAtFinitePlace_apply, Units.isSquare_coe_iff] at hsq
-  -- `β'` lies in the square class of `β`, so `(β', γ')_v = (β, γ')_v`.
-  rw [map_mul] at hsq
-  rw [← hilbertSymbol_congr_sq _ _ (v.unitAtFinitePlace γ') _ hsq (IsSquare.mul_self _),
-    ← hilbertSymbol_mul_right two_ne_zero, ← map_mul,
-    hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even h2 hβ,
-    or_iff_left (Int.not_even_iff_odd.mpr hγ)]
-
-end Global
-
-/-- The conjugate `β' = x - y √a` of `β = x + y √a` in a quadratic field, for a conic field at
-`(x, y, z)`: it has `β β' = b z²`. -/
-private theorem IsConicFieldOf.exists_conj {L F : Type*} [Field L] [NumberField L] [Field F]
-    [Algebra ℚ F] {a b x y z : ℚ} {α : L} (h : IsConicFieldOf a b x y z F)
-    (hα : α ^ 2 = algebraMap ℚ L a) {τ : L ≃ₐ[ℚ] L} (hτα : τ α = -α) {β : Lˣ}
-    (hβ : (β : L) = algebraMap ℚ L x + algebraMap ℚ L y * α) :
-    ∃ β' : Lˣ, (β' : L) = algebraMap ℚ L x + algebraMap ℚ L y * -α ∧ τ β' = β ∧ τ β = β' ∧
-      (β * β' : L) = algebraMap ℚ L (b * z ^ 2) := by
-  have hpt := congrArg (algebraMap ℚ L) (isConicFieldOf_iff.mp h).2.1
-  simp only [map_sub, map_mul, map_pow, map_zero] at hpt
-  have hβ' : τ β = algebraMap ℚ L x + algebraMap ℚ L y * -α := by simp [hβ, hτα]
-  refine ⟨Units.map (τ : L →* L) β, hβ', by simp [hβ, hτα], rfl, ?_⟩
-  rw [Units.coe_map, MonoidHom.coe_ofClass, hβ', hβ, mul_neg, ← sub_eq_add_neg,
-    add_mul_mul_sub_mul_eq_of_sq_eq hα hpt, map_mul, map_pow]
-
 namespace IsRedeiAdmissible
 
 variable {a b c : ℤ} {L : Type*} [Field L] [NumberField L] {F F' : Type*} [Field F] [NumberField F]
   [Field F'] [NumberField F'] {x y z x' y' z' : ℚ} {α : L} {p : ℕ} [hp : Fact p.Prime]
-
-/-- The first coefficient of an admissible triple is not a square. -/
-private theorem not_isSquare_left (h : IsRedeiAdmissible a b c) : ¬IsSquare (a : ℚ) :=
-  h.squarefree₁.isSquare_intCast_rat_iff_eq_one.not.mpr h.ne_one₁
 
 /-- **The local comparison at an odd prime dividing neither `b` nor `c`.** All symbols above `p` are
 trivial. -/
@@ -229,6 +127,7 @@ private theorem finprod_eq_one_iff_of_dvd (h : IsRedeiAdmissible a b c) (hp2 : p
       hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace γ)) = 1 ↔
       splitDefect F p = 0 := by
   classical
+  have : Algebra.IsQuadraticExtension ℚ L := ⟨hL⟩
   have ha := h.not_isSquare_left
   obtain ⟨v, τ, β', γ', hvp, hτ, hβτ, hγτ, -, -, hβN, hγN, hN, hf, hγodd⟩ :=
     h.exists_conj_of_dvd hL hα htop hβ hγ hF.isConicFieldOf hF' hpc
@@ -244,7 +143,7 @@ private theorem finprod_eq_one_iff_of_dvd (h : IsRedeiAdmissible a b c) (hp2 : p
   split_ifs with hv
   · rw [hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even (v.valuation_two_eq_one hp2) hev,
       or_iff_left (Int.not_even_iff_odd.mpr (hγodd hv))]
-  · have hef := v.ramificationIdx_mul_inertiaDeg_eq_ite hL hτ
+  · have hef := v.ramificationIdx_mul_inertiaDeg_eq_ite ℤ hτ
     rw [ite_eq_right hv, hf, mul_one] at hef
     refine hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare (v.valuation_two_eq_one hp2) ?_
       hev ?_
@@ -266,6 +165,7 @@ private theorem finprod_eq_one_iff_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) (
       hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace γ)) = 1 ↔
       (splitDefect F p = 0 ↔ splitDefect F' p = 0) := by
   classical
+  have : Algebra.IsQuadraticExtension ℚ L := ⟨hL⟩
   have ha := h.not_isSquare_left
   have hα' : (-α) ^ 2 = algebraMap ℚ L a := by rw [neg_sq, hα]
   have htop' := TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_eq_two_of_not_isSquare
@@ -275,7 +175,7 @@ private theorem finprod_eq_one_iff_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) (
   have he := v.ramificationIdx_eq_one_of_even_padicValRat hp2 hα htop
     (by simp [padicValInt.eq_zero_of_not_dvd (h.not_dvd_of_dvd_of_dvd hp.out hpb hpc)])
   have hv : τ • v ≠ v := fun hv ↦ by
-    have hef := v.ramificationIdx_mul_inertiaDeg_eq_ite hL hτ
+    have hef := v.ramificationIdx_mul_inertiaDeg_eq_ite ℤ hτ
     rw [ite_eq_left hv, he, hf] at hef
     omega
   have hodd {d : ℤ} (hd : Squarefree d) (hpd : (p : ℤ) ∣ d) :
@@ -292,7 +192,8 @@ private theorem finprod_eq_one_iff_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) (
     (b := Units.mk0 _ (hunit hb0)) (c := Units.mk0 _ (hunit hc0))
     (s := Units.mk0 _ (hunit (hF.z_ne_zero ha))) (t := Units.mk0 _ (hunit (hF'.z_ne_zero ha)))
     (Units.ext (by simpa using hβN)) (Units.ext (by simpa using hγN))
-    (hilbertSymbol_unitAtFinitePlace_eq_one_of_conicSymbol_eq_one h.conicSymbol_eq_one₂₃ rfl rfl)
+    (hilbertSymbol_unitAtFinitePlace_eq_one_of_conicSymbol_eq_one h.conicSymbol_eq_one₂₃
+      (Units.val_mk0 _) (Units.val_mk0 _))
     hbodd hcodd ?_ ?_ ?_ ?_ <;> intro hev <;>
     rw [← Units.isSquare_coe_iff, v.unitAtFinitePlace_apply]
   · rw [hβ] at hev ⊢

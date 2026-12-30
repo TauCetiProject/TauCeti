@@ -39,7 +39,7 @@ namespace TauCeti
 
 section Sign
 
-variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {a b x y z s : R}
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {a b x y z s : R}
 
 /-- At a point of `x² - a y² - b z² = 0` with `b > 0` and `z ≠ 0`, the numbers `x + y s` and
 `x - y s`, for `s² = a`, have the same sign. -/

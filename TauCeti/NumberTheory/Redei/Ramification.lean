@@ -22,6 +22,7 @@ import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Inertia
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -349,18 +350,13 @@ theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (
       Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s))) := by
   have := h.isGalois
   have hz : z ≠ 0 := h.z_ne_zero ha'
-  obtain ⟨-, hpt, -, sb, -, -, hsb, -, -⟩ := isConicFieldOf_iff.mp h
-  have hsa : algebraMap L F s ^ 2 = algebraMap ℚ F a := by
-    rw [← map_pow, hs, ← IsScalarTower.algebraMap_apply]
-  obtain ⟨r, hr, htop⟩ := h.exists_sq_eq_and_adjoin_eq_top ha' hsa hsb
-  obtain ⟨⟨P, hP, hPv⟩⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 F)))
-  have hP0 : P ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot P
-  have hPp : P.LiesOver (Ideal.span {(p : ℤ)}) := .trans P v.asIdeal _
-  let w : HeightOneSpectrum (𝓞 F) := ⟨P, hP, hP0⟩
-  have : w.asIdeal.LiesOver v.asIdeal := hPv
-  have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := hPp
-  rw [Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) P (F ≃ₐ[ℚ] F)]
-  have hβ := algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hs ha' hb0 hz hpt
+  obtain ⟨sb, r, hsb, hr, htop⟩ := h.exists_sq_eq_and_adjoin_algebraMap_eq_top ha' hs
+  obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 L) (𝓞 F) v
+  have : w.asIdeal.LiesOver v.asIdeal := HeightOneSpectrum.under_eq_iff_liesOver.mp hw
+  have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := .trans w.asIdeal v.asIdeal _
+  rw [Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) w.asIdeal (F ≃ₐ[ℚ] F)]
+  have hβ := algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hs ha' hb0 hz
+    (isConicFieldOf_iff.mp h).2.1
   exact ramificationIdx_eq_one_iff w v hp2 hs hL hsb hr htop ha hb hβ
 
 /-- **Even valuation of `x + y √a`.** Let `F` be a conic field of `(a, b)` at `(x, y, z)`, and `p`

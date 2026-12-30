@@ -54,8 +54,8 @@ theorem finprod_hilbertSymbol_eq_ite (v : HeightOneSpectrum (𝓞 L))
   · rw [h, Set.pair_eq_singleton, finprod_mem_singleton]
   · rw [finprod_mem_pair (Ne.symm h)]
     congr 1
-    have hβ' : Units.map (τ.toRingEquiv : L →* L) β' = β := Units.ext hβ
-    have hγ' : Units.map (τ.toRingEquiv : L →* L) γ' = γ := Units.ext hγ
+    have hβ' : Units.map (τ.toRingEquiv : L →* L) β' = β := Units.ext (by simpa using hβ)
+    have hγ' : Units.map (τ.toRingEquiv : L →* L) γ' = γ := Units.ext (by simpa using hγ)
     rw [← equivOfRingEquiv_mapRingEquiv_toRingEquiv, ← hβ', ← hγ',
       hilbertSymbol_unitAtFinitePlace_equivOfRingEquiv]
 

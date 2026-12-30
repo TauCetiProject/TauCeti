@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
+import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 import TauCeti.RingTheory.Invariant.Profinite.ValuationSubring
@@ -27,10 +28,14 @@ fixed element. For `N = 2` this is how tame inertia acts on square roots.
 * `IsDedekindDomain.HeightOneSpectrum.smul_eq_self_of_mem_inertia_of_smul_pow_eq`: if `N ∉ v`,
   an inertia element that fixes `x ^ N` fixes `x`, provided it fixes an element with the same
   valuation as `x`.
+* `IsDedekindDomain.HeightOneSpectrum.smul_eq_self_of_mem_inertia_of_dvd_log_valuation`: if `N ∉ v`,
+  inertia in an extension `L / K` fixes the `N`-th roots of the elements of `K` whose order is
+  divisible by `N` at the prime below `v`.
 -/
 
 public section
 
+open WithZero
 open scoped Pointwise
 
 namespace IsDedekindDomain.HeightOneSpectrum
@@ -64,5 +69,31 @@ theorem smul_eq_self_of_mem_inertia_of_smul_pow_eq {N : ℕ} (hN : (N : R) ∉ v
     ((hA.valuation_natCast_eq_one_iff N).mpr hN) hu
     (by rw [div_pow, smul_div₀', hx, smul_pow', hc])
   rwa [smul_div₀', hc, div_left_inj₀ hc0] at hfix
+
+/-- **Inertia fixes roots of elements of divisible order.** Let `L / K` be an extension of fraction
+fields of Dedekind domains, and `v` a prime with `N ∉ v` over a prime `u` of the base. If the order
+of `b ∈ K` at `u` is divisible by `N`, then every element of the inertia group of `v` that acts
+`K`-linearly fixes the `N`-th roots of `b` in `L`. -/
+theorem smul_eq_self_of_mem_inertia_of_dvd_log_valuation {A K : Type*} [CommRing A]
+    [IsDedekindDomain A] [Field K] [Algebra A K] [IsFractionRing A K] [Algebra A R] [Algebra K L]
+    [Algebra A L] [IsScalarTower A K L] [IsScalarTower A R L] [SMulCommClass G K L]
+    (u : HeightOneSpectrum A) [v.asIdeal.LiesOver u.asIdeal] {N : ℕ} (hN : (N : R) ∉ v.asIdeal)
+    (hσ : σ ∈ v.asIdeal.inertia G) {x : L} {b : K} (hx : x ^ N = algebraMap K L b)
+    (hb : (N : ℤ) ∣ log (u.valuation K b)) : σ • x = x := by
+  have : FaithfulSMul A R := FaithfulSMul.of_field_isFractionRing A R K L
+  have hN0 : N ≠ 0 := by rintro rfl; simp at hN
+  rcases eq_or_ne b 0 with rfl | hb0
+  · obtain rfl : x = 0 := by simpa [hN0] using hx
+    exact smul_zero σ
+  obtain ⟨k, hk⟩ := hb
+  obtain ⟨c, hc⟩ := u.valuation_surjective K (exp k)
+  refine smul_eq_self_of_mem_inertia_of_smul_pow_eq hN hσ (by rw [hx, smul_algebraMap])
+    (smul_algebraMap σ c) ?_
+  -- The elements `c ^ N` and `b` of `K` have the same valuation at `u`, hence at `v`.
+  have hcb : u.valuation K (c ^ N) = u.valuation K b := by
+    rw [map_pow, hc, ← exp_nsmul, nsmul_eq_mul, ← hk, exp_log ((Valuation.ne_zero_iff _).mpr hb0)]
+  refine (pow_left_inj₀ zero_le zero_le hN0).mp ?_
+  rw [← map_pow, hx, ← map_pow, ← map_pow, ← valuation_liesOver L u v, ← valuation_liesOver L u v,
+    hcb]
 
 end IsDedekindDomain.HeightOneSpectrum

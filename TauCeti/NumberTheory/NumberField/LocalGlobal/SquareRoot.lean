@@ -54,24 +54,9 @@ theorem inertiaDeg_eq_one_iff_isSquare {β b : L} {r sb : F} (h2 : (2 : 𝓞 F) 
     have hI : w.asIdeal.inertia (F ≃ₐ[L] F) = MulAction.stabilizer (F ≃ₐ[L] F) w.asIdeal :=
       Subgroup.eq_of_le_of_card_ge (Ideal.inertia_le_stabilizer _) (by
         rw [hD, hf, mul_one, Ideal.card_inertia_eq_ramificationIdx (𝓞 L)])
-    rw [← hI] at hσ
-    rcases eq_or_ne β 0 with rfl | hβ0
-    · obtain rfl : r = 0 := by simpa using hr
-      exact map_zero σ
-    obtain ⟨k, hk⟩ := hβ
-    obtain ⟨c, hc⟩ := v.valuation_surjective L (exp k)
     rw [← AlgEquiv.smul_def]
-    refine smul_eq_self_of_mem_inertia_of_smul_pow_eq (N := 2)
-      (by exact_mod_cast h2) hσ ?_ (c := algebraMap L F c) (σ.commutes c) ?_
-    · rw [hr]
-      exact σ.commutes β
-    · -- The elements `c ^ 2` and `β` of `L` have the same valuation at `v`, hence at `w`.
-      have hcβ : v.valuation L (c ^ 2) = v.valuation L β := by
-        rw [map_pow, hc, ← exp_nsmul, two_nsmul, ← hk,
-          exp_log ((Valuation.ne_zero_iff _).mpr hβ0)]
-      refine (pow_left_inj₀ zero_le zero_le two_ne_zero).mp ?_
-      rw [← map_pow, hr, ← map_pow, ← map_pow, ← valuation_liesOver F v w,
-        ← valuation_liesOver F v w, hcβ]
+    exact smul_eq_self_of_mem_inertia_of_dvd_log_valuation v (by exact_mod_cast h2) (hI ▸ hσ) hr
+      (even_iff_two_dvd.mp hβ)
   · rcases hb with hb | hb
     · -- The decomposition group fixes `√b` and `√β`, so it is trivial.
       rw [isSquare_algebraMap_adicCompletion_iff v w hsb] at hb
