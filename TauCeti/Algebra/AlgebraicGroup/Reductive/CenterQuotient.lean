@@ -5,20 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Derived.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Image
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.ReductiveQuotient
-public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 import TauCeti.Algebra.AlgebraicGroup.Center.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Derived.Image
 import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.AlgebraicGroup.Semisimple.CommutativeImage
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Derived
-import TauCeti.Algebra.Coalgebra.GroupLike.Map
 
 /-!
 # The adjoint group of a reductive group

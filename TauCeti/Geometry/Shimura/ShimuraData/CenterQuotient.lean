@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Adjoint.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHom
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality

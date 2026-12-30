@@ -12,7 +12,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
 import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Conjugation from the special linear group to the projective general linear group
