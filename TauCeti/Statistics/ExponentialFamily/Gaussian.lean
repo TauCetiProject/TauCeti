@@ -222,6 +222,7 @@ theorem logPartition_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)} (hp : p.snd < 
 
 /-- At `p = (η₁, η₂)` with `η₂ < 0`, tilting Lebesgue measure by `η₁ x + η₂ x²` produces the
 Gaussian law `N(-η₁ / (2 η₂), -(2 η₂)⁻¹)`. -/
+@[simp]
 theorem exponentialFamilyMeasure_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)}
     (hp : p.snd < 0) :
     exponentialFamilyMeasure (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) p =
@@ -360,6 +361,7 @@ theorem isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff :
 
 /-- Tilting Lebesgue measure on `ι → ℝ` by `η₁ ∑ xᵢ + η₂ ∑ xᵢ²` with `η₂ < 0` produces the i.i.d.
 Gaussian product law `N(-η₁ / (2 η₂), -(2 η₂)⁻¹)^ι`. -/
+@[simp]
 theorem exponentialFamilyMeasure_volume_sum_prodMk_sum_sq {p : WithLp 2 (ℝ × ℝ)}
     (hp : p.snd < 0) :
     exponentialFamilyMeasure (volume : Measure (ι → ℝ))

@@ -102,7 +102,7 @@ theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m 
       nullSingletonClass_gaussianReal hvpos.ne'
     have hnull : ((Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T) B = 0 := by
       rw [Measure.map_apply hT hB]
-      exact measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero _ Fintype.one_lt_card
+      exact measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero _ (Classical.arbitrary ι)
     have hae : K =ᵐ[(Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T] K₀ := by
       filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
       rw [Kernel.piecewise_apply, ite_eq_right hq]
