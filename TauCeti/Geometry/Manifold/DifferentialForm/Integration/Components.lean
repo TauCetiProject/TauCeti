@@ -15,7 +15,7 @@ The integral of a top form over an oriented manifold is additive over a finite p
 subsets, such as the partition of a compact manifold into its connected components
 (`TauCeti.integralTopForm_eq_sum_restrict`), because a form is the sum of its restrictions to the
 pieces, extended by zero (`TauCeti.RoughForm.sum_indicator_eq_self`, in
-`TauCeti.Geometry.Manifold.DifferentialForm.Opens`). Statements about integrals
+`TauCeti.Geometry.Manifold.DifferentialForm.Support`). Statements about integrals
 over compact oriented manifolds thereby reduce to connected ones.
 
 ## References
@@ -50,7 +50,9 @@ theorem integralTopForm_eq_sum_restrict {ι : Type*} [Fintype ι]
   have hint (i : ι) : IntegrableTopForm (φ.indicator (U i : Set M)) :=
     hφ.indicator (U i).isOpen.isChartMeasurable
   -- `φ` is the sum of its restrictions to the pieces, each supported in its piece.
-  conv_lhs => rw [← RoughForm.sum_indicator_eq_self hU hM φ]
+  conv_lhs => rw [← RoughForm.sum_indicator_eq_self (U := fun i ↦ (U i : Set M))
+    (fun _ _ hij ↦ Opens.coe_disjoint.2 (hU hij))
+    (by simpa using congrArg ((↑) : Opens M → Set M) hM) φ]
   rw [integralTopForm_sum o _ _ fun i _ ↦ hint i]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hcl : IsClosed (U i : Set M) :=
