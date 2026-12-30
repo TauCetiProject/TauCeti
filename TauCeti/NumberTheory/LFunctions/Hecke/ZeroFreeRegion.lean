@@ -93,7 +93,7 @@ theorem logDeriv_heckeLFunctionC_bound_induced (h : 𝔪 ∣ 𝔫) (χ : RayClas
     have hd : ‖logDeriv (χ.eulerCorrection 𝔫) s‖ ≤ D :=
       χ.norm_logDeriv_eulerCorrection_le_div 𝔫 (by norm_num) hh
     rw [Pi.sub_apply, add_mul]
-    exact (norm_sub_le _ _).trans (add_le_add (hB s hr)
-      (hd.trans (le_mul_of_one_le_right ((norm_nonneg _).trans hd) (hlog s))))
+    exact norm_sub_le_of_le (hB s hr)
+      (hd.trans (le_mul_of_one_le_right ((norm_nonneg _).trans hd) (hlog s)))
 
 end TauCeti.LFunctions

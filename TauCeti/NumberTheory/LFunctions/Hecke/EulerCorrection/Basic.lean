@@ -87,13 +87,8 @@ theorem norm_logDeriv_eulerCorrection_le_div (χ : RayClassCharacter 𝔪) (𝔫
   rw [logDeriv_eulerCorrection χ 𝔫
     (eulerCorrection_ne_zero χ 𝔫 (hσ.trans_le hs).ne')]
   calc
-    _ ≤ ∑ P ∈ 𝔫.support,
-        ‖χ.toMultiplicativeIdealWeight P.asIdeal * (Ideal.absNorm P.asIdeal : ℂ) ^ (-s) *
-          Complex.log (Ideal.absNorm P.asIdeal) /
-            (1 - χ.toMultiplicativeIdealWeight P.asIdeal *
-              (Ideal.absNorm P.asIdeal : ℂ) ^ (-s))‖ := norm_sum_le _ _
     _ ≤ ∑ P ∈ 𝔫.support, Real.log (Ideal.absNorm P.asIdeal) / (2 ^ σ - 1) := by
-      apply Finset.sum_le_sum
+      apply norm_sum_le_of_le 𝔫.support
       intro P _
       rw [← logDeriv_one_sub_mul_cpow_neg]
       have h := norm_logDeriv_one_sub_mul_ofReal_cpow_neg_le_div one_lt_two
