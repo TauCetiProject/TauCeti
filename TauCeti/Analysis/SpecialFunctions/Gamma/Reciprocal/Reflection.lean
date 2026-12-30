@@ -23,6 +23,10 @@ formula enters series with reciprocal Gamma factors.
 ## Main results
 
 * `Complex.inv_Gamma_mul_inv_Gamma_one_sub`: `Γ(x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π` (DLMF 5.5.3).
+* `Complex.Gamma_mul_cos_pi_mul_div_two`:
+  `Γ(z) cos(πz/2) = Γ(1 - z)⁻¹ (π / (2 sin(πz/2)))` for `z ∉ ℤ`.
+* `Complex.Gamma_mul_sin_pi_mul_div_two`:
+  `Γ(z) sin(πz/2) = π / (2 Γ(1 - z) cos(πz/2))` for `z ∉ ℤ`.
 * `Real.abs_inv_Gamma_one_sub_le`: `|Γ(1 - x)⁻¹| ≤ Γ(x)` for `x > 0`.
 * `Int.inv_Gamma_one_half_sub`: `Γ(1/2 - k)⁻¹ = (-1)ᵏ Γ(1/2 + k) / π` for `k ∈ ℤ`.
 * `Complex.mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub`:
@@ -73,12 +77,14 @@ private theorem Gamma_mul_cos_sin_half {z : ℂ} (hz : ∀ n : ℤ, z ≠ n) :
   generalize cos (π * z / 2) = C at hc ⊢
   constructor <;> field_simp
 
-/-- Euler's reflection formula for the cosine factor at half the angle for nonintegral `z`. -/
+/-- Euler's reflection formula at the half-angle gives
+`Γ(z) cos(πz/2) = Γ(1 - z)⁻¹ (π / (2 sin(πz/2)))` for `z ∉ ℤ`. -/
 theorem Gamma_mul_cos_pi_mul_div_two {z : ℂ} (hz : ∀ n : ℤ, z ≠ n) :
     Gamma z * cos (π * z / 2) = (Gamma (1 - z))⁻¹ * (π / (2 * sin (π * z / 2))) :=
   (Gamma_mul_cos_sin_half hz).1.symm
 
-/-- Euler's reflection formula for the sine factor at half the angle for nonintegral `z`. -/
+/-- Euler's reflection formula at the half-angle gives
+`Γ(z) sin(πz/2) = π / (2 Γ(1 - z) cos(πz/2))` for `z ∉ ℤ`. -/
 theorem Gamma_mul_sin_pi_mul_div_two {z : ℂ} (hz : ∀ n : ℤ, z ≠ n) :
     Gamma z * sin (π * z / 2) = (π : ℂ) / (2 * Gamma (1 - z) * cos (π * z / 2)) :=
   (Gamma_mul_cos_sin_half hz).2.symm

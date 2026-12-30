@@ -19,6 +19,11 @@ Mathlib's change of variables `intervalIntegral.integral_deriv_smul_comp_of_deri
 to any integrand `g` with values in a real normed space, with no continuity or integrability
 hypothesis on `g`: `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u`.
 
+For a positive integer `n` and `R ≥ 0`, the substitution `u = tⁿ` gives
+`∫ u in 0..Rⁿ, u^(1/n - 1) • g u = n • ∫ t in 0..R, g (tⁿ)`.
+If the weighted integral tends to `L` as its upper endpoint tends to infinity, then
+`∫ t in 0..R, g (tⁿ)` tends to `n⁻¹ • L` as `R → ∞`.
+
 In an iterated interval integral whose outer variable `s` enters the integrand only through a
 monotone `C¹` change of variables `β s` and its derivative, exchanging the two integrals (Fubini)
 and substituting `σ = β s` in the new inner integral moves the substitution inside:
@@ -40,7 +45,6 @@ from `lean-DLMF`, `DLMF/Gamma/IntegralRepresentations/PrymAndOscillatory.lean`.
 
 * `TauCeti.intervalIntegral.integral_rpow_smul_eq_integral_comp_pow`
 * `TauCeti.intervalIntegral.tendsto_integral_comp_pow`
-
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
 * `TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp`

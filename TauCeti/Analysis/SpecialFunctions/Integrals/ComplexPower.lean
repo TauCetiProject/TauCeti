@@ -16,10 +16,12 @@ difference of endpoint powers divided by `1 - s` when `s ≠ 1`.
 For a complex base `a ≠ 1`, the integral of `w ↦ a ^ w` in the exponent, along the segment from
 `c` to `z`, is `(a ^ z - a ^ c) / log a`.
 
+For real `x` and real-valued `g`, taking real parts transfers a limit `L` of the complex
+integrals of `t^(x-1) g(t)` over `[0, R]` as `R → ∞` to the limit `Re L` of the real integrals.
+
 ## Main results
 
 * `Complex.tendsto_integral_rpow_mul_of_cpow`: real limits from complex power integrals.
-
 * `TauCeti.integral_cpow_neg_of_pos`: the integral of `t ^ (-s)` between positive endpoints.
 * `Complex.integral_segment_const_cpow`: the integral of `w ↦ a ^ w` along a segment.
 -/
