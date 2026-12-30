@@ -15,6 +15,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Convex.Lipschitz
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
@@ -333,10 +334,8 @@ private theorem d2PieceOut_trace {z : ℂ} (hz : z ≠ 0) :
 /-! ### Matching the pieces on the edges of the sector -/
 
 private theorem mem_slitPlane_of_abs_im_le_re {z : ℂ} (hz : |z.im| ≤ z.re) (h0 : z ≠ 0) :
-    z ∈ slitPlane := by
-  refine mem_slitPlane_iff.2 (Or.inl (lt_of_le_of_ne ((abs_nonneg _).trans hz) fun h ↦ h0 ?_))
-  have : z.im = 0 := abs_nonpos_iff.1 (h ▸ hz)
-  exact Complex.ext h.symm this
+    z ∈ slitPlane :=
+  mem_slitPlane_iff.2 (Or.inl (re_pos_of_abs_im_le_re hz h0))
 
 private theorem neg_mem_slitPlane_of_re_le_abs_im {z : ℂ} (hz : z.re ≤ |z.im|) (h0 : z ≠ 0) :
     -z ∈ slitPlane := by

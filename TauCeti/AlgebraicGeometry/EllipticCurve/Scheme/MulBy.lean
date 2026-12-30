@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Degree
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Addition.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Finite
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
@@ -285,31 +284,6 @@ section FieldPoints
 variable {R : Type u} [CommRing R] (W : WeierstrassCurve R) [W.IsElliptic]
   {L : Type u} [Field L] (g : R →+* L)
 
--- A point of the projective model of `W.map g` over `Spec L`, followed by the base change morphism
--- to the projective model of `W`, is a point of the projective model of `W` with values in `L`,
--- lying over `Spec g`; this is a homomorphism of groups of points.
-private noncomputable def baseChangePointsHom :
-    (𝟙_ (Over (Spec (.of L))) ⟶ Over.mk (W.map g).projModelOver) →*
-      (Over.mk (Spec.map (CommRingCat.ofHom g)) ⟶ Over.mk W.projModelOver) where
-  toFun x := Over.homMk (x.left ≫ W.projModelBaseChange g) (by
-    simpa [projModelBaseChange_projModelOver] using x.w =≫ Spec.map (CommRingCat.ofHom g))
-  map_one' := by
-    ext1
-    simp [Hom.one_def]
-  map_mul' x y := by
-    ext1
-    simp only [Hom.mul_def, Over.comp_left, Over.lift_left, mul_projModelOver_left, Category.assoc,
-      additionMorphism_projModelBaseChange, Over.homMk_left]
-    -- the base change morphism carries the pair `(x, y)` to the pair of the base changed points
-    rw [← Category.assoc]
-    congr 1
-    apply pullback.hom_ext <;> simp
-
-private theorem baseChangePointsHom_left (x : 𝟙_ (Over (Spec (.of L))) ⟶
-    Over.mk (W.map g).projModelOver) :
-    (W.baseChangePointsHom g x).left = x.left ≫ W.projModelBaseChange g :=
-  rfl
-
 /-- **Multiplication by `n` on points with values in a field.** Let `g : R →+* L` be a ring
 homomorphism to a field. A point `P` of `W` over `L` gives the point
 `(projModelPointsEquiv (W.map g)).symm P` of the projective model of `W.map g` over `Spec L`, hence,
@@ -319,12 +293,10 @@ theorem projModelPointsEquiv_symm_projModelBaseChange_projModelMulBy [DecidableE
     (P : (W.map g).toAffine.Point) (n : ℤ) :
     ((W.map g).projModelPointsEquiv.symm P).val ≫ W.projModelBaseChange g ≫ W.projModelMulBy n =
       ((W.map g).projModelPointsEquiv.symm (n • P)).val ≫ W.projModelBaseChange g := by
-  have h := congrArg Over.Hom.left
-    (map_zpow (W.baseChangePointsHom g) ((W.map g).projModelPointsMulEquiv.symm (.ofAdd P)) n)
-  rw [← comp_projModelMulBy, baseChangePointsHom_left, baseChangePointsHom_left,
-    ← map_zpow, ← ofAdd_zsmul, projModelPointsMulEquiv_symm_apply_left,
-    projModelPointsMulEquiv_symm_apply_left, toAdd_ofAdd, toAdd_ofAdd] at h
-  simpa using h.symm
+  -- over `L`, multiplication by `n` sends the point of `P` to the point of `n • P`
+  have h := (W.map g).comp_projModelMulBy ((W.map g).projModelPointsMulEquiv.symm (.ofAdd P)) n
+  simp only [← map_zpow, ← ofAdd_zsmul, projModelPointsMulEquiv_symm_apply_left, toAdd_ofAdd] at h
+  rw [← projModelMulBy_projModelBaseChange, reassoc_of% h]
 
 /-- The point with values in a field `L` of an affine point `(x, y)` of `W` over `L`, through the
 base change morphism `projModelBaseChange`, is the point with homogeneous coordinates

@@ -12,7 +12,9 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Translati
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Theta
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.WeilPairingFunction
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.WeilPairing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Compatibility
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Isogeny
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
@@ -27,6 +29,16 @@ structure to a multiplicative marking.
 For positive `N = m * k`, multiplication by `k` sends the point of `u / N` to that of
 `u / m` for every period `u`. The pairing of two such points is raised to the `k`th
 power under this change of level (`PeriodPair.weilPairing_torsionEquivLatticeQuotient_symm_mk_pow`).
+
+The pairing is compatible with the isogenies of lattice curves and their duals. Let `c ≠ 0` with
+`c Λ ⊆ Λ'` and `d = [Λ' : c Λ]`, so that `z ↦ c z` induces an isogeny `E_Λ → E_{Λ'}` of degree
+`d` whose dual is induced by `z ↦ (d / c) z` (`PeriodPair.dual_scalarIsogeny`). For `m ∈ Λ` and
+`l ∈ Λ'`, the pairing on `E_{Λ'}` of the points of `c m / N` and `l / N` is the pairing on `E_Λ`
+of the points of `m / N` and `(d / c) l / N`
+(`PeriodPair.weilPairing_torsionEquivLatticeQuotient_symm_mk_mul`), and for `m, l ∈ Λ` the pairing
+of the points of `c m / N` and `c l / N` is the `d`th power of that of the points of `m / N` and
+`l / N` (`PeriodPair.weilPairing_torsionEquivLatticeQuotient_symm_mk_mul_mul`). A homothety
+`Λ' = c Λ` has `d = 1`, so it preserves the pairing.
 
 For `N ≥ 1` and `Im(ω₂ / ω₁) > 0`, `PeriodPair.weilPairing_coordinates_of_im_pos`
 gives the pairing `exp(-2π i (a d - b c) / N)` for integer coordinate rows `(a, b)`
@@ -145,6 +157,45 @@ theorem weilPairing_torsionEquivLatticeQuotient_symm_mk_pow {m k : ℕ} (hk : m 
   apply coe_weilPairing_pow_eq_coe_weilPairing_nsmul _ (NeZero.ne _) (NeZero.ne _) hk <;>
     simp only [coe_torsionEquivLatticeQuotient_symm_mk, nsmul_weierstrassPoint, ← hk,
       Nat.cast_mul, div_mul_eq_div_div, mul_div_cancel₀ _ hk₀]
+
+section Isogeny
+
+variable {L' : PeriodPair} (c : ℂˣ) (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice)
+
+/-- **The dual isogeny is adjoint for the Weil pairing, in periods.** Let `c ≠ 0` with
+`c Λ ⊆ Λ'` and `d = [Λ' : c Λ]`. For `m ∈ Λ` and `l ∈ Λ'`, the pairing on `E_{Λ'}` of the
+points of `c m / N` and `l / N` equals the pairing on `E_Λ` of the points of `m / N` and
+`(d / c) l / N`, since `z ↦ (d / c) z` induces the dual of the isogeny induced by `z ↦ c z`. -/
+theorem weilPairing_torsionEquivLatticeQuotient_symm_mk_mul (m : L.lattice) (l : L'.lattice) :
+    weilPairing L'.weierstrassCurve N (NeZero.ne _)
+        ((L'.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk ⟨c * m, h m m.property⟩))
+        ((L'.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk l)) =
+      weilPairing L.weierstrassCurve N (NeZero.ne _)
+        ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk m))
+        ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk
+          ⟨((c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup / (c : ℂ)) * l,
+            relIndex_div_mul_mem_lattice c l.property⟩)) := by
+  apply (scalarIsogeny c h).weilPairing_eq_weilPairing_dual N (NeZero.ne _)
+  · simp [mul_div_assoc]
+  · simp [dual_scalarIsogeny, mul_div_assoc]
+
+/-- **An isogeny of lattice curves raises the Weil pairing to the power of its degree, in
+periods.** Let `c ≠ 0` with `c Λ ⊆ Λ'` and `d = [Λ' : c Λ]`. For `m, l ∈ Λ`, the pairing on
+`E_{Λ'}` of the points of `c m / N` and `c l / N` is `d` times, additively, the pairing on `E_Λ`
+of the points of `m / N` and `l / N`. For a homothety `Λ' = c Λ` the index is `1`. -/
+theorem weilPairing_torsionEquivLatticeQuotient_symm_mk_mul_mul (m l : L.lattice) :
+    weilPairing L'.weierstrassCurve N (NeZero.ne _)
+        ((L'.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk ⟨c * m, h m m.property⟩))
+        ((L'.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk ⟨c * l, h l l.property⟩)) =
+      (c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup •
+        weilPairing L.weierstrassCurve N (NeZero.ne _)
+          ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk m))
+          ((L.torsionEquivLatticeQuotient N).symm (Submodule.Quotient.mk l)) := by
+  rw [← degree_scalarIsogeny c h]
+  apply (scalarIsogeny c h).weilPairing_eq_degree_nsmul_weilPairing N (NeZero.ne _) <;>
+    simp [mul_div_assoc]
+
+end Isogeny
 
 /-- For `N ≥ 1` and `Im(ω₂ / ω₁) > 0`, the points represented by `(a ω₁ + b ω₂) / N`
 and `(c ω₁ + d ω₂) / N` have Weil pairing `exp(-2π i (a d - b c) / N)` for any

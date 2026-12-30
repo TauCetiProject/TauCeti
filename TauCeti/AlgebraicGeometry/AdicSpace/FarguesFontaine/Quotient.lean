@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Window
 public import TauCeti.Topology.Algebra.ConstMulAction
 
 import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+import TauCeti.Dynamics.WanderingSet
 import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
@@ -19,12 +20,10 @@ coefficient ring is perfect of characteristic `p` and the Witt vectors carry the
 `(p, [ϖ])`-adic topology. Its cyclic subgroup acts continuously on `𝒴`. The orbit space
 `spaX` carries the quotient topology, and its projection is open.
 
-The preimage of the image of a set of `𝒴` is the union of its integer Frobenius translates, and
-these are pairwise disjoint when the set wanders, as the Frobenius windows do. Every point of `𝒴`
-lies in a window, hence in a wandering open. The wandering Frobenius windows embed openly into this
-orbit space. The images of `U₀` and `V₀` cover it, so it is quasi-compact and `T0`. These
-topological charts are the inputs for constructing the quotient sheaf and identifying its affinoid
-charts.
+Every point of `𝒴` lies in a Frobenius window, hence in a wandering open. The wandering windows
+embed openly into this orbit space. The images of `U₀` and `V₀` cover it, so it is quasi-compact and
+`T0`. These topological charts are the inputs for constructing the quotient sheaf and identifying
+its affinoid charts.
 
 The adic curve additionally requires a sheaf of complete separated topological rings on this
 orbit space and identifications of its window charts with affinoid adic spaces.
@@ -120,37 +119,6 @@ theorem quotientMap_zpow
     (v : spaY p ϖ) : quotientMap hI ((frobeniusHomeomorph hI ^ n) v) = quotientMap hI v :=
   (quotientMap_eq_iff hI _ _).mpr ⟨n, rfl⟩
 
-/-- **The preimage in `𝒴` of the image of a set in `𝒳`** is the union of its integer Frobenius
-translates: a point of `𝒴` lies over the image of `V` exactly when one of its integer Frobenius
-translates lies in `V`. -/
-theorem quotientMap_preimage_image
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (V : Set (spaY p ϖ)) :
-    quotientMap hI ⁻¹' (quotientMap hI '' V) =
-      ⋃ k : ℤ, ⇑(frobeniusHomeomorph hI ^ k) ⁻¹' V := by
-  ext v
-  simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion]
-  constructor
-  · rintro ⟨w, hw, hwv⟩
-    obtain ⟨k, rfl⟩ := (quotientMap_eq_iff hI w v).mp hwv
-    exact ⟨k, hw⟩
-  · rintro ⟨k, hk⟩
-    exact ⟨_, hk, quotientMap_zpow hI k v⟩
-
-open Function in
-/-- **The Frobenius translates of a wandering set are pairwise disjoint.** If `V` meets none of its
-nontrivial integer Frobenius translates, then no two distinct translates meet, so the preimage of
-its image in `𝒳` (`quotientMap_preimage_image`) is a disjoint union. -/
-theorem pairwise_disjoint_preimage_zpow
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) {V : Set (spaY p ϖ)}
-    (hV : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(frobeniusHomeomorph hI ^ k) ⁻¹' V) V) :
-    Pairwise (Disjoint on fun k : ℤ ↦ ⇑(frobeniusHomeomorph hI ^ k) ⁻¹' V) := by
-  intro k l hkl
-  refine Set.disjoint_left.mpr fun v hk hl ↦
-    (hV (k - l) (sub_ne_zero.mpr hkl)).notMem_of_mem_left (a := (frobeniusHomeomorph hI ^ l) v)
-      ?_ hl
-  -- the translate by `k - l` of `φ^l v` is `φ^k v`
-  simpa [Set.mem_preimage, ← Homeomorph.mul_apply, ← zpow_add] using hk
-
 /-- **The `U` windows wander**: no nontrivial integer Frobenius translate of `U_n` meets `U_n`. -/
 theorem disjoint_preimage_zpow_windowU
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) {k : ℤ}
@@ -175,29 +143,19 @@ theorem disjoint_preimage_zpow_windowV
     (disjoint_windowV hI hnk).notMem_of_mem_left
       ((frobeniusHomeomorph_zpow_mem_windowV_iff hI k (n - k) v).mp (by simpa using hv)) hv'
 
-/-- **The orbit projection is injective on a wandering set**: on a set meeting none of its
-nontrivial integer Frobenius translates, no two points lie in one orbit. -/
-theorem injOn_quotientMap_of_disjoint_preimage_zpow
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) {V : Set (spaY p ϖ)}
-    (hV : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(frobeniusHomeomorph hI ^ k) ⁻¹' V) V) :
-    Set.InjOn (quotientMap hI) V := by
-  intro v hv w hw hvw
-  obtain ⟨n, hn⟩ := (quotientMap_eq_iff hI v w).mp hvw
-  rcases eq_or_ne n 0 with rfl | hn0
-  · simpa using hn.symm
-  · exact ((hV n hn0).notMem_of_mem_left (by simpa [Set.mem_preimage, hn] using hv) hw).elim
-
 /-- The orbit projection is injective on every `U` window. -/
 theorem injOn_quotientMap_windowU
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) :
     Set.InjOn (quotientMap hI) (Subtype.val ⁻¹' windowU p ϖ n) :=
-  injOn_quotientMap_of_disjoint_preimage_zpow hI fun _ hk ↦ disjoint_preimage_zpow_windowU hI n hk
+  (frobeniusHomeomorph hI).injOn_of_disjoint_preimage_zpow
+    (fun v w ↦ (quotientMap_eq_iff hI v w).mp) fun _ hk ↦ disjoint_preimage_zpow_windowU hI n hk
 
 /-- The orbit projection is injective on every `V` window. -/
 theorem injOn_quotientMap_windowV
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) :
     Set.InjOn (quotientMap hI) (Subtype.val ⁻¹' windowV p ϖ n) :=
-  injOn_quotientMap_of_disjoint_preimage_zpow hI fun _ hk ↦ disjoint_preimage_zpow_windowV hI n hk
+  (frobeniusHomeomorph hI).injOn_of_disjoint_preimage_zpow
+    (fun v w ↦ (quotientMap_eq_iff hI v w).mp) fun _ hk ↦ disjoint_preimage_zpow_windowV hI n hk
 
 /-- The restriction of the orbit projection to a `U` window is an open embedding. -/
 theorem isOpenEmbedding_quotientMap_windowU

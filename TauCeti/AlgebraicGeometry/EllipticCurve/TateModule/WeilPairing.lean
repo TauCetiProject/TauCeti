@@ -183,9 +183,7 @@ theorem tateModuleWeilPairing_nondegenerate {x : TateModule ℓ W.toAffine.Point
   rw [map_zero]
   apply Isogeny.weilPairing_nondegenerate W (ℓ ^ n) (by simpa using pow_ne_zero n hℓ)
   intro T
-  obtain ⟨y, rfl⟩ := TateModule.proj_surjective
-    (TateModule.tateModuleTransition_surjective_of_natCard (Fact.out : ℓ.Prime).ne_zero
-      (W.natCard_tateModuleLevel hℓ)) n T
+  obtain ⟨y, rfl⟩ := W.tateModule_proj_surjective hℓ n T
   simpa using congrArg (PadicTateTwist.proj n) (hx y)
 
 open scoped Classical in

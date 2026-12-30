@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Adic
-public import TauCeti.AlgebraicGeometry.AdicSpace.Padic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Padic.Basic
 public import TauCeti.RingTheory.WittVector.IntervalRing.Padic
 
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.GlueMorphisms

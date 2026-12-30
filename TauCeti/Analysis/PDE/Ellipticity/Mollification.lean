@@ -147,19 +147,6 @@ theorem _root_.ContDiffBump.mul_norm_sq_le_inner_normed_convolution (φ : ContDi
   -- Replace `A` off `W` by `λ I`, which is elliptic with constant `λ` everywhere.
   set A' : E → E →L[ℝ] E := W.piecewise A fun _ => lam • ContinuousLinearMap.id ℝ E
   set S : Set (E →L[ℝ] E) := {M | ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ}
-  have hS : Convex ℝ S := by
-    intro M hM M' hM' a b ha hb hab ξ
-    have h1 := hM ξ
-    have h2 := hM' ξ
-    simp only [add_apply, smul_apply, inner_add_left, real_inner_smul_left]
-    have hl : lam * ‖ξ‖ ^ 2 = a * (lam * ‖ξ‖ ^ 2) + b * (lam * ‖ξ‖ ^ 2) := by
-      rw [← add_mul, hab, one_mul]
-    rw [hl]
-    exact add_le_add (mul_le_mul_of_nonneg_left h1 ha) (mul_le_mul_of_nonneg_left h2 hb)
-  have hSc : IsClosed S := by
-    simp only [S, Set.ofPred_forall]
-    exact isClosed_iInter fun ξ => isClosed_le continuous_const
-      (((ContinuousLinearMap.apply ℝ E ξ).continuous).inner continuous_const)
   have hloc : LocallyIntegrable A' μ := by
     simp only [A', ← Set.indicator_add_compl_eq_piecewise]
     exact (hA.indicator hW).add ((locallyIntegrable_const _).indicator hW.compl)
@@ -171,7 +158,8 @@ theorem _root_.ContDiffBump.mul_norm_sq_le_inner_normed_convolution (φ : ContDi
         real_inner_smul_left, real_inner_self_eq_norm_sq, le_refl]
   rw [φ.normed_convolution_eq_of_eqOn (g₂ := A')
     (fun z hz => (piecewise_eq_of_mem _ _ _ (hy hz)).symm)]
-  exact φ.normed_convolution_mem_of_convex hS hSc hloc hmem y ξ
+  exact φ.normed_convolution_mem_of_convex (convex_setOf_forall_mul_norm_sq_le_inner E lam)
+    (isClosed_setOf_forall_mul_norm_sq_le_inner E lam) hloc hmem y ξ
 
 end Local
 
