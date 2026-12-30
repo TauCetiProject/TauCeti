@@ -66,9 +66,11 @@ theorem norm_sq_eigenvectorBasis_mul_eval_derivative_charpoly (hA : A.IsHermitia
     simp only [← Matrix.col_mul_eq_mulVec_col, Matrix.col_apply, Matrix.star_apply]
   rw [eval_charpoly_submatrix_ne, ← hE, hEU]
   simp only [hcol, hE, adjugate_scalar_sub_mulVec_eigenvectorBasis]
-  rw [Finset.sum_eq_single i (fun k _ hk ↦ by simp [hk]) (by simp), ite_eq_left rfl,
-    Pi.smul_apply, smul_eq_mul, show U x i = hA.eigenvectorBasis i x from
-      hA.eigenvectorUnitary_apply x i, mul_assoc, RCLike.star_def, RCLike.mul_conj, mul_comm,
-    RCLike.ofReal_pow]
+  -- Only the summand of the eigenvector `i` survives.
+  rw [Finset.sum_eq_single i (fun k _ hk ↦ by simp [hk]) (by simp)]
+  have hUi : U x i = hA.eigenvectorBasis i x := hA.eigenvectorUnitary_apply x i
+  simp only [↓reduceIte, Pi.smul_apply, smul_eq_mul, hUi, RCLike.star_def, mul_assoc,
+    RCLike.mul_conj, RCLike.ofReal_pow]
+  exact mul_comm _ _
 
 end Matrix.IsHermitian

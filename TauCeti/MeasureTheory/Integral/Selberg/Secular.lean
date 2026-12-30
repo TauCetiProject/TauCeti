@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
+import TauCeti.MeasureTheory.Polynomial.Lagrange
 import TauCeti.Order.Fin.Interlacing
 
 /-!
@@ -63,13 +64,14 @@ variable {n : ℕ} {x : Fin n → ℝ} {y : Fin (n + 1) → ℝ}
 
 /-- The secular coefficients are jointly measurable in the poles and the points. -/
 @[fun_prop]
-theorem measurable_secularCoeff :
-    Measurable fun z : (Fin n → ℝ) × (Fin (n + 1) → ℝ) ↦ secularCoeff z.1 z.2 := by
+theorem measurable_secularCoeff {K : Type*} [Field K] [MeasurableSpace K] [MeasurableAdd₂ K]
+    [MeasurableSub₂ K] [MeasurableMul₂ K] [MeasurableInv K] [MeasurableNeg K] :
+    Measurable fun z : (Fin n → K) × (Fin (n + 1) → K) ↦ secularCoeff z.1 z.2 := by
   refine measurable_pi_iff.2 (Fin.cases ?_ fun i ↦ ?_)
   · simp only [secularCoeff_zero]
     fun_prop
-  · simp only [secularCoeff_succ, nodalWeight, eval_nodal]
-    fun_prop
+  · simp only [secularCoeff_succ]
+    exact ((measurable_pi_apply i).comp (measurable_nodalWeight_mul_eval_nodal univ univ)).neg
 
 /-! ### The strictly interlacing pairs -/
 
@@ -171,9 +173,10 @@ private theorem abs_det_secularJacobian (h : ∀ i j, y j ≠ x i) :
   rw [hW]
   field_simp
 
-/-- For fixed poles, the secular coefficients are smooth functions of the points. -/
-theorem contDiff_secularCoeff (x : Fin n → ℝ) {k : WithTop ℕ∞} :
-    ContDiff ℝ k (secularCoeff x) := by
+/-- For fixed poles in a nontrivially normed field, the secular coefficients are smooth functions of
+the points. -/
+theorem contDiff_secularCoeff {K : Type*} [NontriviallyNormedField K] (x : Fin n → K)
+    {k : WithTop ℕ∞} : ContDiff K k (secularCoeff x) := by
   refine contDiff_pi.2 (Fin.cases ?_ fun i ↦ ?_)
   · simp only [secularCoeff_zero]
     fun_prop

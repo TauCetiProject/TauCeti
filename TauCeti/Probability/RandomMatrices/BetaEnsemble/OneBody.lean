@@ -135,15 +135,6 @@ theorem oneBodyBetaEnsemble_def (β : ℝ) (w : ℝ → ℝ) (n : ℕ) :
     oneBodyBetaEnsemble β w n = volume.withDensity fun x ↦
       ENNReal.ofReal ((oneBodyBetaPartition β w n)⁻¹ * oneBodyBetaWeight β w n x) := (rfl)
 
-/-- The density of the beta ensemble is almost everywhere measurable for every one-particle weight:
-if the weight is not integrable, then the partition function and the density are zero. -/
-private theorem aemeasurable_density (β : ℝ) (w : ℝ → ℝ) (n : ℕ) :
-    AEMeasurable fun x : Fin n → ℝ ↦
-      ENNReal.ofReal ((oneBodyBetaPartition β w n)⁻¹ * oneBodyBetaWeight β w n x) := by
-  by_cases hW : Integrable (oneBodyBetaWeight β w n)
-  · exact (hW.aemeasurable.const_mul _).ennreal_ofReal
-  · simp [oneBodyBetaPartition_def, integral_undef hW]
-
 /-- Without particles, the beta ensemble is the point mass at the empty configuration. -/
 @[simp]
 theorem oneBodyBetaEnsemble_zero_size (β : ℝ) (w : ℝ → ℝ) :
@@ -164,7 +155,10 @@ theorem isProbabilityMeasure_oneBodyBetaEnsemble (hw : ∀ t, 0 ≤ w t)
 `s`. -/
 theorem ae_forall_mem_oneBodyBetaEnsemble {s : Set ℝ} (hs : ∀ t ∉ s, w t = 0) :
     ∀ᵐ x ∂oneBodyBetaEnsemble β w n, ∀ i, x i ∈ s := by
-  rw [oneBodyBetaEnsemble_def, ae_withDensity_iff' (aemeasurable_density β w n)]
+  have h := TauCeti.MeasureTheory.aemeasurable_ofReal_inv_integral_mul
+    (oneBodyBetaWeight β w n) volume
+  rw [← oneBodyBetaPartition_def] at h
+  rw [oneBodyBetaEnsemble_def, ae_withDensity_iff' h]
   refine .of_forall fun x hx i ↦ by_contra fun hi ↦ hx ?_
   rw [oneBodyBetaWeight_def, Finset.prod_eq_zero (Finset.mem_univ i) (hs _ hi), zero_mul, mul_zero,
     ENNReal.ofReal_zero]
@@ -264,10 +258,12 @@ theorem lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble (β : ℝ) 
     ∫⁻ x, f x ∂((n.factorial : ℝ≥0∞) • (oneBodyBetaEnsemble β w n).restrict {x | StrictAnti x}) =
       n.factorial * ENNReal.ofReal (oneBodyBetaPartition β w n)⁻¹ *
         ∫⁻ x in {x | StrictAnti x}, ENNReal.ofReal (oneBodyBetaWeight β w n x) * f x := by
+  have h := TauCeti.MeasureTheory.aemeasurable_ofReal_inv_integral_mul
+    (oneBodyBetaWeight β w n) volume
+  rw [← oneBodyBetaPartition_def] at h
   rw [lintegral_smul_measure, smul_eq_mul, oneBodyBetaEnsemble_def,
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _
-      (aemeasurable_density β w n).restrict f isOpen_setOf_strictAnti.measurableSet
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ h.restrict f
+      isOpen_setOf_strictAnti.measurableSet (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
     mul_assoc, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine congrArg _ (lintegral_congr fun x ↦ ?_)
   rw [Pi.mul_apply, ENNReal.ofReal_mul' (oneBodyBetaWeight_nonneg hw x), mul_assoc]

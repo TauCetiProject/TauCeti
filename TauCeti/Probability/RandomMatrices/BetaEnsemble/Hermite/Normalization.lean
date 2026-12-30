@@ -10,7 +10,7 @@ public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
-import TauCeti.MeasureTheory.Group.TranslationInvariantIntegrable
+import TauCeti.MeasureTheory.Group.Translation.InvariantIntegrable
 import TauCeti.MeasureTheory.Integral.Selberg.Exponential
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Independence.InfinitePi
@@ -174,9 +174,12 @@ theorem isProbabilityMeasure_oneBodyBetaEnsemble_gaussian {β r : ℝ} (hβ : 0 
 
 /-- For `r ≤ 0`, the beta ensemble of `n + 1` particles with the one-particle weight
 `exp (-(r / 2) t²)` is zero for every `β`: its weight is at least `∏_{i<j} |xᵢ - xⱼ| ^ β`, which is
-invariant under translations and so not integrable. -/
+invariant under translations and so not integrable. The exponent is in the normal form of `simp`,
+which rewrites `-(r / 2) * t ^ 2` to it by `neg_mul`. -/
+@[simp]
 theorem oneBodyBetaEnsemble_gaussian_of_nonpos (β : ℝ) {r : ℝ} (hr : r ≤ 0) (n : ℕ) :
-    oneBodyBetaEnsemble β (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1) = 0 := by
+    oneBodyBetaEnsemble β (fun t ↦ Real.exp (-(r / 2 * t ^ 2))) (n + 1) = 0 := by
+  simp only [← neg_mul]
   have hint : ¬Integrable (oneBodyBetaWeight β (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1)) := by
     intro h
     have hV : Integrable fun x : Fin (n + 1) → ℝ ↦ |(Matrix.vandermonde x).det| ^ β := by
@@ -186,7 +189,7 @@ theorem oneBodyBetaEnsemble_gaussian_of_nonpos (β : ℝ) {r : ℝ} (hr : r ≤ 
         (mul_nonneg (by linarith) (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)))
     have h₀ := hV.ae_eq_zero_of_add_right_ae_eq (v := fun _ ↦ 1)
       (fun h ↦ one_ne_zero (congrFun h 0)) (.of_forall fun x ↦ by
-        rw [show x + (fun _ ↦ 1) = fun i ↦ x i + 1 from rfl, Matrix.det_vandermonde_add])
+        rw [Pi.add_def, Matrix.det_vandermonde_add])
     -- But the interaction is positive off the collisions.
     obtain ⟨x, hx, hx₀⟩ := ((ae_injective_pi fun _ : Fin (n + 1) ↦ volume).and h₀).exists
     exact (Real.rpow_pos_of_pos (abs_pos.2 (Matrix.det_vandermonde_ne_zero_iff.2 hx)) β).ne' hx₀

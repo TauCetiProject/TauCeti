@@ -81,8 +81,9 @@ theorem map_orderedEigenvalues_tridiagonalModel_hermite (β : ℝ) (n : ℕ) :
   | succ n =>
     have hr : β * (n + 1 : ℕ) / 2 ≤ 0 := div_nonpos_of_nonpos_of_nonneg
       (mul_nonpos_of_nonpos_of_nonneg hβ.le (Nat.cast_nonneg _)) zero_le_two
-    rw [tridiagonalEntryLaw_of_nonpos β hr, oneBodyBetaEnsemble_gaussian_of_nonpos β hr]
-    simp
+    simp only [neg_mul, tridiagonalEntryLaw_of_nonpos β hr,
+      oneBodyBetaEnsemble_gaussian_of_nonpos β hr, Measure.map_zero, Measure.restrict_zero,
+      smul_zero]
 
 /-- The decreasing eigenvalues of the GOE have the law of those of the tridiagonal model at
 `β = 1`. -/

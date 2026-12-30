@@ -67,8 +67,9 @@ of the whole matrix.
 * `TauCeti.Probability.map_orderedEigenvalues_tridiagonalModel`,
   `TauCeti.Probability.map_tridiagonalWeight`: the two marginals. The law of the eigenvalues is also
   found for `β = 0`, where the matrix is diagonal.
-* `TauCeti.Probability.measurePreserving_finCons_tridiagonalEntryLaw`: the first pair of entries is
-  independent of the others, which have the entry law of the next smaller size.
+* `TauCeti.Probability.measurePreserving_finCons_tridiagonalEntryLaw`: the entry law is the image
+  of the product of the law of the first pair and the entry law of the next smaller size. For
+  `β ≥ 0` and `r > 0`, the first pair of entries is independent of the others, which have that law.
 * `TauCeti.Probability.tridiagonalEntryLaw_zero_left`: for `β = 0` the off-diagonal entries vanish,
   and the diagonal ones form the beta ensemble without interaction.
 * `TauCeti.Probability.ae_injective_orderedEigenvalues_tridiagonalModel`: the eigenvalues are almost
@@ -169,9 +170,6 @@ theorem tridiagonalEntryLaw_of_neg (hβ : β < 0) (r : ℝ) (n : ℕ) :
 /-- The off-diagonal entries are almost surely positive. -/
 theorem ae_snd_castSucc_pos_tridiagonalEntryLaw (hβ : 0 < β) (r : ℝ) (n : ℕ) :
     ∀ᵐ p ∂tridiagonalEntryLaw β r (n + 1), ∀ i : Fin n, 0 < (p i.castSucc).2 := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [tridiagonalEntryLaw_of_nonpos β hr]
-  have (k : Fin (n + 1)) := isProbabilityMeasure_entry (n := n + 1) hβ.le hr k
   refine ae_all_iff.2 fun i ↦ ?_
   have hi : 0 < ((n + 1 : ℕ) : ℝ) - 1 - (i.castSucc : ℕ) := by
     have : ((i : ℕ) : ℝ) + 1 ≤ n := by exact_mod_cast i.isLt
@@ -182,14 +180,20 @@ theorem ae_snd_castSucc_pos_tridiagonalEntryLaw (hβ : 0 < β) (r : ℝ) (n : �
       (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (i.castSucc : ℕ))) (√(2 * r))⁻¹), 0 < z.2 :=
     Measure.quasiMeasurePreserving_snd.ae (ae_pos_chiMeasure (mul_pos hβ hi))
   rw [tridiagonalEntryLaw]
-  exact (measurePreserving_eval (fun k : Fin (n + 1) ↦ (gaussianReal 0 r⁻¹.toNNReal).prod
-    (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹))
-      i.castSucc).quasiMeasurePreserving.ae h
+  exact (Measure.quasiMeasurePreserving_eval (fun k : Fin (n + 1) ↦
+    (gaussianReal 0 r⁻¹.toNNReal).prod
+      (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)) i.castSucc).ae h
 
-/-- **The first pair of entries and the others are independent**, and the others have the law of the
-entries of the next smaller size: prepending a Gaussian variable of variance `1 / r` and a chi
-variable with `β n` degrees of freedom divided by `√(2r)` to independent entries of size `n` gives
-the entries of size `n + 1`. -/
+/-- **Decomposition of the entry law along the first row.** For all real `β` and `r`, prepending the
+first pair of entries maps the product of the Gaussian law of variance `max (1 / r) 0`, the law of a
+chi variable with `β n` degrees of freedom divided by `√(2r)`, and the entry law of size `n` to the
+entry law of size `n + 1`.
+
+For `β ≥ 0` and `r > 0` these are probability measures
+(`TauCeti.Probability.isProbabilityMeasure_tridiagonalEntryLaw`). Then the statement says that the
+first pair of entries is independent of the others, and that the others have the entry law of the
+next smaller size. For other parameters some of the measures can be zero, and the marginal of the
+other entries need not be the entry law of size `n`. -/
 theorem measurePreserving_finCons_tridiagonalEntryLaw (β r : ℝ) (n : ℕ) :
     MeasurePreserving
       (fun z : (ℝ × ℝ) × (Fin n → ℝ × ℝ) ↦ (Fin.cons z.1 z.2 : Fin (n + 1) → ℝ × ℝ))
@@ -215,8 +219,8 @@ theorem tridiagonalEntryLaw_zero_left (r : ℝ) (n : ℕ) :
       rw [tridiagonalEntryLaw_zero_size, oneBodyBetaEnsemble_zero_size, Measure.map_dirac' hm]
       exact congrArg _ (Subsingleton.elim _ _)
     | succ n =>
-      rw [tridiagonalEntryLaw_of_nonpos 0 hr, oneBodyBetaEnsemble_gaussian_of_nonpos 0 hr,
-        Measure.map_zero]
+      simp only [neg_mul, tridiagonalEntryLaw_of_nonpos 0 hr,
+        oneBodyBetaEnsemble_gaussian_of_nonpos 0 hr, Measure.map_zero]
   rw [oneBodyBetaEnsemble_zero_gaussian hr,
     Measure.pi_map_pi (f := fun _ a ↦ (a, (0 : ℝ))) fun _ ↦ by fun_prop, tridiagonalEntryLaw]
   simp only [zero_mul, chiMeasure_zero (inv_pos.2 (Real.sqrt_pos.2 (mul_pos two_pos hr))),
@@ -621,8 +625,9 @@ theorem map_orderedEigenvalues_tridiagonalWeight (hβ : 0 < β) (r : ℝ) (n : �
       (((n + 1).factorial : ℝ≥0∞) • (oneBodyBetaEnsemble β (fun t ↦ Real.exp (-(r / 2) * t ^ 2))
         (n + 1)).restrict {x | StrictAnti x}).prod (dirichletMeasure fun _ ↦ β / 2) := by
   rcases le_or_gt r 0 with hr | hr
-  · rw [tridiagonalEntryLaw_of_nonpos β hr, oneBodyBetaEnsemble_gaussian_of_nonpos β hr]
-    simp
+  · simp only [neg_mul, tridiagonalEntryLaw_of_nonpos β hr,
+      oneBodyBetaEnsemble_gaussian_of_nonpos β hr, Measure.map_zero, Measure.restrict_zero,
+      smul_zero, Measure.zero_prod]
   have := isProbabilityMeasure_tridiagonalEntryLaw hβ.le hr (n + 1)
   have := isProbabilityMeasure_oneBodyBetaEnsemble_gaussian hβ.le hr (n + 1)
   have := isProbabilityMeasure_dirichletMeasure fun _ : Fin (n + 1) ↦ half_pos hβ

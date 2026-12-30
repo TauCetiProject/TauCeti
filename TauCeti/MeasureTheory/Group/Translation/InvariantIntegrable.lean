@@ -13,10 +13,11 @@ import Mathlib.MeasureTheory.Group.Integral
 /-!
 # Integrable functions invariant under a translation
 
-On a real topological vector space with a translation-invariant measure, an integrable function
-that is invariant under one nonzero translation vanishes almost everywhere. So the weight of a
-translation-invariant interaction, such as a power of the Vandermonde determinant, is never
-integrable over the whole space.
+Let `E` be a real topological vector space whose continuous linear functionals separate points, with
+a translation-invariant measure. An integrable function on `E` that is almost everywhere invariant
+under one nonzero translation vanishes almost everywhere. So a function that is invariant under a
+nonzero translation, and nonzero on a set of positive measure, is not integrable. An example is a
+power of the absolute Vandermonde determinant on `Fin (n + 1) → ℝ` with Lebesgue measure.
 
 The proof compares the integrals of `‖f‖ * arctan ∘ ℓ` and of its translate by `v`, for a continuous
 linear functional `ℓ` with `ℓ v = 1`: they agree, while the translation increases `arctan ∘ ℓ`
@@ -35,8 +36,9 @@ variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [Sep
   [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableAdd E] {μ : Measure E}
   [μ.IsAddRightInvariant] [NormedAddCommGroup F]
 
-/-- An integrable function on a real vector space that is almost everywhere invariant under a
-nonzero translation vanishes almost everywhere. -/
+/-- Let `E` be a real topological vector space whose continuous linear functionals separate points,
+with a measure invariant under translations. An integrable function on `E` that is almost everywhere
+invariant under a nonzero translation vanishes almost everywhere. -/
 theorem Integrable.ae_eq_zero_of_add_right_ae_eq {f : E → F} (hf : Integrable f μ) {v : E}
     (hv : v ≠ 0) (h : ∀ᵐ x ∂μ, f (x + v) = f x) : f =ᵐ[μ] 0 := by
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hv

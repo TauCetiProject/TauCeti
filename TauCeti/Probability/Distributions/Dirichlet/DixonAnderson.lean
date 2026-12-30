@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Dirichlet.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.LinearAlgebra.Lagrange.Interlacing
 import TauCeti.MeasureTheory.Integral.Selberg.DixonAnderson
+import TauCeti.MeasureTheory.Polynomial.Lagrange
 import TauCeti.Probability.Distributions.Dirichlet.Density
 
 /-!
@@ -81,8 +82,9 @@ theorem interlacingWeight_apply (x : Fin n → ℝ) (a : Fin (n + 1) → ℝ) (j
 @[fun_prop]
 theorem measurable_interlacingWeight :
     Measurable fun z : (Fin n → ℝ) × (Fin (n + 1) → ℝ) ↦ interlacingWeight z.1 z.2 := by
-  simp only [interlacingWeight_def, Lagrange.nodalWeight, Lagrange.eval_nodal]
-  fun_prop
+  simp only [interlacingWeight_def]
+  exact (WithLp.measurable_toLp 2 _).comp
+    ((Lagrange.measurable_nodalWeight_mul_eval_nodal univ univ).comp measurable_swap)
 
 /-- **The Lagrange weights of Dixon–Anderson points are Dirichlet distributed**, for increasing
 nodes. -/

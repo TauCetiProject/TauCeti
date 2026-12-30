@@ -17,6 +17,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.PrincipalSubmatrix
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Determinant.SparseRowCol
+import TauCeti.MeasureTheory.Polynomial.Lagrange
 
 /-!
 # Real symmetric tridiagonal matrices: eigenvalues and spectral weights
@@ -135,10 +136,10 @@ theorem charpoly_tridiagonalModel_add_two (p : Fin (n + 2) → ℝ × ℝ) :
           (tridiagonalModel fun i ↦ p i.succ.succ : Matrix (Fin n) (Fin n) ℝ).charpoly := by
   rw [charpoly, det_succ_succ_eq_sub_of_sparse_row_col _
     (fun i ↦ by simp [tridiagonalModel_apply, Fin.ext_iff])
-    (fun i ↦ by simp [tridiagonalModel_apply, Fin.ext_iff]),
-    ← submatrix_submatrix, ← charmatrix_submatrix _ (Fin.succ_injective _),
-    tridiagonalModel_submatrix_succ, ← charmatrix_submatrix _ (Fin.succ_injective _),
-    tridiagonalModel_submatrix_succ, ← charpoly, ← charpoly]
+    (fun i ↦ by simp [tridiagonalModel_apply, Fin.ext_iff]), ← submatrix_submatrix]
+  -- Both minors are characteristic polynomials of tridiagonal matrices.
+  simp only [← charmatrix_submatrix _ (Fin.succ_injective _), tridiagonalModel_submatrix_succ]
+  rw [← charpoly, ← charpoly]
   simp [tridiagonalModel_apply, sq]
 
 /-- The **spectral weights** of a tridiagonal matrix at the first basis vector:
@@ -165,10 +166,14 @@ theorem tridiagonalWeight_nonneg (p : Fin (n + 1) → ℝ × ℝ) (j : Fin (n + 
 theorem strictAnti_orderedEigenvalues_tridiagonalModel {p : Fin (n + 1) → ℝ × ℝ}
     (hp : ∀ i : Fin n, (p i.castSucc).2 ≠ 0) :
     StrictAnti (orderedEigenvalues (tridiagonalModel p)) := by
-  have hanti := (isHermitian_coe (tridiagonalModel p)).eigenvalues₀_strictAnti_of_jacobiMatrix
-    fun i hi ↦ by
-      have := hp ⟨i, hi⟩
-      rwa [← Fin.val_injective.extend_apply (fun i ↦ (p i).2) 0] at this
+  have hA : IsHermitian (tridiagonalModel p : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :=
+    isHermitian_coe _
+  have hJ := hA
+  rw [coe_tridiagonalModel] at hJ
+  have hanti := hJ.eigenvalues₀_strictAnti_of_jacobiMatrix fun i hi ↦ by
+    have := hp ⟨i, hi⟩
+    rwa [← Fin.val_injective.extend_apply (fun i ↦ (p i).2) 0] at this
+  rw [← IsHermitian.eigenvalues₀_congr (coe_tridiagonalModel p) hA hJ] at hanti
   exact hanti.comp_strictMono (Fin.castOrderIso (Fintype.card_fin (n + 1)).symm).strictMono
 
 /-- `selfAdjoint.charpoly_eq_nodal_orderedEigenvalues` for the real matrix `tridiagonalModel p`,
@@ -212,9 +217,11 @@ theorem tridiagonalWeight_pos {p : Fin (n + 1) → ℝ × ℝ}
   have hA : IsHermitian (tridiagonalModel p : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :=
     isHermitian_coe _
   set k := Fintype.equivOfCardEq (Fintype.card_fin _) (Fin.cast (Fintype.card_fin (n + 1)).symm j)
+  have hJ := hA.mulVec_eigenvectorBasis k
+  conv_lhs at hJ => enter [1]; rw [coe_tridiagonalModel]
   refine sq_pos_of_ne_zero fun h₀ ↦ hA.eigenvectorBasis.orthonormal.ne_zero k ?_
   refine WithLp.ofLp_injective 2 (eq_zero_of_jacobiMatrix_mulVec_eq_smul _ _ _
-    (fun i hi x hx ↦ (mul_eq_zero.1 hx).resolve_right ?_) (hA.mulVec_eigenvectorBasis k) h₀)
+    (fun i hi x hx ↦ (mul_eq_zero.1 hx).resolve_right ?_) hJ h₀)
   rw [← Fin.val_mk (n := n + 1) (by omega : i < n + 1), Fin.val_injective.extend_apply]
   exact hp ⟨i, hi⟩
 
@@ -336,14 +343,11 @@ measure on the entries under which the eigenvalues are almost everywhere simple.
 theorem aemeasurable_tridiagonalWeight_of_ae_injective {μ : Measure (Fin (n + 1) → ℝ × ℝ)}
     (h : ∀ᵐ p ∂μ, Function.Injective (orderedEigenvalues (tridiagonalModel p))) :
     AEMeasurable tridiagonalWeight μ := by
-  have hw : Measurable fun (z : (Fin (n + 1) → ℝ) × (Fin n → ℝ)) (j : Fin (n + 1)) ↦
-      Lagrange.nodalWeight univ z.1 j * (Lagrange.nodal univ z.2).eval (z.1 j) := by
-    simp only [Lagrange.nodalWeight, Lagrange.eval_nodal]
-    fun_prop
   have hx : Measurable fun p : Fin (n + 1) → ℝ × ℝ ↦
       orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ) :=
     measurable_orderedEigenvalues_tridiagonalModel.comp (by fun_prop)
-  exact ⟨_, hw.comp (measurable_orderedEigenvalues_tridiagonalModel.prodMk hx),
+  exact ⟨_, (Lagrange.measurable_nodalWeight_mul_eval_nodal univ univ).comp
+    (measurable_orderedEigenvalues_tridiagonalModel.prodMk hx),
     h.mono fun p hp ↦ funext fun j ↦ tridiagonalWeight_eq fun k hk ↦ hp.ne hk⟩
 
 end TauCeti

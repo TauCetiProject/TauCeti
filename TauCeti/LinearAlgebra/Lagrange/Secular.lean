@@ -65,6 +65,12 @@ coefficients of the partial fraction expansion
 def secularCoeff (x : Fin n → K) (y : Fin (n + 1) → K) : Fin (n + 1) → K :=
   Fin.cons (∑ j, y j - ∑ i, x i) fun i ↦ -(nodalWeight univ x i * (nodal univ y).eval (x i))
 
+/-- Defining formula for `Lagrange.secularCoeff`. -/
+theorem secularCoeff_def (x : Fin n → K) (y : Fin (n + 1) → K) :
+    secularCoeff x y = Fin.cons (∑ j, y j - ∑ i, x i) fun i ↦
+      -(nodalWeight univ x i * (nodal univ y).eval (x i)) :=
+  (rfl)
+
 @[simp]
 theorem secularCoeff_zero (x : Fin n → K) (y : Fin (n + 1) → K) :
     secularCoeff x y 0 = ∑ j, y j - ∑ i, x i :=
@@ -96,8 +102,8 @@ theorem nodal_univ_eq_mul_nodal_add_interpolate (hx : Function.Injective x) (y :
       have hcoeff {p : K[X]} (hp : p.IsMonicOfDegree (n + 1)) : p.coeff n = p.nextCoeff := by
         rw [nextCoeff_of_natDegree_pos (by rw [hp.natDegree_eq]; exact n.succ_pos),
           hp.natDegree_eq, Nat.add_sub_cancel]
-      rw [hcoeff hy, hcoeff hx', (monic_X_sub_C a).nextCoeff_mul nodal_monic, nextCoeff_X_sub_C,
-        nodal_eq, nodal_eq, prod_X_sub_C_nextCoeff, prod_X_sub_C_nextCoeff, ha]
+      rw [hcoeff hy, hcoeff hx', (monic_X_sub_C a).nextCoeff_mul nodal_monic]
+      simp only [nextCoeff_X_sub_C, nodal_eq, prod_X_sub_C_nextCoeff, ha]
       ring
     · exact hy.coeff_eq hx' hm
   refine sub_eq_iff_eq_add'.1 ((eq_interpolate hx.injOn hdeg).trans ?_)
