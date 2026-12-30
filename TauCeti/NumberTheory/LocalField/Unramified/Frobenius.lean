@@ -345,15 +345,12 @@ theorem ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterat
     rw [← Algebra.coe_normUnits]
     -- The equivalence with the units of `𝒪[Breve E]` does not move the element of `Breve E`.
     rfl
-  obtain ⟨p, f, _, _, hf, hpow⟩ := exists_residue_integerFrobenius_eq_pow E
-  let : Algebra 𝒪[Breve E] L := ((algebraMap (Breve E) L).comp (algebraMap 𝒪[Breve E] _)).toAlgebra
-  have : IsScalarTower 𝒪[Breve E] (Breve E) L := .of_algebraMap_eq fun _ ↦ rfl
-  let σ : 𝒪[Breve E] →+* 𝒪[Breve E] := integerFrobenius E
+  refine of_integer_breve (E := E) fun {p f _ _ σ} hσ₀ hf hpow _ ↦ ?_
+  let := Algebra.restrictScalars 𝒪[Breve E] (Breve E) L
+  have := IsScalarTower.restrictScalars 𝒪[Breve E] (Breve E) L
   have hσ : Function.Semiconj (algebraMap 𝒪[Breve E] L) σ φ := fun r ↦ by
     rw [IsScalarTower.algebraMap_apply 𝒪[Breve E] (Breve E) L,
-      IsScalarTower.algebraMap_apply 𝒪[Breve E] (Breve E) L, hφ,
-      Algebra.algebraMap_ofSubsemiring_apply, Algebra.algebraMap_ofSubsemiring_apply]
-    exact congrArg _ (coe_integerFrobenius_apply r)
+      IsScalarTower.algebraMap_apply 𝒪[Breve E] (Breve E) L, hφ, ← hσ₀, RingHom.coe_coe]
   have hval : Function.Semiconj Units.val (Units.map (φ : L →* L)) φ := fun _ ↦ by
     rw [Units.coe_map, MonoidHom.coe_ofClass]
   obtain ⟨z, hz⟩ := exists_units_div_map_eq_of_norm_eq (K := Breve E) (σ := σ ^ n)

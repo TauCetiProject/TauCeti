@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.Solvable
 public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.IntermediateField.Isomorphic
 import TauCeti.FieldTheory.IntermediateField.Lift
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.FieldTheory.Normal.Closure
@@ -111,15 +112,14 @@ theorem _root_.AlgEquiv.exists_algEquiv_apply_algebraMap_of_fieldRange_sup_field
   have hH : iH.fieldRange.map τ' = iH.fieldRange := by
     conv_lhs => rw [← fieldRange_val iH.fieldRange, AlgHom.map_fieldRange]
     exact AlgHom.fieldRange_of_normal _
-  have hi : i.fieldRange.map τ' = i.fieldRange := by
+  have hi : (τ'.comp i).fieldRange = i.fieldRange := by
     rw [← AlgHom.map_fieldRange] at hK hH
-    rw [AlgHom.fieldRange_eq_map i, ← hs, map_sup, map_sup, hK, hH]
-  let e := i.equivFieldRange
-  refine ⟨(e.trans ((intermediateFieldMap τ _).trans (equivOfEq hi))).trans e.symm, fun x ↦ ?_⟩
-  rw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_eq, AlgEquiv.trans_apply, AlgEquiv.trans_apply]
-  -- `equivOfEq` does not change the underlying element.
-  refine Subtype.ext ((intermediateFieldMap_apply_coe τ _ _).trans ?_)
-  rw [AlgHom.equivFieldRange_apply_coe, AlgHom.equivFieldRange_apply_coe]
+    rw [← AlgHom.map_fieldRange, AlgHom.fieldRange_eq_map i, ← hs, map_sup, map_sup, hK, hH]
+  refine ⟨(algHomFieldRangeEquiv i.fieldRange ⟨τ'.comp i, hi⟩).trans i.equivFieldRange.symm,
+    fun x ↦ ?_⟩
+  rw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_eq]
+  refine Subtype.ext ((coe_algHomFieldRangeEquiv_apply _ _ _).trans ?_)
+  rw [AlgHom.equivFieldRange_apply_coe]
   exact hiK x
 
 /-- Restriction is injective when the images of the two fields generate the top field. -/
