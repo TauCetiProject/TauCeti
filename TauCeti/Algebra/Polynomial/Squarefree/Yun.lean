@@ -332,7 +332,7 @@ theorem yun_invariants (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F)
           derivative (squarefreeFactor f j) *
             ∏ k ∈ (Icc i f.natDegree).erase j, squarefreeFactor f k :=
   yun_invariants_of_separable
-    (separable_and_count_lt_ringChar_of_mem_normalizedFactors hchar) hi
+    (separable_and_ringChar_eq_zero_or_count_lt_of_mem_normalizedFactors hchar) hi
 
 /-- **Correctness of Yun's algorithm.** For a nonzero polynomial `f` in characteristic zero
 or above its degree, the gcd at each index `1 ≤ i` is the monic product of the irreducible
@@ -341,6 +341,6 @@ theorem yunFactor_eq_squarefreeFactor (hf : f ≠ 0)
     (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) {i : ℕ} (hi : 1 ≤ i) :
     yunFactor f i = squarefreeFactor f i :=
   yunFactor_eq_squarefreeFactor_of_separable hf
-    (separable_and_count_lt_ringChar_of_mem_normalizedFactors hchar) hi
+    (separable_and_ringChar_eq_zero_or_count_lt_of_mem_normalizedFactors hchar) hi
 
 end Polynomial

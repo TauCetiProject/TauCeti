@@ -342,7 +342,7 @@ lemma card_normalizedFactors_le_natDegree (g : K[X]) :
 
 /-- If the characteristic is zero or exceeds the degree of `f`, each normalized factor of
 `f` is separable and, in positive characteristic, its multiplicity is below the characteristic. -/
-lemma separable_and_count_lt_ringChar_of_mem_normalizedFactors
+lemma separable_and_ringChar_eq_zero_or_count_lt_of_mem_normalizedFactors
     (hchar : ringChar K = 0 ∨ f.natDegree < ringChar K) :
     ∀ p ∈ normalizedFactors f, p.Separable ∧
       (ringChar K = 0 ∨ (normalizedFactors f).count p < ringChar K) := by
