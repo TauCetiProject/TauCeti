@@ -18,7 +18,7 @@ Let `θ` be a Cartan involution of a real Lie algebra `𝔤₀` and `𝔞` a max
 its `-1`-eigenspace `𝔭`. The restricted roots `Σ ⊆ 𝔞*`, with the coroots
 `H'_λ = 2 H_λ / B(H_λ, H_λ)` (`LieEquiv.IsCartanInvolution.restrictedCoroot`), form a
 crystallographic root system for the evaluation pairing of `𝔞*` with `𝔞`, possibly nonreduced
-(Knapp, Ch. VI, §4, Corollary 6.53; Helgason, Ch. VII, §2). This is the `RootPairing` packaging
+(Knapp, Ch. VI, §5, Corollary 6.53; Helgason, Ch. VII, §2). This is the `RootPairing` packaging
 of the restricted root system (`LieEquiv.IsCartanInvolution.restrictedRootPairing`).
 
 The ingredients are:
@@ -67,8 +67,8 @@ reduced root system, and every base arises from some regular `H₀` in this way.
 
 ## References
 
-* A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Chapter VI, §4, Corollary 6.53 and
-  §5.
+* A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Chapter VI, §4 and §5, in particular
+  Corollary 6.53 in §5.
 * S. Helgason, *Differential Geometry, Lie Groups, and Symmetric Spaces*, Chapter VII, §2.
 -/
 

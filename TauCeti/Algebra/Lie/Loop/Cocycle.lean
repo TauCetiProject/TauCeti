@@ -56,9 +56,10 @@ Combining the two steps, for `L` finite-dimensional with nondegenerate Killing f
 characteristic zero, that is for `L` semisimple, every 2-cocycle on `loopAlgebra K ℤ L` is the sum
 of the residue cocycle of an invariant symmetric form and a coboundary; when one form `Ψ` spans the
 invariant forms, the 2-cocycles are the sums of a multiple of the residue cocycle of `Ψ` and a
-coboundary. Conversely, over a characteristic-zero domain, a nonzero multiple of the residue
-2-cochain of a nonzero symmetric form is never a coboundary: on `(x_1, y_{-1})` and `(x_{-1}, y_1)`
-it takes opposite values `∓Ψ(x, y)`, while a coboundary takes the same value `-f(⁅x, y⁆_0)` on both.
+coboundary. Conversely, over a characteristic-zero domain, a multiple by `t ≠ 0` of the residue
+2-cochain of a nonzero symmetric form `Ψ` is never a coboundary: on `(x_1, y_{-1})` and
+`(x_{-1}, y_1)` it takes opposite values `∓t Ψ(x, y)`, while a coboundary takes the same value
+`-f(⁅x, y⁆_0)` on both.
 Thus for a simple Lie algebra over an algebraically closed field of characteristic zero the second
 cohomology of its loop algebra with trivial coefficients is one-dimensional, spanned by the residue
 class of the Killing form.

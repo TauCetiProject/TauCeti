@@ -13,8 +13,9 @@ public import TauCeti.Algebra.Lie.InvariantForm.Basic
 /-!
 # Root planes and the coadjoint orbit through a torus element
 
-Let `L` be a Lie algebra with an invariant bilinear form `B`, so that `p ↦ B p` identifies the
-adjoint orbit of `p ∈ L` with the coadjoint orbit of `ν = B p ∈ L*`. For a compact Lie algebra, a
+Let `L` be a Lie algebra with an invariant bilinear form `B`, so that `p ↦ B p` intertwines the
+adjoint and the coadjoint action. When `B` is also nondegenerate, it identifies the adjoint orbit
+of `p ∈ L` with the coadjoint orbit of `ν = B p ∈ L*`. For a compact Lie algebra, a
 maximal abelian subalgebra `t` splits the rest of `L` into **root planes**: real planes `E_α`,
 one for each pair of roots `±α`, carrying a rotation `J_α` with `J_α² = -1`, skew for `B`, such
 that every `H ∈ t` acts on `E_α` by `ad H = α(H) J_α`
@@ -63,8 +64,9 @@ planes with the same nonzero root cannot both be nonzero
 drawn in `TauCeti.Algebra.Lie.InvariantForm.RootPlane.Multiplicity`.
 
 The formulas themselves are linear algebra over a commutative ring and need neither symmetry nor
-positivity of `B`, and their reading as a Hessian bilinear form needs only invariance; the absence
-of zero divisors and nondegeneracy enter only the orthogonality and stabilizer statements.
+positivity of `B`, and their reading as a Hessian bilinear form needs only invariance. The absence
+of zero divisors enters the change of the invariant form (`TauCeti.IsRootPlane.of_lieInvariant`),
+the orthogonality statements and the stabilizer statements, and nondegeneracy only the last.
 
 The root plane of `so(3)` and its height Hessian are worked out in
 `TauCeti.Algebra.Lie.Orthogonal.CrossProduct.RootPlane`. Summing these formulas over a
@@ -84,8 +86,8 @@ Hessian (`TauCeti.Algebra.Lie.Coadjoint.Height`) and the dimension of the orbit
 * `TauCeti.IsRootPlane.apply_lie_lie`, `TauCeti.IsRootPlane.mul_apply_lie_lie`: the form
   `B(q_p A, q_X C)` behind the height Hessian on a root plane, in quotient and in tangent
   coordinates.
-* `TauCeti.IsRootPlane.of_lieInvariant`: a root plane with a nonzero root for one form is a root
-  plane for every invariant form.
+* `TauCeti.IsRootPlane.of_lieInvariant`: over a ring without zero divisors, a root plane with a
+  nonzero root for one form is a root plane for every invariant form.
 * `TauCeti.IsRootPlane.map`: a Lie algebra isomorphism carrying `B` to `B'` carries root planes to
   root planes, transporting the root and the rotation.
 * `TauCeti.IsRootPlane.le_orthogonal`: for an invariant form, root planes with
@@ -98,17 +100,18 @@ Hessian (`TauCeti.Algebra.Lie.Coadjoint.Height`) and the dimension of the orbit
   `α(H) B(y, y)` (`LinearMap.BilinForm.lieInvariant.apply_lie_eq_mul_of_lie_eq_smul`).
 * `LinearMap.BilinForm.lieInvariant.iIsOrtho_of_lie_eq_smul`,
   `LinearMap.BilinForm.lieInvariant.root_apply_lie_pos_of_lie_eq_smul`: for `α ≠ 0`, the triple
-  `x, y, ⁅x, y⁆` is orthogonal for a symmetric invariant form, and `α(⁅x, y⁆) > 0` when the form is
-  positive definite and `x ≠ 0`.
+  `x, y, ⁅x, y⁆` is orthogonal for a symmetric invariant form over a ring without zero divisors in
+  which `2 ≠ 0`, and `α(⁅x, y⁆) > 0` when the form is positive definite and `x ≠ 0`.
 * `LinearMap.BilinForm.lieInvariant.lie_eq_smul_of_lie_eq_smul`: for a symmetric positive
   definite invariant form, `⁅x, y⁆ = B(y, y) • a` when `⁅x, y⁆ ∈ t` and `a ∈ t` represents `α`.
-* `TauCeti.IsRootPlane.mem_lieAnnihilator_iff`: a root plane meets the stabilizer of `B p` only
-  in `0` when `α(p) ≠ 0`, and lies in it when `α(p) = 0`.
+* `TauCeti.IsRootPlane.mem_lieAnnihilator_iff`: for a separating invariant form, a root plane meets
+  the stabilizer of `B p` only in `0` when `α(p) ≠ 0`, and lies in it when `α(p) = 0`.
 * `LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`: for a positive definite
   invariant form, a pair rotated by a nonzero `α` and orthogonal to a pair `x ≠ 0, y` rotated by
   the same `α` has first component zero.
-* `TauCeti.IsRootPlane.eq_bot_of_le_orthogonal`: a root plane orthogonal to a nonzero root plane
-  with the same nonzero root is zero.
+* `TauCeti.IsRootPlane.eq_bot_of_le_orthogonal`: for a positive definite invariant form and a
+  subspace `t` containing every element commuting with it, a root plane orthogonal to a nonzero
+  root plane with the same nonzero root is zero.
 
 ## Implementation notes
 
@@ -152,8 +155,9 @@ variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 /-- `E` is a **root plane** of `t` for the bilinear form `B`, with rotation `J` and root `α`:
 `J` is a complex structure on `E` (`J² = -1`) which is skew for `B`, and every `H ∈ t` acts on
 `E` by `ad H = α(H) J`. For a compact Lie algebra with a positive invariant form and a maximal
-abelian subalgebra `t`, these are the real planes of the root decomposition, one for each pair of
-roots `±α`. -/
+abelian subalgebra `t`, the real planes of the root decomposition, one for each pair of roots `±α`,
+are examples. The conditions do not say that `E` or `α` is nonzero: they hold for `E = ⊥` and
+every `α`. -/
 structure IsRootPlane (B : LinearMap.BilinForm R L) (t : Submodule R L) (α : Dual R t)
     (E : Submodule R L) (J : Module.End R E) : Prop where
   /-- The rotation is a complex structure: `J (J v) = -v`. -/
@@ -406,8 +410,9 @@ theorem mem_lieAnnihilator_iff (h : IsRootPlane B t α E J) (hB : B.lieInvariant
   rw [hB.mem_lieAnnihilator_iff, h.lie_left]
   simp [map_eq_zero_iff B hinj, map_eq_zero_iff J h.injective]
 
-/-- A root plane with `α(p) ≠ 0` meets the stabilizer of `B p` only in `0`, so it injects into
-the algebraic tangent model `L ⧸ L_ν` of the coadjoint orbit through `ν = B p`. -/
+/-- For a separating invariant form `B`, a root plane with `α(p) ≠ 0` meets the stabilizer of `B p`
+only in `0`, so it injects into the algebraic tangent model `L ⧸ L_ν` of the coadjoint orbit
+through `ν = B p`. -/
 theorem disjoint_lieAnnihilator (h : IsRootPlane B t α E J) (hB : B.lieInvariant L)
     (hsep : B.SeparatingLeft) {p : t} (hp : α p ≠ 0) :
     Disjoint E (lieAnnihilator R L (B p)).toSubmodule := by
@@ -437,8 +442,8 @@ theorem apply_lie_eq_mul_of_lie_eq_smul (hB : B.lieInvariant L)
     (hx : ∀ H : t, ⁅(H : L), x⁆ = α H • y) (H : t) : B H ⁅x, y⁆ = α H * B y y :=
   hB.apply_lie_of_lie_eq_smul (hx H) y
 
-/-- If every `H ∈ t` rotates the pair `x, y` by a nonzero `α`, then `x`, `y` and `⁅x, y⁆` are
-orthogonal for a symmetric invariant form. -/
+/-- If every `H ∈ t` carries `x` to `α(H) y` for a nonzero `α`, then `x`, `y` and `⁅x, y⁆` are
+orthogonal for a symmetric invariant form, over a ring without zero divisors in which `2 ≠ 0`. -/
 theorem iIsOrtho_of_lie_eq_smul [NoZeroDivisors R] [NeZero (2 : R)] (hB : B.lieInvariant L)
     (hBs : B.IsSymm) (hα : α ≠ 0) (hx : ∀ H : t, ⁅(H : L), x⁆ = α H • y) :
     B.iIsOrtho ![x, y, ⁅x, y⁆] := by
