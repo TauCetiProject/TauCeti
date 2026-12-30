@@ -18,14 +18,23 @@ are finite sums of composites through its members
 (`CategoryTheory.Preadditive.isIso_of_bijective_comp_of_sum_comp_eq_id`).
 
 The direct sum of two morphisms, formed with any choice of binary biproducts, is an isomorphism if
-and only if both morphisms are (`CategoryTheory.Preadditive.isIso_add_iff_of_isBilimit`). If
-`f + g` and `f' + g'` are isomorphisms, so is `biprod.map f f' + biprod.map g g'`
-(`CategoryTheory.Preadditive.isIso_biprodMap_add_biprodMap`).
+and only if both morphisms are (`CategoryTheory.Preadditive.isIso_add_iff_of_isBilimit`). For
+the chosen biproducts, `biprod.map f g` is an isomorphism if `f` and `g` are
+(`CategoryTheory.Limits.isIso_biprod_map`), and `biprod.map f f' + biprod.map g g'` is one if
+`f + g` and `f' + g'` are (`CategoryTheory.Preadditive.isIso_biprod_map_add_biprod_map`).
 -/
 
 public section
 
-open CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits
+
+/-- The direct sum `f ⊞ g` of two isomorphisms is an isomorphism. This needs only zero morphisms,
+and is the converse of `CategoryTheory.Limits.isIso_left_of_isIso_biprod_map` and
+`CategoryTheory.Limits.isIso_right_of_isIso_biprod_map`. -/
+instance CategoryTheory.Limits.isIso_biprod_map {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {X₁ X₂ Y₁ Y₂ : C} [HasBinaryBiproduct X₁ X₂] [HasBinaryBiproduct Y₁ Y₂] (f : X₁ ⟶ Y₁)
+    (g : X₂ ⟶ Y₂) [IsIso f] [IsIso g] : IsIso (biprod.map f g) :=
+  (biprod.mapIso (asIso f) (asIso g)).isIso_hom
 
 namespace CategoryTheory.Preadditive
 
@@ -81,12 +90,12 @@ theorem isIso_add_iff_of_isBilimit {X₁ X₂ Y₁ Y₂ : C} {b : BinaryBicone X
   · simpa using IsBilimit.binary_total hb'
 
 /-- If `f + g` and `f' + g'` are isomorphisms, so is the sum of `f ⊞ f'` and `g ⊞ g'`. -/
-instance isIso_biprodMap_add_biprodMap {X₁ X₂ Y₁ Y₂ : C} [HasBinaryBiproduct X₁ X₂]
+instance isIso_biprod_map_add_biprod_map {X₁ X₂ Y₁ Y₂ : C} [HasBinaryBiproduct X₁ X₂]
     [HasBinaryBiproduct Y₁ Y₂] (f g : X₁ ⟶ Y₁) (f' g' : X₂ ⟶ Y₂) [IsIso (f + g)]
     [IsIso (f' + g')] : IsIso (biprod.map f f' + biprod.map g g') := by
   have h : biprod.map f f' + biprod.map g g' = biprod.map (f + g) (f' + g') := by
     apply biprod.hom_ext <;> simp
   rw [h]
-  exact (biprod.mapIso (asIso _) (asIso _)).isIso_hom
+  infer_instance
 
 end CategoryTheory.Preadditive

@@ -294,9 +294,6 @@ theorem isIso_linearPencilHom_id_sub_iff {S : E ⟶ E} :
 `(a + b)⁻¹ a` has no eigenvalue with real part `1 / 2` on a fibre. -/
 theorem isIso_linearPencilHom_iff_spectrumAvoids_pencilOperator (a b : E ⟶ F) [IsIso (a + b)] :
     IsIso (linearPencilHom a b) ↔ SpectrumAvoids (pencilOperator a b) {w | w.re = 1 / 2} := by
-  have : IsIso (pullbackMap (.fst : C(X × Circle, X)) (a + b)) := by
-    rw [pullbackMap_add]
-    infer_instance
   rw [← isIso_linearPencilHom_id_sub_iff, ← linearPencilHom_pencilOperator_comp a b,
     isIso_comp_right_iff]
 
