@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Algebra.TemperleyLieb.Trace.Radical
+import TauCeti.Algebra.TemperleyLieb.Category.Presentation
 import TauCeti.Algebra.TemperleyLieb.Quotient.Positivity
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
 
@@ -30,6 +31,25 @@ public section
 open Real SimpleGraph
 
 namespace TauCeti.TemperleyLieb.IsMarkovTrace
+
+/-- Over a field, if the quantum integers through `[n]` are units and `[n + 1]` vanishes,
+the trace-radical quotient on `n` strands has dimension `catalan n - 1`. -/
+theorem finrank_quotient_eq_catalan_sub_one_of_qInt_eq_zero {K : Type*} [Field K] {δ : K}
+    {tr : ∀ n : ℕ, TemperleyLieb K δ n →ₗ[K] K} (htr : IsMarkovTrace K δ tr) {n : ℕ}
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt K δ k)) (hz : qInt K δ (n + 1) = 0) :
+    Module.finrank K (htr.Quotient n) = catalan n - 1 := by
+  have hne : jonesWenzl δ n ≠ 0 := by
+    intro heq
+    simpa [heq] using aug_jonesWenzl (δ := δ) n
+  calc
+    Module.finrank K (htr.Quotient n) =
+        Module.finrank K (TemperleyLieb K δ n) -
+          Module.finrank K ((htr.traceRadical n).restrictScalars K) :=
+      Submodule.finrank_quotient (htr.traceRadical n)
+    _ = catalan n - 1 := by
+      rw [finrank_eq_catalan,
+        htr.restrictScalars_traceRadical_eq_span_jonesWenzl_of_qInt_eq_zero h hz,
+        finrank_span_singleton hne]
 
 variable {m : ℕ} {δ : ℝ}
   {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ] ℂ}
