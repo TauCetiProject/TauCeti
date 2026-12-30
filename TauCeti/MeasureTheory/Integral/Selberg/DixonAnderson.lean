@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Convex.CoordinateSimplex
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Matrix.MeasurableSpace
@@ -139,23 +140,11 @@ private theorem hasFDerivAt_residue (hx : x ∈ interlacingBox a) :
     HasFDerivAt (fun x (i : Fin n) ↦ residue a x i.succ)
       (residueJacobian a x).mulVecLin.toContinuousLinearMap x := by
   refine hasFDerivAt_pi'' fun i ↦ ?_
-  simp only [residue_eq_prod]
-  have hne (l : Fin n) : a i.succ - x l ≠ 0 := sub_ne_zero.2 (ne_of_mem_interlacingBox hx _ l)
-  have h := (HasFDerivAt.finsetProd (u := univ) (x := x)
-    (g := fun l (x : Fin n → ℝ) ↦ (a i.succ - x l) / (a i.succ - a (i.succ.succAbove l)))
-    (g' := fun l ↦ (a i.succ - a (i.succ.succAbove l))⁻¹ •
-      -(ContinuousLinearMap.proj l : (Fin n → ℝ) →L[ℝ] ℝ)) fun l _ ↦ by
-      simpa only [div_eq_inv_mul, smul_eq_mul] using
-        ((hasFDerivAt_apply l x).const_sub (a i.succ)).const_mul
-          (a i.succ - a (i.succ.succAbove l))⁻¹)
-  refine h.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-  simp only [residueJacobian, mulVec, dotProduct, of_apply, smul_neg, _root_.sum_apply,
-    _root_.neg_apply, _root_.smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
-    ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap', mulVecLin_apply]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [residue_eq_prod, ← Finset.mul_prod_erase _ _ (Finset.mem_univ l), ← sub_eq_add_neg]
-  generalize ∏ m ∈ univ.erase l, (a i.succ - x m) / (a i.succ - a (i.succ.succAbove m)) = q
-  field_simp [hne l]
+  simp only [residue, Lagrange.eval_nodal]
+  refine (hasFDerivAt_const_mul_prod_const_sub _ fun l ↦
+    (ne_of_mem_interlacingBox hx i.succ l).symm).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  rw [sum_smul_proj_apply]
+  simp [residueJacobian, mulVec, residue, Lagrange.eval_nodal, ← sub_eq_add_neg]
 
 /-- The Jacobian determinant of the residues, by Cauchy's determinant formula. -/
 private theorem abs_det_residueJacobian (hx : x ∈ interlacingBox a) :

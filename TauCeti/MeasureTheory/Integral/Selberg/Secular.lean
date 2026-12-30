@@ -9,11 +9,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.LinearAlgebra.Lagrange.Secular
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
+import TauCeti.MeasureTheory.Order.Interlacing
 import TauCeti.MeasureTheory.Polynomial.Lagrange
-import TauCeti.Order.Fin.Interlacing
 
 /-!
 # The change of variables to the coefficients of a secular function
@@ -65,39 +65,22 @@ variable {n : ℕ} {x : Fin n → ℝ} {y : Fin (n + 1) → ℝ}
 /-- The secular coefficients are jointly measurable in the poles and the points. -/
 @[fun_prop]
 theorem measurable_secularCoeff {K : Type*} [Field K] [MeasurableSpace K] [MeasurableAdd₂ K]
-    [MeasurableSub₂ K] [MeasurableMul₂ K] [MeasurableInv K] [MeasurableNeg K] :
+    [MeasurableMul₂ K] [MeasurableInv K] :
     Measurable fun z : (Fin n → K) × (Fin (n + 1) → K) ↦ secularCoeff z.1 z.2 := by
+  have : MeasurableNeg K := ⟨by simpa only [neg_one_mul] using measurable_const_mul (-1 : K)⟩
   refine measurable_pi_iff.2 (Fin.cases ?_ fun i ↦ ?_)
   · simp only [secularCoeff_zero]
     fun_prop
   · simp only [secularCoeff_succ]
     exact ((measurable_pi_apply i).comp (measurable_nodalWeight_mul_eval_nodal univ univ)).neg
 
-/-! ### The strictly interlacing pairs -/
-
-/-- The pairs `(x, y)` such that `x₀, …, xₙ₋₁` strictly interlaces `y₀, …, yₙ` in decreasing order:
-`yᵢ₊₁ < xᵢ < yᵢ` for every `i`. -/
-def strictInterlacingPairs (n : ℕ) : Set ((Fin n → ℝ) × (Fin (n + 1) → ℝ)) :=
-  {z | ∀ i, z.2 i.succ < z.1 i ∧ z.1 i < z.2 i.castSucc}
-
-@[simp]
-theorem mem_strictInterlacingPairs_iff {z : (Fin n → ℝ) × (Fin (n + 1) → ℝ)} :
-    z ∈ strictInterlacingPairs n ↔ ∀ i, z.2 i.succ < z.1 i ∧ z.1 i < z.2 i.castSucc :=
-  Iff.rfl
-
-/-- The set of strictly interlacing pairs is measurable. -/
-theorem measurableSet_strictInterlacingPairs (n : ℕ) :
-    MeasurableSet (strictInterlacingPairs n) := by
-  simp only [strictInterlacingPairs, Set.ofPred_forall, Set.ofPred_and]
-  exact .iInter fun i ↦ (measurableSet_lt (by fun_prop) (by fun_prop)).inter
-    (measurableSet_lt (by fun_prop) (by fun_prop))
+/-! ### Secular coefficients of strictly interlacing pairs -/
 
 /-- The secular coefficients of the points that the poles `x` strictly interlace form a measurable
 set, the domain of integration in `TauCeti.lintegral_image_secularCoeff`. -/
 theorem measurableSet_image_secularCoeff (x : Fin n → ℝ) :
     MeasurableSet (secularCoeff x '' {y | ∀ i, y i.succ < x i ∧ x i < y i.castSucc}) :=
-  MeasurableSet.image_of_measurable_injOn
-    (measurable_prodMk_left (measurableSet_strictInterlacingPairs n))
+  MeasurableSet.image_of_measurable_injOn (measurableSet_setOf_strictInterlacing_right x)
     (measurable_secularCoeff.comp measurable_prodMk_left)
     (injOn_secularCoeff_of_strictInterlacing x)
 
@@ -110,23 +93,25 @@ theorem exists_measurable_secularCoeff_eq {M : Type*} [MeasurableSpace M] [Zero 
       (∀ x y, (∀ i, y i.succ < x i ∧ x i < y i.castSucc) → G (x, secularCoeff x y) = H (x, y)) ∧
       ∀ x, ∀ z ∉ secularCoeff x '' {y | ∀ i, y i.succ < x i ∧ x i < y i.castSucc},
         G (x, z) = 0 := by
-  have := (measurableSet_strictInterlacingPairs n).standardBorel
-  set e : strictInterlacingPairs n → (Fin n → ℝ) × (Fin (n + 1) → ℝ) :=
+  have := (measurableSet_strictInterlacingPairs (α := ℝ) n).standardBorel
+  set e : strictInterlacingPairs ℝ n → (Fin n → ℝ) × (Fin (n + 1) → ℝ) :=
     fun z ↦ (z.val.1, secularCoeff z.val.1 z.val.2)
   have hinj : Function.Injective e := by
     rintro ⟨⟨x, y⟩, hy⟩ ⟨⟨x', y'⟩, hy'⟩ h
     obtain ⟨rfl, h⟩ := Prod.mk.inj h
-    exact Subtype.ext (congrArg (Prod.mk x) (injOn_secularCoeff_of_strictInterlacing x hy hy' h))
+    exact Subtype.ext (congrArg (Prod.mk x) (injOn_secularCoeff_of_strictInterlacing x
+      (mem_strictInterlacingPairs_iff.1 hy) (mem_strictInterlacingPairs_iff.1 hy') h))
   have he : MeasurableEmbedding e :=
     ((measurable_fst.prodMk measurable_secularCoeff).comp measurable_subtypeVal).measurableEmbedding
       hinj
   refine ⟨Function.extend e (fun z ↦ H z) 0,
     he.measurable_extend (hH.comp measurable_subtypeVal) measurable_zero, fun x y hy ↦
-      hinj.extend_apply (fun z ↦ H z) 0 ⟨(x, y), hy⟩, fun x z hz ↦ ?_⟩
+      hinj.extend_apply (fun z ↦ H z) 0 ⟨(x, y), mem_strictInterlacingPairs_iff.2 hy⟩,
+    fun x z hz ↦ ?_⟩
   refine Function.extend_apply' _ _ _ ?_
   rintro ⟨⟨⟨x', y⟩, hy⟩, h⟩
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-  exact hz ⟨y, hy, rfl⟩
+  exact hz ⟨y, mem_strictInterlacingPairs_iff.1 hy, rfl⟩
 
 /-! ### The change of variables -/
 
@@ -143,19 +128,11 @@ private theorem hasFDerivAt_secularCoeff (h : ∀ i j, y j ≠ x i) :
     refine ((HasFDerivAt.fun_sum fun j _ ↦ hasFDerivAt_apply j y).sub_const _).congr_fderiv
       (ContinuousLinearMap.ext fun v ↦ ?_)
     simp [secularJacobian, mulVec, dotProduct]
-  · simp only [secularCoeff_succ, eval_nodal]
-    refine (((HasFDerivAt.finsetProd (u := univ) (x := y) (g := fun j y ↦ x i - y j)
-      (g' := fun j ↦ -(ContinuousLinearMap.proj j : (Fin (n + 1) → ℝ) →L[ℝ] ℝ)) fun j _ ↦
-        (hasFDerivAt_apply j y).const_sub (x i)).const_mul _).neg).congr_fderiv
+  · simp only [secularCoeff_succ, eval_nodal, ← neg_mul]
+    refine (hasFDerivAt_const_mul_prod_const_sub _ (h i)).congr_fderiv
       (ContinuousLinearMap.ext fun v ↦ ?_)
-    simp only [secularJacobian, mulVec, dotProduct, of_apply, transpose_apply, Fin.cons_succ,
-      ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap', mulVecLin_apply,
-      _root_.neg_apply, _root_.smul_apply, _root_.sum_apply, ContinuousLinearMap.proj_apply,
-      smul_eq_mul, mul_sum, ← sum_neg_distrib, secularCoeff_succ, eval_nodal, neg_neg]
-    refine sum_congr rfl fun j _ ↦ ?_
-    have hne : x i - y j ≠ 0 := sub_ne_zero.2 (h i j).symm
-    rw [← mul_prod_erase _ _ (mem_univ j), ← sub_eq_add_neg]
-    field_simp
+    rw [sum_smul_proj_apply]
+    simp [secularJacobian, mulVec, secularCoeff_succ, eval_nodal, ← sub_eq_add_neg]
 
 private theorem abs_det_secularJacobian (h : ∀ i j, y j ≠ x i) :
     |(secularJacobian x y).det| = |(vandermonde y).det| / |(vandermonde x).det| := by
@@ -211,9 +188,8 @@ theorem lintegral_image_secularCoeff (x : Fin n → ℝ) (f : (Fin (n + 1) → �
     ∫⁻ z in secularCoeff x '' {y | ∀ i, y i.succ < x i ∧ x i < y i.castSucc}, f z =
       ∫⁻ y in {y : Fin (n + 1) → ℝ | ∀ i, y i.succ < x i ∧ x i < y i.castSucc},
         ENNReal.ofReal (|(vandermonde y).det| / |(vandermonde x).det|) * f (secularCoeff x y) := by
-  have hD : MeasurableSet {y : Fin (n + 1) → ℝ | ∀ i, y i.succ < x i ∧ x i < y i.castSucc} :=
-    measurable_prodMk_left (measurableSet_strictInterlacingPairs n)
-  rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hD
+  rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume
+    (measurableSet_setOf_strictInterlacing_right x)
     (fun y _ ↦ ((contDiff_secularCoeff x (k := 1)).differentiable
       one_ne_zero y).hasFDerivAt.hasFDerivWithinAt)
     (injOn_secularCoeff_of_strictInterlacing x)]

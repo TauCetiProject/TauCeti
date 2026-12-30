@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Dirichlet.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.LinearAlgebra.Lagrange.Interlacing
 import TauCeti.MeasureTheory.Integral.Selberg.DixonAnderson
+import TauCeti.MeasureTheory.Order.Interlacing
 import TauCeti.MeasureTheory.Polynomial.Lagrange
 import TauCeti.Probability.Distributions.Dirichlet.Density
 
@@ -121,10 +122,8 @@ theorem lintegral_dixonAnderson_mul_of_strictAnti {a : Fin (n + 1) → ℝ} (ha 
       ENNReal.ofReal ((∏ j, Real.Gamma (s j)) / Real.Gamma (∑ j, s j) *
         ∏ i, ∏ j ∈ Finset.Ioi i, |a i - a j| ^ (s i + s j - 1)) *
           ∫⁻ w, f w ∂dirichletMeasure s := by
-  have hset : MeasurableSet {x : Fin n → ℝ | ∀ i, a i.succ < x i ∧ x i < a i.castSucc} := by
-    measurability
-  have hset' : MeasurableSet {x : Fin n → ℝ | ∀ i, -a i.castSucc < x i ∧ x i < -a i.succ} := by
-    measurability
+  have hset := measurableSet_setOf_strictInterlacing_left a
+  have hset' := measurableSet_setOf_strictInterlacing_left' fun j ↦ -a j
   have hV (x : Fin n → ℝ) : |(vandermonde (-x)).det| = |(vandermonde x).det| := by
     have h := abs_det_vandermonde_const_mul_add_rpow (-1) 0 x 1
     simpa [Pi.neg_def] using h

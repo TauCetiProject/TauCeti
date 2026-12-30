@@ -48,6 +48,8 @@ proves the results that do not depend on the choice of the weight.
 * `TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`: the ensemble is a probability
   measure when `w` is nonnegative and the partition function is positive.
 * `TauCeti.Probability.oneBodyBetaEnsemble_zero_size`: the ensemble without particles.
+* `TauCeti.Probability.oneBodyBetaEnsemble_zero_left`: for `β = 0` and a nonnegative weight `w` the
+  particles are independent, each with the density `w / ∫ w`.
 * `TauCeti.Probability.measurePreserving_comp_perm_oneBodyBetaEnsemble`: permutation invariance.
 * `TauCeti.Probability.oneBodyBetaEnsemble_setOf_strictAnti`: the strictly decreasing chamber has
   mass `1 / n!` when the ensemble is a probability measure, and then
@@ -141,6 +143,23 @@ theorem oneBodyBetaEnsemble_zero_size (β : ℝ) (w : ℝ → ℝ) :
     oneBodyBetaEnsemble β w 0 = Measure.dirac 0 := by
   have h (y : Fin 0 → ℝ) : oneBodyBetaWeight β w 0 y = 1 := by simp [oneBodyBetaWeight_def]
   simp [oneBodyBetaEnsemble_def, oneBodyBetaPartition_def, h, Measure.volume_pi_eq_dirac 0]
+
+/-- Without interaction, that is for `β = 0`, the particles of the beta ensemble with a nonnegative
+one-particle weight `w` are independent: the ensemble is the product of `n` copies of the measure
+with the density `w(t) / ∫ w`. If `w` is not integrable, or has integral zero, then this measure is
+zero, and so is the ensemble as soon as there is a particle. -/
+theorem oneBodyBetaEnsemble_zero_left (hw : ∀ t, 0 ≤ w t) (n : ℕ) :
+    oneBodyBetaEnsemble 0 w n =
+      Measure.pi fun _ ↦ volume.withDensity fun t ↦ ENNReal.ofReal ((∫ s, w s)⁻¹ * w t) := by
+  rw [pi_withDensity₀ _ fun _ ↦
+      TauCeti.MeasureTheory.aemeasurable_ofReal_inv_integral_mul w volume,
+    ← volume_pi, oneBodyBetaEnsemble_def, oneBodyBetaPartition_def]
+  simp only [oneBodyBetaWeight_def, Real.rpow_zero, mul_one]
+  rw [integral_fintype_prod_volume_eq_pow w]
+  refine congrArg _ (funext fun x ↦ ?_)
+  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦
+      mul_nonneg (inv_nonneg.2 (integral_nonneg hw)) (hw (x i)),
+    Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, inv_pow]
 
 /-- For a nonnegative one-particle weight, the beta ensemble is a probability measure when its
 partition function is positive. -/

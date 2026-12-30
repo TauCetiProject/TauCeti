@@ -116,22 +116,18 @@ theorem det_cons_one_cauchy {K : Type*} [Field K] {n : ℕ} (a : Fin n → K) (b
     (of fun j ↦ (Fin.cons 1 fun i ↦ (a i + b j)⁻¹ : Fin (n + 1) → K)).det =
       (-1) ^ n * (∏ i, ∏ j ∈ Ioi i, (a j - a i)) * (∏ i, ∏ j ∈ Ioi i, (b j - b i)) /
         ∏ i, ∏ j, (a i + b j) := by
-  -- Subtract the first row from the others; what remains below it is a scaled Cauchy matrix.
-  set B : Matrix (Fin (n + 1)) (Fin (n + 1)) K :=
-    of (Fin.cons (Fin.cons 1 fun i ↦ (a i + b 0)⁻¹) fun j ↦
-      Fin.cons 0 fun i ↦ (b 0 - b j.succ) * ((a i + b 0)⁻¹ * (a i + b j.succ)⁻¹)) with hB
-  have hrow : (of fun j ↦ (Fin.cons 1 fun i ↦ (a i + b j)⁻¹ : Fin (n + 1) → K)).det = B.det := by
-    refine det_eq_of_forall_row_eq_smul_add_const (Fin.cons 0 fun _ ↦ 1) 0 (Fin.cons_zero _ _)
-      (Fin.cases (fun i ↦ by simp [hB]) fun j ↦ Fin.cases (by simp [hB]) fun i ↦ ?_)
-    have h₁ := h i 0
-    have h₂ := h i j.succ
-    simp only [hB, of_apply, Fin.cons_succ, Fin.cons_zero, one_mul]
-    field_simp
-    ring
-  have hsub : B.submatrix Fin.succ Fin.succ =
+  -- Eliminate the first column; what remains below the first row is a scaled Cauchy matrix.
+  set A : Matrix (Fin (n + 1)) (Fin (n + 1)) K := of fun j ↦ Fin.cons 1 fun i ↦ (a i + b j)⁻¹
+    with hA
+  have hcol (j : Fin n) : gaussStep A 0 j.succ 0 = 0 := by
+    rw [gaussStep_apply_of_lt_of_le _ j.succ_pos le_rfl]
+    simp [hA]
+  have hsub : (gaussStep A 0).submatrix Fin.succ Fin.succ =
       (of fun i j : Fin n ↦ (a i + b 0)⁻¹ * ((b 0 - b j.succ) * (a i + b j.succ)⁻¹))ᵀ := by
     ext j i
-    simp only [hB, submatrix_apply, transpose_apply, of_apply, Fin.cons_succ]
+    rw [submatrix_apply, gaussStep_apply_of_lt_of_le _ j.succ_pos (Fin.zero_le _)]
+    simp only [hA, transpose_apply, of_apply, Fin.cons_succ, Fin.cons_zero, div_one, one_mul]
+    field_simp [h i 0, h i j.succ]
     ring
   have h1 := det_mul_column (fun i : Fin n ↦ (a i + b 0)⁻¹)
     (of fun i j : Fin n ↦ (b 0 - b j.succ) * (a i + b j.succ)⁻¹)
@@ -140,9 +136,10 @@ theorem det_cons_one_cauchy {K : Type*} [Field K] {n : ℕ} (a : Fin n → K) (b
   simp only [of_apply] at h1 h2
   have hneg : ∏ j : Fin n, (b 0 - b j.succ) = (-1) ^ n * ∏ j : Fin n, (b j.succ - b 0) := by
     simpa using Finset.prod_neg (s := univ) fun j : Fin n ↦ b j.succ - b 0
-  rw [hrow, det_succ_eq_mul_det_submatrix_of_column_zero B fun j ↦ by simp [hB], hsub,
-    det_transpose, h1, h2, det_cauchy a (fun j ↦ b j.succ) fun i j ↦ h i j.succ, hneg]
-  simp only [hB, of_apply, Fin.cons_zero, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ,
+  rw [← det_gaussStep A (k := 0) fun j hj ↦ by simp at hj,
+    det_succ_eq_mul_det_submatrix_of_column_zero _ hcol, hsub, det_transpose, h1, h2,
+    det_cauchy a (fun j ↦ b j.succ) fun i j ↦ h i j.succ, hneg, gaussStep_apply_of_le _ le_rfl]
+  simp only [hA, of_apply, Fin.cons_zero, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ,
     prod_mul_distrib, prod_inv_distrib, div_eq_mul_inv, mul_inv]
   ring
 

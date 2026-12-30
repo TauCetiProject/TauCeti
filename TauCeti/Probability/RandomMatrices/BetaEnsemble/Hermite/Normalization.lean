@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.MeasureTheory.Group.Translation.InvariantIntegrable
 import TauCeti.MeasureTheory.Integral.Selberg.Exponential
-import TauCeti.Probability.Distributions.Gaussian.Pi
+import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -207,15 +207,11 @@ theorem oneBodyBetaEnsemble_zero_gaussian {r : ℝ} (hr : 0 < r) (n : ℕ) :
     rw [integral_gaussian, mul_inv, inv_inv, ← Real.sqrt_inv, ← Real.sqrt_mul (by positivity)]
     congr 1
     field_simp
-  rw [pi_gaussianReal_eq_withDensity_prod_gaussianPDF fun _ ↦ hv, ← volume_pi,
-    oneBodyBetaEnsemble_def, oneBodyBetaPartition_def]
-  simp only [oneBodyBetaWeight_def, Real.rpow_zero, mul_one]
-  rw [integral_fintype_prod_volume_eq_pow (fun t : ℝ ↦ Real.exp (-(r / 2) * t ^ 2)), hZ]
-  refine congrArg _ (funext fun x ↦ ?_)
-  simp only [gaussianPDF]
-  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ gaussianPDFReal_nonneg _ _ _]
-  simp only [gaussianPDFReal_toNNReal_inv, Finset.prod_mul_distrib (f := fun _ ↦ _ * _),
-    Finset.prod_const, Finset.card_univ, inv_pow, inv_inv, sub_zero]
+  rw [oneBodyBetaEnsemble_zero_left (fun _ ↦ (Real.exp_pos _).le), hZ]
+  refine congrArg _ (funext fun _ ↦ ?_)
+  rw [gaussianReal_of_var_ne_zero 0 hv]
+  refine congrArg _ (funext fun t ↦ ?_)
+  rw [gaussianPDF, gaussianPDFReal_toNNReal_inv, inv_inv]
   ring_nf
 
 /-- For every real `β`, the one-particle partition function equals the explicit Gamma-product

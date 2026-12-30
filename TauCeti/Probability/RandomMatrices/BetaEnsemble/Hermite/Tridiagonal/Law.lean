@@ -14,7 +14,7 @@ import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.MeasureTheory.Integral.Selberg.Secular
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
-import TauCeti.Order.Fin.Interlacing
+import TauCeti.MeasureTheory.Order.Interlacing
 import TauCeti.Probability.Distributions.Dirichlet.Chi
 import TauCeti.Probability.Distributions.Dirichlet.DixonAnderson
 import TauCeti.Probability.Distributions.Gamma.Gaussian
@@ -368,24 +368,24 @@ private theorem lintegral_pairWeight_of_strictAnti (hβ : 0 < β) (r : ℝ) {y :
 eigenvalues, with a Dirichlet law. -/
 private theorem lintegral_pairWeight (hβ : 0 < β) (r : ℝ)
     {F : (Fin (n + 1) → ℝ) × EuclideanSpace ℝ (Fin (n + 1)) → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ x, ∫⁻ y, (strictInterlacingPairs n).indicator (fun z ↦ ENNReal.ofReal (pairWeight β r z) *
+    ∫⁻ x, ∫⁻ y, (strictInterlacingPairs ℝ n).indicator (fun z ↦ ENNReal.ofReal (pairWeight β r z) *
         F (z.2, interlacingWeight z.1 z.2)) (x, y) =
       ENNReal.ofReal (dirichletConst β n) *
         ∫⁻ y in {y | StrictAnti y}, ENNReal.ofReal (eigenvalueWeight β r y) *
           ∫⁻ w, F (y, w) ∂dirichletMeasure fun _ ↦ β / 2 := by
-  have hJ : Measurable ((strictInterlacingPairs n).indicator fun z ↦
+  have hJ : Measurable ((strictInterlacingPairs ℝ n).indicator fun z ↦
       ENNReal.ofReal (pairWeight β r z) * F (z.2, interlacingWeight z.1 z.2)) :=
     ((measurable_pairWeight β r).ennreal_ofReal.mul (hF.comp
       (measurable_snd.prodMk measurable_interlacingWeight))).indicator
         (measurableSet_strictInterlacingPairs n)
-  rw [lintegral_lintegral_swap (f := fun x y ↦ (strictInterlacingPairs n).indicator (fun z ↦
+  rw [lintegral_lintegral_swap (f := fun x y ↦ (strictInterlacingPairs ℝ n).indicator (fun z ↦
       ENNReal.ofReal (pairWeight β r z) * F (z.2, interlacingWeight z.1 z.2)) (x, y))
         hJ.aemeasurable, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     ← lintegral_indicator isOpen_setOf_strictAnti.measurableSet]
   refine lintegral_congr fun y ↦ ?_
   by_cases hy : StrictAnti y
   · have hsec : {x : Fin n → ℝ | ∀ i, y i.succ < x i ∧ x i < y i.castSucc} =
-        (fun x ↦ (x, y)) ⁻¹' strictInterlacingPairs n :=
+        (fun x ↦ (x, y)) ⁻¹' strictInterlacingPairs ℝ n :=
       Set.ext fun x ↦ by simp
     rw [Set.indicator_of_mem (by exact hy), ← lintegral_pairWeight_of_strictAnti hβ r hy
       fun w ↦ F (y, w), hsec, ← lintegral_indicator
@@ -418,7 +418,7 @@ private theorem lintegral_secularCoeff {K : ℝ≥0∞} {g : (Fin (n + 1) → �
       G (x, z) = 0) (x : Fin n → ℝ) :
     {x | StrictAnti x}.indicator (fun x ↦ ENNReal.ofReal (eigenvalueWeight β r x) *
         ∫⁻ z, g z * G (x, z)) x =
-      K * ∫⁻ y, (strictInterlacingPairs n).indicator
+      K * ∫⁻ y, (strictInterlacingPairs ℝ n).indicator
         (fun z ↦ ENNReal.ofReal (pairWeight β r z) * H z) (x, y) := by
   by_cases hx : StrictAnti x
   swap
@@ -426,10 +426,9 @@ private theorem lintegral_secularCoeff {K : ℝ≥0∞} {g : (Fin (n + 1) → �
       (fun h ↦ hx (strictAnti_left_of_strictInterlacing (mem_strictInterlacingPairs_iff.1 h))) _,
       lintegral_zero, mul_zero]
   set Dx := {y : Fin (n + 1) → ℝ | ∀ i, y i.succ < x i ∧ x i < y i.castSucc}
-  have hsec : Dx = Prod.mk x ⁻¹' strictInterlacingPairs n :=
+  have hsec : Dx = Prod.mk x ⁻¹' strictInterlacingPairs ℝ n :=
     Set.ext fun y ↦ by simp [Dx]
-  have hDx : MeasurableSet Dx :=
-    hsec ▸ measurable_prodMk_left (measurableSet_strictInterlacingPairs n)
+  have hDx : MeasurableSet Dx := measurableSet_setOf_strictInterlacing_right x
   have hJ : Measurable fun y ↦ ENNReal.ofReal (pairWeight β r (x, y)) * H (x, y) :=
     ((measurable_pairWeight β r).ennreal_ofReal.mul hH).comp measurable_prodMk_left
   calc _ = ENNReal.ofReal (eigenvalueWeight β r x) *
@@ -518,13 +517,13 @@ private theorem exists_lintegral_pair (hβ : 0 < β) (hr : 0 < r) (n : ℕ) {C :
     ∃ K : ℝ≥0∞, ∀ H : (Fin (n + 1) → ℝ) × (Fin (n + 2) → ℝ) → ℝ≥0∞, Measurable H →
       ∫⁻ p, H (orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ),
           orderedEigenvalues (tridiagonalModel p)) ∂tridiagonalEntryLaw β r (n + 2) =
-        K * ∫⁻ x, ∫⁻ y, (strictInterlacingPairs (n + 1)).indicator
+        K * ∫⁻ x, ∫⁻ y, (strictInterlacingPairs ℝ (n + 1)).indicator
           (fun z ↦ ENNReal.ofReal (pairWeight β r z) * H z) (x, y) := by
   obtain ⟨K, hK⟩ := exists_gaussianPDF_mul_prod_gammaPDF (n := n + 1) β r
   refine ⟨C * K, fun H hH ↦ ?_⟩
   -- On the interlacing pairs, `H` factors through the secular coordinates.
   obtain ⟨G, hGm, hG, hG₀⟩ := exists_measurable_secularCoeff_eq hH
-  have hJ : Measurable ((strictInterlacingPairs (n + 1)).indicator
+  have hJ : Measurable ((strictInterlacingPairs ℝ (n + 1)).indicator
       fun z ↦ ENNReal.ofReal (pairWeight β r z) * H z) :=
     ((measurable_pairWeight β r).ennreal_ofReal.mul hH).indicator
       (measurableSet_strictInterlacingPairs (n + 1))

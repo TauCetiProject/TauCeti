@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
@@ -43,6 +44,8 @@ the `i`-th variable the separated product with the `i`-th factor replaced by its
 * `TauCeti.hasFDerivAt_prod_comp_eval`, `TauCeti.fderiv_prod_comp_eval_apply_single`: the derivative
   of a separated product `z ↦ ∏ i, φ i (z i)`, whose partial derivative in the `i`-th variable
   replaces the `i`-th factor by its derivative.
+* `TauCeti.hasFDerivAt_const_mul_prod_const_sub`: the derivative of `z ↦ c * ∏ i, (a - z i)` at a
+  point with no coordinate equal to `a`.
 * `TauCeti.fderiv_prod_apply_single`: the partial derivatives of the coordinate product.
 * `TauCeti.fderiv_apply_single_eq_of_comp_swap`: a function invariant under swapping two
   coordinates has equal partial derivatives in them at points where these coordinates agree.
@@ -158,6 +161,23 @@ theorem hasFDerivAt_prod_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt 
     HasFDerivAt (fun z : ι → 𝕜 ↦ ∏ i, φ i (z i))
       (∑ i, (∏ j ∈ Finset.univ.erase i, φ j (y j)) • φ' i • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y :=
   HasFDerivAt.finsetProd fun i _ ↦ (hφ i).comp_hasFDerivAt y (hasFDerivAt_apply i y)
+
+omit [DecidableEq ι] in
+/-- The derivative of `z ↦ c * ∏ i, (a - z i)`, a multiple of the value at `a` of the monic
+polynomial with the roots `z i`, at a point `y` with no coordinate equal to `a`. It is
+`-(c * ∏ j, (a - y j)) * ∑ i, (a - y i)⁻¹ • dzᵢ`. -/
+theorem hasFDerivAt_const_mul_prod_const_sub (c : 𝕜) {a : 𝕜} (h : ∀ i, y i ≠ a) :
+    HasFDerivAt (fun z : ι → 𝕜 ↦ c * ∏ i, (a - z i))
+      (∑ i, (-(c * ∏ j, (a - y j)) * (a - y i)⁻¹) • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y := by
+  classical
+  refine ((hasFDerivAt_prod_comp_eval fun i ↦ (hasDerivAt_id' (y i)).const_sub a).const_mul
+    c).congr_fderiv ?_
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hi : a - y i ≠ 0 := sub_ne_zero.2 (h i).symm
+  rw [smul_smul, smul_smul, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
+  congr 1
+  field_simp
 
 /-- **The partial derivative of a separated product.** Differentiating `z ↦ ∏ j, φ j (z j)` in the
 `i`-th variable replaces the factor `φ i` by its derivative. -/

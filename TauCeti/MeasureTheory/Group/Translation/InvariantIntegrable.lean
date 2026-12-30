@@ -47,18 +47,14 @@ theorem Integrable.ae_eq_zero_of_add_right_ae_eq {f : E → F} (hf : Integrable 
     hf.norm.mul_bdd (Real.continuous_arctan.measurable.comp hg).aestronglyMeasurable
       (.of_forall fun x ↦ (abs_lt.2 (Real.arctan_mem_Ioo (g x))).le)
   have hℓm : Measurable ℓ := ℓ.continuous.measurable
-  have hpos (x : E) : 0 < Real.arctan (ℓ x + 1) - Real.arctan (ℓ x) :=
-    sub_pos.2 (Real.arctan_strictMono (lt_add_one _))
-  have h₀ : ∫ x, ‖f x‖ * (Real.arctan (ℓ x + 1) - Real.arctan (ℓ x)) ∂μ = 0 := by
-    simp only [mul_sub]
-    rw [integral_sub (hint (hℓm.add_const 1)) (hint hℓm), sub_eq_zero,
-      ← integral_add_right_eq_self (fun x ↦ ‖f x‖ * Real.arctan (ℓ x)) v]
+  have hlt (x : E) : Real.arctan (ℓ x) < Real.arctan (ℓ x + 1) :=
+    Real.arctan_strictMono (lt_add_one _)
+  have heq : ∫ x, ‖f x‖ * Real.arctan (ℓ x) ∂μ = ∫ x, ‖f x‖ * Real.arctan (ℓ x + 1) ∂μ := by
+    rw [← integral_add_right_eq_self (fun x ↦ ‖f x‖ * Real.arctan (ℓ x)) v]
     exact integral_congr_ae (h.mono fun x hx ↦ by simp only [hx, map_add, hℓ])
-  have hint₀ : Integrable (fun x ↦ ‖f x‖ * (Real.arctan (ℓ x + 1) - Real.arctan (ℓ x))) μ := by
-    simp only [mul_sub]
-    exact (hint (hℓm.add_const 1)).sub (hint hℓm)
-  filter_upwards [(integral_eq_zero_iff_of_nonneg
-    (fun x ↦ mul_nonneg (norm_nonneg _) (hpos x).le) hint₀).1 h₀] with x hx
-  exact norm_eq_zero.1 ((mul_eq_zero.1 hx).resolve_right (hpos x).ne')
+  filter_upwards [(integral_eq_iff_of_ae_le (hint hℓm) (hint (hℓm.add_const 1))
+    (.of_forall fun x ↦ mul_le_mul_of_nonneg_left (hlt x).le (norm_nonneg _))).1 heq] with x hx
+  by_contra hfx
+  exact (hlt x).ne (mul_left_cancel₀ (norm_ne_zero_iff.2 hfx) hx)
 
 end MeasureTheory
