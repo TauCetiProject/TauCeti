@@ -35,6 +35,7 @@ at the identity section.
   from `Γ` to `H`.
 * `TauCeti.ConstantGroup.semidirectPoint_inl` and `TauCeti.ConstantGroup.semidirectPoint_inr`: the
   points of the two factors.
+* `TauCeti.ConstantGroup.semidirectPoint_conj_inl`: conjugation by a point of the normal factor.
 * `TauCeti.ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint`: the projection to the acting
   factor on points.
 * `TauCeti.ConstantGroup.exists_eq_semidirectPoint_of_mapValue_eq`: descent of points along an
@@ -123,6 +124,14 @@ theorem semidirectPoint_inl (n : WithConv (H →ₐ[R] A)) :
   rw [← MulEquiv.eq_symm_apply] at h
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inl]
   simp
+
+/-- Conjugation by a point of the normal factor, on points. -/
+theorem semidirectPoint_conj_inl (n : WithConv (H →ₐ[R] A))
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) :
+    semidirectPoint ρ A (MulAut.conj (SemidirectProduct.inl n) x) =
+      BialgHom.mapDomain (action ρ).coordinateInl.hom n * semidirectPoint ρ A x *
+        (BialgHom.mapDomain (action ρ).coordinateInl.hom n)⁻¹ := by
+  rw [MulAut.conj_apply, map_mul, map_mul, map_inv, semidirectPoint_inl]
 
 /-- The inclusion of the acting factor, on points: an element `γ` of `Γ` gives the constant point
 `γ` of `Γ_R`. -/

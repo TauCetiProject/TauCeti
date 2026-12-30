@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.PiTensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.PiTensorProduct.Option
 public import TauCeti.LinearAlgebra.PiTensorProduct.Sigma
 public import TauCeti.RingTheory.PiTensorProduct.FiberwiseMul
-import Mathlib.LinearAlgebra.PiTensorProduct.Finsupp
+import Mathlib.LinearAlgebra.PiTensorProduct.DFinsupp
 
 /-!
 # Algebra equivalences for indexed tensor products
@@ -39,10 +39,11 @@ tensor powers of a single commutative algebra, `PiTensorProduct.fiberwiseMul` co
 reindexing along a commuting square of index maps (`PiTensorProduct.reindex_fiberwiseMul`, bundled
 as `PiTensorProduct.reindexAlgEquiv_comp_fiberwiseMul`).
 
-For finite index types, the tensor product of the split algebras `κ i → R` is the split algebra
-of functions on `Π i, κ i` (`PiTensorProduct.piScalarAlgEquiv`), built from Mathlib's
-`PiTensorProduct.ofFinsuppEquiv'`. On a tensor power of `κ → R`, permuting the factors becomes
-precomposition on functions on `ι → κ`.
+For finite index types, the tensor product of the products `∀ j, A i j` of algebras is the product
+over `p : Π i, κ i` of the algebras `⨂[R] i, A i (p i)` (`PiTensorProduct.piAlgEquiv`), built from
+Mathlib's `PiTensorProduct.ofDFinsuppEquiv`. In particular, the tensor product of the split algebras
+`κ i → R` is the split algebra of functions on `Π i, κ i` (`PiTensorProduct.piScalarAlgEquiv`). On a
+tensor power of `κ → R`, permuting the factors becomes precomposition on functions on `ι → κ`.
 
 A finite tensor product of commutative algebras commutes with base change: for a commutative
 `R`-algebra `T`, `T ⊗[R] ⨂[R] i, A i ≃ₐ[T] ⨂[T] i, T ⊗[R] A i`
@@ -521,39 +522,74 @@ theorem prodAlgEquiv_symm_tprod (m : ι × κ → A) :
 
 end Prod
 
+section Pi
+
+variable {ι : Type*} [Finite ι] {κ : ι → Type*} [∀ i, Finite (κ i)]
+  {A : ∀ i, κ i → Type*} [∀ i j, Semiring (A i j)] [∀ i j, Algebra R (A i j)]
+
+variable (R A) in
+/-- The underlying linear equivalence of `PiTensorProduct.piAlgEquiv`. -/
+private noncomputable def piLinearEquiv :
+    (⨂[R] i, ∀ j, A i j) ≃ₗ[R] ∀ p : ∀ i, κ i, ⨂[R] i, A i (p i) := by
+  classical
+  have := Fintype.ofFinite ι
+  have (i : ι) := Fintype.ofFinite (κ i)
+  exact congr (fun i ↦ (DFinsupp.linearEquivFunOnFintype (R := R) (M := A i)).symm) ≪≫ₗ
+    ofDFinsuppEquiv ≪≫ₗ DFinsupp.linearEquivFunOnFintype
+
+private theorem piLinearEquiv_tprod (f : ∀ i j, A i j) (p : ∀ i, κ i) :
+    piLinearEquiv R A (tprod R f) p = tprod R fun i ↦ f i (p i) := by
+  classical
+  have := Fintype.ofFinite ι
+  have (i : ι) := Fintype.ofFinite (κ i)
+  simp only [piLinearEquiv, LinearEquiv.trans_apply, congr_tprod,
+    DFinsupp.linearEquivFunOnFintype_apply, DFinsupp.linearEquivFunOnFintype_symm_apply,
+    ofDFinsuppEquiv_tprod_apply]
+  exact congrArg (tprod R) (funext fun i ↦
+    congrFun (DFinsupp.equivFunOnFintype.apply_symm_apply (f i)) (p i))
+
+variable (R A) in
+/-- For finite index types, a tensor product of finite products of algebras is the product of the
+tensor products: the component at `p` of the pure tensor `⨂ₜ fᵢ` is `⨂ₜ fᵢ (p i)`. -/
+noncomputable def piAlgEquiv : (⨂[R] i, ∀ j, A i j) ≃ₐ[R] ∀ p : ∀ i, κ i, ⨂[R] i, A i (p i) :=
+  AlgEquiv.ofLinearEquiv (piLinearEquiv R A) <|
+    LinearMap.map_mul_iff _ |>.mpr <| by
+      ext f g p
+      simp [tprod_mul_tprod, piLinearEquiv_tprod, Pi.mul_def]
+
+/-- The component at `p` of `PiTensorProduct.piAlgEquiv` sends `⨂ₜ fᵢ` to `⨂ₜ fᵢ (p i)`. -/
+@[simp]
+theorem piAlgEquiv_tprod (f : ∀ i j, A i j) (p : ∀ i, κ i) :
+    piAlgEquiv R A (tprod R f) p = tprod R fun i ↦ f i (p i) :=
+  piLinearEquiv_tprod f p
+
+/-- The component at `p` of `PiTensorProduct.piAlgEquiv` is the tensor product of the evaluations
+at `p i`. -/
+theorem piAlgEquiv_apply (x : ⨂[R] i, ∀ j, A i j) (p : ∀ i, κ i) :
+    piAlgEquiv R A x p = mapAlgHom (fun i ↦ Pi.evalAlgHom R (A i) (p i)) x := by
+  induction x using PiTensorProduct.induction_on with
+  | smul_tprod r f => simp
+  | add x y hx hy => rw [map_add, map_add, Pi.add_apply, hx, hy]
+
+end Pi
+
 section PiScalar
 
 variable {ι : Type*} [Fintype ι] {κ : ι → Type*} [∀ i, Finite (κ i)]
-
-variable (R κ) in
-/-- The underlying linear equivalence of `PiTensorProduct.piScalarAlgEquiv`. -/
-private noncomputable def piScalarLinearEquiv :
-    (⨂[R] i, (κ i → R)) ≃ₗ[R] ((Π i, κ i) → R) := by
-  classical
-  exact congr (fun i ↦ (Finsupp.linearEquivFunOnFinite R R (κ i)).symm) ≪≫ₗ
-    ofFinsuppEquiv' ≪≫ₗ Finsupp.linearEquivFunOnFinite R R (Π i, κ i)
-
-private theorem piScalarLinearEquiv_tprod (f : Π i, κ i → R) :
-    piScalarLinearEquiv R κ (tprod R f) = fun p ↦ ∏ i, f i (p i) := by
-  classical
-  ext p
-  simp [piScalarLinearEquiv]
 
 variable (R κ) in
 /-- For finite index types, the tensor product of the function algebras `κ i → R` is the algebra
 of functions on the product `Π i, κ i`: the pure tensor `⨂ₜ fᵢ` is the function
 `p ↦ ∏ i, fᵢ (p i)`. In particular, a tensor power of a split algebra `κ → R` is split. -/
 noncomputable def piScalarAlgEquiv : (⨂[R] i, (κ i → R)) ≃ₐ[R] ((Π i, κ i) → R) :=
-  AlgEquiv.ofLinearEquiv (piScalarLinearEquiv R κ) <|
-    LinearMap.map_mul_iff _ |>.mpr <| by
-      ext f g p
-      simp [tprod_mul_tprod, piScalarLinearEquiv_tprod, Finset.prod_mul_distrib]
+  (piAlgEquiv R fun _ _ ↦ R).trans (AlgEquiv.piCongrRight fun _ ↦ constantBaseRingEquiv ι R)
 
 /-- `PiTensorProduct.piScalarAlgEquiv` sends `⨂ₜ fᵢ` to `p ↦ ∏ i, fᵢ (p i)`. -/
 @[simp]
 theorem piScalarAlgEquiv_tprod (f : Π i, κ i → R) :
-    piScalarAlgEquiv R κ (tprod R f) = fun p ↦ ∏ i, f i (p i) :=
-  piScalarLinearEquiv_tprod f
+    piScalarAlgEquiv R κ (tprod R f) = fun p ↦ ∏ i, f i (p i) := by
+  ext p
+  simp [piScalarAlgEquiv]
 
 /-- `PiTensorProduct.piScalarAlgEquiv` sends the function `f` placed in slot `i` to
 `p ↦ f (p i)`. It is a pre-simp lemma since `singleAlgHom_apply` would otherwise rewrite the
