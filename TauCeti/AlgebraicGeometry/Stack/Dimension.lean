@@ -102,8 +102,8 @@ private theorem IsDimAt.unique {p : X.pointSet} {d d' : WithTop ℤ} (hd : IsDim
     (hd' : IsDimAt p d') : d = d' := by
   obtain ⟨U, a, u, ha, _, rfl, hu⟩ := hd
   obtain ⟨V, b, v, hb, _, hab, hv⟩ := hd'
-  have ha' := ha.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace
-  have hb' := hb.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace
+  have ha' := ha.locallyOfFiniteTypeSpace_of_smoothSpace
+  have hb' := hb.locallyOfFiniteTypeSpace_of_smoothSpace
   obtain ⟨W, ψ, s, t, hψ, hs, ht, hW⟩ :=
     hb.isRepresentableBySpaces.exists_chart_twoFiberProduct_ofScheme a
   obtain ⟨w, hsw, htw⟩ := hW u v hab.symm
@@ -204,8 +204,8 @@ theorem dimAt_eq_add_relDimAt_of_pointSetOfHom_eq [IsLocallyNoetherian V]
     {f : X ⟶ Y} (hf : RepresentableProperty Spaces.SmoothSpace f) {p : X.pointSet} {v : V}
     (hv : pointSetOfHom b v = pointSetMap f p) :
     dimAt X p = dimAt Y (pointSetMap f p) + ((relDimAt f p : ℤ) : WithTop ℤ) := by
-  have hb' := hb.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace
-  have hf' := hf.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace
+  have hb' := hb.locallyOfFiniteTypeSpace_of_smoothSpace
+  have hf' := hf.locallyOfFiniteTypeSpace_of_smoothSpace
   -- An étale chart `W` of `V ×_Y X` is smooth over `V` and over `X`.
   obtain ⟨W, ψ, h, hψ, hh, hW⟩ := hf.isRepresentableBySpaces.exists_chart_twoFiberProduct b
   obtain ⟨w, hhw, hw⟩ := hW v p hv
@@ -233,7 +233,7 @@ theorem dimAt_eq_add_relDimAt [IsLocallyNoetherian V]
     (hf : RepresentableProperty Spaces.SmoothSpace f) (p : X.pointSet) :
     dimAt X p = dimAt Y (pointSetMap f p) + ((relDimAt f p : ℤ) : WithTop ℤ) :=
   have ⟨_, hv⟩ := hb.pointSetOfHom_surjective (pointSetMap f p)
-  dimAt_eq_add_relDimAt_of_pointSetOfHom_eq (Spaces.smoothSpace_def ▸ hb.smooth) hf hv
+  dimAt_eq_add_relDimAt_of_pointSetOfHom_eq hb.smoothSpace hf hv
 
 /-- Étale morphisms representable by algebraic spaces, for instance equivalences and open
 immersions, preserve the dimension at a point. -/
@@ -311,7 +311,7 @@ theorem dim_eq_neg_of_smoothAtlas {K : Type u} [Field K]
     {a : (ofScheme (Spec (.of K))).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) {g : ℕ}
     (hg : ∀ p, relDimAt a p = g) : dim X = ((-g : ℤ) : EInt) := by
   rw [dim_eq_iSup_of_surjective ha.pointSetOfHom_surjective]
-  simp_rw [dimAt_eq_sub (n := 0) (Spaces.smoothSpace_def ▸ ha.smooth)
+  simp_rw [dimAt_eq_sub (n := 0) ha.smoothSpace
     (topologicalKrullDimAt_spec_field K _), hg, Nat.cast_zero, zero_sub]
   exact ciSup_const
 

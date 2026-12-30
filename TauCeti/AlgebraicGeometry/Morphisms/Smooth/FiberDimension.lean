@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.Topology.KrullDimension.Local.OpenMap
@@ -83,12 +84,10 @@ theorem topologicalKrullDim_eq_add_of_smoothOfRelativeDimension (n : ℕ) [IsLoc
   have : Smooth f := SmoothOfRelativeDimension.smooth n f
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
   refine f.topologicalKrullDim_eq_add_of_generalizingMap (Flat.generalizingMap f) n fun y ↦ ?_
-  -- Every fibre is nonempty and has dimension `n` at each of its points.
+  -- Every fibre is nonempty, so it has dimension `n`.
   obtain ⟨x, rfl⟩ := f.surjective y
   have : Nonempty (f.fiber (f x)) := ⟨f.asFiber x⟩
-  rw [iSup_topologicalKrullDimAt]
-  simp_rw [f.topologicalKrullDimAt_fiber, f.fiberDimAt_eq_of_smoothOfRelativeDimension n]
-  exact ciSup_const
+  exact f.topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension (f x)
 
 /-- **Local dimension along a smooth morphism.** For `f : X ⟶ Y` smooth and `Y` locally Noetherian,
 `dim_x X = dim_{f x} Y + dim_x X_{f x}`. -/

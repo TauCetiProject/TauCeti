@@ -284,9 +284,9 @@ theorem exists_smoothOfRelativeDimension_etale_image {X Y S : Scheme.{u}}
   have h : W ≤ u ⁻¹ᵁ U := fun w hw ↦ ⟨⟨w, hw⟩, rfl⟩
   let p := u.resLE U W h
   have : Etale p := inferInstanceAs (Etale (u.resLE U W h))
-  have : Surjective p := ⟨fun z ↦ by
-    obtain ⟨w, hw⟩ : z.val ∈ Set.range g := z.property
-    exact ⟨w, Subtype.ext ((u.coe_resLE_apply h w).trans hw)⟩⟩
+  have : Surjective p := u.surjective_resLE_of_subset_image h <| by
+    rintro _ ⟨⟨w, hw⟩, rfl⟩
+    exact ⟨w, hw, rfl⟩
   have hd : SmoothOfRelativeDimension d (p ≫ U.ι ≫ f) := by
     rw [← Category.assoc, u.resLE_comp_ι h, Category.assoc]
     exact hdW

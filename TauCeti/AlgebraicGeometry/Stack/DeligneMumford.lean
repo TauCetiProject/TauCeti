@@ -35,6 +35,8 @@ As for algebraic stacks, no separation or quasi-compactness condition is imposed
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.etaleAtlas_ofSheafMap_iff`,
   `TauCeti.AlgebraicGeometry.StackInGroupoids.etaleAtlas_ofSheafMap_yoneda_map_iff`: the étale
   atlases of an algebraic space and of a scheme.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.exists_etaleAtlas`: a pseudofunctor
+  representable by an algebraic space has an étale atlas.
 * `TauCeti.AlgebraicGeometry.IsDeligneMumford`: Deligne-Mumford stacks.
 * `TauCeti.AlgebraicGeometry.IsDeligneMumford.ofSpace`,
   `TauCeti.AlgebraicGeometry.IsDeligneMumford.ofScheme`: algebraic spaces and schemes are
@@ -152,6 +154,16 @@ theorem Spaces.EtaleAtlas.etaleAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u)
       (StackInGroupoids.ofSheafMap a) :=
   (StackInGroupoids.etaleAtlas_ofSheafMap_iff ⟨U, a.hom, ha⟩ a).2
     ha.isEtaleSpace_inf_surjectiveOnPoints
+
+/-- A pseudofunctor representable by an algebraic space has an étale atlas, given by an étale atlas
+of the algebraic space. -/
+theorem IsRepresentableBySpace.exists_etaleAtlas {P : SchPseudofunctor.{u}}
+    (hP : IsRepresentableBySpace P) :
+    ∃ (U : Scheme.{u}) (a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ P),
+      EtaleAtlas a := by
+  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff P).1 hP
+  obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
+  exact ⟨U, _, (Spaces.EtaleAtlas.etaleAtlas (a := ⟨a⟩) ha).comp_of_isEquivalence φ⟩
 
 /-! ### Deligne-Mumford stacks -/
 

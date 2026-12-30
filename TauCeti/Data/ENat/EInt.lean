@@ -67,8 +67,12 @@ theorem toEInt_ofNat (n : ℕ) [n.AtLeastTwo] : toEInt ofNat(n) = ofNat(n) := (r
 
 @[simp]
 theorem toEInt_add (d e : WithBot ℕ∞) : toEInt (d + e) = toEInt d + toEInt e := by
-  simp_rw [toEInt_def]
-  exact WithBot.map_add (Nat.castAddMonoidHom ℤ).withTopMap d e
+  -- The map `WithTop.map` of the cast is the function of an additive map, so `WithBot.map_add`
+  -- applies.
+  have h : WithTop.map ((↑) : ℕ → ℤ) = (Nat.castAddMonoidHom ℤ).withTopMap := by
+    rw [AddMonoidHom.withTopMap_apply, Nat.coe_castAddMonoidHom]
+  simp_rw [toEInt_def, h]
+  exact WithBot.map_add _ d e
 
 /-- Adding a natural number in `ℤ ∪ {∞}` and in the extended integers. -/
 theorem coe_add_intCast_natCast (d : WithTop ℤ) (n : ℕ) :
@@ -94,19 +98,19 @@ theorem toEInt_inj {d e : WithBot ℕ∞} : toEInt d = toEInt e ↔ d = e :=
   toEInt_injective.eq_iff
 
 @[simp]
-theorem toEInt_eq_bot_iff {d : WithBot ℕ∞} : toEInt d = ⊥ ↔ d = ⊥ :=
-  toEInt_inj (e := ⊥)
+theorem toEInt_eq_bot_iff {d : WithBot ℕ∞} : toEInt d = ⊥ ↔ d = ⊥ := by
+  rw [← toEInt_bot, toEInt_inj]
 
 @[simp]
-theorem toEInt_eq_top_iff {d : WithBot ℕ∞} : toEInt d = ⊤ ↔ d = ⊤ :=
-  toEInt_inj (e := ⊤)
+theorem toEInt_eq_top_iff {d : WithBot ℕ∞} : toEInt d = ⊤ ↔ d = ⊤ := by
+  rw [← toEInt_top, toEInt_inj]
 
 /-- The embedding has an upper adjoint, sending negative integers to bottom. -/
 private theorem exists_forall_toEInt_le_iff (e : EInt) :
     ∃ e' : WithBot ℕ∞, ∀ d, toEInt d ≤ e ↔ d ≤ e' := by
   cases e using WithBotTop.rec with
-  | bot => exact ⟨⊥, fun d ↦ toEInt_le_toEInt (e := ⊥)⟩
-  | top => exact ⟨⊤, fun d ↦ toEInt_le_toEInt (e := ⊤)⟩
+  | bot => exact ⟨⊥, fun d ↦ by rw [← toEInt_bot, toEInt_le_toEInt]⟩
+  | top => exact ⟨⊤, fun d ↦ by rw [← toEInt_top, toEInt_le_toEInt]⟩
   | coe n =>
     obtain hn | hn := lt_or_ge n 0
     · refine ⟨⊥, fun d ↦ ⟨fun h ↦ ?_, fun h ↦ (toEInt_le_toEInt.2 h).trans bot_le⟩⟩
@@ -116,7 +120,7 @@ private theorem exists_forall_toEInt_le_iff (e : EInt) :
         exact WithBot.coe_le_coe.2 zero_le
       exact hn.not_ge (WithBotTop.coe_le_coe.1 ((toEInt_le_toEInt.2 h0).trans h))
     · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn
-      exact ⟨m, fun d ↦ toEInt_le_toEInt (e := m)⟩
+      exact ⟨m, fun d ↦ by rw [← toEInt_natCast, toEInt_le_toEInt]⟩
 
 /-- The embedding of `WithBot ℕ∞` into the extended integers preserves suprema. -/
 theorem toEInt_iSup {ι : Sort*} (d : ι → WithBot ℕ∞) : toEInt (⨆ i, d i) = ⨆ i, toEInt (d i) := by

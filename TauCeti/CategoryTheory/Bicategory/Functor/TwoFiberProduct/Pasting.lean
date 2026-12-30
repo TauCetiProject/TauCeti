@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
+
+/-!
+# Pasting 2-fibre products on the left
+
+Let `α : F ⟶ H`, `β : G ⟶ H` and `γ : K ⟶ F` be strong transformations of category-valued
+pseudofunctors. The pasting law `twoFiberProduct.pullbackRightPullbackFst` compares
+`twoFiberProduct γ (fst α β)` with `twoFiberProduct (γ ≫ α) β`. This file gives the versions in
+which the 2-fibre product of `α` and `β` is the left factor, and compares their projections.
+
+## Main declarations
+
+* `TauCeti.Stack.twoFiberProduct.pullbackLeftPullbackFst`: the comparison
+  `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences.
+* `TauCeti.Stack.twoFiberProduct.pullbackLeftPullbackFstSwap`: the comparison
+  `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct β (γ ≫ α)`, whose components are equivalences.
+-/
+
+public section
+
+open CategoryTheory Bicategory
+open scoped Pseudofunctor.StrongTrans
+
+namespace TauCeti.Stack.twoFiberProduct
+
+universe u' v' v u
+
+variable {C : Type u} [Category.{v} C]
+  {F G H K : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}}
+  (α : F ⟶ H) (β : G ⟶ H) (γ : K ⟶ F)
+
+/-- The pasting law `(F ×_H G) ×_F K ⟶ K ×_H G`, with the 2-fibre product of `α` and `β` as the
+left factor. Its components are equivalences (`isEquivalence_pullbackLeftPullbackFst_app`). -/
+def pullbackLeftPullbackFst : twoFiberProduct (fst α β) γ ⟶ twoFiberProduct (γ ≫ α) β :=
+  swap (fst α β) γ ≫ pullbackRightPullbackFst α β γ
+
+/-- The first projection after `pullbackLeftPullbackFst` is the projection to `K`. -/
+def pullbackLeftPullbackFstCompFst :
+    pullbackLeftPullbackFst α β γ ≫ fst (γ ≫ α) β ≅ snd (fst α β) γ :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (liftCompFst _ _ _ _ _) ≪≫ swapCompFst _ γ
+
+/-- The second projection after `pullbackLeftPullbackFst` is the composite of the projections
+`twoFiberProduct (fst α β) γ ⟶ twoFiberProduct α β ⟶ G`. -/
+def pullbackLeftPullbackFstCompSnd :
+    pullbackLeftPullbackFst α β γ ≫ snd (γ ≫ α) β ≅ fst (fst α β) γ ≫ snd α β :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (pullbackRightPullbackFstCompSnd α β γ) ≪≫
+    (α_ _ _ _).symm ≪≫ whiskerRightIso (swapCompSnd _ γ) _
+
+instance isEquivalence_pullbackLeftPullbackFst_app (X : LocallyDiscrete Cᵒᵖ) :
+    ((pullbackLeftPullbackFst α β γ).app X).toFunctor.IsEquivalence := by
+  rw [pullbackLeftPullbackFst]
+  infer_instance
+
+/-- The pasting law `(F ×_H G) ×_F K ⟶ G ×_H K`: `pullbackLeftPullbackFst` followed by the
+interchange of the factors. Its components are equivalences
+(`isEquivalence_pullbackLeftPullbackFstSwap_app`). -/
+def pullbackLeftPullbackFstSwap : twoFiberProduct (fst α β) γ ⟶ twoFiberProduct β (γ ≫ α) :=
+  pullbackLeftPullbackFst α β γ ≫ swap (γ ≫ α) β
+
+/-- The first projection after `pullbackLeftPullbackFstSwap` is the composite of the projections
+`twoFiberProduct (fst α β) γ ⟶ twoFiberProduct α β ⟶ G`. -/
+def pullbackLeftPullbackFstSwapCompFst :
+    pullbackLeftPullbackFstSwap α β γ ≫ fst β (γ ≫ α) ≅ fst (fst α β) γ ≫ snd α β :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (swapCompFst (γ ≫ α) β) ≪≫ pullbackLeftPullbackFstCompSnd α β γ
+
+/-- The second projection after `pullbackLeftPullbackFstSwap` is the projection to `K`. -/
+def pullbackLeftPullbackFstSwapCompSnd :
+    pullbackLeftPullbackFstSwap α β γ ≫ snd β (γ ≫ α) ≅ snd (fst α β) γ :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (swapCompSnd (γ ≫ α) β) ≪≫ pullbackLeftPullbackFstCompFst α β γ
+
+instance isEquivalence_pullbackLeftPullbackFstSwap_app (X : LocallyDiscrete Cᵒᵖ) :
+    ((pullbackLeftPullbackFstSwap α β γ).app X).toFunctor.IsEquivalence := by
+  rw [pullbackLeftPullbackFstSwap]
+  infer_instance
+
+end TauCeti.Stack.twoFiberProduct
+
+end

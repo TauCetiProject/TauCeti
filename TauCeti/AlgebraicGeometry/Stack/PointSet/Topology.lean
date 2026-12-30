@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Immersion
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.OfHom
+import TauCeti.AlgebraicGeometry.Stack.DeligneMumford
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 import TauCeti.Topology.Maps.OpenQuotient
 
@@ -54,11 +55,12 @@ quotient maps `V → |X|`, `U → |Y|` transfers the topological properties of `
   by algebraic spaces is surjective exactly when it is surjective on points.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isOpenMap_pointSetMap`: étale locally universally open
   morphisms are open on points.
-* `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.exists_isEtaleSpace`: a pseudofunctor
-  representable by an algebraic space has an étale chart surjective on points.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct`,
   `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct_ofScheme`: étale
   charts of base changes to schemes, with points over given points of the two factors.
+* `TauCeti.AlgebraicGeometry.SchPseudofunctor.exists_isEtaleSpace_twoFiberProduct`: every point of
+  the source of a morphism representable by algebraic spaces lies on an étale chart of a base
+  change to a scheme.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isOpenQuotientMap`: a smooth atlas induces an open
   quotient map on points.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.topologicalSpace_eq_coinduced`: the topology of `|X|` is
@@ -251,6 +253,13 @@ theorem pointSetMap_surjective_iff {f : X ⟶ Y} (hf : IsRepresentableBySpaces f
     refine ⟨_, (pointSetMap_fst_eq_pointSetMap_snd y f (pointSetMap φ r)).symm.trans ?_⟩
     rw [hr', pointSetMap_schemeEquivPointSet]
 
+/-- A smooth atlas is surjective on points. -/
+theorem _root_.TauCeti.AlgebraicGeometry.SmoothAtlas.pointSetOfHom_surjective
+    {a : (ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) :
+    Function.Surjective (pointSetOfHom a) :=
+  pointSetOfHom_surjective_iff.2
+    ((pointSetMap_surjective_iff ha.surjective.isRepresentableBySpaces).2 ha.surjective)
+
 /-- **Images on points through a cover of a base change.** Let `f : X ⟶ Y` be a morphism,
 `y : h_T ⟶ Y` a morphism from a scheme, and `W` a scheme over `T ×_Y X` which is surjective on
 points, with structure map `h : W ⟶ T`. Then the inverse image in `T` of the image of `S ⊆ |X|` is
@@ -340,24 +349,6 @@ theorem isOpenMap_pointSetMap {f : X ⟶ Y}
   · exact (α_ _ _ _) ≪≫ whiskerLeftIso ψ (eqToIso hα) ≪≫ (ofSheafMapComp w' α).symm ≪≫
       eqToIso (congrArg ofSheafMap hhb)
 
-/-- **Étale charts.** A pseudofunctor representable by an algebraic space receives an étale
-morphism from a scheme which is surjective on points. -/
-theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpace.exists_isEtaleSpace
-    {Z : SchPseudofunctor.{u}} (hZ : IsRepresentableBySpace Z) :
-    ∃ (W : Scheme.{u}) (ψ : (ofScheme W).toSchPseudofunctor ⟶ Z),
-      RepresentableProperty Spaces.IsEtaleSpace ψ ∧ Function.Surjective (pointSetOfHom ψ) := by
-  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff _).1 hZ
-  obtain ⟨W, w, hw⟩ := hF.exists_etaleAtlas
-  let w' : Scheme.fppfTopology.yoneda.obj W ⟶ F := ⟨w⟩
-  have h : RepresentableProperty (Spaces.IsEtaleSpace ⊓ Spaces.SurjectiveOnPoints)
-      ((show (ofScheme W).toSchPseudofunctor ⟶ (ofSheaf F).toSchPseudofunctor from
-        ofSheafMap w') ≫ φ) :=
-    ((representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W) hF w').2
-      hw.isEtaleSpace_inf_surjectiveOnPoints).comp_of_isEquivalence φ
-  rw [representableProperty_inf_iff] at h
-  exact ⟨W, _, h.1, pointSetOfHom_surjective_iff.2
-    ((pointSetMap_surjective_iff h.2.isRepresentableBySpaces).2 h.2)⟩
-
 /-- **Étale charts of a base change.** Let `f : X ⟶ Y` be representable by algebraic spaces and let
 `y : h_T ⟶ Y` be a morphism from a scheme. Some étale chart `W` of `T ×_Y X` has a point over every
 pair of points of `T` and `X` with the same image in `Y`. -/
@@ -372,16 +363,29 @@ theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_tw
         ∀ (t : T) (p : X.pointSet), pointSetOfHom y t = pointSetMap f p →
           ∃ w : W, h w = t ∧
             pointSetOfHom (ψ ≫ TauCeti.Stack.twoFiberProduct.snd.{u + 1, u} y f) w = p := by
-  obtain ⟨W, ψ, hψ, hψs⟩ := ((isRepresentableBySpaces_iff f).1 hf y).exists_isEtaleSpace
+  obtain ⟨W, ψ, hψ⟩ := ((isRepresentableBySpaces_iff f).1 hf y).exists_etaleAtlas
   obtain ⟨h, e⟩ := exists_ofSheafMap_yoneda_map_eq
     (ψ ≫ TauCeti.Stack.twoFiberProduct.fst.{u + 1, u} y f)
-  refine ⟨W, ψ, h, hψ, e, fun t p htp ↦ ?_⟩
+  refine ⟨W, ψ, h, hψ.etale, e, fun t p htp ↦ ?_⟩
   obtain ⟨r, hr₁, hr₂⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq y f
     (p := schemeEquivPointSet T t) (q := p) (by rw [pointSetMap_schemeEquivPointSet, htp])
-  obtain ⟨w, rfl⟩ := hψs r
+  obtain ⟨w, rfl⟩ := hψ.smoothAtlas.pointSetOfHom_surjective r
   rw [pointSetMap_pointSetOfHom] at hr₁ hr₂
   exact ⟨w, pointSetOfHom_ofSheafMap_yoneda_map_eq_iff.1
     ((congrArg (pointSetOfHom · w) e.symm).trans hr₁), hr₂⟩
+
+/-- Every point of `X` lies on an étale chart of a base change of `f`. -/
+theorem exists_isEtaleSpace_twoFiberProduct (hf : IsRepresentableBySpaces f) (p : X.pointSet) :
+    ∃ (T : Scheme.{u}) (y : (ofScheme T).toSchPseudofunctor ⟶ Y) (W : Scheme.{u}) (h : W ⟶ T)
+      (ψ : (ofScheme W).toSchPseudofunctor ⟶ TauCeti.Stack.twoFiberProduct.{u + 1, u} y f) (w : W),
+      RepresentableProperty Spaces.IsEtaleSpace ψ ∧
+        ψ ≫ TauCeti.Stack.twoFiberProduct.fst.{u + 1, u} y f =
+            ofSheafMap (Scheme.fppfTopology.yoneda.map h) ∧
+          pointSetOfHom (ψ ≫ TauCeti.Stack.twoFiberProduct.snd.{u + 1, u} y f) w = p := by
+  obtain ⟨T, y, t, ht⟩ := exists_pointSetOfHom_eq (pointSetMap f p)
+  obtain ⟨W, ψ, h, hψ, e, hW⟩ := hf.exists_chart_twoFiberProduct y
+  obtain ⟨w, -, hw⟩ := hW t p ht
+  exact ⟨T, y, W, h, ψ, w, hψ, e, hw⟩
 
 /-- **Étale charts of a fibre product of schemes over a stack.** Let `a : h_U ⟶ Y` and `b : h_V ⟶ Y`
 be morphisms from schemes, with `b` representable by algebraic spaces. Some étale chart `W` of
@@ -426,11 +430,6 @@ universe u
 
 variable {X Y : SchPseudofunctor.{u}} {U : Scheme.{u}}
   {a : (ofScheme U).toSchPseudofunctor ⟶ X}
-
-/-- A smooth atlas is surjective on points. -/
-theorem pointSetOfHom_surjective (ha : SmoothAtlas a) : Function.Surjective (pointSetOfHom a) :=
-  pointSetOfHom_surjective_iff.2
-    ((pointSetMap_surjective_iff ha.surjective.isRepresentableBySpaces).2 ha.surjective)
 
 /-- **Smooth atlases remain open quotient maps after base change.** For a smooth atlas `h_U ⟶ X` and
 any morphism `f : Y ⟶ X`, the projection `Y ×_X U ⟶ Y` induces an open quotient map on points. -/

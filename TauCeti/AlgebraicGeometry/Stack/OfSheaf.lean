@@ -61,6 +61,8 @@ a product of schemes is the product of the stacks
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isEquivalence_lift_ofSheafMap_yoneda_map_app`:
   for a pullback square of schemes, the stack represented by the corner is the 2-fibre product of
   the represented stacks.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_scheme_twoFiberProduct`: the 2-fibre product of
+  represented stacks over a represented stack is represented by a fibre product of schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isEquivalence_prod'_ofSheafMap_yoneda_map_app`: the
   projections of a product of schemes induce an equivalence from each fibre of the stack of the
   product to the product of the fibres.
@@ -312,6 +314,31 @@ theorem isEquivalence_lift_ofSheafMap_yoneda_map_app {P X Y Z : Scheme.{u}} {f :
       (ofSheafMap (Scheme.fppfTopology.yoneda.map g)) e).app
         (.mk (op T))).toFunctor.IsEquivalence :=
   (isPullback_iff_isEquivalence_lift_ofSheafMap_app e).1 (H.map Scheme.fppfTopology.yoneda) T
+
+open scoped Pseudofunctor.StrongTrans in
+/-- The 2-fibre product of the stacks of two schemes over a third is the stack of a fibre product of
+schemes. -/
+theorem exists_scheme_twoFiberProduct {W T B : Scheme.{u}}
+    {η : (ofScheme W).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor} {h : W ⟶ T}
+    (hη : η = ofSheafMap (Scheme.fppfTopology.yoneda.map h)) (g : B ⟶ T) :
+    ∃ (W' : Scheme.{u}) (a : W' ⟶ W) (h' : W' ⟶ B)
+      (L : (ofScheme W').toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} η
+        (show (ofScheme B).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor from
+          ofSheafMap (Scheme.fppfTopology.yoneda.map g))),
+      IsPullback a h' h g ∧ (∀ S, (L.app S).toFunctor.IsEquivalence) ∧
+        L ≫ Stack.twoFiberProduct.fst.{u + 1, u} _ _ =
+            ofSheafMap (Scheme.fppfTopology.yoneda.map a) ∧
+          L ≫ Stack.twoFiberProduct.snd.{u + 1, u} _ _ =
+            ofSheafMap (Scheme.fppfTopology.yoneda.map h') := by
+  subst hη
+  have H := IsPullback.of_hasPullback h g
+  refine ⟨_, _, _, Stack.twoFiberProduct.lift.{u + 1, u} _ _ _ _
+    (ofSheafMapCompIsoOfEq (H.map Scheme.fppfTopology.yoneda).w), H,
+    fun S ↦ isEquivalence_lift_ofSheafMap_yoneda_map_app H _ S.as.unop, ?_, ?_⟩
+  · exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+      (Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _)
+  · exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+      (Stack.twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _)
 
 open Limits in
 /-- **The stack of a product of schemes is the product of the stacks.** On the fibre over every

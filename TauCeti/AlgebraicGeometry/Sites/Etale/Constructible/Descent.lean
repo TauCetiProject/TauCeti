@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.ConstructibleStratification.Descent
 
 /-!
@@ -122,8 +123,7 @@ theorem constructibleSheaf_iff_of_etaleCover {ι : Type*} {V : ι → Scheme.{u}
   have hg : g ≫ W'.ι = V'.ι ≫ u i := (u i).resLE_comp_ι _
   -- Instance search does not unfold the local definition `W'`, so the instance is applied by name.
   have : Etale g := Etale.instResLE (u i) V' W' _
-  have : Surjective g := ⟨fun ⟨_, z, hz, hzx⟩ ↦
-    ⟨⟨z, hz⟩, Subtype.ext ((Hom.coe_resLE_apply ..).trans hzx)⟩⟩
+  have : Surjective g := (u i).surjective_resLE_of_subset_image _ subset_rfl
   rw [show W' = W'.ι ''ᵁ ⊤ by simp, Sheaf.isConstructibleOn_image_iff]
   refine isConstructibleOn_top_of_etale_of_surjective g ?_
   exact (constructibleSheaf_iff_isConstructibleOn_top.1

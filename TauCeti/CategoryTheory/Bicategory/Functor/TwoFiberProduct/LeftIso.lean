@@ -96,13 +96,19 @@ lemma mapLeft_app_obj_iso_hom (X : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduc
 lemma mapLeftCompFst_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
     (x : (twoFiberProduct α β).obj X) :
     ((mapLeftCompFst ε β).hom.as.app X).toNatTrans.app x = 𝟙 x.fst := by
-  let y := ((swap α β).app X).toFunctor.obj x
-  have h : ((mapRightCompSnd β (𝟙 F) (ε ≪≫ (λ_ α').symm)).hom.as.app X).toNatTrans.app y =
-      𝟙 x.fst :=
-    mapRightCompSnd_hom_as_app_toNatTrans_app β (𝟙 F) _ X y
-  -- The other 2-isomorphisms composed in `mapLeftCompFst` have identity components, by definition.
-  refine (congrArg (fun m : x.fst ⟶ x.fst ↦
-    𝟙 x.fst ≫ (𝟙 x.fst ≫ 𝟙 x.fst ≫ m ≫ 𝟙 x.fst) ≫ 𝟙 x.fst) h).trans ?_
+  -- `change` evaluates the composite: the associators, the unitor and the comparisons of `swap`
+  -- have identity components. The component lemmas do not reach this form. After
+  -- `Pseudofunctor.StrongTrans.homCategory_comp_as_app` and `associator_hom_as_app` the factors
+  -- are 2-cells such as `(α_ (η.app X) _ _).hom`, whose targets are the 1-morphisms `η.app X ≫ _`
+  -- only by definition of the composite `η ≫ _`. So the composite is not type-correct at the
+  -- transparency of `simp` and `rw`, and `Cat.Hom₂.comp_app` does not apply to it.
+  change 𝟙 x.fst ≫ (𝟙 x.fst ≫ 𝟙 x.fst ≫
+    ((mapRightCompSnd β (𝟙 F) (ε ≪≫ (λ_ α').symm)).hom.as.app X).toNatTrans.app
+      (((swap α β).app X).toFunctor.obj x) ≫ 𝟙 x.fst) ≫ 𝟙 x.fst = 𝟙 x.fst
+  rw [mapRightCompSnd_hom_as_app_toNatTrans_app]
+  -- The remaining identity is over the image of `x.fst` under `𝟙 F`, which is `x.fst` by
+  -- definition.
+  change 𝟙 x.fst ≫ (𝟙 x.fst ≫ 𝟙 x.fst ≫ 𝟙 x.fst ≫ 𝟙 x.fst) ≫ 𝟙 x.fst = 𝟙 x.fst
   simp only [Category.comp_id]
 
 /-- The components of the inverse of `mapLeftCompFst` are identities. -/
@@ -119,13 +125,13 @@ lemma mapLeftCompFst_inv_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
 lemma mapLeftCompSnd_hom_as_app_toNatTrans_app (X : LocallyDiscrete Cᵒᵖ)
     (x : (twoFiberProduct α β).obj X) :
     ((mapLeftCompSnd ε β).hom.as.app X).toNatTrans.app x = 𝟙 x.snd := by
-  let y := ((swap α β).app X).toFunctor.obj x
-  have h : ((mapRightCompFst β (𝟙 F) (ε ≪≫ (λ_ α').symm)).hom.as.app X).toNatTrans.app y =
-      𝟙 x.snd :=
-    mapRightCompFst_hom_as_app_toNatTrans_app β (𝟙 F) _ X y
-  -- As for `mapLeftCompFst_hom_as_app_toNatTrans_app`.
-  refine (congrArg (fun m : x.snd ⟶ x.snd ↦
-    𝟙 x.snd ≫ (𝟙 x.snd ≫ 𝟙 x.snd ≫ m) ≫ 𝟙 x.snd) h).trans ?_
+  -- As in `mapLeftCompFst_hom_as_app_toNatTrans_app`, `Cat.Hom₂.comp_app` does not apply.
+  change 𝟙 x.snd ≫ (𝟙 x.snd ≫ 𝟙 x.snd ≫
+    ((mapRightCompFst β (𝟙 F) (ε ≪≫ (λ_ α').symm)).hom.as.app X).toNatTrans.app
+      (((swap α β).app X).toFunctor.obj x)) ≫ 𝟙 x.snd = 𝟙 x.snd
+  rw [mapRightCompFst_hom_as_app_toNatTrans_app]
+  -- The first component of the image of `x` under `swap` is `x.snd` by definition.
+  change 𝟙 x.snd ≫ (𝟙 x.snd ≫ 𝟙 x.snd ≫ 𝟙 x.snd) ≫ 𝟙 x.snd = 𝟙 x.snd
   simp only [Category.comp_id]
 
 /-- The components of the inverse of `mapLeftCompSnd` are identities. -/
@@ -161,21 +167,36 @@ lemma sectionIso_hom_as_app_toNatTrans_app {z : B ⟶ H} (s : B ⟶ twoFiberProd
     ((sectionIso s a).hom.as.app X).toNatTrans.app k =
       (z.app X).toFunctor.map ((a.inv.as.app X).toNatTrans.app k) ≫
         ((s.app X).toFunctor.obj k).iso.hom := by
-  -- The unitors and associators have identity components, and the components of whiskerings are
-  -- those of the whiskered modifications, by definition.
-  change 𝟙 _ ≫ _ ≫ 𝟙 _ ≫ _ ≫ 𝟙 _ = _
-  rw [Category.id_comp]
-  exact congrArg (_ ≫ ·) ((Category.id_comp _).trans (Category.comp_id _))
+  -- `change` evaluates the five composed 2-cells: the unitor and the associators have identity
+  -- components, and those of the whiskerings are given by `a.inv` and `iso z β`. As in
+  -- `mapLeftCompFst_hom_as_app_toNatTrans_app`, `Cat.Hom₂.comp_app` does not apply: after
+  -- `leftUnitor_inv_as_app` the target of `(λ_ (z.app X)).inv` is `𝟙 _ ≫ z.app X`, which is
+  -- `(𝟙 B ≫ z).app X` only by definition.
+  change 𝟙 ((z.app X).toFunctor.obj k) ≫
+    (z.app X).toFunctor.map ((a.inv.as.app X).toNatTrans.app k) ≫
+      𝟙 ((z.app X).toFunctor.obj ((s.app X).toFunctor.obj k).fst) ≫
+        ((s.app X).toFunctor.obj k).iso.hom ≫
+          𝟙 ((β.app X).toFunctor.obj ((s.app X).toFunctor.obj k).snd) = _
+  simp only [Category.id_comp, Category.comp_id]
+  -- The middle identity is over an object that is the target of the first factor only by
+  -- definition.
+  exact congrArg (_ ≫ ·) (Category.id_comp _)
 
 lemma sectionIso_inv_as_app_toNatTrans_app {z : B ⟶ H} (s : B ⟶ twoFiberProduct z β)
     (a : s ≫ fst z β ≅ 𝟙 B) (X : LocallyDiscrete Cᵒᵖ) (k : B.obj X) :
     ((sectionIso s a).inv.as.app X).toNatTrans.app k =
       ((s.app X).toFunctor.obj k).iso.inv ≫
         (z.app X).toFunctor.map ((a.hom.as.app X).toNatTrans.app k) := by
-  -- As for `sectionIso_hom_as_app_toNatTrans_app`.
-  change ((((𝟙 _ ≫ _) ≫ 𝟙 _) ≫ _) ≫ 𝟙 _) = _
-  rw [Category.comp_id]
-  exact congrArg (· ≫ _) ((Category.comp_id _).trans (Category.id_comp _))
+  -- As in `sectionIso_hom_as_app_toNatTrans_app`, `Cat.Hom₂.comp_app` does not apply.
+  change (((𝟙 ((β.app X).toFunctor.obj ((s.app X).toFunctor.obj k).snd) ≫
+    ((s.app X).toFunctor.obj k).iso.inv) ≫
+      𝟙 ((z.app X).toFunctor.obj ((s.app X).toFunctor.obj k).fst)) ≫
+        (z.app X).toFunctor.map ((a.hom.as.app X).toNatTrans.app k)) ≫
+          𝟙 ((z.app X).toFunctor.obj k) = _
+  simp only [Category.id_comp, Category.comp_id]
+  -- The last identity is over the image of `k` under `𝟙 B ≫ z`, which is that under `z` by
+  -- definition.
+  exact Category.comp_id _
 
 /-- The computation behind `exists_nonempty_comp_mapLeft_iso`, in one fibre. -/
 private lemma comp_eq_of_naturality {D : Type*} [Category* D] {a a' b b' c c' d : D}
@@ -189,6 +210,26 @@ private lemma comp_eq_of_naturality {D : Type*} [Category* D] {a a' b b' c c' d 
     simp [hp]
   rw [h]
   simp [reassoc_of% hφ, hm]
+
+/-- The components of the inverse of the isomorphism `z₁ ≅ z₂` constructed from two sections in
+`exists_nonempty_comp_mapLeft_iso`. -/
+private lemma sectionIso_trans_symm_inv_as_app_toNatTrans_app {z₁ z₂ : B ⟶ H}
+    (s₁ : B ⟶ twoFiberProduct z₁ β) (s₂ : B ⟶ twoFiberProduct z₂ β) (a₁ : s₁ ≫ fst z₁ β ≅ 𝟙 B)
+    (a₂ : s₂ ≫ fst z₂ β ≅ 𝟙 B) (c : s₁ ≫ snd z₁ β ≅ s₂ ≫ snd z₂ β) (X : LocallyDiscrete Cᵒᵖ)
+    (k : B.obj X) :
+    ((sectionIso s₁ a₁ ≪≫ whiskerRightIso c β ≪≫
+      (sectionIso s₂ a₂).symm).inv.as.app X).toNatTrans.app k =
+        ((z₂.app X).toFunctor.map ((a₂.inv.as.app X).toNatTrans.app k) ≫
+          ((s₂.app X).toFunctor.obj k).iso.hom) ≫
+            (β.app X).toFunctor.map ((c.inv.as.app X).toNatTrans.app k) ≫
+              ((s₁.app X).toFunctor.obj k).iso.inv ≫
+                (z₁.app X).toFunctor.map ((a₁.hom.as.app X).toNatTrans.app k) := by
+  -- As in `sectionIso_hom_as_app_toNatTrans_app`, `Cat.Hom₂.comp_app` does not apply.
+  change (((sectionIso s₂ a₂).hom.as.app X).toNatTrans.app k ≫
+    (β.app X).toFunctor.map ((c.inv.as.app X).toNatTrans.app k)) ≫
+      ((sectionIso s₁ a₁).inv.as.app X).toNatTrans.app k = _
+  rw [sectionIso_hom_as_app_toNatTrans_app, sectionIso_inv_as_app_toNatTrans_app]
+  exact Category.assoc _ _ _
 
 /-- Let `s₁` and `s₂` be sections of the first projections of `twoFiberProduct z₁ β` and
 `twoFiberProduct z₂ β`, with isomorphic composites to `G`. Then `z₁` and `z₂` are isomorphic, by an
@@ -206,26 +247,20 @@ theorem exists_nonempty_comp_mapLeft_iso {z₁ z₂ : B ⟶ H} (s₁ : B ⟶ two
   refine (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mpr fun X k ↦ ?_
   have h₁ : (e₁.hom.as.app X).toNatTrans.app k =
       (a₁.hom.as.app X).toNatTrans.app k ≫ (a₂.inv.as.app X).toNatTrans.app k := by
-    -- The associator has identity components, by definition.
-    change (𝟙 _ ≫ ((mapLeftCompFst ε β).hom.as.app X).toNatTrans.app ((s₁.app X).toFunctor.obj k) ≫
-      _) ≫ _ = _
+    -- As in `mapLeftCompFst_hom_as_app_toNatTrans_app`, `Cat.Hom₂.comp_app` does not apply. The
+    -- first factor is the component of the associator.
+    change (𝟙 ((s₁.app X).toFunctor.obj k).fst ≫
+      ((mapLeftCompFst ε β).hom.as.app X).toNatTrans.app ((s₁.app X).toFunctor.obj k) ≫
+        (a₁.hom.as.app X).toNatTrans.app k) ≫ (a₂.inv.as.app X).toNatTrans.app k = _
     rw [mapLeftCompFst_hom_as_app_toNatTrans_app]
     exact congrArg (· ≫ _) ((Category.id_comp _).trans (Category.id_comp _))
   have h₂ : (e₂.hom.as.app X).toNatTrans.app k = (c.hom.as.app X).toNatTrans.app k := by
-    -- The associator has identity components, by definition.
-    change (𝟙 _ ≫ ((mapLeftCompSnd ε β).hom.as.app X).toNatTrans.app ((s₁.app X).toFunctor.obj k)) ≫
-      _ = _
+    -- As for `h₁`.
+    change (𝟙 ((s₁.app X).toFunctor.obj k).snd ≫
+      ((mapLeftCompSnd ε β).hom.as.app X).toNatTrans.app ((s₁.app X).toFunctor.obj k)) ≫
+        (c.hom.as.app X).toNatTrans.app k = _
     rw [mapLeftCompSnd_hom_as_app_toNatTrans_app]
     exact (congrArg (· ≫ _) (Category.id_comp _)).trans (Category.id_comp _)
-  have hε : (ε.inv.as.app X).toNatTrans.app k =
-      ((z₂.app X).toFunctor.map ((a₂.inv.as.app X).toNatTrans.app k) ≫
-        ((s₂.app X).toFunctor.obj k).iso.hom) ≫
-          (β.app X).toFunctor.map ((c.inv.as.app X).toNatTrans.app k) ≫
-            ((s₁.app X).toFunctor.obj k).iso.inv ≫
-              (z₁.app X).toFunctor.map ((a₁.hom.as.app X).toNatTrans.app k) := by
-    -- The component of a composite is the composite of the components.
-    exact (congrArg₂ (· ≫ ·) (congrArg (· ≫ _) (sectionIso_hom_as_app_toNatTrans_app s₂ a₂ X k))
-      (sectionIso_inv_as_app_toNatTrans_app s₁ a₁ X k)).trans (Category.assoc _ _ _)
   have ha : (z₁.app X).toFunctor.map ((a₁.hom.as.app X).toNatTrans.app k) ≫
       (z₁.app X).toFunctor.map ((a₁.inv.as.app X).toNatTrans.app k) = 𝟙 _ := by
     rw [← Functor.map_comp, Pseudofunctor.StrongTrans.hom_inv_id_as_app_toNatTrans_app,
@@ -235,7 +270,8 @@ theorem exists_nonempty_comp_mapLeft_iso {z₁ z₂ : B ⟶ H} (s₁ : B ⟶ two
     rw [← Functor.map_comp, Pseudofunctor.StrongTrans.inv_hom_id_as_app_toNatTrans_app,
       Functor.map_id]
   have key := comp_eq_of_naturality
-    ((ε.inv.as.app X).toNatTrans.naturality ((a₁.hom.as.app X).toNatTrans.app k)).symm hε ha
+    ((ε.inv.as.app X).toNatTrans.naturality ((a₁.hom.as.app X).toNatTrans.app k)).symm
+    (sectionIso_trans_symm_inv_as_app_toNatTrans_app s₁ s₂ a₁ a₂ c X k) ha
     (Iso.inv_hom_id ((s₁.app X).toFunctor.obj k).iso) hc
   -- The structure isomorphism of the image of `s₁ k` is given by `mapLeft_app_obj_iso_hom`.
   exact (congrArg (· ≫ _) ((congrArg (z₂.app X).toFunctor.map h₁).trans
