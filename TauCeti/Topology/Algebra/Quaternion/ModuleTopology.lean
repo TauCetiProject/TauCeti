@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.IsOpenUnits
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.Quaternion.Map
+public import TauCeti.Algebra.Quaternion.ReducedCharpoly
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 import TauCeti.Topology.Algebra.Group.Units.Embedding
+import TauCeti.Topology.Algebra.Module.Baire
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
 /-!
@@ -27,6 +32,17 @@ field, `IsDedekindDomain.FiniteAdeleRing.not_isEmbedding_val` rules this out.
 
 Over a σ-compact Hausdorff ring the unit group `Qˣ` is σ-compact, which is the hypothesis of the
 open mapping theorem for homomorphisms out of `Qˣ`.
+
+When `Q` is a division algebra over a locally compact field with a unit whose powers tend to zero,
+`Qˣ` is compact modulo the powers of this scalar
+(`QuaternionAlgebra.compactSpace_units_quotient_zpowers`).
+
+Let `Q` be a division algebra over a Hausdorff field. The regular elliptic elements, whose reduced
+characteristic polynomial is irreducible and separable, form an open set
+(`QuaternionAlgebra.isOpen_setOf_irreducible_and_separable_reducedCharpoly`). If `Q` is central and
+the field is not discrete, they are dense in `Q` and in `Qˣ`
+(`QuaternionAlgebra.dense_setOf_irreducible_and_separable_reducedCharpoly` and
+`QuaternionAlgebra.dense_setOf_units_irreducible_and_separable_reducedCharpoly`).
 
 The results apply to any topology on `Q` satisfying `IsModuleTopology R Q`. The usual topology
 on the real Hamilton quaternions `ℍ[ℝ]` satisfies this condition by
@@ -103,6 +119,92 @@ theorem isEmbedding_units_val_iff :
     have hinv := h.comp (normForm a b c).continuous.continuousOn
       (s := {x | IsUnit x}) (fun x hx ↦ (isUnit_iff_normForm_isUnit a b c x).mp hx)
     exact (hinv.smul continuousOn_star).congr fun x _ ↦ ringInverse_eq_smul_star a b c x
+
+/-- **A quaternion algebra over a ring with open units has open units**: `x` is invertible exactly
+when its reduced norm is. -/
+instance instIsOpenUnits [IsOpenUnits R] : IsOpenUnits ℍ[R,a,b,c] where
+  isOpenEmbedding_unitsVal := by
+    have h : IsOpenEmbedding (Units.val : Rˣ → R) := IsOpenUnits.isOpenEmbedding_unitsVal
+    refine ⟨(isEmbedding_units_val_iff a b c).2 h.isEmbedding, ?_⟩
+    have hr : Set.range (Units.val : ℍ[R,a,b,c]ˣ → ℍ[R,a,b,c]) =
+        normForm a b c ⁻¹' Set.range (Units.val : Rˣ → R) :=
+      Set.ext fun x ↦ isUnit_iff_normForm_isUnit a b c x
+    exact hr ▸ h.isOpen_range.preimage (normForm a b c).continuous
+
+section Field
+
+variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
+  (a b c : K) [TopologicalSpace ℍ[K,a,b,c]] [IsModuleTopology K ℍ[K,a,b,c]] [IsDomain ℍ[K,a,b,c]]
+
+/-- Let `K` be a locally compact field with a unit `t` such that `t ^ n → 0`. The unit group of a
+quaternion division algebra over `K` is compact modulo the powers of the scalar `t`. -/
+theorem compactSpace_units_quotient_zpowers [LocallyCompactSpace K] [IsOpenUnits K] {t : Kˣ}
+    (ht : IsTopologicallyNilpotent (t : K)) :
+    CompactSpace (ℍ[K,a,b,c]ˣ ⧸
+      Subgroup.zpowers (Units.map (algebraMap K ℍ[K,a,b,c]).toMonoidHom t)) := by
+  let _ : DivisionRing ℍ[K,a,b,c] := divisionRingOfFiniteDimensional K _
+  have := IsOpenUnits.t2Space K
+  have := IsModuleTopology.isTopologicalRing K ℍ[K,a,b,c]
+  have := TauCeti.ModuleTopology.t2Space (basisOneIJK a b c)
+  have := TauCeti.ModuleTopology.locallyCompactSpace (basisOneIJK a b c)
+  exact Units.compactSpace_quotient_zpowers
+    (ht.map (φ := algebraMap K ℍ[K,a,b,c]) (continuous_algebraMap K _))
+
+variable [T2Space K]
+
+/-- In a quaternion division algebra over a Hausdorff topological field, the regular elliptic
+elements, whose reduced characteristic polynomial is irreducible and separable, form an open set. -/
+theorem isOpen_setOf_irreducible_and_separable_reducedCharpoly :
+    IsOpen {x : ℍ[K,a,b,c] |
+      Irreducible (reducedCharpoly a b c x) ∧ (reducedCharpoly a b c x).Separable} := by
+  have htr : Continuous (reducedTrace a b c) := IsModuleTopology.continuous_of_linearMap _
+  have h : {x : ℍ[K,a,b,c] |
+      Irreducible (reducedCharpoly a b c x) ∧ (reducedCharpoly a b c x).Separable} =
+      (Set.range (algebraMap K ℍ[K,a,b,c]))ᶜ ∩ {x | (2 : K) ≠ 0 ∨ reducedTrace a b c x ≠ 0} := by
+    ext x
+    exact (and_congr_right separable_reducedCharpoly_iff).trans
+      (and_congr_left' irreducible_reducedCharpoly_iff)
+  rw [h]
+  exact (isClosedEmbedding_algebraMap a b c).isClosed_range.isOpen_compl.inter
+    (isOpen_const.union (isOpen_ne_fun htr continuous_const))
+
+variable [(𝓝[≠] (0 : K)).NeBot] [Algebra.IsCentral K ℍ[K,a,b,c]]
+
+/-- **Regular elliptic elements are dense in a quaternion division algebra.** In a central
+quaternion division algebra over a nondiscrete Hausdorff topological field, the elements whose
+reduced characteristic polynomial is irreducible and separable are dense: they contain the
+complement of two proper subspaces, the scalars and the elements of reduced trace zero. -/
+theorem dense_setOf_irreducible_and_separable_reducedCharpoly :
+    Dense {x : ℍ[K,a,b,c] |
+      Irreducible (reducedCharpoly a b c x) ∧ (reducedCharpoly a b c x).Separable} := by
+  have := IsModuleTopology.isTopologicalRing K ℍ[K,a,b,c]
+  have : (𝓝[{x : K | IsUnit x}] 0).NeBot := by
+    simpa only [isUnit_iff_ne_zero, ← Set.compl_singleton_eq] using ‹(𝓝[≠] (0 : K)).NeBot›
+  let p : Fin 2 → Submodule K ℍ[K,a,b,c] :=
+    ![LinearMap.range (Algebra.linearMap K _), LinearMap.ker (reducedTrace a b c)]
+  refine (Submodule.dense_iInter_compl (p := p) (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+    (Fin.forall_fin_two.2 ⟨fun h ↦ ?_, fun h ↦ ?_⟩)).mono fun x hx ↦ ?_
+  · exact (isClosedEmbedding_algebraMap a b c).isClosed_range
+  · exact isClosed_singleton.preimage
+      (IsModuleTopology.continuous_of_linearMap (reducedTrace a b c))
+  · obtain ⟨r, hr⟩ := h.ge (Submodule.mem_top (x := (⟨0, 1, 0, 0⟩ : ℍ[K,a,b,c])))
+    simpa [algebraMap_eq] using congrArg imI hr
+  · exact reducedTrace_ne_zero a b c (LinearMap.ker_eq_top.1 h)
+  · obtain ⟨h0, h1⟩ : x ∉ p 0 ∧ x ∉ p 1 := Fin.forall_fin_two.1 (Set.mem_iInter.1 hx)
+    have hirr := irreducible_reducedCharpoly_iff.2 (by simpa [p] using h0)
+    exact ⟨hirr, (separable_reducedCharpoly_iff hirr).2 (.inr h1)⟩
+
+omit [T2Space K] in
+/-- In the unit group of a central quaternion division algebra over a nondiscrete topological field
+with continuous inversion, the regular elliptic elements are dense. -/
+theorem dense_setOf_units_irreducible_and_separable_reducedCharpoly [IsOpenUnits K] :
+    Dense {u : ℍ[K,a,b,c]ˣ |
+      Irreducible (reducedCharpoly a b c u) ∧ (reducedCharpoly a b c u).Separable} :=
+  have := IsOpenUnits.t2Space K
+  (dense_setOf_irreducible_and_separable_reducedCharpoly a b c).preimage
+    IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap
+
+end Field
 
 end QuaternionAlgebra
 

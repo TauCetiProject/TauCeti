@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Central.Defs
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.ReducedTrace
@@ -39,6 +40,10 @@ field it is the minimal polynomial of every `x` that is not a scalar.
   non-scalar quaternion.
 * `QuaternionAlgebra.reducedCharpoly_eq_of_irreducible_of_aeval_eq_zero`: over a field, a monic
   irreducible quadratic polynomial is the reduced characteristic polynomial of each of its roots.
+* `QuaternionAlgebra.separable_reducedCharpoly_iff`: over a field, an irreducible reduced
+  characteristic polynomial is separable exactly when `2 ≠ 0` or the reduced trace is nonzero.
+* `QuaternionAlgebra.reducedTrace_ne_zero`: the reduced trace of a central quaternion algebra over
+  a field, in any characteristic, is not the zero map.
 * `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq`: two elements of a quaternion division algebra
   are conjugate exactly when they have the same reduced characteristic polynomial.
 
@@ -185,6 +190,17 @@ theorem irreducible_reducedCharpoly_iff [IsDomain ℍ[F,c₁,c₂,c₃]] {x : �
   ⟨notMem_range_algebraMap_of_irreducible_reducedCharpoly, fun hx ↦
     minpoly_eq_reducedCharpoly hx ▸ minpoly.irreducible (.of_finite F x)⟩
 
+/-- An irreducible reduced characteristic polynomial is separable exactly when two is nonzero in `F`
+or the reduced trace of the quaternion is nonzero. -/
+theorem separable_reducedCharpoly_iff {x : ℍ[F,c₁,c₂,c₃]}
+    (hx : Irreducible (reducedCharpoly c₁ c₂ c₃ x)) :
+    (reducedCharpoly c₁ c₂ c₃ x).Separable ↔ (2 : F) ≠ 0 ∨ reducedTrace c₁ c₂ c₃ x ≠ 0 := by
+  rw [separable_iff_derivative_ne_zero hx, ← not_and_or, not_iff_not, reducedCharpoly_def]
+  simp only [derivative_add, derivative_sub, derivative_X_pow, derivative_C_mul_X, derivative_C]
+  refine ⟨fun h ↦ ?_, fun ⟨h2, ht⟩ ↦ by simp [h2, ht]⟩
+  have h0 : reducedTrace c₁ c₂ c₃ x = 0 := by simpa using congrArg (eval 0) h
+  exact ⟨by simpa [h0] using congrArg (eval 1) h, h0⟩
+
 /-- **Conjugacy in a quaternion division algebra.** Two elements of a quaternion algebra without
 zero divisors are conjugate exactly when they have the same reduced characteristic polynomial. In
 the split algebra this fails: a unipotent matrix has the characteristic polynomial of the identity.
@@ -221,6 +237,20 @@ theorem isConj_iff_reducedCharpoly_eq [IsDomain ℍ[F,c₁,c₂,c₃]] {x y : �
       (Subalgebra.mem_center_iff.2 fun z ↦ (sub_eq_zero.1 (hz z)).symm)
     rw [star_star] at hx
     exact hx ▸ .refl _
+
+variable (c₁ c₂ c₃) in
+/-- The reduced trace of a central quaternion algebra over a field is not zero. In characteristic
+two it is `x ↦ c₂ * x.imI`, and the algebra is commutative when `c₂ = 0`. -/
+theorem reducedTrace_ne_zero [Algebra.IsCentral F ℍ[F,c₁,c₂,c₃]] :
+    reducedTrace c₁ c₂ c₃ ≠ 0 := by
+  intro h
+  have h2 : (2 : F) = 0 := by simpa [reducedTrace_apply] using LinearMap.congr_fun h 1
+  have hc : c₂ = 0 := by simpa [reducedTrace_apply] using LinearMap.congr_fun h ⟨0, 1, 0, 0⟩
+  have hneg (x : F) : -x = x := by linear_combination (-x) * h2
+  have hi : (⟨0, 1, 0, 0⟩ : ℍ[F,c₁,c₂,c₃]) ∈ Subalgebra.center F ℍ[F,c₁,c₂,c₃] :=
+    Subalgebra.mem_center_iff.2 fun x ↦ by ext <;> simp [hc, hneg]
+  obtain ⟨r, hr⟩ := Algebra.mem_bot.1 (Algebra.IsCentral.out hi)
+  simpa [algebraMap_eq] using congrArg imI hr
 
 end Field
 
