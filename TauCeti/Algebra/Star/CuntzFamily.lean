@@ -38,9 +38,9 @@ their Busby invariants.
 * `TauCeti.IsCuntzFamily.cons`, `TauCeti.IsOrthogonalIsometryFamily.sumHom_cons`: a complete pair
   and a Cuntz family with `n` members give one with `n + 1` members, along which sums are nested
   sums.
-* `TauCeti.IsOrthogonalIsometryFamily.exists_unitary_mul_eq`,
-  `TauCeti.IsOrthogonalIsometryFamily.exists_unitary_mul_eq_mul`: unitaries that extend given
-  isometries.
+* `TauCeti.IsOrthogonalIsometryFamily.exists_unitary_forall_mul_eq_mul`,
+  `TauCeti.IsOrthogonalIsometryFamily.exists_unitary_mul_eq_mul_of_star_mul_self`:
+  unitaries that extend given isometries.
 * `TauCeti.HasCompletePair`, `TauCeti.exists_isCuntzFamily`: star rings with a complete pair, which
   then have Cuntz families of every finite nonzero size.
 
@@ -353,7 +353,7 @@ variable {D : Type*} [Ring D] [StarRing D]
 
 /-- For isometries `s i` with orthogonal ranges and unitaries `u i`, some unitary acts as `u i` on
 the range of each `s i`. -/
-theorem IsOrthogonalIsometryFamily.exists_unitary_mul_eq [Finite ι] {s : ι → D}
+theorem IsOrthogonalIsometryFamily.exists_unitary_forall_mul_eq_mul [Finite ι] {s : ι → D}
     (hs : IsOrthogonalIsometryFamily s) (u : ι → unitary D) :
     ∃ w : unitary D, ∀ i, w * s i = s i * u i := by
   have := Fintype.ofFinite ι
@@ -375,7 +375,7 @@ theorem IsOrthogonalIsometryFamily.exists_unitary_mul_eq [Finite ι] {s : ι →
 
 /-- **An isometry dilates to a unitary**: for a pair `s` of isometries with orthogonal ranges and an
 isometry `v` there is a unitary `u` which acts as `v` on the range of `s 0`. -/
-theorem IsOrthogonalIsometryFamily.exists_unitary_mul_eq_mul {s : Fin 2 → D}
+theorem IsOrthogonalIsometryFamily.exists_unitary_mul_eq_mul_of_star_mul_self {s : Fin 2 → D}
     (hs : IsOrthogonalIsometryFamily s) {v : D} (hv : star v * v = 1) :
     ∃ u : unitary D, u * s 0 = s 0 * v := by
   have h01 : star (s 0) * s 1 = 0 := hs.star_mul_of_ne (by decide)

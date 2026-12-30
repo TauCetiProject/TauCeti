@@ -142,6 +142,12 @@ theorem coe_quotientCon_eq_one_iff {x : M} :
     have hs := (Classical.arbitrary S).property
     exact ⟨a * _, mul_mem ha hs, x * a, h, by rw [← mul_assoc, mul_comm]⟩
 
+/-- The elements of `S` have trivial class in the quotient by `S`. -/
+@[to_additive (attr := simp) coe_quotientAddCon_eq_zero_of_mem
+  /-- The elements of `S` have class zero in the quotient by `S`. -/]
+theorem coe_quotientCon_eq_one_of_mem {x : M} (hx : x ∈ S) : (x : S.quotientCon.Quotient) = 1 :=
+  coe_quotientCon_eq_one_iff.2 ⟨x, hx, mul_mem hx hx⟩
+
 /-- The class of `x` in the quotient by `S` is invertible if and only if `x` has a multiple in
 `S`. -/
 @[to_additive isAddUnit_coe_quotientAddCon_iff
@@ -157,7 +163,7 @@ theorem isUnit_coe_quotientCon_iff {x : M} :
     exact ⟨y * a, by rwa [← mul_assoc]⟩
   · rintro ⟨y, hy⟩
     exact ⟨y, (Con.coe_mul x y).symm.trans
-      (coe_quotientCon_eq_one_iff.2 ⟨_, hy, mul_mem hy hy⟩)⟩
+      (coe_quotientCon_eq_one_of_mem hy)⟩
 
 variable {N : Type*} [MulOneClass N]
 

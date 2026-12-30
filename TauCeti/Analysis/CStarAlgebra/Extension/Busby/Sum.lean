@@ -128,7 +128,7 @@ theorem busbyStronglyEquivalent_busbySum_congr (hs : IsOrthogonalIsometryFamily 
     (h : ∀ i, BusbyStronglyEquivalent (τ i) (σ i)) :
     BusbyStronglyEquivalent (hs.busbySum τ) (hs.busbySum σ) := by
   choose u hu using fun i ↦ busbyStronglyEquivalent_iff.1 (h i)
-  obtain ⟨w, hw⟩ := hs.exists_unitary_mul_eq u
+  obtain ⟨w, hw⟩ := hs.exists_unitary_forall_mul_eq_mul u
   refine busbyStronglyEquivalent_iff.2 ⟨w, fun a ↦ ?_⟩
   refine mul_sumHom_mul_star _ _ (u := fun i ↦ (CoronaAlgebra.mkUnitary J (u i) : CoronaAlgebra J))
     (fun i ↦ ?_) fun i ↦ hu i a
@@ -140,7 +140,7 @@ theorem busbyStronglyEquivalent_busbySum_busbySum_zero {s : Fin 2 → 𝓜(ℂ, 
     (hs : IsOrthogonalIsometryFamily s) {v : 𝓜(ℂ, J)}
     (hv : IsOrthogonalIsometryFamily fun _ : Unit ↦ v) (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) :
     BusbyStronglyEquivalent (hs.busbySum ![τ, 0]) (hs.busbySum ![hv.busbySum fun _ ↦ τ, 0]) := by
-  obtain ⟨w, hw⟩ := hs.exists_unitary_mul_eq_mul (hv.star_mul_self ())
+  obtain ⟨w, hw⟩ := hs.exists_unitary_mul_eq_mul_of_star_mul_self (hv.star_mul_self ())
   refine busbyStronglyEquivalent_iff.2 ⟨w, fun a ↦ ?_⟩
   let q := mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ J)
   have h (x : CoronaAlgebra J) :

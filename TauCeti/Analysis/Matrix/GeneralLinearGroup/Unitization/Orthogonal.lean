@@ -93,23 +93,39 @@ theorem map_eq_of_eq_mul_mul {φ ψ : A →⋆ₙₐ[ℂ] B} {s s' : B} (hψ : �
     ext1 i j
     simp [← Unitization.inr_mul, hs]
 
-/-- **`K₁` of a sum along a pair of isometries.** If the isometries `s 0`, `s 1` of a unital algebra
-have orthogonal ranges, then `a ↦ s 0 * τ 0 a * (s 0)⋆ + s 1 * τ 1 a * (s 1)⋆` induces on `K₁` the
-product of the maps induced by `τ 0` and `τ 1`. -/
-theorem map_sumHom_apply {D : Type*} [CStarAlgebra D] {s : Fin 2 → D}
-    (hs : IsOrthogonalIsometryFamily s) (τ : Fin 2 → A →⋆ₙₐ[ℂ] D) (x : UnitizationKOne ℂ A) :
-    map (hs.sumHom τ) x = map (τ 0) x * map (τ 1) x := by
-  -- The two corners are sums along one-member families.
-  let α (i : Fin 2) : A →⋆ₙₐ[ℂ] D := (hs.comp_injective (f := fun _ : Unit ↦ i)
-    (Function.injective_of_subsingleton _)).sumHom fun _ ↦ τ i
-  have hα (i : Fin 2) (a : A) : α i a = s i * τ i a * star (s i) := by
-    simp [α, IsOrthogonalIsometryFamily.sumHom_apply]
-  have hmap (i : Fin 2) : map (α i) = map (τ i) := map_eq_of_eq_mul_mul (hα i) fun a ↦ by
-    rw [← mul_assoc, hs.star_mul_self, one_mul]
-  rw [map_apply_eq_mul_of_mul_eq_zero (α := α 0) (β := α 1) (fun a ↦ by
-    rw [hs.sumHom_fin_two_apply, hα, hα]) (fun a b ↦ ?_), hmap, hmap]
-  rw [hα, hα, mul_assoc, ← mul_assoc (star (s 0)), ← mul_assoc (star (s 0)), hs.star_mul]
-  simp
+/-- **`K₁` of a sum along isometries.** If the isometries `s i` of a unital algebra have orthogonal
+ranges, then `a ↦ ∑ i, s i * τ i a * (s i)⋆` induces on `K₁` the product of the maps induced by the
+`τ i`. -/
+theorem map_sumHom_apply {ι D : Type*} [Fintype ι] [CStarAlgebra D] {s : ι → D}
+    (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[ℂ] D) (x : UnitizationKOne ℂ A) :
+    map (hs.sumHom τ) x = ∏ i, map (τ i) x := by
+  have key (n : ℕ) {s : Fin n → D} (hs : IsOrthogonalIsometryFamily s)
+      (τ : Fin n → A →⋆ₙₐ[ℂ] D) : map (hs.sumHom τ) x = ∏ i, map (τ i) x := by
+    induction n with
+    | zero =>
+      have h : hs.sumHom τ = 0 := NonUnitalStarAlgHom.ext fun a ↦ by
+        simp [IsOrthogonalIsometryFamily.sumHom_apply]
+      simp [h, map_zero_eq_one]
+    | succ n ih =>
+      -- Split off the first corner, which is a sum along a family with one member.
+      have h0 := hs.comp_injective (f := fun _ : Unit ↦ 0) (Function.injective_of_subsingleton _)
+      have h1 := hs.comp_injective (Fin.succ_injective n)
+      have hα (a : A) : h0.sumHom (fun _ ↦ τ 0) a = s 0 * τ 0 a * star (s 0) := by
+        simp [IsOrthogonalIsometryFamily.sumHom_apply]
+      have hmap : map (h0.sumHom fun _ ↦ τ 0) = map (τ 0) := map_eq_of_eq_mul_mul hα fun a ↦ by
+        rw [← mul_assoc, hs.star_mul_self, one_mul]
+      rw [map_apply_eq_mul_of_mul_eq_zero (α := h0.sumHom fun _ ↦ τ 0)
+        (β := h1.sumHom fun i ↦ τ i.succ) (fun a ↦ ?_) (fun a b ↦ ?_), hmap, ih,
+        Fin.prod_univ_succ]
+      · simp [IsOrthogonalIsometryFamily.sumHom_apply, Fin.sum_univ_succ]
+      · rw [hα, h1.sumHom_apply, Finset.mul_sum]
+        refine Finset.sum_eq_zero fun i _ ↦ ?_
+        have h : star (s 0) * s i.succ = 0 := hs.star_mul_of_ne (Fin.succ_ne_zero i).symm
+        simp only [Function.comp_apply, mul_assoc]
+        rw [← mul_assoc (star (s 0)), h, zero_mul, mul_zero, mul_zero]
+  let e := (Fintype.equivFin ι).symm
+  rw [← hs.sumHom_comp_equiv τ e, key, ← e.prod_comp]
+  simp only [Function.comp_apply]
 
 end UnitizationKOne
 

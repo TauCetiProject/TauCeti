@@ -27,7 +27,7 @@ equivalence class. So it defines a homomorphism from `CStarExt A J` to `Hom(K₁
 * `TauCeti.BusbyWeaklyEquivalent.unitizationKOne_map_eq`: weakly equivalent Busby invariants induce
   the same map on `K₁`.
 * `TauCeti.IsOrthogonalIsometryFamily.unitizationKOne_map_busbySum_apply`: the map induced on `K₁`
-  by the sum of two Busby invariants.
+  by a sum of Busby invariants.
 
 ## References
 
@@ -55,13 +55,12 @@ theorem BusbyWeaklyEquivalent.unitizationKOne_map_eq (h : BusbyWeaklyEquivalent 
   exact (UnitizationKOne.map_eq_of_eq_mul_mul (fun a ↦ (hu a).symm) fun a ↦ by
     rw [← mul_assoc, Unitary.coe_star_mul_self, one_mul]).symm
 
-/-- The sum of two Busby invariants along a pair of isometries with orthogonal ranges induces on
-`K₁` the product of the two induced maps. -/
-theorem IsOrthogonalIsometryFamily.unitizationKOne_map_busbySum_apply {s : Fin 2 → 𝓜(ℂ, J)}
-    (hs : IsOrthogonalIsometryFamily s) (τ : Fin 2 → A →⋆ₙₐ[ℂ] CoronaAlgebra J)
+/-- The sum of Busby invariants along a finite family of isometries with orthogonal ranges induces on
+`K₁` the product of the induced maps. -/
+theorem IsOrthogonalIsometryFamily.unitizationKOne_map_busbySum_apply {ι : Type*} [Fintype ι]
+    {s : ι → 𝓜(ℂ, J)} (hs : IsOrthogonalIsometryFamily s) (τ : ι → A →⋆ₙₐ[ℂ] CoronaAlgebra J)
     (x : UnitizationKOne ℂ A) :
-    UnitizationKOne.map (hs.busbySum τ) x =
-      UnitizationKOne.map (τ 0) x * UnitizationKOne.map (τ 1) x := by
+    UnitizationKOne.map (hs.busbySum τ) x = ∏ i, UnitizationKOne.map (τ i) x := by
   rw [busbySum_eq_sumHom]
   exact UnitizationKOne.map_sumHom_apply _ τ x
 

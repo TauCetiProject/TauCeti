@@ -193,9 +193,8 @@ zero is the class of the split Busby invariants. -/
 variable {A A' A'' J} {τ σ : A →⋆ₙₐ[ℂ] CoronaAlgebra J}
 
 /-- The quotient homomorphism from strong equivalence classes to the Ext monoid. -/
-def ofBusbyClass : BusbyClass A J →ₙ+ CStarExt A J where
-  toFun x := (x : (BusbyClass.splitSubsemigroup A J).quotientAddCon.Quotient)
-  map_add' _ _ := rfl
+def ofBusbyClass : BusbyClass A J →ₙ+ CStarExt A J :=
+  (BusbyClass.splitSubsemigroup A J).quotientAddCon.mkAddHom
 
 /-- The class in the Ext monoid of a Busby invariant. -/
 def mk (τ : A →⋆ₙₐ[ℂ] CoronaAlgebra J) : CStarExt A J :=
@@ -244,8 +243,7 @@ theorem _root_.TauCeti.BusbyStronglyEquivalent.cstarExt_mk_eq (h : BusbyStrongly
 
 /-- Split Busby invariants have class zero. -/
 theorem _root_.TauCeti.BusbySplit.cstarExt_mk_eq_zero (hτ : BusbySplit τ) : mk τ = 0 :=
-  have h := BusbyClass.mk_mem_splitSubsemigroup_iff.2 hτ
-  AddSubsemigroup.coe_quotientAddCon_eq_zero_iff.2 ⟨_, h, add_mem h h⟩
+  AddSubsemigroup.coe_quotientAddCon_eq_zero_of_mem (BusbyClass.mk_mem_splitSubsemigroup_iff.2 hτ)
 
 @[simp]
 theorem mk_zero : mk (0 : A →⋆ₙₐ[ℂ] CoronaAlgebra J) = 0 :=
@@ -366,7 +364,7 @@ theorem ofExtension_eq_zero {E : Type*} [NonUnitalCStarAlgebra E] {ι : J →⋆
 /-- A map `F` on Busby invariants which is constant on strong equivalence classes, additive for sums
 along complete pairs and zero on split Busby invariants defines a homomorphism on the Ext
 monoid. -/
-def lift {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → M)
+def lift {M : Type*} [AddZeroClass M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → M)
     (hF : ∀ τ σ, BusbyStronglyEquivalent τ σ → F τ = F σ)
     (hadd : ∀ (s : Fin 2 → 𝓜(ℂ, J)) (hs : IsCuntzFamily s) (τ σ : A →⋆ₙₐ[ℂ] CoronaAlgebra J),
       F (hs.busbySum ![τ, σ]) = F τ + F σ)
@@ -383,7 +381,7 @@ def lift {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J
     exact (BusbyClass.lift_mk F hF τ).trans (hsplit τ hτ)
 
 @[simp]
-theorem lift_mk {M : Type*} [AddCommMonoid M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → M)
+theorem lift_mk {M : Type*} [AddZeroClass M] (F : (A →⋆ₙₐ[ℂ] CoronaAlgebra J) → M)
     (hF : ∀ τ σ, BusbyStronglyEquivalent τ σ → F τ = F σ)
     (hadd : ∀ (s : Fin 2 → 𝓜(ℂ, J)) (hs : IsCuntzFamily s) (τ σ : A →⋆ₙₐ[ℂ] CoronaAlgebra J),
       F (hs.busbySum ![τ, σ]) = F τ + F σ)
