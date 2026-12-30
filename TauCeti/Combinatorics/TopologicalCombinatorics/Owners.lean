@@ -15,7 +15,8 @@ import Mathlib.Tactic.Ring
 
 The owner of an integer barycentric vector is its coordinate sum weighted by
 `n, n - 1, …, 0`, reduced modulo `n + 1`. Every staircase step increases this sum by one,
-so each owner occurs exactly once among the vertices of a Kuhn staircase.
+so each owner occurs exactly once among the vertices of a Kuhn staircase. `val_kuhnOwner` computes
+the owner as a remainder of integers.
 
 `kuhnVertexByOwner` indexes the same vertices by their owners. This allows a family of
 labellings, one for each owner, to be read at the vertex belonging to that owner; bijectivity
@@ -40,6 +41,21 @@ theorem finEquiv_kuhnOwner {n : ℕ} (x : Fin (n + 1) → ℤ) :
     ZMod.finEquiv (n + 1) (kuhnOwner x) =
       ((∑ i, ((n : ℤ) - i.val) * x i : ℤ) : ZMod (n + 1)) := by
   simp [kuhnOwner]
+
+open scoped Fin.CommRing in
+/-- The owner of `x` is the remainder of the weighted sum modulo `n + 1`. -/
+theorem val_kuhnOwner {n : ℕ} (x : Fin (n + 1) → ℤ) :
+    ((kuhnOwner x).val : ℤ) = (∑ i, ((n : ℤ) - i.val) * x i) % (n + 1 : ℕ) := by
+  have h := finEquiv_kuhnOwner x
+  rw [← Fin.cast_val_eq_self (kuhnOwner x), map_natCast, ← Int.cast_natCast,
+    ZMod.intCast_eq_intCast_iff'] at h
+  rwa [Int.emod_eq_of_lt (Int.natCast_nonneg _) (by exact_mod_cast (kuhnOwner x).isLt)] at h
+
+/-- The corner `a • e_n` of the simplex has owner `0`. -/
+@[simp] theorem kuhnOwner_single_last {n : ℕ} (a : ℤ) :
+    kuhnOwner (Pi.single (Fin.last n) a) = 0 := by
+  apply (ZMod.finEquiv (n + 1)).injective
+  simp [finEquiv_kuhnOwner, Pi.single_apply]
 
 /-- Along a Kuhn staircase, the integer sum defining owners increases by the vertex index. -/
 theorem owner_weighted_sum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ)

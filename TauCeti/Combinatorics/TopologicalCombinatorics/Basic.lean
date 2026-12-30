@@ -39,7 +39,8 @@ staircases by the same weight.
 so far that raise and that lower it. Hence a coordinate does not decrease between two vertices
 when no step in between lowers it (`kuhnVertex_apply_le_of_forall_ne_succ`), and dually
 (`kuhnVertex_apply_le_of_forall_ne_castSucc`). By `eq_kuhnVertex`, the staircase vertices are the
-only sequence starting at the base vector and taking the steps `kuhnStep (σ j)` in turn, and by
+only sequence starting at the base vector and taking the steps `kuhnStep (σ j)` in turn; for the
+steps in decreasing order, `kuhnVertex_revPerm` gives them in closed form. By
 `exists_kuhnVertex_apply_ne_zero` no coordinate vanishes at every vertex of a staircase.
 
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
@@ -266,6 +267,14 @@ theorem eq_kuhnVertex {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin 
   induction t using Fin.induction with
   | zero => simp [h0]
   | succ k ih => rw [hs, ih, kuhnVertex_succ]
+
+/-- The staircase taking its steps in decreasing order moves a single unit from the last coordinate
+down to the first: at position `t` that unit has reached the coordinate `t.rev`. -/
+theorem kuhnVertex_revPerm {n : ℕ} (v : Fin (n + 1) → ℤ) (t : Fin (n + 1)) :
+    kuhnVertex v Fin.revPerm t = v - Pi.single (Fin.last n) 1 + Pi.single t.rev 1 := by
+  refine congrFun (eq_kuhnVertex (v := v) (σ := Fin.revPerm)
+    (f := fun t => v - Pi.single (Fin.last n) 1 + Pi.single t.rev 1) (by simp) fun k => ?_).symm t
+  simp [kuhnStep, Fin.rev_succ, Fin.rev_castSucc]
 
 /-- Not every vertex of a staircase with at least one step lies on a given facet `xᵢ = 0`: some
 step changes the coordinate `i`. -/
