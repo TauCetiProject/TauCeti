@@ -209,11 +209,7 @@ theorem brBaseChange_relBrInfl (y : groupCohomology (Rep.ofMulDistribMulAction G
         ((AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K))
         (unitsBaseChangeHom K L F M) 2 y) := by
   -- An embedding `τ : Kˢ → Fˢ` with `τ ∘ σ = σ' ∘ (L → M)`.
-  obtain ⟨τ, hτ⟩ : ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure F,
-      ∀ x : L, τ (σ x) = σ' (algebraMap L M x) :=
-    (IsSepClosed.exists_comp_eq_of_isSeparable σ
-      ((σ'.restrictScalars K).comp (IsScalarTower.toAlgHom K L M))).imp fun _ h x ↦ by
-        simpa using DFunLike.congr_fun h x
+  obtain ⟨τ, hτ⟩ := IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable σ σ'
   -- Restricting `g ∈ G_F` to `M` and then to `L` is restricting its image in `G_K` to `L`.
   have hres (g : AbsoluteGaloisGroup F) : σ.restrictNormalHom (absoluteGaloisGroupMap τ g) =
       (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)

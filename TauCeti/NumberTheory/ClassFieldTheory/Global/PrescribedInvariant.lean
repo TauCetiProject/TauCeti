@@ -151,11 +151,11 @@ private theorem exists_ideleCoeffComponent_placeIdele {E : Ω} {v : HeightOneSpe
         (baseUnitsEquivInvariants _ (.ofMul π) : UnitsCoeff _) := by
   let τ' : w.adicCompletion E →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K) :=
     IsSepClosed.lift
-  obtain ⟨τ, hτ⟩ := IsSepClosed.exists_comp_eq_of_isSeparable E.val
-    ((τ'.restrictScalars K).comp (IsScalarTower.toAlgHom K E (w.adicCompletion E)))
+  obtain ⟨τ, hτ⟩ : ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
+      ∀ x : E, τ (E.val x) = τ' (algebraMap E (w.adicCompletion E) x) :=
+    IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable E.val τ'
   have h := ideleCoeffComponent_ofAdicCompletion_self E.val w
-    (Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion E)) π) τ' τ fun x ↦ by
-      simpa using DFunLike.congr_fun hτ x
+    (Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion E)) π) τ' τ hτ
   rw [ideleCoeffOfAlgHom_val, ideleCoeffOfIntermediateField_coe] at h
   exact ⟨τ, h.trans (Additive.toMul.injective (Units.ext
     ((τ'.commutes (π : v.adicCompletion K)).trans

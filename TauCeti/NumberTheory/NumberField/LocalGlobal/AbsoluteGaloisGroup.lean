@@ -105,22 +105,12 @@ theorem exists_absoluteGaloisGroupMap_apply_eq_of_mem_stabilizer
     ⟨inferInstance, inferInstance⟩
   let τ' : w.adicCompletion E →ₐ[u.adicCompletion F] SeparableClosure (v.adicCompletion K) :=
     IsSepClosed.lift
-  -- The embedding `j : E → E_w → K_vˢ` is `K`-linear, because both squares of completions commute.
-  have hcomm (x : K) : τ' (algebraMap E (w.adicCompletion E) (algebraMap K E x)) =
-      algebraMap K (SeparableClosure (v.adicCompletion K)) x := by
-    rw [IsScalarTower.algebraMap_apply K F E, ← IsScalarTower.algebraMap_apply F E,
-      IsScalarTower.algebraMap_apply F (u.adicCompletion F), τ'.commutes,
-      ← IsScalarTower.algebraMap_apply K F, IsScalarTower.algebraMap_apply K (v.adicCompletion K),
-      IsScalarTower.algebraMap_apply K (v.adicCompletion K) (SeparableClosure _)]
-    exact κ.commutes _
-  let j : E →ₐ[K] SeparableClosure (v.adicCompletion K) :=
-    { τ'.toRingHom.comp (algebraMap E (w.adicCompletion E)) with commutes' := hcomm }
-  -- Extend `j` along `ι` to `τ : Kˢ →ₐ[K] K_vˢ`.
-  obtain ⟨τ, hτ⟩ := IsSepClosed.exists_comp_eq_of_isSeparable ι j
-  -- `j` is by definition the inclusion of `E` in `E_w` followed by `τ'`.
-  have hj (x : E) : j x = τ' (algebraMap E (w.adicCompletion E) x) := rfl
-  have hτι (x : E) : τ (ι x) = τ' (algebraMap E (w.adicCompletion E) x) := by
-    rw [← hj, ← hτ, AlgHom.comp_apply]
+  -- Extend the restriction of `τ'` to `E` along `ι` to `τ : Kˢ →ₐ[K] K_vˢ`.
+  have : IsScalarTower K (u.adicCompletion F) (w.adicCompletion E) :=
+    .to₁₃₄ K F (u.adicCompletion F) (w.adicCompletion E)
+  have : IsScalarTower K (u.adicCompletion F) (SeparableClosure (v.adicCompletion K)) :=
+    .to₁₃₄ K (v.adicCompletion K) (u.adicCompletion F) _
+  obtain ⟨τ, hτι⟩ := IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable ι τ'
   refine ⟨τ, fun σ hσ ↦ ?_⟩
   -- The automorphism of `E_w` induced by `σ` extends along `τ'` to an automorphism `g₀` of the
   -- normal extension `K_vˢ` of `F_u`, in particular over `K_v`.

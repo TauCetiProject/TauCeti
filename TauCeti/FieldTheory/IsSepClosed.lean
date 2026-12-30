@@ -72,6 +72,8 @@ its conclusion, so instance search could not find it.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
 * `IsSepClosed.exists_comp_eq_of_isSeparable`: a homomorphism into a separably closed field extends
   along an embedding of its source in a separable extension.
+* `IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable`: the restriction to `L` of an
+  embedding of an extension of `L` extends along an embedding of `L` in a separable extension.
 * `IsSepClosed.pow_sub_self_surjective`: the Artin–Schreier map `x ↦ x ^ p - x` is onto a
   separably closed field of characteristic `p`.
 -/
@@ -110,18 +112,29 @@ theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed 
       IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
 
 /-- **Extension along an embedding**: a `K`-homomorphism `f : L → M` into a separably closed field
-extends along every `K`-embedding `ι` of `L` in a separable extension `E` of `K`. -/
+extends along a `K`-embedding `ι : L → E` if `E` is separable over the image of `L`. -/
 theorem IsSepClosed.exists_comp_eq_of_isSeparable {K L E M : Type*} [Field K] [Field L] [Field E]
-    [Field M] [Algebra K L] [Algebra K E] [Algebra K M] [IsSepClosed M] [Algebra.IsSeparable K E]
-    (ι : L →ₐ[K] E) (f : L →ₐ[K] M) : ∃ τ : E →ₐ[K] M, τ.comp ι = f := by
-  let : Algebra L E := ι.toRingHom.toAlgebra
-  have : IsScalarTower K L E := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
-  have : Algebra.IsSeparable L E := Algebra.isSeparable_tower_top_of_isSeparable K L E
-  -- The structure map of `E` over `L` is `ι` by the choice of the algebra structure.
-  have hι : IsScalarTower.toAlgHom K L E = ι := AlgHom.ext fun _ ↦ rfl
-  obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (E := E) L f
-  refine ⟨τ, ?_⟩
-  simpa only [AlgHom.domRestrict, hι] using hτ
+    [Field M] [Algebra K L] [Algebra K E] [Algebra K M] [IsSepClosed M] (ι : L →ₐ[K] E)
+    [Algebra.IsSeparable ι.fieldRange E] (f : L →ₐ[K] M) : ∃ τ : E →ₐ[K] M, τ.comp ι = f := by
+  obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (E := E) ι.fieldRange
+    (f.comp (ι.equivFieldRange.symm : ι.fieldRange →ₐ[K] L))
+  refine ⟨τ, AlgHom.ext fun x ↦ ?_⟩
+  simpa [AlgHom.domRestrict] using DFunLike.congr_fun hτ (ι.equivFieldRange x)
+
+/-- **Extension of an embedding of a larger field**: let `ι : L → E` be a `K`-embedding with `E`
+separable over the image of `L`, and let `τ'` be an embedding of an extension `M` of `L` into a
+separably closed field, over an extension `F` of `K`. Then the restriction of `τ'` to `L` extends
+along `ι` to `E`. For the completions `F = K_v` and `M = L_w`, this extends an embedding of `L_w` to
+the separable closure of `K`. -/
+theorem IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable {K L E F M Ω : Type*} [Field K]
+    [Field L] [Field E] [Field F] [Field M] [Field Ω] [Algebra K L] [Algebra K E] [Algebra K F]
+    [Algebra K M] [Algebra F M] [IsScalarTower K F M] [Algebra L M] [IsScalarTower K L M]
+    [Algebra K Ω] [Algebra F Ω] [IsScalarTower K F Ω] [IsSepClosed Ω] (ι : L →ₐ[K] E)
+    [Algebra.IsSeparable ι.fieldRange E] (τ' : M →ₐ[F] Ω) :
+    ∃ τ : E →ₐ[K] Ω, ∀ x, τ (ι x) = τ' (algebraMap L M x) := by
+  obtain ⟨τ, hτ⟩ := IsSepClosed.exists_comp_eq_of_isSeparable ι
+    ((τ'.restrictScalars K).comp (IsScalarTower.toAlgHom K L M))
+  exact ⟨τ, fun x ↦ by simpa using DFunLike.congr_fun hτ x⟩
 
 /-- **The product over the `n`-th roots of a unit `a`**: if `n` is invertible in a separably closed
 field, then `∏ (c - x) = c ^ n - a`, where `x` runs through the units with `x ^ n = a`. -/
