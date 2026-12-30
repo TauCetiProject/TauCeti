@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Analysis.ODE.TrajectoryOperator.StationarySection
-public import TauCeti.Geometry.Manifold.Sobolev.Path.Manifold
+public import TauCeti.Geometry.Manifold.Sobolev.Path.LpBundle
 public import TauCeti.Geometry.Manifold.Sobolev.Path.VectorField
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 
 /-!
 # The trajectory section on the space of Sobolev paths
@@ -41,7 +42,8 @@ coordinate expression, `TauCeti.IsPathTube.trajectorySection`, and proves, for `
   coordinates `τ` from `Θ` to `Θ'`: if `F β` and `F' β` in `Lᵖ(ℝ, E)` are the values at `β` of the
   section read in `Θ` and in `Θ'`, and `ξ` gives `β` in the chart of `Θ`, then
   `F' β s = ∂ᵥτ (s, ξ s) (F β s)` for almost every `s`. This is the law by which the coordinate
-  expressions of an `Lᵖ` vector field along a path change from one tube to another;
+  expressions of an `Lᵖ` vector field along a path change from one tube to another. At a zero of the
+  section, its derivatives in the two tubes differ by the same multiplication operator;
 * its derivative at `ξ₀` in the chart is the trajectory operator `η ↦ η' - ∂ᵥY(·, ξ₀) η`;
 * if `p = 2`, `N` has no boundary, and the linearizations `DX⁻(x)` and `DX⁺(y)` are hyperbolic, that
   is, have no purely imaginary eigenvalue, this derivative is a Fredholm operator from
@@ -62,6 +64,8 @@ function the index is the difference of the Morse indices of `x` and `y`.
   the Sobolev paths in the domain of the chart.
 * `TauCeti.IsPathTube.contMDiffOn_trajectorySection`: its regularity.
 * `TauCeti.IsPathTube.trajectorySection_ae_eq_fderiv_apply`: its transformation law.
+* `TauCeti.IsPathTube.mvfderiv_trajectorySection_eq_coordChange_comp`: the transformation law of its
+  derivative at a zero.
 * `TauCeti.IsPathTube.hasStrictFDerivAt_trajectorySection_comp_symm`: its derivative.
 * `TauCeti.IsPathTube.isFredholm_fderiv_trajectorySection_comp_symm`,
   `TauCeti.IsPathTube.index_fderiv_trajectorySection_comp_symm`: its derivative is Fredholm, with
@@ -230,6 +234,44 @@ theorem trajectorySection_ae_eq_fderiv_apply (h' : IsPathTube J x y Θ')
     (Θ.trans Θ'.symm).open_source hτ ha hb hmem, h.pathTubeField_transition h' (hmem s),
     fderiv_slice_right hd, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, ← map_sub]
+  simp
+
+/-- **The transformation law of the derivative of the trajectory section at a zero.** Let `β` be a
+zero of the trajectory section with graph in the images of two tubes `Θ` and `Θ'`. The derivative at
+`β` of the section read in `Θ'` is the derivative of the section read in `Θ`, followed by the
+transition map from `Θ` to `Θ'` of the bundle `TauCeti.SobolevPathSpace.lpBundleCore` of `Lᵖ` vector
+fields along paths. In particular, whether the derivative is injective or surjective does not depend
+on the tube. -/
+theorem mvfderiv_trajectorySection_eq_coordChange_comp (h' : IsPathTube J x y Θ')
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N))
+    {β : SobolevPathSpace J hp x y} (hβ : β ∈ (h.sobolevChart hp).source)
+    (hβ' : β ∈ (h'.sobolevChart hp).source) (hzero : h.trajectorySection hp X β = 0) :
+    mvfderiv 𝓘(ℝ, SobolevPath p E) (h'.trajectorySection hp X) β =
+      ((SobolevPathSpace.lpBundleCore J hp x y).coordChange ⟨Θ, h⟩ ⟨Θ', h'⟩ β).comp
+        (mvfderiv 𝓘(ℝ, SobolevPath p E) (h.trajectorySection hp X) β) := by
+  have hs := h.isOpen_sobolevChart_source.mem_nhds hβ
+  have hs' := h'.isOpen_sobolevChart_source.mem_nhds hβ'
+  have hbase (i : {Θ // IsPathTube J x y Θ}) : (SobolevPathSpace.lpBundleCore J hp x y).baseSet i =
+      (i.property.sobolevChart hp).source := SobolevPathSpace.lpBundleCore_localTriv_baseSet i
+  refine mvfderiv_eq_comp_of_eventuallyEq_clm_apply ?_
+    (((SobolevPathSpace.lpBundleCore J hp x y).continuousOn_coordChange ⟨Θ, h⟩
+      ⟨Θ', h'⟩).continuousAt (by simpa only [hbase] using inter_mem hs hs'))
+    (((h.contMDiffOn_trajectorySection hbot htop hx hy le_rfl hX).contMDiffAt hs).mdifferentiableAt
+      one_ne_zero) hzero
+  filter_upwards [hs, hs'] with γ hγ hγ'
+  refine Lp.ext ?_
+  filter_upwards [SobolevPathSpace.coeFn_lpBundleCore_coordChange ⟨Θ, h⟩ ⟨Θ', h'⟩ hγ hγ'
+      (h.trajectorySection hp X γ),
+    h.trajectorySection_ae_eq_fderiv_apply hbot htop hx hy h' hX hγ hγ'] with s h₁ h₂
+  have hmem : (s, (Θ.symm (s, γ s)).2) ∈ (Θ.trans Θ'.symm).source := by
+    have hn := h.mem_sobolevChart_source.1 hγ s
+    rw [← h.symm_apply_mk hn, Θ.trans_source, Θ'.symm_source]
+    exact ⟨Θ.map_target hn, by
+      rw [mem_preimage, Θ.right_inv hn]; exact h'.mem_sobolevChart_source.1 hγ' s⟩
+  rw [h₁, h₂, h.toZeroAtInfty_sobolevChart_apply hγ, fderiv_slice_right
+    (((h.contDiffOn_pathTubeTransition h').differentiableOn (by simp)).differentiableAt
+      ((Θ.trans Θ'.symm).open_source.mem_nhds hmem))]
   simp
 
 /-- **The derivative of the trajectory section.** In the chart of the tube, the trajectory section
