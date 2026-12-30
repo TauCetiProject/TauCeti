@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.IntegerValued.Enumeration.Basic
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Finset
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Measure.PointMeasure.Restrict
 
 /-!
 # Measurability of the conversions between finite configurations and point measures
@@ -35,6 +36,8 @@ configuration is empty.
 * `TauCeti.PointMeasure.measurable_localConfig`, `TauCeti.PointMeasure.measurable_toFinset`: on a
   σ-compact standard Borel space, the local configuration in a measurable window, and the finite
   set of atoms, are measurable functions of the point measure.
+* `TauCeti.PointMeasure.measurableSet_setOf_isSimple`: on a σ-compact standard Borel space whose
+  topology is R₁ and whose open sets are measurable, simple point measures form a measurable set.
 
 ## References
 
@@ -162,5 +165,26 @@ theorem measurable_toFinset [StandardBorelSpace S] [SigmaCompactSpace S] :
     Measurable (toFinset (S := S)) := by
   rw [funext toFinset_def]
   exact measurable_localConfig MeasurableSet.univ
+
+/-- On a σ-compact standard Borel space whose topology is R₁ and whose open sets are measurable,
+the simple point measures form a measurable set. -/
+theorem measurableSet_setOf_isSimple [R1Space S] [OpensMeasurableSpace S] [StandardBorelSpace S]
+    [SigmaCompactSpace S] : MeasurableSet {ξ : PointMeasure S | ξ.IsSimple} := by
+  -- Cover `S` by the compact closed windows `K n`. On each of them the mass is finite.
+  let K (n : ℕ) : Set S := closure (compactCovering S n)
+  have hK (n : ℕ) : MeasurableSet (K n) := isClosed_closure.measurableSet
+  have hfin (ξ : PointMeasure S) (n : ℕ) : (ξ.restrict (K n) : Measure S) univ ≠ ∞ := by
+    rw [toMeasure_restrict, Measure.restrict_apply_univ]
+    exact (isCompact_compactCovering S n).closure.measure_ne_top
+  have hset : {ξ : PointMeasure S | ξ.IsSimple} = ⋂ n, {ξ | (ξ.restrict (K n)).count univ =
+      (ξ.restrict (K n)).toFinset.card} := by
+    ext ξ
+    simp only [mem_iInter, mem_ofPred_eq, ← isSimple_iff_count_univ_eq_card (hfin ξ _)]
+    exact isSimple_iff_forall_restrict (iUnion_closure_compactCovering S)
+  rw [hset]
+  refine MeasurableSet.iInter fun n ↦ measurableSet_eq_fun
+    ((measurable_count MeasurableSet.univ).comp (measurable_restrict (hK n))) ?_
+  exact (Measurable.of_discrete (f := ((↑) : ℕ → ℕ∞))).comp
+    (measurable_card.comp (measurable_toFinset.comp (measurable_restrict (hK n))))
 
 end TauCeti.PointMeasure
