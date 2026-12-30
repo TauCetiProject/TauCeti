@@ -13,9 +13,23 @@ import TauCeti.Analysis.Normed.Module.QuadraticMap
 /-!
 # Positive definite Hessians
 
-In finite dimension, an injective second derivative at a differentiable critical point
-ensures differentiability on a punctured neighbourhood and gives a second-order Taylor
-expansion. A positive definite Hessian also gives local quadratic growth.
+Let `Q` be the Hessian quadratic form of `φ` at `x₀`.
+
+## Main results
+
+* `QuadraticMap.Anisotropic.injective_fderiv_fderiv` shows that anisotropy of `Q` implies
+  injectivity of the second derivative.
+* `QuadraticMap.PosDef.exists_pos_mul_norm_sq_le_fderiv_fderiv` gives the coercive bound
+  `c * ‖v‖² ≤ Q(v)` for some `c > 0` when `Q` is positive definite in finite dimension.
+
+In finite dimension, the following two results at a differentiable critical point are used in
+Laplace's method at an interior minimum. Both use the Taylor expansion from
+`TauCeti.Analysis.Calculus.SecondOrderExpansion`.
+
+* `DifferentiableAt.tendsto_mul_sub_inv_sqrt_smul_of_injective_fderiv_fderiv` shows that
+  `λ (φ(x₀ + v/√λ) - φ(x₀)) → Q(v)/2` as `λ → ∞` when the second derivative is injective.
+* `DifferentiableAt.exists_quadratic_growth_of_posDef` gives a local lower bound
+  `φ(x₀) + σ ‖x - x₀‖² ≤ φ(x)` for some `σ > 0` when `Q` is positive definite.
 -/
 
 public section
