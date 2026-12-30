@@ -148,9 +148,8 @@ theorem restrictScalars_mem_inertiaAbove {L : Type*} [Field L] [Algebra E L] [Al
     σ.restrictScalars E ∈ inertiaAbove E Ω T := by
   obtain ⟨w, hw, A, hA, hσA⟩ := mem_inertiaAbove_iff.mp hσ
   refine mem_inertiaAbove_iff.mpr ⟨_, hU w hw, A, ValuationSubring.LiesOver.under A hA, ?_⟩
-  rw [← ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup,
-    ValuationSubring.mem_inertiaGroup_iff] at hσA ⊢
-  exact hσA.restrictScalars
+  rw [← ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup] at hσA ⊢
+  exact ValuationSubring.restrictScalars_mem_inertiaGroup_iff.mpr hσA
 
 variable (E Ω) in
 /-- **The decomposition above a set of finite places.** For a set `T` of finite places of `E`, the

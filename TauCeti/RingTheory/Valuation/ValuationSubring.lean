@@ -507,6 +507,15 @@ theorem comap_algebraMap_pointwise_smul [Algebra K L] [SMulCommClass G K L] (g :
   ext a
   rw [mem_comap, mem_comap, mem_pointwise_smul_iff_inv_smul_mem, smul_algebraMap]
 
+/-- Restricting the scalars of a field automorphism does not change its action on valuation
+subrings. -/
+@[simp]
+theorem restrictScalars_smul {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Algebra S L]
+    [Algebra R L] [IsScalarTower R S L] (σ : L ≃ₐ[S] L) (B : ValuationSubring L) :
+    σ.restrictScalars R • B = σ • B := by
+  ext x
+  simp only [mem_smul_pointwise_iff_exists, AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply]
+
 end Pointwise
 
 end ValuationSubring
