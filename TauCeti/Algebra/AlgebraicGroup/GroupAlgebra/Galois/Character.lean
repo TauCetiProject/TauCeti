@@ -18,6 +18,7 @@ group `M`, let `B` be the invariant algebra of `L[M]` under the simultaneous act
 coefficients and exponents. The characters over `L` of the affine group with coordinate
 algebra `B` recover `M`, including its prescribed Galois action.
 
+`Representation.groupAlgebraInvariants_splitsOver` gives the spanning property.
 The characters are realized as the group-like elements of `L ⊗[k] B`. The canonical
 splitting sends each such element to a unique monomial `X^m`; the resulting equivalence
 intertwines the scalar-factor action with `rho`. In particular this comparison applies
@@ -41,6 +42,18 @@ namespace TauCeti.GaloisDescent
 variable {k L M : Type*} [Field k] [Field L] [Algebra k L] [AddCommGroup M]
 variable [FiniteDimensional k L] [IsGalois k L]
 variable (rho : Representation ℤ (L ≃ₐ[k] L) M)
+
+/-- The descended group splits over `L`: its group-like elements span the base change.
+This is the defining condition of `MultiplicativeType.SplitsOver`, stated without importing
+the points API. -/
+theorem _root_.Representation.groupAlgebraInvariants_splitsOver :
+    Submodule.span L (Set.range (_root_.GroupLike.val
+      (R := L) (A := L ⊗[k] groupAlgebraInvariants rho))) = ⊤ := by
+  rw [← Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top]
+  exact CoalgHom.groupLikeSetSpan_eq_top_of_surjective
+    (groupAlgebraInvariantsBaseChangeBialgEquiv rho).symm.toCoalgHom
+    (groupAlgebraInvariantsBaseChangeBialgEquiv rho).symm.surjective
+    (TauCeti.MonoidAlgebra.groupLikeSetSpan_eq_top L _)
 
 /-- The characters over the splitting field of the descended group recover its exponent group.
 The character indexed by `m` is the inverse image of `X^m` under the Hopf splitting. -/
