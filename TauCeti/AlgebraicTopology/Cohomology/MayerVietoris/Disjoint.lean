@@ -324,7 +324,6 @@ section Single
 variable [DecidableEq ι]
 
 /-- Adding a class in a single summand is precisely enlargement of that support. -/
-@[simp]
 lemma singularCohomologyDisjointSumEquiv_single (hS : ∀ i, IsClosed (S i))
     (hd : Pairwise (Disjoint on S)) (n : ℕ) (i : ι)
     (a : (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) :
