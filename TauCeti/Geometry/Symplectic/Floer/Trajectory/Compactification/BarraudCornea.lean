@@ -12,14 +12,16 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.Leve
 # The Barraud–Cornea cocycle of Floer moduli spaces
 
 Let `(M, ω)` be a closed weakly exact symplectic manifold, `H` a one-periodic Hamiltonian whose
-one-periodic orbits are nondegenerate, and `J` a one-periodic family of `ω`-tame almost complex
-structures. Let `P` be the finite set of contractible one-periodic orbits of `H`. The compactified
-moduli spaces `L(x, y)` of Floer trajectories between orbits `x, y ∈ P`
+contractible one-periodic orbits are nondegenerate, and `J` a one-periodic family of `ω`-tame
+almost complex structures. Let `P` be the finite set of contractible one-periodic orbits of `H`.
+The compactified moduli spaces `L(x, y)` of Floer trajectories between orbits `x, y ∈ P`
 (`TauCeti.SmoothTwoForm.floerBrokenTrajectorySpace`), of every dimension, have strictly associative
 composition maps `L(x, y) × L(y, z) → L(x, z)`
-(`TauCeti.SmoothTwoForm.floerBrokenTrajectorySpaceOrbitComp`). This file evaluates them into loops
-and constructs the Barraud–Cornea twisting cocycle over the chains on the based loops of the free
-loop space.
+(`TauCeti.SmoothTwoForm.floerBrokenTrajectorySpaceOrbitComp`). This file evaluates them into loops:
+for any map `θ` of the free loop space to a space `Y` collapsing the loops of the orbits to a point
+`y₀`, it constructs the twisting cocycle over the cubical chains on the Moore loops `Ω_{y₀} Y`. For
+`θ` the collapse of a tree through the orbits followed by a homotopy inverse, this is the
+Barraud–Cornea cocycle.
 
 A broken trajectory from `x` to `y`, parametrized by the action, is a Moore path in the free loop
 space `C(AddCircle 1, M)` from the loop of `x` to the loop of `y`
@@ -88,7 +90,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
   (hc : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
     ∀ i, c i ≠ contractibleLoopAction ω.val H x)
-  (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+  (hnd : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
     IsNondegenerateFixedPt I
       (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (x 0))
   (hdense : ∀ x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
@@ -150,7 +152,7 @@ is the collapse of a tree through the orbits followed by a homotopy inverse (arX
 §3.3), this is the twisting cocycle from which the Floer complex with DG coefficients is built. Any
 other `θ` collapsing the loops of the orbits is allowed here, such as a constant map, which forgets
 the loops. -/
-@[expose] noncomputable def floerBarraudCorneaCocycle
+noncomputable def floerBarraudCorneaCocycle
     (S : TwistingChainSystem ind
       (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R) :
     TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
@@ -162,6 +164,21 @@ the loops. -/
     (fun _ _ _ ↦ source_floerLevelPath ..) (fun _ _ _ ↦ target_floerLevelPath ..) hθ
     (fun x z y ↦ floerLevelPath_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀
       hc hnd (hdense x y) (hdense x z) (hdense z y))
+
+/-- The Barraud–Cornea cocycle is the cocycle
+`TauCeti.TwistingChainSystem.mooreTwistingCocycle` of the evaluations into Moore paths, through
+which it reaches the general API, such as naturality in the target of `θ`
+(`TauCeti.TwistingChainSystem.map_loopChainMap_mooreTwistingCocycle`). -/
+theorem floerBarraudCorneaCocycle_eq_mooreTwistingCocycle
+    (S : TwistingChainSystem ind
+      (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R) :
+    floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S =
+      S.mooreTwistingCocycle (c := orbitCircleLoop)
+        (e := fun x y ↦ floerLevelPath hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd (hdense x y))
+        (fun _ _ _ ↦ source_floerLevelPath ..) (fun _ _ _ ↦ target_floerLevelPath ..) hθ
+        (fun x z y ↦ floerLevelPath_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper
+          hJt hJ₀ hc hnd (hdense x y) (hdense x z) (hdense z y)) :=
+  (rfl)
 
 /-- The entry of the Barraud–Cornea cocycle at `(x, y)` is the push-forward of the chain of the
 compactified moduli space from `x` to `y` along its evaluation into Moore loops. -/

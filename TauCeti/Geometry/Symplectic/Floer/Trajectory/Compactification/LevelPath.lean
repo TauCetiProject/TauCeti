@@ -22,9 +22,9 @@ import TauCeti.Topology.PathSpace.Moore.Equicontinuous
 # The Moore path of a broken Floer trajectory
 
 Let `(M, ω)` be a closed weakly exact symplectic manifold, `H` a one-periodic Hamiltonian whose
-one-periodic orbits are nondegenerate, and `J` a one-periodic family of `ω`-tame almost complex
-structures. A Floer trajectory from `x₀` to `x₁`, parametrized by the action of its loops, is a
-Moore path in the free loop space `C(AddCircle 1, M)` of length `A_H(x₀) - A_H(x₁)`
+contractible one-periodic orbits are nondegenerate, and `J` a one-periodic family of `ω`-tame
+almost complex structures. A Floer trajectory from `x₀` to `x₁`, parametrized by the action of its
+loops, is a Moore path in the free loop space `C(AddCircle 1, M)` of length `A_H(x₀) - A_H(x₁)`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath`). This file extends this to the points of
 the compactified moduli space, the broken trajectories, and proves that the resulting evaluation
 
@@ -210,7 +210,7 @@ section Levels
 
 variable (hc : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
     ∀ i, c i ≠ contractibleLoopAction ω.val H x)
-  (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+  (hnd : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
     IsNondegenerateFixedPt I
       (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (x 0))
 
@@ -220,8 +220,8 @@ include hc hnd
 private theorem exists_isLevelPath {w : floerLevels ω H c x₀ x₁ → C(ℝ × ℝ, M)}
     (hw : w ∈ floerBrokenTrajectorySpace ω H J c x₀ x₁) :
     ∃ p, IsLevelPath ω H c x₀ x₁ w p := by
-  refine hω.contractiblePeriodicSolutions_induction (hH.of_le (by norm_num))
-    (fun x hx ↦ hnd x (contractiblePeriodicSolutions_subset hx)) (contractibleLoopAction ω.val H)
+  refine hω.contractiblePeriodicSolutions_induction (hH.of_le (by norm_num)) hnd
+    (contractibleLoopAction ω.val H)
     (P := fun x ↦ ∀ w ∈ floerBrokenTrajectorySpace ω H J c x x₁, ∃ p, IsLevelPath ω H c x x₁ w p)
     (fun x _ ih w hw ↦ ?_) x₀
     (left_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace hω hH hHper hJ hJper
@@ -357,22 +357,21 @@ private theorem uniformEquicontinuous_levelPathAux {F : Type*} [UniformSpace F]
       closure (range c)) :
     UniformEquicontinuous fun w : floerBrokenTrajectorySpace ω H J c x₀ x₁ ↦
       ⇑((levelPathAux hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd w).map e) := by
-  intro U hU
   rcases isEmpty_or_nonempty (floerBrokenTrajectorySpace ω H J c x₀ x₁) with hE | ⟨⟨w₀, hw₀⟩⟩
-  · exact .of_forall fun _ w ↦ hE.elim w
-  revert U hdense
-  refine hω.contractiblePeriodicSolutions_induction (hH.of_le (by norm_num))
-    (fun x hx ↦ hnd x (contractiblePeriodicSolutions_subset hx)) (contractibleLoopAction ω.val H)
+  · exact fun _ _ ↦ .of_forall fun _ w ↦ hE.elim w
+  revert hdense
+  refine hω.contractiblePeriodicSolutions_induction (hH.of_le (by norm_num)) hnd
+    (contractibleLoopAction ω.val H)
     (P := fun x ↦
     Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x) ⊆ closure (range c) →
       UniformEquicontinuous fun w : floerBrokenTrajectorySpace ω H J c x x₁ ↦
         ⇑((levelPathAux hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd w).map e))
-    (fun x _ ih hdense U hU ↦ ?_) x₀
+    (fun x _ ih hdense ↦ ?_) x₀
     (left_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace hω hH hHper hJ hJper
       hJt hw₀)
+  intro U hU
   have : Finite (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :=
-    hω.finite_contractiblePeriodicSolutions_hamiltonianVectorField (hH.of_le (by norm_num))
-      fun x hx ↦ hnd x (contractiblePeriodicSolutions_subset hx)
+    hω.finite_contractiblePeriodicSolutions_hamiltonianVectorField (hH.of_le (by norm_num)) hnd
   have hunbroken := uniformEquicontinuous_levelPathAux_of_unbroken hω hωe hH hHper hJ hJper hJt hJ₀
     hc hnd e hdense U hU
   -- The trajectories breaking first at `q` are concatenations of two equicontinuous families.
@@ -553,7 +552,7 @@ section Orbits
 
 variable (hc : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
     ∀ i, c i ≠ contractibleLoopAction ω.val H x)
-  (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+  (hnd : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
     IsNondegenerateFixedPt I
       (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (x 0))
   {x y z : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}

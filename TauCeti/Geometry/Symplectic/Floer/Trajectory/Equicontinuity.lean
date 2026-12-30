@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 public import TauCeti.Topology.Instances.AddCircle.Coe
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Topology.Metrizable.ContinuousMap
-import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Levels
-import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.Instances.AddCircle.Coe.Convergence
 
@@ -18,12 +16,12 @@ import TauCeti.Topology.Instances.AddCircle.Coe.Convergence
 # Floer trajectories are equicontinuous in the action
 
 Let `(M, ω)` be a closed weakly exact symplectic manifold, `H` a one-periodic Hamiltonian whose
-one-periodic orbits are nondegenerate, and `J` a one-periodic family of `ω`-tame almost complex
-structures. The action `A_H` of the loops `u(s, ·)` decreases along a Floer trajectory `u`. This
-file shows that the loops of a trajectory move little while the action drops little, uniformly in
-the trajectory: for every uniform structure on the free loop space and every entourage `U` there is
-`δ > 0` such that any two loops of any Floer trajectory from `x₀` to `x₁`, with actions differing by
-less than `δ`, are `U`-close
+contractible one-periodic orbits are nondegenerate, and `J` a one-periodic family of `ω`-tame
+almost complex structures. The action `A_H` of the loops `u(s, ·)` decreases along a Floer
+trajectory `u`. This file shows that the loops of a trajectory move little while the action drops
+little, uniformly in the trajectory: for every uniform structure on the free loop space and every
+entourage `U` there is `δ > 0` such that any two loops of any Floer trajectory from `x₀` to `x₁`,
+with actions differing by less than `δ`, are `U`-close
 (`TauCeti.SmoothTwoForm.exists_pos_forall_liftCurry_mem_of_abs_contractibleLoopAction_sub_lt`). So
 Floer trajectories, parametrized by the action, form a uniformly equicontinuous family of paths in
 the free loop space. This is what makes the evaluation of the moduli spaces into Moore paths
@@ -176,7 +174,7 @@ private theorem apply_zero_eq_of_frequently_sub_le {u : ℕ → C(ℝ × ℝ, M)
 
 section Nondegenerate
 
-variable (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+variable (hnd : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
   IsNondegenerateFixedPt I
     (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (x 0))
 
@@ -211,7 +209,7 @@ private theorem apply_zero_eq_of_tendsto_translationFlow (hne : x₀ ≠ x₁) {
   -- Choose `ε` below the distance of the two orbits, and not the distance of `ℓ` to any orbit.
   set P := contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1
   have hP : P.Finite := hω.finite_contractiblePeriodicSolutions_hamiltonianVectorField
-    (hH.of_le (by norm_num)) fun x hx ↦ hnd x (contractiblePeriodicSolutions_subset hx)
+    (hH.of_le (by norm_num)) hnd
   have hO : ((dist · ℓ) '' {q : C(AddCircle (1 : ℝ), M) | (fun t : ℝ ↦ q t) ∈ P}).Finite :=
     (hP.preimage fun q _ q' _ h ↦ AddCircle.continuousMap_ext_coe (congrFun h)).image _
   obtain ⟨ε, ⟨hε, hε'⟩, hεO⟩ := (Ioo_infinite (dist_pos.2 hℓ)).exists_notMem_finite hO
