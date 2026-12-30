@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
-import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
-# Characteristic polynomials after a rank-one perturbation
+# Characteristic polynomials of rank-one matrices and perturbations
 
 If `A u = c u`, adding `u vᵀ` replaces one factor `X - c` of the characteristic
 polynomial by `X - (c + vᵀu)`. The cross-multiplied identity holds over every commutative
 ring, even for a zero vector or an empty matrix. It supports spectral comparisons without
 the characteristic-zero assumption needed to recover characteristic polynomials from traces.
+
+A square matrix of rank at most one over a domain has its trace as an eigenvalue, and all its other
+eigenvalues are zero (`Matrix.isEigenvalueEnumeration_single_trace_of_rank_le_one`).
 -/
 
 public section
@@ -72,5 +76,38 @@ theorem charpoly_add_vecMulVec_of_mulVec_eq_smul {A : Matrix ι ι R} {u : ι �
     apply ((monic_X_sub_C (c + v ⬝ᵥ u)).isRegular.pow (Fintype.card ι - 1)).left
     simpa only [hn, Nat.succ_sub_one, pow_succ, a, charpoly, mul_assoc, mul_left_comm, mul_comm]
       using hd
+
+/-- The eigenvalues of a square matrix of rank at most one over a domain are its trace, once, and
+zero. The trace may be zero, and it is put at an arbitrary index `i`. -/
+theorem isEigenvalueEnumeration_single_trace_of_rank_le_one [IsDomain R] {A : Matrix ι ι R}
+    (hA : A.rank ≤ 1) (i : ι) : A.IsEigenvalueEnumeration (Pi.single i A.trace) := by
+  -- Over the fraction field `K` the rank is still at most one, so `A` is a product `u vᵀ` there.
+  let K := FractionRing R
+  have hK : (A.map (algebraMap R K)).rank ≤ 1 := by
+    obtain ⟨κ, a, ha, hspan, hli⟩ := exists_linearIndependent' K (A.map (algebraMap R K)).col
+    have := Finite.of_injective a ha
+    have := Fintype.ofFinite κ
+    have := Module.Finite.span_of_finite R (Set.finite_range A.col)
+    have hli' : LinearIndependent R (A.col ∘ a) :=
+      linearIndependent_map_algebraMap_row_iff (S := K) (A := Aᵀ.submatrix a id) |>.1 hli
+    rw [← finrank_span_range_col, ← hspan, finrank_span_eq_card hli, ← finrank_span_eq_card hli']
+    refine le_trans ?_ (A.finrank_span_range_col.trans_le hA)
+    exact Submodule.finrank_mono (Submodule.span_mono (Set.range_comp_subset_range a A.col))
+  obtain ⟨L, M, hLM⟩ := exists_eq_mul_of_rank_le _ hK
+  have hvec : L * M = vecMulVec (L.col 0) (M.row 0) := by
+    ext j k
+    simp [Matrix.mul_apply, vecMulVec_apply]
+  have htr : algebraMap R K A.trace = (L * M).trace := by
+    rw [← hLM]; exact AddMonoidHom.map_trace (algebraMap R K) A
+  have hcard : Fintype.card ι = Fintype.card ι - 1 + 1 :=
+    (Nat.sub_add_cancel (Fintype.card_pos_iff.2 ⟨i⟩)).symm
+  rw [isEigenvalueEnumeration_iff_charpoly_eq_prod]
+  apply Polynomial.map_injective _ (IsFractionRing.injective R K)
+  rw [← charpoly_map, hLM, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
+    Finset.prod_congr rfl fun j hj ↦ by rw [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hj)],
+    Pi.single_eq_same, Polynomial.map_mul, Polynomial.map_sub, map_X, map_C, htr, hvec,
+    charpoly_vecMulVec, trace_vecMulVec, map_zero, sub_zero, Finset.prod_const,
+    Polynomial.map_pow, map_X, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ,
+    sub_mul, ← pow_succ', ← hcard, smul_eq_C_mul]
 
 end Matrix
