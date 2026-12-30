@@ -33,13 +33,14 @@ of daughters that are never born, whose initial size `0` makes them start a fres
   (`TauCeti.GrowthFragmentation.graft_eval_nil_cons`, `TauCeti.GrowthFragmentation.graft_inj`).
 * `TauCeti.GrowthFragmentation.graftLaw S w` is the law of `graft w Y` when the subtrees `Y j` are
   independent with laws `S (daughter w j)`.
-* `TauCeti.GrowthFragmentation.IsSystem P S` states the branching recursion: `S x` is the mixture
-  of the laws `graftLaw S w` over the root path `w` of law `P x`.
+* `TauCeti.GrowthFragmentation.IsSystem P S` states that `S` is a Markov kernel satisfying the
+  branching recursion: `S x` is the mixture of the laws `graftLaw S w` over the root path `w` of
+  law `P x`.
 
 ## Main statements
 
 * `TauCeti.GrowthFragmentation.existsUnique_system`: for every Markov kernel `P` of cell laws,
-  there is exactly one Markov kernel `S` of system laws satisfying the branching recursion.
+  there is exactly one kernel `S` of system laws with `IsSystem P S`.
 * `TauCeti.GrowthFragmentation.map_eval_nil_graftLaw`,
   `TauCeti.GrowthFragmentation.map_subtrees_graftLaw`: the laws of the root path and of the subtrees
   under `graftLaw S w`.
@@ -185,39 +186,45 @@ theorem measurable_graftLaw (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) : Meas
 
 /-! ### The branching recursion -/
 
-/-- The **branching recursion** of a growth-fragmentation with cell laws `P`: for every initial
-size `x`, the system law `S x` is the mixture over the root path `w`, of law `P x`, of the laws
-`graftLaw S w` under which the daughters of `w` start independent systems from their initial
-sizes. -/
+/-- `S` is a **system law** of a growth-fragmentation with cell laws `P`: it is a Markov kernel
+satisfying the **branching recursion**, that is, for every initial size `x`, the law `S x` is the
+mixture over the root path `w`, of law `P x`, of the laws `graftLaw S w` under which the daughters
+of `w` start independent systems from their initial sizes. The recursion alone does not force the
+laws to be probability measures: the zero kernel satisfies it. -/
 structure IsSystem (P : Kernel ℝ≥0 (Cadlag ℝ)) (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) : Prop where
+  /-- Every system law is a probability measure. -/
+  isMarkovKernel : IsMarkovKernel S
   /-- The probability of a measurable set of fields is the mean over the root path of its
   probability for the grafted field. -/
   apply_eq : ∀ x B, MeasurableSet B → S x B = ∫⁻ w, graftLaw S w B ∂P x
 
 variable {P : Kernel ℝ≥0 (Cadlag ℝ)} {S S' : Kernel ℝ≥0 (Address → Cadlag ℝ)}
 
-/-- The branching recursion as an identity of measures: `S x` is the mixture of the laws
-`graftLaw S w` over the root path `w` of law `P x`. -/
-theorem isSystem_iff : IsSystem P S ↔ ∀ x, S x = (P x).bind (graftLaw S) := by
-  refine ⟨fun h x ↦ ?_, fun h ↦ ⟨fun x B hB ↦ ?_⟩⟩
+/-- System laws are the Markov kernels satisfying the branching recursion as an identity of
+measures: `S x` is the mixture of the laws `graftLaw S w` over the root path `w` of law `P x`. -/
+theorem isSystem_iff :
+    IsSystem P S ↔ IsMarkovKernel S ∧ ∀ x, S x = (P x).bind (graftLaw S) := by
+  refine ⟨fun h ↦ ⟨h.isMarkovKernel, fun x ↦ ?_⟩, fun ⟨hS, h⟩ ↦ ⟨hS, fun x B hB ↦ ?_⟩⟩
   · ext B hB
     rw [h.apply_eq x B hB, Measure.bind_apply hB (measurable_graftLaw S).aemeasurable]
   · rw [h x, Measure.bind_apply hB (measurable_graftLaw S).aemeasurable]
 
 /-- Under a system law, the root path has the law of a single cell. -/
-theorem IsSystem.map_eval_nil [IsMarkovKernel S] (hS : IsSystem P S) (x : ℝ≥0) :
+theorem IsSystem.map_eval_nil (hS : IsSystem P S) (x : ℝ≥0) :
     (S x).map (fun X : Address → Cadlag ℝ ↦ X []) = P x := by
-  rw [isSystem_iff.1 hS x, Measure.map_bind (measurable_graftLaw S).aemeasurable
+  have := hS.isMarkovKernel
+  rw [(isSystem_iff.1 hS).2 x, Measure.map_bind (measurable_graftLaw S).aemeasurable
     (measurable_pi_apply _).aemeasurable]
   simp_rw [map_eval_nil_graftLaw]
   exact Measure.bind_dirac
 
 /-- Two system laws give the same probability to every box of paths over addresses of length less
 than `n`. -/
-private theorem IsSystem.apply_pi_eq [IsMarkovKernel S] [IsMarkovKernel S'] (hS : IsSystem P S)
-    (hS' : IsSystem P S') (n : ℕ) :
+private theorem IsSystem.apply_pi_eq (hS : IsSystem P S) (hS' : IsSystem P S') (n : ℕ) :
     ∀ (x : ℝ≥0) (s : Set Address) (t : Address → Set (Cadlag ℝ)), (∀ u ∈ s, u.length < n) →
       (∀ u, MeasurableSet (t u)) → S x (s.pi t) = S' x (s.pi t) := by
+  have := hS.isMarkovKernel
+  have := hS'.isMarkovKernel
   induction n with
   | zero =>
     intro x s t hs _
@@ -246,9 +253,10 @@ private theorem IsSystem.apply_pi_eq [IsMarkovKernel S] [IsMarkovKernel S'] (hS 
         simp [h]
       simp [hpre]
 
-/-- A Markov kernel of system laws satisfying the branching recursion is unique. -/
-theorem IsSystem.eq [IsMarkovKernel S] [IsMarkovKernel S'] (hS : IsSystem P S)
-    (hS' : IsSystem P S') : S = S' := by
+/-- The system law of given cell laws is unique. -/
+theorem IsSystem.eq (hS : IsSystem P S) (hS' : IsSystem P S') : S = S' := by
+  have := hS.isMarkovKernel
+  have := hS'.isMarkovKernel
   ext x : 1
   refine ext_of_generate_finite _ generateFrom_squareCylinders.symm
     (isPiSystem_squareCylinders (fun _ ↦ MeasurableSpace.isPiSystem_measurableSet)
@@ -328,12 +336,11 @@ private theorem infinitePi_preimage_field {f : ℝ≥0 → unitInterval → Cadl
   rw [graftLaw_apply _ _ hB, ← hmap, Measure.map_apply hsub hg]
   rfl
 
-/-- The field built from a representation `f` of the cell laws satisfies the branching
-recursion. -/
+/-- The laws of the field built from a representation `f` of the cell laws form a system law. -/
 private theorem isSystem_fieldKernel {f : ℝ≥0 → unitInterval → Cadlag ℝ}
     (hf : Measurable (Function.uncurry f)) (hfP : ∀ x, volume.map (f x) = P x) :
     IsSystem P (fieldKernel f) := by
-  refine ⟨fun x B hB ↦ ?_⟩
+  refine ⟨isMarkovKernel_fieldKernel hf, fun x B hB ↦ ?_⟩
   have hfx : Measurable (f x) := hf.comp measurable_prodMk_left
   have hF := measurable_field hf
   have hFx : Measurable (field f x) := hF.comp measurable_prodMk_left
@@ -366,20 +373,19 @@ private theorem isSystem_fieldKernel {f : ℝ≥0 → unitInterval → Cadlag �
     (Measure.measurable_coe hB).comp (measurable_graftLaw _)
   rw [← lintegral_map hG hfx, hfP]
 
-/-- For every Markov kernel of cell laws there is a Markov kernel of system laws satisfying the
-branching recursion. -/
+/-- Every Markov kernel of cell laws has a system law. -/
 theorem exists_isSystem (P : Kernel ℝ≥0 (Cadlag ℝ)) [IsMarkovKernel P] :
-    ∃ S : Kernel ℝ≥0 (Address → Cadlag ℝ), IsMarkovKernel S ∧ IsSystem P S := by
+    ∃ S : Kernel ℝ≥0 (Address → Cadlag ℝ), IsSystem P S := by
   have : Nonempty (Cadlag ℝ) := ⟨Cadlag.const 0⟩
   obtain ⟨f, hf, hfP⟩ := P.exists_measurable_map_eq_unitInterval
-  exact ⟨fieldKernel f, isMarkovKernel_fieldKernel hf, isSystem_fieldKernel hf hfP⟩
+  exact ⟨fieldKernel f, isSystem_fieldKernel hf hfP⟩
 
 /-- **The system law of a growth-fragmentation.** For every Markov kernel `P` of cell laws there
-is exactly one Markov kernel `S` of laws of the whole genealogy satisfying the branching recursion
-`TauCeti.GrowthFragmentation.IsSystem`. -/
+is exactly one kernel `S` of laws of the whole genealogy with
+`TauCeti.GrowthFragmentation.IsSystem P S`. -/
 theorem existsUnique_system (P : Kernel ℝ≥0 (Cadlag ℝ)) [IsMarkovKernel P] :
-    ∃! S : Kernel ℝ≥0 (Address → Cadlag ℝ), IsMarkovKernel S ∧ IsSystem P S := by
-  obtain ⟨S, hS, hSP⟩ := exists_isSystem P
-  exact ⟨S, ⟨hS, hSP⟩, fun S' ⟨_, hS'⟩ ↦ hS'.eq hSP⟩
+    ∃! S : Kernel ℝ≥0 (Address → Cadlag ℝ), IsSystem P S := by
+  obtain ⟨S, hS⟩ := exists_isSystem P
+  exact ⟨S, hS, fun _ hS' ↦ hS'.eq hS⟩
 
 end TauCeti.GrowthFragmentation
