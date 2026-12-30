@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
-public import Mathlib.Topology.ContinuousMap.Algebra
-public import Mathlib.Topology.ContinuousMap.Ordered
-public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
+public import TauCeti.Analysis.Normed.Order.ContinuousMap.Basic
 import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Algebra.Order.Group.Lattice
+import TauCeti.Analysis.Normed.Order.Lattice.Basic
 
 /-!
 # Positive linear maps of spaces of continuous functions
@@ -22,10 +23,20 @@ functions. Since `|T h| ≤ T |h|` for the monotone additive map `T`, linearity 
 enters the proofs of Korovkin's theorem and of its quantitative form (DeVore–Lorentz, Chapter 1,
 §3).
 
+When `X` is compact, positivity also controls the size of `T`, with no continuity assumed. From
+`|f| ≤ ‖f‖ • 1` one gets `‖T f‖ ≤ ‖T 1‖ ‖f‖`, so that `T` is continuous and its operator norm is
+`‖T 1‖`. This holds for positive linear maps from `C(X, ℝ)` into any normed lattice, such as
+`C(Y, ℝ)` for `Y` compact.
+
 ## Main results
 
 * `PositiveLinearMap.abs_apply_le_add_mul`: a pointwise bound `|h| ≤ ε + C p` passes through a
   positive linear map `T` as `|T h| ≤ ε T 1 + C T p`.
+* `PositiveLinearMap.norm_apply_le`: `‖T f‖ ≤ ‖T 1‖ ‖f‖` for a positive linear map `T` from
+  `C(X, ℝ)`, `X` compact, into a normed lattice.
+* `PositiveLinearMap.instContinuousLinearMapClassContinuousMap`: positive linear maps from
+  `C(X, ℝ)` into a normed lattice are continuous.
+* `PositiveLinearMap.opNorm_eq_norm_apply_one`: their operator norm is `‖T 1‖`.
 
 ## References
 
@@ -47,5 +58,32 @@ theorem abs_apply_le_add_mul {X Y : Type*} [TopologicalSpace X] [TopologicalSpac
     ((TauCeti.abs_apply_le_apply_abs T (OrderHomClass.mono T) h).trans (OrderHomClass.mono T hle)) y
   simpa only [map_add, map_smul, ContinuousMap.abs_apply, add_apply, smul_apply, smul_eq_mul]
     using this
+
+section Bounded
+
+variable {X F : Type*} [TopologicalSpace X] [CompactSpace X]
+  [NormedAddCommGroup F] [Lattice F] [HasSolidNorm F] [NormedSpace ℝ F]
+
+/-- **Positive linear maps are bounded.** A positive linear map `T` from the continuous functions on
+a compact space into a normed lattice satisfies `‖T f‖ ≤ ‖T 1‖ ‖f‖`. -/
+theorem norm_apply_le (T : C(X, ℝ) →ₚ[ℝ] F) (f : C(X, ℝ)) : ‖T f‖ ≤ ‖T 1‖ * ‖f‖ :=
+  TauCeti.norm_apply_le_of_monotone_of_forall_le_norm_smul T (OrderHomClass.mono T)
+    ContinuousMap.le_norm_smul_one f
+
+/-- Positive linear maps from the continuous functions on a compact space into a normed lattice are
+continuous. -/
+instance instContinuousLinearMapClassContinuousMap {G : Type*} [FunLike G C(X, ℝ) F]
+    [LinearMapClass G ℝ C(X, ℝ) F] [OrderHomClass G C(X, ℝ) F] :
+    ContinuousLinearMapClass G ℝ C(X, ℝ) F where
+  map_continuous T :=
+    AddMonoidHomClass.continuous_of_bound T _ (norm_apply_le (.ofClass T))
+
+/-- The operator norm of a positive linear map `T` from the continuous functions on a compact space
+into a normed lattice is `‖T 1‖`. -/
+theorem opNorm_eq_norm_apply_one (T : C(X, ℝ) →ₚ[ℝ] F) :
+    ‖(PositiveContinuousLinearMap.ofClass T).toContinuousLinearMap‖ = ‖T 1‖ :=
+  ContinuousLinearMap.opNorm_eq_norm_apply_one_of_monotone _ (OrderHomClass.mono T)
+
+end Bounded
 
 end PositiveLinearMap
