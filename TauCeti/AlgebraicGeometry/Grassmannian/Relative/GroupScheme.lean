@@ -19,8 +19,10 @@ relative Grassmannian `G(k, π_* 𝒪_G)` parametrises the locally free rank-`k`
 submodule is a Hopf ideal (`CategoryTheory.Over.grassmannianHopfIdealLocus`). This locus is
 intended to parametrise the closed subgroup schemes of `G` that are finite locally free of rank `k`
 over the base; over an affine base this classification is
-`Module.Grassmannian.hopfIdealLocusEquivClosedSubgroupScheme`, and over a general base it is not
-yet proved.
+`Module.Grassmannian.hopfIdealLocusEquivClosedSubgroupScheme`. Over a general base, a morphism to
+the locus is determined by the subgroup scheme it classifies
+(`CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`), but that every such subgroup scheme
+arises in this way is not yet proved.
 
 Over an affine open `U` of `X`, the sections of `π_* 𝒪_G` are the coordinate Hopf algebra
 `Γ(G ×_X Spec Γ(X, U), ⊤)` of the base change of `G` to `U`
