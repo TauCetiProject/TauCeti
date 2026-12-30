@@ -223,12 +223,11 @@ theorem degRat_neg (x : End0 A) : degRat A (-x) = degRat A x := by
   rw [degRat_apply, degRat_apply, map_neg, CoefficientHom.degRat_neg]
 
 /-- The degree on `End⁰(A)` is unchanged by any extension `L` of the ground field, along the map
-`End⁰(A) → End⁰(A_L)` induced by base change of endomorphisms. -/
+`End⁰(A) → End⁰(A_L)` induced by base change of endomorphisms
+(`AbelianVariety.tensorEndBaseChange`). -/
 @[simp]
 theorem degRat_baseChange (x : End0 A) (L : Type u) [Field L] [Algebra K L] :
-    degRat (A.baseChange L)
-      (Algebra.TensorProduct.map (AlgHom.id ℚ ℚ) (End.baseChange A L).toIntAlgHom x) =
-        degRat A x := by
+    degRat (A.baseChange L) (tensorEndBaseChange ℚ A L x) = degRat A x := by
   obtain ⟨q, rfl⟩ := (CoefficientHom.endEquiv ℚ A).surjective x
   rw [← CoefficientHom.endEquiv_baseChange, degRat_apply, degRat_apply,
     LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, CoefficientHom.degRat_baseChange]

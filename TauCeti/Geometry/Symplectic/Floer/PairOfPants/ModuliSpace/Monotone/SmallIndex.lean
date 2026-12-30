@@ -19,7 +19,7 @@ import TauCeti.Topology.ContinuousMap.CompactConvergence.Sequential
 /-!
 # Floer pairs of pants of small index do not bubble in monotone manifolds
 
-Let `(M, σ)` be a closed connected symplectic manifold that is positively spherically monotone:
+Let `(M, σ)` be a closed symplectic manifold that is positively spherically monotone:
 `σ = τ c₁` on spherical classes, with `τ > 0`. Let `K` and `J` be smooth Floer data on the pair of
 pants `S = ℂ ∖ {0, 1}`, equal to `H_q(t) dt` and `J_q(t)` far out on every end `q`, with `J` tamed
 by `σ` and nondegenerate one-periodic orbits of the `H_q`. A sequence of Floer pairs of pants with
@@ -92,7 +92,7 @@ open Floer TauCeti.ThricePuncturedSphere.Puncture
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
-  [CompactSpace M] [T2Space M] [PathConnectedSpace M] {σ : SmoothTwoForm I M}
+  [CompactSpace M] [T2Space M] {σ : SmoothTwoForm I M}
   {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
@@ -136,7 +136,6 @@ variable {q : Puncture} {m : ℕ} {γ : Fin (m + 1) → contractiblePeriodicSolu
 
 include hH hnd hw hγ₀ hγ₁
 
-omit [PathConnectedSpace M] in
 include hJ hJt hJe hmon in
 /-- The energies of a chain of Floer trajectories along the end `q`, from the orbit `y₀` of `H_q` to
 the orbit `y₁`, add up to `τ / 2` times the sum of their indices plus the difference of the
@@ -157,7 +156,6 @@ private theorem sum_setIntegral_floerEnergyDensity_level (κ : ∀ j, OrbitCapCl
     hγ₀, hγ₁, augmentedAction_positiveEndOrbit hσ (hH q) (hHs q) (hnd' y₀) ha hc hmon,
     augmentedAction_positiveEndOrbit hσ (hH q) (hHs q) (hnd' y₁) ha hc hmon]
 
-omit [PathConnectedSpace M] in
 /-- The sum of the indices of a chain of Floer trajectories along the end `q`, from the orbit `y₀`
 of `H_q` to the orbit `y₁`, has the parity of the difference of the gradings. -/
 private theorem even_sum_index_level_sub (κ : ∀ j, OrbitCapClass a c (γ j))
@@ -226,7 +224,6 @@ private theorem setIntegral_floerEnergyDensity_add_sum_level :
     ← Finset.mul_sum, Int.cast_add, Int.cast_sum]
   ring
 
-omit [PathConnectedSpace M] in
 /-- The sum of the indices of a Floer pair of pants with chains of levels up to the orbits `x_q` has
 the parity of the index of any Floer pair of pants with the orbits `x_q`. -/
 private theorem even_index_add_sum_index_sub {u : ℝ × ℝ → M}
@@ -248,7 +245,7 @@ private theorem even_index_add_sum_index_sub {u : ℝ × ℝ → M}
 
 end Configuration
 
-omit [I.Boundaryless] [T2Space M] [PathConnectedSpace M] in
+omit [I.Boundaryless] [T2Space M] in
 include hσ hK hKH hH hHs in
 /-- Along a subsequence of any sequence of maps `S → M` the integrated curvatures converge to some
 `ρ`, and are all greater than `ρ - η`, for a given `η > 0`. -/
