@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Volume
-public import TauCeti.Geometry.Euclidean.Volume.UnitBall
+public import TauCeti.Geometry.Euclidean.Volume.UnitBall.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Asymptotic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci

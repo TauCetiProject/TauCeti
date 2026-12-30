@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Coordinates
 
