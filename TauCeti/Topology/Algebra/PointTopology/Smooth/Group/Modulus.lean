@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupScheme.Equidimensional
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.MeasureTheory.Measure.Haar.IndexRatio
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
@@ -69,11 +70,12 @@ private theorem BialgEquiv.modulus_mapDomainContinuousMulEquiv_of_normed
     ContinuousAut.modulus (WithConv (H →ₐ[K] K)) (φ.mapDomainContinuousMulEquiv (R := K)) =
       normalizedAbsoluteValue K (LinearMap.det (Derivation.dualCotangentMap φ.toBialgHom)) := by
   let G := (Spec (.of H)).asOver (Spec (.of K))
-  have hs : Smooth G.hom := by
-    refine (HasRingHomProperty.Spec_iff (P := @Smooth)).mpr ?_
-    simpa [RingHom.smooth_algebraMap] using ‹Algebra.Smooth K H›
+  -- The structure morphism of `G` is `Spec.algebraMap K H` by definition.
+  have hs : Smooth G.hom := smooth_Spec_algebraMap_iff.2 ‹Algebra.Smooth K H›
   obtain ⟨n, hn, -⟩ := GroupScheme.exists_smoothOfRelativeDimension G
   let e := SchemePointTopology.affineContinuousMulEquiv K K H
+  -- By definition `hopfSpec` sends `H` to the group object `G` (`TauCeti.hopfSpec_obj_eq_asOver`),
+  -- so `g`, its multiplicativity and the formula `hg` for its scheme morphism typecheck for `G`.
   let g : G ⟶ G := ((hopfSpec (.of K)).map (CommHopfAlgCat.ofHom φ.toBialgHom).op).hom.hom
   have : IsMonHom g :=
     ((hopfSpec (.of K)).map (CommHopfAlgCat.ofHom φ.toBialgHom).op).hom.isMonHom_hom

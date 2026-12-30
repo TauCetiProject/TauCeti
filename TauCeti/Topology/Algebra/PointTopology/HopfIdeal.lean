@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
 # Closed subgroups cut out by Hopf ideals in the point topology
@@ -30,6 +31,8 @@ zero sets of the continuous evaluations at the elements of `I`.
   normalizing the closed subgroup is conjugation on the points.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`: over a T1 ring the points of a closed
   subgroup are closed.
+* `TauCeti.PointTopology.locallyCompactSpace_quotientPointsSubgroup`: over a locally compact T1
+  ring the points of a closed subgroup of finite type are locally compact.
 -/
 
 public section
@@ -96,13 +99,9 @@ theorem quotientPointsContinuousMulEquiv_mapDomain_quotientConjugationEquiv {H :
       (BialgHom.mapDomain (I.quotientConjugationEquiv I g hg.symm).toBialgHom x) =
         BialgHom.mapDomain (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom
           (quotientPointsHom (.of R H) I (.of R R) x) := by
-    apply WithConv.ofConv_injective
-    refine AlgHom.ext fun y ↦ ?_
-    simp only [BialgHom.mapDomain_apply, WithConv.ofConv_toConv, AlgHom.comp_apply,
-      HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-    exact (quotientPointsHom_apply_apply (.of R H) I (.of R R) _ y).trans <|
-      (congrArg x.ofConv (I.quotientConjugationEquiv_mk I g hg.symm y)).trans
-        (quotientPointsHom_apply_apply (.of R H) I (.of R R) x _).symm
+    rw [coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient, ← MonoidHom.comp_apply,
+      ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp,
+      I.quotientConjugationEquiv_toBialgHom_comp_mkBialgHom]
   refine Subtype.ext ?_
   rw [Subgroup.coe_normalizerConj_apply, coe_quotientPointsContinuousMulEquiv_apply,
     coe_quotientPointsContinuousMulEquiv_apply]
@@ -120,5 +119,13 @@ theorem isClosed_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{u} R) (I : H
   ext x
   simp only [SetLike.mem_coe, Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff]
   exact mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) x
+
+/-- The points of a closed subgroup of finite type, with values in a locally compact T1 ring, form
+a locally compact group. The ambient group need not be of finite type. -/
+instance locallyCompactSpace_quotientPointsSubgroup [IsTopologicalSemiring A]
+    [LocallyCompactSpace A] (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
+    [Algebra.FiniteType R (H ⧸ I.toIdeal)] :
+    LocallyCompactSpace (quotientPointsSubgroup H I (CommAlgCat.of R A)) :=
+  (quotientPointsContinuousMulEquiv A H I).symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
 
 end TauCeti.PointTopology

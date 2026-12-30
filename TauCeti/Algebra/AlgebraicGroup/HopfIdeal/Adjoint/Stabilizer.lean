@@ -47,9 +47,9 @@ conjugation scales Haar measure on the points of `N`; see
   conjugation on `N` corresponds to the adjoint action on `Lie N`.
 * `TauCeti.HopfIdeal.projectiveDet_dualCotangentMap_quotientConjugationEquiv`: the determinant of
   the differential of conjugation on `N` is the determinant of the adjoint action on `Lie N`.
-* `TauCeti.HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint`: over a field, if the
-  cotangent space of `N` at the identity is finite-dimensional, unipotent points of `N` act with
-  determinant `1`.
+* `TauCeti.HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint`: over a reduced
+  ring, if the cotangent space of `N` at the identity is finite projective, unipotent points of `N`
+  act with determinant `1`.
 
 ## References
 
@@ -61,8 +61,6 @@ public section
 open WithConv
 
 namespace TauCeti.HopfIdeal
-
-section CommRing
 
 variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] (I : HopfIdeal R H)
 
@@ -123,22 +121,12 @@ theorem quotientLieEquiv_derivationComp_quotientConjugationEquiv
     I.quotientLieEquiv (derivationComp (B := R) (I.quotientConjugationEquiv I g
         (MulAction.mem_stabilizer_iff.mp g.property).symm).toBialgHom d) =
       I.stabilizerAdjointRepresentation g (I.quotientLieEquiv d) := by
-  have hcomp : (I.quotientConjugationEquiv I g
-        (MulAction.mem_stabilizer_iff.mp g.property).symm).toBialgHom.comp
-          (Bialgebra.Quotient.mkBialgHom I.toIdeal) =
-      (Bialgebra.Quotient.mkBialgHom I.toIdeal).comp
-        (HopfAlgebra.pointConjugationBialgEquiv (g : WithConv (H →ₐ[R] R))).toBialgHom := by
-    ext x
-    have hx : HopfAlgebra.pointConjugationBialgEquiv (g : WithConv (H →ₐ[R] R)) x =
-        HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R)) x :=
-      DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom _) x
-    simp [hx]
   refine Subtype.ext ?_
   rw [coe_stabilizerAdjointRepresentation_apply,
     Derivation.adjointRepresentation_apply_eq_derivationComp]
   simp only [quotientLieEquiv_apply_coe, quotientLieHom_apply]
-  rw [← LinearMap.comp_apply, ← derivationComp_comp, hcomp, derivationComp_comp,
-    LinearMap.comp_apply]
+  rw [← LinearMap.comp_apply, ← derivationComp_comp,
+    quotientConjugationEquiv_toBialgHom_comp_mkBialgHom, derivationComp_comp, LinearMap.comp_apply]
 
 /-- **The differential of conjugation on a closed subgroup has the determinant of the adjoint
 action.** For a rational point `g` normalizing the closed subgroup `N` cut out by `I`, conjugation
@@ -161,39 +149,34 @@ theorem projectiveDet_dualCotangentMap_quotientConjugationEquiv
     Derivation.cotangentLinearEquiv_dualCotangentMap,
     quotientLieEquiv_derivationComp_quotientConjugationEquiv]
 
-end CommRing
-
-section Field
-
-variable {k H : Type*} [Field k] [CommRing H] [_root_.HopfAlgebra k H] (I : HopfIdeal k H)
-  [Module.Finite k (Bialgebra.CotangentSpace k (H ⧸ I.toIdeal))]
-
-/-- **Unipotent points of a closed subgroup act with determinant `1`** on its Lie algebra, if its
-cotangent space at the identity is finite-dimensional. The point `g` of the ambient group is the
-image of a unipotent point `x` of the closed subgroup. -/
+/-- **Unipotent points of a closed subgroup act with determinant `1`** on its Lie algebra, over a
+reduced ring, if its cotangent space at the identity is finite projective. The point `g` of the
+ambient group is the image of a unipotent point `x` of the closed subgroup. Over `k[ε]` with
+`ε ^ 2 = 0` the point `1 + ε` of `𝔾ₘ` is a unipotent point of `N = 𝔾ₘ ⋉ 𝔾ₐ`, and it acts on
+`Lie N` with determinant `1 + ε`. -/
 theorem stabilizerAdjointDet_eq_one_of_isUnipotentPoint
-    {g : MulAction.stabilizer (WithConv (H →ₐ[k] k)) I} {x : WithConv (H ⧸ I.toIdeal →ₐ[k] k)}
+    [IsReduced R] [Module.Finite R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))]
+    [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))]
+    {g : MulAction.stabilizer (WithConv (H →ₐ[R] R)) I} {x : WithConv (H ⧸ I.toIdeal →ₐ[R] R)}
     (hg : BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom I.toIdeal) x = g)
     (hx : HopfAlgebra.IsUnipotentPoint x) : I.stabilizerAdjointDet g = 1 := by
-  let e := (I.quotientLieEquiv (B := k)).toLinearEquiv
-  have he (d) : (e d : Derivation k H (Bialgebra.CounitAlgebra k H k)) =
-      derivationComp (B := k) (Bialgebra.Quotient.mkBialgHom I.toIdeal) d :=
+  let e := (I.quotientLieEquiv (B := R)).toLinearEquiv
+  have he (d) : (e d : Derivation R H (Bialgebra.CounitAlgebra R H R)) =
+      derivationComp (B := R) (Bialgebra.Quotient.mkBialgHom I.toIdeal) d :=
     (I.quotientLieEquiv_apply_coe d).trans (I.quotientLieHom_apply d)
   -- `Ad(g)` on `Lie N` corresponds to the adjoint action of `x` for the group `N` itself.
   have hAd : I.stabilizerAdjointRepresentation g =
-      e.toLinearMap ∘ₗ Derivation.adjointRepresentation k (H ⧸ I.toIdeal) k x ∘ₗ
-        e.symm.toLinearMap := by
+      e.conjRingEquiv (Derivation.adjointRepresentation R (H ⧸ I.toIdeal) R x) := by
     refine LinearMap.ext fun d ↦ ?_
     obtain ⟨d, rfl⟩ := e.surjective d
     refine Subtype.ext ?_
-    simp only [coe_stabilizerAdjointRepresentation_apply, ← hg, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, he,
+    simp only [coe_stabilizerAdjointRepresentation_apply, ← hg,
+      LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.symm_apply_apply, he,
       Derivation.derivationComp_adjointRepresentation]
   refine Units.ext ?_
-  rw [val_stabilizerAdjointDet_apply, LinearMap.projectiveDet_eq_det, hAd, LinearMap.det_conj,
-    Units.val_one]
-  exact LinearMap.det_eq_one_of_isNilpotent_sub_one hx.isNilpotent_adjointRepresentation_sub_one
-
-end Field
+  rw [val_stabilizerAdjointDet_apply, Units.val_one]
+  refine LinearMap.projectiveDet_eq_one_of_isNilpotent_sub_one ?_
+  rw [hAd, ← map_one e.conjRingEquiv, ← map_sub]
+  exact hx.isNilpotent_adjointRepresentation_sub_one.map e.conjRingEquiv
 
 end TauCeti.HopfIdeal

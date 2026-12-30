@@ -377,6 +377,19 @@ theorem quotientConjugationEquiv_mk (I J : HopfIdeal R H)
   simpa [_root_.CommHopfAlgCat.comp_apply, CommHopfAlgCat.mkQuotient_apply,
     ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] using h
 
+/-- The coordinate isomorphism of conjugation and point conjugation on the ambient coordinate ring
+form a commutative square with the quotient maps: conjugation commutes with the embeddings of a
+closed subgroup and its conjugate into the ambient group. -/
+theorem quotientConjugationEquiv_toBialgHom_comp_mkBialgHom (I J : HopfIdeal R H)
+    (g : WithConv (H →ₐ[R] R)) (hJ : J = I.conjugate g) :
+    (I.quotientConjugationEquiv J g hJ).toBialgHom.comp (Bialgebra.Quotient.mkBialgHom J.toIdeal) =
+      (Bialgebra.Quotient.mkBialgHom I.toIdeal).comp
+        (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom := by
+  ext x
+  have hx : HopfAlgebra.pointConjugationBialgEquiv g x = HopfAlgebra.pointConjugationAlgHom g x :=
+    DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom g) x
+  simp [hx]
+
 /-- The inverse coordinate isomorphism pulls back by the inverse conjugation automorphism. -/
 @[simp]
 theorem quotientConjugationEquiv_symm_mk (I J : HopfIdeal R H)

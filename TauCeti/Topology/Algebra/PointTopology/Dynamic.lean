@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
-import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
 # The point topology on dynamic subgroups
@@ -44,7 +43,6 @@ instance locallyCompactSpace_unipotent [IsTopologicalSemiring A] [LocallyCompact
     [Algebra.FiniteType R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] :
     LocallyCompactSpace (unipotent A l) := by
   rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
-  exact (quotientPointsContinuousMulEquiv A (.of R H)
-    l.unipotentDefiningHopfIdeal).symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
+  exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) l.unipotentDefiningHopfIdeal
 
 end BialgHom
