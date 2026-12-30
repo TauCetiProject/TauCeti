@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.Probability.Kernel.Disintegration.StandardBorel
-import Mathlib.Probability.Kernel.MeasurableIntegral
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Probability.Kernel.Randomization
 
 /-!
 # Almost everywhere measurable functions of the first coordinate
@@ -16,9 +16,9 @@ import Mathlib.Probability.Kernel.MeasurableIntegral
 A function `f` of the first coordinate that is almost everywhere strongly measurable for a finite
 measure `ρ` on `α × Ω` is almost everywhere strongly measurable for the first marginal of `ρ`, if
 `Ω` is a standard Borel space. For a product measure this is Mathlib's
-`MeasureTheory.AEStronglyMeasurable.comp_fst_iff`. In general, let `g` be a strongly measurable
-version of `(a, b) ↦ f a`. By disintegration, for almost every `a` the function `g (a, ·)` is almost
-everywhere equal to the constant `f a`, so `f a` is its integral, which is measurable in `a`.
+`MeasureTheory.AEStronglyMeasurable.comp_fst_iff`. Conditional randomization writes the law as
+a measurable image of a product with an independent uniform variable, preserving the first
+coordinate. Pulling back to that product gives the general case.
 
 ## Main results
 
@@ -28,26 +28,22 @@ everywhere equal to the constant `f a`, so `f a` is its integral, which is measu
 
 public section
 
-open ProbabilityTheory
+open unitInterval
 
 namespace MeasureTheory
 
 /-- For a finite measure `ρ` on `α × Ω` with `Ω` standard Borel, the function `(a, b) ↦ f a` is
 almost everywhere strongly measurable for `ρ` exactly when `f` is for the first marginal of `ρ`. -/
 theorem aestronglyMeasurable_comp_fst_iff {α Ω E : Type*} [MeasurableSpace α]
-    [MeasurableSpace Ω] [StandardBorelSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {ρ : Measure (α × Ω)} [IsFiniteMeasure ρ] {f : α → E} :
+    [MeasurableSpace Ω] [StandardBorelSpace Ω] [TopologicalSpace E]
+    {ρ : Measure (α × Ω)} [IsFiniteMeasure ρ] {f : α → E} :
     AEStronglyMeasurable (fun p ↦ f p.1) ρ ↔ AEStronglyMeasurable f ρ.fst := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ hf.comp_measurable measurable_fst⟩
   cases isEmpty_or_nonempty Ω
   · simp [ρ.eq_zero_of_isEmpty]
-  refine ⟨fun a ↦ ∫ b, hf.mk _ (a, b) ∂ρ.condKernel a,
-    hf.stronglyMeasurable_mk.integral_kernel_prod_right', ?_⟩
-  have h : ∀ᵐ p ∂(ρ.fst ⊗ₘ ρ.condKernel), f p.1 = hf.mk _ p := by
-    rw [ρ.disintegrate ρ.condKernel]
-    exact hf.ae_eq_mk
-  filter_upwards [Measure.ae_ae_of_ae_compProd h] with a ha
-  rw [← integral_congr_ae ha]
-  simp
+  obtain ⟨g, hg, hmap⟩ := TauCeti.Probability.exists_measurable_map_prod_volume_eq ρ
+  rw [← hmap] at hf
+  exact AEStronglyMeasurable.of_comp_fst (ν := (volume : Measure I))
+    (hf.comp_measurable (measurable_fst.prodMk hg)) (NeZero.ne _)
 
 end MeasureTheory

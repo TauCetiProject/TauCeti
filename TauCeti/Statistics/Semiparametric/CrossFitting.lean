@@ -150,15 +150,10 @@ private theorem sqrt_mul_crossFittedAverage_sub {O H : Type*} {n K : ℕ} (s : S
     (c : ℝ) :
     √n * (crossFittedAverage s fit φ o - c) - (√n)⁻¹ * ∑ i, (g (o i) - c) =
       (√n)⁻¹ * ∑ i, (φ (fit (s.fold i) fun j ↦ o j.val) (o i) - g (o i)) := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  have hs : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.2 (Nat.cast_pos.2 hn)).ne'
   simp only [crossFittedAverage_def, Finset.sum_sub_distrib, Finset.sum_const,
     Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  have hsq : (n : ℝ) = √(n : ℝ) ^ 2 := (Real.sq_sqrt (Nat.cast_nonneg n)).symm
-  generalize √(n : ℝ) = r at hs hsq ⊢
-  rw [hsq]
-  field_simp
+  have hs : (√n)⁻¹ * (n : ℝ) = √n := by rw [inv_mul_eq_div, Real.div_sqrt]
+  rw [mul_sub, ← mul_assoc, ← div_eq_mul_inv, Real.sqrt_div_self, mul_sub, ← mul_assoc, hs]
   ring
 
 variable {Ω O H : Type*} [MeasurableSpace Ω] [MeasurableSpace O] {μ : Measure Ω}
@@ -268,20 +263,19 @@ theorem crossFittedAverage_asymptotically_linear
   simp only [add_zero, Finset.sum_const_zero] at h
   have := hiid.isProbabilityMeasure 0
   -- The two averages differ by the sum of the fold terms where all `L²(P)` distances are finite
-  refine tendstoInMeasure_iff_norm.2 fun ε hε ↦ ?_
-  have hlim := (tendstoInMeasure_iff_norm.1 h ε hε).add
-    (tendsto_finsetSum Finset.univ fun k _ ↦ hL2 k ∞ ENNReal.zero_lt_top)
-  rw [Finset.sum_const_zero, add_zero] at hlim
+  refine h.congr_of_tendsto_measure_ne ?_
+  have hlim := tendsto_measure_of_subset_biUnion_finset Finset.univ
+    (fun k _ ↦ hL2 k ∞ ENNReal.zero_lt_top) (.of_forall fun _ ↦ Set.Subset.rfl)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-    fun n ↦ ((measure_mono_ae ?_).trans (measure_union_le _ _)).trans
-      (add_le_add_right (measure_biUnion_finset_le Finset.univ _) _)
+    fun n ↦ measure_mono_ae ?_
   have hgW : ∀ᵐ ω ∂μ, ∀ i : Fin n, φ h₀ (W i ω) = g (W i ω) := ae_all_iff.2 fun i ↦
     ae_of_ae_map (hiid.measurable i).aemeasurable ((hiid.map_eq i).symm ▸ hg)
   filter_upwards [hgW] with ω h₁ hω
-  refine or_iff_not_imp_right.2 fun h₂ ↦ ?_
+  by_contra h₂
   simp only [Set.mem_iUnion, Finset.mem_univ, Set.mem_ofPred_eq, top_le_iff, exists_true_left,
     not_exists] at h₂
-  refine le_of_le_of_eq hω (congrArg (‖· - 0‖) ?_)
+  apply hω
+  symm
   have hint (k : Fin K) : ∫ o, G n k (fun j ↦ W j.val ω) o ∂P =
       ∫ o, φ (fit n k fun j ↦ W j.val ω) o ∂P - ∫ o, φ h₀ o ∂P := by
     have hG2 : MemLp (G n k fun j ↦ W j.val ω) 2 P :=
