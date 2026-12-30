@@ -168,8 +168,9 @@ private theorem surjective_of_comp_inl_eq_floerSobolevOperator {p : ℝ≥0∞} 
   have hz₀u := hz₀ _ (mem_of_mem_floerCylinderSet hu z₀)
   have htop := range_floerSobolevOperator_sup_span_eq_top_of_mem_interior
     (T := range fun k : SupportedInCarrier ((ℝ × ℝ) × F) ℝ ⊤ C ↦ L (0, k))
-    (ENNReal.one_lt_two.trans_le hp) hpt (hJ.of_le (hle (n := 2))) (fun _ ↦ by ext v; simp)
-    contDiff_const (hH.of_le (hle (n := 3))) (contDiff_of_mem_floerCylinderSet (n := 2) hu) hM
+    (ENNReal.one_lt_two.trans_le hp) hpt (hJ.of_le (hle (n := 2))) (fun _ _ ↦ by ext v; simp)
+    (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ (hH.of_le (hle (n := 3))).contDiffAt)
+    (contDiff_of_mem_floerCylinderSet (n := 2) hu) hM
     hD.isClosed_range hD.finite_coker ⟨mem_univ _, (hC (interior_subset hz₀u)).1.2⟩ hz₀u
     fun k ↦ ⟨_, mem_range_self k, hL₂ k⟩
   refine LinearMap.range_eq_top.1 (top_le_iff.1 (htop.symm.le.trans (sup_le ?_ ?_)))

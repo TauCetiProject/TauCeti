@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section.Smooth
 import TauCeti.Geometry.Symplectic.Floer.Transversality.TimeVariation
@@ -205,7 +204,8 @@ private theorem floerSection_eq_add
       ω.floerSection (continuousValue p) (fun z ↦ J' (rectangleProj R z)) (fun _ _ ↦ 0)
         (fun z ↦ K' 0 (rectangleProj R z)) w x + (N (x, h) - N (0, h)) := by
   have hae (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) := floerSection_comp_apply_ae (ω := ω)
-    (Ks := fun _ _ ↦ 0) hJ' contDiff_const (hK' h).1 hS hJS (fun _ _ _ ↦ rfl) (hK' h).2 hwM₁
+    (Ks := fun _ _ ↦ 0) (hJ'.of_le (by simp)) contDiff_const ((hK' h).1.of_le (by simp)) hS hJS
+    (fun _ _ _ ↦ rfl) (hK' h).2 hwM₁
     (fst_ae_eq_continuousValue hp hpt) hw.continuous.aestronglyMeasurable (rectangleProj R) x
   refine Lp.ext ?_
   filter_upwards [hae (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h), hae 0, hN x h, hN 0 h,
@@ -325,8 +325,8 @@ private theorem floerSection_add_eq_zero {J' : ℝ × ℝ → V → V →L[ℝ] 
   let T := ω.floerSection (continuousValue p) (fun z ↦ J' (rectangleProj R z)) (fun _ _ ↦ 0)
     (fun z ↦ K' (ι h) (rectangleProj R z)) w
   refine Lp.ext ?_
-  filter_upwards [floerSection_comp_apply_ae (ω := ω) (Ks := fun _ _ ↦ 0) hJ' contDiff_const
-    (hK' (ι h)).1 hS hJS (fun _ _ _ ↦ rfl) (hK' (ι h)).2 hwM₁
+  filter_upwards [floerSection_comp_apply_ae (ω := ω) (Ks := fun _ _ ↦ 0) (hJ'.of_le (by simp))
+    contDiff_const ((hK' (ι h)).1.of_le (by simp)) hS hJS (fun _ _ _ ↦ rfl) (hK' (ι h)).2 hwM₁
     (fst_ae_eq_continuousValue hp hpt) hw.continuous.aestronglyMeasurable (rectangleProj R) x,
     hN 0 h, hN 0 h₀, ae_mem_openStrip,
     ω.ae_floer_add_of_floerOperator_eq_zero hp hpt (hw.differentiable one_ne_zero)
@@ -416,8 +416,8 @@ theorem exists_universalSection_perturbHomotopy (hp : 2 < p) (hpt : p ≠ ∞)
   · simp only [hΦ]
     rw [← floerSobolevOperator_eq_of_local (K := K' (ι h)) (fun z hz ↦ ⟨(hloc z hz).1, fun y hy ↦
       ⟨((hloc z hz).2 y hy).1, ((hloc z hz).2 y hy).2 (ι h)⟩⟩) huB]
-    exact (hasStrictFDerivAt_floerSection_comp (Ks := fun _ _ ↦ 0) hJ' contDiff_const
-      (hK' (ι h)).1 hS hJS (fun _ _ _ ↦ rfl) (hK' (ι h)).2 hwM₁
+    exact (hasStrictFDerivAt_floerSection_comp (Ks := fun _ _ ↦ 0) (hJ'.of_le (by simp))
+      contDiff_const ((hK' (ι h)).1.of_le (by simp)) hS hJS (fun _ _ _ ↦ rfl) (hK' (ι h)).2 hwM₁
       (hw₁.differentiable one_ne_zero) hp hpt (rectangleProj R)
       (hu₁.differentiable one_ne_zero) hM hξ fun _ ↦ rfl).hasFDerivAt.add_const _
   · rw [fderiv_apply_inr_eq hN (A := fun x ↦ T 0 x - N (0, h₀)) (fun x h ↦ by abel)

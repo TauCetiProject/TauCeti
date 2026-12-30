@@ -84,16 +84,17 @@ section Surjective
 
 variable [UniformConvexSpace V] {ω : SymplecticForm V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
   (hp : 1 < p) (hp_top : p ≠ ∞) (hJ : ContDiff ℝ 2 (uncurry J))
-  (hJJ : ∀ z, J z (u z) ∘L J z (u z) = -ContinuousLinearMap.id ℝ V)
-  (hKs : ContDiff ℝ 3 (uncurry Ks)) (hKt : ContDiff ℝ 3 (uncurry Kt)) (hu : ContDiff ℝ 2 u)
+  (hJJ : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, J z (u z) ∘L J z (u z) = -ContinuousLinearMap.id ℝ V)
+  (hKs : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 3 (uncurry Ks) (z, u z))
+  (hKt : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 3 (uncurry Kt) (z, u z)) (hu : ContDiff ℝ 2 u)
   (hM : MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure)
   (hDc : IsClosed ((ω.floerSobolevOperator p J Ks Kt u).range : Set (Lp V p stripMeasure)))
   (hDf : (ω.floerSobolevOperator p J Ks Kt u).range.CoFG)
 include hp hp_top hJ hJJ hKs hKt hu hM hDc hDf
 
-/-- **Variations of the time component make the linearized Floer operator onto.** Let `J` be `C²`,
-`K_s` and `K_t` be `C³` and `u` be `C²`, with `J(z, u z)² = -1`, and let the exponent and the
-linearized operator `D_u` be as in
+/-- **Variations of the time component make the linearized Floer operator onto.** Let `J` and
+`u` be `C²`, and over the open strip `ℝ × (0, 1)` let `K_s` and `K_t` be `C³` near the graph of `u`
+and `J(z, u z)² = -1`. Let the exponent and the linearized operator `D_u` be as in
 `TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero`. Let `C` be
 a compact set such that `(z₀, u z₀)` lies in its interior for some point `z₀` of the open strip. If
 a set `T` contains the classes of the variation terms `-J(u) X_h(u)` for all `h` in the separable
@@ -111,8 +112,7 @@ theorem range_floerSobolevOperator_sup_span_eq_top_of_mem_interior
     (isOpen_interior.preimage (continuous_id.prodMk hu.continuous)).inter
       (isOpen_univ.prod isOpen_Ioo)
   refine range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero hp hp_top
-    (fun _ _ ↦ hJ.contDiffAt) (fun z _ ↦ hJJ z) (fun _ _ ↦ hKs.contDiffAt)
-    (fun _ _ ↦ hKt.contDiffAt) (fun _ _ ↦ hu.contDiffAt) hM hDc hDf hUo ⟨z₀, hz₀C, hz₀⟩
+    (fun _ _ ↦ hJ.contDiffAt) hJJ hKs hKt (fun _ _ ↦ hu.contDiffAt) hM hDc hDf hUo ⟨z₀, hz₀C, hz₀⟩
     inter_subset_right fun η hη ↦ ?_
   have hKc : IsCompact (Prod.fst '' (C : Set ((ℝ × ℝ) × V))) := C.isCompact.image continuous_fst
   have hJu : Continuous fun z ↦ J z (u z) := hJ.continuous.comp (continuous_id.prodMk hu.continuous)
@@ -139,7 +139,7 @@ theorem range_floerSobolevOperator_sup_span_eq_top_of_mem_interior
   -- Since `J(u)` is invertible, `η` vanishes with `η ∘ J(u)`.
   filter_upwards [h0] with z hz hzU
   have h := congrArg (fun L : V →L[ℝ] ℝ ↦ L ∘L J z (u z)) (hz hzU)
-  simpa only [ContinuousLinearMap.comp_assoc, hJJ, ContinuousLinearMap.comp_neg,
+  simpa only [ContinuousLinearMap.comp_assoc, hJJ z hzU.2, ContinuousLinearMap.comp_neg,
     ContinuousLinearMap.comp_id, ContinuousLinearMap.zero_comp, neg_eq_zero] using h
 
 end Surjective
