@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Entropy.Pressure.Flow
 public import TauCeti.Dynamics.Flow.DynamicalDistance
-public import TauCeti.Dynamics.TopologicalEntropy.Flow
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.Topology.Order.Monotone.OneSidedLimit
@@ -213,19 +212,7 @@ theorem flowTopologicalPressure_eq_iSup_limsup_flowPressureNetSum [CompactSpace 
 
 section Metric
 
-variable {Y : Type*} [PseudoMetricSpace Y]
-
-/-- At positive integer horizons, the pressure sums of the time-one map for the time-one potential
-and the closed entourage of `Flow.dynamicalDistance ϕ 1` equal the continuous-orbit flow pressure
-sums at the same radius. -/
-theorem pressureNetSum_timeOne_dynamicalDistance_eq (ϕ : Flow ℝ Y) (F : C(Y, ℝ))
-    {n : ℕ} (hn : 0 < n) (ε : ℝ) :
-    pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) {p | ϕ.dynamicalDistance 1 p.1 p.2 ≤ ε} n =
-      ϕ.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} n := by
-  rw [← ϕ.flowBowenEntourage_dist_le_eq zero_le_one ε]
-  exact ϕ.pressureNetSum_timeOne_flowBowenEntourage_eq F _ hn
-
-variable [CompactSpace Y] (ϕ : Flow ℝ Y) (F : C(Y, ℝ))
+variable {Y : Type*} [PseudoMetricSpace Y] [CompactSpace Y] (ϕ : Flow ℝ Y) (F : C(Y, ℝ))
 
 /-- The upper growth rates for disjoint open continuous-orbit Bowen balls converge to the
 flow pressure as the radius decreases to zero. -/

@@ -19,6 +19,8 @@ A `(U, n)`-dynamical net of `F` of maximal cardinality is a `(U ○ U, n)`-dynam
 From any finite subset `E ⊆ F` with weights in a linear order, greedy selection extracts a
 `(U, n)`-dynamical net `M ⊆ E` such that every point of `E` lies in the `(U ○ U, n)`-dynamical
 ball of a point of `M` of at least as large weight (`Dynamics.exists_subset_isDynNetIn_of_finset`).
+For `ℝ≥0∞`-valued weights bounded by `c`, the sum over any `(U, n)`-dynamical net in `F` is at
+most `coverMincard T F U n * c` (`Dynamics.IsDynNetIn.sum_le_coverMincard_mul`).
 -/
 
 public section
@@ -26,7 +28,7 @@ public section
 namespace Dynamics
 
 open Set
-open scoped SetRel
+open scoped ENNReal SetRel
 
 variable {X : Type*} {T : X → X} {U : SetRel X X} {n : ℕ}
 
@@ -70,5 +72,18 @@ theorem exists_subset_isDynNetIn_of_finset [U.IsRefl] [U.IsSymm] {β : Type*} [L
   · exact SetRel.ball_mono (dynEntourage_monotone T n SetRel.left_subset_comp) y
       (SetRel.rfl (dynEntourage T U n))
   · exact mem_ball_dynEntourage_comp T n y z hne
+
+/-- The sum of weights bounded by `c` over a `(U, n)`-dynamical net in `F` is at most
+`coverMincard T F U n * c`. -/
+theorem IsDynNetIn.sum_le_coverMincard_mul {F : Set X} {E : Finset X}
+    (hE : IsDynNetIn T F U n E) {w : X → ℝ≥0∞} {c : ℝ≥0∞} (hw : ∀ y ∈ E, w y ≤ c) :
+    ∑ y ∈ E, w y ≤ (coverMincard T F U n : ℝ≥0∞) * c := by
+  calc ∑ y ∈ E, w y
+      ≤ ∑ _y ∈ E, c := Finset.sum_le_sum hw
+    _ = (E.card : ℝ≥0∞) * c := by simp
+    _ ≤ (coverMincard T F U n : ℝ≥0∞) * c := by
+        gcongr
+        simpa only [ENat.toENNReal_coe] using
+          ENat.toENNReal_mono (hE.card_le_netMaxcard.trans (netMaxcard_le_coverMincard T F n))
 
 end Dynamics

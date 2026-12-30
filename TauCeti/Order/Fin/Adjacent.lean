@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Order.Fin.Basic
+import Mathlib.Algebra.Order.Monoid.Unbundled.OrderDual
+import TauCeti.Algebra.Order.BigOperators.Fin
 
 /-!
 # Monotonicity and step bounds on `Fin n` from adjacent indices
@@ -17,8 +19,8 @@ antitone functions. Mathlib states these criteria on `Fin (n + 1)` through `Fin.
 `Fin.succ` (`Fin.strictMono_iff_lt_succ` and its companions); the forms here allow every length
 `n`, including `0`.
 
-When the step from `i` to `⟨i + 1, h⟩` is bounded above or below by a constant `c` in an ordered
-additive commutative monoid, `f i` is bounded linearly by `f 0 + (i : ℕ) • c`.
+When the step from `i` to `⟨i + 1, h⟩` is bounded above or below by a constant `c` in a preordered
+additive monoid with right-monotone addition, `f i` is bounded linearly by `f 0 + (i : ℕ) • c`.
 
 ## Main results
 
@@ -70,41 +72,21 @@ theorem antitone_iff_mk_add_one_le :
 
 section StepBound
 
-variable {β : Type*} [AddCommMonoid β] [Preorder β] [IsOrderedAddMonoid β] {g : Fin n → β} {c : β}
-
-/-- If each adjacent step increases `g` by at most `c`, then `g i ≤ g 0 + i • c`. -/
-theorem apply_le_zero_add_nsmul_of_le_add
-    (h : ∀ (i : Fin n) (hi : (i : ℕ) + 1 < n), g ⟨i + 1, hi⟩ ≤ g i + c) (i : Fin n) :
-    g i ≤ g ⟨0, Nat.zero_lt_of_lt i.isLt⟩ + (i : ℕ) • c := by
-  have hn : 0 < n := Nat.zero_lt_of_lt i.isLt
-  have haux : ∀ (m : ℕ) (hm : m < n), g ⟨m, hm⟩ ≤ g ⟨0, hn⟩ + m • c := by
-    intro m
-    induction m with
-    | zero => intro _; rw [zero_nsmul, add_zero]
-    | succ m ih =>
-      intro hm
-      calc g ⟨m + 1, hm⟩
-          ≤ g ⟨m, by omega⟩ + c := h ⟨m, by omega⟩ hm
-        _ ≤ g ⟨0, hn⟩ + m • c + c := add_le_add_left (ih (by omega)) c
-        _ = g ⟨0, hn⟩ + (m + 1) • c := by rw [add_assoc, succ_nsmul]
-  exact haux i.val i.isLt
+variable {β : Type*} [AddMonoid β] [Preorder β] [AddRightMono β] {g : Fin n → β} {c : β}
 
 /-- If each adjacent step increases `g` by at least `c`, then `g 0 + i • c ≤ g i`. -/
 theorem zero_add_nsmul_le_apply_of_add_le
     (h : ∀ (i : Fin n) (hi : (i : ℕ) + 1 < n), g i + c ≤ g ⟨i + 1, hi⟩) (i : Fin n) :
-    g ⟨0, Nat.zero_lt_of_lt i.isLt⟩ + (i : ℕ) • c ≤ g i := by
-  have hn : 0 < n := Nat.zero_lt_of_lt i.isLt
-  have haux : ∀ (m : ℕ) (hm : m < n), g ⟨0, hn⟩ + m • c ≤ g ⟨m, hm⟩ := by
-    intro m
-    induction m with
-    | zero => intro _; rw [zero_nsmul, add_zero]
-    | succ m ih =>
-      intro hm
-      calc g ⟨0, hn⟩ + (m + 1) • c
-          = g ⟨0, hn⟩ + m • c + c := by rw [succ_nsmul, add_assoc]
-        _ ≤ g ⟨m, by omega⟩ + c := add_le_add_left (ih (by omega)) c
-        _ ≤ g ⟨m + 1, hm⟩ := h ⟨m, by omega⟩ hm
-  exact haux i.val i.isLt
+    g ⟨0, Nat.zero_lt_of_lt i.isLt⟩ + (i : ℕ) • c ≤ g i :=
+  Fin.add_nsmul_le_last_of_add_le_succ (m := fun j : Fin (i.val + 1) ↦ g (j.castLE i.isLt))
+    fun j ↦ h (j.castSucc.castLE i.isLt) (Nat.lt_of_le_of_lt j.isLt i.isLt)
+
+/-- If each adjacent step increases `g` by at most `c`, then `g i ≤ g 0 + i • c`. -/
+theorem apply_le_zero_add_nsmul_of_le_add
+    (h : ∀ (i : Fin n) (hi : (i : ℕ) + 1 < n), g ⟨i + 1, hi⟩ ≤ g i + c) (i : Fin n) :
+    g i ≤ g ⟨0, Nat.zero_lt_of_lt i.isLt⟩ + (i : ℕ) • c :=
+  zero_add_nsmul_le_apply_of_add_le (β := βᵒᵈ) (g := OrderDual.toDual ∘ g)
+    (c := OrderDual.toDual c) h i
 
 end StepBound
 

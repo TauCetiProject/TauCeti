@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen
+public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen.Basic
 public import TauCeti.Dynamics.Expansive.Flow.Entropy
 public import TauCeti.Dynamics.Flow.BowenProperty
 public import TauCeti.Dynamics.Specification.Basic
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.BigOperators.Finset.PairwiseDisjoint
 import TauCeti.Algebra.Order.Floor.Semiring
-import TauCeti.Dynamics.Entropy.Pressure.Gluing
+import TauCeti.Analysis.Asymptotics.ExpGrowth
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
 import TauCeti.Dynamics.Expansive.Flow.Pressure
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Partition
@@ -63,6 +68,17 @@ section Upper
 
 variable {X : Type*} [PseudoMetricSpace X]
 
+/-- Start times starting at `0` with consecutive step at least `n ≥ 0` are nonnegative. -/
+private theorem start_nonneg {k : ℕ} {n : ℝ} (hn : 0 ≤ n) {start : Fin k → ℝ}
+    (hzero : ∀ i, i.val = 0 → start i = 0)
+    (hstep : ∀ i j, j.val = i.val + 1 → start i + n ≤ start j) (i : Fin k) :
+    0 ≤ start i := by
+  have h0 : start ⟨0, Nat.zero_lt_of_lt i.isLt⟩ = 0 := hzero _ rfl
+  have hlo := Fin.zero_add_nsmul_le_apply_of_add_le (g := start) (c := n)
+    (fun j hj ↦ hstep j ⟨j.val + 1, hj⟩ rfl) i
+  rw [h0, zero_add, nsmul_eq_mul] at hlo
+  exact (mul_nonneg (Nat.cast_nonneg _) hn).trans hlo
+
 /-- Bounds on the start times of `k` segments of length `n` with consecutive gaps in `[0, τ]`. -/
 private theorem start_nonneg_and_add_le {k : ℕ} {n τ : ℝ} (hn : 0 ≤ n) (hτ : 0 ≤ τ)
     {start : Fin k → ℝ} (hzero : ∀ i, i.val = 0 → start i = 0)
@@ -71,15 +87,12 @@ private theorem start_nonneg_and_add_le {k : ℕ} {n τ : ℝ} (hn : 0 ≤ n) (h
     ∀ i : Fin k, 0 ≤ start i ∧ start i + n ≤ k * (n + τ) := by
   intro i
   have h0 : start ⟨0, Nat.zero_lt_of_lt i.isLt⟩ = 0 := hzero _ rfl
-  have hmono : Monotone start := Fin.monotone_iff_le_mk_add_one.2 fun j hj ↦ by
-    linarith [(hstep j ⟨j.val + 1, hj⟩ rfl).1]
   have hhi : start i ≤ (i : ℕ) • (n + τ) := by
     have := Fin.apply_le_zero_add_nsmul_of_le_add (g := start) (c := n + τ)
       (fun j hj ↦ by have h2 := (hstep j ⟨j.val + 1, hj⟩ rfl).2; linarith) i
     rwa [h0, zero_add] at this
   rw [nsmul_eq_mul] at hhi
-  have h0le : (⟨0, Nat.zero_lt_of_lt i.isLt⟩ : Fin k) ≤ i := Fin.mk_le_mk.2 (Nat.zero_le _)
-  refine ⟨h0 ▸ hmono h0le, ?_⟩
+  refine ⟨start_nonneg hn hzero (fun a b hab ↦ (hstep a b hab).1) i, ?_⟩
   have h1 : (i.val : ℝ) + 1 ≤ k := by exact_mod_cast i.isLt
   nlinarith
 
@@ -153,7 +166,6 @@ private theorem startCode_lt {k n τ : ℕ} {σ : ℝ} (hσ : 0 < σ) {start : F
 -/
 private theorem abs_sub_le_of_startCode_eq {k n : ℕ} {σ : ℝ} (hσ : 0 < σ)
     {start start' : Fin k → ℝ}
-    (hnonneg : ∀ i, 0 ≤ start i) (hnonneg' : ∀ i, 0 ≤ start' i)
     (hzero : ∀ i, i.val = 0 → start i = 0)
     (hstep : ∀ i j, j.val = i.val + 1 → start i + n ≤ start j)
     (hzero' : ∀ i, i.val = 0 → start' i = 0)
@@ -161,6 +173,8 @@ private theorem abs_sub_le_of_startCode_eq {k n : ℕ} {σ : ℝ} (hσ : 0 < σ)
     (heq : startCode ⌊(n : ℝ) / σ⌋₊ (fun j ↦ ⌊start j / σ⌋₊) =
       startCode ⌊(n : ℝ) / σ⌋₊ (fun j ↦ ⌊start' j / σ⌋₊)) :
     ∀ i : Fin k, |start i - start' i| ≤ σ := by
+  have hnonneg : ∀ i, 0 ≤ start i := start_nonneg (Nat.cast_nonneg n) hzero hstep
+  have hnonneg' : ∀ i, 0 ≤ start' i := start_nonneg (Nat.cast_nonneg n) hzero' hstep'
   have hqeq (i : Fin k) : ⌊start i / σ⌋₊ = ⌊start' i / σ⌋₊ := by
     induction hm : i.val generalizing i with
     | zero => rw [hzero i hm, hzero' i hm]
@@ -255,8 +269,9 @@ private theorem sum_ofReal_exp_le_of_flow_shadow (g : Flow ℝ X) (F : C(X, ℝ)
     (hsh : ∀ x ∈ Q, ∀ i, ∀ u ∈ Icc (0 : ℝ) n, dist (g (start x i + u) (y x)) (g u (x i)) < δ) :
     ∑ x ∈ Q, ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u (y x)))) ≤
       g.flowPressureNetSum F {p | dist p.1 p.2 ≤ γ} (((n + τ) * k : ℕ) : ℝ) :=
-  sum_le_of_pairwiseDisjoint_of_mem_ball
-    (fun _ ↦ by simp [SetRel.mem_ball, SetRel.mem_inv, Flow.mem_flowBowenEntourage_iff, hγ])
+  sum_le_of_pairwiseDisjoint_of_nonempty
+    (fun x _ ↦ ⟨y x, by
+      simp [SetRel.mem_ball, SetRel.mem_inv, Flow.mem_flowBowenEntourage_iff, hγ]⟩)
     (fun x hx x' hx' _ hz hz' ↦
       eq_of_flow_shadow_of_mem_ball g hαγε hσ hs (hQ x hx) (hQ x' hx')
         (hzero x hx) (hstep x hx) (hzero x' hx') (hstep x' hx') (hdiff x hx x' hx')
@@ -286,11 +301,11 @@ private theorem prod_ofReal_exp_le_of_flow_shadow [CompactSpace X] (g : Flow ℝ
       simpa only [← g.map_add, add_comm (start i)] using h
   simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul] at hdist
-  simpa only [Fintype.card_fin] using prod_ofReal_exp_le_pow_mul_of_sum_le
-    (ι := Fin k) (a := fun i ↦ ∫ u in (0 : ℝ)..n, F (g u (x i)))
+  simpa only [Finset.card_univ, Fintype.card_fin] using ENNReal.prod_ofReal_exp_le_pow_mul_of_sum_le
+    (s := Finset.univ) (a := fun i ↦ ∫ u in (0 : ℝ)..n, F (g u (x i)))
     (c := K + τ * ‖F‖) (b := ∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u y))
     (by
-      rw [Fintype.card_fin]
+      simp only [Finset.card_univ, Fintype.card_fin]
       linarith)
 
 /-- Gluing `k` segments of length `n` from a flow `(n, ε)`-net bounds the `k`-th power of its
@@ -314,18 +329,18 @@ private theorem sum_pow_le_mul_flowPressureNetSum [CompactSpace X] (g : Flow ℝ
         g.flowPressureNetSum F {p | dist p.1 p.2 ≤ γ} (((n + τ) * k : ℕ) : ℝ) := by
   classical
   choose y start hzero hstep hsh using hspec
-  have hnn (x : Fin k → X) (i : Fin k) : 0 ≤ start x i :=
-    (start_nonneg_and_add_le (Nat.cast_nonneg n) (Nat.cast_nonneg τ) (hzero x) (hstep x) i).1
-  exact sum_pow_le_mul_of_fiber_bound
+  simpa only [Finset.card_range] using sum_pow_le_mul_of_fiber_bound
+    (t := Finset.range (⌊(τ : ℝ) / σ⌋₊ + 3))
     (fun x ↦ ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..n, F (g u x))))
     (fun x ↦ ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u (y x)))))
     (fun x ↦ startCode ⌊(n : ℝ) / σ⌋₊ (fun j ↦ ⌊start x j / σ⌋₊))
+    zero_le
     (fun x _ ↦ prod_ofReal_exp_le_of_flow_shadow g F hK (hzero x) (hstep x) (hsh x))
-    (fun x _ i ↦ startCode_lt hσpos (fun i j hij ↦ (hstep x i j hij).2) i)
+    (fun x _ i ↦ Finset.mem_range.2 (startCode_lt hσpos (fun i j hij ↦ (hstep x i j hij).2) i))
     fun _ _ ↦ sum_ofReal_exp_le_of_flow_shadow g F hγ hαγε hσ hs
       (fun _ hx ↦ Fintype.mem_piFinset.1 (Finset.mem_filter.1 hx).1)
       (fun x _ ↦ hzero x) (fun x _ ↦ hstep x)
-      (fun x hx x' hx' ↦ abs_sub_le_of_startCode_eq hσpos (hnn x) (hnn x')
+      (fun x hx x' hx' ↦ abs_sub_le_of_startCode_eq hσpos
         (hzero x) (fun i j hij ↦ (hstep x i j hij).1)
         (hzero x') (fun i j hij ↦ (hstep x' i j hij).1)
         ((Finset.mem_filter.1 hx).2.trans (Finset.mem_filter.1 hx').2.symm))
@@ -347,7 +362,6 @@ private theorem exists_flowPressureNetSum_le_nat [CompactSpace X] {g : Flow ℝ 
     push_cast [τ]; linarith [Nat.le_ceil τ₀]
   set P := (flowTopologicalPressure g F).toReal
   set c : ℝ := ((⌊(τ : ℝ) / σ⌋₊ + 3 : ℕ) : ℝ) * Real.exp (K + τ * ‖F‖)
-  have hc : 0 < c := by positivity
   refine ⟨c * Real.exp (τ * P), by positivity, fun n ↦
     (g.flowPressureNetSum_le_iff F).2 fun s hs ↦ ?_⟩
   have hc' : ((⌊(τ : ℝ) / σ⌋₊ + 3 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (K + τ * ‖F‖)) =
@@ -364,14 +378,19 @@ private theorem exists_flowPressureNetSum_le_nat [CompactSpace X] {g : Flow ℝ 
       have := hK (Nat.cast_nonneg n) fun u hu ↦ (hxy u hu).trans (min_le_right _ _)
       linarith [le_of_abs_le this]) hs
   simp only [hc'] at hpow
-  refine le_ofReal_mul_exp_of_pow_le
+  refine (le_ofReal_mul_exp_of_pow_le
     (u := fun m : ℕ ↦ g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε / 3} m)
-    hc (by positivity : n + τ ≠ 0) hpow ?_
-  have hmem : {p : X × X | dist p.1 p.2 ≤ ε / 3} ∈ uniformity X :=
-    Metric.uniformity_basis_dist_le.mem_of_mem (by linarith)
-  refine le_trans ?_ (EReal.le_coe_toReal hP)
-  rw [g.flowTopologicalPressure_eq_iSup_expGrowthSup_flowPressureNetSum F]
-  exact le_iSup₂_of_le _ hmem le_rfl
+    (P := P) (m := n + τ) (by positivity) hpow ?_).trans_eq ?_
+  · have hmem : {p : X × X | dist p.1 p.2 ≤ ε / 3} ∈ uniformity X :=
+      Metric.uniformity_basis_dist_le.mem_of_mem (by linarith)
+    refine le_trans ?_ (EReal.le_coe_toReal hP)
+    rw [g.flowTopologicalPressure_eq_iSup_expGrowthSup_flowPressureNetSum F]
+    exact le_iSup₂_of_le _ hmem le_rfl
+  · congr 1
+    rw [mul_assoc c, ← Real.exp_add]
+    congr 2
+    push_cast
+    ring
 
 /-- **Upper bound for flow pressure sums under weak specification.** Let `g` be a continuous flow
 with weak specification on a compact pseudometric space, and `F` a continuous potential with the
@@ -387,24 +406,25 @@ theorem Flow.HasWeakSpecification.exists_flowPressureNetSum_le [CompactSpace X] 
   obtain ⟨C, hC, hnat⟩ := exists_flowPressureNetSum_le_nat h hF hP hε
   set P := (flowTopologicalPressure g F).toReal
   refine ⟨C * Real.exp (‖F‖ + |P|), by positivity, fun t ht ↦ ?_⟩
-  have hsub : (⌈t⌉₊ : ℝ) - t ≤ 1 := by linarith [Nat.ceil_lt_add_one ht]
+  have hround := ExpGrowth.le_exp_abs_mul_natCeil
+    (f := fun s : ℝ ↦ g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} s) (K := ‖F‖)
+    (fun _ _ _ hab ↦ g.flowPressureNetSum_le_mul_of_le F _ hab) ht
+  rw [abs_norm] at hround
+  have hexp : Real.exp (P * (⌈t⌉₊ : ℝ)) ≤ Real.exp |P| * Real.exp (P * t) := by
+    simpa only [mul_one] using
+      TauCeti.exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le (c := P) (Nat.abs_ceil_sub_le ht)
   calc g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} t
-      ≤ ENNReal.ofReal (Real.exp (‖F‖ * ((⌈t⌉₊ : ℝ) - t))) *
-          g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} ⌈t⌉₊ :=
-        g.flowPressureNetSum_le_mul_of_le F _ (Nat.le_ceil t)
-    _ ≤ ENNReal.ofReal (Real.exp (‖F‖ * ((⌈t⌉₊ : ℝ) - t))) *
-          ENNReal.ofReal (C * Real.exp ((⌈t⌉₊ : ℝ) * P)) := by
+      ≤ ENNReal.ofReal (Real.exp ‖F‖) * g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} ⌈t⌉₊ :=
+        hround
+    _ ≤ ENNReal.ofReal (Real.exp ‖F‖) * ENNReal.ofReal (C * Real.exp ((⌈t⌉₊ : ℝ) * P)) := by
         gcongr; exact hnat ⌈t⌉₊
     _ ≤ ENNReal.ofReal (C * Real.exp (‖F‖ + |P|) * Real.exp (t * P)) := by
         rw [← ENNReal.ofReal_mul (Real.exp_pos _).le]
         refine ENNReal.ofReal_le_ofReal ?_
-        have h1 : ‖F‖ * ((⌈t⌉₊ : ℝ) - t) ≤ ‖F‖ :=
-          mul_le_of_le_one_right (norm_nonneg F) hsub
-        have h2 : ((⌈t⌉₊ : ℝ) - t) * P ≤ |P| :=
-          (mul_le_mul_of_nonneg_left (le_abs_self P) (sub_nonneg.2 (Nat.le_ceil t))).trans
-            (mul_le_of_le_one_left (abs_nonneg P) hsub)
-        rw [mul_left_comm _ C, ← Real.exp_add, mul_assoc C, ← Real.exp_add]
-        exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) hC.le
+        rw [mul_comm (⌈t⌉₊ : ℝ) P, mul_comm t P]
+        calc Real.exp ‖F‖ * (C * Real.exp (P * (⌈t⌉₊ : ℝ)))
+            ≤ Real.exp ‖F‖ * (C * (Real.exp |P| * Real.exp (P * t))) := by gcongr
+          _ = C * Real.exp (‖F‖ + |P|) * Real.exp (P * t) := by rw [Real.exp_add]; ring
 
 end Upper
 
@@ -437,16 +457,15 @@ theorem Flow.exists_forall_flowPressureNetSum_mem_Icc_of_isEntropyExpansive (g :
       ⟨flowTimeOnePotential g F, continuous_flowTimeOnePotential g F⟩).1 htop)
   obtain ⟨ε₀, hε₀, C₁, -, hlow⟩ :=
     g.exists_le_flowPressureNetSum_of_isEntropyExpansive hε₁ hexp F hF
-  have hres := exists_forall_mem_Icc_of_lower_of_upper
-    (Z := fun ε (t : {t : ℝ // 0 ≤ t}) ↦ g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} t.val)
-    (g := fun (t : {t : ℝ // 0 ≤ t}) ↦ Real.exp (t.val * (flowTopologicalPressure g F).toReal))
-    (fun _ ↦ (Real.exp_pos _).le) hε₀
-    (fun ε hε hle t ↦ hlow ε hε hle t.val t.property)
-    fun ε hε ↦ let ⟨C₂, _, hup⟩ := hspec.exists_flowPressureNetSum_le hF hP hε
-      ⟨C₂, fun t ↦ hup t.val t.property⟩
-  obtain ⟨ε₀', hε₀', h⟩ := hres
-  exact ⟨ε₀', hε₀', fun ε hε hle ↦
-    let ⟨C, hC, hIcc⟩ := h ε hε hle; ⟨C, hC, fun t ht ↦ hIcc ⟨t, ht⟩⟩⟩
+  refine ⟨ε₀, hε₀, fun ε hε hle ↦ ?_⟩
+  obtain ⟨C₂, _, hup⟩ := hspec.exists_flowPressureNetSum_le hF hP hε
+  obtain ⟨C, hC, hIcc⟩ := ENNReal.exists_ge_one_forall_mem_Icc_of_le_mul_of_le
+    (Z := fun t : {t : ℝ // 0 ≤ t} ↦ g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} t.val)
+    (g := fun t : {t : ℝ // 0 ≤ t} ↦ Real.exp (t.val * (flowTopologicalPressure g F).toReal))
+    (fun _ ↦ (Real.exp_pos _).le)
+    (fun t ↦ hlow ε hε hle t.val t.property)
+    (fun t ↦ hup t.val t.property)
+  exact ⟨C, hC, fun t ht ↦ hIcc ⟨t, ht⟩⟩
 
 /-- **Uniform bounds for flow pressure sums of expansive flows.** Let `g` be a Bowen–Walters
 expansive continuous flow with weak specification on a compact pseudometric space, and `F` a

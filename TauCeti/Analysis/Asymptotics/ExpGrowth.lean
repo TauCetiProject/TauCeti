@@ -39,6 +39,8 @@ growth rates over real horizons therefore equal those of its restriction to natu
   for `k ≠ 0`.
 * `ExpGrowth.le_mul_exp_expGrowthSup` — if `a ^ k ≤ c ^ k * u (m * k)` for all `k`, then
   `a ≤ c * exp (m * expGrowthSup u)`.
+* `ExpGrowth.le_ofReal_mul_exp_of_pow_le` — if `a ^ k ≤ (ofReal c) ^ k * u (m * k)` for all `k`,
+  `m ≠ 0`, and `expGrowthSup u ≤ P`, then `a ≤ ofReal (c * exp (m * P))`.
 * `ExpGrowth.expGrowthSup_comp_mul_of_monotone_exp_mul` — if `exp (c * n) * u n` is monotone
   for some real `c`, then `expGrowthSup (fun n ↦ u (k * n)) = k * expGrowthSup u` for `k ≠ 0`.
 * `ExpGrowth.expGrowthSup_comp_add`: every sequence has
@@ -47,6 +49,8 @@ growth rates over real horizons therefore equal those of its restriction to natu
   real `t ≥ 0`.
 * `ExpGrowth.expGrowthSup_eq_log_of_tendsto_rpow` — if `u n ^ (1 / n) → a`, then
   `expGrowthSup u = log a`.
+* `ExpGrowth.le_exp_abs_mul_natCeil`, `ExpGrowth.natFloor_le_exp_abs_mul` — rounding a real
+  horizon `t ≥ 0` up to `⌈t⌉₊` or down to `⌊t⌋₊` changes `f` by at most `exp |K|`.
 * `ExpGrowth.limsup_log_div_eq_expGrowthSup_of_le_exp_mul`,
   `ExpGrowth.liminf_log_div_eq_expGrowthInf_of_le_exp_mul` — if `f : ℝ → ℝ≥0∞` satisfies
   `f a ≤ exp (K * (b - a)) * f b` for `0 ≤ a ≤ b`, its upper and lower growth rates over real
@@ -125,6 +129,23 @@ theorem le_mul_exp_expGrowthSup {u : ℕ → ℝ≥0∞} {a c : ℝ≥0∞} (hc 
   rw [← ENNReal.inv_mul_le_iff hc hc', ← ENNReal.exp_log (c⁻¹ * a)]
   exact EReal.exp_monotone hle
 
+/-- If `a ^ k ≤ (ofReal c) ^ k * u (m * k)` for all `k`, with `m ≠ 0` and `expGrowthSup u ≤ P`,
+then `a ≤ ofReal (c * exp (m * P))`. -/
+theorem le_ofReal_mul_exp_of_pow_le {u : ℕ → ℝ≥0∞} {a : ℝ≥0∞} {c P : ℝ} {m : ℕ}
+    (hm : m ≠ 0) (hpow : ∀ k : ℕ, a ^ k ≤ ENNReal.ofReal c ^ k * u (m * k))
+    (hgrowth : expGrowthSup u ≤ (P : EReal)) :
+    a ≤ ENNReal.ofReal (c * Real.exp (m * P)) := by
+  rcases le_or_gt c 0 with hc | hc
+  · have h1 := hpow 1
+    simp only [pow_one, ENNReal.ofReal_of_nonpos hc, zero_mul, nonpos_iff_eq_zero] at h1
+    simp [h1]
+  refine (le_mul_exp_expGrowthSup (ENNReal.ofReal_pos.2 hc).ne' ENNReal.ofReal_ne_top hm
+    hpow).trans ?_
+  calc ENNReal.ofReal c * EReal.exp (m * expGrowthSup u)
+      ≤ ENNReal.ofReal c * EReal.exp (m * (P : EReal)) := by gcongr
+    _ = ENNReal.ofReal (c * Real.exp (m * P)) := by
+        rw [← EReal.coe_natCast, ← EReal.coe_mul, EReal.exp_coe, ← ENNReal.ofReal_mul hc.le]
+
 /-- If the sequence `exp (c * n) * u n` is monotone, then the upper exponential growth rate of `u`
 along the times `k * n` is `k` times that of `u`, for `k ≠ 0`. -/
 theorem expGrowthSup_comp_mul_of_monotone_exp_mul {u : ℕ → ℝ≥0∞} {c : ℝ} {k : ℕ} (hk : k ≠ 0)
@@ -166,7 +187,8 @@ private theorem mul_le_abs_of_nonneg_of_le_one {δ : ℝ} (h₀ : 0 ≤ δ) (h�
   (mul_le_mul_of_nonneg_right (le_abs_self K) h₀).trans
     (mul_le_of_le_one_right (abs_nonneg K) h₁)
 
-private theorem le_exp_abs_mul_natCeil
+/-- Rounding a real horizon `t ≥ 0` up to `⌈t⌉₊` increases `f` by at most the factor `exp |K|`. -/
+theorem le_exp_abs_mul_natCeil
     (hf : ∀ a b : ℝ, 0 ≤ a → a ≤ b → f a ≤ ENNReal.ofReal (Real.exp (K * (b - a))) * f b)
     {t : ℝ} (ht : 0 ≤ t) :
     f t ≤ ENNReal.ofReal (Real.exp |K|) * f ⌈t⌉₊ := by
@@ -175,7 +197,8 @@ private theorem le_exp_abs_mul_natCeil
   exact mul_le_abs_of_nonneg_of_le_one (sub_nonneg.2 (Nat.le_ceil t))
     (sub_le_iff_le_add'.2 (Nat.ceil_lt_add_one ht).le)
 
-private theorem natFloor_le_exp_abs_mul
+/-- Rounding a real horizon `t ≥ 0` down to `⌊t⌋₊` decreases `f` by at most the factor `exp |K|`. -/
+theorem natFloor_le_exp_abs_mul
     (hf : ∀ a b : ℝ, 0 ≤ a → a ≤ b → f a ≤ ENNReal.ofReal (Real.exp (K * (b - a))) * f b)
     {t : ℝ} (ht : 0 ≤ t) :
     f ⌊t⌋₊ ≤ ENNReal.ofReal (Real.exp |K|) * f t := by

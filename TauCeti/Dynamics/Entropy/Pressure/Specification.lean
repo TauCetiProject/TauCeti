@@ -9,8 +9,11 @@ public import TauCeti.Dynamics.BirkhoffSum.BowenProperty
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.Expansive
 public import TauCeti.Dynamics.Specification.Basic
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.BigOperators.Finset.PairwiseDisjoint
 import TauCeti.Analysis.Asymptotics.ExpGrowth
-import TauCeti.Dynamics.Entropy.Pressure.Gluing
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
 import TauCeti.Dynamics.Expansive.Entropy
 import TauCeti.Dynamics.Expansive.Pressure.LowerBound
@@ -159,8 +162,8 @@ private theorem prod_ofReal_exp_le_of_shadow {M K δ : ℝ} {n k τ : ℕ} (hφ 
       exact (hy i j hj).le
   simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul] at hle'
-  simpa only [Fintype.card_fin] using prod_ofReal_exp_le_pow_mul_of_sum_le
-    (ι := Fin k) (a := fun i ↦ birkhoffSum T φ n (x i))
+  simpa only [Finset.card_univ, Fintype.card_fin] using ENNReal.prod_ofReal_exp_le_pow_mul_of_sum_le
+    (s := Finset.univ) (a := fun i ↦ birkhoffSum T φ n (x i))
     (c := K + τ * M) (b := birkhoffSum T φ ((n + τ) * k) y) (by simp; linarith)
 
 /-- For fixed gaps, points `y x` that `δ`-shadow the tuples `x` of points of an `(n, ε)`-net form an
@@ -171,8 +174,8 @@ private theorem sum_ofReal_exp_le_of_shadow {δ η ε : ℝ} {n k τ : ℕ} (hη
     (hy : ∀ x ∈ Q, ∀ i, ∀ j < n, dist (T^[segmentStart n g i + j] (y x)) (T^[j] (x i)) < δ) :
     ∑ x ∈ Q, ENNReal.ofReal (Real.exp (birkhoffSum T φ ((n + τ) * k) (y x))) ≤
       pressureNetSum T φ {p | dist p.1 p.2 ≤ η} ((n + τ) * k) :=
-  sum_le_of_pairwiseDisjoint_of_mem_ball
-    (fun p ↦ by simp [SetRel.mem_ball, SetRel.mem_inv, mem_dynEntourage, hη])
+  sum_le_of_pairwiseDisjoint_of_nonempty
+    (fun x _ ↦ ⟨y x, by simp [SetRel.mem_ball, SetRel.mem_inv, mem_dynEntourage, hη]⟩)
     (fun x hx x' hx' z hz hz' ↦
       eq_of_shadow_of_mem_ball hε hs hg (hQ x hx) (hQ x' hx') (hy x hx) (hy x' hx') hz hz')
     (fun p ↦ ENNReal.ofReal (Real.exp (birkhoffSum T φ ((n + τ) * k) p)))
@@ -197,12 +200,12 @@ private theorem sum_pow_le_mul_pressureNetSum {M K δ η ε : ℝ} {n k τ : ℕ
         pressureNetSum T φ {p | dist p.1 p.2 ≤ η} ((n + τ) * k) := by
   classical
   choose y g hg hsh using hspec
-  exact sum_pow_le_mul_of_fiber_bound
+  simpa only [Finset.card_range] using sum_pow_le_mul_of_fiber_bound (t := Finset.range (τ + 1))
     (fun x ↦ ENNReal.ofReal (Real.exp (birkhoffSum T φ n x)))
     (fun x ↦ ENNReal.ofReal (Real.exp (birkhoffSum T φ ((n + τ) * k) (y x))))
-    g
+    g zero_le
     (fun x _ ↦ prod_ofReal_exp_le_of_shadow hφ hK (hg x) (hsh x))
-    (fun x _ i ↦ Nat.lt_succ_of_le (hg x i))
+    (fun x _ i ↦ Finset.mem_range.2 (Nat.lt_succ_of_le (hg x i)))
     fun h hh ↦ sum_ofReal_exp_le_of_shadow (g := h) hη hε hs
       (fun i ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 (Fintype.mem_piFinset.1 hh i)))
       (fun _ hx ↦ Fintype.mem_piFinset.1 (Finset.mem_filter.1 hx).1)
@@ -222,7 +225,6 @@ theorem HasWeakSpecification.exists_pressureNetSum_le (h : HasWeakSpecification 
   let τ := τ₀ + 1
   let P := (topologicalPressure T φ).toReal
   let c : ℝ := ((τ + 1 : ℕ) : ℝ) * Real.exp (K + τ * M)
-  have hc : 0 < c := by positivity
   refine ⟨c * Real.exp (τ * P), by positivity, fun n ↦ pressureNetSum_le_iff.2 fun s hs ↦ ?_⟩
   have hc' : ((τ + 1 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (K + τ * M)) = ENNReal.ofReal c := by
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]
@@ -234,10 +236,15 @@ theorem HasWeakSpecification.exists_pressureNetSum_le (h : HasWeakSpecification 
       linarith [le_of_abs_le (hK n fun j hj ↦ (hxy j hj).trans (min_le_right _ _))])
     (half_pos hε).le (by linarith [min_le_left (ε / 2) ε₀]) hs
   simp only [hc'] at hpow
-  refine le_ofReal_mul_exp_of_pow_le hc (by omega) hpow ?_
-  rw [← netPressureEntourage_def]
-  exact (netPressureEntourage_le_topologicalPressure
-    (Metric.uniformity_basis_dist_le.mem_of_mem (half_pos hε))).trans (EReal.le_coe_toReal hP)
+  refine (le_ofReal_mul_exp_of_pow_le (P := P) (m := n + τ) (by omega) hpow ?_).trans_eq ?_
+  · rw [← netPressureEntourage_def]
+    exact (netPressureEntourage_le_topologicalPressure
+      (Metric.uniformity_basis_dist_le.mem_of_mem (half_pos hε))).trans (EReal.le_coe_toReal hP)
+  · congr 1
+    rw [mul_assoc c, ← Real.exp_add]
+    congr 2
+    push_cast
+    ring
 
 end Upper
 
@@ -258,11 +265,11 @@ private theorem exists_forall_pressureNetSum_mem_Icc [CompactSpace X]
         Icc (ENNReal.ofReal (C⁻¹ * Real.exp (n * (topologicalPressure T φ).toReal)))
           (ENNReal.ofReal (C * Real.exp (n * (topologicalPressure T φ).toReal))) := by
   obtain ⟨ε₀, hε₀, C₁, -, hlow⟩ := hlow
-  exact exists_forall_mem_Icc_of_lower_of_upper (fun n : ℕ ↦ (Real.exp_pos _).le) hε₀ hlow
-    fun ε hε ↦ by
-      obtain ⟨C₂, _, hup⟩ := hspec.exists_pressureNetSum_le hφ (M := ‖φ‖)
-        (fun x ↦ neg_le_iff_add_nonneg.1 (φ.neg_norm_le_apply x)) hP hε
-      exact ⟨C₂, hup⟩
+  refine ⟨ε₀, hε₀, fun ε hε hle ↦ ?_⟩
+  obtain ⟨C₂, _, hup⟩ := hspec.exists_pressureNetSum_le hφ (M := ‖φ‖)
+    (fun x ↦ neg_le_iff_add_nonneg.1 (φ.neg_norm_le_apply x)) hP hε
+  exact ENNReal.exists_ge_one_forall_mem_Icc_of_le_mul_of_le (fun _ ↦ (Real.exp_pos _).le)
+    (hlow ε hε hle) hup
 
 /-- **Uniform bounds for pressure sums of expansive homeomorphisms.** Let `T` be an expansive
 homeomorphism of a compact metric space with weak specification, and `φ` a continuous potential with

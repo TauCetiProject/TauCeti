@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen
+public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen.Basic
 public import TauCeti.Dynamics.Expansive.Flow.Entropy
 public import TauCeti.Dynamics.Flow.BowenProperty
-import TauCeti.Dynamics.Entropy.Pressure.Flow.BowenProperty
+import TauCeti.Analysis.Asymptotics.ExpGrowth
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen.Property
 import TauCeti.Dynamics.Expansive.Pressure.EntropyExpansive
 
 /-!
@@ -81,27 +83,26 @@ theorem Flow.exists_le_flowPressureNetSum_of_isEntropyExpansive (g : Flow ℝ X)
     refine (hPeq ▸ hlow ε hε hle ⌊t⌋₊).trans (mul_le_mul_right ?_ _)
     rw [hF₁, ← g.flowBowenEntourage_dist_le_eq zero_le_one ε]
     exact g.pressureNetSum_timeOne_flowBowenEntourage_le F _ ⌊t⌋₊
-  have hlift := g.flowPressureNetSum_le_mul_of_le F {p | dist p.1 p.2 ≤ ε} (Nat.floor_le ht)
-  have hsub : t - ⌊t⌋₊ ≤ 1 := by linarith [Nat.lt_floor_add_one t]
+  have hround := ExpGrowth.natFloor_le_exp_abs_mul
+    (f := fun s : ℝ ↦ g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} s) (K := ‖F‖)
+    (fun _ _ _ hab ↦ g.flowPressureNetSum_le_mul_of_le F _ hab) ht
+  rw [abs_norm] at hround
+  have hexp : Real.exp (P * t) ≤ Real.exp |P| * Real.exp (P * (⌊t⌋₊ : ℝ)) := by
+    simpa only [mul_one] using
+      TauCeti.exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le (c := P) (Nat.abs_sub_floor_le ht)
   calc ENNReal.ofReal (Real.exp (t * P))
-      = ENNReal.ofReal (Real.exp ((t - ⌊t⌋₊) * P)) * ENNReal.ofReal (Real.exp (⌊t⌋₊ * P)) := by
-        rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]; congr 2; ring
+      ≤ ENNReal.ofReal (Real.exp |P|) * ENNReal.ofReal (Real.exp (⌊t⌋₊ * P)) := by
+        rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, mul_comm t P, mul_comm (⌊t⌋₊ : ℝ) P]
+        exact ENNReal.ofReal_le_ofReal hexp
     _ ≤ ENNReal.ofReal (Real.exp |P|) *
-          (ENNReal.ofReal C * (ENNReal.ofReal (Real.exp (‖F‖ * (t - ⌊t⌋₊))) *
+          (ENNReal.ofReal C * (ENNReal.ofReal (Real.exp ‖F‖) *
             g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} t)) := by
-        refine mul_le_mul (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_))
-          (hstep.trans (by gcongr)) zero_le zero_le
-        exact (mul_le_mul_of_nonneg_left (le_abs_self P) (sub_nonneg.2 (Nat.floor_le ht))).trans
-          (mul_le_of_le_one_left (abs_nonneg P) hsub)
-    _ ≤ ENNReal.ofReal (C * Real.exp (|P| + ‖F‖)) *
+        gcongr; exact hstep.trans (by gcongr)
+    _ = ENNReal.ofReal (C * Real.exp (|P| + ‖F‖)) *
           g.flowPressureNetSum F {p | dist p.1 p.2 ≤ ε} t := by
         rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
           ← ENNReal.ofReal_mul (by positivity)]
-        refine mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _
-        have hFbound := Real.exp_le_exp.2 (mul_le_of_le_one_right (norm_nonneg F) hsub)
-        calc Real.exp |P| * C * Real.exp (‖F‖ * (t - ⌊t⌋₊))
-            ≤ Real.exp |P| * C * Real.exp ‖F‖ := by gcongr
-          _ = C * Real.exp (|P| + ‖F‖) := by rw [Real.exp_add]; ring
+        congr 2; rw [Real.exp_add]; ring
 
 /-- **Lower bound for flow pressure sums of expansive flows.** Let `g` be a Bowen–Walters expansive
 continuous flow on a nonempty compact pseudometric space, and `F` a continuous potential with the

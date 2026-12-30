@@ -26,11 +26,15 @@ Let `T` be a continuous map of a compact pseudometric space which is entropy-exp
 From any finite `(n, η)`-net `E`, a greedy selection ordered by decreasing Birkhoff sum
 (`Dynamics.exists_subset_isDynNetIn_of_finset`) extracts an `(n, δ)`-net `M ⊆ E` such that every
 `y ∈ E` stays within `2 * δ ≤ ε` of some `z ∈ M` of at least as large weight. By
-`TauCeti.exists_forall_coverMincard_le_mul_exp_pow`, for every `b > 0` each fiber about `z ∈ M` has
-cardinality at most `C * exp b ^ n`, independent of `n` and `z`. Thus the pressure sum at scale `η`
-is at most `C * exp b ^ n` times that at scale `δ`
-(`TauCeti.IsEntropyExpansive.exists_pressureNetSum_le_mul_exp_pow_mul`), and letting `b → 0`
-identifies the growth rates.
+`TauCeti.exists_forall_coverMincard_le_mul_exp_pow`, if every `localStableSet T y ε` has entropy
+less than `b`, each fiber about `z ∈ M` has cardinality at most `C * exp b ^ n`, independent of `n`
+and `z`. Combining this with `Dynamics.IsDynNetIn.sum_le_coverMincard_mul` bounds the pressure sum
+at scale `η` by `C * exp b ^ n` times that at scale `δ`
+(`TauCeti.exists_pressureNetSum_le_mul_exp_pow_mul`). When `T` is entropy-expansive at scale `ε`,
+this holds for every `b > 0`
+(`TauCeti.IsEntropyExpansive.exists_pressureNetSum_le_mul_exp_pow_mul`); letting `b → 0` bounds
+the `η`-scale growth rate by the `δ`-scale rate, and taking the supremum over `η > 0` identifies
+the latter with topological pressure.
 
 Together with `TauCeti.exists_le_pressureNetSum_of_forall_eq_netPressureEntourage`, this yields
 uniform exponential lower bounds for pressure sums and net cardinalities of continuous potentials
@@ -38,8 +42,11 @@ with the Bowen property on nonempty compact pseudometric spaces when `ε > 0`.
 
 ## Main results
 
-* `TauCeti.IsEntropyExpansive.exists_pressureNetSum_le_mul_exp_pow_mul`: finite-horizon comparison
-  between pressure sums at any scale `η > 0` and any scale `δ ≥ 0` with `2 * δ ≤ ε`.
+* `TauCeti.exists_pressureNetSum_le_mul_exp_pow_mul`: finite-horizon comparison between pressure
+  sums at any scale `η > 0` and any scale `δ ≥ 0` with `2 * δ ≤ ε` when every local stable set at
+  scale `ε` has entropy less than `b`.
+* `TauCeti.IsEntropyExpansive.exists_pressureNetSum_le_mul_exp_pow_mul`: the entropy-expansive
+  specialization for every `b > 0`.
 * `TauCeti.IsEntropyExpansive.topologicalPressure_eq_netPressureEntourage`: the pressure of an
   entropy-expansive map at scale `ε` is computed at every closed scale `0 < δ` with `2 * δ ≤ ε`.
 * `TauCeti.IsEntropyExpansive.exists_le_pressureNetSum`: on a nonempty compact pseudometric space
@@ -62,39 +69,52 @@ namespace TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X] {T : X → X}
 
-omit [CompactSpace X] in
-/-- Bound the total weight of a fiber of an `(n, η)`-net lying inside the `(n, ε)`-Bowen ball
-about `z` using the uniform covering bound `hC`. -/
-private theorem sum_fiber_le_of_coverMincard_le [DecidableEq X] {ε η b : ℝ} {C n : ℕ}
-    {E : Finset X} (hE : IsDynNetIn T univ {p | dist p.1 p.2 ≤ η} n E)
-    (hC : ∀ z : X, (coverMincard T {w | ∀ k < n, dist (T^[k] z) (T^[k] w) ≤ ε}
-      {p | dist p.1 p.2 < η} n : ℝ≥0∞) ≤ (C : ℝ≥0∞) * EReal.exp (b : EReal) ^ n)
-    (w : X → ℝ≥0∞) (g : X → X) (z : X)
-    (hdist : ∀ y ∈ E, ∀ k < n, dist (T^[k] (g y)) (T^[k] y) ≤ ε)
-    (hw : ∀ y ∈ E, w y ≤ w (g y)) :
-    ∑ y ∈ E with g y = z, w y ≤ (C : ℝ≥0∞) * EReal.exp (b : EReal) ^ n * w z := by
+/-- **Finite-horizon scale comparison under a local entropy bound.** If `T` is a continuous map of
+a compact pseudometric space whose local stable sets at scale `ε` all have entropy less than `b`,
+then for every `δ ≥ 0` with `2 * δ ≤ ε` and every `η > 0`, the pressure sum at scale `η` is bounded
+by `C * exp b ^ n` times the pressure sum at scale `δ`, with `C > 0` independent of `n`. -/
+theorem exists_pressureNetSum_le_mul_exp_pow_mul (hT : Continuous T) (φ : X → ℝ)
+    {ε δ η : ℝ} (hδ : 0 ≤ δ) (hδε : 2 * δ ≤ ε) (hη : 0 < η)
+    {b : EReal} (hb : ∀ y, coverEntropy T (localStableSet T y ε) < b) :
+    ∃ C : ℕ, 0 < C ∧ ∀ n : ℕ,
+      pressureNetSum T φ {p | dist p.1 p.2 ≤ η} n ≤
+        (C : ℝ≥0∞) * (EReal.exp b ^ n * pressureNetSum T φ {p | dist p.1 p.2 ≤ δ} n) := by
   classical
-  let F : Finset X := E.filter fun y ↦ g y = z
-  have hFsub : (F : Set X) ⊆ {y | ∀ k < n, dist (T^[k] z) (T^[k] y) ≤ ε} := by
-    intro y hy k hk
-    obtain ⟨hyE, rfl⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hy)
-    exact hdist y hyE k hk
-  have hsub : {p : X × X | dist p.1 p.2 < η} ⊆ {p | dist p.1 p.2 ≤ η} :=
-    fun _ (hp : _ < _) ↦ hp.le
-  have hFnet : IsDynNetIn T {y | ∀ k < n, dist (T^[k] z) (T^[k] y) ≤ ε}
-      {p | dist p.1 p.2 < η} n F :=
-    ⟨hFsub, (hE.of_entourage_subset hsub).2.subset
-      (Finset.coe_subset.2 (Finset.filter_subset _ _))⟩
-  have hFcard : (F.card : ℝ≥0∞) ≤ (C : ℝ≥0∞) * EReal.exp (b : EReal) ^ n := by
-    simpa only [ENat.toENNReal_coe] using
-      (ENat.toENNReal_mono
-        (hFnet.card_le_netMaxcard.trans (netMaxcard_le_coverMincard _ _ n))).trans (hC z)
-  calc ∑ y ∈ F, w y
-      ≤ ∑ _y ∈ F, w z := Finset.sum_le_sum fun y hy ↦ by
-        obtain ⟨hyE, rfl⟩ := Finset.mem_filter.1 hy
-        exact hw y hyE
-    _ = (F.card : ℝ≥0∞) * w z := by simp
-    _ ≤ (C : ℝ≥0∞) * EReal.exp (b : EReal) ^ n * w z := by gcongr
+  let U : SetRel X X := {p | dist p.1 p.2 ≤ δ}
+  have : U.IsRefl := ⟨fun x ↦ by simp [U, hδ]⟩
+  have : U.IsSymm := ⟨fun x y hxy ↦ by simpa [U, dist_comm] using hxy⟩
+  obtain ⟨C, hC₀, hC⟩ := exists_forall_coverMincard_le_mul_exp_pow hT (by linarith : 0 ≤ ε) hb hη
+  refine ⟨C, hC₀, fun n ↦ pressureNetSum_le_iff.2 fun E hE ↦ ?_⟩
+  obtain ⟨M, -, hMnet, hMcov⟩ := exists_subset_isDynNetIn_of_finset (T := T) (U := U) (n := n)
+    (subset_univ (E : Set X)) (birkhoffSum T φ n)
+  choose f hfM hfball hfw using fun y : {y // y ∈ E} ↦ hMcov y y.property
+  let g (y : X) : X := if hy : y ∈ E then f ⟨y, hy⟩ else y
+  have hgM : ∀ y ∈ E, g y ∈ M := fun y hy ↦ by simp [g, hy, hfM ⟨y, hy⟩]
+  let w (y : X) : ℝ≥0∞ := ENNReal.ofReal (Real.exp (birkhoffSum T φ n y))
+  have hfiber (z : X) : ∑ y ∈ E with g y = z, w y ≤ (C : ℝ≥0∞) * EReal.exp b ^ n * w z := by
+    have hFsub : ((E.filter fun y ↦ g y = z : Finset X) : Set X) ⊆
+        {y | ∀ k < n, dist (T^[k] z) (T^[k] y) ≤ ε} := fun y hy k hk ↦ by
+      obtain ⟨hyE, rfl⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hy)
+      simp only [g, hyE, ↓reduceDIte]
+      obtain ⟨u, hyu, huz⟩ := mem_dynEntourage.1 (SetRel.mem_ball.1 (hfball ⟨y, hyE⟩)) k hk
+      simp only [U, mem_ofPred_eq] at hyu huz
+      linarith [dist_triangle (T^[k] (f ⟨y, hyE⟩)) u (T^[k] y),
+        dist_comm (T^[k] (f ⟨y, hyE⟩)) u, dist_comm u (T^[k] y), hyu, huz]
+    have hFnet : IsDynNetIn T {y | ∀ k < n, dist (T^[k] z) (T^[k] y) ≤ ε}
+        {p | dist p.1 p.2 < η} n (E.filter fun y ↦ g y = z) :=
+      ⟨hFsub, (hE.of_entourage_subset (U := {p | dist p.1 p.2 < η})
+        fun _ (hp : _ < _) ↦ hp.le).2.subset (Finset.coe_subset.2 (Finset.filter_subset _ _))⟩
+    refine (hFnet.sum_le_coverMincard_mul (c := w z) fun y hy ↦ ?_).trans
+      (mul_le_mul_left (hC n z) _)
+    obtain ⟨hyE, rfl⟩ := Finset.mem_filter.1 hy
+    simp only [w, g, hyE, ↓reduceDIte]
+    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hfw ⟨y, hyE⟩))
+  calc ∑ y ∈ E, w y
+      = ∑ z ∈ M, ∑ y ∈ E with g y = z, w y := (Finset.sum_fiberwise_of_maps_to hgM w).symm
+    _ ≤ ∑ z ∈ M, (C : ℝ≥0∞) * EReal.exp b ^ n * w z := Finset.sum_le_sum fun z _ ↦ hfiber z
+    _ = (C : ℝ≥0∞) * (EReal.exp b ^ n * ∑ z ∈ M, w z) := by rw [← Finset.mul_sum, mul_assoc]
+    _ ≤ (C : ℝ≥0∞) * (EReal.exp b ^ n * pressureNetSum T φ U n) := by
+        gcongr; exact hMnet.sum_le_pressureNetSum
 
 /-- **Finite-horizon scale comparison for entropy-expansive maps.** If `T` is a continuous map of a
 compact pseudometric space which is entropy-expansive at scale `ε`, then for every `δ ≥ 0` with
@@ -105,42 +125,10 @@ theorem IsEntropyExpansive.exists_pressureNetSum_le_mul_exp_pow_mul {ε δ η b 
     (hη : 0 < η) (hb : 0 < b) :
     ∃ C : ℕ, 0 < C ∧ ∀ n : ℕ,
       pressureNetSum T φ {p | dist p.1 p.2 ≤ η} n ≤
-        (C : ℝ≥0∞) * (EReal.exp (b : EReal) ^ n * pressureNetSum T φ {p | dist p.1 p.2 ≤ δ} n) := by
-  classical
-  have hε : 0 ≤ ε := by linarith
-  let U : SetRel X X := {p | dist p.1 p.2 ≤ δ}
-  have : U.IsRefl := ⟨fun x ↦ by simp [U, hδ]⟩
-  have : U.IsSymm := ⟨fun x y hxy ↦ by simpa [U, dist_comm] using hxy⟩
-  obtain ⟨C, hC₀, hC⟩ := exists_forall_coverMincard_le_mul_exp_pow hT hε (b := (b : EReal))
-    (fun y ↦ by rw [isEntropyExpansive_def.1 h y]; exact EReal.coe_pos.2 hb) hη
-  refine ⟨C, hC₀, fun n ↦ pressureNetSum_le_iff.2 fun E hE ↦ ?_⟩
-  obtain ⟨M, -, hMnet, hMcov⟩ := exists_subset_isDynNetIn_of_finset (T := T) (U := U) (n := n)
-    (subset_univ (E : Set X)) (birkhoffSum T φ n)
-  choose f hfM hfball hfw using fun y : {y // y ∈ E} ↦ hMcov y y.property
-  let g (y : X) : X := if hy : y ∈ E then f ⟨y, hy⟩ else y
-  have hgM : ∀ y ∈ E, g y ∈ M := fun y hy ↦ by simp [g, hy, hfM ⟨y, hy⟩]
-  let w (y : X) : ℝ≥0∞ := ENNReal.ofReal (Real.exp (birkhoffSum T φ n y))
-  have hfiber (z : X) : ∑ y ∈ E with g y = z, w y ≤
-      (C : ℝ≥0∞) * EReal.exp (b : EReal) ^ n * w z :=
-    sum_fiber_le_of_coverMincard_le hE (hC n) w g z
-      (fun y hy k hk ↦ by
-        simp only [g, hy, ↓reduceDIte]
-        obtain ⟨u, hyu, huz⟩ := mem_dynEntourage.1 (SetRel.mem_ball.1 (hfball ⟨y, hy⟩)) k hk
-        simp only [U, mem_ofPred_eq] at hyu huz
-        linarith [dist_triangle (T^[k] (f ⟨y, hy⟩)) u (T^[k] y),
-          dist_comm (T^[k] (f ⟨y, hy⟩)) u, dist_comm u (T^[k] y), hyu, huz])
-      fun y hy ↦ by
-        simp only [w, g, hy, ↓reduceDIte]
-        exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hfw ⟨y, hy⟩))
-  calc ∑ y ∈ E, w y
-      = ∑ z ∈ M, ∑ y ∈ E with g y = z, w y := (Finset.sum_fiberwise_of_maps_to hgM w).symm
-    _ ≤ ∑ z ∈ M, (C : ℝ≥0∞) * EReal.exp (b : EReal) ^ n * w z :=
-        Finset.sum_le_sum fun z _ ↦ hfiber z
-    _ = (C : ℝ≥0∞) * (EReal.exp (b : EReal) ^ n * ∑ z ∈ M, w z) := by
-        rw [← Finset.mul_sum, mul_assoc]
-    _ ≤ (C : ℝ≥0∞) * (EReal.exp (b : EReal) ^ n * pressureNetSum T φ U n) := by
-        gcongr
-        exact hMnet.sum_le_pressureNetSum
+        (C : ℝ≥0∞) * (EReal.exp (b : EReal) ^ n * pressureNetSum T φ {p | dist p.1 p.2 ≤ δ} n) :=
+  TauCeti.exists_pressureNetSum_le_mul_exp_pow_mul hT φ hδ hδε hη fun y ↦ by
+    rw [isEntropyExpansive_def.1 h y]
+    exact EReal.coe_pos.2 hb
 
 /-- **Pressure of an entropy-expansive map at a single scale.** If `T` is a continuous map of a
 compact pseudometric space which is entropy-expansive at scale `ε`, then for every `0 < δ` with
