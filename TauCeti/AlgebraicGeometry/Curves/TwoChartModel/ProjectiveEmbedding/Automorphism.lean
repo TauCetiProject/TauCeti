@@ -44,11 +44,20 @@ models by projective transformations.
 
 ## Main results
 
+All in the namespace `TauCeti.AlgebraicGeometry.twoChartModel`:
+
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_eq_sectionRingProjIso_inv_comp`: the
   automorphism of the two-chart model induced by `σ` is the twist on `Proj` of the section ring of
   the pole divisor.
+* `sectionRingTwistProjIso_hom_comp_sectionRingProjIso_hom_comp_toProjSymmetricAlgebra`: the
+  embedding of `Proj` of the section ring by the sections of the pole divisor intertwines the twist
+  on `Proj` with a projective transformation, for any `z ∈ Fˣ`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_comp_toProjSymmetricAlgebra`: the
   embedding by the sections of the pole divisor intertwines `σ` with a projective transformation.
+* `symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra`:
+  this projective transformation maps the embedded model onto itself.
+* `toProjSymmetricAlgebra_comp_symmetricAlgebraMapIso_hom_eq_self_iff`:
+  it restricts to the identity on the embedded model exactly when `σ = 1`.
 
 ## References
 
@@ -124,6 +133,26 @@ theorem homOfAlgHom_eq_sectionRingProjIso_inv_comp :
     functionFieldEquiv_germToFunctionField_awayι hF hzt hΦX one_pos hΦX0, hb]
   exact coe_sectionRingAwayEquiv_awayMap_sectionRingTwistGraded hX hX0 b
 
+/-- **The twist on `Proj` is equivariant for the pole-divisor embedding.** Suppose the section
+ring of the pole divisor `D = (z)_∞` is generated in degree one, so that the two-chart model embeds
+into the projective space `Proj (Sym_k L(D))`
+(`TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebra`). If `σ • D - D = div u`, then
+the composite of `TauCeti.AlgebraicGeometry.twoChartModel.sectionRingProjIso` with this embedding
+intertwines the twist on `Proj (⨁ₙ L(nD))` with the projective transformation induced by the
+linear automorphism `f ↦ u σ(f)` of `L(D)`. Unlike
+`TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_comp_toProjSymmetricAlgebra`, this does not
+need `z` to be transcendental over `k`. -/
+theorem sectionRingTwistProjIso_hom_comp_sectionRingProjIso_hom_comp_toProjSymmetricAlgebra
+    (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n) :
+    (sectionRingTwistProjIso hF σ u hD).hom ≫ (sectionRingProjIso hF z).hom ≫
+        toProjSymmetricAlgebra hF z hgen =
+      (sectionRingProjIso hF z).hom ≫ toProjSymmetricAlgebra hF z hgen ≫
+        (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom := by
+  rw [toProjSymmetricAlgebra_def, Proj.symmetricAlgebraMapIso_hom, sectionRingTwistProjIso_hom]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  rw [← Proj.map_comp, ← Proj.map_comp]
+  exact Proj.map_congr (sectionRingTwistGraded_comp_gradedLift hF σ u hD) _ _
+
 /-- **Automorphisms act on the pole-divisor embedding by projective transformations.** Suppose
 the section ring of the pole divisor `D = (z)_∞` is generated in degree one, so that the two-chart
 model embeds into the projective space `Proj (Sym_k L(D))`
@@ -135,12 +164,44 @@ theorem homOfAlgHom_comp_toProjSymmetricAlgebra
     homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ.toAlgHom ≫ toProjSymmetricAlgebra hF z hgen =
       toProjSymmetricAlgebra hF z hgen ≫
         (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom := by
-  rw [homOfAlgHom_eq_sectionRingProjIso_inv_comp hF hzt σ u hD, toProjSymmetricAlgebra_def,
-    Proj.symmetricAlgebraMapIso_hom, sectionRingTwistProjIso_hom]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
-  rw [← Proj.map_comp, ← Proj.map_comp]
-  exact congrArg ((sectionRingProjIso hF z).inv ≫ ·)
-    (Proj.map_congr (sectionRingTwistGraded_comp_gradedLift hF σ u hD) _ _)
+  rw [homOfAlgHom_eq_sectionRingProjIso_inv_comp hF hzt σ u hD, Category.assoc, Category.assoc,
+    sectionRingTwistProjIso_hom_comp_sectionRingProjIso_hom_comp_toProjSymmetricAlgebra,
+    Iso.inv_hom_id_assoc]
+
+variable (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n)
+
+/-- **The projective transformation of `σ` preserves the embedded model.** When the section ring
+of `D = (z)_∞` is generated in degree one and `σ • D - D = div u`, the projective transformation
+of `Proj (Sym_k L(D))` induced by `f ↦ u σ(f)` maps the image of the two-chart model onto
+itself. -/
+theorem symmetricAlgebraMapIso_image_range_toProjSymmetricAlgebra :
+    (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom ''
+        Set.range (toProjSymmetricAlgebra hF z hgen) =
+      Set.range (toProjSymmetricAlgebra hF z hgen) := by
+  let e := (sectionRingProjIso hF z).symm ≪≫ sectionRingTwistProjIso hF σ u hD ≪≫
+    sectionRingProjIso hF z
+  have he : e.hom ≫ toProjSymmetricAlgebra hF z hgen =
+      toProjSymmetricAlgebra hF z hgen ≫
+        (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom := by
+    simp only [e, Iso.trans_hom, Iso.symm_hom, Category.assoc,
+      sectionRingTwistProjIso_hom_comp_sectionRingProjIso_hom_comp_toProjSymmetricAlgebra,
+      Iso.inv_hom_id_assoc]
+  simpa only [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp] using
+    range_eq_range_of_surjective _ _ e.hom he
+
+include hzt in
+/-- **The projective action on the embedded model is faithful.** When the section ring of
+`D = (z)_∞` is generated in degree one and `σ • D - D = div u`, the projective transformation
+of `Proj (Sym_k L(D))` induced by `f ↦ u σ(f)` restricts to the identity of the embedded
+two-chart model exactly when `σ` is the identity. No assumption on `k` is needed. -/
+theorem toProjSymmetricAlgebra_comp_symmetricAlgebraMapIso_hom_eq_self_iff :
+    toProjSymmetricAlgebra hF z hgen ≫
+        (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom =
+      toProjSymmetricAlgebra hF z hgen ↔ σ = 1 := by
+  rw [← homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hD hgen, cancel_mono_id,
+    homOfAlgHom_eq_id_iff]
+  simpa only [AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom] using
+    AlgEquiv.coe_toAlgHom_injective.eq_iff (a := σ) (b := 1)
 
 end twoChartModel
 
