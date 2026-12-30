@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Integral.ComapSubtype
 public import TauCeti.MeasureTheory.Integral.PeakFunction
 public import TauCeti.MeasureTheory.Measure.Regular
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
-import TauCeti.GroupTheory.Coset.Invariant
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -288,7 +287,8 @@ theorem integrable_of_mul_right_invariant_of_finite_coset_support [MeasurableCon
   intro q _
   have hq : μ (q.out • (H : Set G)) ≠ ⊤ := by rwa [measure_smul]
   exact (integrableOn_const (C := f q.out) hq).congr_fun
-    (QuotientGroup.eqOn_const_leftCoset hfH q.out) (H.isOpen.measurableSet.const_smul q.out)
+    (fun _ ha ↦ (QuotientGroup.apply_eq_apply_of_inv_mul_mem hfH
+      ((mem_leftCoset_iff q.out).mp ha)).symm) (H.isOpen.measurableSet.const_smul q.out)
 
 omit [MeasurableMul G] in
 /-- **Integral of a function invariant under an open subgroup.** Suppose left translations are
@@ -314,8 +314,9 @@ theorem integral_eq_measureReal_smul_sum [MeasurableConstSMul G G] [μ.IsMulLeft
         integral_finsetSum _ fun q _ => hf.indicator (hs q)
     _ = ∑ q ∈ T, μ.real H • f q.out := by
         refine Finset.sum_congr rfl fun q _ => ?_
-        have hc := QuotientGroup.eqOn_const_leftCoset hfH q.out
-        rw [integral_indicator (hs q), setIntegral_congr_fun (hs q) hc.symm, setIntegral_const]
+        have hc : Set.EqOn f (fun _ ↦ f q.out) (q.out • (H : Set G)) := fun _ ha ↦
+          QuotientGroup.apply_eq_apply_of_inv_mul_mem hfH ((mem_leftCoset_iff q.out).mp ha)
+        rw [integral_indicator (hs q), setIntegral_congr_fun (hs q) hc, setIntegral_const]
         simp only [measureReal_def, measure_smul]
     _ = μ.real H • ∑ q ∈ T, f q.out := (Finset.smul_sum ..).symm
 
