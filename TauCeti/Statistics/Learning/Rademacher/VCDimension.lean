@@ -239,7 +239,8 @@ private theorem exists_measurableSet_integral_toReal_empiricalRademacherComplexi
 /-- **Expected uniform deviation over a VC class.** For a countable family of null measurable sets
 `s t` of VC dimension at most `d` and an i.i.d. sample of size `n` from a probability measure `P`,
 the expected supremum of the differences `P_n (s t) - P (s t)` between empirical frequency and
-probability is at most `40 √(d / n)`. For `n = 0`, where `P_n = 0`, both sides are `0`. -/
+probability is at most `40 √(d / n)`. For `n = 0`, where `P_n = 0`, the left side is at most `0` and
+the right side is `0`. -/
 theorem _root_.MeasureTheory.Measure.integral_iSup_empiricalMean_indicator_sub_measureReal_le
     [Countable T] (P : Measure Z) [IsProbabilityMeasure P] (hs : ∀ t, NullMeasurableSet (s t) P)
     (hd : (Set.range s).vcDimSet ≤ d) (n : ℕ) :
