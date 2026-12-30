@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.FiniteType
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.Analysis.Convex.Recession.Basic
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
 /-!
@@ -414,21 +415,11 @@ theorem eq_zero_of_isBounded_facetPolyhedron
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) {x : StrongDual ℝ V}
     (hx : x ∈ facetPolyhedron i u c) {f : StrongDual ℝ V} (hf : ∀ j, 0 ≤ f (i (u j))) :
     f = 0 := by
-  by_contra h
-  obtain ⟨C, hC⟩ := hb.exists_norm_le
-  have hC₀ : 0 ≤ C := (norm_nonneg x).trans (hC x hx)
-  have hf₀ : 0 < ‖f‖ := norm_pos_iff.2 h
-  set t : ℝ := (2 * C + 1) / ‖f‖ with ht
-  have ht₀ : 0 ≤ t := by positivity
-  have hmem : x + t • f ∈ facetPolyhedron i u c := mem_facetPolyhedron.2 fun j ↦ by
-    have := mem_facetPolyhedron.1 hx j
-    simp only [add_apply, smul_apply, smul_eq_mul]
-    linarith [mul_nonneg ht₀ (hf j)]
-  have htf : ‖t • f‖ = 2 * C + 1 := by
-    rw [norm_smul, Real.norm_of_nonneg ht₀, ht, div_mul_cancel₀ _ hf₀.ne']
-  have := norm_sub_le (x + t • f) x
-  rw [add_sub_cancel_left, htf] at this
-  linarith [hC x hx, hC _ hmem]
+  have h : f ∈ Set.recessionCone ℝ (facetPolyhedron i u c) :=
+    Set.mem_recessionCone.2 fun y hy t ht ↦ mem_facetPolyhedron.2 fun j ↦ by
+      simpa using le_add_of_le_of_nonneg (mem_facetPolyhedron.1 hy j) (mul_nonneg ht (hf j))
+  rw [(NormedSpace.isVonNBounded_of_isBounded ℝ hb).recessionCone_eq_bot ⟨x, hx⟩] at h
+  simpa using h
 
 /-- A nonempty bounded polyhedron cut out by finitely many facet normals lives in a
 finite-dimensional space. -/
