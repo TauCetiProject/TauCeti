@@ -8,9 +8,11 @@ module
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.QuadraticForm.Even
 
@@ -26,6 +28,9 @@ are doubled. A diagonal form is positive definite exactly when its weights are p
 form is positive definite on the line spanned by any vector of positive value. The quadratic form
 of a symmetric bilinear form is positive definite exactly when the bilinear form is positive
 semidefinite and nondegenerate.
+
+A quadratic form over a linearly ordered field that is nonnegative on an affine hyperplane
+`{x | φ x = 1}`, for a nonzero linear functional `φ`, is nonnegative everywhere.
 
 A positive definite quadratic form on a finitely generated `ℤ`-module takes each of its values
 only finitely often: the sets `{x | q x ≤ n}` and `{x | q x = n}` are finite. This is the
@@ -54,6 +59,8 @@ the one that turns an orbit lying in a level set into a periodic orbit.
   positive definite exactly when all of its weights are positive.
 * `QuadraticMap.posDef_restrict_span_singleton`: a quadratic form is positive definite on the
   line spanned by a vector of positive value.
+* `QuadraticMap.nonneg_of_forall_apply_eq_one`: a quadratic form over a linearly ordered field that
+  is nonnegative where a nonzero linear functional is `1` is nonnegative.
 * `TauCeti.exists_posDef_quadraticForm`: every finitely generated free module over a strictly
   linearly ordered commutative ring admits a positive-definite quadratic form.
 * `QuadraticMap.PosDef.finite_setOf_apply_le`: a positive definite quadratic form on a
@@ -143,6 +150,24 @@ theorem posDef_restrict_span_singleton {R M : Type*} [CommRing R] [LinearOrder R
     exact hw0 (by simp)
   rw [restrict_apply, QuadraticMap.map_smul, smul_eq_mul]
   exact mul_pos (mul_self_pos.mpr hc) hy
+
+/-- A quadratic form over a linearly ordered field that is nonnegative on the affine hyperplane
+`{x | φ x = 1}`, for a nonzero linear functional `φ`, is nonnegative everywhere. -/
+theorem nonneg_of_forall_apply_eq_one {K M : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] (Q : QuadraticForm K M)
+    {φ : M →ₗ[K] K} (hφ : φ ≠ 0) (h : ∀ x, φ x = 1 → 0 ≤ Q x) (x : M) : 0 ≤ Q x := by
+  by_cases hx : φ x = 0
+  · -- The line `t • x + y` lies in the hyperplane, and `Q x` is the leading coefficient of `Q`
+    -- on it.
+    obtain ⟨y, hy⟩ := LinearMap.surjective hφ 1
+    refine TauCeti.nonneg_of_forall_quadratic_nonneg (b := polar Q x y) (c := Q y) fun t ↦ ?_
+    have ht := h (t • x + y) (by simp [hx, hy])
+    rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_smul_left, smul_eq_mul,
+      smul_eq_mul] at ht
+    linarith
+  · have h1 := h ((φ x)⁻¹ • x) (by simp [hx])
+    rw [QuadraticMap.map_smul, smul_eq_mul] at h1
+    exact nonneg_of_mul_nonneg_right h1 (mul_self_pos.2 (inv_ne_zero hx))
 
 end QuadraticMap
 
