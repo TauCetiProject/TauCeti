@@ -638,12 +638,11 @@ theorem specialize_map_ratFunc {L : Type*} [Field L] [Algebra K L]
     (t : K) (p : (RatFunc K)[X]) :
     specialize (algebraMap K L t) (p.map (algebraMap (RatFunc K) (RatFunc L))) =
       (specialize t p).map (algebraMap K L) := by
-  have hmap : algebraMap (RatFunc K) (RatFunc L) = ratFuncMapRingHom K L := by
-    refine IsFractionRing.ringHom_ext (A := K[X]) fun q ↦ ?_
-    rw [ratFuncMapRingHom_algebraMap,
-      ← IsScalarTower.algebraMap_apply K[X] (RatFunc K) (RatFunc L),
-      IsScalarTower.algebraMap_apply K[X] L[X] (RatFunc L), Polynomial.algebraMap_def]
-    rfl
+  have hmap : algebraMap (RatFunc K) (RatFunc L) = ratFuncMapRingHom K L :=
+    algebraMap_eq_ratFuncMapRingHom (by
+      rw [← RatFunc.algebraMap_X, ← IsScalarTower.algebraMap_apply K[X] (RatFunc K) (RatFunc L),
+        IsScalarTower.algebraMap_apply K[X] L[X] (RatFunc L), Polynomial.algebraMap_def]
+      simp)
   ext n
   simp only [coeff_specialize, coeff_map, RatFunc.eval_id_eq_div, map_div₀, hmap,
     ratFuncMapRingHom_eq_mapRingHom, RatFunc.num_mapRingHom, RatFunc.denom_mapRingHom,
