@@ -25,14 +25,17 @@ evaluated along the paths of generators of a type `D` structure, as in
 
 A product of matrices with a single nonzero entry sees only one path. Over a semiring, not
 necessarily commutative, it vanishes unless the column of each factor is the row of the next one,
-and along a path `p₀ → ⋯ → p_d` its `(p₀, p_d)` entry is the product of the given entries.
+and along a path `p₀ → ⋯ → p_d` with `d > 0` it is the matrix whose single entry, at `(p₀, p_d)`,
+is the product of the given entries.
 
 ## Main results
 
 * `Matrix.vecMul_prod_ofFn_apply_eq_sum`: the `z`-entry of `φ ᵥ* (F₀ * ⋯ * Fₙ₋₁)` is the sum, over
   the paths `x₀ → ⋯ → xₙ = z`, of `φ x₀ * F₀ x₀ x₁ * ⋯ * Fₙ₋₁ xₙ₋₁ xₙ`.
+* `Matrix.prod_ofFn_single_path`: a nonempty product of single-entry matrices along a path has a
+  single entry, the product of the given entries.
 * `Matrix.prod_ofFn_single_path_apply`: the `(p₀, p_d)` entry of a product of single-entry
-  matrices along the path `p₀ → ⋯ → p_d`.
+  matrices along the path `p₀ → ⋯ → p_d`, which may be empty.
 * `Matrix.col_eq_row_of_prod_ofFn_single_ne_zero`: consecutive factors of a nonzero product of
   single-entry matrices have matching column and row.
 -/
@@ -76,16 +79,27 @@ section Single
 
 variable {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {d : ℕ}
 
-/-- **A product of single-entry matrices along a path.** The `(p₀, p_d)` entry of the product of
-the matrices with single entry `c i` at `(p i, p (i + 1))` is the product of the `c i`. For `d = 0`
-the matrix product is the identity matrix, and both sides are `1`. -/
-theorem prod_ofFn_single_path_apply (p : Fin (d + 1) → n) (c : Fin d → A) :
-    (List.ofFn fun i ↦ single (p i.castSucc) (p i.succ) (c i)).prod (p 0) (p (Fin.last d)) =
-      (List.ofFn c).prod := by
+/-- **A product of single-entry matrices along a path.** For a path `p` with at least one step, the
+product of the matrices with single entry `c i` at `(p i, p (i + 1))` is the matrix whose single
+entry, at the end points of the path, is the product of the `c i`. -/
+theorem prod_ofFn_single_path (p : Fin (d + 2) → n) (c : Fin (d + 1) → A) :
+    (List.ofFn fun i ↦ single (p i.castSucc) (p i.succ) (c i)).prod =
+      single (p 0) (p (Fin.last (d + 1))) (List.ofFn c).prod := by
   induction d with
   | zero => simp
   | succ d ih =>
-    simpa [List.ofFn_succ] using congrArg (c 0 * ·) (ih (fun i ↦ p i.succ) fun i ↦ c i.succ)
+    rw [List.ofFn_succ, List.prod_cons, List.ofFn_succ (f := c), List.prod_cons]
+    simpa using congrArg (single (p 0) (p 1) (c 0) * ·) (ih (fun i ↦ p i.succ) fun i ↦ c i.succ)
+
+/-- The `(p₀, p_d)` entry of the product of the matrices with single entry `c i` at
+`(p i, p (i + 1))` is the product of the `c i`. For `d = 0` the matrix product is the identity
+matrix, and both sides are `1`. -/
+theorem prod_ofFn_single_path_apply (p : Fin (d + 1) → n) (c : Fin d → A) :
+    (List.ofFn fun i ↦ single (p i.castSucc) (p i.succ) (c i)).prod (p 0) (p (Fin.last d)) =
+      (List.ofFn c).prod := by
+  cases d with
+  | zero => simp
+  | succ d => rw [prod_ofFn_single_path, single_apply_same]
 
 /-- If a product of single-entry matrices is nonzero, then the column of the entry of each factor
 is the row of the entry of the next factor. -/
