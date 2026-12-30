@@ -13,9 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Infinitesi
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.End
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Decay
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Perturbation
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
