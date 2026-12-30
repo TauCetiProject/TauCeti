@@ -140,4 +140,15 @@ theorem isIso_of_properStandard_end_ne_zero (f : properStandard D i ⟶ properSt
   have hu : IsUnit (e (End.of f)) := isUnit_iff_ne_zero.mpr h
   exact (isUnit_iff_isIso (End.of f)).1 (by simpa using hu.map e.symm)
 
+/-- Every nonzero map from the standard to its proper standard has the same kernel. -/
+theorem ker_eq_properStandardKernel_of_ne_zero
+    {q : standardQuotient D.P i ⟶ properStandard D i} (hq : q ≠ 0) :
+    LinearMap.ker q.hom = properStandardKernel D i := by
+  obtain ⟨f, hf, -⟩ := existsUnique_properStandardπ_comp_eq D i
+    (supportedOn_jacobson_properStandard D i) q
+  have := isIso_of_properStandard_end_ne_zero D i f
+    (fun h ↦ hq (by rw [← hf, h, comp_zero]))
+  rw [← hf, ModuleCat.hom_comp, LinearMap.ker_comp_of_ker_eq_bot _
+    ((ModuleCat.mono_iff_ker_eq_bot f).mp inferInstance), ker_properStandardπ]
+
 end TauCeti.StratifiedAlgebras

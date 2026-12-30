@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
-import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import TauCeti.RingTheory.Length
+import TauCeti.Algebra.Category.ModuleCat.Artinian
+import TauCeti.Algebra.Category.ModuleCat.Noetherian
+import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
+import TauCeti.CategoryTheory.Subobject.Simple
 
 /-!
 # Simple flags and support
@@ -40,18 +42,13 @@ theorem filteredBy_iff_isFiniteLength_and_supportedOn (s : Set I) (M : ModuleCat
     refine ⟨?_, (filteredBy_le_iff
       (L := D.L) (Q := D.supportedOn s) (s := s)).mpr
       (fun i hi ↦ (D.supportedOn_simple_iff s i).mpr hi) M h⟩
-    rw [← Module.length_ne_top_iff]
-    refine h.induction_on (motive := fun X : ModuleCat.{v} R ↦ Module.length R X ≠ ⊤) ?_ ?_
-    · intro X hX
-      rw [Module.length_eq_zero_iff.mpr (ModuleCat.isZero_iff_subsingleton.mp hX)]
-      exact ENat.zero_ne_top
-    intro S hS h₁ h₃
-    obtain ⟨i, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff D.L).mp h₃
-    have hs := (abelian_conflation S).mp hS
-    refine length_ne_top_of_exact (f := S.f.hom) (g := S.g.hom)
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).mp hs.exact) h₁ ?_
-    rw [e.toLinearEquiv.length_eq, Module.length_eq_one]
-    exact ENat.one_ne_top
+    rw [isFiniteLength_iff_isNoetherian_isArtinian, ← ModuleCat.isNoetherianObject_iff,
+      ← ModuleCat.isArtinianObject_iff]
+    exact ⟨isNoetherianObject.is_of_prop <|
+      (filteredBy_le_iff (L := D.L) (Q := isNoetherianObject) (s := s)).mpr
+        (fun i _ ↦ (isNoetherianObject_of_simple (D.L i)).prop) M h,
+      (filteredBy_le_iff (L := D.L) (Q := isArtinianObject) (s := s)).mpr
+        (fun i _ ↦ (isArtinianObject_of_simple (D.L i)).prop) M h⟩
   · rintro ⟨hf, hs⟩
     obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hf
     exact D.prop_of_supportedOn hs _ fun _ hi ↦ filteredBy_apply hi

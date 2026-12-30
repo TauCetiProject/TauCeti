@@ -18,9 +18,11 @@ the first family with the trace standards by `ker_eq_standardKernel_of_triangula
 The flags within each stratum then identify the second family with the proper
 standards by `nonempty_iso_properStandard_of_filteredBy`.
 
-The simple flags impose finite length on the standards. We record this in the
-equivalence so that the base ring can be arbitrary. It is automatic for Frisk's
-finite-dimensional algebras over algebraically closed fields.
+Recognition needs only support conditions on the first family and on the
+kernels of the maps from the second family to the labelled simples. Frisk's
+two simple flags add exactly the requirement that the standards have finite
+length. This holds automatically for Frisk's finite-dimensional algebras over
+algebraically closed fields.
 
 ## References
 
@@ -41,6 +43,39 @@ universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (D : LabelledCovers.{u, v} R I)
 
+/-- Weak proper stratification is equivalent to Frisk's conditions with support
+in place of the simple flags. The flags within each stratum force the maps from
+the second family to the labelled simples to be epimorphisms. -/
+theorem isWeaklyProperlyStratified_iff_exists :
+    IsWeaklyProperlyStratified D ↔
+      ∃ (V W : I → ModuleCat.{v} R) (q : ∀ i, D.P i ⟶ V i) (b : ∀ i, W i ⟶ D.L i),
+        (∀ i, Epi (q i) ∧
+          filteredBy V (Set.Ioi i) (ModuleCat.of R (LinearMap.ker (q i).hom))) ∧
+        (∀ i, D.supportedOn (Set.Iic i) (V i)) ∧
+        (∀ i, D.supportedOn (Set.Iio i) (ModuleCat.of R (LinearMap.ker (b i).hom))) ∧
+        ∀ i, filteredBy W (Set.Icc i i) (V i) := by
+  rw [isWeaklyProperlyStratified_def]
+  constructor
+  · rintro ⟨hs, hf⟩
+    refine ⟨standardQuotient D.P, properStandard D, standardQuotientπ D.P,
+      properStandardHead D, fun i ↦ ⟨inferInstance, ?_⟩, supportedOn_standardQuotient D,
+      fun i ↦ ?_, hf⟩
+    · rw [ker_standardQuotientπ]
+      exact (isPrestandardlyStratified_def D).mp hs i
+    · rw [ker_properStandardHead]
+      exact supportedOn_jacobson_properStandard D i
+  · rintro ⟨V, W, q, b, hq, hs, hb, hf⟩
+    have : ∀ i, Epi (q i) := fun i ↦ (hq i).1
+    have hk := fun i ↦ (hq i).2
+    let e (i : I) := standardQuotientIsoOfKerEq D.P i (q i)
+      (ker_eq_standardKernel_of_triangular D q hs hk i)
+    have hW (i : I) := (filteredBy W (Set.Icc i i)).prop_of_iso (e i).symm (hf i)
+    have hw := nonempty_iso_properStandard_of_filteredBy D b hb hW
+    refine ⟨isPrestandardlyStratified_of_hasFiniteFlag_ker D q hs hk, fun i ↦ ?_⟩
+    unfold filteredBy
+    rw [ObjectProperty.ofObjOn_congr (s := Set.Icc i i) (fun j _ ↦ hw j)]
+    exact hW i
+
 /-- **Frisk's four conditions.** Weak proper stratification with finite-length standards
 is equivalent to the existence of two families with triangular projective presentations,
 the two prescribed simple flags, and proper standard flags within the strata. -/
@@ -55,9 +90,9 @@ theorem isWeaklyProperlyStratified_and_isFiniteLength_iff_exists :
         (∀ i, Epi (b i) ∧
           filteredBy D.L (Set.Iio i) (ModuleCat.of R (LinearMap.ker (b i).hom))) ∧
         ∀ i, filteredBy W (Set.Icc i i) (V i) := by
-  rw [isWeaklyProperlyStratified_def]
   constructor
-  · rintro ⟨⟨hs, hf⟩, hfin⟩
+  · rintro ⟨h, hfin⟩
+    obtain ⟨hs, hf⟩ := (isWeaklyProperlyStratified_def D).mp h
     refine ⟨standardQuotient D.P, properStandard D, standardQuotientπ D.P,
       fun i ↦ standardHead D i le_rfl, properStandardHead D, fun i ↦ ⟨inferInstance, ?_⟩,
       fun i ↦ ⟨inferInstance, ?_⟩, fun i ↦ ⟨inferInstance, ?_⟩, hf⟩
@@ -81,16 +116,11 @@ theorem isWeaklyProperlyStratified_and_isFiniteLength_iff_exists :
         (LinearMap.shortExact_shortComplexKer ((ModuleCat.epi_iff_surjective (a i)).mp (h₂ i).1))
         (h₂ i).2 (filteredBy_apply Set.self_mem_Iic)
     have hs := fun i ↦ (hV i).2
-    have hk := fun i ↦ (h₁ i).2
-    let e (i : I) := standardQuotientIsoOfKerEq D.P i (q i)
-      (ker_eq_standardKernel_of_triangular D q hs hk i)
-    have hf (i : I) := (filteredBy W (Set.Icc i i)).prop_of_iso (e i).symm (h₄ i)
-    have hw := nonempty_iso_properStandard_of_filteredBy D b (fun i ↦
-      ((D.filteredBy_iff_isFiniteLength_and_supportedOn _ _).mp (h₃ i).2).2) hf
-    refine ⟨⟨isPrestandardlyStratified_of_hasFiniteFlag_ker D q hs hk, fun i ↦ ?_⟩,
-      fun i ↦ (hV i).1.of_injective (e i).toLinearEquiv.injective⟩
-    unfold filteredBy
-    rw [ObjectProperty.ofObjOn_congr (s := Set.Icc i i) (fun j _ ↦ hw j)]
-    exact hf i
+    have hb := fun i ↦ ((D.filteredBy_iff_isFiniteLength_and_supportedOn _ _).mp (h₃ i).2).2
+    refine ⟨(isWeaklyProperlyStratified_iff_exists D).mpr ⟨V, W, q, b, h₁, hs, hb, h₄⟩,
+      fun i ↦ ?_⟩
+    let e := standardQuotientIsoOfKerEq D.P i (q i)
+      (ker_eq_standardKernel_of_triangular D q hs (fun j ↦ (h₁ j).2) i)
+    exact (hV i).1.of_injective e.toLinearEquiv.injective
 
 end TauCeti.StratifiedAlgebras

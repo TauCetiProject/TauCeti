@@ -103,7 +103,7 @@ theorem nonempty_iso_properStandard_of_filteredBy
   have hp := fun i ↦ epi_of_filteredBy_standardQuotient D i p (fun j _ ↦ hs j) (hf i)
   choose q hq hk using fun i ↦
     (exists_epi_of_filteredBy_standardQuotient D i le_rfl (hf i)
-      (fun j _ _ ↦ ⟨p j, inferInstance⟩)).2
+      (fun j _ _ _ ↦ ⟨p j, inferInstance⟩)).2
   intro i
   have hn : q i ≠ 0 := fun hz ↦ Simple.not_isZero (D.L i)
     (IsZero.of_epi_eq_zero (q i ≫ p i) (by rw [hz, zero_comp]))
