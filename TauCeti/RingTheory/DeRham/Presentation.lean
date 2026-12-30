@@ -679,4 +679,38 @@ public theorem liftSymbols_elementary {M : Type*} [AddCommGroup M] [Module A M]
   rw [← symbolMap_sym, ← symbolQuotientEquiv_mk, liftSymbols, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.liftQ_apply]
 
+/-- The map induced by `liftSymbols g hg` factors `g` through `symbolMap A B n`. -/
+@[simp]
+public theorem liftSymbols_comp_symbolMap {M : Type*} [AddCommGroup M] [Module A M]
+    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g) :
+    (liftSymbols g hg).comp (symbolMap A B n) = g := by
+  refine LinearMap.ext fun s ↦ ?_
+  rw [LinearMap.comp_apply, ← symbolQuotientEquiv_mk, liftSymbols, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.liftQ_apply]
+
+/-- Pointwise form of `liftSymbols_comp_symbolMap`. -/
+@[simp]
+public theorem liftSymbols_symbolMap_apply {M : Type*} [AddCommGroup M] [Module A M]
+    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g)
+    (s : Symbols A B n) : liftSymbols g hg (symbolMap A B n s) = g s :=
+  LinearMap.congr_fun (liftSymbols_comp_symbolMap g hg) s
+
+/-- **Uniqueness of descent along the symbol presentation**: an `A`-linear map `h` on `Forms A B n`
+equals `liftSymbols g hg` if and only if `h ∘ symbolMap = g`. -/
+public theorem eq_liftSymbols_iff {M : Type*} [AddCommGroup M] [Module A M]
+    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g)
+    (h : Forms A B n →ₗ[A] M) :
+    h = liftSymbols g hg ↔ h.comp (symbolMap A B n) = g := by
+  refine ⟨fun hh ↦ hh ▸ liftSymbols_comp_symbolMap g hg, fun hh ↦ ?_⟩
+  ext ω
+  obtain ⟨s, rfl⟩ := symbolMap_surjective A B n ω
+  rw [liftSymbols_symbolMap_apply, ← LinearMap.comp_apply, hh]
+
+/-- Lifting the tautological evaluation map `symbolMap A B n` recovers the identity on
+`Forms A B n`. -/
+@[simp]
+public theorem liftSymbols_symbolMap :
+    liftSymbols (symbolMap A B n) (symbolRelations_ker A B n).symm.le = LinearMap.id := by
+  rw [eq_comm, eq_liftSymbols_iff, LinearMap.id_comp]
+
 end TauCeti.DeRham
