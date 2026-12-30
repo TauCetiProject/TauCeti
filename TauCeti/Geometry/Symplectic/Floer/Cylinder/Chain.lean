@@ -27,12 +27,12 @@ field of `H` is globally Lipschitz, so that its evolution is defined on all of `
 Floer necks in `K` of energy at most `E` over open intervals `S_n`
 (`TauCeti.SymplecticForm.IsFloerNeck`).
 
-We say that the `u_n` *pass near* an orbit `y` at the heights `τ_n` if `u_n(τ_n, 0) → y(0)` and the
-actions of the loops `u_n(τ_n + r, ·)` tend to `A_H(y)` for every `r`; the heights are required to
-move away from the ends of the `S_n`, that is, `τ_n + r ∈ S_n` for large `n`. This file proves that,
-if the `u_n` pass near `y` and near `x`, and `A_H(y) ≤ A_H(x)`, then `y` and `x` are joined by a
-finite, possibly empty, chain of connecting trajectories in `K`, along each of which the action
-increases strictly
+We say that the `u_n` *pass near* a one-periodic orbit `y` in `K` at the heights `τ_n` if
+`u_n(τ_n, 0) → y(0)` and the actions of the loops `u_n(τ_n + r, ·)` tend to `A_H(y)` for every `r`;
+the heights are required to move away from the ends of the `S_n`, that is, `τ_n + r ∈ S_n` for large
+`n`. This file proves that, if the `u_n` pass near such orbits `y` and `x`, and `A_H(y) ≤ A_H(x)`,
+then `y` and `x` are joined by a finite, possibly empty, chain of connecting trajectories in `K`,
+along each of which the action increases strictly
 (`TauCeti.SymplecticForm.IsFloerNeck.reflTransGen_isActionIncreasingConnection`, with the links
 `TauCeti.SymplecticForm.IsActionIncreasingConnection`). For the necks along which two punctured
 surfaces are plumbed, `y` and `x` are the ends of the two limits. For half-cylinders with a common
@@ -130,10 +130,10 @@ private theorem eq_of_neck (hu : ∀ n, ω.IsFloerNeck H J K E (S n) (u n))
 with globally Lipschitz suspended Hamiltonian vector field, so that its evolution is defined, and
 let `J` be smooth, one-periodic and tamed by `ω` on the compact set `K`, in which all one-periodic
 orbits of `H` are nondegenerate. Let `u_n` be Floer necks in `K` over open intervals `S_n`, of
-energy at most `E`, that pass near the orbit `y` at the heights `τ_n` and near the orbit `x` at the
-heights `ρ_n`: the points `u_n(τ_n, 0)` tend to `y(0)`, the actions of the loops `u_n(τ_n + r, ·)`
-to `A_H(y)` for every `r`, and `τ_n + r ∈ S_n` for large `n`; similarly for `x`. If
-`A_H(y) = A_H(x)`, then `y = x`. -/
+energy at most `E`, that pass near the one-periodic orbit `y` in `K` at the heights `τ_n` and near
+the one-periodic orbit `x` in `K` at the heights `ρ_n`: the points `u_n(τ_n, 0)` tend to `y(0)`,
+the actions of the loops `u_n(τ_n + r, ·)` to `A_H(y)` for every `r`, and `τ_n + r ∈ S_n` for large
+`n`; similarly for `x`. If `A_H(y) = A_H(x)`, then `y = x`. -/
 theorem eq_of_hamiltonianAction_eq (hu : ∀ n, ω.IsFloerNeck H J K E (S n) (u n))
     (hyper : Periodic y 1) (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
     (hyK : ∀ t, y t ∈ K) (hτ : ∀ r, ∀ᶠ n in atTop, τ n + r ∈ S n)
@@ -201,7 +201,8 @@ private theorem exists_eventually_hamiltonianAction_eq
   have hσ : ∀ᶠ n in atTop, ∃ σ ∈ S n, ω.hamiltonianAction H (fun t ↦ u n (σ, t)) = c := by
     filter_upwards [hτ 0, hρ 0, (hA 0).eventually (gt_mem_nhds hAc),
       (hA' 0).eventually (lt_mem_nhds hcA')] with n hn hn' hAn hAn'
-    exact (hu n).exists_hamiltonianAction_eq hH.continuous hn hn' hAn.le hAn'.le
+    exact ω.exists_hamiltonianAction_slice_eq hH.continuous ((hu n).contDiffOn_nat 1) hn hn' hAn.le
+      hAn'.le
   obtain ⟨σ, hσ⟩ := hσ.choice
   refine ⟨σ, hσ.mono fun _ h ↦ h.2, fun r ↦ ?_, fun r ↦ ?_⟩
   · filter_upwards [hσ, (hA r).eventually (gt_mem_nhds hAc), hτ r] with n hn hAn hτn
@@ -303,10 +304,11 @@ private theorem exists_heights_of_tendsto_comp_add (hu : ∀ n, ω.IsFloerNeck H
 Lipschitz suspended Hamiltonian vector field, so that its evolution is defined, and let `J` be
 smooth, one-periodic and tamed by `ω` on the compact set `K`, in which all one-periodic orbits of
 `H` are nondegenerate. Let `u_n` be Floer necks in `K` over open intervals `S_n`, of energy at most
-`E`, that pass near the orbit `y` at the heights `τ_n`: the points `u_n(τ_n, 0)` tend to `y(0)`, the
-actions of the loops `u_n(τ_n + r, ·)` to `A_H(y)` for every `r`, and `τ_n + r ∈ S_n` for large `n`.
-Let `x` be an orbit in `K` such that the actions of the loops `u_n(ρ_n + r, ·)` tend to `A_H(x)` for
-every `r`, with `ρ_n + r ∈ S_n` for large `n`; the points `u_n(ρ_n, 0)` need not converge.
+`E`, that pass near the one-periodic orbit `y` in `K` at the heights `τ_n`: the points `u_n(τ_n, 0)`
+tend to `y(0)`, the actions of the loops `u_n(τ_n + r, ·)` to `A_H(y)` for every `r`, and
+`τ_n + r ∈ S_n` for large `n`. Let `x` be a one-periodic orbit in `K` such that the actions of the
+loops `u_n(ρ_n + r, ·)` tend to `A_H(x)` for every `r`, with `ρ_n + r ∈ S_n` for large `n`; the
+points `u_n(ρ_n, 0)` need not converge.
 
 If `A_H(y) < A_H(x)`, then there are an orbit `y₁` with `A_H(y) < A_H(y₁) ≤ A_H(x)`, a connecting
 trajectory `g` in `K` from `y` to `y₁`, and heights `σ_n` such that, along a subsequence,
@@ -387,9 +389,10 @@ theorem exists_subseq_isConnectingTrajectory_of_hamiltonianAction_lt
 globally Lipschitz suspended Hamiltonian vector field, so that its evolution is defined, and let `J`
 be smooth, one-periodic and tamed by `ω` on the compact set `K`, in which all one-periodic orbits of
 `H` are nondegenerate. Let `u_n` be Floer necks in `K` over open intervals `S_n`, of energy at most
-`E`. Suppose that they pass near the orbit `y` at the heights `τ_n` and near the orbit `x` at the
-heights `ρ_n`: the points `u_n(τ_n, 0)` tend to `y(0)`, the actions of the loops `u_n(τ_n + r, ·)`
-to `A_H(y)` for every `r`, and `τ_n + r ∈ S_n` for large `n`; similarly for `x`.
+`E`. Suppose that they pass near the one-periodic orbit `y` in `K` at the heights `τ_n` and near
+the one-periodic orbit `x` in `K` at the heights `ρ_n`: the points `u_n(τ_n, 0)` tend to `y(0)`,
+the actions of the loops `u_n(τ_n + r, ·)` to `A_H(y)` for every `r`, and `τ_n + r ∈ S_n` for large
+`n`; similarly for `x`.
 
 If `A_H(y) ≤ A_H(x)`, then `y` and `x` are joined by a finite, possibly empty, chain of connecting
 trajectories in `K` between one-periodic orbits, along each of which the action increases

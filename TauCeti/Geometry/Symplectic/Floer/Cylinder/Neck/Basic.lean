@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 
 /-!
@@ -35,9 +34,8 @@ The compactness of sequences of necks is in
 * `TauCeti.SymplecticForm.IsFloerNeck.mono` and `TauCeti.SymplecticForm.IsFloerNeck.congr`: necks
   restrict to fewer heights, and over an open set of heights only depend on their values there.
 * `TauCeti.SymplecticForm.IsFloerNeck.comp_add_right`: translates of necks are necks.
-* `TauCeti.SymplecticForm.IsFloerNeck.monotoneOn_hamiltonianAction` and
-  `TauCeti.SymplecticForm.IsFloerNeck.exists_hamiltonianAction_eq`: the action increases along a
-  neck and takes all intermediate values.
+* `TauCeti.SymplecticForm.IsFloerNeck.monotoneOn_hamiltonianAction`: the action increases along a
+  neck.
 
 ## References
 
@@ -142,30 +140,6 @@ theorem monotoneOn_hamiltonianAction [S.OrdConnected] (h : ω.IsFloerNeck H J K 
   ω.monotoneOn_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (u z)) hS hH
     (h.contDiffOn_nat 2) h.periodic (fun z hz ↦ hJt _ _ (h.mem z.1 hz.1 z.2))
     fun z hz ↦ h.isComplexLinearMap z ⟨hz.1, mem_univ _⟩
-
-/-- A neck over an interval takes every action between those of two of its loops. -/
-theorem exists_hamiltonianAction_eq [hSc : S.OrdConnected] (h : ω.IsFloerNeck H J K E S u)
-    (hH : Continuous (uncurry H)) {s s' c : ℝ} (hs : s ∈ S) (hs' : s' ∈ S)
-    (hsc : ω.hamiltonianAction H (fun t ↦ u (s, t)) ≤ c)
-    (hcs' : c ≤ ω.hamiltonianAction H (fun t ↦ u (s', t))) :
-    ∃ σ ∈ S, ω.hamiltonianAction H (fun t ↦ u (σ, t)) = c := by
-  -- A smooth step from `s` to `s'` makes the neck a map on the plane.
-  set γ : ℝ → ℝ := fun r ↦ s + Real.smoothTransition r * (s' - s)
-  have hγS (r : ℝ) : γ r ∈ S := hSc.uIcc_subset hs hs' (by
-    rw [← segment_eq_uIcc]
-    exact ⟨1 - Real.smoothTransition r, Real.smoothTransition r,
-      sub_nonneg.2 (Real.smoothTransition.le_one r), Real.smoothTransition.nonneg r, by ring,
-      by simp only [γ, smul_eq_mul]; ring⟩)
-  have hγ : ContDiff ℝ 1 fun z : ℝ × ℝ ↦ (γ z.1, z.2) :=
-    (contDiff_const.add ((Real.smoothTransition.contDiff.comp contDiff_fst).mul
-      contDiff_const)).prodMk contDiff_snd
-  have hcont : Continuous fun r ↦ ω.hamiltonianAction H (fun t ↦ u (γ r, t)) :=
-    ω.continuous_hamiltonianAction_slice hH (u := fun z ↦ u (γ z.1, z.2))
-      (contDiffOn_univ.1 ((h.contDiffOn_nat 1).comp hγ.contDiffOn fun z _ ↦
-        ⟨hγS z.1, mem_univ _⟩))
-  obtain ⟨r, hr⟩ := mem_range_of_exists_le_of_exists_ge hcont
-    ⟨0, by simpa [γ] using hsc⟩ ⟨1, by simpa [γ] using hcs'⟩
-  exact ⟨γ r, hγS r, hr⟩
 
 end IsFloerNeck
 

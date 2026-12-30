@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -151,6 +152,8 @@ convergence of the derivatives.
   same on the strip, when the primitive has equal integrals along the two horizontal sides.
 * `SymplecticForm.continuous_hamiltonianAction_slice`: the action of the loops of a `C¹` map is
   continuous in the loop parameter.
+* `SymplecticForm.exists_hamiltonianAction_slice_eq`: the action of the loops of a `C¹` map over an
+  interval of heights takes all intermediate values.
 * `SymplecticForm.abs_hamiltonianAction_le`: a bound for the action of a loop.
 * `SymplecticForm.exists_forall_abs_hamiltonianAction_le`: a uniform bound for the actions of the
   loops of Lipschitz maps with periodic loops in a compact set.
@@ -932,6 +935,33 @@ theorem continuous_hamiltonianAction_slice (ω : SymplecticForm V) (hH : Continu
   · exact ω.continuous_apply_comp hu.continuous
       ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const)
   · exact hH.comp (continuous_snd.prodMk hu.continuous)
+
+/-- **The action of the loops of a `C¹` map takes all intermediate values.** For a continuous
+time-dependent Hamiltonian `H` and a map `u` that is `C¹` on `S × ℝ` for an interval `S`, the action
+`A_H(u(σ, ·))` takes, at some `σ ∈ S`, every value between the actions of two loops at heights in
+`S`. -/
+theorem exists_hamiltonianAction_slice_eq (ω : SymplecticForm V) (hH : Continuous (uncurry H))
+    {S : Set ℝ} [hSc : S.OrdConnected] {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u (S ×ˢ univ))
+    {s s' c : ℝ} (hs : s ∈ S) (hs' : s' ∈ S)
+    (hsc : ω.hamiltonianAction H (fun t ↦ u (s, t)) ≤ c)
+    (hcs' : c ≤ ω.hamiltonianAction H (fun t ↦ u (s', t))) :
+    ∃ σ ∈ S, ω.hamiltonianAction H (fun t ↦ u (σ, t)) = c := by
+  -- A smooth step from `s` to `s'` makes `u` a map on the plane.
+  set γ : ℝ → ℝ := fun r ↦ s + Real.smoothTransition r * (s' - s)
+  have hγS (r : ℝ) : γ r ∈ S := hSc.uIcc_subset hs hs' (by
+    rw [← segment_eq_uIcc]
+    exact ⟨1 - Real.smoothTransition r, Real.smoothTransition r,
+      sub_nonneg.2 (Real.smoothTransition.le_one r), Real.smoothTransition.nonneg r, by ring,
+      by simp only [γ, smul_eq_mul]; ring⟩)
+  have hγ : ContDiff ℝ 1 fun z : ℝ × ℝ ↦ (γ z.1, z.2) :=
+    (contDiff_const.add ((Real.smoothTransition.contDiff.comp contDiff_fst).mul
+      contDiff_const)).prodMk contDiff_snd
+  have hcont : Continuous fun r ↦ ω.hamiltonianAction H (fun t ↦ u (γ r, t)) :=
+    ω.continuous_hamiltonianAction_slice hH (u := fun z ↦ u (γ z.1, z.2))
+      (contDiffOn_univ.1 (hu.comp hγ.contDiffOn fun z _ ↦ ⟨hγS z.1, mem_univ _⟩))
+  obtain ⟨r, hr⟩ := mem_range_of_exists_le_of_exists_ge hcont
+    ⟨0, by simpa [γ] using hsc⟩ ⟨1, by simpa [γ] using hcs'⟩
+  exact ⟨γ r, hγS r, hr⟩
 
 /-- **A bound for the action of a loop.** Let `x` be a loop with `x 1 = x 0`, differentiable at
 every point of `[0, 1]` with derivative continuous there. If `‖x t‖ ≤ R`, `‖x' t‖ ≤ L` and
