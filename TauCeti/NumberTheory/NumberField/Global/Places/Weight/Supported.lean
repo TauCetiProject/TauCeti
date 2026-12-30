@@ -47,21 +47,13 @@ variable [Algebra K L] [Algebra F L] [IsScalarTower F K L] [NumberField L]
 @[simp] theorem degreeZeroPullback_mem_degreeZeroSupported_iff
     (x : (Finsupp.degree : (Place K →₀ ℤ) →+ ℤ).ker) :
     degreeZeroPullback K L x ∈ degreeZeroSupported L S ↔ x ∈ degreeZeroSupported K S := by
-  rw [mem_degreeZeroSupported, mem_degreeZeroSupported]
-  constructor
-  · intro h v hv
-    have : CharZero K := (algebraMap K L).charZero
-    have : NumberField K := NumberField.of_tower ℚ L K
-    have hsum := mapDomain_localDegree K L v
-    rw [Filter.TendstoCofinite.mapDomain_apply] at hsum
-    obtain ⟨w, hw, hd⟩ := Finset.exists_ne_zero_of_sum_ne_zero
-      (hsum.trans_ne Module.finrank_pos.ne')
-    simp only [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff] at hw
-    have he := h w (by rwa [← under_under F K w, hw])
-    rw [degreeZeroPullback_apply, hw] at he
-    exact (mul_eq_zero.mp he).resolve_left (Int.natCast_ne_zero.mpr hd)
-  · intro h w hw
-    rw [degreeZeroPullback_apply, h _ (by rwa [under_under]), mul_zero]
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := NumberField.of_tower ℚ L K
+  simpa only [mem_degreeZeroSupported, Finsupp.mem_supported', Set.mem_preimage,
+    under_under, degreeZeroPullback_apply, Filter.TendstoCofinite.weightedPullback_apply] using
+    Filter.TendstoCofinite.weightedPullback_mem_supported_iff ℤ
+      (under K : Place L → Place K) (localDegree K)
+      (fun v ↦ by rw [mapDomain_localDegree]; exact Module.finrank_pos) x.val (under F ⁻¹' S)
 
 variable (h : S ⊆ T)
 
