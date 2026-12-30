@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.Analysis.Normed.Module.WeakDual.Integral
 import TauCeti.Analysis.Normed.Order.ContinuousMap.Separation
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.MeasureTheory.Measure.Regular
 
@@ -116,15 +117,14 @@ theorem summingENorm_le_ofReal_of_norm_le_integral [MeasurableSpace (WeakDual �
         gcongr with i
         exact (Real.le_mul_rpow_one_div_iff (norm_nonneg _) hC
           (integral_nonneg fun _ ↦ by positivity) hq).1 (hT _)
-      _ = C ^ p.toReal * ∫ f, ∑ i, ‖(f : WeakDual 𝕜 E) (x i)‖ ^ p.toReal ∂ν := by
-        rw [integral_finsetSum _ fun i _ ↦ hint (x i), Finset.mul_sum]
-      _ ≤ C ^ p.toReal * ∫ _, W ^ p.toReal ∂ν :=
-        mul_le_mul_of_nonneg_left (integral_mono (integrable_finsetSum _ fun i _ ↦ hint (x i))
-          (integrable_const _) fun f ↦ (sum_norm_eval_rpow_le_weakLpNorm p hp x _).trans <|
+      _ ≤ C ^ p.toReal * W ^ p.toReal := by
+        rw [← Finset.mul_sum]
+        gcongr
+        exact sum_integral_le_of_ae_sum_le (fun i _ ↦ hint (x i)) <| ae_of_all _ fun f ↦
+          (sum_norm_eval_rpow_le_weakLpNorm p hp x _).trans <|
             Real.rpow_le_rpow (mul_nonneg hW (norm_nonneg _))
-              (mul_le_of_le_one_right hW (norm_le_one_of_mem_dualBall f)) hq.le)
-          (by positivity)
-      _ = (C * W) ^ p.toReal := by simp [Real.mul_rpow hC hW]
+              (mul_le_of_le_one_right hW (norm_le_one_of_mem_dualBall f)) hq.le
+      _ = (C * W) ^ p.toReal := (Real.mul_rpow hC hW).symm
   rw [PiLp.norm_eq_sum hq, one_div, Real.rpow_inv_le_iff_of_pos
     (Finset.sum_nonneg fun _ _ ↦ by positivity) (by positivity) hq]
   simpa using hsum

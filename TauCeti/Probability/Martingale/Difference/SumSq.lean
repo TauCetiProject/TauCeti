@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Bounded
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Martingale.Dvoretzky
 import TauCeti.Probability.Moments.Chebyshev
@@ -128,16 +129,13 @@ private lemma integral_sq_sum_indicator_sub_condExp_le [IsProbabilityMeasure μ]
   calc ∑ j ∈ range N, ∫ ω, (B j).indicator (W j - q j) ω ^ 2 ∂μ
       ≤ ∑ j ∈ range N, 2 * a * ∫ ω, (B j).indicator (q j) ω ∂μ := sum_le_sum fun j _ ↦
         integral_sq_indicator_sub_condExp_le (𝒢.le j) (hB j) (hWint j).1 (hW j)
-    _ = 2 * a * ∫ ω, ∑ j ∈ range N, (B j).indicator (q j) ω ∂μ := by
-        rw [← mul_sum, integral_finsetSum _ fun j _ ↦
-          integrable_condExp.indicator (𝒢.le j _ (hB j))]
-    _ ≤ 2 * a * ∫ _, c ∂μ := by
-        refine mul_le_mul_of_nonneg_left (integral_mono_ae (integrable_finsetSum _ fun j _ ↦
-          integrable_condExp.indicator (𝒢.le j _ (hB j))) (integrable_const c) ?_) (by positivity)
+    _ ≤ 2 * a * c := by
+        rw [← mul_sum]
+        refine mul_le_mul_of_nonneg_left (sum_integral_le_of_ae_sum_le (fun j _ ↦
+          integrable_condExp.indicator (𝒢.le j _ (hB j))) ?_) (by positivity)
         filter_upwards [ae_all_iff.2 hqW] with ω hω
         convert sum_range_ite_sum_le_le (fun j ↦ (hω j).1) hc N using 2 with j
         simp [B, q, Set.indicator_apply]
-    _ = 2 * a * c := by simp
 
 /-- **A stopped Chebyshev bound for centred bounded adapted sums.** Let `W j` be adapted to a
 filtration `𝒢` in the sense that `W j` is `𝒢 (j + 1)`-measurable, with values in `[0, a]` almost

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.ContinuousMap.WeakLpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Mixed domination implies a summing bound
@@ -56,17 +58,11 @@ private theorem sum_norm_rpow_le_of_mixed_bound (T : C(K, 𝕜) →L[𝕜] E)
     (ContinuousMap.norm_le _ hW).2 fun t ↦
       (PiLp.norm_apply_le (WithLp.toLp 1 (fun j ↦ f j t)) i).trans
         (ContinuousMap.norm_toLp_apply_le_weakLpNorm 1 f t)
-  have hint (i : ι) : Integrable (fun t ↦ ‖f i t‖) μ :=
-    (integrable_const ‖f i‖).mono' (f i).continuous.norm.aestronglyMeasurable
-      (.of_forall fun t ↦ by simpa only [norm_norm] using (f i).norm_coe_le_norm t)
-  have hsum : ∑ i, ∫ t, ‖f i t‖ ∂μ ≤ W := by
-    rw [← integral_finsetSum _ fun i _ ↦ hint i]
-    calc
-      _ ≤ ∫ _ : K, W ∂μ := integral_mono
-        (integrable_finsetSum _ fun i _ ↦ hint i) (integrable_const _) fun t ↦ by
-          simpa only [PiLp.norm_eq_of_L1, Real.norm_eq_abs, abs_norm] using
-            ContinuousMap.norm_toLp_apply_le_weakLpNorm 1 f t
-      _ = W := by simp
+  have hsum : ∑ i, ∫ t, ‖f i t‖ ∂μ ≤ W :=
+    sum_integral_le_of_ae_sum_le (fun i _ ↦ (f i).continuous.norm.integrable_of_compactSpace)
+      (ae_of_all _ fun t ↦ by
+        simpa only [PiLp.norm_eq_of_L1, Real.norm_eq_abs, abs_norm] using
+          ContinuousMap.norm_toLp_apply_le_weakLpNorm 1 f t)
   have hpow (i : ι) : ‖T (f i)‖ ^ q ≤ C ^ q * (∫ t, ‖f i t‖ ∂μ) * W ^ (q - 1) := by
     have he : (1 - 1 / q) * q = q - 1 := by field_simp
     have h := Real.rpow_le_rpow (norm_nonneg _) (hT (f i)) hq0.le
