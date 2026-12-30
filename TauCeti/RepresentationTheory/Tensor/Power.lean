@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.LinearAlgebra.PiTensorProduct.Trace
 import TauCeti.LinearAlgebra.TensorSquare
 
@@ -54,6 +55,7 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.addMonoidHom_ext`: additive maps out of `M^{⊗h}` are determined by
   their values on pure tensors.
 * `TauCeti.DiagonalTensorPower.nsmul_eq_zero`: an integer killing `M` kills `M^{⊗h}` for `h ≠ 0`.
+* `M^{⊗h}` is cyclic for a cyclic group `M` (an instance of `IsAddCyclic`).
 * `TauCeti.DiagonalTensorPower.tmulPairing_bijective`: if `m` generates `M`, then `x ↦ m ⊗ x` is a
   bijection `M → M^{⊗2}`.
 * `TauCeti.DiagonalTensorPower.map_id`, `TauCeti.DiagonalTensorPower.map_comp`: functoriality of
@@ -220,6 +222,22 @@ theorem nsmul_eq_zero {n : ℕ} (hM : ∀ x : M, n • x = 0) (hh : h ≠ 0)
   rw [← map_nsmul, ← natCast_zsmul, PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero t
     ⟨0, Nat.pos_of_ne_zero hh⟩ fun x ↦ by rw [natCast_zsmul, hM], map_zero]
 
+/-- **Every tensor power of a cyclic group is cyclic**: if `m` generates `M`, then `m ⊗ ⋯ ⊗ m`
+generates `M^{⊗h}`. -/
+instance [IsAddCyclic M] : IsAddCyclic (DiagonalTensorPower G M h) := by
+  obtain ⟨m, hm⟩ := exists_zsmul_surjective M
+  refine ⟨tprod fun _ ↦ m, fun t ↦ ?_⟩
+  -- the quotient by the multiples of `m ⊗ ⋯ ⊗ m` vanishes on pure tensors
+  have H : QuotientAddGroup.mk' (AddSubgroup.zmultiples
+      (tprod fun _ ↦ m : DiagonalTensorPower G M h)) = 0 := by
+    ext x
+    choose n hn using fun i ↦ hm (x i)
+    obtain rfl : (fun i ↦ n i • m) = x := funext hn
+    refine (QuotientAddGroup.eq_zero_iff _).2 (AddSubgroup.mem_zmultiples_iff.2 ⟨∏ i, n i, ?_⟩)
+    rw [← equiv_tprod, ← equiv_tprod, ← map_zsmul, MultilinearMap.map_smul_univ]
+    simp only [RingHom.id_apply]
+  exact (QuotientAddGroup.eq_zero_iff t).1 (DFunLike.congr_fun H t)
+
 /-! ### The diagonal action -/
 
 section Action
@@ -336,6 +354,12 @@ protected theorem map_smul (φ : H → G) (f : M →+ N) (hf : ∀ (y : H) (x : 
     (y : H) (t : DiagonalTensorPower G M h) :
     map G H h f (φ y • t) = y • map G H h f t :=
   map_smul_of_equivariant (ψ := id) hf y t
+
+/-- The tensor power of a surjective map is surjective. -/
+protected theorem map_surjective {f : M →+ N} (hf : Function.Surjective f) :
+    Function.Surjective (map G H h f) :=
+  (equiv H N h).surjective.comp <| (TauCeti.PiTensorProduct.map_surjective
+    (f := fun _ : Fin h ↦ f.toIntLinearMap) fun _ ↦ hf).comp (equiv G M h).symm.surjective
 
 /-- The identification `M ≃ M^{⊗1}` is natural in `M`. -/
 theorem map_oneEquiv (f : M →+ N) (x : M) :

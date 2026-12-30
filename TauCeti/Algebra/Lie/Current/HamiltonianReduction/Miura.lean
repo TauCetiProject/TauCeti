@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.Killing.CartanRestriction
-public import TauCeti.Algebra.Lie.Oper.Miura
+public import TauCeti.Algebra.Lie.Oper.Miura.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Basic
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Restriction

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Continuity
 public import TauCeti.Geometry.Lie.TestFunction.RightDeriv.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
-import TauCeti.Geometry.Lie.Adjoint.Smooth
 import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 import TauCeti.Topology.Compactness.Normed
 
@@ -26,7 +25,7 @@ fields are related by the adjoint action, `X^L(g) = (Ad_g X)^R(g)`
 
 Since `L_Y` and `R(X)` commute, `L_w (R(X) a) = R(X) (L_w a)` for every word `w`
 (`TauCeti.LieTestFunction.leftDerivWord_rightDeriv`). Expanding `Ad_g X = ∑ᵢ cᵢ(g) Yᵢ` in a basis
-`Yᵢ`, with coefficients `cᵢ` continuous in `g` (`TauCeti.Lie.continuous_repr_adjoint`), bounds
+`Yᵢ`, with coefficients `cᵢ` continuous in `g` (`Module.Basis.continuous_repr_adjoint`), bounds
 `|L_w (R(X) a)|` on a compact set `C` by a constant times the fixed-support seminorms of `a` along
 the words `Yᵢ :: w`. So `R(X)` is a continuous linear map on the fixed-support space of a compact
 set, and continuous for the LF topology.
@@ -99,10 +98,9 @@ theorem exists_fixedSupportSeminorm_rightDeriv_le {ι : Type*} [Fintype ι]
   -- The basis `b` is finite, so the Lie algebra, which is the model space `E`, is
   -- finite-dimensional.
   have : FiniteDimensional ℝ E := Module.Finite.of_basis b
-  have := FiniteDimensional.completeSpace ℝ E
   -- The coordinates of `Ad_g X` are continuous in `g`.
   obtain ⟨K, hK0, hK⟩ := hC.exists_norm_sum_smul_le (F := ℂ)
-    fun i ↦ (continuous_repr_adjoint b X i).continuousOn
+    fun i ↦ (b.continuous_repr_adjoint X i).continuousOn
   refine ⟨K, hK0, fun w a ha ↦ ?_⟩
   have hS : 0 ≤ ∑ i, fixedSupportSeminorm (b i :: w) a :=
     Finset.sum_nonneg fun i _ ↦ apply_nonneg _ _
@@ -156,12 +154,11 @@ theorem exists_fixedSupportSeminorm_cons_le_rightDeriv {ι : Type*} [Fintype ι]
   -- The basis `b` is finite, so the Lie algebra, which is the model space `E`, is
   -- finite-dimensional.
   have : FiniteDimensional ℝ E := Module.Finite.of_basis b
-  have := FiniteDimensional.completeSpace ℝ E
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   -- The coordinates of `Ad_{g⁻¹} Y` are continuous in `g`.
   obtain ⟨K, hK0, hK⟩ := hC.exists_norm_sum_smul_le (F := ℂ)
     (r := fun g i ↦ b.repr (adjointContinuousLinearMap (I := I) g⁻¹ Y) i)
-    fun i ↦ ((continuous_repr_adjoint b Y i).comp continuous_inv).continuousOn
+    fun i ↦ ((b.continuous_repr_adjoint Y i).comp continuous_inv).continuousOn
   refine ⟨K, hK0, fun w a ha ↦ ?_⟩
   have hS : 0 ≤ ∑ i, fixedSupportSeminorm w (rightDeriv (b i) a) :=
     Finset.sum_nonneg fun i _ ↦ apply_nonneg _ _
