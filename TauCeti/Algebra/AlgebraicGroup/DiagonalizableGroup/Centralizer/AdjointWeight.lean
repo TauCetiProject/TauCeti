@@ -216,17 +216,12 @@ theorem isCentralPoint_mapDomain_iff (π : H →ₐc[k] MonoidAlgebra k X) {A : 
   refine ⟨fun ht x hx ↦ charOfPoint_eq_one_of_isCentralPoint_mapDomain π ht hx, fun ht ↦ ?_⟩
   let q := QuotientGroup.mk' (Subgroup.closure (Derivation.nontrivialAdjointWeights π))
   -- The point comes from a point `s` of the central subgroup `D(X ⧸ Q)`.
-  have hle : Subgroup.closure (Derivation.nontrivialAdjointWeights π) ≤
-      (DiagonalizableGroup.charOfPoint t.ofConv).ker :=
-    (Subgroup.closure_le _).mpr fun x hx ↦ MonoidHom.mem_ker.mpr (ht x hx)
-  let s := (DiagonalizableGroup.pointsMulEquiv (R := k) (A := A)).symm
-    (QuotientGroup.lift _ (DiagonalizableGroup.charOfPoint t.ofConv) hle)
-  have hs : DiagonalizableGroup.pointsMap q s = t := by
-    rw [DiagonalizableGroup.pointsMap_pointsMulEquiv_symm_apply, QuotientGroup.lift_comp_mk',
-      MulEquiv.symm_apply_eq, DiagonalizableGroup.pointsMulEquiv_apply]
+  obtain ⟨s, rfl⟩ : t ∈ (DiagonalizableGroup.pointsMap q).range := by
+    rw [DiagonalizableGroup.mem_range_pointsMap_iff (QuotientGroup.mk'_surjective _),
+      QuotientGroup.ker_mk', Subgroup.closure_le]
+    exact fun x hx ↦ MonoidHom.mem_ker.mpr (ht x hx)
   have hc := (centralizerHopfIdeal_eq_bot_iff_isCentralPoint _).mp
     (centralizerHopfIdeal_mapDomainBialgHom_mk'_closure_comp_eq_bot π)
-  rw [← hs]
   convert hc.mapValue s.ofConv using 1
   ext h
   simp [DiagonalizableGroup.pointsMap_apply, q]
@@ -234,7 +229,7 @@ theorem isCentralPoint_mapDomain_iff (π : H →ₐc[k] MonoidAlgebra k X) {A : 
 section Center
 
 variable {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  [ConnectedSpace (PrimeSpectrum H)] {π : H →ₐc[k] MonoidAlgebra k X}
+  [ConnectedSpace (PrimeSpectrum H)] (π : H →ₐc[k] MonoidAlgebra k X)
   (hπ : Function.Surjective π)
   (hZ : HopfIdeal.kerOfSurjective π hπ ≤ CommHopfAlgCat.centerDefiningIdeal H)
   {Y : Type v} [CommGroup Y] {q : X →* Y} (hq : Function.Surjective q)
@@ -250,29 +245,22 @@ theorem range_mapDomain_mapDomainBialgHom_comp_eq_center (A : Type w) [CommRing 
     (BialgHom.mapDomain (A := A) ((MonoidAlgebra.mapDomainBialgHom k q).comp π)).range =
       HopfAlgebra.center k H A := by
   ext g
-  rw [HopfAlgebra.mem_center]
+  rw [HopfAlgebra.mem_center, BialgHom.mapDomain_comp, ← DiagonalizableGroup.pointsMap,
+    MonoidHom.range_comp, Subgroup.mem_map]
   constructor
-  · rintro ⟨s, rfl⟩
-    rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, isCentralPoint_mapDomain_iff]
-    intro x hx
-    have hqx : q x = 1 := MonoidHom.mem_ker.mp (hker ▸ Subgroup.subset_closure hx)
-    rw [BialgHom.mapDomain_apply, ofConv_toConv, DiagonalizableGroup.charOfPoint_comp,
-      MonoidHom.comp_apply, hqx, map_one]
+  · rintro ⟨t, ht, rfl⟩
+    rw [isCentralPoint_mapDomain_iff]
+    exact fun x hx ↦ MonoidHom.mem_ker.mp <|
+      (DiagonalizableGroup.mem_range_pointsMap_iff hq).mp ht (hker ▸ Subgroup.subset_closure hx)
   · intro hg
     -- The centre lies in `D(X)`, so `g` comes from a point `t` of `D(X)`.
     obtain ⟨t, rfl⟩ :=
       (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ (CommAlgCat.of k A)).le <|
         CommHopfAlgCat.quotientPointsSubgroup_le_of_le H hZ (CommAlgCat.of k A)
           ((CommHopfAlgCat.mem_centerPointsSubgroup_iff H (CommAlgCat.of k A) g).mpr hg)
-    have hle : q.ker ≤ (DiagonalizableGroup.charOfPoint t.ofConv).ker :=
-      hker ▸ (Subgroup.closure_le _).mpr ((isCentralPoint_mapDomain_iff π).mp hg)
-    refine ⟨DiagonalizableGroup.pointsMulEquiv.symm
-      (q.liftOfSurjective hq ⟨DiagonalizableGroup.charOfPoint t.ofConv, hle⟩), ?_⟩
-    rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-    refine congrArg _ (DiagonalizableGroup.pointsMulEquiv.injective ?_)
-    rw [BialgHom.mapDomain_apply, ← DiagonalizableGroup.pointsMap_apply,
-      DiagonalizableGroup.pointsMulEquiv_pointsMap, MulEquiv.apply_symm_apply]
-    exact q.liftOfRightInverse_comp _ (Function.rightInverse_surjInv hq) _
+    refine ⟨t, (DiagonalizableGroup.mem_range_pointsMap_iff hq).mpr ?_, rfl⟩
+    rw [hker, Subgroup.closure_le]
+    exact fun x hx ↦ MonoidHom.mem_ker.mpr ((isCentralPoint_mapDomain_iff π).mp hg x hx)
 
 /-- **The centre is the intersection of the kernels of the roots.** Let `G` be connected of finite
 type over a field with a closed diagonalizable subgroup `D(X)` that contains the centre of `G`, and
@@ -284,7 +272,7 @@ theorem kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal
       CommHopfAlgCat.centerDefiningIdeal H :=
   HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦
     (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ hs A).trans <|
-      (range_mapDomain_mapDomainBialgHom_comp_eq_center hπ hZ hq hker A).trans
+      (range_mapDomain_mapDomainBialgHom_comp_eq_center π hπ hZ hq hker A).trans
         (CommHopfAlgCat.centerPointsSubgroup_eq_center H A).symm
 
 end Center

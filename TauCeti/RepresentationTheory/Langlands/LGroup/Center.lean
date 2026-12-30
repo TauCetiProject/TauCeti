@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.Center
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
 public import TauCeti.GroupTheory.CoinvariantsKer
+public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
 import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -23,8 +25,9 @@ fundamental group of `G` is `π₁ = Y ⧸ ℤΦ^∨`, with the action of `W` gi
 `RootPairing.fundamentalGroupRepresentation`. Let `G' = Spec H` be a pinned group over a field `k`
 with root datum `P.flip`, and lift the dual action of `W` to `G'` through automorphisms that
 preserve the pinning. This file identifies `Z(G')` with `Hom(π₁, 𝔾ₘ)` compatibly with the actions of
-`W`, and computes the central elements of the L-group `G'(k) ⋊ W` that lie in `G'(k)`: they are the
-homomorphisms `π₁ → kˣ` that factor through the coinvariants of `W` on `π₁`.
+`W`. So for every `k`-algebra `A` the points of `Z(G')(A)` fixed by `W` are the homomorphisms
+`π₁ → Aˣ` that factor through the coinvariants of `W` on `π₁`. For `A = k` these points are the
+central elements of the L-group `G'(k) ⋊ W` that lie in `G'(k)`, if `G'(k)` is Zariski dense.
 
 Without the action, the identification of `Z(G')` is the case of the root datum `P.flip` of
 `TauCeti.SplitMaximalTorus.RootModel.centerPointsMulEquiv` and
@@ -32,25 +35,32 @@ Without the action, the identification of `Z(G')` is the case of the root datum 
 coroot lattice of `P` (`RootPairing.rootSpan_flip`). In both, a homomorphism `χ : π₁ → Aˣ` gives the
 point of the dual torus that takes the value `χ [y]` at the character `y : Y`.
 
-The two hypotheses on `G'` in the last results are that its maximal torus contains the centre, which
-holds in characteristic zero (`TauCeti.Pinning.definingIdeal_torus_le_centerDefiningIdeal`), and
-that `G'(k)` is Zariski dense, which holds if `k` is algebraically closed
-(`TauCeti.HopfIdeal.vanishingIdeal_top`).
+The last results assume that the maximal torus of `G'` contains the centre, which holds in
+characteristic zero (`TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`). The comparison with
+the centre of the L-group also assumes that `G'(k)` is Zariski dense, which holds if `k` is
+algebraically closed (`TauCeti.HopfIdeal.vanishingIdeal_top`).
 
 ## Main definitions
 
 * `TauCeti.SplitMaximalTorus.RootModel.coinvariantsPoints`: the homomorphism from
   `Hom((π₁)_W, Aˣ)` to `G'(A)`.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coinvariantsPointsMulEquiv`: the points of
+  `Z(G')(A)` fixed by `W` are the homomorphisms `(π₁)_W → Aˣ`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.comapInlCenterMulEquiv`: the elements of `G'(k)`
   that are central in the L-group are the homomorphisms `(π₁)_W → kˣ`.
 
 ## Main results
 
+* `TauCeti.Langlands.LGroup.comap_inl_center`: if `G(k)` is Zariski dense, the elements of `G(k)`
+  that are central in the L-group are the central points fixed by the action.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.pointsAction_torusPoints_comp_mkQ`: the action
   of `W` on the points of the centre of `G'` is dual to its action on `π₁`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.inl_torusPoints_comp_mkQ_mem_center_iff`: the
   point given by `χ : π₁ → Aˣ` is central in the L-group exactly when `χ` factors through the
   coinvariants.
+
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.range_coinvariantsPoints`: the image of
+  `coinvariantsPoints` is the group of central `A`-points fixed by `W`.
 
 ## References
 
@@ -64,6 +74,18 @@ public section
 noncomputable section
 
 open WithConv TauCeti.CommHopfAlgCat TauCeti.Langlands
+
+/-- **The central elements of the L-group in the group.** Let a group `W` act on an affine group `G`
+over a field `k` whose rational points are Zariski dense. An element of `G(k)` is central in the
+L-group `G(k) ⋊ W` exactly when it is a central point of `G` and fixed by `W`. -/
+theorem TauCeti.Langlands.LGroup.comap_inl_center {k : Type*} [Field k]
+    {H : _root_.CommHopfAlgCat k} {W : Type*} [Group W] (σ : W →* CategoryTheory.Aut H)
+    (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥) :
+    (Subgroup.center (LGroup σ k)).comap SemidirectProduct.inl =
+      HopfAlgebra.center k H k ⊓ ⨅ w, fixedSubgroup (pointsAction σ k w : _ →* _) := by
+  ext g
+  simp [SemidirectProduct.inl_mem_center_iff, Subgroup.mem_iInf,
+    HopfAlgebra.isCentralPoint_iff_mem_center_of_vanishingIdeal_top_eq_bot hk]
 
 namespace TauCeti.SplitMaximalTorus.RootModel
 
@@ -90,6 +112,7 @@ def coinvariantsPoints (A : Type*) [CommRing A] [Algebra k A] :
 
 /-- The point attached to a homomorphism on the coinvariants is the point of the dual torus given by
 its composite with the projections `Y → π₁ → (π₁)_W`. -/
+@[simp]
 theorem coinvariantsPoints_apply {A : Type*} [CommRing A] [Algebra k A]
     (χ : (Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
       (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* Aˣ) :
@@ -107,6 +130,16 @@ theorem coinvariantsPoints_injective (A : Type*) [CommRing A] [Algebra k A] :
     MonoidHom.cancel_right hmk,
     MonoidHom.cancel_right (QuotientGroup.mk'_surjective _)] at h
   exact h
+
+/-- The points attached to homomorphisms on the coinvariants are natural in the `k`-algebra. -/
+theorem mapValue_coinvariantsPoints {A A' : Type*} [CommRing A] [Algebra k A] [CommRing A']
+    [Algebra k A'] (f : A →ₐ[k] A') (χ : (Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →*
+        Aˣ) :
+    f.mapValue (N.coinvariantsPoints a A χ) =
+      N.coinvariantsPoints a A' ((Units.map f.toMonoidHom).comp χ) := by
+  rw [coinvariantsPoints_apply, coinvariantsPoints_apply, N.mapValue_torusPoints,
+    MonoidHom.comp_assoc, MonoidHom.comp_assoc, MonoidHom.comp_assoc]
 
 end Coinvariants
 
@@ -138,6 +171,25 @@ theorem PinnedAction.pointsAction_torusPoints_comp_mkQ
   -- The projection `mkQ` sends `y` to its class.
   exact (P.fundamentalGroupRepresentation_mk _ w⁻¹ y.toAdd).symm
 
+/-- The point of `G'(A)` given by `χ : π₁ → Aˣ` is fixed by `W` exactly when `χ` is trivial on the
+kernel of the projection of `π₁` to its coinvariants. -/
+theorem PinnedAction.forall_pointsAction_torusPoints_comp_mkQ_eq_iff
+    {A : Type*} [CommRing A] [Algebra k A] (χ : Multiplicative (Y ⧸ P.corootSpan ℤ) →* Aˣ) :
+    (∀ w, pointsAction L.coordinate A w
+        (N.torusPoints (χ.comp (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative)) =
+      N.torusPoints (χ.comp (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative)) ↔
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer ≤
+        χ.ker := by
+  -- Writing groups multiplicatively does not change the underlying map.
+  have hmk : Function.Surjective (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative :=
+    (P.corootSpan ℤ).mkQ_surjective
+  simp only [L.pointsAction_torusPoints_comp_mkQ, N.torusPoints_injective.eq_iff,
+    MonoidHom.cancel_right hmk, MonoidHom.coinvariantsKer_le_ker_iff]
+  refine ⟨fun h w x ↦ ?_, fun h w ↦ MonoidHom.ext fun x ↦ ?_⟩
+  · simpa using (DFunLike.congr_fun (h w) ((P.fundamentalGroupRepresentation
+      (b.basedAut.subtype.comp a)).toMulAut w x)).symm
+  · rw [MonoidHom.dualAction_apply, ← h w, MulEquiv.apply_symm_apply]
+
 /-- **Central elements of the L-group.** The point of `G'(A)` given by `χ : π₁ → Aˣ` is central in
 the L-group `G'(A) ⋊ W` exactly when `χ` is trivial on the kernel of the projection of `π₁` to its
 coinvariants. -/
@@ -149,61 +201,74 @@ theorem PinnedAction.inl_torusPoints_comp_mkQ_mem_center_iff
       (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer ≤
         χ.ker := by
   have := p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
-  -- The point is central in `G'(A)`, since `χ` is trivial on the coroots.
-  have hcentral := (N.isCentralPoint_torusPoints_iff
-    (χ.comp (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative)).mpr fun i ↦ by
-      have h0 : (P.corootSpan ℤ).mkQ (P.flip.root i) = 0 :=
-        (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span (Set.mem_range_self i))
-      rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-        LinearMap.toAddMonoidHom_coe, h0, ofAdd_zero, map_one]
-  -- Writing groups multiplicatively does not change the underlying map.
-  have hmk : Function.Surjective (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative :=
-    (P.corootSpan ℤ).mkQ_surjective
-  rw [SemidirectProduct.inl_mem_center_iff, MonoidHom.coinvariantsKer_le_ker_iff,
-    and_iff_right (HopfAlgebra.center_le_center (HopfAlgebra.mem_center.mpr hcentral))]
-  simp only [L.pointsAction_torusPoints_comp_mkQ, N.torusPoints_injective.eq_iff,
-    MonoidHom.cancel_right hmk]
-  refine ⟨fun h w x ↦ ?_, fun h w ↦ MonoidHom.ext fun x ↦ ?_⟩
-  · simpa using (DFunLike.congr_fun (h w) ((P.fundamentalGroupRepresentation
-      (b.basedAut.subtype.comp a)).toMulAut w x)).symm
-  · rw [MonoidHom.dualAction_apply, ← h w, MulEquiv.apply_symm_apply]
+  rw [SemidirectProduct.inl_mem_center_iff, L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff]
+  -- The root lattice of `P.flip` is the coroot lattice of `P` by definition.
+  exact and_iff_right (HopfAlgebra.center_le_center
+    (HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ χ)))
 
 variable (hZ : p.torus.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H)
-  (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
-include hZ hk
+include hZ
 
-/-- The elements of `G'(k)` that are central in the L-group `G'(k) ⋊ W` are the points of the dual
-torus given by homomorphisms `(π₁)_W → kˣ`. -/
-theorem PinnedAction.range_coinvariantsPoints : (N.coinvariantsPoints a k).range =
-    (Subgroup.center (LGroup L.coordinate k)).comap SemidirectProduct.inl := by
+/-- **The fixed points of the centre of the dual group.** For every `k`-algebra `A`, the central
+`A`-points of `G'` fixed by `W` are the points of the dual torus given by homomorphisms
+`(π₁)_W → Aˣ`. -/
+theorem PinnedAction.range_coinvariantsPoints (A : Type*) [CommRing A] [Algebra k A] :
+    (N.coinvariantsPoints a A).range = HopfAlgebra.center k H A ⊓
+      ⨅ w, fixedSubgroup (pointsAction L.coordinate A w : _ →* _) := by
   have := p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
   ext g
-  rw [Subgroup.mem_comap]
+  simp only [Subgroup.mem_inf, Subgroup.mem_iInf, mem_fixedSubgroup, MonoidHom.coe_ofClass]
   constructor
   · rintro ⟨χ, rfl⟩
-    rw [coinvariantsPoints_apply, L.inl_torusPoints_comp_mkQ_mem_center_iff]
-    intro x hx
-    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-      (QuotientGroup.eq_one_iff x).mpr hx, map_one]
-  · intro hg
-    obtain ⟨χ, rfl⟩ : ∃ χ : Multiplicative (Y ⧸ P.corootSpan ℤ) →* kˣ, N.torusPoints
+    rw [coinvariantsPoints_apply, L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff]
+    refine ⟨?_, fun x hx ↦ ?_⟩
+    · -- The root lattice of `P.flip` is the coroot lattice of `P` by definition.
+      exact HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ _)
+    · rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+        (QuotientGroup.eq_one_iff x).mpr hx, map_one]
+  · rintro ⟨hg, hfix⟩
+    obtain ⟨χ, rfl⟩ : ∃ χ : Multiplicative (Y ⧸ P.corootSpan ℤ) →* Aˣ, N.torusPoints
         (χ.comp (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) = g := by
-      obtain ⟨χ, hχ⟩ := (N.centerMulEquiv hZ hk).symm.surjective
-        ⟨g, (SemidirectProduct.inl_mem_center_iff.mp hg).1⟩
+      obtain ⟨χ, hχ⟩ := (N.centerPointsMulEquiv hZ A).surjective ⟨g, hg⟩
       -- The root lattice of `P.flip` is the coroot lattice of `P` by definition.
-      exact ⟨χ, (N.coe_centerMulEquiv_symm_apply hZ hk χ).symm.trans (congrArg Subtype.val hχ)⟩
-    refine ⟨QuotientGroup.lift _ χ ((L.inl_torusPoints_comp_mkQ_mem_center_iff χ).mp hg), ?_⟩
+      exact ⟨χ, (N.coe_centerPointsMulEquiv_apply hZ χ).symm.trans (congrArg Subtype.val hχ)⟩
+    refine ⟨QuotientGroup.lift _ χ
+      ((L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff χ).mp hfix), ?_⟩
     rw [coinvariantsPoints_apply, QuotientGroup.lift_comp_mk']
 
-/-- **The central elements of the L-group in the dual group.** The group of elements of `G'(k)` that
-are central in the L-group `G'(k) ⋊ W`, which is the group `Z(G')(k)^W`, is isomorphic to
-`Hom((π₁)_W, kˣ)`, where `(π₁)_W` is the group of coinvariants of `W` on `π₁ = Y ⧸ ℤΦ^∨`. -/
+/-- **The fixed points of the centre of the dual group**, as an isomorphism: for every `k`-algebra
+`A`, the group `Z(G')(A)^W` is isomorphic to `Hom((π₁)_W, Aˣ)`, where `(π₁)_W` is the group of
+coinvariants of `W` on `π₁ = Y ⧸ ℤΦ^∨`. It is natural in `A` by `mapValue_coinvariantsPoints`. -/
+def PinnedAction.coinvariantsPointsMulEquiv (A : Type*) [CommRing A] [Algebra k A] :
+    ((Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
+      (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* Aˣ) ≃*
+      ↥(HopfAlgebra.center k H A ⊓
+        ⨅ w, fixedSubgroup (pointsAction L.coordinate A w : _ →* _)) :=
+  (MonoidHom.ofInjective (N.coinvariantsPoints_injective a A)).trans
+    (MulEquiv.subgroupCongr (L.range_coinvariantsPoints hZ A))
+
+/-- The fixed central point attached to `χ : (π₁)_W → Aˣ` is the point `coinvariantsPoints` of the
+dual torus. -/
+@[simp]
+theorem PinnedAction.coe_coinvariantsPointsMulEquiv_apply {A : Type*} [CommRing A] [Algebra k A]
+    (χ : (Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
+      (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* Aˣ) :
+    (L.coinvariantsPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) = N.coinvariantsPoints a A χ :=
+  (rfl)
+
+variable (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
+include hk
+
+/-- **The central elements of the L-group in the dual group.** If the rational points of `G'` are
+Zariski dense, the group of elements of `G'(k)` that are central in the L-group `G'(k) ⋊ W`, which
+is the group `Z(G')(k)^W`, is isomorphic to `Hom((π₁)_W, kˣ)`. This is the case `A = k` of
+`coinvariantsPointsMulEquiv`. -/
 def PinnedAction.comapInlCenterMulEquiv :
     ((Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
       (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* kˣ) ≃*
       (Subgroup.center (LGroup L.coordinate k)).comap SemidirectProduct.inl :=
-  (MonoidHom.ofInjective (N.coinvariantsPoints_injective a k)).trans
-    (MulEquiv.subgroupCongr (L.range_coinvariantsPoints hZ hk))
+  (L.coinvariantsPointsMulEquiv hZ k).trans
+    (MulEquiv.subgroupCongr (LGroup.comap_inl_center L.coordinate hk).symm)
 
 /-- The central element of the L-group attached to `χ : (π₁)_W → kˣ` is the point
 `coinvariantsPoints` of the dual torus. -/

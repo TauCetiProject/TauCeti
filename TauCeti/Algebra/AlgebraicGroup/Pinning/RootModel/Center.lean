@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
-import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.Equiv.Pow
@@ -29,8 +28,7 @@ need not be reduced.
 
 The hypothesis `T.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H` says that `T` contains the
 centre. For a reductive group over a field of characteristic zero it holds by
-`TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`, and so for the torus of a pinning, by
-`TauCeti.Pinning.definingIdeal_torus_le_centerDefiningIdeal`.
+`TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`.
 
 If `G` is the dual group of a reductive group, then `X` is the cocharacter lattice and `ℤΦ` the
 coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental group.
@@ -54,10 +52,8 @@ coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental grou
   intersection of the kernels of the roots.
 * `TauCeti.SplitMaximalTorus.RootModel.moduleFinite_centerCoordinate_iff`: the centre is finite
   exactly when `X ⧸ ℤΦ` is.
-* `TauCeti.SplitMaximalTorus.RootModel.torus_center_iff`: the centre is a torus exactly when
-  `X ⧸ ℤΦ` is torsion-free.
-* `TauCeti.Pinning.definingIdeal_torus_le_centerDefiningIdeal`: in characteristic zero the torus of
-  a pinning contains the centre.
+* `TauCeti.SplitMaximalTorus.RootModel.torusCommHopfAlgProperty_quotient_centerDefiningIdeal_iff`:
+  the centre is a torus exactly when `X ⧸ ℤΦ` is torsion-free.
 
 ## References
 
@@ -134,6 +130,19 @@ theorem isCentralPoint_torusPoints_iff [ConnectedSpace (PrimeSpectrum H)] {A : T
   rw [← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
     LinearEquiv.symm_apply_apply]
 
+/-- In a connected group, the point of the split maximal torus given by a homomorphism
+`X ⧸ ℤΦ → Aˣ` is central. If the torus contains the centre, every central point has this form: see
+`centerPointsMulEquiv`. -/
+theorem isCentralPoint_torusPoints_comp_mkQ [ConnectedSpace (PrimeSpectrum H)] {A : Type*}
+    [CommRing A] [Algebra k A] (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
+    HopfAlgebra.IsCentralPoint
+      (M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative)) :=
+  (M.isCentralPoint_torusPoints_iff _).mpr fun i ↦ by
+    have h0 : (P.rootSpan ℤ).mkQ (P.root i) = 0 :=
+      (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span (Set.mem_range_self i))
+    rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
+      LinearMap.toAddMonoidHom_coe, h0, ofAdd_zero, map_one]
+
 /-- The restriction of functions on the group to the intersection of the kernels of the roots, the
 diagonalizable subgroup of the torus with character group `X ⧸ ℤΦ`. If the torus contains the
 centre of the group, this subgroup is the centre: see `kerOfSurjective_centerCoordinateMap`. -/
@@ -184,7 +193,7 @@ contains the centre. This is an equality of closed subgroup schemes. -/
 theorem kerOfSurjective_centerCoordinateMap :
     HopfIdeal.kerOfSurjective M.centerCoordinateMap M.centerCoordinateMap_surjective =
       CommHopfAlgCat.centerDefiningIdeal H :=
-  BialgHom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal T.surjective
+  T.coordinateMap.hom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal T.surjective
     (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
     M.ker_centerCharacter _
 
@@ -221,7 +230,7 @@ theorem moduleFinite_centerCoordinate_iff :
 
 /-- **The centre is a torus exactly when `X ⧸ ℤΦ` is torsion-free**, if the split maximal torus
 contains the centre. -/
-theorem torus_center_iff :
+theorem torusCommHopfAlgProperty_quotient_centerDefiningIdeal_iff :
     torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
       (CommHopfAlgCat.centerDefiningIdeal H)) ↔ IsAddTorsionFree (X ⧸ P.rootSpan ℤ) := by
   -- A copy of the character group of the centre in the universe of `k`.
@@ -235,8 +244,8 @@ theorem torus_center_iff :
     rw [_root_.CommHopfAlgCat.hom_ofHom, BialgHom.coe_comp]
     exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
       (QuotientGroup.mk'_surjective N)).comp T.surjective
-  have hI := BialgHom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal T.surjective
-    (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) (QuotientGroup.mk'_surjective N)
+  have hI := T.coordinateMap.hom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal
+    T.surjective (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) (QuotientGroup.mk'_surjective N)
     ((QuotientGroup.ker_mk' N).trans M.ker_centerCharacter) hf
   let i : FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
       (CommHopfAlgCat.centerDefiningIdeal H) ≅ DiagonalizableGroup.coordinateRing k G :=
@@ -258,7 +267,7 @@ def centerPointsMulEquiv (A : Type*) [CommRing A] [Algebra k A] :
     (MonoidHom.ofInjective
       (BialgHom.mapDomain_injective_of_surjective _ M.centerCoordinateMap_surjective)).trans <|
       MulEquiv.subgroupCongr <|
-        BialgHom.range_mapDomain_mapDomainBialgHom_comp_eq_center T.surjective
+        T.coordinateMap.hom.range_mapDomain_mapDomainBialgHom_comp_eq_center T.surjective
           (T.definingIdeal_eq_kerOfSurjective.ge.trans hZ) M.centerCharacter_surjective
           M.ker_centerCharacter A
 
@@ -302,15 +311,3 @@ theorem coe_centerMulEquiv_symm_apply
   M.coe_centerPointsMulEquiv_apply hZ χ
 
 end TauCeti.SplitMaximalTorus.RootModel
-
-namespace TauCeti.Pinning
-
-/-- **The torus of a pinning contains the centre**, over a field of characteristic zero. Hopf ideals
-reverse inclusions of closed subgroups. -/
-theorem definingIdeal_torus_le_centerDefiningIdeal {k : Type*} [Field k]
-    [CharZero k] {H : _root_.CommHopfAlgCat k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
-    (p : Pinning k H r) : p.torus.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H :=
-  p.torus.definingIdeal_le_of_isCentral p.reductive.reductiveCommHopfAlgProperty
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H)
-
-end TauCeti.Pinning
