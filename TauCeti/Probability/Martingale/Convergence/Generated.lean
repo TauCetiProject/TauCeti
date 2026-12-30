@@ -105,17 +105,14 @@ variable [CompleteSpace E]
 a filtration `ℱ` and let `1 ≤ p ≤ ∞`. If every `f i` is a relative conditional expectation of one
 and the same function `u ∈ Lᵖ` with respect to `ℱ i`, then `f` has a version `g` that is a
 martingale on a cover: every `g i` agrees almost everywhere with `f i` and is again a relative
-conditional expectation of `u`. No measurability of `f` is assumed. -/
+conditional expectation of `u`. No measurability of `f` is assumed. For a function `u` that is only
+σ-integrable at every level, see `TauCeti.exists_martingaleOnCover_ae_eq_of_isRelativeCondExp`. -/
 theorem _root_.MeasureTheory.MemLp.exists_martingaleOnCover_ae_eq [Preorder ι]
     {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {f : ι → Ω → E} (hu : MemLp u p μ)
     (hp : 1 ≤ p) (hf : ∀ i, IsRelativeCondExp (ℱ.le i) μ u (f i)) :
     ∃ g : ι → Ω → E, MartingaleOnCover g ℱ μ ∧ (∀ i, IsRelativeCondExp (ℱ.le i) μ u (g i)) ∧
-      ∀ i, f i =ᵐ[μ] g i := by
-  choose g hgm hfg using fun i ↦ (hf i).exists_finStronglyMeasurable_trim_ae_eq
-  have hgrel (i : ι) : IsRelativeCondExp (ℱ.le i) μ u (g i) := (hf i).congr_right (hfg i)
-  exact ⟨g, StronglyAdapted.martingaleOnCover_of_isRelativeCondExp
-    (fun i ↦ (hgm i).stronglyMeasurable)
-    (fun i ↦ hu.sigmaIntegrable (ℱ.le i) hp) hgrel, hgrel, hfg⟩
+      ∀ i, f i =ᵐ[μ] g i :=
+  exists_martingaleOnCover_ae_eq_of_isRelativeCondExp (fun i ↦ hu.sigmaIntegrable (ℱ.le i) hp) hf
 
 /-- **An `Lᵖ` limit generates the martingale.** Let `f` be a martingale on a cover indexed by a
 directed order and let `1 ≤ p ≤ ∞`. If `f n` converges to `u` in `Lᵖ`, then `f i` is a relative
