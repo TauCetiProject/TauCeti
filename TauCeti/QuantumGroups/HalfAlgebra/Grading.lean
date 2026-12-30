@@ -29,7 +29,9 @@ construct canonical tensors from the half pairing. The diagonal scaling `θᵢ �
 component of multidegree `ν` by the scalar `∏ᵢ cᵢ^(νᵢ)`. The left and right skew derivatives `Lᵢ`
 and `Rᵢ` lower the multidegree by `αᵢ`, and vanish on the components whose multidegree does not
 involve `αᵢ`. The component of multidegree `0` consists of the scalars, so over a domain `0` and `1`
-are the only idempotents of the half algebra.
+are the only idempotents of the half algebra. An algebra homomorphism to a graded algebra that sends
+the generators to homogeneous elements of degrees `βᵢ` sends the component of multidegree `ν` into
+degree `∑ᵢ νᵢ βᵢ`.
 
 For any grading of the free algebra with homogeneous generators whose degrees are linearly
 independent over `ℕ`, the component in the degree of a generator is given by the pairing with this
@@ -199,6 +201,18 @@ theorem halfGradedPiece_eq_wordSpan (ν : I →₀ ℕ) :
     halfGradedPiece χ hχ ν = wordSpan R (halfGenerator χ hχ) deg ν := by
   rw [GradedAlgebra.grade_eq_wordSpan (halfGradedPiece χ hχ) (halfGenerator χ hχ) deg
     (adjoin_range_halfGenerator χ hχ) (halfGenerator_mem_halfGradedPiece χ hχ)]
+
+variable {χ hχ} in
+/-- If an algebra homomorphism `f` from Lusztig's half for the symmetric matrix `χ` to an algebra
+with a multiplicative family of submodules `𝒜` sends each generator `b` into `𝒜 (β b)`, then it
+sends the elements of multidegree `μ` into `𝒜 (∑ μ_b β_b)`. -/
+theorem _root_.AlgHom.map_mem_of_mem_halfGradedPiece {G A : Type*} [AddCommMonoid G] [Semiring A]
+    [Algebra R A] {𝒜 : G → Submodule R A} [SetLike.GradedMonoid 𝒜] (f : Half χ hχ →ₐ[R] A)
+    {β : I → G} (hf : ∀ b, f (halfGenerator χ hχ b) ∈ 𝒜 (β b)) {μ : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ μ) : f x ∈ 𝒜 (Finsupp.linearCombination ℕ β μ) := by
+  rw [halfGradedPiece_eq_wordSpan] at hx
+  simpa only [LinearMap.toAddMonoidHom_coe] using GradedAlgebra.map_mem_of_mem_wordSpan (ℬ := 𝒜) f
+    (Finsupp.linearCombination ℕ β).toAddMonoidHom (fun b ↦ by simpa using hf b) hx
 
 /-- The descended diagonal scaling preserves the multidegree. -/
 theorem halfScale_mem_halfGradedPiece (c : I → R) {ν : I →₀ ℕ} {x : Half χ hχ}
