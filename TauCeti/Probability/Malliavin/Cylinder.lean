@@ -14,7 +14,6 @@ import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Smooth cylinder functionals and Gaussian integration by parts

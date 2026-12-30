@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.OrnsteinUhlenbeck
-public import TauCeti.Probability.Malliavin.Wick.Exponential
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.OrnsteinUhlenbeck.Mehler
@@ -31,9 +31,6 @@ does not increase any `Lᵖ` norm, `1 ≤ p ≤ ∞`.
 
 ## Main results
 
-* `TauCeti.IsIsonormal.chaosProj_toL2_wickExp` and
-  `TauCeti.IsIsonormal.ouSemigroup_toL2_wickExp`: the chaos components of a Wick exponential, and
-  `P_t` maps the Wick exponential of `h` to that of `e⁻ᵗ h`.
 * `TauCeti.IsIsonormal.ouSemigroup_cylinder`: **Mehler's formula** on cylinder functionals;
   `TauCeti.IsIsonormal.ouSemigroup_toL2_comp_wVec` states it with the semigroup on `ℝⁿ`.
 * `TauCeti.IsIsonormal.ae_nonneg_ouSemigroup`: `P_t` preserves nonnegativity.
@@ -71,39 +68,6 @@ variable {Ω H ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 
 namespace IsIsonormal
-
-/-! ### Wick exponentials -/
-
-private theorem chaosProj_of_hasSum (hW : IsIsonormal W P) {f : ℕ → Lp ℝ 2 P}
-    {F : Lp ℝ 2 P} (hs : HasSum f F) (hm : ∀ m, f m ∈ wienerChaos W P m) (n : ℕ) :
-    chaosProj W P n F = f n := by
-  rw [← chaosProj_eq_self_iff.2 (hm n)]
-  exact (hs.mapL (chaosProj W P n)).unique (hasSum_single n fun m hmn ↦
-    hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos hmn.symm (hm m))
-
-/-- The chaos component of order `n` of the Wick exponential `exp (W h - ‖h‖² / 2)` is
-`:W(h)ⁿ: / n!`. -/
-theorem chaosProj_toL2_wickExp (hW : IsIsonormal W P) (n : ℕ) (h : H) :
-    chaosProj W P n (toL2 P (wickExp W h)) = (n ! : ℝ)⁻¹ • toL2 P (wickPower W n h) := by
-  have hmem (m : ℕ) : (m ! : ℝ)⁻¹ • toL2 P (wickPower W m h) ∈ wienerChaos W P m :=
-    Submodule.smul_mem _ _ (toL2_wickPower_mem_wienerChaos W P m h)
-  simpa only [← wickExp_def] using
-    hW.chaosProj_of_hasSum (hW.hasSum_toL2_wickPower_div_factorial h) hmem n
-
-/-- **The Ornstein–Uhlenbeck semigroup on Wick exponentials.** `P_t` maps the Wick exponential of
-`h` to that of `e⁻ᵗ h`, for every real `t`. -/
-theorem ouSemigroup_toL2_wickExp (hW : IsIsonormal W P) (t : ℝ) (h : H) :
-    ouSemigroup W P t (toL2 P (wickExp W h)) = toL2 P (wickExp W (Real.exp (-t) • h)) := by
-  have hs := (hW.hasSum_toL2_wickPower_div_factorial (Real.exp (-t) • h)).tsum_eq
-  simp only [← wickExp_def] at hs
-  rw [ouSemigroup_def, ← hs]
-  refine tsum_congr fun n ↦ ?_
-  have hpow : toL2 P (wickPower W n (Real.exp (-t) • h)) =
-      Real.exp (-(n * t)) • toL2 P (wickPower W n h) := by
-    rw [← toL2_smul, toL2_congr_ae (hW.wickPower_smul_ae_eq n (Real.exp (-t)) h),
-      ← Real.exp_natCast_mul, mul_neg]
-    simp only [Pi.smul_def, smul_eq_mul]
-  rw [hW.chaosProj_toL2_wickExp, hpow, smul_comm]
 
 /-! ### Orthonormal coordinates -/
 
@@ -171,7 +135,7 @@ private theorem ouSemigroup_compMeasurePreserving (hW : IsIsonormal W P) {k : ι
         (ouSemigroup (fun v x : EuclideanSpace ℝ ι ↦ ⟪v, x⟫) (stdGaussian _) t g) := by
   have hV := (hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)
   set K : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι)) →ₗᵢ[ℝ] Lp ℝ 2 P :=
-    Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV
+    Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV with hK
   set W' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι → ℝ := fun v x ↦ ⟪v, x⟫
   have hW' : IsIsonormal W' (stdGaussian _) := isIsonormal_inner_stdGaussian
   -- `K` maps each chaos of `ℝⁿ` into the chaos of `W` of the same order.
@@ -183,7 +147,7 @@ private theorem ouSemigroup_compMeasurePreserving (hW : IsIsonormal W P) {k : ι
     have hw := hW'.memLp_wickPower n u (p := 2) ENNReal.ofNat_ne_top
     have hKw : K (toL2 _ (wickPower W' n u)) = toL2 P (wickPower W n (∑ i, u i • k i)) := by
       rw [← toL2_congr_ae (hW.wickPower_inner_wVec_ae_eq hk n u)]
-      change Lp.compMeasurePreserving (wVec W k) hV (toL2 _ (wickPower W' n u)) = _
+      rw [hK, Lp.compMeasurePreservingₗᵢ_apply]
       exact hw.aestronglyMeasurable.compMeasurePreserving_toL2 hV
     rw [Submodule.mem_comap]
     exact hKw ▸ toL2_wickPower_mem_wienerChaos W P n _
@@ -207,7 +171,7 @@ theorem ouSemigroup_toL2_comp_wVec (hW : IsIsonormal W P) {k : ι → H} (hk : O
   have hV := (hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)
   have hK {g : EuclideanSpace ℝ ι → ℝ} (hg : MemLp g 2 (stdGaussian (EuclideanSpace ℝ ι))) :
       Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV (toL2 _ g) = toL2 P fun ω ↦ g (wVec W k ω) := by
-    change Lp.compMeasurePreserving (wVec W k) hV (toL2 _ g) = _
+    rw [Lp.compMeasurePreservingₗᵢ_apply]
     exact hg.aestronglyMeasurable.compMeasurePreserving_toL2 hV
   rw [← hK hf, hW.ouSemigroup_compMeasurePreserving hk t, ouSemigroup_inner_toL2 hf ht,
     hK (Probability.memLp_ouSemigroup ht one_le_two hf)]

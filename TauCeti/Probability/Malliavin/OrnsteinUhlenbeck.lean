@@ -176,6 +176,21 @@ theorem ouSemigroup_of_mem_wienerChaos (hW : IsIsonormal W P) {n : ℕ} {F : Lp 
   rw [ouSemigroup_def]
   exact hW.tsum_smul_chaosProj_of_mem_wienerChaos (fun m ↦ Real.exp (-(m * t))) hF
 
+/-- **The Ornstein–Uhlenbeck semigroup on Wick exponentials.** `P_t` maps the Wick exponential of
+`h` to that of `e⁻ᵗ h`, for every real `t`. -/
+theorem ouSemigroup_toL2_wickExp (hW : IsIsonormal W P) (t : ℝ) (h : H) :
+    ouSemigroup W P t (toL2 P (wickExp W h)) = toL2 P (wickExp W (Real.exp (-t) • h)) := by
+  have hs := (hW.hasSum_toL2_wickPower_div_factorial (Real.exp (-t) • h)).tsum_eq
+  simp only [← wickExp_def] at hs
+  rw [ouSemigroup_def, ← hs]
+  refine tsum_congr fun n ↦ ?_
+  have hpow : toL2 P (wickPower W n (Real.exp (-t) • h)) =
+      Real.exp (-(n * t)) • toL2 P (wickPower W n h) := by
+    rw [← toL2_smul, toL2_congr_ae (hW.wickPower_smul_ae_eq n (Real.exp (-t)) h),
+      ← Real.exp_natCast_mul, mul_neg]
+    simp only [Pi.smul_def, smul_eq_mul]
+  rw [hW.chaosProj_toL2_wickExp, hpow, smul_comm]
+
 /-- `P_0` is the identity on the functionals of `W`, and only there. -/
 theorem ouSemigroup_zero_eq_self_iff (hW : IsIsonormal W P) {F : Lp ℝ 2 P} :
     ouSemigroup W P 0 F = F ↔ F ∈ gaussianL2 W P := by
