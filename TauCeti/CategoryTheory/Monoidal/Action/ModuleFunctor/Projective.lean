@@ -79,19 +79,21 @@ families preserve epimorphisms. -/
     have h : W.p ⊴ₗ F.toFunctor.map U.f =
         (Functor.LaxLeftLinear.μₗ F.toFunctor W.p U.p ≫
           F.toFunctor.map (W.p ⊴ₗ U.f)) ≫
-          inv (Functor.LaxLeftLinear.μₗ F.toFunctor W.p m) := by
+          CategoryTheory.inv (Functor.LaxLeftLinear.μₗ F.toFunctor W.p m) := by
       calc
         W.p ⊴ₗ F.toFunctor.map U.f =
             (W.p ⊴ₗ F.toFunctor.map U.f ≫
               Functor.LaxLeftLinear.μₗ F.toFunctor W.p m) ≫
-              inv (Functor.LaxLeftLinear.μₗ F.toFunctor W.p m) := by
+              CategoryTheory.inv (Functor.LaxLeftLinear.μₗ F.toFunctor W.p m) := by
                 simp only [Category.assoc, IsIso.hom_inv_id, Category.comp_id]
         _ = _ := by rw [Functor.LaxLeftLinear.μₗ_naturality_right]
     rw [h]
     infer_instance
   have := faithful_actionLeft_of_epi (D := N) W.f
   have : Epi (F.toFunctor.map U.f) :=
-    (actionLeft N W.p).epi_of_epi_map inferInstance
+    (actionLeft N W.p).epi_of_epi_map (by
+      simpa only [actionLeft, curriedAction_obj_map] using
+        (inferInstance : Epi (W.p ⊴ₗ F.toFunctor.map U.f)))
   exact { p := F.toFunctor.obj U.p, f := F.toFunctor.map U.f }
 
 @[simp]
