@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
-public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
 public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Basic
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.EulerCharacteristic.HomologySequence
@@ -51,9 +50,6 @@ cokernel. No condition on extensions is needed.
   compatibility with enlarging the class `P` of complexes and the class `S` of homology objects.
 * `TauCeti.QuasiIsoK0.homologyClass_of_quasiIso_single`: a resolution of `X` has homology class
   `[X]`.
-* `TauCeti.QuasiIsoK0.homologyClass_of_eq_homologyClass_Q_obj`: the homology class of a complex is
-  the homology class `DerivedCategory.homologyClass` of the object it defines in the derived
-  category.
 
 ## References
 
@@ -66,7 +62,7 @@ public section
 
 open CategoryTheory Limits HomologicalComplex
 
-universe w w' w'' w₁ v u
+universe w w' w'' v u
 
 namespace TauCeti.QuasiIsoK0
 
@@ -136,18 +132,6 @@ theorem homologyClass_of_single {X : A} (hX : S X) (n : ℤ) (h : P ((single A (
     homologyClass hP hfin (of ⟨_, h⟩) =
       (n.negOnePow : ℤ) • (AbelianK0.of ⟨X, hX⟩ : AbelianK0.{w'} S.FullSubcategory) :=
   homologyClass_of_quasiIso_single hP hfin h hX (𝟙 _)
-
-/-- The homology class of a complex is that of the object it defines in the derived category. -/
-theorem homologyClass_of_eq_homologyClass_Q_obj [HasDerivedCategory.{w₁} A]
-    (K : P.FullSubcategory) :
-    homologyClass hP hfin (of K) =
-      (DerivedCategory.homologyClass (DerivedCategory.bounded_inf_homologyIn_Q_obj_iff.2
-        ⟨hfin _ K.property, hP _ K.property⟩) : AbelianK0.{w'} S.FullSubcategory) := by
-  obtain ⟨s, hs⟩ := hfin _ K.property
-  rw [homologyClass_of hP hfin K hs, DerivedCategory.homologyClass_eq_sum _ fun n hn ↦
-    (hs n hn).of_iso ((DerivedCategory.homologyFunctorFactors A n).app K.obj)]
-  exact Finset.sum_congr rfl fun n _ ↦ congrArg _ (AbelianK0.of_congr (ObjectProperty.isoMk _
-    ((DerivedCategory.homologyFunctorFactors A n).app K.obj).symm))
 
 /-- The homology class map is compatible with enlarging the class of complexes. -/
 @[simp]

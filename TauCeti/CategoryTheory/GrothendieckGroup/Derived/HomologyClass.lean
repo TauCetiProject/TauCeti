@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
+public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Homology
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
@@ -52,6 +53,8 @@ composite homomorphism (`TauCeti.AbelianK0.mapOfTriangulated_comp`).
 * `DerivedCategory.homologyClass_shift`, `DerivedCategory.homologyClass_singleFunctor_obj`,
   `DerivedCategory.homologyClass_singleFunctor_zero_obj`: the homology classes of shifts and of
   objects placed in one degree.
+* `TauCeti.QuasiIsoK0.homologyClass_of_eq_homologyClass_Q_obj`: the homology class of a complex
+  (`TauCeti.QuasiIsoK0.homologyClass`) is that of the object it defines in the derived category.
 * `TauCeti.AbelianK0.mapOfTriangulated_homologyClass` and
   `TauCeti.AbelianK0.map₂OfTriangulated_homologyClass_homologyClass`: the values of these
   homomorphisms on homology classes.
@@ -181,6 +184,24 @@ theorem map_ιOfLE_homologyClass {P' : ObjectProperty A} [P'.ContainsZero] [P'.I
     (ObjectProperty.FullSubcategory.ext (ObjectProperty.ιOfLE_obj_obj h _))
 
 end DerivedCategory
+
+/-! ### Comparison with the homology class of a complex -/
+
+/-- The homology class of a complex is that of the object it defines in the derived category. -/
+theorem TauCeti.QuasiIsoK0.homologyClass_of_eq_homologyClass_Q_obj
+    {P : ObjectProperty (CochainComplex A ℤ)} [EssentiallySmall.{w₁} P.FullSubcategory]
+    {S : ObjectProperty A} [S.ContainsZero] [S.IsClosedUnderKernels] [S.IsClosedUnderCokernels]
+    [S.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} S.FullSubcategory]
+    (hP : ∀ K, P K → ∀ n, S (K.homology n))
+    (hfin : ∀ K, P K → ∃ s : Finset ℤ, ∀ n ∉ s, IsZero (K.homology n)) (K : P.FullSubcategory) :
+    homologyClass hP hfin (of K) =
+      (DerivedCategory.homologyClass (bounded_inf_homologyIn_Q_obj_iff.2
+        ⟨hfin _ K.property, hP _ K.property⟩) : AbelianK0.{w} S.FullSubcategory) := by
+  obtain ⟨s, hs⟩ := hfin _ K.property
+  rw [homologyClass_of hP hfin K hs, homologyClass_eq_sum _ fun n hn ↦
+    (hs n hn).of_iso ((homologyFunctorFactors A n).app K.obj)]
+  exact Finset.sum_congr rfl fun n _ ↦ congrArg _ (AbelianK0.of_congr (ObjectProperty.isoMk _
+    ((homologyFunctorFactors A n).app K.obj).symm))
 
 /-! ### Triangulated functors -/
 
