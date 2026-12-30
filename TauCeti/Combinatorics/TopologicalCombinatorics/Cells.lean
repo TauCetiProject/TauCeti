@@ -366,25 +366,27 @@ theorem single_last_mem_kuhnCells_iff (hN : 0 < N) {σ : Equiv.Perm (Fin n)} :
   · rintro rfl i j hij
     simpa [Fin.revPerm_symm] using hij
 
-/-- The partial sums of the vertex `t` of the corner cell: `x₀ + ⋯ + xⱼ` is `1` once the step
+/-- The partial sums of the vertex `t` of the staircase with base point `(0, …, 0, a)` and steps
+taken in decreasing order, such as the corner cell: `x₀ + ⋯ + xⱼ` is `1` once the step
 `e_j - e_(j+1)` has been taken, and `0` before. -/
-theorem prefixSum_kuhnVertex_single_last_revPerm (t : Fin (n + 1)) (j : Fin n) :
-    prefixSum (j.val + 1) (kuhnVertex (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm t) =
+theorem prefixSum_kuhnVertex_single_last_revPerm {a : ℤ} (t : Fin (n + 1)) (j : Fin n) :
+    prefixSum (j.val + 1) (kuhnVertex (Pi.single (Fin.last n) a) Fin.revPerm t) =
       if j.rev.castSucc < t then 1 else 0 := by
   rw [prefixSum_kuhnVertex, prefixSum_single, Fin.val_last, ite_eq_right_iff.2 (by omega), zero_add,
     Fin.revPerm_symm, Fin.revPerm_apply]
 
-/-- The vertex `t` of the corner cell is `e_(n-t) + (N - 1) e_n`: the base point `(0, …, 0, N)` for
-`t = 0`, and otherwise the base point with one unit moved from the last coordinate to the
-coordinate `n - t`. -/
-theorem kuhnVertex_single_last_revPerm (t : Fin (n + 1)) :
-    kuhnVertex (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm t =
-      Pi.single t.rev 1 + Pi.single (Fin.last n) ((N : ℤ) - 1) := by
+/-- The vertex `t` of the staircase with base point `(0, …, 0, a)` and steps taken in decreasing
+order is `e_(n-t) + (a - 1) e_n`: the base point for `t = 0`, and otherwise the base point with one
+unit moved from the last coordinate to the coordinate `n - t`. For `a = N` this is the corner
+cell. -/
+theorem kuhnVertex_single_last_revPerm {a : ℤ} (t : Fin (n + 1)) :
+    kuhnVertex (Pi.single (Fin.last n) a) Fin.revPerm t =
+      Pi.single t.rev 1 + Pi.single (Fin.last n) (a - 1) := by
   refine eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun j ↦ ?_
   · simp only [sum_kuhnVertex, Pi.add_apply, sum_add_distrib, sum_pi_single', mem_univ, ite_true]
     omega
   · rw [prefixSum_kuhnVertex_single_last_revPerm, prefixSum_add, prefixSum_single, prefixSum_single,
-      Fin.val_last, ite_eq_right_iff.2 (by omega : n < j.val + 1 → (N : ℤ) - 1 = 0), add_zero]
+      Fin.val_last, ite_eq_right_iff.2 (by omega : n < j.val + 1 → a - 1 = 0), add_zero]
     simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_rev]
     split_ifs <;> omega
 

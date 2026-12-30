@@ -102,9 +102,10 @@ theorem isSpernerLabelling_leastPositiveLabel (hN : 0 < N) :
 
 /-! ### The corner cell at `(0, …, 0, N)` -/
 
-/-- The vertex `t` of the corner cell carries the label `n - t`. -/
-theorem leastPositiveLabel_kuhnVertex_single_last_revPerm (t : Fin (n + 1)) :
-    leastPositiveLabel (kuhnVertex (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm t) = t.rev := by
+/-- The vertex `t` of the staircase with base point `(0, …, 0, a)` and reversed step order, such as
+the corner cell, carries the label `n - t`. -/
+theorem leastPositiveLabel_kuhnVertex_single_last_revPerm {a : ℤ} (t : Fin (n + 1)) :
+    leastPositiveLabel (kuhnVertex (Pi.single (Fin.last n) a) Fin.revPerm t) = t.rev := by
   refine eq_of_forall_ge_iff fun i ↦ ?_
   induction i using Fin.lastCases with
   | last => simp [Fin.le_last]
@@ -168,9 +169,9 @@ theorem card_fullyLabelledCells_leastPositiveLabel (hN : 0 < N) :
 
 /-- **Owners in the fully labelled corner cell**: if every agent labels by the least positive
 coordinate, then at the vertex of the corner cell owned by `p` the label is `n - p`, so the agents
-choose `n + 1` different labels. -/
-theorem leastPositiveLabel_kuhnVertexByOwner_single_last_revPerm (p : Fin (n + 1)) :
-    leastPositiveLabel (kuhnVertexByOwner (Pi.single (Fin.last n) (N : ℤ)) Fin.revPerm p) =
+choose `n + 1` different labels. This holds for any base point `(0, …, 0, a)`. -/
+theorem leastPositiveLabel_kuhnVertexByOwner_single_last_revPerm {a : ℤ} (p : Fin (n + 1)) :
+    leastPositiveLabel (kuhnVertexByOwner (Pi.single (Fin.last n) a) Fin.revPerm p) =
       p.rev := by
   rw [kuhnVertexByOwner_eq, kuhnOwner_single_last, sub_zero,
     leastPositiveLabel_kuhnVertex_single_last_revPerm]
