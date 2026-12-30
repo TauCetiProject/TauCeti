@@ -102,11 +102,8 @@ theorem finite_setOf_cylinderClass_eq_and_setIntegral_floerEnergyDensity_le
   have hE (i : ι) (T : ℝ) : ∫⁻ z in Ioo (-(T + 1)) (T + 1) ×ˢ Icc 0 1,
       ENNReal.ofReal (σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) i.val z) ≤
         ENNReal.ofReal E₀ := by
-    have hae : ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] univ ×ˢ Ico 0 1 :=
-      Measure.set_prod_ae_eq .rfl Ico_ae_eq_Icc.symm
     refine (lintegral_mono_set (prod_mono_left (subset_univ _))).trans ?_
-    rw [setLIntegral_congr hae, ← ofReal_integral_eq_lintegral_ofReal (hu i).integrableOn
-      (.of_forall fun z ↦ floerEnergyDensity_nonneg hω (hJt z.2 _) ((hu i).isComplexLinearMap z))]
+    rw [(hu i).setLIntegral_ofReal_floerEnergyDensity_eq hω hJt]
     exact ENNReal.ofReal_le_ofReal i.property.choose_spec
   -- The classes are determined by the lifted cap classes, of which there are finitely many.
   have hfin := SphericalCapClass.finite_range_transportAlong_of_forall_norm_rectangleIntegral_le

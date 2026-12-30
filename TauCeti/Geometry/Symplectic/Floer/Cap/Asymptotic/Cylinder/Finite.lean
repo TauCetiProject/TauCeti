@@ -95,9 +95,6 @@ theorem finite_range_transportAlong_of_forall_norm_rectangleIntegral_le
   rw [transportAlong_mk, area_mk, area_mk] at hlim
   have hle := le_of_tendsto_of_frequently hlim.norm (hC φ i)
   rw [Real.norm_eq_abs] at hle
-  linarith [abs_sub_abs_le_abs_sub (RawCap.area (φ.val : RoughForm I M ℝ 2) hc₀
-    (RawCap.transportAlong (cylinderLoopHomotopy (hu i).continuous
-      (apply_mk_zero_eq_apply_mk_one (hup i)) (h₀ i) (h₁ i)) D))
-    (RawCap.area (φ.val : RoughForm I M ℝ 2) hc₁ D)]
+  exact sub_le_iff_le_add.1 ((abs_sub_abs_le_abs_sub _ _).trans hle)
 
 end TauCeti.Floer.SphericalCapClass

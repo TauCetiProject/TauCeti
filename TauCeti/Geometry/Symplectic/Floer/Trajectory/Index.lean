@@ -14,7 +14,6 @@ import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.CapClass
-import TauCeti.Geometry.Symplectic.Floer.Stationary
 
 /-!
 # The class, the index and the energy of a Floer trajectory
@@ -71,13 +70,11 @@ cap classes either.
   classes.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_add`,
   `TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk`: translations preserve the index, so the
-  trajectories in a class of the moduli space have the same index.
+  trajectories which represent a point of the moduli space have the same index.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_snd`: a stationary trajectory has index `0`.
 * `setIntegral_floerEnergyDensity_eq_action_sub_action_add_area` in the namespace
   `TauCeti.SmoothTwoForm.IsFloerTrajectory`: the energy of a Floer trajectory at cap classes of its
   ends.
-* `TauCeti.SmoothTwoForm.IsFloerTrajectory.setIntegral_floerEnergyDensity_pos_of_exists_ne`: a
-  trajectory which depends on `s` has positive energy.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.hamiltonianAction_lt_add_area_cylinderClass`: the strict
   action inequality for trajectories of nonzero index.
 * `setIntegral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub` in the
@@ -142,36 +139,6 @@ theorem hasLoopLimit_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
   simp [Prod.map]
 
 end LoopLimit
-
-section Positive
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
-  {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
-  {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {x₀ x₁ : ℝ → M} {u : ℝ × ℝ → M}
-
-/-- **A Floer trajectory which depends on `s` has positive energy.** -/
-theorem setIntegral_floerEnergyDensity_pos_of_exists_ne (hω : ω.IsNondegenerate)
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
-    (hu : IsFloerTrajectory ω H J x₀ x₁ u) (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
-    0 < ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z := by
-  have hnn (z : ℝ × ℝ) : 0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z :=
-    floerEnergyDensity_nonneg hω (hJt z.2 _) (hu.isComplexLinearMap z)
-  refine (integral_nonneg hnn).lt_of_ne' fun h₀ ↦ ?_
-  -- A trajectory of zero energy is stationary.
-  obtain ⟨s, t, hst⟩ := hns
-  refine hst (hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero hH hu.contMDiff_one
-    hu.apply_add_one _ (fun z _ ↦ hJt z.2 _)
-    (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hu.isComplexLinearMap z)) ?_
-    s t)
-  have hae : ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] univ ×ˢ Ico 0 1 :=
-    Measure.set_prod_ae_eq .rfl Ico_ae_eq_Icc.symm
-  rw [setLIntegral_congr hae,
-    ← ofReal_integral_eq_lintegral_ofReal hu.integrableOn (.of_forall hnn), h₀, ENNReal.ofReal_zero]
-
-end Positive
 
 section Loops
 
@@ -402,7 +369,7 @@ theorem index_comp_snd
   rw [hu.index_eq_index hσ hc hH κ κ κ' κ, index_def, cylinderClass_comp_snd, map_zero, mul_zero,
     add_zero, sub_self]
 
-/-- The **index of a class of the moduli space** of Floer trajectories from `x₀` to `x₁`, read at
+/-- The **index of a point of the moduli space** of Floer trajectories from `x₀` to `x₁`, read at
 cap classes of the ends: `μ(x₁, κ₁) - μ(x₀, κ₀) + 2 c₁(A)` for the class `A` of the point
 (`TauCeti.SmoothTwoForm.FloerModuliSpace.cylinderClass`). It is the index
 `TauCeti.SmoothTwoForm.IsFloerTrajectory.index` of any trajectory which represents the point
@@ -413,7 +380,15 @@ def _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index (κ₀ : OrbitCapClass a
     CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₀, κ₀⟩ +
     2 * PeriodGroup.chern _ _ (FloerModuliSpace.cylinderClass κ₀ κ₁ q)
 
-/-- The index of the class of a Floer trajectory in the moduli space is the index of the
+/-- The defining equation of `TauCeti.SmoothTwoForm.FloerModuliSpace.index`. -/
+theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_def (κ₀ : OrbitCapClass a c x₀)
+    (κ₁ : OrbitCapClass a c x₁) (q : FloerModuliSpace σ H J x₀.val x₁.val) :
+    FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₁, κ₁⟩ -
+      CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₀, κ₀⟩ +
+      2 * PeriodGroup.chern _ _ (FloerModuliSpace.cylinderClass κ₀ κ₁ q) :=
+  (rfl)
+
+/-- The index of the point of the moduli space represented by a Floer trajectory is the index of the
 trajectory. -/
 @[simp]
 theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk
@@ -423,7 +398,7 @@ theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk
       (mem_floerTrajectorySpace.1 f.property).index hσ hc hH κ₀ κ₁ :=
   (rfl)
 
-/-- **The index of a class of the moduli space does not depend on the cap classes** of the ends. -/
+/-- **The index of a point of the moduli space does not depend on the cap classes** of the ends. -/
 theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_eq_index
     (κ₀ κ₀' : OrbitCapClass a c x₀) (κ₁ κ₁' : OrbitCapClass a c x₁)
     (q : FloerModuliSpace σ H J x₀.val x₁.val) :
