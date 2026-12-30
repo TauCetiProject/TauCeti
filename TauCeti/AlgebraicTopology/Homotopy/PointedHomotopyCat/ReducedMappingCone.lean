@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat
+public import TauCeti.Topology.Homotopy.ReducedMappingCone.PairQuotient
 public import TauCeti.Topology.Homotopy.ReducedMappingCone.Puppe
 
 /-!
-# The cofiber of the target inclusion in the pointed homotopy category
+# Reduced mapping cones in the pointed homotopy category
 
 For a based map `f : X → Y` with target inclusion `i : Y → C_f` into its reduced mapping cone,
 the reduced mapping cone `C_i` is isomorphic to the reduced suspension `ΣX` in the pointed homotopy
@@ -22,6 +23,10 @@ identifies the next term of the cofiber sequence `X → Y → C_f → C_i` with 
 it with `Σf` up to the sign of the reversal. This is how the sequence continues to the Puppe
 sequence `X → Y → C_f → ΣX → ΣY → ⋯`.
 
+For the inclusion `A → X` of a subset with the homotopy extension property, the reduced mapping cone
+is isomorphic to the pointed quotient `X/A` (`TauCeti.PointedHomotopyCat.coneIsoPairQuotient`), so
+the cofiber sequence of `A → X` can be written with `X/A` in place of the cone.
+
 ## Main declarations
 
 * `TauCeti.PointedHomotopyCat.inclConeIso`: the isomorphism `C_i ≅ ΣX`.
@@ -29,6 +34,8 @@ sequence `X → Y → C_f → ΣX → ΣY → ⋯`.
   followed by the isomorphism is the collapse `C_f → ΣX`.
 * `TauCeti.PointedHomotopyCat.inclConeIso_inv_comp_quotient_map_collapse`: the inverse followed
   by the collapse `C_i → ΣY` is the reversal followed by `Σf`.
+* `TauCeti.PointedHomotopyCat.coneIsoPairQuotient`: the mapping cone of `A → X` is isomorphic to
+  `X/A` if `A` has the homotopy extension property.
 
 ## References
 
@@ -88,5 +95,28 @@ theorem inclConeIso_inv_comp_quotient_map_collapse :
   simpa only [comp_eq_hom_comp, Hom.toContinuousMap_comp, reducedSuspension_map_toContinuousMap,
     reducedSuspensionReverse_toContinuousMap] using
     homotopicRel_collapse_comp_suspensionToInclCone f
+
+section PairQuotient
+
+variable (X : BasedTopologicalSpace.{u}) {A : Set X.carrier} (hA : X.basepoint ∈ A)
+  (h : HasHomotopyExtensionProperty A)
+
+/-- **The cone of a cofibration is its quotient.** For a subset `A` of `X` with the homotopy
+extension property, collapsing the cone is an isomorphism from the reduced mapping cone of `A → X`
+to `X/A` in the pointed homotopy category. -/
+def coneIsoPairQuotient :
+    quotient.obj (reducedMappingCone (ofSubsetι X hA)) ≅ quotient.obj (pairQuotient X A) :=
+  have : IsIso (quotient.map (toPairQuotient X hA)) :=
+    have ⟨r, h₁, h₂⟩ := exists_homotopyInverse_toPairQuotient X hA h
+    ⟨quotient.map r, (quotient_map_comp_eq_id_iff _ _).2 (by simpa using h₁),
+      (quotient_map_comp_eq_id_iff _ _).2 (by simpa using h₂)⟩
+  asIso (quotient.map (toPairQuotient X hA))
+
+@[simp]
+theorem coneIsoPairQuotient_hom :
+    (coneIsoPairQuotient X hA h).hom = quotient.map (toPairQuotient X hA) :=
+  (rfl)
+
+end PairQuotient
 
 end TauCeti.PointedHomotopyCat
