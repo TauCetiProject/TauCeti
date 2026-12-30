@@ -195,9 +195,9 @@ theorem primrec₂_joinLeftPrefix : Primrec₂ joinLeftPrefix :=
     ((Primrec.list_getD 0).comp (Primrec.fst.comp Primrec.fst)
       (Primrec.nat_double.comp Primrec.snd)).to₂).to₂
 
-/-- On a prefix of `(A.join B).indicator 1` of length at least `2 * k`, `joinLeftPrefix` recovers
-the length-`k` prefix of `A.indicator 1`. -/
-theorem joinLeftPrefix_map_range_indicator {A B : Set ℕ} {k L : ℕ} (hL : 2 * k ≤ L) :
+/-- On a prefix of `(A.join B).indicator 1` of length `L` with `2 * k ≤ L + 1`, `joinLeftPrefix`
+recovers the length-`k` prefix of `A.indicator 1`. -/
+theorem joinLeftPrefix_map_range_indicator {A B : Set ℕ} {k L : ℕ} (hL : 2 * k ≤ L + 1) :
     ((List.range L).map ((A.join B).indicator (1 : ℕ → ℕ))).joinLeftPrefix k =
       (List.range k).map (A.indicator (1 : ℕ → ℕ)) := by
   refine List.ext_getElem (by simp) fun x h1 h2 => ?_

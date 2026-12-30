@@ -26,6 +26,10 @@ computations.
 
 ## Main results
 
+* `TauCeti.Oracle.Single.Code.evalBit_def`,
+  `TauCeti.Oracle.Single.Code.evalBit_eq_some_iff`,
+  `TauCeti.Oracle.Single.Code.evalBit_eq_none_iff`: definitional unfolding and success/failure
+  characterizations.
 * `TauCeti.Oracle.Single.Code.primrec_evalBit`,
   `TauCeti.Oracle.Single.Code.primrec_evalBit_list`,
   `TauCeti.Oracle.Single.Code.primrec_evalBit_beq_some_true`: primitive recursiveness of bounded
@@ -56,6 +60,11 @@ namespace TauCeti.Oracle.Single.Code
 output `0`, `some true` on output `1`, and `none` otherwise. -/
 def evalBit (σ : ℕ → Option ℕ) (s : ℕ) (c : Code) (n : ℕ) : Option Bool :=
   (evaln σ s c n).bind fun d => Encodable.decode₂ Bool d.output
+
+/-- Definitional unfolding of `evalBit` in terms of `evaln` and `Encodable.decode₂ Bool`. -/
+theorem evalBit_def (σ : ℕ → Option ℕ) (s : ℕ) (c : Code) (n : ℕ) :
+    evalBit σ s c n = (evaln σ s c n).bind fun d => Encodable.decode₂ Bool d.output := by
+  rw [evalBit]
 
 /-- Bounded Boolean evaluation is primitive recursive, uniformly in a parameter on which the
 oracle answers depend primitive recursively. -/
@@ -90,6 +99,20 @@ theorem evalBit_eq_some_iff {σ : ℕ → Option ℕ} {s : ℕ} {c : Code} {n : 
   rw [evalBit, Option.bind_eq_some_iff]
   simp [Encodable.decode₂_eq_some, eq_comm]
 
+/-- `evalBit` returns `none` iff bounded evaluation fails or produces an output outside
+`{0, 1}`. -/
+@[simp]
+theorem evalBit_eq_none_iff {σ : ℕ → Option ℕ} {s : ℕ} {c : Code} {n : ℕ} :
+    evalBit σ s c n = none ↔
+      evaln σ s c n = none ∨ ∃ d, evaln σ s c n = some d ∧ d.output ≠ 0 ∧ d.output ≠ 1 := by
+  cases h : evaln σ s c n with
+  | none => simp [evalBit, h]
+  | some d =>
+    simp only [evalBit, h, Option.bind_some, reduceCtorEq, Option.some.injEq,
+      exists_eq_left', false_or]
+    rw [← not_iff_not, not_and_or, not_not, not_not, ← Ne, Encodable.decode₂_ne_none_iff]
+    simp only [Set.mem_range, Bool.exists_bool, encode_false, encode_true, eq_comm]
+
 /-- Oracle answers agreeing below the fuel produce the same bounded Boolean run. -/
 theorem evalBit_eq_of_eqOn {σ τ : ℕ → Option ℕ} {s : ℕ} {c : Code} {n : ℕ}
     (h : Set.EqOn σ τ (Set.Iio s)) :
@@ -114,14 +137,16 @@ theorem evalBit_range_map_eq_some_iff {O : ℕ → ℕ} {k s : ℕ} {c : Code} {
     evalBit_eq_of_eqOn fun z hz => (List.getElem?_map_range_eq_of_le O hsk (Set.mem_Iio.1 hz)).symm
   rw [heq, evalBit_eq_some_iff, evaln_range_map]
 
-/-- Soundness of `evalBit` against a prefix of a total oracle `O` of length `k ≥ s`. -/
+/-- Soundness of `evalBit` against any finite prefix of a total oracle `O`. -/
 theorem evalBit_range_map_sound {O : ℕ → ℕ} {k s : ℕ} {c : Code} {n : ℕ} {b : Bool}
-    (hsk : s ≤ k) (hb : evalBit (fun z => ((List.range k).map O)[z]?) s c n = some b) :
+    (hb : evalBit (fun z => ((List.range k).map O)[z]?) s c n = some b) :
     encode b ∈ eval (O : ℕ →. ℕ) c n := by
-  obtain ⟨d, hd, hout⟩ := (evalBit_range_map_eq_some_iff hsk).1 hb
-  exact hout ▸ evaln_sound hd fun z _ y hy => by
-    simp only [Option.some.injEq] at hy
-    simp [PFun.coe_val, hy]
+  obtain ⟨d, hd, hout⟩ := evalBit_eq_some_iff.1 hb
+  refine hout ▸ evaln_sound hd fun z _ y hy => ?_
+  rw [List.getElem?_map, Option.map_eq_some_iff] at hy
+  obtain ⟨a, ha, rfl⟩ := hy
+  obtain ⟨_, rfl⟩ := List.getElem?_eq_some_iff.1 ha
+  simp [PFun.coe_val]
 
 /-- A successful bounded Boolean run against a prefix of a total oracle `O` persists as both
 fuel and prefix length grow together. -/
@@ -152,12 +177,9 @@ theorem eventually_evalBit_range_map_decide {O : ℕ → ℕ} {c : Code} {n : �
       evalBit (fun z => ((List.range s).map O)[z]?) s c n =
         some (decide (1 ∈ eval (O : ℕ →. ℕ) c n)) := by
   obtain ⟨b, hb⟩ := htot
-  have hb' : encode b = 1 ↔ 1 ∈ eval (O : ℕ →. ℕ) c n :=
-    ⟨fun h => h ▸ hb, fun h => Part.mem_unique hb h⟩
   have hdec : decide (1 ∈ eval (O : ℕ →. ℕ) c n) = b := by
-    cases b
-    · rw [decide_eq_false_iff_not]; intro h1; exact absurd (hb'.2 h1) (by decide)
-    · rw [decide_eq_true_eq]; exact hb'.1 rfl
+    rw [Bool.eq_iff_iff, decide_eq_true_eq, Part.eq_some_iff.2 hb, Part.mem_some_iff,
+      ← encode_true, encode_inj, eq_comm]
   exact hdec ▸ eventually_evalBit_range_map hb
 
 /-- If `c` halts on `n` with use `0` against every answer table, then `evalBit` does not depend

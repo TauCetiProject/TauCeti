@@ -771,12 +771,8 @@ end BoundedAnswers
 /-- A run with fuel `k` depends only on the first `k` optional answers. Truncating the answers
 to a list of length `k` preserves failure as well as output and use. -/
 theorem evaln_range_map_option (σ : ℕ → Option ℕ) (k : ℕ) (c : Code) (n : ℕ) :
-    evaln (fun z => (((List.range k).map σ)[z]?).bind id) k c n = evaln σ k c n := by
-  apply Option.ext
-  intro d
-  constructor <;> intro hd <;>
-    refine evaln_eq_some_of_eqOn hd fun z hz => ?_
-  all_goals simp [(Set.mem_Iio.1 hz).trans_le (evaln_use_le hd)]
+    evaln (fun z => (((List.range k).map σ)[z]?).bind id) k c n = evaln σ k c n :=
+  evaln_eq_of_eqOn fun z hz => by simp [Set.mem_Iio.1 hz]
 
 /-- A run with fuel `k` sees only the first `k` answers of a total oracle. -/
 theorem evaln_range_map (O : ℕ → ℕ) (k : ℕ) (c : Code) (n : ℕ) :

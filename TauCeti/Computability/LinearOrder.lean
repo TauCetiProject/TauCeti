@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.SingleOracle.Code
-import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Finite
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.EvalBit
@@ -100,20 +99,11 @@ private theorem evalBit_eq_of_eqOn {l₁ l₂ : List ℕ} {e s i j : ℕ}
     evalBit l₁ e s i j = evalBit l₂ e s i j :=
   Code.evalBit_eq_of_eqOn fun z hz => h z (Set.mem_Iio.1 hz)
 
-private theorem evalBit_mono {l₁ l₂ : List ℕ} {e s₁ s₂ i j : ℕ} {b : Bool}
-    (hs : s₁ ≤ s₂) (h : ∀ z < s₁, l₁[z]? = l₂[z]?) (hb : evalBit l₁ e s₁ i j = some b) :
-    evalBit l₂ e s₂ i j = some b := by
-  rw [evalBit_eq_of_eqOn h] at hb
-  exact Code.evalBit_mono hs hb
-
-private theorem evalBit_zero (l : List ℕ) (e i j : ℕ) : evalBit l e 0 i j = none :=
-  Code.evalBit_zero _ _ _
-
 private theorem evalBit_range_map_sound {Y : Set ℕ} {k e s i j : ℕ} {b : Bool}
-    (hsk : s ≤ k) (hb : evalBit ((List.range k).map (Y.indicator 1)) e s i j = some b) :
+    (hb : evalBit ((List.range k).map (Y.indicator 1)) e s i j = some b) :
     encode b ∈ Code.eval Y.oracle (ofNat Code e) (Nat.pair i j) := by
   rw [Y.oracle_eq_indicator]
-  exact Code.evalBit_range_map_sound hsk (by simpa [evalBit, List.getElem?_map] using hb)
+  exact Code.evalBit_range_map_sound (by simpa [evalBit, List.getElem?_map] using hb)
 
 /-! ### Stage acceptance and frontier advancement -/
 
@@ -209,7 +199,7 @@ private theorem canAdvance_eq_of_eqOn {l₁ l₂ : List ℕ} {e s k : ℕ}
   canAdvance_congr fun _ _ => evalBit_eq_of_eqOn h
 
 private theorem canAdvance_zero (l : List ℕ) (e k : ℕ) : canAdvance l e 0 k = false := by
-  simp only [canAdvance, evalBit_zero, Option.isSome_none, Bool.false_and,
+  simp only [canAdvance, evalBit, Code.evalBit_zero, Option.isSome_none, Bool.false_and,
     List.all_eq_false, List.mem_range, Nat.lt_succ_iff]
   exact ⟨0, Nat.zero_le k, fun h => by
     have := List.all_eq_true.1 h 0 (List.mem_range.2 (Nat.zero_lt_succ k))
@@ -466,7 +456,7 @@ private theorem canAdvance_of_mem_domain {k s : ℕ} (hsk : s ≤ k) (hs : s ∈
 private theorem evalBit_diag_of_mem_domain {k s : ℕ} (hsk : s ≤ k) (hs : s ∈ domain Y e) :
     let l := (List.range k).map (Y.indicator (1 : ℕ → ℕ))
     evalBit l e k (frontier l e s) (frontier l e s) = some true :=
-  evalBit_mono hsk (fun _ _ => rfl) ((mem_domain_unpack hsk).1 hs).2
+  Code.evalBit_mono hsk ((mem_domain_unpack hsk).1 hs).2
 
 private theorem canAdvance_max {l : List ℕ} {e a b : ℕ}
     (ha : canAdvance l e a (frontier l e a) = true)
@@ -516,16 +506,17 @@ theorem le_trans (hab : le Y e a b) (hbc : le Y e b c) : le Y e a c := by
       _ (frontier_mono hck')
       (evalBit_diag_of_mem_domain hak ha) (evalBit_diag_of_mem_domain hbk hb)
       (evalBit_diag_of_mem_domain hck' hc)
-      (evalBit_mono (le_max_left _ _) (fun _ _ => rfl) heab)
-      (evalBit_mono (max_le hbk hck') (fun _ _ => rfl) hebc)
+      (Code.evalBit_mono (le_max_left _ _) heab)
+      (Code.evalBit_mono (max_le hbk hck') hebc)
   refine (le_iff_unpack (k := k) (max_le hak hck')).2 ⟨ha, hc, ?_⟩
   have hsome : (evalBit l e (max a c) (frontier l e a) (frontier l e c)).isSome = true :=
     (canAdvance_eq_true_iff.1 (canAdvance_max hca hcc)).1
       _ (frontier_mono (le_max_left a c)) _ (frontier_mono (le_max_right a c))
   obtain ⟨b', hb'⟩ := Option.isSome_iff_exists.1 hsome
-  have := evalBit_mono (max_le hak hck') (fun _ _ => rfl) hb'
-  rw [heac, Option.some.injEq] at this
-  exact this ▸ hb'
+  have hmono : evalBit l e k (frontier l e a) (frontier l e c) = some b' :=
+    Code.evalBit_mono (max_le hak hck') hb'
+  rw [heac, Option.some.injEq] at hmono
+  exact hmono ▸ hb'
 
 /-- Totality of `le Y e` on `domain Y e`. -/
 theorem le_total_of_mem (ha : a ∈ domain Y e) (hb : b ∈ domain Y e) :
@@ -594,24 +585,16 @@ theorem exists_code_le :
     ∃ c : Code, ∀ (Y : Set ℕ) (e a b : ℕ),
       Code.eval Y.oracle c (Nat.pair e (Nat.pair a b)) =
         Part.some (if le Y e a b then 1 else 0) := by
-  let bnd : ℕ → ℕ := fun n => max n.unpair.2.unpair.1 n.unpair.2.unpair.2
-  let g : ℕ → List ℕ → ℕ := fun n l =>
-    encode (leBool l n.unpair.1 n.unpair.2.unpair.1 n.unpair.2.unpair.2)
-  have harg : Primrec fun n : ℕ => n.unpair.2.unpair :=
-    Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair)
-  have hbnd : Primrec bnd :=
-    Primrec.nat_max.comp (Primrec.fst.comp harg) (Primrec.snd.comp harg)
-  have hg : Primrec₂ g :=
-    Primrec.encode.comp <| primrec_leBool.comp <|
-      Primrec.snd.pair <|
-        (Primrec.fst.comp (Primrec.unpair.comp Primrec.fst)).pair <|
-          (Primrec.fst.comp (harg.comp Primrec.fst)).pair
-            (Primrec.snd.comp (harg.comp Primrec.fst))
+  have hbnd : Primrec fun p : ℕ × ℕ × ℕ => max p.2.1 p.2.2 :=
+    Primrec.nat_max.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)
+  have hg : Primrec₂ fun (p : ℕ × ℕ × ℕ) (l : List ℕ) => leBool l p.1 p.2.1 p.2.2 :=
+    (primrec_leBool.comp (Primrec.snd.pair Primrec.fst)).to₂
   obtain ⟨c, hc⟩ := Code.exists_code_answers_apply_bound hbnd.to_comp hg.to_comp
   refine ⟨c, fun Y e a b => ?_⟩
-  rw [Y.oracle_eq_indicator, hc]
-  simp only [bnd, g, Nat.unpair_pair, le]
-  by_cases h : leBool ((List.range (max a b)).map (Y.indicator 1)) e a b = true <;> simp [h]
+  have hev := hc (Y.indicator 1) (e, a, b)
+  simp only [encode_prod_val, encode_nat] at hev
+  rw [Y.oracle_eq_indicator, hev, le]
+  cases leBool ((List.range (max a b)).map (Y.indicator 1)) e a b <;> simp
 
 open Classical in
 /-- One oracle program uniformly computes membership in `domain Y e` from `Y` on input
@@ -762,11 +745,10 @@ private theorem mem_domain_of_frontier_eq {Y : Set ℕ} {e s k : ℕ}
   have hsome : (evalBit ((List.range s).map (Y.indicator 1)) e s k k).isSome = true :=
     (canAdvance_eq_true_iff.1 hcas).1 k le_rfl k le_rfl
   obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 hsome
-  have hb_mem := evalBit_range_map_sound le_rfl hb
   have hb_true : b = true := by
-    cases b
-    · exact absurd (Part.mem_unique hb_mem h1) (by decide)
-    · rfl
+    rw [Part.eq_some_iff.2 (evalBit_range_map_sound hb), Part.mem_some_iff,
+      ← encode_true, encode_inj] at h1
+    exact h1.symm
   exact (mem_domain_unpack le_rfl).2 (by rw [hfs]; exact ⟨hcas, hb_true ▸ hb⟩)
 
 private theorem eval_frontier_iff_le {Y : Set ℕ} {e : ℕ} (x y : Elem Y e) :
@@ -793,11 +775,9 @@ private theorem eval_frontier_iff_le {Y : Set ℕ} {e : ℕ} (x y : Elem Y e) :
   dsimp only at hiff
   rw [hiff]
   simp only [x.mem, y.mem, true_and]
-  rw [hfx, hfy, hb]
-  have hsound := evalBit_range_map_sound (k := M) le_rfl hb
-  cases b
-  · exact ⟨fun h1 => absurd (Part.mem_unique hsound h1) (by decide), fun h => by cases h⟩
-  · exact ⟨fun _ => rfl, fun _ => hsound⟩
+  rw [hfx, hfy, hb, Option.some.injEq,
+    Part.eq_some_iff.2 (evalBit_range_map_sound hb), Part.mem_some_iff,
+    ← encode_true, encode_inj, eq_comm]
 
 /-- Every valid code `e` for a `Y`-computable linear order presented by an embedding `f : α ↪ ℕ`
 produces an order isomorphism `Elem Y e ≃o α`. -/
@@ -812,7 +792,7 @@ theorem exists_orderIso_of_isLinearOrderCode (he : IsLinearOrderCode Y e)
   have hmem_range : ∀ x : Elem Y e,
       frontier ((List.range x.val).map (Y.indicator 1)) e x.val ∈ Set.range f := fun x =>
     (hrange _).2 (by
-      simpa using evalBit_range_map_sound le_rfl
+      simpa using evalBit_range_map_sound
         ((mem_domain_unpack (k := x.val) le_rfl).1 x.mem).2)
   let g : Elem Y e → α := fun x => (hmem_range x).choose
   have hfg : ∀ x : Elem Y e, f (g x) = frontier ((List.range x.val).map (Y.indicator 1)) e x.val :=

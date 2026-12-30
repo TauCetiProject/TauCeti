@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.Join
-public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.Jump.Hierarchy
 public import TauCeti.Computability.LinearOrder
 import Mathlib.Algebra.GroupWithZero.Indicator
@@ -19,40 +17,28 @@ import TauCeti.Computability.SingleOracle.Staged.Search
 /-!
 # Jump hierarchies along computable linear orders
 
-Given an oracle `Y : Set ℕ` and a strict order `lt` on a domain `D : Set ℕ`, a **jump hierarchy**
-on `(D, lt)` relative to `Y` is a set `J : Set ℕ` supported on `D` (every `p ∈ J` has
-`p.unpair.1 ∈ D`) whose `a`-th column `col J a = {n | Nat.pair a n ∈ J}` equals the Turing jump
-`(Y.join (below lt J a)).jump` for every `a ∈ D`, where `below lt J a = {p ∈ J | lt p.unpair.1 a}`
-collects the strictly earlier columns. Joining `Y` at every level is slightly different from
-Montalbán's convention (Definition V.12 / Observation V.14), which injects `Y` only at the first
-level; the two hierarchies are Turing equivalent level by level.
+This file specializes `TauCeti.JumpHierarchy.IsJumpHierarchy` (from
+`TauCeti.Computability.Jump.Hierarchy`, which also provides `col`, `below`, and existence and
+uniqueness along arbitrary well-founded relations) to the effectively enumerated `Y`-computable
+linear orders `L_e^Y` of `TauCeti.ComputableLinearOrder`.
 
-Along any well-founded relation on `D`, there is a unique jump hierarchy, constructed by
-well-founded recursion and proved unique by well-founded induction. For the effectively enumerated
-`Y`-computable linear orders `L_e^Y` of `TauCeti.ComputableLinearOrder`, a single oracle program
-puts "`J` is a jump hierarchy on `L_e^Y` relative to `Y`" in uniform `Π⁰₂` normal form against
-`Y.join J`. This uniformity is essential for analytical normal forms such as Spector–Gandy, where
-the matrix program cannot depend on the oracles.
+A single oracle program puts "`J` is a jump hierarchy on `L_e^Y` relative to `Y`" in uniform `Π⁰₂`
+normal form against `Y.join J`. This uniformity is essential for analytical normal forms such as
+Spector–Gandy, where the matrix program cannot depend on the oracles.
 
 ## Main definitions
 
-* `TauCeti.JumpHierarchy.IsJumpHierarchy`: jump hierarchy on an arbitrary `(D, lt)` relative to
-  `Y` (using `TauCeti.JumpHierarchy.col` and `TauCeti.JumpHierarchy.below` from
-  `TauCeti.Computability.Jump.Hierarchy`).
 * `TauCeti.JumpHierarchy.IsJumpHierarchyOn`: jump hierarchy on the indexed computable linear order
   `L_e^Y` relative to `Y`.
 
 ## Main results
 
-* `TauCeti.JumpHierarchy.IsJumpHierarchy.turingReducible_col`,
-  `TauCeti.JumpHierarchy.IsJumpHierarchy.turingReducible_jump_col_of_lt`: each column `a ∈ D`
-  computes `Y` and the jump of every strictly earlier column.
-* `TauCeti.JumpHierarchy.IsJumpHierarchy.unique`,
-  `TauCeti.JumpHierarchy.exists_isJumpHierarchy`,
-  `TauCeti.JumpHierarchy.existsUnique_isJumpHierarchy`: existence and uniqueness along any
-  well-founded relation on `D`.
-* `TauCeti.JumpHierarchy.isJumpHierarchy_empty_singleton_iff`: on a singleton order relative to
-  `∅`, the unique jump hierarchy is the column carrying `(∅ : Set ℕ).jump`.
+* `TauCeti.JumpHierarchy.isJumpHierarchyOn_iff`: unfolding characterization in terms of
+  `TauCeti.JumpHierarchy.IsJumpHierarchy`.
+* `TauCeti.JumpHierarchy.existsUnique_isJumpHierarchyOn`: existence and uniqueness whenever
+  `Elem Y e` is well-founded.
+* `TauCeti.JumpHierarchy.exists_index_isJumpHierarchyOn_empty_singleton`: concrete singleton check
+  relative to `∅`.
 * `TauCeti.JumpHierarchy.exists_code_bool_isJumpHierarchyOn`,
   `TauCeti.JumpHierarchy.exists_code_isJumpHierarchyOn`: uniform `Π⁰₂` normal form for
   `IsJumpHierarchyOn Y e J` against `(Y.join J).oracle`.
@@ -69,175 +55,6 @@ public section
 open Encodable Denumerable TauCeti.Oracle.Single
 
 namespace TauCeti.JumpHierarchy
-
-/-! ### Jump hierarchies -/
-
-/-- `J` is a **jump hierarchy** on `(D, lt)` relative to `Y` when every element of `J` lies in a
-column in `D` and each column `a ∈ D` equals `(Y.join (below lt J a)).jump`. -/
-def IsJumpHierarchy (Y D : Set ℕ) (lt : ℕ → ℕ → Prop) (J : Set ℕ) : Prop :=
-  (∀ p ∈ J, p.unpair.1 ∈ D) ∧ ∀ a ∈ D, col J a = (Y.join (below lt J a)).jump
-
-/-- Unfolding characterization of `IsJumpHierarchy`. -/
-theorem isJumpHierarchy_iff {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ} :
-    IsJumpHierarchy Y D lt J ↔
-      (∀ p ∈ J, p.unpair.1 ∈ D) ∧ ∀ a ∈ D, col J a = (Y.join (below lt J a)).jump :=
-  Iff.rfl
-
-/-- Every element of a jump hierarchy lies in a column in the domain. -/
-theorem IsJumpHierarchy.mem_domain {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ}
-    (h : IsJumpHierarchy Y D lt J) {p : ℕ} (hp : p ∈ J) : p.unpair.1 ∈ D :=
-  h.1 p hp
-
-/-- If `Nat.pair a n` belongs to a jump hierarchy, then `a` belongs to the domain. -/
-theorem IsJumpHierarchy.mem_domain_of_pair_mem {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ}
-    (h : IsJumpHierarchy Y D lt J) {a n : ℕ} (hp : Nat.pair a n ∈ J) : a ∈ D := by
-  simpa using h.1 (Nat.pair a n) hp
-
-/-- The jump equation for column `a ∈ D`. -/
-theorem IsJumpHierarchy.col_eq {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ}
-    (h : IsJumpHierarchy Y D lt J) {a : ℕ} (ha : a ∈ D) :
-    col J a = (Y.join (below lt J a)).jump :=
-  h.2 a ha
-
-/-- Columns outside the domain of a jump hierarchy are empty. -/
-theorem IsJumpHierarchy.col_eq_empty_of_notMem {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ}
-    (h : IsJumpHierarchy Y D lt J) {a : ℕ} (ha : a ∉ D) : col J a = ∅ := by
-  ext n
-  simp only [mem_col, Set.mem_empty_iff_false, iff_false]
-  exact fun hp => ha (h.mem_domain_of_pair_mem hp)
-
-/-- `IsJumpHierarchy` depends only on the domain and the restriction of `lt` to the domain. -/
-theorem IsJumpHierarchy.congr {Y D₁ D₂ : Set ℕ} {lt₁ lt₂ : ℕ → ℕ → Prop} {J : Set ℕ}
-    (hD : D₁ = D₂) (hlt : ∀ a ∈ D₁, ∀ b ∈ D₁, lt₁ a b ↔ lt₂ a b) :
-    IsJumpHierarchy Y D₁ lt₁ J ↔ IsJumpHierarchy Y D₂ lt₂ J := by
-  subst hD
-  refine and_congr_right fun hsupp => forall₂_congr fun a ha => ?_
-  have hbelow : below lt₁ J a = below lt₂ J a := by
-    ext p
-    simp only [mem_below]
-    exact and_congr_right fun hp => hlt p.unpair.1 (hsupp p hp) a ha
-  rw [hbelow]
-
-/-- Every column `a ∈ D` of a jump hierarchy relative to `Y` computes `Y`. -/
-theorem IsJumpHierarchy.turingReducible_col {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ}
-    (h : IsJumpHierarchy Y D lt J) {a : ℕ} (ha : a ∈ D) :
-    TuringReducible Y.oracle (col J a).oracle := by
-  rw [h.col_eq ha]
-  exact Set.turingReducible_join_left.trans (Set.turingReducible_jump _)
-
-/-- Every column `a ∈ D` computes the jump of every strictly earlier column `b` with `lt b a`. -/
-theorem IsJumpHierarchy.turingReducible_jump_col_of_lt {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
-    {J : Set ℕ} (h : IsJumpHierarchy Y D lt J) {a b : ℕ} (ha : a ∈ D) (hba : lt b a) :
-    TuringReducible (col J b).jump.oracle (col J a).oracle := by
-  have heq : col J b = col (below lt J a) b := by
-    ext n; simp [hba]
-  rw [h.col_eq ha, heq]
-  exact Set.turingReducible_jump_jump
-    ((col_turingReducible (below lt J a) b).trans Set.turingReducible_join_right)
-
-/-! ### Existence and uniqueness along well-founded orders -/
-
-/-- Along a well-founded relation on `D`, there is at most one jump hierarchy relative to `Y`. -/
-theorem IsJumpHierarchy.unique {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
-    (hwf : WellFounded fun x y : D => lt x.val y.val) {J₁ J₂ : Set ℕ}
-    (h₁ : IsJumpHierarchy Y D lt J₁) (h₂ : IsJumpHierarchy Y D lt J₂) : J₁ = J₂ := by
-  have hcol : ∀ a : D, col J₁ a.val = col J₂ a.val := by
-    intro a
-    refine hwf.induction (C := fun x => col J₁ x.val = col J₂ x.val) a fun x ih => ?_
-    rw [h₁.col_eq x.property, h₂.col_eq x.property]
-    congr 2
-    ext p
-    simp only [mem_below]
-    refine ⟨fun ⟨hp, hlt⟩ => ⟨?_, hlt⟩, fun ⟨hp, hlt⟩ => ⟨?_, hlt⟩⟩
-    · have hx := ih ⟨p.unpair.1, h₁.mem_domain hp⟩ hlt
-      rw [← Nat.pair_unpair p] at hp ⊢
-      exact mem_col.1 ((Set.ext_iff.1 hx p.unpair.2).1 (mem_col.2 hp))
-    · have hx := ih ⟨p.unpair.1, h₂.mem_domain hp⟩ hlt
-      rw [← Nat.pair_unpair p] at hp ⊢
-      exact mem_col.1 ((Set.ext_iff.1 hx p.unpair.2).2 (mem_col.2 hp))
-  ext p
-  rw [← Nat.pair_unpair p]
-  constructor
-  · intro hp
-    exact mem_col.1 ((Set.ext_iff.1 (hcol ⟨p.unpair.1, h₁.mem_domain_of_pair_mem hp⟩)
-      p.unpair.2).1 (mem_col.2 hp))
-  · intro hp
-    exact mem_col.1 ((Set.ext_iff.1 (hcol ⟨p.unpair.1, h₂.mem_domain_of_pair_mem hp⟩)
-      p.unpair.2).2 (mem_col.2 hp))
-
-/-- Along a well-founded relation on `D`, a jump hierarchy relative to `Y` exists. -/
-theorem exists_isJumpHierarchy {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
-    (hwf : WellFounded fun x y : D => lt x.val y.val) :
-    ∃ J, IsJumpHierarchy Y D lt J := by
-  let F : D → Set ℕ := hwf.fix fun a rec =>
-    (Y.join {p | ∃ (b : D) (hb : lt b.val a.val), p.unpair.1 = b.val ∧ p.unpair.2 ∈ rec b hb}).jump
-  let J : Set ℕ := {p | ∃ ha : p.unpair.1 ∈ D, p.unpair.2 ∈ F ⟨p.unpair.1, ha⟩}
-  refine ⟨J, fun p ⟨ha, _⟩ => ha, fun a ha => ?_⟩
-  have hcol : col J a = F ⟨a, ha⟩ := by
-    ext n
-    simp only [mem_col, J, Set.mem_ofPred_eq, Nat.unpair_pair, ha, exists_true_left]
-  have hbelow : below lt J a =
-      {p | ∃ (b : D) (_ : lt b.val a), p.unpair.1 = b.val ∧ p.unpair.2 ∈ F b} := by
-    ext p
-    simp only [mem_below, J, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨⟨hpD, hmem⟩, hlt⟩
-      exact ⟨⟨p.unpair.1, hpD⟩, hlt, rfl, hmem⟩
-    · rintro ⟨b, hlt, hpeq, hmem⟩
-      exact ⟨⟨hpeq ▸ b.property, by
-        have : (⟨p.unpair.1, hpeq ▸ b.property⟩ : D) = b := Subtype.ext hpeq
-        rwa [this]⟩, hpeq ▸ hlt⟩
-  rw [hcol, hbelow]
-  exact WellFounded.fix_eq hwf
-    (fun a rec =>
-      (Y.join {p | ∃ (b : D) (hb : lt b.val a.val),
-        p.unpair.1 = b.val ∧ p.unpair.2 ∈ rec b hb}).jump)
-    ⟨a, ha⟩
-
-/-- Along a well-founded relation on `D`, there is a unique jump hierarchy relative to `Y`. -/
-theorem existsUnique_isJumpHierarchy {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
-    (hwf : WellFounded fun x y : D => lt x.val y.val) :
-    ∃! J, IsJumpHierarchy Y D lt J := by
-  obtain ⟨J, hJ⟩ := exists_isJumpHierarchy (Y := Y) hwf
-  exact ⟨J, hJ, fun J' hJ' => hJ'.unique hwf hJ⟩
-
-/-- On a one-element order `{a}` relative to `Y`, the unique jump hierarchy places `(Y ⊕ ∅)'` in
-column `a`. -/
-theorem isJumpHierarchy_singleton_iff (Y : Set ℕ) (a : ℕ) (J : Set ℕ) :
-    IsJumpHierarchy Y {a} (fun _ _ => False) J ↔ J = Nat.pair a '' (Y.join ∅).jump := by
-  constructor
-  · rintro ⟨hsupp, hcol⟩
-    have ha := hcol a rfl
-    have hbelow : below (fun _ _ => False) J a = ∅ := by ext p; simp
-    rw [hbelow] at ha
-    ext p
-    constructor
-    · intro hp
-      have hp1 : p.unpair.1 = a := hsupp p hp
-      refine ⟨p.unpair.2, ?_, by rw [← hp1, Nat.pair_unpair]⟩
-      rw [← ha, mem_col, ← hp1, Nat.pair_unpair]
-      exact hp
-    · rintro ⟨n, hn, rfl⟩
-      rw [← ha, mem_col] at hn
-      exact hn
-  · rintro rfl
-    refine ⟨?_, ?_⟩
-    · rintro _ ⟨n, -, rfl⟩; simp
-    · intro b hb
-      obtain rfl : b = a := hb
-      have hbelow : below (fun _ _ => False) (Nat.pair b '' (Y.join ∅).jump) b = ∅ := by
-        ext p; simp
-      ext n
-      simp only [mem_col, Set.mem_image, Nat.pair_eq_pair, hbelow, true_and, exists_eq_right]
-
-/-- On a one-element order `{a}` relative to `∅`, the unique jump hierarchy is
-`{Nat.pair a n | n ∈ ∅'}`. -/
-theorem isJumpHierarchy_empty_singleton_iff (a : ℕ) (J : Set ℕ) :
-    IsJumpHierarchy ∅ {a} (fun _ _ => False) J ↔ J = Nat.pair a '' (∅ : Set ℕ).jump := by
-  have hempty : (∅ : Set ℕ).join ∅ = ∅ := by
-    ext n
-    simp [Set.mem_join]
-  simpa [hempty] using isJumpHierarchy_singleton_iff ∅ a J
 
 /-! ### Jump hierarchies on indexed computable linear orders -/
 
@@ -333,7 +150,7 @@ private theorem belowOraclePrefix_odd_eq {Y J : Set ℕ} {e a s L z : ℕ}
           e (z / 2).unpair.1 a then 1 else 0) =
       (Y.join (below (ComputableLinearOrder.lt Y e) J a)).indicator (1 : ℕ → ℕ) z := by
   have hble : (z / 2).unpair.1 ≤ z / 2 := Nat.unpair_left_le _
-  rw [List.joinLeftPrefix_map_range_indicator (by omega : 2 * max (z / 2).unpair.1 a ≤ L)]
+  rw [List.joinLeftPrefix_map_range_indicator (by omega : 2 * max (z / 2).unpair.1 a ≤ L + 1)]
   have hlt_iff :
       (decide ((z / 2).unpair.1 ≠ a) &&
         ComputableLinearOrder.leBool ((List.range (max (z / 2).unpair.1 a)).map
@@ -523,7 +340,7 @@ private theorem hierarchyCheck_zero_iff {Y J : Set ℕ} {e q k : ℕ} :
   have hmod : (3 * q) % 3 = 0 := by omega
   have hdiv : (3 * q) / 3 = q := by omega
   have hb : hierarchyBound (3 * q) k = 2 * q + 2 := by simp [hierarchyBound, hmod, hdiv]
-  have hqL : 2 * q.unpair.1 ≤ hierarchyBound (3 * q) k := by
+  have hqL : 2 * q.unpair.1 ≤ hierarchyBound (3 * q) k + 1 := by
     have := Nat.unpair_left_le q; rw [hb]; omega
   have hodd : 2 * q + 1 < hierarchyBound (3 * q) k := by rw [hb]; omega
   simp only [hierarchyCheck, hmod, hdiv, Bool.or_eq_true, Bool.not_eq_true',
@@ -542,7 +359,7 @@ private theorem hierarchyCheck_one_iff {Y J : Set ℕ} {e q k : ℕ} :
   have hdiv : (3 * q + 1) / 3 = q := by omega
   have hb : hierarchyBound (3 * q + 1) k = max (2 * q + 2) (2 * max k q.unpair.1 + 1) := by
     simp [hierarchyBound, hmod, hdiv]
-  have hqL : 2 * q.unpair.1 ≤ hierarchyBound (3 * q + 1) k := by
+  have hqL : 2 * q.unpair.1 ≤ hierarchyBound (3 * q + 1) k + 1 := by
     have := Nat.unpair_left_le q; rw [hb]; omega
   have hodd : 2 * q + 1 < hierarchyBound (3 * q + 1) k := by rw [hb]; omega
   have hstep : 2 * max k q.unpair.1 + 1 ≤ hierarchyBound (3 * q + 1) k := by rw [hb]; omega
@@ -571,7 +388,7 @@ private theorem hierarchyCheck_two_iff {Y J : Set ℕ} {e q k : ℕ} :
   have hb : hierarchyBound (3 * q + 2) k =
       max (2 * Nat.pair a n + 2) (2 * max s a + 1) := by
     simp [hierarchyBound, hmod, hdiv, a, n, s]
-  have haL : 2 * a ≤ hierarchyBound (3 * q + 2) k := by
+  have haL : 2 * a ≤ hierarchyBound (3 * q + 2) k + 1 := by
     have := Nat.left_le_pair a n; rw [hb]; omega
   have hodd : 2 * Nat.pair a n + 1 < hierarchyBound (3 * q + 2) k := by rw [hb]; omega
   have hstep : 2 * max s a + 1 ≤ hierarchyBound (3 * q + 2) k := by rw [hb]; omega
@@ -639,27 +456,18 @@ theorem exists_code_bool_isJumpHierarchyOn :
         encode b ∈ Code.eval (Y.join J).oracle c (Nat.pair e (Nat.pair m k))) ∧
       (IsJumpHierarchyOn Y e J ↔
         ∀ m, ∃ k, 1 ∈ Code.eval (Y.join J).oracle c (Nat.pair e (Nat.pair m k))) := by
-  let bnd : ℕ → ℕ := fun n => hierarchyBound n.unpair.2.unpair.1 n.unpair.2.unpair.2
-  let g : ℕ → List ℕ → ℕ := fun n l =>
-    encode (hierarchyCheck n.unpair.1 n.unpair.2.unpair.1 n.unpair.2.unpair.2 l)
-  have harg : Primrec fun n : ℕ => n.unpair.2.unpair :=
-    Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair)
-  have hbnd : Primrec bnd :=
-    primrec_hierarchyBound.comp (Primrec.fst.comp harg) (Primrec.snd.comp harg)
-  have hg : Primrec₂ g :=
-    Primrec.encode.comp <| primrec_hierarchyCheck.comp <|
-      ((Primrec.fst.comp (Primrec.unpair.comp Primrec.fst)).pair
-        ((Primrec.fst.comp (harg.comp Primrec.fst)).pair
-          (Primrec.snd.comp (harg.comp Primrec.fst)))).pair Primrec.snd
+  have hbnd : Primrec fun p : ℕ × ℕ × ℕ => hierarchyBound p.2.1 p.2.2 :=
+    primrec_hierarchyBound.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)
+  have hg : Primrec₂ fun (p : ℕ × ℕ × ℕ) (l : List ℕ) => hierarchyCheck p.1 p.2.1 p.2.2 l :=
+    primrec_hierarchyCheck.to₂
   obtain ⟨c, hc⟩ := Code.exists_code_answers_apply_bound hbnd.to_comp hg.to_comp
   refine ⟨c, fun Y J e => ?_⟩
   have hev : ∀ m k,
       Code.eval (Y.join J).oracle c (Nat.pair e (Nat.pair m k)) =
         Part.some (encode (hierarchyCheck e m k
-          ((List.range (hierarchyBound m k)).map ((Y.join J).indicator 1)))) := by
-    intro m k
-    rw [(Y.join J).oracle_eq_indicator, hc]
-    simp [bnd, g]
+          ((List.range (hierarchyBound m k)).map ((Y.join J).indicator 1)))) := fun m k => by
+    rw [(Y.join J).oracle_eq_indicator]
+    simpa [encode_prod_val] using hc ((Y.join J).indicator 1) (e, m, k)
   refine ⟨fun m k => ⟨_, by rw [hev]; exact Part.mem_some _⟩, ?_⟩
   rw [isJumpHierarchyOn_iff_forall_exists_hierarchyCheck]
   refine forall_congr' fun m => exists_congr fun k => ?_
