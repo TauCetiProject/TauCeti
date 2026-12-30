@@ -41,14 +41,15 @@ convex space is therefore the support function of the real epigraph of its conju
 * `Convex.convex_epigraph_perspective`: the closed perspective of a convex function is convex.
 * `Convex.lowerSemicontinuous_perspective`: the closed perspective of a convex lower semicontinuous
   function is lower semicontinuous.
-* `Convex.le_perspective`: the closed perspective of a convex function that is not identically `⊤`
-  lies above every lower semicontinuous function that is below `t * f (t⁻¹ • x)` for `t > 0`.
+* `TauCeti.le_perspective`: the closed perspective of a function that is not identically `⊤`, convex
+  or not, lies above every lower semicontinuous function that is below `t * f (t⁻¹ • x)` for
+  `t > 0`.
 * `Convex.isGreatest_perspective`: the closed perspective as the greatest lower semicontinuous
   function below `t * f (t⁻¹ • x)` for `t > 0`.
 * `TauCeti.ClosedProperConvex.perspective`: the closed perspective of a closed proper convex
   function is closed proper convex.
-* `TauCeti.ClosedProperConvex.perspective_add_le`: subadditivity.
-* `TauCeti.perspective_fenchelConjugate`,
+* `Convex.perspective_add_le`, `TauCeti.ClosedProperConvex.perspective_add_le`: subadditivity.
+* `LinearMap.perspective_fenchelConjugate`,
   `TauCeti.ClosedProperConvex.perspective_eq_supportFunction_epigraph`: the closed perspective as a
   support function.
 
@@ -120,6 +121,47 @@ theorem perspective_one_right [Add E] [MulAction ℝ E] (f : E → EReal) (x : E
     perspective f (x, 1) = f x := by
   simp [perspective_of_pos f x one_pos]
 
+/-- **Maximality of the closed perspective.** Let `f` be a function that is not identically `⊤`. A
+function on `E × ℝ` that is lower semicontinuous at the points `(x, 0)` and lies below
+`t * f (t⁻¹ • x)` for `t > 0` lies below the closed perspective of `f` everywhere. No convexity is
+needed. -/
+theorem le_perspective [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
+    [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E] (hdom : ∃ x, f x ≠ ⊤) {G : E × ℝ → EReal}
+    (hG : ∀ x, LowerSemicontinuousAt G (x, 0))
+    (hle : ∀ x, ∀ t : ℝ, 0 < t → G (x, t) ≤ t * f (t⁻¹ • x)) : G ≤ perspective f := by
+  rintro ⟨x, t⟩
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · exact le_top.trans_eq (perspective_of_neg f x ht).symm
+  · obtain ⟨z, hz⟩ := hdom
+    rw [perspective_zero_right]
+    refine EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ le_of_not_gt fun hlt ↦ ?_
+    obtain ⟨c, hrc, hc⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
+    set s := (f z).toReal
+    -- At `(x, 0) + n⁻¹ • (z, 1)` the function `G` is at most `n⁻¹ * s + r`, which tends to `r`.
+    have hbound {n : ℕ} (hn : 0 < n) :
+        G ((x, 0) + (n : ℝ)⁻¹ • (z, 1)) ≤ (((n : ℝ)⁻¹ * s + r : ℝ) : EReal) := by
+      have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+      have hpt : (x, (0 : ℝ)) + (n : ℝ)⁻¹ • (z, (1 : ℝ)) = (x + (n : ℝ)⁻¹ • z, (n : ℝ)⁻¹) := by
+        simp
+      have hz' : (n : ℝ) • (x + (n : ℝ)⁻¹ • z) = z + n • x := by
+        rw [smul_add, smul_inv_smul₀ hn'.ne', add_comm, Nat.cast_smul_eq_nsmul]
+      have h := (apply_add_nsmul_le_of_recessionFunction_le hr.le z n).trans
+        (add_le_add_left (EReal.le_coe_toReal hz) _)
+      rw [hpt]
+      refine (hle _ _ (inv_pos.2 hn')).trans ?_
+      rw [EReal.coe_mul_le_iff_le_coe_inv_mul (inv_pos.2 hn'), ← EReal.coe_mul, inv_inv, hz',
+        mul_add, mul_inv_cancel_left₀ hn'.ne', EReal.coe_add]
+      exact h
+    have hinv := tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)
+    have hlim : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * s + r) atTop (𝓝 r) := by
+      simpa using (hinv.mul_const s).add_const r
+    have hray := (tendsto_add_smul_nhdsWithin_zero univ (x, (0 : ℝ)) (z, (1 : ℝ))).comp
+      (by simpa using hinv)
+    obtain ⟨n, hGn, hnc, hn⟩ := ((hray.eventually (hG x c hc)).and ((hlim.eventually_lt_const
+      (EReal.coe_lt_coe_iff.1 hrc)).and (eventually_gt_atTop 0))).exists
+    exact (hGn.trans_le (hbound hn)).not_gt (EReal.coe_lt_coe_iff.2 hnc)
+  · exact (hle x t ht).trans_eq (perspective_of_pos f x ht).symm
+
 section Convex
 
 variable [AddCommGroup E] [Module ℝ E]
@@ -135,6 +177,14 @@ theorem _root_.Convex.perspective_smul (hf : Convex ℝ {p : E × ℝ | f p.1 �
   · rw [mul_zero, perspective_zero_right, perspective_zero_right, hf.recessionFunction_smul hc]
   · rw [perspective_of_pos f x ht, perspective_of_pos f _ (mul_pos hc ht), EReal.coe_mul,
       mul_assoc, smul_smul, mul_inv_rev, inv_mul_cancel_right₀ hc.ne']
+
+/-- The real epigraph of the closed perspective of a convex function is closed under multiplication
+by positive scalars. -/
+private theorem perspective_smul_le_coe (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {p : E × ℝ}
+    {r c : ℝ} (hc : 0 < c) (hp : perspective f p ≤ r) :
+    perspective f (c • p) ≤ ((c * r : ℝ) : EReal) := by
+  rw [hf.perspective_smul hc, EReal.coe_mul]
+  exact mul_le_mul_of_nonneg_left hp (EReal.coe_nonneg.2 hc.le)
 
 /-- The real epigraph of the closed perspective of a convex function is closed under addition when
 the second point has positive last coordinate `t`. -/
@@ -177,11 +227,7 @@ private theorem perspective_add_le_coe (hf : Convex ℝ {p : E × ℝ | f p.1 �
   · rcases lt_trichotomy u 0 with hu | rfl | hu
     · simp [perspective_of_neg f x hu] at hp
     · simp only [perspective_zero_right, Prod.mk_add_mk, add_zero] at hp hq ⊢
-      refine recessionFunction_le_coe_iff.2 fun z ↦ ?_
-      calc f (z + (x + y)) = f (z + x + y) := by rw [add_assoc]
-        _ ≤ f (z + x) + s := recessionFunction_le_coe_iff.1 hq _
-        _ ≤ f z + r + s := add_le_add_left (recessionFunction_le_coe_iff.1 hp z) _
-        _ = f z + ((r + s : ℝ) : EReal) := by rw [add_assoc, ← EReal.coe_add]
+      exact recessionFunction_add_le_coe hp hq
     · rw [add_comm, add_comm r]
       exact perspective_add_le_coe_of_pos hf hq hu hp
   · exact perspective_add_le_coe_of_pos hf hp ht hq
@@ -189,12 +235,25 @@ private theorem perspective_add_le_coe (hf : Convex ℝ {p : E × ℝ | f p.1 �
 /-- The closed perspective of a convex function has convex real epigraph. -/
 theorem _root_.Convex.convex_epigraph_perspective (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
     Convex ℝ {q : (E × ℝ) × ℝ | perspective f q.1 ≤ q.2} := by
-  have hsmul {p : E × ℝ} {r c : ℝ} (hc : 0 < c) (hp : perspective f p ≤ r) :
-      perspective f (c • p) ≤ ((c * r : ℝ) : EReal) := by
-    rw [hf.perspective_smul hc, EReal.coe_mul]
-    exact mul_le_mul_of_nonneg_left hp (EReal.coe_nonneg.2 hc.le)
   refine convex_iff_forall_pos.2 fun p hp q hq a b ha hb _ ↦ ?_
-  exact perspective_add_le_coe hf (hsmul ha hp) (hsmul hb hq)
+  exact perspective_add_le_coe hf (perspective_smul_le_coe hf ha hp)
+    (perspective_smul_le_coe hf hb hq)
+
+/-- The closed perspective of a convex function is subadditive, unless the two values on the right
+are `⊥` and `⊤`. In that case their sum is `⊥` in `EReal`. -/
+theorem _root_.Convex.perspective_add_le (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {p q : E × ℝ}
+    (h₁ : perspective f p ≠ ⊥ ∨ perspective f q ≠ ⊤)
+    (h₂ : perspective f p ≠ ⊤ ∨ perspective f q ≠ ⊥) :
+    perspective f (p + q) ≤ perspective f p + perspective f q :=
+  hf.convex_epigraph_perspective.apply_add_le_of_convex_epigraph_of_forall_smul_eq
+    (fun _ hc ↦ hf.perspective_smul hc) h₁ h₂
+
+/-- The closed perspective of a closed proper convex function is subadditive. -/
+theorem ClosedProperConvex.perspective_add_le [TopologicalSpace E] (hf : ClosedProperConvex f)
+    (p q : E × ℝ) :
+    TauCeti.perspective f (p + q) ≤ TauCeti.perspective f p + TauCeti.perspective f q :=
+  hf.convex_epigraph.perspective_add_le (.inl (perspective_ne_bot hf.ne_bot hf.exists_ne_top p))
+    (.inr (perspective_ne_bot hf.ne_bot hf.exists_ne_top q))
 
 section Topology
 
@@ -231,9 +290,8 @@ theorem _root_.Convex.lowerSemicontinuous_perspective [ContinuousAdd E]
     filter_upwards [hopen.mem_nhds (x := (x, 0)) hmem,
       continuousAt_snd.eventually_lt_const one_pos] with q hq hq1
     by_contra! hle
-    have hz1 : perspective f ((1 - q.2) • (z, (1 : ℝ))) ≤ (((1 - q.2) * (c - r) : ℝ) : EReal) := by
-      rw [hf.perspective_smul (sub_pos.2 hq1), perspective_one_right, EReal.coe_mul]
-      exact mul_le_mul_of_nonneg_left hzs (EReal.coe_nonneg.2 (sub_pos.2 hq1).le)
+    have hz1 : perspective f ((1 - q.2) • (z, (1 : ℝ))) ≤ (((1 - q.2) * (c - r) : ℝ) : EReal) :=
+      perspective_smul_le_coe hf (sub_pos.2 hq1) (by rwa [perspective_one_right])
     have hsum : (1 - q.2) • (z, (1 : ℝ)) + q = ((1 - q.2) • z + q.1, 1) := by ext <;> simp
     have h := perspective_add_le_coe hf hz1 hle
     rw [hsum, perspective_one_right] at h
@@ -251,43 +309,6 @@ theorem _root_.Convex.lowerSemicontinuous_perspective [ContinuousAdd E]
       continuousAt_snd.eventually_const_lt ht] with q hq hq0
     exact (hiff hq0).2 hq
 
-/-- **Maximality of the closed perspective.** Let `f` be a convex function that is not identically
-`⊤`. A function on `E × ℝ` that is lower semicontinuous at the points `(x, 0)` and lies below
-`t * f (t⁻¹ • x)` for `t > 0` lies below the closed perspective of `f` everywhere. -/
-theorem _root_.Convex.le_perspective [SeparatelyContinuousAdd E]
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hdom : ∃ x, f x ≠ ⊤) {G : E × ℝ → EReal}
-    (hG : ∀ x, LowerSemicontinuousAt G (x, 0))
-    (hle : ∀ x, ∀ t : ℝ, 0 < t → G (x, t) ≤ t * f (t⁻¹ • x)) : G ≤ perspective f := by
-  rintro ⟨x, t⟩
-  rcases lt_trichotomy t 0 with ht | rfl | ht
-  · exact le_top.trans_eq (perspective_of_neg f x ht).symm
-  · obtain ⟨z, hz⟩ := hdom
-    rw [perspective_zero_right]
-    refine EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ le_of_not_gt fun hlt ↦ ?_
-    obtain ⟨c, hrc, hc⟩ := EReal.lt_iff_exists_real_btwn.1 hlt
-    set s := (f z).toReal
-    -- Along `(x, 0) + t • (z, 1)` the function `G` is at most `t * s + r`, which tends to `r`.
-    have hbound {t : ℝ} (ht : 0 < t) : G ((x, 0) + t • (z, 1)) ≤ ((t * s + r : ℝ) : EReal) := by
-      have h := (hf.apply_add_smul_le_of_recessionFunction_le hr.le z (inv_pos.2 ht).le).trans
-        (add_le_add_left (EReal.le_coe_toReal hz) _)
-      rw [← EReal.coe_add] at h
-      have hpt : (x, (0 : ℝ)) + t • (z, (1 : ℝ)) = (x + t • z, t) := by simp
-      rw [hpt]
-      refine (hle _ t ht).trans ?_
-      rw [EReal.coe_mul_le_iff_le_coe_inv_mul ht, ← EReal.coe_mul]
-      convert h using 2
-      · rw [smul_add, inv_smul_smul₀ ht.ne', add_comm]
-      · rw [mul_add, inv_mul_cancel_left₀ ht.ne']
-    have hlim : Tendsto (fun t : ℝ ↦ t * s + r) (𝓝[>] 0) (𝓝 r) := by
-      have h : ContinuousAt (fun t : ℝ ↦ t * s + r) 0 := by fun_prop
-      simpa using h.tendsto.mono_left nhdsWithin_le_nhds
-    have hray := (tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) (x, (0 : ℝ))
-      (z, (1 : ℝ))).eventually (hG x c hc)
-    obtain ⟨t, hGt, htc, ht⟩ := (hray.and ((hlim.eventually_lt_const
-      (EReal.coe_lt_coe_iff.1 hrc)).and self_mem_nhdsWithin)).exists
-    exact (hGt.trans_le (hbound ht)).not_gt (EReal.coe_lt_coe_iff.2 htc)
-  · exact (hle x t ht).trans_eq (perspective_of_pos f x ht).symm
-
 /-- **The closed perspective.** For a convex lower semicontinuous function `f` that is not
 identically `⊤`, the closed perspective of `f` is the greatest lower semicontinuous function on
 `E × ℝ` lying below `t * f (t⁻¹ • x)` for `t > 0`. -/
@@ -297,7 +318,7 @@ theorem _root_.Convex.isGreatest_perspective [ContinuousAdd E]
     IsGreatest {G : E × ℝ → EReal | LowerSemicontinuous G ∧
       ∀ x, ∀ t : ℝ, 0 < t → G (x, t) ≤ t * f (t⁻¹ • x)} (perspective f) :=
   ⟨⟨hf.lowerSemicontinuous_perspective hlsc, fun x _ ht ↦ (perspective_of_pos f x ht).le⟩,
-    fun _ hG ↦ hf.le_perspective hdom (fun x ↦ hG.1 (x, 0)) hG.2⟩
+    fun _ hG ↦ le_perspective hdom (fun x ↦ hG.1 (x, 0)) hG.2⟩
 
 /-- The closed perspective of a closed proper convex function is closed proper convex. -/
 theorem ClosedProperConvex.perspective [ContinuousAdd E] (hf : ClosedProperConvex f) :
@@ -308,14 +329,6 @@ theorem ClosedProperConvex.perspective [ContinuousAdd E] (hf : ClosedProperConve
   exists_ne_top :=
     let ⟨x, hx⟩ := hf.exists_ne_top
     ⟨(x, 1), by simpa using hx⟩
-
-/-- The closed perspective of a closed proper convex function is subadditive. -/
-theorem ClosedProperConvex.perspective_add_le [ContinuousAdd E] (hf : ClosedProperConvex f)
-    (p q : E × ℝ) :
-    TauCeti.perspective f (p + q) ≤ TauCeti.perspective f p + TauCeti.perspective f q :=
-  hf.convex_epigraph.convex_epigraph_perspective.apply_add_le_of_convex_epigraph_of_forall_smul_eq
-    (fun _ hc ↦ hf.convex_epigraph.perspective_smul hc) (.inl (hf.perspective.ne_bot p))
-    (.inr (hf.perspective.ne_bot q))
 
 end Topology
 
@@ -328,15 +341,16 @@ variable {F : Type*}
 /-- **The closed perspective of a conjugate.** If neither `f` nor its conjugate is identically `⊤`,
 then the closed perspective of the conjugate of `f` is the support function of the real epigraph
 of `f`. Neither convexity nor lower semicontinuity is needed. -/
-theorem perspective_fenchelConjugate [AddCommMonoid E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
-    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (hf : ∃ x, f x ≠ ⊤) (hf' : ∃ y, fenchelConjugate B f y ≠ ⊤) :
+theorem _root_.LinearMap.perspective_fenchelConjugate [AddCommMonoid E] [Module ℝ E]
+    [AddCommMonoid F] [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (hf : ∃ x, f x ≠ ⊤)
+    (hf' : ∃ y, fenchelConjugate B f y ≠ ⊤) :
     perspective (fenchelConjugate B f) =
       supportFunction (epigraphPairing B) {p : E × ℝ | f p.1 ≤ p.2} := by
   funext ⟨y, t⟩
   rcases lt_trichotomy t 0 with ht | rfl | ht
   · rw [perspective_of_neg _ y ht, supportFunction_epigraph_of_neg B hf y ht]
   · rw [perspective_zero_right, supportFunction_epigraph_zero,
-      recessionFunction_fenchelConjugate B hf']
+      B.recessionFunction_fenchelConjugate hf']
   · rw [perspective_of_pos _ y ht, supportFunction_epigraph_of_pos B f y ht]
 
 /-- **The closed perspective as a support function.** Let the pairing `B` represent every continuous
@@ -350,7 +364,7 @@ theorem ClosedProperConvex.perspective_eq_supportFunction_epigraph [AddCommGroup
       {q : F × ℝ | TauCeti.fenchelConjugate B f q.1 ≤ q.2} := by
   have hFM := fenchelConjugate_flip_fenchelConjugate_eq hB hf.convex_epigraph
     hf.lowerSemicontinuous hf.ne_bot
-  simpa only [hFM] using perspective_fenchelConjugate (f := TauCeti.fenchelConjugate B f) B.flip
+  simpa only [hFM] using B.flip.perspective_fenchelConjugate (f := TauCeti.fenchelConjugate B f)
     (exists_fenchelConjugate_ne_top hB hf.convex_epigraph hf.lowerSemicontinuous hf.ne_bot)
     (by simpa only [hFM] using hf.exists_ne_top)
 

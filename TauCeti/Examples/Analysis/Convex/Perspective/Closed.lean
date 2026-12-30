@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Perspective.Closed
-import Mathlib.Tactic.Module
 
 /-!
 # Checks: closed perspectives of the norm and of its square
@@ -23,31 +22,6 @@ public section
 namespace TauCeti.Examples.Perspective
 
 variable {E : Type*} [SeminormedAddCommGroup E]
-
-/-- The recession function of the squared norm is `0` where the norm vanishes and `⊤` elsewhere. -/
-theorem recessionFunction_sq_norm [NormedSpace ℝ E] (d : E) [Decidable (‖d‖ = 0)] :
-    recessionFunction (fun x : E ↦ ((‖x‖ ^ 2 : ℝ) : EReal)) d = if ‖d‖ = 0 then 0 else ⊤ := by
-  split_ifs with hd
-  · refine le_antisymm (recessionFunction_le_coe_iff (r := 0).2 fun x ↦ ?_) ?_
-    · have h : ‖x + d‖ ≤ ‖x‖ := by simpa [hd] using norm_add_le x d
-      rw [EReal.coe_zero, add_zero]
-      exact EReal.coe_le_coe (pow_le_pow_left₀ (norm_nonneg _) h 2)
-    · have h := sub_le_recessionFunction (f := fun x : E ↦ ((‖x‖ ^ 2 : ℝ) : EReal))
-        (x := 0) (EReal.coe_ne_top _) d
-      rwa [zero_add, hd, norm_zero, ← EReal.coe_sub, sub_self, EReal.coe_zero] at h
-  · -- The increment from `s • d` to `s • d + d` is `(2 * s + 1) * ‖d‖ ^ 2`.
-    refine (EReal.eq_top_iff_forall_lt _).2 fun a ↦ ?_
-    have hd2 : 0 < ‖d‖ ^ 2 := by positivity
-    set s := |a| / ‖d‖ ^ 2
-    have hs : 0 ≤ s := by positivity
-    have hsa : s * ‖d‖ ^ 2 = |a| := div_mul_cancel₀ _ hd2.ne'
-    have hnorm : ‖s • d + d‖ = (s + 1) * ‖d‖ := by
-      have h : s • d + d = (s + 1) • d := by module
-      rw [h, norm_smul, Real.norm_of_nonneg (by positivity)]
-    refine lt_of_lt_of_le ?_ (sub_le_recessionFunction
-      (f := fun x : E ↦ ((‖x‖ ^ 2 : ℝ) : EReal)) (x := s • d) (EReal.coe_ne_top _) d)
-    rw [← EReal.coe_sub, EReal.coe_lt_coe_iff, hnorm, norm_smul, Real.norm_of_nonneg hs]
-    nlinarith [le_abs_self a, abs_nonneg a]
 
 /-- The closed perspective of the norm: `‖x‖` for `t ≥ 0` and `⊤` for `t < 0`. -/
 theorem perspective_norm [NormedSpace ℝ E] (x : E) (t : ℝ) :

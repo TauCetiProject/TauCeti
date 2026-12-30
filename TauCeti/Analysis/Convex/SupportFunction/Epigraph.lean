@@ -19,7 +19,7 @@ support function of the epigraph of `g : E → EReal` is, at a point `(y, t)`,
 * `⊤` for `t < 0`, provided that `g` is not identically `⊤`.
 
 When neither `g` nor `g⋆` is identically `⊤`, this function is the closed perspective of `g⋆`; see
-`TauCeti.perspective_fenchelConjugate` in `TauCeti.Analysis.Convex.Perspective.Closed`.
+`LinearMap.perspective_fenchelConjugate` in `TauCeti.Analysis.Convex.Perspective.Closed`.
 
 ## Main declarations
 

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Normed.Affine.AsymptoticCone
 import TauCeti.Analysis.Convex.DirectionalDerivative
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.SupportFunction.Epigraph
 import TauCeti.Data.EReal.Operations
 
 /-!
@@ -48,7 +49,7 @@ every `d ≠ 0` (`Convex.forall_isBounded_setOf_le_iff_recessionFunction_pos`).
 * `TauCeti.recessionFunction_add_le`, `Convex.recessionFunction_smul`: sublinearity.
 * `Convex.iSup_slope_eq_recessionFunction`, `Convex.tendsto_recessionFunction`: the recession
   function as the supremum, and as the limit at infinity, of the slopes from one point.
-* `TauCeti.recessionFunction_fenchelConjugate`: the recession function of the conjugate of any
+* `LinearMap.recessionFunction_fenchelConjugate`: the recession function of the conjugate of any
   function `f`, unless that conjugate is identically `⊤`, is the support function of the domain of
   `f`.
 * `TauCeti.recessionFunction_eq_supportFunction_flip`: the recession function is the support
@@ -59,8 +60,9 @@ every `d ≠ 0` (`Convex.forall_isBounded_setOf_le_iff_recessionFunction_pos`).
   `Convex.forall_isBounded_setOf_le_iff_recessionFunction_pos`: bounded sublevel sets.
 * `ConvexOn.recessionConstant_line_eq_recessionFunction`: along a line, the recession function of a
   real convex function is the one-variable `TauCeti.recessionConstant`.
-* `TauCeti.recessionFunction_norm`, `Convex.recessionFunction_constraintIndicator`: the recession
-  functions of a norm and of the indicator of a convex set.
+* `TauCeti.recessionFunction_norm`, `TauCeti.recessionFunction_sq_norm`,
+  `Convex.recessionFunction_constraintIndicator`: the recession functions of a norm, of its square
+  and of the indicator of a convex set.
 
 ## References
 
@@ -167,6 +169,17 @@ theorem recessionFunction_zero [AddZeroClass E] {x : E} (hb : f x ≠ ⊥) (ht :
   refine le_antisymm (recessionFunction_le_coe_iff (r := 0).2 fun y ↦ by simp) ?_
   simpa [EReal.sub_self ht hb] using sub_le_recessionFunction ht 0
 
+/-- Real upper bounds of the recession function in two directions add up to an upper bound in the
+sum of the directions. No assumption on `f` is needed. -/
+theorem recessionFunction_add_le_coe [AddSemigroup E] {e : E} {r s : ℝ}
+    (hd : recessionFunction f d ≤ r) (he : recessionFunction f e ≤ s) :
+    recessionFunction f (d + e) ≤ ((r + s : ℝ) : EReal) := by
+  refine recessionFunction_le_coe_iff.2 fun x ↦ ?_
+  calc f (x + (d + e)) = f (x + d + e) := by rw [add_assoc]
+    _ ≤ f (x + d) + s := recessionFunction_le_coe_iff.1 he _
+    _ ≤ f x + r + s := add_le_add_left (recessionFunction_le_coe_iff.1 hd x) _
+    _ = f x + ((r + s : ℝ) : EReal) := by rw [add_assoc, ← EReal.coe_add]
+
 /-- The recession function of a function that is never `⊥` is subadditive. -/
 theorem recessionFunction_add_le [AddSemigroup E] (hbot : ∀ x, f x ≠ ⊥) (d e : E) :
     recessionFunction f (d + e) ≤ recessionFunction f d + recessionFunction f e := by
@@ -175,13 +188,9 @@ theorem recessionFunction_add_le [AddSemigroup E] (hbot : ∀ x, f x ≠ ⊥) (d
       (.inr (recessionFunction_ne_bot hbot hdom e)) fun a ha b hb ↦ ?_
     obtain ⟨r, hr, hra⟩ := EReal.lt_iff_exists_real_btwn.1 ha
     obtain ⟨s, hs, hsb⟩ := EReal.lt_iff_exists_real_btwn.1 hb
-    refine le_trans ?_ (add_le_add hra.le hsb.le)
-    rw [← EReal.coe_add, recessionFunction_le_coe_iff]
-    intro x
-    calc f (x + (d + e)) = f (x + d + e) := by rw [add_assoc]
-      _ ≤ f (x + d) + s := recessionFunction_le_coe_iff.1 hs.le _
-      _ ≤ f x + r + s := add_le_add_left (recessionFunction_le_coe_iff.1 hr.le x) _
-      _ = f x + ((r + s : ℝ) : EReal) := by rw [add_assoc, ← EReal.coe_add]
+    refine (recessionFunction_add_le_coe hr.le hs.le).trans ?_
+    rw [EReal.coe_add]
+    exact add_le_add hra.le hsb.le
   · push Not at hdom
     exact (recessionFunction_eq_bot_iff.2 fun x hx ↦ (hx (hdom x)).elim).trans_le bot_le
 
@@ -414,19 +423,17 @@ theorem supportFunction_flip_le_recessionFunction [AddCommMonoid E] [Module ℝ 
 
 /-- The recession function of the conjugate of `f` is the support function of the domain of `f`,
 unless that conjugate is identically `⊤`. Neither convexity nor lower semicontinuity is needed. -/
-theorem recessionFunction_fenchelConjugate [AddCommMonoid E] [Module ℝ E] [AddCommMonoid F]
-    [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (hdom : ∃ u, fenchelConjugate B f u ≠ ⊤) :
+theorem _root_.LinearMap.recessionFunction_fenchelConjugate [AddCommMonoid E] [Module ℝ E]
+    [AddCommMonoid F] [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ)
+    (hdom : ∃ u, fenchelConjugate B f u ≠ ⊤) :
     recessionFunction (fenchelConjugate B f) = supportFunction B {x | f x ≠ ⊤} := by
   refine le_antisymm (fun v ↦ EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ ?_) ?_
-  · -- The conjugate is a supremum of affine functions, whose slopes in the direction `v` are all at
-    -- most `r`.
-    refine recessionFunction_le_coe_iff.2 fun u ↦ fenchelConjugate_le _ fun x ↦ ?_
-    rcases eq_or_ne (f x) ⊤ with hx | hx
-    · simp [hx]
-    calc (B x (u + v) : EReal) - f x = (B x u : EReal) - f x + B x v := by
-          rw [map_add, EReal.coe_add, sub_eq_add_neg, sub_eq_add_neg, add_right_comm]
-      _ ≤ fenchelConjugate B f u + r :=
-          add_le_add (sub_le_fenchelConjugate B f x u) ((le_supportFunction B hx v).trans hr.le)
+  · -- Subadditivity of the support function of the epigraph of `f`, at `(u, 1)` and `(v, 0)`.
+    refine recessionFunction_le_coe_iff.2 fun u ↦ ?_
+    have h := supportFunction_add_le (epigraphPairing B) {p : E × ℝ | f p.1 ≤ p.2} (u, 1) (v, 0)
+    rw [Prod.mk_add_mk, add_zero, supportFunction_epigraph_one, supportFunction_epigraph_one,
+      supportFunction_epigraph_zero] at h
+    exact h.trans (add_le_add_right hr.le _)
   · refine le_trans (supportFunction_mono _ fun x hx ↦ ?_)
       (supportFunction_flip_le_recessionFunction B.flip hdom)
     exact ne_top_of_le_ne_top hx (fenchelConjugate_flip_fenchelConjugate_le B f x)
@@ -445,7 +452,7 @@ theorem recessionFunction_eq_supportFunction_flip [AddCommGroup F] [Module ℝ F
   have hFM := fenchelConjugate_flip_fenchelConjugate_eq hB hf.convex_epigraph
     hf.lowerSemicontinuous hf.ne_bot
   simpa only [hFM] using
-    recessionFunction_fenchelConjugate (f := fenchelConjugate B f) B.flip
+    B.flip.recessionFunction_fenchelConjugate (f := fenchelConjugate B f)
       (by simpa only [hFM] using hf.exists_ne_top)
 
 /-- On a real Hilbert space, the recession function of a closed proper convex function is the
@@ -465,6 +472,32 @@ theorem recessionFunction_norm [SeminormedAddCommGroup E] (d : E) :
   refine le_antisymm (recessionFunction_le_coe_iff.2 fun x ↦ ?_) ?_
   · exact_mod_cast norm_add_le x d
   · simpa using sub_le_recessionFunction (f := fun x : E ↦ (‖x‖ : EReal)) (x := 0) (by simp) d
+
+/-- The recession function of the squared norm is `0` where the norm vanishes and `⊤` elsewhere. -/
+theorem recessionFunction_sq_norm [SeminormedAddCommGroup E] [NormedSpace ℝ E] (d : E)
+    [Decidable (‖d‖ = 0)] :
+    recessionFunction (fun x : E ↦ ((‖x‖ ^ 2 : ℝ) : EReal)) d = if ‖d‖ = 0 then 0 else ⊤ := by
+  split_ifs with hd
+  · refine le_antisymm (recessionFunction_le_coe_iff (r := 0).2 fun x ↦ ?_) ?_
+    · have h : ‖x + d‖ ≤ ‖x‖ := by simpa [hd] using norm_add_le x d
+      rw [EReal.coe_zero, add_zero]
+      exact EReal.coe_le_coe (pow_le_pow_left₀ (norm_nonneg _) h 2)
+    · have h := sub_le_recessionFunction (f := fun x : E ↦ ((‖x‖ ^ 2 : ℝ) : EReal))
+        (x := 0) (EReal.coe_ne_top _) d
+      rwa [zero_add, hd, norm_zero, ← EReal.coe_sub, sub_self, EReal.coe_zero] at h
+  · -- The increment from `s • d` to `s • d + d` is `(2 * s + 1) * ‖d‖ ^ 2`.
+    refine (EReal.eq_top_iff_forall_lt _).2 fun a ↦ ?_
+    have hd2 : 0 < ‖d‖ ^ 2 := by positivity
+    set s := |a| / ‖d‖ ^ 2
+    have hs : 0 ≤ s := by positivity
+    have hsa : s * ‖d‖ ^ 2 = |a| := div_mul_cancel₀ _ hd2.ne'
+    have hnorm : ‖s • d + d‖ = (s + 1) * ‖d‖ := by
+      have h : s • d + d = (s + 1) • d := by module
+      rw [h, norm_smul, Real.norm_of_nonneg (by positivity)]
+    refine lt_of_lt_of_le ?_ (sub_le_recessionFunction
+      (f := fun x : E ↦ ((‖x‖ ^ 2 : ℝ) : EReal)) (x := s • d) (EReal.coe_ne_top _) d)
+    rw [← EReal.coe_sub, EReal.coe_lt_coe_iff, hnorm, norm_smul, Real.norm_of_nonneg hs]
+    nlinarith [le_abs_self a, abs_nonneg a]
 
 section Bounded
 
