@@ -305,7 +305,7 @@ lemma isCardinalAccessible_iterationFunctor_obj (j : κ.ord.ToType) :
   | isMin j hj =>
       obtain rfl := hj.eq_bot
       exact Functor.isCardinalAccessible_of_natIso (iterationFunctorObjBotIso I κ).symm κ'
-  | succ j hj ih =>
+  | succ j _ ih =>
       exact Functor.isCardinalAccessible_of_natIso (iterationFunctorObjSuccIso I κ j).symm κ'
   | isSuccLimit j hj ih =>
       let c := (Set.principalSegIio j).cocone (iterationFunctor I κ)
