@@ -32,83 +32,66 @@ open SmallObject SuccStruct
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
   {X Y : J ⥤ C} {φ : X ⟶ Y} {j : J} {I J' : MorphismProperty C}
 
-private lemma restrictIic_extend_Z (d : FactorizationOn φ (Set.Iio j))
+private lemma restrict_extend_mid (d : Factorisation (subsetMap φ (Set.Iio j)))
     [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
       (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) {i : J} (hi : i < j) :
-    ((d.extend hf).restrictIic hi.le).Z = (d.restrictIicOfLT hi).Z := by
-    refine CategoryTheory.Functor.hext (fun a ↦ ofCocone_obj_eq (newCocone d hf)
-      a.val (lt_of_le_of_lt a.property hi)) ?_
-    intro a b f
-    -- Unfold `FactorizationOn.restrictIic`, `restrictIicOfLT`, and `extend`.
-    change (ofCocone (newCocone d hf)).map (homOfLE (leOfHom f) :
-        (⟨a.val, a.property.trans hi.le⟩ : Set.Iic j) ⟶
-        ⟨b.val, b.property.trans hi.le⟩) ≍
-      d.Z.map (homOfLE (leOfHom f) :
-        (⟨a.val, lt_of_le_of_lt (leOfHom f) (lt_of_le_of_lt b.property hi)⟩ : Set.Iio j) ⟶
-        ⟨b.val, lt_of_le_of_lt b.property hi⟩)
-    rw [ofCocone_map (newCocone d hf) a.val b.val (leOfHom f)
-      (lt_of_le_of_lt b.property hi)]
-    exact (eqToHom_comp_heq
-      (d.Z.map (homOfLE (leOfHom f) :
-        (⟨a.val, lt_of_le_of_lt (leOfHom f) (lt_of_le_of_lt b.property hi)⟩ :
-          Set.Iio j) ⟶ ⟨b.val, lt_of_le_of_lt b.property hi⟩) ≫
-        (ofCoconeObjIso (newCocone d hf) b.val
-          (lt_of_le_of_lt b.property hi)).inv)
-      (ofCocone_obj_eq (newCocone d hf) a.val
-        (lt_of_le_of_lt a.property hi))).trans
-      (comp_eqToHom_heq
-        (d.Z.map (homOfLE (leOfHom f) :
-          (⟨a.val, lt_of_le_of_lt (leOfHom f) (lt_of_le_of_lt b.property hi)⟩ :
-            Set.Iio j) ⟶ ⟨b.val, lt_of_le_of_lt b.property hi⟩))
-        (ofCocone_obj_eq (newCocone d hf) b.val
-          (lt_of_le_of_lt b.property hi)).symm)
+    (restrict (Set.initialSegIicIicOfLE hi.le).monotone.functor
+      (FactorizationOn.extend d hf)).mid = (restrict (iicToIio hi).monotone.functor d).mid := by
+  apply Arrow.functor_ext
+  intro a b f
+  change arrowMap (ofCocone (newCocone d hf)) a.val b.val (leOfHom f)
+      (b.property.trans hi.le) =
+    Arrow.mk (d.mid.map (homOfLE (leOfHom f) :
+      (⟨a.val, lt_of_le_of_lt a.property hi⟩ : Set.Iio j) ⟶
+        ⟨b.val, lt_of_le_of_lt b.property hi⟩))
+  rw [arrowMap_ofCocone]
 
-private lemma restrictIic_extend (d : FactorizationOn φ (Set.Iio j))
+private lemma restrict_extend (d : Factorisation (subsetMap φ (Set.Iio j)))
     [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
       (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) {i : J} (hi : i < j) :
-    (d.extend hf).restrictIic hi.le = d.restrictIicOfLT hi := by
-  have hZ := restrictIic_extend_Z d hf hi
-  apply FactorizationOn.ext hZ
-  -- The source functor of the first component is definitionally unchanged.
-  · refine NatTrans.heq_of_heq_app rfl hZ _ _ ?_
+    restrict (Set.initialSegIicIicOfLE hi.le).monotone.functor
+      (FactorizationOn.extend d hf) = restrict (iicToIio hi).monotone.functor d := by
+  have hmid := restrict_extend_mid d hf hi
+  apply FactorizationOn.ext hmid
+  · refine NatTrans.heq_of_heq_app rfl hmid _ _ ?_
     intro a
-    -- Unfold the first components of `restrictIic`, `restrictIicOfLT`, and `extend`.
+    -- Compute the first components of the two restrictions and of `extend`.
     change (extendI d hf).app ⟨a.val, a.property.trans hi.le⟩ ≍
-      d.i.app ⟨a.val, lt_of_le_of_lt a.property hi⟩
+      d.ι.app ⟨a.val, lt_of_le_of_lt a.property hi⟩
     rw [extendI_app_of_lt d hf a.val (lt_of_le_of_lt a.property hi)]
-    exact comp_eqToHom_heq (d.i.app ⟨a.val, lt_of_le_of_lt a.property hi⟩)
+    exact comp_eqToHom_heq (d.ι.app ⟨a.val, lt_of_le_of_lt a.property hi⟩)
       (ofCocone_obj_eq (newCocone d hf) a.val (lt_of_le_of_lt a.property hi)).symm
-  -- The target functor of the second component is definitionally unchanged.
-  · refine NatTrans.heq_of_heq_app hZ rfl _ _ ?_
+  · refine NatTrans.heq_of_heq_app hmid rfl _ _ ?_
     intro a
-    -- Unfold the second components of `restrictIic`, `restrictIicOfLT`, and `extend`.
+    -- Compute the second components of the two restrictions and of `extend`.
     change (extendP d hf).app ⟨a.val, a.property.trans hi.le⟩ ≍
-      d.p.app ⟨a.val, lt_of_le_of_lt a.property hi⟩
+      d.π.app ⟨a.val, lt_of_le_of_lt a.property hi⟩
     rw [extendP_app_of_lt d hf a.val (lt_of_le_of_lt a.property hi)]
-    exact eqToHom_comp_heq (d.p.app ⟨a.val, lt_of_le_of_lt a.property hi⟩)
+    exact eqToHom_comp_heq (d.π.app ⟨a.val, lt_of_le_of_lt a.property hi⟩)
       (ofCocone_obj_eq (newCocone d hf) a.val (lt_of_le_of_lt a.property hi))
 
 /-- The empty factorization below the least stage. -/
-def empty [OrderBot J] : FactorizationOn φ (Set.Iio (⊥ : J)) where
-  Z :=
+def empty [OrderBot J] : Factorisation (subsetMap φ (Set.Iio (⊥ : J))) where
+  mid :=
     { obj := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
       map := fun {i} ↦ (not_lt_bot i.property).elim
       map_id := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
       map_comp := fun {i} ↦ (not_lt_bot i.property).elim }
-  i := natTransIioBot
-  p := natTransIioBot
-  fac := by
+  ι := natTransIioBot
+  π := natTransIioBot
+  ι_π := by
     apply NatTrans.ext
     funext ⟨i, hi⟩
     exact (not_lt_bot hi).elim
 
 /-- The previous section determined by a factorization at a successor's predecessor. -/
 abbrev closedSection [SuccOrder J] {j : J} (hj : ¬IsMax j)
-    (d : FactorizationOn φ (Set.Iic j)) : ((Set.Iio (Order.succ j)).subtypeVal_monotone.functor.op ⋙
+    (d : Factorisation (subsetMap φ (Set.Iic j))) : ((Set.Iio (Order.succ j)).subtypeVal_monotone.functor.op ⋙
       factorizationPresheaf φ).sections where
-  val := fun ⟨i, hi⟩ ↦ d.restrictIic ((Order.lt_succ_iff_of_not_isMax hj).1 hi)
+  val := fun ⟨i, hi⟩ ↦ restrict (Set.initialSegIicIicOfLE
+    ((Order.lt_succ_iff_of_not_isMax hj).1 hi)).monotone.functor d
   property := by
     intro i₁ i₂ f
     apply FactorizationOn.ext <;> cat_disch
@@ -117,8 +100,8 @@ abbrev closedSection [SuccOrder J] {j : J} (hj : ¬IsMax j)
 -- Assembly’s base-stage equation unfolds this chosen factorization.
 @[expose]
 noncomputable def initial [OrderBot J] [HasColimitsOfSize.{w, w} C] [HasPushouts C]
-    [HasFactorization I J'] : FactorizationOn φ (Set.Iic (⊥ : J)) :=
-  empty.extend (factorizationData I J' (corner (empty (φ := φ))))
+    [HasFactorization I J'] : Factorisation (subsetMap φ (Set.Iic (⊥ : J))) :=
+  FactorizationOn.extend empty (factorizationData I J' (corner (empty (φ := φ))))
 
 /-- Successor and limit data for constructing a factorization by transfinite recursion. -/
 -- Assembly’s successor and limit equations unfold this recursion data.
@@ -128,23 +111,26 @@ noncomputable def inductionData [SuccOrder J]
     (factorizationPresheaf φ).WellOrderInductionData where
   succ j hj d := by
     let x := closedSection hj d
-    let d' := glue x
-    exact d'.extend (factorizationData I J' (corner d'))
+    let d' := glue (Set.Iio (Order.succ j)).subtypeVal_monotone.functor x
+    exact FactorizationOn.extend d' (factorizationData I J' (corner d'))
   map_succ j hj d := by
     let x := closedSection hj d
-    let d' := glue x
-    -- Unfold `closedSection`, `FactorizationOn.extend`, and `restrictIic`.
-    change (d'.extend (factorizationData I J' (corner d'))).restrictIic
-      (Order.le_succ j) = d
-    rw [restrictIic_extend d' _ (Order.lt_succ_of_not_isMax hj), restrictIicOfLT_glue]
+    let d' := glue (Set.Iio (Order.succ j)).subtypeVal_monotone.functor x
+    -- Unfold `closedSection`, `FactorizationOn.extend`, and `restrict`.
+    change restrict (Set.initialSegIicIicOfLE (Order.le_succ j)).monotone.functor
+      (FactorizationOn.extend d' (factorizationData I J' (corner d'))) = d
+    rw [restrict_extend d' _ (Order.lt_succ_of_not_isMax hj), restrict_glue]
     apply FactorizationOn.ext <;> cat_disch
   lift j _hj x :=
-    (glue x).extend (factorizationData I J' (corner (glue x)))
+    FactorizationOn.extend (glue (Set.Iio j).subtypeVal_monotone.functor x)
+      (factorizationData I J' (corner (glue (Set.Iio j).subtypeVal_monotone.functor x)))
   map_lift j _hj x i hi := by
-    -- Unfold `FactorizationOn.glue`, `extend`, and `restrictIic`.
-    change ((glue x).extend (factorizationData I J' (corner (glue x)))).restrictIic
-      hi.le = x.val (Opposite.op ⟨i, hi⟩)
-    rw [restrictIic_extend, restrictIicOfLT_glue]
+    -- Unfold `FactorizationOn.glue`, `extend`, and `restrict`.
+    change restrict (Set.initialSegIicIicOfLE hi.le).monotone.functor
+      (FactorizationOn.extend (glue (Set.Iio j).subtypeVal_monotone.functor x)
+        (factorizationData I J' (corner (glue (Set.Iio j).subtypeVal_monotone.functor x)))) =
+      x.val (Opposite.op ⟨i, hi⟩)
+    rw [restrict_extend, restrict_glue]
 
 /-- The compatible family of interval factorizations chosen by transfinite recursion. -/
 -- Assembly’s stage equations unfold this chosen compatible section.

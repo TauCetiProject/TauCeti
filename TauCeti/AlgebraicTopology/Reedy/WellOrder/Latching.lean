@@ -95,7 +95,7 @@ def latchingIndexIioEquivalence (j : J) :
       exact Subsingleton.elim _ _)
   functor_unitIso_comp s := by
     ext
-    simp [latchingIndexIioFunctor, latchingIndexIioInverse]
+    exact Subsingleton.elim _ _
 
 /-- Recovering a strict-prefix element and reindexing it gives the original element. -/
 @[simp]

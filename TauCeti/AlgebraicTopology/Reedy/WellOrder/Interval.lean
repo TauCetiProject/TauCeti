@@ -47,9 +47,8 @@ def natTransIioBot [OrderBot J] {X Y : Set.Iio (⊥ : J) ⥤ C} : X ⟶ Y where
 /-- Inclusion of a closed interval into the strict interval of a later stage. -/
 -- Restriction map statements require this embedding to compute on objects.
 @[expose]
-def iicToIio {i j : J} (h : i < j) : Set.Iic i →o Set.Iio j where
-  toFun k := ⟨k.val, lt_of_le_of_lt k.property h⟩
-  monotone' _ _ h := h
+def iicToIio {i j : J} (h : i < j) : Set.Iic i ↪o Set.Iio j :=
+  Subtype.orderEmbedding (fun _ hk ↦ lt_of_le_of_lt hk h)
 
 /-- The value of the closed-to-strict interval inclusion. -/
 @[simp]
@@ -60,29 +59,12 @@ lemma iicToIio_apply {i j : J} (h : i < j) (k : Set.Iic i) :
 lemma iicToIio_le {i j : J} (hi : i < j) (a : Set.Iic i) :
     iicToIio hi a ≤ ⟨i, hi⟩ := a.property
 
-/-- A strict lower element regarded as an element below the top of `Set.Iic j`. -/
--- Appended-cocone statements require this strict-prefix inclusion to compute on objects.
-@[expose]
-def topIio (s : J) (hs : s < j) : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j) :=
-  ⟨⟨s, hs.le⟩, hs⟩
-
 /-- The order isomorphism between a closed interval and its successor's strict interval. -/
 -- Reindexing map statements require this equivalence to compute on objects.
 @[expose]
 def iicIioSuccEquiv [SuccOrder J] {j : J} (hj : ¬IsMax j) :
-    Set.Iic j ≃o Set.Iio (Order.succ j) where
-  toFun k := ⟨k.val, (Order.lt_succ_iff_of_not_isMax hj).2 k.property⟩
-  invFun k := ⟨k.val, (Order.lt_succ_iff_of_not_isMax hj).1 k.property⟩
-  left_inv k := by
-    -- The two interval maps preserve the underlying value.
-    exact Subtype.ext rfl
-  right_inv k := by
-    -- The two interval maps preserve the underlying value.
-    exact Subtype.ext rfl
-  map_rel_iff' := by
-    intro k l
-    -- Both interval maps preserve the underlying order relation.
-    rfl
+    Set.Iic j ≃o Set.Iio (Order.succ j) :=
+  Set.orderIsoOfEq _ _ (Set.Iio_succ_eq_Iic_of_not_isMax hj).symm
 
 /-- The inverse successor-interval equivalence on an element. -/
 @[simp]
