@@ -33,8 +33,8 @@ In terms of Newton polygons: if `‖x‖ = b ^ (-w x)` for an additive valuation
 `σ` is the greatest finite slope of the Newton polygon of `P` (whose points are `(i, w aᵢ)`), then
 `λ_P = b ^ σ` (`Polynomial.rpow_eq_iSup_norm_coeff_div_rpow_of_mem_newtonSlopes`), so that
 `max c |D|_sp = max c (b ^ σ)`. Sources plotting the points at `(-i, w aᵢ)` state this with the
-least slope `r = -σ`, as `max |∂|_F |D|_sp = e ^ (-r)` for `b = e`. If the polygon has no finite
-slope, as for `P = Tⁿ`, then `|D|_sp ≤ c`.
+least slope `r = -σ`, as `max |∂|_F |D|_sp = max |∂|_F (e ^ (-r))` for `b = e`. If the polygon
+has no finite slope, as for `P = Tⁿ`, then `|D|_sp ≤ c`.
 
 ## Main results
 
@@ -428,8 +428,8 @@ theorem le_gelfandRadius_of_norm_coeff_twistedRelation_le
         rw [IsPowMul.gelfandRadius_eq_norm (fun a n _ ↦ norm_pow a n), Real.norm_of_nonneg hl.le]
     _ ≤ gelfandRadius D := gelfandRadius_le_of_norm_pow_le _ hpow
 
-/-- **The spectral norm of a pure cyclic presentation.** If `c < λ`, `‖aᵢ‖ ≤ λⁿ⁻ⁱ` for all `i < n`
-with equality for some `i`, then `|D|_sp = λ`. -/
+/-- **The spectral norm from sharp coefficient bounds.** If `c < λ`, `‖aᵢ‖ ≤ λⁿ⁻ⁱ` for all
+`i < n` with equality for some `i`, then `|D|_sp = λ`. -/
 theorem gelfandRadius_eq_of_norm_coeff_twistedRelation_le
     (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
     (hv : IsCyclicVector F D.toAddMonoidHom n v) {c l : ℝ} (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖)
