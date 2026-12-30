@@ -27,7 +27,8 @@ hyperplanes onto hyperplanes.
 The hypothesis is used through an equivalent form: for a continuous functional `f` on `X`, some
 continuous functional `g` on `Y` has `g (E x) = 0 ↔ f x = 0` for all `x` exactly when some
 continuous functional `g'` has `g' (E x) = σ (f x)` for all `x`
-(`LinearMap.exists_strongDual_apply_eq_iff_exists_apply_eq_zero_iff`). Under this transport of
+(`LinearMap.exists_strongDual_apply_eq_iff_exists_apply_eq_zero_iff`,
+`LinearMap.exists_strongDual_apply_eq_of_image_ker`). Under this transport of
 functionals,
 
 * `σ` is continuous as soon as `X` is complete and infinite-dimensional
@@ -38,7 +39,8 @@ functionals,
   `‖gₙ (E x)‖ ≤ ‖gₙ‖ * ‖E x‖`;
 * for Banach spaces over `RCLike` fields and continuous `σ`, a surjective `E` is continuous and
   open (`LinearMap.continuous_of_forall_exists_strongDual_apply_eq`,
-  `LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq`): `E` is real-linear
+  `LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq`,
+  `LinearEquiv.continuous_and_continuous_symm_of_image_ker`): `E` is real-linear
   (`LinearMap.toRealLinearMap`), so the closed graph and open mapping theorems apply.
 
 These continuity statements turn a semilinear bijection `B → B*` that induces an
@@ -85,6 +87,21 @@ theorem exists_strongDual_apply_eq_iff_exists_apply_eq_zero_iff (E : X →ₛₗ
   simp only [smul_apply, smul_eq_mul]
   field_simp
   linear_combination h
+
+/-- If an injective semilinear map `E` sends the kernel of every nonzero continuous functional `f`
+onto the kernel of some continuous functional `g`, then every continuous functional `f` is
+transported along `E`: there exists `g` with `g (E x) = σ (f x)` for all `x`. -/
+theorem exists_strongDual_apply_eq_of_image_ker (E : X →ₛₗ[σ] Y)
+    (hEinj : Function.Injective E)
+    (hE : ∀ f : StrongDual 𝕜 X, f ≠ 0 → ∃ g : StrongDual 𝕜₂ Y, E '' f.ker = g.ker)
+    (f : StrongDual 𝕜 X) :
+    ∃ g : StrongDual 𝕜₂ Y, ∀ x, g (E x) = σ (f x) := by
+  refine (E.exists_strongDual_apply_eq_iff_exists_apply_eq_zero_iff f).2 ?_
+  by_cases hf : f = 0
+  · exact ⟨0, fun x ↦ by simp [hf]⟩
+  obtain ⟨g, hg⟩ := hE f hf
+  refine ⟨g, fun x ↦ ?_⟩
+  simpa [LinearMap.mem_ker, hEinj.mem_set_image] using (Set.ext_iff.1 hg (E x)).symm
 
 end Transport
 
@@ -172,6 +189,26 @@ end LinearMap
 
 namespace LinearEquiv
 
+section Continuous
+
+variable {𝕜 𝕜₂ X Y : Type*} [RCLike 𝕜] [RCLike 𝕜₂]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜₂ Y] [CompleteSpace Y]
+  {σ : 𝕜 →+* 𝕜₂} {σ' : 𝕜₂ →+* 𝕜} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+
+/-- A semilinear bijection of Banach spaces over `RCLike` fields with continuous scalar map `σ`
+that carries every closed hyperplane `ker f` onto a closed hyperplane `ker g` is continuous with
+continuous inverse. -/
+theorem continuous_and_continuous_symm_of_image_ker (E : X ≃ₛₗ[σ] Y) (hσ : Continuous σ)
+    (hE : ∀ f : StrongDual 𝕜 X, f ≠ 0 → ∃ g : StrongDual 𝕜₂ Y, E '' f.ker = g.ker) :
+    Continuous E ∧ Continuous E.symm := by
+  have hE' := (E : X →ₛₗ[σ] Y).exists_strongDual_apply_eq_of_image_ker E.injective hE
+  exact ⟨LinearMap.continuous_of_forall_exists_strongDual_apply_eq _ hσ E.surjective hE',
+    E.toEquiv.continuous_symm_iff.mpr
+      (LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq _ hσ E.surjective hE')⟩
+
+end Continuous
+
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
   {σ σ' : ℂ →+* ℂ} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
@@ -185,20 +222,9 @@ theorem ringHom_eq_id_or_conj_and_continuous_and_continuous_symm (E : X ≃ₛ�
     (hE : ∀ f : StrongDual ℂ X, f ≠ 0 →
       ∃ g : StrongDual ℂ Y, E '' f.ker = g.ker) :
     (σ = RingHom.id ℂ ∨ σ = starRingEnd ℂ) ∧ Continuous E ∧ Continuous E.symm := by
-  -- Rewrite the hypothesis as a transport of continuous functionals along `E`.
-  have hE' (f : StrongDual ℂ X) :
-      ∃ g : StrongDual ℂ Y, ∀ x, g ((E : X →ₛₗ[σ] Y) x) = σ (f x) := by
-    refine (LinearMap.exists_strongDual_apply_eq_iff_exists_apply_eq_zero_iff _ f).2 ?_
-    by_cases hf : f = 0
-    · exact ⟨0, fun x ↦ by simp [hf]⟩
-    obtain ⟨g, hg⟩ := hE f hf
-    refine ⟨g, fun x ↦ ?_⟩
-    rw [LinearEquiv.coe_toLinearMap]
-    simpa [E.injective.mem_set_image] using (Set.ext_iff.1 hg (E x)).symm
+  have hE' := (E : X →ₛₗ[σ] Y).exists_strongDual_apply_eq_of_image_ker E.injective hE
   have hσ := LinearMap.continuous_ringHom_of_forall_exists_strongDual_apply_eq _ hX hE'
   exact ⟨Complex.ringHom_eq_id_or_conj_of_continuous hσ,
-    LinearMap.continuous_of_forall_exists_strongDual_apply_eq _ hσ E.surjective hE',
-    E.toEquiv.continuous_symm_iff.mpr
-      (LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq _ hσ E.surjective hE')⟩
+    E.continuous_and_continuous_symm_of_image_ker hσ hE⟩
 
 end LinearEquiv
