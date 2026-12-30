@@ -119,19 +119,10 @@ For `c = 0` the charts are the positive end charts `φ'_r`, and these are the so
 pair-of-pants product counts (`TauCeti.SymplecticForm.mem_floerPairsOfPantsWithEnds_zero`). The
 values `0 ≤ c ≤ 1` occur along the input-exchange family. -/
 def floerPairsOfPantsWithEnds (x : ∀ r, ω.periodicOrbitsIn (H r) B) : Set (ℝ × ℝ → V) :=
-  {u | ContDiffOn ℝ 1 u thricePuncturedSphereReal ∧ MapsTo u thricePuncturedSphereReal B ∧
-    (∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
-    ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤ ∧
-    ∀ r, Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian H r)
-        fun t ↦ u (exchangeEndChart c r (s, t))) atTop
-        (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian H r) fun t ↦ (x r).val (r.endSign * t))) ∧
-      TendstoUniformly (fun s t ↦ u (exchangeEndChart c r (s, t)))
-        (fun t ↦ (x r).val (r.endSign * t)) atTop}
+  {u | (∃ E, u ∈ ω.floerPairsOfPantsInCharts (exchangeEndChart c) K J H B E fun r ↦
+      ω.hamiltonianAction (positiveEndHamiltonian H r) fun t ↦ (x r).val (r.endSign * t)) ∧
+    ∀ r, TendstoUniformly (fun s t ↦ u (exchangeEndChart c r (s, t)))
+      (fun t ↦ (x r).val (r.endSign * t)) atTop}
 
 /-- Membership in the set of Floer pairs of pants with prescribed ends and output end recentred at
 `c`. -/
@@ -149,8 +140,24 @@ theorem mem_floerPairsOfPantsWithEnds {x : ∀ r, ω.periodicOrbitsIn (H r) B} {
         fun t ↦ u (exchangeEndChart c r (s, t))) atTop
         (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian H r) fun t ↦ (x r).val (r.endSign * t))) ∧
       TendstoUniformly (fun s t ↦ u (exchangeEndChart c r (s, t)))
-        (fun t ↦ (x r).val (r.endSign * t)) atTop :=
-  Iff.rfl
+        (fun t ↦ (x r).val (r.endSign * t)) atTop := by
+  constructor
+  · rintro ⟨⟨E, hu⟩, huunif⟩
+    obtain ⟨hu₁, huB, hueq, huE, huact⟩ := mem_floerPairsOfPantsInCharts.1 hu
+    exact ⟨hu₁, huB, hueq, ne_top_of_le_ne_top ENNReal.ofReal_ne_top huE,
+      fun r ↦ ⟨huact r, huunif r⟩⟩
+  · -- A finite energy is bounded by its own value.
+    rintro ⟨hu₁, huB, hueq, huE, huend⟩
+    exact ⟨⟨_, mem_floerPairsOfPantsInCharts.2 ⟨hu₁, huB, hueq, (ENNReal.ofReal_toReal huE).ge,
+      fun r ↦ (huend r).1⟩⟩, fun r ↦ (huend r).2⟩
+
+/-- The solutions with prescribed ends only depend on the perturbation and the almost complex
+structures on `S = ℂ ∖ {0, 1}`, not on their values at the two punctures. -/
+theorem floerPairsOfPantsWithEnds_congr {K' : ℂ → V → ℂ →L[ℝ] ℝ}
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} (hK : ∀ w, w ≠ 0 → w ≠ 1 → K w = K' w)
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, J z = J' z) (x : ∀ r, ω.periodicOrbitsIn (H r) B) :
+    ω.floerPairsOfPantsWithEnds K J c x = ω.floerPairsOfPantsWithEnds K' J' c x := by
+  simp only [floerPairsOfPantsWithEnds, floerPairsOfPantsInCharts_congr hK hJ]
 
 /-- With output end at `∞`, not recentred, the solutions with prescribed ends are the Floer pairs of
 pants of bounded energy (`TauCeti.SymplecticForm.floerPairsOfPants`), for some bound, which converge
@@ -162,16 +169,9 @@ theorem mem_floerPairsOfPantsWithEnds_zero {x : ∀ r, ω.periodicOrbitsIn (H r)
         ω.hamiltonianAction (positiveEndHamiltonian H r) fun t ↦ (x r).val (r.endSign * t)) ∧
       ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t))
         (fun t ↦ (x r).val (r.endSign * t)) atTop := by
-  simp only [mem_floerPairsOfPantsWithEnds, mem_floerPairsOfPants, exchangeEndChart_zero,
+  simp only [floerPairsOfPantsWithEnds, show exchangeEndChart 0 = positiveEndChart from
+    funext exchangeEndChart_zero, floerPairsOfPantsInCharts_positiveEndChart, mem_ofPred_eq,
     Function.comp_apply]
-  constructor
-  · -- A finite energy is bounded by its own value.
-    rintro ⟨hu₁, huB, hueq, huE, huend⟩
-    exact ⟨⟨_, hu₁, huB, hueq, (ENNReal.ofReal_toReal huE).ge, fun r ↦ (huend r).1⟩,
-      fun r ↦ (huend r).2⟩
-  · rintro ⟨⟨E, hu₁, huB, hueq, huE, huact⟩, huunif⟩
-    exact ⟨hu₁, huB, hueq, ne_top_of_le_ne_top ENNReal.ofReal_ne_top huE,
-      fun r ↦ ⟨huact r, huunif r⟩⟩
 
 variable (ω K J c) in
 /-- **The number of Floer pairs of pants** in `B` with inputs `x` and `y` at the punctures `0` and

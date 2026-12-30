@@ -375,7 +375,7 @@ theorem isComplexLinearMap_perturbedFDeriv_exchange_one_iff (h₀ : ω.Compatibl
   -- The perturbation at `c = 1` is minus the exchanged pair-of-pants perturbation along `σ`.
   have hP := component_eq_neg_comp_one_sub (exchangePerturbation_one hH)
   exact ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff u (1, 0) z _
-    (fun w x ↦ congrFun₂ (hP 1) w x) (fun w x ↦ congrFun₂ (hP Complex.I) w x)
+    (congrFun (hP 1) z) (congrFun (hP Complex.I) z)
 
 end Solutions
 

@@ -277,10 +277,7 @@ the product `M *ᵥ v` by `e₁`. -/
 theorem mulVec_comp_equiv_symm_of_apply_eq {m' n' : Type*} [Fintype n'] {M : Matrix m n R}
     {N : Matrix m' n' R} (e₁ : m ≃ m') (e₂ : n ≃ n') (h : ∀ i j, N (e₁ i) (e₂ j) = M i j)
     (v : n → R) : N *ᵥ (v ∘ e₂.symm) = (M *ᵥ v) ∘ e₁.symm := by
-  have hN : N = M.submatrix e₁.symm e₂.symm := Matrix.ext fun i j ↦ by
-    rw [submatrix_apply, ← h, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-  rw [hN, submatrix_mulVec_equiv, Equiv.symm_symm, Function.comp_assoc, Equiv.symm_comp_self,
-    Function.comp_id]
+  rw [Equiv.eq_comp_symm, ← submatrix_mulVec_equiv, show N.submatrix e₁ e₂ = M from Matrix.ext h]
 
 /-- Reindexing the rows of a matrix by `e` reindexes the entries of its product with a vector. -/
 theorem submatrix_mulVec_apply {l o p : Type*} [Fintype p] (A : Matrix m o R) (e : l → m)

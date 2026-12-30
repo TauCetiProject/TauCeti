@@ -352,7 +352,7 @@ theorem isComplexLinearMap_perturbedFDeriv_cappedExchange_one_iff (h₀ : ω.Com
   -- The perturbation at `c = 1` is minus the exchanged capping perturbation along `σ`.
   have hP := component_eq_neg_comp_one_sub (cappedExchangePerturbation_one hH hL)
   exact ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff u (1, 0) z _
-    (fun w x ↦ congrFun₂ (hP 1) w x) (fun w x ↦ congrFun₂ (hP Complex.I) w x)
+    (congrFun (hP 1) z) (congrFun (hP Complex.I) z)
 
 end Solutions
 

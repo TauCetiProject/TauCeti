@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
 # Rotating the time origin of the Floer complex
@@ -48,11 +47,37 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V}
 
-/-- **The rotation of a connecting trajectory.** If `u` is a connecting trajectory of the `C¹`
+/-- The translation by `(0, b)` pulls the strip `ℝ × [b, b + 1]` back to `ℝ × [0, 1]`. -/
+private theorem preimage_add_right_univ_prod_Icc (b : ℝ) :
+    (· + ((0, b) : ℝ × ℝ)) ⁻¹' ((univ : Set ℝ) ×ˢ Icc b (b + 1)) = univ ×ˢ Icc 0 1 := by
+  ext ⟨s, t⟩
+  simp [add_comm b 1]
+
+/-- A connecting trajectory has the same energy over all strips `ℝ × [n, n + 1]` with `n` an
+integer, since `u` and `H` have period one. No regularity of `H` is needed, as the strips are
+translates of each other. -/
+private theorem IsConnectingTrajectory.setLIntegral_floerEnergyDensity_Icc_intCast
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hHper : Periodic H 1) (n : ℤ) :
+    ∫⁻ z in univ ×ˢ Icc (n : ℝ) (n + 1),
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ∫⁻ z in univ ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
+  have hE := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right (fun _ _ ↦ 0)
+    (fun w ↦ H w.2) u (0, (n : ℝ)) (univ ×ˢ Icc (n : ℝ) (n + 1))
+  have hu : (fun w : ℝ × ℝ ↦ u (w + (0, (n : ℝ)))) = u := funext fun w ↦ by
+    simpa only [Prod.add_def, add_zero, mul_one] using (h.periodic w.1).int_mul n w.2
+  have hH : (fun w : ℝ × ℝ ↦ H (w.2 + n)) = fun w ↦ H w.2 := funext fun w ↦ by
+    simpa only [mul_one] using hHper.int_mul n w.2
+  simp only [floerEnergyDensity_constSmooth, preimage_add_right_univ_prod_Icc, Prod.snd_add, hu,
+    hH] at hE
+  exact hE.symm
+
+/-- **The rotation of a connecting trajectory.** If `u` is a connecting trajectory of the
 Hamiltonian `H` of period one from `x₀` to `x₁`, then `(s, t) ↦ u (s, t + a)` is a connecting
-trajectory of the rotated data `(H_{t + a}, J_{t + a})` between the rotated loops. -/
+trajectory of the rotated data `(H_{t + a}, J_{t + a})` between the rotated loops. No regularity of
+`H` is needed: the energy of the rotated trajectory is at most twice that of `u`. -/
 theorem IsConnectingTrajectory.rotate (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
-    (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1) (a : ℝ) :
+    (hHper : Periodic H 1) (a : ℝ) :
     ω.IsConnectingTrajectory (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
       (fun t ↦ x₀ (t + a)) (fun t ↦ x₁ (t + a)) fun z ↦ u (z + (0, a)) where
   contDiff := h.contDiff.comp (contDiff_id.add contDiff_const)
@@ -63,74 +88,72 @@ theorem IsConnectingTrajectory.rotate (h : ω.IsConnectingTrajectory H J K x₀ 
     have hz := h.isComplexLinearMap (z + (0, a))
     rwa [← ω.perturbedFDeriv_comp_add_right] at hz
   lintegral_floerEnergyDensity_ne_top := by
-    have hpre : (· + ((0, a) : ℝ × ℝ)) ⁻¹' ((univ : Set ℝ) ×ˢ Icc a (a + 1)) =
-        univ ×ˢ Icc 0 1 := by
-      ext ⟨s, t⟩
-      simp [add_comm a 1]
     have hE := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right (fun _ _ ↦ 0)
       (fun w ↦ H w.2) u (0, a) (univ ×ˢ Icc a (a + 1))
-    simp only [floerEnergyDensity_constSmooth, hpre, Prod.snd_add] at hE
-    have hcont : Continuous (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u) :=
-      continuousOn_univ.1 <| ω.continuousOn_floerEnergyDensity isOpen_univ
-        (h.contDiff.of_le (mod_cast le_top)).contDiffOn contDiffOn_const
-        (hH.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
-    have hper (s t : ℝ) : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t + 1) =
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) := by
-      simpa only [floerEnergyDensity_constSmooth] using
-        ω.constSmooth.floerEnergyDensity_add_one hHper h.periodic s t
-    exact (hE.trans (setLIntegral_univ_prod_Icc_add_eq_of_periodic one_pos
-      hcont.measurable.ennreal_ofReal (fun s t ↦ by rw [hper]) a)).trans_ne
-      h.lintegral_floerEnergyDensity_ne_top
+    simp only [floerEnergyDensity_constSmooth, preimage_add_right_univ_prod_Icc, Prod.snd_add] at hE
+    -- The strip `[a, a + 1]` is covered by the strips of width one from `⌊a⌋` and from `⌊a⌋ + 1`.
+    have hcover : (univ : Set ℝ) ×ˢ Icc a (a + 1) ⊆
+        univ ×ˢ Icc (⌊a⌋ : ℝ) (⌊a⌋ + 1) ∪ univ ×ˢ Icc ((⌊a⌋ + 1 : ℤ) : ℝ) ((⌊a⌋ + 1 : ℤ) + 1) := by
+      rw [← prod_union]
+      refine prod_mono_right fun t ht ↦ ?_
+      push_cast
+      obtain h' | h' := le_total t (⌊a⌋ + 1)
+      · exact .inl ⟨(Int.floor_le a).trans ht.1, h'⟩
+      · exact .inr ⟨h', by linarith [ht.2, Int.lt_floor_add_one a]⟩
+    rw [hE]
+    refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨?_, ?_⟩)
+      ((lintegral_mono_set hcover).trans (lintegral_union_le _ _ _))
+    all_goals
+      rw [h.setLIntegral_floerEnergyDensity_Icc_intCast hHper]
+      exact h.lintegral_floerEnergyDensity_ne_top
   tendstoUniformly_atBot := by
     simpa only [Prod.mk_add_mk, add_zero, comp_def] using h.tendstoUniformly_atBot.comp (· + a)
   tendstoUniformly_atTop := by
     simpa only [Prod.mk_add_mk, add_zero, comp_def] using h.tendstoUniformly_atTop.comp (· + a)
 
-/-- **The rotation exchanges connecting trajectories.** For a `C¹` Hamiltonian `H` of period one,
+/-- **The rotation exchanges connecting trajectories.** For a Hamiltonian `H` of period one,
 the map `(s, t) ↦ u (s, t + a)` is a connecting trajectory of the rotated data between the rotated
 loops exactly when `u` is one of the original data. -/
-theorem isConnectingTrajectory_rotate_iff (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1)
-    (a : ℝ) :
+theorem isConnectingTrajectory_rotate_iff (hHper : Periodic H 1) (a : ℝ) :
     ω.IsConnectingTrajectory (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
       (fun t ↦ x₀ (t + a)) (fun t ↦ x₁ (t + a)) (fun z ↦ u (z + (0, a))) ↔
       ω.IsConnectingTrajectory H J K x₀ x₁ u := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.rotate hH hHper a⟩
-  have h' := h.rotate (hH.uncurry_comp_add_right a) (hHper.add_const a) (-a)
+  refine ⟨fun h ↦ ?_, fun h ↦ h.rotate hHper a⟩
+  have h' := h.rotate (hHper.add_const a) (-a)
   simpa only [add_assoc, Prod.mk_add_mk, neg_add_cancel, add_neg_cancel, add_zero,
     Prod.mk_zero_zero] using h'
 
-/-- **The rotation of the space of connecting trajectories.** For a `C¹` Hamiltonian `H` of period
+/-- **The rotation of the space of connecting trajectories.** For a Hamiltonian `H` of period
 one, `u ↦ u (·, · + a)` is a bijection from the connecting trajectories of `(H_t, J_t)` in `K` from
 `x₀` to `x₁` to those of the rotated data between the rotated loops. -/
-def connectingTrajectorySpace.rotate (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1)
-    (a : ℝ) :
+def connectingTrajectorySpace.rotate (hHper : Periodic H 1) (a : ℝ) :
     ω.connectingTrajectorySpace H J K x₀ x₁ ≃
       ω.connectingTrajectorySpace (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
         (fun t ↦ x₀ (t + a)) (fun t ↦ x₁ (t + a)) :=
   ((translationFlow ((0, 1) : ℝ × ℝ)).toHomeomorph a).toEquiv.subtypeEquiv fun u ↦ by
     rw [mem_connectingTrajectorySpace, mem_connectingTrajectorySpace,
-      ← isConnectingTrajectory_rotate_iff hH hHper a]
+      ← isConnectingTrajectory_rotate_iff hHper a]
     have h : ⇑(translationFlow ((0, 1) : ℝ × ℝ) a u) = fun z ↦ u (z + (0, a)) :=
       funext fun z ↦ by simp
     exact iff_of_eq (congrArg _ h.symm)
 
 /-- The rotation acts on trajectories as the translation flow along `(0, 1)` at time `a`. -/
 @[simp]
-theorem connectingTrajectorySpace.coe_rotate (hH : ContDiff ℝ 1 (uncurry H))
-    (hHper : Periodic H 1) (a : ℝ) (u : ω.connectingTrajectorySpace H J K x₀ x₁) :
-    (connectingTrajectorySpace.rotate hH hHper a u).val =
+theorem connectingTrajectorySpace.coe_rotate (hHper : Periodic H 1) (a : ℝ)
+    (u : ω.connectingTrajectorySpace H J K x₀ x₁) :
+    (connectingTrajectorySpace.rotate hHper a u).val =
       translationFlow ((0, 1) : ℝ × ℝ) a u.val :=
   (rfl)
 
-/-- **The rotation of the moduli space of connecting trajectories.** For a `C¹` Hamiltonian `H` of
+/-- **The rotation of the moduli space of connecting trajectories.** For a Hamiltonian `H` of
 period one, `u ↦ u (·, · + a)` commutes with the translations in `s`, and so induces a bijection
 from the moduli space of connecting trajectories of `(H_t, J_t)` in `K` from `x₀` to `x₁` to that
 of the rotated data between the rotated loops. -/
-def ConnectingModuliSpace.rotate (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1) (a : ℝ) :
+def ConnectingModuliSpace.rotate (hHper : Periodic H 1) (a : ℝ) :
     ω.ConnectingModuliSpace H J K x₀ x₁ ≃
       ω.ConnectingModuliSpace (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
         (fun t ↦ x₀ (t + a)) (fun t ↦ x₁ (t + a)) :=
-  Quotient.congr (connectingTrajectorySpace.rotate hH hHper a) fun u v ↦ by
+  Quotient.congr (connectingTrajectorySpace.rotate hHper a) fun u v ↦ by
     rw [Flow.orbitRelOn_apply, Flow.orbitRelOn_apply]
     refine exists_congr fun c ↦ ?_
     rw [connectingTrajectorySpace.coe_rotate, connectingTrajectorySpace.coe_rotate,
@@ -139,10 +162,10 @@ def ConnectingModuliSpace.rotate (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Peri
 
 /-- The rotation of the class of a connecting trajectory is the class of its rotation. -/
 @[simp]
-theorem ConnectingModuliSpace.rotate_mk (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1)
-    (a : ℝ) (u : ω.connectingTrajectorySpace H J K x₀ x₁) :
-    ConnectingModuliSpace.rotate hH hHper a (Quotient.mk _ u) =
-      Quotient.mk _ (connectingTrajectorySpace.rotate hH hHper a u) :=
+theorem ConnectingModuliSpace.rotate_mk (hHper : Periodic H 1) (a : ℝ)
+    (u : ω.connectingTrajectorySpace H J K x₀ x₁) :
+    ConnectingModuliSpace.rotate hHper a (Quotient.mk _ u) =
+      Quotient.mk _ (connectingTrajectorySpace.rotate hHper a u) :=
   (rfl)
 
 /-- **Moving the time origin preserves the Floer differential.** For a one-periodic Hamiltonian, the
@@ -155,6 +178,6 @@ theorem floerMatrix_rotate (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H
       ω.floerMatrix J K hH x y := by
   rw [floerMatrix_apply, floerMatrix_apply, floerDegree_rotate hH hHper,
     floerDegree_rotate hH hHper, periodicOrbitsIn.coe_rotate, periodicOrbitsIn.coe_rotate,
-    ← Nat.card_congr (ConnectingModuliSpace.rotate (hH.of_le one_le_two) hHper a)]
+    ← Nat.card_congr (ConnectingModuliSpace.rotate hHper a)]
 
 end TauCeti.SymplecticForm

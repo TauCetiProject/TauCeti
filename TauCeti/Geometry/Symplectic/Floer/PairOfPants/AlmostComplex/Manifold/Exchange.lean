@@ -403,6 +403,6 @@ theorem isComplexLinearMap_perturbedMFDeriv_exchange_one_iff {H : Puncture → �
   -- The perturbation at `c = 1` is minus the exchanged pair-of-pants perturbation along `σ'`.
   have hP := Floer.component_eq_neg_comp_one_sub (Floer.exchangePerturbation_one hH)
   exact σ.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff u (1, 0) z _
-    (fun w x ↦ congrFun₂ (hP 1) w x) (fun w x ↦ congrFun₂ (hP Complex.I) w x)
+    (congrFun (hP 1) z) (congrFun (hP Complex.I) z)
 
 end TauCeti.SmoothTwoForm.Compatible

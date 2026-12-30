@@ -275,17 +275,21 @@ theorem setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico (ω : SmoothTwoFor
 
 /-! ### Point reflections about other centres -/
 
-/-- **Point reflections negate the perturbed derivative.** For the map `w ↦ u (p - w)` and the data
-`K'_s w = -K_s (p - w)`, `K'_t w = -K_t (p - w)`, the perturbed derivative at `z` is minus the
-perturbed derivative of `u` for `K` at `p - z`. No differentiability is needed. The point reflection
-is the reflection `w ↦ -w` (`TauCeti.SmoothTwoForm.perturbedMFDeriv_comp_neg`) followed by the
-translation by `p` (`TauCeti.SmoothTwoForm.perturbedMFDeriv_comp_add_right`). -/
+/-- **Point reflections negate the perturbed derivative.** If `K'_s z = -K_s (p - z)` and
+`K'_t z = -K_t (p - z)` at the point `z`, the perturbed derivative of `w ↦ u (p - w)` for `K'` at
+`z` is minus the perturbed derivative of `u` for `K` at `p - z`. No differentiability is needed, and
+the data are not restricted at other points. The point reflection is the reflection `w ↦ -w`
+(`TauCeti.SmoothTwoForm.perturbedMFDeriv_comp_neg`) followed by the translation by `p`
+(`TauCeti.SmoothTwoForm.perturbedMFDeriv_comp_add_right`). -/
 theorem perturbedMFDeriv_comp_const_sub (ω : SmoothTwoForm I M) (u : ℝ × ℝ → M) (p z : ℝ × ℝ)
-    (hs : ∀ w x, Ks' w x = -Ks (p - w) x) (ht : ∀ w x, Kt' w x = -Kt (p - w) x) :
+    (hs : Ks' z = -Ks (p - z)) (ht : Kt' z = -Kt (p - z)) :
     ω.perturbedMFDeriv Ks' Kt' (fun w ↦ u (p - w)) z = -ω.perturbedMFDeriv Ks Kt u (p - z) := by
+  rw [ω.perturbedMFDeriv_congr_perturbation (Ks' := fun w ↦ -Ks (p - w))
+    (Kt' := fun w ↦ -Kt (p - w)) _ hs ht]
   have h := ω.perturbedMFDeriv_comp_neg (fun w ↦ u (w + p)) z
-    (Ks' := Ks') (Kt' := Kt') (Ks := fun w ↦ Ks (w + p)) (Kt := fun w ↦ Kt (w + p))
-    (fun w x ↦ by rw [hs, neg_add_eq_sub]) (fun w x ↦ by rw [ht, neg_add_eq_sub])
+    (Ks' := fun w ↦ -Ks (p - w)) (Kt' := fun w ↦ -Kt (p - w))
+    (Ks := fun w ↦ Ks (w + p)) (Kt := fun w ↦ Kt (w + p))
+    (fun w x ↦ by rw [neg_add_eq_sub]; rfl) (fun w x ↦ by rw [neg_add_eq_sub]; rfl)
   rw [ω.perturbedMFDeriv_comp_add_right] at h
   have hu : (fun w ↦ u (-w + p)) = fun w ↦ u (p - w) :=
     funext fun w ↦ congrArg u (neg_add_eq_sub w p)
@@ -293,13 +297,13 @@ theorem perturbedMFDeriv_comp_const_sub (ω : SmoothTwoForm I M) (u : ℝ × ℝ
   exact h
 
 /-- **Point reflections exchange the solutions of the Floer equation.** The map `w ↦ u (p - w)`
-solves the Floer equation at `z` for the data `K'_s w = -K_s (p - w)`, `K'_t w = -K_t (p - w)` and
+solves the Floer equation at `z` for data with `K'_s z = -K_s (p - z)`, `K'_t z = -K_t (p - z)` and
 an almost complex structure `J` on `T_{u (p - z)} M` exactly when `u` solves it for `K` and `J` at
 `p - z`. No differentiability is needed. For `p = (1, 0)` this is the exchange `w ↦ 1 - w` of the
 two inputs of a pair of pants. -/
 theorem isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff (ω : SmoothTwoForm I M)
     (u : ℝ × ℝ → M) (p z : ℝ × ℝ) (J : AlmostComplexStructure (TangentSpace I (u (p - z))))
-    (hs : ∀ w x, Ks' w x = -Ks (p - w) x) (ht : ∀ w x, Kt' w x = -Kt (p - w) x) :
+    (hs : Ks' z = -Ks (p - z)) (ht : Kt' z = -Kt (p - z)) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
         (ω.perturbedMFDeriv Ks' Kt' (fun w ↦ u (p - w)) z).toLinearMap ↔
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
@@ -367,7 +371,7 @@ This is `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_const_su
 constant form. -/
 theorem isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff (ω : SymplecticForm V)
     (u : ℝ × ℝ → V) (p z : ℝ × ℝ) (J : AlmostComplexStructure V)
-    (hs : ∀ w x, Ks' w x = -Ks (p - w) x) (ht : ∀ w x, Kt' w x = -Kt (p - w) x) :
+    (hs : Ks' z = -Ks (p - z)) (ht : Kt' z = -Kt (p - z)) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
         (ω.perturbedFDeriv Ks' Kt' (fun w ↦ u (p - w)) z : ℝ × ℝ →ₗ[ℝ] V) ↔
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) J

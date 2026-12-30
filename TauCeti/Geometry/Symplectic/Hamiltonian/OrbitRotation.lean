@@ -141,13 +141,10 @@ namespace periodicOrbitsIn
 `x ↦ x (· + a)` from the one-periodic orbits of `H` with values in `C` to those of `t ↦ H (t + a)`.
 The Hamiltonian need not be periodic in time. -/
 def rotate (a : ℝ) :
-    ω.periodicOrbitsIn H C ≃ ω.periodicOrbitsIn (fun t ↦ H (t + a)) C where
-  toFun x := ⟨fun t ↦ x.val (t + a), comp_add_right_mem_periodicOrbitsIn x.property a⟩
-  invFun y := ⟨fun t ↦ y.val (t - a), by
-    simpa only [← sub_eq_add_neg, sub_add_cancel] using
-      comp_add_right_mem_periodicOrbitsIn y.property (-a)⟩
-  left_inv x := Subtype.ext <| funext fun t ↦ congrArg x.val (sub_add_cancel t a)
-  right_inv y := Subtype.ext <| funext fun t ↦ congrArg y.val (add_sub_cancel_right t a)
+    ω.periodicOrbitsIn H C ≃ ω.periodicOrbitsIn (fun t ↦ H (t + a)) C :=
+  ((Equiv.subRight a).arrowCongr (Equiv.refl V)).subtypeEquiv fun x ↦
+    ⟨fun hx ↦ comp_add_right_mem_periodicOrbitsIn hx a, fun hx ↦ by
+      simpa [Function.comp_def] using comp_add_right_mem_periodicOrbitsIn hx (-a)⟩
 
 /-- The rotated orbit is `t ↦ x (t + a)`. -/
 @[simp]
