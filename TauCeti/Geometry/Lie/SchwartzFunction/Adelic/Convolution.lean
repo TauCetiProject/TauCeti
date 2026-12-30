@@ -193,8 +193,7 @@ theorem rightDeriv_convolution (X : GroupLieAlgebra I G) (Φ Ψ : AdelicSchwartz
       simp only [inv_one, one_mul, slice_rightDeriv, LieSchwartzFunction.rightDeriv_convolution]
 
 /-- **Left derivatives of a convolution** fall on the first factor: `L_X (Φ * Ψ) = L_X Φ * Ψ`. -/
-theorem leftDeriv_convolution [CompleteSpace E] (X : GroupLieAlgebra I G)
-    (Φ Ψ : AdelicSchwartzFunction I H Gf) :
+theorem leftDeriv_convolution (X : GroupLieAlgebra I G) (Φ Ψ : AdelicSchwartzFunction I H Gf) :
     leftDeriv X (convolution hH ν Φ Ψ) = convolution hH ν (leftDeriv X Φ) Ψ :=
   ext_slice fun h ↦ by
     rw [slice_leftDeriv]
@@ -220,7 +219,7 @@ theorem leftTranslate_convolution (x : G × Gf) (Φ Ψ : AdelicSchwartzFunction 
         mul_assoc, mul_inv_cancel_left]
 
 /-- Inversion reverses convolution. -/
-theorem inversion_convolution [CompleteSpace E] (Φ Ψ : AdelicSchwartzFunction I H Gf) :
+theorem inversion_convolution (Φ Ψ : AdelicSchwartzFunction I H Gf) :
     inversion (convolution hH ν Φ Ψ) = convolution hH ν (inversion Ψ) (inversion Φ) :=
   ext_slice fun h ↦ by
     rw [slice_inversion]
@@ -244,7 +243,7 @@ theorem conj_convolution (hν : ν.map (starRingEnd ℂ : ℂ →+ ℂ) = ν)
 
 /-- **The involution reverses convolution**, `(Φ * Ψ)^* = Ψ^* * Φ^*`, if the volumes of the Haar
 measure on `Gf` are real. -/
-theorem involution_convolution [CompleteSpace E] (hν : ν.map (starRingEnd ℂ : ℂ →+ ℂ) = ν)
+theorem involution_convolution (hν : ν.map (starRingEnd ℂ : ℂ →+ ℂ) = ν)
     (Φ Ψ : AdelicSchwartzFunction I H Gf) :
     involution (convolution hH ν Φ Ψ) = convolution hH ν (involution Ψ) (involution Φ) := by
   simp only [involution_eq_conj_inversion, inversion_convolution, conj_convolution hH ν hν]
