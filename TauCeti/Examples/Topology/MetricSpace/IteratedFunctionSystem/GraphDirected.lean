@@ -149,15 +149,20 @@ theorem weightMatrix_goldenMean (β : ℝ) :
   rw [GraphIFS.weightMatrix_apply, Finset.sum_filter, Fin.sum_univ_three]
   fin_cases u <;> fin_cases v <;> simp
 
-/-- The Perron root of the golden-mean system at the exponent `β` is `(1/2) ^ β * φ`, for the golden
-ratio `φ`; an eigenvector is `(φ, 1)`. -/
-theorem perronRoot_goldenMean (β : ℝ) : goldenMean.perronRoot β = (1 / 2 : ℝ) ^ β * φ := by
-  refine GraphIFS.perronRoot_eq_of_mulVec_eq_smul (x := ![φ, 1])
-    (Fin.forall_fin_two.2 ⟨Real.goldenRatio_pos, one_pos⟩) ?_
+/-- The vector `(φ, 1)`, for the golden ratio `φ`, is an eigenvector of the weighted incidence
+matrix of the golden-mean system at the exponent `β`, for the eigenvalue `(1/2) ^ β * φ`. -/
+theorem weightMatrix_goldenMean_mulVec (β : ℝ) :
+    goldenMean.weightMatrix β *ᵥ ![φ, 1] = ((1 / 2 : ℝ) ^ β * φ) • ![φ, 1] := by
   rw [weightMatrix_goldenMean, Matrix.smul_mulVec, mul_smul]
   congr 1
   ext v
   fin_cases v <;> simp [← sq, Real.goldenRatio_sq]
+
+/-- The Perron root of the golden-mean system at the exponent `β` is `(1/2) ^ β * φ`, for the golden
+ratio `φ`; an eigenvector is `(φ, 1)`. -/
+theorem perronRoot_goldenMean (β : ℝ) : goldenMean.perronRoot β = (1 / 2 : ℝ) ^ β * φ :=
+  GraphIFS.perronRoot_eq_of_mulVec_eq_smul
+    (Fin.forall_fin_two.2 ⟨Real.goldenRatio_pos, one_pos⟩) (weightMatrix_goldenMean_mulVec β)
 
 /-- The exponent of the golden-mean system is `log φ / log 2`, for the golden ratio `φ`. -/
 theorem perronRoot_goldenMean_eq_one_iff {β : ℝ} :
