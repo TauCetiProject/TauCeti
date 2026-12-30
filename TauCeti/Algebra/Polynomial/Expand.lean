@@ -17,7 +17,8 @@ import Mathlib.Data.ZMod.Basic
 `Polynomial.support_expand` identifies the support of a positive expansion by reindexing
 the support of the original polynomial, using Mathlib's coefficient formulas.
 `Polynomial.contractLinearMap` records Mathlib's `Polynomial.contract p`, the left inverse of
-`Polynomial.expand`, as a linear map for `p ≠ 0`.
+`Polynomial.expand`, as a linear map for `p ≠ 0`, and `Polynomial.natDegree_contract_le` bounds
+its degree.
 
 In exponential characteristic `p`, the Hasse derivatives of `g(X^(p^e))` vanish
 at every order not divisible by `p^e`. Consequently Hasse differentiation of order below
@@ -61,6 +62,13 @@ theorem support_expand {R : Type*} [CommSemiring R] (P : R[X]) {m : ℕ} (hm : 0
     · intro hk'
       obtain ⟨i, -, hi⟩ := Finset.mem_map.mp hk'
       exact hk ⟨i, hi.symm⟩
+
+/-- For `p ≠ 0`, the degree of `Polynomial.contract p f` is at most the degree of `f` divided by
+`p`, rounded down. -/
+theorem natDegree_contract_le {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) (f : R[X]) :
+    (contract p f).natDegree ≤ f.natDegree / p :=
+  natDegree_le_iff_coeff_eq_zero.2 fun n hn ↦ by
+    rw [coeff_contract hp, coeff_eq_zero_of_natDegree_lt ((Nat.div_lt_iff_lt_mul hp.pos).1 hn)]
 
 /-- For `p ≠ 0`, `Polynomial.contract p`, which sends `∑ aₙ X^(n * p)` to `∑ aₙ X^n`, as a
 linear map. -/
