@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm.Basic
 public import TauCeti.Analysis.CStarAlgebra.Completion
-import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Quotient
 
 /-!

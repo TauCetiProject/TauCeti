@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Algebra.HopfAlgebra.Integral.Universal.Norm
 public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm.Completion
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 import TauCeti.Algebra.HopfAlgebra.Integral.ModularAutomorphism
 import TauCeti.Analysis.CStarAlgebra.Representation.VectorFunctional
@@ -91,10 +90,6 @@ def reducedOf : A →⋆ₐ[ℂ] h.reducedAlgebra :=
 theorem coe_reducedOf (a : A) :
     (h.reducedOf a : H →L[ℂ] H) = h.gnsRepresentation a :=
   StarAlgHom.coe_codRestrict _ _ _ a
-
-/-- The reduced norm of a core element is the operator norm of its GNS action. -/
-theorem norm_reducedOf (a : A) : ‖h.reducedOf a‖ = ‖h.gnsRepresentation a‖ := by
-  rw [AddSubgroupClass.coe_norm, h.coe_reducedOf]
 
 /-- The algebraic core embeds faithfully in the reduced completion. -/
 theorem reducedOf_injective : Function.Injective h.reducedOf :=
