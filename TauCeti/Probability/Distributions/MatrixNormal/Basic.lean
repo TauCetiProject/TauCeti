@@ -44,8 +44,6 @@ definite. Matrices with an empty row or column type also give the point mass.
   mean `Mᵀ` and the row and column covariances exchanged.
 * `TauCeti.Probability.map_mul_mul_add_matrixNormalMeasure`: the image under `X ↦ A * X * B + C`
   is matrix normal with parameters `A * M * B + C`, `A * U * Aᵀ` and `Bᵀ * V * B`.
-* `TauCeti.Probability.matrixVecMeasurableEquiv_mul_mul_add`: vectorization turns
-  `X ↦ A * X * B + C` into the affine map with linear part `Bᵀ ⊗ₖ A`.
 * `TauCeti.Probability.map_row_matrixNormalMeasure`, `map_col_matrixNormalMeasure`: rows and
   columns are multivariate Gaussian.
 
@@ -276,17 +274,6 @@ theorem map_col_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ
     simp
   simpa [hcov] using h
 
-omit [Fintype ι'] [Fintype κ'] [DecidableEq ι'] [DecidableEq κ'] in
-/-- Vectorization turns `X ↦ A * X * B + C` into the affine map with linear part `Bᵀ ⊗ₖ A`. -/
-theorem matrixVecMeasurableEquiv_mul_mul_add (A : Matrix ι' ι ℝ) (B : Matrix κ κ' ℝ)
-    (C : Matrix ι' κ' ℝ) (X : Matrix ι κ ℝ) :
-    matrixVecMeasurableEquiv 2 (A * X * B + C) =
-      (Bᵀ ⊗ₖ A).toEuclideanLin (matrixVecMeasurableEquiv 2 X) + matrixVecMeasurableEquiv 2 C := by
-  -- Mathlib's `kronecker_mulVec_vec` produces `A * X * Bᵀ`, so it is applied at `Bᵀ`.
-  have hK : (Bᵀ ⊗ₖ A) *ᵥ X.vec = (A * X * B).vec := by
-    simpa using Matrix.kronecker_mulVec_vec A X Bᵀ
-  simp [hK]
-
 /-- **Affine transport of matrix normal laws.** For positive semidefinite covariances `U` and
 `V`, the image of a matrix normal matrix `X` under `X ↦ A * X * B + C` is matrix normal with mean
 `A * M * B + C`, row covariance `A * U * Aᵀ` and column covariance `Bᵀ * V * B`. The matrices `A`
@@ -302,7 +289,7 @@ theorem map_mul_mul_add_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix �
   have hBVB : (Bᵀ * V * B).PosSemidef := by
     simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
       hV.conjTranspose_mul_mul_same B
-  have hL := matrixVecMeasurableEquiv_mul_mul_add A B C
+  have hL := A.matrixVecMeasurableEquiv_mul_mul_add B C (p := 2)
   have hcov : (Bᵀ ⊗ₖ A) * (V ⊗ₖ U) * (Bᵀ ⊗ₖ A)ᵀ = (Bᵀ * V * B) ⊗ₖ (A * U * Aᵀ) := by
     rw [← Matrix.kroneckerMap_transpose, Matrix.transpose_transpose, ← Matrix.mul_kronecker_mul,
       ← Matrix.mul_kronecker_mul]

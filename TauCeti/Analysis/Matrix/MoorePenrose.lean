@@ -228,6 +228,12 @@ theorem moorePenroseInverse_eq_inv_mul_conjTranspose {A : Matrix m n 𝕜} (h : 
   · rw [hL]
     exact isHermitian_one
 
+/-- Under full column rank, the Moore–Penrose inverse is a left inverse. -/
+theorem moorePenroseInverse_mul_eq_one {A : Matrix m n 𝕜} (h : IsUnit (Aᴴ * A)) :
+    A.moorePenroseInverse * A = 1 := by
+  rw [moorePenroseInverse_eq_inv_mul_conjTranspose h, Matrix.mul_assoc,
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp h)]
+
 /-- The product `A A⁺` is the orthogonal projector `Matrix.rangeProj A` onto the column space of
 `A`. -/
 theorem mul_moorePenroseInverse_eq_rangeProj (A : Matrix m n 𝕜) :
@@ -239,6 +245,12 @@ theorem mul_moorePenroseInverse_eq_rangeProj (A : Matrix m n 𝕜) :
     rw [← Matrix.mul_assoc, rangeProj_mul_self]
   simpa only [conjTranspose_mul (A * A.moorePenroseInverse), conjTranspose_rangeProj,
     (isHermitian_mul_moorePenroseInverse A).eq, h₂] using congrArg conjTranspose h₁
+
+/-- The product `A⁺ A` is the orthogonal projector onto the row space of `A`. -/
+theorem moorePenroseInverse_mul_eq_rangeProj (A : Matrix m n 𝕜) :
+    A.moorePenroseInverse * A = rangeProj Aᴴ := by
+  rw [← mul_moorePenroseInverse_eq_rangeProj, moorePenroseInverse_conjTranspose,
+    ← conjTranspose_mul, (isHermitian_moorePenroseInverse_mul A).eq]
 
 open scoped Matrix.Norms.Frobenius in
 /-- When `A Aᴴ` is invertible, the squared Frobenius norm of the Moore–Penrose inverse of `A` is

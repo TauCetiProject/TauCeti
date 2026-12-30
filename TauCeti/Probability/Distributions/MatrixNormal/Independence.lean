@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.MatrixNormal.Basic
 
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Probability.Distributions.Gaussian.Independence
+import TauCeti.Probability.Distributions.MatrixNormal.Transport
 
 /-!
 # Independent linear images of a matrix normal matrix
@@ -21,7 +23,7 @@ standard normal entries, this says that `A * X` and `C * X` are independent as s
 
 ## Main results
 
-* `TauCeti.Probability.indepFun_mul_mul_matrixNormalMeasure_iff`: `A * X * B` and `C * X * D` are
+* `Matrix.indepFun_mul_mul_matrixNormalMeasure_iff`: `A * X * B` and `C * X * D` are
   independent if and only if `A * U * Cᵀ = 0` or `Bᵀ * V * D = 0`.
 
 ## References
@@ -43,34 +45,25 @@ variable {ι κ ι₁ κ₁ ι₂ κ₂ : Type*} [Fintype ι] [Fintype κ] [Deci
 /-- **Independent linear images of a matrix normal matrix.** If `X` is matrix normal with positive
 semidefinite row covariance `U` and column covariance `V`, then `A * X * B` and `C * X * D` are
 independent if and only if `A * U * Cᵀ = 0` or `Bᵀ * V * D = 0`. -/
-theorem indepFun_mul_mul_matrixNormalMeasure_iff (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ}
+theorem _root_.Matrix.indepFun_mul_mul_matrixNormalMeasure_iff (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ}
     {V : Matrix κ κ ℝ} (hU : U.PosSemidef) (hV : V.PosSemidef) (A : Matrix ι₁ ι ℝ)
     (B : Matrix κ κ₁ ℝ) (C : Matrix ι₂ ι ℝ) (D : Matrix κ κ₂ ℝ) :
     IndepFun (fun X ↦ A * X * B) (fun X ↦ C * X * D) (matrixNormalMeasure M U V) ↔
       A * U * Cᵀ = 0 ∨ Bᵀ * V * D = 0 := by
   have hlaw : HasLaw (fun X : Matrix ι κ ℝ ↦ WithLp.toLp 2 X.vec)
       (multivariateGaussian (WithLp.toLp 2 M.vec) (V ⊗ₖ U)) (matrixNormalMeasure M U V) :=
-    ⟨by fun_prop, map_vec_matrixNormalMeasure M hU hV⟩
+    HasLaw.id.matrixNormal_vec hU hV
   have hAB (X : Matrix ι κ ℝ) : (Bᵀ ⊗ₖ A).toEuclideanLin (WithLp.toLp 2 X.vec) =
       matrixVecMeasurableEquiv 2 (A * X * B) := by
-    simpa using (matrixVecMeasurableEquiv_mul_mul_add A B 0 X).symm
+    simpa using (A.matrixVecMeasurableEquiv_mul_mul_add B 0 X 2).symm
   have hCD (X : Matrix ι κ ℝ) : (Dᵀ ⊗ₖ C).toEuclideanLin (WithLp.toLp 2 X.vec) =
       matrixVecMeasurableEquiv 2 (C * X * D) := by
-    simpa using (matrixVecMeasurableEquiv_mul_mul_add C D 0 X).symm
+    simpa using (C.matrixVecMeasurableEquiv_mul_mul_add D 0 X 2).symm
   have hcross : (Bᵀ ⊗ₖ A) * (V ⊗ₖ U) * (Dᵀ ⊗ₖ C)ᵀ = (Bᵀ * V * D) ⊗ₖ (A * U * Cᵀ) := by
     rw [← Matrix.kroneckerMap_transpose, Matrix.transpose_transpose, ← Matrix.mul_kronecker_mul,
       ← Matrix.mul_kronecker_mul]
-  have hzero : (Bᵀ * V * D) ⊗ₖ (A * U * Cᵀ) = 0 ↔ A * U * Cᵀ = 0 ∨ Bᵀ * V * D = 0 := by
-    refine ⟨fun h ↦ ?_, by rintro (h | h) <;> simp [h]⟩
-    by_contra! hne
-    obtain ⟨i, k, hik⟩ : ∃ i k, (A * U * Cᵀ) i k ≠ 0 := by
-      by_contra! h0
-      exact hne.1 (Matrix.ext h0)
-    obtain ⟨j, l, hjl⟩ : ∃ j l, (Bᵀ * V * D) j l ≠ 0 := by
-      by_contra! h0
-      exact hne.2 (Matrix.ext h0)
-    exact mul_ne_zero hjl hik (congrFun (congrFun h (j, i)) (l, k))
-  rw [← hzero, ← hcross, ← indepFun_matrix_of_hasLaw_multivariateGaussian_iff
+  rw [or_comm, ← Matrix.kronecker_eq_zero_iff, ← hcross,
+    ← indepFun_matrix_of_hasLaw_multivariateGaussian_iff
     (hV.kronecker hU) hlaw]
   simp only [hAB, hCD]
   refine ⟨fun h ↦ h.comp (MeasurableEquiv.measurable _) (MeasurableEquiv.measurable _), fun h ↦ ?_⟩
