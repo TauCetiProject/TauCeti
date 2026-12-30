@@ -375,7 +375,7 @@ theorem congruenceNahmSeries_inv [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A
         ∑ i, n i * (n i + 1) / 2 + ∑ i, k i * n i := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Nat.mul_succ_div_two]
+      rw [Nat.mul_succ_div_two_eq_add_mul_pred_div_two]
       ring
     rw [formalExponent_sub_left 1 hA, formalExponent_sub_left 1 hA, h, Nat.cast_add,
       ← formalExponent_one_left, hadd, formalExponent_add_right isSymm_one, one_mulVec]

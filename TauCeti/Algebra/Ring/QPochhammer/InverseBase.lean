@@ -167,7 +167,7 @@ theorem qPochhammer_inv_mul_pow_div_qPochhammer_inv {a q : K} (ha : a ≠ 0) (hq
   simp only [Units.val_inv_eq_inv_val, Units.val_mk0] at h₁ h₂
   rcases eq_or_ne (qPochhammer q q n) 0 with h | h
   · simp [h₂, h]
-  rw [h₁, h₂, Nat.mul_succ_div_two, pow_add]
+  rw [h₁, h₂, Nat.mul_succ_div_two_eq_add_mul_pred_div_two, pow_add]
   simp only [inv_pow, div_pow, mul_pow]
   field_simp
 
@@ -182,7 +182,7 @@ theorem neg_one_pow_mul_inv_pow_choose_two_mul_div_pow_div_qPochhammer_inv {q : 
   simp only [Units.val_inv_eq_inv_val, Units.val_mk0] at h₂
   rcases eq_or_ne (qPochhammer q q n) 0 with h | h
   · simp [h₂, h]
-  rw [h₂, Nat.mul_succ_div_two, ← Nat.choose_two_right, pow_add]
+  rw [h₂, Nat.mul_succ_div_two_eq_add_mul_pred_div_two, ← Nat.choose_two_right, pow_add]
   simp only [inv_pow, div_pow]
   field_simp
 

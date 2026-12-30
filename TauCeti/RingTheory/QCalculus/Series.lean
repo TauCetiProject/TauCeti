@@ -242,7 +242,8 @@ theorem qPochhammerInvSeries_inv (q : Aˣ) :
     qPochhammerInvSeries ((q⁻¹ : Aˣ) : A) = rescale (q : A) (qPochhammerSeries (q : A)) := by
   ext n
   rw [coeff_qPochhammerInvSeries, coeff_rescale, coeff_qPochhammerSeries,
-    ringInverse_qPochhammer_inv_self, Nat.mul_succ_div_two]
+    ringInverse_qPochhammer_inv_self,
+    Nat.mul_succ_div_two_eq_add_mul_pred_div_two]
   ring
 
 /-- `E_q` commutes with coefficient ring homomorphisms when all `1 - q ^ (n + 1)` are units. -/

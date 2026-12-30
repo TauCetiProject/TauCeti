@@ -135,13 +135,6 @@ theorem sum_monomial_mul_congruenceNahmSeries [DecidableEq ι] (A : Matrix ι ι
 
 /-! ### The system of order `m` -/
 
-/-- The value of the operator `(X; q⁻¹)_m` of order `m` at `q ^ (d + m)`. -/
-private theorem eval_qPochhammer_X_C_inv (q : Rˣ) (d m : ℕ) :
-    (qPochhammer Polynomial.X (Polynomial.C (↑q⁻¹ : R)) m).eval ((q : R) ^ (d + m)) =
-      qPochhammer ((q : R) ^ (d + 1)) q m := by
-  rw [Polynomial.eval_qPochhammer, Polynomial.eval_X, Polynomial.eval_C, pow_add,
-    qPochhammer_mul_pow_inv, ← pow_succ]
-
 /-- **The `q`-difference system of order `m`.** For a symmetric integral matrix `A`, a unit `q` such
 that every `1 - q ^ n` with `n > 0` is a unit, and an exponent `k` with `k j < m`, the series
 `H = t ^ k F_{A,m,k}` satisfies
@@ -180,7 +173,8 @@ theorem aeval_torusScaleAlgHom_monomial_mul_congruenceNahmSeries [DecidableEq ι
     have hdot : (m • A.col j) ⬝ᵥ (fun i ↦ (n i : ℤ)) = m * (A.col j ⬝ᵥ fun i ↦ (n i : ℤ)) := by
       rw [smul_dotProduct, nsmul_eq_mul]
     rw [mul_left_comm, hH, mul_left_comm (u : R), coeff_torusScale_eq_zpow_dotProduct,
-      mul_left_comm (u : R), hH, hdot, add_comm m, eval_qPochhammer_X_C_inv]
+      mul_left_comm (u : R), hH, hdot, add_comm m, pow_add,
+      Polynomial.eval_mul_pow_qPochhammer_X_C_inv, ← pow_succ]
     simp only [hiff]
     split_ifs
     · exact qPochhammer_mul_coeff_single_add_formalNahmSeries hA hq j m n
@@ -225,7 +219,7 @@ theorem eq_monomial_mul_congruenceNahmSeries_iff [DecidableEq ι] {A : Matrix ι
       exact hj ((hn j).eq_of_lt_of_lt (hk j) h).symm
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le' hmj
     refine .inr ⟨j, IsUnit.isRegular ?_ |>.left⟩
-    rw [hd, eval_qPochhammer_X_C_inv]
+    rw [hd, pow_add, Polynomial.eval_mul_pow_qPochhammer_X_C_inv, ← pow_succ]
     exact (isUnit_qPochhammer_pow_succ_iff _ d m).2 fun i _ ↦ hq (d + i)
   · obtain ⟨i, hi⟩ := not_forall.1 hn
     exact .inl ((h2 n i hi).trans (hsupp n i hi).symm)

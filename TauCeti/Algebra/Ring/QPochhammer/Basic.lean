@@ -80,6 +80,8 @@ factorial.
   `TauCeti.isUnit_qPochhammer_iff`, `TauCeti.isUnit_qPochhammer_pow_succ_iff`,
   `TauCeti.isUnit_qPochhammer_self_iff`: `q = 0` specialization,
   divisibility by index, and unit characterizations for `(x; q)_n` and `(q; q)_n`.
+* `TauCeti.qPochhammer_mul_pow_inv`: reversal of the factors, `(x q ^ n; q⁻¹)_n = (x q; q)_n` for a
+  unit `q`. As the value of a polynomial, `Polynomial.eval_mul_pow_qPochhammer_X_C_inv`.
 * `TauCeti.qPochhammer_inv`, `TauCeti.qPochhammer_inv_self`: for units `x` and `q`,
   `(x⁻¹; q⁻¹)_n = (-1) ^ n x⁻ⁿ q^{-n(n-1)/2} (x; q)_n`, and in particular
   `(q⁻¹; q⁻¹)_n = (-1) ^ n q^{-n(n+1)/2} (q; q)_n`.
@@ -370,7 +372,8 @@ theorem qPochhammer_inv (x q : Rˣ) (n : ℕ) :
 theorem qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
     qPochhammer (↑q⁻¹ : R) ↑q⁻¹ n =
       (-1) ^ n * (↑q⁻¹ : R) ^ (n * (n + 1) / 2) * qPochhammer (q : R) q n := by
-  rw [qPochhammer_inv, Nat.mul_succ_div_two, pow_add, mul_assoc ((-1 : R) ^ n)]
+  rw [qPochhammer_inv, Nat.mul_succ_div_two_eq_add_mul_pred_div_two, pow_add,
+    mul_assoc ((-1 : R) ^ n)]
 
 /-- Inversion of the parameters in the reciprocal of `(x; q)_n`: for units `x` and `q`,
 `((x⁻¹; q⁻¹)_n)⁻¹ʳ = (-1) ^ n x ^ n q ^ (n (n - 1) / 2) ((x; q)_n)⁻¹ʳ`. -/
@@ -389,7 +392,8 @@ theorem ringInverse_qPochhammer_inv (x q : Rˣ) (n : ℕ) :
 theorem ringInverse_qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
     Ring.inverse (qPochhammer (↑q⁻¹ : R) ↑q⁻¹ n) =
       (-1) ^ n * (q : R) ^ (n * (n + 1) / 2) * Ring.inverse (qPochhammer (q : R) q n) := by
-  rw [ringInverse_qPochhammer_inv, Nat.mul_succ_div_two, pow_add, mul_assoc ((-1 : R) ^ n)]
+  rw [ringInverse_qPochhammer_inv, Nat.mul_succ_div_two_eq_add_mul_pred_div_two, pow_add,
+    mul_assoc ((-1 : R) ^ n)]
 
 /-- Reversal of the factors: `(x q ^ n; q⁻¹)_n = (x q; q)_n` for a unit `q`. Both products have the
 factors `1 - x q ^ i` with `1 ≤ i ≤ n`. -/
@@ -858,6 +862,13 @@ theorem _root_.Polynomial.map_qPochhammer {R S : Type*} [CommRing R] [CommRing S
 theorem _root_.Polynomial.eval_qPochhammer {R : Type*} [CommRing R] (a : R) (x q : R[X])
     (n : ℕ) : (qPochhammer x q n).eval a = qPochhammer (x.eval a) (q.eval a) n :=
   TauCeti.map_qPochhammer (evalRingHom a) x q n
+
+/-- The value of the polynomial `(X; q⁻¹)_n` at `x q ^ n` is `(x q; q)_n`, for a unit `q`. -/
+theorem _root_.Polynomial.eval_mul_pow_qPochhammer_X_C_inv {R : Type*} [CommRing R] (x : R)
+    (q : Rˣ) (n : ℕ) :
+    (qPochhammer Polynomial.X (Polynomial.C (↑q⁻¹ : R)) n).eval (x * (q : R) ^ n) =
+      qPochhammer (x * q) q n := by
+  rw [Polynomial.eval_qPochhammer, Polynomial.eval_X, Polynomial.eval_C, qPochhammer_mul_pow_inv]
 
 end Polynomial
 
