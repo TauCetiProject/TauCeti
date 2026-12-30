@@ -80,7 +80,7 @@ theorem isWeightedProjection_iff :
   Iff.rfl
 
 /-- The weighted projection has degree at most `N`. -/
-theorem IsWeightedProjection.natDegree_le (h : IsWeightedProjection α β N u p) :
+@[grind →] theorem IsWeightedProjection.natDegree_le (h : IsWeightedProjection α β N u p) :
     p.natDegree ≤ N :=
   h.1
 

@@ -291,13 +291,6 @@ theorem integral_sub_partialSum_mul_eval_eq_zero
   simp_rw [hS]
   exact horth q hq
 
-/-- Moments through order `2 * n` make every polynomial of degree at most `n` square-integrable. -/
-theorem memLp_two_eval_of_natDegree_le
-    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ => x ^ k) μ) (hq : q.natDegree ≤ n) :
-    MemLp (fun x ↦ q.eval x) 2 μ := by
-  apply (memLp_two_iff_integrable_sq q.continuous.aestronglyMeasurable).2
-  simpa only [sq] using integrable_eval_mul_eval_of_natDegree_le hint hq hq
-
 /-- With finite moments through order `2 * n`, a polynomial of degree at most `n` minimizes
 the squared error for `f ∈ L²(μ)` exactly when its residual is orthogonal to every polynomial
 of degree at most `n`. -/

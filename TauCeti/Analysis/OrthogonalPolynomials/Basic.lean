@@ -181,6 +181,15 @@ theorem integrable_eval_mul_eval_of_natDegree_le {n : ℕ}
     (g := id) (N := 2 * n + 1) (fun k hk ↦ hint k (by omega))
     (q := r * t) (degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_of_le hd))
 
+/-- Moments through order `2 * n` make every polynomial of degree at most `n` square-integrable. -/
+theorem memLp_two_eval_of_natDegree_le {n : ℕ}
+    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ => x ^ k) μ) (hq : q.natDegree ≤ n) :
+    MemLp (fun x ↦ q.eval x) 2 μ := by
+  refine (integrable_norm_rpow_iff q.continuous.aestronglyMeasurable
+    (by norm_num : (2 : ENNReal) ≠ 0) (by simp)).1 ?_
+  simpa [Real.norm_eq_abs, Real.rpow_two, sq_abs, ← sq] using
+    integrable_eval_mul_eval_of_natDegree_le hint hq hq
+
 variable (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
 include hint
 

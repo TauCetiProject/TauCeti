@@ -758,10 +758,8 @@ theorem MeasureTheory.MemLp.integral_norm_add_sq_of_integral_inner_eq_zero
   have ho : ⟪hf.toLp f, hg.toLp g⟫_𝕜 = 0 :=
     (L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp).trans h
   simp only [← Pi.add_apply]
-  rw [← Lp.norm_sq_eq_integral_of_ae_eq hf.coeFn_toLp,
-    ← Lp.norm_sq_eq_integral_of_ae_eq (hf.add hg).coeFn_toLp, MemLp.toLp_add hf hg,
-    ← Lp.norm_sq_eq_integral_of_ae_eq hg.coeFn_toLp, sq, sq, sq,
-    norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ ho]
+  rw [← hf.norm_toLp_sq, ← hg.norm_toLp_sq, ← (hf.add hg).norm_toLp_sq, MemLp.toLp_add hf hg]
+  simpa only [sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ ho
 
 /-- Adding an orthogonal square-integrable function cannot decrease the squared `L²` norm. -/
 theorem MeasureTheory.MemLp.integral_norm_sq_le_integral_norm_add_sq_of_integral_inner_eq_zero
@@ -782,7 +780,7 @@ theorem HilbertBasis.hasSum_norm_integral_inner_sq {ι X 𝕜 E : Type*} [Measur
     {g : X → E} (hg : MemLp g 2 μ) :
     HasSum (fun i ↦ ‖∫ x, ⟪g x, φ i x⟫_𝕜 ∂μ‖ ^ 2 / c i) (∫ x, ‖g x‖ ^ 2 ∂μ) := by
   have h := b.hasSum_norm_inner_sq (hg.toLp g)
-  rw [Lp.norm_sq_eq_integral_of_ae_eq hg.coeFn_toLp] at h
+  rw [hg.norm_toLp_sq] at h
   refine h.congr_fun fun n ↦ ?_
   have hc : 0 < c n := by
     by_contra! hcn
@@ -792,6 +790,5 @@ theorem HilbertBasis.hasSum_norm_integral_inner_sq {ι X 𝕜 E : Type*} [Measur
     filter_upwards with x
     simp [Real.sqrt_eq_zero_of_nonpos hcn]
   rw [norm_inner_symm, L2.toLp_inner_of_ae_eq hg (hb n)]
-  simp_rw [inner_smul_right, integral_const_mul, norm_mul, norm_inv,
-    RCLike.algebraMap_eq_ofReal, RCLike.norm_ofReal, mul_pow, inv_pow, sq_abs,
-    sq_sqrt hc.le, div_eq_inv_mul]
+  simp only [inner_smul_right, integral_const_mul]
+  simp [mul_pow, inv_pow, sq_sqrt hc.le, div_eq_inv_mul]
