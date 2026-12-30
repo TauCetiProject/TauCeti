@@ -213,8 +213,8 @@ theorem externalTensorProductComplex_eq_mapCLM :
 complex external tensor product. -/
 theorem extendComplexCLM_externalTensorProductComplex :
     extendComplexCLM (S.externalTensorProductComplex T) =
-      (2⁻¹ : ℂ) • mapCLM (contMDiff_externalTensorToComplexCLM (I := I) (J := J) (F := F) (F' := F')
-          (V := V) (W := W))
+      (2⁻¹ : ℂ) • mapCLM (contMDiff_externalTensorToComplexCLM (I := I.prodWithLp J) (F := F)
+          (F' := F') (V := V) (W := W))
         (externalTensorProduct (V := V) (W := W) (𝕜 := ℂ) (extendComplexCLM S)
           (extendComplexCLM T)) := by
   refine (congrArg extendComplexCLM (externalTensorProductComplex_eq_mapCLM S T)).trans ?_
