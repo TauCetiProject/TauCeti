@@ -71,6 +71,7 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
 * `TauCeti.qTheta`: the theta product `θ_q(w) = (1 - w) ∏_{n ≥ 1} (1 - qⁿ w) (1 - qⁿ w⁻¹)`.
 * `TauCeti.multipliable_qTheta`, `TauCeti.qTheta_ne_zero`: for `‖q‖ < 1` the product in
   `θ_q(w)` converges, and `θ_q(w) ≠ 0` when `w` is not an integral power of `q`.
+* `TauCeti.qTheta_inv`: the inversion law `θ_q(w⁻¹) = -w⁻¹ θ_q(w)` for `w ≠ 0` and every `q`.
 * `TauCeti.qTheta_mul_left`: its quasi-periodicity `θ_q(q w) = -w⁻¹ θ_q(w)` for
   `0 < ‖q‖ < 1` and `w ≠ 0`.
 * `TauCeti.qTheta_pow_mul_left`: the iterate `θ_q(qᵏ w) = ((-w)ᵏ q^{k(k-1)/2})⁻¹ θ_q(w)`.
@@ -253,6 +254,13 @@ theorem qTheta_def (q w : 𝕜) :
 @[simp]
 theorem qTheta_one (q : 𝕜) : qTheta q 1 = 0 := by
   simp [qTheta_def]
+
+/-- **Inversion law of the theta product**: `θ_q(w⁻¹) = -w⁻¹ θ_q(w)` for `w ≠ 0` and every `q`. -/
+theorem qTheta_inv (q : 𝕜) {w : 𝕜} (hw : w ≠ 0) : qTheta q w⁻¹ = -w⁻¹ * qTheta q w := by
+  -- The infinite product is symmetric under `w ↦ w⁻¹`, and `1 - w⁻¹ = -w⁻¹ (1 - w)`.
+  simp_rw [qTheta_def, inv_inv, mul_comm (1 - q ^ (_ + 1) * w⁻¹)]
+  field_simp
+  ring
 
 variable [CompleteSpace 𝕜]
 

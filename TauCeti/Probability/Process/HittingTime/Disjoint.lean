@@ -9,7 +9,7 @@ public import Mathlib.Probability.Process.HittingTime
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.PathLaw.Filtration
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 
 /-!

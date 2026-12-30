@@ -11,7 +11,7 @@ public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.Algebra.Notation.Indicator
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StopIndicator
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 
 /-!

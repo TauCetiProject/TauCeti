@@ -37,6 +37,8 @@ topological ring and `M` carries the module topology.
 * `TauCeti.ContinuousRep.isAttached_iff_supNorm_le`: over a normed field, attachment is the
   uniform `η`-bound on the coefficient sup norm.
 * `TauCeti.ContinuousRep.IsAttached.congr`: attachment only depends on `P` along most Frobenii.
+* `TauCeti.ContinuousRep.isAttached_congr_of_eqOn_compl`: changing `P` at a set of places avoided
+  by most Frobenius data does not change the attached representations.
 * `TauCeti.ContinuousRep.IsAttached.of_eventually_charpoly_eq`: exact agreement of characteristic
   polynomials along most Frobenii gives attachment.
 * `TauCeti.ContinuousRep.IsAttached.isOpen_subgroup`: the domain subgroup of a representation
@@ -49,7 +51,8 @@ topological ring and `M` carries the module topology.
 * `TauCeti.ContinuousRep.IsAttached.charpoly_eq`: two representations attached to `P` have the
   same characteristic polynomial at `x`, `x'` with `j x = j' x'`, if most Frobenii at `j x` is
   proper, `K` is a Hausdorff topological ring and `M`, `N` carry the module topology.
-* `TauCeti.ContinuousRep.IsAttached.trace_eq`: under the same hypotheses, the traces agree.
+* `TauCeti.ContinuousRep.IsAttached.trace_eq`, `TauCeti.ContinuousRep.IsAttached.det_eq`:
+  under the same hypotheses, the traces and determinants agree.
 
 ## Implementation notes
 
@@ -164,6 +167,13 @@ theorem isAttached_congr
     ρ.IsAttached P j ↔ ρ.IsAttached P' j :=
   ⟨(·.congr hP), (·.congr hP.symm)⟩
 
+/-- Two systems that agree outside a set `W` of places have the same attached representations, if
+most Frobenius data have places outside `W`. -/
+theorem isAttached_congr_of_eqOn_compl {W : Set (HeightOneSpectrum (𝓞 F))}
+    (hW : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, y.place ∉ W) (hP : Set.EqOn P P' Wᶜ) :
+    ρ.IsAttached P j ↔ ρ.IsAttached P' j :=
+  isAttached_congr (hW.mono fun _ hy ↦ hP hy)
+
 namespace IsAttached
 
 /-- Fiberwise approximation along most Frobenii at any `g`: for each neighborhood `U` of `0`,
@@ -211,6 +221,13 @@ theorem trace_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x
     [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') :
     LinearMap.trace K M (ρ x) = LinearMap.trace K N (σ x') :=
   LinearMap.trace_eq_of_charpoly_eq (hρ.charpoly_eq hσ hxx')
+
+/-- Two representations over a Hausdorff topological field, with the module topology on their
+carriers, have the same determinant at elements with identical Galois images if they are attached
+to the same system and most Frobenii at that image form a proper filter. -/
+theorem det_eq (hρ : ρ.IsAttached P j) (hσ : σ.IsAttached P j') {x : H} {x' : H'}
+    [NeBot (mostFrobeniiAt F (j x))] (hxx' : j x = j' x') : (ρ x).det = (σ x').det :=
+  LinearMap.det_eq_of_charpoly_eq (hρ.charpoly_eq hσ hxx')
 
 end IsAttached
 
