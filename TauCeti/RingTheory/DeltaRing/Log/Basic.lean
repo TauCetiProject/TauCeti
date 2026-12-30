@@ -65,6 +65,8 @@ the correction factor `m ↦ 1 + p * δ_log m`.
 * `TauCeti.DeltaLogStructure.subsingleton_of_mem_nonZeroDivisors` and
   `TauCeti.DeltaLogStructure.nonempty_iff_forall_pow_dvd`: uniqueness and the existence
   criterion for prelog structures by nonzerodivisors.
+* `TauCeti.DeltaLogStructure.deltaLog_eq_deltaLog_units`: if `α m` is a unit `u`, then
+  `δ_log m = δ u * u⁻¹ ^ p`.
 * `TauCeti.DeltaLogStructure.wittSection_eq_teichmuller_mul_wittLog`: the Witt section
   `w x = (x, δ x)` of the `δ`-structure satisfies `w (α m) = [α m] * w_log m`.
 
@@ -286,6 +288,15 @@ def units : DeltaLogStructure p (Units.coeHom A) where
 theorem deltaLog_units (u : Aˣ) :
     (units p A).deltaLog u = delta p (u : A) * ((u⁻¹ : Aˣ) : A) ^ p :=
   (rfl)
+
+/-- `δ_log` is rigid on elements mapping to units: if `α m` is the unit `u`, then
+`δ_log m = δ u * u⁻¹ ^ p` is the value of the unique `δ_log`-structure on `Aˣ`. -/
+theorem deltaLog_eq_deltaLog_units (D : DeltaLogStructure p α) {m : M} {u : Aˣ}
+    (h : α m = u) : D.deltaLog m = (units p A).deltaLog u := by
+  have h' := D.pow_mul_deltaLog m
+  rw [h] at h'
+  rw [deltaLog_units, ← h', mul_comm ((u : A) ^ p), mul_assoc, ← mul_pow, Units.mul_inv, one_pow,
+    mul_one]
 
 /-- The units of a `δ`-ring carry exactly one `δ_log`-structure. -/
 instance instUniqueUnits : Unique (DeltaLogStructure p (Units.coeHom A)) where
