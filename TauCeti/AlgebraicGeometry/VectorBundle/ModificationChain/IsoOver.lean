@@ -215,6 +215,57 @@ def pullback (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens} (h : �
     (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) (j : Fin (k + 1)) :
     ((e.pullback g h h').app j).hom = pullbackOpenHom g le_rfl (e.app j).hom := (rfl)
 
+@[simp] lemma pullback_app_inv (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens}
+    (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) (j : Fin (k + 1)) :
+    ((e.pullback g h h').app j).inv = pullbackOpenHom g le_rfl (e.app j).inv :=
+  -- By definition the component is `asIso` of the pullback of `(e.app j).hom`.
+  (pullbackOpenHom_inv g le_rfl (e.app j).hom).symm.trans
+    (congrArg (pullbackOpenHom g le_rfl) (IsIso.Iso.inv_hom _))
+
+-- The bundles of a pulled-back chain are the pullbacks of the bundles by unfolding the pullback of
+-- bundles of fixed rank, which `simp` does not do. Hence the following equations of components are
+-- composed as terms.
+
+@[simp] lemma pullback_ofIso {C D : ModificationChain n A} (e : C ≅ D) (V : X.Opens) (g : Y ⟶ X)
+    {B : Fin k → Y.Opens} (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) :
+    (ofIso e V).pullback g h h = ofIso ((ModificationChain.pullback g h).mapIso e) (g ⁻¹ᵁ V) := by
+  ext j : 3
+  have hj : pullbackOpenHom g le_rfl ((ofIso e V).app j).hom =
+      (FiniteLocallyFreeSheaf.pullback (ι (g ⁻¹ᵁ V))).map
+        ((FiniteLocallyFreeSheaf.pullback g).map (e.hom.app j)) := by simp
+  exact ((ofIso e V).pullback_app_hom g h h j).trans <| hj.trans
+    (ofIso_app_hom ((ModificationChain.pullback g h).mapIso e) (g ⁻¹ᵁ V) j).symm
+
+@[simp] lemma pullback_refl (V : X.Opens) (C : ModificationChain n A) (g : Y ⟶ X)
+    {B : Fin k → Y.Opens} (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) :
+    (refl V C).pullback g h h = refl (g ⁻¹ᵁ V) ((ModificationChain.pullback g h).obj C) := by
+  ext j : 3
+  exact ((refl V C).pullback_app_hom g h h j).trans (pullbackOpenHom_id g le_rfl _)
+
+@[simp] lemma pullback_symm (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens}
+    (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) :
+    e.symm.pullback g h' h = (e.pullback g h h').symm := by
+  ext j : 3
+  exact (e.symm.pullback_app_hom g h' h j).trans (e.pullback_app_inv g h h' j).symm
+
+/-- Pullback commutes with composition. This is not a `simp` lemma: the left-hand side does not
+determine the opens `B'_j` on which the modifications of the pullback of `D` are defined. -/
+lemma pullback_trans (e : IsoOver V C D) (e' : IsoOver V D E)
+    (hA : ∀ j, V ⊓ A j ⊓ A'' j ≤ A' j) (g : Y ⟶ X) {B B' B'' : Fin k → Y.Opens}
+    (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) (h'' : ∀ j, B'' j ≤ g ⁻¹ᵁ A'' j)
+    (hB : ∀ j, g ⁻¹ᵁ V ⊓ B j ⊓ B'' j ≤ B' j) :
+    (e.trans e' hA).pullback g h h'' = (e.pullback g h h').trans (e'.pullback g h' h'') hB := by
+  ext j : 3
+  exact ((e.trans e' hA).pullback_app_hom g h h'' j).trans (pullbackOpenHom_comp g le_rfl _ _)
+
+@[simp] lemma pullback_mono (e : IsoOver V C D) (hV : V' ≤ V) (g : Y ⟶ X) {B B' : Fin k → Y.Opens}
+    (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) :
+    (e.mono hV).pullback g h h' = (e.pullback g h h').mono (g.preimage_mono hV) := by
+  ext j : 3
+  have hj : pullbackOpenHom g le_rfl ((e.mono hV).app j).hom =
+      restrictOpenHom (g.preimage_mono hV) (pullbackOpenHom g le_rfl (e.app j).hom) := by simp
+  exact ((e.mono hV).pullback_app_hom g h h' j).trans hj
+
 /-- **Isomorphisms over opens glue.** If `W` is the union of `V` and `V'`, isomorphisms between
 `C` and `D` over `V` and over `V'` which agree over `V ⊓ V'` are the restrictions of a unique
 isomorphism over `W`. -/
@@ -270,6 +321,30 @@ every open. -/
       restrictOpenHom le_top (e.app j).hom := by
   obtain ⟨e, rfl⟩ := isoOverTopEquiv.symm.surjective e
   simp
+
+@[simp] lemma pullback_map_isoOverTopEquiv_inv_app {C D : ModificationChain n U}
+    (e : IsoOver ⊤ C D) (V : X.Opens) (j : Fin (k + 1)) :
+    (FiniteLocallyFreeSheaf.pullback (ι V)).map ((isoOverTopEquiv e).inv.app j) =
+      restrictOpenHom le_top (e.app j).inv := by
+  obtain ⟨e, rfl⟩ := isoOverTopEquiv.symm.surjective e
+  simp
+
+@[simp] lemma isoOverTopEquiv_refl (C : ModificationChain n U) :
+    isoOverTopEquiv (.refl ⊤ C) = Iso.refl C := by
+  rw [← IsoOver.ofIso_refl, isoOverTopEquiv_ofIso]
+
+@[simp] lemma isoOverTopEquiv_symm {C D : ModificationChain n U} (e : IsoOver ⊤ C D) :
+    isoOverTopEquiv e.symm = (isoOverTopEquiv e).symm := by
+  obtain ⟨e, rfl⟩ := isoOverTopEquiv.symm.surjective e
+  simp [← IsoOver.ofIso_symm]
+
+@[simp] lemma isoOverTopEquiv_trans {C D E : ModificationChain n U} (e : IsoOver ⊤ C D)
+    (e' : IsoOver ⊤ D E) :
+    isoOverTopEquiv (e.trans e' fun _ ↦ inf_le_right) =
+      isoOverTopEquiv e ≪≫ isoOverTopEquiv e' := by
+  obtain ⟨e, rfl⟩ := isoOverTopEquiv.symm.surjective e
+  obtain ⟨e', rfl⟩ := isoOverTopEquiv.symm.surjective e'
+  simp [← IsoOver.ofIso_trans]
 
 /-- **Chains of modifications glue along two opens.** Let `V` and `V'` cover `X`, let `C` and `D`
 be chains with modifications defined over `V ⊓ U_j` and over `V' ⊓ U_j` respectively, and let `e` be

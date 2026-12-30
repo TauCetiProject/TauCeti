@@ -80,8 +80,23 @@ def ofIso {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens) : IsoO
         congrArg (FiniteLocallyFreeSheaf.pullback (ι V)).map
           (trivialization_hom_comp_app_last e.hom)
 
-@[simp] lemma ofIso_toIsoOver {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens) :
+/-- The isomorphism of chains underlying `ofIso e V`. This is not a `simp` lemma: it would replace
+the bundles of `C` by those of `(forget n A).obj C`, and the components are given by `ofIso_app_hom`
+and `ofIso_app_inv`. -/
+lemma ofIso_toIsoOver {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens) :
     (ofIso e V).toIsoOver = .ofIso ((forget n A).mapIso e) V := (rfl)
+
+-- The bundles of `C` are those of `(forget n A).obj C` by unfolding `forget`, so the component
+-- lemmas are those of the underlying chains.
+@[simp] lemma ofIso_app_hom {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens)
+    (j : Fin (k + 1)) : ((ofIso e V).app j).hom =
+      (FiniteLocallyFreeSheaf.pullback (ι V)).map (e.hom.toChain.app j) :=
+  ModificationChain.IsoOver.ofIso_app_hom ((forget n A).mapIso e) V j
+
+@[simp] lemma ofIso_app_inv {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens)
+    (j : Fin (k + 1)) : ((ofIso e V).app j).inv =
+      (FiniteLocallyFreeSheaf.pullback (ι V)).map (e.inv.toChain.app j) :=
+  ModificationChain.IsoOver.ofIso_app_inv ((forget n A).mapIso e) V j
 
 /-- The inverse of an isomorphism over `V`. -/
 def symm (e : IsoOver V C D) : IsoOver V D C where
@@ -134,9 +149,24 @@ def pullback (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens} (h : �
     -- chains, which are the pulled-back chains by definition.
     exact (congrArg (_ ≫ ·) (ModificationChain.IsoOver.pullback_app_hom _ g h h' _)).trans key
 
-@[simp] lemma pullback_toIsoOver (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens}
+/-- The isomorphism of chains underlying a pullback. This is not a `simp` lemma: it would replace
+the chain underlying the pullback of `C` by the pullback of the underlying chain, and the components
+are given by `pullback_app_hom` and `pullback_app_inv`. -/
+lemma pullback_toIsoOver (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens}
     (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) :
     (e.pullback g h h').toIsoOver = e.toIsoOver.pullback g h h' := (rfl)
+
+-- The chain underlying the pullback of a framed chain is the pullback of the underlying chain by
+-- definition, so the component lemmas are those of the underlying chains.
+@[simp] lemma pullback_app_hom (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens}
+    (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) (j : Fin (k + 1)) :
+    ((e.pullback g h h').app j).hom = pullbackOpenHom g le_rfl (e.app j).hom :=
+  e.toIsoOver.pullback_app_hom g h h' j
+
+@[simp] lemma pullback_app_inv (e : IsoOver V C D) (g : Y ⟶ X) {B B' : Fin k → Y.Opens}
+    (h : ∀ j, B j ≤ g ⁻¹ᵁ A j) (h' : ∀ j, B' j ≤ g ⁻¹ᵁ A' j) (j : Fin (k + 1)) :
+    ((e.pullback g h h').app j).inv = pullbackOpenHom g le_rfl (e.app j).inv :=
+  e.toIsoOver.pullback_app_inv g h h' j
 
 /-- An isomorphism over an open `V` on which all modifications are defined is unique. -/
 theorem eq_of_le (hA : ∀ j, V ≤ A j) (hA' : ∀ j, V ≤ A' j) (e e' : IsoOver V C D) : e = e' := by
