@@ -23,16 +23,17 @@ and neither word is a prefix of the other
 (`TauCeti.IFS.IsAttractor.upperBoxDim_lt_of_wordMap_image_subset`). Then `K` has `s`-dimensional
 Hausdorff measure zero (`TauCeti.IFS.IsAttractor.hausdorffMeasure_eq_zero_of_wordMap_image_subset`).
 
-Suppose now that the space has more than one point and that the system has an *exact overlap*, that
-is, two different words with the same composite map. If this composite is injective, as it is in a
-similarity system, then neither word is a prefix of the other, so the dimension of `K` is less than
-`s` (`TauCeti.IFS.IsAttractor.upperBoxDim_lt_of_wordMap_eq`). If all maps of the system are
-injective, then the open set condition fails (`TauCeti.IFS.not_openSetCondition_of_wordMap_eq`).
+Suppose now that the system has an *exact overlap*, that is, two different words with the same
+composite map. If the system has at least two maps, then the dimension of `K` is less than `s`
+(`TauCeti.IFS.IsAttractor.upperBoxDim_lt_of_wordMap_eq`); for this it is enough that the images of
+`K` under the two words are equal (`TauCeti.IFS.IsAttractor.upperBoxDim_lt_of_wordMap_image_eq`). If
+all maps of the system are injective, as in a similarity system, and the space has more than one
+point, then the open set condition fails (`TauCeti.IFS.not_openSetCondition_of_wordMap_eq`).
 
-The reason is that the words that extend `v` are not needed to cover `K`: for every `n > 0`, the
-words of length `n` that do not extend `v` give a system (`TauCeti.IFS.wordSystem`) with the same
-attractor `K` (`TauCeti.IFS.IsAttractor.wordSystem_not_prefix`). If `n` is the length of `v`, the
-`s`-th powers of its ratios sum to less than `1`.
+The dimension drops because the words that extend `v` are not needed to cover `K`: for every
+`n > 0`, the words of length `n` that do not extend `v` give a system (`TauCeti.IFS.wordSystem`)
+with the same attractor `K` (`TauCeti.IFS.IsAttractor.wordSystem_not_prefix`). If `n` is the length
+of `v`, the `s`-th powers of its ratios sum to less than `1`.
 
 ## References
 
@@ -123,9 +124,41 @@ theorem hausdorffMeasure_eq_zero_of_wordMap_image_subset [MeasurableSpace X] [Bo
   refine hausdorffMeasure_of_dimH_lt ((dimH_le_upperBoxDim K).trans_lt ?_)
   simpa using hK.upperBoxDim_lt_of_wordMap_image_subset hs hvw hwv h
 
+/-- Let `K` be an attractor of a system with finitely many, but at least two, maps and
+`∑ i, F.ratio i ^ s = 1`. If the images of `K` under two different words are equal, then the upper
+box-counting dimension of `K` is less than `s`. -/
+theorem upperBoxDim_lt_of_wordMap_image_eq [Nontrivial ι] (hK : F.IsAttractor K)
+    (hs : ∑ i, F.ratio i ^ s = 1) (hvw : v ≠ w) (h : F.wordMap v '' K = F.wordMap w '' K) :
+    upperBoxDim K < ENNReal.ofReal s := by
+  -- If `w` is a proper extension of `v`, with the next letter `i`, then the word `v ++ [j]` with
+  -- `j ≠ i` overlaps with `w`, and neither of these two words is a prefix of the other.
+  have key {v w : List ι} (hvw : v ≠ w) (h : F.wordMap v '' K = F.wordMap w '' K)
+      (hp : v <+: w) : upperBoxDim K < ENNReal.ofReal s := by
+    obtain ⟨_ | ⟨i, u⟩, rfl⟩ := hp
+    · simp at hvw
+    obtain ⟨j, hj⟩ := exists_ne i
+    refine hK.upperBoxDim_lt_of_wordMap_image_subset hs (v := v ++ [j]) (w := v ++ i :: u)
+      (by simp [List.prefix_append_right_inj, hj])
+      (by simp [List.prefix_append_right_inj, hj.symm]) ?_
+    rw [← h, wordMap_append, image_comp]
+    exact image_mono (hK.wordMap_image_subset [j])
+  by_cases hp : v <+: w
+  · exact key hvw h hp
+  by_cases hp' : w <+: v
+  · exact key hvw.symm h.symm hp'
+  exact hK.upperBoxDim_lt_of_wordMap_image_subset hs hp hp' h.subset
+
+/-- **Exact overlaps lower the dimension.** Let `K` be an attractor of a system with finitely many,
+but at least two, maps and `∑ i, F.ratio i ^ s = 1`. If two different words have the same composite
+map, then the upper box-counting dimension of `K` is less than `s`. -/
+theorem upperBoxDim_lt_of_wordMap_eq [Nontrivial ι] (hK : F.IsAttractor K)
+    (hs : ∑ i, F.ratio i ^ s = 1) (hvw : v ≠ w) (h : F.wordMap v = F.wordMap w) :
+    upperBoxDim K < ENNReal.ofReal s :=
+  hK.upperBoxDim_lt_of_wordMap_image_eq hs hvw (by rw [h])
+
 end IsAttractor
 
-/-! ### Exact overlaps -/
+/-! ### The open set condition fails -/
 
 /-- On a space with more than one point, if two different words have the same composite map and this
 map is injective, then the first word is not a prefix of the second. -/
@@ -140,16 +173,6 @@ theorem not_prefix_of_wordMap_eq [Nontrivial X] (hinj : Injective (F.wordMap v))
   have hc : ContractingWith (F.wordRatio u) (F.wordMap u) :=
     ⟨F.wordRatio_lt_one hu, F.lipschitzWith_wordMap u⟩
   exact hxy (hc.fixedPoint_unique' (hid x) (hid y))
-
-/-- **Exact overlaps lower the dimension.** Let `K` be an attractor of a system with finitely many
-maps on a space with more than one point, and `∑ i, F.ratio i ^ s = 1`. If two different words have
-the same composite map and this map is injective, then the upper box-counting dimension of `K` is
-less than `s`. -/
-theorem IsAttractor.upperBoxDim_lt_of_wordMap_eq [Fintype ι] [Nontrivial X] {s : ℝ}
-    (hK : F.IsAttractor K) (hinj : Injective (F.wordMap v)) (hs : ∑ i, F.ratio i ^ s = 1)
-    (hvw : v ≠ w) (h : F.wordMap v = F.wordMap w) : upperBoxDim K < ENNReal.ofReal s :=
-  hK.upperBoxDim_lt_of_wordMap_image_subset hs (not_prefix_of_wordMap_eq hinj hvw h)
-    (not_prefix_of_wordMap_eq (h ▸ hinj) hvw.symm h.symm) (by rw [h])
 
 /-- **Exact overlaps violate the open set condition.** If two different words of a system of
 injective maps on a space with more than one point have the same composite map, then the system does
