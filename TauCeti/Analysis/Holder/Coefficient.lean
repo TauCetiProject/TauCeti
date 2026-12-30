@@ -33,6 +33,7 @@ matrix with a Hölder field `H` of bilinear maps, such as a Hessian.
 * `TauCeti.HolderSpace.norm_sum_apply_smul_single_le_sum_norm`: `‖∑ᵢ bⁱ(p) eᵢ‖ ≤ ∑ᵢ ‖bⁱ‖`.
 * `TauCeti.HolderSpace.abs_apply_le_sum_sum_norm`, `TauCeti.HolderSpace.abs_apply_le_sum_norm`:
   the entrywise bounds `|aⁱʲ(p)| ≤ ∑ᵢ ∑ⱼ ‖aⁱʲ‖` and `|bⁱ(p)| ≤ ∑ᵢ ‖bⁱ‖`.
+* `TauCeti.HolderSpace.of_const_apply`: the matrix at `p` of constant coefficients `M` is `M`.
 * `TauCeti.HolderSpace.of_lineMap_const_apply`: the matrix of `(1 - t) M + t a` at `p` is
   `(1 - t) M + t (aⁱʲ(p))`.
 * `TauCeti.HolderSpace.toQuadraticForm'_const_smul_one`: the quadratic form of the constant
@@ -77,6 +78,13 @@ theorem abs_apply_le_sum_sum_norm (a : ι → ι → HolderSpace α X ℝ) (p : 
       (Finset.mem_univ i))
 
 omit [Fintype ι] in
+/-- The matrix at `p` of the constant coefficients with values `M` is `M`. -/
+theorem of_const_apply (M : Matrix ι ι ℝ) (p : X) :
+    (Matrix.of fun i j ↦ const (α := α) (M i j) p) = M := by
+  ext i j
+  simp
+
+omit [Fintype ι] in
 /-- Along the segment from the constant coefficients `M` to `a`, the coefficient matrix at `p` is
 `(1 - t) M + t (aⁱʲ(p))`. With `M = 1` this is the segment from the Laplacian or heat operator used
 by the method of continuity. -/
@@ -93,10 +101,7 @@ theorem toQuadraticForm'_const_smul_one [DecidableEq ι] (θ : ℝ) (p : X)
     (ξ : EuclideanSpace ℝ ι) :
     (Matrix.of fun i j ↦
       const (α := α) ((θ • (1 : Matrix ι ι ℝ)) i j) p).toQuadraticForm' ξ = θ * ‖ξ‖ ^ 2 := by
-  have h : (Matrix.of fun i j ↦ const (α := α) ((θ • (1 : Matrix ι ι ℝ)) i j) p) = θ • 1 := by
-    ext i j
-    simp
-  rw [h, PDE.toQuadraticForm'_smul_one]
+  rw [of_const_apply, PDE.toQuadraticForm'_smul_one]
 
 end TauCeti.HolderSpace
 

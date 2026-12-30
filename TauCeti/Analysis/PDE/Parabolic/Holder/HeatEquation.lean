@@ -157,11 +157,7 @@ theorem heatInitialDataL_injective (hα : α ≤ 1) :
   apply eq_of_euclideanParabolicOperatorL_eq hα
     (a := fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) (b := 0) (c := 0)
     (fun p ξ ↦ by
-      have hI : (Matrix.of fun i j ↦
-          HolderSpace.const (α := α) ((1 : Matrix ι ι ℝ) i j) p) = 1 := by
-        ext i j
-        simp
-      rw [hI, Matrix.toQuadraticForm'_apply, Matrix.one_mulVec]
+      rw [HolderSpace.of_const_apply, Matrix.toQuadraticForm'_apply, Matrix.one_mulVec]
       exact Finset.sum_nonneg fun i _ ↦ mul_self_nonneg _)
   · simpa only [heatInitialDataL_fst_eq_euclideanParabolicOperatorL] using congrArg Prod.fst huv
   · intro x

@@ -592,7 +592,7 @@ theorem forall_exists_nonDivergenceOperatorL_eq_iff_laplacianL (hα₀ : 0 < α)
   rw [← nonDivergenceOperatorL_eq_laplacianL hΩ hb hα₁.le]
   refine forall_exists_nonDivergenceOperatorL_eq_iff hΩ hb hα₁ hα₀ hbdry hlam one_pos ha
     (fun x ξ ↦ by
-      simpa only [one_smul] using (HolderSpace.toQuadraticForm'_const_smul_one 1 x ξ).ge)
+      rw [HolderSpace.of_const_apply, PDE.toQuadraticForm'_one, one_mul])
     hc fun _ ↦ le_rfl
 
 end MethodOfContinuity
@@ -608,7 +608,7 @@ theorem isInvertible_laplacianL_comp_subtypeL (hα₀ : 0 < α) (hα₁ : α < 1
   have h := isInvertible_nonDivergenceOperatorL_comp_subtypeL hΩ hb hα₁ hα₀ hbdry
     (a := fun i j ↦ HolderSpace.const ((1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j)) (b := 0)
     (c := 0) one_pos (fun x ξ ↦ by
-      simpa only [one_smul] using (HolderSpace.toQuadraticForm'_const_smul_one 1 x ξ).ge)
+      rw [HolderSpace.of_const_apply, PDE.toQuadraticForm'_one, one_mul])
     fun _ ↦ le_rfl
   rwa [nonDivergenceOperatorL_eq_laplacianL] at h
 
