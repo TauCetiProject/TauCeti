@@ -59,6 +59,9 @@ Gaussian field and in the continuity criteria derived from it.
   pseudometric, so Mathlib's comparisons with packing numbers apply.
 * `TauCeti.exists_card_eq_of_le_canonicalCoveringNumber`: a covering number `N(ε) ≥ n` at a
   radius `ε ≥ 0` yields `n` points pairwise at canonical distance greater than `ε`.
+* `TauCeti.IsSecondOrderField.canonicalCoveringNumber_le_mul`: `N(a) ≤ N(R) M` when every subset
+  of a closed ball of radius `R` whose points are pairwise farther apart than `a` has at most `M`
+  points.
 
 ## References
 
@@ -445,5 +448,60 @@ theorem exists_card_eq_of_le_canonicalCoveringNumber {ε : ℝ} (hε : 0 ≤ ε)
     · exact ht u hu'
     · exact canonicalDist_comm f P _ s ▸ ht s hs'
     · exact hF s hs' u hu' hsu
+
+/-- **Covering numbers at two scales.** For a second-order field, if every finite subset of a
+closed ball of radius `R ≥ 0` whose points are pairwise at canonical distance greater than
+`a ≥ 0` has at most `M` points, then `N(a) ≤ N(R) M`. A maximal such subset of each ball of a
+minimal `R`-cover is an `a`-cover of that ball. -/
+theorem IsSecondOrderField.canonicalCoveringNumber_le_mul (hf : IsSecondOrderField f P) {a R : ℝ}
+    (ha : 0 ≤ a) (hR : 0 ≤ R) {M : ℕ}
+    (hM : ∀ (t : T) (C : Finset T), (∀ c ∈ C, canonicalDist f P c t ≤ R) →
+      (∀ s ∈ C, ∀ u ∈ C, s ≠ u → a < canonicalDist f P s u) → C.card ≤ M) :
+    canonicalCoveringNumber f P a ≤ canonicalCoveringNumber f P R * M := by
+  classical
+  cases isEmpty_or_nonempty T
+  · simp
+  obtain ⟨t₀⟩ := ‹Nonempty T›
+  have hM1 : 1 ≤ M := by simpa using hM t₀ {t₀} (by simpa using hR) (by simp)
+  by_cases hN : canonicalCoveringNumber f P R = ⊤
+  · rw [hN, ENat.top_mul (by exact_mod_cast (by omega : M ≠ 0))]
+    exact le_top
+  obtain ⟨K, hK, hKcard⟩ := exists_cover_card_eq_canonicalCoveringNumber hN
+  let := hf.canonicalPseudoMetricSpace
+  have hsep (s u : T) : ((a.toNNReal : ℝ≥0) : ℝ≥0∞) < edist s u ↔ a < canonicalDist f P s u := by
+    rw [edist_dist, hf.dist_eq_canonicalDist, ENNReal.ofNNReal_toNNReal,
+      ENNReal.ofReal_lt_ofReal_iff_of_nonneg ha]
+  -- Every `a`-separated subset of a ball of radius `R` has at most `M` points.
+  have hpack (k : T) : Metric.packingNumber a.toNNReal (Metric.closedBall k R) ≤ M := by
+    refine iSup₂_le fun C hCsub ↦ iSup_le fun hCsep ↦ ?_
+    have hfin (D : Finset T) (hD : ↑D ⊆ C) : D.card ≤ M :=
+      hM k D (fun c hc ↦ Metric.mem_closedBall.mp (hCsub (hD hc)))
+        fun s hs u hu hsu ↦ (hsep s u).mp (hCsep (hD hs) (hD hu) hsu)
+    rcases C.finite_or_infinite with hC | hC
+    · rw [← hC.coe_toFinset, encard_coe_eq_coe_finsetCard]
+      exact_mod_cast hfin _ (by simp)
+    · obtain ⟨D, hD, hDcard⟩ := hC.exists_subset_card_eq (M + 1)
+      exact absurd (hfin D hD) (by omega)
+  have hne (k : T) : Metric.packingNumber a.toNNReal (Metric.closedBall k R) ≠ ⊤ :=
+    ne_top_of_le_ne_top (ENat.natCast_ne_top M) (hpack k)
+  have hfin (k : T) : (Metric.maximalSeparatedSet a.toNNReal (Metric.closedBall k R)).Finite :=
+    encard_ne_top_iff.mp (by rw [Metric.encard_maximalSeparatedSet (hne k)]; exact hne k)
+  -- The maximal separated subsets of the balls of a minimal `R`-cover form an `a`-cover.
+  refine (canonicalCoveringNumber_le_card (C := K.biUnion fun k ↦ (hfin k).toFinset)
+    fun t ↦ ?_).trans ?_
+  · obtain ⟨k, hk, htk⟩ := hK t
+    obtain ⟨c, hc, htc⟩ := Metric.isCover_maximalSeparatedSet (hne k)
+      (Metric.mem_closedBall.mpr ((hf.dist_eq_canonicalDist t k).trans_le htk))
+    refine ⟨c, Finset.mem_biUnion.mpr ⟨k, hk, (hfin k).mem_toFinset.mpr hc⟩, ?_⟩
+    have htc' : edist t c ≤ a.toNNReal := htc
+    rwa [edist_dist, hf.dist_eq_canonicalDist, ENNReal.ofNNReal_toNNReal,
+      ENNReal.ofReal_le_ofReal_iff ha] at htc'
+  · calc ((K.biUnion fun k ↦ (hfin k).toFinset).card : ℕ∞)
+        ≤ ∑ k ∈ K, ((hfin k).toFinset.card : ℕ∞) := by exact_mod_cast Finset.card_biUnion_le
+      _ ≤ ∑ _k ∈ K, (M : ℕ∞) := Finset.sum_le_sum fun k _ ↦ by
+          rw [← encard_coe_eq_coe_finsetCard, Finite.coe_toFinset,
+            Metric.encard_maximalSeparatedSet (hne k)]
+          exact hpack k
+      _ = canonicalCoveringNumber f P R * M := by rw [Finset.sum_const, nsmul_eq_mul, hKcard]
 
 end TauCeti

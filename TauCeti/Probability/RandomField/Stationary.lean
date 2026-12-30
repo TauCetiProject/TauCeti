@@ -8,9 +8,12 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Analysis.PositiveDefinite.Inner
 public import TauCeti.Probability.RandomField.Basic
+public import TauCeti.Probability.RandomField.CanonicalDist
+import Mathlib.MeasureTheory.Order.Lattice
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.Analysis.PositiveDefinite.RealValued
+import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.RandomField.GaussianField.Basic
@@ -36,6 +39,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
   under translation.
 * `TauCeti.IsStrictlyStationary.isSecondOrderStationary`: a strictly stationary second-order
   field is second-order stationary.
+* `TauCeti.IsStrictlyStationary.integral_sup'_add`: the expected maximum of a strictly
+  stationary field over a finite set is invariant under translation of the set.
 * `TauCeti.isStrictlyStationary_iff_of_isGaussianProcess`: for a Gaussian field the two notions
   coincide.
 * `TauCeti.IsIntrinsicallyStationary.variance_sub`: the increments of an intrinsically stationary
@@ -47,7 +52,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
 * `TauCeti.IsSecondOrderStationary.integral_sq_sub`: over a finite measure, the increments have
-  mean square `E (Z x - Z y)² = 2 (C(0) - C(x - y))`.
+  mean square `E (Z x - Z y)² = 2 (C(0) - C(x - y))`, so the canonical distance is translation
+  invariant (`TauCeti.IsSecondOrderStationary.canonicalDist_add_add`).
 * `TauCeti.IsSecondOrderStationary.stationaryCov_properties`: `C(0) ≥ 0`, `C(-h) = C(h)`,
   `|C(h)| ≤ C(0)`, and `C` is positive definite, over any measure
   (`TauCeti.IsSecondOrderStationary.posSemidef_covariance`).
@@ -262,6 +268,26 @@ theorem IsStrictlyStationary.isSecondOrderStationary (hZ : IsStrictlyStationary 
   exact hcomp {s, t} h (g := fun x ↦ (x i - P[Z s]) * (x j - P[Z t])) (by fun_prop)
 
 
+/-- The expected maximum of a strictly stationary field over a finite set is invariant under
+translation of the set: `E max_{t ∈ F} Z (t + h) = E max_{t ∈ F} Z t`. -/
+theorem IsStrictlyStationary.integral_sup'_add (hZ : IsStrictlyStationary Z P)
+    (hm : ∀ t, AEMeasurable (Z t) P) {F : Finset G} (hF : F.Nonempty) (h : G) :
+    ∫ ω, F.sup' hF (fun t ↦ Z (t + h) ω) ∂P = ∫ ω, F.sup' hF (fun t ↦ Z t ω) ∂P := by
+  have hne : (Finset.univ : Finset F).Nonempty := Finset.univ_nonempty_iff.2 hF.to_subtype
+  -- The maximum over `F` is a measurable function of the marginal on `F`.
+  set g : (F → ℝ) → ℝ := fun x ↦ Finset.univ.sup' hne x
+  have hg : Measurable g := by
+    have hg' : g = Finset.univ.sup' hne fun i (x : F → ℝ) ↦ x i :=
+      funext fun x ↦ (Finset.sup'_apply hne (fun i (x : F → ℝ) ↦ x i) x).symm
+    exact hg' ▸ Finset.measurable_sup' hne fun i _ ↦ measurable_pi_apply i
+  have key (Y : G → Ω → ℝ) :
+      (fun ω ↦ F.sup' hF fun t ↦ Y t ω) = fun ω ↦ g fun t : F ↦ Y t ω :=
+    funext fun ω ↦ (Finset.sup'_coe_sort hF fun t ↦ Y t ω).symm
+  rw [key (fun t ↦ Z (t + h)), key Z,
+    ← integral_map (AEMeasurable.of_eval fun _ ↦ hm _) hg.aestronglyMeasurable, hZ F h,
+    integral_map (AEMeasurable.of_eval fun _ ↦ hm _) hg.aestronglyMeasurable]
+
+
 /-! ### Second-order stationarity -/
 
 namespace IsSecondOrderStationary
@@ -385,6 +411,12 @@ theorem isIntrinsicallyStationary [IsFiniteMeasure P] (hZ : IsSecondOrderStation
 theorem integral_sq_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (x y : G) :
     ∫ ω, (Z x ω - Z y ω) ^ 2 ∂P = 2 * (stationaryCov Z P 0 - stationaryCov Z P (x - y)) := by
   rw [hZ.isIntrinsicallyStationary.1.integral_sq_sub, hZ.isIntrinsicallyStationary.2]
+
+/-- Over a finite measure, the canonical distance of a second-order stationary field is invariant
+under translation: `d(s + h, t + h) = d(s, t)`. -/
+theorem canonicalDist_add_add [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P)
+    (s t h : G) : canonicalDist Z P (s + h) (t + h) = canonicalDist Z P s t := by
+  simp only [canonicalDist_def, hZ.integral_sq_sub, add_sub_add_right_eq_sub]
 
 end IsSecondOrderStationary
 
