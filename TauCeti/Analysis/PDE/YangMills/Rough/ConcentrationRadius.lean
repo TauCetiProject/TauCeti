@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
+public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
 public import TauCeti.MeasureTheory.Function.LpSeminorm.ConcentrationRadius
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 
@@ -36,8 +36,12 @@ Both are computed from any version of the curvature. If `F ∈ L^{d/2}`, then fo
 inner radius is positive, for an additive Haar measure, and the outer radius is finite. Both radii
 only depend on `|F|`, so they are invariant under every transformation `F ↦ Ad(O) F` of the
 curvature by a pointwise gauge transformation `O`, in particular under constant gauge
-transformations. Translations `A ↦ A(· + b)` preserve both radii, and for `c > 0` the dilation
-`A ↦ c A(c ·)` divides both by `c`. The inner radius increases and the outer radius decreases
+transformations. In dimension `d ≥ 3` they are invariant under the gauge transformations of class
+`W^{2,d/2}_loc` of rough potentials
+(`TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.innerConcentrationRadius_eq`,
+`TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.outerConcentrationRadius_eq`).
+Translations `A ↦ A(· + b)` preserve both radii, and for `c ≠ 0` the dilation `A ↦ c A(c ·)` divides
+both by `|c|`. The inner radius increases and the outer radius decreases
 with the threshold `η`. For the zero potential the inner radius is `∞` and the outer radius is
 `0`.
 
@@ -311,14 +315,11 @@ theorem outerConcentrationRadius_zero : S.outerConcentrationRadius 0 η μ = 0 :
   hasCurvatureOn_zero.outerConcentrationRadius_eq_zero (by simp)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] in
-/-- In dimension `d ≥ 1`, the factor `c²` of the dilated curvature is `c ^ (d / (d / 2))`. -/
+/-- In dimension `d ≥ 1`, the factor `c²` of the dilated curvature is `|c| ^ (d / (d / 2))`. -/
 private theorem abs_sq_eq_rpow_finrank_div (hd : 0 < finrank ℝ E) (c : ℝ) :
-    |c ^ 2| = c ^ ((finrank ℝ E : ℝ) / (finrank ℝ E / 2 : ℝ≥0∞).toReal) := by
+    |c ^ 2| = |c| ^ ((finrank ℝ E : ℝ) / (finrank ℝ E / 2 : ℝ≥0∞).toReal) := by
   have hd' : (finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast hd.ne'
-  have h2 : (finrank ℝ E : ℝ) / (finrank ℝ E / 2 : ℝ≥0∞).toReal = 2 := by
-    rw [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_ofNat]
-    field_simp
-  rw [h2, Real.rpow_two, abs_of_nonneg (sq_nonneg c)]
+  simp [div_div_cancel₀ hd']
 
 variable [BorelSpace E]
 
@@ -375,16 +376,16 @@ theorem outerConcentrationRadius_comp_add_right (b : E) :
   exact MeasureTheory.outerConcentrationRadius_comp_add_right μ
     (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) b η
 
-/-- **Dilation of the inner concentration radius.** For `c > 0` the dilate `A_c(x) = c A(c x)` on
-`c⁻¹ Ω` has inner concentration radius `c⁻¹ r_c^η[A]`. -/
-theorem innerConcentrationRadius_dilate {Ω' : Opens E} {c : ℝ} (hc : 0 < c)
+/-- **Dilation of the inner concentration radius.** For `c ≠ 0` the dilate `A_c(x) = c A(c x)` on
+`c⁻¹ Ω` has inner concentration radius `|c|⁻¹ r_c^η[A]`. -/
+theorem innerConcentrationRadius_dilate {Ω' : Opens E} {c : ℝ} (hc : c ≠ 0)
     (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
     S.innerConcentrationRadius Ω' (fun x ↦ c • A (c • x)) η μ =
-      ENNReal.ofReal c⁻¹ * S.innerConcentrationRadius Ω A η μ := by
+      ENNReal.ofReal |c|⁻¹ * S.innerConcentrationRadius Ω A η μ := by
   by_cases h : ∃ F, S.HasCurvatureOn Ω A F μ
   swap
   · rw [innerConcentrationRadius_eq_zero h, innerConcentrationRadius_eq_zero
-      (mt (exists_hasCurvatureOn_dilate_iff hc.ne' hΩ).1 h), mul_zero]
+      (mt (exists_hasCurvatureOn_dilate_iff hc hΩ).1 h), mul_zero]
   obtain ⟨F, hF⟩ := h
   have hF' := hF.dilate (Ω' := Ω') fun x hx ↦ by rwa [hΩ] at hx
   rw [hF'.innerConcentrationRadius_eq, hF.innerConcentrationRadius_eq, hΩ]
@@ -397,15 +398,15 @@ theorem innerConcentrationRadius_dilate {Ω' : Opens E} {c : ℝ} (hc : 0 < c)
       (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
       (abs_sq_eq_rpow_finrank_div hd c) η Ω
 
-/-- **Dilation of the outer concentration radius.** For `c > 0` the dilate `A_c(x) = c A(c x)` has
-outer concentration radius `c⁻¹ R_c^η[A]`. -/
-theorem outerConcentrationRadius_dilate {c : ℝ} (hc : 0 < c) :
+/-- **Dilation of the outer concentration radius.** For `c ≠ 0` the dilate `A_c(x) = c A(c x)` has
+outer concentration radius `|c|⁻¹ R_c^η[A]`. -/
+theorem outerConcentrationRadius_dilate {c : ℝ} (hc : c ≠ 0) :
     S.outerConcentrationRadius (fun x ↦ c • A (c • x)) η μ =
-      ENNReal.ofReal c⁻¹ * S.outerConcentrationRadius A η μ := by
+      ENNReal.ofReal |c|⁻¹ * S.outerConcentrationRadius A η μ := by
   by_cases h : ∃ F, S.HasCurvatureOn ⊤ A F μ
   swap
   · rw [outerConcentrationRadius_eq_top h, outerConcentrationRadius_eq_top
-      (mt (exists_hasCurvatureOn_dilate_iff hc.ne' (by simp)).1 h),
+      (mt (exists_hasCurvatureOn_dilate_iff hc (by simp)).1 h),
       ENNReal.mul_top (by simpa using hc)]
   obtain ⟨F, hF⟩ := h
   have hF' := hF.dilate (Ω' := ⊤) (c := c) fun x _ ↦ by simp
@@ -418,5 +419,35 @@ theorem outerConcentrationRadius_dilate {c : ℝ} (hc : 0 < c) :
     exact μ.outerConcentrationRadius_smul_comp_smul
       (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
       (abs_sq_eq_rpow_finrank_div hd c) η
+
+namespace IsGaugeTransformOn
+
+variable {O : E → Matrix n n ℂ}
+
+/-- **Gauge invariance of the inner concentration radius of a rough potential.** In dimension
+`d ≥ 3`, a gauge transformation `O` of class `W^{2,d/2}_loc` does not change the inner concentration
+radius of a rough potential. -/
+theorem innerConcentrationRadius_eq (h : S.IsGaugeTransformOn Ω O A A' μ)
+    (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (hd : 3 ≤ finrank ℝ E)
+    (hA : S.IsRoughPotential Ω A μ) :
+    S.innerConcentrationRadius Ω A' η μ = S.innerConcentrationRadius Ω A η μ := by
+  obtain ⟨F, hF⟩ := hA.exists_hasCurvatureOn
+  obtain ⟨F', hF'⟩ := (h.isRoughPotential hO hd hA).exists_hasCurvatureOn
+  exact hF.innerConcentrationRadius_eq_of_ae_bilinearHilbertSchmidtEnergy_eq hF'
+    (h.ae_bilinearHilbertSchmidtEnergy_curvature_eq hO hd hA hF hF')
+
+/-- **Gauge invariance of the outer concentration radius of a rough potential.** In dimension
+`d ≥ 3`, a gauge transformation `O` of class `W^{2,d/2}_loc` on the whole space does not change the
+outer concentration radius of a rough potential. -/
+theorem outerConcentrationRadius_eq (h : S.IsGaugeTransformOn ⊤ O A A' μ)
+    (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) ⊤ O μ) (hd : 3 ≤ finrank ℝ E)
+    (hA : S.IsRoughPotential ⊤ A μ) :
+    S.outerConcentrationRadius A' η μ = S.outerConcentrationRadius A η μ := by
+  obtain ⟨F, hF⟩ := hA.exists_hasCurvatureOn
+  obtain ⟨F', hF'⟩ := (h.isRoughPotential hO hd hA).exists_hasCurvatureOn
+  exact hF.outerConcentrationRadius_eq_of_ae_bilinearHilbertSchmidtEnergy_eq hF'
+    (by simpa using h.ae_bilinearHilbertSchmidtEnergy_curvature_eq hO hd hA hF hF')
+
+end IsGaugeTransformOn
 
 end TauCeti.CompactMatrixStructureGroup
