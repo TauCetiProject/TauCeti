@@ -42,26 +42,22 @@ generated modules over an Artin algebra, an indecomposable ends a relative almos
 sequence precisely when it is not projective in the induced exact structure. -/
 theorem exists_isRelativeAlmostSplit_iff_not_isProjective
     (hP : P.IsContravariantlyFinite) {X : P.FullSubcategory} (hX : Indecomposable X.obj) :
-    letI : IsArtinianRing A := IsArtinianRing.of_finite R A
-    letI := ObjectProperty.nonempty_of_prop X.property
+    let : IsArtinianRing A := IsArtinianRing.of_finite R A
+    let := ObjectProperty.nonempty_of_prop X.property
     let h := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
-    letI := h.isClosedUnderIsomorphisms
-    letI := h.isClosedUnderBinaryProducts
+    let := h.isClosedUnderIsomorphisms
+    let := h.isClosedUnderBinaryProducts
     (∃ (K M : P.FullSubcategory) (i : K ⟶ M) (p : M ⟶ X) (w : i ≫ p = 0),
       (ShortComplex.mk i p w).IsRelativeAlmostSplit) ↔
       ¬ ((ExactStructure.abelian _).fullSubcategory P h).isProjective X := by
-  have : IsArtinianRing A := IsArtinianRing.of_finite R A
-  have := ObjectProperty.nonempty_of_prop X.property
-  have h := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
-  have := h.isClosedUnderIsomorphisms
-  have := h.isClosedUnderBinaryProducts
+  intro _ _ h _ _
   constructor
   · rintro ⟨K, M, i, p, w, hs⟩
     exact hs.not_isInjective_and_not_isProjective.2
   · have : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
     intro hn
     obtain ⟨Y, he⟩ := not_forall.mp
-      (mt (ExactStructure.isProjective_fullSubcategory_iff.{_, _, v} h X).mpr hn)
+      (mt (ExactStructure.isProjective_fullSubcategory_iff_subsingleton_ext.{_, _, v} h X).mpr hn)
     exact exists_isRelativeAlmostSplit_of_isContravariantlyFinite R hP hX (L := Y) he
 
 /-- In a covariantly finite, extension-closed and summand-closed subcategory of finitely
@@ -69,26 +65,22 @@ generated modules over an Artin algebra, an indecomposable begins a relative alm
 sequence precisely when it is not injective in the induced exact structure. -/
 theorem exists_isRelativeAlmostSplit_iff_not_isInjective
     (hP : P.IsCovariantlyFinite) {X : P.FullSubcategory} (hX : Indecomposable X.obj) :
-    letI : IsArtinianRing A := IsArtinianRing.of_finite R A
-    letI := ObjectProperty.nonempty_of_prop X.property
+    let : IsArtinianRing A := IsArtinianRing.of_finite R A
+    let := ObjectProperty.nonempty_of_prop X.property
     let h := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
-    letI := h.isClosedUnderIsomorphisms
-    letI := h.isClosedUnderBinaryProducts
+    let := h.isClosedUnderIsomorphisms
+    let := h.isClosedUnderBinaryProducts
     (∃ (M K : P.FullSubcategory) (i : X ⟶ M) (p : M ⟶ K) (w : i ≫ p = 0),
       (ShortComplex.mk i p w).IsRelativeAlmostSplit) ↔
       ¬ ((ExactStructure.abelian _).fullSubcategory P h).isInjective X := by
-  have : IsArtinianRing A := IsArtinianRing.of_finite R A
-  have := ObjectProperty.nonempty_of_prop X.property
-  have h := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
-  have := h.isClosedUnderIsomorphisms
-  have := h.isClosedUnderBinaryProducts
+  intro _ _ h _ _
   constructor
   · rintro ⟨M, K, i, p, w, hs⟩
     exact hs.not_isInjective_and_not_isProjective.1
   · have : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
     intro hn
     obtain ⟨Y, he⟩ := not_forall.mp
-      (mt (ExactStructure.isInjective_fullSubcategory_iff.{_, _, v} h X).mpr hn)
+      (mt (ExactStructure.isInjective_fullSubcategory_iff_subsingleton_ext.{_, _, v} h X).mpr hn)
     exact exists_isRelativeAlmostSplit_of_isCovariantlyFinite R hP hX (N := Y) he
 
 end FGModuleCat

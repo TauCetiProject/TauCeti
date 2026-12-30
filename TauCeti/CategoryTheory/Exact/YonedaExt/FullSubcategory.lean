@@ -59,6 +59,8 @@ theorem map_ι_bijective (Z X : P.FullSubcategory) :
       ⟨M, i, p, hip, (fullSubcategory_conflation_iff hP _).mpr e.conflation⟩
     refine ⟨mk a, ?_⟩
     rw [map_mk, Extension.map_def]
+    -- Inclusion projects M to e.obj and unwraps homMk on both arrows definitionally.
+    -- Structure eta for Extension then recovers e.
     rfl
 
 /-- Inclusion identifies the internal and ambient Yoneda groups in degree one. -/

@@ -104,7 +104,7 @@ theorem Ext1.toExt_map_fullSubcategoryExtAddEquiv_symm {Z X : P.FullSubcategory}
     (Ext1.fullSubcategoryExtAddEquiv hP Z X).apply_symm_apply α
 
 /-- Vanishing of internal Yoneda classes can be tested in ambient degree-one Ext. -/
-theorem forall_ext1_eq_zero_fullSubcategory_iff (Z X : P.FullSubcategory) :
+theorem forall_ext1_eq_zero_fullSubcategory_iff_subsingleton_ext (Z X : P.FullSubcategory) :
     (∀ ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X, ξ = 0) ↔
       Subsingleton (Ext.{w} Z.obj X.obj 1) := by
   exact (forall_ext1_eq_zero_fullSubcategory_iff_subsingleton_ext1 hP Z X).trans
@@ -112,7 +112,7 @@ theorem forall_ext1_eq_zero_fullSubcategory_iff (Z X : P.FullSubcategory) :
 
 /-- Projectivity for the induced exact structure is detected by ambient extensions
 with kernel in the subcategory. -/
-theorem isProjective_fullSubcategory_iff (X : P.FullSubcategory) :
+theorem isProjective_fullSubcategory_iff_subsingleton_ext (X : P.FullSubcategory) :
     ((ExactStructure.abelian C).fullSubcategory P hP).isProjective X ↔
       ∀ Y : P.FullSubcategory, Subsingleton (Ext.{w} X.obj Y.obj 1) := by
   rw [isProjective_fullSubcategory_iff_subsingleton_ext1]
@@ -120,7 +120,7 @@ theorem isProjective_fullSubcategory_iff (X : P.FullSubcategory) :
 
 /-- Injectivity for the induced exact structure is detected by ambient extensions
 with cokernel in the subcategory. -/
-theorem isInjective_fullSubcategory_iff (X : P.FullSubcategory) :
+theorem isInjective_fullSubcategory_iff_subsingleton_ext (X : P.FullSubcategory) :
     ((ExactStructure.abelian C).fullSubcategory P hP).isInjective X ↔
       ∀ Y : P.FullSubcategory, Subsingleton (Ext.{w} Y.obj X.obj 1) := by
   rw [isInjective_fullSubcategory_iff_subsingleton_ext1]
