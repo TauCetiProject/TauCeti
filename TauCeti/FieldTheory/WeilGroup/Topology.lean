@@ -20,15 +20,15 @@ Let `k` be a finite field, `F` a field over `k`, for instance the function field
 geometric subgroup `TauCeti.geometricSubgroup k F E` as kernel. The **Weil topology** is the unique
 group topology for which the geometric subgroup, with its Krull topology, is an open subgroup.
 
-It is in general not the subspace topology of `Gal(E/F)`: if `F` has finitely many constants and
-`E / F` is normal, then the geometric subgroup is not open for the subspace topology
-(`TauCeti.WeilGroup.not_isInducing_toGal`). The Weil topology is therefore defined on a type synonym
-`TauCeti.WeilGroup k F E` of the subgroup. As for the Weil group of a local field, in
+It is in general not the subspace topology of `Gal(E/F)`: if `F` has finitely many constants, `E`
+has infinitely many and `E / F` is normal, then the geometric subgroup is not open for the subspace
+topology (`TauCeti.WeilGroup.not_isInducing_toGal`). The Weil topology is therefore defined on a
+type synonym `TauCeti.WeilGroup k F E` of the subgroup. As for the Weil group of a local field, in
 `TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology`, it is induced by the injective
 homomorphism `w ↦ (w, deg w)` to `Gal(E/F) × ℤ`, with `ℤ` discrete.
 
-The degree is only defined if `E` has infinitely many constants, for instance if `E` is separably
-closed.
+The degree and the Weil topology are only defined if `E` has infinitely many constants, for instance
+if `E` is separably closed.
 
 ## Main definitions
 
@@ -43,8 +43,8 @@ closed.
   characterization of the Weil topology.
 * `TauCeti.WeilGroup.continuous_toGal`: the inclusion in `Gal(E/F)` is continuous.
 * `TauCeti.WeilGroup.denseRange_toGal` and `TauCeti.WeilGroup.not_isInducing_toGal`: if `F` has
-  finitely many constants and `E / F` is normal, then the inclusion has dense image and is not a
-  topological embedding.
+  finitely many constants and `E / F` is normal, then the inclusion has dense image, and it is not a
+  topological embedding if `E` has infinitely many constants.
 * `TauCeti.WeilGroup.continuous_iff_continuous_comp_ofGeometric`: continuity of a homomorphism can
   be tested on the geometric subgroup.
 * The Weil group is Hausdorff and totally disconnected if `E / F` is algebraic, and locally compact
@@ -68,13 +68,14 @@ namespace TauCeti
 variable (k F E : Type*) [Field k] [Fintype k] [Field F] [Field E] [Algebra F E] [Algebra k E]
 
 /-- **The Weil group as a type**: a type synonym for the subgroup `weilSubgroup k F E` of
-`Gal(E/F)`. It carries the Weil topology instead of the subspace topology of `Gal(E/F)`. The two
-differ if `F` has finitely many constants and `E / F` is normal. -/
+`Gal(E/F)`. If `E` has infinitely many constants, it carries the Weil topology instead of the
+subspace topology of `Gal(E/F)`. The two differ if moreover `F` has finitely many constants and
+`E / F` is normal. -/
 def WeilGroup : Type _ := weilSubgroup k F E
 
 namespace WeilGroup
 
-instance : Group (WeilGroup k F E) := inferInstanceAs (Group (weilSubgroup k F E))
+instance instGroup : Group (WeilGroup k F E) := inferInstanceAs (Group (weilSubgroup k F E))
 
 /-- The group isomorphism from the Weil group as a type to the subgroup `weilSubgroup k F E` of
 `Gal(E/F)`. -/
@@ -120,8 +121,9 @@ def ofGeometric : geometricSubgroup k F E →* WeilGroup k F E :=
 
 variable {k F E} in
 @[simp]
-theorem toGal_ofGeometric (τ : geometricSubgroup k F E) : toGal k F E (ofGeometric k F E τ) = τ :=
-  (rfl)
+theorem toGal_ofGeometric (τ : geometricSubgroup k F E) :
+    toGal k F E (ofGeometric k F E τ) = τ := by
+  simp [ofGeometric]
 
 theorem ofGeometric_injective : Function.Injective (ofGeometric k F E) := fun σ τ h ↦
   Subtype.ext <| by rw [← toGal_ofGeometric, h, toGal_ofGeometric]
@@ -200,14 +202,14 @@ theorem groupExtension_rightHom [Algebra k F] [IsScalarTower k F E] [Normal F E]
 /-- **The Weil topology**: the topology induced by `w ↦ (w, deg w)` from `Gal(E/F) × ℤ`, with `ℤ`
 discrete. It is the unique group topology for which the geometric subgroup, with its Krull topology,
 is an open subgroup (`isOpenEmbedding_ofGeometric`, `topology_unique`). -/
-instance : TopologicalSpace (WeilGroup k F E) :=
+instance instTopologicalSpace : TopologicalSpace (WeilGroup k F E) :=
   .induced ((toGal k F E).prod (degree k F E)) inferInstance
 
 /-- The map `w ↦ (w, deg w)` is a topological embedding of the Weil group in `Gal(E/F) × ℤ`. -/
 theorem isEmbedding_toGal_prod_degree : IsEmbedding ((toGal k F E).prod (degree k F E)) :=
   Function.Injective.isEmbedding_induced fun _ _ h ↦ toGal_injective k F E (congrArg Prod.fst h)
 
-instance : IsTopologicalGroup (WeilGroup k F E) :=
+instance instIsTopologicalGroup : IsTopologicalGroup (WeilGroup k F E) :=
   isTopologicalGroup_induced ((toGal k F E).prod (degree k F E))
 
 /-- **The inclusion in `Gal(E/F)` is continuous.** -/
@@ -254,8 +256,8 @@ theorem continuous_iff_continuous_comp_ofGeometric {M : Type*} [MulOneClass M] [
   ψ.continuous_iff_continuous_comp_of_isOpenEmbedding (isOpenEmbedding_ofGeometric k F E)
 
 /-- **The inclusion in `Gal(E/F)` is not a topological embedding** if `F` has finitely many
-constants and `E / F` is normal: the geometric subgroup is open in the Weil group, but not for the
-subspace topology of `Gal(E/F)`. -/
+constants, `E` has infinitely many and `E / F` is normal: the geometric subgroup is open in the Weil
+group, but not for the subspace topology of `Gal(E/F)`. -/
 theorem not_isInducing_toGal [Algebra k F] [IsScalarTower k F E] [Normal F E]
     [FiniteDimensional k (algebraicClosure k F)] : ¬ IsInducing (toGal k F E) := fun h ↦ by
   obtain ⟨U, hU, hUker⟩ := h.isOpen_iff.1 (isOpen_ker_degree k F E)
@@ -270,11 +272,12 @@ theorem not_isInducing_toGal [Algebra k F] [IsScalarTower k F E] [Normal F E]
 
 /-! ### The Weil group is locally profinite -/
 
-instance [Algebra.IsAlgebraic F E] : T2Space (WeilGroup k F E) :=
+instance instT2Space [Algebra.IsAlgebraic F E] : T2Space (WeilGroup k F E) :=
   have : T2Space Gal(E/F) := krullTopology_t2
   (isEmbedding_toGal_prod_degree k F E).t2Space
 
-instance [Algebra.IsAlgebraic F E] : TotallyDisconnectedSpace (WeilGroup k F E) :=
+instance instTotallyDisconnectedSpace [Algebra.IsAlgebraic F E] :
+    TotallyDisconnectedSpace (WeilGroup k F E) :=
   (isEmbedding_toGal_prod_degree k F E).isTotallyDisconnected_range.1
     (isTotallyDisconnected_of_totallyDisconnectedSpace _)
 
@@ -288,7 +291,7 @@ theorem isCompact_ker_degree [Normal F E] :
 
 /-- **The Weil group is locally compact** if `E / F` is normal: the kernel of the degree is a
 compact open neighbourhood of `1`. -/
-instance [Normal F E] : LocallyCompactSpace (WeilGroup k F E) :=
+instance instLocallyCompactSpace [Normal F E] : LocallyCompactSpace (WeilGroup k F E) :=
   (isCompact_ker_degree k F E).locallyCompactSpace_of_mem_nhds_of_group
     ((isOpen_ker_degree k F E).mem_nhds (one_mem _))
 

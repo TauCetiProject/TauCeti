@@ -13,7 +13,6 @@ import Mathlib.Topology.Maps.Strict.Group
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Lift
-import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Normal.Closure
 
 /-!
@@ -118,22 +117,6 @@ theorem fixedField_range_restrictRestrictAlgEquivMapHom [IsGalois K L] :
   rw [mem_fixedField_range_restrictRestrictAlgEquivMapHom_iff, mem_comap, AlgHom.mem_fieldRange']
   -- The underlying functions of the two tower homomorphisms are the algebra maps.
   exact (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K) (algebraMap H L x)).symm
-
-/-- Restriction `Gal(L/K) → Gal(H/F)` is continuous for the Krull topologies. -/
-theorem continuous_restrictRestrictAlgEquivMapHom :
-    Continuous (restrictRestrictAlgEquivMapHom F H K L) := by
-  refine continuous_of_continuousAt_one _ ?_
-  rw [ContinuousAt, map_one]
-  intro s hs
-  obtain ⟨E, hE, hEs⟩ := (krullTopology_mem_nhds_one_iff F H s).1 hs
-  have : FiniteDimensional F E := hE
-  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := K) (K := F) (F := E) (E := L)
-    fun y ↦ ((IsIntegral.of_finite F y).map (IsScalarTower.toAlgHom F E L)).tower_top
-  rw [Filter.mem_map]
-  filter_upwards [hev] with σ hσ
-  refine hEs ((mem_fixingSubgroup_iff _ _).2 fun x hx ↦ (algebraMap H L).injective ?_)
-  rw [algebraMap_restrictRestrictAlgEquivMapHom_apply]
-  exact hσ (σ.restrictScalars F) (fun _ ↦ AlgEquiv.restrictScalars_apply ..) ⟨x, hx⟩
 
 /-- **The image of restriction.** Let `L / K` and `H / F` be normal, possibly infinite or
 inseparable. The restrictions of `Gal(L/K)` to `H` are exactly the automorphisms of `H` that fix

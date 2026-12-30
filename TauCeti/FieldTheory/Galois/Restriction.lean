@@ -52,6 +52,8 @@ restriction, and conjugation transport properties.
   intertwined with `σ` by the algebra map `H → L`. For `H = L` it is `σ` itself
   (`IntermediateField.restrictRestrictAlgEquivMapHom_self_apply`), so restriction is injective
   (`IntermediateField.restrictRestrictAlgEquivMapHom_self_injective`).
+* `IntermediateField.continuous_restrictRestrictAlgEquivMapHom`: this restriction is continuous for
+  the Krull topologies.
 * `IntermediateField.units_map_val_restrictNormalHom`: the inclusion of units of a normal
   intermediate field intertwines restriction with the action on units.
 * `AlgHom.restrictNormalHom_comp`: precomposing the embedding with an automorphism conjugates
@@ -384,6 +386,23 @@ theorem IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (σ : 
       σ (algebraMap H L x) := by
   rw [IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal]
   exact AlgEquiv.restrictNormal_commutes (σ.restrictScalars F) H x
+
+/-- Restriction `Gal(L/K) → Gal(H/F)` is continuous for the Krull topologies. -/
+theorem IntermediateField.continuous_restrictRestrictAlgEquivMapHom :
+    Continuous (IntermediateField.restrictRestrictAlgEquivMapHom F H K L) := by
+  refine continuous_of_continuousAt_one _ ?_
+  rw [ContinuousAt, map_one]
+  intro s hs
+  obtain ⟨E, hE, hEs⟩ := (krullTopology_mem_nhds_one_iff F H s).1 hs
+  have : FiniteDimensional F E := hE
+  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := K) (K := F) (F := E) (E := L)
+    fun y ↦ ((IsIntegral.of_finite F y).map (IsScalarTower.toAlgHom F E L)).tower_top
+  rw [Filter.mem_map]
+  filter_upwards [hev] with σ hσ
+  refine hEs ((IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦
+    (algebraMap H L).injective ?_)
+  rw [IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply]
+  exact hσ (σ.restrictScalars F) (fun _ ↦ AlgEquiv.restrictScalars_apply ..) ⟨x, hx⟩
 
 omit [Algebra F H] [Algebra H L] [IsScalarTower F H L] [Normal F H] in
 /-- For `H = L`, the restriction `Gal(L/K) → Gal(L/F)` only forgets that an automorphism fixes

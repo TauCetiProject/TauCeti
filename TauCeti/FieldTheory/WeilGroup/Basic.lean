@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 public import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.FieldTheory.AlgebraicClosure
 import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.FieldTheory.Finite.Galois.ZHat
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
@@ -53,8 +54,8 @@ is written multiplicatively.
   many constants and `E / F` is normal.
 
 The topology of the Weil group is defined in `TauCeti.FieldTheory.WeilGroup.Topology`, on a type
-synonym `TauCeti.WeilGroup` of the subgroup. It differs from the subspace topology if `F` has
-finitely many constants and `E / F` is normal.
+synonym `TauCeti.WeilGroup` of the subgroup, if `E` has infinitely many constants. It differs from
+the subspace topology if moreover `F` has finitely many constants and `E / F` is normal.
 
 ## References
 
@@ -91,7 +92,7 @@ instance geometricSubgroup_normal : (geometricSubgroup k F E).Normal := by
   refine ⟨fun τ hτ γ ↦ mem_geometricSubgroup_iff.2 fun c ↦ ?_⟩
   -- The automorphism `γ⁻¹` preserves the constants.
   have h := mem_geometricSubgroup_iff.1 hτ
-    ⟨γ⁻¹ c, mem_algebraicClosure_iff.2 (c.property.map_of_finite γ⁻¹).isAlgebraic⟩
+    ⟨γ⁻¹ c, map_mem_algebraicClosure_of_finite γ⁻¹ c.property⟩
   rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, h, ← AlgEquiv.mul_apply, mul_inv_cancel,
     AlgEquiv.one_apply]
 
@@ -149,9 +150,9 @@ theorem HasWeilDegree.conj (hτ : HasWeilDegree k τ n) (γ : E ≃ₐ[F] E) :
   -- `γ` restricts to a multiplicative map `f` of the constants.
   let f : algebraicClosure k E →* algebraicClosure k E :=
     ((γ : E →* E).comp (algebraMap (algebraicClosure k E) E : _ →* E)).codRestrict _ fun c ↦
-      mem_algebraicClosure_iff.2 (c.property.map_of_finite γ).isAlgebraic
+      map_mem_algebraicClosure_of_finite γ c.property
   let d : algebraicClosure k E :=
-    ⟨γ⁻¹ c, mem_algebraicClosure_iff.2 (c.property.map_of_finite γ⁻¹).isAlgebraic⟩
+    ⟨γ⁻¹ c, map_mem_algebraicClosure_of_finite γ⁻¹ c.property⟩
   have hfγ (x : algebraicClosure k E) : (f x : E) = γ x := by simp [f]
   have hd : f d = c := Subtype.ext <| by
     rw [hfγ, ← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
