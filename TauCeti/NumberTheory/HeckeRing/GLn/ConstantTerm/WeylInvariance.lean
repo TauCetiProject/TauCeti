@@ -141,7 +141,6 @@ theorem prod_ennAbs_mul_tsum_kernel_comp_perm
         ∑' x : orbit (upperUnitriangularGroup m K) x₀,
           κ x₀ (GeneralLinearGroup.diagonal t • (x : _ ⧸ _)) := by
   -- `O` has infinitely many units, so multiplying by some of them makes the entries distinct
-  have := TauCeti.IsLocalRing.infinite_units O
   obtain ⟨t', ht', hu⟩ := Set.exists_injective_forall_mem_of_forall_infinite fun i ↦
     Set.infinite_range_of_injective <| (mul_left_injective (t i)).comp <|
       Units.map_injective (f := (algebraMap O K : O →* K)) (FaithfulSMul.algebraMap_injective O K)
