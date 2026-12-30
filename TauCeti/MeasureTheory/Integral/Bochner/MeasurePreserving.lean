@@ -9,6 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Integrals of inner products moved by a measure-preserving map
@@ -30,6 +33,9 @@ precomposing with it preserves integrability and integrals
 (`MeasureTheory.MeasurePreserving.integrable_comp_invFun`,
 `MeasureTheory.MeasurePreserving.integral_comp_invFun`). This is the form `ω ∘ (φ t)⁻¹` in which a
 density is transported by the time maps `φ t` of a flow.
+
+The reflection `(x, y) ↦ (-x, y)` preserves integrals against a product measure whose first factor
+is invariant under negation (`MeasureTheory.integral_comp_neg_fst`).
 -/
 
 public section
@@ -57,10 +63,8 @@ measurable embedding, but `f` must be almost everywhere strongly measurable on `
 theorem MeasurePreserving.setIntegral_preimage [NormedAddCommGroup G] [NormedSpace ℝ G]
     {g : α → β} (hg : MeasurePreserving g μ ν) {t : Set β} (ht : MeasurableSet t) {f : β → G}
     (hf : AEStronglyMeasurable f (ν.restrict t)) :
-    ∫ x in g ⁻¹' t, f (g x) ∂μ = ∫ y in t, f y ∂ν := by
-  have hgt := hg.restrict_preimage ht
-  rw [← hgt.map_eq] at hf ⊢
-  exact (integral_map hgt.measurable.aemeasurable hf).symm
+    ∫ x in g ⁻¹' t, f (g x) ∂μ = ∫ y in t, f y ∂ν :=
+  (hg.restrict_preimage ht).hasLaw.integral_comp hf
 
 /-- Precomposing with `Function.invFun e` of a measure-preserving measurable equivalence `e`, that
 is with `e.symm`, preserves integrals. -/
@@ -77,5 +81,14 @@ theorem MeasurePreserving.integrable_comp_invFun [NormedAddCommGroup G]
     Integrable (fun y ↦ f (Function.invFun e y)) ν := by
   rw [Function.invFun_eq_of_injective_of_rightInverse e.injective e.apply_symm_apply]
   exact ((he.symm e).integrable_comp_emb e.symm.measurableEmbedding).2 hf
+
+/-- Negating the first coordinate preserves integrals against a product measure `μ.prod ν` whose
+first factor is invariant under negation. No integrability or finiteness is needed. -/
+theorem integral_comp_neg_fst {Γ : Type*} [InvolutiveNeg Γ] [MeasurableSpace Γ] [MeasurableNeg Γ]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (μ : Measure Γ) [μ.IsNegInvariant] (ν : Measure β)
+    (f : Γ × β → G) :
+    ∫ z, f (-z.1, z.2) ∂(μ.prod ν) = ∫ z, f z ∂(μ.prod ν) :=
+  ((Measure.measurePreserving_neg μ).prodMap_of_sfinite_imp (.id ν) id).integral_comp
+    ((MeasurableEquiv.neg Γ).prodCongr (MeasurableEquiv.refl β)).measurableEmbedding f
 
 end MeasureTheory

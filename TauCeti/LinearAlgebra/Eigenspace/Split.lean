@@ -22,6 +22,7 @@ import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.FieldTheory.Separable.Splits
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Diagonalization by a split separable annihilating polynomial
@@ -89,10 +90,8 @@ theorem iSup_eigenspace_eq_top_of_aeval_eq_zero {f : End K V} {P : K[X]} (hP : P
     (hsep : P.Separable) (hf : aeval f P = 0) : ⨆ μ : K, f.eigenspace μ = ⊤ := by
   classical
   have h0 : P ≠ 0 := hsep.ne_zero
-  have hprod : P = C P.leadingCoeff * ∏ a ∈ P.roots.toFinset, (X - C a) := by
-    conv_lhs => rw [hP.eq_prod_roots]
-    rw [Finset.prod_eq_multiset_prod, Multiset.toFinset_val,
-      Multiset.dedup_eq_self.2 (Polynomial.nodup_roots hsep)]
+  have hprod : P = C P.leadingCoeff * ∏ a ∈ P.roots.toFinset, (X - C a) :=
+    hP.eq_C_leadingCoeff_mul_prod_X_sub_C hsep fun x ↦ by simp [h0]
   have hker : LinearMap.ker (aeval f (∏ a ∈ P.roots.toFinset, (X - C a))) = ⊤ := by
     rw [LinearMap.ker_eq_top]
     have hl : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 h0

@@ -37,6 +37,8 @@ two maps above are compatible with these actions.
 
 ## Main results
 
+* `TauCeti.intDual_eq_of_eqOn_dense`: an element of `Hom(X, ℤ)` is determined by its values on
+  generators of `X`.
 * `MonoidHom.toIntDual_ofIntDual`: `toIntDual o` is a left inverse of `ofIntDual u` if `o u = 1`.
 * `MonoidHom.toIntDual_surjective`: `toIntDual o` is surjective if `o` is.
 * `MonoidHom.toAdd_toIntDual_comp`, `MonoidHom.ofIntDual_comp`: naturality in `X`.
@@ -131,6 +133,17 @@ theorem ofIntDual_comp (u : U) (l : Module.Dual ℤ (Additive Y)) (f : X →* Y)
   MonoidHom.ext fun x ↦ by simp
 
 end MonoidHom
+
+namespace TauCeti
+
+/-- An element of the dual `Hom(X, ℤ)` is determined by its values on generators of `X`. -/
+theorem intDual_eq_of_eqOn_dense {X : Type*} [CommGroup X] {S : Set X}
+    (hS : Subgroup.closure S = ⊤) {l l' : Multiplicative (Module.Dual ℤ (Additive X))}
+    (h : ∀ x ∈ S, l.toAdd (.ofMul x) = l'.toAdd (.ofMul x)) : l = l' :=
+  MonoidHom.intDualMulEquiv.symm.injective <| MonoidHom.eq_of_eqOn_dense hS fun x hx ↦ by
+    simp [h x hx]
+
+end TauCeti
 
 namespace MulEquiv
 
