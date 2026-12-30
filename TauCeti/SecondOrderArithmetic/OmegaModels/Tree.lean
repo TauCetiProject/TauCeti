@@ -61,11 +61,12 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   computable in `X` iff membership in the tree is decidable relative to `X`.
 * `TauCeti.SecondOrderArithmetic.evenBits_initialSegment_two_mul`: even-index projection of an
   even-length initial segment.
-* `TauCeti.SecondOrderArithmetic.isPath_setOf_extendsBits_iff`,
+* `TauCeti.SecondOrderArithmetic.extendsBits_pathSet_initialSegment`,
+  `TauCeti.SecondOrderArithmetic.isPath_setOf_extendsBits_iff`,
   `TauCeti.SecondOrderArithmetic.isInfiniteBinaryTree_setOf_extendsBits`,
-  `TauCeti.SecondOrderArithmetic.exists_code_computesCharFun_encodeTree_extendsBits`: path
-  characterization, infiniteness, and uniform single-oracle program computing the encoded prefix
-  tree of any set oracle.
+  `TauCeti.SecondOrderArithmetic.exists_code_computesCharFun_encodeTree_extendsBits`:
+  initial-segment extension of `pathSet`, path characterization, infiniteness, and uniform
+  single-oracle program computing the encoded prefix tree of any set oracle.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_of_isFinitelyBranching`: König's
   lemma for finitely branching trees, with equivalence and finite-alphabet corollaries.
 * `TauCeti.SecondOrderArithmetic.IsInfiniteTree.isPath_leftmostPath`: the leftmost sequence of an
@@ -633,6 +634,12 @@ theorem evenBits_initialSegment_two_mul (h : ℕ → Bool) (m : ℕ) :
   · intro i _ _
     simp [Descriptive.Tree.initialSegment_def]
 
+/-- `pathSet f` extends every finite initial segment of `f`. -/
+@[simp]
+theorem extendsBits_pathSet_initialSegment (f : ℕ → Bool) (m : ℕ) :
+    (pathSet f).ExtendsBits (Descriptive.Tree.initialSegment f m) :=
+  Set.extendsBits_iff_getElem.2 fun _ _ => by simp [Descriptive.Tree.initialSegment_def]
+
 /-- A binary sequence `f` is an infinite path through `{w : List Bool | X.ExtendsBits w}` iff
 `pathSet f = X`. -/
 @[simp]
@@ -645,8 +652,7 @@ theorem isPath_setOf_extendsBits_iff {X : Set ℕ} {f : ℕ → Bool} :
     rw [Descriptive.Tree.getElem_initialSegment] at h
     simpa [mem_pathSet_iff] using h.symm
   · rintro rfl
-    exact isPath_iff.2 fun _ => Set.extendsBits_iff_getElem.2 fun _ _ => by
-      simp [Descriptive.Tree.initialSegment_def]
+    exact isPath_iff.2 (extendsBits_pathSet_initialSegment f)
 
 /-- The prefix tree `{w : List Bool | X.ExtendsBits w}` of any set `X : Set ℕ` is an infinite
 binary tree. -/

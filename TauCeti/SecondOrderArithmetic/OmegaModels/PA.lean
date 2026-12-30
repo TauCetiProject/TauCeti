@@ -513,11 +513,10 @@ private theorem isDNC2_of_isPath_dncPairTree {A : Set ℕ} {h : ℕ → Bool}
   · refine isDNC2_iff_forall_evaln_ne.2 fun k e hsome => ?_
     obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
     let r := max k (e + 1)
-    have hExt : (pathSet f).ExtendsBits (Descriptive.Tree.initialSegment f r) :=
-      Set.extendsBits_iff_getElem.2 fun i _ => by simp [Descriptive.Tree.initialSegment_def]
     have hmono : Code.evaln (Code.setAnswers ((pathSet f).join A)) r (Code.ofNatCode e) e =
         some d := Code.evaln_mono (le_max_left _ _) hd
-    have heq := Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join hExt hmono
+    have heq := Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join
+      (extendsBits_pathSet_initialSegment f r) hmono
       (by rw [Descriptive.Tree.length_initialSegment]
           exact (Code.evaln_use_le hmono).trans (by omega))
     refine (isPath_iff.1 hh (2 * r)).2 e (by simp [r]; omega) (by simp [r]; omega) ?_

@@ -249,6 +249,7 @@ theorem computableReducible_wkl_of_computableReducibleIter {m : ℕ} {P : Proble
 
 /-- For every `m ≥ 1`, adaptive reducibility to `m` applications of `Problem.wkl` is equivalent
 to computable reducibility to `Problem.wkl`. -/
+@[simp]
 theorem computableReducibleIter_wkl_iff {m : ℕ} (hm : 1 ≤ m) {P : Problem} :
     ComputableReducibleIter m P Problem.wkl ↔ P ≤_c Problem.wkl :=
   ⟨computableReducible_wkl_of_computableReducibleIter,
