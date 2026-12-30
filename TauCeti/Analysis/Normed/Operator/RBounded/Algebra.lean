@@ -42,7 +42,9 @@ family `S` of bounded operators, with output moment `p` and input moment `q`.
   finite test holds with the optimal constant, even when that constant is infinite.
 * `TauCeti.RBounded.familyBound_comp_le`: the family of composites has bound at most the product
   of the two bounds through an intermediate moment `r`, for a probability law invariant under
-  negation with a finite nonzero scalar moment of order `r`, over a field in which `2 ≠ 0`.
+  negation with a finite nonzero scalar moment of order `r`, over a field in which `2 ≠ 0`. At
+  equal moments no assumption on the scalar moment is needed
+  (`TauCeti.RBounded.familyBound_comp_le_of_moment_eq`).
 * `TauCeti.RBounded.familyBound_finset_le_sum` and `TauCeti.RBounded.familyBound_lt_top_of_finite`:
   over `ℝ` or `ℂ`, for a σ-finite coefficient law invariant under negation and `1 ≤ p`, a finite
   family has equal-moment bound at most the sum of the operator norms, so finite families are
@@ -268,6 +270,20 @@ theorem familyBound_comp_le (hν : MemLp id r ν) (h0 : eLpNorm id r ν ≠ 0)
       ENNReal.div_le_div_right (lawNorm_le_familyBound_mul_of_memLp hν h0 hA _) _
     _ = _ := mul_div_assoc _ _ _
     _ ≤ _ := mul_le_mul_right (div_le_familyBound hB x) _
+
+/-- At equal moments, the family of composites `A ∘ B` with `A ∈ U` and `B ∈ S` has bound at most
+the product of the two bounds, for every sign-symmetric probability coefficient law over a field in
+which `2 ≠ 0`. The scalar moment may vanish or be infinite, since then every bound is zero. -/
+theorem familyBound_comp_le_of_moment_eq (U : Set (Y →L[𝕜] Z)) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p p (Set.image2 ContinuousLinearMap.comp U S) ≤
+      familyBound ν p p U * familyBound ν p p S := by
+  rcases eq_or_ne (eLpNorm id p ν) 0 with h0 | h0
+  · rw [familyBound_eq_zero_of_eLpNorm_eq_zero h0]
+    exact zero_le
+  rcases eq_or_ne (eLpNorm id p ν) ∞ with htop | htop
+  · rw [familyBound_eq_zero_of_eLpNorm_eq_top htop]
+    exact zero_le
+  exact familyBound_comp_le (memLp_iff_eLpNorm_of_isFiniteMeasure.2 htop.lt_top) h0 U S
 
 end NontriviallyNormedField
 

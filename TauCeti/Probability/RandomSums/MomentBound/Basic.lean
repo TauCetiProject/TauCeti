@@ -147,8 +147,9 @@ theorem MomentBound.eLpNorm_id_le {E : Type*} [NormedAddCommGroup E] [NormedSpac
     [Nontrivial E] {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) :
     eLpNorm (id : 𝕜 → 𝕜) q ν ≤ K * eLpNorm (id : 𝕜 → 𝕜) p ν := by
   have h₁ := h.scalar 1 fun _ ↦ 1
-  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, Measure.lawNorm_of_subsingleton 0,
-    Measure.lawNorm_of_subsingleton 0] at h₁
+  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def,
+    aestronglyMeasurable_id.lawNorm_of_subsingleton 0,
+    aestronglyMeasurable_id.lawNorm_of_subsingleton 0] at h₁
   simpa using h₁
 
 end TauCeti

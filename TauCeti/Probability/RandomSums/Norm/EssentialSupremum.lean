@@ -128,7 +128,7 @@ unbounded, and empty families and zero coefficients are included. -/
 theorem lawNorm_top_eq_mul_sum_eNorm_of_symmetricLaw {ν : Measure 𝕜} [IsProbabilityMeasure ν]
     (hν : TauCeti.SymmetricLaw 𝕜 id ν) (c : ι → 𝕜) :
     ν.lawNorm ∞ c = eLpNorm id ∞ ν * ∑ i, ‖c i‖ₑ := by
-  refine le_antisymm (lawNorm_le_eLpNorm_mul_sum_eNorm le_top c) ?_
+  refine le_antisymm (aestronglyMeasurable_id.lawNorm_le_eLpNorm_mul_sum_eNorm le_top c) ?_
   let a : ι → 𝕜 := fun i ↦ (‖c i‖ : 𝕜)
   calc
     eLpNorm id ∞ ν * ∑ i, ‖c i‖ₑ = eLpNorm id ∞ ν * ‖∑ i, a i‖ₑ := by
