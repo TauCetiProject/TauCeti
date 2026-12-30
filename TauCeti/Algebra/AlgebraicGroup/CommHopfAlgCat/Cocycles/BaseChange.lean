@@ -87,6 +87,20 @@ theorem cocycleFunctorBaseChangeIso_hom_app_apply {A : CommAlgCat.{w'} K}
   -- By definition, the component at `A` is the inverse of `baseChangeCocycleEquiv`.
   baseChangeCocycleEquiv_symm_apply_eq K ρ c γ
 
+/-- The inverse of the comparison extends the values of a crossed cocycle to `K`-algebra
+homomorphisms on the base change. -/
+theorem cocycleFunctorBaseChangeIso_inv_app_apply {A : CommAlgCat.{w'} K}
+    (c : CrossedCocycle
+      (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A))) (γ : Γ) :
+    DFunLike.coe (F := CrossedCocycle (pointsAction (baseChangeAction K ρ) A))
+      ((cocycleFunctorBaseChangeIso K ρ).inv.app A c) γ =
+        (baseChangePointsMulEquiv A H).symm (c γ) := by
+  refine (MulEquiv.eq_symm_apply _).2 <|
+    (cocycleFunctorBaseChangeIso_hom_app_apply K ρ _ γ).symm.trans ?_
+  exact congrArg (fun c ↦ DFunLike.coe (F := CrossedCocycle
+      (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A))) c γ)
+    (ConcreteCategory.congr_hom ((cocycleFunctorBaseChangeIso K ρ).inv_hom_id_app A) c)
+
 variable [TopologicalSpace Γ]
 
 /-- **Base change of the functor of locally constant crossed cocycles.** This is
@@ -116,6 +130,15 @@ theorem coe_locallyConstantCocyclesBaseChangeIso_hom_app_apply {A : CommAlgCat.{
     (c : (locallyConstantCocycles (baseChangeAction K ρ)).toFunctor.obj A) :
     ((locallyConstantCocyclesBaseChangeIso K ρ).hom.app A c).val =
       (cocycleFunctorBaseChangeIso K ρ).hom.app A c.val :=
+  (rfl)
+
+/-- On underlying crossed cocycles, the inverse of the comparison of the locally constant crossed
+cocycles is that of all crossed cocycles. -/
+theorem coe_locallyConstantCocyclesBaseChangeIso_inv_app_apply {A : CommAlgCat.{w'} K}
+    (c : (_root_.CommAlgCat.restrictScalars (algebraMap k K) ⋙
+      (locallyConstantCocycles ρ).toFunctor).obj A) :
+    ((locallyConstantCocyclesBaseChangeIso K ρ).inv.app A c).val =
+      (cocycleFunctorBaseChangeIso K ρ).inv.app A c.val :=
   (rfl)
 
 end TauCeti.CommHopfAlgCat
