@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.TwoSided
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 
 /-!
 # Removing the right action from a two-sided action category

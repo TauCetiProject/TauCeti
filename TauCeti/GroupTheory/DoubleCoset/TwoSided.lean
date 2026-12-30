@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
-public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 
 /-!
 # Two-sided actions on a group
