@@ -53,7 +53,8 @@ a coefficient-map right inverse induces a right inverse on `H¹`.
 The lemmas `explicitCoeff1_eq_nsmul` and
 `explicitCoeff2_eq_nsmul` identify coefficient maps given by multiplication by a natural number,
 `explicitCoeff1_eq_zero` and `explicitCoeff2_eq_zero` those that vanish on the coefficients, with
-`explicitCoeff1_zero` the simp form of the first,
+`explicitCoeff1_zero` the simp form of the first, and `explicitMap2_mk_eq_zero` the classes killed
+by a compatible pair because the values of a cocycle are killed,
 while `explicitCoeff2_eq_card_nsmul` records that the norm of a finite normal subgroup `N`, as a
 coefficient map, acts on `H²` as multiplication by `#N`.
 
@@ -541,6 +542,17 @@ theorem explicitMap2_mk [ContinuousMul G] [ContinuousMul H]
     explicitMap2 G M H N φ f hf hequiv (c : H2 G M) =
       (cocyclesMap2 G M H N φ f hf hequiv c : H2 H N) :=
   QuotientAddGroup.map_mk _ _ _ _ c
+
+/-- `explicitMap2` kills the class of a cocycle whose values are killed by the coefficient map. -/
+theorem explicitMap2_mk_eq_zero [ContinuousMul G] [ContinuousMul H]
+    (φ : H →ₜ* G) (f : M →+ N) (hf : Continuous f)
+    (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (c : Z2 G M)
+    (hc : ∀ p, f ((c : G × G → M) p) = 0) :
+    explicitMap2 G M H N φ f hf hequiv (c : H2 G M) = 0 := by
+  have h : cocyclesMap2 G M H N φ f hf hequiv c = 0 :=
+    Subtype.ext (funext fun ⟨g, k⟩ ↦
+      (cocyclesMap2_apply G M H N φ f hf hequiv c g k).trans (hc _))
+  rw [explicitMap2_mk, h, QuotientAddGroup.mk_zero]
 
 /-- Equality of compatible pairs gives equality of the induced maps on explicit `H²`. -/
 theorem explicitMap2_congr_of_eq [ContinuousMul G] [ContinuousMul H]

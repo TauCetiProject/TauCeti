@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Restrictio
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.NormalClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
@@ -243,15 +244,9 @@ private theorem ramificationIdx_eq_one_of_inertia_le_fixingSubgroup
   have := HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable (K := K) (L := L) v w
   let τ' : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K) :=
     IsSepClosed.lift
-  let j : L →ₐ[K] SeparableClosure (v.adicCompletion K) :=
-    (τ'.restrictScalars K).comp (IsScalarTower.toAlgHom K L (w.adicCompletion L))
-  obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (K := K) L
-    (E := SeparableClosure K) (M := SeparableClosure (v.adicCompletion K)) j
-  -- `hτ : τ.domRestrict L = j`; evaluating both sides at `a`, the left side is `τ a` and the
-  -- right side is `τ' (algebraMap L _ a)` by unfolding `domRestrict`, `comp`, `restrictScalars`
-  -- and `toAlgHom`, all of which are definitional.
-  have hτL (a : L) : τ a = τ' (algebraMap L (w.adicCompletion L) a) :=
-    congrArg (fun φ : L →ₐ[K] _ ↦ φ a) hτ
+  obtain ⟨τ, hτL⟩ : ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
+      ∀ a : L, τ a = τ' (algebraMap L (w.adicCompletion L) a) :=
+    IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable L.val τ'
   have hfix : separableClosureInertiaSubgroup (v.adicCompletion K) ≤
       τ'.fieldRange.fixingSubgroup := fun g hg ↦
     τ'.mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap w fun a ↦ by
