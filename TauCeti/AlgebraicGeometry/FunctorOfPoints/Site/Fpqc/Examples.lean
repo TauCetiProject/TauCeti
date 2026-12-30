@@ -14,10 +14,10 @@ import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
-# Examples of fpqc covers of `ℤ`
+# Examples of fpqc covers and non-covers of `ℤ`
 
-Two covering families over `ℤ` test the hypotheses in the definitions of the algebraic fpqc and
-Zariski topologies.
+Two families of localizations of `ℤ` test the hypotheses in the definitions of the algebraic
+fpqc and Zariski topologies.
 
 The localization `ℤ → ℚ` is flat, but it does not cover `Spec ℤ` in the algebraic fpqc topology:
 a single map that covers is surjective on prime spectra
@@ -50,7 +50,7 @@ finite presentation: finite presentation cannot be dropped from that description
 * `TauCeti.CommAlgCat.ofArrows_intToLocalizationPair_mem_fpqcTopology`: the family is an fpqc
   cover, but not a Zariski cover
   (`TauCeti.CommAlgCat.ofArrows_intToLocalizationPair_notMem_zariskiTopology`).
-* `TauCeti.CommAlgCat.not_finitePresentation_algebraMap_localizationAtPrime`: `ℤ → ℤ_(p)` is not
+* `TauCeti.CommAlgCat.not_finitePresentation_algebraMap_int_atPrime_span`: `ℤ → ℤ_(p)` is not
   of finite presentation.
 -/
 
@@ -145,11 +145,11 @@ theorem exists_comap_intToLocalizationPair_eq (P : PrimeSpectrum ℤ) :
     refine ⟨false, ?_⟩
     rw [← Set.mem_range, PrimeSpectrum.localization_comap_range _
       (Ideal.span {(p : ℤ)}).primeCompl, Set.mem_ofPred_eq, ← hP]
-    exact disjoint_compl_left
+    exact Set.disjoint_left.mpr fun _ hx ↦ Ideal.mem_primeCompl_iff.mp hx
   · -- A prime not containing `p` survives in `ℤ[1/p]`.
     refine ⟨true, ?_⟩
     rw [← Set.mem_range, PrimeSpectrum.localization_away_comap_range _ (p : ℤ)]
-    exact hp
+    exact (PrimeSpectrum.mem_basicOpen _ _).mpr hp
 
 /-- **`ℤ[1/p]` and `ℤ_(p)` jointly cover `ℤ` faithfully flatly.** The map
 `ℤ → ℤ[1/p] × ℤ_(p)` is faithfully flat. -/
@@ -209,7 +209,7 @@ theorem ofArrows_intToLocalizationPair_notMem_zariskiTopology :
 /-- **`ℤ → ℤ_(p)` is not of finite presentation.** So finite presentation cannot be dropped from
 the description of the Zariski topology by flat epimorphisms
 (`TauCeti.CommAlgCat.flatEpiPrecoverage_toGrothendieck`). -/
-theorem not_finitePresentation_algebraMap_localizationAtPrime :
+theorem not_finitePresentation_algebraMap_int_atPrime_span :
     ¬ (algebraMap ℤ (Localization.AtPrime (Ideal.span {(p : ℤ)}))).FinitePresentation := by
   -- Otherwise `ℤ[1/p]` and `ℤ_(p)` would form a jointly surjective family of finitely presented
   -- flat epimorphisms, hence a Zariski cover.
