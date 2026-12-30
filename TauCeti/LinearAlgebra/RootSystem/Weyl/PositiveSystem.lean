@@ -42,8 +42,6 @@ that of `g` as soon as it does so on the indivisible roots
   system is the identity, for any finite crystallographic root pairing.
 * `RootPairing.existsUnique_weylGroup_forall_pos_iff`: **the Weyl group acts simply transitively
   on the positive systems.**
-* `RootPairing.two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero`: a positive system contains half of
-  the roots, and an additive map vanishing on some root is positive on fewer.
 
 ## References
 
@@ -138,27 +136,5 @@ theorem eq_one_of_forall_pos_apply_smul_root (f : Dual K M) (hf : ∀ i, f (P.ro
       rw [hw', hg, ← weylGroup_apply_root]
       exact h i (by rwa [← hg])
   exact (map_eq_one_iff _ (P.weylGroupRestrictScalars'Equiv K).injective).mp h1
-
-/-- **Half of the roots on which an additive map does not vanish are positive for it.** For an
-additive map `f` from the weight space of a finite root pairing to a linearly ordered group, twice
-the number of roots positive for `f`, plus the number of roots on which `f` vanishes, is the number
-of roots. In particular all positive systems have the same number of roots. -/
-theorem two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero {ι R M N A : Type*} [Finite ι]
-    [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    (P : RootPairing ι R M N) [AddCommGroup A] [LinearOrder A] [IsOrderedAddMonoid A]
-    (f : M →+ A) :
-    2 * {i | 0 < f (P.root i)}.ncard + {i | f (P.root i) = 0}.ncard = Nat.card ι := by
-  have hinv := TauCeti.reflectionPerm_self_involutive P
-  have hneg : {i | f (P.root i) < 0}.ncard = {i | 0 < f (P.root i)}.ncard := by
-    rw [← ncard_image_of_injective _ hinv.injective, hinv.image_eq_preimage_symm]
-    congr 1
-    ext i
-    simp
-  have hunion : {i | 0 < f (P.root i)} ∪ {i | f (P.root i) < 0} ∪ {i | f (P.root i) = 0} =
-      univ := eq_univ_of_forall fun i ↦ by
-    rcases lt_trichotomy (f (P.root i)) 0 with h | h | h <;> simp [h]
-  rw [← ncard_univ, ← hunion, ncard_union_eq, ncard_union_eq, hneg, two_mul]
-  · exact disjoint_left.mpr fun i hi hi' ↦ lt_asymm hi hi'
-  · exact disjoint_left.mpr fun i hi hi' ↦ hi.elim (fun h ↦ h.ne' hi') fun h ↦ h.ne hi'
 
 end RootPairing

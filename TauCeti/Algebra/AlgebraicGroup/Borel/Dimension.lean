@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Quotient
 
@@ -137,19 +138,12 @@ theorem IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_ringKrullDim_eq {B I : Hop
     ((smoothCommHopfAlgProperty_iff_geometricallyReduced k _).mp hBcand.smooth).isReduced
   have : IrreducibleSpace (PrimeSpectrum (H ⧸ B.toIdeal)) :=
     hBcand.geometricallyConnected.irreducibleSpace k _
-  have : B.toIdeal.IsPrime := (Ideal.Quotient.isDomain_iff_prime _).mp
-    (PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace _)
-  have heq : B = I.conjugate g := by
-    refine hg.eq_of_not_lt fun hlt ↦ ?_
-    have hle := ringKrullDim_quotient_add_one_le_of_lt
-      (lt_iff_le_not_ge.mpr ⟨toIdeal_le_toIdeal.mpr hlt.le, fun h ↦
-        hlt.not_ge (toIdeal_le_toIdeal.mp h)⟩)
-    rw [hconj] at hle
-    have := finiteRingKrullDim_of_finiteType k (H ⧸ B.toIdeal)
-    have htop := ringKrullDim_ne_top (R := H ⧸ B.toIdeal)
-    lift ringKrullDim (H ⧸ B.toIdeal) to ℕ∞ using ringKrullDim_ne_bot with d
-    lift d to ℕ using by simpa using htop
-    exact Nat.not_succ_le_self d (by exact_mod_cast hle)
+  have : IsDomain (H ⧸ B.toIdeal) := PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace _
+  have := finiteRingKrullDim_of_finiteType k (H ⧸ B.toIdeal)
+  have heq : B = I.conjugate g := (CommHopfAlgCat.quotientMapOfLe_injective_iff H.obj hg).mp <|
+    (RingHom.injective_iff_ringKrullDim_le_of_surjective
+      (CommHopfAlgCat.quotientMapOfLe H.obj hg).hom.toAlgHom.toRingHom
+      (CommHopfAlgCat.quotientMapOfLe_surjective H.obj hg)).mpr hconj.ge
   exact (isBorelOverAlgClosed_conjugate_iff I g).mp (heq ▸ hB)
 
 /-- **An orbit with a Borel subgroup in its stabilizer is proper.** Let `B` be a Borel subgroup of

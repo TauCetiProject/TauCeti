@@ -47,6 +47,9 @@ positive root is a nonnegative integer combination of the simple coroots.
   half of the roots are positive, and `TauCeti.posRootsFinset_eq_filter`,
   `TauCeti.card_posRootsFinset` read `TauCeti.posRootsFinset` as the filter of the positivity
   predicate and its cardinality as the cardinality of `TauCeti.posRoots`.
+* `RootPairing.two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero` counts the roots on which an
+  additive map to a linearly ordered group is positive: they are half of the roots on which it does
+  not vanish.
 * `TauCeti.sum_toNat_eq_sum_posRootsFinset_natAbs` says that the positive parts of an odd integer
   function on the roots add up to its absolute values on the positive roots.
 * `TauCeti.ncard_setOf_isPos_and_coroot'_ne_zero_eq_ncard_setOf_coroot'_neg` says the positive
@@ -181,6 +184,26 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 lemma reflectionPerm_self_involutive : Function.Involutive fun i : ι ↦ P.reflectionPerm i i := by
   let := P.indexNeg
   simpa only [← RootPairing.indexNeg_neg] using neg_involutive
+
+/-- **Half of the roots on which an additive map does not vanish are positive for it.** For an
+additive map `f` from the weight space of a finite root pairing to a linearly ordered group, twice
+the number of roots positive for `f`, plus the number of roots on which `f` vanishes, is the number
+of roots. In particular all positive systems have the same number of roots. -/
+theorem _root_.RootPairing.two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero [Finite ι]
+    {A : Type*} [AddCommGroup A] [LinearOrder A] [IsOrderedAddMonoid A] (f : M →+ A) :
+    2 * {i | 0 < f (P.root i)}.ncard + {i | f (P.root i) = 0}.ncard = Nat.card ι := by
+  have hinv := reflectionPerm_self_involutive P
+  have hneg : {i | f (P.root i) < 0}.ncard = {i | 0 < f (P.root i)}.ncard := by
+    rw [← ncard_image_of_injective _ hinv.injective, hinv.image_eq_preimage_symm]
+    congr 1
+    ext i
+    simp
+  have hunion : {i | 0 < f (P.root i)} ∪ {i | f (P.root i) < 0} ∪ {i | f (P.root i) = 0} =
+      univ := eq_univ_of_forall fun i ↦ by
+    rcases lt_trichotomy (f (P.root i)) 0 with h | h | h <;> simp [h]
+  rw [← ncard_univ, ← hunion, ncard_union_eq, ncard_union_eq, hneg, two_mul]
+  · exact disjoint_left.mpr fun i hi hi' ↦ lt_asymm hi hi'
+  · exact disjoint_left.mpr fun i hi hi' ↦ hi.elim (fun h ↦ h.ne' hi') fun h ↦ h.ne hi'
 
 /-- The positive roots relative to a base. -/
 def posRoots [CharZero R] (b : P.Base) : Set ι := {i | b.IsPos i}

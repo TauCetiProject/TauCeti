@@ -11,11 +11,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ClosedSubgroup.Borel
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.TitsSystem.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 import TauCeti.Algebra.MonoidAlgebra.KrullDimension
-import TauCeti.LinearAlgebra.RootSystem.Weyl.PositiveSystem
+import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
 # The geometric fibres of the Borel subgroup of a Chevalley group scheme
@@ -120,19 +121,10 @@ theorem isSolvable_points_quotient_baseChangeHopfIdeal_unipotentTorusIdeal :
       (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (D.unipotentTorusIdeal degree)) →ₐ[K] A)) := by
   have := D.isSolvable_subsystemPoints_sup_range_torusPoints degree
     (S := {γ | 0 < degree ((t.simplyConnectedRootDatum ht).root γ)}) (fun _ h ↦ h) A
-  let e := D.baseChangePointsMulEquiv K A
-  let f := (CommHopfAlgCat.quotientPointsHom (CommHopfAlgCat.baseChange (K := K)
-    D.coordinateHopfAlgebra) (CommHopfAlgCat.baseChangeHopfIdeal (K := K)
-      (D.unipotentTorusIdeal degree)) (CommAlgCat.of K A)).hom
-  refine Group.isSolvable_of_isSolvable_injective (f := (e.symm.toMonoidHom.comp f).codRestrict
-    (D.subsystemPoints {γ | 0 < degree ((t.simplyConnectedRootDatum ht).root γ)} A ⊔
-      (D.torusPoints A).range) fun x ↦ ?_) ?_
-  · refine (D.baseChangePointsMulEquiv_mem_unipotentTorusIdeal_iff degree (K := K) _).mp ?_
-    rw [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      MulEquiv.apply_symm_apply]
-    exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ (CommAlgCat.of K A) x
-  · exact (MonoidHom.injective_codRestrict _ _ _).mpr
-      (e.symm.injective.comp (CommHopfAlgCat.quotientPointsHom_injective _ _ _))
+  refine (CommHopfAlgCat.quotientPointsMulEquivOfMemIff _ _ (A := CommAlgCat.of K A)
+    (D.baseChangePointsMulEquiv K A).symm _ fun g ↦ ?_).isSolvable_congr.mpr this
+  rw [← D.baseChangePointsMulEquiv_mem_unipotentTorusIdeal_iff degree (K := K),
+    MulEquiv.apply_symm_apply]
 
 end Points
 
@@ -223,15 +215,11 @@ theorem isBorelOverAlgClosed_baseChangeHopfIdeal_unipotentTorusIdeal_weightDegre
   let H := CommHopfAlgCat.baseChange (K := k) D.coordinateHopfAlgebra
   let e := D.baseChangePointsMulEquiv k k
   -- The points of `J` form a solvable group containing `B(k)`, so they are the points of `B`.
-  let Q := CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of k k)
-  let P := Q.comap e.toMonoidHom
+  let P := (CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of k k)).comap e.toMonoidHom
   have : Group.IsSolvable (WithConv (CommHopfAlgCat.quotient H J →ₐ[k] k)) :=
     hJ.geometricallySolvable.isSolvable
-  have : Group.IsSolvable Q := Group.isSolvable_of_surjective
-    (CommHopfAlgCat.quotientPointsHom H J (CommAlgCat.of k k)).hom.rangeRestrict_surjective
-  have : Group.IsSolvable P := Group.isSolvable_of_isSolvable_injective
-    (f := (e.toMonoidHom.subgroupComap Q : P →* Q)) fun _ _ h ↦
-      Subtype.ext (e.injective (congrArg Subtype.val h))
+  have : Group.IsSolvable P := (CommHopfAlgCat.quotientPointsMulEquivOfMemIff H J
+    (A := CommAlgCat.of k k) e.symm P fun g ↦ by simp [P]).isSolvable_congr.mp this
   have hP : P = D.borelSubgroup k := by
     refine D.eq_borelSubgroup_of_isSolvable_of_le (by simp) fun g hg ↦ ?_
     exact CommHopfAlgCat.quotientPointsSubgroup_antitone H (CommAlgCat.of k k) hle
