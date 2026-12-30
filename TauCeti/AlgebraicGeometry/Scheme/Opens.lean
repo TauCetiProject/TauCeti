@@ -596,48 +596,35 @@ theorem Scheme.inf_mem_range_basicOpen :
   rintro _ ⟨f, rfl⟩ _ ⟨g, rfl⟩
   exact ⟨f * g, Scheme.basicOpen_mul _ _ _⟩
 
-/-- Let `U` be an affine open. If a basic open `Y` of `U` lies in the union of a basic open `A`
-and of finitely many basic opens `V i`, `i ∈ s`, of `U`, then it lies in the union of `A` and of a
-single basic open of `U` contained in the union of the `V i`. -/
-theorem IsAffineOpen.exists_mem_range_basicOpen_le_sup (hU : IsAffineOpen U) {Y A : X.Opens}
-    (hY : Y ∈ Set.range fun f : Γ(X, U) ↦ X.basicOpen f)
-    (hA : A ∈ Set.range fun f : Γ(X, U) ↦ X.basicOpen f) {ι : Type*} (V : ι → X.Opens)
-    (hV : ∀ i, V i ∈ Set.range fun f : Γ(X, U) ↦ X.basicOpen f) (s : Finset ι)
-    (h : Y ≤ A ⊔ s.sup V) : ∃ W ∈ Set.range fun f : Γ(X, U) ↦ X.basicOpen f,
-      Y ≤ A ⊔ W ∧ W ≤ s.sup V := by
-  classical
+/-- Let `U` be an affine open. If a basic open `Y` of `U` lies in the union of two opens `A` and
+`V`, then it lies in the union of `A` and of a single basic open of `U` contained in `V`. -/
+theorem IsAffineOpen.exists_mem_range_basicOpen_le_sup (hU : IsAffineOpen U) {Y A V : X.Opens}
+    (hY : Y ∈ Set.range fun f : Γ(X, U) ↦ X.basicOpen f) (h : Y ≤ A ⊔ V) :
+    ∃ W ∈ Set.range fun f : Γ(X, U) ↦ X.basicOpen f, Y ≤ A ⊔ W ∧ W ≤ V := by
   obtain ⟨g, rfl⟩ := hY
-  obtain ⟨f, rfl⟩ := hA
-  choose f' hf' using hV
-  beta_reduce at h hf'
-  let r : Γ(X, U) → Γ(X, X.basicOpen g) := fun a ↦ X.presheaf.map (homOfLE (X.basicOpen_le g)).op a
-  have hr (a : Γ(X, U)) : X.basicOpen (r a) = X.basicOpen g ⊓ X.basicOpen a :=
-    Scheme.basicOpen_res _ _ _
-  let T : Set Γ(X, X.basicOpen g) := (fun i ↦ r (f' i)) '' ↑s
-  have hspan : Ideal.span (insert (r f) T) = ⊤ := by
-    refine ((hU.basicOpen g).self_le_iSup_basicOpen_iff (s := insert (r f) T)).1 fun x hx ↦ ?_
-    rcases Opens.mem_sup.1 (h hx) with hxf | hxs
-    · exact Opens.mem_iSup.2 ⟨⟨r f, Set.mem_insert _ _⟩, by rw [hr]; exact ⟨hx, hxf⟩⟩
-    · rw [Finset.sup_eq_iSup] at hxs
-      obtain ⟨i, hi, hxi⟩ := by simpa only [Opens.mem_iSup] using hxs
-      exact Opens.mem_iSup.2 ⟨⟨r (f' i), Set.mem_insert_of_mem _ ⟨i, hi, rfl⟩⟩,
-        by rw [hr, hf']; exact ⟨hx, hxi⟩⟩
-  obtain ⟨a, z, hz, haz⟩ := Ideal.mem_span_insert.1
-    (hspan ▸ Submodule.mem_top : (1 : Γ(X, X.basicOpen g)) ∈ Ideal.span (insert (r f) T))
+  let S (B : X.Opens) : Set Γ(X, X.basicOpen g) := {r | X.basicOpen r ≤ B}
+  -- The sections whose basic open lies in a given open `B` form an ideal.
+  have hS (B : X.Opens) {r} (hr : r ∈ Ideal.span (S B)) : X.basicOpen r ≤ B := by
+    induction hr using Submodule.span_induction with
+    | mem _ hr => exact hr
+    | zero => simp
+    | add r t _ _ hr ht => exact (X.basicOpen_add_le r t).trans (sup_le hr ht)
+    | smul a r _ hr =>
+      rw [smul_eq_mul, Scheme.basicOpen_mul]
+      exact inf_le_right.trans hr
+  have hspan : Ideal.span (S A ∪ S V) = ⊤ := by
+    refine (hU.basicOpen g).self_le_iSup_basicOpen_iff.mp fun x hx ↦ ?_
+    rcases Opens.mem_sup.mp (h hx) with hxB | hxB <;>
+      obtain ⟨r, hr, hxr⟩ := (hU.basicOpen g).exists_basicOpen_le ⟨x, hxB⟩ hx
+    · exact Opens.mem_iSup.mpr ⟨⟨r, .inl hr⟩, hxr⟩
+    · exact Opens.mem_iSup.mpr ⟨⟨r, .inr hr⟩, hxr⟩
+  rw [Ideal.span_union, Ideal.eq_top_iff_one] at hspan
+  obtain ⟨a, ha, z, hz, haz⟩ := Submodule.mem_sup.mp hspan
   obtain ⟨h', hh'⟩ := hU.basicOpen_basicOpen_is_basicOpen g z
-  refine ⟨X.basicOpen h', ⟨h', rfl⟩, hh' ▸ ?_, hh' ▸ fun x hx ↦ ?_⟩
-  · calc X.basicOpen g = X.basicOpen (a * r f + z) := by rw [← haz, Scheme.basicOpen_one]
-      _ ≤ X.basicOpen (a * r f) ⊔ X.basicOpen z := X.basicOpen_add_le _ _
-      _ ≤ X.basicOpen f ⊔ X.basicOpen z := sup_le_sup_right
-        (by rw [Scheme.basicOpen_mul, hr]; exact inf_le_right.trans inf_le_right) _
-  · by_contra hxs
-    have hxT : x ∈ X.zeroLocus T := by
-      rw [Scheme.mem_zeroLocus_iff]
-      rintro _ ⟨i, hi, rfl⟩ hxi
-      rw [hr, hf'] at hxi
-      exact hxs (Finset.le_sup (f := V) hi hxi.2)
-    rw [← Scheme.zeroLocus_span, Scheme.mem_zeroLocus_iff] at hxT
-    exact hxT z hz hx
+  refine ⟨X.basicOpen h', ⟨h', rfl⟩, hh' ▸ ?_, hh' ▸ hS V hz⟩
+  calc X.basicOpen g = X.basicOpen (a + z) := by rw [haz, Scheme.basicOpen_one]
+    _ ≤ X.basicOpen a ⊔ X.basicOpen z := X.basicOpen_add_le _ _
+    _ ≤ A ⊔ X.basicOpen z := sup_le_sup_right (hS A ha) _
 
 end AffineOpens
 
