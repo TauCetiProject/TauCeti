@@ -61,6 +61,8 @@ proved in characteristic `p` in `TauCeti.RingTheory.Perfectoid.RationalLocalizat
   extension of the inclusion of invariants.
 * `TauCeti.Huber.ratLocInvariantPairHom_comp_toCompletionLocHom`: the comparison intertwines the
   structure map of `Aᴳ⟨T/s⟩` with the invariants of the structure map of `A⟨T/s⟩`.
+* `TauCeti.Huber.isClosedEmbedding_ratLocFixedPointsHom`: if `Aᴳ⟨T/s⟩` is uniform, the
+  comparison is a closed embedding.
 * `TauCeti.Huber.isHomeomorph_ratLocFixedPointsHom_of_denseRange`: if `Aᴳ⟨T/s⟩` is uniform and
   the comparison has dense image, the comparison is a homeomorphism.
 
@@ -598,6 +600,32 @@ private theorem isInducing_awayMap [IsUniform (ratLoc P' T s hden')] :
     rw [hxy]
     exact hVS (Set.mul_mem_mul hc hpb)
 
+/-- If `Aᴳ⟨T/s⟩` is uniform, the comparison is a closed embedding. After inclusion in
+`A⟨T/s⟩` it is the completion of the inducing map `Aᴳ[1/s] → A[1/s]`. -/
+theorem isClosedEmbedding_ratLocFixedPointsHom [IsUniform (ratLoc P' T s hden')] :
+    IsClosedEmbedding (ratLocFixedPointsHom P T s hden P' hden') := by
+  let _ := P'.locUniformSpace T s (Localization.Away s) hden'
+  have _ := P'.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden'
+  have _ := P'.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden'
+  let _ := P.locUniformSpace (T.map (Function.Embedding.subtype _)) (s : A)
+    (Localization.Away (s : A)) hden
+  have _ := P.isUniformAddGroup_locUniformSpace _ (s : A) _ hden
+  have _ := P.isTopologicalRing_locUniformSpace _ (s : A) _ hden
+  have h := isInducing_awayMap P T s hden P' hden'
+  rw [← P'.locUniformSpace_toTopologicalSpace, ← P.locUniformSpace_toTopologicalSpace] at h
+  have hu := AddMonoidHom.isUniformInducing_of_isInducing h
+  refine IsClosedEmbedding.of_comp IsEmbedding.subtypeVal ?_
+  have heq : Subtype.val ∘ ratLocFixedPointsHom P T s hden P' hden' =
+      UniformSpace.Completion.map (awayMap s) := by
+    refine UniformSpace.Completion.ext
+      (continuous_subtypeVal.comp (continuous_ratLocFixedPointsHom P T s hden P' hden'))
+      UniformSpace.Completion.continuous_map fun x ↦ ?_
+    rw [Function.comp_apply, coe_ratLocFixedPointsHom,
+      UniformSpace.Completion.map_coe hu.uniformContinuous]
+    exact P'.completionLocMap_coe T s _ hden' P _ _ _ (s : A) _ hden _ _ x
+  rw [heq, ← UniformSpace.Completion.coe_mapRingHom (awayMap s) hu.uniformContinuous.continuous]
+  exact hu.isUniformEmbedding_mapRingHom.isClosedEmbedding
+
 /-- **A criterion for the comparison `Aᴳ⟨T/s⟩ → A⟨T/s⟩ᴳ` to be an isomorphism.** If the completed
 rational localisation `Aᴳ⟨T/s⟩` of the invariants is uniform and the comparison has dense image,
 then the comparison is a homeomorphism, so a ring isomorphism onto the invariants with the
@@ -605,37 +633,9 @@ subspace topology. There is no hypothesis on the order of `G`. -/
 theorem isHomeomorph_ratLocFixedPointsHom_of_denseRange [IsUniform (ratLoc P' T s hden')]
     (hd : DenseRange (ratLocFixedPointsHom P T s hden P' hden')) :
     IsHomeomorph (ratLocFixedPointsHom P T s hden P' hden') := by
-  let _ := P'.locUniformSpace T s (Localization.Away s) hden'
-  have _ := P'.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden'
-  have _ := P'.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden'
-  let ψ := (ratLocFixedPointsHom P T s hden P' hden').comp UniformSpace.Completion.coeRingHom
-  -- `ψ` followed by the inclusion of invariants is `Aᴳ[1/s] → A[1/s] → A⟨T/s⟩`
-  have hcomp : (Subtype.val ∘ ψ) = ((↑) : Localization.Away (s : A) →
-      ratLoc P (T.map (Function.Embedding.subtype _)) s hden) ∘ awayMap s := by
-    funext x
-    rw [Function.comp_apply, Function.comp_apply, RingHom.comp_apply, coe_ratLocFixedPointsHom]
-    exact P'.completionLocMap_coe T s _ hden' P _ _ _ (s : A) _ hden _ _ x
-  have hψ : @IsInducing _ _ (P'.locTopology T s _ hden') _ ψ := by
-    let _ := P.locUniformSpace (T.map (Function.Embedding.subtype _)) (s : A)
-      (Localization.Away (s : A)) hden
-    have h := isInducing_awayMap P T s hden P' hden'
-    rw [← P'.locUniformSpace_toTopologicalSpace, ← P.locUniformSpace_toTopologicalSpace] at h
-    rw [← P'.locUniformSpace_toTopologicalSpace]
-    refine IsInducing.subtypeVal.of_comp_iff.mp ?_
-    have h' := (UniformSpace.Completion.isUniformInducing_coe _).isInducing.comp h
-    rwa [← hcomp] at h'
-  have hψd : DenseRange ψ :=
-    hd.comp UniformSpace.Completion.denseRange_coe
-      (continuous_ratLocFixedPointsHom P T s hden P' hden')
-  have heq : ((ratLocEquiv hψ hψd : _ ≃+* _) : _ →+* _) =
-      ratLocFixedPointsHom P T s hden P' hden' :=
-    eq_ratLocFixedPointsHom_of_continuous P T s hden P' hden' (continuous_ratLocEquiv hψ hψd)
-      fun a ↦ by
-        rw [RingHom.coe_coe, ratLocEquiv_algebraMap]
-        exact coe_ratLocFixedPointsHom_algebraMap P T s hden P' hden' a
-  rw [← heq]
-  exact (ratLocEquiv hψ hψd).toEquiv.isHomeomorph_iff.mpr
-    ⟨continuous_ratLocEquiv hψ hψd, continuous_ratLocEquiv_symm hψ hψd⟩
+  have he := isClosedEmbedding_ratLocFixedPointsHom P T s hden P' hden'
+  refine isHomeomorph_iff_isEmbedding_surjective.mpr ⟨he.isEmbedding, ?_⟩
+  exact Set.range_eq_univ.mp (he.isClosed_range.closure_eq.symm.trans hd.closure_range)
 
 end Inducing
 

@@ -61,13 +61,4 @@ theorem comap_plus_ratLocInvariantPairHom :
   (ratLocInvariantPairHom P U hP T s hd' Q hQ hd).comap_plus_of_surjective_spaComap
     (isHomeomorph_spaComap_ratLocInvariantPairHom P U hP T s hd' Q hQ hd).surjective
 
-/-- For a uniform source, the comparison is a closed embedding on rings, so density
-suffices for surjectivity. -/
-theorem isClosedEmbedding_ratLocInvariantPairHom [IsUniform (ratLoc Q T s hd)] :
-    IsClosedEmbedding (ratLocInvariantPairHom P U hP T s hd' Q hQ hd).toRingHom := by
-  let k := ratLocInvariantPairHom P U hP T s hd' Q hQ hd
-  have h := isHomeomorph_spaComap_ratLocInvariantPairHom P U hP T s hd' Q hQ hd
-  exact (AddMonoidHom.isUniformEmbedding_of_isEmbedding (f := k.toRingHom)
-    (k.isInducing_of_surjective_spaComap h.surjective).isEmbedding).isClosedEmbedding
-
 end TauCeti.Huber
