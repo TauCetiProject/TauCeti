@@ -10,12 +10,14 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Antitranspose
 import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.CornerRank
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DoubleCoset
+import TauCeti.LinearAlgebra.Matrix.Rank.Continuous
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Involution
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
-import TauCeti.Topology.Algebra.Matrix.Rank
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Instances.Matrix
 
@@ -143,13 +145,6 @@ variable {F : Type*} [Field F] {n : ℕ} {A : Type*} [CommGroup A] {ψ : AddChar
 
 local notation "N" => (upperUnitriangularGroup (Fin (n + 1)) F)
 
-/-- The entries of a monomial matrix. -/
-private theorem coe_monomial_apply (w : Equiv.Perm (Fin (n + 1))) (d : Fin (n + 1) → Fˣ)
-    (a b : Fin (n + 1)) :
-    ((permutationGL w * GeneralLinearGroup.diagonal d : GL (Fin (n + 1)) F) :
-      Matrix (Fin (n + 1)) (Fin (n + 1)) F) a b = if w.symm a = b then (d b : F) else 0 := by
-  simp [mul_diagonal, PEquiv.toMatrix_apply]
-
 /-- Test the hypothesis of `antitranspose_monomial_eq` on the matrices `1 + y E_{i,i+1}`. -/
 private theorem adjacentChar_step {w : Equiv.Perm (Fin (n + 1))} {d : Fin (n + 1) → Fˣ}
     (h : ∀ u u' : N, (u : GL (Fin (n + 1)) F) * (permutationGL w * GeneralLinearGroup.diagonal d) =
@@ -251,7 +246,9 @@ private theorem antitranspose_monomial_eq (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin 
       omega
     · exact .inl (Fin.rev_lt_rev.2 h')
   ext a b
-  rw [antitranspose_apply, coe_monomial_apply, coe_monomial_apply]
+  have hw (i j : Fin (n + 1)) : w j = i ↔ w.symm i = j := by rw [Equiv.symm_apply_eq, eq_comm]
+  rw [antitranspose_apply, coe_permutationGL_mul_diagGL_apply, coe_permutationGL_mul_diagGL_apply]
+  simp only [hw]
   have h₁ := (hp a).1
   have h₂ := (hp a).2
   simp only [p, Equiv.trans_apply, Fin.revPerm_apply] at h₁ h₂
@@ -291,14 +288,6 @@ private def prodChar (ψ : AddChar F A) : N × N →* A :=
 private theorem prodChar_apply (ψ : AddChar F A) (p : N × N) :
     prodChar ψ p = adjacentChar ψ 1 p.1 / adjacentChar ψ 1 p.2 := rfl
 
-/-- The generic character changes to its inverse under the reversal automorphism of `N`. -/
-private theorem adjacentChar_reversal (ψ : AddChar F A) (u : N) :
-    adjacentChar ψ 1 (reversal F (n + 1) u) = (adjacentChar ψ 1 u)⁻¹ := by
-  rw [← map_inv, adjacentChar_apply, adjacentChar_apply]
-  congr 1
-  refine Fintype.sum_equiv Fin.revPerm _ _ fun i ↦ ?_
-  simp [Fin.rev_succ, Fin.rev_castSucc]
-
 /-- The involution `(u, u') ↦ (rev u', rev u)` of `N × N`. The antitranspose intertwines the action
 of `N × N` with its twist by this involution. -/
 private def prodReversal (p : N × N) : N × N :=
@@ -307,12 +296,17 @@ private def prodReversal (p : N × N) : N × N :=
 /-- The involution of `N × N` preserves the character. -/
 private theorem prodChar_prodReversal (ψ : AddChar F A) (p : N × N) :
     prodChar ψ (prodReversal p) = prodChar ψ p := by
-  rw [prodChar_apply, prodChar_apply, prodReversal, adjacentChar_reversal,
-    adjacentChar_reversal, inv_div_inv]
+  rw [prodChar_apply, prodChar_apply, prodReversal, adjacentChar_reversal, adjacentChar_reversal,
+    Pi.one_comp, map_inv, map_inv, inv_div_inv]
 
 /-- A permutation `w` with `g ∈ N P_w D N`, for `D` the diagonal matrices. -/
 private noncomputable def bruhatPerm (g : GL (Fin (n + 1)) F) : Equiv.Perm (Fin (n + 1)) :=
   (exists_eq_mul_permutationGL_mul_diagonal_mul g).choose
+
+private theorem bruhatPerm_spec (g : GL (Fin (n + 1)) F) :
+    ∃ d : Fin (n + 1) → Fˣ, ∃ u ∈ N, ∃ u' ∈ N,
+      g = u * (permutationGL (bruhatPerm g) * GeneralLinearGroup.diagonal d) * u' :=
+  (exists_eq_mul_permutationGL_mul_diagonal_mul g).choose_spec
 
 /-- The ranks of the lower left corners of `g`, and the leading principal minors of `P_w⁻¹ g` for
 `g ∈ N P_w D N`. These determine the double coset of `g` modulo `N`. -/
@@ -327,18 +321,16 @@ private theorem bruhatPerm_eq_of_cornerRank_eq {g h : GL (Fin (n + 1)) F}
     (hgh : ∀ i j, (g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).cornerRank i j =
       (h : Matrix (Fin (n + 1)) (Fin (n + 1)) F).cornerRank i j) :
     bruhatPerm g = bruhatPerm h := by
-  obtain ⟨d, u, hu, u', hu', hg⟩ := (exists_eq_mul_permutationGL_mul_diagonal_mul g).choose_spec
-  obtain ⟨e, v, hv, v', hv', hh⟩ := (exists_eq_mul_permutationGL_mul_diagonal_mul h).choose_spec
+  obtain ⟨d, u, hu, u', hu', hg⟩ := bruhatPerm_spec g
+  obtain ⟨e, v, hv, v', hv', hh⟩ := bruhatPerm_spec h
   have hNB : N ≤ upperTriangularGroup (Fin (n + 1)) F :=
     UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
   refine perm_eq_of_cornerRank_eq (hNB hu) (mul_mem (diagGL_mem_upperTriangularGroup d) (hNB hu'))
     (hNB hv) (mul_mem (diagGL_mem_upperTriangularGroup e) (hNB hv')) fun i j ↦ ?_
-  have h₁ : u * permutationGL (bruhatPerm g) * (GeneralLinearGroup.diagonal d * u') = g := by
-    conv_rhs => rw [hg]
-    simp only [bruhatPerm, mul_assoc]
-  have h₂ : v * permutationGL (bruhatPerm h) * (GeneralLinearGroup.diagonal e * v') = h := by
-    conv_rhs => rw [hh]
-    simp only [bruhatPerm, mul_assoc]
+  have h₁ : u * permutationGL (bruhatPerm g) * (GeneralLinearGroup.diagonal d * u') = g :=
+    Eq.trans (by simp only [mul_assoc]) hg.symm
+  have h₂ : v * permutationGL (bruhatPerm h) * (GeneralLinearGroup.diagonal e * v') = h :=
+    Eq.trans (by simp only [mul_assoc]) hh.symm
   rw [h₁, h₂, hgh]
 
 /-- The invariants are constant on double cosets of `N`. -/
@@ -351,13 +343,12 @@ private theorem orbitInvariant_mul_mul {u u' : GL (Fin (n + 1)) F} (hu : u ∈ N
   refine Prod.ext (funext fun i ↦ hr i.1 i.2) (funext fun j ↦ ?_)
   simp only [orbitInvariant]
   rw [hw]
-  obtain ⟨d, v, hv, v', hv', hg⟩ := (exists_eq_mul_permutationGL_mul_diagonal_mul g).choose_spec
-  have hg' : g = v * (permutationGL (bruhatPerm g) * GeneralLinearGroup.diagonal d) * v' := hg
-  generalize bruhatPerm g = w at hg'
+  obtain ⟨d, v, hv, v', hv', hg⟩ := bruhatPerm_spec g
+  generalize bruhatPerm g = w at hg
   have h' : u * g * u' =
       u * v * (permutationGL w * GeneralLinearGroup.diagonal d) * (v' * u') := by
-    simp only [hg', mul_assoc]
-  rw [h', principalMinor_permutationGL_inv_mul w d (mul_mem hu hv) (mul_mem hv' hu'), hg',
+    simp only [hg, mul_assoc]
+  rw [h', principalMinor_permutationGL_inv_mul w d (mul_mem hu hv) (mul_mem hv' hu'), hg,
     principalMinor_permutationGL_inv_mul w d hv hv']
 
 /-- The invariants separate the double cosets of `N`. -/
@@ -367,19 +358,17 @@ private theorem exists_eq_mul_mul_of_orbitInvariant_eq {g h : GL (Fin (n + 1)) F
     bruhatPerm_eq_of_cornerRank_eq fun i j ↦ congrFun (congrArg Prod.fst hgh) (i, j)
   have hm (j) := congrFun (congrArg Prod.snd hgh) j
   simp only [orbitInvariant] at hm
-  obtain ⟨d, u, hu, u', hu', hg⟩ := (exists_eq_mul_permutationGL_mul_diagonal_mul g).choose_spec
-  obtain ⟨e, v, hv, v', hv', hh⟩ := (exists_eq_mul_permutationGL_mul_diagonal_mul h).choose_spec
-  have hg' : g = u * (permutationGL (bruhatPerm g) * GeneralLinearGroup.diagonal d) * u' := hg
-  have hh' : h = v * (permutationGL (bruhatPerm h) * GeneralLinearGroup.diagonal e) * v' := hh
-  rw [← hw] at hm hh'
-  generalize bruhatPerm g = w at hg' hh' hm
+  obtain ⟨d, u, hu, u', hu', hg⟩ := bruhatPerm_spec g
+  obtain ⟨e, v, hv, v', hv', hh⟩ := bruhatPerm_spec h
+  rw [← hw] at hm hh
+  generalize bruhatPerm g = w at hg hh hm
   have hde : d = e := eq_of_forall_prod_Iic_eq fun j ↦ Units.ext <| by
     have := hm j
-    rw [hg', hh', principalMinor_permutationGL_inv_mul w d hu hu',
+    rw [hg, hh, principalMinor_permutationGL_inv_mul w d hu hu',
       principalMinor_permutationGL_inv_mul w e hv hv'] at this
     simpa using this
   refine ⟨v * u⁻¹, mul_mem hv (inv_mem hu), u'⁻¹ * v', mul_mem (inv_mem hu') hv', ?_⟩
-  rw [hh', hg', hde]
+  rw [hh, hg, hde]
   group
 
 /-- The sum of the ranks of the lower left corners. -/
@@ -422,18 +411,10 @@ private theorem continuousSMul_prod :
 
 variable [T1Space F]
 
-private theorem lowerSemicontinuous_cornerRank (i j : Fin (n + 1 + 1)) :
-    LowerSemicontinuous fun g : GL (Fin (n + 1)) F ↦
-      (g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).cornerRank i j := by
-  simp only [cornerRank_def]
-  refine lowerSemicontinuous_rank.comp (continuous_matrix fun a b ↦ ?_)
-  by_cases h : i ≤ a.castSucc ∧ b.castSucc < j
-  · simpa [h] using Units.continuous_val.matrix_elem a b
-  · simpa [h] using continuous_const
-
 private theorem lowerSemicontinuous_rankSum :
     LowerSemicontinuous (rankSum : GL (Fin (n + 1)) F → ℕ) :=
-  lowerSemicontinuous_sum fun i _ ↦ lowerSemicontinuous_cornerRank i.1 i.2
+  lowerSemicontinuous_sum fun i _ ↦
+    (lowerSemicontinuous_cornerRank i.1 i.2).comp Units.continuous_val
 
 /-- On the set where the sum of the corner ranks is `m`, each of them is locally constant, and so
 the invariants of the double coset are continuous. -/
@@ -446,7 +427,8 @@ private theorem continuousOn_orbitInvariant (m : ℕ) :
       Filter.eventually_all.2 fun i ↦ by
         rcases h₀ : (orbitInvariant g).1 i with _ | t
         · exact .of_forall fun h ↦ Nat.zero_le _
-        · exact lowerSemicontinuous_cornerRank i.1 i.2 g t (t.lt_succ_self.trans_eq h₀.symm)
+        · exact (lowerSemicontinuous_cornerRank i.1 i.2).comp Units.continuous_val g t
+            (t.lt_succ_self.trans_eq h₀.symm)
     filter_upwards [nhdsWithin_le_nhds h₁, self_mem_nhdsWithin] with h hle hh
     have := (Finset.sum_eq_sum_iff_of_le fun i _ ↦ hle i).1 (hg.trans hh.symm)
     exact funext fun i ↦ (this i (mem_univ i)).symm
@@ -472,20 +454,6 @@ local notation "N" => (upperUnitriangularGroup (Fin (n + 1)) F)
 
 attribute [local instance] unitriangularProdAction
 
-/-- There is a diagonal matrix which contracts `N` under conjugation. -/
-private theorem exists_isTopologicallyNilpotent_ratio :
-    ∃ s : Fin (n + 1) → Fˣ, ∀ ⦃i j⦄, i < j →
-      IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Fˣ) : F) := by
-  obtain ⟨x, hx, hx1⟩ := Valuation.IsNontrivial.exists_lt_one (v := valuation F)
-  refine ⟨fun i ↦ (Units.mk0 x hx ^ (i : ℕ))⁻¹, fun i j hij ↦
-    isTopologicallyNilpotent_of_valuation_lt_one ?_⟩
-  obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_lt (Fin.lt_def.1 hij)
-  have : (Units.mk0 x hx ^ (i : ℕ))⁻¹ * ((Units.mk0 x hx ^ (j : ℕ))⁻¹)⁻¹ =
-      Units.mk0 x hx ^ (t + 1) := by
-    rw [inv_inv, ht, add_assoc, pow_add _ (i : ℕ), inv_mul_cancel_left]
-  rw [this, Units.val_pow_eq_pow_val, Units.val_mk0, map_pow]
-  exact pow_lt_one₀ zero_le hx1 t.succ_ne_zero
-
 /-- An orbit of `N × N` on `GLₙ₊₁(F)` contains a point fixed by the antitranspose, unless the
 character `(u, u') ↦ ψ_N(u) ψ_N(u')⁻¹` is nontrivial on a compact element of a stabilizer. -/
 private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ : AddChar F A}
@@ -508,7 +476,10 @@ private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ 
       IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace
     -- the stabilizer of `u n u'` contains `(u v u⁻¹, u'⁻¹ v' u')`
     let s : N × N := (⟨u, hu⟩ * v * ⟨u, hu⟩⁻¹, ⟨u', hu'⟩⁻¹ * v' * ⟨u', hu'⟩)
-    obtain ⟨t, ht⟩ := exists_isTopologicallyNilpotent_ratio (F := F) (n := n)
+    obtain ⟨x, hx, hx1⟩ := Valuation.IsNontrivial.exists_lt_one (v := valuation F)
+    have hx' : IsTopologicallyNilpotent (Units.mk0 x hx : F) :=
+      isTopologicallyNilpotent_of_valuation_lt_one hx1
+    obtain ⟨t, ht⟩ := hx'.exists_forall_lt_mul_inv (ι := Fin (n + 1))
     obtain ⟨L₁, hL₁, h₁⟩ := UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem ht s.1
     obtain ⟨L₂, hL₂, h₂⟩ := UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem ht s.2
     refine .inr ⟨L₁.prod L₂, hL₁.prod hL₂, s, ⟨h₁, h₂⟩, ?_, ?_⟩
@@ -548,13 +519,12 @@ theorem apply_congrLeftₗ_antitransposeHomeomorph_eq {k M : Type*} [Field k] [C
   have : SigmaCompactSpace (N × N) := inferInstance
   have := continuousSMul_prod (F := F) (n := n)
   have hD : eigendistributionKer (GL (Fin (n + 1)) F) (prodChar (n := n) ψ) ≤ LinearMap.ker T := by
-    refine coinvariantsKer_charTwist_inv_le_iff.2 fun p f ↦ ?_
+    refine eigendistributionKer_le_ker_iff.2 fun p f ↦ ?_
     have : compactlySupportedRep k (N × N) (GL (Fin (n + 1)) F) k p f =
         compactlySupportedRep k _ _ k (p.1 : GL (Fin (n + 1)) F)
           (compactlySupportedRightRep k _ k (p.2 : GL (Fin (n + 1)) F) f) :=
       LocallyConstant.compactlySupported.ext fun x ↦ by simp [prod_smul_def]
-    rw [LinearMap.mem_ker, map_sub, map_smul, this, hl, hr, smul_smul, ← div_eq_mul_inv,
-      ← prodChar_apply, Units.smul_def, sub_self]
+    rw [this, hl, hr, smul_smul, ← div_eq_mul_inv, ← prodChar_apply]
   have h := sub_congrLeftₗ_mem_eigendistributionKer
     GeneralLinearGroup.antitransposeHomeomorph_antitransposeHomeomorph
     antitransposeHomeomorph_smul (prodChar_prodReversal ψ) lowerSemicontinuous_rankSum

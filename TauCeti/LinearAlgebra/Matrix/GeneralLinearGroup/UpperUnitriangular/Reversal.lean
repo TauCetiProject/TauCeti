@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AbelianizedStabilizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.LinearAlgebra.Pi.NegFunLeft
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
@@ -60,6 +61,8 @@ conjugacy classes.
   itself, and `TauCeti.UpperUnitriangularGroup.superdiagonalReversal` is its restriction.
 * `TauCeti.UpperUnitriangularGroup.adjacentReversal` and
   `TauCeti.UpperUnitriangularGroup.adjacentHom_reversal`: the involution induced on `A`.
+* `TauCeti.UpperUnitriangularGroup.adjacentChar_reversal`: the effect of `τ` on the characters
+  `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)`.
 * `TauCeti.UpperUnitriangularGroup.stabilizerReversal` and
   `TauCeti.UpperUnitriangularGroup.stabilizerHom_superdiagonalReversal`: the involution induced on
   `B`. Both are negated pullbacks along an involution of the coordinates
@@ -317,6 +320,16 @@ theorem adjacentHom_reversal (g : upperUnitriangularGroup (Fin (n + 1)) R) :
   rw [toAdd_adjacentHom_apply, coe_reversal_apply, Fin.rev_succ, Fin.rev_castSucc, toAdd_ofAdd,
     adjacentReversal_apply, ← Subgroup.coe_inv, ← toAdd_adjacentHom_apply, map_inv, toAdd_inv,
     Pi.neg_apply]
+
+/-- The character with coefficients `a`, evaluated at the reversal of `g`, is the character with the
+reversed coefficients, evaluated at `g⁻¹`. -/
+theorem adjacentChar_reversal {M : Type*} [Monoid M] (ψ : AddChar R M) (a : Fin n → R)
+    (g : upperUnitriangularGroup (Fin (n + 1)) R) :
+    adjacentChar ψ a (reversal R (n + 1) g) = adjacentChar ψ (a ∘ Fin.rev) g⁻¹ := by
+  rw [adjacentChar_apply, adjacentChar_apply]
+  congr 1
+  refine Fintype.sum_equiv Fin.revPerm _ _ fun i ↦ ?_
+  simp [Fin.rev_succ, Fin.rev_castSucc]
 
 /-- The coordinates of the reversal of `Q ∈ U^2` in the abelianized stabilizer are those of `Q`,
 reversed and negated. -/

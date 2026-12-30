@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -34,6 +35,8 @@ nonarchimedean, it follows that it is the union of its compact open subgroups.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 * `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`: contraction by a
   diagonal matrix.
+* `IsTopologicallyNilpotent.exists_forall_lt_mul_inv`: a topologically nilpotent unit gives a
+  diagonal matrix to which this applies.
 * `TauCeti.UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem`: every upper-unitriangular
   matrix lies in a compact open subgroup of the upper-unitriangular group.
 
@@ -107,6 +110,21 @@ theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : 
   refine (hval (inv_mem hu)).congr fun k ↦ congrArg Units.val ?_
   group
 
+/-- If there is a topologically nilpotent unit `x`, then the entries of a diagonal matrix which
+contracts the upper-unitriangular group can be chosen: there is a tuple `s` of units such that
+`s i / s j` is topologically nilpotent for all `i < j`. -/
+theorem _root_.IsTopologicallyNilpotent.exists_forall_lt_mul_inv {ι M : Type*} [Finite ι]
+    [Preorder ι] [MonoidWithZero M] [TopologicalSpace M] {x : Mˣ}
+    (hx : IsTopologicallyNilpotent (x : M)) :
+    ∃ s : ι → Mˣ, ∀ ⦃i j⦄, i < j → IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Mˣ) : M) := by
+  let e (i : ι) : ℕ := (Set.Iio i).ncard
+  refine ⟨fun i ↦ (x ^ e i)⁻¹, fun i j hij ↦ ?_⟩
+  obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_lt (Set.ncard_lt_ncard (Set.Iio_ssubset_Iio hij))
+  have : (x ^ e i)⁻¹ * ((x ^ e j)⁻¹)⁻¹ = x ^ (t + 1) := by
+    rw [inv_inv, show e j = e i + (t + 1) from ht, pow_add, inv_mul_cancel_left]
+  rw [this, Units.val_pow_eq_pow_val]
+  exact hx.pow t.succ_ne_zero
+
 /-- Let `s` be a tuple of units such that `s i / s j` is topologically nilpotent for all `i < j`,
 and suppose that the upper-unitriangular group is locally compact and nonarchimedean. Then every
 upper-unitriangular matrix lies in a compact open subgroup of that group. -/
@@ -134,9 +152,8 @@ theorem UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem {ι R : Type*}
       continuous_toFun := hcont _
       continuous_invFun := by
         convert hcont (s ^ k)⁻¹ using 1
-        rw [map_inv]
-        -- the inverse of a `MulEquiv` in `MulAut` is by definition its `symm`
-        rfl }
+        rw [map_inv, MulAut.inv_def]
+        simp }
   exact ⟨K.comap (diagGLConj (s ^ k)).toMonoidHom (hcont _), e.isCompact_preimage.2 hK, hk⟩
 
 end TauCeti

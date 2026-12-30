@@ -19,12 +19,12 @@ continuously on a Hausdorff Baire space `X`, let `k` be a field of characteristi
 `χ : H →* kˣ` be a character with open kernel. Modulo the subspace
 `TauCeti.eigendistributionKer X χ` spanned by the functions `h • f - χ h • f`, every test function
 on `X` is a multiple of the indicator function of `K • x`, for a point `x` and a compact open
-subgroup `K` on which `χ` is trivial. So the `χ`-equivariant distributions on `X` form a space of
-dimension at most one.
+subgroup `K` on which `χ` is trivial. So a `χ`-equivariant distribution on `X` is determined by its
+value at one test function.
 
 If the kernel of `χ` is not open, there are no nonzero equivariant distributions at all, on any
-space with a continuous action. So the two consequences recorded here need no hypothesis on `χ`.
-There are no nonzero equivariant distributions if `χ` is nontrivial
+space with a continuous action. So this statement and its two consequences recorded here need no
+hypothesis on `χ`. There are no nonzero equivariant distributions if `χ` is nontrivial
 on a compact element of the stabilizer of a point. And if an involution `τ` of `X`, compatible with
 a self-map of `H` which preserves `χ`, fixes a point, then every equivariant distribution is
 invariant under `τ`.
@@ -35,6 +35,8 @@ invariant under `τ`.
   a twist of it preserving `χ` maps the eigendistribution kernel to itself.
 * `TauCeti.eigendistributionKer_eq_top_of_not_isSmoothCharacter`: the eigendistribution kernel is
   everything if the kernel of `χ` is not open.
+* `TauCeti.exists_span_singleton_sup_eigendistributionKer_eq_top`: modulo the eigendistribution
+  kernel, every test function on a homogeneous space is a multiple of one fixed test function.
 * `TauCeti.eigendistributionKer_eq_top_of_stabilizer`: the eigendistribution kernel is everything
   if `χ` is nontrivial on a compact element of a stabilizer.
 * `TauCeti.sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive`: `f - f ∘ τ` lies in the
@@ -64,17 +66,12 @@ theorem congrLeftₗ_mem_eigendistributionKer {τ : X ≃ₜ X} {θ : H → H}
     (hτ : ∀ h x, τ (h • x) = θ h • τ x) (hθ : ∀ h, χ (θ h) = χ h) {f : compactlySupported k X k}
     (hf : f ∈ eigendistributionKer X χ) :
     compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
-  suffices h : eigendistributionKer X χ ≤ (eigendistributionKer X χ).comap
-      (compactlySupported.congrLeftₗ k k τ).toLinearMap from h hf
-  refine coinvariantsKer_charTwist_inv_le_iff.2 fun h f ↦ ?_
-  have : compactlySupported.congrLeftₗ k k τ (compactlySupportedRep k H X k h f) =
-      compactlySupportedRep k H X k (θ h) (compactlySupported.congrLeftₗ k k τ f) :=
-    compactlySupported.ext fun x ↦ by
-      have : h⁻¹ • τ.symm x = τ.symm ((θ h)⁻¹ • x) := by
-        rw [inv_smul_eq_iff, τ.symm_apply_eq, hτ, τ.apply_symm_apply, smul_inv_smul]
-      simp [this]
-  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, map_sub, map_smul, this, ← hθ h]
-  exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv (θ h) _
+  refine coinvariantsKer_map_le _ (ρ' := charTwist χ⁻¹ (compactlySupportedRep k H X k)) θ
+    (compactlySupported.congrLeftₗ k k τ).toLinearMap
+    (fun h f ↦ compactlySupported.ext fun x ↦ ?_) ⟨f, hf, rfl⟩
+  have : h⁻¹ • τ.symm x = τ.symm ((θ h)⁻¹ • x) := by
+    rw [inv_smul_eq_iff, τ.symm_apply_eq, hτ, τ.apply_symm_apply, smul_inv_smul]
+  simp [this, hθ]
 
 /-- Let `K` be a subgroup in the kernel of `χ`. Modulo the eigendistribution kernel, the sum of the
 translates of `f` by representatives of `K ⧸ L` is `[K : L]` times `f`. -/
@@ -88,8 +85,7 @@ private theorem relNorm_sub_smul_mem {K : Subgroup H} (hχ : ∀ h ∈ K, χ h =
     simp [relNorm_apply, Finset.sum_sub_distrib, Nat.cast_smul_eq_nsmul]
   rw [this]
   refine sum_mem fun q _ ↦ ?_
-  have := apply_sub_smul_mem_coinvariantsKer_charTwist_inv (χ := χ)
-    (ρ := compactlySupportedRep k H X k) (q.out : H) f
+  have := apply_sub_smul_mem_eigendistributionKer χ (q.out : H) f
   rwa [hχ _ q.out.property, Units.val_one, one_smul] at this
 
 end Transport
@@ -105,11 +101,22 @@ theorem eigendistributionKer_eq_top_of_not_isSmoothCharacter {k H X : Type*} [Fi
   obtain ⟨h, hhf, hh⟩ : ∃ h ∈ (compactlySupportedRep k H X k).stabilizer f, χ h ≠ 1 := by
     by_contra! h
     exact hχ (isSmoothCharacter_iff.2 (Subgroup.isOpen_mono h (IsSmooth.isOpen_stabilizer f)))
-  have := apply_sub_smul_mem_coinvariantsKer_charTwist_inv (χ := χ)
-    (ρ := compactlySupportedRep k H X k) h f
-  nth_rw 1 [mem_stabilizer.1 hhf, ← one_smul k f] at this
-  rwa [← sub_smul, Submodule.smul_mem_iff _
-    (sub_ne_zero.2 fun h' ↦ hh (Units.val_eq_one.1 h'.symm))] at this
+  exact mem_coinvariantsKer_charTwist_inv_of_apply_eq (mem_stabilizer.1 hhf) hh
+
+section Indicator
+
+variable (k : Type*) {X : Type*} [CommRing k] [TopologicalSpace X] [T2Space X]
+
+/-- The indicator function of a compact open set, as a test function. -/
+private noncomputable def openIndicator (C : CompactOpens X) : compactlySupported k X k :=
+  ⟨compactOpenIndicator C 1, compactOpenIndicator_mem_compactlySupported C 1⟩
+
+open scoped Classical in
+private theorem openIndicator_apply (C : CompactOpens X) (y : X) :
+    (openIndicator k C).val y = if y ∈ C then 1 else 0 := by
+  simp [openIndicator, Set.indicator_apply]
+
+end Indicator
 
 section Homogeneous
 
@@ -126,19 +133,25 @@ private def orbitOpens (K : OpenSubgroup H) (hK : IsCompact (K : Set H)) (x : X)
   isCompact' := hK.image (continuous_id.smul continuous_const)
   isOpen' := isOpenMap_smul_of_sigmaCompact x _ K.isOpen
 
+private theorem mem_orbitOpens {K : OpenSubgroup H} {hK : IsCompact (K : Set H)} {x y : X} :
+    y ∈ orbitOpens K hK x ↔ ∃ h ∈ K, h • x = y :=
+  Iff.rfl
+
+private theorem self_mem_orbitOpens (K : OpenSubgroup H) (hK : IsCompact (K : Set H)) (x : X) :
+    x ∈ orbitOpens K hK x :=
+  mem_orbitOpens.2 ⟨1, one_mem _, one_smul _ _⟩
+
 variable (k) in
 /-- The indicator function of `K • x`. -/
 private noncomputable def orbitIndicator (K : OpenSubgroup H) (hK : IsCompact (K : Set H))
     (x : X) : compactlySupported k X k :=
-  ⟨compactOpenIndicator (orbitOpens K hK x) 1, compactOpenIndicator_mem_compactlySupported _ 1⟩
+  openIndicator k (orbitOpens K hK x)
 
 open scoped Classical in
 /-- The indicator function of `K • x` is one at `h • x` for `h ∈ K` and zero elsewhere. -/
 private theorem orbitIndicator_apply (K : OpenSubgroup H) (hK : IsCompact (K : Set H)) (x y : X) :
     (orbitIndicator k K hK x).val y = if ∃ h ∈ K, h • x = y then 1 else 0 := by
-  split_ifs with h
-  · exact compactOpenIndicator_of_mem h 1
-  · exact compactOpenIndicator_of_notMem h 1
+  simp only [orbitIndicator, openIndicator_apply, mem_orbitOpens]
 
 /-- Translation by `h` maps the indicator of `K • x` to the indicator of `h • K • x`. -/
 private theorem compactlySupportedRep_orbitIndicator {K K' : OpenSubgroup H}
@@ -157,15 +170,10 @@ private theorem exists_smul_orbitIndicator_sub_mem [CharZero k] {K : OpenSubgrou
     (hK : IsCompact (K : Set H)) (hχ : ∀ h ∈ K, χ h = 1) {x : X} {C : CompactOpens X}
     (hx : x ∈ C) (hC : ∀ y ∈ C, ∃ g ∈ K, g • x = y) :
     ∃ a b : k, a ≠ 0 ∧ b ≠ 0 ∧ b • orbitIndicator k K hK x -
-      a • (⟨compactOpenIndicator C 1, compactOpenIndicator_mem_compactlySupported C 1⟩ :
-        compactlySupported k X k) ∈ eigendistributionKer X χ := by
+      a • openIndicator k C ∈ eigendistributionKer X χ := by
   classical
-  let e' : compactlySupported k X k :=
-    ⟨compactOpenIndicator C 1, compactOpenIndicator_mem_compactlySupported C 1⟩
-  have he (y : X) : e'.val y = if y ∈ C then 1 else 0 := by
-    split_ifs with h
-    · exact compactOpenIndicator_of_mem h 1
-    · exact compactOpenIndicator_of_notMem h 1
+  let e' := openIndicator k C
+  have he (y : X) : e'.val y = if y ∈ C then 1 else 0 := openIndicator_apply k C y
   let σ := (compactlySupportedRep k H X k).comp (K : Subgroup H).subtype
   let L : Subgroup (K : Subgroup H) :=
     ((compactlySupportedRep k H X k).stabilizer e').subgroupOf K
@@ -220,9 +228,13 @@ private theorem orbitIndicator_mem_span_sup [CharZero k] {K₁ K₂ : OpenSubgro
   -- `K₃ = h⁻¹ K₁ h`, so that `K₁ • h • x` is the translate by `h` of `K₃ • x`
   let K₃ : OpenSubgroup H :=
     K₁.comap (MulAut.conj h).toMonoidHom (IsTopologicalGroup.continuous_conj h)
-  have hK₃ : IsCompact (K₃ : Set H) :=
-    ((Homeomorph.mulLeft h).trans (Homeomorph.mulRight h⁻¹)).isCompact_preimage.2 hK₁
-  have hmem {g : H} : g ∈ K₃ ↔ h * g * h⁻¹ ∈ K₁ := Iff.rfl
+  have hmem {g : H} : g ∈ K₃ ↔ h * g * h⁻¹ ∈ K₁ := by
+    simp [K₃, OpenSubgroup.mem_comap]
+  have hK₃ : IsCompact (K₃ : Set H) := by
+    convert ((Homeomorph.mulLeft h).trans (Homeomorph.mulRight h⁻¹)).isCompact_preimage.2 hK₁
+      using 1
+    ext g
+    simp [hmem]
   have hχ₃ : ∀ g ∈ K₃, χ g = 1 := fun g hg ↦ by
     simpa [mul_comm (χ h)] using hχ₁ _ (hmem.1 hg)
   have hK : IsCompact ((K₂ ⊓ K₃ : OpenSubgroup H) : Set H) := hK₂.inter_right K₃.isClosed
@@ -230,21 +242,21 @@ private theorem orbitIndicator_mem_span_sup [CharZero k] {K₁ K₂ : OpenSubgro
   have hD : eigendistributionKer X χ ≤ M := le_sup_right
   have h₁ : orbitIndicator k (K₂ ⊓ K₃) hK x ∈ M := by
     obtain ⟨a, b, ha, -, h'⟩ := exists_smul_orbitIndicator_sub_mem hK₂ hχ₂
-      (C := orbitOpens _ hK x) ⟨1, one_mem _, one_smul _ _⟩ fun y ⟨g, hg, h'⟩ ↦ ⟨g, hg.1, h'⟩
+      (C := orbitOpens _ hK x) (self_mem_orbitOpens _ hK x) fun y ⟨g, hg, h'⟩ ↦ ⟨g, hg.1, h'⟩
     refine (M.smul_mem_iff ha).1 ((M.sub_mem_iff_right (M.smul_mem b ?_)).1 (hD h'))
     exact Submodule.mem_sup_left (Submodule.mem_span_singleton_self _)
   have h₂ : orbitIndicator k K₃ hK₃ x ∈ M := by
     obtain ⟨a, b, -, hb, h'⟩ := exists_smul_orbitIndicator_sub_mem hK₃ hχ₃
-      (C := orbitOpens _ hK x) ⟨1, one_mem _, one_smul _ _⟩ fun y ⟨g, hg, h'⟩ ↦ ⟨g, hg.2, h'⟩
+      (C := orbitOpens _ hK x) (self_mem_orbitOpens _ hK x) fun y ⟨g, hg, h'⟩ ↦ ⟨g, hg.2, h'⟩
     exact (M.smul_mem_iff hb).1 ((M.sub_mem_iff_left (M.smul_mem a h₁)).1 (hD h'))
   have h₃ : compactlySupportedRep k H X k h (orbitIndicator k K₃ hK₃ x) =
       orbitIndicator k K₁ hK₁ (h • x) :=
     compactlySupportedRep_orbitIndicator h fun z ↦ ⟨fun ⟨g, hg, h'⟩ ↦
-      ⟨h * g * h⁻¹, hg, by simp [mul_smul, h']⟩, fun ⟨g, hg, h'⟩ ↦
+      ⟨h * g * h⁻¹, hmem.1 hg, by simp [mul_smul, h']⟩, fun ⟨g, hg, h'⟩ ↦
       ⟨h⁻¹ * g * h, by simpa [hmem, mul_assoc] using hg, by simp [mul_smul, h']⟩⟩
   rw [← h₃]
   exact (M.sub_mem_iff_left (M.smul_mem ((χ h : kˣ) : k) h₂)).1
-    (hD (apply_sub_smul_mem_coinvariantsKer_charTwist_inv h _))
+    (hD (apply_sub_smul_mem_eigendistributionKer χ h _))
 
 end Indicator
 
@@ -278,7 +290,7 @@ private theorem mem_span_orbitIndicator_sup (hχ : IsSmoothCharacter χ) {K : Op
       (p := fun s ↦ (o '' s).Finite) (by simp) (fun s t hst ht ↦ ht.subset (image_mono hst))
       (fun s t hs ht ↦ by rw [image_union]; exact hs.union ht) fun y _ ↦ ?_
     refine ⟨orbitOpens L hL y, mem_nhdsWithin_of_mem_nhds
-      ((orbitOpens L hL y).isOpen.mem_nhds ⟨1, one_mem _, one_smul _ _⟩), ?_⟩
+      ((orbitOpens L hL y).isOpen.mem_nhds (self_mem_orbitOpens L hL y)), ?_⟩
     refine (finite_singleton (o y)).subset ?_
     rintro _ ⟨z, hz, rfl⟩
     exact ho.2 hz
@@ -297,6 +309,23 @@ private theorem mem_span_orbitIndicator_sup (hχ : IsSmoothCharacter χ) {K : Op
   rw [hf]
   exact sum_mem fun q _ ↦ Submodule.smul_mem _ _
     (orbitIndicator_mem_span_sup hL hK (fun h hh ↦ (hLs hh).2) hKχ x _)
+
+/-- **Equivariant distributions on a homogeneous space.** Let `H` act transitively on `X`. Modulo the
+eigendistribution kernel, every test function on `X` is a multiple of one fixed test function `e`,
+so that a `χ`-equivariant distribution on `X` is determined by its value at `e`. -/
+theorem exists_span_singleton_sup_eigendistributionKer_eq_top :
+    ∃ e : compactlySupported k X k, Submodule.span k {e} ⊔ eigendistributionKer X χ = ⊤ := by
+  by_cases hχ : IsSmoothCharacter χ
+  swap
+  · exact ⟨0, by rw [eigendistributionKer_eq_top_of_not_isSmoothCharacter hχ, sup_top_eq]⟩
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x⟩⟩
+  · refine ⟨0, eq_top_iff.2 fun f _ ↦ ?_⟩
+    rw [show f = 0 from compactlySupported.ext fun x ↦ hX.elim x]
+    exact zero_mem _
+  obtain ⟨K, hK, hKχ⟩ := NonarchimedeanGroup.nhds_one_hasBasis_isCompact_openSubgroup.mem_iff.1
+    ((isSmoothCharacter_iff.1 hχ).mem_nhds (one_mem _))
+  exact ⟨orbitIndicator k K hK x,
+    eq_top_iff.2 fun f _ ↦ mem_span_orbitIndicator_sup hχ hK (fun h hh ↦ hKχ hh) x f⟩
 
 /-- Let `H` act transitively on `X`. If `χ s ≠ 1` for an element `s` of a compact open subgroup
 which fixes a point of `X`, then the eigendistribution kernel is the space of all test functions, so
@@ -320,11 +349,8 @@ theorem eigendistributionKer_eq_top_of_stabilizer [TotallyDisconnectedSpace H] {
       · rintro ⟨g, hg, rfl⟩
         refine ⟨s⁻¹ * g * s, by simpa using hconj (inv_mem hs) hg, ?_⟩
         rw [mul_smul, mul_smul, hsx]
-  have h₂ := apply_sub_smul_mem_coinvariantsKer_charTwist_inv (χ := χ)
-    (ρ := compactlySupportedRep k H X k) s (orbitIndicator k K hK x)
-  nth_rw 1 [h₁, ← one_smul k (orbitIndicator k K hK x)] at h₂
-  rw [← sub_smul, Submodule.smul_mem_iff _
-    (sub_ne_zero.2 fun h ↦ hχs (Units.val_eq_one.1 h.symm))] at h₂
+  have h₂ : orbitIndicator k K hK x ∈ eigendistributionKer X χ :=
+    mem_coinvariantsKer_charTwist_inv_of_apply_eq h₁ hχs
   refine eq_top_iff.2 fun f _ ↦ ?_
   have := mem_span_orbitIndicator_sup hχ hK (fun h hh ↦ hKχ hh) x f
   rwa [sup_eq_right.2 ((Submodule.span_singleton_le_iff_mem _ _).2 h₂)] at this
@@ -351,18 +377,13 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive {τ : X ≃
       isCompact' := O.isCompact.inter_right (O.isCompact.isClosed.preimage τ.continuous)
       isOpen' := O.isOpen.inter (O.isOpen.preimage τ.continuous) }
   have hC (y : X) : y ∈ C ↔ y ∈ O ∧ τ y ∈ O := Iff.rfl
-  have hxO : x ∈ O := ⟨1, one_mem _, one_smul _ _⟩
-  let e : compactlySupported k X k :=
-    ⟨compactOpenIndicator C 1, compactOpenIndicator_mem_compactlySupported C 1⟩
+  have hxO : x ∈ O := self_mem_orbitOpens K hK x
+  let e := openIndicator k C
   have he : compactlySupported.congrLeftₗ k k τ e = e := compactlySupported.ext fun z ↦ by
     have hz : τ.symm z = τ z := by rw [τ.symm_apply_eq, hττ]
     have hzC : τ z ∈ C ↔ z ∈ C := by
       rw [hC, hC, hττ, and_comm]
-    rw [compactlySupported.congrLeftₗ_apply, hz]
-    by_cases h : z ∈ C
-    · exact (compactOpenIndicator_of_mem (hzC.2 h) 1).trans (compactOpenIndicator_of_mem h 1).symm
-    · exact (compactOpenIndicator_of_notMem (mt hzC.1 h) 1).trans
-        (compactOpenIndicator_of_notMem h 1).symm
+    simp only [compactlySupported.congrLeftₗ_apply, hz, e, openIndicator_apply, hzC]
   obtain ⟨a, b, -, hb, h⟩ := exists_smul_orbitIndicator_sub_mem hK (fun h hh ↦ hKχ hh) (C := C)
     ((hC x).2 ⟨hxO, by rwa [hx]⟩) fun y hy ↦ hy.1
   -- the functions `f` with `f - f ∘ τ` in the kernel form a subspace containing `e` and the kernel

@@ -92,14 +92,16 @@ private theorem sub_congrLeftₗ_mem_of_stratum {τ : X ≃ₜ X} {θ : H → H}
         rw [hφa]
         exact congrArg (f.val a - ·) (hT f a)
       rw [hg', Submodule.coe_sub, sub_apply, compactlySupported.congrLeftₗ_apply, hφa, hφa, hτa]
-  obtain ⟨d', hd', hφd⟩ := (φ.map_coinvariantsKer_charTwist_inv_of_surjective (χ := χ) (by
-    rw [coe_compactlySupportedRestrictStratum]
+  obtain ⟨d', hd', hφd⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹ φ).map_coinvariantsKer_of_surjective (by
+    rw [IntertwiningMap.coe_charTwistLinearEquiv, coe_compactlySupportedRestrictStratum]
     exact restrictStratum_surjective hV hW _)).ge (hφ ▸ hfZ (φ f'))
+  rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at hφd
   have hd : ι d' ∈ eigendistributionKer X χ :=
-    ι.map_coinvariantsKer_charTwist_inv_le ⟨d', hd', rfl⟩
+    coinvariantsKer_map_le _ (ρ' := charTwist χ⁻¹ (compactlySupportedRep k H X k)) id ι.toLinearMap
+      (fun h u ↦ by simp [ι.isIntertwining]) ⟨d', hd', rfl⟩
   have hker : g' - d' ∈ LinearMap.ker φ.toLinearMap := by
-    rw [LinearMap.mem_ker, map_sub, hφd]
-    exact sub_self _
+    rw [LinearMap.mem_ker, map_sub, IntertwiningMap.toLinearMap_apply,
+      IntertwiningMap.toLinearMap_apply, hφd, sub_self]
   rw [toLinearMap_compactlySupportedRestrictStratum, ker_restrictStratum] at hker
   -- so `j = f - T f - d'` vanishes off `V`, while `j + T j` lies in the kernel
   obtain ⟨j, hj⟩ : ∃ j, j = f - T f - ι d' := ⟨_, rfl⟩
@@ -141,9 +143,11 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
     exact compactlySupported.restrict_apply hF f a
   suffices H' : ρ (f - compactlySupported.congrLeftₗ k k τ f) ∈
       eigendistributionKer F χ by
-    rw [eigendistributionKer, ← IntertwiningMap.map_coinvariantsKer_charTwist_inv_of_surjective
-      ρ (compactlySupportedRestrict_surjective F hF)] at H'
-    obtain ⟨d, hd, h'⟩ := H'
+    obtain ⟨d, hd, h'⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹
+      ρ).map_coinvariantsKer_of_surjective (by
+        rw [IntertwiningMap.coe_charTwistLinearEquiv]
+        exact compactlySupportedRestrict_surjective F hF)).ge H'
+    rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at h'
     refine ⟨d, hd, fun x (hx : x ∈ F) ↦ ?_⟩
     have := congrArg (fun g ↦ g.val (⟨x, hx⟩ : F)) h'
     exact (hρ _ _).symm.trans (this.symm.trans (hρ _ _))
