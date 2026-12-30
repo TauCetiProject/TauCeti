@@ -27,7 +27,8 @@ back along `e.symm` pushes forward by `De`.
 * `VectorField.pullback_eq_iff`: where the derivative is invertible, the pullback of `X` is the
   only vector that the derivative sends to `X`.
 * `OpenPartialHomeomorph.contDiffOn_vectorFieldPullback`: the pullback of a `C^n` field along a
-  chart whose inverse is `C^(n+1)` is `C^n` on the source.
+  chart that is differentiable and `C^n` on its source, with `C^(n+1)` inverse, is `C^n` on the
+  source.
 * `OpenPartialHomeomorph.hasDerivWithinAt_symm_vectorFieldPullback`,
   `OpenPartialHomeomorph.hasDerivWithinAt_comp_of_vectorFieldPullback`: a chart carries curves with
   velocity the pullback of `X` to curves with velocity `X`, and conversely.
@@ -59,8 +60,8 @@ derivative sends to `X (f x)`. -/
 theorem pullback_eq_iff {f : E → F} {X : F → F} {x : E} (h : (fderiv 𝕜 f x).IsInvertible)
     {v : E} : pullback 𝕜 f X x = v ↔ fderiv 𝕜 f x v = X (f x) := by
   obtain ⟨M, hM⟩ := h
-  rw [pullback_eq_of_fderiv_eq hM, ← hM, ContinuousLinearEquiv.symm_apply_eq, eq_comm]
-  rfl
+  rw [pullback_eq_of_fderiv_eq hM, ← hM, ContinuousLinearEquiv.symm_apply_eq, eq_comm,
+    ContinuousLinearEquiv.coe_coe]
 
 end VectorField
 

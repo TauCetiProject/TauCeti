@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Topology
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Normed.Operator.Splitting.Functional
 
 /-!
@@ -182,13 +183,6 @@ section Normalization
 
 variable {f : E → ℝ} {V : E → E} {q : E →L[ℝ] G} {x₀ x : E} {n : WithTop ℕ∞} {U : Set E}
 
-/-- A function is differentiable wherever some value of its derivative is nonzero, since the
-derivative is `0` at points of non-differentiability. -/
-private theorem differentiableAt_of_fderiv_apply_ne_zero {v : E} (h : fderiv ℝ f x v ≠ 0) :
-    DifferentiableAt ℝ f x := by
-  by_contra hf
-  simp [fderiv_zero_of_not_differentiableAt hf] at h
-
 /-- The **normalization** `Y = V / α(V)` of a vector field `V` against the one-form `α = -df`,
 where `α(V) = -Df(x) (V x)`. Where `α(V) ≠ 0` it satisfies `α(Y) = 1`
 (`TauCeti.fderiv_apply_levelNormalizedField`): its integral curves cross the levels of `f`
@@ -229,7 +223,7 @@ field `Y = V / α(V)` has first component `1`: `DΦ(x) (Y x) = (1, q (Y x))`. -/
 theorem fderiv_levelCoord_apply_levelNormalizedField (h : fderiv ℝ f x (V x) ≠ 0) :
     fderiv ℝ (levelCoord f q x₀) x (levelNormalizedField f V x) =
       (1, q (levelNormalizedField f V x)) := by
-  rw [fderiv_levelCoord (differentiableAt_of_fderiv_apply_ne_zero h)]
+  rw [fderiv_levelCoord (differentiableAt_of_fderiv_ne_zero fun h0 ↦ h (by simp [h0]))]
   ext
   · simp [h]
   · simp
@@ -253,12 +247,7 @@ open TauCeti
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G]
   [NormedSpace ℝ G]
   {f : E → ℝ} {V : E → E} {q : E →L[ℝ] G} {x₀ x : E} {n : WithTop ℕ∞} {U : Set E}
-  {Φ : OpenPartialHomeomorph E (ℝ × G)} {B : ℝ × G → G}
-
-/-- The derivative of a chart whose underlying map is the level coordinates. -/
-theorem fderiv_levelCoord_of_coe_eq (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
-    (hf : DifferentiableAt ℝ f x) : fderiv ℝ Φ x = (-fderiv ℝ f x).prod q := by
-  rw [hΦ, fderiv_levelCoord hf]
+  (Φ : OpenPartialHomeomorph E (ℝ × G)) {B : ℝ × G → G}
 
 /-- A chart whose underlying map is the level coordinates of `f` is differentiable wherever `f`
 is. -/
@@ -266,30 +255,27 @@ private theorem differentiableAt_of_coe_eq_levelCoord (hΦ : (Φ : E → ℝ × 
     (hf : DifferentiableAt ℝ f x) : DifferentiableAt ℝ Φ x :=
   hΦ ▸ (hasFDerivAt_levelCoord hf.hasFDerivAt).differentiableAt
 
-/-- In level coordinates `Φ`, the pullback along `Φ` of a field `(1, B)` is `(1, B)` in the
-coordinates of `Φ`, at points where `f` is differentiable. -/
-private theorem fderiv_apply_vectorFieldPullback (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
-    (hx : x ∈ Φ.source) (hf : DifferentiableAt ℝ f x) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) :
-    fderiv ℝ Φ x (VectorField.pullback ℝ Φ (fun y ↦ (1, B y)) x) = (1, B (Φ x)) :=
-  VectorField.fderiv_pullback _ _ _
-    (Φ.isInvertible_fderiv hx (differentiableAt_of_coe_eq_levelCoord hΦ hf) hds)
-
 /-- **The pulled-back field is normalized.** For level coordinates `Φ`, the pullback `Y'` along `Φ`
 of the field `(1, B)` of any coefficient `B` satisfies `α(Y') = 1`, that is `Df(x) (Y' x) = -1`. -/
 theorem fderiv_apply_vectorFieldPullback_eq_neg_one (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
     (hx : x ∈ Φ.source) (hf : DifferentiableAt ℝ f x) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) :
     fderiv ℝ f x (VectorField.pullback ℝ Φ (fun y ↦ (1, B y)) x) = -1 := by
-  have h := congrArg Prod.fst (fderiv_apply_vectorFieldPullback (B := B) hΦ hx hf hds)
-  rw [fderiv_levelCoord_of_coe_eq hΦ hf] at h
+  have h := congrArg Prod.fst (VectorField.fderiv_pullback (𝕜 := ℝ) Φ (fun y ↦ (1, B y)) x
+    (Φ.isInvertible_fderiv hx (differentiableAt_of_coe_eq_levelCoord Φ hΦ hf) hds))
+  rw [hΦ] at h ⊢
+  rw [fderiv_levelCoord hf] at h
   simpa using congrArg Neg.neg h
 
 /-- For level coordinates `Φ`, the transverse coordinate `q` of the pullback along `Φ` of the
 field `(1, B)` is `B`. -/
-theorem apply_vectorFieldPullback (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀)
-    (hx : x ∈ Φ.source) (hf : DifferentiableAt ℝ f x) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) :
+theorem apply_vectorFieldPullback_of_coe_eq_levelCoord
+    (hΦ : (Φ : E → ℝ × G) = levelCoord f q x₀) (hx : x ∈ Φ.source)
+    (hf : DifferentiableAt ℝ f x) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) :
     q (VectorField.pullback ℝ Φ (fun y ↦ (1, B y)) x) = B (Φ x) := by
-  have h := congrArg Prod.snd (fderiv_apply_vectorFieldPullback (B := B) hΦ hx hf hds)
-  rw [fderiv_levelCoord_of_coe_eq hΦ hf] at h
+  have h := congrArg Prod.snd (VectorField.fderiv_pullback (𝕜 := ℝ) Φ (fun y ↦ (1, B y)) x
+    (Φ.isInvertible_fderiv hx (differentiableAt_of_coe_eq_levelCoord Φ hΦ hf) hds))
+  rw [hΦ] at h ⊢
+  rw [fderiv_levelCoord hf] at h
   simpa using h
 
 /-- **Recovery.** For level coordinates `Φ`, the pullback along `Φ` of the field `(1, B)` agrees
@@ -301,7 +287,8 @@ theorem vectorFieldPullback_eq_levelNormalizedField_iff
     VectorField.pullback ℝ Φ (fun y ↦ (1, B y)) x = levelNormalizedField f V x ↔
       B (Φ x) = q (levelNormalizedField f V x) := by
   rw [VectorField.pullback_eq_iff (Φ.isInvertible_fderiv hx
-      (differentiableAt_of_coe_eq_levelCoord hΦ (differentiableAt_of_fderiv_apply_ne_zero h)) hds),
+      (differentiableAt_of_coe_eq_levelCoord Φ hΦ
+        (differentiableAt_of_fderiv_ne_zero fun h0 ↦ h (by simp [h0]))) hds),
     hΦ, fderiv_levelCoord_apply_levelNormalizedField h, ← hΦ, Prod.mk.injEq]
   simp only [true_and]
   exact eq_comm
@@ -314,7 +301,7 @@ theorem smul_vectorFieldPullback_eq_iff (hΦ : (Φ : E → ℝ × G) = levelCoor
     (hx : x ∈ Φ.source) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) (h : fderiv ℝ f x (V x) ≠ 0) :
     (-fderiv ℝ f x (V x)) • VectorField.pullback ℝ Φ (fun y ↦ (1, B y)) x = V x ↔
       B (Φ x) = q (levelNormalizedField f V x) := by
-  rw [← vectorFieldPullback_eq_levelNormalizedField_iff hΦ hx hds h]
+  rw [← Φ.vectorFieldPullback_eq_levelNormalizedField_iff hΦ hx hds h]
   refine ⟨fun h' ↦ smul_right_injective E (neg_ne_zero.2 h)
     (h'.trans (smul_levelNormalizedField h).symm), fun h' ↦ ?_⟩
   rw [h', smul_levelNormalizedField h]
@@ -326,7 +313,7 @@ theorem fderiv_apply_smul_vectorFieldPullback (hΦ : (Φ : E → ℝ × G) = lev
     fderiv ℝ f x ((-fderiv ℝ f x (V x)) • VectorField.pullback ℝ Φ (fun y ↦ (1, B y)) x) =
       fderiv ℝ f x (V x) := by
   by_cases hf : DifferentiableAt ℝ f x
-  · rw [map_smul, fderiv_apply_vectorFieldPullback_eq_neg_one hΦ hx hf hds, smul_eq_mul,
+  · rw [map_smul, Φ.fderiv_apply_vectorFieldPullback_eq_neg_one hΦ hx hf hds, smul_eq_mul,
       mul_neg_one, neg_neg]
   · simp [fderiv_zero_of_not_differentiableAt hf]
 
@@ -346,7 +333,7 @@ theorem vectorFieldPullback_levelNormalizedField (hΦ : (Φ : E → ℝ × G) = 
     (hx : x ∈ Φ.source) (hds : DifferentiableAt ℝ Φ.symm (Φ x)) (h : fderiv ℝ f x (V x) ≠ 0) :
     VectorField.pullback ℝ Φ (fun y ↦ (1, q (levelNormalizedField f V (Φ.symm y)))) x =
       levelNormalizedField f V x := by
-  rw [vectorFieldPullback_eq_levelNormalizedField_iff hΦ hx hds h, Φ.left_inv hx]
+  rw [Φ.vectorFieldPullback_eq_levelNormalizedField_iff hΦ hx hds h, Φ.left_inv hx]
 
 /-- **Solutions of the coefficient equation give integral curves.** If `z` is an integral curve on
 `s` of the time-dependent field `(τ, w) ↦ B (τ, w)` whose graph stays in the target of a chart
@@ -381,7 +368,7 @@ theorem levelCoord_eq_and_isIntegralCurveOn_of_vectorFieldPullback
   have hD (t : ℝ) (ht : t ∈ s) :
       HasDerivWithinAt (fun t ↦ Φ (γ t)) ((1 : ℝ), B (Φ (γ t))) s t :=
     Φ.hasDerivWithinAt_comp_of_vectorFieldPullback (hγ t ht) (hγs ht)
-      (differentiableAt_of_coe_eq_levelCoord hΦ
+      (differentiableAt_of_coe_eq_levelCoord Φ hΦ
         ((hf _ (hγs ht)).differentiableAt (Φ.open_source.mem_nhds (hγs ht))))
       ((hds _ (Φ.map_source (hγs ht))).differentiableAt
         (Φ.open_target.mem_nhds (Φ.map_source (hγs ht))))
@@ -434,11 +421,11 @@ theorem _root_.ContDiffOn.exists_openPartialHomeomorph_levelCoord_vectorFieldPul
   have hsd (x : E) (hx : x ∈ Φ.source) : DifferentiableAt ℝ Φ.symm (Φ x) :=
     (Φ.differentiableAt_and_differentiableAt_symm_of_contDiffOn hΦc hΦs (by simp) hx).2
   refine ⟨Φ, hΦ, hx₀Φ, hΦU, hΦc, hΦs,
-    contDiffOn_levelNormalizedField_symm (hΦs.of_le le_self_add) (hf.mono hΦU) (hV.mono hΦU)
+    Φ.contDiffOn_levelNormalizedField_symm (hΦs.of_le le_self_add) (hf.mono hΦU) (hV.mono hΦU)
       fun x hx ↦ ha x (hΦU hx),
-    fun x hx ↦ vectorFieldPullback_levelNormalizedField hΦ hx (hsd x hx) (ha x (hΦU hx)),
+    fun x hx ↦ Φ.vectorFieldPullback_levelNormalizedField hΦ hx (hsd x hx) (ha x (hΦU hx)),
     fun B' hB' ↦ ⟨Φ.contDiffOn_vectorFieldPullback (hΦc.of_le le_self_add)
       (hΦc.differentiableOn (by simp)) hΦs (contDiffOn_const.prodMk hB'),
-      fun x hx ↦ fderiv_apply_vectorFieldPullback_eq_neg_one hΦ hx (hfd x hx) (hsd x hx)⟩⟩
+      fun x hx ↦ Φ.fderiv_apply_vectorFieldPullback_eq_neg_one hΦ hx (hfd x hx) (hsd x hx)⟩⟩
 
 end OpenPartialHomeomorph

@@ -63,6 +63,6 @@ theorem exists_isInvertible_prod_ker_of_ne_zero {𝕜 E : Type*} [NontriviallyNo
   -- its range, for `e = (ℓ v)⁻¹ • v`.
   have h : Function.RightInverse (toSpanSingleton 𝕜 ((ℓ v)⁻¹ • v)) ℓ := fun t ↦ by simp [hv]
   exact ⟨ℓ.projKerOfRightInverse _ h, ℓ.projKerOfRightInverse_apply_idem _ h,
-    .equivOfRightInverse ℓ _ h, rfl⟩
+    .equivOfRightInverse ℓ _ h, by ext x <;> simp⟩
 
 end ContinuousLinearMap
