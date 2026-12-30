@@ -49,14 +49,14 @@ happen in positive characteristic.
 ## Main results
 
 * `TauCeti.DualWeylModule.firstColsJetPairing_familyMvPolynomialSubst_fromBlocks` and
-  `TauCeti.DualWeylModule.familyMvPolynomialSubst_firstColsJetPairing`: Schur-matrix relation for
-  `firstColsJetPairing` over any commutative ring.
+  `TauCeti.DualWeylModule.familyMvPolynomialSubst_sum_prodSchurMatrix_smul_firstColsJetPairing`:
+  Schur-matrix relation for `firstColsJetPairing` over any commutative ring.
 * `TauCeti.DualWeylModule.prod_hookNumber_smul_firstColsCoord` and
   `TauCeti.DualWeylModule.prod_hookNumber_smul_firstColsCoord_of_charZero`: multiplying
   `firstColsCoord` by the product of hook numbers recovers `firstColsJetPairing` when that product
   is nonzero (in particular in characteristic zero).
-* `TauCeti.DualWeylModule.familyMvPolynomialSubst_firstColsCoord`: Schur-matrix relation for
-  `firstColsCoord` over any field.
+* `TauCeti.DualWeylModule.familyMvPolynomialSubst_sum_prodSchurMatrix_smul_firstColsCoord`:
+  Schur-matrix relation for `firstColsCoord` over any field.
 
 ## Attribution
 
@@ -159,7 +159,7 @@ theorem firstColsJetPairing_familyMvPolynomialSubst_fromBlocks
 /-- If `familyMvPolynomialSubst A (fromBlocks 1 0 0 B) F' = s • F`, then applying
 `familyMvPolynomialSubst A B` to the `T`-th Schur combination of `firstColsJetPairing μ hμ · F'`
 gives `s • firstColsJetPairing μ hμ T F`. -/
-theorem familyMvPolynomialSubst_firstColsJetPairing
+theorem familyMvPolynomialSubst_sum_prodSchurMatrix_smul_firstColsJetPairing
     {R Φ L : Type*} [CommRing R] [Fintype Φ] [DecidableEq Φ] [Fintype L]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)
     (A : Φ → Matrix (Fin N) (Fin N) R) (B : Φ → Matrix L L R)
@@ -226,7 +226,7 @@ theorem prod_hookNumber_smul_firstColsCoord_of_charZero {K Φ L : Type*} [Field 
 `X_τ ↦ A τ * X_τ * diag(1, B τ)` sends `F'` to `s • F`, then applying `X_τ ↦ A τ * X_τ * B τ` to
 the `T`-th Schur combination of `firstColsCoord μ hN hμ · F'` produces
 `s • firstColsCoord μ hN hμ T F`. -/
-theorem familyMvPolynomialSubst_firstColsCoord
+theorem familyMvPolynomialSubst_sum_prodSchurMatrix_smul_firstColsCoord
     {K Φ L : Type*} [Field K] [Fintype Φ] [DecidableEq Φ] [Fintype L]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hN : ∀ τ, (μ τ).colLen 0 ≤ N)
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)
@@ -240,7 +240,8 @@ theorem familyMvPolynomialSubst_firstColsCoord
       s • firstColsCoord μ hN hμ T F := by
   simp only [firstColsCoord_apply, smul_comm _ (∏ τ : Φ, hookNumber K (μ τ) (hN τ) (hμ τ))⁻¹,
     ← Finset.smul_sum, map_smul]
-  rw [familyMvPolynomialSubst_firstColsJetPairing μ hμ A B hsubst T, smul_comm]
+  rw [familyMvPolynomialSubst_sum_prodSchurMatrix_smul_firstColsJetPairing μ hμ A B hsubst T,
+    smul_comm]
 
 end DualWeylModule
 
