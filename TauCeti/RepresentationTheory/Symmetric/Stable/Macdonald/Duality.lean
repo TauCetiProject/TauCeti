@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.Macdonald.Basis
 public import TauCeti.RepresentationTheory.Symmetric.Stable.Macdonald.Omega
-import Mathlib.LinearAlgebra.Basis.SMul
+import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Inversion
 
@@ -20,7 +21,8 @@ parameters these functions form the basis dual to the Macdonald basis in each de
 In a fixed degree it suffices that neither parameter is a root of unity and the eigenvalues
 of the first difference operator are pairwise distinct. Conjugation uses this separation
 also for the swapped parameters.
-In particular, pairing against `Q_λ` gives the coefficient of `P_λ`, and conversely.
+The construction uses `LinearMap.BilinForm.dualBasis` for the restriction of the scalar product
+to that degree. Pairing against `Q_λ` gives the coefficient of `P_λ`, and conversely.
 
 Macdonald's endomorphism `ω_(q,t)` exchanges the two bases, swapping the parameters and
 conjugating the partition. Its inverse is `ω_(t,q)`.
@@ -31,7 +33,8 @@ in the monomial basis.
 
 Simultaneous inversion of the parameters leaves `P_λ` fixed and scales `Q_λ` by
 `(q/t)^n`, where `n` is the size of the partition. This follows from the scaling of the
-scalar product in degree `n`.
+scalar product in degree `n`. Here `q` must be nonzero and separation must hold also for
+the reciprocal parameters.
 
 ## References
 
@@ -84,79 +87,55 @@ theorem macdonaldB_ne_zero (lam : n.Partition) : macdonaldB q t lam ≠ 0 := by
   exact inv_ne_zero (macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_self_ne_zero
     hq ht hinj lam)
 
-/-- Pairing with `Q_μ` extracts the coefficient of `P_μ`. -/
-theorem macdonaldHallInner_of_of_stableMacdonaldQ (x : stableSymmetricSubmodule K n)
-    (μ : n.Partition) :
-    macdonaldHallInner K q t (DirectSum.of _ n x) (DirectSum.of _ n (stableMacdonaldQ q t μ)) =
-      (stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj)).repr x μ := by
-  rw [stableMacdonaldQ_def, DirectSum.of_smul, map_smul, smul_eq_mul, macdonaldB_def,
-    macdonaldHallInner_of_of_stableMacdonaldP hq ht hinj x μ, mul_comm, mul_inv_cancel_right₀
-      (macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_self_ne_zero hq ht hinj μ)]
-
-/-- **Duality of the Macdonald functions** for the `(q,t)`-scalar product. -/
-theorem macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldQ (lam μ : n.Partition) :
-    macdonaldHallInner K q t (DirectSum.of _ n (stableMacdonaldP q t lam))
-      (DirectSum.of _ n (stableMacdonaldQ q t μ)) = if lam = μ then 1 else 0 := by
-  rw [macdonaldHallInner_of_of_stableMacdonaldQ hq ht hinj,
-    ← stableMacdonaldPBasis_apply (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj),
-    Module.Basis.repr_self_apply]
-
 /-- The basis of the symmetric functions of degree `n` formed by the `Q_λ(q,t)`. -/
 noncomputable def stableMacdonaldQBasis :
     Module.Basis n.Partition K (stableSymmetricSubmodule K n) :=
-  (stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj)).isUnitSMul
-    fun lam ↦ isUnit_iff_ne_zero.mpr (macdonaldB_ne_zero hq ht hinj lam)
+  LinearMap.BilinForm.dualBasis (V := stableSymmetricSubmodule K n) (K := K) _
+    (nondegenerate_macdonaldHallInner_compl₁₂_lof hq ht n)
+    (stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj))
 
 /-- The vectors of the dual Macdonald basis are the functions `Q_λ`. -/
 @[simp]
 theorem stableMacdonaldQBasis_apply (lam : n.Partition) :
     stableMacdonaldQBasis hq ht hinj lam = stableMacdonaldQ q t lam := by
-  rw [stableMacdonaldQBasis, Module.Basis.isUnitSMul_apply, stableMacdonaldPBasis_apply,
-    stableMacdonaldQ_def]
+  rw [stableMacdonaldQBasis, LinearMap.BilinForm.dualBasis_apply_of_isOrthoᵢ _ _
+    (isOrthoᵢ_stableMacdonaldPBasis hq ht hinj)]
+  simp only [stableMacdonaldPBasis_apply, LinearMap.compl₁₂_apply, DirectSum.lof_eq_of,
+    stableMacdonaldQ_def, macdonaldB_def]
+
+/-- Pairing with `Q_μ` extracts the coefficient of `P_μ`. -/
+theorem macdonaldHallInner_of_of_stableMacdonaldQ (x : stableSymmetricSubmodule K n)
+    (μ : n.Partition) :
+    macdonaldHallInner K q t (DirectSum.of _ n x) (DirectSum.of _ n (stableMacdonaldQ q t μ)) =
+      (stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj)).repr x μ := by
+  rw [← stableMacdonaldQBasis_apply hq ht hinj, stableMacdonaldQBasis,
+    LinearMap.BilinForm.repr_apply_eq_apply_dualBasis (V := stableSymmetricSubmodule K n)
+      (nondegenerate_macdonaldHallInner_compl₁₂_lof hq ht n)]
+  simp only [LinearMap.compl₁₂_apply, DirectSum.lof_eq_of]
+  exact (isSymm_macdonaldHallInner q t).eq _ _
+
+/-- **Duality of the Macdonald functions** for the `(q,t)`-scalar product. -/
+theorem macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldQ (lam μ : n.Partition) :
+    macdonaldHallInner K q t (DirectSum.of _ n (stableMacdonaldP q t lam))
+      (DirectSum.of _ n (stableMacdonaldQ q t μ)) = if lam = μ then 1 else 0 := by
+  rw [← stableMacdonaldQBasis_apply hq ht hinj, stableMacdonaldQBasis]
+  simpa only [LinearMap.compl₁₂_apply, DirectSum.lof_eq_of, stableMacdonaldPBasis_apply] using
+    LinearMap.BilinForm.apply_dualBasis_right (V := stableSymmetricSubmodule K n)
+      (nondegenerate_macdonaldHallInner_compl₁₂_lof hq ht n)
+      ((isSymm_macdonaldHallInner q t).compl₁₂ _)
+      (stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj)) lam μ
 
 /-- Pairing with `P_μ` extracts the coefficient of `Q_μ`. -/
 theorem macdonaldHallInner_of_of_stableMacdonaldP_eq_repr (x : stableSymmetricSubmodule K n)
     (μ : n.Partition) :
     macdonaldHallInner K q t (DirectSum.of _ n x) (DirectSum.of _ n (stableMacdonaldP q t μ)) =
       (stableMacdonaldQBasis hq ht hinj).repr x μ := by
-  rw [macdonaldHallInner_of_of_stableMacdonaldP hq ht hinj, stableMacdonaldQBasis,
-    Module.Basis.repr_isUnitSMul, Units.smul_def]
-  rw [Units.val_inv_eq_inv_val, IsUnit.unit_spec, macdonaldB_def, inv_inv, smul_eq_mul,
-    mul_comm]
+  simp only [stableMacdonaldQBasis, LinearMap.BilinForm.dualBasis_repr_apply,
+    LinearMap.compl₁₂_apply, DirectSum.lof_eq_of, stableMacdonaldPBasis_apply]
 
 end DualBasis
 
-open scoped TauCeti.DominanceOrder
-
-/-- At a partition `λ` with no strictly dominating monomial in the support of `x`, the
-`P_λ`-coordinate of `x` equals its `m_λ`-coordinate. -/
-theorem stableMacdonaldPBasis_repr_eq_of_forall_strictlyDominates
-    {R : Type*} [CommRing R] [IsDomain R] {q : R} {t : Rˣ}
-    (hsep : ∀ lam ν : n.Partition, lam.StrictlyDominates ν →
-      IsUnit (eigenvalue q (t : R) n 1 lam - eigenvalue q (t : R) n 1 ν))
-    (x : stableSymmetricSubmodule R n) (lam : n.Partition)
-    (hx : ∀ ν, ν.StrictlyDominates lam → (stableMsymmBasis R n).repr x ν = 0) :
-    (stableMacdonaldPBasis hsep).repr x lam = (stableMsymmBasis R n).repr x lam := by
-  replace hx : ∀ ν, lam < ν → (stableMsymmBasis R n).repr x ν = 0 := by
-    simpa only [DominanceOrder.partition_lt_iff, Nat.Partition.strictlyDominates_iff,
-      ne_comm (a := lam)] using hx
-  induction lam using WellFoundedGT.induction with | _ lam ih
-  conv_rhs => rw [← (stableMacdonaldPBasis hsep).sum_repr x]
-  rw [map_sum, sum_apply, Finset.sum_eq_single lam (fun ν _ hne ↦ ?_) (by simp), map_smul,
-    smul_apply, stableMacdonaldPBasis_apply,
-    stableMsymmBasis_repr_stableMacdonaldP_self (hsep lam), smul_eq_mul, mul_one]
-  rw [map_smul, smul_apply, stableMacdonaldPBasis_apply]
-  by_cases h : ν.Dominates lam
-  · have hlt : lam < ν := lt_of_le_of_ne h hne.symm
-    rw [ih ν hlt (fun ρ hρ ↦ hx ρ (hlt.trans hρ)), hx ν hlt, zero_smul]
-  · rw [stableMsymmBasis_repr_stableMacdonaldP_eq_zero q t h, smul_zero]
-
 section Conjugation
-
-private theorem of_macdonaldOmega_of (q t : K) (x : stableSymmetricSubmodule K n) :
-    DirectSum.of _ n (macdonaldOmega K q t (DirectSum.of _ n x) n) =
-      macdonaldOmega K q t (DirectSum.of _ n x) := by
-  rw [macdonaldOmega_eq_psumScale, ← psumScale_of_apply, DirectSum.of_eq_same]
 
 /-- The monomial coordinates of the image of `Q_λ` under Macdonald's endomorphism are
 the coefficients of `P_λ` in the products of elementary symmetric functions. -/
@@ -244,29 +223,19 @@ end Conjugation
 
 section Inversion
 
-variable {k : Type*} [CommRing k] [Algebra k K] {q : K} {t : Kˣ}
-  (hqt : AlgebraicIndependent k ![q, (t : K)])
-include hqt
+variable {q : K} {t : Kˣ} (hq₀ : q ≠ 0) (hq : ∀ r, 0 < r → q ^ r ≠ 1)
+  (ht : ∀ r, 0 < r → (t : K) ^ r ≠ 1)
+  (hinj : Function.Injective (eigenvalue q (t : K) n 1 : n.Partition → K))
+  (hinv : Function.Injective (eigenvalue q⁻¹ (↑t⁻¹ : K) n 1 : n.Partition → K))
+include hq₀ hq ht hinj hinv
 
 /-- **Simultaneous inversion of the parameters** leaves the monic Macdonald functions fixed. -/
 theorem stableMacdonaldP_inv_inv (lam : n.Partition) :
     stableMacdonaldP q⁻¹ t⁻¹ lam = stableMacdonaldP q t lam := by
-  have hi : AlgebraicIndependent k ![q⁻¹, (↑t⁻¹ : K)] := by
-    convert hqt.inv using 1
-    ext i
-    fin_cases i <;> simp
-  have : Nontrivial k := (algebraMap k K).domain_nontrivial
-  have hq₀ : q ≠ 0 := by simpa using hqt.ne_zero 0
-  have hq : ∀ r, 0 < r → q ^ r ≠ 1 := fun _ hr ↦ by
-    simpa using (hqt.transcendental 0).pow_ne_one hr
-  have ht : ∀ r, 0 < r → (t : K) ^ r ≠ 1 := fun _ hr ↦ by
-    simpa using (hqt.transcendental 1).pow_ne_one hr
-  have hinj := eigenvalue_one_injective (n := n) hqt
   symm
   apply eq_stableMacdonaldP_of_macdonaldHallInner_eq_zero
-    (fun _ hr ↦ by simpa using (hi.transcendental 0).pow_ne_one hr)
-    (fun _ hr ↦ by simpa using (hi.transcendental 1).pow_ne_one hr)
-    (eigenvalue_one_injective hi)
+    (fun r hr ↦ by simpa [inv_pow] using hq r hr)
+    (fun r hr ↦ by simpa [inv_pow] using ht r hr) hinv
   · exact fun μ ↦ stableMsymmBasis_repr_stableMacdonaldP_self
       (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj μ)
   · exact fun _ _ h ↦ by_contra fun hn ↦ h (stableMsymmBasis_repr_stableMacdonaldP_eq_zero q t hn)
@@ -278,17 +247,34 @@ theorem stableMacdonaldP_inv_inv (lam : n.Partition) :
 /-- Under simultaneous inversion the inverse squared norm scales by `(q/t)^n`. -/
 theorem macdonaldB_inv_inv (lam : n.Partition) :
     macdonaldB q⁻¹ t⁻¹ lam = (q / (t : K)) ^ n * macdonaldB q t lam := by
-  have : Nontrivial k := (algebraMap k K).domain_nontrivial
-  have hq : q ≠ 0 := by simpa using hqt.ne_zero 0
-  rw [macdonaldB_def, stableMacdonaldP_inv_inv hqt, Units.val_inv_eq_inv_val,
-    macdonaldHallInner_inv_inv_of_of hq t.ne_zero, mul_inv, ← inv_pow, inv_div, macdonaldB_def]
+  rw [macdonaldB_def, stableMacdonaldP_inv_inv hq₀ hq ht hinj hinv, Units.val_inv_eq_inv_val,
+    macdonaldHallInner_inv_inv_of_of hq₀ t.ne_zero, mul_inv, ← inv_pow, inv_div, macdonaldB_def]
 
 /-- Under simultaneous inversion the dual Macdonald functions scale by `(q/t)^n`. -/
 theorem stableMacdonaldQ_inv_inv (lam : n.Partition) :
     stableMacdonaldQ q⁻¹ t⁻¹ lam = (q / (t : K)) ^ n • stableMacdonaldQ q t lam := by
-  rw [stableMacdonaldQ_def, macdonaldB_inv_inv hqt, stableMacdonaldP_inv_inv hqt, mul_smul,
-    stableMacdonaldQ_def]
+  rw [stableMacdonaldQ_def, macdonaldB_inv_inv hq₀ hq ht hinj hinv,
+    stableMacdonaldP_inv_inv hq₀ hq ht hinj hinv, mul_smul, stableMacdonaldQ_def]
 
 end Inversion
+
+/-- Algebraic independence gives eigenvalue separation at both parameter pairs, hence
+simultaneous inversion fixes `P_λ` over the generic parameter field. -/
+theorem stableMacdonaldP_inv_inv_of_algebraicIndependent
+    {k : Type*} [CommRing k] [Algebra k K] {q : K} {t : Kˣ}
+    (hqt : AlgebraicIndependent k ![q, (t : K)]) (lam : n.Partition) :
+    stableMacdonaldP q⁻¹ t⁻¹ lam = stableMacdonaldP q t lam := by
+  have hi : AlgebraicIndependent k ![q⁻¹, (↑t⁻¹ : K)] := by
+    convert hqt.inv using 1
+    ext i
+    fin_cases i <;> simp
+  have : Nontrivial k := (algebraMap k K).domain_nontrivial
+  have hq₀ : q ≠ 0 := by simpa using hqt.ne_zero 0
+  have hq : ∀ r, 0 < r → q ^ r ≠ 1 := fun _ hr ↦ by
+    simpa using (hqt.transcendental 0).pow_ne_one hr
+  have ht : ∀ r, 0 < r → (t : K) ^ r ≠ 1 := fun _ hr ↦ by
+    simpa using (hqt.transcendental 1).pow_ne_one hr
+  exact stableMacdonaldP_inv_inv hq₀ hq ht (eigenvalue_one_injective hqt)
+    (eigenvalue_one_injective hi) lam
 
 end TauCeti.Macdonald

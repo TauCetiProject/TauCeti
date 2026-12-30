@@ -90,6 +90,13 @@ theorem macdonaldOmega_eq_psumScale (q t : F) :
   rw [macdonaldOmega_def, ← psumScale_neg_one_pow, psumScale_comp_psumScale]
   rfl
 
+/-- Macdonald’s endomorphism preserves homogeneous degree. -/
+@[simp]
+theorem of_macdonaldOmega_of {n : ℕ} (q t : F) (x : stableSymmetricSubmodule F n) :
+    of _ n (macdonaldOmega F q t (of _ n x) n) =
+      macdonaldOmega F q t (of _ n x) := by
+  rw [macdonaldOmega_eq_psumScale, ← psumScale_of_apply, DirectSum.of_eq_same]
+
 /-- **The value on `pᵣ`**: `ω_(q,t)(pᵣ) = (-1)^(r + 1) (1 - qʳ)/(1 - tʳ) pᵣ` for `r ≠ 0`. -/
 @[simp]
 theorem macdonaldOmega_of_stablePsum (q t : F) {r : ℕ} (hr : r ≠ 0) :
