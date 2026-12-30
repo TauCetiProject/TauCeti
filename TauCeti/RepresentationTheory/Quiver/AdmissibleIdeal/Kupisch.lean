@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Length
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Vertex
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Nakayama
+import TauCeti.Algebra.Module.Projective.Local
 import TauCeti.Combinatorics.Quiver.Star
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Vertex
 import TauCeti.RingTheory.Idempotents.Corner.Local
@@ -18,7 +19,9 @@ import TauCeti.RingTheory.Uniserial.Radical
 # Kupisch series of left serial bound quiver algebras
 
 Let `A = kQ/I` be a bound quiver algebra over a field. Write `c i` for the composition
-length of the left projective `A eᵢ`.
+length of the left projective `A eᵢ`. The length at a vertex is one exactly when it has
+no outgoing arrow, even if other vertex projectives have infinite length.
+For left serial algebras all these lengths are finite and positive.
 If `A` is left serial, each path from `i` generates the radical power of `A eᵢ` indexed
 by its length. Thus the paths of length `c i` from `i`, whenever they exist, recover
 the ideal of relations. The argument works componentwise and needs no restriction
@@ -66,7 +69,56 @@ theorem _root_.Ideal.natCast_kupischSeries [Ring k] (I : Ideal (pathAlgebra k Q)
 
 namespace IsAdmissibleIdeal
 
+private theorem isLocalRing_end_span_vertexIdempotent [CommRing k] [IsLocalRing k]
+    {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] (hI : IsAdmissibleIdeal I) (i : Q) :
+    IsLocalRing (Module.End (pathAlgebra k Q ⧸ I)
+      (Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)})) := by
+  have he := IsIdempotentElem.map (vertexIdempotent_mul_self (k := k) i) (Ideal.Quotient.mk I)
+  have := (hI.isLocalRing_corner_mk_vertexIdempotent_iff i).mpr inferInstance
+  exact he.isLocalRing_end_of_isLocalRing_corner
+
 variable [Field k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+
+/-- The Kupisch entry is one precisely at the sinks of the quiver. No seriality or
+finiteness assumption on the arrows is needed. -/
+@[simp]
+theorem kupischSeries_eq_one_iff (hI : IsAdmissibleIdeal I) (i : Q) :
+    I.kupischSeries i = 1 ↔ IsEmpty (Σ j : Q, i ⟶ j) := by
+  have : IsSemilocalRing (pathAlgebra k Q ⧸ I) :=
+    ⟨hI.quotientJacobsonAlgEquiv.toRingEquiv.symm.isSemisimpleRing⟩
+  let P := Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)}
+  have he := IsIdempotentElem.map (vertexIdempotent_mul_self (k := k) i) (Ideal.Quotient.mk I)
+  have := he.projective_span_singleton
+  have := hI.isLocalRing_end_span_vertexIdempotent i
+  have : Module.Finite (pathAlgebra k Q ⧸ I) P :=
+    Module.Finite.iff_fg.mpr (Submodule.fg_span_singleton _)
+  have hs : IsSimpleModule (pathAlgebra k Q ⧸ I) P ↔
+      Module.jacobson (pathAlgebra k Q ⧸ I) P = ⊥ := by
+    refine ⟨fun _ ↦ IsSimpleModule.jacobson_eq_bot _ _, fun h ↦ ?_⟩
+    rw [isSimpleModule_iff, isSimpleOrder_iff_isCoatom_bot, ← h]
+    exact Module.Projective.isCoatom_jacobson_of_isLocalRing_end
+  rw [I.kupischSeries_def, ENat.toNat_eq_iff_eq_natCast, Nat.cast_one, Module.length_eq_one_iff,
+    hs, ← (Submodule.map_injective_of_injective P.subtype_injective).eq_iff, Submodule.map_bot,
+    Submodule.map_subtype_jacobson_eq_jacobson_smul,
+    hI.jacobson_smul_span_vertexIdempotent (IsSemisimpleRing.jacobson_eq_bot k), iSup_eq_bot]
+  constructor
+  · intro ht
+    refine ⟨fun a ↦ hI.ofArrow_notMem a.2 ?_⟩
+    exact Ideal.Quotient.eq_zero_iff_mem.mp (Ideal.span_singleton_eq_bot.mp (ht a))
+  · intro h a
+    exact isEmptyElim a
+
+/-- For a left serial bound quiver algebra the Kupisch entry is the actual projective
+length, since the outgoing arrow condition gives finite dimensionality. -/
+theorem natCast_kupischSeries (hI : IsAdmissibleIdeal I)
+    (h : IsLeftSerial (pathAlgebra k Q ⧸ I)) (i : Q) :
+    (I.kupischSeries i : ℕ∞) = Module.length (pathAlgebra k Q ⧸ I)
+      (Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)}) := by
+  have hout := hI.isLeftSerial_iff.mp h
+  have := hI.finiteDimensional_quotient
+  have := IsArtinianRing.of_finite k (pathAlgebra k Q ⧸ I)
+  exact I.natCast_kupischSeries i
+    (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)
 
 /-- The length at `i` is the first power of the radical that kills the vertex projective. -/
 @[simp]
@@ -75,20 +127,15 @@ theorem jacobson_pow_mul_span_vertexIdempotent_eq_bot_iff (hI : IsAdmissibleIdea
     Ring.jacobson (pathAlgebra k Q ⧸ I) ^ n *
         Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)} = ⊥ ↔
       I.kupischSeries i ≤ n := by
-  have hout := hI.isLeftSerial_iff.mp h
-  have := hI.finiteDimensional_quotient
-  have := IsArtinianRing.of_finite k (pathAlgebra k Q ⧸ I)
+  have : IsSemilocalRing (pathAlgebra k Q ⧸ I) :=
+    ⟨hI.quotientJacobsonAlgEquiv.toRingEquiv.symm.isSemisimpleRing⟩
   have he := IsIdempotentElem.map (vertexIdempotent_mul_self (k := k) i) (Ideal.Quotient.mk I)
-  have := (hI.isLocalRing_corner_mk_vertexIdempotent_iff i).mpr inferInstance
-  have := he.isLocalRing_end_of_isLocalRing_corner
+  have := hI.isLocalRing_end_span_vertexIdempotent i
   have := he.projective_span_singleton
   have := h.total (P := ↥(Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)}))
     isIndecomposableModule_of_isLocalRing_end
-  have hi : IsFiniteLength (pathAlgebra k Q ⧸ I)
-      (Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)}) :=
-    isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
   rw [← Ideal.smul_eq_mul, Submodule.jacobson_pow_smul_eq_bot_iff_length_le,
-    ← I.natCast_kupischSeries i hi, ENat.natCast_le_natCast]
+    ← hI.natCast_kupischSeries h i, ENat.natCast_le_natCast]
 
 /-- A path is a relation exactly when its length reaches the projective length at its source. -/
 @[simp]
@@ -99,6 +146,30 @@ theorem ofPath_mem_iff_kupischSeries_le_length (hI : IsAdmissibleIdeal I)
     hI.jacobson_pow_smul_span_vertexIdempotent_eq_span_ofPath
       (IsSemisimpleRing.jacobson_eq_bot k) (hI.isLeftSerial_iff.mp h) p,
     Ideal.span_singleton_eq_bot, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- Every Kupisch entry is positive because the trivial path survives. -/
+@[simp]
+theorem kupischSeries_pos (hI : IsAdmissibleIdeal I)
+    (h : IsLeftSerial (pathAlgebra k Q ⧸ I)) (i : Q) : 0 < I.kupischSeries i := by
+  have hi := hI.vertexIdempotent_notMem i
+  rw [vertexIdempotent_eq_ofPath, hI.ofPath_mem_iff_kupischSeries_le_length h] at hi
+  exact lt_of_not_ge hi
+
+/-- In a left serial bound quiver algebra no entry takes the value reserved for
+infinite length. -/
+@[simp]
+theorem kupischSeries_ne_zero (hI : IsAdmissibleIdeal I)
+    (h : IsLeftSerial (pathAlgebra k Q ⧸ I)) (i : Q) : I.kupischSeries i ≠ 0 :=
+  (hI.kupischSeries_pos h i).ne'
+
+/-- The projective at a vertex has length at least two exactly when an arrow leaves it. -/
+@[simp]
+theorem one_lt_kupischSeries_iff (hI : IsAdmissibleIdeal I)
+    (h : IsLeftSerial (pathAlgebra k Q ⧸ I)) (i : Q) :
+    1 < I.kupischSeries i ↔ Nonempty (Σ j : Q, i ⟶ j) := by
+  rw [← not_isEmpty_iff, ← hI.kupischSeries_eq_one_iff]
+  have := hI.kupischSeries_pos h i
+  omega
 
 /-- **Kupisch inequality** along a path. In particular along an arrow the projective
 length can decrease by at most one. -/
@@ -130,15 +201,7 @@ theorem exists_path_notMem_iff_lt_kupischSeries (hI : IsAdmissibleIdeal I)
     induction n generalizing i with
     | zero => exact ⟨i, .nil, rfl⟩
     | succ n ih =>
-      have hex : Nonempty (Σ j : Q, i ⟶ j) := by
-        by_contra! he
-        have hle : I.kupischSeries i ≤ 1 := by
-          rw [← hI.jacobson_pow_mul_span_vertexIdempotent_eq_bot_iff h,
-            ← Ideal.smul_eq_mul, Submodule.pow_one,
-            hI.jacobson_smul_span_vertexIdempotent (IsSemisimpleRing.jacobson_eq_bot k),
-            iSup_of_empty]
-        omega
-      obtain ⟨j, a⟩ := hex
+      obtain ⟨j, a⟩ := (hI.one_lt_kupischSeries_iff h i).mp (by omega)
       have := hI.kupischSeries_le_add_length h a.toPath
       rw [Quiver.Path.length_toPath] at this
       obtain ⟨l, p, hp⟩ := ih j (by omega)
