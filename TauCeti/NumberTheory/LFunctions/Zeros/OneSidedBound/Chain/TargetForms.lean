@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Parameter
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Good.Forms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.DiscreteSeriesKernel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.CompactDual
 import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Gap
 
 /-!

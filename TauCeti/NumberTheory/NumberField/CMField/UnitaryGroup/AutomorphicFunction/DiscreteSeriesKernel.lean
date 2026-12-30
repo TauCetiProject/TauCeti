@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
 import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Analytic
 
 /-!
@@ -41,9 +41,6 @@ supported `α_w` with `α_w ∗ e_w = e_w`.
 ## Main definitions
 
 * `TauCeti.CMType.discreteSeriesKernel Φ s l`: the kernel `e_l` on `G_∞(s)`.
-* `TauCeti.CMType.compactDualMeasure Φ s`: the product of the compact-dual measures on `G_∞(s)`
-  transported along `(TauCeti.fockUnitaryEquiv Φ s).symm`, the Haar measure for which the formal
-  degrees are normalised.
 
 ## Main results
 
@@ -51,9 +48,6 @@ supported `α_w` with `α_w ∗ e_w = e_w`.
   `c_l(x) = ∏_w c_{λ_w}(x_w)`.
 * `TauCeti.CMType.discreteSeriesKernel_one`: `e_l(1) = ∏_w deg_{λ_w}`.
 * `TauCeti.CMType.continuous_discreteSeriesKernel`: `e_l` is continuous.
-* `TauCeti.CMType.measurePreserving_fockUnitaryEquiv_compactDualMeasure` and
-  `TauCeti.CMType.isHaarMeasure_compactDualMeasure`: `compactDualMeasure` is a Haar measure
-  carried by `TauCeti.fockUnitaryEquiv Φ s` to the product of the local compact-dual measures.
 
 ## Provenance
 
@@ -68,7 +62,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory NumberField Matrix TauCeti.DiscreteSeries
+open NumberField Matrix TauCeti.DiscreteSeries
 open scoped ComplexConjugate
 
 namespace TauCeti.CMType
@@ -108,53 +102,5 @@ theorem continuous_discreteSeriesKernel : Continuous (Φ.discreteSeriesKernel s 
   simp only [funext (Φ.discreteSeriesKernel_apply s l), ← coe_fockUnitaryAt]
   exact continuous_finsetProd _ fun w _ ↦
     (continuous_flenstedJensenKernel s (l w)).comp (continuous_fockUnitaryAt Φ w s)
-
-section CompactDualMeasure
-
-omit l in
-/-- The **compact-dual measure** on `G_∞(s)`: the product over the infinite places of the
-compact-dual measures `Matrix.unitaryGroupOf.compactDualMeasure (Fock.signMatrix s)` of
-`Fock.unitaryGroup s`, transported along `(fockUnitaryEquiv Φ s).symm`. This is the Haar measure
-for which the formal degrees in `TauCeti.CMType.discreteSeriesKernel` are normalised. -/
-def compactDualMeasure [MeasurableSpace (infiniteAdelicUnitaryGroup E s)] :
-    Measure (infiniteAdelicUnitaryGroup E s) :=
-  (Measure.pi fun _ : InfinitePlace E ↦
-    Matrix.unitaryGroupOf.compactDualMeasure (Fock.signMatrix s)).map (fockUnitaryEquiv Φ s).symm
-
-omit l in
-/-- Unfolding lemma for `TauCeti.CMType.compactDualMeasure`. -/
-theorem compactDualMeasure_def [MeasurableSpace (infiniteAdelicUnitaryGroup E s)] :
-    Φ.compactDualMeasure s = (Measure.pi fun _ : InfinitePlace E ↦
-      Matrix.unitaryGroupOf.compactDualMeasure (Fock.signMatrix s)).map
-      (fockUnitaryEquiv Φ s).symm :=
-  (rfl)
-
-omit l in
-/-- `fockUnitaryEquiv Φ s` carries `Φ.compactDualMeasure s` to the product of the compact-dual
-measures at the infinite places. -/
-theorem measurePreserving_fockUnitaryEquiv_compactDualMeasure
-    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-    [BorelSpace (infiniteAdelicUnitaryGroup E s)]
-    [BorelSpace (Fock.unitaryGroup s)] :
-    MeasurePreserving (fockUnitaryEquiv Φ s) (Φ.compactDualMeasure s)
-      (Measure.pi fun _ : InfinitePlace E ↦
-        Matrix.unitaryGroupOf.compactDualMeasure (Fock.signMatrix s)) := by
-  set e := fockUnitaryEquiv Φ s
-  refine ⟨(map_continuous e).measurable, ?_⟩
-  rw [compactDualMeasure_def,
-    Measure.map_map (map_continuous e).measurable (map_continuous e.symm).measurable,
-    show e ∘ e.symm = id from funext e.apply_symm_apply, Measure.map_id]
-
-omit l in
-/-- The compact-dual measure on `G_∞(s)` is a Haar measure. -/
-instance isHaarMeasure_compactDualMeasure [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-    [BorelSpace (infiniteAdelicUnitaryGroup E s)]
-    [BorelSpace (Fock.unitaryGroup s)] :
-    (Φ.compactDualMeasure s).IsHaarMeasure :=
-  haveI := Measure.pi.isHaarMeasure fun _ : InfinitePlace E ↦
-    Matrix.unitaryGroupOf.compactDualMeasure (Fock.signMatrix s)
-  (fockUnitaryEquiv Φ s).symm.isHaarMeasure_map _
-
-end CompactDualMeasure
 
 end TauCeti.CMType

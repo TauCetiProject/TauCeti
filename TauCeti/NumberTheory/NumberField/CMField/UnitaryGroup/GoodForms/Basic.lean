@@ -67,9 +67,9 @@ admissible data; here `V`, the kernel `e` and the places `w` are arbitrary, and 
 dimension `New.Data.targetDim` are the good forms of the specific space `Y_0`, not defined here.
 
 The finiteness theorems `finiteDimensional_principalForms_of_isCuspKernel` and
-`finiteDimensional_principalForms_of_forall_eq` adapt the §2.7 finiteness of `𝒜(V)` in
-`src/New/UpperBound/Objects/Rows.lean` of grh-lean
-(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+`finiteDimensional_principalForms_of_forall_eq` adapt the finite-dimensionality of the forms of
+principal level `𝒜(V)` (`New.Data.principalForms`) in `src/New/UpperBound/Objects/Rows.lean` of
+grh-lean (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC, where finiteness follows from
 `New.Space.finite_levelSpace` in `src/Lib/Adelic/AutomorphicForms/Cuspidality.lean`); here `V` is
 any space (with a cusp kernel `e`, or definite signs with an integrable kernel `e`) rather than
