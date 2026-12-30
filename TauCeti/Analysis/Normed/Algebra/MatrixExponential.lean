@@ -315,6 +315,20 @@ theorem exp_reindex {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [Decid
 
 end EntrySeries
 
+/-- Splitting a scalar matrix from a matrix exponential: for `c r : 𝔸`,
+`exp (c • (r • 1 + N)) = exp (c * r) • exp (c • N)`. -/
+theorem exp_smul_smul_one_add {ι 𝔸 : Type*} [Fintype ι] [DecidableEq ι]
+    [NormedCommRing 𝔸] [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸]
+    (c r : 𝔸) (N : Matrix ι ι 𝔸) :
+    NormedSpace.exp (c • (r • (1 : Matrix ι ι 𝔸) + N)) =
+      NormedSpace.exp (c * r) • NormedSpace.exp (c • N) := by
+  have hscalar : NormedSpace.exp ((c * r) • (1 : Matrix ι ι 𝔸)) =
+      NormedSpace.exp (c * r) • (1 : Matrix ι ι 𝔸) := by
+    rw [Matrix.smul_one_eq_diagonal, Matrix.exp_diagonal, Matrix.smul_one_eq_diagonal, Pi.exp_def]
+  have hcomm := (Commute.one_left (c • N)).smul_left (c * r)
+  rw [smul_add, smul_smul, Matrix.exp_add_of_commute _ _ hcomm, hscalar,
+    Matrix.smul_mul, Matrix.one_mul]
+
 /-- Applying a continuous `𝕜`-algebra homomorphism to the entries of a matrix commutes with
 `M ↦ exp (c • M)`, for every scalar `c : 𝕜`. -/
 theorem exp_smul_map {𝕜 R S F l : Type*} [NormedField 𝕜] [NormedAlgebra ℚ 𝕜] [NormedRing R]
