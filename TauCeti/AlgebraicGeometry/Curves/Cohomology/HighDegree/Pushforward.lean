@@ -6,11 +6,11 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Universal
-public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.FiberVanishing
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Fiber.Vanishing
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Grauert
-import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
@@ -95,14 +95,7 @@ theorem subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt
   · subst n
     exact (subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
       (f := f) L s h).1
-  · let := f.fiberOverSpecResidueField s
-    have : IsProper (f.fiber s ↘ Spec (S.residueField s)) :=
-      f.isProper_fiberToSpecResidueField s
-    have : SmoothOfRelativeDimension 1 (f.fiber s ↘ Spec (S.residueField s)) :=
-      f.smoothOfRelativeDimension_fiberToSpecResidueField 1 s
-    let e := eqToIso (pullback_obj_obj (f.fiberι s) L)
-    exact (subsingleton_cohomology_congr e n).mp
-      (subsingleton_cohomology_of_two_le_of_smooth (S.residueField s) L[s].obj n (by omega))
+  · exact f.subsingleton_cohomology_fiber_of_two_le_of_relativeDimensionLE_one s _ n (by omega)
 
 variable [IsLocallyNoetherian S]
 
