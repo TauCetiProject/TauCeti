@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Setoid.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!
@@ -33,6 +34,8 @@ of such a relation is the countable union, over the group elements `g`, of the g
   is a countable Borel equivalence relation.
 * `Setoid.isCBER_bot`, `Setoid.isCBER_top_iff`: equality is a countable Borel equivalence relation,
   and the universal relation is one exactly when the space is countable.
+* `Setoid.isAperiodic_top_iff`: the universal relation on a nonempty type is aperiodic exactly when
+  the type is infinite.
 
 ## References
 
@@ -65,8 +68,14 @@ theorem isAperiodic_iff : E.IsAperiodic ↔ ∀ x, {y | E x y}.Infinite :=
   Iff.rfl
 
 /-- Equality on a nonempty type is not aperiodic. -/
+@[simp]
 theorem not_isAperiodic_bot [Nonempty X] : ¬ (⊥ : Setoid X).IsAperiodic := fun h =>
   h (Classical.arbitrary X) (by simp)
+
+/-- The universal relation on a nonempty type is aperiodic exactly when the type is infinite. -/
+@[simp]
+theorem isAperiodic_top_iff [Nonempty X] : (⊤ : Setoid X).IsAperiodic ↔ Infinite X := by
+  simp [isAperiodic_iff, top_def, infinite_univ_iff]
 
 variable [MeasurableSpace X]
 
@@ -80,12 +89,14 @@ theorem IsCBER.measurableSet_setOf_right (h : E.IsCBER) (x : X) : MeasurableSet 
   measurable_prodMk_left h.measurableSet_setOf
 
 /-- Equality is a countable Borel equivalence relation, on a space with measurable diagonal. -/
+@[simp]
 theorem isCBER_bot [MeasurableEq X] : (⊥ : Setoid X).IsCBER where
   measurableSet_setOf := measurableSet_eq_fun measurable_fst measurable_snd
   countable_setOf x := by simp
 
 /-- The universal relation is a countable Borel equivalence relation exactly when the space is
 countable. -/
+@[simp]
 theorem isCBER_top_iff : (⊤ : Setoid X).IsCBER ↔ Countable X := by
   simp only [isCBER_iff, top_def, Pi.top_apply, Prop.top_eq_true, ofPred_true, MeasurableSet.univ,
     countable_univ_iff, true_and]
@@ -106,22 +117,21 @@ theorem countable_setOf_orbitRel (x : X) : {y | orbitRel G X x y}.Countable := b
   refine (countable_range fun g : G => g • x).mono fun y hy => ?_
   exact mem_orbit_symm.1 (orbitRel_apply.1 hy)
 
-variable [MeasurableSpace X] [MeasurableEq X]
+variable [MeasurableSpace X] [MeasurableEq X] [MeasurableConstSMul G X]
 
 /-- The orbit relation of a countable group acting by measurable maps has measurable graph. -/
 @[to_additive /-- The orbit relation of a countable additive group acting by measurable maps has
 measurable graph. -/]
-theorem measurableSet_setOf_orbitRel (hG : ∀ g : G, Measurable fun x : X => g • x) :
+theorem measurableSet_setOf_orbitRel :
     MeasurableSet {p : X × X | orbitRel G X p.1 p.2} := by
   simp only [orbitRel_apply, mem_orbit_iff, ofPred_exists]
-  exact .iUnion fun g => measurableSet_eq_fun ((hG g).comp measurable_snd) measurable_fst
+  exact .iUnion fun g => measurableSet_eq_fun (measurable_snd.const_smul g) measurable_fst
 
 /-- **The orbit relation of a countable group acting by measurable maps is a countable Borel
 equivalence relation.** -/
 @[to_additive /-- **The orbit relation of a countable additive group acting by measurable maps is a
 countable Borel equivalence relation.** -/]
-theorem isCBER_orbitRel (hG : ∀ g : G, Measurable fun x : X => g • x) :
-    (orbitRel G X).IsCBER :=
-  ⟨measurableSet_setOf_orbitRel hG, countable_setOf_orbitRel⟩
+theorem isCBER_orbitRel : (orbitRel G X).IsCBER :=
+  ⟨measurableSet_setOf_orbitRel, countable_setOf_orbitRel⟩
 
 end MulAction

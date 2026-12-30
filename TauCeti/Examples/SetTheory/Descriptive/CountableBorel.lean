@@ -29,11 +29,10 @@ example : eZero.IsCBER ∧ eZero.IsAperiodic :=
 -- only countability of the class fails.
 example : MeasurableSet {p : (ℕ → Bool) × (ℕ → Bool) | (⊤ : Setoid (ℕ → Bool)) p.1 p.2} ∧
     (⊤ : Setoid (ℕ → Bool)).IsAperiodic ∧ ¬ (⊤ : Setoid (ℕ → Bool)).IsCBER := by
-  refine ⟨by simp [Setoid.top_def], Setoid.isAperiodic_iff.2 fun x => ?_, ?_⟩
-  · simpa [Setoid.top_def] using infinite_univ
-  · rw [Setoid.isCBER_top_iff, ← Cardinal.mk_le_aleph0_iff, not_le]
-    simpa using Cardinal.aleph0_lt_continuum
+  refine ⟨by simp [Setoid.top_def], Setoid.isAperiodic_top_iff.2 inferInstance, ?_⟩
+  rw [Setoid.isCBER_top_iff, ← Cardinal.mk_le_aleph0_iff, not_le]
+  simpa using Cardinal.aleph0_lt_continuum
 
 -- Translation of the real line by the integers.
 example : (AddAction.orbitRel (AddSubgroup.zmultiples (1 : ℝ)) ℝ).IsCBER :=
-  AddAction.isCBER_orbitRel fun g => measurable_const_add (g : ℝ)
+  AddAction.isCBER_orbitRel
