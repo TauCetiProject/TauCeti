@@ -84,24 +84,16 @@ theorem IsGloballyGenerated.eventually_pow_of_isAmple_mul
     (hb : (LineBundleClass.pullback I.subschemeι b).IsGloballyGenerated)
     (h : (b * mk hI.toInvertibleSheaf).IsAmple) :
     ∀ᶠ k : ℕ in atTop, (b ^ p ^ k).IsGloballyGenerated := by
-  obtain ⟨L, hL⟩ := mk_surjective (b * mk hI.toInvertibleSheaf)
   have hp : Tendsto (p ^ ·) atTop atTop :=
     tendsto_pow_atTop_atTop_of_one_lt (Fact.out : p.Prime).one_lt
   filter_upwards [hp.eventually (h.eventually_isGloballyGenerated_mul_pow 1), hp.eventually
-    (L.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple (hL ▸ h) f (𝟙_ X.Modules))]
-    with k hgen hvan
+    (h.eventually_subsingleton_cohomology_tensor_pow_sheaf f hI)] with k hgen hvan
   obtain ⟨M, hM⟩ := mk_surjective (b ^ p ^ k)
   have hJ := isEffectiveCartier_pow hI (p ^ k)
-  -- `M(-p ^ k D)` is the `p ^ k`-th power of `b(-D)`.
-  have hMJ : mk (M ⊗ hJ.toInvertibleSheaf) = mk L ^ p ^ k := by
-    rw [mk_tensorObj, hM, mk_toInvertibleSheaf_pow, hL, mul_pow]
-  obtain ⟨e⟩ := mk_eq_mk_iff.mp (hMJ.trans (mk_objTensorPow L (p ^ k)).symm)
   rw [← hM, isGloballyGenerated_mk_iff]
-  refine M.isGloballyGenerated_of_isEffectiveCartier hJ ?_ ?_ ?_
-  · refine (Modules.subsingleton_cohomology_congr ?_ 1).mpr (hvan 1 one_pos)
-    exact whiskerLeftIso _ (eqToIso hJ.toInvertibleSheaf_obj.symm) ≪≫ e ≪≫
-      eqToIso (L.objTensorPow_obj _) ≪≫ (λ_ _).symm
-  · rwa [← isGloballyGenerated_mk_iff, hMJ, hL, ← one_mul (_ ^ _)]
+  refine M.isGloballyGenerated_of_isEffectiveCartier hJ (hvan M hM 1 one_pos) ?_ ?_
+  · rwa [← isGloballyGenerated_mk_iff, mk_tensorObj, hM, mk_toInvertibleSheaf_pow, ← mul_pow,
+      ← one_mul (_ ^ _)]
   · rw [← isGloballyGenerated_mk_iff, ← pullback_mk, hM]
     exact hb.pullback_subschemeι_pow_of_pow_le hX le_rfl
 

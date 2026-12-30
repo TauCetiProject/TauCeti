@@ -29,9 +29,15 @@ to the image of the smooth variations (`TauCeti.OrthonormalFrameBundle.`
 The canonical spinor has constant norm, so these are the corresponding statements for
 nowhere-vanishing spinors in `TauCeti.SpinCStructure`. The arguments use neither the closedness of
 the Kähler form nor the choice of `A₀`, and the statements hold for every connection on the
-determinant circle bundle. The surjectivity of the linearization on Sobolev completions, which
-would make the solution nondegenerate, also needs the ellipticity of the gauge-fixed operator and is
-not proved here.
+determinant circle bundle. Together with the ellipticity of the gauge-fixed operator they give its
+bijectivity on smooth sections and on Sobolev spaces, which is proved in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Invertible`.
+
+## Smoothness assumptions
+
+Both theorems assume that the principal bundle of the canonical `Spinᶜ` structure and its frame map
+`hs` are smooth, because `J` is only assumed continuous. Both hold when `J` is smooth; the
+module docstring of `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` names the theorems.
 
 ## References
 
@@ -136,7 +142,10 @@ smooth variation `(θ, φ)` with
 `2 div θ♯ + Re⟪i √r u₀, φ⟫ = 0`, `d⁺θ = q'(√r u₀, φ)` and `D_A⁺ φ + (i / 2) c(θ♯) (√r u₀) = 0`,
 
 the kernel of the gauge-fixed linearization at `(A, √r u₀)`
-(`TauCeti.SpinCStructure.gaugeFixedLinearization`), is zero. -/
+(`TauCeti.SpinCStructure.gaugeFixedLinearization`), is zero.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which holds when `J` is smooth; see the module docstring. -/
 theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ (θ : SmoothForm IB B ℝ 1) (φ : ∀ y, (s_J).halfSpinorBundle o hQ b ρ hρ 1 y),
@@ -155,7 +164,10 @@ canonical line, and let `A` be a connection on the determinant circle bundle, fo
 `A₀`. For every sufficiently large `r`, a smooth
 function `f`, a smooth self-dual two-form `β` and a smooth negative spinor `χ` that are together
 `L²`-orthogonal to the gauge-fixed linearization at `(A, √r u₀)`
-(`TauCeti.SpinCStructure.gaugeFixedLinearization`) of every smooth variation `(θ, φ)` all vanish. -/
+(`TauCeti.SpinCStructure.gaugeFixedLinearization`) of every smooth variation `(θ, φ)` all vanish.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which holds when `J` is smooth; see the module docstring. -/
 theorem
     exists_forall_eq_zero_of_forall_integral_inner_gaugeFixedLinearization_canonicalSpinor_eq_zero
     [MeasurableSpace B] [BorelSpace B] (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0)

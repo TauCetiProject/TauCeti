@@ -234,8 +234,8 @@ def sectionPatchedExpansionRightNormalizedResolventParametrix {ι : Type*} [Fint
       (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))).comp
         (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
           N)).toSymbol (hr i))
-    fun i ↦ WeakParameterSymbol.hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
-      (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _ (hr i)
+    fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp
+      (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _).toSymbol (hr i)
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- The patched parametrix of an expansion `G(r) u` is the sum over the charts of the sections
@@ -384,9 +384,9 @@ private theorem exists_norm_sectionChartReading_expansionRightNormalizedResolven
       (WeakParameterSymbol.expansionRightNormalizedResolventParametrix p hp b N)
   -- The local parametrices `wA`, as Schwartz functions.
   set wA := fun (r : R) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ↦
-    ((WeakParameterSymbol.hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
+    (((WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp
       ψ₁.contDiff ψ₁.hasCompactSupport
-        (WeakParameterSymbol.expansionRightNormalizedResolventParametrix p hp b N)
+        (WeakParameterSymbol.expansionRightNormalizedResolventParametrix p hp b N)).toSymbol
         r.property).hasCompactSupport_quantizeSchwartzValue (uφ u)).toSchwartzMap
       (Symbol.contDiff_quantizeSchwartzValue _ _)
   have hwA (r : R) u : ⇑(wA r u) = _ := funext (HasCompactSupport.toSchwartzMap_toFun _ _)

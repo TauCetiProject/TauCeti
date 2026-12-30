@@ -49,6 +49,11 @@ sums `d` on a block `O`, the Laplacian identity
 `∑_{i, i' ∈ O} A i i' (sᵢ - sᵢ')² = 2 (d ∑ sᵢ² - ∑_{i, i' ∈ O} sᵢ A i i' sᵢ')` bounds the quadratic
 form on `O` below by `d ∑ sᵢ²`.
 
+For a symmetric matrix `M` over a commutative ring and vectors `a`, `ψ`, the form of `M` at the
+entrywise product `a ψ` differs from `(a a ψ)ᵀ M ψ` by half of `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y`,
+the identity of Duval and Reiner; when `M ψ = θ ψ`, `(a a ψ)ᵀ M ψ` is `θ` times the squared norm of
+`a ψ`, and the signs of the terms control the form of `M` on vectors `a ψ`.
+
 A symmetric matrix whose entries are divisible by `c` is `c • F` for a symmetric `F`; if its
 diagonal entries are also divisible by `2 * c`, it is `c • (D + Dᵀ)`, the shape in which even
 forms enter Hensel-type arguments when `2` is not a unit. The inverse of an invertible symmetric
@@ -102,6 +107,8 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 * `Matrix.IsSymm.mulVec_row_of_isIdempotentElem`: a symmetric idempotent matrix fixes its rows.
 * `Matrix.IsSymm.mul_sum_sq_le`: with nonpositive off-diagonal entries and constant row sums `d`
   on a block `O`, `d ∑_{i ∈ O} sᵢ² ≤ ∑_{i, i' ∈ O} sᵢ A i i' sᵢ'`.
+* `Matrix.IsSymm.sum_sum_mul_sub_sq_mul_mul`: for symmetric `M`,
+  `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y = 2 ((a a ψ)ᵀ M ψ - (a ψ)ᵀ M (a ψ))`.
 * `Matrix.IsSymm.exists_eq_smul`: a symmetric matrix with entries divisible by `c` is `c • F` for a
   symmetric `F`.
 * `Matrix.IsSymm.exists_eq_smul_add_transpose`: a symmetric matrix with entries divisible by `c`
@@ -126,6 +133,13 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 * `Matrix.exists_star_dotProduct_map_mulVec_eq_and_dotProduct_map_mul_mulVec_eq`: for a
   congruence `Jᵀ * G' * J = G` with `G'` symmetric, pairing with `v` through `G' * J` is the
   Hermitian product with a vector of the same norm.
+
+## References
+
+* A. M. Duval and V. Reiner, *Perron–Frobenius type results and discrete versions of nodal domain
+  theorems*, Linear Algebra Appl. 294 (1999), 259–268.
+* K. Naderi and K. Pankrashkin, *Introduction to Spectral Graph Theory*, Compact Textbooks in
+  Mathematics, Birkhäuser, 2025, Lemma 3.3.4.
 -/
 
 public section
@@ -338,6 +352,36 @@ theorem IsSymm.mul_sum_sq_le {ι R : Type*} [CommRing R] [LinearOrder R] [IsStri
       · simp
       · exact mul_nonpos_of_nonpos_of_nonneg (hoff i i' h) (sq_nonneg _)
   linarith
+
+/-- **The form of a symmetric matrix at a product.** For a symmetric matrix `M` over a commutative
+ring and vectors `a`, `ψ`, the sum `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y` is twice the difference
+between `(a a ψ)ᵀ M ψ` and the form `(a ψ)ᵀ M (a ψ)` of `M` at the entrywise product `a ψ`. When
+`M ψ = θ ψ`, the first term is `θ` times the squared norm of `a ψ`. This is the identity of
+Duval and Reiner (1999), Lemma 3.3.4 of Naderi and Pankrashkin (2025); see the references in the
+module docstring. -/
+theorem IsSymm.sum_sum_mul_sub_sq_mul_mul {n R : Type*} [Fintype n] [CommRing R]
+    {M : Matrix n n R} (hM : M.IsSymm) (a ψ : n → R) :
+    ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) =
+      2 * ((a * a * ψ) ⬝ᵥ M *ᵥ ψ - (a * ψ) ⬝ᵥ M *ᵥ (a * ψ)) := by
+  -- The terms `a y ^ 2` contribute as much as the terms `a x ^ 2`, by the symmetry of `M`.
+  have h : ∑ x, ∑ y, M x y * a y ^ 2 * (ψ x * ψ y) =
+      ∑ x, ∑ y, M x y * a x ^ 2 * (ψ x * ψ y) := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by rw [hM.apply]; ring
+  have h₁ : (a * a * ψ) ⬝ᵥ M *ᵥ ψ = ∑ x, ∑ y, M x y * a x ^ 2 * (ψ x * ψ y) := by
+    simp only [dotProduct, mulVec, Pi.mul_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  have h₂ : (a * ψ) ⬝ᵥ M *ᵥ (a * ψ) = ∑ x, ∑ y, M x y * (a x * ψ x) * (a y * ψ y) := by
+    simp only [dotProduct, mulVec, Pi.mul_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  have hexp : ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) =
+      ∑ x, ∑ y, M x y * a x ^ 2 * (ψ x * ψ y) + ∑ x, ∑ y, M x y * a y ^ 2 * (ψ x * ψ y) -
+        2 * ∑ x, ∑ y, M x y * (a x * ψ x) * (a y * ψ y) := by
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
+  rw [hexp, h, h₁, h₂]
+  ring
+
 
 /-- A symmetric matrix all of whose entries are divisible by `c` is `c • F` for a symmetric
 matrix `F`. -/

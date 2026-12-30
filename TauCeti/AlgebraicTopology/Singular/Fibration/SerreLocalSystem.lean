@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalenc
 public import TauCeti.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 public import TauCeti.Topology.Homotopy.TopCat.Path
+import TauCeti.CategoryTheory.MorphismProperty.Retract
 
 /-!
 # The local system of fibre homology of a Serre fibration
@@ -68,6 +69,13 @@ identification of the local system of fibre homology of a base change with a pul
 such maps
 (`TauCeti.TopCat.serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnPullbackFstIso_hom`).
 
+Contractible parameter spaces also compare the fibres of `p` with larger parts of its total space. A
+map `f` over `B` is a homology isomorphism on the base changes along a map `g : C ⟶ B` from a
+contractible space exactly when it is one on the fibres over any given point `g c`
+(`TauCeti.TopCat.isIso_singularHomologyMap_pullbackMapOfCompEq_iff`), and it is one on the fibres
+over the points `g c` if it is one over a nonempty subset of `B` whose inclusion factors through `g`
+(`TauCeti.TopCat.isIso_singularHomologyMap_preimageMap_singleton_of_comp_eq`).
+
 ## Main definitions
 
 * `TauCeti.TopCat.pullbackFiberTransport`: transport on homology over a contractible parameter
@@ -103,6 +111,9 @@ such maps
 * `TauCeti.TopCat.isIso_serreFiberLocalSystemOnMap`: a map over the base that is a weak homotopy
   equivalence on every fibre over `C` induces an isomorphism of local systems of fibre homology on
   `C`.
+* `TauCeti.TopCat.isIso_singularHomologyMap_preimageMap_singleton_iff_of_joined`: whether a map over
+  the base is a homology isomorphism on the fibres over a point depends only on the path component
+  of the point.
 * `TauCeti.TopCat.serreFiberLocalSystemMapOver_id`,
   `TauCeti.TopCat.serreFiberLocalSystemMapOver_comp_serreFiberLocalSystemMapOver`,
   `TauCeti.TopCat.serreFiberLocalSystemOnMap_id`,
@@ -774,6 +785,20 @@ theorem serreFiberLocalSystemMapOver_comp_serreFiberLocalSystemMapOver {E'' : To
   -- remove them by rewriting and they are removed definitionally.
   rfl
 
+/-- **A homology isomorphism on one fibre is one along its path component.** If `b` and `b'` are
+joined by a path in the base, a map `f` over the base between Serre fibrations induces an
+isomorphism on the homology of the fibres over `b` exactly when it does so over `b'`. -/
+theorem isIso_singularHomologyMap_preimageMap_singleton_iff_of_joined (hp : serreFibrations p)
+    (hp' : serreFibrations p') (hf : f ≫ p' = p) (q : ℕ) {b b' : B} (h : Joined b b') :
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map (f.preimageMap hf {b})) ↔
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (f.preimageMap hf {b'})) := by
+  obtain ⟨γ⟩ := h
+  have := NatTrans.isIso_app_iff_of_iso (serreFiberLocalSystemMapOver hp hp' M hf q)
+    (asIso (FundamentalGroupoid.fromPath (.mk γ)))
+  simpa only [serreFiberLocalSystemMapOver_app, isIso_comp_left_iff, isIso_comp_right_iff]
+    using this
+
 end TauCeti.TopCat
 
 /-! ### Maps of Serre fibrations over the base, on a subspace -/
@@ -973,5 +998,92 @@ theorem serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnPullbackFstIso_ho
       (Functor.map_comp _ _ _)
 
 end
+
+end TauCeti.TopCat
+
+/-! ### Base change to a contractible space -/
+
+namespace TauCeti.TopCat
+
+variable {E E' B : _root_.TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
+
+variable (hp : serreFibrations p) (hp' : serreFibrations p') {R : Type w} [Ring R]
+  (M : ModuleCat.{u} R) (q : ℕ)
+include hp hp'
+
+/-- **Base change along a contractible space sees the fibre.** For a map `f` of Serre fibrations
+over `B` and a map `g : C ⟶ B` from a contractible space, `f` induces an isomorphism on the homology
+of the base changes along `g` exactly when it induces one on the homology of the fibres over `g c`.
+-/
+theorem isIso_singularHomologyMap_pullbackMapOfCompEq_iff (hf : f ≫ p' = p)
+    {C : _root_.TopCat.{u}} [ContractibleSpace C] (g : C ⟶ B) (c : C) :
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (_root_.TopCat.pullbackMapOfCompEq g hf)) ↔
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (f.preimageMap hf {g c})) := by
+  let H := (singularHomologyFunctor (ModuleCat.{u} R) q).obj M
+  have h₁ : IsIso (H.map (p.pullbackFiberι g (rfl : g c = g c))) :=
+    isIso_singularHomologyMap_pullbackFiberι hp M q g rfl
+  have h₂ : IsIso (H.map (p'.pullbackFiberι g (rfl : g c = g c))) :=
+    isIso_singularHomologyMap_pullbackFiberι hp' M q g rfl
+  have hcomm : p.pullbackFiberι g (rfl : g c = g c) ≫ _root_.TopCat.pullbackMapOfCompEq g hf =
+      f.preimageMap hf {g c} ≫ p'.pullbackFiberι g rfl := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      _root_.TopCat.coe_pullbackMapOfCompEq_apply, TopCat.Hom.coe_pullbackFiberι_apply,
+      TopCat.Hom.coe_pullbackFiberι_apply, TopCat.Hom.coe_preimageMap_apply]
+  have hH := congrArg H.map hcomm
+  rw [H.map_comp, H.map_comp] at hH
+  exact ⟨fun _ ↦ IsIso.of_isIso_fac_right hH.symm, fun _ ↦ IsIso.of_isIso_fac_left hH⟩
+
+/-- **A homology isomorphism over a subset contractible in the base is one on fibres.** Let `f` be a
+map of Serre fibrations over `B`, and `S ⊆ B` a nonempty subset whose inclusion factors as `j ≫ g`
+through a contractible space `C`. If `f` induces an isomorphism on the homology of the parts over
+`S`, it induces one on the homology of the fibres over every point `g c`. -/
+theorem isIso_singularHomologyMap_preimageMap_singleton_of_comp_eq (hf : f ≫ p' = p) {S : Set B}
+    {C : _root_.TopCat.{u}} [ContractibleSpace C] (g : C ⟶ B) (j : _root_.TopCat.of S ⟶ C)
+    (hj : j ≫ g = _root_.TopCat.ofHom (ContinuousMap.subtypeVal S)) (hS : S.Nonempty)
+    (h : IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (f.preimageMap hf S))) (c : C) :
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (f.preimageMap hf {g c})) := by
+  let H := (singularHomologyFunctor (ModuleCat.{u} R) q).obj M
+  obtain ⟨b, hb⟩ := hS
+  have hjb (s : S) : g (j s) = s := ConcreteCategory.congr_hom hj s
+  -- By the previous theorem the points of `C` are interchangeable, so take the one under `b ∈ S`.
+  rw [← isIso_singularHomologyMap_pullbackMapOfCompEq_iff hp hp' M q hf g c,
+    isIso_singularHomologyMap_pullbackMapOfCompEq_iff hp hp' M q hf g (j ⟨b, hb⟩), hjb ⟨b, hb⟩]
+  -- The part of a space over `S` maps to the base change along `g`, by `x ↦ (j (r x), x)`.
+  let l {X : _root_.TopCat.{u}} (r : X ⟶ B) : _root_.TopCat.of (r ⁻¹' S) ⟶
+      _root_.TopCat.of {x : C × X // g x.1 = r x.2} :=
+    _root_.TopCat.ofHom ⟨fun x ↦ ⟨(j ⟨r x, x.property⟩, x), hjb _⟩, by fun_prop⟩
+  have hl_coe {X : _root_.TopCat.{u}} (r : X ⟶ B) (x : r ⁻¹' S) :
+      (l r x : C × X) = (j ⟨r x, x.property⟩, x.val) := rfl
+  have hi_coe {X : _root_.TopCat.{u}} (r : X ⟶ B) (x : r.fiber b) :
+      (r.hom.preimageInclusion hb x : X) = x.val := r.hom.coe_preimageInclusion_apply hb x
+  -- The composite of the inclusion of the fibre with this map is the inclusion of the fibre in the
+  -- base change, a homology isomorphism.
+  have hil {X : _root_.TopCat.{u}} (r : X ⟶ B) (hr : serreFibrations r) :
+      IsIso (H.map (r.hom.preimageInclusion hb) ≫ H.map (l r)) := by
+    have : r.hom.preimageInclusion hb ≫ l r = r.pullbackFiberι g (hjb ⟨b, hb⟩) := by
+      refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
+      have hx : r x.val = b := x.property
+      rw [ConcreteCategory.comp_apply, hl_coe, TopCat.Hom.coe_pullbackFiberι_apply]
+      simp only [hi_coe, hx]
+    rw [← H.map_comp, this]
+    exact isIso_singularHomologyMap_pullbackFiberι hr M q g _
+  have hl : l p ≫ _root_.TopCat.pullbackMapOfCompEq g hf = f.preimageMap hf S ≫ l p' := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
+    have hx : p' (f x.val) = p x.val := ConcreteCategory.congr_hom hf x.val
+    have hy : (f.preimageMap hf S x : E') = f x.val := TopCat.Hom.coe_preimageMap_apply ..
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      _root_.TopCat.coe_pullbackMapOfCompEq_apply, hl_coe, hl_coe]
+    simp only [hy, hx]
+  -- So on homology the map of fibres is a retract of the map of the parts over `S`.
+  have := hil p hp
+  have := hil p' hp'
+  exact (MorphismProperty.isomorphisms _).of_ladder_isIso_comp
+    ((CommSq.mk (f.preimageInclusion_comp_preimageMap hf hb)).map H).w
+    ((CommSq.mk hl).map H).w h
 
 end TauCeti.TopCat

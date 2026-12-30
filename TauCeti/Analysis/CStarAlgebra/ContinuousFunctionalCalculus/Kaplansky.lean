@@ -10,6 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 import TauCeti.Algebra.Order.Field.DivOneAddSq
+import TauCeti.Topology.Algebra.Order.DivOneAddSq
 
 /-!
 # The Kaplansky function
@@ -64,14 +65,6 @@ theorem kaplanskyFun_def (t : ℝ) : kaplanskyFun t = 2 * t / (1 + t ^ 2) := (rf
 theorem kaplanskyFunInv_def (s : ℝ) : kaplanskyFunInv s = s / (1 + √(1 - s ^ 2)) := (rfl)
 
 private theorem one_add_sq_pos (t : ℝ) : 0 < 1 + t ^ 2 := by positivity
-
-/-- The function `ρ t = (1 + t ^ 2)⁻¹` of the Kaplansky difference identity is continuous. -/
-theorem continuous_inv_one_add_sq : Continuous fun t : ℝ => (1 + t ^ 2)⁻¹ :=
-  (continuous_const.add (continuous_pow 2)).inv₀ fun t => (one_add_sq_pos t).ne'
-
-/-- The function `σ t = t / (1 + t ^ 2)` of the Kaplansky difference identity is continuous. -/
-theorem continuous_div_one_add_sq : Continuous fun t : ℝ => t / (1 + t ^ 2) :=
-  continuous_id.div (continuous_const.add (continuous_pow 2)) fun t => (one_add_sq_pos t).ne'
 
 @[fun_prop]
 theorem continuous_kaplanskyFun : Continuous kaplanskyFun :=
