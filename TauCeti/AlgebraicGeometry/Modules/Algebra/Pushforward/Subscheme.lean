@@ -74,7 +74,8 @@ theorem restrictFunctions_app (U : X.Opens) (x : Γ(f.pushforwardStructureAlgebr
   -- the two sides differ only in how the open `f ⁻¹ᵁ U` is presented
   rfl
 
-/-- Restriction of functions to a closed subscheme is surjective. -/
+/-- When `f` is affine, restriction of functions `f_* 𝒪_Y ⟶ (f ∘ ι)_* 𝒪_{V(I)}` to a closed
+subscheme is an epimorphism: it is surjective on sections over every affine open of `X`. -/
 instance epi_restrictFunctions [IsAffineHom f] : Epi (I.restrictFunctions f) := by
   refine Scheme.Modules.Hom.epi_of_surjective_on_affineOpens _ fun U hU y ↦ ?_
   obtain ⟨x, hx⟩ := Scheme.Hom.app_surjective I.subschemeι (f ⁻¹ᵁ U) (hU.preimage f) y
