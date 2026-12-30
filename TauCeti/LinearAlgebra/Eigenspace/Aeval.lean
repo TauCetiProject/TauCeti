@@ -25,7 +25,7 @@ by `(f - μ) ^ k` is killed by `(p(f) - p(μ)) ^ k`: the generalized eigenspace 
 level `k` is contained in that of `p(f)` at `p(μ)`
 (`Module.End.genEigenspace_le_genEigenspace_aeval`), and in particular so is the maximal one
 (`Module.End.maxGenEigenspace_le_maxGenEigenspace_aeval`). For `p = c X + d` this compares `f` with
-`c f + d` (`Module.End.maxGenEigenspace_le_maxGenEigenspace_smul_add_smul_one`). The reason is that
+`c f + d` (`Module.End.genEigenspace_le_genEigenspace_smul_add_smul_one`). The reason is that
 `p - p(μ)` is divisible by `X - μ`, and the quotient evaluated at `f` commutes with `f - μ`. This is
 the eigenspace form of the spectral mapping theorem for the characteristic roots of `p(f)`.
 
@@ -132,16 +132,16 @@ theorem maxGenEigenspace_le_maxGenEigenspace_aeval {R M : Type*} [CommRing R] [A
     f.maxGenEigenspace μ ≤ (aeval f p).maxGenEigenspace (p.eval μ) :=
   genEigenspace_le_genEigenspace_aeval f p μ ⊤
 
-/-- The maximal generalized eigenspace of an endomorphism `f` at `μ` is contained in the maximal
-generalized eigenspace of `c f + d` at `c μ + d`. -/
-theorem maxGenEigenspace_le_maxGenEigenspace_smul_add_smul_one {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] (f : End R M) (c d μ : R) :
-    f.maxGenEigenspace μ ≤ (c • f + d • (1 : End R M)).maxGenEigenspace (c * μ + d) := by
+/-- The generalized eigenspace of an endomorphism `f` at `μ` of level `k` is contained in the
+generalized eigenspace of `c f + d` at `c μ + d` of the same level. -/
+theorem genEigenspace_le_genEigenspace_smul_add_smul_one {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (f : End R M) (c d μ : R) (k : ℕ∞) :
+    f.genEigenspace μ k ≤ (c • f + d • (1 : End R M)).genEigenspace (c * μ + d) k := by
   have h : aeval f (C c * X + C d) = c • f + d • (1 : End R M) := by
     rw [map_add, map_mul, aeval_X, aeval_C, aeval_C, Algebra.smul_def, Algebra.smul_def, mul_one]
   have he : (C c * X + C d).eval μ = c * μ + d := by simp
   rw [← h, ← he]
-  exact maxGenEigenspace_le_maxGenEigenspace_aeval f _ μ
+  exact genEigenspace_le_genEigenspace_aeval f _ μ k
 
 /-- If a nonzero vector is killed by `p(f)` for a nonzero polynomial `p` that splits, then some root
 of `p` is an eigenvalue of `f`. The space need not be finite-dimensional. -/

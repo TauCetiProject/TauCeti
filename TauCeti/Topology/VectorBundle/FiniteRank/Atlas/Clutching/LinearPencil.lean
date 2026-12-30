@@ -8,16 +8,16 @@ module
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Sphere
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.LinearPencil
 import TauCeti.Analysis.Complex.NormSq
-import TauCeti.CategoryTheory.Preadditive.Indecomposable
 import TauCeti.Topology.Circle.Degree.Disc
 
 /-!
 # Bundles clutched by linear pencils
 
-Let `E` and `F` be complex vector bundles over a paracompact regular space `X`, for instance a
-compact Hausdorff space, and `z a + b` an invertible linear pencil from `E` to `F` over `X × S¹`. We
-show that the bundle over `X × S²` clutched by `zᵏ (z a + b)` is the direct sum of two bundles
-clutched by powers of `z`: by `zᵏ⁺¹` from the inner spectral subbundle `V` of `E`
+Let `X` be a paracompact regular space over which idempotent endomorphisms of bundles split, for
+instance a compact Hausdorff space (`TauCeti.FiniteRankAtlas.isIdempotentComplete`). Let `E` and `F`
+be complex vector bundles over `X` and `z a + b` an invertible linear pencil from `E` to `F` over
+`X × S¹`. We show that the bundle over `X × S²` clutched by `zᵏ (z a + b)` is the direct sum of two
+bundles clutched by powers of `z`: by `zᵏ⁺¹` from the inner spectral subbundle `V` of `E`
 (`TauCeti.FiniteRankAtlas.linearPencilInner`) and by `zᵏ` from the outer one `W`
 (`TauCeti.FiniteRankAtlas.linearPencilOuter`). For `k = 0` the first bundle is the twist of `V` by
 the line bundle with clutching function `z`, and the second is the pullback of `W`.
@@ -37,6 +37,13 @@ two discs takes the place of the usual homotopy of clutching functions.
 * `TauCeti.FiniteRankAtlas.nonempty_sphereClutchingFunctor_obj_linearPencil_iso_biprod_pullback`:
   the case `k = 0`.
 
+## Implementation notes
+
+The fibre over `(x, ζ)` of the pullback of `E` to `X × S¹`, or to the product with the disc, is that
+of `E` over `x`, but only after unfolding `pullback`. Where the proofs below compare fibre maps over
+the product with fibre maps over `X`, lemmas are therefore applied by unification, as terms, rather
+than by `rw`.
+
 ## References
 
 * M. F. Atiyah and R. Bott, *On the periodicity theorem for complex vector bundles*, Acta Math. 112
@@ -55,15 +62,6 @@ namespace TauCeti.FiniteRankAtlas
 universe u
 
 variable {X : Type u} [TopologicalSpace X] {E F : FiniteRankAtlas ℂ X}
-
-/-- If `z` is in the unit disc and `ν` in the half-plane `re w < 1 / 2`, then `z ν + (1 - ν)` does
-not vanish. -/
-private theorem sub_one_mul_add_one_ne_zero {z ν : ℂ} (hz : ‖z‖ ≤ 1) (hν : ν.re < 1 / 2) :
-    (z - 1) * ν + 1 ≠ 0 := by
-  intro h
-  have h1 : z ≠ 1 := by rintro rfl; simp at h
-  have h2 : ν = (1 - z)⁻¹ := eq_inv_of_mul_eq_one_left (by linear_combination -h)
-  exact hν.not_ge (h2 ▸ (Complex.one_half_le_re_inv_one_sub_iff h1).2 hz)
 
 /-- If `s w * ν + t w` never vanishes for `w` in the unit disc and `ν` an eigenvalue of the
 endomorphism `S`, the maps `s w S + t w` form an automorphism over the product with the disc. -/
@@ -88,6 +86,7 @@ private theorem exists_iso_fiberMap_eq_smul_add {A : FiniteRankAtlas ℂ X} {S :
   exact LinearMap.congr_fun ((fiberMap_add _ _ (x, w)).trans (congrArg₂ (· + ·) hS h1)) v
 
 /-- The clutching function `zᵏ (z a + b)` on vectors. -/
+-- Here and in the next lemma, the fibres over `(x, ζ)` and over `x` agree by unfolding `pullback`.
 private theorem fiberMap_circlePow_smul_linearPencilHom_apply (k : ℤ) (a b : E ⟶ F) (x : X)
     (ζ : Circle) (v : E.Fiber x) :
     (circlePow X k • linearPencilHom a b).fiberMap (x, ζ) v =
@@ -101,49 +100,15 @@ private theorem fiberMap_circlePow_smul_id_apply (k : ℤ) (x : X) (ζ : Circle)
   LinearMap.congr_fun ((fiberMap_smul (circlePow X k) (𝟙 (E.pullback .fst)) (x, ζ)).trans
     (congrArg₂ (· • ·) (circlePow_apply k (x, ζ)) (fiberMap_id (E.pullback .fst) (x, ζ)))) v
 
-/-- An invertible pencil times a power of the coordinate of the circle is a clutching
-isomorphism. -/
-private theorem exists_iso_hom_eq_circlePow_smul (k : ℤ) (a b : E ⟶ F)
-    [IsIso (linearPencilHom a b)] :
-    ∃ f : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst,
-      f.hom = circlePow X k • linearPencilHom a b := by
-  have h : circlePow X k * circlePow X (-k) = 1 := by
-    rw [← circlePow_add, add_neg_cancel, circlePow_zero]
-  exact ⟨⟨circlePow X k • linearPencilHom a b, circlePow X (-k) • inv (linearPencilHom a b),
-    by rw [Linear.smul_comp, Linear.comp_smul, smul_smul, h, one_smul, IsIso.hom_inv_id],
-    by rw [Linear.smul_comp, Linear.comp_smul, smul_smul, mul_comm, h, one_smul,
-      IsIso.inv_hom_id]⟩, rfl⟩
+/-- The clutching isomorphism `zᵏ (z a + b)`, written with `TauCeti.FiniteRankAtlas.circlePowIso`,
+is `zᵏ` times the pencil. -/
+private theorem trans_circlePowIso_hom_eq {a b : E ⟶ F}
+    {φ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst}
+    (hφ : φ.hom = linearPencilHom a b) (k : ℤ) :
+    (φ ≪≫ circlePowIso _ k).hom = circlePow X k • linearPencilHom a b := by
+  simp [hφ]
 
 variable [ParacompactSpace X] [RegularSpace X]
-
-/-- Two complementary retracts `V` and `W` of `E`, and an isomorphism `c : E ≅ F`, split the bundle
-clutched by `f` if `f` corresponds under them to isomorphisms `p` and `q`. -/
-private theorem nonempty_sphereClutchingFunctor_obj_iso_biprod {V W : FiniteRankAtlas ℂ X}
-    (R : Retract V E) (T : Retract W E) (hRT : R.r ≫ R.i + T.r ≫ T.i = 𝟙 E) (c : E ≅ F)
-    {f : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst}
-    {p : V.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ V.pullback .fst}
-    {q : W.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ W.pullback .fst}
-    (hpi : pullbackMap .fst R.i ≫ f.hom = p.hom ≫ pullbackMap .fst (R.i ≫ c.hom))
-    (hpr : pullbackMap .fst R.r ≫ p.hom = f.hom ≫ pullbackMap .fst (c.inv ≫ R.r))
-    (hqi : pullbackMap .fst T.i ≫ f.hom = q.hom ≫ pullbackMap .fst (T.i ≫ c.hom))
-    (hqr : pullbackMap .fst T.r ≫ q.hom = f.hom ≫ pullbackMap .fst (c.inv ≫ T.r)) :
-    Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨E, F, f⟩ ≅
-      (sphereClutchingFunctor ℂ X).obj ⟨V, V, p⟩ ⊞ (sphereClutchingFunctor ℂ X).obj ⟨W, W, q⟩) := by
-  let iV : (⟨V, V, p⟩ : ProdClutchingData ℂ X Circle) ⟶ ⟨E, F, f⟩ := ⟨R.i, R.i ≫ c.hom, hpi⟩
-  let rV : (⟨E, F, f⟩ : ProdClutchingData ℂ X Circle) ⟶ ⟨V, V, p⟩ := ⟨R.r, c.inv ≫ R.r, hpr⟩
-  let iW : (⟨W, W, q⟩ : ProdClutchingData ℂ X Circle) ⟶ ⟨E, F, f⟩ := ⟨T.i, T.i ≫ c.hom, hqi⟩
-  let rW : (⟨E, F, f⟩ : ProdClutchingData ℂ X Circle) ⟶ ⟨W, W, q⟩ := ⟨T.r, c.inv ≫ T.r, hqr⟩
-  have hV : iV ≫ rV = 𝟙 _ := by ext : 1 <;> simp [iV, rV]
-  have hW : iW ≫ rW = 𝟙 _ := by ext : 1 <;> simp [iW, rW]
-  have h : rV ≫ iV + rW ≫ iW = 𝟙 _ := by
-    ext : 1
-    · simpa [iV, rV, iW, rW] using hRT
-    · have := congrArg (c.inv ≫ · ≫ c.hom) hRT
-      simpa [iV, rV, iW, rW] using this
-  let G := sphereClutchingFunctor ℂ X
-  exact ⟨isoBiprodOfRetracts (G.map iV) (G.map rV) (G.map iW) (G.map rW)
-    (by rw [← G.map_comp, hV, G.map_id]) (by rw [← G.map_comp, hW, G.map_id])
-    (by rw [← G.map_comp, ← G.map_comp, ← G.map_add, h, G.map_id])⟩
 
 /-- If the eigenvalues of `S` have real part greater than `1 / 2`, the clutching function
 `zᵏ (z S + (1 - S))` gives the same bundle as `zᵏ⁺¹`: the function `S + z⁻¹ (1 - S)` extends to the
@@ -160,7 +125,7 @@ private theorem nonempty_sphereClutchingFunctor_obj_iso_of_one_half_lt {V : Fini
       have h1 : 1 / 2 < ν.re := by
         by_contra h
         exact spectrumAvoids_iff_not_hasEigenvalue.1 hS x ν h hν
-      have := sub_one_mul_add_one_ne_zero (z := w) (ν := 1 - ν)
+      have := Complex.sub_one_mul_add_one_ne_zero (z := w) (ν := 1 - ν)
         (mem_closedBall_zero_iff.1 w.property) (by rw [Complex.sub_re, Complex.one_re]; linarith)
       convert this using 1
       simp only [ContinuousMap.coe_mk]
@@ -193,7 +158,7 @@ private theorem nonempty_sphereClutchingFunctor_obj_iso_of_lt_one_half {W : Fini
     Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨W, W, f⟩ ≅
       (sphereClutchingFunctor ℂ X).obj ⟨W, W, q⟩) := by
   obtain ⟨α, hα⟩ := exists_iso_fiberMap_eq_smul_add (S := S) ⟨fun w ↦ (w : ℂ) - 1, by fun_prop⟩ 1
-    fun w x ν hν ↦ sub_one_mul_add_one_ne_zero (mem_closedBall_zero_iff.1 w.property)
+    fun w x ν hν ↦ Complex.sub_one_mul_add_one_ne_zero (mem_closedBall_zero_iff.1 w.property)
       (not_le.1 fun h ↦ spectrumAvoids_iff_not_hasEigenvalue.1 hS x ν h hν)
   refine (nonempty_sphereClutchingFunctor_obj_iso_obj_iff
     (P := ⟨W, W, f⟩) (Q := ⟨W, W, q⟩)).2 ⟨α, .refl _, fun x ζ v ↦ ?_⟩
@@ -208,48 +173,64 @@ private theorem nonempty_sphereClutchingFunctor_obj_iso_of_lt_one_half {W : Fini
 
 variable [IsIdempotentComplete (FiniteRankAtlas ℂ X)]
 
+omit [ParacompactSpace X] [RegularSpace X] in
+/-- The projection to a spectral subbundle for the operator `(a + b)⁻¹ a`, with restriction `S`,
+intertwines the clutching isomorphisms `zᵏ (z a + b)` and `zᵏ (z S + (1 - S))`. -/
+private theorem pullbackMap_spectralRetract_r_comp_trans_circlePowIso_hom {a b : E ⟶ F}
+    [IsIso (linearPencilHom a b)]
+    {φ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst}
+    (hφ : φ.hom = linearPencilHom a b) {U : Set ℂ}
+    (hU : SpectrumAvoids (pencilOperator a b) (frontier U))
+    {ψ : (spectralSubbundle _ U hU).pullback (ContinuousMap.fst : C(X × Circle, X)) ≅
+      (spectralSubbundle _ U hU).pullback .fst}
+    (hψ : ψ.hom = linearPencilHom (spectralRestrict hU) (𝟙 _ - spectralRestrict hU)) (k : ℤ) :
+    pullbackMap .fst (spectralRetract hU).r ≫ (ψ ≪≫ circlePowIso _ k).hom =
+      (φ ≪≫ circlePowIso _ k).hom ≫ pullbackMap .fst (inv (a + b) ≫ (spectralRetract hU).r) := by
+  rw [trans_circlePowIso_hom_eq hφ, trans_circlePowIso_hom_eq hψ, Linear.comp_smul,
+    Linear.smul_comp, linearPencilHom_comp_pullbackMap_spectralRetract_r]
+
 /-- **Splitting of the bundle clutched by a linear pencil.** Let `z a + b` be an invertible pencil
 from `E` to `F`, with inner and outer spectral subbundles `V` and `W` of `E`. The bundle over
 `X × S²` clutched from `E` and `F` by `zᵏ (z a + b)` is the direct sum of the bundle clutched from
 `V` by `zᵏ⁺¹` and the bundle clutched from `W` by `zᵏ`. -/
 theorem nonempty_sphereClutchingFunctor_obj_linearPencil_iso_biprod (a b : E ⟶ F)
-    [IsIso (linearPencilHom a b)] {k : ℤ}
-    {f : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst}
-    {p : (linearPencilInner a b).pullback (ContinuousMap.fst : C(X × Circle, X)) ≅
-      (linearPencilInner a b).pullback .fst}
-    {q : (linearPencilOuter a b).pullback (ContinuousMap.fst : C(X × Circle, X)) ≅
-      (linearPencilOuter a b).pullback .fst}
-    (hf : f.hom = circlePow X k • linearPencilHom a b) (hp : p.hom = circlePow X (k + 1) • 𝟙 _)
-    (hq : q.hom = circlePow X k • 𝟙 _) :
-    Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨E, F, f⟩ ≅
-      (sphereClutchingFunctor ℂ X).obj ⟨linearPencilInner a b, linearPencilInner a b, p⟩ ⊞
-        (sphereClutchingFunctor ℂ X).obj ⟨linearPencilOuter a b, linearPencilOuter a b, q⟩) := by
+    [IsIso (linearPencilHom a b)]
+    {φ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst}
+    (hφ : φ.hom = linearPencilHom a b) (k : ℤ) :
+    Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨E, F, φ ≪≫ circlePowIso _ k⟩ ≅
+      (sphereClutchingFunctor ℂ X).obj
+          ⟨linearPencilInner a b, linearPencilInner a b, circlePowIso _ (k + 1)⟩ ⊞
+        (sphereClutchingFunctor ℂ X).obj
+          ⟨linearPencilOuter a b, linearPencilOuter a b, circlePowIso _ k⟩) := by
   have h := spectrumAvoids_pencilOperator a b
   have hV := spectrumAvoids_spectralRestrict_compl_right h
   have hW := spectrumAvoids_spectralRestrict_pencilOperator_outer a b
   -- The restrictions `S` of the operator to the two subbundles give invertible pencils
-  -- `z S + (1 - S)`, and the clutching data split into the data given by these.
+  -- `z S + (1 - S)`, and the clutching datum splits into the data given by these.
   have := isIso_linearPencilHom_id_sub_iff.2 (hV.mono fun w hw ↦ hw.le.not_gt)
   have := isIso_linearPencilHom_id_sub_iff.2 (hW.mono fun w hw ↦ hw.ge)
-  obtain ⟨p', hp'⟩ := exists_iso_hom_eq_circlePow_smul k (spectralRestrict h)
-    (𝟙 _ - spectralRestrict h)
-  obtain ⟨q', hq'⟩ := exists_iso_hom_eq_circlePow_smul k (spectralRestrict h.frontier_compl)
-    (𝟙 _ - spectralRestrict h.frontier_compl)
-  obtain ⟨e⟩ := nonempty_sphereClutchingFunctor_obj_iso_biprod (f := f) (p := p') (q := q')
-    (spectralRetract h) (spectralRetract h.frontier_compl)
-    (by rw [spectralRetract_r_i, spectralRetract_r_i, spectralProjector_compl h, add_sub_cancel])
-    (asIso (a + b))
-    (by rw [hf, hp', asIso_hom, Linear.comp_smul, Linear.smul_comp,
-      linearPencilHom_spectralRestrict_comp])
-    (by rw [hf, hp', asIso_inv, Linear.comp_smul, Linear.smul_comp,
-      linearPencilHom_comp_pullbackMap_spectralRetract_r])
-    (by rw [hf, hq', asIso_hom, Linear.comp_smul, Linear.smul_comp,
-      linearPencilHom_spectralRestrict_comp])
-    (by rw [hf, hq', asIso_inv, Linear.comp_smul, Linear.smul_comp,
-      linearPencilHom_comp_pullbackMap_spectralRetract_r])
+  let p := asIso (linearPencilHom (spectralRestrict h) (𝟙 _ - spectralRestrict h))
+  let q := asIso (linearPencilHom (spectralRestrict h.frontier_compl)
+    (𝟙 _ - spectralRestrict h.frontier_compl))
+  let c := (asIso (a + b)).symm ≪≫ spectralSplitting h
+  have hc₁ : c.hom ≫ biprod.fst = inv (a + b) ≫ (spectralRetract h).r := by simp [c]
+  have hc₂ : c.hom ≫ biprod.snd = inv (a + b) ≫ (spectralRetract h.frontier_compl).r := by simp [c]
+  obtain ⟨e⟩ := nonempty_prodClutchingFunctor_obj_iso_biprod
+    (sq := OnePoint.isPushout_prod_disc X)
+    (hm := isClosedEmbedding_circleToClosedBall zero_lt_one)
+    (R := ⟨E, F, φ ≪≫ circlePowIso _ k⟩) (P := ⟨_, _, p ≪≫ circlePowIso _ k⟩)
+    (Q := ⟨_, _, q ≪≫ circlePowIso _ k⟩) (spectralSplitting h) c
+    (by
+      rw [hc₁, spectralSplitting_hom, biprod.lift_fst]
+      exact pullbackMap_spectralRetract_r_comp_trans_circlePowIso_hom hφ h rfl k)
+    (by
+      rw [hc₂, spectralSplitting_hom, biprod.lift_snd]
+      exact pullbackMap_spectralRetract_r_comp_trans_circlePowIso_hom hφ h.frontier_compl rfl k)
   -- Replace the two pencils by `z` and `1`.
-  obtain ⟨e₁⟩ := nonempty_sphereClutchingFunctor_obj_iso_of_one_half_lt hV hp' hp
-  obtain ⟨e₂⟩ := nonempty_sphereClutchingFunctor_obj_iso_of_lt_one_half hW hq' hq
+  obtain ⟨e₁⟩ := nonempty_sphereClutchingFunctor_obj_iso_of_one_half_lt hV
+    (trans_circlePowIso_hom_eq (φ := p) rfl k) (circlePowIso_hom _ (k + 1))
+  obtain ⟨e₂⟩ := nonempty_sphereClutchingFunctor_obj_iso_of_lt_one_half hW
+    (trans_circlePowIso_hom_eq (φ := q) rfl k) (circlePowIso_hom _ k)
   exact ⟨e ≪≫ biprod.mapIso e₁ e₂⟩
 
 /-- **Splitting of the bundle clutched by a linear pencil**, without a power of `z`. The bundle over
@@ -257,17 +238,16 @@ theorem nonempty_sphereClutchingFunctor_obj_linearPencil_iso_biprod (a b : E ⟶
 the inner spectral subbundle by `z` and the pullback of the outer spectral subbundle. -/
 theorem nonempty_sphereClutchingFunctor_obj_linearPencil_iso_biprod_pullback (a b : E ⟶ F)
     [IsIso (linearPencilHom a b)]
-    {f : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst}
-    {p : (linearPencilInner a b).pullback (ContinuousMap.fst : C(X × Circle, X)) ≅
-      (linearPencilInner a b).pullback .fst}
-    (hf : f.hom = linearPencilHom a b) (hp : p.hom = circlePow X 1 • 𝟙 _) :
-    Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨E, F, f⟩ ≅
-      (sphereClutchingFunctor ℂ X).obj ⟨linearPencilInner a b, linearPencilInner a b, p⟩ ⊞
+    {φ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst}
+    (hφ : φ.hom = linearPencilHom a b) :
+    Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨E, F, φ⟩ ≅
+      (sphereClutchingFunctor ℂ X).obj
+          ⟨linearPencilInner a b, linearPencilInner a b, circlePowIso _ 1⟩ ⊞
         (linearPencilOuter a b).pullback (ContinuousMap.fst : C(X × OnePoint ℂ, X))) := by
-  obtain ⟨e⟩ := nonempty_sphereClutchingFunctor_obj_linearPencil_iso_biprod a b (k := 0)
-    (f := f) (p := p) (q := .refl _) (by rw [hf, circlePow_zero, one_smul])
-    (by rw [hp, zero_add]) (by rw [Iso.refl_hom, circlePow_zero, one_smul])
-  exact (nonempty_prodClutchingFunctor_obj_refl_iso (linearPencilOuter a b)).map fun e' ↦
-    e ≪≫ biprod.mapIso (.refl _) e'
+  obtain ⟨e⟩ := nonempty_sphereClutchingFunctor_obj_linearPencil_iso_biprod a b hφ 0
+  obtain ⟨e'⟩ := nonempty_prodClutchingFunctor_obj_refl_iso (sq := OnePoint.isPushout_prod_disc X)
+    (hm := isClosedEmbedding_circleToClosedBall zero_lt_one) (linearPencilOuter a b)
+  simp only [circlePowIso_zero, zero_add] at e
+  exact ⟨e ≪≫ biprod.mapIso (.refl _) e'⟩
 
 end TauCeti.FiniteRankAtlas

@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateHom
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Chart coordinates of variable-rank bundle atlases
@@ -54,7 +55,8 @@ variable-rank form of `TauCeti.FiniteRankBundleCore.constIso`.
 * `FiniteRankAtlas.continuousOn_inChartCoordinates_of_pullback`: the expressions of a bundle map
   between pullbacks, in charts of the original bundles, vary continuously.
 * `FiniteRankAtlas.isOpen_setOf_bijective_fiberMap`: the points where a morphism is bijective on the
-  fibre form an open set.
+  fibre form an open set. Hence, over a compact base, a family of morphisms is invertible for an
+  open set of parameters (`FiniteRankAtlas.isOpen_setOf_isIso_sliceHom`).
 
 ## References
 
@@ -432,6 +434,15 @@ theorem isOpen_setOf_bijective_fiberMap (f : A ⟶ D) :
       ← f.coe_fiberCLM, ContinuousLinearMap.coe_coe]
   filter_upwards [h, hT.eventually_isInvertible_pi_clm (h.self_of_nhds.2 hz)] with x hx hTx
   exact hx.1 hTx.bijective
+
+/-- Over a compact base `X`, a morphism over `X × T` between pullbacks from `X` restricts to an
+isomorphism on the slices `X × {t}` for an open set of parameters `t`. -/
+theorem isOpen_setOf_isIso_sliceHom [CompactSpace X] {T : Type*} [TopologicalSpace T]
+    (ψ : A.pullback (ContinuousMap.fst : C(X × T, X)) ⟶ D.pullback ContinuousMap.fst) :
+    IsOpen {t | IsIso (sliceHom t ψ)} := by
+  simp only [isIso_iff_bijective, fiberMap_sliceHom]
+  exact isOpen_forall_prodMk_mem continuous_id
+    ((isOpen_setOf_bijective_fiberMap ψ).preimage continuous_swap)
 
 /-- The isomorphism of atlases with the continuous linear fibre isomorphisms `e x`, when these form
 a continuous map of total spaces. Continuity of the inverse is automatic. This is the variable-rank
