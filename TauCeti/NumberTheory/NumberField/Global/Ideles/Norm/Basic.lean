@@ -165,7 +165,7 @@ theorem NumberField.IdeleGroup.ofAdicCompletion_fst (v : HeightOneSpectrum R)
     (u : (v.adicCompletion K)ˣ) :
     ((IdeleGroup.ofAdicCompletion R K v u : IdeleGroup R K) : AdeleRing R K).1 = 1 :=
   -- This is the definition of `AdeleRing.ofAdicCompletion`.
-  rfl
+  (rfl)
 
 /-- An idele is determined by its class and its infinite part, because a principal idele that is `1`
 at the infinite places is `1`. -/

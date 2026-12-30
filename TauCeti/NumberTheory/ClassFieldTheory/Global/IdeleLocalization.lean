@@ -415,11 +415,12 @@ theorem toMul_ideleCoeffComponent_ideleCoeffOfIntermediateField
   rw [NumberField.adeleExtension_snd]
   exact finiteAdeleSemilocalHom_finiteAdeleExtension (M := M) v b.2
 
-/-- **The coordinate at `v` of an idele of a number field `L`** embedded in `Kˢ` by `ι`: the image of
-its components above `v`, read in `K_v ⊗[K] L`, under `a ⊗ x ↦ a τ(ι x)`. -/
+/-- **The coordinate at `v` of an idele of a number field `L`** embedded in `Kˢ` by `ι`: the image
+of its components above `v`, read in `K_v ⊗[K] L`, under `a ⊗ x ↦ a τ(ι x)`. -/
 theorem toMul_ideleCoeffComponent_ideleCoeffOfAlgHom_eq_lift {L : Type*} [Field L]
     [NumberField L] [Algebra K L] (ι : L →ₐ[K] SeparableClosure K) (a : IdeleGroup (𝓞 L) L) :
-    ((ideleCoeffComponent τ (ideleCoeffOfAlgHom ι (.ofMul a))).toMul : SeparableClosure (v.adicCompletion K)) =
+    ((ideleCoeffComponent τ (ideleCoeffOfAlgHom ι (.ofMul a))).toMul :
+      SeparableClosure (v.adicCompletion K)) =
       Algebra.TensorProduct.lift (Algebra.ofId _ _) (τ.comp ι) (fun _ _ ↦ .all _ _)
         (finiteAdeleSemilocalHom L v (a : AdeleRing (𝓞 L) L).2) := by
   have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
@@ -543,11 +544,12 @@ theorem toMul_ideleCoeffInfiniteComponent_ideleCoeffOfIntermediateField
   rw [NumberField.adeleExtension_fst]
   exact GlobalNumberFields.infiniteAdeleSemilocalHom_infiniteAdeleExtension (M := M) w b.1
 
-/-- **The coordinate at `w` of an idele of a number field `L`** embedded in `Kˢ` by `ι`: the image of
-its components above `w`, read in `K_w ⊗[K] L`, under `a ⊗ x ↦ a τ(ι x)`. -/
+/-- **The coordinate at `w` of an idele of a number field `L`** embedded in `Kˢ` by `ι`: the image
+of its components above `w`, read in `K_w ⊗[K] L`, under `a ⊗ x ↦ a τ(ι x)`. -/
 theorem toMul_ideleCoeffInfiniteComponent_ideleCoeffOfAlgHom_eq_lift {L : Type*} [Field L]
     [NumberField L] [Algebra K L] (ι : L →ₐ[K] SeparableClosure K) (a : IdeleGroup (𝓞 L) L) :
-    ((ideleCoeffInfiniteComponent τ (ideleCoeffOfAlgHom ι (.ofMul a))).toMul : SeparableClosure w.Completion) =
+    ((ideleCoeffInfiniteComponent τ (ideleCoeffOfAlgHom ι (.ofMul a))).toMul :
+      SeparableClosure w.Completion) =
       Algebra.TensorProduct.lift (Algebra.ofId _ _) (τ.comp ι) (fun _ _ ↦ .all _ _)
         (GlobalNumberFields.infiniteAdeleSemilocalHom L w (a : AdeleRing (𝓞 L) L).1) := by
   have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
