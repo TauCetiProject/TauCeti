@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.SpectralMeasure.Lanczos.Pade
+public import TauCeti.Analysis.OrthogonalPolynomials.Pade
 public import TauCeti.Examples.Analysis.Matrix.SpectralMeasure.JFraction
 import Mathlib.Tactic.NormNum
 

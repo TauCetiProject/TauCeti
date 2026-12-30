@@ -8,12 +8,12 @@ module
 public import TauCeti.Analysis.OrthogonalPolynomials.JFraction
 public import TauCeti.RingTheory.PowerSeries.Pade.Basic
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Expansion
 import TauCeti.MeasureTheory.Measure.Support.Bounded
-import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.Pade
 
 /-!
 # The convergents of the J-fraction as Padé approximants
@@ -28,9 +28,10 @@ is the Padé approximant of type `[n - 1/n]` at infinity. This file proves that 
 * **Formal.** In the variable `w = 1/z` the expansion is `w Σ_j m_j w^j`, and the convergent is
   `w A(w) / B(w)`, where `B` is the reversed polynomial of `p_n` and `A` is `μ(ℝ)` times that of the
   corecursive polynomial `p_n^{(0)}`. The pair `(A, B)` is the Baker approximant `[n - 1/n]` of the
-  power series `Σ_j m_j w^j`. The first coefficient at which `B Σ_j m_j w^j` and `A` can differ is
-  that of `w^(2n)`, where the difference is `h_n = ∫ p_n² dμ`. It is positive if the support has
-  more than `n` points.
+  power series `Σ_j m_j w^j`. This is the case of the moment functional of `μ` in the algebraic
+  statement `Polynomial.isBakerPade_reverse_monicThreeTerm`. The first coefficient at which
+  `B Σ_j m_j w^j` and `A` can differ is that of `w^(2n)`, where the difference is
+  `h_n = ∫ p_n² dμ`. It is positive if the support has more than `n` points.
 * **Exact.** The error at `z` is `∫ (z - x)⁻¹ (p_n(x) / p_n(z))² dμ(x)`.
 * **Asymptotic.** If the support is bounded, `z^(2n+1)` times the error tends to `h_n` as `z → ∞`.
 
@@ -66,68 +67,6 @@ include hint
 
 /-! ### The formal Padé property -/
 
-/-- The moment series of the Gauss rule with `n + 1` points, times the reversed orthogonal
-polynomial, is `μ(ℝ)` times the reversed corecursive polynomial. -/
-private theorem mk_sum_christoffelNumber_mul_reverse_monic {n : ℕ}
-    (hn : ((n + 1 : ℕ) : ℕ∞) ≤ μ.support.encard) :
-    PowerSeries.mk (fun j ↦ ∑ i, christoffelNumber μ (n + 1) i * zeros μ (n + 1) i ^ j) *
-        ((monic μ (n + 1)).reverse : PowerSeries ℝ) =
-      ((C (μ.real Set.univ) * (corecursive (alpha μ) (beta μ) (n + 1)).reverse : ℝ[X]) :
-        PowerSeries ℝ) := by
-  set q : Fin (n + 1) → ℝ[X] := fun i ↦ monic μ (n + 1) /ₘ (X - C (zeros μ (n + 1) i)) with hq
-  -- reversing `p_{n+1} = (X - x_i) q_i`
-  have hrev (i : Fin (n + 1)) :
-      (monic μ (n + 1)).reverse = (1 - C (zeros μ (n + 1) i) * X) * reflect n (q i) := by
-    have hdeg : (q i).natDegree ≤ n := by
-      simp [hq, natDegree_divByMonic _ (monic_X_sub_C _)]
-    have hmul := reflect_mul _ _ (natDegree_X_sub_C_le (zeros μ (n + 1) i)) hdeg
-    rw [mul_divByMonic_eq_iff_isRoot.2 (eval_monic_zeros_of_le_encard hint hn i),
-      add_comm 1 n] at hmul
-    rw [reverse, natDegree_monic, hmul]
-    simp [reflect_sub]
-  have hnum : C (μ.real Set.univ) * (corecursive (alpha μ) (beta μ) (n + 1)).reverse =
-      ∑ i, C (christoffelNumber μ (n + 1) i) * reflect n (q i) := by
-    rw [reverse, corecursive_succ_eq_monicThreeTerm, natDegree_monicThreeTerm,
-      ← corecursive_succ_eq_monicThreeTerm, ← reflect_C_mul,
-      ← sum_christoffelNumber_mul_divByMonic_of_le_encard hint hn, reflect_sum]
-    simp only [reflect_C_mul, hq]
-  have hmk : PowerSeries.mk (fun j ↦ ∑ i, christoffelNumber μ (n + 1) i * zeros μ (n + 1) i ^ j) =
-      ∑ i, PowerSeries.C (christoffelNumber μ (n + 1) i) *
-        PowerSeries.mk (fun j ↦ zeros μ (n + 1) i ^ j) := by
-    ext j
-    simp
-  rw [hnum, hmk, Finset.sum_mul,
-    ← Polynomial.coeToPowerSeries.ringHom_apply (φ := ∑ i, _), map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [hrev i, Polynomial.coeToPowerSeries.ringHom_apply]
-  push_cast
-  linear_combination (PowerSeries.C (christoffelNumber μ (n + 1) i) *
-    (reflect n (q i) : PowerSeries ℝ)) *
-      powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (zeros μ (n + 1) i)
-
-/-- The residual `B Σ_j m_j w^j - A`, for the reversed polynomials `B` of `p_{n+1}` and `A` of
-`μ(ℝ) p_{n+1}^{(0)}`, is `B` times the series of the errors of the Gauss rule on the monomials. -/
-private theorem moment_mul_reverse_monic_sub {n : ℕ}
-    (hn : ((n + 1 : ℕ) : ℕ∞) ≤ μ.support.encard) :
-    PowerSeries.mk (fun j ↦ ∫ x, x ^ j ∂μ) * ((monic μ (n + 1)).reverse : PowerSeries ℝ) -
-        ((C (μ.real Set.univ) * (corecursive (alpha μ) (beta μ) (n + 1)).reverse : ℝ[X]) :
-          PowerSeries ℝ) =
-      PowerSeries.mk (fun j ↦ (∫ x, x ^ j ∂μ) -
-        ∑ i, christoffelNumber μ (n + 1) i * zeros μ (n + 1) i ^ j) *
-          ((monic μ (n + 1)).reverse : PowerSeries ℝ) := by
-  rw [← mk_sum_christoffelNumber_mul_reverse_monic hint hn, ← sub_mul]
-  refine congrArg (· * _) ?_
-  ext j
-  simp
-
-/-- The moments of degree less than `2n` of `μ` and of its `n`-point Gauss rule agree. -/
-private theorem X_pow_dvd_mk_moment_sub {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
-    PowerSeries.X ^ (2 * n) ∣ PowerSeries.mk (fun j ↦ (∫ x, x ^ j ∂μ) -
-      ∑ i, christoffelNumber μ n i * zeros μ n i ^ j) := by
-  refine PowerSeries.X_pow_dvd_iff.2 fun j hj ↦ ?_
-  have h := integral_eq_sum_christoffelNumber_of_le_encard hint hn (q := X ^ j) (by simpa)
-  simpa [sub_eq_zero] using h
-
 /-- **The convergents of the J-fraction in the variable `1/z`.** If `μ` has finite moments and at
 least `n` points in its support, then at every nonzero point `z` of a field containing `ℝ` the
 `n`-th convergent of the J-fraction of `μ` is `w A(w) / B(w)` with `w = z⁻¹`, for the reversed
@@ -155,14 +94,15 @@ theorem isBakerPade_moment_of_le_encard {n : ℕ} (hn : ((n + 1 : ℕ) : ℕ∞)
     PowerSeries.IsBakerPade (PowerSeries.mk fun j ↦ ∫ x, x ^ j ∂μ) n (n + 1)
       (C (μ.real Set.univ) * (corecursive (alpha μ) (beta μ) (n + 1)).reverse)
       (monic μ (n + 1)).reverse := by
-  refine PowerSeries.isBakerPade_iff.2 ⟨?_, ?_, ?_, ?_⟩
-  · refine (natDegree_C_mul_le _ _).trans ((reverse_natDegree_le _).trans ?_)
-    rw [corecursive_succ_eq_monicThreeTerm, natDegree_monicThreeTerm]
-  · exact (reverse_natDegree_le _).trans (natDegree_monic μ (n + 1)).le
-  · rw [eval_zero_reverse, (monic_monic μ (n + 1)).leadingCoeff]
-  · rw [← dvd_neg, neg_sub, moment_mul_reverse_monic_sub hint hn,
-      show n + (n + 1) + 1 = 2 * (n + 1) by ring]
-    exact (X_pow_dvd_mk_moment_sub hint hn).mul_right _
+  have hmon {j : ℕ} (hj : j ≤ n + 1) : monicThreeTerm (alpha μ) (beta μ) j = monic μ j :=
+    (monic_eq_monicThreeTerm_of_le_encard hint ((Nat.cast_le.2 hj).trans hn)).symm
+  have h := isBakerPade_reverse_monicThreeTerm (α := alpha μ) (β := beta μ) (n := n)
+    (rieszFunctional (ProbabilityTheory.moment id · μ)) (fun j hj hjn ↦ ?_) fun k hk ↦ ?_
+  · simpa [hmon le_rfl, ProbabilityTheory.moment_def] using h
+  · rw [hmon (by omega), ← mul_one (monic μ j), ← pairing_eq_rieszFunctional_moment hint,
+      pairing_monic_eq_zero hint (by simpa using hj)]
+  · rw [hmon le_rfl, mul_comm, ← pairing_eq_rieszFunctional_moment hint,
+      pairing_monic_X_pow_eq_zero hint (by omega)]
 
 /-- **The order of contact of the convergent is exact.** Let `μ` have finite moments
 `m_j = ∫ x^j dμ`. For the reversed polynomials `B` of `p_n = monic μ n` and `A` of `μ(ℝ) p_n^{(0)}`,
@@ -182,7 +122,7 @@ theorem coeff_moment_mul_reverse_monic_sub (n : ℕ) :
     · simp
     · refine coeff_eq_zero_of_natDegree_lt ((natDegree_C_mul_le _ _).trans_lt ?_)
       refine (reverse_natDegree_le _).trans_lt ?_
-      rw [corecursive_succ_eq_monicThreeTerm, natDegree_monicThreeTerm]
+      rw [natDegree_corecursive_succ]
       omega
   -- `h_n = ⟨p_n, X^n⟩`, by orthogonality
   have hX : pairing μ (monic μ n) (X ^ n) = normSq μ (monic μ) n := by
@@ -190,16 +130,12 @@ theorem coeff_moment_mul_reverse_monic_sub (n : ℕ) :
       Finset.sum_eq_zero fun k _ ↦ by
         rw [pairing_smul_right, pairing_monic_monic_eq_zero hint k.isLt, mul_zero],
       add_zero, normSq_def]
-  rw [map_sub, Polynomial.coeff_coe, hA, sub_zero, ← hX,
-    PowerSeries.coeff_mul_coe_eq_sum_coeffZ _
-      ((reverse_natDegree_le _).trans (natDegree_monic μ n).le), ← Finset.sum_range_reflect]
-  conv_rhs => rw [(monic μ n).as_sum_range_C_mul_X_pow, natDegree_monic, pairing_sum_left hint]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hk : k ≤ n := Finset.mem_range_succ_iff.1 hk
-  rw [show n + 1 - 1 - k = n - k by omega, coeff_reverse, natDegree_monic, revAt_le (n.sub_le k),
-    Nat.sub_sub_self hk, show ((2 * n : ℕ) : ℤ) - (n - k : ℕ) = (k + n : ℕ) by omega,
-    PowerSeries.coeffZ_natCast, PowerSeries.coeff_mk, pairing_C_mul_left, mul_comm]
-  simp [pairing_def, pow_add]
+  -- the coefficient of `w^(2n)` in `B Σ_j m_j w^j` is `∫ x^n p_n dμ`
+  have h := coeff_mk_mul_reverse (rieszFunctional (ProbabilityTheory.moment id · μ)) X (monic μ n) n
+  rw [natDegree_monic, aeval_X_left_apply, mul_comm (X ^ n),
+    ← pairing_eq_rieszFunctional_moment hint, hX, ← two_mul] at h
+  rw [map_sub, Polynomial.coeff_coe, hA, sub_zero, ← h]
+  simp [ProbabilityTheory.moment_def]
 
 /-! ### The error of the convergents -/
 
@@ -263,7 +199,8 @@ theorem tendsto_pow_mul_integral_inv_sub_sub_convs_of_le_encard (hs : IsBounded 
     rw [norm_algebraMap', Real.norm_eq_abs] at hz
     exact hz.not_ge (hsupp hx)
   have hμz : μ {x : ℝ | (x : 𝕜) = z} = 0 :=
-    measure_mono_null (t := μ.supportᶜ) (fun x hx hxs ↦ hzs ⟨x, hxs, hx⟩)
+    measure_mono_null (t := μ.supportᶜ)
+      (fun x hx hxs ↦ hzs ⟨x, hxs, by rwa [RCLike.algebraMap_eq_ofReal]⟩)
       Measure.measure_compl_support
   have hi : Integrable (fun x : ℝ ↦ (z - (x : 𝕜))⁻¹) μ :=
     (integrable_resolvent hzs).neg.congr <| .of_forall fun x ↦ by

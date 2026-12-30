@@ -289,7 +289,7 @@ theorem integral_inv_sub_sub_sum_christoffelNumber_div_of_le_encard {𝕜 : Type
   refine sum_congr rfl fun i _ ↦ ?_
   have h0 := eval_monic_zeros_of_le_encard hint hn i
   have h := hval (x := zeros μ n i) fun h ↦ hc <|
-    (aeval_monic_eq_zero_iff_of_le_encard hint hn).2 ⟨i, h⟩
+    (aeval_monic_eq_zero_iff_of_le_encard hint hn).2 ⟨i, by rwa [RCLike.algebraMap_eq_ofReal]⟩
   rw [hPe, h0, RCLike.ofReal_zero, zero_div, zero_pow two_ne_zero, mul_zero] at h
   rw [eq_neg_of_add_eq_zero_right h.symm, mul_neg, div_eq_mul_inv]
 
