@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Cumulant
-import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial
 
 /-!
 # The recursion for cumulants

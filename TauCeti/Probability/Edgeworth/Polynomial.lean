@@ -23,7 +23,7 @@ import TauCeti.RingTheory.PowerSeries.DifferentialEquation
 Let `κ` be a sequence, thought of as the cumulants of a standardized probability law. The
 characteristic function of the normalized sum of `n` independent observations is formally
 `exp (-t²/2) (1 + ∑_{r ≥ 1} n^(-r/2) r_r(i t))`, where the polynomials
-`r_r = edgeworthCharPoly κ r` are defined by the expansion
+`r_r = edgeworthCharPoly κ r` are characterized in characteristic zero by the expansion
 
 `exp (∑_{k ≥ 1} κ_{k+2} X^{k+2} u^k / (k+2)!) = ∑_r r_r(X) u^r`.
 
@@ -48,7 +48,8 @@ arbitrary; for a law `P` on `ℝ` it is `cumulantSeq fun k ↦ ∫ x, x ^ k ∂P
 
 ## Main results
 
-* `TauCeti.mk_edgeworthCharPoly`: the generating function of the `r_r` is the exponential above.
+* `TauCeti.mk_edgeworthCharPoly`: in characteristic zero, the generating function of the
+  `r_r` is the exponential above.
 * `TauCeti.exists_eq_add_two_mul_of_coeff_edgeworthCharPoly_ne_zero`: `r_r` involves only the powers
   `X^(r + 2m)` with `m ≤ r`. So it has degree at most `3r`
   (`TauCeti.natDegree_edgeworthCharPoly_le`), the parity of `r`
@@ -95,10 +96,13 @@ variable {K : Type*} [Field K]
 
 /-! ### The polynomials of the characteristic function -/
 
-/-- The polynomial `r_r` of the formal Edgeworth expansion of a characteristic function: the
-coefficient of `u ^ r` in `exp (∑_{k ≥ 1} κ_{k+2} X^{k+2} u^k / (k+2)!)`. It is defined by the
-recursion `(r + 1) r_{r+1} = ∑_{k ≤ r} (k + 1) (κ_{k+3} / (k+3)!) X^{k+3} r_{r-k}`, which
-differentiating the exponential in `u` gives. The expansion is `TauCeti.mk_edgeworthCharPoly`. -/
+/-- Over any field, define `r₀ = 1` and
+`r_{r+1} = (r + 1)⁻¹ S_r`, where
+`S_r = ∑_{k ≤ r} (k + 1) (κ_{k+3} / (k+3)!) X^{k+3} r_{r-k}`.
+
+In characteristic zero this gives `(r + 1) r_{r+1} = S_r`, the recurrence obtained by
+differentiating the formal Edgeworth expansion in `u`. In this case `r_r` is the coefficient of
+`u ^ r` in `exp (∑_{k ≥ 1} κ_{k+2} X^{k+2} u^k / (k+2)!)` (see `TauCeti.mk_edgeworthCharPoly`). -/
 def edgeworthCharPoly (κ : ℕ → K) : ℕ → K[X]
   | 0 => 1
   | r + 1 => C ((r + 1 : K)⁻¹) * ∑ k : Fin (r + 1),
