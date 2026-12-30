@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.OrbitalSum
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
-import TauCeti.Algebra.Group.Subgroup.Normalizer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.NumberTheory.HeckeRing.GLn.Iwasawa
 import TauCeti.Data.Set.Infinite
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -76,10 +76,7 @@ theorem tsum_kernel_self_diagonal_comp_perm {M : Type*} [AddCommMonoid M] [Topol
         κ x (GeneralLinearGroup.diagonal (t ∘ σ) • (x : _ ⧸ _)) =
       ∑' x : orbit (upperUnitriangularGroup m K) x₀,
         κ x (GeneralLinearGroup.diagonal t • (x : _ ⧸ _)) := by
-  have hσ : permutationGL σ ∈ Subgroup.normalizer
-      ((GeneralLinearGroup.diagonal (n := m) (R := K)).range : Set (GL m K)) :=
-    MonoidHom.mem_normalizer_range_of_surjective _ (σ⁻¹).injective.surjective_comp_right
-      fun s ↦ by rw [permutationGL_mul_diagGL, mul_inv_cancel_right, Function.comp_def]
+  have hσ := permutationGL_mem_normalizer_range_diagonal (k := K) σ
   have key := tsum_smul_of_smul_mem_iff (T := (GeneralLinearGroup.diagonal (R := K)).range)
     (T₀ := integralGL O K m) (s := orbit (upperUnitriangularGroup m K) x₀) (w := permutationGL σ)
     (φ := fun x ↦ κ x (GeneralLinearGroup.diagonal t • x)) (fun x ↦ ?_) ?_ hσ

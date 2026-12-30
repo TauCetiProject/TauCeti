@@ -96,8 +96,8 @@ theorem mem_rootIdealGroup_iff_isSupportedAbove :
   · have hg' := UpperUnitriangularGroup.mem_iff.1 hg
     obtain hij | rfl | hij := lt_trichotomy i j
     · exact h i j hij (by rwa [Matrix.sub_apply, one_apply_ne hij.ne, sub_zero] at hne)
-    · exact absurd (by simp [hg'.apply_diag]) hne
-    · exact absurd (by simp [hg'.isUpperTriangular hij, one_apply_ne hij.ne']) hne
+    · exact absurd (hg'.sub_one_apply_diag _) hne
+    · exact absurd (hg'.isUpperTriangular_sub_one hij) hne
   · rwa [Matrix.sub_apply, one_apply_ne hij.ne, sub_zero]
 
 /-- If `S` is closed under moving up and to the right, the elements of `rootIdealGroup R S` are the

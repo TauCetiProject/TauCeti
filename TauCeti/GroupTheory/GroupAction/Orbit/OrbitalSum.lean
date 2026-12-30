@@ -69,29 +69,6 @@ theorem tsum_orbit_smul {H : Subgroup G} {g : G} (hg : g ∈ Subgroup.normalizer
   rw [← H.image_smul_orbit_of_mem_normalizer hg x,
     tsum_image F (MulAction.injective g).injOn]
 
-/-- In the situation of `MulAction.tsum_smul_of_smul_mem_iff`, there is for each `T`-orbit an
-`l ∈ T` such that `x ↦ l • w • x` maps the points of `s` in this orbit into `s`. -/
-private theorem exists_forall_smul_smul_mem {T T₀ : Subgroup G} [hn : (T₀.subgroupOf T).Normal]
-    {s : Set X} (hex : ∀ x : X, ∃ g ∈ T, g • x ∈ s)
-    (hs : ∀ x ∈ s, ∀ g ∈ T, g • x ∈ s ↔ g ∈ T₀) {w : G}
-    (hw : w ∈ Subgroup.normalizer (T : Set G)) (hw₀ : w ∈ Subgroup.normalizer (T₀ : Set G))
-    (q : orbitRel.Quotient T X) :
-    ∃ l ∈ T, ∀ x ∈ s, Quotient.mk (orbitRel T X) x = q → l • w • x ∈ s := by
-  rw [Subgroup.mem_normalizer_iff] at hw hw₀
-  induction q using Quotient.inductionOn with | _ x
-  obtain ⟨g, hg, hx⟩ := hex x
-  obtain ⟨l, hl, hlx⟩ := hex (w • g • x)
-  refine ⟨l, hl, fun y hy hyx ↦ ?_⟩
-  obtain ⟨⟨h, hh⟩, rfl⟩ := orbitRel_apply.1 (Quotient.eq.1 hyx)
-  have hmem : h * g⁻¹ ∈ T := mul_mem hh (inv_mem hg)
-  have h₀ : h * g⁻¹ ∈ T₀ := (hs _ hx _ hmem).1 (by simpa [mul_smul, Subgroup.smul_def] using hy)
-  have hmem' := (hw _).1 hmem
-  have h₀' : l * (w * (h * g⁻¹) * w⁻¹) * l⁻¹ ∈ T₀ := by
-    simpa only [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv] using
-      hn.conj_mem ⟨_, hmem'⟩ (Subgroup.mem_subgroupOf.2 ((hw₀ _).1 h₀)) ⟨l, hl⟩
-  convert (hs _ hlx _ (mul_mem (mul_mem hl hmem') (inv_mem hl))).2 h₀' using 1
-  simp [mul_smul, Subgroup.smul_def]
-
 /-- Let `T` be a group acting on `X` and `s` a set that meets every `T`-orbit, such that an element
 of `T` that maps one point of `s` into `s` maps every point of `s` into `s`. Suppose that the group
 of these elements, the intersection of `T` with a subgroup `T₀`, is normal in `T`. If `w` normalizes
@@ -103,7 +80,7 @@ theorem tsum_smul_of_smul_mem_iff {T T₀ : Subgroup G} [hn : (T₀.subgroupOf T
     (hw : w ∈ Subgroup.normalizer (T : Set G)) (hw₀ : w ∈ Subgroup.normalizer (T₀ : Set G))
     {φ : X → M} (hφ : ∀ g ∈ T, ∀ x : X, φ (g • x) = φ x) :
     ∑' x : s, φ (w • (x : X)) = ∑' x : s, φ x := by
-  choose l hlT hls using exists_forall_smul_smul_mem hex hs hw hw₀
+  choose l hlT hls using exists_forall_smul_smul_mem_of_mem_normalizer hex hs hw hw₀
   have hq {g : G} (hg : g ∈ T) (x : X) :
       Quotient.mk (orbitRel T X) (g • x) = Quotient.mk (orbitRel T X) x :=
     Quotient.sound (mem_orbit x (⟨g, hg⟩ : T))
@@ -125,10 +102,8 @@ theorem tsum_smul_of_smul_mem_iff {T T₀ : Subgroup G} [hn : (T₀.subgroupOf T
       have hk : w * g * w⁻¹ * L ∈ T := mul_mem hwg (hlT _)
       have hLk : L * (w * g * w⁻¹) ∈ T₀ :=
         (hs y hy _ (mul_mem (hlT _) hwg)).1 (by simpa [mul_smul] using hls _ _ hgy rfl)
-      have hk₀ : w * g * w⁻¹ * L ∈ T₀ := by
-        convert Subgroup.mem_subgroupOf.1 (hn.conj_mem ⟨_, mul_mem (hlT _) hwg⟩
-          (Subgroup.mem_subgroupOf.2 hLk) ⟨L⁻¹, inv_mem (hlT _)⟩) using 1
-        simp [L, mul_assoc]
+      have hk₀ : w * g * w⁻¹ * L ∈ T₀ := Subgroup.mem_subgroupOf.1 <|
+        hn.mem_comm (a := ⟨L, hlT _⟩) (b := ⟨_, hwg⟩) (Subgroup.mem_subgroupOf.2 hLk)
       have hk' : w⁻¹ * (w * g * w⁻¹ * L)⁻¹ * w ∈ T :=
         (Subgroup.mem_normalizer_iff''.1 hw _).1 (inv_mem hk)
       have hk₀' : w⁻¹ * (w * g * w⁻¹ * L)⁻¹ * w ∈ T₀ :=

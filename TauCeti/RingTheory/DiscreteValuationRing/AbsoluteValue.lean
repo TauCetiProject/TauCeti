@@ -48,12 +48,11 @@ variable {K : Type*} [Field K] (O : ValuationSubring K) [IsDiscreteValuationRing
 /-- The normalized absolute value of `K` for a valuation subring `O` that is a discrete valuation
 ring with finite residue field of `q` elements, with values in `ℝ≥0∞`: a uniformizer has absolute
 value `q⁻¹`. The values lie in `ℝ≥0∞` because it is used to compare sums there. -/
-noncomputable def ennAbs : K →*₀ ℝ≥0∞ where
-  toFun x := (IsDiscreteValuationRing.maximalIdeal O).adicAbvDef
-    (Nat.one_lt_cast.2 Finite.one_lt_card : 1 < (Nat.card (ResidueField O) : ℝ≥0)) x
-  map_zero' := by simp [HeightOneSpectrum.adicAbvDef]
-  map_one' := by simp [HeightOneSpectrum.adicAbvDef]
-  map_mul' _ _ := by simp [HeightOneSpectrum.adicAbvDef]
+noncomputable def ennAbs : K →*₀ ℝ≥0∞ :=
+  ENNReal.ofNNRealHom.toMonoidWithZeroHom.comp <|
+    (WithZeroMulInt.toNNReal (e := Nat.card (ResidueField O))
+      (Nat.cast_ne_zero.2 Nat.card_pos.ne')).comp
+      ((IsDiscreteValuationRing.maximalIdeal O).valuation K).toMonoidWithZeroHom
 
 variable {O}
 
@@ -84,14 +83,11 @@ theorem ennAbs_add_le_max (x y : K) : O.ennAbs (x + y) ≤ max (O.ennAbs x) (O.e
 /-- The valuation ring `O` is the closed unit ball of the absolute value. -/
 @[simp]
 theorem ennAbs_le_one_iff {x : K} : O.ennAbs x ≤ 1 ↔ x ∈ O := by
-  have hO := TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal (R := O) K
   have hq : 1 < (Nat.card (ResidueField O) : ℝ≥0) := Nat.one_lt_cast.2 Finite.one_lt_card
-  rw [ennAbs_apply, HeightOneSpectrum.adicAbvDef, ENNReal.coe_le_one_iff]
-  refine (WithZeroMulInt.toNNReal_le_one_iff hq).trans ?_
-  refine ⟨fun h ↦ ?_, fun h ↦ by simpa only [O.algebraMap_apply] using hO.map_le_one ⟨x, h⟩⟩
-  obtain ⟨y, rfl⟩ := hO.exists_of_le_one h
-  rw [O.algebraMap_apply]
-  exact y.property
+  rw [ennAbs_apply, HeightOneSpectrum.adicAbvDef, ENNReal.coe_le_one_iff,
+    WithZeroMulInt.toNNReal_le_one_iff hq,
+    (IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv O).le_one_iff_le_one,
+    O.valuation_le_one_iff]
 
 /-- The absolute value of the `k`-th power of a uniformizer is `q ^ (-k)`. -/
 theorem ennAbs_zpow_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) (k : ℤ) :
@@ -114,9 +110,9 @@ theorem prod_ennAbs_zpow_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) {ι : Ty
 theorem ennAbs_eq_one_iff {u : O} : O.ennAbs (u : K) = 1 ↔ IsUnit u := by
   have hq : 1 < (Nat.card (ResidueField O) : ℝ≥0) := Nat.one_lt_cast.2 Finite.one_lt_card
   rw [ennAbs_apply, HeightOneSpectrum.adicAbvDef, ENNReal.coe_eq_one,
-    WithZeroMulInt.toNNReal_eq_one_iff _ (ne_zero_of_lt hq) hq.ne', ← O.algebraMap_apply,
-    (TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal
-      K).isUnit_iff_valuation_eq_one]
+    WithZeroMulInt.toNNReal_eq_one_iff _ (ne_zero_of_lt hq) hq.ne',
+    (IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv O).eq_one_iff_eq_one,
+    O.valuation_eq_one_iff]
 
 /-- The units of `O` have absolute value one. -/
 @[simp]

@@ -115,11 +115,7 @@ private theorem pow_mul_card_comp_perm (f : (integralGL O K m).HeckeFunctionAlge
   have hκ (g : GL m K) (x y : GL m K ⧸ integralGL O K m) :
       (if f ((g • x).out⁻¹ * (g • y).out) = c then (1 : ℝ≥0∞) else 0) =
         if f (x.out⁻¹ * y.out) = c then 1 else 0 := by
-    induction x using QuotientGroup.induction_on
-    induction y using QuotientGroup.induction_on
-    simp only [MulAction.Quotient.smul_mk, f.isHeckeFunction.apply_out_inv_mul,
-      f.isHeckeFunction.apply_mul_out, smul_eq_mul]
-    simp [mul_assoc]
+    rw [f.isHeckeFunction.apply_smul_out_inv_mul_smul_out]
   have key := prod_ennAbs_mul_tsum_kernel_comp_perm
     (κ := fun x y ↦ if f (x.out⁻¹ * y.out) = c then 1 else 0) hκ (fun i ↦ ϖ ^ a i) σ
   simp only [Function.comp_def] at key
