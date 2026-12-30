@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
+import TauCeti.LinearAlgebra.Pi.Semilinear
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 
 /-!
@@ -40,7 +41,7 @@ For a finite direct sum of standard blocks `D(sᵢ, rᵢ)`, any tuple of Newton 
 contains each rational `q` as often as the total rank of the blocks of slope `q`. If each
 `sᵢ / rᵢ` is in lowest terms, this is `q.den` times the number of blocks of slope `q`: see
 `LinearMap.HasBlockSlopes.card_filter_eq` in
-`TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes`.
+`TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes`.
 
 ## Main results
 
@@ -118,10 +119,7 @@ theorem exists_bijective_hasNewtonSlopes {σ : L ≃+* L} {π : L} (hπ : π ≠
   let Φ (q : Set.range s) := standardBlockFrobenius σ π (z q) (m q)
   have hΦ (q : Set.range s) : (Φ q).HasNewtonSlopes π fun _ : Fin (m q) => (q : ℚ) :=
     hz q ▸ hasNewtonSlopes_standardBlockFrobenius hσπ (z q) (m q)
-  let Ψ : (∀ q, Fin (m q) → L) →ₛₗ[(σ : L →+* L)] (∀ q, Fin (m q) → L) :=
-    { toFun x q := Φ q (x q)
-      map_add' x y := funext fun q => map_add _ _ _
-      map_smul' c x := funext fun q => map_smulₛₗ (Φ q) c (x q) }
+  let Ψ := LinearMap.piMapSemilinear Φ
   have hΨ : Bijective Ψ := Bijective.piMap fun q => standardBlockFrobenius_bijective hπ
   -- Transport `Ψ` to `L ^ ι` along an enumeration of the coordinates of each slope.
   let g : (∀ q, Fin (m q) → L) ≃ₗ[L] (ι → L) :=

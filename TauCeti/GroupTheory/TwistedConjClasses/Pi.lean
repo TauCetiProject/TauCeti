@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Pi.Hom
 public import TauCeti.GroupTheory.TwistedConjClasses
 import Mathlib.Order.Setoid.Basic
+import TauCeti.Data.Setoid.Basic
 
 /-!
 # Twisted conjugacy classes of a family of groups
@@ -41,8 +42,15 @@ noncomputable def piEquiv :
 @[simp]
 theorem piEquiv_mk (g : ∀ i, G i) :
     piEquiv σ (mk (piMap σ) g) = fun i ↦ mk (σ i) (g i) := by
-  simp only [← quotientMk_eq_mk]
-  rfl
+  funext i
+  simp only [← quotientMk_eq_mk, piEquiv, Equiv.trans_apply, Quotient.congrRight_mk,
+    Setoid.piQuotientEquiv_symm_apply, Quotient.liftOn'_mk'']
+
+/-- Each coordinate of the product equivalence is induced by evaluation at that index. -/
+theorem piEquiv_apply (c : (piMap σ).TwistedConjClasses) (i : ι) :
+    piEquiv σ c i = map (τ := σ i) (Pi.evalMonoidHom G i) (ext fun _ ↦ rfl) c := by
+  obtain ⟨g, rfl⟩ := mk_surjective _ c
+  rw [piEquiv_mk, map_mk, Pi.coe_evalMonoidHom]
 
 /-- Assemble a family of representatives into a representative in the product. -/
 @[simp]

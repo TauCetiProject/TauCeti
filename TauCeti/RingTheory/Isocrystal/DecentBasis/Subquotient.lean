@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.InformationTheory.Coding.InformationSet
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 
 /-!
@@ -322,5 +323,26 @@ theorem isBaseChange_decentFiber_mapQ (hv : ∀ x, v (σ x) = v x) (hπ : π ≠
   exact isBaseChange_decentFiber_subtype hv hπ hvπ hK hcr
 
 end Stable
+
+omit [Finite ι] in
+/-- A surjective linear map intertwining two semilinear maps gives the target a subfamily
+of any tuple of Newton slopes of the source. -/
+theorem HasNewtonSlopes.exists_set_of_surjective {P : Type*} [AddCommGroup P] [Module L P]
+    {Ψ : P →ₛₗ[σ] P} {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) {p : N →ₗ[L] P}
+    (hp : Function.Surjective p) (h : Function.Semiconj p Φ Ψ) :
+    ∃ t : Set ι, Ψ.HasNewtonSlopes π fun j : t ↦ s j := by
+  have hk : ∀ x ∈ ker p, Φ x ∈ ker p := fun _ hx ↦
+    map_mem_ker_of_comp_eq Φ (f' := Ψ) (LinearMap.ext fun x ↦ (h x).symm) hx
+  obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.mp hs
+  obtain ⟨t, b, -, hb⟩ := LinearMap.exists_basis_mapQ_iterate_eq hk he
+  have ht := (hasNewtonSlopes_iff (s := fun j : t ↦ s j) (π := π)
+    (Φ := (ker p).mapQ (ker p) Φ hk)).mpr
+    ⟨b, r, fun j : t ↦ a j, hr, fun j ↦ ha j, hb⟩
+  refine ⟨t, ht.of_linearEquiv (p.quotKerEquivOfSurjective hp) ?_⟩
+  intro y
+  induction y using Submodule.Quotient.induction_on with
+  | _ x =>
+    rw [Submodule.mapQ_apply, LinearMap.quotKerEquivOfSurjective_apply_mk,
+      LinearMap.quotKerEquivOfSurjective_apply_mk, h x]
 
 end LinearMap

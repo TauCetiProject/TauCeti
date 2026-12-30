@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 public import TauCeti.RingTheory.Isocrystal.Equiv
 public import TauCeti.RingTheory.Isocrystal.GeneralLinearGroup
@@ -29,7 +29,7 @@ by `TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`, and `φ` has elements 
 period. So the results of `TauCeti.RingTheory.Isocrystal.DecentBasis.Classification` apply too, and
 finite-dimensional isocrystals over `K(p, k)` are classified up to isomorphism by their Newton
 slopes. Each of them is a direct sum of blocks `D(s, r)` with `s` and `r` coprime, and the multiset
-of the slopes of the blocks is unique, by `TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes`.
+of the slopes of the blocks is unique, by `TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes`.
 In terms of matrices, the `φ`-conjugacy classes in `GL_n(K(p, k))` correspond to the Newton
 vectors of length `n`.
 

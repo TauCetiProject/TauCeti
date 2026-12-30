@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Acceptable
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Levi
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 
 /-!
@@ -38,6 +39,8 @@ Kottwitz invariant, the basic classes and the acceptable classes of `σ`-conjuga
   `TauCeti.MaxUnramifiedCompletion.isBasic_iff_of_irreducible` and
   `TauCeti.MaxUnramifiedCompletion.acceptableClasses_eq_of_irreducible`: the Newton slopes of a
   class, whether it is basic, and `B(GL_n, {μ})` do not depend on the uniformizer.
+* `TauCeti.MaxUnramifiedCompletion.existsUnique_blockDiagonal_iff`: a basic class has a unique
+  lift to the block Levi precisely when its slope denominator divides every block size.
 
 ## References
 
@@ -162,5 +165,29 @@ theorem acceptableClasses_eq_of_irreducible {π ϖ : 𝒪[E]} (hπ : Irreducible
   ext c
   simp only [GeneralLinear.mem_acceptableClasses,
     twistedConjClasses_hasNewtonSlopes_iff_of_irreducible hπ hϖ]
+
+open MonoidHom.TwistedConjClasses
+
+variable {κ : ι → Type*}
+  [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)]
+  {b : (GeneralLinearGroup.map (n := Sigma κ)
+    (frobenius E : Breve E →+* Breve E)).TwistedConjClasses}
+
+/-- **Basic Levi fibres for `GL_n` over a local field.** A basic class of slope `q` has
+exactly one lift to the block Levi if and only if the denominator of `q` divides each
+block size. -/
+theorem existsUnique_blockDiagonal_iff {π : 𝒪[E]} (hπ : Irreducible π) {q : ℚ}
+    (hq : b.HasNewtonSlopes (algebraMap E (Breve E) π) fun _ : Sigma κ ↦ q) :
+    (∃! c, TwistedConjClasses.blockDiagonal κ (frobenius E : Breve E →+* Breve E) c = b) ↔
+      ∀ i, q.den ∣ Fintype.card (κ i) := by
+  have hu := hπ.algebraMap_integer_breve.isUniformizer_valuation (K := Breve E)
+  rw [Valuation.HasExtension.val_algebraMap] at hu
+  have hper := fun n ↦ exists_minimalPeriod_frobenius_eq E (n := n)
+  have hσπ : (frobenius E : Breve E →+* Breve E) (algebraMap E (Breve E) π) =
+      algebraMap E (Breve E) π := by simp
+  rw [← mem_range_blockDiagonal_iff_of_hasNewtonSlopes_const hσπ hper
+    (frobenius_valuation_eq (E := E)) hu hq]
+  have hb := (isBasic_iff.mpr ⟨q, hq⟩).subsingleton_fiber_blockDiagonal hσπ hper
+  exact ⟨fun h ↦ h.exists, fun ⟨c, hc⟩ ↦ ⟨c, hc, fun _ hd ↦ hb hd hc⟩⟩
 
 end TauCeti.MaxUnramifiedCompletion

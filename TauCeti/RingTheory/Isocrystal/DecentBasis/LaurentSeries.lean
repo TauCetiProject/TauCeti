@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
+public import TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes
 public import TauCeti.RingTheory.LaurentSeries.CoefficientFrobenius
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
@@ -17,7 +17,7 @@ import TauCeti.RingTheory.PowerSeries.ResidueField
 Let `k` be an algebraically closed field of characteristic `p`, and let `σ` be the automorphism of
 `k((X))` which fixes `X` and raises each coefficient to the power `p ^ f`, with `f ≠ 0`. It
 restricts to the complete discrete valuation ring `k⟦X⟧` and lifts the `p ^ f`-power map of the
-residue field `k`. So the general result of `TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes`
+residue field `k`. So the general result of `TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Slopes`
 applies: every injective `σ`-semilinear endomorphism of a finite-dimensional `k((X))`-vector space
 is a direct sum of blocks `D(s, r)` with `s` and `r` coprime, and the multiset of their slopes is
 unique.

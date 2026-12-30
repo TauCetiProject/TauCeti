@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.LinearAlgebra.Isomorphisms
-import TauCeti.LinearAlgebra.Matrix.Block.MulVec
+import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Pi.Semilinear
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Subquotient
 
@@ -37,17 +38,13 @@ theorem hasNewtonSlopes_mulVecSemilinear_blockDiagonal' (hσπ : σ π = π)
     {η : ι → Type*} {s : ∀ i, η i → ℚ}
     (hs : ∀ i, ((M i).mulVecSemilinear σ).HasNewtonSlopes π (s i)) :
     ((blockDiagonal' M).mulVecSemilinear σ).HasNewtonSlopes π (Sigma.uncurry s) := by
-  let Ψ : (∀ i, κ i → L) →ₛₗ[σ] (∀ i, κ i → L) :=
-    { toFun x i := (M i).mulVecSemilinear σ (x i)
-      map_add' x y := funext fun i ↦ map_add ((M i).mulVecSemilinear σ) _ _
-      map_smul' a x := funext fun i ↦ map_smulₛₗ ((M i).mulVecSemilinear σ) a (x i) }
+  let Ψ := LinearMap.piMapSemilinear fun i ↦ (M i).mulVecSemilinear σ
   refine (LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ) hσπ (fun _ _ ↦ rfl) hs).of_linearEquiv
     (LinearEquiv.piCurry L fun i (_ : κ i) ↦ L).symm fun x ↦ ?_
   funext ⟨i, j⟩
   rw [LinearEquiv.piCurry_symm_apply, LinearEquiv.piCurry_symm_apply,
     mulVecSemilinear_apply, blockDiagonal'_mulVec_apply]
-  dsimp only [Sigma.uncurry, Ψ, LinearMap.coe_mk, AddHom.coe_mk]
-  rw [mulVecSemilinear_apply]
+  simp only [Sigma.uncurry, Ψ, LinearMap.piMapSemilinear_apply, mulVecSemilinear_apply]
   rfl
 
 /-- Each diagonal block has a tuple of Newton slopes indexed by a subset of the indices
@@ -57,25 +54,9 @@ theorem exists_set_hasNewtonSlopes_of_blockDiagonal' {α : Type*} {s : α → �
     ∃ t : Set α, ((M i).mulVecSemilinear σ).HasNewtonSlopes π fun j : t ↦ s j := by
   let p := LinearMap.funLeft L L (Sigma.mk i : κ i → Sigma κ)
   have hp : Surjective p := sigma_mk_injective.surjective_comp_right
-  let Φ := (blockDiagonal' M).mulVecSemilinear σ
-  have h : Semiconj p Φ ((M i).mulVecSemilinear σ) := by
-    intro x
-    funext j
-    simp only [p, Φ, LinearMap.funLeft_apply, mulVecSemilinear_apply, blockDiagonal'_mulVec_apply]
-    rfl
-  have hk : ∀ x ∈ LinearMap.ker p, Φ x ∈ LinearMap.ker p := by
-    intro x hx
-    rw [LinearMap.mem_ker, h x, LinearMap.mem_ker.mp hx, map_zero]
-  obtain ⟨e, r, a, hr, ha, he⟩ := LinearMap.hasNewtonSlopes_iff.mp hs
-  obtain ⟨t, b, -, hb⟩ := LinearMap.exists_basis_mapQ_iterate_eq hk he
-  have ht := (LinearMap.hasNewtonSlopes_iff (s := fun j : t ↦ s j) (π := π)
-    (Φ := (LinearMap.ker p).mapQ (LinearMap.ker p) Φ hk)).mpr
-    ⟨b, r, fun j : t ↦ a j, hr, fun j ↦ ha j, hb⟩
-  refine ⟨t, ht.of_linearEquiv (p.quotKerEquivOfSurjective hp) ?_⟩
-  intro y
-  induction y using Submodule.Quotient.induction_on with
-  | _ x =>
-    rw [Submodule.mapQ_apply, LinearMap.quotKerEquivOfSurjective_apply_mk,
-      LinearMap.quotKerEquivOfSurjective_apply_mk, h x]
+  refine hs.exists_set_of_surjective hp fun x ↦ ?_
+  funext j
+  simp only [p, LinearMap.funLeft_apply, mulVecSemilinear_apply, blockDiagonal'_mulVec_apply]
+  rfl
 
 end Matrix

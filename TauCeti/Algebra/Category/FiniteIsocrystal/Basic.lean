@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
+public import TauCeti.LinearAlgebra.Pi.Semilinear
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.End.SemilinearCentralizer
@@ -418,10 +419,8 @@ section Pi
 variable {ι : Type w} (D : ι → FiniteIsocrystal.{max w u} σ)
 
 /-- The coordinatewise Frobenius on a product of finite isocrystals. -/
-def piFrobenius : (∀ i, D i) →ₛₗ[(σ : L →+* L)] (∀ i, D i) where
-  toFun x i := (D i).frobenius (x i)
-  map_add' _ _ := funext fun _ => map_add _ _ _
-  map_smul' _ _ := funext fun _ => map_smulₛₗ _ _ _
+def piFrobenius : (∀ i, D i) →ₛₗ[(σ : L →+* L)] (∀ i, D i) :=
+  LinearMap.piMapSemilinear fun i ↦ (D i).frobenius
 
 @[simp]
 theorem piFrobenius_apply (x : ∀ i, D i) (i : ι) : piFrobenius D x i = (D i).frobenius (x i) :=

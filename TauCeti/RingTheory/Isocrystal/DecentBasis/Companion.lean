@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Polynomial.XPow.SubC
+import TauCeti.LinearAlgebra.Pi.Semilinear
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
@@ -113,11 +114,7 @@ private theorem hasNewtonSlopes_prod_X_pow_sub_C {J : Type*} [Fintype J]
     exact (div_eq_div_iff (Nat.cast_ne_zero.2 (hk q)) (Nat.cast_ne_zero.2 (hk q'))).2
       (mod_cast hπ h)
   let E := AdjoinRoot.equivPiOfPairwiseCoprime hcop (Associated.refl _)
-  let Ψ' : (∀ q, AdjoinRoot (X ^ k q - C (π ^ m q))) →ₛₗ[σ]
-      ∀ q, AdjoinRoot (X ^ k q - C (π ^ m q)) :=
-    { toFun x q := Ψ q (x q)
-      map_add' x y := funext fun q ↦ map_add _ _ _
-      map_smul' c x := funext fun q ↦ map_smulₛₗ (Ψ q) c (x q) }
+  let Ψ' := LinearMap.piMapSemilinear Ψ
   refine (LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ') hσπ (fun _ _ ↦ rfl) fun q ↦
     hasNewtonSlopes_X_pow_sub_C (m q) (hk q) (hΨ q)).of_linearEquiv E.symm.toLinearEquiv fun x ↦ ?_
   obtain ⟨x, rfl⟩ := E.surjective x
@@ -125,7 +122,7 @@ private theorem hasNewtonSlopes_prod_X_pow_sub_C {J : Type*} [Fintype J]
   rw [AlgEquiv.toLinearEquiv_apply, AlgEquiv.toLinearEquiv_apply, E.symm_apply_apply, hΦ,
     E.symm_apply_eq]
   ext q
-  simp only [Ψ', LinearMap.coe_mk, AddHom.coe_mk, E, AdjoinRoot.equivPiOfPairwiseCoprime_mk, hΨ]
+  simp only [Ψ', LinearMap.piMapSemilinear_apply, E, AdjoinRoot.equivPiOfPairwiseCoprime_mk, hΨ]
 
 /-- For a monic polynomial `P` of degree `n`, the map `p ↦ X * σ(p)` on `L[X] / (P)` has the matrix
 `k * diag(π ^ w)` in the basis `π ^ (-(w₀ + ⋯ + wᵢ₋₁)) X ^ i`, where `k` is a companion matrix. -/

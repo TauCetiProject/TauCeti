@@ -5,25 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.TwistedConjClasses.Pi
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
-public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.TwistedConjClasses
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockDiagonal
+import TauCeti.RingTheory.Isocrystal.DecentBasis.Block.Diagonal
 
 /-!
 # Fibres of the map from a block Levi to `B(GL_n)`
 
 The block diagonal embedding sends a family of twisted conjugacy classes to a single class.
-Its Newton slopes are the concatenation of the slopes of the blocks. Over the completion of
-the maximal unramified extension of a local field, the fibre over a basic class of slope `q`
-is a singleton if the denominator of `q` divides every block size, and is empty otherwise.
+Its Newton slopes are the concatenation of the slopes of the blocks. For a basic class of slope `q`,
+the denominator of `q` must divide every block size for a lift to exist. The local field
+specialization is in `TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField`.
 
-This is the split general linear case of the basic Levi fibre theorem discussed in
-X. He, *Cordial elements and dimensions of affine Deligne-Lusztig varieties*, §6.2.
+Uniqueness is the split general linear case of U. Görtz, X. He and S. Nie, *Erratum:
+P-alcoves and nonemptiness of affine Deligne-Lusztig varieties*, Proposition 0.0.2.
+See also X. He, *Cordial elements and dimensions of affine Deligne-Lusztig varieties*,
+§6.2 and the footnote to Theorem 6.3.
 The argument uses the Dieudonné–Manin classification and allows blocks of unequal sizes.
 -/
 
@@ -37,57 +36,34 @@ namespace MonoidHom.TwistedConjClasses
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {κ : ι → Type*}
   [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)]
 
-section Ring
-
-variable {R : Type*} [CommRing R] (σ : R →+* R)
-
-variable (κ) in
-/-- The map from the twisted classes of the factors of the block Levi to twisted classes
-of the ambient general linear group. -/
-noncomputable def blockDiagonal :
-    (∀ i, (GeneralLinearGroup.map (n := κ i) σ).TwistedConjClasses) →
-      (GeneralLinearGroup.map (n := Σ i, κ i) σ).TwistedConjClasses :=
-  map (TauCeti.blockDiagonal'GL R κ) (by
-    apply MonoidHom.ext
-    intro g
-    rw [comp_apply, comp_apply, Units.ext_iff]
-    simp only [TauCeti.coe_blockDiagonal'GL, GeneralLinearGroup.val_map_apply, piMap_apply,
-      blockDiagonal'_map _ _ (map_zero σ)])
-    ∘ (piEquiv fun i ↦ GeneralLinearGroup.map (n := κ i) σ).symm
-
-/-- On representatives the Levi map takes the block diagonal matrix. -/
-@[simp]
-theorem blockDiagonal_mk (g : ∀ i, GL (κ i) R) :
-    blockDiagonal κ σ (fun i ↦ mk (GeneralLinearGroup.map σ) (g i)) =
-      mk (GeneralLinearGroup.map σ) (TauCeti.blockDiagonal'GL R κ g) := by
-  rw [blockDiagonal, Function.comp_apply, piEquiv_symm_mk, map_mk]
-
-end Ring
-
 variable {L : Type*} [Field L] {σ : L →+* L} {π : L}
   {c : ∀ i, (GeneralLinearGroup.map (n := κ i) σ).TwistedConjClasses}
   {b : (GeneralLinearGroup.map (n := Σ i, κ i) σ).TwistedConjClasses}
+
+-- The representative formulas below use `erw` because over a field `GeneralLinearGroup.map σ`
+-- unfolds to the semiring map `Units.map σ.mapMatrix.toMonoidHom` in `blockDiagonal_mk`.
 
 /-- The slopes of a block diagonal class are obtained by concatenating the slope tuples of
 its blocks, in any order within each block. -/
 theorem hasNewtonSlopes_blockDiagonal (hσπ : σ π = π) {η : ι → Type*} {s : ∀ i, η i → ℚ}
     (hs : ∀ i, (c i).HasNewtonSlopes π (s i)) :
     (blockDiagonal κ σ c).HasNewtonSlopes π (Sigma.uncurry s) := by
-  choose g hg using fun i ↦ mk_surjective _ (c i)
-  rw [← funext hg, blockDiagonal_mk, hasNewtonSlopes_mk, TauCeti.coe_blockDiagonal'GL]
+  obtain ⟨g, rfl⟩ := Function.Surjective.piMap
+    (fun i ↦ mk_surjective (GeneralLinearGroup.map (n := κ i) σ)) c
+  erw [blockDiagonal_mk σ g, hasNewtonSlopes_mk, TauCeti.coe_blockDiagonal'GL]
   exact hasNewtonSlopes_mulVecSemilinear_blockDiagonal' hσπ fun i ↦
-    hasNewtonSlopes_mk.mp ((hg i).symm ▸ hs i)
+    hasNewtonSlopes_mk.mp (hs i)
 
 /-- Every block inherits a tuple of slopes from the ambient class. Its indices embed into
 the indices of the given tuple. -/
 theorem exists_embedding_hasNewtonSlopes_of_blockDiagonal {α : Type*} {t : α → ℚ}
     (ht : (blockDiagonal κ σ c).HasNewtonSlopes π t) (i : ι) :
     ∃ e : κ i ↪ α, (c i).HasNewtonSlopes π (t ∘ e) := by
-  choose g hg using fun i ↦ mk_surjective _ (c i)
-  rw [← funext hg, blockDiagonal_mk, hasNewtonSlopes_mk, TauCeti.coe_blockDiagonal'GL] at ht
+  obtain ⟨g, rfl⟩ := Function.Surjective.piMap
+    (fun i ↦ mk_surjective (GeneralLinearGroup.map (n := κ i) σ)) c
+  erw [blockDiagonal_mk σ g, hasNewtonSlopes_mk, TauCeti.coe_blockDiagonal'GL] at ht
   obtain ⟨u, hu⟩ := exists_set_hasNewtonSlopes_of_blockDiagonal' ht i
   have hi := hasNewtonSlopes_mk.mpr hu
-  rw [hg] at hi
   obtain ⟨e⟩ := hi.nonempty_equiv
   exact ⟨e.symm.toEmbedding.trans (Function.Embedding.subtype (· ∈ u)),
     (hasNewtonSlopes_comp_equiv_iff e.symm).mpr hi⟩
@@ -116,6 +92,19 @@ theorem IsBasic.subsingleton_fiber_blockDiagonal (hb : b.IsBasic π) :
   exact fun c hc d hd ↦ funext fun i ↦
     (key c hc i).eq_of_hasNewtonSlopes hσπ hper (key d hd i)
 
+/-- Only finitely many Levi classes map to a given class admitting Newton slopes. -/
+theorem finite_fiber_blockDiagonal {α : Type*} {t : α → ℚ}
+    (ht : b.HasNewtonSlopes π t) : {c | blockDiagonal κ σ c = b}.Finite := by
+  have := Finite.of_equiv (Sigma κ) ht.nonempty_equiv.some.symm
+  let S (e : ∀ i, κ i ↪ α) := {d : ∀ i, (GeneralLinearGroup.map (n := κ i) σ).TwistedConjClasses |
+    ∀ i, (d i).HasNewtonSlopes π (t ∘ e i)}
+  have hS (e) : (S e).Subsingleton := fun c hc d hd ↦ funext fun i ↦
+    (hc i).eq_of_hasNewtonSlopes hσπ hper (hd i)
+  refine (Set.finite_iUnion fun e ↦ (hS e).finite).subset ?_
+  rintro c (rfl : blockDiagonal κ σ c = b)
+  choose e he using exists_embedding_hasNewtonSlopes_of_blockDiagonal ht
+  exact Set.mem_iUnion.mpr ⟨e, he⟩
+
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
   {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x)
 include hv
@@ -138,23 +127,16 @@ theorem blockDiagonal_eq_iff (hvπ : v π ≠ 1) {α : Type*} {t : α → ℚ}
     exact (hasNewtonSlopes_blockDiagonal hσπ he).eq_of_hasNewtonSlopes hσπ hper
       ((hasNewtonSlopes_comp_equiv_iff e).mpr ht)
 
-/-- Only finitely many Levi classes map to a given class admitting Newton slopes. -/
-theorem finite_fiber_blockDiagonal (hvπ : v π ≠ 1) {α : Type*} {t : α → ℚ}
-    (ht : b.HasNewtonSlopes π t) : {c | blockDiagonal κ σ c = b}.Finite := by
-  have := Finite.of_equiv (Sigma κ) ht.nonempty_equiv.some.symm
-  simp_rw [blockDiagonal_eq_iff hσπ hper hv hvπ ht, Set.ofPred_exists]
-  refine Set.finite_iUnion fun e ↦ Set.Subsingleton.finite ?_
-  exact fun c hc d hd ↦ funext fun i ↦ (hc i).eq_of_hasNewtonSlopes hσπ hper (hd i)
-
 /-- To lift a class to the Levi, one must distribute its slopes among the blocks so that
 the denominator of each slope divides its multiplicity in each block separately. -/
 theorem mem_range_blockDiagonal_iff [v.IsRankOneDiscrete] (hπ : v.IsUniformizer π)
     {α : Type*} {t : α → ℚ} (ht : b.HasNewtonSlopes π t) :
     b ∈ Set.range (blockDiagonal κ σ) ↔
       ∃ e : Sigma κ ≃ α, ∀ i (q : ℚ), q.den ∣ #{j : κ i | t (e ⟨i, j⟩) = q} := by
-  simp_rw [Set.mem_range, blockDiagonal_eq_iff hσπ hper hv hπ.val_lt_one.ne ht]
+  have criterion := fun c ↦ blockDiagonal_eq_iff (c := c) hσπ hper hv hπ.val_lt_one.ne ht
   constructor
-  · rintro ⟨c, e, he⟩
+  · rintro ⟨c, hc⟩
+    obtain ⟨e, he⟩ := (criterion c).mp hc
     refine ⟨e, fun i q ↦ ?_⟩
     obtain ⟨g, hg⟩ := mk_surjective _ (c i)
     exact (hasNewtonSlopes_mk.mp (hg.symm ▸ he i)).den_dvd_card_filter hv hπ q
@@ -162,7 +144,7 @@ theorem mem_range_blockDiagonal_iff [v.IsRankOneDiscrete] (hπ : v.IsUniformizer
     choose c hc using fun i ↦ exists_hasNewtonSlopes hπ.ne_zero hσπ
       (s := fun j : κ i ↦ t (e ⟨i, j⟩))
       (TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd.mpr (he i))
-    exact ⟨c, e, hc⟩
+    exact ⟨c, (criterion c).mpr ⟨e, hc⟩⟩
 
 /-- **Existence in a basic Levi fibre.** A class of constant slope `q` lifts precisely when
 the denominator of `q` divides every block size. -/
@@ -183,44 +165,39 @@ open scoped WithZero
 /-- **Nonuniqueness outside the basic locus.** If two different blocks have a coordinate,
 there are two Levi classes with different Kottwitz invariants in the first of these blocks
 and the same nonbasic image. This applies in particular to the blocks of sizes one and two
-in `GL₃`. -/
+in `GL₃`. This generalizes Eva Viehmann’s two-block counterexample following Proposition
+0.0.2 in the erratum of Görtz, He and Nie. -/
 theorem exists_blockDiagonal_eq_and_kottwitzInvariant_ne {v : Valuation L ℤᵐ⁰}
-    (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1))
+    (hv : ∀ x, v (σ x) = v x) (hvπ : v.ord π ≠ 0)
     {x y : Sigma κ} (hxy : x.1 ≠ y.1) :
     ∃ c d : ∀ i, (GeneralLinearGroup.map (n := κ i) σ).TwistedConjClasses,
       blockDiagonal κ σ c = blockDiagonal κ σ d ∧ ¬(blockDiagonal κ σ c).IsBasic π ∧
       kottwitzInvariant hv (c x.1) ≠ kottwitzInvariant hv (d x.1) := by
   -- Place the single slope one first at x, then at y.
-  let ϖ : Lˣ := Units.mk0 π (v.ne_zero_iff.mp (hvπ ▸ WithZero.exp_ne_zero))
+  let ϖ : Lˣ := Units.mk0 π (v.ne_zero_iff.mp (v.valuation_ne_zero_of_ord_ne_zero hvπ))
   let μ (a : Sigma κ) (i : ι) (j : κ i) : ℤ := if (⟨i, j⟩ : Sigma κ) = a then 1 else 0
   let c (a : Sigma κ) (i : ι) := mk (GeneralLinearGroup.map σ)
     (GeneralLinearGroup.diagonal fun j ↦ ϖ ^ μ a i j)
-  have h (a : Sigma κ) (i : ι) :
-      (c a i).HasNewtonSlopes π (fun j : κ i ↦ (μ a i j : ℚ)) :=
-    hasNewtonSlopes_mk_diagonal_zpow σ ϖ (μ a i)
   have hne : kottwitzInvariant hv (c x x.1) ≠ kottwitzInvariant hv (c y x.1) := by
-    intro he
-    have hs := congrArg (Int.cast (R := ℚ)) he
-    rw [← (h x x.1).sum_eq_kottwitzInvariant hv hvπ,
-      ← (h y x.1).sum_eq_kottwitzInvariant hv hvπ] at hs
     obtain ⟨i, j⟩ := x
     obtain ⟨k, l⟩ := y
     dsimp only at hxy
-    simp [μ, hxy] at hs
+    simpa [c, kottwitzInvariant_mk_diagonal, μ, hxy, ϖ, apply_ite] using hvπ
   have hc (a : Sigma κ) : blockDiagonal κ σ (c a) = mk (GeneralLinearGroup.map σ)
       (GeneralLinearGroup.diagonal fun z ↦ ϖ ^ (if z = a then (1 : ℤ) else 0)) := by
-    rw [blockDiagonal_mk]
+    erw [blockDiagonal_mk σ (fun i ↦ GeneralLinearGroup.diagonal fun j ↦ ϖ ^ μ a i j)]
     apply congrArg
     apply Units.ext
     simp only [TauCeti.coe_blockDiagonal'GL, GeneralLinearGroup.coe_diagonal_apply,
       blockDiagonal'_diagonal, μ, Sigma.eta]
   refine ⟨c x, c y, ?_, ?_, hne⟩
-  · rw [hc, hc, mk_eq_mk_iff]
+  · rw [hc, hc]
+    apply mk_eq_mk_iff.mpr
     refine ⟨TauCeti.permutationGL (Equiv.swap x y), ?_⟩
     rw [TauCeti.map_permutationGL, TauCeti.permutationGL_mul_diagGL, mul_inv_cancel_right]
     simp [Equiv.swap_apply_eq_iff]
   · rw [hc]
-    have hπ : v π ≠ 1 := by simp [hvπ, ← WithZero.exp_zero]
+    have hπ : v π ≠ 1 := fun he ↦ hvπ (by simp [Valuation.ord_def, he])
     have ht := hasNewtonSlopes_mk_diagonal_zpow σ ϖ
       (fun z : Sigma κ ↦ if z = x then 1 else 0)
     intro hb
@@ -229,33 +206,3 @@ theorem exists_blockDiagonal_eq_and_kottwitzInvariant_ne {v : Valuation L ℤᵐ
     simp [hy] at he
 
 end MonoidHom.TwistedConjClasses
-
-open ValuativeRel MonoidHom.TwistedConjClasses
-
-namespace TauCeti.MaxUnramifiedCompletion
-
-variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E]
-  {ι : Type*} [Fintype ι] [DecidableEq ι] {κ : ι → Type*}
-  [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)]
-  {b : (GeneralLinearGroup.map (n := Sigma κ)
-    (frobenius E : Breve E →+* Breve E)).TwistedConjClasses}
-
-/-- **Basic Levi fibres for `GL_n` over a local field.** A basic class of slope `q` has
-exactly one lift to the block Levi if and only if the denominator of `q` divides each
-block size. -/
-theorem existsUnique_blockDiagonal_iff {π : 𝒪[E]} (hπ : Irreducible π) {q : ℚ}
-    (hq : b.HasNewtonSlopes (algebraMap E (Breve E) π) fun _ : Sigma κ ↦ q) :
-    (∃! c, TwistedConjClasses.blockDiagonal κ (frobenius E : Breve E →+* Breve E) c = b) ↔
-      ∀ i, q.den ∣ Fintype.card (κ i) := by
-  have hu := hπ.algebraMap_integer_breve.isUniformizer_valuation (K := Breve E)
-  rw [Valuation.HasExtension.val_algebraMap] at hu
-  have hper := fun n ↦ exists_minimalPeriod_frobenius_eq E (n := n)
-  have hσπ : (frobenius E : Breve E →+* Breve E) (algebraMap E (Breve E) π) =
-      algebraMap E (Breve E) π := by simp
-  rw [← mem_range_blockDiagonal_iff_of_hasNewtonSlopes_const hσπ hper
-    (frobenius_valuation_eq (E := E)) hu hq]
-  have hb := (isBasic_iff.mpr ⟨q, hq⟩).subsingleton_fiber_blockDiagonal hσπ hper
-  exact ⟨fun h ↦ h.exists, fun ⟨c, hc⟩ ↦ ⟨c, hc, fun _ hd ↦ hb hd hc⟩⟩
-
-end TauCeti.MaxUnramifiedCompletion
