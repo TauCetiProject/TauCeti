@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
+import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
 # Elementary divisors of intersections and sums of lattices
@@ -21,11 +22,11 @@ most `n` (`Submodule.latticeElementaryDivisors_zpow_smul`,
 `Submodule.latticeElementaryDivisors_zpow_smul_inf`,
 `Submodule.latticeElementaryDivisors_zpow_smul_sup`).
 
-These formulas determine a lattice `N` between `L` and `𝔪 L` from its elementary divisors and those
-of `(N, M)`, when the elementary divisors of `(L, M)` attain their bound. Suppose that the
-elementary divisors of `(L, N)` are `ωᵢ ∈ {0, 1}`, those of `(N, M)` are `νᵢ`, and those of `(L, M)`
-are `ωᵢ + νᵢ`, enumerated by the same index set, and that an integer `k` separates the two kinds of
-indices: `νᵢ ≤ k` when `ωᵢ = 0` and `k ≤ νᵢ` when `ωᵢ = 1`. Then `N = π L ⊔ (L ⊓ π ^ (-k) M)`
+These formulas determine certain lattices `N` between `𝔪 L` and `L` from `L` and `M`. Suppose that
+the elementary divisors of `(L, N)` are `ωᵢ ∈ {0, 1}`, those of `(N, M)` are `νᵢ`, and those of
+`(L, M)` are the sums `ωᵢ + νᵢ`, enumerated by the same index set, and that an integer `k` separates
+the two kinds of indices: `νᵢ ≤ k` when `ωᵢ = 0` and `k ≤ νᵢ` when `ωᵢ = 1`. Then
+`N = π L ⊔ (L ⊓ π ^ (-k) M)`
 (`Submodule.eq_smul_sup_inf_zpow_smul_of_latticeElementaryDivisors_eq`).
 For example, if `L` has basis `e₁, e₂` and `M` has basis `t ^ 3 e₁, t e₂`, with `ω = (1, 0)`,
 `ν = (2, 1)` and `k = 1`, then `L ⊓ π⁻¹ M` has basis `t ^ 2 e₁, e₂` and `N` has basis `t e₁, e₂`.
@@ -60,23 +61,12 @@ private theorem mem_diagLattice {e : ι → ℤ} {v : V} :
   simp [diagLattice, Basis.mem_span_iff_repr_mem, Basis.repr_unitsSMul, Units.smul_def]
 
 omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-/-- A larger power of `π` is an integral multiple of a smaller one. -/
-private theorem zpow_eq_algebraMap_mul {t : R} (hπ : (π : K) = algebraMap R K t) {a b : ℤ}
-    (h : a ≤ b) : (π : K) ^ b = algebraMap R K (t ^ (b - a).toNat) * (π : K) ^ a := by
-  rw [map_pow, ← hπ, ← zpow_natCast, Int.toNat_of_nonneg (sub_nonneg.2 h),
-    ← zpow_add₀ π.ne_zero, sub_add_cancel]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
 private theorem diagLattice_anti {t : R} (hπ : (π : K) = algebraMap R K t) {e f : ι → ℤ}
     (h : e ≤ f) : diagLattice (R := R) B π f ≤ diagLattice B π e := by
   rw [diagLattice, span_le]
   rintro _ ⟨i, rfl⟩
-  have hi : (B.unitsSMul fun i ↦ π ^ f i) i =
-      t ^ (f i - e i).toNat • (B.unitsSMul fun i ↦ π ^ e i) i := by
-    simp only [Basis.unitsSMul_apply, Units.smul_def, Units.val_zpow_eq_zpow_val,
-      zpow_eq_algebraMap_mul hπ (h i), mul_smul, algebraMap_smul]
-  rw [SetLike.mem_coe, hi]
-  exact smul_mem _ _ (subset_span ⟨i, rfl⟩)
+  rw [SetLike.mem_coe, Basis.unitsSMul_apply]
+  exact zpow_smul_mem_of_le hπ (h i) (subset_span ⟨i, B.unitsSMul_apply i⟩)
 
 private theorem diagLattice_inf {t : R} (hπ : (π : K) = algebraMap R K t) (e f : ι → ℤ) :
     diagLattice (R := R) B π e ⊓ diagLattice B π f = diagLattice B π (e ⊔ f) := by
@@ -180,11 +170,11 @@ theorem latticeElementaryDivisors_zpow_smul_sup (n : ℤ) :
   rw [latticeElementaryDivisors_eq_of_eq_diagLattice ht hπ hL hN, hD, Multiset.map_map]
   rfl
 
-/-- **A lattice below `L` and above `𝔪 L` is determined by `M`** when the elementary divisors of
-`(L, M)` are the sums of those of `(L, N)` and `(N, M)`. Precisely, let the elementary divisors of
-`(L, N)` be `ωᵢ ∈ {0, 1}`, those of `(N, M)` be `νᵢ` and those of `(L, M)` be `ωᵢ + νᵢ`, and let
-`k` satisfy `νᵢ ≤ k` when `ωᵢ = 0` and `k ≤ νᵢ` when `ωᵢ = 1`. Then `N = π L ⊔ (L ⊓ π ^ (-k) M)`.
--/
+/-- **A lattice `N` between `𝔪 L` and `L` is determined by `L` and `M`** when the elementary
+divisors `ωᵢ ∈ {0, 1}` of `(L, N)` and `νᵢ` of `(N, M)` add up to those of `(L, M)`, and an integer
+`k` separates the `νᵢ` with `ωᵢ = 0` from those with `ωᵢ = 1`. Precisely, let the elementary
+divisors of `(L, M)` be `ωᵢ + νᵢ`, and let `k` satisfy `νᵢ ≤ k` when `ωᵢ = 0` and `k ≤ νᵢ` when
+`ωᵢ = 1`. Then `N = π L ⊔ (L ⊓ π ^ (-k) M)`. -/
 theorem eq_smul_sup_inf_zpow_smul_of_latticeElementaryDivisors_eq {ι : Type*} [Fintype ι]
     {N : Submodule R V} [N.IsFullLattice K] {ω ν : ι → ℤ} {k : ℤ}
     (hLN : L.latticeElementaryDivisors K N = Finset.univ.val.map ω)

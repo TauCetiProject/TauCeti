@@ -43,6 +43,9 @@ points, such as universal homeomorphisms.
   is defined over an algebraically closed field with the transcendence degree of the point.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le`: the dimension is monotone
   for fieldwise embeddings.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_le_of_subset_range`: a fieldwise embedded
+  subfunctor of `F` whose points over perfect fields lift along `G ⟶ F` has at most the dimension of
+  `G`.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup` and
   `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_iSup`: the dimension of `F` is the
   supremum of the dimensions of the members of a covering or stratification.
@@ -213,6 +216,22 @@ theorem dimension_le_of_map_surjective (f : G ⟶ F) (hf : Function.Surjective (
 theorem IsFieldwiseEmbedding.dimension_le {f : G ⟶ F} (hf : IsFieldwiseEmbedding f) :
     dimension G ≤ dimension F :=
   dimension_le_iff.2 fun x ↦ hf.trdeg_map x ▸ trdeg_le_dimension _
+
+/-- Let `S` be a subfunctor of `F` whose inclusion is a fieldwise embedding. If every element of `S`
+over a perfect field is in the image of `f : G ⟶ F`, then `S` has at most the dimension of `G`. The
+image of `f` may be larger than `S`. -/
+theorem dimension_toFunctor_le_of_subset_range {S : Subfunctor F} (hS : IsFieldwiseEmbedding S.ι)
+    (f : G ⟶ F)
+    (h : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → S.obj K ⊆ Set.range (f.app K)) :
+    dimension S.toFunctor ≤ dimension G :=
+  dimension_le_iff.2 fun x ↦ by
+    induction x with | mk K hK x =>
+    obtain ⟨y, hy⟩ := h K hK x.property
+    have hxy : pointSet.map S.ι (pointSet.mk hK x) = pointSet.map f (pointSet.mk hK y) := by
+      rw [pointSet.map_mk, pointSet.map_mk, hy]
+      rfl
+    rw [← hS.trdeg_map, hxy]
+    exact (WithBot.coe_le_coe.2 (pointSet.trdeg_map_le f _)).trans (trdeg_le_dimension _)
 
 /-- **The dimension is the supremum over a covering.** If `F` is covered by the images of fieldwise
 embeddings `G i ⟶ F`, in the sense that every point of `F` is in the image of some `G i`, then the

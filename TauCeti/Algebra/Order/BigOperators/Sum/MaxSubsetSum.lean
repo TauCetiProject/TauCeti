@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Order.Monotone.Monovary
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Fintype.Fin
+import Mathlib.Data.Fintype.Sort
+import Mathlib.Order.Monotone.MonovaryOrder
 import TauCeti.Data.Finset.Max
 
 /-!
@@ -61,6 +64,8 @@ the convex functions `t ↦ max (t - c) 0` detect it.
 * `Antitone.maxSubsetSum_eq_prefixSum`, `TauCeti.maxSubsetSum_eq_prefixSum_sortDesc`: in an
   ordered additive monoid, on `Fin n`, the largest sum of `i` coordinates is a prefix sum of the
   decreasing rearrangement.
+* `Monovary.maxSubsetSum_add`: in an ordered additive monoid, `maxSubsetSum i` is additive on two
+  vectors ordered the same way.
 
 ## References
 
@@ -357,6 +362,22 @@ coordinates of its decreasing rearrangement. -/
 theorem maxSubsetSum_eq_prefixSum_sortDesc (x : Fin n → M) (i : Fin (Fintype.card (Fin n))) :
     maxSubsetSum i x = prefixSum i (x ∘ Tuple.sortDesc x) := by
   rw [← (Tuple.antitone_sortDesc x).maxSubsetSum_eq_prefixSum, maxSubsetSum_comp_perm]
+
+/-- For two vectors ordered the same way, the largest sum of `i` coordinates of their sum is the
+sum of their largest sums of `i` coordinates: one set of `i` indices attains all three. -/
+theorem _root_.Monovary.maxSubsetSum_add {a b : ι → M} (hab : Monovary a b)
+    (i : Fin (Fintype.card ι)) :
+    maxSubsetSum i (a + b) = maxSubsetSum i a + maxSubsetSum i b := by
+  -- List `ι` so that both vectors decrease; the first `i` indices then attain all three.
+  obtain ⟨_, ha, hb⟩ := hab.exists_antitone
+  let e := Fintype.orderIsoFinOfCardEq ι rfl
+  have ha' : Antitone (a ∘ e) := ha.comp_monotone e.monotone
+  have hb' : Antitone (b ∘ e) := hb.comp_monotone e.monotone
+  have hab' : Antitone ((a + b) ∘ e) := ha'.add hb'
+  rw [← maxSubsetSum_comp_equiv e.toEquiv i a, ← maxSubsetSum_comp_equiv e.toEquiv i b,
+    ← maxSubsetSum_comp_equiv e.toEquiv i (a + b)]
+  exact (hab'.maxSubsetSum_eq_prefixSum _).trans ((prefixSum_add _ _ _).trans
+    (congrArg₂ _ (ha'.maxSubsetSum_eq_prefixSum _) (hb'.maxSubsetSum_eq_prefixSum _)).symm)
 
 end Sorted
 

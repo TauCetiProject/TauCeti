@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 import Mathlib.Algebra.Order.Monovary
 import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.InfSup
 import TauCeti.Algebra.Order.BigOperators.Majorization.Monotone
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # Chains of lattices whose end points attain the summed bound
@@ -21,8 +22,9 @@ joined by such a chain (`TauCeti.ProjectiveLattice.HasRelativePositionLE.exists_
 there are many chains with given end points. This file shows that there is only one when the end
 points attain the bound, that is, when they are in relative position exactly `∑ j, μ j`
 (`TauCeti.ProjectiveLattice.eq_of_hasRelativePosition_sum`). In terms of the convolution of
-Schubert cells of the affine Grassmannian of `GL_n`, the fibre of the convolution map over the cell
-of the top coweight `∑ j, μ j` is a single point.
+Schubert varieties of the affine Grassmannian of `GL_n`, for bounds `μ j` ordered the same way, the
+fibre of the convolution map over every point of the open cell of the top coweight `∑ j, μ j` is a
+single point.
 
 The proof has two steps. First, if a chain of two steps has bounds `μ` and `ν` and its end points
 are in relative position `μ + ν`, then both steps attain their bounds
@@ -75,29 +77,17 @@ theorem HasRelativePositionLE.hasRelativePosition_and_hasRelativePosition_of_add
     HasRelativePosition hξ μ Λ Λ' ∧ HasRelativePosition hξ ν Λ' Λ'' := by
   obtain ⟨a, ha, haμ⟩ := hasRelativePositionLE_iff.mp h
   obtain ⟨b, hb, hbν⟩ := hasRelativePositionLE_iff.mp h'
-  -- Rearrange both positions increasingly along one numbering of `ι`, so that they are ordered the
-  -- same way and the triangle inequality applies to them.
-  let e := Fintype.equivFin ι
-  let σ : Equiv.Perm ι := e.trans ((Tuple.sort (a ∘ e.symm)).trans e.symm)
-  let τ : Equiv.Perm ι := e.trans ((Tuple.sort (b ∘ e.symm)).trans e.symm)
-  have hσ : Monotone ((a ∘ σ) ∘ e.symm) := by
-    simpa [σ, Function.comp_def] using Tuple.monotone_sort (a ∘ e.symm)
-  have hτ : Monotone ((b ∘ τ) ∘ e.symm) := by
-    simpa [τ, Function.comp_def] using Tuple.monotone_sort (b ∘ e.symm)
-  have hab : Monovary (a ∘ σ) (b ∘ τ) := by
-    simpa [Function.comp_def] using (hσ.monovary hτ).comp_right e
-  have ha' := (hasRelativePosition_comp_perm_iff σ).mpr ha
-  have hb' := (hasRelativePosition_comp_perm_iff τ).mpr hb
-  have hle := ha'.hasRelativePositionLE.trans hb'.hasRelativePositionLE hϖ hab
-  obtain ⟨hμa, hνb⟩ := ((majorizes_comp_perm_left_iff σ).mpr haμ).majorizes_and_majorizes_of_add
-    ((majorizes_comp_perm_left_iff τ).mpr hbν) hμν
+  -- Rearrange `b` so that it is ordered the same way as `a` and the triangle inequality applies.
+  obtain ⟨σ, hab⟩ := Fintype.exists_perm_monovary_comp a b
+  have hb' := (hasRelativePosition_comp_perm_iff σ).mpr hb
+  have hbν' := (majorizes_comp_perm_left_iff σ).mpr hbν
+  have hle := ha.hasRelativePositionLE.trans hb'.hasRelativePositionLE hϖ hab
+  obtain ⟨hμa, hνb⟩ := haμ.majorizes_and_majorizes_of_add hbν' hμν
     ((h''.hasRelativePositionLE_iff_majorizes hϖ).mp hle)
-  obtain ⟨σ', hσ'⟩ := majorizes_both_iff_exists_perm.mp
-    ⟨hμa, (majorizes_comp_perm_left_iff σ).mpr haμ⟩
-  obtain ⟨τ', hτ'⟩ := majorizes_both_iff_exists_perm.mp
-    ⟨hνb, (majorizes_comp_perm_left_iff τ).mpr hbν⟩
+  obtain ⟨σ', hσ'⟩ := majorizes_both_iff_exists_perm.mp ⟨hμa, haμ⟩
+  obtain ⟨τ', hτ'⟩ := majorizes_both_iff_exists_perm.mp ⟨hνb, hbν'⟩
   rw [hσ', hτ']
-  exact ⟨(hasRelativePosition_comp_perm_iff σ').mpr ha',
+  exact ⟨(hasRelativePosition_comp_perm_iff σ').mpr ha,
     (hasRelativePosition_comp_perm_iff τ').mpr hb'⟩
 
 /-- For a chain of two steps attaining its bounds `ω` and `c`, where `ω` has entries in `{0, 1}` and
@@ -167,9 +157,9 @@ private theorem exists_minuscule_sub [Finite ι] [Nonempty ι] (hμν : Monovary
     split_ifs <;> omega
 
 /-- **A chain of two steps attaining the summed bound is determined by its end points.** Over a
-discrete valuation ring, let `Γ` and `Γ'` both be in relative position at most `μ` to `Λ` and at
-most `ν` to `Λ''`, with `μ` and `ν` ordered the same way. If `Λ` and `Λ''` are in relative position
-exactly `μ + ν`, then `Γ = Γ'`. -/
+discrete valuation ring, let `Λ` and `Γ` be in relative position at most `μ`, and `Γ` and `Λ''` at
+most `ν`, and likewise for `Γ'` in place of `Γ`, with `μ` and `ν` ordered the same way. If `Λ` and
+`Λ''` are in relative position exactly `μ + ν`, then `Γ = Γ'`. -/
 theorem eq_of_hasRelativePositionLE_of_hasRelativePosition_add
     {Γ Γ' : ProjectiveLattice R K (ι → K)}
     (hΓ : HasRelativePositionLE hξ μ Λ Γ) (hΓ' : HasRelativePositionLE hξ ν Γ Λ'')
@@ -198,7 +188,8 @@ theorem eq_of_hasRelativePositionLE_of_hasRelativePosition_add
     -- Split off the minuscule step `ω` which lowers the largest entries of `μ` by one.
     obtain ⟨ω, hω, hμων, hωμν, hn'⟩ := exists_minuscule_sub hμν hn
     have hsum : ω + (μ - ω + ν) = μ + ν := by abel
-    -- Every middle lattice `Γ₀` lies above a lattice `P` with steps `ω` and `μ - ω` from `Λ`.
+    -- Every middle lattice `Γ₀` is reached from `Λ` through a lattice `P`, with steps `ω` from `Λ`
+    -- to `P` and at most `μ - ω` from `P` to `Γ₀`.
     have peel (Γ₀ : ProjectiveLattice R K (ι → K)) (h₀ : HasRelativePositionLE hξ μ Λ Γ₀)
         (h₀' : HasRelativePositionLE hξ ν Γ₀ Λ'') : ∃ P, HasRelativePosition hξ ω Λ P ∧
           HasRelativePosition hξ (μ - ω + ν) P Λ'' ∧ HasRelativePositionLE hξ (μ - ω) P Γ₀ := by
