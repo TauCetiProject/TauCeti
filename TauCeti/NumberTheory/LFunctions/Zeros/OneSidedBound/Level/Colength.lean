@@ -12,8 +12,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPri
 import TauCeti.Analysis.Normed.Ring.IntegralScalars
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeakApproximation.IntegralOn
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Ultrametric
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.AggregateWeight
 import TauCeti.RingTheory.Valuation.ColengthDvd
 
@@ -193,27 +191,36 @@ variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
 
 /-- The `𝒪`-module of **source forms integral at a base point `d`**: those whose value at every
 finite adelic point `g` has Weyl gauge at most `1` at `g * d`. -/
-abbrev integralSourceFormsAt (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
+def integralSourceFormsAt (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
     (d : finiteAdelicUnitaryGroup E (Fin n₀)) :
     Submodule (RingHom.integralScalarSubring j) D.sourceForms :=
   ((Φ).integralFormsAt D.sourceWeightDiagram 0 p j d).comap
     (D.sourceForms.subtype.restrictScalars (RingHom.integralScalarSubring j))
+
+/-- The defining equation of `integralSourceFormsAt` as a comap of `integralFormsAt`. -/
+theorem integralSourceFormsAt_def (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
+    (d : finiteAdelicUnitaryGroup E (Fin n₀)) :
+    D.integralSourceFormsAt p j d =
+      ((Φ).integralFormsAt D.sourceWeightDiagram 0 p j d).comap
+        (D.sourceForms.subtype.restrictScalars (RingHom.integralScalarSubring j)) :=
+  (rfl)
 
 /-- At the base point `1`, `integralSourceFormsAt` is `integralSourceForms`. -/
 @[simp]
 theorem integralSourceFormsAt_one (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F) :
     D.integralSourceFormsAt p j 1 = D.integralSourceForms p j := by
   ext φ
-  simp [integralSourceFormsAt, integralSourceForms]
+  simp [integralSourceFormsAt_def, integralSourceForms]
 
 /-- Membership in `integralSourceFormsAt` is the Weyl gauge bound at `g * d` for all `g`. -/
+@[simp]
 theorem mem_integralSourceFormsAt {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F] {j : ℂ →+* F}
     {d : finiteAdelicUnitaryGroup E (Fin n₀)} {φ : D.sourceForms} :
     φ ∈ D.integralSourceFormsAt p j d ↔
       ∀ g, weylGauge (N := fun _ ↦ n₀) j D.sourceWeightDiagram 0
         (padicComponents p fun τ ↦ j.comp (ComplexEmbedding.conjugate ((Φ).embedding τ)))
         (g * d) (φ.val.val g).coords ≤ 1 := by
-  simp [integralSourceFormsAt]
+  simp [integralSourceFormsAt_def]
 
 end ShiftedIntegral
 
@@ -225,23 +232,6 @@ variable {F : Type*} [NormedDivisionRing F] [Fact D.N.Prime] [NormedAlgebra ℚ_
 local notation "Σ_N" => D.conjInducedLevelPlaces j
 local notation "δ₀" => D.levelLatticeShift Σ_N D.sourceRow
 local notation "δ₀ᵛ" => D.levelLatticeDualShift Σ_N D.sourceRow
-
-/-- The prime induced by `j ∘ conj ∘ Φ_τ` belongs to `Σ_N = D.conjInducedLevelPlaces j`. -/
-private theorem padicPrime_conj_embedding_mem (τ : InfinitePlace E) :
-    (j.comp (ComplexEmbedding.conjugate (CMType.embedding (P.hostCMType (22 * D.e)) τ))).padicPrime
-      D.N ∈ Σ_N := by
-  rw [D.mem_conjInducedLevelPlaces_iff]
-  refine ⟨P.hostPlaceEquiv (22 * D.e) τ, ?_⟩
-  rw [D.conjPlace_hostPadicPrime, P.embedding_hostCMType]
-
-/-- The set of primes induced by `j ∘ conj ∘ Φ_τ` is contained in `Σ_N`. -/
-private theorem range_padicPrime_subset_conjInducedLevelPlaces :
-    Set.range (fun τ : InfinitePlace E ↦
-      (j.comp (ComplexEmbedding.conjugate
-        (CMType.embedding (P.hostCMType (22 * D.e)) τ))).padicPrime D.N) ⊆
-      (Σ_N : Set _) := by
-  rintro _ ⟨τ, rfl⟩
-  exact D.padicPrime_conj_embedding_mem j τ
 
 open Classical in
 /-- The inverse of `δ₀^∨` is the diagonal modification by `N` on `Σ_N \ D.levelPrimePlaces`. -/
@@ -268,7 +258,7 @@ private theorem levelLatticeDualShift_inv_eq :
 
 /-- The ratio of the mirror shift and direct shift is the uniform diagonal modification by `N⁻¹`
 on `Σ_N`: `δ₀^∨ * d⁻¹ = δ₀`. -/
-private theorem levelLatticeDualShift_mul_inv_eq_levelLatticeShift :
+theorem levelLatticeDualShift_mul_inv_eq_levelLatticeShift :
     δ₀ᵛ * (diagonalModification Σ_N
       (Units.mk0 (D.N : ℚ) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero))⁻¹ D.sourceRow)⁻¹ = δ₀ := by
   classical

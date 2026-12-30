@@ -151,4 +151,20 @@ theorem liesOver_iff_mem_conjInducedLevelPlaces_or_conjPlace_mem (ι : ℂ →+*
       rw [← conjPlace_conjPlace w, ← hu, conjPlace_conjPlace, Parameters.hostPadicPrime_def]
       infer_instance
 
+/-- The prime induced by `ι ∘ conj ∘ Φ_τ` belongs to `Σ_N = D.conjInducedLevelPlaces ι`. -/
+theorem padicPrime_conj_embedding_mem (ι : ℂ →+* F) (τ : InfinitePlace E) :
+    (ι.comp (ComplexEmbedding.conjugate (CMType.embedding (P.hostCMType (22 * D.e)) τ))).padicPrime
+      D.N ∈ D.conjInducedLevelPlaces ι :=
+  mem_conjInducedLevelPlaces_iff.mpr
+    ⟨P.hostPlaceEquiv (22 * D.e) τ, by rw [conjPlace_hostPadicPrime, P.embedding_hostCMType]⟩
+
+/-- The set of primes induced by `ι ∘ conj ∘ Φ_τ` is contained in `Σ_N`. -/
+theorem range_padicPrime_subset_conjInducedLevelPlaces (ι : ℂ →+* F) :
+    Set.range (fun τ : InfinitePlace E ↦
+      (ι.comp (ComplexEmbedding.conjugate
+        (CMType.embedding (P.hostCMType (22 * D.e)) τ))).padicPrime D.N) ⊆
+      (D.conjInducedLevelPlaces ι : Set _) := by
+  rintro _ ⟨τ, rfl⟩
+  exact D.padicPrime_conj_embedding_mem ι τ
+
 end TauCeti.OneSidedBound.AdmissibleData
