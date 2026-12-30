@@ -84,6 +84,18 @@ theorem relIndex_mul_index_sup (N : Subgroup G) [N.Normal] {A B : Subgroup G} (h
       _ = _ := by rw [relIndex_map_map, QuotientGroup.ker_mk', sup_comm A, sup_comm B]
   rw [heq, relIndex_mul_index (sup_le_sup_left h N)]
 
+/-- If `A` has finite relative index in `B`, adjoining a normal subgroup that makes `B`
+finite-index also makes `A` finite-index. -/
+@[to_additive
+  /-- If `A` has finite relative index in `B`, adjoining a normal additive subgroup that makes
+  `B` finite-index also makes `A` finite-index. -/]
+theorem finiteIndex_sup_of_relIndex_ne_zero (N : Subgroup G) [N.Normal] {A B : Subgroup G}
+    [(N ⊔ B).FiniteIndex] (hAB : A.relIndex B ≠ 0) : (N ⊔ A).FiniteIndex := by
+  rw [finiteIndex_iff, ← relIndex_top_right]
+  refine relIndex_ne_zero_trans (K := N ⊔ B) ?_ (by rw [relIndex_top_right]; exact index_ne_zero)
+  rw [relIndex_sup_left_of_le le_sup_left]
+  exact mt (relIndex_eq_zero_of_le_left le_sup_right) hAB
+
 /-- If `T` is normal and `g ^ n ∈ T`, then the relative index of `T` in any subgroup `L` of
 `T ⊔ ⟨g⟩` divides `n`. For `L = T ⊔ ⟨g⟩` this says that adjoining `g` to `T` divides the index of
 `T`, when finite, by a divisor of `n`. -/
