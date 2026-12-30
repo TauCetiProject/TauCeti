@@ -12,6 +12,8 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Measure.Stieltjes.Convex
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.SecondMoment
+import TauCeti.Probability.Martingale.SquareIntegrable.DoleansMeasure
+import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Process.MonotoneAE
 
 /-!
@@ -22,12 +24,19 @@ such that `B - A` is predictable, for instance because `A` and `B` are. If
 `E[1_F (A t - A s)] ≤ E[1_F (B t - B s)]` for all times `s ≤ t` and all events `F` known at time
 `s`, then almost surely `A t - A s ≤ B t - B s` for all `s ≤ t`: the inequality between expected
 increments holds path by path. The hypothesis says that the Doléans measures of `A` and `B` are
-ordered on the predictable σ-algebra, or that `B - A` is a submartingale if it is integrable.
+ordered on the predictable σ-algebra, or that `B - A` is a submartingale if it is integrable. When
+it is stated with the Doléans measures, only the increments of `A` have to be integrable.
 
 Typically `A` is the predictable quadratic variation of a square-integrable martingale `Y`, for
 which `E[1_F (A t - A s)] = E[1_F ‖Y t - Y s‖²]`. A predictable increasing process `B` which
 controls the squared increments of `Y` in expectation then controls the increments of its quadratic
-variation path by path.
+variation path by path. For instance, if `Y` is a stochastic integral `∫ V dM`, such bounds follow
+from the Itô isometry.
+
+The inner product of the space of values of `Y` is needed: it makes `E[1_F ‖Y t - Y s‖²]` the
+increment of `E[1_F ‖Y‖²]`. In `ℝ²` with the `ℓ¹` norm the statement fails for the martingale with
+`Y 0 = (1, 0)` and `Y 1 = (1, ε)`, where `ε = ±1` with probability `1/2`. There `‖Y‖²` increases
+from `1` to `4`, but `‖Y 1 - Y 0‖² = 1`.
 
 The time index is any linear order with a bottom element, a second-countable order topology and
 compact closed intervals. It may have gaps, as `ℕ` does, and it may have a last element. The measure
@@ -42,24 +51,30 @@ submartingale and martingale forms. The filtration need not be right-continuous 
   (`MeasureTheory.IsStronglyPredictable.ae_monotone_sub_iff_trim_doleansMeasureOfMono_le`).
 * `MeasureTheory.Submartingale.ae_monotone_sub_of_isStronglyPredictable_sub`: a predictable
   submartingale `B - A` is almost surely nondecreasing.
+* `MeasureTheory.Submartingale.ae_abs_sub_le_of_isStronglyPredictable`: if `B + C` and `B - C` are
+  submartingales, where `B` and `C` are predictable, `B` has nondecreasing right-continuous paths
+  and `C` is the difference of two processes with such paths, one of them with integrable
+  increments, then almost surely `|C t - C s| ≤ B t - B s` for all `s ≤ t`.
 * `MeasureTheory.Martingale.ae_monotone_sub_of_setIntegral_norm_sub_sq_le`: let `Y` be a
   square-integrable martingale such that `‖Y‖² - A` is a martingale, where `A` and `K` have
   nondecreasing right-continuous paths, `K` has integrable increments and `K - A` is predictable. If
   `E[1_F ‖Y t - Y s‖²] ≤ E[1_F (K t - K s)]` for all `s ≤ t` and `F` known at time `s`, then `K - A`
-  is almost surely nondecreasing.
+  is almost surely nondecreasing. In
+  `MeasureTheory.Martingale.ae_monotone_sub_of_setLIntegral_eNorm_sub_sq_le`, the right side of the
+  assumption is the mass of `(s, t] × F` for the Doléans measure of `K`.
 
 ## Proof
 
 Fix `a ≤ b` and let `N t = (A - B) t - (A - B) a`. Let `f ≥ 0` be a convex function of class `C¹`
 which vanishes at `0`, is positive on `(0, ∞)` and has a bounded nonnegative derivative. By the
 convexity inequality for Stieltjes measures
-(`ConvexOn.sub_le_setIntegral_deriv_stieltjesMeasureOfMono`),
+(`ConvexOn.ofReal_add_setLIntegral_deriv_stieltjesMeasureOfMono_le`),
 
-`f (N b) ≤ ∫_{(a, b]} f' (N s) dA(s) - ∫_{(a, b]} f' (N s) dB(s)`.
+`f (N b) + ∫_{(a, b]} f' (N s) dB(s) ≤ ∫_{(a, b]} f' (N s) dA(s)`.
 
-The process `f' (N)` is bounded, nonnegative and predictable on `(a, b]`, so the expectation of the
-right side is nonpositive if the Doléans measures are ordered. Hence `f (N b) = 0` almost surely,
-that is, `N b ≤ 0`. Right-continuity then gives the inequalities at all times simultaneously.
+The process `f' (N)` is bounded, nonnegative and predictable on `(a, b]`. The expectation of the
+right side is therefore finite, and at most the one of the integral for `dB` if the Doléans measures
+are ordered. Hence `f (N b) = 0` almost surely, that is, `N b ≤ 0`. Right-continuity then gives the inequalities at all times simultaneously.
 
 If `A` and `B` are both predictable, the usual proof writes `A - A ⊥` as the integral with respect
 to `B` of a predictable density with values in `[0, 1]`. Here only `B - A` needs to be predictable,
@@ -85,7 +100,7 @@ formula replaces the convexity inequality.
 public section
 
 open Filter ProbabilityTheory Set TauCeti
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -98,97 +113,119 @@ section Doleans
 
 variable [MeasurableSpace ι] [BorelSpace ι] [SFinite P]
 
+omit [OrderBot ι] [SFinite P] in
+/-- The convexity inequality for Stieltjes measures along the paths `u` and `v` of `A` and `B`, for
+the increments of `u - v` from time `a` on. -/
+private lemma ofReal_add_setLIntegral_deriv_sub_sub_le {f : ℝ → ℝ} (hf : ConvexOn ℝ univ f)
+    (hf_C1 : ContDiff ℝ 1 f) (hf_mono : Monotone f) (hf_zero : f 0 = 0) (hf_nonneg : ∀ x, 0 ≤ f x)
+    {u v : ι → ℝ} (hu : Monotone u) (hu_rc : IsRightContinuous u) (hv : Monotone v)
+    (hv_rc : IsRightContinuous v) {a b : ι} (hab : a ≤ b) :
+    ENNReal.ofReal (f ((u b - v b) - (u a - v a)))
+        + ∫⁻ t in Ioc a b, ENNReal.ofReal (deriv f ((u t - v t) - (u a - v a)))
+          ∂stieltjesMeasureOfMono v
+      ≤ ∫⁻ t in Ioc a b, ENNReal.ofReal (deriv f ((u t - v t) - (u a - v a)))
+          ∂stieltjesMeasureOfMono u := by
+  have h := hf.ofReal_add_setLIntegral_deriv_stieltjesMeasureOfMono_le hf_C1 hf_mono hf_nonneg hu
+    hu_rc (b := fun t ↦ v t - (v a - u a)) (fun _ _ hst ↦ sub_le_sub_right (hv hst) _)
+    (hv_rc.sub .const) hab
+  have h_arg (t : ι) : u t - (v t - (v a - u a)) = (u t - v t) - (u a - v a) := by ring
+  simpa only [h_arg, sub_self, hf_zero, ENNReal.ofReal_zero, zero_add,
+    stieltjesMeasureOfMono_sub_const] using h
+
 /-- The comparison principle for two fixed times `a ≤ b`. -/
 private lemma IsStronglyPredictable.ae_sub_le_sub_of_trim_doleansMeasureOfMono_le
     (hBA_pred : IsStronglyPredictable 𝓕 (B - A))
-    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
-    (hB_rc : ∀ ω, IsRightContinuous (B · ω))
-    (hB_int : ∀ t, Integrable (fun ω ↦ B t ω - B ⊥ ω) P)
+    (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
     (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
-      ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod) {a b : ι} (hab : a ≤ b) :
+      ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod) {a b : ι} (hab : a ≤ b)
+    (hA_int : Integrable (fun ω ↦ A b ω - A a ω) P) :
     ∀ᵐ ω ∂P, B a ω - A a ω ≤ B b ω - A b ω := by
-  have hA (t : ι) : Measurable (A t) := by
-    simpa using (hB t).sub ((hBA_pred.stronglyAdapted t).mono (𝓕.le t)).measurable
+  have hB (t : ι) : Measurable (B t) := ((hBA_pred.stronglyAdapted.stronglyMeasurable_iff_of_sub
+    t).2 (hA t).stronglyMeasurable).measurable
   have hA_meas := measurable_stieltjesMeasureOfMono hA hA_mono hA_rc
   have hB_meas := measurable_stieltjesMeasureOfMono hB hB_mono hB_rc
   obtain ⟨f, hf_conv, hf_C1, hf_deriv, hf_zero, hf_deriv_zero, hf_nonneg, hf_pos⟩ :=
     exists_convexOn_contDiff_deriv_mem_Icc
-  -- on `(a, b]`, `N` is the increment of `A - B` from time `a` on, and `H` is `f' (N)`
+  -- `N` is the increment of `A - B` from time `a` on, and the integrand is `f' (N)` on `(a, b]`
   let N (t : ι) (ω : Ω) : ℝ := (A - B) t ω - (A - B) a ω
-  let H (t : ι) (ω : Ω) : ℝ := (Ioc a b).indicator (fun s ↦ deriv f (N s ω)) t
-  have hH : IsStronglyPredictable 𝓕 H := IsStronglyPredictable.indicator_Ioc_comp_sub
-    (by simpa only [Pi.sub_def, Pi.sub_apply, neg_sub] using hBA_pred.neg)
-    hf_C1.continuous_deriv_one hf_deriv_zero a b
-  have hH_nonneg : 0 ≤ H := fun t ω ↦ indicator_nonneg (fun _ _ ↦ (hf_deriv _).1) t
-  have hH_int : Integrable (Function.uncurry H) (P.doleansMeasureOfMono B) := by
-    have h_incr : Integrable (fun ω ↦ B b ω - B a ω) P :=
-      (hB_int b).sub_of_integrable_sub_right (hB_int a)
-    refine (Measure.integrableOn_doleansMeasureOfMono_Ioc_prod_univ hB hB_mono hB_rc h_incr
-      (hH.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable (C := 1)
-      (ae_of_all _ fun p ↦ ?_)).integrable_of_forall_notMem_eq_zero fun p hp ↦ ?_
-    · rw [Function.uncurry_def, Real.norm_of_nonneg (hH_nonneg _ _)]
-      exact indicator_apply_le' (fun _ ↦ (hf_deriv _).2) fun _ ↦ zero_le_one
-    · have hp' : p.1 ∉ Ioc a b := fun hp₁ ↦ hp ⟨hp₁, mem_univ _⟩
-      simp [Function.uncurry_def, H, hp']
-  have hH_intA := hH_int.of_trim_le_trim hH.stronglyMeasurable_uncurry 𝓕.predictable_le_prod h
-  have hIA := hH_intA.integral_doleansMeasureOfMono hA_meas
-  have hIB := hH_int.integral_doleansMeasureOfMono hB_meas
-  have hle := Measure.integral_integral_stieltjesMeasureOfMono_le_of_trim_le 𝓕.predictable_le_prod h
-    hA_meas hB_meas hH.stronglyMeasurable_uncurry (ae_of_all _ fun p ↦ hH_nonneg p.1 p.2) hH_int
-  -- the pathwise inequality, whose right side has a nonpositive expectation
-  have hpath (ω : Ω) : f (N b ω) ≤ (∫ t, H t ω ∂stieltjesMeasureOfMono (A · ω))
-      - ∫ t, H t ω ∂stieltjesMeasureOfMono (B · ω) := by
-    have hconv := hf_conv.sub_le_setIntegral_deriv_stieltjesMeasureOfMono hf_C1 (hA_mono ω)
-      (hA_rc ω) (b := fun t ↦ B t ω - (B a ω - A a ω))
-      (fun _ _ hst ↦ sub_le_sub_right (hB_mono ω hst) _) ((hB_rc ω).sub .const) hab
-    have hN (t : ι) : A t ω - (B t ω - (B a ω - A a ω)) = N t ω := by
-      simp only [N, Pi.sub_apply]
-      ring
-    have hN_zero : N a ω = 0 := sub_self _
-    simpa only [hN, hN_zero, hf_zero, sub_zero, stieltjesMeasureOfMono_sub_const, H,
-      integral_indicator measurableSet_Ioc] using hconv
-  have hzero := (integral_eq_zero_iff_of_nonneg (fun ω ↦ (hf_nonneg _).trans (hpath ω))
-    (hIA.sub hIB)).1 <| le_antisymm ((integral_sub hIA hIB).trans_le (sub_nonpos.2 hle)) <|
-      integral_nonneg fun ω ↦ (hf_nonneg _).trans (hpath ω)
-  filter_upwards [hzero] with ω hω
-  have hN : N b ω ≤ 0 := not_lt.1 fun hpos ↦ ((hf_pos _ hpos).trans_le (hpath ω)).ne' hω
+  have hH : IsStronglyPredictable 𝓕 fun t ω ↦ (Ioc a b).indicator (fun s ↦ deriv f (N s ω)) t :=
+    IsStronglyPredictable.indicator_Ioc_comp_sub
+      (by simpa only [Pi.sub_def, Pi.sub_apply, neg_sub] using hBA_pred.neg)
+      hf_C1.continuous_deriv_one hf_deriv_zero a b
+  have hle := Measure.lintegral_lintegral_stieltjesMeasureOfMono_le_of_trim_le (P := P)
+    (H := fun t ω ↦ ENNReal.ofReal ((Ioc a b).indicator (fun s ↦ deriv f (N s ω)) t))
+    𝓕.predictable_le_prod h hA_meas hB_meas hH.stronglyMeasurable_uncurry.measurable.ennreal_ofReal
+  have h_ind (ω : Ω) (t : ι) : ENNReal.ofReal ((Ioc a b).indicator (fun s ↦ deriv f (N s ω)) t)
+      = (Ioc a b).indicator (fun s ↦ ENNReal.ofReal (deriv f (N s ω))) t := by
+    by_cases ht : t ∈ Ioc a b <;> simp [ht]
+  simp only [h_ind, lintegral_indicator measurableSet_Ioc] at hle
+  -- the integral for `dA` has a finite expectation, because `f' ≤ 1`
+  have hfin : ∫⁻ ω, ∫⁻ t in Ioc a b, ENNReal.ofReal (deriv f (N t ω))
+      ∂stieltjesMeasureOfMono (A · ω) ∂P ≠ ∞ := by
+    refine ne_top_of_le_ne_top ((Measure.integrable_sub_iff_doleansMeasureOfMono_ne_top hA hA_mono
+      hA_rc hab).1 hA_int) ?_
+    rw [Measure.doleansMeasureOfMono_prod hA_meas measurableSet_Ioc .univ, setLIntegral_univ]
+    refine lintegral_mono fun ω ↦ ?_
+    rw [← setLIntegral_one]
+    exact lintegral_mono fun t ↦ ENNReal.ofReal_le_one.2 (hf_deriv _).2
+  -- integrate the pathwise inequality
+  have hpath (ω : Ω) : ENNReal.ofReal (f (N b ω))
+        + ∫⁻ t in Ioc a b, ENNReal.ofReal (deriv f (N t ω)) ∂stieltjesMeasureOfMono (B · ω)
+      ≤ ∫⁻ t in Ioc a b, ENNReal.ofReal (deriv f (N t ω)) ∂stieltjesMeasureOfMono (A · ω) :=
+    ofReal_add_setLIntegral_deriv_sub_sub_le hf_conv hf_C1
+      (monotone_of_deriv_nonneg hf_C1.differentiable_one fun x ↦ (hf_deriv x).1) hf_zero hf_nonneg
+      (hA_mono ω) (hA_rc ω) (hB_mono ω) (hB_rc ω) hab
+  have hf_meas : Measurable fun ω ↦ ENNReal.ofReal (f (N b ω)) :=
+    (hf_C1.continuous.measurable.comp
+      (((hA b).sub (hB b)).sub ((hA a).sub (hB a)))).ennreal_ofReal
+  have hsum := lintegral_mono (μ := P) hpath
+  rw [lintegral_add_left hf_meas] at hsum
+  have hzero : ∫⁻ ω, ENNReal.ofReal (f (N b ω)) ∂P = 0 :=
+    nonpos_iff_eq_zero.1 <| ENNReal.le_of_add_le_add_right
+      (ne_top_of_le_ne_top hfin (le_add_self.trans hsum))
+      ((hsum.trans hle).trans_eq (zero_add _).symm)
+  filter_upwards [(lintegral_eq_zero_iff hf_meas).1 hzero] with ω hω
+  have hN : N b ω ≤ 0 := not_lt.1 fun hpos ↦ (hf_pos _ hpos).not_ge (ENNReal.ofReal_eq_zero.1 hω)
   simp only [N, Pi.sub_apply] at hN
   linarith
 
 /-- **Comparison principle for predictable increasing processes.** Let `A` and `B` have
-nondecreasing right-continuous paths, where the increments `B t - B ⊥` are integrable, and suppose
+nondecreasing right-continuous paths, where the increments `A t - A ⊥` are integrable, and suppose
 that `B - A` is predictable. If the Doléans measure of `A` is at most the one of `B` on the
 predictable σ-algebra, then almost surely the path of `B - A` is nondecreasing. -/
 theorem IsStronglyPredictable.ae_monotone_sub_of_trim_doleansMeasureOfMono_le
     (hBA_pred : IsStronglyPredictable 𝓕 (B - A))
-    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
-    (hB_rc : ∀ ω, IsRightContinuous (B · ω))
-    (hB_int : ∀ t, Integrable (fun ω ↦ B t ω - B ⊥ ω) P)
+    (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
+    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
     (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
       ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod) :
     ∀ᵐ ω ∂P, Monotone fun t ↦ B t ω - A t ω :=
   Probability.ae_monotone_of_ae_le_of_isRightContinuous
-    (fun _ _ hst ↦ hBA_pred.ae_sub_le_sub_of_trim_doleansMeasureOfMono_le hA_mono hA_rc hB hB_mono
-      hB_rc hB_int h hst)
+    (fun s t hst ↦ hBA_pred.ae_sub_le_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hB_mono
+      hB_rc h hst ((hA_int t).sub_of_integrable_sub_right (hA_int s)))
     (ae_of_all _ fun ω ↦ (hB_rc ω).sub (hA_rc ω))
 
-/-- Let `A` and `B` have nondecreasing right-continuous paths, where the increments `B t - B ⊥` are
+/-- Let `A` and `B` have nondecreasing right-continuous paths, where the increments `A t - A ⊥` are
 integrable, and suppose that `B - A` is predictable. Then `B - A` is almost surely nondecreasing if
 and only if the Doléans measure of `A` is at most the one of `B` on the predictable σ-algebra. -/
 theorem IsStronglyPredictable.ae_monotone_sub_iff_trim_doleansMeasureOfMono_le
     (hBA_pred : IsStronglyPredictable 𝓕 (B - A))
-    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
-    (hB_rc : ∀ ω, IsRightContinuous (B · ω))
-    (hB_int : ∀ t, Integrable (fun ω ↦ B t ω - B ⊥ ω) P) :
+    (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hA_int : ∀ t, Integrable (fun ω ↦ A t ω - A ⊥ ω) P)
+    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω)) :
     (∀ᵐ ω ∂P, Monotone fun t ↦ B t ω - A t ω) ↔
       (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
-        ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod :=
-  ⟨fun h ↦ trim_mono _ (Measure.doleansMeasureOfMono_le_of_ae_monotone_sub hA_mono hA_rc hB hB_mono
-      hB_rc h),
-    hBA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA_mono hA_rc hB hB_mono hB_rc hB_int⟩
+        ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod := by
+  have hB (t : ι) : Measurable (B t) := ((hBA_pred.stronglyAdapted.stronglyMeasurable_iff_of_sub
+    t).2 (hA t).stronglyMeasurable).measurable
+  exact ⟨fun h ↦ trim_mono _ (Measure.doleansMeasureOfMono_le_of_ae_monotone_sub hA_mono hA_rc hB
+      hB_mono hB_rc h),
+    hBA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hB_mono hB_rc⟩
 
 end Doleans
 
@@ -204,8 +241,93 @@ theorem Submartingale.ae_monotone_sub_of_isStronglyPredictable_sub [SigmaFiniteF
     ∀ᵐ ω ∂P, Monotone fun t ↦ B t ω - A t ω := by
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
   borelize ι
-  exact hBA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA_mono hA_rc hB hB_mono hB_rc
-    hB_int (hBA.trim_doleansMeasureOfMono_le hA_mono hA_rc hB hB_mono hB_rc hB_int)
+  have hA (t : ι) : Measurable (A t) := ((hBA.stronglyAdapted.stronglyMeasurable_iff_of_sub
+    t).1 (hB t).stronglyMeasurable).measurable
+  have hA_int (t : ι) : Integrable (fun ω ↦ A t ω - A ⊥ ω) P :=
+    (hB_int t).sub_of_integrable_sub (hBA.integrable ⊥) (hBA.integrable t)
+  exact hBA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hB_mono
+    hB_rc (hBA.trim_doleansMeasureOfMono_le hA_mono hA_rc hB hB_mono hB_rc hB_int)
+
+/-- **Domination of the increments of a predictable process of finite variation.** Let `B`, `C₁` and
+`C₂` have nondecreasing right-continuous paths, let the increments `C₁ t - C₁ ⊥` be integrable, and
+let `B` and `C₁ - C₂` be predictable. If `B + (C₁ - C₂)` and `B - (C₁ - C₂)` are submartingales,
+then almost surely the increments of `B` dominate the absolute values of those of `C₁ - C₂`. -/
+theorem Submartingale.ae_abs_sub_le_of_isStronglyPredictable [SigmaFiniteFiltration P 𝓕]
+    {C₁ C₂ : ι → Ω → ℝ} (h_add : Submartingale (B + (C₁ - C₂)) 𝓕 P)
+    (h_sub : Submartingale (B - (C₁ - C₂)) 𝓕 P) (hB : IsStronglyPredictable 𝓕 B)
+    (hC : IsStronglyPredictable 𝓕 (C₁ - C₂))
+    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
+    (hC₁ : ∀ t, Measurable (C₁ t)) (hC₁_mono : ∀ ω, Monotone (C₁ · ω))
+    (hC₁_rc : ∀ ω, IsRightContinuous (C₁ · ω))
+    (hC₁_int : ∀ t, Integrable (fun ω ↦ C₁ t ω - C₁ ⊥ ω) P)
+    (hC₂_mono : ∀ ω, Monotone (C₂ · ω)) (hC₂_rc : ∀ ω, IsRightContinuous (C₂ · ω)) :
+    ∀ᵐ ω ∂P, ∀ ⦃s t⦄, s ≤ t → |(C₁ - C₂) t ω - (C₁ - C₂) s ω| ≤ B t ω - B s ω := by
+  borelize ι
+  have hB_meas (t : ι) : Measurable (B t) := ((hB.stronglyAdapted t).mono (𝓕.le t)).measurable
+  have hC₂ (t : ι) : Measurable (C₂ t) := ((hC.stronglyAdapted.stronglyMeasurable_iff_of_sub
+    t).1 (hC₁ t).stronglyMeasurable).measurable
+  -- `B` and `C₁ - C₂` are the half sum and the half difference of the two submartingales
+  have hB_int (t : ι) : Integrable (B t) P :=
+    (((h_add.integrable t).add (h_sub.integrable t)).const_mul 2⁻¹).congr
+      (ae_of_all _ fun ω ↦ by simp only [Pi.sub_apply, Pi.add_apply]; ring)
+  have hC_int (t : ι) : Integrable ((C₁ - C₂) t) P :=
+    (((h_add.integrable t).sub (h_sub.integrable t)).const_mul 2⁻¹).congr
+      (ae_of_all _ fun ω ↦ by simp only [Pi.sub_apply, Pi.add_apply]; ring)
+  have hC₂_int (t : ι) : Integrable (fun ω ↦ C₂ t ω - C₂ ⊥ ω) P :=
+    (hC₁_int t).sub_of_integrable_sub (hC_int ⊥) (hC_int t)
+  have h_int {X : ι → Ω → ℝ} (hX : ∀ t, Integrable (fun ω ↦ X t ω - X ⊥ ω) P) (t : ι) :
+      Integrable (fun ω ↦ (B + X) t ω - (B + X) ⊥ ω) P :=
+    (((hB_int t).sub (hB_int ⊥)).add (hX t)).congr
+      (ae_of_all _ fun ω ↦ by simp only [Pi.sub_apply, Pi.add_apply]; ring)
+  have h₁ : B + C₂ - C₁ = B - (C₁ - C₂) := by abel
+  have h₂ : B + C₁ - C₂ = B + (C₁ - C₂) := by abel
+  have hm₁ := Submartingale.ae_monotone_sub_of_isStronglyPredictable_sub (P := P) (𝓕 := 𝓕)
+    (A := C₁) (B := B + C₂) (h₁ ▸ h_sub) (h₁ ▸ hB.sub hC) hC₁_mono hC₁_rc
+    (fun t ↦ (hB_meas t).add (hC₂ t)) (fun ω ↦ (hB_mono ω).add (hC₂_mono ω))
+    (fun ω ↦ (hB_rc ω).add (hC₂_rc ω)) (h_int hC₂_int)
+  have hm₂ := Submartingale.ae_monotone_sub_of_isStronglyPredictable_sub (P := P) (𝓕 := 𝓕)
+    (A := C₂) (B := B + C₁) (h₂ ▸ h_add) (h₂ ▸ hB.add hC) hC₂_mono hC₂_rc
+    (fun t ↦ (hB_meas t).add (hC₁ t)) (fun ω ↦ (hB_mono ω).add (hC₁_mono ω))
+    (fun ω ↦ (hB_rc ω).add (hC₁_rc ω)) (h_int hC₁_int)
+  filter_upwards [hm₁, hm₂] with ω hω₁ hω₂ s t hst
+  have h₁ := hω₁ hst
+  have h₂ := hω₂ hst
+  simp only [Pi.sub_apply, Pi.add_apply] at h₁ h₂ ⊢
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- **Comparison principle for square-integrable martingales, for the Doléans measure.** Let `Y` be
+a square-integrable martingale with values in a Hilbert space, for a σ-finite filtration. Let `A`
+and `K` have nondecreasing right-continuous paths, with `‖Y‖² - A` a martingale, `K - A` predictable
+and the increments `K t - K ⊥` integrable. If `E[1_F ‖Y t - Y s‖²]` is at most the mass of
+`(s, t] × F` for the Doléans measure of `K`, for all times `s ≤ t` and all events `F` known at time
+`s`, then `K - A` is almost surely nondecreasing. -/
+theorem Martingale.ae_monotone_sub_of_setLIntegral_eNorm_sub_sq_le [MeasurableSpace ι]
+    [BorelSpace ι] [SigmaFiniteFiltration P 𝓕]
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {Y : ι → Ω → E} {K : ι → Ω → ℝ} (hY : Martingale Y 𝓕 P) (hY_sq : ∀ t, MemLp (Y t) 2 P)
+    (hYA : Martingale (fun t ω ↦ ‖Y t ω‖ ^ 2 - A t ω) 𝓕 P)
+    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hKA_pred : IsStronglyPredictable 𝓕 (K - A)) (hK_mono : ∀ ω, Monotone (K · ω))
+    (hK_rc : ∀ ω, IsRightContinuous (K · ω))
+    (hK_int : ∀ t, Integrable (fun ω ↦ K t ω - K ⊥ ω) P)
+    (h : ∀ ⦃s t : ι⦄, s ≤ t → ∀ ⦃F : Set Ω⦄, MeasurableSet[𝓕 s] F →
+      ∫⁻ ω in F, ‖Y t ω - Y s ω‖ₑ ^ 2 ∂P ≤ P.doleansMeasureOfMono K (Ioc s t ×ˢ F)) :
+    ∀ᵐ ω ∂P, Monotone fun t ↦ K t ω - A t ω := by
+  have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
+  have hA_int (t : ι) : Integrable (fun ω ↦ A t ω - A ⊥ ω) P :=
+    ((hY_sq t).norm.integrable_sq.sub (hY_sq ⊥).norm.integrable_sq).sub_of_integrable_sub
+      (hYA.integrable ⊥) (hYA.integrable t)
+  have hA (t : ι) : Measurable (A t) := (hYA.stronglyMeasurable_of_sub
+    (fun t ↦ ((hY.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
+  have hK (t : ι) : Measurable (K t) := ((hKA_pred.stronglyAdapted.stronglyMeasurable_iff_of_sub
+    t).2 (hA t).stronglyMeasurable).measurable
+  refine hKA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hK_mono
+    hK_rc <| Measure.trim_doleansMeasureOfMono_le_of_forall_Ioc_prod
+      (fun t ↦ (Measure.integrable_sub_iff_doleansMeasureOfMono_ne_top hK hK_mono hK_rc bot_le).1
+        (hK_int t)) fun s t hst F hF ↦ ?_
+  rw [hY.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hYA hA_mono hA_rc hst (hY_sq t) hF]
+  exact h hst hF
 
 /-- **Comparison principle for square-integrable martingales.** Let `Y` be a square-integrable
 martingale with values in a Hilbert space, for a σ-finite filtration, and `A` a process with
@@ -232,10 +354,10 @@ theorem Martingale.ae_monotone_sub_of_setIntegral_norm_sub_sq_le [SigmaFiniteFil
       (hYA.integrable ⊥) (hYA.integrable t)
   have hA (t : ι) : Measurable (A t) := (hYA.stronglyMeasurable_of_sub
     (fun t ↦ ((hY.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
-  have hK (t : ι) : Measurable (K t) := by
-    simpa using ((hKA_pred.stronglyAdapted t).mono (𝓕.le t)).measurable.add (hA t)
-  refine hKA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA_mono hA_rc hK hK_mono hK_rc
-    hK_int <| (Measure.trim_doleansMeasureOfMono_le_iff_setIntegral_le hA hA_mono hA_rc hA_int hK
+  have hK (t : ι) : Measurable (K t) := ((hKA_pred.stronglyAdapted.stronglyMeasurable_iff_of_sub
+    t).2 (hA t).stronglyMeasurable).measurable
+  refine hKA_pred.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hK_mono
+    hK_rc <| (Measure.trim_doleansMeasureOfMono_le_iff_setIntegral_le hA hA_mono hA_rc hA_int hK
       hK_mono hK_rc hK_int).2 fun s t hst F hF ↦ ?_
   exact (hY.setIntegral_sub_eq_setIntegral_norm_sub_sq hYA hst (hY_sq t) hF).trans_le (h hst hF)
 

@@ -63,6 +63,10 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
   is a submartingale (`MeasureTheory.Submartingale.trim_doleansMeasureOfMono_le`).
   If `B - A` is almost surely nondecreasing, the measures are ordered on all measurable sets
   (`doleansMeasureOfMono_le_of_ae_monotone_sub`), without integrability of the increments.
+* `MeasureTheory.Measure.trim_doleansMeasureOfMono_le_of_forall_Ioc_prod`: if the Doléans measure
+  of `B` gives finite mass to the sets `(⊥, t] × Ω`, then the Doléans measure of `A` is at most the
+  one of `B` on the predictable σ-algebra as soon as this holds for the masses of the rectangles
+  `(s, t] × F` with `F` known at time `s`. Nothing is assumed about the paths of `A` and `B`.
 * `MeasureTheory.Measure.lintegral_lintegral_stieltjesMeasureOfMono_le_of_trim_le`,
   `integral_integral_stieltjesMeasureOfMono_le_of_trim_le`: if the Doléans measures of `A` and `B`
   are ordered on predictable sets, then `E[∫ H dA] ≤ E[∫ H dB]` for every predictable `H` with
@@ -384,6 +388,34 @@ theorem doleansMeasureOfMono_univ_prod_eq_zero (A : ι → Ω → ℝ) {N : Set 
   rw [map_map measurable_snd measurable_swap]
   exact (P.quasiMeasurePreserving_fst_compProd (stieltjesKernelOfMono A)).absolutelyContinuous hN
 
+/-- To compare the Doléans measures of `A` and `B` on the predictable σ-algebra, it is enough to
+compare them on the rectangles `(s, t] × F` with `F ∈ 𝓕 s`, if the Doléans measure of `B` gives
+finite mass to the sets `(⊥, t] × Ω`. -/
+theorem trim_doleansMeasureOfMono_le_of_forall_Ioc_prod [OrderBot ι] {𝓕 : Filtration ι mΩ}
+    (hB : ∀ t, P.doleansMeasureOfMono B (Ioc ⊥ t ×ˢ univ) ≠ ∞)
+    (h : ∀ ⦃s t : ι⦄, s ≤ t → ∀ ⦃F : Set Ω⦄, MeasurableSet[𝓕 s] F →
+      P.doleansMeasureOfMono A (Ioc s t ×ˢ F) ≤ P.doleansMeasureOfMono B (Ioc s t ×ˢ F)) :
+    (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
+      ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod := by
+  -- countably many elementary predictable sets, all of finite mass, cover `ι × Ω`
+  obtain ⟨C, hC, hC_univ⟩ := 𝓕.isCountablySpanning_elementarySets
+  have h_meas {u : Set (ι × Ω)} (hu : u ∈ 𝓕.elementarySets) : MeasurableSet[𝓕.predictable] u :=
+    𝓕.measurableSet_predictable_of_mem_elementarySets hu
+  refine @le_of_generateFrom_isSetSemiring _ 𝓕.predictable _ _ _ C 𝓕.isSetSemiring_elementarySets
+    𝓕.predictable_eq_generateFrom_elementarySets hC_univ hC (fun n ↦ ?_) fun u hu ↦ ?_
+  · rw [trim_measurableSet_eq _ (h_meas (hC n))]
+    rcases (𝓕.mem_elementarySets_iff).1 (hC n) with ⟨F, -, h⟩ | ⟨s, t, F, -, h⟩
+    · simp [h]
+    · rw [h]
+      exact measure_ne_top_of_subset
+        (Set.prod_mono (Ioc_subset_Ioc_left bot_le) (subset_univ F)) (hB t)
+  · rw [trim_measurableSet_eq _ (h_meas hu), trim_measurableSet_eq _ (h_meas hu)]
+    rcases (𝓕.mem_elementarySets_iff).1 hu with ⟨F, -, rfl⟩ | ⟨s, t, F, hF, rfl⟩
+    · simp
+    · rcases le_total s t with hst | hst
+      · exact h hst hF
+      · simp [Ioc_eq_empty_of_le hst]
+
 /-! ### Masses of rectangles and total mass -/
 
 section Mass
@@ -549,24 +581,9 @@ theorem trim_doleansMeasureOfMono_le_iff_setIntegral_le [OrderBot ι] [CompactIc
     rw [← trim_measurableSet_eq 𝓕.predictable_le_prod hS,
       ← trim_measurableSet_eq 𝓕.predictable_le_prod hS]
     exact h _
-  -- countably many elementary predictable sets, on which the measures are finite, cover `ι × Ω`
-  obtain ⟨C, hC, hC_univ⟩ := 𝓕.isCountablySpanning_elementarySets
-  have h_meas {u : Set (ι × Ω)} (hu : u ∈ 𝓕.elementarySets) : MeasurableSet[𝓕.predictable] u :=
-    𝓕.measurableSet_predictable_of_mem_elementarySets hu
-  refine @le_of_generateFrom_isSetSemiring _ 𝓕.predictable _ _ _ C 𝓕.isSetSemiring_elementarySets
-    𝓕.predictable_eq_generateFrom_elementarySets hC_univ hC (fun n ↦ ?_) fun u hu ↦ ?_
-  · rw [trim_measurableSet_eq _ (h_meas (hC n))]
-    rcases (𝓕.mem_elementarySets_iff).1 (hC n) with ⟨F, -, h⟩ | ⟨s, t, F, hF, h⟩
-    · simp [h]
-    · rw [h, doleansMeasureOfMono_Ioc_prod hB hB_mono hB_rc (𝓕.le s F hF)
-        (hincr hB_int s t).integrableOn]
-      exact ENNReal.ofReal_ne_top
-  · rw [trim_measurableSet_eq _ (h_meas hu), trim_measurableSet_eq _ (h_meas hu)]
-    rcases (𝓕.mem_elementarySets_iff).1 hu with ⟨F, -, rfl⟩ | ⟨s, t, F, hF, rfl⟩
-    · simp
-    · rcases le_total s t with hst | hst
-      · exact (h_Ioc hst hF).2 (h hst hF)
-      · simp [Ioc_eq_empty_of_le hst]
+  · exact trim_doleansMeasureOfMono_le_of_forall_Ioc_prod
+      (fun t ↦ (integrable_sub_iff_doleansMeasureOfMono_ne_top hB hB_mono hB_rc bot_le).1
+        (hB_int t)) fun s t hst F hF ↦ (h_Ioc hst hF).2 (h hst hF)
 
 end Measure
 
