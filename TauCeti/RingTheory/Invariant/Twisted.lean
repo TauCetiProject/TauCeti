@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.Invariant.ModuleDescent
 import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.Module.Projective.RestrictScalars
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.Free
@@ -50,8 +51,6 @@ The file proves the two algebraic comparisons behind the local structure of thes
 ## Main results
 
 * `TauCeti.twistedInvariants_one`: the untwisted invariants are the fixed subring.
-* `TauCeti.map_one_of_mul_smul_cocycle`: a cocycle `c (g * h) = c g * g • c h` is trivial at the
-  identity.
 * `TauCeti.twistedInvariants_eq_span_singleton`: a unit eigenvector spans the twisted invariants.
 * `TauCeti.finite_twistedInvariants`, `TauCeti.projective_twistedInvariants`,
   `TauCeti.rankAtStalk_twistedInvariants`: for a free action of a finite group, the twisted
@@ -243,20 +242,6 @@ theorem apply_twistedInvariantsChangeOfLevelEquiv_apply (hq : Function.Surjectiv
   rw [← h, Units.inv_mul_cancel_right]
 
 end ChangeOfLevel
-
-section Cocycle
-
-variable {G M : Type*} [Monoid G] [Monoid M] [MulAction G M]
-
-/-- A function `c : G → Mˣ` satisfying the cocycle law `c (g * h) = c g * g • c h` is trivial at
-the identity. -/
-theorem map_one_of_mul_smul_cocycle {c : G → Mˣ}
-    (hc : ∀ g h, (c (g * h) : M) = c g * g • (c h : M)) : c 1 = 1 := by
-  have h := hc 1 1
-  rw [one_smul, mul_one] at h
-  exact Units.ext (by simpa using (c 1).isUnit.mul_left_cancel (h.symm.trans (mul_one _).symm))
-
-end Cocycle
 
 section Line
 
