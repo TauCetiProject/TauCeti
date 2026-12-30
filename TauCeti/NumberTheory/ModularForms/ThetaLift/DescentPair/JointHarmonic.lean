@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highes
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Fin.StrictAnti
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Exists
 import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Uniqueness
 import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.LowestKType
@@ -89,20 +90,26 @@ private theorem fockMatrix_mulVec_highestVector :
           (YoungDiagram.le_rect_iff.mp (O.minusShape_le_rect τ)).1
           (Fin.revPerm.toPEquiv.toMatrix : Matrix (Fin n) (Fin n) ℂ) (p.2 τ)) := by
   funext p
+  let A (τ : InfinitePlace E) :=
+    (mixedCartanMatrix (O.rowLen_zero_complementShape τ)
+      (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ)).map
+      (Int.castRingHom ℂ)
   have hha (τ : InfinitePlace E) : highestArray ℂ (O.paramV τ) = 1 :=
     highestArray_of_strictAnti ℂ (O.strictAnti_paramV τ)
-  have h1 := fun τ ↦ mixedCartanMatrix_mulVec_evalVector_one (R := ℂ)
+  have hrow : (O.fockMatrix.map (Int.cast : ℤ → ℂ)) p =
+      kroneckerPi A (fun τ ↦ (p.1 τ, p.2 τ)) := by
+    funext u
+    simp [A, fockMatrix_apply, kroneckerPi_apply, Int.cast_prod]
+  have h1 (τ : InfinitePlace E) := mixedCartanMatrix_mulVec_evalVector_one (R := ℂ)
     (O.rowLen_zero_complementShape τ) (O.colLen_complementShape_add_colLen_minusShape τ)
     (O.rowLen_weightShape τ) (O.colLen_zero_weightShape_le τ)
-  simp only [mulVec, dotProduct, Matrix.map_apply, fockMatrix_apply, Int.cast_prod,
-    highestVector_def, prodEvalVector_apply, hha, ← Finset.prod_mul_distrib]
-  rw [← Fintype.prod_sum (fun τ (u : BoundedSSYT n (O.weightShape τ)) ↦
-    ((mixedCartanMatrix (O.rowLen_zero_complementShape τ)
-      (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ)
-      (p.1 τ, p.2 τ) u : ℤ) : ℂ) *
-      evalVector (O.weightShape τ) (O.colLen_zero_weightShape_le τ) 1 u)]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  simpa [mulVec, dotProduct, Matrix.map_apply] using congrFun (h1 τ) (p.1 τ, p.2 τ)
+  change (O.fockMatrix.map (Int.cast : ℤ → ℂ)) p ⬝ᵥ _ = _
+  rw [hrow, highestVector_def, prodEvalVector_def]
+  simp only [hha]
+  change (kroneckerPi A *ᵥ fun u ↦ ∏ τ, evalVector (O.weightShape τ)
+    (O.colLen_zero_weightShape_le τ) 1 (u τ)) (fun τ ↦ (p.1 τ, p.2 τ)) = _
+  rw [kroneckerPi_mulVec_prod]
+  simp only [A, h1, Finset.prod_mul_distrib]
 
 namespace FitsParams
 

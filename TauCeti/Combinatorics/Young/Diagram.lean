@@ -18,6 +18,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Counting the cells of a Young diagram by rows
@@ -479,10 +480,10 @@ height:
 theorem prod_colLen_eq_prod_pow {M : Type*} [CommMonoid M] (μ : YoungDiagram) {n : ℕ}
     (hμ : μ.colLen 0 < n) (f : ℕ → M) :
     ∏ j : Fin (μ.rowLen 0), f (μ.colLen j) =
-      ∏ p ∈ range n, f p ^ #{j : Fin (μ.rowLen 0) | μ.colLen j = p} := by
-  rw [← prod_fiberwise_of_maps_to' (t := range n) (g := fun j : Fin (μ.rowLen 0) ↦ μ.colLen j)
-    (fun j _ ↦ mem_range.mpr ((μ.colLen_anti 0 j (Nat.zero_le _)).trans_lt hμ)) f]
-  exact prod_congr rfl fun p _ ↦ prod_const _
+      ∏ p ∈ range n, f p ^ #{j : Fin (μ.rowLen 0) | μ.colLen j = p} :=
+  (TauCeti.prod_pow_card_filter_eq_prod_comp (s := univ)
+    (g := fun j : Fin (μ.rowLen 0) ↦ μ.colLen j)
+    (fun j _ ↦ mem_range.mpr ((μ.colLen_anti 0 j (Nat.zero_le _)).trans_lt hμ)) f).symm
 
 open Finset in
 /-- **The columns of a Young diagram all have even length exactly when its rows come in equal

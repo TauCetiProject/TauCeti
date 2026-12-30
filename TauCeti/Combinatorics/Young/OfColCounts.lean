@@ -141,11 +141,13 @@ theorem columnMultiplicity_def (ν : YoungDiagram) (h : ℕ) :
     ν.columnMultiplicity h = ν.rowLen (h - 1) - ν.rowLen h :=
   (rfl)
 
-/-- For `h > 0`, a Young diagram `ν` has `ν.columnMultiplicity h` columns of height `h`. -/
-theorem card_filter_colLen_eq_columnMultiplicity (ν : YoungDiagram) {h : ℕ} (hh : 0 < h) :
+/-- A Young diagram `ν` has `ν.columnMultiplicity h` columns of height `h` (at `h = 0`, both
+sides are `0`). -/
+theorem card_filter_colLen_eq_columnMultiplicity (ν : YoungDiagram) (h : ℕ) :
     #{j : Fin (ν.rowLen 0) | ν.colLen j = h} = ν.columnMultiplicity h := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one.2 hh
-  rw [card_filter_colLen_eq_rowLen_sub, columnMultiplicity_def, Nat.add_sub_cancel]
+  cases h with
+  | zero => simp [columnMultiplicity_def]
+  | succ m => rw [card_filter_colLen_eq_rowLen_sub, columnMultiplicity_def, Nat.add_sub_cancel]
 
 /-- The diagram `ofColCounts n c` has `c h` columns of height `h`, for `0 < h < n`. -/
 @[simp]
@@ -197,7 +199,7 @@ theorem prod_colLen_ofColCounts {M : Type*} [CommMonoid M] (n : ℕ) (c : ℕ �
     ← Nat.Ico_zero_eq_range, prod_eq_prod_Ico_succ_bot hn, card_filter_colLen_eq_zero, pow_zero,
     one_mul, Ico_add_one_left_eq_Ioo]
   refine prod_congr rfl fun p hp ↦ ?_
-  rw [card_filter_colLen_eq_columnMultiplicity _ (mem_Ioo.1 hp).1,
+  rw [card_filter_colLen_eq_columnMultiplicity,
     columnMultiplicity_ofColCounts c (mem_Ioo.1 hp).1 (mem_Ioo.1 hp).2]
 
 /-- **The complement of a diagram of column counts.** In the rectangle with `n` rows and as many
