@@ -169,7 +169,7 @@ theorem index_sobolevSuccL_eq_sum_isotypicMap {ι : Type*} [Fintype ι] {W : ι 
     (hD.sobolevSuccL A hDs volume p k).index =
       ∑ i, ((sobolevIntertwiningMap A hρ hρ' h01 hD hDs hDρ volume hp_top k).isotypicMap
         (σ i)).index :=
-  ContIntertwiningMap.index_eq_sum_isotypicMap hσ
+  ContIntertwiningMap.index_eq_sum_isotypicMap_of_isFredholm hσ
     (T := sobolevIntertwiningMap A hρ hρ' h01 hD hDs hDρ volume hp_top k)
     (isFredholm_sobolevSuccL A hD hDs hp hp_top k)
 
@@ -211,7 +211,7 @@ theorem index_sobolevSuccL_eq_index_restrictEigenspace_add :
     (hD.sobolevSuccL A hDs volume p k).index =
       (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) 1).index +
         (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) (-1)).index :=
-  ContIntertwiningMap.index_eq_index_restrictEigenspace_add
+  ContIntertwiningMap.index_eq_index_restrictEigenspace_add_of_isFredholm
     (T := sobolevIntertwiningMap A hρ hρ' h01 hD hDs hDρ volume hp_top k)
     (isFredholm_sobolevSuccL A hD hDs hp hp_top k) hg
 

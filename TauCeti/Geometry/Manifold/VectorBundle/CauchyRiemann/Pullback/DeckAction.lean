@@ -57,7 +57,7 @@ variable {E E' H H' M N F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section Form
 
 variable [∀ x, Module ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, IsTopologicalAddGroup (W x)]
-  [∀ x, ContinuousConstSMul ℝ (W x)] [ContMDiffConstSMul I ∞ Γ M]
+  [∀ x, ContinuousConstSMul ℝ (W x)] [ContMDiffConstSMul I 1 Γ M]
   {φ : M → N} (hφ : ∀ (g : Γ) (x : M), φ (g • x) = φ x) (Ψ : ∀ x, W x ≃L[ℂ] (φ *ᵖ V) x)
 
 /-- If the action of `g⁻¹` is pseudoholomorphic at `x`, the deck action of `g` takes a form of type

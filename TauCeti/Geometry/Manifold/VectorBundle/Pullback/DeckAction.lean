@@ -44,7 +44,7 @@ a section of `V`
 * `TauCeti.contMDiff_deckSectionRepresentation`, `TauCeti.contMDiff_deckFormRepresentation`,
   `TauCeti.mdifferentiableAt_deckSectionRepresentation`: when the action, `φ` and `Ψ` are `Cⁿ`, the
   actions preserve `Cⁿ` sections and, for `n ≠ 0`, differentiability of a section at a point; when
-  moreover the action is `C^∞` and `n + 1 ≤ ∞`, they preserve `Cⁿ` forms.
+  moreover the action is `Cᵐ` and `n + 1 ≤ m`, they preserve `Cⁿ` forms.
 * `TauCeti.isSmoothSectionMap_deckSectionRepresentation`,
   `TauCeti.isSmoothSectionMap_deckFormRepresentation`: the actions are by smooth maps of sections.
 
@@ -190,8 +190,9 @@ variable [TopologicalSpace M] [ChartedSpace H M]
 
 variable (I) in
 /-- **The deck action on one-forms**: the action `θ ↦ θ ∘ d(g⁻¹)` of `Γ` on `W`-valued one-forms,
-with the fibres over `g⁻¹ • x` and `x` identified by `TauCeti.deckFiberEquiv`. -/
-def deckFormRepresentation [ContMDiffConstSMul I ∞ Γ M] :
+with the fibres over `g⁻¹ • x` and `x` identified by `TauCeti.deckFiberEquiv`, for an action by
+`C¹` maps. -/
+def deckFormRepresentation [ContMDiffConstSMul I 1 Γ M] :
     Representation ℝ Γ (∀ x, TangentSpace I x →L[ℝ] W x) where
   toFun g :=
     { toFun := fun θ x ↦ ((deckFiberEquiv hφ Ψ g x : W (g⁻¹ • x) →L[ℂ] W x).restrictScalars ℝ) ∘L
@@ -213,7 +214,7 @@ def deckFormRepresentation [ContMDiffConstSMul I ∞ Γ M] :
         (deckFiberEquiv_one hφ Ψ (fun y ↦ θ y (v : E)) x)
   map_mul' g h := by
     refine LinearMap.ext fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
-    have hd := ContMDiffConstSMul.mfderiv_const_smul_comp (I := I) (n := ∞) (by simp) h⁻¹ g⁻¹ x rfl
+    have hd := ContMDiffConstSMul.mfderiv_const_smul_comp (I := I) (n := 1) (by simp) h⁻¹ g⁻¹ x rfl
       (mul_inv_rev g h).symm v
     -- The vector `d((g * h)⁻¹) v`, tangent at `(g * h)⁻¹ • x`, is treated as a constant element of
     -- the model space `E`, on which `θ y` is evaluated for every `y`. This is allowed because
@@ -223,7 +224,7 @@ def deckFormRepresentation [ContMDiffConstSMul I ∞ Γ M] :
     exact congrArg (fun w : E ↦ deckFiberEquiv hφ Ψ g x
       (deckFiberEquiv hφ Ψ h (g⁻¹ • x) (θ (h⁻¹ • g⁻¹ • x) w))) hd.symm
 
-variable [ContMDiffConstSMul I ∞ Γ M]
+variable [ContMDiffConstSMul I 1 Γ M]
 
 @[simp]
 theorem deckFormRepresentation_apply (g : Γ) (θ : ∀ x, TangentSpace I x →L[ℝ] W x) (x : M)
@@ -299,21 +300,22 @@ theorem contMDiff_deckSectionRepresentation [CompleteSpace F] (g : Γ) {s : ∀ 
     (hs.comp (contMDiff_const_smul (I := I) (n := n) g⁻¹))
 
 omit [ContMDiffConstSMul I n Γ M] in
-/-- The deck action takes `Cⁿ` one-forms to `Cⁿ` one-forms, for `n + 1 ≤ ∞`: one derivative of the
-action of `g⁻¹` is used. -/
-theorem contMDiff_deckFormRepresentation [ContMDiffConstSMul I ∞ Γ M] [CompleteSpace F]
-    [FiniteDimensional ℝ E] [IsManifold I 1 M] (hn : n + 1 ≤ ∞) (g : Γ)
+/-- The deck action takes `Cⁿ` one-forms to `Cⁿ` one-forms when `Γ` acts by `Cᵐ` maps with
+`n + 1 ≤ m`: one derivative of the action of `g⁻¹` is used. -/
+theorem contMDiff_deckFormRepresentation [ContMDiffConstSMul I 1 Γ M] {m : ℕ∞ω}
+    [ContMDiffConstSMul I m Γ M] [CompleteSpace F] [FiniteDimensional ℝ E] [IsManifold I 1 M]
+    (hnm : n + 1 ≤ m) (g : Γ)
     {θ : ∀ x, TangentSpace I x →L[ℝ] W x}
     (hθ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (θ x)) :
     ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n fun x ↦
       TotalSpace.mk' (E →L[ℝ] F) x (deckFormRepresentation I hφ Ψ g θ x) := by
-  have : ContMDiffConstSMul I n Γ M := .of_le (le_self_add.trans hn)
+  have : ContMDiffConstSMul I n Γ M := .of_le (le_self_add.trans hnm)
   -- On the tangent bundle, the moved form is `θ` composed with the tangent map of `g⁻¹`, followed
   -- by the fibre maps.
   refine (contMDiff_hom_bundle_iff _).2 (contMDiff_deckFiberEquiv hφ hΨ g
     (contMDiff_proj (TangentSpace I)) ?_)
   exact ((contMDiff_hom_bundle_iff θ).1 hθ).comp
-    ((contMDiff_const_smul (I := I) (n := ∞) g⁻¹).contMDiff_tangentMap hn)
+    ((contMDiff_const_smul (I := I) (n := m) g⁻¹).contMDiff_tangentMap hnm)
 
 /-- If `s` is differentiable at `g⁻¹ • x`, its image under the deck action of `g` is differentiable
 at `x`, when the action, `φ` and `Ψ` are `Cⁿ` for some `n ≠ 0`. -/
@@ -366,7 +368,7 @@ theorem isSmoothSectionMap_deckFormRepresentation [FiniteDimensional ℝ E]
     IsSmoothSectionMap E (E →L[ℝ] F) (E →L[ℝ] F) (fun x : M ↦ g⁻¹ • x)
       (deckFormRepresentation 𝓘(ℝ, E) hφ Ψ g) where
   map_smul_fun f θ := deckFormRepresentation_smul hφ Ψ g f θ
-  contMDiff_apply θ := contMDiff_deckFormRepresentation hφ hΨ (by simp) g θ.contMDiff
+  contMDiff_apply θ := contMDiff_deckFormRepresentation (m := ∞) hφ hΨ (by simp) g θ.contMDiff
 
 end SmoothSectionMap
 

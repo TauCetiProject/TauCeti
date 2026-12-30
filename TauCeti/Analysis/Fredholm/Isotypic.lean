@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.Involution
-public import TauCeti.RepresentationTheory.Isotypic.Continuous
-public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+public import TauCeti.RepresentationTheory.Isotypic.Index
 import TauCeti.Analysis.Fredholm.Pi
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -22,22 +21,23 @@ Hausdorff (`ContIntertwiningMap.isotypicMap`). If `T` is Fredholm, so is every b
 (`ContIntertwiningMap.isFredholm_isotypicMap`). For a finite complete family `σ i` of irreducible
 representations, `T` is Fredholm exactly when all its blocks are
 (`ContIntertwiningMap.isFredholm_iff_forall_isotypicMap`), and the index of `T` is the sum of the
-indices of the blocks (`ContIntertwiningMap.index_eq_sum_isotypicMap`).
+indices of the blocks (`ContIntertwiningMap.index_eq_sum_isotypicMap_of_isFredholm`).
 
 An element `g` of order two gives the coarser splitting into the vectors fixed by `g` and those
 negated by `g`, in any characteristic other than two; the two restrictions of a Fredholm operator
 are Fredholm (`ContIntertwiningMap.isFredholm_restrictEigenspace`), and their indices add up to its
-index (`ContIntertwiningMap.index_eq_index_restrictEigenspace_add`).
+index (`ContIntertwiningMap.index_eq_index_restrictEigenspace_add_of_isFredholm`). The two index
+formulas are the Fredholm cases of those in `TauCeti.RepresentationTheory.Isotypic.Index`.
 
 ## Main results
 
 * `ContIntertwiningMap.isFredholm_iff_forall_isotypicMap`,
   `ContIntertwiningMap.isFredholm_isotypicMap`: Fredholmness of the blocks.
-* `ContIntertwiningMap.index_eq_sum_isotypicMap`: the index is the sum of the indices of the
-  blocks.
+* `ContIntertwiningMap.index_eq_sum_isotypicMap_of_isFredholm`: the index is the sum of the
+  indices of the blocks.
 * `ContIntertwiningMap.isFredholm_restrictEigenspace`,
-  `ContIntertwiningMap.index_eq_index_restrictEigenspace_add`: the splitting by an element of order
-  two.
+  `ContIntertwiningMap.index_eq_index_restrictEigenspace_add_of_isFredholm`: the splitting by an
+  element of order two.
 
 ## References
 
@@ -76,14 +76,12 @@ theorem isFredholm_iff_forall_isotypicMap [Finite ι] :
 
 /-- **The index of an equivariant Fredholm operator is the sum of the indices of its isotypic
 blocks**, over a finite complete family of irreducible representations. -/
-theorem index_eq_sum_isotypicMap (hT : T.toContinuousLinearMap.IsFredholm) :
+theorem index_eq_sum_isotypicMap_of_isFredholm (hT : T.toContinuousLinearMap.IsFredholm) :
     T.toContinuousLinearMap.index = ∑ i, (T.isotypicMap (σ i)).index := by
   have h := (T.isFredholm_iff_forall_isotypicMap hσ).1 hT
   have (i : ι) := (h i).finite_ker
   have (i : ι) := (h i).finite_coker
-  rw [← ContinuousLinearMap.index_equiv_comp T.toContinuousLinearMap (π'.isotypicEquivPi hσ),
-    T.isotypicEquivPi_comp hσ, ContinuousLinearMap.index_comp_equiv,
-    ContinuousLinearMap.index_piMap]
+  exact index_eq_sum_isotypicMap hσ T
 
 end Family
 
@@ -122,13 +120,13 @@ theorem isFredholm_restrictEigenspace :
 
 /-- If `g * g = 1`, the index of an equivariant Fredholm operator is the sum of the indices of its
 restrictions to the vectors fixed by `g` and to the vectors negated by `g`. -/
-theorem index_eq_index_restrictEigenspace_add :
+theorem index_eq_index_restrictEigenspace_add_of_isFredholm :
     T.toContinuousLinearMap.index =
       (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) 1).index +
         (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) (-1)).index :=
-  hT.index_eq_index_restrictEigenspace_add
-    (ContinuousLinearMap.involutive_of_mul_self_eq_one (by rw [← map_mul, hg, map_one]))
-    (ContinuousLinearMap.involutive_of_mul_self_eq_one (by rw [← map_mul, hg, map_one])) _
+  have := hT.finite_ker
+  have := hT.finite_coker
+  T.index_eq_index_restrictEigenspace_add hg
 
 end Involution
 
