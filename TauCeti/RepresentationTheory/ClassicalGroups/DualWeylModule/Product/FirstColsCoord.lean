@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Block
-public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FirstCols
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Expansion
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
+import TauCeti.RingTheory.MvPowerSeries.Basic
 
 /-!
 # First-column coordinates under two-sided matrix substitutions
@@ -33,21 +33,20 @@ of weight `μ : Φ → YoungDiagram` transfers left row multiplication to its tr
 Schur-matrix relation for both the unnormalized pairings
 (`TauCeti.DualWeylModule.firstColsJetPairing`) over any commutative ring
 and the hook-number-normalized coordinates (`TauCeti.DualWeylModule.firstColsCoord`) over any
-field.
+field. The normalization multiplies by the inverse of the product of the hook numbers, with the
+convention `0⁻¹ = 0`: it is division by that product when the product is nonzero, as in
+characteristic zero, but the coordinates are identically zero when the product vanishes, which can
+happen in positive characteristic.
 
 ## Main definitions
 
-* `TauCeti.inFirstCols`: views a polynomial in `Φ × N × (Fin p ⊕ L)` as a polynomial in the first
-  `p` columns with coefficients in `MvPolynomial (Φ × N × L) R`.
 * `TauCeti.DualWeylModule.firstColsJetPairing`: the jet pairing of `inFirstCols F` with the
   multi-place standard bideterminant of `T`.
-* `TauCeti.DualWeylModule.firstColsCoord`: `firstColsJetPairing` divided by the product of hook
-  numbers `∏ τ, hookNumber K (μ τ) (hN τ) (hμ τ)`.
+* `TauCeti.DualWeylModule.firstColsCoord`: `firstColsJetPairing` times the inverse of the product
+  of hook numbers `∏ τ, hookNumber K (μ τ) (hN τ) (hμ τ)`, hence zero if that product vanishes.
 
 ## Main results
 
-* `TauCeti.inFirstCols_comp_familyMvPolynomialSubst_fromBlocks`: factorization of
-  `familyMvPolynomialSubst A (fromBlocks 1 0 0 B)` through `inFirstCols`.
 * `TauCeti.DualWeylModule.firstColsJetPairing_familyMvPolynomialSubst_fromBlocks` and
   `TauCeti.DualWeylModule.familyMvPolynomialSubst_firstColsJetPairing`: Schur-matrix relation for
   `firstColsJetPairing` over any commutative ring.
@@ -78,52 +77,6 @@ open Matrix MvPolynomial Finset
 
 namespace TauCeti
 
-/-! ### Splitting off the first `p` columns -/
-
-/-- Views a polynomial in `Φ × N × (Fin p ⊕ L)` over a commutative semiring `R` as a polynomial in
-the first `p` columns `(τ, i, a)` with coefficients in `MvPolynomial (Φ × N × L) R`. -/
-def inFirstCols {R Φ N L : Type*} [CommSemiring R] {p : ℕ} :
-    MvPolynomial (Φ × N × (Fin p ⊕ L)) R →ₐ[R]
-      MvPolynomial ((_ : Φ) × N × Fin p) (MvPolynomial (Φ × N × L) R) :=
-  aeval fun ⟨τ, i, j⟩ ↦
-    Sum.elim (fun a : Fin p ↦ X ⟨τ, i, a⟩) (fun l : L ↦ C (X (τ, i, l))) j
-
-/-- `inFirstCols` sends a variable in the first `p` columns to the corresponding outer variable. -/
-@[simp]
-theorem inFirstCols_X_inl {R Φ N L : Type*} [CommSemiring R] {p : ℕ}
-    (τ : Φ) (i : N) (a : Fin p) :
-    inFirstCols (R := R) (L := L) (X (τ, i, Sum.inl a)) = X ⟨τ, i, a⟩ :=
-  aeval_X _ _
-
-/-- `inFirstCols` sends a variable in the remaining columns `L` to a constant polynomial in the
-first `p` columns. -/
-@[simp]
-theorem inFirstCols_X_inr {R Φ N L : Type*} [CommSemiring R] {p : ℕ}
-    (τ : Φ) (i : N) (l : L) :
-    inFirstCols (R := R) (p := p) (X (τ, i, Sum.inr l)) = C (X (τ, i, l)) :=
-  aeval_X _ _
-
-/-- Under `inFirstCols`, the simultaneous two-sided substitution
-`familyMvPolynomialSubst A (fun τ ↦ fromBlocks 1 0 0 (B τ))` factors as
-`familyMvPolynomialSubst A B` on coefficients followed by left row multiplication
-`prodMvPolynomialMulLeft (fun τ ↦ (A τ).map C)` on the first `p` columns. -/
-theorem inFirstCols_comp_familyMvPolynomialSubst_fromBlocks
-    {R Φ N L : Type*} [CommSemiring R] [Fintype N] [Fintype L]
-    {p : ℕ} (A : Φ → Matrix N N R) (B : Φ → Matrix L L R) :
-    (inFirstCols (R := R) (Φ := Φ) (N := N) (L := L) (p := p)).comp
-        (familyMvPolynomialSubst A fun τ ↦ Matrix.fromBlocks 1 0 0 (B τ)) =
-      ((Matrix.prodMvPolynomialMulLeft fun τ ↦ (A τ).map C).restrictScalars R).comp
-        ((MvPolynomial.mapAlgHom (familyMvPolynomialSubst A B)).comp inFirstCols) := by
-  classical
-  refine algHom_ext fun ⟨τ, i, j⟩ ↦ ?_
-  cases j with
-  | inl a =>
-    simp [familyMvPolynomialSubst_X, Matrix.mul_apply, Matrix.one_apply,
-      Fintype.sum_sum_type, mvPolynomialX_apply]
-  | inr l =>
-    simp [familyMvPolynomialSubst_X, Matrix.mul_apply, Fintype.sum_sum_type,
-      mvPolynomialX_apply]
-
 namespace DualWeylModule
 
 /-! ### First-column jet pairings and Schur-matrix transfer -/
@@ -141,7 +94,6 @@ def firstColsJetPairing {R Φ L : Type*} [CommRing R] [Fintype Φ]
     (inFirstCols F : MvPowerSeries ((_ : Φ) × Fin N × Fin p) (MvPolynomial (Φ × Fin N × L) R))
 
 /-- Defining formula of `firstColsJetPairing`. -/
-@[simp]
 theorem firstColsJetPairing_def {R Φ L : Type*} [CommRing R] [Fintype Φ]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)
     (F : MvPolynomial (Φ × Fin N × (Fin p ⊕ L)) R)
@@ -155,10 +107,7 @@ theorem firstColsJetPairing_def {R Φ L : Type*} [CommRing R] [Fintype Φ]
   rfl
 
 /-- `firstColsJetPairing` is `R`-linear in scalar multiplication on `F`. -/
--- `nolint simpNF`: the simp normal form of the left-hand side unfolds
--- `firstColsJetPairing` (via `firstColsJetPairing_def` and `map_smul`), so the
--- characteristic smul law is deliberately stated in the folded form.
-@[simp, nolint simpNF]
+@[simp]
 theorem firstColsJetPairing_smul {R Φ L : Type*} [CommRing R] [Fintype Φ]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)
     (s : R) (F : MvPolynomial (Φ × Fin N × (Fin p ⊕ L)) R)
@@ -168,8 +117,7 @@ theorem firstColsJetPairing_smul {R Φ L : Type*} [CommRing R] [Fintype Φ]
   have hsmul : (s • inFirstCols F : MvPolynomial ((_ : Φ) × Fin N × Fin p)
       (MvPolynomial (Φ × Fin N × L) R)) =
       (C s : MvPolynomial (Φ × Fin N × L) R) • inFirstCols F := by
-    rw [Algebra.smul_def, smul_eq_C_mul]
-    rfl
+    rw [← algebraMap_eq, IsScalarTower.algebraMap_smul]
   rw [hsmul, MvPolynomial.coe_smul, map_smul, smul_eq_mul, smul_eq_C_mul]
 
 /-- Applying `familyMvPolynomialSubst A (fromBlocks 1 0 0 B)` to `F'` transforms its first-column
@@ -197,23 +145,17 @@ theorem firstColsJetPairing_familyMvPolynomialSubst_fromBlocks
     simp only [b, map_prod]
     refine Finset.prod_congr rfl fun τ _ ↦ ?_
     rw [MvPolynomial.map_rename, map_bideterminant]
-  have hmap_coe : MvPowerSeries.map φ
-      (inFirstCols F' : MvPowerSeries ((_ : Φ) × Fin N × Fin p) S) =
-      (MvPolynomial.map φ (inFirstCols F') : MvPowerSeries ((_ : Φ) × Fin N × Fin p) S) := by
-    ext d
-    rw [MvPowerSeries.coeff_map, MvPolynomial.coeff_coe, MvPolynomial.coeff_coe,
-      MvPolynomial.coeff_map]
   have hpass (U : ∀ τ : Φ, BoundedSSYT N (μ τ)) :
       familyMvPolynomialSubst A B (firstColsJetPairing μ hμ F' U) =
         MvPolynomial.jetPairing (b U)
           (MvPolynomial.map φ (inFirstCols F') : MvPowerSeries ((_ : Φ) × Fin N × Fin p) S) := by
     have h := MvPolynomial.map_jetPairing φ (b U)
       (inFirstCols F' : MvPowerSeries ((_ : Φ) × Fin N × Fin p) S)
-    rw [hmap_b U, hmap_coe] at h
+    rw [hmap_b U, ← MvPolynomial.coe_map] at h
     exact h
   rw [firstColsJetPairing_def, hsplit, MvPolynomial.jetPairing_prodMvPolynomialMulLeft]
   have hA : (fun τ ↦ ((A τ).map (C : R →+* S))ᵀ) = fun τ ↦ ((A τ)ᵀ).map (C : R →+* S) :=
-    funext fun τ ↦ by ext i j; rfl
+    funext fun _ ↦ Matrix.transpose_map.symm
   rw [hA, prodMvPolynomialMulLeft_prod_rename_bideterminant]
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply]
   refine Finset.sum_congr rfl fun U _ ↦ ?_
@@ -247,8 +189,10 @@ theorem familyMvPolynomialSubst_firstColsJetPairing
 /-! ### Hook-number-normalized first-column coordinates -/
 
 /-- The hook-number-normalized first-column coordinate of `F` at a multi-place semistandard
-tableau `T` over a field `K`: `firstColsJetPairing μ hμ F T` divided by
-`∏ τ, hookNumber K (μ τ) (hN τ) (hμ τ)`. -/
+tableau `T` over a field `K`: `firstColsJetPairing μ hμ F T` multiplied by the inverse of
+`∏ τ, hookNumber K (μ τ) (hN τ) (hμ τ)`. This is division by the hook product when it is nonzero,
+for instance in characteristic zero. If the hook product vanishes in `K`, then its inverse is `0`
+by convention and every coordinate is zero. -/
 def firstColsCoord {K Φ L : Type*} [Field K] [Fintype Φ]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hN : ∀ τ, (μ τ).colLen 0 ≤ N)
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)
@@ -257,7 +201,6 @@ def firstColsCoord {K Φ L : Type*} [Field K] [Fintype Φ]
   (∏ τ : Φ, hookNumber K (μ τ) (hN τ) (hμ τ))⁻¹ • firstColsJetPairing μ hμ F T
 
 /-- Defining formula of `firstColsCoord`. -/
-@[simp]
 theorem firstColsCoord_def {K Φ L : Type*} [Field K] [Fintype Φ]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hN : ∀ τ, (μ τ).colLen 0 ≤ N)
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)
@@ -268,11 +211,7 @@ theorem firstColsCoord_def {K Φ L : Type*} [Field K] [Fintype Φ]
   rfl
 
 /-- `firstColsCoord` is `K`-linear in scalar multiplication on `F`. -/
--- `nolint simpNF`: the simp normal form of the left-hand side unfolds
--- `firstColsCoord` (via `firstColsCoord_def`, `firstColsJetPairing_def` and
--- `map_smul`), so the characteristic smul law is deliberately stated in the
--- folded form.
-@[simp, nolint simpNF]
+@[simp]
 theorem firstColsCoord_smul {K Φ L : Type*} [Field K] [Fintype Φ]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hN : ∀ τ, (μ τ).colLen 0 ≤ N)
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)

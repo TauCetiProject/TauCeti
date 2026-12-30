@@ -11,6 +11,7 @@ public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
@@ -353,33 +354,23 @@ recorded in `TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product
 (grh-lean revision `72fead1`, Apache 2.0); moved here beside
 `Matrix.pderiv_mvPolynomialMulLeft` and the `Matrix.prodMvPolynomialMulLeft` family. -/
 theorem pderiv_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*}
-    [∀ τ, Fintype (m τ)] [∀ τ, Fintype (m' τ)]
-    {R : Type*} [CommSemiring R] (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R)
-    (q : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) (τ : Φ) (a : m τ) (j : n τ) :
+    [∀ τ, Fintype (m τ)] {R : Type*} [CommSemiring R] (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R)
+    (q : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) (τ : Φ) [Fintype (m' τ)] (a : m τ) (j : n τ) :
     pderiv ⟨τ, a, j⟩ (Matrix.prodMvPolynomialMulLeft z q) =
       ∑ b : m' τ, C (z τ b a) * Matrix.prodMvPolynomialMulLeft z (pderiv ⟨τ, b, j⟩ q) := by
   classical
-  induction q using MvPolynomial.induction_on with
-  | C r => simp
-  | add q₁ q₂ h₁ h₂ => simp [h₁, h₂, mul_add, Finset.sum_add_distrib]
-  | mul_X q p hq =>
-    rcases p with ⟨τ', b', j'⟩
-    rw [map_mul, Derivation.leibniz, hq, prodMvPolynomialMulLeft_X]
-    simp only [smul_eq_mul]
-    have hX : pderiv ⟨τ, a, j⟩ (∑ a' : m τ', C (z τ' b' a') * X ⟨τ', a', j'⟩) =
-        ∑ b : m' τ, C (z τ b a) *
-          Matrix.prodMvPolynomialMulLeft z (pderiv ⟨τ, b, j⟩ (X ⟨τ', b', j'⟩)) := by
-      simp only [map_sum, Derivation.leibniz, pderiv_C, pderiv_X]
-      by_cases hτ : τ = τ'
-      · subst hτ
-        by_cases hj : j = j'
-        · subst hj
-          simp [smul_eq_mul, Pi.single_apply]
-        · simp [Sigma.ext_iff, hj]
-      · simp [Sigma.ext_iff, hτ]
-    rw [hX, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, prodMvPolynomialMulLeft_X]
-    ring
+  let e : m' τ → Σ τ : Φ, m' τ × n τ := fun b ↦ ⟨τ, b, j⟩
+  rw [prodMvPolynomialMulLeft_def,
+    pderiv_aeval_of_vars_subset _ _ (subset_union_left (s₂ := univ.image e))]
+  -- Only the substituted variables in the differentiated column contribute.
+  refine (sum_of_injOn e (fun b _ b' _ h ↦ by simpa [e] using h) (fun b _ ↦ by simp)
+    (fun p _ hp ↦ ?_) fun b _ ↦ ?_).symm
+  · obtain ⟨τ', b, j'⟩ := p
+    have hne (a' : m τ') : (⟨τ', a', j'⟩ : Σ τ : Φ, m τ × n τ) ≠ ⟨τ, a, j⟩ := by
+      intro h
+      cases h
+      exact hp ⟨b, by simp, rfl⟩
+    simp [pderiv_X_of_ne (hne _)]
+  · simp [e, pderiv_X, Pi.single_apply, mul_comm]
 
 end MvPolynomial

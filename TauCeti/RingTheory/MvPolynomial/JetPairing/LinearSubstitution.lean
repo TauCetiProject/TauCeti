@@ -121,33 +121,18 @@ theorem jetPairing_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*}
   induction p using MvPolynomial.induction_on generalizing q with
   | C r =>
     have h₀ : constantCoeff (Matrix.prodMvPolynomialMulLeft z q) = constantCoeff q := by
-      have hev : eval (0 : (Σ τ : Φ, m τ × n τ) → R) (Matrix.prodMvPolynomialMulLeft z q) =
-          eval (0 : (Σ τ : Φ, m' τ × n τ) → R) q := by
-        induction q using MvPolynomial.induction_on with
-        | C c => simp
-        | add q₁ q₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-        | mul_X q₁ i _ => simp
-      simpa only [eval_zero] using hev
-    rw [← algebraMap_eq (R := R), AlgHom.commutes, algebraMap_eq, algebraMap_eq,
-      jetPairing_C, jetPairing_C, ← MvPowerSeries.coeff_zero_eq_constantCoeff,
-      ← MvPowerSeries.coeff_zero_eq_constantCoeff, MvPolynomial.coeff_coe,
-      MvPolynomial.coeff_coe, ← MvPolynomial.constantCoeff_eq, ← MvPolynomial.constantCoeff_eq, h₀]
-  | add p₁ p₂ h₁ h₂ =>
-    simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | mul_X p idx hp =>
-    rcases idx with ⟨τ, a, j⟩
-    rw [jetPairing_mul_X, MvPowerSeries.pderiv_coe, pderiv_prodMvPolynomialMulLeft,
-      map_mul, Matrix.prodMvPolynomialMulLeft_X, Finset.mul_sum]
-    simp only [Matrix.transpose_apply, ← MvPolynomial.coeToMvPowerSeries.ringHom_apply,
-      map_sum, map_mul, LinearMap.sum_apply]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [MvPolynomial.coeToMvPowerSeries.ringHom_apply,
-      MvPolynomial.coeToMvPowerSeries.ringHom_apply,
-      MvPolynomial.coe_C, ← MvPowerSeries.smul_eq_C_mul, map_smul, hp,
-      smul_eq_mul, mul_left_comm, ← smul_eq_mul, ← LinearMap.smul_apply, ← map_smul,
-      smul_eq_C_mul, ← MvPowerSeries.pderiv_coe, ← jetPairing_mul_X]
-    congr 1
-    rw [mul_assoc, mul_comm (C (z τ b a)), mul_assoc]
+      rw [Matrix.prodMvPolynomialMulLeft_def, map_aeval, constantCoeff_comp_algebraMap]
+      simp
+    simp only [algHom_C, algebraMap_eq, jetPairing_C, MvPolynomial.constantCoeff_coe, h₀]
+  | add p r hp hr => simp only [map_add, LinearMap.add_apply, hp, hr]
+  | mul_X p i hp =>
+    rw [jetPairing_mul_X, MvPowerSeries.pderiv_coe, pderiv_prodMvPolynomialMulLeft, map_mul,
+      Matrix.prodMvPolynomialMulLeft_X, Finset.mul_sum]
+    rw [← coeToMvPowerSeries.ringHom_apply, map_sum]
+    simp only [map_sum, coeToMvPowerSeries.ringHom_apply, ← smul_eq_C_mul, coe_smul, map_smul, hp,
+      Matrix.transpose_apply, mul_smul_comm, LinearMap.sum_apply,
+      LinearMap.smul_apply, jetPairing_mul_X, MvPowerSeries.pderiv_coe]
+
 end MvPolynomial
 
 namespace Matrix
