@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 
 import Mathlib.Algebra.Order.Rearrangement
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.Analysis.Convex.Majorization
 
 /-!
@@ -158,6 +159,37 @@ theorem robinHood_mem_convexHull_range_comp_perm {R ι : Type*} [Field R] [Linea
     ((Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff _).2 hz) h₀ h₁
 
 variable {ι : Type*} [Fintype ι]
+
+/-- Permutations of a nonconstant weight vector separate distinct vectors of equal total
+by their dot products. -/
+theorem exists_dotProduct_comp_perm_ne {α β w : ι → ℝ} (hw : ∃ p q, w p ≠ w q)
+    (hsum : ∑ i, α i = ∑ i, β i) (hne : α ≠ β) :
+    ∃ σ : Equiv.Perm ι, α ⬝ᵥ (w ∘ σ) ≠ β ⬝ᵥ (w ∘ σ) := by
+  classical
+  obtain ⟨p, q, hpq⟩ := hw
+  -- Two coordinates of `α - β` differ, since its total is `0`.
+  obtain ⟨i, j, hij⟩ : ∃ i j, α i - β i ≠ α j - β j := by
+    by_contra! hc
+    refine hne (funext fun i ↦ sub_eq_zero.1 ?_)
+    have : ∑ j, (α j - β j) = Fintype.card ι * (α i - β i) := by
+      simp only [hc _ i, sum_const, card_univ, nsmul_eq_mul]
+    rw [sum_sub_distrib, hsum, sub_self, eq_comm, mul_eq_zero, Nat.cast_eq_zero] at this
+    exact this.resolve_left (Fintype.card_pos_iff.2 ⟨i⟩).ne'
+  have hne' : i ≠ j := fun h ↦ hij (h ▸ rfl)
+  by_contra! hc
+  obtain ⟨σ, rfl, rfl⟩ := MulAction.is_two_pretransitive_iff.mp
+    (Equiv.Perm.isMultiplyPretransitive ι 2) hne' (show p ≠ q from fun h ↦ hpq (congrArg w h))
+  have hz (τ : Equiv.Perm ι) : (α - β) ⬝ᵥ (w ∘ τ) = 0 := by
+    rw [sub_dotProduct, hc τ, sub_self]
+  have heq := (hz σ).trans (hz (σ * Equiv.swap i j)).symm
+  simp only [dotProduct, Pi.sub_apply, Function.comp_apply, Equiv.Perm.mul_apply] at heq
+  have h : (α i - β i - (α j - β j)) * (w (σ i) - w (σ j)) = 0 := by
+    rw [← sub_eq_zero.2 heq, ← sum_sub_distrib,
+      Fintype.sum_eq_add i j hne' fun k hk ↦ by
+        rw [Equiv.swap_apply_of_ne_of_ne hk.1 hk.2, sub_self],
+      Equiv.swap_apply_left, Equiv.swap_apply_right]
+    ring
+  exact mul_ne_zero (sub_ne_zero.2 hij) (sub_ne_zero.2 hpq) h
 
 /-- For a single rearrangement `w ∘ σ` of a vector `w` with `γ`-separated coordinates, the
 displacement estimate `(γ / √2) ‖w - w ∘ σ‖ ≤ ⟪w - w ∘ σ, w⟫`. -/

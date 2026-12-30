@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Muirhead
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
+import TauCeti.Analysis.Convex.PermutationOrbit
 
 /-!
 # The equality case of Muirhead's inequality
@@ -46,48 +47,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α β x : ι → ℝ}
 
 /-- For positive `x`, the Muirhead sum is a sum of exponentials of linear forms in the exponent. -/
 private theorem muirheadSum_eq_sum_exp (hx : ∀ i, 0 < x i) (α : ι → ℝ) :
-    muirheadSum α x = ∑ σ : Equiv.Perm ι, exp (∑ i, α i * log (x (σ i))) := by
-  simp only [muirheadSum_def, exp_sum, rpow_def_of_pos (hx _), mul_comm]
-
-omit [DecidableEq ι] in
-/-- If `x` is positive and not constant, two different exponent vectors with the same total are
-separated by one of the linear forms `γ ↦ ∑ i, γ i log x (σ i)`. -/
-private theorem exists_sum_mul_log_ne (hx : ∀ i, 0 < x i) (hx' : ∃ p q, x p ≠ x q)
-    (hsum : ∑ i, α i = ∑ i, β i) (hne : α ≠ β) :
-    ∃ σ : Equiv.Perm ι, ∑ i, α i * log (x (σ i)) ≠ ∑ i, β i * log (x (σ i)) := by
-  classical
-  obtain ⟨p, q, hpq⟩ := hx'
-  -- Two coordinates of `α - β` differ, since its total is `0`.
-  obtain ⟨i, j, hij⟩ : ∃ i j, α i - β i ≠ α j - β j := by
-    by_contra! hc
-    refine hne (funext fun i ↦ sub_eq_zero.1 ?_)
-    have : ∑ j, (α j - β j) = Fintype.card ι * (α i - β i) := by
-      simp only [hc _ i, sum_const, card_univ, nsmul_eq_mul]
-    rw [sum_sub_distrib, hsum, sub_self, eq_comm, mul_eq_zero, Nat.cast_eq_zero] at this
-    exact this.resolve_left (Fintype.card_pos_iff.2 ⟨i⟩).ne'
-  have hne' : i ≠ j := fun h ↦ hij (h ▸ rfl)
-  by_contra! hc
-  -- A permutation with `σ i = p` and `σ j = q`.
-  obtain ⟨σ, rfl, rfl⟩ : ∃ σ : Equiv.Perm ι, σ i = p ∧ σ j = q := by
-    have hp : Equiv.swap i p j ≠ p := fun h ↦ hne' <| by
-      simpa using ((Equiv.swap i p).injective (h.trans (Equiv.swap_apply_left i p).symm)).symm
-    refine ⟨Equiv.swap (Equiv.swap i p j) q * Equiv.swap i p, ?_, by simp⟩
-    rw [Equiv.Perm.mul_apply, Equiv.swap_apply_left,
-      Equiv.swap_apply_of_ne_of_ne hp.symm fun h ↦ hpq (h ▸ rfl)]
-  have h₁ : ∑ k, (α k - β k) * log (x (σ k)) = 0 := by
-    simp only [sub_mul, sum_sub_distrib, hc σ, sub_self]
-  have h₂ : ∑ k, (α k - β k) * log (x (σ (Equiv.swap i j k))) = 0 := by
-    have := hc (σ * Equiv.swap i j)
-    simp only [Equiv.Perm.mul_apply] at this
-    simp only [sub_mul, sum_sub_distrib, this, sub_self]
-  have h₃ : (α i - β i - (α j - β j)) * (log (x (σ i)) - log (x (σ j))) = 0 := by
-    rw [← sub_eq_zero.2 (h₁.trans h₂.symm), ← sum_sub_distrib,
-      Fintype.sum_eq_add i j hne' fun k hk ↦ by
-        rw [Equiv.swap_apply_of_ne_of_ne hk.1 hk.2, sub_self],
-      Equiv.swap_apply_left, Equiv.swap_apply_right]
-    ring
-  exact mul_ne_zero (sub_ne_zero.2 hij)
-    (sub_ne_zero.2 fun h ↦ hpq (log_injOn_pos (hx _) (hx _) h)) h₃
+    muirheadSum α x = ∑ σ : Equiv.Perm ι, exp (α ⬝ᵥ ((log ∘ x) ∘ σ)) := by
+  simp only [muirheadSum_def, dotProduct, Function.comp_apply, exp_sum,
+    rpow_def_of_pos (hx _), mul_comm]
 
 /-- For a positive vector `x` whose coordinates are not all equal, the Muirhead sum
 `α ↦ muirheadSum α x` is strictly convex on the exponent vectors with a given total. If
@@ -96,12 +58,11 @@ theorem strictConvexOn_muirheadSum (hx : ∀ i, 0 < x i) (hx' : ∃ i j, x i ≠
     StrictConvexOn ℝ {α : ι → ℝ | ∑ i, α i = c} fun α ↦ muirheadSum α x := by
   refine ⟨convex_hyperplane ⟨fun _ _ ↦ by simp [sum_add_distrib], fun _ _ ↦ by simp [mul_sum]⟩ c,
     fun α hα β hβ hne a b ha hb hab ↦ ?_⟩
-  obtain ⟨σ, hσ⟩ := exists_sum_mul_log_ne hx hx' (Eq.trans hα (Eq.symm hβ)) hne
-  have hlin (τ : Equiv.Perm ι) : ∑ i, (a • α + b • β) i * log (x (τ i)) =
-      a • ∑ i, α i * log (x (τ i)) + b • ∑ i, β i * log (x (τ i)) := by
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, sum_add_distrib, mul_sum,
-      mul_assoc]
-  simp only [muirheadSum_eq_sum_exp hx, hlin]
+  obtain ⟨p, q, hpq⟩ := hx'
+  have hw : ∃ i j, (log ∘ x) i ≠ (log ∘ x) j :=
+    ⟨p, q, fun h ↦ hpq (log_injOn_pos (hx _) (hx _) h)⟩
+  obtain ⟨σ, hσ⟩ := exists_dotProduct_comp_perm_ne hw (Eq.trans hα (Eq.symm hβ)) hne
+  simp only [muirheadSum_eq_sum_exp hx, add_dotProduct, smul_dotProduct]
   rw [smul_sum, smul_sum, ← sum_add_distrib]
   exact sum_lt_sum
     (fun τ _ ↦ convexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) ha.le hb.le hab)
@@ -125,16 +86,11 @@ theorem Majorizes.muirheadSum_eq_iff (h : Majorizes α β) (hx : ∀ i, 0 < x i)
       exact Equiv.sum_comp (τ k) β
     have hval (k : κ) : muirheadSum (γ k) x = muirheadSum β x := by
       rw [← hτ k, muirheadSum_comp_perm_left]
-    have hall := ((strictConvexOn_muirheadSum hx hx' (∑ i, β i)).map_sum_eq_iff_of_nonneg
+    have hall := ((strictConvexOn_muirheadSum hx hx' (∑ i, β i)).map_sum_eq_iff'
       (fun k _ ↦ hw₀ k) hw₁ fun k _ ↦ hmem k).1 (by
         simp only [hα, hval, ← sum_smul, hw₁, one_smul, heq])
     obtain ⟨k, -, hk⟩ := exists_ne_zero_of_sum_ne_zero (hw₁.trans_ne one_ne_zero)
-    refine hne (τ k) ((hτ k).trans ?_)
-    rw [← hα, ← one_smul ℝ (γ k), ← hw₁, sum_smul]
-    refine sum_congr rfl fun l _ ↦ ?_
-    by_cases hl : w l = 0
-    · rw [hl, zero_smul, zero_smul]
-    · rw [hall (mem_univ k) hk (mem_univ l) hl]
+    exact hne (τ k) ((hτ k).trans ((hall k (mem_univ k) hk).trans hα))
   · rintro (⟨τ, rfl⟩ | hconst)
     · exact muirheadSum_comp_perm_left β x τ
     · obtain hι | ⟨⟨i⟩⟩ := isEmpty_or_nonempty ι
