@@ -171,9 +171,11 @@ theorem _root_.Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_deriv_ne {
     ⟨mul_nonneg hL.le ht.1, (mul_le_of_le_one_right hL.le ht.2).trans
       (sub_le_iff_le_add'.2 (min_le_right _ _))⟩
   have hg₀ := isLittleO_contDiffOn_bounded_comp_abs (f := fun t ↦ f₀ ((c - a) * t))
-    fun t ht ↦ (hs (hlag t ht)).1.comp t hmul.contDiffAt
+    (fun t ht ↦ ((hs (hlag t ht)).1.comp t hmul.contDiffAt).contDiffWithinAt)
+    (((hs (hlag 0 (by simp))).1.comp 0 hmul.contDiffAt).differentiableAt two_ne_zero)
   have hg₁ := isLittleO_contDiffOn_bounded_comp_abs (f := fun t ↦ f₁ ((c - a) * t))
-    fun t ht ↦ (hs (hlag t ht)).2.comp t hmul.contDiffAt
+    (fun t ht ↦ ((hs (hlag t ht)).2.comp t hmul.contDiffAt).contDiffWithinAt)
+    (((hs (hlag 0 (by simp))).2.comp 0 hmul.contDiffAt).differentiableAt two_ne_zero)
   refine .of_map hr.aemeasurable hr.aemeasurable ?_
   rw [hmap f₀ hK₀, hmap f₁ hK₁]
   refine (hpos f₀ hK₀).gaussianFieldLaw_mutuallySingular_of_slope_ne_of_contDiffOn (hpos f₁ hK₁)
