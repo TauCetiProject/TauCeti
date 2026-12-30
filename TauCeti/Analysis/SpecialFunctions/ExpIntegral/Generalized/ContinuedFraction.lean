@@ -145,9 +145,11 @@ theorem contFrac_convs_expIntegralE_neg_natCast (m : ℕ) (z : ℂ) :
     simp [GenContFract.conv_eq_num_div_den]
   rw [contFrac_expIntegralE_eq _ hz,
     contFrac_convs_mul_mul (b := fun _ => 1) (c := fun n => if Odd n then z else 1)
-      (fun k _ _ => by split_ifs <;> simp [hz]), ite_eq_right (by simp : ¬ Odd 0), one_mul,
-    expIntegralE_def, sub_neg_eq_add, add_comm (1 : ℂ),
-    contFrac_convs_upperIncompleteGammaContFracPartNum_natCast_add_one, neg_add, sub_eq_add_neg]
+      (fun k _ _ => by split_ifs <;> simp [hz])]
+  simp only [ite_eq_right (by simp : ¬ Odd 0), one_mul, expIntegralE_def, sub_neg_eq_add,
+    add_comm (1 : ℂ)]
+  rw [contFrac_convs_upperIncompleteGammaContFracPartNum_natCast_add_one]
+  simp only [neg_add, sub_eq_add_neg]
   ring
 
 /-- **DLMF 8.19.17**: for `z ∈ slitPlane` and every `p : ℂ`, the continued fraction

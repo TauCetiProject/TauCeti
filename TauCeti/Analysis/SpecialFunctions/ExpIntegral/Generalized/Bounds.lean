@@ -30,7 +30,7 @@ for `p = n ∈ {1, 2, …}`):
 
 ## Main results
 
-* `TauCeti.re_expIntegralE_ofReal_pos`, `TauCeti.re_expIntegralE_ofReal_lt_of_lt`: positivity and
+* `TauCeti.re_expIntegralE_ofReal_pos`, `TauCeti.re_expIntegralE_ofReal_lt_of_gt`: positivity and
   strict decrease in the order.
 * `TauCeti.re_expIntegralE_ofReal_bounds`: DLMF 8.19.19.
 * `TauCeti.re_expIntegralE_ofReal_quadratic_pos`, `TauCeti.sq_re_expIntegralE_ofReal_lt`:
@@ -77,7 +77,7 @@ theorem re_expIntegralE_ofReal_pos (p : ℝ) {x : ℝ} (hx : 0 < x) : 0 < (expIn
   exact mul_pos (Real.rpow_pos_of_pos hx _) (upperIncompleteGamma_ofReal_re_pos (1 - p) hx)
 
 /-- `E_p(x)` is strictly decreasing in the real order `p`, for `x > 0`. -/
-theorem re_expIntegralE_ofReal_lt_of_lt {p q : ℝ} (hpq : p < q) {x : ℝ} (hx : 0 < x) :
+theorem re_expIntegralE_ofReal_lt_of_gt {p q : ℝ} (hpq : p < q) {x : ℝ} (hx : 0 < x) :
     (expIntegralE q x).re < (expIntegralE p x).re := by
   have hi (r : ℝ) : IntegrableOn (fun t : ℝ => Real.exp (-(x * t)) * t ^ (-r)) (Ioi 1) := by
     simpa only [neg_mul, mul_comm (Real.exp _)] using
@@ -116,8 +116,8 @@ theorem re_expIntegralE_ofReal_quadratic_pos (p : ℝ) {x : ℝ} (hx : 0 < x) (�
   have h0 := (hrep (p - 1)).const_mul (α ^ 2)
   have h1 := (hrep p).const_mul (2 * α)
   have h2 := hrep (p + 1)
-  rw [← ofReal_one, ← ofReal_sub, ← ofReal_add, hre, hre, hre, ← integral_const_mul,
-    ← integral_const_mul, ← integral_sub h0 h1,
+  simp only [← ofReal_one, ← ofReal_sub, ← ofReal_add, hre, ← integral_const_mul]
+  rw [← integral_sub h0 h1,
     ← integral_add (f := fun t => α ^ 2 * f (p - 1) t - 2 * α * f p t) (h0.sub h1) h2]
   refine setIntegral_pos_of_ae_pos (by simp) ((h0.sub h1).add h2) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi,
@@ -155,7 +155,7 @@ theorem add_sub_one_mul_re_expIntegralE_ofReal_lt (p : ℝ) {x : ℝ} (hx : 0 < 
   -- `(p − 1) E_p(x) + x E_{p−1}(x) = e^{−x}`, and `E_p(x) < E_{p−1}(x)`
   have hr := re_expIntegralE_ofReal_add_one (p - 1) hx
   rw [ofReal_sub, ofReal_one, sub_add_cancel] at hr
-  have hm := re_expIntegralE_ofReal_lt_of_lt (sub_one_lt p) hx
+  have hm := re_expIntegralE_ofReal_lt_of_gt (sub_one_lt p) hx
   rw [ofReal_sub, ofReal_one] at hm
   nlinarith [mul_lt_mul_of_pos_left hm hx]
 
@@ -164,7 +164,7 @@ At `p = 0` the left side is the junk value `0` of `(p − 1)/p`. -/
 theorem re_expIntegralE_ofReal_bounds {p : ℝ} (hp : 0 ≤ p) {x : ℝ} (hx : 0 < x) :
     (p - 1) / p * (expIntegralE p x).re < (expIntegralE ((p : ℂ) + 1) x).re ∧
       (expIntegralE ((p : ℂ) + 1) x).re < (expIntegralE p x).re := by
-  have hlt := re_expIntegralE_ofReal_lt_of_lt (lt_add_one p) hx
+  have hlt := re_expIntegralE_ofReal_lt_of_gt (lt_add_one p) hx
   rw [ofReal_add, ofReal_one] at hlt
   refine ⟨?_, hlt⟩
   rcases hp.eq_or_lt with rfl | hp

@@ -25,8 +25,9 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 ## Main definitions
 
 * `TauCeti.expIntegralE p z`: `E_p(z) = z^{p−1} Γ(1 − p, z)`. It is holomorphic on `slitPlane`;
-  at `z = 0` it takes the value `0` for every `p`, not the limit `1/(p − 1)` of DLMF 8.19.6 for
-  `Re p > 1`, and on the negative real axis it takes the junk value `0` for `Re p ≥ 1`
+  at `z = 0` it takes the value `0` for every `p`. For `Re p > 1`, the limit along the positive real
+  axis is `1/(p − 1)` (DLMF 8.19.6). On the negative real axis it takes the junk value `0` for
+  `Re p ≥ 1`
   (`TauCeti.expIntegralE_ofReal_of_nonpos`).
 * `TauCeti.expIntegralELog p w`: `E_p(e^w) = e^{(p−1)w} Γ(1 − p, e^w)` on the logarithmic plane,
   entire in `p` and in `w`.
@@ -449,7 +450,7 @@ theorem expIntegralE_ofReal_of_nonpos {p : ℂ} {x : ℝ} (hp : 1 ≤ p.re) (hx 
   exact (not_lt_of_ge (neg_le_neg hp)) hs
 
 /-- The junk value `E_p(0) = 0`, for every `p`. DLMF's value `1/(p − 1)` for `Re p > 1` is the
-limit of `E_p` at `0`, not its value there. -/
+limit of `E_p` as `z` tends to zero along the positive real axis. -/
 @[simp]
 theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
   rcases ne_or_eq p 1 with hp | rfl

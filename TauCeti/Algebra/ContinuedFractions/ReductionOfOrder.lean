@@ -349,9 +349,9 @@ theorem contFrac_convs_mul_mul {a b c : ℕ → K} {n : ℕ} (hc : ∀ k, 1 ≤ 
       c 0 * (contFrac a b).convs n := by
   have hp : (∏ k ∈ Ico 1 (n + 1), c k) ≠ 0 :=
     prod_ne_zero_iff.2 fun k hk => hc k (mem_Ico.1 hk).1 (Nat.lt_succ_iff.1 (mem_Ico.1 hk).2)
-  rw [GenContFract.conv_eq_num_div_den, GenContFract.conv_eq_num_div_den,
-    contFrac_nums_mul_mul, contFrac_dens_mul_mul, prod_range_eq_mul_Ico c (Nat.succ_pos n),
-    mul_assoc, mul_div_assoc, mul_div_mul_left _ _ hp]
+  simp only [GenContFract.conv_eq_num_div_den, contFrac_nums_mul_mul, contFrac_dens_mul_mul,
+    prod_range_eq_mul_Ico c (Nat.succ_pos n)]
+  rw [mul_assoc, mul_div_assoc, mul_div_mul_left _ _ hp]
 
 end Field
 
