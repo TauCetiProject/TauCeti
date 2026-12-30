@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Topology.MetricSpace.Cover
 public import TauCeti.Analysis.Normed.Group.Cover
 import Mathlib.Data.Int.Interval
-import TauCeti.Algebra.Order.Floor.Round
+import TauCeti.Algebra.Order.Round
 
 /-!
 # Covering thin tilted rectangles in ℂ by square-grid discs

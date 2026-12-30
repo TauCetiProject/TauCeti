@@ -9,7 +9,10 @@ public import Mathlib.Algebra.Order.Round
 import Mathlib.Tactic.Linarith
 
 /-!
-# Nearest vertices under odd subdivisions
+# Rounding to a multiple, and nearest vertices under odd subdivisions
+
+In an ordered field with a floor, `round (t / a) * a` is a multiple of `a > 0` nearest to `t`. It is
+at distance at most `a / 2` from `t` (`TauCeti.abs_sub_round_div_mul_le`).
 
 In coarse grid units an integer fine vertex has coordinate `a / n`. For odd subdivision
 factor `n`, its nearest coarse vertex is unique. Moreover rounding through an intermediate
@@ -42,6 +45,13 @@ end TauCeti
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
   {n : ℕ}
+
+/-- Rounding `t / a` moves `t` by at most `a / 2`: `|t - round (t / a) * a| ≤ a / 2` for `0 < a`. -/
+theorem TauCeti.abs_sub_round_div_mul_le (t : K) {a : K} (ha : 0 < a) :
+    |t - round (t / a) * a| ≤ a / 2 := by
+  have h := mul_le_mul_of_nonneg_right (abs_sub_round (t / a)) ha.le
+  rwa [← abs_of_pos ha, ← abs_mul, abs_of_pos ha, sub_mul, div_mul_cancel₀ t ha.ne',
+    one_div_mul_eq_div] at h
 
 /-- In fine grid units the rounding error for an odd subdivision is at least half a step
 below half the coarse spacing. -/

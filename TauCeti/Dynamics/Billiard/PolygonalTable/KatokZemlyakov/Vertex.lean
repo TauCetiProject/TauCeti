@@ -185,24 +185,16 @@ theorem isotropy_eq_bot_of_abs_lt (h : T.IsVertexRadius v u α ρ) {x : T.carrie
   · exact hβ
   · exact Complex.add_mul_exp_ne v u hr.1.ne' β
 
-/-- The points of the disc on the sides of the sector, and the centre of the disc, lie on the
-frontier of the table. -/
-theorem add_mul_exp_mem_frontier (h : T.IsVertexRadius v u α ρ) {r β : ℝ} (hr : r ∈ Ico 0 ρ)
+/-- The points of the disc on the sides of the sector, other than its vertex, lie on the frontier of
+the table. -/
+theorem add_mul_exp_mem_frontier (h : T.IsVertexRadius v u α ρ) {r β : ℝ} (hr : r ∈ Ioo 0 ρ)
     (hβ : |β| = α / 2) : v + r * (u * Circle.exp β : Circle) ∈ frontier T.carrier := by
-  have hside {s : ℝ} (hs : s ∈ Ioo 0 ρ) :
-      v + s * (u * Circle.exp β : Circle) ∈ frontier T.carrier := by
-    have hs' : s ∈ Ico 0 ρ := ⟨hs.1.le, hs.2⟩
-    rw [mem_frontier_iff_notMem_interior (h.add_mul_exp_mem_carrier hs' hβ.le),
-      h.mem_interior_iff _ (Complex.add_mul_exp_mem_ball v u hs' β)
-        (Complex.add_mul_exp_ne v u hs.1.ne' β),
-      Complex.arg_add_mul_exp_sub_div v u hs.1 (h.mem_Ioc_of_abs_le hβ.le), hβ]
-    exact lt_irrefl _
-  rcases hr.1.eq_or_lt with rfl | hr0
-  · -- The centre is the limit of points on a side.
-    have hlim : Continuous fun s : ℝ => v + s * (u * Circle.exp β : Circle) := by fun_prop
-    exact isClosed_frontier.mem_of_tendsto ((hlim.tendsto 0).mono_left nhdsWithin_le_nhds)
-      (by filter_upwards [Ioo_mem_nhdsGT h.pos] with s hs using hside hs)
-  · exact hside ⟨hr0, hr.2⟩
+  have hr' : r ∈ Ico 0 ρ := ⟨hr.1.le, hr.2⟩
+  rw [mem_frontier_iff_notMem_interior (h.add_mul_exp_mem_carrier hr' hβ.le),
+    h.mem_interior_iff _ (Complex.add_mul_exp_mem_ball v u hr' β)
+      (Complex.add_mul_exp_ne v u hr.1.ne' β),
+    Complex.arg_add_mul_exp_sub_div v u hr.1 (h.mem_Ioc_of_abs_le hβ.le), hβ]
+  exact lt_irrefl _
 
 /-- At the points of the disc on the side of the sector at angle `ε α / 2`, `ε = ±1`, the isotropy
 group consists of the identity and the reflection in this side. -/
@@ -216,7 +208,7 @@ theorem mem_isotropy_iff_eq_one_or_eq_conjReflection (h : T.IsVertexRadius v u �
     rcases hε with rfl | rfl <;> simp [h.half_mem_Ioo.1.le]
   have hxb : (x : ℂ) ∈ ball v ρ := hx ▸ Complex.add_mul_exp_mem_ball v u hr' _
   have hxv : (x : ℂ) ≠ v := hx ▸ Complex.add_mul_exp_ne v u hr.1.ne' _
-  have hf : (x : ℂ) ∈ frontier T.carrier := hx ▸ h.add_mul_exp_mem_frontier hr' hβ
+  have hf : (x : ℂ) ∈ frontier T.carrier := hx ▸ h.add_mul_exp_mem_frontier hr hβ
   obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior hf
     fun hv => hxv (h.eq_of_mem_vertexSet _ hxb hv)
   have hxs := T.sideInterior_subset_side s hs
@@ -238,7 +230,7 @@ private theorem exists_mem_isotropy_eq_conjReflection (h : T.IsVertexRadius v u 
     rcases hε with rfl | rfl <;> simp [h.half_mem_Ioo.1.le]
   have hxT := h.add_mul_exp_mem_carrier ⟨hr.1.le, hr.2⟩ hβ.le
   have hxb := Complex.add_mul_exp_mem_ball v u ⟨hr.1.le, hr.2⟩ (ε * (α / 2))
-  have hf := h.add_mul_exp_mem_frontier ⟨hr.1.le, hr.2⟩ hβ
+  have hf := h.add_mul_exp_mem_frontier hr hβ
   rw [T.frontier_eq_iUnion_side, mem_iUnion] at hf
   obtain ⟨s, hs⟩ := hf
   -- The reflection in a side through the point is not the identity.

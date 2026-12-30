@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Translation
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Vertex
 public import TauCeti.Geometry.Manifold.Translation.Surface
-import TauCeti.Algebra.Order.Floor.Round
+import TauCeti.Algebra.Order.Round
 import TauCeti.Algebra.Order.Ring.Abs.Sign
 import TauCeti.Algebra.Ring.Int.Parity
 import TauCeti.Algebra.Ring.Int.Units
