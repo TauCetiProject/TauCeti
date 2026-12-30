@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Tower
+import all TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Iterated
 import TauCeti.CategoryTheory.Functor.InverseSystem
 import TauCeti.CategoryTheory.Functor.OfSequence
@@ -420,20 +421,15 @@ theorem baseChange_diagram_map {v w : ℕ} (i : v ⟶ w) :
 multiplication by `p` between the levels. -/
 theorem baseChange_mulP (v : ℕ) :
     (G.baseChange f).mulP v = (FiniteFlatCommGroupScheme.baseChangeFunctor f).map (G.mulP v) := by
-  -- on group objects, base change is `Over.pullback f`, which preserves multiplication by `p`
-  have key : ∀ (A : Grp (Over T))
-      (hA : (Over.pullback f).mapGrp.obj (Grp.mk (G.level (v + 1)).toOver) = A) (φ : A ⟶ A),
-      φ = eqToHom hA.symm ≫ (Over.pullback f).mapGrp.map (G.mulP v ≫ G.transition v).hom ≫
-        eqToHom hA → φ.hom.hom = 𝟙 A.X ^ (p : ℤ) := by
-    rintro _ rfl _ rfl
-    rw [eqToHom_refl, Category.id_comp, Category.comp_id, Functor.mapGrp_map_hom_hom,
-      FiniteFlatCommGroupScheme.comp_hom, Grp.comp_hom_hom, mulP_hom_hom_hom_transition]
-    exact (Over.pullback f).map_id_zpow _ _
-  rw [← cancel_mono ((G.baseChange f).transition v), baseChange_transition, ← Functor.map_comp]
+  rw [← cancel_mono ((G.baseChange f).transition v)]
+  conv_rhs => rw [baseChange_transition, ← Functor.map_comp]
   refine FiniteFlatCommGroupScheme.hom_ext _ _ (Grp.hom_ext _ _ ?_)
-  exact ((G.baseChange f).mulP_hom_hom_hom_transition v).trans
-    (key _ ((G.level (v + 1)).grpMk_baseChange f).symm _
-      (FiniteFlatCommGroupScheme.baseChangeFunctor_map_hom f _)).symm
+  -- on group objects, base change is `Over.pullback f`, which preserves multiplication by `p`
+  rw [FiniteFlatCommGroupScheme.comp_hom, Grp.comp_hom_hom, mulP_hom_hom_hom_transition,
+    FiniteFlatCommGroupScheme.map_grp, Functor.mapGrp_map_hom_hom,
+    FiniteFlatCommGroupScheme.comp_hom, Grp.comp_hom_hom, mulP_hom_hom_hom_transition]
+  -- the base-changed level is the image of the level by definition (`grpMk_baseChange`)
+  exact ((Over.pullback f).map_id_zpow (G.level (v + 1)).toOver _).symm
 
 /-- The arrows of the projective system of levels of the base change are the base changes of the
 arrows of the projective system of levels. -/

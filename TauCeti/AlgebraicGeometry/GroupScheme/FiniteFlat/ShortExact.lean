@@ -19,7 +19,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
-import TauCeti.CategoryTheory.Monoidal.Grp.Kernel
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!
@@ -108,8 +107,9 @@ theorem epi : Epi p := by
   exact (toGrp S ⋙ Grp.forget _ ⋙ Over.forget S).epi_of_epi_map this
 
 /-- Consecutive maps of a short exact sequence compose to zero. -/
-theorem hom_comp_hom_eq_zero : i.hom ≫ p.hom = 0 :=
-  Grp.comp_eq_zero_of_commSq_one i.hom p.hom h.isPullback.toCommSq
+theorem hom_comp_hom_eq_zero : i.hom ≫ p.hom = 0 := by
+  apply Grp.hom_ext
+  rw [Grp.comp_hom_hom, h.isPullback.w, Grp.zero_hom, Mon.zero_hom]
 
 /-- The first map of a short exact sequence is a kernel of the second in `Grp (Over S)`: the
 canonical homomorphism to the categorical kernel is an isomorphism. -/
@@ -268,8 +268,8 @@ theorem isShortExact_iff_finrank_structureMap_eq_mul {i : A ⟶ G} {p : G ⟶ Q}
   refine ⟨fun hp s ↦ hp.finrank_structureMap_eq_mul s, fun hr ↦ ?_⟩
   have : Mono i.hom.hom.hom := h.mono_fst_of_mono
   obtain ⟨H, q, hq⟩ := exists_isShortExact i
-  obtain ⟨j, rfl, -⟩ :=
-    (hq.existsUnique_comp_eq_right_iff p).2 (Grp.comp_eq_zero_of_commSq_one i.hom p.hom h.toCommSq)
+  obtain ⟨j, rfl, -⟩ := (hq.existsUnique_comp_eq_right_iff p).2 <| Grp.hom_ext _ _ <| by
+    rw [Grp.comp_hom_hom, h.w, Grp.zero_hom, Mon.zero_hom]
   have := hq.flat
   have := hq.surjective
   -- `j : H ⟶ Q` is a closed immersion of finite flat schemes of the same rank.
