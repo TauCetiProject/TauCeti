@@ -201,7 +201,7 @@ Moore complex of `X`, extended by zero to negative degrees, with the operator in
 operator `B` on the quotient by the degenerate chains. -/
 noncomputable def normalizedMixedComplex : MixedComplex A :=
   X.mixedComplex.ofRetract (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A))
-    (by exact X.extendMap_normalizedRetract_comp_B)
+    X.extendMap_normalizedRetract_comp_B
 
 -- In this file, the terms of `X.normalizedMixedComplex` are identified with those of the extension
 -- of the Moore complex.
@@ -264,6 +264,7 @@ lemma normalizedMixedComplexπ_hom_f (n : ℕ) : X.normalizedMixedComplexπ.hom.
   exact X.map_normalizedRetract_r_f n
 
 instance : Epi X.normalizedMixedComplexπ :=
+  -- `normalizedMixedComplexπ` is by definition a `toOfRetract`.
   inferInstanceAs (Epi (X.mixedComplex.toOfRetract _ _))
 
 /-- The projection onto the normalized mixed complex vanishes on the degeneracies. -/
@@ -294,6 +295,7 @@ noncomputable def normalizedMixedComplexDesc : X.normalizedMixedComplex ⟶ M :=
 lemma normalizedMixedComplexπ_desc :
     X.normalizedMixedComplexπ ≫ normalizedMixedComplexDesc f hf = f := by
   rw [normalizedMixedComplexπ, normalizedMixedComplexDesc]
+  -- `normalizedMixedComplex` is by definition an `ofRetract`.
   exact MixedComplex.toOfRetract_ofRetractDesc ..
 
 end Desc

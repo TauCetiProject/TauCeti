@@ -299,6 +299,7 @@ def ofRetract : MixedComplex C where
 @[simps]
 def toOfRetract : M ⟶ M.ofRetract r h where
   hom := r.r
+  -- the operator `B` of `M.ofRetract r h` is `r.i ≫ B ≫ r.r` by definition (`ofRetract_B`)
   comm_B := h
 
 instance : Epi (M.toOfRetract r h) where
@@ -324,6 +325,8 @@ def ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) : M.ofRetra
 @[reassoc (attr := simp)]
 lemma toOfRetract_ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) :
     M.toOfRetract r h ≫ ofRetractDesc r h f hf = f :=
+  -- the chain maps underlying the two factors are `r.r` and `r.i ≫ f.hom` by definition
+  -- (`toOfRetract_hom`, `ofRetractDesc_hom`)
   hom_ext hf
 
 end OfRetract

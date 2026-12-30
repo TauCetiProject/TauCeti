@@ -47,6 +47,8 @@ compares the homology sequences of these short exact sequences.
 * `HomologicalComplex₂.ιTotal_total_d_of_rel`: the differential of a total complex on a summand,
   for bicomplexes of any shape, and `HomologicalComplex₂.ιTotal_total_d_down` for those of chain
   complexes indexed by `ℤ`.
+* `HomologicalComplex₂.total.hom_ext_of_isZero`: morphisms out of a total complex are determined on
+  the summands in a family of columns outside which the bicomplex vanishes.
 * `HomologicalComplex₂.hasTotal_down_nat`: first-quadrant bicomplexes have total complexes.
 * `HomologicalComplex₂.totalAugmentation`: the chain map from the total complex induced by an
   augmentation of the column `0`.
@@ -127,6 +129,21 @@ instance mono_ιTotal {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c�
   classical
   exact SplitMono.mono ⟨Sigma.π (K.toGradedObject.mapObjFun (ComplexShape.π c₁ c₂ c₁₂) i₁₂)
     ⟨(i₁, i₂), h⟩, Sigma.ι_π_eq_id _ _⟩
+
+/-- If all columns of a bicomplex outside the family `e` vanish, then morphisms out of a term of its
+total complex agree as soon as they agree on the summands in the columns `e i`. -/
+lemma total.hom_ext_of_isZero {ι I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
+    {K : HomologicalComplex₂ C c₁ c₂} {c₁₂ : ComplexShape I₁₂} [TotalComplexShape c₁ c₂ c₁₂]
+    [DecidableEq I₁₂] [K.HasTotal c₁₂] (e : ι → I₁)
+    (hK : ∀ i₁, (∀ i, e i ≠ i₁) → IsZero (K.X i₁)) {A : C} {i₁₂ : I₁₂}
+    {f g : (K.total c₁₂).X i₁₂ ⟶ A}
+    (h : ∀ (i : ι) (i₂ : I₂) (hi : ComplexShape.π c₁ c₂ c₁₂ (e i, i₂) = i₁₂),
+      K.ιTotal c₁₂ (e i) i₂ i₁₂ hi ≫ f = K.ιTotal c₁₂ (e i) i₂ i₁₂ hi ≫ g) : f = g := by
+  refine total.hom_ext _ fun i₁ i₂ hi ↦ ?_
+  by_cases he : ∃ i, e i = i₁
+  · obtain ⟨i, rfl⟩ := he
+    exact h i i₂ hi
+  · exact ((HomologicalComplex.eval C _ i₂).map_isZero (hK i₁ (not_exists.1 he))).eq_of_src _ _
 
 /-- The differential of the total complex on the summand of bidegree `(i₁, i₂)`, for bidegrees out
 of which both the horizontal and the vertical differential go. -/

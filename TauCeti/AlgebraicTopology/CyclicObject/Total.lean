@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.MixedComplex.Total
 public import TauCeti.AlgebraicTopology.CyclicObject.Map
 public import TauCeti.AlgebraicTopology.CyclicObject.Normalized
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 import TauCeti.Algebra.Homology.TotalComplex.Homotopy
 
 /-!
@@ -33,6 +34,8 @@ homotopy equivalence of total complexes, with no boundedness assumption on `X`.
 * `TauCeti.CyclicObject.totalMixedComplexFunctor`: its functoriality in `X`.
 * `TauCeti.CyclicObject.normalizedTotalMixedComplex`: its quotient by the degenerate chains, with
   the inclusions `TauCeti.CyclicObject.ιNormalizedTotal` of the summands `(N[X]_r)_q`.
+* `TauCeti.CyclicObject.normalizedTotalMixedComplexFunctor`: the functoriality of the normalized
+  total mixed complex in `X`.
 * `TauCeti.CyclicObject.totalMixedComplexSingleIso`: for a cyclic object placed in inner degree
   zero, the total mixed complex is the mixed complex.
 
@@ -83,16 +86,6 @@ private lemma inv_f_comp_f_comp_ιTotal {U : ChainComplex C ℤ} {p : ℤ} (α :
     α.inv.f q ≫ φ.f q ≫ L.ιTotal (ComplexShape.down ℤ) p q n hn =
       ψ.f q ≫ β.inv.f q ≫ L.ιTotal (ComplexShape.down ℤ) p q n hn := by
   rw [h, ← comp_f_assoc, Iso.inv_hom_id_assoc, comp_f, Category.assoc]
-
-private lemma total_hom_ext_of_iso (hK : ∀ p < 0, IsZero (K.X p)) {V : ℕ → ChainComplex C ℤ}
-    (α : ∀ r : ℕ, K.X r ≅ V r) {A : C} {n : ℤ} {f g : (K.total (ComplexShape.down ℤ)).X n ⟶ A}
-    (h : ∀ (r : ℕ) (q : ℤ) (hrq : r + q = n),
-      ((α r).inv.f q ≫ K.ιTotal (ComplexShape.down ℤ) r q n hrq) ≫ f =
-        ((α r).inv.f q ≫ K.ιTotal (ComplexShape.down ℤ) r q n hrq) ≫ g) : f = g := by
-  refine HomologicalComplex₂.total.hom_ext _ fun p q hpq ↦ ?_
-  obtain ⟨r, rfl⟩ | hp := (le_or_gt 0 p).imp_left Int.eq_ofNat_of_zero_le
-  · simpa only [Category.assoc, cancel_epi] using h r q hpq
-  · exact ((eval C _ q).map_isZero (hK p hp)).eq_of_src _ _
 
 private lemma inv_f_comp_ιTotal_map {φ : K ⟶ L} {p : ℤ} (α : K.X p ≅ V) (β : L.X p ≅ W)
     {ψ : V ⟶ W} (h : φ.f p = α.hom ≫ ψ ≫ β.inv) (q n : ℤ) (hn : p + q = n) :
@@ -171,9 +164,9 @@ variable {X} in
 lemma totalMixedComplex_hom_ext {A : C} {n : ℤ} {f g : X.totalMixedComplex.complex.X n ⟶ A}
     (h : ∀ (r : ℕ) (q : ℤ) (hrq : r + q = n), X.ιTotal r q n hrq ≫ f = X.ιTotal r q n hrq ≫ g) :
     f = g :=
-  total_hom_ext_of_iso (fun _ ↦ X.isZero_mixedComplex_X_of_neg)
-    (fun r ↦ X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r))
-    fun r q hrq ↦ by simpa only [ιTotal_def] using h r q hrq
+  HomologicalComplex₂.total.hom_ext_of_isZero Nat.cast
+    (fun p hp ↦ X.isZero_mixedComplex_X_of_neg (by have := hp p.toNat; omega)) fun r q hrq ↦ by
+      simpa only [ιTotal_def, Category.assoc, cancel_epi] using h r q hrq
 
 /-- In simplicial degree `r + 1`, the differential of the total mixed complex is
 `b + (-1)^(r + 1) d`. -/
@@ -246,6 +239,15 @@ noncomputable def totalMixedComplexFunctor
   obj X := X.totalMixedComplex
   map f := totalMixedComplexMap f
   map_comp := totalMixedComplexMap_comp
+
+/-- The total mixed complex functor is the mixed complex functor followed by the total mixed complex
+functor of mixed complexes of chain complexes. -/
+lemma totalMixedComplexFunctor_eq
+    [∀ K : HomologicalComplex₂ C (ComplexShape.down ℤ) (ComplexShape.down ℤ),
+      K.HasTotal (ComplexShape.down ℤ)] :
+    totalMixedComplexFunctor C = mixedComplexFunctor _ ⋙ MixedComplex.totalFunctor C :=
+  -- `totalMixedComplexMap f` is `totalMap (mixedComplexMap f)` by definition.
+  (rfl)
 
 end Functoriality
 
@@ -359,9 +361,10 @@ lemma normalizedTotalMixedComplex_hom_ext {T : A} {n : ℤ}
     {f g : X.normalizedTotalMixedComplex.complex.X n ⟶ T}
     (h : ∀ (r : ℕ) (q : ℤ) (hrq : r + q = n),
       X.ιNormalizedTotal r q n hrq ≫ f = X.ιNormalizedTotal r q n hrq ≫ g) : f = g :=
-  total_hom_ext_of_iso (fun _ ↦ X.isZero_normalizedMixedComplex_X_of_neg)
-    X.normalizedMixedComplexXIso fun r q hrq ↦ by
-      simpa only [ιNormalizedTotal_def] using h r q hrq
+  HomologicalComplex₂.total.hom_ext_of_isZero Nat.cast
+    (fun p hp ↦ X.isZero_normalizedMixedComplex_X_of_neg (by have := hp p.toNat; omega))
+    fun r q hrq ↦ by
+      simpa only [ιNormalizedTotal_def, Category.assoc, cancel_epi] using h r q hrq
 
 /-- In simplicial degree `r + 1`, the differential of the normalized total mixed complex is
 `b + (-1)^(r + 1) d`, where `b` is the differential of the normalized Moore complex. -/
@@ -399,19 +402,63 @@ lemma ιNormalizedTotal_normalizedTotalMixedComplex_B (r : ℕ) (q n m : ℤ) (h
   simp only [ιNormalizedTotal_def]
   exact inv_f_comp_ιTotal_total_B _ _ (X.normalizedMixedComplex_B r) q n m h hm
 
-/-- On the summand `(N[X]_r)_q`, the morphism of normalized total mixed complexes induced by a
-morphism of cyclic objects is the component of the induced morphism of normalized Moore
-complexes. -/
-@[reassoc]
-lemma ιNormalizedTotal_totalMap {Y : CyclicObject (ChainComplex A ℤ)}
-    [HomologicalComplex₂.HasTotal Y.normalizedMixedComplex.complex (ComplexShape.down ℤ)]
-    (f : X ⟶ Y) (r : ℕ) (q n : ℤ) (h : r + q = n) :
-    X.ιNormalizedTotal r q n h ≫
-        (MixedComplex.totalMap (normalizedMixedComplexMap f)).hom.f n =
+section Map
+
+variable {X} {Y Z : CyclicObject (ChainComplex A ℤ)}
+  [HomologicalComplex₂.HasTotal Y.normalizedMixedComplex.complex (ComplexShape.down ℤ)]
+  [HomologicalComplex₂.HasTotal Z.normalizedMixedComplex.complex (ComplexShape.down ℤ)]
+
+/-- The morphism of normalized total mixed complexes induced by a morphism of cyclic objects. -/
+noncomputable def normalizedTotalMixedComplexMap (f : X ⟶ Y) :
+    X.normalizedTotalMixedComplex ⟶ Y.normalizedTotalMixedComplex :=
+  MixedComplex.totalMap (normalizedMixedComplexMap f)
+
+/-- On the summand `(N[X]_r)_q`, the induced morphism is the component of the induced morphism of
+normalized Moore complexes. -/
+@[reassoc (attr := simp)]
+lemma ιNormalizedTotal_normalizedTotalMixedComplexMap (f : X ⟶ Y) (r : ℕ) (q n : ℤ)
+    (h : r + q = n) :
+    X.ιNormalizedTotal r q n h ≫ (normalizedTotalMixedComplexMap f).hom.f n =
       (((AlgebraicTopology.normalizedMooreComplex _).map f.toSimplicial).f r).f q ≫
         Y.ιNormalizedTotal r q n h := by
-  rw [MixedComplex.totalMap_hom, ιNormalizedTotal_def, ιNormalizedTotal_def]
+  rw [normalizedTotalMixedComplexMap, MixedComplex.totalMap_hom, ιNormalizedTotal_def,
+    ιNormalizedTotal_def]
   exact inv_f_comp_ιTotal_map _ _ (normalizedMixedComplexMap_hom_f f r) q n h
+
+@[simp]
+lemma normalizedTotalMixedComplexMap_id :
+    normalizedTotalMixedComplexMap (𝟙 X) = 𝟙 X.normalizedTotalMixedComplex := by
+  rw [normalizedTotalMixedComplexMap, normalizedMixedComplexMap_id, MixedComplex.totalMap_id]
+
+@[reassoc]
+lemma normalizedTotalMixedComplexMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    normalizedTotalMixedComplexMap (f ≫ g) =
+      normalizedTotalMixedComplexMap f ≫ normalizedTotalMixedComplexMap g := by
+  simp only [normalizedTotalMixedComplexMap, normalizedMixedComplexMap_comp,
+    MixedComplex.totalMap_comp]
+
+variable (A) in
+/-- The normalized total mixed complex, as a functor on cyclic objects of chain complexes. -/
+@[expose, simps]
+noncomputable def normalizedTotalMixedComplexFunctor
+    [∀ K : HomologicalComplex₂ A (ComplexShape.down ℤ) (ComplexShape.down ℤ),
+      K.HasTotal (ComplexShape.down ℤ)] :
+    CyclicObject (ChainComplex A ℤ) ⥤ MixedComplex A where
+  obj X := X.normalizedTotalMixedComplex
+  map f := normalizedTotalMixedComplexMap f
+  map_comp := normalizedTotalMixedComplexMap_comp
+
+/-- The normalized total mixed complex functor is the normalized mixed complex functor followed by
+the total mixed complex functor of mixed complexes of chain complexes. -/
+lemma normalizedTotalMixedComplexFunctor_eq
+    [∀ K : HomologicalComplex₂ A (ComplexShape.down ℤ) (ComplexShape.down ℤ),
+      K.HasTotal (ComplexShape.down ℤ)] :
+    normalizedTotalMixedComplexFunctor A =
+      normalizedMixedComplexFunctor _ ⋙ MixedComplex.totalFunctor A :=
+  -- `normalizedTotalMixedComplexMap f` is `totalMap (normalizedMixedComplexMap f)` by definition.
+  (rfl)
+
+end Map
 
 variable [HomologicalComplex₂.HasTotal X.mixedComplex.complex (ComplexShape.down ℤ)]
 
@@ -441,10 +488,11 @@ lemma normalizedTotalMixedComplexπ_naturality {Y : CyclicObject (ChainComplex A
     [HomologicalComplex₂.HasTotal Y.mixedComplex.complex (ComplexShape.down ℤ)]
     [HomologicalComplex₂.HasTotal Y.normalizedMixedComplex.complex (ComplexShape.down ℤ)]
     (f : X ⟶ Y) :
-    X.normalizedTotalMixedComplexπ ≫ MixedComplex.totalMap (normalizedMixedComplexMap f) =
+    X.normalizedTotalMixedComplexπ ≫ normalizedTotalMixedComplexMap f =
       totalMixedComplexMap f ≫ Y.normalizedTotalMixedComplexπ := by
   rw [normalizedTotalMixedComplexπ, normalizedTotalMixedComplexπ, totalMixedComplexMap,
-    ← MixedComplex.totalMap_comp, ← MixedComplex.totalMap_comp, normalizedMixedComplexπ_naturality]
+    normalizedTotalMixedComplexMap, ← MixedComplex.totalMap_comp, ← MixedComplex.totalMap_comp,
+    normalizedMixedComplexπ_naturality]
 
 /-- The projection onto the normalized total mixed complex is a homotopy equivalence of the
 underlying complexes. -/
@@ -456,6 +504,7 @@ noncomputable def normalizedTotalMixedComplexHomotopyEquiv :
 lemma normalizedTotalMixedComplexHomotopyEquiv_hom :
     X.normalizedTotalMixedComplexHomotopyEquiv.hom = X.normalizedTotalMixedComplexπ.hom := by
   rw [normalizedTotalMixedComplexπ_hom, ← normalizedMixedComplexHomotopyEquiv_hom]
+  -- `normalizedTotalMixedComplexHomotopyEquiv` is by definition a `HomotopyEquiv.totalMap`.
   exact HomotopyEquiv.totalMap_hom ..
 
 /-- The inverse of `normalizedTotalMixedComplexHomotopyEquiv` is induced by that of
@@ -464,6 +513,7 @@ lemma normalizedTotalMixedComplexHomotopyEquiv_inv :
     X.normalizedTotalMixedComplexHomotopyEquiv.inv =
       HomologicalComplex₂.total.map X.normalizedMixedComplexHomotopyEquiv.inv
         (ComplexShape.down ℤ) :=
+  -- as above
   HomotopyEquiv.totalMap_inv ..
 
 /-- On the summand `(N[X]_r)_q`, the inverse of `normalizedTotalMixedComplexHomotopyEquiv` is the
