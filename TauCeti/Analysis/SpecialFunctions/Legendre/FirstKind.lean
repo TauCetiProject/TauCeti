@@ -232,10 +232,10 @@ theorem analyticOnNhd_associatedLegendreP (ν μ : ℂ) :
   fun _ hz => (analyticAt_associatedLegendreP hz).comp
     (f := fun w : ℂ => (ν, μ, w)) (by fun_prop)
 
-/-- If `1 + z ∉ slitPlane`, the hypergeometric factor of both functions is the junk value `0`. -/
-private theorem regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane {z : ℂ}
-    (hz : 1 + z ∉ slitPlane) (ν μ : ℂ) :
-    regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ) ((1 - z) / 2) = 0 :=
+/-- If `1 + z ∉ slitPlane`, the Gauss function at `(1 - z) / 2` is the junk value `0`. -/
+theorem regularizedGaussHypergeometric_of_one_add_notMem_slitPlane {z : ℂ}
+    (hz : 1 + z ∉ slitPlane) (a b c : ℂ) :
+    regularizedGaussHypergeometric a b c ((1 - z) / 2) = 0 :=
   regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane
     (mt one_sub_one_sub_div_two_mem_slitPlane_iff.1 hz)
 
@@ -263,7 +263,7 @@ private theorem differentiable_cpow_mul_legendre_order (ν : ℂ) {z b : ℂ}
       ((differentiable_const (ν + 1)).regularizedGaussHypergeometric
         (differentiable_const (-ν)) (differentiable_const 1 |>.sub differentiable_fun_id)
         ((1 - z) / 2))
-  · simp only [regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz₂, mul_zero]
+  · simp only [regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz₂, mul_zero]
     exact differentiable_const 0
 
 /-- For `z ≠ 1`, `ferrersP ν μ z` is entire in the order `μ`. -/
@@ -309,8 +309,8 @@ theorem ferrersP_conj (ν μ : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
   · have hz₂' : 1 + conj z ∉ slitPlane := by
       rwa [← map_one (starRingEnd ℂ), ← map_add, conj_mem_slitPlane]
     simp only [ferrersP_def,
-      regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz₂,
-      regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz₂', mul_zero, map_zero]
+      regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz₂,
+      regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz₂', mul_zero, map_zero]
 
 /-- **Conjugation** (DLMF §14.21(i)):
 `associatedLegendreP (conj ν) (conj μ) (conj z) = conj (associatedLegendreP ν μ z)` on the cut

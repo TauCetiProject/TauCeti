@@ -17,6 +17,7 @@ import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Basic.Complex.PartialFractions
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Geometry of the complex slit plane
@@ -937,6 +938,17 @@ theorem isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane :
     |>.isConnected.isPreconnected
 
 open scoped Topology
+
+open Filter in
+/-- The points of the ray `(-∞, -1]` are not isolated in it. -/
+theorem frequently_one_add_notMem_slitPlane {z : ℂ} (hz : 1 + z ∉ slitPlane) :
+    ∃ᶠ y in 𝓝[≠] z, 1 + y ∉ slitPlane := by
+  have hlim : Tendsto (fun t : ℝ ↦ z - t) (𝓝[>] 0) (𝓝[≠] z) := by
+    simpa [real_smul, sub_eq_add_neg] using
+      TauCeti.tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := z) (w := -1) (by simp)
+  refine hlim.frequently (Eventually.frequently ?_)
+  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t) h
+  exact hz (by simpa [add_assoc] using TauCeti.add_ofReal_mem_slitPlane h ht.le)
 
 /-- Every nonreal point lies in the plane cut along both real rays. -/
 theorem mem_slitPlane_and_one_sub_mem_slitPlane_of_im_ne_zero {v : ℂ} (hv : v.im ≠ 0) :

@@ -26,28 +26,20 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 Principal complex powers split across finite products of nonnegative reals (iterating
 `Complex.ofReal_mul_cpow`), and across products whose arguments add in the principal range.
 
-Taking the principal power `u ^ (r⁻¹ : ℝ)` of a nonzero `u` divides its argument by `r`, so
-raising the result back to the power `r` returns `u` — but only as long as the intermediate
-argument stays inside the principal range `(-π, π]`, which is where `Complex.cpow_mul` may be
-applied.  For a positive real exponent `r` that range is reached exactly on the sector
-`-(r * π) < arg u ≤ r * π`.
+For `r > 0` and `u ≠ 0`, `Complex.cpow_mul` gives `(u ^ (r⁻¹ : ℝ)) ^ r = u` on the sector
+`-(r * π) < arg u ≤ r * π`, where `arg u / r` lies in the principal range `(-π, π]`.
 
-Rescaling the principal `k`-th root, `z ↦ c * (z / z₀) ^ (k⁻¹ : ℂ)`, gives a `k`-th root
-function that is complex differentiable at a nonzero `z₀` and takes there any prescribed `k`-th
-root `c` of `z₀`, since `z / z₀` stays in the slit plane near `z₀`.
+For a prescribed `k`-th root `c` of `z₀ ≠ 0`, the local root `z ↦ c * (z / z₀) ^ (k⁻¹ : ℂ)`
+is differentiable at `z₀` since `z / z₀` stays in the slit plane nearby.
 
 The Taylor coefficients at zero of finite products of principal powers are computed in
 `TauCeti.Analysis.SpecialFunctions.Pow.Complex.ProductTaylor`.
 
-For a nonpositive real exponent `r`, the principal power `(t + x) ^ r` of a translate of `x` along
-the positive real axis is `O(t ^ r)` for `t > 0` when `x ∈ slitPlane ∪ {0}`, and bounded for
-`t ≥ 0` when `x ∈ slitPlane`; in the latter case it is `O((1 + t) ^ r)` for `t ≥ 0`, for a real
-exponent `r` of either sign. More generally, for `z ∈ slitPlane`, `t ≥ 0`,
-and any complex exponent `s` (with no sign restriction on `s.re`), `‖((t : ℂ) + w) ^ s‖` is bounded
-above by `C * (1 + t) ^ s.re` (with `C > 0`) locally uniformly in `w` near `z`, and
-`‖((t : ℂ) + z) ^ s‖` is bounded below by `c * (1 + t) ^ s.re` (with `c > 0`) at each fixed
-`z ∈ slitPlane`. These bounds control the integrands and parametric derivatives of improper
-integrals such as Carlson's elliptic integrals along `(0, ∞)`.
+For `t > 0`, `r ≤ 0` real and `x ∈ slitPlane ∪ {0}`, `(t + x) ^ r` is `O(t ^ r)`.
+For complex `s` and `t ≥ 0`, `‖((t : ℂ) + w) ^ s‖` is bounded above locally uniformly near
+each `z ∈ slitPlane` by `C * (1 + t) ^ s.re` and below at `w = z` by `c * (1 + t) ^ s.re`
+for positive constants `c, C`. These estimates control integrands and their parametric
+derivatives in improper integrals such as Carlson's elliptic integrals.
 
 ## Main results
 
@@ -854,6 +846,14 @@ theorem ofReal_cpow_neg_one_half {x : ℝ} (hx : 0 ≤ x) :
 theorem cpow_neg_half_mul_eq_cpow_half (w : ℂ) : w ^ (-(1 / 2) : ℂ) * w = w ^ (1 / 2 : ℂ) := by
   rw [← TauCeti.cpow_add_one' (by norm_num)]
   norm_num
+
+/-- The half-exponents combine even for a zero base. -/
+theorem cpow_neg_div_two_mul_cpow (w μ : ℂ) :
+    w ^ (-μ / 2) * w ^ μ = w ^ (μ / 2) := by
+  rw [neg_div, cpow_neg]
+  have h : w ^ μ = (w ^ (μ / 2)) ^ 2 := by
+    rw [← cpow_mul_nat, Nat.cast_ofNat, div_mul_cancel₀ _ two_ne_zero]
+  rw [h, sq, ← mul_assoc, inv_mul_mul_self]
 
 /-- The product of two principal square roots `w ^ (1/2)` is `w`, including at `w = 0`. -/
 theorem cpow_half_mul_self (w : ℂ) : w ^ (1 / 2 : ℂ) * w ^ (1 / 2 : ℂ) = w := by

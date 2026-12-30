@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
+import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
-import TauCeti.Analysis.SpecialFunctions.Legendre.IntegerOrder
+import TauCeti.Analysis.SpecialFunctions.Legendre.IntegerOrder.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -30,18 +33,19 @@ formulas hold for every `ν`. In the second formula `(z - 1)^{m/2} (z + 1)^{m/2}
 
 ## Main results
 
-* `Complex.ferrersP_neg_nat_order_eq_hypergeometric`,
-  `Complex.associatedLegendreP_neg_nat_order_eq_hypergeometric`: the order `-m`.
+* `Complex.ferrersP_neg_order_eq_hypergeometric`,
+  `Complex.associatedLegendreP_neg_order_eq_hypergeometric`: the order `-μ` for any complex `μ`.
 * `Complex.ferrersP_nat_order_eq_hypergeometric`,
   `Complex.associatedLegendreP_nat_order_eq_hypergeometric`: the order `m`
   (DLMF 14.3.4, 14.3.8).
-* `Complex.iteratedDeriv_ferrersP_zero_order`: the derivatives of the functions of order `0`.
+* `Complex.iteratedDeriv_ferrersP_zero_order`,
+  `Complex.iteratedDeriv_associatedLegendreP_zero_order`: derivatives at order `0`.
 * `Complex.ferrersP_nat_order_eq_iteratedDeriv`,
   `Complex.associatedLegendreP_nat_order_eq_iteratedDeriv`: DLMF 14.6.1 and 14.6.3.
 
 ## Implementation notes
 
-The form at the order `-m` is Euler's transformation (DLMF 15.8.1) of the definition; the order `m`
+The form at the order `-μ` is Euler's transformation (DLMF 15.8.1) of the definition; the order `m`
 follows from it by the relation between the orders `m` and `-m` (`Complex.ferrersP_neg_nat_order`).
 The derivatives are those of the regularized Gauss function (DLMF 15.5.2). For `1 + z ∉ slitPlane`
 all functions here have the junk value `0`, and so have their derivatives, because the ray
@@ -58,68 +62,49 @@ all functions here have the junk value `0`, and so have their derivatives, becau
 
 public section
 
-open Filter Set
-open scoped Topology
-
 namespace Complex
 
 local notation "𝐅" => regularizedGaussHypergeometric
 
 /-! ### Hypergeometric forms -/
 
-/-- Euler's transformation (DLMF 15.8.1) of the hypergeometric factor of the order `-m`. -/
-private theorem regularizedGaussHypergeometric_legendre_neg_nat_order (ν z : ℂ) (m : ℕ) :
-    𝐅 (ν + 1) (-ν) (1 - -m) ((1 - z) / 2) =
-      (2 ^ m)⁻¹ * (1 + z) ^ m * 𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2) := by
-  rw [sub_neg_eq_add, add_comm 1 (m : ℂ), regularizedGaussHypergeometric_euler,
-    regularizedGaussHypergeometric_comm, show (m : ℂ) + 1 - (ν + 1) - -ν = m by ring,
-    show (m : ℂ) + 1 - (ν + 1) = m - ν by ring, show (m : ℂ) + 1 - -ν = ν + m + 1 by ring,
-    show 1 - (1 - z) / 2 = (1 + z) / 2 by ring, cpow_natCast, div_pow]
+/-- Euler's transformation (DLMF 15.8.1) of the hypergeometric factor of the order `-μ`. -/
+private theorem regularizedGaussHypergeometric_legendre_neg_order (ν z μ : ℂ) :
+    𝐅 (ν + 1) (-ν) (1 - -μ) ((1 - z) / 2) =
+      (2 ^ μ)⁻¹ * (1 + z) ^ μ * 𝐅 (ν + μ + 1) (μ - ν) (μ + 1) ((1 - z) / 2) := by
+  rw [sub_neg_eq_add, add_comm 1 μ, regularizedGaussHypergeometric_euler,
+    regularizedGaussHypergeometric_comm, show μ + 1 - (ν + 1) - -ν = μ by ring,
+    show μ + 1 - (ν + 1) = μ - ν by ring, show μ + 1 - -ν = ν + μ + 1 by ring,
+    show 1 - (1 - z) / 2 = (1 + z) / 2 by ring, ← ofReal_ofNat (n := 2),
+    TauCeti.div_ofReal_cpow (by norm_num), ofReal_ofNat]
   ring
 
-/-- If `1 + z ∉ slitPlane`, the Gauss functions at `(1 - z) / 2` have the junk value `0`. -/
-private theorem regularizedGaussHypergeometric_of_one_add_notMem_slitPlane {z : ℂ}
-    (hz : 1 + z ∉ slitPlane) (a b c : ℂ) : 𝐅 a b c ((1 - z) / 2) = 0 :=
-  regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane
-    (mt one_sub_one_sub_div_two_mem_slitPlane_iff.1 hz)
-
-/-- `w^{-m/2} w^m = w^{m/2}`, also at `w = 0`. -/
-private theorem cpow_neg_natCast_div_two_mul_pow (w : ℂ) (m : ℕ) :
-    w ^ (-(m : ℂ) / 2) * w ^ m = w ^ ((m : ℂ) / 2) := by
-  rcases eq_or_ne w 0 with rfl | hw
-  · rcases eq_or_ne m 0 with rfl | hm <;> simp [*]
-  rw [← cpow_natCast, ← cpow_add _ _ hw]
-  ring_nf
-
-/-- The Ferrers function of the first kind of **negative integer order** `-m`, for every `ν`:
-`ferrersP ν (-m) z = 2^{-m} (1 - z²)^{m/2} 𝐅(ν + m + 1, m - ν; m + 1; (1 - z)/2)`. If
+/-- The Ferrers function of the first kind of **order** `-μ`, for every `ν`:
+`ferrersP ν (-μ) z = 2^{-μ} (1 - z²)^{μ/2} 𝐅(ν + μ + 1, μ - ν; μ + 1; (1 - z)/2)`. If
 `1 - z ∈ slitPlane` and `1 + z ∉ slitPlane`, both sides have the junk value `0`. -/
-theorem ferrersP_neg_nat_order_eq_hypergeometric (ν : ℂ) (m : ℕ) {z : ℂ}
+theorem ferrersP_neg_order_eq_hypergeometric (ν μ : ℂ) {z : ℂ}
     (hz : 1 - z ∈ slitPlane) :
-    ferrersP ν (-m) z = (2 ^ m)⁻¹ * (1 - z ^ 2) ^ ((m : ℂ) / 2) *
-      𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2) := by
+    ferrersP ν (-μ) z = (2 ^ μ)⁻¹ * (1 - z ^ 2) ^ (μ / 2) *
+      𝐅 (ν + μ + 1) (μ - ν) (μ + 1) ((1 - z) / 2) := by
   by_cases hz₂ : 1 + z ∈ slitPlane
   swap
   · simp [ferrersP_def, regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz₂]
-  rw [ferrersP_def, regularizedGaussHypergeometric_legendre_neg_nat_order,
+  rw [ferrersP_def, regularizedGaussHypergeometric_legendre_neg_order,
     one_add_div_one_sub_cpow hz hz₂, one_sub_sq_cpow hz hz₂,
-    ← cpow_neg_natCast_div_two_mul_pow (1 + z) m, neg_div, neg_neg]
+    ← cpow_neg_div_two_mul_cpow (1 + z) μ, neg_div, neg_neg]
   ring
 
-/-- The associated Legendre function of the first kind of **negative integer order** `-m`, for
+/-- The associated Legendre function of the first kind of **order** `-μ`, for
 every `ν`:
-`P^{-m}_ν(z) = 2^{-m} (z - 1)^{m/2} (z + 1)^{m/2} 𝐅(ν + m + 1, m - ν; m + 1; (1 - z)/2)`. -/
-theorem associatedLegendreP_neg_nat_order_eq_hypergeometric (ν : ℂ) (m : ℕ) {z : ℂ}
+`P^{-μ}_ν(z) = 2^{-μ} (z - 1)^{μ/2} (z + 1)^{μ/2} 𝐅(ν + μ + 1, μ - ν; μ + 1; (1 - z)/2)`. -/
+theorem associatedLegendreP_neg_order_eq_hypergeometric (ν μ : ℂ) {z : ℂ}
     (hz : z - 1 ∈ slitPlane) :
-    associatedLegendreP ν (-m) z =
-      (2 ^ m)⁻¹ * ((z - 1) ^ ((m : ℂ) / 2) * (z + 1) ^ ((m : ℂ) / 2)) *
-        𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2) := by
-  by_cases hz₂ : 1 + z ∈ slitPlane
-  swap
-  · simp [associatedLegendreP_def, regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz₂]
-  rw [associatedLegendreP_def, regularizedGaussHypergeometric_legendre_neg_nat_order,
+    associatedLegendreP ν (-μ) z =
+      (2 ^ μ)⁻¹ * ((z - 1) ^ (μ / 2) * (z + 1) ^ (μ / 2)) *
+        𝐅 (ν + μ + 1) (μ - ν) (μ + 1) ((1 - z) / 2) := by
+  rw [associatedLegendreP_def, regularizedGaussHypergeometric_legendre_neg_order,
     add_one_div_sub_one_cpow hz, add_comm z 1,
-    ← cpow_neg_natCast_div_two_mul_pow (1 + z) m, neg_div, neg_neg]
+    ← cpow_neg_div_two_mul_cpow (1 + z) μ, neg_div, neg_neg]
   ring
 
 /-- The Ferrers function of the first kind of **integer order** `m` (DLMF 14.3.4), for every `ν`:
@@ -131,7 +116,8 @@ theorem ferrersP_nat_order_eq_hypergeometric (ν : ℂ) (m : ℕ) {z : ℂ} (hz 
     ferrersP ν m z = (-1) ^ m * (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) *
       ((2 ^ m)⁻¹ * (1 - z ^ 2) ^ ((m : ℂ) / 2) *
         𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2)) := by
-  rw [← ferrersP_neg_nat_order_eq_hypergeometric ν m hz, mul_assoc, ferrersP_neg_nat_order,
+  rw [← cpow_natCast 2 m, ← ferrersP_neg_order_eq_hypergeometric ν m hz, mul_assoc,
+    ferrersP_neg_nat_order,
     ← mul_assoc, ← mul_pow]
   simp
 
@@ -145,26 +131,10 @@ theorem associatedLegendreP_nat_order_eq_hypergeometric (ν : ℂ) (m : ℕ) {z 
     associatedLegendreP ν m z = (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) *
       ((2 ^ m)⁻¹ * ((z - 1) ^ ((m : ℂ) / 2) * (z + 1) ^ ((m : ℂ) / 2)) *
         𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2)) := by
-  rw [← associatedLegendreP_neg_nat_order_eq_hypergeometric ν m hz,
+  rw [← cpow_natCast 2 m, ← associatedLegendreP_neg_order_eq_hypergeometric ν m hz,
     associatedLegendreP_neg_nat_order]
 
 /-! ### Derivatives of the functions of order zero -/
-
-/-- The points of the ray `(-∞, -1]` are not isolated in it. -/
-private theorem frequently_one_add_notMem_slitPlane {z : ℂ} (hz : 1 + z ∉ slitPlane) :
-    ∃ᶠ y in 𝓝[≠] z, 1 + y ∉ slitPlane := by
-  have hlim : Tendsto (fun t : ℝ ↦ z - t) (𝓝[>] 0) (𝓝[≠] z) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h : ContinuousAt (fun t : ℝ ↦ z - t) 0 := by fun_prop
-      simpa using h.tendsto.mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-      simpa using ht.ne'
-  refine hlim.frequently (Eventually.frequently ?_)
-  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t) h
-  refine hz ?_
-  simp only [mem_slitPlane_iff, add_re, add_im, sub_re, sub_im, one_re, one_im, ofReal_re,
-    ofReal_im, sub_zero] at h ⊢
-  exact h.imp_left fun h ↦ by linarith
 
 /-- The `m`-th derivative of the Legendre functions of the first kind of order `0`, for every `ν`
 and `z`: `(d/dz)^m ferrersP ν 0 z =
@@ -174,25 +144,33 @@ have the junk value `0`. -/
 theorem iteratedDeriv_ferrersP_zero_order (ν : ℂ) (m : ℕ) (z : ℂ) :
     iteratedDeriv m (ferrersP ν 0) z = (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) *
       ((2 ^ m)⁻¹ * 𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2)) := by
-  induction m generalizing z with
-  | zero => simp [ferrersP_def]
-  | succ m ih =>
-    rw [iteratedDeriv_succ, funext ih]
-    by_cases hz : 1 + z ∈ slitPlane
-    swap
-    · rw [regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz, mul_zero, mul_zero]
-      exact deriv_zero_of_frequently_const <| (frequently_one_add_notMem_slitPlane hz).mono
-        fun y hy ↦ by rw [regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hy, mul_zero,
-          mul_zero]
-    have hF := (hasDerivAt_regularizedGaussHypergeometric (ν + m + 1) (m - ν) (m + 1)
-      (one_sub_one_sub_div_two_mem_slitPlane_iff.2 hz)).comp z
-        (((hasDerivAt_id' z).const_sub 1).div_const 2)
-    refine ((hF.const_mul (2 ^ m)⁻¹).const_mul _).deriv.trans ?_
-    simp only [TauCeti.ascPochhammer_two_mul_eval_sub_natCast_add_one, ascPochhammer_succ_eval]
-    push_cast
-    rw [show ν + (m + 1) + 1 = ν + m + 1 + 1 by ring, show (m : ℂ) + 1 - ν = m - ν + 1 by ring]
-    field_simp
+  by_cases hz : 1 + z ∈ slitPlane
+  · have hf : ferrersP ν 0 = fun x ↦ 𝐅 (ν + 1) (-ν) 1 (2⁻¹ * (1 - x)) := by
+      ext x
+      simp [ferrersP_def, div_eq_inv_mul]
+    rw [hf, iteratedDeriv_comp_const_sub m (fun u ↦ 𝐅 (ν + 1) (-ν) 1 (2⁻¹ * u)) 1,
+      TauCeti.iteratedDeriv_comp_mul_left]
+    simp only [smul_eq_mul]
+    rw [inv_mul_eq_div (2 : ℂ) (1 - z),
+      iteratedDeriv_regularizedGaussHypergeometric _ _ _ _
+        (one_sub_one_sub_div_two_mem_slitPlane_iff.2 hz),
+      TauCeti.ascPochhammer_two_mul_eval_sub_natCast_add_one,
+      inv_pow, add_right_comm ν 1, show -ν + (m : ℂ) = m - ν by ring, add_comm (1 : ℂ) m]
     ring
+  rw [regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz, mul_zero, mul_zero]
+  induction m generalizing z with
+  | zero => simp [ferrersP_def, regularizedGaussHypergeometric_of_one_add_notMem_slitPlane hz]
+  | succ m ih =>
+    rw [iteratedDeriv_succ]
+    exact deriv_zero_of_frequently_const <| (frequently_one_add_notMem_slitPlane hz).mono
+      fun y hy ↦ ih y hy
+
+/-- The order-zero associated Legendre function has the same Gauss derivative formula
+as the order-zero Ferrers function, including on the cut. -/
+theorem iteratedDeriv_associatedLegendreP_zero_order (ν : ℂ) (m : ℕ) (z : ℂ) :
+    iteratedDeriv m (associatedLegendreP ν 0) z = (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) *
+      ((2 ^ m)⁻¹ * 𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2)) := by
+  rw [funext (associatedLegendreP_zero_eq_ferrersP ν), iteratedDeriv_ferrersP_zero_order]
 
 /-- The Ferrers function of the first kind of **integer order as a derivative** (DLMF 14.6.1), for
 every `ν`: `ferrersP ν m z = (-1)^m (1 - z²)^{m/2} (d/dz)^m ferrersP ν 0 z`. If
@@ -211,7 +189,7 @@ theorem associatedLegendreP_nat_order_eq_iteratedDeriv (ν : ℂ) (m : ℕ) {z :
     associatedLegendreP ν m z = (z - 1) ^ ((m : ℂ) / 2) * (z + 1) ^ ((m : ℂ) / 2) *
       iteratedDeriv m (associatedLegendreP ν 0) z := by
   rw [associatedLegendreP_nat_order_eq_hypergeometric ν m hz,
-    funext (associatedLegendreP_zero_eq_ferrersP ν), iteratedDeriv_ferrersP_zero_order]
+    iteratedDeriv_associatedLegendreP_zero_order]
   ring
 
 end Complex
