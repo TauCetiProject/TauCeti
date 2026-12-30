@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Normal.Defs
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.RingTheory.IsTensorProduct
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
@@ -19,7 +21,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.Normal.FixedField
-import TauCeti.FieldTheory.SeparableDegree
+import TauCeti.RingTheory.IsTensorProduct.Pushout
 
 /-!
 # Scalar extension of a generated field extension
@@ -30,7 +32,10 @@ For a tower `K → K₁ → E` and `K → L → E`, if `E` is generated over `L`
 (`TauCeti.IntermediateField.surjective_productLeftAlgHom_of_adjoin_image_eq_top`). Conversely,
 if a surjective `K₁`-algebra homomorphism `K₁ ⊗[K] L →ₐ[K₁] E` restricts to `algebraMap L E` on
 `1 ⊗ l` and `s` generates `K₁` over `K`, then the image of `s` generates `E` over `L`
-(`TauCeti.IntermediateField.adjoin_image_eq_top_of_surjective_tensorProduct`).
+(`TauCeti.IntermediateField.adjoin_image_eq_top_of_surjective_tensorProduct`). In particular the
+image of `s` generates every residue field of `K₁ ⊗[K] L` over `L`
+(`Ideal.adjoin_image_algebraMap_residueField_eq_top`, and
+`Ideal.adjoin_map_algebraMap_residueField_eq_top` for a list of generators).
 
 Any two extensions `K₁` and `L` of `K` have a compositum `E`, generated over `L` by the image of
 `K₁` (`TauCeti.IntermediateField.exists_field_adjoin_image_eq_top`). If `K₁ / K` is normal or purely
@@ -43,9 +48,7 @@ so is `E / L` (`TauCeti.IntermediateField.finiteDimensional_of_adjoin_image_eq_t
 normal, then `[E : L]` divides `[K₁ : K]`
 (`TauCeti.IntermediateField.finrank_dvd_of_adjoin_image_eq_top`). When the two degrees agree and are
 prime to `[L : K]`, the image of any set of generators of `K₁ / K` generates `E / L`
-(`TauCeti.IntermediateField.adjoin_image_eq_top_of_coprime_finrank`). For every extension `K₁ / K`
-the inseparable degree of `E / L` divides that of `K₁ / K`
-(`TauCeti.IntermediateField.finInsepDegree_dvd_of_adjoin_image_eq_top`).
+(`TauCeti.IntermediateField.adjoin_image_eq_top_of_coprime_finrank`).
 
 In particular, for fields `K ⊆ L ⊆ Ω`, the canonical inclusion `K(α) → L(α)` makes `L(α)` a field
 quotient of `K(α) ⊗[K] L` whenever `α` is algebraic over `L`
@@ -252,37 +255,6 @@ theorem finrank_dvd_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field
   rw [← Module.finrank_mul_finrank L L' E, ← Module.finrank_mul_finrank K P K₁]
   exact mul_dvd_mul h₁ h₂
 
-/-- **Inseparable degrees divide under base change.** If `E` is generated over `L` by the image of a
-set `s ⊆ K₁`, then `[E : L]_i` divides `[K₁ : K]_i`. If `K₁` has infinite degree over the separable
-closure of `K` in it, this holds because `Field.finInsepDegree K K₁ = 0`. -/
-theorem finInsepDegree_dvd_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K] [Field K₁] [Field L]
-    [Field E] [Algebra K K₁] [Algebra K L] [Algebra K E] [Algebra K₁ E] [Algebra L E]
-    [IsScalarTower K K₁ E] [IsScalarTower K L E] {s : Set K₁}
-    (hgen : IntermediateField.adjoin L (algebraMap K₁ E '' s) = ⊤) :
-    Field.finInsepDegree L E ∣ Field.finInsepDegree K K₁ := by
-  by_cases h0 : Field.finInsepDegree K K₁ = 0
-  · rw [h0]; exact dvd_zero _
-  let S := separableClosure K K₁
-  have : FiniteDimensional S K₁ := FiniteDimensional.of_finrank_pos (Nat.pos_of_ne_zero h0)
-  have := Field.isAlgebraic_of_finInsepDegree_ne_zero h0
-  have : IsPurelyInseparable S K₁ := separableClosure.isPurelyInseparable K K₁
-  -- The composite `L'` of `L` and `S` is separable over `L`.
-  let L' := IntermediateField.adjoin L (Set.range (algebraMap S E))
-  have hsep : Algebra.IsSeparable L L' := by
-    rw [isSeparable_adjoin_iff_isSeparable]
-    rintro _ ⟨x, rfl⟩
-    have hx : IsSeparable K (algebraMap S E x) := IsSeparable.map (IsScalarTower.toAlgHom K S E)
-      (algebraMap S E).injective (Algebra.IsSeparable.isSeparable K x)
-    exact hx.tower_top L
-  let : Algebra S L' := ((algebraMap S E).codRestrict L'.toSubring
-    fun x ↦ subset_adjoin L _ ⟨x, rfl⟩).toAlgebra
-  have : IsScalarTower S L' E := .of_algebraMap_eq fun x ↦ rfl
-  have hgen' := adjoin_eq_top_of_adjoin_eq_top (E := L') L hgen
-  have hins := isPurelyInseparable_of_adjoin_image_eq_top S hgen'
-  have hdvd := finrank_dvd_of_adjoin_image_eq_top (K := S) hgen'
-  rwa [← Field.finInsepDegree_mul_finInsepDegree (K := L) L',
-    Algebra.IsSeparable.finInsepDegree_eq, one_mul, IsPurelyInseparable.finInsepDegree_eq]
-
 /-- If `φ : K₁ ⊗[K] L →ₐ[K₁] E` is a surjective `K₁`-algebra homomorphism sending `1 ⊗ l` to
 `algebraMap L E l`, and `s` generates `K₁` over `K`, then the image of `s` generates `E` over
 `L`. -/
@@ -303,6 +275,37 @@ theorem adjoin_image_eq_top_of_surjective_tensorProduct {K K₁ L E : Type*}
     exact mul_mem (subset_adjoin L _ ⟨k₁, rfl⟩) (_root_.algebraMap_mem _ l)
   simpa [IsScalarTower.coe_toAlgHom'] using
     ((IsScalarTower.toAlgHom K K₁ E).adjoin_range_eq_adjoin_image (F := L) hs).symm.trans htop
+
+/-- **Generators of the residue fields of a base change.** Let `A` be the base change `L ⊗[K] K₁` of
+a field extension `K₁ / K` to `L`, and let `P` be a prime of `A`. If the set `s` generates `K₁` over
+`K`, then its image generates the residue field `κ(P)` over `L`. -/
+theorem _root_.Ideal.adjoin_image_algebraMap_residueField_eq_top {K K₁ L A : Type*} [Field K]
+    [Field K₁] [Field L] [CommRing A] [Algebra K K₁] [Algebra K L] [Algebra K₁ A] [Algebra L A]
+    [Algebra K A] [IsScalarTower K K₁ A] [IsScalarTower K L A] [Algebra.IsPushout K L K₁ A]
+    (P : Ideal A) [P.IsPrime] {s : Set K₁} (hs : adjoin K s = ⊤) :
+    adjoin L (algebraMap K₁ P.ResidueField '' s) = ⊤ := by
+  have : Algebra.IsPushout K K₁ L A := .symm ‹_›
+  -- `κ(P)` is the fraction field of `A ⧸ P`, so it is generated by the image of `A`.
+  have hP : Subfield.closure (Set.range (algebraMap A P.ResidueField)) = ⊤ := by
+    rw [← IsFractionRing.closure_range_algebraMap (A ⧸ P) P.ResidueField,
+      IsScalarTower.algebraMap_eq A (A ⧸ P) P.ResidueField, RingHom.coe_comp,
+      Ideal.Quotient.algebraMap_eq, Ideal.Quotient.mk_surjective.range_comp]
+  -- `A` is generated over `L` by the image of `K₁`.
+  have hA := adjoin_image_eq_top_of_algebra_adjoin_eq_top_of_closure_range (K := L) hP
+    (Algebra.IsPushout.adjoin_image_eq_top (R' := L) (S' := A) (Algebra.adjoin_univ K K₁))
+  rw [Set.image_image, Set.image_univ] at hA
+  simp_rw [← IsScalarTower.algebraMap_apply] at hA
+  exact ((IsScalarTower.toAlgHom K K₁ P.ResidueField).adjoin_range_eq_adjoin_image hs).symm.trans hA
+
+/-- **Generators of the residue fields of a base change, as a list.** Let `A` be the base change
+`L ⊗[K] K₁` of a field extension `K₁ / K` to `L`, and let `P` be a prime of `A`. If the list `l`
+generates `K₁` over `K`, then its image generates the residue field `κ(P)` over `L`. -/
+theorem _root_.Ideal.adjoin_map_algebraMap_residueField_eq_top {K K₁ L A : Type*} [Field K]
+    [Field K₁] [Field L] [CommRing A] [Algebra K K₁] [Algebra K L] [Algebra K₁ A] [Algebra L A]
+    [Algebra K A] [IsScalarTower K K₁ A] [IsScalarTower K L A] [Algebra.IsPushout K L K₁ A]
+    (P : Ideal A) [P.IsPrime] {l : List K₁} (hl : adjoin K {b | b ∈ l} = ⊤) :
+    adjoin L {b | b ∈ l.map (algebraMap K₁ P.ResidueField)} = ⊤ := by
+  simpa [Set.image] using P.adjoin_image_algebraMap_residueField_eq_top (L := L) hl
 
 /-- **Existence of a compositum.** Any two field extensions `K₁` and `L` of `K` embed over `K` into
 a field `E` that is generated over `L` by the image of `K₁`, and so by the image of every set of

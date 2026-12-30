@@ -68,6 +68,9 @@ derived from this characterization. Anisotropy is not preserved in general: the 
   coordinate formula for the extension; its coordinate polynomial is that of `Q` with the
   coefficients mapped into `L`, and the extension evaluates the coordinate polynomial of `Q`
   (`QuadraticForm.extendScalars_apply_eq_aeval`).
+* `QuadraticMap.toMvPolynomial_proj`: the coordinate product `x ↦ xᵢ xⱼ` has polynomial `Xᵢ Xⱼ`.
+* `QuadraticMap.range_toMvPolynomialLinearMap`: the polynomials of coordinate quadratic forms are
+  exactly the homogeneous polynomials of degree two.
 * `QuadraticForm.map_extendScalars`, `QuadraticForm.map_polar_extendScalars`: algebra
   homomorphisms carry values and polar pairings of the extension to `L` to those of the extension
   to their codomain.
@@ -314,6 +317,35 @@ theorem extendScalars_apply_eq_aeval (Q : QuadraticForm K (ι → K)) (x : ι �
     extendScalars L Q x = MvPolynomial.aeval x Q.toMvPolynomial := by
   rw [MvPolynomial.aeval_def, ← MvPolynomial.eval_map, ← toMvPolynomial_extendScalars,
     eval_toMvPolynomial]
+
+/-- The quadratic form `x ↦ xᵢ xⱼ` has the coordinate polynomial `Xᵢ Xⱼ`. -/
+@[simp]
+theorem _root_.QuadraticMap.toMvPolynomial_proj (i j : ι) :
+    (proj i j : QuadraticForm K (ι → K)).toMvPolynomial = MvPolynomial.X i * MvPolynomial.X j := by
+  -- evaluate the extension of the form to `MvPolynomial ι K` at the vector of variables
+  have h : proj i j = extendScalars (MvPolynomial ι K) (proj i j : QuadraticForm K (ι → K)) :=
+    (eq_extendScalars_iff _).2 fun v ↦ by simp
+  rw [← MvPolynomial.aeval_X_left_apply (toMvPolynomial _), ← extendScalars_apply_eq_aeval, ← h,
+    proj_apply]
+
+/-- **Quadratic forms are the homogeneous polynomials of degree two**: over any commutative ring,
+the coordinate polynomials of the quadratic forms on `ι → K` are exactly the homogeneous
+polynomials of degree two. -/
+@[simp]
+theorem _root_.QuadraticMap.range_toMvPolynomialLinearMap :
+    (toMvPolynomialLinearMap K ι).range = MvPolynomial.homogeneousSubmodule ι K 2 := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨Q, rfl⟩
+    simpa using Q.toMvPolynomial_isHomogeneous
+  · rw [← MvPolynomial.homogeneousSubmodule_one_pow, pow_two,
+      MvPolynomial.homogeneousSubmodule_one_eq_span_X, Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
+    exact ⟨proj i j, by simp⟩
+
+/-- Every homogeneous polynomial of degree two is the coordinate polynomial of a quadratic form. -/
+theorem _root_.MvPolynomial.IsHomogeneous.exists_toMvPolynomial_eq {f : MvPolynomial ι K}
+    (hf : f.IsHomogeneous 2) : ∃ Q : QuadraticForm K (ι → K), Q.toMvPolynomial = f := by
+  simpa [← MvPolynomial.mem_homogeneousSubmodule, ← range_toMvPolynomialLinearMap] using hf
 
 /-- The partial derivative in coordinate `i` at `x` is the polar pairing of `x`
 with the `i`-th basis vector. -/
