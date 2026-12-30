@@ -90,6 +90,7 @@ def filtrationSubmodule (n : ℤ) : Submodule ModTwoSteenrodAlgebra (gradedObj M
 
 variable {M} in
 /-- The elements of `filtrationSubmodule M n` are those of `TauCeti.SingerModule.filtration`. -/
+@[simp]
 theorem mem_filtrationSubmodule_iff {n : ℤ} {v : SingerModule M} : v ∈ filtrationSubmodule M n ↔
     v ∈ filtration (fun d ↦ (M.grading.piece d).toAddSubgroup) 1 n :=
   Iff.rfl
@@ -161,14 +162,12 @@ theorem filtrationFunctor_obj_piece_eq_bot {n d : ℤ} (hd : d < 1 + 2 * b - n) 
 filtration. -/
 theorem finite_filtrationFunctor_obj_piece [∀ e, Module.Finite (ZMod 2) (M.grading.piece e)]
     (n d : ℤ) : Module.Finite (ZMod 2) (((filtrationFunctor M).obj n).grading.piece d) := by
-  have (e : ℤ) : Finite (M.grading.piece e).toAddSubgroup :=
-    Module.finite_of_finite (ZMod 2) (M := M.grading.piece e)
-  have h := finite_filtration_inf_grading (ℳ := fun e ↦ (M.grading.piece e).toAddSubgroup)
-    zero_le_one (b := b) (fun e he ↦ by simp [hb e he]) n d
+  have (e : ℤ) : Finite (M.grading.piece e) := Module.finite_of_finite (ZMod 2)
+  have h := finite_filtration_inter_grading (ℳ := fun e ↦ (M.grading.piece e).toAddSubgroup)
+    zero_le_one (b := b) (fun e he ↦ by simp [hb e he]) (fun e ↦ by simp [Set.toFinite]) n d
   have : Finite (((filtrationFunctor M).obj n).grading.piece d) :=
     (gradedObj M).grading.finite_submodule_piece_of_finite_inter
-      (isHomogeneous_filtrationSubmodule M n) <|
-      (Set.finite_coe_iff.1 h).subset fun _ hv ↦
+      (isHomogeneous_filtrationSubmodule M n) <| h.subset fun _ hv ↦
         ⟨mem_filtrationSubmodule_iff.1 hv.1, mem_gradedObj_piece_iff.1 hv.2⟩
   exact .of_finite
 

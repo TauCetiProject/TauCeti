@@ -45,7 +45,7 @@ algebra is proved in `TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Filtration` 
   bounds the exponents `r` which occur in an element of `F n` of given degree.
 * `TauCeti.SingerModule.eq_zero_of_mem_filtration_of_mem_grading`: a lower bound for `M` gives one
   for `F n`.
-* `TauCeti.SingerModule.finite_filtration_inf_grading`: finiteness of `F n` in each degree.
+* `TauCeti.SingerModule.finite_filtration_inter_grading`: finiteness of `F n` in each degree.
 * `TauCeti.SingerModule.filtration_comp_sub`: a suspension of `M` shifts the filtration.
 
 ## References
@@ -235,18 +235,20 @@ theorem eq_zero_of_mem_filtration_of_mem_grading (hc : 0 ≤ c) {b d : ℤ} (hb 
 
 /-- If `M` vanishes in degrees below `b` and is finite in each degree, then every step of the
 filtration is finite in each degree. -/
-theorem finite_filtration_inf_grading (hc : 0 ≤ c) {b : ℤ} (hb : ∀ e < b, ℳ e = ⊥)
-    [∀ e, Finite (ℳ e)] (n d : ℤ) : Finite ↥(filtration ℳ c n ⊓ grading ℳ d) := by
+theorem finite_filtration_inter_grading (hc : 0 ≤ c) {b : ℤ} (hb : ∀ e < b, ℳ e = ⊥)
+    (hfin : ∀ e, (ℳ e : Set M).Finite) (n d : ℤ) :
+    ((filtration ℳ c n : Set (SingerModule M)) ∩ grading ℳ d).Finite := by
   -- The coefficient of `t_r` in an element of the intersection vanishes unless `r` lies in `I`.
   let I := Set.Icc (c * (b - n)) (d - 1 - b)
-  let g (v : ↥(filtration ℳ c n ⊓ grading ℳ d)) (r : I) : ℳ (d - 1 - r) :=
-    ⟨coeff r v.val, mem_grading_iff.1 v.property.2 r⟩
   have : Finite I := (Set.finite_Icc _ _).to_subtype
-  refine Finite.of_injective g fun v w h ↦ Subtype.ext (ext fun r ↦ ?_)
+  refine Set.Finite.of_injOn (f := fun v (r : I) ↦ coeff r v)
+    (t := {g | ∀ r : I, g r ∈ (ℳ (d - 1 - r) : Set M)})
+    (fun v hv (r : I) ↦ mem_grading_iff.1 hv.2 r) (fun v hv w hw h ↦ ext fun r ↦ ?_)
+    (Set.Finite.pi' fun r : I ↦ hfin (d - 1 - r))
   by_cases hr : r ∈ I
-  · exact congrArg Subtype.val (congrFun h ⟨r, hr⟩)
-  · rw [coeff_eq_zero_of_mem_filtration_of_mem_grading hc hb hr v.property.1 v.property.2,
-      coeff_eq_zero_of_mem_filtration_of_mem_grading hc hb hr w.property.1 w.property.2]
+  · exact congrFun h ⟨r, hr⟩
+  · rw [coeff_eq_zero_of_mem_filtration_of_mem_grading hc hb hr hv.1 hv.2,
+      coeff_eq_zero_of_mem_filtration_of_mem_grading hc hb hr hw.1 hw.2]
 
 end SingerModule
 

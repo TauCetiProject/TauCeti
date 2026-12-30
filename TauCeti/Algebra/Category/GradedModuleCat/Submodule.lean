@@ -81,8 +81,8 @@ def submoduleLift : X ⟶ M.submoduleObj U hU :=
   ofHom (N := M.submoduleObj U hU)
     (f.hom.codRestrict U fun x ↦ hf (LinearMap.mem_range_self f.hom x))
     (LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
-      rw [InternalGrading.mem_submodule_piece, add_zero]
-      exact map_mem f hx)
+      simpa only [InternalGrading.mem_submodule_piece, add_zero, LinearMap.codRestrict_apply] using
+        map_mem f hx)
 
 /-- The linear map underlying `submoduleLift` is the corestriction to the submodule. In particular,
 it has the same values as `f`, by `LinearMap.codRestrict_apply`. -/
@@ -120,8 +120,10 @@ theorem submoduleFunctor_obj (i : ι) :
 /-- The transition maps of `submoduleFunctor` are the inclusions. -/
 @[simp]
 theorem hom_submoduleFunctor_map {i j : ι} (f : i ⟶ j) :
-    ((M.submoduleFunctor hU hU').map f).hom = Submodule.inclusion (hU f.le) :=
-  (rfl)
+    ((M.submoduleFunctor hU hU').map f).hom = Submodule.inclusion (hU f.le) := by
+  simp only [submoduleFunctor, hom_submoduleLift, hom_submoduleι]
+  exact LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [LinearMap.codRestrict_apply, Submodule.subtype_apply, Submodule.coe_inclusion]
 
 /-- The inclusions of an increasing family of homogeneous submodules of `M`, as a cocone with
 point `M`. Its point computes during type inference, agreeing with `M` in morphism types. -/
@@ -184,7 +186,8 @@ def submoduleCoconeIsColimit [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤) :
   uniq s m hm := hom_ext <| Submodule.hom_ext_of_iSup_eq_top h fun i x hx ↦ by
     have hi : m.hom ∘ₗ (U i).subtype = M.glue hU hU' h s ∘ₗ (U i).subtype := by
       rw [glue_comp_subtype]
-      simpa only [hom_comp, submoduleCocone_ι_app, hom_submoduleι, leg] using congrArg Hom.hom (hm i)
+      simpa only [hom_comp, submoduleCocone_ι_app, hom_submoduleι, leg] using
+        congrArg Hom.hom (hm i)
     simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using LinearMap.congr_fun hi ⟨x, hx⟩
 
 end Diagram
