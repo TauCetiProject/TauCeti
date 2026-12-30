@@ -108,6 +108,19 @@ theorem submatrix_extendByZero : (M.extendByZero er ec).submatrix er ec = M := b
   ext i j
   simp only [submatrix_apply, extendByZero_apply]
 
+/-- The entries of a zero extension lie in a set containing `0` exactly when the entries of the
+original matrix do. -/
+@[simp]
+theorem extendByZero_mem_matrix_iff {S : Set R} (h0 : 0 ∈ S) :
+    M.extendByZero er ec ∈ S.matrix ↔ M ∈ S.matrix := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Set.mem_matrix.2 fun i j ↦ ?_⟩
+  · rw [← M.submatrix_extendByZero er ec]
+    exact submatrix_mem_matrix h
+  · rw [extendByZero_apply_eq_extend]
+    refine Function.extend_mem (S := fun _ ↦ S) _ (fun p ↦ ?_) (fun p ↦ ?_) _
+    · exact Set.mem_matrix.1 h p.1 p.2
+    · rwa [Pi.zero_apply]
+
 /-- Transposing a zero extension extends the transpose along the swapped embeddings. -/
 @[simp]
 theorem transpose_extendByZero : (M.extendByZero er ec)ᵀ = Mᵀ.extendByZero ec er := by
