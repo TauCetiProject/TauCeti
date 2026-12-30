@@ -66,6 +66,9 @@ subgroup is the root rather than a difference `εᵢ - εⱼ` of coordinates.
 
 * `TauCeti.UniversalEnvelopingAlgebra.IsCartanWeightVector.integralDividedPower`: a divided power
   of a root vector of weight `α` raises the weight of a weight vector by a multiple of `α`.
+* `TauCeti.UniversalEnvelopingAlgebra.weight_eq_add_of_repr_integralDividedPower_ne_zero`: the
+  matrix entries of a divided power of a root vector in a weight basis shift weights by a multiple
+  of the root.
 * `TauCeti.UniversalEnvelopingAlgebra.IsCartanWeightVector.map`: a morphism of Lie modules
   preserves weight vectors and their weights.
 * `TauCeti.UniversalEnvelopingAlgebra.kostantTorusPoints_tmul_of_isCartanWeightVector`: a torus
@@ -289,6 +292,21 @@ theorem repr_eq_zero_of_isCartanWeightVector
     (fun x j => b.constr_basis ℤ _ x)
     (fun j => Subtype.ext (by rw [hf, (isCartanWeightVector_iff h ρ).1 hm j,
       AddSubgroup.coe_zsmul, Int.cast_smul_eq_zsmul])) hy
+
+/-- **A divided power of a root vector shifts weights by multiples of the root.** If `eᵢ` has weight
+`α`, a nonzero matrix entry of its `n`-th divided power in a weight basis joins a weight `μ` to
+`μ + n α`. The lattice only has to be stable under this divided power. -/
+theorem weight_eq_add_of_repr_integralDividedPower_ne_zero
+    (hwt : ∀ x, IsCartanWeightVector h ρ (wt x) ((b x : M) : V))
+    {i : ι} {α : κ → ℤ} (hα : ∀ j, ⁅h j, e i⁆ = (α j : ℚ) • e i) (n : ℕ)
+    (hn : ∀ v ∈ M, Associative.dividedPower n
+      (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))) • v ∈ M) {x y : η}
+    (hxy : b.repr (integralDividedPower (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))) M n hn
+      (b x)) y ≠ 0) :
+    wt y = wt x + n • α := by
+  refine not_ne_iff.mp (mt (repr_eq_zero_of_isCartanWeightVector h ρ M b wt hwt ?_) hxy)
+  rw [coe_integralDividedPower_apply]
+  exact IsCartanWeightVector.integralDividedPower e hα (hwt x) n
 
 /-! ## Root operators on a stable subgroup -/
 
@@ -801,9 +819,7 @@ theorem kostantTorusPoints_mul_kostantRootSubgroupPoints
   rw [Units.ext_iff, Units.val_mul, Units.val_mul, kostantRootSubgroupPoints_val,
     kostantRootSubgroupPoints_val, hg]
   refine kostantTorusPoints_mul_baseChangeExp M b wt _ _ (fun n x y hy => ?_) s _
-  refine not_ne_iff.mp (mt (repr_eq_zero_of_isCartanWeightVector h ρ M b wt hwt ?_) hy)
-  rw [coe_integralDividedPower_apply]
-  exact IsCartanWeightVector.integralDividedPower e hα (hwt x) n
+  exact weight_eq_add_of_repr_integralDividedPower_ne_zero e h ρ M b wt hwt hα n _ hy
 
 /-! ### The pinning equation for the root vector -/
 

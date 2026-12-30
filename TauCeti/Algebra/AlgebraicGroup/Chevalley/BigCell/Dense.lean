@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Field
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.OrderedProduct
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Negative
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.ConstantMultiplication
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -68,8 +66,6 @@ serves the reductive groups with the same root subgroups as `G_D` and a larger t
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.exists_rootProd_eq`: points of `U⁻` and `U` are ordered
-  products over the negative and over the positive roots.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_map_genericBigCellPoint_eq_bigCellMul` and
   `TauCeti.DynkinType.ChevalleyDatum.map_genericBigCellPoint_mem_range_bigCellMul`: the
   specializations of the generic point are exactly the points of the big cell.
@@ -288,18 +284,6 @@ private theorem bigCellPoint_zero (A : Type v) [CommRing A] (s : Fin t.rank → 
     D.bigCellPoint A 0 s = D.torusPoints A s := by
   rw [bigCellPoint, rootProd_zero, rootProd_zero, one_mul, mul_one]
 
-/-- An ordered product over the negative roots is a point of `U⁻`. -/
-theorem rootProd_mem_negativePoints (A : Type v) [CommRing A] (a : Fin t.numRoots → A) :
-    D.rootProd (t.negRootList ht) A a ∈ D.negativePoints A :=
-  D.rootProd_mem
-    (fun _ hγ => D.rootSubgroupPoints_mem_negativePoints A (mem_negRootList.mp hγ)) a
-
-/-- An ordered product over the positive roots is a point of `U`. -/
-theorem rootProd_mem_positivePoints (A : Type v) [CommRing A] (a : Fin t.numRoots → A) :
-    D.rootProd (t.posRootList ht) A a ∈ D.positivePoints A :=
-  D.rootProd_mem
-    (fun _ hγ => D.rootSubgroupPoints_mem_positivePoints A (mem_posRootList.mp hγ)) a
-
 private theorem bigCellPoint_eq_bigCellMul (A : Type v) [CommRing A] (a : Fin t.numRoots → A)
     (s : Fin t.rank → Aˣ) :
     D.bigCellPoint A a s = D.bigCellMul A (⟨_, D.rootProd_mem_negativePoints A a⟩, s,
@@ -311,41 +295,6 @@ private theorem bigCellPoint_mem_extendedElementarySubgroup (A : Type v) [CommRi
     D.bigCellPoint A a s ∈ D.extendedElementarySubgroup A := by
   rw [bigCellPoint_eq_bigCellMul]
   exact D.bigCellMul_mem_extendedElementarySubgroup _
-
-/-- Steinberg's homomorphism carries ordered products of presented root generators to ordered
-products of root subgroup elements. -/
-private theorem steinbergLift_list_prod (l : List (Fin t.numRoots)) (A : Type v) [CommRing A]
-    (u : Fin t.numRoots → A) :
-    D.steinbergLift A (l.map fun γ => t.steinbergRootSubgroup ht A γ (ofAdd (u γ))).prod =
-      D.rootProd l A u := by
-  rw [map_list_prod, List.map_map, rootProd_def]
-  congr 1
-  refine List.map_congr_left fun γ _ => ?_
-  rw [Function.comp_apply, ← MonoidHom.comp_apply, steinbergLift_comp_steinbergRootSubgroup]
-
-/-- Over every commutative ring, points of `U⁻` and `U` are the ordered products over the negative
-and over the positive roots at one common family of parameters. -/
-theorem exists_rootProd_eq {A : Type v} [CommRing A] {n p : D.points A}
-    (hn : n ∈ D.negativePoints A) (hp : p ∈ D.positivePoints A) :
-    ∃ a, D.rootProd (t.negRootList ht) A a = n ∧ D.rootProd (t.posRootList ht) A a = p := by
-  rw [← D.map_steinbergLift_steinbergNegativeSubgroup A] at hn
-  rw [← D.map_steinbergLift_steinbergPositiveSubgroup A] at hp
-  obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp hn
-  obtain ⟨y, hy, rfl⟩ := Subgroup.mem_map.mp hp
-  obtain ⟨u, rfl⟩ := (mem_steinbergNegativeSubgroup_iff_exists_list_prod nodup_negRootList
-    fun _ => mem_negRootList).mp hx
-  obtain ⟨w, rfl⟩ := (mem_steinbergPositiveSubgroup_iff_exists_list_prod nodup_posRootList
-    fun _ => mem_posRootList).mp hy
-  classical
-  refine ⟨fun γ => if γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) then w γ else u γ,
-    ?_, ?_⟩
-  · rw [steinbergLift_list_prod]
-    refine D.rootProd_congr fun γ hγ => ?_
-    rw [ite_eq_right
-      ((mem_posRoots _ _ γ).not.mpr ((mem_negRoots _ _ γ).mp (mem_negRootList.mp hγ)))]
-  · rw [steinbergLift_list_prod]
-    refine D.rootProd_congr fun γ hγ => ?_
-    rw [ite_eq_left (mem_posRootList.mp hγ)]
 
 /-- Every product `v t u` of the big cell is a big-cell point in root coordinates, over every
 commutative ring. -/

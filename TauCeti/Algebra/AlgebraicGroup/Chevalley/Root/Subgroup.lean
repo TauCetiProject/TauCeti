@@ -452,19 +452,10 @@ theorem coordinateWeight_eq_add_of_repr_integralDividedPower_ne_zero (γ : Fin t
           D.representation_mem_lattice D.isNilpotent_representation_rootGenerator γ n)
         (D.basis x)) y ≠ 0) :
     D.coordinateWeight y = D.coordinateWeight x + n • D.coordinateRoot γ := by
-  have hw : IsCartanWeightVector (t.lieBasis ht).h D.representation
-      (D.weight x + n • (t.simplyConnectedRootDatum ht).root γ)
-      ((integralDividedPower (D.representation
-          (_root_.UniversalEnvelopingAlgebra.ι ℚ (t.chevalleySystem ht γ))) D.lattice n
-        (dividedPower_chevalleySystem_smul_mem D.representation D.lattice
-          D.representation_mem_lattice D.isNilpotent_representation_rootGenerator γ n)
-        (D.basis x) : D.lattice) : D.carrier) := by
-    rw [coe_integralDividedPower_apply]
-    exact IsCartanWeightVector.integralDividedPower (t.chevalleySystem ht)
-      (t.lie_lieBasis_h_chevalleySystem ht γ) (D.isCartanWeightVector_basis x) n
   have hwt : D.weight y = D.weight x + n • (t.simplyConnectedRootDatum ht).root γ :=
-    not_ne_iff.mp (mt (repr_eq_zero_of_isCartanWeightVector (t.lieBasis ht).h D.representation
-      D.lattice D.basis D.weight D.isCartanWeightVector_basis hw) h)
+    weight_eq_add_of_repr_integralDividedPower_ne_zero (t.chevalleySystem ht) (t.lieBasis ht).h
+      D.representation D.lattice D.basis D.weight D.isCartanWeightVector_basis
+      (t.lie_lieBasis_h_chevalleySystem ht γ) n _ h
   have hsum : (⟨D.weight y, D.weight_mem_weightLattice y⟩ : D.weightLattice) =
       ⟨D.weight x, D.weight_mem_weightLattice x⟩ + n • ⟨_, D.root_mem_weightLattice γ⟩ :=
     Subtype.ext hwt

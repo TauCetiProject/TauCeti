@@ -255,12 +255,13 @@ theorem weight_eq_add_of_repr_integralDividedPower_ne_zero (γ : Fin t.numRoots)
   have hbasis (j : Fin D.dim) :
       IsCartanWeightVector E.cartan ρ' (E.weight j) (D.basis j : D.carrier) :=
     (isCartanWeightVector_iff _ _).mpr fun c => by rw [hρ', cartan_basis]
-  refine not_ne_iff.mp (mt (repr_eq_zero_of_isCartanWeightVector E.cartan ρ' D.lattice D.basis
-    E.weight hbasis ?_) h)
-  rw [coe_integralDividedPower_apply]
-  simpa only [hρ'] using IsCartanWeightVector.integralDividedPower
+  refine UniversalEnvelopingAlgebra.weight_eq_add_of_repr_integralDividedPower_ne_zero
     (fun γ => D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ (t.chevalleySystem ht γ)))
-    (fun c => E.lie_cartan_chevalleySystem c γ) (hbasis j) n
+    E.cartan ρ' D.lattice D.basis E.weight hbasis (i := γ)
+    (fun c => E.lie_cartan_chevalleySystem c γ) n ?_ ?_
+  · simpa only [hρ'] using dividedPower_chevalleySystem_smul_mem D.representation D.lattice
+      D.representation_mem_lattice D.isNilpotent_representation_rootGenerator γ n
+  · simpa only [hρ'] using h
 
 end Operator
 

@@ -206,20 +206,40 @@ the leading weight-block minors are units by the ordered product `U⁻ × T × U
 theorem bigCellParametrization_bijective : Function.Bijective D.bigCellParametrization :=
   ⟨D.bigCellParametrization_injective, D.bigCellParametrization_surjective⟩
 
+/-- The parametrization of the integral big cell as an isomorphism of coordinate rings
+`O(Ω_D) ≃ O(U⁻ × T × U)`, with inverse `ChevalleyDatum.bigCellParametrizationInv`. It is stated as a
+ring isomorphism because `AlgEquiv` takes the `ℤ`-action from `SMul` rather than `Algebra`, and the
+two actions on these localizations are not definitionally equal through their unexposed instances;
+every ring isomorphism is `ℤ`-linear (`RingEquiv.toIntAlgEquiv`). -/
+noncomputable def bigCellParametrizationEquiv :
+    D.BlockBigCellCoordinateAlgebra ρ ≃+* t.BigCellCoordinateRing :=
+  RingEquiv.ofBijective D.bigCellParametrization D.bigCellParametrization_bijective
+
+/-- The isomorphism acts as the parametrization. -/
+@[simp↓]
+theorem bigCellParametrizationEquiv_apply (x : D.BlockBigCellCoordinateAlgebra ρ) :
+    D.bigCellParametrizationEquiv x = D.bigCellParametrization x := by
+  rw [bigCellParametrizationEquiv, RingEquiv.ofBijective_apply]
+
 /-- The inverse of the parametrization of the integral big cell: the regular functions on the
 open `Ω_D` with the values of the root and torus coordinates of `U⁻ × T × U`. -/
 noncomputable def bigCellParametrizationInv :
     t.BigCellCoordinateRing →ₐ[ℤ] D.BlockBigCellCoordinateAlgebra ρ :=
-  (RingEquiv.ofBijective D.bigCellParametrization
-    D.bigCellParametrization_bijective).symm.toRingHom.toIntAlgHom'
+  D.bigCellParametrizationEquiv.symm.toRingHom.toIntAlgHom'
+
+/-- The inverse isomorphism acts as the inverse of the parametrization. -/
+@[simp↓]
+theorem bigCellParametrizationEquiv_symm_apply (y : t.BigCellCoordinateRing) :
+    D.bigCellParametrizationEquiv.symm y = D.bigCellParametrizationInv y := by
+  rw [bigCellParametrizationInv, RingHom.toIntAlgHom'_apply, RingEquiv.toRingHom_eq_coe,
+    RingHom.coe_coe]
 
 /-- The parametrization undoes its inverse. -/
 @[simp↓]
 theorem bigCellParametrization_bigCellParametrizationInv (y : t.BigCellCoordinateRing) :
     D.bigCellParametrization (D.bigCellParametrizationInv y) = y := by
-  rw [bigCellParametrizationInv, RingHom.toIntAlgHom'_apply, RingEquiv.toRingHom_eq_coe,
-    RingHom.coe_coe, ← RingEquiv.ofBijective_apply D.bigCellParametrization
-      D.bigCellParametrization_bijective, RingEquiv.apply_symm_apply]
+  rw [← bigCellParametrizationEquiv_symm_apply, ← bigCellParametrizationEquiv_apply,
+    RingEquiv.apply_symm_apply]
 
 /-- The inverse is a right inverse of the parametrization. -/
 @[simp]
@@ -238,32 +258,6 @@ theorem bigCellParametrizationInv_bigCellParametrization (x : D.BlockBigCellCoor
 theorem bigCellParametrizationInv_comp_bigCellParametrization :
     D.bigCellParametrizationInv.comp D.bigCellParametrization = AlgHom.id ℤ _ :=
   AlgHom.ext D.bigCellParametrizationInv_bigCellParametrization
-
-/-- The parametrization of the integral big cell as an isomorphism of coordinate rings
-`O(Ω_D) ≃ O(U⁻ × T × U)`, with inverse `ChevalleyDatum.bigCellParametrizationInv`. It is stated as a
-ring isomorphism because `AlgEquiv` takes the `ℤ`-action from `SMul` rather than `Algebra`, and the
-two actions on these localizations are not definitionally equal through their unexposed instances;
-every ring isomorphism is `ℤ`-linear (`RingEquiv.toIntAlgEquiv`). -/
-noncomputable def bigCellParametrizationEquiv :
-    D.BlockBigCellCoordinateAlgebra ρ ≃+* t.BigCellCoordinateRing :=
-  RingEquiv.ofRingHom D.bigCellParametrization D.bigCellParametrizationInv
-    (by rw [← AlgHom.comp_toRingHom, bigCellParametrization_comp_bigCellParametrizationInv,
-      AlgHom.id_toRingHom])
-    (by rw [← AlgHom.comp_toRingHom, bigCellParametrizationInv_comp_bigCellParametrization,
-      AlgHom.id_toRingHom])
-
-/-- The isomorphism acts as the parametrization. -/
-@[simp↓]
-theorem bigCellParametrizationEquiv_apply (x : D.BlockBigCellCoordinateAlgebra ρ) :
-    D.bigCellParametrizationEquiv x = D.bigCellParametrization x := by
-  rw [bigCellParametrizationEquiv, RingEquiv.ofRingHom_apply, AlgHom.coe_toRingHom]
-
-/-- The inverse isomorphism acts as the inverse of the parametrization. -/
-@[simp↓]
-theorem bigCellParametrizationEquiv_symm_apply (y : t.BigCellCoordinateRing) :
-    D.bigCellParametrizationEquiv.symm y = D.bigCellParametrizationInv y := by
-  rw [bigCellParametrizationEquiv, RingEquiv.ofRingHom_symm, RingEquiv.ofRingHom_apply,
-    AlgHom.coe_toRingHom]
 
 /-- **The integral big cell.** Multiplication `U⁻ × T × U → Ω_D` is an isomorphism of schemes over
 `ℤ`. -/

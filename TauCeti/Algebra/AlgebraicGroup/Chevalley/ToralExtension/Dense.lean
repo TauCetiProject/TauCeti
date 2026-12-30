@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.ConstantMultiplication
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import Mathlib.RingTheory.Flat.TorsionFree
 
@@ -214,28 +213,34 @@ private theorem eval_mul_torusPoints_eq_zero {A : Type} [CommRing A] [Algebra �
     (hx : x ∈ E.genericKer) :
     (GeneralLinear.generalLinearToPoint (R := ℤ) D.dim
       ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) * (E.torusPoints A s).val)).ofConv x = 0 := by
-  let φ := (((D.pointsPresentation _).mulEquiv
-    (A := CommAlgCat.of ℤ t.BigCellCoordinateRing)).symm D.genericBigCellPoint).ofConv
-  let c := Matrix.GeneralLinearGroup.mk'' D.coordinateMatrix D.isUnit_det_coordinateMatrix
-  have hc {B : Type} [CommRing B] [Algebra ℤ B] (p : D.points B) :
-      Matrix.GeneralLinearGroup.map ((((D.pointsPresentation B).mulEquiv
-        (A := CommAlgCat.of ℤ B)).symm p).ofConv : _ →+* B) c = p := by
-    refine Units.ext ?_
-    simp only [c, Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_mk'',
-      RingHom.coe_coe]
-    rw [D.map_coordinateMatrix, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
+  -- The point of `G_D` with matrix `p`, read as a point of `GLₙ`, is evaluation at `p`.
+  have hp {B : Type} [CommRing B] [Algebra ℤ B] (p : D.points B) :
+      (((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).symm p).ofConv.comp
+          (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ D.dim) _).hom.toAlgHom =
+        (GeneralLinear.generalLinearToPoint D.dim
+          (p : Matrix.GeneralLinearGroup (Fin D.dim) B)).ofConv := by
+    rw [← GeneralLinear.pointsMulEquiv_symm_apply, ← (D.pointsPresentation
+      B).quotientPointsHom_mulEquiv_symm (A := CommAlgCat.of ℤ B),
+      CommHopfAlgCat.quotientPointsHom_apply, WithConv.ofConv_toConv]
   have hs : (fun i => Units.map (bigCellCoordinateRingLift (t := t) 0 s : _ →* A)
       (t.bigCellTorusCoordinate i)) = s := funext fun i => Units.ext (by simp)
-  have h := GeneralLinear.generalLinearToPoint_map_mul_map_apply_eq_zero (φ := φ) (c := c) (x := x)
-    (h := (E.torusPoints _ t.bigCellTorusCoordinate).val)
+  have h := HopfIdeal.convMul_comp_apply_eq_zero_of_injective (x := x)
+    (c := (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ D.dim) _).hom.toAlgHom)
+    (d := (GeneralLinear.generalLinearToPoint D.dim
+      (E.torusPoints _ t.bigCellTorusCoordinate).val).ofConv)
     D.ofConv_symm_genericBigCellPoint_injective ?_
     (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv
     (bigCellCoordinateRingLift 0 s).toIntAlgHom'
-  · rwa [hc, RingHom.toIntAlgHom'_toRingHom, map_coe_torusPoints, hs] at h
+  · rwa [hp, WithConv.toConv_ofConv, GeneralLinear.toConv_comp_generalLinearToPoint_ofConv,
+      ← GeneralLinear.generalLinearToPoint_mul, RingHom.toIntAlgHom'_toRingHom,
+      map_coe_torusPoints, hs] at h
   · let i : t.BigCellCoordinateRing →ₐ[ℤ]
         t.BigCellCoordinateRing ⊗[ℤ] t.BigCellCoordinateRing κ := Algebra.TensorProduct.includeLeft
-    rw [hc, map_coe_torusPoints, ← GeneralLinear.IntegralPointsPresentation.coe_map
-      (D.pointsPresentation _) (D.pointsPresentation _)]
+    rw [hp, GeneralLinear.toConv_comp_generalLinearToPoint_ofConv,
+      GeneralLinear.toConv_comp_generalLinearToPoint_ofConv,
+      ← GeneralLinear.generalLinearToPoint_mul, map_coe_torusPoints,
+      ← GeneralLinear.IntegralPointsPresentation.coe_map
+        (D.pointsPresentation _) (D.pointsPresentation _)]
     obtain ⟨y, hy⟩ := D.map_genericBigCellPoint_mem_range_bigCellMul (RingHomClass.toRingHom i)
     rw [← hy]
     obtain ⟨z, hz⟩ := E.ofDatum_bigCellMul_mul_torusPoints y _
