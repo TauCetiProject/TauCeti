@@ -105,13 +105,15 @@ defined, it agrees with Mathlib's multipliers.
   to a bounded `S`, with the bounds
   `MeasureTheory.Lp.mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` (from `c ≤ S`) and
   `MeasureTheory.Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq` (from `S ≤ C`).
-* `TauCeti.tsum_eLpNorm_convolution_sq_le`: the upper bound for the convolutions with a family of
-  integrable kernels, `∑ᵢ ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²`.
+* `TauCeti.tsum_eLpNorm_convolution_sq_le`: for a family of integrable kernels such that every
+  finite sum of the squared moduli of their Fourier transforms is at most `C` at every frequency,
+  the upper bound `∑ᵢ ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²`.
 * `MeasureTheory.Lp.le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` and
-  `MeasureTheory.Lp.le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq`: for nonzero `F`,
+  `MeasureTheory.Lp.le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq`: for a countable
+  family whose sum `S` of squared moduli is bounded almost everywhere, and for nonzero `F`,
   constants `c` and `C'` such that `c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²`, respectively
-  `∑ᵢ ‖T_{m i} f‖₂² ≤ C' ‖f‖₂²`, for every `f ∈ L²` satisfy `c ≤ S ξ₀`, respectively `S ξ₀ ≤ C'`, at
-  every point `ξ₀` where `S` is continuous.
+  `∑ᵢ ‖T_{m i} f‖₂² ≤ C' ‖f‖₂²`, for every `f ∈ L²` satisfy `c ≤ S ξ₀`, respectively `S ξ₀ ≤ C'`,
+  at every point `ξ₀` where `S` is continuous.
 
 ## Kernels of multipliers
 
@@ -804,8 +806,8 @@ theorem hasSum_norm_fourierMultiplierCLM_sq [Countable ι] (hm : ∀ i, m i =ᵐ
   filter_upwards [hS] with ξ h
   rw [tsum_mul_right, h.tsum_eq]
 
-/-- A lower bound `c ≤ S` on the sum `S` of the squared moduli of the symbols gives the lower
-bound `c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²`. -/
+/-- For a countable family of symbols whose squared moduli sum almost everywhere to a bounded `S`,
+a lower bound `c ≤ S` almost everywhere gives the lower bound `c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²`. -/
 theorem mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq [Countable ι]
     (hm : ∀ i, m i =ᵐ[volume] ψ i)
     (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
@@ -818,8 +820,8 @@ theorem mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq [Countable ι]
   filter_upwards [hcS] with ξ h
   gcongr
 
-/-- An upper bound `S ≤ C` on the sum `S` of the squared moduli of the symbols gives the upper
-bound `∑ᵢ ‖T_{m i} f‖₂² ≤ C ‖f‖₂²`. -/
+/-- For a countable family of symbols whose squared moduli sum almost everywhere to `S`, an upper
+bound `S ≤ C` almost everywhere gives the upper bound `∑ᵢ ‖T_{m i} f‖₂² ≤ C ‖f‖₂²`. -/
 theorem tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq [Countable ι]
     (hm : ∀ i, m i =ᵐ[volume] ψ i)
     (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
@@ -832,10 +834,10 @@ theorem tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq [Countable ι]
   gcongr
 
 /-- **Concentration at a point of continuity.** For a countable family and nonzero `F`, if the sum
-`S` of the squared moduli of the symbols is continuous at `ξ₀`, then for every `ε > 0` some nonzero
-`f ∈ L²` has
-`|∑ᵢ ‖T_{m i} f‖₂² - S ξ₀ ‖f‖₂²| ≤ ε ‖f‖₂²`: its Fourier transform is the indicator of a ball
-around `ξ₀` on which `S` stays within `ε` of `S ξ₀`. -/
+`S` of the squared moduli of the symbols is bounded almost everywhere and continuous at `ξ₀`, then
+for every `ε > 0` some nonzero `f ∈ L²` has
+`|∑ᵢ ‖T_{m i} f‖₂² - S ξ₀ ‖f‖₂²| ≤ ε ‖f‖₂²`: its Fourier transform is a nonzero vector times the
+indicator of a ball around `ξ₀` on which `S` stays within `ε` of `S ξ₀`. -/
 theorem exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le [Countable ι]
     [Nontrivial F] (hm : ∀ i, m i =ᵐ[volume] ψ i)
     (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
@@ -871,8 +873,9 @@ theorem exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le [Countable �
     simp [h0]
 
 /-- **The lower constant is at most `S` at its points of continuity.** For a countable family and
-nonzero `F`, if `c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²` for every `f ∈ L²`, then `c ≤ S ξ₀` at every point
-`ξ₀` where the sum `S` of the squared moduli of the symbols is continuous. -/
+nonzero `F`, suppose that the sum `S` of the squared moduli of the symbols is bounded almost
+everywhere. If `c ‖f‖₂² ≤ ∑ᵢ ‖T_{m i} f‖₂²` for every `f ∈ L²`, then `c ≤ S ξ₀` at every point
+`ξ₀` where `S` is continuous. -/
 theorem le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq [Countable ι]
     [Nontrivial F] (hm : ∀ i, m i =ᵐ[volume] ψ i)
     (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
@@ -889,8 +892,9 @@ theorem le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq [Countable
   linarith [hc f, (abs_le.1 hfε).2]
 
 /-- **The upper constant is at least `S` at its points of continuity.** For a countable family and
-nonzero `F`, if `∑ᵢ ‖T_{m i} f‖₂² ≤ C' ‖f‖₂²` for every `f ∈ L²`, then `S ξ₀ ≤ C'` at every point
-`ξ₀` where the sum `S` of the squared moduli of the symbols is continuous. -/
+nonzero `F`, suppose that the sum `S` of the squared moduli of the symbols is bounded almost
+everywhere. If `∑ᵢ ‖T_{m i} f‖₂² ≤ C' ‖f‖₂²` for every `f ∈ L²`, then `S ξ₀ ≤ C'` at every point
+`ξ₀` where `S` is continuous. -/
 theorem le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq [Countable ι]
     [Nontrivial F] (hm : ∀ i, m i =ᵐ[volume] ψ i)
     (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
