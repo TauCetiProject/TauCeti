@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.ContinuousMap.Interpolate
 public import TauCeti.Topology.ContinuousMap.Stopped
-import TauCeti.Topology.Order.Interval.Compact
+import TauCeti.Order.Filter.Extr
 import TauCeti.Topology.UnitInterval
 
 /-!
@@ -36,7 +36,9 @@ the running infimum only does so once the interpolation is below that minimum.
 * `ContinuousMap.uIccInf`: the infimum of a continuous map on the interval between two times.
 * `ContinuousMap.le_uIccInf_iff`: its characterization as a greatest lower bound, attained by
   `ContinuousMap.exists_mem_uIcc_eq_uIccInf`.
-* `ContinuousMap.uIccInf_eq_min_of_mem_uIcc`: splitting the interval at an intermediate time.
+* `IsMinOn.uIccInf_eq`: its value when the minimum is attained at a known time.
+* `ContinuousMap.min_uIccInf_le_uIccInf`, `ContinuousMap.uIccInf_eq_min_of_mem_uIcc`: a lower bound
+  by the infima up to and from a third time, and equality when that time is an intermediate one.
 * `ContinuousMap.continuous_uIccInf`: its joint continuity in the map and both times.
 * `ContinuousMap.uIccInf_comp_le`, `ContinuousMap.uIccInf_comp_of_monotone`,
   `ContinuousMap.uIccInf_comp_addLeft`, `ContinuousMap.uIccInf_stopAt`: its behaviour under a
@@ -73,6 +75,23 @@ theorem uIccInf_self (f : C(T, E)) (s : T) : f.uIccInf s s = f s := by
 theorem uIccInf_of_le (f : C(T, E)) {s t : T} (h : s ≤ t) :
     f.uIccInf s t = sInf (f '' Icc s t) := by
   rw [uIccInf_def, uIcc_of_le h]
+
+/-- If `f` attains its minimum between `s` and `t` at `r`, then its infimum there is `f r`. -/
+theorem _root_.IsMinOn.uIccInf_eq {f : C(T, E)} {s t r : T} (h : IsMinOn f (uIcc s t) r)
+    (hr : r ∈ uIcc s t) : f.uIccInf s t = f r :=
+  h.csInf_eq hr
+
+/-- Reparametrizing time by a continuous map can only lower the infimum between two times. -/
+theorem uIccInf_comp_le {S : Type*} [ConditionallyCompleteLinearOrder S] [DenselyOrdered S]
+    [TopologicalSpace S] [OrderTopology S] [OrderClosedTopology T] [OrderTopology E]
+    (f : C(T, E)) (φ : C(S, T)) (a b : S) :
+    (f.comp φ).uIccInf a b ≤ f.uIccInf (φ a) (φ b) := by
+  rw [uIccInf_def, uIccInf_def]
+  -- By the intermediate value theorem, `φ` covers the interval between `φ a` and `φ b`.
+  refine csInf_le_csInf (isCompact_uIcc.image (f.comp φ).continuous).bddBelow
+    (nonempty_uIcc.image f) ?_
+  rw [coe_comp, image_comp]
+  exact image_mono (intermediate_value_uIcc φ.continuous.continuousOn)
 
 /-- The infimum of a map reparametrized by a continuous nondecreasing `φ` is the infimum between the
 reparametrized times. -/
@@ -133,27 +152,28 @@ theorem uIccInf_le_left (f : C(T, E)) (s t : T) : f.uIccInf s t ≤ f s :=
 theorem uIccInf_le_right (f : C(T, E)) (s t : T) : f.uIccInf s t ≤ f t :=
   f.uIccInf_le right_mem_uIcc
 
-/-- For `t` between `s` and `u`, the infimum between `s` and `u` is the smaller of the infima
-between `s` and `t` and between `t` and `u`. -/
-theorem uIccInf_eq_min_of_mem_uIcc (f : C(T, E)) {s t u : T} (ht : t ∈ uIcc s u) :
-    f.uIccInf s u = min (f.uIccInf s t) (f.uIccInf t u) := by
-  refine le_antisymm (le_min (le_uIccInf_iff.2 fun r hr ↦ f.uIccInf_le
-    (uIcc_subset_uIcc_left ht hr)) (le_uIccInf_iff.2 fun r hr ↦ f.uIccInf_le
-    (uIcc_subset_uIcc_right ht hr))) (le_uIccInf_iff.2 fun r hr ↦ ?_)
+/-- The infimum over a larger interval is smaller. -/
+theorem uIccInf_le_uIccInf (f : C(T, E)) {s t s' t' : T} (h : uIcc s t ⊆ uIcc s' t') :
+    f.uIccInf s' t' ≤ f.uIccInf s t :=
+  le_uIccInf_iff.2 fun _ hr ↦ f.uIccInf_le (h hr)
+
+/-- The infimum between `s` and `u` is at least the smaller of the infima between `s` and `t` and
+between `t` and `u`, for all `s, t, u`. -/
+theorem min_uIccInf_le_uIccInf (f : C(T, E)) (s t u : T) :
+    min (f.uIccInf s t) (f.uIccInf t u) ≤ f.uIccInf s u := by
+  refine le_uIccInf_iff.2 fun r hr ↦ ?_
   rcases uIcc_subset_uIcc_union_uIcc hr with hr | hr
   · exact (min_le_left _ _).trans (f.uIccInf_le hr)
   · exact (min_le_right _ _).trans (f.uIccInf_le hr)
 
-variable [OrderClosedTopology T]
+/-- For `t` between `s` and `u`, the infimum between `s` and `u` is the smaller of the infima
+between `s` and `t` and between `t` and `u`. -/
+theorem uIccInf_eq_min_of_mem_uIcc (f : C(T, E)) {s t u : T} (ht : t ∈ uIcc s u) :
+    f.uIccInf s u = min (f.uIccInf s t) (f.uIccInf t u) :=
+  le_antisymm (le_min (f.uIccInf_le_uIccInf (uIcc_subset_uIcc_left ht))
+    (f.uIccInf_le_uIccInf (uIcc_subset_uIcc_right ht))) (f.min_uIccInf_le_uIccInf s t u)
 
-/-- Reparametrizing time by a continuous map can only lower the infimum between two times. -/
-theorem uIccInf_comp_le {S : Type*} [ConditionallyCompleteLinearOrder S] [DenselyOrdered S]
-    [TopologicalSpace S] [OrderTopology S] (f : C(T, E)) (φ : C(S, T)) (a b : S) :
-    (f.comp φ).uIccInf a b ≤ f.uIccInf (φ a) (φ b) := by
-  refine le_uIccInf_iff.2 fun r hr ↦ ?_
-  -- By the intermediate value theorem, `φ` covers the interval between `φ a` and `φ b`.
-  obtain ⟨r', hr', rfl⟩ := intermediate_value_uIcc φ.continuous.continuousOn hr
-  simpa only [comp_apply] using (f.comp φ).uIccInf_le hr'
+variable [OrderClosedTopology T]
 
 /-- The infimum of a continuous map on the interval between two times depends continuously on the
 map, for the compact-open topology, and on both times. -/
@@ -219,15 +239,14 @@ theorem uIccInf_bot_left (f : C(T, E)) (t : T) : f.uIccInf ⊥ t = f.runningInf 
   rw [uIccInf_def, runningInf_apply, uIcc_of_le bot_le, Icc_bot]
 
 /-- The infimum of `f` up to time `t` is attained. -/
-theorem exists_le_apply_eq_runningInf (f : C(T, E)) (t : T) : ∃ s ≤ t, f s = f.runningInf t :=
-  (TauCeti.isCompact_Iic.image f.continuous).sInf_mem (nonempty_Iic.image f)
+theorem exists_le_apply_eq_runningInf (f : C(T, E)) (t : T) : ∃ s ≤ t, f s = f.runningInf t := by
+  simpa [uIcc_of_le] using f.exists_mem_uIcc_eq_uIccInf ⊥ t
 
 /-- The running infimum at time `t` is the greatest lower bound of the values up to time `t`. -/
 @[simp]
 theorem le_runningInf_iff {f : C(T, E)} {t : T} {a : E} :
     a ≤ f.runningInf t ↔ ∀ s ≤ t, a ≤ f s := by
-  rw [runningInf_apply, le_csInf_iff (TauCeti.isCompact_Iic.image f.continuous).bddBelow
-    (nonempty_Iic.image f), forall_mem_image]
+  rw [← uIccInf_bot_left, le_uIccInf_iff, uIcc_of_le bot_le, Icc_bot]
   simp only [mem_Iic]
 
 /-- The running infimum at time `t` is below `a` exactly when a value up to time `t` is. -/

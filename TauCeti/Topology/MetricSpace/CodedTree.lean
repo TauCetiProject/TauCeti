@@ -192,20 +192,17 @@ theorem le_codingMin_iff (g : C(I, ℝ)) {s t : I} {c : ℝ} :
 /-- If `g` attains its minimum between `s` and `t` at `r`, then `m_g(s, t) = g r`. -/
 theorem _root_.IsMinOn.codingMin_eq {g : C(I, ℝ)} {s t r : I} (h : IsMinOn g (uIcc s t) r)
     (hr : r ∈ uIcc s t) : codingMin g s t = g r :=
-  le_antisymm (codingMin_le g hr) ((le_codingMin_iff g).2 (isMinOn_iff.1 h))
+  h.uIccInf_eq hr
 
 /-- The minimum over a larger interval is smaller. -/
 theorem codingMin_le_codingMin (g : C(I, ℝ)) {s t s' t' : I} (h : uIcc s t ⊆ uIcc s' t') :
     codingMin g s' t' ≤ codingMin g s t :=
-  (le_codingMin_iff g).2 fun _ hr ↦ codingMin_le g (h hr)
+  g.uIccInf_le_uIccInf h
 
 /-- `m_g(s, u) ≥ min (m_g(s, t), m_g(t, u))` for all `s, t, u`. -/
 theorem min_codingMin_le_codingMin (g : C(I, ℝ)) (s t u : I) :
-    min (codingMin g s t) (codingMin g t u) ≤ codingMin g s u := by
-  refine (le_codingMin_iff g).2 fun r hr ↦ ?_
-  rcases uIcc_subset_uIcc_union_uIcc hr with hr | hr
-  · exact (min_le_left _ _).trans (codingMin_le g hr)
-  · exact (min_le_right _ _).trans (codingMin_le g hr)
+    min (codingMin g s t) (codingMin g t u) ≤ codingMin g s u :=
+  g.min_uIccInf_le_uIccInf s t u
 
 /-- For `t` between `s` and `u`, `m_g(s, u) = min (m_g(s, t), m_g(t, u))`. -/
 theorem codingMin_eq_min_of_mem_uIcc (g : C(I, ℝ)) {s t u : I} (ht : t ∈ uIcc s u) :

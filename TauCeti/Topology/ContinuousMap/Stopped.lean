@@ -76,6 +76,13 @@ theorem stopAt_stopAt (a b : T) (f : C(T, α)) :
   ext t
   simp [min_assoc]
 
+/-- A path stopped at the first time `0` is constant. -/
+@[simp]
+theorem stopAt_zero [Zero T] [IsBotZeroClass T] (f : C(T, α)) :
+    stopAt 0 f = .const T (f 0) := by
+  ext t
+  simp
+
 /-- Stopping at a fixed time is continuous for the compact-open topology. -/
 @[fun_prop]
 theorem continuous_stopAt (a : T) : Continuous (stopAt (α := α) a) :=
@@ -91,13 +98,6 @@ theorem continuous_uncurry_stopAt [LocallyCompactPair T α] :
   fun_prop
 
 end TimeAxis
-
-/-- A path stopped at time `0` is constant. -/
-@[simp]
-theorem stopAt_zero {α : Type*} [TopologicalSpace α] (f : C(I, α)) :
-    stopAt 0 f = .const I (f 0) := by
-  ext t
-  simp
 
 /-- A path stopped at time `1` is the whole path. -/
 @[simp]
