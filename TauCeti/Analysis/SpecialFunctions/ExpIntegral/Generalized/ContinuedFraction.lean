@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # The generalized exponential integral: continued fraction
@@ -127,12 +128,8 @@ theorem contFrac_dens_expIntegralE_neg_natCast (m : ℕ) (z : ℂ) :
     contFrac_dens_mul_mul (b := fun _ => 1) (c := fun n => if Odd n then z else 1),
     sub_neg_eq_add, add_comm (1 : ℂ),
     contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one, mul_one]
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.mul_succ, Finset.prod_Ico_succ_top (by omega),
-      Finset.prod_Ico_succ_top (by omega), pow_succ _ (m + 1)]
-    simp [ih, Nat.odd_add_one]
+  rw [Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel, Finset.prod_range_two_mul_add_one]
+  simp [Nat.add_comm 1, Nat.odd_add_one]
 
 /-- **DLMF 8.19.17** at order `−m`. For every `z`, the convergent of index `2m + 1`
 equals `e^z E_{−m}(z)`. At `z = 0` both sides have the junk value zero, since the denominator
