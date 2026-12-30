@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Order.Lattice
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.MengerOrder.Basic
 import TauCeti.Topology.Order.IntermediateValue
@@ -22,10 +23,10 @@ the unit interval, these are the two ends.
 * `TauCeti.hasMengerOrderLE_two`: every point of a linearly ordered space has order at most `2`.
 * `IsMin.hasMengerOrderLE_one`, `IsMax.hasMengerOrderLE_one`: a least or greatest element of a
   linearly ordered space has order at most `1`.
-* `TauCeti.HasMengerOrderLE.two_le`: in a preconnected linearly ordered space, if any other point
-  has order at most `n`, then `2 ≤ n`.
-* `TauCeti.hasMengerOrderLE_one_iff_isMin_or_isMax`: in such a space, the points of order at most
-  `1` are the least and the greatest element.
+* `TauCeti.HasMengerOrderLE.two_le`: in a preconnected T₁ topological lattice, for instance in a
+  preconnected linearly ordered space, if any other point has order at most `n`, then `2 ≤ n`.
+* `TauCeti.hasMengerOrderLE_one_iff_isMin_or_isMax`: in a preconnected linearly ordered space, the
+  points of order at most `1` are the least and the greatest element.
 * `TauCeti.hasMengerOrderLE_iff_two_le`: in such a space without a least and a greatest element, a
   point has order at most `n` if and only if `2 ≤ n`.
 * `unitInterval.hasMengerOrderLE_one_iff`: the points of order at most `1` of the unit interval are
@@ -74,14 +75,12 @@ theorem hasMengerOrderLE_two (x : X) : HasMengerOrderLE x 2 := by
 
 end LinearOrder
 
-section PreconnectedSpace
-
-variable [LinearOrder X] [PreconnectedSpace X]
-
-/-- In a preconnected space with a closed linear order, if a point that is neither the least nor the
-greatest element has order at most `n`, then `2 ≤ n`. -/
-theorem HasMengerOrderLE.two_le [OrderClosedTopology X] (h : HasMengerOrderLE x n)
-    (hmin : ¬ IsMin x) (hmax : ¬ IsMax x) : 2 ≤ n := by
+/-- In a preconnected T₁ topological lattice, for instance in a preconnected linearly ordered space,
+if a point that is neither the least nor the greatest element has order at most `n`, then
+`2 ≤ n`. -/
+theorem HasMengerOrderLE.two_le [Lattice X] [TopologicalLattice X] [T1Space X]
+    [PreconnectedSpace X] (h : HasMengerOrderLE x n) (hmin : ¬ IsMin x) (hmax : ¬ IsMax x) :
+    2 ≤ n := by
   -- The two closed rays of `x` are preconnected, and they meet only in `x`.
   have hcard : ENat.card Bool ≤ n := by
     refine h.enatCard_le (c := fun i ↦ bif i then Iic x else Ici x) ?_ ?_ ?_ ?_
@@ -96,10 +95,13 @@ theorem HasMengerOrderLE.two_le [OrderClosedTopology X] (h : HasMengerOrderLE x 
       exacts [absurd rfl hij, hray, inter_comm (Ici x) _ ▸ hray, absurd rfl hij]
   simpa using hcard
 
+section PreconnectedSpace
+
+variable [LinearOrder X] [OrderTopology X] [PreconnectedSpace X]
+
 /-- In a preconnected linearly ordered space, the points of order at most `1` are the least and the
 greatest element, if there are any. -/
-theorem hasMengerOrderLE_one_iff_isMin_or_isMax [OrderTopology X] :
-    HasMengerOrderLE x 1 ↔ IsMin x ∨ IsMax x := by
+theorem hasMengerOrderLE_one_iff_isMin_or_isMax : HasMengerOrderLE x 1 ↔ IsMin x ∨ IsMax x := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.elim IsMin.hasMengerOrderLE_one IsMax.hasMengerOrderLE_one⟩
   by_contra! hx
   exact absurd (h.two_le hx.1 hx.2) (by simp)
@@ -107,7 +109,7 @@ theorem hasMengerOrderLE_one_iff_isMin_or_isMax [OrderTopology X] :
 /-- In a preconnected linearly ordered space without a least and a greatest element, for instance in
 `ℝ`, a point has order at most `n` if and only if `2 ≤ n`. -/
 @[simp]
-theorem hasMengerOrderLE_iff_two_le [OrderTopology X] [NoMinOrder X] [NoMaxOrder X] :
+theorem hasMengerOrderLE_iff_two_le [NoMinOrder X] [NoMaxOrder X] :
     HasMengerOrderLE x n ↔ 2 ≤ n :=
   ⟨fun h ↦ h.two_le (not_isMin x) (not_isMax x), (hasMengerOrderLE_two x).mono⟩
 
