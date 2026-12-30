@@ -38,11 +38,11 @@ namespace TauCeti.GlobalNumberFields.AlgebraicInfinityType
 
 open SplitTorus
 
-variable {K R : Type*} [Field K] [CommRing R]
-  (e : (K →+* ℂ) → 𝓞 K →+* R)
+variable {K R : Type*} [Field K]
 
 section Action
 
+variable [CommSemiring R] (e : (K →+* ℂ) → 𝓞 K →+* R)
 variable (V : Type*) [AddCommMonoid V] [Module R V]
   [Comodule R (MonoidAlgebra R (Multiplicative ((K →+* ℂ) →₀ ℤ))) V]
 
@@ -53,8 +53,8 @@ noncomputable def unitTorusRepresentation : Representation R (𝓞 K)ˣ V :=
     ((pointsMulEquiv (R := R) (A := R) (σ := K →+* ℂ)).symm.toMonoidHom.comp
       (MonoidHom.pi fun σ ↦ Units.map (e σ).toMonoidHom))
 
-/-- The unit representation is the pullback of the torus action along the tuple of
-embeddings on units. This identity also applies before restriction to a subgroup. -/
+/-- The unit representation is the pullback of the torus action along the maps on units
+induced by the coordinate homomorphisms `e σ`. -/
 theorem unitTorusRepresentation_def :
     unitTorusRepresentation e V =
       (Comodule.basePointsRepresentation V).comp
@@ -70,9 +70,18 @@ theorem unitTorusRepresentation_apply (u : (𝓞 K)ˣ) :
   rw [unitTorusRepresentation_def]
   rfl
 
-variable {V} [Fintype (K →+* ℂ)] {μ : AlgebraicInfinityType K} {v : V}
+end Action
 
-/-- A unit acts on a weight vector by the embedding monomial, computed in `Rˣ`. -/
+variable [CommRing R] (e : (K →+* ℂ) → 𝓞 K →+* R)
+
+section Weights
+
+variable {V : Type*} [AddCommMonoid V] [Module R V]
+  [Comodule R (MonoidAlgebra R (Multiplicative ((K →+* ℂ) →₀ ℤ))) V]
+variable [Fintype (K →+* ℂ)] {μ : AlgebraicInfinityType K} {v : V}
+
+/-- A unit acts on a weight vector by the weight monomial evaluated at its images under
+the coordinate homomorphisms `e σ`. -/
 theorem unitTorusRepresentation_apply_of_mem_weightSpace (u : (𝓞 K)ˣ)
     (hv : v ∈ Comodule.weightSpace R _ V (weightCharacter μ)) :
     unitTorusRepresentation e V u v =
@@ -80,7 +89,7 @@ theorem unitTorusRepresentation_apply_of_mem_weightSpace (u : (𝓞 K)ˣ)
   rw [unitTorusRepresentation_apply, basePointsRepresentation_apply_of_mem_weightSpace _ hv]
 
 /-- On the critical component indexed by `(a, β)`, the complementary coordinates contribute
-positive powers and the selected coordinates contribute inverse powers, including the
+nonnegative powers and the selected coordinates contribute inverse powers, including the
 determinant factor. This formula holds in the units of the coefficient ring itself. -/
 @[simp]
 theorem torusCharacter_ofIndices (Φ : CMType K) [Fintype Φ] [Fintype ↥(star Φ)]
@@ -90,7 +99,7 @@ theorem torusCharacter_ofIndices (Φ : CMType K) [Fintype Φ] [Fintype ↥(star 
   rw [torusCharacter_def, (isCriticalFor_ofIndices Φ a β).prod_zpow, dualIndex_ofIndices]
   simp only [valueIndex_ofIndices]
 
-end Action
+end Weights
 
 variable [NumberField K] {μ : AlgebraicInfinityType K}
 variable (ι : R →+* ℂ) (he : ∀ σ x, ι (e σ x) = σ (x : K))
