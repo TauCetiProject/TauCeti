@@ -14,9 +14,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Primitive
 import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
@@ -37,8 +36,9 @@ two homomorphisms `u` and `s` from a diagonalizable group `D` to `G` that agree 
 conjugate by a rational point of `N`. Hence, if `T` is a closed subgroup that maps isomorphically
 onto the quotient of `G` by its unipotent radical `U`, every diagonalizable closed subgroup of `G`
 is conjugate into `T` by a rational point of `U`. There is no hypothesis on the characteristic, and
-`D` may be nonreduced or disconnected. For a group in characteristic zero that need not be solvable,
-see `TauCeti.FiniteTypeCommHopfAlgCat.exists_conjugate_le_of_isIso`.
+`D` may be nonreduced or disconnected. In characteristic zero, for a group `G` that need not be
+solvable and for linearly reductive subgroups, see
+`TauCeti.HopfIdeal.IsComplement.exists_conjugate_le`.
 
 The proof is by induction on `N`. If `N` is nontrivial, there is a homomorphism `x : N → 𝔾ₐ` with
 nonzero differential on which `G` acts through a character `χ`
@@ -289,27 +289,11 @@ theorem exists_conjugate_le_of_isIso_of_isSolvable [IsAlgClosed k]
     ∃ y ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj (unipotentRadicalDefiningIdeal G)
         (CommAlgCat.of k k), J.conjugate y ≤ J' := by
   have hN := isNormal_unipotentRadicalDefiningIdeal G
-  let ι := CommHopfAlgCat.coinvariantsι hN
-  let u := CommHopfAlgCat.mkQuotient G.obj J'
-  -- The homomorphism `s` sends a point of `T'` to the point of `T` with the same image modulo `U`.
-  let s := CommHopfAlgCat.mkQuotient G.obj J ≫ inv (ι ≫ CommHopfAlgCat.mkQuotient G.obj J) ≫ ι ≫ u
-  have hιs : ι ≫ s = ι ≫ u := by rw [← Category.assoc, IsIso.hom_inv_id_assoc]
-  obtain ⟨y, hy, h⟩ := exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup
-    (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G)
-    ((DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp hJ') u.hom s.hom (by
-      rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hN]
-      exact (CommHopfAlgCat.mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff ι).mpr
-        (CommHopfAlgCat.mapDomain_eq_of_comp_eq ι hιs.symm))
-  refine ⟨y, hy, fun x hx ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J' x).mp ?_⟩
-  rw [← HopfAlgebra.comp_pointConjugationAlgHom] at h
-  have hx0 := (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J _).mpr (HopfIdeal.mem_conjugate.mp hx)
-  have hs (z : G) : s.hom z = (inv (ι ≫ CommHopfAlgCat.mkQuotient G.obj J) ≫ ι ≫ u).hom
-      ((CommHopfAlgCat.mkQuotient G.obj J).hom z) := by
-    rw [← BialgHom.comp_apply, ← _root_.CommHopfAlgCat.hom_comp]
-  have hux := congr(($h).ofConv x)
-  rw [ofConv_toConv, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-    BialgHom.coe_toAlgHom, hs, hx0, map_zero] at hux
-  exact hux
+  exact ((HopfIdeal.isComplement_iff_isIso hN).mpr inferInstance)
+    |>.exists_conjugate_le_of_forall_exists_conj_eq hN fun s h ↦
+      exists_conj_eq_of_mul_inv_mem_quotientPointsSubgroup
+        (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G)
+        ((DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp hJ') _ s h
 
 end FiniteTypeCommHopfAlgCat
 
