@@ -20,7 +20,8 @@ For a module reflexive over `R`, the pairing `(f, m) ↦ t (f m)` is then perfec
 For a Gorenstein order with a chosen generator of its base-ring dual, this is the
 comparison between order-valued and base-ring-valued lattice duals.
 
-More generally, let `E` be an `A`-module and let `t : E →ₗ[R] F` have bijective pairing
+More generally, `A` may be a noncommutative `R`-algebra. Let `E` be a left `A`-module
+and let `t : E →ₗ[R] F` have bijective pairing
 `e ↦ (a ↦ t (a • e))` (`LinearMap.smulPairing`). Then composition with `t` identifies
 `M →ₗ[A] E` with `M →ₗ[R] F` (`LinearMap.homTransferEquiv`). The dual comparison is the case
 `E = A` and `F = R`.
@@ -55,7 +56,7 @@ namespace LinearMap
 
 section Semiring
 
-variable {R A M N E F : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable {R A M N E F : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
   [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
   [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
   [AddCommMonoid E] [Module A E] [Module R E] [IsScalarTower R A E]
@@ -75,17 +76,12 @@ theorem homTransfer_apply (t : E →ₗ[R] F) (f : M →ₗ[A] E) (m : M) :
 variable (A) in
 /-- The pairing `e ↦ (a ↦ t (a • e))` of an `R`-linear map `t` on an `A`-module. -/
 def smulPairing (t : E →ₗ[R] F) : E →ₗ[R] A →ₗ[R] F :=
-  ((lsmul A E).restrictScalars₁₂ R R).flip.compr₂ t
+  (Algebra.lsmul R R E (A := A)).toLinearMap.flip.compr₂ t
 
 /-- The pairing of `t` evaluates `t` on the scalar multiple. -/
 @[simp]
 theorem smulPairing_apply (t : E →ₗ[R] F) (e : E) (a : A) : t.smulPairing A e a = t (a • e) :=
   (rfl)
-
-/-- On the algebra itself, the pairing of `t` is the multiplication pairing composed with `t`. -/
-theorem smulPairing_eq_mul_compr₂ (t : A →ₗ[R] F) : t.smulPairing A = (mul R A).compr₂ t := by
-  ext x a
-  simp [mul_comm]
 
 /-- If the pairing of `t` is injective, transfer along `t` is injective. -/
 theorem homTransfer_injective (t : E →ₗ[R] F)
@@ -198,6 +194,20 @@ theorem homTransferEquiv_lift_lsmul_comp_symm_apply [Module.Finite R A] [Module.
   rw [smulPairing_apply, smulPairing_apply, apply_smul_homTransferEquiv_symm_apply]
   conv_lhs => rw [← hxy a, Finset.sum_smul, map_sum]
   simp [Finset.smul_sum, TensorProduct.smul_tmul']
+
+end Semiring
+
+section CommSemiring
+
+variable {R A M N F : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
+  [AddCommMonoid F] [Module R F]
+
+/-- On the algebra itself, the pairing of `t` is the multiplication pairing composed with `t`. -/
+theorem smulPairing_eq_mul_compr₂ (t : A →ₗ[R] F) : t.smulPairing A = (mul R A).compr₂ t := by
+  ext x a
+  simp [mul_comm]
 
 /-- Transfer an algebra-valued functional to a base-ring-valued functional. -/
 def dualTransfer (t : A →ₗ[R] R) : (M →ₗ[A] A) →ₗ[R] (M →ₗ[R] R) :=
@@ -329,7 +339,7 @@ theorem isReflexive_iff_of_perfectTrace : Module.IsReflexive A M ↔ Module.IsRe
     rw [← he]
     exact h.bijective_dual_eval'
 
-end Semiring
+end CommSemiring
 
 section Exact
 

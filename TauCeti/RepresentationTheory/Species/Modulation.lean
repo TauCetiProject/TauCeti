@@ -47,8 +47,17 @@ variable {k : Type*} [Field k] (X : Arrow)
 /-- Identify the two bimodule duals via the ground dual, using a symmetric
 Frobenius functional on each endpoint. The arrow need not be finite. -/
 def dualIsoOfFrobenius : X.leftDual.Iso X.rightDual := by
-  let L := φ.leftDualTransferEquiv X.carrier hφ.isFrobeniusFunctional.isPerfPair.bijective_right
-  let R := ψ.rightDualTransferEquiv X.carrier hψ.isFrobeniusFunctional.isPerfPair.bijective_left
+  have hl : Function.Bijective (φ.smulPairing X.left) := by
+    convert hφ.isFrobeniusFunctional.isPerfPair.bijective_right using 1
+    ext x a
+    simp
+  have hr : Function.Bijective (ψ.smulPairing X.rightᵐᵒᵖ) := by
+    convert (opLinearEquiv k (M := X.right)).symm.dualMap.bijective.comp
+      hψ.isFrobeniusFunctional.isPerfPair.bijective_left using 1
+    ext x a
+    simp
+  let L := φ.homTransferEquiv (M := X.carrier) hl
+  let R := ψ.homTransferEquiv (M := X.carrier) hr
   refine
     { left := .refl _
       right := .refl _
@@ -57,13 +66,14 @@ def dualIsoOfFrobenius : X.leftDual.Iso X.rightDual := by
       map_right := ?_ }
   · intro d f
     apply R.injective
-    rw [LinearMap.rightDualTransferEquiv_smul _ _ _ hψ.apply_mul_comm]
+    rw [ψ.homTransferEquiv_smul hr hψ.apply_mul_comm]
     ext m
     simp [L, R]
   · intro a f
     apply R.injective
     ext m
-    simp [L, R, hφ.apply_mul_comm a]
+    simpa [L, R] using LinearMap.congr_fun
+      (φ.homTransferEquiv_op_smul hl hφ.apply_mul_comm a f) m
 
 @[simp]
 theorem dualIsoOfFrobenius_left :
@@ -75,13 +85,13 @@ theorem dualIsoOfFrobenius_right :
 
 /-- The comparison has the same value after applying the two endpoint functionals. -/
 @[simp]
-theorem apply_dualIsoOfFrobenius_map (f : X.leftDual.carrier) (m : X.carrier) :
+theorem apply_dualIsoOfFrobenius_map_apply (f : X.leftDual.carrier) (m : X.carrier) :
     ψ ((X.dualIsoOfFrobenius hφ hψ).map f m) = φ (f m) := by
   simp [dualIsoOfFrobenius]
 
 /-- The inverse comparison also respects the two endpoint functionals. -/
 @[simp]
-theorem apply_dualIsoOfFrobenius_map_symm (g : X.rightDual.carrier) (m : X.carrier) :
+theorem apply_dualIsoOfFrobenius_map_symm_apply (g : X.rightDual.carrier) (m : X.carrier) :
     φ ((X.dualIsoOfFrobenius hφ hψ).map.symm g m) = ψ (g m) := by
   simp [dualIsoOfFrobenius]
 
@@ -145,22 +155,22 @@ theorem toModulation_dualIso (i j : ι) :
 
 /-- Evaluate the right dual obtained from the modulation against the source functional. -/
 @[simp↓]
-theorem vertexFunctional_toModulation_dualIso_map (i j : ι)
+theorem vertexFunctional_toModulation_dualIso_map_apply (i j : ι)
     (f : (S.arrowAt i j).leftDual.carrier) (m : S.M i j) :
     S.vertexFunctional i ((S.toModulation.dualIso i j).map f m) =
       S.vertexFunctional j (f m) := by
   rw [toModulation_dualIso]
-  exact (S.arrowAt i j).apply_dualIsoOfFrobenius_map
+  exact (S.arrowAt i j).apply_dualIsoOfFrobenius_map_apply
     (S.isSymmetricFrobeniusFunctional_vertexFunctional j)
     (S.isSymmetricFrobeniusFunctional_vertexFunctional i) f m
 
 /-- Evaluate the inverse comparison against the target functional. -/
 @[simp↓]
-theorem vertexFunctional_toModulation_dualIso_map_symm (i j : ι)
+theorem vertexFunctional_toModulation_dualIso_map_symm_apply (i j : ι)
     (g : (S.arrowAt i j).rightDual.carrier) (m : S.M i j) :
     S.vertexFunctional j ((S.toModulation.dualIso i j).map.symm g m) =
       S.vertexFunctional i (g m) := by
-  rw [← vertexFunctional_toModulation_dualIso_map, AddEquiv.apply_symm_apply]
+  rw [← vertexFunctional_toModulation_dualIso_map_apply, AddEquiv.apply_symm_apply]
 
 end FieldSpecies
 
