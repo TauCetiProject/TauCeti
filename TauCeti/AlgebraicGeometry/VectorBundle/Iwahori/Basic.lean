@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
+import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Retract
 import TauCeti.CategoryTheory.MorphismProperty.Finsupp
 import TauCeti.CategoryTheory.Thin

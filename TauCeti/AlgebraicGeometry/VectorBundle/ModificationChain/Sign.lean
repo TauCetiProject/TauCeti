@@ -1,0 +1,128 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Degree
+public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Basic
+
+/-!
+# Chains of elementary modifications with signs
+
+Let `E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_m` be a chain of modifications of vector bundles on `Z`, let `γ_i : S ⟶ Z` be
+a family of morphisms, for instance the graphs of `S`-points of a curve, and let `c` assign to each
+`i` one of the `m` steps of the chain. Given signs `μ_i ∈ {1, -1}`, the chain is _elementary of
+sign_ `μ` if for each `i` the step `c i` is an elementary modification of sign `μ_i` along `γ_i`:
+either `E_{c i} ⊂ E_{c i + 1}` or `E_{c i + 1} ⊂ E_{c i}`, with a line bundle on `S` as quotient.
+Chains of this kind define the Hecke correspondences for the standard representation of `GL_n` and
+its dual. The definition is intended for injective `c`, so that each step belongs to at most one
+`γ_i`.
+
+If `γ_i` are sections of a proper morphism `Z ⟶ S` and the steps not of the form `c i` are defined
+on all of `Z`, the degree of `E_j` on the fibres is that of `E₀` plus the sum of the signs of the
+steps before `j`.
+
+## Main declarations
+
+* `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign`: chains of elementary
+  modifications of given signs;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign.pullback_baseChangeMap`: stability
+  under base change;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isElementaryOfSign.fiberDegree_bundle`: the degrees
+  of the bundles.
+
+## References
+
+* Z. Yun and W. Zhang, *Shtukas and the Taylor expansion of L-functions (II)*, Section 3.1.
+-/
+
+public section
+
+open CategoryTheory
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.ModificationChain
+
+open _root_.AlgebraicGeometry
+open FiniteLocallyFreeSheaf (IsElementaryOfSign)
+open FiniteLocallyFreeSheaf.FixedRank (fiberDegree fiberDegree_congr)
+
+variable {S Z : Scheme.{u}} {n m : ℕ} {U V : Fin m → Z.Opens} {I : Type*} {c : I → Fin m}
+  {γ : I → (S ⟶ Z)} {μ : I → ℤˣ}
+
+variable (n U c γ μ) in
+/-- The chains of modifications in which, for each `i`, the step `c i` is an elementary modification
+of sign `μ i` along `γ i`. -/
+def isElementaryOfSign : ObjectProperty (ModificationChain n U) :=
+  fun C ↦ ∀ i, IsElementaryOfSign (γ i) (μ i) (C.modification (c i))
+
+theorem isElementaryOfSign_iff {C : ModificationChain n U} :
+    isElementaryOfSign n U c γ μ C ↔
+      ∀ i, IsElementaryOfSign (γ i) (μ i) (C.modification (c i)) :=
+  Iff.rfl
+
+instance : (isElementaryOfSign n U c γ μ).IsClosedUnderIsomorphisms where
+  of_iso e h := isElementaryOfSign_iff.mpr fun i ↦
+    (FiniteLocallyFreeSheaf.isElementaryOfSign_iff_of_iso
+      ((bundleFunctor n U _ ⋙ FiniteLocallyFreeSheaf.FixedRank.toFiniteLocallyFree Z n).mapIso e)
+      ((bundleFunctor n U _ ⋙ FiniteLocallyFreeSheaf.FixedRank.toFiniteLocallyFree Z n).mapIso e)
+      (e.hom.comm (c i))).mp (isElementaryOfSign_iff.mp h i)
+
+/-- Restricting the modifications to smaller opens does not change the signs. -/
+theorem isElementaryOfSign.restrict {C : ModificationChain n U}
+    (hC : isElementaryOfSign n U c γ μ C) (h : ∀ j, V j ≤ U j) :
+    isElementaryOfSign n V c γ μ ((ModificationChain.restrict h).obj C) :=
+  isElementaryOfSign_iff.mpr fun i ↦
+    (isElementaryOfSign_iff.mp hC i).restrictOpenHom (h (c i))
+      (restrict_obj_modification_hom h C (c i))
+
+/-- **Base change.** Let `X` be separated over `B`. The pullback along `φ × id_X`, for `φ : T' ⟶ T`,
+of a chain of elementary modifications along the graphs of `x_i : T ⟶ X` is one along the graphs of
+`φ ≫ x_i`, with the same signs. -/
+theorem isElementaryOfSign.pullback_baseChangeMap {B X : Scheme.{u}} {f : X ⟶ B} [IsSeparated f]
+    {T T' : Over B} (φ : T' ⟶ T) {x : I → (T ⟶ Over.mk f)} {x' : I → (T' ⟶ Over.mk f)}
+    (hx : ∀ i, φ ≫ x i = x' i) {U : Fin m → (Limits.pullback T.hom f).Opens}
+    {V : Fin m → (Limits.pullback T'.hom f).Opens} {C : ModificationChain n U}
+    (hC : isElementaryOfSign n U c (fun i ↦ graphSection (x i)) μ C)
+    (h : ∀ j, V j ≤ baseChangeMap f φ ⁻¹ᵁ U j) :
+    isElementaryOfSign n V c (fun i ↦ graphSection (x' i)) μ
+      ((ModificationChain.pullback (baseChangeMap f φ) h).obj C) :=
+  isElementaryOfSign_iff.mpr fun i ↦
+    (isElementaryOfSign_iff.mp hC i).pullbackOpenHom rfl (hx i) (h (c i))
+      (pullback_obj_modification_hom _ h C (c i))
+
+/-- **Degrees in a chain of elementary modifications.** Let `γ_i` be sections of a proper morphism
+`g : Z ⟶ S`. If the steps of the chain that are not of the form `c i` are defined on all of `Z`,
+then on every fibre of `g` the degree of `E_j` is the degree of `E₀` plus the sum of the signs of
+the steps before `j`. -/
+theorem isElementaryOfSign.fiberDegree_bundle [Fintype I] {g : Z ⟶ S} [IsProper g]
+    (hγ : ∀ i, γ i ≫ g = 𝟙 S) (hc : c.Injective) (hU : ∀ j, (∀ i, c i ≠ j) → U j = ⊤)
+    {C : ModificationChain n U} (hC : isElementaryOfSign n U c γ μ C) (s : S) (j : Fin (m + 1)) :
+    fiberDegree g (C.bundle j) s =
+      fiberDegree g (C.bundle 0) s + ∑ i with (c i).castSucc < j, (μ i : ℤ) := by
+  classical
+  induction j using Fin.induction with
+  | zero => simp
+  | succ j hj =>
+    by_cases h : ∃ i, c i = j
+    · obtain ⟨i, rfl⟩ := h
+      have hi : ({i' | (c i').castSucc < (c i).succ} : Finset I) =
+          insert i ({i' | (c i').castSucc < (c i).castSucc} : Finset I) := by
+        ext i'
+        simp [Fin.castSucc_lt_succ_iff, le_iff_eq_or_lt, hc.eq_iff]
+      rw [(isElementaryOfSign_iff.mp hC i).fiberDegree_eq_add (hγ i) s, hj, hi,
+        Finset.sum_insert (by simp)]
+      ring
+    · push Not at h
+      have := FiniteLocallyFreeSheaf.isEquivalence_pullback_ι_of_eq_top (hU j h)
+      have hi : ({i' | (c i').castSucc < j.succ} : Finset I) =
+          ({i' | (c i').castSucc < j.castSucc} : Finset I) := by
+        ext i'
+        simp [Fin.castSucc_lt_succ_iff, le_iff_eq_or_lt, h i']
+      rw [← fiberDegree_congr g ((FiniteLocallyFreeSheaf.pullback _).preimageIso
+        (C.modification j)) s, hj, hi]
+
+end TauCeti.AlgebraicGeometry.ModificationChain

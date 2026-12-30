@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
-public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
@@ -65,7 +65,9 @@ modifications `M₁ ⟶ M₂` and `M₁ ⟶ M₃` with the same source.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_pullback_map`: elementary
   modifications along `γ` are isomorphisms over the opens that `γ` misses.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification`: morphisms of
-  vector bundles over an open that extend to an elementary modification.
+  vector bundles over an open that extend to an elementary modification. The lemmas
+  `restrictOpenHom` and `pullbackOpenHom` in its namespace give stability under restriction to
+  smaller opens and under base change.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback`: stability under base
   change.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback_baseChangeMap`: the case
@@ -364,3 +366,35 @@ theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.isElementaryModification_
     ⟨_, SheafOfModules.isInvertible_unit _, _, _, I.shortExact_toPushforwardSubscheme⟩
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification
+
+open _root_.AlgebraicGeometry
+
+/-- If a morphism over an open extends to an elementary modification, so does its restriction to a
+smaller open. -/
+theorem restrictOpenHom {S Z : Scheme.{u}} {γ : S ⟶ Z} {E F : FiniteLocallyFreeSheaf Z}
+    {U V : Z.Opens}
+    {e : (pullback U.ι).obj E ⟶ (pullback U.ι).obj F}
+    (he : ExtendsToElementaryModification γ e) (h : V ≤ U) :
+    ExtendsToElementaryModification γ (FiniteLocallyFreeSheaf.restrictOpenHom h e) := by
+  obtain ⟨g, hg, rfl⟩ := he
+  exact ⟨g, hg, (FiniteLocallyFreeSheaf.restrictOpenHom_map h g).symm⟩
+
+/-- Let `X` be separated over `B`. If a morphism over an open of `T ×_B X` extends to an elementary
+modification along the graph of `x : T ⟶ X`, its pullback along `g = φ × id_X`, for `φ : T' ⟶ T`,
+extends to one along the graph of `φ ≫ x`. -/
+theorem pullbackOpenHom {B X : Scheme.{u}} {f : X ⟶ B} [IsSeparated f] {T T' : Over B} {φ : T' ⟶ T}
+    {g : Limits.pullback T'.hom f ⟶ Limits.pullback T.hom f} (hg : g = baseChangeMap f φ)
+    {x : T ⟶ Over.mk f} {x' : T' ⟶ Over.mk f} (hx : φ ≫ x = x')
+    {E F : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)}
+    {U : (Limits.pullback T.hom f).Opens} {V : (Limits.pullback T'.hom f).Opens}
+    {e : (pullback U.ι).obj E ⟶ (pullback U.ι).obj F}
+    (he : ExtendsToElementaryModification (graphSection x) e)
+    (hV : V ≤ g ⁻¹ᵁ U) :
+    ExtendsToElementaryModification (graphSection x') (g.pullbackOpenHom hV e) := by
+  subst hg
+  obtain ⟨j, hj, rfl⟩ := he
+  exact ⟨_, hj.pullback_baseChangeMap φ hx, (Scheme.Hom.pullbackOpenHom_map _ hV j).symm⟩
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification
