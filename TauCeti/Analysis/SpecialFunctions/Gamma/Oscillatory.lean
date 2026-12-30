@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Damped
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.CpowLaplace
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
 /-!
 # Oscillatory integrals for the Gamma function
@@ -165,10 +166,10 @@ theorem tendsto_integral_cpow_mul_cos {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re <
     TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨h₀, h₁⟩ n (by simp [hn])]
   refine (hlim.const_mul _).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
-  rw [intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi h₁ hR
-    (integrableOn_cpow_mul_Ioc (a := 0) (by linarith)
-      R Real.measurable_cos.aestronglyMeasurable
-      (fun t _ ↦ by simpa using Real.abs_cos_le_one t))]
+  have hint := intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := R)
+    (r := z - 1) (by simpa using h₀)
+  rw [intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi h₁ hR (g := Real.cos)
+    (hint.mul_continuousOn (continuous_ofReal.comp Real.continuous_cos).continuousOn).1]
   simp_rw [Real.integral_exp_neg_mul_mul_cos]
 
 /-- **Euler's sine integral** (DLMF 5.9.7): for `-1 < Re z < 1`,
@@ -195,10 +196,18 @@ theorem tendsto_integral_cpow_mul_sin {z : ℂ} (h₀ : -1 < z.re) (h₁ : z.re 
     (Gamma (1 - z))⁻¹ * (π / (2 * cos (π * z / 2))) by ring]
   refine (hlim.const_mul _).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
-  rw [intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi h₁ hR
-    (integrableOn_cpow_mul_Ioc (a := 1) (by linarith)
-      R Real.measurable_sin.aestronglyMeasurable (fun t ht ↦ by
-        simpa [abs_of_pos ht.1] using Real.abs_sin_le_abs (x := t)))]
+  have hint : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) * Real.sin t) (Ioc 0 R) := by
+    refine (TauCeti.intervalIntegral.intervalIntegrable_of_norm_le_mul_sub_rpow_right
+      (K := 1) h₀ hR (by fun_prop) ?_).1
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht.1, norm_real, Real.norm_eq_abs, sub_re,
+      one_re, one_mul, sub_zero]
+    calc
+      _ ≤ t ^ (z.re - 1) * t := mul_le_mul_of_nonneg_left
+        (by simpa [abs_of_pos ht.1] using Real.abs_sin_le_abs (x := t))
+        (Real.rpow_nonneg ht.1.le _)
+      _ = _ := by rw [Real.rpow_sub_one ht.1.ne', div_mul_cancel₀ _ ht.1.ne']
+  rw [intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi h₁ hR hint]
   simp_rw [Real.integral_exp_neg_mul_mul_sin]
 
 /-- **The generalized Fresnel integrals** (DLMF 5.9.8–5.9.9): for `n ≥ 2`,
