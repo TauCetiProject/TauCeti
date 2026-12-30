@@ -91,13 +91,19 @@ theorem ripsComplex_mono (x : ι → E) : Monotone (ripsComplex x) := fun _ _ h 
 theorem cechComplex_mono (x : ι → E) : Monotone (cechComplex x) := fun _ _ h _ hσ =>
   ⟨hσ.1, hσ.2.imp fun _ hz a ha => (hz a ha).trans h⟩
 
+/-- If pairwise distances increase by at most `2 * δ`, every Rips face at scale `r`
+remains a face at scale `r + δ`, even for families in different spaces. -/
+theorem ripsComplex_le_ripsComplex_add_of_dist_le {F : Type*} [PseudoMetricSpace F]
+    {y : ι → F} {δ : ℝ} (h : ∀ i j, dist (y i) (y j) ≤ dist (x i) (x j) + 2 * δ)
+    (r : ℝ) : ripsComplex x r ≤ ripsComplex y (r + δ) := fun _ ⟨hσ, hr⟩ =>
+  ⟨hσ, fun a ha b hb => (h a b).trans (by rw [mul_add]; exact add_le_add_left (hr a ha b hb) _)⟩
+
 /-- Moving every point by at most `δ` keeps the faces of the Vietoris–Rips complex, at a scale
 larger by `δ`. -/
 theorem ripsComplex_le_ripsComplex_add {y : ι → E} {δ : ℝ} (h : ∀ i, dist (x i) (y i) ≤ δ)
-    (r : ℝ) : ripsComplex x r ≤ ripsComplex y (r + δ) := fun _ ⟨hσ, hr⟩ =>
-  ⟨hσ, fun a ha b hb => by
-    linarith [dist_triangle4 (y a) (x a) (x b) (y b), hr a ha b hb, h a, h b,
-      dist_comm (x a) (y a)]⟩
+    (r : ℝ) : ripsComplex x r ≤ ripsComplex y (r + δ) :=
+  ripsComplex_le_ripsComplex_add_of_dist_le (fun a b => by
+    linarith [dist_triangle4 (y a) (x a) (x b) (y b), h a, h b, dist_comm (x a) (y a)]) r
 
 /-- Moving every point by at most `δ` keeps the faces of the Čech complex, at a scale larger by
 `δ`. -/

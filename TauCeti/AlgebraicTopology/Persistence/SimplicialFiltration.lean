@@ -185,12 +185,23 @@ theorem isZero_cechModule_obj (x : ι → E) (p : ℕ) {r : ℝ} (hr : r < 0) :
     IsZero ((cechModule R x p).obj r) :=
   isZero_complexFiltrationModule_obj R _ p (cechComplex_eq_bot hr)
 
+/-- Two families indexed by the same vertices, possibly in different spaces, have
+`δ`-interleaved Rips modules if their pairwise distances differ by at most `2 * δ`. -/
+theorem isInterleaved_ripsModule_of_distortion_le {F : Type*} [PseudoMetricSpace F]
+    {x : ι → E} {y : ι → F} {δ : ℝ≥0}
+    (h : ∀ i j, |dist (x i) (x j) - dist (y i) (y j)| ≤ 2 * δ) (p : ℕ) :
+    IsInterleaved (ripsModule R x p) (ripsModule R y p) δ :=
+  isInterleaved_complexFiltrationModule R _ _
+    (ripsComplex_le_ripsComplex_add_of_dist_le fun i j ↦ by linarith [(abs_le.mp (h i j)).1])
+    (ripsComplex_le_ripsComplex_add_of_dist_le fun i j ↦ by linarith [(abs_le.mp (h i j)).2]) p
+
 /-- **Stability of the Rips module.** Moving every point by at most `δ` changes the Rips module by a
 `δ`-interleaving. -/
 theorem isInterleaved_ripsModule {x y : ι → E} {δ : ℝ≥0} (h : ∀ i, dist (x i) (y i) ≤ δ) (p : ℕ) :
     IsInterleaved (ripsModule R x p) (ripsModule R y p) δ :=
-  isInterleaved_complexFiltrationModule R _ _ (ripsComplex_le_ripsComplex_add h)
-    (ripsComplex_le_ripsComplex_add fun i ↦ (dist_comm _ _).trans_le (h i)) p
+  isInterleaved_ripsModule_of_distortion_le R (fun i j ↦ by
+    rw [← Real.dist_eq, two_mul]
+    exact (dist_dist_dist_le _ _ _ _).trans (add_le_add (h i) (h j))) p
 
 /-- **Stability of the Čech module.** Moving every point by at most `δ` changes the Čech module by a
 `δ`-interleaving. -/
