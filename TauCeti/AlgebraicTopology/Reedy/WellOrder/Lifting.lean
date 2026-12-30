@@ -130,7 +130,6 @@ private lemma cornerSquare (d : (restrictedSquare φ π a b sq (Set.Iio j)).Lift
     change (reindex d.l).app u ≫ π.app u.obj.left = b.app u.obj.left at hf
     rw [b.naturality u.obj.hom, π.naturality u.obj.hom, ← Category.assoc, hf]
 
-
 /-- The chosen lift of the corner square. -/
 private noncomputable def newLift (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct)
     (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
@@ -174,7 +173,6 @@ private lemma compatible_newLift (d : (restrictedSquare φ π a b sq (Set.Iio j)
   cases latchingIndexIioEquivalence_inverse_obj_functor_obj j s'
   apply congrArg (fun q ↦ d.l.app s' ≫ X.map q)
   exact Subsingleton.elim _ _
-
 
 /-- Extend a diagonal lift through one relative-latching lifting problem. -/
 noncomputable def extend (d : (restrictedSquare φ π a b sq (Set.Iio j)).LiftStruct)

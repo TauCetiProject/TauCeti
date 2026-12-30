@@ -56,6 +56,7 @@ private lemma restrict_extend (d : Factorisation (subsetMap φ (Set.Iio j)))
       (FactorizationOn.extend d hf) = restrict (iicToIio hi).monotone.functor d := by
   have hmid := restrict_extend_mid d hf hi
   apply FactorizationOn.ext hmid
+  -- The source functors are definitionally equal; compare their components heterogeneously.
   · refine NatTrans.heq_of_heq_app rfl hmid _ _ ?_
     intro a
     -- Compute the first components of the two restrictions and of `extend`.
@@ -64,6 +65,7 @@ private lemma restrict_extend (d : Factorisation (subsetMap φ (Set.Iio j)))
     rw [extendI_app_of_lt d hf a.val (lt_of_le_of_lt a.property hi)]
     exact comp_eqToHom_heq (d.ι.app ⟨a.val, lt_of_le_of_lt a.property hi⟩)
       (ofCocone_obj_eq (newCocone d hf) a.val (lt_of_le_of_lt a.property hi)).symm
+  -- The target functors are definitionally equal; compare their components heterogeneously.
   · refine NatTrans.heq_of_heq_app hmid rfl _ _ ?_
     intro a
     -- Compute the second components of the two restrictions and of `extend`.

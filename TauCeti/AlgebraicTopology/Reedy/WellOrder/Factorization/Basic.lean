@@ -288,7 +288,6 @@ private lemma compatible_p (d : Factorisation (subsetMap φ (Set.Iio j)))
   dsimp [ofCoconeObjIso, ofCocone.objIso] at h ⊢
   exact h
 
-
 /-- The first natural transformation in an extension. -/
 noncomputable def extendI (d : Factorisation (subsetMap φ (Set.Iio j)))
     (hf : MapFactorizationData I J' (corner d)) :=

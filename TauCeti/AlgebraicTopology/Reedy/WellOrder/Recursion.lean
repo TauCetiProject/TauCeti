@@ -125,6 +125,7 @@ private lemma restrict_extend {j : J}
   apply CommSq.LiftStruct.ext
   apply NatTrans.ext
   funext ⟨k, hk⟩
+  -- Compute the two restrictions of the diagonal transformation.
   change (extend (sq := sq) d hlift).l.app ⟨k, hk.trans h.le⟩ =
     d.l.app (iicToIio h ⟨k, hk⟩)
   rw [extend_l_app_of_lt (sq := sq) d hlift k (lt_of_le_of_lt hk h)]
@@ -183,6 +184,7 @@ private noncomputable def inductionData [SuccOrder J] :
     -- Use the same restriction operation for the successor and limit equations.
     let d' := restrict ((Functor.whiskeringLeft (Set.Iio (Order.succ j)) (Set.Iic j) C).obj
       (iicIioSuccEquiv hj).symm.equivalence.functor) d
+    -- Unfold the successor value and the presheaf's restriction map.
     change restrict ((Functor.whiskeringLeft (Set.Iic j) (Set.Iic (Order.succ j)) C).obj
       (Set.initialSegIicIicOfLE (Order.le_succ j)).monotone.functor)
         (extend (sq := sq) d' (hasLiftingProperty_relativeLatchingMap hφ hlift hπ
@@ -197,6 +199,7 @@ private noncomputable def inductionData [SuccOrder J] :
     extend (sq := sq) (glue (Set.Iio j).subtypeVal_monotone.functor x)
       (hasLiftingProperty_relativeLatchingMap hφ hlift hπ j)
   map_lift j _hj x i hi := by
+    -- Unfold the limit value and the presheaf's restriction map.
     change restrict ((Functor.whiskeringLeft (Set.Iic i) (Set.Iic j) C).obj
       (Set.initialSegIicIicOfLE hi.le).monotone.functor)
         (extend (sq := sq) (glue (Set.Iio j).subtypeVal_monotone.functor x)
@@ -365,6 +368,7 @@ private lemma glueMid_map {K : Type*} [Preorder K] (F : K ⥤ J)
     (glueMid F x).map f = eqToHom (compareObj F x (leOfHom f)) ≫
       (stage F x k₂).mid.map (homOfLE (leOfHom (F.map f)) :
         (⟨F.obj k₁, leOfHom (F.map f)⟩ : Set.Iic (F.obj k₂)) ⟶ ⟨F.obj k₂, le_rfl⟩) :=
+  -- The exposed glued midpoint computes to this transition map.
   rfl
 
 /-- Glue a compatible section along an arbitrary monotone indexing functor. -/
@@ -449,6 +453,7 @@ private lemma restrict_glue_mid {j : J}
           Set.Iic (iicToIio hi b).val) ⟶
           ⟨(iicToIio hi b).val, le_rfl⟩)) ≍
     (stage (Set.Iio j).subtypeVal_monotone.functor x ⟨i, hi⟩).mid.map f
+  -- The interval inclusion maps `f` to the unique preorder morphism with the same endpoints.
   rw [show (iicToIio hi).monotone.functor.map f =
     homOfLE (leOfHom ((iicToIio hi).monotone.functor.map f)) from Subsingleton.elim _ _]
   rw [stage_mid_map_to_top (Set.Iio j).subtypeVal_monotone.functor x
@@ -466,6 +471,7 @@ lemma restrict_glue {j : J}
       x.val (Opposite.op ⟨i, hi⟩) := by
   have hmid := restrict_glue_mid x hi
   apply FactorizationOn.ext hmid
+  -- The source functors are definitionally equal; compare their components heterogeneously.
   · refine NatTrans.heq_of_heq_app rfl hmid _ _ ?_
     intro a
     -- Compute restriction and the first component of `glue`.
@@ -474,7 +480,9 @@ lemma restrict_glue {j : J}
       (stage (Set.Iio j).subtypeVal_monotone.functor x ⟨i, hi⟩).ι.app a
     rw [stage_ι_app (Set.Iio j).subtypeVal_monotone.functor x (iicToIio_le hi a)]
     simp only [comp_eqToHom_heq_iff]
+    -- The transport cancellations leave identical first components.
     rfl
+  -- The target functors are definitionally equal; compare their components heterogeneously.
   · refine NatTrans.heq_of_heq_app hmid rfl _ _ ?_
     intro a
     -- Compute restriction and the second component of `glue`.
@@ -483,6 +491,7 @@ lemma restrict_glue {j : J}
       (stage (Set.Iio j).subtypeVal_monotone.functor x ⟨i, hi⟩).π.app a
     rw [stage_π_app (Set.Iio j).subtypeVal_monotone.functor x (iicToIio_le hi a)]
     simp only [eqToHom_comp_heq_iff]
+    -- The transport cancellations leave identical second components.
     rfl
 
 end CategoryTheory.MorphismProperty.WellOrder.FactorizationOn

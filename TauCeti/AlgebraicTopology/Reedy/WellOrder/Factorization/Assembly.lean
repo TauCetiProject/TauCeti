@@ -172,7 +172,6 @@ private lemma totalI_comp_totalP (x : (factorizationPresheaf φ).sections) :
     totalI x ≫ totalP x = φ :=
   (totalFactorization x).ι_π
 
-
 /-- The target latching diagrams agree under the closed-interval index comparison. -/
 private noncomputable def totalTargetLatchingDiagramIso
     (x : (factorizationPresheaf φ).sections) (j : J) :
@@ -183,7 +182,6 @@ private noncomputable def totalTargetLatchingDiagramIso
     ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).inverse ⋙
       (iicTopIioEquiv j).symm.equivalence.functor)
     (restrictionLTOfCoconeIso (targetCocone (prefixFactorization x j))).symm
-
 
 /-- The intermediate latching objects agree under the closed-interval index comparison. -/
 private noncomputable def totalTargetLatchingObjIso
@@ -298,7 +296,6 @@ private lemma iicTopLatchingObjIso_hom_latchingObjMap_totalI
         congrArg (fun q ↦ q ≫ (totalTargetLatchingObjIso x j).hom)
           (MorphismProperty.ι_latchingObjMap _ _ _ _).symm
     _ = _ := Category.assoc _ _ _
-
 
 /-- The global pushout also presents the interval stage's relative-latching span. -/
 private lemma totalStageIsPushout (x : (factorizationPresheaf φ).sections) (j : J) :

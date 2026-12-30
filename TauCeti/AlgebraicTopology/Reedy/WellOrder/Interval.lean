@@ -121,8 +121,6 @@ lemma ι_iicTopLatchingObjIso_hom (X : J ⥤ C) (j : J)
   rw [iicTopLatchingObjIso, HasColimit.ι_isoOfEquivalence_hom]
   exact Category.id_comp _
 
-
-
 private lemma lt_or_eq_and_lt_or_eq_of_le_of_le {i₁ i₂ j : J}
     (f : i₁ ≤ i₂) (hi₂ : i₂ ≤ j) :
     i₂ < j ∨ (i₂ = j ∧ (i₁ < j ∨ i₁ = j)) := by
