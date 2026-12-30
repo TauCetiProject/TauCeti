@@ -187,6 +187,14 @@ theorem specialFiberMap_mk (f : R →+* S) (h : I ≤ J.comap f) (x : I.extended
     specialFiberMap f h (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (map f h x) :=
   Ideal.quotientMap_mk
 
+/-- The special-fibre comparison acts on coefficients by the original ring homomorphism. -/
+@[simp]
+theorem specialFiberMap_algebraMap (f : R →+* S) (h : I ≤ J.comap f) (r : R) :
+    specialFiberMap f h (algebraMap R (specialFiberRing I) r) =
+      algebraMap S (specialFiberRing J) (f r) := by
+  rw [specialFiberMap_def, Ideal.quotientMap_algebraMap, map_algebraMap,
+    Ideal.Quotient.mk_algebraMap]
+
 @[simp]
 theorem specialFiberMap_id (h : I ≤ I.comap (RingHom.id R)) :
     specialFiberMap (RingHom.id R) h = RingHom.id (specialFiberRing I) := by
