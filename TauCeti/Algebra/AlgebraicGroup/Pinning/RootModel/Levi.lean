@@ -10,13 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Stable
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.LinearAlgebra.RootSystem.StandardCoweight
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 
 /-!
 # Standard Levi subgroups
@@ -38,23 +37,25 @@ simple roots. An element `q` carries `M_J` to `M_{q J}`, so `M_J` is stable unde
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootModel.leviHopfIdeal`: the Hopf ideal of `M_J`.
+* `TauCeti.SplitMaximalTorus.RootModel.standardLeviHopfIdeal`: the Hopf ideal of `M_J`.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.leviHopfIdeal_eq_leviDefiningHopfIdeal`: `M_J` is the
+* `TauCeti.SplitMaximalTorus.RootModel.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal`: `M_J` is the
   centralizer of every standard coweight for `J`.
-* `TauCeti.SplitMaximalTorus.RootModel.leviHopfIdeal_le_iff`: `M_J ⊆ M_J'` if and only if `J ⊆ J'`.
-* `TauCeti.SplitMaximalTorus.RootModel.leviHopfIdeal_univ` and
-  `TauCeti.SplitMaximalTorus.RootModel.leviHopfIdeal_empty_eq_definingIdeal`: the set of all simple
-  roots gives `G`, and the empty set gives `T` if `G` has root groups.
-* `TauCeti.SplitMaximalTorus.RootModel.rootPoints_mem_quotientPointsSubgroup_leviHopfIdeal_iff`:
+* `TauCeti.SplitMaximalTorus.RootModel.standardLeviHopfIdeal_le_iff`: `M_J ⊆ M_J'` if and only
+  if `J ⊆ J'`.
+* `TauCeti.SplitMaximalTorus.RootModel.standardLeviHopfIdeal_univ` and
+  `TauCeti.SplitMaximalTorus.RootModel.standardLeviHopfIdeal_empty_eq_definingIdeal`: the set of
+  all simple roots gives `G`, and the empty set gives `T` if `Lie T` is the zero weight
+  space of `T`.
+* `TauCeti.SplitMaximalTorus.RootModel.rootPoints_mem_quotientPointsSubgroup_standardLeviHopfIdeal_iff`:
   the root groups in `M_J`.
-* `TauCeti.SplitMaximalTorus.RootModel.quotientPointsSubgroup_leviHopfIdeal_eq_range_sup_iSup_range`:
+* `TauCeti.SplitMaximalTorus.RootModel.quotientPointsSubgroup_standardLeviHopfIdeal_eq_range_sup_iSup_range`:
   generation of `M_J(k)` by `T(k)` and root groups, for algebraically closed `k`.
-* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.map_leviHopfIdeal` and
-  `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isStable_leviHopfIdeal_iff`: the action on the
-  subgroups `M_J`, and the criterion for stability.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.map_standardLeviHopfIdeal` and
+  `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isStable_standardLeviHopfIdeal_iff`: the action
+  on the subgroups `M_J`, and the criterion for stability.
 
 ## References
 
@@ -83,14 +84,14 @@ variable {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (M : T.RootModel B b)
 
 /-- **The standard Levi subgroup `M_J`** of a set `J` of simple roots, as a Hopf ideal: the
 centralizer of the cocharacter of the torus given by a coweight that is standard for `J`. By
-`leviHopfIdeal_eq_leviDefiningHopfIdeal` it does not depend on the coweight. -/
-def leviHopfIdeal (J : Set b.support) : HopfIdeal k H :=
+`standardLeviHopfIdeal_eq_leviDefiningHopfIdeal` it does not depend on the coweight. -/
+def standardLeviHopfIdeal (J : Set b.support) : HopfIdeal k H :=
   leviDefiningHopfIdeal (M.cocharacter (b.exists_isStandardCoweight J).choose)
 
 /-- The standard Levi subgroups contain the torus. -/
-theorem leviHopfIdeal_le_definingIdeal (J : Set b.support) :
-    M.leviHopfIdeal J ≤ T.definingIdeal := by
-  rw [leviHopfIdeal, cocharacter_def]
+theorem standardLeviHopfIdeal_le_definingIdeal (J : Set b.support) :
+    M.standardLeviHopfIdeal J ≤ T.definingIdeal := by
+  rw [standardLeviHopfIdeal, cocharacter_def]
   exact T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal _
 
 /-- A standard coweight for `J` pairs to zero exactly with the roots in the span of `J`. -/
@@ -113,13 +114,13 @@ variable {Y' : Type*} [AddCommGroup Y'] {P' : RootDatum ι (ULift.{u} (Fin r) �
 
 /-- **The root groups in a standard Levi subgroup**: a point `x_i(a)` of a root group lies in `M_J`
 exactly when `α_i` lies in the span of `J` or `a = 0`. -/
-theorem rootPoints_mem_quotientPointsSubgroup_leviHopfIdeal_iff
+theorem rootPoints_mem_quotientPointsSubgroup_standardLeviHopfIdeal_iff
     (hD : ∀ i, P'.root i = M.characterEquiv (P.root i))
     {A : Type*} [CommRing A] [Algebra k A] (i : ι) (a : A) :
     D.rootPoints i (.ofAdd a) ∈
-        quotientPointsSubgroup H (M.leviHopfIdeal J) (CommAlgCat.of k A) ↔
+        quotientPointsSubgroup H (M.standardLeviHopfIdeal J) (CommAlgCat.of k A) ↔
       i ∈ leviRoots P b J ∨ a = 0 := by
-  rw [leviHopfIdeal, quotientPointsSubgroup_leviDefiningHopfIdeal, cocharacter_def,
+  rw [standardLeviHopfIdeal, quotientPointsSubgroup_leviDefiningHopfIdeal, cocharacter_def,
     D.rootPoints_mem_levi_cocharacter_iff, hD]
   exact or_congr_left
     (M.pairing_root_eq_zero_iff (b.exists_isStandardCoweight J).choose_spec i)
@@ -127,17 +128,17 @@ theorem rootPoints_mem_quotientPointsSubgroup_leviHopfIdeal_iff
 variable [Algebra.Smooth k H]
 
 /-- The standard Levi subgroups are smooth. -/
-instance smooth_quotient_leviHopfIdeal (J : Set b.support) :
-    Algebra.Smooth k (H ⧸ (M.leviHopfIdeal J).toIdeal) := by
-  rw [leviHopfIdeal]
+instance smooth_quotient_standardLeviHopfIdeal (J : Set b.support) :
+    Algebra.Smooth k (H ⧸ (M.standardLeviHopfIdeal J).toIdeal) := by
+  rw [standardLeviHopfIdeal]
   infer_instance
 
 variable [ConnectedSpace (PrimeSpectrum H)]
 
 /-- The standard Levi subgroups are geometrically connected. -/
-theorem geometricallyConnected_quotient_leviHopfIdeal (J : Set b.support) :
-    geometricallyConnectedCommHopfAlgProperty k (H.quotient (M.leviHopfIdeal J)) := by
-  rw [leviHopfIdeal]
+theorem geometricallyConnected_quotient_standardLeviHopfIdeal (J : Set b.support) :
+    geometricallyConnectedCommHopfAlgProperty k (H.quotient (M.standardLeviHopfIdeal J)) := by
+  rw [standardLeviHopfIdeal]
   exact geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _
 
 /-- The centralizer of the cocharacter of a coweight `y` is contained in that of `y'` exactly when
@@ -155,8 +156,8 @@ theorem leviDefiningHopfIdeal_cocharacter_le_iff :
     exact h i
 
 /-- **The standard Levi subgroup is the centralizer of every standard coweight.** -/
-theorem leviHopfIdeal_eq_leviDefiningHopfIdeal (hy : b.IsStandardCoweight J y) :
-    M.leviHopfIdeal J = leviDefiningHopfIdeal (M.cocharacter y) := by
+theorem standardLeviHopfIdeal_eq_leviDefiningHopfIdeal (hy : b.IsStandardCoweight J y) :
+    M.standardLeviHopfIdeal J = leviDefiningHopfIdeal (M.cocharacter y) := by
   have h := (b.exists_isStandardCoweight J).choose_spec
   refine le_antisymm (M.leviDefiningHopfIdeal_cocharacter_le_iff.mpr fun i hi ↦ ?_)
     (M.leviDefiningHopfIdeal_cocharacter_le_iff.mpr fun i hi ↦ ?_)
@@ -166,23 +167,25 @@ theorem leviHopfIdeal_eq_leviDefiningHopfIdeal (hy : b.IsStandardCoweight J y) :
 /-- **Inclusion of standard Levi subgroups is inclusion of sets of simple roots**: `M_J ⊆ M_J'` if
 and only if `J ⊆ J'`. Hopf ideals reverse inclusions of closed subgroups. -/
 @[simp]
-theorem leviHopfIdeal_le_iff : M.leviHopfIdeal J' ≤ M.leviHopfIdeal J ↔ J ⊆ J' := by
+theorem standardLeviHopfIdeal_le_iff :
+    M.standardLeviHopfIdeal J' ≤ M.standardLeviHopfIdeal J ↔ J ⊆ J' := by
   obtain ⟨y, hy⟩ := b.exists_isStandardCoweight J
   obtain ⟨y', hy'⟩ := b.exists_isStandardCoweight J'
-  rw [M.leviHopfIdeal_eq_leviDefiningHopfIdeal hy, M.leviHopfIdeal_eq_leviDefiningHopfIdeal hy',
+  rw [M.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal hy,
+    M.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal hy',
     M.leviDefiningHopfIdeal_cocharacter_le_iff]
   simp_rw [hy.root'_eq_zero_iff, hy'.root'_eq_zero_iff]
   exact ⟨fun h j hj ↦ coe_mem_leviRoots_iff.mp (h j (coe_mem_leviRoots hj)),
     fun h i hi ↦ leviRoots_mono b h hi⟩
 
 /-- Different sets of simple roots have different standard Levi subgroups. -/
-theorem leviHopfIdeal_injective : Function.Injective M.leviHopfIdeal := fun _ _ h ↦
-  (M.leviHopfIdeal_le_iff.mp h.ge).antisymm (M.leviHopfIdeal_le_iff.mp h.le)
+theorem standardLeviHopfIdeal_injective : Function.Injective M.standardLeviHopfIdeal := fun _ _ h ↦
+  (M.standardLeviHopfIdeal_le_iff.mp h.ge).antisymm (M.standardLeviHopfIdeal_le_iff.mp h.le)
 
 /-- The standard Levi subgroup of the set of all simple roots is the whole group. -/
 @[simp]
-theorem leviHopfIdeal_univ : M.leviHopfIdeal Set.univ = ⊥ := by
-  rw [M.leviHopfIdeal_eq_leviDefiningHopfIdeal
+theorem standardLeviHopfIdeal_univ : M.standardLeviHopfIdeal Set.univ = ⊥ := by
+  rw [M.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal
     (RootPairing.Base.isStandardCoweight_zero_iff.mpr rfl), cocharacter_def]
   refine (leviDefiningHopfIdeal_cocharacter_eq_bot_iff (H := FiniteTypeCommHopfAlgCat.of k H)
     (.of_connectedSpace k _) _ _).mpr fun χ hχ ↦ ?_
@@ -192,44 +195,38 @@ theorem leviHopfIdeal_univ : M.leviHopfIdeal Set.univ = ⊥ := by
 /-- A standard Levi subgroup is the whole group only for the set of all simple roots. In particular
 the torus is a proper subgroup if there is a root. -/
 @[simp]
-theorem leviHopfIdeal_eq_bot_iff : M.leviHopfIdeal J = ⊥ ↔ J = Set.univ := by
-  rw [← M.leviHopfIdeal_univ, M.leviHopfIdeal_injective.eq_iff]
+theorem standardLeviHopfIdeal_eq_bot_iff : M.standardLeviHopfIdeal J = ⊥ ↔ J = Set.univ := by
+  rw [← M.standardLeviHopfIdeal_univ, M.standardLeviHopfIdeal_injective.eq_iff]
 
 /-- The standard Levi subgroup of the empty set is the centralizer of the torus. -/
-theorem leviHopfIdeal_empty_eq_centralizerHopfIdeal :
-    M.leviHopfIdeal ∅ = centralizerHopfIdeal T.coordinateMap.hom := by
+theorem standardLeviHopfIdeal_empty_eq_centralizerHopfIdeal :
+    M.standardLeviHopfIdeal ∅ = centralizerHopfIdeal T.coordinateMap.hom := by
   obtain ⟨y, hy⟩ := b.exists_isStandardCoweight ∅
-  rw [M.leviHopfIdeal_eq_leviDefiningHopfIdeal hy, cocharacter_def]
+  rw [M.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal hy, cocharacter_def]
   exact leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal
     (M.pairing_ne_zero hy)
 
-include D in
-/-- **The standard Levi subgroup of the empty set is the torus**, for a group with root groups. -/
-theorem leviHopfIdeal_empty_eq_definingIdeal : M.leviHopfIdeal ∅ = T.definingIdeal := by
+/-- **The standard Levi subgroup of the empty set is the torus**, if the zero weight space of the
+torus on the Lie algebra is the Lie algebra of the torus. This holds if the group has root groups
+(`TauCeti.SplitMaximalTorus.RootGroups.mem_adjointWeightSpace_one_iff`) or is reductive over a field
+of characteristic zero (`TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`). -/
+theorem standardLeviHopfIdeal_empty_eq_definingIdeal
+    (h₁ : ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1,
+      Derivation.cotangentLinearEquiv (B := k) x ∈ T.definingIdeal.lieSubalgebra (B := k)) :
+    M.standardLeviHopfIdeal ∅ = T.definingIdeal := by
   obtain ⟨y, hy⟩ := b.exists_isStandardCoweight ∅
-  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective _ T.surjective).toIdeal) := by
-    rw [← T.definingIdeal_eq_kerOfSurjective]
-    exact (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
-  rw [M.leviHopfIdeal_eq_leviDefiningHopfIdeal hy, cocharacter_def,
-    T.definingIdeal_eq_kerOfSurjective]
-  -- The Lie algebra of the torus is the zero weight space.
-  refine leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective T.surjective (fun x hx ↦ ?_)
-    (M.pairing_ne_zero hy)
-  rw [D.adjointWeightSpace_one] at hx
-  obtain ⟨z, rfl⟩ := hx
-  rw [Derivation.cotangentLinearEquiv_dualCotangentMap]
-  exact HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero
-    (fun _ h ↦ (HopfIdeal.mem_kerOfSurjective _ T.surjective).mp h) _
+  rw [M.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal hy, cocharacter_def]
+  exact T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem h₁ (M.pairing_ne_zero hy)
 
 /-- **The standard Levi subgroup is generated by the torus and root groups**: over an algebraically
 closed field `k`, the group `M_J(k)` is generated by `T(k)` and by the `x_i(k)` for the roots `α_i`
 in the span of `J`. -/
-theorem quotientPointsSubgroup_leviHopfIdeal_eq_range_sup_iSup_range [IsAlgClosed k]
+theorem quotientPointsSubgroup_standardLeviHopfIdeal_eq_range_sup_iSup_range [IsAlgClosed k]
     (hD : ∀ i, P'.root i = M.characterEquiv (P.root i)) (J : Set b.support) :
-    quotientPointsSubgroup H (M.leviHopfIdeal J) (CommAlgCat.of k k) =
+    quotientPointsSubgroup H (M.standardLeviHopfIdeal J) (CommAlgCat.of k k) =
       (M.torusPoints (R := k)).range ⊔ ⨆ i ∈ leviRoots P b J, (D.rootPoints (A := k) i).range := by
   obtain ⟨y, hy⟩ := b.exists_isStandardCoweight J
-  rw [M.leviHopfIdeal_eq_leviDefiningHopfIdeal hy,
+  rw [M.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal hy,
     quotientPointsSubgroup_leviDefiningHopfIdeal, cocharacter_def,
     D.levi_cocharacter_eq_range_sup_iSup_range, M.range_torusPoints]
   refine congrArg _ (iSup_congr fun i ↦ iSup_congr_Prop ?_ fun _ ↦ rfl)
@@ -246,13 +243,13 @@ variable [Algebra.Smooth k H] {p : Pinning k H r} {M : p.torus.RootModel p.borel
 /-- **A lift of a based action permutes the standard Levi subgroups**: the coordinate automorphism
 of `q` carries the Hopf ideal of `M_J` to that of `M_{q J}`. -/
 @[simp]
-theorem PinnedAction.map_leviHopfIdeal (q : Q) (J : Set b.support) :
-    (M.leviHopfIdeal J).map (L.coordinate q).asIso.hom.hom =
-      M.leviHopfIdeal (b.basedAutSupportPerm (a q) '' J) := by
+theorem PinnedAction.map_standardLeviHopfIdeal (q : Q) (J : Set b.support) :
+    (M.standardLeviHopfIdeal J).map (L.coordinate q).asIso.hom.hom =
+      M.standardLeviHopfIdeal (b.basedAutSupportPerm (a q) '' J) := by
   have := p.connectedSpace
   obtain ⟨y, hy⟩ := b.exists_isStandardCoweight (b.basedAutSupportPerm (a q) '' J)
-  rw [M.leviHopfIdeal_eq_leviDefiningHopfIdeal hy,
-    M.leviHopfIdeal_eq_leviDefiningHopfIdeal
+  rw [M.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal hy,
+    M.standardLeviHopfIdeal_eq_leviDefiningHopfIdeal
       ((b.isStandardCoweight_coweightEquiv_iff (a q)).mpr hy),
     ← L.cocharacter_comp_coordinate]
   exact (leviDefiningHopfIdeal_eq_map_of_surjective _
@@ -260,14 +257,15 @@ theorem PinnedAction.map_leviHopfIdeal (q : Q) (J : Set b.support) :
 
 /-- **A standard Levi subgroup is stable exactly when its set of simple roots is stable.** -/
 @[simp]
-theorem PinnedAction.isStable_leviHopfIdeal_iff :
-    (M.leviHopfIdeal J).IsStable L.coordinate ↔
+theorem PinnedAction.isStable_standardLeviHopfIdeal_iff :
+    (M.standardLeviHopfIdeal J).IsStable L.coordinate ↔
       ∀ q, Set.MapsTo (b.basedAutSupportPerm (a q)) J J := by
   have := p.connectedSpace
-  have h (q : Q) : (∀ x ∈ M.leviHopfIdeal J, (L.coordinate q).asIso.hom.hom x ∈
-      M.leviHopfIdeal J) ↔ Set.MapsTo (b.basedAutSupportPerm (a q⁻¹)) J J := by
-    rw [← HopfIdeal.map_le_iff, L.map_leviHopfIdeal, M.leviHopfIdeal_le_iff, map_inv, map_inv,
-      Equiv.image_eq_preimage_symm, Set.mapsTo_iff_subset_preimage, Equiv.Perm.inv_def]
+  have h (q : Q) : (∀ x ∈ M.standardLeviHopfIdeal J, (L.coordinate q).asIso.hom.hom x ∈
+      M.standardLeviHopfIdeal J) ↔ Set.MapsTo (b.basedAutSupportPerm (a q⁻¹)) J J := by
+    rw [← HopfIdeal.map_le_iff, L.map_standardLeviHopfIdeal, M.standardLeviHopfIdeal_le_iff,
+      map_inv, map_inv, Equiv.image_eq_preimage_symm, Set.mapsTo_iff_subset_preimage,
+      Equiv.Perm.inv_def]
   simp_rw [HopfIdeal.isStable_iff, h]
   exact ⟨fun h q ↦ inv_inv q ▸ h q⁻¹, fun h q ↦ h q⁻¹⟩
 

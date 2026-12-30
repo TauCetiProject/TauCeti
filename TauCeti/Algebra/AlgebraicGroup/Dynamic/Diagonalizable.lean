@@ -148,11 +148,8 @@ theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*
       DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
   have hconst : constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
       x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
-    have h := mapValue_mapDomain_gaPointsMulEquiv_symm x
-      (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) a
-    rw [AlgHom.mapValue_apply] at h
-    rw [constPoint_apply]
-    exact h
+    rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
+      IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
   have hmul := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
   have hT (n : ℤ) : T n * C a = C a ↔ n = 0 ∨ a = 0 := by
     rw [mul_comm, ← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]

@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWei
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 
 /-!
@@ -67,6 +68,8 @@ so a split torus whose Lie algebra contains `𝔤_1` contains every central subg
   the centralizer of `D(X)`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective`: for regular `ψ`, `Z(λ) = D(X)` if
   the Lie algebra of `D(X)` contains the zero weight space.
+* `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem`: the
+  case of a split maximal torus.
 * `BialgHom.kerOfSurjective_le_of_isCentral`: a split torus whose Lie algebra contains the zero
   weight space contains every central subgroup.
 
@@ -322,3 +325,30 @@ theorem kerOfSurjective_le_of_isCentral {σ : Type u}
 end Centralizer
 
 end BialgHom
+
+namespace TauCeti.SplitMaximalTorus
+
+universe u
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] {r : ℕ}
+
+/-- **The centralizer of a regular cocharacter is the maximal torus**, if the zero weight space of
+the torus on the Lie algebra is the Lie algebra of the torus. This holds for a torus with root
+groups (`TauCeti.SplitMaximalTorus.RootGroups.mem_adjointWeightSpace_one_iff`) and for reductive groups
+in characteristic zero (`TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`). -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem
+    (T : SplitMaximalTorus k H r)
+    (h₁ : ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1,
+      Derivation.cotangentLinearEquiv (B := k) x ∈ T.definingIdeal.lieSubalgebra (B := k))
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (hψ : ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
+      DiagonalizableGroup.pairing α ψ ≠ 0) :
+    leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
+  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective _ T.surjective).toIdeal) := by
+    rw [← T.definingIdeal_eq_kerOfSurjective]
+    exact (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
+  rw [T.definingIdeal_eq_kerOfSurjective] at h₁ ⊢
+  exact BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective T.surjective h₁ hψ
+
+end TauCeti.SplitMaximalTorus

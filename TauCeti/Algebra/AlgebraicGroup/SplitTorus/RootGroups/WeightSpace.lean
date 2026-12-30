@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
@@ -36,7 +37,8 @@ fibres of `G` is used.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_root`: the weight space of `α_i` is the
   image of the differential of `x_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_one`: the weight space of weight `1` is
-  `Lie T`.
+  `Lie T`. `TauCeti.SplitMaximalTorus.RootGroups.mem_adjointWeightSpace_one_iff` states this for the
+  Lie algebra of the closed subgroup `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
@@ -100,6 +102,17 @@ theorem adjointWeightSpace_one :
     Derivation.adjointWeightSpace T.coordinateMap.hom 1 =
       LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) :=
   D.adjointWeightSpace_option_elim none
+
+include D in
+/-- The weight space of weight `1` is the Lie algebra of the closed subgroup `T`, if `T` has a
+system of root groups. -/
+theorem mem_adjointWeightSpace_one_iff {x : Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 ↔
+      Derivation.cotangentLinearEquiv (B := R) x ∈ T.definingIdeal.lieSubalgebra (B := R) := by
+  rw [D.adjointWeightSpace_one, lieSubalgebra_definingIdeal, LieHom.mem_range, LinearMap.mem_range,
+    ← (Derivation.cotangentLinearEquiv (R := R) (B := R)).toEquiv.exists_congr_right]
+  simp_rw [LinearEquiv.coe_toEquiv, derivationCompLieHom_apply,
+    ← Derivation.cotangentLinearEquiv_dualCotangentMap, EmbeddingLike.apply_eq_iff_eq]
 
 /-- The differential of the root group `x_i`, as a linear equivalence from `R` to the root space of
 `α_i`. In particular this root space is free of rank one. -/

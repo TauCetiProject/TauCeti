@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.RootModel
 public import TauCeti.RepresentationTheory.Langlands.LGroup.StandardLevi
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 
 /-!
 # Checks for standard Levi subgroups of the L-group
@@ -48,16 +49,18 @@ example [IsAlgClosed k] :
     rw [rootModel_characterEquiv, LinearEquiv.refl_apply]
 
 /-- The diagonal torus is the standard Levi subgroup of `GLₙ₊₁` for the empty set. -/
-example : (rootModel k n).leviHopfIdeal ∅ = (standardPinning k n).torus.definingIdeal :=
+example : (rootModel k n).standardLeviHopfIdeal ∅ = (standardPinning k n).torus.definingIdeal :=
   have := (standardPinning k n).connectedSpace
-  (rootModel k n).leviHopfIdeal_empty_eq_definingIdeal (standardPinningRootGroups k n)
+  (rootModel k n).standardLeviHopfIdeal_empty_eq_definingIdeal
+    fun _ ↦ (standardPinningRootGroups k n).mem_adjointWeightSpace_one_iff.mp
 
 /-- The torus is a proper subgroup of `GLₙ₊₁` if there is a simple root. -/
 example [Nonempty (diagonalRootBase.{u} n).support] :
     (standardPinning k n).torus.definingIdeal ≠ ⊥ := by
   have := (standardPinning k n).connectedSpace
-  rw [← (rootModel k n).leviHopfIdeal_empty_eq_definingIdeal (standardPinningRootGroups k n), ne_eq,
-    RootModel.leviHopfIdeal_eq_bot_iff]
+  rw [← (rootModel k n).standardLeviHopfIdeal_empty_eq_definingIdeal
+    fun _ ↦ (standardPinningRootGroups k n).mem_adjointWeightSpace_one_iff.mp, ne_eq,
+    RootModel.standardLeviHopfIdeal_eq_bot_iff]
   exact Set.empty_ne_univ
 
 end TauCeti.Langlands.LGroup.StandardLeviChecks
