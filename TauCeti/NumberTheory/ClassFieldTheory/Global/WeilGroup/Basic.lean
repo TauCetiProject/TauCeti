@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
 public import TauCeti.NumberTheory.NumberField.FiniteGaloisIntermediateField
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import Mathlib.LinearAlgebra.Countable
+import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.Galois.GroupTower
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
@@ -57,8 +58,8 @@ the sequence does not matter.
 * `TauCeti.ClassFieldTheory.exists_ker_globalWeilToRelative_subset`: every neighbourhood of `1` in
   `W_K` contains the kernel of some `W_K → W_{L/K}`.
 * `TauCeti.ClassFieldTheory.exists_comp_globalWeilToRelative_eq`: a continuous homomorphism from
-  `W_K` whose image has no small subgroups, for instance a finite image or a complex
-  representation, factors through some `W_{L/K}`.
+  `W_K` whose image has no small subgroups, for instance a finite image in a T₁ group
+  or a finite-dimensional complex representation, factors through some `W_{L/K}`.
 * `TauCeti.ClassFieldTheory.globalWeilToAbsolute_eq_iff`: the image of `w ∈ W_K` in the absolute
   Galois group is determined by the images of `w` in the relative Weil groups.
 * `TauCeti.ClassFieldTheory.exists_forall_globalWeilToRelative_eq_conj`,
@@ -114,6 +115,10 @@ private abbrev weilInclusion {m n : ℕ} (h : m ≤ n) : weilField K m →ₐ[K]
 private def weilTower : GroupTower fun n ↦ RelativeGlobalWeilGroup K (weilField K n) :=
   fun n ↦ ((weilInclusion K n.le_succ).relativeGlobalWeilTransition : _ →* _)
 
+private theorem weilTower_apply (n : ℕ) (w : RelativeGlobalWeilGroup K (weilField K (n + 1))) :
+    weilTower K n w = (weilInclusion K n.le_succ).relativeGlobalWeilTransition w :=
+  rfl
+
 private theorem isOpenQuotientMap_weilTower (n : ℕ) : IsOpenQuotientMap (weilTower K n) :=
   (weilInclusion K n.le_succ).isOpenQuotientMap_relativeGlobalWeilTransition
 
@@ -151,6 +156,10 @@ private def weilTowerHom : GroupTower.Hom (weilTower K)
   comm n w := by
     rw [IntermediateField.galoisGroupTower_def]
     exact ((weilInclusion K n.le_succ).rightHom_relativeGlobalWeilTransition w).symm
+
+private theorem weilTowerHom_app (n : ℕ) :
+    (weilTowerHom K).app n = (relativeGlobalWeilExtension K (weilField K n)).rightHom :=
+  rfl
 
 private theorem continuous_weilTowerHom (n : ℕ) : Continuous ((weilTowerHom K).app n) :=
   (isOpenQuotientMap_rightHom_relativeGlobalWeilExtension K (weilField K n)).continuous
@@ -218,6 +227,7 @@ private theorem kerConj_transitionOfLE {m n : ℕ} (h : m ≤ n) :
     exact KerConj.symm (AlgHom.exists_relativeGlobalWeilTransition_id_eq_conj K _)
   | succ n h ih =>
     rw [GroupTower.transitionOfLE_succ_right _ h]
+    -- `weilTower K n` is the transition map along `weilInclusion K n.le_succ` (`weilTower_apply`).
     exact (ih.comp (weilTower K n)).trans
       ((weilInclusion K h).exists_relativeGlobalWeilTransition_comp_eq_conj
         (weilInclusion K n.le_succ))
@@ -230,6 +240,10 @@ to these projections as they stand. -/
 private def weilProj (n : ℕ) :
     GlobalWeilGroup K →ₜ* RelativeGlobalWeilGroup K (weilField K n) :=
   ⟨(weilTower K).proj n, (weilTower K).continuous_proj n⟩
+
+private theorem weilProj_apply (n : ℕ) (w : GlobalWeilGroup K) :
+    weilProj K n w = (weilTower K).proj n w :=
+  rfl
 
 section Relative
 
@@ -306,10 +320,21 @@ private theorem rightHom_weilProj (n : ℕ) (w : GlobalWeilGroup K) :
     (relativeGlobalWeilExtension K (weilField K n)).rightHom (weilProj K n w) =
       (weilField K n : IntermediateField K (SeparableClosure K)).val.restrictNormalHom
         (globalWeilToAbsolute K w) := by
-  rw [IntermediateField.restrictNormalHom_val]
-  exact (congrArg _ ((weilTower K).proj_apply n w)).trans
-    ((weilTowerHom K).restrictNormalHom_limToGaloisGroup (continuous_weilTowerHom K)
-      (iSup_weilField K) w n).symm
+  -- `globalWeilToAbsolute K` is by definition the homomorphism `limToGaloisGroup` of the tower.
+  have h : AlgEquiv.restrictNormalHom (weilField K n) (globalWeilToAbsolute K w) = _ :=
+    (weilTowerHom K).restrictNormalHom_limToGaloisGroup (continuous_weilTowerHom K)
+      (iSup_weilField K) w n
+  rw [IntermediateField.restrictNormalHom_val, h, weilTowerHom_app]
+  exact congrArg _ ((weilProj_apply K n w).trans ((weilTower K).proj_apply n w))
+
+variable (K) in
+private theorem globalWeilToAbsolute_eq_one_iff_forall_weilProj (w : GlobalWeilGroup K) :
+    globalWeilToAbsolute K w = 1 ↔
+      ∀ n, (relativeGlobalWeilExtension K (weilField K n)).rightHom (weilProj K n w) = 1 := by
+  -- `globalWeilToAbsolute K` is by definition the homomorphism `limToGaloisGroup` of the tower.
+  have h : globalWeilToAbsolute K w = 1 ↔ _ :=
+    (weilTowerHom K).mem_ker_limToGaloisGroup_iff (continuous_weilTowerHom K) (iSup_weilField K)
+  simp only [h, weilTowerHom_app, weilProj_apply, MonoidHom.mem_ker]
 
 variable (ι : L →ₐ[K] SeparableClosure K)
 
@@ -359,12 +384,9 @@ theorem globalWeilToAbsolute_eq_iff {w : GlobalWeilGroup K} {σ : AbsoluteGalois
           (L.toIntermediateField.val.globalWeilToRelative w) =
             L.toIntermediateField.val.restrictNormalHom σ := by
   simp only [AlgHom.rightHom_globalWeilToRelative]
-  refine ⟨fun h L ↦ by rw [h], fun h ↦ AlgEquiv.ext fun x ↦ ?_⟩
-  have hx := FiniteGaloisIntermediateField.subset_adjoin K {x} (Set.mem_singleton x)
-  let L := FiniteGaloisIntermediateField.adjoin K {x}
-  exact (L.toIntermediateField.val.restrictNormalHom_commutes _ ⟨x, hx⟩).symm.trans <|
-    (congrArg (fun τ : Gal(L/K) ↦ L.toIntermediateField.val (τ ⟨x, hx⟩)) (h L)).trans
-      (L.toIntermediateField.val.restrictNormalHom_commutes σ ⟨x, hx⟩)
+  refine ⟨fun h L ↦ by rw [h], fun h ↦ inv_mul_eq_one.1 <|
+    eq_one_of_forall_restrictNormalHom_eq_one fun L ↦ ?_⟩
+  rw [← IntermediateField.restrictNormalHom_val, map_mul, map_inv, h L, inv_mul_cancel]
 
 /-- An element of the global Weil group has trivial image in the absolute Galois group exactly when
 its image in `W_{L/K}` lies in `C_L`, for every finite Galois extension `L/K` in `Kˢ`. -/
@@ -379,7 +401,9 @@ theorem globalWeilToAbsolute_eq_one_iff {w : GlobalWeilGroup K} :
 private theorem mem_ker_globalWeilToRelative_iff (n : ℕ) (w : GlobalWeilGroup K) :
     (weilField K n : IntermediateField K (SeparableClosure K)).val.globalWeilToRelative w = 1 ↔
       w ∈ ((weilTower K).proj n).ker :=
-  (kerConj_globalWeilToRelative_val n).eq_one_iff w
+  -- `weilProj K n` and `(weilTower K).proj n` have the same values (`weilProj_apply`).
+  ((kerConj_globalWeilToRelative_val n).eq_one_iff w).trans
+    (MonoidHom.mem_ker (f := (weilTower K).proj n)).symm
 
 /-- **The kernels of the maps to the relative Weil groups are arbitrarily small**: each
 neighbourhood of `1` in `W_K` contains the kernel of `W_K → W_{L/K}` for some finite Galois
@@ -435,8 +459,9 @@ private theorem weilNormOne_succ_le (n : ℕ) :
     weilNormOne K (n + 1) ≤ (weilNormOne K n).comap (weilTower K n) := by
   rintro _ ⟨c, hc, rfl⟩
   obtain ⟨d, hd, h⟩ := (weilInclusion K n.le_succ).exists_relativeGlobalWeilTransition_inl_eq c
+  rw [Subgroup.mem_comap, weilTower_apply, h]
   exact ⟨d, IdeleClassGroup.mem_normOne_iff.2 (hd.trans (IdeleClassGroup.mem_normOne_iff.1 hc)),
-    h.symm⟩
+    rfl⟩
 
 variable {K}
 
@@ -477,7 +502,9 @@ theorem exists_forall_globalWeilToRelative_eq_conj {H : Type*} [Monoid H] [Topol
     (weilTower K).exists_forall_proj_eq_conj
       (fun n ↦ (isOpenQuotientMap_weilTower K n).continuous) (isCompact_weilNormOne K)
       (weilNormOne_succ_le K) (fun n ↦ f (weilField K n))
-      fun n ↦ KerConj.exists_mem_weilNormOne (hf _ _ (monotone_weilField K n.le_succ))
+      fun n ↦ by
+        simp only [weilTower_apply]
+        exact KerConj.exists_mem_weilNormOne (hf _ _ (monotone_weilField K n.le_succ))
   refine ⟨φ, fun L ↦ ?_⟩
   -- Every `L` lies in some term of the sequence.
   obtain ⟨n, hL⟩ := exists_le_weilField K L.toIntermediateField
@@ -506,9 +533,8 @@ theorem exists_eq_conj_of_forall_globalWeilToRelative_eq_conj {X : Type*}
       (((kerConj_globalWeilToRelative_val n).symm.comp ψ).trans
         (KerConj.trans (h (weilField K n))
           ((kerConj_globalWeilToRelative_val n).comp φ))).exists_mem_weilNormOne
-  refine ⟨z, ((weilTowerHom K).mem_ker_limToGaloisGroup_iff (continuous_weilTowerHom K)
-    (iSup_weilField K)).2 fun n ↦ ?_, hφψ⟩
+  refine ⟨z, (globalWeilToAbsolute_eq_one_iff_forall_weilProj K z).2 fun n ↦ ?_, hφψ⟩
   obtain ⟨c, -, hc⟩ := hz n
-  exact (congrArg _ hc.symm).trans (GroupExtension.rightHom_inl _ c)
+  exact (congrArg _ ((weilProj_apply K n z).trans hc.symm)).trans (GroupExtension.rightHom_inl _ c)
 
 end TauCeti.ClassFieldTheory

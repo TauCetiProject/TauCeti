@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.Int
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Restriction
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.TateCohomology.SplittingModule
@@ -406,16 +407,6 @@ theorem InducesAction.bijective_abelianizationTransfer [Finite G] (hS : S.Induce
   exact ⟨hS.injective_abelianizationTransfer_of_isZero σ hσ (hB _),
     hS.surjective_abelianizationTransfer_of_isZero σ hσ (hB _)⟩
 
-/-- For a subgroup `T` of a subgroup `H` of `G`, the cohomology of `T` with values in a `G`-module
-does not depend on whether `T` is regarded as a subgroup of `H` or of `G`. -/
-private def groupCohomologyResMapSubtypeIso (H : Subgroup G) (T : Subgroup H) (n : ℕ) :
-    groupCohomology (Rep.res T.subtype (Rep.ofMulDistribMulAction H M)) n ≅
-      groupCohomology (Rep.res (T.map H.subtype).subtype (Rep.ofMulDistribMulAction G M)) n :=
-  -- Both representations have the carrier `Additive M`, on which an element of `T` acts as the
-  -- element of `G` that it is.
-  groupCohomology.mapIso (T.equivMapOfInjective _ H.subtype_injective) (LinearEquiv.refl ℤ _)
-    (fun _ ↦ rfl) n
-
 /-- **The abelianization over a subgroup, under Tate's hypotheses.** Under the hypotheses of
 `GroupExtension.InducesAction.bijective_abelianizationTransfer` for `1 → M → E → G → 1`, its
 conclusion holds for the inverse image in `E` of every subgroup `H` of `G`: the transfer to `M`
@@ -429,11 +420,17 @@ theorem InducesAction.bijective_abelianizationTransfer_restrict [Finite G] (hS :
         Nat.card T)
     (hu : Nat.card G ∣ addOrderOf (factorSet σ hσ hS).cohomologyClass) (H : Subgroup G) :
     Function.Bijective (hS.restrict H).abelianizationTransfer := by
+  -- The representation of `H` on `M` is the restriction of that of `G` by definition: both have the
+  -- carrier `Additive M`, on which an element of `H` acts as the element of `G` that it is.
+  let e (T : Subgroup H) (n : ℕ) :
+      groupCohomology (Rep.res T.subtype (Rep.ofMulDistribMulAction H M)) n ≅
+        groupCohomology (Rep.res (T.map H.subtype).subtype (Rep.ofMulDistribMulAction G M)) n :=
+    TauCeti.groupCohomology.resMapSubtypeIso (Rep.ofMulDistribMulAction G M) T n
   refine (hS.restrict H).bijective_abelianizationTransfer (σ.restrict H)
     ((σ.restrict_one_eq_one_iff H).2 hσ)
-    (fun p _ T hT ↦ (h1 p _ (hT.map H.subtype)).of_iso (groupCohomologyResMapSubtypeIso H T 1))
+    (fun p _ T hT ↦ (h1 p _ (hT.map H.subtype)).of_iso (e T 1))
     (fun p _ T hT ↦ ?_) ?_
-  · rw [Nat.card_congr (groupCohomologyResMapSubtypeIso H T 2).toLinearEquiv.toEquiv,
+  · rw [Nat.card_congr (e T 2).toLinearEquiv.toEquiv,
       h2 p _ (hT.map H.subtype), Subgroup.card_map_of_injective H.subtype_injective]
   · rw [hS.cohomologyClass_factorSet_restrict σ hσ H]
     exact groupCohomology.natCard_dvd_addOrderOf_map_subtype hu H

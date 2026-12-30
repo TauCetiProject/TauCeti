@@ -591,18 +591,28 @@ theorem isIso_δ_of_bijective_nsmul {X : ShortComplex (Rep k G)} (hX : X.ShortEx
   isIso_δ_of_isZero hX (n + 1) (ModuleCat.isZero_of_subsingleton _)
     (ModuleCat.isZero_of_subsingleton _)
 
+/-- **The order of a class divides `[G : S]` times the order of its restriction to a subgroup `S`**,
+because corestriction carries the restriction of `u` to `[G : S] • u`. If `S` has infinite index,
+`S.index = 0` and the statement is trivial. -/
+theorem addOrderOf_dvd_index_mul_addOrderOf_map_subtype {A : Rep k G} {n : ℕ}
+    (u : groupCohomology A n) (S : Subgroup G) :
+    addOrderOf u ∣ S.index * addOrderOf (map S.subtype (𝟙 (res S.subtype A)) n u) := by
+  by_cases hS : S.FiniteIndex
+  · refine addOrderOf_dvd_of_nsmul_eq_zero ?_
+    rw [mul_nsmul, ← TauCeti.groupCohomology.map_subtype_id_comp_corestriction_apply S A n u,
+      ← map_nsmul, addOrderOf_nsmul_eq_zero, map_zero]
+  · rw [Subgroup.not_finiteIndex_iff.1 hS, zero_mul]
+    exact dvd_zero _
+
 /-- If the order of a class `u ∈ Hⁿ(G, A)` is divisible by `#G`, then the order of its restriction
-to a subgroup `S` of finite index is divisible by `#S`, because corestriction carries the
-restriction to `[G : S] • u`. For infinite `G` both divisors are zero. -/
+to a subgroup `S` of finite index is divisible by `#S`. For infinite `G` both divisors are zero. -/
 theorem natCard_dvd_addOrderOf_map_subtype {A : Rep k G} {n : ℕ} {u : groupCohomology A n}
     (hu : Nat.card G ∣ addOrderOf u) (S : Subgroup G) [S.FiniteIndex] :
     Nat.card S ∣ addOrderOf (map S.subtype (𝟙 (res S.subtype A)) n u) := by
   refine Nat.dvd_of_mul_dvd_mul_left (Nat.pos_of_ne_zero
     (Subgroup.FiniteIndex.index_ne_zero (H := S))) ?_
   rw [S.index_mul_card]
-  refine hu.trans (addOrderOf_dvd_of_nsmul_eq_zero ?_)
-  rw [mul_nsmul, ← TauCeti.groupCohomology.map_subtype_id_comp_corestriction_apply S A n u,
-    ← map_nsmul, addOrderOf_nsmul_eq_zero, map_zero]
+  exact hu.trans (addOrderOf_dvd_index_mul_addOrderOf_map_subtype u S)
 
 /-- **A class of full `p`-order restricts to a generator on a `p`-subgroup.** Let `u ∈ Hⁿ(G, A)`
 have order divisible by the `p`-part of `#G`, and let `S` be a `p`-subgroup of `G` with
@@ -617,16 +627,15 @@ theorem zmultiples_map_subtype_eq_top [Finite G] {p : ℕ} [Fact p.Prime] {A : R
   have : Finite (groupCohomology (res S.subtype A) n) :=
     Nat.finite_of_card_ne_zero (hcard ▸ Nat.card_pos.ne')
   obtain ⟨b, hb⟩ := hS.exists_card_eq
-  -- `addOrderOf v • [G : S] • u = cor (addOrderOf v • v) = 0`, so `#S ∣ addOrderOf v`.
-  have hcor := TauCeti.groupCohomology.map_subtype_id_comp_corestriction_apply S A n u
-  have hm : (addOrderOf v * S.index) • u = 0 := by
-    rw [mul_comm, mul_nsmul, ← hcor, ← map_nsmul, addOrderOf_nsmul_eq_zero, map_zero]
+  -- The order of `u` divides `[G : S]` times that of `v`, so `#S ∣ addOrderOf v`.
+  have hm : addOrderOf u ∣ addOrderOf v * S.index :=
+    mul_comm S.index _ ▸ addOrderOf_dvd_index_mul_addOrderOf_map_subtype u S
   have hm0 : addOrderOf v ≠ 0 := (addOrderOf_pos v).ne'
   have hi0 : S.index ≠ 0 := Subgroup.index_ne_zero_of_finite
   have hval : padicValNat p S.index + b ≤ padicValNat p (addOrderOf v * S.index) := by
     simp only [Nat.padicValNat_def] at hu ⊢
     rw [← _root_.multiplicity_dvd_iff_le (mul_ne_zero hm0 hi0)]
-    refine dvd_trans ?_ ((hu.trans (addOrderOf_dvd_of_nsmul_eq_zero hm)))
+    refine dvd_trans ?_ (hu.trans hm)
     rw [← S.index_mul_card, hb,
       Nat.multiplicity_mul hi0 (pow_ne_zero _ (Fact.out : p.Prime).ne_zero),
       Nat.multiplicity_prime_pow]

@@ -14,6 +14,7 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Homeomorph.Prod
 
 /-!
 # Strict and proper homomorphisms of topological groups
@@ -178,23 +179,20 @@ cosets of the range of `j`. -/
 index. A continuous additive homomorphism `f` from `G` is a proper map if `f ∘ j` is, because `G` is
 the union of finitely many cosets of the range of `j`. -/]
 theorem isProperMap_of_comp_of_finiteIndex {N G H : Type*} [Group N] [Group G] [Group H]
-    [TopologicalSpace N] [TopologicalSpace G] [TopologicalSpace H] [ContinuousMul G]
-    [ContinuousMul H] {j : N →* G} [j.range.FiniteIndex] {f : G →* H} (hj : Continuous j)
-    (hf : Continuous f) (h : IsProperMap (f.comp j)) : IsProperMap f := by
+    [TopologicalSpace N] [TopologicalSpace G] [TopologicalSpace H]
+    [SeparatelyContinuousMul G] [SeparatelyContinuousMul H] {j : N →* G} [j.range.FiniteIndex]
+    {f : G →* H} (hj : Continuous j) (hf : Continuous f) (h : IsProperMap (f.comp j)) :
+    IsProperMap f := by
   let _ : TopologicalSpace (G ⧸ j.range) := ⊥
   have : DiscreteTopology (G ⧸ j.range) := ⟨rfl⟩
   -- `(q, n) ↦ q.out * j n` maps the product of the finite discrete space `G ⧸ j.range` with `N`
   -- onto `G`, and its composite with `f` is proper.
   refine isProperMap_of_comp_of_surj (f := fun p : (G ⧸ j.range) × N ↦ p.1.out * j p.2)
-    ((continuous_of_discreteTopology.comp continuous_fst).mul (hj.comp continuous_snd))
-    hf ?_ fun g ↦ ?_
-  · have hc (c : G ⧸ j.range → H) : Continuous fun p : (G ⧸ j.range) × H ↦ (p.1, c p.1 * p.2) :=
-      continuous_fst.prodMk
-        (((continuous_of_discreteTopology (f := c)).comp continuous_fst).mul continuous_snd)
-    let e : (G ⧸ j.range) × H ≃ₜ (G ⧸ j.range) × H :=
-      { Equiv.prodShear (.refl _) fun q : G ⧸ j.range ↦ Equiv.mulLeft (f q.out) with
-        continuous_toFun := hc fun q ↦ f q.out
-        continuous_invFun := hc fun q ↦ (f q.out)⁻¹ }
+    (continuous_prod_of_discrete_left.2 fun q ↦ hj.const_mul q.out) hf ?_ fun g ↦ ?_
+  · let e : (G ⧸ j.range) × H ≃ₜ (G ⧸ j.range) × H :=
+      .prodShear (.refl _) (fun q ↦ Equiv.mulLeft (f q.out))
+        (continuous_prod_of_discrete_left.2 fun q ↦ continuous_const_mul (f q.out))
+        (continuous_prod_of_discrete_left.2 fun q ↦ continuous_const_mul (f q.out)⁻¹)
     convert isProperMap_snd_of_compactSpace.comp
       (e.isProperMap.comp ((Homeomorph.refl (G ⧸ j.range)).isProperMap.prodMap h)) using 1
     exact funext fun p ↦ map_mul f _ _
