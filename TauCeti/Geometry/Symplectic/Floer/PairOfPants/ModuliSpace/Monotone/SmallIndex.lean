@@ -8,18 +8,12 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ContractibleOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
-import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Algebra.Order.BigOperators.Group.Finset
-import TauCeti.Data.Fin.Chain
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.BrokenLimit
-import TauCeti.Topology.ContinuousMap.CompactConvergence.Sequential
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Monotone.Family.SmallIndex
 
 /-!
 # Floer pairs of pants of small index do not bubble in monotone manifolds
 
-Let `(M, σ)` be a closed connected symplectic manifold that is positively spherically monotone:
+Let `(M, σ)` be a closed symplectic manifold that is positively spherically monotone:
 `σ = τ c₁` on spherical classes, with `τ > 0`. Let `K` and `J` be smooth Floer data on the pair of
 pants `S = ℂ ∖ {0, 1}`, equal to `H_q(t) dt` and `J_q(t)` far out on every end `q`, with `J` tamed
 by `σ` and nondegenerate one-periodic orbits of the `H_q`. A sequence of Floer pairs of pants with
@@ -39,17 +33,9 @@ translations act freely in the case of nonstationary trajectories. Nothing is as
 the holomorphic spheres of the `J(z, ·)`: neither that the simple ones are regular, nor anything
 about multiply covered or constant components of the trees.
 
-**The proof** compares energies instead of dimensions, as for Floer trajectories in
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Monotone`. By monotonicity the energy of a pair of
-pants `u` with orbits `x_q` is `(τ / 2) ind(u) - ∫_S R_K(u)` plus a constant that depends only on
-the `x_q`, where `R_K` is the curvature of `K`
-(`setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub` in the namespace
-`TauCeti.SmoothTwoForm.IsFloerPairOfPants`). The constants for the limit pair of pants and for the
-trajectories add up to that for the sequence, and the curvature integrals converge, since bubbling
-points form a null set. So the indices of the pieces of the limit add up to at most the index `d` of
-the sequence, and the difference is `2 / τ` times the energy of the spheres. The sum has the parity
-of `d` (`TauCeti.SmoothTwoForm.exists_subseq_isFloerPairOfPants_index_add_sum_index_le`), and it is
-nonnegative. So it is `d` if `d ≤ 1`, and there are no spheres.
+The results are the case of a constant family of data of those of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Monotone.Family.SmallIndex`, where the
+proof is explained.
 
 ## Main results
 
@@ -92,7 +78,7 @@ open Floer TauCeti.ThricePuncturedSphere.Puncture
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
-  [CompactSpace M] [T2Space M] [PathConnectedSpace M] {σ : SmoothTwoForm I M}
+  [CompactSpace M] [T2Space M] {σ : SmoothTwoForm I M}
   {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
@@ -122,154 +108,49 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
       (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
   (hτ : 0 < τ) (hmon : ∀ s ∈ sphericalClasses M 1, a s = τ * c s)
 
-section Levels
+/-! ### The constant family
 
-/-! ### The chains of levels along an end -/
+Fixed data are the values of a constant family of data over the real line, at the parameter `0`. -/
 
-variable {q : Puncture} {m : ℕ} {γ : Fin (m + 1) → contractiblePeriodicSolutions
-    (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1}
-  {w : Fin m → ℝ × ℝ → M}
-  (hw : ∀ i, IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) (γ i.castSucc).val
-    (γ i.succ).val (w i))
-  {y₀ y₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
-  (hγ₀ : γ 0 = positiveEndOrbit σ H q y₀) (hγ₁ : γ (Fin.last m) = positiveEndOrbit σ H q y₁)
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [CompactSpace M] [T2Space M] in
+include hK in
+private theorem contMDiffAt_const_family (p : ℝ) (_ : p ∈ univ) (z : ℝ × ℝ)
+    (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :
+    ContMDiffAt ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      (fun r : (ℝ × (ℝ × ℝ)) × M ↦ K (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x) :=
+  (hK z hz x v).comp ((p, z), x) (contMDiff_fst.snd.prodMk contMDiff_snd).contMDiffAt
 
-include hH hnd hw hγ₀ hγ₁
+omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
+include hJ in
+private theorem contDiffOn_almostComplexInChartAt_const_family (α : M) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (uncurry fun _ : ℝ ↦ J))
+      ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
+  contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩
 
-omit [PathConnectedSpace M] in
-include hJ hJt hJe hmon in
-/-- The energies of a chain of Floer trajectories along the end `q`, from the orbit `y₀` of `H_q` to
-the orbit `y₁`, add up to `τ / 2` times the sum of their indices plus the difference of the
-augmented actions of `y₁` and `y₀`, with the sign of the end. -/
-private theorem sum_setIntegral_floerEnergyDensity_level (κ : ∀ j, OrbitCapClass a c (γ j)) :
-    ∑ i, ∫ z in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H q w.2) (w i) z =
-      τ / 2 * ∑ i, (hw i).index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q))
-          (κ i.castSucc) (κ i.succ) +
-        q.endSign * augmentedAction τ hσ ha hc (hHs q) y₁ -
-        q.endSign * augmentedAction τ hσ ha hc (hHs q) y₀ := by
-  obtain ⟨hJq, hJqt, hJqp⟩ :=
-    hσ.isNondegenerate.contDiffOn_and_tames_and_periodic_of_positiveEndChart hJ hJt hJe
-  have hnd' (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1) :=
-    hnd q _ (contractiblePeriodicSolutions_subset y.property)
-  rw [IsFloerTrajectory.sum_setIntegral_floerEnergyDensity_eq_mul_sum_index_add_augmentedAction_sub
-    hσ ha hc _ (periodic_positiveEndHamiltonian (hH q)) (hJq q) (hJqp q) (hJqt q) hmon hw κ,
-    hγ₀, hγ₁, augmentedAction_positiveEndOrbit hσ (hH q) (hHs q) (hnd' y₀) ha hc hmon,
-    augmentedAction_positiveEndOrbit hσ (hH q) (hHs q) (hnd' y₁) ha hc hmon]
+variable
+  (hpants : ∀ ⦃y : ∀ q, contractiblePeriodicSolutions
+      (fun t ↦ σ.hamiltonianVectorField (H q t)) 1⦄ ⦃v : ℝ × ℝ → M⦄
+    (hv : IsFloerPairOfPants σ K J (fun q t ↦ (y q).val (q.endSign * t)) v)
+    (κ : ∀ q, OrbitCapClass a c (y q)), 0 ≤ hv.index hσ hc hHs κ)
+  (hind : ∀ q ⦃y₀ y₁ : contractiblePeriodicSolutions
+      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1⦄ ⦃w : ℝ × ℝ → M⦄
+    (hw : IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) y₀.val y₁.val w)
+    (κ₀ : OrbitCapClass a c y₀) (κ₁ : OrbitCapClass a c y₁),
+    0 ≤ hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁)
+  (hind_eq : ∀ q ⦃y₀ y₁ : contractiblePeriodicSolutions
+      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1⦄ ⦃w : ℝ × ℝ → M⦄
+    (hw : IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) y₀.val y₁.val w)
+    (κ₀ : OrbitCapClass a c y₀) (κ₁ : OrbitCapClass a c y₁),
+    hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁ = 0 → y₀ = y₁)
 
-omit [PathConnectedSpace M] in
-/-- The sum of the indices of a chain of Floer trajectories along the end `q`, from the orbit `y₀`
-of `H_q` to the orbit `y₁`, has the parity of the difference of the gradings. -/
-private theorem even_sum_index_level_sub (κ : ∀ j, OrbitCapClass a c (γ j))
-    (κ₀ : OrbitCapClass a c y₀) (κ₁ : OrbitCapClass a c y₁) :
-    Even (∑ i, (hw i).index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q))
-        (κ i.castSucc) (κ i.succ) -
-      (CappedOrbit.hamiltonianGrading hσ hc (hHs q) ⟨y₁, κ₁⟩ -
-        CappedOrbit.hamiltonianGrading hσ hc (hHs q) ⟨y₀, κ₀⟩)) := by
-  have key {γ' : contractiblePeriodicSolutions
-        (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1}
-      {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
-      (h : γ' = positiveEndOrbit σ H q y) (k : OrbitCapClass a c γ') (κ : OrbitCapClass a c y) :
-      Even (CappedOrbit.hamiltonianGrading hσ hc
-        (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) ⟨γ', k⟩ -
-          CappedOrbit.hamiltonianGrading hσ hc (hHs q) ⟨y, κ⟩) := by
-    subst h
-    exact even_hamiltonianGrading_positiveEndOrbit_sub hσ (hH q) (hHs q)
-      (hnd q _ (contractiblePeriodicSolutions_subset y.property)) hc k κ
-  have h₀ := key hγ₀ (κ 0) κ₀
-  have h₁ := key hγ₁ (κ (Fin.last m)) κ₁
-  have h := IsFloerTrajectory.even_sum_index_sub hσ hc
-    (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) hw κ
-  rw [Int.even_iff] at *
-  lia
-
-end Levels
-
-section Configuration
-
-/-! ### Broken configurations without spheres -/
-
-variable {y : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
-  {v : ℝ × ℝ → M} (hv : IsFloerPairOfPants σ K J (fun q t ↦ (y q).val (q.endSign * t)) v)
-  {m : Puncture → ℕ} {γ : ∀ q, Fin (m q + 1) → contractiblePeriodicSolutions
-    (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1}
-  {w : ∀ q, Fin (m q) → ℝ × ℝ → M}
-  (hw : ∀ q i, IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) (γ q i.castSucc).val
-    (γ q i.succ).val (w q i))
-  (hγ₀ : ∀ q, γ q 0 = positiveEndOrbit σ H q (y q))
-  (hγ₁ : ∀ q, γ q (Fin.last (m q)) = positiveEndOrbit σ H q (x q))
-  (κ' : ∀ q, OrbitCapClass a c (y q)) (k : ∀ q j, OrbitCapClass a c (γ q j))
-
-include hH hnd hγ₀ hγ₁
-
-include hK hKH hJ hJt hJe hmon in
-/-- The energy of a Floer pair of pants `v` with chains of levels up to the orbits `x_q` is
-`(τ / 2) (ind + n) + Â(x_0) + Â(x_1) - Â(x_∞) - ∫_S R_K(v)`, where `ind` is the sum of the indices
-of `v` and of the levels: the augmented actions of all other orbits cancel. -/
-private theorem setIntegral_floerEnergyDensity_add_sum_level :
-    (∫ z in thricePuncturedSphereReal, σ.floerEnergyDensity
-        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z) +
-      ∑ q, ∑ i, ∫ z in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H q w.2) (w q i) z =
-      τ / 2 * ((hv.index hσ hc hHs κ' + ∑ q, ∑ i, (hw q i).index hσ hc
-          (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (k q i.castSucc) (k q i.succ) : ℤ) +
-          (Module.finrank ℝ E / 2 : ℕ)) +
-        ∑ q, q.endSign * augmentedAction τ hσ ha hc (hHs q) (x q) -
-        ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
-          (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (v z) := by
-  rw [hv.setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub hσ hc hHs ha hmon
-      hK hKH hH hJ hJt hJe κ',
-    Finset.sum_congr rfl fun q _ ↦ sum_setIntegral_floerEnergyDensity_level hσ ha hc hH hHs hJ hJt
-      hJe hnd hmon (hw q) (hγ₀ q) (hγ₁ q) (k q), Finset.sum_sub_distrib, Finset.sum_add_distrib,
-    ← Finset.mul_sum, Int.cast_add, Int.cast_sum]
-  ring
-
-omit [PathConnectedSpace M] in
-/-- The sum of the indices of a Floer pair of pants with chains of levels up to the orbits `x_q` has
-the parity of the index of any Floer pair of pants with the orbits `x_q`. -/
-private theorem even_index_add_sum_index_sub {u : ℝ × ℝ → M}
-    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
-    (κ : ∀ q, OrbitCapClass a c (x q)) :
-    Even (hv.index hσ hc hHs κ' + ∑ q, ∑ i, (hw q i).index hσ hc
-      (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (k q i.castSucc) (k q i.succ) -
-        hu.index hσ hc hHs κ) := by
-  have h₁ := hv.even_index_sub hσ hc hHs κ' κ'
-  have h₂ := hu.even_index_sub hσ hc hHs κ κ
-  have h₃ (q : Puncture) := even_sum_index_level_sub hσ hc hH hHs hnd (hw q) (hγ₀ q) (hγ₁ q) (k q)
-    (κ' q) (κ q)
-  have h₄ := h₃ .zero
-  have h₅ := h₃ .one
-  have h₆ := h₃ .inf
-  rw [Puncture.sum_univ]
-  rw [Int.even_iff] at *
-  lia
-
-end Configuration
-
-omit [I.Boundaryless] [T2Space M] [PathConnectedSpace M] in
-include hσ hK hKH hH hHs in
-/-- Along a subsequence of any sequence of maps `S → M` the integrated curvatures converge to some
-`ρ`, and are all greater than `ρ - η`, for a given `η > 0`. -/
-private theorem exists_strictMono_tendsto_setIntegral_hamiltonianCurvature (u : ℕ → ℝ × ℝ → M)
-    {η : ℝ} (hη : 0 < η) :
-    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ ρ : ℝ,
-      Tendsto (fun k ↦ ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
-        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u (φ k) z)) atTop (𝓝 ρ) ∧
-      ∀ k, ρ - η < ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
-        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u (φ k) z) := by
-  obtain ⟨C, -, hC⟩ := hσ.isNondegenerate
-    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
-      (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
-      isCompact_univ
-  obtain ⟨ρ, -, φ, hφ, hρ⟩ := (isCompact_Icc (a := -C) (b := C)).tendsto_subseq
-    fun k ↦ abs_le.1 (hC (u k) (mapsTo_univ _ _))
-  obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 (hρ.eventually_const_lt (sub_lt_self ρ hη))
-  exact ⟨fun k ↦ φ (k + k₀), hφ.comp (strictMono_id.add_const k₀), ρ,
-    hρ.comp (tendsto_add_atTop_nat k₀), fun k ↦ hk₀ (k + k₀) (Nat.le_add_left _ _)⟩
+include hpants in
+private theorem index_add_zero_nonneg_const_family (p : ℝ) (_ : p ∈ ({0} : Set ℝ))
+    ⦃y : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1⦄
+    ⦃v : ℝ × ℝ → M⦄ (hv : IsFloerPairOfPants σ K J (fun q t ↦ (y q).val (q.endSign * t)) v)
+    (κ : ∀ q, OrbitCapClass a c (y q)) : 0 ≤ hv.index hσ hc hHs κ + 0 := by
+  rw [add_zero]
+  exact hpants hv κ
 
 include hσ ha hK hKH hH hJ hJt hJe hnd hτ hmon
 
@@ -314,67 +195,14 @@ theorem exists_subseq_isFloerPairOfPants_index_add_sum_index_le {d : ℤ} {u : �
             ∀ q i z, Tendsto (fun p : ℕ × (ℝ × ℝ) ↦
               u (φ p.1) (positiveEndChart q (p.2 + (s q i p.1, 0)))) (atTop ×ˢ 𝓝 z)
               (𝓝 (w q i z))) := by
-  have hω := hσ.isNondegenerate
-  obtain ⟨ε, hε, key⟩ := exists_pos_forall_exists_strictMono_levels_isFloerPairOfPants
-    hω hK hKH hH hHs hJ hJt hJe hnd
-  obtain ⟨η, hη, hηε, hητ⟩ : ∃ η > 0, η < ε ∧ η < τ / 2 :=
-    ⟨min ε (τ / 2) / 2, by positivity,
-      (half_lt_self (by positivity)).trans_le (min_le_left _ _),
-      (half_lt_self (by positivity)).trans_le (min_le_right _ _)⟩
-  -- Pass to a subsequence along which the integrated curvatures converge, to `ρ`, so that the
-  -- energies are at most their limit plus the small `η`.
-  obtain ⟨φ₀, hφ₀, ρ, hρ, hρη⟩ :=
-    exists_strictMono_tendsto_setIntegral_hamiltonianCurvature hσ hK hKH hH hHs u hη
-  obtain ⟨φ₁, hφ₁, y, v, m, s, γ, w, hv, hw, hγ₀, hγ₁, htop, hs, ⟨Z, hZ⟩, hle, hconv⟩ :=
-    key (u := fun k ↦ u (φ₀ k)) (A := τ / 2 * (d + (Module.finrank ℝ E / 2 : ℕ)) +
-      ∑ q, q.endSign * augmentedAction τ hσ ha hc (hHs q) (x q) - ρ + η) (fun k ↦ hu _) fun k ↦ by
-        rw [(hu _).setIntegral_floerEnergyDensity_eq_mul_index_add_sum_augmentedAction_sub hσ hc hHs
-          ha hmon hK hKH hH hJ hJt hJe κ, hud]
-        linarith [hρη k]
-  -- The curvature integral of the limit is `ρ`, since the bubbling points form a null set.
-  have hRv : ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
-      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (v z) = ρ := tendsto_nhds_unique
-    (hω.tendsto_setIntegral_hamiltonianCurvature_of_eq_smul_endAngularForm
-      (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
-      (fun n ↦ (hu (φ₀ (φ₁ n))).contMDiffOn_one.continuousOn) <| by
-        filter_upwards [ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet,
-          ae_restrict_of_ae (Z.finite_toSet.countable.ae_notMem volume)] with z hz hzZ
-        exact hZ z ⟨hz, hzZ⟩)
-    (hρ.comp hφ₁.tendsto_atTop)
-  refine ⟨_, hφ₀.comp hφ₁, y, v, hv, m, s, γ, w, hw, hγ₀, hγ₁, htop, hs, fun κ' k ↦ ?_⟩
-  rw [setIntegral_floerEnergyDensity_add_sum_level hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hmon hv hw
-    hγ₀ hγ₁ κ' k] at hle hconv
-  rw [hRv] at hle hconv
-  have hpar := even_index_add_sum_index_sub hσ hc hH hHs hnd hv hw hγ₀ hγ₁ κ' k (hu 0) κ
-  rw [hud] at hpar
-  set D := hv.index hσ hc hHs κ' + ∑ q, ∑ i, (hw q i).index hσ hc
-    (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (k q i.castSucc) (k q i.succ)
-  refine ⟨?_, hpar, fun h ↦ hconv ?_⟩
-  · have h : τ / 2 * (D - d : ℝ) < τ / 2 * 1 := by linarith
-    have h' : ((D - d : ℤ) : ℝ) < (1 : ℤ) := by
-      push_cast
-      exact lt_of_mul_lt_mul_left h (half_pos hτ).le
-    have := Int.cast_lt.1 h'
-    lia
-  · rw [h]
-    linarith
-
-variable
-  (hpants : ∀ ⦃y : ∀ q, contractiblePeriodicSolutions
-      (fun t ↦ σ.hamiltonianVectorField (H q t)) 1⦄ ⦃v : ℝ × ℝ → M⦄
-    (hv : IsFloerPairOfPants σ K J (fun q t ↦ (y q).val (q.endSign * t)) v)
-    (κ : ∀ q, OrbitCapClass a c (y q)), 0 ≤ hv.index hσ hc hHs κ)
-  (hind : ∀ q ⦃y₀ y₁ : contractiblePeriodicSolutions
-      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1⦄ ⦃w : ℝ × ℝ → M⦄
-    (hw : IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) y₀.val y₁.val w)
-    (κ₀ : OrbitCapClass a c y₀) (κ₁ : OrbitCapClass a c y₁),
-    0 ≤ hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁)
-  (hind_eq : ∀ q ⦃y₀ y₁ : contractiblePeriodicSolutions
-      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1⦄ ⦃w : ℝ × ℝ → M⦄
-    (hw : IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) y₀.val y₁.val w)
-    (κ₀ : OrbitCapClass a c y₀) (κ₁ : OrbitCapClass a c y₁),
-    hw.index hσ hc (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁ = 0 → y₀ = y₁)
+  obtain ⟨φ, hφ, -, -, -, h⟩ :=
+    exists_subseq_isFloerPairOfPants_family_index_add_sum_index_le (O := univ)
+      (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
+      isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
+      (contDiffOn_almostComplexInChartAt_const_family hJ)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe)
+      (p := fun _ ↦ 0) (fun _ ↦ rfl) hu κ hud
+  exact ⟨φ, hφ, h⟩
 
 include hpants hind
 
@@ -414,23 +242,15 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one {d : ℤ} (hd :
           hv.index hσ hc hHs κ' + ∑ q, ∑ i, (hw q i).index hσ hc
             (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (k q i.castSucc) (k q i.succ) =
               d := by
-  obtain ⟨φ, hφ, y, v, hv, m, s, γ, w, hw, hγ₀, hγ₁, htop, hs, key⟩ :=
-    exists_subseq_isFloerPairOfPants_index_add_sum_index_le hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hτ
-      hmon hu κ hud
-  -- The total index is nonnegative, at most `1`, and of the parity of `d ≤ 1`, so it is `d`.
-  have hd' (κ' : ∀ q, OrbitCapClass a c (y q)) (k : ∀ q j, OrbitCapClass a c (γ q j)) :
-      hv.index hσ hc hHs κ' + ∑ q, ∑ i, (hw q i).index hσ hc
-        (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (k q i.castSucc) (k q i.succ) = d := by
-    obtain ⟨hle, hpar, -⟩ := key κ' k
-    have h₀ := hpants hv κ'
-    have h₁ := Finset.sum_nonneg fun q (_ : q ∈ Finset.univ) ↦ Finset.sum_nonneg
-      fun i (_ : i ∈ Finset.univ) ↦ hind q (hw q i) (k q i.castSucc) (k q i.succ)
-    rw [Int.even_iff] at hpar
-    lia
-  let κ' (q : Puncture) : OrbitCapClass a c (y q) := Classical.arbitrary _
-  let k (q : Puncture) (j : Fin (m q + 1)) : OrbitCapClass a c (γ q j) := Classical.arbitrary _
-  obtain ⟨hconv, hlev⟩ := (key κ' k).2.2 (hd' κ' k)
-  exact ⟨φ, hφ, y, v, hv, m, s, γ, w, hw, hγ₀, hγ₁, htop, hs, hconv, hlev, hd'⟩
+  obtain ⟨φ, hφ, -, -, -, h⟩ :=
+    exists_subseq_tendsto_isFloerPairOfPants_family_of_index_add_le_one (O := univ)
+      (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
+      isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
+      (contDiffOn_almostComplexInChartAt_const_family hJ)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
+      (index_add_zero_nonneg_const_family hσ hc hHs hpants) hind
+      (by rwa [add_zero]) (p := fun _ ↦ 0) (fun _ ↦ rfl) hu κ hud
+  exact ⟨φ, hφ, h⟩
 
 include hind_eq
 
@@ -447,23 +267,15 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero {u : ℕ → �
       (hv : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) v),
       hv.index hσ hc hHs κ = 0 ∧ ∀ z ∈ thricePuncturedSphereReal,
         Tendsto (fun p : ℕ × (ℝ × ℝ) ↦ u (φ p.1) p.2) (atTop ×ˢ 𝓝 z) (𝓝 (v z)) := by
-  obtain ⟨φ, hφ, y, v, hv, m, s, γ, w, hw, hγ₀, hγ₁, -, -, hconv, -, hsum⟩ :=
-    exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
-      hτ hmon hpants hind zero_le_one hu κ hu₀
-  let k (q : Puncture) (j : Fin (m q + 1)) : OrbitCapClass a c (γ q j) := Classical.arbitrary _
-  have hnn (q : Puncture) (i : Fin (m q)) := hind q (hw q i) (k q i.castSucc) (k q i.succ)
-  have hnn' (q : Puncture) := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hnn q i
-  have h₁ := Finset.sum_nonneg fun q (_ : q ∈ Finset.univ) ↦ hnn' q
-  -- All trajectories have index `0`, so they do not change the orbits.
-  obtain rfl : y = x := funext fun q ↦ (positiveEndOrbit σ H q).injective <| by
-    have h := hsum (fun _ ↦ Classical.arbitrary _) k
-    have h₀ := hpants hv fun _ ↦ Classical.arbitrary _
-    have hq := (Finset.sum_eq_zero_iff_of_nonneg fun q _ ↦ hnn' q).1 (by lia) q (Finset.mem_univ q)
-    have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hnn q i).1 hq
-    rw [← hγ₀, ← hγ₁]
-    exact Fin.induction rfl (fun i h ↦ h.trans (hind_eq q (hw q i) _ _ (hi i (Finset.mem_univ i))))
-      (Fin.last (m q))
-  exact ⟨φ, hφ, v, hv, by linarith [hsum κ k, hpants hv κ], hconv⟩
+  obtain ⟨φ, hφ, -, -, -, h⟩ :=
+    exists_subseq_tendsto_isFloerPairOfPants_family_of_index_add_eq_zero (O := univ)
+      (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
+      isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
+      (contDiffOn_almostComplexInChartAt_const_family hJ)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
+      (index_add_zero_nonneg_const_family hσ hc hHs hpants) hind hind_eq
+      (p := fun _ ↦ 0) (fun _ ↦ rfl) hu κ (by simpa only [add_zero] using hu₀)
+  exact ⟨φ, hφ, by simpa only [add_zero] using h⟩
 
 /-- **The Floer pairs of pants of index zero form a compact set in a monotone manifold.** Under the
 assumptions of `exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero`, the maps `S → M` which
@@ -474,17 +286,20 @@ theorem isCompact_setOf_isFloerPairOfPants_index_eq_zero (κ : ∀ q, OrbitCapCl
     IsCompact {f : C(thricePuncturedSphereReal, M) | ∃ (u : ℝ × ℝ → M)
       (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
       hu.index hσ hc hHs κ = 0 ∧ ∀ z, f z = u z} := by
-  have : MetrizableSpace M := Manifold.metrizableSpace I M
-  have h := isOpen_thricePuncturedSphereReal.isCompact_setOf_exists_forall_apply_eq
-    (P := fun u : ℝ × ℝ → M ↦
-      ∃ hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u,
-        hu.index hσ hc hHs κ = 0) fun u hu ↦ by
-    choose hu hu₀ using hu
-    obtain ⟨φ, hφ, v, hv, hv₀, hconv⟩ :=
-      exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero hσ ha hc hK hKH hH hHs hJ hJt hJe
-        hnd hτ hmon hpants hind hind_eq hu κ hu₀
-    exact ⟨φ, hφ, v, ⟨hv, hv₀⟩, hconv⟩
-  simpa only [exists_and_right] using h
+  have h := (isCompact_setOf_isFloerPairOfPants_family_index_add_eq_zero (O := univ)
+      (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
+      isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
+      (contDiffOn_almostComplexInChartAt_const_family hJ)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
+      (index_add_zero_nonneg_const_family hσ hc hHs hpants) hind hind_eq
+      κ).image continuous_snd
+  convert h using 1
+  ext f
+  constructor
+  · intro hf
+    exact ⟨(0, f), ⟨rfl, by simpa only [mem_ofPred_eq, add_zero] using hf⟩, rfl⟩
+  · rintro ⟨⟨p, g⟩, ⟨-, hu⟩, rfl⟩
+    simpa only [mem_ofPred_eq, add_zero] using hu
 
 /-- **Floer pairs of pants of index one break at most once in a monotone manifold.** Under the
 assumptions of `exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_zero`, a sequence of Floer
@@ -517,41 +332,14 @@ theorem exists_subseq_tendsto_isFloerPairOfPants_of_index_eq_one {u : ℕ → �
               Tendsto s atTop atTop ∧
               ∀ z, Tendsto (fun p : ℕ × (ℝ × ℝ) ↦
                 u (φ p.1) (positiveEndChart q (p.2 + (s p.1, 0)))) (atTop ×ˢ 𝓝 z) (𝓝 (w z))) := by
-  obtain ⟨φ, hφ, y, v, hv, m, s, γ, w, hw, hγ₀, hγ₁, htop, -, hconv, hlev, hsum⟩ :=
-    exists_subseq_tendsto_isFloerPairOfPants_of_index_le_one hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
-      hτ hmon hpants hind le_rfl hu κ hu₁
-  refine ⟨φ, hφ, y, v, hv, hconv, ?_⟩
-  let κ₀ (q : Puncture) : OrbitCapClass a c (y q) := Classical.arbitrary _
-  let k (q : Puncture) (j : Fin (m q + 1)) : OrbitCapClass a c (γ q j) := Classical.arbitrary _
-  -- The levels of all ends, indexed together, and their indices.
-  let ν (p : Σ q, Fin (m q)) : ℤ := (hw p.1 p.2).index hσ hc
-    (contMDiff_uncurry_positiveEndHamiltonian (hHs p.1)) (k p.1 p.2.castSucc) (k p.1 p.2.succ)
-  have hν (p) : 0 ≤ ν p := hind _ (hw p.1 p.2) _ _
-  have hν₀ {p} (h : ν p = 0) : γ p.1 p.2.castSucc = γ p.1 p.2.succ := hind_eq _ (hw p.1 p.2) _ _ h
-  have htot : hv.index hσ hc hHs κ₀ + ∑ p, ν p = 1 := by
-    rw [Fintype.sum_sigma]
-    exact hsum κ₀ k
-  -- An end all of whose levels have index `0` has the orbit of the sequence.
-  have hend {q : Puncture} (h : ∀ i, ν ⟨q, i⟩ = 0) : y q = x q :=
-    (positiveEndOrbit σ H q).injective <| by
-      rw [← hγ₀, ← hγ₁]
-      exact Fin.induction rfl (fun i hi ↦ hi.trans (hν₀ (h i))) (Fin.last (m q))
-  obtain ⟨hv₁, h⟩ | ⟨hv₀, ⟨q, i⟩, hi₁, hother⟩ :=
-    Fintype.eq_one_or_exists_eq_one_of_add_sum_eq_one (hpants hv κ₀) hν htot
-  · exact .inl ⟨funext fun q ↦ hend fun i ↦ h _, fun κ' ↦
-      (hv.index_eq_index hσ hc hHs κ' κ₀).trans hv₁⟩
-  obtain ⟨hs₀, hs₁⟩ := Fin.apply_castSucc_eq_apply_zero_and_apply_succ_eq_apply_last
-    (γ := γ q) fun j hj ↦ hν₀ (hother ⟨q, j⟩ fun h ↦ hj (by simpa using h))
-  -- Read the level as a trajectory between the orbits of `v` and of the sequence.
-  have hcast {z₀ z₁} (h₀ : γ q i.castSucc = z₀) (h₁ : γ q i.succ = z₁) :
-      ∃ hw' : IsFloerTrajectory σ (positiveEndHamiltonian H q) (Jq q) z₀.val z₁.val (w q i),
-        ∀ κ₀ κ₁, hw'.index (a := a) hσ hc
-          (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) κ₀ κ₁ = 1 := by
-    subst h₀ h₁
-    exact ⟨hw q i, fun κ₀ κ₁ ↦ ((hw q i).index_eq_index hσ hc _ _ _ _ _).trans hi₁⟩
-  obtain ⟨hwi, hwi₁⟩ := hcast (hs₀.trans (hγ₀ q)) (hs₁.trans (hγ₁ q))
-  exact .inr ⟨fun κ' ↦ (hv.index_eq_index hσ hc hHs κ' κ₀).trans hv₀, q,
-    fun r hr ↦ hend fun j ↦ hother _ fun h ↦ hr (congrArg Sigma.fst h), s q i, w q i, hwi, hwi₁,
-    htop q i, hlev q i⟩
+  obtain ⟨φ, hφ, -, -, -, h⟩ :=
+    exists_subseq_tendsto_isFloerPairOfPants_family_of_index_add_eq_one (O := univ)
+      (C := {(0 : ℝ)}) (K := fun _ ↦ K) (J := fun _ ↦ J) hσ ha hc hH hHs hnd hτ hmon isOpen_univ
+      isCompact_singleton (subset_univ _) (contMDiffAt_const_family hK) (fun _ _ ↦ hKH)
+      (contDiffOn_almostComplexInChartAt_const_family hJ)
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (j := 0)
+      (index_add_zero_nonneg_const_family hσ hc hHs hpants) hind hind_eq
+      (p := fun _ ↦ 0) (fun _ ↦ rfl) hu κ (by simpa only [add_zero] using hu₁)
+  exact ⟨φ, hφ, by simpa only [add_zero] using h⟩
 
 end TauCeti.SmoothTwoForm

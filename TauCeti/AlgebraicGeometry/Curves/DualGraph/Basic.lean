@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Tactic.FinCases
 import TauCeti.Data.Fin.Rev
+import TauCeti.Logic.Relation
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 
@@ -37,6 +38,8 @@ and semistable when none has negative degree; `TauCeti.DualGraph.IsStable` and
 
 ## Main results
 
+* `TauCeti.DualGraph.exists_endpoint_and_not_endpoint_rev`: if some but not all vertices have a
+  property, then some edge joins a vertex with the property to one without it.
 * `TauCeti.DualGraph.sum_valence`: the handshake identity `∑ᵥ val(v) = 2 · #edges`.
 * `TauCeti.DualGraph.card_vertex_le_card_edge_add_one`: a connected graph has at most one more
   vertex than it has edges, so the first Betti number is computed without truncation
@@ -267,6 +270,17 @@ theorem eq_of_forall_endpoint_zero_eq_iff {v : G.Vertex}
     · rw [← he₁, ← h, he₀]
     · rw [← he₀, h, he₁]
 
+variable {G} in
+/-- If some vertices of a dual graph have a property and others do not, then some edge joins a
+vertex with the property to one without it: the graph is connected. -/
+theorem exists_endpoint_and_not_endpoint_rev {P : G.Vertex → Prop} {a b : G.Vertex} (ha : P a)
+    (hb : ¬ P b) : ∃ e i, P (G.endpoint e i) ∧ ¬ P (G.endpoint e i.rev) := by
+  obtain ⟨v, hv, w, hw, hvw⟩ := (Relation.forall_reflTransGen_iff G.Adj).mp G.reflTransGen_adj
+    {v | P v} ⟨a, ha⟩ ((Set.ne_univ_iff_exists_notMem _).mpr ⟨b, hb⟩)
+  obtain ⟨e, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := adj_iff.mp hvw
+  · exact ⟨e, 0, hv, hw⟩
+  · exact ⟨e, 1, hv, hw⟩
+
 /-- A connected graph has at most one more vertex than it has edges. -/
 theorem card_vertex_le_card_edge_add_one :
     Fintype.card G.Vertex ≤ Fintype.card G.Edge + 1 := by
@@ -305,6 +319,24 @@ theorem sum_valence : ∑ v, G.valence v = 2 * Fintype.card G.Edge := by
 
 lemma valence_eq_zero_iff {v : G.Vertex} : G.valence v = 0 ↔ ∀ e i, G.endpoint e i ≠ v := by
   simp [valence, filter_eq_empty_iff]
+
+variable {G} in
+/-- If an edge `e` is not a loop at a vertex `v` of valence at least two, then `v` carries an end of
+an edge other than `e`. -/
+lemma exists_ne_endpoint_eq_of_one_lt_valence {v : G.Vertex} (hv : 1 < G.valence v) (e : G.Edge)
+    (hloop : G.endpoint e 0 = v → G.endpoint e 1 ≠ v) : ∃ e' ≠ e, ∃ i, G.endpoint e' i = v := by
+  rw [valence_def] at hv
+  obtain ⟨⟨e₁, i⟩, h₁, ⟨e₂, j⟩, h₂, hne⟩ := one_lt_card.mp hv
+  rw [mem_filter_univ] at h₁ h₂
+  obtain rfl | he := eq_or_ne e₁ e
+  · refine ⟨e₂, ?_, j, h₂⟩
+    rintro rfl
+    obtain rfl | rfl := Fin.fin_two_eq_or_eq_rev i j
+    · exact hne rfl
+    · fin_cases i
+      · exact hloop h₁ h₂
+      · exact hloop h₂ h₁
+  · exact ⟨e₁, he, i, h₁⟩
 
 /-- The number of markings carried by a vertex. -/
 def numMarkings [Fintype ι] (v : G.Vertex) : ℕ :=
