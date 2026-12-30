@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
 import Mathlib.Data.Finsupp.Interval
 import TauCeti.Algebra.Group.Action.List
@@ -44,17 +44,8 @@ enough that these are finite-dimensional.
 
 ## Main results
 
-All names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
-
-* `InOint.isPositiveLocallyFinite_of_finite`: the positive half acts locally finitely on `M` in
-  `O_int` if, for every `μ`, there are finitely many `ν` such that `V(ν)` has the weight `μ` and a
-  nonzero map to `M`.
-* `InOint.isPositiveLocallyFinite_of_finiteDimensional_weightSpace`,
-  `InOint.isSemisimpleModule_of_finiteDimensional_weightSpace`: if `M` in `O_int` has
-  finite-dimensional weight spaces, then the positive half acts locally finitely on `M`, and `M` is
-  semisimple.
-* `InOint.exists_linearEquiv_directSum_of_finiteDimensional_weightSpace`: then `M` is a direct sum
-  of modules `V(λ)` with `λ` dominant.
+* `TauCeti.QuantizedEnvelopingAlgebra.InOint.isSemisimpleModule_of_finiteDimensional_weightSpace`:
+  for generic `q`, a module in `O_int` with finite-dimensional weight spaces is semisimple.
 
 ## References
 
@@ -117,7 +108,7 @@ private theorem exists_smul_list_prod_e_smul_ne_zero (hM : InOint D q M)
 module in `O_int`. Suppose that for every weight `μ` there are only finitely many `ν` such that
 `V(ν)` has the weight `μ` and a nonzero map to `M`. Then the positive half acts locally finitely on
 `M`. The set of simple roots and the multiplicities of the `V(ν)` in `M` can be infinite. -/
-theorem InOint.isPositiveLocallyFinite_of_finite (hM : InOint D q M)
+private theorem InOint.isPositiveLocallyFinite_of_finite (hM : InOint D q M)
     (hq : IsGenericQuantumParameter q)
     (hfin : ∀ mu, {nu | weightSpace D q (V nu) mu ≠ ⊥ ∧ ∃ g : V nu →ₗ[U] M, g ≠ 0}.Finite) :
     IsPositiveLocallyFinite D q M := by
@@ -184,13 +175,6 @@ private theorem finite_setOf_exists_linearMap_ne_zero (hq : IsGenericQuantumPara
     (LinearEquiv.ofInjective _ hinj).symm.finite_setOf_weightSpace_ne_bot mu
   exact Set.finite_coe_iff.mp (Set.finite_univ_iff.mp (h.subset fun nu _ => nu.property.1))
 
-/-- For generic `q`, the positive half acts locally finitely on a module in `O_int` with
-finite-dimensional weight spaces. The set of simple roots can be infinite. -/
-theorem InOint.isPositiveLocallyFinite_of_finiteDimensional_weightSpace (hM : InOint D q M)
-    (hq : IsGenericQuantumParameter q) [∀ mu, FiniteDimensional K (weightSpace D q M mu)] :
-    IsPositiveLocallyFinite D q M :=
-  hM.isPositiveLocallyFinite_of_finite hq fun mu => finite_setOf_exists_linearMap_ne_zero hq mu
-
 /-- **Complete reducibility for finite weight multiplicities**: for generic `q`, a module in `O_int`
 with finite-dimensional weight spaces is semisimple. The set of simple roots can be infinite; if it
 is finite, the weight spaces can be infinite-dimensional, by `InOint.isSemisimpleModule`. -/
@@ -198,15 +182,6 @@ theorem InOint.isSemisimpleModule_of_finiteDimensional_weightSpace (hM : InOint 
     (hq : IsGenericQuantumParameter q) [∀ mu, FiniteDimensional K (weightSpace D q M mu)] :
     IsSemisimpleModule U M :=
   hM.isIntegrable.isSemisimpleModule_of_isPositiveLocallyFinite hq
-    (hM.isPositiveLocallyFinite_of_finiteDimensional_weightSpace hq)
-
-/-- For generic `q`, a module in `O_int` with finite-dimensional weight spaces is a direct sum of
-modules `V(λ)` with `λ` dominant. The set of simple roots can be infinite. -/
-theorem InOint.exists_linearEquiv_directSum_of_finiteDimensional_weightSpace (hM : InOint D q M)
-    (hq : IsGenericQuantumParameter q) [∀ mu, FiniteDimensional K (weightSpace D q M mu)] :
-    ∃ (s : Set M) (wt : s → X), (∀ k, D.IsDominant (wt k)) ∧
-      Nonempty (M ≃ₗ[U] ⨁ k, V (wt k)) :=
-  have := hM.isSemisimpleModule_of_finiteDimensional_weightSpace hq
-  hM.exists_linearEquiv_directSum_of_isSemisimpleModule hq
+    (hM.isPositiveLocallyFinite_of_finite hq fun mu => finite_setOf_exists_linearMap_ne_zero hq mu)
 
 end TauCeti.QuantizedEnvelopingAlgebra
