@@ -262,9 +262,10 @@ theorem exists_isTopologicallyIrreducible_le (hπ : π.IsUnitary)
   let V : Subrepresentation π.toRepresentation :=
     ⟨(Submodule.span ℂ (Set.range fun g ↦ π g w)).topologicalClosure,
       fun g _ hv ↦ π.apply_mem_topologicalClosure_span_range w g hv⟩
-  have hVM : V ≤ M :=
+  have hVM : V.toSubmodule ≤ M.toSubmodule :=
     topologicalClosure_span_range_le hMc M.contRepresentation_apply_mem_toSubmodule hwM
-  refine ⟨V, hVM.trans hMN, Submodule.isClosed_topologicalClosure _,
+  refine ⟨V, (Subrepresentation.toSubmodule_le_toSubmodule.1 hVM).trans hMN,
+    Submodule.isClosed_topologicalClosure _,
     hπ.isTopologicallyIrreducible_topologicalClosure_span hw0 fun U hUc hU hUV ↦ ?_⟩
   -- The projection of `w` to a closed invariant `U ≤ V` lies in `U ⊓ E`, which by minimality is
   -- either zero or all of `M ⊓ E`.
@@ -280,9 +281,11 @@ theorem exists_isTopologicallyIrreducible_le (hπ : π.IsUnitary)
     simpa [hUE] using hwU
   · left
     have hUM : U ⊓ E ≤ M.toSubmodule ⊓ E := inf_le_inf_right _ (hUV.trans hVM)
+    let U' : Subrepresentation π.toRepresentation := ⟨U, fun g _ hv ↦ hU g _ hv⟩
+    have hU'N : U' ≤ N := Subrepresentation.toSubmodule_le_toSubmodule.1 <|
+      (hUV.trans hVM).trans (Subrepresentation.toSubmodule_le_toSubmodule.2 hMN)
     have heq : U ⊓ E = M.toSubmodule ⊓ E := Submodule.eq_of_le_of_finrank_le hUM
-      (hmin (j := ⟨U, fun g _ hv ↦ hU g _ hv⟩)
-        ⟨(hUV.trans hVM).trans hMN, hUc, hUE⟩ (Submodule.finrank_mono hUM))
+      (hmin (j := U') ⟨hU'N, hUc, hUE⟩ (Submodule.finrank_mono hUM))
     exact (heq.ge ⟨hwM, hwE⟩).1
 
 /-- **The Gelfand–Piatetski-Shapiro criterion: discrete decomposition.** Let `π` be a unitary

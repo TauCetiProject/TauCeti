@@ -32,8 +32,9 @@ measure at most `μ K`. So a second countable locally compact Hausdorff group wi
 discrete subgroup is unimodular.
 
 If instead `Λ \ T` is given a nonzero finite right invariant measure, for an arbitrary subgroup `Λ`,
-then every measurable character `T →* ℝ≥0` that is trivial on `Λ` is trivial. Applied to the modular
-character this gives unimodularity of `T` when `Λ \ T` need not be compact.
+then every measurable character `T →* ℝ≥0` that is trivial on `Λ` is trivial. If the modular
+character of `T` is trivial on `Λ`, as it is when `Λ` is discrete and such a measure exists, this
+gives unimodularity of `T`, even when `Λ \ T` is not compact.
 
 ## Main statements
 
@@ -71,11 +72,7 @@ open scoped NNReal ENNReal Pointwise
 
 /-- Let `Λ` be a subgroup of `T` such that `Λ \ T` has a nonzero finite right invariant measure.
 Then every measurable character `χ : T →* ℝ≥0` that is trivial on `Λ` is trivial.
-
-Such a `χ` descends to a function `F` on `Λ \ T`, which right translation by `t` multiplies by
-`c = χ t`. By invariance `{F ≤ a}` and `{F ≤ a * c}` have the same measure for every `a`. If
-`1 < c`, then all the sets `{F ≤ c ^ n}`, `n ∈ ℤ`, have the same measure; their union is `Λ \ T`
-and their intersection is empty, so the measure is zero. -/
+In particular `T` is unimodular if its modular character is trivial on `Λ`. -/
 theorem MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure {T : Type*} [Group T] [MeasurableSpace T]
     {χ : T →* ℝ≥0} (hχ : Measurable χ) {Λ : Subgroup T} (hΛ : Λ ≤ χ.ker)
     (ν : Measure (MulAction.orbitRel.Quotient Λ T))
@@ -88,13 +85,18 @@ theorem MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure {T : Type*} [Group T] [Mea
     simpa using (h t).antisymm ht
   intro t
   by_contra! ht
-  let F : MulAction.orbitRel.Quotient Λ T → ℝ≥0 := Quotient.lift χ fun x y ⟨l, hl⟩ ↦ by
-    simp [← hl, Subgroup.smul_def, MonoidHom.mem_ker.1 (hΛ l.property)]
-  have hF : Measurable F := measurable_from_quotient.2 hχ
-  -- `F ⟦x⟧` is `χ x` by definition of `Quotient.lift`.
-  have hF0 (q) : 0 < F q := Quotient.inductionOn q hχ0
-  have hFt (q) : F (MulOpposite.op t • q) = F q * χ t :=
-    Quotient.inductionOn q fun x ↦ map_mul χ x t
+  -- `χ` descends to a function `F` on `Λ \ T`, which right translation by `t` multiplies by `χ t`.
+  -- By invariance `{F ≤ a}` and `{F ≤ a * χ t}` have the same measure for every `a`, so the sets
+  -- `{F ≤ χ t ^ n}`, `n ∈ ℤ`, all have the same measure. Their union is `Λ \ T` and their
+  -- intersection is empty, so `ν = 0`.
+  obtain ⟨F, hF, hFχ⟩ := exists_measurable_quotient_mk_eq hχ (H := Λ) fun l x ↦ by
+    simp [Subgroup.smul_def, MonoidHom.mem_ker.1 (hΛ l.property)]
+  have hF0 (q) : 0 < F q := by
+    induction q using Quotient.inductionOn with | _ x
+    exact (hFχ x).symm ▸ hχ0 x
+  have hFt (q) : F (MulOpposite.op t • q) = F q * χ t := by
+    induction q using Quotient.inductionOn with | _ x
+    rw [MulAction.orbitRel.Quotient.smul_mk, hFχ, hFχ, op_smul_eq_mul, map_mul]
   have hstep (a : ℝ≥0) : ν (F ⁻¹' Iic (a * χ t)) = ν (F ⁻¹' Iic a) := by
     rw [← SMulInvariantMeasure.measure_preimage_smul (μ := ν) (MulOpposite.op t)
       (hF measurableSet_Iic)]

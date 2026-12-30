@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Basic
-import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.L2Space
 
@@ -15,7 +14,8 @@ import TauCeti.MeasureTheory.Function.L2Space
 
 Parallel to `MeasureTheory.Measure.leftRegular`, this file defines the right regular representation
 `MeasureTheory.Measure.rightRegular` (`(ρ g f) x = f (x * g)`) on `Lᵖ(G, E)` for any right-invariant
-measure `μ`. This single construction unifies compact-group Peter–Weyl theory (via
+measure `μ`, as the pullback representation `TauCeti.lpPullback` for the action of `Gᵐᵒᵖ` on `G`.
+This single construction unifies compact-group Peter–Weyl theory (via
 `(haarProb G).rightRegular`) with discrete group von Neumann algebras (where
 `(Measure.count : Measure Γ).rightRegular` generates the commutant `R(Γ) = L(Γ)'`).
 
@@ -30,7 +30,7 @@ indicators, and the point-mass Hilbert basis (`rightRegular_toLp`,
 
 public section
 
-open MeasureTheory ComplexConjugate
+open MeasureTheory ComplexConjugate TauCeti
 open scoped ENNReal InnerProductSpace
 
 namespace MeasureTheory.Measure
@@ -45,26 +45,22 @@ variable (𝕜 E) in
 /-- **The right regular representation** of `G` on `Lᵖ(G, E)` for a right-invariant measure `μ`:
 the element `g` acts by `f ↦ (x ↦ f (x * g))`. -/
 noncomputable def rightRegular : ContRepresentation 𝕜 G (Lp E p μ) :=
-  .ofMonoidHom
-    { toFun g := (Lp.compMeasurePreservingₗᵢ 𝕜 (· * g)
-        (measurePreserving_mul_right μ g)).toContinuousLinearMap
-      map_one' := ContinuousLinearMap.ext fun f => by
-        simp only [one_apply_eq_self, LinearIsometry.coe_toContinuousLinearMap,
-          Lp.compMeasurePreservingₗᵢ_apply, mul_one, ← Function.id_def]
-        exact Lp.compMeasurePreserving_id_apply f
-      map_mul' g h := ContinuousLinearMap.ext fun f => by
-        have hfun : (fun x : G => x * (g * h)) = (· * h) ∘ (· * g) :=
-          funext fun x => (mul_assoc x g h).symm
-        simp only [mul_apply_eq_comp, LinearIsometry.coe_toContinuousLinearMap,
-          Lp.compMeasurePreservingₗᵢ_apply, hfun]
-        exact Lp.compMeasurePreserving_comp_apply f
-          (measurePreserving_mul_right μ h) (measurePreserving_mul_right μ g) }
+  (lpPullback 𝕜 E p μ fun g : Gᵐᵒᵖ ↦ measurePreserving_smul g μ).restrict
+    (MulEquiv.opOp G).toMonoidHom
+
+/-- Right translation by `g` is the pullback along the action of `op g`: the representation is that
+of `Gᵐᵒᵖᵐᵒᵖ`, restricted along `g ↦ op (op g)`. -/
+theorem rightRegular_apply_eq_lpPullback (g : G) :
+    μ.rightRegular 𝕜 E p g = lpPullback 𝕜 E p μ (fun g : Gᵐᵒᵖ ↦ measurePreserving_smul g μ)
+      (MulOpposite.op (MulOpposite.op g)) :=
+  ContRepresentation.restrict_apply _ _ g
 
 /-- Right translation on `Lᵖ(G, E)`, unfolded to `Lp.compMeasurePreserving`. -/
 theorem rightRegular_apply (g : G) (f : Lp E p μ) :
     μ.rightRegular 𝕜 E p g f =
-      Lp.compMeasurePreserving (· * g) (measurePreserving_mul_right μ g) f :=
-  (rfl)
+      Lp.compMeasurePreserving (· * g) (measurePreserving_mul_right μ g) f := by
+  simp only [rightRegular_apply_eq_lpPullback, lpPullback_apply, MulOpposite.unop_op,
+    op_smul_eq_mul]
 
 /-- Right translation on `Lᵖ(G, E)` is represented by right translation of functions. -/
 theorem coeFn_rightRegular (g : G) (f : Lp E p μ) :
@@ -113,14 +109,11 @@ theorem inner_toLp_rightRegular_toLp {𝕜 : Type*} [RCLike 𝕜] {w z : G → �
 /-- **The right regular representation is strongly continuous** for `p < ∞` and a locally finite
 measure that is inner regular with respect to compact sets on sets of finite measure: every orbit
 map `g ↦ ρ g f` is continuous. -/
-theorem continuous_rightRegular_apply [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
+theorem continuous_rightRegular_apply [TopologicalSpace G] [ContinuousMul G] [BorelSpace G]
     [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] (hp : p ≠ ∞) (f : Lp E p μ) :
     Continuous fun g : G => μ.rightRegular 𝕜 E p g f := by
-  have hg : Continuous fun g : G => ContinuousMap.mulRight (X := G) g :=
-    (ContinuousMap.curry
-      ⟨fun q : G × G => q.2 * q.1, continuous_snd.mul continuous_fst⟩).continuous
-  simp only [rightRegular_apply]
-  exact continuous_const.compMeasurePreservingLp hg _ hp
+  simpa only [rightRegular_apply_eq_lpPullback, Function.comp_def] using
+    (continuous_lpPullback_op_apply hp f).comp MulOpposite.continuous_op
 
 /-- For a bi-invariant measure, every left regular operator commutes with every right regular
 operator. -/

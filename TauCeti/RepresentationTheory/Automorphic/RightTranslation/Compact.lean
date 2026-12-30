@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
+import TauCeti.MeasureTheory.Integral.PeakFunction
 
 /-!
 # `L²(Γ \ G)` for a cocompact discrete subgroup
@@ -167,16 +168,11 @@ theorem exists_isCompactOperator_apply_ne_zero_lpRightTranslation {u : Lp ℂ 2 
   obtain ⟨μ, hμ, hμν⟩ := Γ.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage ν
   refine ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
     (Γ.continuous_lpRightTranslation_apply (p := 2) ENNReal.ofNat_ne_top) μ (fun U hU ↦ ?_) hu
-  -- A bump function at `1` supported in `U`.
-  obtain ⟨f, hf1, hf0, hfc, hf⟩ := exists_continuous_one_zero_of_isCompact
-    (isCompact_singleton (x := (1 : G))) isOpen_interior.isClosed_compl
-    (Set.disjoint_singleton_left.2 fun h ↦ h (mem_interior_iff_mem_nhds.2 hU))
-  refine ⟨f, f.continuous, hfc, fun g ↦ (hf g).1, fun h0 ↦ ?_, fun g hg ↦ ?_,
-    Γ.isCompactOperator_integral_smul_lpRightTranslation
-      (Complex.continuous_ofReal.comp f.continuous) (hfc.comp_left Complex.ofReal_zero)⟩
-  · simpa [h0] using hf1 (Set.mem_singleton 1)
-  · by_contra hgU
-    exact hg (hf0 fun h ↦ hgU (interior_subset h))
+  obtain ⟨f, hf0, hfU, hf1⟩ := exists_nonneg_tsupport_subset_integral_eq_one μ hU
+  exact ⟨f, f.continuous, f.hasCompactSupport, hf0, fun h0 ↦ by simp [h0] at hf1,
+    (subset_tsupport _).trans hfU, Γ.isCompactOperator_integral_smul_lpRightTranslation
+      (Complex.continuous_ofReal.comp f.continuous)
+      (f.hasCompactSupport.comp_left Complex.ofReal_zero)⟩
 
 /-- **Discrete decomposition of `L²(Γ \ G)`** (Gelfand, Graev and Piatetski-Shapiro). Let `Γ` be a
 discrete subgroup of a second countable locally compact Hausdorff group `G` with `Γ \ G` compact,

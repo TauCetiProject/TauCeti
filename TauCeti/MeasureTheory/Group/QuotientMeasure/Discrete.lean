@@ -40,8 +40,8 @@ Agreement and unfolding are proved for a countable group acting on a measurable 
 counting measure and an invariant measure on `X`, and then specialized to `Γ` acting on `G`. These
 results have additive versions; for example they apply to `ℤ ≤ ℝ`.
 
-If `Γ \ G` has a nonzero finite right invariant measure, then `G` is unimodular, and every such
-measure is the quotient measure of a Haar measure of `G`. The quotient need not be compact.
+Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure of a Haar measure of
+`G`. The quotient need not be compact.
 
 ## Main results
 
@@ -215,14 +215,14 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
 end Invariant
 
 /-- Let `Γ` be a discrete subgroup of `G`. Every nonzero finite right invariant measure on `Γ \ G`
-is the quotient measure of a Haar measure of `G`. If there is such a measure, then `G` is
-unimodular. -/
+is the quotient measure of a Haar measure of `G`. -/
 theorem exists_isHaarMeasure_quotientMeasureEqMeasurePreimage
     (ν : Measure (orbitRel.Quotient Γ G)) [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
     [IsFiniteMeasure ν] [NeZero ν] :
     ∃ μ : Measure G, μ.IsHaarMeasure ∧ QuotientMeasureEqMeasurePreimage μ ν := by
   have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
   have : Countable Γ := Γ.countable_of_discreteTopology
+  -- The modular character of `G` is trivial on `Γ`, hence trivial, as `ν` is finite.
   have : (Measure.haar : Measure G).IsMulRightInvariant :=
     Measure.isMulRightInvariant_of_modularCharacter_eq_one _ <| DFunLike.congr_fun <|
       MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure
