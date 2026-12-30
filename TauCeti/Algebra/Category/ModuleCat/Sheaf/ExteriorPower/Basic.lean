@@ -522,7 +522,7 @@ theorem exteriorPowerDesc_mk {M N : SheafOfModules.{u} (ringCatSheaf R)} {n : â„
   exact ModuleCat.exteriorPower.desc_mk (a U) m
 
 /-- Every positive exterior power of a zero sheaf of modules is zero. -/
-theorem isZero_exteriorPower_of_isZero {M : _root_.SheafOfModules.{u} (ringCatSheaf R)}
+theorem isZero_exteriorPower_succ_of_isZero {M : _root_.SheafOfModules.{u} (ringCatSheaf R)}
     (hM : Limits.IsZero M) (n : â„•) :
     Limits.IsZero ((exteriorPower R (n + 1)).obj M) := by
   rw [Limits.IsZero.iff_id_eq_zero]
