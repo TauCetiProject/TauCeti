@@ -32,6 +32,8 @@ range of `f`.
   into a constant family.
 * `MonoidHom.compLeft_mulSingle`, `AddMonoidHom.compLeft_single`: post-composition maps
   one-point families to one-point families.
+* `MonoidHom.piMap_mulSingle`, `AddMonoidHom.piMap_single`: a product of homomorphisms maps
+  one-point families to one-point families.
 * `MonoidHom.pi_evalMonoidHom_surjective_of_injective`,
   `AddMonoidHom.pi_evalAddMonoidHom_surjective_of_injective`: restriction of a product of monoids
   along an injective map is surjective.
@@ -138,6 +140,28 @@ variable {α β I : Type*} [MulOneClass α] [MulOneClass β] [DecidableEq I]
 theorem compLeft_mulSingle (f : α →* β) (i : I) (a : α) :
     f.compLeft I (Pi.mulSingle i a) = Pi.mulSingle i (f a) :=
   TauCeti.map_comp_mulSingle f i a
+
+section PiMap
+
+variable {M N : I → Type*} [∀ i, MulOneClass (M i)] [∀ i, MulOneClass (N i)]
+
+/-- The product of the homomorphisms `f i` sends the one-point family `Pi.mulSingle i a` to
+`Pi.mulSingle i (f i a)`. -/
+@[to_additive (attr := simp) /-- The product of the homomorphisms `f i` sends the one-point family
+`Pi.single i a` to `Pi.single i (f i a)`. -/]
+theorem piMap_mulSingle (f : ∀ i, M i →* N i) (i : I) (a : M i) :
+    MonoidHom.piMap f (Pi.mulSingle i a) = Pi.mulSingle i (f i a) :=
+  funext fun j ↦ Pi.apply_mulSingle (fun i ↦ f i) (fun i ↦ map_one (f i)) i a j
+
+/-- The product of the homomorphisms `f i`, restricted to one factor, is the homomorphism of that
+factor. -/
+@[to_additive /-- The product of the homomorphisms `f i`, restricted to one factor, is the
+homomorphism of that factor. -/]
+theorem piMap_comp_mulSingle (f : ∀ i, M i →* N i) (i : I) :
+    (MonoidHom.piMap f).comp (MonoidHom.mulSingle M i) = (MonoidHom.mulSingle N i).comp (f i) :=
+  MonoidHom.ext <| piMap_mulSingle f i
+
+end PiMap
 
 /-- Restriction `g ↦ fun i ↦ g (f i)` of a product of monoids along an injective map `f` is
 surjective: extend by `1` off the range of `f`. -/

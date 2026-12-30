@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Tensor.Pi.Cyclic
-public import TauCeti.RepresentationTheory.Isotypic
+public import TauCeti.RepresentationTheory.Isotypic.Pi
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Isotypic.Decomposition
@@ -46,10 +48,6 @@ of a product
 
 * `Representation.IsIrreducible.exists_equiv_piExternalTensor`: a finite-dimensional irreducible
   representation of `∏ i, G i` is an external tensor product of irreducible representations.
-* `Representation.IsIrreducible.exists_isotypicComponent_comp_mulSingle_eq_top`: the restriction of
-  a locally finite irreducible representation of a product to a factor is isotypic.
-* `Representation.isSemisimpleRepresentation_comp_mulSingle`: restriction to a factor preserves
-  semisimplicity of locally finite representations.
 * `Representation.IsIrreducible.exists_piCyclicFactorsMap_bijective`: the factorization.
 
 ## References
@@ -115,24 +113,22 @@ private theorem commute_cornerAlgebra (he : IsCornerFamily τ e) {i j : ι} (hij
     ((he.commute_asAlgebraHom hij b).symm.mul_right
       (pairwise_commute_range_asAlgebraHom_comp_mulSingle hij _ ⟨a, rfl⟩ _ ⟨b, rfl⟩).symm)
 
-private theorem apply_mem_iInf (he : IsCornerFamily τ e) {i : ι} {a : Module.End k V}
-    (ha : a ∈ he.cornerAlgebra i) {v : V} (hv : ∀ j, e j v = v) (j : ι) : e j (a v) = a v := by
-  refine Algebra.adjoin_induction (p := fun a _ ↦ ∀ v, (∀ j, e j v = v) → ∀ j, e j (a v) = a v)
-    ?_ ?_ ?_ ?_ ha v hv j
-  · rintro _ ⟨a, rfl⟩ v hv j
-    obtain rfl | hij := eq_or_ne j i
-    · exact he.apply_apply j _
-    · have h1 := LinearMap.congr_fun (he.commute_apply hij)
-        (asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a v)
-      have h2 := LinearMap.congr_fun (he.commute_asAlgebraHom hij a) v
-      simp only [mul_apply_eq_comp] at h1 h2 ⊢
-      rw [h1, h2, hv]
-  · intro c v hv j
-    rw [Module.algebraMap_end_apply, map_smul, hv]
-  · intro a b _ _ ha hb v hv j
-    rw [LinearMap.add_apply, map_add, ha v hv, hb v hv]
-  · intro a b _ _ ha hb v hv j
-    exact ha _ (hb v hv) j
+private theorem apply_apply_eq_of_mem_cornerAlgebra (he : IsCornerFamily τ e) {i : ι}
+    {a : Module.End k V} (ha : a ∈ he.cornerAlgebra i) {v : V} (hv : ∀ j, e j v = v) (j : ι) :
+    e j (a v) = a v := by
+  let P : Submodule k V := ⨅ j, LinearMap.eqLocus (e j) LinearMap.id
+  have hP (x : V) : x ∈ P ↔ ∀ j, e j x = x := by simp [P]
+  refine (hP _).1 (P.smul_mem_of_mem_adjoin ?_ ha ((hP v).2 hv)) j
+  rintro _ ⟨a, rfl⟩ v hv
+  refine (hP _).2 fun j ↦ ?_
+  rw [Module.End.smul_def, mul_apply_eq_comp]
+  obtain rfl | hij := eq_or_ne j i
+  · exact he.apply_apply j _
+  · have h1 := LinearMap.congr_fun (he.commute_apply hij)
+      (asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a v)
+    have h2 := LinearMap.congr_fun (he.commute_asAlgebraHom hij a) v
+    simp only [mul_apply_eq_comp] at h1 h2
+    rw [h1, h2, (hP v).1 hv]
 
 private theorem apply_mem_piCyclicFactor (he : IsCornerFamily τ e) {i : ι} {a : Module.End k V}
     (ha : a ∈ he.cornerAlgebra i) (v : V) : a v ∈ piCyclicFactor τ v i := by
@@ -140,16 +136,12 @@ private theorem apply_mem_piCyclicFactor (he : IsCornerFamily τ e) {i : ι} {a 
       asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) b x ∈ piCyclicFactor τ v i := by
     obtain ⟨c, rfl⟩ := mem_piCyclicFactor_iff.1 hx
     exact mem_piCyclicFactor_iff.2 ⟨b * c, by rw [map_mul, mul_apply_eq_comp]⟩
-  refine Algebra.adjoin_induction (p := fun a _ ↦ ∀ x ∈ (piCyclicFactor τ v i).toSubmodule,
-    a x ∈ (piCyclicFactor τ v i).toSubmodule) ?_ ?_ ?_ ?_ ha v (mem_piCyclicFactor_self τ v i)
-  · rintro _ ⟨a, rfl⟩ x hx
-    obtain ⟨b, hb⟩ := he.exists_asAlgebraHom i
-      {asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a x}
-    rw [mul_apply_eq_comp, ← hb _ (Finset.mem_singleton_self _)]
-    exact key _ (key x hx a) b
-  · exact fun c x hx ↦ Submodule.smul_mem _ c hx
-  · exact fun a b _ _ ha hb x hx ↦ add_mem (ha x hx) (hb x hx)
-  · exact fun a b _ _ ha hb x hx ↦ ha _ (hb x hx)
+  refine (piCyclicFactor τ v i).toSubmodule.smul_mem_of_mem_adjoin ?_ ha
+    (mem_piCyclicFactor_self τ v i)
+  rintro _ ⟨a, rfl⟩ x hx
+  obtain ⟨b, hb⟩ := he.exists_asAlgebraHom i {asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a x}
+  rw [Module.End.smul_def, mul_apply_eq_comp, ← hb _ (Finset.mem_singleton_self _)]
+  exact key _ (key x hx a) b
 
 /-- In an irreducible representation the projection `e i` does not kill the translates of a nonzero
 vector under the factor `G i`, unless `e i = 0`. -/
@@ -237,7 +229,7 @@ private theorem exists_isIrreducible_piCyclicFactor [Finite ι] [IsAlgClosed k] 
   obtain ⟨u, huM, hu0, hu⟩ := TauCeti.exists_mem_ne_zero_forall_exists_apply_apply_eq Finset.univ
     (A := he.cornerAlgebra) (M := M)
     (fun i _ j _ hij a ha b hb ↦ he.commute_cornerAlgebra hij ha hb)
-    (fun i _ a ha v hv ↦ (hM _).2 (he.apply_mem_iInf ha ((hM v).1 hv))) hM0
+    (fun i _ a ha v hv ↦ (hM _).2 (he.apply_apply_eq_of_mem_cornerAlgebra ha ((hM v).1 hv))) hM0
   have hue := (hM u).1 huM
   refine ⟨u, huM, hu0, fun i ↦ ?_⟩
   have hirr : (piCyclicFactor τ u i).toRepresentation.IsIrreducible := by
@@ -282,59 +274,7 @@ theorem IsIrreducible.exists_equiv_piExternalTensor [Finite ι] [IsAlgClosed k]
 
 end FiniteDimensional
 
-section Semisimple
-
-/-- The isotypic components of the restriction to one factor are stable under the product. -/
-theorem apply_mem_isotypicComponent_comp_mulSingle_of_mem (g : ∀ i, G i) {j : ι} {U : Type*}
-    [AddCommMonoid U] [Module k U] {σ : Representation k (G j) U} {v : V}
-    (hv : v ∈ isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) σ) :
-    τ g v ∈ isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) σ := by
-  have hg : g = Pi.mulSingle j (g j) * Function.update g j 1 := by
-    ext i
-    obtain rfl | hij := eq_or_ne i j
-    · simp
-    · simp [hij]
-  have hcomm (x : G j) : Commute (Pi.mulSingle j x) (Function.update g j 1) := by
-    ext i
-    obtain rfl | hij := eq_or_ne i j
-    · simp
-    · simp [hij]
-  let f : IntertwiningMap (τ.comp (MonoidHom.mulSingle G j)) (τ.comp (MonoidHom.mulSingle G j)) :=
-    (τ (Function.update g j 1)).intertwiningMap_of_isIntertwiningMap _ _ fun x v ↦
-      (LinearMap.congr_fun ((hcomm x).map τ) v).symm
-  rw [hg, map_mul, mul_apply_eq_comp]
-  exact apply_mem_isotypicComponent_of_mem (g j) (f.apply_mem_isotypicComponent_of_mem hv)
-
-/-- The restriction of an irreducible representation of a product of monoids to one factor is
-isotypic, if some nonzero vector is finite under that factor. -/
-theorem IsIrreducible.exists_isotypicComponent_comp_mulSingle_eq_top (hτ : τ.IsIrreducible) {j : ι}
-    {v : V} (hv : IsGFinite (τ.comp (MonoidHom.mulSingle G j)) v) (hv0 : v ≠ 0) :
-    ∃ U : Subrepresentation (τ.comp (MonoidHom.mulSingle G j)), U.toRepresentation.IsIrreducible ∧
-      isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) U.toRepresentation = ⊤ := by
-  obtain ⟨U, -, hU⟩ := exists_isIrreducible_subrepresentation_of_isGFinite hv hv0
-  have := hU.nontrivial
-  obtain ⟨u, hu⟩ := exists_ne (0 : U.toSubmodule)
-  let S : Subrepresentation τ := ⟨_, fun g _ hv ↦
-    apply_mem_isotypicComponent_comp_mulSingle_of_mem (σ := U.toRepresentation) g hv⟩
-  have hS : S = ⊤ := (hτ.eq_bot_or_eq_top S).resolve_left fun h ↦ hu <| by
-    have huS : (u : V) ∈ S.toSubmodule := by simpa [S] using apply_mem_isotypicComponent U.subtype u
-    simpa [h] using huS
-  exact ⟨U, hU, by simpa [S] using congrArg Subrepresentation.toSubmodule hS⟩
-
-/-- **Restriction to a factor preserves semisimplicity** of a representation of a product of monoids
-which is locally finite under that factor. -/
-theorem isSemisimpleRepresentation_comp_mulSingle [τ.IsSemisimpleRepresentation] {j : ι}
-    (hfin : ∀ v, IsGFinite (τ.comp (MonoidHom.mulSingle G j)) v) :
-    IsSemisimpleRepresentation (τ.comp (MonoidHom.mulSingle G j)) := by
-  refine isSemisimpleRepresentation_of_iSup_eq_top
-    (σ := fun S : {S : Subrepresentation τ // IsAtom S} ↦ S.val.res (MonoidHom.mulSingle G j))
-    (fun S ↦ ?_) (isSemisimpleRepresentation_iff_iSup_atoms_eq_top.1 ‹_›)
-  have hS := isIrreducible_toRepresentation_of_isAtom S.property
-  have := hS.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : S.val.toSubmodule)
-  obtain ⟨U, _, hU⟩ := hS.exists_isotypicComponent_comp_mulSingle_eq_top (j := j)
-    (((S.val.res _).isGFinite_toRepresentation_iff v).2 (hfin v)) hv
-  exact (isotypicComponent_eq_top_iff.1 hU).1
+section JointIsotypic
 
 variable [Finite ι] [IsAlgClosed k]
 /-- **Joint isotypic components are finite-dimensional.** Let `τ` be a semisimple locally finite
@@ -392,17 +332,11 @@ private theorem finiteDimensional_iInf_isotypicComponent_comp_mulSingle
   exact Module.Finite.of_surjective (N.toRepresentation.evalTensor (piExternalTensor σ)).toLinearMap
     (LinearMap.range_eq_top.1 ((range_evalTensor _ _).trans htop))
 
-end Semisimple
+end JointIsotypic
 
 section Factorization
 
 variable {H : ι → Type*} [∀ i, Monoid (H i)] {φ : ∀ i, H i →* G i}
-
-private theorem comp_piMap_comp_mulSingle (j : ι) :
-    (τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H j) =
-      (τ.comp (MonoidHom.mulSingle G j)).comp (φ j) :=
-  MonoidHom.ext fun h ↦ congrArg τ <| funext fun i ↦
-    Pi.apply_mulSingle (fun i ↦ φ i) (fun i ↦ map_one (φ i)) j h i
 
 /-- The isotypic projections for the submonoids acting through `φ` form a corner family. -/
 private theorem isCornerFamily_isotypicProjection
@@ -418,17 +352,19 @@ private theorem isCornerFamily_isotypicProjection
     let f : IntertwiningMap ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i))
         ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i)) :=
       (τ (Pi.mulSingle j g)).intertwiningMap_of_isIntertwiningMap _ _ fun h v ↦ by
-        rw [comp_piMap_comp_mulSingle]
+        rw [MonoidHom.comp_assoc, MonoidHom.piMap_comp_mulSingle, ← MonoidHom.comp_assoc]
         exact LinearMap.congr_fun (commute_apply_mulSingle hij.symm g (φ i h)) v
     exact LinearMap.ext fun v ↦ (apply_isotypicProjection_apply (σ i) f v).symm
   exists_asAlgebraHom j s := by
     obtain ⟨a, ha⟩ := exists_forall_asAlgebraHom_apply_eq_isotypicProjection
       (ρ := (τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H j)) (σ j) s
     refine ⟨MonoidAlgebra.mapDomain (φ j) a, fun v hv ↦ (Eq.trans ?_ (ha v hv))⟩
-    rw [asAlgebraHom_mapDomain, comp_piMap_comp_mulSingle]
+    rw [asAlgebraHom_mapDomain, MonoidHom.comp_assoc, MonoidHom.comp_assoc,
+      MonoidHom.piMap_comp_mulSingle]
 
-/-- A semisimple locally finite representation of a finite product of monoids has isotypic
-components of the factors with a common nonzero vector. -/
+/-- For a nonzero locally finite representation of a product of monoids, there are irreducible
+subrepresentations `U j` of the restrictions to the factors whose isotypic components have a common
+nonzero vector. -/
 private theorem exists_iInf_isotypicComponent_comp_mulSingle_ne_bot [Nontrivial V]
     (hfin : ∀ v, τ.IsGFinite v) :
     ∃ U : ∀ j, Subrepresentation (τ.comp (MonoidHom.mulSingle G j)),
@@ -466,7 +402,7 @@ private theorem hasFiniteMultiplicities_piCyclicFactor_comp [Finite ι] [IsAlgCl
   let f : IntertwiningMap ((piCyclicFactor τ u i).toRepresentation.comp (φ i))
       ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i)) :=
     (piCyclicFactor τ u i).toSubmodule.subtype.intertwiningMap_of_isIntertwiningMap _ _ fun h x ↦ by
-      rw [comp_piMap_comp_mulSingle]
+      rw [MonoidHom.comp_assoc, MonoidHom.piMap_comp_mulSingle, ← MonoidHom.comp_assoc]
       exact (piCyclicFactor τ u i).coe_toRepresentation_apply (φ i h) x
   obtain ⟨Y, hY, hfY⟩ :=
     f.exists_isIrreducible_forall_apply_mem_isotypicComponent Subtype.val_injective hX
