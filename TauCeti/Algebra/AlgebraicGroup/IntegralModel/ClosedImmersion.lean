@@ -30,7 +30,7 @@ stabilizer of the standard lattice for a suitable faithful representation of `G`
 
 * `TauCeti.IntegralModel.SmoothModel.genericFiberClosedImmersion`: the closed immersion of the
   generic fibre `G` into `GL_{n,K}` given by a closed immersion of `𝒢` into `GL_{n,O}`.
-* `TauCeti.IntegralModel.SmoothModel.genericFiberClosedImmersion_onPoints`: the matrix of a point of
+* `TauCeti.IntegralModel.SmoothModel.onPoints_genericFiberClosedImmersion`: the matrix of a point of
   `G` is the matrix of the corresponding point of `𝒢`.
 * `TauCeti.IntegralModel.SmoothModel.ker_eq_closureIdeal_ker`: `𝒢` is the schematic closure of
   `G` in `GL_{n,O}`.
@@ -97,7 +97,7 @@ theorem genericFiberClosedImmersion_coord_tmul (s : K)
 model: over a `K`-algebra `L`, a point `g` of `G` restricts along `O[𝒢] → K ⊗ O[𝒢] ≃ K[G]` to a
 point of `𝒢`. -/
 @[simp]
-theorem genericFiberClosedImmersion_onPoints {L : Type*} [CommRing L] [Algebra K L] [Algebra O L]
+theorem onPoints_genericFiberClosedImmersion {L : Type*} [CommRing L] [Algebra K L] [Algebra O L]
     [IsScalarTower O K L] (g : WithConv (H →ₐ[K] L)) :
     (𝒢.genericFiberClosedImmersion e).onPoints L g =
       e.onPoints L (AlgHom.baseChangePointsMulEquiv.symm
@@ -167,7 +167,7 @@ theorem mem_pointsIn_iff_onPoints_mem_range {L : Type*} [CommRing L] [Algebra K 
     [IsScalarTower O K L] (B : Subalgebra O L) {g : WithConv (H →ₐ[K] L)} :
     g ∈ 𝒢.pointsIn B ↔ (𝒢.genericFiberClosedImmersion e).onPoints L g ∈
       (GeneralLinearGroup.map (B.val : B →+* L)).range := by
-  rw [𝒢.genericFiberClosedImmersion_onPoints e, mem_pointsIn_iff]
+  rw [𝒢.onPoints_genericFiberClosedImmersion e, mem_pointsIn_iff]
   -- The goal still speaks of matrices of size `(𝒢.genericFiberClosedImmersion e).dim`. This is
   -- `e.dim` by definition (`genericFiberClosedImmersion_dim`), but it occurs in the types, so it
   -- cannot be rewritten, and the criterion for `e` is applied up to this equality.

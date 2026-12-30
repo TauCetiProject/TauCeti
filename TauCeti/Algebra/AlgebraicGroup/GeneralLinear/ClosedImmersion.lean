@@ -83,8 +83,11 @@ def baseChange : ClosedImmersion K (K ⊗[k] H) where
   dim := e.dim
   coord := (_root_.Bialgebra.TensorProduct.map (.id K K) e.coord).comp
     (coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim).symm.toBialgHom
-  surjective := (BialgHom.tensorProduct_map_id_surjective e.surjective).comp
-    (coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim).symm.surjective
+  surjective := by
+    have h : Function.Surjective (_root_.Bialgebra.TensorProduct.map (.id K K) e.coord) := by
+      rw [BialgHom.coe_tensorProduct_map_id]
+      exact LinearMap.lTensor_surjective K e.surjective
+    exact h.comp (coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim).symm.surjective
 
 /-- The coordinates of a base change are the base changes of the coordinates. -/
 @[simp]
@@ -93,6 +96,9 @@ theorem baseChange_coord_coordinateHopfAlgebraBaseChangeBialgEquiv_tmul
     (e.baseChange K).coord (coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim (s ⊗ₜ[k] a)) =
       s ⊗ₜ[k] e.coord a := by
   have h := (coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim).symm_apply_apply (s ⊗ₜ[k] a)
+  -- By definition `(e.baseChange K).coord` is the inverse of the equivalence followed by
+  -- `id ⊗ e.coord`, and `(e.baseChange K).dim` is `e.dim`. As the dimension occurs in the type of
+  -- `coord`, this is not a rewrite, and `h` is applied up to these definitions.
   refine (congrArg (_root_.Bialgebra.TensorProduct.map (.id K K) e.coord) h).trans ?_
   simp
 

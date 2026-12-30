@@ -12,10 +12,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.ClosedImmersion
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
+import TauCeti.Algebra.Module.Projective.FreeComplement
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.CategoryTheory.Comma.Over
@@ -136,19 +136,16 @@ theorem exists_bialgHom_surjective_of_matrixCoefficientSubalgebra_eq_top
     [Module.Finite k M] [Module.Projective k M]
     (hM : matrixCoefficientSubalgebra (R := k) (C := H) (M := M) = ⊤) :
     ∃ (n : ℕ) (f : GeneralLinear.coordinateHopfAlgebra k n →ₐc[k] H), Function.Surjective f := by
-  obtain ⟨n, p, s, -, -, hps⟩ := Module.Finite.exists_comp_eq_id_of_projective k M
-  -- Let the group act trivially on `ker p`, so that `ker p × M ≃ kⁿ` is a free comodule.
-  let e : (Fin n → k) ≃ₗ[k] LinearMap.ker p × M :=
-    ((LinearMap.exact_subtype_ker_map p).splitSurjectiveEquiv
-      (LinearMap.ker p).injective_subtype ⟨s, hps⟩).val
-  let : Comodule k H (LinearMap.ker p) := trivial
-  let : Comodule k H (LinearMap.ker p × M) := Comodule.Prod
-  let b : Basis (Fin n) k (LinearMap.ker p × M) := (Pi.basisFun k (Fin n)).map e
+  obtain ⟨N, _, _, _, _, n, ⟨e⟩⟩ := Module.Projective.exists_prod_linearEquiv_fin k M
+  -- Let the group act trivially on `N`, so that `M × N ≃ kⁿ` is a free comodule.
+  let : Comodule k H N := trivial
+  let : Comodule k H (M × N) := Comodule.Prod
+  let b : Basis (Fin n) k (M × N) := (Pi.basisFun k (Fin n)).map e.symm
   refine ⟨n, coordinateBialgHom (H := H) b, ?_⟩
   rw [← BialgHom.coe_toAlgHom, ← AlgHom.range_eq_top, eq_top_iff]
   refine le_trans ?_ (matrixCoefficientSubalgebra_le_coordinateBialgHom_range b)
   rw [matrixCoefficientSubalgebra_prod, hM]
-  exact le_sup_right
+  exact le_sup_left
 
 section Flat
 

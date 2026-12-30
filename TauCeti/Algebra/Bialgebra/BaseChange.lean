@@ -192,14 +192,6 @@ theorem BialgHom.coe_tensorProduct_map_id {R A H G : Type*} [CommSemiring R]
   rw [← BialgHom.coe_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom,
     AlgHom.coe_tensorProduct_map_id, hf]
 
-/-- The scalar extension of a surjective bialgebra morphism is surjective. -/
-theorem BialgHom.tensorProduct_map_id_surjective {R A H G : Type*} [CommSemiring R]
-    [CommSemiring A] [Algebra R A] [Semiring H] [Semiring G] [_root_.Bialgebra R H]
-    [_root_.Bialgebra R G] {f : H →ₐc[R] G} (hf : Function.Surjective f) :
-    Function.Surjective (_root_.Bialgebra.TensorProduct.map (BialgHom.id A A) f) := by
-  rw [BialgHom.coe_tensorProduct_map_id]
-  exact LinearMap.lTensor_surjective A (g := (f : H →ₗ[R] G)) hf
-
 namespace BialgEquiv
 
 variable {R A H G : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
