@@ -41,10 +41,6 @@ Bounded area ratios are `MeasureTheory.Measure.HasBoundedAreaRatios`, defined in
 * `MeasureTheory.Measure.coldingMinicozziEntropy_lt_top_iff` and
   `MeasureTheory.Measure.hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top`: finite
   entropy is bounded area ratios, for a measure and for a family.
-* `AffineSubspace.hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict`: the affine subspaces of
-  dimension `k` have uniformly bounded area ratios in dimension `k`.
-* `MeasureTheory.Measure.not_hasBoundedAreaRatios_volume`: Lebesgue measure has unbounded area
-  ratios in every dimension other than that of the space.
 
 ## References
 
@@ -180,27 +176,4 @@ theorem coldingMinicozziEntropy_lt_top_iff [OpensMeasurableSpace X] {μ : Measur
     (hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top (μ := fun _ : Unit ↦ μ)
       (k := k)).symm
 
-/-- Lebesgue measure on a Euclidean space, read in a dimension other than that of the space, has
-unbounded area ratios. -/
-theorem not_hasBoundedAreaRatios_volume {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nonempty ι]
-    (hk : k ≠ finrank ℝ E) : ¬ HasBoundedAreaRatios (fun _ : ι ↦ (volume : Measure E)) k := by
-  rw [hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top, ciSup_const,
-    coldingMinicozziEntropy_volume_eq_top hk]
-  exact lt_irrefl _
-
 end MeasureTheory.Measure
-
-/-- The Hausdorff measures `μHE[k]⌞P_i` of a family of affine subspaces, each of dimension `k` or
-empty, have uniformly bounded area ratios in dimension `k`. -/
-theorem AffineSubspace.hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict {ι : Sort*}
-    {V Q : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace Q]
-    [NormedAddTorsor V Q] [MeasurableSpace Q] [BorelSpace Q] {k : ℕ} {P : ι → AffineSubspace ℝ Q}
-    [∀ i, FiniteDimensional ℝ (P i).direction]
-    (hP : ∀ i, Nonempty (P i) → finrank ℝ (P i).direction = k) :
-    Measure.HasBoundedAreaRatios (fun i ↦ (μHE[k] : Measure Q).restrict (P i)) k := by
-  refine Measure.hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top.2
-    ((iSup_le fun i ↦ ?_).trans_lt ENNReal.one_lt_top)
-  rcases isEmpty_or_nonempty (P i) with h | h
-  · simp [Set.eq_empty_of_isEmpty (P i : Set Q)]
-  · simpa only [hP i h] using (P i).coldingMinicozziEntropy_euclideanHausdorffMeasure_restrict.le
