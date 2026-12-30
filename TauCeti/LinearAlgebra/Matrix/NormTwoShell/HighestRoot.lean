@@ -109,7 +109,9 @@ theorem isGreatest_normTwoShell_of_mulVec_nonneg (hB : B.PosDef) (hdiag : ∀ i,
   · rw [← htop] at h
     simpa [RootPairing.root'] using h
   · obtain ⟨i, rfl⟩ := hsupp hk
-    rcases eq_or_ne j i with rfl | hji <;> simp [RootPairing.root', Pi.single_apply, *]
+    rcases eq_or_ne j i with rfl | hji
+    · simp [RootPairing.root']
+    · simp [RootPairing.root', Pi.single_apply, hji]
 
 end Matrix.PosDef
 
