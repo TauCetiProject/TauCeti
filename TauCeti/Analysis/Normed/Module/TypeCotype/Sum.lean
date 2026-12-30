@@ -238,7 +238,8 @@ theorem ofReal_rpow_le_tau_piLp_one {κ 𝕜 𝕜' : Type*} [Fintype κ] [Nonemp
 finite representability of some finite scalar ℓ¹ space. An almost isometry of a sufficiently
 large block would contradict the type test on its coordinate vectors. -/
 theorem exists_not_finitelyRepresentable_piLp_one_of_tau_lt_top
-    {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {𝕜 E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {u : Measure 𝕜} [IsProbabilityMeasure u] (hu : ∀ᵐ z ∂u, ‖z‖ = 1)
     {p s : ℝ≥0∞} (hp : 1 < p) (hs : s ≠ 0) (ht : tau E u p s < ∞) :
     ∃ n : ℕ, ¬ FinitelyRepresentable 𝕜 (PiLp 1 (fun _ : Fin n ↦ 𝕜)) E := by
