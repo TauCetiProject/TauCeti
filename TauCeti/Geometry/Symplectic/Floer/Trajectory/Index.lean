@@ -219,16 +219,16 @@ theorem cylinderClass_comp_add (hu : IsFloerTrajectory σ H J x₀.val x₁.val 
   rw [cylinderClass_def, cylinderClass_def,
     h (hu.comp_add s) (funext fun z ↦ congrArg u (Prod.ext rfl (by simp)))]
 
-/-- **A stationary trajectory has class `0`** relative to equal cap classes of its ends: it follows
-every cap class to itself. -/
+/-- **The class of a stationary trajectory** relative to cap classes `κ` and `κ'` of its ends is
+their difference `κ -ᵥ κ'`: the trajectory follows every cap class to itself. In particular the
+class is `0` if the two cap classes are equal. -/
 @[simp]
 theorem cylinderClass_comp_snd
     {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-    (hu : IsFloerTrajectory σ H J x.val x.val fun z ↦ x.val z.2) (κ : OrbitCapClass a c x) :
-    hu.cylinderClass κ κ = 0 := by
+    (hu : IsFloerTrajectory σ H J x.val x.val fun z ↦ x.val z.2) (κ κ' : OrbitCapClass a c x) :
+    hu.cylinderClass κ κ' = κ -ᵥ κ' := by
   rw [cylinderClass_def, loopHomotopy,
-    OrbitCapClass.transportAlong_cylinderLoopHomotopy_eq_self _ _ _ _ fun _ _ ↦ rfl,
-    OrbitCapClass.vsub_self]
+    OrbitCapClass.transportAlong_cylinderLoopHomotopy_eq_self _ _ _ _ fun _ _ ↦ rfl]
 
 /-- The **class of a point of the moduli space** of Floer trajectories from `x₀` to `x₁`, relative
 to cap classes of the ends: the class `TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass` of any
@@ -338,10 +338,6 @@ the first Chern number of the sphere glued in, and the class `A` accordingly. -/
 theorem index_eq_index (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
     (κ₀ κ₀' : OrbitCapClass a c x₀) (κ₁ κ₁' : OrbitCapClass a c x₁) :
     hu.index hσ hc hH κ₀ κ₁ = hu.index hσ hc hH κ₀' κ₁' := by
-  have h {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-      (κ κ' : OrbitCapClass a c x) : CappedOrbit.hamiltonianGrading hσ hc hH ⟨x, κ⟩ -
-        CappedOrbit.hamiltonianGrading hσ hc hH ⟨x, κ'⟩ = 2 * PeriodGroup.chern _ _ (κ -ᵥ κ') :=
-    (CappedOrbit.grading_sub_grading _ _ _ _ _ _ _ _).trans (PeriodGroup.degree_apply _ _ _)
   -- The two classes differ by those of the changes of caps.
   have hA := congrArg (PeriodGroup.chern _ _) <| (congrArg (· + _)
     (OrbitCapClass.vsub_add_vsub_cancel κ₀ κ₀' (.transportAlong hu.loopHomotopy κ₁'))).trans
@@ -349,7 +345,8 @@ theorem index_eq_index (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
         (.transportAlong hu.loopHomotopy κ₁))
   rw [map_add, map_add, OrbitCapClass.transportAlong_vsub_transportAlong] at hA
   rw [index_def, index_def, cylinderClass_def, cylinderClass_def]
-  linear_combination -h κ₀ κ₀' - h κ₁' κ₁ - 2 * hA
+  linear_combination -CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hH κ₀ κ₀' -
+    CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hH κ₁' κ₁ - 2 * hA
 
 /-- **Translations along `s` preserve the index** of a Floer trajectory. -/
 @[simp]
@@ -366,8 +363,8 @@ theorem index_comp_snd
     {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
     (hu : IsFloerTrajectory σ H J x.val x.val fun z ↦ x.val z.2) (κ κ' : OrbitCapClass a c x) :
     hu.index hσ hc hH κ κ' = 0 := by
-  rw [hu.index_eq_index hσ hc hH κ κ κ' κ, index_def, cylinderClass_comp_snd, map_zero, mul_zero,
-    add_zero, sub_self]
+  rw [hu.index_eq_index hσ hc hH κ κ κ' κ, index_def, cylinderClass_comp_snd,
+    OrbitCapClass.vsub_self, map_zero, mul_zero, add_zero, sub_self]
 
 /-- The **index of a point of the moduli space** of Floer trajectories from `x₀` to `x₁`, read at
 cap classes of the ends: `μ(x₁, κ₁) - μ(x₀, κ₀) + 2 c₁(A)` for the class `A` of the point
