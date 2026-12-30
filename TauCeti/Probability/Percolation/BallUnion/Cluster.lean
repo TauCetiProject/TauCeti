@@ -358,6 +358,17 @@ theorem CrossesAnnulus.mono {r : ℝ} (hμ : μ.CrossesAnnulus r) (h : μ ≤ ν
   let ⟨x, y, hx, hy, hxy⟩ := hμ
   ⟨x, y, hx, hy, connectedComponentIn_ballUnion_mono h x hxy⟩
 
+/-- The union of the balls crosses the annulus between the spheres of radii `r > 0` and `2 * r` when
+the balls containing `ball 0 (4 * r)` with a margin have positive mass. -/
+theorem crossesAnnulus_of_measure_ne_zero [NormedSpace ℝ E] [NontrivialTopology E] {r : ℝ}
+    (hr : 0 < r) (h : μ {p | ‖p.1‖ + 4 * r < p.2} ≠ 0) : μ.CrossesAnnulus r := by
+  have hsub : ball (0 : E) (4 * r) ⊆ μ.ballUnion := ball_subset_ballUnion (by simpa using h)
+  obtain ⟨x, hx⟩ := exists_norm_eq E hr.le
+  obtain ⟨y, hy⟩ := exists_norm_eq E (by positivity : 0 ≤ 2 * r)
+  refine crossesAnnulus_iff.2 ⟨x, y, hx, hy, ?_⟩
+  exact (convex_ball (0 : E) _).isPreconnected.subset_connectedComponentIn
+    (mem_ball_zero_iff.2 (by linarith)) hsub (mem_ball_zero_iff.2 (by linarith))
+
 /-- Percolation is an upper set of configurations: it persists when balls are added. -/
 theorem isUpperSet_setOf_percolates : IsUpperSet {μ : Measure (E × ℝ) | μ.Percolates} :=
   fun _ _ h hμ ↦ hμ.mono h
