@@ -141,9 +141,13 @@ over the base ring `A`, which may be `𝓞 K` or, when `K = ℚ`, the rational i
 theorem ncard_primesOver_under_eq_finrank {A B : Type*} [CommRing A] [IsDedekindDomain A]
     [CommRing B] [Algebra A (𝓞 L)] [Module.Finite A (𝓞 L)] [IsTorsionFree A (𝓞 L)]
     [IsGaloisGroup Gal(L/K) A (𝓞 L)] [Algebra A B] [Algebra (𝓞 L) B] [IsTorsionFree (𝓞 L) B]
-    [IsScalarTower A (𝓞 L) B] (Q : Ideal B) [Q.IsPrime]
+    [IsScalarTower A (𝓞 L) B] (Q : Ideal B)
     (he : Q.ramificationIdx A = 1) (hf : Q.inertiaDeg A = 1) :
     (primesOver (Q.under A) (𝓞 L)).ncard = finrank K L := by
+  -- By convention `e = 0` when `Q` is not prime.
+  have : Q.IsPrime := by
+    by_contra h
+    exact zero_ne_one ((Q.ramificationIdx_of_not_isPrime A h).symm.trans he)
   -- `e` and `f` are multiplicative, so both are one at `Q.under (𝓞 L)`.
   rw [ramificationIdx_tower (Q.under (𝓞 L)) Q] at he
   rw [inertiaDeg_tower (Q.under (𝓞 L)) Q] at hf
