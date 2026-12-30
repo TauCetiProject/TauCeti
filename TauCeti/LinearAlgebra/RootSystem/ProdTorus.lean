@@ -210,14 +210,6 @@ end Hom
 
 variable {P}
 
-/-- Adding a second component `0` to a family and to an element of the submonoid which it generates
-keeps the element in the submonoid. -/
-private theorem mk_zero_mem_closure_image {A B : Type*} [AddCommGroup A] [AddCommGroup B]
-    {v : ι → A} {s : Set ι} {x : A} (h : x ∈ AddSubmonoid.closure (v '' s)) :
-    (x, (0 : B)) ∈ AddSubmonoid.closure ((fun i ↦ (v i, (0 : B))) '' s) := by
-  simpa [AddMonoidHom.map_mclosure, image_image] using
-    AddSubmonoid.mem_map_of_mem (AddMonoidHom.inl A B) h
-
 /-- A base of `P` is a base of the product of `P` with a torus. -/
 def Base.prodTorus (b : P.Base) : (P.prodTorus p).Base where
   support := b.support
@@ -225,10 +217,16 @@ def Base.prodTorus (b : P.Base) : (P.prodTorus p).Base where
     (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
   linearIndepOn_coroot := LinearIndependent.map' b.linearIndepOn_coroot (LinearMap.inl R N T')
     (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
-  root_mem_or_neg_mem i := (b.root_mem_or_neg_mem i).imp mk_zero_mem_closure_image
-    fun h ↦ by simpa using mk_zero_mem_closure_image h
-  coroot_mem_or_neg_mem i := (b.coroot_mem_or_neg_mem i).imp mk_zero_mem_closure_image
-    fun h ↦ by simpa using mk_zero_mem_closure_image h
+  root_mem_or_neg_mem i := by
+    have h : (P.prodTorus p).root '' b.support = (P.root '' b.support) ×ˢ {0} := by
+      simp [prod_singleton, image_image]
+    rw [h, AddSubmonoid.closure_prod_zero]
+    simpa [AddSubmonoid.mem_prod] using b.root_mem_or_neg_mem i
+  coroot_mem_or_neg_mem i := by
+    have h : (P.prodTorus p).coroot '' b.support = (P.coroot '' b.support) ×ˢ {0} := by
+      simp [prod_singleton, image_image]
+    rw [h, AddSubmonoid.closure_prod_zero]
+    simpa [AddSubmonoid.mem_prod] using b.coroot_mem_or_neg_mem i
 
 @[simp]
 theorem Base.prodTorus_support (b : P.Base) : (b.prodTorus p).support = b.support :=

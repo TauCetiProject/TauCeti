@@ -94,6 +94,12 @@ theorem sigmaComponentIndexEquiv_apply (i : ι) :
         ⟨i, SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩⟩ :=
   (rfl)
 
+/-- The bijection sends a root to a root of the factor of its component. -/
+@[simp]
+theorem sigmaComponentIndexEquiv_fst (i : ι) :
+    (b.sigmaComponentIndexEquiv i).1 = P.componentOf i :=
+  (rfl)
+
 variable [Fintype P.Component] [DecidableEq P.Component]
 
 /-- **The simply connected cover of a based root datum**: the orthogonal sum, over the irreducible
@@ -254,6 +260,14 @@ theorem simplyConnectedCoverHom_coweightMap_apply
 theorem simplyConnectedCoverHom_indexEquiv :
     b.simplyConnectedCoverHom.indexEquiv = b.sigmaComponentIndexEquiv :=
   (rfl)
+
+/-- The roots of a based root datum pair as the corresponding roots of its simply connected
+cover. -/
+@[simp]
+theorem simplyConnectedCover_pairing_sigmaComponentIndexEquiv (i j : ι) :
+    b.simplyConnectedCover.pairing (b.sigmaComponentIndexEquiv i) (b.sigmaComponentIndexEquiv j) =
+      P.pairing i j :=
+  b.simplyConnectedCoverHom.pairing
 
 /-- The coweights of the simply connected cover embed in those of the root datum, since the simple
 coroots are linearly independent. -/
