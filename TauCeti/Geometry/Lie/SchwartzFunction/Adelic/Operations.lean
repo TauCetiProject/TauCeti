@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Basic
 public import TauCeti.Geometry.Lie.SchwartzFunction.Operations
-import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # Operations on adelic Schwartz functions
@@ -40,9 +39,6 @@ finite component.
 
 ## Main results
 
-* `TauCeti.adelicSchwartzStage.comp_mul_right_mem`, `TauCeti.adelicSchwartzStage.comp_mul_left_mem`,
-  `TauCeti.adelicSchwartzStage.comp_inv_mem`: the effect of translations and inversion of the finite
-  variable on supports and levels.
 * `TauCeti.AdelicSchwartzFunction.rightDeriv_rightTranslate`,
   `TauCeti.AdelicSchwartzFunction.leftDeriv_leftTranslate`: translations transform the derivatives
   through the adjoint representation of `G`.
@@ -73,51 +69,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {H H' : GroupHeight G} {Gf : Type*} [Group Gf]
-
-/-! ### Supports and levels -/
-
-namespace adelicSchwartzStage
-
-variable {C : Set Gf} {J : Subgroup Gf} {φ : Gf → LieSchwartzFunction I H}
-
-/-- A map between spaces of Schwartz functions that preserves zero, applied to all slices, preserves
-supports and levels. -/
-theorem comp_mem (hφ : φ ∈ adelicSchwartzStage I H C J)
-    {T : LieSchwartzFunction I H → LieSchwartzFunction I H'} (hT : T 0 = 0) :
-    T ∘ φ ∈ adelicSchwartzStage I H' C J := by
-  rw [mem_adelicSchwartzStage] at hφ ⊢
-  exact ⟨fun h hh ↦ by rw [comp_apply, hφ.1 h hh, hT], fun u hu h ↦ by
-    simp only [comp_apply, (hφ.2 u hu h).1, (hφ.2 u hu h).2, and_self]⟩
-
-/-- Right translation of the finite variable by `y` maps the stage of the support `C` and the level
-`J` into that of `C y⁻¹` and `J ∩ y J y⁻¹`. -/
-theorem comp_mul_right_mem (hφ : φ ∈ adelicSchwartzStage I H C J) (y : Gf) :
-    (fun h ↦ φ (h * y)) ∈ adelicSchwartzStage I H ((· * y⁻¹) '' C) (J ⊓ MulAut.conj y • J) := by
-  rw [mem_adelicSchwartzStage] at hφ ⊢
-  refine ⟨fun h hh ↦ hφ.1 _ fun hmem ↦ hh ⟨_, hmem, by simp⟩, fun u hu h ↦ ⟨?_, ?_⟩⟩
-  · rw [mul_assoc, (hφ.2 u hu.1 _).1]
-  · have hu' : y⁻¹ * u * y ∈ J := (mem_conj_smul y J u).1 hu.2
-    simpa [mul_assoc] using (hφ.2 _ hu' (h * y)).2
-
-/-- Left translation of the finite variable by `y` maps the stage of the support `C` and the level
-`J` into that of `y C` and `J ∩ y J y⁻¹`. -/
-theorem comp_mul_left_mem (hφ : φ ∈ adelicSchwartzStage I H C J) (y : Gf) :
-    (fun h ↦ φ (y⁻¹ * h)) ∈ adelicSchwartzStage I H ((y * ·) '' C) (J ⊓ MulAut.conj y • J) := by
-  rw [mem_adelicSchwartzStage] at hφ ⊢
-  refine ⟨fun h hh ↦ hφ.1 _ fun hmem ↦ hh ⟨_, hmem, by simp⟩, fun u hu h ↦ ⟨?_, ?_⟩⟩
-  · have hu' : y⁻¹ * u * y ∈ J := (mem_conj_smul y J u).1 hu.2
-    simpa [mul_assoc] using (hφ.2 _ hu' (y⁻¹ * h)).1
-  · rw [← mul_assoc, (hφ.2 u hu.1 _).2]
-
-/-- Inversion of the finite variable maps the stage of the support `C` and the level `J` into that
-of `C⁻¹` and `J`. -/
-theorem comp_inv_mem (hφ : φ ∈ adelicSchwartzStage I H C J) :
-    (fun h ↦ φ h⁻¹) ∈ adelicSchwartzStage I H C⁻¹ J := by
-  rw [mem_adelicSchwartzStage] at hφ ⊢
-  exact ⟨fun h hh ↦ hφ.1 _ hh, fun u hu h ↦ by
-    simp only [mul_inv_rev, (hφ.2 _ (inv_mem hu) h⁻¹).1, (hφ.2 _ (inv_mem hu) h⁻¹).2, and_self]⟩
-
-end adelicSchwartzStage
 
 namespace AdelicSchwartzFunction
 
@@ -152,7 +103,7 @@ private def mapSlices (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunction
     AdelicSchwartzFunction I H Gf →SL[σ] AdelicSchwartzFunction I H' Gf :=
   mkCLM (compSlices T θ) fun C J ↦
     let ⟨C', J', h⟩ := hθ C J
-    ⟨C', J', fun φ hφ ↦ adelicSchwartzStage.comp_mem (h φ hφ) (map_zero T)⟩
+    ⟨C', J', fun φ hφ ↦ biInvariantSupportedIn.comp_mem (h φ hφ) (map_zero T)⟩
 
 private theorem slices_mapSlices (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunction I H')
     (θ : Gf ≃ₜ Gf) (hθ) (Φ : AdelicSchwartzFunction I H Gf) :
@@ -187,7 +138,7 @@ theorem slices_onSlices_mem (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFu
     (hΦ : slices I H Gf Φ ∈ adelicSchwartzStage I H C J) :
     slices I H' Gf (onSlices T Φ) ∈ adelicSchwartzStage I H' C J := by
   rw [onSlices, slices_mapSlices]
-  exact adelicSchwartzStage.comp_mem hΦ (map_zero _)
+  exact biInvariantSupportedIn.comp_mem hΦ (map_zero _)
 
 end MapSlices
 
@@ -371,7 +322,7 @@ def rightTranslate (y : G × Gf) :
     AdelicSchwartzFunction I H Gf →L[ℂ] AdelicSchwartzFunction I H Gf :=
   mapSlices (LieSchwartzFunction.rightTranslate y.1) (.mulRight y.2) fun C J ↦
     ⟨C.map (· * y.2⁻¹) (by fun_prop), translateLevel J y.2, fun _ hφ ↦
-      adelicSchwartzStage.comp_mul_right_mem hφ y.2⟩
+      biInvariantSupportedIn.comp_mul_right_mem hφ y.2⟩
 
 @[simp]
 theorem slice_rightTranslate (y : G × Gf) (h : Gf) (Φ : AdelicSchwartzFunction I H Gf) :
@@ -391,7 +342,8 @@ theorem slices_rightTranslate_mem {Φ : AdelicSchwartzFunction I H Gf} {C : Set 
     slices I H Gf (rightTranslate y Φ) ∈
       adelicSchwartzStage I H ((· * y.2⁻¹) '' C) (J ⊓ MulAut.conj y.2 • J) := by
   rw [rightTranslate, slices_mapSlices]
-  exact adelicSchwartzStage.comp_mem (adelicSchwartzStage.comp_mul_right_mem hΦ y.2) (map_zero _)
+  exact biInvariantSupportedIn.comp_mem (biInvariantSupportedIn.comp_mul_right_mem hΦ y.2)
+    (map_zero _)
 
 @[simp]
 theorem rightTranslate_one (Φ : AdelicSchwartzFunction I H Gf) : rightTranslate 1 Φ = Φ :=
@@ -406,7 +358,7 @@ def leftTranslate (y : G × Gf) :
     AdelicSchwartzFunction I H Gf →L[ℂ] AdelicSchwartzFunction I H Gf :=
   mapSlices (LieSchwartzFunction.leftTranslate y.1) (.mulLeft y.2⁻¹) fun C J ↦
     ⟨C.map (y.2 * ·) (by fun_prop), translateLevel J y.2, fun _ hφ ↦
-      adelicSchwartzStage.comp_mul_left_mem hφ y.2⟩
+      biInvariantSupportedIn.comp_mul_left_mem hφ y.2⟩
 
 @[simp]
 theorem slice_leftTranslate (y : G × Gf) (h : Gf) (Φ : AdelicSchwartzFunction I H Gf) :
@@ -426,7 +378,8 @@ theorem slices_leftTranslate_mem {Φ : AdelicSchwartzFunction I H Gf} {C : Set G
     slices I H Gf (leftTranslate y Φ) ∈
       adelicSchwartzStage I H ((y.2 * ·) '' C) (J ⊓ MulAut.conj y.2 • J) := by
   rw [leftTranslate, slices_mapSlices]
-  exact adelicSchwartzStage.comp_mem (adelicSchwartzStage.comp_mul_left_mem hΦ y.2) (map_zero _)
+  exact biInvariantSupportedIn.comp_mem (biInvariantSupportedIn.comp_mul_left_mem hΦ y.2)
+    (map_zero _)
 
 @[simp]
 theorem leftTranslate_one (Φ : AdelicSchwartzFunction I H Gf) : leftTranslate 1 Φ = Φ :=
@@ -505,7 +458,7 @@ def inversion : AdelicSchwartzFunction I H Gf →L[ℂ] AdelicSchwartzFunction I
   mapSlices LieSchwartzFunction.inversion (.inv Gf) fun C J ↦
     ⟨C.map (·⁻¹) continuous_inv, J, fun _ hφ ↦ by
       rw [Compacts.coe_map, image_inv_eq_inv]
-      exact adelicSchwartzStage.comp_inv_mem hφ⟩
+      exact biInvariantSupportedIn.comp_inv_mem hφ⟩
 
 @[simp]
 theorem slice_inversion (h : Gf) (Φ : AdelicSchwartzFunction I H Gf) :
@@ -523,7 +476,7 @@ theorem slices_inversion_mem {Φ : AdelicSchwartzFunction I H Gf} {C : Set Gf} {
     (hΦ : slices I H Gf Φ ∈ adelicSchwartzStage I H C J) :
     slices I H Gf (inversion Φ) ∈ adelicSchwartzStage I H C⁻¹ J := by
   rw [inversion, slices_mapSlices]
-  exact adelicSchwartzStage.comp_mem (adelicSchwartzStage.comp_inv_mem hΦ) (map_zero _)
+  exact biInvariantSupportedIn.comp_mem (biInvariantSupportedIn.comp_inv_mem hΦ) (map_zero _)
 
 @[simp]
 theorem inversion_inversion (Φ : AdelicSchwartzFunction I H Gf) : inversion (inversion Φ) = Φ :=

@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
@@ -15,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
 
@@ -26,6 +31,12 @@ The adjoint action of `T` decomposes `Lie G` into weight spaces. This file
 proves that the weight space of the trivial character is `Lie T` and that every root space is
 one-dimensional. The proofs pass to an algebraic closure, using scalar extension of weight spaces
 and of the Lie algebra of `T`.
+
+The first statement has consequences for closed subgroups of `G`, which need no further extension of
+scalars. If a cocharacter `ψ` of `T` is regular, that is, `⟨α, ψ⟩ ≠ 0` for every root `α`, then its
+centralizer `Z(ψ)` is connected with Lie algebra `Lie T`, so it is `T`. A central closed subgroup of
+`G` centralizes `ψ`, so it is contained in `T`. In particular `T` contains the centre of `G`, so
+`Lie T` contains the centre of `Lie G`.
 
 It follows that `Lie T` is central in `Lie G` only if `T` has no roots, that is, `Lie T = Lie G`.
 
@@ -41,6 +52,12 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
   space of each character by a scalar which is additive in the character.
 * `TauCeti.SplitMaximalTorus.isSemisimple_ad_of_mem_adjointWeightSpace_one`: a vector of weight zero
   is `ad`-semisimple.
+* `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `T` is the
+  centralizer of each of its regular cocharacters.
+* `TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`: `T` contains every central closed
+  subgroup of `G`.
+* `TauCeti.SplitMaximalTorus.center_le_lieSubalgebra_definingIdeal`: `Lie T` contains the centre of
+  `Lie G`.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_definingIdeal_le_center_iff`: `Lie T` is central exactly
   when it is all of `Lie G`.
 * `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_eq_one`: root spaces are one-dimensional.
@@ -241,6 +258,56 @@ theorem isSemisimple_ad_of_mem_adjointWeightSpace_one
     (LieAlgebra.ad k (Dual k (Bialgebra.CotangentSpace k H)) h).IsSemisimple := by
   obtain ⟨e, rfl⟩ := T.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH hh
   exact T.isSemisimple_ad e
+
+omit [IsAlgClosed k] in
+/-- **The centralizer of a regular cocharacter is the maximal torus.** If `⟨α, ψ⟩ ≠ 0` for every
+root `α` of a reductive group over a field of characteristic zero with split maximal torus `T`,
+then `Z(ψ) = T`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r)
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (hψ : ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
+      DiagonalizableGroup.pairing α ψ ≠ 0) :
+    Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
+  -- The torus is smooth, as the lemma on regular cocharacters requires.
+  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective _ T.surjective).toIdeal) := by
+    rw [← T.definingIdeal_eq_kerOfSurjective]
+    exact (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
+  rw [T.definingIdeal_eq_kerOfSurjective]
+  refine BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective T.surjective
+    (fun x hx ↦ ?_) hψ
+  rw [← T.definingIdeal_eq_kerOfSurjective]
+  exact (T.mem_adjointWeightSpace_one_iff hH).mp hx
+
+omit [IsAlgClosed k] in
+/-- **A split maximal torus of a reductive group contains every central closed subgroup**, over a
+field of characteristic zero. Hopf ideals reverse inclusions of closed subgroups. -/
+theorem definingIdeal_le_of_isCentral
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {I : HopfIdeal k H} (hI : I.IsCentral) :
+    T.definingIdeal ≤ I := by
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
+  rw [T.definingIdeal_eq_kerOfSurjective]
+  refine BialgHom.kerOfSurjective_le_of_isCentral T.surjective (fun x hx ↦ ?_) hI
+  rw [← T.definingIdeal_eq_kerOfSurjective]
+  exact (T.mem_adjointWeightSpace_one_iff hH).mp hx
+
+omit [IsAlgClosed k] in
+/-- The centre of the Lie algebra of a reductive group over a field of characteristic zero is
+contained in the Lie algebra of every split maximal torus. -/
+theorem center_le_lieSubalgebra_definingIdeal
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) :
+    (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra ≤
+      T.definingIdeal.lieSubalgebra (B := k) := by
+  rw [← FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
+    (H := FiniteTypeCommHopfAlgCat.of k H) hH.geometricallyConnected]
+  exact HopfIdeal.lieSubalgebra_antitone
+    (T.definingIdeal_le_of_isCentral hH (CommHopfAlgCat.isCentral_centerDefiningIdeal H))
 
 omit [IsAlgClosed k] in
 /-- **The Lie algebra of a maximal torus of a reductive group is central only if it is the whole Lie
