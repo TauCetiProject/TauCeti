@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Ring.UnitBall
 public import TauCeti.RingTheory.FormalGroup.LubinTate.UniversalCover
 public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Lift
+public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Eigenspace
 
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -20,20 +24,23 @@ import TauCeti.Topology.MetricSpace.Ultra.Completion
 Let `O` be a local ring with finite residue field of cardinality `q` and maximal ideal generated
 by a nonzerodivisor `π`. Let `A` be a perfect commutative `O`-algebra with `π = 0`, complete for a
 power-multiplicative ring norm `f`, and let `A⁺ ⊆ A` be a subalgebra with
-`{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. On the annulus with exponents in `[r, s]`, consider the series
+`{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. For `0 < r ≤ s`, consider the series
 
 ```text
 Θ(x) = ∑ᵢ πⁱ [x ^ (q⁻ⁱ)],    i ∈ ℤ,
 ```
 
-of `TauCeti.RamifiedWittVector.teichmullerSeries`. The map `Θ` need not be additive for the addition
-of `A`. This file proves that it is `O`-linear for the module structure on the points over `A⁺` of a
-formal `O`-module `ρ` whose series `[π]` is the Lubin–Tate series with logarithm
-`ℓ = ∑ X ^ qⁿ / πⁿ` (`TauCeti.HasRamifiedHondaLog`). Since `Θ` is a bijection from `{f < 1}` to the
-functions `b` with `φ(b) = π b` (`TauCeti.RamifiedWittVector.bijOn_teichmullerSeries`), this gives
-`O`-linear equivalences of this eigenspace with the points of `ρ` over `A⁺`, and with the points
-over `A⁺` of the universal cover of `ρ`. The second is then deduced for every Lubin–Tate series, by
-the strict isomorphism of the formal group laws, if `O` is a discrete valuation ring.
+of `TauCeti.RamifiedWittVector.teichmullerSeries`, as a function on an annulus. The map `Θ` need not
+be additive for the addition of `A`. This file proves that it is `O`-linear for the module structure
+on the points over `A⁺` of a formal `O`-module `ρ` whose series `[π]` is the Lubin–Tate series with
+logarithm `ℓ = ∑ X ^ qⁿ / πⁿ` (`TauCeti.HasRamifiedHondaLog`). The Frobenius `φ` maps functions on
+the annulus with exponents in `[r, q s]` to functions on the annulus with exponents in `[r, s]`. The
+eigenspace considered here consists of the functions `b` on the larger annulus `[r, q s]` such that
+`φ(b) = π b` after restriction of `b` to `[r, s]`. Since `Θ` is a bijection from `{f < 1}` to this
+eigenspace (`TauCeti.RamifiedWittVector.bijOn_teichmullerSeries`), this gives `O`-linear
+equivalences of the eigenspace with the points of `ρ` over `A⁺`, and with the points over `A⁺` of
+the universal cover of `ρ`. The second is then deduced for every Lubin–Tate series, by the strict
+isomorphism of the formal group laws, if `O` is a discrete valuation ring.
 
 For a perfectoid Banach algebra `A`, Fargues and Scholze identify in this way the universal cover of
 the Lubin–Tate formal group with the global sections of `O(1)` on the relative Fargues–Fontaine
@@ -50,14 +57,19 @@ hence divisible by all powers of `π` with a bounded quotient, and it vanishes.
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.teichmullerSeriesPointHom`: the map `Θ`, as an `O`-linear map on the
+* `TauCeti.FormalModule.teichmullerSeriesPointHom`: the map `Θ`, as an `O`-linear map on the
   points of `ρ` over `A⁺`.
-* `TauCeti.RamifiedWittVector.teichmullerSeriesPointEquiv`: the `O`-linear equivalence from the
+* `TauCeti.FormalModule.teichmullerSeriesPointEquiv`: the `O`-linear equivalence from the
   points of `ρ` over `A⁺` to the eigenspace for the eigenvalue `π`.
-* `TauCeti.RamifiedWittVector.universalCoverEquivFrobeniusEigenspace`: the `O`-linear equivalence
+* `TauCeti.FormalModule.universalCoverEquivFrobeniusEigenspace`: the `O`-linear equivalence
   `(xₙ) ↦ Θ(x₀)` from the points over `A⁺` of the universal cover of `ρ` to this eigenspace.
 * `TauCeti.IsLubinTateSeries.universalCoverEquivFrobeniusEigenspace`: the same for the formal module
   of an arbitrary Lubin–Tate series.
+
+## Main results
+
+* `IsPowMul.norm_teichmullerSeries_sub_ramifiedHondaLog_le`: `Θ(a)` agrees with the logarithm
+  `ℓ([a])` up to an error of norm at most `c`.
 
 ## References
 
@@ -77,7 +89,8 @@ section LocalRing
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
-  [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
+  [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A] {F : FormalGroup O}
+  (ρ : FormalModule O F)
   {F' : Type*} [FunLike F' A ℝ] [RingSeminormClass F' A ℝ] {f : F'} {c r s : ℝ}
   (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1)
   (hr : 0 < r) (hs : 0 < s)
@@ -88,63 +101,42 @@ local notation "u" => intervalRingUniformizer hpow hπ hc hr hs
 local notation "Θ" => teichmullerSeries hpow hπ hc hr hs
 local notation "q" => Nat.card (ResidueField O)
 
-/-! ### The Teichmüller lift -/
-
-section Lift
-
-variable {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1)
-
-/-- The multiplicative map `a ↦ [a]` from `A⁺` to the interval ring. -/
-private noncomputable def teichmullerLift : A' →* B :=
-  (toIntervalRing hpow hπ hc hr hs hA').toRingHom.toMonoidHom.comp teichmuller
-
-private theorem teichmullerLift_apply (a : A') : teichmullerLift hpow hπ hc hr hs hA' a =
-    toIntervalRing hpow hπ hc hr hs hA' (teichmuller a) := rfl
-
-private theorem teichmullerLift_eq_teichmullerMonomial (a : A') :
-    teichmullerLift hpow hπ hc hr hs hA' a = t 0 (a : A) := by
-  rw [teichmullerLift_apply, toIntervalRing_teichmuller, teichmullerMonomial_zero_left]
-
-private theorem norm_teichmullerLift_le_one (a : A') :
-    ‖teichmullerLift hpow hπ hc hr hs hA' a‖ ≤ 1 :=
-  norm_toIntervalRing_le_one hpow hπ hc hr hs hA' _
-
-private theorem norm_teichmullerLift_add_sub_le (a b : A') :
-    ‖teichmullerLift hpow hπ hc hr hs hA' (a + b) -
-      (teichmullerLift hpow hπ hc hr hs hA' a + teichmullerLift hpow hπ hc hr hs hA' b)‖ ≤ c := by
-  simp only [teichmullerLift_apply, ← map_add, ← map_sub]
-  exact norm_toIntervalRing_le_of_coeff_zero_eq_zero hpow hπ hc hr hs hA' (by
-    simp [add_coeff_zero, sub_coeff_zero])
-
-private theorem norm_teichmullerLift_algebraMap_sub_le (a : O) :
-    ‖teichmullerLift hpow hπ hc hr hs hA' (algebraMap O A' a) - algebraMap O B a‖ ≤ c := by
-  rw [teichmullerLift_apply, ← AlgHom.commutes (toIntervalRing hpow hπ hc hr hs hA'), ← map_sub]
-  exact norm_toIntervalRing_le_of_coeff_zero_eq_zero hpow hπ hc hr hs hA' (by
-    simp [sub_coeff_zero, algebraMap_coeff_zero])
-
-private theorem eventually_norm_teichmullerLift_le [UniformSpace A]
-    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
-    ∀ᶠ a in 𝓝 (0 : A'), ‖teichmullerLift hpow hπ hc hr hs hA' a‖ ≤ c := by
-  have hc₀ := hc.1
-  have h : ∀ᶠ a in 𝓝 (0 : A), f a < min (c ^ r⁻¹) (c ^ s⁻¹) :=
-    hf.mem_of_mem (lt_min (by positivity) (by positivity))
-  filter_upwards [(continuous_subtypeVal (p := (· ∈ A'))).tendsto 0 h] with a ha
-  rw [teichmullerLift_eq_teichmullerMonomial, norm_teichmullerMonomial, zpow_zero, one_mul]
-  have ha' : f (a : A) < c ^ r⁻¹ ∧ f (a : A) < c ^ s⁻¹ := lt_min_iff.1 ha
-  exact max_le ((Real.le_rpow_inv_iff_of_pos (apply_nonneg f _) hc₀.le hr).1 ha'.1.le)
-    ((Real.le_rpow_inv_iff_of_pos (apply_nonneg f _) hc₀.le hs).1 ha'.2.le)
-
-end Lift
-
 variable [PerfectRing A (Nat.card (ResidueField O))]
 
 /-- The iterated `q`-th powers and `q`-th roots on `A`. -/
 local notation "ψ" => powMulEquiv A q
 
+/-- The terms of the logarithm of `[a]` are the terms of the Teichmüller series `Θ(a)` with
+nonpositive exponent of `π`. -/
+private theorem uniformizer_inv_pow_mul_teichmullerMonomial_pow (a : A) (n : ℕ) :
+    (((u)⁻¹ ^ n : Bˣ) : B) * t 0 a ^ q ^ n = t (-(n : ℤ)) ((ψ ^ (n : ℤ)) a) := by
+  simp [← powMulEquiv_pow, powMulEquiv_apply, teichmullerMonomial_def]
+
 /-- The terms of the Teichmüller series `Θ(a)` with nonpositive exponent of `π` are those of the
-logarithm of `[a]`, and the others have norm at most `c`. -/
-private theorem norm_teichmullerSeries_sub_ramifiedHondaLog_le {a : A} (ha : f a < 1) :
-    ‖Θ a - ramifiedHondaLog u q (t 0 a)‖ ≤ c := by
+logarithm of `[a]`, and the others have norm at most `c` if `f a < 1`. If `f a ≥ 1`, then neither
+series converges, and both sums are zero by convention. -/
+theorem _root_.IsPowMul.norm_teichmullerSeries_sub_ramifiedHondaLog_le (a : A) :
+    ‖Θ a - (u).ramifiedHondaLog q (t 0 a)‖ ≤ c := by
+  have hlog : (u).ramifiedHondaLog q (t 0 a) = ∑' n : ℕ, t (-(n : ℤ)) ((ψ ^ (n : ℤ)) a) := by
+    rw [Units.ramifiedHondaLog_def]
+    exact tsum_congr (uniformizer_inv_pow_mul_teichmullerMonomial_pow hpow hπ hc hr hs a)
+  rcases le_or_gt 1 (f a) with ha | ha
+  · -- The terms with exponents `-n` have norm at least one.
+    have hnot : ¬ Summable fun n : ℕ ↦ t (-(n : ℤ)) ((ψ ^ (n : ℤ)) a) := fun h ↦ by
+      obtain ⟨n, hn⟩ := (h.tendsto_atTop_zero.norm.eventually_lt_const
+        (by simp : ‖(0 : B)‖ < 1)).exists
+      have h₁ := norm_teichmullerMonomial_zpow_powMulEquiv (hpow := hpow) (hπ := hπ) (hc := hc)
+        (hr := hr) (hs := hs) (-(n : ℤ)) a
+      rw [neg_neg] at h₁
+      rw [h₁, zpow_neg, zpow_natCast] at hn
+      refine hn.not_ge (one_le_mul_of_one_le_of_one_le
+        ((one_le_inv₀ (pow_pos hc.1 n)).2 (pow_le_one₀ hc.1.le hc.2.le)) (le_max_of_le_left ?_))
+      exact Real.one_le_rpow ha (by positivity)
+    rw [hlog, tsum_eq_zero_of_not_summable hnot, teichmullerSeries_def,
+      tsum_eq_zero_of_not_summable fun h ↦ hnot ?_, sub_zero, norm_zero]
+    · exact hc.1.le
+    · simpa [Function.comp_def] using h.comp_injective
+        (neg_injective.comp (Nat.cast_injective (R := ℤ)))
   have hsum := (Equiv.neg ℤ).summable_iff.2 (hpow.summable_teichmullerSeries hπ hc hr hs ha)
   have hsplit : Θ a = ∑' n : ℕ, t (-(n : ℤ)) ((ψ ^ (n : ℤ)) a) +
       ∑' n : ℕ, t ((n : ℤ) + 1) ((ψ ^ (-((n : ℤ) + 1))) a) := by
@@ -152,10 +144,6 @@ private theorem norm_teichmullerSeries_sub_ramifiedHondaLog_le {a : A} (ha : f a
     refine (tsum_of_nat_of_neg_add_one (hsum.comp_injective Nat.cast_injective)
       (hsum.comp_injective fun m n h ↦ by simpa using h)).trans ?_
     simp only [Function.comp_apply, Equiv.neg_apply, neg_neg]
-  have hlog : ramifiedHondaLog u q (t 0 a) = ∑' n : ℕ, t (-(n : ℤ)) ((ψ ^ (n : ℤ)) a) := by
-    rw [ramifiedHondaLog_def]
-    refine tsum_congr fun n ↦ ?_
-    simp [← powMulEquiv_pow, powMulEquiv_apply, teichmullerMonomial_def]
   rw [hsplit, hlog, add_sub_cancel_left]
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg hc.1.le fun n ↦ ?_
   rw [norm_teichmullerMonomial_zpow_powMulEquiv]
@@ -170,7 +158,7 @@ private theorem norm_teichmullerSeries_sub_ramifiedHondaLog_le {a : A} (ha : f a
 
 section Points
 
-variable {hpow hπ hc hr hs} {hrs : r ≤ s} {F : FormalGroup O} (ρ : FormalModule O F)
+variable {hpow hπ hc hr hs}
   (hlog : HasRamifiedHondaLog π (Nat.card (ResidueField O)) (ρ.act π).toPowerSeries)
   {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1) (hA'' : ∀ a, f a < 1 → a ∈ A')
   [UniformSpace A] [T2Space A] [IsUniformAddGroup A'] [IsTopologicalRing A']
@@ -200,98 +188,87 @@ private theorem norm_teichmullerSeries_sub_le :
   have hu (b : B) : ‖(u : B) * b‖ = c * ‖b‖ := by
     rw [← hϖ, norm_algebraMap_self_mul_intervalRing]
   have hpowB := isPowMul_norm_intervalRing hpow hπ hc hr hs
-  have hle := norm_teichmullerLift_le_one hpow hπ hc hr hs hA'
-  have hadd := norm_teichmullerLift_add_sub_le hpow hπ hc hr hs hA'
-  have halg := norm_teichmullerLift_algebraMap_sub_le hpow hπ hc hr hs hA'
-  have hcont := eventually_norm_teichmullerLift_le hpow hπ hc hr hs hA' hf
-  have hΘ (z : F.TopNilpotentPoint A') := norm_teichmullerSeries_sub_ramifiedHondaLog_le
-    hpow hπ hc hr hs ((isTopologicallyNilpotent_iff_apply_lt_one (hpow := hpow) hf).1 z.hasEval)
+  have hle := hpow.norm_teichmullerLift_le_one hπ hc hr hs hA'
+  have hadd := hpow.norm_teichmullerLift_add_sub_le hπ hc hr hs hA'
+  have halg := hpow.norm_teichmullerLift_algebraMap_sub_le hπ hc hr hs hA'
+  have hcont := hpow.eventually_norm_teichmullerLift_le hπ hc hr hs hA' hf
+  have hΘ (z : F.TopNilpotentPoint A') := hpow.norm_teichmullerSeries_sub_ramifiedHondaLog_le
+    hπ hc hr hs (z.val : A)
   have hmax {b₁ b₂ : B} (h₁ : ‖b₁‖ ≤ c) (h₂ : ‖b₂‖ ≤ c) : ‖b₁ + b₂‖ ≤ c :=
     (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h₁ h₂)
+  have hmax' {b₁ b₂ : B} (h₁ : ‖b₁‖ ≤ c) (h₂ : ‖b₂‖ ≤ c) : ‖b₁ - b₂‖ ≤ c :=
+    (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le h₁ h₂)
   refine ⟨fun x y ↦ ?_, fun a x ↦ ?_⟩
   · have h := ρ.norm_ramifiedHondaLog_lift_add_sub_le hc hu hϖ Finite.one_lt_card hlog
       hle hadd halg hpowB hcont x y
-    convert hmax (hmax (hΘ (x + y)) h) ((norm_neg _).trans_le (hmax (hΘ x) (hΘ y))) using 2
-    simp only [teichmullerLift_eq_teichmullerMonomial]
+    convert hmax' (hmax (hΘ (x + y)) h) (hmax (hΘ x) (hΘ y)) using 2
+    simp only [IsPowMul.teichmullerLift_eq_teichmullerMonomial]
     ring
   · have h := ρ.norm_ramifiedHondaLog_lift_smul_sub_le hc hu hϖ Finite.one_lt_card hlog
       hle hadd halg hpowB hcont a x
     have ha := norm_mul_le_of_norm_le_one_left (norm_algebraMap_intervalRing_le_one (c := c)
       (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) a)
-    convert hmax (hmax (hΘ ((ρ.act a).toTopNilpotentPointHom A' x)) h)
-      ((norm_neg _).trans_le ((ha _).trans (hΘ x))) using 2
-    simp only [teichmullerLift_eq_teichmullerMonomial]
+    convert hmax' (hmax (hΘ ((ρ.act a).toTopNilpotentPointHom A' x)) h)
+      ((ha _).trans (hΘ x)) using 2
+    simp only [IsPowMul.teichmullerLift_eq_teichmullerMonomial]
     ring
 
-omit [PerfectRing A (Nat.card (ResidueField O))] [UniformSpace A] [T2Space A]
-  [IsUniformAddGroup A'] in
-/-- A bounded map whose values are divisible by all powers of `π` within its image vanishes. -/
-private theorem eq_zero_of_forall_exists_eq_mul {X : Type*} {d : X → B} (hd : ∀ x, ‖d x‖ ≤ c)
-    (h : ∀ x, ∃ y, d x = algebraMap O B π * d y) (x : X) : d x = 0 := by
-  have hle (n : ℕ) : ∀ x, ‖d x‖ ≤ c ^ n * c := by
-    induction n with
-    | zero => simpa using hd
-    | succ n ih =>
-      intro x
-      obtain ⟨y, hy⟩ := h x
-      rw [hy, norm_algebraMap_self_mul_intervalRing, pow_succ', mul_assoc]
-      exact mul_le_mul_of_nonneg_left (ih y) hc.1.le
-  have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le hc.2).mul_const c
-  rw [zero_mul] at hlim
-  exact norm_le_zero_iff.1 (ge_of_tendsto' hlim fun n ↦ hle n x)
-
-omit [Fact (π ∈ nonZeroDivisors O)] [Finite (ResidueField O)]
-  [PerfectRing A (Nat.card (ResidueField O))] [UniformSpace A] [T2Space A] [IsUniformAddGroup A']
-  [IsTopologicalRing A'] [CompleteSpace A'] [IsLinearTopology A' A'] in
+omit [Fact (π ∈ nonZeroDivisors O)] [T2Space A] [IsLinearTopology A' A'] [IsTopologicalRing A']
+  [IsUniformAddGroup A'] [CompleteSpace A'] [UniformSpace A] [Finite (ResidueField O)]
+  [PerfectRing A (Nat.card (ResidueField O))] in
 include hπ in
-/-- The series of the uniformizer becomes `X ^ q` over `A⁺`. -/
-private theorem map_toPowerSeries_act_self
-    (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) (ρ.act π).toPowerSeries) :
-    (ρ.act π).toPowerSeries.map (algebraMap O A') = PowerSeries.X ^ q :=
-  hg.map_eq_X_pow <| by
-    rw [(Fact.out : maximalIdeal O = Ideal.span {π}), Ideal.span_singleton_le_iff_mem,
-      RingHom.mem_ker]
-    ext
-    rw [Subalgebra.coe_algebraMap, hπ, ZeroMemClass.coe_zero]
+/-- The maximal ideal of `O` vanishes in `A⁺`. -/
+private theorem maximalIdeal_le_ker_algebraMap :
+    maximalIdeal O ≤ RingHom.ker (algebraMap O A') := by
+  rw [(Fact.out : maximalIdeal O = Ideal.span {π}), Ideal.span_singleton_le_iff_mem,
+    RingHom.mem_ker]
+  ext
+  rw [Subalgebra.coe_algebraMap, hπ, ZeroMemClass.coe_zero]
 
 omit [Fact (π ∈ nonZeroDivisors O)] in
 include hpow hπ hA'' hf in
 /-- The uniformizer acts bijectively on the points over `A⁺`. The elements of `A⁺` need not have
 `q`-th roots in `A⁺`, but those with `f < 1` do. -/
 private theorem bijective_toTopNilpotentPointHom_act_self
-    (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) (ρ.act π).toPowerSeries) :
-    Function.Bijective ((ρ.act π).toTopNilpotentPointHom A') := by
-  refine (ρ.act π).bijective_toTopNilpotentPointHom_of_map_eq_X_pow Nat.card_pos.ne'
-    (map_toPowerSeries_act_self (hπ := hπ) ρ hg)
-    (PerfectRing.injective_pow_of_submonoidClass A').injOn fun x hx ↦ ?_
-  have hy : ((ψ).symm (x : A)) ^ q = x := powMulEquiv_symm_pow_p _ _ _
-  rw [isTopologicallyNilpotent_iff_apply_lt_one (hpow := hpow) hf, ← hy,
-    hpow _ (Nat.one_le_iff_ne_zero.2 Nat.card_pos.ne'),
-    pow_lt_one_iff_of_nonneg (apply_nonneg f _) Nat.card_pos.ne'] at hx
-  exact ⟨⟨_, hA'' _ hx⟩, Subtype.ext hy⟩
+    (hg : IsLubinTateSeries π q (ρ.act π).toPowerSeries) :
+    Function.Bijective ((ρ.act π).toTopNilpotentPointHom A') :=
+  hg.bijective_toTopNilpotentPointHom_subalgebra (maximalIdeal_le_ker_algebraMap (hπ := hπ))
+    (powMulEquiv A q).bijective fun a ha ↦ hA'' a <| by
+      rwa [hpow.isTopologicallyNilpotent_iff_apply_lt_one hf, hpow a Nat.card_pos,
+        pow_lt_one_iff_of_nonneg (apply_nonneg f a) Nat.card_pos.ne'] at ha
+
+omit [PerfectRing A (Nat.card (ResidueField O))] [CommRing A] [Algebra O A] in
+include hlog in
+private theorem isLubinTateSeries_act_self :
+    IsLubinTateSeries π q (ρ.act π).toPowerSeries :=
+  have hmax : maximalIdeal O = Ideal.span {π} := Fact.out
+  hlog.isLubinTateSeries (dvd_natCard_residueField hmax.le) Fact.out Finite.one_lt_card
+    (hmax ▸ Ideal.mem_span_singleton_self π)
 
 variable (hpow hπ hc hr hs) in
 /-- **`Θ` is linear for the formal module law.** The `O`-linear map
 `x ↦ Θ(x) = ∑ᵢ πⁱ [x ^ (q⁻ⁱ)]` from the points over `A⁺` of a formal `O`-module `ρ` to the interval
 ring. Here `[π]` is the Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`, and
 `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. -/
-noncomputable def teichmullerSeriesPointHom :
+noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointHom :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
     F.TopNilpotentPoint A' →ₗ[O] B :=
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule A'
-  have hg := hlog.isLubinTateSeries Fact.out Fact.out
+  have hg := isLubinTateSeries_act_self ρ hlog
+  have hker := maximalIdeal_le_ker_algebraMap (hπ := hπ) (A' := A')
+  have hu (b : B) := norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs b
   have hΘ (x : F.TopNilpotentPoint A') :
       Θ (((ρ.act π).toTopNilpotentPointHom A' x).val : A) = algebraMap O B π * Θ (x.val : A) := by
-    rw [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _
-      (map_toPowerSeries_act_self (hπ := hπ) ρ hg), SubmonoidClass.coe_pow,
-      teichmullerSeries_pow_natCard_residueField]
+    rw [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ (hg.map_eq_X_pow hker),
+      SubmonoidClass.coe_pow, teichmullerSeries_pow_natCard_residueField]
   have hsurj := (bijective_toTopNilpotentPointHom_act_self (hpow := hpow) (hπ := hπ) ρ hA'' hf hg).2
   { toFun x := Θ (x.val : A)
     map_add' x y := by
       rw [← sub_eq_zero]
-      refine eq_zero_of_forall_exists_eq_mul (X := F.TopNilpotentPoint A' × F.TopNilpotentPoint A')
+      refine NormedRing.eq_zero_of_forall_exists_eq_mul hc.2 hu
+        (X := F.TopNilpotentPoint A' × F.TopNilpotentPoint A')
         (d := fun z ↦ Θ ((z.1 + z.2).val : A) - (Θ (z.1.val : A) + Θ (z.2.val : A)))
         (fun z ↦ (norm_teichmullerSeries_sub_le ρ hlog hA' hf).1 z.1 z.2) (fun z ↦ ?_) (x, y)
       obtain ⟨x', hx'⟩ := hsurj z.1
@@ -301,7 +278,7 @@ noncomputable def teichmullerSeriesPointHom :
       ring
     map_smul' a x := by
       rw [← sub_eq_zero, RingHom.id_apply, Algebra.smul_def]
-      refine eq_zero_of_forall_exists_eq_mul
+      refine NormedRing.eq_zero_of_forall_exists_eq_mul hc.2 hu
         (d := fun z : F.TopNilpotentPoint A' ↦
           Θ ((a • z).val : A) - algebraMap O B a * Θ (z.val : A))
         (fun z ↦ by
@@ -314,107 +291,183 @@ noncomputable def teichmullerSeriesPointHom :
       ring }
 
 @[simp]
-theorem teichmullerSeriesPointHom_apply (x : F.TopNilpotentPoint A') :
-    teichmullerSeriesPointHom hpow hπ hc hr hs ρ hlog hA' hA'' hf x = Θ (x.val : A) :=
+theorem _root_.TauCeti.FormalModule.teichmullerSeriesPointHom_apply (x : F.TopNilpotentPoint A') :
+    ρ.teichmullerSeriesPointHom hpow hπ hc hr hs hlog hA' hA'' hf x = Θ (x.val : A) :=
   (rfl)
 
-variable [IsUniformAddGroup A] [CompleteSpace A]
+end Points
+
+section Equiv
+
+/-! ### The equivalences with the eigenspace -/
+
+variable (hlog : HasRamifiedHondaLog π (Nat.card (ResidueField O)) (ρ.act π).toPowerSeries)
+  {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1) (hA'' : ∀ a, f a < 1 → a ∈ A')
+  [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsTopologicalRing A']
+  [IsLinearTopology A' A'] (hrs : r ≤ s)
+  (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε})
 
 local notation "hqs" =>
   (mul_pos (Nat.cast_pos.mpr Nat.card_pos) (hr.trans_le hrs) : 0 < (q : ℝ) * s)
 
-variable (hpow hπ hc hr hrs) in
+/-- The map `Θ` as an `O`-linear map from the points over `A⁺` to the eigenspace. -/
+private noncomputable def teichmullerSeriesPointLinearMap [IsUniformAddGroup A']
+    [CompleteSpace A'] :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule A'
+    F.TopNilpotentPoint A' →ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs π :=
+  letI := ρ.isComm
+  letI := ρ.topNilpotentPointModule A'
+  (ρ.teichmullerSeriesPointHom hpow hπ hc hr hqs hlog hA' hA'' hf).codRestrict _ fun x ↦ by
+    rw [FormalModule.teichmullerSeriesPointHom_apply]
+    exact teichmullerSeries_mem_frobeniusEigenspace _
+
+omit [IsUniformAddGroup A] [CompleteSpace A] in
+private theorem coe_teichmullerSeriesPointLinearMap [IsUniformAddGroup A'] [CompleteSpace A']
+    (x : F.TopNilpotentPoint A') :
+    (teichmullerSeriesPointLinearMap ρ hpow hπ hc hr hlog hA' hA'' hrs hf x :
+      IntervalRing hpow hπ hc hr hqs) = teichmullerSeries hpow hπ hc hr hqs (x.val : A) := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule A'
+  rw [teichmullerSeriesPointLinearMap, LinearMap.codRestrict_apply,
+    FormalModule.teichmullerSeriesPointHom_apply]
+
+private theorem bijective_teichmullerSeriesPointLinearMap [IsUniformAddGroup A']
+    [CompleteSpace A'] : Function.Bijective
+      (teichmullerSeriesPointLinearMap ρ hpow hπ hc hr hlog hA' hA'' hrs hf) := by
+  have hbij := bijOn_teichmullerSeries (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
+    (hrs := hrs) hf
+  have hlt (x : F.TopNilpotentPoint A') : f (x.val : A) < 1 :=
+    (isTopologicallyNilpotent_iff_apply_lt_one (hpow := hpow) hf).1 x.hasEval
+  refine ⟨fun x y hxy ↦ ?_, fun b ↦ ?_⟩
+  · rw [Subtype.ext_iff, coe_teichmullerSeriesPointLinearMap,
+      coe_teichmullerSeriesPointLinearMap] at hxy
+    exact FormalGroup.TopNilpotentPoint.ext <| Subtype.ext <| hbij.injOn (hlt x) (hlt y) hxy
+  · obtain ⟨a, ha, hab⟩ := hbij.surjOn b.property
+    refine ⟨⟨⟨a, hA'' a ha⟩, (isTopologicallyNilpotent_iff_apply_lt_one (hpow := hpow) hf).2 ha⟩,
+      Subtype.ext ?_⟩
+    rw [coe_teichmullerSeriesPointLinearMap, hab]
+
 /-- **Points of the formal module and the eigenspace of the Frobenius.** The `O`-linear equivalence
 `x ↦ Θ(x) = ∑ᵢ πⁱ [x ^ (q⁻ⁱ)]` from the points over `A⁺` of a formal `O`-module `ρ` to the functions
-`b` on the annulus with `φ(b) = π b`. Here `[π]` is the Lubin–Tate series with logarithm
-`∑ X ^ qⁿ / πⁿ`, and `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. -/
-noncomputable def teichmullerSeriesPointEquiv :
+`b` on the annulus with exponents in `[r, q s]` such that `φ(b) = π b` on the annulus with exponents
+in `[r, s]`, for `0 < r ≤ s`. Here `[π]` is the Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`,
+and `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. -/
+noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointEquiv :
+    haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+    haveI : CompleteSpace A' :=
+      A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
     F.TopNilpotentPoint A' ≃ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs π :=
+  haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+  haveI : CompleteSpace A' :=
+    A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule A'
-  LinearEquiv.ofBijective
-    ((teichmullerSeriesPointHom hpow hπ hc hr hqs ρ hlog hA' hA'' hf).codRestrict _
-      fun x ↦ by
-        rw [teichmullerSeriesPointHom_apply]
-        exact teichmullerSeries_mem_frobeniusEigenspace _) <| by
-    have hbij := bijOn_teichmullerSeries (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
-      (hrs := hrs) hf
-    have hlt (x : F.TopNilpotentPoint A') : f (x.val : A) < 1 :=
-      (isTopologicallyNilpotent_iff_apply_lt_one (hpow := hpow) hf).1 x.hasEval
-    refine ⟨fun x y hxy ↦ ?_, fun b ↦ ?_⟩
-    · rw [Subtype.ext_iff, LinearMap.codRestrict_apply, LinearMap.codRestrict_apply,
-        teichmullerSeriesPointHom_apply, teichmullerSeriesPointHom_apply] at hxy
-      exact FormalGroup.TopNilpotentPoint.ext <| Subtype.ext <|
-        hbij.injOn (hlt x) (hlt y) hxy
-    · obtain ⟨a, ha, hab⟩ := hbij.surjOn b.property
-      refine ⟨⟨⟨a, hA'' a ha⟩, (isTopologicallyNilpotent_iff_apply_lt_one (hpow := hpow) hf).2 ha⟩,
-        Subtype.ext ?_⟩
-      rw [LinearMap.codRestrict_apply, teichmullerSeriesPointHom_apply, hab]
+  .ofBijective _
+    (bijective_teichmullerSeriesPointLinearMap ρ hpow hπ hc hr hlog hA' hA'' hrs hf)
 
 @[simp]
-theorem coe_teichmullerSeriesPointEquiv (x : F.TopNilpotentPoint A') :
-    (teichmullerSeriesPointEquiv hpow hπ hc hr hrs ρ hlog hA' hA'' hf x :
-      IntervalRing hpow hπ hc hr hqs) = teichmullerSeries hpow hπ hc hr hqs (x.val : A) :=
-  (rfl)
+theorem _root_.TauCeti.FormalModule.coe_teichmullerSeriesPointEquiv (x : F.TopNilpotentPoint A') :
+    haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+    haveI : CompleteSpace A' :=
+      A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule A'
+    (ρ.teichmullerSeriesPointEquiv hpow hπ hc hr hlog hA' hA'' hrs hf x :
+      IntervalRing hpow hπ hc hr hqs) = teichmullerSeries hpow hπ hc hr hqs (x.val : A) := by
+  have : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+  have : CompleteSpace A' :=
+    A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule A'
+  rw [FormalModule.teichmullerSeriesPointEquiv, LinearEquiv.ofBijective_apply,
+    coe_teichmullerSeriesPointLinearMap]
 
 /-- The point corresponding to an eigenvector `b` is the solution `x` of `Θ(x) = b`. -/
 @[simp]
-theorem teichmullerSeries_teichmullerSeriesPointEquiv_symm
+theorem _root_.TauCeti.FormalModule.teichmullerSeries_teichmullerSeriesPointEquiv_symm
     (b : frobeniusEigenspace hpow hπ hc hr hrs π) :
+    haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+    haveI : CompleteSpace A' :=
+      A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
     teichmullerSeries hpow hπ hc hr hqs
-      (((teichmullerSeriesPointEquiv hpow hπ hc hr hrs ρ hlog hA' hA'' hf).symm b).val : A) =
+      (((ρ.teichmullerSeriesPointEquiv hpow hπ hc hr hlog hA' hA'' hrs hf).symm b).val : A) =
         b := by
+  have : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+  have : CompleteSpace A' :=
+    A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule A'
-  rw [← coe_teichmullerSeriesPointEquiv ρ hlog hA' hA'' hf, LinearEquiv.apply_symm_apply]
+  rw [← ρ.coe_teichmullerSeriesPointEquiv hpow hπ hc hr hlog hA' hA'' hrs hf,
+    LinearEquiv.apply_symm_apply]
 
-variable (hpow hπ hc hr hrs) in
 /-- **The universal cover and the eigenspace of the Frobenius.** Let `ρ` be a formal
 `O`-module whose series `[π]` is the Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`. Then
 `(xₙ) ↦ Θ(x₀) = ∑ᵢ πⁱ [x₀ ^ (q⁻ⁱ)]` is an `O`-linear equivalence from the points of the universal
-cover of `ρ` over `A⁺` to the functions `b` on the annulus with `φ(b) = π b`. -/
-noncomputable def universalCoverEquivFrobeniusEigenspace :
+cover of `ρ` over `A⁺` to the functions `b` on the annulus with exponents in `[r, q s]` such that
+`φ(b) = π b` on the annulus with exponents in `[r, s]`, for `0 < r ≤ s`. -/
+noncomputable def _root_.TauCeti.FormalModule.universalCoverEquivFrobeniusEigenspace :
+    haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+    haveI : CompleteSpace A' :=
+      A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
     ρ.universalCover π A' ≃ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs π :=
+  haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+  haveI : CompleteSpace A' :=
+    A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule A'
   (LinearEquiv.ofBijective (ρ.universalCoverProj π A' 0).toLinearMap <|
     ρ.universalCoverProj_zero_bijective <| bijective_toTopNilpotentPointHom_act_self (hpow := hpow)
-      (hπ := hπ) ρ hA'' hf (hlog.isLubinTateSeries Fact.out Fact.out)).trans
-    (teichmullerSeriesPointEquiv hpow hπ hc hr hrs ρ hlog hA' hA'' hf)
+      (hπ := hπ) ρ hA'' hf (isLubinTateSeries_act_self ρ hlog)).trans
+    (ρ.teichmullerSeriesPointEquiv hpow hπ hc hr hlog hA' hA'' hrs hf)
 
 @[simp]
-theorem coe_universalCoverEquivFrobeniusEigenspace (x : ρ.universalCover π A') :
-    (universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hrs ρ hlog hA' hA'' hf x :
-      IntervalRing hpow hπ hc hr hqs) = teichmullerSeries hpow hπ hc hr hqs
-        (((x : ℕ → F.TopNilpotentPoint A') 0).val : A) := by
+theorem _root_.TauCeti.FormalModule.coe_universalCoverEquivFrobeniusEigenspace :
+    haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+    haveI : CompleteSpace A' :=
+      A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
+    ∀ x : ρ.universalCover π A',
+      (ρ.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hlog hA' hA'' hrs hf x :
+        IntervalRing hpow hπ hc hr hqs) = teichmullerSeries hpow hπ hc hr hqs
+          (((x : ℕ → F.TopNilpotentPoint A') 0).val : A) := by
+  have : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+  have : CompleteSpace A' :=
+    A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule A'
-  -- By definition the equivalence is the zeroth coordinate followed by the equivalence on points.
-  refine (coe_teichmullerSeriesPointEquiv ρ hlog hA' hA'' hf
-    (ρ.universalCoverProj π A' 0 x)).trans ?_
-  rw [FormalModule.universalCoverProj_apply]
+  intro x
+  rw [FormalModule.universalCoverEquivFrobeniusEigenspace, LinearEquiv.trans_apply,
+    FormalModule.coe_teichmullerSeriesPointEquiv, LinearEquiv.ofBijective_apply,
+    ContinuousLinearMap.coe_coe, FormalModule.universalCoverProj_apply]
 
 /-- The point `(xₙ)` of the universal cover corresponding to an eigenvector `b` satisfies
 `Θ(x₀) = b`. -/
 @[simp]
-theorem teichmullerSeries_universalCoverEquivFrobeniusEigenspace_symm
+theorem _root_.TauCeti.FormalModule.teichmullerSeries_universalCoverEquivFrobeniusEigenspace_symm
     (b : frobeniusEigenspace hpow hπ hc hr hrs π) :
+    haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+    haveI : CompleteSpace A' :=
+      A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule A'
     teichmullerSeries hpow hπ hc hr hqs
-      ((((universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hrs ρ hlog hA' hA'' hf).symm b :
+      ((((ρ.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hlog hA' hA'' hrs hf).symm b :
         ℕ → F.TopNilpotentPoint A') 0).val : A) = b := by
+  have : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+  have : CompleteSpace A' :=
+    A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule A'
-  rw [← coe_universalCoverEquivFrobeniusEigenspace ρ hlog hA' hA'' hf, LinearEquiv.apply_symm_apply]
+  rw [← ρ.coe_universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hlog hA' hA'' hrs hf,
+    LinearEquiv.apply_symm_apply]
 
-end Points
+end Equiv
 
 end LocalRing
 
@@ -425,31 +478,39 @@ section DiscreteValuationRing
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
   [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
-  [PerfectRing A (Nat.card (ResidueField O))]
+  [PerfectRing A (Nat.card (ResidueField O))] {g : PowerSeries O}
+  (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g)
   {F' : Type*} [FunLike F' A ℝ] [RingSeminormClass F' A ℝ] {f : F'} {c r s : ℝ}
   (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r)
-  {g : PowerSeries O}
-  (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g)
   {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1) (hA'' : ∀ a, f a < 1 → a ∈ A')
-  [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] [T2Space A]
-  [IsUniformAddGroup A'] [IsTopologicalRing A'] [CompleteSpace A'] [IsLinearTopology A' A']
-  (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) (hrs : r ≤ s)
+  [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsTopologicalRing A']
+  [IsLinearTopology A' A'] (hrs : r ≤ s)
+  (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε})
 
 local notation "q" => Nat.card (ResidueField O)
 local notation "hqs" =>
   (mul_pos (Nat.cast_pos.mpr Nat.card_pos) (hr.trans_le hrs) : 0 < (q : ℝ) * s)
 local notation "hirr" =>
   Iff.mpr (IsDiscreteValuationRing.irreducible_iff_uniformizer π) Fact.out
-local notation "hg₀" => isLubinTateSeries_ramifiedHondaSeries (O := O) (π := π) Fact.out Fact.out
+local notation "hg₀" => isLubinTateSeries_ramifiedHondaSeries (O := O) (π := π)
+  (dvd_natCard_residueField (le_of_eq Fact.out)) Fact.out Finite.one_lt_card
+  (Iff.mp (Ideal.span_singleton_le_iff_mem _) (ge_of_eq Fact.out))
 
 /-- For every Lubin–Tate series `g` for `π`, the points over `A⁺` of the universal cover of its
-formal module are the functions `b` on the annulus with `φ(b) = π b`, as `O`-modules. The
+formal module are the functions `b` on the annulus with exponents in `[r, q s]` such that
+`φ(b) = π b` on the annulus with exponents in `[r, s]`, as `O`-modules, for `0 < r ≤ s`. The
 equivalence passes from `g` to the Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`
 (`TauCeti.ramifiedHondaSeries`), along the strict isomorphism of their formal group laws. -/
 noncomputable def _root_.TauCeti.IsLubinTateSeries.universalCoverEquivFrobeniusEigenspace :
+    haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+    haveI : CompleteSpace A' :=
+      A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
     letI := (hg.formalModule hirr).isComm
     letI := (hg.formalModule hirr).topNilpotentPointModule A'
     (hg.formalModule hirr).universalCover π A' ≃ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs π :=
+  haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+  haveI : CompleteSpace A' :=
+    A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
   letI := (hg.formalModule hirr).isComm
   letI := (hg.formalModule hirr).topNilpotentPointModule A'
   letI := ((hg₀).formalModule hirr).isComm
@@ -457,22 +518,28 @@ noncomputable def _root_.TauCeti.IsLubinTateSeries.universalCoverEquivFrobeniusE
   (FormalModule.universalCoverContinuousLinearEquiv π A' ((hg₀).formalGroupIso hg hirr 1)
     ((FormalModule.eq_conj_iff _ _ _).1 ((hg₀).formalModule_conj_formalGroupIso hg hirr 1).symm)
     ).toLinearEquiv.trans
-    (RamifiedWittVector.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hrs
-      ((hg₀).formalModule hirr)
+    (((hg₀).formalModule hirr).universalCoverEquivFrobeniusEigenspace hpow hπ hc hr
       (by
         rw [(hg₀).formalModule_act_uniformizer]
-        exact hasRamifiedHondaLog_ramifiedHondaSeries _ _) hA' hA'' hf)
+        exact hasRamifiedHondaLog_ramifiedHondaSeries _ _) hA' hA'' hrs hf)
 
 @[simp]
-theorem _root_.TauCeti.IsLubinTateSeries.coe_universalCoverEquivFrobeniusEigenspace
-    (x : (hg.formalModule hirr).universalCover π A') :
-    (hg.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hA' hA'' hf hrs x :
-      IntervalRing hpow hπ hc hr hqs) =
-      teichmullerSeries hpow hπ hc hr hqs
-        ((((hg₀).formalModuleHom hg hirr 1).toTopNilpotentPointHom A'
-          ((x : ℕ → (hg.formalGroup hirr).TopNilpotentPoint A') 0)).val : A) := by
+theorem _root_.TauCeti.IsLubinTateSeries.coe_universalCoverEquivFrobeniusEigenspace :
+    haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+    haveI : CompleteSpace A' :=
+      A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
+    ∀ x : (hg.formalModule hirr).universalCover π A',
+      (hg.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hA' hA'' hrs hf x :
+        IntervalRing hpow hπ hc hr hqs) =
+        teichmullerSeries hpow hπ hc hr hqs
+          ((((hg₀).formalModuleHom hg hirr 1).toTopNilpotentPointHom A'
+            ((x : ℕ → (hg.formalGroup hirr).TopNilpotentPoint A') 0)).val : A) := by
+  have : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+  have : CompleteSpace A' :=
+    A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
+  intro x
   rw [IsLubinTateSeries.universalCoverEquivFrobeniusEigenspace, LinearEquiv.trans_apply,
-    RamifiedWittVector.coe_universalCoverEquivFrobeniusEigenspace]
+    FormalModule.coe_universalCoverEquivFrobeniusEigenspace]
   simp
 
 /-- The point `(xₙ)` of the universal cover corresponding to an eigenvector `b` satisfies
@@ -482,15 +549,21 @@ theorem _root_.TauCeti.IsLubinTateSeries.coe_universalCoverEquivFrobeniusEigensp
 theorem
     _root_.TauCeti.IsLubinTateSeries.teichmullerSeries_universalCoverEquivFrobeniusEigenspace_symm
     (b : frobeniusEigenspace hpow hπ hc hr hrs π) :
+    haveI : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+    haveI : CompleteSpace A' :=
+      A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
     letI := (hg.formalModule hirr).isComm
     letI := (hg.formalModule hirr).topNilpotentPointModule A'
     teichmullerSeries hpow hπ hc hr hqs
       (((hg₀).formalModuleHom hg hirr 1).toTopNilpotentPointHom A'
-        (((hg.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hA' hA'' hf hrs).symm b :
+        (((hg.universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hA' hA'' hrs hf).symm b :
           ℕ → (hg.formalGroup hirr).TopNilpotentPoint A') 0)).val = b := by
+  have : IsUniformAddGroup A' := A'.toSubring.toAddSubgroup.isUniformAddGroup
+  have : CompleteSpace A' :=
+    A'.toSubring.toAddSubgroup.completeSpace_of_forall_apply_lt_one_mem hf hA''
   let _ := (hg.formalModule hirr).isComm
   let _ := (hg.formalModule hirr).topNilpotentPointModule A'
-  rw [← hg.coe_universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hA' hA'' hf hrs,
+  rw [← hg.coe_universalCoverEquivFrobeniusEigenspace hpow hπ hc hr hA' hA'' hrs hf,
     LinearEquiv.apply_symm_apply]
 
 end DiscreteValuationRing

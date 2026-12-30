@@ -51,6 +51,8 @@ the valuation ring of a nonarchimedean field.
   less than one near zero is less than one at topologically nilpotent elements.
 * `IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one`: if the topology near zero is that of a
   power-multiplicative seminorm `f`, the topologically nilpotent elements are those with `f < 1`.
+* `AddSubgroup.completeSpace_of_forall_apply_lt_one_mem`: if the topology near zero is given by a
+  function `f`, an additive subgroup of a complete group which contains `{f < 1}` is complete.
 * `Subring.isLinearTopology_unitClosedBall`: the norm topology of the closed unit ball is linear.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
@@ -209,6 +211,15 @@ theorem _root_.IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one {A F : Type*} 
   have hlim := tendsto_pow_atTop_nhds_zero_of_lt_one (apply_nonneg f a) ha
   filter_upwards [hlim.eventually_lt_const hε, eventually_ge_atTop 1] with n hn hn₀
   exact (hpow a hn₀).trans_lt hn
+
+/-- If the sets `{f < ε}` form a basis of neighbourhoods of zero in a complete group, then every
+additive subgroup which contains `{f < 1}` is open, hence closed, and therefore complete. -/
+theorem _root_.AddSubgroup.completeSpace_of_forall_apply_lt_one_mem {A : Type*} [AddGroup A]
+    [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] (H : AddSubgroup A) {f : A → ℝ}
+    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε})
+    (hH : ∀ a, f a < 1 → a ∈ H) : CompleteSpace H :=
+  (H.isClosed_of_isOpen
+    (H.isOpen_of_mem_nhds (mem_of_superset (hf.mem_of_mem one_pos) hH))).completeSpace_coe
 
 /-- **Topological nilpotence for power-multiplicative norms.** If `‖x ^ n‖ = ‖x‖ ^ n` for all
 `n ≥ 1`, then `x` is topologically nilpotent exactly when `‖x‖ < 1`. The implication from right

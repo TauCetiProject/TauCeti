@@ -146,10 +146,11 @@ theorem order_X_pow_mul (k : ℕ) (f : R⟦X⟧) : (X ^ k * f).order = k + f.ord
 theorem X_pow_dvd_iff_le_order {n : ℕ} {f : R⟦X⟧} : X ^ n ∣ f ↔ (n : ℕ∞) ≤ f.order := by
   rw [X_pow_dvd_iff, nat_le_order_iff]
 
-/-- A constant factor which is not a zero divisor does not affect divisibility by `X ^ n`. -/
-theorem X_pow_dvd_C_mul_iff {R : Type*} [CommSemiring R] {a : R} (ha : a ∈ nonZeroDivisors R)
-    {n : ℕ} {f : R⟦X⟧} : X ^ n ∣ C a * f ↔ X ^ n ∣ f := by
-  simp only [X_pow_dvd_iff, coeff_C_mul, mul_left_mem_nonZeroDivisors_eq_zero_iff ha]
+/-- A constant left factor `a` such that `a * b = 0` only for `b = 0` does not affect divisibility
+by `X ^ n`. -/
+theorem X_pow_dvd_C_mul_iff {a : R} (ha : a ∈ nonZeroDivisorsLeft R) {n : ℕ} {f : R⟦X⟧} :
+    X ^ n ∣ C a * f ↔ X ^ n ∣ f := by
+  simp only [X_pow_dvd_iff, coeff_C_mul, mul_left_mem_nonZeroDivisorsLeft_eq_zero_iff ha]
 
 /-- A nonzero polynomial factor `c` takes away at most `deg c` powers of `X`: if `X^k` divides
 `c g` in the power series ring, then `X^{k - deg c}` divides `g`. -/

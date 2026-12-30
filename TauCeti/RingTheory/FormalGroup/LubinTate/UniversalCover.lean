@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Perfection
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Reduction
 public import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The universal cover of a Lubin–Tate formal module and the perfection
@@ -36,6 +37,9 @@ perfection.
 
 ## Main results
 
+* `TauCeti.IsLubinTateSeries.bijective_toTopNilpotentPointHom_subalgebra`: a homomorphism whose
+  series is a Lubin–Tate series acts bijectively on the points over a subalgebra which contains the
+  topologically nilpotent elements of a perfect algebra.
 * `TauCeti.IsLubinTateSeries.coeff_universalCoverHomeomorphTopNilpotentPerfection`: the coordinate
   of index `n * f` in the perfection is the reduction of the `n`-th coordinate in the universal
   cover.
@@ -61,6 +65,30 @@ open FormalGroup IsLocalRing Perfection Topology
 namespace TauCeti
 
 namespace IsLubinTateSeries
+
+/-- Let the series of a homomorphism `f` of formal groups over a local ring `O` be a Lubin–Tate
+series with exponent `q`. Let `A` be an `O`-algebra on which the `q`-th power map is bijective,
+and let `A'` be a subalgebra in which the maximal ideal of `O` vanishes and which contains every
+`a : A` for which `a ^ q` is topologically nilpotent. If multiplication in `A` is continuous,
+these are the topologically nilpotent elements (`isTopologicallyNilpotent_pow_iff`). Then `f`
+acts bijectively on the points over `A'`, although elements of `A'` need not have `q`-th roots in
+`A'`. -/
+theorem bijective_toTopNilpotentPointHom_subalgebra {O : Type*} [CommRing O] [IsLocalRing O] {π : O}
+    {q : ℕ} {F G : FormalGroup O} {f : FormalGroupHom F G}
+    (hf : IsLubinTateSeries π q f.toPowerSeries) {A : Type*} [CommRing A] [Algebra O A]
+    [UniformSpace A] {A' : Subalgebra O A} [IsUniformAddGroup A']
+    [CompleteSpace A'] [T2Space A'] [IsTopologicalRing A'] [IsLinearTopology A' A']
+    (hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A'))
+    (hq : Function.Bijective fun x : A ↦ x ^ q)
+    (hA' : ∀ a : A, IsTopologicallyNilpotent (a ^ q) → a ∈ A') :
+    Function.Bijective (f.toTopNilpotentPointHom A') := by
+  refine f.bijective_toTopNilpotentPointHom_of_map_eq_X_pow hf.exponent_ne_zero
+    (hf.map_eq_X_pow hker) (fun x _ y _ hxy ↦ Subtype.ext (hq.injective ?_)) fun x hx ↦ ?_
+  · simpa using congrArg Subtype.val hxy
+  · obtain ⟨y, hy : y ^ q = x⟩ := hq.surjective x
+    refine ⟨⟨y, hA' y ?_⟩, Subtype.ext hy⟩
+    rw [hy]
+    exact (IsInducing.subtypeVal.isTopologicallyNilpotent_map_iff (φ := A'.val)).2 hx
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O}
   {g : PowerSeries O}

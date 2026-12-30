@@ -35,10 +35,12 @@ Frobenius for the eigenvalue `π`, and estimates for its norm. They are used in
 `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Eigenspace` to show that, if `A` is
 perfect and complete, every eigenvector for the eigenvalue `π` is such a series.
 
-The map `Θ` need not be additive for the addition of `A`; it is additive for a formal group law on
-`{f < 1}`, see `TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.UniversalCover`. It is
-an isometry on `{f < 1}` in the following sense: if `f(a), f(b) < 1`, then
-`‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖`.
+The map `Θ` need not be additive for the addition of `A`. It is an isometry on `{f < 1}` in the
+following sense: if `f(a), f(b) < 1`, then `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖`. Under additional
+hypotheses, namely for a formal `O`-module `ρ` such that `[π]` is the Lubin–Tate series with
+logarithm `∑ X ^ qⁿ / πⁿ`, and a complete linearly topologized subalgebra `A⁺` of `A` with
+`{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`, it is additive for the formal group law of `ρ`, see
+`TauCeti.FormalModule.teichmullerSeriesPointHom`.
 
 ## Main definitions
 
