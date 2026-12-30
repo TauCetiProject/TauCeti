@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Data.Fintype.Prod
-public import Mathlib.Data.Fintype.Sum
-public import TauCeti.Logic.Equiv.Prod
+public import TauCeti.Data.Fin.Sum
 
 /-!
 # Slices of a finite set of pairs
@@ -32,8 +31,9 @@ amounts to a finite subset of `α ⊕ α`, the disjoint union of its two slices.
   coordinates preserves the sizes of the slices.
 * `Finset.disjSum_prodSlice_injective`: a finite subset of `Fin 2 × α` is determined by the disjoint
   union of its two slices.
-* `Finset.filter_sumEquivFinTwoProd_mem`, `Finset.image_sumEquivFinTwoProd`: the finite subsets of
-  `α ⊕ α` and of `Fin 2 × α` that correspond under `Equiv.sumEquivFinTwoProd`.
+* `Finset.filter_sumEquivProdFinTwo_trans_prodComm_mem`,
+  `Finset.image_sumEquivProdFinTwo_trans_prodComm`: the finite subsets of `α ⊕ α` and of `Fin 2 × α`
+  that correspond under `TauCeti.sumEquivProdFinTwo`, followed by the exchange of the coordinates.
 
 ## References
 
@@ -47,8 +47,8 @@ amounts to a finite subset of `α ⊕ α`, the disjoint union of its two slices.
   formalization of Stanley's book by Axiom Math (Apache-2.0),
   <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
-* The set of pairs with two given slices, in `Finset.image_sumEquivFinTwoProd`, follows
-  `EnumerativeCombinatorics.pairSlice_union_product_zero` and
+* The set of pairs with two given slices, in `Finset.image_sumEquivProdFinTwo_trans_prodComm`,
+  follows `EnumerativeCombinatorics.pairSlice_union_product_zero` and
   `EnumerativeCombinatorics.pairSlice_union_product_one` of
   `EnumerativeCombinatorics/ExponentialFormula/LineSumComponent.lean` in the same formalization.
 -/
@@ -180,19 +180,20 @@ variable [DecidableEq α]
 
 /-- The points of `α ⊕ α` whose pairs lie in `B` are the disjoint union of the two slices of
 `B`. -/
-theorem filter_sumEquivFinTwoProd_mem [Fintype α] (B : Finset (Fin 2 × α)) :
-    ({x | Equiv.sumEquivFinTwoProd α x ∈ B} : Finset (α ⊕ α)) =
-      (B.prodSlice 0).disjSum (B.prodSlice 1) := by
-  ext (x | x) <;> simp
+theorem filter_sumEquivProdFinTwo_trans_prodComm_mem [Fintype α] (B : Finset (Fin 2 × α)) :
+    ({x | (TauCeti.sumEquivProdFinTwo α).trans (Equiv.prodComm α (Fin 2)) x ∈ B} :
+        Finset (α ⊕ α)) = (B.prodSlice 0).disjSum (B.prodSlice 1) := by
+  ext (x | x) <;> rw [mem_filter_univ] <;> simp
 
 /-- The pairs of the points of a finite subset `B` of `α ⊕ α` are the pairs `(0, x)` for `x` in the
 left part of `B` and the pairs `(1, x)` for `x` in the right part. -/
-theorem image_sumEquivFinTwoProd (B : Finset (α ⊕ α)) :
-    B.image (Equiv.sumEquivFinTwoProd α) =
+theorem image_sumEquivProdFinTwo_trans_prodComm (B : Finset (α ⊕ α)) :
+    B.image ((TauCeti.sumEquivProdFinTwo α).trans (Equiv.prodComm α (Fin 2))) =
       B.toLeft.map (Function.Embedding.sectR 0 α) ∪
         B.toRight.map (Function.Embedding.sectR 1 α) := by
   ext p
-  obtain ⟨x | x, rfl⟩ := (Equiv.sumEquivFinTwoProd α).surjective p <;> simp
+  obtain ⟨x | x, rfl⟩ :=
+    ((TauCeti.sumEquivProdFinTwo α).trans (Equiv.prodComm α (Fin 2))).surjective p <;> simp
 
 end FinTwo
 

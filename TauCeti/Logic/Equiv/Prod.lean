@@ -26,7 +26,6 @@ sides.
 ## Pairing two copies of an index type
 
 * `Equiv.sumArrowEquivArrowProd`: a family indexed by `ι ⊕ ι` is a family of pairs indexed by `ι`.
-* `Equiv.sumEquivFinTwoProd`: the two summands of `α ⊕ α` are the two copies of `α` in `Fin 2 × α`.
 
 ## Regrouping a triple product
 
@@ -78,32 +77,6 @@ theorem sumArrowEquivArrowProd_symm_apply_inl {ι α : Type*} (x : ι → α × 
 @[simp]
 theorem sumArrowEquivArrowProd_symm_apply_inr {ι α : Type*} (x : ι → α × α) (i : ι) :
     (sumArrowEquivArrowProd ι α).symm x (.inr i) = (x i).2 := (rfl)
-
-/-- The two summands of `α ⊕ α` as the two copies of `α` in `Fin 2 × α`: the first summand is the
-copy at `0` and the second is the copy at `1`. This is `Equiv.boolProdEquivSum`, reversed, with
-`Fin 2` in place of `Bool`. -/
-def sumEquivFinTwoProd (α : Type*) : α ⊕ α ≃ Fin 2 × α :=
-  (boolProdEquivSum α).symm.trans (finTwoEquiv.symm.prodCongr (Equiv.refl α))
-
-/-- A point of the first summand goes to the copy at `0`. -/
-@[simp]
-theorem sumEquivFinTwoProd_inl {α : Type*} (x : α) :
-    sumEquivFinTwoProd α (.inl x) = (0, x) := (rfl)
-
-/-- A point of the second summand goes to the copy at `1`. -/
-@[simp]
-theorem sumEquivFinTwoProd_inr {α : Type*} (x : α) :
-    sumEquivFinTwoProd α (.inr x) = (1, x) := (rfl)
-
-/-- A point of the copy at `0` comes from the first summand. -/
-@[simp]
-theorem sumEquivFinTwoProd_symm_zero {α : Type*} (x : α) :
-    (sumEquivFinTwoProd α).symm (0, x) = .inl x := (rfl)
-
-/-- A point of the copy at `1` comes from the second summand. -/
-@[simp]
-theorem sumEquivFinTwoProd_symm_one {α : Type*} (x : α) :
-    (sumEquivFinTwoProd α).symm (1, x) = .inr x := (rfl)
 
 /-- Regroup a triple `(a, b, c)` as `((a, c), b)`: swap the last two factors and reassociate. -/
 @[expose, simps]

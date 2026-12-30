@@ -43,10 +43,10 @@ the first summand as in the second. The slices of a part of the `2`-partition at
 the sets of the points of the corresponding part in the two summands. -/
 def sumOrderIso : RPartition 2 α ≃o
     {P : Finpartition (univ : Finset (α ⊕ α)) // ∀ B ∈ P.parts, #B.toLeft = #B.toRight} :=
-  (Finpartition.comapOrderIso (Equiv.sumEquivFinTwoProd α)
-    (Equiv.sumEquivFinTwoProd α).injective.injOn (image_univ_equiv _)).subtypeEquiv fun P => by
+  (Finpartition.comapOrderIso ((sumEquivProdFinTwo α).trans (Equiv.prodComm α (Fin 2)))
+    (Equiv.injective _).injOn (image_univ_equiv _)).subtypeEquiv fun P => by
       rw [Finpartition.isBalanced_def, Finpartition.parts_comapOrderIso, forall_mem_image]
-      simp only [filter_sumEquivFinTwoProd_mem, toLeft_disjSum, toRight_disjSum]
+      simp only [filter_sumEquivProdFinTwo_trans_prodComm_mem, toLeft_disjSum, toRight_disjSum]
       exact forall₂_congr fun B _ => ⟨fun h => h 0 1, fun h => by simp [Fin.forall_fin_two, h]⟩
 
 /-- The parts of the partition of `α ⊕ α` that corresponds to the `2`-partition `π` are the disjoint
@@ -55,7 +55,7 @@ theorem parts_sumOrderIso (π : RPartition 2 α) :
     (sumOrderIso π).val.parts =
       π.val.parts.image fun B => (B.prodSlice 0).disjSum (B.prodSlice 1) := by
   rw [sumOrderIso, OrderIso.subtypeEquiv_apply_coe, Finpartition.parts_comapOrderIso]
-  simp only [filter_sumEquivFinTwoProd_mem]
+  simp only [filter_sumEquivProdFinTwo_trans_prodComm_mem]
 
 /-- The parts of the `2`-partition that corresponds to the partition `P` of `α ⊕ α` are the sets
 `{0} × S ∪ {1} × T`, where `S` and `T` are the sets of the points of a part of `P` in the two
@@ -66,7 +66,7 @@ theorem parts_sumOrderIso_symm
       B.toLeft.map (Function.Embedding.sectR 0 α) ∪
         B.toRight.map (Function.Embedding.sectR 1 α) := by
   rw [sumOrderIso, OrderIso.subtypeEquiv_symm_apply_coe, Finpartition.parts_comapOrderIso_symm]
-  exact image_congr fun B _ => image_sumEquivFinTwoProd B
+  exact image_congr fun B _ => image_sumEquivProdFinTwo_trans_prodComm B
 
 /-- A set of pairs is a part of the `2`-partition that corresponds to the partition `P` of `α ⊕ α`
 exactly when the disjoint union of its two slices is a part of `P`. -/
