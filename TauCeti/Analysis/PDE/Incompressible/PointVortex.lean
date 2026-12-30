@@ -51,9 +51,9 @@ theorem velocity_affine (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) (a b : ℂ) 
       a * ((c / ‖a‖ ^ 2) • velocity Γ z j) := by
   rw [velocity_def, velocity_def, Finset.smul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [add_sub_add_right_eq_sub, ← mul_sub, Complex.biotSavartKernel_eq_mul_conj_inv,
-    Complex.biotSavartKernel_eq_mul_conj_inv, mul_inv_rev, map_mul, map_inv₀,
-    map_inv₀, Complex.inv_def (conj a), Complex.conj_conj, Complex.normSq_conj,
+  rw [add_sub_add_right_eq_sub, ← mul_sub]
+  simp only [Complex.biotSavartKernel_eq_mul_conj_inv, mul_inv_rev, map_mul, map_inv₀]
+  rw [Complex.inv_def (conj a), Complex.conj_conj, Complex.normSq_conj,
     Complex.normSq_eq_norm_sq, Complex.real_smul, div_eq_mul_inv]
   push_cast
   ring
@@ -69,8 +69,7 @@ theorem hasDerivWithinAt_affine {Γ : ι → ℝ} {z : ℝ → ι → ℂ} {s : 
       (velocity (fun k => c * Γ k) (fun k => a * z (c / ‖a‖ ^ 2 * t) k + b) j)
       ((fun r => c / ‖a‖ ^ 2 * r) ⁻¹' s) t := by
   rw [velocity_affine]
-  have ht := (hasDerivAt_id' t).const_mul (c / ‖a‖ ^ 2)
-  rw [mul_one] at ht
+  have ht := hasDerivAt_const_mul (x := t) (c / ‖a‖ ^ 2)
   exact ((hz.scomp t ht.hasDerivWithinAt (fun _ h => h)).const_mul a).add_const b
 
 /-- Pairwise cancellation of the circulation-weighted velocities. -/
