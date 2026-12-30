@@ -154,17 +154,27 @@ theorem pair_encode_mem_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {s :
     Encodable.encode_injective.mem_set_image, Set.mem_graphOn]
   simp [and_assoc]
 
-/-- Encoding a function `f : List ℕ → ℕ` taking values below `k` on strictly increasing `n`-tuples
-yields a valid coded `k`-coloring when `1 ≤ n`. -/
-theorem isColoringSet_encodeColoring {n k : ℕ} {f : List ℕ → ℕ} (hn : 1 ≤ n)
-    (hf : ∀ s : List ℕ, s.SortedLT → s.length = n → f s < k) :
-    IsColoringSet n k (encodeColoring n f) := by
-  refine ⟨hn, fun s hs hlen => ⟨f s, ⟨hf s hs hlen, ?_⟩, ?_⟩, fun x hx => ?_⟩
-  · exact pair_encode_mem_encodeColoring_iff.2 ⟨hs, hlen, rfl⟩
-  · rintro c ⟨-, hc⟩
-    exact (pair_encode_mem_encodeColoring_iff.1 hc).2.2.symm
-  · obtain ⟨s, hs, hlen, rfl⟩ := mem_encodeColoring_iff.1 hx
-    exact ⟨s, f s, hs, hlen, hf s hs hlen, rfl⟩
+/-- Two functions encode the same `n`-tuple coloring iff they agree on all strictly increasing
+lists of length `n`. -/
+@[simp]
+theorem encodeColoring_inj {n : ℕ} {f g : List ℕ → ℕ} :
+    encodeColoring n f = encodeColoring n g ↔
+      ∀ s : List ℕ, s.SortedLT → s.length = n → f s = g s := by
+  simp [encodeColoring, Set.image_eq_image Encodable.encode_injective, Set.EqOn]
+
+/-- A function `f : List ℕ → ℕ` encodes a valid `k`-coloring of `[ℕ]ⁿ` iff `1 ≤ n` and `f` takes
+values below `k` on all strictly increasing `n`-tuples. -/
+@[simp]
+theorem isColoringSet_encodeColoring_iff {n k : ℕ} {f : List ℕ → ℕ} :
+    IsColoringSet n k (encodeColoring n f) ↔
+      1 ≤ n ∧ ∀ s : List ℕ, s.SortedLT → s.length = n → f s < k := by
+  refine ⟨fun h => ⟨h.1, fun s hs hlen =>
+      h.lt_of_pair_mem (pair_encode_mem_encodeColoring_iff.2 ⟨hs, hlen, rfl⟩)⟩,
+    fun ⟨hn, hf⟩ => ⟨hn, fun s hs hlen => ⟨f s, ⟨hf s hs hlen,
+        pair_encode_mem_encodeColoring_iff.2 ⟨hs, hlen, rfl⟩⟩,
+      fun _ ⟨_, hc⟩ => (pair_encode_mem_encodeColoring_iff.1 hc).2.2.symm⟩,
+      fun _ hx => let ⟨s, hs, hlen, heq⟩ := mem_encodeColoring_iff.1 hx
+        ⟨s, f s, hs, hlen, hf s hs hlen, heq⟩⟩⟩
 
 /-- A set `C` is a coded `k`-coloring of `[ℕ]ⁿ` if and only if `1 ≤ n` and `C` is the encoded
 coloring of a function `f : List ℕ → ℕ` taking values below `k`. -/
@@ -190,7 +200,7 @@ theorem isColoringSet_iff_exists_encodeColoring {n k : ℕ} {C : Set ℕ} :
       refine pair_encode_mem_encodeColoring_iff.2 ⟨hs, hlen, ?_⟩
       simpa [hs, hlen] using h.unique_color (h.2.1 s hs hlen).exists.choose_spec.2 hx
   · rintro ⟨hn, f, hf, rfl⟩
-    exact isColoringSet_encodeColoring hn fun s _ _ => hf s
+    exact isColoringSet_encodeColoring_iff.2 ⟨hn, fun s _ _ => hf s⟩
 
 /-- A constant coded coloring of singletons is computable. -/
 theorem computablePred_mem_encodeColoring_one_const (c : ℕ) :
@@ -237,6 +247,20 @@ theorem isHomogeneousFor_one_iff {H C : Set ℕ} :
       obtain ⟨x, rfl⟩ := List.length_eq_one_iff.1 hlen
       exact hc x (hsH x (by simp))⟩⟩
 
+/-- Homogeneity of a set `H` for an encoded coloring `encodeColoring n f`. -/
+@[simp]
+theorem isHomogeneousFor_encodeColoring_iff {n : ℕ} {H : Set ℕ} {f : List ℕ → ℕ} :
+    IsHomogeneousFor n H (encodeColoring n f) ↔
+      H.Infinite ∧ ∃ c : ℕ, ∀ s : List ℕ,
+        s.SortedLT → s.length = n → (∀ x ∈ s, x ∈ H) → f s = c := by
+  constructor
+  · rintro ⟨hinf, c, hc⟩
+    exact ⟨hinf, c, fun s hs hlen hsH =>
+      (pair_encode_mem_encodeColoring_iff.1 (hc s hs hlen hsH)).2.2⟩
+  · rintro ⟨hinf, c, hc⟩
+    exact ⟨hinf, c, fun s hs hlen hsH =>
+      pair_encode_mem_encodeColoring_iff.2 ⟨hs, hlen, hc s hs hlen hsH⟩⟩
+
 /-- `C : Set ℕ` canonically codes a stable `k`-coloring of `[ℕ]²`: for every `x`, the color of
 `[x, y]` is eventually constant for all sufficiently large `y > x`. -/
 def IsStableColoringSet (k : ℕ) (C : Set ℕ) : Prop :=
@@ -259,13 +283,28 @@ theorem IsStableColoringSet.isColoringSet {k : ℕ} {C : Set ℕ} (h : IsStableC
 theorem not_isStableColoringSet_zero {C : Set ℕ} : ¬IsStableColoringSet 0 C :=
   fun h => not_isColoringSet_zero_right h.isColoringSet
 
+/-- A function `f : List ℕ → ℕ` encodes a stable `k`-coloring of `[ℕ]²` iff `f [x, y] < k` for
+all `x < y` and for each `x` the value `f [x, y]` is eventually constant for `y > x`. -/
+@[simp]
+theorem isStableColoringSet_encodeColoring_iff {k : ℕ} {f : List ℕ → ℕ} :
+    IsStableColoringSet k (encodeColoring 2 f) ↔
+      (∀ x y : ℕ, x < y → f [x, y] < k) ∧
+        ∀ x : ℕ, ∃ s c : ℕ, ∀ y : ℕ, s < y → x < y → f [x, y] = c := by
+  rw [IsStableColoringSet, isColoringSet_encodeColoring_iff]
+  refine and_congr
+    ⟨fun ⟨_, h⟩ x y hxy => h [x, y] (by simp [List.sortedLT_iff_pairwise, hxy]) rfl,
+      fun h => ⟨by omega, fun s hs hlen => ?_⟩⟩
+    (forall_congr' fun x => exists_congr fun s => exists_congr fun c =>
+      forall_congr' fun y => imp_congr_right fun _ => imp_congr_right fun hxy => ?_)
+  · obtain ⟨x, y, rfl⟩ := List.length_eq_two.1 hlen
+    exact h x y (by simpa [List.sortedLT_iff_pairwise] using hs)
+  · rw [pair_encode_mem_encodeColoring_iff]
+    simp [List.sortedLT_iff_pairwise, hxy]
+
 /-- A constant coded `k`-coloring of pairs is stable for any color `c < k`. -/
 theorem isStableColoringSet_encodeColoring_const {k c : ℕ} (hc : c < k) :
-    IsStableColoringSet k (encodeColoring 2 fun _ => c) := by
-  refine ⟨isColoringSet_encodeColoring (by omega) fun _ _ _ => hc, fun x => ⟨0, c, fun y _ hxy =>
-    pair_encode_mem_encodeColoring_iff.2 ⟨?_, rfl, rfl⟩⟩⟩
-  rw [List.sortedLT_iff_pairwise]
-  simp [hxy]
+    IsStableColoringSet k (encodeColoring 2 fun _ => c) :=
+  isStableColoringSet_encodeColoring_iff.2 ⟨fun _ _ _ => hc, fun _ => ⟨0, c, fun _ _ _ => rfl⟩⟩
 
 /-! ### Ramsey's theorem and infinitary pigeonhole as problems -/
 
@@ -302,9 +341,8 @@ theorem rt_isTotal (n k : ℕ) : (rt n k).IsTotal := by
   obtain ⟨c, H, -, hH, hχ⟩ :=
     Set.infinite_univ.exists_infinite_monochromatic_subset_list n
       fun s => (⟨f s, hf s⟩ : Fin k)
-  exact ⟨H, mem_solutions_rt.2 ⟨hC, hH, c.val, fun s hs hlen hsH =>
-    pair_encode_mem_encodeColoring_iff.2
-      ⟨hs, hlen, congr_arg Fin.val (hχ s hs hlen hsH)⟩⟩⟩
+  exact ⟨H, mem_solutions_rt.2 ⟨hC, isHomogeneousFor_encodeColoring_iff.2
+    ⟨hH, c.val, fun s hs hlen hsH => congr_arg Fin.val (hχ s hs hlen hsH)⟩⟩⟩
 
 /-- **Stable Ramsey's theorem for pairs** `SRT²_k` as a problem: instances are stable coded
 `k`-colorings of `[ℕ]²`, and solutions are infinite homogeneous sets. When `k = 0`, the instance
@@ -413,7 +451,7 @@ theorem rt_one_computableEquivalent_id {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k
       (Problem.rt_one_admitsComputableSolutions k),
     id_computableReducible_iff.2
       ⟨encodeColoring 1 fun _ => 0,
-        Problem.mem_instances_rt.2 (isColoringSet_encodeColoring le_rfl fun _ _ _ => hk),
+        Problem.mem_instances_rt.2 (isColoringSet_encodeColoring_iff.2 ⟨le_rfl, fun _ _ _ => hk⟩),
         computablePred_mem_encodeColoring_one_const 0⟩⟩
 
 /-- `IPHP` is computably equivalent to `Problem.id`. -/
