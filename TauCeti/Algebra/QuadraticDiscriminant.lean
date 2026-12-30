@@ -521,17 +521,13 @@ theorem quadratic_nonpos_iff_of_pos {K : Type*} [Field K] [LinearOrder K] [IsStr
     {a b c s : K} (ha : 0 < a) (h : discrim a b c = s * s) (hs : 0 ≤ s) (x : K) :
     a * (x * x) + b * x + c ≤ 0 ↔ (-b - s) / (2 * a) ≤ x ∧ x ≤ (-b + s) / (2 * a) := by
   have h2a : 0 < 2 * a := by linarith
-  have hid : 4 * a * (a * (x * x) + b * x + c) = (2 * a * x + b) ^ 2 - s ^ 2 := by
-    rw [sq s, ← h, discrim]
-    ring
-  rw [div_le_iff₀ h2a, le_div_iff₀ h2a]
-  constructor
-  · intro hq
-    have hz := abs_le_of_sq_le_sq' (a := 2 * a * x + b) (by nlinarith) hs
-    constructor <;> linarith [hz.1, hz.2]
-  · rintro ⟨h₁, h₂⟩
-    have hz : (2 * a * x + b) ^ 2 ≤ s ^ 2 := sq_le_sq' (by linarith) (by linarith)
-    nlinarith
+  have hid : 4 * a * (a * (x * x) + b * x + c) =
+      (2 * a * x - (-b - s)) * (2 * a * x - (-b + s)) := by
+    rw [discrim] at h
+    linear_combination -h
+  rw [div_le_iff₀ h2a, le_div_iff₀ h2a, mul_comm x (2 * a),
+    ← sub_mul_sub_nonpos_iff (2 * a * x) (by linarith : -b - s ≤ -b + s), ← hid,
+    ← mul_le_mul_iff_right₀ (by linarith : 0 < 4 * a), mul_zero]
 
 /-- If `a < 0` and `discrim a b c = s * s` with `0 ≤ s`, then `a x² + b x + c ≤ 0` exactly when
 `x ≤ (-b + s) / (2 a)` or `(-b - s) / (2 a) ≤ x`. -/
@@ -539,16 +535,12 @@ theorem quadratic_nonpos_iff_of_neg {K : Type*} [Field K] [LinearOrder K] [IsStr
     {a b c s : K} (ha : a < 0) (h : discrim a b c = s * s) (hs : 0 ≤ s) (x : K) :
     a * (x * x) + b * x + c ≤ 0 ↔ x ≤ (-b + s) / (2 * a) ∨ (-b - s) / (2 * a) ≤ x := by
   have h2a : 2 * a < 0 := by linarith
-  have hid : 4 * a * (a * (x * x) + b * x + c) = (2 * a * x + b) ^ 2 - s ^ 2 := by
-    rw [sq s, ← h, discrim]
-    ring
-  rw [le_div_iff_of_neg h2a, div_le_iff_of_neg h2a]
-  constructor
-  · intro hq
-    by_contra! hz
-    nlinarith [mul_pos (sub_pos.2 hz.1) (sub_pos.2 hz.2)]
-  · rintro (hz | hz)
-    · nlinarith [mul_nonneg (sub_nonneg.2 hz) (by linarith : (0 : K) ≤ x * (2 * a) + b + s)]
-    · nlinarith [mul_nonneg (sub_nonneg.2 hz) (by linarith : (0 : K) ≤ s - x * (2 * a) - b)]
+  have hid : 4 * a * (a * (x * x) + b * x + c) =
+      (2 * a * x - (-b - s)) * (2 * a * x - (-b + s)) := by
+    rw [discrim] at h
+    linear_combination -h
+  rw [le_div_iff_of_neg h2a, div_le_iff_of_neg h2a, mul_comm x (2 * a), or_comm,
+    ← sub_mul_sub_nonneg_iff (2 * a * x) (by linarith : -b - s ≤ -b + s), ← hid,
+    ← mul_le_mul_left_of_neg (by linarith : 4 * a < 0), mul_zero]
 
 end TauCeti
