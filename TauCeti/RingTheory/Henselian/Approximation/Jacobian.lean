@@ -19,9 +19,9 @@ of the relation ideal. This is the polynomial ideal used in approximation theore
 the quotient test evaluates this ideal with reduced coefficients.
 
 For an ideal `I` in the Jacobson radical with `I ^ h` finitely generated,
-`pow_le_eval_elkikJacobianIdeal_iff` tests the Elkik bound at any lift of a
+`pow_le_map_eval_elkikJacobianIdeal_iff` tests the Elkik bound at any lift of a
 point modulo `I ^ (h + 1)`. Under this bound,
-`eval_elkikJacobianIdeal_eq_of_pow_le` gives equality of the evaluated ideals
+`map_eval_elkikJacobianIdeal_eq_of_pow_le` gives equality of the evaluated ideals
 at all such lifts.
 
 ## References
@@ -31,7 +31,7 @@ anneau hensélien*, Ann. Sci. École Norm. Sup. (4) 6 (1973), §0.2, p. 555.
 The full-size minor ideals are defined in
 `TauCeti.RingTheory.MvPolynomial.Jacobian.Minors`.
 The bound is the hypothesis of Elkik, §II, Théorème 2, p. 560.
-The quotient test uses `MvPolynomial.le_eval_map_iff_quotient`.
+The quotient test uses `MvPolynomial.le_map_eval_iff_quotient`.
 -/
 
 public section
@@ -186,7 +186,7 @@ theorem elkikJacobianIdeal_unique_of_mem_nonZeroDivisors [Unique σ]
 /-- For `I` in the Jacobson radical and `I ^ h` finitely generated, the Elkik bound
 at any lift of `z` is equivalent to containment of the image of `I ^ h` in the
 evaluation of the original Elkik ideal at `z` modulo `I ^ (h + 1)`. -/
-theorem pow_le_eval_elkikJacobianIdeal_iff (f : σ → MvPolynomial ι R) {I : Ideal R}
+theorem pow_le_map_eval_elkikJacobianIdeal_iff (f : σ → MvPolynomial ι R) {I : Ideal R}
     (hI : I ≤ Ring.jacobson R) {h : ℕ} (hfg : (I ^ h).FG)
     {z : ι → R ⧸ I ^ (h + 1)} {x : ι → R}
     (hx : Ideal.Quotient.mk (I ^ (h + 1)) ∘ x = z) :
@@ -195,17 +195,17 @@ theorem pow_le_eval_elkikJacobianIdeal_iff (f : σ → MvPolynomial ι R) {I : I
         (elkikJacobianIdeal f).map (eval₂Hom (Ideal.Quotient.mk (I ^ (h + 1))) z) := by
   subst z
   rw [pow_succ']
-  exact le_eval_map_iff_quotient _ hI hfg x
+  exact le_map_eval_iff_quotient _ hI hfg x
 
 /-- For `I` in the Jacobson radical and `I ^ h` finitely generated, the Elkik bound
 at `x` gives equality of the evaluated Elkik ideals at all points congruent to
 `x` modulo `I ^ (h + 1)`. -/
-theorem eval_elkikJacobianIdeal_eq_of_pow_le (f : σ → MvPolynomial ι R) {I : Ideal R}
+theorem map_eval_elkikJacobianIdeal_eq_of_pow_le (f : σ → MvPolynomial ι R) {I : Ideal R}
     (hI : I ≤ Ring.jacobson R) {h : ℕ} (hfg : (I ^ h).FG) {x y : ι → R}
     (hxy : ∀ i, x i - y i ∈ I ^ (h + 1))
     (hx : I ^ h ≤ (elkikJacobianIdeal f).map (eval x)) :
     (elkikJacobianIdeal f).map (eval x) = (elkikJacobianIdeal f).map (eval y) := by
   rw [pow_succ'] at hxy
-  exact eval_map_eq_of_le_jacobson _ hI hfg hxy hx
+  exact map_eval_eq_of_le_jacobson _ hI hfg hxy hx
 
 end MvPolynomial

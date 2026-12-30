@@ -14,8 +14,8 @@ import TauCeti.Algebra.MvPolynomial.Eval
 # Evaluation of polynomial ideals modulo a product of ideals
 
 For an ideal `I` in the Jacobson radical and a finitely generated ideal `K`,
-`le_eval_map_iff_quotient` detects containment of `K` in an evaluated polynomial
-ideal modulo `I * K`. Under this containment, `eval_map_eq_of_le_jacobson`
+`le_map_eval_iff_quotient` detects containment of `K` in an evaluated polynomial
+ideal modulo `I * K`. Under this containment, `map_eval_eq_of_le_jacobson`
 gives equality at points congruent modulo `I * K`.
 
 ## References
@@ -35,7 +35,7 @@ variable {R ι : Type*} [CommRing R]
 
 /-- If the evaluated ideal contains a finitely generated ideal `K`, it is unchanged
 under coordinatewise congruence modulo `I * K` for `I` in the Jacobson radical. -/
-theorem eval_map_eq_of_le_jacobson (H : Ideal (MvPolynomial ι R)) {I K : Ideal R}
+theorem map_eval_eq_of_le_jacobson (H : Ideal (MvPolynomial ι R)) {I K : Ideal R}
     (hI : I ≤ Ring.jacobson R) (hK : K.FG) {x y : ι → R}
     (hxy : ∀ i, x i - y i ∈ I * K) (hx : K ≤ H.map (eval x)) :
     H.map (eval x) = H.map (eval y) := by
@@ -60,7 +60,7 @@ theorem eval_map_eq_of_le_jacobson (H : Ideal (MvPolynomial ι R)) {I K : Ideal 
 /-- For `I` in the Jacobson radical and finitely generated `K`, the evaluated ideal
 contains `K` exactly when evaluation at the residue point modulo `I * K` contains
 the image of `K`. -/
-theorem le_eval_map_iff_quotient (H : Ideal (MvPolynomial ι R)) {I K : Ideal R}
+theorem le_map_eval_iff_quotient (H : Ideal (MvPolynomial ι R)) {I K : Ideal R}
     (hI : I ≤ Ring.jacobson R) (hK : K.FG) (x : ι → R) :
     K ≤ H.map (eval x) ↔ K.map (Ideal.Quotient.mk (I * K)) ≤
       H.map (eval₂Hom (Ideal.Quotient.mk (I * K)) (Ideal.Quotient.mk (I * K) ∘ x)) := by
