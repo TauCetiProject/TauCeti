@@ -59,29 +59,14 @@ open Equiv FreeAlgebra
 
 namespace TauCeti
 
-/-- The staircase units `u_k = e_{⌊k/2⌋,⌊(k+1)/2⌋}` compose in one order only: if the column of
-`u_{σ i}` is the row of `u_{σ (i+1)}` for every `i`, then `σ` is the identity. -/
-private theorem perm_eq_one_of_forall_succ_div_two_eq {d : ℕ} (σ : Perm (Fin d))
-    (h : ∀ (i : ℕ) (hi : i + 1 < d),
-      ((σ ⟨i, by omega⟩ : ℕ) + 1) / 2 = (σ ⟨i + 1, hi⟩ : ℕ) / 2) : σ = 1 := by
-  cases d with
-  | zero => exact Subsingleton.elim _ _
-  | succ d =>
-    refine DFunLike.coe_injective (StrictMono.eq_id (Fin.strictMono_iff_lt_succ.2 fun i => ?_))
-    have hne : (σ i.castSucc : ℕ) ≠ σ i.succ :=
-      Fin.val_injective.ne (σ.injective.ne i.castSucc_lt_succ.ne)
-    have hdiv : ((σ i.castSucc : ℕ) + 1) / 2 = (σ i.succ : ℕ) / 2 := h i (by omega)
-    rw [Fin.lt_def]
-    omega
-
-variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
-  {A : Type*} [Ring A] [Algebra R A] {d m : ℕ}
+variable {n : Type*} [Fintype n] [DecidableEq n] {d m : ℕ}
 
 /-- **The value of a multilinear polynomial on a staircase.** Let `p` be a path of indices in which
 only the points at `2k` and `2k + 1` may coincide, for instance `0, 0, 1, 1, 2, 2, …`. Substitute
 the matrix units along `p` for the letters `x_{τ 0}, x_{τ 1}, …`. Every word but that of `τ`
 vanishes, so the value is the coefficient of `τ` times the product of the units along `p`. -/
-theorem lift_multilinearPolynomial_single_path {p : Fin (d + 1) → n}
+theorem lift_multilinearPolynomial_single_path {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] {p : Fin (d + 1) → n}
     (hp : ∀ k l, p k = p l → (k : ℕ) / 2 = l / 2) (α : Perm (Fin d) → R) (τ : Perm (Fin d)) :
     lift R (fun j => Matrix.single (p (τ.symm j).castSucc) (p (τ.symm j).succ) (1 : A))
         (multilinearPolynomial α) =
@@ -91,11 +76,11 @@ theorem lift_multilinearPolynomial_single_path {p : Fin (d + 1) → n}
   · -- The word of any other permutation vanishes.
     intro σ _ hσ
     refine smul_eq_zero_of_right _ (of_not_not fun hne => hσ ?_)
-    have hone := perm_eq_one_of_forall_succ_div_two_eq (σ.trans τ.symm) fun i hi =>
-      hp _ _ (Matrix.col_eq_row_of_prod_ofFn_single_ne_zero hne hi)
-    ext i : 1
-    simpa [Equiv.symm_apply_eq] using DFunLike.congr_fun hone i
+    exact Equiv.trans_eq_refl_iff_eq_symm.1
+      ((Matrix.prod_ofFn_single_perm_ne_zero_iff hp (fun _ => 1) (σ.trans τ.symm)).1 hne).1
   · simp
+
+variable {R : Type*} [CommRing R] {A : Type*} [Ring A] [Algebra R A]
 
 /-- **The value of a standard polynomial on a staircase.** On the matrix units along a path
 `p₀ → ⋯ → p_{d+1}` in which only the points at `2k` and `2k + 1` may coincide, the standard

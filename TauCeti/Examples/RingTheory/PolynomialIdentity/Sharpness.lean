@@ -20,8 +20,9 @@ needed.
 * *The degree.* On the staircase of matrix units `e₀₀, e₀₁, e₁₁, …, e_{n-1,n-1}` the polynomial
   `S_{2n-1}` takes the value `e_{0,n-1}`, and the units have a nonzero product in no other order.
   So an algebra may satisfy `S₄` and not `S₂`.
-* *Commutative coefficients.* The `n × n` matrices over the noncommutative ring of `k × k` matrices
-  are the `nk × nk` matrices, so they satisfy `S_m` only for `m ≥ 2nk`.
+* *Commutative coefficients.* Let `R` be a nontrivial commutative ring. The ring of `k × k` matrices
+  over `R` is noncommutative for `k ≥ 2`, and the `n × n` matrices over it are the `nk × nk`
+  matrices over `R`, so they satisfy `S_m` only for `m ≥ 2nk`.
 * *Traces.* `S_m` has trace zero for even `m > 0`, but not in general for `m = 0` or `m = 3`.
 * *The trace criterion.* A `d × d` matrix whose first `d` powers have trace zero is nilpotent when
   `d!` is a non-zero-divisor. The identity matrix of size `p` in characteristic `p` shows that this
@@ -47,23 +48,14 @@ example (n : ℕ) :
     Fin.ext (by simp only [Fin.val_last]; omega)
   simpa [hlast] using h
 
--- The increasing order is the only one in which the staircase units have a nonzero product.
-example [Nontrivial R] (n : ℕ) (σ : Perm (Fin (2 * n + 1))) :
-    (List.ofFn fun i : Fin (2 * n + 1) => (single ⟨σ i / 2, by omega⟩ ⟨(σ i + 1) / 2, by omega⟩ 1 :
-      Matrix (Fin (n + 1)) (Fin (n + 1)) R)).prod ≠ 0 ↔ σ = 1 := by
-  -- The word of `σ` is the multilinear polynomial with coefficient `1` at `σ` and `0` elsewhere.
-  let p (k : Fin (2 * n + 2)) : Fin (n + 1) := ⟨k / 2, by omega⟩
-  have h := lift_multilinearPolynomial_single_path (A := R) (p := p) (fun _ _ => Fin.val_eq_of_eq)
-    (Pi.single σ (1 : R)) (Equiv.refl _)
-  rw [lift_multilinearPolynomial, Finset.sum_eq_single σ (by simp +contextual) (by simp),
-    Matrix.prod_ofFn_single_path] at h
-  simp only [Pi.single_eq_same, one_smul, refl_symm, refl_apply, Fin.val_castSucc,
-    Fin.val_succ, p] at h
-  rw [h]
-  by_cases hσ : σ = 1
-  · refine iff_of_true (fun h0 => ?_) hσ
-    simpa [p, hσ, ← Perm.one_def] using congrFun₂ h0 (p 0) (p (Fin.last _))
-  · simp [hσ, ← Perm.one_def]
+-- For `d < 2n`, the increasing order is the only one in which the first `d` staircase units of size
+-- `n` have a nonzero product.
+example [Nontrivial R] (n d : ℕ) (hd : d < 2 * n) (σ : Perm (Fin d)) :
+    (List.ofFn fun i : Fin d => (single ⟨σ i / 2, by omega⟩ ⟨(σ i + 1) / 2, by omega⟩ 1 :
+      Matrix (Fin n) (Fin n) R)).prod ≠ 0 ↔ σ = 1 := by
+  simpa using prod_ofFn_single_perm_ne_zero_iff (A := R)
+    (p := fun k : Fin (d + 1) => (⟨k / 2, by omega⟩ : Fin n)) (fun _ _ => Fin.val_eq_of_eq)
+    (fun _ => 1) σ
 
 -- For `2 × 2` matrices this gives `S₃(e₀₀, e₀₁, e₁₁) = e₀₁`.
 example : lift R ![single 0 0 1, single 0 1 1, single 1 1 1] (standardPolynomial R 3) =
@@ -84,14 +76,14 @@ example : (standardPolynomial ℤ 4).IsPolynomialIdentity (Matrix (Fin 2) (Fin 2
 -- Only the zero algebra satisfies `S₁`, although every commutative ring is spanned by one element.
 example (A : Type*) [Ring A] [Algebra R A] :
     (standardPolynomial R 1).IsPolynomialIdentity A ↔ Subsingleton A := by
-  refine ⟨fun h => ?_, fun _ => isPolynomialIdentity_iff.2 fun _ => Subsingleton.elim _ _⟩
-  exact subsingleton_of_forall_eq 0 fun a => by simpa using h.lift_eq_zero fun _ => a
+  simp
 
 end Degree
 
 /-! ### Commutative coefficients -/
 
--- `S_m` is an identity of the `n × n` matrices over the ring of `k × k` matrices iff `m ≥ 2nk`.
+-- Over a nontrivial commutative ring `R`, `S_m` is an identity of the `n × n` matrices with entries
+-- in the ring of `k × k` matrices iff `m ≥ 2nk`. For `k ≥ 2` that ring is noncommutative.
 example (R : Type*) [CommRing R] [Nontrivial R] (n k m : ℕ) :
     (standardPolynomial R m).IsPolynomialIdentity
       (Matrix (Fin n) (Fin n) (Matrix (Fin k) (Fin k) R)) ↔ 2 * (n * k) ≤ m := by

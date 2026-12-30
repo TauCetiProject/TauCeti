@@ -26,7 +26,9 @@ evaluated along the paths of generators of a type `D` structure, as in
 A product of matrices with a single nonzero entry sees only one path. Over a semiring, not
 necessarily commutative, it vanishes unless the column of each factor is the row of the next one,
 and along a path `p₀ → ⋯ → p_d` with `d > 0` it is the matrix whose single entry, at `(p₀, p_d)`,
-is the product of the given entries.
+is the product of the given entries. If only the points `p_{2k}` and `p_{2k+1}` of the path may
+coincide, as for the staircase `0, 0, 1, 1, 2, 2, …`, then the product of the same matrices in any
+other order vanishes.
 
 ## Main results
 
@@ -38,6 +40,8 @@ is the product of the given entries.
   matrices along the path `p₀ → ⋯ → p_d`, which may be empty.
 * `Matrix.col_eq_row_of_prod_ofFn_single_ne_zero`: consecutive factors of a nonzero product of
   single-entry matrices have matching column and row.
+* `Matrix.prod_ofFn_single_perm_ne_zero_iff`: along a staircase, only the increasing order of the
+  factors can give a nonzero product.
 -/
 
 public section
@@ -108,6 +112,43 @@ theorem col_eq_row_of_prod_ofFn_single_ne_zero {r s : Fin d → n} {c : Fin d �
     s ⟨i, by omega⟩ = r ⟨i + 1, hi⟩ :=
   of_not_not fun hne ↦ List.isChain_ofFn.1 (List.isChain_mul_ne_zero_of_prod_ne_zero h) i hi
     (single_mul_single_of_ne _ _ _ _ hne _)
+
+/-- The staircase units `u_k = e_{⌊k/2⌋,⌊(k+1)/2⌋}` compose in one order only: if the column of
+`u_{σ i}` is the row of `u_{σ (i+1)}` for every `i`, then `σ` is the identity. -/
+private theorem perm_eq_one_of_forall_succ_div_two_eq (σ : Equiv.Perm (Fin d))
+    (h : ∀ (i : ℕ) (hi : i + 1 < d),
+      ((σ ⟨i, by omega⟩ : ℕ) + 1) / 2 = (σ ⟨i + 1, hi⟩ : ℕ) / 2) : σ = 1 := by
+  cases d with
+  | zero => exact Subsingleton.elim _ _
+  | succ d =>
+    refine DFunLike.coe_injective (StrictMono.eq_id (Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_))
+    have hne : (σ i.castSucc : ℕ) ≠ σ i.succ :=
+      Fin.val_injective.ne (σ.injective.ne i.castSucc_lt_succ.ne)
+    have hdiv : ((σ i.castSucc : ℕ) + 1) / 2 = (σ i.succ : ℕ) / 2 := h i (by omega)
+    rw [Fin.lt_def]
+    omega
+
+/-- **Staircase matrices have a nonzero product in one order only.** Let `p` be a path of indices
+in which only the points at `2k` and `2k + 1` may coincide, for instance `0, 0, 1, 1, 2, 2, …`. The
+product, in the order given by a permutation `σ`, of the matrices with single entry `c i` at
+`(p i, p (i + 1))` is nonzero if and only if `σ` is the identity and the product of the `c i` is
+nonzero. -/
+theorem prod_ofFn_single_perm_ne_zero_iff {p : Fin (d + 1) → n}
+    (hp : ∀ k l, p k = p l → (k : ℕ) / 2 = l / 2) (c : Fin d → A) (σ : Equiv.Perm (Fin d)) :
+    (List.ofFn fun i ↦ single (p (σ i).castSucc) (p (σ i).succ) (c (σ i))).prod ≠ 0 ↔
+      σ = 1 ∧ (List.ofFn c).prod ≠ 0 := by
+  constructor
+  · intro h
+    obtain rfl := perm_eq_one_of_forall_succ_div_two_eq σ fun i hi ↦
+      hp _ _ (col_eq_row_of_prod_ofFn_single_ne_zero h hi)
+    refine ⟨rfl, fun hc ↦ h ?_⟩
+    cases d with
+    | zero =>
+      have : Subsingleton A := subsingleton_of_zero_eq_one (by simpa using hc.symm)
+      exact Subsingleton.elim _ _
+    | succ d => exact (prod_ofFn_single_path p c).trans (by rw [hc, single_zero])
+  · rintro ⟨rfl, hc⟩ h
+    exact hc ((prod_ofFn_single_path_apply p c).symm.trans (congrFun₂ h _ _))
 
 end Single
 
