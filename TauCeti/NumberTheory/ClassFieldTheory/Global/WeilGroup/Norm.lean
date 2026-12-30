@@ -275,6 +275,7 @@ theorem relativeGlobalWeilNormPow_zero : relativeGlobalWeilNormPow K L 0 = 1 :=
 
 variable (K L) in
 /-- Norm quasicharacters multiply by adding exponents. -/
+@[simp]
 theorem relativeGlobalWeilNormPow_add (s t : ℂ) :
     relativeGlobalWeilNormPow K L (s + t) =
       relativeGlobalWeilNormPow K L s * relativeGlobalWeilNormPow K L t :=
@@ -282,6 +283,7 @@ theorem relativeGlobalWeilNormPow_add (s t : ℂ) :
 
 variable (K L) in
 /-- The norm quasicharacter with the negated exponent is the inverse. -/
+@[simp]
 theorem relativeGlobalWeilNormPow_neg (s : ℂ) :
     relativeGlobalWeilNormPow K L (-s) = (relativeGlobalWeilNormPow K L s)⁻¹ :=
   MonoidHom.cpowCharacter_neg _ _ s
