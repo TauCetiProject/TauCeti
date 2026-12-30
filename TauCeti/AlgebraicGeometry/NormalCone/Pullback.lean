@@ -198,7 +198,7 @@ private def conormalPullbackSourceIso :
       ((GradedQuasicoherentAlgebra.pullback g ⋙ GradedQuasicoherentAlgebra.degree 1).obj
         i.normalConeAlgebra).obj :=
   eqToIso (QuasicoherentSheaf.pullback_obj_obj g i.conormal).symm ≪≫
-    (SheafOfModules.isQuasicoherent X'.ringCatSheaf).ι.mapIso
+    (QuasicoherentSheaf.toModules X').mapIso
       ((QuasicoherentSheaf.pullback g).mapIso (eqToIso i.conormal_eq_degreeOne) ≪≫
         ((GradedQuasicoherentAlgebra.pullbackDegreeIso g 1).app i.normalConeAlgebra).symm)
 

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Reciprocity
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohomologyIso.Basic
+import Mathlib.NumberTheory.Padics.LocalField
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.NumberTheory.ClassFieldTheory.Local.CohomologicalDimension.Strict
+import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.ClassModule.Sylow
 
 /-!
@@ -74,8 +76,7 @@ private theorem classModuleAddEquiv_apply (ι : L →ₐ[K] SeparableClosure K)
       Additive.ofMul ((padicCompletionUnitsEquivAbelianizationProP p K L ι).symm m.toMul) :=
   (rfl)
 
-variable [IsGalois K L] [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-  [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] in
+variable [Normal K L] in
 /-- `classModuleAddEquiv` intertwines the action of `G_K ⧸ V` on `V^ab(p)` with the action of
 `Gal(L/K)` on `A(L)`, along `G_K ⧸ V ≃ Gal(L/K)`. -/
 private theorem classModuleAddEquiv_smul (ι : L →ₐ[K] SeparableClosure K)
@@ -95,10 +96,40 @@ private theorem classModuleAddEquiv_smul (ι : L →ₐ[K] SeparableClosure K)
 
 end ClassModule
 
+/-- For a finite normal extension `L/K` of finite extensions of `ℚ_p`, local reciprocity identifies
+the class module `V^ab(p)` with `A(L)`, equivariantly along `G_K ⧸ V ≃ Gal(L/K)`. The local-field
+structure of `L` is only used in the proof. -/
+private theorem exists_classModuleAddEquiv (K L : Type) [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] [Normal K L] [Algebra ℚ_[p] L] [Module.Finite ℚ_[p] L]
+    (ι : L →ₐ[K] SeparableClosure K) :
+    ∃ ψ : Additive (abelianizationProP p (AbsoluteGaloisGroup K)
+        (galoisSubgroup K L ι).toSubgroup) ≃+ Rep.of (padicCompletionUnitsRepresentation p L K),
+      ∀ (q : AbsoluteGaloisGroup K ⧸ (galoisSubgroup K L ι).toSubgroup) (m),
+        ψ (q • m) = (Rep.of (padicCompletionUnitsRepresentation p L K)).ρ
+          (quotientGaloisSubgroupEquiv K L ι q) (ψ m) := by
+  have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
+  have : Algebra.IsAlgebraic ℚ_[p] L := Algebra.IsAlgebraic.of_finite ℚ_[p] L
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
+  let _ := algebraicExtensionValuativeRel ℚ_[p] L
+  let _ := algebraicExtensionNormedFieldTopology ℚ_[p] L
+  have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] L
+  exact ⟨classModuleAddEquiv p K L ι, classModuleAddEquiv_smul p K L ι⟩
+
 section BaseField
 
-variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] [CharZero K]
+variable (K : Type) [Field K] [Algebra ℚ_[p] K] [Module.Finite ℚ_[p] K]
+
+/-- `scd_p G_K ≤ 2` for a finite extension `K` of `ℚ_p` (NSW (7.2.5)). The local-field structure of
+`K` is only used in the proof. -/
+private theorem strictCohomologicalDimensionAt_absoluteGaloisGroup_le_two :
+    strictCohomologicalDimensionAt.{0} p (AbsoluteGaloisGroup K) ≤ 2 := by
+  have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
+  have : Algebra.IsAlgebraic ℚ_[p] K := Algebra.IsAlgebraic.of_finite ℚ_[p] K
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  let _ := algebraicExtensionValuativeRel ℚ_[p] K
+  let _ := algebraicExtensionNormedFieldTopology ℚ_[p] K
+  have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] K
+  exact (ClassFieldTheory.strictCohomologicalDimensionAt_galSeparableClosure_eq_two (K := K) p).le
 
 /-- The low-degree cohomology of a representation `B` of a group `H`, matched with `V^ab(p)` on
 `W.map (mk' V) ≤ G_K ⧸ V` for an open `W ⊇ V` compatibly with the actions, read off from the class
@@ -113,8 +144,7 @@ private theorem groupCohomology_of_le {V W : Subgroup (AbsoluteGaloisGroup K)} [
       AddSubgroup.zmultiples u = ⊤ ∧
         Nat.card (groupCohomology B 2) = p ^ padicValNat p (Nat.card H) := by
   have hp : p.Prime := Fact.out
-  have hdim := (ClassFieldTheory.strictCohomologicalDimensionAt_galSeparableClosure_eq_two
-    (K := K) p).le
+  have hdim := strictCohomologicalDimensionAt_absoluteGaloisGroup_le_two p K
   have : DiscreteTopology (AbsoluteGaloisGroup K ⧸ V) := QuotientGroup.discreteTopology hV
   have := subsingleton_h1_map_abelianizationProP hp hdim hV hVW
   obtain ⟨hgen, hcard⟩ := explicitRes2_abelianizationProPClass_generates hp hdim hV hVW
@@ -148,8 +178,7 @@ private theorem exists_restriction_generator {V : Subgroup (AbsoluteGaloisGroup 
   have heS (t : T) : (eS t : H) = e t := Subgroup.coe_congrOfMapEq_apply e hTS t
   let ES := explicitH2AddEquivGroupCohomology (B := Rep.res S.subtype B) eS ψ
     (fun t m ↦ (hψ t m).trans (by simp [heS]))
-  have hdim := (ClassFieldTheory.strictCohomologicalDimensionAt_galSeparableClosure_eq_two
-    (K := K) p).le
+  have hdim := strictCohomologicalDimensionAt_absoluteGaloisGroup_le_two p K
   have hgen := (explicitRes2_abelianizationProPClass_generates
     (Fact.out : p.Prime) hdim hV (QuotientGroup.le_comap_mk' V T)).1
   rw [hmap] at hgen
@@ -166,11 +195,8 @@ end BaseField
 
 section PadicCompletionUnits
 
-variable (K L : Type) [Field K] [Field L] [Algebra K L] [IsGalois K L]
-  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
-  [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-  [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L]
-  [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+variable (K L : Type) [Field K] [Field L] [Algebra K L] [Normal K L]
+  [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L] [Module.Finite ℚ_[p] L]
 
 /-- Both statements on a subgroup `S`, through the pair `V ◁ W` with `W` the preimage of `S` in
 `G_K`. -/
@@ -183,10 +209,11 @@ private theorem groupCohomology_res_padicCompletionUnits (S : Subgroup (L ≃ₐ
           Nat.card (groupCohomology
             (Rep.res S.subtype (Rep.of (padicCompletionUnitsRepresentation p L K))) 2) =
             p ^ padicValNat p (Nat.card S) := by
+  have : Module.Finite ℚ_[p] K := .left ℚ_[p] K L
+  have : FiniteDimensional K L := .right ℚ_[p] K L
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
-  have : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ_[p] K L
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  obtain ⟨ψ, hψ⟩ := exists_classModuleAddEquiv p K L ι
   let V := (galoisSubgroup K L ι).toSubgroup
   let e : AbsoluteGaloisGroup K ⧸ V ≃* (L ≃ₐ[K] L) :=
     (quotientGaloisSubgroupEquiv K L ι).toMulEquiv
@@ -199,7 +226,7 @@ private theorem groupCohomology_res_padicCompletionUnits (S : Subgroup (L ≃ₐ
   exact groupCohomology_of_le p K (galoisSubgroup K L ι).isOpen (QuotientGroup.le_comap_mk' V T)
     (B := Rep.res S.subtype (Rep.of (padicCompletionUnitsRepresentation p L K)))
     (((MulEquiv.subgroupCongr hmap).trans (e.subgroupMap T)).trans (MulEquiv.subgroupCongr hTS))
-    (classModuleAddEquiv p K L ι) fun t m ↦ classModuleAddEquiv_smul p K L ι t m
+    ψ fun t m ↦ hψ t m
 
 /-- **`H¹` of `A(L)` vanishes on every subgroup** (NSW (3.6.4), read through local reciprocity):
 `H¹(S, A(L)) = 0` for every subgroup `S` of `Gal(L/K)`. -/
@@ -233,13 +260,13 @@ theorem exists_zmultiples_eq_top_restriction_groupCohomology_two_padicCompletion
           (groupCohomology.map S.subtype
             (𝟙 (Rep.res S.subtype (Rep.of (padicCompletionUnitsRepresentation p L K))))
             2 u) = ⊤ := by
+  have : Module.Finite ℚ_[p] K := .left ℚ_[p] K L
+  have : FiniteDimensional K L := .right ℚ_[p] K L
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
-  have : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ_[p] K L
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  obtain ⟨ψ, hψ⟩ := exists_classModuleAddEquiv p K L ι
   exact exists_restriction_generator p K (galoisSubgroup K L ι).isOpen
-    (quotientGaloisSubgroupEquiv K L ι).toMulEquiv (classModuleAddEquiv p K L ι)
-    (classModuleAddEquiv_smul p K L ι)
+    (quotientGaloisSubgroupEquiv K L ι).toMulEquiv ψ hψ
 
 /-- **`H²` of `A(L)` on a `p`-subgroup has the order of the subgroup** (NSW (3.6.4), read through
 local reciprocity): `#H²(S, A(L)) = #S` for every `p`-subgroup `S` of `Gal(L/K)`. -/
@@ -264,17 +291,18 @@ theorem exists_zmultiples_eq_top_groupCohomology_two_padicCompletionUnits :
       AddSubgroup.zmultiples u = ⊤ ∧
         Nat.card (groupCohomology (Rep.of (padicCompletionUnitsRepresentation p L K)) 2) =
           p ^ padicValNat p (Nat.card (L ≃ₐ[K] L)) := by
+  have : Module.Finite ℚ_[p] K := .left ℚ_[p] K L
+  have : FiniteDimensional K L := .right ℚ_[p] K L
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
-  have : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ_[p] K L
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  obtain ⟨ψ, hψ⟩ := exists_classModuleAddEquiv p K L ι
   let V := (galoisSubgroup K L ι).toSubgroup
   have hmap : (⊤ : Subgroup (AbsoluteGaloisGroup K)).map (QuotientGroup.mk' V) = ⊤ :=
     Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective V)
   exact (groupCohomology_of_le p K (galoisSubgroup K L ι).isOpen le_top
     (((MulEquiv.subgroupCongr hmap).trans Subgroup.topEquiv).trans
       (quotientGaloisSubgroupEquiv K L ι).toMulEquiv)
-    (classModuleAddEquiv p K L ι) fun t m ↦ classModuleAddEquiv_smul p K L ι t m).2
+    ψ fun t m ↦ hψ t m).2
 
 end PadicCompletionUnits
 

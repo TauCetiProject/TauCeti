@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Birational.Composition
 public import TauCeti.AlgebraicGeometry.Birational.Graph.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
+import TauCeti.AlgebraicGeometry.Birational.Graph.Morphism
 
 /-!
 # Morphisms of graphs induced by morphisms of the factors
@@ -44,6 +45,8 @@ the lift of a rational self-map to the normalization of a variety, through the n
 * `AlgebraicGeometry.Scheme.RationalMap.isModification_graphMap` and
   `AlgebraicGeometry.Scheme.RationalMap.surjective_graphMap`: for a modification `a`, the morphism
   of graphs is a modification, hence surjective.
+* `AlgebraicGeometry.Scheme.RationalMap.exists_hom_graph_of_toRationalMap_eq_comp`: morphisms
+  `a : W ⟶ X` dominant and `b : W ⟶ Y` with `b = f ∘ a` factor through `Γ_f`.
 -/
 
 public section
@@ -123,6 +126,24 @@ theorem graphMap_graphSnd (h : f'.compHom b = a.toRationalMap.comp f) :
     graphMap f' f a b h ≫ graphSnd f = graphSnd f' ≫ b := by
   simp only [graphSnd, graphClosureSnd_def, graphMap_graphι_assoc, pullback.lift_snd]
   simp
+
+/-- **Schemes over the graph.** Let `a : W ⟶ X` and `b : W ⟶ Y` be morphisms with `a` dominant, `W`
+reduced and preirreducible and `Y` separated. If `b = f ∘ a` as rational maps, then `(a, b)` factors
+through the graph of `f`. -/
+theorem exists_hom_graph_of_toRationalMap_eq_comp {W : Scheme.{u}} [IsReduced W]
+    [PreirreducibleSpace W] [Y.IsSeparated] (f : X ⤏ Y) (a : W ⟶ X) [IsDominant a] (b : W ⟶ Y)
+    (h : b.toRationalMap = a.toRationalMap.comp f) :
+    ∃ e : W ⟶ graph f, e ≫ graphFst f = a ∧ e ≫ graphSnd f = b := by
+  have h' : b.toRationalMap.compHom (𝟙 Y) = a.toRationalMap.comp f := by
+    rw [← h]
+    -- `b.toRationalMap` is by definition the class of `b.toPartialMap`
+    exact (compHom_toRationalMap b.toPartialMap (𝟙 Y)).symm.trans
+      (congrArg PartialMap.toRationalMap b.toPartialMap.compHom_id)
+  -- the graph of `b` is isomorphic to `W`
+  refine ⟨inv (graphFst b.toRationalMap) ≫ graphMap b.toRationalMap f a (𝟙 Y) h', ?_, ?_⟩
+  · rw [Category.assoc, graphMap_graphFst, IsIso.inv_hom_id_assoc]
+  · rw [Category.assoc, graphMap_graphSnd, Category.comp_id, Hom.graphSnd_toRationalMap,
+      IsIso.inv_hom_id_assoc]
 
 variable {S : Scheme.{u}} (sX' : X' ⟶ S) (sY' : Y' ⟶ S) (sX : X ⟶ S) (sY : Y ⟶ S)
   [S.IsSeparated] [f'.IsOver sX' sY'] [f.IsOver sX sY] [IsProper sY'] [IsProper sY]

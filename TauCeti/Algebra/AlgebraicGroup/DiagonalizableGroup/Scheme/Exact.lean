@@ -103,19 +103,12 @@ theorem isPullback_groupSchemeMap_of_exact (p : G ⟶ H) (q : H ⟶ K)
     (hq : Function.Surjective q.hom.hom) (hpq : p.hom.hom.range = q.hom.hom.ker) :
     IsPullback (groupSchemeMap R q) (0 : groupScheme R K ⟶ Grp.trivial _) (groupSchemeMap R p)
       (0 : Grp.trivial _ ⟶ groupScheme R G) := by
-  let e := CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq (coordinateMap R q).hom
-    (coordinateMap_surjective_of_surjective R q hq)
-    (kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p.hom.hom q.hom.hom hq hpq).symm
-  refine (CommHopfAlgCat.isPullback_kernelSpec (coordinateMap R p).hom).of_iso
-    (((hopfSpec (CommRingCat.of R)).mapIso e.op).symm ≪≫ eqToIso (groupScheme_def R K).symm)
-    (eqToIso (groupScheme_def R H).symm) (Iso.refl _) (eqToIso (groupScheme_def R G).symm)
-    ?_ ((Grp.isZero_trivial _).eq_of_tgt _ _) ?_ ((Grp.isZero_trivial _).eq_of_src _ _)
-  · rw [CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def, groupSchemeMap_def]
-    simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Iso.op_inv, eqToIso.hom,
-      Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    rw [← Functor.map_comp_assoc, ← op_comp,
-      CommHopfAlgCat.Hom.comp_quotientIsoOfKerOfSurjectiveEq_inv]
-  · rw [groupSchemeMap_def]
-    simp only [eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  refine (CommHopfAlgCat.isPullback_hopfSpec_map_of_kerOfSurjective_eq (coordinateMap R p).hom
+      (coordinateMap R q).hom (coordinateMap_surjective_of_surjective R q hq)
+      (kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p.hom.hom q.hom.hom hq hpq).symm).of_iso
+    (eqToIso (groupScheme_def R K).symm) (eqToIso (groupScheme_def R H).symm) (Iso.refl _)
+    (eqToIso (groupScheme_def R G).symm) ?_ ((Grp.isZero_trivial _).eq_of_tgt _ _) ?_
+    ((Grp.isZero_trivial _).eq_of_src _ _) <;>
+  simp only [groupSchemeMap_def, eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 end TauCeti.DiagonalizableGroup

@@ -37,6 +37,10 @@ Passing to the image of a sheaf morphism preserves its kernel pair.
 * `CategoryTheory.Subfunctor.sheafify_iSup_range_eq_top_iff_exists_sieve` and
   `CategoryTheory.Subfunctor.sheafify_iSup_range_eq_top_iff_hom_ext`: the two descriptions of the
   families of morphisms of presheaves whose images locally cover the target.
+* `CategoryTheory.Subfunctor.mem_obj_of_sieveOfSection_mem`: a section of a separated presheaf which
+  is locally in a subsheaf is in the subsheaf.
+* `CategoryTheory.Subfunctor.preimage_comp_eq_preimage_comp_iff`: inverse images of a subsheaf under
+  two morphisms can be compared after composing with a locally surjective morphism.
 * `CategoryTheory.Subfunctor.ofEqUniv`: the subfunctor of the sections `x` with
   `U T x = univ`.
 * `CategoryTheory.Subfunctor.mem_ofEqUniv_iff`: membership in this subfunctor.
@@ -135,6 +139,38 @@ theorem mem_obj_iff_of_covering_singleton {J : GrothendieckTopology C} (hF : Pre
   intro Y i hi
   cases hi
   exact h
+
+/-- Let `G` be a subfunctor of a separated presheaf `F`. If `G` is a sheaf, then a section of `F`
+which is locally in `G` is in `G`. If `F` is a sheaf, this is one direction of
+`Subfunctor.isSheaf_iff`. -/
+theorem mem_obj_of_sieveOfSection_mem {G : Subfunctor F} {J : GrothendieckTopology C}
+    (hF : Presieve.IsSeparated J F) (hG : Presieve.IsSheaf J G.toFunctor) {T : Cᵒᵖ} {x : F.obj T}
+    (hx : G.sieveOfSection x ∈ J T.unop) : x ∈ G.obj T := by
+  -- The section is the amalgamation in `G` of its restrictions.
+  have hc := G.family_of_elements_compatible x
+  have hy : ((hG _ hx).amalgamate _ hc).val = x := (hF _ hx).ext fun V f hf ↦
+    congrArg Subtype.val ((hG _ hx).valid_glue hc f hf)
+  exact hy ▸ ((hG _ hx).amalgamate _ hc).property
+
+/-- Inverse images of a subsheaf of a separated presheaf under two morphisms `s, t : P ⟶ F` agree as
+soon as they agree after composing with a locally surjective morphism `w : R ⟶ P`. -/
+theorem preimage_comp_eq_preimage_comp_iff {R P F : Cᵒᵖ ⥤ Type w} {G : Subfunctor F}
+    {J : GrothendieckTopology C} (hF : Presieve.IsSeparated J F)
+    (hG : Presieve.IsSheaf J G.toFunctor) (w : R ⟶ P) [Presheaf.IsLocallySurjective J w]
+    {s t : P ⟶ F} :
+    G.preimage (w ≫ s) = G.preimage (w ≫ t) ↔ G.preimage s = G.preimage t := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [preimage_comp, preimage_comp, h]⟩
+  have key {T V : C} (r : P.obj (op T)) (f : V ⟶ T) (hf : Presheaf.imageSieve w r f) :
+      F.map f.op (s.app _ r) ∈ G.obj (op V) ↔ F.map f.op (t.app _ r) ∈ G.obj (op V) := by
+    obtain ⟨x, hx⟩ := hf
+    rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply, ← hx]
+    exact iff_of_eq (congrArg (fun H : Subfunctor R ↦ x ∈ H.obj (op V)) h)
+  ext ⟨T⟩ r
+  have hr := Presheaf.imageSieve_mem J w r
+  exact ⟨fun hs ↦ mem_obj_of_sieveOfSection_mem hF hG (J.superset_covering (fun V f hf ↦
+      (key r f hf).1 (G.map f.op hs)) hr),
+    fun ht ↦ mem_obj_of_sieveOfSection_mem hF hG (J.superset_covering (fun V f hf ↦
+      (key r f hf).2 (G.map f.op ht)) hr)⟩
 
 section OfEqUniv
 

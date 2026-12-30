@@ -9,8 +9,9 @@ public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Ideal.IntegralClosure
-import Mathlib.RingTheory.Valuation.LocalSubring
+public import TauCeti.RingTheory.Valuation.Center
 import TauCeti.RingTheory.Ideal.IntegralClosure.MinimalPrimes
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Valuation.Ideal.Map
 import TauCeti.RingTheory.Valuation.SpanPow
 
@@ -37,10 +38,14 @@ value than all the others, which is absurd.
 Conversely, let `R ⊆ K` and let `x ≠ 0` in `R` satisfy the condition for all valuation subrings
 of `K` containing `R`. The elements `p(x⁻¹)`, for `p` in the Rees algebra `R[It] ⊆ R[t]`, form a
 subring `S = R[I / x]` of `K`, and those with `p` of constant coefficient `0` form an ideal of `S`.
-If this ideal were proper, it would consist of nonunits of a valuation subring `V ⊇ S`, so that
-every `a / x` with `a ∈ I` would be a nonunit of `V`, contrary to the hypothesis. Hence
-`p(x⁻¹) = 1` for some such `p`, and the reverse of `1 - p` is an equation of `x` over `I`. The
-general case follows by testing membership modulo the minimal primes.
+If this ideal were proper, it would lie in a maximal ideal `Q` of `S`, the centre of a valuation
+subring `V ⊇ S`, so that every `a / x` with `a ∈ I` would be a nonunit of `V`, contrary to the
+hypothesis. Hence `p(x⁻¹) = 1` for some such `p`, and the reverse of `1 - p` is an equation of `x`
+over `I`. The general case follows by testing membership modulo the minimal primes.
+
+The valuation subring `V` can be any one centred at `Q`. If `R` is Noetherian and `K` is finitely
+generated as a field over `R`, it can be taken Noetherian, which gives the criterion of
+`TauCeti/RingTheory/Ideal/IntegralClosure/DiscreteValuation.lean`.
 
 ## Main results
 
@@ -51,6 +56,9 @@ general case follows by testing membership modulo the minimal primes.
 * `Ideal.mem_integralClosure_of_aeval_inv_eq_one`: an element `x ≠ 0` of a subring of a field is
   integral over `I` if `p(x⁻¹) = 1` for some `p` in the Rees algebra of `I` with constant
   coefficient `0`.
+* `Ideal.exists_subalgebra_isMaximal_forall_valuation_lt`: if `x` is not integral over `I`, then
+  some `R`-subalgebra `S` of `K` has a maximal ideal `Q`, with maximal contraction to `R`, such that
+  every valuation subring centred at `Q` gives each `a ∈ I` a strictly smaller value than `x`.
 * `Ideal.mem_integralClosure_iff_forall_valuationSubring` and
   `Ideal.integralClosure_eq_iInf_valuationSubring`: the criterion for a subring of a field.
 * `Ideal.mem_integralClosure_iff_forall_minimalPrimes_valuationSubring`: the criterion through the
@@ -160,6 +168,60 @@ theorem mem_integralClosure_of_aeval_inv_eq_one [FaithfulSMul R K]
     rw [invOf_eq_inv, inv_inv, eval₂_at_apply] at h
     exact (map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R K)).mp h
 
+/-- Let `f : A → S` be a surjective map of `R`-algebras, and `N` an ideal of `A` with `A = R + N`
+such that `f` does not take the value `1` on `N`. Then `S` has a maximal ideal `Q` that contains
+`f(N)`, and `Q ∩ R` is a maximal ideal of `R`. -/
+private theorem exists_isMaximal_of_forall_ne_one {A S : Type*} [CommRing A] [CommRing S]
+    [Algebra R A] [Algebra R S] (f : A →ₐ[R] S) (hf : Function.Surjective f) {N : Ideal A}
+    (hN : ∀ p, ∃ r, p - algebraMap R A r ∈ N) (h1 : ∀ p ∈ N, f p ≠ 1) :
+    ∃ Q : Ideal S, Q.IsMaximal ∧ (Q.under R).IsMaximal ∧ ∀ p ∈ N, f p ∈ Q := by
+  have hJ : N.map (f : A →+* S) ≠ ⊤ := by
+    rw [ne_eq, eq_top_iff_one, mem_map_iff_of_surjective (f : A →+* S) hf]
+    rintro ⟨p, hp, hpx⟩
+    exact h1 p hp hpx
+  obtain ⟨Q, hQ, hJQ⟩ := exists_le_maximal _ hJ
+  have hNQ (p : A) (hp : p ∈ N) : f p ∈ Q := hJQ (mem_map_of_mem _ hp)
+  refine ⟨Q, hQ, ?_, hNQ⟩
+  -- The composite `R → S → S ⧸ Q` is surjective.
+  refine isMaximal_comap_of_surjective_quotient_mk_comp (algebraMap R S)
+    ((Quotient.mk_surjective.comp hf).forall.mpr fun p ↦ ?_)
+  obtain ⟨r, hr⟩ := hN p
+  refine ⟨r, (Quotient.eq.mpr ?_).symm⟩
+  simpa using hNQ _ hr
+
+/-- Let `R` be a subring of a field `K`, and let `x ∈ R` not be integral over `I`. There is an
+`R`-subalgebra `S` of `K` (in the proof, `R[I / x]`) with a maximal ideal `Q` such that every
+valuation subring of `K` centred at `Q` on `S` gives each `a ∈ I` a strictly smaller value than `x`.
+Moreover `Q ∩ R` is a maximal ideal of `R`, and `S` is a finitely generated `R`-algebra if `I` is a
+finitely generated ideal. -/
+theorem exists_subalgebra_isMaximal_forall_valuation_lt [FaithfulSMul R K]
+    (hx : x ∉ I.integralClosure) :
+    ∃ (S : Subalgebra R K) (Q : Ideal S), (I.FG → S.FG) ∧ Q.IsMaximal ∧ (Q.under R).IsMaximal ∧
+      ∀ V : ValuationSubring K, V.IsCenteredAt Q →
+        ∀ a ∈ I, V.valuation (algebraMap R K a) < V.valuation (algebraMap R K x) := by
+  have hx0 : algebraMap R K x ≠ 0 := fun h ↦ hx <| by
+    rw [(map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R K)).mp h]
+    exact zero_mem _
+  -- `S` is the image of `f : R[It] → K`, the evaluation at `x⁻¹`, and `Q` contains the image of the
+  -- ideal `N` of the elements of `R[It]` with constant coefficient `0`.
+  let f : reesAlgebra I →ₐ[R] K := (aeval (algebraMap R K x)⁻¹).comp (reesAlgebra I).val
+  let N : Ideal (reesAlgebra I) :=
+    RingHom.ker ((constantCoeff : R[X] →+* R).comp (algebraMap (reesAlgebra I) R[X]))
+  have hN (p : reesAlgebra I) : p ∈ N ↔ (p : R[X]).coeff 0 = 0 := by simp [N]
+  obtain ⟨Q, hQ, hQR, hNQ⟩ := exists_isMaximal_of_forall_ne_one f.rangeRestrict
+    f.rangeRestrict_surjective (N := N) (fun p ↦ ⟨(p : R[X]).coeff 0, (hN _).mpr (by simp)⟩)
+    fun p hp hpx ↦ hx (mem_integralClosure_of_aeval_inv_eq_one hx0 p.property ((hN p).mp hp)
+      (by simpa [f] using congr(($hpx : K))))
+  refine ⟨f.range, Q, fun hI ↦ ?_, hQ, hQR, fun V hV a ha ↦ ?_⟩
+  · rw [← Algebra.map_top]
+    exact ((reesAlgebra I).fg_top.mpr (reesAlgebra.fg hI)).map f
+  · have hmem := (hV.algebraMap_mem_nonunits_iff _).mpr
+      (hNQ ⟨monomial 1 a, reesAlgebra.monomial_mem.mpr (by simpa)⟩ (by simp [hN, coeff_monomial]))
+    replace hmem : algebraMap R K a * (algebraMap R K x)⁻¹ ∈ V.nonunits := by
+      simpa [f, aeval_monomial] using hmem
+    rwa [V.mem_nonunits_iff, map_mul, map_inv₀,
+      mul_inv_lt_iff₀ (pos_iff_ne_zero.mpr (V.valuation.ne_zero_iff.mpr hx0)), one_mul] at hmem
+
 variable (K) in
 /-- **Valuative criterion for a subring of a field.** Let `R` be a subring of a field `K`. An
 element `x` of `R` is integral over an ideal `I` if and only if, for every valuation subring `V` of
@@ -170,30 +232,12 @@ theorem mem_integralClosure_iff_forall_valuationSubring [FaithfulSMul R K] :
       ∃ a ∈ I, V.valuation (algebraMap R K x) ≤ V.valuation (algebraMap R K a) := by
   refine ⟨fun hx V _ ↦
     (V.valuation.comap (algebraMap R K)).exists_le_of_mem_integralClosure hx, fun h ↦ ?_⟩
-  rcases eq_or_ne (algebraMap R K x) 0 with hx0 | hx0
-  · rw [(map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R K)).mp hx0]
-    exact zero_mem _
-  -- `f : R[It] → K` evaluates at `x⁻¹`; its range is `S = R[I / x]`. The elements of `R[It]` with
-  -- constant coefficient `0` generate the ideal `J` of `S`.
-  let f : reesAlgebra I →+* K :=
-    ((aeval (algebraMap R K x)⁻¹ : R[X] →ₐ[R] K) : R[X] →+* K).comp (algebraMap _ _)
-  let N : Ideal (reesAlgebra I) :=
-    RingHom.ker ((constantCoeff : R[X] →+* R).comp (algebraMap (reesAlgebra I) R[X]))
-  let J : Ideal f.range := N.map f.rangeRestrict
-  by_cases hJ : J = ⊤
-  · obtain ⟨p, hp, hpx⟩ := (mem_map_iff_of_surjective _ f.rangeRestrict_surjective).mp
-      ((eq_top_iff_one J).mp hJ)
-    exact mem_integralClosure_of_aeval_inv_eq_one hx0 p.property (by simpa [N] using hp)
-      (by simpa [f] using congr(($hpx : K)))
-  -- Otherwise `J` consists of nonunits of some `V ⊇ S`. But `a / x ∈ J` for `a ∈ I`.
-  obtain ⟨V, hSV, hJV⟩ := image_subset_nonunits_valuationSubring J hJ
-  obtain ⟨a, ha, hxa⟩ := h V fun r ↦ hSV ⟨algebraMap R _ r, by simp [f]⟩
-  have hmem : algebraMap R K a * (algebraMap R K x)⁻¹ ∈ V.nonunits := hJV
-    ⟨_, mem_map_of_mem _ (show ⟨monomial 1 a, reesAlgebra.monomial_mem.mpr (by simpa)⟩ ∈ N by
-      simp [N, coeff_monomial]), by simp [f, aeval_monomial]⟩
-  rw [V.mem_nonunits_iff, map_mul, map_inv₀,
-    mul_inv_lt_iff₀ (pos_iff_ne_zero.mpr (V.valuation.ne_zero_iff.mpr hx0)), one_mul] at hmem
-  exact absurd hxa hmem.not_ge
+  by_contra hx
+  obtain ⟨S, Q, -, hQ, -, hV⟩ := exists_subalgebra_isMaximal_forall_valuation_lt (K := K) hx
+  obtain ⟨V, hVQ⟩ := Q.exists_valuationSubring_isCenteredAt
+    ((FaithfulSMul.ker_algebraMap_eq_bot S K).trans_le bot_le)
+  obtain ⟨a, ha, hxa⟩ := h V fun r ↦ hVQ.algebraMap_mem (algebraMap R S r)
+  exact (hV V hVQ a ha).not_ge hxa
 
 variable (K) in
 /-- **Valuative criterion for a subring of a field**, in terms of ideals: if `R` is a subring of a

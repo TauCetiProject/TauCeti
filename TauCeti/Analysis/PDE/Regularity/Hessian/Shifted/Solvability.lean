@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.AlmostEverywhere
 import TauCeti.Analysis.PDE.Regularity.Hessian.Resolvent
 import TauCeti.Analysis.PDE.Regularity.Hessian.Shifted.Segment
 import TauCeti.Analysis.Sobolev.W1p.Density
@@ -17,8 +18,8 @@ import TauCeti.MeasureTheory.Measure.Restrict
 /-!
 # Solvability and regularity of Krylov's shifted whole-space equation in `W^{2,p}`
 
-Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `0 < λ ≤ Λ`,
-neither symmetric nor continuous in general, whose operators `a(x)` have vanishing mean
+Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic almost everywhere with constants
+`0 < λ ≤ Λ`, neither symmetric nor continuous in general, whose operators `a(x)` have vanishing mean
 oscillation, and let `1 < p < ∞`. This file proves that there is `λ₀ > 0` such that for every
 `μ ≥ λ₀` and every `f ∈ Lᵖ(ℝ^{n+1})` the equation
 
@@ -37,7 +38,8 @@ obeys the estimate.
 
 The threshold depends on `a` only through `λ`, `Λ` and its VMO modulus: there are `K` and
 `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, such that `λ₀ = K r₀⁻²` serves for every
-locally integrable, uniformly elliptic field `a` and every radius `r₀ > 0` with `η_a(16 r₀) ≤ δ`
+locally integrable field `a`, uniformly elliptic almost everywhere, and every radius `r₀ > 0` with
+`η_a(16 r₀) ≤ δ`
 (`TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`). This is the
 form of the threshold in the a priori estimate
 (`exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`, in
@@ -72,6 +74,9 @@ alone does not give a contraction. The mean oscillation need only be small at on
 suffices (`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le`).
 
 ## The argument
+
+Changing `a` on a null set does not affect the equation or the VMO modulus, so `a` may be assumed
+elliptic everywhere (`TauCeti.PDE.exists_uniformlyEllipticOn_univ_ae_eq`).
 
 * **The segment.** The coefficients `aₜ = t a + (1 - t) I`, `t ∈ [0, 1]`, are uniformly elliptic
   with the constants `min λ 1` and `max Λ 1`. Each `aₜ` differs from `t a` by a constant, so its
@@ -157,7 +162,7 @@ private theorem exists_segment_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ ⊤
   obtain ⟨K', hK', hseg⟩ := exists_forall_norm_le_lineMap_of_vmoModulus_le (p := p)
     (𝒪 := fun Ω => Ω = ⊤) hloc hell hη fun hb hbell hbη μ hμ Ω hΩ u _ f heq => by
       subst hΩ
-      exact hC hb hbell hr₀ hbη μ hμ u f (by rwa [Measure.ae_restrict_coe_opens_top] at heq)
+      exact hC hb hbell.ae hr₀ hbη μ hμ u f (by rwa [Measure.ae_restrict_coe_opens_top] at heq)
   exact ⟨K', (1 + μ⁻¹) * C, hK', by positivity, hseg μ hμ hμ0 ⊤ rfl⟩
 
 /-- **`Δ - μ` is onto.** If `L₀ u = tr D²u - μ u` on `W^{2,p}(ℝ^{n+1})`, `μ > 0`, then every
@@ -186,9 +191,9 @@ private theorem surjective_trace_sub_mul (hp : 1 < p) (hp_top : p ≠ ⊤) {μ :
 /-- **Krylov's shifted whole-space equation is uniquely solvable in `W^{2,p}`, above a threshold
 explicit in the VMO modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are `K > 0` and `δ > 0`,
 depending only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient
-matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators `a(x)` are
-locally integrable and uniformly elliptic with constants `λ, Λ`, and let `r₀ > 0` be a radius at
-which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then for every `μ ≥ K r₀⁻²` and every
+matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators `a(x)` are locally
+integrable and uniformly elliptic with constants `λ, Λ` almost everywhere, and let `r₀ > 0` be a
+radius at which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then for every `μ ≥ K r₀⁻²` and every
 `f ∈ Lᵖ(ℝ^{n+1})` there is exactly one `u ∈ W^{2,p}(ℝ^{n+1})` with
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f` almost everywhere.
@@ -204,7 +209,7 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (hp
     ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
       ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        (∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) → 0 < r₀ →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
           ENNReal.ofReal δ →
       ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
@@ -214,14 +219,18 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (hp
           ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
             EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x := by
   obtain ⟨K, δ, hK, hδ, hseg⟩ := exists_segment_of_vmoModulus_le (n := n) hp hp_top lam Lam
-  refine ⟨K, δ, hK, hδ, fun {a r₀} hloc hell hr₀ hη μ hμ f => ?_⟩
+  refine ⟨K, δ, hK, hδ, fun {a₀ r₀} hloc₀ hell₀ hr₀ hη₀ μ hμ f => ?_⟩
+  -- Replace the coefficient by one elliptic everywhere, equal to it almost everywhere.
+  obtain ⟨a, hell, haa₀, hloc, hη⟩ := exists_uniformlyEllipticOn_univ_ae_eq hell₀ hloc₀
+  replace hη := (hη _).trans_le hη₀
   have hμ0 : 0 < μ := (by positivity : 0 < K * (r₀ ^ 2)⁻¹).trans_le hμ
   obtain ⟨_, _, -, -, L₀, L₁, hL₀, hL₁, -, hnorm⟩ := hseg hloc hell hr₀ hη μ hμ
-  have hiff : ∀ v, (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 v x
+  have hiff : ∀ v, (∀ᵐ x, ∑ i, ∑ j, a₀ x i j * ⟪Wkp.iteratedGradient 1 v x
       (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 v x = f x) ↔
         L₁ v = f := fun v => by
-    rw [← Measure.ae_restrict_coe_opens_top, ae_sum_mul_inner_sub_mul_eq_iff_coeFn_ae_eq hL₁,
-      Lp.ext_iff]
+    rw [Lp.ext_iff, ← ae_sum_mul_inner_sub_mul_eq_iff_coeFn_ae_eq hL₁,
+      Measure.ae_restrict_coe_opens_top]
+    exact Filter.eventually_congr (haa₀.mono fun x hx => by rw [hx])
   -- `Δ - μ` is onto, hence so is `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ - μ`, by the method of continuity.
   obtain ⟨u, ⟨-, hu⟩, huniq⟩ :=
     Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap
@@ -229,9 +238,9 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (hp
   exact ⟨u, (hiff u).2 hu, fun v hv => huniq v ⟨W1p.mem_w1p0Submodule_top hp_top _, (hiff v).1 hv⟩⟩
 
 /-- **Krylov's shifted whole-space equation is uniquely solvable in `W^{2,p}`.** Let `1 < p < ∞`,
-and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose
-operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that for every
-`μ ≥ λ₀` and every `f ∈ Lᵖ(ℝ^{n+1})` there is exactly one `u ∈ W^{2,p}(ℝ^{n+1})` with
+and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ` almost
+everywhere, whose operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that
+for every `μ ≥ λ₀` and every `f ∈ Lᵖ(ℝ^{n+1})` there is exactly one `u ∈ W^{2,p}(ℝ^{n+1})` with
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f` almost everywhere.
 
@@ -244,7 +253,7 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO (hp : 1 < 
     (hp_top : p ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) :
+    (hell : ∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) :
     ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
       ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
         (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))),
@@ -260,11 +269,11 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO (hp : 1 < 
 /-! ### Agreement of solutions across exponents -/
 
 /-- **Solutions of Krylov's shifted equation agree across exponents, above a threshold explicit in
-the VMO modulus.** Let `1 < p, r < ∞` and `0 < λ ≤ Λ`. There are `K > 0` and `δ > 0`, depending
-only on `n`, `p`, `r`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
-`ℝ^{n+1}` whose operators `a(x)` are locally integrable and uniformly elliptic with constants
-`λ, Λ`, and let `r₀ > 0` be a radius at which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then for
-`μ ≥ K r₀⁻²`, if `u ∈ W^{2,p}(ℝ^{n+1})` and `w ∈ W^{2,r}(ℝ^{n+1})` satisfy
+the VMO modulus.** Let `1 < p, r < ∞` and `0 < λ ≤ Λ`. There are `K > 0` and `δ > 0`, depending only
+on `n`, `p`, `r`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
+`ℝ^{n+1}` whose operators `a(x)` are locally integrable and uniformly elliptic with constants `λ, Λ`
+almost everywhere, and let `r₀ > 0` be a radius at which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`.
+Then for `μ ≥ K r₀⁻²`, if `u ∈ W^{2,p}(ℝ^{n+1})` and `w ∈ W^{2,r}(ℝ^{n+1})` satisfy
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼw - μ w` almost everywhere,
 
@@ -274,7 +283,7 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_l
     ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
       ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        (∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) → 0 < r₀ →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
           ENNReal.ofReal δ →
       ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
@@ -288,7 +297,10 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_l
   obtain ⟨K₁, δ₁, hK₁, hδ₁, hseg₁⟩ := exists_segment_of_vmoModulus_le (n := n) hp hp_top lam Lam
   obtain ⟨K₂, δ₂, -, hδ₂, hseg₂⟩ := exists_segment_of_vmoModulus_le (n := n) hr hr_top lam Lam
   refine ⟨max K₁ K₂, min δ₁ δ₂, lt_max_of_lt_left hK₁, lt_min hδ₁ hδ₂,
-    fun {a r₀} hloc hell hr₀ hη μ hμ u w h => ?_⟩
+    fun {a₀ r₀} hloc₀ hell₀ hr₀ hη₀ μ hμ u w heq₀ => ?_⟩
+  -- Replace the coefficient by one elliptic everywhere, equal to it almost everywhere.
+  obtain ⟨a, hell, haa₀, hloc, hη⟩ := exists_uniformlyEllipticOn_univ_ae_eq hell₀ hloc₀
+  replace hη := (hη _).trans_le hη₀
   have hr₀' : 0 < (r₀ ^ 2)⁻¹ := by positivity
   have hμ0 : 0 < μ := (mul_pos (lt_max_of_lt_left hK₁) hr₀').trans_le hμ
   obtain ⟨K₁', C₁, hK₁', hC₁, L₀, L₁, hL₀, hL₁, hLK, hnorm⟩ := hseg₁ hloc hell hr₀
@@ -315,12 +327,14 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_l
   exact value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_forall_norm_le_lineMap hK₁' hK₂' hC₁ hC₂ hL₀
     hL₁ hL₀' hL₁' hLK hLK' hnorm hnorm' (surjective_trace_sub_mul hp hp_top hμ0 hL₀)
     (surjective_trace_sub_mul hr hr_top hμ0 hL₀') h₀ (W1p.mem_w1p0Submodule_top hp_top _)
-    (W1p.mem_w1p0Submodule_top hr_top _) (ae_restrict_of_ae h)
+    (W1p.mem_w1p0Submodule_top hr_top _) (ae_restrict_of_ae (by
+      filter_upwards [heq₀, haa₀] with x hx hax
+      rwa [hax]))
 
 /-- **Solutions of Krylov's shifted equation agree across exponents.** Let `1 < p, r < ∞`, and let
-`a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose
-operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that for `μ ≥ λ₀`,
-if `u ∈ W^{2,p}(ℝ^{n+1})` and `w ∈ W^{2,r}(ℝ^{n+1})` satisfy
+`a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ` almost
+everywhere, whose operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that
+for `μ ≥ λ₀`, if `u ∈ W^{2,p}(ℝ^{n+1})` and `w ∈ W^{2,r}(ℝ^{n+1})` satisfy
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼw - μ w` almost everywhere,
 
@@ -331,7 +345,7 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp :
     (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) :
+    (hell : ∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) :
     ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
       ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
         (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2),
@@ -348,19 +362,19 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp :
   exact ⟨K * (r₀ ^ 2)⁻¹, by positivity, h hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
 
 /-- **`W^{2,r}` regularity for Krylov's shifted equation, above a threshold explicit in the VMO
-modulus.** Let `1 < p, r < ∞` and `0 < λ ≤ Λ`. There are `K > 0` and `δ > 0`, depending only on
-`n`, `p`, `r`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
-`ℝ^{n+1}` whose operators `a(x)` are locally integrable and uniformly elliptic with constants
-`λ, Λ`, and let `r₀ > 0` be a radius at which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then for
-`μ ≥ K r₀⁻²`, if `u ∈ W^{2,p}(ℝ^{n+1})` satisfies `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f` almost everywhere with
-`f ∈ L^r(ℝ^{n+1})`, then `u ∈ W^{2,r}(ℝ^{n+1})`: some `w ∈ W^{2,r}(ℝ^{n+1})` equals `u` almost
+modulus.** Let `1 < p, r < ∞` and `0 < λ ≤ Λ`. There are `K > 0` and `δ > 0`, depending only on `n`,
+`p`, `r`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`
+whose operators `a(x)` are locally integrable and uniformly elliptic with constants `λ, Λ` almost
+everywhere, and let `r₀ > 0` be a radius at which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then
+for `μ ≥ K r₀⁻²`, if `u ∈ W^{2,p}(ℝ^{n+1})` satisfies `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f` almost everywhere
+with `f ∈ L^r(ℝ^{n+1})`, then `u ∈ W^{2,r}(ℝ^{n+1})`: some `w ∈ W^{2,r}(ℝ^{n+1})` equals `u` almost
 everywhere. -/
 theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (hp : 1 < p)
     (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) (lam Lam : ℝ) :
     ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
       ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        (∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) → 0 < r₀ →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
           ENNReal.ofReal δ →
       ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
@@ -387,8 +401,8 @@ theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_vmoModul
   rw [h₁, h₂]
 
 /-- **`W^{2,r}` regularity for Krylov's shifted equation.** Let `1 < p, r < ∞`, and let `a` be a
-coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose operators `a(x)`
-have vanishing mean oscillation. Then there is `λ₀ > 0` such that for `μ ≥ λ₀`, if
+coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ` almost everywhere, whose
+operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that for `μ ≥ λ₀`, if
 `u ∈ W^{2,p}(ℝ^{n+1})` satisfies `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f` almost everywhere with
 `f ∈ L^r(ℝ^{n+1})`, then `u ∈ W^{2,r}(ℝ^{n+1})`: some `w ∈ W^{2,r}(ℝ^{n+1})` equals `u` almost
 everywhere. The threshold depends on `a` through the radius below which its mean oscillation is
@@ -398,7 +412,7 @@ theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO (
     (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) :
+    (hell : ∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) :
     ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
       ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
         (f : Lp ℝ r ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
@@ -417,9 +431,9 @@ theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO (
 /-- **Integrability gain for coefficients of small mean oscillation** (the counterpart of
 Gilbarg–Trudinger, Lemma 9.16, on the whole space). Let `1 < p, r < ∞` and `0 < λ ≤ Λ`. There is
 `δ > 0`, depending only on `n`, `p`, `r`, `λ` and `Λ`, with the following property. Let `a` be a
-coefficient matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators
-`a(x)` are locally integrable and uniformly elliptic with constants `λ, Λ`, and whose VMO modulus
-satisfies `η_a(16 r₀) ≤ δ` at some radius `r₀ > 0`. Let `u ∈ W^{2,p}(ℝ^{n+1})` solve
+coefficient matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators `a(x)`
+are locally integrable and uniformly elliptic with constants `λ, Λ` almost everywhere, and whose VMO
+modulus satisfies `η_a(16 r₀) ≤ δ` at some radius `r₀ > 0`. Let `u ∈ W^{2,p}(ℝ^{n+1})` solve
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere, where `u, f ∈ Lʳ(ℝ^{n+1})`.
 
@@ -432,7 +446,7 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le (hp : 1 < p)
     ∃ δ : ℝ, 0 < δ ∧
       ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        (∀ᵐ x, UniformlyEllipticOn {x} a lam Lam) → 0 < r₀ →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
           ENNReal.ofReal δ →
       ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
@@ -467,9 +481,9 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le (hp : 1 < p)
   exact Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hv
 
 /-- **Integrability gain for coefficients of vanishing mean oscillation** (the counterpart of
-Gilbarg–Trudinger, Lemma 9.16, on the whole space). Let `1 < p, r < ∞` and let `a` be a
-coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, neither symmetric nor
-continuous in general, whose operators `a(x)` have vanishing mean oscillation. Let
+Gilbarg–Trudinger, Lemma 9.16, on the whole space). Let `1 < p, r < ∞` and let `a` be a coefficient
+matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ` almost everywhere, neither symmetric
+nor continuous in general, whose operators `a(x)` have vanishing mean oscillation. Let
 `u ∈ W^{2,p}(ℝ^{n+1})` solve
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere, where `u, f ∈ Lʳ(ℝ^{n+1})`.
@@ -484,7 +498,7 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO (hp : 1 < p) (hp_to
     {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam)
+    (hell : ∀ᵐ x, UniformlyEllipticOn {x} a lam Lam)
     (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
     {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hf : MemLp f r volume)
     (hur : MemLp (Wkp.value 2 u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) r volume)

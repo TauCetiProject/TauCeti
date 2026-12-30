@@ -151,9 +151,8 @@ variable [Subsingleton (L ≃ₐ[k] L)]
 the algebraic 1-cocycle `(ν, x)` with `x(z) = ν(z)`. -/
 protected noncomputable def ofCocharacter (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) :
     AlgebraicCocycle S H :=
-  let e : Lˣ ≃* W := MulEquiv.ofBijective S.inl ⟨S.inl_injective, S.inl_surjective⟩
-  have he (z : Lˣ) : e.symm (S.inl z) = z :=
-    e.symm_apply_eq.mpr (MulEquiv.ofBijective_apply S.inl _ z).symm
+  let e := S.inlEquivOfSubsingleton
+  have he (z : Lˣ) : e.symm (S.inl z) = z := S.inlEquivOfSubsingleton_symm_inl z
   have h₁ (w : W) : S.rightHom w = 1 := Subsingleton.elim _ _
   have hν (v w : W) : ((MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp
       S.rightHom) v (((ofCocharacter ν).comp e.symm.toMonoidHom) w) =

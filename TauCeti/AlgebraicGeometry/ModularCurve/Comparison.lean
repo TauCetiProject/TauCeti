@@ -77,6 +77,8 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
   is étale over its base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaOneRelRepData`: where `N` is
   invertible on `B`, `[Γ₁(N)]` is étale over `Ell/B` (Katz–Mazur 3.7.1).
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaOneDiamond`: where `N` is invertible on
+  `B`, the diamond operators act freely on `[Γ₁(N)]` over a nonempty base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.finrank_gammaOne_rep_hom`: where `N` is invertible on
   `B`, `[Γ₁(N)]` has rank `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` over `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGamma` and
@@ -267,6 +269,21 @@ invertible, `[Γ₁(N)]` maps to the rigid naive problem `[Γ₁(N)]_naive`
 theorem isRigid_gammaOne (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (hN4 : 4 ≤ N) :
     (gammaOne B N).IsRigid :=
   (isRigid_gammaOneNaive B N hN4).of_hom (gammaOneToGammaOneNaive B N hN)
+
+omit [NeZero N] in
+/-- **Where `N` is invertible, `(ℤ/Nℤ)ˣ` acts freely on `[Γ₁(N)]` by the diamond operators**: over a
+nonempty base, `aP = P` for a point `P` of exact order `N` only if `a = 1`. -/
+theorem actsFreely_gammaOneDiamond (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    ActsFreely (gammaOneDiamond B N) := by
+  refine actsFreely_iff.mpr fun X ⟨x⟩ a α h ↦ ?_
+  have : NeZero N := ⟨fun h ↦ hN (X.structureMap x) (by simp [h])⟩
+  refine Units.ext <| Multiplicative.ofAdd.injective <|
+    (naiveLevelEquiv X ((gammaOneToGammaOneNaive B N hN).app _ α)).property.injective ?_
+  replace h := congrArg (fun α ↦ (gammaOneEquiv X α).val) h
+  rw [gammaOneDiamond_asIso_hom, gammaOneEquiv_gammaOneDiamondHom_app, ZMod.cast_eq_val,
+    zpow_natCast] at h
+  exact (naiveLevelEquiv_gammaOneToGammaOneNaive_app_apply X α _).trans
+    (h.trans (naiveLevelEquiv_gammaOneToGammaOneNaive_app_one X α).symm)
 
 /-! ### `[Γ(N)]` and `[Γ(N)]_naive` -/
 

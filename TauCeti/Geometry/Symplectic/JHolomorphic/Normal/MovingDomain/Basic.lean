@@ -121,18 +121,16 @@ def normalClassSection :
   letI := f.normalSpaceFiberBundle hn hdim
   letI := f.normalSpaceVectorBundle hn hdim
   letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  { toFun := fun x ↦ (((JN).fiberEquiv x).symm : f.isImmersion.NormalSpace x hn →L[ℝ]
-        (JN).Fiber x).comp ((f.isImmersion.normalClassL x hn).comp
-          ((Jf).fiberEquiv x :
-            (Jf).Fiber x →L[ℝ] ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) x))
+  { toFun := fun x ↦ (f.toNormalFiber J hn hdim hJ x).comp
+        ((Jf).fiberEquiv x :
+          (Jf).Fiber x →L[ℝ] ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) x)
     contMDiff_toFun := by
-      have hm : (∞ : ℕ∞ω) + 1 ≤ ∞ := by simp
-      have hJN := f.contMDiff_normalComplexStructure hn J hm hdim hJ
       have hJf (x : S) := J.contMDiffAt_pullbackComplexStructure (f.toContMDiffMap.contMDiff x)
-      exact ((JN).contMDiff_hom_fiberEquiv_symm G hJN).clm_bundle_comp
-        ((f.contMDiff_normalClassL hn hm hdim).clm_bundle_comp
-          (V₂ := (f : S → X) *ᵖ (TangentSpace I'))
-          fun x ↦ (Jf).contMDiffAt_hom_fiberEquiv G' (hJf x)) }
+      have hm : (∞ : ℕ∞ω) + 1 ≤ ∞ := by simp
+      have : IsManifold 𝓘(ℝ, ℂ) ((∞ : ℕ∞ω) + 1) S := .of_le hm
+      exact (f.contMDiff_toNormalFiber (F := G) J hn hm hdim hJ).clm_bundle_comp
+        (V₂ := (f.toContMDiffMap : S → X) *ᵖ (TangentSpace I'))
+        fun x ↦ (Jf).contMDiffAt_hom_fiberEquiv G' (hJf x) }
 
 /-- Read in the real bundles, `TauCeti.SmoothEmbedding.normalClassSection` is the normal class. -/
 @[simp]
@@ -142,10 +140,7 @@ theorem fiberEquiv_normalClassSection_apply (x : S) (w : (Jf).Fiber x) :
     letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
     (JN).fiberEquiv x (f.normalClassSection G G' J hn hdim hJ x w) =
       f.isImmersion.normalClass x hn ((Jf).fiberEquiv x w) :=
-  letI := f.normalSpaceFiberBundle hn hdim
-  letI := f.normalSpaceVectorBundle hn hdim
-  (((JN).fiberEquiv x).apply_symm_apply _).trans
-    (Manifold.IsImmersion.normalClassL_apply _ _ _ _)
+  f.fiberEquiv_toNormalFiber J hn hdim hJ x _
 
 /-- The normal class `f^*(TX, J) → (N, J_N)` is complex linear. -/
 theorem normalClassSection_I_smul (x : S) (w : (Jf).Fiber x) :

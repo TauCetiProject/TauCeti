@@ -14,6 +14,7 @@ import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.Algebra.Group.Conj
+import TauCeti.Algebra.MonoidAlgebra.ConjClasses
 import TauCeti.Algebra.MonoidAlgebra.NotReduced
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
@@ -63,7 +64,7 @@ public section
 
 namespace TauCeti
 
-open MonoidAlgebra Module Finset
+open _root_.MonoidAlgebra Module Finset
 
 section CommRing
 
@@ -71,32 +72,9 @@ variable (p : ℕ) (k : Type*) [CommRing k] {G : Type*} [Group G]
 
 /-- The coefficient sum over a conjugacy class kills the commutators of `k[G]`. -/
 theorem commutatorSubmodule_le_ker_classCoeff [Fintype G] (c : ConjClasses G) :
-    commutatorSubmodule k (MonoidAlgebra k G) ≤ LinearMap.ker (classCoeff k c) := by
-  refine (commutatorSubmodule_le_ker_iff _).2 fun x y ↦ ?_
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x x' hx hx' => rw [add_mul, mul_add, map_add, map_add, hx, hx']
-  | single g a =>
-    induction y using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add y y' hy hy' => rw [mul_add, add_mul, map_add, map_add, hy, hy']
-    | single h b =>
-      have hc : ConjClasses.mk (g * h) = ConjClasses.mk (h * g) :=
-        ConjClasses.mk_eq_mk_iff_isConj.2 (isConj_iff.2 ⟨g⁻¹, by group⟩)
-      rw [single_mul_single, single_mul_single, classCoeff_single, classCoeff_single, hc,
-        mul_comm a b]
-
-/-- Conjugate elements are congruent modulo commutators (Webb, Lemma 9.3.5). -/
-theorem single_conj_sub_single_mem_commutatorSubmodule (g x : G) (r : k) :
-    single (x * g * x⁻¹) r - single g r ∈ commutatorSubmodule k (MonoidAlgebra k G) := by
-  simpa [single_mul_single, mul_assoc] using
-    mul_sub_mul_mem_commutatorSubmodule k _ (single (x * g) r) (single x⁻¹ (1 : k))
-
-/-- Conjugate elements of `G` are congruent modulo the commutators of `k[G]`. -/
-theorem single_sub_single_mem_commutatorSubmodule_of_isConj {g h : G} (hgh : IsConj g h)
-    (r : k) : single h r - single g r ∈ commutatorSubmodule k (MonoidAlgebra k G) := by
-  obtain ⟨x, rfl⟩ := isConj_iff.1 hgh
-  exact single_conj_sub_single_mem_commutatorSubmodule k g x r
+    commutatorSubmodule k (MonoidAlgebra k G) ≤ LinearMap.ker (classCoeff k c) := fun x hx ↦ by
+  rw [LinearMap.mem_ker, classCoeff_eq_mapDomain_apply, mem_commutatorSubmodule_iff.1 hx,
+    zero_apply]
 
 variable [hp : Fact p.Prime] [CharP k p]
 

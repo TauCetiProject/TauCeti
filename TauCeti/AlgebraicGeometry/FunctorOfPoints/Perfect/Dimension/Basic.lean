@@ -42,7 +42,8 @@ points, such as universal homeomorphisms.
   `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_iSup`: the dimension of `F` is the
   supremum of the dimensions of the members of a covering or stratification.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_of_equiv`: the dimension only depends on the points
-  over perfect fields.
+  over perfect fields; `TauCeti.FunctorOfPoints.Perfect.dimension_eq_of_bijective` is the case of a
+  natural map which is bijective on these points.
 
 ## References
 
@@ -56,7 +57,7 @@ public section
 
 open CategoryTheory CommAlgCat TauCeti.CommAlgCat Opposite
 
-universe v w u
+universe v v' w u
 
 namespace TauCeti.FunctorOfPoints.Perfect
 
@@ -67,6 +68,13 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k]
 namespace pointSet
 
 variable {F G : PerfectFpAlgCat.{w} p k ⥤ Type v}
+
+/-- If `F` has a point, then `k` has characteristic `p`, because it is contained in a field of
+characteristic `p`. -/
+protected theorem charP (x : pointSet F) : CharP k p := by
+  obtain ⟨K, hK, -, -⟩ := x.exists_mk_eq
+  have := hK.nontrivial
+  exact K.property.charP_base
 
 /-- The transcendence degree over `k` of a point `x` of `F`: the smallest transcendence degree of a
 perfect field `K` such that `x` is represented by an element of `F(K)`. All infinite cardinals are
@@ -192,7 +200,8 @@ theorem dimension_toFunctor_eq_iSup {ι : Sort*} {S : Subfunctor F} {G : ι → 
   exact ⟨i, pointSet.mk hK ⟨x.val, hi⟩, pointSet.map_mk ..⟩
 
 /-- One inequality of `dimension_eq_of_equiv`. -/
-private theorem dimension_le_of_equiv {F G : PerfectFpAlgCat.{w} p k ⥤ Type v}
+private theorem dimension_le_of_equiv {F : PerfectFpAlgCat.{w} p k ⥤ Type v}
+    {G : PerfectFpAlgCat.{w} p k ⥤ Type v'}
     (e : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → (F.obj K ≃ G.obj K))
     (he : ∀ ⦃K L : PerfectFpAlgCat.{w} p k⦄ (hK : IsField K.obj) (hL : IsField L.obj) (φ : K ⟶ L)
       (x : F.obj K), e L hL (F.map φ x) = G.map φ (e K hK x)) : dimension F ≤ dimension G :=
@@ -208,13 +217,21 @@ private theorem dimension_le_of_equiv {F G : PerfectFpAlgCat.{w} p k ⥤ Type v}
 
 /-- **The dimension only depends on the points over perfect fields.** If `F(K) ≃ G(K)` for all
 perfect fields `K` over `k`, compatibly with field extensions, then `F` and `G` have the same
-dimension. No map between the functors `F` and `G` is required. -/
-theorem dimension_eq_of_equiv
+dimension. No map between the functors `F` and `G` is required, and they may take values in
+different universes. -/
+theorem dimension_eq_of_equiv {G : PerfectFpAlgCat.{w} p k ⥤ Type v'}
     (e : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → (F.obj K ≃ G.obj K))
     (he : ∀ ⦃K L : PerfectFpAlgCat.{w} p k⦄ (hK : IsField K.obj) (hL : IsField L.obj) (φ : K ⟶ L)
       (x : F.obj K), e L hL (F.map φ x) = G.map φ (e K hK x)) : dimension F = dimension G :=
   (dimension_le_of_equiv e he).antisymm <| dimension_le_of_equiv (fun K hK ↦ (e K hK).symm)
     fun K L hK hL φ x ↦ by rw [Equiv.symm_apply_eq, he hK hL, Equiv.apply_symm_apply]
+
+/-- A natural map which is bijective on points over perfect fields preserves the dimension. -/
+theorem dimension_eq_of_bijective (f : G ⟶ F)
+    (hf : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj → Function.Bijective (f.app K)) :
+    dimension G = dimension F :=
+  dimension_eq_of_equiv (fun K hK ↦ .ofBijective _ (hf K hK)) fun _ _ _ _ φ x ↦
+    NatTrans.naturality_apply f φ x
 
 /-- Isomorphic functors have the same dimension. -/
 theorem dimension_congr (e : F ≅ G) : dimension F = dimension G :=

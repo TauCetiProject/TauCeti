@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Topology.Algebra.Module.Complement
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Normed.Group.Quotient
+public import Mathlib.Topology.Maps.Strict.Module
 import Mathlib.Topology.MetricSpace.Sequences
+import TauCeti.Topology.Maps.Strict.Module
 
 /-!
 # Closed-range operators and their a priori estimate
@@ -19,6 +21,14 @@ bounded sequence whose `T`-images converge has a convergent subsequence. This se
 needs no completeness and no complement of the kernel. Applied only to sequences whose images tend
 to zero, the same hypothesis bounds the quotient norm modulo `ker T` by a multiple of `‖T x‖`; the
 closed-range criterion follows by choosing preimages of almost minimal norm.
+
+A continuous linear map `T` that is strict (`Topology.IsStrictMap`), for instance a Fredholm
+operator, also controls the distance to its kernel: every `x` lies within `K * ‖T x‖` of `ker T`,
+for a constant `K` independent of `x`. Strictness says that `E ⧸ ker T → range T` is an isomorphism
+of topological vector spaces (`ContinuousLinearEquiv.quotKerEquivRange`), and `K` comes from the
+norm of its inverse, so this needs no completeness of `E`, `F` or the scalar field. A converse for
+operators on a Hilbert space is
+`ContinuousLinearMap.isClosed_range_of_forall_exists_mem_ker_norm_sub_le`.
 
 Conversely, a closed-range operator `T` between Banach spaces fails to be bounded below only in
 the direction of its kernel. When that kernel is complemented, this file makes the failure
@@ -36,6 +46,8 @@ such as `ℝ` or `ℂ`, the finite-rank projection `P` is a compact operator.
   estimate `‖[x]‖ ≤ C * ‖T x‖` modulo `ker T` from the sequential criterion.
 * `ContinuousLinearMap.isClosed_range_of_exists_subseq_tendsto`: the sequential closed-range
   criterion, over any nontrivially normed field and without completeness.
+* `ContinuousLinearMap.exists_mem_ker_norm_sub_le_of_isStrictMap`: every `x` lies within
+  `K * ‖T x‖` of the kernel of a strict map `T`.
 * `ContinuousLinearMap.exists_norm_le_mul_norm_of_mem`: a closed-range operator is bounded below
   on any topological complement of its kernel.
 * `ContinuousLinearMap.exists_norm_le_mul_norm_add_norm_projectionL`: the a priori estimate
@@ -142,6 +154,28 @@ theorem isClosed_range_of_exists_subseq_tendsto (T : E →L[𝕜] F)
   obtain ⟨x, ψ, hψ, hx⟩ := hT hwle (by simpa only [hTw] using hyz)
   exact ⟨x, tendsto_nhds_unique ((T.continuous.tendsto x).comp hx)
     (by simpa only [Function.comp_def, hTw] using hyz.comp hψ.tendsto_atTop)⟩
+
+open Topology in
+/-- Every vector `x` lies within a constant times `‖T x‖` of the kernel of a strict continuous
+linear map `T`. Unlike `ContinuousLinearMap.exists_projection_norm_le`, this does not need `E` or
+`F` to be complete. -/
+theorem exists_mem_ker_norm_sub_le_of_isStrictMap {T : E →L[𝕜] F} (hT : IsStrictMap T) :
+    ∃ K ≥ 0, ∀ x, ∃ k ∈ T.ker, ‖x - k‖ ≤ K * ‖T x‖ := by
+  set e := ContinuousLinearEquiv.quotKerEquivRange (fₗ := (T : E →ₗ[𝕜] F)) hT
+  set L : (T : E →ₗ[𝕜] F).range →L[𝕜] E ⧸ (T : E →ₗ[𝕜] F).ker := e.symm.toContinuousLinearMap
+  refine ⟨‖L‖ + 1, by positivity, fun x ↦ ?_⟩
+  by_cases hx : T x = 0
+  · exact ⟨x, hx, by simp [hx]⟩
+  -- The class of `x` in `E ⧸ ker T` is `L (T x)`, and has a representative of norm close to it.
+  obtain ⟨m, hm, hlt⟩ := Submodule.Quotient.norm_mk_lt
+    (Submodule.Quotient.mk x : E ⧸ (T : E →ₗ[𝕜] F).ker) (norm_pos_iff.2 hx)
+  have hL : ‖(Submodule.Quotient.mk x : E ⧸ (T : E →ₗ[𝕜] F).ker)‖ ≤ ‖L‖ * ‖T x‖ := by
+    have hmk : Submodule.Quotient.mk x = L ⟨T x, x, rfl⟩ :=
+      (ContinuousLinearEquiv.quotKerEquivRange_symm_apply_image hT x ⟨x, rfl⟩).symm
+    exact hmk ▸ L.le_opNorm ⟨T x, x, rfl⟩
+  refine ⟨x - m, (Submodule.Quotient.eq _).1 hm.symm, ?_⟩
+  rw [sub_sub_cancel]
+  nlinarith [norm_nonneg (T x)]
 
 variable [CompleteSpace E] [CompleteSpace F]
 

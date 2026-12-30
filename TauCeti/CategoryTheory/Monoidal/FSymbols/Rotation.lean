@@ -66,6 +66,15 @@ theorem PreFSymbols.rotation_apply (P : PreFSymbols R N) (a a' b c c' : ι)
         P.Finv a' c c' a' ⟨N.unit, k₀, N.unitRight a'⟩ ⟨b, k, m⟩ :=
   (rfl)
 
+/-- The matrix of the rotation is a product of two matrices, each with entries from one inverse
+F-matrix. -/
+theorem PreFSymbols.rotation_eq_mul (P : PreFSymbols R N) (a a' b c c' : ι)
+    (i₀ : Fin (N.N a' a N.unit)) (k₀ : Fin (N.N c c' N.unit)) :
+    P.rotation a a' b c c' i₀ k₀ =
+      Matrix.of (fun i k ↦ P.Finv a' a b b ⟨c, i, k⟩ ⟨N.unit, i₀, N.unitLeft b⟩) *
+        Matrix.of fun k m ↦ P.Finv a' c c' a' ⟨N.unit, k₀, N.unitRight a'⟩ ⟨b, k, m⟩ :=
+  Matrix.ext fun i m ↦ by simp only [rotation_apply, Matrix.mul_apply, Matrix.of_apply]
+
 namespace FusionBasis
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [MonoidalCategory C]
