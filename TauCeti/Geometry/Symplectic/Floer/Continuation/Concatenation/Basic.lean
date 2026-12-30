@@ -180,13 +180,16 @@ theorem IsCylindricalNearEnds.contDiff_concatHomotopy_almostComplex {n : WithTop
     (hR : S < R) :
     ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦
       (concatHomotopy J₁ J₂ R p.1 p.2).toLinearMap.toContinuousLinearMap := by
-  let g (j : V → AlmostComplexStructure V) (y : V) : V →L[ℝ] V :=
-    (j y).toLinearMap.toContinuousLinearMap
-  have h := contDiff_uncurry_concatHomotopy (D₁ := fun z ↦ g (J₁ z)) (D₂ := fun z ↦ g (J₂ z))
-    (D := fun t ↦ g (J t)) hJ₁ hJ₂ (fun z hz ↦ congrArg g (hcyl₁.almostComplex_eq_of_le z hz))
-    (fun z hz ↦ congrArg g (hcyl₂.almostComplex_eq_of_le_neg z hz)) hR
-  exact (funext fun p ↦ congrFun (apply_concatHomotopy g J₁ J₂ R p.1) p.2 :
-    (fun p : (ℝ × ℝ) × V ↦ g (concatHomotopy J₁ J₂ R p.1) p.2) = _) ▸ h
+  have h := contDiff_uncurry_concatHomotopy
+    (D₁ := fun z y ↦ (J₁ z y).toLinearMap.toContinuousLinearMap)
+    (D₂ := fun z y ↦ (J₂ z y).toLinearMap.toContinuousLinearMap)
+    (D := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap) hJ₁ hJ₂
+    (fun z hz ↦ by rw [hcyl₁.almostComplex_eq_of_le z hz])
+    (fun z hz ↦ by rw [hcyl₂.almostComplex_eq_of_le_neg z hz]) hR
+  convert h using 1
+  funext ⟨z, y⟩
+  rw [uncurry_apply_pair, ← apply_concatHomotopy
+    (fun (j : V → AlmostComplexStructure V) y ↦ (j y).toLinearMap.toContinuousLinearMap)]
 
 /-- The concatenation of the `dt` parts of smooth Floer data that are cylindrical near the ends, the
 first ending at the Hamiltonian `H` at which the second begins, is smooth. -/

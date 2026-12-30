@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
@@ -136,9 +135,10 @@ private theorem exists_cutoff_isBoundedData (hK₀ : IsCompact K₀) :
     (fun z ↦ (hcyl.exists_mem_Icc_prod_Icc_eq (concatHomotopy_add_one hJ₁per hJ₂per)
       (fun _ _ ↦ rfl) (concatHomotopy_add_one hH₁per hH₂per) z).imp
       fun z' h ↦ ⟨h.1, by simp only [h.2.1], h.2.2⟩) hK₀
-  simp only [mul_zero] at hA
   have hA' : IsBoundedData ω A (fun z ↦ cutJ χ (concatHomotopy J₁ J₂ R z))
-      (fun z ↦ cutH χ (concatHomotopy H₁ H₂ R z)) := hA
+      (fun z ↦ cutH χ (concatHomotopy H₁ H₂ R z)) := by
+    unfold IsBoundedData cutJ cutH
+    simpa only [mul_zero] using hA
   -- The values of the pair `(J₁, H₁)` and those of `(J₂, H₂)` are values of the concatenation.
   have hrange := range_concatHomotopy (D₁ := fun z ↦ (J₁ z, H₁ z)) (D₂ := fun z ↦ (J₂ z, H₂ z))
     (D := fun t ↦ (J t, H t)) (fun z hz ↦ Prod.ext (hcyl₁.almostComplex_eq_of_le z hz)

@@ -37,11 +37,11 @@ in `B`. The orbits `x` of `H₋` and `z` of `H₊` have the same degree.
   (`TauCeti.SymplecticForm.`
   `exists_tendstoLocallyUniformly_eventually_injective_cylinderPairSpace`).
 * **Comparison.** So the entry at `(x, z)` of the continuation matrix of the concatenated data is
-  that of `Φ₁ Φ₂` plus the number modulo two of the cylinders outside the image, if there are
-  finitely many cylinders (`TauCeti.SymplecticForm.`
-  `eventually_exists_injective_and_continuationMatrix_concatHomotopy_apply_eq_add`).
+  that of `Φ₁ Φ₂` plus the number modulo two of the cylinders that are not glued from a pair, if
+  there are finitely many cylinders (`TauCeti.SymplecticForm.`
+  `exists_tendstoLocallyUniformly_and_continuationMatrix_concatHomotopy_apply_eq_add`).
 
-That no cylinder lies outside the image for large `R` is a compactness statement for long necks,
+That every cylinder is glued from a pair for large `R` is a compactness statement for long necks,
 which is not proved here. With it, the continuation map of the concatenation is the composition of
 the two continuation maps.
 
@@ -324,39 +324,41 @@ theorem exists_tendstoLocallyUniformly_eventually_injective_cylinderPairSpace
 
 /-- **The continuation matrix of a long concatenation.** Under the hypotheses of
 `TauCeti.SymplecticForm.`
-`exists_tendstoLocallyUniformly_eventually_injective_cylinderPairSpace`, for large `R` the pairs of
-cylinders from `x` to `z` inject into the continuation cylinders of the concatenated data
-`(H₁ #_R H₂, J₁ #_R J₂)` from `x` to `z`, and if the latter are finite in number, the entry at
-`(x, z)` of their continuation matrix is that of the product of the continuation matrices of
-`(J₁, H₁)` and `(J₂, H₂)`, plus the number modulo two of the cylinders outside the image. -/
-theorem eventually_exists_injective_and_continuationMatrix_concatHomotopy_apply_eq_add
+`exists_tendstoLocallyUniformly_eventually_injective_cylinderPairSpace`, there are maps `G_R(u, v)`
+glued from the pairs `(u, v)` of cylinders from `x` to `z`, whose translates by `R` and by `-R`
+converge to `u` and to `v` as `R → ∞`, locally uniformly, such that for large `R` the maps `G_R` are
+pairwise distinct continuation cylinders in `B` from `x` to `z` for the concatenated data
+`(H₁ #_R H₂, J₁ #_R J₂)`. If moreover these cylinders are finite in number, the entry at `(x, z)` of
+their continuation matrix is that of the product of the continuation matrices of `(J₁, H₁)` and
+`(J₂, H₂)`, plus the number modulo two of the cylinders that are not glued, those outside the
+range of `G_R`. -/
+theorem exists_tendstoLocallyUniformly_and_continuationMatrix_concatHomotopy_apply_eq_add
     [Fintype (ω.periodicOrbitsIn H B)] (h : floerDegree hHm x = floerDegree hHp z) :
-    ∀ᶠ R in atTop, ∃ g : ω.CylinderPairSpace J₁ J₂ H₁ H₂ H x z →
-        ω.connectingCylinderSet (concatHomotopy J₁ J₂ R) (fun _ _ ↦ 0) (concatHomotopy H₁ H₂ R) B
-          x z, Injective g ∧
-      (Finite (ω.connectingCylinderSet (concatHomotopy J₁ J₂ R) (fun _ _ ↦ 0)
-          (concatHomotopy H₁ H₂ R) B x z) →
-        ω.continuationMatrix (concatHomotopy J₁ J₂ R) (fun _ _ ↦ 0) (concatHomotopy H₁ H₂ R) hHm hHp
-            B x z =
-          (ω.continuationMatrix J₁ (fun _ _ ↦ 0) H₁ hHm hH B *
-            ω.continuationMatrix J₂ (fun _ _ ↦ 0) H₂ hH hHp B) x z +
-            ((range g)ᶜ.ncard : ZMod 2)) := by
-  obtain ⟨G, -, hG⟩ := exists_tendstoLocallyUniformly_eventually_injective_cylinderPairSpace hω
+    ∃ G : ℝ → ω.CylinderPairSpace J₁ J₂ H₁ H₂ H x z → ℝ × ℝ → F,
+      (∀ p, TendstoLocallyUniformly (fun (R : ℝ) (w : ℝ × ℝ) ↦ G R p (w - (R, 0))) p.2.1 atTop ∧
+        TendstoLocallyUniformly (fun (R : ℝ) (w : ℝ × ℝ) ↦ G R p (w + (R, 0))) p.2.2 atTop) ∧
+      ∀ᶠ R in atTop, Injective (G R) ∧ (∀ p, G R p ∈ ω.connectingCylinderSet
+          (concatHomotopy J₁ J₂ R) (fun _ _ ↦ 0) (concatHomotopy H₁ H₂ R) B x z) ∧
+        (Finite (ω.connectingCylinderSet (concatHomotopy J₁ J₂ R) (fun _ _ ↦ 0)
+            (concatHomotopy H₁ H₂ R) B x z) →
+          ω.continuationMatrix (concatHomotopy J₁ J₂ R) (fun _ _ ↦ 0) (concatHomotopy H₁ H₂ R)
+              hHm hHp B x z =
+            (ω.continuationMatrix J₁ (fun _ _ ↦ 0) H₁ hHm hH B *
+              ω.continuationMatrix J₂ (fun _ _ ↦ 0) H₂ hH hHp B) x z +
+              ((ω.connectingCylinderSet (concatHomotopy J₁ J₂ R) (fun _ _ ↦ 0)
+                (concatHomotopy H₁ H₂ R) B x z \ range (G R)).ncard : ZMod 2)) := by
+  obtain ⟨G, hGlim, hG⟩ := exists_tendstoLocallyUniformly_eventually_injective_cylinderPairSpace hω
     hcyl₁ hcyl₂ hH₁ hH₂ hJ₁ hJ₂ hH₁per hH₂per hJ₁per hJ₂per hB hJ₁c hJ₂c hLm hL hLp hndm hnd hndp
     hreg₁ hreg₂ hregm hreg hregp hB₀ hB₀B hB₀₁ hB₀₂ h
-  filter_upwards [hG] with R ⟨hinj, hmem⟩
-  have hg : Injective fun p ↦ (⟨G R p, hmem p⟩ : ω.connectingCylinderSet (concatHomotopy J₁ J₂ R)
-      (fun _ _ ↦ 0) (concatHomotopy H₁ H₂ R) B x z) := fun p p' hp ↦ hinj (congrArg Subtype.val hp)
-  refine ⟨_, hg, fun hfin ↦ ?_⟩
-  have hcard := ncard_add_ncard_compl (range fun p ↦ (⟨G R p, hmem p⟩ : ω.connectingCylinderSet
-    (concatHomotopy J₁ J₂ R) (fun _ _ ↦ 0) (concatHomotopy H₁ H₂ R) B x z))
+  refine ⟨G, hGlim, hG.mono fun R ⟨hinj, hmem⟩ ↦ ⟨hinj, hmem, fun hfin ↦ ?_⟩⟩
+  -- The cylinders of the concatenation are the glued ones and the others.
   rw [continuationMatrix_mul_apply_eq_card hω hcyl₁ hcyl₂ hH₁ hH₂ hJ₁ hJ₂ hH₁per hH₂per hJ₁per
     hJ₂per hB hJ₁c hJ₂c hLm hL hLp hndm hnd hndp hreg₁ hreg₂ hregm hreg hregp h,
     continuationMatrix_apply_of_floerDegree_eq hLm hLp (hndm _ (periodicOrbitsIn.periodic x)
       (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x)) (hndp _
       (periodicOrbitsIn.periodic z) (periodicOrbitsIn.hasDerivAt z) (periodicOrbitsIn.apply_mem z))
-      h, ← hcard, Nat.cast_add, ← Nat.card_range_of_injective hg]
-  rfl
+      h, Nat.card_coe_set_eq, ← ncard_sdiff_add_ncard_of_subset (range_subset_iff.2 hmem)
+      (toFinite _), ncard_range_of_injective hinj, Nat.cast_add, add_comm]
 
 end Glue
 

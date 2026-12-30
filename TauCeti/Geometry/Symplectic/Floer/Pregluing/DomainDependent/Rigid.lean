@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # Gluing rigid Floer cylinders of domain-dependent data
@@ -55,15 +56,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {Ju Jv : ℝ × ℝ → V → V →L[ℝ] V} {Ksu Ktu Ksv Ktv : ℝ × ℝ → V → ℝ}
   {Jg : ℝ → ℝ × ℝ → V → V →L[ℝ] V} {Ksg Ktg : ℝ → ℝ × ℝ → V → ℝ} {C κ : ℝ}
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- An estimate between maps of period one in `t` that holds for `t ∈ [0, 1]` holds for all `t`. -/
-private theorem eventually_forall_of_forall_mem_Icc {W : Type*} [NormedAddCommGroup W]
-    {l : Filter ℝ} {f : ℝ × ℝ → W} {g : ℝ → W} {c : ℝ → ℝ}
-    (hf : ∀ s, Periodic (fun t ↦ f (s, t)) 1) (hg : Periodic g 1)
-    (h : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖f (s, t) - g t‖ ≤ c s) :
-    ∀ᶠ s in l, ∀ t, ‖f (s, t) - g t‖ ≤ c s := h.mono fun s hs t ↦ by
-  obtain ⟨t', ht', heq⟩ := ((hf s).sub hg).exists_mem_Ico₀ one_pos t
-  exact (congrArg norm heq).trans_le (hs t' (Ico_subset_Icc_self ht'))
 
 /-- **Rigid Floer cylinders glue to a unique cylinder.** Let `2 < p < ∞`. Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq`,
@@ -132,10 +124,12 @@ theorem exists_pos_eventually_exists_forall_ae_floer_preglue_add_iff_of_eventual
   -- By periodicity the exponential bounds hold for all `t`.
   have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) 1 :=
     fun t ↦ by simp only [hHp t, hxp t]
-  replace hux := eventually_forall_of_forall_mem_Icc hup hxp hux
-  replace hvx := eventually_forall_of_forall_mem_Icc hvp hxp hvx
-  replace hdux := eventually_forall_of_forall_mem_Icc (fderiv_add_snd_of_periodic_snd hup) hgp hdux
-  replace hdvx := eventually_forall_of_forall_mem_Icc (fderiv_add_snd_of_periodic_snd hvp) hgp hdvx
+  replace hux := eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc one_pos hup hxp hux
+  replace hvx := eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc one_pos hvp hxp hvx
+  replace hdux := eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc one_pos
+    (fderiv_add_snd_of_periodic_snd hup) hgp hdux
+  replace hdvx := eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc one_pos
+    (fderiv_add_snd_of_periodic_snd hvp) hgp hdvx
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq
     hp hpt hJp hHp hx hxp hu hv hκ hux hdux hvx hdvx hJu hKsu hKtu hJv hKsv hKtv hdu hdv hgu hgv
     huF hvF hQu hQv huB hvB hJuC hJvC hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
