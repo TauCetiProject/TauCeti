@@ -8,10 +8,15 @@ module
 public import TauCeti.Analysis.Meromorphic.Derivation
 public import Mathlib.Analysis.Complex.Basic
 import TauCeti.Analysis.Analytic.Wronskian
+import TauCeti.Analysis.Contour.MeromorphicLaurent
+import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.ODE.Complex.SolutionGerm
+import TauCeti.RingTheory.Derivation.Wronskian.Basic
+import TauCeti.RingTheory.LaurentSeries.Derivative
 import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
+import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
@@ -33,7 +38,8 @@ subfield of `ℂ`, are the case `aᵢ = TauCeti.meromorphicGerms.ofPolynomial k 
 * `TauCeti.hasMeromorphicSolutionBasisAt_mk_iff`: the condition in terms of functions meromorphic at
   `α` that satisfy the equation on a punctured neighbourhood.
 * `TauCeti.hasMeromorphicSolutionBasisAt_mk_of_analyticAt`: the condition holds at every ordinary
-  point, where the coefficients are analytic and the leading coefficient does not vanish.
+  point, where the coefficients are analytic and the leading coefficient does not vanish. There the
+  solutions can be taken analytic (`TauCeti.exists_analyticAt_solutionBasis`).
 * `TauCeti.exists_eventuallyEq_sum_of_eventually_analyticAt`: if the coefficients do not all vanish
   at any point near `α`, then such solutions form a basis of the full local solution space. Every
   solution that is analytic on a punctured neighbourhood of `α` is a linear combination of them.
@@ -44,16 +50,30 @@ subfield of `ℂ`, are the case `aᵢ = TauCeti.meromorphicGerms.ofPolynomial k 
   `TauCeti.hasMeromorphicSolutionBasisAt_ofPolynomial_of_aeval_ne_zero`,
   `TauCeti.HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial`: the same for polynomial
   coefficients.
+* `TauCeti.HasMeromorphicSolutionBasisAt.exists_laurentSeries_eq`: if the coefficients are not
+  all zero and there is a full meromorphic solution basis, then every formal Laurent series solution
+  is the expansion of a meromorphic one.
+* `TauCeti.HasMeromorphicSolutionBasisAt.exists_taylorSeries_eq`: a formal power series solution of
+  an equation with polynomial coefficients, not all zero, and a full meromorphic solution basis at
+  `0` is the Taylor series of an analytic solution. The point `0` may be singular.
+* `TauCeti.HasMeromorphicSolutionBasisAt.last_ne_zero`: if the coefficients are not all zero and
+  there is a full meromorphic solution basis, then the leading coefficient is not zero.
+* `TauCeti.exists_int_polynomial_forall_solutionBasis_analyticAt`: if an equation with polynomial
+  coefficients over a field of algebraic numbers has a full meromorphic solution basis at every
+  point of a set `U`, then one factor `q(θ)`, with `q` a nonzero polynomial over `ℤ`, clears the
+  poles of a solution basis at every point of `U`. Here `θ` is a function analytic on `U` that takes
+  algebraic values at the algebraic numbers in `U`.
 
 ## References
 
 * F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.
-  38 (2025), Definition 2.0.4, pp. 635–636.
+  38 (2025), Definition 2.0.4 and the proof of Corollary 2.0.5, pp. 635–636.
 -/
 
 public noncomputable section
 
 open Filter Polynomial Topology TopologicalSpace
+open scoped LaurentSeries PowerSeries
 
 namespace TauCeti
 
@@ -74,6 +94,16 @@ theorem hasMeromorphicSolutionBasisAt_def {a : Fin (n + 1) → meromorphicGerms 
     HasMeromorphicSolutionBasisAt a ↔ ∃ y : Fin n → meromorphicGerms ℂ α, LinearIndependent ℂ y ∧
       ∀ j, ∑ i, a i * derivation^[i] (y j) = 0 :=
   Iff.rfl
+
+/-- If an equation of order at most `n`, whose coefficients are not all zero, has `n` linearly
+independent solutions meromorphic at `α`, then its order is exactly `n`. -/
+theorem HasMeromorphicSolutionBasisAt.last_ne_zero {a : Fin (n + 1) → meromorphicGerms ℂ α}
+    (h : HasMeromorphicSolutionBasisAt a) (ha : a ≠ 0) : a (Fin.last n) ≠ 0 := by
+  obtain ⟨y, hy, hsol⟩ := hasMeromorphicSolutionBasisAt_def.1 h
+  refine fun h0 ↦ ha (funext (Fin.lastCases h0 (congrFun (f := Fin.init a) (g := 0) ?_)))
+  refine derivation.eq_zero_of_sum_mul_iterate_eq_zero (fun _ ↦ derivation_eq_zero_iff.1) hy
+    fun j ↦ ?_
+  simpa [Fin.sum_univ_castSucc, h0, Fin.init] using hsol j
 
 /-! ### Meromorphic and analytic coefficients -/
 
@@ -118,13 +148,16 @@ theorem hasMeromorphicSolutionBasisAt_mk_iff (ha : ∀ i, MeromorphicAt (a i) α
       Fintype.linearIndependent_iff.2 fun c hc ↦ congrFun (hli c ((hcomb hf c).1 hc)),
       fun j ↦ (sum_mk_mul_iterate_derivation_mk_eq_zero_iff ha (hf j)).2 (hsol j)⟩
 
-/-- **Ordinary points.** Where the coefficients are analytic and the leading coefficient does not
-vanish, the equation has a full basis of meromorphic solutions. -/
-theorem hasMeromorphicSolutionBasisAt_mk_of_analyticAt (ha : ∀ i, AnalyticAt ℂ (a i) α)
+/-- **Analytic solutions at an ordinary point.** Where the coefficients are analytic and the leading
+coefficient does not vanish, the equation of order `n` has `n` solutions with linearly independent
+germs that are analytic at `α`. -/
+theorem exists_analyticAt_solutionBasis (ha : ∀ i, AnalyticAt ℂ (a i) α)
     (h : a (Fin.last n) α ≠ 0) :
-    HasMeromorphicSolutionBasisAt fun i ↦ mk (a i) (ha i).meromorphicAt := by
+    ∃ f : Fin n → ℂ → ℂ, (∀ j, AnalyticAt ℂ (f j) α) ∧
+      (∀ c : Fin n → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0) ∧
+      ∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, a i z * iteratedDeriv i (f j) z = 0 := by
   rcases n.eq_zero_or_pos with rfl | hn
-  · exact ⟨Fin.elim0, linearIndependent_empty_type, fun j ↦ j.elim0⟩
+  · exact ⟨Fin.elim0, fun j ↦ j.elim0, fun _ _ ↦ Subsingleton.elim _ _, fun j ↦ j.elim0⟩
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1
     ((eventually_all.2 fun i ↦ (ha i).eventually_analyticAt).and
       ((ha (Fin.last n)).continuousAt.eventually_ne h))
@@ -138,9 +171,8 @@ theorem hasMeromorphicSolutionBasisAt_mk_of_analyticAt (ha : ∀ i, AnalyticAt �
   let b := Module.finBasisOfFinrankEq ℂ E.solutionSpace (E.finrank_solutionSpace_ball hr)
   have hb (j : Fin n) := (LinearEquation.isSolution_ofLeadingNeZero_iff _ _ _ _ _).1
     ((E.mem_solutionSpace _).1 (b j).property)
-  refine (hasMeromorphicSolutionBasisAt_mk_iff _).2
-    ⟨fun j ↦ HolomorphicFunctions.extend (b j).val,
-      fun j ↦ ((hb j).1 α hα).meromorphicAt, fun c hc ↦ ?_, fun j ↦ ?_⟩
+  refine ⟨fun j ↦ HolomorphicFunctions.extend (b j).val, fun j ↦ (hb j).1 α hα, fun c hc ↦ ?_,
+    fun j ↦ ?_⟩
   · refine funext (Fintype.linearIndependent_iff.1 b.linearIndependent c ?_)
     -- The combination vanishes near `α`, so its germ and hence the solution itself is zero.
     refine E.toSolutionGerms_injective_of_isPreconnected hUc hα (Subtype.ext ?_)
@@ -152,6 +184,14 @@ theorem hasMeromorphicSolutionBasisAt_mk_of_analyticAt (ha : ∀ i, AnalyticAt �
     filter_upwards [hc] with z hz
     exact Eq.trans (by simp [AddSubmonoidClass.coe_finsetSum]) hz
   · filter_upwards [nhdsWithin_le_nhds (U.isOpen.mem_nhds hα)] with z hz using (hb j).2 z hz
+
+/-- **Ordinary points.** Where the coefficients are analytic and the leading coefficient does not
+vanish, the equation has a full basis of meromorphic solutions. -/
+theorem hasMeromorphicSolutionBasisAt_mk_of_analyticAt (ha : ∀ i, AnalyticAt ℂ (a i) α)
+    (h : a (Fin.last n) α ≠ 0) :
+    HasMeromorphicSolutionBasisAt fun i ↦ mk (a i) (ha i).meromorphicAt :=
+  let ⟨f, hf, hli, hsol⟩ := exists_analyticAt_solutionBasis ha h
+  (hasMeromorphicSolutionBasisAt_mk_iff _).2 ⟨f, fun j ↦ (hf j).meromorphicAt, hli, hsol⟩
 
 /-- **Independent solutions span.** Suppose that `f₁, …, fₙ` are solutions, analytic on a punctured
 neighbourhood of `α` and linearly independent there, of an equation of order `n` whose coefficients
@@ -214,6 +254,35 @@ theorem HasMeromorphicSolutionBasisAt.meromorphicAt {ha : ∀ i, MeromorphicAt (
 
 end Function
 
+/-! ### Formal solutions -/
+
+/-- **Formal solutions converge.** Suppose that a linear differential equation of order `n`, whose
+coefficients are germs of functions meromorphic at `α` and not all zero, has a full meromorphic
+solution basis at `α`. Then every formal Laurent series that satisfies the equation whose
+coefficients are the Laurent expansions at `α` is itself the Laurent expansion of a solution
+meromorphic at `α`. -/
+theorem HasMeromorphicSolutionBasisAt.exists_laurentSeries_eq
+    {a : Fin (n + 1) → meromorphicGerms ℂ α} (h : HasMeromorphicSolutionBasisAt a) (ha : a ≠ 0)
+    {g : ℂ⸨X⸩} (hg : ∑ i, laurentSeries α (a i) * (LaurentSeries.derivative ℂ)^[i] g = 0) :
+    ∃ φ : meromorphicGerms ℂ α, laurentSeries α φ = g ∧ ∑ i, a i * derivation^[i] φ = 0 := by
+  obtain ⟨y, hy, hsol⟩ := hasMeromorphicSolutionBasisAt_def.1 h
+  have hD : ⇑(laurentSeriesAlgebraDerivation ℂ) = LaurentSeries.derivative ℂ :=
+    funext laurentSeriesAlgebraDerivation_apply
+  have hconst (x : ℂ⸨X⸩) (hx : laurentSeriesAlgebraDerivation ℂ x = 0) :
+      ∃ c : ℂ, algebraMap ℂ ℂ⸨X⸩ c = x := by
+    rw [hD, LaurentSeries.derivative_eq_zero_iff_exists_C] at hx
+    simpa [HahnSeries.algebraMap_apply'] using hx
+  -- The Laurent expansions of the `n` basis germs already span the solutions in `ℂ⸨X⸩`.
+  obtain ⟨φ, hφ : laurentSeries α φ = g⟩ :=
+    (laurentSeriesAlgebraDerivation ℂ).mem_range_of_sum_mul_iterate_eq_zero derivation
+      (laurentSeries α) (fun φ ↦ by rw [hD, laurentSeries_derivation]) hconst ha hy hsol
+      (by rwa [hD])
+  refine ⟨φ, hφ, laurentSeries_injective ?_⟩
+  have hDi (i : ℕ) : laurentSeries α (derivation^[i] φ) =
+      (LaurentSeries.derivative ℂ)^[i] (laurentSeries α φ) :=
+    Function.Semiconj.iterate_right laurentSeries_derivation i φ
+  simpa only [map_sum, map_mul, hDi, hφ, map_zero] using hg
+
 /-! ### Polynomial coefficients -/
 
 section Polynomial
@@ -252,6 +321,101 @@ theorem HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial [FaithfulSMu
   exact h.meromorphicAt
     ((Polynomial.eventually_aeval_ne_zero hi α).mono fun _ hz ↦ ⟨i, hz⟩) hg hgsol
 
+/-- **Formal power series solutions converge.** Suppose that a linear differential equation of order
+`n` with polynomial coefficients, not all zero, has a full meromorphic solution basis at `0`, and
+that the scalars embed in `ℂ`. Then every formal power series solution is the Taylor series at `0`
+of an analytic solution. -/
+theorem HasMeromorphicSolutionBasisAt.exists_taylorSeries_eq [FaithfulSMul k ℂ]
+    (h : HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k (0 : ℂ) (p i)) (hp : p ≠ 0)
+    {f : ℂ⟦X⟧} (hf : ∑ i, p i • (d⁄dX)^[i] f = 0) :
+    ∃ F : ℂ → ℂ, AnalyticAt ℂ F 0 ∧ taylorSeries F 0 = f ∧
+      ∀ᶠ z in 𝓝[≠] 0, ∑ i, Polynomial.aeval z (p i) * iteratedDeriv i F z = 0 := by
+  have hDf (i : ℕ) : ((d⁄dX)^[i] f : ℂ⸨X⸩) = (LaurentSeries.derivative ℂ)^[i] (f : ℂ⸨X⸩) :=
+    Function.Semiconj.iterate_right (f := HahnSeries.ofPowerSeries ℤ ℂ)
+      PowerSeries.coe_derivative i f
+  obtain ⟨φ, hφ, hφsol⟩ := h.exists_laurentSeries_eq (g := f)
+    (Function.ne_iff.2 <| (Function.ne_iff.1 hp).imp fun i ↦
+      (map_ne_zero_iff _ (ofPolynomial_injective 0)).2) <| by
+    simp only [laurentSeries_ofPolynomial_zero, ← PowerSeries.algebraMap_apply', ← hDf,
+      ← PowerSeries.coe_mul, ← Algebra.smul_def, ← map_sum, hf, map_zero]
+  -- The solution `φ` has the power series `f` as its Laurent expansion, so it is analytic.
+  obtain ⟨F, hF, rfl⟩ := order_nonneg_iff_exists_analyticAt.1 <|
+    (mem_orderGE φ 0).1 <| (mem_orderGE_iff_coeff 0 0 φ).2 fun m hm ↦ by
+      rw [hφ, PowerSeries.coeff_coe, ite_eq_left hm]
+  refine ⟨F, hF, HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_, ?_⟩
+  · rw [← laurentSeries_mk_of_analyticAt hF, hφ]
+  · exact (sum_mk_mul_iterate_derivation_mk_eq_zero_iff (fun i ↦
+      ((Polynomial.differentiable_aeval (p i)).analyticAt 0).meromorphicAt) hF.meromorphicAt).1
+      (by simpa only [ofPolynomial_eq_mk] using hφsol)
+
 end Polynomial
+
+/-! ### Clearing poles -/
+
+/-- **Clearing the poles of all solutions.** Let a linear differential equation, whose coefficients
+are polynomials over a field of algebraic numbers, have a full meromorphic solution basis at every
+point of `U`. Let `θ` be analytic on `U` and take algebraic values at the algebraic numbers in `U`.
+Then there is a nonzero polynomial `q` over `ℤ` such that, for every multiple `r` of `q`, every
+point `α` of `U` has a basis of solutions `fⱼ` near it for which every product `r(θ) fⱼ` extends to
+a function analytic at `α`. -/
+theorem exists_int_polynomial_forall_solutionBasis_analyticAt {k : Type*} [Field k] [Algebra k ℂ]
+    [Algebra ℚ k] [Algebra.IsAlgebraic ℚ k] {p : Fin (n + 1) → k[X]} {U : Set ℂ}
+    (hU : ∀ α ∈ U, HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k α (p i)) {θ : ℂ → ℂ}
+    (hθ : ∀ α ∈ U, AnalyticAt ℂ θ α) (hθa : ∀ α ∈ U, IsAlgebraic ℚ α → IsAlgebraic ℚ (θ α)) :
+    ∃ q : ℤ[X], q ≠ 0 ∧ ∀ r, q ∣ r → ∀ α ∈ U, ∃ f : Fin n → ℂ → ℂ,
+      (∀ j, ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ (f j) z) ∧
+      (∀ c : Fin n → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0) ∧
+      (∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, aeval z (p i) * iteratedDeriv i (f j) z = 0) ∧
+      ∀ j, ∃ h, AnalyticAt ℂ h α ∧ (fun z ↦ aeval (θ z) r) * f j =ᶠ[𝓝[≠] α] h := by
+  classical
+  have hsa {α : ℂ} (hα : α ∈ U) (s : ℤ[X]) : AnalyticAt ℂ (fun z ↦ aeval (θ z) s) α :=
+    (hθ α hα).aeval_polynomial s
+  by_cases hp : p (Fin.last n) = 0
+  · -- Then all coefficients are zero, and any `n` independent analytic functions are a basis.
+    refine ⟨1, one_ne_zero, fun r _ α hα ↦ ?_⟩
+    have hp0 (i) : p i = 0 := by
+      by_contra hi
+      exact (hU α hα).last_ne_zero (Function.ne_iff.2
+        ⟨i, (map_ne_zero_iff _ (ofPolynomial_injective α)).2 hi⟩) (by simp [hp])
+    obtain ⟨f, hf, hli, -⟩ := exists_analyticAt_solutionBasis (n := n) (a := fun _ _ ↦ 1) (α := α)
+      (fun _ ↦ analyticAt_const) one_ne_zero
+    exact ⟨f, fun j ↦ nhdsWithin_le_nhds (hf j).eventually_analyticAt, hli, by simp [hp0],
+      fun j ↦ ⟨_, (hsa hα r).mul (hf j), EventuallyEq.rfl⟩⟩
+  -- The singular points in `U` are finitely many algebraic numbers.
+  have hfin : {α | α ∈ U ∧ aeval α (p (Fin.last n)) = 0}.Finite :=
+    ((p (Fin.last n)).rootSet_finite ℂ).subset fun α hα ↦ Polynomial.mem_rootSet.2 ⟨hp, hα.2⟩
+  have hroot (α : ℂ) (hα : α ∈ U ∧ aeval α (p (Fin.last n)) = 0) :
+      ∃ r : ℤ[X], r ≠ 0 ∧ aeval (θ α) r = 0 :=
+    (IsFractionRing.isAlgebraic_iff ℤ ℚ ℂ).2 <| hθa α hα.1 <|
+      IsAlgebraic.restrictScalars ℚ (S := k) ⟨_, hp, hα.2⟩
+  choose! r hr0 hr using hroot
+  choose! y hy hyli hysol using fun α hα ↦
+    hasMeromorphicSolutionBasisAt_ofPolynomial_iff.1 (hU α hα)
+  -- The pole of `y α j` at `α`, of order at most `N α j`, is cleared by the `N α j`-th power of
+  -- `r α`.
+  let N (α : ℂ) (j : Fin n) : ℕ := Contour.meromorphicPolarOrderAt (y α j) α
+  refine ⟨∏ α ∈ hfin.toFinset, ∏ j, r α ^ N α j, ?_, fun s hs α hα ↦ ?_⟩
+  · exact Finset.prod_ne_zero_iff.2 fun α hα ↦ Finset.prod_ne_zero_iff.2 fun j _ ↦
+      pow_ne_zero _ (hr0 α (hfin.mem_toFinset.1 hα))
+  by_cases h0 : aeval α (p (Fin.last n)) = 0
+  · refine ⟨y α, fun j ↦ (hy α hα j).eventually_analyticAt, hyli α hα, hysol α hα, fun j ↦ ?_⟩
+    refine ((hsa hα s).meromorphicAt.mul (hy α hα j)).meromorphicOrderAt_nonneg_iff.1 ?_
+    rw [mul_comm]
+    refine (hsa hα s).meromorphicOrderAt_mul_nonneg_of_le
+      (Contour.meromorphicPolarOrderAt_le_iff.1 (le_refl (N α j))) ?_
+    obtain ⟨t, rfl⟩ : r α ^ N α j ∣ s := (Finset.dvd_prod_of_mem _ (Finset.mem_univ j)).trans <|
+      (Finset.dvd_prod_of_mem _ (hfin.mem_toFinset.2 ⟨hα, h0⟩)).trans hs
+    have h1 : (1 : ℕ∞) ≤ analyticOrderAt (fun z ↦ aeval (θ z) (r α)) α :=
+      Order.one_le_iff_ne_zero.2 ((hsa hα _).analyticOrderAt_ne_zero.2 (hr α ⟨hα, h0⟩))
+    have h2 := analyticOrderAt_mul ((hsa hα (r α)).pow (N α j)) (hsa hα t)
+    rw [analyticOrderAt_pow (hsa hα (r α))] at h2
+    simp only [map_mul, map_pow]
+    refine le_trans ?_ (h2.symm ▸ le_self_add)
+    simpa using nsmul_le_nsmul_right h1 (N α j)
+  · -- At an ordinary point there is nothing to clear.
+    obtain ⟨f, hf, hli, hsol⟩ := exists_analyticAt_solutionBasis
+      (fun i ↦ (Polynomial.differentiable_aeval (p i)).analyticAt α) h0
+    exact ⟨f, fun j ↦ nhdsWithin_le_nhds (hf j).eventually_analyticAt, hli, hsol,
+      fun j ↦ ⟨_, (hsa hα s).mul (hf j), EventuallyEq.rfl⟩⟩
 
 end TauCeti

@@ -79,10 +79,9 @@ theorem existsUnique_isMonoidal_commShift_isoWhiskerLeft_eq [L.IsLocalization W]
   let hf := fullyFaithfulWhiskeringLeft L W E
   have e : whiskerLeft L (hf.preimageIso σ).hom = σ.hom := hf.map_preimage σ.hom
   have : NatTrans.CommShift (whiskerLeft L (hf.preimageIso σ).hom) A := by rwa [e]
-  have hL : L.essImage.retractClosure = ⊤ := top_le_iff.1 fun Y _ ↦
-    ObjectProperty.le_retractClosure _ _ (EssSurj.mem_essImage L Y)
   exact ⟨hf.preimageIso σ,
-    ⟨(NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top hL _).1 (by rwa [e]),
+    ⟨(NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top
+        L.retractClosure_essImage_eq_top _).1 (by rwa [e]),
       TauCeti.natTrans_commShift_of_whiskerLeft L, Iso.ext e⟩,
     fun τ h ↦ Iso.ext (hf.map_injective ((congrArg Iso.hom h.2.2).trans e.symm))⟩
 

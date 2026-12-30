@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.MeasureTheory.Measure.NullMeasurable
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 
 /-!
@@ -133,6 +134,11 @@ theorem mono (hZ : IsBESQLaw P δ x T Z) {T' : ℝ≥0∞} (hT : T' ≤ T) : IsB
   ae_nonneg h hh := hZ.ae_nonneg h (hh.trans hT)
   ae_eq_start := hZ.ae_eq_start
   lintegral_mul_exp a b hab hbT := hZ.lintegral_mul_exp a b hab (hbT.trans hT)
+
+/-- The path of a squared Bessel process up to its horizon is null-measurable. -/
+theorem nullMeasurable_path (hZ : IsBESQLaw P δ x T Z) :
+    NullMeasurable (fun ω (h : {h : ℝ≥0 // (h : ℝ≥0∞) ≤ T}) ↦ Z h ω) P :=
+  nullMeasurable_pi_iff.2 fun h ↦ (hZ.aemeasurable h h.property).nullMeasurable
 
 /-- **The one-level Laplace transform** of the squared Bessel law:
 `E e^{-λ Z_h} = (1 + 2λh)^{-δ/2} exp(-λx / (1 + 2λh))` for `λ ≥ 0` and `h ≤ T`. -/

@@ -52,14 +52,6 @@ variable {𝒜 : Type u₁} [Category.{v₁} 𝒜] [Abelian 𝒜] [HasExt.{w} �
   [S.X₃.Additive] [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
   (hS : ∀ K : 𝒜, (S.map ((evaluation 𝒜 ℬ).obj K)).ShortExact)
 
-/-- Degree-zero sign commutation: naturality of the connecting classes `(hS _).extClass` along a
-morphism `f : X ⟶ Y`. -/
-private theorem Ext.extClass_sign_comm_mk₀ {X Y : 𝒜} (f : X ⟶ Y) :
-    ((Ext.mk₀ f).mapExactFunctor S.X₃).comp (hS Y).extClass (zero_add 1) =
-      (hS X).extClass.comp ((Ext.mk₀ f).mapExactFunctor S.X₁) (add_zero 1) := by
-  rw [Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀]
-  exact ((hS X).extClass_naturality (hS Y) (S.mapNatTrans ((evaluation 𝒜 ℬ).map f))).symm
-
 /-- Degree-one sign commutation: the connecting class of a short exact sequence `T` of `𝒜`
 anticommutes with the connecting classes `(hS _).extClass`. -/
 private theorem Ext.extClass_sign_comm_extClass {T : ShortComplex 𝒜} (hT : T.ShortExact) :
@@ -92,8 +84,8 @@ theorem Ext.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
   induction a generalizing Y with
   | zero =>
     obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective X Y).surjective x
-    rw [pow_zero, one_zsmul]
-    exact Ext.extClass_sign_comm_mk₀ S hS f
+    rw [pow_zero, one_zsmul, Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀]
+    exact Ext.mk₀_map_comp_extClass S hS f
   | succ n ih =>
     -- `x` is killed by a monomorphism `i` out of `Y`, so it factors through the connecting class of
     -- the cokernel sequence of `i`

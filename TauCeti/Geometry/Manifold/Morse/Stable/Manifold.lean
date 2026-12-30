@@ -41,6 +41,10 @@ reversed flow.
   `TauCeti.MorseChart.mfderiv_toChart_mfderiv_toChart_symm_negativeExtend`: the parametrization
   `c ↦ φ⁻¹ (φ.negativeExtend c)` of the disc of the coordinates of negative weight is smooth, and
   its derivative read in the chart is `negativeExtend`.
+* `TauCeti.MorseChart.positivePart`: the projection onto the coordinates of positive weight, whose
+  kernel is the unstable disc.
+* `TauCeti.MorseChart.heightNegativeCoord`: the height and the coordinates of negative weight,
+  `z ↦ (Q z, z₋)`, for the quadratic normal form `Q`.
 * `TauCeti.MorseChart.exp_neg_smul_coord_symm_linearFlow`: the linear flow, rescaled by `e^{-s}`,
   is the projection onto the coordinates of negative weight plus `e^{-2s}` times its complement.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_stableSet_flow`: the slice charts of `W^s(x)`
@@ -351,6 +355,81 @@ theorem stableSubspace_sup_stableSubspace_neg
   rw [MorseBottChart.mem_stableSubspace, neg_weight, neg_coord]
   intro i hi
   simp [not_lt.2 (neg_neg_iff_pos.1 hi).le]
+
+section Coordinates
+
+/-- The inclusion of the unstable disc is smooth. -/
+theorem contMDiff_negativeExtend :
+    ContMDiff 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) ∞ φ.negativeExtend :=
+  φ.negativeExtend.toContinuousLinearMap.contDiff.contMDiff
+
+variable [FiniteDimensional ℝ E]
+
+/-- The projection of `E` onto the coordinates of positive weight of a Morse chart. Its kernel, the
+space of coordinates of negative weight, is the unstable disc. -/
+noncomputable def positivePart : E →L[ℝ] E :=
+  LinearMap.toContinuousLinearMap (.id - φ.negativeExtend ∘ₗ φ.negativeCoord)
+
+/-- The projection onto the coordinates of positive weight in terms of the other coordinates. -/
+theorem positivePart_apply (z : E) :
+    φ.positivePart z = z - φ.negativeExtend (φ.negativeCoord z) := by
+  simp [positivePart]
+
+/-- The kernel of the projection is cut out by the coordinates of positive weight. -/
+theorem positivePart_eq_zero_iff {z : E} :
+    φ.positivePart z = 0 ↔ ∀ i, ¬φ.weight i < 0 → φ.coord z i = 0 := by
+  rw [φ.positivePart_apply, sub_eq_zero]
+  refine ⟨fun h i hi ↦ ?_, fun h ↦ (φ.negativeExtend_negativeCoord h).symm⟩
+  rw [h, φ.coord_negativeExtend_of_not_weight_neg _ hi]
+
+/-- The projection onto the coordinates of positive weight vanishes on the unstable disc. -/
+@[simp]
+theorem positivePart_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
+    φ.positivePart (φ.negativeExtend c) = 0 := by
+  rw [φ.positivePart_apply, φ.negativeCoord_negativeExtend, sub_self]
+
+/-- The projection onto the unstable disc is smooth. -/
+theorem contDiff_sub_positivePart : ContDiff ℝ ∞ fun z ↦ z - φ.positivePart z :=
+  contDiff_id.sub φ.positivePart.contDiff
+
+/-- On the unstable disc the quadratic normal form is at most `f x`. -/
+theorem quadratic_le_of_positivePart_eq_zero {z : E}
+    (hz : φ.positivePart z = 0) : φ.quadratic z ≤ f x := by
+  rw [φ.quadratic_apply]
+  have := Finset.sum_nonpos (s := Finset.univ) (f := fun i ↦ φ.weight i * φ.coord z i ^ 2)
+    fun i _ ↦ by
+      by_cases hi : φ.weight i < 0
+      · exact mul_nonpos_of_nonpos_of_nonneg hi.le (sq_nonneg _)
+      · simp [φ.positivePart_eq_zero_iff.1 hz i hi]
+  linarith
+
+/-- The coordinates of negative weight are smooth. -/
+theorem contMDiff_negativeCoord :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) ∞ φ.negativeCoord :=
+  φ.negativeCoord.toContinuousLinearMap.contDiff.contMDiff
+
+/-- The norm of a point of the unstable disc is controlled by its norm in `E`. -/
+theorem norm_le_mul_norm_negativeExtend (c : {i // φ.weight i < 0} → ℝ) :
+    ‖c‖ ≤ ‖φ.negativeCoord.toContinuousLinearMap‖ * ‖φ.negativeExtend c‖ := by
+  simpa using φ.negativeCoord.toContinuousLinearMap.le_opNorm (φ.negativeExtend c)
+
+/-- The height and the coordinates of negative weight, `z ↦ (Q z, z₋)`, where `Q` is the quadratic
+normal form of `f` in the Morse chart. Near `x`, the points of `W^s(x)` at height `s` are those with
+the value `(s, 0)`. -/
+noncomputable def heightNegativeCoord (z : E) : ℝ × ({i // φ.weight i < 0} → ℝ) :=
+  (φ.quadratic z, φ.negativeCoord z)
+
+/-- The height and the coordinates of negative weight are smooth. -/
+theorem contDiff_heightNegativeCoord : ContDiff ℝ ∞ φ.heightNegativeCoord :=
+  φ.contDiff_quadratic.prodMk (φ.negativeCoord.toContinuousLinearMap.contDiff)
+
+omit [FiniteDimensional ℝ E] in
+/-- The value of the height and the coordinates of negative weight. -/
+@[simp]
+theorem heightNegativeCoord_apply (z : E) :
+    φ.heightNegativeCoord z = (φ.quadratic z, φ.negativeCoord z) := (rfl)
+
+end Coordinates
 
 end MorseChart
 

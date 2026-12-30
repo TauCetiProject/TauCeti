@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Product
-import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite
 import TauCeti.LinearAlgebra.Isomorphisms
 import TauCeti.LinearAlgebra.Trace.QuasiInverse
 
@@ -17,19 +17,21 @@ import TauCeti.LinearAlgebra.Trace.QuasiInverse
 Let `f : X ⟶ Y` and `g : Y ⟶ X` be homomorphisms of abelian varieties whose composites `f ≫ g`
 and `g ≫ f` are multiplication by the same integer `n ≠ 0`, as for an isogeny and its
 quasi-inverse (`AbelianVariety.IsIsogeny.exists_comp_eq_mulBy_deg`). Composing with `f` and `g`
-maps the homomorphism groups `Hom(Y, X)` and `Hom(X, Y)` and the endomorphism ring `End X` into
-one another, with composites multiplication by `n`. Since these groups are torsion-free, the maps
-are injective. So if `End X` is finitely generated, so are `Hom(Y, X)` and `Hom(X, Y)`; if
-`Hom(Y, X)` is finitely generated, so is `End X`; and `Hom(Y, X)` and `End X` have the same rank.
+maps the homomorphism group `Hom(Y, X)` and the endomorphism ring `End X` into one another, with
+composites multiplication by `n`. Hence precomposition with `f` and postcomposition with `g` are
+injective maps `Hom(Y, X) → End X` and `Hom(X, Y) → End X` whose images contain `n • End X`. Since
+these groups are free of finite rank (`TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite`),
+`Hom(Y, X)` and `End X` have the same rank.
 By cyclicity of the trace, postcomposition with `a ∈ End X` has the same trace on `Hom(Y, X)` as
 left multiplication by `a` on `End X`.
 
 ## Main results
 
-* `AbelianVariety.finite_end_of_finite_hom`, `AbelianVariety.finite_hom_of_finite_end` and
-  `AbelianVariety.finite_hom_of_finite_end'`: a finitely generated `Hom(Y, X)` gives a finitely
-  generated `End X`, and a finitely generated `End X` gives finitely generated `Hom(Y, X)` and
-  `Hom(X, Y)`.
+* `AbelianVariety.injective_compEnd_flip`, `AbelianVariety.injective_compEnd`: precomposition
+  `u ↦ f ≫ u` and postcomposition `v ↦ v ≫ g` into `End X` are injective.
+* `AbelianVariety.zsmul_mem_range_compEnd_flip`, `AbelianVariety.zsmul_mem_range_compEnd`: for
+  `a ∈ End X`, the endomorphism `n • a` is a precomposition `f ≫ u` and a postcomposition
+  `v ≫ g`.
 * `AbelianVariety.finrank_hom_eq_finrank_end`: `Hom(Y, X)` and `End X` have the same rank.
 * `AbelianVariety.trace_rightComp_eq_trace_mulLeft`: postcomposition with `a` on `Hom(Y, X)` and
   left multiplication by `a` on `End X` have the same trace.
@@ -88,41 +90,51 @@ include hgf in
 private lemma postcompOfEnd_comp_postcompToEnd :
     postcompOfEnd f ∘ₗ postcompToEnd g = n • LinearMap.id := by
   ext v
-  simp [postcompOfEnd, postcompToEnd, hgf, mulBy_eq_zpow]
+  simp [postcompOfEnd, postcompToEnd, toHom_compEnd, Category.assoc, hgf, mulBy_eq_zpow]
 
 include hfg in
-/-- If `f ≫ g` is multiplication by `n ≠ 0` and the homomorphisms `Y ⟶ X` are finitely generated,
-so is `End X`. -/
-theorem finite_end_of_finite_hom (hn : n ≠ 0) [Module.Finite ℤ (Additive (Y ⟶ X))] :
-    Module.Finite ℤ (End X) :=
-  Module.Finite.of_injective _ (LinearMap.injective_of_comp_eq_smul
-    (IsRegular.of_ne_zero hn).isSMulRegular (precompToEnd_comp_precompOfEnd hfg))
+private lemma postcompToEnd_comp_postcompOfEnd :
+    postcompToEnd g ∘ₗ postcompOfEnd f = n • LinearMap.id := by
+  refine LinearMap.ext fun x ↦ End.ext ?_
+  rw [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply, End.toHom_zsmul]
+  simp [postcompOfEnd, postcompToEnd, toHom_compEnd, Category.assoc, hfg, mulBy_eq_zpow]
 
 include hgf in
-/-- If `g ≫ f` is multiplication by `n ≠ 0` and `End X` is finitely generated, so are the
-homomorphisms `Y ⟶ X`. -/
-theorem finite_hom_of_finite_end (hn : n ≠ 0) [Module.Finite ℤ (End X)] :
-    Module.Finite ℤ (Additive (Y ⟶ X)) :=
-  Module.Finite.of_injective _ (LinearMap.injective_of_comp_eq_smul
-    (IsRegular.of_ne_zero hn).isSMulRegular (precompOfEnd_comp_precompToEnd hgf))
+/-- If `g ≫ f` is multiplication by `n ≠ 0`, then precomposition `u ↦ f ≫ u` from the
+homomorphisms `Y ⟶ X` to `End X` is injective. -/
+theorem injective_compEnd_flip (hn : n ≠ 0) : Function.Injective ((compEnd X Y).flip (.ofMul f)) :=
+  LinearMap.injective_of_comp_eq_smul (IsRegular.of_ne_zero hn).isSMulRegular
+    (precompOfEnd_comp_precompToEnd hgf)
 
 include hgf in
-/-- If `g ≫ f` is multiplication by `n ≠ 0` and `End X` is finitely generated, so are the
-homomorphisms `X ⟶ Y`. -/
-theorem finite_hom_of_finite_end' (hn : n ≠ 0) [Module.Finite ℤ (End X)] :
-    Module.Finite ℤ (Additive (X ⟶ Y)) :=
-  Module.Finite.of_injective _ (LinearMap.injective_of_comp_eq_smul
-    (IsRegular.of_ne_zero hn).isSMulRegular (postcompOfEnd_comp_postcompToEnd hgf))
+/-- If `g ≫ f` is multiplication by `n ≠ 0`, then postcomposition `v ↦ v ≫ g` from the
+homomorphisms `X ⟶ Y` to `End X` is injective. -/
+theorem injective_compEnd (hn : n ≠ 0) : Function.Injective (compEnd X Y (.ofMul g)) :=
+  LinearMap.injective_of_comp_eq_smul (IsRegular.of_ne_zero hn).isSMulRegular
+    (postcompOfEnd_comp_postcompToEnd hgf)
+
+include hfg in
+/-- If `f ≫ g` is multiplication by `n`, then `n • a` is the precomposition `f ≫ (g ≫ a)` for every
+`a ∈ End X`. -/
+theorem zsmul_mem_range_compEnd_flip (a : End X) :
+    n • a ∈ LinearMap.range ((compEnd X Y).flip (.ofMul f)) :=
+  ⟨precompOfEnd g a, by
+    simpa [precompToEnd] using LinearMap.congr_fun (precompToEnd_comp_precompOfEnd hfg) a⟩
+
+include hfg in
+/-- If `f ≫ g` is multiplication by `n`, then `n • a` is the postcomposition `(a ≫ f) ≫ g` for every
+`a ∈ End X`. -/
+theorem zsmul_mem_range_compEnd (a : End X) :
+    n • a ∈ LinearMap.range (compEnd X Y (.ofMul g)) :=
+  ⟨postcompOfEnd f a, by
+    simpa [postcompToEnd] using LinearMap.congr_fun (postcompToEnd_comp_postcompOfEnd hfg) a⟩
 
 include hfg hgf in
 /-- If `f : X ⟶ Y` and `g : Y ⟶ X` compose both ways to multiplication by `n ≠ 0`, then the
 homomorphisms `Y ⟶ X` and the endomorphisms of `X` have the same rank. -/
-theorem finrank_hom_eq_finrank_end (hn : n ≠ 0) [Module.Finite ℤ (Additive (Y ⟶ X))] :
-    finrank ℤ (Additive (Y ⟶ X)) = finrank ℤ (End X) := by
-  have := finite_end_of_finite_hom hfg hn
-  exact le_antisymm (LinearMap.finrank_le_finrank_of_injective
-      (LinearMap.injective_of_comp_eq_smul (IsRegular.of_ne_zero hn).isSMulRegular
-        (precompOfEnd_comp_precompToEnd hgf)))
+theorem finrank_hom_eq_finrank_end (hn : n ≠ 0) :
+    finrank ℤ (Additive (Y ⟶ X)) = finrank ℤ (End X) :=
+  le_antisymm (LinearMap.finrank_le_finrank_of_injective (injective_compEnd_flip hgf hn))
     (LinearMap.finrank_le_finrank_of_injective
       (LinearMap.injective_of_comp_eq_smul (IsRegular.of_ne_zero hn).isSMulRegular
         (precompToEnd_comp_precompOfEnd hfg)))
@@ -131,12 +143,10 @@ include hfg hgf in
 /-- If `f : X ⟶ Y` and `g : Y ⟶ X` compose both ways to multiplication by `n ≠ 0`, then
 postcomposition `u ↦ u ≫ a` with `a ∈ End X` has the same trace on the homomorphisms `Y ⟶ X` as
 left multiplication by `a` on `End X`. -/
-theorem trace_rightComp_eq_trace_mulLeft (hn : n ≠ 0) [Module.Finite ℤ (Additive (Y ⟶ X))]
-    (a : End X) :
+theorem trace_rightComp_eq_trace_mulLeft (hn : n ≠ 0) (a : End X) :
     LinearMap.trace ℤ (Additive (Y ⟶ X))
         (MonoidHom.toAdditive (Hom.rightComp Y a.toHom)).toIntLinearMap =
       LinearMap.trace ℤ (End X) (LinearMap.mulLeft ℤ a) := by
-  have := finite_end_of_finite_hom hfg hn
   refine mul_left_cancel₀ hn (LinearMap.mul_trace_eq_mul_trace_of_comp_eq_smul _ _ n
     (precompOfEnd_comp_precompToEnd hgf) (precompToEnd_comp_precompOfEnd hfg) ?_)
   refine LinearMap.ext fun u ↦ End.ext ?_
