@@ -47,7 +47,7 @@ coroots.
 
 ## Main results
 
-* `RootPairing.coroot'_apply_eq_of_forall_mem_dominantChamber_iff`: an isomorphism of weight modules
+* `RootPairing.coroot'_apply_eq_of_dominantChamber`: an isomorphism of weight modules
   matching the dominant chambers and a pair of simple roots matches their coroots.
 * `RootPairing.exists_equiv_iff_rootLE`: an isomorphism of weight modules extends to an isomorphism
   of based root pairings if and only if it matches dominant weights and the order on them.
@@ -123,7 +123,7 @@ variable [Finite ι]
 
 /-- **The coroot of a simple root is determined by the dominant chamber.** A linear isomorphism
 matching the dominant weights and carrying a simple root to a simple root matches their coroots. -/
-theorem coroot'_apply_eq_of_forall_mem_dominantChamber_iff {f : M ≃ₗ[R] M₂}
+theorem coroot'_apply_eq_of_dominantChamber {f : M ≃ₗ[R] M₂}
     (hdom : ∀ x, f x ∈ dominantChamber Q c ↔ x ∈ dominantChamber P b) {i : ι} (hi : i ∈ b.support)
     {j : ι₂} (hj : j ∈ c.support) (hij : f (P.root i) = Q.root j) (x : M) :
     Q.coroot' j (f x) = P.coroot' i x := by
@@ -147,7 +147,7 @@ theorem exists_equiv_of_map_posRootCone_eq {f : M ≃ₗ[R] M₂}
     ∃ e : P.Equiv Q, e.weightEquiv = f ∧ b.map e = c := by
   obtain ⟨e, he⟩ := b.exists_supportEquiv_of_map_posRootCone_eq c f hcone
   have hcoroot (i : b.support) (x : M) : Q.coroot' (e i) (f x) = P.coroot' i x :=
-    coroot'_apply_eq_of_forall_mem_dominantChamber_iff hdom i.property (e i).property (he i) x
+    coroot'_apply_eq_of_dominantChamber hdom i.property (e i).property (he i) x
   exact ⟨b.equivOfSimple c f e he hcoroot, by simp, by simp⟩
 
 /-- **A based root pairing is determined by its dominant weights and the dominance order on them.**

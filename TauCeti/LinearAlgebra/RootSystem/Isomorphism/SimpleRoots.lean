@@ -17,13 +17,13 @@ import TauCeti.LinearAlgebra.RootSystem.WeightAction
 # Isomorphisms of root pairings from matching simple roots and coroots
 
 Let `P` and `Q` be finite root pairings over a domain of characteristic zero, with bases `b` and
-`c`, and let `f` be a linear isomorphism of their weight modules. If `f` carries the simple roots of `b` to those of `c`
-and matches the simple coroots, viewed as functionals on the weight modules, then `f` is the weight
-map of an isomorphism of root pairings carrying `b` to `c`: simple reflections generate everything
-else. The roots need not span, so this applies to the root datum of a reductive group with a
-positive-dimensional centre, where an isomorphism of root data is more than one of root systems.
-Characteristic zero is needed: over `𝔽₅` the six roots of `A₂` and all nonzero vectors of the plane
-have a common base.
+`c`, and let `f` be a linear isomorphism of their weight modules. If `f` carries the simple roots of
+`b` to those of `c` and matches the simple coroots, viewed as functionals on the weight modules,
+then `f` is the weight map of an isomorphism of root pairings carrying `b` to `c`: simple
+reflections generate everything else. The roots need not span, so this applies to the root datum of
+a reductive group with a positive-dimensional centre, where an isomorphism of root data is more than
+one of root systems. Characteristic zero is needed: over `𝔽₅` the six roots of `A₂` and all nonzero
+vectors of the plane have a common base.
 
 The matching of simple roots is itself a consequence of an equality of cones: the simple roots of a
 base are recovered from the additive monoid they generate, as its indecomposable elements.

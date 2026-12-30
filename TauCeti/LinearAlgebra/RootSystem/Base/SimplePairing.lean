@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.Span.AddMonoidHom
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # Pairings with the simple roots of a base
@@ -63,8 +63,8 @@ theorem isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Mod
       simpa using Fintype.linearIndependent_iffₛ.mp b.linearIndepOn_root _ _ h j⟩
   -- the other coroots are integer combinations of the simple ones
   refine ⟨fun i j ↦ ?_⟩
-  obtain ⟨z, hz⟩ := Submodule.exists_intCast_eq_of_mem_span_int (f := P.toLinearMap (P.root i))
-    (Set.forall_mem_image.mpr fun k hk ↦ by simpa using hsimple i ⟨k, hk⟩) (b.coroot_mem_span_int j)
+  obtain ⟨z, hz⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b (x := P.root i)
+    (fun k hk ↦ by simpa only [root_coroot'_eq_pairing] using hsimple i ⟨k, hk⟩) j
   exact ⟨z, by simpa using hz.symm⟩
 
 variable {ι R M N : Type*} [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R]
