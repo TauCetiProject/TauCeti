@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.PresentedGroup
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Rigid
+import TauCeti.CategoryTheory.Semisimple.Monoidal.Unit
 
 /-!
 # The universal group of the fusion rules
@@ -19,9 +20,11 @@ neither a coefficient field nor a splitness assumption on the endomorphisms of s
 
 `TauCeti.universalGradingGroup.liftEquiv` expresses the universal property: homomorphisms from
 the group to `G` are exactly the assignments of degrees to simple objects compatible with
-these tensor constituents. If the category is rigid and finite semisimple with simple unit,
-every group element is the degree of a simple object. In particular the group is finite if
-there are only finitely many simple classes.
+these tensor constituents. If the category is preadditive with kernels and the tensor unit is
+semisimple, every simple object with a nonzero morphism to the unit has degree `1`
+(`TauCeti.universalGradingGroup.degree_classOf_eq_one_of_ne_zero`). If the category is rigid and
+finite semisimple with simple unit, every group element is the degree of a simple object. In
+particular the group is finite if there are only finitely many simple classes.
 
 This file constructs the group and its universal degree assignment. The simple objects of
 neutral degree are identified with the adjoint subcategory in
@@ -147,6 +150,22 @@ theorem degree_unit : degree (SimpleClasses.classOf (𝟙_ C)) = 1 := by
   exact (mul_eq_left.mp h.symm)
 
 end Unit
+
+section SemisimpleUnit
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasKernels C] [MonoidalCategory C]
+
+/-- In a preadditive monoidal category with kernels and semisimple tensor unit, every simple object
+with a nonzero morphism to the tensor unit has neutral universal degree. -/
+theorem degree_classOf_eq_one_of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) {X : C} [Simple X]
+    {f : X ⟶ 𝟙_ C} (hf : f ≠ 0) : degree (SimpleClasses.classOf X) = 1 := by
+  -- The class of `X` is a unit constituent `E`, and `E` is a constituent of `E ⊗ E`.
+  let E := UnitConstituent.ofHom f hf
+  obtain ⟨a, ha⟩ := SimpleClasses.isLeftUnit_iff.1 (SimpleClasses.isLeftUnit_self h1 E)
+  have h : degree E.toSimpleClass = 1 := mul_eq_left.1 (degree_mul _ _ _ a ha).symm
+  rwa [UnitConstituent.ofHom_toSimpleClass] at h
+
+end SemisimpleUnit
 
 section Rigid
 
