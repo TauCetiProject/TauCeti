@@ -136,6 +136,7 @@ private theorem spectralIntegral_ofReal_indicatorMultiplication {h : α → ℝ}
 
 /-- The spectral integral of a measurable `f : α → ℂ` against the indicator-multiplication measure
 on `L²(ν; E)` is the maximal operator of multiplication by `f`, with equality of domains. -/
+@[simp]
 theorem spectralIntegral_indicatorMultiplication {f : α → ℂ} (hf : Measurable f) :
     (indicatorMultiplication ν E).spectralIntegral f hf = Lp.maximalMultiplication 2 ν f := by
   refine LinearPMap.eq_of_le_of_domain_eq ?_ ?_
