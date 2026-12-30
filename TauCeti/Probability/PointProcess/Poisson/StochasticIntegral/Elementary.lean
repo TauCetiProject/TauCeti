@@ -22,7 +22,8 @@ import TauCeti.Probability.PointProcess.Poisson.Intensity
 Let `N` be a Poisson random measure on `ℝ≥0 × E` of intensity `ds ⊗ ν` relative to a filtration `ℱ`.
 The compensated sum of a random field `g` is the process
 `t ↦ ∫_{(0, t] × E} g dN - ∫_{(0, t] × E} g ds dν`. For the elementary field
-`1_{(r, r']}(s) a(ω) 1_A(y)` it is `a (N((r, r' ∧ t] × A) - (r' ∧ t - r) ν(A))`.
+`1_{(r, r']}(s) a(ω) 1_A(y)` it is `a (N((r, r' ∧ t] × A) - (r' ∧ t - r)⁺ ν(A))`, which is `0` for
+`t ≤ r`.
 
 For an elementary field this process is almost surely càdlàg, is a martingale up to
 indistinguishability, and satisfies the isometry
@@ -114,7 +115,8 @@ theorem compensatedSum_add_apply {t : ℝ≥0} {ω : Ω}
   ring
 
 /-- The compensated sum of the field `1_{(r, r']}(s) a(ω) 1_A(y)` is
-`a (N((r, r' ∧ t] × A) - (r' ∧ t - r) ν(A))`. -/
+`a (N((r, r' ∧ t] × A) - (r' ∧ t - r)⁺ ν(A))`. The subtraction in `ℝ≥0` is truncated, so this is `0`
+for `t ≤ r`. -/
 theorem compensatedSum_step [SFinite ν] (N : Ω → Measure (ℝ≥0 × E)) (r r' : ℝ≥0) (a : Ω → ℝ)
     {A : Set E} (hA : MeasurableSet A) (t : ℝ≥0) (ω : Ω) :
     compensatedSum N ν (fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y) t ω =
@@ -183,11 +185,11 @@ theorem memLp_two_compensatedSum [SFinite ν]
     MemLp (compensatedSum N ν g T) 2 P := by
   have := hN.isProbabilityMeasure
   induction hg using Filtration.elementaryField.induction_on with
-  | step r r' _ a haC ha A hA hνA =>
+  | step r r' _ a haC ha A hA _ =>
     obtain ⟨C, hC⟩ := haC
     rw [funext (compensatedSum_step N r r' a hA T)]
-    have hL := (hN.memLp_two_measureReal (measurableSet_Ioc.prod hA)
-      (nnvolume.prod_Ioc_prod_lt_top ν hνA r (min r' T)).ne).sub
+    have hL := (hN.memLp_two_measureReal
+      ((measurableSet_Ioc (a := r) (b := min r' T)).prod hA)).sub
         (memLp_const ((min r' T - r : ℝ≥0) * ν.real A))
     refine hL.of_le_mul (c := C)
       ((ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable.mul hL.aestronglyMeasurable)
@@ -262,8 +264,8 @@ private theorem martingale_compensatedSum_step [SFinite ν]
       exact measurable_const
   have hint (t : ℝ≥0) : Integrable (M t) P := by
     rw [funext (hM t)]
-    exact (((hN.isPoissonRandomMeasure.memLp_two_measureReal (measurableSet_Ioc.prod hA)
-      (hfin _ _)).integrable one_le_two).sub (integrable_const _)).bdd_mul
+    exact (((hN.isPoissonRandomMeasure.memLp_two_measureReal
+      (measurableSet_Ioc.prod hA)).integrable one_le_two).sub (integrable_const _)).bdd_mul
       (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable (.of_forall hC)
   refine (hadapt.martingale_iff_setIntegral_eq hint).2 fun s t hst F hF ↦ ?_
   -- the increment is the centred count of a window after `max r s`, times `a`
@@ -280,10 +282,9 @@ private theorem martingale_compensatedSum_step [SFinite ν]
     · simp [hωF]
   rw [eq_comm, ← sub_eq_zero, ← integral_sub (hint t).integrableOn (hint s).integrableOn,
     ← integral_indicator (ℱ.le s _ hF), integral_congr_ae hinc]
-  exact hN.integral_mul_measureReal_sub (u := max r s)
+  exact hN.integral_mul_measureReal_sub_eq_zero (u := max r s)
     ((ha.mono (ℱ.mono (le_max_left r s)) le_rfl).indicator (ℱ.mono (le_max_right r s) _ hF))
-    (measurableSet_Ioc.prod hA) (hfin _ _)
-    (prod_mono Ioc_subset_Ioi_self (subset_univ A))
+    (measurableSet_Ioc.prod hA) (prod_mono Ioc_subset_Ioi_self (subset_univ A))
 
 /-- The compensated sum of an elementary field is indistinguishable from a martingale. -/
 theorem exists_martingale_indist_compensatedSum [SFinite ν]
@@ -324,6 +325,7 @@ private theorem integral_compensatedSum_mul_compensatedSum_step [SFinite ν]
   · simpa only [mul_comm] using this hbC haC hb ha hB hA hνB hνA (le_of_not_ge hru)
   obtain ⟨C, hC⟩ := haC
   obtain ⟨C', hC'⟩ := hbC
+  have hab : Measurable[ℱ u] fun ω ↦ a ω * b ω := (ha.mono (ℱ.mono hru) le_rfl).mul hb
   have hI (v v' : ℝ≥0) : Ioc v (min v' T) = Ioc v v' ∩ Ioc 0 T := by
     rw [Ioc_inter_Ioc, sup_of_le_left zero_le]
   have hS : Ioc r (min r' T) ×ˢ A ∩ Ioc u (min u' T) ×ˢ B =
@@ -332,10 +334,10 @@ private theorem integral_compensatedSum_mul_compensatedSum_step [SFinite ν]
   rw [P.integral_step_mul_step ν r r' u u' T a b hA hB]
   simp only [compensatedSum_step N _ _ _ hA, compensatedSum_step N _ _ _ hB,
     ← Measure.measureReal_nnvolume_prod_Ioc, mul_mul_mul_comm (a _) _ (b _)]
-  rw [hN.integral_mul_measureReal_sub_mul_measureReal_sub (c := fun ω ↦ a ω * b ω) (C := C * C')
-    ((ha.mono (ℱ.mono hru) le_rfl).mul hb) (fun ω ↦ by
-      rw [abs_mul]
-      exact mul_le_mul (hC ω) (hC' ω) (abs_nonneg _) ((abs_nonneg _).trans (hC ω)))
+  rw [hN.integral_mul_measureReal_sub_mul_measureReal_sub (c := fun ω ↦ a ω * b ω)
+    hab (.of_bound (hab.mono (ℱ.le u) le_rfl).aestronglyMeasurable (C * C') (.of_forall fun ω ↦ by
+      rw [norm_mul]
+      exact mul_le_mul (hC ω) (hC' ω) (abs_nonneg _) ((abs_nonneg _).trans (hC ω))))
     (measurableSet_Ioc.prod hA) (nnvolume.prod_Ioc_prod_lt_top ν hνA _ _).ne
     (measurableSet_Ioc.prod hB) (nnvolume.prod_Ioc_prod_lt_top ν hνB _ _).ne
     (prod_mono Ioc_subset_Ioi_self (subset_univ B)), hS, measureReal_prod_prod,

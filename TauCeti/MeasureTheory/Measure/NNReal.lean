@@ -196,7 +196,8 @@ theorem nnvolume_prod_Ioc {E : Type*} [MeasurableSpace E] (Q : Measure E) [SFini
   rw [Measure.prod_prod, TauCeti.nnvolume_Ioc]
 
 /-- The product of half-line Lebesgue measure with an s-finite measure `Q` gives the rectangle
-`(s, t] × A` the real mass `(t - s) Q(A)`. -/
+`(s, t] × A` the real mass `(t - s) Q(A)`, with truncated subtraction, so the mass is `0` for
+`t ≤ s`. -/
 theorem measureReal_nnvolume_prod_Ioc {E : Type*} [MeasurableSpace E] (Q : Measure E) [SFinite Q]
     (s t : ℝ≥0) (A : Set E) :
     (TauCeti.nnvolume.prod Q).real (Ioc s t ×ˢ A) = (t - s : ℝ≥0) * Q.real A := by

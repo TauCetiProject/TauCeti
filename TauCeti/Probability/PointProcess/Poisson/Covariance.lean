@@ -376,10 +376,12 @@ theorem IsPoissonRandomMeasure.variance_integral (h : IsPoissonRandomMeasure P N
     h.covariance_integral hf₁ hf₂ hf₁ hf₂]
   simp only [sq]
 
-/-- The count of a Poisson random measure on a measurable set of finite intensity is square
-integrable. -/
+/-- The real-valued count of a Poisson random measure on a measurable set is square integrable. On a
+set of infinite intensity the count is almost surely infinite, and its real value is `0`. -/
 theorem IsPoissonRandomMeasure.memLp_two_measureReal (h : IsPoissonRandomMeasure P N Λ) {A : Set X}
-    (hA : MeasurableSet A) (hΛA : Λ A ≠ ∞) : MemLp (fun ω ↦ (N ω).real A) 2 P := by
+    (hA : MeasurableSet A) : MemLp (fun ω ↦ (N ω).real A) 2 P := by
+  by_cases hΛA : Λ A = ∞
+  · exact MemLp.zero.ae_eq ((h.ae_eq_top hA hΛA).mono fun ω hω ↦ by simp [measureReal_def, hω])
   have hi : Integrable (A.indicator (1 : X → ℝ)) Λ :=
     (integrable_indicator_iff hA).2 (integrableOn_const hΛA)
   have hL : MemLp (A.indicator (1 : X → ℝ)) 2 Λ :=
