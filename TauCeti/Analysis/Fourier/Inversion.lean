@@ -46,6 +46,10 @@ height, by a constant times the L1 norm of its derivative.
 * `MeasureTheory.Integrable.sinc_kernel_smul_comp_sub_left`,
   `MeasureTheory.Integrable.integrableOn_inv_smul_comp_sub_left`: integrability of the kernel, and
   of `u⁻¹` off a window around `0`, against `f (x - u)`.
+* `MeasureTheory.Integrable.intervalIntegral_sinc_kernel_smul_comp_sub_left`: the kernel's
+  integral over `[-δ, δ]` as a Dirichlet integral over `[0, δ]`.
+* `MeasureTheory.Integrable.tendsto_setIntegral_compl_sinc_kernel_smul_comp_sub_left`: the
+  kernel's integral off a window around `0` tends to `0`.
 * `MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier`: pointwise norm
   convergence of symmetric truncations under the local Dini condition.
 * `Real.exists_bound_intervalIntegral_fourierInv_fourier`: uniform control by the L1
@@ -239,6 +243,50 @@ theorem MeasureTheory.Integrable.integrableOn_inv_smul_comp_sub_left (hf : Integ
   rw [norm_inv, Real.norm_eq_abs]
   refine inv_anti₀ hR (le_of_not_gt fun h ↦ hu ?_)
   exact ⟨(abs_lt.1 h).1, (abs_lt.1 h).2.le⟩
+
+/-- On a symmetric window the sinc kernel folds onto `[0, δ]`, where it is `sin (2πTu) / (πu)`
+against `f (x + u) + f (x - u)`. The formula holds for every real `δ`, with the usual orientation
+of interval integrals. -/
+theorem MeasureTheory.Integrable.intervalIntegral_sinc_kernel_smul_comp_sub_left
+    (hf : Integrable f) (x T δ : ℝ) :
+    ∫ u in -δ..δ, (2 * T * Real.sinc (2 * π * T * u)) • f (x - u) =
+      π⁻¹ • ∫ u in 0..δ, (Real.sin (2 * π * T * u) / u) • (f (x + u) + f (x - u)) := by
+  have hi (a b : ℝ) {g : ℝ → F} (hg : Integrable g) :
+      IntervalIntegrable (fun u ↦ (2 * T * Real.sinc (2 * π * T * u)) • g u) volume a b :=
+    (hg.intervalIntegrable).continuousOn_smul (by fun_prop : Continuous fun u : ℝ ↦
+      2 * T * Real.sinc (2 * π * T * u)).continuousOn
+  have hneg := intervalIntegral.integral_comp_neg (a := 0) (b := δ)
+    (fun u ↦ (2 * T * Real.sinc (2 * π * T * u)) • f (x - u))
+  simp only [neg_zero, mul_neg, Real.sinc_neg, sub_neg_eq_add] at hneg
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi (-δ) 0 (hf.comp_sub_left x))
+    (hi 0 δ (hf.comp_sub_left x)), ← hneg, ← intervalIntegral.integral_add
+      (hi 0 δ (hf.comp_add_left x)) (hi 0 δ (hf.comp_sub_left x)),
+    ← intervalIntegral.integral_smul]
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with u hu _
+  rw [Real.two_mul_mul_sinc_two_pi_mul hu, ← smul_add, smul_smul]
+  congr 1
+  field_simp
+
+/-- Off a window around `u = 0`, the sinc-kernel integral of an integrable function tends to `0`
+as the truncation height grows, by the Riemann–Lebesgue lemma applied to `f (x - u) / u`. -/
+theorem MeasureTheory.Integrable.tendsto_setIntegral_compl_sinc_kernel_smul_comp_sub_left
+    (hf : Integrable f) (x : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun T ↦ ∫ u in (Set.Ioc (-δ) δ)ᶜ,
+      (2 * T * Real.sinc (2 * π * T * u)) • f (x - u)) atTop (𝓝 0) := by
+  have h := (((integrable_indicator_iff measurableSet_Ioc.compl).2
+    (hf.integrableOn_inv_smul_comp_sub_left x hδ)).tendsto_integral_sin_smul_atTop).const_smul π⁻¹
+  rw [smul_zero] at h
+  refine h.congr fun T ↦ ?_
+  rw [← MeasureTheory.integral_smul, ← integral_indicator measurableSet_Ioc.compl]
+  refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
+  by_cases hu : u ∈ Set.Ioc (-δ) δ
+  · simp [hu]
+  have hu0 : u ≠ 0 := fun h ↦ hu (h ▸ ⟨by linarith, hδ.le⟩)
+  simp only [Set.indicator_of_mem (show u ∈ (Set.Ioc (-δ) δ)ᶜ from hu), smul_smul,
+    Real.two_mul_mul_sinc_two_pi_mul hu0]
+  congr 1
+  field_simp
 
 end RealScalars
 

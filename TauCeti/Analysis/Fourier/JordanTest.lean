@@ -173,53 +173,6 @@ private theorem BoundedVariationOn.tendsto_comp_sub_leftLim [CompleteSpace E] {f
   (hf.tendsto_leftLim_of_mem_nhdsLT (Icc_mem_nhdsLT_of_mem ⟨by linarith, by linarith⟩)).comp
     (by rw [Tendsto, map_subLeft_nhdsGT, sub_zero] : Tendsto (x - ·) (𝓝[>] 0) (𝓝[<] x))
 
-section Kernel
-
-variable [NormedSpace ℝ E]
-
-/-- On a symmetric window the sinc kernel folds onto `[0, δ]`, where it is `sin (2πTu) / (πu)`. -/
-private theorem intervalIntegral_sinc_kernel_smul {f : ℝ → E} (hf : Integrable f) (x T δ : ℝ) :
-    ∫ u in -δ..δ, (2 * T * sinc (2 * π * T * u)) • f (x - u) =
-      π⁻¹ • ∫ u in 0..δ, (sin (2 * π * T * u) / u) • (f (x + u) + f (x - u)) := by
-  have hi (a b : ℝ) {g : ℝ → E} (hg : Integrable g) :
-      IntervalIntegrable (fun u ↦ (2 * T * sinc (2 * π * T * u)) • g u) volume a b :=
-    (hg.intervalIntegrable).continuousOn_smul (by fun_prop : Continuous fun u : ℝ ↦
-      2 * T * sinc (2 * π * T * u)).continuousOn
-  have hneg := intervalIntegral.integral_comp_neg (a := 0) (b := δ)
-    (fun u ↦ (2 * T * sinc (2 * π * T * u)) • f (x - u))
-  simp only [neg_zero, mul_neg, sinc_neg, sub_neg_eq_add] at hneg
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hi (-δ) 0 (hf.comp_sub_left x))
-    (hi 0 δ (hf.comp_sub_left x)), ← hneg, ← intervalIntegral.integral_add
-      (hi 0 δ (hf.comp_add_left x)) (hi 0 δ (hf.comp_sub_left x)),
-    ← intervalIntegral.integral_smul]
-  refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with u hu _
-  rw [two_mul_mul_sinc_two_pi_mul hu, ← smul_add, smul_smul]
-  congr 1
-  field_simp
-
-/-- Off a window around `0`, the sinc-kernel integral tends to `0`, by the Riemann–Lebesgue
-lemma applied to `f (x - u) / u`. -/
-private theorem tendsto_setIntegral_compl_sinc_kernel_smul {f : ℝ → E} (hf : Integrable f)
-    (x : ℝ) {δ : ℝ} (hδ : 0 < δ) :
-    Tendsto (fun T ↦ ∫ u in (Ioc (-δ) δ)ᶜ, (2 * T * sinc (2 * π * T * u)) • f (x - u))
-      atTop (𝓝 0) := by
-  have h := (((integrable_indicator_iff measurableSet_Ioc.compl).2
-    (hf.integrableOn_inv_smul_comp_sub_left x hδ)).tendsto_integral_sin_smul_atTop).const_smul π⁻¹
-  rw [smul_zero] at h
-  refine h.congr fun T ↦ ?_
-  rw [← integral_smul, ← integral_indicator measurableSet_Ioc.compl]
-  refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
-  by_cases hu : u ∈ Ioc (-δ) δ
-  · simp [hu]
-  have hu0 : u ≠ 0 := fun h ↦ hu (h ▸ ⟨by linarith, hδ.le⟩)
-  simp only [indicator_of_mem (show u ∈ (Ioc (-δ) δ)ᶜ from hu), smul_smul,
-    two_mul_mul_sinc_two_pi_mul hu0]
-  congr 1
-  field_simp
-
-end Kernel
-
 /-- **Fourier inversion at a point of bounded variation (Jordan's test).** If `f : ℝ → E` is
 integrable and of bounded variation on `[x - δ, x + δ]` for some `δ > 0`, then the symmetric
 partial inverse Fourier integrals `∫_{-T}^T 𝐞(t x) 𝓕 f(t) dt` converge to the mean
@@ -249,7 +202,8 @@ theorem MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier_of_
     congr 1
     field_simp
   rw [hlim]
-  refine (hwin.add (tendsto_setIntegral_compl_sinc_kernel_smul hf x hδ)).congr fun T ↦ ?_
+  refine (hwin.add
+    (hf.tendsto_setIntegral_compl_sinc_kernel_smul_comp_sub_left x hδ)).congr fun T ↦ ?_
   have hreal (u : ℝ) : (2 * T * sinc (2 * π * T * u) : ℂ) • f (x - u) =
       (2 * T * sinc (2 * π * T * u)) • f (x - u) := by
     rw [← Complex.coe_smul]
@@ -258,7 +212,8 @@ theorem MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier_of_
   simp_rw [hreal]
   rw [← integral_add_compl (s := Ioc (-δ) δ) measurableSet_Ioc
       (hf.sinc_kernel_smul_comp_sub_left x T),
-    ← intervalIntegral.integral_of_le (by linarith), intervalIntegral_sinc_kernel_smul hf,
+    ← intervalIntegral.integral_of_le (by linarith),
+    hf.intervalIntegral_sinc_kernel_smul_comp_sub_left,
     Function.comp_apply, Function.comp_apply, ← intervalIntegral.integral_add
       ((hf.comp_add_left x).intervalIntegrable.sin_mul_div_smul _)
       ((hf.comp_sub_left x).intervalIntegrable.sin_mul_div_smul _)]

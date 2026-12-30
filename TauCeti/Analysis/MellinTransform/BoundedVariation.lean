@@ -10,6 +10,7 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Analysis.LaplaceTransform.BoundedVariation
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.TruncatedInversion
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.EMetricSpace.BoundedVariation.OneSidedLimits
 
 /-!
@@ -46,30 +47,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E]
 
-/-- Near `-log x₀`, the map `u ↦ e^{-u}` sends left neighbourhoods to right neighbourhoods of
-`x₀`. -/
-private theorem tendsto_exp_neg_nhdsLT {x₀ : ℝ} (hx₀ : 0 < x₀) :
-    Tendsto (fun u ↦ Real.exp (-u)) (𝓝[<] (-Real.log x₀)) (𝓝[>] x₀) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · have h := ((Real.continuous_exp.comp continuous_neg).tendsto (-Real.log x₀)).mono_left
-      (nhdsWithin_le_nhds (s := Iio (-Real.log x₀)))
-    simpa [Function.comp_def, Real.exp_log hx₀] using h
-  · filter_upwards [self_mem_nhdsWithin] with u (hu : u < -Real.log x₀)
-    rw [mem_Ioi, ← Real.exp_log hx₀]
-    exact Real.exp_lt_exp.2 (by linarith)
-
-/-- Near `-log x₀`, the map `u ↦ e^{-u}` sends right neighbourhoods to left neighbourhoods of
-`x₀`. -/
-private theorem tendsto_exp_neg_nhdsGT {x₀ : ℝ} (hx₀ : 0 < x₀) :
-    Tendsto (fun u ↦ Real.exp (-u)) (𝓝[>] (-Real.log x₀)) (𝓝[<] x₀) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · have h := ((Real.continuous_exp.comp continuous_neg).tendsto (-Real.log x₀)).mono_left
-      (nhdsWithin_le_nhds (s := Ioi (-Real.log x₀)))
-    simpa [Function.comp_def, Real.exp_log hx₀] using h
-  · filter_upwards [self_mem_nhdsWithin] with u (hu : -Real.log x₀ < u)
-    rw [mem_Iio, ← Real.exp_log hx₀]
-    exact Real.exp_lt_exp.2 (by linarith)
-
 /-- Bounded variation of `f` near `x₀ > 0` gives bounded variation of `u ↦ f(e^{-u})` near
 `-log x₀`. -/
 private theorem exists_boundedVariationOn_comp_exp_neg {f : ℝ → E} {x₀ δ : ℝ} (hx₀ : 0 < x₀)
@@ -99,14 +76,18 @@ theorem tendsto_truncated_mellinInv_of_boundedVariationOn [NormedSpace ℂ E] [C
       atTop (𝓝 ((2 : ℝ)⁻¹ • (Function.leftLim f x₀ + Function.rightLim f x₀))) := by
   obtain ⟨δ', hδ', hbvg⟩ := exists_boundedVariationOn_comp_exp_neg hx₀ hδ hbv
   -- left and right exchange under `u = -log t`
+  have hlt : Tendsto (fun u ↦ Real.exp (-u)) (𝓝[<] (-Real.log x₀)) (𝓝[>] x₀) := by
+    simpa only [neg_neg, Real.exp_log hx₀] using Real.tendsto_exp_neg_nhdsLT (-Real.log x₀)
+  have hgt : Tendsto (fun u ↦ Real.exp (-u)) (𝓝[>] (-Real.log x₀)) (𝓝[<] x₀) := by
+    simpa only [neg_neg, Real.exp_log hx₀] using Real.tendsto_exp_neg_nhdsGT (-Real.log x₀)
   have hleft : Function.leftLim (fun u ↦ f (Real.exp (-u))) (-Real.log x₀) =
       Function.rightLim f x₀ :=
     leftLim_eq_of_tendsto ((hbv.tendsto_rightLim_of_mem_nhdsGT
-      (Icc_mem_nhdsGT_of_mem ⟨by linarith, by linarith⟩)).comp (tendsto_exp_neg_nhdsLT hx₀))
+      (Icc_mem_nhdsGT_of_mem ⟨by linarith, by linarith⟩)).comp hlt)
   have hright : Function.rightLim (fun u ↦ f (Real.exp (-u))) (-Real.log x₀) =
       Function.leftLim f x₀ :=
     rightLim_eq_of_tendsto ((hbv.tendsto_leftLim_of_mem_nhdsLT
-      (Icc_mem_nhdsLT_of_mem ⟨by linarith, by linarith⟩)).comp (tendsto_exp_neg_nhdsGT hx₀))
+      (Icc_mem_nhdsLT_of_mem ⟨by linarith, by linarith⟩)).comp hgt)
   -- the Laplace form for `g(u) = f(e^{-u})` at `u₀ = -log x₀`, with `c = σ`
   have H := tendsto_truncated_laplaceInv_of_boundedVariationOn
     ((mellinConvergent_ofReal_iff_integrable_exp_smul f σ).mp hf) hδ' hbvg
