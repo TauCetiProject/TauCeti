@@ -278,8 +278,8 @@ theorem quasiIso_unstableCochainMap_of_isRepresenting [Countable ι] (h : hX.IsM
     (q := (ContinuousMap.subtypeVal univ).comp (MoorePathPullback.proj θ' PUnit.unit))
     (fun g y ↦ by simp) MooreReplacementPullback.appendFromMap_op_smul hΨ (g := e.toFun)
     e.quasiIso_normalizedCubicalChainComplex_map (fun x y ↦ by
-      refine (congrArg Subtype.val ((MooreReplacement.pullbackIdHomotopyEquiv_apply θ' _).trans
-        (MooreReplacementPullback.fst_appendFromMap (x, y)))).trans ?_
+      rw [ContinuousMap.HomotopyEquiv.trans_apply, MooreReplacement.pullbackIdHomotopyEquiv_apply,
+        ← Function.Pullback.fst, MooreReplacementPullback.fst_appendFromMap]
       simp)
   rw [augmentedPairingCochainMap_def] at key
   -- The critical points in the region `M` are the critical points, with the same matrix and chains.

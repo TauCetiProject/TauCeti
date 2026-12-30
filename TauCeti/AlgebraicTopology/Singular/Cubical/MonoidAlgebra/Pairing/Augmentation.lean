@@ -154,6 +154,12 @@ theorem cubicalChainPairing_comp_snd (q : C(Y, Z)) (σ : cubicalChainModule X H 
     (q.comp (ContinuousMap.snd : C(Unit × Y, Y))) (ContinuousMap.const X ()) σ c
   rw [cubicalChainModuleLinearMap_const, map_smul, LinearMap.smul_apply,
     cubicalChainModulePoint_def, cubicalChainPairing_lof_point_left] at h
+  -- Both the constant map on the first factor and the inclusion at its point are forgotten.
+  have h₁ : (q.comp ContinuousMap.snd).comp ((ContinuousMap.const X ()).prodMap (.id Y)) =
+      q.comp ContinuousMap.snd := by ext; simp
+  have h₂ : (q.comp ContinuousMap.snd).comp ((ContinuousMap.const Y ()).prodMk (.id Y)) = q := by
+    ext; simp
+  rw [h₁, h₂] at h
   exact h.symm
 
 /-- **The pairing along the second projection** only sees the augmentation of the first chain:
