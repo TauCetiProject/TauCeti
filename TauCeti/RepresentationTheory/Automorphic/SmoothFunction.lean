@@ -394,6 +394,13 @@ theorem rightTranslate_apply (y : G × D) (f : adelicSmoothFunctions I G D) (p :
     (rightTranslate I G D y f).val p = f.val (p.1 * y.1, p.2 * y.2) := by
   exact Representation.rightRegular_apply (k := ℂ) y f.val p
 
+/-- Right translation fixes the constant function one. -/
+@[simp]
+theorem rightTranslate_one (y : G × D) :
+    rightTranslate I G D y (1 : adelicSmoothFunctions I G D) = 1 := by
+  refine Subtype.ext (funext fun p ↦ ?_)
+  simp
+
 /-- Right translation by `y` carries level `J` to level `y.2 J y.2⁻¹`. -/
 theorem rightTranslate_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D}
     (hf : f.val ∈ level I G J) (y : G × D) :
