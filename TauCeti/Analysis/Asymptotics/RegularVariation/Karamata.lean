@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
@@ -25,9 +26,9 @@ is the case `c = 0`.
 This is how the tail `x ↦ P(X > x)` of a law with infinite mean is compared with its integral,
 the truncated mean, in renewal theory and for domains of attraction of stable laws.
 
-If the index is `ρ < -1`, then `U` is integrable at `∞`, and the same comparison holds for the
-integrals over `(x, ∞)`: `x * U x / ∫ t in Ioi x, U t → -(ρ + 1)`. This gives the tail of a law
-with a regularly varying density.
+If the index is `ρ < -1`, then `U` is integrable at `∞`, and for `ρ ≤ -1` the same comparison holds
+for the integrals over `(x, ∞)`: `x * U x / ∫ t in Ioi x, U t → -(ρ + 1)`. This gives the tail of a
+law with a regularly varying density.
 
 ## Main results
 
@@ -40,11 +41,14 @@ with a regularly varying density.
   `TauCeti.IsRegularlyVarying.integral_of_neg_one_lt`, `TauCeti.IsRegularlyVarying.integral`:
   the integral `x ↦ ∫ t in c..x, U t` is regularly varying with index `ρ + 1` when it is
   eventually positive, when `ρ > -1`, and when `ρ ≥ -1` and `U ≥ 0` on `(c, ∞)`.
-* `TauCeti.IsRegularlyVarying.eventually_integrableOn_Ioi`,
-  `TauCeti.IsRegularlyVarying.tendsto_mul_div_integral_Ioi`,
-  `TauCeti.IsRegularlyVarying.integral_Ioi`: for `ρ < -1`, `U` is integrable on `(x, ∞)` for large
-  `x`, `x * U x / ∫ t in Ioi x, U t → -(ρ + 1)`, and `x ↦ ∫ t in Ioi x, U t` is regularly varying
-  with index `ρ + 1` (Bingham–Goldie–Teugels, Theorem 1.5.11(ii) with `σ = 0`).
+* `TauCeti.IsRegularlyVarying.eventually_integrableOn_Ioi`: for `ρ < -1`, `U` is integrable on
+  `(x, ∞)` for large `x`.
+* `TauCeti.IsRegularlyVarying.tendsto_mul_div_integral_Ioi`: **Karamata's theorem** for the
+  integrals over `(x, ∞)`, for `ρ ≤ -1`, `x * U x / ∫ t in Ioi x, U t → -(ρ + 1)`
+  (Bingham–Goldie–Teugels, Theorem 1.5.11(ii) with `σ = 0`).
+* `TauCeti.IsRegularlyVarying.integral_Ioi`,
+  `TauCeti.IsRegularlyVarying.integral_Ioi_of_lt_neg_one`: `x ↦ ∫ t in Ioi x, U t` is regularly
+  varying with index `ρ + 1` when `U` is integrable at `∞`, and when `U` is measurable and `ρ < -1`.
 
 ## Implementation notes
 
@@ -60,6 +64,9 @@ from below; so `|V x| / (x * U x) → ∞`. No sign condition on `U` is needed f
 
 For `ρ < -1` the integral over `(x, ∞)` is `x * U x` times `∫ s in Ioi 1, U (x * s) / U x`, and
 Potter's bound dominates the integrand by a multiple of `s ^ ((ρ - 1) / 2)`, which is integrable.
+For `ρ = -1` that integral, if finite, is at least the piece over `[x, x * b]`, which is asymptotic
+to `log b * x * U x`; let `b → ∞`. The regular variation of `x ↦ ∫ t in Ioi x, U t` needs neither
+argument: the limit `U (t * l) / U t → l ^ ρ` can be integrated over `t ∈ (x, ∞)`.
 
 ## References
 
@@ -387,7 +394,7 @@ theorem IsRegularlyVarying.eventually_integrableOn_Ioi (h : IsRegularlyVarying �
   obtain ⟨hpos, -, hle⟩ := hx₀ t (hx.trans (mem_Ioi.1 ht).le)
   rwa [Real.norm_of_nonneg hpos.le]
 
-/-- The reciprocal form of `IsRegularlyVarying.tendsto_mul_div_integral_Ioi`. -/
+/-- The reciprocal form of `IsRegularlyVarying.tendsto_mul_div_integral_Ioi`, for `ρ < -1`. -/
 private theorem tendsto_integral_Ioi_div_mul_self (h : IsRegularlyVarying ρ U) (hU : Measurable U)
     (hρ : ρ < -1) :
     Tendsto (fun x ↦ (∫ t in Ioi x, U t) / (x * U x)) atTop (𝓝 (-(ρ + 1))⁻¹) := by
@@ -417,20 +424,80 @@ private theorem tendsto_integral_Ioi_div_mul_self (h : IsRegularlyVarying ρ U) 
   rw [MeasureTheory.integral_div, ← hsubst, mul_div_mul_left _ _ hx.ne']
 
 /-- **Karamata's theorem** for integrals over `(x, ∞)`: if `U` is measurable and regularly varying
-with index `ρ < -1`, then `x * U x / ∫ t in Ioi x, U t → -(ρ + 1)`. -/
+with index `ρ ≤ -1`, then `x * U x / ∫ t in Ioi x, U t → -(ρ + 1)`. If `ρ = -1` and `U` is not
+integrable at `∞`, the integrals are `0` by convention, and so is the quotient. -/
 theorem IsRegularlyVarying.tendsto_mul_div_integral_Ioi (h : IsRegularlyVarying ρ U)
-    (hU : Measurable U) (hρ : ρ < -1) :
+    (hU : Measurable U) (hρ : ρ ≤ -1) :
     Tendsto (fun x ↦ x * U x / ∫ t in Ioi x, U t) atTop (𝓝 (-(ρ + 1))) := by
-  simpa only [inv_div, inv_inv] using (tendsto_integral_Ioi_div_mul_self h hU hρ).inv₀
-    (inv_ne_zero (by linarith : -(ρ + 1) ≠ 0))
+  rcases hρ.lt_or_eq with hρ | rfl
+  · simpa only [inv_div, inv_inv] using (tendsto_integral_Ioi_div_mul_self h hU hρ).inv₀
+      (inv_ne_zero (by linarith : -(ρ + 1) ≠ 0))
+  · -- If `U` is integrable on `(x, ∞)`, its integral is at least the one over `[x, x * b]`, which
+    -- is asymptotic to `log b * x * U x`, for every `b`.
+    rw [neg_add_cancel, neg_zero, Metric.tendsto_nhds]
+    intro ε hε
+    have hb : 1 < Real.exp (2 / ε) := Real.one_lt_exp_iff.2 (by positivity)
+    have hlim := h.tendsto_integral_div_mul hU one_pos (one_pos.trans hb)
+    simp only [Real.rpow_neg_one] at hlim
+    rw [integral_inv_of_pos one_pos (one_pos.trans hb), div_one, Real.log_exp] at hlim
+    filter_upwards [hlim.eventually (lt_mem_nhds (by gcongr; norm_num : 1 / ε < 2 / ε)),
+      eventually_forall_ge_atTop.2 h.eventually_pos, eventually_gt_atTop 0] with x hx hpos hx0
+    have hW : 0 < x * U x := mul_pos hx0 (hpos x le_rfl)
+    rw [Real.dist_eq, sub_zero]
+    by_cases hint : IntegrableOn U (Ioi x)
+    · rw [mul_one, lt_div_iff₀ hW, integral_of_le (le_mul_of_one_le_right hx0.le hb.le)] at hx
+      have hV : 1 / ε * (x * U x) < ∫ t in Ioi x, U t :=
+        hx.trans_le <| setIntegral_mono_set hint
+          (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ (hpos t (mem_Ioi.1 ht).le).le)
+          Ioc_subset_Ioi_self.eventuallySubset
+      have hV0 : 0 < ∫ t in Ioi x, U t := lt_trans (by positivity) hV
+      rw [abs_of_pos (div_pos hW hV0), div_lt_iff₀ hV0]
+      rwa [one_div, inv_mul_lt_iff₀ hε] at hV
+    · -- Otherwise the integral is `0` by convention, and so is the quotient.
+      rwa [integral_undef hint, div_zero, abs_zero]
+
+/-- If `U` is regularly varying with index `ρ` and integrable on `(x, ∞)` for large `x`, then
+`x ↦ ∫ t in Ioi x, U t` is regularly varying with index `ρ + 1`. This includes the index `ρ = -1`.
+For measurable `U` and `ρ < -1` integrability is automatic, see
+`IsRegularlyVarying.integral_Ioi_of_lt_neg_one`. -/
+theorem IsRegularlyVarying.integral_Ioi (h : IsRegularlyVarying ρ U)
+    (hint : ∀ᶠ x in atTop, IntegrableOn U (Ioi x)) :
+    IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in Ioi x, U t) := by
+  have hV : ∀ᶠ x in atTop, 0 < ∫ t in Ioi x, U t := by
+    filter_upwards [hint, eventually_forall_ge_atTop.2 h.eventually_pos] with x hx hpos
+    exact setIntegral_pos_of_ae_pos (by simp) hx
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ hpos t (mem_Ioi.1 ht).le)
+  refine ⟨hV, fun l hl ↦ ?_⟩
+  -- Integrate `U (t * l) / U t → l ^ ρ` over `t ∈ (x, ∞)`.
+  have hlim : Tendsto (fun x ↦ (∫ t in Ioi x, U (t * l)) / ∫ t in Ioi x, U t) atTop
+      (𝓝 (l ^ ρ)) := by
+    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+    filter_upwards [hV, hint, (tendsto_id.atTop_mul_const hl).eventually hint,
+      eventually_forall_ge_atTop.2 (h.eventually_pos.and
+        (Metric.tendsto_nhds.1 (h.tendsto_div l hl) (ε / 2) (half_pos hε)))] with x hVx hx hxl hU
+    have hx' : IntegrableOn (fun t ↦ U (t * l)) (Ioi x) :=
+      (integrableOn_Ioi_comp_mul_right_iff U x hl).2 hxl
+    have hle : ‖∫ t in Ioi x, (U (t * l) - l ^ ρ * U t)‖ ≤ ∫ t in Ioi x, ε / 2 * U t := by
+      refine norm_integral_le_of_norm_le (hx.const_mul _)
+        (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_)
+      obtain ⟨hpos, hdist⟩ := hU t (mem_Ioi.1 ht).le
+      rw [Real.dist_eq, div_sub' hpos.ne', abs_div, abs_of_pos hpos, div_lt_iff₀ hpos] at hdist
+      rw [Real.norm_eq_abs, mul_comm (l ^ ρ)]
+      exact hdist.le
+    rw [integral_sub hx' (hx.const_mul _), MeasureTheory.integral_const_mul,
+      MeasureTheory.integral_const_mul, Real.norm_eq_abs, mul_comm (l ^ ρ)] at hle
+    rw [Real.dist_eq, div_sub' hVx.ne', abs_div, abs_of_pos hVx, div_lt_iff₀ hVx]
+    exact hle.trans_lt (by gcongr; exact half_lt_self hε)
+  rw [Real.rpow_add_one hl.ne']
+  refine (hlim.mul_const l).congr fun x ↦ ?_
+  rw [integral_comp_mul_right_Ioi U x hl, smul_eq_mul]
+  field_simp
 
 /-- **Karamata's theorem** for `ρ < -1`: if `U` is measurable and regularly varying with index
 `ρ < -1`, then `x ↦ ∫ t in Ioi x, U t` is regularly varying with index `ρ + 1`. -/
-theorem IsRegularlyVarying.integral_Ioi (h : IsRegularlyVarying ρ U) (hU : Measurable U)
-    (hρ : ρ < -1) : IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in Ioi x, U t) := by
-  have hxU : IsRegularlyVarying (ρ + 1) (fun x ↦ x * U x) := by
-    simpa only [Real.rpow_one, add_comm] using (isRegularlyVarying_rpow 1).mul h
-  exact hxU.of_tendsto_div (tendsto_integral_Ioi_div_mul_self h hU hρ)
-    (inv_pos.2 (by linarith))
+theorem IsRegularlyVarying.integral_Ioi_of_lt_neg_one (h : IsRegularlyVarying ρ U)
+    (hU : Measurable U) (hρ : ρ < -1) :
+    IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in Ioi x, U t) :=
+  h.integral_Ioi (h.eventually_integrableOn_Ioi hU hρ)
 
 end TauCeti

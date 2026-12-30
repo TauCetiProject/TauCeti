@@ -85,9 +85,10 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measure_Ici_eq_singleton_add_Ioi`,
   `MeasureTheory.Measure.measureReal_Ici_eq_singleton_add_Ioi`: on a partial order with measurable
   singletons, the mass of `[a, ∞)` is the mass of `{a}` plus the mass of `(a, ∞)`.
-* `MeasureTheory.Measure.exists_isProbabilityMeasure_forall_subset_Ioi`: a finite measure on `ℝ≥0`
-  agrees on some `(x₁, ∞)` with a probability measure without atom at `0`, so every tail behaviour
-  at `∞` of a finite measure is that of a probability law.
+* `MeasureTheory.Measure.exists_isProbabilityMeasure_forall_subset_Ioi`: a finite measure on a
+  linear order without a greatest element agrees on some `(x₁, ∞)` with a probability measure
+  without mass on a given `(-∞, a]`, so every tail behaviour at `∞` of a finite measure is that of a
+  probability law.
 -/
 
 public section
@@ -544,21 +545,28 @@ theorem measureReal_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α)
 
 end SingletonAddIoi
 
-/-- A finite measure on `ℝ≥0` can be changed near `0` into a probability measure without atom at
-`0`: the two agree on all subsets of some `(x₁, ∞)`. -/
-theorem exists_isProbabilityMeasure_forall_subset_Ioi (μ : Measure ℝ≥0) [IsFiniteMeasure μ] :
-    ∃ F : Measure ℝ≥0, IsProbabilityMeasure F ∧ F {0} = 0 ∧
-      ∃ x₁ : ℝ≥0, ∀ s ⊆ Ioi x₁, F s = μ s := by
+/-- On a linear order without a greatest element, a finite measure can be changed on some
+`(-∞, x₁]` into a probability measure without mass on a given `(-∞, a]`: the two agree on all
+subsets of `(x₁, ∞)`. -/
+theorem exists_isProbabilityMeasure_forall_subset_Ioi {α : Type*} [LinearOrder α] [NoMaxOrder α]
+    [TopologicalSpace α] [ClosedIicTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    [(atTop : Filter α).IsCountablyGenerated] (μ : Measure α) [IsFiniteMeasure μ] (a : α) :
+    ∃ F : Measure α, IsProbabilityMeasure F ∧ F (Iic a) = 0 ∧
+      ∃ x₁ : α, ∀ s ⊆ Ioi x₁, F s = μ s := by
+  have : Nonempty α := ⟨a⟩
   obtain ⟨x₁, hμ, hx₁⟩ := ((μ.tendsto_measureReal_Ioi_atTop.eventually_le_const one_pos).and
-    (eventually_gt_atTop 0)).exists
+    (eventually_gt_atTop a)).exists
   rw [measureReal_def, ← ENNReal.toReal_one,
     ENNReal.toReal_le_toReal (measure_ne_top _ _) ENNReal.one_ne_top] at hμ
-  -- Replace the mass of `[0, x₁]` by a point mass at `x₁`.
+  -- Replace the mass of `(-∞, x₁]` by a point mass at `x₁`.
   refine ⟨μ.restrict (Ioi x₁) + (1 - μ (Ioi x₁)) • .dirac x₁, ⟨?_⟩, ?_, x₁, fun s hs ↦ ?_⟩
   · simp [add_tsub_cancel_of_le hμ]
-  · simp [hx₁.ne', Measure.restrict_apply]
-  · have hx₁s : x₁ ∉ s := fun h ↦ (hs h).false
-    simp [Measure.restrict_eq_self μ hs, hx₁s]
+  · have hdisj : Iic a ∩ Ioi x₁ = ∅ := (Iic_disjoint_Ioi hx₁.le).inter_eq
+    simp [Measure.restrict_apply measurableSet_Iic, Measure.dirac_apply' _ measurableSet_Iic,
+      hdisj, hx₁]
+  · have hdirac : Measure.dirac x₁ s = 0 :=
+      measure_mono_null hs (by simp [Measure.dirac_apply' _ measurableSet_Ioi])
+    simp [Measure.restrict_eq_self μ hs, hdirac]
 
 end Measure
 

@@ -249,7 +249,7 @@ theorem IsRegularlyVarying.exists_measure_map_coe_eq_withDensity {α : ℝ} {A :
     rw [hrestrict]
     exact ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
       (hgpos t (hx.trans (mem_Ioi.1 ht).le)).le
-  have hlim := ((hgv.tendsto_mul_div_integral_Ioi hgm hρ).inv₀ (by linarith)).const_mul α
+  have hlim := ((hgv.tendsto_mul_div_integral_Ioi hgm hρ.le).inv₀ (by linarith)).const_mul α
   rw [show α * (-(-(1 + α) + 1))⁻¹ = 1 by rw [show -(-(1 + α) + 1) = α by ring,
     mul_inv_cancel₀ hα.ne']] at hlim
   refine hlim.congr' ?_
