@@ -8,7 +8,10 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RelativeModulus
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Averaging
+public import TauCeti.RepresentationTheory.Smooth.Dual.Functor
 public import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
+public import TauCeti.RepresentationTheory.Smooth.Induction
+public import TauCeti.RepresentationTheory.Smooth.Twist
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
 public import Mathlib.Topology.Separation.Connected
 
@@ -23,6 +26,8 @@ invertible. The smooth dual of `c-Ind_H^G σ` is `Ind_H^G (σ^∨ ⊗ δ_H / δ_
 ## Main definitions
 
 * `Representation.smoothDualCompactInductionEquiv`: the isomorphism.
+* `TauCeti.SmoothRep.smoothDualCIndIso`, `TauCeti.SmoothRep.cIndCompSmoothDualIso`: the same as an
+  isomorphism in the smooth category and as an isomorphism of functors of `σ`.
 
 ## Main results
 
@@ -657,3 +662,82 @@ theorem smoothDualCompactInductionEquiv_smoothDualMap {W : Type*} [AddCommGroup 
 end Dual
 
 end Representation
+
+/-! ### The duality in the smooth category -/
+
+open CategoryTheory Representation
+
+namespace TauCeti.SmoothRep
+
+universe w u v
+
+variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {H : Subgroup G}
+  {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder A U₀)
+  (hH : IsClosed (H : Set G))
+
+/-- **The smooth dual of a compactly induced representation**: the smooth dual of `c-Ind_H^G V` is
+`Ind_H^G (V^∨ ⊗ δ_H / δ_G)`. This is `Representation.smoothDualCompactInductionEquiv` as an
+isomorphism in the smooth category. -/
+noncomputable def smoothDualCIndIso (V : SmoothRep.{max u v w} A H) :
+    smoothDualObj.{max v w} ((cIndFunctor.{u, v, max u w} A H).obj V) ≅
+      (indFunctor.{u, v, max u w} A H).obj ((twist (relativeModulus A hU₀ hA hH)
+        (isSmoothCharacter_relativeModulus hU₀ hA hH)).obj (smoothDualObj.{max v w} V)) :=
+  mkIso (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).toLinearEquiv
+    (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).toIntertwiningMap.isIntertwining'
+
+/-- The isomorphism `smoothDualCIndIso` is `Representation.smoothDualCompactInductionEquiv`. -/
+theorem smoothDualCIndIso_hom_hom_hom_apply (V : SmoothRep.{max u v w} A H)
+    (l : (smoothDualObj.{max v w} ((cIndFunctor.{u, v, max u w} A H).obj V)).obj) :
+    (smoothDualCIndIso.{w} hU₀ hA hH V).hom.hom.hom l =
+      smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH l :=
+  (rfl)
+
+/-- The inverse of `smoothDualCIndIso` is the inverse of
+`Representation.smoothDualCompactInductionEquiv`. -/
+theorem smoothDualCIndIso_inv_hom_hom_apply (V : SmoothRep.{max u v w} A H)
+    (φ : ((indFunctor.{u, v, max u w} A H).obj ((twist (relativeModulus A hU₀ hA hH)
+        (isSmoothCharacter_relativeModulus hU₀ hA hH)).obj (smoothDualObj.{max v w} V))).obj) :
+    (smoothDualCIndIso.{w} hU₀ hA hH V).inv.hom.hom φ =
+      (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).symm φ :=
+  (rfl)
+
+/-- **The isomorphism `(c-Ind_H^G V)^∨ ≅ Ind_H^G (V^∨ ⊗ δ_H / δ_G)` is natural in `V`.** -/
+@[reassoc]
+theorem smoothDualObjMap_cIndFunctor_comp_smoothDualCIndIso_hom
+    {V W : SmoothRep.{max u v w} A H} (t : V ⟶ W) :
+    smoothDualObjMap.{max v w} ((cIndFunctor.{u, v, max u w} A H).map t) ≫
+        (smoothDualCIndIso.{w} hU₀ hA hH V).hom =
+      (smoothDualCIndIso.{w} hU₀ hA hH W).hom ≫ (indFunctor.{u, v, max u w} A H).map
+        ((twist (relativeModulus A hU₀ hA hH) (isSmoothCharacter_relativeModulus hU₀ hA hH)).map
+          (smoothDualObjMap.{max v w} t)) := by
+  refine hom_ext_apply fun l ↦ indFunctor_obj_ext.{u, v, max u w} fun g ↦ ?_
+  rw [comp_hom_hom_apply, comp_hom_hom_apply]
+  -- Both functors on the right act on values by the transpose of `t`.
+  rw [indFunctor_map_hom_hom_apply_val_val.{u, v, max u w}, twist_map_hom_hom_apply,
+    smoothDualCIndIso_hom_hom_hom_apply, smoothDualCIndIso_hom_hom_hom_apply]
+  exact smoothDualCompactInductionEquiv_smoothDualMap V.obj.ρ hU₀ hA hH t.hom.hom l g
+
+/-- **The smooth dual exchanges compact and smooth induction**, up to the relative modulus: the
+isomorphisms `(c-Ind_H^G V)^∨ ≅ Ind_H^G (V^∨ ⊗ δ_H / δ_G)` as an isomorphism of contravariant
+functors of `V`. -/
+noncomputable def cIndCompSmoothDualIso :
+    cIndFunctor.{u, v, max u w} A H ⋙ smoothDualFunctor.{max v w} A G ≅
+      smoothDualFunctor.{max v w} A H ⋙ (twist (relativeModulus A hU₀ hA hH)
+        (isSmoothCharacter_relativeModulus hU₀ hA hH) ⋙ indFunctor.{u, v, max u w} A H).op :=
+  compSmoothDualFunctorIso.{max v w} (smoothDualCIndIso.{w} hU₀ hA hH)
+    (smoothDualObjMap_cIndFunctor_comp_smoothDualCIndIso_hom.{w} hU₀ hA hH)
+
+/-- The components of `cIndCompSmoothDualIso` are the inverses of `smoothDualCIndIso`. -/
+@[simp]
+theorem cIndCompSmoothDualIso_hom_app (V : SmoothRep.{max u v w} A H) :
+    (cIndCompSmoothDualIso.{w} hU₀ hA hH).hom.app V = (smoothDualCIndIso.{w} hU₀ hA hH V).inv.op :=
+  compSmoothDualFunctorIso_hom_app.{max v w} _ _ V
+
+/-- The components of the inverse of `cIndCompSmoothDualIso` are given by `smoothDualCIndIso`. -/
+@[simp]
+theorem cIndCompSmoothDualIso_inv_app (V : SmoothRep.{max u v w} A H) :
+    (cIndCompSmoothDualIso.{w} hU₀ hA hH).inv.app V = (smoothDualCIndIso.{w} hU₀ hA hH V).hom.op :=
+  compSmoothDualFunctorIso_inv_app.{max v w} _ _ V
+
+end TauCeti.SmoothRep
