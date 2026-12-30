@@ -180,11 +180,8 @@ theorem extendComplexCLM_apply (u : BundleDistribution I M F V) (τ : DualDensit
 theorem extendComplexCLM_precompCLM_I (u : BundleDistribution I M F V)
     (τ : DualDensityTest I M F V) :
     extendComplexCLM u (precompCLM (contMDiff_fiberSMulCLM F V Complex.I) τ) =
-      Complex.I * extendComplexCLM u τ := by
-  rw [extendComplexCLM_apply, extendComplexCLM_apply, precompCLM_I_precompCLM_I, map_neg, mul_sub,
-    ← mul_assoc, Complex.I_mul_I]
-  push_cast
-  ring
+      Complex.I * extendComplexCLM u τ :=
+  CompactConvergenceCLM.extendComplexCLMOf_apply_J precompCLM_I_precompCLM_I u τ
 
 /-- The real part of `u_ℂ` is `u`. -/
 theorem re_postcomp_extendComplexCLM (u : BundleDistribution I M F V) :
@@ -200,12 +197,12 @@ theorem extendComplexCLM_injective :
 theorem im_postcomp_extendComplexCLM (u : BundleDistribution I M F V) :
     Complex.imCLM.postcompCompactConvergenceCLM _ (extendComplexCLM u) =
       constSMulCLM (-Complex.I) u := by
+  rw [extendComplexCLM, CompactConvergenceCLM.im_postcomp_extendComplexCLMOf]
   ext τ
   have h : precompCLM (contMDiff_fiberSMulCLM F V (-Complex.I)) τ =
       -precompCLM (contMDiff_fiberSMulCLM F V Complex.I) τ :=
     BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp
-  rw [postcompCompactConvergenceCLM_apply_apply, extendComplexCLM_apply, constSMulCLM_apply, h]
-  simp
+  rw [_root_.neg_apply, precompCompactConvergenceCLM_apply_apply, constSMulCLM_apply, h, map_neg]
 
 /-- **Uniqueness of the complex-linear extension.** A functional `S` on dual-density tests which is
 complex-linear, `S (τ ∘ i) = i S τ`, is `u_ℂ` for its real part `u`. -/

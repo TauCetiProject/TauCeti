@@ -68,8 +68,9 @@ variable (J : W →L[ℝ] W)
 
 /-- **The complex-linear functional with real part `T`, for a complex structure `J`.** For a
 continuous real-linear map `J` on `W`, this is the functional `T_ℂ w = T w - i T (J w)`. Its real
-part is `T` (`CompactConvergenceCLM.re_postcomp_extendComplexCLMOf`), and if `J` is a complex
-structure it is the only functional with real part `T` and `T_ℂ (J w) = i T_ℂ w`
+part is `T` (`CompactConvergenceCLM.re_postcomp_extendComplexCLMOf`). If `J` is a complex
+structure, `T_ℂ (J w) = i T_ℂ w` (`CompactConvergenceCLM.extendComplexCLMOf_apply_J`), and `T_ℂ` is
+the only functional with real part `T` and this property
 (`CompactConvergenceCLM.eq_extendComplexCLMOf`). For multiplication by `i` on a complex module
 this is `CompactConvergenceCLM.extendComplexCLM`. -/
 def extendComplexCLMOf : (W →L_c[ℝ] ℝ) →L[ℝ] W →L_c[ℝ] ℂ :=
@@ -89,6 +90,25 @@ theorem re_postcomp_extendComplexCLMOf (T : W →L_c[ℝ] ℝ) :
   ext w
   rw [postcompCompactConvergenceCLM_apply_apply, extendComplexCLMOf_apply]
   simp
+
+/-- The imaginary part of `T_ℂ` is `w ↦ -T (J w)`. -/
+theorem im_postcomp_extendComplexCLMOf (T : W →L_c[ℝ] ℝ) :
+    imCLM.postcompCompactConvergenceCLM _ (extendComplexCLMOf J T) =
+      -J.precompCompactConvergenceCLM ℝ T := by
+  ext w
+  rw [postcompCompactConvergenceCLM_apply_apply, extendComplexCLMOf_apply, _root_.neg_apply,
+    precompCompactConvergenceCLM_apply_apply]
+  simp
+
+variable {J} in
+/-- If `J` is a complex structure, `J ∘ J = -id`, then `T_ℂ` is complex-linear for it:
+`T_ℂ (J w) = i T_ℂ w`. -/
+theorem extendComplexCLMOf_apply_J (hJ : ∀ w, J (J w) = -w) (T : W →L_c[ℝ] ℝ) (w : W) :
+    extendComplexCLMOf J T (J w) = Complex.I * extendComplexCLMOf J T w := by
+  rw [extendComplexCLMOf_apply, extendComplexCLMOf_apply, hJ, map_neg, mul_sub, ← mul_assoc,
+    Complex.I_mul_I]
+  push_cast
+  ring
 
 /-- A real functional is determined by its complex-linear extension. -/
 theorem extendComplexCLMOf_injective : Function.Injective (extendComplexCLMOf J) :=
@@ -150,9 +170,10 @@ theorem re_postcomp_extendComplexCLM (T : W →L_c[ℝ] ℝ) :
 theorem im_postcomp_extendComplexCLM (T : W →L_c[ℝ] ℝ) :
     imCLM.postcompCompactConvergenceCLM _ (extendComplexCLM T) =
       precompSMulCLM (RingHom.id ℝ) ℝ (-Complex.I) T := by
+  rw [extendComplexCLM, im_postcomp_extendComplexCLMOf]
   ext w
-  rw [postcompCompactConvergenceCLM_apply_apply, extendComplexCLM_apply, precompSMulCLM_apply]
-  simp
+  rw [_root_.neg_apply, precompCompactConvergenceCLM_apply_apply, precompSMulCLM_apply,
+    _root_.smul_apply, ContinuousLinearMap.id_apply, neg_smul, map_neg]
 
 /-- A real functional is determined by its complex-linear extension. -/
 theorem extendComplexCLM_injective :
