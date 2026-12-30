@@ -176,31 +176,25 @@ variable {R : Type uR} {A : Type uA} {M : Type uM}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
   (hM : IsDGRightModule h ℳ dM)
 
-/-- The value in `ℳ` of a cycle of `shiftedModuleComplex hM p` is a cycle of `ℳ`. -/
-private theorem dM_shiftedModuleComplexXEquiv_iCycles (p n : ℤ)
-    (z : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).cycles n) :
-    dM (shiftedModuleComplexXEquiv hM p n
-      ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).iCycles n z)) = 0 :=
-  (shiftedModuleComplexXEquiv_d_eq_zero_iff hM p n _).1
-    ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_d_iCycles_apply n (n + 1) z)
-
 /-- The class in `H^{n + p}(ℳ)` of the value in `ℳ` of a cycle of `shiftedModuleComplex hM p` of
 degree `n`. -/
 private noncomputable def cyclesToCohomologyGrading (p n : ℤ) :
-    (shiftedModuleComplex.{uR, uA, uM, uP} hM p).cycles n →ₗ[R] hM.cohomologyGrading (n + p) :=
+    LinearMap.ker ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d n (n + 1)).hom →ₗ[R]
+      hM.cohomologyGrading (n + p) :=
   let toPiece := (shiftedModuleComplexXEquiv hM p n).toLinearMap.comp
-    ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).iCycles n).hom
+    (LinearMap.ker ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d n (n + 1)).hom).subtype
   let toCycles := ((ℳ (n + p)).subtype.comp toPiece).codRestrict (hM.cycles.restrictScalars R)
-    fun z ↦ hM.mem_cycles.mpr (dM_shiftedModuleComplexXEquiv_iCycles hM p n z)
+    fun z ↦ hM.mem_cycles.mpr ((shiftedModuleComplexXEquiv_d_eq_zero_iff hM p n _).1
+      (LinearMap.mem_ker.mp z.property))
   ((hM.boundaries.mkQ.restrictScalars R).comp toCycles).codRestrict (hM.cohomologyGrading (n + p))
     fun z ↦ hM.quotientMk_mem_cohomologyGrading (toPiece z).property
 
 private theorem cyclesToCohomologyGrading_apply (p n : ℤ)
-    (z : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).cycles n) :
+    (z : LinearMap.ker ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d n (n + 1)).hom) :
     (cyclesToCohomologyGrading.{uR, uA, uM, uP} hM p n z : hM.Cohomology) =
-      Submodule.Quotient.mk ⟨shiftedModuleComplexXEquiv hM p n
-        ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).iCycles n z),
-          hM.mem_cycles.mpr (dM_shiftedModuleComplexXEquiv_iCycles hM p n z)⟩ :=
+      Submodule.Quotient.mk ⟨shiftedModuleComplexXEquiv hM p n z,
+        hM.mem_cycles.mpr ((shiftedModuleComplexXEquiv_d_eq_zero_iff hM p n _).1
+          (LinearMap.mem_ker.mp z.property))⟩ :=
   (rfl)
 
 private theorem cyclesToCohomologyGrading_surjective (p n : ℤ) :
@@ -211,25 +205,11 @@ private theorem cyclesToCohomologyGrading_surjective (p n : ℤ) :
   have hα : ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d n (n + 1)).hom α = 0 := by
     rw [shiftedModuleComplexXEquiv_d_eq_zero_iff, LinearEquiv.apply_symm_apply]
     exact hM.mem_cycles.mp z.property
-  refine ⟨(shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCatCyclesMk α (n + 1) (by simp) hα,
-    Subtype.ext ?_⟩
+  refine ⟨⟨α, LinearMap.mem_ker.mpr hα⟩, Subtype.ext ?_⟩
   rw [cyclesToCohomologyGrading_apply]
   congr 1
   ext
   simp [α]
-
-/-- A cycle of `shiftedModuleComplex hM p` has zero class exactly when its value in `ℳ` is a
-boundary: a homogeneous boundary is the differential of an element one degree lower. -/
-private theorem ker_homologyπ_shiftedModuleComplex (p n : ℤ) :
-    LinearMap.ker ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).homologyπ n).hom =
-      LinearMap.ker (cyclesToCohomologyGrading.{uR, uA, uM, uP} hM p n) := by
-  ext z
-  rw [LinearMap.mem_ker, LinearMap.mem_ker,
-    (shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_homologyπ_eq_zero_iff_exists_d_eq
-      (m := n - 1) (by simp),
-    ← Subtype.coe_inj, cyclesToCohomologyGrading_apply, Submodule.coe_zero,
-    hM.quotientMk_eq_zero_iff, hM.mem_boundaries]
-  exact shiftedModuleComplexXEquiv_mem_range_iff hM p n _
 
 /-- **The cohomology of the shifted complex of a DG module is its intrinsic cohomology**: the
 cohomology of `shiftedModuleComplex hM p` in degree `n` is the piece `H^{n + p}(ℳ)` of the
@@ -238,16 +218,12 @@ cohomology `H(ℳ)`, the class of a cycle going to its class in `H(ℳ)`
 noncomputable def shiftedModuleComplexHomologyEquiv (p n : ℤ) :
     (shiftedModuleComplex.{uR, uA, uM, uP} hM p).homology n ≃ₗ[R]
       hM.cohomologyGrading (n + p) :=
-  LinearMap.equivOfSurjectiveOfKerEq _ _
-    ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCat_homologyπ_surjective n)
-    (cyclesToCohomologyGrading_surjective hM p n) (ker_homologyπ_shiftedModuleComplex hM p n)
-
-private theorem shiftedModuleComplexHomologyEquiv_homologyπ_apply (p n : ℤ)
-    (z : (shiftedModuleComplex.{uR, uA, uM, uP} hM p).cycles n) :
-    shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM p n
-        (((shiftedModuleComplex.{uR, uA, uM, uP} hM p).homologyπ n).hom z) =
-      cyclesToCohomologyGrading.{uR, uA, uM, uP} hM p n z := by
-  rw [shiftedModuleComplexHomologyEquiv, LinearMap.equivOfSurjectiveOfKerEq_apply]
+  (shiftedModuleComplex.{uR, uA, uM, uP} hM p).homologyLinearEquivOfSurjective
+    (n := n) (m := n + 1) (by simp) (p := n - 1) (by simp)
+    (cyclesToCohomologyGrading hM p n) (cyclesToCohomologyGrading_surjective hM p n) fun z ↦ by
+      rw [← Subtype.coe_inj, cyclesToCohomologyGrading_apply, Submodule.coe_zero,
+        hM.quotientMk_eq_zero_iff, hM.mem_boundaries]
+      exact (shiftedModuleComplexXEquiv_mem_range_iff hM p n _).symm
 
 /-- The identification of `shiftedModuleComplexHomologyEquiv` sends the class of a cycle `α` of
 `shiftedModuleComplex hM p` to the class in `H(ℳ)` of its value in `ℳ`. -/
@@ -262,8 +238,15 @@ theorem shiftedModuleComplexHomologyEquiv_homologyπ (p n m : ℤ)
       Submodule.Quotient.mk (⟨shiftedModuleComplexXEquiv hM p n α,
         hM.mem_cycles.mpr ((shiftedModuleComplexXEquiv_d_eq_zero_iff hM p n α).1
           (by rwa [← hm, CochainComplex.next] at hα))⟩ : hM.cycles) := by
-  rw [shiftedModuleComplexHomologyEquiv_homologyπ_apply, cyclesToCohomologyGrading_apply]
-  simp only [HomologicalComplex.iCycles_moduleCatCyclesMk]
+  have hm' : m = n + 1 := by rw [← hm, CochainComplex.next]
+  subst hm'
+  let z : LinearMap.ker ((shiftedModuleComplex.{uR, uA, uM, uP} hM p).d n (n + 1)).hom :=
+    ⟨α, LinearMap.mem_ker.mpr hα⟩
+  have hz := (shiftedModuleComplex.{uR, uA, uM, uP} hM p).moduleCatKerHomologyClass_apply hm z
+  rw [← hz]
+  rw [shiftedModuleComplexHomologyEquiv,
+    HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass]
+  exact cyclesToCohomologyGrading_apply hM p n z
 
 /-- The inverse of the identification of `shiftedModuleComplexHomologyEquiv` sends the class in
 `H^{n + p}(ℳ)` of a cycle `z` of `ℳ` of degree `n + p` to the class of the corresponding cycle of
