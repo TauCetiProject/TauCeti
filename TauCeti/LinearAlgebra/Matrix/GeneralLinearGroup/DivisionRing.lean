@@ -32,18 +32,18 @@ theorem not_injective_generalLinearGroup_of_noZeroDivisors {ι R D : Type*}
     [Ring D] [NoZeroDivisors D]
     (f : Matrix.GeneralLinearGroup ι R →* D) : ¬ Function.Injective f := by
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
-  let s : Matrix.GeneralLinearGroup ι R :=
-    ⟨Matrix.swap R i j, Matrix.swap R i j, Matrix.swap_mul_self i j, Matrix.swap_mul_self i j⟩
+  let s := TauCeti.permutationGL (k := R) (Equiv.swap i j)
   let t := TauCeti.transvectionUnit hij (1 : R)
-  have hs : s ^ 2 = 1 := by
-    apply Units.ext
-    simp [s, pow_two, Matrix.swap_mul_self]
+  have hs : s ^ 2 = 1 := by simp [s, pow_two]
   have hsq : f s ^ 2 = 1 := by rw [← map_pow, hs, map_one]
   have hcomm : f (s * t) = f (t * s) := by
     rcases sq_eq_one_iff.mp hsq with h | h <;> simp [h]
   intro hf
   have he := congrArg (fun g : Matrix.GeneralLinearGroup ι R => (g : Matrix ι ι R) i i)
     (hf hcomm)
-  simp [s, t, hij, hij.symm] at he
+  have hswap : (s : Matrix ι ι R) = Matrix.swap R i j := by
+    simp only [s, TauCeti.permutationGL_coe, Equiv.swap_inv, Matrix.swap]
+  simp only [Units.val_mul, hswap] at he
+  simp [t, hij, hij.symm] at he
 
 end MonoidHom

@@ -27,7 +27,8 @@ every point of `V`. This holds on each rational subset, by
   section whose image in `A⟨T/s⟩` is that of `a`, for every presentation refining `V`.
 * `TauCeti.ValuationSpectrum.isUnit_natCast_presentationLimit_iff` : the case of a natural number.
 * `TauCeti.ValuationSpectrum.isUnit_toPresentationLimit_iff` : the case of the image of `a` under
-  the canonical map `toPresentationLimit`, for complete Hausdorff `A`.
+  the canonical map `toPresentationLimit`, for complete Hausdorff `A`. For a Huber ring `A`, not
+  necessarily complete, see `TauCeti.ValuationSpectrum.isUnit_toPresentationLimitTopHom_iff`.
 -/
 
 open CategoryTheory CategoryTheory.Limits _root_.TopologicalSpace
@@ -85,6 +86,16 @@ theorem isUnit_natCast_presentationLimit_iff (hP : P.ringOfDefinition ≤ Aplus)
     (map_natCast (presentationLimitπToPresentation (P := P) Aplus V i).hom.val n).trans
       (map_natCast i.pres.toCompletionLocTopHom.val n).symm
 
+/-- **The image of `a` in the sections over `V` is a unit exactly when `a` vanishes at no point of
+`V`**, for a Huber ring `A`, not necessarily complete, and a subring `A⁺` of power-bounded elements
+that contains the ring of definition. -/
+theorem isUnit_toPresentationLimitTopHom_iff (hP : P.ringOfDefinition ≤ Aplus)
+    (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (a : A) :
+    IsUnit ((toPresentationLimitTopHom (P := P) Aplus V).val a) ↔ ∀ y ∈ V, a ∉ y.val.supp :=
+  -- a composite of morphisms of topological rings is evaluated one map at a time, by definition
+  isUnit_presentationLimit_iff_forall_notMem_supp hP hAplus a _ fun i ↦
+    congrArg (fun m ↦ m.val a) (toPresentationLimitTopHom_comp_πToPresentation Aplus V i)
+
 end
 
 section Complete
@@ -100,16 +111,12 @@ theorem isUnit_toPresentationLimit_iff (hP : P.ringOfDefinition ≤ Aplus)
     IsUnit ((toPresentationLimit (P := P) Aplus V).hom.val
       ((eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm).val a)) ↔
         ∀ y ∈ V, a ∉ y.val.supp := by
-  refine isUnit_presentationLimit_iff_forall_notMem_supp hP hAplus a _ fun i ↦ ?_
   have h : eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm ≫
-      (toPresentationLimit (P := P) Aplus V).hom ≫
-        (presentationLimitπToPresentation (P := P) Aplus V i).hom =
-      i.pres.toCompletionLocTopHom := by
-    rw [← ObjectProperty.FullSubcategory.comp_hom, toPresentationLimit_comp_πToPresentation,
-      Presentation.toCompletionLocObjHom_hom, Presentation.toCompletionLocTopHom_eq,
-      eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      (toPresentationLimit (P := P) Aplus V).hom = toPresentationLimitTopHom Aplus V := by
+    rw [toPresentationLimit_hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  rw [← isUnit_toPresentationLimitTopHom_iff hP hAplus, ← h]
   -- a composite of morphisms of topological rings is evaluated one map at a time, by definition
-  exact congrArg (fun m ↦ m.val a) h
+  rfl
 
 end Complete
 
