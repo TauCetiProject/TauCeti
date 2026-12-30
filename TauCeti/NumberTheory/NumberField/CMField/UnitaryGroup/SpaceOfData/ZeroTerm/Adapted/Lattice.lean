@@ -198,24 +198,19 @@ theorem conjTranspose_mulVec_finiteSplitting_ι_add_k {D : IsotropicSplitting V.
     ← mulVec_mulVec, hι, hk, mulVec_zero, add_zero, hu]
   simp only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
 
-/-- If `B = ι u + k c` has integral entries with `u ∈ G_f(n₀)`, then
-`u Ô^{n₀} ≤ D.zeroTermLattice`. -/
+/-- If `B = ι U + k c` has integral entries for `U : Matrix n₀ m 𝔸ᶠ[E]` and `c : Matrix p m 𝔸ᶠ[E]`,
+then `U Ô^m ≤ D.zeroTermLattice`. -/
 theorem map_piIntegralAdeles_le_zeroTermLattice {D : IsotropicSplitting V.gram V₀.gram p}
-    {u : finiteAdelicUnitaryGroup E n₀} {c : Matrix p n₀ 𝔸ᶠ[E]} {B : Matrix n n₀ 𝔸ᶠ[E]}
-    (hB_def : B = D.finiteSplitting.ι * ((u : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E]) +
-      D.finiteSplitting.k * c)
+    {m : Type*} [Fintype m] {U : Matrix n₀ m 𝔸ᶠ[E]} {c : Matrix p m 𝔸ᶠ[E]} {B : Matrix n m 𝔸ᶠ[E]}
+    (hB_def : B = D.finiteSplitting.ι * U + D.finiteSplitting.k * c)
     (hB : ∀ i j, B i j ∈ integralAdeles (𝓞 E) E) :
-    (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) u) ≤
-      D.zeroTermLattice := by
+    (piIntegralAdeles (𝓞 E) E m).map U.mulVecLin.toAddMonoidHom ≤ D.zeroTermLattice := by
   rintro _ ⟨x, hx, rfl⟩
   refine ⟨c *ᵥ x, ?_⟩
-  have hvec : D.finiteSplitting.ι *ᵥ (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) u x) +
-      D.finiteSplitting.k *ᵥ (c *ᵥ x) = B *ᵥ x := by
+  have hvec : D.finiteSplitting.ι *ᵥ (U *ᵥ x) + D.finiteSplitting.k *ᵥ (c *ᵥ x) = B *ᵥ x := by
     rw [hB_def, add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
-    simp only [DistribSMul.toAddMonoidHom_apply, Subgroup.smul_def, Units.smul_def,
-      Matrix.smul_eq_mulVec]
-  rw [hvec]
-  exact mem_piIntegralAdeles.2 (Matrix.mulVec_apply_mem hB (mem_piIntegralAdeles.1 hx))
+  simpa only [LinearMap.toAddMonoidHom_coe, mulVecLin_apply, hvec] using
+    mem_piIntegralAdeles.2 (Matrix.mulVec_apply_mem hB (mem_piIntegralAdeles.1 hx))
 
 /-- When `E` contains primitive fourth and seventh roots of unity, there exist `u ∈ G_f(n₀)` and
 `c : Matrix p n₀ 𝔸ᶠ[E]` such that `ι u + k c` has integral entries. -/
@@ -252,7 +247,9 @@ theorem exists_zeroTermLattice_eq_map {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot 
       D.zeroTermLattice =
         (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) u) := by
   obtain ⟨u, c, hB⟩ := D.exists_mem_integralAdeles_finiteSplitting_ι_mul_add_k_mul h₄ h₇
-  exact ⟨u, D.zeroTermLattice_eq_map_of_le (map_piIntegralAdeles_le_zeroTermLattice rfl hB)⟩
+  refine ⟨u, D.zeroTermLattice_eq_map_of_le ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  exact map_piIntegralAdeles_le_zeroTermLattice rfl hB ⟨x, hx, rfl⟩
 
 /-- **The zero-term lattice has finite index over `L' ∩ Ô^{n₀}`**:
 `Ô^{n₀}.relIndex D.zeroTermLattice ≠ 0`. -/
@@ -260,9 +257,14 @@ theorem relIndex_zeroTermLattice_ne_zero :
     (piIntegralAdeles (𝓞 E) E n₀).relIndex D.zeroTermLattice ≠ 0 := by
   obtain ⟨N, hN, hNι⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
     (fun ij : n × n₀ ↦ D.finiteSplitting.ι ij.1 ij.2)
-  have hsingle (i : n₀) : Pi.single i (N : 𝔸ᶠ[E]) ∈ D.zeroTermLattice := by
-    refine ⟨0, mem_piIntegralAdeles.2 fun j ↦ ?_⟩
-    simpa [mulVec_single, mul_comm] using hNι (j, i)
+  have hN_le : (piIntegralAdeles (𝓞 E) E n₀).map
+      ((N : 𝔸ᶠ[E]) • (1 : Matrix n₀ n₀ 𝔸ᶠ[E])).mulVecLin.toAddMonoidHom ≤ D.zeroTermLattice :=
+    map_piIntegralAdeles_le_zeroTermLattice (c := 0) (B := (N : 𝔸ᶠ[E]) • D.finiteSplitting.ι)
+      (by simp) fun i j ↦ hNι (i, j)
+  have hsingle (i : n₀) : (N : 𝔸ᶠ[E]) • Pi.single i (1 : 𝔸ᶠ[E]) ∈ D.zeroTermLattice :=
+    hN_le ⟨Pi.single i 1,
+      mem_piIntegralAdeles.2 fun j ↦ by by_cases hji : j = i <;> simp [hji, zero_mem, one_mem],
+      by simp⟩
   set c : 𝔸ᶠ[E] := algebraMap E 𝔸ᶠ[E] ((N : E)⁻¹)
   have hcN : c * (N : 𝔸ᶠ[E]) = 1 := by
     rw [← map_natCast (algebraMap E 𝔸ᶠ[E]) N, ← map_mul,
