@@ -482,6 +482,16 @@ theorem multiplesDivisor_pointsPullback (P : 𝟙_ (Over S) ⟶ Over.mk E.struct
   simp only [multiplesDivisor_eq_pointsDivisor, ← pointsDivisor_pointsPullback hg h0,
     Function.comp_def, map_pow]
 
+include h0 in
+/-- The divisor `[P'] + ⋯ + [NP']` of a point `P'` of a base change of `E` is the inverse image,
+along `toBaseChangeSelf`, of the divisor `[P] + ⋯ + [NP]` of the universal point `P`. -/
+theorem comap_toBaseChangeSelf_multiplesDivisor_universalPoint
+    (P' : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap) (N : ℕ) :
+    ((E.baseChange E.structureMap).multiplesDivisor E.universalPoint N).comap
+      (toBaseChangeSelf hg P') = E'.multiplesDivisor P' N := by
+  rw [← multiplesDivisor_pointsPullback (isPullback_toBaseChangeSelf hg P')
+    (zero_toBaseChangeSelf hg h0 P'), pointsPullback_universalPoint hg h0 P']
+
 /-- **Points of exact order `N` are stable under base change** (Katz–Mazur, §1.4): if an `S`-point
 `P` of `E` has exact order `N`, then so does its base change, the `S'`-point `P'` of `E'`. -/
 theorem IsOfExactOrder.pointsPullback {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N : ℕ}
