@@ -89,7 +89,7 @@ private theorem frobeniusMul_eq_self_iff [Fintype k] [Algebra k Γ(X, ⊤)] [IsA
           (mapEquiv _ (tensorGlobalSectionsEquiv hf R) A).map
             (baseChangeMap f (specOverMap (IsScalarTower.toAlgHom k R R'))).appTop.hom =
         (mapEquiv _ (tensorGlobalSectionsEquiv hf R') h)⁻¹.map
-          (matrixFrobenius f (Over.mk (Spec.algebraMap k R')) ha) := by
+          (partialFrobeniusAppTop f (Over.mk (Spec.algebraMap k R')) ha) := by
   have hinj := Matrix.map_injective (m := Fin n) (n := Fin n)
     (bijective_tensorGlobalSections hf R').injective
   have h₀ (Q : Type u) [CommRing Q] [Algebra k Q] (M : GL (Fin n) (Q ⊗[k] Γ(X, ⊤))) :
@@ -108,7 +108,7 @@ private theorem frobeniusMul_eq_self_iff [Fintype k] [Algebra k Γ(X, ⊤)] [IsA
   have h₂ : (h.val.map (Algebra.TensorProduct.rTensor Γ(X, ⊤)
       (FiniteField.frobeniusAlgHom k R'))).map (tensorGlobalSections hf R') =
         ((mapEquiv _ (tensorGlobalSectionsEquiv hf R') h).map
-          (matrixFrobenius f (Over.mk (Spec.algebraMap k R')) ha)).val := by
+          (partialFrobeniusAppTop f (Over.mk (Spec.algebraMap k R')) ha)).val := by
     ext i j
     rw [GeneralLinearGroup.map_apply, ← h₀]
     exact (partialFrobenius_appTop_tensorGlobalSections hf R' ha _).symm
@@ -125,10 +125,11 @@ private theorem exists_finite_etale_mul_eq [IsFinite f]
       Function.Surjective (PrimeSpectrum.comap ψ.toRingHom) ∧
       ∃ g : GL (Fin n) Γ(pullback (Over.mk (Spec.algebraMap k R')).hom f, ⊤),
         g * A.map (baseChangeMap f (specOverMap ψ)).appTop.hom =
-          g.map (matrixFrobenius f (Over.mk (Spec.algebraMap k R')) ha) := by
+          g.map (partialFrobeniusAppTop f (Over.mk (Spec.algebraMap k R')) ha) := by
   have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero a (Fact.out : p.Prime).ne_zero)
   have := Fintype.ofFinite k
   have : IsAffine X := isAffine_of_isAffineHom f
+  -- With this algebra structure, the hypothesis `hf` of `tensorGlobalSectionsEquiv` holds by `rfl`.
   let : Algebra k Γ(X, ⊤) := ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom.toAlgebra
   have : Module.Finite k Γ(X, ⊤) := f.moduleFinite_appTop rfl
   let b := Module.finBasis k Γ(X, ⊤)

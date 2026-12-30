@@ -83,19 +83,8 @@ theorem ofMatrix_frobeniusIso_hom (A : GL (Fin n) Γ(pullback S.hom f, ⊤)) :
 
 variable (f S ha) in
 /-- The endomorphism `φ` of `Γ(S × X, 𝒪)` given by pullback along `Frob_S × id_X`. -/
-abbrev matrixFrobenius : Γ(pullback S.hom f, ⊤) →+* Γ(pullback S.hom f, ⊤) :=
+abbrev partialFrobeniusAppTop : Γ(pullback S.hom f, ⊤) →+* Γ(pullback S.hom f, ⊤) :=
   (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha).appTop.hom
-
-/-- Every automorphism of `𝒪^n` is given by an invertible matrix. -/
-private theorem exists_freeMatrixHom_eq {Y : Scheme.{u}}
-    (e : FiniteLocallyFreeSheaf.free Y (ULift.{u} (Fin n)) ≅
-      FiniteLocallyFreeSheaf.free Y (ULift.{u} (Fin n))) :
-    ∃ g : GL (Fin n) Γ(Y, ⊤),
-      freeMatrixHom (g.val.submatrix ULift.down.{u} ULift.down.{u}) = e.hom := by
-  obtain ⟨g, hg⟩ := (FixedRank.generalLinearGroupMulEquivAutFree Y n).surjective
-    ⟨ObjectProperty.isoMk _ e⟩
-  exact ⟨g, (FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom g).symm.trans
-    congr(($hg).asIso.hom.hom)⟩
 
 /-- The automorphism of `𝒪^n` with matrix `g` is compatible with the Frobenius isomorphisms with
 matrices `A` and `A'` if and only if `g * A = A' * φ(g)`. -/
@@ -107,7 +96,7 @@ private theorem frobenius_comm_iff {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)}
         (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
           (freeMatrixHom (g.val.submatrix ULift.down.{u} ULift.down.{u})) ≫
         (ofMatrix ha c x A').frobeniusIso.hom ↔
-      g * A = A' * g.map (matrixFrobenius f S ha) := by
+      g * A = A' * g.map (partialFrobeniusAppTop f S ha) := by
   have hinj : Function.Injective fun M : Matrix (Fin n) (Fin n) Γ(pullback S.hom f, ⊤) ↦
       freeMatrixHom (M.submatrix ULift.down.{u} ULift.down.{u}) := fun M M' h ↦ by
     replace h : M.submatrix ULift.down.{u} ULift.down.{u} = M'.submatrix ULift.down ULift.down :=
@@ -131,12 +120,13 @@ private theorem frobenius_comm_iff {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)}
   refine Eq.congr ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (hmul _ _))) ?_
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h₁).trans
     ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
-      (hmul A'.val (g.val.map (matrixFrobenius f S ha))))))
+      (hmul A'.val (g.val.map (partialFrobeniusAppTop f S ha))))))
 
 /-- A matrix `g` with `g * A = A' * φ(g)` defines an isomorphism from the shtuka with Frobenius
 matrix `A` to that with Frobenius matrix `A'`. -/
 def ofMatrixIso {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)} (g : GL (Fin n) Γ(pullback S.hom f, ⊤))
-    (h : g * A = A' * g.map (matrixFrobenius f S ha)) : ofMatrix ha c x A ≅ ofMatrix ha c x A' :=
+    (h : g * A = A' * g.map (partialFrobeniusAppTop f S ha)) :
+    ofMatrix ha c x A ≅ ofMatrix ha c x A' :=
   isoMk ((ModificationChain.const n _).mapIso
       (FixedRank.generalLinearGroupMulEquivAutFree _ n g).asIso) (by
     have hg := FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom g
@@ -146,9 +136,11 @@ def ofMatrixIso {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)} (g : GL (Fin n) Γ
 
 /-- The isomorphism defined by `g` acts on every bundle by the matrix `g`. -/
 @[simp] theorem ofMatrixIso_hom_hom_hom_app {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)}
-    (g : GL (Fin n) Γ(pullback S.hom f, ⊤)) (h : g * A = A' * g.map (matrixFrobenius f S ha))
+    (g : GL (Fin n) Γ(pullback S.hom f, ⊤))
+    (h : g * A = A' * g.map (partialFrobeniusAppTop f S ha))
     (j : Fin (m + 1)) : (ofMatrixIso (c := c) (x := x) g h).hom.hom.hom.app j =
       freeMatrixHom (g.val.submatrix ULift.down ULift.down) :=
+  -- The components of a morphism of constant chains are the given morphism, by definition.
   (congrArg (ModificationChain.Hom.app · j) (isoMk_hom_hom_hom _ _)).trans
     (FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom g)
 
@@ -158,14 +150,19 @@ def ofMatrixOneIso : ofMatrix ha c x (1 : GL (Fin n) Γ(pullback S.hom f, ⊤)) 
   isoMk (Iso.refl _) <| (Category.comp_id _).trans <| (ofMatrix_frobeniusIso_hom 1).trans <| by
     rw [trivial_frobeniusIso, Units.val_one, Matrix.submatrix_one _ ULift.down_injective,
       FiniteLocallyFreeSheaf.freeMatrixHom_one]
+    -- Both sides are the canonical isomorphism `(Frob_S × id_X)^* 𝒪^n ≅ 𝒪^n` composed with an
+    -- identity. The identities are removed by `Eq.trans` and not by `rw`, since the bundles of the
+    -- trivial chain are `𝒪^n` only by definition.
     exact (Category.comp_id _).trans
       ((congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp _)).symm
 
 /-- The inverse of the isomorphism defined by `g` acts on every bundle by the matrix `g⁻¹`. -/
 @[simp] theorem ofMatrixIso_inv_hom_hom_app {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)}
-    (g : GL (Fin n) Γ(pullback S.hom f, ⊤)) (h : g * A = A' * g.map (matrixFrobenius f S ha))
+    (g : GL (Fin n) Γ(pullback S.hom f, ⊤))
+    (h : g * A = A' * g.map (partialFrobeniusAppTop f S ha))
     (j : Fin (m + 1)) : (ofMatrixIso (c := c) (x := x) g h).inv.hom.hom.app j =
       freeMatrixHom ((g⁻¹).val.submatrix ULift.down ULift.down) :=
+  -- As in `ofMatrixIso_hom_hom_hom_app`.
   (congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)).trans
     (FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_inv_hom g)
 
@@ -175,9 +172,10 @@ some invertible matrix `g` of functions on `S × X`. -/
 theorem nonempty_ofMatrix_iso_iff (hU : ∀ j, legsCompl c x j = ⊤)
     {A A' : GL (Fin n) Γ(pullback S.hom f, ⊤)} :
     Nonempty (ofMatrix ha c x A ≅ ofMatrix ha c x A') ↔
-      ∃ g : GL (Fin n) Γ(pullback S.hom f, ⊤), g * A = A' * g.map (matrixFrobenius f S ha) := by
+      ∃ g : GL (Fin n) Γ(pullback S.hom f, ⊤),
+        g * A = A' * g.map (partialFrobeniusAppTop f S ha) := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨g, hg⟩ ↦ ⟨ofMatrixIso g hg⟩⟩
-  obtain ⟨g, hg⟩ := exists_freeMatrixHom_eq ((forget _ _ _ _ ⋙
+  obtain ⟨g, hg⟩ := FixedRank.exists_freeMatrixHom_eq_hom ((forget _ _ _ _ ⋙
     ModificationChain.bundleFunctor n _ 0 ⋙ FixedRank.toFiniteLocallyFree _ n).mapIso e)
   have h₀ : e.hom.hom.hom.app (Fin.last m) = e.hom.hom.hom.app 0 :=
     ModificationChain.app_eq_app_of_const (E := FixedRank.free _ n) (F := FixedRank.free _ n)
@@ -195,7 +193,7 @@ and only if `g * A = φ(g)` for some invertible matrix `g` of functions on `S ×
 theorem nonempty_ofMatrix_iso_trivial_iff (hU : ∀ j, legsCompl c x j = ⊤)
     {A : GL (Fin n) Γ(pullback S.hom f, ⊤)} :
     Nonempty (ofMatrix ha c x A ≅ trivial ha c n x) ↔
-      ∃ g : GL (Fin n) Γ(pullback S.hom f, ⊤), g * A = g.map (matrixFrobenius f S ha) := by
+      ∃ g : GL (Fin n) Γ(pullback S.hom f, ⊤), g * A = g.map (partialFrobeniusAppTop f S ha) := by
   rw [← ((Iso.refl _).isoCongr (ofMatrixOneIso ha c n x)).nonempty_congr,
     nonempty_ofMatrix_iso_iff hU]
   simp only [one_mul]
@@ -214,6 +212,15 @@ def pullbackOfMatrixIso (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.ho
     rw [pullback_obj_frobeniusIso, Iso.symm_hom,
       ModificationChain.trivialIsoPullback_inv_app, ModificationChain.trivialIsoPullback_inv_app,
       ofMatrix_frobeniusIso_hom]
+    -- Write `F` and `F'` for the partial Frobenius of `S × X` and of `S' × X'`, and `c_ψ` for the
+    -- canonical isomorphism `ψ^* 𝒪^n ≅ 𝒪^n`. Let `A'` be the matrix of the pullbacks along `Φ` of
+    -- the entries of `A`. The Frobenius of the pullback is the comparison
+    -- `F'^* Φ^* 𝒪^n ≅ Φ^* F^* 𝒪^n` followed by `Φ^* (c_F ≫ A)`, and the claim is that composing it
+    -- with `c_Φ` gives `F'^* c_Φ ≫ c_F' ≫ A'`. This follows in three steps:
+    -- `Φ^* (c_F ≫ A) = Φ^* c_F ≫ Φ^* A` (`h₃`), `Φ^* A ≫ c_Φ = c_Φ ≫ A'` (`h₁`), and the comparison
+    -- followed by `Φ^* c_F ≫ c_Φ` is `F'^* c_Φ ≫ c_F'` (`h₂`).
+    -- The composites are reassociated by `Eq.trans` and not by `rw`, since the bundles of the
+    -- trivial chain and of its pullback are `𝒪^n` and `Φ^* 𝒪^n` only by definition.
     have h₁ := FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom Φ
       (A.val.submatrix ULift.down.{u} ULift.down.{u})
     have h₂ :=
@@ -237,7 +244,7 @@ theorem exists_iso_ofMatrix (hU : ∀ j, legsCompl c x j = ⊤) (E : GlobalShtuk
     e₀.symm ≪≫ (ModificationChain.const n _).mapIso e
   let b (j : Fin (m + 1)) := (ModificationChain.bundleFunctor n _ j ⋙
     FixedRank.toFiniteLocallyFree _ n).mapIso e₁
-  obtain ⟨A, hA⟩ := exists_freeMatrixHom_eq ((pullbackFreeIso _ _).symm ≪≫
+  obtain ⟨A, hA⟩ := FixedRank.exists_freeMatrixHom_eq_hom ((pullbackFreeIso _ _).symm ≪≫
     (FiniteLocallyFreeSheaf.pullback _).mapIso (b 0).symm ≪≫ E.frobeniusIso ≪≫ b (Fin.last m))
   refine ⟨A, ⟨isoMk e₁ ?_⟩⟩
   rw [ofMatrix_frobeniusIso_hom, hA]
@@ -245,6 +252,11 @@ theorem exists_iso_ofMatrix (hU : ∀ j, legsCompl c x j = ⊤) (E : GlobalShtuk
       (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map (b 0).hom ≫
         (FiniteLocallyFreeSheaf.pullback _).map (b 0).inv = 𝟙 _ := by
     rw [← Functor.map_comp, Iso.hom_inv_id, CategoryTheory.Functor.map_id]
+  -- By `hA` the right-hand side is `F^* b₀ ≫ c ≫ c⁻¹ ≫ F^* b₀⁻¹ ≫ (Frobenius of E) ≫ bₘ`, for `F`
+  -- the partial Frobenius, `c` the canonical isomorphism `F^* 𝒪^n ≅ 𝒪^n` and `b j` the
+  -- trivialization of the `j`-th bundle. Cancel `c`, then `F^* b₀` by `h`. This is done by
+  -- `Eq.trans` and not by `rw`, since the bundles of the trivial chain are `𝒪^n` only by
+  -- definition.
   refine Eq.symm ((congrArg (_ ≫ ·) (Iso.hom_inv_id_assoc _ _)).trans ?_)
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h).trans (Category.id_comp _))
 

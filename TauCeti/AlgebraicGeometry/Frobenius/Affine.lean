@@ -70,7 +70,7 @@ theorem qPowerFrobeniusOver_eq_specOverMap :
   refine (qPowerFrobenius_appTop_apply k _ a ha _).trans ?_
   refine Eq.trans ?_ congr($(ΓSpecIso_inv_naturality
     (CommRingCat.ofHom (FiniteField.frobeniusAlgHom k R).toRingHom)) r)
-  rw [← map_pow, Nat.card_eq_fintype_card]
-  rfl
+  rw [← map_pow, Nat.card_eq_fintype_card, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, FiniteField.frobeniusAlgHom_apply]
 
 end AlgebraicGeometry.Scheme

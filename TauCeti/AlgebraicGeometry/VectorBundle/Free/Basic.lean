@@ -356,6 +356,16 @@ lemma FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_inv_hom {n : ℕ}
   FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_inv
     (A.reindex _ Equiv.ulift.{u}.symm)
 
+/-- Every automorphism of the free sheaf of rank `n` is given by an invertible matrix. -/
+lemma FixedRank.exists_freeMatrixHom_eq_hom {n : ℕ}
+    (e : FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin n)) ≅
+      FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin n))) :
+    ∃ A : GL (Fin n) Γ(X, ⊤), freeMatrixHom (A.val.submatrix ULift.down ULift.down) = e.hom := by
+  obtain ⟨A, hA⟩ := (FixedRank.generalLinearGroupMulEquivAutFree X n).surjective
+    ⟨ObjectProperty.isoMk _ e⟩
+  exact ⟨A, (FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom A).symm.trans
+    congr(($hA).asIso.hom.hom)⟩
+
 /-- Evaluating a family `s` of global sections of `M` on the global section of `𝒪_X^I` with
 coordinates `v` gives the linear combination `∑ i, v i • s i`. -/
 lemma unitHomFreeEquiv_symm_comp_sectionEvaluation (M : X.Modules) (v : I → Γ(X, ⊤))
