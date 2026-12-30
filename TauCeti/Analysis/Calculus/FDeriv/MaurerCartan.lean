@@ -181,8 +181,8 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
     Ring.mul_inverse_cancel_left _ _ hO'x]
   abel
 
-/-- **Dilations.** If `O (c • y) = O y` for `y` near `x`, then the right Maurer–Cartan form of `O`
-at `c • x` is `c⁻¹` times the form at `x`. In particular the form of a map that is homogeneous of
+/-- **Dilations.** If `c ≠ 0` and `O (c • y) = O y` for `y` near `x`, then the right Maurer–Cartan
+form of `O` at `c • x` is `c⁻¹` times the form at `x`. In particular the form of a map that is homogeneous of
 degree `0` is homogeneous of degree `-1`. -/
 theorem rightMaurerCartan_smul_of_eventuallyEq {c : 𝕜} (hc : c ≠ 0)
     (h : (fun y ↦ O (c • y)) =ᶠ[𝓝 x] O) :

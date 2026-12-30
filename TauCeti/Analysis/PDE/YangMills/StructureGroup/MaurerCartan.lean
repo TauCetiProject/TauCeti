@@ -26,8 +26,9 @@ homogeneous of degree zero, its size at infinity is computed in
 * `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan`: the form `O;x`, with
   `TauCeti.CompactMatrixStructureGroup.coe_rightLieMaurerCartan_apply`.
 * `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan_const_mul`: `(gO);x = Ad(g)(O;x)` for a
-  constant `g`, and `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan_mul_const`:
-  `(Oc);x = O;x` for a constant `c`.
+  constant `g ∈ G` and a map `O` with values in `G`, and
+  `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan_mul_const`: `(Oc);x = O;x` for an
+  invertible constant matrix `c`.
 * `TauCeti.CompactMatrixStructureGroup.contDiffOn_rightLieMaurerCartan`: the regularity of `O;x`.
 
 ## References
@@ -63,6 +64,7 @@ theorem rightLieMaurerCartan_def (O : E → Matrix n n ℂ) (x : E) :
     S.rightLieMaurerCartan O x = S.ofMatrixCLM ∘L rightMaurerCartan ℝ O x :=
   (rfl)
 
+/-- `O;x v` is the projection of the matrix `(∂ᵥO) O⁻¹` onto `𝔤`. -/
 theorem rightLieMaurerCartan_apply (O : E → Matrix n n ℂ) (x v : E) :
     S.rightLieMaurerCartan O x v = S.ofMatrixCLM (fderiv ℝ O x v * (O x)⁻¹) :=
   congrArg S.ofMatrixCLM ((rightMaurerCartan_apply O x v).trans
@@ -75,14 +77,10 @@ theorem coe_rightLieMaurerCartan_apply
     (S.rightLieMaurerCartan O x v : Matrix n n ℂ) = fderiv ℝ O x v * (O x)⁻¹ := by
   obtain ⟨g, -, hgx⟩ := hG.self_of_nhds
   have hinv : (O x)⁻¹ = star (O x) := by rw [← hgx, Matrix.UnitaryGroup.coe_nonsing_inv]
-  -- The membership is stated for the operator norm; `fderiv` depends only on the topology.
-  have hmem : fderiv ℝ O x v * star (O x) ∈ S.group.matrixLieAlgebra := by
-    open scoped Matrix.Norms.Operator in
-    have h := TauCeti.rightMaurerCartan_mem_matrixLieAlgebra hG v
-    rwa [TauCeti.rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe, hgx] at h
   rw [rightLieMaurerCartan_apply, hinv]
-  exact S.coe_ofMatrixCLM hmem
+  exact S.coe_ofMatrixCLM (ClosedSubgroup.fderiv_apply_mul_star_mem_matrixLieAlgebra hG v)
 
+/-- The Maurer–Cartan form of a constant map vanishes. -/
 @[simp]
 theorem rightLieMaurerCartan_const (c : Matrix n n ℂ) :
     S.rightLieMaurerCartan (fun _ : E ↦ c) = 0 := by
@@ -90,13 +88,15 @@ theorem rightLieMaurerCartan_const (c : Matrix n n ℂ) :
   rw [rightLieMaurerCartan_def, rightMaurerCartan_const, Pi.zero_apply,
     ContinuousLinearMap.comp_zero, Pi.zero_apply]
 
-/-- Right multiplication by a constant does not change the Maurer–Cartan form: `(Oc);x = O;x`. -/
+/-- Right multiplication by an invertible constant matrix `c` does not change the Maurer–Cartan form:
+`(Oc);x = O;x`. -/
 @[simp]
 theorem rightLieMaurerCartan_mul_const {c : Matrix n n ℂ} (hc : IsUnit c) :
     S.rightLieMaurerCartan (fun y ↦ O y * c) x = S.rightLieMaurerCartan O x := by
   rw [rightLieMaurerCartan_def, hc.rightMaurerCartan_mul_const, rightLieMaurerCartan_def]
 
-/-- Left multiplication by a constant `g ∈ G` acts on the Maurer–Cartan form by the adjoint action:
+/-- If `O` takes values in the structure group `G` on a neighbourhood of `x`, then left multiplication
+by a constant `g ∈ G` acts on the Maurer–Cartan form at `x` by the adjoint action:
 `(gO);x = Ad(g)(O;x)`. -/
 theorem rightLieMaurerCartan_const_mul (g : S.group)
     (hG : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
@@ -121,7 +121,7 @@ theorem rightLieMaurerCartan_const_mul (g : S.group)
     rightMaurerCartan_apply, ← Matrix.nonsing_inv_eq_ringInverse] at h
   exact h
 
-/-- **Dilations.** If `O (c • y) = O y` for `y` near `x`, then `O;x` at `c • x` is `c⁻¹` times its
+/-- **Dilations.** If `c ≠ 0` and `O (c • y) = O y` for `y` near `x`, then `O;x` at `c • x` is `c⁻¹` times its
 value at `x`. -/
 theorem rightLieMaurerCartan_smul_of_eventuallyEq {c : ℝ} (hc : c ≠ 0)
     (h : (fun y ↦ O (c • y)) =ᶠ[𝓝 x] O) :

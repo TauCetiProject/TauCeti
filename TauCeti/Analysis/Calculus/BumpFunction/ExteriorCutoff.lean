@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Topology.Algebra.Support
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
 # Smooth cut-offs supported away from the origin
 
 An *exterior cut-off* on a real normed space is a smooth function that vanishes near the origin and
-is `1` outside a compact set. Multiplication by it extends a function that is smooth away from the
-origin to a smooth function on the whole space, without changing it near infinity.
+is `1` outside a compact set. The product of a function that is smooth away from the origin with an
+exterior cut-off is smooth on the whole space, and equal to the function outside a compact set.
 
 ## Main declarations
 
@@ -44,9 +45,9 @@ structure IsExteriorCutoff (η : E → ℝ) : Prop where
   /-- The function is `1` outside a compact set. -/
   hasCompactSupport_one_sub : HasCompactSupport fun x ↦ 1 - η x
 
-/-- Exterior cut-offs exist. -/
+/-- Exterior cut-offs exist on every finite-dimensional space. -/
 theorem exists_isExteriorCutoff (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [HasContDiffBump E] : ∃ η : E → ℝ, IsExteriorCutoff η := by
+    [FiniteDimensional ℝ E] : ∃ η : E → ℝ, IsExteriorCutoff η := by
   let f : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   refine ⟨fun x ↦ 1 - f x, (contDiff_const (c := (1 : ℝ))).sub f.contDiff, ?_, ?_⟩
   · filter_upwards [f.eventuallyEq_one] with x hx

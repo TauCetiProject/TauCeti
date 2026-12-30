@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.BumpFunction.ExteriorCutoff
 public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Homogeneous
 public import TauCeti.Analysis.Sobolev.VectorD1p.Membership
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 
 /-!
 # Good global representatives and gauges at infinity
@@ -27,14 +26,14 @@ Oh and Tataru describe such a connection by a global potential of the form
   (`TauCeti.IsExteriorCutoff`).
 
 The pair `(O, B)` is a *good global representative* of `A`, and `O` is a *gauge at infinity* for
-`A`. The form `O;x` decays only as `|x|⁻¹`, with derivatives of size `|x|⁻²`
-(`ClosedSubgroup.IsSmoothHomogeneous.exists_norm_rightLieMaurerCartan_le`). These rates just fail
+`A`. The form `O;x` is of size at most `C |x|⁻¹`, with derivatives of size at most `C |x|⁻²`
+(`ClosedSubgroup.IsSmoothHomogeneous.exists_norm_rightLieMaurerCartan_le`). These bounds just fail
 to give `η O;x ∈ \dot W^{1,d/2}(E)`.
 
 This file defines good representatives and proves their elementary properties. The choice of `η` is
 immaterial: another choice changes `B` by a smooth compactly supported form. The gauge at infinity
-is not determined by `A` pointwise: `O` may be multiplied on the right by a constant, and a constant
-gauge transformation `g` of `A` multiplies it on the left by `g`.
+is not determined by `A` pointwise: `O` may be multiplied on the right by a constant in `G`, and a
+constant gauge transformation `g ∈ G` of `A` multiplies it on the left by `g`.
 
 That every connection of finite energy has a good representative, and that the homotopy class of
 `O` is determined by `A` up to constants, are theorems of Oh and Tataru that are not proved here.
@@ -49,7 +48,8 @@ That every connection of finite energy has a good representative, and that the h
 * `TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative.isRoughPotential`: `A` is of class
   `W^{1,d/2}_loc`.
 * `TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative.mul_const` and
-  `TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative.const_mul`: the action of constants.
+  `TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative.const_mul`: the action of constants
+  in `G`.
 * `TauCeti.CompactMatrixStructureGroup.isGaugeAtInfinity_const_iff`: a constant is a gauge at
   infinity for `A` exactly when `A ∈ \dot W^{1,d/2}(E)`.
 
@@ -78,9 +78,10 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGr
 /-- `S.IsGoodRepresentative O B A μ` says that the pair `(O, B)` is a **good global representative**
 of the one-form `A` on `E`: `O` is a smooth map `E ∖ {0} → G` homogeneous of degree zero, `B` is in
 `\dot W^{1,d/2}(E; 𝔤) = {B ∈ L^d : ∇B ∈ L^{d/2}}`, and `A = B - η O;x` almost everywhere for some
-smooth `η` that vanishes near the origin and is `1` outside a compact set. By
-`TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative.exists_contDiff_hasCompactSupport` the
-choice of `η` only affects `B`, and by a smooth compactly supported form. -/
+smooth `η` that vanishes near the origin and is `1` outside a compact set. If `E` is
+finite-dimensional and `μ` is a Haar measure, the choice of `η` only affects `B`, and by a smooth
+compactly supported form
+(`TauCeti.CompactMatrixStructureGroup.IsGoodRepresentative.exists_contDiff_hasCompactSupport`). -/
 structure IsGoodRepresentative (O : E → Matrix n n ℂ) (B A : E → E →L[ℝ] S.NormedLieAlgebra)
     (μ : Measure E := by volume_tac) : Prop where
   /-- The gauge at infinity is smooth and homogeneous of degree zero. -/
@@ -226,7 +227,7 @@ end IsGaugeAtInfinity
 /-! ### Constant gauges at infinity -/
 
 /-- For a constant gauge at infinity the potential is its own remainder: `(g, B)` is a good
-representative of `A` exactly when `B ∈ \dot W^{1,d/2}(E)` and `A = B`. -/
+representative of `A` exactly when `B ∈ \dot W^{1,d/2}(E)` and `A = B` almost everywhere. -/
 theorem isGoodRepresentative_const_iff [FiniteDimensional ℝ E] (g : S.group) :
     S.IsGoodRepresentative
       (fun _ ↦ ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)) B A μ ↔
@@ -240,8 +241,9 @@ theorem isGoodRepresentative_const_iff [FiniteDimensional ℝ E] (g : S.group) :
     exact ⟨ClosedSubgroup.isSmoothHomogeneous_const g, hB, η, hη, by simpa using hA⟩
 
 /-- **Potentials in the critical space.** A constant `g ∈ G` is a gauge at infinity for `A` exactly
-when `A ∈ \dot W^{1,d/2}(E)`. So for such `A` all constants are gauges at infinity: for
-`G = {1, -1}` and `A = 0` these are two maps that are not homotopic. -/
+when `A ∈ \dot W^{1,d/2}(E)`. So for such `A` all constants in `G` are gauges at infinity: for
+`G = {1, -1}` and `A = 0` these are two maps whose restrictions to the unit sphere are not homotopic
+if `d ≥ 1`. -/
 theorem isGaugeAtInfinity_const_iff [FiniteDimensional ℝ E] (g : S.group) :
     S.IsGaugeAtInfinity (fun _ ↦ ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)) A μ ↔
       MemD1p (finrank ℝ E) (finrank ℝ E / 2) ⊤ A μ := by

@@ -33,6 +33,8 @@ topology is that of the matrices, so the statements do not depend on this choice
 
 ## Main results
 
+* `ClosedSubgroup.fderiv_apply_mul_star_mem_matrixLieAlgebra`: `(∂ᵥO) O*` lies in `𝔤`. The statement
+  uses only the topology of the matrices, so it applies for every choice of norm.
 * `TauCeti.rightMaurerCartan_mem_matrixLieAlgebra`: `O;x` is `𝔤`-valued.
 * `TauCeti.gaugeAction_mem_matrixLieAlgebra`: `O·A` is `𝔤`-valued.
 * `TauCeti.connectionCurvature_mem_matrixLieAlgebra`: `F[A]` is `𝔤`-valued.
@@ -48,9 +50,22 @@ public section
 noncomputable section
 
 open Filter
-open scoped Matrix.Norms.Operator Ring Topology
+open scoped Ring Topology
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- If `O` takes values in `G` near `x`, then `∂ᵥO(x) O(x)*` lies in the Lie algebra of `G`. No norm
+on the matrices is chosen here: the derivative depends only on their topology. -/
+theorem ClosedSubgroup.fderiv_apply_mul_star_mem_matrixLieAlgebra {n 𝕜 E : Type*} [Fintype n]
+    [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)} {O : E → Matrix n n 𝕜} {x : E}
+    (hO : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) (v : E) :
+    fderiv ℝ O x v * star (O x) ∈ G.matrixLieAlgebra := by
+  obtain ⟨g, hg, hgx⟩ := hO.self_of_nhds
+  have h := ClosedSubgroup.fderiv_apply_mem_matrixTangentSpace (g := ⟨g, hg⟩) hO hgx.symm v
+  rwa [ClosedSubgroup.mem_matrixTangentSpace_iff_mul_star, hgx] at h
+
+open scoped Matrix.Norms.Operator
 
 namespace TauCeti
 
@@ -62,10 +77,9 @@ variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAdd
 theorem rightMaurerCartan_mem_matrixLieAlgebra {O : E → Matrix n n 𝕜} {x : E}
     (hO : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
     (v : E) : rightMaurerCartan ℝ O x v ∈ G.matrixLieAlgebra := by
-  obtain ⟨g, hg, hgx⟩ := hO.self_of_nhds
-  have h := ClosedSubgroup.fderiv_apply_mem_matrixTangentSpace (g := ⟨g, hg⟩) hO hgx.symm v
-  rw [ClosedSubgroup.mem_matrixTangentSpace_iff_mul_star] at h
-  rwa [rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe]
+  obtain ⟨g, -, hgx⟩ := hO.self_of_nhds
+  rw [rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe, hgx]
+  exact ClosedSubgroup.fderiv_apply_mul_star_mem_matrixLieAlgebra hO v
 
 /-- **The gauge action preserves `𝔤`-valued one-forms.** If `O` takes values in `G` near `x` and
 the one-form `A` takes a value in the Lie algebra of `G` at `x` in the direction `v`, then

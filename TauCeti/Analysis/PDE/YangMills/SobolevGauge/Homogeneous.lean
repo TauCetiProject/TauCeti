@@ -14,10 +14,12 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 /-!
 # Smooth gauge transformations homogeneous of degree zero
 
-Let `G` be a closed subgroup of `U(n)` and let `E` be a real normed space. This file concerns the
-maps `O : E ∖ {0} → G` that are smooth and homogeneous of degree zero, `O (c x) = O x` for `c > 0`.
-These are the maps that Oh and Tataru use as gauges at infinity: such an `O` records the direction
-in which a point goes to infinity, and it is determined by its restriction to the unit sphere.
+Let `G` be a closed subgroup of the unitary group `U(n)` over `ℝ` or `ℂ`, and let `E` be a real
+normed space. This file concerns the maps `O : E ∖ {0} → G` that are smooth and homogeneous of
+degree zero, `O (c x) = O x` for `c > 0`.
+These are the maps that Oh and Tataru use as gauges at infinity. The value of such an `O` at a point
+`x ≠ 0` depends only on the direction `x / |x|` of the point, so `O` is determined away from the
+origin by its restriction to the unit sphere.
 
 The restriction `S → G` is `ClosedSubgroup.IsSmoothHomogeneous.sphereRestriction`. Its free homotopy
 class is the class of `O` on every annulus about the origin
@@ -36,7 +38,8 @@ Maps are total functions into the matrices, and their value at the origin is irr
   (`ClosedSubgroup.IsSmoothHomogeneous.inv`) and containing the constants
   (`ClosedSubgroup.isSmoothHomogeneous_const`).
 * `ClosedSubgroup.IsSmoothHomogeneous.sphereRestriction`: the restriction to the unit sphere.
-* `ClosedSubgroup.IsSmoothHomogeneous.eq_of_eqOn_sphere`: the restriction determines the map.
+* `ClosedSubgroup.IsSmoothHomogeneous.eq_of_eqOn_sphere`: the restriction determines the map away from
+  the origin.
 * `ClosedSubgroup.IsSmoothHomogeneous.sphereClass_eq`: the homotopy class of `O` on an annulus.
 * `ClosedSubgroup.IsSmoothHomogeneous.rightLieMaurerCartan_smul`: `O;x` is homogeneous of
   degree `-1`.
@@ -106,7 +109,8 @@ theorem eventually_mem (h : G.IsSmoothHomogeneous O) {x : E} (hx : x ≠ 0) :
     ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G :=
   (isOpen_ne.eventually_mem hx).mono h.mem
 
-/-- **A homogeneous map of degree zero is determined by its restriction to the unit sphere.** -/
+/-- **A smooth homogeneous map is determined by its restriction to the unit sphere**, except for its
+value at the origin. -/
 theorem eq_of_eqOn_sphere (h₁ : G.IsSmoothHomogeneous O₁) (h₂ : G.IsSmoothHomogeneous O₂)
     (h : EqOn O₁ O₂ (sphere 0 1)) {x : E} (hx : x ≠ 0) : O₁ x = O₂ x := by
   have hc : 0 < ‖x‖⁻¹ := inv_pos.2 (norm_pos_iff.2 hx)
@@ -180,14 +184,16 @@ theorem contDiffOn_rightLieMaurerCartan (h : S.group.IsSmoothHomogeneous O) :
     (fun x hx ↦ (Matrix.isUnit_iff_isUnit_det _).2
       (isUnit_det_of_mem_image_coe_matrix (h.mem x hx))) le_rfl
 
-/-- **Homogeneity.** For `O` homogeneous of degree zero, `O;x` is homogeneous of degree `-1`. -/
+/-- **Homogeneity.** For `O` homogeneous of degree zero, `O;x` is homogeneous of degree `-1` under
+dilations by positive factors. -/
 theorem rightLieMaurerCartan_smul (h : S.group.IsSmoothHomogeneous O) {c : ℝ} (hc : 0 < c)
     (hx : x ≠ 0) : S.rightLieMaurerCartan O (c • x) = c⁻¹ • S.rightLieMaurerCartan O x :=
   S.rightLieMaurerCartan_smul_of_eventuallyEq hc.ne' <|
     (isOpen_ne.eventually_mem hx).mono fun y hy ↦ h.smul_eq c hc y hy
 
-/-- **Decay at infinity.** For `O` smooth and homogeneous of degree zero, `|O;x| ≤ C |x|⁻¹` and
-`|∂(O;x)| ≤ C |x|⁻²` away from the origin. -/
+/-- **Decay at infinity.** For `O` smooth and homogeneous of degree zero on a finite-dimensional
+space there is a constant `C` with `|O;x| ≤ C |x|⁻¹` and `|∂(O;x)| ≤ C |x|⁻²` away from the
+origin. -/
 theorem exists_norm_rightLieMaurerCartan_le [FiniteDimensional ℝ E]
     (h : S.group.IsSmoothHomogeneous O) :
     ∃ C : ℝ≥0, ∀ x : E, x ≠ 0 → ‖S.rightLieMaurerCartan O x‖ ≤ C * ‖x‖⁻¹ ∧
