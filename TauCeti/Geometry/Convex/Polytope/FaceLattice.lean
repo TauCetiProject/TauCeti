@@ -25,8 +25,10 @@ ranks differ by two there are exactly two further faces. For example, a vertex o
 exactly two edges, an edge of a three-dimensional polytope lies in exactly two facets, and an edge
 has exactly two vertices.
 
-Over a nonempty face these statements hold for every convex polyhedron and are proved in
-`TauCeti.Analysis.Convex.Polyhedron.Face.Lattice`; boundedness is used only over the empty face.
+Over a nonempty face boundedness is not needed. There the rank increases by one along covers in
+every convex polyhedron with finite-dimensional affine hull, and the diamond property holds in
+every convex polyhedron; see `TauCeti.Analysis.Convex.Polyhedron.Face.Lattice`. Boundedness is used
+only over the empty face.
 
 ## Main definitions
 

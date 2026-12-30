@@ -15,10 +15,14 @@ import TauCeti.Analysis.Convex.Polyhedron.Face.Ridge
 # The face lattice of a convex polyhedron
 
 The faces of a convex polyhedron contained in a face `F` are the faces of `F`. Above a nonempty face
-the face lattice behaves like that of a polytope, even if the polyhedron is unbounded: a proper
-inclusion `F ⊂ G` factors through a face of rank one less than `G`, and if the ranks of `F` and `G`
-differ by two there are exactly two faces strictly between them. Both can fail when `F` is empty: a
-line has no proper nonempty face, and a ray has only one vertex.
+the face lattice behaves like that of a polytope, even if the polyhedron is unbounded:
+
+* if the affine hull of the polyhedron is finite-dimensional, a proper inclusion `F ⊂ G` of faces
+  factors through a face of rank one less than `G`;
+* if the ranks of two faces `F ⊆ G` differ by two, there are exactly two faces strictly between
+  them.
+
+Both can fail when `F` is empty: a line has no proper nonempty face, and a ray has only one vertex.
 
 ## Main definitions
 
@@ -27,8 +31,9 @@ line has no proper nonempty face, and a ray has only one vertex.
 
 ## Main results
 
-* `TauCeti.IsConvexPolyhedron.exists_le_lt_faceRank_add_one_eq_of_nonempty`: a proper inclusion of
-  faces, the smaller one nonempty, factors through a face of rank one less than the larger.
+* `TauCeti.IsConvexPolyhedron.exists_le_lt_faceRank_add_one_eq_of_nonempty`: if the affine hull
+  of the polyhedron is finite-dimensional, a proper inclusion of faces, the smaller one nonempty,
+  factors through a face of rank one less than the larger.
 * `TauCeti.IsConvexPolyhedron.ncard_Ioo_eq_two_of_nonempty`: the diamond property over a nonempty
   face.
 -/
@@ -61,8 +66,8 @@ theorem coe_iicOrderIsoFace_symm_apply (hP : IsConvexPolyhedron P) (F : Face P)
 
 variable {F G : Face P}
 
-/-- Every proper inclusion of faces `F ⊂ G` of a convex polyhedron with `F` nonempty factors through
-a face `H ⊇ F` whose rank is one less than that of `G`. -/
+/-- In a convex polyhedron with finite-dimensional affine hull, every proper inclusion of faces
+`F ⊂ G` with `F` nonempty factors through a face `H ⊇ F` whose rank is one less than that of `G`. -/
 theorem exists_le_lt_faceRank_add_one_eq_of_nonempty [FiniteDimensional ℝ (vectorSpan ℝ P)]
     (hP : IsConvexPolyhedron P) (hF : (F : Set E).Nonempty) (h : F < G) :
     ∃ H : Face P, F ≤ H ∧ H < G ∧ faceRank (H : Set E) + 1 = faceRank (G : Set E) := by

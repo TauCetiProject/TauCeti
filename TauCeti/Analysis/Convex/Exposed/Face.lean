@@ -28,8 +28,9 @@ The *rank* of a face is its dimension plus one, and the rank of the empty face i
 
 ## Main results
 
-* `IsExposed.faceRank_lt`: a proper face has smaller rank than the whole set.
-* `Set.faceRank_strictMono`: the rank is strictly monotone on faces.
+* `IsExposed.faceRank_lt`: a proper face of a set with finite-dimensional affine hull has smaller
+  rank than the whole set.
+* `Set.faceRank_strictMono`: the rank is strictly monotone on the faces of such a set.
 -/
 
 public section
@@ -120,7 +121,8 @@ theorem coe_inf (F G : Face P) : ((F ⊓ G : Face P) : Set E) = (F : Set E) ∩ 
 
 end Face
 
-/-- A proper face has smaller rank than the whole set. -/
+/-- A proper face of a set with finite-dimensional affine hull has smaller rank than the whole
+set. -/
 theorem _root_.IsExposed.faceRank_lt [FiniteDimensional ℝ (vectorSpan ℝ P)]
     (hF : IsExposed ℝ P F) (hne : F ≠ P) : faceRank F < faceRank P := by
   rcases F.eq_empty_or_nonempty with rfl | hF₀
