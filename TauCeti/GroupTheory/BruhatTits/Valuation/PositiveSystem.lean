@@ -159,8 +159,8 @@ private theorem eq_one_of_mul_mem_U {i : ι} (hi : 0 < f (P.root i)) {t : R} {y 
   · simpa using mul_mem (inv_mem hy')
       (Subgroup.mem_iSup_of_mem i (Subgroup.mem_iSup_of_mem ⟨hi, h.trans_lt htt'⟩ hyz))
 
-/-- For an indivisible root `a`, the `U (b, θ b)` for the roots `b` that are positive multiples of `a`
-are `U (a, θ a)` and, if `2 a` is a root, `U (2 a, θ (2 a))`. -/
+/-- For an indivisible root `a`, the `U (b, θ b)` for the roots `b` that are positive multiples of
+`a` are `U (a, θ a)` and, if `2 a` is a root, `U (2 a, θ (2 a))`. -/
 private theorem iSup_ray_le_of_isIndivisible {i : ι} (hi : P.IsIndivisible i) :
     ⨆ (j) (_ : ∃ c : R, 0 < c ∧ P.root j = c • P.root i), φ.filtration j (θ j) ≤
       φ.filtration i (θ i) ⊔ ⨆ (j) (_ : P.root j = (2 : R) • P.root i), φ.filtration j (θ j) := by
