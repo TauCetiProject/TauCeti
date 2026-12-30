@@ -11,6 +11,7 @@ import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Analysis.Normed.Group.Quotient
 import TauCeti.Algebra.Module.LinearMap.Index
 import TauCeti.Analysis.Calculus.ImplicitFunction.Data
+import TauCeti.Analysis.Fredholm.Regularity
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -106,14 +107,9 @@ private theorem exists_submodule_comp_mkQL_surjective {j : F' →L[𝕜] F}
       C ≤ C₁.comap (j : F' →ₗ[𝕜] F) ∧ Function.Surjective (C.mkQL.comp D') ∧
       Function.Surjective (C₁.mkQL.comp D) ∧ FiniteDimensional 𝕜 (C₁.mkQL.comp D).ker ∧
       ∃ e : (C.mkQL.comp D').ker ≃ₗ[𝕜] (C₁.mkQL.comp D).ker, ∀ x, (e x : E) = i x := by
-  have := hDF.finite_coker
-  -- `j` embeds the cokernel of `D'` into that of `D`.
   have : FiniteDimensional 𝕜 (F' ⧸ D'.range) :=
-    .of_injective (D'.range.mapQ D.range (j : F' →ₗ[𝕜] F)
-      (LinearMap.range_le_comap_range_of_apply_eq (f' := (D' : E' →ₗ[𝕜] F')) hcomm))
-      ((Submodule.mapQ_injective_iff _ _ _ _).2
-        (LinearMap.comap_range_eq_range_of_regularity (f' := (D' : E' →ₗ[𝕜] F')) hcomm hj
-          hreg).le)
+    hDF.finiteDimensional_coker_of_regularity (T' := (D' : E' →ₗ[𝕜] F'))
+      (i := (i : E' →ₗ[𝕜] E)) (j := (j : F' →ₗ[𝕜] F)) hcomm hj hreg
   obtain ⟨C, hC⟩ := Submodule.exists_isCompl D'.range
   have hCfin : FiniteDimensional 𝕜 C := (Submodule.quotientEquivOfIsCompl _ _ hC).finiteDimensional
   obtain ⟨C₁, _, hCC₁, hsup, hC₁⟩ := exists_submodule_sup_range_eq_top hcomm hDF hC
