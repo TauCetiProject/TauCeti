@@ -34,6 +34,8 @@ exactly when it is supported on the nondegenerate chains.
   `Γ(sp(X) _⦋n⦌, γₙ⁻¹ F)`, as a functor of the sheaf `F`.
 * `TauCeti.specializationChainSpace.germ_cosimplicialSections_obj_map_apply`: the simplicial
   operators on germs.
+* `TauCeti.specializationChainSpace.cosimplicialSections_δ_eq_iff`: a degree-zero section equalizes
+  the two cofaces exactly when its germs respect specialization.
 * `TauCeti.specializationChainSpace.sectionSupport_cosimplicialSections_obj_map`: an operator that
   fixes the first vertex pulls back supports.
 * `TauCeti.specializationChainSpace.mem_normalizedCochains_cosimplicialSections_iff`: the
@@ -177,6 +179,67 @@ theorem germ_cosimplicialSections_obj_map_apply (F : (TopCat.of X).Sheaf A) {m n
   TopCat.Sheaf.germ_pullbackToPushforwardOfSpecializes_apply
     ((specializationChainSpace X).map α.op) (firstVertex_specializes_firstVertex_map α.op) F
     (V := ⊤) x trivial s
+
+/-- A degree-zero section on the chain space of a prespectral space equalizes the two cofaces
+exactly when its germs, viewed in the original stalks of the sheaf, respect every specialization.
+For a specialization of vertices, the stalk map sends the later germ to the earlier one. -/
+-- This expands an equation of sections to a family of stalk equations, so is not a simp lemma.
+theorem cosimplicialSections_δ_eq_iff (F : (TopCat.of X).Sheaf A)
+    (s : ToType (((cosimplicialSections A).obj F).obj ⦋0⦌)) :
+    ((cosimplicialSections A).obj F).δ (n := 0) 0 s = ((cosimplicialSections A).obj F).δ 1 s ↔
+      ∀ a b : (specializationChainSpace X) _⦋0⦌,
+        ∀ h : firstVertex X (op ⦋0⦌) a ⤳ firstVertex X (op ⦋0⦌) b,
+          let g := fun z : (specializationChainSpace X) _⦋0⦌ ↦
+            (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op ⦋0⦌)) F z).inv
+              (((TopCat.Sheaf.pullback A (firstVertex X (op ⦋0⦌))).obj F).presheaf.germ
+                ⊤ z trivial s)
+          F.presheaf.stalkSpecializes h (g b) = g a := by
+  let g := fun z : (specializationChainSpace X) _⦋0⦌ ↦
+      (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op ⦋0⦌)) F z).inv
+        (((TopCat.Sheaf.pullback A (firstVertex X (op ⦋0⦌))).obj F).presheaf.germ ⊤ z trivial s)
+  let G := (TopCat.Sheaf.pullback A (firstVertex X (op ⦋1⦌))).obj F
+  let C := (cosimplicialSections A).obj F
+  let face (i : Fin 2) := (specializationChainSpace X).δ i
+  let v := firstVertex X (op ⦋0⦌)
+  -- The stalks depend on their points. Identify the source of face one before comparing germs.
+  have cancel {x a b : TopCat.of X} (ha : a = x) (h₀ : x ⤳ b) (h₁ : x ⤳ a) (h : a ⤳ b)
+      (u : ToType (F.presheaf.stalk b)) (w : ToType (F.presheaf.stalk a)) :
+      F.presheaf.stalkSpecializes h₀ u = F.presheaf.stalkSpecializes h₁ w ↔
+        F.presheaf.stalkSpecializes h u = w := by
+    subst a
+    have hr : F.presheaf.stalkSpecializes h₁ = 𝟙 _ := F.presheaf.stalkSpecializes_refl x
+    rw [hr, ConcreteCategory.id_apply]
+  have first (e : (specializationChainSpace X) _⦋1⦌) :
+      v (face 1 e) = firstVertex X (op ⦋1⦌) e :=
+    firstVertex_map_of_apply_zero (SimplexCategory.δ (1 : Fin 2)).op (by decide) e
+  have edge (e : (specializationChainSpace X) _⦋1⦌) (h : v (face 1 e) ⤳ v (face 0 e)) :
+      G.presheaf.germ ⊤ e trivial (C.δ 0 s) = G.presheaf.germ ⊤ e trivial (C.δ 1 s) ↔
+        F.presheaf.stalkSpecializes h (g (face 0 e)) = g (face 1 e) := by
+    simp only [CosimplicialObject.δ]
+    have h₀ := germ_cosimplicialSections_obj_map_apply F (SimplexCategory.δ (0 : Fin 2)) e s
+    have h₁ := germ_cosimplicialSections_obj_map_apply F (SimplexCategory.δ (1 : Fin 2)) e s
+    have inj := (ConcreteCategory.bijective_of_isIso
+      (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op ⦋1⦌)) F e).hom).1
+    refine ((congrArg₂ Eq h₀ h₁).to_iff).trans (inj.eq_iff.trans ?_)
+    exact cancel (first e)
+      (firstVertex_specializes_firstVertex_map (SimplexCategory.δ (0 : Fin 2)).op e)
+      (firstVertex_specializes_firstVertex_map (SimplexCategory.δ (1 : Fin 2)).op e)
+      h (g (face 0 e)) (g (face 1 e))
+  constructor
+  · intro h a b hab
+    have hab' := hab
+    rw [firstVertex_apply, firstVertex_apply] at hab'
+    obtain ⟨e, ha, hb⟩ := exists_edge_of_specializes a b hab'
+    have he := edge e
+    dsimp only [face] at he
+    rw [ha, hb] at he
+    exact (he hab).mp (congrArg (G.presheaf.germ ⊤ e trivial) h)
+  · intro h
+    refine TopCat.Presheaf.section_ext G ⊤ _ _ fun e _ ↦ ?_
+    have he : v (face 1 e) ⤳ v (face 0 e) := by
+      rw [first e]
+      exact firstVertex_specializes_firstVertex_map (SimplexCategory.δ (0 : Fin 2)).op e
+    exact (edge e he).mpr (h _ _ he)
 
 end Concrete
 
