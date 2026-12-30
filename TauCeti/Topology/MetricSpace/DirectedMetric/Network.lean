@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.DirectedMetric.Geodesic
-import TauCeti.Topology.MetricSpace.DirectedMetric.Concatenation
-import TauCeti.Topology.MetricSpace.DirectedMetric.Restriction
 
 /-!
 # Directed geodesic networks
@@ -46,28 +44,6 @@ def directedGeodesicNetwork (e : X × ℝ → X × ℝ → EReal) (p q : X × �
       z.2 ∈ Icc p.2 q.2 ∧ ∃ γ : ℝ → X, γ p.2 = p.1 ∧ γ q.2 = q.1 ∧
         IsDirectedGeodesic e γ p.2 q.2 ∧ γ z.2 = z.1 :=
   Iff.rfl
-
-/-- At an interior time, a point belongs to the network for a finite endpoint value
-exactly when it realizes equality in the reverse triangle inequality and both smaller
-networks are nonempty. The two geodesics witnessing nonemptiness may be chosen independently. -/
-theorem mem_directedGeodesicNetwork_iff_add_eq_and_nonempty {e : X × ℝ → X × ℝ → EReal}
-    {p q z : X × ℝ} (h : ∀ a b c, e a b + e b c ≤ e a c)
-    (hb : e p q ≠ ⊥) (ha : e p q ≠ ⊤) (hs : p.2 < z.2) (ht : z.2 < q.2) :
-    z ∈ directedGeodesicNetwork e p q ↔
-      e p z + e z q = e p q ∧ (directedGeodesicNetwork e p z).Nonempty ∧
-        (directedGeodesicNetwork e z q).Nonempty := by
-  constructor
-  · rintro ⟨_, γ, hp, hq, hg, hz⟩
-    have he := hg.add_eq h hs ht
-    rw [hp, hz, hq] at he
-    obtain ⟨hl, hr⟩ := hg.split h (by rw [hp, hq]; exact hb) (by rw [hp, hq]; exact ha) hs ht
-    exact ⟨he, ⟨z, ⟨hs.le, le_rfl⟩, γ, hp, hz, hl, hz⟩,
-      ⟨z, ⟨le_rfl, ht.le⟩, γ, hz, hq, hr, hz⟩⟩
-  · rintro ⟨he, ⟨_, _, γ, hp, hz, hl, _⟩, ⟨_, _, δ, hz', hq, hr, _⟩⟩
-    have hg := hl.if_le hr hs.le ht.le (hz.trans hz'.symm)
-      (fun _ _ _ _ _ _ ↦ h _ _ _) (by rw [hp, hz, hq]; exact he)
-    exact ⟨⟨hs.le, ht.le⟩, _, (ite_eq_left hs.le).trans hp, (ite_eq_right ht.not_ge).trans hq,
-      hg, (ite_eq_left le_rfl).trans hz⟩
 
 /-- A geodesic fills the entire network exactly when every geodesic with the same
 endpoints agrees with it throughout the interval. -/
@@ -137,5 +113,53 @@ theorem directedGeodesicNetwork_dirichletMetric (x y : ℝ) {s t : ℝ} (hne : s
     rw [(isDirectedGeodesic_dirichletMetric_iff hst).mp hδ r hr, h₁, h₂, hs, ht])
   rw [hs, ht] at h
   exact h
+
+/-- Vertices of the directed geodesic network graph. Besides the two endpoints, include
+each point where two geodesics coincide but are disjoint on an open interval immediately
+before or after it. This uses the same unrestricted paths as `directedGeodesicNetwork`
+and defines the vertex set even without finiteness of the family of geodesics. -/
+def directedGeodesicNetworkVertices (e : X × ℝ → X × ℝ → EReal) (p q : X × ℝ) :
+    Set (X × ℝ) :=
+  insert p (insert q {z | z.2 ∈ Ioo p.2 q.2 ∧ ∃ γ δ : ℝ → X,
+    (γ p.2 = p.1 ∧ γ q.2 = q.1 ∧ IsDirectedGeodesic e γ p.2 q.2 ∧ γ z.2 = z.1) ∧
+    (δ p.2 = p.1 ∧ δ q.2 = q.1 ∧ IsDirectedGeodesic e δ p.2 q.2 ∧ δ z.2 = z.1) ∧
+    ((∃ u ∈ Ioo p.2 z.2, ∀ r ∈ Ioo u z.2, γ r ≠ δ r) ∨
+      ∃ u ∈ Ioo z.2 q.2, ∀ r ∈ Ioo z.2 u, γ r ≠ δ r)})
+
+/-- A network with at most one spatial point at each time has only endpoint vertices. -/
+theorem directedGeodesicNetworkVertices_eq_pair_of_injOn {e : X × ℝ → X × ℝ → EReal}
+    {p q : X × ℝ} (h : InjOn Prod.snd (directedGeodesicNetwork e p q)) :
+    directedGeodesicNetworkVertices e p q = {p, q} := by
+  ext z
+  simp only [directedGeodesicNetworkVertices, mem_insert_iff, mem_ofPred_eq, mem_singleton_iff]
+  refine ⟨?_, fun hz ↦ hz.imp_right Or.inl⟩
+  rintro (hp | hq | ⟨⟨hs, ht⟩, γ, δ, ⟨ha, hb, hg, _⟩, ⟨hc, hd, hf, _⟩, hsep⟩)
+  · exact Or.inl hp
+  · exact Or.inr hq
+  have he (r : ℝ) (hr : r ∈ Icc p.2 q.2) : γ r = δ r := by
+    have hm : (γ r, r) ∈ directedGeodesicNetwork e p q := ⟨hr, γ, ha, hb, hg, rfl⟩
+    have hn : (δ r, r) ∈ directedGeodesicNetwork e p q := ⟨hr, δ, hc, hd, hf, rfl⟩
+    exact congrArg Prod.fst (h hm hn rfl)
+  exfalso
+  rcases hsep with ⟨u, hu, hne⟩ | ⟨u, hu, hne⟩
+  · obtain ⟨r, hr⟩ := exists_between hu.2
+    exact hne r hr (he r ⟨(hu.1.trans hr.1).le, (hr.2.trans ht).le⟩)
+  · obtain ⟨r, hr⟩ := exists_between hu.1
+    exact hne r hr (he r ⟨(hs.trans hr.1).le, (hr.2.trans hu.2).le⟩)
+
+/-- The Dirichlet network has no interior vertices. -/
+theorem directedGeodesicNetworkVertices_dirichletMetric (p q : ℝ × ℝ) :
+    directedGeodesicNetworkVertices dirichletMetric p q = {p, q} := by
+  apply directedGeodesicNetworkVertices_eq_pair_of_injOn
+  rintro ⟨x, s⟩ hx ⟨y, t⟩ hy (hst : s = t)
+  subst t
+  obtain he | he := eq_or_ne p.2 q.2
+  · simp only [mem_directedGeodesicNetwork_iff] at hx hy
+    obtain ⟨hr, γ, hγ, _, _, rfl⟩ := hx
+    obtain ⟨_, δ, hδ, _, _, rfl⟩ := hy
+    have hs : s = p.2 := le_antisymm (hr.2.trans_eq he.symm) hr.1
+    rw [hs, hγ, hδ]
+  rw [← Prod.eta p, ← Prod.eta q, directedGeodesicNetwork_dirichletMetric _ _ he] at hx hy
+  exact Prod.ext (hx.2.symm.trans hy.2) rfl
 
 end TauCeti
