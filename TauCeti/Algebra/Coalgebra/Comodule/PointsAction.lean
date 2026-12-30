@@ -218,6 +218,47 @@ theorem liftBaseChange_pointCochain_ofId_comp {W : Type*} [AddCommMonoid W] [Mod
 
 end Cochain
 
+section LinearMapAction
+
+variable {R H V A : Type*} [CommSemiring R] [AddCommMonoid H] [Module R H] [Coalgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+  [CommSemiring A] [Algebra R A]
+
+/-- The `A`-linear operator `1 ⊗ v ↦ ∑ f(v₁) ⊗ v₀` of a linear map `f : H →ₗ[R] A` acts on the
+value at a linear map `φ` of a tensor `b : V ⊗[R] K` by coacting on the `V`-factor of `b`: the
+result is the value of `(ρ ⊗ id) b` at the linear map `x ⊗ y ↦ f x * φ y` on `H ⊗[R] K`. -/
+theorem liftBaseChange_lTensor_coact_comm_lTensor {K : Type*} [AddCommMonoid K] [Module R K]
+    (f : H →ₗ[R] A) (φ : K →ₗ[R] A) (b : V ⊗[R] K) :
+    LinearMap.liftBaseChange A
+        ((TensorProduct.comm R V A).toLinearMap ∘ₗ f.lTensor V ∘ₗ coact (R := R) (C := H))
+        (TensorProduct.comm R V A (φ.lTensor V b)) =
+      TensorProduct.comm R V A
+        ((LinearMap.mul' R A ∘ₗ TensorProduct.map f φ).lTensor V
+          (TensorProduct.assoc R V H K ((coact (R := R) (C := H) (M := V)).rTensor K b))) := by
+  induction b using TensorProduct.inductionOn with
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | tmul v y =>
+    rw [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, LinearMap.liftBaseChange_tmul,
+      LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.rTensor_tmul]
+    induction coact (R := R) (C := H) (M := V) v using TensorProduct.inductionOn with
+    | add c₁ c₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, smul_add, h₁, h₂]
+    | tmul w z => simp [TensorProduct.smul_tmul', mul_comm]
+
+/-- The `A`-linear operator `1 ⊗ v ↦ ∑ f(v₁) ⊗ v₀` of a linear map `f : H →ₗ[R] A` acts on the
+coaction of a vector evaluated at a linear map `φ : H →ₗ[R] A` by convolving `φ` with `f`: this is
+coassociativity of the coaction. -/
+theorem liftBaseChange_lTensor_coact_comm_lTensor_coact (f φ : H →ₗ[R] A) (v : V) :
+    LinearMap.liftBaseChange A
+        ((TensorProduct.comm R V A).toLinearMap ∘ₗ f.lTensor V ∘ₗ coact (R := R) (C := H))
+        (TensorProduct.comm R V A (φ.lTensor V (coact (R := R) (C := H) v))) =
+      TensorProduct.comm R V A
+        ((LinearMap.mul' R A ∘ₗ TensorProduct.map f φ ∘ₗ Coalgebra.comul).lTensor V
+          (coact (R := R) (C := H) v)) := by
+  rw [liftBaseChange_lTensor_coact_comm_lTensor, coassoc_apply, ← LinearMap.comp_apply,
+    ← LinearMap.lTensor_comp, LinearMap.comp_assoc]
+
+end LinearMapAction
 
 section Coalgebra
 
@@ -395,40 +436,6 @@ theorem Hom.map_endOfPoint_baseChange_eq_iff [Module.Flat R A]
 end Functorial
 
 section CochainAction
-
-/-- The `A`-linear operator `1 ⊗ v ↦ ∑ f(v₁) ⊗ v₀` of a linear map `f : H →ₗ[R] A` acts on the
-value at a linear map `φ` of a tensor `b : V ⊗[R] K` by coacting on the `V`-factor of `b`: the
-result is the value of `(ρ ⊗ id) b` at the linear map `x ⊗ y ↦ f x * φ y` on `H ⊗[R] K`. -/
-theorem liftBaseChange_lTensor_coact_comm_lTensor {K : Type*} [AddCommMonoid K] [Module R K]
-    (f : H →ₗ[R] A) (φ : K →ₗ[R] A) (b : V ⊗[R] K) :
-    LinearMap.liftBaseChange A
-        ((TensorProduct.comm R V A).toLinearMap ∘ₗ f.lTensor V ∘ₗ coact (R := R) (C := H))
-        (TensorProduct.comm R V A (φ.lTensor V b)) =
-      TensorProduct.comm R V A
-        ((LinearMap.mul' R A ∘ₗ TensorProduct.map f φ).lTensor V
-          (TensorProduct.assoc R V H K ((coact (R := R) (C := H) (M := V)).rTensor K b))) := by
-  induction b using TensorProduct.inductionOn with
-  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | tmul v y =>
-    rw [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, LinearMap.liftBaseChange_tmul,
-      LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearMap.rTensor_tmul]
-    induction coact (R := R) (C := H) (M := V) v using TensorProduct.inductionOn with
-    | add c₁ c₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, smul_add, h₁, h₂]
-    | tmul w z => simp [TensorProduct.smul_tmul', mul_comm]
-
-/-- The `A`-linear operator `1 ⊗ v ↦ ∑ f(v₁) ⊗ v₀` of a linear map `f : H →ₗ[R] A` acts on the
-coaction of a vector evaluated at a linear map `φ : H →ₗ[R] A` by convolving `φ` with `f`: this is
-coassociativity of the coaction. -/
-theorem liftBaseChange_lTensor_coact_comm_lTensor_coact (f φ : H →ₗ[R] A) (v : V) :
-    LinearMap.liftBaseChange A
-        ((TensorProduct.comm R V A).toLinearMap ∘ₗ f.lTensor V ∘ₗ coact (R := R) (C := H))
-        (TensorProduct.comm R V A (φ.lTensor V (coact (R := R) (C := H) v))) =
-      TensorProduct.comm R V A
-        ((LinearMap.mul' R A ∘ₗ TensorProduct.map f φ ∘ₗ Coalgebra.comul).lTensor V
-          (coact (R := R) (C := H) v)) := by
-  rw [liftBaseChange_lTensor_coact_comm_lTensor, coassoc_apply, ← LinearMap.comp_apply,
-    ← LinearMap.lTensor_comp, LinearMap.comp_assoc]
 
 /-- A point `g` of `H` acts on the value at a linear map `φ` of a tensor `b : V ⊗[R] K` by
 coacting on the `V`-factor of `b`: the result is the value of `(ρ ⊗ id) b` at the linear map
