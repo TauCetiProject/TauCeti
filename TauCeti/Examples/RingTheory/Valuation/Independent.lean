@@ -52,14 +52,12 @@ example {ι : Type*} [Finite ι] (p : ι → ℕ) [∀ i, Fact (p i).Prime] (hp 
 
 /-- The composite of the `X`-adic valuation of `k⸨X⸩` with a valuation of its residue field induces
 the `X`-adic topology. -/
-theorem subgroups_basis_topology_comapResidue_idealX (k : Type*) [Field k]
+example (k : Type*) [Field k]
     (U : ValuationSubring (ResidueField ((PowerSeries.idealX k).valuation k⸨X⸩).valuationSubring)) :
     (((PowerSeries.idealX k).valuation k⸨X⸩).valuationSubring.comapResidue
         U).valuation.subgroups_basis.topology =
-      ((PowerSeries.idealX k).valuation k⸨X⸩).subgroups_basis.topology := by
-  refine subgroups_basis_topology_eq_of_le ?_ inferInstance
-  rw [ValuationSubring.valuationSubring_valuation]
-  exact ValuationSubring.comapResidue_le
+      ((PowerSeries.idealX k).valuation k⸨X⸩).subgroups_basis.topology :=
+  subgroups_basis_topology_comapResidue inferInstance U
 
 /-- On `ℚ_[p]⸨X⸩`, the composite of the `X`-adic valuation with the `p`-adic valuation of its
 residue field `ℚ_[p]` induces the `X`-adic topology. The residue field is identified with `ℚ_[p]` by
@@ -70,6 +68,6 @@ example (p : ℕ) [Fact p.Prime] :
           (LaurentSeries.residueFieldValuationSubringEquiv ℚ_[p] :
             _ →+* ℚ_[p]))).valuation.subgroups_basis.topology =
       ((PowerSeries.idealX ℚ_[p]).valuation ℚ_[p]⸨X⸩).subgroups_basis.topology :=
-  subgroups_basis_topology_comapResidue_idealX _ _
+  subgroups_basis_topology_comapResidue inferInstance _
 
 end TauCeti.Examples.IndependentValuations

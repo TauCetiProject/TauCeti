@@ -6,6 +6,7 @@ Authors: Claude Code
 module
 
 public import Mathlib.Topology.Algebra.Valued.WithVal
+public import TauCeti.RingTheory.Valuation.Composite.Basic
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Independent.Approximation
 import TauCeti.RingTheory.Valuation.Independent.Basic
@@ -29,6 +30,8 @@ nontrivial valuations, `K` is dense in the product of its copies carrying the di
 ## Main results
 
 * `Valuation.subgroups_basis_topology_eq_of_le`: a nontrivial coarsening induces the same topology.
+* `Valuation.subgroups_basis_topology_comapResidue`: the composite of a nontrivial valuation with a
+  valuation of its residue field induces the same topology.
 * `Valuation.subgroups_basis_topology_eq_iff`: two valuations, the first nontrivial, induce the
   same topology if and only if they are dependent.
 * `Valuation.denseRange_toVal_pi_of_pairwise_codisjoint`: the topological form of the approximation
@@ -62,6 +65,16 @@ theorem subgroups_basis_topology_eq_of_le (h : v.valuationSubring ≤ w.valuatio
     exact lt_of_not_ge fun hbx ↦ (map_le_map_of_valuationSubring_le h hbx).not_gt hx
   · obtain ⟨d, hd0, hdb, -⟩ := hw.exists_ne_zero_map_lt hb
     exact ⟨d, hd0, fun x hx ↦ (map_le_map_of_valuationSubring_le h hx.le).trans_lt hdb⟩
+
+/-- The composite of a nontrivial valuation `v` with a valuation of its residue field, given by its
+valuation subring `U`, induces the same topology as `v`. -/
+theorem subgroups_basis_topology_comapResidue (hv : v.IsNontrivial)
+    (U : ValuationSubring (IsLocalRing.ResidueField v.valuationSubring)) :
+    (v.valuationSubring.comapResidue U).valuation.subgroups_basis.topology =
+      v.subgroups_basis.topology := by
+  refine subgroups_basis_topology_eq_of_le ?_ hv
+  rw [ValuationSubring.valuationSubring_valuation]
+  exact ValuationSubring.comapResidue_le
 
 /-- Two valuations on a field, the first of which is nontrivial, induce the same topology if and
 only if they are dependent: some valuation subring other than the whole field contains both
