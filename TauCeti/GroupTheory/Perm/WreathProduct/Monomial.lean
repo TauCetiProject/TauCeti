@@ -86,30 +86,6 @@ noncomputable def monomialHom (s : U.LeftTransversal) :
     (monomialHom U s g).right⁻¹ x = g⁻¹ • x := by
   simpa only [map_inv, SemidirectProduct.inv_right] using monomialHom_right U s g⁻¹ x
 
-/-- The monomial homomorphism associated to a subgroup transversal is injective. -/
-theorem monomialHom_injective (s : U.LeftTransversal) :
-    Function.Injective (monomialHom U s) := by
-  intro g h heq
-  let x : G ⧸ U := QuotientGroup.mk 1
-  have hx : g • x = h • x := by
-    have := congrArg (fun w : WreathProduct U (G ⧸ U) => w.right x) heq
-    simpa only [monomialHom_right] using this
-  have hw : lWord U (leftTransversalRep U s) (g • x) g =
-      lWord U (leftTransversalRep U s) (g • x) h := by
-    have := congrArg (fun w : WreathProduct U (G ⧸ U) => ((w.left (g • x) : U) : G)) heq
-    simpa only [monomialHom_left, Subtype.coe_mk] using this
-  have heq' : g * (leftTransversalRep U s) x = h * (leftTransversalRep U s) x := by
-    calc
-      g * (leftTransversalRep U s) x =
-          (leftTransversalRep U s) (g • x) *
-            lWord U (leftTransversalRep U s) (g • x) g :=
-        (transversal_smul_mul_lWord U (leftTransversalRep U s) x g).symm
-      _ = (leftTransversalRep U s) (h • x) *
-          lWord U (leftTransversalRep U s) (h • x) h := by rw [← hx, hw]
-      _ = h * (leftTransversalRep U s) x :=
-        transversal_smul_mul_lWord U (leftTransversalRep U s) x h
-  exact mul_right_cancel heq'
-
 /-- **The kernel of a monomial representation.** Compose the monomial homomorphism of `U` with a
 homomorphism `f : U →* D` in every coordinate. The kernel is the normal core in `G` of the kernel
 of `f`, for every transversal. -/
@@ -141,6 +117,12 @@ theorem ker_map_comp_monomialHom {D : Type*} [Group D] (f : U →* D) (s : U.Lef
       refine (congrArg f (Subtype.ext ?_)).trans hv
       simpa using h.symm
     · simpa using QuotientGroup.smul_eq_self_of_mem_normalCore hU x
+
+/-- The monomial homomorphism associated to a subgroup transversal is injective. -/
+theorem monomialHom_injective (s : U.LeftTransversal) :
+    Function.Injective (monomialHom U s) := by
+  rw [← MonoidHom.ker_eq_bot_iff]
+  simpa using ker_map_comp_monomialHom U (.id U) s
 
 section FiniteCoordinates
 
