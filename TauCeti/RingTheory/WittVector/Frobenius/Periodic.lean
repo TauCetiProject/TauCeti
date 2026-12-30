@@ -19,10 +19,10 @@ import TauCeti.RingTheory.WittVector.Ideal.Basic
 
 Let `k → K` be a homomorphism from a separably closed field `k` to a domain `K` of characteristic
 `p`. The Frobenius of `W(K)` raises every Witt coordinate to its `p`-th power, so the coordinates of
-a Witt vector which is fixed by its `N`-th power, `N ≥ 1`, are roots of the separable polynomial
-`X ^ (p ^ N) - X`. This polynomial splits over `k`. So the Witt vectors over `K` which are periodic
-under the Frobenius come from `W(k)`, and the periodic elements of `W(K)[1/p]` come from
-`W(k)[1/p]`.
+a Witt vector which is fixed by the `N`-th iterate of the Frobenius, `N ≥ 1`, are roots of the
+separable polynomial `X ^ (p ^ N) - X`. This polynomial splits over `k`. So the Witt vectors over
+`K` which are periodic under the Frobenius come from `W(k)`, and the periodic elements of
+`W(K)[1/p]` come from `W(k)[1/p]`.
 
 This is used to compare isocrystals over `k` and over `K`: a homomorphism between isocrystals is
 determined by its values on vectors which are fixed by a power of the Frobenius, up to a twist.
