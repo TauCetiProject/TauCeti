@@ -94,6 +94,7 @@ instance [IsAlgClosed L] : IsAbsolutelyIntegrallyClosed (normedIntegers K L) :=
 /-- An element of `L` integral over the valuation ring of `K` lies in the ring of integers. -/
 theorem _root_.IsIntegral.mem_normedIntegers {x : L} (hx : IsIntegral 𝒪[K] x) :
     x ∈ normedIntegers K L := by
+  -- As a ring, `normedIntegers K L` is by definition `Valued.integer L`.
   have h : IsIntegral (normedIntegers K L) x := hx.tower_top
   exact (Valuation.integer.integers (Valued.v (R := L))).mem_of_integral h
 

@@ -33,12 +33,13 @@ All names are in the namespace `TauCeti.IsLubinTatePolynomial`.
   nilpotent if `π` is.
 * `pow_smul_topNilpotentPoint_eq_zero_iff`: torsion points are roots of the iterates.
 * `val_smul_eq_aevalRoot`: the two evaluations of `[a]_f` at a torsion point agree.
-* `exists_smul_topNilpotentPoint_eq`: a point of exact level `m` generates the points killed by
-  `π ^ m`.
+* `exists_smul_topNilpotentPoint_eq`: over a domain, a point of exact level `m` generates the points
+  killed by `π ^ m`.
 * `exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero`:
   points of exact level `m + 1` exist if `S` contains `O`, `π` is topologically nilpotent in `S` and
   the iterate of index `m + 1` splits.
-* `exists_uniformizer_smul_topNilpotentPoint_eq`: torsion points are divisible by `π`.
+* `exists_uniformizer_smul_topNilpotentPoint_eq`: over a domain in which the iterate of index
+  `m + 1` splits, the points killed by `π ^ m` are divisible by `π`.
 
 ## References
 
@@ -55,7 +56,7 @@ namespace TauCeti.IsLubinTatePolynomial
 open FormalGroup
 
 /-- The roots of the iterates of a Lubin–Tate polynomial are topologically nilpotent, in every
-algebra in which the uniformizer is. -/
+linearly topologised algebra in which the uniformizer is. -/
 theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero {O : Type*} [CommRing O] [IsDomain O]
     [IsDiscreteValuationRing O] {π : O} {q : ℕ} {f : O[X]} {S : Type*} [CommRing S] [Algebra O S]
     [TopologicalSpace S] [IsLinearTopology S S] (hπ : Irreducible π)
@@ -87,8 +88,8 @@ theorem val_pow_smul_topNilpotentPoint (m : ℕ)
   rw [FormalModule.smul_topNilpotentPoint, FormalGroupHom.val_toTopNilpotentPointHom,
     hf.formalModule_act_uniformizer_pow hπ, PowerSeries.eval₂_coe, aeval_def]
 
-/-- The points of the Lubin–Tate module of `f` killed by `π ^ m` are the roots of the `m`-th iterate
-of `f`. -/
+/-- A point of the Lubin–Tate module of `f` is killed by `π ^ m` exactly when its coordinate is a
+root of the `m`-th iterate of `f`. -/
 theorem pow_smul_topNilpotentPoint_eq_zero_iff {m : ℕ}
     {x : (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S} :
     letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
@@ -110,8 +111,8 @@ theorem val_smul_eq_aevalRoot [IsAdicComplete (maximalIdeal O) O] {m : ℕ}
       (φ := PowerSeries.aeval x.hasEval)
       (by rw [← Polynomial.coe_X, PowerSeries.aeval_coe, aeval_X])]
 
-/-- If `x` is killed by `π ^ m` but not by `π ^ (m - 1)`, then every point killed by `π ^ m` is a
-multiple of `x`. -/
+/-- Over a domain, if `x` is killed by `π ^ m` but not by `π ^ (m - 1)`, then every point killed by
+`π ^ m` is a multiple of `x`. -/
 theorem exists_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
     {x y : (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S}
     (hx : letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S

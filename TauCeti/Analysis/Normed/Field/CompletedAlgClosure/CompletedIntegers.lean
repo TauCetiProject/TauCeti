@@ -139,6 +139,8 @@ def toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) :
 @[simp]
 theorem val_toCompletedIntegersEquiv (σ : Field.absoluteGaloisGroup K) (x : CompletedIntegers K) :
     val K (σ.toCompletedIntegersEquiv x) = σ.toContinuousAlgEquiv (val K x) :=
+  -- `val K` and `toCompletedIntegersEquiv` are by definition the inclusion of the subalgebra
+  -- `normedIntegers K C` and `normedIntegersCongr`.
   σ.toContinuousAlgEquiv.coe_normedIntegersCongr x
 
 /-- The identity acts as the identity. -/

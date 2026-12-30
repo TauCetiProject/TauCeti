@@ -24,7 +24,8 @@ The Weil group acts `K`-linearly on `U(𝒪_C)` by `w ⋆ x = π ^ (-deg w) • 
 action through `𝒪_C` and `deg` is `1` on arithmetic Frobenius lifts. On the tilt this is the action
 of `w` composed with the `-deg w`-th power of the `q`-Frobenius. It preserves the rational Tate
 module `V`, the points whose zeroth coordinate is torsion, which is a line in `U(𝒪_C)`. Hence
-`V ∖ {0}` is a torsor under `Kˣ` (`TauCeti.ClassFieldTheory.existsUnique_units_smul_eq`), and the
+`V ∖ {0}` is a torsor under `Kˣ`
+(`TauCeti.ClassFieldTheory.existsUnique_units_smul_eq_of_mem_completedRationalTateModule`), and the
 Weil group acts on it through a homomorphism to `Kˣ`. This file proves that this homomorphism is the
 Lubin–Tate reciprocity map `w ↦ π ^ (-deg w) · χ_π(w)`
 (`TauCeti.ClassFieldTheory.lubinTateReciprocity`), so that the latter is characterized by
@@ -206,7 +207,8 @@ theorem exists_weilUniversalCover_eq {s t : CompletedUniversalCover hπ hg}
     (hs : s ∈ completedRationalTateModule hπ hg) (hs₀ : s ≠ 0)
     (ht : t ∈ completedRationalTateModule hπ hg) (ht₀ : t ≠ 0) :
     ∃ w : WeilGroup K, weilUniversalCover hπ hg w s = t := by
-  obtain ⟨c, hc, -⟩ := existsUnique_units_smul_eq hs hs₀ ht ht₀
+  obtain ⟨c, hc, -⟩ :=
+    existsUnique_units_smul_eq_of_mem_completedRationalTateModule hs hs₀ ht ht₀
   obtain ⟨w, hw⟩ := (bijective_lubinTateReciprocity hπ).surjective c
   obtain ⟨w, rfl⟩ := QuotientGroup.mk_surjective w
   exact ⟨w, ((lubinTateReciprocity_eq_iff w hs hs₀).1 hw).trans hc⟩

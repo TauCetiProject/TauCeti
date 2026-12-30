@@ -57,9 +57,9 @@ section RankOne
 
 variable [IsAdicComplete (maximalIdeal O) O] [IsDomain S]
 
-/-- Let `t` and `y` be points of the Tate module, that is, points of the universal cover with
-zeroth coordinate `0`. If the first coordinate of `t` is not `0`, then `y` is an `O`-multiple of
-`t`. -/
+/-- Let `S` be a domain, and let `t` and `y` be points of the Tate module, that is, points of the
+universal cover with zeroth coordinate `0`. If the first coordinate of `t` is not `0`, then `y` is an
+`O`-multiple of `t`. -/
 theorem exists_smul_universalCover_eq
     {t y : (hf.isLubinTateSeries.formalModule hπ).universalCover π S}
     (ht : (t : ℕ → (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S) 0 = 0)
@@ -104,7 +104,8 @@ theorem exists_smul_universalCover_eq
 variable (K : Type*) [Field K] [Algebra O K] [IsLocalization.Away π K] [FaithfulSMul O S]
 
 /-- **The rational Tate module of a Lubin–Tate formal module is one-dimensional** over
-`K = O[1/π]`, over a domain `S` in which all iterates of `f` split. -/
+`K = O[1/π]`, over a domain `S` containing `O` in which `π` is topologically nilpotent and all
+iterates of `f` split. -/
 theorem finrank_rationalTateModule (hS : IsTopologicallyNilpotent (algebraMap O S π))
     (hsplit : ∀ m, ((f.comp^[m] X).map (algebraMap O S)).Splits) :
     letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S

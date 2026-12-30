@@ -46,7 +46,8 @@ character.
 * `TauCeti.ClassFieldTheory.exists_linearEquiv_completedUniversalCover`: up to isomorphism,
   `U(𝒪_C)` and `V` do not depend on the Lubin–Tate series.
 * `TauCeti.ClassFieldTheory.finrank_completedRationalTateModule`: `V` is one-dimensional.
-* `TauCeti.ClassFieldTheory.existsUnique_units_smul_eq`: `V ∖ {0}` is a torsor under `Kˣ`.
+* `TauCeti.ClassFieldTheory.existsUnique_units_smul_eq_of_mem_completedRationalTateModule`:
+  `V ∖ {0}` is a torsor under `Kˣ`.
 * `TauCeti.ClassFieldTheory.galoisUniversalCover_eq_lubinTateCharacter_smul`: the Galois group acts
   on `V` through the Lubin–Tate character.
 
@@ -177,7 +178,8 @@ theorem finrank_completedRationalTateModule :
 variable {hπ hg}
 
 /-- **The nonzero elements of the rational Tate module form a torsor under `Kˣ`.** -/
-theorem existsUnique_units_smul_eq {s t : CompletedUniversalCover hπ hg}
+theorem existsUnique_units_smul_eq_of_mem_completedRationalTateModule
+    {s t : CompletedUniversalCover hπ hg}
     (hs : s ∈ completedRationalTateModule hπ hg) (hs₀ : s ≠ 0)
     (ht : t ∈ completedRationalTateModule hπ hg) (ht₀ : t ≠ 0) :
     ∃! c : Kˣ, (c : K) • s = t := by

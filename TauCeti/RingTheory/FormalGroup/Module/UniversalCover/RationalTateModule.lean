@@ -195,7 +195,6 @@ end Map
 
 /-- The equivalence of universal covers induced by an isomorphism of formal modules identifies the
 rational Tate modules. -/
-@[simp]
 theorem universalCoverContinuousLinearEquiv_mem_rationalTateModule_iff {G : FormalGroup R}
     {τ : FormalModule A G} (e : FormalGroupIso F G)
     (he : ∀ b, e.toHom.comp (ρ.act b) = (τ.act b).comp e.toHom) {x : ρ.universalCover a S} :
@@ -211,10 +210,8 @@ theorem universalCoverContinuousLinearEquiv_mem_rationalTateModule_iff {G : Form
   let _ := τ.isComm
   let _ := ρ.topNilpotentPointModule S
   let _ := τ.topNilpotentPointModule S
-  have hinj : Function.Injective (e.toHom.toTopNilpotentPointHom S) :=
-    Function.LeftInverse.injective (g := e.invHom.toTopNilpotentPointHom S) fun y ↦ by
-      simp [← AddMonoidHom.comp_apply, ← FormalGroupHom.toTopNilpotentPointHom_comp]
   simp only [mem_rationalTateModule_iff_exists_pow_smul, ← map_smul,
-    coe_universalCoverContinuousLinearEquiv, map_eq_zero_iff _ hinj]
+    coe_universalCoverContinuousLinearEquiv, ← FormalGroupIso.toTopNilpotentPointEquiv_apply,
+    EmbeddingLike.map_eq_zero_iff]
 
 end TauCeti.FormalModule
