@@ -57,7 +57,6 @@ sheaf (`isSheaf_spaYPresheaf`).
   integers of a valuation on a field.
 * `TauCeti.FarguesFontaine.isAdic_spaYPreAdicSpace_iff`: `𝒴` is an adic space exactly when `𝒪_𝒴`
   is a sheaf.
-* `TauCeti.FarguesFontaine.isLocallyAffinoid_spaXPreAdicSpace`: `𝒳` is locally affinoid.
 * `TauCeti.FarguesFontaine.isAdic_spaXPreAdicSpace`: `𝒳` is an adic space.
 * `TauCeti.FarguesFontaine.isAnalytic_spaYAdicSpace` and
   `TauCeti.FarguesFontaine.isAnalytic_spaXAdicSpace`: `𝒴` and `𝒳` are analytic when `𝒪_𝒴` is a
@@ -193,19 +192,12 @@ end IntervalRing
 
 variable [CharP R p] [PerfectRing R p] {P hI}
 
-/-- **`𝒳` is locally affinoid** when `𝒪_𝒴` is a sheaf: every point of `𝒳` lies in the image of an
-open affinoid subspace of `𝒴` contained in a wandering open, and that image is an open affinoid
-subspace of `𝒳`, since the chart on a wandering open is an open immersion. -/
-theorem isLocallyAffinoid_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
-    PreAdicSpace.isLocallyAffinoid (spaXPreAdicSpace P hI h) :=
-  PreAdicSpace.isLocallyAffinoid_cyclicQuotient _ (X := spaYPreAdicSpace P hI) h _
-    (isLocallyAffinoid_spaYPreAdicSpace P hI)
-
-/-- **`𝒳 = 𝒴 / φ^ℤ` is an adic space** when `𝒪_𝒴` is a sheaf: it is sheafy
-(`isSheafy_spaXPreAdicSpace`) and locally affinoid (`isLocallyAffinoid_spaXPreAdicSpace`). -/
+/-- **`𝒳 = 𝒴 / φ^ℤ` is an adic space** when `𝒪_𝒴` is a sheaf, since `𝒴` is locally
+affinoid (`isLocallyAffinoid_spaYPreAdicSpace`). -/
 theorem isAdic_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     PreAdicSpace.isAdic (spaXPreAdicSpace P hI h) :=
-  PreAdicSpace.isAdic_iff.mpr ⟨isSheafy_spaXPreAdicSpace h, isLocallyAffinoid_spaXPreAdicSpace h⟩
+  PreAdicSpace.isAdic_cyclicQuotient _ (X := spaYPreAdicSpace P hI) h _
+    (isLocallyAffinoid_spaYPreAdicSpace P hI)
 
 /-! ### The quotient in `(Adic)` -/
 

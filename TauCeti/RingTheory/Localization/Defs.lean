@@ -47,9 +47,10 @@ and `C` acts on `S` and `E` so that `C, Rₘ, S`, `C, Rₘ, E` and `C, S, E` are
 `IsScalarTower Rₘ S E` (`IsLocalization.isScalarTower_of_isScalarTower`, the case of
 `Submonoid.LocalizationMap.isScalarTower` for localizations of commutative semirings), and
 a localization at `S` is also a localization at `S.map (powMonoidHom n)` for `n ≠ 0`
-(`Submonoid.isLocalization_map_powMonoidHom`). Hence injectivity and surjectivity of the `n`-th power
-map `x ↦ x ^ n` pass from `R` to its localizations (`IsLocalization.injective_pow`,
-`IsLocalization.surjective_pow`), also for `n = 0`, where they say that `R` is trivial. No saturation
+(`Submonoid.isLocalization_map_powMonoidHom`). The map of localizations induced by the `n`-th power
+map `x ↦ x ^ n` is again the `n`-th power map (`IsLocalization.toLocalizationMap_map_powMonoidHom`),
+so injectivity and surjectivity of this map pass from `R` to its localizations
+(`IsLocalization.injective_pow`, `IsLocalization.surjective_pow`), also for `n = 0`, where they say that `R` is trivial. No saturation
 of the submonoid is needed.
 
 ## References
@@ -250,7 +251,7 @@ variable {R : Type*} [CommSemiring R] (M : Submonoid R) (S : Type*) [CommSemirin
   [IsLocalization M S] {n : ℕ}
 
 /-- The map of localizations induced by the `n`-th power map is the `n`-th power map. -/
-private theorem toLocalizationMap_map_powMonoidHom [IsLocalization (M.map (powMonoidHom n)) S] :
+theorem toLocalizationMap_map_powMonoidHom [IsLocalization (M.map (powMonoidHom n)) S] :
     (toLocalizationMap M S).map (Submonoid.apply_coe_mem_map (powMonoidHom n) M)
       (toLocalizationMap (M.map (powMonoidHom n)) S) = powMonoidHom n :=
   (toLocalizationMap M S).epic_of_localizationMap <| MonoidHom.ext fun x ↦

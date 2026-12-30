@@ -65,12 +65,14 @@ theorem exists_isAwayGauge {R : Type*} [CommRing R] (ϖ : R) (A : Type*) [CommRi
   · -- some `x ^ (q ^ n)` lies in the image of `R`, which is open and, being perfect, closed under
     -- `q ^ n`-th roots
     rw [spectralSeminorm_lt_one_iff] at hx
-    have hd : d.ringOfDefinition = (algebraMap R A).range := by simp [d]
+    have hrange (y : A) : y ∈ (Algebra.ofId R A).range ↔ y ∈ d.ringOfDefinition := by
+      rw [AlgHom.mem_range]
+      simp [d, Algebra.ofId_apply]
     obtain ⟨n, hn⟩ : ∃ n, x ^ q ^ n ∈ (Algebra.ofId R A).range :=
       ((hx.comp (tendsto_pow_atTop_atTop_of_one_lt hq)).eventually
-        ((hd ▸ d.isOpen_ringOfDefinition).mem_nhds (zero_mem _))).exists
+        (d.isOpen_ringOfDefinition.mem_nhds (zero_mem _))).exists.imp fun n ↦ (hrange _).2
     have : PerfectRing R q := ⟨hR⟩
     have : PerfectRing A q := IsLocalization.perfectRing q (.powers ϖ) A
-    exact PerfectRing.mem_of_pow_mem (Algebra.ofId R A).range n hn
+    simpa [d] using (hrange x).1 (PerfectRing.mem_of_pow_mem (Algebra.ofId R A).range n hn)
 
 end TauCeti.Huber
