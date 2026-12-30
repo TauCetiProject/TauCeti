@@ -204,18 +204,18 @@ theorem diophPFun {n : ℕ} {f : (Fin n → ℕ) →. ℕ} (hf : Partrec f) : Di
 
 /-- Every partial recursive function on finite tuples of natural numbers has a Diophantine
 domain. -/
-theorem dioph_dom {n : ℕ} {f : (Fin n → ℕ) →. ℕ} (hf : Partrec f) : Dioph f.Dom :=
-  Dioph.dom_dioph hf.diophPFun
+theorem dioph_dom {n : ℕ} {β : Type*} [Primcodable β] {f : (Fin n → ℕ) →. β} (hf : Partrec f) :
+    Dioph f.Dom :=
+  (Dioph.dom_dioph (hf.map (Computable.const (0 : ℕ)).to₂).diophPFun).ext fun x => by
+    simp [PFun.mem_dom, Part.dom_iff_mem]
 
 end Partrec
 
 namespace REPred
 
 /-- Every recursively enumerable subset of `Fin n → ℕ` is Diophantine. -/
-theorem dioph {n : ℕ} {S : Set (Fin n → ℕ)} (h : REPred fun x => x ∈ S) : Dioph S := by
-  have hf : Partrec fun x : Fin n → ℕ => Part.assert (x ∈ S) fun _ => Part.some 0 :=
-    h.map (Computable.const 0).to₂
-  exact hf.dioph_dom.ext fun x => by simp [Part.dom_iff_mem]
+theorem dioph {n : ℕ} {S : Set (Fin n → ℕ)} (h : REPred fun x => x ∈ S) : Dioph S :=
+  (Partrec.dioph_dom h).ext fun x => by simp [Part.dom_iff_mem]
 
 /-- Every recursively enumerable subset of `Fin (n + 1) → ℕ` admits a uniform Diophantine
 parametrization of its sections: there are a fixed witness arity `m` and a
