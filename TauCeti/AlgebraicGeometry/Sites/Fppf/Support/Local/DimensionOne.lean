@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Local
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Units
 import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.RingTheory.Localization.Away.FractionRing
 
 /-!
 # Local fppf cohomology of the multiplicative group in dimension one
@@ -65,10 +65,8 @@ theorem isFractionRing_specRestrict :
     exact hx
   have := fppfCohomologyWithSupport.isLocalization_away_specRestrict (𝟙 (Spec (.of R)))
     (IsLocalRing.closedPointCloseds R) ((IsLocalRing.compl_closedPointCloseds R).trans ht)
-  refine IsLocalization.of_le_of_exists_dvd (.powers t) (nonZeroDivisors R)
-    (powers_le_nonZeroDivisors_of_noZeroDivisors ht0) fun a ha ↦ ?_
-  obtain ⟨n, hn⟩ := hdvd a (nonZeroDivisors.ne_zero ha)
-  exact ⟨t ^ n, ⟨n, rfl⟩, hn⟩
+  exact IsLocalization.Away.isFractionRing_of_forall_dvd_pow (mem_nonZeroDivisors_of_ne_zero ht0)
+    fun a ha ↦ hdvd a (nonZeroDivisors.ne_zero ha)
 
 variable (K : Type v) [Field K] [Algebra R K] [IsFractionRing R K]
 
@@ -147,14 +145,12 @@ sending the class of `x` to `fractionUnitsδ hR K x`. -/
 def quotientUnitsEquiv :
     Additive Kˣ ⧸ (Units.map (algebraMap R K : R →* K)).toAdditive.range ≃+
       localFppfCohomology R ((fppfSheafLift _).obj (Gm _)) 1 :=
-  (QuotientAddGroup.quotientAddEquivOfEq (ker_fractionUnitsδ hR K).symm).trans
-    (QuotientAddGroup.quotientKerEquivOfSurjective _ (fractionUnitsδ_surjective hR K))
+  QuotientAddGroup.liftEquiv _ (fractionUnitsδ_surjective hR K) (ker_fractionUnitsδ hR K).symm
 
 /-- `quotientUnitsEquiv` sends the class of `x` to `fractionUnitsδ hR K x`. -/
 theorem quotientUnitsEquiv_mk (x : Additive Kˣ) :
-    quotientUnitsEquiv hR K (QuotientAddGroup.mk x) = fractionUnitsδ hR K x := by
-  rw [quotientUnitsEquiv, AddEquiv.trans_apply, QuotientAddGroup.quotientAddEquivOfEq_mk,
-    TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk]
+    quotientUnitsEquiv hR K (QuotientAddGroup.mk x) = fractionUnitsδ hR K x :=
+  QuotientAddGroup.liftEquiv_mk _ _ _ x
 
 end
 

@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.Japanese
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
+import TauCeti.RingTheory.Localization.Away.FractionRing
 import TauCeti.RingTheory.Localization.Integral
 
 /-!
@@ -454,10 +455,8 @@ private theorem finite_integralClosure_and_isArtinianRing_and_isReduced {t : A}
       rw [map_zero, map_zero, isUnit_zero_iff] at this
       exact subsingleton_of_zero_eq_one this
     exact ⟨inferInstance, inferInstance, inferInstance⟩
-  have : IsFractionRing A C := IsLocalization.of_le_of_exists_dvd (.powers t) _
-    (powers_le_nonZeroDivisors_of_noZeroDivisors ht0) fun a ha ↦ by
-      obtain ⟨n, hn⟩ := hdvd a (nonZeroDivisors.ne_zero ha)
-      exact ⟨t ^ n, ⟨n, rfl⟩, hn⟩
+  have : IsFractionRing A C := IsLocalization.Away.isFractionRing_of_forall_dvd_pow
+    (mem_nonZeroDivisors_of_ne_zero ht0) fun a ha ↦ hdvd a (nonZeroDivisors.ne_zero ha)
   let : Field C := IsFractionRing.toField A
   exact ⟨TauCeti.Ring.finite_integralClosure_of_etale C L, IsArtinianRing.of_finite C L,
     Algebra.FormallyUnramified.isReduced_of_field C L⟩

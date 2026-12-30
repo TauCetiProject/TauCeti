@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Local.DimensionOne
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
@@ -64,10 +65,10 @@ private lemma ker_fractionUnitsδ_eq_ker_valuationOfNeZero :
     toAdd_eq_zero, ← ofMul_toMul x, fractionUnitsδ_eq_zero_iff, toMul_ofMul]
   refine ⟨fun ⟨r, hr⟩ ↦ hr ▸ HeightOneSpectrum.valuation_of_unit_eq _ r, fun h ↦ ?_⟩
   have hv := IsDiscreteValuationRing.integers_valuation_maximalIdeal (R := R) (K := K)
-  rw [HeightOneSpectrum.valuationOfNeZero_eq_iff] at h
+  rw [HeightOneSpectrum.valuationOfNeZero_eq_one_iff] at h
   obtain ⟨r, hr⟩ := hv.exists_of_le_one h.le
   have hu : IsUnit r := hv.isUnit_of_one (hr ▸ x.toMul.isUnit) (hr ▸ h)
-  exact ⟨hu.unit, Units.ext hr⟩
+  exact ⟨hu.unit, Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, hu.unit_spec, hr])⟩
 
 /-- The logarithm of the multiplicative `𝔪`-adic valuation is surjective on `Kˣ`. -/
 private lemma toAdditiveLeft_valuationOfNeZero_surjective :
@@ -82,10 +83,9 @@ private lemma toAdditiveLeft_valuationOfNeZero_surjective :
 class of `x ∈ Kˣ` to the logarithm of its multiplicative `𝔪`-adic valuation. The class of a
 uniformizer goes to `-1`, so this is the negative of the normalized additive valuation. -/
 def valuationEquiv : localFppfCohomology R ((fppfSheafLift _).obj (Gm _)) 1 ≃+ ℤ :=
-  (QuotientAddGroup.quotientKerEquivOfSurjective _
-    (fractionUnitsδ_surjective (IsDiscreteValuationRing.ringKrullDim_eq_one R) K)).symm.trans <|
-    (QuotientAddGroup.quotientAddEquivOfEq
-      (ker_fractionUnitsδ_eq_ker_valuationOfNeZero R K)).trans
+  (QuotientAddGroup.liftEquiv _
+    (fractionUnitsδ_surjective (IsDiscreteValuationRing.ringKrullDim_eq_one R) K)
+    (ker_fractionUnitsδ_eq_ker_valuationOfNeZero R K).symm).symm.trans
     (QuotientAddGroup.quotientKerEquivOfSurjective _
       (toAdditiveLeft_valuationOfNeZero_surjective R K))
 
@@ -96,8 +96,7 @@ theorem valuationEquiv_fractionUnitsδ (x : Additive Kˣ) :
         (fractionUnitsδ (IsDiscreteValuationRing.ringKrullDim_eq_one R) K x) =
       ((IsDiscreteValuationRing.maximalIdeal R).valuationOfNeZero x.toMul).toAdd := by
   rw [valuationEquiv, AddEquiv.trans_apply,
-    TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_symm_apply, AddEquiv.trans_apply,
-    QuotientAddGroup.quotientAddEquivOfEq_mk,
+    (AddEquiv.symm_apply_eq _).2 (QuotientAddGroup.liftEquiv_mk _ _ _ x).symm,
     TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk,
     MonoidHom.toAdditiveLeft_apply_apply]
 

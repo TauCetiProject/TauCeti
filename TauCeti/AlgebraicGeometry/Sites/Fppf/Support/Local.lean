@@ -39,8 +39,8 @@ in terms of the punctured spectrum.
 * `TauCeti.localFppfCohomology.toFppfCohomology_bijective_of_ringKrullDim_eq_zero`: in dimension
   zero the local groups are the absolute ones;
 * `TauCeti.localFppfCohomology.subsingleton_zero_Ga_of_ringKrullDim_ne_zero` and
-  `TauCeti.localFppfCohomology.subsingleton_zero_Gm_of_ringKrullDim_ne_zero`: over a local domain
-  of positive dimension, `𝔾_a` and `𝔾_m` have no local cohomology in degree zero.
+  `TauCeti.localFppfCohomology.subsingleton_zero_Gm_of_ringKrullDim_ne_zero`: over a reduced local
+  ring of positive dimension, `𝔾_a` and `𝔾_m` have no local cohomology in degree zero.
 
 ## References
 
@@ -184,21 +184,30 @@ theorem toFppfCohomology_bijective_of_ringKrullDim_eq_zero (hR : ringKrullDim R 
   fppfCohomologyWithSupport.toFppfCohomology_bijective_of_eq_top
     ((IsLocalRing.closedPointCloseds_eq_top_iff R).2 hR) n
 
-variable (R) [IsDomain R]
+variable (R)
 
-/-- Over a local domain of positive dimension, `H⁰_𝔪(R, 𝔾_a) = 0`. -/
+/-- In positive dimension the complement of the closed point is dense. -/
+private lemma dense_compl_closedPointCloseds (hR : ringKrullDim R ≠ 0) :
+    Dense ((IsLocalRing.closedPointCloseds R).compl : Set (Spec (.of R))) := by
+  have h := IsLocalRing.dense_compl_singleton_closedPoint_iff.2
+    (ringKrullDim_nonneg_of_nontrivial.lt_of_ne' hR)
+  rwa [← IsLocalRing.coe_puncturedSpectrum, ← IsLocalRing.compl_closedPointCloseds] at h
+
+variable [_root_.IsReduced R]
+
+/-- Over a reduced local ring of positive dimension, `H⁰_𝔪(R, 𝔾_a) = 0`. -/
 theorem subsingleton_zero_Ga_of_ringKrullDim_ne_zero (hR : ringKrullDim R ≠ 0) :
     Subsingleton (localFppfCohomology R ((fppfSheafLift _).obj (Ga _)) 0) :=
-  have : IsIntegral (Over.mk (𝟙 (Spec (.of R)))).left := inferInstanceAs (IsIntegral (Spec (.of R)))
-  fppfCohomologyWithSupport.subsingleton_zero_Ga_of_ne_top _
-    ((IsLocalRing.closedPointCloseds_eq_top_iff R).not.2 hR)
+  have : IsReduced (Over.mk (𝟙 (Spec (.of R)))).left := inferInstanceAs (IsReduced (Spec (.of R)))
+  fppfCohomologyWithSupport.subsingleton_zero_Ga_of_dense _
+    (dense_compl_closedPointCloseds R hR)
 
-/-- Over a local domain of positive dimension, `H⁰_𝔪(R, 𝔾_m) = 0`. -/
+/-- Over a reduced local ring of positive dimension, `H⁰_𝔪(R, 𝔾_m) = 0`. -/
 theorem subsingleton_zero_Gm_of_ringKrullDim_ne_zero (hR : ringKrullDim R ≠ 0) :
     Subsingleton (localFppfCohomology R ((fppfSheafLift _).obj (Gm _)) 0) :=
-  have : IsIntegral (Over.mk (𝟙 (Spec (.of R)))).left := inferInstanceAs (IsIntegral (Spec (.of R)))
-  fppfCohomologyWithSupport.subsingleton_zero_Gm_of_ne_top _
-    ((IsLocalRing.closedPointCloseds_eq_top_iff R).not.2 hR)
+  have : IsReduced (Over.mk (𝟙 (Spec (.of R)))).left := inferInstanceAs (IsReduced (Spec (.of R)))
+  fppfCohomologyWithSupport.subsingleton_zero_Gm_of_dense _
+    (dense_compl_closedPointCloseds R hR)
 
 end
 
