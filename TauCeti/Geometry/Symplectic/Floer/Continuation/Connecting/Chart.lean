@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ModuliSp
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Fredholm.LevelSet.Basic
-import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
@@ -178,22 +177,17 @@ theorem exists_pos_forall_exists_eq_add_continuousValue_of_mem_connectingCylinde
     (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hM w hwE z))
     (hfloer hwE) hq hqt (periodic_of_mem_floerCylinderSet hwE) hcl
   refine ⟨min δ (ρ / (C + 1)), lt_min hδ (by positivity), fun v hv hvw ↦ ?_⟩
-  obtain ⟨ξ, hξ⟩ := exists_ae_eq_jet_sub_of_mem_connectingCylinderSet hcyl hH hHper hJ hJper hB
-    hJt hLm hLp hxm hndm hxp hndp hqt hcyl hH hHper hw hv
+  obtain ⟨ξ, hξ, hvξ⟩ :=
+    exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet hcyl hH hHper hJ
+      hJper hB hJt hLm hLp hxm hndm hxp hndp hq hqt hcyl hH hHper hw hv
   obtain ⟨⟨E', hvE⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
   refine ⟨ξ, (hnear v (contDiff_of_mem_floerCylinderSet hvE) (periodic_of_mem_floerCylinderSet hvE)
-    (hfloer hvE) _ (min_le_left _ _) hvw ξ hξ).trans ?_, fun z ↦ ?_⟩
-  · calc C * min δ (ρ / (C + 1)) ≤ (C + 1) * (ρ / (C + 1)) := by
-          gcongr
-          · linarith
-          · exact min_le_right _ _
-      _ = ρ := by field_simp
-  · rw [coe_continuousValue_eq_of_ae_eq_jet hq hqt
-      ((contDiff_of_mem_floerCylinderSet (n := 1) hvE).continuous.sub
-        (contDiff_of_mem_floerCylinderSet (n := 1) hwE).continuous)
-      (fun s t ↦ congrArg₂ (· - ·) (periodic_of_mem_floerCylinderSet hvE s t)
-        (periodic_of_mem_floerCylinderSet hwE s t)) ξ hξ]
-    simp
+    (hfloer hvE) _ (min_le_left _ _) hvw ξ hξ).trans ?_, hvξ⟩
+  calc C * min δ (ρ / (C + 1)) ≤ (C + 1) * (ρ / (C + 1)) := by
+        gcongr
+        · linarith
+        · exact min_le_right _ _
+    _ = ρ := by field_simp
 
 variable
   (hndm : ∀ y : ℝ → V, Periodic y 1 →

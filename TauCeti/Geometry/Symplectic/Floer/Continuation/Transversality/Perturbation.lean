@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Geometry.Manifold.ContMDiff.Fract
@@ -23,13 +24,15 @@ near the ends with the end data of `H`:
 * `TauCeti.Floer.perturbHomotopy_add_one`: it has period one in `t`;
 * `TauCeti.Floer.contDiff_uncurry_perturbHomotopy`: it is as smooth as `H` and `h`;
 * `TauCeti.Floer.IsCylindricalNearEnds.perturbHomotopy`: it is cylindrical near the ends, with the
-  same ends.
+  same ends;
+* `TauCeti.Floer.IsCylindricalNearEnds.contDiff_and_isCylindricalNearEnds_perturbHomotopy`: the last
+  two for a function `h` supported in a compact set over the rectangle.
 -/
 
 public section
 
-open Set Function Filter Topology
-open scoped Manifold
+open Set Function Filter Topology TopologicalSpace
+open scoped Manifold Distributions
 
 namespace TauCeti.Floer
 
@@ -61,17 +64,15 @@ theorem perturbHomotopy_add_one (hHper : ∀ s t, H (s, t + 1) = H (s, t)) (s t 
     perturbHomotopy H h (s, t + 1) = perturbHomotopy H h (s, t) :=
   funext fun y ↦ by simp only [perturbHomotopy_apply, hHper, Int.fract_add_one]
 
-variable [NormedAddCommGroup V]
-
 /-- Where the perturbation `h` has no support over the points `(s, ·)`, the perturbed homotopy is
 the original one. -/
-theorem perturbHomotopy_eq_of_forall_notMem {A : Set ℝ} {B : Set ℝ}
+theorem perturbHomotopy_eq_of_notMem [TopologicalSpace V] {A : Set ℝ} {B : Set ℝ}
     (hs : tsupport h ⊆ (A ×ˢ B) ×ˢ univ) {z : ℝ × ℝ} (hz : z.1 ∉ A) :
     perturbHomotopy H h z = H z :=
   funext fun y ↦ by
     rw [perturbHomotopy_apply, image_eq_zero_of_notMem_tsupport fun hy ↦ hz (hs hy).1.1, add_zero]
 
-variable [NormedSpace ℝ V]
+variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- **The perturbed homotopy is smooth.** If `H` and `h` are `C^n` and `h` has compact support over
 `A × (0, 1)`, then the homotopy perturbed by `h` is `C^n`: the periodization of `h` vanishes near
@@ -103,9 +104,10 @@ theorem contDiff_uncurry_perturbHomotopy {n : WithTop ℕ∞} (hH : ContDiff ℝ
       constructor <;> linarith
   exact hH.add (hper.comp ((contDiff_fst.fst.prodMk contDiff_snd).prodMk contDiff_fst.snd))
 
-/-- **The perturbed homotopy has the same ends.** If the data `(J, 0, H)` are cylindrical near the
-ends with radius `R`, and `h` is smooth of compact support over `(-R, R) × (0, 1)`, then the data
-with `H` perturbed by `h` are cylindrical near the ends with the same end data and radius. -/
+/-- **The perturbed homotopy has the same ends.** If the data `(J, K_s, H)` are cylindrical near the
+ends with radius `R`, `H` is `C²`, and `h` is `C²` of compact support over `(-R, R) × (0, 1)`, then
+the data with `H` perturbed by `h` are cylindrical near the ends with the same end data and radius.
+-/
 theorem IsCylindricalNearEnds.perturbHomotopy [FiniteDimensional ℝ V]
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks : ℝ × ℝ → V → ℝ}
     {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → V}
@@ -115,12 +117,31 @@ theorem IsCylindricalNearEnds.perturbHomotopy [FiniteDimensional ℝ V]
     IsCylindricalNearEnds J Ks (perturbHomotopy H h) Jm Jp Hm Hp R u₀ :=
   { hcyl with
     hamiltonianT_eq_of_le_neg := fun z hz ↦
-      (perturbHomotopy_eq_of_forall_notMem hs fun h ↦ h.1.not_ge hz).trans
+      (perturbHomotopy_eq_of_notMem hs fun h ↦ h.1.not_ge hz).trans
         (hcyl.hamiltonianT_eq_of_le_neg z hz)
     hamiltonianT_eq_of_le := fun z hz ↦
-      (perturbHomotopy_eq_of_forall_notMem hs fun h ↦ h.2.not_ge hz).trans
+      (perturbHomotopy_eq_of_notMem hs fun h ↦ h.2.not_ge hz).trans
         (hcyl.hamiltonianT_eq_of_le z hz)
     contDiffAt_hamiltonianT := fun _ ↦
       (contDiff_uncurry_perturbHomotopy hH hh hhc hs).contDiffAt }
+
+/-- **Perturbing by a function supported in a compact set over the open rectangle.** Let the data
+`(J, K_s, H)` be cylindrical near the ends with radius `R`, with `H` of class `C^n`, `2 ≤ n`, and
+let `h` be a `C^n` function supported in a compact set `C` over `(-R, R) × (0, 1)`. Then the
+homotopy perturbed by `h` is `C^n`, and the data with `H` perturbed by `h` are cylindrical near the
+ends with the same end data and radius. -/
+theorem IsCylindricalNearEnds.contDiff_and_isCylindricalNearEnds_perturbHomotopy
+    [FiniteDimensional ℝ V] {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks : ℝ × ℝ → V → ℝ}
+    {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → V}
+    (hcyl : IsCylindricalNearEnds J Ks H Jm Jp Hm Hp R u₀) {n : ℕ∞} (hn : 2 ≤ n)
+    (hH : ContDiff ℝ n (uncurry H)) {C : Compacts ((ℝ × ℝ) × V)}
+    (hC : (C : Set ((ℝ × ℝ) × V)) ⊆ (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ)
+    (h : 𝓓^{n}_{C}((ℝ × ℝ) × V, ℝ)) :
+    ContDiff ℝ n (uncurry (Floer.perturbHomotopy H h)) ∧
+      IsCylindricalNearEnds J Ks (Floer.perturbHomotopy H h) Jm Jp Hm Hp R u₀ :=
+  have hs := h.tsupport_subset.trans hC
+  have hn' : (2 : WithTop ℕ∞) ≤ n := WithTop.coe_le_coe.2 hn
+  ⟨contDiff_uncurry_perturbHomotopy hH h.contDiff h.hasCompactSupport hs,
+    hcyl.perturbHomotopy (hH.of_le hn') (h.contDiff.of_le hn') h.hasCompactSupport hs⟩
 
 end TauCeti.Floer

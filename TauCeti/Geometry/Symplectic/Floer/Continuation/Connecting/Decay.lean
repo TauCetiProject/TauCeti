@@ -42,7 +42,10 @@ Consequently, under the same assumptions, the difference of two continuation cyl
 same orbits lies in `W^{1,p}(ℝ × S¹, V)` for `1 ≤ p < ∞`
 (`TauCeti.SymplecticForm.exists_ae_eq_jet_sub_of_mem_connectingCylinderSet`), so all of them are
 perturbations of one cylinder by elements of a Banach space. The two cylinders may belong to
-different homotopies with the same ends.
+different homotopies with the same ends. For `2 < p < ∞`, where the elements of `W^{1,p}` have
+continuous representatives, the second cylinder is the first one plus such an element at every point
+(`TauCeti.SymplecticForm.`
+`exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet`).
 
 ## References
 
@@ -185,5 +188,29 @@ theorem exists_ae_eq_jet_sub_of_mem_connectingCylinderSet {p : ℝ≥0∞} [Fact
     ((memLp_exp_neg_mul_abs (lt_min hκ₁ hκ₂) p
       (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').const_mul C) hC
   exact ⟨⟨_, hmem⟩, hj.coeFn_toLp⟩
+
+/-- **A continuation cylinder is a `W^{1,p}` perturbation of another one with the same ends.** In
+the setting of `TauCeti.SymplecticForm.exists_ae_eq_jet_sub_of_mem_connectingCylinderSet`, let
+`2 < p < ∞`. Then `v = u + ξ` for an element `ξ` of `W^{1,p}(ℝ × S¹, V)`, read through its
+continuous representative, and `ξ` represents the jet of `v - u`. -/
+theorem exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {H' : ℝ × ℝ → V → ℝ} (hcyl' : IsCylindricalNearEnds J (fun _ _ ↦ 0) H' Jm Jp Hm Hp R u₀)
+    (hH' : ContDiff ℝ (⊤ : ℕ∞) (uncurry H')) (hHper' : ∀ s t, H' (s, t + 1) = H' (s, t))
+    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
+    (hv : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H' B xm xp) :
+    ∃ ξ : CylinderSobolev.W1p V p,
+      ((ξ : Lp (V × V × V) p stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) ∧
+        ∀ z, v z = u z + CylinderSobolev.continuousValue p ξ z := by
+  obtain ⟨ξ, hξ⟩ := exists_ae_eq_jet_sub_of_mem_connectingCylinderSet hcyl hH hHper hJ hJper hB hJt
+    hLm hLp hxm hndm hxp hndp hpt hcyl' hH' hHper' hu hv
+  obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
+  obtain ⟨⟨E', hv⟩, -, -⟩ := mem_connectingCylinderSet.1 hv
+  refine ⟨ξ, hξ, fun z ↦ ?_⟩
+  rw [CylinderSobolev.coe_continuousValue_eq_of_ae_eq_jet hp hpt
+    ((contDiff_of_mem_floerCylinderSet (n := 1) hv).continuous.sub
+      (contDiff_of_mem_floerCylinderSet (n := 1) hu).continuous)
+    (fun s t ↦ congrArg₂ (· - ·) (periodic_of_mem_floerCylinderSet hv s t)
+      (periodic_of_mem_floerCylinderSet hu s t)) ξ hξ, Pi.sub_apply, add_sub_cancel]
 
 end TauCeti.SymplecticForm

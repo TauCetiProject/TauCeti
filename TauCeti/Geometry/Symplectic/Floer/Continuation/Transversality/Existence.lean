@@ -17,7 +17,9 @@ a finite-dimensional complex inner product space `F` is defined from a homotopy 
 cylinders in a given compact set `B` are regular, that is, have surjective linearized operators. By
 `TauCeti.SymplecticForm.mem_residual_setOf_forall_surjective_floerSobolevOperator` a generic
 homotopy is of this kind. This file draws the conclusions about existence, for the symplectic form
-`ω = Im ⟪·, ·⟫` and nondegenerate one-periodic orbits of `H₋` and `H₊` in `B`:
+`ω = Im ⟪·, ·⟫`. The standing assumptions are that the suspended vector fields of `H₋` and `H₊`
+(`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are globally Lipschitz, which
+restricts the growth of `H₋` and `H₊`, and that their one-periodic orbits in `B` are nondegenerate:
 
 * `TauCeti.SymplecticForm.frequently_nhds_zero_forall_surjective_floerSobolevOperator`: the
   perturbation that makes a homotopy regular can be taken supported in a prescribed compact set, and
@@ -78,8 +80,9 @@ include hcyl hH hHper hJ hJper hJc
 
 /-- **Arbitrarily small perturbations make a homotopy regular.** Let `ω = Im ⟪·, ·⟫`, let `H` be a
 smooth homotopy and `J` a smooth family of `ω`-compatible almost complex structures, of period one
-in `t` and cylindrical near the ends with radius `R`, and let the one-periodic orbits of the ends
-`H₋` and `H₊` in the compact set `B` be nondegenerate. Let `C` be a compact set over
+in `t` and cylindrical near the ends with radius `R`. Let the suspended vector fields of the ends
+`H₋` and `H₊` be globally Lipschitz, and let their one-periodic orbits in the compact set `B` be
+nondegenerate. Let `C` be a compact set over
 `(-R, R) × (0, 1)` whose interior contains `{z₀} × B` for some `z₀`. Then every neighbourhood of
 zero in the space of smooth functions supported in `C`, with the topology of uniform convergence of
 all derivatives, contains an `h` such that all Floer cylinders of finite energy in `B` of the
@@ -98,8 +101,9 @@ theorem frequently_nhds_zero_forall_surjective_floerSobolevOperator {C : Compact
 
 /-- **Every homotopy is a uniform limit of regular ones.** Let `ω = Im ⟪·, ·⟫`, let `H` be a smooth
 homotopy and `J` a smooth family of `ω`-compatible almost complex structures, of period one in `t`
-and cylindrical near the ends with radius `R > 0`, and let the one-periodic orbits of the ends `H₋`
-and `H₊` in the compact set `B` be nondegenerate. For every `ε > 0` there is a smooth homotopy `H'`
+and cylindrical near the ends with radius `R > 0`. Let the suspended vector fields of the ends `H₋`
+and `H₊` be globally Lipschitz, and let their one-periodic orbits in the compact set `B` be
+nondegenerate. For every `ε > 0` there is a smooth homotopy `H'`
 of period one in `t`, with `|H' - H| ≤ ε` and with the same ends and radius, all of whose Floer
 cylinders of finite energy in `B` are regular. -/
 theorem exists_abs_sub_le_and_forall_surjective_floerSobolevOperator (hR : 0 < R) {ε : ℝ}
@@ -132,11 +136,8 @@ theorem exists_abs_sub_le_and_forall_surjective_floerSobolevOperator (hR : 0 < R
       (gt_mem_nhds (by rwa [map_zero]))
   obtain ⟨h, hreg, hlt⟩ := ((frequently_nhds_zero_forall_surjective_floerSobolevOperator hω hB hLm
     hLp hndm hndp hcyl hH hHper hJ hJper hJc hC hz₀).and_eventually hsmall).exists
-  have hs := h.tsupport_subset.trans hC
-  refine ⟨perturbHomotopy H h,
-    contDiff_uncurry_perturbHomotopy hH h.contDiff h.hasCompactSupport hs,
-    perturbHomotopy_add_one hHper, hcyl.perturbHomotopy (hH.of_le (by simp))
-      (h.contDiff.of_le (by simp)) h.hasCompactSupport hs, fun z y ↦ ?_, hreg⟩
+  obtain ⟨hHh, hcylh⟩ := hcyl.contDiff_and_isCylindricalNearEnds_perturbHomotopy le_top hH hC h
+  refine ⟨perturbHomotopy H h, hHh, perturbHomotopy_add_one hHper, hcylh, fun z y ↦ ?_, hreg⟩
   rw [perturbHomotopy_apply, add_sub_cancel_left, ← Real.norm_eq_abs]
   exact (ContDiffMapSupportedIn.norm_apply_le_seminorm ℝ).trans hlt.le
 

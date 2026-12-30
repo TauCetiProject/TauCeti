@@ -205,8 +205,8 @@ private theorem floerSection_eq_add
       ω.floerSection (continuousValue p) (fun z ↦ J' (rectangleProj R z)) (fun _ _ ↦ 0)
         (fun z ↦ K' 0 (rectangleProj R z)) w x + (N (x, h) - N (0, h)) := by
   have hae (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) := floerSection_comp_apply_ae (ω := ω)
-    (Ks := fun _ _ ↦ 0) hJ' contDiff_const (hK' h).1 hS hJS (fun _ _ _ ↦ rfl) (hK' h).2 hw hwM₁
-    (fst_ae_eq_continuousValue hp hpt) (rectangleProj R) x
+    (Ks := fun _ _ ↦ 0) hJ' contDiff_const (hK' h).1 hS hJS (fun _ _ _ ↦ rfl) (hK' h).2 hwM₁
+    (fst_ae_eq_continuousValue hp hpt) hw.continuous.aestronglyMeasurable (rectangleProj R) x
   refine Lp.ext ?_
   filter_upwards [hae (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h), hae 0, hN x h, hN 0 h,
     ae_mem_openStrip, Lp.coeFn_add (ω.floerSection (continuousValue p)
@@ -276,12 +276,9 @@ private theorem smooth_and_bounded_of_mem_connectingCylinderSet_perturbHomotopy
         ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (perturbHomotopy H h) u z = 0 := by
   obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
-  have hs := h.tsupport_subset.trans hC
-  have hH₂ : ContDiff ℝ 2 (uncurry H) := hH.of_le (by simp)
-  have hh₂ : ContDiff ℝ 2 h := h.contDiff.of_le (by simp)
-  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet
-    (hcyl.perturbHomotopy hH₂ hh₂ h.hasCompactSupport hs) contDiff_const
-    (contDiff_uncurry_perturbHomotopy hH₂ hh₂ h.hasCompactSupport hs)
+  obtain ⟨hHh, hcylh⟩ := hcyl.contDiff_and_isCylindricalNearEnds_perturbHomotopy le_top hH hC h
+  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcylh contDiff_const
+    (hHh.of_le (by simp))
     (hJ.of_le (by simp)) (fun _ _ ↦ rfl) (perturbHomotopy_add_one hHper) hB hJt E
   exact ⟨contDiff_of_mem_floerCylinderSet (n := 1) hu, ⟨M, fun z ↦
       (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hM u hu z)⟩,
@@ -329,8 +326,9 @@ private theorem floerSection_add_eq_zero {J' : ℝ × ℝ → V → V →L[ℝ] 
     (fun z ↦ K' (ι h) (rectangleProj R z)) w
   refine Lp.ext ?_
   filter_upwards [floerSection_comp_apply_ae (ω := ω) (Ks := fun _ _ ↦ 0) hJ' contDiff_const
-    (hK' (ι h)).1 hS hJS (fun _ _ _ ↦ rfl) (hK' (ι h)).2 hw hwM₁
-    (fst_ae_eq_continuousValue hp hpt) (rectangleProj R) x, hN 0 h, hN 0 h₀, ae_mem_openStrip,
+    (hK' (ι h)).1 hS hJS (fun _ _ _ ↦ rfl) (hK' (ι h)).2 hwM₁
+    (fst_ae_eq_continuousValue hp hpt) hw.continuous.aestronglyMeasurable (rectangleProj R) x,
+    hN 0 h, hN 0 h₀, ae_mem_openStrip,
     ω.ae_floer_add_of_floerOperator_eq_zero hp hpt (hw.differentiable one_ne_zero)
       (hu.differentiable one_ne_zero) hwper huper (fun z _ ↦ hufl z) hξ,
     Lp.coeFn_add (T x) (N (0, h) - N (0, h₀)), Lp.coeFn_sub (N (0, h)) (N (0, h₀)),
@@ -401,7 +399,7 @@ theorem exists_universalSection_perturbHomotopy (hp : 2 < p) (hpt : p ≠ ∞)
   have hΦs (n : ℕ) : ContDiff ℝ n fun r : CylinderSobolev.W1p V p ×
       SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C ↦ T 0 r.1 + N r - N (0, h₀) :=
     (((contDiff_floerSection_comp (Ks := fun _ _ ↦ 0) hJ' contDiff_const (hK' 0).1 hS hJS
-      (fun _ _ _ ↦ rfl) (hK' 0).2 hw₁ hwM₁ (fst_ae_eq_continuousValue hp hpt)
+      (fun _ _ _ ↦ rfl) (hK' 0).2 hwM₁ (fst_ae_eq_continuousValue hp hpt) hw₁
       (fun z ↦ hM₀ _ (hwB z)) (rectangleProj R) n).comp contDiff_fst).add
         (hNs.of_le (by exact_mod_cast le_top))).sub contDiff_const
   refine ⟨_, hΦs, fun x h hu ↦ ?_⟩
@@ -419,7 +417,8 @@ theorem exists_universalSection_perturbHomotopy (hp : 2 < p) (hpt : p ≠ ∞)
     rw [← floerSobolevOperator_eq_of_local (K := K' (ι h)) (fun z hz ↦ ⟨(hloc z hz).1, fun y hy ↦
       ⟨((hloc z hz).2 y hy).1, ((hloc z hz).2 y hy).2 (ι h)⟩⟩) huB]
     exact (hasStrictFDerivAt_floerSection_comp (Ks := fun _ _ ↦ 0) hJ' contDiff_const
-      (hK' (ι h)).1 hS hJS (fun _ _ _ ↦ rfl) (hK' (ι h)).2 hw₁ hwM₁ hp hpt (rectangleProj R)
+      (hK' (ι h)).1 hS hJS (fun _ _ _ ↦ rfl) (hK' (ι h)).2 hwM₁
+      (hw₁.differentiable one_ne_zero) hp hpt (rectangleProj R)
       (hu₁.differentiable one_ne_zero) hM hξ fun _ ↦ rfl).hasFDerivAt.add_const _
   · rw [fderiv_apply_inr_eq hN (A := fun x ↦ T 0 x - N (0, h₀)) (fun x h ↦ by abel)
       ((hΦs 1).differentiable one_ne_zero _) k]

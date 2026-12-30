@@ -23,7 +23,8 @@ The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`. For the cylin
 (`floerOperator_comp_sub`). It is quasilinear: it is `∂s u + J(z, u) ∂t u + G(z, u)` for the
 zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
 `floerOperator_eq_add_floerZerothOrder`), which is affine in `K_s`
-(`floerZerothOrder_add_apply`, `floerZerothOrder_add`, `floerZerothOrder_add_sum_mul`) and `Cⁿ`
+(`floerZerothOrder_add_apply`, `floerZerothOrder_add`, `floerZerothOrder_add_sum_mul`), compatible
+with pulling back the data by a map of the domain (`floerZerothOrder_comp`), and `Cⁿ`
 in `(z, y)` when `J` is `Cⁿ` and the Hamiltonians are `Cⁿ⁺¹`
 (`contDiff_uncurry_floerZerothOrder`); for such data with `n ≥ 1`, the target derivatives of `J`
 and `G` are jointly continuous and the Hamiltonian vector fields are differentiable
@@ -289,6 +290,14 @@ theorem floerZerothOrder_def (ω : SymplecticForm V) (J : ℝ × ℝ → V → V
     ω.floerZerothOrder J Ks Kt z y =
       -ω.hamiltonianVectorField (Ks z) y - J z y (ω.hamiltonianVectorField (Kt z) y) :=
   (rfl)
+
+/-- The zeroth-order term of data pulled back by a map `κ` of the domain is the pullback of the
+zeroth-order term. -/
+theorem floerZerothOrder_comp (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (κ : ℝ × ℝ → ℝ × ℝ) (z : ℝ × ℝ) :
+    ω.floerZerothOrder (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z)) (fun z ↦ Kt (κ z)) z =
+      ω.floerZerothOrder J Ks Kt (κ z) :=
+  funext fun y ↦ by simp only [floerZerothOrder_def]
 
 /-- The zeroth-order term of the Floer operator of the cylindrical datum `K = H_t dt`, that is of
 the data `(J_t, 0, H_t)`, is `-J_t X_{H_t}`. -/

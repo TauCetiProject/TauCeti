@@ -13,8 +13,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
-import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Transversality.UniversalSection
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence
@@ -27,9 +27,11 @@ import TauCeti.Geometry.Symplectic.Floer.Transversality.TimeVariation
 Let `F` be a finite-dimensional complex inner product space with the symplectic form
 `ω = Im ⟪·, ·⟫`, let `H` be a homotopy between two time-dependent Hamiltonians `H₋` and `H₊` and
 `J` a family of compatible almost complex structures, of period one in `t` and cylindrical near the
-ends, and let `B` be a compact set in which the one-periodic orbits of `H₋` and `H₊` are
-nondegenerate. The continuation map between the Floer complexes of `H₋` and `H₊` counts the Floer
-cylinders of `(J, H)` in `B`, and is defined when they are regular: the linearized operator
+ends. The standing assumptions are that the suspended vector fields of `H₋` and `H₊`
+(`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are globally Lipschitz, which
+restricts the growth of `H₋` and `H₊`, and that their one-periodic orbits in a given compact set `B`
+are nondegenerate. The continuation map between the Floer complexes of `H₋` and `H₊` counts the
+Floer cylinders of `(J, H)` in `B`, and is defined when they are regular: the linearized operator
 `D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` is onto along each of them.
 
 This file proves that this holds after a generic perturbation of `H`, with the ends, `J`, `B` and
@@ -99,17 +101,16 @@ variable (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t
   (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
 include hxm hxp hndm hndp
 
-/-- **The linearized operator of a continuation cylinder on `W^{1,p}`**, `2 ≤ p < ∞`: it has bounded
-coefficients, it is Fredholm, its index is the difference of the Conley–Zehnder indices of the ends,
-and it is onto exactly when the operator on `W^{1,2}` is. -/
-private theorem memLp_and_isFredholm_and_index_eq_and_surjective_iff
+/-- **The linearized operator of a continuation cylinder on `W^{1,p}`**, `2 ≤ p < ∞`: it is
+Fredholm, its index is the difference of the Conley–Zehnder indices of the ends, and it is onto
+exactly when the operator on `W^{1,2}` is. -/
+private theorem isFredholm_and_index_eq_and_surjective_iff
     (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHp : ContDiff ℝ 3 (uncurry Hp))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞)
     {u : ℝ × ℝ → F} (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) :
     let D (q : ℝ≥0∞) [Fact (1 ≤ q)] := ω.floerSobolevOperator q
       (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H u
-    MemLp (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) H
-        u) ∞ stripMeasure ∧ (D p).IsFredholm ∧
+    (D p).IsFredholm ∧
       ((D p).index : ℝ) =
         ω.orbitConleyZehnderIndex (hHp.of_le (by norm_num))
             (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
@@ -122,51 +123,20 @@ private theorem memLp_and_isFredholm_and_index_eq_and_surjective_iff
   have hJ₂ := hJ.of_le (hle (n := 2))
   have hKs : ContDiff ℝ 2 (uncurry fun (_ : ℝ × ℝ) (_ : F) ↦ (0 : ℝ)) := contDiff_const
   have hKt := hH.of_le (hle (n := 2))
-  have hcu := isCylindricalNearEnds_of_contDiff hcyl (hJ.of_le (hle (n := 1))) hKs hKt u
-  have hδm := tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl contDiff_const hH hJ
-    (fun _ _ ↦ rfl) hHper hB hJt hu hxm hum
-  have hδp := tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl contDiff_const hH hJ
-    (fun _ _ ↦ rfl) hHper hB hJt hu hxp hup
-  have hxmper := periodic_of_tendsto_of_mem_floerCylinderSet hu hum.tendsto_at
-  have hxpper := periodic_of_tendsto_of_mem_floerCylinderSet hu hup.tendsto_at
-  have hHmper := hcyl.periodic_hamiltonian_neg hHper
-  have hHpper := hcyl.periodic_hamiltonian_pos hHper
+  obtain ⟨hcu, hδm, hδp, hxmper, hxpper, hHmper, hHpper⟩ :=
+    isCylindricalNearEnds_and_tendstoUniformlyOn_and_periodic_of_mem_floerCylinderSet hcyl
+      contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJt hu hxm hxp hum hup
   have hu₂ := contDiff_of_mem_floerCylinderSet (n := 2) hu
   have huper := periodic_of_mem_floerCylinderSet hu
-  exact ⟨ω.memLp_floerJetCoeff_of_cylindrical hcu (hu₂.of_le one_le_two)
-      (hHm.of_le (by norm_num)) (hcyl.contDiff_almostComplex_neg (hJ.of_le (hle (n := 1))))
-      hum.tendstoUniformlyOn hδm (hHp.of_le (by norm_num))
-      (hcyl.contDiff_almostComplex_pos (hJ.of_le (hle (n := 1)))) hup.tendstoUniformlyOn hδp,
-    ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le hω hcu hJ₂ hJper hJc
-      hu₂ huper hLm hHm hHmper hxm hxmper hndm hum.tendstoUniformlyOn hδm hLp hHp hHpper hxp hxpper
-      hndp hup.tendstoUniformlyOn hδp hp hpt,
+  exact ⟨ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le hω hcu hJ₂ hJper
+      hJc hu₂ huper hLm hHm hHmper hxm hxmper hndm hum.tendstoUniformlyOn hδm hLp hHp hHpper hxp
+      hxpper hndp hup.tendstoUniformlyOn hδp hp hpt,
     ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω hcu hJ₂ hJper hJc
       hu₂ huper hLm hHm hHmper hxm hxmper hndm hum.tendstoUniformlyOn hδm hLp hHp hHpper hxp hxpper
       hndp hup.tendstoUniformlyOn hδp hp hpt hKs hKt,
     ω.surjective_floerSobolevOperator_iff hω hcu hJ₂ hJper hJc hu₂ huper hLm hHm hHmper hxm hxmper
       hndm hum.tendstoUniformlyOn hδm hLp hHp hHpper hxp hxpper hndp hup.tendstoUniformlyOn hδp
       hp hpt le_rfl ENNReal.ofNat_ne_top⟩
-
-omit hω in
-/-- A Floer cylinder `u` of a homotopy `H'` with the same ends as `H`, between the same orbits as
-the Floer cylinder `w` of `H`, is `w + ξ` for some `ξ ∈ W^{1,p}(ℝ × S¹, F)`, `2 < p < ∞`. -/
-private theorem exists_add_continuousValue_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
-    {H' : ℝ × ℝ → F → ℝ} (hcyl' : IsCylindricalNearEnds J (fun _ _ ↦ 0) H' Jm Jp Hm Hp R u₀)
-    (hH' : ContDiff ℝ (⊤ : ℕ∞) (uncurry H')) (hHper' : ∀ s t, H' (s, t + 1) = H' (s, t))
-    {w u : ℝ × ℝ → F} (hw : w ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp)
-    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H' B xm xp) :
-    ∃ ξ : CylinderSobolev.W1p F p, (fun z ↦ w z + continuousValue p ξ z) = u := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  obtain ⟨ξ, hξ⟩ := exists_ae_eq_jet_sub_of_mem_connectingCylinderSet hcyl hH hHper hJ hJper hB
-    (fun z x _ ↦ (hJc z x).tames) hLm hLp hxm hndm hxp hndp hpt hcyl' hH' hHper' hw hu
-  obtain ⟨⟨E, hw⟩, -, -⟩ := mem_connectingCylinderSet.1 hw
-  obtain ⟨⟨E', hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
-  refine ⟨ξ, funext fun z ↦ ?_⟩
-  rw [CylinderSobolev.coe_continuousValue_eq_of_ae_eq_jet hp hpt
-    ((contDiff_of_mem_floerCylinderSet (n := 1) hu).continuous.sub
-      (contDiff_of_mem_floerCylinderSet (n := 1) hw).continuous)
-    (fun s t ↦ congrArg₂ (· - ·) (periodic_of_mem_floerCylinderSet hu s t)
-      (periodic_of_mem_floerCylinderSet hw s t)) ξ hξ, Pi.sub_apply, add_sub_cancel]
 
 variable {C : Compacts ((ℝ × ℝ) × F)}
   (hC : (C : Set ((ℝ × ℝ) × F)) ⊆ (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ)
@@ -187,11 +157,14 @@ private theorem surjective_of_comp_inl_eq_floerSobolevOperator {p : ℝ≥0∞} 
       -(J z (u z)).toLinearMap.toContinuousLinearMap (ω.hamiltonianVectorField
         (fun y ↦ supportedInCarrierMap ((ℝ × ℝ) × F) ℝ ⊤ C k (z, y)) (u z))) : Surjective L := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨hM, hD, -, -⟩ := memLp_and_isFredholm_and_index_eq_and_surjective_iff hω hcyl hH hHper hJ
+  obtain ⟨hD, -, -⟩ := isFredholm_and_index_eq_and_surjective_iff hω hcyl hH hHper hJ
     hJper hB hJc hLm hLp hxm hxp hndm hndp
     (hcyl.contDiff_endData_neg hJ (hH.of_le (hle (n := 3)))).2
     (hcyl.contDiff_endData_pos hJ (hH.of_le (hle (n := 3)))).2 hp hpt hu
-  obtain ⟨⟨E, hu⟩, -, -⟩ := mem_connectingCylinderSet.1 hu
+  obtain ⟨⟨E, hu⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
+  have hM := (memLp_and_exists_hasSemiFredholmEstimate_floerJetCoeff_of_mem_floerCylinderSet hcyl
+    contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB (fun z x _ ↦ hJc z x) hLm hLp hxm hxp hndm hndp hu
+    hum hup).1
   have hz₀u := hz₀ _ (mem_of_mem_floerCylinderSet hu z₀)
   have htop := range_floerSobolevOperator_sup_span_hamiltonianTimeVariation_eq_top
     (T := range fun k : SupportedInCarrier ((ℝ × ℝ) × F) ℝ ⊤ C ↦ L (0, k))
@@ -247,13 +220,11 @@ private theorem mem_residual_of_universalSection {p : ℝ≥0∞} [Fact (1 ≤ p
   have hHp := (hcyl.contDiff_endData_pos hJ (hH.of_le (by simp : (3 : WithTop ℕ∞) ≤ _))).2
   let ι := supportedInCarrierMap ((ℝ × ℝ) × F) ℝ ⊤ C
   -- The perturbed homotopies satisfy the hypotheses on `H`.
-  have hs (h) : tsupport (ι h) ⊆ (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ :=
-    (ι h).tsupport_subset.trans hC
-  have hHs (h) : ContDiff ℝ (⊤ : ℕ∞) (uncurry (perturbHomotopy H (ι h))) :=
-    contDiff_uncurry_perturbHomotopy hH (ι h).contDiff (ι h).hasCompactSupport (hs h)
-  have hcyls (h) := hcyl.perturbHomotopy (hH.of_le (by simp)) ((ι h).contDiff.of_le (by simp))
-    (ι h).hasCompactSupport (hs h)
-  have hpkg (h) (u) := memLp_and_isFredholm_and_index_eq_and_surjective_iff hω (hcyls h) (hHs h)
+  have hpert (h) :=
+    hcyl.contDiff_and_isCylindricalNearEnds_perturbHomotopy le_top hH hC (ι h)
+  have hHs (h) := (hpert h).1
+  have hcyls (h) := (hpert h).2
+  have hpkg (h) (u) := isFredholm_and_index_eq_and_surjective_iff hω (hcyls h) (hHs h)
     (perturbHomotopy_add_one hHper) hJ hJper hB hJc hLm hLp hxm hxp hndm hndp hHm hHp hp.le hpt
     (u := u)
   set c := ω.orbitConleyZehnderIndex (hHp.of_le (by norm_num))
@@ -272,19 +243,21 @@ private theorem mem_residual_of_universalSection {p : ℝ≥0∞} [Fact (1 ≤ p
   refine mem_of_superset (mem_residual_setOf_isRegularParameterOn (f := Φ) (c := 0)
     (U := {r | (fun z ↦ w z + continuousValue p r.1 z) ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0)
       (perturbHomotopy H (ι r.2)) B xm xp}) (n := (⌈c⌉.toNat + 1 : ℕ))
-    (fun r _ _ ↦ (hΦs _).contDiffAt) (fun r hr _ ↦ hinl r hr ▸ (hpkg _ _ hr).2.1)
+    (fun r _ _ ↦ (hΦs _).contDiffAt) (fun r hr _ ↦ hinl r hr ▸ (hpkg _ _ hr).1)
     (fun r hr _ ↦ ?_) fun r hr _ ↦ ?_) fun h hh u hu ↦ ?_
   · exact surjective_of_comp_inl_eq_floerSobolevOperator hω (hcyls _) (hHs _)
       (perturbHomotopy_add_one hHper) hJ hJper hB hJc hLm hLp hxm hxp hndm hndp hC hz₀ hp.le hpt hr
       (hinl r hr) (hΦ r.1 r.2 hr).2.2
-  · rw [hinl r hr, ← (hpkg _ _ hr).2.2.1, Int.ceil_intCast]
+  · rw [hinl r hr, ← (hpkg _ _ hr).2.1, Int.ceil_intCast]
   · -- A cylinder of the homotopy perturbed by `h` is `w + ξ` with `ξ ∈ W^{1,p}`.
-    obtain ⟨ξ, rfl⟩ := exists_add_continuousValue_eq (hcyls h₀) (hHs h₀)
-      (perturbHomotopy_add_one hHper) hJ hJper hB hJc hLm hLp hxm hxp hndm hndp hp hpt (hcyls h)
-      (hHs h) (perturbHomotopy_add_one hHper) hw hu
+    obtain ⟨ξ, -, hξ⟩ :=
+      exists_ae_eq_jet_sub_and_eq_add_continuousValue_of_mem_connectingCylinderSet (hcyls h₀)
+        (hHs h₀) (perturbHomotopy_add_one hHper) hJ hJper hB (fun z x _ ↦ (hJc z x).tames) hLm hLp
+        hxm hndm hxp hndp hp hpt (hcyls h) (hHs h) (perturbHomotopy_add_one hHper) hw hu
+    obtain rfl := funext hξ
     have hreg := isRegularParameterOn_iff.1 hh ξ hu (hΦ ξ h hu).1
     rw [hinl (ξ, h) hu] at hreg
-    exact (hpkg h _ hu).2.2.2.1 hreg
+    exact (hpkg h _ hu).2.2.1 hreg
 
 /-- **For a generic perturbation of the homotopy, the continuation cylinders between two orbits are
 regular.** Under the hypotheses of
@@ -363,11 +336,8 @@ theorem mem_residual_setOf_forall_surjective_floerSobolevOperator
       hHper hJ hJper hB hJc hLm hLp hx₂ hy₂ (hndm x hx₁ hx₂ hx₃) (hndp y hy₁ hy₂ hy₃) hC hz₀
   refine mem_of_superset hall fun h hh E u hu ↦ ?_
   -- Every Floer cylinder in `B` runs between two of these orbits.
-  let k := supportedInCarrierMap ((ℝ × ℝ) × F) ℝ ⊤ C h
-  have hs : tsupport k ⊆ (Ioo (-R) R ×ˢ Ioo (0 : ℝ) 1) ×ˢ univ := k.tsupport_subset.trans hC
-  have hcyl' := hcyl.perturbHomotopy (hH.of_le (by simp)) (k.contDiff.of_le (by simp))
-    k.hasCompactSupport hs
-  have hH' := contDiff_uncurry_perturbHomotopy hH k.contDiff k.hasCompactSupport hs
+  obtain ⟨hH', hcyl'⟩ := hcyl.contDiff_and_isCylindricalNearEnds_perturbHomotopy le_top hH hC
+    (supportedInCarrierMap ((ℝ × ℝ) × F) ℝ ⊤ C h)
   obtain ⟨x, hx₁, hx₂, hx₃, hxu⟩ := exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet
     hcyl' contDiff_const hH' hJ (fun _ _ ↦ rfl) (perturbHomotopy_add_one hHper) hJper hB hJt hLm
     hndm hu

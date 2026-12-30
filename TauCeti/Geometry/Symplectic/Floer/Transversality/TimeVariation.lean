@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
-import TauCeti.Analysis.Calculus.ContinuousMap.Parameter
 import TauCeti.Geometry.Symplectic.Hamiltonian.Localized.Carrier
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp.ExtendZero
-import TauCeti.MeasureTheory.Function.Lp.Dual.SupSpan
 
 /-!
 # Variations of the time component make the linearized Floer operator onto
@@ -30,14 +28,10 @@ compact set `C` of pairs `(z, y)` of a domain point and a target point.
   strip `ℝ × (0, 1)`, then the range of `D_u` and the variations `-J(u) X_h(u)` span `Lᵖ`
   (`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_hamiltonianTimeVariation_eq_top`).
 
-The second fact follows from a unique continuation principle: any set of elements of `Lᵖ` spans
-together with the range of `D_u`, as soon as the covector fields that annihilate the set vanish on
-some nonempty open subset of the strip
-(`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero`). Indeed,
-such a covector field annihilates every variation of `K_s` over that subset, and those variations
-span `Lᵖ` together with the range of `D_u`
-(`range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top`, in the namespace
-`TauCeti.SymplecticForm`).
+The second fact follows from the spanning criterion
+`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero`: a covector
+field that annihilates the variations `-J(u) X_h(u)` vanishes on the open set of the points of the
+strip over which the graph of `u` lies in the interior of `C`.
 
 ## References
 
@@ -72,34 +66,19 @@ theorem exists_contDiff_ae_eq_hamiltonianTimeVariation (ω : SymplecticForm V)
     ∃ N : X × SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C → Lp V p μ, ContDiff ℝ (⊤ : ℕ∞) N ∧
       ∀ x h, N (x, h) =ᵐ[μ] fun z ↦ -J z (w z + e x z) (ω.hamiltonianVectorField
         (fun y ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h (z, y)) (w z + e x z)) := by
-  let K : Set (ℝ × ℝ) := Prod.fst '' (C : Set ((ℝ × ℝ) × V))
-  have hKc : IsCompact K := C.isCompact.image continuous_fst
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  -- The superposition operator of `((h, z), y) ↦ -J(z, y) X_{h(z, ·)}(y)` along the graphs of
-  -- `w + e x` over the projection `K` of `C`, followed by the extension by zero.
-  let f (q : (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C × (ℝ × ℝ)) × V) : V :=
-    -J q.1.2 q.2 (ω.hamiltonianVectorField
-      (fun y ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C q.1.1 (q.1.2, y)) q.2)
-  have hf : ContDiff ℝ (⊤ : ℕ∞) f :=
-    ((hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)).clm_apply
-      ((ω.contDiff_hamiltonianVectorField_supportedInCarrierMap (m := ⊤) (by simp)).comp
-        (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd)))).neg
-  let N (r : X × SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) : C(K, V) :=
-    ContinuousMap.mkD (fun t : K ↦ f ((r.2, (t : ℝ × ℝ)), w t + e r.1 t)) 0
-  have hN : ContDiff ℝ (⊤ : ℕ∞) N :=
-    contDiff_iff_contDiffAt.2 fun r ↦ ContinuousMap.contDiffAt_mkD_comp_graph ⊤ isOpen_univ
-      hf.contDiffOn hw.continuousOn e (fun _ ↦ mem_univ _) 0
-  refine ⟨fun r ↦ ContinuousMap.extendZeroToLpL ℝ p hKc.measurableSet hKc.measure_ne_top (N r),
+  have hK : IsCompact (Prod.fst '' (C : Set ((ℝ × ℝ) × V))) := C.isCompact.image continuous_fst
+  have : CompactSpace (Prod.fst '' (C : Set ((ℝ × ℝ) × V))) := isCompact_iff_compactSpace.1 hK
+  have hKμ := hK.measurableSet.nullMeasurableSet (μ := μ)
+  -- The smooth superposition operator with values in the continuous functions on the projection of
+  -- `C`, followed by the extension by zero.
+  obtain ⟨N, hN, hNz⟩ :=
+    ω.exists_contDiff_extendZero_eq_hamiltonianVectorField_supportedInCarrierMap (C := C) (n := ⊤)
+      (m := ⊤) (by simp) (A := fun z y ↦ -J z y) hJ.neg hw.continuousOn e
+  refine ⟨fun r ↦ ContinuousMap.extendZeroToLpL ℝ p hKμ hK.measure_ne_top (N r),
     (ContinuousLinearMap.contDiff _).comp hN, fun x h ↦ ?_⟩
-  filter_upwards [ContinuousMap.coeFn_extendZeroToLpL ℝ p hKc.measurableSet hKc.measure_ne_top
-    (N (x, h))] with z hz
-  rw [hz]
-  by_cases hzK : z ∈ K
-  · rw [ContinuousMap.extendZero_of_mem _ hzK, ContinuousMap.mkD_apply_of_continuous]
-    exact hf.continuous.comp ((continuous_const.prodMk continuous_subtypeVal).prodMk
-      ((hw.add (e x).continuous).comp continuous_subtypeVal))
-  · rw [ContinuousMap.extendZero_of_notMem _ hzK, ω.hamiltonianVectorField_eq_zero_of_notMem _
-      fun hC ↦ hzK ⟨_, hC, rfl⟩, map_zero, neg_zero]
+  filter_upwards [ContinuousMap.coeFn_extendZeroToLpL ℝ p hKμ hK.measure_ne_top (N (x, h))]
+    with z hz
+  rw [hz, hNz, neg_apply]
 
 section Surjective
 
@@ -111,45 +90,6 @@ variable [UniformConvexSpace V] {ω : SymplecticForm V} {Ks Kt : ℝ × ℝ → 
   (hDc : IsClosed ((ω.floerSobolevOperator p J Ks Kt u).range : Set (Lp V p stripMeasure)))
   (hDf : (ω.floerSobolevOperator p J Ks Kt u).range.CoFG)
 include hp hp_top hJ hJJ hKs hKt hu hM hDc hDf
-
-/-- **Unique continuation for the cokernel of the linearized Floer operator.** Let `V` be a
-finite-dimensional uniformly convex real normed space with a symplectic form `ω`, let `J` be `C²`,
-`K_s` and `K_t` be `C³` and `u` be `C²`, with `J(z, u z)² = -1`, and let `1 < p < ∞`. Suppose that
-the linearized operator `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` has essentially bounded
-coefficients and closed range of finite codimension. Let `T` be a set of elements of `Lᵖ` such that
-every covector field `η ∈ L^{p'}` with `∫ η g = 0` for all `g ∈ T` vanishes almost everywhere on the
-nonempty open subset `U` of the open strip. Then the range of `D_u` and `T` span `Lᵖ`. -/
-theorem range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero {U : Set (ℝ × ℝ)}
-    (hU : IsOpen U) (hUne : U.Nonempty) (hUΩ : U ⊆ univ ×ˢ Ioo (0 : ℝ) 1)
-    {T : Set (Lp V p stripMeasure)}
-    (hT : ∀ η : Lp (StrongDual ℝ V) p.conjExponent stripMeasure,
-      (∀ g ∈ T, ∫ z, η z (g z) ∂stripMeasure = 0) → ∀ᵐ z ∂stripMeasure, z ∈ U → η z = 0) :
-    (ω.floerSobolevOperator p J Ks Kt u).range ⊔ Submodule.span ℝ T = ⊤ := by
-  refine Lp.sup_span_eq_top_of_forall_ae_eq_zero hp hp_top hDc hDf fun η hηD hηT ↦ ?_
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  have : p.conjExponent.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp.le).symm
-  -- The functional of `η` annihilates the range of `D_u` and all variations of `K_s` over `U`,
-  -- which span `Lᵖ`.
-  let Λ := Lp.strongDualEquiv ℝ stripMeasure p.conjExponent p hp hp_top η
-  have hspan := range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
-    (W := U ×ˢ univ) hp hp_top (fun _ _ ↦ hJ.contDiffAt) (fun z _ ↦ hJJ z)
-    (fun _ _ ↦ hKs.contDiffAt) (fun _ _ ↦ hKt.contDiffAt) (fun _ _ ↦ hu.contDiffAt) hM hDc hDf hU
-    hUne hUΩ fun z hz ↦ (hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩
-  have hΛ : ⊤ ≤ LinearMap.ker (Λ : Lp V p stripMeasure →ₗ[ℝ] ℝ) := by
-    rw [← hspan, sup_le_iff, Submodule.span_le]
-    refine ⟨fun g hg ↦ (Lp.strongDualEquiv_apply hp hp_top η g).trans (hηD g hg), fun g hg ↦
-      (Lp.strongDualEquiv_apply hp hp_top η g).trans (integral_eq_zero_of_ae ?_)⟩
-    obtain ⟨δK, -, -, hδK, hg⟩ := mem_hamiltonianVariations.1 hg
-    filter_upwards [hT η hηT, hg] with z h₁ h₂
-    by_cases hz : z ∈ U
-    · rw [h₁ hz, zero_apply, Pi.zero_apply]
-    · rw [h₂, ω.floerOperator_add_sub_eq_zero J Ks Kt δK u fun y ↦
-        image_eq_zero_of_notMem_tsupport (f := uncurry δK) (x := (z, y)) fun hy ↦ hz (hδK hy).1,
-        map_zero, Pi.zero_apply]
-  have hη : η = 0 := (Lp.strongDualEquiv (H := V) ℝ stripMeasure p.conjExponent p hp
-    hp_top).map_eq_zero_iff.1 (ContinuousLinearMap.ext fun g ↦ hΛ (Submodule.mem_top (x := g)))
-  rw [hη]
-  exact Lp.coeFn_zero _ _ _
 
 /-- **Variations of the time component make the linearized Floer operator onto.** Let the Floer data
 and the map `u` be as in
