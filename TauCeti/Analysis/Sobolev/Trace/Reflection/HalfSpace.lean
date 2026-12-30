@@ -307,6 +307,7 @@ theorem contDiff_halfSpaceReflection {n K : ℕ} (hn : n < K)
     (f : ℝ × E → F)
     (hf : ContDiffOn ℝ n f (upperHalfSpace E)) :
     ContDiff ℝ n (halfSpaceReflection K f) := by
+  rw [upperHalfSpace] at hf
   have h := contDiffOn_halfSpaceReflection_univ_prod hn isClosed_univ uniqueDiffOn_univ f hf
   rwa [univ_prod_univ, contDiffOn_univ] at h
 

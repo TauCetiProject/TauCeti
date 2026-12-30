@@ -92,7 +92,9 @@ theorem exists_contDiff_eventually_eq_orthant
       by_cases hyb : y ∈ tsupport b
       · simp [hvS y (mem_of_mem_nhds (hbs hyb)) hy i hi (hyz i hz)]
       · simp [image_eq_zero_of_notMem_tsupport hyb]
-    have h' : g z i = 0 := h (hgs z)
+    have h' : g z i = 0 := by
+      simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, EuclideanSpace.coe_proj] using
+        h (hgs z)
     simp [h']
   refine ⟨_, K, by exact_mod_cast hW, hK, ?_, fun z i hi ↦ ?_⟩
   · filter_upwards [b.eventuallyEq_one] with z hz hzS
@@ -123,17 +125,23 @@ theorem exists_contDiff_localFlow_orthant
   have hcurve (x : EuclideanSpace ℝ ι) :
       IsIntegralCurveOn (_root_.ODE.globalSolution W hK x) (fun _ ↦ W) univ :=
     (_root_.ODE.isIntegralCurve_globalSolution W hK x).isIntegralCurveOn _
+  -- The bound on the coordinates of `W`, in terms of the linear forms `EuclideanSpace.proj i`.
+  have hWS' (i : ι) (hi : i ∈ S) (z : EuclideanSpace ℝ ι) :
+      ‖(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ) (W z)‖ ≤
+        K * ‖(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ) z‖ := by
+    simpa only [EuclideanSpace.coe_proj, Real.norm_eq_abs] using hWS z i hi
   have hnonneg (x : EuclideanSpace ℝ ι) (t u : ℝ) (i : ι) (hi : i ∈ S)
       (h : 0 ≤ _root_.ODE.globalSolution W hK x t i) :
-      0 ≤ _root_.ODE.globalSolution W hK x u i :=
-    (hcurve x).apply_nonneg isPreconnected_univ (EuclideanSpace.proj i) (hWS · i hi)
-      (mem_univ t) (mem_univ u) h
+      0 ≤ _root_.ODE.globalSolution W hK x u i := by
+    simpa only [EuclideanSpace.coe_proj] using
+      (hcurve x).apply_nonneg isPreconnected_univ (EuclideanSpace.proj i) (hWS' i hi)
+        (mem_univ t) (mem_univ u) (by simpa only [EuclideanSpace.coe_proj] using h)
   have hΦ := _root_.ODE.contDiff_globalSolution (n := n) W hK (by exact_mod_cast hW)
   refine ⟨_root_.ODE.globalSolution W hK, by exact_mod_cast hΦ,
     _root_.ODE.globalSolution_zero W hK, _root_.ODE.globalSolution_add W hK,
     fun x t i hi ↦ ?_, fun x t i hi ↦ ?_, ?_⟩
   · simpa [_root_.ODE.globalSolution_zero] using (hcurve x).apply_eq_zero_iff isPreconnected_univ
-      (EuclideanSpace.proj i) (hWS · i hi) (mem_univ 0) (mem_univ t)
+      (EuclideanSpace.proj i) (hWS' i hi) (mem_univ 0) (mem_univ t)
   · constructor
     · simpa [_root_.ODE.globalSolution_zero] using hnonneg x t 0 i hi
     · simpa [_root_.ODE.globalSolution_zero] using hnonneg x 0 t i hi

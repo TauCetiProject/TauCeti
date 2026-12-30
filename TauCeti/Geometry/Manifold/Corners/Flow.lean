@@ -186,7 +186,8 @@ theorem IsMIntegralCurveOn.depth_eq_of_range_eq [IsManifold J 2 M]
   refine ModelWithCorners.depth_eq_of_forall_chartAt_apply_eq_zero_iff two_ne_zero hJ hsrc'
     (mem_chart_source H (γ r)) fun i hi ↦ ?_
   simpa only [extChartAt_coe, Function.comp_apply, EuclideanSpace.coe_proj] using
-    hcurve.apply_eq_zero_iff hconn (EuclideanSpace.proj i) (hWS · i hi)
+    hcurve.apply_eq_zero_iff hconn (EuclideanSpace.proj i)
+      (fun z ↦ by simpa only [EuclideanSpace.coe_proj, Real.norm_eq_abs] using hWS z i hi)
       ⟨Metric.mem_ball_self hε, hr⟩ ht
 
 /-- **The local flow of a field tangent to the faces.** Let `X` be a vector field which is `C^(n+1)`

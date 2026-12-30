@@ -32,13 +32,13 @@ variable {ι : Type*} (S : Set ι)
 /-- The orthant of `S` is closed. -/
 theorem isClosed_orthant : IsClosed {z : EuclideanSpace ℝ ι | ∀ i ∈ S, 0 ≤ z i} := by
   simp only [ofPred_forall]
-  exact isClosed_biInter fun i _ ↦
-    isClosed_le continuous_const (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).continuous
+  exact isClosed_biInter fun i _ ↦ isClosed_le continuous_const (by fun_prop)
 
 /-- The orthant of `S` is convex. -/
 theorem convex_orthant : Convex ℝ {z : EuclideanSpace ℝ ι | ∀ i ∈ S, 0 ≤ z i} := by
   simp only [ofPred_forall]
-  exact convex_iInter₂ fun i _ ↦
+  refine convex_iInter₂ fun i _ ↦ ?_
+  simpa only [ContinuousLinearMap.coe_coe, EuclideanSpace.coe_proj] using
     convex_halfSpace_ge (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).isLinear 0
 
 /-- The orthant of `S` has unique derivatives: it is the preimage of `[0, ∞)^S` under the
@@ -53,6 +53,6 @@ theorem uniqueDiffOn_orthant [Finite ι] :
   rw [hQq]
   exact uniqueDiffOn_preimage_Ici_of_surjective (fun u : S → ℝ ↦
     ⟨WithLp.toLp 2 (extend Subtype.val u 0),
-      funext fun i ↦ Subtype.val_injective.extend_apply u 0 i⟩) 0
+      funext fun i ↦ by simp [q]⟩) 0
 
 end TauCeti
