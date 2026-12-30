@@ -47,6 +47,9 @@ convergence.
 ## Main declarations
 
 * `MeasureTheory.Lp.ae_enorm_le_tsum_enorm_of_hasSum`: the pointwise bound.
+* `MeasureTheory.Lp.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum`: integrating the pointwise
+  bound, bounds on the integrals of the `‖u i‖` off sets `S i` add up to a bound on the integral
+  of `‖v‖` off `⋃ i, S i`.
 * `MeasureTheory.Lp.ae_eq_of_hasSum_of_ae_hasSum`: for a countable family, the sum in `Lᵖ`
   agrees almost everywhere with the pointwise sum, wherever the latter exists.
 * `MeasureTheory.Lp.ae_hasSum_of_hasSum`: for a countable family in `Lᵖ` with sum `v` and
@@ -112,6 +115,26 @@ theorem ae_enorm_le_tsum_enorm_of_hasSum {u : κ → Lp E p μ} {v : Lp E p μ} 
   simp only [Function.comp_apply, hxsum n]
   exact (eNorm_sum_le _ _).trans <| (_root_.sum_le_tsum _).trans <|
     tsum_comp_le_tsum_of_injective Subtype.val_injective fun i => ‖u i x‖ₑ
+
+/-- **Bounds off sets add up along a sum in `Lᵖ`.** If `v = ∑ q, u q` in `Lᵖ(μ)`, `1 ≤ p`, and
+`∫_{α \ S q} ‖u q‖ ≤ c q` for every `q`, then `∫_{α \ ⋃ q, S q} ‖v‖ ≤ ∑ q, c q`. In the proof of
+the Calderón–Zygmund theorem, `u q` is the image of the bad part on the stopping cube `q` and
+`S q` the enlarged ball about that cube. -/
+theorem setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum {u : κ → Lp E p μ} {v : Lp E p μ}
+    (h : HasSum u v) {S : κ → Set α} {c : κ → ℝ≥0∞}
+    (hc : ∀ q, ∫⁻ x in (S q)ᶜ, ‖u q x‖ₑ ∂μ ≤ c q) :
+    ∫⁻ x in (⋃ q, S q)ᶜ, ‖v x‖ₑ ∂μ ≤ ∑' q, c q := by
+  -- A summable family in `Lᵖ` has countable support, so we may sum over it.
+  have := h.summable.countable_support.to_subtype
+  calc ∫⁻ x in (⋃ q, S q)ᶜ, ‖v x‖ₑ ∂μ
+      ≤ ∫⁻ x in (⋃ q, S q)ᶜ, ∑' q : Function.support u, ‖u q x‖ₑ ∂μ :=
+        lintegral_mono_ae (ae_restrict_of_ae
+          (ae_enorm_le_tsum_enorm_of_hasSum (hasSum_subtype_support.2 h)))
+    _ = ∑' q : Function.support u, ∫⁻ x in (⋃ q, S q)ᶜ, ‖u q x‖ₑ ∂μ :=
+        lintegral_tsum fun _ => (Lp.aestronglyMeasurable _).eNorm.restrict
+    _ ≤ ∑' q : Function.support u, c q := tsum_le_tsum fun q =>
+        (lintegral_mono_set (Set.compl_subset_compl.2 (Set.subset_iUnion S q))).trans (hc q)
+    _ ≤ ∑' q, c q := tsum_comp_le_tsum_of_injective Subtype.val_injective c
 
 /-- If a countable family `u` in `Lᵖ` has sum `v`, and at almost every point the values `u i x`
 have sum `g x`, then `v = g` almost everywhere: the `Lᵖ` sum agrees with the pointwise sum. -/

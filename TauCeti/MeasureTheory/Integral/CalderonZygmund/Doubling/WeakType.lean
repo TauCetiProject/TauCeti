@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Covering.DyadicCubes.Exists
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.DyadicSystem
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
+import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.Doubling.Hormander
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
 
@@ -52,7 +53,7 @@ stopping cube `Q` with centre `z` at level `k` lies in `closedBall z (C₀ δᵏ
 balls `closedBall z (2 C₀ δᵏ)` has `t μ(Ω) ≤ A' ‖f‖₁` by doubling. Off `Ω`, the cancellation
 condition applied to each `b_Q` gives `∫_{X \ Ω} ‖T b‖ ≤ ∑_Q B ‖b_Q‖₁ ≤ 2 A B ‖f‖₁`, where
 `‖T b‖ ≤ ∑_Q ‖T b_Q‖` almost everywhere because the `b_Q` sum to `b` in `L²`
-(`TauCeti.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum`). The three bounds
+(`MeasureTheory.Lp.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum`). The three bounds
 combine along `T f = T g + T b` as in the Euclidean case
 (`TauCeti.mul_measure_lt_enorm_le_of_ae_eq_add`).
 
@@ -124,7 +125,7 @@ private theorem setLIntegral_compl_enorm_sub_calderonZygmundGood_le (hD : IsDoub
   calc ∫⁻ x in (⋃ q : 𝒬, closedBall (q.val.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.val.1))ᶜ,
         ‖T (((Lp.memLp f).sub (𝒟.memLp_two_calderonZygmundGood hD hf ht ht')).toLp _) x‖ₑ ∂μ
       ≤ ∑' q : 𝒬, B * (2 * A * t * μ (𝒟.cube q.val.1 q.val.2)) :=
-        setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum (T.hasSum <|
+        Lp.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum (T.hasSum <|
           𝒟.hasSum_toLp_indicator_sub_calderonZygmundGood ENNReal.ofNat_ne_top hfg) hb
     _ = 2 * A * B * (t * ∑' q : 𝒬, μ (𝒟.cube q.val.1 q.val.2)) := by
         rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]

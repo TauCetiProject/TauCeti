@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 
 /-!
@@ -53,18 +54,19 @@ the closed sup-norm ball `B_Q` of radius half its side, and the union `Ω` of th
 the `b_Q` sum to `b` in `L²` (`MeasureTheory.Lp.ae_enorm_le_tsum_enorm_of_hasSum`). A last
 application of Chebyshev's inequality bounds `t · |{‖T b‖ > t / 2} \ Ω|` by `4 B ‖f‖₁`.
 
+The steps that hold for any measure are shared with the proof on doubling spaces: Chebyshev's
+inequality for the image of the good part
+(`ContinuousLinearMap.mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le`), the summation of the bounds
+on the images of the bad parts off the enlarged balls
+(`MeasureTheory.Lp.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum`), and the split of
+`{‖T f‖ > t}` along `T f = T g + T b` (`TauCeti.mul_measure_lt_enorm_le_of_ae_eq_add`).
+
 Points of `ℝⁿ` are functions `ι → ℝ`, so distances and balls are taken in the sup norm.
 
 ## Main declarations
 
 * `ContinuousLinearMap.mul_volume_lt_enorm_le_of_setLIntegral_compl_closedBall_le`: an
   `L²`-bounded operator satisfying the cancellation condition is of weak type `(1, 1)`.
-* `ContinuousLinearMap.mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le`,
-  `TauCeti.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum` and
-  `TauCeti.mul_measure_lt_enorm_le_of_ae_eq_add`: the steps of the proof that hold for any
-  measure, Chebyshev's inequality for the image of the good part, the summation of the bounds
-  on the images of the bad parts off the enlarged balls, and the split of `{‖T f‖ > t}` along
-  `T f = T g + T b`. They are shared with the proof on doubling spaces.
 * `TauCeti.setLIntegral_enorm_le_of_hormander`: Hörmander's kernel condition bounds `∫_t ‖h‖` by
   `B ‖b‖₁` if `b` is integrable with integral zero and vanishes off a set `s`, `h` is given by the
   kernel on `t`, and `2 dist y y₀ < dist x y₀` for `y ∈ s` and `x ∈ t`.
@@ -147,119 +149,12 @@ theorem setLIntegral_compl_closedBall_enorm_le_of_hormander {K : X → X → E �
 
 end Kernel
 
-section Split
-
-variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F]
-
-/-- **Splitting the weak-type estimate along `u = v + w`.** If `u = v + w` almost everywhere, then
-for every set `Ω` and every height `t`,
-
-`t μ{‖u‖ > t} ≤ t μ{‖v‖ > t / 2} + t μ(Ω) + 2 ∫_{X \ Ω} ‖w‖`.
-
-Where `‖u‖ > t`, either `‖v‖ > t / 2`, or the point lies in `Ω`, or `‖w‖ > t / 2` off `Ω`; the last
-set is handled by Chebyshev's inequality. This is the last step of the proof of the
-Calderón–Zygmund theorem, with `v` the image of the good part, `w` that of the bad part and `Ω`
-the union of the enlarged balls about the stopping cubes. -/
-theorem mul_measure_lt_enorm_le_of_ae_eq_add {u v w : X → F} (h : u =ᵐ[μ] v + w)
-    (hw : AEStronglyMeasurable w μ) (Ω : Set X) (t : ℝ≥0∞) :
-    t * μ {x | t < ‖u x‖ₑ} ≤
-      t * μ {x | t / 2 < ‖v x‖ₑ} + t * μ Ω + 2 * ∫⁻ x in Ωᶜ, ‖w x‖ₑ ∂μ := by
-  have hsub : {x | t < ‖u x‖ₑ} ≤ᵐ[μ]
-      {x | t / 2 < ‖v x‖ₑ} ∪ Ω ∪ ({x | t / 2 < ‖w x‖ₑ} ∩ Ωᶜ) := by
-    filter_upwards [h] with x hx hxt
-    by_contra hnot
-    simp only [mem_union, mem_inter_iff, mem_ofPred_eq, mem_compl_iff, not_or, not_and,
-      not_not, not_lt] at hnot hxt
-    obtain ⟨⟨hvx, hxΩ⟩, hwx⟩ := hnot
-    refine (hxt.trans_le ?_).false
-    rw [hx, Pi.add_apply, ← ENNReal.add_halves t]
-    exact (eNorm_add_le _ _).trans (add_le_add hvx (not_lt.1 fun h => hxΩ (hwx h)))
-  -- Chebyshev's inequality off `Ω`, at height `t / 2`.
-  have hcheb : t * μ ({x | t / 2 < ‖w x‖ₑ} ∩ Ωᶜ) ≤ 2 * ∫⁻ x in Ωᶜ, ‖w x‖ₑ ∂μ := by
-    have ht2 : t = 2 * (t / 2) := (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
-    nth_rewrite 1 [ht2]
-    rw [mul_assoc]
-    exact mul_le_mul_right ((mul_le_mul_right ((Measure.le_restrict_apply _ _).trans
-      (measure_mono (ofPred_subset_ofPred.2 fun _ hx => hx.le))) _).trans
-        (mul_meas_ge_le_lintegral₀ hw.eNorm.restrict _)) _
-  calc t * μ {x | t < ‖u x‖ₑ}
-      ≤ t * μ {x | t / 2 < ‖v x‖ₑ} + t * μ Ω + t * μ ({x | t / 2 < ‖w x‖ₑ} ∩ Ωᶜ) := by
-        rw [← mul_add, ← mul_add]
-        exact mul_le_mul_right ((measure_mono_ae hsub).trans <| (measure_union_le _ _).trans <|
-          add_le_add_left (measure_union_le _ _) _) _
-    _ ≤ _ := add_le_add le_rfl hcheb
-
-/-- **Bounds off sets add up along a sum in `Lᵖ`.** If `v = ∑ q, u q` in `Lᵖ(μ)`, `1 ≤ p`, and
-`∫_{X \ S q} ‖u q‖ ≤ c q` for every `q`, then `∫_{X \ ⋃ q, S q} ‖v‖ ≤ ∑ q, c q`. In the proof of
-the Calderón–Zygmund theorem, `u q` is the image of the bad part on the stopping cube `q` and
-`S q` the enlarged ball about that cube. -/
-theorem setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum {κ : Type*} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {u : κ → Lp F p μ} {v : Lp F p μ} (h : HasSum u v) {S : κ → Set X} {c : κ → ℝ≥0∞}
-    (hc : ∀ q, ∫⁻ x in (S q)ᶜ, ‖u q x‖ₑ ∂μ ≤ c q) :
-    ∫⁻ x in (⋃ q, S q)ᶜ, ‖v x‖ₑ ∂μ ≤ ∑' q, c q := by
-  -- A summable family in `Lᵖ` has countable support, so we may sum over it.
-  have := h.summable.countable_support.to_subtype
-  calc ∫⁻ x in (⋃ q, S q)ᶜ, ‖v x‖ₑ ∂μ
-      ≤ ∫⁻ x in (⋃ q, S q)ᶜ, ∑' q : Function.support u, ‖u q x‖ₑ ∂μ :=
-        lintegral_mono_ae (ae_restrict_of_ae
-          (Lp.ae_enorm_le_tsum_enorm_of_hasSum (hasSum_subtype_support.2 h)))
-    _ = ∑' q : Function.support u, ∫⁻ x in (⋃ q, S q)ᶜ, ‖u q x‖ₑ ∂μ :=
-        lintegral_tsum fun _ => (Lp.aestronglyMeasurable _).eNorm.restrict
-    _ ≤ ∑' q : Function.support u, c q := tsum_le_tsum fun q =>
-        (lintegral_mono_set (compl_subset_compl.2 (subset_iUnion S q))).trans (hc q)
-    _ ≤ ∑' q, c q := tsum_comp_le_tsum_of_injective Subtype.val_injective c
-
-end Split
-
 end TauCeti
 
 namespace ContinuousLinearMap
 
 open Filter MeasureTheory Metric Set TauCeti
 open scoped ENNReal Topology
-
-section Chebyshev
-
-variable {X E F : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Chebyshev's inequality for the image of an `L²` function with controlled norm.** If
-`T` is bounded on `L²(μ)` and `‖g‖₂² ≤ A t I`, then `t μ{‖T g‖ > t / 2} ≤ 4 A ‖T‖² I`. This
-handles the good part of the Calderón–Zygmund decomposition at height `t`, whose `L²` norm is
-controlled by `t` and `‖f‖₁`. -/
-theorem mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le (T : Lp E 2 μ →L[ℝ] Lp F 2 μ)
-    {g : X → E} (hg : MemLp g 2 μ) {t A I : ℝ≥0∞} (hgt : eLpNorm g 2 μ ^ 2 ≤ A * t * I) :
-    t * μ {x | t / 2 < ‖T (hg.toLp g) x‖ₑ} ≤ 4 * A * ‖T‖ₑ ^ 2 * I := by
-  rcases eq_or_ne t 0 with rfl | ht
-  · simp
-  rcases eq_or_ne t ∞ with rfl | ht'
-  · simp [ENNReal.top_div_of_ne_top ENNReal.ofNat_ne_top]
-  set u := T (hg.toLp g)
-  set V := μ {x | t / 2 < ‖u x‖ₑ}
-  have hs : t / 2 ≠ 0 := ENNReal.div_ne_zero.2 ⟨ht, ENNReal.ofNat_ne_top⟩
-  have hs' : t / 2 ≠ ∞ := ENNReal.div_ne_top ht' two_ne_zero
-  have hcheb : (t / 2) ^ 2 * V ≤ eLpNorm u 2 μ ^ 2 := by
-    have h := mul_meas_ge_le_pow_eLpNorm' (μ := μ) two_ne_zero ENNReal.ofNat_ne_top
-      (f := u) (t / 2)
-    simp only [ENNReal.toReal_ofNat, ENNReal.rpow_ofNat] at h
-    exact (mul_le_mul_right (measure_mono (ofPred_subset_ofPred.2 fun _ hx => hx.le)) _).trans h
-  have hu : eLpNorm u 2 μ ^ 2 ≤ ‖T‖ₑ ^ 2 * (A * t * I) := by
-    rw [← Lp.eNorm_def]
-    calc ‖u‖ₑ ^ 2 ≤ (‖T‖ₑ * ‖hg.toLp g‖ₑ) ^ 2 := pow_le_pow_left₀ zero_le (T.le_opENorm _) 2
-      _ = ‖T‖ₑ ^ 2 * eLpNorm g 2 μ ^ 2 := by rw [mul_pow, Lp.eNorm_toLp]
-      _ ≤ _ := mul_le_mul_right hgt _
-  -- With `t = 2 s`, the two bounds read `s² V ≤ ‖T‖² A (2 s) I`; cancel one factor of `s`.
-  have ht2 : t = 2 * (t / 2) := (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
-  rw [← ENNReal.mul_le_mul_iff_right hs hs']
-  calc t / 2 * (t * V) = 2 * ((t / 2) ^ 2 * V) := by
-        nth_rewrite 2 [ht2]
-        ring
-    _ ≤ 2 * (‖T‖ₑ ^ 2 * (A * t * I)) := mul_le_mul_right (hcheb.trans hu) _
-    _ = t / 2 * (4 * A * ‖T‖ₑ ^ 2 * I) := by
-        nth_rewrite 1 [ht2]
-        ring
-
-end Chebyshev
 
 section WeakType
 
@@ -353,7 +248,7 @@ private theorem setLIntegral_compl_enorm_calderonZygmundBad_le
         (c * (2 ^ q.val.1 / 2)))ᶜ,
         ‖T (((Lp.memLp f).sub (memLp_two_calderonZygmundGood hf ht ht')).toLp _) x‖ₑ
       ≤ ∑' q : 𝒬, B * (2 * ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖f x‖ₑ) :=
-        setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum (T.hasSum <|
+        Lp.setLIntegral_compl_iUnion_enorm_le_tsum_of_hasSum (T.hasSum <|
           hasSum_toLp_calderonZygmundBad ENNReal.ofNat_ne_top (Lp.memLp f)
             (memLp_two_calderonZygmundGood hf ht ht')) hb
     _ = 2 * B * ∫⁻ x in ⋃ q ∈ 𝒬, dyadicCube q.1 q.2, ‖f x‖ₑ := by
