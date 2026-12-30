@@ -7,16 +7,20 @@ module
 
 public import Mathlib.Data.Nat.Nth
 public import TauCeti.Computability.TuringDegree
-import Mathlib.Computability.Primrec.List
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 
 /-!
 # Counting and `Nat.nth`-indexed images relative to an oracle
 
 Given a set `S : Set ℕ`, its counting function `n ↦ Nat.count (· ∈ S) n` is computable in `S` by
-summing the indicator function over `List.range n`. When `S` is infinite, reindexing a set
-`H : Set ℕ` along the principal enumeration `Nat.nth (· ∈ S)` preserves Turing reducibility to any
-oracle computing both `S` and `H`, since `x ∈ Nat.nth (· ∈ S) '' H` holds exactly when `x ∈ S` and
+summing the indicator function over `List.range n`. Reindexing a set `H : Set ℕ` along the
+principal enumeration `Nat.nth (· ∈ S)` preserves Turing reducibility to any oracle computing
+both `S` and `H`: if `S` is finite the image is contained in the finite set `insert 0 S`, and if
+`S` is infinite then `x ∈ Nat.nth (· ∈ S) '' H` holds exactly when `x ∈ S` and
 `Nat.count (· ∈ S) x ∈ H`.
 
 These results live outside `TauCeti.Computability.TuringDegree` so that core computability files
@@ -25,8 +29,7 @@ do not inherit the public import of `Mathlib.Data.Nat.Nth`.
 ## Main results
 
 * `Set.computableIn_count_mem`: `Nat.count (· ∈ S)` is computable in `S.oracle`.
-* `Set.Infinite.turingReducible_image_nth`: if `S` is infinite and `S, H ≤_T g`, then
-  `Nat.nth (· ∈ S) '' H ≤_T g`.
+* `TuringReducible.image_nth`: if `S, H ≤_T g`, then `Nat.nth (· ∈ S) '' H ≤_T g`.
 -/
 
 public section
@@ -42,32 +45,28 @@ theorem Set.computableIn_count_mem (S : Set ℕ) [DecidablePred (· ∈ S)] :
       (hind.list_range_map.comp (ComputableIn.id.pair ComputableIn.id))
   refine hsum.of_eq fun n => congrArg Part.some ?_
   dsimp only
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton,
-      ih, Nat.count_succ]
-    by_cases hn : n ∈ S <;> simp [hn]
+  rw [← List.sum_toFinset _ List.nodup_range, List.toFinset_range, Nat.count_eq_card_filter_range]
+  simp [Set.indicator_apply, Finset.sum_boole]
 
-/-- If `S` is infinite and both `S` and `H` are Turing reducible to an oracle `g`, then the
-`S`-indexed image `Nat.nth (· ∈ S) '' H` is Turing reducible to `g`. -/
-theorem Set.Infinite.turingReducible_image_nth {S H : Set ℕ} {g : ℕ →. ℕ} (hS : S.Infinite)
+/-- If `S` and `H` are Turing reducible to an oracle `g`, then the `S`-indexed image
+`Nat.nth (· ∈ S) '' H` is Turing reducible to `g`. -/
+theorem TuringReducible.image_nth {S H : Set ℕ} {g : ℕ →. ℕ}
     (hSg : TuringReducible S.oracle g) (hHg : TuringReducible H.oracle g) :
     TuringReducible (Nat.nth (· ∈ S) '' H).oracle g := by
   classical
-  have hcount : ComputableIn {g} fun x : ℕ => Nat.count (· ∈ S) x :=
-    S.computableIn_count_mem.subst (by simpa using hSg)
-  have hmemS : ComputableIn {g} fun x : ℕ => decide (x ∈ S) :=
-    (S.turingReducible_iff_computableIn_decide_mem g).1 hSg
-  have hmemH : ComputableIn {g} fun x : ℕ => decide (Nat.count (· ∈ S) x ∈ H) :=
-    ((H.turingReducible_iff_computableIn_decide_mem g).1 hHg).comp hcount
-  refine (Set.turingReducible_iff_computableIn_decide_mem _ g).2
-    ((Primrec.and.computableIn.comp (hmemS.pair hmemH)).of_eq fun x =>
-      congrArg Part.some (Bool.eq_iff_iff.2 ?_))
-  simp only [Bool.and_eq_true, decide_eq_true_eq]
-  constructor
-  · rintro ⟨hxS, hxH⟩
-    exact ⟨Nat.count (· ∈ S) x, hxH, Nat.nth_count hxS⟩
-  · rintro ⟨n, hnH, rfl⟩
-    exact ⟨Nat.nth_mem_of_infinite hS n,
-      by rwa [Nat.count_nth_of_infinite (p := (· ∈ S)) hS n]⟩
+  rcases S.finite_or_infinite with hfin | hS
+  · have hsub : Nat.nth (· ∈ S) '' H ⊆ insert 0 S := by
+      rintro _ ⟨n, -, rfl⟩
+      by_cases hlt : n < hfin.toFinset.card
+      · exact Or.inr (Nat.nth_mem_of_lt_card hfin hlt)
+      · exact Or.inl (Nat.nth_of_card_le hfin (Nat.le_of_not_lt hlt))
+    exact ((hfin.insert 0).subset hsub).computablePred.oracle_turingReducible g
+  · have hcount : ComputableIn {g} fun x : ℕ => Nat.count (· ∈ S) x :=
+      S.computableIn_count_mem.subst (by simpa using hSg)
+    have hpre : TuringReducible (Nat.count (· ∈ S) ⁻¹' H).oracle g :=
+      (Set.turingReducible_iff_computableIn_decide_mem _ g).2
+        (((H.turingReducible_iff_computableIn_decide_mem g).1 hHg).comp hcount)
+    have hli : Function.LeftInverse (Nat.count (· ∈ S)) (Nat.nth (· ∈ S)) :=
+      Nat.count_nth_of_infinite hS
+    rw [hli.image_eq H, Nat.range_nth_of_infinite (p := (· ∈ S)) hS]
+    exact hSg.inter_oracle hpre

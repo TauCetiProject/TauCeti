@@ -60,8 +60,8 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   infinite binary tree is an infinite path through it.
 * `TauCeti.SecondOrderArithmetic.isPi_one_isExtendable`: extendability in an `X`-computable binary
   tree is `Π⁰₁(X)`.
-* `TauCeti.SecondOrderArithmetic.isSigma_one_finite_tree`: finiteness of a uniform family of
-  binary trees with `Σ⁰₁(X)` nonmembership (uniformly co-c.e. trees) is `Σ⁰₁(X)`.
+* `TauCeti.SecondOrderArithmetic.isSigma_succ_finite_tree`: finiteness of a uniform family of
+  binary trees with `Σ⁰_{n+1}(X)` nonmembership is `Σ⁰_{n+1}(X)`.
 * `TauCeti.SecondOrderArithmetic.computableIn_jump_leftmostPath`,
   `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_turingReducible_jump`: relativized
   Kleene's basis theorem—every infinite `X`-computable binary tree has an `X'`-computable leftmost
@@ -559,11 +559,11 @@ theorem isPi_one_isExtendable {X : Set ℕ} {T : Set (List Bool)}
   exact TauCeti.ArithmeticalHierarchy.isPi_succ_iff.mpr ⟨_, hmat, fun _ => isExtendable_iff⟩
 
 /-- Finiteness of a uniform family of binary trees `T : ι → Descriptive.tree Bool` whose
-nonmembership relation `w ∉ T a` is `Σ⁰₁(X)` (uniformly co-c.e. trees) is a `Σ⁰₁(X)` predicate. -/
-theorem isSigma_one_finite_tree {ι : Type*} [Primcodable ι] {X : Set ℕ}
+nonmembership relation `w ∉ T a` is `Σ⁰_{n+1}(X)` is a `Σ⁰_{n+1}(X)` predicate. -/
+theorem isSigma_succ_finite_tree {ι : Type*} [Primcodable ι] {X : Set ℕ} {n : ℕ}
     (T : ι → Descriptive.tree Bool)
-    (hT : TauCeti.ArithmeticalHierarchy.IsSigma X 1 fun p : ι × List Bool => p.2 ∉ T p.1) :
-    TauCeti.ArithmeticalHierarchy.IsSigma X 1 fun a : ι =>
+    (hT : TauCeti.ArithmeticalHierarchy.IsSigma X (n + 1) fun p : ι × List Bool => p.2 ∉ T p.1) :
+    TauCeti.ArithmeticalHierarchy.IsSigma X (n + 1) fun a : ι =>
       (T a : Set (List Bool)).Finite := by
   have hidx : Primrec fun q : (ι × ℕ) × ℕ => (q.1.1, (List.allBoolLists q.1.2).getD q.2 []) :=
     (Primrec.fst.comp Primrec.fst).pair

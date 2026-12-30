@@ -27,7 +27,7 @@ binary tree `T` to an infinite `X`-computable subtree `T' ≤ T` and an input `k
 given oracle program `e` fails to output `C.indicator 1 k` along every branch of `T'`. It works by
 forming avoidance subtrees `avoidTree X T e k v` that remove nodes on which `e` agrees with `v` on
 `k` within fuel `w.length` against `X.joinBits w`; if every avoidance subtree for
-`C.indicator 1 k` were finite, uniform tree finiteness (`isSigma_one_finite_tree`) and uniqueness
+`C.indicator 1 k` were finite, uniform tree finiteness (`isSigma_succ_finite_tree`) and uniqueness
 of forced values give a `Δ⁰₁(X)` definition of `C`, contradicting `¬ (C ≤_T X)`. Iterating this
 step via `Order.sequenceOfCofinals` yields a decreasing sequence of infinite `X`-computable
 subtrees, and compactness (`Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite`) extracts a
@@ -107,9 +107,9 @@ private theorem isSigma_zero_notMem_avoidTree {X : Set ℕ} {T : Descriptive.tre
       ((isSigma_zero_mem_iff_turingReducible_image_encode.2 hTc).preimage ComputableIn.snd))
   have hev : IsSigma X 0 fun p : ℕ × List Bool =>
       Code.AgreesAt (Code.bitAnswers (X.joinBits p.2)) p.2.length e (fun _ => v) p.1 :=
-    (X.isSigma_zero_agreesAt_joinBits e).preimage
+    X.isSigma_zero_agreesAt_joinBits.preimage
       (ComputableIn.snd.pair ((Primrec.list_length.computableIn.comp ComputableIn.snd).pair
-        (ComputableIn.fst.pair (ComputableIn.const v))))
+        ((ComputableIn.const e).pair (ComputableIn.fst.pair (ComputableIn.const v)))))
   exact (hnotT.or hev).of_eq fun _ => by simp only [mem_avoidTree]; tauto
 
 private theorem turingReducible_encode_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool}
@@ -184,7 +184,7 @@ theorem exists_infinite_subtree_avoiding_code {X C : Set ℕ}
       fun _ hf => not_mem_eval_of_branch_avoidTree hf⟩
   have hsig : ∀ v : ℕ,
       IsSigma X 1 fun k : ℕ => (avoidTree X T e k v : Set (List Bool)).Finite := fun v =>
-    isSigma_one_finite_tree (fun k => avoidTree X T e k v)
+    isSigma_succ_finite_tree (n := 0) (fun k => avoidTree X T e k v)
       (isSigma_zero_notMem_avoidTree hTc e v).one_of_zero
   exact hCX (turingReducible_of_isSigma_one_indicator
     (R := fun k v => (avoidTree X T e k v : Set (List Bool)).Finite)

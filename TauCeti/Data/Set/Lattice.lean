@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Set.Lattice.Disjoint
 public import Mathlib.Data.Set.Lattice.Indexed
-public import Mathlib.Order.Directed
 
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Nat.Find

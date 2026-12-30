@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Hierarchy.Basic
-public import TauCeti.Computability.Problem.Reducibility
+public import TauCeti.Computability.Problem.Basic
 import Mathlib.Order.Ideal
 import TauCeti.Computability.Hierarchy.FiniteSet
 import TauCeti.Computability.SingleOracle.FiniteStem
-import TauCeti.Data.Nat.Bit.Indices.Basic
 import TauCeti.Data.Set.Infinite
 import TauCeti.Data.Set.Lattice
 
@@ -31,11 +30,12 @@ with `C.indicator 1 k` at some input `k`, or else `e` cannot force the correct b
 (otherwise the forcing predicate gives a `Δ⁰₁(A)` definition of `C`). Iterating via
 `Order.sequenceOfCofinals` yields an infinite cohesive set avoiding all cones simultaneously.
 
-As consequences for `Problem.coh`, `COH` admits cone avoidance (`Problem.coh_admitsConeAvoidance`),
-every pair `A, C` with `C ≰_T A` yields a countable Turing ideal containing `A`, omitting `C`, and
-satisfying `COH` (`exists_isTuringIdeal_modelsProblem_coh_not_mem`), and the Turing jump problem
-neither `ω`-model reduces nor computably reduces to `COH` (`not_tj_omegaModelReducible_coh`,
-`not_tj_computableReducible_coh`).
+As a consequence for `Problem.coh`, `COH` admits cone avoidance (`Problem.coh_admitsConeAvoidance`).
+Combining this with the generic `Problem.AdmitsConeAvoidance` corollaries gives:
+* `Problem.coh_admitsConeAvoidance.exists_isTuringIdeal_modelsProblem_not_mem`: every pair `A, C`
+  with `C ≰_T A` yields a countable Turing ideal containing `A`, omitting `C`, and satisfying `COH`.
+* `Problem.coh_admitsConeAvoidance.not_tj_omegaModelReducible`: `TJ ≰_ω COH`.
+* `Problem.coh_admitsConeAvoidance.not_tj_computableReducible`: `TJ ≰_c COH`.
 
 ## Main results
 
@@ -44,10 +44,6 @@ neither `ω`-model reduces nor computably reduces to `COH` (`not_tj_omegaModelRe
 * `TauCeti.ReverseMathematics.exists_isCohesive_not_turingReducible_join`: single-cone corollary.
 * `TauCeti.ReverseMathematics.Problem.coh_admitsConeAvoidance`: `Problem.coh` admits cone
   avoidance.
-* `TauCeti.ReverseMathematics.exists_isTuringIdeal_modelsProblem_coh_not_mem`: existence of a
-  countable Turing ideal containing `A`, omitting `C`, and modelling `COH` whenever `C ≰_T A`.
-* `TauCeti.ReverseMathematics.not_tj_omegaModelReducible_coh`,
-  `TauCeti.ReverseMathematics.not_tj_computableReducible_coh`: `TJ ≰_ω COH` and `TJ ≰_c COH`.
 
 ## References
 
@@ -57,7 +53,7 @@ neither `ω`-model reduces nor computably reduces to `COH` (`not_tj_omegaModelRe
 
 public section
 
-open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy TauCeti.SecondOrderArithmetic
+open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy
 
 namespace TauCeti.ReverseMathematics
 
@@ -116,8 +112,9 @@ private def CohCond.Consistent {R : ℕ → Set ℕ} (c : CohCond R) (G : Set �
   (c.F : Set ℕ) ⊆ G ∧ G ⊆ (c.F : Set ℕ) ∪ (cohReservoir R c.σ ∩ Set.Ici c.m)
 
 private theorem CohCond.extendsBits_of_consistent {R : ℕ → Set ℕ} {c : CohCond R} {G : Set ℕ}
-    (hG : c.Consistent G) : G.ExtendsBits ((Finset.equivBitIndices.symm c.F).codeBits c.m) :=
-  Set.extendsBits_codeBits_of_subset_union_Ici hG.1
+    (hG : c.Consistent G) :
+    G.ExtendsBits (Descriptive.Tree.initialSegment (Finset.equivBitIndices.symm c.F).testBit c.m) :=
+  Set.extendsBits_initialSegment_of_subset_union_Ici hG.1
     (hG.2.trans (Set.union_subset_union_right _ Set.inter_subset_right))
 
 private instance {R : ℕ → Set ℕ} : Preorder (CohCond R) where
@@ -148,7 +145,9 @@ private def ForcesVal {R : ℕ → Set ℕ} (A : Set ℕ) (c : CohCond R) (e : C
   ∃ M : ℕ, c.m ≤ M ∧ ∃ d : ℕ,
     (∀ x ∈ Finset.equivBitIndices d, c.m ≤ x ∧ x < M ∧ x ∈ cohReservoir R c.σ) ∧
     Code.AgreesAt
-      (Code.bitAnswers (A.joinBits ((Finset.equivBitIndices.symm c.F ||| d).codeBits M)))
+      (Code.bitAnswers
+        (A.joinBits
+          (Descriptive.Tree.initialSegment (Finset.equivBitIndices.symm c.F ||| d).testBit M)))
       M e (fun _ => v) k
 
 private theorem isSigma_one_forcesVal {A : Set ℕ} {R : ℕ → Set ℕ}
@@ -172,7 +171,8 @@ private theorem isSigma_one_forcesVal {A : Set ℕ} {R : ℕ → Set ℕ}
   have hvalid : IsSigma A 0 fun p : (ℕ × ℕ) × ℕ =>
       ∀ x ∈ Finset.equivBitIndices p.2, c.m ≤ x ∧ x < p.1.2 ∧ x ∈ cohReservoir R c.σ :=
     hbounds.forall_mem_equivBitIndices ComputableIn.snd
-  have hag := A.isSigma_zero_agreesAt_joinBits_codeBits_lor (Finset.equivBitIndices.symm c.F) e v
+  have hag :=
+    A.isSigma_zero_agreesAt_joinBits_initialSegment_lor (Finset.equivBitIndices.symm c.F) e v
   exact (((hge.and hvalid).and hag).succ.exists_nat.exists_nat).of_eq fun _ => by
     simp only [ForcesVal]
     exact exists_congr fun _ => by
@@ -197,7 +197,8 @@ private theorem not_mem_eval_of_forcesVal_compl {R : ℕ → Set ℕ} {A C : Set
   · have hD : x ∈ D := (Finset.mem_union.1 hx).resolve_left hnx
     exact ⟨(hd x hD).1, (hd x hD).2.2⟩
   · intro G hG hmem
-    have hbits : G.ExtendsBits ((Finset.equivBitIndices.symm c.F ||| d).codeBits M) := by
+    have hbits : G.ExtendsBits
+        (Descriptive.Tree.initialSegment (Finset.equivBitIndices.symm c.F ||| d).testBit M) := by
       have h := CohCond.extendsBits_of_consistent hG
       dsimp only [c', D] at h
       rwa [Finset.equivBitIndices_symm_union, Equiv.symm_apply_apply] at h
@@ -207,7 +208,7 @@ private theorem forcesVal_of_mem_eval {R : ℕ → Set ℕ} {A : Set ℕ} {c : C
     {e : Code} {k v : ℕ} (hG : c.Consistent G) (hmem : v ∈ Code.eval (G.join A).oracle e k) :
     ForcesVal A c e k v := by
   obtain ⟨M, hM, d, -, hd, hag⟩ :=
-    Code.exists_agreesAt_joinBits_codeBits_of_mem_eval hG.1 hG.2 hmem
+    Code.exists_agreesAt_joinBits_initialSegment_of_mem_eval hG.1 hG.2 hmem
   exact ⟨M, hM, d, hd, hag⟩
 
 private theorem exists_cohCond_avoiding_code {R : ℕ → Set ℕ} {A C : Set ℕ}
@@ -330,21 +331,5 @@ theorem Problem.coh_admitsConeAvoidance : Problem.coh.AdmitsConeAvoidance := by
       (Primrec₂.natPair.comp (Primrec.const i) Primrec.id).computableIn
   obtain ⟨G, hG, hav⟩ := exists_isCohesive_not_turingReducible_join (R := R') hCA hR
   exact ⟨G, Problem.mem_solutions_coh.2 hG, hav⟩
-
-/-- Whenever `C` is not Turing reducible to `A`, there is a countable Turing ideal containing `A`,
-omitting `C`, and satisfying `COH`. -/
-theorem exists_isTuringIdeal_modelsProblem_coh_not_mem {A C : Set ℕ}
-    (hCA : ¬ TuringReducible C.oracle A.oracle) :
-    ∃ S : Set (Set ℕ), IsTuringIdeal S ∧ S.Countable ∧ A ∈ S ∧ C ∉ S ∧
-      ModelsProblem S Problem.coh :=
-  Problem.coh_admitsConeAvoidance.exists_isTuringIdeal_modelsProblem_not_mem hCA
-
-/-- The Turing jump problem does not `ω`-model reduce to `COH`. -/
-theorem not_tj_omegaModelReducible_coh : ¬ Problem.tj ≤_ω Problem.coh :=
-  Problem.coh_admitsConeAvoidance.not_tj_omegaModelReducible
-
-/-- The Turing jump problem does not computably reduce to `COH`. -/
-theorem not_tj_computableReducible_coh : ¬ Problem.tj ≤_c Problem.coh :=
-  Problem.coh_admitsConeAvoidance.not_tj_computableReducible
 
 end TauCeti.ReverseMathematics

@@ -30,8 +30,8 @@ and the set of the `n`-th elements of the `n`-th stages is almost contained in e
 
 * `Set.exists_isCohesive`: every sequence of sets of naturals has a cohesive set.
 * `Set.IsCohesive.mono`: an infinite subset of a cohesive set is cohesive.
-* `Set.IsCohesive.exists_finite_ne_of_forall_exists_eq`: a finite coloring whose color fibers
-  appear in `R` is eventually constant on a cohesive set.
+* `Set.IsCohesive.exists_finite_ne_of_forall_exists_eq`: a coloring mapping a cohesive set into
+  a finite set `T` whose fibers over `T` appear in `R` is eventually constant on the cohesive set.
 
 ## References
 
@@ -67,18 +67,16 @@ theorem IsCohesive.mono {G H : Set ℕ} {R : ℕ → Set ℕ} (h : IsCohesive G 
   ⟨hH, fun i => (h.2 i).imp (fun hi => hi.subset (inter_subset_inter_left _ hHG))
     fun hi => hi.subset (sdiff_subset_sdiff_left hHG)⟩
 
-/-- If `G` is cohesive for a sequence `R` containing every color fiber `{y | f y = a}` of a
-finite coloring `f : ℕ → α`, then `f` is eventually constant on `G`: some color `a : α` fails
-only finitely often on `G`. -/
-theorem IsCohesive.exists_finite_ne_of_forall_exists_eq {α : Type*} [Finite α]
-    {R : ℕ → Set ℕ} {G : Set ℕ} (hG : G.IsCohesive R) (f : ℕ → α)
-    (hfib : ∀ a : α, ∃ i, R i = {y | f y = a}) :
-    ∃ a : α, {y ∈ G | f y ≠ a}.Finite := by
-  obtain ⟨a, -, ha⟩ :=
-    hG.infinite.exists_infinite_fiber_of_mapsTo (f := f)
-      (Set.mapsTo_univ _ _) Set.finite_univ
-  obtain ⟨i, hi⟩ := hfib a
-  refine ⟨a, ?_⟩
+/-- If `G` is cohesive for a sequence `R` and `f : ℕ → α` maps `G` into a finite set `T` whose
+color fibers `{y | f y = a}` (`a ∈ T`) all appear in `R`, then `f` is eventually constant on `G`:
+some color `a ∈ T` fails only finitely often on `G`. -/
+theorem IsCohesive.exists_finite_ne_of_forall_exists_eq {α : Type*} {T : Set α}
+    {R : ℕ → Set ℕ} {G : Set ℕ} {f : ℕ → α} (hG : G.IsCohesive R)
+    (hf : MapsTo f G T) (hT : T.Finite) (hfib : ∀ a ∈ T, ∃ i, R i = {y | f y = a}) :
+    ∃ a ∈ T, {y ∈ G | f y ≠ a}.Finite := by
+  obtain ⟨a, haT, ha⟩ := hG.infinite.exists_infinite_fiber_of_mapsTo hf hT
+  obtain ⟨i, hi⟩ := hfib a haT
+  refine ⟨a, haT, ?_⟩
   have hcoh := hG.finite_inter_or_finite_diff i
   rw [hi] at hcoh
   rcases hcoh with hinter | hdiff

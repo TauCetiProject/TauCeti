@@ -10,7 +10,6 @@ import Mathlib.Order.Ideal
 import TauCeti.Computability.Hierarchy.FiniteSet
 import TauCeti.Computability.Nth
 import TauCeti.Computability.SingleOracle.FiniteStem
-import TauCeti.Data.Nat.Bit.Indices.Basic
 import TauCeti.Data.Set.Infinite
 import TauCeti.Data.Set.Lattice
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
@@ -25,7 +24,7 @@ any sets `A, C : Set ℕ` with `¬ (C ≤_T A)` and any (not necessarily computa
 `c : ℕ → α`, there exist a color `a : α` and an infinite `c`-homogeneous set `H` such that
 `¬ (C ≤_T H ⊕ A)`
 (`TauCeti.ReverseMathematics.exists_infinite_monochromatic_not_turingReducible_join`). More
-generally, any infinite `A`-computable reservoir `S` contains such a homogeneous set
+generally, any infinite reservoir `S` with `¬ (C ≤_T S ⊕ A)` contains such a homogeneous set
 (`Set.Infinite.exists_infinite_subset_monochromatic_not_turingReducible_join`).
 
 The two-color case argues by contradiction using forcing conditions `(F₀, F₁, m, L, P)` over a
@@ -46,7 +45,7 @@ induction on the number of colors via `Nat.nth`.
 * `TauCeti.ReverseMathematics.exists_infinite_monochromatic_not_turingReducible_join`: strong cone
   avoidance for any finite coloring `c : ℕ → α`.
 * `Set.Infinite.exists_infinite_subset_monochromatic_not_turingReducible_join`: strong cone
-  avoidance inside any infinite `A`-computable set `S`.
+  avoidance inside any infinite reservoir `S` with `¬ (C ≤_T S ⊕ A)`.
 
 ## References
 
@@ -69,7 +68,9 @@ private def SideWitnesses (A L : Set ℕ) (F : Finset ℕ) (e : Code) (k v : ℕ
   ∃ d < 2 ^ σ.length,
     (∀ x ∈ Finset.equivBitIndices d, x ∈ L ∧ σ.getD x (!b) = b) ∧
     Code.AgreesAt
-      (Code.bitAnswers (A.joinBits ((Finset.equivBitIndices.symm F ||| d).codeBits σ.length)))
+      (Code.bitAnswers
+        (A.joinBits
+          (Descriptive.Tree.initialSegment (Finset.equivBitIndices.symm F ||| d).testBit σ.length)))
       σ.length e (fun _ => v) k
 
 private theorem sideWitnesses_of_prefix {A L : Set ℕ} {F : Finset ℕ} {e : Code} {k v : ℕ}
@@ -85,7 +86,9 @@ private theorem sideWitnesses_of_prefix {A L : Set ℕ} {F : Finset ℕ} {e : Co
       rw [List.prefix_iff_getElem?.1 hστ x hxσ, List.getElem?_eq_getElem hxσ]
     simpa [List.getD_eq_getElem?_getD, hget] using hbit
   · exact Code.agreesAt_bitAnswers_of_prefix_of_le
-      (Set.joinBits_prefix_joinBits (Nat.codeBits_prefix_codeBits hστ.length_le)) hστ.length_le hag
+      (Set.joinBits_prefix_joinBits
+        (Descriptive.Tree.initialSegment_prefix_initialSegment _ hστ.length_le))
+      hστ.length_le hag
 
 private noncomputable def avoidColorTree (A L : Set ℕ) (F₀ F₁ : Finset ℕ) (e₀ e₁ : Code)
     (k v : ℕ) : Descriptive.tree Bool :=
@@ -120,39 +123,39 @@ private theorem isSigma_zero_sideWitnesses {P A L : Set ℕ}
     ((Primrec.fst.comp Primrec.fst).pair
       (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst))).pair Primrec.snd
   have hag :=
-    ((A.isSigma_zero_agreesAt_joinBits_codeBits_lor (Finset.equivBitIndices.symm F) e v).mono_oracle
-      hAP).preimage hproj.computableIn
+    ((A.isSigma_zero_agreesAt_joinBits_initialSegment_lor
+      (Finset.equivBitIndices.symm F) e v).mono_oracle hAP).preimage hproj.computableIn
   have hbound : ComputableIn {P.oracle} fun p : ℕ × List Bool => 2 ^ p.2.length :=
     (Primrec.nat_pow.comp (Primrec.const 2)
       (Primrec.list_length.comp Primrec.snd)).computableIn
   exact (hvalid.and hag).exists_lt hbound
+
+private theorem isSigma_zero_notMem_avoidColorTree {P A L : Set ℕ}
+    (hAP : TuringReducible A.oracle P.oracle) (hLP : TuringReducible L.oracle P.oracle)
+    (F₀ F₁ : Finset ℕ) (e₀ e₁ : Code) (v : ℕ) :
+    IsSigma P 0 fun p : ℕ × List Bool => p.2 ∉ avoidColorTree A L F₀ F₁ e₀ e₁ p.1 v :=
+  ((isSigma_zero_sideWitnesses hAP hLP F₀ e₀ v false).or
+    (isSigma_zero_sideWitnesses hAP hLP F₁ e₁ v true)).of_eq fun _ => by
+      simp only [mem_avoidColorTree]; tauto
 
 private theorem turingReducible_encode_avoidColorTree {P A L : Set ℕ}
     (hAP : TuringReducible A.oracle P.oracle) (hLP : TuringReducible L.oracle P.oracle)
     (F₀ F₁ : Finset ℕ) (e₀ e₁ : Code) (k v : ℕ) :
     TuringReducible
       (Encodable.encode '' (avoidColorTree A L F₀ F₁ e₀ e₁ k v : Set (List Bool))).oracle
-      P.oracle := by
-  have h0 : IsSigma P 0 fun σ : List Bool => ¬ SideWitnesses A L F₀ e₀ k v false σ :=
-    isPi_zero_iff.1 (isPi_not_iff.2
-      ((isSigma_zero_sideWitnesses hAP hLP F₀ e₀ v false).preimage
-        ((ComputableIn.const k).pair ComputableIn.id)))
-  have h1 : IsSigma P 0 fun σ : List Bool => ¬ SideWitnesses A L F₁ e₁ k v true σ :=
-    isPi_zero_iff.1 (isPi_not_iff.2
-      ((isSigma_zero_sideWitnesses hAP hLP F₁ e₁ v true).preimage
-        ((ComputableIn.const k).pair ComputableIn.id)))
-  exact isSigma_zero_mem_iff_turingReducible_image_encode.1
-    ((h0.and h1).of_eq fun _ => mem_avoidColorTree.symm)
+      P.oracle :=
+  isSigma_zero_mem_iff_turingReducible_image_encode.1 <|
+    (isPi_zero_iff.1 (isPi_not_iff.2
+      ((isSigma_zero_notMem_avoidColorTree hAP hLP F₀ F₁ e₀ e₁ v).preimage
+        ((ComputableIn.const k).pair ComputableIn.id)))).of_eq fun _ => not_not
 
 private theorem isSigma_one_finite_avoidColorTree {P A L : Set ℕ}
     (hAP : TuringReducible A.oracle P.oracle) (hLP : TuringReducible L.oracle P.oracle)
     (F₀ F₁ : Finset ℕ) (e₀ e₁ : Code) (v : ℕ) :
     IsSigma P 1 fun k : ℕ =>
       (avoidColorTree A L F₀ F₁ e₀ e₁ k v : Set (List Bool)).Finite :=
-  isSigma_one_finite_tree (fun k => avoidColorTree A L F₀ F₁ e₀ e₁ k v) <|
-    (((isSigma_zero_sideWitnesses hAP hLP F₀ e₀ v false).or
-      (isSigma_zero_sideWitnesses hAP hLP F₁ e₁ v true)).of_eq fun _ => by
-      simp only [mem_avoidColorTree]; tauto).one_of_zero
+  isSigma_succ_finite_tree (n := 0) (fun k => avoidColorTree A L F₀ F₁ e₀ e₁ k v)
+    (isSigma_zero_notMem_avoidColorTree hAP hLP F₀ F₁ e₀ e₁ v).one_of_zero
 
 private theorem not_mem_eval_of_no_sideWitnesses {A L H : Set ℕ} {F : Finset ℕ}
     {e : Code} {k v : ℕ} {b : Bool} {f : ℕ → Bool}
@@ -161,7 +164,7 @@ private theorem not_mem_eval_of_no_sideWitnesses {A L H : Set ℕ} {F : Finset �
     v ∉ Code.eval (H.join A).oracle e k := by
   intro hv
   obtain ⟨M, -, d, hd_lt, hd, hag⟩ :=
-    Code.exists_agreesAt_joinBits_codeBits_of_mem_eval (L := {x ∈ L | f x = b}) (m := 0)
+    Code.exists_agreesAt_joinBits_initialSegment_of_mem_eval (L := {x ∈ L | f x = b}) (m := 0)
       hsub₁ (by simpa using hsub₂) hv
   refine hno M ⟨d, by simpa [Descriptive.Tree.length_initialSegment] using hd_lt, ?_, ?_⟩
   · intro x hxD
@@ -235,7 +238,9 @@ private theorem exists_rt1Cond_extend_F₀ {A C B₀ B₁ : Set ℕ} (c : RT1Con
     {e : Code} {k M d : ℕ} (hM : c.m ≤ M)
     (hD : ∀ x ∈ Finset.equivBitIndices d, x < M ∧ x ∈ c.L ∧ x ∈ B₀)
     (hag : Code.AgreesAt
-      (Code.bitAnswers (A.joinBits ((Finset.equivBitIndices.symm c.F₀ ||| d).codeBits M)))
+      (Code.bitAnswers
+        (A.joinBits
+          (Descriptive.Tree.initialSegment (Finset.equivBitIndices.symm c.F₀ ||| d).testBit M)))
       M e (fun _ => 1 - C.indicator 1 k) k) :
     ∃ c' : RT1Cond A C B₀ B₁, c ≤ c' ∧
       ∀ H₀, (c'.F₀ : Set ℕ) ⊆ H₀ → H₀ ⊆ (c'.F₀ : Set ℕ) ∪ c'.L →
@@ -257,8 +262,9 @@ private theorem exists_rt1Cond_extend_F₀ {A C B₀ B₁ : Set ℕ} (c : RT1Con
     Set.inter_subset_left, TuringReducible.refl _,
     fun x hx hnx => (hD x ((Finset.mem_union.1 hx).resolve_left hnx)).2.1,
     fun _ h hn => absurd h hn⟩, fun H₀ h1 h2 => ?_⟩
-  have hbits : H₀.ExtendsBits ((Finset.equivBitIndices.symm c.F₀ ||| d).codeBits M) := by
-    have h := Set.extendsBits_codeBits_of_subset_union_Ici h1
+  have hbits : H₀.ExtendsBits
+      (Descriptive.Tree.initialSegment (Finset.equivBitIndices.symm c.F₀ ||| d).testBit M) := by
+    have h := Set.extendsBits_initialSegment_of_subset_union_Ici h1
       (h2.trans (Set.union_subset_union_right _ Set.inter_subset_right))
     dsimp only [c', D] at h
     rwa [Finset.equivBitIndices_symm_union, Equiv.symm_apply_apply] at h
@@ -455,6 +461,13 @@ private theorem exists_infinite_subset_or_not_turingReducible_join {A C B₀ B�
 
 /-! ### Main strong cone-avoidance theorems -/
 
+private theorem turingReducible_image_nth_join {S K A : Set ℕ} :
+    TuringReducible ((Nat.nth (· ∈ S) '' K).join A).oracle (K.join (S.join A)).oracle :=
+  Set.join_turingReducible
+    ((Set.turingReducible_join_left.trans Set.turingReducible_join_right).image_nth
+      Set.turingReducible_join_left)
+    (Set.turingReducible_join_right.trans Set.turingReducible_join_right)
+
 private theorem exists_infinite_monochromatic_fin_not_turingReducible_join :
     ∀ {k : ℕ} {A C : Set ℕ}, ¬ TuringReducible C.oracle A.oracle → ∀ c : ℕ → Fin k,
       ∃ a : Fin k, ∃ H : Set ℕ, H.Infinite ∧ (∀ x ∈ H, c x = a) ∧
@@ -478,19 +491,11 @@ private theorem exists_infinite_monochromatic_fin_not_turingReducible_join :
       obtain ⟨a, K, hKinf, hKhom, hKavoid⟩ :=
         exists_infinite_monochromatic_fin_not_turingReducible_join hHavoid c'
       refine ⟨a.succ, Nat.nth (· ∈ H) '' K,
-        hKinf.image (Nat.nth_strictMono hHinf).injective.injOn, ?_, ?_⟩
-      · rintro _ ⟨n, hn, rfl⟩
-        have := congrArg Fin.succ (hKhom n hn)
-        simpa [c', Fin.succ_pred] using this
-      · intro hred
-        have himg := hHinf.turingReducible_image_nth (H := K) (g := (K.join (H.join A)).oracle)
-          (Set.turingReducible_join_left.trans Set.turingReducible_join_right)
-          Set.turingReducible_join_left
-        have hjoin : TuringReducible ((Nat.nth (· ∈ H) '' K).join A).oracle
-            (K.join (H.join A)).oracle :=
-          Set.join_turingReducible himg
-            (Set.turingReducible_join_right.trans Set.turingReducible_join_right)
-        exact hKavoid (hred.trans hjoin)
+        hKinf.image (Nat.nth_strictMono hHinf).injective.injOn, ?_,
+        fun hred => hKavoid (hred.trans turingReducible_image_nth_join)⟩
+      rintro _ ⟨n, hn, rfl⟩
+      have := congrArg Fin.succ (hKhom n hn)
+      simpa [c', Fin.succ_pred] using this
 
 /-- **Strong cone avoidance for `RT¹`** (Dzhafarov–Jockusch, Theorem 2.1; Dzhafarov–Mummert,
 Lemma 8.5.7): for any sets `A, C` with `¬ (C ≤_T A)` and any (not necessarily computable) finite
@@ -506,24 +511,20 @@ theorem TauCeti.ReverseMathematics.exists_infinite_monochromatic_not_turingReduc
     exists_infinite_monochromatic_fin_not_turingReducible_join hCA (fun x => e (c x))
   exact ⟨e.symm a, H, hHinf, fun x hx => by simpa using congrArg e.symm (hHhom x hx), hHavoid⟩
 
-/-- **Strong cone avoidance for `RT¹` inside an infinite `A`-computable set:** if `S` is infinite
-and `A`-computable, `¬ (C ≤_T A)`, and `c : ℕ → α` is any finite coloring, then `S` contains an
-infinite `c`-homogeneous subset `H` such that `¬ (C ≤_T H ⊕ A)`. -/
+/-- **Strong cone avoidance for `RT¹` inside an infinite reservoir:** if `S` is infinite,
+`¬ (C ≤_T S ⊕ A)`, and `c : ℕ → α` is any finite coloring, then `S` contains an infinite
+`c`-homogeneous subset `H` such that `¬ (C ≤_T H ⊕ A)`. -/
 theorem Set.Infinite.exists_infinite_subset_monochromatic_not_turingReducible_join
     {α : Type*} [Finite α] {S A C : Set ℕ} (hS : S.Infinite)
-    (hSA : TuringReducible S.oracle A.oracle) (hCA : ¬ TuringReducible C.oracle A.oracle)
-    (c : ℕ → α) :
+    (hCSA : ¬ TuringReducible C.oracle (S.join A).oracle) (c : ℕ → α) :
     ∃ a : α, ∃ H ⊆ S, H.Infinite ∧ (∀ x ∈ H, c x = a) ∧
       ¬ TuringReducible C.oracle (H.join A).oracle := by
   obtain ⟨a, K, hKinf, hKhom, hKavoid⟩ :=
-    TauCeti.ReverseMathematics.exists_infinite_monochromatic_not_turingReducible_join hCA
+    TauCeti.ReverseMathematics.exists_infinite_monochromatic_not_turingReducible_join hCSA
       (fun n => c (Nat.nth (· ∈ S) n))
-  refine ⟨a, Nat.nth (· ∈ S) '' K, ?_, hKinf.image (Nat.nth_strictMono hS).injective.injOn, ?_, ?_⟩
+  refine ⟨a, Nat.nth (· ∈ S) '' K, ?_, hKinf.image (Nat.nth_strictMono hS).injective.injOn,
+    ?_, fun hred => hKavoid (hred.trans turingReducible_image_nth_join)⟩
   · rintro _ ⟨n, -, rfl⟩
     exact Nat.nth_mem_of_infinite hS n
   · rintro _ ⟨n, hn, rfl⟩
     exact hKhom n hn
-  · intro hred
-    have himg := hS.turingReducible_image_nth (H := K) (g := (K.join A).oracle)
-      (hSA.trans Set.turingReducible_join_right) Set.turingReducible_join_left
-    exact hKavoid (hred.trans (Set.join_turingReducible himg Set.turingReducible_join_right))

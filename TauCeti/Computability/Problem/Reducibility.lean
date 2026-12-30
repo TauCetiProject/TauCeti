@@ -71,10 +71,9 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
   `ComputableReducible.codesJump`,
   `ComputableReducible.admitsLowSolutions`,
   `ComputableReducible.admitsConeAvoidance`: preservation of totality and complexity predicates.
-* `Problem.AdmitsConeAvoidance.exists_isTuringIdeal_modelsProblem_not_mem`,
-  `Problem.AdmitsConeAvoidance.not_tj_omegaModelReducible`,
-  `Problem.AdmitsConeAvoidance.not_tj_computableReducible`: countable Turing-ideal cone omission
-  and nonreducibility of `Problem.tj` for any problem admitting cone avoidance.
+* `Problem.AdmitsConeAvoidance.not_tj_omegaModelReducible`,
+  `Problem.AdmitsConeAvoidance.not_tj_computableReducible`: nonreducibility of `Problem.tj` for
+  any problem admitting cone avoidance.
 * `id_strongWeihrauchReducible_tj`, `not_tj_omegaModelReducible_id`: strict separation of
   `Problem.id` and `Problem.tj`.
 
@@ -536,18 +535,6 @@ theorem ComputableReducible.admitsConeAvoidance {P Q : Problem} (h : P ≤_c Q)
   obtain ⟨Y', hY', hY'avoid⟩ := hQ A C X' hCA hX' hX'A
   obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
   exact ⟨Y, hY, fun hC => hY'avoid (hC.trans hYA)⟩
-
-/-- Whenever `P` admits cone avoidance and `C` is not Turing reducible to `A`, there is a countable
-Turing ideal containing `A`, omitting `C`, and satisfying `P`. -/
-theorem Problem.AdmitsConeAvoidance.exists_isTuringIdeal_modelsProblem_not_mem
-    {P : Problem} (hP : P.AdmitsConeAvoidance) {A C : Set ℕ}
-    (hCA : ¬ TuringReducible C.oracle A.oracle) :
-    ∃ S : Set (Set ℕ), IsTuringIdeal S ∧ S.Countable ∧ A ∈ S ∧ C ∉ S ∧ ModelsProblem S P := by
-  obtain ⟨S, hS, hcnt, hAS, hsub, hmod⟩ :=
-    exists_isTuringIdeal_mem_subset (C := {X : Set ℕ | ¬ TuringReducible C.oracle X.oracle})
-      (P := P) (A₀ := A) hCA (fun _ _ hY hXY h => hY (h.trans hXY))
-      fun B R hB hR hRB => Problem.admitsConeAvoidance_iff.1 hP B C R hB hR hRB
-  exact ⟨S, hS, hcnt, hAS, fun hCS => hsub hCS (TuringReducible.refl _), hmod⟩
 
 /-- The Turing jump problem does not `ω`-model reduce to a problem admitting cone avoidance. -/
 theorem Problem.AdmitsConeAvoidance.not_tj_omegaModelReducible

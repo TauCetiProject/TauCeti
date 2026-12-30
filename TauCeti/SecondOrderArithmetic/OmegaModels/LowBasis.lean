@@ -229,7 +229,8 @@ theorem low_basis_theorem (X : Set ℕ) (T : Descriptive.tree Bool)
       TuringReducible ({n | f n = true}.join X).jump.oracle X.jump.oracle := by
   obtain ⟨finDec, hfinDec, hfinDec_iff⟩ :=
     isSigma_zero_iff.1 (isDelta_two_iff_isSigma_zero_jump.1
-      (isSigma_one_finite_tree (fun code => filteredTree X T (Finset.equivBitIndices code))
+      (isSigma_succ_finite_tree (n := 0)
+        (fun code => filteredTree X T (Finset.equivBitIndices code))
         (isSigma_zero_notMem_filteredTree hTc).one_of_zero).delta_succ)
   let stageCode : ℕ → ℕ := forcingStageCode finDec
   let dec : ℕ → Bool := fun e => finDec (stageCode e ||| 2 ^ e)
