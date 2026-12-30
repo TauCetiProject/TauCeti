@@ -14,8 +14,10 @@ import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 /-!
 # Almost exactness after principal-adic completion
 
-For a complex of modules over a commutative ring, an idempotent ideal kills the homology
-at a term if its product with the cycles lies in the boundaries.
+This file passes almost exactness at a term of a complex to its `(w)`-adic completion.
+The result applies to the study of Čech complexes of completed perfections and needs no
+finiteness or Noetherian hypotheses. For `A → B → C` with maps `f` and `g`, the condition
+`I • ker g ≤ range f` says that the ideal `I` kills the homology at `B`.
 
 ## Main result
 
@@ -28,8 +30,9 @@ at a term if its product with the cycles lies in the boundaries.
 
 * P. Scholze, *Perfectoid spaces*, §6, proof of Proposition 6.11.
 * For comparison modulo the parameter, see
-  `IsSMulRegular.bijective_smul_quotient_range_adicCompletionOf` in
-  `TauCeti.RingTheory.AdicCompletion.Regular.Reduction`.
+  `QuotSMulTop.map_adicCompletionOf_bijective` and
+  `QuotSMulTop.map_adicCompletionOf_naturality` in
+  `TauCeti.RingTheory.AdicCompletion.Reduction`.
 * AI assistance: OpenAI Codex (gpt-6.2-sol, medium).
 -/
 
@@ -63,14 +66,16 @@ theorem smul_ker_le_range_adicCompletion_map {V : Type*} [CommRing V] {I : Ideal
       restrictScalars_zero]
   have hred := smul_ker_quotSMulTop_le_range hI w hwD hkg hB hC
   refine smul_le.2 fun r hr x hx ↦ ?_
-  obtain ⟨y, rfl⟩ := (QuotSMulTop.map_adicCompletion_of_bijective w B).2 x
+  obtain ⟨y, rfl⟩ := (QuotSMulTop.map_adicCompletionOf_bijective w B).2 x
   have hy : y ∈ ker (QuotSMulTop.map w g) := by
     rw [mem_ker] at hx ⊢
-    apply (QuotSMulTop.map_adicCompletion_of_bijective w C).1
-    rw [map_zero, ← comp_apply, ← QuotSMulTop.map_adicCompletion_of_naturality w g, comp_apply]
+    apply (QuotSMulTop.map_adicCompletionOf_bijective w C).1
+    rw [map_zero, ← comp_apply,
+      ← QuotSMulTop.map_adicCompletionOf_naturality (Ideal.span {w}) w g, comp_apply]
     exact hx
   obtain ⟨z, hz⟩ := hred (smul_mem_smul hr hy)
   refine ⟨QuotSMulTop.map w (AdicCompletion.of (Ideal.span {w}) A) z, ?_⟩
-  rw [← comp_apply, QuotSMulTop.map_adicCompletion_of_naturality w f, comp_apply, hz, map_smul]
+  rw [← comp_apply,
+    QuotSMulTop.map_adicCompletionOf_naturality (Ideal.span {w}) w f, comp_apply, hz, map_smul]
 
 end TauCeti.Almost
