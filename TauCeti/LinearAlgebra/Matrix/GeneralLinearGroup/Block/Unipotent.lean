@@ -38,6 +38,8 @@ are described here without reference to the blocks.
   second block, the matrix is a left corner matrix.
 * `Matrix.GeneralLinearGroup.map_upperBlockGL`: ring homomorphisms commute with forming block
   unipotent matrices.
+* `Matrix.reindexGL_sumCompl_upperBlockGL_add_map`: translating the block by the image of a matrix
+  over another ring is a left multiplication.
 -/
 
 public section
@@ -123,6 +125,16 @@ variable {R S m k : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m]
 theorem GeneralLinearGroup.map_upperBlockGL (f : R →+* S) (X : Matrix m k R) :
     map f (upperBlockGL X) = upperBlockGL (X.map f) := by
   ext (i | i) (j | j) <;> simp [Matrix.one_apply, apply_ite f]
+
+/-- For a ring homomorphism `f : R →+* S`, translating the block `X` over `S` of a block unipotent
+matrix by the image of a block `T` over `R` is left multiplication by the image of the block
+unipotent matrix of `T`. -/
+theorem reindexGL_sumCompl_upperBlockGL_add_map (f : R →+* S) (p : m → Prop) [DecidablePred p]
+    (X : Matrix {i // p i} {i // ¬ p i} S) (T : Matrix {i // p i} {i // ¬ p i} R) :
+    (Equiv.sumCompl p).reindexGL S (upperBlockGL (X + T.map f)) =
+      GeneralLinearGroup.map f ((Equiv.sumCompl p).reindexGL R (upperBlockGL T)) *
+        (Equiv.sumCompl p).reindexGL S (upperBlockGL X) := by
+  simp [add_comm X]
 
 end Map
 

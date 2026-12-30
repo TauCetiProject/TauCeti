@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
 import TauCeti.Data.Matrix.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
@@ -112,17 +113,9 @@ theorem mem_principalMatrixProdSubgroup {ι κ : Type*}
 
 /-- The group `GLₙ(K)` is discrete in `GLₙ(𝔸)`. -/
 instance discreteTopology_range_generalLinearGroupMap [Fintype m] [DecidableEq m] :
-    DiscreteTopology (GeneralLinearGroup.map (n := m) (algebraMap K 𝔸[K])).range := by
-  have hmem (γ : (GeneralLinearGroup.map (n := m) (algebraMap K 𝔸[K])).range) (i j : m) :
-      (γ : GL m 𝔸[K]) i j ∈ AdeleRing.principalSubgroup (𝓞 K) K := by
-    obtain ⟨_, γ, rfl⟩ := γ
-    exact ⟨γ i j, rfl⟩
-  refine .of_continuous_injective
-    (f := fun γ i j ↦ (⟨_, hmem γ i j⟩ : AdeleRing.principalSubgroup (𝓞 K) K)) ?_ fun γ δ h ↦ ?_
-  · exact continuous_pi fun i ↦ continuous_pi fun j ↦
-      ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem i j).subtype_mk _
-  · exact Subtype.ext (GeneralLinearGroup.ext fun i j ↦
-      congrArg Subtype.val (congrFun (congrFun h i) j))
+    DiscreteTopology (GeneralLinearGroup.map (n := m) (algebraMap K 𝔸[K])).range :=
+  (algebraMap K 𝔸[K]).discreteTopology_range_generalLinearGroup_map <|
+    .of_subset (discreteTopology_principalSubgroup K) (Set.range_subset_iff.2 fun ξ ↦ ⟨ξ, rfl⟩)
 
 /-! ### The fundamental domain -/
 

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.ConstantTerm
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.WhittakerCoefficient
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.MeasureTheory.Measure.Haar.Quotient.Fubini
@@ -39,16 +39,12 @@ For `ξ ≠ 0` there is `γ ∈ GLₙ₋₁(K)` with last row `ξ`, and the coef
 (`TauCeti.GlobalNumberFields.lastColumnCoefficient`). The functions `h ↦ c_φ([[h, 0], [0, 1]] g)` on
 `GLₙ₋₁(𝔸)` satisfy the same hypotheses as `φ`, and their Whittaker coefficients are values of `W_φ`.
 If `W_φ = 0` then `c_φ = 0` by induction, all the Fourier coefficients vanish, and `φ = 0`.
-The hypothesis on the constant terms is stated with means over matrices, because the induction
-computes with them. `TauCeti.RepresentationTheory.Automorphic.GeneralLinear.ConstantTerm` shows
-that, for continuous `φ`, it says that the constant terms `Subgroup.constantTerm` along the standard
-maximal parabolic subgroups vanish. Only the invariance under the mirabolic subgroup passes to
+The hypothesis on the constant terms, `TauCeti.GlobalNumberFields.HasVanishingConstantTerms`, is
+stated with means over matrices, because the induction computes with them. Only the invariance under the mirabolic subgroup passes to
 `GLₙ₋₁`, not the invariance under `GLₙ(K)`, which is why it is the hypothesis here.
 
 ## Main definitions
 
-* `TauCeti.GlobalNumberFields.HasVanishingConstantTerms`: the constant terms of a function on
-  `GLₙ(𝔸)` along the standard maximal parabolic subgroups vanish.
 * `TauCeti.GlobalNumberFields.IsLeftMirabolicInvariant`: invariance under left multiplication by the
   mirabolic subgroup of `GLₙ(K)`.
 
@@ -57,11 +53,8 @@ maximal parabolic subgroups vanish. Only the invariance under the mirabolic subg
 * `TauCeti.GlobalNumberFields.eq_zero_of_whittakerCoefficient_eq_zero`: `W_φ = 0` implies `φ = 0`.
 * `TauCeti.GlobalNumberFields.eq_of_whittakerCoefficient_eq`: `W_φ₁ = W_φ₂` implies `φ₁ = φ₂`.
 * `TauCeti.GlobalNumberFields.exists_whittakerCoefficient_ne_zero`: genericity.
-* `TauCeti.GlobalNumberFields.HasVanishingConstantTerms.add`,
-  `TauCeti.GlobalNumberFields.IsLeftMirabolicInvariant.add` and the lemmas for `0`, negatives,
-  differences and scalar multiples: the hypotheses on `φ` are linear.
-* `TauCeti.GlobalNumberFields.apply_reindexGL_upperBlockGL_add_mul_of_mem`: the integrands of the
-  constant terms of a function invariant under `N(K)` are invariant under rational translations.
+* `TauCeti.GlobalNumberFields.IsLeftMirabolicInvariant.add` and the lemmas for `0`, negatives,
+  differences and scalar multiples: mirabolic invariance is a linear condition.
 * `TauCeti.GlobalNumberFields.hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul`:
   the last column coefficient of a cuspidal function on `GLₙ` is cuspidal on `GLₙ₋₁`.
 
@@ -83,24 +76,7 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ}
 
-/-! ### The hypotheses: vanishing constant terms and mirabolic invariance -/
-
-/-- **Vanishing constant terms.** For each `k` with `0 ≤ k < n` consider the standard maximal
-parabolic subgroup of `GL (n + 1)` with blocks of sizes `k + 1` and `n - k`. Its unipotent radical
-consists of the matrices `[[1, X], [0, 1]]`. A function `φ` on `GL (n + 1)` over the adeles has
-vanishing constant terms if for each `k` and `g` the mean of `X ↦ φ ([[1, X], [0, 1]] g)` over the
-adelic matrices modulo the rational matrices is zero. -/
-def HasVanishingConstantTerms (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) : Prop :=
-  ∀ (k : Fin n) (g : GL (Fin (n + 1)) 𝔸[K]),
-    (principalMatrixSubgroup K {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc}).quotientMean
-      (fun X ↦ φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g)) = 0
-
-/-- The definition of `HasVanishingConstantTerms`. -/
-theorem hasVanishingConstantTerms_iff {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ} :
-    HasVanishingConstantTerms φ ↔ ∀ (k : Fin n) (g : GL (Fin (n + 1)) 𝔸[K]),
-      (principalMatrixSubgroup K {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc}).quotientMean
-        (fun X ↦ φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g)) = 0 :=
-  Iff.rfl
+/-! ### Mirabolic invariance -/
 
 /-- **Mirabolic invariance**: `φ (m g) = φ g` for the rational matrices `m = [[γ, ξ], [0, 1]]`. -/
 def IsLeftMirabolicInvariant (φ : GL (Fin (n + 1)) 𝔸[K] → ℂ) : Prop :=
@@ -121,35 +97,14 @@ theorem IsLeftMirabolicInvariant.of_forall {φ : GL (Fin (n + 1)) 𝔸[K] → �
     IsLeftMirabolicInvariant φ :=
   fun _ _ ↦ h _
 
-section Hypotheses
+section MirabolicInvariance
 
 variable {φ φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
-
-/-- Right translates of functions with vanishing constant terms have vanishing constant terms. -/
-theorem HasVanishingConstantTerms.comp_mul_right (h : HasVanishingConstantTerms φ)
-    (a : GL (Fin (n + 1)) 𝔸[K]) : HasVanishingConstantTerms fun g ↦ φ (g * a) := fun k g ↦ by
-  simpa only [mul_assoc] using h k (g * a)
 
 /-- Right translates of mirabolic invariant functions are mirabolic invariant. -/
 theorem IsLeftMirabolicInvariant.comp_mul_right (h : IsLeftMirabolicInvariant φ)
     (a : GL (Fin (n + 1)) 𝔸[K]) : IsLeftMirabolicInvariant fun g ↦ φ (g * a) := fun γ ξ g ↦ by
   simpa only [mul_assoc] using h γ ξ (g * a)
-
-/-- The zero function has vanishing constant terms. -/
-@[simp]
-theorem hasVanishingConstantTerms_zero :
-    HasVanishingConstantTerms (0 : GL (Fin (n + 1)) 𝔸[K] → ℂ) := fun _ _ ↦ by
-  simp only [Pi.zero_apply, AddSubgroup.quotientMean_const]
-
-/-- Scalar multiples of functions with vanishing constant terms have vanishing constant terms. -/
-theorem HasVanishingConstantTerms.smul (h : HasVanishingConstantTerms φ) (c : ℂ) :
-    HasVanishingConstantTerms (c • φ) := fun k g ↦ by
-  simp only [Pi.smul_apply, smul_eq_mul, AddSubgroup.quotientMean_const_mul, h k g, mul_zero]
-
-/-- Negatives of functions with vanishing constant terms have vanishing constant terms. -/
-theorem HasVanishingConstantTerms.neg (h : HasVanishingConstantTerms φ) :
-    HasVanishingConstantTerms (-φ) := by
-  simpa only [neg_one_smul] using h.smul (-1)
 
 /-- The zero function is mirabolic invariant. -/
 @[simp]
@@ -186,32 +141,7 @@ theorem IsLeftMirabolicInvariant.upperUnitriangularGroupMap_mul (h : IsLeftMirab
   rw [UpperUnitriangularGroup.coe_map, UpperUnitriangularGroup.coe_lastColumnEquiv]
   exact h v ξ g
 
-/-- Translating the block by a rational matrix is left multiplication by a rational matrix. -/
-private theorem reindexGL_upperBlockGL_add_map (p : Fin (n + 1) → Prop) [DecidablePred p]
-    (X : Matrix {i // p i} {i // ¬ p i} 𝔸[K]) (T : Matrix {i // p i} {i // ¬ p i} K) :
-    (Equiv.sumCompl p).reindexGL 𝔸[K] (upperBlockGL (X + T.map (algebraMap K 𝔸[K]))) =
-      GeneralLinearGroup.map (algebraMap K 𝔸[K]) ((Equiv.sumCompl p).reindexGL K (upperBlockGL T)) *
-        (Equiv.sumCompl p).reindexGL 𝔸[K] (upperBlockGL X) := by
-  simp [add_comm X]
-
-/-- **Periodicity of the constant term integrands.** For a function `φ` invariant under the
-upper-unitriangular matrices over `K`, the function `X ↦ φ ([[1, X], [0, 1]] g)` on the unipotent
-radical of a standard maximal parabolic subgroup is invariant under translation by rational
-matrices. -/
-theorem apply_reindexGL_upperBlockGL_add_mul_of_mem
-    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
-      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
-    (k : Fin n) (X : Matrix {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc} 𝔸[K])
-    {R : Matrix {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc} 𝔸[K]}
-    (hR : R ∈ principalMatrixSubgroup K _ _) (g : GL (Fin (n + 1)) 𝔸[K]) :
-    φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL (X + R)) * g) =
-      φ ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g) := by
-  obtain ⟨T, rfl⟩ := (mem_principalMatrixSubgroup K).1 hR
-  rw [reindexGL_upperBlockGL_add_map, mul_assoc]
-  simpa only [UpperUnitriangularGroup.coe_map] using
-    hφ ⟨_, reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup (fun _ _ ↦ le_trans) T⟩ _
-
-end Hypotheses
+end MirabolicInvariance
 
 section Step
 
@@ -324,7 +254,7 @@ theorem quotientMean_leftCornerGL_one_mul_eq_zero (hcusp : HasVanishingConstantT
     (g : GL (Fin (n + 2)) 𝔸[K]) :
     (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦ AdeleRing.principalSubgroup (𝓞 K) K).quotientMean
       (fun x ↦ φ (leftCornerGL 1 x * g)) = 0 := by
-  rw [← hcusp (Fin.last n) g]
+  rw [← hasVanishingConstantTerms_iff.1 hcusp (Fin.last n) g]
   simp only [reindexGL_upperBlockGL_eq_leftCornerGL_one]
   have h := AddSubgroup.quotientMean_comp_continuousAddEquiv
     (principalMatrixSubgroup K {i // i ≤ (Fin.last n).castSucc} {i // ¬ i ≤ (Fin.last n).castSucc})
@@ -448,7 +378,7 @@ private theorem blockGL_add_left (hp : ∀ i j, i ≤ j → p j → p i)
   have h : leftCornerGL (blockGL p (X + T.map (algebraMap K 𝔸[K]))) (zeroExtend p z) =
       GeneralLinearGroup.map (algebraMap K 𝔸[K]) (leftCornerGL (blockGL p T) 0) *
         leftCornerGL (blockGL p X) (zeroExtend p z) := by
-    rw [blockGL, reindexGL_upperBlockGL_add_map, generalLinearGroupMap_leftCornerGL,
+    rw [blockGL, reindexGL_sumCompl_upperBlockGL_add_map, generalLinearGroupMap_leftCornerGL,
       leftCornerGL_mul_leftCornerGL, hfix]
     simp [Function.comp_def, ← Pi.zero_def]
   rw [h, mul_assoc]
@@ -590,7 +520,7 @@ private theorem quotientMean_columnMean (hc : Continuous φ)
       apply_leftCornerGL_add_mul_of_mem (apply_leftCornerGL_one_map_mul hφ) _ _
         (extendByZero_mem_pi_principalSubgroup _ hr.2)]
   refine (AddSubgroup.quotientMean_prod _ _ hGper hG).symm.trans ?_
-  rw [← hcusp k.castSucc g']
+  rw [← hasVanishingConstantTerms_iff.1 hcusp k.castSucc g']
   simp only [reindexGL_upperBlockGL_eq_leftCornerGL]
   have h := AddSubgroup.quotientMean_comp_addMonoidHom _ _ (φ := blockSplit k) (F := G)
     (continuous_blockSplit k) (QuotientAddGroup.mk_surjective.comp (blockSplit_surjective k))
@@ -609,7 +539,7 @@ theorem hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul (h
     (g : GL (Fin (n + 2)) 𝔸[K]) :
     HasVanishingConstantTerms fun h : GL (Fin (n + 1)) 𝔸[K] ↦
       lastColumnCoefficient ψ φ (leftCornerGL h 0 * g) := by
-  intro k h
+  refine hasVanishingConstantTerms_iff.2 fun k h ↦ ?_
   have hstep (X) : lastColumnCoefficient ψ φ (leftCornerGL
       ((Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * h) 0 * g) =
       (AddSubgroup.pi Set.univ fun _ : Fin (n + 1) ↦
@@ -652,39 +582,6 @@ theorem isLeftMirabolicInvariant_lastColumnCoefficient_leftCornerGL_zero_mul
 end Step
 
 /-! ### The main theorem -/
-
-/-- Sums of continuous functions with vanishing constant terms, invariant under the
-upper-unitriangular matrices over `K`, have vanishing constant terms. -/
-theorem HasVanishingConstantTerms.add {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
-    (h₁ : HasVanishingConstantTerms φ₁) (h₂ : HasVanishingConstantTerms φ₂)
-    (hφ₁ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
-      φ₁ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ₁ g)
-    (hφ₂ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
-      φ₂ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ₂ g)
-    (hc₁ : Continuous φ₁) (hc₂ : Continuous φ₂) :
-    HasVanishingConstantTerms (φ₁ + φ₂) := fun k g ↦ by
-  have hE : Continuous fun X : Matrix {i // i ≤ k.castSucc} {i // ¬ i ≤ k.castSucc} 𝔸[K] ↦
-      (Equiv.sumCompl (· ≤ k.castSucc)).reindexGL 𝔸[K] (upperBlockGL X) * g :=
-    ((Equiv.sumCompl (· ≤ k.castSucc)).continuous_reindexGL.comp continuous_upperBlockGL).mul
-      continuous_const
-  have h := AddSubgroup.quotientMean_add_of_continuous _
-    (fun X _ hR ↦ apply_reindexGL_upperBlockGL_add_mul_of_mem hφ₁ k X hR g)
-    (fun X _ hR ↦ apply_reindexGL_upperBlockGL_add_mul_of_mem hφ₂ k X hR g)
-    (hc₁.comp hE) (hc₂.comp hE)
-  simpa only [Pi.add_def, Function.comp_def, h₁ k g, h₂ k g, add_zero] using h
-
-/-- Differences of continuous functions with vanishing constant terms, invariant under the
-upper-unitriangular matrices over `K`, have vanishing constant terms. -/
-theorem HasVanishingConstantTerms.sub {φ₁ φ₂ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
-    (h₁ : HasVanishingConstantTerms φ₁) (h₂ : HasVanishingConstantTerms φ₂)
-    (hφ₁ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
-      φ₁ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ₁ g)
-    (hφ₂ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
-      φ₂ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ₂ g)
-    (hc₁ : Continuous φ₁) (hc₂ : Continuous φ₂) :
-    HasVanishingConstantTerms (φ₁ - φ₂) := by
-  rw [sub_eq_add_neg]
-  exact h₁.add h₂.neg hφ₁ (fun γ g ↦ by rw [Pi.neg_apply, Pi.neg_apply, hφ₂]) hc₁ hc₂.neg
 
 variable {ψ : AddChar 𝔸[K] Circle}
 
