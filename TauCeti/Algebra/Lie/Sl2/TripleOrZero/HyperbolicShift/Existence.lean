@@ -27,8 +27,11 @@ other `n` (`TauCeti.IsHyperbolicShift`).
 
 The space `U_n` carries the form `γ_n(u, v) = B(u, fⁿ v)` (`LinearMap.BilinForm.primitiveForm`). For
 nondegenerate `B`, the eigenvectors of `y` in `U_n` for `1` and `-1`, suitably scaled, form a
-hyperbolic pair: `γ_n(u, u) = 0`, `γ_n(v, v) = 0` and `γ_n(u, v) = 1`. Conversely such a pair for
-each `n ∈ J` gives a hyperbolic shift: the operator `T_n(u, v)` of
+hyperbolic pair: `γ_n(u, u) = 0`, `γ_n(v, v) = 0` and `γ_n(u, v) = 1`. This is
+`TauCeti.IsHyperbolicShift.exists_primitiveForm_eq_one`, proved in
+`TauCeti/Algebra/Lie/Sl2/TripleOrZero/HyperbolicShift/Classification.lean`, whose study of the
+eigenvectors in `U_n` applies to small integral shifts as well. Conversely such a pair for each
+`n ∈ J` gives a hyperbolic shift: the operator `T_n(u, v)` of
 `TauCeti/Algebra/Lie/Sl2/TripleOrZero/PrimitivePair.lean` is skew-adjoint, commutes with the triple,
 kills `U_m` for `m ≠ n` and maps `p ∈ U_n` to `γ_n(p, v) u - γ_n(u, p) v`. The shift is
 `∑_{n ∈ J} T_n(u_n, v_n)`.

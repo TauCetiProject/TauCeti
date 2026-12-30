@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Solvable
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.HyperbolicShift.Existence
+import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Solvable.Basic
@@ -125,6 +126,14 @@ structure IsSmallIntegralShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [
   eq_zero_of_lie_eq_zsmul (x : L) (hex : ⁅e, x⁆ = 0) (hfx : ⁅f, x⁆ = 0) (i : ℤ) (hi : 2 ≤ |i|)
     (hx : ⁅y, x⁆ = i • x) : x = 0
 
+/-- Membership in the centralizer of `e` and `f`. -/
+private theorem mem_lieAnnihilator_inf_iff {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    {e f x : L} : x ∈ lieAnnihilator K L e ⊓ lieAnnihilator K L f ↔ ⁅e, x⁆ = 0 ∧ ⁅f, x⁆ = 0 := by
+  have key (y : L) : x ∈ lieAnnihilator K L y ↔ ⁅y, x⁆ = 0 := by
+    rw [← LieSubalgebra.mem_toSubmodule, toSubmodule_lieAnnihilator_eq_ker_ad, LinearMap.mem_ker,
+      LieAlgebra.ad_apply]
+  rw [LieSubalgebra.mem_inf, key, key]
+
 namespace IsSmallIntegralShift
 
 variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L] [AddCommGroup M] [Module K M]
@@ -133,12 +142,12 @@ variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L] [AddCommGroup M]
 /-- A small integral shift commutes with the raising element. -/
 theorem lie_e (s : IsSmallIntegralShift K M e f y) : ⁅e, y⁆ = 0 := by
   obtain ⟨z, -, rfl⟩ := s.mem_map_derivedSeries
-  exact (mem_lieAnnihilator_iff_lie_eq_zero K L).mp ((LieSubalgebra.mem_inf _ _ _).mp z.property).1
+  exact (mem_lieAnnihilator_inf_iff.mp z.property).1
 
 /-- A small integral shift commutes with the lowering element. -/
 theorem lie_f (s : IsSmallIntegralShift K M e f y) : ⁅f, y⁆ = 0 := by
   obtain ⟨z, -, rfl⟩ := s.mem_map_derivedSeries
-  exact (mem_lieAnnihilator_iff_lie_eq_zero K L).mp ((LieSubalgebra.mem_inf _ _ _).mp z.property).2
+  exact (mem_lieAnnihilator_inf_iff.mp z.property).2
 
 end IsSmallIntegralShift
 
@@ -249,8 +258,7 @@ private theorem lie_eq_zero_of_le_span_pair (hB : B.lieInvariant L) (t : IsSl2Tr
     (hle : primitives K M h e n ≤ Submodule.span K {u, v}) : ⁅y, u⁆ = 0 := by
   have key {x : L} (hx : x ∈ lieAnnihilator K L e ⊓ lieAnnihilator K L f) :
       ∃ c : K, ⁅x, u⁆ = c • u := by
-    obtain ⟨hex, hfx⟩ := (LieSubalgebra.mem_inf _ _ _).mp hx
-    rw [mem_lieAnnihilator_iff_lie_eq_zero] at hex hfx
+    obtain ⟨hex, hfx⟩ := mem_lieAnnihilator_inf_iff.mp hx
     have hxu := t.lie_mem_ker_toEnd_e_inf_eigenspace hex hfx hu
     obtain ⟨c, d, hcd⟩ := Submodule.mem_span_pair.mp (hle hxu)
     have h2 := apply_lie_self hB hs hfx hu hxu
@@ -519,10 +527,9 @@ private theorem skewAdjointOfPrimitivePair_mem_map_derivedSeries (hB : ∀ x y, 
       smul_zero, neg_zero, add_zero]
   have hT {a b : M} (ha : a ∈ primitives K M h e n) (hb : b ∈ primitives K M h e n) :
       skewAdjointOfPrimitivePair hB f n a b ∈ lieAnnihilator K (skewAdjointLieSubalgebra B) e ⊓
-        lieAnnihilator K (skewAdjointLieSubalgebra B) f := by
-    rw [LieSubalgebra.mem_inf, mem_lieAnnihilator_iff_lie_eq_zero,
-      mem_lieAnnihilator_iff_lie_eq_zero]
-    exact ⟨t.lie_e_skewAdjointOfPrimitivePair hB ha hb, t.lie_f_skewAdjointOfPrimitivePair hB ha hb⟩
+        lieAnnihilator K (skewAdjointLieSubalgebra B) f :=
+    mem_lieAnnihilator_inf_iff.mpr
+      ⟨t.lie_e_skewAdjointOfPrimitivePair hB ha hb, t.lie_f_skewAdjointOfPrimitivePair hB ha hb⟩
   rw [← Submodule.smul_mem_iff _ hww]
   exact ⟨_, LieAlgebra.lie_mem_derivedSeries_one ⟨_, hT hu hw⟩ ⟨_, hT hw hv⟩, hbr⟩
 
