@@ -25,8 +25,9 @@ and negation duality for the language `L₂` of second-order arithmetic:
   (`isSigma = false`) of alternating unbounded number-quantifier blocks over a `Σ⁰₀` matrix.
 * `TauCeti.SecondOrder.BoundedFormula.pushNot`: negation-pushing syntactic duality between
   `IsSigma0 k` and `IsPi0 k` preserving `IsSigma00` and bounded quantifiers.
-* `TauCeti.SecondOrder.BoundedFormula.wrapQ` and `wrapQInduction`: polarity-indexed unbounded
-  number quantifier wrapper and well-founded peeling induction for leading non-`Σ⁰₀` quantifiers.
+* `TauCeti.SecondOrder.BoundedFormula.wrapQ`, `peelMatch`, and `wrapQInduction`:
+  polarity-indexed unbounded number quantifier wrapper, size-decreasing quantifier matcher, and
+  well-founded peeling induction for leading non-`Σ⁰₀` quantifiers.
 * `TauCeti.SecondOrder.BoundedFormula.IsArithLevel.induction_sigma01`: induction principle for
   `Σ⁰₁` formulas into a `Σ⁰₀` base case and a non-`Σ⁰₀` existential-quantifier step.
 * `TauCeti.SecondOrder.BoundedFormula.boundExN`: single-witness bounded truncation of leading
@@ -659,6 +660,85 @@ theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ}
   · exact sizeOf_lt_sizeOf_allN φ
   · exact sizeOf_lt_sizeOf_exN φ
 
+/-- Wrapping a formula in `IsArithLevel isEx (k + 1)` with `wrapQ isEx` preserves
+`IsArithLevel isEx (k + 1)`. -/
+theorem isArithLevel_wrapQ {isEx : Bool} {k n s : ℕ}
+    {φ : BoundedFormula L2 α β (n + 1) s} (h : φ.IsArithLevel isEx (k + 1)) :
+    (wrapQ isEx φ).IsArithLevel isEx (k + 1) := by
+  cases isEx
+  · exact wrapQ_false φ ▸ .allN h
+  · exact wrapQ_true φ ▸ .exN h
+
+/-- If `wrapQ isEx φ` belongs to `IsArithLevel b' k`, then `φ` belongs to
+`IsArithLevel isEx k`. -/
+theorem isArithLevel_of_wrapQ {b' isEx : Bool} {k n s : ℕ}
+    {φ : BoundedFormula L2 α β (n + 1) s} (h : (wrapQ isEx φ).IsArithLevel b' k) :
+    φ.IsArithLevel isEx k := by
+  cases isEx
+  · exact isArithLevel_of_allN (wrapQ_false φ ▸ h)
+  · exact isArithLevel_of_exN (wrapQ_true φ ▸ h)
+
+/-- A formula in `IsArithLevel isEx (k + 1)` that is not of the form `wrapQ isEx ψ`
+already belongs to the dual class `IsArithLevel (!isEx) k`. -/
+theorem isArithLevel_not_of_ne_wrapQ {isEx : Bool} {k n s : ℕ}
+    {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel isEx (k + 1))
+    (hne : ∀ ψ, φ ≠ wrapQ isEx ψ) : φ.IsArithLevel (!isEx) k := by
+  cases isEx
+  · exact isArithLevel_true_of_not_allN h (by simpa using hne)
+  · exact isArithLevel_false_of_not_exN h (by simpa using hne)
+
+/-- Realizing `wrapQ isEx φ` is existential number quantification when `isEx = true` and
+universal number quantification when `isEx = false`. -/
+@[simp] theorem realize_wrapQ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
+    (wrapQ isEx φ).Realize M v xs V Xs ↔
+      if isEx then ∃ x : N, φ.Realize M v (Fin.snoc xs x) V Xs
+      else ∀ x : N, φ.Realize M v (Fin.snoc xs x) V Xs := by
+  cases isEx <;> simp
+
+/-- Pattern-match on a leading unbounded number quantifier of polarity `isEx` (`∃ⁿ` for
+`isEx = true`, `∀ⁿ` for `isEx = false`), passing the stripped body together with a
+`sizeOf` decrease proof to `f`, or returning `base` otherwise. -/
+def peelMatch {γ : Sort*} (isEx : Bool) {n s : ℕ}
+    (χ : BoundedFormula L2 α β n s)
+    (f : (θ : BoundedFormula L2 α β (n + 1) s) → sizeOf θ < sizeOf χ → γ) (base : γ) : γ :=
+  if isEx then
+    match χ with
+    | .imp (.allN (.imp θ .falsum)) .falsum => f θ (by simp; omega)
+    | _ => base
+  else
+    match χ with
+    | .allN θ => f θ (by simp; omega)
+    | _ => base
+
+/-- On `wrapQ isEx θ`, `peelMatch isEx` invokes the continuation on `θ`. -/
+@[simp] theorem peelMatch_wrapQ {γ : Sort*} (isEx : Bool) {n s : ℕ}
+    (θ : BoundedFormula L2 α β (n + 1) s)
+    (f : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf (wrapQ isEx θ) → γ)
+    (base : γ) :
+    peelMatch isEx (wrapQ isEx θ) f base = f θ (sizeOf_lt_sizeOf_wrapQ isEx θ) := by
+  have aux : ∀ (χ : BoundedFormula L2 α β n s) (hχ : χ = wrapQ isEx θ)
+      (g : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf χ → γ),
+      peelMatch isEx χ g base = g θ (hχ ▸ sizeOf_lt_sizeOf_wrapQ isEx θ) := by
+    intro χ hχ g
+    cases isEx
+    · rw [wrapQ_false] at hχ; subst hχ; rfl
+    · rw [wrapQ_true, exN_eq_imp_allN] at hχ; subst hχ; rfl
+  exact aux _ rfl f
+
+/-- On a formula not of the form `wrapQ isEx θ`, `peelMatch isEx` returns `base`. -/
+theorem peelMatch_of_ne_wrapQ {γ : Sort*} (isEx : Bool) {n s : ℕ}
+    (χ : BoundedFormula L2 α β n s)
+    (f : (θ : BoundedFormula L2 α β (n + 1) s) → sizeOf θ < sizeOf χ → γ) (base : γ)
+    (hne : ∀ θ, χ ≠ wrapQ isEx θ) :
+    peelMatch isEx χ f base = base := by
+  cases isEx <;> simp [peelMatch] <;> split
+  · simp at hne
+  · rfl
+  · simp [exN_eq_imp_allN] at hne
+  · rfl
+
 /-- Induction principle peeling leading non-`Σ⁰₀` number quantifiers of polarity `isEx`
 (`∃ⁿ` for `isEx = true`, `∀ⁿ` for `isEx = false`), with base cases for `Σ⁰₀` formulas and
 non-`Σ⁰₀` formulas not headed by `wrapQ isEx`. -/
@@ -721,13 +801,11 @@ def boundExN : {n s : ℕ} → BoundedFormula L2 α β n s → BoundedFormula L2
   | n, _, φ =>
     if φ.IsSigma00 then φ.liftN
     else
-      match φ with
-      | .imp (.allN (.imp ψ .falsum)) .falsum =>
+      peelMatch true φ (fun ψ _ =>
         L2.exLtN (&(Fin.last n))
           ((boundExN ψ).substBoundN
             (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
-              (&(Fin.last n).castSucc)))
-      | _ => φ.liftN
+              (&(Fin.last n).castSucc)))) φ.liftN
 termination_by _ _ φ => sizeOf φ
 
 /-- On a `Σ⁰₀` formula, `boundExN` simply weakens the bound number context by one variable. -/
@@ -744,19 +822,17 @@ variables inside `boundExN ψ`. -/
       ((boundExN ψ).substBoundN
         (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
           (&(Fin.last n).castSucc))) := by
-  conv_lhs => rw [exN_eq_imp_allN]; unfold boundExN
-  simp [← exN_eq_imp_allN, h]
+  conv_lhs => rw [boundExN]
+  rw [ite_eq_right fun hs => absurd hs h, ← wrapQ_true ψ, peelMatch_wrapQ]
 
 /-- On a formula not of the form `∃ⁿ ψ`, `boundExN` simply weakens the bound number context by
 one variable. -/
 theorem boundExN_of_ne_exN {n s : ℕ} {φ : BoundedFormula L2 α β n s}
     (hne : ∀ ψ, φ ≠ ∃ⁿ ψ) : boundExN φ = φ.liftN := by
-  unfold boundExN
-  split_ifs
-  · rfl
-  · split
-    · exact absurd (exN_eq_imp_allN _).symm (hne _)
-    · rfl
+  by_cases hsig : φ.IsSigma00
+  · exact boundExN_of_isSigma00 hsig
+  · rw [boundExN, ite_eq_right fun hs => absurd hs hsig,
+      peelMatch_of_ne_wrapQ true φ _ _ (by simpa using hne)]
 
 /-- Realizing `boundExN (∃ⁿ ψ)` at witness bound `u` when `∃ⁿ ψ` is not `Σ⁰₀` bounds the
 outermost witness by `u` and passes `u` to `boundExN ψ`. -/

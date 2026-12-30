@@ -25,9 +25,8 @@ representative of the set it encodes, and both `L2.BetaMem` and `L2.IsCanonBeta`
 `Σ⁰₀` formulas (`L2.betaMemFormula` and `L2.isCanonBetaFormula`).
 
 In any model of the basic axioms and `Σ⁰₁` induction, every bounded `Σ⁰₀`-definable subset has a
-representative and therefore a unique least code (`L2.exists_representsFiniteSet_of_isSigma00`,
-`L2.existsUnique_codesFiniteSet_of_isSigma00`); in particular, every bounded coded set has a
-representative and a unique least code (`L2.exists_representsFiniteSet`,
+representative (`L2.exists_representsFiniteSet_of_isSigma00`); in particular, every bounded coded
+set has a representative and a unique least code (`L2.exists_representsFiniteSet`,
 `L2.existsUnique_codesFiniteSet`), and canonical code extraction from any representative requires
 only `basicAxioms` and `Σ⁰₀` induction (`L2.existsUnique_codesFiniteSet_of_representsFiniteSet`).
 Conversely, in any model of the basic axioms, `Σ⁰₀` induction, and `Σ⁰₀` comprehension, every
@@ -49,10 +48,10 @@ admitting a `β`-representative is a coded set (`L2.exists_codedSet_of_represent
 * `TauCeti.SecondOrderArithmetic.L2.exists_representsFiniteSet_of_isSigma00` and
   `L2.exists_representsFiniteSet`: every bounded `Σ⁰₀`-definable subset (and in particular every
   bounded coded set) in a model of `basicAxioms` and `Σ⁰₁` induction has a `β`-representative.
-* `TauCeti.SecondOrderArithmetic.L2.existsUnique_codesFiniteSet_of_representsFiniteSet`,
-  `L2.existsUnique_codesFiniteSet_of_isSigma00`, and `L2.existsUnique_codesFiniteSet`: every set
-  with a `β`-representative has a unique least `β`-code under `basicAxioms` and `Σ⁰₀` induction,
-  yielding unique least codes for bounded `Σ⁰₀`-definable and coded sets under `Σ⁰₁` induction.
+* `TauCeti.SecondOrderArithmetic.L2.existsUnique_codesFiniteSet_of_representsFiniteSet` and
+  `L2.existsUnique_codesFiniteSet`: every set with a `β`-representative has a unique least
+  `β`-code under `basicAxioms` and `Σ⁰₀` induction, yielding unique least codes for bounded
+  coded sets under `Σ⁰₁` induction.
 * `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_betaMem`,
   `L2.existsUnique_codedSet_representsFiniteSet`, and `L2.exists_codedSet_of_representsFiniteSet`:
   every triple `(k, m, n)` codes a unique bounded set, and hence every set with a
@@ -533,16 +532,6 @@ theorem existsUnique_codesFiniteSet_of_representsFiniteSet (hB : M ⊨ basicAxio
     exists_least_of_models_sigma0kInd_zero hB hI0 ψ (by simp [ψ]) ![k₀, m₀, n₀] Fin.elim0 hψ
       ⟨c₀, hc₀'⟩
   exact ⟨c, ⟨hc, hmin⟩, fun c' hc' => CodesFiniteSet.unique hB hI0 hc' ⟨hc, hmin⟩⟩
-
-/-- Every bounded `Σ⁰₀`-definable subset in a model of `basicAxioms` and `Σ⁰₁` induction has a
-unique `<`-least Gödel `β`-code [S, II.2.5; DM, 5.5.9]. -/
-theorem existsUnique_codesFiniteSet_of_isSigma00 (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    {n s : ℕ} (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma00)
-    (xs : Fin n → N) (Xs : Fin s → CodedSet M) (k : N) :
-    ∃! c : N, CodesFiniteSet c {i : N | lt i k ∧ φ.Realize M (Fin.snoc xs i) Xs} := by
-  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  obtain ⟨c₀, hc₀⟩ := exists_representsFiniteSet_of_isSigma00 hB hI φ hφ xs Xs k
-  exact existsUnique_codesFiniteSet_of_representsFiniteSet hB hI0 hc₀
 
 /-- Every bounded coded set in a model of `basicAxioms` and `Σ⁰₁` induction has a unique
 `<`-least Gödel `β`-code [S, II.2.5; DM, 5.5.9]. -/
