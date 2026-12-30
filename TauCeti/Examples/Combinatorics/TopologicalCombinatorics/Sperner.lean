@@ -115,7 +115,7 @@ theorem leastPositiveLabel_kuhnVertex_single_last_revPerm {a : ℤ} (t : Fin (n 
     -- the coordinates before the last one are those of `e_(n-t)`
     have hne {i : Fin (n + 1)} (hi : i ≤ j.castSucc) : i ≠ Fin.last n :=
       (hi.trans_lt (Fin.castSucc_lt_last j)).ne
-    rw [leastPositiveLabel_le_castSucc_iff, kuhnVertex_single_last_revPerm]
+    rw [leastPositiveLabel_le_castSucc_iff, kuhnVertex_revPerm]
     constructor
     · rintro ⟨i, hi, hpos⟩
       obtain rfl : i = t.rev := by
@@ -249,7 +249,7 @@ private theorem swap_zero_one_eq_revPerm : Equiv.swap (0 : Fin 2) 1 = Fin.revPer
 example : (fun t ↦ kuhnVertex ![0, 0, 2] (Equiv.swap 0 1) t) =
     ![![0, 0, 2], ![0, 1, 1], ![1, 0, 1]] := by
   funext t
-  rw [vec_zero_zero_two, swap_zero_one_eq_revPerm, kuhnVertex_single_last_revPerm]
+  rw [swap_zero_one_eq_revPerm, kuhnVertex_revPerm]
   fin_cases t <;> decide
 
 -- Their owners `2 x₀ + x₁` modulo `3` are `0, 1, 2`.
