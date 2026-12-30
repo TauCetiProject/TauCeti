@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
+import Mathlib.Topology.Algebra.Group.Order
 import Mathlib.Topology.Sequences
 
 /-!
@@ -32,6 +34,7 @@ in infinite dimensions, and still has a chain rule.
 
 ## Main results
 
+* `TauCeti.HasHadamardDerivWithinAt.hasDerivAt`: differentiation along a line in the domain.
 * `TauCeti.HasHadamardDerivWithinAt.comp`: the chain rule.
 * `HasFDerivWithinAt.hasHadamardDerivWithinAt`, `HasFDerivAt.hasHadamardDerivWithinAt`: a
   Fréchet derivative within `dom` (in particular a Fréchet derivative) at `θ ∈ dom` is a
@@ -86,6 +89,31 @@ theorem tendsto (hφ : HasHadamardDerivWithinAt φ dom D₀ φ' θ) {t : ℕ →
     (hdom : ∀ n, θ + t n • h n ∈ dom) :
     Tendsto (fun n ↦ (t n)⁻¹ • (φ (θ + t n • h n) - φ θ)) atTop (𝓝 (φ' v)) :=
   hφ.2 t h v ht ht0 hv hv₀ hdom
+
+/-- A Hadamard derivative gives the derivative along a line locally contained in the domain
+when both orientations of the line belong to the tangent set. -/
+theorem hasDerivAt (hφ : HasHadamardDerivWithinAt φ dom D₀ φ' θ) {v : D}
+    (hv : v ∈ D₀) (hneg : -v ∈ D₀) (hdom : ∀ᶠ t : ℝ in 𝓝 0, θ + t • v ∈ dom) :
+    HasDerivAt (fun t : ℝ ↦ φ (θ + t • v)) (φ' v) 0 := by
+  have right (w : D) (hw : w ∈ D₀) (hd : ∀ᶠ t : ℝ in 𝓝 0, θ + t • w ∈ dom) :
+      Tendsto (fun t : ℝ ↦ t⁻¹ • (φ (θ + t • w) - φ θ)) (𝓝[>] 0) (𝓝 (φ' w)) := by
+    refine tendsto_iff_seq_tendsto.2 fun u hu ↦ ?_
+    have hu0 := hu.mono_right nhdsWithin_le_nhds
+    obtain ⟨N, hN⟩ := eventually_atTop.1
+      ((hu.eventually self_mem_nhdsWithin).and (hu0.eventually hd))
+    rw [← tendsto_add_atTop_iff_nat N]
+    exact hφ.tendsto (t := fun n ↦ u (n + N)) (fun n ↦ (hN _ (Nat.le_add_left N n)).1)
+      ((tendsto_add_atTop_iff_nat N).2 hu0) tendsto_const_nhds hw
+      (fun n ↦ (hN _ (Nat.le_add_left N n)).2)
+  rw [hasDerivAt_iff_tendsto_slope_zero, ← nhdsLT_sup_nhdsGT, tendsto_sup]
+  simp only [zero_add, zero_smul, add_zero]
+  refine ⟨?_, right v hv hdom⟩
+  have hn : Tendsto (fun t : ℝ ↦ -t) (𝓝 0) (𝓝 0) := by
+    simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).neg
+  have h := right (-v) hneg (by simpa only [smul_neg, neg_smul] using hn.eventually hdom)
+  have hl : Tendsto (fun t : ℝ ↦ -t) (𝓝[<] 0) (𝓝[>] 0) := by
+    simpa using tendsto_neg_nhdsLT (a := (0 : ℝ))
+  simpa [Function.comp_def] using (h.comp hl).neg
 
 /-- **The chain rule for Hadamard derivatives**: if `φ` is Hadamard differentiable at `θ` within
 `domφ` tangentially to `D₀`, `ψ` is Hadamard differentiable at `φ θ` within `domψ` tangentially

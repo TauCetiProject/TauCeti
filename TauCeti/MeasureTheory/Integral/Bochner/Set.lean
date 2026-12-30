@@ -86,6 +86,8 @@ their `L¹` distance.
   `s` integrates against a finite measure `μ` carried by `s` to at most `C μ(X)`.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
+* `MeasureTheory.Integrable.integral_sub_indicator_div_mul_eq`: pairing a scaled difference
+  of a constant and an indicator with a mean-zero function gives a scaled set integral.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
   `TauCeti.integral_indicatorConstLp_one_smul` is the same for the `Lᵖ` class `𝟙_s`.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
@@ -570,6 +572,19 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
   exact hpos.ne' h0
 
 namespace MeasureTheory
+
+/-- Pairing a scaled difference of a constant and an indicator with an integrable function
+of integral zero gives the negative of its set integral divided by the same denominator. -/
+theorem Integrable.integral_sub_indicator_div_mul_eq {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {g : α → ℝ} {s : Set α} {p d : ℝ} (hg : Integrable g μ)
+    (hmean : ∫ x, g x ∂μ = 0) (hs : MeasurableSet s) :
+    ∫ x, (p - s.indicator 1 x) / d * g x ∂μ = -(∫ x in s, g x ∂μ) / d := by
+  have hi : Integrable (fun x ↦ s.indicator (fun _ ↦ (1 : ℝ)) x • g x) μ := by
+    simp_rw [← indicator_smul_apply_left, one_smul]
+    exact hg.indicator hs
+  simp_rw [div_mul_eq_mul_div₀, sub_mul, Pi.one_def, ← smul_eq_mul]
+  rw [integral_div, integral_sub (hg.fun_smul p) hi, MeasureTheory.integral_smul,
+    TauCeti.integral_indicator_one_smul hs, hmean, smul_zero, zero_sub]
 
 /-- If `a < b` and `μ [a, b]` is finite, the integral of half the difference of the shifted
 signs gives the mass of `(a, b)` plus half the mass of each endpoint. -/
