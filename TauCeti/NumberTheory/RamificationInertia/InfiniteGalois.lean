@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.KrullTopology
 import TauCeti.NumberTheory.RamificationInertia.NumberField
 import TauCeti.RingTheory.Invariant.Profinite.Basic
 import TauCeti.RingTheory.Invariant.Profinite.Inertia
+import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 
 /-!
 # Inertia and decomposition in possibly infinite Galois extensions
@@ -35,6 +36,8 @@ unramifiedness descends along `Ideal.LiesOver`.
   inertia and decomposition subgroups are closed in the Krull topology.
 * `Ideal.map_inertia_restrictNormalHom`, `Ideal.map_stabilizer_restrictNormalHom`:
   restriction maps inertia and decomposition onto the corresponding subgroups at the contraction.
+* `Ideal.exists_algebraMap_sub_mem_of_stabilizer_smul_eq`: an integer fixed by the decomposition
+  group is congruent modulo the chosen prime to an integer of the base.
 * `Ideal.exists_smul_eq_of_under_eq_ringOfIntegers`: primes over the same base prime are conjugate.
 * `Ideal.inertia_eq_bot_iff_forall_isUnramifiedAt`,
   `Ideal.inertia_eq_top_iff_forall_ramificationIdx_eq_finrank`: finite-level characterizations
@@ -123,6 +126,41 @@ theorem map_stabilizer_restrictNormalHom (Q : Ideal (𝓞 L)) [Q.IsPrime] :
 end Tower
 
 variable [IsGalois K L]
+
+/-- An integer of `L` fixed by the decomposition group at `Q` is congruent modulo `Q` to an integer
+of `K`. -/
+theorem exists_algebraMap_sub_mem_of_stabilizer_smul_eq (Q : Ideal (𝓞 L)) [Q.IsPrime]
+    {y : 𝓞 L} (hy : ∀ σ ∈ stabilizer (L ≃ₐ[K] L) Q, σ • y = y) :
+    ∃ a : 𝓞 K, algebraMap (𝓞 K) (𝓞 L) a - y ∈ Q := by
+  have : Algebra.IsInvariant (𝓞 K) (𝓞 L) (L ≃ₐ[K] L) :=
+    TauCeti.NumberField.RingOfIntegers.isInvariant
+  rcases eq_or_ne Q ⊥ with rfl | hQ
+  · -- Every automorphism fixes the zero ideal, so `y` comes from `𝓞 K`.
+    obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := 𝓞 K) (G := L ≃ₐ[K] L) y
+      fun σ ↦ hy σ (mem_stabilizer_iff.2 (smul_bot σ))
+    exact ⟨a, by rw [ha, sub_self]; exact zero_mem _⟩
+  -- The residue field of `𝓞 K` is algebraic over a finite field, hence perfect, so the residue
+  -- extension is Galois, and the decomposition group acts through its full Galois group.
+  let P := Q.under (𝓞 K)
+  let p := Q.under ℤ
+  have hp : p ≠ ⊥ := under_ne_bot _ hQ
+  have hpm : p.IsMaximal := Ring.DimensionLEOne.maximalOfPrime hp inferInstance
+  have hPp : P.under ℤ = p := under_under Q
+  have : P.LiesOver p := ⟨hPp.symm⟩
+  have : Q.IsMaximal := isMaximal_of_isIntegral_of_isMaximal_under (R := ℤ) Q hpm
+  have : P.IsMaximal := isMaximal_of_isIntegral_of_isMaximal_under (R := ℤ) P (hPp ▸ hpm)
+  let _ : Field (ℤ ⧸ p) := Quotient.field p
+  let _ : Field (𝓞 K ⧸ P) := Quotient.field P
+  let _ : Field (𝓞 L ⧸ Q) := Quotient.field Q
+  have : Finite (ℤ ⧸ p) := finiteQuotientOfFreeOfNeBot p hp
+  have : Algebra.IsAlgebraic (ℤ ⧸ p) (𝓞 K ⧸ P) := Algebra.IsIntegral.isAlgebraic
+  have : PerfectField (𝓞 K ⧸ P) := Algebra.IsAlgebraic.perfectField (ℤ ⧸ p)
+  obtain ⟨a, ha⟩ :=
+    (Quotient.mem_range_algebraMap_iff_stabilizerHom_fixed_of_profinite (L ≃ₐ[K] L) P Q
+      (Quotient.mk Q y)).2 fun σ ↦ by
+        rw [Quotient.stabilizerHom_apply, Subgroup.smul_def, hy σ σ.property]
+  obtain ⟨a, rfl⟩ := Quotient.mk_surjective a
+  exact ⟨a, by rwa [Quotient.algebraMap_mk_of_liesOver, Quotient.eq] at ha⟩
 
 /-- Primes of the ring of integers of a possibly infinite Galois extension lying above the same
 prime are conjugate. Thus inertia and decomposition at different choices of prime above a fixed

@@ -10,10 +10,8 @@ import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
-import TauCeti.RingTheory.Invariant.Profinite.Basic
 import TauCeti.RingTheory.RamificationInertia.Bijective
 import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 
 /-!
 # Local degrees below open subgroups of Galois groups
@@ -113,48 +111,6 @@ theorem ramificationIdx_under_fixedField_eq_one_iff_of_isOpen
     (Q.under (𝓞 ↥(fixedField H))).ramificationIdx (𝓞 K) = 1 ↔
       Q.inertia (L ≃ₐ[K] L) ≤ H := by
   rw [Q.ramificationIdx_under_fixedField_eq_relIndex_of_isOpen H hH, Subgroup.relIndex_eq_one]
-
-omit [NumberField K] in
-/-- An integer of `L` fixed by the decomposition group at `Q` is congruent modulo `Q` to an integer
-of `K`. -/
-private theorem exists_algebraMap_sub_mem_of_stabilizer_smul_eq (Q : Ideal (𝓞 L)) [Q.IsPrime]
-    {y : 𝓞 L} (hy : ∀ σ ∈ stabilizer (L ≃ₐ[K] L) Q, σ • y = y) :
-    ∃ a : 𝓞 K, algebraMap (𝓞 K) (𝓞 L) a - y ∈ Q := by
-  -- The Galois group acts continuously on the discrete ring `𝓞 L`, with invariant ring `𝓞 K`.
-  let _ : TopologicalSpace (𝓞 L) := ⊥
-  have : DiscreteTopology (𝓞 L) := ⟨rfl⟩
-  have : ContinuousSMul (L ≃ₐ[K] L) (𝓞 L) :=
-    TauCeti.NumberField.RingOfIntegers.continuousSMul K L
-  have : Algebra.IsInvariant (𝓞 K) (𝓞 L) (L ≃ₐ[K] L) :=
-    TauCeti.NumberField.RingOfIntegers.isInvariant
-  rcases eq_or_ne Q ⊥ with rfl | hQ
-  · -- Every automorphism fixes the zero ideal, so `y` comes from `𝓞 K`.
-    obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := 𝓞 K) (G := L ≃ₐ[K] L) y
-      fun σ ↦ hy σ (mem_stabilizer_iff.2 (smul_bot σ))
-    exact ⟨a, by rw [ha, sub_self]; exact zero_mem _⟩
-  -- The residue field of `𝓞 K` is algebraic over a finite field, hence perfect, so the residue
-  -- extension is Galois, and the decomposition group acts through its full Galois group.
-  let P := Q.under (𝓞 K)
-  let p := Q.under ℤ
-  have hp : p ≠ ⊥ := under_ne_bot _ hQ
-  have hpm : p.IsMaximal := Ring.DimensionLEOne.maximalOfPrime hp inferInstance
-  have hPp : P.under ℤ = p := under_under Q
-  have : P.LiesOver p := ⟨hPp.symm⟩
-  have : Q.IsMaximal := isMaximal_of_isIntegral_of_isMaximal_under (R := ℤ) Q hpm
-  have : P.IsMaximal := isMaximal_of_isIntegral_of_isMaximal_under (R := ℤ) P (hPp ▸ hpm)
-  let _ : Field (ℤ ⧸ p) := Quotient.field p
-  let _ : Field (𝓞 K ⧸ P) := Quotient.field P
-  let _ : Field (𝓞 L ⧸ Q) := Quotient.field Q
-  have : Finite (ℤ ⧸ p) := finiteQuotientOfFreeOfNeBot p hp
-  have : Algebra.IsAlgebraic (ℤ ⧸ p) (𝓞 K ⧸ P) := Algebra.IsIntegral.isAlgebraic
-  have : PerfectField (𝓞 K ⧸ P) := Algebra.IsAlgebraic.perfectField (ℤ ⧸ p)
-  have : IsGalois (𝓞 K ⧸ P) (𝓞 L ⧸ Q) := Quotient.isGalois_of_profinite (L ≃ₐ[K] L) P Q
-  obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := 𝓞 K ⧸ P)
-    (Quotient.mk Q y)).2 fun τ ↦ by
-      obtain ⟨σ, rfl⟩ := Quotient.stabilizerHom_surjective_of_profinite (G := L ≃ₐ[K] L) P Q τ
-      rw [Quotient.stabilizerHom_apply, Subgroup.smul_def, hy σ σ.property]
-  obtain ⟨a, rfl⟩ := Quotient.mk_surjective a
-  exact ⟨a, by rwa [Quotient.algebraMap_mk_of_liesOver, Quotient.eq] at ha⟩
 
 omit [NumberField K] in
 /-- **Above the decomposition group the residue degree is one.** If a subgroup `H` contains the
