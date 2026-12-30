@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.TensorProduct.Quotient
 import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.LinearAlgebra.LinearMap.Submodule
 
 /-!
 # Base change of a tensor product, and injectivity of base-change maps
@@ -341,23 +342,13 @@ theorem LinearMap.existsUnique_comp_subtype_liftBaseChange_eq_iff {M N : Type*}
     (P : Submodule R M) (Q : Submodule R N) :
     (∃! g : P →ₗ[R] Q, f.comp (P.subtype.liftBaseChange S) =
       (Q.subtype.liftBaseChange S).comp (g.baseChange S)) ↔ ∀ m ∈ P, f m ∈ Q := by
-  have eval (g : P →ₗ[R] Q) (hg : f.comp (P.subtype.liftBaseChange S) =
-      (Q.subtype.liftBaseChange S).comp (g.baseChange S)) (m : P) : (g m : N) = f m := by
-    simpa using (LinearMap.congr_fun hg ((1 : S) ⊗ₜ m)).symm
-  constructor
-  · rintro ⟨g, hg, -⟩ m hm
-    rw [← eval g hg ⟨m, hm⟩]
-    exact (g ⟨m, hm⟩).property
-  · intro hf
-    let g : P →ₗ[R] Q := (f.restrictScalars R).restrict fun m hm ↦ by
-      rw [LinearMap.restrictScalars_apply]
-      exact hf m hm
-    have hg (m : P) : (g m : N) = f m := by
-      simp only [g, LinearMap.coe_restrict_apply, LinearMap.restrictScalars_apply]
-    refine ⟨g, ?_, fun h hh ↦ LinearMap.ext fun m ↦ Subtype.ext ((eval h hh m).trans (hg m).symm)⟩
-    apply Eq.symm
-    apply LinearMap.liftBaseChange_comp_baseChange
-    simp only [g, LinearMap.subtype_comp_restrict, LinearMap.domRestrict]
+  simp only [comp_liftBaseChange, ← liftBaseChange_comp,
+    (liftBaseChangeEquiv S).injective.eq_iff]
+  simp_rw [eq_comm (a := (f.restrictScalars R).comp P.subtype)]
+  rw [Q.subtype_injective.injective_linearMapComp_left.existsUnique_iff_exists]
+  change (f.restrictScalars R).domRestrict P ∈ range (Q.subtype.compRight R) ↔ _
+  rw [Submodule.mem_range_compRight_subtype, range_domRestrict, Submodule.map_le_iff_le_comap]
+  rfl
 
 /-- The map `S ⊗[R] (∀ i, M i) → ∀ i, N i` induced by a finite product of maps `f i : M i → N i` is
 injective if and only if each `S ⊗[R] M i → N i` is. -/

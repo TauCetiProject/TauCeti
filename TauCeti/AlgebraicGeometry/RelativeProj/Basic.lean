@@ -46,6 +46,8 @@ the pullback of the chart over `U`.
   `D(f)` maps into the locus of the chart over `U` where `f` is invertible.
 * `CategoryTheory.CommMon.isPullback_relativeProjCover`: over an affine open `U` of `X`, the
   relative `Proj` is `Proj (⨁ n, Γ(Aₙ, U))`.
+* `CategoryTheory.CommMon.relativeProj_hom_ext_of_forall_mem`: morphisms out of the relative
+  `Proj` agree once they agree on the charts over a family of affine opens covering `X`.
 
 ## References
 
@@ -327,6 +329,21 @@ theorem exists_relativeProjCover_f_eq_of_mem {U : X.Opens} {x : A.relativeProj}
     (Scheme.Hom.mem_preimage _ |>.mp hx)
   obtain ⟨z, hz⟩ := A.exists_relativeProjCover_f_eq ⟨_, hV⟩ (Scheme.Hom.mem_preimage _ |>.mpr hxV)
   exact ⟨⟨_, hV⟩, hVU, z, hz⟩
+
+/-- Two morphisms out of a relative `Proj` agree once they agree on the charts over a family of
+affine opens of the base covering it. -/
+theorem relativeProj_hom_ext_of_forall_mem {T : Scheme.{u}} {f₁ f₂ : A.relativeProj ⟶ T}
+    (P : X.AffineZariskiSite → Prop) (hP : ∀ x : X, ∃ O, P O ∧ x ∈ O.toOpens)
+    (h : ∀ O, P O → A.relativeProjCover.f O ≫ f₁ = A.relativeProjCover.f O ≫ f₂) :
+    f₁ = f₂ := by
+  refine Scheme.hom_ext_of_forall _ _ fun z ↦ ?_
+  obtain ⟨O, hO, hz⟩ := hP (A.relativeProjToBase z)
+  refine ⟨(A.relativeProjCover.f O).opensRange, ?_, ?_⟩
+  · rw [← relativeProjToBase_preimage]
+    exact hz
+  · rw [← cancel_epi (A.relativeProjCover.f O).isoOpensRange.hom,
+      Scheme.Hom.isoOpensRange_hom_ι_assoc, Scheme.Hom.isoOpensRange_hom_ι_assoc]
+    exact h O hO
 
 /-- **Over an affine open `U` of `X`, the relative `Proj` is `Proj (⨁ n, Γ(Aₙ, U))`**: the chart
 of the relative `Proj` over `U` is the base change of its structure morphism along `U ⟶ X`. -/

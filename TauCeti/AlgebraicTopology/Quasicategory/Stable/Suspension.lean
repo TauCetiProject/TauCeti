@@ -30,6 +30,9 @@ both as functors on the homotopy category of `C`, and they are inverse equivalen
 * `SSet.HomotopyCategory.suspensionIsoOfIsCofiberSquare`,
   `SSet.HomotopyCategory.loopIsoOfIsFiberSquare`: the values of these functors on objects are
   given by any cofibre square of an edge `x ⟶ o` and any fibre square of an edge `o ⟶ z`.
+* `SSet.HomotopyCategory.nonempty_suspension_iso`, `SSet.HomotopyCategory.nonempty_loop_iso`: the
+  same for a colimit cocone under a span `o ⟵ x ⟶ o` and a limit cone over a cospan `o ⟶ z ⟵ o`,
+  written as maps out of joins.
 * `SSet.HomotopyCategory.suspension_map_comp_suspensionObjIso_hom`,
   `SSet.HomotopyCategory.loop_map_comp_loopObjIso_hom`: the functors on compatible morphisms.
 
@@ -208,6 +211,51 @@ noncomputable def loopObjIso {z : (coslice (boundary.descOne o o)) _⦋0⦌}
       mk ((slice.π _).app _ ((coslice.over.π _).app _ e)) :=
   (cosliceCompLoopIso ho).app (mk z) ≪≫
     (mapHomotopyCategory (slice.π (boundary.descOne o o))).mapIso (inverseConeIso he)
+
+/-- The cone point of a limit cone over a cospan `o ⟶ z ⟵ o`, written as a map
+`∂Δ[1] ⋆ Δ[0] ⟶ C`, is the loop object of `z`. -/
+lemma nonempty_loop_iso {r : join (∂Δ[1] : SSet.{u}) Δ[0] ⟶ C}
+    (hr : join.inl _ _ ≫ r = boundary.descOne o o) {c : (slice r) _⦋0⦌} (hc : slice.IsLimit r c) :
+    Nonempty ((loop ho).obj (mk (yonedaEquiv (join.inr _ _ ≫ r))) ≅
+      mk ((slice.π r).app _ c)) := by
+  let z : (coslice (boundary.descOne o o)) _⦋0⦌ := coslice.objEquiv.symm ⟨r, hr⟩
+  have hz : (coslice.homEquiv (yonedaEquiv.symm z)).val = r := by
+    rw [← coslice.objEquiv_apply, Equiv.apply_symm_apply]
+  have hz' : yonedaEquiv (join.inr _ _ ≫ r) = (coslice.π _).app _ z := by
+    rw [coslice.π_app, Equiv.apply_symm_apply]
+  let m : slice r ⟶ coslice.over (yonedaEquiv.symm z) := slice.map (𝟙 _) (𝟙 C)
+    (by rw [Category.comp_id, Category.id_comp, hz])
+  have he : IsTerminalVertex (m.app _ c) :=
+    (isTerminalVertex_iff_of_iso (asIso m) c).2 ((slice.isLimit_iff c).1 hc)
+  have hm : m ≫ coslice.over.π _ ≫ slice.π _ = slice.π r := by
+    rw [← Category.assoc, slice.comp_π, coslice.over.homEquiv_comp_π_coe,
+      join.inl_map_assoc, Category.id_comp, ← slice.comp_π, slice.map_π, Category.comp_id]
+  rw [hz']
+  refine ⟨loopObjIso ho he ≪≫ eqToIso (congrArg mk ?_)⟩
+  exact ConcreteCategory.congr_hom (NatTrans.congr_app hm _) c
+
+/-- The cone point of a colimit cocone under a span `o ⟵ x ⟶ o`, written as a map
+`Δ[0] ⋆ ∂Δ[1] ⟶ C`, is the suspension of `x`. -/
+lemma nonempty_suspension_iso {r : join Δ[0] (∂Δ[1] : SSet.{u}) ⟶ C}
+    (hr : join.inr _ _ ≫ r = boundary.descOne o o) {c : (coslice r) _⦋0⦌}
+    (hc : coslice.IsColimit r c) :
+    Nonempty ((suspension ho).obj (mk (yonedaEquiv (join.inl _ _ ≫ r))) ≅
+      mk ((coslice.π r).app _ c)) := by
+  let x : (slice (boundary.descOne o o)) _⦋0⦌ := slice.objEquiv.symm ⟨r, hr⟩
+  have hx : (slice.homEquiv (yonedaEquiv.symm x)).val = r := by
+    rw [← slice.objEquiv_apply, Equiv.apply_symm_apply]
+  have hx' : yonedaEquiv (join.inl _ _ ≫ r) = (slice.π _).app _ x := by
+    rw [slice.π_app, Equiv.apply_symm_apply]
+  let m : coslice r ⟶ slice.under (yonedaEquiv.symm x) := coslice.map (𝟙 _) (𝟙 C)
+    (by rw [Category.comp_id, Category.id_comp, hx])
+  have he : IsInitialVertex (m.app _ c) :=
+    (isInitialVertex_iff_of_iso (asIso m) c).2 ((coslice.isColimit_iff c).1 hc)
+  have hm : m ≫ slice.under.π _ ≫ coslice.π _ = coslice.π r := by
+    rw [← Category.assoc, coslice.comp_π, slice.under.homEquiv_comp_π_coe,
+      join.inr_map_assoc, Category.id_comp, ← coslice.comp_π, coslice.map_π, Category.comp_id]
+  rw [hx']
+  refine ⟨suspensionObjIso ho he ≪≫ eqToIso (congrArg mk ?_)⟩
+  exact ConcreteCategory.congr_hom (NatTrans.congr_app hm _) c
 
 /-- The loop functor on morphisms: compatible morphisms `φ` of limit cones and `ψ` of their
 underlying cocones induce the corresponding morphisms between loop objects. -/

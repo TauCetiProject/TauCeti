@@ -62,20 +62,6 @@ variable {M : Type y} [AddCommMonoid M] [Module R M] [Comodule R D M]
 
 attribute [local instance] cofree baseChange
 
-omit [Module.Flat R C] in
-private theorem coact_rTensor_distrib (t : A ⊗[R] (M ⊗[R] C)) :
-    (coact (R := A) (C := A ⊗[R] D) (M := A ⊗[R] M)).rTensor (A ⊗[R] C)
-        (distribBaseChange R A M C t) =
-      distribBaseChangeTriple R A M D C
-        (((coact (R := R) (C := D) (M := M)).rTensor C).baseChange A t) := by
-  have h := cofreeBaseChangeHom_cofreeMap (C := C) A
-    (coact (R := R) (C := D) (M := M)) t
-  apply_fun (distribBaseChange R A M D).toLinearMap.rTensor (A ⊗[R] C) at h
-  simpa only [cofreeBaseChangeHom_apply, ← Hom.coe_toLinearMap,
-    Hom.baseChange_toLinearMap, Hom.cofreeMap_toLinearMap, distribBaseChangeTriple_apply,
-    baseChange_coact, baseChangeCoact_def, LinearMap.rTensor_comp, LinearMap.comp_apply] using
-    h.symm
-
 omit [Module.Flat R C] [Comodule R D M] in
 private theorem cofreeLift_distrib (t : A ⊗[R] (M ⊗[R] C)) :
     Hom.cofreeLift (C := A ⊗[R] C)
@@ -114,7 +100,7 @@ private theorem mem_induced_distribBaseChange_iff (t : A ⊗[R] (M ⊗[R] C)) :
   rw [mem_induced_iff, ← Hom.cofreeLift_lTensor_apply
     (Coalgebra.TensorProduct.map (CoalgHom.id A A) f :
       A ⊗[R] C →ₗ[A] A ⊗[R] D),
-    coact_rTensor_distrib, cofreeLift_distrib]
+    baseChange_coact, baseChangeCoact_def, LinearMap.rTensor_distribBaseChange, cofreeLift_distrib]
   exact (distribBaseChangeTriple R A M D C).injective.eq_iff
 
 private theorem baseChange_subtype_mem_induced (t : A ⊗[R] induced f M) :
