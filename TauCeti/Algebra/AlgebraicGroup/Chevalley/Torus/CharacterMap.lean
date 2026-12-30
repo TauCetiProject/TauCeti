@@ -320,8 +320,8 @@ theorem isCharacterMap_scChevalleyDatum_of_rootSubgroupPoints
 simple root subgroups.** If an endomorphism of the elementary subgroup `E(A)` of `G_sc(t)` sends
 `x_{±αᵢ}(u)` to `x_{±α_{σ i}}(cᵢ^{±1} u ^ eᵢ)`, with `(-1) ^ eᵢ = -1`, then it pulls characters of
 the torus `TauCeti.DynkinType.scElementaryTorusPoints` back by any `φ` with
-`(φ χ) i = eᵢ χ (σ i)`. This applies to endomorphisms constructed from Steinberg's presentation of
-`E(A)`, which need not extend to all points of `G_sc(t)`. -/
+`(φ χ) i = eᵢ χ (σ i)`. This applies to endomorphisms constructed on `E(A)`, such as those built from
+Steinberg's presentation. -/
 theorem isCharacterMap_scElementaryTorusPoints_of_rootSubgroupPoints
     (F : (t.scChevalleyDatum ht).elementarySubgroup A →*
       (t.scChevalleyDatum ht).elementarySubgroup A)
