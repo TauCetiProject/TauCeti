@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
-import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
 import TauCeti.NumberTheory.LocalField.Uniformizer
 
@@ -21,7 +20,7 @@ the normalized valuation of the determinant.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.centralDetCoordinate` is the quotient for a finite index type.
+* `Valuation.centralDetCoordinate` is the quotient for a finite index type.
   It represents the common entry in positive rank.
   Its formula in terms of normalized valuation is `centralDetCoordinate_apply`.
 * Under the same hypotheses, `centralDetCoordinate_mul`, `centralDetCoordinate_one` and
@@ -43,9 +42,9 @@ the normalized valuation of the determinant.
 
 public section
 
-open TauCeti
+open TauCeti Matrix.GeneralLinearGroup
 
-namespace Matrix.GeneralLinearGroup
+namespace Valuation
 
 variable {ι R Γ : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
   [LinearOrderedCommGroupWithZero Γ] (v : Valuation R Γ) [v.IsRankOneDiscrete]
@@ -57,26 +56,26 @@ noncomputable def centralDetCoordinate (g : GL ι R) : ℝ :=
 
 /-- The quotient is minus the normalized valuation of the determinant divided by the rank. -/
 theorem centralDetCoordinate_apply (g : GL ι R) :
-    centralDetCoordinate v g =
+    v.centralDetCoordinate g =
       -((v.normalizedValuation (det g)).toAdd : ℝ) / Fintype.card ι := by
-  rw [centralDetCoordinate, toAdd_kottwitzHom_apply, Valuation.toAdd_normalizedValuation_apply,
+  rw [centralDetCoordinate, toAdd_kottwitzHom_apply, toAdd_normalizedValuation_apply,
     val_det_apply]
 
 /-- The quotient adds under multiplication. -/
 @[simp]
 theorem centralDetCoordinate_mul (g h : GL ι R) :
-    centralDetCoordinate v (g * h) = centralDetCoordinate v g + centralDetCoordinate v h := by
+    v.centralDetCoordinate (g * h) = v.centralDetCoordinate g + v.centralDetCoordinate h := by
   simp [centralDetCoordinate_apply, add_div, add_comm]
 
 /-- The quotient is zero at the identity. -/
 @[simp]
-theorem centralDetCoordinate_one : centralDetCoordinate v (1 : GL ι R) = 0 := by
+theorem centralDetCoordinate_one : v.centralDetCoordinate (1 : GL ι R) = 0 := by
   simp [centralDetCoordinate_apply]
 
 /-- Inverting a matrix negates the quotient. -/
 @[simp]
 theorem centralDetCoordinate_inv (g : GL ι R) :
-    centralDetCoordinate v g⁻¹ = -centralDetCoordinate v g := by
+    v.centralDetCoordinate g⁻¹ = -v.centralDetCoordinate g := by
   simp [centralDetCoordinate_apply, neg_div]
 
 /-- In rank zero the determinant pairing vanishes. -/
@@ -88,16 +87,16 @@ theorem neg_normalizedValuation_det_of_isEmpty [IsEmpty ι] (g : GL ι R) :
 /-- The determinant pairing multiplies the common entry by the rank in positive rank.
 The pairing is zero in rank zero. -/
 theorem card_mul_centralDetCoordinate (g : GL ι R) :
-    (Fintype.card ι : ℝ) * centralDetCoordinate v g =
+    (Fintype.card ι : ℝ) * v.centralDetCoordinate g =
       -((v.normalizedValuation (det g)).toAdd : ℝ) := by
   rcases isEmpty_or_nonempty ι with h | h
-  · rw [Fintype.card_eq_zero, Nat.cast_zero, zero_mul, neg_normalizedValuation_det_of_isEmpty v g]
+  · rw [Fintype.card_eq_zero, Nat.cast_zero, zero_mul, v.neg_normalizedValuation_det_of_isEmpty g]
   · rw [centralDetCoordinate_apply, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)]
 
 /-- For a diagonal matrix, divide minus the sum of the entry valuations by the rank. -/
 @[simp]
 theorem centralDetCoordinate_diagonal (u : ι → Rˣ) :
-    centralDetCoordinate v (GeneralLinearGroup.diagonal u) =
+    v.centralDetCoordinate (Matrix.GeneralLinearGroup.diagonal u) =
       -(∑ i, ((v.normalizedValuation (u i)).toAdd : ℝ)) / Fintype.card ι := by
   rw [centralDetCoordinate_apply, det_diagGL, map_prod, toAdd_prod, Int.cast_sum]
 
@@ -105,7 +104,7 @@ variable [Nonempty ι] in
 /-- In positive rank a scalar matrix has common entry minus the valuation of its scalar. -/
 @[simp]
 theorem centralDetCoordinate_scalar (u : Rˣ) :
-    centralDetCoordinate v (scalar ι u) = -((v.normalizedValuation u).toAdd : ℝ) := by
+    v.centralDetCoordinate (scalar ι u) = -((v.normalizedValuation u).toAdd : ℝ) := by
   simp only [centralDetCoordinate_apply, det_scalar, map_pow, toAdd_pow, nsmul_eq_mul,
     Int.cast_mul, Int.cast_natCast]
   rw [← mul_neg, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)]
@@ -114,53 +113,50 @@ theorem centralDetCoordinate_scalar (u : Rˣ) :
 divided by the rank. -/
 @[simp high]
 theorem centralDetCoordinate_diagonal_mulSingle (i : ι) (u : Rˣ) :
-    centralDetCoordinate v (GeneralLinearGroup.diagonal (Pi.mulSingle i u)) =
+    v.centralDetCoordinate (Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i u)) =
       -((v.normalizedValuation u).toAdd : ℝ) / Fintype.card ι := by
   rw [centralDetCoordinate_apply, det_diagGL_mulSingle]
 
 /-- The quotient vanishes on a transvection at distinct indices. -/
 @[simp]
 theorem centralDetCoordinate_transvectionUnit {i j : ι} (hij : i ≠ j) (x : R) :
-    centralDetCoordinate v (transvectionUnit hij x) = 0 := by
+    v.centralDetCoordinate (transvectionUnit hij x) = 0 := by
   simp [centralDetCoordinate_apply, det_transvectionUnit]
 
 example (i : ι) (u : Rˣ) :
-    centralDetCoordinate v (GeneralLinearGroup.diagonal (Pi.mulSingle i u)) =
+    v.centralDetCoordinate (Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i u)) =
       -((v.normalizedValuation u).toAdd : ℝ) / Fintype.card ι := by
   simp
 
-end Matrix.GeneralLinearGroup
+end Valuation
 
 end
 
-open TauCeti ValuativeRel IsNonarchimedeanLocalField
-
-namespace Matrix.GeneralLinearGroup
+open TauCeti ValuativeRel IsNonarchimedeanLocalField Matrix.GeneralLinearGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
 example [Nonempty ι] (π : Kˣ) (hπ : IsUniformizer K π) :
-    centralDetCoordinate (valuation K) (scalar ι π) = -1 := by
-  rw [centralDetCoordinate_scalar, ← normalizedValuation_eq_normalizedValuation_valuation,
+    (valuation K).centralDetCoordinate (scalar ι π) = -1 := by
+  rw [Valuation.centralDetCoordinate_scalar,
+    ← normalizedValuation_eq_normalizedValuation_valuation,
     (isUniformizer_def π).mp hπ, toAdd_ofAdd, Int.cast_one]
 
 example (π : Kˣ) (hπ : IsUniformizer K π) :
-    centralDetCoordinate (valuation K)
-      (GeneralLinearGroup.diagonal (Pi.mulSingle (0 : Fin 2) π)) =
+    (valuation K).centralDetCoordinate
+      (Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle (0 : Fin 2) π)) =
       -(1 : ℝ) / 2 := by
   simp [← normalizedValuation_eq_normalizedValuation_valuation, (isUniformizer_def π).mp hπ]
 
 example (u : 𝒪[K]ˣ) :
-    centralDetCoordinate (valuation K)
+    (valuation K).centralDetCoordinate
       (scalar (Fin 1) (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u)) =
       0 := by
   simp [← normalizedValuation_eq_normalizedValuation_valuation, normalizedValuation_integerUnits]
 
 example (x : K) :
-    centralDetCoordinate (valuation K)
+    (valuation K).centralDetCoordinate
       (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) x) = 0 :=
-  centralDetCoordinate_transvectionUnit _ _ x
-
-end Matrix.GeneralLinearGroup
+  (valuation K).centralDetCoordinate_transvectionUnit _ x
