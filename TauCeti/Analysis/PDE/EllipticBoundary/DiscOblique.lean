@@ -39,6 +39,9 @@ then gives `f = 0`, hence `u` is constant.
 
 * `ContDiffOn.exists_eq_add_mul_im_of_laplacian_eq_zero`: the kernel for `β = 1`.
 * `ContDiffOn.apply_eq_apply_zero_of_laplacian_eq_zero`: the kernel for `β = z^w`, `w ≥ 1`.
+* `TauCeti.exists_eq_add_mul_im_of_harmonicOnNhd` and
+  `TauCeti.apply_eq_apply_zero_of_harmonicOnNhd`: the same kernel statements under the weaker
+  hypotheses `C¹` on the closed disc and harmonic in the open disc.
 
 ## References
 
@@ -91,19 +94,19 @@ private theorem differentiableOn_discPartial {u : ℂ → ℝ}
   exact DifferentiableOn.congr (f₁ := discPartial u) hfull
     fun z hz ↦ discPartial_eq_fderiv hz
 
-private theorem re_zpow_mul_discPartial (u : ℂ → ℝ) (w : ℕ) (z : ℂ) :
+private theorem re_pow_mul_discPartial (u : ℂ → ℝ) (w : ℕ) (z : ℂ) :
     (z ^ w * discPartial u z).re =
       fderivWithin ℝ u (closedBall (0 : ℂ) 1) z (z ^ w) := by
   rw [(fderivWithin ℝ u (closedBall (0 : ℂ) 1) z).apply_eq_re_smul_one_add_im_smul_I (z ^ w)]
   simp [discPartial, Complex.mul_re, Complex.mul_im]
 
-private theorem exists_zpow_discPartial_eq {w : ℕ} {u : ℂ → ℝ}
+private theorem exists_pow_mul_discPartial_eq {w : ℕ} {u : ℂ → ℝ}
     (hu : ContDiffOn ℝ 1 u (closedBall (0 : ℂ) 1))
     (hH : HarmonicOnNhd u (ball (0 : ℂ) 1))
     (hb : ∀ z ∈ sphere (0 : ℂ) 1,
       fderivWithin ℝ u (closedBall (0 : ℂ) 1) z (z ^ w) = 0) :
     ∃ d : ℝ, ∀ z ∈ ball (0 : ℂ) 1, z ^ w * discPartial u z = (d : ℂ) * I := by
-  let F : ℂ → ℂ := fun z ↦ z ^ w * discPartial u z
+  set F : ℂ → ℂ := fun z ↦ z ^ w * discPartial u z with hF
   have hFdiff : DifferentiableOn ℂ F (ball (0 : ℂ) 1) :=
     (differentiableOn_id.pow w).mul (differentiableOn_discPartial hH)
   have hFan : AnalyticOnNhd ℂ F (ball (0 : ℂ) 1) :=
@@ -123,8 +126,8 @@ private theorem exists_zpow_discPartial_eq {w : ℕ} {u : ℂ → ℝ}
       (harmonicOnNhd_const 0)
     intro z hz
     rw [frontier_closedBall 0 one_ne_zero] at hz
-    rw [show (F z).re = fderivWithin ℝ u (closedBall (0 : ℂ) 1) z (z ^ w) from
-      re_zpow_mul_discPartial u w z]
+    rw [hF]
+    rw [re_pow_mul_discPartial u w z]
     exact hb z hz
   obtain ⟨d, hd⟩ := hFan.eq_re_add_const_mul_I_of_re_eq_const (c₀ := 0)
     (fun z hz ↦ hReZero (ball_subset_closedBall hz)) isOpen_ball
@@ -170,7 +173,7 @@ private theorem eqOn_affine_of_discPartial_eq {u : ℂ → ℝ} {d : ℝ}
     ball_subset_closedBall ?_
   rw [closure_ball 0 one_ne_zero]
 
-private theorem discPartial_eq_zero_of_zpow_mul_eq_zero {w : ℕ}
+private theorem discPartial_eq_zero_of_pow_mul_eq_zero {w : ℕ}
     {u : ℂ → ℝ} (hu : ContDiffOn ℝ 1 u (closedBall (0 : ℂ) 1))
     (h : ∀ z ∈ ball (0 : ℂ) 1, z ^ w * discPartial u z = 0) :
     ∀ z ∈ ball (0 : ℂ) 1, discPartial u z = 0 := by
@@ -187,7 +190,7 @@ private theorem discPartial_eq_zero_of_zpow_mul_eq_zero {w : ℕ}
   intro z hz
   exact hclosed (ball_subset_closedBall hz)
 
-private theorem exists_eq_add_mul_im_of_discPartial_eq {u : ℂ → ℝ}
+theorem exists_eq_add_mul_im_of_harmonicOnNhd {u : ℂ → ℝ}
     (hu : ContDiffOn ℝ 1 u (closedBall (0 : ℂ) 1))
     (hH : HarmonicOnNhd u (ball (0 : ℂ) 1))
     (hb : ∀ z ∈ sphere (0 : ℂ) 1, fderivWithin ℝ u (closedBall (0 : ℂ) 1) z 1 = 0) :
@@ -196,7 +199,7 @@ private theorem exists_eq_add_mul_im_of_discPartial_eq {u : ℂ → ℝ}
       fderivWithin ℝ u (closedBall (0 : ℂ) 1) z (z ^ 0) = 0 := by
     intro z hz
     simpa using hb z hz
-  obtain ⟨d, hd⟩ := exists_zpow_discPartial_eq (w := 0) hu hH hb'
+  obtain ⟨d, hd⟩ := exists_pow_mul_discPartial_eq (w := 0) hu hH hb'
   have hd' : ∀ z ∈ ball (0 : ℂ) 1, discPartial u z = (d : ℂ) * I := by
     intro z hz
     simpa using hd z hz
@@ -204,13 +207,13 @@ private theorem exists_eq_add_mul_im_of_discPartial_eq {u : ℂ → ℝ}
   refine ⟨u 0, -d, fun z hz ↦ ?_⟩
   simpa using h hz
 
-private theorem apply_eq_apply_zero_of_discPartial_eq {w : ℕ} {u : ℂ → ℝ}
+theorem apply_eq_apply_zero_of_harmonicOnNhd {w : ℕ} {u : ℂ → ℝ}
     (hu : ContDiffOn ℝ 1 u (closedBall (0 : ℂ) 1)) (hw : 1 ≤ w)
     (hH : HarmonicOnNhd u (ball (0 : ℂ) 1))
     (hb : ∀ z ∈ sphere (0 : ℂ) 1,
       fderivWithin ℝ u (closedBall (0 : ℂ) 1) z (z ^ w) = 0) :
     ∀ z ∈ closedBall (0 : ℂ) 1, u z = u 0 := by
-  obtain ⟨d, hd⟩ := exists_zpow_discPartial_eq hu hH hb
+  obtain ⟨d, hd⟩ := exists_pow_mul_discPartial_eq hu hH hb
   have h0 := hd 0 (mem_ball_self zero_lt_one)
   rw [zero_pow (by omega : w ≠ 0), zero_mul] at h0
   have hd0 : d = 0 := by
@@ -220,7 +223,7 @@ private theorem apply_eq_apply_zero_of_discPartial_eq {w : ℕ} {u : ℂ → ℝ
     intro z hz
     rw [hd z hz, hd0]
     simp
-  have hDzero := discPartial_eq_zero_of_zpow_mul_eq_zero hu hprod
+  have hDzero := discPartial_eq_zero_of_pow_mul_eq_zero hu hprod
   have hfinal := eqOn_affine_of_discPartial_eq (d := 0) hu
     (fun z hz ↦ by simp [hDzero z hz])
   intro z hz
@@ -235,9 +238,8 @@ theorem _root_.ContDiffOn.exists_eq_add_mul_im_of_laplacian_eq_zero {u : ℂ →
     (hb : ∀ z ∈ sphere (0 : ℂ) 1, fderivWithin ℝ u (closedBall (0 : ℂ) 1) z 1 = 0) :
     ∃ a c : ℝ, ∀ z ∈ closedBall (0 : ℂ) 1, u z = a + c * z.im := by
   have hH : HarmonicOnNhd u (ball (0 : ℂ) 1) :=
-    InnerProductSpace.harmonicOnNhd_of_laplacian_eq_zero isOpen_ball
-      (hu.mono ball_subset_closedBall) hΔ
-  exact exists_eq_add_mul_im_of_discPartial_eq (hu.of_le (by norm_num)) hH hb
+    (hu.mono ball_subset_closedBall).harmonicOnNhd_of_laplacian_eq_zero isOpen_ball hΔ
+  exact exists_eq_add_mul_im_of_harmonicOnNhd (hu.of_le (by norm_num)) hH hb
 
 /-- **The kernel of the oblique derivative problem on the disc for `β = z^w`, `w ≥ 1`.** A
 function of class `C²` on the closed unit disc, harmonic in the open disc, with
@@ -248,8 +250,7 @@ theorem _root_.ContDiffOn.apply_eq_apply_zero_of_laplacian_eq_zero {w : ℕ} {u 
     (hb : ∀ z ∈ sphere (0 : ℂ) 1, fderivWithin ℝ u (closedBall (0 : ℂ) 1) z (z ^ w) = 0) :
     ∀ z ∈ closedBall (0 : ℂ) 1, u z = u 0 := by
   have hH : HarmonicOnNhd u (ball (0 : ℂ) 1) :=
-    InnerProductSpace.harmonicOnNhd_of_laplacian_eq_zero isOpen_ball
-      (hu.mono ball_subset_closedBall) hΔ
-  exact apply_eq_apply_zero_of_discPartial_eq (hu.of_le (by norm_num)) hw hH hb
+    (hu.mono ball_subset_closedBall).harmonicOnNhd_of_laplacian_eq_zero isOpen_ball hΔ
+  exact apply_eq_apply_zero_of_harmonicOnNhd (hu.of_le (by norm_num)) hw hH hb
 
 end TauCeti
