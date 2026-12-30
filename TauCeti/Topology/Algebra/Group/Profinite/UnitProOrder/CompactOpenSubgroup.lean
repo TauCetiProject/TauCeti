@@ -10,15 +10,17 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
-# Conjugates of compact open subgroups of invertible pro-order
+# Conjugates and preimages of compact open subgroups of invertible pro-order
 
 The images of a compact open subgroup of invertible pro-order under continuous automorphisms of the
 ambient group again have invertible pro-order. In particular this holds for its conjugates
-`g U g⁻¹`.
+`g U g⁻¹`. The same is true of preimages under closed embeddings of groups, such as the traces on a
+closed subgroup.
 
 ## Main results
 
 * `TauCeti.HasUnitProOrder.smul_compactOpenSubgroup`: the image under a continuous automorphism.
+* `TauCeti.HasUnitProOrder.comap_compactOpenSubgroup`: the preimage under a closed embedding.
 -/
 
 public section
@@ -38,5 +40,14 @@ theorem HasUnitProOrder.smul_compactOpenSubgroup {U : CompactOpenSubgroup G}
   rw [← ContinuousAut.smul_compactOpenSubgroup_toSubgroup] at key
   -- `toOpenSubgroup` and `toSubgroup` have the same underlying topological group
   exact key
+
+/-- The preimage of a compact open subgroup of invertible pro-order under a homomorphism that is a
+closed embedding has invertible pro-order. -/
+theorem HasUnitProOrder.comap_compactOpenSubgroup [IsTopologicalGroup G]
+    [TotallyDisconnectedSpace G] {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+    {U : CompactOpenSubgroup G} (h : HasUnitProOrder A U.toSubgroup) {f : Γ →* G}
+    (hf : Topology.IsClosedEmbedding f) : HasUnitProOrder A (U.comap f hf).toSubgroup := by
+  rw [CompactOpenSubgroup.toSubgroup_comap]
+  exact HasUnitProOrder.comap (U₀ := U.toOpenSubgroup) h U.isCompact hf.isEmbedding
 
 end TauCeti

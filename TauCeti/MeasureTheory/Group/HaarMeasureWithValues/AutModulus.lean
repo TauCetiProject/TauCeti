@@ -1,0 +1,250 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
+
+/-!
+# The modulus of an automorphism with values in a ring of coefficients
+
+Let `G` be a locally profinite group with a compact open subgroup `U₀` whose pro-order is invertible
+in a semiring `A`. A continuous automorphism `φ` of `G` multiplies all `A`-valued Haar measures by
+the same unit `mod_A(φ)` of `A`: `μ(φ(K)) = mod_A(φ) μ(K)` for every compact open set `K`. This is
+the version with coefficients in `A` of the rational modulus `TauCeti.ContinuousAut.modulus`. If
+that is `n / m`, then `mod_A(φ) m = n` in `A`.
+
+If `N` is a locally profinite subgroup of a topological group and `P` a subgroup of its normalizer,
+then the modulus of `u ↦ p u p⁻¹` on `N` is a smooth character `P →* Aˣ`. In contrast to
+`Subgroup.modulusChar`, no integer `q` is chosen of which all moduli are powers. If there is such a
+`q`, the two characters agree.
+
+## Main definitions
+
+* `TauCeti.HaarMeasureWithValues.autModulus`: the modulus `mod_A`, a homomorphism from the
+  continuous automorphisms of `G` to `Aˣ`.
+* `TauCeti.HaarMeasureWithValues.conjModulus`: the modulus of conjugation on a subgroup.
+
+## Main results
+
+* `TauCeti.HaarMeasureWithValues.apply_map`: `μ(φ(K)) = mod_A(φ) μ(K)`.
+* `TauCeti.HaarMeasureWithValues.autModulus_eq`, `TauCeti.HaarMeasureWithValues.conjModulus_eq`: the
+  moduli do not depend on `U₀`.
+* `TauCeti.HaarMeasureWithValues.autModulus_mul_natCast`: comparison with the rational modulus.
+* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_conjModulus`: the modulus of conjugation is a
+  smooth character.
+* `TauCeti.HaarMeasureWithValues.conjModulus_eq_modulusChar`: comparison with
+  `Subgroup.modulusChar`.
+
+## References
+
+* C. J. Bushnell and G. Henniart, *The Local Langlands Conjecture for GL(2)*, §3.1 and §3.3.
+-/
+
+public section
+
+open TopologicalSpace
+
+namespace TauCeti.HaarMeasureWithValues
+
+variable {A G : Type*} [Group G] [TopologicalSpace G]
+
+section Pullback
+
+variable [AddCommMonoid A] [ContinuousConstSMul G G]
+
+/-- The pullback `K ↦ μ(φ(K))` of a Haar measure `μ` along a continuous automorphism `φ`. -/
+private def pullback (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G) :
+    HaarMeasureWithValues A G where
+  toFun K := μ (K.map φ φ.continuous φ.toHomeomorph.isOpenMap)
+  map_bot' := by
+    rw [← μ.apply_bot]
+    exact congrArg μ (CompactOpens.ext (by simp))
+  map_sup' K L hKL := by
+    rw [← μ.apply_sup]
+    · exact congrArg μ (CompactOpens.ext (by simp [Set.image_union]))
+    · simpa using (Set.disjoint_image_iff φ.injective).2 hKL
+  map_smul' g K := by
+    rw [← μ.apply_smul (φ g) (K.map φ _ _)]
+    refine congrArg μ (CompactOpens.ext ?_)
+    simp only [CompactOpens.coe_map, CompactOpens.coe_smul]
+    exact Set.image_smul_distrib φ g K
+
+private theorem pullback_apply (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G)
+    (K : CompactOpens G) :
+    pullback φ μ K = μ (K.map φ φ.continuous φ.toHomeomorph.isOpenMap) :=
+  rfl
+
+end Pullback
+
+section Aut
+
+variable [IsTopologicalGroup G] [Semiring A] {U₀ : OpenSubgroup G}
+  (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀)
+
+/-- Pulling back along `φ` multiplies every Haar measure by the normalised volume of `φ(U₀)`. -/
+private theorem pullback_eq_smul (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G) :
+    pullback φ μ = normalized A U₀ hU₀ h
+      ((U₀.toCompactOpens hU₀).map φ φ.continuous φ.toHomeomorph.isOpenMap) • μ :=
+  ext_of_apply_toCompactOpens_eq hU₀ h <| by
+    rw [pullback_apply, toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply,
+      smul_eq_mul, μ.apply_eq_normalized_mul hU₀ h]
+
+variable (A) in
+/-- The **modulus with coefficients** `mod_A : ContinuousAut G →* Aˣ`: a continuous automorphism `φ`
+multiplies the volumes of all `A`-valued Haar measures by `mod_A(φ)` (`apply_map`). It is computed
+as the volume of `φ(U₀)` for the measure normalised on a compact open subgroup `U₀` of invertible
+pro-order, and does not depend on that choice (`autModulus_eq`). -/
+noncomputable def autModulus : ContinuousAut G →* Aˣ :=
+  MonoidHom.toHomUnits
+    { toFun φ := normalized A U₀ hU₀ h
+        ((U₀.toCompactOpens hU₀).map φ φ.continuous φ.toHomeomorph.isOpenMap)
+      map_one' := by
+        rw [← normalized_apply_self hU₀ h]
+        exact congrArg _ (CompactOpens.ext (Set.image_id _))
+      map_mul' φ ψ := by
+        have key := congr($(pullback_eq_smul hU₀ h φ (normalized A U₀ hU₀ h))
+          ((U₀.toCompactOpens hU₀).map ψ ψ.continuous ψ.toHomeomorph.isOpenMap))
+        rw [pullback_apply, toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply,
+          smul_eq_mul] at key
+        rw [← key]
+        exact congrArg _ (CompactOpens.ext (Set.image_comp φ ψ _)) }
+
+/-- The modulus of `φ` is the normalised volume of `φ(U₀)`. -/
+theorem coe_autModulus_apply (φ : ContinuousAut G) :
+    (autModulus A hU₀ h φ : A) = normalized A U₀ hU₀ h
+      ((U₀.toCompactOpens hU₀).map φ φ.continuous φ.toHomeomorph.isOpenMap) :=
+  (rfl)
+
+/-- **The modulus scales Haar measures**: `μ(φ(K)) = mod_A(φ) μ(K)`. -/
+theorem apply_map (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G) (K : CompactOpens G) :
+    μ (K.map φ φ.continuous φ.toHomeomorph.isOpenMap) = autModulus A hU₀ h φ * μ K := by
+  rw [← pullback_apply, pullback_eq_smul hU₀ h, toCompactOpensAddContent_smul,
+    CompactOpensAddContent.smul_apply, smul_eq_mul, coe_autModulus_apply]
+
+/-- The modulus scales the volumes of compact open subgroups: `μ(φ(U)) = mod_A(φ) μ(U)`. -/
+theorem apply_smul_toCompactOpens (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G)
+    (U : CompactOpenSubgroup G) :
+    μ ((φ • U).toOpenSubgroup.toCompactOpens (φ • U).isCompact) =
+      autModulus A hU₀ h φ * μ (U.toOpenSubgroup.toCompactOpens U.isCompact) := by
+  rw [← apply_map]
+  refine congrArg _ (CompactOpens.ext ?_)
+  rw [CompactOpens.coe_map, OpenSubgroup.coe_toCompactOpens, OpenSubgroup.coe_toCompactOpens]
+  exact ContinuousAut.coe_smul_compactOpenSubgroup φ U
+
+/-- The modulus does not depend on the compact open subgroup of invertible pro-order used to compute
+it. -/
+theorem autModulus_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G))
+    (h₁ : HasUnitProOrder A U₁) : autModulus A hU₀ h = autModulus A hU₁ h₁ := by
+  ext φ
+  rw [coe_autModulus_apply hU₁, apply_map hU₀ h, normalized_apply_self, mul_one]
+
+end Aut
+
+section Rational
+
+variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [Semiring A] {U₀ : OpenSubgroup G}
+  (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀)
+
+/-- **Comparison with the rational modulus.** If the rational modulus of `φ` is `n / m`, then the
+modulus with coefficients satisfies `mod_A(φ) m = n`. -/
+theorem autModulus_mul_natCast {φ : ContinuousAut G} {m n : ℕ} (hm : m ≠ 0)
+    (hφ : ContinuousAut.modulus G φ = n / m) : (autModulus A hU₀ h φ : A) * m = n := by
+  let U : CompactOpenSubgroup G := ⟨U₀, hU₀⟩
+  have hcomm := Subgroup.Commensurable.of_isCompact_of_isOpen (φ • U).isCompact (φ • U).isOpen
+    U.isCompact U.isOpen
+  have hb : ((φ • U).toSubgroup.relIndex U.toSubgroup : ℚ≥0) ≠ 0 :=
+    Nat.cast_ne_zero.2 hcomm.1.relIndex_ne_zero
+  rw [ContinuousAut.modulus_apply_eq_indexRatio φ U.isOpen U.isCompact,
+    ← ContinuousAut.smul_compactOpenSubgroup_toSubgroup, Subgroup.indexRatio_def,
+    div_eq_div_iff hb (Nat.cast_ne_zero.2 hm)] at hφ
+  have key : U.toSubgroup.relIndex (φ • U).toSubgroup * m =
+      n * (φ • U).toSubgroup.relIndex U.toSubgroup := by exact_mod_cast hφ
+  have hunit : IsUnit ((φ • U).toSubgroup.relIndex U.toSubgroup : A) :=
+    h.isUnit_relIndex_openSubgroup hU₀ (φ • U).toOpenSubgroup
+  have hmod := apply_smul_toCompactOpens hU₀ h φ (normalized A U₀ hU₀ h) U
+  rw [normalized_apply_self, mul_one] at hmod
+  rw [← hmod, normalized_apply_toCompactOpens]
+  refine hunit.mul_right_cancel ?_
+  rw [mul_assoc, (Nat.cast_commute m _).eq, ← mul_assoc, mul_assoc (_ : A) (Ring.inverse _),
+    Ring.inverse_mul_cancel _ hunit, mul_one]
+  exact_mod_cast congrArg (Nat.cast (R := A)) key
+
+/-- An automorphism with rational modulus `1` has modulus `1` with any coefficients. -/
+theorem autModulus_apply_eq_one {φ : ContinuousAut G} (hφ : ContinuousAut.modulus G φ = 1) :
+    autModulus A hU₀ h φ = 1 :=
+  Units.ext <| by simpa using autModulus_mul_natCast hU₀ h (m := 1) (n := 1) one_ne_zero (by simpa)
+
+/-- If the rational modulus of `φ` is `q ^ k` for a natural number `q > 0` whose image in `A` is the
+unit `u`, then the modulus with coefficients is `u ^ k`. -/
+theorem autModulus_apply_eq_zpow {φ : ContinuousAut G} {q : ℕ} (hq : q ≠ 0) {u : Aˣ}
+    (hu : (u : A) = q) {k : ℤ} (hφ : ContinuousAut.modulus G φ = (q : ℚ≥0) ^ k) :
+    autModulus A hU₀ h φ = u ^ k := by
+  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
+  · refine Units.ext ?_
+    simpa [hu] using autModulus_mul_natCast hU₀ h (m := 1) (n := q ^ n) one_ne_zero (by simpa)
+  · rw [zpow_neg, eq_inv_iff_mul_eq_one]
+    refine Units.ext ?_
+    simpa [hu] using
+      autModulus_mul_natCast hU₀ h (m := q ^ n) (n := 1) (pow_ne_zero n hq) (by simpa using hφ)
+
+end Rational
+
+/-! ### Conjugation on a subgroup -/
+
+section Conj
+
+variable [IsTopologicalGroup G] [Semiring A] {N P : Subgroup G}
+  (hP : P ≤ Subgroup.normalizer (N : Set G)) {U₀ : OpenSubgroup N}
+  (hU₀ : IsCompact (U₀ : Set N)) (h : HasUnitProOrder A U₀)
+
+variable (A) in
+/-- The **conjugation modulus with coefficients** of a locally profinite subgroup `N` of `G`, as a
+character of a subgroup `P` of the normalizer of `N`: the modulus of `u ↦ p u p⁻¹` on `N`. -/
+noncomputable def conjModulus : P →* Aˣ :=
+  (autModulus A hU₀ h).comp (N.normalizerConjHom.comp (Subgroup.inclusion hP))
+
+/-- The conjugation modulus is the modulus of conjugation. -/
+theorem conjModulus_apply (p : P) :
+    conjModulus A hP hU₀ h p =
+      autModulus A hU₀ h (N.normalizerConj (Subgroup.inclusion hP p)) := by
+  rw [conjModulus, MonoidHom.comp_apply, MonoidHom.comp_apply, N.normalizerConjHom_apply]
+
+/-- The conjugation modulus does not depend on the compact open subgroup of invertible pro-order
+used to compute it. -/
+theorem conjModulus_eq {U₁ : OpenSubgroup N} (hU₁ : IsCompact (U₁ : Set N))
+    (h₁ : HasUnitProOrder A U₁) : conjModulus A hP hU₀ h = conjModulus A hP hU₁ h₁ := by
+  rw [conjModulus, conjModulus, autModulus_eq hU₀ h hU₁ h₁]
+
+variable [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
+
+/-- The conjugation modulus with coefficients is trivial where the rational one is. -/
+theorem conjModulus_apply_eq_one {p : P} (hp : N.conjModulus (Subgroup.inclusion hP p) = 1) :
+    conjModulus A hP hU₀ h p = 1 := by
+  rw [conjModulus_apply]
+  exact autModulus_apply_eq_one hU₀ h (by rwa [← Subgroup.conjModulus_apply])
+
+/-- The conjugation modulus with coefficients is a smooth character. -/
+theorem isSmoothCharacter_conjModulus : IsSmoothCharacter (conjModulus A hP hU₀ h) :=
+  isSmoothCharacter_iff.2 <| Subgroup.isOpen_mono
+    (H₁ := N.conjModulus.ker.comap (Subgroup.inclusion hP))
+    (fun _ hp ↦ conjModulus_apply_eq_one hP hU₀ h hp)
+    (N.isOpen_ker_conjModulus.preimage (continuous_inclusion hP))
+
+/-- If the rational conjugation modulus takes values in the powers of `q`, and the image of `q` in
+`A` is the unit `u`, then the conjugation modulus with coefficients is `Subgroup.modulusChar`. -/
+theorem conjModulus_eq_modulusChar {q : ℕ} (hq : 1 < q)
+    (hN : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hP p) = (q : ℚ≥0) ^ k) {u : Aˣ}
+    (hu : (u : A) = q) : conjModulus A hP hU₀ h = N.modulusChar hP hq hN u :=
+  MonoidHom.ext fun p ↦ by
+    obtain ⟨k, hk⟩ := hN p
+    rw [Subgroup.modulusChar_apply_of_conjModulus_eq hP hq hN u hk, conjModulus_apply]
+    exact autModulus_apply_eq_zpow hU₀ h (by omega) hu (by rwa [← Subgroup.conjModulus_apply])
+
+end Conj
+
+end TauCeti.HaarMeasureWithValues

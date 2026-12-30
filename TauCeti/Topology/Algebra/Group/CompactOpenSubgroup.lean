@@ -36,6 +36,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
   `TauCeti.CompactOpenAddSubgroup G`.
 * `TauCeti.CompactOpenSubgroup.mapOpenSubgroup`: an open subgroup of a compact open subgroup, as a
   compact open subgroup of the ambient group.
+* `TauCeti.CompactOpenSubgroup.comap`: the preimage of a compact open subgroup under a closed
+  embedding of groups.
 * `ContinuousMulEquiv.compactOpenSubgroupOrderIso`: transport of compact open subgroups along an
   isomorphism of topological groups.
 
@@ -186,6 +188,37 @@ instance finite_quotient_subgroupOf [SeparatelyContinuousMul G] :
     Finite (U.toSubgroup ⧸ V.toSubgroup.subgroupOf U.toSubgroup) :=
   have := U.toSubgroup.toSubmonoid.separatelyContinuousMul
   Subgroup.quotient_finite_of_isOpen _ (Subgroup.subgroupOf_isOpen _ _ V.isOpen)
+
+/-! ### Preimages under closed embeddings -/
+
+section Comap
+
+variable {G' : Type*} [Group G'] [TopologicalSpace G']
+
+/-- The preimage of a compact open subgroup under a homomorphism that is a closed embedding is a
+compact open subgroup. -/
+@[to_additive /-- The preimage of a compact open additive subgroup under a homomorphism that is a
+closed embedding is a compact open additive subgroup. -/]
+def comap (f : G' →* G) (hf : IsClosedEmbedding f) : CompactOpenSubgroup G' :=
+  ⟨U.toOpenSubgroup.comap f hf.continuous, hf.isCompact_preimage U.isCompact⟩
+
+@[to_additive (attr := simp)]
+theorem mem_comap {f : G' →* G} {hf : IsClosedEmbedding f} {x : G'} :
+    x ∈ U.comap f hf ↔ f x ∈ U :=
+  Iff.rfl
+
+@[to_additive (attr := simp)]
+theorem toSubgroup_comap (f : G' →* G) (hf : IsClosedEmbedding f) :
+    (U.comap f hf).toSubgroup = U.toSubgroup.comap f :=
+  (rfl)
+
+/-- Taking preimages of compact open subgroups is monotone. -/
+@[to_additive /-- Taking preimages of compact open additive subgroups is monotone. -/]
+theorem comap_mono {U V : CompactOpenSubgroup G} (h : U ≤ V) (f : G' →* G)
+    (hf : IsClosedEmbedding f) : U.comap f hf ≤ V.comap f hf :=
+  fun _ hx ↦ h hx
+
+end Comap
 
 /-! ### Common refinements -/
 

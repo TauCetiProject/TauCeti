@@ -55,6 +55,10 @@ Bernstein's notes onto `V^U`.
   (`Representation.commute_smoothAverage`).
 * `Representation.map_smoothAverage_of_forall_apply_eq`: a linear map constant on the orbit of `v`
   does not see the average of `v`.
+* `Representation.map_smoothAverage_of_surjective`: averages over `K` and `K'` correspond under a
+  linear map that is semilinear along a surjection `K → K'`.
+* `Representation.map_smoothAverage_eq_smul_of_support`: the average of a vector supported on the
+  cosets that meet a subgroup.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
   drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
   `ρ b v = v`.
@@ -293,6 +297,26 @@ theorem IntertwiningMap.map_smoothAverage {ρ : Representation A K W} [IsSmooth 
     relNorm_apply, map_sum]
   simp only [f.isIntertwining]
 
+variable {σ} in
+/-- **The averaging projector along a surjection.** A linear map `T` which is semilinear along a
+surjection `e : K → K'` of compact groups, that is `T (σ k v) = ρ (e k) (T v)`, carries the average
+over `K` to the average over `K'`. For `e` the identity this is
+`Representation.IntertwiningMap.map_smoothAverage`; for `e` a conjugation it compares the averages
+over conjugate subgroups. -/
+theorem map_smoothAverage_of_surjective {K' : Type*} [Group K'] [TopologicalSpace K']
+    [SeparatelyContinuousMul K'] [CompactSpace K'] {ρ : Representation A K' W}
+    [IsSmooth ρ] (hK' : TauCeti.HasUnitProOrder A K') {e : K → K'} (he : Function.Surjective e)
+    (T : V →ₗ[A] W) (hT : ∀ k v, T (σ k v) = ρ (e k) (T v)) (v : V) :
+    T (σ.smoothAverage hK v) = ρ.smoothAverage hK' (T v) := by
+  have hinv : T (σ.smoothAverage hK v) ∈ invariants ρ := fun k' ↦ by
+    obtain ⟨k, rfl⟩ := he k'
+    rw [← hT, apply_smoothAverage_apply]
+  have hker : T (σ.smoothAverage hK v - v) ∈ Coinvariants.ker ρ :=
+    σ.coinvariantsKer_map_le e T hT ⟨_, σ.smoothAverage_apply_sub_mem_ker hK v, rfl⟩
+  rw [← ρ.ker_smoothAverage hK', LinearMap.mem_ker, map_sub, map_sub,
+    ρ.smoothAverage_apply_of_mem_invariants hK' hinv, sub_eq_zero] at hker
+  exact hker
+
 /-- The averaging projector absorbs the action on the right, as an identity of linear maps:
 `e_K ∘ σ k = e_K`. -/
 @[simp]
@@ -371,6 +395,44 @@ theorem map_smoothAverage_of_forall_apply_eq {W' : Type*} [AddCommMonoid W'] [Mo
   simp only [hφ, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
   exact Ring.inverse_natCast_smul_nsmul (hK.isUnit_index hH) _
 
+/-- **The average of a vector supported on `M H`.** Let `H` be an open subgroup fixing `v`, and let
+`φ` be a linear map which takes the value `φ v` at the translates of `v` by a subgroup `M`, and
+which vanishes at the translates by the elements outside `M H`. Then `φ (e_K v)` is `φ v` times the
+proportion `[M : M ∩ H] / [K : H]` of the cosets of `H` that meet `M`. -/
+theorem map_smoothAverage_eq_smul_of_support {W' : Type*} [AddCommMonoid W'] [Module A W']
+    (φ : V →ₗ[A] W') {v : V} {H M : Subgroup K} (hH : IsOpen (H : Set K))
+    (hv : H ≤ σ.stabilizer v) (hM : ∀ m ∈ M, φ (σ m v) = φ v)
+    (h0 : ∀ k, φ (σ k v) ≠ 0 → ∃ m ∈ M, m⁻¹ * k ∈ H) :
+    φ (σ.smoothAverage hK v) = (Ring.inverse (H.index : A) * H.relIndex M) • φ v := by
+  classical
+  have := H.quotient_finite_of_isOpen hH
+  have := Fintype.ofFinite (K ⧸ H)
+  let j : M ⧸ H.subgroupOf M ↪ K ⧸ H :=
+    ⟨Quotient.map' M.subtype fun a b h ↦ by
+      rw [QuotientGroup.leftRel_apply] at h ⊢; exact h, by
+      rintro ⟨a⟩ ⟨b⟩ h
+      exact QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 (QuotientGroup.eq.1 h))⟩
+  have hφ (k : K) : φ (σ (k : K ⧸ H).out v) = φ (σ k v) := by
+    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H k
+    rw [hh, map_mul, mul_apply_eq_comp, mem_stabilizer.1 (hv h.property)]
+  have := Finite.of_injective j j.injective
+  have := Fintype.ofFinite (M ⧸ H.subgroupOf M)
+  have hsum : ∑ q : K ⧸ H, φ (σ q.out v) = H.relIndex M • φ v := by
+    have hc : H.relIndex M = (Finset.univ.map j).card := by
+      rw [Finset.card_map, Finset.card_univ, ← Nat.card_eq_fintype_card, Subgroup.relIndex,
+        Subgroup.index_eq_card]
+    rw [hc, ← Finset.sum_const, eq_comm]
+    refine Finset.sum_subset_zero_on_sdiff (Finset.subset_univ _) (fun q hq ↦ ?_) fun q hq ↦ ?_
+    · -- a coset with a nonzero contribution meets `M`
+      by_contra h
+      obtain ⟨m, hm, hmq⟩ := h0 _ h
+      refine (Finset.mem_sdiff.1 hq).2 (Finset.mem_map.2 ⟨(⟨m, hm⟩ : M), Finset.mem_univ _, ?_⟩)
+      exact (QuotientGroup.eq.2 hmq).trans (QuotientGroup.out_eq' q)
+    · obtain ⟨⟨m⟩, -, rfl⟩ := Finset.mem_map.1 hq
+      exact ((hφ m).trans (hM m m.property)).symm
+  rw [σ.smoothAverage_apply_of_le hK hH hv, map_smul, finsum_eq_sum_of_fintype, map_sum, hsum,
+    mul_smul, Nat.cast_smul_eq_nsmul]
+
 /-- **The average is self-adjoint** for every `σ`-invariant sesquilinear form `B`:
 `B (e_K x) y = B x (e_K y)` for all `x y`, stated with `LinearMap.IsSelfAdjoint` for `B.flip`,
 which is linear in its first argument. No positivity of `B` is needed. -/
@@ -407,6 +469,17 @@ theorem smoothAverage_apply_mem (W : Subrepresentation σ) {v : V} (hv : v ∈ W
   exact (Submodule.Quotient.mk_eq_zero W.toSubmodule).mp h0
 
 end Compact
+
+/-- **Nested averages** over compact subgroups `C ≤ C'` of any group: `e_{C'} ∘ e_C = e_{C'}`. -/
+theorem smoothAverage_smoothAverage_of_le {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (σ : Representation A G V) [IsSmooth σ] {C C' : Subgroup G}
+    [CompactSpace C] [CompactSpace C'] (h : C ≤ C') (hC : TauCeti.HasUnitProOrder A C)
+    (hC' : TauCeti.HasUnitProOrder A C') (v : V) :
+    smoothAverage (σ.comp C'.subtype) hC' (smoothAverage (σ.comp C.subtype) hC v) =
+      smoothAverage (σ.comp C'.subtype) hC' v := by
+  rw [← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker, ker_smoothAverage]
+  exact coinvariantsKer_comp_le (σ.comp C'.subtype) (Subgroup.inclusion h)
+    (smoothAverage_apply_sub_mem_ker (σ.comp C.subtype) hC v)
 
 /-- If `φ : V →ₗ[A] W'` is `C`-invariant, `t : G`, and every `c ∈ C` factors as `c = a * b` with
 `t * a * t⁻¹ ∈ C` and `ρ b v = v`, then the averaging projector `e_C` drops out of

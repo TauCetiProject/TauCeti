@@ -34,6 +34,10 @@ writes every compactly induced vector as a sum of translates of these identity-c
 hence compact induction of a torsion module is torsion
 (`Representation.isTorsion_compactInduction`). Compact induction of a module killed by a set of
 scalars is killed by it (`Representation.isTorsionBySet_compactInduction`).
+`Representation.compactInductionCutoff` cuts a compactly induced vector off along a clopen subset of
+the coset space. A vector lies in a submodule that is stable under cutting off as soon as it does so
+locally on the coset space
+(`Representation.mem_of_forall_exists_compactInductionCutoff_mem`).
 `TauCeti.SmoothRep.cIndFunctor` acts by postcomposition and is linear over commutative rings.
 
 ## References
@@ -263,7 +267,133 @@ theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
     exact indicator_apply_ne_zero
   exact hsupp ▸ hfc.inter_right hU.isClosed
 
+variable (σ) in
+/-- **Cutting off** the vectors of compact induction along a clopen subset `U` of the coset space,
+as a linear map: a function `f` is replaced by zero outside the preimage of `U`. -/
+noncomputable def compactInductionCutoff {U : Set (G ⧸ H)} (hU : IsClopen U) :
+    σ.compactInduction.toSubmodule →ₗ[A] σ.compactInduction.toSubmodule where
+  toFun f := ⟨(exists_mem_compactInduction_indicator f.property hU).choose,
+    (exists_mem_compactInduction_indicator f.property hU).choose_spec.1⟩
+  map_add' f f' := Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    have key (f : σ.compactInduction.toSubmodule) :=
+      (exists_mem_compactInduction_indicator f.property hU).choose_spec.2 x
+    refine (key (f + f')).trans <| .trans ?_ (congrArg₂ (· + ·) (key f) (key f')).symm
+    exact congrFun (indicator_add _ f.val.val f'.val.val) x
+  map_smul' a f := Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    have key (f : σ.compactInduction.toSubmodule) :=
+      (exists_mem_compactInduction_indicator f.property hU).choose_spec.2 x
+    refine (key (a • f)).trans <| .trans ?_ (congrArg (a • ·) (key f)).symm
+    exact indicator_const_smul_apply _ a f.val.val x
+
+/-- The cut-off of `f` along `U` is `f` on the preimage of `U` and zero elsewhere. -/
+theorem compactInductionCutoff_apply {U : Set (G ⧸ H)} (hU : IsClopen U)
+    (f : σ.compactInduction.toSubmodule) (x : G) :
+    (σ.compactInductionCutoff hU f).val.val x =
+      (H.invCosetPreimage U).indicator f.val.val x :=
+  (exists_mem_compactInduction_indicator f.property hU).choose_spec.2 x
+
+/-- The cut-off of `f` along `U` agrees with `f` on the preimage of `U`. -/
+theorem compactInductionCutoff_apply_of_mem {U : Set (G ⧸ H)} (hU : IsClopen U)
+    (f : σ.compactInduction.toSubmodule) {x : G} (hx : ((x⁻¹ : G) : G ⧸ H) ∈ U) :
+    (σ.compactInductionCutoff hU f).val.val x = f.val.val x :=
+  (compactInductionCutoff_apply hU f x).trans
+    (indicator_of_mem (Subgroup.mem_invCosetPreimage.2 hx) _)
+
+/-- The cut-off of `f` along `U` vanishes outside the preimage of `U`. -/
+theorem compactInductionCutoff_apply_of_notMem {U : Set (G ⧸ H)} (hU : IsClopen U)
+    (f : σ.compactInduction.toSubmodule) {x : G} (hx : ((x⁻¹ : G) : G ⧸ H) ∉ U) :
+    (σ.compactInductionCutoff hU f).val.val x = 0 :=
+  (compactInductionCutoff_apply hU f x).trans
+    (indicator_of_notMem (mt Subgroup.mem_invCosetPreimage.1 hx) _)
+
+/-- Cutting off along a set containing the support does nothing. -/
+theorem compactInductionCutoff_eq_self {U : Set (G ⧸ H)} (hU : IsClopen U)
+    {f : σ.compactInduction.toSubmodule} (hf : coindSupport f.val ⊆ U) :
+    σ.compactInductionCutoff hU f = f :=
+  Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ U
+    · exact compactInductionCutoff_apply_of_mem hU f hx
+    · rw [compactInductionCutoff_apply_of_notMem hU f hx,
+        coindV_apply_eq_zero_of_coindSupport_subset hf hx]
+
+/-- Inclusion–exclusion for the cut-offs along `U`, `U'` and `U ∪ U'`. -/
+theorem compactInductionCutoff_union_add {U U' : Set (G ⧸ H)} (hU : IsClopen U)
+    (hU' : IsClopen U') (f : σ.compactInduction.toSubmodule) :
+    σ.compactInductionCutoff (hU.union hU') f +
+        σ.compactInductionCutoff hU' (σ.compactInductionCutoff hU f) =
+      σ.compactInductionCutoff hU f + σ.compactInductionCutoff hU' f :=
+  Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    classical
+    simp only [Submodule.coe_add, Pi.add_apply, compactInductionCutoff_apply, indicator_apply,
+      Subgroup.mem_invCosetPreimage, mem_union]
+    by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ U <;> simp [hx]
+
+/-- A function in the compact induction that vanishes at `g` has a zero cut-off along a clopen
+neighbourhood of `g⁻¹ H`. -/
+theorem exists_compactInductionCutoff_eq_zero {f : σ.compactInduction.toSubmodule} {g : G}
+    (hf : f.val.val g = 0) : ∃ (U : Set (G ⧸ H)) (hU : IsClopen U),
+      ((g⁻¹ : G) : G ⧸ H) ∈ U ∧ σ.compactInductionCutoff hU f = 0 := by
+  obtain ⟨K, hK⟩ := mem_smoothVectors_iff_exists_openSubgroup.1
+    (mem_compactInduction_iff.1 f.property).1
+  refine ⟨_, QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup g K,
+    ⟨g, ⟨1, one_mem K, mul_one g⟩, rfl⟩, Subtype.ext <| Subtype.ext <| funext fun x ↦ ?_⟩
+  by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G))
+  · refine (compactInductionCutoff_apply_of_mem _ f hx).trans ?_
+    obtain ⟨_, ⟨k, hk, rfl⟩, hxk⟩ := hx
+    have h0 : f.val.val (g * k) = 0 :=
+      (congrArg (fun f : σ.coindV H.subtype ↦ f.val g) (mem_stabilizer.1 (hK hk))).trans hf
+    have h := f.val.property ⟨_, QuotientGroup.mk_inv_eq_mk_inv_iff.1 hxk.symm⟩ (g * k)
+    rw [h0, map_zero] at h
+    exact (congrArg f.val.val (inv_mul_cancel_right x (g * k))).symm.trans h
+  · exact compactInductionCutoff_apply_of_notMem _ f hx
+
 end LocallyConstant
+
+section Localisation
+
+variable {A V G : Type*} [Ring A] [AddCommGroup V] [Module A V] [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] {H : Subgroup G} {σ : Representation A H V}
+
+/-- **Localisation on the coset space.** Let `S` be a submodule of `c-Ind_H^G σ` that is stable
+under cutting off along the members of a family `𝒰` of clopen subsets of `G ⧸ H`. If every point of
+`G ⧸ H` has a neighbourhood in `𝒰` along which the cut-off of `f` lies in `S`, then `f` lies in
+`S`. -/
+theorem mem_of_forall_exists_compactInductionCutoff_mem
+    {S : Submodule A σ.compactInduction.toSubmodule} {𝒰 : Set (Set (G ⧸ H))}
+    (h𝒰 : ∀ U ∈ 𝒰, IsClopen U)
+    (hS : ∀ U, ∀ hU : U ∈ 𝒰, ∀ f ∈ S, σ.compactInductionCutoff (h𝒰 U hU) f ∈ S)
+    {f : σ.compactInduction.toSubmodule}
+    (hf : ∀ y : G ⧸ H, ∃ U, ∃ hU : U ∈ 𝒰, y ∈ U ∧ σ.compactInductionCutoff (h𝒰 U hU) f ∈ S) :
+    f ∈ S := by
+  have hcancel {x y : σ.compactInduction.toSubmodule} (hy : y ∈ S) (h : x + y ∈ S) : x ∈ S := by
+    have e : x + y + (-1 : A) • y = x := Subtype.ext <| Subtype.ext <| funext fun _ ↦ by simp
+    exact e ▸ S.add_mem h (S.smul_mem (-1 : A) hy)
+  -- The compact support of `f` is covered by one clopen set such that cutting off along it
+  -- preserves `S` and carries `f` into `S`.
+  obtain ⟨U, hU, hsub, -, hfU⟩ : ∃ U, ∃ hU : IsClopen U, coindSupport f.val ⊆ U ∧
+      (∀ g ∈ S, σ.compactInductionCutoff hU g ∈ S) ∧ σ.compactInductionCutoff hU f ∈ S := by
+    refine (mem_compactInduction_iff.1 f.property).2.induction_on (p := fun s ↦ ∃ U,
+      ∃ hU : IsClopen U, s ⊆ U ∧ (∀ g ∈ S, σ.compactInductionCutoff hU g ∈ S) ∧
+        σ.compactInductionCutoff hU f ∈ S) ?_ ?_ ?_ ?_
+    · have e (g : σ.compactInduction.toSubmodule) :
+          σ.compactInductionCutoff isClopen_empty g = 0 :=
+        Subtype.ext <| Subtype.ext <| funext fun x ↦
+          compactInductionCutoff_apply_of_notMem _ g (notMem_empty _)
+      exact ⟨∅, isClopen_empty, subset_rfl, fun g _ ↦ e g ▸ S.zero_mem, e f ▸ S.zero_mem⟩
+    · exact fun s t hst ⟨U, hU, ht, h⟩ ↦ ⟨U, hU, hst.trans ht, h⟩
+    · rintro s t ⟨U, hU, hs, hSU, hfU⟩ ⟨U', hU', ht, hSU', hfU'⟩
+      refine ⟨U ∪ U', hU.union hU', union_subset_union hs ht, fun g hg ↦ ?_, ?_⟩
+      · refine hcancel (hSU' _ (hSU g hg)) ?_
+        exact compactInductionCutoff_union_add hU hU' g ▸ S.add_mem (hSU g hg) (hSU' g hg)
+      · refine hcancel (hSU' _ hfU) ?_
+        exact compactInductionCutoff_union_add hU hU' f ▸ S.add_mem hfU hfU'
+    · intro y _
+      obtain ⟨U, hU, hy, h⟩ := hf y
+      exact ⟨U, mem_nhdsWithin_of_mem_nhds ((h𝒰 U hU).isOpen.mem_nhds hy), U, h𝒰 U hU, subset_rfl,
+        hS U hU, h⟩
+  rwa [compactInductionCutoff_eq_self hU hsub] at hfU
+
+end Localisation
 
 /-- For an open inducing subgroup, compact support modulo the subgroup is finite. -/
 theorem finite_coindSupport_of_isOpen (hH : IsOpen (H : Set G))
