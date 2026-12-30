@@ -98,9 +98,10 @@ theorem adelePiTheta_mk (f : (ι → 𝔸[K]) → ℂ) (a : IdeleGroup (𝓞 K) 
       ∑' ξ : {ξ : ι → K // ξ ≠ 0}, f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)) :=
   (rfl)
 
-/-- The theta function of `0` is `0`. -/
+/-- The theta function of the zero function is `0`. The zero function is written `fun _ ↦ 0`, the
+form in which `simp` leaves `x ↦ Φ (x g)` for `Φ = 0`. -/
 @[simp]
-theorem adelePiTheta_zero : adelePiTheta K (0 : (ι → 𝔸[K]) → ℂ) = 0 := by
+theorem adelePiTheta_zero : adelePiTheta K (fun _ : ι → 𝔸[K] ↦ (0 : ℂ)) = 0 := by
   ext c
   induction c using QuotientGroup.induction_on with
   | H a => simp

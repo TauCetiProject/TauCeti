@@ -139,8 +139,7 @@ variable (ν : Measure (IdeleClassGroup (𝓞 K) K)) (η : HeckeCharacter K) (Φ
 @[simp]
 theorem mirabolicEisenstein_zero : mirabolicEisenstein ν η (0 : (ι → 𝔸[K]) → ℂ) s = 0 := by
   ext g
-  have h : adelePiTheta K (fun _ : ι → 𝔸[K] ↦ 0) = 0 := by rw [← Pi.zero_def, adelePiTheta_zero]
-  simp [mirabolicEisenstein_def, h]
+  simp [mirabolicEisenstein_def]
 
 /-- The mirabolic Eisenstein series is homogeneous in `Φ`. -/
 theorem mirabolicEisenstein_const_mul (r : ℂ) (g : GL ι 𝔸[K]) :
