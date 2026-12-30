@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
-public import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
+public import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Lie.Exponential.BCH.Basic
+import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus

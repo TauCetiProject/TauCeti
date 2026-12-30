@@ -57,9 +57,6 @@ the exponential of their sum is the product of their exponentials.
   the product of their exponentials.
 * `TauCeti.Lie.Ad_lieExp_smul_apply_eq_self_iff`: the one-parameter subgroup of `X` fixes `Y`
   under `Ad` exactly when `⁅X, Y⁆ = 0`.
-* `TauCeti.Lie.leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad`: evaluation
-  at the identity carries `ad X` on left-invariant derivations to the tangent `ad` on the model
-  space.
 * `LeftInvariantDerivation.Ad_lieExp`: **the adjoint-exponential formula
   `Ad (lieExp X) = exp (ad X)`** as an identity of bounded operators on left-invariant
   derivations, and `LeftInvariantDerivation.Ad_lieExp_apply` its pointwise form.
@@ -295,39 +292,6 @@ end Derivations
 /-! ### The formula on left-invariant derivations -/
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
-/-- Under the isometry of left-invariant derivations with the model space, evaluation at the
-identity, conjugation carries `ad X` on derivations to the tangent operator `ad (ε X)` read on the
-model space, where `ε` is the same evaluation as a Lie equivalence with the tangent Lie algebra. -/
-theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad
-    (X : LeftInvariantDerivation I G) :
-    let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-      finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-    (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)
-        ).toContinuousLinearEquiv.conjContinuousAlgEquiv
-        (LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) =
-      GroupLieAlgebra.bracketCLM I G
-        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-          BoundarylessManifold.isInteriorPoint X) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  dsimp only
-  let e := leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)
-  let ε := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  -- The isometric identification `e` used for the norm and the Lie equivalence `ε` used for the
-  -- bracket are the same evaluation at the identity, read in `E` and in `GroupLieAlgebra I G`.
-  have he : ∀ Z : LeftInvariantDerivation I G, (e Z : E) = ε Z := fun Z =>
-    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply Z
-  ext Y
-  rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply]
-  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, LinearMap.coe_toContinuousLinearMap',
-    LieAlgebra.ad_apply]
-  rw [he, LieEquiv.map_lie, ← he (e.symm Y), e.apply_symm_apply]
-  exact (GroupLieAlgebra.bracketCLM_apply I G (ε X) Y).symm
 
 /-- **The adjoint-exponential formula** `Ad (lieExp X) = exp (ad X)`: the group adjoint of the
 Lie-group exponential of a left-invariant derivation `X` is the operator exponential of Mathlib's
