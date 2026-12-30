@@ -310,6 +310,7 @@ theorem heightConstUnitLinearEquiv_symm_apply_app_hom_apply
     heightConstLinearEquiv_symm_apply_app_hom_apply]
   simp
 
+omit [CompleteSpace C] in
 /-- **For a finite-dimensional constant Vector Space `V`, `h(V)` is the localization of
 `Hom_VS(V, B_dR⁺)`**: every map from `V` into `B_dR` has bounded target, so
 `TauCeti.SympatheticVectorSpace.isLocalizedModule_heightPlusToHeight_app_iff` applies. -/
@@ -318,6 +319,10 @@ theorem isLocalizedModule_heightPlusToHeight_app_const (V : ModuleCat.{u} ℚ_[p
     IsLocalizedModule (bDeRhamSubmonoid (powerBoundedSubring C) p)
       ((heightPlusToHeight.{u, u} p C).app (op ((Functor.const _).obj V))).hom := by
   refine isLocalizedModule_heightPlusToHeight_app_iff.mpr fun f ↦ ?_
+  -- With no sympathetic algebra there is nothing to check; with one, `C` is complete.
+  obtain _ | hΛ := isEmpty_or_nonempty (SympatheticAlgebra.{u, u} p C)
+  · exact ⟨1, one_mem _, 0, NatTrans.ext <| funext isEmptyElim⟩
+  have := hΛ.some.completeSpace_base
   let b := Module.finBasis ℚ_[p] V
   -- Clear the denominators of the values of `f` over the point on a basis of `V`.
   obtain ⟨s, hs⟩ := IsLocalization.exist_integer_multiples
