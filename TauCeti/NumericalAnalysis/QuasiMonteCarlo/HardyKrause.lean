@@ -163,7 +163,7 @@ theorem vitaliVariation_unique (g : (ι → ℝ) → ℝ) :
 
 end Unique
 
-/-- Opposite vertices cancel if the integrand ignores one coordinate on a set
+/-- The mixed increment vanishes if the integrand ignores one coordinate on a set
 containing all vertices of the box. -/
 theorem mixedIncrement_eq_zero_of_independent [DecidableEq ι] {g : (ι → ℝ) → ℝ} (i : ι)
     {D : Set (ι → ℝ)} (hg : ∀ x ∈ D, ∀ y ∈ D, Set.EqOn x y {i}ᶜ → g x = g y)
