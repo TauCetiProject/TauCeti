@@ -41,8 +41,8 @@ spectrum maps onto `Spec R`.
 
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.exists_mem_finite_etale_iso_trivial`: shtukas without
   legs on a finite `k`-scheme are étale locally trivial;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.exists_mem_finite_etale`: level structures
-  exist étale locally.
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.exists_mem_finite_etale_nonempty`: level
+  structures exist étale locally.
 
 ## References
 
@@ -105,16 +105,17 @@ private theorem exists_finite_etale_mul_eq {R : Type u} [CommRing R] [Algebra k 
     have := FixedFrameAlgebra.faithfullyFlat b A₀.isUnit
     exact PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := R) (B := F)
   · obtain ⟨u, hu⟩ := FixedFrameAlgebra.isUnit_universalFrame b A₀.val
-    refine ⟨_, (frobeniusMul_eq_self_iff_inv_mul_eq rfl A₀ u).mp ?_⟩
+    refine ⟨_, (partialFrobeniusMul_eq_self_iff_inv_mul_eq rfl A₀ u).mp ?_⟩
     rw [hu]
-    exact FixedFrameAlgebra.frobeniusMul_universalFrame b A₀.val
+    exact FixedFrameAlgebra.partialFrobeniusMul_universalFrame b A₀.val
 
 /-- **Shtukas without legs on a finite scheme are étale locally trivial.** Let `X` be finite over
 the finite field `k`, and let `E` be a global shtuka on `X` over a `k`-scheme `S` whose
 modifications are defined everywhere, for instance a shtuka without legs. Every point of `S` has an
 open neighbourhood `U` with a finite étale surjective morphism `T ⟶ U` such that the base change of
-`E` to `T` is trivial. The legs of the base change play no role, since its modifications are defined
-everywhere. -/
+`E` to `T` is trivial. The base change may be taken with any legs `x'` over `T`, distributed over
+the modifications by any `c'`: the modifications of `E` are defined everywhere, so their pullbacks
+can be restricted to the opens `legsCompl c' x' j`. -/
 theorem exists_mem_finite_etale_iso_trivial [IsFinite f] (hU : ∀ j, legsCompl c x j = ⊤)
     (E : GlobalShtuka ha c n x) (s : S.left) :
     ∃ (U : S.left.Opens) (_ : s ∈ U) (T : Over (Spec (.of k))) (ψ : T ⟶ S) (g : T.left ⟶ U),
@@ -174,7 +175,7 @@ neighbourhood `U` with a finite étale surjective morphism `T ⟶ U` such that t
 to `T` has a full level structure along `N`. The base change is taken with any legs `x'` over `T`
 for which it is defined and which avoid `N`. If `X` is separated these can be the base changes of
 the legs of `E`, by `legsCompl_comp` and `LegsAvoid.baseChange`. -/
-theorem LevelStructure.exists_mem_finite_etale {N : Over (Spec (.of k))}
+theorem LevelStructure.exists_mem_finite_etale_nonempty {N : Over (Spec (.of k))}
     [IsFinite N.hom] {i : N ⟶ Over.mk f} (h : LegsAvoid c x i) (E : GlobalShtuka ha c n x)
     (s : S.left) :
     ∃ (U : S.left.Opens) (_ : s ∈ U) (T : Over (Spec (.of k))) (ψ : T ⟶ S) (g : T.left ⟶ U),

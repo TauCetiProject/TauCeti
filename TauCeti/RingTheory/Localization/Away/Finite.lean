@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Localization.Away.AdjoinRoot
 public import Mathlib.RingTheory.Localization.Away.Basic
 
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # When a localization away from an element is a finite module
@@ -19,10 +20,15 @@ Inverting a non-zero-divisor `r` of a commutative ring `R` gives a finite `R`-mo
 `R`-algebra, is not a finite `R`-module as soon as `r` is a non-zero-divisor that is not a unit:
 for example `ℤ[1/2]` is not a finite `ℤ`-module.
 
+For an element `s` that may be a zero divisor, the localization is still a quotient of the ring, and
+hence a finite module, if `s ^ 2` divides `s`.
+
 ## Main results
 
 * `IsLocalization.Away.moduleFinite_iff_isUnit`: for a non-zero-divisor `r`, a localization of
   `R` away from `r` is a finite `R`-module if and only if `r` is a unit.
+* `IsLocalization.Away.algebraMap_surjective_of_sq_dvd`: if `s ^ 2 ∣ s`, a localization of `A` away
+  from `s` is a quotient of `A`.
 * `AdjoinRoot.moduleFinite_C_mul_X_sub_one_iff`: the same for `AdjoinRoot (C r * X - 1)`.
 
 ## References
@@ -52,6 +58,18 @@ theorem moduleFinite_iff_isUnit (r : R) (hr : r ∈ nonZeroDivisors R) [IsLocali
   have := (algebraMap_isIntegral_iff.2 (inferInstance : Algebra.IsIntegral R S)).isLocalHom
     (IsLocalization.injective S (Submonoid.powers_le.2 hr))
   exact isUnit_of_map_unit (algebraMap R S) r (algebraMap_isUnit r)
+
+/-- If `s ^ 2` divides `s`, the map from `A` to its localization away from `s` is surjective. -/
+theorem algebraMap_surjective_of_sq_dvd {A S : Type*} [CommSemiring A]
+    [CommSemiring S] [Algebra A S] {s : A} [IsLocalization.Away s S] (h : s ^ 2 ∣ s) :
+    Function.Surjective (algebraMap A S) := by
+  obtain ⟨t, ht⟩ := h
+  -- The localization is also the one away from `s * t`, which is idempotent.
+  have he : s = s * t * s := ht.trans (by ring)
+  have : IsLocalization.Away (s * t) S :=
+    .of_dvd_pow_of_dvd_pow (x := s) (m := 1) (n := 1) ⟨s, by rwa [pow_one]⟩ ⟨t, pow_one _⟩
+  refine algebraMap_surjective_of_isIdempotentElem (s * t) ?_
+  rw [IsIdempotentElem, ← mul_assoc, ← he]
 
 end IsLocalization.Away
 

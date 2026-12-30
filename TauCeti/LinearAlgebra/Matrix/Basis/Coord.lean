@@ -25,17 +25,17 @@ coordinates of a `K`-basis `b` of `L`. Its unknowns remain in `K`: it has one ro
 pair of an original equation and a basis coordinate. When `L` is a `K`-algebra, its kernel is
 exactly the set of `K`-valued solutions of the original equations.
 
+For a finite basis, `Matrix.basisCoordEquiv` is `A ↦ A.basisCoord b` as a linear equivalence. If `L`
+is a `K`-algebra, left multiplication by a matrix `M` over `L` becomes left multiplication by the
+block matrix whose blocks are the matrices of multiplication by the entries of `M`
+(`Matrix.basisCoord_mul`). For algebras of the form `S ⊗[k] B` with the basis induced by a basis of
+`B`, the coordinates and this block matrix are natural in `S` (`Matrix.basisCoord_map_rTensor`,
+`Matrix.comp_map_leftMulMatrix_map_rTensor`).
+
 For a finite separable field extension, the span of these coordinate rows after extending
 scalars to a field splitting all the minimal polynomials equals the span of all conjugates
 of the original rows. Thus the latter span descends to `K`. This comparison allows height
 estimates on conjugate rows to bound a system whose unknowns lie in the smaller field.
-
-For a finite basis, `Matrix.basisCoordEquiv` is the resulting linear equivalence. If `L` is a
-`K`-algebra, left multiplication by a matrix `M` over `L` becomes left multiplication by the block
-matrix whose blocks are the matrices of multiplication by the entries of `M`
-(`Matrix.basisCoord_mul`). For algebras of the form `S ⊗[k] B` with the basis induced by a basis of
-`B`, the coordinates and this block matrix are natural in `S` (`Matrix.basisCoord_map_rTensor`,
-`Matrix.comp_map_leftMulMatrix_map_rTensor`).
 
 The comparison uses Dedekind independence of field embeddings and the native basis
 construction of linear maps. The splitting field need not be algebraically closed.

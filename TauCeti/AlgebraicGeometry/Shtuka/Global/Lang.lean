@@ -29,8 +29,8 @@ The proof of the first statement is geometric. The matrix `A` defines a shtuka w
 
 ## Main results
 
-* `TauCeti.PartialFrobenius.exists_isUnit_frobeniusMul_eq_self`: Lang's theorem for the partial
-  Frobenius of `K ⊗[k] B`, for `K` separably closed;
+* `TauCeti.PartialFrobenius.exists_isUnit_partialFrobeniusMul_eq_self`: Lang's theorem for the
+  partial Frobenius of `K ⊗[k] B`, for `K` separably closed;
 * `TauCeti.PartialFrobenius.FixedFrameAlgebra.nonempty_algHom_of_isSepClosed`: the algebra of fixed
   frames of an invertible matrix has a point over every separably closed field over `R`;
 * `TauCeti.PartialFrobenius.FixedFrameAlgebra.faithfullyFlat`: it is faithfully flat over `R`.
@@ -58,12 +58,12 @@ open Matrix.GeneralLinearGroup (mapEquiv)
 /-- Let `X` be finite over `k` and `K` separably closed. Over `K`, every shtuka on `X` without legs
 is trivial, by Lang's theorem. So for every invertible matrix `A` over `R ⊗[k] Γ(X, 𝒪_X)` there is
 an invertible `h` over `K ⊗[k] Γ(X, 𝒪_X)` with `A * φ(h) = h`. -/
-private theorem exists_frobeniusMul_eq_self_of_isFinite {k R : Type u} [Field k] [Fintype k]
+private theorem exists_partialFrobeniusMul_eq_self_of_isFinite {k R : Type u} [Field k] [Fintype k]
     [CommRing R] [Algebra k R] {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [IsFinite f] {n : ℕ}
     (K : Type u) [Field K] [IsSepClosed K] [Algebra k K] [Algebra R K] [IsScalarTower k R K] :
     letI : Algebra k Γ(X, ⊤) := ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom.toAlgebra
     ∀ A : GL (Fin n) (R ⊗[k] Γ(X, ⊤)),
-      ∃ h : GL (Fin n) (K ⊗[k] Γ(X, ⊤)), frobeniusMul A.val h.val = h.val := by
+      ∃ h : GL (Fin n) (K ⊗[k] Γ(X, ⊤)), A.val.partialFrobeniusMul h.val = h.val := by
   let : Algebra k Γ(X, ⊤) := ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom.toAlgebra
   have hf : algebraMap k Γ(X, ⊤) = ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom :=
     RingHom.algebraMap_toAlgebra _
@@ -83,7 +83,7 @@ private theorem exists_frobeniusMul_eq_self_of_isFinite {k R : Type u} [Field k]
       (baseChangeMap f (specOverMap (IsScalarTower.toAlgHom k R K))).appTop.hom
   obtain ⟨h, hh⟩ := (mapEquiv (Fin n) (tensorGlobalSectionsEquiv hf K)).surjective g⁻¹
   obtain rfl := inv_eq_iff_eq_inv.mp hh.symm
-  exact ⟨h, (frobeniusMul_eq_self_iff_inv_mul_eq hf A h).mpr hg⟩
+  exact ⟨h, (partialFrobeniusMul_eq_self_iff_inv_mul_eq hf A h).mpr hg⟩
 
 variable {k R B : Type u} [Field k] [Fintype k] [CommRing R] [Algebra k R] [CommRing B]
   [Algebra k B] {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι (R ⊗[k] B)}
@@ -92,9 +92,9 @@ variable {k R B : Type u} [Field k] [Fintype k] [CommRing R] [Algebra k R] [Comm
 `k`, let `R` be a `k`-algebra and let `K` be a separably closed field over `R`. For every invertible
 matrix `A` over `R ⊗[k] B` there is an invertible matrix `h` over `K ⊗[k] B` with `A * φ(h) = h`,
 where `φ` is the partial Frobenius `c ⊗ x ↦ c ^ q ⊗ x`. -/
-theorem exists_isUnit_frobeniusMul_eq_self [Module.Finite k B] (hA : IsUnit A) (K : Type u)
+theorem exists_isUnit_partialFrobeniusMul_eq_self [Module.Finite k B] (hA : IsUnit A) (K : Type u)
     [Field K] [IsSepClosed K] [Algebra k K] [Algebra R K] [IsScalarTower k R K] :
-    ∃ h : Matrix ι ι (K ⊗[k] B), IsUnit h ∧ frobeniusMul A h = h := by
+    ∃ h : Matrix ι ι (K ⊗[k] B), IsUnit h ∧ A.partialFrobeniusMul h = h := by
   let f : Spec (.of B) ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k B))
   have : IsFinite f := (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
   -- With this algebra structure, `B` is `Γ(Spec B, 𝒪)` as a `k`-algebra.
@@ -108,18 +108,18 @@ theorem exists_isUnit_frobeniusMul_eq_self [Module.Finite k B] (hA : IsUnit A) (
   have hσ : A₁.submatrix σ σ = A := by simp [A₁]
   obtain ⟨A₂, hA₂⟩ := ((isUnit_submatrix_equiv σ.symm σ.symm).mpr hA).map
     (lTensor (S := k) R e.toAlgHom).mapMatrix
-  obtain ⟨h, hh⟩ := exists_frobeniusMul_eq_self_of_isFinite f K A₂
+  obtain ⟨h, hh⟩ := exists_partialFrobeniusMul_eq_self_of_isFinite f K A₂
   have hA₁ : A₂.val.map (lTensor (S := k) R e.symm.toAlgHom) = A₁ := by
     rw [hA₂, AlgHom.mapMatrix_apply, Matrix.map_map, ← AlgHom.coe_comp,
       ← Algebra.TensorProduct.map_comp]
     simp [A₁]
-  have h₁ := frobeniusMul_map_lTensor A₂.val e.symm.toAlgHom h.val
+  have h₁ := partialFrobeniusMul_map_lTensor A₂.val e.symm.toAlgHom h.val
   rw [hh, hA₁] at h₁
   refine ⟨(h.val.map (lTensor (S := k) K e.symm.toAlgHom)).submatrix σ σ, ?_, ?_⟩
   · rw [isUnit_submatrix_equiv, ← AlgHom.mapMatrix_apply]
     exact h.isUnit.map _
   · conv_rhs => rw [← h₁]
-    rw [frobeniusMul_def, frobeniusMul_def,
+    rw [partialFrobeniusMul_def, partialFrobeniusMul_def,
       ← submatrix_mul_equiv _ _ σ σ σ]
     simp only [submatrix_map, hσ]
 
@@ -132,7 +132,7 @@ theorem FixedFrameAlgebra.nonempty_algHom_of_isSepClosed (hA : IsUnit A) (K : Ty
   let : Algebra k K := Algebra.compHom K (algebraMap k R)
   have : IsScalarTower k R K := .of_algebraMap_eq' rfl
   have := Module.Finite.of_basis b
-  obtain ⟨h, hu, hh⟩ := exists_isUnit_frobeniusMul_eq_self hA K
+  obtain ⟨h, hu, hh⟩ := exists_isUnit_partialFrobeniusMul_eq_self hA K
   exact ⟨FixedFrameAlgebra.lift h hh hu⟩
 
 /-- If `A` is invertible, the algebra of fixed frames is faithfully flat over `R`. -/

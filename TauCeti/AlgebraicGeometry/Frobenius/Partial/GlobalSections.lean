@@ -25,7 +25,7 @@ Frobenius `Frob × id_X` of `Spec R × X` corresponds to the endomorphism `c ⊗
 * `AlgebraicGeometry.Scheme.partialFrobeniusAppTop_tensorGlobalSections`: the compatibility of
   `tensorGlobalSections` with the partial Frobenius
   `AlgebraicGeometry.Scheme.partialFrobeniusAppTop`;
-* `TauCeti.AlgebraicGeometry.frobeniusMul_eq_self_iff_inv_mul_eq`: the matrices `h` with
+* `TauCeti.AlgebraicGeometry.partialFrobeniusMul_eq_self_iff_inv_mul_eq`: the matrices `h` with
   `A * φ(h) = h` over `R' ⊗[k] Γ(X, 𝒪_X)`, in terms of functions on `Spec R' × X`.
 -/
 
@@ -68,10 +68,10 @@ variable {k : Type u} [Field k] [Fintype k] {X : Scheme.{u}} [IsAffine X] {p : �
 `R' ⊗[k] Γ(X, 𝒪_X)`, and let `A'` and `h'` be the corresponding matrices of functions on
 `Spec R × X` and `Spec R' × X`. Then `A * φ(h) = h` if and only if `h'⁻¹ * A' = φ(h'⁻¹)` over
 `Spec R' × X`. -/
-theorem frobeniusMul_eq_self_iff_inv_mul_eq
+theorem partialFrobeniusMul_eq_self_iff_inv_mul_eq
     (hf : algebraMap k Γ(X, ⊤) = ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom)
     (A : GL ι (R ⊗[k] Γ(X, ⊤))) (h : GL ι (R' ⊗[k] Γ(X, ⊤))) :
-    TauCeti.PartialFrobenius.frobeniusMul A.val h.val = h.val ↔
+    A.val.partialFrobeniusMul h.val = h.val ↔
       (mapEquiv _ (tensorGlobalSectionsEquiv hf R') h)⁻¹ *
           (mapEquiv _ (tensorGlobalSectionsEquiv hf R) A).map
             (baseChangeMap f (specOverMap (IsScalarTower.toAlgHom k R R'))).appTop.hom =
@@ -99,7 +99,7 @@ theorem frobeniusMul_eq_self_iff_inv_mul_eq
     ext i j
     rw [GeneralLinearGroup.map_apply, ← h₀, Matrix.map_apply, Matrix.map_apply, Matrix.map_apply]
     exact (partialFrobeniusAppTop_tensorGlobalSections hf R' ha _).symm
-  rw [← hinj.eq_iff, TauCeti.PartialFrobenius.frobeniusMul_def, Matrix.map_mul, h₁, h₂, h₀,
+  rw [← hinj.eq_iff, partialFrobeniusMul_def, Matrix.map_mul, h₁, h₂, h₀,
     ← Units.val_mul, ← Units.ext_iff, map_inv, inv_mul_eq_iff_eq_mul, eq_mul_inv_iff_mul_eq]
 
 end TauCeti.AlgebraicGeometry

@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.FieldTheory.Frobenius.FixedPoints
 import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover
-import TauCeti.RingTheory.Localization.Away.Quotient
+import TauCeti.RingTheory.Localization.Away.Finite
 
 /-!
 # Coordinate algebras of Frobenius-fixed vectors and bases
