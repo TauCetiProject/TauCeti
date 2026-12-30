@@ -42,7 +42,8 @@ to `Gal(M/K)` is the coboundary of some `b ∈ T(M)`, and `b` lies in `T(L)`.
 
 * `TauCeti.MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective`,
   `TauCeti.MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_isAlgClosed_residueField`:
-  the theorem for a finite extension, not necessarily Galois, that splits the torus.
+  the theorem for an extension that splits the torus, not necessarily Galois. The first needs only
+  that its automorphism group is finite, the second that its degree is finite.
 * `TauCeti.torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective`: the theorem for
   every torus and every finite Galois extension, if the norms are surjective.
 * `TauCeti.torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_isAlgClosed_residueField`: **the
@@ -68,15 +69,16 @@ universe u
 
 section SplitsOver
 
-variable {K : Type*} {L H : Type u} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
-  [CommRing H] [HopfAlgebra K H]
+variable {K : Type*} {L H : Type u} [Field K] [Field L] [Algebra K L] [CommRing H]
+  [HopfAlgebra K H]
 
-/-- **Cocycles in the points of a split torus, for surjective norms.** Let `L/K` be a finite
-extension such that the norm from `L` to every intermediate field over which `L` is Galois is
-surjective, and let `Spec H` be an affine group over `K` that splits over `L` and whose group of
-characters over `L` is finitely generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in
-the `L`-points of `Spec H` is a coboundary. -/
+/-- **Cocycles in the points of a split torus, for surjective norms.** Let `L/K` be an extension
+with `Gal(L/K)` finite such that the norm from `L` to every intermediate field over which
+`L` is Galois is surjective, and let `Spec H` be an affine group over `K` that splits over `L` and
+whose group of characters over `L` is finitely generated and torsion-free. Then every `1`-cocycle of
+`Gal(L/K)` in the `L`-points of `Spec H` is a coboundary. -/
 theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective
+    [Finite Gal(L/K)]
     (hN : ∀ F : IntermediateField K L, [IsGalois F L] →
       Function.Surjective (Algebra.norm F : L → F))
     (hsplit : SplitsOver K L H) [Group.FG (CharacterGroup K L H)]
@@ -100,7 +102,7 @@ and `Spec H` an affine group over `K` that splits over `L` and whose group of ch
 finitely generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in the `L`-points of
 `Spec H` is a coboundary. -/
 theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_isAlgClosed_residueField
-    (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    [FiniteDimensional K L] (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R K]
     [IsFractionRing R K] (hsplit : SplitsOver K L H)
     [Group.FG (CharacterGroup K L H)] [IsMulTorsionFree (CharacterGroup K L H)]

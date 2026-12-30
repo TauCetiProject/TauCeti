@@ -77,8 +77,8 @@ restriction, and conjugation transport properties.
   topologies, and the resulting continuous homomorphism, which is surjective if the larger extension
   is normal (`AlgHom.restrictNormalContinuousMonoidHom_surjective`).
 * `AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom`: restriction of `Gal(Ω/F)` to
-  `Gal(L/K)` along an embedding of a finite normal extension `L/K` into an extension `Ω` of `F` has
-  open kernel.
+  `Gal(L/K)` along an embedding of a normal extension `L/K` into an extension `Ω` of `F` has open
+  kernel if `Gal(L/K)` is discrete, for instance if `L/K` is finite.
 * `AlgHom.restrictNormalHomOfLE`: in the other direction, restriction `Gal(M/F) →* Gal(N/F)` to a
   normal intermediate field `N` of `K` lying in the image of `f`, with
   `AlgHom.coe_restrictNormalHomOfLE_apply` and `AlgHom.restrictNormalHomOfLE_surjective`.
@@ -388,13 +388,13 @@ theorem AlgHom.restrictNormalContinuousMonoidHom_surjective (f : M →ₐ[F] K) 
   rw [f.coe_restrictNormalContinuousMonoidHom]
   exact f.restrictNormalHom_surjective
 
-/-- Let `F/K` be an extension, `Ω` an extension of `F` and `K`, and `L/K` finite normal.
-Restriction of `Gal(Ω/F)` to `Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel,
-because it is continuous and `Gal(L/K)` is discrete. -/
+/-- Let `F/K` be an extension, `Ω` an extension of `F` and `K`, and `L/K` a normal extension whose
+Galois group is discrete, for instance a finite normal extension. Restriction of `Gal(Ω/F)` to
+`Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel, because it is continuous. -/
 theorem AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
     {K F L Ω : Type*} [Field K] [Field F] [Field L] [Field Ω] [Algebra K F] [Algebra K L]
     [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω]
-    [FiniteDimensional K L] [Normal K L] (j : L →ₐ[K] Ω) :
+    [DiscreteTopology Gal(L/K)] [Normal K L] (j : L →ₐ[K] Ω) :
     IsOpen ((j.restrictNormalHom.comp
       (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).ker : Set Gal(Ω/F)) :=
   (MonoidHom.continuous_iff_isOpen_ker _).1 <|
