@@ -12,6 +12,8 @@ import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Rows and columns of invertible `2 × 2` matrices are coprime
@@ -30,6 +32,8 @@ coordinate curves to simple closed curves.
 * `Matrix.GeneralLinearGroup.isUnit_mul_sub_mul`: the determinant `a d - b c` is a unit.
 * `Matrix.GeneralLinearGroup.isCoprime_row`: the two entries of a row are coprime.
 * `Matrix.GeneralLinearGroup.isCoprime_col`: the two entries of a column are coprime.
+* `Matrix.GeneralLinearGroup.isCoprime_smul`: an invertible matrix carries a vector with coprime
+  entries to one with coprime entries.
 * `Matrix.GeneralLinearGroup.exists_dvd_mul_sub_row_zero`: conversely, over a Bézout ring a vector
   nonzero modulo an irreducible `p` is, up to a scalar, congruent modulo `p` to the first row of an
   invertible matrix.
@@ -69,6 +73,16 @@ theorem isCoprime_col (A : GL (Fin 2) R) (j : Fin 2) : IsCoprime (A 0 j) (A 1 j)
   | 0 => ⟨u⁻¹ * A 1 1, -(u⁻¹ * A 0 1), ?_⟩
   | 1 => ⟨-(u⁻¹ * A 1 0), u⁻¹ * A 0 0, ?_⟩ <;>
   · linear_combination hdet
+
+/-- An invertible `2 × 2` matrix over a commutative semiring carries a coprime pair to a coprime
+pair, since it preserves unimodular vectors
+(`Matrix.GeneralLinearGroup.isUnimodular_mulVec_iff`). -/
+theorem isCoprime_smul {S : Type*} [CommSemiring S] (A : GL (Fin 2) S) {v : Fin 2 → S}
+    (hv : IsCoprime (v 0) (v 1)) : IsCoprime ((A • v) 0) ((A • v) 1) := by
+  rw [← Ideal.span_range_fin_two_eq_top_iff,
+    ← TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top] at hv ⊢
+  rw [Units.smul_def, smul_eq_mulVec]
+  exact A.isUnimodular_mulVec_iff.mpr hv
 
 /-- **A converse modulo an irreducible.** Over a Bézout ring, a vector `(z₁, z₂)` that is nonzero
 modulo an irreducible `p` becomes, after scaling by some `α`, congruent modulo `p` to the first row

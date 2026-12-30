@@ -22,6 +22,9 @@ linear equivalence (`Matrix.GeneralLinearGroup.toLinearEquiv_toLin_apply`).
 
 An element of `GL n R` sends nonzero row vectors to nonzero row vectors
 (`Matrix.GeneralLinearGroup.vecMul_ne_zero`).
+
+For `A ∈ GL₂(R)`, the coordinates of `A • v` are `A i 0 * v 0 + A i 1 * v 1`
+(`Matrix.GeneralLinearGroup.smul_fin_two_apply`).
 -/
 
 public section
@@ -57,5 +60,11 @@ since multiplication by an invertible matrix is injective
 (`Matrix.vecMul_injective_of_isUnit`). -/
 theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : Matrix n n R) ≠ 0 := by
   simpa only [zero_vecMul] using (vecMul_injective_of_isUnit g.isUnit).ne hv
+
+/-- The coordinates of `A • v`, for `A ∈ GL₂(R)` and a vector `v ∈ R²`. This is the `GL₂` version
+of `Matrix.SpecialLinearGroup.smul_fin_two_apply`. -/
+theorem smul_fin_two_apply {S : Type*} [Semiring S] (A : GL (Fin 2) S) (v : Fin 2 → S) (i : Fin 2) :
+    (A • v) i = A i 0 * v 0 + A i 1 * v 1 := by
+  simp [Units.smul_def, smul_eq_mulVec, mulVec, dotProduct, Fin.sum_univ_two]
 
 end Matrix.GeneralLinearGroup
