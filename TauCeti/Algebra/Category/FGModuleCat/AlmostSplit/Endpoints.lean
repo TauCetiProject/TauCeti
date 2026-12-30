@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Relative
-public import TauCeti.CategoryTheory.Exact.YonedaExt.FullSubcategory
-import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
+public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.FullSubcategory
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 
 /-!
@@ -56,13 +55,8 @@ theorem exists_isRelativeAlmostSplit_iff_not_isProjective
   have := h.isClosedUnderIsomorphisms
   have := h.isClosedUnderBinaryProducts
   constructor
-  · rintro ⟨K, M, i, p, w, hs⟩ hx
-    let E := (ExactStructure.abelian _).fullSubcategory P h
-    have hc : E.Conflation (ShortComplex.mk i p w) := by
-      rw [ExactStructure.fullSubcategory_conflation_iff, ExactStructure.abelian_conflation]
-      exact hs.shortExact_map
-    obtain ⟨s, hs'⟩ := ExactStructure.isProjective_iff.mp hx (E.isDeflation_g hc) (𝟙 X)
-    exact hs.isRightAlmostSplit_g.not_isSplitEpi (IsSplitEpi.mk' ⟨s, hs'⟩)
+  · rintro ⟨K, M, i, p, w, hs⟩
+    exact hs.not_isInjective_and_not_isProjective.2
   · have : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
     intro hn
     obtain ⟨Y, he⟩ := not_forall.mp
@@ -87,13 +81,8 @@ theorem exists_isRelativeAlmostSplit_iff_not_isInjective
   have := h.isClosedUnderIsomorphisms
   have := h.isClosedUnderBinaryProducts
   constructor
-  · rintro ⟨M, K, i, p, w, hs⟩ hx
-    let E := (ExactStructure.abelian _).fullSubcategory P h
-    have hc : E.Conflation (ShortComplex.mk i p w) := by
-      rw [ExactStructure.fullSubcategory_conflation_iff, ExactStructure.abelian_conflation]
-      exact hs.shortExact_map
-    obtain ⟨s, hs'⟩ := ExactStructure.isInjective_iff.mp hx (E.isInflation_f hc) (𝟙 X)
-    exact hs.isLeftAlmostSplit_f.not_isSplitMono (IsSplitMono.mk' ⟨s, hs'⟩)
+  · rintro ⟨M, K, i, p, w, hs⟩
+    exact hs.not_isInjective_and_not_isProjective.1
   · have : HasExt.{v} (FGModuleCat.{v} A) := hasExt_of_enoughProjectives _
     intro hn
     obtain ⟨Y, he⟩ := not_forall.mp

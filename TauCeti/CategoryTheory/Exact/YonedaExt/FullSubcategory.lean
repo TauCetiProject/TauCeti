@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
-public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
-public import TauCeti.CategoryTheory.Exact.YonedaExt.TrivialIdeal
+public import TauCeti.CategoryTheory.Exact.YonedaExt.BaerSum
 
 /-!
 # Extensions in an extension-closed full subcategory
@@ -15,20 +14,16 @@ public import TauCeti.CategoryTheory.Exact.YonedaExt.TrivialIdeal
 An extension between objects of the subcategory has its middle term there as well.
 Fullness then lets us compare representatives with fixed endpoints. This gives an
 additive equivalence of Yoneda extension groups for arbitrary exact structures.
-
-For an abelian ambient category, the comparison with derived Ext detects projectives
-and injectives of the induced exact structure without assuming enough of either.
+The comparison commutes with pullbacks and pushouts.
 -/
 
 public section
 
 namespace TauCeti.ExactStructure
 
-open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits
 
-universe u v w
-
-section Exact
+universe u v
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
   [HasBinaryBiproducts C] {E : ExactStructure C} {P : ObjectProperty C}
@@ -53,6 +48,7 @@ theorem Extension.ambient_shortComplex (e : (E.fullSubcategory P hP).Extension Z
 
 /-- Yoneda equivalence between internal representatives can be checked in the ambient
 category, since the comparison of middle terms lifts by fullness. -/
+@[simp]
 theorem Extension.ambient_rel_iff (e e' : (E.fullSubcategory P hP).Extension Z X) :
     (Extension.ambient hP e).Rel (Extension.ambient hP e') ↔ e.Rel e' := by
   rw [Extension.rel_def, Extension.rel_def]
@@ -117,7 +113,7 @@ theorem ambient_pullback (ξ : (E.fullSubcategory P hP).Ext1 Z X) (u : Z' ⟶ Z)
     exact Extension.rel_pullback (e.pullbackFst u).hom
       (congrArg P.ι.map (e.pullback_f_pullbackFst u)) (congrArg P.ι.map (e.pullbackFst_g u))
 
-/-- Additivity follows by expressing both summands as cobase changes of one class. -/
+/-- The comparison from internal to ambient Yoneda classes preserves Baer sums. -/
 @[simp]
 theorem ambient_add (ξ η : (E.fullSubcategory P hP).Ext1 Z X) :
     ambient hP (ξ + η) = ambient hP ξ + ambient hP η := by
@@ -137,52 +133,42 @@ noncomputable def fullSubcategoryEquiv (Z X : P.FullSubcategory) :
 theorem fullSubcategoryEquiv_apply (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
     fullSubcategoryEquiv hP Z X ξ = ambient hP ξ := (rfl)
 
-end Ext1
-
-end Exact
-
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
-  {P : ObjectProperty C} [P.ContainsZero] [P.IsClosedUnderBinaryProducts]
-  (hP : (ExactStructure.abelian C).IsExtensionClosed P)
-
-/-- The internal Yoneda group identifies additively with ambient derived Ext. -/
-noncomputable def Ext1.fullSubcategoryAddEquiv (Z X : P.FullSubcategory) :
-    ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X ≃+
-      Ext.{w} Z.obj X.obj 1 :=
-  -- Use the additive comparison directly to avoid choosing a ℤ-module structure on Ext.
-  (Ext1.fullSubcategoryEquiv hP Z X).trans
-    { toEquiv := Equiv.ofBijective Ext1.toExt
-        ⟨Ext1.toExt_injective, Ext1.toExt_surjective _ _⟩
-      map_add' := Ext1.toExt_add }
-
-/-- The comparison to derived Ext takes the derived class of the ambient extension. -/
+/-- The split class maps to the split class. -/
 @[simp]
-theorem Ext1.fullSubcategoryAddEquiv_apply {Z X : P.FullSubcategory}
-    (ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X) :
-    Ext1.fullSubcategoryAddEquiv hP Z X ξ = (Ext1.ambient hP ξ).toExt := (rfl)
+theorem ambient_zero (Z X : P.FullSubcategory) :
+    ambient hP (0 : (E.fullSubcategory P hP).Ext1 Z X) = 0 :=
+  map_zero (fullSubcategoryEquiv hP Z X)
 
-/-- Vanishing of internal Yoneda classes can be tested in ambient degree-one Ext. -/
-theorem forall_ext1_eq_zero_fullSubcategory_iff (Z X : P.FullSubcategory) :
-    (∀ ξ : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X, ξ = 0) ↔
-      Subsingleton (Ext.{w} Z.obj X.obj 1) := by
-  let e : ((ExactStructure.abelian C).fullSubcategory P hP).Ext1 Z X ≃+
-      Ext.{w} Z.obj X.obj 1 := Ext1.fullSubcategoryAddEquiv hP Z X
-  exact (subsingleton_iff_forall_eq 0).symm.trans e.toEquiv.subsingleton_congr
+/-- An internal class vanishes exactly when its ambient class vanishes. -/
+@[simp]
+theorem ambient_eq_zero_iff (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
+    ambient hP ξ = 0 ↔ ξ = 0 :=
+  (fullSubcategoryEquiv hP Z X).map_eq_zero_iff
 
-/-- Projectivity for the induced exact structure is detected by ambient extensions
-with kernel in the subcategory. -/
-theorem isProjective_fullSubcategory_iff (X : P.FullSubcategory) :
-    ((ExactStructure.abelian C).fullSubcategory P hP).isProjective X ↔
-      ∀ Y : P.FullSubcategory, Subsingleton (Ext.{w} X.obj Y.obj 1) := by
-  rw [isProjective_iff_forall_ext1_eq_zero]
-  exact forall_congr' fun Y ↦ forall_ext1_eq_zero_fullSubcategory_iff hP X Y
+/-- Inclusion preserves additive inverses of extension classes. -/
+@[simp]
+theorem ambient_neg (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
+    ambient hP (-ξ) = -ambient hP ξ :=
+  map_neg (fullSubcategoryEquiv hP Z X) ξ
 
-/-- Injectivity for the induced exact structure is detected by ambient extensions
-with cokernel in the subcategory. -/
-theorem isInjective_fullSubcategory_iff (X : P.FullSubcategory) :
-    ((ExactStructure.abelian C).fullSubcategory P hP).isInjective X ↔
-      ∀ Y : P.FullSubcategory, Subsingleton (Ext.{w} Y.obj X.obj 1) := by
-  rw [isInjective_iff_forall_ext1_eq_zero]
-  exact forall_congr' fun Y ↦ forall_ext1_eq_zero_fullSubcategory_iff hP Y X
+/-- Inclusion preserves differences of extension classes. -/
+@[simp]
+theorem ambient_sub (ξ η : (E.fullSubcategory P hP).Ext1 Z X) :
+    ambient hP (ξ - η) = ambient hP ξ - ambient hP η :=
+  map_sub (fullSubcategoryEquiv hP Z X) ξ η
+
+/-- The inverse comparison recovers an internal class from its ambient class. -/
+@[simp]
+theorem fullSubcategoryEquiv_symm_ambient (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
+    (fullSubcategoryEquiv hP Z X).symm (ambient hP ξ) = ξ := by
+  simpa only [fullSubcategoryEquiv_apply] using (fullSubcategoryEquiv hP Z X).symm_apply_apply ξ
+
+/-- The internal representative of an ambient class maps back to that class. -/
+@[simp]
+theorem ambient_fullSubcategoryEquiv_symm (ξ : E.Ext1 Z.obj X.obj) :
+    ambient hP ((fullSubcategoryEquiv hP Z X).symm ξ) = ξ := by
+  simpa only [fullSubcategoryEquiv_apply] using (fullSubcategoryEquiv hP Z X).apply_symm_apply ξ
+
+end Ext1
 
 end TauCeti.ExactStructure
