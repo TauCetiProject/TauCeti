@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.CategoryTheory.Skeletal
-public import Mathlib.RepresentationTheory.Intertwining
+public import Mathlib.RepresentationTheory.Equiv
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Isomorphism of representations and of the modules they carry
@@ -23,9 +24,9 @@ equivalence of `Nonempty`s for isomorphism classification.
 The point of the dictionary is that classification statements are naturally proved on one side and
 used on the other. The isomorphism classes of simple `k[G]`-modules are what the semisimple-algebra
 theory counts, while the objects being classified are representations. In the same way, a section
-of a free cover of a projective `k[G]`-module transports to the representation side, so that a
-representation with projective group-algebra module is a retract of Mathlib's free representation
-`Representation.free k G V`.
+of a free cover of a projective `k[G]`-module transports to the representation side. Choosing a
+generating family `f : ι → V` gives a retract of `Representation.free k G ι`, so a finite family
+suffices to exhibit a summand of a finite free `k[G]`-module even when `V` is infinite.
 
 ## Main results
 
@@ -65,8 +66,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
 * `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
 * `TauCeti.Representation.isEmpty_equiv_iff`: so do the two notions of non-isomorphism.
-* `Representation.exists_retract_free_of_projective`: a representation whose
-  `k[G]`-module is projective is a retract of the free representation `Representation.free k G V`.
+* `Representation.exists_retract_free_of_projective`: if `f` generates the projective
+  `k[G]`-module `ρ.asModule`, then `Representation.freeLift ρ f` has an intertwining section.
 * `Representation.prodAsModuleEquiv`: the module of a product of representations is the
   product of their modules.
 * `Representation.linearEquivAsModuleComp`: an isomorphism onto `ρ.asModule` restricts
@@ -408,26 +409,23 @@ theorem isEmpty_equiv_iff :
   simp only [← not_nonempty_iff, nonempty_equiv_iff]
 
 variable (ρ) in
-/-- **A projective representation is a retract of a free representation.** If the `k[G]`-module
-underlying `ρ` is projective, then there is an intertwining map onto `ρ` out of the free
-representation `Representation.free k G V` on its carrier, together with an intertwining section. -/
+/-- **A projective representation is a retract of the free representation on any generating
+family.** If `f : ι → V` generates `ρ.asModule` over `k[G]`, the map `Representation.freeLift ρ f`
+sending the `i`-th free generator to `f i` has an intertwining section. -/
 theorem _root_.Representation.exists_retract_free_of_projective
-    [Module.Projective k[G] ρ.asModule] :
-    ∃ (F : (_root_.Representation.free k G V).IntertwiningMap ρ)
-      (S : ρ.IntertwiningMap (_root_.Representation.free k G V)), ∀ v, F (S v) = v := by
-  -- Lift the identity of `ρ.asModule` along the surjection `Finsupp.linearCombination`, indexed by
-  -- the carrier `V`, to get a section; it is transported to the free representation below.
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property
-    (Finsupp.linearCombination k[G] ρ.asModuleEquiv.symm) LinearMap.id
-    (Finsupp.linearCombination_surjective k[G] ρ.asModuleEquiv.symm.surjective)
-  refine ⟨(_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ ρ).symm
-      (Finsupp.linearCombination k[G] ρ.asModuleEquiv.symm ∘ₗ
-        (_root_.Representation.finsuppLEquivFreeAsModule k G V).symm.toLinearMap),
-    (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ _).symm
-      ((_root_.Representation.finsuppLEquivFreeAsModule k G V).toLinearMap ∘ₗ s), fun v => ?_⟩
-  simp only [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  rw [← LinearMap.comp_apply, hs, LinearMap.id_apply, LinearEquiv.apply_symm_apply]
+    [Module.Projective k[G] ρ.asModule] {ι : Type*} (f : ι → V)
+    (hf : Submodule.span k[G] (Set.range (ρ.asModuleEquiv.symm ∘ f)) = ⊤) :
+    ∃ s : ρ.IntertwiningMap (_root_.Representation.free k G ι),
+      Function.RightInverse s (ρ.freeLift f) := by
+  let p := _root_.Representation.IntertwiningMap.equivLinearMapAsModule _ ρ (ρ.freeLift f)
+  have hp : Function.Surjective p := by
+    refine p.surjective_of_span_range_eq_top hf fun i ↦
+      ⟨(_root_.Representation.free k G ι).asModuleEquiv.symm
+        (Finsupp.single i (MonoidAlgebra.single 1 1)), ?_⟩
+    simp [p]
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
+  refine ⟨(_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ _).symm s, fun v ↦ ?_⟩
+  simpa [p] using congrArg ρ.asModuleEquiv (LinearMap.congr_fun hs (ρ.asModuleEquiv.symm v))
 
 variable (ρ σ) in
 /-- **The module of a product representation is equivalent to the product of the modules.** -/
