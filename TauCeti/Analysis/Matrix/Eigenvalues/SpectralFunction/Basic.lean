@@ -215,7 +215,8 @@ eigenbasis `(uⱼ)` of `M x₀` ordered as its eigenvalues, `x ↦ f(λ(M x))` h
 theorem hasFDerivAt_spectralFunction (hM : ∀ x, (M x).IsHermitian)
     (hMd : ∀ a b, DifferentiableAt ℝ (fun x ↦ M x a b) x₀)
     {f : (Fin (Fintype.card n) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card n)), ∀ μ, f (μ ∘ σ) = f μ)
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card n)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 (hM x₀).eigenvalues₀] f)
     (hfd : DifferentiableAt ℝ f (hM x₀).eigenvalues₀)
     (u : OrthonormalBasis (Fin (Fintype.card n)) 𝕜 (EuclideanSpace 𝕜 n))
     (hu : ∀ j, M x₀ *ᵥ u j = ((hM x₀).eigenvalues₀ j : 𝕜) • ⇑(u j)) :
@@ -226,7 +227,7 @@ theorem hasFDerivAt_spectralFunction (hM : ∀ x, (M x).IsHermitian)
   set y : Fin (Fintype.card n) → ℝ := fun j ↦ fderiv ℝ f μ₀ (Pi.single j 1)
   -- The linear part: the partial derivatives of the symmetric `f` agree on eigenvalue clusters.
   have hg := hasFDerivAt_sum_mul_eigenvalues₀ hM hMd (y := y)
-    (fun i j hij ↦ fderiv_apply_single_eq_of_comp_swap (.of_forall fun μ ↦ hf _ μ) hij 1) u hu
+    (fun i j hij ↦ fderiv_apply_single_eq_of_comp_swap (hf _) hij 1) u hu
   -- The remainder `f(λ(M x)) - ∑ⱼ yⱼ λⱼ(M x)` has vanishing derivative, since `λ ∘ M` is
   -- `O(‖x - x₀‖)` and `f` is differentiable at `λ(M x₀)`.
   have hR : HasFDerivAt (fun x ↦ f (hM x).eigenvalues₀ - ∑ j, y j * (hM x).eigenvalues₀ j)
@@ -260,7 +261,7 @@ theorem fderiv_spectralFunction_apply (hM : ∀ x, (M x).IsHermitian)
     fderiv ℝ (fun x ↦ f (hM x).eigenvalues₀) x₀ v =
       ∑ j, fderiv ℝ f (hM x₀).eigenvalues₀ (Pi.single j 1) *
         RCLike.re (star ⇑(u j) ⬝ᵥ (of (fun a b ↦ fderiv ℝ (fun x ↦ M x a b) x₀ v) *ᵥ ⇑(u j))) := by
-  rw [(hasFDerivAt_spectralFunction hM hMd hf hfd u hu).fderiv, sum_apply]
+  rw [(hasFDerivAt_spectralFunction hM hMd (fun σ ↦ .of_forall (hf σ)) hfd u hu).fderiv, sum_apply]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [smul_apply, ContinuousLinearMap.comp_apply, RCLike.reCLM_apply, sum_sum_smul_apply,
     smul_eq_mul]
@@ -337,7 +338,8 @@ theorem differentiableAt_spectralFunction_iff
     exact (hasFDerivAt_spectralFunction
       (M := fun B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ↦ (B : Matrix ι ι 𝕜))
       (fun B ↦ B.property.isHermitian)
-      (fun a b ↦ (hasFDerivAt_selfAdjoint_apply a b A).differentiableAt) hf h u hu).differentiableAt
+      (fun a b ↦ (hasFDerivAt_selfAdjoint_apply a b A).differentiableAt)
+      (fun σ ↦ .of_forall (hf σ)) h u hu).differentiableAt
 
 /-- **Lewis's theorem**, the gradient formula on Hermitian matrices. If `f` is symmetric and
 differentiable at `λ(A)`, the derivative of the spectral function `B ↦ f(λ(B))` at `A` in the

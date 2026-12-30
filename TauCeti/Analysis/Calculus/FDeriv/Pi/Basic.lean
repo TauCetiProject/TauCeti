@@ -228,9 +228,7 @@ theorem fderiv_comp_perm_apply_single {f : (ι → E) → F} {σ : Equiv.Perm ι
     funext fun v ↦ by rw [Function.comp_apply, ContinuousLinearEquiv.coe_coe, hL]
   rw [hcomp, hf.fderiv_eq, ContinuousLinearEquiv.coe_coe, hL] at h
   rw [h, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hL]
-  congr 1
-  funext k
-  simp [Pi.single_apply, σ.injective.eq_iff]
+  rw [Pi.single_comp_equiv, Equiv.symm_apply_apply]
 
 /-- **Partial derivatives of a function invariant under a transposition of coordinates.** If `f`
 is invariant near `μ` under swapping the `i`-th and `j`-th coordinates and `μ i = μ j`, then the

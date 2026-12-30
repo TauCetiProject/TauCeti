@@ -68,19 +68,23 @@ theorem hasDerivAt_comp_update {f : (ι → ℂ) → E} {z : ι → ℂ} {i : ι
   simpa [comp_def] using
     (hf.hasFDerivAt.comp s (hasDerivAt_update z i s).hasFDerivAt).hasDerivAt
 
-/-- If `f` is differentiable at every point of the line through `z` parallel to the `i`-th
-coordinate axis, then its restriction to that line is entire. -/
+/-- If `f` is differentiable within the line through `z` parallel to the `i`-th coordinate axis,
+then its restriction to that line is entire. -/
 theorem differentiable_comp_update {f : (ι → ℂ) → E} (z : ι → ℂ) (i : ι)
-    (hf : ∀ s, DifferentiableAt ℂ f (update z i s)) :
+    (hf : DifferentiableOn ℂ f (Set.range (update z i))) :
     Differentiable ℂ fun s ↦ f (update z i s) :=
-  fun s ↦ (hasDerivAt_comp_update (hf s)).differentiableAt
+  differentiableOn_univ.1 <| hf.comp
+    (fun s _ ↦ (hasDerivAt_update z i s).differentiableAt.differentiableWithinAt)
+    fun s _ ↦ Set.mem_range_self s
 
-/-- If `f` is differentiable at every point of the hyperplane `z i = ζ`, then replacing its `i`-th
-variable by `ζ` gives an entire function. -/
+/-- If `f` is differentiable within the hyperplane `z i = ζ`, then replacing its `i`-th variable
+by `ζ` gives an entire function. -/
 theorem differentiable_comp_update_const {f : (ι → ℂ) → E} (i : ι) (ζ : ℂ)
-    (hf : ∀ z, DifferentiableAt ℂ f (update z i ζ)) :
+    (hf : DifferentiableOn ℂ f {w | w i = ζ}) :
     Differentiable ℂ fun z ↦ f (update z i ζ) :=
-  fun z ↦ (hf z).comp z ((hasFDerivAt_const ζ z).update_self i).differentiableAt
+  differentiableOn_univ.1 <| hf.comp
+    (fun z _ ↦ ((hasFDerivAt_const ζ z).update_self i).differentiableAt.differentiableWithinAt)
+    fun z _ ↦ update_self i ζ z
 
 /-- The partial derivative `∂ᵢ f (z)` is the derivative of `f` restricted to the line through `z`
 parallel to the `i`-th coordinate axis. -/
@@ -115,7 +119,8 @@ theorem partialDeriv_const_smul {R : Type*} [DivisionSemiring R] [Module R E]
 
 /-- `∂ᵢ` commutes with multiplication by a constant. -/
 @[simp]
-theorem partialDeriv_const_mul {f : (ι → ℂ) → ℂ} (c : ℂ) (i : ι) :
+theorem partialDeriv_const_mul {R : Type*} [NormedDivisionRing R] [NormedAlgebra ℂ R]
+    {f : (ι → ℂ) → R} (c : R) (i : ι) :
     partialDeriv i (fun z ↦ c * f z) = fun z ↦ c * partialDeriv i f z := by
   simp_rw [← smul_eq_mul]
   rw [← Pi.smul_def, partialDeriv_const_smul, Pi.smul_def]
@@ -131,7 +136,8 @@ theorem iterate_partialDeriv_const_smul {R : Type*} [DivisionSemiring R] [Module
 
 /-- `∂ᵢ^k` commutes with multiplication by a constant. -/
 @[simp]
-theorem iterate_partialDeriv_const_mul {f : (ι → ℂ) → ℂ} (c : ℂ) (i : ι) (k : ℕ) :
+theorem iterate_partialDeriv_const_mul {R : Type*} [NormedDivisionRing R] [NormedAlgebra ℂ R]
+    {f : (ι → ℂ) → R} (c : R) (i : ι) (k : ℕ) :
     (partialDeriv i)^[k] (fun z ↦ c * f z) = fun z ↦ c * (partialDeriv i)^[k] f z := by
   simpa only [Pi.smul_def, smul_eq_mul] using iterate_partialDeriv_const_smul (f := f) c i k
 
@@ -152,7 +158,11 @@ theorem partialDeriv_comp_update_of_ne {i j : ι} (hji : j ≠ i) (ζ : ℂ)
     (hf : ∀ z, DifferentiableAt ℂ f (update z i ζ)) :
     partialDeriv j (fun z ↦ f (update z i ζ)) = fun z ↦ partialDeriv j f (update z i ζ) := by
   ext z
-  rw [partialDeriv_eq_deriv_update (differentiable_comp_update_const i ζ hf z),
+  have hf' : DifferentiableOn ℂ f {w | w i = ζ} := fun w hw ↦ by
+    have h := hf w
+    rw [← show w i = ζ from hw, update_eq_self] at h
+    exact h.differentiableWithinAt
+  rw [partialDeriv_eq_deriv_update (differentiable_comp_update_const i ζ hf' z),
     partialDeriv_eq_deriv_update (hf z), update_of_ne hji]
   congr 1
   ext s
@@ -166,15 +176,10 @@ theorem partialDeriv_fun_smul_self {R : Type*} [NormedRing R] [NormedAlgebra ℂ
     partialDeriv i (fun z ↦ c (z i) • f z) =
       fun z ↦ c (z i) • partialDeriv i f z + deriv c (z i) • f z := by
   ext z
-  have hci : DifferentiableAt ℂ (fun w : ι → ℂ ↦ c (w i)) z :=
-    (hc _).comp z (differentiableAt_apply i z)
-  have h : DifferentiableAt ℂ (fun w ↦ c (w i) • f w) z :=
-    (hci.hasFDerivAt.smul_of_tvs (hf z).hasFDerivAt).differentiableAt
-  rw [partialDeriv_eq_deriv_update h]
-  have h := (hc (z i)).hasDerivAt.fun_smul
-    (hasDerivAt_comp_update (s := z i) (hf (update z i (z i))))
-  simp only [update_eq_self] at h
-  simpa only [update_self] using h.deriv
+  have hci := (hc (z i)).hasFDerivAt.comp z (hasFDerivAt_apply (𝕜 := ℂ) i z)
+  have h := (hci.smul_of_tvs (hf z).hasFDerivAt).fderiv
+  simpa [Pi.smul_def', comp_def, partialDeriv_apply, fderiv_apply_one_eq_deriv] using
+    congr($h (Pi.single i 1))
 
 /-- A factor depending only on the `i`-th variable is a constant for `∂ⱼ` with `j ≠ i`:
 `∂ⱼ (c(zᵢ) f) = c(zᵢ) ∂ⱼ f`, for `c` differentiable wherever it is nonzero. This needs no

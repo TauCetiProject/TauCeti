@@ -228,7 +228,7 @@ private theorem iterate_partialDeriv_listRem (hf : Differentiable ℂ f) (l : Li
     have hzero : (partialDeriv i)^[l.length + 1] (listRem i (partialDslope i f ζ) l) = 0 := by
       rw [iterate_succ_apply', ih hg, partialDeriv_zero_fun]
     rw [List.length_cons, hsplit,
-      iterate_partialDeriv_add (differentiable_comp_update_const i ζ fun _ ↦ hf _) (by fun_prop),
+      iterate_partialDeriv_add (differentiable_comp_update_const i ζ hf.differentiableOn) (by fun_prop),
       hconst, iterate_partialDeriv_sub_smul_self hh, ih hg, hzero]
     ext z
     simp
@@ -385,7 +385,9 @@ private theorem norm_listQuot_le [Fintype ι] [CompleteSpace E] {r R M : ℝ}
   | cons ζ l ih =>
     have := ih (differentiable_partialDslope hf i ζ)
       (fun ζ' h ↦ hl ζ' (List.mem_cons_of_mem _ h))
-      (fun w hw ↦ norm_partialDslope_le hf (hl ζ List.mem_cons_self) hrR hM hw)
+      (fun w hw ↦ norm_partialDslope_le
+        (differentiable_comp_update w i hf.differentiableOn).differentiableOn
+        (hl ζ List.mem_cons_self) hrR hM hw)
     calc ‖listQuot i f (ζ :: l) z‖ ≤ (2 / (R - r)) ^ l.length * (2 * M / (R - r)) := this
       _ = (2 / (R - r)) ^ (ζ :: l).length * M := by
         rw [List.length_cons, pow_succ]
@@ -403,7 +405,8 @@ private theorem norm_listRem_le [Fintype ι] [CompleteSpace E] {r R M : ℝ}
     have hRr : R - r ≠ 0 := (sub_pos.2 hrR).ne'
     have h₁ := ih (differentiable_partialDslope hf i ζ)
       (fun ζ' h ↦ hl ζ' (List.mem_cons_of_mem _ h))
-      (fun w hw ↦ norm_partialDslope_le hf hζ hrR hM hw)
+      (fun w hw ↦ norm_partialDslope_le
+        (differentiable_comp_update w i hf.differentiableOn).differentiableOn hζ hrR hM hw)
     have h₂ := norm_apply_update_le (i := i) (hζ.trans hrR.le) hM hz
     have h₃ : ‖z i - ζ‖ ≤ R + r :=
       (norm_sub_le _ _).trans (add_le_add ((norm_le_pi_norm z i).trans hz) hζ)
@@ -564,7 +567,7 @@ theorem partialModByMonic_apply_eq_zero (hP : P.Monic) (hf : Differentiable ℂ 
   let g : (ι → ℂ) → E := fun w ↦ f (update z i (w i))
   have := Fintype.ofFinite ι
   have hg : Differentiable ℂ g :=
-    (differentiable_comp_update z i fun _ ↦ hf _).comp (differentiable_apply i)
+    (differentiable_comp_update z i hf.differentiableOn).comp (differentiable_apply i)
   have hg0 : partialModByMonic i g P = 0 := by
     refine (partialModByMonic_eq_zero_iff hP hg).2 fun ζ κ hκ w ↦ ?_
     have h₁ := congrFun (iteratedDeriv_comp_update hg i w κ) ζ

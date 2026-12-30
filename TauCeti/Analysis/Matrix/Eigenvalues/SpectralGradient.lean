@@ -211,10 +211,11 @@ theorem re_trace_spectralGradient_mul_self_of_homogeneous (hA : A.IsHermitian)
 eigenvalues, since `∂ᵢ f(μ) = ∂ⱼ f(μ)` whenever `μᵢ = μⱼ`. -/
 theorem spectralGradientWeights_eq_of_eigenvalues_eq (hA : A.IsHermitian)
     {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
-    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)), ∀ μ, f (μ ∘ σ) = f μ) {i j : ι}
+    (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),
+      (fun μ ↦ f (μ ∘ σ)) =ᶠ[𝓝 hA.eigenvalues₀] f) {i j : ι}
     (h : hA.eigenvalues i = hA.eigenvalues j) :
     hA.spectralGradientWeights f i = hA.spectralGradientWeights f j :=
-  TauCeti.fderiv_apply_single_eq_of_comp_swap (.of_forall (hf _)) h 1
+  TauCeti.fderiv_apply_single_eq_of_comp_swap (hf _) h 1
 
 /-- **The gradient acts on every eigenvector by its weight.** For a symmetric `f`, if `u` is an
 eigenvector of `A` for the sorted eigenvalue `λₖ(A)`, then `∇F_f(A) u = ∂ₖ f(λ(A)) u`. The vector
@@ -231,7 +232,7 @@ theorem spectralGradient_mulVec_of_mulVec_eq (hA : A.IsHermitian)
     funext i
     rw [mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
     by_cases hi : hA.eigenvalues i = hA.eigenvalues₀ k
-    · rw [hA.spectralGradientWeights_eq_of_eigenvalues_eq hf
+    · rw [hA.spectralGradientWeights_eq_of_eigenvalues_eq (fun σ ↦ .of_forall (hf σ))
         (hi.trans (hA.eigenvalues_apply_equivOfCardEq k).symm),
         spectralGradientWeights_equivOfCardEq]
     · rw [hA.star_eigenvectorUnitary_mulVec_apply_eq_zero hu hi, mul_zero, mul_zero]
