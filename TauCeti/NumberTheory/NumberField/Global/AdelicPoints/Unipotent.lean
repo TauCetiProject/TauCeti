@@ -16,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.CentralSeries
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Coconnected
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
-import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
