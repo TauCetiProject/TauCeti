@@ -208,6 +208,7 @@ theorem span_range_appTop_eq_top_of_isPullback {R R' : Type u} [CommRing R] [Com
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g ⊤ H.toCommSq
   have h : Algebra.IsPushout R R' Γ(X, ⊤) Γ(Y, ⊤) :=
     Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H (isAffineOpen_top X)
+  -- The algebra map `Γ(X, ⊤) → Γ(Y, ⊤)` is `g.appTop`, by definition of the local instance.
   exact h.out.span_range_eq_top
 
 /-- Let `Y` be an affine scheme over `R'` and `φ : A →ₐ[R] Γ(Y, ⊤)` a homomorphism of `R`-algebras
@@ -231,6 +232,7 @@ theorem isPullback_isoSpec_hom_SpecMap_of_isBaseChange {R R' : Type u} [CommRing
   intro A _ _ φ hφ
   let : Algebra A Γ(Y, ⊤) := (φ : A →+* Γ(Y, ⊤)).toAlgebra
   have : IsScalarTower R A Γ(Y, ⊤) := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  -- The algebra map `A → Γ(Y, ⊤)` is `φ`, by definition of the local instance.
   have : Algebra.IsPushout R R' A Γ(Y, ⊤) := ⟨hφ⟩
   have := Algebra.IsPushout.symm this
   have hp : Y.isoSpec.hom ≫ Spec.algebraMap R' Γ(Y, ⊤) = p := by

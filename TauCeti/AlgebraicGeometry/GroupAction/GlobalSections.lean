@@ -22,7 +22,7 @@ canonical morphism `X ⟶ Spec Γ(X, ⊤)` is `G`-equivariant for these two acti
 If `X` is a scheme over `Spec R`, and `G` also acts on the ring `R` in such a way that the structure
 morphism is equivariant, the action on `Γ(X, ⊤)` is semilinear over `R`
 (`AlgebraicGeometry.Scheme.globalSectionsMulSemiringAction_smul_algebraMap` and
-`AlgebraicGeometry.Scheme.globalSectionsMulSemiringAction_smul_smul`).
+`AlgebraicGeometry.Scheme.globalSectionsMulSemiringAction_smul_distrib_smul`).
 -/
 
 public section
@@ -71,7 +71,7 @@ theorem Scheme.globalSectionsMulSemiringAction_smul_algebraMap
 
 /-- If `G` acts on a scheme `X` over `Spec R` and on `R`, and the structure morphism is equivariant,
 then the action of `G` on the global functions on `X` is semilinear over `R`. -/
-theorem Scheme.globalSectionsMulSemiringAction_smul_smul
+theorem Scheme.globalSectionsMulSemiringAction_smul_distrib_smul
     (hσ : ∀ g, (σ g).asIso.hom ≫ (X ↘ Spec (.of R)) =
       (X ↘ Spec (.of R)) ≫ (specAction R G g).asIso.hom) (g : G) (r : R) (a : Γ(X, ⊤)) :
     letI := Scheme.globalSectionsMulSemiringAction σ

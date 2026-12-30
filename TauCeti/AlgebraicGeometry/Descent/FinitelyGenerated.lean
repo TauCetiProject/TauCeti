@@ -56,36 +56,17 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-/-- **Effective descent of affine schemes from a finitely generated extension.** Let `E` be a field
-of characteristic zero and `Ω` an algebraically closed extension of `E` of infinite transcendence
-degree. Let `P` be a scheme over `Ω` with a semilinear system `σ`, that is, endomorphisms `σ g` over
-the automorphisms `g` of `Ω / E` with `σ (g * h) = σ g ≫ σ h`. Suppose that, for some finitely
-generated extension `L` of `E` in `Ω`, the scheme `P` is the base change of an affine scheme `X₀`
-over `L`, with projection invariant under `σ g` for all `g` fixing `L`. Then `P` is the base change
-of an affine scheme `X` over `E`, with projection invariant under all `σ g`, and `X₀` is the base
-change of `X` to `L`, compatibly with the projections from `P`. -/
-theorem exists_isPullback_of_isPullback_of_fg {E Ω : Type u} [Field E] [CharZero E] [Field Ω]
-    [IsAlgClosed Ω] [Algebra E Ω] (hΩ : ℵ₀ ≤ Algebra.trdeg E Ω) {P : Scheme.{u}}
+/-- The construction of the model `X` in `exists_isPullback_of_isPullback_of_fg`: it is the spectrum
+of the ring of invariant global functions on `P`. -/
+private theorem exists_isPullback_of_isPullback_of_fg_aux {E Ω : Type u} [Field E] [CharZero E]
+    [Field Ω] [IsAlgClosed Ω] [Algebra E Ω] (hΩ : ℵ₀ ≤ Algebra.trdeg E Ω) {P : Scheme.{u}}
     {s : P ⟶ Spec (.of Ω)} {σ : Gal(Ω/E) → (P ⟶ P)} (hσmul : ∀ g h, σ (g * h) = σ g ≫ σ h)
     (hσs : ∀ g, σ g ≫ s = s ≫ specComap Ω Gal(Ω/E) g)
     {L : IntermediateField E Ω} (hL : L.FG) {X₀ : Scheme.{u}} [IsAffine X₀]
     {f₀ : X₀ ⟶ Spec (.of L)} {π₀ : P ⟶ X₀} (hP₀ : IsPullback π₀ s f₀ (Spec.algebraMap L Ω))
     (hσπ₀ : ∀ g ∈ L.fixingSubgroup, σ g ≫ π₀ = π₀) :
-    ∃ (X : Scheme.{u}) (f : X ⟶ Spec (.of E)) (π : P ⟶ X) (q : X₀ ⟶ X), IsAffine X ∧
-      IsPullback π s f (Spec.algebraMap E Ω) ∧ (∀ g, σ g ≫ π = π) ∧
-      π₀ ≫ q = π ∧ IsPullback q f₀ f (Spec.algebraMap E L) := by
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap E L).injective
-  suffices h : ∃ (X : Scheme.{u}) (f : X ⟶ Spec (.of E)) (π : P ⟶ X), IsAffine X ∧
-      IsPullback π s f (Spec.algebraMap E Ω) ∧ ∀ g, σ g ≫ π = π by
-    obtain ⟨X, f, π, hX, hP, hσπ⟩ := h
-    have hσs' (g : Gal(Ω/L)) :
-        σ (g.restrictScalars E) ≫ s = s ≫ specComap Ω Gal(Ω/L) g := by
-      have hg : (g.restrictScalars E : Ω →+* Ω) = (g : Ω →+* Ω) :=
-        RingHom.ext fun a ↦ by simp only [RingHom.coe_coe, AlgEquiv.restrictScalars_apply]
-      rw [hσs, specComap_algEquiv, specComap_algEquiv, hg]
-    obtain ⟨q, hq, -⟩ := existsUnique_comp_eq_and_isPullback_of_isInvariant hσs' hP₀
-      (fun g ↦ hσπ₀ _ (L.restrictScalars_mem_fixingSubgroup g)) hP fun g ↦ hσπ _
-    exact ⟨X, f, π, q, hX, hP, hσπ, hq⟩
+    ∃ (X : Scheme.{u}) (f : X ⟶ Spec (.of E)) (π : P ⟶ X), IsAffine X ∧
+      IsPullback π s f (Spec.algebraMap E Ω) ∧ ∀ g, σ g ≫ π = π := by
   have : IsAffine P := .of_isPullback hP₀
   have hσ1 : σ 1 = 𝟙 P := by
     refine hP₀.hom_ext ?_ ?_
@@ -108,25 +89,56 @@ theorem exists_isPullback_of_isPullback_of_fg {E Ω : Type u} [Field E] [CharZer
   have hsmul (g : Gal(Ω/E)) (x : Γ(P, ⊤)) : g • x = (σ g).appTop x := by
     rw [globalSectionsMulSemiringAction_smul_def, hact, inv_inv]
   have hsemi (g : Gal(Ω/E)) (a : Ω) (x : Γ(P, ⊤)) : g • (a • x) = g a • (g • x) :=
-    globalSectionsMulSemiringAction_smul_smul (σ := act)
+    globalSectionsMulSemiringAction_smul_distrib_smul (σ := act)
       -- The local `Over` instance takes `s` as the structure morphism of `P`.
       (fun g ↦ by rw [hact, specAction_asIso_hom]; exact hσs g⁻¹) g a x
   have : SMulCommClass Gal(Ω/E) E Γ(P, ⊤) := ⟨fun g c x ↦ by
     rw [← algebraMap_smul Ω c x, hsemi, g.commutes, algebraMap_smul]⟩
-  -- The model is the spectrum of the ring of invariant global functions.
+  let ψ := MulSemiringAction.toAlgAut Gal(Ω/E) E Γ(P, ⊤)
+  have hψ (g : Gal(Ω/E)) (x : Γ(P, ⊤)) : ψ g x = g • x := by
+    rw [MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply]
   let S := FixedPoints.subalgebra E Γ(P, ⊤) Gal(Ω/E)
   refine ⟨_, _, _, inferInstance, isPullback_isoSpec_hom_SpecMap_of_isBaseChange s S.val
-    ((MulSemiringAction.toAlgAut Gal(Ω/E) E Γ(P, ⊤)).isBaseChange_fixedSubalgebra_of_fg hΩ hsemi hL
-      ?_ S fun _ ↦ FixedPoints.mem_subalgebra), fun g ↦ ?_⟩
+    (ψ.isBaseChange_fixedSubalgebra_of_fg hΩ (by simpa only [hψ] using hsemi) hL ?_ S
+      fun x ↦ by simp only [hψ, S, FixedPoints.mem_subalgebra]), fun g ↦ ?_⟩
   · rw [eq_top_iff, ← hspan]
     refine Submodule.span_mono ?_
     rintro _ ⟨b, rfl⟩ g hg
-    rw [MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply, hsmul,
-      ← CommRingCat.comp_apply, ← Hom.comp_appTop, hσπ₀ g hg]
+    rw [hψ, hsmul, ← CommRingCat.comp_apply, ← Hom.comp_appTop, hσπ₀ g hg]
   · rw [← Scheme.isoSpec_hom_naturality_assoc, ← Spec.map_comp]
     congr 2
     ext x
     simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, RingHom.coe_coe,
       Subalgebra.coe_val, ← hsmul] using FixedPoints.mem_subalgebra.1 x.property g
+
+/-- **Effective descent of affine schemes from a finitely generated extension.** Let `E` be a field
+of characteristic zero and `Ω` an algebraically closed extension of `E` of infinite transcendence
+degree. Let `P` be a scheme over `Ω` with a semilinear system `σ`, that is, endomorphisms `σ g` over
+the automorphisms `g` of `Ω / E` with `σ (g * h) = σ g ≫ σ h`. Suppose that, for some finitely
+generated extension `L` of `E` in `Ω`, the scheme `P` is the base change of an affine scheme `X₀`
+over `L`, with projection invariant under `σ g` for all `g` fixing `L`. Then `P` is the base change
+of an affine scheme `X` over `E`, with projection invariant under all `σ g`, and `X₀` is the base
+change of `X` to `L`, compatibly with the projections from `P`. -/
+theorem exists_isPullback_of_isPullback_of_fg {E Ω : Type u} [Field E] [CharZero E] [Field Ω]
+    [IsAlgClosed Ω] [Algebra E Ω] (hΩ : ℵ₀ ≤ Algebra.trdeg E Ω) {P : Scheme.{u}}
+    {s : P ⟶ Spec (.of Ω)} {σ : Gal(Ω/E) → (P ⟶ P)} (hσmul : ∀ g h, σ (g * h) = σ g ≫ σ h)
+    (hσs : ∀ g, σ g ≫ s = s ≫ specComap Ω Gal(Ω/E) g)
+    {L : IntermediateField E Ω} (hL : L.FG) {X₀ : Scheme.{u}} [IsAffine X₀]
+    {f₀ : X₀ ⟶ Spec (.of L)} {π₀ : P ⟶ X₀} (hP₀ : IsPullback π₀ s f₀ (Spec.algebraMap L Ω))
+    (hσπ₀ : ∀ g ∈ L.fixingSubgroup, σ g ≫ π₀ = π₀) :
+    ∃ (X : Scheme.{u}) (f : X ⟶ Spec (.of E)) (π : P ⟶ X) (q : X₀ ⟶ X), IsAffine X ∧
+      IsPullback π s f (Spec.algebraMap E Ω) ∧ (∀ g, σ g ≫ π = π) ∧
+      π₀ ≫ q = π ∧ IsPullback q f₀ f (Spec.algebraMap E L) := by
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap E L).injective
+  obtain ⟨X, f, π, hX, hP, hσπ⟩ :=
+    exists_isPullback_of_isPullback_of_fg_aux hΩ hσmul hσs hL hP₀ hσπ₀
+  have hσs' (g : Gal(Ω/L)) :
+      σ (g.restrictScalars E) ≫ s = s ≫ specComap Ω Gal(Ω/L) g := by
+    have hg : (g.restrictScalars E : Ω →+* Ω) = (g : Ω →+* Ω) :=
+      RingHom.ext fun a ↦ by simp only [RingHom.coe_coe, AlgEquiv.restrictScalars_apply]
+    rw [hσs, specComap_algEquiv, specComap_algEquiv, hg]
+  obtain ⟨q, hq, -⟩ := existsUnique_comp_eq_and_isPullback_of_isInvariant hσs' hP₀
+    (fun g ↦ hσπ₀ _ (L.restrictScalars_mem_fixingSubgroup g)) hP fun g ↦ hσπ _
+  exact ⟨X, f, π, q, hX, hP, hσπ, hq⟩
 
 end AlgebraicGeometry.Scheme

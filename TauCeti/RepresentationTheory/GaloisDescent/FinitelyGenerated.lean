@@ -88,7 +88,7 @@ variable {E Ω V : Type*} [Field E] [Field Ω] [Algebra E Ω]
   [AddCommGroup V] [Module E V] [Module Ω V] {ρ : Representation E Gal(Ω/E) V}
 
 /-- The vectors fixed by the automorphisms of `Ω` over `K`. -/
-private noncomputable def fixedBy (ρ : Representation E Gal(Ω/E) V) (K : IntermediateField E Ω) :
+private noncomputable abbrev fixedBy (ρ : Representation E Gal(Ω/E) V) (K : IntermediateField E Ω) :
     Submodule E V :=
   Representation.invariants (ρ.comp K.fixingSubgroup.subtype)
 
@@ -230,10 +230,10 @@ private theorem specialize_mem_fixedBy [IsAlgClosed Ω] [CharZero E]
     let φ : Gal(Ω/K) := K.fixingSubgroupEquiv ⟨τ, hτ⟩
     simpa only [φ, coe_fixingSubgroupEquiv_apply] using
       (transcendental_algHom_iff φ φ.injective).2 ht
-  have hst : Transcendental (adj K s) t := ht.adjoin_simple_comm hs
-  have hrt' : Transcendental (adj K r) t := ht.adjoin_simple_comm hrt
-  have hrτ' : Transcendental (adj K r) (τ t) := hτt.adjoin_simple_comm hrτ
-  have hsr : Transcendental (adj (adj K t) r) s := hs.adjoin_simple_comm hrts
+  have hst : Transcendental (adj K s) t := ht.adjoin_simple hs
+  have hrt' : Transcendental (adj K r) t := ht.adjoin_simple hrt
+  have hrτ' : Transcendental (adj K r) (τ t) := hτt.adjoin_simple hrτ
+  have hsr : Transcendental (adj (adj K t) r) s := hs.adjoin_simple hrts
   -- move `t` to `r`, fixing `s`
   obtain ⟨τ₁, hτ₁, rfl⟩ := hst.exists_mem_fixingSubgroup_apply_eq hrs
   -- move `t` to `τ t`, fixing `r`
@@ -350,7 +350,7 @@ theorem span_invariants_eq_top_of_fg [IsAlgClosed Ω] [CharZero E]
   · rw [← h]
     congr 2
     ext v
-    simp [mem_fixedBy, Representation.mem_invariants]
+    simp [Representation.mem_invariants]
   · rw [eq_top_iff]
     refine hx.ge.trans (Submodule.span_le.2 fun w hw ↦ ?_)
     by_cases hxK : IsAlgebraic K x
