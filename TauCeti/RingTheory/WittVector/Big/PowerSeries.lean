@@ -544,17 +544,26 @@ private theorem expand_prodOneSubCMulXPow_coeff (N n : ℕ) (hn : n ≠ 0)
   rw [coeff_verschiebung_mul, coeff_restrict_of_mem _ _ ((TruncationSet.Ioc_div N n).ge hd')]
   simp only [map_sub, map_one, map_mul, expand_C, map_pow, expand_X, pow_mul]
 
+open BigWittVector in
 /-- **Verschiebung on truncated series.** Substitution of `X ^ n` through degree `N`
-corresponds to `V_n` on vectors through degree `N / n`. The restriction identifies
-the latter interval with the divided truncation set, even when `n > N`. -/
-@[simp] theorem jetExpand_truncatedPowerSeriesEquiv (N n : ℕ) (hn : n ≠ 0)
-    (x : BigWittVector (TruncationSet.Ioc (N / n)) R) :
-    jetExpand (R := R) n hn (Nat.lt_mul_div_succ N (Nat.pos_of_ne_zero hn))
-        (truncatedPowerSeriesEquiv R (N / n) x).toMul.val =
-      (truncatedPowerSeriesEquiv R N (BigWittVector.verschiebung n
-        (BigWittVector.restrict (TruncationSet.Ioc_div N n).le x))).toMul.val := by
+corresponds to `V_n` after restricting the source to degrees through `N / n`.
+In particular, a source through degree `L` suffices for target degree `L * n`. -/
+@[simp] theorem jetExpand_truncatedPowerSeriesEquiv {L N : ℕ} (n : ℕ) (hn : n ≠ 0)
+    (h : N + 1 ≤ n * (L + 1)) (x : BigWittVector (TruncationSet.Ioc L) R) :
+    jetExpand (R := R) n hn h (truncatedPowerSeriesEquiv R L x).toMul.val =
+      (truncatedPowerSeriesEquiv R N (verschiebung n
+        (restrict ((TruncationSet.Ioc_div N n).le.trans (TruncationSet.monotone_Ioc
+          (Nat.le_of_lt_succ (Nat.div_lt_of_lt_mul h)))) x))).toMul.val := by
+  have hL : N / n ≤ L := Nat.le_of_lt_succ (Nat.div_lt_of_lt_mul h)
+  have hN := Nat.lt_mul_div_succ N (Nat.pos_of_ne_zero hn)
+  have he := algHomOfDvd_jetExpand (R := R) n hn h (Nat.succ_le_succ hL) le_rfl hN
+    (truncatedPowerSeriesEquiv R L x).toMul.val
+  rw [AdjoinRoot.algHomOfDvd_self, AlgHom.id_apply,
+    algHomOfDvd_truncatedPowerSeriesEquiv hL] at he
+  rw [he, ← restrict_restrict (TruncationSet.Ioc_div N n).le
+    (TruncationSet.monotone_Ioc hL)]
   refine apply_truncatedPowerSeriesEquiv_of_apply_prod
-    (jetExpand (R := R) n hn (Nat.lt_mul_div_succ N (Nat.pos_of_ne_zero hn))).toRingHom x _ ?_
+    (jetExpand (R := R) n hn hN).toRingHom _ _ ?_
   rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, jetExpand_jet,
     expand_prodOneSubCMulXPow_coeff N]
 
