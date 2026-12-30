@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 public import TauCeti.Probability.RandomSums.Coordinates
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Analysis.Normed.Operator.RingOpNorm.UniformBoundedness
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.Probability.RandomSums.LpC0
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
@@ -83,10 +84,10 @@ theorem exists_tendsto_truncation (hp : p ≠ ∞) {C : ℝ} (hC : ∀ t, ‖h.t
     (l := atTop) (.of_forall hC) (by
       rintro _ ⟨φ, x, rfl⟩
       exact h.exists_tendsto_truncation_tensor hp hC φ x)
-  have hbound : ‖P‖ ≤ C := by
-    refine opNorm_le_bound P ((norm_nonneg (h.truncation E ∅)).trans (hC ∅)) fun F ↦ ?_
-    exact le_of_tendsto (hP F).norm (.of_forall fun t ↦
-      (h.truncation E t).le_of_opNorm_le (hC t) F)
+  have hbound : ‖P‖ ≤ C :=
+    (ringOpNorm_eq_opNorm P).symm.trans_le <|
+      P.ringOpNorm_le_of_tendsto (h.truncation E) hP
+        (.of_forall fun t ↦ (ringOpNorm_eq_opNorm _).trans_le (hC t))
   refine ⟨P, hbound, hP, fun G ↦ tendsto_nhds_unique (hP G) (Metric.tendsto_nhds.mpr ?_)⟩
   intro ε hε
   filter_upwards [h.eventually_dist_truncation_lt G C hε] with t ht
