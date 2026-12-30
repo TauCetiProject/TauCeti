@@ -8,16 +8,18 @@ module
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence.Bilinear
 import TauCeti.Topology.Algebra.Support
 
 /-!
 # Integrating a variable bilinear form in two directional derivatives
 
 Let `v` be a compactly supported `C¹` map on a finite-dimensional real space `E` and let `B` be a
-`C¹` family of bilinear forms on its target. For constant directions `p` and `q` the antisymmetric
-combination `B(∂_p v, ∂_q v) - B(∂_q v, ∂_p v)` is a divergence up to terms with only one
-derivative of `v`:
+`C¹` family of bilinear forms on its target, with values in a normed space. For constant directions
+`p` and `q` the antisymmetric combination `B(∂_p v, ∂_q v) - B(∂_q v, ∂_p v)` is a divergence up to
+terms with only one derivative of `v`:
 
 `∫ (B(∂_p v, ∂_q v) - B(∂_q v, ∂_p v)) = ∫ ((∂_q B)(v, ∂_p v) - (∂_p B)(v, ∂_q v))`.
 
@@ -32,13 +34,9 @@ be of first order, and how the cross terms in the energy of a Dirac operator are
 
 ## Main results
 
-* `TauCeti.tendsto_integral_bilinear_of_tendstoUniformly`: integrals of a variable bilinear form
-  pass to uniform limits of maps supported in a fixed compact set.
 * `TauCeti.integral_bilinear_fderiv_sub_swap`: the integral identity for constant directions.
-* `TauCeti.exists_abs_integral_bilinear_fderiv_le_of_skew`: for skew `B` and vector fields `p`, `q`,
-  `|∫ B(∂_p v, ∂_q v)| ≤ C ∫ ‖v‖ ‖Dv‖`, uniformly for `v` supported in a compact set.
-* `TauCeti.two_mul_mul_integral_norm_mul_norm_fderiv_le`:
-  `2 t ∫ ‖v‖ ‖Dv‖ ≤ t² ∫ ‖v‖² + ∫ ‖Dv‖²`.
+* `TauCeti.exists_norm_integral_bilinear_fderiv_le_of_skew`: for skew `B` and vector fields `p`,
+  `q`, `‖∫ B(∂_p v, ∂_q v)‖ ≤ C ∫ ‖v‖ ‖Dv‖`, uniformly for `v` supported in a compact set.
 
 ## References
 
@@ -53,62 +51,16 @@ open scoped Topology ContDiff
 
 namespace TauCeti
 
-/-- **Integrals of a variable bilinear form pass to uniform limits.** Let `B` be a continuous family
-of bilinear forms, and let the continuous maps `f n`, which vanish off a fixed compact set, and
-`g n` converge uniformly to `f₀` and `g₀`. Then `∫ B(f n, g n) → ∫ B(f₀, g₀)`. -/
-theorem tendsto_integral_bilinear_of_tendstoUniformly {X α F G H : Type*} [TopologicalSpace X]
-    [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
-    [IsFiniteMeasureOnCompacts μ] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
-    [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H] [SecondCountableTopologyEither X H]
-    {l : Filter α} [l.IsCountablyGenerated] {B : X → F →L[ℝ] G →L[ℝ] H} (hB : Continuous B)
-    {f : α → X → F} {g : α → X → G} {f₀ : X → F} {g₀ : X → G} {K : Set X} (hK : IsCompact K)
-    (hf : ∀ n, Continuous (f n)) (hg : ∀ n, Continuous (g n)) (hf0 : ∀ n, ∀ x ∉ K, f n x = 0)
-    (hlf : TendstoUniformly f f₀ l) (hlg : TendstoUniformly g g₀ l) :
-    Tendsto (fun n ↦ ∫ x, B x (f n x) (g n x) ∂μ) l (𝓝 (∫ x, B x (f₀ x) (g₀ x) ∂μ)) := by
-  rcases l.eq_or_neBot with rfl | hl
-  · exact tendsto_bot
-  obtain ⟨CB, hCB⟩ := hK.exists_bound_of_continuousOn (f := B) hB.continuousOn
-  obtain ⟨Cf, hCf⟩ := hK.exists_bound_of_continuousOn
-    (hlf.continuous (.of_forall hf)).continuousOn
-  obtain ⟨Cg, hCg⟩ := hK.exists_bound_of_continuousOn
-    (hlg.continuous (.of_forall hg)).continuousOn
-  have hnear {k : α → X → ℝ} {k₀ : X → ℝ} (h : TendstoUniformly k k₀ l) :
-      ∀ᶠ n in l, ∀ x, k n x ≤ k₀ x + 1 := by
-    filter_upwards [Metric.tendstoUniformly_iff.1 h 1 one_pos] with n hn x
-    have h1 := hn x
-    rw [Real.dist_eq, abs_lt] at h1
-    linarith
-  refine tendsto_integral_filter_of_dominated_convergence
-    (K.indicator fun _ ↦ CB * (Cf + 1) * (Cg + 1))
-    (.of_forall fun n ↦ ((hB.clm_apply (hf n)).clm_apply (hg n)).aestronglyMeasurable) ?_
-    ((integrableOn_const hK.measure_lt_top.ne).integrable_indicator hK.measurableSet)
-    (.of_forall fun x ↦ ?_)
-  · filter_upwards [hnear (uniformContinuous_norm.comp_tendstoUniformly hlf),
-      hnear (uniformContinuous_norm.comp_tendstoUniformly hlg)] with n h1 h2
-    refine .of_forall fun x ↦ ?_
-    by_cases hx : x ∈ K
-    · rw [indicator_of_mem hx]
-      have hCB0 := (norm_nonneg _).trans (hCB x hx)
-      have h1' : ‖f n x‖ ≤ Cf + 1 := (h1 x).trans (add_le_add_left (hCf x hx) 1)
-      have h2' : ‖g n x‖ ≤ Cg + 1 := (h2 x).trans (add_le_add_left (hCg x hx) 1)
-      calc ‖B x (f n x) (g n x)‖ ≤ ‖B x‖ * ‖f n x‖ * ‖g n x‖ := (B x).le_opNorm₂ _ _
-        _ ≤ CB * (Cf + 1) * (Cg + 1) := by
-          have := (norm_nonneg _).trans h1'
-          gcongr
-          exact hCB x hx
-    · simp [hx, hf0 n x hx]
-  · have hc : Continuous fun z : F × G ↦ B x z.1 z.2 := by fun_prop
-    exact (hc.tendsto (f₀ x, g₀ x)).comp ((hlf.tendsto_at x).prodMk_nhds (hlg.tendsto_at x))
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 section Bilinear
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-- The identity `integral_bilinear_fderiv_sub_swap` for maps of class `C²`. -/
-private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F →L[ℝ] F →L[ℝ] ℝ}
+private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F →L[ℝ] F →L[ℝ] W}
     (hB : ContDiff ℝ 1 B) {v : E → F} (hv : ContDiff ℝ 2 v) (hvc : HasCompactSupport v)
     (p q : E) :
     ∫ x, (B x (fderiv ℝ v x p) (fderiv ℝ v x q) - B x (fderiv ℝ v x q) (fderiv ℝ v x p)) ∂μ =
@@ -134,7 +86,7 @@ private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F �
     integral_fderiv_apply_eq_zero_of_hasCompactSupport (hf p) (hfc p) q, sub_zero] at h0
   have hsymm (x : E) : fderiv ℝ (fderiv ℝ v) x p q = fderiv ℝ (fderiv ℝ v) x q p :=
     (hv.contDiffAt.isSymmSndFDerivAt (by simp)).eq p q
-  have hcont (C : E → F →L[ℝ] F →L[ℝ] ℝ) (hC : Continuous C) (f g : E → F) (hf : Continuous f)
+  have hcont (C : E → F →L[ℝ] F →L[ℝ] W) (hC : Continuous C) (f g : E → F) (hf : Continuous f)
       (hg : Continuous g) (h : ∀ x ∉ tsupport v, g x = 0) :
       Integrable (fun x ↦ C x (f x) (g x)) μ :=
     ((hC.clm_apply hf).clm_apply hg).integrable_of_hasCompactSupport
@@ -146,7 +98,7 @@ private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F �
   rw [← sub_eq_zero, ← integral_sub, ← h0]
   · refine integral_congr_ae (.of_forall fun x ↦ ?_)
     simp only [hderiv, hsymm x]
-    ring
+    abel
   · exact (hcont B hB.continuous _ _ (hdv p).continuous (hdv q).continuous (hz q)).sub
       (hcont B hB.continuous _ _ (hdv q).continuous (hdv p).continuous (hz p))
   · exact (hcont _ (hB' q) _ _ hv.continuous (hdv p).continuous (hz p)).sub
@@ -154,11 +106,8 @@ private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F �
 
 variable [CompleteSpace F]
 
-/-- **The antisymmetric part of a variable bilinear form in two directional derivatives.** For a
-`C¹` family `B` of bilinear forms, a compactly supported `C¹` map `v` and directions `p`, `q`,
-
-`∫ (B(∂_p v, ∂_q v) - B(∂_q v, ∂_p v)) = ∫ ((∂_q B)(v, ∂_p v) - (∂_p B)(v, ∂_q v))`. -/
-theorem integral_bilinear_fderiv_sub_swap {B : E → F →L[ℝ] F →L[ℝ] ℝ}
+/-- The identity `integral_bilinear_fderiv_sub_swap` for a globally `C¹` family of forms. -/
+private theorem integral_bilinear_fderiv_sub_swap_of_contDiff {B : E → F →L[ℝ] F →L[ℝ] W}
     (hB : ContDiff ℝ 1 B) {v : E → F} (hv : ContDiff ℝ 1 v) (hvc : HasCompactSupport v)
     (p q : E) :
     ∫ x, (B x (fderiv ℝ v x p) (fderiv ℝ v x q) - B x (fderiv ℝ v x q) (fderiv ℝ v x p)) ∂μ =
@@ -178,19 +127,19 @@ theorem integral_bilinear_fderiv_sub_swap {B : E → F →L[ℝ] F →L[ℝ] ℝ
   have hB' (r : E) : Continuous fun x ↦ fderiv ℝ B x r :=
     (hB.continuous_fderiv one_ne_zero).clm_apply continuous_const
   have hint {k : E → F} (hk : ContDiff ℝ 1 k) (hkc : HasCompactSupport k)
-      {C : E → F →L[ℝ] F →L[ℝ] ℝ} (hC : Continuous C) {f : E → F} (hf : Continuous f) (r : E) :
+      {C : E → F →L[ℝ] F →L[ℝ] W} (hC : Continuous C) {f : E → F} (hf : Continuous f) (r : E) :
       Integrable (fun x ↦ C x (f x) (fderiv ℝ k x r)) μ :=
     ((hC.clm_apply hf).clm_apply (hc hk r)).integrable_of_hasCompactSupport
       (.intro hkc.isCompact fun x hx ↦ by simp [fderiv_of_notMem_tsupport ℝ hx])
   have hgc (n : ℕ) : HasCompactSupport (g n) :=
     hK.of_isClosed_subset (isClosed_tsupport _) (hg n).2
-  have hL := (tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) hB.continuous hK
+  have hL := (MeasureTheory.tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) hB.continuous hK
     (fun n ↦ hc (hgn n) p) (fun n ↦ hc (hgn n) q) (hz p) (hdir p) (hdir q)).sub
-    (tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) hB.continuous hK
+    (MeasureTheory.tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) hB.continuous hK
       (fun n ↦ hc (hgn n) q) (fun n ↦ hc (hgn n) p) (hz q) (hdir q) (hdir p))
-  have hR := (tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) (hB' q) hK
+  have hR := (MeasureTheory.tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) (hB' q) hK
     (fun n ↦ (hgn n).continuous) (fun n ↦ hc (hgn n) p) hz0 hg0 (hdir p)).sub
-    (tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) (hB' p) hK
+    (MeasureTheory.tendsto_integral_bilinear_of_tendstoUniformly (μ := μ) (hB' p) hK
       (fun n ↦ (hgn n).continuous) (fun n ↦ hc (hgn n) q) hz0 hg0 (hdir q))
   rw [integral_sub (hint hv hvc hB.continuous (hc hv p) q)
       (hint hv hvc hB.continuous (hc hv q) p),
@@ -203,35 +152,52 @@ theorem integral_bilinear_fderiv_sub_swap {B : E → F →L[ℝ] F →L[ℝ] ℝ
     integral_sub (hint (hgn n) (hgc n) (hB' q) (hgn n).continuous p)
       (hint (hgn n) (hgc n) (hB' p) (hgn n).continuous q), eq_comm] at h
 
+/-- **The antisymmetric part of a variable bilinear form in two directional derivatives.** Let `v`
+be a compactly supported `C¹` map and `B` a family of bilinear forms which is `C¹` at the points of
+the support of `v`. For all directions `p`, `q`,
+
+`∫ (B(∂_p v, ∂_q v) - B(∂_q v, ∂_p v)) = ∫ ((∂_q B)(v, ∂_p v) - (∂_p B)(v, ∂_q v))`. -/
+theorem integral_bilinear_fderiv_sub_swap {B : E → F →L[ℝ] F →L[ℝ] W} {v : E → F}
+    (hB : ∀ x ∈ tsupport v, ContDiffAt ℝ 1 B x) (hv : ContDiff ℝ 1 v) (hvc : HasCompactSupport v)
+    (p q : E) :
+    ∫ x, (B x (fderiv ℝ v x p) (fderiv ℝ v x q) - B x (fderiv ℝ v x q) (fderiv ℝ v x p)) ∂μ =
+      ∫ x, (fderiv ℝ B x q (v x) (fderiv ℝ v x p) - fderiv ℝ B x p (v x) (fderiv ℝ v x q)) ∂μ := by
+  obtain ⟨B', hB', -, hBB'⟩ := hvc.isCompact.exists_contDiff_eventuallyEq 1 hB
+  convert integral_bilinear_fderiv_sub_swap_of_contDiff (μ := μ) hB' hv hvc p q using 3 with x x
+  · by_cases hx : x ∈ tsupport v
+    · rw [(hBB' x hx).eq_of_nhds]
+    · simp [fderiv_of_notMem_tsupport ℝ hx]
+  · by_cases hx : x ∈ tsupport v
+    · rw [(hBB' x hx).fderiv_eq]
+    · simp [fderiv_of_notMem_tsupport ℝ hx]
+
 /-- The skew estimate for constant directions. -/
-private theorem exists_abs_integral_bilinear_fderiv_const_le {B : E → F →L[ℝ] F →L[ℝ] ℝ}
+private theorem exists_norm_integral_bilinear_fderiv_const_le {B : E → F →L[ℝ] F →L[ℝ] W}
     (hB : ContDiff ℝ 1 B) {K : Set E} (hK : IsCompact K)
     (hskew : ∀ x ∈ K, ∀ a b, B x a b = -B x b a) (p q : E) :
     ∃ C, ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
-      |∫ x, B x (fderiv ℝ v x p) (fderiv ℝ v x q) ∂μ| ≤ C * ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ := by
+      ‖∫ x, B x (fderiv ℝ v x p) (fderiv ℝ v x q) ∂μ‖ ≤ C * ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ := by
   choose C hC using fun r : E ↦ hK.exists_bound_of_continuousOn (f := fun x ↦ fderiv ℝ B x r)
     ((hB.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
   refine ⟨(C q * ‖p‖ + C p * ‖q‖) / 2, fun v hv hvK ↦ ?_⟩
   have hvc : HasCompactSupport v := hK.of_isClosed_subset (isClosed_tsupport v) hvK
   have hz (x) (hx : x ∉ K) : fderiv ℝ v x = 0 := fderiv_of_notMem_tsupport ℝ fun h ↦ hx (hvK h)
-  have h := integral_bilinear_fderiv_sub_swap (μ := μ) hB hv hvc p q
+  have h := integral_bilinear_fderiv_sub_swap (μ := μ) (fun _ _ ↦ hB.contDiffAt) hv hvc p q
   have h2 : ∫ x, (B x (fderiv ℝ v x p) (fderiv ℝ v x q) -
       B x (fderiv ℝ v x q) (fderiv ℝ v x p)) ∂μ =
-      2 * ∫ x, B x (fderiv ℝ v x p) (fderiv ℝ v x q) ∂μ := by
-    rw [← integral_const_mul]
+      (2 : ℝ) • ∫ x, B x (fderiv ℝ v x p) (fderiv ℝ v x q) ∂μ := by
+    rw [← integral_smul]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     by_cases hx : x ∈ K
-    · simp only [hskew x hx (fderiv ℝ v x q) (fderiv ℝ v x p)]
-      ring
+    · simp only [hskew x hx (fderiv ℝ v x q) (fderiv ℝ v x p), sub_neg_eq_add, two_smul]
     · simp [hz x hx]
-  have hbound : |∫ x, (fderiv ℝ B x q (v x) (fderiv ℝ v x p) -
-      fderiv ℝ B x p (v x) (fderiv ℝ v x q)) ∂μ| ≤
+  have hbound : ‖∫ x, (fderiv ℝ B x q (v x) (fderiv ℝ v x p) -
+      fderiv ℝ B x p (v x) (fderiv ℝ v x q)) ∂μ‖ ≤
       ∫ x, (C q * ‖p‖ + C p * ‖q‖) * (‖v x‖ * ‖fderiv ℝ v x‖) ∂μ := by
     have hint : Integrable (fun x ↦ ‖v x‖ * ‖fderiv ℝ v x‖) μ :=
       (hv.continuous.norm.mul
         (hv.continuous_fderiv one_ne_zero).norm).integrable_of_hasCompactSupport
       (.intro hK fun x hx ↦ by simp [hz x hx])
-    rw [← Real.norm_eq_abs]
     refine norm_integral_le_of_norm_le (hint.const_mul _) (.of_forall fun x ↦ ?_)
     by_cases hx : x ∈ K
     · have hterm (r s : E) : ‖fderiv ℝ B x r (v x) (fderiv ℝ v x s)‖ ≤
@@ -245,41 +211,38 @@ private theorem exists_abs_integral_bilinear_fderiv_const_le {B : E → F →L[�
           _ = _ := by ring
       refine (norm_sub_le _ _).trans ((add_le_add (hterm q p) (hterm p q)).trans_eq (by ring))
     · simp [hz x hx]
-  rw [← h, h2, integral_const_mul, abs_mul, abs_two] at hbound
+  rw [← h, h2, integral_const_mul, norm_smul, Real.norm_two] at hbound
   linarith
 
-/-- **A skew form in two directional derivatives integrates to a first-order quantity.** Let `B`
-be a `C¹` family of bilinear forms which is skew at the points of a compact set `K`, and let `p`
-and `q` be `C¹` vector fields. Then there is a constant `C` with
-`|∫ B(∂_p v, ∂_q v)| ≤ C ∫ ‖v‖ ‖Dv‖` for every `C¹` map `v` supported in `K`. -/
-theorem exists_abs_integral_bilinear_fderiv_le_of_skew {B : E → F →L[ℝ] F →L[ℝ] ℝ}
-    (hB : ContDiff ℝ 1 B) {K : Set E} (hK : IsCompact K)
+/-- The skew estimate for globally `C¹` forms and vector fields. -/
+private theorem exists_norm_integral_bilinear_fderiv_le_of_skew_of_contDiff
+    {B : E → F →L[ℝ] F →L[ℝ] W} (hB : ContDiff ℝ 1 B) {K : Set E} (hK : IsCompact K)
     (hskew : ∀ x ∈ K, ∀ a b, B x a b = -B x b a) {p q : E → E} (hp : ContDiff ℝ 1 p)
     (hq : ContDiff ℝ 1 q) :
     ∃ C, 0 ≤ C ∧ ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
-      |∫ x, B x (fderiv ℝ v x (p x)) (fderiv ℝ v x (q x)) ∂μ| ≤
+      ‖∫ x, B x (fderiv ℝ v x (p x)) (fderiv ℝ v x (q x)) ∂μ‖ ≤
         C * ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ := by
   let b := finBasis ℝ E
   have hcoord (k : Fin (finrank ℝ E)) {r : E → E} (hr : ContDiff ℝ 1 r) :
       ContDiff ℝ 1 fun x ↦ b.coord k (r x) :=
     (LinearMap.toContinuousLinearMap (b.coord k)).contDiff.comp hr
-  let Bkl (k l : Fin (finrank ℝ E)) (x : E) : F →L[ℝ] F →L[ℝ] ℝ :=
+  let Bkl (k l : Fin (finrank ℝ E)) (x : E) : F →L[ℝ] F →L[ℝ] W :=
     (b.coord k (p x) * b.coord l (q x)) • B x
-  have : IsBoundedSMul ℝ (F →L[ℝ] F →L[ℝ] ℝ) :=
-    NormedSpace.toIsBoundedSMul (𝕜 := ℝ) (E := F →L[ℝ] F →L[ℝ] ℝ)
+  -- Instance search does not match the scalar action on iterated continuous linear maps with that
+  -- of the normed space structure, so the instance `ContDiff.smul` needs is supplied by hand.
+  have : IsBoundedSMul ℝ (F →L[ℝ] F →L[ℝ] W) :=
+    NormedSpace.toIsBoundedSMul (𝕜 := ℝ) (E := F →L[ℝ] F →L[ℝ] W)
   have hBkl (k l) : ContDiff ℝ 1 (Bkl k l) := ((hcoord k hp).mul (hcoord l hq)).smul hB
-  choose C hC using fun k l ↦ exists_abs_integral_bilinear_fderiv_const_le (μ := μ) (hBkl k l) hK
+  choose C hC using fun k l ↦ exists_norm_integral_bilinear_fderiv_const_le (μ := μ) (hBkl k l) hK
     (fun x hx a c ↦ by simp [Bkl, hskew x hx a c]) (b k) (b l)
   refine ⟨∑ k, ∑ l, |C k l|, by positivity, fun v hv hvK ↦ ?_⟩
   have hexp (x : E) : B x (fderiv ℝ v x (p x)) (fderiv ℝ v x (q x)) =
       ∑ k, ∑ l, Bkl k l x (fderiv ℝ v x (b k)) (fderiv ℝ v x (b l)) := by
     conv_lhs => rw [← b.sum_repr (p x), ← b.sum_repr (q x)]
     simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
-      Bkl, smul_eq_mul, Basis.coord_apply]
+      Bkl, Basis.coord_apply, Finset.smul_sum, smul_smul]
     rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun l _ ↦ by ring
+    simp only [mul_comm]
   have hint (k l) : Integrable (fun x ↦ Bkl k l x (fderiv ℝ v x (b k)) (fderiv ℝ v x (b l))) μ := by
     have hc (r : E) : Continuous fun x ↦ fderiv ℝ v x r :=
       (hv.continuous_fderiv one_ne_zero).clm_apply continuous_const
@@ -289,34 +252,36 @@ theorem exists_abs_integral_bilinear_fderiv_le_of_skew {B : E → F →L[ℝ] F 
   have hJ : 0 ≤ ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ := integral_nonneg fun x ↦ by positivity
   simp_rw [hexp]
   rw [integral_finsetSum _ fun k _ ↦ integrable_finsetSum _ fun l _ ↦ hint k l, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
   rw [integral_finsetSum _ fun l _ ↦ hint k l, Finset.sum_mul]
-  exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun l _ ↦
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ ↦
     (hC k l v hv hvK).trans (mul_le_mul_of_nonneg_right (le_abs_self _) hJ))
 
-end Bilinear
+/-- **A skew form in two directional derivatives integrates to a first-order quantity.** Let `K` be
+a compact subset of an open set `U`, let `B` be a `C¹` family of bilinear forms on `U` which is skew
+at the points of `K`, and let `p` and `q` be `C¹` vector fields on `U`. Then there is a constant `C`
+with `‖∫ B(∂_p v, ∂_q v)‖ ≤ C ∫ ‖v‖ ‖Dv‖` for every `C¹` map `v` supported in `K`. -/
+theorem exists_norm_integral_bilinear_fderiv_le_of_skew {B : E → F →L[ℝ] F →L[ℝ] W} {K U : Set E}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hB : ContDiffOn ℝ 1 B U)
+    (hskew : ∀ x ∈ K, ∀ a b, B x a b = -B x b a) {p q : E → E} (hp : ContDiffOn ℝ 1 p U)
+    (hq : ContDiffOn ℝ 1 q U) :
+    ∃ C, 0 ≤ C ∧ ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
+      ‖∫ x, B x (fderiv ℝ v x (p x)) (fderiv ℝ v x (q x)) ∂μ‖ ≤
+        C * ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ := by
+  obtain ⟨B', hB', -, -, -, hBB'⟩ :=
+    hB.exists_contDiff_eventuallyEq_on_isCompact (n := 1) hK hU hKU
+  obtain ⟨p', hp', -, -, -, hpp'⟩ :=
+    hp.exists_contDiff_eventuallyEq_on_isCompact (n := 1) hK hU hKU
+  obtain ⟨q', hq', -, -, -, hqq'⟩ :=
+    hq.exists_contDiff_eventuallyEq_on_isCompact (n := 1) hK hU hKU
+  obtain ⟨C, hC, hle⟩ := exists_norm_integral_bilinear_fderiv_le_of_skew_of_contDiff (μ := μ) hB' hK
+    (fun x hx a b ↦ by rw [(hBB' x hx).eq_of_nhds, hskew x hx]) hp' hq'
+  refine ⟨C, hC, fun v hv hvK ↦ ?_⟩
+  convert hle v hv hvK using 4 with x
+  by_cases hx : x ∈ K
+  · rw [(hBB' x hx).eq_of_nhds, (hpp' x hx).eq_of_nhds, (hqq' x hx).eq_of_nhds]
+  · simp [fderiv_of_notMem_tsupport ℝ fun h ↦ hx (hvK h)]
 
-omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- **The product of a map and its derivative**, by the weighted arithmetic-geometric mean
-inequality: `2 t ∫ ‖v‖ ‖Dv‖ ≤ t² ∫ ‖v‖² + ∫ ‖Dv‖²` for a compactly supported `C¹` map `v`. -/
-theorem two_mul_mul_integral_norm_mul_norm_fderiv_le [IsFiniteMeasureOnCompacts μ] {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {v : E → F} (hv : ContDiff ℝ 1 v)
-    (hvc : HasCompactSupport v) (t : ℝ) :
-    2 * t * ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ ≤
-      t ^ 2 * ∫ x, ‖v x‖ ^ 2 ∂μ + ∫ x, ‖fderiv ℝ v x‖ ^ 2 ∂μ := by
-  have hDc := hv.continuous_fderiv one_ne_zero
-  have hiv : Integrable (fun x ↦ ‖v x‖ ^ 2) μ :=
-    (hv.continuous.norm.pow 2).integrable_of_hasCompactSupport
-      (hvc.mono_of_eq_zero fun x hx ↦ by simp [hx])
-  have hiD : Integrable (fun x ↦ ‖fderiv ℝ v x‖ ^ 2) μ :=
-    (hDc.norm.pow 2).integrable_of_hasCompactSupport
-      ((hvc.fderiv (𝕜 := ℝ)).mono_of_eq_zero fun x hx ↦ by simp [hx])
-  have hiJ : Integrable (fun x ↦ ‖v x‖ * ‖fderiv ℝ v x‖) μ :=
-    (hv.continuous.norm.mul hDc.norm).integrable_of_hasCompactSupport
-      (hvc.mono_of_eq_zero fun x hx ↦ by simp [hx])
-  rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hiv.const_mul _) hiD]
-  refine integral_mono (hiJ.const_mul _) ((hiv.const_mul _).add hiD) fun x ↦ ?_
-  dsimp only
-  nlinarith [sq_nonneg (t * ‖v x‖ - ‖fderiv ℝ v x‖)]
+end Bilinear
 
 end TauCeti

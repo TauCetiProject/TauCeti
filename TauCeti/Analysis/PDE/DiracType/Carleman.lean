@@ -13,6 +13,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.LineDeriv.Divergence
 import TauCeti.Analysis.Calculus.LineDeriv.VariableBilinear
+import TauCeti.LinearAlgebra.Dual.SumSq
+import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -115,8 +117,8 @@ private theorem crossForm_skew (H : IsCliffordFrameOn c e K) {x : E} (hx : x ∈
   rw [crossForm_apply, crossForm_apply, real_inner_comm a b]
   linarith
 
-private theorem norm_sq_symbolAt (H : IsCliffordFrameOn c e K) {x : E} (hx : x ∈ K) (a b : F) :
-    ⟪symbolAt c e h x a, symbolAt c e h x b⟫ = gradSq e h x * ⟪a, b⟫ := by
+private theorem inner_symbolAt_symbolAt (H : IsCliffordFrameOn c e K) {x : E} (hx : x ∈ K)
+    (a b : F) : ⟪symbolAt c e h x a, symbolAt c e h x b⟫ = gradSq e h x * ⟪a, b⟫ := by
   have key (a b : F) : ⟪symbolAt c e h x a, symbolAt c e h x b⟫ =
       ∑ j, fderiv ℝ h x (e j x) * ⟪symbolAt c e h x a, c j x b⟫ := by
     have hb : symbolAt c e h x b = ∑ j, fderiv ℝ h x (e j x) • c j x b := by simp [symbolAt]
@@ -149,7 +151,7 @@ private theorem two_mul_sum_crossForm_sub_le (H : IsCliffordFrameOn c e K) {x : 
       simp only [inner_sum, real_inner_smul_right]
     simp only [crossForm_apply, Finset.sum_sub_distrib, diracFrameOperator_def, inner_sum, hzz,
       ← hA]
-  have hAz : ⟪A z, A (w x)⟫ = gradSq e h x * ⟪z, w x⟫ := norm_sq_symbolAt H hx z (w x)
+  have hAz : ⟪A z, A (w x)⟫ = gradSq e h x * ⟪z, w x⟫ := inner_symbolAt_symbolAt H hx z (w x)
   have heq : 2 * ∑ j, crossForm c e h j x z (fderiv ℝ w x (e j x)) -
         t * (gradSq e h x * (2 * ⟪w x, z⟫)) = 2 * ⟪A z, y⟫ - 2 * ‖z‖ ^ 2 := by
     rw [hsum, hy, inner_sub_right, real_inner_smul_right, hAz, real_inner_comm z (w x)]
@@ -234,6 +236,8 @@ private theorem contDiff_gradSq (he : ∀ i, ContDiff ℝ 1 (e i)) (hh : ContDif
 
 private theorem contDiff_crossForm (hc : ∀ i, ContDiff ℝ 1 (c i)) (he : ∀ i, ContDiff ℝ 1 (e i))
     (hh : ContDiff ℝ 2 h) (j : ι) : ContDiff ℝ 1 (crossForm c e h j) := by
+  -- Instance search does not match the scalar action on iterated continuous linear maps with that
+  -- of the normed space structure, so the instance `ContDiff.smul` needs is supplied by hand.
   have : IsBoundedSMul ℝ (F →L[ℝ] F →L[ℝ] ℝ) :=
     NormedSpace.toIsBoundedSMul (𝕜 := ℝ) (E := F →L[ℝ] F →L[ℝ] ℝ)
   exact (contDiffOn_univ.1 (contDiffOn_const.clm_bilinearComp
@@ -276,6 +280,36 @@ private theorem integral_norm_sq_le_of_conjugated {w : E → F} {a T M R : ℝ}
   · exact norm_sq_le_of_conjugated (hM x hx) hR (ha x hx) _ _
   · simp [diracFrameOperator_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hx]
 
+omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] [CompleteSpace F] in
+/-- The square of the conjugated operator `P w - R (h - a) A w` is integrable. -/
+private theorem integrable_norm_sq_conjugated [IsFiniteMeasureOnCompacts μ] (hK : IsCompact K)
+    (hc : ∀ i, ContDiff ℝ 1 (c i)) (he : ∀ i, ContDiff ℝ 1 (e i)) (hh : ContDiff ℝ 2 h) {w : E → F}
+    (hw : ContDiff ℝ 1 w) (hwK : tsupport w ⊆ K) (R a : ℝ) :
+    Integrable (fun x ↦ ‖diracFrameOperator c e w x -
+      (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2) μ := by
+  have hP := continuous_diracFrameOperator (fun i ↦ (hc i).continuous)
+    (fun i ↦ (he i).continuous) hw
+  have hA := (contDiff_symbolAt hc he hh).continuous.clm_apply hw.continuous
+  have hs : Continuous fun x ↦ R * (h x - a) :=
+    continuous_const.mul (hh.continuous.sub continuous_const)
+  refine ((hP.sub (hs.smul hA)).norm.pow 2).integrable_of_hasCompactSupport
+    (.intro hK fun x hx ↦ ?_)
+  have hx' : x ∉ tsupport w := fun h ↦ hx (hwK h)
+  simp [diracFrameOperator_of_notMem_tsupport hx', image_eq_zero_of_notMem_tsupport hx']
+
+omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] [CompleteSpace F] in
+/-- The terms `⟪(A* c j - ∂_{e j} h) ∂_{e j} w, ∂_X w⟫` of the commutator are integrable. -/
+private theorem integrable_crossForm [IsFiniteMeasureOnCompacts μ] (hK : IsCompact K)
+    (hc : ∀ i, ContDiff ℝ 1 (c i)) (he : ∀ i, ContDiff ℝ 1 (e i)) (hh : ContDiff ℝ 2 h) {w : E → F}
+    (hw : ContDiff ℝ 1 w) (hwK : tsupport w ⊆ K) (j : ι) :
+    Integrable (fun x ↦ crossForm c e h j x (fderiv ℝ w x (frameGrad e h x))
+      (fderiv ℝ w x (e j x))) μ := by
+  have hD := hw.continuous_fderiv one_ne_zero
+  exact (((contDiff_crossForm hc he hh j).continuous.clm_apply
+    (hD.clm_apply (contDiff_frameGrad he hh).continuous)).clm_apply
+    (hD.clm_apply (he j).continuous)).integrable_of_hasCompactSupport
+    (.intro hK fun x hx ↦ by simp [fderiv_of_notMem_tsupport ℝ fun h ↦ hx (hwK h)])
+
 /-- The commutator term is of first order, so by the a priori estimate it is controlled by the
 conjugated operator and `(1 + R T) ∫ ‖w‖²`, where `T` bounds `h - a` on the support. -/
 private theorem exists_abs_integral_crossForm_le (H : IsCliffordFrameOn c e K) (hK : IsCompact K)
@@ -286,9 +320,10 @@ private theorem exists_abs_integral_crossForm_le (H : IsCliffordFrameOn c e K) (
             (fderiv ℝ w x (e j x)) ∂μ| ≤
           C₁ * (1 + R * T) * ∫ x, ‖w x‖ ^ 2 ∂μ + C₂ * ∫ x,
             ‖diracFrameOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ := by
-  choose S hS hSle using fun j ↦ exists_abs_integral_bilinear_fderiv_le_of_skew (μ := μ)
-    (contDiff_crossForm hc he hh j) hK (fun x hx a b ↦ crossForm_skew H hx j a b)
-    (contDiff_frameGrad he hh) (he j)
+  choose S hS hSle using fun j ↦ exists_norm_integral_bilinear_fderiv_le_of_skew (μ := μ) hK
+    isOpen_univ (subset_univ K) (contDiff_crossForm hc he hh j).contDiffOn
+    (fun x hx a b ↦ crossForm_skew H hx j a b) (contDiff_frameGrad he hh).contDiffOn
+    (he j).contDiffOn
   obtain ⟨G, hG, hGle⟩ := H.exists_integral_norm_fderiv_sq_le (μ := μ) hK isOpen_univ
     (subset_univ K) (fun i ↦ (hc i).contDiffOn) fun i ↦ (he i).contDiffOn
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
@@ -296,27 +331,13 @@ private theorem exists_abs_integral_crossForm_le (H : IsCliffordFrameOn c e K) (
   have hs : 0 ≤ ∑ j, S j := Finset.sum_nonneg fun j _ ↦ hS j
   refine ⟨(∑ j, S j) * (1 + G * (2 * M ^ 2 + 1)), (∑ j, S j) * (2 * G), by positivity,
     by positivity, fun w hw hwK a T hT ha R hR ↦ ?_⟩
-  have hDc := hw.continuous_fderiv one_ne_zero
-  have hw0 (x) (hx : x ∉ K) : fderiv ℝ w x = 0 :=
-    fderiv_of_notMem_tsupport ℝ fun hx' ↦ hx (hwK hx')
-  have hw0' (x) (hx : x ∉ K) : w x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (hwK hx')
-  have hi {f : E → ℝ} (hf : Continuous f) (h0 : ∀ x ∉ K, f x = 0) : Integrable f μ :=
-    hf.integrable_of_hasCompactSupport (.intro hK h0)
-  have hPc := continuous_diracFrameOperator (fun i ↦ (hc i).continuous)
-    (fun i ↦ (he i).continuous) hw
-  have hiw : Integrable (fun x ↦ ‖w x‖ ^ 2) μ :=
-    hi (hw.continuous.norm.pow 2) fun x hx ↦ by simp [hw0' x hx]
-  have hiy : Integrable (fun x ↦ ‖diracFrameOperator c e w x -
-      (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2) μ :=
-    hi ((hPc.sub ((continuous_const.mul (hh.continuous.sub continuous_const)).smul
-      ((contDiff_symbolAt hc he hh).continuous.clm_apply hw.continuous))).norm.pow 2)
-      fun x hx ↦ by simp [diracFrameOperator_def, hw0 x hx, hw0' x hx]
+  have hwc : HasCompactSupport w := hK.of_isClosed_subset (isClosed_tsupport w) hwK
+  have hw2 : MemLp w 2 μ := hw.continuous.memLp_of_hasCompactSupport hwc
+  have hD2 : MemLp (fderiv ℝ w) 2 μ :=
+    (hw.continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport (hwc.fderiv ℝ)
   have hcross : |∫ x, ∑ j, crossForm c e h j x (fderiv ℝ w x (frameGrad e h x))
       (fderiv ℝ w x (e j x)) ∂μ| ≤ (∑ j, S j) * ∫ x, ‖w x‖ * ‖fderiv ℝ w x‖ ∂μ := by
-    rw [integral_finsetSum _ fun j _ ↦ hi (((contDiff_crossForm hc he hh j).continuous.clm_apply
-      (hDc.clm_apply (contDiff_frameGrad he hh).continuous)).clm_apply
-      (hDc.clm_apply (he j).continuous)) fun x hx ↦ by simp [hw0 x hx], Finset.sum_mul]
+    rw [integral_finsetSum _ fun j _ ↦ integrable_crossForm hK hc he hh hw hwK j, Finset.sum_mul]
     exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ hSle j w hw hwK)
   set A := ∫ x, ‖w x‖ ^ 2 ∂μ
   set Y := ∫ x, ‖diracFrameOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ
@@ -324,9 +345,9 @@ private theorem exists_abs_integral_crossForm_le (H : IsCliffordFrameOn c e K) (
   have hA : 0 ≤ A := integral_nonneg fun x ↦ by positivity
   have hY : 0 ≤ Y := integral_nonneg fun x ↦ by positivity
   have hP : ∫ x, ‖diracFrameOperator c e w x‖ ^ 2 ∂μ ≤ 2 * Y + 2 * (R * T * M) ^ 2 * A :=
-    integral_norm_sq_le_of_conjugated hiy hiw hR (fun x hx ↦ hM x (hwK hx)) ha
-  have hJ := two_mul_mul_integral_norm_mul_norm_fderiv_le (μ := μ) hw
-    (hK.of_isClosed_subset (isClosed_tsupport w) hwK) (1 + R * T)
+    integral_norm_sq_le_of_conjugated (integrable_norm_sq_conjugated hK hc he hh hw hwK R a)
+      (hw2.integrable_norm_pow two_ne_zero) hR (fun x hx ↦ hM x (hwK hx)) ha
+  have hJ := hw2.two_mul_mul_integral_norm_mul_norm_le hD2 (1 + R * T)
   have hfin := two_mul_le_of_absorb hG (mul_nonneg hR hT) hA hY hJ (hGle w hw hwK) hP
   calc _ ≤ 2 * ((∑ j, S j) * J) := by linarith
     _ = (∑ j, S j) * (2 * J) := by ring
@@ -402,37 +423,27 @@ private theorem exists_conjugated_estimate (H : IsCliffordFrameOn c e K) (hK : I
   have hR0 : 0 ≤ R := le_trans (by positivity) hR
   have h1 := hcross w hw hwK a T hT ha R hR0
   have h2 := hconv w hw hwK a T ha
-  have hDc := hw.continuous_fderiv one_ne_zero
   have hw0 (x) (hx : x ∉ K) : fderiv ℝ w x = 0 :=
     fderiv_of_notMem_tsupport ℝ fun hx' ↦ hx (hwK hx')
-  have hw0' (x) (hx : x ∉ K) : w x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (hwK hx')
-  have hi {f : E → ℝ} (hf : Continuous f) (h0 : ∀ x ∉ K, f x = 0) : Integrable f μ :=
-    hf.integrable_of_hasCompactSupport (.intro hK h0)
-  have hXc := hDc.clm_apply (contDiff_frameGrad he hh).continuous
-  have hsc : Continuous fun x ↦ h x - a := hh.continuous.sub continuous_const
-  have hi1 : Integrable (fun x ↦ ∑ j, crossForm c e h j x (fderiv ℝ w x (frameGrad e h x))
-      (fderiv ℝ w x (e j x))) μ :=
-    integrable_finsetSum _ fun j _ ↦ hi (((contDiff_crossForm hc he hh j).continuous.clm_apply
-      hXc).clm_apply (hDc.clm_apply (he j).continuous)) fun x hx ↦ by simp [hw0 x hx]
+  have hi1 := integrable_finsetSum Finset.univ fun j _ ↦
+    integrable_crossForm (μ := μ) hK hc he hh hw hwK j
   have hi2 : Integrable (fun x ↦ (h x - a) *
       (gradSq e h x * (2 * ⟪w x, fderiv ℝ w x (frameGrad e h x)⟫))) μ :=
-    hi (hsc.mul ((contDiff_gradSq he hh).continuous.mul (continuous_const.mul
-      (hw.continuous.inner hXc)))) fun x hx ↦ by simp [hw0 x hx]
+    ((hh.continuous.sub continuous_const).mul ((contDiff_gradSq he hh).continuous.mul
+      (continuous_const.mul (hw.continuous.inner ((hw.continuous_fderiv one_ne_zero).clm_apply
+        (contDiff_frameGrad he hh).continuous))))).integrable_of_hasCompactSupport
+      (.intro hK fun x hx ↦ by simp [hw0 x hx])
   have hpt : 2 * ∫ x, ∑ j, crossForm c e h j x (fderiv ℝ w x (frameGrad e h x))
         (fderiv ℝ w x (e j x)) ∂μ - R * ∫ x, (h x - a) *
         (gradSq e h x * (2 * ⟪w x, fderiv ℝ w x (frameGrad e h x)⟫)) ∂μ ≤ M ^ 2 / 2 * ∫ x,
           ‖diracFrameOperator c e w x - (R * (h x - a)) • symbolAt c e h x (w x)‖ ^ 2 ∂μ := by
     rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
       ← integral_sub (hi1.const_mul _) (hi2.const_mul _)]
-    refine integral_mono ((hi1.const_mul _).sub (hi2.const_mul _)) ((hi
-      (((continuous_diracFrameOperator (fun i ↦ (hc i).continuous) (fun i ↦ (he i).continuous)
-        hw).sub ((continuous_const.mul hsc).smul ((contDiff_symbolAt hc he hh).continuous.clm_apply
-        hw.continuous))).norm.pow 2) fun x hx ↦ by
-        simp [diracFrameOperator_def, hw0 x hx, hw0' x hx]).const_mul _) fun x ↦ ?_
+    refine integral_mono ((hi1.const_mul _).sub (hi2.const_mul _))
+      ((integrable_norm_sq_conjugated hK hc he hh hw hwK R a).const_mul _) fun x ↦ ?_
     by_cases hx : x ∈ K
     · simpa [mul_assoc] using two_mul_sum_crossForm_sub_le H hx (hM x hx) w (R * (h x - a))
-    · simpa [hw0 x hx, hw0' x hx] using by positivity
+    · simpa [hw0 x hx] using by positivity
   exact le_of_absorb hn hC₁ hC₃ (integral_nonneg fun x ↦ by positivity) hR h1 h2 hpt
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace F] in
@@ -471,14 +482,9 @@ theorem IsCliffordFrameOn.exists_carleman_estimate (H : IsCliffordFrameOn c e K)
         R * ∫ x, Real.exp (R * (h x - a) ^ 2) * ‖v x‖ ^ 2 ∂μ ≤
           C * ∫ x, Real.exp (R * (h x - a) ^ 2) * ‖diracFrameOperator c e v x‖ ^ 2 ∂μ := by
   -- Replace the coefficients and `h` by globally defined ones which agree with them near `K`.
-  choose c' hc' _ _ _ hcc' using fun i ↦
-    (hc i).exists_contDiff_eventuallyEq_on_isCompact (n := 1) hK hU hKU
-  choose e' he' _ _ _ hee' using fun i ↦
-    (he i).exists_contDiff_eventuallyEq_on_isCompact (n := 1) hK hU hKU
+  obtain ⟨c', e', hc', he', H', hP⟩ := H.exists_contDiff_extension (n := 1) hK hU hKU hc he
   obtain ⟨h', hh', -, -, -, hhh'⟩ :=
     hh.exists_contDiff_eventuallyEq_on_isCompact (n := 2) hK hU hKU
-  have H' : IsCliffordFrameOn c' e' K :=
-    H.congr (fun i x hx ↦ (hcc' i x hx).eq_of_nhds) fun i x hx ↦ (hee' i x hx).eq_of_nhds
   obtain ⟨T, hT, C, R₀, hC, hR₀, hest⟩ := exists_conjugated_estimate (μ := μ) H' hK hc' he' hh'
     fun x hx ↦ by rw [(hhh' x hx).fderiv_eq]; exact hdh x hx
   refine ⟨T, hT, C, R₀, hC, hR₀, fun v hv hvK a ha R hR ↦ ?_⟩
@@ -495,18 +501,16 @@ theorem IsCliffordFrameOn.exists_carleman_estimate (H : IsCliffordFrameOn c e K)
     by_cases hx : x ∈ K
     · simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, hsq, (hhh' x hx).eq_of_nhds]
     · simp [image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (hvK hx')]
-  have h2 : ∫ x, ‖Real.exp (R / 2 * (h' x - a) ^ 2) • diracFrameOperator c' e' v x‖ ^ 2 ∂μ =
+  have h2 : ∫ x, ‖Real.exp (R / 2 * (h' x - a) ^ 2) • diracFrameOperator c e v x‖ ^ 2 ∂μ =
       ∫ x, Real.exp (R * (h x - a) ^ 2) * ‖diracFrameOperator c e v x‖ ^ 2 ∂μ := by
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     by_cases hx : x ∈ K
-    · simp only [diracFrameOperator_congr (fun i ↦ (hcc' i x hx).eq_of_nhds)
-        (fun i ↦ (hee' i x hx).eq_of_nhds) (.refl _ v), norm_smul, mul_pow, Real.norm_eq_abs,
-        sq_abs, hsq, (hhh' x hx).eq_of_nhds]
+    · simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, hsq, (hhh' x hx).eq_of_nhds]
     · simp [diracFrameOperator_of_notMem_tsupport fun hx' ↦ hx (hvK hx')]
   have key := hest (fun x ↦ Real.exp (R / 2 * (h' x - a) ^ 2) • v x) (hexp.smul hv)
     (hsub.trans hvK) a
     (fun x hx ↦ by rw [(hhh' x (hvK (hsub hx))).eq_of_nhds]; exact ha x (hsub hx)) R hR
-  simp_rw [diracFrameOperator_exp_smul hh' hv] at key
+  simp_rw [diracFrameOperator_exp_smul hh' hv, hP v hvK] at key
   rwa [h1, h2] at key
 
 end TauCeti

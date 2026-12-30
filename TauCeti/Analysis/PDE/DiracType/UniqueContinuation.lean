@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.DiracType.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.PDE.DiracType.Carleman
@@ -16,13 +17,14 @@ import TauCeti.Analysis.PDE.DiracType.Carleman
 # Weak unique continuation for operators of Dirac type
 
 Let `P u = ∑ i, c i (∂_{e i} u)` be a first-order operator with `C¹` coefficients which is of Dirac
-type on a connected open subset `U` of a finite-dimensional Euclidean space
+type on a connected open subset `U` of a finite-dimensional real normed space
 (`TauCeti.diracFrameOperator`, `TauCeti.IsCliffordFrameOn`). A `C¹` map `u` on `U` which satisfies
 the differential inequality `‖P u‖ ≤ L ‖u‖` with a locally bounded `L`, and which vanishes on a
 nonempty open set, vanishes on all of `U`
-(`TauCeti.IsCliffordFrameOn.eqOn_zero_of_isPreconnected`). In particular this holds for the
-solutions of `P u + V u = 0` with a locally bounded potential `V`, which need not be continuous
-(`TauCeti.IsCliffordFrameOn.eqOn_zero_of_diracFrameOperator_add_eq_zero`).
+(`TauCeti.IsCliffordFrameOn.eqOn_zero_of_isPreconnected_of_eventuallyEq_zero`). In particular this
+holds for the solutions of `P u + V u = 0` with a locally bounded potential `V`, which need not be
+continuous
+(`TauCeti.IsCliffordFrameOn.eqOn_zero_of_diracFrameOperator_add_eq_zero_of_eventuallyEq_zero`).
 
 ## The proof
 
@@ -34,18 +36,19 @@ level `a` slightly above `h p`. The error made by the cutoff lives on a compact 
 There the weight is no larger than near `p`, so the factor `R` in the estimate gives the claim as
 `R → ∞`.
 
-For the global statement, suppose that the open set where `u` vanishes locally has a boundary point
-in `U`. Then some ball contained in that set has a point `p` of the complement on its boundary. The
-ball of half the radius which is internally tangent at `p` touches the complement only at `p`, and
-the local statement applies with `h` the squared distance to its centre.
+For the global statement, use linear coordinates to measure distances in a Euclidean norm, and
+suppose that the open set where `u` vanishes locally has a boundary point in `U`. Then some ball
+contained in that set has a point `p` of the complement on its boundary. The ball of half the radius
+which is internally tangent at `p` touches the complement only at `p`, and the local statement
+applies with `h` the squared distance to its centre.
 
 ## Main results
 
 * `TauCeti.IsCliffordFrameOn.eventuallyEq_zero_of_level`: continuation across a level set.
-* `TauCeti.IsCliffordFrameOn.eqOn_zero_of_isPreconnected`: weak unique continuation for the
-  differential inequality.
-* `TauCeti.IsCliffordFrameOn.eqOn_zero_of_diracFrameOperator_add_eq_zero`: weak unique continuation
-  for `P u + V u = 0`.
+* `TauCeti.IsCliffordFrameOn.eqOn_zero_of_isPreconnected_of_eventuallyEq_zero`: weak unique
+  continuation for the differential inequality.
+* `TauCeti.IsCliffordFrameOn.eqOn_zero_of_diracFrameOperator_add_eq_zero_of_eventuallyEq_zero`: weak
+  unique continuation for `P u + V u = 0`.
 
 ## References
 
@@ -211,9 +214,7 @@ private theorem eventuallyEq_zero_of_bump_estimate [MeasurableSpace E] [BorelSpa
         rintro rfl
         exact hx.1.2 (mem_ball_self χ.rIn_pos)) hle))
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn
-    (f := diracFrameOperator c e fun y ↦ χ y • u y) <| (continuousOn_finsetSum _ fun i _ ↦
-      (hc i).clm_apply ((hv.continuous_fderiv one_ne_zero).continuousOn.clm_apply
-        (he i))).congr fun x _ ↦ diracFrameOperator_def _ x
+    (continuousOn_diracFrameOperator hc he (hv.continuous_fderiv one_ne_zero).continuousOn)
   set δ := min η (T / 2)
   have hδ : 0 < δ := lt_min hη (half_pos hT)
   have hδT : δ ≤ T / 2 := min_le_right _ _
@@ -304,56 +305,30 @@ end Local
 
 section Global
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [CompleteSpace F] {c : ι → E → F →L[ℝ] F'} {e : ι → E → E} {U : Set E}
-
-/-- **Weak unique continuation for operators of Dirac type.** Let `U` be a connected open subset of
-a Euclidean space, let the frame `(c, e)` be `C¹` on `U` and satisfy the Clifford relations there,
-and let `u` be a `C¹` map on `U` with `‖P u‖ ≤ L ‖u‖` for a locally bounded `L`. If `u` vanishes
-near one point of `U`, then `u` vanishes on `U`. -/
-theorem IsCliffordFrameOn.eqOn_zero_of_isPreconnected (H : IsCliffordFrameOn c e U)
-    (hU : IsOpen U) (hUc : IsPreconnected U) (hc : ∀ i, ContDiffOn ℝ 1 (c i) U)
-    (he : ∀ i, ContDiffOn ℝ 1 (e i) U) {u : E → F} (hu : ContDiffOn ℝ 1 u U)
-    (hL : ∀ x ∈ U, ∃ L : ℝ, ∀ᶠ y in 𝓝 x, ‖diracFrameOperator c e u y‖ ≤ L * ‖u y‖)
-    {z : E} (hz : z ∈ U) (huz : u =ᶠ[𝓝 z] 0) : EqOn u 0 U := by
-  set Z := {x | u =ᶠ[𝓝 x] 0}
-  have hZ : IsOpen Z := isOpen_setOfPred_eventually_nhds
-  suffices hsub : U ⊆ Z from fun x hx ↦ (hsub hx).eq_of_nhds
-  refine hUc.subset_of_closure_inter_subset hZ ⟨z, hz, huz⟩ fun q ⟨hqc, hqU⟩ ↦ ?_
-  by_contra hqZ
-  -- A ball inside `Z`, centred near `q`, whose closure meets the complement of `Z` in `U`.
-  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 hU q hqU
-  obtain ⟨y, hyZ, hyq⟩ := Metric.mem_closure_iff.1 hqc (r / 2) (half_pos hr)
+/-- **An internally tangent ball.** Let `q` be a boundary point of an open set `Z` in a Euclidean
+space. Every neighbourhood of `q` contains a point `p ∉ Z` with a closed ball, centred at some
+`m ≠ p` and with `p` on its boundary, which lies in `Z` except for `p`. -/
+private theorem exists_notMem_forall_norm_sub_sq_le_imp_mem {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {Z U : Set E} (hZ : IsOpen Z) {q : E}
+    (hq : q ∈ closure Z) (hqZ : q ∉ Z) (hU : U ∈ 𝓝 q) :
+    ∃ p ∈ U, p ∉ Z ∧ ∃ m ≠ p, ∀ x ≠ p, ‖x - m‖ ^ 2 ≤ ‖p - m‖ ^ 2 → x ∈ Z := by
+  -- The largest ball inside `Z` centred at a point `y ∈ Z` near `q` has a point `p ∉ Z` on its
+  -- boundary, which is near `q` as well.
+  obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1 hU
+  obtain ⟨y, hyZ, hyq⟩ := Metric.mem_closure_iff.1 hq (r / 2) (half_pos hr)
   obtain ⟨p, hpZ, hpy⟩ := hZ.isClosed_compl.exists_infDist_eq_dist ⟨q, hqZ⟩ y
   have hle : dist y p ≤ dist y q := hpy ▸ infDist_le_dist_of_mem hqZ
-  have hpU : p ∈ U := hrU <| mem_ball.2 <| by
-    have h1 := dist_triangle p y q
-    rw [dist_comm p y] at h1
-    rw [dist_comm] at hyq
-    linarith
-  have hpy0 : y ≠ p := fun h ↦ hpZ (h ▸ hyZ)
   have hball (x : E) (hx : dist y x < dist y p) : x ∈ Z := by
     by_contra hxZ
     exact (hx.trans_le (hpy ▸ infDist_le_dist_of_mem hxZ)).false
+  have hpy0 : y ≠ p := fun h ↦ hpZ (h ▸ hyZ)
   -- The ball of half the radius internally tangent at `p` touches the complement only at `p`.
   set m := midpoint ℝ y p
   have hmy : m - y = p - m := by simp [m, midpoint_sub_left, right_sub_midpoint]
-  refine hpZ ?_
-  obtain ⟨L, hLp⟩ := hL p hpU
-  have hUp := hU.mem_nhds hpU
-  refine H.eventuallyEq_zero_of_level hUp (fun i ↦ (hc i).contDiffAt hUp)
-    (fun i ↦ (he i).contDiffAt hUp) (h := fun x ↦ ‖x - m‖ ^ 2)
-    ((contDiff_id.sub contDiff_const).norm_sq ℝ).contDiffAt ?_ (hu.contDiffAt hUp) hLp
-    (.of_forall fun x hxp hx ↦ hball x ?_)
-  · have hd : HasFDerivAt (fun x : E ↦ ‖x - m‖ ^ 2) _ p :=
-      ((hasFDerivAt_id p).sub_const m).norm_sq
-    rw [hd.fderiv]
-    intro h0
-    have h1 : ⟪p - m, p - m⟫ = 0 := by
-      rw [inner_sub_left]
-      simpa using congrArg (fun φ : E →L[ℝ] ℝ ↦ φ (p - m)) h0
-    rw [inner_self_eq_zero, ← hmy, sub_eq_zero] at h1
-    exact hpy0 (by simpa [m] using h1.symm)
+  refine ⟨p, hrU (mem_ball.2 ?_), hpZ, m, fun h ↦ hpy0 (by simpa [m] using h),
+    fun x hxp hx ↦ hball x ?_⟩
+  · rw [dist_comm] at hyq
+    linarith [dist_triangle p y q, dist_comm p y, dist_comm q y]
   · rw [dist_comm y x, dist_comm y p, dist_eq_norm, dist_eq_norm,
       ← sub_add_sub_cancel x m y, ← sub_add_sub_cancel p m y, hmy]
     refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
@@ -364,16 +339,56 @@ theorem IsCliffordFrameOn.eqOn_zero_of_isPreconnected (H : IsCliffordFrameOn c e
     rw [norm_add_sq_real, norm_add_sq_real, real_inner_self_eq_norm_sq]
     linarith
 
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [CompleteSpace F] {c : ι → E → F →L[ℝ] F'} {e : ι → E → E} {U : Set E}
+
+/-- **Weak unique continuation for operators of Dirac type.** Let `U` be a connected open subset of
+a finite-dimensional space, let the frame `(c, e)` be `C¹` on `U` and satisfy the Clifford relations
+there, and let `u` be a `C¹` map on `U` with `‖P u‖ ≤ L ‖u‖` for a locally bounded `L`. If `u`
+vanishes near one point of `U`, then `u` vanishes on `U`. -/
+theorem IsCliffordFrameOn.eqOn_zero_of_isPreconnected_of_eventuallyEq_zero
+    (H : IsCliffordFrameOn c e U) (hU : IsOpen U) (hUc : IsPreconnected U)
+    (hc : ∀ i, ContDiffOn ℝ 1 (c i) U) (he : ∀ i, ContDiffOn ℝ 1 (e i) U)
+    {u : E → F} (hu : ContDiffOn ℝ 1 u U)
+    (hL : ∀ x ∈ U, ∃ L : ℝ, ∀ᶠ y in 𝓝 x, ‖diracFrameOperator c e u y‖ ≤ L * ‖u y‖)
+    {z : E} (hz : z ∈ U) (huz : u =ᶠ[𝓝 z] 0) : EqOn u 0 U := by
+  set Z := {x | u =ᶠ[𝓝 x] 0}
+  have hZ : IsOpen Z := isOpen_setOfPred_eventually_nhds
+  suffices hsub : U ⊆ Z from fun x hx ↦ (hsub hx).eq_of_nhds
+  refine hUc.subset_of_closure_inter_subset hZ ⟨z, hz, huz⟩ fun q ⟨hqc, hqU⟩ ↦ ?_
+  by_contra hqZ
+  -- In Euclidean coordinates, a ball in `Z` which is tangent to the complement at `φ.symm p ∈ U`.
+  let φ := toEuclidean (E := E)
+  obtain ⟨p, hpU, hpZ, m, hmp, hball⟩ := exists_notMem_forall_norm_sub_sq_le_imp_mem
+    (hZ.preimage φ.symm.continuous) (q := φ q) (U := φ.symm ⁻¹' U)
+    (by simpa [← φ.symm.preimage_closure] using hqc) (by simpa using hqZ)
+    ((hU.preimage φ.symm.continuous).mem_nhds (by simpa using hqU))
+  obtain ⟨L, hLp⟩ := hL _ hpU
+  have hUp := hU.mem_nhds hpU
+  refine hpZ (H.eventuallyEq_zero_of_level hUp (fun i ↦ (hc i).contDiffAt hUp)
+    (fun i ↦ (he i).contDiffAt hUp) (h := fun x ↦ ‖φ x - m‖ ^ 2)
+    ((φ.contDiff.sub contDiff_const).norm_sq ℝ).contDiffAt (fun h0 ↦ ?_) (hu.contDiffAt hUp) hLp
+    (.of_forall fun x hxp hx ↦ ?_))
+  · have hd : HasFDerivAt (fun x : E ↦ ‖φ x - m‖ ^ 2) _ (φ.symm p) :=
+      (φ.hasFDerivAt.sub_const m).norm_sq
+    have h1 : ⟪p - m, p - m⟫ = 0 := by
+      rw [inner_sub_left]
+      simpa using congrArg (fun ψ : E →L[ℝ] ℝ ↦ ψ (φ.symm (p - m))) (hd.fderiv.symm.trans h0)
+    exact hmp (sub_eq_zero.1 (inner_self_eq_zero.1 h1)).symm
+  · have hxZ : x ∈ Z := by
+      simpa using hball (φ x) (fun h ↦ hxp (by simp [← h])) (by simpa using hx)
+    exact hxZ
+
 /-- **Weak unique continuation for `P u + V u = 0`**, with `P` of Dirac type and a potential `V`
 which is locally bounded and otherwise arbitrary. On a connected open set, a `C¹` solution which
 vanishes near one point vanishes everywhere. -/
-theorem IsCliffordFrameOn.eqOn_zero_of_diracFrameOperator_add_eq_zero (H : IsCliffordFrameOn c e U)
-    (hU : IsOpen U) (hUc : IsPreconnected U) (hc : ∀ i, ContDiffOn ℝ 1 (c i) U)
-    (he : ∀ i, ContDiffOn ℝ 1 (e i) U) {V : E → F →L[ℝ] F'}
+theorem IsCliffordFrameOn.eqOn_zero_of_diracFrameOperator_add_eq_zero_of_eventuallyEq_zero
+    (H : IsCliffordFrameOn c e U) (hU : IsOpen U) (hUc : IsPreconnected U)
+    (hc : ∀ i, ContDiffOn ℝ 1 (c i) U) (he : ∀ i, ContDiffOn ℝ 1 (e i) U) {V : E → F →L[ℝ] F'}
     (hV : ∀ x ∈ U, ∃ L : ℝ, ∀ᶠ y in 𝓝 x, ‖V y‖ ≤ L) {u : E → F} (hu : ContDiffOn ℝ 1 u U)
     (hsol : ∀ x ∈ U, diracFrameOperator c e u x + V x (u x) = 0) {z : E} (hz : z ∈ U)
     (huz : u =ᶠ[𝓝 z] 0) : EqOn u 0 U := by
-  refine H.eqOn_zero_of_isPreconnected hU hUc hc he hu (fun x hx ↦ ?_) hz huz
+  refine H.eqOn_zero_of_isPreconnected_of_eventuallyEq_zero hU hUc hc he hu (fun x hx ↦ ?_) hz huz
   obtain ⟨L, hL⟩ := hV x hx
   refine ⟨L, ?_⟩
   filter_upwards [hL, hU.mem_nhds hx] with y hy hyU
