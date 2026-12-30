@@ -43,6 +43,9 @@ its vertex group is the universal grading group. This does not use additivity of
   `TauCeti.UniversalGradingGroupoid.of_map_comp`, and `TauCeti.UniversalGradingGroupoid.objEquiv`:
   its objects are the unit constituents;
 * `TauCeti.UniversalGradingGroupoid.liftEquiv`: the universal property by generators and relations;
+* `TauCeti.UniversalGradingGroupoid.toGroup`: the element of the universal grading group defined by
+  a morphism; it is the inverse of the value of the functor
+  `TauCeti.UniversalGradingGroupoid.toSingleObj`;
 * `TauCeti.GroupoidGrading`: gradings of the simple classes by a groupoid;
 * `TauCeti.GroupoidGrading.universal`: the universal grading, and
   `TauCeti.GroupoidGrading.equivFunctor`: gradings by a groupoid `G` are functors from the universal
@@ -303,18 +306,30 @@ theorem toSingleObj_map_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
   (lift_map_of_map _ degreePrefunctor_map_comp S).trans
     ((SingleObj.eqToHom_comp_comp_eqToHom _ _ _).trans (degreePrefunctor_map C S))
 
-/-- The element of the universal grading group defined by a morphism of the groupoid. -/
-private def toGroup {x y : UniversalGradingGroupoid C} (f : x ⟶ y) : universalGradingGroup C :=
+/-- The element of the universal grading group defined by a morphism of the universal grading
+groupoid. It sends the generator of a simple class to the degree of that class, and composites to
+products. -/
+def toGroup {x y : UniversalGradingGroupoid C} (f : x ⟶ y) : universalGradingGroup C :=
   Inv.inv (α := universalGradingGroup C) ((toSingleObj C).map f)
 
-private theorem toGroup_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
+/-- The element `toGroup f` is the inverse of the value of the functor `toSingleObj C` at `f`. -/
+theorem toGroup_eq_inv {x y : UniversalGradingGroupoid C} (f : x ⟶ y) :
+    toGroup f = Inv.inv (α := universalGradingGroup C) ((toSingleObj C).map f) := (rfl)
+
+/-- The element of the group defined by the generator of a simple class is its degree. -/
+@[simp]
+theorem toGroup_of_map {E F : UnitConstituent C} (S : E ⟶ F) :
     toGroup ((of C).map S) = universalGradingGroup.degree S.val := by
   rw [toGroup, toSingleObj_map_of_map, inv_inv]
 
-private theorem toGroup_id (x : UniversalGradingGroupoid C) : toGroup (𝟙 x) = 1 := by
+/-- The element of the group defined by an identity is `1`. -/
+@[simp]
+theorem toGroup_id (x : UniversalGradingGroupoid C) : toGroup (𝟙 x) = 1 := by
   rw [toGroup, CategoryTheory.Functor.map_id, SingleObj.id_as_one, inv_one]
 
-private theorem toGroup_comp {x y z : UniversalGradingGroupoid C} (f : x ⟶ y) (g : y ⟶ z) :
+/-- The element of the group defined by a composite is the product, in the order of composition. -/
+@[simp]
+theorem toGroup_comp {x y z : UniversalGradingGroupoid C} (f : x ⟶ y) (g : y ⟶ z) :
     toGroup (f ≫ g) = toGroup f * toGroup g := by
   rw [toGroup, Functor.map_comp, SingleObj.comp_as_mul]
   exact mul_inv_rev _ _
@@ -668,13 +683,13 @@ private theorem ofGroup_toGroup (E : UnitConstituent C) {x y : UniversalGradingG
     obtain rfl := Subsingleton.elim K F
     rw [toGroup_of_map, ofGroup_degree]
     simp [loop]
-  | id F => simp [hone]
+  | id F => simp
   | inv f hf =>
     have h := hmul f (inv f)
     rw [IsIso.hom_inv_id, hone, hf] at h
     rw [← cancel_epi (eqToHom (Subsingleton.elim _ _) ≫ f ≫ eqToHom (Subsingleton.elim _ _)), ← h]
     simp
-  | comp f g hf hg => simp [hmul, hf, hg]
+  | comp f g hf hg => simp [hf, hg]
 
 /-- **Comparison with the universal grading group**: if the tensor unit is simple, the vertex group
 of the universal grading groupoid is the universal grading group. -/
@@ -688,6 +703,10 @@ def vertexGroupEquiv (E : UnitConstituent C) :
     (MonoidHom.ext fun f ↦ (ofGroup_toGroup E f).trans (by simp))
     (universalGradingGroup.hom_ext fun S ↦
       (congrArg toGroup (ofGroup_degree E S)).trans (toGroup_of_map (loop E S)))
+
+/-- The comparison with the universal grading group is `toGroup` on the vertex group. -/
+theorem vertexGroupEquiv_apply (E : UnitConstituent C) (g : (of C).obj E ⟶ (of C).obj E) :
+    vertexGroupEquiv E g = toGroup g := (rfl)
 
 /-- The comparison with the universal grading group matches the degrees of simple classes. -/
 @[simp]

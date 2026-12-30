@@ -18,6 +18,11 @@ of `A` to each simple class, multiplicatively along tensor constituents. So does
 the universal grading group of `C` to `A`. Hence the two groups are isomorphic
 (`TauCeti.UniversalGradingGroupoid.functorEquiv`), also if the tensor unit is not simple.
 
+A morphism `g` of the groupoid defines an element
+`TauCeti.UniversalGradingGroupoid.toGroup g` of the universal grading group. The value of a functor
+at `g` is the value of its homomorphism at this element
+(`TauCeti.UniversalGradingGroupoid.functorEquiv_toGroup`).
+
 If the tensor unit is simple, the vertex group of the groupoid is the universal grading group, and
 the isomorphism is restriction to the vertex group
 (`TauCeti.UniversalGradingGroupoid.functorEquiv_vertexGroupEquiv`).
@@ -48,12 +53,16 @@ private def ofCharacter (χ : universalGradingGroup C →* A) :
     UniversalGradingGroupoid C ⥤ SingleObj A :=
   toSingleObj C ⋙ SingleObj.mapHom _ _ χ⁻¹
 
+private theorem ofCharacter_map (χ : universalGradingGroup C →* A)
+    {x y : UniversalGradingGroupoid C} (g : x ⟶ y) : (ofCharacter χ).map g = χ (toGroup g) := by
+  have h (a : universalGradingGroup C) : χ⁻¹ a = χ a⁻¹ := by simp
+  rw [toGroup_eq_inv, ofCharacter, Functor.comp_map, SingleObj.mapHom_apply_map]
+  exact h _
+
 private theorem ofCharacter_map_of_map (χ : universalGradingGroup C →* A)
     {E F : UnitConstituent C} (S : E ⟶ F) :
     (ofCharacter χ).map ((of C).map S) = χ (universalGradingGroup.degree S.val) := by
-  have h : χ⁻¹ (universalGradingGroup.degree S.val)⁻¹ = χ (universalGradingGroup.degree S.val) := by
-    simp
-  rw [ofCharacter, Functor.comp_map, toSingleObj_map_of_map, SingleObj.mapHom_apply_map, h]
+  rw [ofCharacter_map, toGroup_of_map]
 
 variable [HasKernels C] [MonoidalPreadditive C]
 
@@ -104,13 +113,28 @@ theorem functorEquiv_degree (h1 : IsSemisimpleObject (𝟙_ C))
     functorEquiv h1 F (universalGradingGroup.degree S.val) = F.map ((of C).map S) :=
   toCharacter_degree h1 F S
 
-/-- The functor defined by a homomorphism `χ` sends the generator of a simple class to the value of
-`χ` on its degree. -/
+/-- The functor defined by a homomorphism `χ` is the functor to the universal grading group followed
+by the inverse of `χ`. The inverse of `χ` cancels the one in
+`TauCeti.UniversalGradingGroupoid.toSingleObj`. -/
+theorem functorEquiv_symm_apply (h1 : IsSemisimpleObject (𝟙_ C))
+    (χ : universalGradingGroup C →* A) :
+    (functorEquiv h1).symm χ = toSingleObj C ⋙ SingleObj.mapHom _ _ χ⁻¹ := (rfl)
+
+/-- The value of the functor defined by a homomorphism `χ` at a morphism `g` is the value of `χ` at
+the element of the universal grading group defined by `g`. -/
 @[simp]
-theorem functorEquiv_symm_map_of_map (h1 : IsSemisimpleObject (𝟙_ C))
-    (χ : universalGradingGroup C →* A) {E K : UnitConstituent C} (S : E ⟶ K) :
-    ((functorEquiv h1).symm χ).map ((of C).map S) = χ (universalGradingGroup.degree S.val) :=
-  ofCharacter_map_of_map χ S
+theorem functorEquiv_symm_map (h1 : IsSemisimpleObject (𝟙_ C))
+    (χ : universalGradingGroup C →* A) {x y : UniversalGradingGroupoid C} (g : x ⟶ y) :
+    ((functorEquiv h1).symm χ).map g = χ (toGroup g) :=
+  ofCharacter_map χ g
+
+/-- The value of a functor `F` at a morphism `g` is the value of the homomorphism defined by `F` at
+the element of the universal grading group defined by `g`. -/
+@[simp]
+theorem functorEquiv_toGroup (h1 : IsSemisimpleObject (𝟙_ C))
+    (F : UniversalGradingGroupoid C ⥤ SingleObj A) {x y : UniversalGradingGroupoid C}
+    (g : x ⟶ y) : functorEquiv h1 F (toGroup g) = F.map g := by
+  rw [← functorEquiv_symm_map h1, MulEquiv.symm_apply_apply]
 
 /-- If the tensor unit is simple, the homomorphism defined by a functor `F` is the restriction of
 `F` to the vertex group, under the identification of the vertex group with the universal grading
@@ -119,19 +143,6 @@ theorem functorEquiv_vertexGroupEquiv [Simple (𝟙_ C)]
     (F : UniversalGradingGroupoid C ⥤ SingleObj A) (E : UnitConstituent C)
     (g : (of C).obj E ⟶ (of C).obj E) :
     functorEquiv (.of_simple _) F (vertexGroupEquiv E g) = F.map g := by
-  -- The restriction of `F` to the vertex group, as a homomorphism.
-  let r : ((of C).obj E ⟶ (of C).obj E) →* A :=
-    { toFun := fun g ↦ F.map g
-      map_one' := by rw [Groupoid.vertexGroup_one, F.map_id, SingleObj.id_as_one]
-      map_mul' := fun a b ↦ by
-        rw [Groupoid.vertexGroup_mul, F.map_comp, SingleObj.comp_as_mul]
-        exact mul_comm (G := A) _ _ }
-  have h : r.comp (vertexGroupEquiv E).symm.toMonoidHom = functorEquiv (.of_simple _) F :=
-    universalGradingGroup.hom_ext fun S ↦ by
-      have hS := functorEquiv_degree (.of_simple _) F (loop E S)
-      rw [loop_coe] at hS
-      simp [r, hS]
-  rw [← h]
-  simp [r]
+  rw [vertexGroupEquiv_apply, functorEquiv_toGroup]
 
 end TauCeti.UniversalGradingGroupoid

@@ -19,7 +19,8 @@ character of the monoidal automorphism `Q /ₛ P`; its inverse twists `P` by a c
 
 Concretely, twisting a pivotal structure by a character `χ` multiplies its component at each
 simple object `X` by `χ (degree [X])`
-(`PivotalCategory.characterMonoidalAut_smul_pivotalIso_hom_app_of_simple`).
+(`PivotalCategory.characterMonoidalAut_smul_pivotalIso_hom_app_of_simple`), and the
+character of `Q` is computed from its components by `PivotalCategory.characterEquiv_degree_smul`.
 
 Equivalently, the pivotal structures are parametrized by the functors from the universal grading
 groupoid to `kˣ`, as a category with one object (`PivotalCategory.gradingFunctorEquiv`). The value
@@ -99,6 +100,15 @@ theorem characterEquiv_symm_apply (P : PivotalCategory C)
     (characterEquiv hS P).symm χ = characterMonoidalAut k χ • P := by
   simp [characterEquiv]
 
+/-- The component of `Q` at a simple object `X` is the component of `P` multiplied by the value of
+the character of `Q` relative to `P` at the degree of `X`. -/
+theorem characterEquiv_degree_smul (P Q : PivotalCategory C) (X : C) [Simple X] :
+    (characterEquiv hS P Q (universalGradingGroup.degree (SimpleClasses.classOf X)) : k) •
+        P.pivotalIso.hom.app X = Q.pivotalIso.hom.app X := by
+  have h : characterMonoidalAut k (characterEquiv hS P Q) • P = Q := by
+    rw [← characterEquiv_symm_apply hS, Equiv.symm_apply_apply]
+  rw [← characterMonoidalAut_smul_pivotalIso_hom_app_of_simple, h]
+
 include hS in
 /-- Any two pivotal structures differ by exactly one universal grading character. -/
 theorem existsUnique_character_smul_eq (P Q : PivotalCategory C) :
@@ -132,11 +142,9 @@ theorem gradingFunctorEquiv_map_of_map_smul (P Q : PivotalCategory C) {E F : Uni
     (Units.val (α := k)
       ((gradingFunctorEquiv hS P Q).map ((UniversalGradingGroupoid.of C).map S))) •
         P.pivotalIso.hom.app X = Q.pivotalIso.hom.app X := by
-  obtain ⟨χ, rfl, -⟩ := existsUnique_character_smul_eq hS P Q
-  have h : monoidalAutCharacter hS ((characterMonoidalAut k χ • P) /ₛ P) = χ := by
-    rw [← characterEquiv_apply, ← characterEquiv_symm_apply hS, Equiv.apply_symm_apply]
-  rw [gradingFunctorEquiv_apply, monoidalAutFunctorEquiv_map_of_map, h, hX,
-    characterMonoidalAut_smul_pivotalIso_hom_app_of_simple]
+  rw [gradingFunctorEquiv_apply, monoidalAutFunctorEquiv_map,
+    UniversalGradingGroupoid.toGroup_of_map, hX, ← characterEquiv_apply,
+    characterEquiv_degree_smul]
 
 end Classification
 

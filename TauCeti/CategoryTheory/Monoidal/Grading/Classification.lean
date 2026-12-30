@@ -36,8 +36,9 @@ of a simple object is the scalar by which the automorphism acts on it.
 * `TauCeti.monoidalAutCharacterEquiv`: the group of monoidal automorphisms of the identity is the
   group of characters of the universal grading group;
 * `TauCeti.monoidalAutFunctorEquiv`: it is the group of functors from the universal grading groupoid
-  to `kˣ`, with values described by `TauCeti.monoidalAutFunctorEquiv_map_of_map_smul_id` and
-  `TauCeti.monoidalAutFunctorEquiv_symm_app_of_simple`;
+  to `kˣ`, with values described by `TauCeti.monoidalAutFunctorEquiv_map` on all morphisms, and by
+  `TauCeti.monoidalAutFunctorEquiv_map_of_map_smul_id` and
+  `TauCeti.monoidalAutFunctorEquiv_symm_app_of_simple` on simple objects;
 * `TauCeti.monoidalAutCharacter_vertexGroupEquiv`: for a simple unit, the functor and the character
   agree under the identification of the vertex group with the universal grading group.
 
@@ -132,14 +133,14 @@ theorem monoidalAutFunctorEquiv_symm_apply (F : UniversalGradingGroupoid C ⥤ S
         (IsFiniteSemisimpleCategory.isSemisimpleObject (𝟙_ C)) F) := by
   simp [monoidalAutFunctorEquiv]
 
-/-- The functor of an automorphism `a` sends the generator of a simple class to the value of the
-character of `a` on its degree. -/
+/-- The value of the functor of an automorphism `a` at a morphism `g` is the value of the character
+of `a` at the element of the universal grading group defined by `g`. -/
 @[simp]
-theorem monoidalAutFunctorEquiv_map_of_map (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
-    {E F : UnitConstituent C} (S : E ⟶ F) :
-    (monoidalAutFunctorEquiv hS a).map ((UniversalGradingGroupoid.of C).map S) =
-      monoidalAutCharacter hS a (universalGradingGroup.degree S.val) := by
-  rw [← functorEquiv_monoidalAutFunctorEquiv hS a, UniversalGradingGroupoid.functorEquiv_degree]
+theorem monoidalAutFunctorEquiv_map (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
+    {x y : UniversalGradingGroupoid C} (g : x ⟶ y) :
+    (monoidalAutFunctorEquiv hS a).map g =
+      monoidalAutCharacter hS a (UniversalGradingGroupoid.toGroup g) := by
+  rw [← functorEquiv_monoidalAutFunctorEquiv hS a, UniversalGradingGroupoid.functorEquiv_toGroup]
 
 /-- The value of the functor of an automorphism on the generator of the class of a simple object
 `X` is the scalar by which the automorphism acts on `X`. -/
@@ -149,7 +150,8 @@ theorem monoidalAutFunctorEquiv_map_of_map_smul_id (a : Aut (LaxMonoidalFunctor.
     (Units.val (α := k)
       ((monoidalAutFunctorEquiv hS a).map ((UniversalGradingGroupoid.of C).map S))) • 𝟙 X =
       (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app X := by
-  rw [monoidalAutFunctorEquiv_map_of_map, hX, monoidalAutCharacter_degree_smul_id]
+  rw [monoidalAutFunctorEquiv_map, UniversalGradingGroupoid.toGroup_of_map, hX,
+    monoidalAutCharacter_degree_smul_id]
 
 /-- The automorphism defined by a functor `F` acts on a simple object `X` as multiplication by the
 value of `F` on the generator of the class of `X`. -/
@@ -167,7 +169,6 @@ theorem monoidalAutCharacter_vertexGroupEquiv [Simple (𝟙_ C)]
     (g : (UniversalGradingGroupoid.of C).obj E ⟶ (UniversalGradingGroupoid.of C).obj E) :
     monoidalAutCharacter hS a (UniversalGradingGroupoid.vertexGroupEquiv E g) =
       (monoidalAutFunctorEquiv hS a).map g := by
-  rw [← functorEquiv_monoidalAutFunctorEquiv hS a,
-    UniversalGradingGroupoid.functorEquiv_vertexGroupEquiv]
+  rw [UniversalGradingGroupoid.vertexGroupEquiv_apply, monoidalAutFunctorEquiv_map]
 
 end TauCeti
