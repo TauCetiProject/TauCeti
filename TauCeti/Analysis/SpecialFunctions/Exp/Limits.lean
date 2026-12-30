@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Topology.Algebra.Group.Order
 
 /-!
-# Limits of the real exponential
+# Limits of the real and complex exponential
 
 Mathlib records `Real.tendsto_exp_nhds_zero_nhds_one : exp u → 1` as `u → 0`. This file adds
 the scaled form `c e^{a u} → c`, which is how a discount factor `K e^{-r τ}` approaches the
@@ -20,7 +21,12 @@ decaying bound `c e^{-κ s}`, `κ > 0`, tends to zero as `s → ∞`. Consequent
 `C (e^{-c v / u} + e^{-c √v})` with `c > 0` is below any `ε > 0` once `v ≥ L u` for a large
 enough `L`, uniformly in `u` bounded below. With `u = log q` and `v = log x` this is the
 relative error in Linnik's range, small once `x ≥ q ^ L`. Likewise `(sᵐ e^{-κ s}) • g s` tends to
-zero as `s → ∞` for a vector-valued `g` of exponential type less than `κ`.
+zero as `s → ∞` for a vector-valued `g` of exponential type less than `κ`. For the complex
+exponential, a function `z t = O(t²)` has `1 - Re (exp (z t)) = -Re (z t) + o(t²)`, so the two
+have the same limit after division by `t²`.
+
+The substitution `x = e^{-1/y}` converts limits as `x ↑ 1` to limits as `y → ∞`.
+Under this substitution, `1 / (1 - x)` is asymptotic to `y`.
 
 ## Main declarations
 
@@ -40,6 +46,10 @@ zero as `s → ∞` for a vector-valued `g` of exponential type less than `κ`.
 * `Real.tendsto_const_mul_exp_mul_atBot`: `c e^{κ s} → 0` as `s → -∞`, for `κ > 0`.
 * `Real.exists_mul_exp_neg_div_add_exp_neg_sqrt_le`: `C (e^{-c v / u} + e^{-c √v}) ≤ ε` once
   `L u ≤ v`, uniformly in `u ≥ δ > 0`.
+* `Real.map_exp_neg_inv_atTop` shows that `y ↦ e^{-1/y}` maps `atTop` to `𝓝[<] 1`.
+* `Real.tendsto_inv_one_sub_exp_neg_inv_div_atTop` gives `(1 - e^{-1/y})⁻¹ / y → 1` as `y → ∞`.
+* `Complex.tendsto_one_sub_re_exp_div`: if `g → 0`, `z = O(g)` and `-Re z / g → L`, then
+  `(1 - Re (exp z)) / g → L`.
 -/
 
 public section
@@ -164,4 +174,43 @@ theorem exists_mul_exp_neg_div_add_exp_neg_sqrt_le (C : ℝ) {c δ ε : ℝ} (hc
       · simpa only [one_mul, neg_mul] using hD _ (le_sqrt_of_sq_le hsq)
     _ = ε := by field_simp [hM.ne']; ring
 
+/-- The substitution `x = exp (-1/y)` parametrizes approach to `1` from below. -/
+theorem map_exp_neg_inv_atTop :
+    map (fun y : ℝ ↦ exp (-y⁻¹)) atTop = 𝓝[<] 1 := by
+  have hp : exp ⁻¹' Set.Iio 1 = Set.Iio 0 := Set.ext fun _ ↦ exp_lt_one_iff
+  have h := isOpenEmbedding_exp.map_nhdsWithin_preimage_eq (Set.Iio 1) 0
+  rw [hp, exp_zero] at h
+  -- Write the substitution as a composition so ← map_map separates inversion, negation and exp.
+  change map (exp ∘ Neg.neg ∘ Inv.inv) (atTop : Filter ℝ) = _
+  rw [← map_map, ← map_map, Filter.map_inv, inv_atTop₀, Filter.map_neg,
+    Filter.neg_nhdsGT, neg_zero, h]
+
+/-- At infinity, `1 / (1 - exp (-1/y))` grows like `y`. -/
+theorem tendsto_inv_one_sub_exp_neg_inv_div_atTop :
+    Tendsto (fun y ↦ (1 - exp (-y⁻¹))⁻¹ / y) atTop (𝓝 1) := by
+  have hd := ((tendsto_exp_mul_sub_one_div (-1)).comp
+    (tendsto_inv_atTop_nhdsGT_zero.mono_right (nhdsGT_le_nhdsNE 0))).neg.inv₀ (by norm_num)
+  simpa only [Function.comp_apply, neg_one_mul, neg_div', neg_sub, inv_div', neg_neg,
+    inv_inv, inv_one] using hd
+
 end Real
+
+namespace Complex
+
+/-- When `g → 0` and `z = O(g)`, the first-order remainder of the exponential is `o(g)`,
+so `(1 - Re (exp z)) / g` has the same limit as `-Re z / g`. -/
+theorem tendsto_one_sub_re_exp_div {α : Type*} {l : Filter α} {z : α → ℂ} {g : α → ℝ} {L : ℝ}
+    (hg : Tendsto g l (𝓝 0)) (hz : z =O[l] g)
+    (hL : Tendsto (fun t ↦ -(z t).re / g t) l (𝓝 L)) :
+    Tendsto (fun t ↦ (1 - (cexp (z t)).re) / g t) l (𝓝 L) := by
+  have hz0 := hz.trans_tendsto hg
+  have hrem : (fun t ↦ cexp (z t) - 1 - z t) =o[l] z := by
+    simpa [Function.comp_def] using (hasDerivAt_exp 0).isLittleO.comp_tendsto hz0
+  have hre := (reCLM.isBigO_comp _ _).trans_isLittleO (hrem.trans_isBigO hz)
+  have herr := hre.tendsto_div_nhds_zero
+  rw [← sub_zero L]
+  refine (hL.sub herr).congr' (Eventually.of_forall fun t ↦ ?_)
+  simp only [reCLM_apply, sub_re, one_re]
+  ring
+
+end Complex

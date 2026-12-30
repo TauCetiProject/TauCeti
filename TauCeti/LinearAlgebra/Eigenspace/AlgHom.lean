@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.GradedMonoid
+public import TauCeti.Algebra.GradedMonoid
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
@@ -27,12 +28,16 @@ eigenvalues on generators of the coordinate algebra.
 For a scalar `a`, the eigenspaces `A^{f = aⁿ}`, `n ∈ ℕ`, form a graded family of submodules of `A`:
 the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ`-eigenvector.
 
+The eigenspaces indexed by all scalars are multiplicatively graded.
+The grading by powers of `a` is the pullback of this grading.
+
 ## Main definitions
 
 * `AlgHom.powEigenspace f a n`: the eigenspace `A^{f = aⁿ}`.
 
 ## Main results
 
+* `AlgHom.gradedMonoid_eigenspace`: the grading by all scalars.
 * `AlgHom.mul_mem_genEigenspace`: generalized eigenvectors multiply, with exponents adding.
 * `AlgHom.mul_mem_maxGenEigenspace`: the same for maximal generalized eigenspaces.
 * `AlgHom.one_mem_iSup_maxGenEigenspace`, `AlgHom.mul_mem_iSup_maxGenEigenspace`: the sum of the
@@ -190,13 +195,34 @@ theorem toSubmodule_equalizer_id (f : A →ₐ[R] A) (a : R) :
     (equalizer f (AlgHom.id R A)).toSubmodule = f.powEigenspace a 0 := by
   ext; simp
 
+/-- Products of elements in the `a`- and `b`-eigenspaces lie in the `a * b`-eigenspace. -/
+theorem mul_mem_eigenspace (f : A →ₐ[R] A) {a b : R} {x y : A}
+    (hx : x ∈ Module.End.eigenspace f.toLinearMap a)
+    (hy : y ∈ Module.End.eigenspace f.toLinearMap b) :
+    x * y ∈ Module.End.eigenspace f.toLinearMap (a * b) := by
+  rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, map_mul]
+  rw [Module.End.mem_eigenspace_iff, toLinearMap_apply] at hx hy
+  rw [hx, hy, smul_mul_smul_comm]
+
+/-- Eigenspaces form a multiplicatively graded family indexed by the scalars. -/
+instance gradedMonoid_eigenspace (f : A →ₐ[R] A) :
+    SetLike.GradedMonoid (fun r : Additive R ↦ Module.End.eigenspace f.toLinearMap r.toMul) where
+  one_mem := by
+    rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, map_one, toMul_zero, one_smul]
+  mul_mem m n _ _ hx hy := by
+    rw [toMul_add]
+    exact f.mul_mem_eigenspace hx hy
+
 /-- `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`, and `1 ∈ A^{f = 1}`. -/
 instance gradedMonoid_powEigenspace (f : A →ₐ[R] A) (a : R) :
-    SetLike.GradedMonoid (f.powEigenspace a) where
-  one_mem := by simp
-  mul_mem m n x y hx hy := by
-    rw [mem_powEigenspace_iff] at hx hy ⊢
-    rw [map_mul, hx, hy, smul_mul_smul_comm, pow_add]
+    SetLike.GradedMonoid (f.powEigenspace a) := by
+  have h : f.powEigenspace a =
+      (fun r : Additive R ↦ Module.End.eigenspace f.toLinearMap r.toMul) ∘
+        multiplesHom (Additive R) (.ofMul a) := by
+    funext n
+    simp only [powEigenspace, Function.comp_apply, multiplesHom_apply, toMul_nsmul, toMul_ofMul]
+  rw [h]
+  exact SetLike.GradedMonoid.comp _ (multiplesHom (Additive R) (.ofMul a))
 
 /-- If an algebra endomorphism scales the unit `u` by the unit scalar `a`, then it scales `u ^ d`
 by `a ^ d` for every integer `d`. -/
@@ -240,6 +266,45 @@ theorem coe_mulUnitEigenspaceEquiv_symm_apply (f : A →ₐ[R] A) {a : R} {u : A
   rw [mulUnitEigenspaceEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
     LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofSubmodule'_symm_apply,
     Units.symm_mulLeftLinearEquiv_apply]
+
+/-- If every fixed element is scalar, the one-eigenspace is the image of the scalars. -/
+theorem eigenspace_one_eq_bot_toSubmodule (f : A →ₐ[R] A)
+    (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x) :
+    Module.End.eigenspace f.toLinearMap 1 = (⊥ : Subalgebra R A).toSubmodule := by
+  ext x
+  rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, one_smul, Subalgebra.mem_toSubmodule,
+    Algebra.mem_bot]
+  exact ⟨h x, by rintro ⟨r, rfl⟩; exact f.commutes r⟩
+
+/-- If `f` scales the unit `u` by `a` and every element fixed by `f` is a scalar, then
+left multiplication by `u⁻¹` identifies the `a`-eigenspace with the image of `R` in `A`. -/
+def eigenspaceEquivBot (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x) :
+    Module.End.eigenspace f.toLinearMap a ≃ₗ[R] (⊥ : Subalgebra R A) := by
+  exact ((mulUnitEigenspaceEquiv f hu 1).trans
+    (LinearEquiv.ofEq _ _ (by rw [mul_one]))).symm.trans (
+      (LinearEquiv.ofEq _ _ (eigenspace_one_eq_bot_toSubmodule f h)).trans
+        (Subalgebra.toSubmoduleEquiv ⊥))
+
+/-- The scalar identification divides on the left by the chosen unit. -/
+@[simp]
+theorem coe_eigenspaceEquivBot_apply (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (x : Module.End.eigenspace f.toLinearMap a) : (eigenspaceEquivBot f hu h x : A) = ↑u⁻¹ * x := by
+  rw [eigenspaceEquivBot, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    Subalgebra.coe_toSubmoduleEquiv_apply, LinearEquiv.coe_ofEq_apply]
+  rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, coe_mulUnitEigenspaceEquiv_symm_apply,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+
+/-- The inverse scalar identification multiplies on the left by the chosen unit. -/
+@[simp]
+theorem coe_eigenspaceEquivBot_symm_apply (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (x : (⊥ : Subalgebra R A)) : ((eigenspaceEquivBot f hu h).symm x : A) = u * x := by
+  rw [eigenspaceEquivBot, LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_symm]
+  rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, coe_mulUnitEigenspaceEquiv_apply]
+  rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply, Subalgebra.coe_toSubmoduleEquiv_symm_apply]
 
 /-- Change of the scalar `π` in the eigenspaces of an algebra endomorphism `f`: if `f` scales the
 unit `v` by `π' / π`, then multiplication by `v ^ d` is a linear equivalence from the

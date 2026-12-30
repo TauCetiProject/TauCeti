@@ -30,9 +30,13 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
 * `Complex.digamma_ofReal`: at every real point, complex digamma is the coercion of real digamma.
 * `Real.hasDerivAt_log_Gamma`, `Real.digamma_eq_deriv_log_Gamma`: at every regular real point,
   real digamma is the derivative of `log ∘ Gamma`.
+* `Real.log_Gamma_add_one`: the recurrence `log Γ(x + 1) = log x + log Γ(x)`.
 * `Real.digamma_one`, `Real.digamma_apply_add_one`, `Real.digamma_apply_add_nat`: the value
   `ψ(1) = -γ` and the recurrence `ψ(x + 1) = ψ(x) + 1 / x` with its iterates.
 * `Real.digamma_le_log_le`: for `x > 0`, `ψ(x) ≤ log x ≤ ψ(x + 1)`.
+* `Real.digamma_half_lt_log_pi`, `Real.digamma_lt_log_two_mul_pi`: for `0 < σ < 2π`,
+  `ψ(σ / 2) < log π` and `ψ(σ) < log (2π)`, so the logarithmic derivatives of the archimedean
+  gamma factors `Γ_ℝ` and `Γ_ℂ` are negative there.
 * `Real.monotoneOn_digamma`: digamma is monotone on the positive real axis, being the derivative
   of the convex function `log ∘ Gamma`.
 * `Real.differentiableAt_digamma`, `Real.deriv_digamma_apply_add_nat`, `Real.deriv_digamma_pos`:
@@ -126,6 +130,13 @@ theorem differentiableAt_log_Gamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)
 theorem digamma_eq_deriv_log_Gamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
     digamma x = deriv (log ∘ Gamma) x := (hasDerivAt_log_Gamma hx).deriv.symm
 
+/-- The logarithm of Gamma satisfies `log Γ(x + 1) = log x + log Γ(x)` at every regular real point.
+Here `Real.log x = log |x|`, so this holds for negative `x` too. -/
+theorem log_Gamma_add_one {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    log (Gamma (x + 1)) = log x + log (Gamma x) := by
+  have hx₀ : x ≠ 0 := by simpa using hx 0
+  rw [Gamma_add_one hx₀, log_mul hx₀ (Gamma_ne_zero hx)]
+
 /-- The value of real digamma at one is minus Euler's constant. -/
 theorem digamma_one : digamma 1 = -eulerMascheroniConstant := by
   apply Complex.ofReal_injective
@@ -151,9 +162,8 @@ theorem digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) (n 
 private theorem log_Gamma_slope {x : ℝ} (hx : 0 < x) :
     slope (log ∘ Gamma) x (x + 1) = log x := by
   rw [slope_def_field, Function.comp_apply, Function.comp_apply,
-    show x + 1 - x = 1 by ring, div_one,
-    Gamma_add_one hx.ne', log_mul hx.ne' (Gamma_pos_of_pos hx).ne']
-  ring
+    add_sub_cancel_left, div_one, log_Gamma_add_one (Real.ne_neg_natCast_of_pos hx),
+    add_sub_cancel_right]
 
 /-- Positive real digamma lies below the logarithm, and its next shift lies above it. -/
 theorem digamma_le_log_le {x : ℝ} (hx : 0 < x) :
@@ -166,6 +176,18 @@ theorem digamma_le_log_le {x : ℝ} (hx : 0 < x) :
     (hasDerivAt_log_Gamma (Real.ne_neg_natCast_of_pos (by linarith : 0 < x + 1)))
   rw [log_Gamma_slope hx] at hu hl
   exact ⟨hu, hl⟩
+
+/-- For `0 < σ < 2π`, `ψ(σ / 2) < log π`: the logarithmic derivative
+`ψ(s / 2) / 2 - (log π) / 2` of `Γ_ℝ` is negative on `(0, 2π)`. -/
+theorem digamma_half_lt_log_pi {σ : ℝ} (hσ : 0 < σ) (hσ2 : σ < 2 * π) :
+    digamma (σ / 2) < log π :=
+  (digamma_le_log_le (half_pos hσ)).1.trans_lt (log_lt_log (half_pos hσ) (by linarith))
+
+/-- For `0 < σ < 2π`, `ψ(σ) < log (2π)`: the logarithmic derivative `ψ(s) - log (2π)` of `Γ_ℂ` is
+negative on `(0, 2π)`. -/
+theorem digamma_lt_log_two_mul_pi {σ : ℝ} (hσ : 0 < σ) (hσ2 : σ < 2 * π) :
+    digamma σ < log (2 * π) :=
+  (digamma_le_log_le hσ).1.trans_lt (log_lt_log hσ hσ2)
 
 /-- The explicit digamma error bound holds on the whole positive real axis. -/
 theorem abs_digamma_sub_log_le {x : ℝ} (hx : 0 < x) : |digamma x - log x| ≤ 1 / x := by
