@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 
 /-!
 # Characters of a dynamic parabolic and its Levi

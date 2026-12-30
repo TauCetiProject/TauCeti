@@ -44,7 +44,7 @@ example :
 /-- **`SO₂` is commutative**: special orthogonal `2 × 2` matrices over a commutative ring
 commute. -/
 example {R : Type*} [CommRing R] (g h : specialOrthogonalGroup (Fin 2) R) : g * h = h * g :=
-  SpecialOrthogonalGroup.mul_comm_of_le_two le_rfl g h
+  SpecialOrthogonalGroup.mul_comm_of_le_two (Fintype.card_fin 2).le g h
 
 /-- Rotation by `90°`, the coordinate rotation `!![0, -1; 1, 0]`, has no real eigenvector. -/
 theorem eq_zero_of_coordinateRotation_mulVec_eq_smul {a : ℝ} {v : Fin 2 → ℝ}

@@ -223,7 +223,9 @@ theorem natCard_linExt_of_linearOrder {P : Type*} [LinearOrder P] [Finite P]
 
 /-- The disjoint sum of the chains `Fin a` and `Fin b` has `(a + b choose a)` linear extensions
 (Stanley, EC1, Example 3.5.4). -/
-@[simp]
+-- High priority: with the order on `Fin a ⊕ Fin b` decidable (`TauCeti.Order.Sum.Decidable`),
+-- `Nat.card_eq_fintype_card` also applies to the left-hand side.
+@[simp high]
 theorem natCard_linExt_fin_sum_fin (a b : ℕ) :
     Nat.card (LinExt (Fin a ⊕ Fin b) (a + b)) = (a + b).choose a := by
   rw [natCard_linExt_sum (Nat.card_fin a), natCard_linExt_of_linearOrder (Nat.card_fin a),
