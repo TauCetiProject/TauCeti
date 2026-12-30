@@ -6,104 +6,137 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Topology.VectorBundle.Associated.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
-# The model `ℂⁿ` of a unitary representation
+# The complex vector bundle of a unitary representation
 
-For a topological group `G` and a continuous homomorphism `ρ : G →ₜ* U(n)` into the unitary
-matrices, `TauCeti.UnitaryModel ρ` is the space `ℂⁿ` on which `G` acts by `g • z = ρ g *ᵥ z`. It is
-the model fibre of the complex vector bundles associated to principal `G`-bundles by `ρ`
-(`TauCeti.AssociatedBundle`). It is a type synonym carrying the action, so that different
-representations on `ℂⁿ` give different associated bundles.
+Let `P → B` be a principal `G`-bundle for a topological group `G`, and let `ρ : G →ₜ* U(n)` be a
+continuous homomorphism into the unitary matrices. The group `G` acts on `ℂⁿ` through `ρ`, by
+`g • z = ρ g *ᵥ z`; this is the action `ContinuousMonoidHom.distribMulActionUnitary ρ`, explicit
+data rather than an instance, and the associated bundle
+
+`P ×_ρ ℂⁿ = TauCeti.UnitaryAssociatedBundle P ρ`
+
+is a complex vector bundle over `B` with model fibre `ℂⁿ`. Its fibres are given no norm and no inner
+product here: the norm of `Fin n → ℂ` is the supremum norm, which unitary matrices do not preserve
+in general, so it does not descend to the fibres.
 
 ## Main definitions
 
-* `TauCeti.UnitaryModel ρ`: the space `ℂⁿ` on which `G` acts by the unitary matrices `ρ g`.
-* `TauCeti.UnitaryModel.coords`: the model as `ℂⁿ`, on which `g` acts by `ρ g`
-  (`TauCeti.UnitaryModel.coords_smul`).
+* `ContinuousMonoidHom.distribMulActionUnitary ρ`: the action of `G` on `ℂⁿ` by the unitary
+  matrices `ρ g`. It is not an instance.
+* `TauCeti.UnitaryAssociatedBundle P ρ`: the complex vector bundle `P ×_ρ ℂⁿ`.
+* `TauCeti.UnitaryAssociatedBundle.mk ρ p z`: the class `[p, z]`.
+
+## Main results
+
+* `ContinuousMonoidHom.distribMulActionUnitary_smul`: `g` acts on `ℂⁿ` by the matrix `ρ g`.
+* `TauCeti.UnitaryAssociatedBundle.mk_op_smul`: `[p · g, z] = [p, ρ g *ᵥ z]`.
 -/
 
 public section
 
 noncomputable section
 
-open Module
+open Bundle MulOpposite
 open scoped Matrix
+
+namespace ContinuousMonoidHom
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {n : ℕ}
+  (ρ : G →ₜ* Matrix.unitaryGroup (Fin n) ℂ)
+
+/-- The action of `G` on `ℂⁿ` through a continuous homomorphism `ρ : G →ₜ* U(n)` into the unitary
+matrices, in which `g` acts by the matrix `ρ g`
+(`ContinuousMonoidHom.distribMulActionUnitary_smul`). It is explicit data, not an instance: `ℂⁿ` has
+one such action for every `ρ`, and some groups already act on `ℂⁿ` in Mathlib.
+
+For a group with such an action, such as `Circle`, which acts by scalars, instance search finds
+Mathlib's action and not this one, even where this one is installed locally. For the same reason
+`TauCeti.AssociatedBundle G P (Fin n → ℂ)`, which does not mention `ρ`, is there the bundle of
+Mathlib's action. So statements should use `distribMulActionUnitary_smul` and
+`TauCeti.UnitaryAssociatedBundle`, which name `ρ`, and not `•`. See library note
+[reducible non-instances]. -/
+abbrev distribMulActionUnitary : DistribMulAction G (Fin n → ℂ) :=
+  DistribMulAction.compHom (Fin n → ℂ) (ρ : G →* Matrix.unitaryGroup (Fin n) ℂ)
+
+/-- In the action of `G` on `ℂⁿ` through `ρ`, the element `g` acts by the matrix `ρ g`. The action
+is named in the statement, which therefore says the same for every group `G`. -/
+theorem distribMulActionUnitary_smul (g : G) (z : Fin n → ℂ) :
+    ρ.distribMulActionUnitary.toSMul.smul g z = (ρ g : Matrix (Fin n) (Fin n) ℂ) *ᵥ z :=
+  (rfl)
+
+-- The next instances are propositions about the action `ρ.distribMulActionUnitary`, which their
+-- types name; they provide no action.
+instance smulCommClass_distribMulActionUnitary :
+    letI := ρ.distribMulActionUnitary; SMulCommClass G ℂ (Fin n → ℂ) :=
+  letI := ρ.distribMulActionUnitary
+  ⟨fun g c z ↦ Matrix.mulVec_smul (ρ g : Matrix (Fin n) (Fin n) ℂ) c z⟩
+
+instance continuousSMul_distribMulActionUnitary :
+    letI := ρ.distribMulActionUnitary; ContinuousSMul G (Fin n → ℂ) :=
+  MulAction.continuousSMul_compHom (map_continuous ρ)
+
+end ContinuousMonoidHom
 
 namespace TauCeti
 
-variable {G : Type*} [Group G] [TopologicalSpace G] {n : ℕ}
+variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type*} [TopologicalSpace B]
+  (P : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  {n : ℕ} (ρ : G →ₜ* Matrix.unitaryGroup (Fin n) ℂ)
 
-/-- The space `ℂⁿ` of complex coordinates, on which a topological group `G` acts through a
-continuous homomorphism `ρ : G →ₜ* U(n)` into the unitary matrices, `g • z = ρ g *ᵥ z`
-(`TauCeti.UnitaryModel.coords_smul`). It is the model fibre of the complex vector bundles
-associated to principal `G`-bundles by `ρ`. -/
-@[expose] def UnitaryModel (_ρ : G →ₜ* Matrix.unitaryGroup (Fin n) ℂ) : Type := Fin n → ℂ
+/-- The **complex vector bundle of a unitary representation**: for a principal `G`-bundle `P → B`
+and a continuous homomorphism `ρ : G →ₜ* U(n)`, the complex vector bundle `P ×_ρ ℂⁿ` associated to
+`P` by the action `g • z = ρ g *ᵥ z` of `G` on `ℂⁿ`. The representation is an explicit argument, so
+the action is that of `ρ` for every group `G`, the circle included. -/
+abbrev UnitaryAssociatedBundle : B → Type :=
+  letI := ρ.distribMulActionUnitary
+  AssociatedBundle G P (Fin n → ℂ)
 
-namespace UnitaryModel
+namespace UnitaryAssociatedBundle
 
-variable (ρ : G →ₜ* Matrix.unitaryGroup (Fin n) ℂ)
+-- The instances of associated bundles look for an action of `G` on `ℂⁿ` by instance search. These
+-- take it from the representation instead.
+instance instAddCommGroup (b : B) : AddCommGroup (UnitaryAssociatedBundle P ρ b) :=
+  letI := ρ.distribMulActionUnitary
+  AssociatedBundle.instAddCommGroup b
 
-instance instNormedAddCommGroup : NormedAddCommGroup (UnitaryModel ρ) :=
-  inferInstanceAs (NormedAddCommGroup (Fin n → ℂ))
+instance instIsTopologicalAddGroup (b : B) :
+    IsTopologicalAddGroup (UnitaryAssociatedBundle P ρ b) :=
+  letI := ρ.distribMulActionUnitary
+  AssociatedBundle.instIsTopologicalAddGroup b
 
-instance instNormedSpace : NormedSpace ℂ (UnitaryModel ρ) :=
-  inferInstanceAs (NormedSpace ℂ (Fin n → ℂ))
+instance instModule (b : B) : Module ℂ (UnitaryAssociatedBundle P ρ b) :=
+  letI := ρ.distribMulActionUnitary
+  AssociatedBundle.instModule b
 
-instance instFiniteDimensional : FiniteDimensional ℂ (UnitaryModel ρ) :=
-  inferInstanceAs (FiniteDimensional ℂ (Fin n → ℂ))
+instance instContinuousSMul (b : B) : ContinuousSMul ℂ (UnitaryAssociatedBundle P ρ b) :=
+  letI := ρ.distribMulActionUnitary
+  AssociatedBundle.instContinuousSMul b
 
-/-- `G` acts on the model by the unitary matrices `ρ g`. -/
-instance instDistribMulAction : DistribMulAction G (UnitaryModel ρ) where
-  smul g z := (ρ g : Matrix (Fin n) (Fin n) ℂ) *ᵥ (show Fin n → ℂ from z)
-  -- The action `g • z` is `ρ g *ᵥ z` by the `smul` field above; `change` states it in that form so
-  -- that the matrix lemmas apply.
-  one_smul z := by
-    change (ρ 1 : Matrix (Fin n) (Fin n) ℂ) *ᵥ (show Fin n → ℂ from z) = z
-    rw [map_one, Matrix.UnitaryGroup.one_val, Matrix.one_mulVec]
-  mul_smul g h z := by
-    change (ρ (g * h) : Matrix (Fin n) (Fin n) ℂ) *ᵥ (show Fin n → ℂ from z) =
-      (ρ g : Matrix (Fin n) (Fin n) ℂ) *ᵥ ((ρ h : Matrix (Fin n) (Fin n) ℂ) *ᵥ
-        (show Fin n → ℂ from z))
-    rw [map_mul, Matrix.UnitaryGroup.mul_val, Matrix.mulVec_mulVec]
-  smul_zero g := Matrix.mulVec_zero _
-  smul_add g z w := Matrix.mulVec_add _ (show Fin n → ℂ from z) (show Fin n → ℂ from w)
+instance instVectorBundle : VectorBundle ℂ (Fin n → ℂ) (UnitaryAssociatedBundle P ρ) :=
+  letI := ρ.distribMulActionUnitary
+  AssociatedBundle.instVectorBundle
 
-variable {ρ} in
-/-- The model as `ℂⁿ`. -/
-def coords : UnitaryModel ρ ≃L[ℂ] (Fin n → ℂ) :=
-  ContinuousLinearEquiv.refl ℂ (Fin n → ℂ)
+variable {P}
 
-/-- `g` acts on the coordinates by the unitary matrix `ρ g`. -/
-@[simp]
-theorem coords_smul (g : G) (z : UnitaryModel ρ) :
-    coords (g • z) = (ρ g : Matrix (Fin n) (Fin n) ℂ) *ᵥ coords z :=
-  (rfl)
+/-- The class `[p, z]` in `P ×_ρ ℂⁿ` of a point `p` of `P` and `z : ℂⁿ`. -/
+abbrev mk {b : B} (p : P b) (z : Fin n → ℂ) : UnitaryAssociatedBundle P ρ b :=
+  letI := ρ.distribMulActionUnitary
+  AssociatedBundle.mk G p z
 
-instance instSMulCommClass : SMulCommClass G ℂ (UnitaryModel ρ) where
-  smul_comm g c z := coords.injective <| by
-    rw [coords_smul, map_smul, map_smul, coords_smul, Matrix.mulVec_smul]
+/-- `[p · g, z] = [p, ρ g *ᵥ z]` in the bundle of `ρ`. -/
+theorem mk_op_smul {b : B} (p : P b) (g : G) (z : Fin n → ℂ) :
+    mk ρ (op g • p) z = mk ρ p ((ρ g : Matrix (Fin n) (Fin n) ℂ) *ᵥ z) :=
+  letI := ρ.distribMulActionUnitary
+  AssociatedBundle.mk_smul p g z
 
-instance instContinuousSMul : ContinuousSMul G (UnitaryModel ρ) where
-  continuous_smul :=
-    (((continuous_subtypeVal.comp ρ.continuous).comp continuous_fst).matrix_mulVec
-      continuous_snd).congr fun _ ↦ (rfl)
-
-/-- The model has complex dimension `n`. -/
-theorem finrank_eq : finrank ℂ (UnitaryModel ρ) = n :=
-  coords.toLinearEquiv.finrank_eq.trans (finrank_fin_fun ℂ)
-
-/-- A real vector space of dimension four has twice the complex dimension of the model `ℂ²`, the
-dimension condition under which a continuous complex structure on a real bundle with that model
-fibre is a complex vector bundle with model `ℂ²`. -/
-instance instFactFinrank {ρ : G →ₜ* Matrix.unitaryGroup (Fin 2) ℂ} {F : Type*} [AddCommGroup F]
-    [Module ℝ F] [Fact (finrank ℝ F = 4)] : Fact (finrank ℝ F = 2 * finrank ℂ (UnitaryModel ρ)) :=
-  ⟨by rw [finrank_eq ρ, (Fact.out : finrank ℝ F = 4)]⟩
-
-end UnitaryModel
+end UnitaryAssociatedBundle
 
 end TauCeti
