@@ -144,13 +144,6 @@ theorem mul_mul (h : IsComponentSystem Γ J t) {γ : ι → G × D} (hγ : ∀ i
   rw [isComponentSystem_iff_bijective, he]
   exact isComponentSystem_iff_bijective.mp h
 
-/-- Every point of `G × D` is in the `Γ`-orbit of a point over a representative, up to the
-level. -/
-theorem exists_mul_eq (h : IsComponentSystem Γ J t) (p : G × D) :
-    ∃ i, ∃ γ ∈ Γ, ∃ x, ∃ u ∈ J, γ * (x, t i * u) = p := by
-  obtain ⟨i, γ, hγ, u, hu, hd⟩ := h.exists_mul_mul_eq p.2
-  exact ⟨i, γ, hγ, γ.1⁻¹ * p.1, u, hu, Prod.ext (by simp) (by simpa [mul_assoc] using hd)⟩
-
 end IsComponentSystem
 
 end Group
@@ -166,14 +159,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable {Γ : Subgroup (G × D)} {J : Subgroup D} {t : ι → D}
 
-/-- Two left invariant functions of level `J` agree if they agree over the representatives. -/
-theorem eq_of_forall_slice_eq {f g : adelicSmoothFunctions I G D} (ht : IsComponentSystem Γ J t)
+/-- Two left invariant functions of level `J` agree if they agree over a family `t` that meets every
+double coset. -/
+theorem eq_of_forall_slice_eq {f g : adelicSmoothFunctions I G D}
+    (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d)
     (hf : f ∈ leftInvariantLevel I Γ J) (hg : g ∈ leftInvariantLevel I Γ J)
     (h : ∀ i, slice I G (t i) f = slice I G (t i) g) : f = g := by
   refine Subtype.ext (funext fun p ↦ ?_)
-  obtain ⟨i, γ, hγ, x, u, hu, rfl⟩ := ht.exists_mul_eq p
-  rw [apply_mul_mul_of_mem hf hγ x _ hu, apply_mul_mul_of_mem hg hγ x _ hu]
-  simpa only [slice_apply] using DFunLike.congr_fun (h i) x
+  obtain ⟨i, γ, hγ, u, hu, hd⟩ := ht p.2
+  have hp : p = γ * (γ.1⁻¹ * p.1, t i * u) :=
+    Prod.ext (by simp) (by simpa [mul_assoc] using hd.symm)
+  rw [hp, apply_mul_mul_of_mem hf hγ _ _ hu, apply_mul_mul_of_mem hg hγ _ _ hu]
+  simpa only [slice_apply] using DFunLike.congr_fun (h i) (γ.1⁻¹ * p.1)
 
 variable [ContMDiffMul I ∞ G]
 
@@ -195,7 +192,7 @@ private def classicalComponents (t : ι → D) : leftInvariantLevel I Γ J →�
 
 private theorem classicalComponents_injective (ht : IsComponentSystem Γ J t) :
     Function.Injective (classicalComponents I Γ J t) := fun f g h ↦
-  Subtype.ext <| eq_of_forall_slice_eq ht f.property g.property fun i ↦
+  Subtype.ext <| eq_of_forall_slice_eq ht.exists_mul_mul_eq f.property g.property fun i ↦
     congrArg Subtype.val (congrFun h i)
 
 private theorem classicalComponents_surjective (hJ : IsOpen (J : Set D))

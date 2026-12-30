@@ -44,7 +44,7 @@ namespace TauCeti.Examples.ClassicalComponents
 
 /-- The rational points `GL₂(ℚ)`, on the diagonal in `GL₂(ℝ) × GL₂(𝔸_f)`. -/
 def rationalPoints : Subgroup (GL (Fin 2) ℝ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :=
-  (glEquiv.toMonoidHom.comp ofRat).range
+  ofRat.range.map glEquiv.toMonoidHom
 
 theorem mem_rationalPoints_iff {p : GL (Fin 2) ℝ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} :
     p ∈ rationalPoints ↔ ∃ γ : GL (Fin 2) ℚ, (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ,

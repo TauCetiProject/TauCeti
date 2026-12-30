@@ -24,7 +24,8 @@ Restriction to a slice commutes with right translation by `G` and with the envel
 `TauCeti.adelicSmoothFunctions.slice_representation`. So an operator of the enveloping algebra
 annihilates `f` exactly when it annihilates every component. If there are finitely many double
 cosets, then `f` is finite under a subgroup of `G`, or under the centre of the enveloping algebra,
-exactly when every component is.
+exactly when every component is. These statements need only that the family `t` meets every double
+coset. For a component system this is `TauCeti.IsComponentSystem.exists_mul_mul_eq`.
 
 ## Main results
 
@@ -60,12 +61,12 @@ section Translation
 variable [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
 
 /-- **Compact finiteness is a condition on the components.** Let `κ : K → G` be a homomorphism, for
-instance the inclusion of a maximal compact subgroup. If there are finitely many double cosets, the
-right translates of `f` by `K` span a finite-dimensional space exactly when those of each classical
-component do. -/
+instance the inclusion of a maximal compact subgroup. If the finite family `t` meets every double
+coset, the right translates of `f` by `K` span a finite-dimensional space exactly when those of each
+component `x ↦ f (x, t i)` do. -/
 theorem isGFinite_iff_forall_slice [Finite ι] {K : Type*} [Monoid K] (κ : K →* G)
-    (ht : IsComponentSystem Γ J t) {f : adelicSmoothFunctions I G D}
-    (hf : f ∈ leftInvariantLevel I Γ J) :
+    (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d)
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariantLevel I Γ J) :
     Representation.IsGFinite ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ)) f ↔
       ∀ i, Representation.IsGFinite ((Lie.smoothRightTranslate I G).comp κ)
         (slice I G (t i) f) := by
@@ -101,9 +102,11 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 open TauCeti.UniversalEnvelopingAlgebra
 
 /-- **Annihilation is a condition on the components.** An element of the enveloping algebra
-annihilates `f` exactly when it annihilates every classical component. In particular an ideal of
-the centre annihilates `f` exactly when it annihilates every component. -/
-theorem representation_eq_zero_iff_forall_slice (ht : IsComponentSystem Γ J t)
+annihilates `f` exactly when it annihilates every component `x ↦ f (x, t i)`, if the family `t` meets
+every double coset. In particular an ideal of the centre annihilates `f` exactly when it annihilates
+every component. -/
+theorem representation_eq_zero_iff_forall_slice
+    (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d)
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariantLevel I Γ J)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     representation ℂ _ _ u f = 0 ↔ ∀ i, representation ℂ _ _ u (slice I G (t i) f) = 0 := by
@@ -112,10 +115,11 @@ theorem representation_eq_zero_iff_forall_slice (ht : IsComponentSystem Γ J t)
   exact eq_of_forall_slice_eq ht (representation_mem_leftInvariantLevel hf u)
     (Submodule.zero_mem _) fun i ↦ by rw [h, map_zero]
 
-/-- **Finiteness under the centre is a condition on the components.** If there are finitely many
-double cosets, an ideal of finite codimension in the centre of the enveloping algebra annihilates
-`f` exactly when such an ideal annihilates each classical component. -/
-theorem isCenterFinite_iff_forall_slice [Finite ι] (ht : IsComponentSystem Γ J t)
+/-- **Finiteness under the centre is a condition on the components.** If the finite family `t` meets
+every double coset, an ideal of finite codimension in the centre of the enveloping algebra
+annihilates `f` exactly when such an ideal annihilates each component `x ↦ f (x, t i)`. -/
+theorem isCenterFinite_iff_forall_slice [Finite ι]
+    (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d)
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariantLevel I Γ J) :
     IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f ↔
       ∀ i, IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (slice I G (t i) f) := by
