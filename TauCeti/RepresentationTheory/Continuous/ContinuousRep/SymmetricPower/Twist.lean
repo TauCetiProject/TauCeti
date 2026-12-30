@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.SymmetricPower
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 public import TauCeti.RepresentationTheory.SymmetricPower.Twist
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
