@@ -14,9 +14,6 @@ import TauCeti.ModelTheory.Semantics
 This file provides level-preserving prenex combinators and a prenex normal form conversion for
 arithmetical `L₂`-formulas over `TauCeti.SecondOrderArithmetic.Syntax.Hierarchy`:
 
-* `TauCeti.SecondOrder.BoundedFormula.wrapQInduction` and hierarchy lemmas for `wrapQ`: size-based
-  induction principle peeling leading non-`Σ⁰₀` number quantifiers (`∃ⁿ`/`∀ⁿ`) and `L₂`
-  arithmetical hierarchy characterizations.
 * `TauCeti.SecondOrder.BoundedFormula.prenexInf`, `prenexSup`, `prenexImp`, `prenexExLtN`,
   `prenexAllLtN`, and `allLtNPi0`: level-preserving prenex combinators for conjunction,
   disjunction, implication, and bounded number quantifiers (inspired by
@@ -85,37 +82,6 @@ private theorem isSigma00_baseOp (isAnd : Bool) {n s : ℕ} {φ ψ : BoundedForm
   cases isAnd
   · exact hφ.sup hψ
   · exact hφ.inf hψ
-
-private theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ}
-    (φ : BoundedFormula L2 α β (n + 1) s) :
-    sizeOf φ < sizeOf (wrapQ isEx φ) := by
-  cases isEx
-  · simpa using sizeOf_lt_sizeOf_allN φ
-  · simpa using sizeOf_lt_sizeOf_exN φ
-
-/-- Wrapping a formula of class `(isEx, k + 1)` in `wrapQ isEx` preserves
-`IsArithLevel isEx (k + 1)`. -/
-theorem IsArithLevel.wrapQ {isEx : Bool} {k n s : ℕ}
-    {φ : BoundedFormula L2 α β (n + 1) s} (h : φ.IsArithLevel isEx (k + 1)) :
-    (wrapQ isEx φ).IsArithLevel isEx (k + 1) := by
-  cases isEx <;> [simpa using IsArithLevel.allN h; simpa using IsArithLevel.exN h]
-
-/-- If `wrapQ isEx φ` lies in `IsArithLevel b' k`, then `φ` lies in `IsArithLevel isEx k`. -/
-theorem isArithLevel_of_wrapQ {b' isEx : Bool} {k n s : ℕ}
-    {φ : BoundedFormula L2 α β (n + 1) s} (h : (wrapQ isEx φ).IsArithLevel b' k) :
-    φ.IsArithLevel isEx k := by
-  cases isEx <;>
-    [exact isArithLevel_of_allN (by simpa using h);
-      exact isArithLevel_of_exN (by simpa using h)]
-
-/-- A formula of class `(isEx, k + 1)` not of the form `wrapQ isEx ψ` already lies in the
-dual class `(!isEx, k)`. -/
-theorem isArithLevel_not_of_ne_wrapQ {isEx : Bool} {k n s : ℕ}
-    {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel isEx (k + 1))
-    (hne : ∀ ψ, φ ≠ wrapQ isEx ψ) : φ.IsArithLevel (!isEx) k := by
-  cases isEx <;>
-    [exact isArithLevel_true_of_not_allN h (by simpa using hne);
-      exact isArithLevel_false_of_not_exN h (by simpa using hne)]
 
 private def peelMatch {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (χ : BoundedFormula L2 α β n s)
@@ -241,27 +207,6 @@ private theorem opProp_quant_left {γ : Type*} [Nonempty γ] (isAnd isEx : Bool)
     opProp isAnd (if isEx then ∃ x, P x else ∀ x, P x) Q ↔
       if isEx then ∃ x, opProp isAnd (P x) Q else ∀ x, opProp isAnd (P x) Q := by
   cases isEx <;> [exact opProp_forall_left isAnd P Q; exact opProp_exists_left isAnd P Q]
-
-/-- Size-based induction principle on `L₂`-formulas peeling leading non-`Σ⁰₀` quantifiers of kind
-`isEx` (`∃ⁿ` when `true`, `∀ⁿ` when `false`). -/
-theorem wrapQInduction (isEx : Bool) {s : ℕ}
-    {P : ∀ {n : ℕ}, BoundedFormula L2 α β n s → Prop}
-    (sigma00 : ∀ {n : ℕ} {φ : BoundedFormula L2 α β n s}, φ.IsSigma00 → P φ)
-    (wrap : ∀ {n : ℕ} {ψ : BoundedFormula L2 α β (n + 1) s},
-      ¬ (wrapQ isEx ψ).IsSigma00 → P ψ → P (wrapQ isEx ψ))
-    (other : ∀ {n : ℕ} {φ : BoundedFormula L2 α β n s},
-      ¬ φ.IsSigma00 → (∀ ψ, φ ≠ wrapQ isEx ψ) → P φ)
-    {n : ℕ} (φ : BoundedFormula L2 α β n s) : P φ := by
-  by_cases hsig : φ.IsSigma00
-  · exact sigma00 hsig
-  · by_cases hw : ∃ ψ, φ = wrapQ isEx ψ
-    · obtain ⟨ψ, hψ⟩ := hw
-      have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_lt_sizeOf_wrapQ isEx ψ
-      subst hψ
-      exact wrap hsig (wrapQInduction isEx sigma00 wrap other ψ)
-    · push Not at hw
-      exact other hsig hw
-termination_by sizeOf φ
 
 private theorem realize_peelRight {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
     (isAnd isEx : Bool) {s : ℕ}

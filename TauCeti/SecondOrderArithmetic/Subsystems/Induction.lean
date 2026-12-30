@@ -26,9 +26,10 @@ schemes, and bounded-quantifier closure properties for arithmetical formulas in 
 * `TauCeti.SecondOrder.BoundedFormula.boundAllLtN` and `boundExLtN`: syntactic closure of `Σ⁰ₖ`
   under bounded universal quantification (and dually `Π⁰ₖ` under bounded existential
   quantification) for arbitrary bounded formulas. At level `0`, semantic equivalence holds
-  unconditionally; at positive levels `k + 1`, semantic equivalence with `L2.allLtN` (and
-  `L2.exLtN`) holds for arbitrary bounded formulas and terms (including open formulas with free
-  number and set variables) in any model of `basicAxioms`, `Σ⁰₀` induction, and `BΣ⁰_{k+1}`.
+  unconditionally; at positive levels `k + 1`, semantic equivalence with `L2.allLtN` holds for
+  `Σ⁰_{k+1}` inputs to `boundAllLtN` and with `L2.exLtN` for `Π⁰_{k+1}` inputs to `boundExLtN`
+  (allowing arbitrary free number and set variables) in any model of `basicAxioms`, `Σ⁰₀`
+  induction, and `BΣ⁰_{k+1}`.
 * `TauCeti.SecondOrderArithmetic.models_pi0kInd_iff_models_sigma0kInd` and `models_pi01Ind`:
   equivalence of `Π⁰ₖ` and `Σ⁰ₖ` induction over `basicAxioms`, and in particular `M ⊨ pi0kInd 1`
   for every `M ⊨ RCA0`.
@@ -77,8 +78,8 @@ def contractPair (k : ℕ) {n s : ℕ} (ψ : BoundedFormula L2 α β (n + 2) s) 
       (allLtNPi0 k (&((Fin.last n).castSucc) + 1) (prenexImp false k eqPair ψ3))
   prenexInf false k guard body
 
-/-- Unfolding equation for `contractPair k ψ` into its `Σ⁰₀` pair-decoding guard and `Π⁰ₖ`
-universal decoding clause. -/
+/-- Unfolding equation for `contractPair k ψ` into its `Σ⁰₀` pair-decoding guard and its universal
+decoding clause (which is `Π⁰ₖ` when `ψ` is `Π⁰ₖ`). -/
 theorem contractPair_def (k : ℕ) {n s : ℕ} (ψ : BoundedFormula L2 α β (n + 2) s) :
     contractPair k ψ =
       prenexInf false k
@@ -210,10 +211,11 @@ theorem realize_exN_contractExN {N : Type w} [L2.Structure N] {M : SecondOrder.M
     rw [contractExN_of_ne_exN k hex]
     simp
 
-/-- Syntactic closure of `Σ⁰ₖ` under bounded universal quantification `(∀ x < t) φ` for arbitrary
-bounded formulas. At `k = 0`, it equals `L2.allLtN t φ`; at positive levels `k + 1`, its semantic
-equivalence with `L2.allLtN t φ` holds in any model of `basicAxioms`, `sigma0kInd 0`, and
-`sigma0kBound (k + 1)` (`realize_boundAllLtN_succ`). -/
+/-- Syntactic closure of `Σ⁰ₖ` under bounded universal quantification `(∀ x < t) φ`. At `k = 0`,
+it equals `L2.allLtN t φ` and is unconditionally equivalent; at positive levels `k + 1`, semantic
+equivalence with `L2.allLtN t φ` holds for `Σ⁰_{k+1}` inputs (allowing arbitrary free number and
+set variables) in any model of `basicAxioms`, `sigma0kInd 0`, and `sigma0kBound (k + 1)`
+(`realize_boundAllLtN_succ`). -/
 def boundAllLtN : (k : ℕ) → {n s : ℕ} → L2.Term (α ⊕ Fin n) →
     BoundedFormula L2 α β (n + 1) s → BoundedFormula L2 α β n s
   | 0, _, _, t, φ => L2.allLtN t φ
@@ -225,7 +227,10 @@ def boundAllLtN : (k : ℕ) → {n s : ℕ} → L2.Term (α ⊕ Fin n) →
     ∃ⁿ (allLtNPi0 k (t.liftAt 1 n) exY)
 
 /-- Syntactic closure of `Π⁰ₖ` under bounded existential quantification `(∃ x < t) φ`, defined
-by duality as `(boundAllLtN k t φ.pushNot).pushNot`. -/
+by duality as `(boundAllLtN k t φ.pushNot).pushNot`. At `k = 0`, semantic equivalence holds
+unconditionally; at positive levels `k + 1`, semantic equivalence with `L2.exLtN t φ` holds for
+`Π⁰_{k+1}` inputs (allowing arbitrary free number and set variables) in any model of `basicAxioms`,
+`sigma0kInd 0`, and `sigma0kBound (k + 1)` (`realize_boundExLtN_succ`). -/
 def boundExLtN (k : ℕ) {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
     (φ : BoundedFormula L2 α β (n + 1) s) : BoundedFormula L2 α β n s :=
   (boundAllLtN k t φ.pushNot).pushNot
@@ -275,203 +280,6 @@ theorem boundAllLtN_succ (k : ℕ) {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
         (boundExLtN k (&((Fin.last n).castSucc))
           ((contractExN k φ).insertN (Fin.last n).castSucc.castSucc))) :=
   (rfl)
-
-/-- Finite set of free number variables occurring in a bounded `L₂`-formula. -/
-private def freeVarN [DecidableEq α] : {n s : ℕ} → BoundedFormula L2 α β n s → Finset α
-  | _, _, .falsum => ∅
-  | _, _, .equal t₁ t₂ => t₁.varFinsetLeft ∪ t₂.varFinsetLeft
-  | _, _, .rel _ ts => Finset.univ.biUnion fun i => (ts i).varFinsetLeft
-  | _, _, .mem t _ => t.varFinsetLeft
-  | _, _, .imp φ ψ => freeVarN φ ∪ freeVarN ψ
-  | _, _, .allN φ => freeVarN φ
-  | _, _, .allS φ => freeVarN φ
-
-/-- Finite set of free set variables occurring in a bounded `L₂`-formula. -/
-private def freeVarS [DecidableEq β] : {n s : ℕ} → BoundedFormula L2 α β n s → Finset β
-  | _, _, .falsum | _, _, .equal _ _ | _, _, .rel _ _ => ∅
-  | _, _, .mem _ (.inl Y) => {Y}
-  | _, _, .mem _ (.inr _) => ∅
-  | _, _, .imp φ ψ => freeVarS φ ∪ freeVarS ψ
-  | _, _, .allN φ => freeVarS φ
-  | _, _, .allS φ => freeVarS φ
-
-private theorem realize_congr_freeVars {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    [DecidableEq α] [DecidableEq β] {n s : ℕ} {φ : BoundedFormula L2 α β n s}
-    {v v' : α → N} {V V' : β → CodedSet M} {xs : Fin n → N} {Xs : Fin s → CodedSet M}
-    (hv : Set.EqOn v v' (freeVarN φ)) (hV : Set.EqOn V V' (freeVarS φ)) :
-    φ.Realize M v xs V Xs ↔ φ.Realize M v' xs V' Xs := by
-  induction φ with
-  | falsum => simp only [realize_falsum]
-  | equal t₁ t₂ =>
-    have h₁ : Set.EqOn v v' t₁.varFinsetLeft := fun a ha =>
-      hv (Finset.mem_coe.mpr (Finset.mem_union_left _ ha))
-    have h₂ : Set.EqOn v v' t₂.varFinsetLeft := fun a ha =>
-      hv (Finset.mem_coe.mpr (Finset.mem_union_right _ ha))
-    simp only [realize_equal, Term.realize_congr_varFinsetLeft h₁,
-      Term.realize_congr_varFinsetLeft h₂]
-  | rel _ ts =>
-    simp only [realize_rel]
-    exact iff_of_eq (congrArg _ (funext fun i => Term.realize_congr_varFinsetLeft
-      (fun a ha => hv (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, ha⟩)))
-      xs))
-  | mem t X =>
-    simp only [realize_mem, Term.realize_congr_varFinsetLeft hv]
-    cases X with
-    | inl Y => simp [hV (Finset.mem_coe.mpr (Finset.mem_singleton_self Y))]
-    | inr _ => rfl
-  | imp φ₁ φ₂ ih₁ ih₂ =>
-    simp only [realize_imp]
-    exact imp_congr
-      (ih₁ (hv.mono (by simp [freeVarN])) (hV.mono (by simp [freeVarS])))
-      (ih₂ (hv.mono (by simp [freeVarN])) (hV.mono (by simp [freeVarS])))
-  | allN _ ih =>
-    simp only [realize_allN]
-    exact forall_congr' fun _ => ih hv hV
-  | allS _ ih =>
-    simp only [realize_allS]
-    exact forall_congr' fun _ => ih hv hV
-
-/-- Move `p` free number variables and `q` free set variables into the leading bound slots of a
-`BareFormula`. -/
-private def bindFree (p q : ℕ) :
-    {n s : ℕ} → BoundedFormula L2 (Fin p) (Fin q) n s → BareFormula L2 (p + n) (q + s)
-  | _, _, .falsum => .falsum
-  | _, _, .equal t₁ t₂ =>
-    .equal (t₁.relabel (Sum.inr ∘ finSumFinEquiv)) (t₂.relabel (Sum.inr ∘ finSumFinEquiv))
-  | _, _, .rel R ts => .rel R fun i => (ts i).relabel (Sum.inr ∘ finSumFinEquiv)
-  | _, _, .mem t X => .mem (t.relabel (Sum.inr ∘ finSumFinEquiv)) (Sum.inr (finSumFinEquiv X))
-  | _, _, .imp φ ψ => .imp (bindFree p q φ) (bindFree p q ψ)
-  | _, _, .allN φ => .allN (bindFree p q φ)
-  | _, _, .allS φ => .allS (bindFree p q φ)
-
-private theorem realize_bindFree {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    {p q n s : ℕ} (φ : BoundedFormula L2 (Fin p) (Fin q) n s)
-    {v : Fin p → N} {xs : Fin n → N} {V : Fin q → CodedSet M} {Xs : Fin s → CodedSet M} :
-    BareFormula.Realize (bindFree p q φ) M (Fin.append v xs) (Fin.append V Xs) ↔
-      φ.Realize M v xs V Xs := by
-  have hterm {m : ℕ} (t : L2.Term (Fin p ⊕ Fin m)) (ys : Fin m → N) :
-      (t.relabel (Sum.inr ∘ finSumFinEquiv)).realize (Sum.elim Empty.elim (Fin.append v ys)) =
-        t.realize (Sum.elim v ys) := by
-    rw [Term.realize_relabel]
-    congr 1
-    exact Fin.append_comp_finSumFinEquiv v ys
-  induction φ with
-  | falsum => simp [bindFree, BareFormula.Realize]
-  | equal => simp [bindFree, BareFormula.Realize, hterm]
-  | rel => simp [bindFree, BareFormula.Realize, hterm]
-  | mem t X =>
-    simp only [bindFree, BareFormula.Realize, realize_mem, hterm, Sum.elim_inr]
-    exact iff_of_eq (congrArg (t.realize (Sum.elim v xs) ∈ ·)
-      (congrFun (Fin.append_comp_finSumFinEquiv V Xs) X))
-  | imp _ _ ih₁ ih₂ =>
-    simp only [bindFree, BareFormula.Realize, realize_imp]
-    exact imp_congr ih₁ ih₂
-  | allN _ ih =>
-    simp only [bindFree, BareFormula.Realize, realize_allN]
-    exact forall_congr' fun x => by simpa [Fin.append_snoc] using ih (xs := Fin.snoc xs x)
-  | allS _ ih =>
-    simp only [bindFree, BareFormula.Realize, realize_allS]
-    exact forall_congr' fun X => by simpa [Fin.append_snoc] using ih (Xs := Fin.snoc Xs X)
-
-private theorem relabel_bindFree_liftAt_one {p n : ℕ} (t : L2.Term (Fin p ⊕ Fin n)) :
-    (t.liftAt 1 n).relabel (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin (n + 1) → Empty ⊕ _) =
-      (t.relabel (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin n → Empty ⊕ _)).liftAt 1 (p + n) := by
-  rw [Term.liftAt_one_self, Term.liftAt_one_self, Term.relabel_relabel, Term.relabel_relabel]
-  congr 1
-  funext x
-  cases x with
-  | inl i =>
-    apply congrArg Sum.inr
-    exact Fin.ext (by simp [finSumFinEquiv_apply_left])
-  | inr j =>
-    apply congrArg Sum.inr
-    exact Fin.ext (by simp [finSumFinEquiv_apply_right])
-
-private theorem isSigma00_bindFree {p q n s : ℕ} {φ : BoundedFormula L2 (Fin p) (Fin q) n s}
-    (h : φ.IsSigma00) : (bindFree p q φ).IsSigma00 := by
-  induction h with
-  | falsum => exact .falsum
-  | equal _ _ => exact .equal _ _
-  | rel _ _ => exact .rel _ _
-  | mem _ _ => exact .mem _ _
-  | imp _ _ ih₁ ih₂ => exact ih₁.imp ih₂
-  | @allLtN m _ t χ _ ih =>
-    have hbf : bindFree p q (L2.allLtN t χ) =
-        L2.allLtN (t.relabel (Sum.inr ∘ finSumFinEquiv)) (bindFree p q χ) := by
-      simp only [L2.allLtN_def, L2.ltFormula_def, bindFree]
-      congr 3
-      funext i
-      cases i using Fin.cases with
-      | zero =>
-        apply congrArg Term.var
-        apply congrArg Sum.inr
-        exact Fin.ext (by simp [finSumFinEquiv_apply_right])
-      | succ j =>
-        cases j using Fin.cases with
-        | zero => exact relabel_bindFree_liftAt_one t
-        | succ k => exact k.elim0
-    rw [hbf]
-    exact .allLtN _ ih
-
-private theorem isArithLevel_bindFree {b : Bool} {k p q n s : ℕ}
-    {φ : BoundedFormula L2 (Fin p) (Fin q) n s} (h : φ.IsArithLevel b k) :
-    (bindFree p q φ).IsArithLevel b k := by
-  induction h with
-  | sigma00 h => exact .sigma00 (isSigma00_bindFree h)
-  | lift _ ih => exact .lift ih
-  | exN _ ih => exact .exN ih
-  | allN _ ih => exact .allN ih
-
-/-- Bounding principle for arbitrary open `Σ⁰ₖ` formulas, derived from `sigma0kBound k` by
-abstracting the finitely many occurring free number and set variables into leading parameters. -/
-private theorem bounding_of_models_sigma0kBound {N : Type w} [L2.Structure N]
-    {M : SecondOrder.Model N} {k n s : ℕ} (hBk : M ⊨ sigma0kBound k)
-    {ψ : BoundedFormula L2 α β (n + 2) s} (hψ : ψ.IsSigma0 k)
-    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (z : N)
-    (hz : ∀ x : N, L2.lt x z → ∃ y : N, ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs) :
-    ∃ w : N, ∀ x : N, L2.lt x z →
-      ∃ y : N, L2.lt y w ∧ ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs := by
-  classical
-  let eN := (freeVarN ψ).equivFin
-  let eS := (freeVarS ψ).equivFin
-  let dN : N := Classical.choice M.nonempty_carrier
-  let dS : CodedSet M := Classical.choice inferInstance
-  let f : α → Fin ((freeVarN ψ).card + 1) := fun a =>
-    if h : a ∈ freeVarN ψ then (eN ⟨a, h⟩).castSucc else Fin.last _
-  let g : β → Fin ((freeVarS ψ).card + 1) := fun b =>
-    if h : b ∈ freeVarS ψ then (eS ⟨b, h⟩).castSucc else Fin.last _
-  let v₀ : Fin ((freeVarN ψ).card + 1) → N :=
-    Fin.snoc (fun i => v (eN.symm i).val) dN
-  let V₀ : Fin ((freeVarS ψ).card + 1) → CodedSet M :=
-    Fin.snoc (fun i => V (eS.symm i).val) dS
-  have hcongr : ∀ ys : Fin (n + 2) → N,
-      (ψ.relabel f g).Realize M v₀ ys V₀ Xs ↔ ψ.Realize M v ys V Xs := by
-    intro ys
-    rw [realize_relabel]
-    refine realize_congr_freeVars (fun a ha => ?_) (fun b hb => ?_)
-    · have ha' : a ∈ freeVarN ψ := Finset.mem_coe.mp ha
-      simp [Function.comp_apply, f, ha', v₀]
-    · have hb' : b ∈ freeVarS ψ := Finset.mem_coe.mp hb
-      simp [Function.comp_apply, g, hb', V₀]
-  let ψ₀ : BareFormula L2 (((freeVarN ψ).card + 1 + n) + 2) ((freeVarS ψ).card + 1 + s) :=
-    bindFree ((freeVarN ψ).card + 1) ((freeVarS ψ).card + 1) (ψ.relabel f g)
-  have hψ₀ : ψ₀.IsSigma0 k := isArithLevel_bindFree (hψ.relabel f g)
-  have hreal : ∀ x y : N,
-      ψ₀.Realize M (Fin.snoc (Fin.snoc (Fin.append v₀ xs) x) y) (Fin.append V₀ Xs) ↔
-        ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs := fun x y => by
-    have hsnoc : Fin.snoc (Fin.snoc (Fin.append v₀ xs) x) y =
-        Fin.append v₀ (Fin.snoc (Fin.snoc xs x) y) := by
-      simp [Fin.append_snoc]
-    rw [hsnoc]
-    exact (realize_bindFree (ψ.relabel f g)).trans (hcongr _)
-  obtain ⟨w, hw⟩ :=
-    (M.satisfies_boundInstance ψ₀).mp (models_sigma0kBound_iff.mp hBk _ _ ψ₀ hψ₀)
-      (Fin.append v₀ xs) (Fin.append V₀ Xs) z fun x hx =>
-        let ⟨y, hy⟩ := hz x hx
-        ⟨y, (hreal x y).mpr hy⟩
-  exact ⟨w, fun x hx =>
-    let ⟨y, hy, hψy⟩ := hw x hx
-    ⟨y, hy, (hreal x y).mp hψy⟩⟩
 
 /-- Semantic equivalence of `boundAllLtN (k + 1) t φ` and `(∀ x < t) φ` for `Σ⁰_{k+1}`
 formulas (including open formulas with free number and set variables) in any model of
