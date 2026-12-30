@@ -267,13 +267,11 @@ variable {hpow hπ hc hr hs} in
 /-- The image of `O` in `B_[r,s]` lies in the unit ball. -/
 theorem norm_algebraMap_intervalRing_le_one (a : O) : ‖algebraMap O B a‖ ≤ 1 := by
   have hO := hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
-  have h1 : f 1 ≤ 1 := by simpa using hO 1
   have key {ρ : ℝ} (hρ : 0 < ρ) : gaussNorm f c ρ (algebraMap O (W A) a) ≤ 1 := by
     rw [Algebra.algebraMap_eq_smul_one]
-    refine (gaussNorm_smul_le (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-      hO hc.1 hc.2.le hρ (hasGaussNorm_one hρ) a).trans ?_
-    rw [← map_one teichmuller, gaussNorm_teichmuller hρ]
-    exact Real.rpow_le_one (apply_nonneg f 1) h1 hρ.le
+    exact (gaussNorm_smul_le (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+      hO hc.1 hc.2.le hρ (hasGaussNorm_one hρ) a).trans
+        (gaussNorm_one_le hρ (by simpa using hO 1))
   rw [IsScalarTower.algebraMap_apply O Wᵇ B, norm_algebraMap_intervalRing]
   exact max_le (key hr) (key hs)
 
