@@ -186,9 +186,8 @@ include hint
 
 /-- With finite moments, the integrand `p(x) q(x)` of the pairing is integrable. -/
 theorem integrable_eval_mul_eval (p q : ℝ[X]) :
-    Integrable (fun x => p.eval x * q.eval x) μ := by
-  simpa only [eval_mul, id] using
-    TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint (p * q)
+    Integrable (fun x => p.eval x * q.eval x) μ :=
+  integrable_eval_mul_eval_of_natDegree_le (fun k _ ↦ hint k) (le_max_left _ _) (le_max_right _ _)
 
 /-- With finite moments, every polynomial lies in `Lᵖ(μ)` for every finite exponent `p`. -/
 theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=
