@@ -33,15 +33,16 @@ running average of `w 0, …, w (t - 1)` and this is Kronecker's lemma. In stoch
 approximation the series is a martingale transform whose convergence comes from the martingale
 convergence theorem.
 
-A noise that grows with the iterates is of the form `G t • w t` with a nondecreasing scale `G`, for
-instance the running maximum of the norms of `z`. If the steps lie in `[0, 1]` and the partial sums
-of `∑ α t • w t` stay within `δ` of a point, then the noise contributes at most `2 * (G t * δ)` to
-the bound of `z (t + 1)`. For a fixed `δ` this alone does not bound `z`, since `G` may grow with
-`z`. In asynchronous stochastic approximation of a map `F` on a finite measure space, the normalized
-series `∑ α t • w t` converges almost surely, so that `δ` is as small as desired from a late time
-on. If moreover `F` has at most linear growth with a factor `β < 1`, then the inputs are at most `β`
-times the running maximum plus a constant. For small `δ` this factor absorbs the error
-`2 * (G t * δ)`, and the iterates are almost surely bounded.
+A noise that may grow with the iterates is written as `G t • w t` with a nondecreasing scale
+`G t ≥ 0`, for instance the running maximum of the norms of `z`. If the steps lie in `[0, 1]`, the
+inputs and the initial value are of norm at most `c` and the partial sums of `∑ α t • w t` stay
+within `δ` of a point, then `z (t + 1)` is of norm at most `c + 2 * (G t * δ)`. For a fixed `δ` this
+alone does not bound `z`, since `G` may grow with `z`. In asynchronous stochastic approximation of a
+map `F` on a finite measure space, the normalized series `∑ α t • w t` converges almost surely, so
+that `δ` is as small as desired from a late time on. If moreover `F` has at most linear growth with
+a factor `β < 1` in a weighted max norm, then the inputs are at most `β` times the running maximum
+plus a constant. For small `δ` this factor absorbs the error `2 * (G t * δ)`, and the iterates are
+almost surely bounded.
 
 The steps `(1 + b) / (n + 1 + θ)` arise from recursions with a forcing and a noise,
 
@@ -60,8 +61,8 @@ recursions, where `S` is a martingale.
   norm at most `c` plus a noise `w` for which `∑ α t • w t` converges is eventually of norm at
   most `c + ε`.
 * `TauCeti.norm_succ_le_add_of_norm_sum_range_smul_sub_le`: a bound at a fixed time for the
-  averaging iteration of bounded inputs plus a noise `G t • v t` with a nondecreasing scale `G`
-  and a series `∑ α t • v t` whose partial sums stay close to a point.
+  averaging iteration, with steps in `[0, 1]`, of bounded inputs plus a noise `G t • v t` with a
+  nondecreasing scale `G t ≥ 0` and a series `∑ α t • v t` whose partial sums stay close to a point.
 * `TauCeti.tendsto_zero_of_succ_eq_one_sub_smul_add_smul`: the averaging iteration with inputs
   tending to `0` tends to `0`.
 * `TauCeti.tendsto_zero_of_tendsto_sum_range_smul`: the averaging iteration of a sequence `w` for

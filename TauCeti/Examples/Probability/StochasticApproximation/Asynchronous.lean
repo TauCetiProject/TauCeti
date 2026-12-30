@@ -18,9 +18,9 @@ Both checks have a single coordinate, no noise and the steps `1 / (t + 1)`.
   `weightedMaxNorm 1 (F y) ≤ 1 * weightedMaxNorm 1 y + 1`. Without delays the iterates from `0` are
   the harmonic numbers, which are unbounded. So `β < 1` cannot be replaced by `β ≤ 1` in
   `TauCeti.ae_bddAbove_asyncSA`.
-* **Delays must tend to infinity.** The map `F y = y / 2` contracts towards `0` with the factor
-  `1 / 2`. If every update sees the initial value `1`, then the iterates are `1 / 2` from the time
-  `1` on and do not converge to `0`.
+* **The delayed times must tend to infinity.** The map `F y = y / 2` contracts towards `0` with the
+  factor `1 / 2`. If every update sees the initial value `1`, then the iterates are `1 / 2` from the
+  time `1` on and do not converge to `0`.
 -/
 
 public section
@@ -60,7 +60,7 @@ example : ∃ x α w : ℕ → Unit → Unit → ℝ,
   · simpa only [pi_norm_const, Function.comp_def] using not_bddAbove_of_tendsto_atTop
       (tendsto_norm_atTop_atTop.comp Real.tendsto_sum_range_one_div_nat_succ_atTop)
 
-/-- **Delays must tend to infinity.** For the map `F y = y / 2`, the iteration
+/-- **The delayed times must tend to infinity.** For the map `F y = y / 2`, the iteration
 `x (t + 1) = x t + 1 / (t + 1) * (F (x 0) - x t)` from `x 0 = 1`, in which every update sees the
 initial value, is `1 / 2` from the time `1` on, so it converges to `1 / 2` and not to the fixed
 point `0` of `F`. -/
