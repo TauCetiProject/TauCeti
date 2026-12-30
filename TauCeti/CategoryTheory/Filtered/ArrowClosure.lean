@@ -241,6 +241,38 @@ theorem cofilteredArrowClosure_empty : (∅ : Set (Arrow C)).cofilteredArrowClos
   apply eq_empty_of_subset_empty
   apply cofilteredArrowClosure_subset <;> simp
 
+/-- A directed union of cofiltered arrow closures is again closed under the cofiltered arrow
+operations. -/
+theorem cofilteredArrowClosure_iUnion_eq_iUnion {ι : Type*} {s : ι → Set (Arrow C)}
+    (hs : Directed (· ⊆ ·) fun i ↦ (s i).cofilteredArrowClosure) :
+    (⋃ i, (s i).cofilteredArrowClosure).cofilteredArrowClosure =
+      ⋃ i, (s i).cofilteredArrowClosure := by
+  refine Subset.antisymm (cofilteredArrowClosure_subset Subset.rfl ?_ ?_ ?_ ?_ ?_)
+    subset_cofilteredArrowClosure
+  · rintro a ha
+    obtain ⟨i, hi⟩ := mem_iUnion.1 ha
+    exact mem_iUnion.2 ⟨i, id_right_mem_cofilteredArrowClosure hi⟩
+  · rintro _ _ _ f g hf hg
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hf
+    obtain ⟨j, hj⟩ := mem_iUnion.1 hg
+    obtain ⟨k, hik, hjk⟩ := hs i j
+    exact mem_iUnion.2 ⟨k, comp_mem_cofilteredArrowClosure (hik hi) (hjk hj)⟩
+  · rintro X Y hX hY
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hX
+    obtain ⟨j, hj⟩ := mem_iUnion.1 hY
+    obtain ⟨k, hik, hjk⟩ := hs i j
+    exact mem_iUnion.2 ⟨k, minToLeft_mem_cofilteredArrowClosure (hik hi) (hjk hj)⟩
+  · rintro X Y hX hY
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hX
+    obtain ⟨j, hj⟩ := mem_iUnion.1 hY
+    obtain ⟨k, hik, hjk⟩ := hs i j
+    exact mem_iUnion.2 ⟨k, minToRight_mem_cofilteredArrowClosure (hik hi) (hjk hj)⟩
+  · rintro _ _ f g hf hg
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hf
+    obtain ⟨j, hj⟩ := mem_iUnion.1 hg
+    obtain ⟨k, hik, hjk⟩ := hs i j
+    exact mem_iUnion.2 ⟨k, eqHom_mem_cofilteredArrowClosure (hik hi) (hjk hj)⟩
+
 /-- Closing a set of arrows under the chosen cofiltered operations takes at most
 `max ℵ₀ #s` arrows. -/
 theorem mk_cofilteredArrowClosure_le (s : Set (Arrow C)) :
