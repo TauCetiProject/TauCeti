@@ -172,7 +172,7 @@ variable (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
 
 /-- Under the identifications of a filtration step with the preimages of consecutive skeleta,
 the map on cohomology is induced by the corresponding map of skeletal pairs. -/
-lemma singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom (hfg : f ≫ p' = p ≫ g)
+private lemma singularCohomologyMap_filteredSpaceStepMap_comp_eqToHom (hfg : f ≫ p' = p ≫ g)
     (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ)
     (a b : ℤ) (ha : a = n - 1) (hb : b = n) (m : ℕ) :
     TopPair.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
