@@ -28,7 +28,7 @@ to certify any given optimal plan, not only one produced by an existence theorem
 The potentials obtained are *`c`-conjugate*: each is the real infimal transform of the other,
 `φ x = ⨅ y, (c (x, y) - ψ y)` and `ψ y = ⨅ x, (c (x, y) - φ x)`. In particular they are bounded,
 and each is uniformly continuous when the sections of the cost in its variable are uniformly
-equicontinuous (`TauCeti.uniformContinuous_iInf_sub`).
+equicontinuous (`UniformEquicontinuous.iInf_sub`).
 
 ## Main statements
 

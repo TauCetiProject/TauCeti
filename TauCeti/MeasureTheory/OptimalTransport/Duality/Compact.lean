@@ -39,10 +39,10 @@ potentials are read back as step functions on the fibres, which bounds the conti
 from below. Both estimates lose only a multiple of the modulus of continuity, so letting the net
 refine closes the duality gap.
 
-The smoothing result `TauCeti.exists_continuous_feasible_pair_dominating` replaces any feasible pair
+The smoothing result `Continuous.exists_continuous_feasible_pair_dominating` replaces any feasible pair
 by a *continuous* one that dominates it pointwise: the proof applies the infimal `c`-transform
 twice, and the transform of a real potential on a compact space is continuous for a continuous cost
-(`TauCeti.continuous_iInf_sub`). This is what upgrades the
+(`Continuous.iInf_sub`). This is what upgrades the
 step-function potentials produced by the finite problem to the continuous potentials the theorem
 advertises, and it is also why the bounded-continuous and the integrable dual classes have the same
 supremum. The discretisation lemma `TauCeti.exists_measurable_dist_lt` is imported from
@@ -64,7 +64,7 @@ additive normalisation of the cost and of the potentials.
 
 ## Main statements
 
-* `TauCeti.exists_continuous_feasible_pair_dominating` — a feasible pair is dominated by a
+* `Continuous.exists_continuous_feasible_pair_dominating` — a feasible pair is dominated by a
   continuous feasible pair;
 * `TauCeti.exists_continuous_forall_add_le_transportCost_le` — the approximate duality: for every
   `ε > 0` there is a continuous feasible pair whose value is within `ε` of the primal value;
@@ -113,7 +113,7 @@ variable [CompactSpace X] [CompactSpace Y] [Nonempty X] [Nonempty Y]
 
 /-- **Smoothing a dual pair.** On nonempty compact spaces, a feasible pair for a continuous cost is
 dominated pointwise by *continuous* potentials satisfying the same Kantorovich constraint. -/
-theorem exists_continuous_feasible_pair_dominating (hc : Continuous c)
+theorem _root_.Continuous.exists_continuous_feasible_pair_dominating (hc : Continuous c)
     (hfeas : ∀ x y, φ x + ψ y ≤ c (x, y)) :
     ∃ φ' ψ', Continuous φ' ∧ Continuous ψ' ∧ (∀ x y, φ' x + ψ' y ≤ c (x, y)) ∧
       (∀ x, φ x ≤ φ' x) ∧ ∀ y, ψ y ≤ ψ' y := by
@@ -150,8 +150,8 @@ theorem exists_continuous_feasible_pair_dominating (hc : Continuous c)
     have h := le_cTransformSymm_cTransform c (fun x ↦ (φ x : EReal)) x
     rw [hψcoe, hφcoe] at h
     exact h
-  refine ⟨φ', ψ', ?_, continuous_iInf_sub hc, ?_, hφle, hψle⟩
-  · exact continuous_iInf_sub (c := fun q : Y × X ↦ c (q.2, q.1)) (hc.comp continuous_swap)
+  refine ⟨φ', ψ', ?_, hc.iInf_sub, ?_, hφle, hψle⟩
+  · exact (hc.comp continuous_swap).iInf_sub
   · intro x y
     have h := cTransformSymm_add_le c (fun y ↦ (ψ' y : EReal)) x y
     rw [hφcoe, ← EReal.coe_add] at h
@@ -347,8 +347,8 @@ theorem exists_continuous_forall_add_le_transportCost_le [IsProbabilityMeasure �
     linarith [this.1, this.2]
   -- upgrade the step potentials to continuous ones
   obtain ⟨φ, ψ, hφc, hψc, hfeas', hφle, hψle⟩ :=
-    exists_continuous_feasible_pair_dominating (c := c) (φ := fun x ↦ a (qX x))
-      (ψ := fun y ↦ b (qY y)) hc hstepfeas
+    hc.exists_continuous_feasible_pair_dominating (φ := fun x ↦ a (qX x))
+      (ψ := fun y ↦ b (qY y)) hstepfeas
   refine ⟨φ, ψ, hφc, hψc, hfeas', hlift.trans (ENNReal.ofReal_le_ofReal ?_)⟩
   have hint : kantorovichDualValue μ ν (fun x ↦ a (qX x)) (fun y ↦ b (qY y))
       = finiteDualValue pμ pν a b := by
