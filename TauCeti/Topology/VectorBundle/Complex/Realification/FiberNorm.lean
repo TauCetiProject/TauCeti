@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.Complex.Realification
+public import TauCeti.Topology.VectorBundle.Complex.Realification.Basic
 public import TauCeti.Topology.VectorBundle.Complex.Realification.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.Conjugate
 

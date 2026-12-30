@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.Projectivization.Chern.Pontryagin
+public import TauCeti.Topology.VectorBundle.Projectivization.Chern.Pontryagin.Basic
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Hermitian
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.DegreeTwo
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.Projectivization.Chern.Pontryagin.CP2Bundle
+public import TauCeti.Topology.VectorBundle.Projectivization.Chern.Pontryagin.CP2.Bundle
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.HyperplaneClass
 
 /-!
