@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Pointwise
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-import Mathlib.Analysis.Normed.Group.Uniform
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 import TauCeti.Algebra.Group.Pointwise.Set.Pow
 
 /-!
@@ -24,10 +24,12 @@ subset of the annulus `closedBall 0 (R₁ + R₂) \ ball 0 (r - R₁)`: the oute
 inner radius shrinks by `R₁`. This locates the frequencies of a product of a function with
 frequencies in a ball and a function with frequencies in an annulus.
 
-In a seminormed additive commutative group, the extended distance from `x + y` to a Minkowski sum
-`s + t` is at most `infEDist x s + infEDist y t` (`Metric.infEDist_add_add_le`), and the Hausdorff
-extended distance between Minkowski sums `s₁ + s₂` and `t₁ + t₂` is at most
-`hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂` (`Metric.hausdorffEDist_add_add_le`).
+When left and right translations are isometries, as in every seminormed commutative group, the
+extended distance from `x + y` to a Minkowski sum `s + t` is at most `infEDist x s + infEDist y t`
+(`Metric.infEDist_add_add_le`), and the Hausdorff extended distance between Minkowski sums
+`s₁ + s₂` and `t₁ + t₂` is at most `hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂`
+(`Metric.hausdorffEDist_add_add_le`). Hence the distance to a set closed under addition is
+subadditive (`AddMemClass.infDist_add_le`).
 
 ## Main declarations
 
@@ -43,6 +45,8 @@ extended distance between Minkowski sums `s₁ + s₂` and `t₁ + t₂` is at m
 * `Metric.infEDist_mul_mul_le`, `Metric.hausdorffEDist_mul_mul_le`, with additive versions
   `Metric.infEDist_add_add_le`, `Metric.hausdorffEDist_add_add_le`: subadditivity of extended
   point-to-set and Hausdorff distances under pointwise products and Minkowski sums.
+* `MulMemClass.infDist_mul_le`, `AddMemClass.infDist_add_le`: the distance to a set closed under
+  multiplication satisfies `dist(x * y, C) ≤ dist(x, C) + dist(y, C)`, and likewise for addition.
 * `IsCompact.exists_pos_forall_add_mem_of_mem_nhdsSet`: a neighbourhood of a compact set `K`
   contains `y + e` for `y` in a `δ`-thickening of `K` and `‖e‖ ≤ δ`, for some `δ > 0`.
 * `Set.norm_comp_inv_mul_sub_le_of_mem_pow`, `Set.norm_comp_neg_add_sub_le_of_mem_nsmul`: iterated
@@ -161,23 +165,28 @@ end Set
 
 namespace Metric
 
-/-- The extended distance from `x * y` to the pointwise product `s * t` is at most the sum of the
-extended distances from `x` to `s` and from `y` to `t`. -/
+variable {E : Type*} [Mul E] [PseudoEMetricSpace E] [IsIsometricSMul E E] [IsIsometricSMul Eᵐᵒᵖ E]
+
+/-- When left and right multiplications are isometries, the extended distance from `x * y` to the
+pointwise product `s * t` is at most the sum of the extended distances from `x` to `s` and from
+`y` to `t`. -/
 @[to_additive
-/-- The extended distance from `x + y` to the Minkowski sum `s + t` is at most the sum of the
-extended distances from `x` to `s` and from `y` to `t`. -/]
-theorem infEDist_mul_mul_le {E : Type*} [SeminormedCommGroup E] (x y : E) (s t : Set E) :
+/-- When left and right translations are isometries, the extended distance from `x + y` to the
+Minkowski sum `s + t` is at most the sum of the extended distances from `x` to `s` and from `y`
+to `t`. -/]
+theorem infEDist_mul_mul_le (x y : E) (s t : Set E) :
     infEDist (x * y) (s * t) ≤ infEDist x s + infEDist y t := by
   simp only [infEDist]
   refine ENNReal.le_iInf_add_iInf fun a b ↦ ENNReal.le_iInf_add_iInf fun ha hb ↦ ?_
-  exact (iInf₂_le (a * b) (mul_mem_mul ha hb)).trans (edist_mul_mul_le x y a b)
+  refine (iInf₂_le (a * b) (mul_mem_mul ha hb)).trans ((edist_triangle _ (a * y) _).trans_eq ?_)
+  rw [edist_mul_right, edist_mul_left]
 
-/-- The Hausdorff extended distance between pointwise products is at most the sum of the Hausdorff
-extended distances of the factors. -/
+/-- When left and right multiplications are isometries, the Hausdorff extended distance between
+pointwise products is at most the sum of the Hausdorff extended distances of the factors. -/
 @[to_additive
-/-- The Hausdorff extended distance between Minkowski sums is at most the sum of the Hausdorff
-extended distances of the summands. -/]
-theorem hausdorffEDist_mul_mul_le {E : Type*} [SeminormedCommGroup E] (s₁ s₂ t₁ t₂ : Set E) :
+/-- When left and right translations are isometries, the Hausdorff extended distance between
+Minkowski sums is at most the sum of the Hausdorff extended distances of the summands. -/]
+theorem hausdorffEDist_mul_mul_le (s₁ s₂ t₁ t₂ : Set E) :
     hausdorffEDist (s₁ * s₂) (t₁ * t₂) ≤ hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂ := by
   refine hausdorffEDist_le_of_infEDist ?_ ?_
   · rintro _ ⟨x₁, hx₁, x₂, hx₂, rfl⟩
@@ -189,3 +198,19 @@ theorem hausdorffEDist_mul_mul_le {E : Type*} [SeminormedCommGroup E] (s₁ s₂
       (add_le_add (infEDist_le_hausdorffEDist_of_mem hy₁) (infEDist_le_hausdorffEDist_of_mem hy₂))
 
 end Metric
+
+/-- **The distance to a set closed under multiplication is subadditive on products**, when left and
+right multiplications are isometries: `dist(x * y, C) ≤ dist(x, C) + dist(y, C)`. -/
+@[to_additive
+/-- **The distance to a set closed under addition is subadditive**, when left and right
+translations are isometries: `dist(x + y, C) ≤ dist(x, C) + dist(y, C)`. This applies to additive
+submonoids of a seminormed commutative group, and so to pointed cones. -/]
+theorem MulMemClass.infDist_mul_le {E T : Type*} [Mul E] [PseudoMetricSpace E]
+    [IsIsometricSMul E E] [IsIsometricSMul Eᵐᵒᵖ E] [SetLike T E] [MulMemClass T E]
+    (C : T) (x y : E) :
+    infDist (x * y) (C : Set E) ≤ infDist x (C : Set E) + infDist y (C : Set E) := by
+  simp only [infDist]
+  refine ENNReal.toReal_le_add_of_top_imp_top
+    ((infEDist_anti (Set.mul_subset_iff.2 fun _ ha _ hb ↦ mul_mem ha hb)).trans
+      (infEDist_mul_mul_le x y C C)) ?_ ?_ <;>
+  simp only [infEDist_eq_top_iff, imp_self]

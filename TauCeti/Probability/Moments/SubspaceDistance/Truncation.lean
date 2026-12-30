@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.SubspaceDistance
-import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
+import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.Analysis.Normed.Module.SupSpan
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
 

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Hermitian
 -- Private: the spectral theorem and the distance to a cone are used only in proofs.
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Convex.Cone.InfDist
+import TauCeti.Analysis.Normed.Group.Pointwise
 
 /-!
 # The cone of positive `(1,1)`-forms

@@ -10,21 +10,18 @@ public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
-import TauCeti.Analysis.Normed.Group.Pointwise
-
 /-!
 # The distance to a pointed cone
 
-Let `C` be a pointed convex cone in a real normed space. Since `C` is closed under addition and
-under multiplication by nonnegative scalars, the distance to `C` is subadditive and positively
-homogeneous:
+Let `C` be a pointed convex cone in a real normed space. Since `C` is closed under multiplication
+by nonnegative scalars, the distance to `C` is positively homogeneous:
 
-* `AddMemClass.infDist_add_le`: `dist(x + y, C) ≤ dist(x, C) + dist(y, C)`, for every `C` closed
-  under addition;
 * `Metric.infDist_smul_of_smul_mem`: `dist(c x, C) = c dist(x, C)` for `c > 0` and any set `C`
   closed under multiplication by positive scalars, such as a closed cone of frequencies;
 * `PointedCone.infDist_smul`: the same for `c ≥ 0` and a pointed cone `C`.
 
+Since `C` is also closed under addition, the distance to `C` is subadditive
+(`AddMemClass.infDist_add_le`, in `TauCeti.Analysis.Normed.Group.Pointwise`).
 Consequently the distance from a nonnegative combination `∑ cᵢ xᵢ` to `C` is at most
 `∑ cᵢ dist(xᵢ, C)`. This is how an estimate on the distance of a sum of two-forms to a cone of
 positive forms is split into estimates on the summands.
@@ -36,20 +33,6 @@ open Metric
 open scoped Pointwise
 
 variable {E : Type*} [SeminormedAddCommGroup E]
-
-/-- **The distance to a set closed under addition is subadditive**:
-`dist(x + y, C) ≤ dist(x, C) + dist(y, C)`. This applies to additive submonoids, and so to pointed
-cones. -/
-theorem AddMemClass.infDist_add_le {T : Type*} [SetLike T E] [AddMemClass T E]
-    (C : T) (x y : E) :
-    infDist (x + y) (C : Set E) ≤ infDist x (C : Set E) + infDist y (C : Set E) := by
-  rcases (C : Set E).eq_empty_or_nonempty with hC | hC
-  · simp [hC]
-  rw [infDist, infDist, infDist,
-    ← ENNReal.toReal_add (infEDist_ne_top hC) (infEDist_ne_top hC)]
-  exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨infEDist_ne_top hC, infEDist_ne_top hC⟩) <|
-    (infEDist_anti (Set.add_subset_iff.2 fun _ ha _ hb ↦ add_mem ha hb)).trans
-      (infEDist_add_add_le x y C C)
 
 namespace Metric
 
