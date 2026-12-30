@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.RingHom
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
@@ -98,8 +99,8 @@ theorem exists_lift_of_range_le (h : AdicFormallySmooth R M) (p : C →ₐ[R] D)
   let t := f.codRestrict q.range fun x ↦ ⟨MvPolynomial.X x, by simpa [q, a] using hr x⟩
   let b : B →ₐ[R] MvPolynomial B R ⧸ K := e.symm.toAlgHom.comp t
   obtain ⟨n, hn⟩ := hf
+  have hval : q.range.val.comp t = f := AlgHom.val_comp_codRestrict ..
   have ht : ker f.toRingHom = ker t.toRingHom := by
-    have hval : q.range.val.comp t = f := AlgHom.val_comp_codRestrict ..
     rw [← hval, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
     exact ker_comp_of_injective _ (f := q.range.val.toRingHom) Subtype.val_injective
   have hb : M ^ n ≤ ker b.toRingHom :=
@@ -124,18 +125,14 @@ theorem exists_lift_of_range_le (h : AdicFormallySmooth R M) (p : C →ₐ[R] D)
   -- On polynomial representatives the first isomorphism theorem acts by q.
   have hq : p.comp l = (q.range.val.comp e.toAlgHom).comp (factorₐ R hKL) := by
     apply Ideal.Quotient.algHom_ext
-    have he' : e.toAlgHom.comp (mkₐ R K) = q.rangeRestrict := by
-      apply AlgHom.ext
-      intro x
-      rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, mkₐ_eq_mk]
-      dsimp only [e, Ideal.quotientKerEquivRange]
-      rw [AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
-        Ideal.quotientKerAlgEquivOfSurjective_mk]
+    have he' : e.toAlgHom.comp (mkₐ R K) = q.rangeRestrict :=
+      AlgHom.ext fun x ↦ TauCeti.Ideal.quotientKerEquivRange_apply_mk q x
     simpa only [l, AlgHom.comp_assoc, liftₐ_comp, factorₐ_comp_mk, he'] using
       (AlgHom.val_comp_rangeRestrict q).symm
   rw [← AlgHom.comp_assoc, hq, AlgHom.comp_assoc, he]
-  ext x
-  exact congrArg Subtype.val (e.apply_symm_apply (t x))
+  have heb : e.toAlgHom.comp b = t := by
+    simp only [b, ← AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.id_comp]
+  rw [AlgHom.comp_assoc, heb, hval]
 
 /-- The discrete lifting property holds for arbitrary nilpotent ideals, with no
 universe bound on the test algebra. -/
