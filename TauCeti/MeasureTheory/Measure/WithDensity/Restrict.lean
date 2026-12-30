@@ -18,8 +18,8 @@ reference measure to the set where the density is nonzero.
 A density with a positive lower bound almost everywhere on a set gives a measure which dominates
 the reference measure there, up to a finite factor
 (`MeasureTheory.Measure.exists_restrict_le_smul_withDensity`).
-The image under a measurable map `φ` of a weighted measure restricted to `D` gives a measurable set
-`A` the integral of the density over `φ ⁻¹' A ∩ D`
+The image under a measurable map `φ` of the measure with density `g` with respect to `μ.restrict D`
+gives a measurable set `A` the integral of `g` over `φ ⁻¹' A ∩ D`, for any `g` and `D`
 (`MeasureTheory.Measure.map_withDensity_restrict_apply`).
 -/
 

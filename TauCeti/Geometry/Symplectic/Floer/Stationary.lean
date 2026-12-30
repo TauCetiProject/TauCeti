@@ -246,11 +246,6 @@ theorem IsNondegenerate.floerEnergyDensity_cylindrical_eq_zero_iff (hω : ω.IsN
 
 variable {J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z))}
 
-/-- The open strip `ℝ × (0, 1)` lies in the closed strip `ℝ × [0, 1]`. -/
-private theorem strip_Ioo_subset_Icc :
-    (univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
-  prod_mono subset_rfl Ioo_subset_Icc_self
-
 /-- The closed strip `ℝ × [0, 1]` is the closure of the open strip `ℝ × (0, 1)`. -/
 private theorem closure_univ_prod_Ioo :
     closure ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) = (univ : Set ℝ) ×ˢ Icc 0 1 := by
@@ -397,15 +392,16 @@ theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (hu : MDifferentiable �
     rfl
   have hμ : MeasurePreserving (fun z : ℝ × ℝ ↦ (z.1 + c, z.2)) volume volume :=
     (measurePreserving_add_right volume c).prod (MeasurePreserving.id volume)
-  -- The energy over the open strip vanishes, and the open and closed strips differ by the null
-  -- set `ℝ × {0, 1}`.
-  have hE := setLIntegral_univ_prod_eq_zero_of_periodic
-    (MeasurableSet.univ.prod measurableSet_Ioo).nullMeasurableSet hc hμ hf
-    (ne_top_of_le_ne_top hfin (lintegral_mono_set strip_Ioo_subset_Icc))
+  -- The open and closed strips differ by the null set `ℝ × {0, 1}`.
   have hae : (univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1 =ᵐ[volume] (univ : Set ℝ) ×ˢ Icc 0 1 := by
     rw [Measure.volume_eq_prod]
     exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ioo_ae_eq_Icc
-  rwa [← setLIntegral_congr hae]
+  have hf' : ∀ᵐ z ∂volume.restrict ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1), f (z.1 + c, z.2) = f z := by
+    rw [← Measure.restrict_congr_set hae]
+    exact (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioo)).mono
+      fun z hz ↦ hf z.1 z.2 hz.2
+  exact setLIntegral_univ_prod_eq_zero_of_periodic
+    (MeasurableSet.univ.prod measurableSet_Icc).nullMeasurableSet hc hμ hf' hfin
 
 /-- **Translations act freely on nonstationary finite-energy Floer cylinders.** Under the
 hypotheses of `TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff`, if

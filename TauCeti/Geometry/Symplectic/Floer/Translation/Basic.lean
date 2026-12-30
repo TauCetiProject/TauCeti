@@ -68,7 +68,7 @@ compactness or transversality is asserted.
   loops of period one and zero energy is stationary, also for Hamiltonians that depend on `s`.
 * `SymplecticForm.lintegral_floerEnergyDensity_ne_zero`: a nonstationary solution with loops of
   period one has nonzero energy.
-* `SymplecticForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`: a finite-energy solution
+* `SymplecticForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`: a finite-energy map
   invariant under a nontrivial translation has zero energy.
 * `SymplecticForm.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`: translations act
   freely on nonstationary finite-energy solutions.
@@ -267,18 +267,13 @@ theorem lintegral_floerEnergyDensity_ne_zero (ω : SymplecticForm V)
   exact hst (ω.apply_eq_apply_zero_of_lintegral_floerEnergyDensity_eq_zero
     (contDiff_uncurry_cylindrical hH) hU hu hRU hJ hfloer hper hE s t)
 
-/-- **Translation-invariant Floer cylinders have zero energy.** Under the hypotheses of
-`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`, suppose that `u` has finite
+/-- **Translation-invariant maps of finite energy have zero energy.** Suppose that `u` has finite
 energy over the strip `ℝ × [0, 1]` and is invariant there under the translation
-`(s, t) ↦ (s + c, t)` for some `c ≠ 0`. Then the energy of `u` vanishes; by
-`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff` this means `u` is stationary. -/
+`(s, t) ↦ (s + c, t)` for some `c ≠ 0`. Then the energy of `u` vanishes. No Floer equation or
+regularity of `u` or `H` is needed; for a Floer cylinder,
+`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff` then shows that `u` is
+stationary. -/
 theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (ω : SymplecticForm V)
-    {J : ℝ × ℝ → AlmostComplexStructure V} (hH : ContDiff ℝ 1 (uncurry H)) (hU : IsOpen U)
-    (hu : ContDiffOn ℝ 1 u U) (hRU : (univ : Set ℝ) ×ˢ Icc 0 1 ⊆ U)
-    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z))
-    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
     (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
     {c : ℝ} (hc : c ≠ 0) (hper : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s + c, t) = u (s, t)) :
@@ -297,13 +292,16 @@ theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (ω : SymplecticForm V)
     simp only [f, ← h]
   have hμ : MeasurePreserving (fun z : ℝ × ℝ ↦ (z.1 + c, z.2)) volume volume :=
     (measurePreserving_add_right volume c).prod (MeasurePreserving.id volume)
-  -- The energy over the open strip vanishes, so `u` is stationary.
-  have hE := setLIntegral_univ_prod_eq_zero_of_periodic
-    (MeasurableSet.univ.prod measurableSet_Ioo).nullMeasurableSet hc hμ hf
-    (ne_top_of_le_ne_top hfin (lintegral_mono_set strip_Ioo_subset_Icc))
-  exact (ω.lintegral_floerEnergyDensity_eq_zero_iff hH hU hu hRU hJ hfloer).2
-    (eq_of_setLIntegral_floerEnergyDensity_eq_zero ω (contDiff_uncurry_cylindrical hH) hU hu hRU
-      hJ hfloer hE)
+  -- The open and closed strips differ by the null set `ℝ × {0, 1}`.
+  have hae : (univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1 =ᵐ[volume] (univ : Set ℝ) ×ˢ Icc 0 1 := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ioo_ae_eq_Icc
+  have hf' : ∀ᵐ z ∂volume.restrict ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1), f (z.1 + c, z.2) = f z := by
+    rw [← Measure.restrict_congr_set hae]
+    exact (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioo)).mono
+      fun z hz ↦ hf z.1 z.2 hz.2
+  exact setLIntegral_univ_prod_eq_zero_of_periodic
+    (MeasurableSet.univ.prod measurableSet_Icc).nullMeasurableSet hc hμ hf' hfin
 
 /-- **Translations act freely on nonstationary finite-energy Floer cylinders.** Under the
 hypotheses of `TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`, if `u` has finite
@@ -324,7 +322,7 @@ theorem eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic (ω : Symplec
   by_contra hc
   obtain ⟨s, t, ht, hne⟩ := hns
   exact hne ((ω.lintegral_floerEnergyDensity_eq_zero_iff hH hU hu hRU hJ hfloer).1
-    (ω.lintegral_floerEnergyDensity_eq_zero_of_periodic hH hU hu hRU hJ hfloer hfin hc hper) s t ht)
+    (ω.lintegral_floerEnergyDensity_eq_zero_of_periodic hfin hc hper) s t ht)
 
 end Stationary
 

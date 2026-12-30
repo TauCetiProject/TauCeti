@@ -67,8 +67,9 @@ holomorphic strip or a Floer cylinder, whose energy is the difference of the lim
 its two ends, and of a Floer half-cylinder at either end.
 
 The strip is also the union of the disjoint translates of a period rectangle
-`(a, a + c] × T`. A function on a null-measurable strip that is periodic in the first variable with
-nonzero period `c` has the same integral over each translate, so if its integral over the strip is
+`(a, a + c] × T`. For a measure invariant under the translation `(s, t) ↦ (s + c, t)` with `c ≠ 0`,
+a function that has period `c` in the first variable at almost every point of a null-measurable
+strip has the same integral over each translate, so if its integral over the strip is
 finite, then its integral over each period rectangle vanishes, and hence so does its integral over
 the whole strip (`TauCeti.setLIntegral_univ_prod_eq_zero_of_periodic`). For the energy density of a
 Floer cylinder this says that a finite-energy cylinder invariant under a nontrivial translation has
@@ -82,9 +83,9 @@ translating `T` by a period does not change the integral
 (`TauCeti.setLIntegral_prod_preimage_add_eq_of_periodic`); this moves the energy of a Floer
 half-cylinder between the strips `[-1, 0]` and `[0, 1]`.
 
-Cutting the strip `ℝ × T` into the windows `(c - r, c + r) × T` for all centres `c ∈ ℝ` and
-integrating over `c` counts every point of the strip `2 r` times: the window integrals of any
-`ℝ≥0∞`-valued function are lower semicontinuous
+Let `r ≥ 0`. Cutting the strip `ℝ × T` into the windows `(c - r, c + r) × T` for all centres
+`c ∈ ℝ` and integrating over `c` counts every point of the strip `2 r` times: the window integrals
+of any `ℝ≥0∞`-valued function are lower semicontinuous
 (`TauCeti.lowerSemicontinuous_setLIntegral_Ioo_sub_add_prod`) and hence measurable
 (`TauCeti.measurable_setLIntegral_Ioo_sub_add_prod`) in `c`, and their integral over `c` is `2 r`
 times its integral over the strip (`TauCeti.lintegral_setLIntegral_Ioo_sub_add_prod`), with no
@@ -107,9 +108,9 @@ Three elementary facts locate the integral along a strip by means of windows `(s
 fixed length. If the integral over `N` consecutive windows is less than `N κ`, one of them carries
 less than `κ` (`TauCeti.exists_setLIntegral_Ioo_add_prod_lt_of_lt_mul`). If `a + ℓ ≤ b` and every
 window of length `ℓ` in `(a, b)` carries less than `δ`, so does every shorter one
-(`TauCeti.setLIntegral_Ioo_add_prod_lt_of_le`). And let `S` be a finite set of heights. Call
-`p < q` in `[a, b]` consecutive when `p` is `a` or in `S`, `q` is `b` or in `S`, and no height in
-`S` lies strictly between them; this includes the gaps adjacent to either end. If each part
+(`TauCeti.setLIntegral_Ioo_add_prod_lt_of_le`). And let `S` be a finite set of heights and `R > 0`.
+Call `p < q` in `[a, b]` consecutive when `p` is `a` or in `S`, `q` is `b` or in `S`, and no height
+in `S` lies strictly between them; this includes the gaps adjacent to either end. If each part
 `[p + R, q - R] × T` between consecutive `p < q` carries at most `κ`, then the part of
 `[a + R, b - R] × T` at distance at least `R` from every height in `S` carries at most
 `(S.card + 1) κ` (`TauCeti.setLIntegral_prod_le_of_forall_consecutive`).
@@ -344,14 +345,14 @@ theorem setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [Me
 
 /-! ### Periodic functions on a strip -/
 
-/-- A function on a null-measurable strip `ℝ × T`, periodic in the first variable with period `c`
-and with finite integral over the strip, has zero integral over each period rectangle
-`(a, a + c] × T`. -/
+/-- For a measure invariant under the translation `(s, t) ↦ (s + c, t)`, a function that has period
+`c` in the first variable at almost every point of a null-measurable strip `ℝ × T`, and finite
+integral over the strip, has zero integral over each period rectangle `(a, a + c] × T`. -/
 private theorem setLIntegral_Ioc_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace β]
     {μ : Measure (ℝ × β)} {T : Set β} (hT : NullMeasurableSet ((univ : Set ℝ) ×ˢ T) μ)
     {f : ℝ × β → ℝ≥0∞} {c : ℝ}
     (hμ : MeasurePreserving (fun z : ℝ × β ↦ (z.1 + c, z.2)) μ μ)
-    (hf : ∀ s, ∀ t ∈ T, f (s + c, t) = f (s, t))
+    (hf : ∀ᵐ z ∂μ.restrict ((univ : Set ℝ) ×ˢ T), f (z.1 + c, z.2) = f z)
     (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ T, f z ∂μ ≠ ∞) (a : ℝ) :
     ∫⁻ z in Ioc a (a + c) ×ˢ T, f z ∂μ = 0 := by
   set S : ℕ → Set (ℝ × β) := fun n ↦ Ioc (a + n * c) (a + n * c + c) ×ˢ T
@@ -370,7 +371,8 @@ private theorem setLIntegral_Ioc_prod_eq_zero_of_periodic {β : Type*} [Measurab
       simp only [S, mem_preimage, mem_prod, mem_Ioc, Nat.cast_add, Nat.cast_one]
       constructor <;> rintro ⟨⟨h₁, h₂⟩, h₃⟩ <;> refine ⟨⟨?_, ?_⟩, h₃⟩ <;> linarith
     rw [hpre]
-    exact lintegral_congr_ae ((ae_restrict_mem₀ (hS n)).mono fun z hz ↦ hf z.1 z.2 hz.2)
+    exact lintegral_congr_ae
+      (ae_restrict_of_ae_restrict_of_subset (prod_mono (subset_univ _) subset_rfl) hf)
   have hconst (n : ℕ) : ∫⁻ z in S n, f z ∂μ = ∫⁻ z in S 0, f z ∂μ := by
     induction n with
     | zero => rfl
@@ -390,14 +392,14 @@ private theorem setLIntegral_Ioc_prod_eq_zero_of_periodic {β : Type*} [Measurab
   simpa [S] using h0
 
 /-- **Periodic functions on a strip.** Let `μ` be a measure on `ℝ × β` invariant under the
-translation `(s, t) ↦ (s + c, t)` for some `c ≠ 0`, and let `f` be periodic in `s` with period `c`
-on a null-measurable strip `ℝ × T`. If the integral of `f` over the strip is finite, then it is
-zero. No measurability of `f` is assumed. -/
+translation `(s, t) ↦ (s + c, t)` for some `c ≠ 0`, and let `f` satisfy `f (s + c, t) = f (s, t)`
+at almost every point of a null-measurable strip `ℝ × T`. If the integral of `f` over the strip is
+finite, then it is zero. No measurability of `f` is assumed. -/
 theorem setLIntegral_univ_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace β]
     {μ : Measure (ℝ × β)} {T : Set β} (hT : NullMeasurableSet ((univ : Set ℝ) ×ˢ T) μ)
     {f : ℝ × β → ℝ≥0∞} {c : ℝ} (hc : c ≠ 0)
     (hμ : MeasurePreserving (fun z : ℝ × β ↦ (z.1 + c, z.2)) μ μ)
-    (hf : ∀ s, ∀ t ∈ T, f (s + c, t) = f (s, t))
+    (hf : ∀ᵐ z ∂μ.restrict ((univ : Set ℝ) ×ˢ T), f (z.1 + c, z.2) = f z)
     (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ T, f z ∂μ ≠ ∞) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ T, f z ∂μ = 0 := by
   wlog hc' : 0 < c generalizing c
@@ -408,8 +410,11 @@ theorem setLIntegral_univ_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace
       have h := Measure.map_map (μ := μ) hm hμ.measurable
       rw [hμ.map_eq] at h
       simpa [Function.comp_def] using h
-    refine this hpos.ne' hμ' (fun s t ht ↦ ?_) hpos
-    simpa [sub_eq_add_neg] using (hf (s + -c) t ht).symm
+    have hmaps : MapsTo (fun z : ℝ × β ↦ (z.1 + -c, z.2)) (univ ×ˢ T) (univ ×ˢ T) :=
+      fun _ hz ↦ ⟨mem_univ _, hz.2⟩
+    refine this hpos.ne' hμ' ?_ hpos
+    exact ((hμ'.quasiMeasurePreserving.restrict hmaps).ae hf).mono fun z hz ↦ by
+      simpa using hz.symm
   -- The strip is the union of the period rectangles `(n c, (n + 1) c] × T`.
   have hunion : (univ : Set ℝ) ×ˢ T = ⋃ n : ℤ, Ioc (n • c) (n • c + c) ×ˢ T := by
     rw [← iUnion_prod_const]
@@ -493,13 +498,14 @@ theorem measurable_setLIntegral_Ioo_sub_add_prod {β : Type*} [MeasurableSpace �
 
 /-- **Averaging over windows.** The integrals of any `ℝ≥0∞`-valued function over the windows
 `(c - r, c + r) × T` of the strip `ℝ × T`, integrated over the centre `c`, give `2 r` times its
-integral over the strip. No measurability of `g` or `T` and no s-finiteness of `μ` is needed. -/
+integral over the strip if `r ≥ 0`, and zero if `r ≤ 0`. No measurability of `g` or `T` and no
+s-finiteness of `μ` is needed. -/
 theorem lintegral_setLIntegral_Ioo_sub_add_prod {β : Type*} [MeasurableSpace β]
     (μ : Measure (ℝ × β)) (g : ℝ × β → ℝ≥0∞) (r : ℝ) (T : Set β) :
     ∫⁻ c, ∫⁻ z in Ioo (c - r) (c + r) ×ˢ T, g z ∂μ =
       ENNReal.ofReal (2 * r) * ∫⁻ z in (univ : Set ℝ) ×ˢ T, g z ∂μ := by
   simp_rw [setLIntegral_Ioo_sub_add_prod_eq_measure_ball]
-  rw [lintegral_measure_ball,
+  rw [lintegral_measure_ball, Real.volume_ball,
     Measure.fst_withDensity_restrict_set_prod_apply μ g univ T MeasurableSet.univ, inter_univ]
 
 /-! ### Sets escaping along a strip -/

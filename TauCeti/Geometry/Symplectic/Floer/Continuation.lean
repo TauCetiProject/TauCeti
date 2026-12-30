@@ -644,20 +644,20 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z) ≤
       ENNReal.ofReal (A₂ - A₁ + ∫ t in Icc 0 1, h t) := by
   -- The continuation homotopy, like `u`, has period one in `t`, hence so does the energy density.
-  have hcont := ω.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
-    (Kt := continuationHomotopy H₀ H₁) isOpen_univ (hu.of_le one_le_two).contDiffOn
-    contDiffOn_const (contDiff_uncurry_continuationHomotopy hH₀ hH₁).contDiffOn
-  rw [setLIntegral_univ_prod_Icc_add_one_eq_of_periodic
-    (g := fun z ↦ ENNReal.ofReal
-      (ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z))
-    (ENNReal.measurable_ofReal.comp (continuousOn_univ.1 hcont).measurable)
-    (fun s t ↦ by
-      have h := ω.periodic_floerEnergyDensity (Ks := fun _ _ ↦ 0) (v := ((0 : ℝ), (1 : ℝ)))
-        (fun _ ↦ rfl) (fun z ↦ by
-          rw [Prod.add_def, add_zero]; exact continuationHomotopy_add_one hH₀p hH₁p z.1 z.2)
-        (fun z ↦ by rw [Prod.add_def, add_zero]; exact hper z.1 z.2) (s, t)
-      rw [Prod.mk_add_mk, add_zero] at h
-      rw [h]) c]
+  set g : ℝ × ℝ → ENNReal := fun z ↦
+    ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z)
+  have hg (s t : ℝ) : g (s, t + 1) = g (s, t) := by
+    have h := ω.periodic_floerEnergyDensity (Ks := fun _ _ ↦ 0) (v := ((0 : ℝ), (1 : ℝ)))
+      (fun _ ↦ rfl) (fun z ↦ by
+        rw [Prod.add_def, add_zero]; exact continuationHomotopy_add_one hH₀p hH₁p z.1 z.2)
+      (fun z ↦ by rw [Prod.add_def, add_zero]; exact hper z.1 z.2) (s, t)
+    rw [Prod.mk_add_mk, add_zero] at h
+    simp only [g, h]
+  have hstrip : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc c (c + 1), g z =
+      ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z := by
+    simpa only [zero_add, Measure.volume_eq_prod] using
+      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) (.of_forall hg) c 0
+  rw [hstrip]
   exact ω.lintegral_floerEnergyDensity_continuationHomotopy_le hJ hH₀ hH₁ isOpen_univ
     hu.contDiffOn (subset_univ _) (fun s ↦ by simpa using hper s 0) hfloer hh hhi hbot htop
 

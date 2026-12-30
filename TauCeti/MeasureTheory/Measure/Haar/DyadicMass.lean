@@ -6,9 +6,9 @@ Authors: Riccardo Brasca
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.TypeStar
+import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
 
 /-!
 # Dyadic ball masses at almost every center
@@ -47,16 +47,6 @@ private theorem ae_tsum_pow_mul_measure_closedBall_lt_top_of_isFiniteMeasure
     simp only [mem_preimage, mem_ofPred_eq, mem_closedBall, dist_comm p q]
   have hball (r : ℝ) : Measurable fun p : E ↦ μ (closedBall p r) := by
     simpa only [hsection] using measurable_measure_prodMk_left (ν := μ) (hmeas r)
-  have havg (r : ℝ) :
-      (∫⁻ p, μ (closedBall p r) ∂ν) = ν (closedBall (0 : E) r) * μ univ := by
-    calc
-      (∫⁻ p, μ (closedBall p r) ∂ν) =
-          ν.prod μ {z : E × E | dist z.1 z.2 ≤ r} := by
-        simp only [Measure.prod_apply (hmeas r), hsection]
-      _ = ν (closedBall (0 : E) r) * μ univ := by
-        rw [Measure.prod_apply_symm (hmeas r), ← lintegral_const]
-        congr with q
-        exact Measure.addHaar_closedBall_center ν q r
   have hscale (n : ℕ) :
       ν (closedBall (0 : E) (R / (2 : ℝ) ^ n)) =
         ((2 : ℝ≥0∞)⁻¹) ^ (n * finrank ℝ E) * ν (closedBall (0 : E) R) := by
@@ -80,7 +70,7 @@ private theorem ae_tsum_pow_mul_measure_closedBall_lt_top_of_isFiniteMeasure
     ac_rfl
   apply ae_lt_top (Measurable.tsum fun _ ↦ (hball _).const_mul _)
   simp_rw [lintegral_tsum (fun _ ↦ ((hball _).const_mul _).aemeasurable),
-    lintegral_const_mul _ (hball _), havg, hterm, ENNReal.tsum_mul_left,
+    lintegral_const_mul _ (hball _), lintegral_measure_closedBall ν μ, hterm, ENNReal.tsum_mul_left,
     ENNReal.tsum_geometric_two]
   exact ENNReal.mul_ne_top (ENNReal.mul_ne_top measure_closedBall_lt_top.ne (measure_ne_top _ _))
     (by simp)

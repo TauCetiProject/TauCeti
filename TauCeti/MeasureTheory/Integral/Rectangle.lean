@@ -15,10 +15,10 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -73,12 +73,11 @@ a doubly (twisted) periodic map are used.
   `-B(t) ≤ f`, the lower bound `-(β(b₁) - β(a₁)) ∫ B ≤ ∫∫ β'(s) f`.
 * `TauCeti.setIntegral_abs_mul_le`: for a continuous weight `g` and `|f| ≤ B(t)`, the bound
   `∫∫ |g(s) f| ≤ (∫ |g|) ∫ B`; for `g = β'` this is the total variation of a `C¹` profile `β`.
-* `TauCeti.setLIntegral_univ_prod_Icc_add_one_eq`,
-  `TauCeti.setLIntegral_univ_prod_Icc_add_one_eq_of_periodic`,
-  `TauCeti.setLIntegral_univ_prod_Icc_neg_one_two_le`,
+* `TauCeti.setLIntegral_univ_prod_Icc_neg_one_two_le`,
   `TauCeti.eLpNorm_restrict_univ_prod_Icc_neg_one_two_le`: for a function of period one in the
-  second coordinate, integrals over the horizontal strips `ℝ × [c, c + 1]` agree, and those over
-  `ℝ × [-1, 2]` are controlled by those over the fundamental strip `ℝ × [0, 1]`.
+  second coordinate, integrals over `ℝ × [-1, 2]` are controlled by those over the fundamental strip
+  `ℝ × [0, 1]`. That the integrals over the strips `ℝ × [c, c + 1]` all agree is
+  `TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic`.
 * `TauCeti.eq_zero_of_forall_setIntegral_rect_norm_sq_eq_zero`: a continuous function of period
   one in the second coordinate whose `L²` norm vanishes on every rectangle `[-R, R] × [0, 1]` is
   zero.
@@ -402,45 +401,15 @@ theorem setIntegral_abs_mul_le {g : ℝ → ℝ} (hg : ContinuousOn g (Icc a₁ 
 
 /-! ### Periodicity in the second coordinate -/
 
-/-- For a function invariant under translation by `(0, k)`, the integrals over the strips
-`ℝ × [k, k + 1]` and `ℝ × [0, 1]` agree. -/
-theorem setLIntegral_univ_prod_Icc_add_one_eq {g : ℝ × ℝ → ℝ≥0∞} (k : ℝ)
-    (hg : ∀ z, g (z + ((0 : ℝ), k)) = g z) :
-    ∫⁻ z in univ ×ˢ Icc k (k + 1), g z = ∫⁻ z in univ ×ˢ Icc 0 1, g z := by
-  have hφ := measurePreserving_add_right (volume : Measure (ℝ × ℝ)) ((0 : ℝ), k)
-  have hpre : (· + ((0 : ℝ), k)) ⁻¹' (univ ×ˢ Icc k (k + 1)) = univ ×ˢ Icc (0 : ℝ) 1 := by
-    ext ⟨s, t⟩
-    simp only [mem_preimage, Prod.mk_add_mk, add_zero, mem_prod, mem_univ, mem_Icc, true_and]
-    constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
-  rw [← hφ.setLIntegral_comp_preimage_emb (measurableEmbedding_addRight _) g, hpre]
-  simp only [hg]
-
-/-- For a measurable function of period one in `t`, the integrals over the strips
-`ℝ × [c, c + 1]` and `ℝ × [0, 1]` agree, for every real `c`. -/
-theorem setLIntegral_univ_prod_Icc_add_one_eq_of_periodic {g : ℝ × ℝ → ℝ≥0∞} (hgm : Measurable g)
-    (hg : ∀ s t, g (s, t + 1) = g (s, t)) (c : ℝ) :
-    ∫⁻ z in univ ×ˢ Icc c (c + 1), g z = ∫⁻ z in univ ×ˢ Icc 0 1, g z := by
-  -- By Tonelli, both integrals are integrals over `s` of the integrals of the `1`-periodic slices
-  -- `t ↦ g (s, t)` over a period, which are their integrals over the circle `ℝ ⧸ ℤ`.
-  have hgp (s : ℝ) : Function.Periodic (fun t ↦ g (s, t)) 1 := hg s
-  have key (a : ℝ) : ∫⁻ z in univ ×ˢ Icc a (a + 1), g z =
-      ∫⁻ s, ∫⁻ x : UnitAddCircle, (hgp s).lift x := by
-    rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ,
-      lintegral_prod _ hgm.aemeasurable]
-    refine lintegral_congr fun s ↦ ?_
-    rw [setLIntegral_congr Ioc_ae_eq_Icc.symm, ← UnitAddCircle.lintegral_preimage a]
-    simp only [Function.Periodic.lift_coe]
-  rw [key c]
-  simpa using (key 0).symm
-
 /-- For a function of period one in `t`, the integral over `ℝ × [-1, 2]` is at most three times
 the integral over the strip `ℝ × [0, 1]`. -/
 theorem setLIntegral_univ_prod_Icc_neg_one_two_le {g : ℝ × ℝ → ℝ≥0∞}
     (hg : ∀ s t, g (s, t + 1) = g (s, t)) :
     ∫⁻ z in univ ×ˢ Icc (-1) 2, g z ≤ 3 * ∫⁻ z in univ ×ˢ Icc 0 1, g z := by
-  have h₁ : ∀ z, g (z + ((0 : ℝ), (1 : ℝ))) = g z := fun ⟨s, t⟩ ↦ by simpa using hg s t
-  have hm₁ : ∀ z, g (z + ((0 : ℝ), (-1 : ℝ))) = g z := fun ⟨s, t⟩ ↦ by
-    simpa [sub_eq_add_neg] using (hg s (t - 1)).symm
+  have hstrip (τ : ℝ) :
+      ∫⁻ z in (univ : Set ℝ) ×ˢ Icc τ (τ + 1), g z = ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z := by
+    simpa only [zero_add, Measure.volume_eq_prod] using
+      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) (.of_forall hg) τ 0
   have hU : (univ : Set ℝ) ×ˢ Icc (-1 : ℝ) 2 ⊆ ((univ : Set ℝ) ×ˢ Icc (-1) (-1 + 1)) ∪
       ((univ : Set ℝ) ×ˢ Icc 0 1) ∪ ((univ : Set ℝ) ×ˢ Icc 1 (1 + 1)) := by
     rintro ⟨s, t⟩ ⟨-, ht₁, ht₂⟩
@@ -458,7 +427,7 @@ theorem setLIntegral_univ_prod_Icc_neg_one_two_le {g : ℝ × ℝ → ℝ≥0∞
           ∫⁻ z in univ ×ˢ Icc 1 (1 + 1), g z :=
         (lintegral_union_le _ _ _).trans (add_le_add_left (lintegral_union_le _ _ _) _)
     _ = 3 * ∫⁻ z in univ ×ˢ Icc 0 1, g z := by
-        rw [setLIntegral_univ_prod_Icc_add_one_eq _ hm₁, setLIntegral_univ_prod_Icc_add_one_eq _ h₁]
+        rw [hstrip, hstrip]
         ring
 
 /-- For a function of period one in `t` and `1 ≤ p < ∞`, the `Lᵖ` norm over `ℝ × [-1, 2]` is at

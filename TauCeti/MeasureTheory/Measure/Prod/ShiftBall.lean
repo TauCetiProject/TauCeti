@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.Algebra.Order.ToIntervalMod
 
 /-!
 # Product measure of a family of translated balls
@@ -15,8 +14,10 @@ import Mathlib.Algebra.Order.ToIntervalMod
 Every section in the real variable is a ball of the same radius. Its length is independent
 of the measurable translation parameter.
 
-Averaging the mass of the balls `ball c r` over all centres `c ∈ ℝ` gives `2 r` times the total
-mass, for every measure on `ℝ` (`MeasureTheory.lintegral_measure_ball`).
+On a second-countable seminormed group with a translation-invariant measure `ν`, integrating the
+`ρ`-mass of `ball c r` over the centre `c` gives `ν (ball 0 r)` times the total mass of `ρ`, for
+every measure `ρ` (`MeasureTheory.lintegral_measure_ball`). For s-finite measures the same holds for
+closed balls (`MeasureTheory.lintegral_measure_closedBall`).
 -/
 
 public section
@@ -44,36 +45,90 @@ theorem volume_prod_setOf_abs_add_sub_lt {X : Type*} [MeasurableSpace X] {μ : M
   simp_rw [he, Real.volume_ball]
   rw [lintegral_const]
 
-/-- **Averaging the mass of balls over their centre.** For every measure `ρ` on `ℝ`, the masses of
-the balls `ball c r`, integrated over the centre `c`, give `2 r` times the total mass of `ρ`. No
-s-finiteness is assumed: if `ρ` is not finite on bounded sets, both sides are infinite. -/
-theorem lintegral_measure_ball (ρ : Measure ℝ) (r : ℝ) :
-    ∫⁻ c, ρ (Metric.ball c r) = ENNReal.ofReal (2 * r) * ρ univ := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [Metric.ball_eq_empty.2 hr, ENNReal.ofReal_eq_zero.2 (by linarith : 2 * r ≤ 0)]
-  by_cases hinf : ∃ n : ℤ, ρ (Ico (n • r) ((n + 1) • r)) = ∞
-  · -- A cell of length `r` with infinite mass lies in the ball about each of its interior points,
-    -- so both sides are infinite.
-    obtain ⟨n, hn⟩ := hinf
-    rw [measure_mono_top (subset_univ _) hn, ENNReal.mul_top (by simpa using hr)]
-    refine top_le_iff.1 (le_trans ?_ (setLIntegral_le_lintegral (Ioo (n • r) ((n + 1) • r)) _))
-    rw [setLIntegral_congr_fun measurableSet_Ioo fun c hc ↦ measure_mono_top (fun x hx ↦ by
-        rw [add_smul, one_smul] at hc hx
-        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-        constructor <;> linarith [hc.1, hc.2, hx.1, hx.2]) hn,
-      setLIntegral_const, Real.volume_Ioo, add_smul, one_smul, add_sub_cancel_left,
-      ENNReal.top_mul (by simpa using hr)]
-  · -- Otherwise the cells show that `ρ` is σ-finite, and Tonelli's theorem applies.
-    push Not at hinf
-    have : SigmaFinite ρ := Measure.sigmaFinite_of_countable
-      (countable_range fun n : ℤ ↦ Ico (n • r) ((n + 1) • r))
-      (forall_mem_range.2 fun n ↦ (hinf n).lt_top)
-      (by simpa only [sUnion_range, zero_add] using iUnion_Ico_add_zsmul hr 0)
-    have h := volume_prod_setOf_abs_add_sub_lt (μ := ρ) measurable_neg 0 r
-    rw [Measure.prod_apply (measurableSet_lt (by fun_prop) measurable_const)] at h
-    rw [← h]
-    refine lintegral_congr fun c ↦ congrArg ρ ?_
+section Average
+
+variable {E : Type*} [SeminormedAddCommGroup E] [SecondCountableTopology E] [MeasurableSpace E]
+  [BorelSpace E] (ν ρ : Measure E) [ν.IsAddLeftInvariant]
+
+/-- Tonelli's theorem for the masses of the translates of a measurable symmetric set `A`: a point
+`x` lies in `c + A` exactly when `c` lies in `x + A`, which has the `ν`-mass of `A`. -/
+private theorem lintegral_measure_preimage_sub [SFinite ν] [SFinite ρ] {A : Set E}
+    (hA : MeasurableSet A) (hneg : ∀ x, -x ∈ A ↔ x ∈ A) :
+    ∫⁻ c, ρ ((· - c) ⁻¹' A) ∂ν = ν A * ρ univ := by
+  have hm : MeasurableSet {p : E × E | p.2 - p.1 ∈ A} := (measurable_snd.sub measurable_fst) hA
+  have h := (Measure.prod_apply (μ := ν) (ν := ρ) hm).symm.trans (Measure.prod_apply_symm hm)
+  refine h.trans ?_
+  rw [← lintegral_const]
+  refine lintegral_congr fun x ↦ ?_
+  rw [← measure_preimage_add ν (-x) A]
+  congr 1
+  ext c
+  simp [neg_add_eq_sub, ← hneg (c - x)]
+
+/-- **Averaging the mass of closed balls over their centre.** Let `ν` be a translation-invariant
+measure on a second-countable seminormed group, for instance a Haar measure on a finite-dimensional
+real normed space. The `ρ`-masses of the balls `closedBall c r`, integrated over the centre `c`
+against `ν`, give the `ν`-mass of `closedBall 0 r` times the total mass of `ρ`. -/
+theorem lintegral_measure_closedBall [SFinite ν] [SFinite ρ] (r : ℝ) :
+    ∫⁻ c, ρ (Metric.closedBall c r) ∂ν = ν (Metric.closedBall 0 r) * ρ univ := by
+  have h := lintegral_measure_preimage_sub ν ρ (Metric.isClosed_closedBall (x := (0 : E))
+    (ε := r)).measurableSet (by simp)
+  have hc (c : E) : (· - c) ⁻¹' Metric.closedBall 0 r = Metric.closedBall c r := by
     ext x
-    simp [Real.dist_eq, abs_sub_comm x c, neg_add_eq_sub]
+    simp [dist_eq_norm]
+  simpa only [hc] using h
+
+/-- **Averaging the mass of balls over their centre.** Let `ν` be a translation-invariant measure on
+a second-countable seminormed group, for instance a Haar measure on a finite-dimensional real normed
+space. The `ρ`-masses of the balls `ball c r`, integrated over the centre `c` against `ν`, give the
+`ν`-mass of `ball 0 r` times the total mass of `ρ`. Unlike for closed balls
+(`MeasureTheory.lintegral_measure_closedBall`), neither measure needs to be s-finite. -/
+theorem lintegral_measure_ball (r : ℝ) :
+    ∫⁻ c, ρ (Metric.ball c r) ∂ν = ν (Metric.ball 0 r) * ρ univ := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [Metric.ball_eq_empty.2 hr]
+  have hr' : 0 < r / 2 := half_pos hr
+  have hν (x : E) : ν (Metric.ball x (r / 2)) = ν (Metric.ball 0 (r / 2)) := by
+    rw [← measure_preimage_add ν x, preimage_add_ball, sub_self]
+  -- A measure for which all balls of radius `r / 2` are null is zero.
+  have hzero (κ : Measure E) (h : ∀ x, κ (Metric.ball x (r / 2)) = 0) : κ = 0 :=
+    Measure.measure_univ_eq_zero.1 (measure_null_of_locally_null _ fun x _ ↦
+      ⟨_, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds x hr'), h x⟩)
+  by_cases hfin : ν (Metric.ball 0 (r / 2)) ≠ ∞ ∧ ∀ x, ρ (Metric.ball x (r / 2)) ≠ ∞
+  · -- Both measures are locally finite, hence σ-finite, and Tonelli's theorem applies.
+    have : IsLocallyFiniteMeasure ν :=
+      ⟨fun x ↦ ⟨_, Metric.ball_mem_nhds x hr', (hν x).trans_lt hfin.1.lt_top⟩⟩
+    have : IsLocallyFiniteMeasure ρ :=
+      ⟨fun x ↦ ⟨_, Metric.ball_mem_nhds x hr', (hfin.2 x).lt_top⟩⟩
+    have h := lintegral_measure_preimage_sub ν ρ (Metric.isOpen_ball (x := (0 : E))
+      (ε := r)).measurableSet (by simp)
+    have hc (c : E) : (· - c) ⁻¹' Metric.ball 0 r = Metric.ball c r := by
+      ext x
+      simp [dist_eq_norm]
+    simpa only [hc] using h
+  rcases eq_or_ne ν 0 with rfl | hν0
+  · simp
+  rcases eq_or_ne ρ 0 with rfl | hρ0
+  · simp
+  -- Otherwise some ball `B` of radius `r / 2` has `ν B * ρ B = ∞`. It lies in `ball c r` for each
+  -- of its points `c`, so both sides are infinite.
+  obtain ⟨x, hx⟩ : ∃ x, ν (Metric.ball 0 (r / 2)) * ρ (Metric.ball x (r / 2)) = ∞ := by
+    by_cases hν' : ν (Metric.ball 0 (r / 2)) = ∞
+    · obtain ⟨x, hx⟩ := not_forall.1 (mt (hzero ρ) hρ0)
+      exact ⟨x, by rw [hν', ENNReal.top_mul hx]⟩
+    · obtain ⟨x, hx⟩ := not_forall_not.1 (not_and.1 hfin hν')
+      exact ⟨x, by rw [hx, ENNReal.mul_top fun h ↦ hν0 (hzero ν fun y ↦ (hν y).trans h)]⟩
+  trans ∞
+  · refine top_le_iff.1 (le_trans ?_ (setLIntegral_le_lintegral (Metric.ball x (r / 2)) _))
+    rw [← hx, ← hν x, mul_comm, ← setLIntegral_const]
+    refine setLIntegral_mono' Metric.isOpen_ball.measurableSet fun c hc ↦
+      measure_mono (Metric.ball_subset_ball' ?_)
+    linarith [Metric.mem_ball'.1 hc]
+  · refine (top_le_iff.1 (hx.ge.trans ?_)).symm
+    gcongr
+    · linarith
+    · exact subset_univ _
+
+end Average
 
 end MeasureTheory
