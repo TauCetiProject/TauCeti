@@ -160,8 +160,8 @@ def fiberHomEquiv {S T : ContAction FintypeCat.{u} G} :
   right_inv _ := rfl
 
 omit [IsTopologicalGroup G] in
-/-- `fiberHomEquiv` sends a morphism to its map of underlying sets. -/
-@[simp]
+/-- `fiberHomEquiv` sends a morphism to its map of underlying sets. Not `@[simp]`, since `simp`
+unfolds the abbreviation `fiberFunctor`. -/
 theorem fiberHomEquiv_apply {S T : ContAction FintypeCat.{u} G} (f : S ⟶ T) :
     fiberHomEquiv f = fiberHom f :=
   (rfl)

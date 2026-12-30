@@ -350,6 +350,31 @@ theorem torusModelClosurePoints_comp_torusModelTranslation_hom_app
   rw [← torusModelPoints_specOverMap_lift_comp, ← torusModelPoints_specOverMap_lift_comp,
     ← Category.assoc, torusModelPoints_comp_torusModelTranslation_hom_app]
 
+/-- On complex points, the inverse of right translation by `g` is right translation by `g⁻¹`, from
+the level `g⁻¹ K g` to `K`. -/
+@[simp]
+theorem torusModelPoints_comp_torusModelTranslation_inv_app
+    (g : (PureDatum.ofTorus T h).FiniteAdelicPoints)
+    (P : AlgPoints ((torusModel T h).obj
+      ((CompactOpenSubgroup.rightConjEquivalence g).functor.obj K)).obj ℂ) :
+    torusModelPoints K (P ≫ ((torusModelTranslation T h g).inv.app K).hom) =
+      AnalyticPoints.rightTranslation g⁻¹ (fun _ hk ↦ by simpa using hk)
+        (torusModelPoints _ P) := by
+  simp [torusModelTranslation, translationIso, AnalyticPoints.rightTranslationHomeomorph_symm]
+
+/-- On points in the algebraic closure of `E`, the inverse of right translation by `g` is right
+translation by `g⁻¹`, from the level `g⁻¹ K g` to `K`. -/
+@[simp]
+theorem torusModelClosurePoints_comp_torusModelTranslation_inv_app
+    (g : (PureDatum.ofTorus T h).FiniteAdelicPoints)
+    (P : AlgPoints ((torusModel T h).obj
+      ((CompactOpenSubgroup.rightConjEquivalence g).functor.obj K)).obj (AlgebraicClosure E)) :
+    torusModelClosurePoints K (P ≫ ((torusModelTranslation T h g).inv.app K).hom) =
+      AnalyticPoints.rightTranslation g⁻¹ (fun _ hk ↦ by simpa using hk)
+        (torusModelClosurePoints _ P) := by
+  rw [← torusModelPoints_specOverMap_lift_comp, ← torusModelPoints_specOverMap_lift_comp,
+    ← Category.assoc, torusModelPoints_comp_torusModelTranslation_inv_app]
+
 /-- **Right translation by `1`** is the identity, once `1⁻¹ K 1` is identified with `K`. -/
 theorem torusModelTranslation_one_hom :
     (torusModelTranslation T h 1).hom = (torusModel T h).leftUnitor.inv ≫
@@ -361,8 +386,9 @@ theorem torusModelTranslation_one_hom :
     FiniteEtaleScheme.hom_ext_algPoints ℂ fun P ↦ (torusModelPoints _).injective <| by
       simp only [torusModelPoints_comp_torusModelTranslation_hom_app, torusModelPoints_comp_map,
         AnalyticPoints.rightTranslation_one]
-  rw [NatTrans.comp_app, key]
-  exact (Category.id_comp _).symm
+  rw [key]
+  simp only [NatTrans.comp_app, Functor.leftUnitor_inv_app, Functor.whiskerRight_app,
+    Category.id_comp]
 
 /-- **Right translation is a right action.** Translation by `g` followed by translation by `g'` is
 translation by `g g'`, once `g'⁻¹ (g⁻¹ K g) g'` is identified with `(g g')⁻¹ K (g g')`. -/
@@ -380,8 +406,9 @@ theorem torusModelTranslation_mul_hom (g g' : (PureDatum.ofTorus T h).FiniteAdel
       simp only [ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc,
         torusModelPoints_comp_torusModelTranslation_hom_app, torusModelPoints_comp_map,
         AnalyticPoints.rightTranslation_rightTranslation, AnalyticPoints.levelMap_rightTranslation]
-  rw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, key]
-  exact congrArg _ (congrArg _ (Category.id_comp _).symm)
+  rw [key]
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.associator_inv_app,
+    Functor.whiskerRight_app, Category.id_comp]
 
 /-! ### Levels with one point -/
 
