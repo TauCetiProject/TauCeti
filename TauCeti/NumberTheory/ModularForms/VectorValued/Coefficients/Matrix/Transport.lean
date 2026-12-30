@@ -8,6 +8,7 @@ public import TauCeti.NumberTheory.ModularForms.VectorValued.Coefficients.LiftTr
 public import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
+import Mathlib.Algebra.Order.Floor.Ring
 /-!
 # Matrix action on full vector expansions
 
@@ -16,6 +17,8 @@ translates the source degree read by that entry. When every nonzero entry `A j i
 exponent lifts `α i = β j + d j i`, the resulting full series with exponent lifts `β` sums to the
 matrix-transformed specified function. Equal exponent lifts are the case `d = 0`. Vanishing
 below a lower bound transports through the nonzero entries of each row.
+The coefficient action is linear for arbitrary shifts and composes by matrix multiplication
+when the shifts match the exponent lifts.
 -/
 public section
 open scoped BigOperators Matrix
@@ -31,6 +34,79 @@ def mulVecCoefficients {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ) (d : 
 theorem mulVecCoefficients_apply {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (d : κ → ι → ℤ) (c : ι → ℤ → ℂ) (j : κ) (n : ℤ) :
     mulVecCoefficients A d c j n = ∑ i, A j i * c i (n - d j i) := (rfl)
+
+end TauCeti.ModularForms.VectorValued.Coefficients
+
+open TauCeti.ModularForms.VectorValued.Coefficients
+
+/-- Matrix transport with arbitrary degree shifts is linear on the coefficient families. -/
+def Matrix.mulVecCoefficientsLinearMap {J L : Type*} [Fintype J] (A : Matrix L J ℂ)
+    (d : L → J → ℤ) : (J → ℤ → ℂ) →ₗ[ℂ] (L → ℤ → ℂ) where
+  toFun := mulVecCoefficients A d
+  map_add' c c' := by
+    funext l n
+    exact dotProduct_add (A l) (fun j ↦ c j (n - d l j)) (fun j ↦ c' j (n - d l j))
+  map_smul' a c := by
+    funext l n
+    exact dotProduct_smul a (A l) (fun j ↦ c j (n - d l j))
+
+/-- The linear map acts by the shifted matrix coefficient formula. -/
+@[simp]
+theorem Matrix.mulVecCoefficientsLinearMap_apply {J L : Type*} [Fintype J] (A : Matrix L J ℂ)
+    (d : L → J → ℤ) (c : J → ℤ → ℂ) :
+    A.mulVecCoefficientsLinearMap d c = mulVecCoefficients A d c := (rfl)
+
+section
+
+variable {J L M : Type*} [Fintype J] [Fintype L]
+
+/-- Successive matrix transports with compatible exponent lifts compose by matrix multiplication.
+The arrays of shifts need to agree with the exponent differences only at nonzero entries. -/
+theorem Matrix.mulVecCoefficients_mul (A : Matrix L J ℂ) (B : Matrix M L ℂ)
+    {r : J → ℂ} {s : L → ℂ} {t : M → ℂ}
+    {d : L → J → ℤ} {e : M → L → ℤ} {f : M → J → ℤ}
+    (hd : ∀ l j, A l j ≠ 0 → r j = s l + d l j)
+    (he : ∀ m l, B m l ≠ 0 → s l = t m + e m l)
+    (hf : ∀ m j, (B * A) m j ≠ 0 → r j = t m + f m j)
+    (c : J → ℤ → ℂ) :
+    mulVecCoefficients B e (mulVecCoefficients A d c) = mulVecCoefficients (B * A) f c := by
+  funext m n
+  -- A common shift is needed even at entries where the matrix product cancels.
+  let shift (j : J) : ℤ := ⌊(r j - t m).re⌋
+  have shift_eq (j : J) (z : ℤ) (hz : r j = t m + z) : shift j = z := by
+    simp [shift, hz, Complex.intCast_re]
+  calc
+    _ = ∑ j, ∑ l, (B m l * A l j) * c j (n - e m l - d l j) := by
+      simp only [mulVecCoefficients_apply, Finset.mul_sum, mul_assoc]
+      exact Finset.sum_comm
+    _ = ∑ j, ∑ l, (B m l * A l j) * c j (n - shift j) := by
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      refine Finset.sum_smul_congr_of_ne_zero Finset.univ (fun l ↦ B m l * A l j)
+        _ _ fun l _ h ↦ ?_
+      have hsum : shift j = e m l + d l j := by
+        apply shift_eq
+        rw [hd l j (right_ne_zero_of_mul h), he m l (left_ne_zero_of_mul h),
+          Int.cast_add, add_assoc]
+      rw [hsum, sub_sub]
+    _ = ∑ j, (B * A) m j * c j (n - shift j) := by
+      simp only [Matrix.mul_apply, Finset.sum_mul]
+    _ = _ := by
+      rw [mulVecCoefficients_apply]
+      refine Finset.sum_smul_congr_of_ne_zero Finset.univ ((B * A) m) _ _ fun j _ h ↦ ?_
+      rw [shift_eq j _ (hf m j h)]
+
+end
+
+namespace TauCeti.ModularForms.VectorValued.Coefficients
+
+variable {J : Type*} [Fintype J] in
+/-- The identity matrix fixes every coefficient family when its diagonal shifts are zero. -/
+@[simp]
+theorem mulVecCoefficients_one [DecidableEq J] {d : J → J → ℤ} (hd : ∀ j, d j j = 0)
+    (c : J → ℤ → ℂ) : mulVecCoefficients (1 : Matrix J J ℂ) d c = c := by
+  funext j n
+  simpa only [mulVecCoefficients_apply, Matrix.mulVec_apply_eq_sum, hd, sub_zero] using
+    congrFun (Matrix.one_mulVec (fun i ↦ c i (n - d j i))) j
 
 /-- Finite matrix action preserves the full expansion when every nonzero entry `A j i` joins
 the exponent lifts `s.exponent i = beta j + d j i`. -/
