@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MilnorK.Transfer.Tower
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.AdjoinRoot.BaseChange
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
 import TauCeti.RingTheory.AdjoinRoot.PrimeSpectrum
 import TauCeti.RingTheory.Artinian.Finite
@@ -80,18 +81,10 @@ private theorem towerTransfer_degreeMap_eq_ratFuncPlaceTransfer {L : Type v} [Fi
         (mapRingHom (algebraMap F F')) (Ideal.span_singleton_le_comap_span_singleton_iff.2 hq)) n
           (degreeMap (e.symm : K →+* F[X] ⧸ Ideal.span {π}) n y)) := by
   -- The two maps `F[t]/(π) → L` agree on `F` and at the class of `t`.
-  have key : (e' : _ →+* L).comp (Ideal.quotientMap (Ideal.span {(q : F'[X])})
-      (mapRingHom (algebraMap F F')) (Ideal.span_singleton_le_comap_span_singleton_iff.2 hq)) =
-      (algebraMap K L).comp (e : _ →+* K) := by
-    refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun c ↦ ?_) ?_)
-    · have h₁ : e (Ideal.Quotient.mk _ (C c)) = algebraMap F K c := by
-        rw [quotient_mk_C, e.commutes]
-      have h₂ : e' (Ideal.Quotient.mk _ (C (algebraMap F F' c))) =
-          algebraMap F' L (algebraMap F F' c) := by
-        rw [quotient_mk_C, e'.commutes]
-      simp only [RingHom.comp_apply, Ideal.quotientMap_mk, coe_mapRingHom, map_C, RingHom.coe_coe,
-        h₁, h₂, ← IsScalarTower.algebraMap_apply]
-    · simp [he, he']
+  have key := quotientSpanAlgHomEquiv_symm_comp_quotientMap hq
+    (quotientSpanAlgHomEquiv L (q : F'[X]) e'.toAlgHom) ((algebraMap K L).comp (e : _ →+* K))
+    (fun c ↦ by simp [← IsScalarTower.algebraMap_apply]) (by simp [he, he'])
+  rw [Equiv.symm_apply_apply] at key
   rw [towerTransfer_singleton_eq_ratFuncPlaceTransfer h q e' he', degreeMap_degreeMap,
     degreeMap_degreeMap]
   refine congrArg (fun f ↦ ratFuncPlaceTransfer F' n q (degreeMap f n y)) (RingHom.ext fun z ↦ ?_)
@@ -277,8 +270,8 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
     have : Algebra.IsPushout K E q.asIdeal.ResidueField (q.asIdeal.Fiber A) := .symm ‹_›
     .of_isPushout K E _ _
   have : Module.Finite F' (q.asIdeal.Fiber A) := .trans q.asIdeal.ResidueField _
-  -- `κ(P)` is a quotient of the fibre. `Module.Finite.trans` does not apply, as the scalar actions of
-  -- `F'` on the tensor product that it compares are not reducibly equal.
+  -- `κ(P)` is a quotient of the fibre. `Module.Finite.trans` does not apply, as the scalar actions
+  -- of `F'` on the tensor product that it compares are not reducibly equal.
   have (P : PrimeSpectrum (q.asIdeal.Fiber A)) : FiniteDimensional F' P.asIdeal.ResidueField :=
     .of_surjective (IsScalarTower.toAlgHom F' (q.asIdeal.Fiber A) _).toLinearMap
       (by simpa using P.asIdeal.algebraMap_residueField_surjective)

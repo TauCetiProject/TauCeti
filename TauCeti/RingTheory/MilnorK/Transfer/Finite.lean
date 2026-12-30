@@ -52,7 +52,9 @@ The transfer is defined to be zero if `E / F` is infinite. With this convention,
 * `TauCeti.MilnorK.coe_transfer_map_algebraMap_mul`,
   `TauCeti.MilnorK.coe_transfer_mul_map_algebraMap`: the projection formulas
   `N_{E/F}(res x · y) = x · N_{E/F}(y)` and `N_{E/F}(y · res x) = N_{E/F}(y) · x`.
-* `TauCeti.MilnorK.transfer_degreeMap_algEquiv`: invariance under isomorphisms of extensions.
+* `TauCeti.MilnorK.transfer_degreeMap_algEquiv`: invariance under isomorphisms of extensions, and
+  `TauCeti.MilnorK.simpleTransfer_degreeMap_algEquiv`: the simple transfer does not depend on the
+  generator.
 * `TauCeti.MilnorK.degreeMap_algebraMap_transfer_eq_finsum`: base change along an arbitrary field
   extension `F' / F`, a sum over the primes of `F' ⊗[F] E` weighted by the lengths of the local
   rings; `TauCeti.MilnorK.degreeMap_transfer_of_comp_algebraMap_eq` is the case in which
@@ -315,6 +317,16 @@ theorem transfer_degreeMap_algEquiv {E' : Type u} [Field E'] [Algebra F E'] (σ 
     top_le_iff.1 fun y _ ↦ subset_adjoin F _ (σ.surjective y)
   simpa using (degreeMap_transfer_of_comp_algebraMap_eq (f := RingHom.id F)
     (RingHom.ext σ.commutes) hσ σ.toLinearEquiv.finrank_eq.symm x).symm
+
+/-- **The simple transfer does not depend on the generator**: for elements `a` and `b` integral over
+`F`, in possibly different extensions, and an `F`-isomorphism `σ : F(a) ≃ F(b)`,
+`N_{b/F}(σ x) = N_{a/F}(x)`. In particular `N_{a/F} = N_{b/F}` if `F(a) = F(b)`. For `F(a) / F`
+normal of prime degree this is Weibel, *K-book*, Lemma III.7.6.2. -/
+theorem simpleTransfer_degreeMap_algEquiv {E' : Type u} [Field E'] [Algebra F E'] {a : E} {b : E'}
+    (ha : IsIntegral F a) (hb : IsIntegral F b) (σ : F⟮a⟯ ≃ₐ[F] F⟮b⟯) {n : ℕ}
+    (x : degree F⟮a⟯ n) :
+    simpleTransfer hb n (degreeMap (σ : F⟮a⟯ →+* F⟮b⟯) n x) = simpleTransfer ha n x := by
+  rw [← transfer_adjoin_simple ha, ← transfer_adjoin_simple hb, transfer_degreeMap_algEquiv]
 
 /-- **Base change of the Milnor norm along an arbitrary field extension.** Let `E / F` be finite,
 let `F' / F` be a field extension, and let `A` be `F' ⊗[F] E`, or any other pushout of `F'` and `E`
