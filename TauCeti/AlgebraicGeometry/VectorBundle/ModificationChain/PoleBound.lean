@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
-public import TauCeti.AlgebraicGeometry.VectorBundle.PoleLocus
+public import TauCeti.AlgebraicGeometry.VectorBundle.Pole.Locus
 
 /-!
 # Chains of modifications with bounded poles
@@ -148,17 +148,20 @@ theorem isPoleBounded.pullback {C : ModificationChain n U} (hC : isPoleBounded I
   rw [pullback_obj_modification_hom, pullback_obj_modification_inv]
   exact ⟨(hC j).1.pullbackOpenHom g (h j), (hC j).2.pullbackOpenHom g (h j)⟩
 
-/-- **Bounds on the poles of a chain are closed conditions on the base.** Let `X` be locally of
-finite presentation over `S`, and let the poles of the modifications of a chain and of their
-inverses be bounded by `I_j * I'_j` and `J_j * J'_j`, where the `I'_j` and `J'_j` are ideal sheaves
-of relative effective Cartier divisors which are finite over `S`. Then there is an ideal sheaf `K`
-on `S` such that, for every base change of `X` along a morphism `t : S' ⟶ S`, the poles of the
-pullback of the chain are bounded by the inverse images of the `I_j` and `J_j` if and only if `t`
+/-- **Bounds on the poles of a chain are closed conditions on the base.** Let the poles of the
+modifications of a chain on `X` and of their inverses be bounded by `I_j * I'_j` and `J_j * J'_j`,
+where the `I'_j` and `J'_j` are ideal sheaves of relative effective Cartier divisors on `X` over `S`
+which are finite and of finite presentation over `S`. Then there is an ideal sheaf `K` on `S` such
+that, for every base change `X'` of `X` along a morphism `t : S' ⟶ S` and all scheme-theoretically
+dense opens `W_j` of `X'` over `U_j` with quasi-compact inclusions, the poles of the pullback of the
+chain to the `W_j` are bounded by the inverse images of the `I_j` and `J_j` if and only if `t`
 factors through `V(K)`. -/
 theorem exists_forall_isPoleBounded_pullback_iff {S : Scheme.{u}} {π : X ⟶ S}
-    [LocallyOfFinitePresentation π] (hI' : ∀ j, (I' j).IsRelativeEffectiveCartier π)
+    (hI' : ∀ j, (I' j).IsRelativeEffectiveCartier π)
     (hJ' : ∀ j, (J' j).IsRelativeEffectiveCartier π)
     [∀ j, IsFinite ((I' j).subschemeι ≫ π)] [∀ j, IsFinite ((J' j).subschemeι ≫ π)]
+    [∀ j, LocallyOfFinitePresentation ((I' j).subschemeι ≫ π)]
+    [∀ j, LocallyOfFinitePresentation ((J' j).subschemeι ≫ π)]
     {C : ModificationChain n U} (hC : isPoleBounded (I * I') (J * J') C) :
     ∃ K : S.IdealSheafData, ∀ {S' X' : Scheme.{u}} {t : S' ⟶ S} {g : X' ⟶ X} {π' : X' ⟶ S'}
       (_ : IsPullback g π' π t) {W : Fin k → X'.Opens} (hW : ∀ j, W j ≤ g ⁻¹ᵁ U j)

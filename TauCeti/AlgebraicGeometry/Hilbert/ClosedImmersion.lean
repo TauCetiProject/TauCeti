@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.IncidenceLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Map
 public import Mathlib.CategoryTheory.RepresentedBy
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
@@ -127,12 +128,12 @@ theorem exists_isClosedImmersion_representableBy {d : ℕ} {H : Over S}
   let Φ := closedImmersionι i f d
   obtain ⟨K, hK⟩ := exists_idealSheafData_closedImmersionι_range i f d H
     (representation.homEquiv (𝟙 H))
-  let Z : Over S := Over.mk (K.subschemeι ≫ H.hom)
-  let j : Z ⟶ H := Over.homMk K.subschemeι
+  let Z : Over S := K.subschemeOver H.hom
+  let j : Z ⟶ H := K.subschemeOverι H.hom
   have huniversal : ∃ point : P.obj (op Z),
       Φ.app (op Z) point = representation.homEquiv j := by
     rw [representation.homEquiv_eq]
-    exact (hK Z j).mpr (by simp [j, Scheme.IdealSheafData.ker_subschemeι])
+    exact (hK Z j).mpr (by simp [j])
   obtain ⟨universal, huniversal⟩ := huniversal
   have hmap {T : Over S} (a : T ⟶ Z) :
       Φ.app (op T) (P.map a.op universal) = representation.homEquiv (a ≫ j) := by
@@ -142,21 +143,19 @@ theorem exists_isClosedImmersion_representableBy {d : ℕ} {H : Over S}
     intro a b equality
     have hab : a ≫ j = b ≫ j := representation.homEquiv.injective
       ((hmap a).symm.trans ((congrArg (Φ.app (op T)) equality).trans (hmap b)))
-    apply Over.OverMorphism.ext
-    exact (cancel_mono K.subschemeι).mp (congrArg CommaMorphism.left hab)
+    exact (cancel_mono (K.subschemeOverι H.hom)).mp hab
   have hsurjective (T : Over S) :
       Function.Surjective (fun a : T ⟶ Z ↦ P.map a.op universal) := by
     intro point
     let a : T ⟶ H := representation.homEquiv.symm (Φ.app (op T) point)
     have hKa : K ≤ a.left.ker := (hK T a).mp ⟨point, by
       rw [← representation.homEquiv_eq, Equiv.apply_symm_apply]⟩
-    have : IsClosedImmersion j.left := inferInstanceAs (IsClosedImmersion K.subschemeι)
     obtain ⟨b, hb⟩ : ∃ b : T ⟶ Z, b ≫ j = a := (exists_over_comp_eq_iff_ker_le_ker j a).mpr
-      (K.ker_subschemeι.trans_le hKa)
+      (by rwa [K.subschemeOverι_left, K.ker_subschemeι])
     refine ⟨b, closedImmersionι_app_injective i f d T ?_⟩
     rw [hmap, hb, Equiv.apply_symm_apply]
   have represented : P.IsRepresentedBy universal := ⟨fun {T} ↦ ⟨hinjective T, hsurjective T⟩⟩
-  refine ⟨Z, j, inferInstanceAs (IsClosedImmersion K.subschemeι),
+  refine ⟨Z, j, K.isClosedImmersion_subschemeOverι_left H.hom,
     represented.representableBy, ?_⟩
   intro T a
   simpa only [Functor.IsRepresentedBy.representableBy_homEquiv_apply] using hmap a

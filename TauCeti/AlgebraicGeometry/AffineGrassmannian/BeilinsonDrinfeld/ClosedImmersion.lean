@@ -6,18 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.PoleBound
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Over
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
 import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!
 # Pole bounds on the Beilinson–Drinfeld Grassmannian are closed conditions
 
 Let `f : X ⟶ B` be separated and smooth of relative dimension one. The Beilinson–Drinfeld
-Grassmannian of `GL_n` is the increasing union of its subfunctors `bdGrassmannianBounded f p n a b`,
-where the modifications and their inverses have poles bounded by the multiples `∑ a_i Γ_{x_i}` and
-`∑ b_i Γ_{x_i}` of the graphs of the legs. This file proves that the inclusions between these
-subfunctors are closed immersions, as required for the ind-scheme structure of the Grassmannian.
-Representability of the subfunctors themselves is not proved here.
+Grassmannian of `GL_n` has the subfunctors `bdGrassmannianBounded f p n a b`, where the
+modifications and their inverses have poles bounded by the multiples `∑ a_i Γ_{x_i}` and
+`∑ b_i Γ_{x_i}` of the graphs of the legs. On test schemes `T` for which `T ×_B X` is quasi-compact,
+the Grassmannian is the increasing union of these subfunctors. This file proves that the inclusions
+between these subfunctors are closed immersions, as required for the ind-scheme structure of the
+Grassmannian. Representability of the subfunctors themselves is not proved here.
 
 Explicitly, let `c` be a point of the Grassmannian over a scheme `T` whose poles are bounded by some
 multiplicities `a'` and `b'`; this holds for every point over a quasi-compact scheme if `f` is
@@ -75,6 +77,9 @@ theorem Point.IsPoleBounded.exists_forall_map_iff {c : Point f p n T} (hc : c.Is
     have h := Point.isPoleBounded_mk.mp <|
       hc.mono (le_add_of_nonneg_left (zero_le : 0 ≤ a)) (le_add_of_nonneg_left (zero_le : 0 ≤ b))
     rwa [funext (legsIdeal_add p x a a'), funext (legsIdeal_add p x b b')] at h
+  have (a : I → ℕ) (j : Fin k) :=
+    locallyOfFinitePresentation_subschemeι_comp_of_isEffectiveCartier
+      (hx a j).isEffectiveCartier (f := pullback.fst T.hom f)
   obtain ⟨K, hK⟩ := ModificationChain.exists_forall_isPoleBounded_pullback_iff (hx a') (hx b') hC
   refine ⟨K, fun T' φ ↦ ?_⟩
   rw [Point.map_mk, Point.isPoleBounded_mk, baseChange_def, funext (legsIdeal_comp p φ x a),
@@ -97,6 +102,19 @@ section Functor
 
 variable (f p n)
 
+/-- For a point `c` with poles bounded by `a'` and `b'`, the image of `c` along `φ : T' ⟶ T` in the
+functor of such points has poles bounded by `a` and `b` if and only if `Point.map φ` of `c` does. -/
+private lemma map_mem_preimage_bdGrassmannianBounded_iff
+    (c : (bdGrassmannianBounded f p n a' b').toFunctor.obj (.op T)) (φ : T' ⟶ T) :
+    (bdGrassmannianBounded f p n a' b').toFunctor.map φ.op c ∈
+        ((bdGrassmannianBounded f p n a b).preimage (Subfunctor.ι _)).obj (.op T') ↔
+      Point.IsPoleBounded a b (Point.map φ c.val) := by
+  rw [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.naturality_apply,
+    mem_bdGrassmannianBounded_obj_iff]
+  -- By definition, the Grassmannian acts on `φ.op` by `Point.map φ`, and `Subfunctor.ι` sends `c`
+  -- to its underlying point.
+  exact Iff.rfl
+
 /-- Regard the points with poles bounded by `a'` and `b'` as a functor `G'`. A monomorphism to `G'`
 whose range consists of the points with poles bounded by `a` and `b` is a closed immersion. -/
 private lemma relative_isClosedImmersion_of_range_eq {G : (Over B)ᵒᵖ ⥤ Type (max w (u + 1))}
@@ -107,9 +125,7 @@ private lemma relative_isClosedImmersion_of_range_eq {G : (Over B)ᵒᵖ ⥤ Typ
   refine relative_isClosedImmersion_iff_exists_le_ker.mpr fun T c ↦ ?_
   obtain ⟨K, hK⟩ := (mem_bdGrassmannianBounded_obj_iff.mp c.property).exists_forall_map_iff a b
   refine ⟨K, fun T' φ ↦ ?_⟩
-  rw [hi]
-  -- The Grassmannian acts on `φ.op` by the pullback `Point.map φ`, by definition.
-  exact mem_bdGrassmannianBounded_obj_iff.trans (hK φ)
+  rw [hi, map_mem_preimage_bdGrassmannianBounded_iff, hK φ]
 
 /-- **The inclusions between the subfunctors with bounded poles are closed immersions**: for
 `a ≤ a'` and `b ≤ b'`, the inclusion of the points of the Beilinson–Drinfeld Grassmannian with poles
@@ -150,7 +166,7 @@ theorem BDGrassmannian.Point.IsPoleBounded.map_iff {c : Point f p n T}
     (relative_isClosedImmersion_homOfLe_bdGrassmannianBounded f p n (a := a) (a' := a + a')
       (b := b) (b' := b + b') (le_add_of_nonneg_right zero_le) (le_add_of_nonneg_right zero_le))
     φ ⟨c, hc'⟩
-  rw [Subfunctor.range_homOfLe] at h
-  exact mem_bdGrassmannianBounded_obj_iff.symm.trans (h.trans mem_bdGrassmannianBounded_obj_iff)
+  rwa [Subfunctor.range_homOfLe, map_mem_preimage_bdGrassmannianBounded_iff,
+    Subfunctor.preimage_obj, Set.mem_preimage, mem_bdGrassmannianBounded_obj_iff] at h
 
 end TauCeti.AlgebraicGeometry

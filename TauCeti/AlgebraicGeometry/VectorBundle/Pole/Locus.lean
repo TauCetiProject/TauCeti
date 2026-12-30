@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.PoleBound
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
+public import TauCeti.AlgebraicGeometry.VectorBundle.Pole.Bound
 import TauCeti.AlgebraicGeometry.IdealSheaf.IncidenceLocus
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.VectorBundle.MinorsIdeal
@@ -15,14 +14,17 @@ import TauCeti.AlgebraicGeometry.VectorBundle.MinorsIdeal
 /-!
 # Bounds on poles are closed conditions on the base
 
-Let `π : X ⟶ S` be a morphism locally of finite presentation, for instance a relative curve, and let
-`φ : E|_U ⟶ F|_U` be a morphism of vector bundles over an open `U` of `X`. Suppose that the poles of
-`φ` are bounded by `I * J`, where `I` is an ideal sheaf and `J` is the ideal sheaf of a relative
-effective Cartier divisor `D` which is finite over `S`. This file proves that the stronger bound by
-`I` is a closed condition on `S`: there is a closed subscheme `V(K)` of `S` such that, for every
-morphism `t : S' ⟶ S`, the poles of the base change of `φ` are bounded by the inverse image of `I`
-if and only if `t` factors through `V(K)`. The scheme `S'` is arbitrary, so this determines `V(K)`
-with its scheme structure.
+Let `π : X ⟶ S` be a morphism of schemes, for instance a relative curve, and let `φ : E|_U ⟶ F|_U`
+be a morphism of vector bundles over an open `U` of `X`. Suppose that the poles of `φ` are bounded
+by `I * J`, where `I` is an ideal sheaf and `J` is the ideal sheaf of a relative effective Cartier
+divisor `D` which is finite and of finite presentation over `S`. If `π` is locally of finite
+presentation, then so is `D` over `S`. This file proves that the stronger bound by `I` is a closed
+condition on `S`: there is a closed subscheme `V(K)` of `S` such that, for every morphism
+`t : S' ⟶ S`, the poles of the base change of `φ` are bounded by the inverse image of `I` if and
+only if `t` factors through `V(K)`. Here the base change of `φ` is regarded over an open `W` of
+`X ×_S S'` which lies over `U`, is scheme-theoretically dense and has quasi-compact inclusion. The
+scheme `S'` is arbitrary, so this determines `V(K)` with its scheme structure whenever such `W`
+exist for all `S'`.
 
 The bound by `I * J` is given by a morphism `g : E ⊗ (I * J) ⟶ F` on `X`, and the bound by `I` holds
 exactly when `g` vanishes on `D`
@@ -52,14 +54,15 @@ variable {X U S : Scheme.{u}} {j : U ⟶ X} {π : X ⟶ S} {I J : X.IdealSheafDa
 
 /-- **Bounds on poles are closed conditions on the base.** Let the poles of `φ : j^* M ⟶ j^* N` be
 bounded by `I * J`, where `M` is quasi-coherent, `N` is finite locally free, and `J` is the ideal
-sheaf of a relative effective Cartier divisor on `X` over `S` which is finite over `S`. Then there
-is an ideal sheaf `K` on `S` such that, for every base change `X'` of `X` along a morphism
-`t : S' ⟶ S` and every flat, quasi-compact and scheme-theoretically dominant `j' : U' ⟶ X'` over
-`j`, the poles of the pullback of `φ` to `U'` are bounded by the inverse image of `I` if and only if
-`t` factors through `V(K)`. -/
-theorem exists_forall_hasPolesBoundedBy_pullback_iff [LocallyOfFinitePresentation π]
-    [M.IsQuasicoherent] (hN : isFiniteLocallyFree X N) (hJ : J.IsRelativeEffectiveCartier π)
-    [IsFinite (J.subschemeι ≫ π)] (hφ : φ.HasPolesBoundedBy (I * J)) :
+sheaf of a relative effective Cartier divisor on `X` over `S` which is finite and of finite
+presentation over `S`. Then there is an ideal sheaf `K` on `S` such that, for every base change `X'`
+of `X` along a morphism `t : S' ⟶ S` and every flat, quasi-compact and scheme-theoretically dominant
+`j' : U' ⟶ X'` over `j`, the poles of the pullback of `φ` to `U'` are bounded by the inverse image
+of `I` if and only if `t` factors through `V(K)`. -/
+theorem exists_forall_hasPolesBoundedBy_pullback_iff [M.IsQuasicoherent]
+    (hN : isFiniteLocallyFree X N) (hJ : J.IsRelativeEffectiveCartier π)
+    [IsFinite (J.subschemeι ≫ π)] [LocallyOfFinitePresentation (J.subschemeι ≫ π)]
+    (hφ : φ.HasPolesBoundedBy (I * J)) :
     ∃ K : S.IdealSheafData, ∀ {S' X' U' : Scheme.{u}} {t : S' ⟶ S} {g : X' ⟶ X} {π' : X' ⟶ S'}
       {j' : U' ⟶ X'} {g' : U' ⟶ U} (_ : IsPullback g π' π t) (sq : CommSq g' j' j g)
       [Flat j'] [QuasiCompact j'] [IsSchemeTheoreticallyDominant j'],
@@ -68,8 +71,6 @@ theorem exists_forall_hasPolesBoundedBy_pullback_iff [LocallyOfFinitePresentatio
           (I.comap g) ↔ K ≤ t.ker := by
   obtain ⟨a, ha⟩ := hasPolesBoundedBy_iff.mp hφ
   have := hJ.flat
-  have := TauCeti.locallyOfFinitePresentation_subschemeι_comp_of_isEffectiveCartier
-    hJ.isEffectiveCartier (f := π)
   refine ⟨IdealSheafData.incidenceLocus π (a.minorsIdeal hN 1) J, fun {S' X' U' t g π' j' g'}
     H sq _ _ _ ↦ ?_⟩
   have hN' := isFiniteLocallyFree_pullback g hN
@@ -108,12 +109,14 @@ variable {X S : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X} {U : X.Opens} {π :
 
 /-- **Bounds on poles are closed conditions on the base**, for a morphism `φ : E|_U ⟶ F|_U` of
 vector bundles whose poles are bounded by `I * J`. Here `J` is the ideal sheaf of a relative
-effective Cartier divisor on `X` over `S` which is finite over `S`, and `I` is any ideal sheaf.
-There is an ideal sheaf `K` on `S` such that, for every base change of `X` along a morphism
-`t : S' ⟶ S`, the poles of the pullback of `φ` are bounded by the inverse image of `I` if and only
-if `t` factors through `V(K)`. -/
-theorem exists_forall_hasPolesBoundedBy_pullbackOpenHom_iff [LocallyOfFinitePresentation π]
+effective Cartier divisor on `X` over `S` which is finite and of finite presentation over `S`, and
+`I` is any ideal sheaf. There is an ideal sheaf `K` on `S` such that, for every base change `X'` of
+`X` along a morphism `t : S' ⟶ S` and every scheme-theoretically dense open `W` of `X'` over `U`
+with quasi-compact inclusion, the poles of the pullback of `φ` to `W` are bounded by the inverse
+image of `I` if and only if `t` factors through `V(K)`. -/
+theorem exists_forall_hasPolesBoundedBy_pullbackOpenHom_iff
     (hJ : J.IsRelativeEffectiveCartier π) [IsFinite (J.subschemeι ≫ π)]
+    [LocallyOfFinitePresentation (J.subschemeι ≫ π)]
     (hφ : (toModuleHom φ).HasPolesBoundedBy (I * J)) :
     ∃ K : S.IdealSheafData, ∀ {S' X' : Scheme.{u}} {t : S' ⟶ S} {g : X' ⟶ X} {π' : X' ⟶ S'}
       (_ : IsPullback g π' π t) {W : X'.Opens} (hW : W ≤ g ⁻¹ᵁ U)

@@ -10,7 +10,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Subfunctor.Image
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
@@ -29,10 +31,12 @@ from `G` exactly when `K` lies in the kernel of `φ`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.relative_isClosedImmersion_iff_exists_le_ker`: the criterion by ideal sheaves;
-* `AlgebraicGeometry.mono_of_relative_isClosedImmersion`: closed immersions are monomorphisms;
-* `AlgebraicGeometry.map_mem_range_iff_of_relative_isClosedImmersion`: whether a point comes from
-  `G` can be tested after a scheme-theoretically dominant base change.
+* `TauCeti.AlgebraicGeometry.relative_isClosedImmersion_iff_exists_le_ker`: the criterion by
+  ideal sheaves;
+* `TauCeti.AlgebraicGeometry.mono_of_relative_isClosedImmersion`: closed immersions are
+  monomorphisms;
+* `TauCeti.AlgebraicGeometry.map_mem_range_iff_of_relative_isClosedImmersion`: whether a point comes
+  from `G` can be tested after a scheme-theoretically dominant base change.
 -/
 
 public section
@@ -41,7 +45,9 @@ open CategoryTheory
 
 universe w u
 
-namespace AlgebraicGeometry
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
 
 variable {B : Scheme.{u}} {F G : (Over B)ᵒᵖ ⥤ Type (max w u)} {f : G ⟶ F}
 
@@ -56,28 +62,28 @@ theorem relative_isClosedImmersion_iff_exists_le_ker [Mono f] :
   let P : MorphismProperty Scheme.{u} := @IsClosedImmersion
   constructor
   · intro hf T x
-    have : IsClosedImmersion (hf.rep.snd (uliftYonedaEquiv.symm x)).left := hf.property_snd _
+    have : IsClosedImmersion (hf.rep.snd (uliftYonedaEquiv.symm x)).left :=
+      (MorphismProperty.over_iff _).mp (hf.property_snd _)
     refine ⟨(hf.rep.snd (uliftYonedaEquiv.symm x)).left.ker, fun T' φ ↦ ?_⟩
-    rw [← TauCeti.exists_over_comp_eq_iff_ker_le_ker, ← hf.rep.map_mem_range_iff,
+    rw [← exists_over_comp_eq_iff_ker_le_ker, ← hf.rep.map_mem_range_iff,
       Equiv.apply_symm_apply]
   · intro h
-    -- By definition, `P.over` is the inverse image of `P` under the forgetful functor.
-    have : (P.over (X := B)).RespectsIso :=
-      inferInstanceAs (P.inverseImage (Over.forget B)).RespectsIso
+    have : (P.over (X := B)).RespectsIso := by
+      rw [MorphismProperty.over_eq_inverseImage]
+      infer_instance
     refine MorphismProperty.relative_uliftYoneda_of_forall_exists_mono fun T x ↦ ?_
     obtain ⟨K, hK⟩ := h T x
-    let q : Over.mk (K.subschemeι ≫ T.hom) ⟶ T := Over.homMk K.subschemeι
-    have hq : IsClosedImmersion q.left := inferInstanceAs (IsClosedImmersion K.subschemeι)
-    have hK' : q.left.ker = K := K.ker_subschemeι
-    refine ⟨_, q, Over.mono_of_mono_left q, hq, fun T' φ ↦ ?_⟩
-    rw [hK, TauCeti.exists_over_comp_eq_iff_ker_le_ker, hK']
+    refine ⟨_, K.subschemeOverι T.hom, inferInstance,
+      (MorphismProperty.over_iff _).mpr (K.isClosedImmersion_subschemeOverι_left T.hom),
+      fun T' φ ↦ ?_⟩
+    rw [hK, exists_over_comp_eq_iff_ker_le_ker, K.subschemeOverι_left, K.ker_subschemeι]
 
 /-- A closed immersion of presheaves on schemes over `B` is a monomorphism. -/
 theorem mono_of_relative_isClosedImmersion
     (hf : (MorphismProperty.over (X := B) @IsClosedImmersion).relative uliftYoneda.{w} f) :
     Mono f := by
   refine MorphismProperty.mono_of_relative_uliftYoneda (fun _ _ q hq ↦ ?_) hf
-  have : IsClosedImmersion q.left := hq
+  have : IsClosedImmersion q.left := (MorphismProperty.over_iff _).mp hq
   exact Over.mono_of_mono_left q
 
 /-- Let `f : G ⟶ F` be a closed immersion of presheaves on schemes over `B`, and let `φ : T' ⟶ T` be
@@ -94,4 +100,4 @@ theorem map_mem_range_iff_of_relative_isClosedImmersion
   rw [op_id, Functor.map_id_apply] at h
   rw [h, hK φ, φ.left.ker_eq_bot, Over.id_left, Scheme.Hom.ker_eq_bot_of_isIso]
 
-end AlgebraicGeometry
+end TauCeti.AlgebraicGeometry

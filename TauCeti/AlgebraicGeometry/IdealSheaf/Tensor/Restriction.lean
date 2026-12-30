@@ -123,9 +123,9 @@ theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.exists_comp_tensorSheafι
     (J : S.IdealSheafData) {A N : S.Modules} [Mono (J.tensorSheafι N)] (u : A ⟶ N) :
     (∃ v : A ⟶ N ⊗ J.sheaf, v ≫ J.tensorSheafι N = u) ↔
       (Modules.pullback J.subschemeι).map u = 0 := by
-  have h := @Scheme.Hom.exists_comp_tensorSheafι_eq_iff _ S J.subschemeι _ A N
-  rw [J.ker_subschemeι] at h
-  exact h u
+  have : Mono (J.subschemeι.ker.tensorSheafι N) := by rwa [J.ker_subschemeι]
+  have h := J.subschemeι.exists_comp_tensorSheafι_eq_iff u
+  rwa [J.ker_subschemeι] at h
 
 -- The types of the three map component lemmas below require the objects to reduce.
 /-- The sequence `E ⊗ J ⟶ E ⟶ i_* i^* E` for a morphism `i` with kernel ideal `J`. -/

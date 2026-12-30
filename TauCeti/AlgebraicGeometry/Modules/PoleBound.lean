@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.HasZeroIdeal.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Vanishing
+import TauCeti.CategoryTheory.Adjunction.EpiMono
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
@@ -46,9 +47,12 @@ of `I`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.exists_epi_comp_eq_pullback_map`: base change of the
   extension `M ⊗ I ⟶ N` which exhibits a bound, for arbitrary ideal sheaves `I`;
 * `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedBy_iff_pullback_map_eq_zero`: if the poles
-  are bounded by `I * J`, they are bounded by `I` exactly when a morphism vanishes on `V(J)`;
-* `AlgebraicGeometry.Scheme.Modules.Hom.eventually_hasPolesBoundedBy_pow`: under the conditions
-  above, the poles are bounded by `I ^ n` for all large `n`.
+  are bounded by `I * J`, they are bounded by `I` exactly when a morphism vanishes on `V(J)`. This
+  requires that `j` is flat, that `V(J)` is an effective Cartier divisor, and that `N ⊗ J ⟶ N` and
+  `N ⟶ j_* j^* N` are monomorphisms;
+* `AlgebraicGeometry.Scheme.Modules.Hom.eventually_hasPolesBoundedBy_pow`: if `X`, `I`, `U`, `M` and
+  `N` satisfy the conditions of the last paragraph before this list, the poles are
+  bounded by `I ^ n` for all large `n`.
 
 ## References
 
@@ -88,16 +92,6 @@ theorem hasPolesBoundedBy_top_iff :
   refine ⟨fun ⟨g, hg⟩ ↦ ⟨inv ((⊤ : X.IdealSheafData).tensorSheafι M) ≫ g, by simp [hg]⟩, ?_⟩
   rintro ⟨g, rfl⟩
   exact ⟨(⊤ : X.IdealSheafData).tensorSheafι M ≫ g, by simp⟩
-
-/-- If `N ⟶ j_* j^* N` is a monomorphism, morphisms to `N` are determined by their pullbacks
-along `j`. For `N` finite locally free see `Scheme.Modules.hom_ext_of_pullback_map_eq`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.hom_ext_of_pullback_map_eq_of_mono_unit
-    [Mono ((pullbackPushforwardAdjunction j).unit.app N)] {g h : M ⟶ N}
-    (hgh : (pullback j).map g = (pullback j).map h) : g = h := by
-  refine (cancel_mono ((pullbackPushforwardAdjunction j).unit.app N)).mp ?_
-  refine ((pullbackPushforwardAdjunction j).unit.naturality g).trans
-    (Eq.trans ?_ ((pullbackPushforwardAdjunction j).unit.naturality h).symm)
-  rw [Functor.comp_map, Functor.comp_map, hgh]
 
 /-- Let `φ : j^* M ⟶ j^* N`, and suppose that `φ` after the restriction of `u : A ⟶ M` is the
 restriction of `a : A ⟶ N`. For a commutative square with bottom side `g : X' ⟶ X`, the same holds
@@ -239,7 +233,7 @@ theorem exists_epi_comp_eq_pullback_map {a : M ⊗ I.sheaf ⟶ N}
   have : Epi q := epi_comp _ _
   -- The pullback of `a` vanishes on the kernel of `q`, because it does so on `U'`.
   have hker : kernel.ι q ≫ (pullback g).map a = 0 := by
-    refine hom_ext_of_pullback_map_eq_of_mono_unit (j := j') ?_
+    refine (pullbackPushforwardAdjunction j').map_injective_of_mono_unit_app ?_
     rw [Functor.map_comp, h, ← hq, ← Functor.map_comp_assoc, kernel.condition_assoc, zero_comp,
       Functor.map_zero, zero_comp, Functor.map_zero]
   have ha' : q ≫ Abelian.epiDesc q _ hker = (pullback g).map a := Abelian.comp_epiDesc q _ hker
@@ -249,8 +243,10 @@ theorem exists_epi_comp_eq_pullback_map {a : M ⊗ I.sheaf ⟶ N}
 
 /-- **Improving a bound on the poles.** Let the poles of `φ : j^* M ⟶ j^* N` be bounded by `I * J`,
 where `j` is flat and `J` is the ideal sheaf of an effective Cartier divisor, and let
-`g : M ⊗ (I * J) ⟶ N` be the extension of the product of `φ` with functions in `I * J`. Then the
-poles of `φ` are bounded by `I` if and only if `g` vanishes on `V(J)`. -/
+`g : M ⊗ (I * J) ⟶ N` be the extension of the product of `φ` with functions in `I * J`. Suppose that
+`N ⊗ J ⟶ N` and `N ⟶ j_* j^* N` are monomorphisms, for instance because `N` is a vector bundle and
+`j` is quasi-compact and scheme-theoretically dominant. Then the poles of `φ` are bounded by `I` if
+and only if `g` vanishes on `V(J)`. -/
 theorem hasPolesBoundedBy_iff_pullback_map_eq_zero [Flat j] (hJ : J.IsEffectiveCartier)
     [Mono (J.tensorSheafι N)] [Mono ((pullbackPushforwardAdjunction j).unit.app N)]
     {g : M ⊗ (I * J).sheaf ⟶ N}
@@ -269,7 +265,7 @@ theorem hasPolesBoundedBy_iff_pullback_map_eq_zero [Flat j] (hJ : J.IsEffectiveC
     rintro ⟨h, hh⟩
     refine ⟨e.inv ≫ h ▷ J.sheaf, ?_⟩
     rw [Category.assoc, IdealSheafData.tensorSheafι_naturality, Iso.inv_comp_eq]
-    refine hom_ext_of_pullback_map_eq_of_mono_unit (j := j) ?_
+    refine (pullbackPushforwardAdjunction j).map_injective_of_mono_unit_app ?_
     rw [hge, Functor.map_comp, hh]
   · -- Conversely a factorization of `g` through `N ⊗ J` comes from a morphism `h : M ⊗ I ⟶ N`.
     rintro ⟨v, hv⟩

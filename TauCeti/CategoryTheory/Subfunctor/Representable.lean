@@ -39,10 +39,8 @@ units (with `φ` a localization).
 
 Dually, for a monomorphism `f : G ⟶ F` of presheaves there is a criterion for `f` to be relatively
 representable with respect to `uliftYoneda` by morphisms with a given property
-(`CategoryTheory.MorphismProperty.relative_uliftYoneda_of_forall_exists_mono`). Conversely a
-morphism which is representable by monomorphisms is a monomorphism
-(`CategoryTheory.MorphismProperty.mono_of_relative_uliftYoneda`), and the points of `F` which come
-from `G` are described by the representing objects
+(`CategoryTheory.MorphismProperty.relative_uliftYoneda_of_forall_exists_mono`). Conversely, the
+points of `F` which come from `G` are described by the representing objects
 (`CategoryTheory.Functor.relativelyRepresentable.map_mem_range_iff`).
 
 ## References
@@ -303,24 +301,6 @@ theorem Functor.relativelyRepresentable.map_mem_range_iff
   · rintro ⟨ψ, rfl⟩
     refine ⟨uliftYonedaEquiv (uliftYoneda.map ψ ≫ hf.fst x), ?_⟩
     rw [← uliftYonedaEquiv_comp, Category.assoc, hf.w x, Functor.map_comp, Category.assoc]
-
-/-- A morphism of presheaves which is relatively representable by monomorphisms is a monomorphism.
-This is the version of `MorphismProperty.presheaf_monomorphisms_le_monomorphisms` for presheaves
-with values in a larger universe. -/
-theorem MorphismProperty.mono_of_relative_uliftYoneda {P : MorphismProperty C}
-    (hP : P ≤ monomorphisms C) (hf : P.relative uliftYoneda.{w} f) : Mono f := by
-  refine (NatTrans.mono_iff_mono_app f).mpr fun X ↦ (mono_iff_injective _).mpr fun y z hyz ↦ ?_
-  -- Both points give sections of the projection from the object representing `G ×_F h_X`.
-  let x := uliftYonedaEquiv.symm (f.app X y)
-  have hy : uliftYonedaEquiv.symm y ≫ f = uliftYoneda.map (𝟙 X.unop) ≫ x := by
-    rw [Functor.map_id, Category.id_comp, uliftYonedaEquiv_symm_comp]
-  have hz : uliftYonedaEquiv.symm z ≫ f = uliftYoneda.map (𝟙 X.unop) ≫ x := by
-    rw [Functor.map_id, Category.id_comp, uliftYonedaEquiv_symm_comp, ← hyz]
-  have : Mono (hf.rep.snd x) := hP _ (hf.property_snd x)
-  have h : hf.rep.lift _ _ hy = hf.rep.lift _ _ hz := by
-    rw [← cancel_mono (hf.rep.snd x), hf.rep.lift_snd, hf.rep.lift_snd]
-  refine uliftYonedaEquiv.symm.injective ?_
-  rw [← hf.rep.lift_fst _ _ hy, h, hf.rep.lift_fst]
 
 /-- A monomorphism `f : G ⟶ F` of presheaves is relatively representable by morphisms with the
 property `P` as soon as, for every point `x ∈ F(X)`, there is a monomorphism `q : Z ⟶ X` with the

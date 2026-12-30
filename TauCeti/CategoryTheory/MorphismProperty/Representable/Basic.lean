@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 public import TauCeti.CategoryTheory.EquivalenceRelation
 
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
@@ -45,7 +46,9 @@ point of `B(T)`, as an object of `C`, with its universal property in terms of po
 * `CategoryTheory.MorphismProperty.relative_monomorphisms_of_mono`: if `F` reflects monomorphisms,
   a relatively representable monomorphism satisfies `(monomorphisms C).relative F`.
 * `CategoryTheory.MorphismProperty.presheaf.mono_of_le`: a morphism of presheaves representable by
-  morphisms satisfying `P` is a monomorphism if every morphism satisfying `P` is.
+  morphisms satisfying `P` is a monomorphism if every morphism satisfying `P` is;
+  `CategoryTheory.MorphismProperty.mono_of_relative_uliftYoneda` is the version for presheaves with
+  values in a larger universe.
 * `CategoryTheory.Functor.relativelyRepresentable.isPullback_diag_snd`: for `a : F.obj U ⟶ X`
   relatively representable, `b : F.obj V ⟶ X`, and `G : F.obj T ⟶ X ⨯ X` with components
   `F.map u ≫ a` and `F.map v ≫ b`, the base change of the diagonal of `X` along `G` is the base
@@ -160,6 +163,25 @@ source. -/
 theorem presheaf.mono_of_le {C : Type u₁} [Category.{v₁} C] {P : MorphismProperty C}
     {F G : Cᵒᵖ ⥤ Type v₁} {f : F ⟶ G} (hf : P.presheaf f) (hP : P ≤ monomorphisms C) : Mono f :=
   presheaf_monomorphisms_le_monomorphisms _ (relative_monotone hP _ hf)
+
+/-- A morphism of presheaves which is relatively representable by monomorphisms is a monomorphism.
+This is the version of `MorphismProperty.presheaf_monomorphisms_le_monomorphisms` for presheaves
+with values in a larger universe. -/
+theorem mono_of_relative_uliftYoneda {C : Type u₁} [Category.{v₁} C] {P : MorphismProperty C}
+    {F G : Cᵒᵖ ⥤ Type (max v₂ v₁)} {f : G ⟶ F} (hP : P ≤ monomorphisms C)
+    (hf : P.relative uliftYoneda.{v₂} f) : Mono f := by
+  refine (NatTrans.mono_iff_mono_app f).mpr fun X ↦ (mono_iff_injective _).mpr fun y z hyz ↦ ?_
+  -- Both points give sections of the projection from the object representing `G ×_F h_X`.
+  let x := uliftYonedaEquiv.symm (f.app X y)
+  have hy : uliftYonedaEquiv.symm y ≫ f = uliftYoneda.map (𝟙 X.unop) ≫ x := by
+    rw [Functor.map_id, Category.id_comp, uliftYonedaEquiv_symm_comp]
+  have hz : uliftYonedaEquiv.symm z ≫ f = uliftYoneda.map (𝟙 X.unop) ≫ x := by
+    rw [Functor.map_id, Category.id_comp, uliftYonedaEquiv_symm_comp, ← hyz]
+  have : Mono (hf.rep.snd x) := hP _ (hf.property_snd x)
+  have h : hf.rep.lift _ _ hy = hf.rep.lift _ _ hz := by
+    rw [← cancel_mono (hf.rep.snd x), hf.rep.lift_snd, hf.rep.lift_snd]
+  refine uliftYonedaEquiv.symm.injective ?_
+  rw [← hf.rep.lift_fst _ _ hy, h, hf.rep.lift_fst]
 
 end MorphismProperty
 
