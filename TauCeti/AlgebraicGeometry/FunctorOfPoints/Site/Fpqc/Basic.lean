@@ -54,7 +54,8 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
   fpqc sheafification inverts precisely the locally bijective morphisms.
 
 The algebraic fppf topology is in `TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fppf`, and the
-check that `ℤ → ℚ` is flat but not an fpqc cover in
+checks that `ℤ → ℚ` is flat but not an fpqc cover, and that `{ℤ → ℤ[1/p], ℤ → ℤ_(p)}` is an fpqc
+but not a Zariski cover, in
 `TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Examples`.
 -/
 
