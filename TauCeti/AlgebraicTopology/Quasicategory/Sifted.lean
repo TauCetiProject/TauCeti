@@ -15,8 +15,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.ULift
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.WeaklyContractible
 
 import TauCeti.AlgebraicTopology.Quasicategory.Product
-import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
+import TauCeti.CategoryTheory.MorphismProperty.Monoidal
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 
 /-!
@@ -115,16 +114,9 @@ theorem IsSifted.of_isFinal {K L : SSet.{u}} [K.Quasicategory] [L.Quasicategory]
   refine ⟨⟨q.app _ x⟩, (isFinal_precomp_iff_of_rlp_monomorphisms hq).mp ?_⟩
   have h : q ≫ lift (𝟙 L) (𝟙 L) = lift (𝟙 X) (𝟙 X) ≫ (q ⊗ₘ q) := by
     ext : 1 <;> simp
-  -- Each factor of the product is a base change of q, up to exchanging the coordinates.
-  have hr (Y : SSet.{u}) : (monomorphisms SSet.{u}).rlp (q ▷ Y) :=
-    (monomorphisms SSet.{u}).rlp.of_isPullback (TauCeti.isPullback_fst_whiskerRight q Y) hq
-  have hl : (monomorphisms SSet.{u}).rlp (L ◁ q) := by
-    rw [(Iso.eq_comp_inv (β_ L L)).mpr (BraidedCategory.braiding_naturality_right L q),
-      cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp,
-      cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
-    exact hr L
-  rw [h, tensorHom_def, isFinal_postcomp_iff_of_rlp_monomorphisms
-    ((monomorphisms SSet.{u}).rlp.comp_mem _ _ (hr X) hl)]
+  have := IsMonoidal.of_isStableUnderBaseChange (monomorphisms SSet.{u}).rlp
+  rw [h, isFinal_postcomp_iff_of_rlp_monomorphisms
+    ((monomorphisms SSet.{u}).rlp.tensorHom_mem q q hq hq)]
   exact hs.isFinal_diag
 
 /-- Being sifted is invariant under isomorphism of quasicategories. -/
