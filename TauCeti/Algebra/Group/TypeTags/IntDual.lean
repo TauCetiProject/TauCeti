@@ -37,7 +37,7 @@ two maps above are compatible with these actions.
 
 ## Main results
 
-* `MonoidHom.intDual_eq_of_eqOn_dense`: an element of `Hom(X, ℤ)` is determined by its values on
+* `TauCeti.intDual_eq_of_eqOn_dense`: an element of `Hom(X, ℤ)` is determined by its values on
   generators of `X`.
 * `MulEquiv.intDual_apply_ofMul_eq_add`: the formula for an element of `Hom(X, ℤ)` in terms of its
   values on two generators, if `X` is isomorphic to `ℤ²`.
@@ -73,12 +73,6 @@ theorem toAdd_intDualMulEquiv_apply_ofMul (f : X →* Multiplicative ℤ) (x : X
 theorem intDualMulEquiv_symm_apply_apply (l : Multiplicative (Module.Dual ℤ (Additive X))) (x : X) :
     intDualMulEquiv.symm l x = .ofAdd (l.toAdd (.ofMul x)) :=
   (rfl)
-
-/-- An element of the dual `Hom(X, ℤ)` is determined by its values on generators of `X`. -/
-theorem intDual_eq_of_eqOn_dense {S : Set X} (hS : Subgroup.closure S = ⊤)
-    {l l' : Multiplicative (Module.Dual ℤ (Additive X))}
-    (h : ∀ x ∈ S, l.toAdd (.ofMul x) = l'.toAdd (.ofMul x)) : l = l' :=
-  intDualMulEquiv.symm.injective <| eq_of_eqOn_dense hS fun x hx ↦ by simp [h x hx]
 
 /-- Composition with `o : U →* ℤ`, as a homomorphism from the group of homomorphisms `X →* U` to
 the dual `Hom(X, ℤ)`. -/
@@ -141,6 +135,17 @@ theorem ofIntDual_comp (u : U) (l : Module.Dual ℤ (Additive Y)) (f : X →* Y)
   MonoidHom.ext fun x ↦ by simp
 
 end MonoidHom
+
+namespace TauCeti
+
+/-- An element of the dual `Hom(X, ℤ)` is determined by its values on generators of `X`. -/
+theorem intDual_eq_of_eqOn_dense {X : Type*} [CommGroup X] {S : Set X}
+    (hS : Subgroup.closure S = ⊤) {l l' : Multiplicative (Module.Dual ℤ (Additive X))}
+    (h : ∀ x ∈ S, l.toAdd (.ofMul x) = l'.toAdd (.ofMul x)) : l = l' :=
+  MonoidHom.intDualMulEquiv.symm.injective <| MonoidHom.eq_of_eqOn_dense hS fun x hx ↦ by
+    simp [h x hx]
+
+end TauCeti
 
 namespace MulEquiv
 

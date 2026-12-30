@@ -190,8 +190,7 @@ theorem isOpen_ker_torusValuation [Group.FG (CharacterGroup E (Breve E) H)] :
   refine (torusValuation hsplit).isOpen_inter_ker_of_discrete_coordinates isOpen_univ
     (fun (χ : S) l ↦ (l : Multiplicative (CocharacterGroup E (Breve E) H)).toAdd (.ofMul χ.val))
     (fun χ ↦ ?_) fun t _ ht ↦ Subtype.ext <|
-      MonoidHom.intDual_eq_of_eqOn_dense (X := CharacterGroup E (Breve E) H) hS fun χ hχ ↦
-        ht ⟨χ, hχ⟩
+      intDual_eq_of_eqOn_dense (X := CharacterGroup E (Breve E) H) hS fun χ hχ ↦ ht ⟨χ, hχ⟩
   simp only [toAdd_torusValuation_apply_ofMul]
   exact (continuous_toAdd.comp
     (continuous_normalizedValuation_splitPointsMulEquiv hsplit χ.val)).continuousOn

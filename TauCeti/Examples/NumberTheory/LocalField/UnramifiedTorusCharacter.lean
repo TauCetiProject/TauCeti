@@ -55,7 +55,7 @@ example (hsplit : SplitsOver E (Breve E) H) (χ : GroupLike E H)
     (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ) t =
       DiagonalizableGroup.pointsMulEquiv s l ^ (characterValuation E H E t χ).toAdd := by
   have h : torusValuation hsplit t = l ^ (characterValuation E H E t χ).toAdd :=
-    Subtype.ext <| MonoidHom.intDual_eq_of_eqOn_dense (X := CharacterGroup E (Breve E) H) hχ <| by
+    Subtype.ext <| intDual_eq_of_eqOn_dense (X := CharacterGroup E (Breve E) H) hχ <| by
       rintro _ rfl
       simp [hl]
   rw [torusUnramifiedCharactersEquiv_apply_apply, h, map_zpow]
