@@ -74,8 +74,11 @@ of `f` is the coefficient change of a continuous `Γ → GL_n(A)`. -/
 theorem exists_framedMap_eq [Group Γ] (hf : Topology.IsInducing f) (hf' : Function.Injective f)
     (ρ : Γ →ₜ* GL n B) (hρ : entries (ρ : Γ →* GL n B) ⊆ Set.range f) :
     ∃ σ : Γ →ₜ* GL n A, framedMap f hf.continuous σ = ρ :=
+  let he := Topology.IsEmbedding.mk hf hf'
   ⟨⟨descend hf' hρ, continuous_descend hf'
-    (hf.continuous_ofInjective_symm hf') ρ.continuous hρ⟩,
+    (by simpa only [Topology.IsEmbedding.toHomeomorph,
+      Equiv.toHomeomorphOfIsInducing_symm_apply] using he.toHomeomorph.symm.continuous)
+    ρ.continuous hρ⟩,
     ContinuousMonoidHom.ext fun g ↦ Units.ext <|
       (coe_framedMap_apply f hf.continuous _ g).trans (map_coe_descend hf' hρ g)⟩
 
@@ -95,13 +98,14 @@ theorem existsUnique_hom_framedMap [Monoid Γ] [IsTopologicalRing A] [IsTopologi
     ext i j
     simpa [LinearMap.toMatrix'_apply] using hT i j
   have key (v : n → A) : φ (f ∘ v) = f ∘ (Matrix.of T *ᵥ v) := by
-    rw [← f.map_mulVec_comp, hM, LinearMap.toMatrix'_mulVec,
+    rw [← NonUnitalRingHomClass.map_mulVec_comp f, hM, LinearMap.toMatrix'_mulVec,
       Representation.IntertwiningMap.toLinearMap_apply, Hom.toIntertwiningMap_apply]
   refine ⟨Hom.ofContinuousLinearMap (Matrix.of T).mulVecCLM fun g v ↦ hf'.comp_left ?_,
     fun v ↦ ?_, fun ψ hψ ↦ ?_⟩
   · have h := φ.isIntertwining g (f ∘ v)
-    rw [ofFramed_apply, ofFramed_apply, coe_framedMap_apply, coe_framedMap_apply, f.map_mulVec_comp,
-      key, key, f.map_mulVec_comp] at h
+    rw [ofFramed_apply, ofFramed_apply, coe_framedMap_apply, coe_framedMap_apply,
+      NonUnitalRingHomClass.map_mulVec_comp f, key, key,
+      NonUnitalRingHomClass.map_mulVec_comp f] at h
     dsimp only
     rw [Matrix.mulVecCLM_apply, Matrix.mulVecCLM_apply, ofFramed_apply, ofFramed_apply, h]
   · rw [key, Hom.ofContinuousLinearMap_apply, Matrix.mulVecCLM_apply]

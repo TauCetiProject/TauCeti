@@ -104,8 +104,9 @@ def ofEntryFieldLE (hρ : Continuous ρ) {E : IntermediateField F K} [FiniteDime
       continuous_toFun := by
         have he : Topology.IsEmbedding (algebraMap E K) := .subtypeVal
         exact continuous_descend (f := algebraMap E K) (algebraMap E K).injective
-          (he.isInducing.continuous_ofInjective_symm he.injective) hρ
-          (entries_subset_range_of_le F h) }
+          (by simpa only [Topology.IsEmbedding.toHomeomorph,
+            Equiv.toHomeomorphOfIsInducing_symm_apply] using he.toHomeomorph.symm.continuous)
+          hρ (entries_subset_range_of_le F h) }
   agrees := map_descend (algebraMap E K).injective (entries_subset_range_of_le F h)
 
 @[simp]

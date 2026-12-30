@@ -34,8 +34,6 @@ inverse on its range is continuous. This includes inducing maps and maps into di
 
 ## Main results
 
-* `Topology.IsInducing.continuous_ofInjective_symm`: an injective inducing map has a continuous
-  inverse on its range.
 * `TauCeti.CoefficientDescent.continuous_descend`: a continuous homomorphism descends continuously
   if the injective coefficient map has continuous inverse on its range.
 * `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_countable`: the case of a compact
@@ -52,12 +50,6 @@ Ported from the `baire_descent` part of TauCetiProject/TauCeti#43004 by chrisfla
 public section
 
 open Matrix
-
-/-- The inverse of an injective inducing map on its range is continuous. -/
-theorem Topology.IsInducing.continuous_ofInjective_symm {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {f : X → Y} (hf : Topology.IsInducing f) (hf' : Function.Injective f) :
-    Continuous (Equiv.ofInjective f hf').symm :=
-  hf.continuous_iff.2 (by rw [Equiv.self_comp_ofInjective_symm]; exact continuous_subtypeVal)
 
 namespace TauCeti.CoefficientDescent
 
