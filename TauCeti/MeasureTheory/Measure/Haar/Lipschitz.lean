@@ -50,6 +50,9 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
   volume of the ball of radius `r`, is at most `K ^ k c ^ k` times the share of the cone in the
   unit ball.
 * `AntilipschitzWith.le_euclideanHausdorffMeasure_image_of_domRestrict` — localized lower bound.
+* `AntilipschitzWith.addHaar_preimage_le`, `AntilipschitzWith.map_addHaar_le_smul` — an
+  inverse-Lipschitz self-map of `E` increases the Haar measure of preimages by at most
+  `K ^ finrank ℝ E`, so it pushes Haar measure forward to at most this multiple.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_eq_zero_iff` — bi-Lipschitz null-set transport.
 * `LipschitzOnWith.ae_euclideanHausdorffMeasure_image_iff` — bi-Lipschitz a.e. transport.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_eq_zero_iff_addHaar`,
@@ -59,9 +62,6 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
 * `LocallyLipschitzOn.hasLusinN` — a map locally Lipschitz on `s` sends every Haar-null subset
   of `s` to a Haar-null set when the source is finite-dimensional and the target has at least
   the same finite rank.
-* `AntilipschitzWith.addHaar_preimage_le`, `AntilipschitzWith.map_addHaar_le_smul` — an
-  inverse-Lipschitz self-map of `E` increases the Haar measure of preimages by at most
-  `K ^ finrank ℝ E`, so it pushes Haar measure forward to at most this multiple.
 * `LipschitzOnWith.hasLusinN` — the same result for a single Lipschitz constant on `s`.
 * `LocallyLipschitzOn.addHaar_inter_preimage_eq_zero_of_leftInvOn`,
   `LocallyLipschitzOn.ae_comp_of_leftInvOn` — for `φ : s → t` with a left inverse locally Lipschitz

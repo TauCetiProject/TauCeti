@@ -47,7 +47,13 @@ such kernels, by induction on the order.
 * `TauCeti.variableMollification`: the mollification of variable radius.
 * `TauCeti.variableMollification_eq_self`, `TauCeti.variableMollification_eq_integral_smul`: its
   value where the radius vanishes and where it does not.
-* `TauCeti.contDiffOn_variableMollification`: smoothness where the radius does not vanish.
+* `TauCeti.variableMollification_congr`: the value at a point depends only on the function on the
+  ball of radius `|r x|` around it.
+* `TauCeti.variableMollification_add`, `TauCeti.variableMollification_sub`,
+  `TauCeti.variableMollification_const_smul`, `TauCeti.variableMollification_clm_comp`,
+  `TauCeti.variableMollification_const`: linearity in the function, and constants.
+* `TauCeti.contDiffOn_variableMollification`: smoothness where the radius does not vanish, for a
+  function that is locally integrable near the balls that are used.
 * `TauCeti.MemWkp.variableMollification`, `TauCeti.MemWkp.tendstoWkp_variableMollification`:
   stability of `W^{k,p}(W)` and convergence there.
 
@@ -461,8 +467,7 @@ private theorem hasWeakLineDerivOn_kernel_smul (hh : ContDiff ℝ (⊤ : ℕ∞)
     have h1 : HasFDerivAt (fun x : E => (δ, x, y))
         ((0 : E →L[ℝ] ℝ).prod ((ContinuousLinearMap.id ℝ E).prod 0)) x :=
       (hasFDerivAt_const δ x).prodMk ((hasFDerivAt_id x).prodMk (hasFDerivAt_const y x))
-    have h2 := ((hκ.differentiable (by simp)) (δ, x, y)).hasFDerivAt.comp x h1
-    rw [show (fun x => κ (δ, x, y)) = κ ∘ fun x => (δ, x, y) from rfl, h2.fderiv]
+    rw [fderiv_fun_comp x (hκ.differentiable (by simp) _) h1.differentiableAt, h1.fderiv]
     simp
   simp only [(hasFDerivAt_shift hh δ x y).fderiv, hd, kernelDeriv, kernelCoord,
     ContinuousLinearMap.comp_apply]
@@ -564,7 +569,7 @@ end Derivative
 
 section Mollification
 
-variable {ζ r : E → ℝ} {u : E → X} {x : E}
+variable {ζ r : E → ℝ} {u w : E → X} {x : E}
 
 omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
 /-- The defining formula of the mollification of variable radius. -/
@@ -588,19 +593,66 @@ theorem variableMollification_eq_integral_smul (hr : r x ≠ 0) :
   rw [variableMollification_apply, h1, ← integral_sub_left_eq_self _ μ x]
   simp only [sub_sub_cancel, mul_smul, integral_smul, abs_inv, abs_pow]
 
-/-- The rescaled profile has the same integral as the profile. -/
-theorem integral_inv_mul_comp_inv_smul_sub (ζ : E → ℝ) {c : ℝ} (hc : c ≠ 0) (x : E) :
-    ∫ y, (|c| ^ finrank ℝ E)⁻¹ * ζ (c⁻¹ • (x - y)) ∂μ = ∫ y, ζ y ∂μ := by
-  simpa [variableMollification_apply] using
-    (variableMollification_eq_integral_smul (μ := μ) (ζ := ζ) (r := fun _ => c)
-      (u := fun _ => (1 : ℝ)) (x := x) hc).symm
+omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
+/-- **Locality.** For a profile supported in the closed unit ball, the mollification at `x` depends
+only on the values of the function on `closedBall x |r x|`. -/
+theorem variableMollification_congr (hζs : ∀ y, 1 < ‖y‖ → ζ y = 0)
+    (h : EqOn u w (closedBall x |r x|)) :
+    variableMollification ζ r u μ x = variableMollification ζ r w μ x := by
+  rw [variableMollification_apply, variableMollification_apply]
+  refine integral_congr_ae (.of_forall fun y => ?_)
+  rcases lt_or_ge 1 ‖y‖ with hy | hy
+  · simp [hζs y hy]
+  · have hmem : x - r x • y ∈ closedBall x |r x| := by
+      rw [mem_closedBall, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul, Real.norm_eq_abs]
+      exact mul_le_of_le_one_right (abs_nonneg _) hy
+    simp only [h hmem]
 
-/-- **The mollification is smooth where the radius does not vanish.** Let `u` be locally
-integrable, let the profile `ζ` be `C^n` with support in the closed unit ball, and let the radius
-`r` be `C^n` on an open set `S` on which it has no zeros. Then the mollification of variable radius
-is `C^n` on `S`. -/
-theorem contDiffOn_variableMollification {n : ℕ∞} {S : Set E} (hS : IsOpen S)
-    (hu : LocallyIntegrable u μ) (hζ : ContDiff ℝ n ζ) (hζs : ∀ y, 1 < ‖y‖ → ζ y = 0)
+omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
+/-- The mollification of a constant function is the constant times the integral of the profile. -/
+theorem variableMollification_const [CompleteSpace X] (ζ r : E → ℝ) (c : X) (μ : Measure E)
+    (x : E) : variableMollification ζ r (fun _ => c) μ x = (∫ y, ζ y ∂μ) • c := by
+  rw [variableMollification_apply, integral_smul_const]
+
+omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
+/-- The mollification of variable radius is additive in the function. -/
+theorem variableMollification_add (hu : Integrable (fun y => ζ y • u (x - r x • y)) μ)
+    (hw : Integrable (fun y => ζ y • w (x - r x • y)) μ) :
+    variableMollification ζ r (u + w) μ x =
+      variableMollification ζ r u μ x + variableMollification ζ r w μ x := by
+  simp only [variableMollification_apply, Pi.add_apply, smul_add]
+  exact integral_add hu hw
+
+omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
+/-- The mollification of variable radius is compatible with subtraction of functions. -/
+theorem variableMollification_sub (hu : Integrable (fun y => ζ y • u (x - r x • y)) μ)
+    (hw : Integrable (fun y => ζ y • w (x - r x • y)) μ) :
+    variableMollification ζ r (u - w) μ x =
+      variableMollification ζ r u μ x - variableMollification ζ r w μ x := by
+  simp only [variableMollification_apply, Pi.sub_apply, smul_sub]
+  exact integral_sub hu hw
+
+omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
+/-- The mollification of variable radius is homogeneous in the function. -/
+theorem variableMollification_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 X]
+    [NormSMulClass 𝕜 X] [SMulCommClass ℝ 𝕜 X] (c : 𝕜) (ζ r : E → ℝ) (u : E → X) (μ : Measure E)
+    (x : E) : variableMollification ζ r (c • u) μ x = c • variableMollification ζ r u μ x := by
+  simp only [variableMollification_apply, Pi.smul_apply, smul_comm _ c]
+  exact integral_smul c _
+
+omit [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
+/-- The mollification of variable radius commutes with continuous linear maps of the fibres. -/
+theorem variableMollification_clm_comp {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [CompleteSpace X] [CompleteSpace Y] (A : X →L[ℝ] Y)
+    (hu : Integrable (fun y => ζ y • u (x - r x • y)) μ) :
+    variableMollification ζ r (fun z => A (u z)) μ x = A (variableMollification ζ r u μ x) := by
+  simp only [variableMollification_apply, ← map_smul]
+  exact A.integral_comp_comm hu
+
+/-- Smoothness of the mollification for a function that is locally integrable on the whole space. -/
+private theorem contDiffOn_variableMollification_of_locallyIntegrable {n : ℕ∞} {S : Set E}
+    (hS : IsOpen S) (hu : LocallyIntegrable u μ) (hζ : ContDiff ℝ n ζ)
+    (hζs : ∀ y, 1 < ‖y‖ → ζ y = 0)
     (hr : ContDiffOn ℝ n r S) (hr0 : ∀ x ∈ S, r x ≠ 0) :
     ContDiffOn ℝ n (variableMollification ζ r u μ) S := by
   intro x hx
@@ -631,6 +683,34 @@ theorem contDiffOn_variableMollification {n : ℕ∞} {S : Set E} (hS : IsOpen S
     have h2 : ∀ q ∈ T ×ˢ (univ : Set E), r q.1 ≠ 0 := fun q hq => hr0 _ (hTS hq.1)
     exact (((h1.abs h2).pow _).inv fun q hq => pow_ne_zero _ (abs_ne_zero.2 (h2 q hq))).mul
       (hζ.comp_contDiffOn ((h1.inv h2).smul contDiffOn_snd))
+
+/-- **The mollification is smooth where the radius does not vanish.** Let the profile `ζ` be `C^n`
+with support in the closed unit ball, and let the radius `r` be `C^n` on an open set `S` on which it
+has no zeros. If `u` is locally integrable on an open set `V` that contains the balls
+`closedBall x |r x|` with centre `x ∈ S`, then the mollification of variable radius is `C^n` on `S`.
+Nothing is assumed about `u` off `V`. -/
+theorem contDiffOn_variableMollification {n : ℕ∞} {S V : Set E} (hS : IsOpen S) (hV : IsOpen V)
+    (hu : LocallyIntegrableOn u V μ) (hζ : ContDiff ℝ n ζ) (hζs : ∀ y, 1 < ‖y‖ → ζ y = 0)
+    (hr : ContDiffOn ℝ n r S) (hr0 : ∀ x ∈ S, r x ≠ 0) (hrV : ∀ x ∈ S, closedBall x |r x| ⊆ V) :
+    ContDiffOn ℝ n (variableMollification ζ r u μ) S := by
+  intro x hx
+  -- Near `x` only the values of `u` on one compact ball `B ⊆ V` matter.
+  obtain ⟨ρ, hρ, hρV⟩ := (isCompact_closedBall x |r x|).exists_cthickening_subset_open hV (hrV x hx)
+  rw [cthickening_closedBall hρ.le (abs_nonneg _)] at hρV
+  set B := closedBall x (ρ + |r x|)
+  have hc : ∀ᶠ z in 𝓝 x, |r z| + dist z x < ρ + |r x| := by
+    have hcont : ContinuousAt (fun z => |r z| + dist z x) x :=
+      (hr.continuousOn.continuousAt (hS.mem_nhds hx)).abs.add (by fun_prop)
+    exact hcont.eventually (gt_mem_nhds (by simpa using hρ))
+  obtain ⟨T, hT, hTo, hxT⟩ := _root_.mem_nhds_iff.1 (hc.and (hS.mem_nhds hx))
+  have hTS : T ⊆ S := fun z hz => (hT hz).2
+  have hB : Integrable (B.indicator u) μ := (integrable_indicator_iff measurableSet_closedBall).2
+    (hu.integrableOn_compact_subset hρV (isCompact_closedBall _ _))
+  refine (((contDiffOn_variableMollification_of_locallyIntegrable hTo hB.locallyIntegrable hζ hζs
+    (hr.mono hTS) fun z hz => hr0 z (hTS hz)).congr fun z hz => ?_).contDiffAt
+      (hTo.mem_nhds hxT)).contDiffWithinAt
+  exact variableMollification_congr hζs fun y hy =>
+    (indicator_of_mem (closedBall_subset_closedBall' (hT hz).1.le hy) u).symm
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- The mollification of variable radius `δ h` is an average of shifts. -/

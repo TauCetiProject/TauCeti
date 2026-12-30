@@ -11,9 +11,13 @@ public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 /-!
 # Checks for the localized approximation of critical gauge transformations
 
-* On the unit ball, a critical gauge transformation can be kept on the half-ball `⟪e, x⟫ < 0` and
-  made smooth on the half-ball `0 < ⟪e, x⟫`, although the closures of the two half-balls meet: the
-  approximation theorem asks for disjoint open sets only.
+* On the unit ball, a gauge transformation in `G^{k,d/k}_loc(Ω)`, `1 ≤ k < d`, is a limit of gauge
+  transformations of the same class that are unchanged on the half-ball `⟪e, x⟫ < 0` and off the
+  ball, and smooth with values in `G` on the half-ball `0 < ⟪e, x⟫`
+  (`TauCeti.Examples.GaugeApproximation.exists_seq_eq_on_halfBall_contDiffOn_halfBall`). The
+  closures of the two half-balls meet
+  (`TauCeti.Examples.GaugeApproximation.zero_mem_closure_halfBall_inter`): the approximation theorem
+  asks for disjoint open sets only.
 -/
 
 public section
@@ -21,7 +25,7 @@ public section
 open Filter MeasureTheory Metric Module Set TopologicalSpace
 open scoped ENNReal Matrix.Norms.Frobenius Topology RealInnerProductSpace
 
-namespace ClosedSubgroup.Examples
+namespace TauCeti.Examples.GaugeApproximation
 
 variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E]
   [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -49,15 +53,23 @@ theorem zero_mem_closure_halfBall_inter {e : E} (he : e ≠ 0) :
     rw [mem_ofPred_eq, real_inner_smul_right, one_mul]
     exact mul_pos ht0 he2
 
-/-- Approximation that keeps the values on one open half-ball and is smooth on the other one. -/
+/-- **Approximation across a hyperplane.** Let `d` be the dimension, `1 ≤ k < d`, and let
+`O ∈ G^{k,d/k}_loc(Ω)`, where `Ω` contains the closed unit ball. Then `O` is the limit in
+`W^{k,d/k}_loc(Ω)` of gauge transformations `O' j ∈ G^{k,d/k}_loc(Ω)` that are equal to `O` on the
+open half-ball `⟪e, x⟫ < 0` and off the unit ball, and are smooth with values in `G` on the open
+half-ball `0 < ⟪e, x⟫`. -/
 theorem exists_seq_eq_on_halfBall_contDiffOn_halfBall (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
     (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O μ) (hΩ : closedBall (0 : E) 1 ⊆ Ω) (e : E) :
-    ∃ O' : ℕ → E → Matrix n n 𝕜, (∀ j, ∀ x ∈ ball (0 : E) 1, ⟪e, x⟫ < 0 → O' j x = O x) ∧
+    ∃ O' : ℕ → E → Matrix n n 𝕜, (∀ j, G.MemWkpLoc k (finrank ℝ E / k) Ω (O' j) μ) ∧
+      (∀ j, ∀ x ∈ ball (0 : E) 1, ⟪e, x⟫ < 0 → O' j x = O x) ∧
+      (∀ j, ∀ x ∉ ball (0 : E) 1, O' j x = O x) ∧
       (∀ j, ContDiffOn ℝ (⊤ : ℕ∞) (O' j) (ball 0 1 ∩ {x | 0 < ⟪e, x⟫})) ∧
+      (∀ j, ∀ x ∈ ball (0 : E) 1 ∩ {x | 0 < ⟪e, x⟫},
+        O' j x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) ∧
       TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O' O atTop μ := by
   have hc : Continuous fun x : E => ⟪e, x⟫ := by fun_prop
   have hcl : closure (ball (0 : E) 1) ⊆ closedBall 0 1 := closure_ball_subset_closedBall
-  obtain ⟨O', -, hV, -, hW, -, ht⟩ := h.exists_seq_contDiffOn_tendstoWkpLoc hk hkd
+  obtain ⟨O', hO', hV, hU, hW, hG, ht⟩ := h.exists_seq_contDiffOn_tendstoWkpLoc hk hkd
     (U := ⟨ball 0 1, isOpen_ball⟩)
     ((isCompact_closedBall 0 1).of_isClosed_subset isClosed_closure hcl) (hcl.trans hΩ)
     (V := ⟨ball 0 1 ∩ {x | ⟪e, x⟫ < 0}, isOpen_ball.inter (isOpen_lt hc continuous_const)⟩)
@@ -65,6 +77,6 @@ theorem exists_seq_eq_on_halfBall_contDiffOn_halfBall (hk : 1 ≤ k) (hkd : k < 
     (fun x hx => hx.1) (disjoint_left.2 fun x ⟨_, hx⟩ ⟨_, hx'⟩ => by
       rw [mem_ofPred_eq] at hx hx'
       exact lt_asymm hx hx')
-  exact ⟨O', fun j x hx hex => hV j x ⟨hx, hex⟩, hW, ht⟩
+  exact ⟨O', hO', fun j x hx hex => hV j x ⟨hx, hex⟩, hU, hW, hG, ht⟩
 
-end ClosedSubgroup.Examples
+end TauCeti.Examples.GaugeApproximation

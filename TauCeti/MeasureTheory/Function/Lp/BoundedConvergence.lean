@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Normed.Group.UniformContinuity
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousComp
 
 /-!
 # Bounded convergence in `L^q` and Hölder products
@@ -36,7 +38,7 @@ arbitrary.
   `TauCeti.BoundedTendstoLp.mono_measure`: change of the index filter and of the measure.
 * `TauCeti.BoundedTendstoLp.add`, `TauCeti.BoundedTendstoLp.neg`, `TauCeti.BoundedTendstoLp.sub`,
   `TauCeti.BoundedTendstoLp.clm_comp`: linear operations.
-* `TauCeti.BoundedTendstoLp.comp_continuous`: composition with a continuous function preserves
+* `TauCeti.BoundedTendstoLp.continuous_comp`: composition with a continuous function preserves
   bounded convergence in `L^∞` on a finite measure space.
 * `TauCeti.BoundedTendstoLp.bilin`: Hölder products of boundedly convergent families.
 -/
@@ -178,51 +180,10 @@ section CompContinuous
 
 variable {f : ι → α → E} {f₀ : α → E} {g : E → F}
 
-omit [IsFiniteMeasure μ] in
-/-- A function in `L^∞` takes its values almost everywhere in the closed ball whose radius is any
-finite bound of its norm. -/
-private theorem ae_mem_closedBall_of_eLpNorm_top_le {w : α → E} {C : ℝ≥0∞} (hw : MemLp w ∞ μ)
-    (hC : C ≠ ∞) (hwC : eLpNorm w ∞ μ ≤ C) :
-    ∀ᵐ x ∂μ, w x ∈ Metric.closedBall (0 : E) C.toReal := by
-  rw [eLpNorm_exponent_top hw.aestronglyMeasurable] at hwC
-  filter_upwards [ae_le_eLpNormEssSup (f := w) (μ := μ)] with x hx
-  rw [mem_closedBall_zero_iff, ← toReal_eNorm]
-  exact ENNReal.toReal_mono hC (hx.trans hwC)
-
-omit [IsFiniteMeasure μ] in
-/-- A continuous function on a proper space maps `L^∞` into `L^∞`. -/
-theorem _root_.Continuous.comp_memLp_top [ProperSpace E] (hg : Continuous g) {w : α → E}
-    (hw : MemLp w ∞ μ) : MemLp (fun x ↦ g (w x)) ∞ μ := by
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : E)
-    (eLpNorm w ∞ μ).toReal).exists_bound_of_continuousOn hg.continuousOn
-  exact memLp_top_of_bound (hg.comp_aestronglyMeasurable hw.aestronglyMeasurable) M
-    ((ae_mem_closedBall_of_eLpNorm_top_le hw hw.eLpNorm_ne_top le_rfl).mono fun x hx ↦ hM _ hx)
-
-omit [IsFiniteMeasure μ] in
-/-- On a compact set a continuous function has a modulus of continuity of the form `ε + A t` for
-every `ε > 0`. -/
-private theorem exists_norm_sub_le_add_mul_norm_sub {K : Set E} (hK : IsCompact K)
-    (hg : ContinuousOn g K) {ε : ℝ} (hε : 0 < ε) :
-    ∃ A : ℝ, 0 ≤ A ∧ ∀ a ∈ K, ∀ b ∈ K, ‖g a - g b‖ ≤ ε + A * ‖a - b‖ := by
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hg
-  obtain ⟨δ, hδ, hgδ⟩ := Metric.uniformContinuousOn_iff.1
-    (hK.uniformContinuousOn_of_continuous hg) ε hε
-  refine ⟨2 * |M| / δ, by positivity, fun a ha b hb ↦ ?_⟩
-  rcases lt_or_ge (dist a b) δ with hab | hab
-  · have h1 := hgδ a ha b hb hab
-    rw [dist_eq_norm] at h1
-    exact h1.le.trans (le_add_of_nonneg_right (by positivity))
-  · rw [dist_eq_norm] at hab
-    refine ((norm_sub_le _ _).trans ?_).trans (le_add_of_nonneg_left hε.le)
-    calc ‖g a‖ + ‖g b‖ ≤ 2 * |M| := by linarith [hM a ha, hM b hb, le_abs_self M]
-      _ ≤ 2 * |M| / δ * ‖a - b‖ := by
-        rw [div_mul_eq_mul_div, le_div_iff₀ hδ]
-        gcongr
-
 /-- **Composition with a continuous function preserves bounded convergence in `L^∞`.** On a finite
 measure space, if `f i → f₀` boundedly in `L^∞` with values in a proper space and `g` is continuous,
 then `g ∘ f i → g ∘ f₀` boundedly in `L^∞`. -/
-theorem BoundedTendstoLp.comp_continuous [ProperSpace E] (h : BoundedTendstoLp ∞ f f₀ l μ)
+theorem BoundedTendstoLp.continuous_comp [ProperSpace E] (h : BoundedTendstoLp ∞ f f₀ l μ)
     (hg : Continuous g) : BoundedTendstoLp ∞ (fun i x ↦ g (f i x)) (fun x ↦ g (f₀ x)) l μ := by
   obtain ⟨C, hC, hfC⟩ := h.exists_eLpNorm_le
   set C' := C + eLpNorm f₀ ∞ μ
@@ -231,8 +192,8 @@ theorem BoundedTendstoLp.comp_continuous [ProperSpace E] (h : BoundedTendstoLp �
   obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn hg.continuousOn
   have hball : ∀ᶠ i in l, ∀ᵐ x ∂μ, f i x ∈ Metric.closedBall (0 : E) C'.toReal := by
     filter_upwards [h.memLp, hfC] with i hi hi'
-    exact ae_mem_closedBall_of_eLpNorm_top_le hi hC' (hi'.trans le_self_add)
-  have hball₀ := ae_mem_closedBall_of_eLpNorm_top_le h.memLp_lim hC' le_add_self
+    exact hi.ae_mem_closedBall_of_eLpNorm_top_le hC' (hi'.trans le_self_add)
+  have hball₀ := h.memLp_lim.ae_mem_closedBall_of_eLpNorm_top_le hC' le_add_self
   refine boundedTendstoLp_top_of_tendsto le_rfl
     (h.memLp.mono fun _ hi ↦ hg.comp_memLp_top hi) (hg.comp_memLp_top h.memLp_lim)
     ⟨ENNReal.ofReal M, ENNReal.ofReal_ne_top, ?_⟩ ?_
@@ -242,8 +203,9 @@ theorem BoundedTendstoLp.comp_continuous [ProperSpace E] (h : BoundedTendstoLp �
   refine ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
   obtain ⟨ε, hε, hεη⟩ := ENNReal.exists_nnreal_pos_mul_lt
     (measure_ne_top μ Set.univ) (ENNReal.half_pos hη.ne').ne'
-  obtain ⟨A, hA, hgA⟩ := exists_norm_sub_le_add_mul_norm_sub hcpt hg.continuousOn
-    (NNReal.coe_pos.2 hε)
+  obtain ⟨A, hA, hgA⟩ := (hcpt.uniformContinuousOn_of_continuous
+    hg.continuousOn).exists_dist_le_add_mul_dist (hcpt.image hg).isBounded (NNReal.coe_pos.2 hε)
+  simp only [dist_eq_norm] at hgA
   have hlim : Tendsto (fun i ↦ ENNReal.ofReal A * eLpNorm (f i - f₀) 1 μ) l (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul (h.tendsto 1 le_rfl le_top ENNReal.one_ne_top)
       (.inr ENNReal.ofReal_ne_top)

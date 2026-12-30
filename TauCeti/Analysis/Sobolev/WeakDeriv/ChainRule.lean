@@ -15,6 +15,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousComp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.UniformConvergence
@@ -308,11 +309,8 @@ theorem HasWeakFDerivOn.contDiff_comp_of_memLp_top [FiniteDimensional ℝ F]
       fun x _ => hg.contDiffAt
   obtain ⟨K, hK⟩ := hg'.lipschitzWith_of_hasCompactSupport hg'c one_ne_zero
   have hR : ∀ᵐ x ∂μ.restrict Ω, g' =ᶠ[𝓝 (u x)] g := by
-    filter_upwards [ae_le_eLpNormEssSup (f := u) (μ := μ.restrict Ω)] with x hx
-    refine hgg'.eventuallyEq_of_mem (isOpen_thickening.mem_nhds (self_subset_thickening hδ _ ?_))
-    rw [mem_closedBall_zero_iff, ← toReal_eNorm]
-    exact ENNReal.toReal_mono hub.eLpNorm_ne_top
-      (by rwa [eLpNorm_exponent_top hub.aestronglyMeasurable])
+    filter_upwards [hub.ae_mem_closedBall_of_eLpNorm_top_le hub.eLpNorm_ne_top le_rfl] with x hx
+    exact hgg'.eventuallyEq_of_mem (isOpen_thickening.mem_nhds (self_subset_thickening hδ _ hx))
   refine ((hu.contDiff_comp_of_lipschitzWith hg' hK).congr_ae
     (hR.mono fun x hx => hx.eq_of_nhds)).congr_ae_deriv ?_
   filter_upwards [hR] with x hx
