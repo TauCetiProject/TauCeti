@@ -28,7 +28,7 @@ instance to compute an integral over `Uₙ₊₁` as an iterated integral over t
 * `TauCeti.UpperUnitriangularGroup.coe_lastColumnEquiv_symm_fst_apply`,
   `TauCeti.UpperUnitriangularGroup.lastColumnEquiv_symm_snd_apply`: the entries of `v` and `y` in
   terms of those of `L(v, y)`.
-* `TauCeti.UpperUnitriangularGroup.lastColumnEquiv_mul`: the product formula.
+* `TauCeti.UpperUnitriangularGroup.lastColumnEquiv_mul_lastColumnEquiv`: the product formula.
 * `TauCeti.UpperUnitriangularGroup.map_lastColumnEquiv`: compatibility with base change.
 * `TauCeti.UpperUnitriangularGroup.adjacentChar_lastColumnEquiv`: an adjacent character of `Uₙ₊₂`
   is the product of an adjacent character of `Uₙ₊₁` and a character of the last column.
@@ -115,7 +115,8 @@ theorem lastColumnEquiv_symm_inv_fst (u : upperUnitriangularGroup (Fin (n + 1)) 
 
 /-- The product of two upper-unitriangular matrices split along the last column:
 `L(v, x) L(w, y) = L(v w, v y + x)`. -/
-theorem lastColumnEquiv_mul (p q : upperUnitriangularGroup (Fin n) R × (Fin n → R)) :
+theorem lastColumnEquiv_mul_lastColumnEquiv
+    (p q : upperUnitriangularGroup (Fin n) R × (Fin n → R)) :
     lastColumnEquiv p * lastColumnEquiv q =
       lastColumnEquiv (p.1 * q.1, ((p.1 : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) *ᵥ q.2 + p.2) :=
   Subtype.ext (by simp)

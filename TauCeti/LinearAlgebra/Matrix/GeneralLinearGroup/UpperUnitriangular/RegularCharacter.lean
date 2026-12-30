@@ -284,8 +284,8 @@ theorem adjacentChar_map_eq_one {S : Type*} [CommRing S] {f : R →+* S} {ψ : A
     (hψ : ∀ r, ψ (f r) = 1) {a : Fin n → S} (ha : ∀ i, a i ∈ f.range)
     (u : upperUnitriangularGroup (Fin (n + 1)) R) : adjacentChar ψ a (map f u) = 1 := by
   choose b hb using ha
-  rw [show a = f ∘ b from funext fun i ↦ (hb i).symm, adjacentChar_map, adjacentChar_apply,
-    AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_ofClass, hψ]
+  rw [show a = f ∘ b from funext fun i ↦ (hb i).symm, adjacentChar_map]
+  simp [hψ, -map_sum, -map_mul]
 
 end Map
 

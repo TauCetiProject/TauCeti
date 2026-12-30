@@ -57,13 +57,15 @@ noncomputable def principalVectorSubgroup : AddSubgroup (ι → 𝔸[K]) :=
 
 /-- The quotient of the adelic vectors by the vectors over `K` is compact. -/
 instance compactSpace_quotient_principalVectorSubgroup :
-    CompactSpace ((ι → 𝔸[K]) ⧸ principalVectorSubgroup K ι) :=
-  AddSubgroup.compactSpace_quotient_pi fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K
+    CompactSpace ((ι → 𝔸[K]) ⧸ principalVectorSubgroup K ι) := by
+  unfold principalVectorSubgroup
+  exact AddSubgroup.compactSpace_quotient_pi fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K
 
 /-- For finite `ι`, the subgroup `K^ι` of `𝔸^ι` is countable. -/
-instance countable_principalVectorSubgroup [Finite ι] : Countable (principalVectorSubgroup K ι) :=
-  inferInstanceAs (Countable
-    (AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K))
+instance countable_principalVectorSubgroup [Finite ι] :
+    Countable (principalVectorSubgroup K ι) := by
+  unfold principalVectorSubgroup
+  infer_instance
 
 variable {K ι}
 
@@ -71,8 +73,8 @@ variable (K) in
 /-- The subgroup `K^ι` of `𝔸^ι` consists of the entrywise images of the vectors over `K`. -/
 @[simp]
 theorem mem_principalVectorSubgroup {x : ι → 𝔸[K]} :
-    x ∈ principalVectorSubgroup K ι ↔ ∃ ξ : ι → K, algebraMap K 𝔸[K] ∘ ξ = x :=
-  mem_pi_principalSubgroup_iff K
+    x ∈ principalVectorSubgroup K ι ↔ ∃ ξ : ι → K, algebraMap K 𝔸[K] ∘ ξ = x := by
+  rw [principalVectorSubgroup, mem_pi_principalSubgroup_iff]
 
 /-- A character `ψ` of `𝔸` trivial on `K`, evaluated at a coordinate of a vector in `𝔸^ι`, is
 invariant under translation by `K^ι`. -/
@@ -98,9 +100,12 @@ theorem quotientMean_principalVectorSubgroup_eq_setAverage [Finite ι] {E : Type
     {F : (ι → 𝔸[K]) → E} (hF : Continuous F)
     (hper : ∀ x, ∀ h ∈ principalVectorSubgroup K ι, F (x + h) = F x) :
     (principalVectorSubgroup K ι).quotientMean F =
-      ⨍ x in Set.univ.pi fun _ ↦ adeleFundamentalDomain K, F x ∂μ :=
-  AddSubgroup.quotientMean_eq_setAverage (principalVectorSubgroup K ι) μ
-    (isAddFundamentalDomain_op_iff.2 (isAddFundamentalDomain_pi_adeleFundamentalDomain K μ)) hper hF
+      ⨍ x in Set.univ.pi fun _ ↦ adeleFundamentalDomain K, F x ∂μ := by
+  have h : IsAddFundamentalDomain (principalVectorSubgroup K ι).op
+      (Set.univ.pi fun _ ↦ adeleFundamentalDomain K) μ := by
+    unfold principalVectorSubgroup
+    exact isAddFundamentalDomain_op_iff.2 (isAddFundamentalDomain_pi_adeleFundamentalDomain K μ)
+  exact AddSubgroup.quotientMean_eq_setAverage _ μ h hper hF
 
 variable [Fintype ι] {E : Type*} [NormedAddCommGroup E]
 

@@ -69,7 +69,8 @@ theorem isMulRightInvariant_map_lastColumnHomeomorph
       (Prod.mk (v * w) ⁻¹' S)]
     simp only [T, Set.preimage_preimage]
   have hcomp : (· * lastColumnEquiv (w, z)) ∘ Φ = Φ ∘ T := funext fun p ↦ by
-    simp only [Φ, T, Function.comp_apply, coe_lastColumnHomeomorph, lastColumnEquiv_mul]
+    simp only [Φ, T, Function.comp_apply, coe_lastColumnHomeomorph,
+      lastColumnEquiv_mul_lastColumnEquiv]
   rw [map_map (measurable_mul_const _) Φ.measurable, hcomp, ← map_map Φ.measurable hT, hTmap]
 
 end TauCeti.UpperUnitriangularGroup
