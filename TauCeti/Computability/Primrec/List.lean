@@ -32,7 +32,8 @@ bounded exhaustive searches; in particular, `List.allBoolLists` is primitive rec
 primitive recursive, the sum of a list are primitive recursive as well.
 
 Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons`,
-`Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive.
+`Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive, as is the maximum of a list of
+natural numbers (`Primrec.list_foldr_max`).
 -/
 
 public section
@@ -125,6 +126,11 @@ recursive. -/
 theorem list_getElem?_bind_id :
     Primrec₂ fun (l : List (Option α)) (z : ℕ) => l[z]?.bind id :=
   (option_bind₁ Primrec.id).comp list_getElem?
+
+/-- The maximum of a list of natural numbers (with `0` for the empty list), folded from the
+right, is primitive recursive. -/
+theorem list_foldr_max : Primrec fun l : List ℕ => l.foldr max 0 :=
+  list_foldr .id (const 0) (nat_max.comp (fst.comp snd) (snd.comp snd)).to₂
 
 end Primrec
 

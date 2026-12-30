@@ -30,8 +30,9 @@ binary code of the finite stage `A_s`.
 ## Main results
 
 * `TauCeti.Oracle.Single.Code.Halt.primrec_output`, `TauCeti.Oracle.Single.Code.Halt.primrec_use`,
-  `TauCeti.Oracle.Single.Code.Halt.primrec₂_mk`: the output, the use and the constructor of
-  successful runs are primitive recursive.
+  `TauCeti.Oracle.Single.Code.Halt.primrec₂_mk`,
+  `TauCeti.Oracle.Single.Code.Halt.primrec_option_use_getD`: the output, the use, the constructor
+  and the zero-defaulted optional use of successful runs are primitive recursive.
 * `TauCeti.Oracle.Single.Code.primrec_evaln`: bounded evaluation is primitive recursive, uniformly
   in a parameter on which the oracle answers depend primitive recursively.
 * `TauCeti.Oracle.Single.Code.primrec_stageUse`: the stage use is primitive recursive, uniformly
@@ -92,6 +93,12 @@ theorem primrec_use : Primrec use :=
 /-- Forming a successful run from its output and its use is primitive recursive. -/
 theorem primrec₂_mk : Primrec₂ mk :=
   (of_equiv_symm (e := equivProd)).of_eq fun _ => rfl
+
+/-- Extracting the use of an optional successful run, defaulting to `0` on failure, is
+primitive recursive. -/
+theorem primrec_option_use_getD :
+    Primrec fun o : Option Halt => (o.map use).getD 0 :=
+  option_getD.comp (option_map Primrec.id (primrec_use.comp snd).to₂) (const 0)
 
 end Halt
 
@@ -369,8 +376,7 @@ theorem primrec_boundedAnswers
 depend primitive recursively, and in the fuel, the program and the argument. -/
 theorem primrec_stageUse {σ : α → ℕ → Option ℕ} (hσ : Primrec₂ σ) :
     Primrec fun p : α × ℕ × Code × ℕ => stageUse (σ p.1) p.2.1 p.2.2.1 p.2.2.2 :=
-  (option_getD.comp (option_map (primrec_evaln hσ) (Halt.primrec_use.comp snd).to₂)
-    (const 0)).of_eq fun p => by
+  (Halt.primrec_option_use_getD.comp (primrec_evaln hσ)).of_eq fun p => by
     cases h : evaln (σ p.1) p.2.1 p.2.2.1 p.2.2.2 with
     | none => simp [stageUse_eq_zero_of_evaln_eq_none h]
     | some d => simp [stageUse_eq_of_evaln_eq_some h]

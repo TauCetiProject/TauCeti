@@ -33,6 +33,8 @@ matching syntax transformation on ordinary query-free Mathlib codes.
 ## Main definitions
 
 * `TauCeti.Oracle.Single.Code.prefixDom`: prefix-convergence compiler on single-oracle programs.
+* `TauCeti.Oracle.Single.Code.normCode`: prefix-guarded index transformation matching `c` whenever
+  `c` converges on all `y ≤ x`.
 * `Nat.Partrec.Code.prefixDom`: matching prefix-convergence compiler on ordinary Mathlib codes.
 
 ## Main results
@@ -41,6 +43,9 @@ matching syntax transformation on ordinary query-free Mathlib codes.
   exact partial semantics and domain characterization for arbitrary partial oracles.
 * `TauCeti.Oracle.Single.Code.primrec_prefixDom`, `TauCeti.Oracle.Single.Code.prefixDom_inj`:
   primitive recursiveness and syntactic injectivity.
+* `TauCeti.Oracle.Single.Code.mem_eval_normCode_iff`,
+  `TauCeti.Oracle.Single.Code.eval_normCode_eq_of_total`: semantics of `normCode`, together with
+  `TauCeti.Oracle.Single.Code.primrec_normCode` and `TauCeti.Oracle.Single.Code.normCode_inj`.
 * `TauCeti.Oracle.Single.Code.exists_dom_eval_prefixDom_eq_Iio`,
   `TauCeti.Oracle.Single.Code.dom_eval_prefixDom_eq_univ_iff`: initial-segment domain dichotomy.
 * `TauCeti.Oracle.Single.Code.finite_dom_eval_prefixDom_iff`,
@@ -178,6 +183,66 @@ theorem infinite_dom_eval_prefixDom_iff {O : ℕ →. ℕ} {c : Code} :
     {x | (eval O (prefixDom c) x).Dom}.Infinite ↔ ∀ k, (eval O c k).Dom := by
   classical
   rw [Set.Infinite, finite_dom_eval_prefixDom_iff, not_exists_not]
+
+/-! ### Prefix-guarded index transformation `normCode` -/
+
+/-- The index transformation `c ↦ normCode c`: it evaluates `c` on every `y ≤ x` via
+`restrictId (prefixDom c)` and then evaluates `c` at `x`, so it converges at `x` precisely when
+`c` converges on all `y ≤ x`. -/
+def normCode (c : Code) : Code :=
+  comp c (restrictId (prefixDom c))
+
+/-- Unfolding `TauCeti.Oracle.Single.Code.normCode`. -/
+theorem normCode_def (c : Code) :
+    normCode c = comp c (restrictId (prefixDom c)) := (rfl)
+
+/-- The index transformation `normCode` is primitive recursive. -/
+theorem primrec_normCode : Primrec normCode :=
+  primrec₂_comp.comp Primrec.id (primrec_restrictId.comp primrec_prefixDom)
+
+/-- Syntactic equality of normalized codes reduces to equality of their source codes. -/
+@[simp]
+theorem normCode_inj {c d : Code} : normCode c = normCode d ↔ c = d := by
+  constructor
+  · intro h
+    simp only [normCode, Code.comp.injEq] at h
+    exact h.1
+  · rintro rfl
+    rfl
+
+/-- The index transformation `normCode` is injective. -/
+theorem normCode_injective : Function.Injective normCode :=
+  fun _ _ => normCode_inj.1
+
+/-- `normCode c` evaluates to `v` at `x` precisely when `c` halts on all `y ≤ x` and outputs `v`
+at `x`. -/
+theorem mem_eval_normCode_iff {O : ℕ →. ℕ} {c : Code} {x v : ℕ} :
+    v ∈ eval O (normCode c) x ↔ (∀ y ≤ x, (eval O c y).Dom) ∧ v ∈ eval O c x := by
+  rw [normCode_def, eval_comp, eval_restrictId, eval_prefixDom]
+  by_cases h : ∀ y ≤ x, (eval O c y).Dom
+  · rw [Part.assert_pos h, Part.map_some, PFun.some_bind]
+    exact ⟨fun hv => ⟨h, hv⟩, And.right⟩
+  · rw [Part.assert_neg h, Part.map_none]
+    simp only [h, false_and, iff_false]
+    exact fun hm => hm.1.1
+
+/-- The domain of `normCode c` at `x` is the conjunction of the domains of `c` on all `y ≤ x`. -/
+@[simp]
+theorem dom_eval_normCode_iff {O : ℕ →. ℕ} {c : Code} {x : ℕ} :
+    (eval O (normCode c) x).Dom ↔ ∀ y ≤ x, (eval O c y).Dom := by
+  simp only [Part.dom_iff_mem, mem_eval_normCode_iff]
+  exact ⟨fun ⟨_, h, _⟩ => h, fun h => let ⟨v, hv⟩ := h x le_rfl; ⟨v, h, hv⟩⟩
+
+/-- When `c` converges on all `y ≤ x`, `normCode c` agrees with `c` at `x`. -/
+theorem eval_normCode_eq_of_forall_dom {O : ℕ →. ℕ} {c : Code} {x : ℕ}
+    (h : ∀ y ≤ x, (eval O c y).Dom) :
+    eval O (normCode c) x = eval O c x :=
+  Part.ext fun _ => by rw [mem_eval_normCode_iff]; exact ⟨And.right, fun hv => ⟨h, hv⟩⟩
+
+/-- When `c` is total relative to `O`, `normCode c` computes the exact same function as `c`. -/
+theorem eval_normCode_eq_of_total {O : ℕ →. ℕ} {c : Code} (h : ∀ y, (eval O c y).Dom) :
+    eval O (normCode c) = eval O c :=
+  funext fun _ => eval_normCode_eq_of_forall_dom fun y _ => h y
 
 end TauCeti.Oracle.Single.Code
 
