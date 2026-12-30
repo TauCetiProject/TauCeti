@@ -61,8 +61,7 @@ theorem _root_.CategoryTheory.IsPullback.dense_fiberι_preimage
     {X' S' : Scheme.{u}} {p : X' ⟶ X} {q : X' ⟶ S'} {f : X ⟶ S} {g : S' ⟶ S}
     (H : IsPullback p q f g) {U : Set X} (s : S')
     (h : Dense (f.fiberι (g s) ⁻¹' U)) : Dense (q.fiberι s ⁻¹' (p ⁻¹' U)) := by
-  refine (dense_preimage_of_isPullback_of_universallyOpen
-    (H.isPullback_fiberBaseChangeMap s) h).mono ?_
+  refine ((H.isPullback_fiberBaseChangeMap s).dense_preimage_of_universallyOpen h).mono ?_
   intro z hz
   simpa only [Set.mem_preimage, CommSq.fiberι_fiberBaseChangeMap_apply] using hz
 
