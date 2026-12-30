@@ -62,15 +62,9 @@ infinity chart ring away from its first coordinate `x' = 1/x`. -/
 theorem isLocalization_away_infinityChartRestriction :
     letI := W.infinityChartRestriction.toRingHom.toAlgebra
     IsLocalization.Away W.infinityChart.chartX W.ChartOverlap := by
-  let := W.infinityChartRestriction.toRingHom.toAlgebra
-  have h (a : W.infinityChart.ChartRing) :
-      W.chartOverlapEquiv (algebraMap _ W.infinityChart.ChartOverlap a) =
-        algebraMap _ W.ChartOverlap a := by
-    rw [RingHom.algebraMap_toAlgebra W.infinityChartRestriction.toRingHom,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, infinityChartRestriction_apply]
-  exact (IsLocalization.isLocalization_iff_of_algEquiv
-    (Submonoid.powers W.infinityChart.chartX)
-    (AlgEquiv.ofCommutes W.chartOverlapEquiv.toRingEquiv h)).mp inferInstance
+  -- The transported algebra map is the composite defining infinityChartRestriction.
+  exact (IsLocalization.isLocalization_iff_of_ringEquiv
+    (Submonoid.powers W.infinityChart.chartX) W.chartOverlapEquiv.toRingEquiv).mp inferInstance
 
 /-- The overlap includes into the infinity chart as the principal open `D(x')`. -/
 instance : IsOpenImmersion (Spec.map (CommRingCat.ofHom W.infinityChartRestriction.toRingHom)) := by
@@ -186,8 +180,8 @@ instance : W.gluedScheme.IsSeparated := by
     rw [over_eq]
     refine IsSeparated.pushout_desc_specMap (IsScalarTower.toAlgHom R W.ChartRing W.ChartOverlap)
       W.infinityChartRestriction ?_ W.chart_condition
-    exact IsLocalization.Away.surjective_tensorProduct_lift W.chartX W.infinityChartRestriction
-      (b := W.infinityChart.chartX) (by
+    exact TauCeti.IsLocalization.Away.surjective_tensorProduct_lift W.chartX
+      W.infinityChartRestriction (b := W.infinityChart.chartX) (by
         rw [infinityChartRestriction_chartX, IsLocalization.Away.mul_invSelf])
   exact Scheme.IsSeparated.of_isSeparated (W.gluedScheme ↘ Spec (.of R))
 

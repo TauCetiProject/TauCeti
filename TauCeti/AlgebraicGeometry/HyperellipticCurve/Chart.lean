@@ -20,7 +20,7 @@ import TauCeti.Algebra.QuadraticAlgebra.Basic
 The chart over the affine line has coordinate ring `R[x,y]/(y² + h(x)y - f(x))`.
 We use Mathlib's `QuadraticAlgebra` to exhibit the free basis `1, y` over `R[x]`.
 The traces of `y` and `y²` are `-h` and `2f + h²` by `QuadraticAlgebra.trace_omega`
-and `QuadraticAlgebra.trace_omega_sq`. The Weierstrass form cuts out the discriminant
+and `TauCeti.QuadraticAlgebra.trace_omega_sq`. The Weierstrass form cuts out the discriminant
 locus. After any base change on the affine line, its invertibility characterizes
 étaleness of the cover, including in characteristic two where the form is `h²`.
 

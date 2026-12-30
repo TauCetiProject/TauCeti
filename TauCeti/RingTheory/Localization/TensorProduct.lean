@@ -37,7 +37,7 @@ of a finite sum of elementary tensors.
 * `TauCeti.IsLocalization.tensorProduct_tensorProduct_of_algebraMap_eq`: if `B` is a localization
   of `A` at `M`, then `B ⊗[R] S` is the localization of `A ⊗[R] S` at the image of `M`, along the
   map induced by `A → B`.
-* `IsLocalization.Away.surjective_tensorProduct_lift`: the natural map `A ⊗[R] B → A[1/x]`
+* `TauCeti.IsLocalization.Away.surjective_tensorProduct_lift`: the natural map `A ⊗[R] B → A[1/x]`
   is surjective if the image of `B` contains `1/x`.
 * `IsLocalization.Away.tensorProductEquivTMulRight_one_tmul`: the base-change isomorphism on
   elements `1 ⊗ₜ z` is the induced map of localizations.
@@ -88,11 +88,11 @@ theorem tensorProduct_tensorProduct_of_algebraMap_eq (R : Type*) [CommSemiring R
 
 end TauCeti.IsLocalization
 
-namespace IsLocalization.Away
-
+open IsLocalization.Away in
 /-- If `C` is the localization of `A` away from `x` and the image of `B` contains the
 inverse of `x`, the induced map from `A ⊗[R] B` to `C` is surjective. -/
-theorem surjective_tensorProduct_lift {R A B C : Type*} [CommSemiring R] [CommSemiring A]
+theorem TauCeti.IsLocalization.Away.surjective_tensorProduct_lift {R A B C : Type*}
+    [CommSemiring R] [CommSemiring A]
     [Semiring B] [CommSemiring C] [Algebra R A] [Algebra R B] [Algebra R C] [Algebra A C]
     [IsScalarTower R A C] (x : A) [IsLocalization.Away x C] (f : B →ₐ[R] C) {b : B}
     (h : algebraMap A C x * f b = 1) :
@@ -105,6 +105,8 @@ theorem surjective_tensorProduct_lift {R A B C : Type*} [CommSemiring R] [CommSe
     exact ⟨.tmul R a 1, by simp [F]⟩
   · have hb : f b = invSelf x := left_inv_eq_right_inv (by rw [mul_comm, h]) (mul_invSelf x)
     exact ⟨.tmul R 1 b, by simp [F, hb]⟩
+
+namespace IsLocalization.Away
 
 open scoped TensorProduct
 

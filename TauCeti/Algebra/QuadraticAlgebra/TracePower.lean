@@ -24,14 +24,15 @@ to every modulus whose prime divisors divide the norm.
 
 public section
 
-namespace QuadraticAlgebra
-
+open QuadraticAlgebra in
 /-- The second power trace of the generator with defining relation `ω² = a + bω`. -/
 @[simp]
-theorem trace_omega_sq {R : Type*} [CommRing R] {a b : R} :
+theorem TauCeti.QuadraticAlgebra.trace_omega_sq {R : Type*} [CommRing R] {a b : R} :
     trace ((ω : QuadraticAlgebra R a b) ^ 2) = 2 * a + b ^ 2 := by
   rw [sq, omega_mul_omega_eq_mk]
   simp [trace_def, sq]
+
+namespace QuadraticAlgebra
 
 /-- If `x` and `y` have sum `b` and product `-a` after mapping into `R`, the trace of
 `ω ^ j` maps to `x ^ j + y ^ j`. -/
