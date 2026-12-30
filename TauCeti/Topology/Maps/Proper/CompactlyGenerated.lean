@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Maps that are proper on a set
@@ -78,15 +79,10 @@ compact set, then so is `f`. -/
 theorem _root_.ContinuousOn.isCompact_inter_preimage_of_comp [T2Space Y] (hf : ContinuousOn f C)
     (hg : Continuous g) (hgf : ∀ L : Set Z, IsCompact L → IsCompact (C ∩ (g ∘ f) ⁻¹' L))
     {K : Set Y} (hK : IsCompact K) : IsCompact (C ∩ f ⁻¹' K) := by
-  -- `C ∩ f⁻¹(K)` is a relatively closed part of the compact set `C ∩ (g ∘ f)⁻¹(g(K))`.
-  obtain ⟨u, hu, hKu⟩ := continuousOn_iff_isClosed.1 hf K hK.isClosed
-  have h : C ∩ f ⁻¹' K = C ∩ (g ∘ f) ⁻¹' (g '' K) ∩ u := by
-    ext x
-    have hx := Set.ext_iff.1 hKu x
-    exact ⟨fun ⟨hxC, hxK⟩ ↦ ⟨⟨hxC, Set.mem_image_of_mem g hxK⟩, (hx.1 ⟨hxK, hxC⟩).1⟩,
-      fun ⟨⟨hxC, _⟩, hxu⟩ ↦ ⟨hxC, (hx.2 ⟨hxu, hxC⟩).1⟩⟩
-  rw [h]
-  exact (hgf _ (hK.image hg)).inter_right hu
+  -- `C ∩ f⁻¹(K)` is the part of the compact set `C ∩ (g ∘ f)⁻¹(g(K))` that `f` sends into `K`.
+  have hKg : f ⁻¹' K ⊆ (g ∘ f) ⁻¹' (g '' K) := fun _ hx ↦ Set.mem_image_of_mem g hx
+  have h := (hgf _ (hK.image hg)).inter_preimage (hf.mono Set.inter_subset_left) hK.isClosed
+  rwa [Set.inter_assoc, Set.inter_eq_right.2 hKg] at h
 
 /-- If `g ∘ f` is proper on `C`, in the sense that the points of `C` over every compact set form a
 compact set, then `g` is proper on `f '' C`. -/
