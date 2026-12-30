@@ -58,6 +58,22 @@ theorem MemLp.integral_add_const_mul_sq (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) 
           integral_add hf.integrable_sq (hfg.const_mul (2 * t)), integral_const_mul,
           integral_const_mul]
 
+/-- If `V` and `D` have the same moment against `V - Q`, then `V` approximates `D` at least
+as well as `Q` in `L²(μ)`. -/
+theorem MemLp.integral_sub_sq_le_of_integral_mul_sub_eq {D V Q : α → ℝ}
+    (hD : MemLp D 2 μ) (hV : MemLp V 2 μ) (hQ : MemLp Q 2 μ)
+    (horth : ∫ x, V x * (V x - Q x) ∂μ = ∫ x, D x * (V x - Q x) ∂μ) :
+    ∫ x, (D x - V x) ^ 2 ∂μ ≤ ∫ x, (D x - Q x) ^ 2 ∂μ := by
+  have hd := hV.sub hQ
+  have h0 : ∫ x, (D x - V x) * (V x - Q x) ∂μ = 0 := by
+    simp only [sub_mul (D _)]
+    rw [integral_sub (f := fun x ↦ D x * (V x - Q x)) (g := fun x ↦ V x * (V x - Q x))
+      (hD.integrable_mul hd) (hV.integrable_mul hd), horth, sub_self]
+  have h := (hD.sub hV).integral_add_const_mul_sq hd 1
+  simp only [Pi.sub_apply, one_mul, sub_add_sub_cancel, h0, mul_zero, add_zero, one_pow] at h
+  rw [h]
+  exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ sq_nonneg _)
+
 /-- If `t = 0` minimises the second moment of `f + t g`, for real `f` and `g` in `L²`, then
 `f` and `g` are orthogonal. -/
 theorem MemLp.integral_mul_eq_zero_of_forall_integral_sq_le (hf : MemLp f 2 μ)

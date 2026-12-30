@@ -80,7 +80,7 @@ theorem exists_contDiff_timeMap_of_mem_interior {s : Set ℝ} {t : ℝ} (ht : t 
     ∃ f : ℝ → ℝ, ContDiff ℝ ∞ f ∧ (∀ q, f q ∈ s) ∧ f =ᶠ[𝓝 t] id := by
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp ht)
   have : HasContDiffBump ℝ := hasContDiffBump_of_innerProductSpace ℝ
-  obtain ⟨ρ, hρ, hid, hrange⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball
+  obtain ⟨ρ, hρ, hid, hrange, -⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball
     (E := ℝ) hε
   let f (q : ℝ) := t + ρ (q - t)
   refine ⟨f, contDiff_const.add (hρ.comp (contDiff_id.sub contDiff_const)), ?_, ?_⟩

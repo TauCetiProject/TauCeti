@@ -92,7 +92,7 @@ def toLpSection : ContinuousSection 𝕜 F E →L[𝕜] LpSection 𝕜 F E p μ 
         exact LpSection.mk_eq_mk_iff.2 (ae_of_all _ fun x ↦ add_apply s t x)
       map_smul' c s := by
         rw [RingHom.id_apply, LpSection.mk_smul]
-        exact LpSection.mk_eq_mk_iff.2 (ae_of_all _ fun x ↦ smul_apply c s x) }
+        exact LpSection.mk_eq_mk_iff.2 (ae_of_all _ fun x ↦ smul_apply s c x) }
     (measureUnivNNReal μ ^ p.toReal⁻¹) fun s ↦ by
       refine LpSection.norm_le_of_ae_bound _ (norm_nonneg s) ?_
       filter_upwards [LpSection.coeFn_mk (𝕜 := 𝕜) (p := p) (.of_continuous s.continuous)

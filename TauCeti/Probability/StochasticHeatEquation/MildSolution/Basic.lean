@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.WhiteNoise.Walsh.Existence
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.Moments.Variance.SecondMoment
 
 /-!
 # Mild solutions of linear stochastic heat equations driven by space-time white noise
@@ -55,6 +56,8 @@ agrees with it almost surely at every time in `(0, T]` and every point of `D` gi
 * `TauCeti.isWalshMildSolution_smul_noise_iff`: a factor of the noise is a factor of the coupling.
 * `TauCeti.IsWalshMildSolution.integral_eq`: the mean of a solution is the mean of the flow of its
   initial datum, if the integrand has finite mean energy.
+* `TauCeti.IsWalshMildSolution.lintegral_enorm_sq_eq`: the second moment of a solution from a
+  deterministic datum.
 * `TauCeti.isWalshMildSolution_zero_coupling_iff`: the solutions for `β = 0`, for a measurable
   kernel.
 
@@ -360,6 +363,24 @@ theorem integral_eq [SigmaFinite ν] (hZ : IsWalshMildSolution K D β ℱ t₀ W
     rw [integral_const_mul, hI.integral_eq_zero hW hfin, mul_zero]
   rw [integral_congr_ae hZI]
   exact integral_add_of_integral_eq_zero hIint hI₀
+
+/-- **The second moment of a solution.** Let the initial datum be a deterministic measure `μ₀`. If
+the integrand of the stochastic integral at `(r, x)` has finite mean energy, then `E Z(r, x)²` is
+the square of the flow of the initial datum plus `β²` times that mean energy. -/
+theorem lintegral_enorm_sq_eq [SigmaFinite ν] {μ₀ : Measure E}
+    (hZ : IsWalshMildSolution K D β ℱ t₀ W P T (fun _ ↦ μ₀) Z)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hr : r ∈ Ioc 0 T) (hx : x ∈ D)
+    (hfin : ∫⁻ ω, ν.fieldEnergy (duhamelField K r x Z) r ω ∂P ≠ ∞) :
+    ∫⁻ ω, ‖Z r x ω‖ₑ ^ 2 ∂P = ‖∫ y, K r x y ∂μ₀‖ₑ ^ 2 +
+      ‖β‖ₑ ^ 2 * ∫⁻ ω, ν.fieldEnergy (duhamelField K r x Z) r ω ∂P := by
+  have := hW.isProbabilityMeasure
+  obtain ⟨I, hI, hZI⟩ := hZ.exists_isWalshIntegral r hr x hx
+  have hmean : ∫ ω, Z r x ω ∂P = ∫ y, K r x y ∂μ₀ := by
+    simpa using hZ.integral_eq hW hr hx hfin
+  rw [lintegral_eNorm_sq_eq_evariance_add, evariance, hmean, add_comm, ← hI.lintegral_enorm_sq hW
+    hfin, ← lintegral_const_mul' _ _ (by finiteness)]
+  congr 1
+  exact lintegral_congr_ae (hZI.mono fun ω hω ↦ by simp [hω, mul_pow])
 
 end IsWalshMildSolution
 

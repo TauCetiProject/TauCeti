@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 import Mathlib.Analysis.Normed.Module.Connected
@@ -12,15 +13,27 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Topology.Separation.Connected
 
 /-!
-# Spheres of real normed spaces as sets
+# Spheres of real normed spaces
 
 A sphere of positive radius in a nontrivial real normed space determines its centre and its radius
 (`Metric.sphere_eq_sphere_iff`), and in dimension at least `2` it is an infinite set
 (`Metric.infinite_sphere`). So a family of spheres may be indexed by centres and radii or by the
 sets of their points, for instance when circles through given points are counted.
+Antipodes of a sphere of radius `r` about zero are at distance `2 r`
+(`TauCeti.dist_self_neg_sphere`).
 -/
 
 public section
+
+namespace TauCeti
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Antipodal points of a sphere of radius `r` about zero are at distance `2 r`. -/
+theorem dist_self_neg_sphere {r : ℝ} (x : Metric.sphere (0 : E) r) : dist x (-x) = 2 * r := by
+  simp [Subtype.dist_eq, dist_eq_norm, ← two_smul ℝ, norm_smul]
+
+end TauCeti
 
 namespace Metric
 

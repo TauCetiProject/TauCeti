@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
@@ -12,6 +13,8 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
+import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteGeneration
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
@@ -39,6 +42,8 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
   sends a character to its value at the point.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_apply`: a map of coefficient
+  algebras over an automorphism of `L` acts through its inverse on characters.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue`,
   `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapDomain`: the isomorphism is natural in the
   `L`-algebra and in the group.
@@ -65,6 +70,15 @@ abbrev SplitsOver : Prop :=
   Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤
 
 end Defs
+
+/-- If the characters over a faithfully flat splitting algebra are finitely generated,
+the group is of finite type over the base. -/
+theorem SplitsOver.finiteType {k L H : Type*} [CommRing k] [CommRing L] [Algebra k L]
+    [Module.FaithfullyFlat k L] [CommRing H] [HopfAlgebra k H] (hsplit : SplitsOver k L H)
+    [Group.FG (CharacterGroup k L H)] : Algebra.FiniteType k H := by
+  have := TauCeti.GroupLike.finiteType_of_fg_of_groupLikeSetSpan_eq_top L (L ⊗[k] H)
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit)
+  exact .of_finiteType_tensorProduct_of_faithfullyFlat L
 
 section Points
 
@@ -97,6 +111,23 @@ theorem liftEquiv_splitPointsMulEquiv_symm_apply (f : CharacterGroup k L H →* 
   rw [← val_splitPointsMulEquiv_apply A hsplit, MulEquiv.apply_symm_apply]
 
 variable {A} in
+/-- **Semilinear naturality.** Suppose that the coefficient map `q` agrees on `L` with
+the automorphism `σ`. Evaluating the image of a point at `χ` applies `q` to its value
+at `σ⁻¹ • χ`. The choice of `σ` is not determined by the left side, so this is not a
+simplification rule. -/
+theorem splitPointsMulEquiv_mapValue_apply {B : Type*} [CommSemiring B] [Algebra L B]
+    [Algebra k B] [IsScalarTower k L B] (q : A →ₐ[k] B) (σ : L ≃ₐ[k] L)
+    (hq : ∀ a, q (algebraMap L A a) = algebraMap L B (σ a))
+    (b : WithConv (H →ₐ[k] A)) (χ : CharacterGroup k L H) :
+    splitPointsMulEquiv B hsplit (AlgHom.mapValue q b) χ =
+      Units.map (q : A →* B) (splitPointsMulEquiv A hsplit b (σ⁻¹ • χ)) := by
+  apply Units.ext
+  have h := AlgHom.liftEquiv_rTensor_apply b.ofConv (σ : L →ₐ[k] L) q hq (σ⁻¹ • χ).val
+  rw [ScalarAut.algebraTensorProductMap_eq_smul, ← ScalarAut.val_smul, smul_inv_smul] at h
+  simpa only [val_splitPointsMulEquiv_apply, Units.coe_map, MonoidHom.coe_ofClass,
+    AlgHom.mapValue_apply, ofConv_toConv] using h
+
+variable {A} in
 /-- **Naturality in the algebra.** Let `f : A →ₐ[L] B` be a homomorphism of `L`-algebras. The
 homomorphism attached to the image `f ∘ b` of a point `b` with values in `A` is the composite of the
 homomorphism attached to `b` with the map `Aˣ → Bˣ` induced by `f`. -/
@@ -105,10 +136,9 @@ theorem splitPointsMulEquiv_mapValue {B : Type*} [CommSemiring B] [Algebra L B] 
     splitPointsMulEquiv B hsplit (AlgHom.mapValue (f.restrictScalars k) b) =
       (Units.map (f : A →* B)).comp (splitPointsMulEquiv A hsplit b) := by
   refine MonoidHom.ext fun χ ↦ Units.ext ?_
-  rw [val_splitPointsMulEquiv_apply, ← AlgHom.baseChangePointsMulEquiv_apply_ofConv,
-    ← AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv, MonoidHom.comp_apply,
-    Units.coe_map, MonoidHom.coe_ofClass, val_splitPointsMulEquiv_apply]
+  rw [splitPointsMulEquiv_mapValue_apply hsplit (f.restrictScalars k)
+    (1 : L ≃ₐ[k] L) (fun a ↦ by simp)]
+  simp [Units.coe_map]
 
 /-- **Naturality in the group.** Let `φ : H →ₐc[k] H'` be a morphism of coordinate rings. The
 homomorphism attached to the image `b ∘ φ` of a point `b` of `Spec H'` is the composite of the map
@@ -140,13 +170,11 @@ theorem splitPointsMulEquiv_comp_mapValue_algEquiv (σ : L ≃ₐ[k] L) :
       (MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
         (Units.map (σ : L →* L))).comp (splitPointsMulEquiv L hsplit) := by
   refine MonoidHom.ext fun b ↦ MonoidHom.ext fun χ ↦ Units.ext ?_
-  have h := AlgHom.liftEquiv_rTensor_apply b.ofConv (σ : L →ₐ[k] L) (σ : L →ₐ[k] L)
-    (fun a ↦ by rw [Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply]) (σ⁻¹ • χ).val
-  rw [ScalarAut.algebraTensorProductMap_eq_smul, ← ScalarAut.val_smul, smul_inv_smul] at h
-  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply,
-    val_splitPointsMulEquiv_apply, MonoidHom.conjComp_apply_apply,
-    MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul,
-    AlgEquiv.coe_toAlgHom] using h
+  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+    MonoidHom.conjComp_apply_apply, MulDistribMulAction.toMulEquiv_symm_apply,
+    Units.coe_map, AlgEquiv.coe_toAlgHom] using
+    congrArg Units.val (splitPointsMulEquiv_mapValue_apply hsplit (σ : L →ₐ[k] L) σ
+      (fun a ↦ by simp) b χ)
 
 /-- The homomorphism attached to the image `σ(b)` of a point `b` is `σ ∘ b ∘ σ⁻¹`. -/
 theorem splitPointsMulEquiv_mapValue_algEquiv (σ : L ≃ₐ[k] L) (b : WithConv (H →ₐ[k] L)) :

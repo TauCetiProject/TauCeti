@@ -29,8 +29,8 @@ selected by orientations of `E` and `F`.
   `z ∈ Hₚ(E, E ∖ {0}; ℤ)` and `z' ∈ H_q(F, F ∖ {0}; ℤ)` to `μ (⟨a, z⟩ ⊗ ⟨b, z'⟩)`
   (`TauCeti.singularKronecker_complZeroPairCross_localHomologyCross`). The proof embeds `E` and `F`
   openly into Hausdorff spaces, spheres in positive dimension
-  (`TauCeti.exists_isOpenEmbedding_span_singularHomologyπ_eq_top`), where `z` and `z'` are
-  multiples of images of absolute classes `x` and `y`. There the local cross product is
+  (`TauCeti.exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ`), where `z` and `z'`
+  become the images of absolute classes `x` and `y`. There the local cross product is
   the image of the homology cross product `x × y`
   (`TauCeti.localHomologyCross_singularHomologyπ_tmul`),
   and the Kronecker pairing of the cup product of pullbacks along the projections with `x × y` is
@@ -160,17 +160,16 @@ theorem singularKronecker_complZeroPairCross_localHomologyCross {E F : Type}
           (localHomologyCross {0} {0} p q (z ⊗ₜ z'))) =
       μ ((TopPair.ofSubset (X := TopCat.of E) ({0}ᶜ : Set E)).singularKronecker ℤ p a z ⊗ₜ
         (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularKronecker ℤ q b z') := by
-  subst hp hq
-  obtain ⟨M₁, _, _, e₁, he₁, μ₁, hμ₁⟩ :=
-    exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top E
-  obtain ⟨M₂, _, _, e₂, he₂, μ₂, hμ₂⟩ :=
-    exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top F
+  obtain ⟨M₁, _, _, e₁, he₁, hf₁, h₁⟩ :=
+    exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ hp
+  obtain ⟨M₂, _, _, e₂, he₂, hf₂, h₂⟩ :=
+    exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ hq
+  obtain ⟨μ₁, hμ₁⟩ := h₁ z
+  obtain ⟨μ₂, hμ₂⟩ := h₂ z'
   have hiso₁ := TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := A) (f := TopCat.ofHom e₁) he₁ 0
-    (Module.finrank ℝ E)
+    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := A) (f := TopCat.ofHom e₁) he₁ 0 p
   have hiso₂ := TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := B) (f := TopCat.ofHom e₂) he₂ 0
-    (Module.finrank ℝ F)
+    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := B) (f := TopCat.ofHom e₂) he₂ 0 q
   obtain ⟨a, rfl⟩ := (@asIso _ _ _ _ _ hiso₁).toLinearEquiv.surjective a
   obtain ⟨b, rfl⟩ := (@asIso _ _ _ _ _ hiso₂).toLinearEquiv.surjective b
   simp only [Iso.toLinearEquiv_apply, asIso_hom]
@@ -178,14 +177,6 @@ theorem singularKronecker_complZeroPairCross_localHomologyCross {E F : Type}
   refine (ConcreteCategory.congr_hom (TopPair.singularKronecker_naturality _ ℤ _ _) _).trans ?_
   rw [TopPair.singularKronecker_naturality, ConcreteCategory.comp_apply,
     TopPair.singularKronecker_naturality, ConcreteCategory.comp_apply]
-  have hf₁ : e₁ ⁻¹' {e₁ 0} ⊆ {0} := fun v hv ↦ he₁.injective hv
-  have hf₂ : e₂ ⁻¹' {e₂ 0} ⊆ {0} := fun v hv ↦ he₂.injective hv
-  obtain ⟨c₁, hc₁⟩ := Submodule.mem_span_singleton.1
-    (hμ₁.ge (Submodule.mem_top (x := localHomologyMap (A := ModuleCat.{0} ℤ)
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) e₁ hf₁ (Module.finrank ℝ E) z)))
-  obtain ⟨c₂, hc₂⟩ := Submodule.mem_span_singleton.1
-    (hμ₂.ge (Submodule.mem_top (x := localHomologyMap (A := ModuleCat.{0} ℤ)
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) e₂ hf₂ (Module.finrank ℝ F) z')))
   have hfg : ⇑(e₁.prodMap e₂) ⁻¹' {e₁.prodMap e₂ 0} ⊆ ({0} : Set (E × F)) :=
     fun _ hv ↦ (he₁.injective.prodMap he₂.injective) hv
   have hP : ({e₁.prodMap e₂ 0} : Set (M₁ × M₂)) ⊆ {e₁ 0} ×ˢ {e₂ 0} :=
@@ -194,10 +185,9 @@ theorem singularKronecker_complZeroPairCross_localHomologyCross {E F : Type}
     ← localHomologyRestriction_localHomologyCross_localHomologyMap_tmul e₁ e₂ hf₁ hf₂ hP hfg,
     ← localHomologyMap_def _ e₁ hf₁, ← localHomologyMap_def _ e₂ hf₂]
   simp only [ConcreteCategory.comp_apply]
-  rw [← hc₁, ← hc₂]
-  simp only [LinearMap.map_smul, TensorProduct.smul_tmul_smul]
-  exact congrArg _ (singularKronecker_singularRelativeCupPullback_localHomologyCross
-    (e₁ 0) (e₂ 0) μ a b μ₁ μ₂)
+  rw [hμ₁, hμ₂]
+  exact singularKronecker_singularRelativeCupPullback_localHomologyCross
+    (e₁ 0) (e₂ 0) μ a b μ₁ μ₂
 
 end TauCeti
 
