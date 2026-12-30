@@ -26,8 +26,9 @@ concatenation is as smooth as `D₁` and `D₂` (`TauCeti.Floer.contDiff_uncurry
 cylindrical near the ends, from `(J₋, H₋)` to `(J₊, H₊)`, with radius `R + S`
 (`TauCeti.Floer.IsCylindricalNearEnds.concat`).
 
-The continuation map of the concatenation is compared, for large `R`, with the composition of the
-continuation maps of `D₁` and `D₂`.
+The concatenation is used in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Concatenation.Composition` to compare, for large
+`R`, its continuation map with the composition of the continuation maps of `D₁` and `D₂`.
 
 ## References
 

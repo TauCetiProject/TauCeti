@@ -54,8 +54,8 @@ every angle `t ∈ ℝ` (`TauCeti.tendsto_prod_nhds_of_periodic_of_tendsto_nhdsW
 property of the points `(a, t)` which is `c`-periodic in `t` and holds eventually near every
 `(a, t)` with `t ∈ [0, c]`, as `a` runs along `l`, eventually holds for all `t` at once
 (`TauCeti.eventually_forall_of_periodic_of_forall_eventually_prod_nhds`). Likewise an estimate
-`‖f (a, t) - g t‖ ≤ b a` for a `c`-periodic `g` that eventually holds for all `t ∈ [0, c]` holds
-for all `t` (`TauCeti.`
+`‖f (a, t) - g t‖ ≤ b a`, with `f` and `g` both `c`-periodic in `t`, that eventually holds for all
+`t ∈ [0, c]` eventually holds for all `t` (`TauCeti.`
 `eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc`). If `f (a, t)` converges to
 `L t` at every angle `t ∈ [0, c]` within `[0, c]`, for any `L`, then eventually along `l` the points
 `(t, f (a, t))` of `AddCircle c × X` lie in any given open set containing the graph of `L` over
