@@ -505,6 +505,26 @@ theorem cubicalChainModuleLeftMap_apply [MulAction G Y'] [ContinuousSMul G Y'] (
     cubicalChainModuleLeftMap (H' := H') f hf x = cubicalChainModuleLinearMap R f x :=
   (rfl)
 
+/-- The identity map induces the identity map of left modules. -/
+@[simp]
+theorem cubicalChainModuleLeftMap_id :
+    cubicalChainModuleLeftMap (G := G) (H := H) (H' := H) (R := R) (ContinuousMap.id Y)
+      (fun _ _ ↦ rfl) = LinearMap.id :=
+  LinearMap.ext fun x ↦ LinearMap.congr_fun (cubicalChainModuleLinearMap_id (G := H) (R := R)) x
+
+/-- A composite of equivariant maps induces the composite of the induced maps of left modules. -/
+theorem cubicalChainModuleLeftMap_comp {Y'' H'' : Type*} [TopologicalSpace Y''] [MulAction G Y']
+    [ContinuousSMul G Y'] [MulAction G Y''] [ContinuousSMul G Y''] (f : C(Y, Y')) (g : C(Y', Y''))
+    (hf : ∀ (x : G) (y : Y), f (x • y) = x • f y)
+    (hg : ∀ (x : G) (y : Y'), g (x • y) = x • g y) :
+    cubicalChainModuleLeftMap (H := H) (H' := H'') (R := R) (g.comp f)
+        (fun x y ↦ by rw [ContinuousMap.comp_apply, hf, hg, ContinuousMap.comp_apply]) =
+      cubicalChainModuleLeftMap (H' := H'') g hg ∘ₗ cubicalChainModuleLeftMap (H' := H') f hf :=
+  LinearMap.ext fun x ↦ by
+    rw [cubicalChainModuleLeftMap_apply, LinearMap.comp_apply, cubicalChainModuleLeftMap_apply,
+      cubicalChainModuleLeftMap_apply, cubicalChainModuleLinearMap_comp (G' := H'),
+      LinearMap.comp_apply]
+
 variable (G Y H H' R) in
 /-- The change of phantom monoid `TauCeti.cubicalChainModulePhantomEquiv`, as an equivalence of
 left modules over the chains of `G`. -/

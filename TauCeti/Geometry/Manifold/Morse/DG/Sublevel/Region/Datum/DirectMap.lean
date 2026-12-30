@@ -155,29 +155,36 @@ variable {Y : Type*} [TopologicalSpace Y] {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, 
 /-! ### Morphisms of DG Morse complexes induced by continuation cocycles -/
 
 /-- **The natural transformation of DG Morse complexes induced by a continuation cocycle** between
-the Barraud–Cornea cocycles of two data: at each DG local system, its continuation map. -/
+the Barraud–Cornea cocycles of two data: at each DG local system, its continuation map. The DG Morse
+complexes of `D₀` and `D₁` are the twisted complexes of their cocycles
+(`TauCeti.DGMorseRegionDatum.complexFunctor_eq_twistedCochainComplexFunctor`, which holds by `rfl`),
+so this is the natural transformation of twisted complexes induced by `ν`
+(`TauCeti.ContinuationCocycle.continuationNatTrans`). -/
 def cocycleHom (ν : ContinuationCocycle D₀.cocycle D₁.cocycle) :
-    D₀.complexFunctor.{uM} ⟶ D₁.complexFunctor.{uM} where
-  app 𝓕 := ν.continuationHom 𝓕.isDGRightModule
-  -- The DG Morse complexes of `D₀` and `D₁` are the twisted complexes of their cocycles
-  -- (`complexFunctor_eq_twistedCochainComplexFunctor`, which holds by `rfl`), so this is the
-  -- naturality of continuation maps.
-  naturality 𝓕 𝓖 ψ :=
-    (ν.continuationHom_twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule ψ).symm
+    D₀.complexFunctor.{uM} ⟶ D₁.complexFunctor.{uM} :=
+  ν.continuationNatTrans (loopChain_isDGAlgebra Y y₀ k)
+
+/-- The natural transformation of DG Morse complexes induced by a continuation cocycle is the
+natural transformation of twisted complexes induced by it. -/
+theorem cocycleHom_def (ν : ContinuationCocycle D₀.cocycle D₁.cocycle) :
+    cocycleHom.{uM} ν = ν.continuationNatTrans (loopChain_isDGAlgebra Y y₀ k) :=
+  (rfl)
 
 /-- At a DG local system, the natural transformation is the continuation map. -/
 @[simp]
 theorem cocycleHom_app (ν : ContinuationCocycle D₀.cocycle D₁.cocycle)
     (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
     (cocycleHom ν).app 𝓕 = ν.continuationHom 𝓕.isDGRightModule :=
-  (rfl)
+  ν.continuationNatTrans_app 𝓕
 
 /-- The identity cocycle induces the identity. -/
 @[simp]
 theorem cocycleHom_refl [DecidableEq (criticalPointsIn 𝓘(ℝ, E) D₀.morseFunction W₀)] :
     cocycleHom.{uM} (.refl (loopChain_isDGAlgebra Y y₀ k).map_one_eq_zero D₀.cocycle) = 𝟙 _ := by
-  ext 𝓕 : 2
-  exact ContinuationCocycle.continuationHom_refl 𝓕.isDGRightModule
+  rw [cocycleHom_def]
+  -- The identity of `D₀.complexFunctor` is that of the twisted complex functor of `D₀.cocycle`, by
+  -- `complexFunctor_eq_twistedCochainComplexFunctor`, proved by `rfl`.
+  exact ContinuationCocycle.continuationNatTrans_refl
 
 /-- A composite of continuation cocycles induces the composite. -/
 @[reassoc]
@@ -188,8 +195,10 @@ theorem cocycleHom_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ 
     (ν : ContinuationCocycle D₀.cocycle D₁.cocycle)
     (μ : ContinuationCocycle D₁.cocycle D₂.cocycle) :
     cocycleHom.{uM} (ν.comp (loopChain_isDGAlgebra Y y₀ k) μ) = cocycleHom ν ≫ cocycleHom μ := by
-  ext 𝓕 : 2
-  exact ContinuationCocycle.continuationHom_comp ν μ 𝓕.isDGRightModule
+  rw [cocycleHom_def, cocycleHom_def, cocycleHom_def]
+  -- The composite in the functor category of the DG Morse complexes is the composite in that of the
+  -- twisted complexes, by `complexFunctor_eq_twistedCochainComplexFunctor`, proved by `rfl`.
+  exact ContinuationCocycle.continuationNatTrans_comp ν μ
 
 end CocycleHom
 
@@ -325,8 +334,8 @@ theorem hom_def : T.hom.{uM} = cocycleHom T.cocycle :=
 /-- The direct map at a DG local system is the continuation map of the direct cocycle. -/
 @[simp]
 theorem hom_app (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
-    T.hom.app 𝓕 = T.cocycle.continuationHom 𝓕.isDGRightModule :=
-  (rfl)
+    T.hom.app 𝓕 = T.cocycle.continuationHom 𝓕.isDGRightModule := by
+  rw [hom_def, cocycleHom_app]
 
 end DirectMapDatum
 

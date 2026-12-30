@@ -20,9 +20,10 @@ system lives on the spaces of broken trajectories. **Cell chains** of `D`
 (`TauCeti.DGMorseRegionDatum.CellChains`) are chains on the Latour cells, the compactified unstable
 manifolds, whose boundaries are computed by the chain system of `D` and which represent fundamental
 classes of the cells relative to their boundaries. They exist if and only if the chain system of `D`
-extends to the Latour cells (`TauCeti.DGMorseRegionDatum.nonempty_cellChains_iff`). Over a ring with
-units other than `1`, such as `ℤ`, they amount to orientations of the unstable manifolds inducing
-the given fundamental classes of the trajectory spaces.
+extends to the Latour cells (`TauCeti.DGMorseRegionDatum.nonempty_cellChains_iff`). Over `ℤ`, the
+classes they represent are orientations of the unstable manifolds inducing the given fundamental
+classes of the trajectory spaces; over a general ring they are generators, determined only up to
+units. Cell chains also carry chain-level choices beyond these classes.
 
 A point of the Latour cell of a critical point in `W` is a broken half-trajectory. Evaluated by the
 map `θ : W → Y` of the datum, it is a point of the pullback `θ^* P_{y₀} Y` of the based path
@@ -37,8 +38,10 @@ When `W` is a union of path components of a strict sublevel of the Morse functio
 (`TauCeti.DGMorseRegionDatum.IsSublevelRegion`), this map is a quasi-isomorphism over every
 commutative ring
 (`TauCeti.DGMorseRegionDatum.CellChains.exists_differential_eq_and_linearCombination_add_eq`): it is
-the fibration theorem for the inclusion of the base point. So the Barraud–Cornea cocycle is
-determined, up to homotopy equivalence, by the space `W`, the map `θ` and the point `y₀`.
+the fibration theorem for the inclusion of the base point. So, among data whose chain systems
+extend to the Latour cells, the DG Morse homology does not depend on the datum
+(`TauCeti.DGMorseRegionDatum.nonempty_complexFunctor_comp_homologyFunctor_iso`, in the file
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap`).
 
 ## Main definitions
 
@@ -76,13 +79,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Y : Type*} [TopologicalSpace Y] {φ : C(W, Y)} {y₀ : Y}
 
 /-- **Cell chains of a DG Morse datum** `D`: a cell chain system on the Latour cells over the chain
-system of `D`, which represents fundamental classes of the cells relative to their boundaries. -/
+system of `D`, which represents fundamental classes of the cells relative to their boundaries. Two
+cell chains with the same cell chain system are equal. -/
+@[ext]
 structure CellChains (D : DGMorseRegionDatum E φ y₀ k) where
   /-- The cell chain system on the Latour cells. -/
   cellChainSystem : CellChainSystem
     (U := fun x : criticalPoints 𝓘(ℝ, E) D.morseFunction ↦
       TopCat.of (D.isAdapted.morseLatourCell D.level x))
     (D.isAdapted.morseLatourCellComp D.level_ne) D.chainSystem
+  /-- The cell chain system represents fundamental classes of the Latour cells relative to their
+  boundaries. -/
   exists_isRepresenting : ∃ ν : ∀ x : criticalPoints 𝓘(ℝ, E) D.morseFunction,
       ((TopPair.ofSubset (X := TopCat.of (D.isAdapted.morseLatourCell D.level x))
         (D.isAdapted.morseLatourCellBoundary D.level x)).cubicalChainComplex k).homology

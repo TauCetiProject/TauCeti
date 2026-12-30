@@ -418,30 +418,11 @@ theorem rowFiniteSignedMap_smul [SetLike.GradedMul 𝒜] (h : P → M) {q : ℤ}
       simp [Int.negOnePow_add, mul_smul, smul_comm a p.negOnePow]
     | add b c hb hc => simp only [Finsupp.single_add, smul_add, map_add, hb, hc]
 
-/-- Substituting finite rows `ν` and then applying a signed extension is the signed extension of
-the images of the rows. -/
-theorem rowFiniteSignedMap_linearCombination [SetLike.GradedMul 𝒜] {Q : Type uQ} (k : Q → M)
-    (ν : P → Q →₀ A) (f : P →₀ A) :
-    rowFiniteSignedMap (𝒜 := 𝒜) (fun x ↦ rowFiniteSignedMap (𝒜 := 𝒜) k (ν x)) f =
-      rowFiniteSignedMap (𝒜 := 𝒜) k (Finsupp.linearCombination A ν f) := by
-  classical
-  induction f using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => simp only [map_add, hf, hg]
-  | single x b =>
-    induction b using DirectSum.Decomposition.inductionOn 𝒜 with
-    | zero => simp
-    | @homogeneous p b =>
-      rw [rowFiniteSignedMap_single _ x b.property, Finsupp.linearCombination_single,
-        rowFiniteSignedMap_smul k b.property]
-    | add b c hb hc => simp only [Finsupp.single_add, map_add, hb, hc]
-
-omit [IsScalarTower R A M] in
 /-- An `R`-linear map `T` that commutes with homogeneous coefficients up to the Koszul sign carries
 the linear combination of a family to the signed extension of its image. -/
-theorem rowFiniteSignedMap_comp_of_map_smul {N : Type*} [AddCommGroup N] [Module R N] [Module A N]
-    [IsScalarTower R A N] {T : M →ₗ[R] N}
-    (hT : ∀ {q : ℤ} {a : A}, a ∈ 𝒜 q → ∀ m, T (a • m) = q.negOnePow • (a • T m)) (h : P → M)
+theorem rowFiniteSignedMap_comp_of_map_smul {L : Type*} [AddCommMonoid L] [Module R L]
+    [Module A L] {T : L →ₗ[R] M}
+    (hT : ∀ {q : ℤ} {a : A}, a ∈ 𝒜 q → ∀ l, T (a • l) = q.negOnePow • (a • T l)) (h : P → L)
     (f : P →₀ A) :
     rowFiniteSignedMap (𝒜 := 𝒜) (T ∘ h) f = T (Finsupp.linearCombination A h f) := by
   induction f using Finsupp.induction_linear with
@@ -454,6 +435,15 @@ theorem rowFiniteSignedMap_comp_of_map_smul {N : Type*} [AddCommGroup N] [Module
       rw [rowFiniteSignedMap_single _ x b.property, Finsupp.linearCombination_single,
         hT b.property, Function.comp_apply]
     | add b c hb hc => simp only [Finsupp.single_add, map_add, hb, hc]
+
+/-- Substituting finite rows `ν` and then applying a signed extension is the signed extension of
+the images of the rows. -/
+theorem rowFiniteSignedMap_linearCombination [SetLike.GradedMul 𝒜] {Q : Type uQ} (k : Q → M)
+    (ν : P → Q →₀ A) (f : P →₀ A) :
+    rowFiniteSignedMap (𝒜 := 𝒜) (fun x ↦ rowFiniteSignedMap (𝒜 := 𝒜) k (ν x)) f =
+      rowFiniteSignedMap (𝒜 := 𝒜) k (Finsupp.linearCombination A ν f) :=
+  rowFiniteSignedMap_comp_of_map_smul (T := rowFiniteSignedMap (𝒜 := 𝒜) k)
+    (fun ha f ↦ rowFiniteSignedMap_smul k ha f) ν f
 
 end AddCommGroup
 

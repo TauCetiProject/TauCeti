@@ -65,6 +65,18 @@ theorem path_homeomorphMoorePathPullback
   rw [← MoorePathPullback.toMoorePathFrom_toMoorePath, MoorePathPullback.toMoorePathFrom_apply]
   exact toMoorePath_homeomorphPathsFromSingleton _
 
+/-- The inverse of the homeomorphism keeps the point of `D`. -/
+@[simp]
+theorem fst_homeomorphMoorePathPullback_symm (x : MoorePathPullback θ b) :
+    ((homeomorphMoorePathPullback θ b).symm x).fst = x.point := by
+  rw [← point_homeomorphMoorePathPullback, Homeomorph.apply_symm_apply]
+
+/-- The inverse of the homeomorphism keeps the Moore path. -/
+@[simp]
+theorem path_snd_homeomorphMoorePathPullback_symm (x : MoorePathPullback θ b) :
+    ((homeomorphMoorePathPullback θ b).symm x).snd.path = x.path := by
+  rw [← path_homeomorphMoorePathPullback, Homeomorph.apply_symm_apply]
+
 /-- A point of the fibre over `b` of the Moore-path replacement of the inclusion of `b` is a Moore
 loop at `b`, and appending a path to it is the action of the loop on the path. -/
 theorem homeomorphMoorePathPullback_appendFromMap (ω : MooreLoopSpace B b)

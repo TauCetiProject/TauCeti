@@ -129,9 +129,8 @@ theorem homologyMap_hom_app_fibrationHomologyMap :
     D₁.isMorse D₀.isSublevelSaturated D₁.isSublevelSaturated D₀.isMorseSmale D₁.isMorseSmale
     D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level
     T.map T.mapsTo D₀.eval_eq D₁.eval_eq T.evalHomotopy T.continuation.chainSystem
-    D₀.latourChainSystem D₁.latourChainSystem
-    (T.augment_cellChainSystem_eq_sum ⟨_, D₀.exists_isRepresenting_latourChainSystem⟩
-      ⟨_, D₁.exists_isRepresenting_latourChainSystem⟩) p n
+    D₀.latourCellChains.cellChainSystem D₁.latourCellChains.cellChainSystem
+    (T.augment_cellChainSystem_eq_sum D₀.latourCellChains D₁.latourCellChains) p n
 
 end DirectMapDatum
 

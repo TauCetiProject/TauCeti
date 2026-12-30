@@ -70,7 +70,7 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 
 * `exists_isDirectCocycle`, `IsDirectCocycle.nonempty_parametrizedCocycle`: existence and uniqueness
   of direct cocycles.
-* `IsDirectCocycle.directHomologyMap_app`: every direct cocycle computes the direct map.
+* `IsDirectCocycle.directHomologyMap_eq`: every direct cocycle computes the direct map.
 * `directHomologyMap_eq_of_homotopic`: homotopy invariance.
 * `directHomologyMap_id`, `directHomologyMap_comp`: functoriality.
 
@@ -133,6 +133,25 @@ theorem evalOverMap_def (j : MooreOverMap φ₀ φ₁) :
     evalOverMap D₀ D₁ j =
       ((MooreOverMap.ofTrack D₁.evalHomotopy).comp j).comp (.ofTrack D₀.evalHomotopy.symm) :=
   (rfl)
+
+variable (D₀ D₁) in
+/-- The map between evaluation maps has the same underlying map `W₀ → W₁` as `j`. -/
+@[simp]
+theorem toMap_evalOverMap (j : MooreOverMap φ₀ φ₁) : (evalOverMap D₀ D₁ j).toMap = j.toMap := by
+  simp [evalOverMap]
+
+variable (D₀) in
+/-- The map between evaluation maps induced by the identity is homotopic to the identity: the
+homotopy of `D₀` is followed backwards and then forwards. -/
+theorem evalOverMap_id_homotopic : (evalOverMap D₀ D₀ (.id φ₀)).Homotopic (.id D₀.eval) := by
+  simpa [evalOverMap] using MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack D₀.evalHomotopy.symm
+
+variable (D₀ D₁) in
+/-- Homotopic maps over `Y` induce homotopic maps between evaluation maps. -/
+theorem _root_.TauCeti.MooreOverMap.Homotopic.evalOverMap {j j' : MooreOverMap φ₀ φ₁}
+    (hj : j.Homotopic j') :
+    (DGMorseRegionDatum.evalOverMap D₀ D₁ j).Homotopic (DGMorseRegionDatum.evalOverMap D₀ D₁ j') :=
+  (hj.comp_right (.ofTrack D₁.evalHomotopy)).comp_left _
 
 variable (D₀ D₁ D₂) in
 /-- Up to homotopy, the maps between evaluation maps compose: in the middle, the homotopy of `D₁` is
@@ -341,23 +360,38 @@ def directHomologyMap (h₁ : D₁.IsSublevelRegion) (j : MooreOverMap φ₀ φ�
 
 variable {j j' : MooreOverMap φ₀ φ₁}
 
-/-- Every direct cocycle computes the direct map in homology. -/
+/-- **Every direct cocycle computes the direct map in homology**: the direct map is the map in
+homology of the morphism of DG Morse complexes induced by any direct cocycle. -/
+theorem IsDirectCocycle.directHomologyMap_eq (h : Γ₀.IsDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) ν)
+    (h₁ : D₁.IsSublevelRegion) (n : ℤ) :
+    Γ₀.directHomologyMap.{uM} Γ₁ h₁ j n = Functor.whiskerRight (cocycleHom ν) _ := by
+  ext 𝓕 : 2
+  rw [directHomologyMap, Functor.whiskerRight_app, Functor.whiskerRight_app,
+    HomologicalComplex.homologyFunctor_map, HomologicalComplex.homologyFunctor_map, cocycleHom_app,
+    cocycleHom_app]
+  -- Both sides are maps in homology of continuation maps. Their sources and targets are written as
+  -- DG Morse complexes in the goal and as twisted complexes in `IsDirectCocycle.homologyMap_eq`,
+  -- which agree by `complexFunctor_eq_twistedCochainComplexFunctor`, proved by `rfl`.
+  exact (Γ₀.exists_isDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) h₁).choose_spec.homologyMap_eq h
+    (.refl _) h₁ 𝓕 n
+
+/-- At a DG local system, every direct cocycle computes the direct map in homology. -/
 theorem IsDirectCocycle.directHomologyMap_app (h : Γ₀.IsDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) ν)
     (h₁ : D₁.IsSublevelRegion) (n : ℤ) (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
     (Γ₀.directHomologyMap Γ₁ h₁ j n).app 𝓕 =
       HomologicalComplex.homologyMap (ν.continuationHom 𝓕.isDGRightModule) n := by
-  rw [directHomologyMap, Functor.whiskerRight_app, HomologicalComplex.homologyFunctor_map,
+  rw [h.directHomologyMap_eq h₁, Functor.whiskerRight_app, HomologicalComplex.homologyFunctor_map,
     cocycleHom_app]
-  exact (Γ₀.exists_isDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) h₁).choose_spec.homologyMap_eq h
-    (.refl _) h₁ 𝓕 n
+  -- The two sides differ only in how the source and target of the continuation map are written:
+  -- as DG Morse complexes and as twisted complexes, which agree by
+  -- `complexFunctor_eq_twistedCochainComplexFunctor`, proved by `rfl`.
+  rfl
 
 /-- **Homotopy invariance**: homotopic maps over `Y` have the same direct map in homology. -/
 theorem directHomologyMap_eq_of_homotopic (h₁ : D₁.IsSublevelRegion) (hj : j.Homotopic j')
     (n : ℤ) : Γ₀.directHomologyMap.{uM} Γ₁ h₁ j n = Γ₀.directHomologyMap Γ₁ h₁ j' n := by
-  ext 𝓕 : 2
   obtain ⟨ν, hν⟩ := Γ₀.exists_isDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) h₁
-  rw [hν.directHomologyMap_app h₁, (hν.of_homotopic
-    ((hj.comp_right (.ofTrack D₁.evalHomotopy)).comp_left _)).directHomologyMap_app h₁]
+  rw [hν.directHomologyMap_eq h₁, (hν.of_homotopic (hj.evalOverMap D₀ D₁)).directHomologyMap_eq h₁]
 
 /-- The direct map of the identity is the identity. -/
 @[simp]
@@ -365,13 +399,9 @@ theorem directHomologyMap_id (Γ₀ : D₀.CellChains)
     (h₀ : D₀.IsSublevelRegion) (n : ℤ) :
     Γ₀.directHomologyMap.{uM} Γ₀ h₀ (.id φ₀) n = 𝟙 _ := by
   classical
-  ext 𝓕 : 2
-  rw [((isDirectCocycle_refl Γ₀).of_homotopic (g := evalOverMap D₀ D₀ (.id φ₀)) (by
-    simpa [evalOverMap] using
-      (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack
-        D₀.evalHomotopy.symm).symm)).directHomologyMap_app h₀,
-    ContinuationCocycle.continuationHom_refl]
-  exact HomologicalComplex.homologyMap_id _ _
+  rw [((isDirectCocycle_refl Γ₀).of_homotopic
+    (evalOverMap_id_homotopic D₀).symm).directHomologyMap_eq h₀, cocycleHom_refl,
+    Functor.whiskerRight_id']
 
 /-- **Functoriality**: the direct map of a composite over `Y` is the composite of the direct
 maps. -/
@@ -380,13 +410,11 @@ theorem directHomologyMap_comp (h₁ : D₁.IsSublevelRegion) (h₂ : D₂.IsSub
     (j : MooreOverMap φ₀ φ₁) (j' : MooreOverMap φ₁ φ₂) (n : ℤ) :
     Γ₀.directHomologyMap.{uM} Γ₁ h₁ j n ≫ Γ₁.directHomologyMap Γ₂ h₂ j' n =
       Γ₀.directHomologyMap Γ₂ h₂ (j'.comp j) n := by
-  ext 𝓕 : 2
   obtain ⟨ν, hν⟩ := Γ₀.exists_isDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) h₁
   obtain ⟨μ, hμ⟩ := Γ₁.exists_isDirectCocycle Γ₂ (evalOverMap D₁ D₂ j') h₂
-  rw [NatTrans.comp_app, hν.directHomologyMap_app h₁, hμ.directHomologyMap_app h₂,
-    ((hν.comp hμ).of_homotopic (evalOverMap_comp_homotopic D₀ D₁ D₂ j j')).directHomologyMap_app h₂,
-    ContinuationCocycle.continuationHom_comp]
-  exact (HomologicalComplex.homologyMap_comp _ _ _).symm
+  rw [hν.directHomologyMap_eq h₁, hμ.directHomologyMap_eq h₂,
+    ((hν.comp hμ).of_homotopic (evalOverMap_comp_homotopic D₀ D₁ D₂ j j')).directHomologyMap_eq h₂,
+    cocycleHom_comp, Functor.whiskerRight_comp]
 
 variable (Γ₀ Γ₁) in
 /-- **Homotopy equivalences over `Y` between sublevel regions induce isomorphisms in DG Morse
@@ -429,14 +457,8 @@ theorem DirectMapDatum.whiskerRight_hom [Subsingleton kˣ] {g : C(M, M')} {hg : 
     (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains) (h₁ : D₁.IsSublevelRegion) (n : ℤ) :
     Functor.whiskerRight T.hom.{uM} (HomologicalComplex.homologyFunctor _ _ n) =
       Γ₀.directHomologyMap Γ₁ h₁ (.ofHomotopy _ Hj) n := by
-  ext 𝓕 : 2
   rw [((T.isDirectCocycle Γ₀ Γ₁).of_homotopic
-    T.ofHomotopy_evalHomotopy_homotopic).directHomologyMap_app h₁, Functor.whiskerRight_app,
-    HomologicalComplex.homologyFunctor_map, DirectMapDatum.hom_app]
-  -- Both sides are the map in homology of the continuation map of `T.cocycle`. Its source and
-  -- target are written as DG Morse complexes on the left and as twisted complexes on the right,
-  -- which agree by `complexFunctor_eq_twistedCochainComplexFunctor`, proved by `rfl`.
-  rfl
+    T.ofHomotopy_evalHomotopy_homotopic).directHomologyMap_eq h₁, DirectMapDatum.hom_def]
 
 /-- **The DG Morse homology of a region does not depend on the datum**, over every commutative ring:
 let `D` and `D'` be DG Morse data for the same map `φ₀ : W₀ → Y`, for whose Morse functions `W₀` is

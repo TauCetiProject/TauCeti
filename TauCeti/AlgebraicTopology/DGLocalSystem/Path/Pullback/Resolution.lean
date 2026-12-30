@@ -56,12 +56,13 @@ variable {D : Type*} {B : Type u} [TopologicalSpace D] [TopologicalSpace B] {θ 
 
 /-- The chains on the Moore loops at `b`, read as chains on the fibre over `b` of the Moore-path
 replacement of the inclusion of `b`: the inverse of
-`TauCeti.fibrationLocalSystemSubtypeValSelfIso`, as an `R`-linear map on coefficient vectors. -/
-private def fiberVector : (P →₀ loopChainAlgebra B b R) →ₗ[R]
+`TauCeti.fibrationLocalSystemSubtypeValSelfIso`, as an `R`-linear equivalence on coefficient
+vectors. -/
+private def fiberVector : (P →₀ loopChainAlgebra B b R) ≃ₗ[R]
     P →₀ cubicalChainModule (Fiber (ContinuousMap.subtypeVal ({b} : Set B)) b)
       (MooreLoopSpace B b) R :=
-  mapRange.linearMap
-    ((fibrationLocalSystemSubtypeValSelfIso R b).inv.toLinearMap.restrictScalars R)
+  mapRange.linearEquiv (DGRightModuleCat.forgetToModuleCat.mapIso
+    (fibrationLocalSystemSubtypeValSelfIso R b).symm).toLinearEquiv
 
 /-- `TauCeti.fiberVector` on an elementary vector. -/
 private theorem fiberVector_single (x : P) (a : loopChainAlgebra B b R) :
@@ -69,16 +70,10 @@ private theorem fiberVector_single (x : P) (a : loopChainAlgebra B b R) :
       ((Fiber.homeomorphPathsBetween b b).symm.toContinuousMap.comp
         (MoorePathBetween.loopHomeomorph b).toContinuousMap)
       ((cubicalChainModuleEquiv (MooreLoopSpace B b) (MooreLoopSpace B b) R).symm a)) := by
-  rw [fiberVector, mapRange.linearMap_apply, mapRange_single]
-  exact congrArg _ (fibrationLocalSystemSubtypeValSelfIso_inv_apply R b a)
-
-private theorem fiberVector_bijective :
-    Function.Bijective (fiberVector (b := b) (R := R) (P := P)) := by
-  have h : Function.Bijective (fibrationLocalSystemSubtypeValSelfIso R b).inv :=
-    Function.bijective_iff_has_inverse.2 ⟨(fibrationLocalSystemSubtypeValSelfIso R b).hom,
-      fun x ↦ by rw [← DGRightModuleCat.comp_apply, Iso.inv_hom_id, DGRightModuleCat.id_apply],
-      fun x ↦ by rw [← DGRightModuleCat.comp_apply, Iso.hom_inv_id, DGRightModuleCat.id_apply]⟩
-  exact ⟨mapRange_injective _ (map_zero _) h.1, mapRange_surjective _ (map_zero _) h.2⟩
+  -- `fiberVector` applies `mapRange` to the inverse of the isomorphism, whose value is computed by
+  -- `fibrationLocalSystemSubtypeValSelfIso_inv_apply`.
+  exact (mapRange_single (hf := map_zero _)).trans
+    (congrArg _ (fibrationLocalSystemSubtypeValSelfIso_inv_apply R b a))
 
 /-- The identification of the coefficients carries the twisted differential of the free left module
 to the differential on coefficient vectors. -/
@@ -162,8 +157,8 @@ theorem exists_differential_eq_and_linearCombination_add_eq_of_coefficientPairin
     (by rw [coefficientDifferential_fiberVector, hc, map_zero])
     (by rw [cubicalChainModuleDifferential_linearMap, ← hw, ← coefficientPairing_fiberVector,
       cubicalChainModuleLinearMap_linearMap_of_comp_eq_id hq₁])
-  obtain ⟨c', rfl⟩ := fiberVector_bijective.2 u'
-  refine ⟨c', cubicalChainModuleLinearMap R q.toContinuousMap w', fiberVector_bijective.1 ?_, ?_⟩
+  obtain ⟨c', rfl⟩ := fiberVector.surjective u'
+  refine ⟨c', cubicalChainModuleLinearMap R q.toContinuousMap w', fiberVector.injective ?_, ?_⟩
   · rw [← coefficientDifferential_fiberVector, hu']
   · rw [← coefficientPairing_fiberVector, cubicalChainModuleDifferential_linearMap, ← map_add, hw',
       cubicalChainModuleLinearMap_linearMap_of_comp_eq_id hq₂]
