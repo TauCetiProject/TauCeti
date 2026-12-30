@@ -111,6 +111,7 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.boxTensor`, `TauCeti.TypeDStructure.boxDifferential`: the box tensor
   product with a right module and its differential, and
   `TauCeti.TypeDStructure.boxTensorDifferential`: the differential restricted to `M ⊗ N`.
+* `TauCeti.TypeDStructure.boxTensorProj`: the projection of all row vectors onto `M ⊗ N`.
 * `TauCeti.TypeDStructure.boxTensorMap`: the map `f ⊠ 1 : M ⊠ N → M' ⊠ N` induced by an
   equivariant map `f : M → M'`.
 * `TauCeti.TypeDStructure.iteratedCoeff`: the iterates `δᵏ` of a type `D` structure.
@@ -120,6 +121,8 @@ one and so does not apply to an ungraded differential algebra.
 
 * `TauCeti.TypeDStructure.boxDifferential_boxDifferential`: `∂ ∘ ∂ = 0` on `M ⊠ N`.
 * `TauCeti.TypeDStructure.boxDifferential_mem_boxTensor`: `∂` preserves `M ⊗ N`.
+* `TauCeti.TypeDStructure.boxTensorDifferential_boxTensorProj`: the projection of the row vectors
+  onto `M ⊗ N` is a chain map.
 * `TauCeti.TypeDStructure.boxTensorMap_comp_boxTensorDifferential`: `f ⊠ 1` is a chain map when
   `f` is.
 * `TauCeti.TypeDStructure.boxDifferential_smul`: `A ⊠ N` is a differential left module.
@@ -797,6 +800,39 @@ theorem boxTensorDifferential_boxTensorDifferential [CharP R 2] (hι : ∀ s, d 
     N.boxTensorDifferential hι hM (N.boxTensorDifferential hι hM φ) = 0 := by
   ext1
   simp [hM]
+
+variable (N M) in
+/-- The **projection onto the box tensor product** `M ⊗ N` of the row vectors `X → M`, when the
+`ι s` are idempotents: `φ ↦ (x ↦ φ x * ι (idem x))`. It is the action of the identity morphism on
+all row vectors, and it exhibits `M ⊗ N` as a direct summand of `X → M`. -/
+def boxTensorProj (hidem : ∀ s, IsIdempotentElem (ι s)) : (X → M) →ₗ[R] N.boxTensor M where
+  toFun φ := ⟨fun x => op (ι (N.idem x)) • φ x, fun x => by
+    rw [smul_smul, ← op_mul, (hidem _).eq]⟩
+  map_add' _ _ := Subtype.ext <| funext fun _ => smul_add _ _ _
+  map_smul' r _ := Subtype.ext <| funext fun _ => (smul_comm r _ _).symm
+
+@[simp]
+theorem coe_boxTensorProj_apply (hidem : ∀ s, IsIdempotentElem (ι s)) (φ : X → M) :
+    (N.boxTensorProj M hidem φ : X → M) = fun x => op (ι (N.idem x)) • φ x :=
+  (rfl)
+
+/-- The projection restricts to the identity on `M ⊗ N`. -/
+@[simp]
+theorem boxTensorProj_coe (hidem : ∀ s, IsIdempotentElem (ι s)) (φ : N.boxTensor M) :
+    N.boxTensorProj M hidem φ = φ :=
+  Subtype.ext <| funext <| mem_boxTensor_iff.mp φ.property
+
+/-- **The projection onto `M ⊠ N` is a chain map**: when the `ι s` are idempotent cycles, it
+carries the box differential of row vectors to the differential of `M ⊠ N`. -/
+theorem boxTensorDifferential_boxTensorProj (hidem : ∀ s, IsIdempotentElem (ι s))
+    (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M} (hM : IsUngradedDGRightModule d dM) (φ : X → M) :
+    N.boxTensorDifferential hι hM (N.boxTensorProj M hidem φ) =
+      N.boxTensorProj M hidem (N.boxDifferential dM φ) := by
+  ext x
+  simp only [coe_boxTensorDifferential_apply, coe_boxTensorProj_apply, boxDifferential_apply,
+    Pi.add_apply, continuationMap_apply (R := R) (M := M) N.coeff, hM.map_smul, hι, op_zero,
+    zero_smul, add_zero, smul_add, Finset.smul_sum, smul_smul, ← op_mul, N.idem_mul_coeff,
+    N.coeff_mul_idem]
 
 section BoxTensorMap
 
