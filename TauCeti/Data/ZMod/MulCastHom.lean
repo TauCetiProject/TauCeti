@@ -43,6 +43,8 @@ characters.
 * `ZMod.intCast_natCast_mul_eq_mulCastHom`, `ZMod.val_intCast_natCast_mul`: the class modulo
   `m * k` of an integer `k a` is the multiple by `k` of the class of `a` modulo `m`, and its value
   is `k` times the value of `a` modulo `m`.
+* `ZMod.castHom_mulCastHom_eq_mul`, `ZMod.cast_mulCastHom_eq_mul`: reducing `mulCastHom k h a`
+  modulo `m` gives `a * k`.
 * `ZMod.exact_mulCastHom_castHom`: exactness of `ZMod m → ZMod n → ZMod k`.
 * `ZMod.mulCastHom_mulCastHom`: two successive multiplications compose to one.
 * `ZMod.castHom_mulCastHom_eq_mulCastHom_castHom`: the reductions commute with the
@@ -177,6 +179,21 @@ theorem castHom_mulCastHom (a : ZMod m) :
 theorem cast_mulCastHom (a : ZMod m) : ((mulCastHom k h a).cast : ZMod k) = 0 := by
   rw [← castHom_apply (h := Dvd.intro_left m h), castHom_mulCastHom]
 
+-- Not `@[simp]`: Mathlib's simp lemma `ZMod.castHom_apply` rewrites the left-hand side to
+-- `(mulCastHom k h a).cast` first, so the tagged lemma fails the `simpNF` linter; the simp normal
+-- form is `cast_mulCastHom_eq_mul` below.
+/-- Reducing `mulCastHom k h a` modulo `m` gives `a * k`. -/
+theorem castHom_mulCastHom_eq_mul (a : ZMod m) :
+    castHom (Dvd.intro k h) (ZMod m) (mulCastHom k h a) = a * k := by
+  obtain ⟨a, rfl⟩ := intCast_surjective a
+  rw [mulCastHom_intCast, map_mul, map_intCast, map_natCast]
+
+/-- The cast of `mulCastHom k h a` to `ZMod m` is `a * k`: the simp normal form of
+`castHom_mulCastHom_eq_mul`. -/
+@[simp]
+theorem cast_mulCastHom_eq_mul (a : ZMod m) : ((mulCastHom k h a).cast : ZMod m) = a * k := by
+  rw [← castHom_apply (h := Dvd.intro k h), castHom_mulCastHom_eq_mul]
+
 /-- **Exactness of `ZMod m → ZMod n → ZMod k`**: the classes modulo `n = m * k` killed by the
 reduction modulo `k` are exactly the multiples of `k`. -/
 theorem exact_mulCastHom_castHom :
@@ -306,20 +323,16 @@ theorem ncard_setOf_castHom_eq (hk : k ≠ 0) (y : ZMod k) :
 /-- **The non-unit in a fibre over a unit.** For a prime `k` not dividing `m`, `n = m * k` and a
 unit `t` modulo `m`, exactly one residue modulo `n` reducing to `t` modulo `m` is not a unit: the
 multiple `mulCastHom k h (k⁻¹ t)` of `k`, where `k⁻¹` is the inverse of `k` in `ZMod m`. -/
-theorem filter_castHom_eq_and_not_isUnit [Fact k.Prime] [NeZero m] [NeZero n]
+theorem filter_castHom_eq_and_not_isUnit [Fact k.Prime] [NeZero n]
     (hkm : k.Coprime m) (t : (ZMod m)ˣ) :
     ({y : ZMod n | castHom (Dvd.intro k h) (ZMod m) y = t ∧ ¬IsUnit y} : Finset _) =
       {mulCastHom k h ((k : ZMod m)⁻¹ * (t : ZMod m))} := by
   subst h
   have hk : k.Prime := Fact.out
-  have hcm (a : ZMod m) :
-      castHom (Dvd.intro k rfl) (ZMod m) (mulCastHom k rfl a) = a * k := by
-    rw [mulCastHom_apply, map_mul, map_natCast, castHom_apply,
-      cast_cast_zmod_of_le (Nat.le_mul_of_pos_right m hk.pos)]
   have hinv : (k : ZMod m) * (k : ZMod m)⁻¹ = 1 := coe_mul_inv_eq_one k hkm
   refine Finset.eq_singleton_iff_unique_mem.2 ⟨?_, fun y hy ↦ ?_⟩
   · refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_, fun hu ↦ ?_⟩
-    · rw [hcm, mul_comm, ← mul_assoc, hinv, one_mul]
+    · rw [castHom_mulCastHom_eq_mul, mul_comm, ← mul_assoc, hinv, one_mul]
     · have h0 := castHom_mulCastHom k rfl ((k : ZMod m)⁻¹ * (t : ZMod m))
       exact not_isUnit_zero (h0 ▸ hu.map (castHom (Dvd.intro_left m rfl) (ZMod k)))
   obtain ⟨-, hyt, hyu⟩ := Finset.mem_filter.1 hy
@@ -334,7 +347,7 @@ theorem filter_castHom_eq_and_not_isUnit [Fact k.Prime] [NeZero m] [NeZero n]
     rw [← natCast_zmod_val y, isUnit_iff_coprime]
     exact Nat.Coprime.mul_right hym (hk.coprime_iff_not_dvd.2 hnd).symm
   obtain ⟨a, rfl⟩ := (exact_mulCastHom_castHom k rfl y).1 hky
-  rw [hcm] at hyt
+  rw [castHom_mulCastHom_eq_mul] at hyt
   rw [← hyt, mul_comm (k : ZMod m)⁻¹, mul_assoc, hinv, mul_one]
 
 end ZMod

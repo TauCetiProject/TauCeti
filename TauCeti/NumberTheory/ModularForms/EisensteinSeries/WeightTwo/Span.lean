@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Primitive
+import TauCeti.Algebra.Exact.Pi
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 
@@ -139,11 +140,9 @@ private lemma weightedG2_sub_mem_g2Span {p : ℕ} (hp : p.Prime) (hNM : N = M * 
     ZMod.val_mulCastHom p hNM.symm (e i)
   have hπι (e : Fin 2 → ZMod M) : π (ι e) = (p : ZMod M) • e := by
     ext i
-    obtain ⟨a, ha⟩ := ZMod.intCast_surjective (e i)
-    simp only [π, ι, Function.comp_apply, ← ha, ZMod.mulCastHom_intCast, map_mul, map_intCast,
-      map_natCast, Pi.smul_apply, smul_eq_mul, mul_comm]
-  have hinj : Function.Injective ι := fun e e' hee' ↦
-    funext fun i ↦ ZMod.mulCastHom_injective p hNM.symm hp.ne_zero (congrFun hee' i)
+    simp [π, ι, mul_comm]
+  have hinj : Function.Injective ι :=
+    (ZMod.mulCastHom_injective p hNM.symm hp.ne_zero).comp_left
   let Wp : (Fin 2 → ZMod N) → ℂ := ∑ e, W ((p : ZMod M) • e) • Pi.single (ι e) 1
   have hWp_apply (e : Fin 2 → ZMod M) : Wp (ι e) = W ((p : ZMod M) • e) := by
     simp only [Wp, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply, hinj.eq_iff,
@@ -169,9 +168,9 @@ private lemma weightedG2_sub_mem_g2Span {p : ℕ} (hp : p.Prime) (hNM : N = M * 
     rw [hWp_apply' hι, sub_zero] at hc
     refine (nonempty_gammaSet_iff_of_eq_mul hNM c).mpr ⟨hW _ hc,
       (nonempty_gammaSet_iff_ne_zero hp _).mpr fun h0 ↦ ?_⟩
-    have hex (i : Fin 2) : ∃ e : ZMod M, ZMod.mulCastHom p hNM.symm e = c i :=
-      (ZMod.exact_mulCastHom_castHom p hNM.symm (c i)).mp (congrFun h0 i)
-    exact hι (fun i ↦ (hex i).choose) (funext fun i ↦ (hex i).choose_spec)
+    obtain ⟨e, he⟩ :=
+      (Function.Exact.piMap (fun _ : Fin 2 ↦ ZMod.exact_mulCastHom_castHom p hNM.symm) c).mp h0
+    exact hι e he
   have hmem := (weightedG2_mem_g2Span_iff _).mpr
     (weightedG2MF_mem_primitiveG2Subspace_of_support hsupp)
   have hlift : weightedG2 Wπ = weightedG2 W := weightedG2_comp_castHom h W
