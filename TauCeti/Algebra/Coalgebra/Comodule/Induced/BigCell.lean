@@ -112,25 +112,14 @@ theorem mem_leftWeightSubcomodule_of_map_comul_eq_tmul [Module.Flat R D]
     (hc : TensorProduct.map (f : C →ₗ[R] D) (g : C →ₗ[R] E) (Coalgebra.comul c) =
       (χ : D) ⊗ₜ[R] e) : c ∈ χ.leftWeightSubcomodule f := by
   -- Both sides agree on `B × B × U`, by coassociativity.
-  have h₁ : (TensorProduct.map (f : C →ₗ[R] D) (g : C →ₗ[R] E) ∘ₗ Coalgebra.comul).lTensor D ∘ₗ
-      (f : C →ₗ[R] D).rTensor C =
-        TensorProduct.map (f : C →ₗ[R] D) (TensorProduct.map (f : C →ₗ[R] D) (g : C →ₗ[R] E)) ∘ₗ
-          Coalgebra.comul.lTensor C := by
-    ext; simp
-  have h₂ : TensorProduct.map (f : C →ₗ[R] D)
-        (TensorProduct.map (f : C →ₗ[R] D) (g : C →ₗ[R] E)) ∘ₗ
-          (TensorProduct.assoc R C C C).toLinearMap ∘ₗ Coalgebra.comul.rTensor C =
-      (TensorProduct.assoc R D D E).toLinearMap ∘ₗ Coalgebra.comul.rTensor E ∘ₗ
-        TensorProduct.map (f : C →ₗ[R] D) (g : C →ₗ[R] E) := by
-    rw [← LinearMap.comp_assoc, TensorProduct.map_map_comp_assoc_eq, LinearMap.comp_assoc,
-      LinearMap.map_comp_rTensor, LinearMap.rTensor_comp_map]
-    simp
-  replace h₁ := LinearMap.congr_fun h₁ (Coalgebra.comul c)
-  replace h₂ := LinearMap.congr_fun h₂ (Coalgebra.comul c)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.coassoc_apply] at h₁ h₂
+  have h := Comodule.lTensor_map_comp_comul_rTensor_coact (M := C) (f : C →ₗ[R] D)
+    (f : C →ₗ[R] D) (g : C →ₗ[R] E) c
+  rw [Comodule.instSelf_coact, CoalgHomClass.map_comp_comul, LinearMap.rTensor_comp_apply,
+    ← LinearMap.comp_apply (g := (g : C →ₗ[R] E).lTensor C), LinearMap.rTensor_comp_lTensor,
+    hc] at h
   rw [mem_leftWeightSubcomodule]
   apply Module.Flat.lTensor_preserves_injective_linearMap (M := D) _ hfg
-  rw [h₁, h₂, hc]
+  rw [h]
   simp [χ.isGroupLikeElem_val.comul_eq_tmul_self, hc]
 
 /-- **Functions of weights `χ` and `ψ` are proportional when the big cell is dense.** If

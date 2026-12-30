@@ -60,6 +60,7 @@ theorem mkBialgHom_toAlgHom :
     (mkBialgHom (R := R) J).toAlgHom = Ideal.Quotient.mkₐ R J := rfl
 
 /-- The linear map underlying the quotient bialgebra morphism is the quotient map. -/
+@[simp]
 theorem mkBialgHom_toCoalgHom_toLinearMap :
     ((mkBialgHom (R := R) J).toCoalgHom : H →ₗ[R] H ⧸ J) =
       (Ideal.Quotient.mkₐ R J).toLinearMap := by

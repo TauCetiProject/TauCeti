@@ -49,7 +49,8 @@ weighted sum of the sequence, and similarly for a bilinear form in the sums over
 * `Finset.sum_Ioc_card_filter_le`: `∑_{a < j ≤ b} #{i ∈ s | j ≤ wᵢ} = ∑_{i ∈ s} (wᵢ - a)` for
   integers `wᵢ` in `[a, b]`; `Finset.sum_Ioc_sum_filter_le` is the version with a weight `dᵢ` for
   each index, and `AddSubmonoid.sum_zsmul_mem_of_forall_sum_filter_le_mem` deduces that a submonoid
-  contains `∑_{i ∈ s} wᵢ dᵢ` from its containing the partial sums.
+  contains `∑_{i ∈ s} wᵢ dᵢ` from its containing the sums of the `dᵢ` with `j ≤ wᵢ` for every
+  integer `j`, and `-∑_{i ∈ s} dᵢ`.
 * `Finset.sum_sum_min_eq_sum_card_filter_mul_card_filter` counts pairs from two families at
   each level up to any bound on their pairwise minima.
 * `Finset.sum_sum_min_eq_sum_sq_card_filter` specializes this count to a single family,

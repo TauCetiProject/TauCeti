@@ -10,12 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Simple
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Induced.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.BigCell
-import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
@@ -44,9 +44,11 @@ For a split connected reductive group over a field with a split maximal torus `T
 cocharacter `ψ` that is positive on the positive roots, `P(-l)` is the Borel subgroup `B⁻` and
 `U(l)` is the unipotent radical of `B⁺`. If `∇(x) = Ind_{B⁻}^G x` is nonzero, it has a unique
 simple subrepresentation (`GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule`), and by the
-results here this is the simple representation of highest weight `x`. The representation `∇(x)` is
-nonzero exactly when `x` is dominant; this is proved in
-`TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Existence`.
+results here this is the simple representation of highest weight `x`. Under hypotheses on the
+centralizer of `ψ`, the root datum and the Weyl group, which hold in this case,
+`BialgHom.oppositeParabolicInduced_ne_bot_iff_mem_dominantChamber` in
+`TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Existence` proves that `∇(x)` is nonzero
+exactly when `x` is dominant.
 
 All weights `y` of `Ind_{P(-l)}^G χ` satisfy `⟨y, ψ'⟩ ≤ ⟨x, ψ'⟩` for each cocharacter `ψ'` which is
 nonnegative on the adjoint weights on which `ψ` is nonnegative
@@ -314,22 +316,6 @@ section RootDatum
 universe u
 
 open RootPairing
-
-/-- Let the nontrivial adjoint weights of `D(M)` be roots of a root datum with base `b`, and let the
-cocharacter `ψ` be positive on the simple roots. Then the nontrivial adjoint weights on which `ψ` is
-nonnegative are positive roots. -/
-theorem exists_mem_posRoots_eq_ofAdd_root {R H M ι N : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [Module.Finite R (Bialgebra.CotangentSpace R H)]
-    [Module.Projective R (Bialgebra.CotangentSpace R H)] [AddCommGroup M] [AddCommGroup N]
-    {P : RootPairing ι ℤ M N} {b : P.Base} {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
-    {ψ : Multiplicative M →* Multiplicative ℤ}
-    (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
-    (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) {α : Multiplicative M}
-    (hα : α ∈ Derivation.nontrivialAdjointWeights π) (h : 0 ≤ pairing α ψ) :
-    ∃ i ∈ posRoots P b, α = .ofAdd (P.root i) := by
-  obtain ⟨i, rfl⟩ := hroot α hα
-  exact ⟨i, P.mem_posRoots_of_map_root_nonneg b (f := AddMonoidHom.toMultiplicative.symm ψ)
-    (by simpa [pairing_def] using hψ) (by simpa [pairing_def] using h), rfl⟩
 
 variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
   [ConnectedSpace (PrimeSpectrum H)] [AddCommGroup M] {ι N : Type*} [AddCommGroup N]

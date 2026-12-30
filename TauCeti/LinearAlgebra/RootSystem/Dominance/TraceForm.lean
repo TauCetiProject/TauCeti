@@ -96,7 +96,7 @@ theorem exists_nsmul_eq_sum_apply_zsmul_of_forall_coroot'_nonneg
     (hx : ∀ i ∈ s, 0 ≤ P.coroot' i x) :
     ∃ (n : ℕ) (ξ : X →+ ℤ), n ≠ 0 ∧ (∀ i ∈ s, 0 ≤ ξ (P.root i)) ∧
       n • x = ∑ j, ξ (ω j) • ω j := by
-  obtain ⟨n, ξ, hn, h⟩ := AddMonoidHom.exists_nsmul_eq_sum_apply_zsmul hω x
+  obtain ⟨n, ξ, hn, h⟩ := TauCeti.exists_nsmul_eq_sum_apply_zsmul hω x
   refine ⟨n, ξ, hn, fun i hi ↦ ?_, h⟩
   -- The trace form of `ξ` and the coroot of `i` is the value of this coroot at `n • x`.
   have h₁ := P.two_mul_sum_mul_coroot'_apply (hrefl i hi) ξ

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Induced
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Dual
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FractionField
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.DeterminantLine
@@ -314,9 +315,9 @@ theorem IsHighestWeight.mem_dominantChamber
 connected over a field of any characteristic, and `D(M)` a closed diagonalizable subgroup whose
 nontrivial adjoint weights are roots of a root datum with base `b`, and whose Weyl group in `G`
 induces the simple reflections. Let the cocharacter `ψ` be positive on the simple roots, and let
-`D(M)` contain the centralizer of `ψ`. Let `χ` be a character of the opposite Borel subgroup `P(-ψ)`
-with restriction `ν` to `D(M)`. Then the representation induced from `χ` is nonzero if and only if
-`ν` is dominant. -/
+`D(M)` contain the centralizer of `ψ`. Let `χ` be a character of the opposite dynamic parabolic
+subgroup `P(-ψ)` with restriction `ν` to `D(M)`. Then the representation induced from `χ` is nonzero
+if and only if `ν` is dominant. -/
 theorem oppositeParabolicInduced_ne_bot_iff_mem_dominantChamber
     (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
     (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) (hπ : Function.Surjective π)
@@ -340,7 +341,9 @@ theorem oppositeParabolicInduced_ne_bot_iff_mem_dominantChamber
       map_nonneg_of_mem_posRootCone ξ hξ (root_mem_posRootCone_of_mem_posRoots P b hi)
   · rw [GroupLike.val_pow, map_pow, hχ, MonoidAlgebra.single_pow, one_pow, ← ofAdd_nsmul, h,
       ofAdd_sum]
-    simp [pairing_def, ofAdd_zsmul]
+    -- `simp` alone rewrites `ofAdd (n • x)` to `n • ofAdd x`, not to a power.
+    simp only [ofAdd_zsmul]
+    simp [pairing_def]
 
 /-- **The highest weights of the simple representations are the dominant weights.** Let `G` be
 smooth and connected over a field of any characteristic, and `D(M)` a closed diagonalizable subgroup

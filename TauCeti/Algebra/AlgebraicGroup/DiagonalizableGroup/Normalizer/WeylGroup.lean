@@ -291,8 +291,7 @@ theorem weightSpace_ofAdd_smul_eq_bot_iff {ι M N : Type*} [Finite ι] [AddCommG
 /-- **A representation whose weights generate the character group.** Let `G` be an affine group of
 finite type over a field and `D(X)` a closed diagonalizable subgroup. Then `G` has a representation
 `U` with a finite basis of weight vectors whose weights generate `X`, and these weights are
-permuted, with multiplicity, by the Weyl group of `D(X)`. Every finite-dimensional faithful
-representation has these properties. -/
+permuted, with multiplicity, by the Weyl group of `D(X)`. -/
 theorem exists_basis_closure_range_eq_top_and_exists_perm {k H X : Type u} [Field k] [CommRing H]
     [HopfAlgebra k H] [Algebra.FiniteType k H] [CommGroup X]
     (π : H →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π) :

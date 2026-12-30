@@ -70,8 +70,8 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 * `GroupLike.mul_mem_leftWeightSubcomodule` and `GroupLike.pow_mem_leftWeightSubcomodule`: weights
   add under multiplication of functions.
 * `GroupLike.leftWeightSubcomodule_mul_ne_bot` and `GroupLike.leftWeightSubcomodule_pow_ne_bot`:
-  when `C` has no zero divisors, products and powers of characters with a nonzero weight space have
-  a nonzero weight space.
+  products of characters with a nonzero weight space have a nonzero weight space when `C` has no
+  zero divisors, and powers when `C` is reduced.
 * `GroupLike.val_mem_leftWeightSubcomodule_mapGroupLike`: a character of `C`, as a function, has
   left weight its restriction along `f`.
 
@@ -252,8 +252,8 @@ theorem leftWeightSubcomodule_mul_ne_bot [NoZeroDivisors C] {χ ψ : GroupLike R
     ⟨a * b, mul_mem_leftWeightSubcomodule ha hb, mul_ne_zero ha₀ hb₀⟩
 
 /-- If there is a nonzero function of left weight `χ`, then there is one of left weight `χ ^ n`,
-provided that `C` has no zero divisors. -/
-theorem leftWeightSubcomodule_pow_ne_bot [NoZeroDivisors C] {χ : GroupLike R D} {f : C →ₐc[R] D}
+provided that `C` is reduced. -/
+theorem leftWeightSubcomodule_pow_ne_bot [IsReduced C] {χ : GroupLike R D} {f : C →ₐc[R] D}
     (hχ : χ.leftWeightSubcomodule f.toCoalgHom ≠ ⊥) (n : ℕ) :
     (χ ^ n).leftWeightSubcomodule f.toCoalgHom ≠ ⊥ := by
   obtain ⟨a, ha, ha₀⟩ := Subcomodule.ne_bot_iff.mp hχ
