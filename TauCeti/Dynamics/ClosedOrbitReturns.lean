@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.OmegaLimit
-public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Dynamics.OmegaLimit
 import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
