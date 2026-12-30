@@ -113,7 +113,7 @@ private theorem map_comp_comul_iterateFrobeniusAlgHom (m : ℕ) :
         (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p n R)) =
       (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p n R)).comp
         (iterateFrobeniusAlgHom p n R m) :=
-  map_comp_comulAlgHom_of_coeff_add p n R _ fun i ↦ by
+  (map_comp_comulAlgHom_iff_coeff_add p n R _).2 fun i ↦ by
     have := charP_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := R)
       (coordinateHopfAlgebra p n R ⊗[R] coordinateHopfAlgebra p n R)) p
     -- Both sides are the `i`-th coordinate of a sum of two Witt vectors; the coordinatewise

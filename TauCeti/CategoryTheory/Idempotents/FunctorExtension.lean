@@ -236,6 +236,12 @@ instance essentiallySmall_karoubi [EssentiallySmall.{w} C] : EssentiallySmall.{w
   essentiallySmall_of_fully_faithful
     ((functorExtension₂ C (SmallModel.{w} C)).obj (equivSmallModel.{w} C).functor)
 
+/-- A functor takes the idempotent of an object of `Karoubi C` to an idempotent. -/
+@[reassoc (attr := simp)]
+theorem Karoubi.map_p_comp_map_p (F : C ⥤ D) (P : Karoubi C) :
+    F.map P.p ≫ F.map P.p = F.map P.p := by
+  rw [← Functor.map_comp, P.idem]
+
 variable {E : Type*} [Category* E]
 
 /-- A natural transformation between functors out of `Karoubi C` is determined by its components

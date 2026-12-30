@@ -207,6 +207,14 @@ theorem exists_intCast_mul_cmEmbedding_mem {A : Subalgebra ℤ ℂ} (hω : cmOme
   rw [h_eq]
   exact add_mem (Subalgebra.intCast_mem _ _) (mul_mem (Subalgebra.intCast_mem _ _) hω)
 
+/-- Every additive subgroup of `ℂ` stable under multiplication by `cmOmega d` is stable under
+multiplication by every complex number of the form `m + n * cmOmega d` (`m, n : ℤ`). -/
+theorem mul_mem_of_exists_int_add_mul_cmOmega {S : Type*} [SetLike S ℂ] [AddSubgroupClass S ℂ]
+    {Λ : S} (hω : ∀ l ∈ Λ, cmOmega d * l ∈ Λ) {z : ℂ}
+    (hz : ∃ m n : ℤ, z = m + n * cmOmega d) {l : ℂ} (hl : l ∈ Λ) : z * l ∈ Λ := by
+  obtain ⟨m, n, rfl⟩ := hz
+  simpa [add_mul, mul_assoc] using add_mem (zsmul_mem hl m) (zsmul_mem (hω l hl) n)
+
 end TauCeti
 
 namespace PeriodPair

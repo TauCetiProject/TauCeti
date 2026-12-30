@@ -140,6 +140,12 @@ instance : Module.Free R (SplitWindowRing a N) :=
 instance : Module.Finite R (SplitWindowRing a N) :=
   ((monic_splitPole a N).mul (monic_splitPole a N)).finite_adjoinRoot
 
+/-- Without points `a i`, the window ring is the zero ring. -/
+instance [IsEmpty ι] : Subsingleton (SplitWindowRing a N) :=
+  subsingleton_of_zero_eq_one <| by
+    rw [← map_one (AdjoinRoot.mk _), eq_comm, AdjoinRoot.mk_eq_zero]
+    simp [splitPole]
+
 instance (j : Fin n) : Module.Free R (AdjoinRoot (splitDivisor a N ν j)) :=
   (monic_splitDivisor a N ν j).free_adjoinRoot
 

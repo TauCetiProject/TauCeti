@@ -356,7 +356,8 @@ private theorem exists_isTransversalChain (hP : P.IsTransversal) (m : Ideal B) [
     exact (IsLocalization.AtPrime.to_map_mem_maximal_iff S m x).mpr hx
   have hpd : ∀ z : S, (p : S) * z ∈ span {e 0} → z ∈ span {e 0} := fun z hz => by
     rw [← hspan0] at hz ⊢
-    exact mem_map_of_algebraMap_mul_mem m.primeCompl hI (by rwa [map_natCast])
+    exact mem_map_of_algebraMap_mul_mem m.primeCompl
+      (fun a ha => ⟨1, m.primeCompl.one_mem, by simpa using hI a ha⟩) (by rwa [map_natCast])
   have he0 : e 0 ∈ Ring.jacobson S :=
     hJ _ ((P.ideal_le_jacobson.trans (Ring.jacobson_le_of_isMaximal m)) (by simpa using hd))
   -- Transversality makes `d` distinguished near `m`: `δ(d) ∉ m`.

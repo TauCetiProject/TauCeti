@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Flow
 public import TauCeti.Geometry.Manifold.Morse.VectorFieldClass
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Trapping
 import TauCeti.Geometry.Manifold.Morse.Stable.Trajectory.Ball
 
 /-!
@@ -27,7 +28,10 @@ of nowhere vanishing vector fields for Turaev's homology relation, represented b
 which agree with the gradient of `f` outside such balls
 (`TauCeti.IsAdaptedPseudoGradient.IsCriticalPairing.vectorFieldClass`). It depends only on the
 trajectories and not on the balls: two systems of balls around the trajectories contain a common
-third one (`TauCeti.IsAdaptedPseudoGradient.IsCriticalPairing.vectorFieldClass_eq`).
+third one (`TauCeti.IsAdaptedPseudoGradient.IsCriticalPairing.vectorFieldClass_eq`). Balls around
+the trajectories also contain all nearby trajectories with the same ends, so the class does not
+change when the trajectories move between the same critical points
+(`TauCeti.IsAdaptedPseudoGradient.IsCriticalPairing.vectorFieldClass_eq_of_isPreconnected`).
 
 ## Main definitions
 
@@ -45,6 +49,8 @@ third one (`TauCeti.IsAdaptedPseudoGradient.IsCriticalPairing.vectorFieldClass_e
   with any cancelling balls which contain the trajectories.
 * `TauCeti.IsAdaptedPseudoGradient.IsCriticalPairing.vectorFieldClass_congr`: the class depends only
   on the union of the trajectories.
+* `TauCeti.IsAdaptedPseudoGradient.IsCriticalPairing.vectorFieldClass_eq_of_isPreconnected`: the
+  class does not change when the trajectories move continuously between the same critical points.
 
 ## References
 
@@ -100,6 +106,23 @@ theorem pairwise_disjoint_closure_orbit (h : hX.IsCriticalPairing y) :
     (hX.mem_closure_orbit_iff hpc).1 <| isClosed_closure.mem_of_tendsto (Flow.mem_unstableSet.1 hp)
       (.of_forall fun t ↦ (hX.flow.isInvariant_orbit _ t).closure (hX.flow.continuous_toFun t) hk)
   exact (h.existsUnique p hpc).unique (key hi) (key hj)
+
+/-- **Moving the points of a critical pairing.** If each trajectory of a family has the same two
+ends as the corresponding trajectory of a critical pairing, then the family is a critical pairing
+too. -/
+theorem of_forall_exists_mem {z : ι → M} (h : hX.IsCriticalPairing y)
+    (hyz : ∀ i, ∃ p q, y i ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q ∧
+      z i ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) : hX.IsCriticalPairing z := by
+  have hu (i : ι) (r : M) : z i ∈ hX.flow.unstableSet r ↔ y i ∈ hX.flow.unstableSet r := by
+    obtain ⟨p, q, hy, hz⟩ := hyz i
+    exact ⟨fun hr ↦ tendsto_nhds_unique (Flow.mem_unstableSet.1 hz.1)
+      (Flow.mem_unstableSet.1 hr) ▸ hy.1, fun hr ↦ tendsto_nhds_unique
+        (Flow.mem_unstableSet.1 hy.1) (Flow.mem_unstableSet.1 hr) ▸ hz.1⟩
+  have hs (i : ι) (r : M) : z i ∈ hX.flow.stableSet r ↔ y i ∈ hX.flow.stableSet r := by
+    obtain ⟨p, q, hy, hz⟩ := hyz i
+    exact ⟨fun hr ↦ Flow.eq_of_mem_stableSet_of_mem_stableSet hz.2 hr ▸ hy.2,
+      fun hr ↦ Flow.eq_of_mem_stableSet_of_mem_stableSet hy.2 hr ▸ hz.2⟩
+  exact ⟨by simpa only [hu, hs] using h.odd_add, by simpa only [hu, hs] using h.existsUnique⟩
 
 /-- A critical pairing is a finite family: a Morse function on a compact manifold has finitely many
 critical points. -/
@@ -222,6 +245,43 @@ theorem vectorFieldClass_congr (h : hX.IsCriticalPairing y) (h' : hX.IsCriticalP
   refine (closure_minimal ?_ (isClosed_iUnion_of_finite fun i ↦
     isClosed_closure (s := hX.flow.orbit (y i)))).trans (iUnion_subset hsub)
   exact ((subset_iUnion _ j).trans hyy').trans (iUnion_mono fun _ ↦ subset_closure)
+
+/-- **The class does not change when the trajectories move between the same critical points.** Let
+`A i` be preconnected sets such that all trajectories through `A i` have the same two ends. Then two
+critical pairings `y` and `z` with `y i ∈ A i` and `z i ∈ A i` have the same class of vector
+fields. -/
+theorem vectorFieldClass_eq_of_isPreconnected {z : ι → M} (h : hX.IsCriticalPairing y)
+    (h' : hX.IsCriticalPairing z) (hf : IsMorse 𝓘(ℝ, E) f) (hd : finrank ℝ E = 3) {A : ι → Set M}
+    (hA : ∀ i, IsPreconnected (A i))
+    (hends : ∀ i, ∃ p q, A i ⊆ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
+    (hy : ∀ i, y i ∈ A i) (hz : ∀ i, z i ∈ A i) :
+    h.vectorFieldClass hf hd = h'.vectorFieldClass hf hd := by
+  have := h.finite hf
+  have hpair {u : ι → M} (hu : u ∈ univ.pi A) : hX.IsCriticalPairing u :=
+    h.of_forall_exists_mem fun i ↦
+      let ⟨p, q, hpq⟩ := hends i
+      ⟨p, q, hpq (hy i), hpq (hu i (mem_univ i))⟩
+  -- The class is locally constant on the preconnected set `∏ i, A i`.
+  refine (isPreconnected_univ_pi hA).induction₂
+    (fun u v ↦ ∀ (hu : hX.IsCriticalPairing u) (hv : hX.IsCriticalPairing v),
+      hu.vectorFieldClass hf hd = hv.vectorFieldClass hf hd)
+    (fun u hu ↦ ?_) (fun u v w _ hv _ huv hvw hu hw ↦ (huv hu (hpair hv)).trans (hvw _ hw))
+    (fun u v _ _ huv hv hu ↦ (huv hu hv).symm) (fun i _ ↦ hy i) (fun i _ ↦ hz i) h h'
+  obtain ⟨B, hB⟩ := (hpair hu).exists_cancellingBalls hf hd (fun _ ↦ isOpen_univ)
+    fun _ ↦ subset_univ _
+  have hBu (i : ι) : closure (hX.flow.orbit (u i)) ⊆ B.support := by
+    rw [B.support_def]
+    exact subset_iUnion_of_subset i (hB i).1
+  have hnear : ∀ᶠ v in 𝓝[univ.pi A] u, ∀ i, closure (hX.flow.orbit (v i)) ⊆ B.support := by
+    refine Filter.eventually_all.2 fun i ↦ ?_
+    obtain ⟨p, q, hpq⟩ := hends i
+    have hui := hpq (hu i (mem_univ i))
+    refine (tendsto_nhdsWithin_iff.2 ⟨((continuous_apply i).tendsto u).mono_left
+      nhdsWithin_le_nhds, ?_⟩).eventually
+        (hX.eventually_closure_orbit_subset hf hui.1 hui.2 B.isOpen_support (hBu i))
+    filter_upwards [self_mem_nhdsWithin] with v hv using hpq (hv i (mem_univ i))
+  filter_upwards [hnear] with v hv hu hv'
+  rw [hu.vectorFieldClass_eq hf hd B hBu, hv'.vectorFieldClass_eq hf hd B hv]
 
 end IsCriticalPairing
 

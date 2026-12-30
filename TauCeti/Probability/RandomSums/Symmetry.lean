@@ -71,11 +71,12 @@ theorem SymmetricLaw.map_prod_smul [MeasurableSpace 𝕜] [MeasurableSMul₂ �
     (hμ.mono fun a ha ↦ by simpa using (hν a ha).map_eq)
   simpa [Function.comp_def] using (measurePreserving_snd.comp hp).map_eq
 
-/-- For a symmetric law `ν`, multiplying the coordinates by scalars of modulus one preserves the
-product law of independent coefficients with law `ν`. -/
-theorem SymmetricLaw.measurePreserving_smul_pi [Fintype ι] {ν : Measure 𝕜} [SigmaFinite ν]
-    (hν : SymmetricLaw 𝕜 id ν) {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ = 1) :
-    MeasurePreserving (fun z : ι → 𝕜 ↦ a • z) (Measure.pi fun _ : ι ↦ ν)
+/-- For a field-symmetric law `ν` of vectors, multiplying the coordinates by scalars of modulus one
+preserves the product law of independent vectors with law `ν`. -/
+theorem SymmetricLaw.measurePreserving_smul_pi [Fintype ι] [MeasurableConstSMul 𝕜 E]
+    {ν : Measure E} [SigmaFinite ν] (hν : SymmetricLaw 𝕜 (id : E → E) ν) {a : ι → 𝕜}
+    (ha : ∀ i, ‖a i‖ = 1) :
+    MeasurePreserving (fun z : ι → E ↦ a • z) (Measure.pi fun _ : ι ↦ ν)
       (Measure.pi fun _ : ι ↦ ν) :=
   measurePreserving_pi _ _ (f := fun i z ↦ a i • z) fun i ↦
     ⟨measurable_const_smul (a i), by

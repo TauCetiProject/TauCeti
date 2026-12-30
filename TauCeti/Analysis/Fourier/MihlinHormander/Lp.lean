@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fourier.MihlinHormander
 import TauCeti.Analysis.Fourier.Multiplier.L2
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 import TauCeti.Analysis.Fourier.Multiplier.TemperedDistribution
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The Mihlin–Hörmander operator on `Lᵖ` for symbols singular at the origin
@@ -99,11 +100,9 @@ theorem exists_fourierMultiplierBound_smul_id_of_norm_iteratedFDeriv_le [Nontriv
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le (F := F) hN hp hp_top
   refine ⟨C, fun {m} hm {A} hmA ↦ ?_⟩
-  have hmem : MemLp m (∞ : ℝ≥0∞) volume := by
-    refine memLp_top_of_bound
-      (measurable_of_continuousOn_compl_singleton 0 hm.continuousOn).aestronglyMeasurable A ?_
-    filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-    simpa using hmA 0 (Nat.zero_le _) ξ hξ
+  have hmem : MemLp m ∞ volume :=
+    hm.continuousOn.memLp_top_of_bound_compl_singleton A fun ξ hξ ↦ by
+      simpa using hmA 0 (Nat.zero_le _) ξ hξ
   refine ((fourierMultiplierBound_smul_id_iff hp_top (hmem.toLp m) (C * A)).2 fun f _ ↦ ?_).congr ?_
   · simpa only [ENNReal.coe_mul] using hC hm hmA (hmem.toLp m) hmem.coeFn_toLp f
   · filter_upwards [hmem.coeFn_toLp] with ξ hξ

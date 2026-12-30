@@ -27,7 +27,8 @@ This is the form in which the number of lines of `k^n` enters bounds by powers o
 those for the step weights of Kneser's neighbour method.
 
 In the other direction, a projective space of positive dimension has at least three points, over
-any division ring.
+any division ring, and it is infinite over an infinite one. For `ℙ(k^ι)` positive dimension means
+that `ι` has at least two elements.
 
 ## Main results
 
@@ -35,6 +36,8 @@ any division ring.
 * `Projectivization.cast_card_pi_mul_le_pow`: the same bound read in an ordered ring, with the
   subtraction `#k − 1` taken there.
 * `Projectivization.three_le_enatCard`: `ℙ k V` has at least three points when `1 < rank k V`.
+* `Projectivization.infinite_of_one_lt_rank`: `ℙ k V` is infinite when `k` is and `1 < rank k V`.
+* `Projectivization.instInfinitePi`: `ℙ(k^ι)` is infinite when `k` is, for a nontrivial `ι`.
 -/
 
 public section
@@ -70,5 +73,24 @@ theorem three_le_enatCard {k V : Type*} [DivisionRing k] [AddCommGroup V] [Modul
   obtain ⟨u, hu⟩ : ∃ u : V, u ≠ 0 := (rank_pos_iff_exists_ne_zero (R := k)).1 (zero_lt_one.trans h)
   obtain ⟨v, huv⟩ := exists_linearIndependent_pair_of_one_lt_rank h hu
   simpa using ENat.card_le_card_of_injective (injective_mk_pair_add huv)
+
+/-- Over an infinite division ring, a projective space of positive dimension is infinite: it
+contains the points `[u + a v]` for linearly independent vectors `u` and `v`. -/
+theorem infinite_of_one_lt_rank {k V : Type*} [DivisionRing k] [Infinite k] [AddCommGroup V]
+    [Module k V] (h : 1 < Module.rank k V) : Infinite (ℙ k V) := by
+  obtain ⟨u, hu⟩ : ∃ u : V, u ≠ 0 := (rank_pos_iff_exists_ne_zero (R := k)).1 (zero_lt_one.trans h)
+  obtain ⟨v, huv⟩ := exists_linearIndependent_pair_of_one_lt_rank h hu
+  exact .of_injective _ (injective_mk_add_smul huv)
+
+/-- Over an infinite division ring `k`, the projective space `ℙ(k^ι)` is infinite when `ι` has at
+least two elements. -/
+instance instInfinitePi (k : Type*) {ι : Type*} [DivisionRing k] [Infinite k] [Nontrivial ι] :
+    Infinite (ℙ k (ι → k)) := by
+  classical
+  obtain ⟨i, j, hij⟩ := exists_pair_ne ι
+  have h : LinearIndependent k ![(Pi.single i 1 : ι → k), Pi.single j 1] :=
+    LinearIndependent.pair_iff.2 fun a b h ↦
+      ⟨by simpa [hij] using congrFun h i, by simpa [hij.symm] using congrFun h j⟩
+  exact .of_injective _ (injective_mk_add_smul h)
 
 end Projectivization
