@@ -102,21 +102,20 @@ theorem coe_qExpansionCoeffCharDefinedOverₗ_apply (n : ℕ) (f : charDefinedOv
     (qExpansionCoeffCharDefinedOverₗ n f : ℂ) = (qExpansion 1 f.val).coeff n :=
   coe_qExpansionCoeffDefinedOverₗ_apply n _
 
-/-- The constant coefficient of a cusp form defined over the coefficient field vanishes. -/
+/-- The constant coefficient of a cusp form of character `χ` defined over `K` vanishes. -/
 @[simp]
 theorem qExpansionCoeffCharDefinedOverₗ_zero (f : charDefinedOver K k χ) :
     qExpansionCoeffCharDefinedOverₗ 0 f = 0 := by
-  apply Subtype.ext
-  simpa only [coe_qExpansionCoeffCharDefinedOverₗ_apply, ZeroMemClass.coe_zero] using
-    CuspFormClass.qExpansion_coeff_zero f.val one_pos (one_mem_strictPeriods_Gamma1_map N)
+  simpa only [qExpansionCoeffDefinedOverₗ_inclusion_apply] using
+    qExpansionCoeffDefinedOverₗ_zero (Submodule.inclusion charDefinedOver_le_definedOver f)
 
 /-- The Fourier coefficients at infinity determine a form of character `χ` defined over `K`. -/
 theorem charDefinedOver_ext {f g : charDefinedOver K k χ}
     (h : ∀ n, qExpansionCoeffCharDefinedOverₗ n f = qExpansionCoeffCharDefinedOverₗ n g) :
     f = g := by
-  apply Subtype.ext
-  exact CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N) <|
-    PowerSeries.ext fun n ↦ by simpa using congrArg ((↑) : K → ℂ) (h n)
+  apply Submodule.inclusion_injective charDefinedOver_le_definedOver
+  refine definedOver_ext fun n ↦ ?_
+  simpa only [qExpansionCoeffDefinedOverₗ_inclusion_apply] using h n
 
 /-- **The character of a nonzero form defined over `K` takes its values in `K`**: the diamond
 translate `⟨u⟩ f = χ(u) f` is again defined over `K`. So `charDefinedOver K k χ` is zero unless `χ`

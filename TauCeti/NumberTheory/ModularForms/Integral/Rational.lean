@@ -135,6 +135,22 @@ theorem coe_qExpansionCoeffDefinedOverₗ_apply (n : ℕ) (f : definedOver K N k
     (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n) _ f).trans
     (CuspForm.qExpansionCoeffₗ_apply ..)
 
+/-- The constant coefficient of a cusp form defined over the coefficient field vanishes. -/
+@[simp]
+theorem qExpansionCoeffDefinedOverₗ_zero (f : definedOver K N k) :
+    qExpansionCoeffDefinedOverₗ 0 f = 0 := by
+  apply Subtype.ext
+  simpa only [coe_qExpansionCoeffDefinedOverₗ_apply, ZeroMemClass.coe_zero] using
+    CuspFormClass.qExpansion_coeff_zero f.val one_pos (one_mem_strictPeriods_Gamma1_map N)
+
+/-- The Fourier coefficients at infinity determine a cusp form defined over the coefficient
+field. -/
+theorem definedOver_ext {f g : definedOver K N k}
+    (h : ∀ n, qExpansionCoeffDefinedOverₗ n f = qExpansionCoeffDefinedOverₗ n g) : f = g := by
+  apply Subtype.ext
+  exact CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N) <|
+    PowerSeries.ext fun n ↦ by simpa using congrArg ((↑) : K → ℂ) (h n)
+
 /-- If the coefficient field is the fraction field of `R`, one nonzero scalar in `R`
 clears the denominators of all Fourier coefficients of a form defined over that field. -/
 theorem exists_ne_zero_smul_qExpansionCoeffDefinedOverₗ_mem [NeZero N]

@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
 import TauCeti.RingTheory.MvPowerSeries.BaseChange
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # Scalar extension of the coefficient-integral cusp lattice
@@ -55,36 +56,49 @@ variable [Algebra O K] [IsScalarTower O K ℂ]
 in `ℂ`. -/
 scoped instance isScalarTower_subring_intermediateField :
     IsScalarTower O K (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :=
-  IsScalarTower.of_algebraMap_smul fun r f ↦ by
-    rw [← IsScalarTower.algebraMap_smul ℂ (algebraMap O K r),
-      ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_smul ℂ]
+  IsScalarTower.to₁₂₄ O K ℂ _
 
 /-- The integral cusp lattice embeds in the coefficient-rational space when the coefficient
 ring is contained in the coefficient field. -/
 def charIntegralToCharDefinedOverₗ : charIntegral O k χ →ₗ[O] charDefinedOver K k χ :=
-  (charIntegral O k χ).subtype.codRestrict ((charDefinedOver K k χ).restrictScalars O) fun f ↦
+  Submodule.inclusion (show _ ≤ (charDefinedOver K k χ).restrictScalars O from fun _ hf ↦
     mem_charDefinedOver_of_mem_charIntegral (K := K) (fun z hz ↦ by
-      let r : O := ⟨z, hz⟩
-      change (algebraMap O ℂ r) ∈ K
-      rw [IsScalarTower.algebraMap_apply O K ℂ]
-      exact (algebraMap O K r).property) f.property
+      have hr := (algebraMap O K (⟨z, hz⟩ : O)).property
+      rw [← IntermediateField.algebraMap_apply, ← IsScalarTower.algebraMap_apply O K ℂ,
+        Algebra.algebraMap_ofSubsemiring_apply] at hr
+      exact hr) hf)
 
 /-- Inclusion in the coefficient-rational space leaves the underlying cusp form unchanged. -/
 @[simp]
 theorem coe_charIntegralToCharDefinedOverₗ_apply (f : charIntegral O k χ) :
     (charIntegralToCharDefinedOverₗ (K := K) O f).val = f.val := by
   unfold charIntegralToCharDefinedOverₗ
-  exact LinearMap.codRestrict_apply _ _ f
+  exact Submodule.coe_inclusion _ f
+
+/-- The inclusion of the integral lattice into the coefficient-rational space is injective. -/
+theorem charIntegralToCharDefinedOverₗ_injective :
+    Function.Injective (charIntegralToCharDefinedOverₗ (K := K) (k := k) (χ := χ) O) := by
+  unfold charIntegralToCharDefinedOverₗ
+  exact Submodule.inclusion_injective _
+
+/-- Including an integral form in the complex character space through the rational space
+agrees with the direct inclusion. -/
+@[simp]
+theorem charDefinedOverInclusion_charIntegralToCharDefinedOverₗ_apply (f : charIntegral O k χ) :
+    charDefinedOverInclusion K k χ (charIntegralToCharDefinedOverₗ O f) =
+      charIntegralInclusion O k χ f := by
+  apply Subtype.ext
+  rw [coe_charDefinedOverInclusion_apply, coe_charIntegralToCharDefinedOverₗ_apply,
+    coe_charIntegralInclusion_apply]
 
 /-- The integral coefficient maps to the corresponding coefficient in the field. -/
 theorem algebraMap_coeff_qExpansionCharIntegralₗ (n : ℕ) (f : charIntegral O k χ) :
     algebraMap O K ((qExpansionCharIntegralₗ O k χ f).coeff n) =
       qExpansionCoeffCharDefinedOverₗ n (charIntegralToCharDefinedOverₗ O f) := by
-  apply K.subtype_injective
-  change algebraMap K ℂ (algebraMap O K _) = _
-  rw [← IsScalarTower.algebraMap_apply O K ℂ]
-  exact (coe_coeff_qExpansionCharIntegralₗ_apply f n).trans
-    (coe_qExpansionCoeffCharDefinedOverₗ_apply n (charIntegralToCharDefinedOverₗ O f)).symm
+  apply FaithfulSMul.algebraMap_injective K ℂ
+  rw [← IsScalarTower.algebraMap_apply O K ℂ, Algebra.algebraMap_ofSubsemiring_apply,
+    IntermediateField.algebraMap_apply, coe_coeff_qExpansionCharIntegralₗ_apply,
+    coe_qExpansionCoeffCharDefinedOverₗ_apply, coe_charIntegralToCharDefinedOverₗ_apply]
 
 /-- The image of the integral cusp lattice spans the coefficient-rational space over the
 fraction field. -/
@@ -102,34 +116,30 @@ theorem span_range_charIntegralToCharDefinedOverₗ [NeZero N] [IsFractionRing O
         ← IsScalarTower.algebraMap_apply O K ℂ, IntermediateField.algebraMap_apply] at hm
       exact hm
     refine ⟨d, d.val.property, fun hd ↦ nonZeroDivisors.ne_zero d.property (Subtype.ext hd), ?_⟩
-    change algebraMap O ℂ d.val * z ∈ O
-    rw [mul_comm, he]
+    rw [← Algebra.algebraMap_ofSubsemiring_apply O d.val, mul_comm, he,
+      Algebra.algebraMap_ofSubsemiring_apply]
     exact a.property
   obtain ⟨d, hd, hf⟩ := exists_smul_mem_charIntegral (O := O) hK f.property
   exact ⟨d, mem_nonZeroDivisors_iff_ne_zero.mpr hd, ⟨⟨_, hf⟩, rfl⟩⟩
 
-/-- Over a Noetherian coefficient ring the integral cusp lattice has full image in the
-coefficient-rational cusp space over the fraction field. -/
+/-- A finitely generated integral cusp lattice has full image in the coefficient-rational
+cusp space over the fraction field. -/
 instance isFullLattice_range_charIntegralToCharDefinedOverₗ
-    [NeZero N] [IsFractionRing O K] [IsNoetherianRing O] :
+    [NeZero N] [IsFractionRing O K] [Module.Finite O (charIntegral O k χ)] :
     (charIntegralToCharDefinedOverₗ (K := K) (k := k) (χ := χ) O).range.IsFullLattice K where
   toIsLattice := Submodule.IsLattice.of_fg K (Submodule.fg_range _)
   span_eq_top := span_range_charIntegralToCharDefinedOverₗ O
 
 /-- Inclusion in the coefficient-rational space intertwines the integral and rational
 Hecke actions. -/
+@[simp]
 theorem charIntegralToCharDefinedOverₗ_heckeTCharIntegral_apply [NeZero N]
     (hχ : ∀ u, (χ u : ℂ) ∈ O) (n : ℕ) (f : charIntegral O k χ) :
     charIntegralToCharDefinedOverₗ O (heckeTCharIntegral O k χ hχ n f) =
       heckeTCharDefinedOver K k χ n (charIntegralToCharDefinedOverₗ O f) := by
-  have h : charIntegralInclusion O k χ f =
-      charDefinedOverInclusion K k χ (charIntegralToCharDefinedOverₗ O f) :=
-    Subtype.ext <| by
-      rw [coe_charIntegralInclusion_apply, coe_charDefinedOverInclusion_apply,
-        coe_charIntegralToCharDefinedOverₗ_apply]
   apply Subtype.ext
   rw [coe_charIntegralToCharDefinedOverₗ_apply, coe_heckeTCharIntegral_apply,
-    coe_heckeTCharDefinedOver_apply, h]
+    coe_heckeTCharDefinedOver_apply, charDefinedOverInclusion_charIntegralToCharDefinedOverₗ_apply]
 
 end FractionField
 
@@ -217,12 +227,8 @@ theorem mem_smul_top_charIntegral_iff (f : charIntegral O k χ) {r : O} :
     f ∈ r • (⊤ : Submodule O (charIntegral O k χ)) ↔
       ∀ n, r ∣ (qExpansionCharIntegralₗ O k χ f).coeff n := by
   rw [← comap_qExpansionCharIntegralₗ_smul_top, Submodule.mem_comap,
-    Submodule.mem_smul_top_iff_exists]
-  refine ⟨fun ⟨g, hg⟩ n ↦ ⟨g.coeff n, ?_⟩, fun h ↦ ?_⟩
-  · rw [← hg, map_smul, smul_eq_mul]
-  · choose a ha using h
-    exact ⟨PowerSeries.mk a, PowerSeries.ext fun n ↦ by
-      rw [map_smul, smul_eq_mul, PowerSeries.coeff_mk, ← ha]⟩
+    Submodule.mem_smul_top_iff_exists, ← PowerSeries.C_dvd_iff_dvd_coeff]
+  simp only [PowerSeries.smul_eq_C_mul, dvd_def, eq_comm]
 
 /-- Reduction modulo a principal ideal embeds the quotient tensor of the cusp lattice
 into formal power series over the quotient ring. -/
