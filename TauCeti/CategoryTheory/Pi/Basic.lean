@@ -9,13 +9,19 @@ public import Mathlib.CategoryTheory.Pi.Basic
 public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 
 /-!
 # Products of functors
 
+The equivalence `Pi.boolEquivalence` splits a product indexed by `Bool` into its
+`false` and `true` factors, in that order.
+
 For families of functors `G i : A i ⥤ B i`, the product functor `Functor.pi G` is fully faithful
 when every `G i` is (`CategoryTheory.Functor.FullyFaithful.pi`), and essentially surjective when
-every `G i` is (`CategoryTheory.Functor.essSurj_pi`). The automorphism group of an object of a
+every `G i` is (`CategoryTheory.Functor.essSurj_pi`). A functor to a product category given by
+its components is faithful if and only if the components are jointly faithful
+(`CategoryTheory.Functor.faithful_pi'_iff`). The automorphism group of an object of a
 product category is the product of the automorphism groups of its components
 (`CategoryTheory.Pi.autMulEquiv`). Any functor out of a product category sends a tuple of
 identities to the identity (`CategoryTheory.Functor.map_pi_id`) and a tuple of composites to the
@@ -25,6 +31,47 @@ composite of the images (`CategoryTheory.Functor.map_pi_comp`).
 @[expose] public section
 
 namespace CategoryTheory
+
+section
+
+universe v u
+
+variable (C : Bool → Type u) [∀ i, Category.{v} (C i)]
+
+/-- A product of categories indexed by `Bool` is equivalent to the binary product
+of the categories at `false` and `true`, in that order. -/
+@[simps! functor_obj_fst functor_obj_snd functor_map_fst functor_map_snd]
+def Pi.boolEquivalence : (∀ i, C i) ≌ C false × C true where
+  functor := Functor.prod' (Pi.eval C false) (Pi.eval C true)
+  inverse := Functor.pi' (fun i => match i with
+    | false => Prod.fst _ _
+    | true => Prod.snd _ _)
+  unitIso := NatIso.pi' (fun i => match i with
+    | false => Iso.refl _
+    | true => Iso.refl _)
+  counitIso := Iso.refl _
+
+/-- The inverse sends the false component to the false entry of the object tuple. -/
+@[simp]
+lemma Pi.boolEquivalence_inverse_obj_false (X : C false × C true) :
+    (Pi.boolEquivalence C).inverse.obj X false = X.1 := (rfl)
+
+/-- The inverse sends the false component to the false entry of the morphism tuple. -/
+@[simp]
+lemma Pi.boolEquivalence_inverse_map_false {X Y : C false × C true} (f : X ⟶ Y) :
+    (Pi.boolEquivalence C).inverse.map f false = f.1 := (rfl)
+
+/-- The inverse sends the true component to the true entry of the object tuple. -/
+@[simp]
+lemma Pi.boolEquivalence_inverse_obj_true (X : C false × C true) :
+    (Pi.boolEquivalence C).inverse.obj X true = X.2 := (rfl)
+
+/-- The inverse sends the true component to the true entry of the morphism tuple. -/
+@[simp]
+lemma Pi.boolEquivalence_inverse_map_true {X Y : C false × C true} (f : X ⟶ Y) :
+    (Pi.boolEquivalence C).inverse.map f true = f.2 := (rfl)
+
+end
 
 variable {I : Type*} {A B : I → Type*} [∀ i, Category (A i)] [∀ i, Category (B i)]
 
@@ -40,6 +87,13 @@ instance Functor.essSurj_pi (G : ∀ i, A i ⥤ B i) [∀ i, (G i).EssSurj] :
     (Functor.pi G).EssSurj where
   mem_essImage Y :=
     ⟨fun i ↦ (G i).objPreimage (Y i), ⟨Pi.isoMk fun i ↦ (G i).objObjPreimageIso (Y i)⟩⟩
+
+/-- A functor to an indexed product of categories, given by its components, is faithful if and only
+if the components are jointly faithful. -/
+theorem Functor.faithful_pi'_iff {C : Type*} [Category* C] (F : ∀ i, C ⥤ A i) :
+    (Functor.pi' F).Faithful ↔ JointlyFaithful F where
+  mp _ := ⟨fun h ↦ (Functor.pi' F).map_injective (by ext i; simpa using h i)⟩
+  mpr hF := ⟨fun h ↦ hF.map_injective fun i ↦ by simpa using congrFun h i⟩
 
 variable {D : Type*} [Category* D] (Φ : (∀ i, A i) ⥤ D)
 

@@ -33,6 +33,8 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
 
 ## Main results
 
+* `TauCeti.CombinatorialClass.count_sigma`: the class whose objects of size `n` are the elements of
+  `X n` has `Nat.card (X n)` objects of size `n`.
 * `TauCeti.CombinatorialClass.ogf_eq_X_pow_mul`: an equivalence that raises every size by `m`
   multiplies the ordinary generating function by `x ^ m`;
   `TauCeti.CombinatorialClass.powerSeriesMk_natCard_eq_X_pow_mul` is the same rule for two types
@@ -225,6 +227,22 @@ theorem FiniteSizes.size_ne_zero (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : 
 theorem FiniteSizes.finite_setOf_size_le (hA : A.FiniteSizes) (n : ℕ) :
     {a : A.Carrier | A.size a ≤ n}.Finite :=
   (Set.finite_le_nat n).preimage' fun k _ => Set.finite_coe_iff.1 ((finiteSizes_iff A).1 hA k)
+
+/-! ### Classes given by their objects of each size -/
+
+/-- The class whose objects of size `n` are the elements of `X n` has `Nat.card (X n)` objects of
+size `n`. -/
+@[simp]
+theorem count_sigma (X : ℕ → Type u) (n : ℕ) :
+    count ⟨Σ n, X n, fun t => t.1⟩ n = Nat.card (X n) := by
+  rw [count_def]
+  exact Nat.card_congr (Equiv.sigmaSubtype (β := X) n)
+
+/-- The class whose objects of size `n` are the elements of `X n` has finite sizes when every `X n`
+is finite. -/
+theorem finiteSizes_sigma (X : ℕ → Type u) [∀ n, Finite (X n)] :
+    FiniteSizes ⟨Σ n, X n, fun t => t.1⟩ :=
+  (finiteSizes_iff _).2 fun n => Finite.of_equiv (X n) (Equiv.sigmaSubtype (β := X) n).symm
 
 /-! ### The atomic class -/
 

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.Currying
 public import TauCeti.AlgebraicTopology.SimplicialObject.Bisimplicial
 public import TauCeti.AlgebraicTopology.SimplicialObject.Multisimplicial.Diagonal
+public import TauCeti.CategoryTheory.Pi.Basic
 
 /-!
 # Two directions of a multisimplicial object
@@ -22,9 +22,8 @@ identifies restriction to constant tuples with `diag`.
 
 * Y. Liu and W. Zheng, *Enhanced six operations and base change theorem for higher
   Artin stacks*, arXiv:1211.5948v4, Proposition 2.2.4, for multisimplicial diagrams.
-* `CategoryTheory.Pi.optionEquivalence` for splitting a product of categories.
+* `CategoryTheory.Pi.boolEquivalence` for splitting the two directions.
 * `CategoryTheory.Functor.currying` and `CategoryTheory.Equivalence.congrLeft`.
-* `CategoryTheory.MonoidalCategory.externalProductCompDiagIso` for the external product case.
 -/
 
 public section
@@ -44,16 +43,41 @@ variable (C : Type u) [Category.{v} C]
   inverse_obj_obj_map inverse_obj_map_app inverse_map_app_app]
 def bisimplicialEquivalence :
     SimplicialObject (SimplicialObject C) ≌ ((Bool → SimplexCategoryᵒᵖ) ⥤ C) :=
-  let e : (Bool → SimplexCategoryᵒᵖ) ≌ SimplexCategoryᵒᵖ × SimplexCategoryᵒᵖ :=
-    { functor := Functor.prod' (Pi.eval _ false) (Pi.eval _ true)
-      inverse := Functor.pi' (fun b => match b with
-        | false => Prod.fst _ _
-        | true => Prod.snd _ _)
-      unitIso := NatIso.pi' (fun b => match b with
-        | false => Iso.refl _
-        | true => Iso.refl _)
-      counitIso := Iso.refl _ }
-  Functor.currying.trans e.symm.congrLeft
+  Functor.currying.trans (Pi.boolEquivalence (fun _ => SimplexCategoryᵒᵖ)).symm.congrLeft
+
+/-- The forward unit map acts by the identity in each pair of degrees. -/
+@[simp]
+lemma bisimplicialEquivalence_unitIso_hom_app_app_app
+    (X : SimplicialObject (SimplicialObject C)) (m n : SimplexCategoryᵒᵖ) :
+    (((bisimplicialEquivalence C).unitIso.hom.app X).app m).app n =
+      𝟙 ((X.obj m).obj n) := by
+  simp [bisimplicialEquivalence, Equivalence.trans, Equivalence.symm,
+    Pi.boolEquivalence]
+
+/-- The inverse unit map acts by the identity in each pair of degrees. -/
+@[simp]
+lemma bisimplicialEquivalence_unitIso_inv_app_app_app
+    (X : SimplicialObject (SimplicialObject C)) (m n : SimplexCategoryᵒᵖ) :
+    (((bisimplicialEquivalence C).unitIso.inv.app X).app m).app n =
+      𝟙 ((X.obj m).obj n) := by
+  simp [bisimplicialEquivalence, Equivalence.trans, Equivalence.unitInv,
+    Equivalence.symm, Pi.boolEquivalence]
+
+/-- The forward counit map acts by transport along Boolean tuple reconstruction. -/
+@[simp]
+lemma bisimplicialEquivalence_counitIso_hom_app_app
+    (Y : (Bool → SimplexCategoryᵒᵖ) ⥤ C) (n : Bool → SimplexCategoryᵒᵖ) :
+    ((bisimplicialEquivalence C).counitIso.hom.app Y).app n =
+      Y.map ((Pi.boolEquivalence (fun _ => SimplexCategoryᵒᵖ)).unitIso.inv.app n) := by
+  simp [bisimplicialEquivalence, Equivalence.trans, Equivalence.symm]
+
+/-- The inverse counit map acts by transport along Boolean tuple reconstruction. -/
+@[simp]
+lemma bisimplicialEquivalence_counitIso_inv_app_app
+    (Y : (Bool → SimplexCategoryᵒᵖ) ⥤ C) (n : Bool → SimplexCategoryᵒᵖ) :
+    ((bisimplicialEquivalence C).counitIso.inv.app Y).app n =
+      Y.map ((Pi.boolEquivalence (fun _ => SimplexCategoryᵒᵖ)).unitIso.hom.app n) := by
+  simp [bisimplicialEquivalence, Equivalence.trans, Equivalence.counitInv, Equivalence.symm]
 
 /-- After identifying the two indexing categories, the multisimplicial diagonal
 is naturally isomorphic to the diagonal of bisimplicial objects. -/
