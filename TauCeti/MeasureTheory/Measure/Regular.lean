@@ -150,7 +150,8 @@ theorem InnerRegularWRT.add {p q : Set α → Prop} (hp : ∀ s t, p s → p t �
 
 variable [TopologicalSpace α]
 
-/-- Let `C n` be sets of finite measure, `W n` open sets and `e n > 0`. The part of a set `A` in the
+/-- Let `μ` be an outer regular measure. Consider a countable family of triples `(C n, W n, e n)`
+with `C n` of finite measure, `W n` open and `e n > 0`. The part of a set `A` in the
 union of the sets `C n ∩ W n` has an open neighborhood `U` such that, for every set `B`, the
 measure of the part of `U` in `B` outside the measurable hull of `A` is at most any common upper
 bound `b` of the numbers `e n` for which `W n` meets `B`. -/
