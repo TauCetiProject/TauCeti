@@ -22,13 +22,15 @@ injective; and it is stated for an arbitrary tower rather than for a specific co
 that a caller with any surjectively-presented intermediate field can use it.
 
 The inseparable degree is a natural number that is zero for a transcendental extension
-(`Field.isAlgebraic_of_finInsepDegree_ne_zero`), so Mathlib's tower law for the inseparable degree
-over an algebraic lower step holds in every tower.
+(`TauCeti.Field.isAlgebraic_of_finInsepDegree_ne_zero`), so Mathlib's tower law for the inseparable
+degree over an algebraic lower step holds in every tower.
 
 ## Main results
 
-* `Field.isAlgebraic_of_finInsepDegree_ne_zero`: an extension with `[L : K]_i ≠ 0` is algebraic.
-* `Field.finInsepDegree_mul_finInsepDegree`: `[E : K]_i · [L : E]_i = [L : K]_i` in every tower.
+* `TauCeti.Field.isAlgebraic_of_finInsepDegree_ne_zero`: an extension with `[L : K]_i ≠ 0` is
+  algebraic.
+* `TauCeti.Field.finInsepDegree_mul_finInsepDegree`: `[E : K]_i · [L : E]_i = [L : K]_i` in every
+  tower.
 * `Field.finSepDegree_eq_of_surjective`: `[L : E]_s = [L : K]_s`.
 * `Field.finInsepDegree_eq_of_surjective`: `[L : E]_i = [L : K]_i`.
 -/
@@ -36,6 +38,8 @@ over an algebraic lower step holds in every tower.
 public section
 
 variable {K L : Type*} [Field K] [Field L]
+
+namespace TauCeti
 
 /-- **A transcendental extension has inseparable degree zero** (as a natural number): `L` then has
 infinite degree over the separable closure of `K` in it. -/
@@ -56,6 +60,8 @@ theorem Field.finInsepDegree_mul_finInsepDegree (E : Type*) [Field E] [Algebra K
     by_contra h
     have := Field.isAlgebraic_of_finInsepDegree_ne_zero h
     exact hE (.tower_bot K E L)
+
+end TauCeti
 
 /-- **The separable degree is unchanged by a surjective base change.** Use this to move a
 separable degree between an intermediate field and a field presented as mapping onto it. -/

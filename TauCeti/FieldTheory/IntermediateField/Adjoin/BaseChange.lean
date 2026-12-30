@@ -277,10 +277,7 @@ theorem finInsepDegree_dvd_of_adjoin_image_eq_top {K K₁ L E : Type*} [Field K]
   let : Algebra S L' := ((algebraMap S E).codRestrict L'.toSubring
     fun x ↦ subset_adjoin L _ ⟨x, rfl⟩).toAlgebra
   have : IsScalarTower S L' E := .of_algebraMap_eq fun x ↦ rfl
-  have hgen' : IntermediateField.adjoin L' (algebraMap K₁ E '' s) = ⊤ := by
-    refine restrictScalars_injective L ?_
-    rw [restrictScalars_top, ← top_le_iff, ← hgen]
-    exact adjoin_le_iff.2 (subset_adjoin L' _)
+  have hgen' := adjoin_eq_top_of_adjoin_eq_top (E := L') L hgen
   have hins := isPurelyInseparable_of_adjoin_image_eq_top S hgen'
   have hdvd := finrank_dvd_of_adjoin_image_eq_top (K := S) hgen'
   rwa [← Field.finInsepDegree_mul_finInsepDegree (K := L) L',

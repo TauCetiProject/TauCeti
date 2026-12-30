@@ -158,8 +158,7 @@ private theorem towerTransfer_towerTransfer_singleton [Normal F E] (hp : (finran
   have hX : algebraMap (RatFunc F) (RatFunc E) RatFunc.X = RatFunc.X := by simp
   have : FiniteDimensional (RatFunc F) (RatFunc E) := .of_finrank_pos (by
     rw [finrank_ratFunc_eq_finrank hX]; exact finrank_pos)
-  obtain ⟨s, hs⟩ := fg_top (RatFunc F) (RatFunc E)
-  have ht : adjoin (RatFunc F) {b | b ∈ s.toList} = ⊤ := by simpa using hs
+  obtain ⟨t, ht⟩ := TauCeti.IntermediateField.exists_list_adjoin_eq_top (RatFunc F) (RatFunc E)
   have hxy : towerTransfer hK' n x = -degreeRatFuncInftyResidue E n y := Subtype.ext (by
     rw [coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue hK' e' he' hx hy₀',
       NegMemClass.coe_neg, coe_degreeRatFuncInftyResidue_apply])
@@ -286,22 +285,20 @@ private theorem towerTransfer_cons_eq_towerTransfer_towerTransfer (F₁ : Interm
   have : FiniteDimensional F⟮a⟯ F₁⟮a⟯ := .right F _ _
   have hg : algebraMap F⟮a⟯ F₁⟮a⟯ (AdjoinSimple.gen F a) = AdjoinSimple.gen F₁ a :=
     TauCeti.IntermediateField.adjoinBaseChange_gen F F₁ a
-  obtain ⟨s, hs⟩ := fg_top F⟮a⟯ F₁⟮a⟯
-  obtain ⟨t, ht⟩ := fg_top F₁⟮a⟯ E
-  have hs' : adjoin F⟮a⟯ {b | b ∈ s.toList} = ⊤ := by simpa using hs
-  have ht' : adjoin F₁⟮a⟯ {b | b ∈ t.toList} = ⊤ := by simpa using ht
-  have hst : adjoin F⟮a⟯ {b | b ∈ s.toList.map (algebraMap F₁⟮a⟯ E) ++ t.toList} = ⊤ := by
+  obtain ⟨s, hs⟩ := TauCeti.IntermediateField.exists_list_adjoin_eq_top F⟮a⟯ F₁⟮a⟯
+  obtain ⟨t, ht⟩ := TauCeti.IntermediateField.exists_list_adjoin_eq_top F₁⟮a⟯ E
+  have hst : adjoin F⟮a⟯ {b | b ∈ s.map (algebraMap F₁⟮a⟯ E) ++ t} = ⊤ := by
     simpa [Set.ofPred_or, Set.image] using
       TauCeti.IntermediateField.adjoin_image_union_eq_top hs ht
-  have hat : adjoin F₁ {b | b ∈ a :: t.toList} = ⊤ := adjoin_list_cons_eq_top_iff.2 ht'
-  have key := towerTransfer_towerTransfer_of_finrank_prime hp h₁ hs' (l := [AdjoinSimple.gen F a])
-    (by simp) (by simp [hg]) (towerTransfer ht' n x)
+  have hat : adjoin F₁ {b | b ∈ a :: t} = ⊤ := adjoin_list_cons_eq_top_iff.2 ht
+  have key := towerTransfer_towerTransfer_of_finrank_prime hp h₁ hs (l := [AdjoinSimple.gen F a])
+    (by simp) (by simp [hg]) (towerTransfer ht n x)
   simp only [List.map_cons, List.map_nil, hg] at key
   rw [towerTransfer_singleton_gen (.of_finite F₁ a), towerTransfer_singleton_gen (.of_finite F a),
-    ← towerTransfer_cons hat ht'] at key
+    ← towerTransfer_cons hat ht] at key
   -- Pass through `F₁⟮a⟯`, first over `F⟮a⟯` and then over `F₁`.
   rw [towerTransfer_cons h (adjoin_list_cons_eq_top_iff.1 h), hi _ hst,
-    towerTransfer_append hs' ht', hi₁ hm hat, key]
+    towerTransfer_append hs ht, hi₁ hm hat, key]
 
 /-- **Independence of the generating list over fields with extensions of `p`-power degree.** Suppose
 that every finite extension of `F` has degree a power of `p`. Then for every finite extension
@@ -322,10 +319,8 @@ theorem towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow {p : ℕ}
       have := finrank_pos (R := F) (M := K)
       rw [← finrank_mul_finrank F K E]
       exact lt_mul_of_one_lt_left finrank_pos (by omega)
-    obtain ⟨s, hs⟩ := fg_top F F₁
-    obtain ⟨t, ht⟩ := fg_top F₁ E
-    have hs' : adjoin F {b | b ∈ s.toList} = ⊤ := by simpa using hs
-    have ht' : adjoin F₁ {b | b ∈ t.toList} = ⊤ := by simpa using ht
+    obtain ⟨s, hs'⟩ := TauCeti.IntermediateField.exists_list_adjoin_eq_top F F₁
+    obtain ⟨t, ht'⟩ := TauCeti.IntermediateField.exists_list_adjoin_eq_top F₁ E
     suffices H : ∀ (l : List E) (h : adjoin F {b | b ∈ l} = ⊤),
         towerTransfer h n x = towerTransfer hs' n (towerTransfer ht' n x) from
       (H l h).trans (H m h').symm

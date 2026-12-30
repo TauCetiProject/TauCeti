@@ -243,8 +243,7 @@ theorem exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap {m n : ℕ} (hm : m.Cop
   swap
   · rw [finrank_of_not_finite hfin, Nat.coprime_zero_right] at hm
     exact ⟨x, by rw [hm, one_smul]⟩
-  obtain ⟨s, hs⟩ := fg_top F E
-  have hl : adjoin F {b | b ∈ s.toList} = ⊤ := by simpa using hs
+  obtain ⟨l, hl⟩ := TauCeti.IntermediateField.exists_list_adjoin_eq_top F E
   -- The transfer of `y` satisfies `m N(y) = [E : F] x`.
   have key := congrArg (towerTransfer hl n) h
   rw [map_nsmul, towerTransfer_degreeMap_algebraMap] at key

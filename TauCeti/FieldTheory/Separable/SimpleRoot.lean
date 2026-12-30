@@ -250,17 +250,23 @@ theorem rootMultiplicity_map_minpoly_eq_finInsepDegree {K E L : Type*} [Field K]
     exact (IntermediateField.AdjoinSimple.isIntegral_gen K a).1 (Algebra.IsIntegral.isIntegral _)
 
 /-- **The multiplicity of a factor of a minimal polynomial after a base change.** Let `F' / F` be a
-field extension, `a` integral over `F`, and `b` a root of the minimal polynomial `π` of `a` in an
-extension of `F'`. The minimal polynomial of `b` over `F'` divides `π` exactly `m` times, where
-`m · [F'⟮b⟯ : F']_i = [F⟮a⟯ : F]_i`. -/
+field extension, and `b` a root of the minimal polynomial `π` of `a` over `F` in an extension of
+`F'`. The minimal polynomial of `b` over `F'` divides `π` exactly `m` times, where
+`m · [F'⟮b⟯ : F']_i = [F⟮a⟯ : F]_i`. If `a` is not integral over `F`, both sides are zero. -/
 theorem multiplicity_minpoly_mul_finInsepDegree {F F' E K : Type*} [Field F] [Field F']
     [Field E] [Field K] [Algebra F F'] [Algebra F E] [Algebra F' K] {a : E} {b : K}
-    (ha : IsIntegral F a) (hb : aeval b ((minpoly F a).map (algebraMap F F')) = 0) :
+    (hb : aeval b ((minpoly F a).map (algebraMap F F')) = 0) :
     multiplicity (minpoly F' b) ((minpoly F a).map (algebraMap F F')) *
       Field.finInsepDegree F' F'⟮b⟯ = Field.finInsepDegree F F⟮a⟯ := by
   classical
   let := ((algebraMap F' K).comp (algebraMap F F')).toAlgebra
   have : IsScalarTower F F' K := .of_algebraMap_eq' rfl
+  rw [← rootMultiplicity_map_minpoly_eq_finInsepDegree (minpoly.aeval F' b),
+    ← rootMultiplicity_map_minpoly_eq_finInsepDegree (K := F) (a := a) (x := b)
+      (by rwa [aeval_map_algebraMap] at hb)]
+  by_cases ha : IsIntegral F a
+  swap
+  · simp [minpoly.eq_zero ha]
   have h0 : (minpoly F a).map (algebraMap F F') ≠ 0 :=
     (Polynomial.map_ne_zero_iff (algebraMap F F').injective).2 (minpoly.ne_zero ha)
   have hbi : IsIntegral F' b := ⟨_, (minpoly.monic ha).map _, by simpa [aeval_def] using hb⟩
@@ -271,10 +277,7 @@ theorem multiplicity_minpoly_mul_finInsepDegree {F F' E K : Type*} [Field F] [Fi
     rwa [IsRoot.def, eval_map_algebraMap, ← minpoly.dvd_iff]
   have h0' : ((minpoly F a).map (algebraMap F F')).map (algebraMap F' K) ≠ 0 :=
     (Polynomial.map_ne_zero_iff (algebraMap F' K).injective).2 h0
-  rw [← rootMultiplicity_map_minpoly_eq_finInsepDegree (minpoly.aeval F' b),
-    ← rootMultiplicity_map_minpoly_eq_finInsepDegree (K := F) (a := a) (x := b)
-      (by rwa [aeval_map_algebraMap] at hb),
-    IsScalarTower.algebraMap_eq F F' K, ← Polynomial.map_map]
+  rw [IsScalarTower.algebraMap_eq F F' K, ← Polynomial.map_map]
   generalize multiplicity (minpoly F' b) ((minpoly F a).map (algebraMap F F')) = m at *
   rw [hr, Polynomial.map_mul, Polynomial.map_pow] at h0' ⊢
   rw [rootMultiplicity_mul h0', rootMultiplicity_eq_zero hrb, add_zero, ← count_roots,
