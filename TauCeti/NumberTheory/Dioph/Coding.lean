@@ -31,7 +31,8 @@ provides:
   lists), together with decoding `PolyCode.toMvPolynomial` into `MvPolynomial (Fin n ⊕ Fin m) ℤ`
   and proofs that the two agree;
 * a `Denumerable` (hence `Primcodable`) instance on `PolyCode`, primitive-recursiveness of its
-  constructors, a primitive-recursive structural recursion principle `PolyCode.primrec_rec`, and
+  constructors, primitive-recursive structural recursion principles `PolyCode.primrec_rec` and
+  `PolyCode.primrec_of_rec`, and
   primitive-recursiveness of evaluation;
 * recursive normalization `PolyCode.normalize` (expanding into a sum of monomial products,
   satisfying `PolyCode.IsNormalForm`) and substitution of an integer constant for the first free
@@ -473,7 +474,7 @@ theorem primrec_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
 
 /-- Primitive-recursive structural recursion for a function `g : α → PolyCode → σ` specified by
 its constructor equations. -/
-private theorem primrec_of_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
+theorem primrec_of_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
     (g : α → PolyCode → σ)
     {fc : α → ℤ → σ} {ff fw : α → ℕ → σ} {fa fm : α → σ → σ → σ}
     (hc : Primrec₂ fc) (hf : Primrec₂ ff) (hw : Primrec₂ fw)
