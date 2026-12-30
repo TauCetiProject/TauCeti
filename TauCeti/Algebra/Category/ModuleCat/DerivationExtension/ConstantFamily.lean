@@ -105,6 +105,7 @@ theorem constantFamilyRestrictionHom_apply (x : S ⊗[k] Λ) :
 
 /-- The image of `x` under `(1 + e D) ∘ (s ⊗ id)` acts on the constant family by
 `r ⊗ n ↦ r ⊗ (x • n) + (e r) ⊗ (D x • n)`. -/
+@[simp]
 theorem constantFamilyRestrictionHom_smul_tmul {N : ModuleCat.{u} (S ⊗[k] Λ)} (x : S ⊗[k] Λ)
     (r : R) (n : N) :
     constantFamilyRestrictionHom he D s x • moduleCatBaseChangeTmul Λ s r n =
@@ -130,6 +131,10 @@ noncomputable def extensionToConstantFamily (N : ModuleCat.{u} (S ⊗[k] Λ)) :
       moduleCatBaseChangeTmul_zero_left, add_zero]
     abel
 
+/-- The map from `E_D(N)` to the constant family is `(u, v) ↦ e ⊗ u + 1 ⊗ v`.
+
+Not a simp lemma: the value on `DerivationExtension.inlHom` and the compatibilities below are
+stated for `extensionToConstantFamily` itself. -/
 theorem extensionToConstantFamily_apply {N : ModuleCat.{u} (S ⊗[k] Λ)}
     (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
     extensionToConstantFamily he D s N x =
@@ -145,6 +150,7 @@ theorem extensionToConstantFamily_mk_smul {N : ModuleCat.{u} (S ⊗[k] Λ)} (a b
   exact add_comm _ _
 
 /-- The map `(u, v) ↦ e ⊗ u + 1 ⊗ v` is natural in `N`. -/
+@[simp]
 theorem map_extensionToConstantFamily {N N' : ModuleCat.{u} (S ⊗[k] Λ)} (φ : N ⟶ N')
     (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
     ((moduleCatBaseChange Λ s).map φ).hom (extensionToConstantFamily he D s N x) =
@@ -159,6 +165,7 @@ theorem extensionToConstantFamily_inlHom {N : ModuleCat.{u} (S ⊗[k] Λ)} (n : 
   simp [extensionToConstantFamily_apply]
 
 /-- Multiplication by `e` on the constant family corresponds to `(u, v) ↦ (v, 0)`. -/
+@[simp]
 theorem smul_extensionToConstantFamily {N : ModuleCat.{u} (S ⊗[k] Λ)}
     (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
     e • extensionToConstantFamily he D s N x =
@@ -168,7 +175,9 @@ theorem smul_extensionToConstantFamily {N : ModuleCat.{u} (S ⊗[k] Λ)}
     mul_one, moduleCatBaseChangeTmul_zero_left, zero_add]
 
 /-- If `s` is a section of `f` and `f e = 0`, the reduction of the constant family along `f`
-corresponds to the quotient map `(u, v) ↦ v` of `E_D(N)`. -/
+corresponds to the quotient map `(u, v) ↦ v` of `E_D(N)`.
+
+Not a simp lemma, for the same reason as `constantReductionIso_hom_app_hom_tmul`. -/
 theorem constantReductionIso_hom_app_hom_extensionToConstantFamily {f : R ⟶ S} (hs : s ≫ f = 𝟙 S)
     (hfe : f.hom e = 0) {N : ModuleCat.{u} (S ⊗[k] Λ)}
     (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
@@ -176,8 +185,7 @@ theorem constantReductionIso_hom_app_hom_extensionToConstantFamily {f : R ⟶ S}
       (moduleCatBaseChangeTmul Λ f 1 (extensionToConstantFamily he D s N x)) = x.snd := by
   have hred (r : R) (n : N) := constantReductionIso_hom_app_hom_tmul Λ hs N 1 r n
   rw [extensionToConstantFamily_apply, moduleCatBaseChangeTmul_add_right]
-  refine (map_add _ _ _).trans ?_
-  rw [hred, hred, hfe]
+  rw [map_add, hred, hred, hfe]
   simp
 
 /-- Replacing `D` by `D + ad z` changes the map to the constant family by the inner comparison
@@ -204,6 +212,14 @@ restricted along the automorphism `1 + e D` of `R ⊗[k] Λ` and then along `s �
   moduleCatBaseChange Λ s ⋙ firstOrderRestriction he D ⋙
     ModuleCat.restrictScalars (Algebra.TensorProduct.map s.hom (AlgHom.id k Λ)).toRingHom
 
+/-- The restricted constant family is base change along `s`, then restriction along `1 + e D`, then
+restriction of scalars along `s ⊗ id`. -/
+theorem constantFamilyRestriction_def :
+    constantFamilyRestriction (Λ := Λ) he D s =
+      moduleCatBaseChange Λ s ⋙ firstOrderRestriction he D ⋙
+        ModuleCat.restrictScalars (Algebra.TensorProduct.map s.hom (AlgHom.id k Λ)).toRingHom :=
+  rfl
+
 /-- The identity map from the constant family to its restriction, as an additive equivalence. -/
 noncomputable def toConstantFamilyRestriction {N : ModuleCat.{u} (S ⊗[k] Λ)} :
     (moduleCatBaseChange Λ s).obj N ≃+ (constantFamilyRestriction he D s).obj N :=
@@ -225,6 +241,7 @@ theorem toConstantFamilyRestriction_smul {N : ModuleCat.{u} (S ⊗[k] Λ)} (x : 
 
 /-- The action on the restricted constant family is
 `x • (r ⊗ n) = r ⊗ (x • n) + (e r) ⊗ (D x • n)`. -/
+@[simp]
 theorem smul_toConstantFamilyRestriction_tmul {N : ModuleCat.{u} (S ⊗[k] Λ)} (x : S ⊗[k] Λ)
     (r : R) (n : N) :
     x • toConstantFamilyRestriction he D s (moduleCatBaseChangeTmul Λ s r n) =
@@ -258,8 +275,11 @@ noncomputable def extensionToConstantFamilyRestriction :
         rfl }
   naturality N N' φ := by
     ext x
-    exact (congrArg (toConstantFamilyRestriction he D s)
-      (map_extensionToConstantFamily he D s φ x)).symm
+    -- By definition, the two composites are evaluated one map after the other, and the middle map
+    -- of `DerivationExtension.functor _` at `φ` is `DerivationExtension.map φ.hom`. `rw` cannot do
+    -- this, since the types of the maps are only definitionally those of the components above.
+    exact ((constantFamilyRestriction_map_hom_toConstantFamilyRestriction φ _).trans
+      (congrArg _ (map_extensionToConstantFamily he D s φ x))).symm
 
 /-- The natural map from `E_D(N)` is `extensionToConstantFamily` on elements. -/
 -- `simp↓`, since `simp` otherwise first rewrites the types of the maps by `Functor.comp_obj`.
@@ -303,8 +323,7 @@ theorem IsFirstOrderThickening.extensionToConstantFamily_injective
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   have hsnd : x.snd = 0 := by
     rw [← constantReductionIso_hom_app_hom_extensionToConstantFamily h.mul_self D s hs h.map_eq_zero
-      x, hx, moduleCatBaseChangeTmul_zero_right]
-    exact map_zero _
+      x, hx, moduleCatBaseChangeTmul_zero_right, map_zero]
   rw [extensionToConstantFamily_apply, hsnd, moduleCatBaseChangeTmul_zero_right, add_zero] at hx
   exact DerivationExtension.ext
     ((h.eq_zero_of_moduleCatBaseChangeTmul_eq_zero hs he hx).trans
@@ -355,7 +374,8 @@ theorem extensionIsoConstantFamilyRestriction_inv_app_hom_tmul (he : ∀ r : R, 
         (toConstantFamilyRestriction h.mul_self D s
           (moduleCatBaseChangeTmul Λ s (s.hom a + e * s.hom b) n)) =
       (⟨b • n, a • n⟩ : DerivationExtension (derivationLieAlgebra.baseChange S D) N) := by
-  rw [← extensionToConstantFamily_mk_smul h.mul_self D s a b n]
+  rw [← extensionToConstantFamily_mk_smul h.mul_self D s a b n,
+    ← extensionIsoConstantFamilyRestriction_hom_app_hom_apply h hs D he]
   exact ConcreteCategory.congr_hom ((extensionIsoConstantFamilyRestriction h hs D he).hom_inv_id_app
     N) (⟨b • n, a • n⟩ : DerivationExtension (derivationLieAlgebra.baseChange S D) N)
 
@@ -392,7 +412,9 @@ theorem extensionIsoFirstOrderTransport_hom_app_hom_apply (he : ∀ r : R, e * r
     ((extensionIsoFirstOrderTransport h hs D hD hψ hψ' he).hom.app N).hom x =
       toConstantFamilyRestriction h.mul_self D s
         (extensionToConstantFamily h.mul_self D s N.obj x) :=
-  (rfl)
+  -- By definition, the component at `N` is that of `extensionIsoConstantFamilyRestriction` at
+  -- `N.obj`.
+  extensionIsoConstantFamilyRestriction_hom_app_hom_apply h hs D he N.obj x
 
 /-- The inverse of the isomorphism with the transport sends `(s a + e s b) ⊗ n` to
 `(b • n, a • n)`.
@@ -405,6 +427,7 @@ theorem extensionIsoFirstOrderTransport_inv_app_hom_tmul (he : ∀ r : R, e * r 
         (toConstantFamilyRestriction h.mul_self D s
           (moduleCatBaseChangeTmul Λ s (s.hom a + e * s.hom b) n)) =
       (⟨b • n, a • n⟩ : DerivationExtension (derivationLieAlgebra.baseChange S D) N.obj) :=
+  -- By definition, as in `extensionIsoFirstOrderTransport_hom_app_hom_apply`.
   extensionIsoConstantFamilyRestriction_inv_app_hom_tmul h hs D he N.obj a b n
 
 end Transport
@@ -485,6 +508,20 @@ theorem constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem (c : Discrete H)
     (aR.twistElem c (moduleCatBaseChangeTmul Λ s r n)) (aR.twistElem c _)).trans ?_
   exact congrArg₂ (· - ·) (h₁ _ _) (h₁ _ _)
 
+/-- The lineator of the restricted constant families is additive in the untwisted element of the
+constant family. -/
+private theorem constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem_add (c : Discrete H)
+    (N : ModuleCat.{u} (S ⊗[k] Λ)) (m m' : (moduleCatBaseChange Λ s).obj N) :
+    letI := aS.restrictScalarsMonoidalLeftAction.{u}
+    letI := constantFamilyRestrictionLeftLinear he hS hR hs hb
+    (μₗ (constantFamilyRestriction (Λ := Λ) he D s) c N).hom
+        (aS.twistElem c (toConstantFamilyRestriction he D s (m + m'))) =
+      (μₗ (constantFamilyRestriction (Λ := Λ) he D s) c N).hom
+          (aS.twistElem c (toConstantFamilyRestriction he D s m)) +
+        (μₗ (constantFamilyRestriction (Λ := Λ) he D s) c N).hom
+          (aS.twistElem c (toConstantFamilyRestriction he D s m')) := by
+  rw [map_add, aS.twistElem_add, map_add]
+
 /-- The inverse lineator of the restricted constant families sends `r ⊗ n` to
 `r ⊗ n + (e r) ⊗ (a h)⁻¹ (b h) • n`. -/
 @[simp]
@@ -498,15 +535,18 @@ theorem constantFamilyRestrictionLeftLinear_δₗ_hom_tmul (c : Discrete H)
         moduleCatBaseChangeTmul Λ s (e * r) ((aS c.as).symm (b c.as) • n))) := by
   let := aS.restrictScalarsMonoidalLeftAction.{u}
   let := constantFamilyRestrictionLeftLinear he hS hR hs hb
-  have h (r : R) (n : N) :=
-    constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem he hS hR hs hb c N r n
-  refine .trans (congrArg (δₗ (constantFamilyRestriction he D s) c N).hom ?_)
-    (ConcreteCategory.congr_hom
-      (Functor.LeftLinear.μₗ_comp_δₗ (constantFamilyRestriction he D s) c N) _)
-  refine .trans ?_ ((map_add (μₗ (constantFamilyRestriction he D s) c N).hom _ _).trans
-    (congrArg₂ (· + ·) (h r n) (h (e * r) _))).symm
-  simp only [← map_add, ← mul_assoc, he, zero_mul, moduleCatBaseChangeTmul_zero_left, sub_zero,
-    sub_add_cancel]
+  have hμ : (μₗ (constantFamilyRestriction he D s) c N).hom
+      (aS.twistElem c (toConstantFamilyRestriction he D s (moduleCatBaseChangeTmul Λ s r n +
+        moduleCatBaseChangeTmul Λ s (e * r) ((aS c.as).symm (b c.as) • n)))) =
+      toConstantFamilyRestriction he D s (moduleCatBaseChangeTmul Λ s r (aS.twistElem c n)) := by
+    rw [constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem_add,
+      constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem,
+      constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem]
+    simp only [← map_add, ← mul_assoc, he, zero_mul, moduleCatBaseChangeTmul_zero_left, sub_zero,
+      sub_add_cancel]
+  rw [← hμ]
+  exact ConcreteCategory.congr_hom
+    (Functor.LeftLinear.μₗ_comp_δₗ (constantFamilyRestriction he D s) c N) _
 
 /-- **The comparison of self-extensions with restricted constant families is equivariant.** The
 equivariant structure on `N ↦ E_D(N)` is `TauCeti.DerivationExtension.leftLinearExtension`, for the
@@ -522,16 +562,32 @@ theorem isLeftLinear_extensionToConstantFamilyRestriction :
   refine ⟨fun c N ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_⟩
   obtain ⟨x, rfl⟩ := aS.exists_twistElem_eq
     (X := ModuleCat.of _ (DerivationExtension (derivationLieAlgebra.baseChange S D) N)) c x
+  -- The value of the twisted map, and the lineator of the constant family on that value.
+  have happ : (c ⊴ₗ (extensionToConstantFamilyRestriction he D s).app N).hom (aS.twistElem c x) =
+      aS.twistElem c (toConstantFamilyRestriction he D s
+        (moduleCatBaseChangeTmul Λ s e x.fst + moduleCatBaseChangeTmul Λ s 1 x.snd)) := by
+    rw [← extensionToConstantFamily_apply he D s x,
+      ← extensionToConstantFamilyRestriction_app_hom_apply]
+    exact aS.actionHomRight_hom_twistElem c ((extensionToConstantFamilyRestriction he D s).app N) x
+  have hμ : (μₗ (constantFamilyRestriction he D s) c N).hom
+      (aS.twistElem c (toConstantFamilyRestriction he D s
+        (moduleCatBaseChangeTmul Λ s e x.fst + moduleCatBaseChangeTmul Λ s 1 x.snd))) =
+      toConstantFamilyRestriction he D s
+        (moduleCatBaseChangeTmul Λ s e (aS.twistElem c x.fst) +
+          (moduleCatBaseChangeTmul Λ s 1 (aS.twistElem c x.snd) -
+            moduleCatBaseChangeTmul Λ s e
+              (aS.twistElem c ((aS c.as).symm (b c.as) • x.snd)))) := by
+    rw [constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem_add,
+      constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem,
+      constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem, ← map_add, he, mul_one,
+      moduleCatBaseChangeTmul_zero_left, sub_zero]
   rw [DerivationExtension.leftLinearExtension_μₗ]
-  refine (congrArg ((extensionToConstantFamilyRestriction he D s).app (c ⊙ₗ N)).hom
-    (DerivationExtension.twistIso_hom_twistElem (hb.conj_apply c.as) N x)).trans ?_
-  have h (r : R) (n : N) :=
-    constantFamilyRestrictionLeftLinear_μₗ_hom_twistElem he hS hR hs hb c N r n
-  refine .trans ?_ (((map_add (μₗ (constantFamilyRestriction he D s) c N).hom _ _).trans
-    (congrArg₂ (· + ·) (h e x.fst) (h 1 x.snd)))).symm
-  rw [extensionToConstantFamilyRestriction_app_hom_apply,
-    extensionToConstantFamily_apply, ← map_add, he, mul_one,
-    moduleCatBaseChangeTmul_zero_left, sub_zero]
+  -- `rw` cannot evaluate the two composites: their middle objects are values of functors, but
+  -- `twistIso` and `twistElem` are stated for the modules to which these values reduce.
+  refine ((congrArg ((extensionToConstantFamilyRestriction he D s).app (c ⊙ₗ N)).hom
+    (DerivationExtension.twistIso_hom_twistElem (hb.conj_apply c.as) N x)).trans ?_).trans
+      ((congrArg (μₗ (constantFamilyRestriction he D s) c N).hom happ).trans hμ).symm
+  rw [extensionToConstantFamilyRestriction_app_hom_apply, extensionToConstantFamily_apply]
   congr 1
   have key : moduleCatBaseChangeTmul Λ s e (aS.twistElem c x.fst) =
       moduleCatBaseChangeTmul Λ s e
