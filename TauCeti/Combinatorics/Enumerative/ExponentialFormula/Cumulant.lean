@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
-public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial
+public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial.Basic
 public import TauCeti.Order.Partition.Setoid
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Setoid
 import TauCeti.RingTheory.PowerSeries.Log.Basic

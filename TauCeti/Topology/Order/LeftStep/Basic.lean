@@ -29,6 +29,12 @@ handles both kinds of times, without any density assumption on the order.
 * `ContinuousWithinAt.tendsto_comp_leftStep`: along such left steps, the values of a function that
   is left-continuous at `t`, and does not jump there if `t` covers another point, converge to its
   value at `t`.
+* `TauCeti.exists_seq_finset_eventually_le_leftStep`: an increasing sequence of finite sets whose
+  left steps at `t` are eventually above each `a < t`.
+* `TauCeti.isCountablyGenerated_atTop_of_eventually_le_leftStep`: countably many finite sets with
+  this property exist only if the order has a countable cofinal subset.
+* `Filter.Tendsto.comp_leftStep`: along such left steps, the values of a function converge to its
+  left value at `t`, the limit along `atTop` on `Iio t`.
 
 ## Provenance
 
@@ -77,6 +83,18 @@ theorem ContinuousWithinAt.tendsto_comp_leftStep {α E : Type*} [TopologicalSpac
     exact tendsto_const_nhds.congr' ((hs p hp).mono fun n hn ↦ congrArg f hn.symm)
   · exact hf.tendsto.comp (hs' ht (not_exists.1 h))
 
+omit [TopologicalSpace ι] in
+/-- Let `y` be the limit of `f` along `atTop` on `Iio t`, that is the left limit of `f` at `t`, or
+the value of `f` at the predecessor of `t` when there is one. If the left steps at `t ≠ ⊥` are
+eventually above each `a < t`, then the values of `f` at these left steps converge to `y`. -/
+theorem Filter.Tendsto.comp_leftStep {α E : Type*} [TopologicalSpace E] {l : Filter α}
+    {s : α → Finset ι} {f : ι → E} {t : ι} {y : E}
+    (hf : Tendsto (fun x : Iio t ↦ f x) atTop (𝓝 y)) (ht : t ≠ ⊥)
+    (hs : ∀ a < t, ∀ᶠ n in l, a ≤ (s n).leftStep t) :
+    Tendsto (fun n ↦ f ((s n).leftStep t)) l (𝓝 y) :=
+  hf.comp (tendsto_atTop.2 fun a ↦ hs a a.property :
+    Tendsto (fun n ↦ (⟨(s n).leftStep t, Finset.leftStep_lt ht⟩ : Iio t)) l atTop)
+
 namespace TauCeti
 
 variable (ι) in
@@ -97,5 +115,42 @@ theorem exists_seq_finset_tendsto_leftStep [OrderTopology ι] [SecondCountableTo
     fun t ht hcov ↦ hD.tendsto_leftStep_nhdsLT (fun d hd ↦ hmem d (.inl hd)) ht hcov⟩
   filter_upwards [hmem p (.inr (nhdsGT_eq_bot_iff.2 (.inr ⟨t, hpt⟩)))] with n hn
   exact Finset.leftStep_eq_of_covBy hn hpt
+
+variable (ι) in
+/-- In a second-countable order topology with a bottom element there is an increasing sequence of
+finite sets whose left steps at every time `t` are eventually above each `a < t`. -/
+theorem exists_seq_finset_eventually_le_leftStep [OrderTopology ι] [SecondCountableTopology ι] :
+    ∃ s : ℕ → Finset ι, Monotone s ∧ ∀ t, ∀ a < t, ∀ᶠ n in atTop, a ≤ (s n).leftStep t := by
+  obtain ⟨s, hs, hcov, hlim⟩ := exists_seq_finset_tendsto_leftStep ι
+  refine ⟨s, hs, fun t a ha ↦ ?_⟩
+  by_cases h : ∃ p, p ⋖ t
+  · obtain ⟨p, hp⟩ := h
+    filter_upwards [hcov p t hp] with n hn
+    exact hn ▸ hp.le_of_lt ha
+  · filter_upwards [(hlim t (bot_le.trans_lt ha).ne' (not_exists.1 h)).eventually
+      (Ioo_mem_nhdsLT ha)] with n hn
+    exact hn.1.le
+
+omit [TopologicalSpace ι] in
+/-- If the left steps of countably many finite sets at every time `t` are eventually above each
+`a < t`, then `atTop` is countably generated: the points of these finite sets are cofinal, unless
+there is a largest time. -/
+theorem isCountablyGenerated_atTop_of_eventually_le_leftStep {α : Type*} [Countable α]
+    {l : Filter α} [l.NeBot] {s : α → Finset ι}
+    (hs : ∀ t, ∀ a < t, ∀ᶠ n in l, a ≤ (s n).leftStep t) :
+    (atTop : Filter ι).IsCountablyGenerated := by
+  by_cases h : ∃ x : ι, IsTop x
+  · obtain ⟨x, hx⟩ := h
+    rw [atTop_eq_pure_of_isTop hx]
+    exact isCountablyGenerated_pure x
+  · simp only [IsTop, not_exists, not_forall, not_le] at h
+    have hgen : (atTop : Filter ι) = generate (Ici '' ⋃ n, ↑(insert ⊥ (s n))) := by
+      refine atTop_eq_generate_of_not_bddAbove fun ⟨x, hx⟩ ↦ ?_
+      obtain ⟨y, hxy⟩ := h x
+      obtain ⟨z, hyz⟩ := h y
+      obtain ⟨n, hn⟩ := (hs z y hyz).exists
+      exact (hxy.trans_le hn).not_ge
+        (hx (mem_iUnion.2 ⟨n, Finset.mem_coe.2 (Finset.leftStep_mem_insert_bot _ _)⟩))
+    exact ⟨_, (countable_iUnion fun n ↦ Finset.countable_toSet _).image _, hgen⟩
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.FreeGroup.GeodesicEdges
 public import TauCeti.GroupTheory.HaagerupProperty.Basic
-import Mathlib.Data.Set.Finite.List
+import TauCeti.Data.List.Finite
 import TauCeti.GroupTheory.HaagerupProperty.DirectedUnion
 
 /-!
@@ -64,11 +64,8 @@ private theorem hasHaagerupProperty_freeGroup_of_countable (ι : Type*) [Countab
     let T : Set (ι × Bool) := {x | n x.1 < N}
     have hT : T.Finite :=
       (((Set.finite_Iio N).preimage hn.injOn).prod Set.finite_univ).subset fun x hx => ⟨hx, trivial⟩
-    have : Finite T := hT.to_subtype
-    have hlists : {l : List (ι × Bool) | l.length ≤ N ∧ ∀ x ∈ l, x ∈ T}.Finite := by
-      refine ((List.finite_length_le T N).image (List.map Subtype.val)).subset ?_
-      rintro l ⟨hl, hmem⟩
-      exact ⟨l.attachWith (· ∈ T) hmem, by simpa using hl, List.attachWith_map_subtype_val hmem⟩
+    have hlists : {l : List (ι × Bool) | l.length ≤ N ∧ ∀ x ∈ l, x ∈ T}.Finite :=
+      hT.finite_setOf_length_le_and_forall_mem N
     refine (hlists.preimage FreeGroup.toWord_injective.injOn).subset fun g hg => ?_
     replace hg : (g.toWord.map fun x => n x.1 + 1).sum < N := not_le.1 hg
     refine ⟨?_, fun x hx => ?_⟩

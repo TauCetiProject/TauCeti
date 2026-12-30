@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.SemilinearEquiv
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear.Equiv
 public import TauCeti.Algebra.Ring.Subring.EqLocus
 import TauCeti.Algebra.Module.Equiv.Basic
 

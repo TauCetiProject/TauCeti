@@ -26,6 +26,12 @@ blocks, the value test alone suffices and the factor is 162. Here one restricts
 the step symbol by moving the finitely many occupied frequencies off the jumps,
 as in `TauCeti.FourierMultiplierBound.eLpNorm_sum_mFourier_smul_dyadicBlock_le`.
 
+Each norm bound is also stated as an `Lᵖ` estimate for trigonometric polynomials,
+including the constant mode: on the torus in
+`TauCeti.eLpNorm_sum_mFourier_smul_le_of_radBound_inwardDifference`, and on the circle of
+any positive period in `TauCeti.eLpNorm_sum_fourier_smul_le_of_radBound_bwdDiff` and
+`TauCeti.eLpNorm_sum_fourier_smul_dyadicBlock_le`.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -35,6 +41,8 @@ as in `TauCeti.FourierMultiplierBound.eLpNorm_sum_mFourier_smul_dyadicBlock_le`.
 public section
 
 open MeasureTheory Set
+open AddCircle (haarAddCircle)
+open _root_.UnitAddTorus
 open scoped ENNReal NNReal
 
 namespace TauCeti
@@ -73,6 +81,29 @@ theorem periodicMultiplierNorm_le_of_inwardDifference {d : ℕ} [NeZero d] (hp :
   simp only [he] at hr
   simpa only [Fintype.card_fin] using hr.trans (hm.fourierMultiplierNorm_le hp hX hY)
 
+/-- **Periodic Mihlin theorem on the torus.** Let `X` and `Y` be complex UMD spaces and
+`1 < p < ∞`, and let `n ≥ 1`. If the weighted mixed inward differences `|k|^|B| Δᴮa(k)` of a
+lattice symbol `a : ℤⁿ → 𝓛(X, Y)` have Rademacher bounds `C B`, then `a` acts on trigonometric
+polynomials on `𝕋ⁿ`, including the constant mode, with norm at most
+`2ⁿ(2ⁿ - 1) · 81 · 2ⁿ ∑_B C B · min(hₓ, hᵧ)ⁿ · βₓ βᵧ`. The numerical factor is at most `81 · 8ⁿ`.
+Lattice lengths are Euclidean. -/
+theorem eLpNorm_sum_mFourier_smul_le_of_radBound_inwardDifference {n : ℕ} [NeZero n]
+    (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) (hY : UMD.beta ℝ Y (.ofReal p) ≠ ∞)
+    {a : (Fin n → ℤ) → X →L[ℂ] Y} {C : Finset (Fin n) → ℝ≥0}
+    (ha : ∀ B, RadBound p (range fun k ↦ ‖latticePoint k‖ ^ B.card • inwardDifference a B k)
+      (C B))
+    (s : Finset (Fin n → ℤ)) (c : (Fin n → ℤ) → X) :
+    eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • a k (c k)) (.ofReal p) volume ≤
+      ((2 ^ n * (2 ^ n - 1) : ℕ) : ℝ≥0∞) * (81 * (2 ^ n * ∑ B, (C B : ℝ≥0∞)) *
+        min (fourierMultiplierNorm (.ofReal p)
+            (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X))
+          (fourierMultiplierNorm (.ofReal p)
+            (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y)) ^ n *
+        UMD.beta ℂ X (.ofReal p) * UMD.beta ℂ Y (.ofReal p)) *
+      eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) (.ofReal p) volume := by
+  refine (eLpNorm_sum_mFourier_smul_le_periodicMultiplierNorm s c).trans (mul_le_mul_left ?_ _)
+  simpa using periodicMultiplierNorm_le_of_inwardDifference hp hX hY ha
+
 /-- **Circle Mihlin theorem.** The two Rademacher tests use all values and the
 first differences towards zero, weighted by the absolute frequency. The weighted
 difference vanishes at zero, while the differences at `±1` compare `a (±1)` with
@@ -105,6 +136,29 @@ theorem periodicMultiplierNorm_le_of_bwdDiff (hp : 1 < p)
     norm_num
     ring
 
+/-- **Periodic Mihlin theorem on the circle.** Let `X` and `Y` be complex UMD spaces and
+`1 < p < ∞`. If the values of `a : ℤ → 𝓛(X, Y)` have Rademacher bound `C₀` and its weighted
+inward differences `|k| (a k - a (k - sgn k))` have Rademacher bound `C₁`, then `a` acts on
+trigonometric polynomials on a circle of any positive period, including the constant mode,
+with norm at most `324 · (C₀ + C₁) · min(hₓ, hᵧ) · βₓ βᵧ`. -/
+theorem eLpNorm_sum_fourier_smul_le_of_radBound_bwdDiff {T : ℝ} [Fact (0 < T)]
+    (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) (hY : UMD.beta ℝ Y (.ofReal p) ≠ ∞)
+    {a : ℤ → X →L[ℂ] Y} {C₀ C₁ : ℝ≥0} (h₀ : RadBound p (range a) C₀)
+    (h₁ : RadBound p (range fun k : ℤ ↦ |(k : ℝ)| • bwdDiff (Int.sign k) a k) C₁)
+    (s : Finset ℤ) (c : ℤ → X) :
+    eLpNorm (fun t : AddCircle T ↦ ∑ k ∈ s, AddCircle.fourier k t • a k (c k)) (.ofReal p)
+        haarAddCircle ≤
+      324 * (C₀ + C₁ : ℝ≥0∞) *
+        min (fourierMultiplierNorm (.ofReal p)
+            (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X))
+          (fourierMultiplierNorm (.ofReal p)
+            (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y)) *
+        UMD.beta ℂ X (.ofReal p) * UMD.beta ℂ Y (.ofReal p) *
+      eLpNorm (fun t : AddCircle T ↦ ∑ k ∈ s, AddCircle.fourier k t • c k) (.ofReal p)
+        haarAddCircle := by
+  refine (eLpNorm_sum_fourier_smul_le_periodicMultiplierNorm s c).trans (mul_le_mul_left ?_ _)
+  simpa only [ENNReal.coe_add] using periodicMultiplierNorm_le_of_bwdDiff hp hX hY h₀ h₁
+
 /-- Operator coefficients indexed by signed dyadic blocks give a circle multiplier
 with a bound depending only on their Rademacher bound and the fibre constants.
 The block of index zero acts on the mean. -/
@@ -127,5 +181,28 @@ theorem periodicMultiplierNorm_dyadicBlock_le (hp : 1 < p)
   · refine (hm.fourierMultiplierNorm_le hp hX hY).trans_eq ?_
     norm_num
     ring
+
+/-- **Signed dyadic block multipliers on the circle.** Let `X` and `Y` be complex UMD spaces
+and `1 < p < ∞`. Coefficients `T j` with Rademacher bound `B`, acting by `T 0` on the
+constant mode and by `T (± (n + 1))` on the frequencies `2 ^ n ≤ ± k < 2 ^ (n + 1)`, map
+trigonometric polynomials on a circle of any positive period with norm at most
+`162 · B · min(hₓ, hᵧ) · βₓ βᵧ`. -/
+theorem eLpNorm_sum_fourier_smul_dyadicBlock_le {P : ℝ} [Fact (0 < P)]
+    (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) (hY : UMD.beta ℝ Y (.ofReal p) ≠ ∞)
+    {T : ℤ → X →L[ℂ] Y} {B : ℝ≥0} (hT : RadBound p (range T) B)
+    (s : Finset ℤ) (c : ℤ → X) :
+    eLpNorm (fun t : AddCircle P ↦ ∑ k ∈ s, AddCircle.fourier k t •
+        T (k.sign * (Nat.log 2 k.natAbs + 1)) (c k)) (.ofReal p) haarAddCircle ≤
+      162 * (B : ℝ≥0∞) *
+        min (fourierMultiplierNorm (.ofReal p)
+            (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X))
+          (fourierMultiplierNorm (.ofReal p)
+            (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y)) *
+        UMD.beta ℂ X (.ofReal p) * UMD.beta ℂ Y (.ofReal p) *
+      eLpNorm (fun t : AddCircle P ↦ ∑ k ∈ s, AddCircle.fourier k t • c k) (.ofReal p)
+        haarAddCircle :=
+  (eLpNorm_sum_fourier_smul_le_periodicMultiplierNorm
+    (m := fun k ↦ T (k.sign * (Nat.log 2 k.natAbs + 1))) s c).trans
+    (mul_le_mul_left (periodicMultiplierNorm_dyadicBlock_le hp hX hY hT) _)
 
 end TauCeti

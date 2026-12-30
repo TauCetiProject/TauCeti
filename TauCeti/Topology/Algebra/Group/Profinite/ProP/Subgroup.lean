@@ -62,28 +62,8 @@ theorem _root_.Subgroup.isProP_iff_isPGroup_map_mk' (H : Subgroup G) :
   · intro himage
     rw [isProP_iff]
     intro V
-    obtain ⟨U, hUV⟩ := H.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
-    let f : H →* G ⧸ U.toSubgroup :=
-      (QuotientGroup.mk' U.toSubgroup).domRestrict H
-    have hfP : IsPGroup p f.range := by
-      dsimp [f]
-      rw [MonoidHom.domRestrict_range]
-      exact himage U
-    let q : H →* H ⧸ V.toSubgroup := QuotientGroup.mk' V.toSubgroup
-    have hker : f.ker ≤ q.ker := by
-      intro x hx
-      rw [MonoidHom.mem_ker] at hx ⊢
-      apply (QuotientGroup.eq_one_iff x).mpr
-      apply hUV
-      exact (QuotientGroup.eq_one_iff (x : G)).mp hx
-    have hker' : f.rangeRestrict.ker ≤ q.ker := by
-      rwa [MonoidHom.ker_rangeRestrict]
-    let q' : f.range →* H ⧸ V.toSubgroup :=
-      f.rangeRestrict.liftOfSurjective f.rangeRestrict_surjective ⟨q, hker'⟩
-    apply hfP.of_surjective q'
-    intro z
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective V.toSubgroup z
-    exact ⟨f.rangeRestrict x, by simp [q', q]⟩
+    obtain ⟨U, φ, hφ⟩ := H.exists_openNormalSubgroup_surjective_map_mk' V
+    exact (himage U).of_surjective φ hφ
 
 namespace IsProP
 
