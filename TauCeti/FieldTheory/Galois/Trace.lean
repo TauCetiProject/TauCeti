@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import Mathlib.RingTheory.Norm.Transitivity
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
@@ -19,7 +20,6 @@ import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.RingTheory.Invariant.Units
-import TauCeti.RingTheory.Norm.Units
 
 /-!
 # Sums and products of Galois automorphisms: the trace and the norm
@@ -35,8 +35,8 @@ a tower `K ⊆ L ⊆ M`.
 * `IsGaloisGroup.algebraMap_trace_eq_sum`, `IsGaloisGroup.algebraMap_norm_eq_prod`: for a finite
   Galois group `G` of a free extension `B/A` of domains, the trace of `x` is the sum, and the norm
   of `x` is the product, of the `g • x` over `g : G`.
-* `IsGaloisGroup.exists_prod_smul_units_eq_of_norm_surjective`: if moreover the norm is surjective,
-  every unit of `B` fixed by `G` is a product `∏ g • y`.
+* `IsGaloisGroup.exists_prod_smul_units_eq_of_normUnits_surjective`: if moreover the norm
+  `Bˣ → Aˣ` is surjective, every unit of `B` fixed by `G` is a product `∏ g • y`.
   `Subgroup.exists_prod_smul_units_eq_of_norm_surjective` is the case of a finite subgroup of
   `Gal(L/K)` and its fixed field.
 * `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
@@ -112,12 +112,13 @@ theorem algebraMap_norm_eq_prod (x : B) :
   exact (Fintype.prod_equiv e _ _ fun g ↦ (he g x).symm).symm
 
 /-- Let `G` be a finite Galois group of a free extension `B/A` of domains such that the norm from
-`B` to `A` is surjective. Then the units of `B` that are fixed by `G` are products `∏ g • y`. -/
-theorem exists_prod_smul_units_eq_of_norm_surjective
-    (hN : Function.Surjective (Algebra.norm A : B → A)) (x : Bˣ) (hx : ∀ g : G, g • (x : B) = x) :
+`Bˣ` to `Aˣ` is surjective. Then the units of `B` that are fixed by `G` are products `∏ g • y`. -/
+theorem exists_prod_smul_units_eq_of_normUnits_surjective
+    (hN : Function.Surjective (TauCeti.Algebra.normUnits A : Bˣ →* Aˣ)) (x : Bˣ)
+    (hx : ∀ g : G, g • (x : B) = x) :
     ∃ y : Bˣ, ∏ g : G, g • (y : B) = x := by
   obtain ⟨a, rfl⟩ := TauCeti.Algebra.IsInvariant.exists_unitsMap_eq (A := A) hx
-  obtain ⟨y, rfl⟩ := hN.normUnits a
+  obtain ⟨y, rfl⟩ := hN a
   exact ⟨y, by simp [← algebraMap_norm_eq_prod G A]⟩
 
 end IsGaloisGroup
@@ -129,8 +130,8 @@ theorem Subgroup.exists_prod_smul_units_eq_of_norm_surjective {K L : Type*}
       (Algebra.norm (IntermediateField.fixedField S) : L → IntermediateField.fixedField S))
     (x : Lˣ) (hx : ∀ s : S, s • x = x) :
     ∃ y : Lˣ, ∏ s : S, s • y = x := by
-  obtain ⟨y, hy⟩ := IsGaloisGroup.exists_prod_smul_units_eq_of_norm_surjective S
-    (IntermediateField.fixedField S) hN x fun s ↦ by
+  obtain ⟨y, hy⟩ := IsGaloisGroup.exists_prod_smul_units_eq_of_normUnits_surjective S
+    (IntermediateField.fixedField S) hN.normUnits x fun s ↦ by
       simpa [smul_def, AlgEquiv.smul_units_def] using congrArg Units.val (hx s)
   exact ⟨y, Units.ext (by simpa [smul_def, AlgEquiv.smul_units_def] using hy)⟩
 

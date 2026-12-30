@@ -8,11 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Norm
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
 public import TauCeti.RingTheory.Norm.Units
-import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.FieldTheory.Galois.Compositum
+import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import TauCeti.RepresentationTheory.Coinvariants
@@ -85,19 +85,22 @@ namespace TauCeti.MultiplicativeType
 
 section Split
 
-variable {k K M L H : Type*} [CommSemiring k] [Field K] [CommRing M] [NoZeroDivisors M] [Field L]
-  [CommSemiring H] [HopfAlgebra k H] [Coalgebra.IsCocomm k H] [Algebra k K] [Algebra k M]
-  [Algebra k L] [Algebra K L] [Algebra M L] [Algebra M K] [IsScalarTower k K L]
-  [IsScalarTower k M L] [IsScalarTower k M K] [IsScalarTower M K L] [FiniteDimensional K L]
-  [IsGalois K L] [Module.IsTorsionFree M (M ⊗[k] H)] (hsplit : SplitsOver k M H)
+variable {k K M L H : Type*} [CommSemiring k] [CommRing K] [CommRing M] [NoZeroDivisors M]
+  [CommRing L] [IsDomain L] [CommSemiring H] [HopfAlgebra k H] [Coalgebra.IsCocomm k H]
+  [Algebra k K] [Algebra k M] [Algebra k L] [Algebra K L] [Algebra M L] [Algebra M K]
+  [IsScalarTower k K L] [IsScalarTower k M L] [IsScalarTower k M K] [IsScalarTower M K L]
+  [Module.Free K L] [IsGaloisGroup Gal(L/K) K L] [Fintype Gal(L/K)]
+  [Module.IsTorsionFree M (M ⊗[k] H)] (hsplit : SplitsOver k M H)
 
-/-- **The norm on the points of a split torus.** If `T` splits over `M ⊆ K`, the value of a
-character at the norm of a point `t` with values in `L` is the norm of its value at `t`. -/
+/-- **The norm on the points of a split torus.** Let `L / K` be a free extension of domains with
+finite Galois group `Gal(L/K)`, for instance a finite Galois extension of fields. If `T` splits over
+`M`, and `K` is an algebra over `M`, the value of a character at the norm of a point `t` with values
+in `L` is the norm of its value at `t`. -/
 @[simp]
 theorem splitPointsMulEquiv_galoisNorm (t : WithConv (H →ₐ[k] L)) :
     splitPointsMulEquiv K hsplit (galoisNorm K t) =
       (Algebra.normUnits K).comp (splitPointsMulEquiv L hsplit t) := by
-  refine MonoidHom.ext fun χ ↦ Units.ext ((algebraMap K L).injective ?_)
+  refine MonoidHom.ext fun χ ↦ Units.ext (FaithfulSMul.algebraMap_injective K L ?_)
   -- Restricting scalars in two steps or in one does not change a homomorphism.
   have hL (γ : Gal(L/K)) : ((γ : L →ₐ[K] L).restrictScalars M).restrictScalars k =
     (γ : L →ₐ[K] L).restrictScalars k := rfl
@@ -108,11 +111,12 @@ theorem splitPointsMulEquiv_galoisNorm (t : WithConv (H →ₐ[k] L)) :
   simp only [IsScalarTower.restrictScalars_toAlgHom, hL, mapValue_galoisNorm, map_prod,
     prod_apply, Units.coe_prod, MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass,
     IsScalarTower.toAlgHom_apply, AlgHom.coe_restrictScalars'] at h hγ
-  rw [MonoidHom.comp_apply, Algebra.coe_normUnits, Algebra.norm_eq_prod_automorphisms, ← h]
+  rw [MonoidHom.comp_apply, Algebra.coe_normUnits,
+    IsGaloisGroup.algebraMap_norm_eq_prod Gal(L/K), ← h]
   exact Finset.prod_congr rfl fun γ _ ↦ hγ γ
 
 /-- The cocharacter of the norm of a point `t` for `o` is the cocharacter of `t` for the composite
-of `o` and the norm of fields. -/
+of `o` and the norm from `L` to `K`. -/
 @[simp]
 theorem cocharacterOfPoint_galoisNorm (o : Kˣ →* Multiplicative ℤ) (t : WithConv (H →ₐ[k] L)) :
     cocharacterOfPoint hsplit o (galoisNorm K t) =
@@ -120,8 +124,8 @@ theorem cocharacterOfPoint_galoisNorm (o : Kˣ →* Multiplicative ℤ) (t : Wit
   rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply, splitPointsMulEquiv_galoisNorm,
     MonoidHom.toIntDual_comp_apply]
 
-/-- The norm of the point `λ(u)`, for a cocharacter `λ` over `M ⊆ K` and a unit `u` of `L`, is the
-point `λ(N(u))`, where `N` is the norm of fields. -/
+/-- The norm of the point `λ(u)`, for a cocharacter `λ` over `M` and a unit `u` of `L`, is the point
+`λ(N(u))`, where `N` is the norm from `L` to `K`. -/
 @[simp]
 theorem galoisNorm_pointOfCocharacter (u : Lˣ) (l : Multiplicative (CocharacterGroup k M H)) :
     galoisNorm K (pointOfCocharacter hsplit u l) =
@@ -218,12 +222,7 @@ include hφ ho in
 private theorem comp_normUnits_comp_unitsMap :
     (o.comp (Algebra.normUnits K)).comp (Units.map (φ : L →* L)) = o.comp (Algebra.normUnits K) :=
   -- An algebra isomorphism and the ring isomorphism it defines are the same map.
-  have hσ : (σ : K →* K) = (σ.toRingEquiv : K →* K) := rfl
-  have hφ' : (φ : L →* L) = (φ.toRingEquiv : L →* L) := rfl
-  MonoidHom.ext fun x ↦ by
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hφ', RingEquiv.normUnits_unitsMap σ.toRingEquiv
-      φ.toRingEquiv (RingHom.ext fun x ↦ (hφ x).symm), ← hσ, MonoidHom.comp_apply,
-      ← MonoidHom.comp_apply o, ho]
+  σ.toRingEquiv.comp_normUnits_comp_unitsMap φ.toRingEquiv (RingHom.ext fun x ↦ (hφ x).symm) ho
 
 omit [FiniteDimensional K L] [IsGalois K L] in
 include hN in
@@ -231,20 +230,6 @@ include hN in
 private theorem comp_normUnits_surjective (hsurj : Surjective o) :
     Surjective (o.comp (Algebra.normUnits K : Lˣ →* Kˣ)) :=
   hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits
-
-omit [Coalgebra.IsCocomm k H] [Group.FG (CharacterGroup k M H)]
-  [IsMulTorsionFree (CharacterGroup k M H)] in
-/-- The cocharacter of the quotient `g(s) / s`, for an automorphism `g` of `L` that preserves
-`o ∘ N`. -/
-private theorem toAdd_cocharacterOfPoint_mapValue_div {o : Lˣ →* Multiplicative ℤ} {g : Gal(L/k)}
-    (hg : o.comp (Units.map (g : L →* L)) = o) (s : WithConv (H →ₐ[k] L)) :
-    (cocharacterOfPoint hsplit o (AlgHom.mapValue (g : L →ₐ[k] L) s / s)).toAdd =
-      cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M g)
-        (cocharacterOfPoint hsplit o s).toAdd - (cocharacterOfPoint hsplit o s).toAdd := by
-  rw [map_div, toAdd_div, ← cocharacterAut_apply]
-  -- `g` defines the same map on `L` as an algebra isomorphism and as an algebra homomorphism.
-  exact congrArg (· - _) (toAdd_cocharacterOfPoint_mapValue_semilinear hsplit
-    (fun x ↦ (AlgEquiv.restrictNormal_commutes g M x).symm) hg s)
 
 variable (hsurj : Surjective o)
   (hlang : ∀ n ≠ 0, ((o.comp (Algebra.normUnits K : Lˣ →* Kˣ)).ker : Set Lˣ) ⊆
@@ -282,11 +267,9 @@ omit [FiniteDimensional K L] [IsGalois K L] in
 /-- `o ∘ N` is invariant under the Galois group. -/
 private theorem comp_normUnits_comp_unitsMap_gal (γ : Gal(L/K)) :
     (o.comp (Algebra.normUnits K)).comp (Units.map (γ.restrictScalars k : L →* L)) =
-      o.comp (Algebra.normUnits K) := by
+      o.comp (Algebra.normUnits K) :=
   -- Restriction of scalars does not change the underlying homomorphism of monoids.
-  have h : (γ.restrictScalars k : L →* L) = γ := rfl
-  exact MonoidHom.ext fun x ↦ by
-    rw [h, MonoidHom.comp_apply, MonoidHom.comp_apply, γ.normUnits_unitsMap, MonoidHom.comp_apply]
+  γ.comp_normUnits_comp_unitsMap o
 
 include hN hφ ho in
 /-- If the norm of `t` is `σ`-conjugate to `1`, the class of the cocharacter of `t` is zero. -/
@@ -307,11 +290,12 @@ private theorem toAdd_cocharacterOfPoint_mem_ker {t : WithConv (H →ₐ[k] L)}
         (v (c γ)).toAdd - (v (c γ)).toAdd) -
       (cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ) (v s).toAdd -
         (v s).toAdd) := by
-    rw [eq_sub_iff_add_eq, ← toAdd_cocharacterOfPoint_mapValue_div hsplit
+    rw [eq_sub_iff_add_eq, ← toAdd_cocharacterOfPoint_mapValue_gal_div hsplit
       (comp_normUnits_comp_unitsMap hφ ho), ← toAdd_mul, ← map_mul, hc, map_prod, toAdd_prod]
     refine Finset.sum_congr rfl fun γ _ ↦ ?_
     rw [← AlgEquiv.toAlgHom_restrictScalars]
-    exact toAdd_cocharacterOfPoint_mapValue_div hsplit (comp_normUnits_comp_unitsMap_gal γ) (c γ)
+    exact toAdd_cocharacterOfPoint_mapValue_gal_div hsplit
+      (comp_normUnits_comp_unitsMap_gal γ) (c γ)
   rw [h]
   exact sub_mem (sum_mem fun _ _ ↦ Coinvariants.sub_mem_ker _ _) (Coinvariants.sub_mem_ker _ _)
 
@@ -333,7 +317,7 @@ private theorem ofAdd_mem_map_ker_normClass [FiniteDimensional k M] {l : Cochara
     obtain ⟨s, hs⟩ := cocharacterOfPoint_surjective hsplit (comp_normUnits_surjective hN hsurj)
       (.ofAdd l)
     exact ⟨AlgHom.mapValue (g : L →ₐ[k] L) s / s, h s, Multiplicative.toAdd.injective <| by
-      rw [toAdd_cocharacterOfPoint_mapValue_div hsplit hg, hs, toAdd_ofAdd, toAdd_ofAdd]⟩
+      rw [toAdd_cocharacterOfPoint_mapValue_gal_div hsplit hg, hs, toAdd_ofAdd, toAdd_ofAdd]⟩
   rw [coinvariantsKer_eq_iSup_range ρ
     (φ.closure_insert_restrictNormalHom_range_restrictRestrictAlgEquivMapHom_eq_top
       (H := M) hφ hσ)] at hl

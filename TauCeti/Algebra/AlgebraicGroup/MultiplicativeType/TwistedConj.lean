@@ -42,6 +42,11 @@ depends only on the class of `b`. It is the *Newton cocharacter* of the class.
 
 ## Main results
 
+* `TauCeti.MultiplicativeType.toAdd_cocharacterOfPoint_mapValue_semilinear`,
+  `TauCeti.MultiplicativeType.toAdd_cocharacterOfPoint_mapValue`,
+  `TauCeti.MultiplicativeType.toAdd_cocharacterOfPoint_mapValue_gal`: equivariance of the
+  cocharacter of a point under a semilinear homomorphism, under an automorphism of `L`, and under an
+  automorphism of an extension of a normal splitting field.
 * `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_newtonCocharacter`: Newton
   cocharacters are invariant under `σ`.
 * `TauCeti.MultiplicativeType.newtonCocharacter_twistedConjClassesEquivCoinvariants_symm_mk`: the
@@ -225,6 +230,37 @@ end Map
 
 end Semiring
 
+section Normal
+
+variable {k M L H : Type*} [Field k] [Field M] [Field L] [CommSemiring H] [HopfAlgebra k H]
+  [Algebra k M] [Algebra k L] [Algebra M L] [IsScalarTower k M L] [Normal k M]
+  (hsplit : SplitsOver k M H) {o : Lˣ →* Multiplicative ℤ} {g : Gal(L/k)}
+
+/-- **Galois equivariance of the cocharacter of a point.** Let `g` be an automorphism of an
+extension `L` of a normal splitting field `M`. If `o' ∘ g = o` on `Lˣ`, for instance if `o' = o` is
+invariant under `g`, the cocharacter over `M` of `g(b)` for `o'` is the image under the restriction
+of `g` to `M` of the cocharacter of `b` for `o`. -/
+theorem toAdd_cocharacterOfPoint_mapValue_gal {o' : Lˣ →* Multiplicative ℤ}
+    (ho : o'.comp (Units.map (g : L →* L)) = o) (b : WithConv (H →ₐ[k] L)) :
+    (cocharacterOfPoint hsplit o' (AlgHom.mapValue (g : L →ₐ[k] L) b)).toAdd =
+      cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M g)
+        (cocharacterOfPoint hsplit o b).toAdd := by
+  rw [← cocharacterAut_apply]
+  -- `g` defines the same map on `L` as an algebra isomorphism and as an algebra homomorphism.
+  exact toAdd_cocharacterOfPoint_mapValue_semilinear hsplit
+    (fun x ↦ (AlgEquiv.restrictNormal_commutes g M x).symm) ho b
+
+/-- The cocharacter over a normal splitting field `M` of the quotient `g(b) / b`, for an
+automorphism `g` of an extension `L` of `M` that preserves `o`. -/
+theorem toAdd_cocharacterOfPoint_mapValue_gal_div (ho : o.comp (Units.map (g : L →* L)) = o)
+    (b : WithConv (H →ₐ[k] L)) :
+    (cocharacterOfPoint hsplit o (AlgHom.mapValue (g : L →ₐ[k] L) b / b)).toAdd =
+      cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M g)
+        (cocharacterOfPoint hsplit o b).toAdd - (cocharacterOfPoint hsplit o b).toAdd := by
+  rw [map_div, toAdd_div, toAdd_cocharacterOfPoint_mapValue_gal hsplit ho]
+
+end Normal
+
 variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H]
   [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)] (hsplit : SplitsOver k L H)
   {o : Lˣ →* Multiplicative ℤ} {σ : L ≃ₐ[k] L}
@@ -254,7 +290,7 @@ private theorem bijective_toCoinvariants_cocharacterOfPoint :
     ← MonoidHom.conjCompClassesEquivCoinvariants_mk ho hsurj ⟨n, hσ, hlang n hn⟩,
     ← MonoidHom.conjCompClassesEquivCoinvariants_mk ho hsurj ⟨n, hσ, hlang n hn⟩,
     EmbeddingLike.apply_eq_iff_eq] at h
-  apply (MonoidHom.TwistedConjClasses.congr (τ := MonoidHom.conjComp _ _)
+  apply (MonoidHom.TwistedConjClasses.congr (G' := CharacterGroup k L H →* Lˣ)
     (splitPointsMulEquiv L hsplit) (splitPointsMulEquiv_comp_mapValue_algEquiv hsplit σ)).injective
   rw [MonoidHom.TwistedConjClasses.congr_mk, MonoidHom.TwistedConjClasses.congr_mk, h]
 
