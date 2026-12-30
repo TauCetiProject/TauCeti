@@ -13,6 +13,7 @@ public import TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Selberg.Secular
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Order.Fin.Interlacing
@@ -20,6 +21,7 @@ import TauCeti.Probability.Distributions.Dirichlet.DixonAnderson
 import TauCeti.Probability.Distributions.Dirichlet.Factorization
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gamma.Pi
+import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalization
 import TauCeti.Topology.Order.FiniteFamily
 
@@ -128,9 +130,7 @@ theorem tridiagonalEntryLaw_of_nonpos (β : ℝ) (hr : r ≤ 0) (n : ℕ) :
     tridiagonalEntryLaw β r (n + 1) = 0 := by
   have h (k : ℝ) : chiMeasure k (√(2 * r))⁻¹ = 0 :=
     chiMeasure_of_scale_nonpos (by rw [Real.sqrt_eq_zero_of_nonpos (by linarith), _root_.inv_zero])
-  rw [tridiagonalEntryLaw, ← Measure.measure_univ_eq_zero]
-  simp only [h, Measure.prod_zero, Measure.pi_univ]
-  simp
+  exact Measure.pi_eq_zero_of_eq_zero (k := 0) (by rw [h, Measure.prod_zero])
 
 /-- The off-diagonal entries are almost surely positive. -/
 theorem ae_snd_castSucc_pos_tridiagonalEntryLaw (hβ : 0 < β) (r : ℝ) (n : ℕ) :
@@ -160,14 +160,10 @@ private theorem lintegral_tridiagonalEntryLaw_succ (hβ : 0 ≤ β) (hr : 0 < r)
       ∫⁻ z, f (Fin.cons z.1 z.2) ∂((gaussianReal 0 r⁻¹.toNNReal).prod
         (chiMeasure (β * n) (√(2 * r))⁻¹)).prod (tridiagonalEntryLaw β r n) := by
   have (k : Fin (n + 1)) := isProbabilityMeasure_entry (n := n + 1) hβ hr k
-  have h := measurePreserving_piFinSuccAbove (fun k : Fin (n + 1) ↦
-    (gaussianReal 0 r⁻¹.toNNReal).prod
-      (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)) 0
-  have h' := h.symm.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _) f
-  rw [tridiagonalEntryLaw, ← h', tridiagonalEntryLaw]
-  simp only [Fin.succAbove_zero, Fin.val_succ, Fin.val_zero, Nat.cast_add, Nat.cast_one,
-    Nat.cast_zero, sub_zero, add_sub_cancel_right, sub_add_eq_sub_sub_swap,
-    MeasurableEquiv.coe_piFinSuccAbove_zero_symm]
+  rw [tridiagonalEntryLaw, ← (Measure.measurePreserving_finCons_succ _).lintegral_comp_emb
+    MeasureTheory.measurableEmbedding_finCons, tridiagonalEntryLaw]
+  simp only [Fin.val_succ, Fin.val_zero, Nat.cast_add, Nat.cast_one, Nat.cast_zero, sub_zero,
+    add_sub_cancel_right, sub_add_eq_sub_sub_swap]
 
 /-- The square of the chi law of the off-diagonal entries is a Gamma law. -/
 private theorem map_sq_chiMeasure_eq_gammaMeasure {k : ℝ} (hk : 0 < k) (hr : 0 < r) :
@@ -204,11 +200,11 @@ private theorem map_sq_mul_prod_dirichletMeasure (hβ : 0 < β) (hr : 0 < r) (n 
     _ = _ := by
         rw [← h, Measure.map_map (by fun_prop) (by fun_prop)]
         refine (Measure.map_congr ?_).trans Measure.map_id
-        filter_upwards [ae_pos_pi_gammaMeasure (fun _ : Fin (n + 1) ↦ β / 2) fun _ ↦ r] with x hx
-        have hx' : ∑ i, x i ≠ 0 := (sum_pos (fun i _ ↦ hx i) univ_nonempty).ne'
+        filter_upwards [ae_pos_sum_pi_gammaMeasure (fun _ : Fin (n + 1) ↦ β / 2) fun _ ↦ r]
+          with x hx
         funext i
         simp only [Function.comp_apply, dirichletNormalize_apply, id_eq]
-        field_simp
+        exact mul_div_cancel₀ (x i) hx.ne'
 
 /-- Integrals against the joint law of the secular coefficients `(a, b² w)`, where `a` is the first
 diagonal entry, `b` the first off-diagonal entry and `w` an independent Dirichlet vector. -/
@@ -255,10 +251,10 @@ private theorem lintegral_corner (hβ : 0 < β) (hr : 0 < r) {g : (Fin (n + 2) �
       ((∏ i, gammaPDF (β / 2) r (z.2 i)) * g (Fin.cons z.1 z.2)) :=
     ((measurable_gaussianPDF _ _).comp measurable_fst).mul hmeas
   rw [gaussianReal_of_var_ne_zero _ hv, lintegral_withDensity_eq_lintegral_mul _
-    (measurable_gaussianPDF _ _) hmeas.lintegral_prod_right', ← (volume_preserving_piFinSuccAbove
-      (fun _ : Fin (n + 2) ↦ ℝ) 0).symm.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
-  simp only [MeasurableEquiv.coe_piFinSuccAbove_zero_symm, Fin.cons_zero, Fin.cons_succ, mul_assoc,
-    Pi.mul_apply]
+    (measurable_gaussianPDF _ _) hmeas.lintegral_prod_right',
+    ← (volume_preserving_finCons ℝ (n + 1)).lintegral_comp_emb
+      (MeasureTheory.measurableEmbedding_finCons (α := fun _ ↦ ℝ))]
+  simp only [Fin.cons_zero, Fin.cons_succ, mul_assoc, Pi.mul_apply]
   rw [Measure.volume_eq_prod, lintegral_prod _ hdens.aemeasurable]
   exact lintegral_congr fun a ↦ (lintegral_const_mul _ (hmeas.comp measurable_prodMk_left)).symm
 
@@ -799,16 +795,8 @@ private theorem tridiagonalEntryLaw_zero (hr : 0 < r) (n : ℕ) :
   set μ : Measure (Fin n → ℝ) := volume.withDensity fun x ↦ ENNReal.ofReal (eigenvalueWeight 0 r x)
   have hew := (measurable_eigenvalueWeight (n := n) 0 r).ennreal_ofReal
   have hpi : (Measure.pi fun _ : Fin n ↦ gaussianReal 0 r⁻¹.toNNReal) = K ^ n • μ := by
-    have : SigmaFinite ((volume : Measure ℝ).withDensity (gaussianPDF 0 r⁻¹.toNNReal)) := by
-      rw [← gaussianReal_of_var_ne_zero _ hv]
-      infer_instance
-    have h : (Measure.pi fun _ : Fin n ↦ (volume : Measure ℝ).withDensity
-        (gaussianPDF 0 r⁻¹.toNNReal)) =
-          (volume : Measure (Fin n → ℝ)).withDensity
-            fun x ↦ ∏ i, gaussianPDF 0 r⁻¹.toNNReal (x i) := by
-      rw [volume_pi]
-      exact pi_withDensity (fun _ ↦ (volume : Measure ℝ)) fun _ ↦ measurable_gaussianPDF _ _
-    rw [gaussianReal_of_var_ne_zero _ hv, h, ← withDensity_smul _ hew]
+    rw [pi_gaussianReal_eq_withDensity_prod_gaussianPDF fun _ ↦ hv, ← volume_pi,
+      ← withDensity_smul _ hew]
     refine congrArg _ (funext fun x ↦ ?_)
     simp only [hpdf, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, Pi.smul_apply,
       smul_eq_mul, eigenvalueWeight, Real.rpow_zero, mul_one, mul_sum, Real.exp_sum]
@@ -864,9 +852,8 @@ theorem map_orderedEigenvalues_tridiagonalModel (hβ : 0 ≤ β) (r : ℝ) (n : 
     · obtain rfl : s = Set.univ := Subsingleton.eq_univ_of_nonempty hne
       have hSA : {x : Fin 0 → ℝ | StrictAnti x} = Set.univ :=
         Set.eq_univ_of_forall fun x ↦ Subsingleton.strictAnti x
-      have (k : Fin 0) : SigmaFinite ((gaussianReal 0 r⁻¹.toNNReal).prod
-          (chiMeasure (β * (((0 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)) := k.elim0
-      rw [Measure.map_apply hm hs, hSA, tridiagonalEntryLaw, Set.preimage_univ, Measure.pi_univ]
+      rw [Measure.map_apply hm hs, hSA, tridiagonalEntryLaw, Set.preimage_univ,
+        Measure.pi_empty_univ]
       simp [oneBodyBetaEnsemble_def, oneBodyBetaPartition_def, oneBodyBetaWeight_def, Measure.real,
         volume_pi]
   rcases le_or_gt r 0 with hr | hr

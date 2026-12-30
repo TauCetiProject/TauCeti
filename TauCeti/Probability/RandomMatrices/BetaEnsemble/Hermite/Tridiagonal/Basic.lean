@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.Analysis.Matrix.Eigenvalues.PrincipalSubmatrix
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Lagrange
 
 /-!
@@ -72,44 +73,43 @@ off-diagonal entries `(p 0).2, …, (p (n - 2)).2`, where `(p k).2` is the entry
 `(k + 1, k)`. The last off-diagonal parameter `(p (n - 1)).2` is not used; it makes the parameters
 of the matrix without its first row and column the tail of `p`. -/
 def tridiagonalModel (p : Fin n → ℝ × ℝ) : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ) :=
-  ⟨of fun i j ↦ if i = j then (p i).1 else if (j : ℕ) = i + 1 then (p i).2
-    else if (i : ℕ) = j + 1 then (p j).2 else 0, by
-    refine IsHermitian.ext fun i j ↦ ?_
-    simp only [of_apply, star_trivial]
-    rcases lt_trichotomy i j with h | rfl | h
-    · simp only [h.ne, h.ne', show ¬ (i : ℕ) = j + 1 by omega, ite_false]
-    · rfl
-    · simp only [h.ne, h.ne', show ¬ (j : ℕ) = i + 1 by omega, ite_false]⟩
+  ⟨jacobiMatrix (Function.extend Fin.val (fun i ↦ (p i).2) 0)
+      (Function.extend Fin.val (fun i ↦ (p i).1) 0)
+      (fun k ↦ Function.extend Fin.val (fun i ↦ (p i).2) 0 (k - 1)) n,
+    isHermitian_iff_isSymm.2 ((isSymm_jacobiMatrix_iff _ _ _).2 fun _ _ _ ↦ rfl)⟩
+
+/-- The matrix `TauCeti.Probability.tridiagonalModel` as a Jacobi matrix, with the parameters
+extended by zero to all natural numbers. -/
+theorem coe_tridiagonalModel (p : Fin n → ℝ × ℝ) :
+    (tridiagonalModel p : Matrix (Fin n) (Fin n) ℝ) =
+      jacobiMatrix (Function.extend Fin.val (fun i ↦ (p i).2) 0)
+        (Function.extend Fin.val (fun i ↦ (p i).1) 0)
+        (fun k ↦ Function.extend Fin.val (fun i ↦ (p i).2) 0 (k - 1)) n :=
+  (rfl)
 
 /-- The entries of `TauCeti.Probability.tridiagonalModel`. -/
 theorem tridiagonalModel_apply (p : Fin n → ℝ × ℝ) (i j : Fin n) :
     (tridiagonalModel p : Matrix (Fin n) (Fin n) ℝ) i j =
       if i = j then (p i).1 else if (j : ℕ) = i + 1 then (p i).2
-        else if (i : ℕ) = j + 1 then (p j).2 else 0 :=
-  (rfl)
-
-/-- Extension by zero of a tuple to all natural numbers, the form in which `Matrix.jacobiMatrix`
-takes its coefficients. -/
-private def ext0 (f : Fin n → ℝ) (k : ℕ) : ℝ := if h : k < n then f ⟨k, h⟩ else 0
-
-private theorem ext0_coe (f : Fin n → ℝ) (i : Fin n) : ext0 f i = f i := by simp [ext0]
-
-private theorem ext0_succ (f : Fin (n + 1) → ℝ) (k : ℕ) :
-    ext0 f (k + 1) = ext0 (fun i ↦ f i.succ) k := by
-  simp [ext0]
-
-private theorem coe_tridiagonalModel (p : Fin n → ℝ × ℝ) :
-    (tridiagonalModel p : Matrix (Fin n) (Fin n) ℝ) =
-      jacobiMatrix (ext0 fun i ↦ (p i).2) (ext0 fun i ↦ (p i).1)
-        (fun k ↦ ext0 (fun i ↦ (p i).2) (k - 1)) n := by
-  ext i j
-  rw [tridiagonalModel_apply, jacobiMatrix_apply, ext0_coe, ext0_coe]
+        else if (i : ℕ) = j + 1 then (p j).2 else 0 := by
+  rw [coe_tridiagonalModel, jacobiMatrix_apply, Fin.val_injective.extend_apply,
+    Fin.val_injective.extend_apply]
   simp only [Fin.ext_iff, eq_comm (a := (i : ℕ)) (b := j)]
   split_ifs with h₁ h₂ h₃
   · rfl
   · rfl
-  · rw [show (i : ℕ) - 1 = j by omega, ext0_coe]
+  · rw [show (i : ℕ) - 1 = j by omega, Fin.val_injective.extend_apply]
   · rfl
+
+/-- Extending a tuple by zero and shifting is extending its tail by zero. -/
+private theorem extend_val_succ (f : Fin (n + 1) → ℝ) (k : ℕ) :
+    Function.extend Fin.val f 0 (k + 1) = Function.extend Fin.val (fun i ↦ f i.succ) 0 k := by
+  by_cases hk : k < n
+  · exact (Fin.val_injective.extend_apply f 0 (Fin.succ ⟨k, hk⟩)).trans
+      (Fin.val_injective.extend_apply (fun i ↦ f i.succ) 0 ⟨k, hk⟩).symm
+  · rw [Function.extend_apply' _ _ _ fun ⟨_, _⟩ ↦ by omega,
+      Function.extend_apply' _ _ _ fun ⟨_, _⟩ ↦ by omega]
+    rfl
 
 /-- Deleting the first row and column gives the tridiagonal matrix of the tail of the
 parameters. -/
@@ -126,28 +126,21 @@ theorem charpoly_tridiagonalModel_add_two (p : Fin (n + 2) → ℝ × ℝ) :
           (tridiagonalModel fun i ↦ p i.succ : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ).charpoly -
         C ((p 0).2 ^ 2) *
           (tridiagonalModel fun i ↦ p i.succ.succ : Matrix (Fin n) (Fin n) ℝ).charpoly := by
-  have h₀ (f : Fin (n + 2) → ℝ) : ext0 f 0 = f 0 := ext0_coe f 0
-  have h₁ : monicThreeTerm (fun k ↦ ext0 (fun i ↦ (p i).1) (k + 1))
-      (fun k ↦ ext0 (fun i ↦ (p i).2) (k + 1 - 1) * ext0 (fun i ↦ (p i).2) (k + 1 - 1)) (n + 1) =
-      monicThreeTerm (ext0 fun i ↦ (p i.succ).1)
-        (fun k ↦ ext0 (fun i ↦ (p i.succ).2) (k - 1) * ext0 (fun i ↦ (p i.succ).2) (k - 1))
-          (n + 1) := by
-    refine monicThreeTerm_congr (fun k _ ↦ ext0_succ _ k) fun k hk _ ↦ ?_
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-    simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel, ext0_succ]
-  have h₂ : monicThreeTerm (fun k ↦ ext0 (fun i ↦ (p i).1) (k + 2))
-      (fun k ↦ ext0 (fun i ↦ (p i).2) (k + 2 - 1) * ext0 (fun i ↦ (p i).2) (k + 2 - 1)) n =
-      monicThreeTerm (ext0 fun i ↦ (p i.succ.succ).1)
-        (fun k ↦ ext0 (fun i ↦ (p i.succ.succ).2) (k - 1) *
-          ext0 (fun i ↦ (p i.succ.succ).2) (k - 1)) n := by
-    refine monicThreeTerm_congr (fun k _ ↦ by rw [ext0_succ, ext0_succ]) fun k hk _ ↦ ?_
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-    simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel, show k + 1 + 2 - 1 = k + 1 + 1 by omega,
-      ext0_succ]
+  have h₀ (f : Fin (n + 2) → ℝ) : Function.extend Fin.val f 0 0 = f 0 :=
+    Fin.val_injective.extend_apply f 0 0
   rw [coe_tridiagonalModel p, coe_tridiagonalModel fun i ↦ p i.succ,
     coe_tridiagonalModel fun i ↦ p i.succ.succ, charpoly_jacobiMatrix, charpoly_jacobiMatrix,
-    charpoly_jacobiMatrix, monicThreeTerm_add_two_eq_shift, h₁, h₂]
+    charpoly_jacobiMatrix, monicThreeTerm_add_two_eq_shift]
   simp only [Nat.sub_self, h₀, sq]
+  congr 2
+  · refine monicThreeTerm_congr (fun k _ ↦ extend_val_succ _ k) fun k hk _ ↦ ?_
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+    simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel, extend_val_succ]
+  · refine monicThreeTerm_congr (fun k _ ↦ by rw [extend_val_succ, extend_val_succ])
+      fun k hk _ ↦ ?_
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+    simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel, show k + 1 + 2 - 1 = k + 1 + 1 by omega,
+      extend_val_succ]
 
 /-- The **spectral weights** of a tridiagonal matrix at the first basis vector:
 `tridiagonalWeight p j` is the square of the first coordinate of the unit eigenvector for the `j`-th
@@ -166,26 +159,14 @@ private theorem charpoly_eq_nodal_orderedEigenvalues
   rw [(isHermitian_coe A).charpoly_eq_prod_eigenvalues₀, Lagrange.nodal_eq]
   exact (Fintype.prod_equiv (finCongr (Fintype.card_fin n).symm) _ _ fun i ↦ by simp).symm
 
-/-- The index in Mathlib's eigenbasis that is used in `TauCeti.Probability.tridiagonalWeight`
-belongs to the `j`-th ordered eigenvalue. -/
-private theorem eigenvalues_equiv (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ))
-    (j : Fin n) : (isHermitian_coe A).eigenvalues
-      (Fintype.equivOfCardEq (Fintype.card_fin _) (Fin.cast (Fintype.card_fin _).symm j)) =
-        orderedEigenvalues A j := by
-  simp [IsHermitian.eigenvalues]
-
 /-- The eigenvalues of a tridiagonal matrix without vanishing off-diagonal entries are simple. -/
 theorem strictAnti_orderedEigenvalues_tridiagonalModel {p : Fin (n + 1) → ℝ × ℝ}
     (hp : ∀ i : Fin n, (p i.castSucc).2 ≠ 0) :
     StrictAnti (orderedEigenvalues (tridiagonalModel p)) := by
-  have hJ := isHermitian_coe (tridiagonalModel p)
-  have h : (jacobiMatrix (ext0 fun i ↦ (p i).2) (ext0 fun i ↦ (p i).1)
-      (fun k ↦ ext0 (fun i ↦ (p i).2) (k - 1)) (n + 1)).IsHermitian :=
-    coe_tridiagonalModel p ▸ hJ
-  have hanti := h.eigenvalues₀_strictAnti_of_jacobiMatrix fun i hi ↦ by
-    have := hp ⟨i, hi⟩
-    rwa [← ext0_coe (fun i ↦ (p i).2)] at this
-  rw [← hJ.eigenvalues₀_congr (coe_tridiagonalModel p) h] at hanti
+  have hanti := (isHermitian_coe (tridiagonalModel p)).eigenvalues₀_strictAnti_of_jacobiMatrix
+    fun i hi ↦ by
+      have := hp ⟨i, hi⟩
+      rwa [← Fin.val_injective.extend_apply (fun i ↦ (p i).2) 0] at this
   exact hanti.comp_strictMono (Fin.castOrderIso (Fintype.card_fin (n + 1)).symm).strictMono
 
 /-- The characteristic polynomial of the matrix without its first row and column, in the indexing of
@@ -211,9 +192,9 @@ theorem tridiagonalWeight_mul_eval_derivative_nodal (p : Fin (n + 1) → ℝ × 
     isHermitian_coe _
   have h := hA.norm_sq_eigenvectorBasis_mul_eval_derivative_charpoly
     (Fintype.equivOfCardEq (Fintype.card_fin _) (Fin.cast (Fintype.card_fin _).symm j)) 0
-  rw [charpoly_tridiagonalModel_submatrix_ne_zero, eigenvalues_equiv,
+  rw [charpoly_tridiagonalModel_submatrix_ne_zero, hA.eigenvalues_apply_equivOfCardEq,
     charpoly_eq_nodal_orderedEigenvalues] at h
-  simpa [tridiagonalWeight] using h
+  simpa [tridiagonalWeight, orderedEigenvalues] using h
 
 /-- If no off-diagonal entry vanishes, then no eigenvector has a vanishing first coordinate. -/
 theorem tridiagonalWeight_pos {p : Fin (n + 1) → ℝ × ℝ}
@@ -221,12 +202,10 @@ theorem tridiagonalWeight_pos {p : Fin (n + 1) → ℝ × ℝ}
   have hA : IsHermitian (tridiagonalModel p : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :=
     isHermitian_coe _
   set k := Fintype.equivOfCardEq (Fintype.card_fin _) (Fin.cast (Fintype.card_fin (n + 1)).symm j)
-  have hv := (congrArg (· *ᵥ ⇑(hA.eigenvectorBasis k)) (coe_tridiagonalModel p)).symm.trans
-    (hA.mulVec_eigenvectorBasis k)
   refine sq_pos_of_ne_zero fun h₀ ↦ hA.eigenvectorBasis.orthonormal.ne_zero k ?_
   refine WithLp.ofLp_injective 2 (eq_zero_of_jacobiMatrix_mulVec_eq_smul _ _ _
-    (fun i hi x hx ↦ (mul_eq_zero.1 hx).resolve_right ?_) hv h₀)
-  rw [← Fin.val_mk (n := n + 1) (by omega : i < n + 1), ext0_coe]
+    (fun i hi x hx ↦ (mul_eq_zero.1 hx).resolve_right ?_) (hA.mulVec_eigenvectorBasis k) h₀)
+  rw [← Fin.val_mk (n := n + 1) (by omega : i < n + 1), Fin.val_injective.extend_apply]
   exact hp ⟨i, hi⟩
 
 /-- **The spectral weights in terms of the eigenvalues.** If no off-diagonal entry vanishes, then
@@ -327,8 +306,8 @@ theorem sum_tridiagonalWeight (p : Fin (n + 1) → ℝ × ℝ) : ∑ j, tridiago
 /-- The tridiagonal matrix depends continuously on its parameters. -/
 @[fun_prop]
 theorem continuous_tridiagonalModel : Continuous (tridiagonalModel (n := n)) := by
-  refine Continuous.subtype_mk (continuous_matrix fun i j ↦ ?_) _
-  simp only [of_apply]
+  refine continuous_induced_rng.2 (continuous_matrix fun i j ↦ ?_)
+  simp only [Function.comp_apply, tridiagonalModel_apply]
   split_ifs <;> fun_prop
 
 end TauCeti.Probability

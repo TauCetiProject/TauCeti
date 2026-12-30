@@ -162,22 +162,18 @@ points. -/
 theorem secularCoeff_succ_pos [LinearOrder K] [IsStrictOrderedRing K] {y : Fin (n + 1) → K}
     (h : ∀ i : Fin n, y i.succ < x i ∧ x i < y i.castSucc) (i : Fin n) :
     0 < secularCoeff x y i.succ := by
-  have hx := TauCeti.strictAnti_left_of_strictInterlacing h
-  have hy := TauCeti.strictAnti_right_of_strictInterlacing h
-  have hcast : i.succ.succAbove i = i.castSucc :=
-    Fin.succAbove_of_castSucc_lt _ _ (Fin.castSucc_lt_succ_iff.2 le_rfl)
-  -- Pair the factor `xᵢ - xₖ` with the point next to `xₖ` on the side away from `xᵢ`. Two points
-  -- are left, those next to `xᵢ`, and they contribute the sign.
-  rw [secularCoeff_succ, eval_nodal, Fin.prod_univ_succAbove _ i.succ,
-    ← mul_prod_erase univ _ (mem_univ i), hcast, nodalWeight,
-    show ∀ p q r s : K, -(p * (q * (r * s))) = q * -r * (p * s) from fun p q r s ↦ by ring,
-    ← prod_mul_distrib]
-  refine mul_pos (mul_pos (by linarith [h i]) (by linarith [h i])) (prod_pos fun k hk ↦ ?_)
-  rcases (ne_of_mem_erase hk).lt_or_gt with hki | hki
-  · rw [Fin.succAbove_of_castSucc_lt _ _ (Fin.castSucc_lt_succ_iff.2 hki.le)]
-    exact mul_pos_of_neg_of_neg (inv_lt_zero.2 (sub_neg.2 (hx hki)))
-      (by linarith [h i, hy.antitone (Fin.castSucc_le_castSucc_iff.2 hki.le)])
-  · rw [Fin.succAbove_of_le_castSucc _ _ (Fin.succ_le_castSucc_iff.2 hki)]
-    exact mul_pos (inv_pos.2 (sub_pos.2 (hx hki))) (by linarith [h k, hx hki])
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    have hy := (TauCeti.strictAnti_right_of_strictInterlacing h).antitone
+    -- The points other than the first and the last strictly interlace the poles.
+    have hpos := nodalWeight_mul_eval_nodal_pos (x := x) (y := fun k : Fin n ↦ y k.castSucc.succ)
+      (fun k ↦ ⟨(h k.succ).2, (h k.castSucc).1⟩) i
+    have h₀ : 0 < y 0 - x i := sub_pos.2 ((h i).2.trans_le (hy (Fin.zero_le _)))
+    have h₁ : 0 < x i - y (Fin.last (n + 1)) := sub_pos.2 ((hy (Fin.le_last _)).trans_lt (h i).1)
+    refine (mul_pos (mul_pos h₀ h₁) hpos).trans_eq ?_
+    rw [secularCoeff_succ, eval_nodal, eval_nodal, Fin.prod_univ_succ (n := n + 1),
+      Fin.prod_univ_castSucc, Fin.succ_last]
+    ring
 
 end Lagrange
