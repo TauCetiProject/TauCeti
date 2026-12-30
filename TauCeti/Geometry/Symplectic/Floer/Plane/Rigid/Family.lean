@@ -62,10 +62,11 @@ reversed data `(-H(-t, x), J_e(-t, x))`, and the condition on the orbit is
 `CZ(x) = dim_ℂ F + dim P`. For a homotopy the coefficients of the chain homotopy between the unit
 cycles of the two data are counts of these solutions.
 
-The isolation and the finiteness for a single datum, in
-`TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Finite` and
-`TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index`, are the case `P = 0`. The corresponding
-results for the pair of pants are in
+The isolation for a single datum, in `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Finite`, and
+the finiteness by index, in `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index`, are the case
+`P = 0`. The finiteness theorems in `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Finite` exclude
+breaking by a gap in the action instead of by the index, and are not instances of the theorems here.
+The corresponding results for the pair of pants are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Family`.
 
 ## Main results

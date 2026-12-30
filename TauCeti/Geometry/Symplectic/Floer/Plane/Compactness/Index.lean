@@ -43,8 +43,11 @@ of the Floer equation `(du - X_K)^{0,1} = 0` in `B`, of energy at most `E`, with
   broken off are surjective with nonzero kernel. The operator of `v` is surjective of index
   `n + CZ(y)`, so `-n ≤ CZ(y)`
   (`TauCeti.SymplecticForm.exists_subseq_tendsto_floerPlanes_and_orbitConleyZehnderIndex_le`). If
-  the solutions `w_n` have index zero, the end cannot break; this is the first step in the proof of
-  their finiteness, in `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index`.
+  the solutions `w_n` have index zero, the end cannot break. For families of data this is the
+  first step in the proof of finiteness, in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Family`; the finiteness for fixed data, in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index`, is its case of a one-point space of
+  parameters.
 * **Index one.** If `CZ(x) = 1 - n`, then either `v` has the end `x`, or the end breaks exactly
   once: `CZ(y) = -n`, the operator of `v` is bijective, and the translates of `w_n` along the end
   converge in `C¹` to a connecting trajectory from `y` to `x`, whose operator has a one-dimensional

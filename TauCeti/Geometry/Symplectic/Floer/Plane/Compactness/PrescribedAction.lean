@@ -54,8 +54,10 @@ continuation neck.
   lift, a Floer plane is a Floer half-cylinder.
 * In the same namespace, `hamiltonianAction_comp_realChart_mem_Icc_of_mem_floerPlanes`: the action
   window.
-* In the same namespace, `exists_mem_floerPlanes_of_tendstoLocallyUniformly`: a limit in `C¹`,
-  locally uniform on the plane, of Floer planes for data with the same end is a Floer plane.
+* In the same namespace, `exists_mem_floerPlanes_of_tendstoLocallyUniformly`: if Floer planes for
+  data with the same end converge in `C¹`, locally uniformly on the plane, to a solution in `B` for
+  one of the data, of energy at most `E`, then the actions of the limit along the end tend to some
+  `b ∈ [a - E, a]`.
 * `TauCeti.SymplecticForm.exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes`: compactness up
   to breaking at the end.
 
@@ -502,9 +504,9 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_floerPl
   exact ⟨y, hyper, hy, hyB,
     tendsto_nhds_unique hA (tendsto_hamiltonianAction_of_mem_floerPlanes hu), hexp⟩
 
-/-- **Limits of Floer planes are Floer planes.** Let `(K_c, J_c)` be data indexed by a set of `c`,
-with the same end: every `K_c` is equal to `H(t) dt` beyond the height `T₀` of the end, for a
-`1`-periodic Hamiltonian `H`, and beyond `T₀` the structures `J_c(z, x)` read in the end lift are
+/-- **The action at the end of a limit of Floer planes.** Let `(K_c, J_c)` be data indexed by a set
+of `c`, with the same end: every `K_c` is equal to `H(t) dt` beyond the height `T₀` of the end, for
+a `1`-periodic Hamiltonian `H`, and beyond `T₀` the structures `J_c(z, x)` read in the end lift are
 `J_e(t, x)`, tamed by `ω` for `x` in the compact set `B`. Let every perturbation `K_c` and every
 `J_c` be smooth. Suppose that the suspended Hamiltonian vector field of `H` is globally Lipschitz,
 so that its evolution is defined, and that every `1`-periodic orbit of `H` in `B` is nondegenerate.
