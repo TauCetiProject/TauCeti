@@ -19,8 +19,8 @@ which `p` is invertible. The parameter scheme represents the locally constant cr
 `W_K⁰` with values in `Spec H`. Its base change to a `k`-algebra `R` represents those with values in
 the base change of `Spec H`, so it is the parameter scheme of the base change of `Spec H`.
 
-For example, a group over `ℤ[1/p]` has one parameter scheme over `ℤ[1/p]`, and the parameter schemes
-over all `ℤ_ℓ` with `ℓ ≠ p` are its base changes.
+For example, let `k = ℤ[1/p]`. Then the parameter schemes of the base changes of `Spec H` to all
+`ℤ_ℓ` with `ℓ ≠ p` are the base changes of one parameter scheme over `ℤ[1/p]`.
 
 ## Main definitions
 
