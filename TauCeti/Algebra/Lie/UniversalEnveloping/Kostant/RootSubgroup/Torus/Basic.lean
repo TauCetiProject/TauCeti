@@ -520,6 +520,30 @@ theorem kostantTorusPoints_reindex {η' : Type*} (f : η ≃ η') :
     kostantTorusPoints_tmul_basis]
   simp
 
+/-- **The commutation of a diagonal torus with a divided-power exponential.** Let a split torus act
+diagonally on a basis of the lattice `M` through characters `wt`. If every divided power `x⁽ⁿ⁾`
+raises these characters by `n α`, then the torus point `s` moves past `∑ₙ uⁿ x⁽ⁿ⁾` at the cost of
+multiplying `u` by `α(s)`. -/
+theorem kostantTorusPoints_mul_baseChangeExp {E : Type*} [Ring E] [Algebra ℚ E] [Module E V]
+    (x : E) (hM : ∀ n, ∀ v ∈ M, Associative.dividedPower n x • v ∈ M) {α : κ → ℤ}
+    (hwt : ∀ n i j, b.repr (integralDividedPower x M n (hM n) (b i)) j ≠ 0 →
+      wt j = wt i + n • α) (s : κ → Aˣ) (u : A) :
+    (kostantTorusPoints M b wt A s).val * baseChangeExp x M hM u =
+      baseChangeExp x M hM ((torusCharacter s α : A) * u) *
+        (kostantTorusPoints M b wt A s).val := by
+  refine (b.baseChange A).ext fun i => ?_
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, Module.Basis.baseChange_apply,
+    kostantTorusPoints_tmul_basis, baseChangeExp_tmul, baseChangeExp_tmul, map_sum]
+  refine Finset.sum_congr rfl fun n _ => ?_
+  rw [kostantTorusPoints_apply,
+    basisWeightTorus_apply_of_repr_eq_zero (b.baseChange A) wt s (μ := wt i + n • α)
+      (fun j hj => ?_),
+    smul_tmul', smul_eq_mul, torusCharacter_add, torusCharacter_nsmul]
+  · push_cast
+    ring_nf
+  · rw [Module.Basis.baseChange_repr_tmul, not_ne_iff.mp (mt (hwt n i j) hj),
+      Algebra.smul_def, map_zero, zero_mul]
+
 end Pointwise
 
 /-! ### Coordinate cocharacters -/
@@ -774,24 +798,12 @@ theorem kostantTorusPoints_mul_kostantRootSubgroupPoints
         Multiplicative.toAdd (AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A) f)) :
     kostantTorusPoints M b wt A s * kostantRootSubgroupPoints e h ρ M hM i hnil f =
       kostantRootSubgroupPoints e h ρ M hM i hnil g * kostantTorusPoints M b wt A s := by
-  refine Units.ext (Module.Basis.ext (b.baseChange A) fun x => ?_)
-  simp only [Units.val_mul, mul_apply_eq_comp, Module.Basis.baseChange_apply,
-    kostantRootSubgroupPoints_tmul, kostantTorusPoints_tmul_basis, map_sum]
-  refine Finset.sum_congr rfl fun n _ => ?_
-  have hw : IsCartanWeightVector h ρ (wt x + n • α)
-      ((integralDividedPower (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))) M n
-        (fun _ hv => dividedPower_apply_mem_of_kostantForm_apply_mem e h ρ hM i n hv)
-          (b x) : M) : V) := by
-    rw [coe_integralDividedPower_apply]
-    exact IsCartanWeightVector.integralDividedPower e hα (hwt x) n
-  rw [kostantTorusPoints_tmul_of_isCartanWeightVector h ρ M b wt hwt hw, hg]
-  have hchar : (torusCharacter s (wt x + n • α) : A) =
-      (torusCharacter s (wt x) : A) * (torusCharacter s α : A) ^ n := by
-    rw [torusCharacter_add, torusCharacter_nsmul]
-    push_cast
-    ring
-  rw [hchar]
-  ring_nf
+  rw [Units.ext_iff, Units.val_mul, Units.val_mul, kostantRootSubgroupPoints_val,
+    kostantRootSubgroupPoints_val, hg]
+  refine kostantTorusPoints_mul_baseChangeExp M b wt _ _ (fun n x y hy => ?_) s _
+  refine not_ne_iff.mp (mt (repr_eq_zero_of_isCartanWeightVector h ρ M b wt hwt ?_) hy)
+  rw [coe_integralDividedPower_apply]
+  exact IsCartanWeightVector.integralDividedPower e hα (hwt x) n
 
 /-! ### The pinning equation for the root vector -/
 

@@ -42,6 +42,8 @@ onto the points of `G` whose leading weight-block minors are units.
 * `ToralExtension.isLocalizationAway_bigCellEval`: the coordinate ring of `U⁻ × T × U` is the
   localization of that of `G` at `δ`.
 * `ToralExtension.isOpenImmersion_bigCellι`: multiplication `U⁻ × T × U → G` is an open immersion.
+* `ToralExtension.opensRange_bigCellι`: its image is the principal open subscheme where the leading
+  weight-block minors are units.
 * `ToralExtension.smoothOfRelativeDimension_bigCellι_comp_groupScheme_X_hom`: the open cell is
   smooth over `ℤ`, of relative dimension the rank of `T` plus the number of roots.
 * `ToralExtension.mem_range_bigCellMul_iff_forall_isUnit_det_toBlock`: a point is in the big cell
@@ -179,6 +181,13 @@ theorem bigCellι_def :
       eqToHom E.groupScheme_X_left.symm :=
   (rfl)
 
+/-- In coordinate spectra, the open cell is the spectrum of evaluation at the generic point. -/
+@[reassoc (attr := simp)]
+theorem bigCellι_comp_eqToHom :
+    E.bigCellι ≫ eqToHom E.groupScheme_X_left =
+      Spec.map (CommRingCat.ofHom E.bigCellEval.toRingHom) := by
+  simp [bigCellι_def]
+
 /-- **The integral open cell**: multiplication `U⁻ × T × U → G` is an open immersion over `ℤ`. -/
 instance isOpenImmersion_bigCellι : IsOpenImmersion E.bigCellι := by
   let := E.bigCellEval.toRingHom.toAlgebra
@@ -188,13 +197,26 @@ instance isOpenImmersion_bigCellι : IsOpenImmersion E.bigCellι := by
   rw [bigCellι_def]
   infer_instance
 
-/-- The image of the open cell is the locus where the leading weight-block minors are units. -/
+/-- The image of `Spec` of the coordinate ring of `U⁻ × T × U` in that of `G` is the locus where the
+leading weight-block minors are units. -/
 theorem range_comap_bigCellEval :
     Set.range (PrimeSpectrum.comap E.bigCellEval.toRingHom) =
       PrimeSpectrum.basicOpen E.bigCellDenominator := by
   let := E.bigCellEval.toRingHom.toAlgebra
   have := E.isLocalizationAway_bigCellEval
   exact PrimeSpectrum.localization_away_comap_range _ E.bigCellDenominator
+
+/-- **The image of the open cell** is the principal open subscheme of `G` where the leading
+weight-block minors of the universal matrix are units. -/
+theorem opensRange_bigCellι :
+    E.bigCellι.opensRange =
+      eqToHom E.groupScheme_X_left ⁻¹ᵁ PrimeSpectrum.basicOpen E.bigCellDenominator := by
+  have h : (E.bigCellι ≫ eqToHom E.groupScheme_X_left).opensRange =
+      PrimeSpectrum.basicOpen E.bigCellDenominator := by
+    refine TopologicalSpace.Opens.ext ?_
+    rw [Scheme.Hom.coe_opensRange, bigCellι_comp_eqToHom]
+    exact E.range_comap_bigCellEval
+  rw [← h, Scheme.Hom.opensRange_comp, Scheme.Hom.preimage_image_eq]
 
 /-- The open cell lies over `Spec ℤ` through the structure map of its coordinate ring. -/
 @[reassoc (attr := simp↓)]
@@ -204,8 +226,7 @@ theorem bigCellι_comp_groupScheme_X_hom :
   have h : E.groupScheme.X.hom = eqToHom E.groupScheme_X_left ≫
       Spec.map (CommRingCat.ofHom (algebraMap ℤ E.coordinateHopfAlgebra)) :=
     hopfSpec_obj_X_hom ℤ E.coordinateHopfAlgebra
-  rw [h, bigCellι_def, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
-    ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  rw [h, bigCellι_comp_eqToHom_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
   exact congrArg (fun f => Spec.map (CommRingCat.ofHom f)) (RingHom.ext_int _ _)
 
 /-- **The integral open cell is smooth over `ℤ`**, of relative dimension the rank of the torus plus

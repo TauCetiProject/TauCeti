@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Primitive
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.LinearMap
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
@@ -49,6 +51,7 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
 * `ToralExtension.lie_cartan_chevalleySystem` and
   `ToralExtension.weight_eq_add_of_repr_integralDividedPower_ne_zero`: root vectors and their
   divided powers are eigenvectors of the larger torus.
+* `ToralExtension.ext`: a toral extension is determined by its weights.
 * `ToralExtension.restrict_root`: the roots of the larger torus restrict to the roots of `D`.
 * `ToralExtension.ofDatum_torusPoints`: the larger torus contains the torus of `D`.
 * `ToralExtension.torusPoints_mul_ofDatum_rootSubgroupPoints`: the action of the larger torus on the
@@ -77,8 +80,8 @@ variable {t : DynkinType} {ht : t.Valid}
 simple root vector, and contains the torus of `D`.
 
 The simple roots and the restriction map are data for convenience. Both are determined by the
-weights: every root vector has a nonzero matrix entry, and the weights span the character
-lattice. -/
+weights (`ToralExtension.ext`): every root vector has a nonzero matrix entry, and the weights span
+the character lattice. -/
 structure ToralExtension (D : ChevalleyDatum t ht) (κ : Type) where
   /-- The character through which the torus acts on each vector of the weight basis. -/
   weight : Fin D.dim → κ → ℤ
@@ -150,6 +153,14 @@ private theorem repr_cartan (c : κ) (m : D.carrier) (k : Fin D.dim) :
     (g := E.cartan c) (w := fun k => (E.weight k c : ℚ))
     (fun j => by rw [rationalBasis_apply, cartan_basis]) m k
 
+/-- The matrix entries of the commutator of an operator with the derivative of the larger torus. -/
+private theorem repr_lie_cartan_basis (c : κ) (X : Module.End ℚ D.carrier) (j k : Fin D.dim) :
+    D.rationalBasis.repr (⁅E.cartan c, X⁆ (D.basis j)) k =
+      ((E.weight k c : ℚ) - E.weight j c) * D.rationalBasis.repr (X (D.basis j)) k := by
+  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
+    cartan_basis, map_smul, map_sub, sub_apply, smul_apply, repr_cartan,
+    smul_eq_mul, sub_mul]
+
 /-- The simple root vectors are eigenvectors of the derivative of the larger torus. -/
 private theorem lie_cartan_rootGenerator (c : κ) (i : Fin t.rank ⊕ Fin t.rank) :
     ⁅E.cartan c, D.representation
@@ -157,21 +168,14 @@ private theorem lie_cartan_rootGenerator (c : κ) (i : Fin t.rank ⊕ Fin t.rank
       ((Sum.elim E.simpleRoot (-E.simpleRoot) i c : ℤ) : ℚ) • D.representation
         (_root_.UniversalEnvelopingAlgebra.ι ℚ ((t.lieBasis ht).rootGenerator i)) := by
   refine D.rationalBasis.ext fun j => D.rationalBasis.repr.injective (Finsupp.ext fun k => ?_)
-  have hint : D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ
-      ((t.lieBasis ht).rootGenerator i)) (D.basis j) =
-        (kostantRootOperator (t.lieBasis ht).rootGenerator (t.lieBasis ht).h D.representation
-          D.lattice D.representation_mem_lattice i (D.basis j) : D.carrier) :=
-    (coe_kostantRootOperator_apply _ _ _ _ _ _ _).symm
-  rw [LieRing.of_associative_ring_bracket, rationalBasis_apply, LinearMap.sub_apply,
-    mul_apply_eq_comp, mul_apply_eq_comp, cartan_basis, map_smul, LinearMap.smul_apply, map_sub,
-    map_smul, map_smul, sub_apply, smul_apply, smul_apply, repr_cartan,
-    hint, rationalBasis_repr_coe, smul_eq_mul, smul_eq_mul, ← sub_mul]
+  rw [rationalBasis_apply, repr_lie_cartan_basis, LinearMap.smul_apply, map_smul,
+    smul_apply, smul_eq_mul, ← coe_kostantRootOperator_apply (t.lieBasis ht).rootGenerator
+      (t.lieBasis ht).h D.representation D.lattice D.representation_mem_lattice i (D.basis j),
+    rationalBasis_repr_coe]
   by_cases h : D.basis.repr (kostantRootOperator (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
       D.representation D.lattice D.representation_mem_lattice i (D.basis j)) k = 0
   · rw [h, Int.cast_zero, mul_zero, mul_zero]
-  · rw [E.weight_eq_add_of_repr_ne_zero i j k h, Pi.add_apply]
-    push_cast
-    ring
+  · rw [E.weight_eq_add_of_repr_ne_zero i j k h, Pi.add_apply, Int.cast_add, add_sub_cancel_left]
 
 /-- Commutation with the derivative of a cocharacter of the larger torus agrees, on the Lie algebra,
 with commutation with a rational element of its Cartan subalgebra. The coordinates `q` of that
@@ -260,25 +264,28 @@ end Operator
 /-- **The roots of the larger torus restrict to the roots of `D`.** -/
 @[simp]
 theorem restrict_root (γ : Fin t.numRoots) : E.restrict (E.root γ) = D.coordinateRoot γ := by
-  -- The root vector acts by a nonzero operator, so one of its matrix entries is nonzero.
-  have hne : D.representation
-      (_root_.UniversalEnvelopingAlgebra.ι ℚ (t.chevalleySystem ht γ)) ≠ 0 := fun h =>
-    (t.isSl2Triple_chevalleySystem ht γ).e_ne_zero
-      (D.injective_representation_ι (by simpa using h))
-  obtain ⟨j, k, hjk⟩ : ∃ j k, D.basis.repr (integralDividedPower (D.representation
-          (_root_.UniversalEnvelopingAlgebra.ι ℚ (t.chevalleySystem ht γ))) D.lattice 1
-        (dividedPower_chevalleySystem_smul_mem D.representation D.lattice
-          D.representation_mem_lattice D.isNilpotent_representation_rootGenerator γ 1)
-        (D.basis j)) k ≠ 0 := by
-    by_contra! h
-    refine hne (D.rationalBasis.ext fun j => ?_)
-    have hj := congrArg Subtype.val (D.basis.repr.map_eq_zero_iff.mp (Finsupp.ext (h j)))
-    rw [coe_integralDividedPower_one_apply, Module.End.smul_def] at hj
-    rwa [rationalBasis_apply, LinearMap.zero_apply]
+  obtain ⟨j, k, hjk⟩ := D.exists_repr_integralDividedPower_one_ne_zero γ
   have h := congrArg E.restrict (E.weight_eq_add_of_repr_integralDividedPower_ne_zero γ 1 j k hjk)
   rw [one_smul, map_add, restrict_weight, restrict_weight,
     D.coordinateWeight_eq_add_of_repr_integralDividedPower_ne_zero γ 1 j k hjk, one_smul] at h
   exact (add_left_cancel h).symm
+
+/-- **A toral extension is determined by its weights.** -/
+@[ext]
+theorem ext {E E' : D.ToralExtension κ} (h : E.weight = E'.weight) : E = E' := by
+  have hroot : E.simpleRoot = E'.simpleRoot := funext fun i => by
+    obtain ⟨j, k, hjk⟩ := D.exists_repr_integralDividedPower_one_ne_zero (t.simpleIndex ht i)
+    have hE := E.weight_eq_add_of_repr_integralDividedPower_ne_zero _ 1 j k hjk
+    have hE' := E'.weight_eq_add_of_repr_integralDividedPower_ne_zero _ 1 j k hjk
+    rw [one_smul, root_simpleIndex] at hE hE'
+    rw [h, hE'] at hE
+    exact (add_left_cancel hE).symm
+  have hrestrict : E.restrict = E'.restrict :=
+    LinearMap.ext_on_range E.span_range_weight_eq_top fun j => by
+      rw [E.restrict_weight, h, E'.restrict_weight]
+  cases E
+  cases E'
+  congr
 
 /-- Distinct roots of `D` have distinct roots of the larger torus. -/
 theorem root_injective : Function.Injective E.root :=
@@ -351,6 +358,38 @@ noncomputable def coordinateMatrix : Matrix (Fin D.dim) (Fin D.dim) E.coordinate
 theorem coordinateMatrix_def :
     E.coordinateMatrix = (GeneralLinear.genericMatrix ℤ D.dim).map (Ideal.Quotient.mkₐ ℤ _) :=
   (rfl)
+
+/-- The universal matrix of a toral extension has invertible determinant. -/
+theorem isUnit_det_coordinateMatrix : IsUnit E.coordinateMatrix.det :=
+  GeneralLinear.isUnit_det_map_mk_genericMatrix _
+
+/-- Algebra maps out of the coordinate algebra of a toral extension agree if their matrices agree. -/
+theorem coordinateHopfAlgebra_algHom_ext {S : Type*} [Semiring S] [Algebra ℤ S]
+    {f g : E.coordinateHopfAlgebra →ₐ[ℤ] S}
+    (h : E.coordinateMatrix.map f = E.coordinateMatrix.map g) : f = g :=
+  GeneralLinear.algHom_ext_map_mk_genericMatrix h
+
+/-- The counit sends the universal matrix of a toral extension to the identity. -/
+@[simp↓]
+theorem map_counit_coordinateMatrix :
+    E.coordinateMatrix.map (Bialgebra.counitAlgHom ℤ E.coordinateHopfAlgebra) = 1 :=
+  GeneralLinear.map_counit_map_mk_genericMatrix _
+
+/-- Comultiplication on the universal matrix of a toral extension is matrix multiplication of its two
+copies in the tensor square. -/
+@[simp↓]
+theorem map_comul_coordinateMatrix :
+    E.coordinateMatrix.map (Bialgebra.comulAlgHom ℤ E.coordinateHopfAlgebra) =
+      E.coordinateMatrix.map (Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ)) *
+        E.coordinateMatrix.map (Algebra.TensorProduct.includeRight (R := ℤ)) :=
+  GeneralLinear.map_comul_map_mk_genericMatrix _
+
+/-- The antipode sends the universal matrix of a toral extension to its inverse. -/
+@[simp↓]
+theorem map_antipode_coordinateMatrix :
+    E.coordinateMatrix.map (HopfAlgebra.antipodeAlgHom (R := ℤ) (A := E.coordinateHopfAlgebra)) =
+      E.coordinateMatrix⁻¹ :=
+  GeneralLinear.map_antipode_map_mk_genericMatrix _
 
 /-- Evaluation of the universal matrix gives the matrix of the corresponding point. -/
 theorem map_coordinateMatrix {A : Type v} [CommRing A] [Algebra ℤ A]

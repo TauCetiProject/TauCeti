@@ -65,11 +65,13 @@ noncomputable def toralExtension : (chevalleyDatum r ht).ToralExtension (Fin (r 
     LinearMap.funLeft ℤ ℤ (Fin.succ : Fin r → _)
   restrict_weight := fun j : Fin (r + 1) => by
     rw [chevalleyDatum_coordinateWeight]
-    refine funext fun i : Fin r => ?_
-    rw [weight_def]
-    exact congrArg₂ (fun a b : ℤ => a - b)
-      ((Pi.single_comm j 1 i.castSucc).trans (Pi.single_apply ..))
-      ((Pi.single_comm j 1 i.succ).trans (Pi.single_apply ..))
+    have h (i : Fin r) : (LinearMap.funLeft ℤ ℤ (Fin.castSucc : Fin r → _) -
+        LinearMap.funLeft ℤ ℤ (Fin.succ : Fin r → _)) (Pi.single j 1) i = weight r j i := by
+      rw [weight_def, LinearMap.sub_apply, Pi.sub_apply, LinearMap.funLeft_apply,
+        LinearMap.funLeft_apply, Pi.single_apply, Pi.single_apply]
+      simp only [eq_comm]
+    -- The index type `Fin (DynkinType.A r).rank` of the goal is `Fin r` by definition.
+    exact funext h
   span_range_weight_eq_top := by
     refine Eq.trans (congrArg _ (congrArg Set.range (funext fun j => ?_)))
       (Pi.basisFun ℤ (Fin (r + 1))).span_eq

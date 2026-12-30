@@ -280,6 +280,27 @@ theorem map_map_genericMatrix (P : IntegralPointsPresentation n I A)
     genericMatrix_apply]
   exact (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ A (WithConv.toConv f) _).symm
 
+/-- **Evaluation at a presented point kills the defining ideal**, for any `ℤ`-algebra structure on
+the value ring. -/
+theorem generalLinearToPoint_apply_eq_zero {A : Type v} [CommRing A] [Algebra ℤ A]
+    (P : IntegralPointsPresentation n I A) (g : P.val) {x : coordinateHopfAlgebra ℤ n}
+    (hx : x ∈ I) :
+    (generalLinearToPoint (R := ℤ) n (g : Matrix.GeneralLinearGroup (Fin n) A)).ofConv x = 0 :=
+  (mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint n I A _).mp
+    (subgroup_eq_bundled (A := CommAlgCat.of ℤ A) P ▸ g.property) x hx
+
+/-- **A presented point embeds the quotient coordinate algebra** when no function outside the
+defining ideal vanishes at it. -/
+theorem injective_ofConv_mulEquiv_symm (P : IntegralPointsPresentation n I A) (g : P.val)
+    (hg : RingHom.ker ((pointsMulEquiv (R := ℤ) n).symm
+      (g : Matrix.GeneralLinearGroup (Fin n) A)).ofConv.toRingHom ≤ I.toIdeal) :
+    Function.Injective (P.mulEquiv.symm g).ofConv := by
+  refine (injective_iff_map_eq_zero _).mpr fun y hy => ?_
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  refine Ideal.Quotient.eq_zero_iff_mem.mpr (hg (RingHom.mem_ker.mpr ?_))
+  rw [← P.quotientPointsHom_mulEquiv_symm]
+  exact (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ _ _ x).trans hy
+
 /-- The representing equivalence is natural in the value algebra.
 
 The source presentation occurs only on the right, so this is not a simplification rule. -/

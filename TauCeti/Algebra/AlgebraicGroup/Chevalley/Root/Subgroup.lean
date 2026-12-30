@@ -438,19 +438,9 @@ theorem kostantTorusPoints_mul_chevalleyRootSubgroup {κ : Type*} [Fintype κ]
           D.isNilpotent_representation_rootGenerator γ (CommAlgCat.of ℤ A)
           (Multiplicative.ofAdd ((torusCharacter s α : A) * u)) *
         kostantTorusPoints D.lattice D.basis wt A s := by
-  refine Units.ext ((D.basis.baseChange A).ext fun x => ?_)
-  rw [Units.val_mul, Units.val_mul, mul_apply_eq_comp, mul_apply_eq_comp,
-    Module.Basis.baseChange_apply, kostantTorusPoints_tmul_basis, chevalleyRootSubgroup_val,
-    chevalleyRootSubgroup_val, toAdd_ofAdd, toAdd_ofAdd, baseChangeExp_tmul, baseChangeExp_tmul,
-    map_sum]
-  refine Finset.sum_congr rfl fun n _ => ?_
-  rw [kostantTorusPoints_apply,
-    basisWeightTorus_apply_of_repr_eq_zero (D.basis.baseChange A) wt s (μ := wt x + n • α)
-      (fun y hy => ?_),
-    smul_tmul', smul_eq_mul, torusCharacter_add, torusCharacter_nsmul]
-  · push_cast
-    ring_nf
-  · rw [Module.Basis.baseChange_repr_tmul, not_ne_iff.mp (mt (hwt n x y) hy), zero_smul]
+  rw [Units.ext_iff, Units.val_mul, Units.val_mul, chevalleyRootSubgroup_val,
+    chevalleyRootSubgroup_val, toAdd_ofAdd, toAdd_ofAdd]
+  exact kostantTorusPoints_mul_baseChangeExp D.lattice D.basis wt _ _ hwt s u
 
 /-- The divided power `e_γ⁽ⁿ⁾` raises the coordinate weights of the datum by `n` times the
 coordinate root of `γ`. -/

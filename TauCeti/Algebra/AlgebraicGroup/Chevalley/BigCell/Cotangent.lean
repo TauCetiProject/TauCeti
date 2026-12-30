@@ -130,8 +130,18 @@ the torus and of the root subgroups. -/
 theorem bijective_cotangentSpaceFamilyMap :
     Function.Bijective (BialgHom.cotangentSpaceFamilyMap (R := ℤ) D.torusCoordinateMap.hom
       fun γ ↦ (D.rootSubgroupCoordinateMap γ).hom) := by
-  obtain ⟨lₙ, lₚ, -, -, -, -, -, hprod⟩ := D.exists_list_prod_eq_genericBigCellPoint
-  refine BialgHom.bijective_cotangentSpaceFamilyMap_of_productPoint (l₁ := lₙ) (l₂ := lₚ) ?_ ?_
+  have hprod {A : Type} [CommRing A] (f : t.BigCellCoordinateRing →+* A) :
+      (D.pointsPresentation _).map (D.pointsPresentation A) f D.genericBigCellPoint =
+        ((t.negRootList ht).map fun γ ↦
+          D.rootSubgroupPoints γ A (.ofAdd (f (t.bigCellRootCoordinate γ)))).prod *
+          D.torusPoints A (fun i ↦ Units.map f.toMonoidHom (t.bigCellTorusCoordinate i)) *
+          ((t.posRootList ht).map fun γ ↦
+            D.rootSubgroupPoints γ A (.ofAdd (f (t.bigCellRootCoordinate γ)))).prod := by
+    rw [genericBigCellPoint_def, map_mul, map_mul, map_rootProd, map_rootProd, map_torusPoints,
+      rootProd_def, rootProd_def]
+    simp only [Function.comp_apply, RingHom.toMonoidHom_eq_coe]
+  refine BialgHom.bijective_cotangentSpaceFamilyMap_of_productPoint (l₁ := t.negRootList ht)
+    (l₂ := t.posRootList ht) ?_ ?_
   -- A point over `B[ε]` that reduces to the identity over `B` lies in the big cell, since
   -- `B[ε] → B` is a local homomorphism.
   · intro B _ _ g hg

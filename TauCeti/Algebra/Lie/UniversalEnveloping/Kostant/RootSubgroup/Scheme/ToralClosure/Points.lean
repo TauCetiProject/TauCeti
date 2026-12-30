@@ -269,10 +269,9 @@ theorem kostantToralGroupScheme_X_left :
 
 end SchemePoints
 
-/-! ### Weights read off a Cartan family
+/-! ### The torus indexed by a Cartan family
 
-Here the weights of the torus are the eigenvalues of the designated Cartan vectors, so both are
-indexed by the same type. -/
+Here the characters of the torus and the designated Cartan vectors are indexed by the same type. -/
 
 section Weight
 

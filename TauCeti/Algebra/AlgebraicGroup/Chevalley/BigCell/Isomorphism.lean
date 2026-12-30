@@ -137,9 +137,8 @@ private theorem exists_units_map_eq_bigCellTorusCoordinate (hφ : Function.Injec
 /-- **The coordinates of the big cell are recovered from its matrix.** Let a split torus act
 diagonally on the weight basis through weights `wt` spanning its character lattice. Suppose that
 a matrix over `B` with unit leading weight-block minors maps under `φ : B → O(U⁻ × T × U)` to the
-generic product `v * t * u`. Then `φ` is surjective: the block LDU factors of the matrix are defined
-over `B`, and by uniqueness they map to `v`, `t` and `u`, from whose entries the root and torus
-coordinates are recovered integrally. -/
+generic product `v * t * u`. Then `φ` is surjective: every root and torus coordinate is the image of
+an element of `B`. -/
 theorem surjective_of_map_eq_rootProd_mul_diagonal_mul_rootProd
     {wt : Fin D.dim → κ → ℤ} (hwt : Submodule.span ℤ (Set.range wt) = ⊤)
     {N : Matrix (Fin D.dim) (Fin D.dim) B}
