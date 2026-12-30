@@ -6,9 +6,9 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import Mathlib.Analysis.Complex.AbsMax
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Connection
 import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Connection formulas of the Gauss function on the cut plane
@@ -239,10 +240,9 @@ private theorem continuousOn_jump (a b : ℂ) {y : ℝ} (hy : 0 < y) :
       left
       rw [add_re, one_re, hre]
       linarith
-    exact ContinuousAt.comp (f := fun p : ℝ × ℂ => (A p.2, B p.2, C p.2, -w p))
-      (analyticAt_regularizedGaussHypergeometric
-        (x := (A p.2, B p.2, C p.2, -w p)) hmem).continuousAt
-      (by have := hA.continuous; have := hB.continuous; have := hC.continuous; fun_prop)
+    exact (hA.continuous.comp continuous_snd).continuousAt.regularizedGaussHypergeometric
+      (hB.continuous.comp continuous_snd).continuousAt
+      (hC.continuous.comp continuous_snd).continuousAt hw.neg.continuousAt hmem
   have hpow {w : ℝ × ℂ → ℂ} (hw : Continuous w) (hre : ∀ p, (w p).re = y) :
       ContinuousAt (fun p => w p ^ (p.2 - a - b)) p :=
     hw.continuousAt.cpow (by fun_prop) (Or.inl (by rw [hre]; exact hy))
@@ -277,23 +277,11 @@ theorem tendsto_regularizedGaussHypergeometric_jump (a b c : ℂ) {x : ℝ} (hx 
         regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - x))) := by
   have hy : 0 < x - 1 := sub_pos.mpr hx
   have hy₀ : (x : ℂ) - 1 ≠ 0 := by exact_mod_cast hy.ne'
-  obtain ⟨r, hr, hs⟩ := exists_sphere_sin_pi_mul_sub_ne_zero (a + b) c
+  obtain ⟨r, ⟨hr, -⟩, hs⟩ := exists_sphere_sin_pi_mul_sub_ne_zero (a + b) c one_pos
   simp only [sub_add_eq_sub_sub] at hs
-  rw [Metric.tendsto_nhds]
-  intro δ hδ
-  obtain ⟨v, hv, hJ⟩ := (isCompact_sphere c r).mem_uniformity_of_prod (s := univ) (q := (0 : ℝ))
-    (f := fun (ε : ℝ) (c : ℂ) => jump a b c ((x - 1 : ℝ) + ε * I) ((x - 1 : ℝ) - ε * I))
-    ((continuousOn_jump a b hy).mono fun p hp => hs p.2 hp.2) (mem_univ _)
-    (Metric.dist_mem_uniformity (half_pos hδ))
-  rw [nhdsWithin_univ] at hv
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hv] with ε hε hεv
   have hmem {t : ℝ} (ht : t ≠ 0) : 1 - (x + t * I) ∈ slitPlane :=
     (mem_slitPlane_and_one_sub_mem_slitPlane_of_im_ne_zero (by simpa)).2
   have hc := ((isEulerContinuation_iff _).1 isEulerContinuation_regularizedGaussHypergeometric).2.1
-  have hD : Differentiable ℂ fun c => regularizedGaussHypergeometric a b c (x + ε * I) -
-      regularizedGaussHypergeometric a b c (x - ε * I) :=
-    (hc a b _ (hmem (mem_Ioi.mp hε).ne')).sub
-      (hc a b _ (by simpa [sub_eq_add_neg] using hmem (neg_ne_zero.mpr (mem_Ioi.mp hε).ne')))
   have hL : Differentiable ℂ fun c => 2 * π * I * (Gamma a * Gamma b)⁻¹ *
       ((x : ℂ) - 1) ^ (c - a - b) *
         regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - x) := fun c =>
@@ -302,20 +290,30 @@ theorem tendsto_regularizedGaussHypergeometric_jump (a b c : ℂ) {x : ℝ} (hx 
         (by simpa using zero_lt_one.trans hx)).comp
           (f := fun c : ℂ => (c - a, c - b, c - a - b + 1, 1 - (x : ℂ)))
             (by fun_prop)).differentiableAt
-  rw [dist_eq_norm]
-  refine (norm_le_of_forall_mem_frontier_norm_le Metric.isBounded_ball
-    (hD.sub hL).diffContOnCl (C := δ / 2) (fun c' hc' => ?_)
-    (subset_closure (Metric.mem_ball_self hr))).trans_lt (half_lt_self hδ)
-  rw [frontier_ball c hr.ne'] at hc'
-  have h := hJ ε hεv c' hc'
-  have h₀ := jump_self (hs c' hc') ((x - 1 : ℝ) : ℂ)
-  have hε' := sub_eq_jump (hs c' hc') (w := (x - 1 : ℝ) + ε * I) (w' := (x - 1 : ℝ) - ε * I)
-    (by simpa using hε) (by simpa using hε)
-  simp only [mem_ofPred, ofReal_zero, zero_mul, add_zero, sub_zero] at h
-  rw [h₀, ← hε', dist_eq_norm] at h
-  push_cast at h
-  refine le_of_eq_of_le ?_ h.le
-  simp only [Pi.sub_apply]
-  ring_nf
+  -- The extension of the branch difference converges to its value at `ε = 0` uniformly on a
+  -- circle about `c`; the maximum principle in `c` carries the limit to the centre.
+  have hJ := (isCompact_sphere c r).tendstoUniformlyOn_of_continuousOn (s := univ) (q := (0 : ℝ))
+    (f := fun (ε : ℝ) (c : ℂ) => jump a b c ((x - 1 : ℝ) + ε * I) ((x - 1 : ℝ) - ε * I))
+    ((continuousOn_jump a b hy).mono fun p hp => hs p.2 hp.2) (mem_univ _)
+  rw [nhdsWithin_univ] at hJ
+  refine (Complex.tendstoUniformlyOn_closure_of_frontier (U := Metric.ball c r)
+    (G := fun (ε : ℝ) c => regularizedGaussHypergeometric a b c (x + ε * I) -
+      regularizedGaussHypergeometric a b c (x - ε * I)) Metric.isBounded_ball ?_ hL.diffContOnCl
+    ?_).tendsto_at (subset_closure (Metric.mem_ball_self hr))
+  · filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact ((hc a b _ (hmem (mem_Ioi.mp hε).ne')).sub (hc a b _
+      (by simpa [sub_eq_add_neg] using hmem (neg_ne_zero.mpr (mem_Ioi.mp hε).ne')))).diffContOnCl
+  rw [frontier_ball c hr.ne']
+  refine ((hJ.mono' nhdsWithin_le_nhds subset_rfl).congr ?_).congr_right fun c' hc' => ?_
+  · filter_upwards [self_mem_nhdsWithin] with ε hε c' hc'
+    dsimp only
+    rw [← sub_eq_jump (hs c' hc') (w := (x - 1 : ℝ) + ε * I) (w' := (x - 1 : ℝ) - ε * I)
+      (by simpa using hε) (by simpa using hε)]
+    push_cast
+    ring_nf
+  · simp only [ofReal_zero, zero_mul, add_zero, sub_zero]
+    rw [jump_self (hs c' hc')]
+    push_cast
+    ring_nf
 
 end Complex

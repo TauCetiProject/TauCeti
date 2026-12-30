@@ -103,6 +103,12 @@ theorem iff_exists_square {f : F ⟶ G} :
         EtaleAtlas a ∧ MorphismProperty.presheaf @Etale b ∧ a ≫ f = yoneda.map h ≫ b ∧ P h :=
   Iff.rfl
 
+/-- The source of a morphism which has `P` étale locally has an étale atlas. -/
+theorem exists_etaleAtlas {f : F ⟶ G} (hf : EtaleLocal P f) :
+    ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a :=
+  let ⟨U, _, a, _, _, ha, _⟩ := hf
+  ⟨U, a, ha⟩
+
 /-- `EtaleLocal P` is monotone in `P`. -/
 theorem mono (hPQ : P ≤ Q) : EtaleLocal P ≤ EtaleLocal Q := by
   rintro _ _ _ ⟨U, V, a, b, h, ha, hb, w, hh⟩

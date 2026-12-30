@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.MeasureTheory.Integral.Gamma
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
@@ -25,7 +26,8 @@ criterion and closed-form evaluations of the monomial moments
 `integral_rpow_mul_exp_neg_mul_rpow` to natural powers and simplifying even and odd orders to
 elementary factorial expressions. Folding the real line onto `(0, ∞)` doubles the even moments,
 which gives the even moments over the whole line.
-The whole-line absolute real-power moments are also characterized and evaluated.
+The whole-line absolute real-power moments are also characterized and evaluated, and so is the cubic
+moment over a finite interval.
 
 ## Main results
 
@@ -47,6 +49,8 @@ The whole-line absolute real-power moments are also characterized and evaluated.
   Gaussian weight, `∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`.
 * `TauCeti.integral_sq_mul_exp_neg_mul_sq`: the second moment
   `∫ x ^ 2 * exp (-b * x ^ 2) dx = √(π / b) / (2 * b)`, valid for all `b : ℝ`.
+* `TauCeti.integral_pow_three_mul_exp_mul_sq`: the cubic moment over a finite interval,
+  `∫ x in a..b, x ^ 3 * exp (c * x ^ 2)`, for every real `c ≠ 0`.
 * `Polynomial.integrable_eval_mul_exp_neg_mul_sq`: for `0 < b`, every real or complex polynomial
   evaluated on the real line, times `exp (-b * x ^ 2)`, is integrable over the whole line.
 * `Real.integrable_exp_neg_sub_sq_div_iff`: the translated Gaussian `y ↦ exp (-(x - y) ^ 2 / b)` is
@@ -213,6 +217,23 @@ theorem integral_pow_two_mul_mul_exp_neg_sq_div_two (m : ℕ) :
   field_simp
   rw [pow_mul, ← mul_pow]
   norm_num
+
+/-- The cubic Gaussian moment over a finite interval, for a rate `c ≠ 0` of either sign:
+`∫ x in a..b, x ^ 3 * exp (c * x ^ 2)` is the increment of
+`(c * x ^ 2 - 1) * exp (c * x ^ 2) / (2 * c ^ 2)` from `a` to `b`. -/
+theorem integral_pow_three_mul_exp_mul_sq {c : ℝ} (hc : c ≠ 0) (a b : ℝ) :
+    ∫ x in a..b, x ^ 3 * Real.exp (c * x ^ 2) =
+      ((c * b ^ 2 - 1) * Real.exp (c * b ^ 2) - (c * a ^ 2 - 1) * Real.exp (c * a ^ 2)) /
+        (2 * c ^ 2) := by
+  have hd (x : ℝ) : HasDerivAt (fun x => (c * x ^ 2 - 1) * Real.exp (c * x ^ 2) / (2 * c ^ 2))
+      (x ^ 3 * Real.exp (c * x ^ 2)) x := by
+    have h1 : HasDerivAt (fun x : ℝ => c * x ^ 2) (c * (2 * x)) x := by
+      simpa using (hasDerivAt_pow 2 x).const_mul c
+    refine (((h1.sub_const 1).mul h1.exp).div_const (2 * c ^ 2)).congr_deriv ?_
+    field_simp
+    ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
+    (Continuous.intervalIntegrable (by fun_prop) _ _), sub_div]
 
 end TauCeti
 

@@ -19,7 +19,7 @@ these edges run parallel to a side or are degenerate.
 
 In a category with `I`-indexed products, `multisimplicialDiagonalPiIso` identifies the
 diagonal with the product of the factors. For a map to a constant degree tuple,
-`map_comp_piObjIso_inv_comp_π` computes each projection. With decidable equality on `I`,
+`TauCeti.map_comp_piObjIso_inv_comp_π` computes each projection. With decidable equality on `I`,
 `map_directionEdgeMap_comp_piObjIso_inv_comp_π_self` keeps the edge in direction `i` and
 `map_directionEdgeMap_comp_piObjIso_inv_comp_π_of_ne` gives a degeneracy at each `j ≠ i`.
 In a concrete category, the corresponding `_apply` lemmas give the two formulas on
@@ -30,7 +30,8 @@ elements, including the case of simplicial sets.
 * Y. Liu and W. Zheng, *Enhanced six operations and base change theorem for higher
   Artin stacks*, arXiv:1211.5948v4, Proposition 2.2.4 and Remark 2.2.5 for the
   direction conditions on edges and squares.
-* `CategoryTheory.Limits.piObjIso_hom_naturality` for the comparison of products.
+* `TauCeti.diagonalPiIso` and `CategoryTheory.Limits.piObjIso_hom_naturality` for the
+  comparison of products.
 -/
 
 public section
@@ -48,65 +49,38 @@ variable {I : Type u} {C : Type v} [Category.{w} C] [HasProductsOfShape I C]
 /-- The diagonal of the exterior product of a family of simplicial objects is
 isomorphic to their product when the target admits products of this shape. -/
 noncomputable def multisimplicialDiagonalPiIso (F : I → SimplicialObject C) :
-    (multisimplicialDiagonal I C).obj (Functor.pi F ⋙ Limits.Pi.functor I) ≅ ∏ᶜ F := by
-  refine Iso.symm (NatIso.ofComponents (piObjIso F) ?_)
-  intro m n f
-  rw [multisimplicialDiagonal_obj_map]
-  -- The exterior product takes a constant tuple of maps to their product.
-  exact piObjIso_hom_naturality F f
+    (multisimplicialDiagonal I C).obj (Functor.pi F ⋙ Limits.Pi.functor I) ≅ ∏ᶜ F :=
+  diagonalPiIso F
 
 /-- In degree `n` the comparison assembles a tuple into a simplex of the product. -/
 @[simp]
 lemma multisimplicialDiagonalPiIso_hom_app (F : I → SimplicialObject C)
     (n : SimplexCategoryᵒᵖ) :
-    (multisimplicialDiagonalPiIso F).hom.app n = (piObjIso F n).inv := by
-  rw [multisimplicialDiagonalPiIso, Iso.symm_hom, ← Iso.app_inv]
-  -- The component law needs the diagonal on a constant tuple to unfold to a pointwise
-  -- product. This equality is not visible at the transparency used by rw.
-  erw [NatIso.ofComponents.app]
+    (multisimplicialDiagonalPiIso F).hom.app n = (piObjIso F n).inv :=
+  diagonalPiIso_hom_app F n
 
 /-- In degree `n` the inverse comparison evaluates a simplex in each factor. -/
 @[simp]
 lemma multisimplicialDiagonalPiIso_inv_app (F : I → SimplicialObject C)
     (n : SimplexCategoryᵒᵖ) :
-    (multisimplicialDiagonalPiIso F).inv.app n = (piObjIso F n).hom := by
-  rw [multisimplicialDiagonalPiIso, Iso.symm_inv, ← Iso.app_hom]
-  -- The component law needs the diagonal on a constant tuple to unfold to a pointwise
-  -- product. This equality is not visible at the transparency used by rw.
-  erw [NatIso.ofComponents.app]
+    (multisimplicialDiagonalPiIso F).inv.app n = (piObjIso F n).hom :=
+  diagonalPiIso_inv_app F n
 
 /-- Projecting the assembled simplex to factor `j` recovers the corresponding coordinate. -/
 @[reassoc (attr := simp↓)]
 lemma multisimplicialDiagonalPiIso_hom_app_comp_π (F : I → SimplicialObject C)
     (n : SimplexCategoryᵒᵖ) (j : I) :
     (multisimplicialDiagonalPiIso F).hom.app n ≫ (Limits.Pi.π F j).app n =
-      Limits.Pi.π (fun k ↦ (F k).obj n) j := by
-  rw [multisimplicialDiagonalPiIso_hom_app]
-  -- The diagonal evaluated at n is the product over the constant degree tuple.
-  exact piObjIso_inv_comp_π F n j
+      Limits.Pi.π (fun k ↦ (F k).obj n) j :=
+  diagonalPiIso_hom_app_comp_π F n j
 
 /-- Coordinate `j` of the inverse comparison is the degree-`n` product projection. -/
 @[reassoc (attr := simp↓)]
 lemma multisimplicialDiagonalPiIso_inv_app_comp_π (F : I → SimplicialObject C)
     (n : SimplexCategoryᵒᵖ) (j : I) :
     (multisimplicialDiagonalPiIso F).inv.app n ≫ Limits.Pi.π (fun k ↦ (F k).obj n) j =
-      (Limits.Pi.π F j).app n := by
-  rw [multisimplicialDiagonalPiIso_inv_app]
-  -- The diagonal evaluated at n is the product over the constant degree tuple.
-  exact piObjIso_hom_comp_π F n j
-
-/-- For any map to a constant degree tuple, projection after the diagonal comparison
-applies the corresponding component map in the selected factor. -/
--- Use this for explicit rewrites. The direction-specific simp lemmas simplify further.
-@[reassoc]
-lemma map_comp_piObjIso_inv_comp_π (F : I → SimplicialObject C)
-    {a : I → SimplexCategoryᵒᵖ} {n : SimplexCategoryᵒᵖ} (φ : a ⟶ fun _ ↦ n) (j : I) :
-    (Functor.pi F ⋙ Limits.Pi.functor I).map φ ≫
-        (piObjIso F n).inv ≫ (Limits.Pi.π F j).app n =
-      Limits.Pi.π (fun k ↦ (F k).obj (a k)) j ≫ (F j).map (φ j) := by
-  rw [piObjIso_inv_comp_π]
-  -- The exterior product acts by the product of the component maps.
-  exact Limits.Pi.map_π (fun k ↦ (F k).map (φ k)) j
+      (Limits.Pi.π F j).app n :=
+  diagonalPiIso_inv_app_comp_π F n j
 
 variable [DecidableEq I]
 
