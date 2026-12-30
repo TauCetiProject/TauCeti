@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Cubic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Normalization
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Parameters
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.TwoTorsion
