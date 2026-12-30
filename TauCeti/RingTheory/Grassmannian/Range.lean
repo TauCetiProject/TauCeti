@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Grassmannian.Basic
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
+
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.RingTheory.FittingIdeal.ExteriorPower
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
+
+/-!
+# Points of a Grassmannian contained in the range of a linear map
+
+Let `f : M → P` be a linear map whose cokernel `P ⧸ range f` is finite projective of constant rank
+`r`. For a submodule `N ≤ range f` of `P` there is a short exact sequence
+`0 → M ⧸ f⁻¹(N) → P ⧸ N → P ⧸ range f → 0`. So `N ↦ f⁻¹(N)` is a bijection from the points of
+`G(n + r, P; R)` contained in `range f` to the points of `G(n, M; R)` containing `ker f`, with
+inverse `N ↦ f(N)` (`LinearMap.grassmannianRangeEquiv`). For surjective `f`, where `r = 0`, this is
+the description of `G(n, P; R)` by `LinearMap.grassmannianComapEquiv`.
+
+For an endomorphism `f` of `P` and a point `N` stable under `f`, the condition `N ≤ range f` is a
+condition on the endomorphism `g` of `P ⧸ N` induced by `f`: it holds exactly when `⋀ⁿ⁺¹g = 0`
+(`Module.Grassmannian.exteriorPower_map_mapQ_eq_zero_iff`). In one direction, `g` factors through
+the quotient by `f⁻¹(N)`, of rank `n`. In the other direction, the vanishing bounds the rank of the
+cokernel of `g` from below by `r`, and the cokernel is a quotient of `P ⧸ range f`. The rings here
+need not be reduced, so this is not a statement about ranks at points.
+
+## Main definitions
+
+* `Module.Grassmannian.comapOfLeRange`: the inverse image of a point contained in `range f`.
+* `Module.Grassmannian.mapOfKerLe`: the image of a point containing `ker f`.
+* `LinearMap.grassmannianRangeEquiv`: the bijection between the two kinds of points.
+
+## Main results
+
+* `Module.Grassmannian.exteriorPower_map_mapQ_eq_zero_iff`: for a stable point, being contained in
+  the range of an endomorphism is the vanishing of an exterior power.
+
+## References
+
+* M. Rapoport, Th. Zink, *On the Drinfeld moduli problem of p-divisible groups*, Camb. J. Math. 5
+  (2017), §5 of [arXiv:1408.4071v2](https://arxiv.org/abs/1408.4071v2), where this is used for the
+  Eisenstein conditions over reduced and general bases.
+-/
+
+public section
+
+universe u v
+
+open LinearMap
+
+namespace Submodule
+
+variable {R M P : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P]
+  {f : M →ₗ[R] P} {N : Submodule R P}
+
+/-- For `N ≤ range f`, the sequence `M ⧸ f⁻¹(N) → P ⧸ N → P ⧸ range f` is exact. Its first map is
+injective and its second map is surjective. -/
+theorem exact_mapQ_comap_factor (h : N ≤ range f) :
+    Function.Exact ((N.comap f).mapQ N f le_rfl) (factor h) := by
+  rw [LinearMap.exact_iff, factor, ker_mapQ, range_mapQ, comap_id]
+
+end Submodule
+
+namespace Module.Grassmannian
+
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
+  {P : Type*} [AddCommGroup P] [Module R P] {n r : ℕ}
+
+section Range
+
+variable (f : M →ₗ[R] P) [Module.Projective R (P ⧸ range f)]
+  (hr : ∀ p, rankAtStalk (R := R) (P ⧸ range f) p = r)
+
+/-- The **inverse image** `f⁻¹(N)` of a point `N` of `G(n + r, P; R)` contained in the range of `f`,
+where the cokernel of `f` is projective of constant rank `r`. The quotient by it is the kernel
+of the surjection `P ⧸ N → P ⧸ range f`. -/
+noncomputable def comapOfLeRange (N : G(n + r, P; R)) (hN : N.toSubmodule ≤ range f) :
+    G(n, M; R) :=
+  have hex := Submodule.exact_mapQ_comap_factor hN
+  have hinj := (Submodule.mapQ_injective_iff (N.toSubmodule.comap f) _ f le_rfl).2 le_rfl
+  have hsplit := hex.exists_linearEquiv_prod_of_projective hinj (Submodule.factor_surjective hN)
+  { toSubmodule := N.toSubmodule.comap f
+    finite_quotient :=
+      let ⟨e, _, _⟩ := hsplit
+      .of_surjective (fst R _ _ ∘ₗ e.toLinearMap) (Prod.fst_surjective.comp e.surjective)
+    projective_quotient :=
+      let ⟨e, _, _⟩ := hsplit
+      .of_split (e.symm.toLinearMap ∘ₗ inl R _ _) (fst R _ _ ∘ₗ e.toLinearMap) (by ext x; simp)
+    rankAtStalk_eq p := by
+      have := congrFun (hex.rankAtStalk_eq_add hinj (Submodule.factor_surjective hN)) p
+      rw [Pi.add_apply, N.rankAtStalk_eq, hr] at this
+      exact (Nat.add_right_cancel this).symm }
+
+/-- The submodule underlying `Module.Grassmannian.comapOfLeRange` is `f⁻¹(N)`. -/
+@[simp]
+theorem toSubmodule_comapOfLeRange (N : G(n + r, P; R)) (hN : N.toSubmodule ≤ range f) :
+    (N.comapOfLeRange f hr hN).toSubmodule = N.toSubmodule.comap f :=
+  (rfl)
+
+variable [Module.Finite R (P ⧸ range f)]
+
+/-- The **image** `f(N)` of a point `N` of `G(n, M; R)` containing the kernel of `f`, where the
+cokernel of `f` is finite projective of constant rank `r`. The quotient by it is an extension of
+`P ⧸ range f` by `M ⧸ N`. -/
+noncomputable def mapOfKerLe (N : G(n, M; R)) (hN : ker f ≤ N.toSubmodule) : G(n + r, P; R) :=
+  have hle : N.toSubmodule.map f ≤ range f := map_le_range
+  have hex := Submodule.exact_mapQ_comap_factor hle
+  have hinj := (Submodule.mapQ_injective_iff _ (N.toSubmodule.map f) f le_rfl).2 le_rfl
+  let e₀ := Submodule.quotEquivOfEq N.toSubmodule ((N.toSubmodule.map f).comap f)
+    (by rw [Submodule.comap_map_eq, sup_eq_left.2 hN])
+  have : Module.Finite R (M ⧸ (N.toSubmodule.map f).comap f) := .equiv e₀
+  have : Module.Projective R (M ⧸ (N.toSubmodule.map f).comap f) := .of_equiv e₀
+  have hsplit := hex.exists_linearEquiv_prod_of_projective hinj (Submodule.factor_surjective hle)
+  have hfin : Module.Finite R (P ⧸ N.toSubmodule.map f) := let ⟨e, _, _⟩ := hsplit; .equiv e.symm
+  have hproj : Module.Projective R (P ⧸ N.toSubmodule.map f) :=
+    let ⟨e, _, _⟩ := hsplit; .of_equiv e.symm
+  { toSubmodule := N.toSubmodule.map f
+    finite_quotient := hfin
+    projective_quotient := hproj
+    rankAtStalk_eq p := by
+      rw [hex.rankAtStalk_eq_add hinj (Submodule.factor_surjective hle), Pi.add_apply, hr,
+        ← rankAtStalk_eq_of_equiv e₀, N.rankAtStalk_eq] }
+
+/-- The submodule underlying `Module.Grassmannian.mapOfKerLe` is `f(N)`. -/
+@[simp]
+theorem toSubmodule_mapOfKerLe (N : G(n, M; R)) (hN : ker f ≤ N.toSubmodule) :
+    (N.mapOfKerLe f hr hN).toSubmodule = N.toSubmodule.map f :=
+  (rfl)
+
+/-- **Points contained in the range of a linear map.** If the cokernel of `f : M → P` is finite
+projective of constant rank `r`, then image and inverse image under `f` identify the points of
+`G(n, M; R)` containing `ker f` with the points of `G(n + r, P; R)` contained in `range f`. -/
+noncomputable def _root_.LinearMap.grassmannianRangeEquiv :
+    {N : G(n, M; R) // ker f ≤ N.toSubmodule} ≃
+      {N : G(n + r, P; R) // N.toSubmodule ≤ range f} where
+  toFun N := ⟨N.val.mapOfKerLe f hr N.property, map_le_range⟩
+  invFun N := ⟨N.val.comapOfLeRange f hr N.property, ker_le_comap f⟩
+  left_inv N := Subtype.ext <| Grassmannian.ext <| by simp [Submodule.comap_map_eq, N.property]
+  right_inv N := Subtype.ext <| Grassmannian.ext <| by simp [Submodule.map_comap_eq, N.property]
+
+/-- The bijection `LinearMap.grassmannianRangeEquiv` takes images under `f`. -/
+@[simp]
+theorem _root_.LinearMap.grassmannianRangeEquiv_apply_val
+    (N : {N : G(n, M; R) // ker f ≤ N.toSubmodule}) :
+    (f.grassmannianRangeEquiv hr N).val = N.val.mapOfKerLe f hr N.property :=
+  (rfl)
+
+/-- The inverse of `LinearMap.grassmannianRangeEquiv` takes inverse images under `f`. -/
+@[simp]
+theorem _root_.LinearMap.grassmannianRangeEquiv_symm_apply_val
+    (N : {N : G(n + r, P; R) // N.toSubmodule ≤ range f}) :
+    ((f.grassmannianRangeEquiv hr).symm N).val = N.val.comapOfLeRange f hr N.property :=
+  (rfl)
+
+end Range
+
+/-- **Being contained in the range is an exterior power condition.** Let `f` be an endomorphism of
+`M` whose cokernel is finite projective of constant rank `r`, and let `N` be a point of
+`G(n + r, M; R)` stable under `f`. Then `N ≤ range f` exactly when the `(n + 1)`-st exterior power
+of the endomorphism of `M ⧸ N` induced by `f` is zero. -/
+theorem exteriorPower_map_mapQ_eq_zero_iff {f : Module.End R M} [Module.Finite R (M ⧸ range f)]
+    [Module.Projective R (M ⧸ range f)] (hr : ∀ p, rankAtStalk (R := R) (M ⧸ range f) p = r)
+    (N : G(n + r, M; R)) (hN : N.toSubmodule ≤ N.toSubmodule.comap f) :
+    exteriorPower.map (n + 1) (N.toSubmodule.mapQ N.toSubmodule f hN) = 0 ↔
+      N.toSubmodule ≤ range f := by
+  set g := N.toSubmodule.mapQ N.toSubmodule f hN
+  constructor
+  · intro h
+    -- the cokernel of `g` is a quotient of `M ⧸ range f`, by a map which has to be injective
+    have hle : range f ≤ (range g).comap N.toSubmodule.mkQ := by
+      rintro _ ⟨x, rfl⟩
+      exact ⟨N.toSubmodule.mkQ x, by simp [g]⟩
+    have hs : Function.Surjective ((range f).mapQ (range g) N.toSubmodule.mkQ hle) := by
+      refine .of_comp (g := (range f).mkQ) ?_
+      rw [← coe_comp, Submodule.mapQ_mkQ, coe_comp]
+      exact (Submodule.mkQ_surjective _).comp (Submodule.mkQ_surjective _)
+    have hi := injective_of_exteriorPower_map_eq_zero N.rankAtStalk_eq hr h hs
+    refine ((Submodule.mapQ_injective_iff _ _ _ hle).1 hi).trans' fun x hx ↦ ?_
+    simp [(Submodule.Quotient.mk_eq_zero _).2 hx]
+  · intro h
+    -- `g` factors through the quotient by `f⁻¹(N)`, which has rank `n`
+    let N' := N.comapOfLeRange f hr h
+    have : Module.Finite R (M ⧸ N.toSubmodule.comap f) := N'.finite_quotient
+    have : Module.Projective R (M ⧸ N.toSubmodule.comap f) := N'.projective_quotient
+    have hg : g = (N.toSubmodule.comap f).mapQ N.toSubmodule f le_rfl ∘ₗ Submodule.factor hN := by
+      ext x
+      simp [g]
+    have hz : exteriorPower.map (n + 1) (Submodule.factor hN) = 0 :=
+      exteriorPower.map_eq_zero_of_rankAtStalk_lt
+        (fun p ↦ (N'.rankAtStalk_eq p).trans_lt n.lt_add_one) _
+    rw [hg, exteriorPower.map_comp, hz, comp_zero]
+
+end Module.Grassmannian

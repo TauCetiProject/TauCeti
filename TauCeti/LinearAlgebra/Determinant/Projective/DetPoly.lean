@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.LinearMap.Polynomial
 public import TauCeti.LinearAlgebra.Charpoly.Projective
 import TauCeti.LinearAlgebra.Determinant.ConstantRank
+import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -39,6 +40,9 @@ locally free module `M` with an action of an order `O`, glued from local trivial
   the same span determine each other.
 * `LinearMap.projectiveDetPoly_smul_one`: scalars `c k` acting on a module of constant rank `d`
   have determinant polynomial `(∑ k, c k X k) ^ d`.
+* `LinearMap.projectiveDetPoly_eq_mul_of_exact`: it is multiplicative in short exact sequences.
+* `LinearMap.projectiveDetPoly_mem_nonZeroDivisors`: it is a nonzerodivisor if a combination of the
+  family is the identity.
 * `LinearMap.aeval_projectiveDetPoly_eq_projectiveCharpolyRev`: if a combination of the family is
   the identity, the determinant polynomial determines the characteristic polynomial of every
   combination of the family.
@@ -172,5 +176,51 @@ theorem aeval_projectiveDetPoly_eq_projectiveCharpolyRev {φ : κ → Module.End
   simp_rw [baseChange_sum, h, Finset.smul_sum, smul_smul]
   refine LinearMap.ext fun x ↦ ?_
   simp [sub_smul, mul_comm Polynomial.X]
+
+/-- **Multiplicativity in short exact sequences.** Let `0 → M' → M → M'' → 0` be a short exact
+sequence of finite projective modules, given by an injective `i`, a surjective `p` and
+`Function.Exact i p`. If the families `φ'`, `φ` and `φ''` of endomorphisms of the three terms are
+intertwined by `i` and `p`, then the determinant polynomial of `φ` is the product of those of `φ'`
+and `φ''`. -/
+theorem projectiveDetPoly_eq_mul_of_exact {M' M'' : Type*} [AddCommGroup M'] [Module R M']
+    [Module.Finite R M'] [Module.Projective R M'] [AddCommGroup M''] [Module R M'']
+    [Module.Finite R M''] [Module.Projective R M''] {i : M' →ₗ[R] M} {p : M →ₗ[R] M''}
+    (hi : Function.Injective i) (hip : Function.Exact i p) (hp : Function.Surjective p)
+    {φ : κ → Module.End R M} {φ' : κ → Module.End R M'} {φ'' : κ → Module.End R M''}
+    (hφ' : ∀ k, φ k ∘ₗ i = i ∘ₗ φ' k) (hφ'' : ∀ k, p ∘ₗ φ k = φ'' k ∘ₗ p) :
+    projectiveDetPoly φ = projectiveDetPoly φ' * projectiveDetPoly φ'' := by
+  simp only [projectiveDetPoly_def]
+  set A := MvPolynomial κ R
+  refine projectiveDet_eq_mul_of_exact (i := i.baseChange A) (p := p.baseChange A)
+    (Module.Flat.lTensor_preserves_injective_linearMap i hi) (lTensor_exact A hip hp)
+    (p.baseChange_surjective A hp) ?_ ?_
+  · ext m
+    simp [← comp_apply (φ _) i, hφ']
+  · ext m
+    simp [← comp_apply p (φ _), hφ'']
+
+/-- If a combination `∑ k, u k • φ k` of the family is the identity, then its determinant polynomial
+is a nonzerodivisor. After the substitution `X k ↦ X k T + u k` its constant term in `T` is `1`. -/
+theorem projectiveDetPoly_mem_nonZeroDivisors {φ : κ → Module.End R M} {u : κ → R}
+    (hu : ∑ k, u k • φ k = 1) : projectiveDetPoly φ ∈ nonZeroDivisors (MvPolynomial κ R) := by
+  let θ : MvPolynomial κ R →ₐ[R] Polynomial (MvPolynomial κ R) :=
+    aeval fun k ↦ Polynomial.C (X k) * Polynomial.X + Polynomial.C (C (u k))
+  -- `θ` is injective: put `T = 1` and undo the translation by `u`
+  let ρ : Polynomial (MvPolynomial κ R) →ₐ[R] MvPolynomial κ R :=
+    (aeval fun k ↦ X k - C (u k)).comp
+      ((Polynomial.aeval (1 : MvPolynomial κ R)).restrictScalars R)
+  have hθ : Function.Injective θ := by
+    refine Function.LeftInverse.injective (g := ρ) fun p ↦ ?_
+    have h : ρ.comp θ = AlgHom.id R _ := MvPolynomial.algHom_ext fun k ↦ by simp [θ, ρ]
+    exact DFunLike.congr_fun h p
+  refine mem_nonZeroDivisors_of_injective hθ <| Polynomial.mem_nonZeroDivisors_of_coeff_mem 0 ?_
+  have h0 : ((Polynomial.aeval (0 : MvPolynomial κ R)).restrictScalars R).comp θ =
+      (Algebra.ofId R _).comp (aeval u) := MvPolynomial.algHom_ext fun k ↦ by
+    simp [θ, Algebra.ofId_apply]
+  have h1 := DFunLike.congr_fun h0 (projectiveDetPoly φ)
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, aeval_eq_eval, eval_projectiveDetPoly, hu, map_one,
+    map_one] at h1
+  rw [Polynomial.coeff_zero_eq_aeval_zero]
+  exact h1 ▸ one_mem _
 
 end LinearMap
