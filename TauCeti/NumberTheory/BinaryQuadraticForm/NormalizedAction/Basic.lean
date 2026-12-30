@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.BinaryQuadraticForm.Content
 public import TauCeti.NumberTheory.BinaryQuadraticForm.QuadraticMap
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
@@ -16,9 +17,12 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 invertible matrix and divides by its determinant. It uses `QuadraticMap.toBinaryQuadraticForm`
 to read the coefficients of the resulting quadratic map in the standard basis.
 The changes compose in matrix multiplication order and preserve the discriminant over any
-commutative ring, without a hypothesis on `2`. For a subgroup `Γ` of `SL(2, R)`,
-`TauCeti.BinaryQuadraticForm.normalizedOrbitRel Γ` is equivalence of forms under the normalized
-action of `Γ`, the equivalence by which coefficient functions on binary forms are made covariant.
+commutative ring, without a hypothesis on `2`. Scalar matrices act trivially
+(`TauCeti.BinaryQuadraticForm.normalizedAction_scalar`), so `M` and `u M` give the same change of
+variables for every unit `u`, and over `ℤ` the changes preserve `p`-primitivity. For a subgroup
+`Γ` of `SL(2, R)`, `TauCeti.BinaryQuadraticForm.normalizedOrbitRel Γ` is equivalence of forms
+under the normalized action of `Γ`, the equivalence by which coefficient functions on binary forms
+are made covariant.
 
 ## References
 
@@ -162,6 +166,52 @@ theorem map_intCast_normalizedAction_coe_specialLinearGroup {S : Type*} [CommRin
     (P.normalizedAction (δ : GL (Fin 2) ℤ)).map (Int.castRingHom S) =
       (P.map (Int.castRingHom S)).normalizedAction (SpecialLinearGroup.mapGL S δ) := by
   rw [← algebraMap_int_eq, map_normalizedAction_coe_specialLinearGroup]
+
+/-- The zero form is fixed by every normalized change of variables. -/
+@[simp] theorem zero_normalizedAction (M : GL (Fin 2) R) :
+    (0 : BinaryQuadraticForm R).normalizedAction M = 0 := by
+  ext <;> simp
+
+/-- Changing variables by `M` and then by `M⁻¹` gives back the form. -/
+@[simp] theorem normalizedAction_normalizedAction_inv (Q : BinaryQuadraticForm R)
+    (M : GL (Fin 2) R) : (Q.normalizedAction M).normalizedAction M⁻¹ = Q := by
+  rw [← normalizedAction_mul, inv_mul_cancel, normalizedAction_one]
+
+/-- Changing variables by `M⁻¹` and then by `M` gives back the form. -/
+@[simp] theorem normalizedAction_inv_normalizedAction (Q : BinaryQuadraticForm R)
+    (M : GL (Fin 2) R) : (Q.normalizedAction M⁻¹).normalizedAction M = Q := by
+  rw [← normalizedAction_mul, mul_inv_cancel, normalizedAction_one]
+
+/-- A normalized change of variables only vanishes on the zero form. -/
+@[simp] theorem normalizedAction_eq_zero_iff {Q : BinaryQuadraticForm R} {M : GL (Fin 2) R} :
+    Q.normalizedAction M = 0 ↔ Q = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ zero_normalizedAction M⟩
+  rw [← Q.normalizedAction_normalizedAction_inv M, h, zero_normalizedAction]
+
+/-- **Scalar matrices act trivially.** The normalized change of variables by `u I₂` is the
+identity: the pullback along `u I₂` multiplies the form by `u²`, which the determinant `u²`
+divides out. -/
+@[simp] theorem normalizedAction_scalar (Q : BinaryQuadraticForm R) (u : Rˣ) :
+    Q.normalizedAction (GeneralLinearGroup.scalar (Fin 2) u) = Q := by
+  have hu : (↑u⁻¹ : R) ^ 2 * ↑u ^ 2 = 1 := by rw [← mul_pow, Units.inv_mul, one_pow]
+  ext <;> simp [GeneralLinearGroup.coe_scalar]
+  · linear_combination Q.a * hu
+  · linear_combination Q.b * hu
+  · linear_combination Q.c * hu
+
+/-- Rescaling the matrix by a unit does not change the normalized change of variables. -/
+@[simp] theorem normalizedAction_scalar_mul (Q : BinaryQuadraticForm R) (u : Rˣ)
+    (M : GL (Fin 2) R) :
+    Q.normalizedAction (GeneralLinearGroup.scalar (Fin 2) u * M) = Q.normalizedAction M := by
+  rw [normalizedAction_mul, normalizedAction_scalar]
+
+-- This is not a `@[simp]` lemma: `isPPrimitive_iff_not_dvd_content` gives the simp normal form.
+/-- **`p`-primitivity is invariant under integral changes of variables.** For `M ∈ GL(2, ℤ)`, the
+form `M · Q` is `p`-primitive exactly when `Q` is. -/
+theorem isPPrimitive_normalizedAction_iff {Q : BinaryQuadraticForm ℤ} {p : ℕ}
+    {M : GL (Fin 2) ℤ} : (Q.normalizedAction M).IsPPrimitive p ↔ Q.IsPPrimitive p := by
+  rw [isPPrimitive_iff_map_ne_zero, isPPrimitive_iff_map_ne_zero, map_normalizedAction,
+    Ne, normalizedAction_eq_zero_iff]
 
 section OrbitRel
 
