@@ -7,44 +7,29 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-import TauCeti.Algebra.AlgebraicGroup.Borel.Normalizer
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Connected
 
 /-!
-# Connectedness of parabolic subgroups and maximal parabolic subgroups
+# Maximal parabolic subgroups
 
-Let `G` be a reductive group over a field of characteristic zero. This file proves that the
-parabolic subgroups of `G` are geometrically connected, and that every proper parabolic subgroup is
-contained in a maximal one.
+A *maximal parabolic subgroup* of an affine algebraic group `G` over a field is a maximal element
+among the parabolic subgroups of `G` other than `G`. On defining Hopf ideals inclusions are reversed
+and `G` is cut out by `⊥`, so this is minimality among the nonzero Hopf ideals that define parabolic
+subgroups.
 
-For connectedness, let the field be algebraically closed and let `P` be a parabolic subgroup
-containing the Borel subgroup `B`. As `B` is connected, it is contained in the identity component
-`P°`, which is normal in `P`. So `g⁻¹ B g ⊆ P°` for `g ∈ P(k)`, and `g ∈ P°(k)` because Borel
-subgroups are self-normalizing. A maximal proper parabolic subgroup containing `P` exists because a
-smooth connected closed subgroup has larger dimension than every smooth closed subgroup properly
-contained in it.
-
-A maximal proper parabolic subgroup is expressed by minimality of the defining Hopf ideal among
-the nonzero ones that define parabolic subgroups, since the whole group is cut out by `⊥`.
-
-The restriction to reductive groups in characteristic zero comes from the theorem used here that
-Borel subgroups are self-normalizing
-(`TauCeti.reductiveCommHopfAlgProperty.mem_quotientPointsSubgroup_of_conjugate_eq_self`). Over an
-algebraically closed field, connectedness is proved for every group with a self-normalizing Borel
-subgroup.
+For a reductive group in characteristic zero, every proper parabolic subgroup `P` is contained in a
+maximal one. The reason is that parabolic subgroups are smooth and connected
+(`TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`), and a smooth connected closed subgroup has
+larger dimension than every smooth closed subgroup properly contained in it.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.geometricallyConnected_of_isParabolicOverAlgClosed`:
-  parabolic subgroups are connected if some Borel subgroup is self-normalizing.
-* `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.geometricallyConnected` and
-  `TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`: parabolic subgroups of reductive groups in
-  characteristic zero are connected.
-* `TauCeti.HopfIdeal.IsParabolic.exists_minimal_le`: every proper parabolic subgroup is contained in
-  a maximal proper parabolic subgroup.
+* `TauCeti.HopfIdeal.IsMaximalParabolic`: the predicate of being a maximal parabolic subgroup.
+* `TauCeti.HopfIdeal.isMaximalParabolic_conjugate_iff`: it is invariant under conjugation by a
+  rational point.
+* `TauCeti.HopfIdeal.IsParabolic.exists_isMaximalParabolic_le`: every proper parabolic subgroup is
+  contained in a maximal parabolic subgroup.
 
 ## References
 
@@ -56,62 +41,79 @@ public section
 
 namespace TauCeti.HopfIdeal
 
-universe u
+universe u v
 
-variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} {B P : HopfIdeal k G}
+/-- A Hopf ideal defines a **maximal parabolic subgroup** when it is minimal among the nonzero Hopf
+ideals that define parabolic subgroups. Inclusions of subgroups are reversed on defining ideals and
+the whole group is cut out by `⊥`, so the subgroup is maximal among the proper parabolic
+subgroups. -/
+def IsMaximalParabolic (k : Type u) [Field k] (H : _root_.CommHopfAlgCat.{v} k)
+    [Algebra.FiniteType k H] (I : HopfIdeal k H) : Prop :=
+  Minimal (fun J : HopfIdeal k H ↦ IsParabolic k H J ∧ J ≠ ⊥) I
 
-/-- **Parabolic subgroups are connected** if some Borel subgroup `B` is its own normalizer on
-rational points. The field is algebraically closed of any characteristic, and the group need not be
-reductive. -/
-theorem IsBorelOverAlgClosed.geometricallyConnected_of_isParabolicOverAlgClosed
-    (hB : IsBorelOverAlgClosed k G B)
-    (hN : ∀ g : WithConv (G →ₐ[k] k), B.conjugate g = B →
-      g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k))
-    (hP : IsParabolicOverAlgClosed k G P) :
-    geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G P).obj := by
-  have := hP.isAlgClosed
-  have := hP.isReduced
-  obtain ⟨C, hC, hPC⟩ := hP.exists_le_isBorelOverAlgClosed
-  have hC' : P.identityComponent ≤ C := identityComponent_le_of_le hPC
-    ((isBorelOverAlgClosed_iff _ _ _).mp hC).2.prop.geometricallyConnected
-  suffices h : P.identityComponent = P by
-    rw [← h]
-    exact P.geometricallyConnected_identityComponent
-  refine le_antisymm (le_of_quotientPointsSubgroup_le (K := k) fun g hg ↦ ?_) P.le_identityComponent
-  refine hC.mem_quotientPointsSubgroup_of_conjugate_le
-    (fun _ ↦ hB.mem_quotientPointsSubgroup_of_conjugate_eq_self hN hC) hC' ?_
-  rwa [← identityComponent_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hg]
+/-- A closed subgroup is a maximal parabolic subgroup exactly when it is parabolic and proper, and
+no proper parabolic subgroup is strictly larger. -/
+theorem isMaximalParabolic_iff (k : Type u) [Field k] (H : _root_.CommHopfAlgCat.{v} k)
+    [Algebra.FiniteType k H] (I : HopfIdeal k H) :
+    IsMaximalParabolic k H I ↔ IsParabolic k H I ∧ I ≠ ⊥ ∧
+      ∀ J : HopfIdeal k H, IsParabolic k H J → J ≠ ⊥ → J ≤ I → I ≤ J :=
+  ⟨fun h ↦ ⟨h.prop.1, h.prop.2, fun _ hJ hJ' ↦ h.le_of_le ⟨hJ, hJ'⟩⟩,
+    fun ⟨hI, hI', h⟩ ↦ ⟨⟨hI, hI'⟩, fun J hJ ↦ h J hJ.1 hJ.2⟩⟩
 
-variable [CharZero k]
+namespace IsMaximalParabolic
 
-/-- **Parabolic subgroups are connected**, for a reductive group over an algebraically closed field
-of characteristic zero. -/
-theorem IsParabolicOverAlgClosed.geometricallyConnected (hP : IsParabolicOverAlgClosed k G P)
-    (hG : reductiveCommHopfAlgProperty k G) :
-    geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G P).obj := by
-  obtain ⟨_, hB, _⟩ := hP.exists_le_isBorelOverAlgClosed
-  exact hB.geometricallyConnected_of_isParabolicOverAlgClosed
-    (fun _ ↦ hG.mem_quotientPointsSubgroup_of_conjugate_eq_self hB) hP
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k H]
+  {I : HopfIdeal k H}
 
-/-- **Parabolic subgroups are geometrically connected**, for a reductive group over a field of
-characteristic zero. -/
-theorem IsParabolic.geometricallyConnected (hP : IsParabolic k G.obj P)
-    (hG : reductiveCommHopfAlgProperty k G) :
-    geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G P).obj := by
-  have : CharZero (AlgebraicClosure k) :=
-    charZero_of_injective_algebraMap (algebraMap k _).injective
-  exact .of_baseChange k (AlgebraicClosure k) _ <|
-    (geometricallyConnectedCommHopfAlgProperty _).prop_of_iso
-      (CommHopfAlgCat.quotientBaseChangeIso (K := AlgebraicClosure k) P)
-      (((isParabolic_iff_isParabolicOverAlgClosed_baseChange k G.obj P).mp
-        hP).geometricallyConnected hG.baseChange)
+/-- A maximal parabolic subgroup is parabolic. -/
+theorem isParabolic (hI : IsMaximalParabolic k H I) : IsParabolic k H I :=
+  ((isMaximalParabolic_iff k H I).mp hI).1
+
+/-- A maximal parabolic subgroup is a proper subgroup. -/
+theorem ne_bot (hI : IsMaximalParabolic k H I) : I ≠ ⊥ :=
+  ((isMaximalParabolic_iff k H I).mp hI).2.1
+
+/-- A proper parabolic subgroup containing a maximal parabolic subgroup is equal to it. -/
+theorem eq_of_le (hI : IsMaximalParabolic k H I) {J : HopfIdeal k H} (hJ : IsParabolic k H J)
+    (hJ' : J ≠ ⊥) (hJI : J ≤ I) : J = I :=
+  hJI.antisymm (((isMaximalParabolic_iff k H I).mp hI).2.2 J hJ hJ' hJI)
+
+end IsMaximalParabolic
+
+section Conjugation
+
+variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
+  [Algebra.FiniteType k H]
+
+/-- The conjugate of a maximal parabolic subgroup by a rational point is a maximal parabolic
+subgroup. -/
+theorem IsMaximalParabolic.conjugate {I : HopfIdeal k H}
+    (hI : IsMaximalParabolic k (_root_.CommHopfAlgCat.of k H) I) (g : WithConv (H →ₐ[k] k)) :
+    IsMaximalParabolic k (_root_.CommHopfAlgCat.of k H) (I.conjugate g) := by
+  refine (isMaximalParabolic_iff _ _ _).mpr ⟨hI.isParabolic.conjugate g,
+    mt conjugate_eq_bot_iff.mp hI.ne_bot, fun J hJ hJ' hJI ↦ ?_⟩
+  have h := hI.eq_of_le (hJ.conjugate g⁻¹) (mt conjugate_eq_bot_iff.mp hJ')
+    ((conjugate_le_iff_le_conjugate_inv J I g⁻¹).mpr (by rwa [inv_inv]))
+  rw [← h, conjugate_conjugate_inv]
+
+/-- Being a maximal parabolic subgroup is invariant under conjugation by a rational point. -/
+@[simp]
+theorem isMaximalParabolic_conjugate_iff (I : HopfIdeal k H) (g : WithConv (H →ₐ[k] k)) :
+    IsMaximalParabolic k (_root_.CommHopfAlgCat.of k H) (I.conjugate g) ↔
+      IsMaximalParabolic k (_root_.CommHopfAlgCat.of k H) I :=
+  ⟨fun hI ↦ by simpa using hI.conjugate g⁻¹, fun hI ↦ hI.conjugate g⟩
+
+end Conjugation
+
+variable {k : Type u} [Field k] [CharZero k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+  {P : HopfIdeal k G}
 
 /-- **Every proper parabolic subgroup is contained in a maximal one**, for a reductive group over a
 field of characteristic zero. On defining Hopf ideals, inclusions are reversed and the whole group
 is `⊥`. -/
-theorem IsParabolic.exists_minimal_le (hP : IsParabolic k G.obj P) (hP' : P ≠ ⊥)
+theorem IsParabolic.exists_isMaximalParabolic_le (hP : IsParabolic k G.obj P) (hP' : P ≠ ⊥)
     (hG : reductiveCommHopfAlgProperty k G) :
-    ∃ Q ≤ P, Minimal (fun Q : HopfIdeal k G ↦ IsParabolic k G.obj Q ∧ Q ≠ ⊥) Q := by
+    ∃ Q ≤ P, IsMaximalParabolic k G.obj Q := by
   obtain ⟨Q, ⟨⟨hQ, hQP⟩, hmin⟩⟩ := exists_minimal_of_smooth_of_connected
     (fun Q : HopfIdeal k G ↦ (IsParabolic k G.obj Q ∧ Q ≠ ⊥) ∧ Q ≤ P)
     (fun hQ ↦ hQ.1.1.smooth)

@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.UnipotentRadical
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
-import TauCeti.Algebra.AlgebraicGroup.Parabolic.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.UnipotentRadical
 import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Transitivity
 
@@ -30,8 +29,9 @@ The quotient `N(K) \ N(𝔸_K)` is compact, because `N` is unipotent and `K` is 
 
 If `P ⊆ Q` are parabolic subgroups, then `f_P = (f_Q)_P` for continuous `f`. So for a reductive
 group `G`, the constant terms of `f` along all proper parabolic subgroups vanish as soon as those
-along the maximal ones do. This is the condition for an automorphic form to be a cusp form. In terms
-of defining Hopf ideals, `P ⊆ Q` is `Q ≤ P`, and the whole group is `⊥`.
+along the maximal ones (`TauCeti.HopfIdeal.IsMaximalParabolic`) do. This is the condition for an
+automorphic form to be a cusp form. In terms of defining Hopf ideals, `P ⊆ Q` is `Q ≤ P`, and the
+whole group is `⊥`.
 
 ## Main declarations
 
@@ -185,18 +185,14 @@ theorem constantTerm_eq_zero_of_isParabolic {P Q : HopfIdeal K G}
 
 /-- **Cuspidality can be tested on maximal parabolic subgroups.** Let `G` be reductive and `f` a
 Borel measurable left `G(K)`-invariant function. The constant terms of `f` along all proper
-parabolic subgroups vanish exactly when those along the maximal proper parabolic subgroups do. A
-maximal proper parabolic subgroup is one whose defining ideal is minimal among the nonzero ideals
-defining parabolic subgroups. -/
+parabolic subgroups vanish exactly when those along the maximal parabolic subgroups do. -/
 theorem forall_isParabolic_constantTerm_eq_zero_iff (hG : reductiveCommHopfAlgProperty K G)
     (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
     (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) :
     (∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P ≠ ⊥ → constantTerm P f = 0) ↔
-      ∀ P : HopfIdeal K G,
-        Minimal (fun P : HopfIdeal K G ↦ HopfIdeal.IsParabolic K G.obj P ∧ P ≠ ⊥) P →
-          constantTerm P f = 0 := by
-  refine ⟨fun h P hP ↦ h P hP.prop.1 hP.prop.2, fun h P hP hP' ↦ ?_⟩
-  obtain ⟨Q, hQP, hQ⟩ := hP.exists_minimal_le hP' hG
+      ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P → constantTerm P f = 0 := by
+  refine ⟨fun h P hP ↦ h P hP.isParabolic hP.ne_bot, fun h P hP hP' ↦ ?_⟩
+  obtain ⟨Q, hQP, hQ⟩ := hP.exists_isMaximalParabolic_le hP' hG
   exact constantTerm_eq_zero_of_isParabolic hP hQP hf (fun γ _ ↦ hinv γ) (h Q hQ)
 
 end AdelicPoints

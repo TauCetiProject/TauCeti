@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
-import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
+import TauCeti.MeasureTheory.Group.Action
+import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -40,7 +41,7 @@ be the image on `(Γ ∩ N) \ N` of the product of the invariant probability mea
 `(Γ ∩ M) \ M` and the invariant measure of `(Γ ∩ N) \ N` under `(m, n) ↦ m n`. The mean over `m` is
 `Γ ∩ N`-invariant, since conjugation by `Γ ∩ N` preserves `(Γ ∩ M) \ M`. So `κ` is invariant under
 right translation, and it is the invariant measure of `(Γ ∩ N) \ N` by uniqueness of the latter
-(`Subgroup.exists_eq_smul_quotientMeasure`).
+(`Subgroup.measurePreserving_quotientMk_mul`).
 
 ## References
 
@@ -63,48 +64,6 @@ section WholeGroup
 variable {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup V] [NormedSpace ℝ V] (Λ M : Subgroup G) [DiscreteTopology Λ]
-
-/-- Let `Λ \ G` have finite volume, and let `ρ` be a probability measure on `M` such that the mass
-of the `m` with `Λ m x` in a measurable set `s` is left `Λ`-invariant in `x`. Then `(m, x) ↦ Λ m x`
-carries the product of `ρ` and the invariant measure of `Λ \ G` to the invariant measure of
-`Λ \ G`. -/
-private theorem measurePreserving_quotientMk_mul (μ : Measure G) [μ.IsHaarMeasure] (ρ : Measure M)
-    [IsFiniteMeasure (Λ.cutoffMeasure μ)] [IsProbabilityMeasure ρ]
-    (hρ : ∀ s : Set (orbitRel.Quotient Λ G), MeasurableSet s → ∀ γ ∈ Λ, ∀ x : G,
-      ρ {m | Quotient.mk (orbitRel Λ G) (m * (γ * x)) ∈ s} =
-        ρ {m | Quotient.mk (orbitRel Λ G) (m * x) ∈ s}) :
-    MeasurePreserving (fun p : M × G ↦ Quotient.mk (orbitRel Λ G) (p.1 * p.2))
-      (ρ.prod (Λ.cutoffMeasure μ)) ((count : Measure Λ).quotientMeasure μ) := by
-  have : Countable Λ := Λ.countable_of_discreteTopology
-  have : IsClosed (Λ : Set G) := Λ.isClosed_of_discreteTopology
-  have : MeasurableSMul₂ Λ G := measurableSMul₂_of_countable
-  have := Λ.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := μ)
-  let σ := Λ.cutoffMeasure μ
-  let q : G → orbitRel.Quotient Λ G := Quotient.mk (orbitRel Λ G)
-  have hmul : Measurable fun p : M × G ↦ q (p.1 * p.2) :=
-    measurable_quotient_mk''.comp (by fun_prop)
-  let κ : Measure (orbitRel.Quotient Λ G) := (ρ.prod σ).map fun p ↦ q (p.1 * p.2)
-  have hκ {s} (hs : MeasurableSet s) : κ s = ∫⁻ x, ρ {m | q (m * x) ∈ s} ∂σ :=
-    (Measure.map_apply hmul hs).trans (Measure.prod_apply_symm (hmul hs))
-  -- `κ` is right invariant, because `σ` is so on left `Λ`-invariant functions
-  have : SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Λ G) κ := by
-    refine ⟨fun u s hs ↦ ?_⟩
-    have hu (m : M) (x : G) : u • q (m * x) = q (m * (x * u.unop)) := by
-      rw [orbitRel.Quotient.smul_mk, MulOpposite.smul_eq_mul_unop, mul_assoc]
-    have hs' : Measurable fun x : G ↦ ρ {m | q (m * x) ∈ s} :=
-      measurable_measure_prodMk_right (hmul hs)
-    have h := (identDistrib_cutoffMeasure_mul_right (ν := (count : Measure Λ)) (μ := μ) u.unop hs'
-      fun γ x ↦ hρ s hs γ γ.property x).lintegral_eq
-    simpa only [hκ hs, hκ (measurable_const_smul u hs), mem_preimage, hu] using h
-  -- so it is a multiple of the invariant measure, and the two measures have the same mass
-  obtain ⟨c, hc⟩ := Λ.exists_eq_smul_quotientMeasure (μ := μ) (ν := count) (ρ := κ)
-  have h : σ univ = c * σ univ := by
-    simpa only [hκ .univ, mem_univ, ofPred_true, measure_univ, lintegral_one, smul_apply,
-      quotientMeasure_apply _ _ .univ, preimage_univ, ENNReal.smul_def, smul_eq_mul] using
-      congrArg (· univ) hc
-  have hc1 : (c : ℝ≥0∞) = 1 :=
-    (ENNReal.mul_eq_right (NeZero.ne _) (measure_ne_top σ _)).mp h.symm
-  exact ⟨hmul, hc.trans (by rw [ENNReal.coe_eq_one.mp hc1, one_smul])⟩
 
 variable [LocallyCompactSpace M]
 
@@ -151,31 +110,28 @@ private theorem average_constantTerm [CompactSpace (M ⧸ Λ.subgroupOf M)]
   let ρ : Measure M := (σM univ)⁻¹ • σM
   have : IsProbabilityMeasure ρ := isProbabilityMeasureSMul
   have hκ : MeasurePreserving (fun p : M × G ↦ q (p.1 * p.2)) (ρ.prod σ) κ :=
-    Λ.measurePreserving_quotientMk_mul M μ ρ fun _ hs _ hγ ↦
+    Λ.measurePreserving_quotientMk_mul μ measurable_subtypeVal ρ fun _ hs _ hγ ↦
       Λ.measure_quotientMk_mul_mem_eq M hM rfl hs hγ
   have hσ : MeasurePreserving q σ κ := measurePreserving_quotient_mk_quotientMeasure (ν := count) μ
   -- `F` defines a function `F'` on `Λ \ G`, which we integrate in two ways
-  let F' : orbitRel.Quotient Λ G → V := Quotient.lift F fun _ y ⟨γ, hγ⟩ ↦ hγ ▸ hinv γ γ.property y
-  have hF'm : Measurable F' := measurable_from_quotient.mpr hF
-  have hF' : AEStronglyMeasurable F' κ := by
-    obtain ⟨t, ht, hFt⟩ := (aestronglyMeasurable_iff_aemeasurable_separable.mp hint.1).2
-    refine aestronglyMeasurable_iff_aemeasurable_separable.mpr
-      ⟨hF'm.aemeasurable, _root_.closure t, ht.closure, ?_⟩
-    rw [← hσ.map_eq, ae_map_iff hσ.measurable.aemeasurable (hF'm isClosed_closure.measurableSet)]
-    exact hFt.mono fun _ hx ↦ _root_.subset_closure hx
-  have hint' : Integrable F' κ := (hσ.integrable_comp hF').mp hint
+  obtain ⟨F', hF'm, hF'q⟩ := exists_measurable_quotient_mk_eq (H := Λ) hF
+    fun γ x ↦ hinv γ γ.property x
+  have hid : IdentDistrib F F' σ κ := by
+    refine ⟨hF.aemeasurable, hF'm.aemeasurable, ?_⟩
+    rw [← hσ.map_eq, Measure.map_map hF'm hσ.measurable]
+    exact congrArg σ.map (funext fun x ↦ (hF'q x).symm)
+  have hint' : Integrable F' κ := hid.integrable_snd hint
   rw [average_eq, average_eq]
   congr 1
   calc
     ∫ x, Λ.constantTerm M F x ∂σ = ∫ x, ∫ m, F' (q (m * x)) ∂ρ ∂σ :=
       integral_congr_ae (.of_forall fun x ↦ by
-        rw [constantTerm_def, average_eq']
-        rfl) -- `F' (q y)` is `F y` by definition of `F'`
+        simp only [constantTerm_def, average_eq', q, hF'q, ρ, σM])
     _ = ∫ p : M × G, F' (q (p.1 * p.2)) ∂ρ.prod σ :=
       (integral_prod_symm _ (hκ.integrable_comp_of_integrable hint')).symm
     _ = ∫ y, F' y ∂κ := by
-      rw [← hκ.map_eq, integral_map hκ.measurable.aemeasurable (hκ.map_eq ▸ hF')]
-    _ = ∫ x, F' (q x) ∂σ := integral_quotientMeasure hF'
+      rw [← hκ.map_eq, integral_map hκ.measurable.aemeasurable (hκ.map_eq ▸ hint'.1)]
+    _ = ∫ x, F x ∂σ := hid.integral_eq.symm
 
 end WholeGroup
 

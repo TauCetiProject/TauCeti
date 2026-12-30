@@ -53,6 +53,9 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
   counting measure, every right coset has mass `1`.
 * `Subgroup.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage`: every nonzero finite right
   invariant measure on `Γ \ G` is the quotient measure of a Haar measure of `G`.
+* `Subgroup.measurePreserving_quotientMk_mul`: if `Γ \ G` has finite volume, the invariant measure
+  on `Γ \ G` is reproduced by left multiplication by a random element of `G` whose law is
+  compatible with `Γ`.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
 * `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
@@ -238,6 +241,50 @@ theorem exists_isHaarMeasure_quotientMeasureEqMeasurePreimage
   refine ⟨c • Measure.haar, .smul _ (by simpa using hc0) (by simp), ?_⟩
   rw [hc]
   exact Γ.quotientMeasureEqMeasurePreimage_quotientMeasure_count _
+
+/-- **Averaging over left translations.** Let `Γ \ G` have finite volume, let `φ : X → G` be
+measurable, and let `ρ` be a probability measure on `X` such that the mass of the `t` with
+`Γ φ(t) x` in a measurable set `s` is left `Γ`-invariant in `x`. Then `(t, x) ↦ Γ φ(t) x` carries
+the product of `ρ` and the invariant measure of `Γ \ G` to the invariant measure of `Γ \ G`. For
+fixed `t`, the function `x ↦ Γ φ(t) x` need not be left `Γ`-invariant. -/
+theorem measurePreserving_quotientMk_mul [μ.IsHaarMeasure] [IsFiniteMeasure (Γ.cutoffMeasure μ)]
+    {X : Type*} [MeasurableSpace X] {φ : X → G} (hφ : Measurable φ) (ρ : Measure X)
+    [IsProbabilityMeasure ρ]
+    (hρ : ∀ s : Set (orbitRel.Quotient Γ G), MeasurableSet s → ∀ γ ∈ Γ, ∀ x : G,
+      ρ {t | Quotient.mk (orbitRel Γ G) (φ t * (γ * x)) ∈ s} =
+        ρ {t | Quotient.mk (orbitRel Γ G) (φ t * x) ∈ s}) :
+    MeasurePreserving (fun p : X × G ↦ Quotient.mk (orbitRel Γ G) (φ p.1 * p.2))
+      (ρ.prod (Γ.cutoffMeasure μ)) ((count : Measure Γ).quotientMeasure μ) := by
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
+  have := Γ.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := μ)
+  let σ := Γ.cutoffMeasure μ
+  let q : G → orbitRel.Quotient Γ G := Quotient.mk (orbitRel Γ G)
+  have hmul : Measurable fun p : X × G ↦ q (φ p.1 * p.2) :=
+    measurable_quotient_mk''.comp (by fun_prop)
+  let κ : Measure (orbitRel.Quotient Γ G) := (ρ.prod σ).map fun p ↦ q (φ p.1 * p.2)
+  have hκ {s} (hs : MeasurableSet s) : κ s = ∫⁻ x, ρ {t | q (φ t * x) ∈ s} ∂σ :=
+    (Measure.map_apply hmul hs).trans (Measure.prod_apply_symm (hmul hs))
+  -- `κ` is right invariant, because `σ` is so on left `Γ`-invariant functions
+  have : SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) κ := by
+    refine ⟨fun u s hs ↦ ?_⟩
+    have hu (t : X) (x : G) : u • q (φ t * x) = q (φ t * (x * u.unop)) := by
+      rw [orbitRel.Quotient.smul_mk, MulOpposite.smul_eq_mul_unop, mul_assoc]
+    have hs' : Measurable fun x : G ↦ ρ {t | q (φ t * x) ∈ s} :=
+      measurable_measure_prodMk_right (hmul hs)
+    have h := (identDistrib_cutoffMeasure_mul_right (ν := (count : Measure Γ)) (μ := μ) u.unop hs'
+      fun γ x ↦ hρ s hs γ γ.property x).lintegral_eq
+    simpa only [hκ hs, hκ (measurable_const_smul u hs), mem_preimage, hu] using h
+  -- so it is a multiple of the invariant measure, and the two measures have the same mass
+  obtain ⟨c, hc⟩ := Γ.exists_eq_smul_quotientMeasure (μ := μ) (ν := count) (ρ := κ)
+  have h : σ univ = c * σ univ := by
+    simpa only [hκ .univ, mem_univ, ofPred_true, measure_univ, lintegral_one, smul_apply,
+      quotientMeasure_apply _ _ .univ, preimage_univ, ENNReal.smul_def, smul_eq_mul] using
+      congrArg (· univ) hc
+  have hc1 : (c : ℝ≥0∞) = 1 :=
+    (ENNReal.mul_eq_right (NeZero.ne _) (measure_ne_top σ _)).mp h.symm
+  exact ⟨hmul, hc.trans (by rw [ENNReal.coe_eq_one.mp hc1, one_smul])⟩
 
 variable [SMulInvariantMeasure Γ G μ] [μ.IsInvInvariant]
 
