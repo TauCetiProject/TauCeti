@@ -60,6 +60,24 @@ theorem preimage_under_inr (v : InfinitePlace K) :
   ext w
   cases w <;> simp [InfinitePlace.liesOver_iff_comap_eq]
 
+/-- Two places above the same place are conjugate, at finite and infinite places alike. -/
+theorem exists_smul_eq_of_under_eq [IsGalois K L] {v w : Place L}
+    (h : under K v = under K w) :
+    ∃ σ : L ≃ₐ[K] L, σ • v = w := by
+  cases v <;> cases w <;> simp only [under_inl, under_inr] at h
+  · rename_i p q
+    obtain ⟨σ, hσ⟩ := Ideal.exists_smul_eq_of_under_eq_ringOfIntegers (K := K)
+      p.asIdeal q.asIdeal (congrArg HeightOneSpectrum.asIdeal (Sum.inl.inj h))
+    refine ⟨σ, ?_⟩
+    rw [Sum.smul_inl]
+    apply congrArg Sum.inl
+    apply HeightOneSpectrum.ext
+    rw [HeightOneSpectrum.asIdeal_smul, hσ]
+  · cases h
+  · cases h
+  · obtain ⟨σ, hσ⟩ := InfinitePlace.exists_smul_eq_of_comap_eq (Sum.inr.inj h)
+    exact ⟨σ, by rw [Sum.smul_inr, hσ]⟩
+
 variable [NumberField L]
 
 variable (K) in

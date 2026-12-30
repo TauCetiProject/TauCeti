@@ -72,10 +72,11 @@ theorem coe_reesAlgebraTotalSectionsEquiv_homOfLE {U : X.Opens} (hU : IsAffineOp
   | of n s =>
     simp only [e, GradedQuasicoherentAlgebra.gradedSectionsEquiv_apply,
       GradedQuasicoherentAlgebra.gradedSectionsHom_of, CommMon.sectionsAlgHom_apply]
-    have hmap := congr($(GradedQuasicoherentAlgebra.ιTotal_toQuasicoherentAlgebra_map
-      (reesAlgebraHomOfLE h) n).app U s)
-    erw [hmap, coe_reesAlgebraTotalSectionsEquiv_ιTotal_app,
-      coe_reesAlgebraTotalSectionsEquiv_ιTotal_app]
+    have hmap := Scheme.Modules.Hom.app_app_eq_of_comp_eq (U := U)
+      (GradedQuasicoherentAlgebra.ιTotal_toQuasicoherentAlgebra_map (reesAlgebraHomOfLE h) n) s
+    refine (congrArg (fun t ↦ (J.reesAlgebraTotalSectionsEquiv hU t : Polynomial Γ(X, U)))
+      hmap).trans ?_
+    erw [coe_reesAlgebraTotalSectionsEquiv_ιTotal_app, coe_reesAlgebraTotalSectionsEquiv_ιTotal_app]
     congr 1
     erw [reesAlgebraHomOfLE_hom_hom_hom, Scheme.Modules.Hom.comp_app_apply,
       Scheme.Modules.Hom.comp_app_apply, Scheme.Modules.eqToHom_app_eqToHom_symm_app,

@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.CharPoly
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Mobius
+public import TauCeti.Combinatorics.Matroid.Flat.Whitney
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Matroid.Flat.Geometric
 import TauCeti.Combinatorics.Matroid.Flat.Interval
@@ -23,8 +24,12 @@ preserves rank, each flat contributes `μ(⊥, F) X^(r(M) - r(F))` to the polyno
 polynomial `TauCeti.charPoly` of the lattice of flats, graded by the rank
 (`Matroid.characteristicPolynomial_eq_charPoly_flat`). In particular it depends only on the lattice
 of flats (`Matroid.characteristicPolynomial_eq_of_orderIso`), and it is monic of degree the rank of
-`M` (`Matroid.monic_characteristicPolynomial`, `Matroid.natDegree_characteristicPolynomial`). For a
-loopless matroid of rank one the reduced characteristic polynomial is `1`
+`M` (`Matroid.monic_characteristicPolynomial`, `Matroid.natDegree_characteristicPolynomial`).
+Its coefficients are the Whitney numbers of the first kind of the lattice of flats
+(`Matroid.coeff_characteristicPolynomial_toNat_eRank_sub`); in particular the coefficient of
+`X ^ (r(M) - 1)` is minus the number of flats of rank one
+(`Matroid.coeff_characteristicPolynomial_toNat_eRank_sub_one`). For a loopless matroid of rank one
+the reduced characteristic polynomial is `1`
 (`Matroid.reducedCharacteristicPolynomial_of_eRank_eq_one`).
 
 For a matroid consisting of a single loop, the two subsets cancel in Whitney's sum, whereas
@@ -97,6 +102,37 @@ theorem natDegree_characteristicPolynomial [M.Loopless] :
   have := Fintype.ofFinite M.Flat
   rw [characteristicPolynomial_eq_charPoly_flat, TauCeti.natDegree_charPoly]
   simp [Flat.grade_eq_toNat_eRk]
+
+/-- For `k ≤ r(M)`, the coefficient of `X ^ (r(M) - k)` in the characteristic polynomial of a finite
+loopless matroid is the sum of `μ(⊥, F)` over the flats `F` of rank `k`, a Whitney number of the
+first kind. -/
+theorem coeff_characteristicPolynomial_toNat_eRank_sub [M.Loopless] [Fintype M.Flat]
+    [DecidableEq M.Flat] {k : ℕ} (hk : k ≤ M.eRank.toNat) :
+    M.characteristicPolynomial.coeff (M.eRank.toNat - k) =
+      ∑ F : M.Flat with (M.eRk (F : M.Flat)).toNat = k, IncidenceAlgebra.mu ℤ ⊥ F := by
+  have htop : M.eRank.toNat = grade ℕ (⊤ : M.Flat) := by
+    rw [Flat.eRank_eq_grade_top, ENat.toNat_natCast]
+  rw [characteristicPolynomial_eq_charPoly_flat, htop,
+    TauCeti.coeff_charPoly_grade_top_sub _ (htop ▸ hk)]
+  simp only [Flat.grade_eq_toNat_eRk]
+
+/-- In positive rank, the coefficient of `X ^ (r(M) - 1)` in the characteristic polynomial of a
+finite loopless matroid is minus the number `W_{0,1}` of flats of rank one. -/
+theorem coeff_characteristicPolynomial_toNat_eRank_sub_one [M.Loopless] (h : 0 < M.eRank) :
+    M.characteristicPolynomial.coeff (M.eRank.toNat - 1) =
+      -(M.doublyIndexedWhitneyNumber 0 1 : ℤ) := by
+  classical
+  have := Fintype.ofFinite M.Flat
+  have hr : 1 ≤ M.eRank.toNat := M.toNat_eRank_pos_iff.2 h
+  -- The flats of rank one are the atoms of the lattice of flats, where `μ(⊥, F) = -1`.
+  have hmu : ∀ F ∈ (Finset.univ.filter fun F : M.Flat ↦ (M.eRk F).toNat = 1),
+      IncidenceAlgebra.mu ℤ ⊥ F = -1 := by
+    intro F hF
+    exact IncidenceAlgebra.mu_eq_neg_one_of_covBy ℤ (bot_covBy_iff.2 (Flat.isAtom_iff_eRk_eq_one.2
+      ((ENat.toNat_eq_iff one_ne_zero).1 (mem_filter.1 hF).2)))
+  rw [coeff_characteristicPolynomial_toNat_eRank_sub M hr, sum_congr rfl hmu, sum_const,
+    doublyIndexedWhitneyNumber_zero_left_eq_card]
+  simp
 
 /-- The characteristic polynomial of a loopless matroid depends only on its lattice of flats. -/
 theorem characteristicPolynomial_eq_of_orderIso {β : Type*} {M : Matroid α} {N : Matroid β}
