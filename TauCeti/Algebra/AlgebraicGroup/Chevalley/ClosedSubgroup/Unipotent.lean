@@ -5,15 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Product.ClosedImmersion
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Product.Pullback
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 public import Mathlib.RingTheory.Smooth.StandardSmooth
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 
 /-!
 # The unipotent closed subgroup schemes of a Chevalley group
@@ -36,15 +34,14 @@ is an isomorphism onto this one subgroup scheme. In particular its coordinate ri
 ring over `ℤ`, so it is smooth over `ℤ` of relative dimension the number of roots of positive
 degree.
 
-The pullback of functions along the ordered product is surjective, by integral recovery of the root
-coordinates. Over every ring the ordered products form the group `U_degree(A)`, by the commutator
-relations. So the kernel of the pullback is a Hopf ideal, and it is determined by the points
-`U_degree(A)`, in which the order does not occur.
+The pullback of functions along the ordered product,
+`TauCeti.DynkinType.ChevalleyDatum.rootProductPullback`, is surjective, by integral recovery of the
+root coordinates. Over every ring the ordered products form the group `U_degree(A)`, by the
+commutator relations. So the kernel of the pullback is a Hopf ideal, and it is determined by the
+points `U_degree(A)`, in which the order does not occur.
 
 ## Main declarations
 
-* `TauCeti.DynkinType.ChevalleyDatum.rootProductPullback`: pullback of functions on `G_D` along an
-  ordered product of root subgroups.
 * `TauCeti.DynkinType.ChevalleyDatum.unipotentIdeal`: the Hopf ideal of `U_degree`.
 * `TauCeti.DynkinType.ChevalleyDatum.mem_quotientPointsSubgroup_unipotentIdeal_iff`: the points of
   `U_degree` over every commutative ring, with the special cases `U⁺` and `U⁻`.
@@ -75,50 +72,7 @@ attribute [local instance high] Algebra.toModule Algebra.toSMul
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
-/-! ### Pullback along an ordered product -/
-
-/-- The pullback of functions on `G_D` along the ordered product of the root subgroups of the list
-`l`: evaluation at the product of the root elements with independent variables as parameters. -/
-def rootProductPullback (l : List (Fin t.numRoots)) :
-    D.coordinateHopfAlgebra →ₐ[ℤ] MvPolynomial {γ // γ ∈ l} ℤ :=
-  ((D.pointsPresentation _).mulEquiv (A := CommAlgCat.of ℤ (MvPolynomial {γ // γ ∈ l} ℤ)).symm
-    (l.map fun γ ↦ D.rootSubgroupPoints γ _
-      (Multiplicative.ofAdd (t.universalRootParameter l γ))).prod).ofConv
-
-/-- The specializations of the pullback along an ordered product are the ordered products with the
-specialized parameters. -/
-theorem mulEquiv_comp_rootProductPullback (l : List (Fin t.numRoots)) {A : Type*} [CommRing A]
-    [Algebra ℤ A] (f : MvPolynomial {γ // γ ∈ l} ℤ →ₐ[ℤ] A) :
-    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
-        (toConv (f.comp (D.rootProductPullback l))) =
-      (l.map fun γ ↦ D.rootSubgroupPoints γ A
-        (Multiplicative.ofAdd (f (t.universalRootParameter l γ)))).prod := by
-  rw [mulEquiv_toConv_comp, rootProductPullback, toConv_ofConv, MulEquiv.apply_symm_apply,
-    map_list_prod, List.map_map]
-  exact congrArg List.prod (List.map_congr_left fun γ _ ↦ D.map_rootSubgroupPoints _ γ _)
-
-/-- The pullback along an ordered product sends the universal matrix of `G_D` to the matrix of the
-universal ordered product. -/
-@[simp↓]
-theorem map_rootProductPullback_coordinateMatrix (l : List (Fin t.numRoots)) :
-    D.coordinateMatrix.map (D.rootProductPullback l) = D.universalRootProduct l := by
-  have h := D.mulEquiv_comp_rootProductPullback l (AlgHom.id ℤ _)
-  rw [AlgHom.id_comp] at h
-  rw [D.map_coordinateMatrix, h, universalRootProduct_def, Subgroup.val_list_prod,
-    ← Units.coeHom_apply, map_list_prod, List.map_map, List.map_map]
-  simp only [Function.comp_def, Units.coeHom_apply, AlgHom.id_apply]
-
-/-- The pullback along an ordered product of distinct roots of positive degree is surjective: the
-root coordinates are functions on `G_D`. -/
-theorem rootProductPullback_surjective {l : List (Fin t.numRoots)} (hl : l.Nodup)
-    (degree : (Fin t.rank → ℤ) →+ ℚ)
-    (hdegree : ∀ γ ∈ l, 0 < degree ((t.simplyConnectedRootDatum ht).root γ)) :
-    Function.Surjective (D.rootProductPullback l) := by
-  rw [← AlgHom.range_eq_top, ← top_le_iff,
-    ← D.adjoin_universalRootProduct_eq_top hl degree hdegree, Algebra.adjoin_le_iff]
-  rintro _ ⟨rs, rfl⟩
-  exact ⟨D.coordinateMatrix rs.1 rs.2,
-    congrFun (congrFun (D.map_rootProductPullback_coordinateMatrix l) rs.1) rs.2⟩
+/-! ### Points of an ordered product -/
 
 /-- For an enumeration `l` of the roots of positive degree, the specializations of the pullback
 along the ordered product are the points generated by the root subgroups of these roots. -/
@@ -153,7 +107,7 @@ subgroups of the roots of positive degree. For the height this is `U⁺`, and fo
 It is defined as the kernel of the pullback along one ordered product of these root subgroups;
 by `ChevalleyDatum.ker_rootProductPullback` every order gives the same ideal. -/
 def unipotentIdeal : HopfIdeal ℤ D.coordinateHopfAlgebra :=
-  HopfIdeal.kerOfPointsSubgroup
+  AlgHom.kerOfPointsSubgroup
     (D.rootProductPullback (Finset.univ.filter fun γ ↦
       0 < degree ((t.simplyConnectedRootDatum ht).root γ)).toList)
     (D.rootProductPullback_surjective (Finset.nodup_toList _) degree fun γ hγ ↦ by simpa using hγ)
@@ -171,7 +125,7 @@ theorem mem_quotientPointsSubgroup_unipotentIdeal_iff {A : Type*} [CommRing A] [
         (CommAlgCat.of ℤ A) ↔
       (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) g ∈
         D.subsystemPoints {γ | 0 < degree ((t.simplyConnectedRootDatum ht).root γ)} A := by
-  rw [unipotentIdeal, HopfIdeal.mem_quotientPointsSubgroup_kerOfPointsSubgroup_iff]
+  rw [unipotentIdeal, AlgHom.mem_quotientPointsSubgroup_kerOfPointsSubgroup_iff]
   exact D.exists_comp_rootProductPullback_eq_iff degree (Finset.nodup_toList _)
     (fun γ ↦ by simp) g
 
@@ -227,52 +181,16 @@ factor `x_γ` in the ordered product along `l`. -/
 def unipotentCoordinateEquiv :
     CommHopfAlgCat.quotient D.coordinateHopfAlgebra (D.unipotentIdeal degree) ≃ₐ[ℤ]
       MvPolynomial {γ // γ ∈ l} ℤ :=
-  (Ideal.quotientEquivAlgOfEq ℤ (D.ker_rootProductPullback degree hl hmem).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective
-      (D.rootProductPullback_surjective hl degree fun γ hγ ↦ (hmem γ).mp hγ))
+  TauCeti.Ideal.quotientAlgEquivOfKerEq
+    (D.rootProductPullback_surjective hl degree fun γ hγ ↦ (hmem γ).mp hγ)
+    (D.ker_rootProductPullback degree hl hmem)
 
 /-- The polynomial coordinates on `U_degree` are pullback along the ordered product. -/
 @[simp]
 theorem unipotentCoordinateEquiv_mk (x : D.coordinateHopfAlgebra) :
     D.unipotentCoordinateEquiv degree hl hmem (Ideal.Quotient.mk _ x) =
-      D.rootProductPullback l x := by
-  rw [unipotentCoordinateEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
-    Ideal.quotientKerAlgEquivOfSurjective_mk]
-
-/-- The pullback along an ordered product of functions on the ambient `GLₙ` is the restriction to
-`G_D` followed by the pullback of functions on `G_D`. -/
-theorem rootProductPullback_comp_mkₐ (l : List (Fin t.numRoots)) :
-    (D.rootProductPullback l).comp (Ideal.Quotient.mkₐ ℤ _) = D.rootProductCoordinateMap l := by
-  apply GeneralLinear.coordinateHopfAlgebra_algHom_ext
-  intro i j
-  rw [← GeneralLinear.genericMatrix_apply, rootProductCoordinateMap_genericMatrix,
-    ← map_rootProductPullback_coordinateMatrix, coordinateMatrix_def, AlgHom.comp_apply,
-    Matrix.map_apply, Matrix.map_apply, Ideal.Quotient.mkₐ_eq_mk]
-
-/-- The spectrum of the pullback of functions is the universal parameter point followed by ordered
-multiplication. -/
-theorem spec_map_rootProductPullback (l : List (Fin t.numRoots)) :
-    Spec.map (CommRingCat.ofHom (D.rootProductPullback l).toRingHom) ≫
-      eqToHom D.groupScheme_X_left.symm =
-        (t.rootProductParametersPoint l ≫ D.rootProduct l).left := by
-  have hι : eqToHom D.groupScheme_X_left.symm ≫ D.groupSchemeι.hom.hom.left =
-      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mkₐ ℤ _).toRingHom) ≫
-        eqToHom (GeneralLinear.groupScheme_X_left ℤ D.dim).symm := by
-    rw [groupSchemeι_def, UniversalEnvelopingAlgebra.kostantToralGroupSchemeι_def,
-      Grp.comp_hom_hom, Over.comp_left, DiagonalizableGroup.eqToHom_hom_hom_left,
-      CommHopfAlgCat.quotientSpecι_hom_hom]
-    -- `D.groupScheme` is by definition the spectrum of its coordinate ring.
-    exact Category.id_comp _
-  have hc : CommRingCat.ofHom (D.rootProductCoordinateMap l).toRingHom =
-      CommRingCat.ofHom (Ideal.Quotient.mkₐ ℤ _).toRingHom ≫
-        CommRingCat.ofHom (D.rootProductPullback l).toRingHom := by
-    rw [← rootProductPullback_comp_mkₐ, ← CommRingCat.ofHom_comp]
-    -- The ring homomorphism of a composite is the composite of the ring homomorphisms.
-    rfl
-  have h := D.spec_map_rootProductCoordinateMap l
-  rw [← Category.assoc (t.rootProductParametersPoint l), hc, Spec.map_comp, Category.assoc,
-    ← hι] at h
-  exact (cancel_mono D.groupSchemeι.hom.hom.left).mp ((Category.assoc _ _ _).trans h)
+      D.rootProductPullback l x :=
+  TauCeti.Ideal.quotientAlgEquivOfKerEq_mk _ _ x
 
 /-- **Ordered multiplication is an isomorphism of schemes onto the unipotent subgroup scheme**, for
 every enumeration `l` of the roots of positive degree. The target does not depend on `l`. -/

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 
 /-!
 # The product of a closed subgroup with a homomorphism normalizing it
@@ -30,9 +30,10 @@ the image of multiplication is a closed subgroup scheme `N T` of `G`
 (`TauCeti.HopfIdeal.normalizedProduct`), with coordinate ring `(H ⧸ I) ⊗ K`. As a group scheme it
 is a semidirect product of `N` and `T`. The ring `R` is arbitrary and nothing is assumed flat.
 
-When `N` is normal in all of `G`, `TauCeti.CommHopfAlgCat.productOfNormal` is the scheme-theoretic
-image of multiplication without the assumption on closed immersions. Here `N` need only be
-normalized by `T`, as for the unipotent part of a Borel subgroup.
+Over a field, when `T` is also a closed subgroup of `G` and `N` is normal in `G`,
+`TauCeti.CommHopfAlgCat.productOfNormal` is the scheme-theoretic image of multiplication without
+the assumption on closed immersions. Here `N` need only be normalized by `T`, as for the unipotent
+part of a Borel subgroup.
 
 ## Main declarations
 
@@ -41,6 +42,8 @@ normalized by `T`, as for the unipotent part of a Borel subgroup.
 * `TauCeti.HopfIdeal.normalizedProduct`: the closed subgroup `N T`.
 * `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_normalizedProduct_iff`: its points are the products
   of a point of `N` and a point of `T`, without any sheafification.
+* `TauCeti.HopfIdeal.le_normalizedProduct_iff`: `N T` is the smallest closed subgroup which contains
+  `N` and through which `T → G` factors.
 * `TauCeti.HopfIdeal.quotientNormalizedProductEquiv`: its coordinate ring is `(H ⧸ I) ⊗ K`.
 
 ## References
@@ -109,43 +112,26 @@ theorem exists_comp_mulPullback_eq_iff {A : Type w} [CommRing A] [Algebra R A]
     exact congrArg (· * φ.mapDomain s)
       (CommHopfAlgCat.quotientPointsHom_apply H I (CommAlgCat.of R A) u).symm
 
-/-- **A factor of a product is defined wherever the product and the other factor are.** Let the
-point `p` of `G` be the product of a point `a` of `G` and the image of a point `b` of `T`. If the
-values of `b` lie in the range of `p`, then so do the values of `a`. -/
-theorem apply_mem_range_of_toConv_eq_mul {A : Type w} [CommRing A] [Algebra R A] {p a : H →ₐ[R] A}
-    {b : K →ₐ[R] A} (h : toConv p = toConv a * φ.mapDomain (toConv b))
-    (hb : ∀ y, b y ∈ p.range) (x : H) : a x ∈ p.range := by
-  let r : K →ₐ[R] p.range := b.codRestrict p.range hb
-  let q : WithConv (H →ₐ[R] p.range) := toConv p.rangeRestrict * (φ.mapDomain (toConv r))⁻¹
-  have hq : AlgHom.mapValue p.range.val q = toConv a := by
-    have hr : AlgHom.mapValue (H := H) p.range.val (φ.mapDomain (toConv r)) =
-        φ.mapDomain (toConv b) := by
-      rw [AlgHom.mapValue_apply, BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, ofConv_toConv,
-        ofConv_toConv, ofConv_toConv, ← AlgHom.comp_assoc, AlgHom.val_comp_codRestrict]
-    have hp : AlgHom.mapValue (H := H) p.range.val (toConv p.rangeRestrict) = toConv p := by
-      rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.val_comp_rangeRestrict]
-    have h' := congrArg (AlgHom.mapValue (H := H) p.range.val)
-      (inv_mul_cancel_right (toConv p.rangeRestrict) (φ.mapDomain (toConv r)))
-    rw [map_mul, hr, hp] at h'
-    exact mul_right_cancel (h'.trans h)
-  have hx := congr(ofConv $hq x)
-  rw [AlgHom.mapValue_apply] at hx
-  exact hx ▸ (q.ofConv x).property
-
 /-- **A criterion for `N × T → G` to be a closed immersion.** The pullback of functions is
 surjective as soon as the functions on `T` lie in its image. -/
 theorem mulPullback_surjective (h : ∀ y : K, 1 ⊗ₜ[R] y ∈ (I.mulPullback φ).range) :
     Function.Surjective (I.mulPullback φ) := by
-  have hl := apply_mem_range_of_toConv_eq_mul φ (I.toConv_mulPullback φ) h
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul x y =>
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    simpa using mul_mem (hl x) (h y)
-  | add x y hx hy =>
-    obtain ⟨x, rfl⟩ := hx
-    obtain ⟨y, rfl⟩ := hy
-    exact ⟨x + y, map_add _ x y⟩
+  -- The points with values in the range form a subgroup. It contains `u f(s)` and `f(s)`, so `u`.
+  have hmem (a : H →ₐ[R] (H ⧸ I.toIdeal) ⊗[R] K) :
+      toConv a ∈ (AlgHom.mapValue (H := H) (I.mulPullback φ).range.val).range ↔
+        ∀ x, a x ∈ (I.mulPullback φ).range := by
+    simpa only [MonoidHom.mem_mrange, MonoidHom.mem_range, Subalgebra.range_val] using
+      AlgHom.mem_mrange_mapValue_iff (φ := (I.mulPullback φ).range.val) (f := toConv a)
+        Subtype.val_injective
+  have hs := (hmem (Algebra.TensorProduct.includeRight.comp (φ : H →ₐ[R] K))).mpr fun x ↦ h (φ x)
+  have hp := (hmem _).mpr (I.mulPullback φ).mem_range_self
+  rw [toConv_mulPullback, BialgHom.mapDomain_apply, ofConv_toConv] at hp
+  have hl := (hmem _).mp ((Subgroup.mul_mem_cancel_right _ hs).mp hp)
+  rw [← AlgHom.range_eq_top, ← top_le_iff, ← Algebra.TensorProduct.adjoin_tmul_eq_top,
+    Algebra.adjoin_le_iff]
+  rintro _ ⟨x, y, rfl⟩
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simpa using mul_mem (hl x) (h y)
 
 /-- **The product of a closed subgroup with a homomorphism normalizing it.** If the functions on `T`
 lie in the image of the pullback along `N × T → G`, and `T` normalizes `N` on points, then the
@@ -154,7 +140,7 @@ noncomputable def normalizedProduct (h : ∀ y : K, 1 ⊗ₜ[R] y ∈ (I.mulPull
     (hnorm : ∀ A : CommAlgCat.{v} R, (φ.mapDomain (A := A)).range ≤ Subgroup.normalizer
       (CommHopfAlgCat.quotientPointsSubgroup H I A : Set (WithConv (H →ₐ[R] A)))) :
     HopfIdeal R H :=
-  kerOfPointsSubgroup (I.mulPullback φ) (I.mulPullback_surjective φ h)
+  (I.mulPullback φ).kerOfPointsSubgroup (I.mulPullback_surjective φ h)
     (fun A ↦ CommHopfAlgCat.quotientPointsSubgroup H I A ⊔ (φ.mapDomain (A := A)).range)
     fun A g ↦ by
       rw [Subgroup.mem_sup_of_right_le_normalizer_left (hnorm A), exists_comp_mulPullback_eq_iff]
@@ -170,7 +156,7 @@ variable (h : ∀ y : K, 1 ⊗ₜ[R] y ∈ (I.mulPullback φ).range)
 @[simp]
 theorem normalizedProduct_toIdeal : (I.normalizedProduct φ h hnorm).toIdeal =
     RingHom.ker (I.mulPullback φ : H →+* (H ⧸ I.toIdeal) ⊗[R] K) :=
-  kerOfPointsSubgroup_toIdeal _ _ _ _
+  AlgHom.kerOfPointsSubgroup_toIdeal _ _ _ _
 
 /-- The points of `N T` are the products of a point of `N` and a point of `T`, over value algebras
 in every universe. -/
@@ -179,21 +165,20 @@ theorem mem_quotientPointsSubgroup_normalizedProduct_iff {A : CommAlgCat.{w} R}
     g ∈ CommHopfAlgCat.quotientPointsSubgroup H (I.normalizedProduct φ h hnorm) A ↔
       ∃ u ∈ CommHopfAlgCat.quotientPointsSubgroup H I A,
         ∃ s : WithConv (K →ₐ[R] A), u * φ.mapDomain s = g :=
-  (mem_quotientPointsSubgroup_kerOfPointsSubgroup_iff _ _ _ _ A g).trans
+  (AlgHom.mem_quotientPointsSubgroup_kerOfPointsSubgroup_iff _ _ _ _ A g).trans
     (I.exists_comp_mulPullback_eq_iff φ g)
 
 /-- The coordinate ring of `N T` is that of `N × T`. -/
 noncomputable def quotientNormalizedProductEquiv :
     (H ⧸ (I.normalizedProduct φ h hnorm).toIdeal) ≃ₐ[R] (H ⧸ I.toIdeal) ⊗[R] K :=
-  (Ideal.quotientEquivAlgOfEq R (I.normalizedProduct_toIdeal φ h hnorm)).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (I.mulPullback_surjective φ h))
+  TauCeti.Ideal.quotientAlgEquivOfKerEq (I.mulPullback_surjective φ h)
+    (I.normalizedProduct_toIdeal φ h hnorm).symm
 
 /-- The identification of the coordinate ring of `N T` is pullback along multiplication. -/
 @[simp]
 theorem quotientNormalizedProductEquiv_mk (x : H) :
-    I.quotientNormalizedProductEquiv φ h hnorm (Ideal.Quotient.mk _ x) = I.mulPullback φ x := by
-  rw [quotientNormalizedProductEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
-    Ideal.quotientKerAlgEquivOfSurjective_mk]
+    I.quotientNormalizedProductEquiv φ h hnorm (Ideal.Quotient.mk _ x) = I.mulPullback φ x :=
+  TauCeti.Ideal.quotientAlgEquivOfKerEq_mk _ _ x
 
 /-- The closed subgroup `N` is contained in `N T`. -/
 theorem normalizedProduct_le : I.normalizedProduct φ h hnorm ≤ I :=
@@ -209,5 +194,19 @@ theorem normalizedProduct_toIdeal_le_ker :
     (I.mem_quotientPointsSubgroup_normalizedProduct_iff φ h hnorm (A := .of R K)).mpr
       ⟨1, one_mem _, toConv (AlgHom.id R K), one_mul _⟩
   rwa [BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv, AlgHom.id_comp] at hφ
+
+/-- **The universal property of `N T`.** A closed subgroup of `G` contains `N T` if and only if it
+contains `N` and the homomorphism `T → G` factors through it. -/
+theorem le_normalizedProduct_iff {J : HopfIdeal R H} : J ≤ I.normalizedProduct φ h hnorm ↔
+    J ≤ I ∧ J.toIdeal ≤ RingHom.ker (φ : H →+* K) := by
+  refine ⟨fun hJ ↦ ⟨hJ.trans (I.normalizedProduct_le φ h hnorm),
+    (toIdeal_le_toIdeal.mpr hJ).trans (I.normalizedProduct_toIdeal_le_ker φ h hnorm)⟩,
+    fun ⟨hI, hφ⟩ ↦ ?_⟩
+  refine (le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A g hg ↦ ?_
+  obtain ⟨u, hu, s, rfl⟩ := (I.mem_quotientPointsSubgroup_normalizedProduct_iff φ h hnorm).mp hg
+  refine mul_mem (CommHopfAlgCat.quotientPointsSubgroup_le_of_le H hI A hu)
+    ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ ?_)
+  have hx' : φ x = 0 := by simpa using hφ (mem_toIdeal.mpr hx)
+  rw [BialgHom.mapDomain_apply_apply, hx', map_zero]
 
 end TauCeti.HopfIdeal
