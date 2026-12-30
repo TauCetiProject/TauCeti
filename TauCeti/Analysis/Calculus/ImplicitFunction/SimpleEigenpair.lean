@@ -17,19 +17,21 @@ import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.ImplicitContDiff
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.LinearAlgebra.Basis.Diagonal
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
 # Analytic dependence of a simple eigenpair on the operator
 
 Let `A` be an operator on a finite-dimensional real or complex normed space (`RCLike 𝕜`), with a
-right eigenvector `v` (`A v = μ • v`), a left eigenvector `ℓ : E →L[𝕜] 𝕜` (`ℓ ∘L A = μ • ℓ`)
-normalized by `ℓ v = 1`, and a one-dimensional `μ`-eigenspace (`∀ w, A w = μ • w → w ∈ 𝕜 ∙ v`).
-Nothing is assumed about the rest of the spectrum, diagonalizability, or symmetry of `A`. Then the
-eigenpair `(v, μ)` extends to an analytic map `B ↦ (r B, λ B)` on a neighbourhood of `A`, with
-`B (r B) = λ B • r B` and `r B` normalized by `ℓ (r B) = 1`, and it is the only normalized
-eigenpair of `B` near `(v, μ)` (`ContinuousLinearMap.exists_analyticEigenpair`). The eigenvalue
-has the first variation `Dλ (A) H = ℓ (H v)`.
+left eigenvector `ℓ : E →L[𝕜] 𝕜` (`ℓ ∘L A = μ • ℓ`) normalized by `ℓ v = 1`, and `μ`-eigenspace
+contained in `𝕜 ∙ v` (`∀ w, A w = μ • w → w ∈ 𝕜 ∙ v`). Then `v` is a right eigenvector,
+`A v = μ • v`: the range of `A - μ` lies in the kernel of `ℓ`, so in finite dimension `A - μ` has
+a nonzero kernel, which is spanned by `v`. Nothing is assumed about the rest of the spectrum,
+diagonalizability, or symmetry of `A`. Then the eigenpair `(v, μ)` extends to an analytic map
+`B ↦ (r B, λ B)` on a neighbourhood of `A`, with `B (r B) = λ B • r B` and `r B` normalized by
+`ℓ (r B) = 1`, and it is the only normalized eigenpair of `B` near `(v, μ)`
+(`ContinuousLinearMap.exists_analyticEigenpair`). The eigenvalue has the first variation
+`Dλ (A) H = ℓ (H v)`.
 
 This is the local step in the proof that the eigenvalues and eigenvectors of a smooth strictly
 hyperbolic matrix function depend smoothly on the state: compose `B ↦ (r B, λ B)` with the
@@ -102,14 +104,39 @@ private theorem bordered_apply (A : E →L[𝕜] E) (v : E) (μ : 𝕜) (ℓ : E
     bordered A v μ ℓ q = (A q.1 - μ • q.1 - q.2 • v, ℓ q.1) :=
   rfl
 
+/-- A left `μ`-eigenvector `ℓ` of `A` turns `A` into multiplication by `μ`. -/
+private theorem apply_apply_of_comp_eq_smul {A : E →L[𝕜] E} {μ : 𝕜} {ℓ : E →L[𝕜] 𝕜}
+    (hℓ : ℓ ∘L A = μ • ℓ) (w : E) : ℓ (A w) = μ * ℓ w := by
+  simpa [ContinuousLinearMap.comp_apply, smul_eq_mul] using DFunLike.congr_fun hℓ w
+
 /-- Applying the left eigenvector `ℓ` to the first component of the bordered map cancels
 `A w - μ • w` and recovers `-a`. -/
 private theorem apply_bordered_fst {A : E →L[𝕜] E} {v : E} {μ : 𝕜} {ℓ : E →L[𝕜] 𝕜}
     (hℓ : ℓ ∘L A = μ • ℓ) (hℓv : ℓ v = 1) (q : E × 𝕜) :
     ℓ (bordered A v μ ℓ q).1 = -q.2 := by
-  have hℓA : ℓ (A q.1) = μ * ℓ q.1 := by
-    simpa [ContinuousLinearMap.comp_apply, smul_eq_mul] using DFunLike.congr_fun hℓ q.1
-  simp [bordered_apply, hℓA, hℓv]
+  simp [bordered_apply, apply_apply_of_comp_eq_smul hℓ, hℓv]
+
+/-- In finite dimension, a left `μ`-eigenvector `ℓ` with `ℓ v = 1` and a `μ`-eigenspace contained
+in `𝕜 ∙ v` make `v` a right `μ`-eigenvector: the range of `A - μ` lies in the kernel of `ℓ`, so
+`A - μ` is not surjective, hence not injective, and its kernel is spanned by `v`. -/
+private theorem apply_eq_smul_of_comp_eq_smul [FiniteDimensional 𝕜 E] {A : E →L[𝕜] E} {v : E}
+    {μ : 𝕜} {ℓ : E →L[𝕜] 𝕜} (hℓ : ℓ ∘L A = μ • ℓ) (hℓv : ℓ v = 1)
+    (hker : ∀ w, A w = μ • w → w ∈ 𝕜 ∙ v) : A v = μ • v := by
+  set T : E →ₗ[𝕜] E := A.toLinearMap - μ • LinearMap.id
+  have hns : ¬Function.Surjective T := fun hs ↦ by
+    obtain ⟨w, hw⟩ := hs v
+    have h := congrArg ℓ hw
+    simp [T, apply_apply_of_comp_eq_smul hℓ, hℓv] at h
+  obtain ⟨w, hw, hw0⟩ : ∃ w, T w = 0 ∧ w ≠ 0 := by
+    by_contra! h
+    exact hns (LinearMap.injective_iff_surjective.1 ((injective_iff_map_eq_zero T).2 h))
+  have hAw : A w = μ • w := by simpa [T, sub_eq_zero] using hw
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hker w hAw)
+  have hc : c ≠ 0 := by
+    rintro rfl
+    simp at hw0
+  rw [map_smul, smul_comm] at hAw
+  exact smul_right_injective E hc hAw
 
 /-- The bordered map is invertible whenever `ℓ` is a left `μ`-eigenvector with `ℓ v = 1` and the
 `μ`-eigenspace of `A` is contained in `𝕜 ∙ v`. -/
@@ -159,15 +186,15 @@ private theorem hasFDerivAt_eigenEquation (A : E →L[𝕜] E) (v : E) (μ : �
   ext z <;> simp [p]
 
 /-- **Analytic dependence of a simple eigenpair.** Let `A` be a continuous linear operator on a
-finite-dimensional space over an `RCLike` field, with right eigenvector `v` (`A v = μ • v`), left
-eigenvector `ℓ` (`ℓ ∘L A = μ • ℓ`) normalized by `ℓ v = 1`, and `μ`-eigenspace contained in
-`𝕜 ∙ v`. Nothing is assumed about the rest of the spectrum, diagonalizability, or symmetry of `A`.
-Then there is a map `ψ = (r, λ)` from operators to pairs of a vector and a scalar with
+finite-dimensional space over an `RCLike` field, with left eigenvector `ℓ` (`ℓ ∘L A = μ • ℓ`)
+normalized by `ℓ v = 1`, and `μ`-eigenspace contained in `𝕜 ∙ v`; then `v` is a right eigenvector,
+`A v = μ • v`. Nothing is assumed about the rest of the spectrum, diagonalizability, or symmetry
+of `A`. Then there is a map `ψ = (r, λ)` from operators to pairs of a vector and a scalar with
 `ψ A = (v, μ)`, analytic near `A`, such that near `A` the vector `r B` is an eigenvector of `B`
 with eigenvalue `λ B`, normalized by `ℓ (r B) = 1`. Near `(A, (v, μ))` it is the only such
 normalized eigenpair, and the eigenvalue has the first variation `H ↦ ℓ (H v)`. -/
 theorem exists_analyticEigenpair [FiniteDimensional 𝕜 E] (A : E →L[𝕜] E) {v : E} {μ : 𝕜}
-    {ℓ : E →L[𝕜] 𝕜} (hv : A v = μ • v) (hℓ : ℓ ∘L A = μ • ℓ) (hℓv : ℓ v = 1)
+    {ℓ : E →L[𝕜] 𝕜} (hℓ : ℓ ∘L A = μ • ℓ) (hℓv : ℓ v = 1)
     (hker : ∀ w, A w = μ • w → w ∈ 𝕜 ∙ v) :
     ∃ ψ : (E →L[𝕜] E) → E × 𝕜, ψ A = (v, μ) ∧
       HasFDerivAt (fun B ↦ (ψ B).2) (ℓ.comp (ContinuousLinearMap.apply 𝕜 E v)) A ∧
@@ -175,6 +202,7 @@ theorem exists_analyticEigenpair [FiniteDimensional 𝕜 E] (A : E →L[𝕜] E)
       ∀ᶠ z in 𝓝 (A, (v, μ)),
         (z.1 z.2.1 = z.2.2 • z.2.1 ∧ ℓ z.2.1 = 1) ↔ ψ z.1 = z.2 := by
   have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
+  have hv : A v = μ • v := apply_eq_smul_of_comp_eq_smul hℓ hℓv hker
   have hbase : eigenEquation ℓ (A, (v, μ)) = (0, 1) := by
     simp [eigenEquation, hv, hℓv]
   have hcd := (contDiff_eigenEquation ℓ).contDiffAt (x := (A, (v, μ)))
@@ -238,22 +266,12 @@ theorem exists_analyticEigenpair (b : Basis ι 𝕜 E) {A : E →L[𝕜] E} {eig
     ext w
     simp [hcoord]
   have hker (w : E) (hw : A w = eig k • w) : w ∈ 𝕜 ∙ b k := by
-    classical
-    refine Submodule.mem_span_singleton.2 ⟨b.repr w k, b.ext_elem fun j ↦ ?_⟩
-    by_cases hj : j = k
-    · subst hj
-      simp
-    · have hEq : eig j * b.repr w j = eig k * b.repr w j := by
-        calc eig j * b.repr w j = b.repr (A w) j := (hcoord w j).symm
-          _ = b.repr (eig k • w) j := congrArg (fun x ↦ b.repr x j) hw
-          _ = eig k * b.repr w j := by simp
-      have hsub : (eig j - eig k) * b.repr w j = 0 := by
-        rw [sub_mul, sub_eq_zero]
-        exact hEq
-      have h0 : b.repr w j = 0 := (mul_eq_zero.1 hsub).resolve_left (sub_ne_zero.2 (hk j hj))
-      simp [hj, h0]
+    have hS : {j | eig j = eig k} = {k} :=
+      Set.ext fun j ↦ ⟨fun hj ↦ by_contra fun hjk ↦ hk j hjk hj, fun hj ↦ congrArg eig hj⟩
+    rw [← Set.image_singleton, ← hS, ← b.eigenspace_eq_span_image (f := A.toLinearMap) hA]
+    exact Module.End.mem_eigenspace_iff.2 hw
   simpa only [Basis.coordL_apply, Basis.equivFun_apply] using
-    A.exists_analyticEigenpair (hA k) hℓ (by simp) hker
+    A.exists_analyticEigenpair hℓ (by simp) hker
 
 /-- **Analytic eigenbases.** Let `b` be a finite basis of eigenvectors of an operator `A` over an
 `RCLike` field with distinct eigenvalues `eig`. Then there is a family of maps
