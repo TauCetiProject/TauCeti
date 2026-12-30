@@ -95,6 +95,12 @@ theorem snd_hom (f : P.Similitude Q) :
   exact congrArg (· ≫ (scalarRightHom Y' f.multiplier.toEnd).asHom)
     (leftAdjointMate_eq_leftMate f.fst.inv)
 
+/-- The second component of a completed similitude is the scaled inverse transpose. -/
+@[simp]
+theorem ofIso_snd_hom (e : X ≅ Y) (c : Aut (𝟙_ C)) :
+    (ofIso P Q e c).snd.hom = leftMate Q P e.inv ≫ (scalarRightHom Y' c.toEnd).asHom := by
+  rw [snd_hom, ofIso_fst, ofIso_multiplier]
+
 /-- Composition of similitudes, in diagrammatic order. -/
 def trans (f : P.Similitude Q) (g : Q.Similitude R) : P.Similitude R where
   fst := f.fst ≪≫ g.fst
@@ -178,11 +184,12 @@ instance : MulAction (Aut X × Aut (𝟙_ C))ᵐᵒᵖ (P.Similitude Q) where
     apply ext <;> simp [mul_assoc]
 
 /-- On the second frame the group acts by the inverse transpose times the multiplier. -/
+@[simp]
 theorem smul_snd_hom : (a • f).snd.hom =
     leftMate P P a.unop.1.asIso.inv ≫ (scalarRightHom X' a.unop.2.toEnd).asHom ≫ f.snd.hom := by
   have h : (a • f).snd = (ofIso P P a.unop.1.asIso a.unop.2).snd ≪≫ f.snd :=
     trans_snd _ _
-  rw [h, Iso.trans_hom, snd_hom (ofIso ..), ofIso_fst, ofIso_multiplier, Category.assoc]
+  rw [h, Iso.trans_hom, ofIso_snd_hom, Category.assoc]
 
 /-- A choice of similitude identifies all similitudes with the product of the automorphism
 group of the first factor and the invertible scalars. -/

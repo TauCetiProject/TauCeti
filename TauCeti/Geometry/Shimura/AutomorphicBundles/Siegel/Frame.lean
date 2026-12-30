@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Similitude
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Free
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 import TauCeti.GroupTheory.GroupAction.Free
 
@@ -140,6 +141,7 @@ theorem op_smul_multiplier : (op a • s).multiplier =
   rw [op_smul_eq, Similitude.smul_multiplier, unop_op, leviEquiv_snd]
 
 /-- The dual Hodge frame changes by the transpose of the inverse matrix, scaled by the unit. -/
+@[simp]
 theorem op_smul_snd_hom : (op a • s).snd.hom =
     ExactPairing.leftMate (standardPairing X I) (standardPairing X I)
       (freeMatrixHom (a.1⁻¹).val).hom ≫
@@ -205,6 +207,7 @@ theorem baseChange_fst : (s.baseChange f).fst =
   rw [Similitude.trans_fst, Similitude.ofIso_fst, Similitude.map_fst]
 
 /-- Pullback of the dual frame uses the inverse transpose of the free comparison. -/
+@[simp]
 theorem baseChange_snd_hom : (s.baseChange f).snd.hom =
     let e : (pullback f).obj (free X I).obj ≅ (free Y I).obj :=
       _root_.SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I
@@ -212,8 +215,8 @@ theorem baseChange_snd_hom : (s.baseChange f).snd.hom =
     ExactPairing.leftMate ((pullback f).mapExactPairing (free X I).obj (free X I).obj)
       (standardPairing Y I) e.hom ≫ (pullback f).map s.snd.hom := by
   dsimp only [baseChange]
-  rw [Similitude.trans_snd, Iso.trans_hom, Similitude.snd_hom (Similitude.ofIso ..),
-    Similitude.ofIso_fst, Similitude.ofIso_multiplier, Similitude.map_snd, Functor.mapIso_hom]
+  rw [Similitude.trans_snd, Iso.trans_hom, Similitude.ofIso_snd_hom,
+    Similitude.map_snd, Functor.mapIso_hom]
   -- The site-level comparison has inverse of its symmetry definitionally equal to its hom.
   simp
   rfl
@@ -224,6 +227,60 @@ theorem baseChange_multiplier : (s.baseChange f).multiplier =
   dsimp only [baseChange]
   rw [Similitude.trans_multiplier, Similitude.ofIso_multiplier, mul_one,
     Similitude.map_multiplier]
+
+/-- The pullback multiplier acts on the structure sheaf through the unit comparison. -/
+theorem baseChange_multiplier_hom :
+    (s.baseChange f).multiplier.asIso.hom =
+      (pullbackObjUnitIso f).inv ≫ (pullback f).map s.multiplier.asIso.hom ≫
+        (pullbackObjUnitIso f).hom := by
+  simp only [baseChange_multiplier, Iso.conjAut_apply, Iso.trans_hom, Functor.mapAut_apply_asIso,
+    Functor.mapIso_hom, Iso.symm_hom, Iso.symm_inv, Functor.Monoidal.εIso_hom,
+    Functor.Monoidal.εIso_inv, pullback_ε, pullback_η]
+
+/-- Pullback along the identity recovers the frame under the canonical identification. -/
+@[simp]
+theorem baseChange_id :
+    (s.baseChange (𝟙 X)).trans (Similitude.ofIso _ P ((pullbackId X).app L) 1) = s := by
+  apply Similitude.ext
+  · apply Iso.ext
+    simp only [Similitude.trans_fst, Similitude.ofIso_fst, baseChange_fst, Iso.trans_hom,
+      Functor.mapIso_hom, Iso.app_hom, Category.assoc]
+    -- View the free comparison in X.Modules to cancel it against its inverse.
+    let e : (pullback (𝟙 X)).obj (free X I).obj ≅ (free X I).obj :=
+      _root_.SheafOfModules.pullbackObjFreeIso (𝟙 X : X ⟶ X).toRingCatSheafHom I
+    have h : e.hom = (pullbackId X).hom.app (free X I).obj := pullbackObjFreeIso_id X I
+    change e.inv ≫ _ = s.fst.hom
+    rw [(pullbackId X).hom.naturality, ← h, Iso.inv_hom_id_assoc, Functor.id_map]
+  · rw [Similitude.trans_multiplier, Similitude.ofIso_multiplier, one_mul]
+    apply Aut.ext
+    apply Iso.ext
+    simp only [baseChange_multiplier_hom]
+    rw [pullbackObjUnitIso_id, (pullbackId X).hom.naturality, ← pullbackObjUnitIso_id,
+      Iso.inv_hom_id_assoc, Functor.id_map]
+
+/-- Successive pullbacks agree with pullback along the composite after identifying the Lie
+factors by the pullback composition isomorphism with multiplier one. -/
+@[simp]
+theorem baseChange_comp {Z : Scheme.{u}} (g : Z ⟶ Y) :
+    ((s.baseChange f).baseChange g).trans
+      (Similitude.ofIso _ ((pullback (g ≫ f)).mapExactPairing H L)
+        ((pullbackComp g f).app L) 1) = s.baseChange (g ≫ f) := by
+  apply Similitude.ext
+  · apply Iso.ext
+    simp only [Similitude.trans_fst, Similitude.ofIso_fst, baseChange_fst, Iso.trans_hom,
+      Functor.mapIso_hom, Iso.app_hom, Functor.map_comp, Category.assoc]
+    have h := (pullbackComp g f).hom.naturality s.fst.hom
+    simp only [Functor.comp_map] at h
+    rw [h]
+    exact pullbackObjFreeIso_inv_comp_assoc g f I _
+  · rw [Similitude.trans_multiplier, Similitude.ofIso_multiplier, one_mul]
+    apply Aut.ext
+    apply Iso.ext
+    simp only [baseChange_multiplier_hom, Functor.map_comp, Category.assoc]
+    have h := (pullbackComp g f).hom.naturality s.multiplier.asIso.hom
+    simp only [Functor.comp_map] at h
+    rw [← pullbackObjUnitIso_inv_comp, ← pullbackObjUnitIso_comp]
+    simp only [Category.assoc, ← reassoc_of% h, Iso.hom_inv_id_app_assoc]
 
 end BaseChange
 
