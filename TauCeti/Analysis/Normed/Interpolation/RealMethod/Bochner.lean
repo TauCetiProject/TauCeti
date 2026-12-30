@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Bochner
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Bochner.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Comparison
 public import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
 

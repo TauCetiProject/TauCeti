@@ -30,7 +30,9 @@ embedded by composing it with `X₀ → X₀ + X₁` or `X₁ → X₀ + X₁`. 
 the ambient space of `(X₀, X₁)` makes the construction work even when that ambient space is merely
 a Hausdorff topological vector space. Two functions have the same image exactly when their values
 agree almost everywhere in the ambient space of the fibre couple
-(`TauCeti.CompatibleCouple.bochnerCouple_embed₀_eq_embed₁_iff`).
+(`TauCeti.CompatibleCouple.bochnerCouple_embed₀_eq_embed₁_iff`). Hence operators between Bochner
+spaces that agree on common functions and preserve the upper endpoints form a map of Bochner couples
+(`TauCeti.CompatibleCouple.bochnerCouple_fstToSum_eq_sndToSum_restrict`).
 
 At the infinite exponent the upper endpoint is restricted to the classes of σ-finite support,
 `TauCeti.bochnerUpperEndpoint`, which is all of `L^{p₁}` for `p₁ < ∞`
@@ -391,6 +393,40 @@ theorem mem_bochnerCouple_inter_iff {x : Lp X₀ p₀ μ × bochnerUpperEndpoint
       ∀ᵐ a ∂μ, C.embed₀ (x.1 a) = C.embed₁ ((x.2 : Lp X₁ p₁ μ) a) := by
   rw [mem_inter_iff, bochnerCouple_embed₀_eq_embed₁_iff]
 
+/-- A Bochner function `f` with values in a space `S` mapped into `X₀ + X₁`, and a class `g` of
+`L^{p₀}(μ; X₀)`, are the same element of `L¹ + L^∞` exactly when their values agree almost
+everywhere in `X₀ + X₁`. -/
+theorem ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff_ae {S : Type*} [NormedAddCommGroup S]
+    [NormedSpace 𝕜 S] (J : S →L[𝕜] C.SumSpace) {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Lp S p μ)
+    (g : Lp X₀ p₀ μ) :
+    L1AddLinfty.ofLp (J.compLp f) =
+        (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed ((C.bochnerCouple p₀ p₁ μ).fstToSum g) ↔
+      ∀ᵐ a ∂μ, J (f a) = C.fstToSum (g a) := by
+  rw [sumSpaceEmbed_fstToSum, bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
+  refine Filter.eventually_congr ?_
+  filter_upwards [J.coeFn_compLp f, C.fstToSum.coeFn_compLp g] with a h₀ h₁
+  rw [h₀, h₁]
+
+/-- **Maps of Bochner couples.** Let the operators `T₀ : L^{p₀}(μ; X₀) → L^{r₀}(ν; Y₀)` and
+`T₁ : L^{p₁}(μ; X₁) → L^{r₁}(ν; Y₁)` agree on functions that agree almost everywhere in the ambient
+space, and let `T₁` preserve the classes of σ-finite support. Then `T₀` and the restriction of `T₁`
+agree on the intersection of the Bochner couple, so they induce maps of sums and of interpolation
+spaces. -/
+theorem bochnerCouple_fstToSum_eq_sndToSum_restrict {Y₀ Y₁ W β : Type*} [NormedAddCommGroup Y₀]
+    [NormedSpace 𝕜 Y₀] [NormedAddCommGroup Y₁] [NormedSpace 𝕜 Y₁] [AddCommGroup W] [Module 𝕜 W]
+    [TopologicalSpace W] [ContinuousAdd W] [T1Space W] {mβ : MeasurableSpace β} {ν : Measure β}
+    {r₀ r₁ : ℝ≥0∞} [Fact (1 ≤ r₀)] [Fact (1 ≤ r₁)] (D : CompatibleCouple 𝕜 Y₀ Y₁ W)
+    (T₀ : Lp X₀ p₀ μ →L[𝕜] Lp Y₀ r₀ ν) (T₁ : Lp X₁ p₁ μ →L[𝕜] Lp Y₁ r₁ ν)
+    (hT₁ : ∀ g ∈ bochnerUpperEndpoint 𝕜 X₁ p₁ μ, T₁ g ∈ bochnerUpperEndpoint 𝕜 Y₁ r₁ ν)
+    (h : ∀ (f : Lp X₀ p₀ μ) (g : Lp X₁ p₁ μ), (∀ᵐ a ∂μ, C.embed₀ (f a) = C.embed₁ (g a)) →
+      ∀ᵐ b ∂ν, D.embed₀ (T₀ f b) = D.embed₁ (T₁ g b))
+    (u : (C.bochnerCouple p₀ p₁ μ).inter) :
+    (D.bochnerCouple r₀ r₁ ν).fstToSum (T₀ ((C.bochnerCouple p₀ p₁ μ).interFst u)) =
+      (D.bochnerCouple r₀ r₁ ν).sndToSum
+        (T₁.restrict hT₁ ((C.bochnerCouple p₀ p₁ μ).interSnd u)) := by
+  rw [fstToSum_eq_sndToSum_iff, bochnerCouple_embed₀_eq_embed₁_iff]
+  exact h _ _ (by simpa using C.mem_bochnerCouple_inter_iff.1 u.property)
+
 /-- The vectors `𝟙_A x₀` and `𝟙_A x₁` represent the same element of the sum of the Bochner couple
 whenever `(x₀, x₁)` lies in the intersection of `(X₀, X₁)`: the endpoint indicator maps are
 compatible. -/
@@ -515,11 +551,9 @@ theorem ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff {S : Type*} [NormedAddCommGrou
     L1AddLinfty.ofLp (T.compLp f) = (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed
         ((C.bochnerCouple p₀ p₁ μ).fstToSum ((C.bochnerCouple p₀ p₁ μ).interFst u)) ↔
       (f : α → S) =ᵐ[μ] fun s ↦ J (v s) := by
-  rw [sumSpaceEmbed_fstToSum, bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
-  refine Filter.eventually_congr ?_
-  filter_upwards [T.coeFn_compLp f,
-    C.fstToSum.coeFn_compLp ((C.bochnerCouple p₀ p₁ μ).interFst u), hv] with s h₁ h₂ h₃
-  rw [h₁, h₂, h₃, ← hTJ, hT.eq_iff]
+  rw [ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff_ae]
+  refine Filter.eventually_congr (hv.mono fun s hs ↦ ?_)
+  rw [hs, ← hTJ, hT.eq_iff]
 
 /-- Every element `u` of the intersection of the Bochner couple has a strongly measurable
 representative `v` with values in `X₀ ∩ X₁`. If a continuous linear map `J` on `X₀ ∩ X₁` satisfies

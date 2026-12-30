@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Bochner
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Bochner.Basic
 public import TauCeti.Data.ENNReal.InterpolatedExponent
 public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation

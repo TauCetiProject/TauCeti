@@ -8,10 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner.Map
-import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
-import TauCeti.Probability.RandomSums.FirstChaos.Product.Truncation
 
 /-!
 # Complex interpolation of finite coordinate operators
@@ -69,16 +66,6 @@ variable [Fintype ι] {q₀ q₁ q : ℝ≥0∞} [ENNReal.HolderConjugate q₀ p
   {a₀ : ι → Lp ℂ r₀ ν} {a₁ : ι → Lp ℂ r₁ ν} {a : ι → Lp ℂ r ν}
   {b₀ : ι → Lp ℂ q₀ μ} {b₁ : ι → Lp ℂ q₁ μ} {b : ι → Lp ℂ q μ}
 
-omit [Fact (1 ≤ r₀)] in
-/-- The image of a coordinate operator lies in the upper endpoint of the Bochner couple if the
-coordinates also lie in `L^{r₀}` for some exponent, not both exponents being infinite. -/
-private theorem finiteCoordinateOperator_mem_bochnerUpperEndpoint
-    (ha : ∀ i, a₀ i =ᵐ[ν] a₁ i) (hr : ¬(r₀ = ∞ ∧ r₁ = ∞)) (g : Lp X₁ p₁ μ) :
-    finiteCoordinateOperator a₁ b₁ g ∈ bochnerUpperEndpoint ℂ X₁ r₁ ν := by
-  rw [finiteCoordinateOperator_apply]
-  exact Submodule.sum_mem _ fun i _ ↦ firstChaos_le_bochnerUpperEndpoint_of_ae_eq ha hr
-    (compLp_toSpanSingleton_mem_firstChaos a₁ i _)
-
 /-- **Interpolating finite coordinate operators.** Let the coordinates and the tests agree almost
 everywhere at the three exponents. Suppose `1 / r = (1 - θ) / r₀ + θ / r₁` with `1 ≤ r₀, r₁ ≤ ∞`
 and `r < ∞`. Then the norm of the operator `F ↦ ∑ᵢ aᵢ ∫ conj(bᵢ) F` from
@@ -134,10 +121,11 @@ biorthogonal tests at the exponents `p₀` and `p₁`. Suppose `1 / r = (1 - θ)
 `1 ≤ r₀, r₁ ≤ ∞` and `r < ∞`. If `‖∑ᵢ γᵢ xᵢ‖_{r₀} ≤ M₀ ‖∑ᵢ αᵢ xᵢ‖_{p₀}` for
 coefficients in `X₀` and `‖∑ᵢ γᵢ xᵢ‖_{r₁} ≤ M₁ ‖∑ᵢ αᵢ xᵢ‖_{p₁}` for coefficients in `X₁`, then
 coefficients in `[X₀, X₁]_θ` satisfy the estimate from `Lᵖ` to `Lʳ` with constant
-`(K₀ M₀) ^ (1 - θ) (K₁ M₁) ^ θ`, where `K₀` and `K₁` are the norms of the projections onto the
-coordinates `αᵢ`. The constants `M₀` and `M₁` may be infinite. -/
+`(K₀ M₀) ^ (1 - θ) (K₁ M₁) ^ θ`, where `K₀` and `K₁` bound the projections onto the
+coordinates `αᵢ`. The constants may be infinite. -/
 theorem eLpNorm_sum_smul_complexMethodSpace_le {γ : ι → Ω' → ℂ} {t : Finset ι}
-    (hγ₀ : ∀ i ∈ t, MemLp (γ i) r₀ ν) (hγ₁ : ∀ i ∈ t, MemLp (γ i) r₁ ν) {M₀ M₁ : ℝ≥0∞}
+    (hγ₀ : ∀ i ∈ t, MemLp (γ i) r₀ ν) (hγ₁ : ∀ i ∈ t, MemLp (γ i) r₁ ν) {K₀ K₁ M₀ M₁ : ℝ≥0∞}
+    (hK₀ : ‖h₀.truncation X₀ t‖ₑ ≤ K₀) (hK₁ : ‖h₁.truncation X₁ t‖ₑ ≤ K₁)
     (hM₀ : ∀ x : ι → X₀, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₀ ν ≤
       M₀ * eLpNorm (fun ω ↦ ∑ i ∈ t, α i ω • x i) p₀ μ)
     (hM₁ : ∀ x : ι → X₁, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₁ ν ≤
@@ -147,9 +135,7 @@ theorem eLpNorm_sum_smul_complexMethodSpace_le {γ : ι → Ω' → ℂ} {t : Fi
     (hr : r⁻¹ = ENNReal.ofReal (1 - θ) * r₀⁻¹ + ENNReal.ofReal θ * r₁⁻¹) (hr_top : r ≠ ∞)
     (y : ι → C.ComplexMethodSpace θ) :
     eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • y i) r ν ≤
-      (‖h₀.truncation X₀ t‖ₑ * M₀) ^ (1 - θ) * (‖h₁.truncation X₁ t‖ₑ * M₁) ^ θ *
-        eLpNorm (fun ω ↦ ∑ i ∈ t, α i ω • y i) p μ := by
-  classical
+      (K₀ * M₀) ^ (1 - θ) * (K₁ * M₁) ^ θ * eLpNorm (fun ω ↦ ∑ i ∈ t, α i ω • y i) p μ := by
   have hθ' := Ioo_subset_Icc_self hθ
   have : Fact (1 ≤ p) := ⟨one_le_of_inv_eq Fact.out Fact.out hθ' hp⟩
   have : Fact (1 ≤ r) := ⟨one_le_of_inv_eq Fact.out Fact.out hθ' hr⟩
@@ -157,63 +143,14 @@ theorem eLpNorm_sum_smul_complexMethodSpace_le {γ : ι → Ω' → ℂ} {t : Fi
   have hγ₀' (i : t) : MemLp (γ i) r₀ ν := hγ₀ i i.property
   have hγ₁' (i : t) : MemLp (γ i) r₁ ν := hγ₁ i i.property
   have hγ (i : t) : MemLp (γ i) r ν := (hγ₀' i).of_inv_eq (hγ₁' i) hθ' hr
-  -- The operator replacing the coordinates `α` by `γ` is bounded on the whole Bochner space.
-  let T : Lp (C.ComplexMethodSpace θ) p μ →L[ℂ] Lp (C.ComplexMethodSpace θ) r ν :=
-    finiteCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
-      fun i : t ↦ (h.memLp_right i).toLp (β i)
-  have hT : ‖T‖ₑ ≤ (‖h₀.truncation X₀ t‖ₑ * M₀) ^ (1 - θ) * (‖h₁.truncation X₁ t‖ₑ * M₁) ^ θ := by
-    have hle := C.norm_finiteCoordinateOperator_complexMethodSpace_le
+  exact h.eLpNorm_sum_smul_le_of_norm_finiteCoordinateOperator_le hθ' h₀ h₁ hγ₀' hγ₁' hγ
+    (C.norm_finiteCoordinateOperator_complexMethodSpace_le
       (fun i ↦ (hγ i).coeFn_toLp.trans (hγ₀' i).coeFn_toLp.symm)
       (fun i ↦ (hγ i).coeFn_toLp.trans (hγ₁' i).coeFn_toLp.symm)
-      (fun i : t ↦ (h.memLp_right i).coeFn_toLp.trans (h₀.memLp_right i).coeFn_toLp.symm)
-      (fun i : t ↦ (h.memLp_right i).coeFn_toLp.trans (h₁.memLp_right i).coeFn_toLp.symm)
-      hθ hp hp_top hr hr_top
-    refine ((enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ').2
-      (hle.trans_eq (one_mul _).symm)).trans ?_
-    rw [ENNReal.ofReal_one, one_mul]
-    have hθ₁ : 0 ≤ 1 - θ := sub_nonneg.2 hθ'.2
-    gcongr
-    · exact h₀.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₀' hM₀
-    · exact hθ'.1
-    · exact h₁.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₁' hM₁
-  have hTy := finiteCoordinateOperator_sum_toSpanSingleton_compLp _ _
-    (fun i : t ↦ (hγ i).toLp (γ i)) (fun i j : t ↦ by
-      simpa only [Subtype.ext_iff] using h.integral_toLp_mul_conj (i : ι) j) fun i : t ↦ y i
-  rw [← enorm_sum_toSpanSingleton_compLp_toLp hγ y,
-    ← enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) y, ← hTy]
-  exact T.le_of_opENorm_le hT _
+      (fun i ↦ (h.memLp_right i).coeFn_toLp.trans (h₀.memLp_right i).coeFn_toLp.symm)
+      (fun i ↦ (h.memLp_right i).coeFn_toLp.trans (h₁.memLp_right i).coeFn_toLp.symm)
+      hθ hp hp_top hr hr_top) hK₀ hK₁ hM₀ hM₁ y
 
 end Biorthogonal
-
-omit [Fact (1 ≤ p)] in
-/-- Interpolation of an estimate for double sums that multiplies the coefficients by a scalar array.
-The projection for double sums enters with the square of the norm for single sums. -/
-theorem eLpNorm_sum_mul_smul_complexMethodSpace_le {S : Type*} [MeasurableSpace S]
-    {μ : Measure S} [SFinite μ] [Fintype ι] {α β : ι → S → ℂ} (h₀ : BiorthogonalAt α β p₀ μ)
-    (h₁ : BiorthogonalAt α β p₁ μ) {K₀ K₁ M₀ M₁ : ℝ≥0∞}
-    (hK₀ : ‖h₀.truncation X₀ Finset.univ‖ₑ ≤ K₀) (hK₁ : ‖h₁.truncation X₁ Finset.univ‖ₑ ≤ K₁)
-    {a : ι × ι → ℂ}
-    (hM₀ : ∀ x : ι × ι → X₀,
-      eLpNorm (fun z : S × S ↦ ∑ k, (α k.1 z.1 * α k.2 z.2 * a k) • x k) p₀ (μ.prod μ) ≤
-        M₀ * eLpNorm (fun z : S × S ↦ ∑ k, (α k.1 z.1 * α k.2 z.2) • x k) p₀ (μ.prod μ))
-    (hM₁ : ∀ x : ι × ι → X₁,
-      eLpNorm (fun z : S × S ↦ ∑ k, (α k.1 z.1 * α k.2 z.2 * a k) • x k) p₁ (μ.prod μ) ≤
-        M₁ * eLpNorm (fun z : S × S ↦ ∑ k, (α k.1 z.1 * α k.2 z.2) • x k) p₁ (μ.prod μ))
-    (hθ : θ ∈ Ioo (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
-    (y : ι × ι → C.ComplexMethodSpace θ) :
-    eLpNorm (fun z : S × S ↦ ∑ k, (α k.1 z.1 * α k.2 z.2 * a k) • y k) p (μ.prod μ) ≤
-      (K₀ ^ 2 * M₀) ^ (1 - θ) * (K₁ ^ 2 * M₁) ^ θ *
-        eLpNorm (fun z : S × S ↦ ∑ k, (α k.1 z.1 * α k.2 z.2) • y k) p (μ.prod μ) := by
-  refine (C.eLpNorm_sum_smul_complexMethodSpace_le (h₀.prod h₀) (h₁.prod h₁) (t := Finset.univ)
-    (γ := fun (k : ι × ι) (z : S × S) ↦ α k.1 z.1 * α k.2 z.2 * a k)
-    (fun k _ ↦ ((h₀.prod h₀).memLp_left k).mul_const (a k))
-    (fun k _ ↦ ((h₁.prod h₁).memLp_left k).mul_const (a k)) hM₀ hM₁ hθ hp hp_top hp hp_top
-    y).trans ?_
-  have hθ₀ : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2.le
-  gcongr
-  · exact h₀.enorm_truncation_prod_univ_le hK₀
-  · exact hθ.1.le
-  · exact h₁.enorm_truncation_prod_univ_le hK₁
 
 end TauCeti.CompatibleCouple

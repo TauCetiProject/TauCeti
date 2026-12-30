@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 
 /-!
@@ -23,6 +24,14 @@ Let `a` be a family of scalar coordinates in `Lᵖ(μ)` with biorthogonal tests 
 projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_truncation`), and it has
 the same norm (`TauCeti.BiorthogonalAt.norm_truncation`). It keeps the terms `a i ⊗ x` with `i ∈ t`
 and deletes the others.
+
+An estimate `‖∑ i, γ i ⊗ x i‖ ≤ M ‖∑ i, a i ⊗ x i‖` between coefficient sums holds only on a
+subspace of the Bochner space, so it does not interpolate by itself. The truncation extends it to a
+bound for a coordinate operator on the whole space, and its norm enters the constant
+(`TauCeti.BiorthogonalAt.enorm_finiteCoordinateOperator_le_enorm_truncation_mul`). If the norms of
+these operators interpolate, as they do for the complex method and for the second mean, then so does
+the estimate
+(`TauCeti.BiorthogonalAt.eLpNorm_sum_smul_le_of_norm_finiteCoordinateOperator_le`).
 
 If arbitrarily large truncations are bounded by one constant on the closed span, then they
 approximate each of its elements (`TauCeti.BiorthogonalAt.eventually_dist_truncation_lt`). The
@@ -57,6 +66,18 @@ open MeasureTheory ContinuousLinearMap Filter
 open scoped ENNReal ComplexConjugate
 
 namespace TauCeti
+
+/-- The image of a finite coordinate operator lies in the upper endpoint of the Bochner couple if
+its coordinates also lie in `L^{r₀}` for some exponent, not both exponents being infinite. -/
+theorem finiteCoordinateOperator_mem_bochnerUpperEndpoint {Ω Ω' ι 𝕜 E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [Fintype ι] [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [CompleteSpace E] {μ : Measure Ω} {ν : Measure Ω'} {p q r₀ r₁ : ℝ≥0∞}
+    [Fact (1 ≤ p)] [Fact (1 ≤ r₁)] [ENNReal.HolderConjugate q p] {a₀ : ι → Lp 𝕜 r₀ ν}
+    {a₁ : ι → Lp 𝕜 r₁ ν} {b : ι → Lp 𝕜 q μ} (ha : ∀ i, a₀ i =ᵐ[ν] a₁ i) (hr : ¬(r₀ = ∞ ∧ r₁ = ∞))
+    (g : Lp E p μ) : finiteCoordinateOperator a₁ b g ∈ bochnerUpperEndpoint 𝕜 E r₁ ν := by
+  rw [finiteCoordinateOperator_apply]
+  exact Submodule.sum_mem _ fun i _ ↦ firstChaos_le_bochnerUpperEndpoint_of_ae_eq ha hr
+    (compLp_toSpanSingleton_mem_firstChaos a₁ i _)
 
 section Truncation
 
@@ -113,6 +134,52 @@ theorem enorm_finiteCoordinateOperator_le_enorm_truncation_mul {Ω' : Type*}
   rw [enorm_sum_toSpanSingleton_compLp_toLp hγ x,
     enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) x]
   exact hM x
+
+/-- **From coordinate operators to coefficient sums.** Let the coordinates `a i` have common
+biorthogonal tests at the exponents `p₀`, `p₁` and `p`. The coordinate operator that replaces `a i`
+by `γ i` acts as `T₀ : L^{p₀}(μ; X₀) → L^{r₀}(ν; X₀)`, as
+`T₁ : L^{p₁}(μ; X₁) → L^{r₁}(ν; X₁)` and as `T : Lᵖ(μ; E) → Lʳ(ν; E)`. Suppose
+`‖T‖ ≤ ‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ`, as is the case for the complex method and for the second mean.
+Then estimates `‖∑ i, γ i ⊗ x i‖ ≤ M ‖∑ i, a i ⊗ x i‖` with constants `M₀` for `X₀` and `M₁` for
+`X₁` imply the estimate for `E` with constant `(K₀ M₀) ^ (1 - θ) (K₁ M₁) ^ θ`, where `K₀` and `K₁`
+bound the truncations. -/
+theorem eLpNorm_sum_smul_le_of_norm_finiteCoordinateOperator_le {Ω' X₀ X₁ : Type*}
+    [MeasurableSpace Ω'] {ν : Measure Ω'}
+    [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] [NormedSpace 𝕜 X₀] [CompleteSpace X₀]
+    [NormedAddCommGroup X₁] [NormedSpace ℝ X₁] [NormedSpace 𝕜 X₁] [CompleteSpace X₁]
+    {p₀ p₁ r₀ r₁ r : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ r₀)] [Fact (1 ≤ r₁)]
+    [Fact (1 ≤ r)] {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (h₀ : BiorthogonalAt a b p₀ μ)
+    (h₁ : BiorthogonalAt a b p₁ μ) {γ : ι → Ω' → 𝕜} {t : Finset ι}
+    (hγ₀ : ∀ i : t, MemLp (γ i) r₀ ν) (hγ₁ : ∀ i : t, MemLp (γ i) r₁ ν)
+    (hγ : ∀ i : t, MemLp (γ i) r ν)
+    (hT : ‖(finiteCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
+        (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E r ν)‖ ≤
+      ‖(finiteCoordinateOperator (fun i : t ↦ (hγ₀ i).toLp (γ i))
+        (fun i : t ↦ (h₀.memLp_right i).toLp (b i)) : Lp X₀ p₀ μ →L[𝕜] Lp X₀ r₀ ν)‖ ^ (1 - θ) *
+      ‖(finiteCoordinateOperator (fun i : t ↦ (hγ₁ i).toLp (γ i))
+        (fun i : t ↦ (h₁.memLp_right i).toLp (b i)) : Lp X₁ p₁ μ →L[𝕜] Lp X₁ r₁ ν)‖ ^ θ)
+    {K₀ K₁ M₀ M₁ : ℝ≥0∞} (hK₀ : ‖h₀.truncation X₀ t‖ₑ ≤ K₀) (hK₁ : ‖h₁.truncation X₁ t‖ₑ ≤ K₁)
+    (hM₀ : ∀ x : ι → X₀, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₀ ν ≤
+      M₀ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p₀ μ)
+    (hM₁ : ∀ x : ι → X₁, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₁ ν ≤
+      M₁ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p₁ μ) (y : ι → E) :
+    eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • y i) r ν ≤
+      (K₀ * M₀) ^ (1 - θ) * (K₁ * M₁) ^ θ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • y i) p μ := by
+  classical
+  have hle := (enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
+    (hT.trans_eq (one_mul _).symm)
+  rw [ENNReal.ofReal_one, one_mul] at hle
+  have hTy := finiteCoordinateOperator_sum_toSpanSingleton_compLp _ _
+    (fun i : t ↦ (hγ i).toLp (γ i)) (fun i j : t ↦ by
+      simpa only [Subtype.ext_iff] using h.integral_toLp_mul_conj (i : ι) j) fun i : t ↦ y i
+  rw [← enorm_sum_toSpanSingleton_compLp_toLp hγ y,
+    ← enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) y, ← hTy]
+  refine ContinuousLinearMap.le_of_opENorm_le _ (hle.trans ?_) _
+  have hθ₁ : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2
+  gcongr
+  · exact (h₀.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₀ hM₀).trans (by gcongr)
+  · exact hθ.1
+  · exact (h₁.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₁ hM₁).trans (by gcongr)
 
 /-- The truncation is the sum of the terms `a i ⊗ ∫ conj (b i) f` for `i ∈ t`. -/
 theorem truncation_apply (f : Lp E p μ) :

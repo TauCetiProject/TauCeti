@@ -69,23 +69,12 @@ private theorem lpToBochnerComplexMethod_apply_eq_ofInter (hθ : θ ∈ Ioo (0 :
         (T (C.bochnerComplexMethodEquiv hθ hp hp_top (ComplexMethodSpace.ofInter θ u))) =
       ComplexMethodSpace.ofInter θ w := by
   have hθ' := Ioo_subset_Icc_self hθ
-  set f := C.bochnerComplexMethodEquiv hθ hp hp_top (ComplexMethodSpace.ofInter θ u)
-  have hf : ∀ᵐ ω ∂μ, ComplexMethodSpace.toSum (f ω) =
-      C.fstToSum ((C.bochnerCouple p₀ p₁ μ).interFst u ω) := by
-    have h := C.ofLp_toSum_compLp_bochnerComplexMethodEquiv hθ hp hp_top
-      (ComplexMethodSpace.ofInter θ u)
-    rw [ComplexMethodSpace.toSum_ofInter hθ', sumSpaceEmbed_fstToSum,
-      bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff] at h
-    filter_upwards [h, ComplexMethodSpace.toSum.coeFn_compLp f,
-      C.fstToSum.coeFn_compLp ((C.bochnerCouple p₀ p₁ μ).interFst u)] with ω h₁ h₂ h₃
-    rw [← h₂, ← h₃, h₁]
-  refine ComplexMethodSpace.toSum_injective
-    ((D.bochnerCouple r₀ r₁ ν).sumSpaceEmbed_injective ?_)
-  rw [sumSpaceEmbed_toSum_lpToBochnerComplexMethod, ComplexMethodSpace.toSum_ofInter hθ',
-    sumSpaceEmbed_fstToSum, bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff, hw]
-  filter_upwards [h₀ f _ hf, ComplexMethodSpace.toSum.coeFn_compLp (T f),
-    D.fstToSum.coeFn_compLp (T₀ ((C.bochnerCouple p₀ p₁ μ).interFst u))] with ω h₁ h₂ h₃
-  rw [h₂, h₃, h₁]
+  refine ComplexMethodSpace.toSum_injective ((D.bochnerCouple r₀ r₁ ν).sumSpaceEmbed_injective ?_)
+  rw [sumSpaceEmbed_toSum_lpToBochnerComplexMethod, ComplexMethodSpace.toSum_ofInter hθ', hw,
+    D.ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff_ae]
+  refine h₀ _ _ ((C.ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff_ae (p₁ := p₁) _ _ _).1 ?_)
+  rw [C.ofLp_toSum_compLp_bochnerComplexMethodEquiv hθ hp hp_top,
+    ComplexMethodSpace.toSum_ofInter hθ']
 
 /-- **Interpolating operators between Bochner spaces.** Let `T₀ : L^{p₀}(μ; X₀) → L^{r₀}(ν; Y₀)` and
 `T₁ : L^{p₁}(μ; X₁) → L^{r₁}(ν; Y₁)` agree on functions that agree almost everywhere in the ambient
@@ -107,11 +96,7 @@ theorem opNorm_bochner_complexMethodSpace_le (hθ : θ ∈ Ioo (0 : ℝ) 1)
   -- The endpoint operators form a map of the Bochner couples.
   let S₁ : bochnerUpperEndpoint ℂ X₁ p₁ μ →L[ℂ] bochnerUpperEndpoint ℂ Y₁ r₁ ν :=
     T₁.restrict hT₁
-  have hS (u : (C.bochnerCouple p₀ p₁ μ).inter) :
-      (D.bochnerCouple r₀ r₁ ν).fstToSum (T₀ ((C.bochnerCouple p₀ p₁ μ).interFst u)) =
-        (D.bochnerCouple r₀ r₁ ν).sndToSum (S₁ ((C.bochnerCouple p₀ p₁ μ).interSnd u)) := by
-    rw [fstToSum_eq_sndToSum_iff, bochnerCouple_embed₀_eq_embed₁_iff]
-    exact h₀₁ _ _ (by simpa using C.mem_bochnerCouple_inter_iff.1 u.property)
+  have hS := C.bochnerCouple_fstToSum_eq_sndToSum_restrict D T₀ T₁ hT₁ h₀₁
   -- Its interpolated map is `T`, since they agree on the dense image of the intersection.
   have key : (D.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hr hr_top).comp
       (T.comp (C.bochnerComplexMethodEquiv hθ hp hp_top).toLinearIsometry.toContinuousLinearMap)
