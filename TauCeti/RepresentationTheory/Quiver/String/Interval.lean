@@ -80,8 +80,9 @@ private theorem forward_biUnique (hw' : w'.IsReduced) :
 private theorem ascend (hw' : w'.IsReduced)
     (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q)
     (hle : p.1.left.length ≤ q.1.left.length) : ReflTransGen Forward p q := by
+  rw [Quot.eq, ← reflTransGen_symmGen] at h
   have path : ReflTransGen (SymmGen Forward) p q :=
-    ReflTransGen.mono (fun _ _ => orient) p q (quot_mk_eq_iff_reflTransGen_symmGen.mp h)
+    ReflTransGen.mono (fun _ _ => orient) p q h
   rw [reflTransGen_symmGen, eqvGen_iff_reflTransGen_or (forward_biUnique hw')] at path
   rcases path with e | e
   · exact e
@@ -114,7 +115,7 @@ theorem left_unique (hw : w.IsReduced)
 theorem source_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (x : Position w)
     (lo : p.1.left.length ≤ x.left.length) (hi : x.left.length ≤ q.1.left.length) :
     ∃ y : Position w', Quot.mk MatchingStep (x, y) = Quot.mk MatchingStep p := by
-  replace h := quot_mk_eq_iff_reflTransGen_symmGen.mp h
+  rw [Quot.eq, ← reflTransGen_symmGen] at h
   induction h with
   | refl =>
     obtain rfl := ext_length (le_antisymm hi lo)
@@ -126,7 +127,9 @@ theorem source_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (x
       apply ext_length
       rcases orient e with h | h <;> have := h.2 <;> omega
     subst x
-    exact ⟨t.2, (quot_mk_eq_iff_reflTransGen_symmGen.mpr (path.tail e)).symm⟩
+    refine ⟨t.2, Eq.symm ?_⟩
+    rw [Quot.eq, ← reflTransGen_symmGen]
+    exact path.tail e
 
 /-- The second projection of a component contains every intermediate cut. -/
 theorem target_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (y : Position w')
@@ -209,7 +212,7 @@ def diagonal (hw : w.IsReduced) : AdmissibleComponent w w :=
   ⟨Quot.mk MatchingStep (o, o), by
     apply isAdmissible_iff.mpr
     rintro ⟨x, y⟩ h
-    obtain rfl := right_unique hw h (diagonal_eq x o)
+    obtain rfl := right_unique hw h (quot_mk_self_eq_quot_mk_self x o)
     refine ⟨rfl, ?_, ?_⟩ <;> intro i j e t he <;> exact ⟨t, he⟩⟩
 
 /-- Two cuts lie on the diagonal precisely when they coincide. -/
@@ -217,7 +220,7 @@ def diagonal (hw : w.IsReduced) : AdmissibleComponent w w :=
 theorem quot_mk_eq_diagonal_iff (hw : w.IsReduced) (x y : Position w) :
     Quot.mk MatchingStep (x, y) = (diagonal hw).val ↔ x = y := by
   have hx : Quot.mk MatchingStep (x, x) = (diagonal hw).val :=
-    diagonal_eq x ⟨a, Path.nil, w, Path.nil_comp w⟩
+    quot_mk_self_eq_quot_mk_self x ⟨a, Path.nil, w, Path.nil_comp w⟩
   exact ⟨fun h => right_unique hw hx h, fun h => h ▸ hx⟩
 
 end TauCeti.PathAlgebra.Position

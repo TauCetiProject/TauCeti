@@ -82,7 +82,7 @@ private theorem diagonal_start {i : Symmetrify Q} (l : Path a i) (r : Path i b)
       exact matchingStep_iff.mpr ⟨_, _, _, he, he⟩
 
 /-- All diagonal pairs belong to a single component, including on an empty word. -/
-theorem diagonal_eq (x y : Position w) :
+theorem quot_mk_self_eq_quot_mk_self (x y : Position w) :
     Quot.mk MatchingStep (x, x) = Quot.mk MatchingStep (y, y) :=
   (diagonal_start x.left x.right x.eq_comp).trans
     (diagonal_start y.left y.right y.eq_comp).symm

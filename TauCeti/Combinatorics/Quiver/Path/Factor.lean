@@ -8,10 +8,14 @@ module
 public import TauCeti.Combinatorics.Quiver.TotalPath
 
 /-!
-# Contiguous factors of quiver paths
+# Contiguous factors and reduced quiver paths
 
 An endpoint-indexed version of membership in the paths containing a given path.
 The last-pair decomposition detects factors introduced by appending an arrow.
+
+A path is reduced if no arrow is immediately followed by its reverse. Reducedness
+passes to factors and is preserved by an involutive reversal. To append an arrow
+to a reduced path, `isReduced_cons_cons_iff` tests only the last pair.
 -/
 
 public section

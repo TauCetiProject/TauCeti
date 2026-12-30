@@ -119,13 +119,6 @@ theorem forall_reflTransGen_iff {α : Type*} (r : α → α → Prop) :
   ⟨fun h s ⟨i, hi⟩ ↦ (forall_reflTransGen_left_iff r i).1 (h i) s hi,
     fun h i ↦ (forall_reflTransGen_left_iff r i).2 fun s hi ↦ h s ⟨i, hi⟩⟩
 
-/-- Two representatives define the same quotient element exactly when a chain
-of steps in either direction joins them. -/
-theorem quot_mk_eq_iff_reflTransGen_symmGen {α : Type*} {r : α → α → Prop} {a b : α} :
-    Quot.mk r a = Quot.mk r b ↔ ReflTransGen (SymmGen r) a b := by
-  rw [reflTransGen_symmGen]
-  exact ⟨Quot.eqvGen_exact, Quot.eqvGen_sound⟩
-
 /-- **Equivalence classes only depend on the edges at their points.** If `r` and `r'` have the same
 edges, in either direction, at every point of the `Relation.EqvGen r`-class of `x`, then the two
 relations generate the same class of `x`. -/
