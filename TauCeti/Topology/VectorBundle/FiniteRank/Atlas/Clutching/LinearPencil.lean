@@ -44,6 +44,10 @@ of `E` over `x`, but only after unfolding `pullback`. Where the proofs below com
 the product with fibre maps over `X`, lemmas are therefore applied by unification, as terms, rather
 than by `rw`.
 
+A clutching datum contains an isomorphism between values of `pullbackFunctor`, which are the
+pullbacks of the two bundles by unfolding `pullbackFunctor`. The clutching isomorphisms below are
+stated between the pullbacks and used in data through this identification.
+
 ## References
 
 * M. F. Atiyah and R. Bott, *On the periodicity theorem for complex vector bundles*, Acta Math. 112
@@ -251,6 +255,8 @@ theorem nonempty_sphereClutchingFunctor_obj_linearPencil_iso_biprod_pullback (a 
   obtain ⟨e'⟩ := nonempty_prodClutchingFunctor_obj_refl_iso (sq := OnePoint.isPushout_prod_disc X)
     (hm := isClosedEmbedding_circleToClosedBall zero_lt_one) (linearPencilOuter a b)
   simp only [circlePowIso_zero, zero_add] at e
+  -- In `e` the bundle is clutched by `φ ≪≫ Iso.refl _`.
+  rw [← Iso.trans_refl φ]
   exact ⟨e ≪≫ biprod.mapIso (.refl _) e'⟩
 
 end TauCeti.FiniteRankAtlas

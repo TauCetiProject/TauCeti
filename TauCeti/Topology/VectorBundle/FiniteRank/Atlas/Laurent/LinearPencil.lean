@@ -198,6 +198,7 @@ instance isIso_linearPencilHom_pullbackMap {Y : Type w} [TopologicalSpace Y] (h 
 instance isIso_pullbackMap_add_pullbackMap {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
     (a b : E ⟶ F) [IsIso (a + b)] : IsIso (pullbackMap h a + pullbackMap h b) := by
   rw [← pullbackMap_add]
+  -- The fibres over `y` are those of `E` and `F` over `h y` by unfolding `pullback`.
   exact (isIso_pullbackMap_iff _ _).2 fun y ↦ (isIso_iff_bijective (a + b)).1 inferInstance (h y)
 
 /-- If `a + b` and `a' + b'` are isomorphisms, so is the sum of `a ⊞ a'` and `b ⊞ b'`. -/
@@ -404,7 +405,8 @@ theorem isIso_linearPencilHom_moebius [IsIso (linearPencilHom a b)] {t : ℝ} (h
   have := isIso_linearPencilHom_iff_forall_isIso.1 ‹_› m
   rw [h, isIso_iff_bijective]
   intro x
-  rw [fiberMap_smul, algebraMap_apply, Algebra.algebraMap_self_apply]
+  rw [fiberMap_smul, algebraMap_apply, Algebra.algebraMap_self_apply, ← Units.smul_def,
+    LinearMap.coe_smul]
   exact (MulAction.bijective c).comp ((isIso_iff_bijective _).1 this x)
 
 /-- The operator `S` of `z a + b` and the operator `Sₜ` of `z (a + t b) + (t a + b)` satisfy
