@@ -25,7 +25,9 @@ critical points `x` and `y`. The **trajectory section** of `X` is
 
 on the Banach manifold `P^{1,p}(x, y)` of Sobolev paths (`TauCeti.SobolevPathSpace`). If `X` is
 `C¹`, its zeros are the trajectories of `X` from `x` to `y` which belong to `P^{1,p}(x, y)`.
-Intrinsically its value at `β` is an `Lᵖ` vector field along `β`; this file works with the
+Intrinsically its value at `β` is an `Lᵖ` vector field along `β`, and it is a section of a Banach
+bundle (`TauCeti.SobolevPathSpace.trajectorySection`, in the file
+`TauCeti.Geometry.Manifold.Sobolev.Path.TrajectorySection.Bundle`); this file works with the
 coordinate expression of the section in each tube. In the chart of a tube `Θ` around a path from
 `x` to `y` the path `β` is given by a Sobolev path `ξ ∈ W^{1,p}(ℝ, E)`, with `β s = (Θ (s, ξ s)).2`,
 and the section is
