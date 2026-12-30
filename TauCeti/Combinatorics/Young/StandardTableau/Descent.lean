@@ -20,6 +20,9 @@ labelled `i`. The **major index** of `T` is the sum of `i + 1` over its descents
 The descents are those of the word of row indices, for the reversed order of the rows, and the two
 indices are the ones of `TauCeti.maj` and `TauCeti.comaj` at this descent set.
 
+The number of descents of a tableau of shape `μ` is at most the number of cells outside the top row
+(`TauCeti.StandardYoungTableau.card_descents_add_rowLen_zero_le`).
+
 For example, the standard tableaux of shape `(2, 1)` are the one with rows `0 1 / 2`, with the
 single descent `1`, major index `2` and comajor index `1`, and the one with rows `0 2 / 1`, with the
 single descent `0`, major index `1` and comajor index `2`.
@@ -94,6 +97,21 @@ theorem descents_subset_range (T : StandardYoungTableau μ) :
     T.descents ⊆ Finset.range (μ.card - 1) := by
   rw [descents]
   exact descentSet_subset_range _
+
+/-- A standard Young tableau of shape `μ` has at most as many descents as `μ` has cells outside its
+top row. -/
+theorem card_descents_add_rowLen_zero_le (T : StandardYoungTableau μ) :
+    #T.descents + μ.rowLen 0 ≤ μ.card := by
+  have h : T.descents ⊆ ({y | ¬rowIndex T.toTableau y = 0} : Finset (Fin μ.card)).image
+      fun y : Fin μ.card => (y : ℕ) - 1 :=
+    fun i hi => by
+      obtain ⟨h, hlt⟩ := mem_descents.mp hi
+      exact mem_image.mpr ⟨⟨i + 1, h⟩, by simp only [mem_filter, mem_univ, true_and]; omega, rfl⟩
+  have hcard := card_filter_add_card_filter_not (s := (univ : Finset (Fin μ.card)))
+    (rowIndex T.toTableau · = 0)
+  rw [card_filter_rowIndex_eq, card_univ, Fintype.card_fin] at hcard
+  have := (card_le_card h).trans card_image_le
+  omega
 
 /-- The **major index** of a standard Young tableau `T`: the sum of `i + 1` over its descents `i`,
 counted from `0`. -/
