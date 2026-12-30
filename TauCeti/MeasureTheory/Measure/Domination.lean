@@ -5,42 +5,48 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.MeasureTheory.SetAlgebra
+import TauCeti.MeasureTheory.Measure.Regular.SetAlgebra
 
 /-!
-# Measure domination on a generating algebra and at the points
+# Measure domination on a generating semiring or algebra and at the points
 
-If a finite measure dominates another measure on a generating set algebra, it dominates
-it on the entire σ-algebra. The proof approximates each measurable set by a set in the
-algebra, using the sum of the two measures to control both approximation errors.
+If a measure `ν` dominates another measure on a semiring of sets which generates the σ-algebra and
+contains a countable cover of the space by sets of finite `ν`-measure, then it dominates it on the
+entire σ-algebra (`Measure.FiniteSpanningSetsIn.le`). In particular, domination by a finite measure
+can be checked on a generating algebra (`Measure.le_of_generateFrom_isSetAlgebra`).
 
 On a countable space, domination can be checked at the points (`Measure.le_iff_singleton`), also in
 real numbers and with a real factor (`Measure.ofReal_smul_le_of_forall_mul_measureReal_le`).
 -/
 
-open scoped ENNReal symmDiff
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- **An inequality between measures extends from a semiring to the σ-algebra it generates.** Let
+`C` be a semiring of sets which generates the σ-algebra, such that countably many sets of `C` of
+finite `ν`-measure cover the space. If `μ s ≤ ν s` for all `s ∈ C`, then `μ ≤ ν`. For a π-system
+`C`, equality extends in this way (`Measure.FiniteSpanningSetsIn.ext`), but not the inequality. -/
+public protected theorem FiniteSpanningSetsIn.le {α : Type*} {m : MeasurableSpace α}
+    {μ ν : Measure α} {C : Set (Set α)} (hν : ν.FiniteSpanningSetsIn C)
+    (hC_gen : m = MeasurableSpace.generateFrom C) (hC : IsSetSemiring C)
+    (h : ∀ s ∈ C, μ s ≤ ν s) : μ ≤ ν := by
+  refine Measure.le_iff.2 fun s _ ↦ ENNReal.le_of_forall_pos_le_add fun ε hε hs ↦ ?_
+  obtain ⟨t, ht, hst, hlt⟩ := hC.exists_subset_iUnion_tsum_measure_lt hC_gen hν hs.ne
+    (ENNReal.coe_ne_zero.2 hε.ne')
+  calc μ s ≤ ∑' n, μ (t n) := (measure_mono hst).trans (measure_iUnion_le _)
+    _ ≤ ∑' n, ν (t n) := tsum_le_tsum fun n ↦ h _ (ht n)
+    _ ≤ ν s + ε := hlt.le
 
 /-- Domination by a finite measure can be checked on a generating algebra. -/
 public theorem le_of_generateFrom_isSetAlgebra {α : Type*} [m : MeasurableSpace α]
     {μ ν : Measure α} [IsFiniteMeasure ν] {𝒜 : Set (Set α)}
     (h𝒜 : IsSetAlgebra 𝒜) (hgen : m = MeasurableSpace.generateFrom 𝒜)
-    (h : ∀ s ∈ 𝒜, μ s ≤ ν s) : μ ≤ ν := by
-  have : IsFiniteMeasure μ := ⟨(h _ h𝒜.univ_mem).trans_lt (measure_lt_top ν _)⟩
-  have hd : (μ + ν).MeasureDense 𝒜 :=
-    MeasureDense.of_generateFrom_isSetAlgebra_finite _ h𝒜 hgen
-  refine Measure.le_iff.2 fun s hs ↦ ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  obtain ⟨t, ht, hst⟩ := hd.approx s hs (measure_ne_top _ _) ε hε
-  rw [add_apply, ENNReal.ofReal_coe_nnreal] at hst
-  calc
-    μ s ≤ μ t + μ (s ∆ t) := tsub_le_iff_left.mp le_measure_symmDiff
-    _ ≤ (ν s + ν (t ∆ s)) + μ (s ∆ t) := by
-      gcongr
-      exact (h t ht).trans (tsub_le_iff_left.mp le_measure_symmDiff)
-    _ ≤ ν s + ε := by
-      rw [symmDiff_comm t s, add_assoc, add_comm (ν (s ∆ t))]
-      exact add_le_add_right hst.le _
+    (h : ∀ s ∈ 𝒜, μ s ≤ ν s) : μ ≤ ν :=
+  FiniteSpanningSetsIn.le ⟨fun _ ↦ Set.univ, fun _ ↦ h𝒜.univ_mem, fun _ ↦ measure_lt_top _ _,
+    Set.iUnion_const _⟩ hgen h𝒜.isSetRing.isSetSemiring h
 
 variable {α : Type*} [MeasurableSpace α] [Countable α] {μ ν : Measure α}
 
