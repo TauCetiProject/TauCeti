@@ -17,8 +17,8 @@ import TauCeti.Analysis.Complex.Circle.Basic
 Given a finite index type `n` with `|n| ≠ 0` and an equivalence `e : n ≃ ZMod |n|`, the discrete
 Weyl (clock-and-shift) matrix `TauCeti.weylMatrix e a b` multiplies row `i` by the additive
 character `ZMod.stdAddChar (a * e i)` and shifts the index by `b`. Each `weylMatrix e a b` is
-unitary, and averaging conjugation by `1 ⊗ₖ weylMatrix e a b` over `(a, b) ∈ ZMod |n| × ZMod |n|`
-recovers `|n| • (Tr₂ Y ⊗ₖ 1)`.
+unitary, and summing conjugation by `1 ⊗ₖ weylMatrix e a b` over `(a, b) ∈ ZMod |n| × ZMod |n|`
+yields `|n| • (Tr₂ Y ⊗ₖ 1)`.
 
 ## Main definitions
 
@@ -28,7 +28,7 @@ recovers `|n| • (Tr₂ Y ⊗ₖ 1)`.
 
 * `TauCeti.weylMatrix_apply`: entry formula for `weylMatrix`.
 * `TauCeti.weylMatrix_mem_unitary`: each discrete Weyl matrix is unitary.
-* `TauCeti.sum_weylMatrix_conj_eq`: averaging conjugation by `1 ⊗ₖ weylMatrix e a b` yields
+* `TauCeti.sum_weylMatrix_conj_eq`: summing conjugation by `1 ⊗ₖ weylMatrix e a b` yields
   `|n| • (Tr₂ Y ⊗ₖ 1)`.
 -/
 

@@ -38,7 +38,7 @@ exponential of the Hamiltonian frozen at the start of the step.
 * `TauCeti.isUnit_hamiltonianPropagator`: `U s` is invertible for a continuous family.
 * `TauCeti.hamiltonianPropagator_const`: for a constant Hamiltonian `h`, `U s = exp (-iTs h)`.
 * `TauCeti.hamiltonianPropagator_add`, `TauCeti.hamiltonianPropagator_comp_const_add`,
-  `TauCeti.hamiltonianPropagator_comp_const_add_mul`:
+  `TauCeti.hamiltonianPropagator_comp_const_add_cocycle`:
   `U (a + s) = Uₐ s U a` for the propagator `Uₐ` of the translated family `r ↦ H (a + r)`, so
   that `Uₐ s = U (a + s) U(a)⁻¹` and the two-time propagators satisfy the cocycle law.
 * `TauCeti.hasDerivAt_hamiltonianPropagator_comp_const_add_sub`,
@@ -143,7 +143,7 @@ theorem hamiltonianPropagator_comp_const_add (hH : Continuous H) (T a s : ℝ) :
 
 /-- **Cocycle law for shifted Schrödinger propagators:**
 `U_r(t - r) * U_s(r - s) = U_s(t - s)`. -/
-theorem hamiltonianPropagator_comp_const_add_mul (hH : Continuous H) (T s r t : ℝ) :
+theorem hamiltonianPropagator_comp_const_add_cocycle (hH : Continuous H) (T s r t : ℝ) :
     hamiltonianPropagator (fun u => H (r + u)) T (t - r) *
         hamiltonianPropagator (fun u => H (s + u)) T (r - s) =
       hamiltonianPropagator (fun u => H (s + u)) T (t - s) := by

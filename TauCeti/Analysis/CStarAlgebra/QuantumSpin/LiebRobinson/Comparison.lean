@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LiebRobinson.Bound
-import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -160,15 +160,6 @@ private theorem neg_mul_infDist_le_neg_mul_add_diam {Z : Finset L} {x y : L} {μ
   have h := hdy.trans (Metric.dist_le_infDist_add_diam Z.finite_toSet.isBounded hyZ)
   nlinarith
 
-omit [PseudoMetricSpace L] [Fintype S] [DecidableEq S] in
-private theorem continuous_restrict_term {Φ : ℝ → Interaction ℂ L S} {Λ₁ Λ₂ : Finset L}
-    (hΦterm : ∀ Z ∈ Λ₂.powerset, Continuous fun r => Φ r Z) :
-    ∀ Z ∈ Λ₂.powerset, Continuous fun r => (Φ r).restrict Λ₁ Z := fun Z hZ => by
-  simp_rw [restrict_apply]
-  split_ifs
-  · exact hΦterm Z hZ
-  · exact continuous_const
-
 private theorem norm_comm_boundary_term_le {Φ : ℝ → Interaction ℂ L S} {Λ₁ Λ₂ A Z : Finset L}
     (hΦterm : ∀ W ∈ Λ₂.powerset, Continuous fun r => Φ r W)
     (hA : A ⊆ Λ₁) (h₁₂ : Λ₁ ⊆ Λ₂) (hZ : Z ⊆ Λ₂) (O_A : Matrix (A → S) (A → S) ℂ)
@@ -191,7 +182,8 @@ private theorem norm_comm_boundary_term_le {Φ : ℝ → Interaction ℂ L S} {�
       (Real.exp_le_exp.2 (neg_mul_infDist_le_neg_mul_add_diam hμ hyZ (hdist x hx y hyDiff)))
         |>.trans_eq (Real.exp_add _ _)).trans_eq
       (by rw [Finset.sum_const, nsmul_eq_mul])
-  refine (norm_comm_timeEvolution_sub_le (continuous_restrict_term hΦterm) (hA.trans h₁₂) hZ O_A
+  refine (norm_comm_timeEvolution_sub_le (fun Z hZ => continuous_restrict_apply Λ₁ Z (hΦterm Z hZ))
+    (hA.trans h₁₂) hZ O_A
     (Φ r Z) hμ haΨ htr).trans ?_
   calc
     2 * ‖O_A‖ * Real.exp (2 * a * |t - s|) *
@@ -214,7 +206,7 @@ private theorem sum_boundary_weighted_le (Φ : Interaction ℂ L S) {Λ₁ Λ₂
   refine (Finset.sum_le_sum_of_subset_of_nonneg
     (fun Z hZ => Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hZ).1, (Finset.mem_filter.1 hZ).2.2⟩)
     fun _ _ _ => by positivity).trans ?_
-  refine (Finset.sum_powerset_filter_not_disjoint_le Λ₂ Λ₁ g fun _ _ => by positivity).trans ?_
+  refine (Finset.sum_filter_not_disjoint_le Λ₂.powerset Λ₁ g fun _ _ _ => by positivity).trans ?_
   exact (Finset.sum_le_sum (g := fun _ => a) fun u hu => by
     have h := (Φ.siteWeightedNorm_le_weightedNorm μ (h₁₂ hu)).trans ha
     rwa [siteWeightedNorm_def] at h).trans_eq (by rw [Finset.sum_const, nsmul_eq_mul])
@@ -286,7 +278,7 @@ theorem norm_timeEvolution_inclusion_sub_inclusion_timeEvolution_le
     rw [← timeEvolution_restrict hΦ₁ h₁₂ s t (inclusion hA O_A), inclusion_inclusion]
   rw [hΨeq]
   have h0 := norm_timeEvolution_sub_timeEvolution_le_integral (Ψ := Ψ) hΦterm
-    (continuous_restrict_term (Λ₁ := Λ₁) hΦterm) s t (inclusion (hA.trans h₁₂) O_A)
+    (fun Z hZ => continuous_restrict_apply Λ₁ Z (hΦterm Z hZ)) s t (inclusion (hA.trans h₁₂) O_A)
   rw [← Real.norm_eq_abs] at h0
   exact h0.trans ((intervalIntegral.norm_integral_le_of_norm_le_const
     (C := 2 * A.card * Λ₁.card * a * ‖O_A‖ * Real.exp (-μ * d + 2 * a * |t - s|)) fun r hr => by

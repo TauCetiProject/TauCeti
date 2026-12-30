@@ -32,11 +32,8 @@ support-dependent restriction identity `timeEvolution_restrict`, showing that re
 
 ## Main results
 
-* `QuantumSpin.Interaction.timeEvolutionPropagator_mem_unitary`,
-  `QuantumSpin.Interaction.hasDerivAt_timeEvolutionPropagator`,
-  `QuantumSpin.Interaction.eq_timeEvolutionPropagator_mul`: unitarity, ODE, and uniqueness.
-* `QuantumSpin.Interaction.timeEvolution_timeEvolution`: the cocycle law
-  `τ_{s,r} ∘ τ_{r,t} = τ_{s,t}`.
+* `QuantumSpin.Interaction.hasDerivAt_timeEvolutionPropagator`,
+  `QuantumSpin.Interaction.eq_timeEvolutionPropagator_mul`: ODE and uniqueness.
 * `QuantumSpin.Interaction.timeEvolution_const`: agreement with `Interaction.localDynamics` for
   constant interactions.
 * `QuantumSpin.Interaction.timeEvolution_restrict`: restriction compatibility on `Λ₁ ⊆ Λ₂`.
@@ -67,7 +64,7 @@ variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
 /-- The **two-time propagator** `U(s, t)` of `Φ : ℝ → Interaction ℂ L S` on `Λ`, defined as the
 left Dyson series `hamiltonianPropagator (fun r => (Φ (s + r)).localHamiltonian Λ) 1 (t - s)` of
 `r ↦ -i H_{Φ(s+r)}(Λ)` at time `t - s`. When `r ↦ (Φ r).localHamiltonian Λ` is continuous,
-`U(s, t)` is unitary (`timeEvolutionPropagator_mem_unitary`) and solves
+`U(s, t)` is unitary (`hamiltonianPropagator_mem_unitary`) and solves
 `∂_t U(s, t) = -i H_{Φ(t)}(Λ) U(s, t)` with `U(s, s) = 1` (`hasDerivAt_timeEvolutionPropagator`). -/
 def timeEvolutionPropagator (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ) :
     Matrix (Λ → S) (Λ → S) ℂ :=
@@ -88,12 +85,17 @@ def timeEvolution (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
     Matrix (Λ → S) (Λ → S) ℂ →ₗ[ℂ] Matrix (Λ → S) (Λ → S) ℂ :=
   heisenbergEvolution (fun r => (Φ r).localHamiltonian Λ) s t
 
+/-- Definitional unfolding of `timeEvolution` in terms of `heisenbergEvolution`. -/
+theorem timeEvolution_def (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ) :
+    timeEvolution Φ Λ s t = heisenbergEvolution (fun r => (Φ r).localHamiltonian Λ) s t :=
+  (rfl)
+
 /-- Evaluation of `timeEvolution` at an observable `X`. -/
 theorem timeEvolution_apply (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     timeEvolution Φ Λ s t X =
       (timeEvolutionPropagator Φ Λ s t)ᴴ * X * timeEvolutionPropagator Φ Λ s t := by
-  simp only [timeEvolution, timeEvolutionPropagator, heisenbergEvolution_apply,
+  simp only [timeEvolution_def, timeEvolutionPropagator_def, heisenbergEvolution_apply,
     star_eq_conjTranspose]
 
 /-- At equal times `s = t`, the propagator is the identity matrix. -/
@@ -106,14 +108,7 @@ theorem timeEvolutionPropagator_self (Φ : ℝ → Interaction ℂ L S) (Λ : Fi
 @[simp]
 theorem timeEvolution_self (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) : timeEvolution Φ Λ s s X = X := by
-  simp [timeEvolution]
-
-/-- For a continuous local Hamiltonian path, the propagator `U(s, t)` is unitary. -/
-theorem timeEvolutionPropagator_mem_unitary {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
-    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ) :
-    timeEvolutionPropagator Φ Λ s t ∈ unitary (Matrix (Λ → S) (Λ → S) ℂ) :=
-  hamiltonianPropagator_mem_unitary (hΦ.comp (continuous_const_add s))
-    (fun r => ((Φ (s + r)).isHermitian_localHamiltonian Λ).isSelfAdjoint) 1 (t - s)
+  simp [timeEvolution_def]
 
 /-- For a continuous local Hamiltonian path, the propagator solves
 `∂_t U(s, t) = -i H_{Φ(t)}(Λ) U(s, t)`. -/
@@ -123,22 +118,6 @@ theorem hasDerivAt_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S} {�
       (((-Complex.I) • (Φ t).localHamiltonian Λ) * timeEvolutionPropagator Φ Λ s t) t := by
   simpa [timeEvolutionPropagator_def, smul_mul_assoc] using
     hasDerivAt_hamiltonianPropagator_comp_const_add_sub hΦ 1 s t
-
-/-- For a continuous local Hamiltonian path, the adjoint propagator solves
-`∂_t U(s, t)ᴴ = U(s, t)ᴴ (i H_{Φ(t)}(Λ))`. -/
-theorem hasDerivAt_conjTranspose_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S}
-    {Λ : Finset L} (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ) :
-    HasDerivAt (fun r => (timeEvolutionPropagator Φ Λ s r)ᴴ)
-      ((timeEvolutionPropagator Φ Λ s t)ᴴ * (Complex.I • (Φ t).localHamiltonian Λ)) t := by
-  simpa [timeEvolutionPropagator_def, star_eq_conjTranspose] using
-    hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hΦ
-      (fun u => ((Φ u).isHermitian_localHamiltonian Λ).isSelfAdjoint) 1 s t
-
-/-- For a continuous local Hamiltonian path, the propagator `t ↦ U(s, t)` is continuous. -/
-theorem continuous_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
-    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s : ℝ) :
-    Continuous fun t => timeEvolutionPropagator Φ Λ s t :=
-  continuous_hamiltonianPropagator_comp_const_add_sub hΦ 1 s
 
 /-- **ODE uniqueness for the propagator.** Any solution `f` of
 `f' r = -i H_{Φ(r)}(Λ) f(r)` satisfies `f t = U(s, t) * f s`. -/
@@ -151,21 +130,6 @@ theorem eq_timeEvolutionPropagator_mul {Φ : ℝ → Interaction ℂ L S} {Λ : 
     (f := fun u => f (s + u)) (fun u => by
       simpa [smul_mul_assoc] using! (hf (s + u)).comp_const_add s u) (t - s)
   simpa [timeEvolutionPropagator_def, Function.comp_def, add_sub_cancel] using h
-
-/-- **Propagator cocycle identity:** `U(r, t) * U(s, r) = U(s, t)`. -/
-theorem timeEvolutionPropagator_mul_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S}
-    {Λ : Finset L} (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ) :
-    timeEvolutionPropagator Φ Λ r t * timeEvolutionPropagator Φ Λ s r =
-      timeEvolutionPropagator Φ Λ s t :=
-  hamiltonianPropagator_comp_const_add_mul hΦ 1 s r t
-
-/-- For a constant interaction `Φ`, the propagator is `exp(-i(t - s) H_Φ(Λ))`. -/
-@[simp]
-theorem timeEvolutionPropagator_const (Φ : Interaction ℂ L S) (Λ : Finset L) (s t : ℝ) :
-    timeEvolutionPropagator (fun _ => Φ) Λ s t =
-      exp (-(Complex.I * ((t - s : ℝ) : ℂ)) • Φ.localHamiltonian Λ) := by
-  simp only [timeEvolutionPropagator_def, hamiltonianPropagator_const, Complex.ofReal_one, one_mul]
-  congr 2; ring
 
 /-- For `Λ₁ ⊆ Λ₂`, the propagator of `Φ.restrict Λ₁` on `Λ₂` equals the inclusion of the
 propagator of `Φ` on `Λ₁`. -/
@@ -188,19 +152,12 @@ theorem timeEvolutionPropagator_restrict {Φ : ℝ → Interaction ℂ L S} {Λ�
   have heq := eq_timeEvolutionPropagator_mul hΦ₂ s hf t
   simpa [timeEvolutionPropagator_self, map_one] using heq.symm
 
-/-- **Cocycle law for the Heisenberg evolution:** `τ_{s,r}(τ_{r,t}(X)) = τ_{s,t}(X)`. -/
-theorem timeEvolution_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
-    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ)
-    (X : Matrix (Λ → S) (Λ → S) ℂ) :
-    timeEvolution Φ Λ s r (timeEvolution Φ Λ r t X) = timeEvolution Φ Λ s t X :=
-  heisenbergEvolution_heisenbergEvolution hΦ s r t X
-
 /-- For a constant interaction `Φ`, `timeEvolution` coincides with `Φ.localDynamics`. -/
 @[simp]
 theorem timeEvolution_const (Φ : Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     timeEvolution (fun _ => Φ) Λ s t X = Φ.localDynamics Λ (Multiplicative.ofAdd (t - s)) X := by
-  rw [timeEvolution, localDynamics_apply, toAdd_ofAdd]
+  rw [timeEvolution_def, localDynamics_apply, toAdd_ofAdd]
   exact heisenbergEvolution_const ((Φ.isHermitian_localHamiltonian Λ).isSelfAdjoint) s t X
 
 /-- Shifting time by `s` reduces `τ_{s,t}` to the evolution of `r ↦ Φ (s + r)` from `0` to
@@ -216,15 +173,8 @@ theorem timeEvolution_neg_comp_neg {Φ : ℝ → Interaction ℂ L S} {Λ : Fins
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     timeEvolution (fun r => -(Φ (-r))) Λ 0 (-t) X = timeEvolution Φ Λ 0 t X := by
-  simp only [timeEvolution, localHamiltonian_neg]
+  simp only [timeEvolution_def, localHamiltonian_neg]
   exact heisenbergEvolution_neg_comp_neg hΦ t X
-
-/-- For a continuous local Hamiltonian path, the Heisenberg evolution preserves the identity. -/
-@[simp]
-theorem timeEvolution_one {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
-    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s t : ℝ) :
-    timeEvolution Φ Λ s t 1 = 1 :=
-  heisenbergEvolution_one hΦ (fun r => ((Φ r).isHermitian_localHamiltonian Λ).isSelfAdjoint) s t
 
 /-- For a continuous local Hamiltonian path, the Heisenberg evolution is isometric in the
 Euclidean (`ℓ²`) operator norm. -/
@@ -247,7 +197,7 @@ theorem timeEvolution_mul {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
 theorem timeEvolution_conjTranspose (Φ : ℝ → Interaction ℂ L S) (Λ : Finset L) (s t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
     (timeEvolution Φ Λ s t X)ᴴ = timeEvolution Φ Λ s t Xᴴ := by
-  simpa only [timeEvolution, star_eq_conjTranspose] using
+  simpa only [timeEvolution_def, star_eq_conjTranspose] using
     star_heisenbergEvolution (fun r => (Φ r).localHamiltonian Λ) s t X
 
 /-- **Heisenberg equation:** for a continuous local Hamiltonian path,
@@ -269,17 +219,6 @@ theorem continuous_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset
     Continuous fun t => timeEvolution Φ Λ s t (Y t) :=
   continuous_heisenbergEvolution hΦ s hY
 
-/-- Conjugating `τ_{s,t}(X)` by the forward propagator `U(s, r)` yields `τ_{r,t}(X)`. -/
-theorem timeEvolutionPropagator_conj_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
-    (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ)
-    (X : Matrix (Λ → S) (Λ → S) ℂ) :
-    timeEvolutionPropagator Φ Λ s r * timeEvolution Φ Λ s t X *
-        (timeEvolutionPropagator Φ Λ s r)ᴴ =
-      timeEvolution Φ Λ r t X := by
-  simpa only [timeEvolutionPropagator_def, timeEvolution, star_eq_conjTranspose] using
-    hamiltonianPropagator_conj_heisenbergEvolution hΦ
-      (fun u => ((Φ u).isHermitian_localHamiltonian Λ).isSelfAdjoint) s r t X
-
 /-- Continuity of `r ↦ τ_{r,t}(X)` in the first time argument. -/
 theorem continuous_timeEvolution_left {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (t : ℝ)
@@ -300,7 +239,7 @@ theorem timeEvolution_restrict {Φ : ℝ → Interaction ℂ L S} {Λ₁ Λ₂ :
 
 /-- **Duhamel identity for finite-volume evolutions.** For continuous local Hamiltonian paths
 generated by `Φ` and `Ψ` on `Λ`,
-`τ_Φ(s, t)(Y) - τ_Ψ(s, t)(Y) = ∫_s^t τ_Φ(s, r)(i [H_Φ(Λ) - H_Ψ(Λ), τ_Ψ(r, t)(Y)]) dr`. -/
+`τ_Φ(s, t)(Y) - τ_Ψ(s, t)(Y) = ∫_s^t τ_Φ(s, r)(i [H_{Φ(r)}(Λ) - H_{Ψ(r)}(Λ), τ_Ψ(r, t)(Y)]) dr`. -/
 theorem timeEvolution_sub_timeEvolution_eq_integral {Φ Ψ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ)
     (hΨ : Continuous fun r => (Ψ r).localHamiltonian Λ) (s t : ℝ)

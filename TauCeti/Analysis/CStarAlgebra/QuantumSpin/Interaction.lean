@@ -28,7 +28,8 @@ disjoint regions `Λ₁` and `Λ₂`, the local Hamiltonian of `Λ₁ ∪ Λ₂`
 `QuantumSpin.Interaction.localHamiltonian_union`. Interactions also carry pointwise
 `AddCommMonoid`, `AddCommGroup`, and `Module k` structures together with restriction
 `QuantumSpin.Interaction.restrict` to a subregion, compatible with `localHamiltonian` and
-continuity (`QuantumSpin.Interaction.continuous_localHamiltonian`). Over `ℂ` the operator norm of
+continuity (`QuantumSpin.Interaction.continuous_restrict_apply`,
+`QuantumSpin.Interaction.continuous_localHamiltonian`). Over `ℂ` the operator norm of
 `H_Φ(Λ)` is at most `∑_{X ⊆ Λ} ‖Φ X‖`, `QuantumSpin.Interaction.norm_localHamiltonian_le`, and
 that of `H_Φ(Λ) - H_Ψ(Λ)` at most `∑_{X ⊆ Λ} ‖Φ X - Ψ X‖`,
 `QuantumSpin.Interaction.norm_localHamiltonian_sub_le`.
@@ -183,6 +184,18 @@ theorem restrict_apply [DecidableEq L] [AddCommMonoid R] [StarAddMonoid R]
     (Φ : Interaction R L S) (Λ₀ Z : Finset L) :
     Φ.restrict Λ₀ Z = if Z ⊆ Λ₀ then Φ Z else 0 :=
   (rfl)
+
+/-- If a family of interaction terms `r ↦ Φ r Z` is continuous, then so is the restricted term
+`r ↦ (Φ r).restrict Λ₀ Z`. -/
+theorem continuous_restrict_apply {T : Type*} [TopologicalSpace T] [DecidableEq L]
+    [AddCommMonoid R] [StarAddMonoid R] [TopologicalSpace R]
+    {Φ : T → Interaction R L S} (Λ₀ Z : Finset L)
+    (hΦ : Continuous fun r => Φ r Z) :
+    Continuous fun r => (Φ r).restrict Λ₀ Z := by
+  simp_rw [restrict_apply]
+  split_ifs
+  · exact hΦ
+  · exact continuous_const
 
 end Algebra
 

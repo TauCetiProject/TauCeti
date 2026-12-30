@@ -278,6 +278,12 @@ variable [AddCommMonoid R]
 def partialTrace (h : Λ ⊆ Λ') (X : Matrix (Λ' → S) (Λ' → S) R) : Matrix (Λ → S) (Λ → S) R :=
   partialTraceRight (X.submatrix (configurationEquiv h).symm (configurationEquiv h).symm)
 
+/-- Definitional unfolding of `partialTrace` in terms of `Matrix.partialTraceRight`. -/
+theorem partialTrace_def (h : Λ ⊆ Λ') (X : Matrix (Λ' → S) (Λ' → S) R) :
+    partialTrace h X =
+      partialTraceRight (X.submatrix (configurationEquiv h).symm (configurationEquiv h).symm) :=
+  (rfl)
+
 /-- The entries of the partial trace sum over the configurations of the sites of `Λ'` outside
 `Λ`. -/
 theorem partialTrace_apply (h : Λ ⊆ Λ') (X : Matrix (Λ' → S) (Λ' → S) R) (σ₀ τ₀ : Λ → S) :

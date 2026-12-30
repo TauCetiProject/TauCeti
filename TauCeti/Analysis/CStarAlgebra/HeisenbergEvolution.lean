@@ -35,6 +35,8 @@ In a C⋆-ring, `τ_{s,t}` is isometric, yielding the integral norm bound
 * `TauCeti.heisenbergEvolution_heisenbergEvolution`: the cocycle law `τ_{s,r} ∘ τ_{r,t} = τ_{s,t}`.
 * `TauCeti.heisenbergEvolution_const`: for a constant self-adjoint `h`,
   `τ_{s,t}(x) = exp(i(t - s)h) x exp(-i(t - s)h)`.
+* `TauCeti.hasDerivAt_heisenbergEvolution_apply`: the product rule
+  `∂_u (τ_{s,u}(g u))|_{u=r} = τ_{s,r}(g' + i [H(r), g(r)])`.
 * `TauCeti.hasDerivAt_heisenbergEvolution`: the Heisenberg equation
   `∂_t τ_{s,t}(x) = i τ_{s,t}([H(t), x])`.
 * `TauCeti.hamiltonianPropagator_conj_heisenbergEvolution`:
@@ -97,7 +99,7 @@ variable [CompleteSpace B] {H H₁ H₂ : ℝ → B}
 `τ_{s,r}(τ_{r,t}(x)) = τ_{s,t}(x)`. -/
 theorem heisenbergEvolution_heisenbergEvolution (hH : Continuous H) (s r t : ℝ) (x : B) :
     heisenbergEvolution H s r (heisenbergEvolution H r t x) = heisenbergEvolution H s t x := by
-  simp only [heisenbergEvolution_apply, ← hamiltonianPropagator_comp_const_add_mul hH 1 s r t,
+  simp only [heisenbergEvolution_apply, ← hamiltonianPropagator_comp_const_add_cocycle hH 1 s r t,
     star_mul, mul_assoc]
 
 /-- Running the Heisenberg evolution of `r ↦ -H (-r)` from `0` to `-t` equals running that of
@@ -107,8 +109,8 @@ theorem heisenbergEvolution_neg_comp_neg (hH : Continuous H) (t : ℝ) (x : B) :
   simp only [heisenbergEvolution_apply, zero_add, sub_zero,
     hamiltonianPropagator_neg_comp_neg hH 1 (-t), neg_neg]
 
-/-- The Heisenberg evolution of a continuous family is jointly continuous with any continuous
-observable path in its second time argument. -/
+/-- For a continuous family `H` and a continuous observable path `x`, `t ↦ τ_{s,t}(x t)` is
+continuous. -/
 theorem continuous_heisenbergEvolution [ContinuousStar B] (hH : Continuous H) (s : ℝ)
     {x : ℝ → B} (hx : Continuous x) :
     Continuous fun t => heisenbergEvolution H s t (x t) := by
@@ -131,26 +133,34 @@ theorem heisenbergEvolution_const {h : B} (hh : IsSelfAdjoint h) (s t : ℝ) (x 
     simp [mul_comm]
   rw [hcoeff, neg_smul, neg_neg, mul_comm ((t - s : ℝ) : ℂ) I]
 
+/-- The shifted two-time propagator `U(s, t)` packaged as an element of `unitary B`. -/
+private def propagatorUnitary (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint (H r))
+    (s t : ℝ) : unitary B :=
+  ⟨hamiltonianPropagator (fun r => H (s + r)) 1 (t - s),
+    hamiltonianPropagator_mem_unitary (hH.comp (continuous_const_add s))
+      (fun r => hsa (s + r)) 1 (t - s)⟩
+
+@[simp]
+private theorem coe_propagatorUnitary (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint (H r))
+    (s t : ℝ) :
+    (propagatorUnitary hH hsa s t : B) =
+      hamiltonianPropagator (fun r => H (s + r)) 1 (t - s) :=
+  (rfl)
+
 /-- For a continuous self-adjoint family, the Heisenberg evolution fixes `1`. -/
 @[simp]
 theorem heisenbergEvolution_one (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint (H r))
     (s t : ℝ) : heisenbergEvolution H s t 1 = 1 := by
   rw [heisenbergEvolution_apply, mul_one]
-  exact Unitary.star_mul_self_of_mem
-    (hamiltonianPropagator_mem_unitary (hH.comp (continuous_const_add s))
-      (fun r => hsa (s + r)) 1 (t - s))
+  exact Unitary.star_mul_self_of_mem (propagatorUnitary hH hsa s t).property
 
 /-- For a continuous self-adjoint family, the Heisenberg evolution is multiplicative. -/
 theorem heisenbergEvolution_mul (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint (H r))
     (s t : ℝ) (x y : B) :
     heisenbergEvolution H s t (x * y) = heisenbergEvolution H s t x * heisenbergEvolution H s t y :=
-  let U : unitary B :=
-    ⟨hamiltonianPropagator (fun r => H (s + r)) 1 (t - s),
-      hamiltonianPropagator_mem_unitary (hH.comp (continuous_const_add s))
-        (fun r => hsa (s + r)) 1 (t - s)⟩
   by
-    simpa [U, heisenbergEvolution_apply, Unitary.conjStarAlgAut_symm_apply] using
-      map_mul (Unitary.conjStarAlgAut ℂ B U).symm x y
+    simpa [heisenbergEvolution_apply, Unitary.conjStarAlgAut_symm_apply] using
+      map_mul (Unitary.conjStarAlgAut ℂ B (propagatorUnitary hH hsa s t)).symm x y
 
 /-- Conjugating `τ_{s,t}(x)` by the forward propagator `U(s, r)` yields `τ_{r,t}(x)`. -/
 theorem hamiltonianPropagator_conj_heisenbergEvolution (hH : Continuous H)
@@ -158,18 +168,15 @@ theorem hamiltonianPropagator_conj_heisenbergEvolution (hH : Continuous H)
     hamiltonianPropagator (fun u => H (s + u)) 1 (r - s) * heisenbergEvolution H s t x *
         star (hamiltonianPropagator (fun u => H (s + u)) 1 (r - s)) =
       heisenbergEvolution H r t x := by
-  let U : unitary B :=
-    ⟨hamiltonianPropagator (fun u => H (s + u)) 1 (r - s),
-      hamiltonianPropagator_mem_unitary (hH.comp (continuous_const_add s))
-        (fun u => hsa (s + u)) 1 (r - s)⟩
+  let U := propagatorUnitary hH hsa s r
   rw [show hamiltonianPropagator (fun u => H (s + u)) 1 (r - s) * heisenbergEvolution H s t x *
       star (hamiltonianPropagator (fun u => H (s + u)) 1 (r - s)) =
       Unitary.conjStarAlgAut ℂ B U (heisenbergEvolution H s t x) by
-    rw [Unitary.conjStarAlgAut_apply]]
+    rw [Unitary.conjStarAlgAut_apply]; rfl]
   rw [← heisenbergEvolution_heisenbergEvolution hH s r t x]
   have hsymm : heisenbergEvolution H s r (heisenbergEvolution H r t x) =
       (Unitary.conjStarAlgAut ℂ B U).symm (heisenbergEvolution H r t x) := by
-    rw [heisenbergEvolution_apply, Unitary.conjStarAlgAut_symm_apply]
+    rw [heisenbergEvolution_apply, Unitary.conjStarAlgAut_symm_apply]; rfl
   rw [hsymm, (Unitary.conjStarAlgAut ℂ B U).apply_symm_apply]
 
 /-- For a continuous self-adjoint family, the Heisenberg evolution `r ↦ τ_{r,t}(x)` is continuous
@@ -185,11 +192,26 @@ theorem continuous_heisenbergEvolution_left (hH : Continuous H) (hsa : ∀ r, Is
   rw [heq]
   exact (hUc.mul continuous_const).mul hUc.star
 
-omit [StarRing B] [CompleteSpace B] [StarModule ℂ B] [ContinuousStar B] in
-private theorem heisenbergEvolution_deriv_alg (u u' h x : B) :
-    (u' * (I • h)) * x * u + u' * x * ((-I) • (h * u)) = I • (u' * (h * x - x * h) * u) := by
-  simp only [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, neg_smul, mul_neg,
-    smul_sub, mul_assoc]
+/-- **Product rule for the Heisenberg evolution along a differentiable path.** For a continuous
+self-adjoint family `H` and a path `g` with derivative `g'` at `r`,
+`∂_u (τ_{s,u}(g u))|_{u=r} = τ_{s,r}(g' + i [H(r), g(r)])`. -/
+theorem hasDerivAt_heisenbergEvolution_apply (hH : Continuous H)
+    (hsa : ∀ r, IsSelfAdjoint (H r)) (s r : ℝ) {g : ℝ → B} {g' : B}
+    (hg : HasDerivAt g g' r) :
+    HasDerivAt (fun u => heisenbergEvolution H s u (g u))
+      (heisenbergEvolution H s r (g' + I • (H r * g r - g r * H r))) r := by
+  have hd : HasDerivAt (fun u => hamiltonianPropagator (fun v => H (s + v)) 1 (u - s))
+      ((-I) • (H r * hamiltonianPropagator (fun v => H (s + v)) 1 (r - s))) r := by
+    simpa only [Complex.ofReal_one, one_mul] using
+      hasDerivAt_hamiltonianPropagator_comp_const_add_sub hH 1 s r
+  have hds : HasDerivAt (fun u => star (hamiltonianPropagator (fun v => H (s + v)) 1 (u - s)))
+      (star (hamiltonianPropagator (fun v => H (s + v)) 1 (r - s)) * (I • H r)) r := by
+    simpa only [Complex.ofReal_one, one_mul] using
+      hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hH hsa 1 s r
+  refine ((hds.mul hg).mul hd).congr_deriv ?_
+  rw [heisenbergEvolution_apply]
+  simp only [Pi.mul_apply, add_mul, mul_add, mul_sub, sub_mul, smul_mul_assoc, mul_smul_comm,
+    neg_smul, mul_neg, smul_sub, mul_assoc]
   abel
 
 /-- **Heisenberg equation:** for a continuous self-adjoint family `H`,
@@ -197,33 +219,9 @@ private theorem heisenbergEvolution_deriv_alg (u u' h x : B) :
 theorem hasDerivAt_heisenbergEvolution (hH : Continuous H) (hsa : ∀ r, IsSelfAdjoint (H r))
     (s t : ℝ) (x : B) :
     HasDerivAt (fun r => heisenbergEvolution H s r x)
-      (I • heisenbergEvolution H s t (H t * x - x * H t)) t := by
-  have hd : HasDerivAt (fun r => hamiltonianPropagator (fun u => H (s + u)) 1 (r - s))
-      ((-I) • (H t * hamiltonianPropagator (fun u => H (s + u)) 1 (t - s))) t := by
-    simpa using hasDerivAt_hamiltonianPropagator_comp_const_add_sub hH 1 s t
-  have hds : HasDerivAt (fun r => star (hamiltonianPropagator (fun u => H (s + u)) 1 (r - s)))
-      (star (hamiltonianPropagator (fun u => H (s + u)) 1 (t - s)) * (I • H t)) t := by
-    simpa using hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hH hsa 1 s t
-  refine ((hds.mul_const x).mul hd).congr_deriv ?_
-  simpa [heisenbergEvolution_apply] using! heisenbergEvolution_deriv_alg
-    (hamiltonianPropagator (fun u => H (s + u)) 1 (t - s))
-    (star (hamiltonianPropagator (fun u => H (s + u)) 1 (t - s))) (H t) x
-
-omit [StarRing B] [CompleteSpace B] [StarModule ℂ B] [ContinuousStar B] in
-private theorem duhamel_deriv_alg (U₁ U₁' h₁ h₂ y : B) :
-    (U₁' * (I • h₁)) * y * U₁ + U₁' * ((-I) • h₂ * y + y * (I • h₂)) * U₁ +
-        U₁' * y * ((-I) • h₁ * U₁) =
-      U₁' * (I • ((h₁ - h₂) * y - y * (h₁ - h₂))) * U₁ := by
-  have ht1 : (U₁' * (I • h₁)) * y * U₁ = I • (U₁' * h₁ * y * U₁) := by simp [mul_assoc]
-  have ht2 : U₁' * ((-I) • h₂ * y + y * (I • h₂)) * U₁ =
-      -(I • (U₁' * h₂ * y * U₁)) + I • (U₁' * y * h₂ * U₁) := by
-    simp [mul_add, add_mul, mul_assoc]
-  have ht3 : U₁' * y * ((-I) • h₁ * U₁) = -(I • (U₁' * y * h₁ * U₁)) := by simp [mul_assoc]
-  have hr : U₁' * (I • ((h₁ - h₂) * y - y * (h₁ - h₂))) * U₁ =
-      (I • (U₁' * h₁ * y * U₁) - I • (U₁' * h₂ * y * U₁)) -
-      (I • (U₁' * y * h₁ * U₁) - I • (U₁' * y * h₂ * U₁)) := by
-    simp [mul_sub, sub_mul, mul_assoc, smul_sub]
-  rw [ht1, ht2, ht3, hr]; abel
+      (I • heisenbergEvolution H s t (H t * x - x * H t)) t :=
+  (hasDerivAt_heisenbergEvolution_apply hH hsa s t (hasDerivAt_const t x)).congr_deriv <| by
+    rw [zero_add, map_smul]
 
 private theorem hasDerivAt_duhamel_aux (hH₁ : Continuous H₁) (hH₂ : Continuous H₂)
     (hsa₁ : ∀ r, IsSelfAdjoint (H₁ r)) (hsa₂ : ∀ r, IsSelfAdjoint (H₂ r))
@@ -235,30 +233,25 @@ private theorem hasDerivAt_duhamel_aux (hH₁ : Continuous H₁) (hH₂ : Contin
         (I • ((H₁ r - H₂ r) * heisenbergEvolution H₂ r t x -
           heisenbergEvolution H₂ r t x * (H₁ r - H₂ r)))) r := by
   have hconj := hamiltonianPropagator_conj_heisenbergEvolution hH₂ hsa₂ s r t x
-  have hd₁ : HasDerivAt (fun u => hamiltonianPropagator (fun v => H₁ (s + v)) 1 (u - s))
-      ((-I) • (H₁ r * hamiltonianPropagator (fun v => H₁ (s + v)) 1 (r - s))) r := by
-    simpa using hasDerivAt_hamiltonianPropagator_comp_const_add_sub hH₁ 1 s r
-  have hds₁ : HasDerivAt (fun u => star (hamiltonianPropagator (fun v => H₁ (s + v)) 1 (u - s)))
-      (star (hamiltonianPropagator (fun v => H₁ (s + v)) 1 (r - s)) * (I • H₁ r)) r := by
-    simpa using hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hH₁ hsa₁ 1 s r
   have hd₂ : HasDerivAt (fun u => hamiltonianPropagator (fun v => H₂ (s + v)) 1 (u - s))
       ((-I) • (H₂ r * hamiltonianPropagator (fun v => H₂ (s + v)) 1 (r - s))) r := by
-    simpa using hasDerivAt_hamiltonianPropagator_comp_const_add_sub hH₂ 1 s r
+    simpa only [Complex.ofReal_one, one_mul] using
+      hasDerivAt_hamiltonianPropagator_comp_const_add_sub hH₂ 1 s r
   have hds₂ : HasDerivAt (fun u => star (hamiltonianPropagator (fun v => H₂ (s + v)) 1 (u - s)))
       (star (hamiltonianPropagator (fun v => H₂ (s + v)) 1 (r - s)) * (I • H₂ r)) r := by
-    simpa using hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hH₂ hsa₂ 1 s r
+    simpa only [Complex.ofReal_one, one_mul] using
+      hasDerivAt_star_hamiltonianPropagator_comp_const_add_sub hH₂ hsa₂ 1 s r
   have hmid : HasDerivAt (fun u => hamiltonianPropagator (fun v => H₂ (s + v)) 1 (u - s) *
       heisenbergEvolution H₂ s t x * star (hamiltonianPropagator (fun v => H₂ (s + v)) 1 (u - s)))
       ((-I) • H₂ r * heisenbergEvolution H₂ r t x + heisenbergEvolution H₂ r t x * (I • H₂ r)) r :=
     ((hd₂.mul_const _).mul hds₂).congr_deriv (by
       rw [← hconj]; simp only [smul_mul_assoc, mul_assoc])
-  refine ((hds₁.mul hmid).mul hd₁).congr_deriv ?_
-  have halg := duhamel_deriv_alg (hamiltonianPropagator (fun v => H₁ (s + v)) 1 (r - s))
-    (star (hamiltonianPropagator (fun v => H₁ (s + v)) 1 (r - s)))
-    (H₁ r) (H₂ r) (heisenbergEvolution H₂ r t x)
-  rw [heisenbergEvolution_apply H₁ s r]
-  simp only [Pi.mul_apply, hconj]
-  simpa only [smul_mul_assoc, add_mul, mul_assoc] using! halg
+  refine (hasDerivAt_heisenbergEvolution_apply hH₁ hsa₁ s r hmid).congr_deriv ?_
+  rw [hconj]
+  congr 1
+  rw [smul_mul_assoc]
+  simp only [sub_mul, mul_sub, mul_smul_comm, neg_smul, smul_sub]
+  abel
 
 /-- **Duhamel identity for two-time Heisenberg evolutions.** For continuous self-adjoint families
 `H₁` and `H₂`,
@@ -297,11 +290,8 @@ theorem heisenbergEvolution_sub_heisenbergEvolution_eq_integral
 theorem norm_heisenbergEvolution [CStarRing B] (hH : Continuous H)
     (hsa : ∀ r, IsSelfAdjoint (H r)) (s t : ℝ) (x : B) :
     ‖heisenbergEvolution H s t x‖ = ‖x‖ := by
-  let U : unitary B :=
-    ⟨hamiltonianPropagator (fun r => H (s + r)) 1 (t - s),
-      hamiltonianPropagator_mem_unitary (hH.comp (continuous_const_add s))
-        (fun r => hsa (s + r)) 1 (t - s)⟩
-  simpa [U, heisenbergEvolution_apply] using CStarRing.norm_unitary_conj (star U) x
+  simpa [heisenbergEvolution_apply] using
+    CStarRing.norm_unitary_conj (star (propagatorUnitary hH hsa s t)) x
 
 /-- **Duhamel norm estimate in a C⋆-ring.** For continuous self-adjoint families `H₁` and `H₂`,
 `‖τ_{H₁}(s, t)(x) - τ_{H₂}(s, t)(x)‖ ≤ |∫_s^t ‖[τ_{H₂}(r, t)(x), H₁(r) - H₂(r)]‖ dr|`. -/

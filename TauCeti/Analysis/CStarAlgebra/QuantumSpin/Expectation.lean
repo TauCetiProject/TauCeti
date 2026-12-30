@@ -46,17 +46,15 @@ namespace TauCeti.QuantumSpin
 
 variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] {Λ Λ' : Finset L}
 
-omit [DecidableEq S] in
-private theorem partialTrace_eq_partialTraceRight (h : Λ ⊆ Λ')
-    (X : Matrix (Λ' → S) (Λ' → S) ℂ) :
-    partialTrace h X =
-      partialTraceRight (X.submatrix (configurationEquiv h).symm (configurationEquiv h).symm) := by
-  ext σ τ
-  simp [partialTrace_apply, partialTraceRight_apply]
-
 private def complSdiffEquiv (Λ Λ' : Finset L) : {i : Λ' // (i : L) ∉ Λ} ≃ ↥(Λ' \ Λ) :=
   (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ Λ') (· ∉ Λ)).trans
     (Equiv.subtypeEquivRight fun _ => Finset.mem_sdiff.symm)
+
+@[simp]
+private theorem complSdiffEquiv_symm_apply (Λ Λ' : Finset L) (i : ↥(Λ' \ Λ)) :
+    (complSdiffEquiv Λ Λ').symm i =
+      ⟨⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩, (Finset.mem_sdiff.1 i.property).2⟩ :=
+  (rfl)
 
 private theorem submatrix_inclusion_sdiff (h : Λ ⊆ Λ')
     (U : Matrix (↥(Λ' \ Λ) → S) (↥(Λ' \ Λ) → S) ℂ) :
@@ -83,20 +81,18 @@ private theorem submatrix_inclusion_sdiff (h : Λ ⊆ Λ')
   split_ifs with hστ
   · subst hστ
     rw [one_mul]
-    congr 1 <;> ext i
-    · exact (configurationEquiv_symm_apply_of_notMem h (σ₀, ζ)
-        (i := ⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩) (Finset.mem_sdiff.1 i.property).2).trans
-        (by rfl)
-    · exact (configurationEquiv_symm_apply_of_notMem h (σ₀, η)
-        (i := ⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩) (Finset.mem_sdiff.1 i.property).2).trans
-        (by rfl)
+    congr 1 <;> ext i <;>
+      simp only [Finset.restrict₂, Equiv.arrowCongr_apply, Function.comp_apply, Equiv.refl_apply,
+        complSdiffEquiv_symm_apply] <;>
+      exact configurationEquiv_symm_apply_of_notMem h _
+        (i := ⟨i.val, (Finset.mem_sdiff.1 i.property).1⟩) (Finset.mem_sdiff.1 i.property).2
   · simp
 
 /-- The normalized partial trace `QuantumSpin.expectation` is contractive in the Euclidean (`ℓ²`)
 operator norm: `‖E X‖ ≤ ‖X‖`. -/
 theorem norm_expectation_le (h : Λ ⊆ Λ') (X : Matrix (Λ' → S) (Λ' → S) ℂ) :
     ‖expectation h X‖ ≤ ‖X‖ := by
-  rw [expectation_apply, partialTrace_eq_partialTraceRight h X]
+  rw [expectation_apply, partialTrace_def]
   exact (Matrix.l2_opNorm_inv_card_smul_partialTraceRight_le _).trans_eq
     (Matrix.l2_opNorm_submatrix_equiv X (configurationEquiv h).symm (configurationEquiv h).symm)
 
@@ -115,7 +111,7 @@ theorem norm_sub_inclusion_expectation_le (h : Λ ⊆ Λ') (X : Matrix (Λ' → 
       Y - ((Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : ℂ)⁻¹ • partialTraceRight Y) ⊗ₖ
         (1 : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) _ ℂ) := by
     simp only [Y, Matrix.submatrix_sub, Pi.sub_apply, submatrix_inclusion, expectation_apply,
-      partialTrace_eq_partialTraceRight h X]
+      partialTrace_def]
   rw [← Matrix.l2_opNorm_submatrix_equiv _ (configurationEquiv h).symm (configurationEquiv h).symm,
     hsub]
   refine Matrix.l2_opNorm_sub_inv_card_smul_partialTraceRight_kronecker_one_le Y fun V => ?_
