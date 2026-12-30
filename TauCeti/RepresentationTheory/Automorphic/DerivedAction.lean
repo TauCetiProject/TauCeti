@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 public import TauCeti.Geometry.Lie.Adjoint.Basic
+public import TauCeti.Geometry.Lie.EnvelopingAlgebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
@@ -28,7 +29,8 @@ of its universal enveloping algebra. Each operator preserves every open level.
 The action is the Lie module structure on `adelicSmoothFunctions`. Use
 `TauCeti.UniversalEnvelopingAlgebra.representation` for its extension to the enveloping
 algebra. The formula `representation_eq_onSlices` identifies this extension with the
-archimedean differential operator applied to each slice. The submodule
+archimedean differential operator applied to each slice, and restriction to a slice commutes with
+it (`slice_representation`). The submodule
 `leftInvariantLieSubmodule` is stable under every such operator.
 
 On a slice, the monomials in a family of real tangent vectors act as the iterated derivatives along
@@ -164,6 +166,25 @@ theorem slice_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
       Lie.complexLeftInvariantDerivation I G X (slice I G t f) := by
   rw [derivedAction, LieHom.comp_apply, LieHom.comp_apply, Derivation.toLinearMapLieHom_apply]
   exact slice_onSlices _ _ _
+
+/-- Restriction to a slice, as a homomorphism of modules for the complexified Lie algebra. -/
+def sliceLieModuleHom (d : D) : adelicSmoothFunctions I G D →ₗ⁅ℂ, ℂ ⊗[ℝ] GroupLieAlgebra I G⁆
+    C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
+  toLinearMap := (slice I G d).toLinearMap
+  map_lie' {X f} := by
+    simp [lie_eq_derivedAction, Lie.lie_eq_complexLeftInvariantDerivation]
+
+@[simp]
+theorem sliceLieModuleHom_apply (d : D) (f : adelicSmoothFunctions I G D) :
+    sliceLieModuleHom d f = slice I G d f := by rfl
+
+/-- Restriction to a slice commutes with the enveloping algebra. -/
+@[simp]
+theorem slice_representation (d : D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : adelicSmoothFunctions I G D) :
+    slice I G d (representation ℂ _ _ u f) = representation ℂ _ _ u (slice I G d f) :=
+  map_representation _ _ _ _ (sliceLieModuleHom d) u f
 
 /-- On a slice, the derivative along a monomial of the enveloping algebra in real tangent vectors
 `X j` is the iterated derivative along the corresponding left-invariant vector fields. -/
@@ -314,33 +335,15 @@ theorem representation_rightTranslate (y : G × D)
 
 end Translation
 
-private theorem derivedAction_one_tmul_mem_leftInvariant {Γ : Subgroup (G × D)}
-    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ)
-    (X : GroupLieAlgebra I G) :
-    derivedAction I G D (1 ⊗ₜ[ℝ] X) f ∈ leftInvariant I Γ := by
-  rw [mem_leftInvariant_iff]
-  rintro γ hγ ⟨x, t⟩
-  have h : ⇑(slice I G (γ.2 * t) f) ∘ (γ.1 * ·) = ⇑(slice I G t f) := by
-    funext z
-    simp only [Function.comp_apply, slice_apply]
-    exact (mem_leftInvariant_iff.mp hf) γ hγ (z, t)
-  rw [Prod.mul_def, derivedAction_one_tmul_apply, derivedAction_one_tmul_apply, ← h,
-    mvfderiv_comp_apply x ((slice I G (γ.2 * t) f).contMDiff.mdifferentiableAt (by simp))
-      (mdifferentiableAt_mul_left (a := γ.1) (b := x)),
-    mfderiv_mul_left_mulInvariantVectorField]
-
 /-- Left `Γ`-invariant functions are stable under the complexified Lie algebra. -/
 theorem derivedAction_mem_leftInvariant {Γ : Subgroup (G × D)}
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ)
     (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
     derivedAction I G D X f ∈ leftInvariant I Γ := by
-  induction X using TensorProduct.inductionOn with
-  | tmul z X =>
-    rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, LinearMap.smul_apply]
-    exact (leftInvariant I Γ).smul_mem z (derivedAction_one_tmul_mem_leftInvariant hf X)
-  | add X Y hX hY =>
-    rw [map_add, LinearMap.add_apply]
-    exact (leftInvariant I Γ).add_mem hX hY
+  rw [mem_leftInvariant_iff_slice] at hf ⊢
+  intro γ hγ t
+  rw [slice_derivedAction, slice_derivedAction, ← Lie.lie_eq_complexLeftInvariantDerivation,
+    ← Lie.lie_eq_complexLeftInvariantDerivation, Lie.smoothLeftTranslate_lie, hf γ hγ]
 
 variable (I) in
 /-- Left-invariant functions as a module for the complexified Lie algebra. -/
@@ -372,5 +375,14 @@ theorem representation_mem_leftInvariant {Γ : Subgroup (G × D)}
   apply (mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mp
   exact (lieSubmoduleOrderIsoAsModule ℂ _ _ (leftInvariantLieSubmodule I Γ)).smul_mem u
     ((mem_lieSubmoduleOrderIsoAsModule ℂ _ _).mpr (mem_leftInvariantLieSubmodule.mpr hf))
+
+/-- The enveloping algebra preserves left invariance and the level. -/
+theorem representation_mem_leftInvariantLevel {Γ : Subgroup (G × D)} {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftInvariantLevel I Γ J)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    representation ℂ _ _ u f ∈ leftInvariantLevel I Γ J := by
+  rw [mem_leftInvariantLevel_iff] at hf ⊢
+  exact ⟨representation_mem_leftInvariant hf.1 u, representation_mem_level hf.2 u⟩
 
 end TauCeti.adelicSmoothFunctions
