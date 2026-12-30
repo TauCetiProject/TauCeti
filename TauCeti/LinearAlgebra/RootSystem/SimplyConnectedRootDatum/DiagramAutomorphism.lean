@@ -187,17 +187,13 @@ permuted index. -/
   apply (t.rationalBase ht).toCoweightBasis.ext
   intro i
   obtain ⟨i, rfl⟩ := (t.simpleSupportEquiv ht).surjective i
-  rw [RootPairing.Base.toCoweightBasis_apply]
-  rw [LinearEquiv.coe_toLinearMap, RootPairing.Equiv.coweightEquiv_symm_coroot,
-    rationalDiagramAut_indexEquiv, coe_simpleSupportEquiv, diagramRootPerm_simpleIndex]
+  rw [RootPairing.Base.toCoweightBasis_apply, LinearEquiv.coe_toLinearMap,
+    RootPairing.Equiv.coweightEquiv_symm_coroot, rationalDiagramAut_indexEquiv,
+    coe_simpleSupportEquiv, diagramRootPerm_simpleIndex, coroot_rationalRootSystem_simpleIndex,
+    coroot_rationalRootSystem_simpleIndex]
   ext k
-  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
-    coroot_rationalRootSystem, coroot_simpleIndex, Pi.single_apply]
-  rcases eq_or_ne k (σ i) with h | h
-  · subst h
-    simp
-  · have h' : ¬ (σ.symm k = i) := fun hc => h (by rw [← hc, Equiv.apply_symm_apply])
-    simp [h, h']
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+  exact (congrFun (Pi.single_comp_equiv σ.symm i (1 : ℚ)) k).symm
 
 /-- The coweight map of the rational automorphism is precomposition with `σ`, the transpose of the
 weight map, so it permutes the simple coroots by `σ⁻¹`. -/
@@ -328,14 +324,6 @@ theorem diagramAut_coweightEquiv_coroot (hσ : σ ∈ t.diagramSymmetry) (j : Fi
   simp only [diagramAut_coweightEquiv_apply, coroot_simpleIndex, Pi.single_apply]
   congr 1
   exact propext σ.eq_symm_apply.symm
-
-/-- The inverse native coweight map sends each simple coroot forward by the node permutation. -/
-theorem diagramAut_coweightEquiv_symm_coroot (hσ : σ ∈ t.diagramSymmetry) (j : Fin t.rank) :
-    (RootPairing.Equiv.coweightEquiv (diagramAut ht hσ)).symm
-        ((t.simplyConnectedRootDatum ht).coroot (t.simpleIndex ht j)) =
-      (t.simplyConnectedRootDatum ht).coroot (t.simpleIndex ht (σ j)) := by
-  rw [RootPairing.Equiv.coweightEquiv_symm_coroot, diagramAut_indexEquiv,
-    diagramRootPerm_simpleIndex]
 
 /-- **An automorphism of the pinned datum is the diagram automorphism as soon as its weight map is**
 the coordinate permutation, since an automorphism of a root pairing is determined by that map. -/

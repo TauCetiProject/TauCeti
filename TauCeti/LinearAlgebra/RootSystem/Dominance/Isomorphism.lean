@@ -23,8 +23,9 @@ they are recovered from the dominant chamber.
 * The simple roots are the indecomposable elements of the monoid of natural combinations of simple
   roots, and every element of this monoid is a difference of two comparable dominant weights.
 * If `x` is dominant and `αᵢ` is simple, then `x + sᵢ x = 2x - ⟨x, αᵢ^∨⟩ αᵢ` is dominant. Applying
-  `f` and pairing with the simple coroot `βⱼ^∨` for `βⱼ = f αᵢ` gives `⟨x, αᵢ^∨⟩ ≤ ⟨f x, βⱼ^∨⟩`, and
-  equality follows by symmetry.
+  `f` and pairing with the simple coroot `βⱼ^∨` for `βⱼ = f αᵢ` gives `⟨x, αᵢ^∨⟩ ≤ ⟨f x, βⱼ^∨⟩`. The
+  dominant weight `f x + sⱼ (f x)` is the image of `2x - ⟨f x, βⱼ^∨⟩ αᵢ`, so the latter is dominant,
+  and pairing it with `αᵢ^∨` gives the other inequality.
 
 The order may be replaced by the weights of irreducible representations in characteristic zero: for
 dominant integral `μ`, the weights of the one with highest weight `μ` lie below `μ`, and `μ - αᵢ` is
@@ -47,8 +48,8 @@ coroots.
 
 ## Main results
 
-* `RootPairing.coroot'_apply_eq_of_dominantChamber`: an isomorphism of weight modules
-  matching the dominant chambers and a pair of simple roots matches their coroots.
+* `RootPairing.coroot'_apply_eq_of_dominantChamber`: a linear map of weight modules matching the
+  dominant chambers and a pair of simple roots matches their coroots.
 * `RootPairing.exists_equiv_iff_rootLE`: an isomorphism of weight modules extends to an isomorphism
   of based root pairings if and only if it matches dominant weights and the order on them.
 * `RootPairing.exists_equiv_of_isHighestWeightFamily`: it extends as soon as it matches dominant
@@ -110,19 +111,26 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [LinearOrder R] [IsStri
 
 variable [Finite ι]
 
-/-- **The coroot of a simple root is determined by the dominant chamber.** A linear isomorphism
-matching the dominant weights and carrying a simple root to a simple root matches their coroots. -/
-theorem coroot'_apply_eq_of_dominantChamber {f : M ≃ₗ[R] M₂}
+/-- **The coroot of a simple root is determined by the dominant chamber.** A linear map under which
+a weight is dominant exactly when its image is, and which carries a simple root to a simple root,
+matches their coroots. It need be neither injective nor surjective: it may be the quotient by a
+central direction. -/
+theorem coroot'_apply_eq_of_dominantChamber {f : M →ₗ[R] M₂}
     (hdom : ∀ x, f x ∈ dominantChamber Q c ↔ x ∈ dominantChamber P b) {i : ι} (hi : i ∈ b.support)
     {j : ι₂} (hj : j ∈ c.support) (hij : f (P.root i) = Q.root j) (x : M) :
     Q.coroot' j (f x) = P.coroot' i x := by
   have := b.isCrystallographic
   have := b.isReduced
   have key {x : M} (hx : x ∈ dominantChamber P b) : Q.coroot' j (f x) = P.coroot' i x := by
-    refine le_antisymm ?_ (coroot'_le_coroot'_apply_of_mem_dominantChamber (f := f.toLinearMap)
-      (fun x ↦ (hdom x).mpr) hi hj hij hx)
-    simpa using coroot'_le_coroot'_apply_of_mem_dominantChamber (f := f.symm.toLinearMap)
-      (fun y hy ↦ (hdom _).mp (by simpa using hy)) hj hi (by simp [← hij]) ((hdom x).mpr hx)
+    refine le_antisymm ?_
+      (coroot'_le_coroot'_apply_of_mem_dominantChamber (fun x ↦ (hdom x).mpr) hi hj hij hx)
+    -- `f x + sⱼ (f x)` is dominant and is the image of `2x - ⟨f x, βⱼ^∨⟩ αᵢ`
+    have h := (hdom (x + (x - Q.coroot' j (f x) • P.root i))).mp <| by
+      simpa [reflection_apply, hij] using add_reflection_mem_dominantChamber ((hdom x).mpr hx) hj
+    have h := (mem_dominantChamber P b _).mp h i hi
+    simp only [map_add, map_sub, map_smul, root_coroot'_eq_pairing, pairing_same,
+      smul_eq_mul] at h
+    linarith
   obtain ⟨μ, hμ, ν, hν, rfl⟩ := P.exists_mem_dominantChamber_sub_eq b x
   rw [map_sub, map_sub, map_sub, key hμ, key hν]
 
@@ -137,7 +145,7 @@ theorem exists_equiv_of_map_posRootCone_eq {f : M ≃ₗ[R] M₂}
   obtain ⟨e, he⟩ :=
     b.exists_supportEquiv_of_map_posRootCone_eq c (f : M →+ M₂) f.injective.injOn hcone
   have hcoroot (i : b.support) (x : M) : Q.coroot' (e i) (f x) = P.coroot' i x :=
-    coroot'_apply_eq_of_dominantChamber hdom i.property (e i).property (he i) x
+    coroot'_apply_eq_of_dominantChamber (f := f.toLinearMap) hdom i.property (e i).property (he i) x
   exact ⟨b.equivOfSimple c f e he hcoroot, by simp, by simp⟩
 
 /-- **A based root pairing is determined by its dominant weights and the dominance order on them.**

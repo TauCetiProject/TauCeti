@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # The span of the roots and the simple roots of a base
@@ -53,12 +54,10 @@ theorem Base.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan {ι R M N 
     [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     {P : RootPairing ι R M N} (b : P.Base) {i : ι} (hi : i ∈ b.support) {x : M}
     (hx : x - P.reflection i x ∈ P.rootSpan ℤ) : ∃ z : ℤ, P.coroot' i x = z := by
-  classical
-  obtain ⟨c, hc⟩ := b.mem_rootSpan_iff_exists_sum_smul_root.mp hx
-  have hsum : ∑ j ∈ b.support, (if j = i then P.coroot' i x else 0) • P.root j =
-      ∑ j ∈ b.support, (c j : R) • P.root j := by
-    simpa [ite_smul, hi, Int.cast_smul_eq_zsmul, reflection_apply] using hc
-  exact ⟨c i, by simpa using linearIndepOn_finset_iffₛ.mp b.linearIndepOn_root _ _ hsum i hi⟩
+  rw [reflection_apply, sub_sub_cancel, rootSpan, ← b.span_int_root_support,
+    Set.image_eq_range] at hx
+  simpa only [eq_intCast] using
+    b.linearIndepOn_root.linearIndependent.exists_algebraMap_eq_of_smul_mem_span (i := ⟨i, hi⟩) hx
 
 /-- An additive map out of the root lattice is determined by its values on the simple roots. -/
 theorem Base.rootSpan_addMonoidHom_ext {ι R M N G : Type*} [CommRing R] [AddCommGroup M]
