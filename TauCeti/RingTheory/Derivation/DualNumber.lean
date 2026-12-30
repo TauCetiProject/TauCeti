@@ -242,6 +242,45 @@ theorem sndHom_comp_mapCoeffsToDualNumber_comp {M : Type*} [AddCommMonoid M] [Mo
   ext a
   simp
 
+/-- The zero derivation induces the zero coefficientwise derivation on `A[ε]`. -/
+@[simp]
+theorem mapCoeffsToDualNumber_zero :
+    (0 : Derivation R A A).mapCoeffsToDualNumber = 0 := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` preserves addition of derivations. -/
+@[simp]
+theorem mapCoeffsToDualNumber_add (d e : Derivation R A A) :
+    (d + e).mapCoeffsToDualNumber = d.mapCoeffsToDualNumber + e.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` preserves negation of derivations. -/
+@[simp]
+theorem mapCoeffsToDualNumber_neg (d : Derivation R A A) :
+    (-d).mapCoeffsToDualNumber = -d.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` is equivariant for scalar multiplication by `A` via `inl`. -/
+@[simp]
+theorem mapCoeffsToDualNumber_smul (a : A) (d : Derivation R A A) :
+    (a • d).mapCoeffsToDualNumber = (inl a : A[ε]) • d.mapCoeffsToDualNumber := by
+  ext z <;> simp
+
+/-- `mapCoeffsToDualNumber` is injective. -/
+theorem mapCoeffsToDualNumber_injective :
+    Function.Injective (mapCoeffsToDualNumber (R := R) (A := A)) := by
+  intro d e h
+  ext a
+  have ha := congrArg (fun D : Derivation R A[ε] A[ε] ↦ (D (inl a)).fst) h
+  simpa using ha
+
+/-- Two derivations have the same coefficientwise action on `A[ε]` if and only if they are
+equal. -/
+@[simp]
+theorem mapCoeffsToDualNumber_inj {d e : Derivation R A A} :
+    d.mapCoeffsToDualNumber = e.mapCoeffsToDualNumber ↔ d = e :=
+  mapCoeffsToDualNumber_injective.eq_iff
+
 end Derivation
 
 namespace TauCeti
