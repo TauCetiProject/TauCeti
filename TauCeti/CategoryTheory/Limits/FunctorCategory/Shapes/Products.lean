@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
+public import Mathlib.CategoryTheory.Limits.FilteredColimitCommutesProduct
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Set.Finite.Basic
@@ -19,6 +19,12 @@ isomorphism is natural in `d`: under it, the value of the product on a morphism 
 product of the morphisms `(F j).map g` (`CategoryTheory.Limits.piObjIso_hom_naturality`). For
 presheaves this says that the restriction maps of a product are the products of the restriction
 maps.
+
+For functors `F i : D ⥤ C` indexed by `I`, with `I`-indexed products in `C`,
+`TauCeti.diagonalPiIso` identifies the restriction of the exterior product
+`pointwiseProduct F` to the diagonal with the product of the functors.
+`TauCeti.map_comp_piObjIso_inv_comp_π` computes the projection to one factor after
+a morphism of tuples with constant target.
 
 Dually, `CategoryTheory.Limits.sigmaObjIso_hom_naturality` says that under `sigmaObjIso F d` the
 value of a coproduct of functors on `g` is the coproduct of the morphisms `(F j).map g`. For
@@ -88,3 +94,65 @@ theorem Sigma.exists_lift_of_finite_support {C D : Type*} [Category* C] [Categor
     simp [Sigma.ι_π_of_ne F hj]
 
 end CategoryTheory.Limits
+
+open CategoryTheory Limits
+
+namespace TauCeti
+
+variable {I : Type w} {C : Type*} {D : Type*} [Category* C] [Category* D] [HasProductsOfShape I C]
+
+/-- For a family of functors with common source and target, restriction of their exterior
+product to the diagonal gives their product when the target has products of this shape. -/
+noncomputable def diagonalPiIso (F : I → D ⥤ C) :
+    Functor.pi' (fun _ : I ↦ 𝟭 D) ⋙ pointwiseProduct F ≅ ∏ᶜ F := by
+  refine Iso.symm (NatIso.ofComponents (piObjIso F) ?_)
+  intro d d' g
+  -- The diagonal repeats g in every coordinate, so its image is the product of the maps.
+  exact piObjIso_hom_naturality F g
+
+/-- At `d` the comparison assembles the values of the functors into the product value. -/
+@[simp]
+lemma diagonalPiIso_hom_app (F : I → D ⥤ C) (d : D) :
+    (diagonalPiIso F).hom.app d = (piObjIso F d).inv := by
+  rw [diagonalPiIso, Iso.symm_hom, ← Iso.app_inv]
+  -- The diagonal at d unfolds to the pointwise product only at higher transparency.
+  erw [NatIso.ofComponents.app]
+
+/-- At `d` the inverse comparison evaluates the product in each factor. -/
+@[simp]
+lemma diagonalPiIso_inv_app (F : I → D ⥤ C) (d : D) :
+    (diagonalPiIso F).inv.app d = (piObjIso F d).hom := by
+  rw [diagonalPiIso, Iso.symm_inv, ← Iso.app_hom]
+  -- The diagonal at d unfolds to the pointwise product only at higher transparency.
+  erw [NatIso.ofComponents.app]
+
+/-- Projection after the comparison recovers the corresponding pointwise projection. -/
+@[reassoc (attr := simp↓)]
+lemma diagonalPiIso_hom_app_comp_π (F : I → D ⥤ C) (d : D) (j : I) :
+    (diagonalPiIso F).hom.app d ≫ (Limits.Pi.π F j).app d =
+      Limits.Pi.π (fun k ↦ (F k).obj d) j := by
+  rw [diagonalPiIso_hom_app]
+  exact piObjIso_inv_comp_π F d j
+
+/-- The pointwise projection after the inverse comparison evaluates the product projection. -/
+@[reassoc (attr := simp↓)]
+lemma diagonalPiIso_inv_app_comp_π (F : I → D ⥤ C) (d : D) (j : I) :
+    (diagonalPiIso F).inv.app d ≫ Limits.Pi.π (fun k ↦ (F k).obj d) j =
+      (Limits.Pi.π F j).app d := by
+  rw [diagonalPiIso_inv_app]
+  exact piObjIso_hom_comp_π F d j
+
+/-- For any map to a constant tuple, projection after the diagonal comparison
+applies the corresponding component map in the selected factor. -/
+-- Use this for explicit rewrites. Specialized simp lemmas can simplify the map further.
+@[reassoc]
+lemma map_comp_piObjIso_inv_comp_π (F : I → D ⥤ C)
+    {a : I → D} {d : D} (φ : a ⟶ fun _ ↦ d) (j : I) :
+    (pointwiseProduct F).map φ ≫
+        (piObjIso F d).inv ≫ (Limits.Pi.π F j).app d =
+      Limits.Pi.π (fun k ↦ (F k).obj (a k)) j ≫ (F j).map (φ j) := by
+  rw [piObjIso_inv_comp_π]
+  -- The exterior product acts by the product of the component maps.
+  exact Limits.Pi.map_π (fun k ↦ (F k).map (φ k)) j
+
+end TauCeti
