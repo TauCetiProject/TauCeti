@@ -29,6 +29,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   range of an injective monoid homomorphism is the image of a unit under `Units.map`.
 * `TauCeti.isUnit_of_isUnit_mul_of_isUnit_mul`: in any monoid, if `y * x` and `x * y` are both
   units, then `x` is a unit.
+* `TauCeti.isUnit_zpow_iff`: in a division monoid, a nonzero integer power `a ^ k` is a unit if
+  and only if `a` is.
 * `TauCeti.map_pow_toNat_eq_val_zpow`: a monoid homomorphism sending `r` to a unit `u` sends
   `r ^ k.toNat` to `u ^ k` for every integer `k ≥ 0`.
 * `Units.map_inv_eq_mul_of_map_eq_mul`: a monoid morphism that sends a unit `u` to `A u * B u`
@@ -86,6 +88,17 @@ theorem isUnit_of_isUnit_mul_of_isUnit_mul {M : Type*} [Monoid M] {x y : M}
   exact isUnit_iff_exists_and_exists.2
     ⟨⟨y * ↑v⁻¹, by rw [← mul_assoc, ← hv, v.mul_inv]⟩,
      ⟨↑u⁻¹ * y, by rw [mul_assoc, ← hu, u.inv_mul]⟩⟩
+
+/-- In a division monoid, a nonzero integer power `a ^ k` is a unit if and only if `a` is. -/
+@[simp]
+theorem isUnit_zpow_iff {M : Type*} [DivisionMonoid M] {a : M} {k : ℤ} (hk : k ≠ 0) :
+    IsUnit (a ^ k) ↔ IsUnit a := by
+  cases k with
+  | ofNat n => simpa using isUnit_pow_iff (Int.ofNat_ne_zero.mp hk)
+  | negSucc n =>
+    rw [zpow_negSucc]
+    exact ⟨fun h ↦ (isUnit_pow_iff n.succ_ne_zero).1 (inv_inv (a ^ (n + 1)) ▸ h.inv),
+      fun h ↦ (h.pow (n + 1)).inv⟩
 
 /-- A monoid homomorphism sending `r` to the unit `u` sends the natural power `r ^ k.toNat` to the
 integral power `u ^ k`, for every integer `k ≥ 0`. -/

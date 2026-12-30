@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
-public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Norm
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
@@ -1082,13 +1081,14 @@ Kummer class of `b ∈ Lˣ` to the Kummer class of its norm `N_{L/K} b ∈ Kˣ`.
 @[simp↓]
 theorem kummerCor_kummerMap (hn : IsUnit (n : L)) (b : Lˣ) :
     kummerCor K n L σ (kummerMap L n hn b) =
-      kummerMap K n ((isUnit_natCast_iff (algebraMap K L) n).1 hn)
+      kummerMap K n (IsUnit.of_map (algebraMap K L) (n : K) (by simpa only [map_natCast] using hn))
         (Algebra.normUnits K b) := by
   refine Multiplicative.toAdd.injective ?_
   -- naturality of `δ⁰` along the transport to `Gal(Kˢ/σ(L))`, then `cor ∘ δ⁰ = δ⁰ ∘ cor⁰` and
   -- `cor⁰ = N_{L/K}`; `simp`, not `rw`: each `rw` step re-type-checks its motive over this goal
   simp [toAdd_kummerCor, (kummerShortExact L n hn).explicitDelta0_naturality
-      ((kummerShortExact K n ((isUnit_natCast_iff (algebraMap K L) n).1 hn)).restrict
+      ((kummerShortExact K n
+          (IsUnit.of_map (algebraMap K L) (n : K) (by simpa only [map_natCast] using hn))).restrict
         σ.fieldRange.fixingSubgroup)
       (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
       (kummerCoeffMapSymm K n L σ) (unitsCoeffMapSymm K L σ) (unitsCoeffMapSymm K L σ)
@@ -1104,7 +1104,7 @@ corresponds under the Kummer isomorphisms to the map of power classes
 @[simp↓]
 theorem kummerIso_norm (hn : IsUnit (n : L)) (x : powerClassQuotient Lˣ n) :
     kummerCor K n L σ (kummerIso L n hn x) =
-      kummerIso K n ((isUnit_natCast_iff (algebraMap K L) n).1 hn)
+      kummerIso K n (IsUnit.of_map (algebraMap K L) (n : K) (by simpa only [map_natCast] using hn))
         (powerClassMap n (Algebra.normUnits K) x) := by
   induction x using QuotientGroup.induction_on with
   | H b => rw [kummerIso_mk, powerClassMap_mk, kummerIso_mk, kummerCor_kummerMap]

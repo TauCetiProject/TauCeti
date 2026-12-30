@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Units.Hom
 public import Mathlib.Data.Nat.Cast.Basic
 public import Mathlib.Data.Nat.Cast.Commute
 public import Mathlib.Data.Nat.Cast.NeZero
@@ -22,8 +21,6 @@ nontrivial semiring is nonzero.
 * `IsUnit.neZero_natCast`: a natural number invertible in a nontrivial semiring is nonzero.
 * `IsUnit.natCast_of_dvd`: a divisor of a natural number casting to a unit also casts to a unit.
 * `IsUnit.natCast_pow`: a power of a natural number casting to a unit also casts to a unit.
-* `TauCeti.isUnit_natCast_iff`: a natural number is invertible in the target of a local ring
-  homomorphism if and only if it is invertible in the source.
 -/
 
 public section
@@ -46,14 +43,3 @@ theorem IsUnit.natCast_pow {R : Type*} [Semiring R] {p : ℕ} (hp : IsUnit (p : 
     IsUnit ((p ^ m : ℕ) : R) := by
   rw [Nat.cast_pow]
   exact hp.pow m
-
-namespace TauCeti
-
-/-- A natural number is invertible in the target of a local ring homomorphism if and only if it is
-already invertible in the source. -/
-theorem isUnit_natCast_iff {R S F : Type*} [Semiring R] [Semiring S] [FunLike F R S]
-    [RingHomClass F R S] (f : F) [IsLocalHom f] (n : ℕ) :
-    IsUnit (n : S) ↔ IsUnit (n : R) := by
-  rw [← map_natCast f, isUnit_map_iff]
-
-end TauCeti

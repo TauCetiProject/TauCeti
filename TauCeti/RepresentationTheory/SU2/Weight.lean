@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU2.SymmetricPower
-import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.ZpowInjective
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 

@@ -379,19 +379,6 @@ section Induction
 
 variable [CharP K 2]
 
-omit [AddCommGroup V] [Module K V] in
-/-- Over the field with two elements, the binary form `(p + q)² + q p` is anisotropic. -/
-private theorem eq_zero_and_eq_zero_of_natCard_eq_two (hcard : Nat.card K = 2) {p q : K}
-    (h : (p + q) * (p + q) + q * p = 0) : p = 0 ∧ q = 0 := by
-  have hK := (natCard_eq_two_iff_forall_eq_or_eq (zero_ne_one (α := K))).mp hcard
-  have h11 : (1 : K) + 1 = 0 := CharTwo.add_self_eq_zero 1
-  rcases hK p with rfl | rfl <;> rcases hK q with rfl | rfl
-  · exact ⟨rfl, rfl⟩
-  · simp at h
-  · simp at h
-  · rw [h11] at h
-    simp at h
-
 omit [CharP K 2] in
 /-- A subspace `W` is not exceptional if each of its singular vectors `u` whose pairings with a
 hyperbolic pair `h, h'` have vanishing product is `polar Q u h' • h + polar Q u h • h'`. Indeed, a
@@ -481,8 +468,12 @@ private theorem not_exc_orthogonal_span_pair_add {Q : QuadraticForm K V} {x y : 
       hQu] using congrArg Q hexp
   rw [mul_comm] at hCD
   rw [huy₀, hCD, add_zero] at hQ
-  obtain ⟨h₁, h₂⟩ := eq_zero_and_eq_zero_of_natCard_eq_two hcard (p := polar Q u (x 1))
-    (q := polar Q u (y 1)) (by linear_combination -hQ)
+  have hv0 : ![polar Q u (x 1), polar Q u (y 1)] = 0 :=
+    anisotropic_binaryQuadraticForm_one_one_of_natCard_eq_two hcard _ (by
+      simp only [binaryQuadraticForm_apply, Matrix.cons_val_zero, Matrix.cons_val_one, one_mul]
+      linear_combination -hQ - polar Q u (x 1) * polar Q u (y 1) * CharTwo.two_eq_zero (R := K))
+  have h₁ : polar Q u (x 1) = 0 := congrFun hv0 0
+  have h₂ : polar Q u (y 1) = 0 := congrFun hv0 1
   simpa only [huy₀, h₁, h₂, add_zero, zero_smul, zero_add] using hexp
 
 omit [CharP K 2] in

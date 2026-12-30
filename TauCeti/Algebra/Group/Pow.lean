@@ -12,12 +12,11 @@ public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Order.Directed
-import Mathlib.Algebra.Group.Commute.Units
 import Mathlib.Algebra.Group.Nat.Defs
-import Mathlib.Algebra.Group.Units.Hom
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Ring.Nat
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Data.Nat.Carry
 import TauCeti.Data.Nat.Periodic.Basic
 
@@ -260,11 +259,7 @@ theorem zpow_neg_eq_zpow_of_zpow_add_eq_one {M : Type*} [DivisionMonoid M] {a : 
   obtain hmk | hmk := eq_or_ne (m + k) 0
   · congr 1
     omega
-  have hpow : a ^ (m + k).natAbs = 1 := by
-    rcases Int.natAbs_eq (m + k) with h' | h'
-    · rwa [← zpow_natCast, ← h']
-    · rw [← inv_inv (a ^ (m + k).natAbs), ← zpow_natCast, ← zpow_neg, ← h', h, inv_one]
-  obtain ⟨u, rfl⟩ := (isUnit_pow_iff (Int.natAbs_ne_zero.2 hmk)).1 (hpow ▸ isUnit_one)
+  obtain ⟨u, rfl⟩ := (isUnit_zpow_iff hmk).1 (h ▸ isUnit_one)
   have hu : u ^ (m + k) = 1 := Units.ext (by simpa using h)
   have hmk' : u ^ (-m) = u ^ k := by
     rw [← mul_one (u ^ (-m)), ← hu, ← zpow_add, neg_add_cancel_left]

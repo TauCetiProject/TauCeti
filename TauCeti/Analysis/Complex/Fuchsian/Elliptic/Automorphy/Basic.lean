@@ -298,7 +298,7 @@ theorem automorphyFrame_smul (k : ℤ) (r : ℕ) (q : stabilizer Γ z) {g : SL(2
   set c₀ := denom (Matrix.SpecialLinearGroup.mapGL ℝ g) z
   -- the constant picked up by `(τ - conj z) ^ (-k)` cancels the rotation of `u ^ r`
   have hc₀ : c₀ ^ (-k) * (c₀ ^ (-2 : ℤ)) ^ r = 1 := by
-    rw [← zpow_natCast, ← zpow_mul, neg_mul, zpow_neg_eq_zpow_of_zpow_add_eq_one hk]
+    rw [← zpow_neg_natCast_mul c₀ r 2, mul_comm (r : ℤ) 2, zpow_neg_eq_zpow_of_zpow_add_eq_one hk]
     exact zpow_neg_mul_zpow_self k (denom_ne_zero _ _)
   rw [automorphyFrame_def, automorphyFrame_def, coordinate_smul,
     coe_stabilizerRotation_eq_denom_zpow q hg, coe_smul_stabilizerBall_of_coe_eq q hg,
@@ -420,7 +420,7 @@ theorem automorphyUntwist_smul_coordinate
   set c₀ := denom (Matrix.SpecialLinearGroup.mapGL ℝ g) z
   set D := denom (Matrix.SpecialLinearGroup.mapGL ℝ g) (τ : ℍ)
   have h₁ : c₀ ^ k = (c₀ ^ (-2 : ℤ)) ^ r := by
-    rw [← zpow_natCast, ← zpow_mul, neg_mul]
+    rw [← zpow_neg_natCast_mul c₀ r 2, mul_comm (r : ℤ) 2]
     exact (zpow_neg_eq_zpow_of_zpow_add_eq_one (hk g hgΓ' hgz)).symm
   have h₂ : D ^ (-k) * D ^ k = 1 := zpow_neg_mul_zpow_self k (denom_ne_zero _ _)
   rw [hζ, automorphyUntwist_coordinate, automorphyUntwist_coordinate,

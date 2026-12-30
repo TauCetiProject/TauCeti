@@ -243,15 +243,6 @@ end Nat
 
 namespace TauCeti
 
-/-- A type with two distinct elements `a ≠ b` has cardinality two if and only if every element is
-`a` or `b`. -/
-theorem natCard_eq_two_iff_forall_eq_or_eq {α : Type*} {a b : α} (hab : a ≠ b) :
-    Nat.card α = 2 ↔ ∀ d : α, d = a ∨ d = b := by
-  rw [Nat.card_eq_two_iff' a]
-  exact ⟨fun ⟨_, _, huniq⟩ d ↦ (eq_or_ne d a).imp_right fun hda ↦
-    (huniq d hda).trans (huniq b hab.symm).symm,
-    fun h ↦ ⟨b, hab.symm, fun y hy ↦ (h y).resolve_left hy⟩⟩
-
 /-- The function-space cardinality is bounded by the codomain cardinality raised to the
 cardinality of the domain, even when the domain is infinite. In that case the exponent is zero
 and the function space is either subsingleton or infinite. -/
@@ -408,6 +399,19 @@ theorem eq_or_eq_of_card_le_two {K : Type*} [Finite K] (hK : Nat.card K ≤ 2)
   omega
 
 end Finite
+
+namespace TauCeti
+
+/-- A type with two distinct elements `a ≠ b` has cardinality two if and only if every element is
+`a` or `b`. -/
+theorem natCard_eq_two_iff_forall_eq_or_eq {α : Type*} {a b : α} (hab : a ≠ b) :
+    Nat.card α = 2 ↔ ∀ d : α, d = a ∨ d = b := by
+  refine ⟨fun h ↦ ?_, fun h ↦
+    (Nat.card_eq_two_iff' a).2 ⟨b, hab.symm, fun y hy ↦ (h y).resolve_left hy⟩⟩
+  have : Finite α := Nat.finite_of_card_ne_zero (by omega)
+  exact Finite.eq_or_eq_of_card_le_two h.le hab
+
+end TauCeti
 
 namespace Fintype
 

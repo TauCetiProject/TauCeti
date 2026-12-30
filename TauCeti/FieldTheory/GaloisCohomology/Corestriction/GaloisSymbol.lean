@@ -332,7 +332,8 @@ theorem corestriction_resMap_kummerMapCanonical (hn : IsUnit (n : L)) (b : Lˣ) 
     ContinuousCohomology.corestriction (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup
         (KummerCoeff K n) (isOpen_fixingSubgroup_fieldRange K L σ) 1
       (_root_.ContinuousCohomology.resMap ψ pair1 1 (kummerMapCanonical L n hn b).toAdd) =
-      (kummerMapCanonical K n ((isUnit_natCast_iff (algebraMap K L) n).1 hn)
+      (kummerMapCanonical K n
+        (IsUnit.of_map (algebraMap K L) (n : K) (by simpa only [map_natCast] using hn))
         (Algebra.normUnits K b)).toAdd := by
   rw [explicitIso_kummerMap, explicitIso_kummerMap, explicitH1AddEquivContinuousCohomology_map,
     ContinuousCohomology.explicitH1AddEquivContinuousCohomology_corestriction,
