@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.Data.Fin.Basic
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.FDRep.Prod
 import TauCeti.RepresentationTheory.Induction.Mackey.SymmetricThree.Basic
@@ -36,6 +37,8 @@ public section
 open CategoryTheory
 
 namespace TauCeti
+
+section Character
 
 -- The Mackey summand and character decomposition APIs use one universe for the field and group.
 variable (k : Type) [Field k] (a : Fin 3)
@@ -131,21 +134,29 @@ theorem character_resFDRep_indFDRep_sign_stabilizer_perm_fin_three_eq_one_add (x
     simp [hx, hval, signLinearCharacter_swap hidx]
     ring
 
+end Character
+
+variable (k : Type*) [Field k] (a : Fin 3)
+
+local notation "H" => MulAction.stabilizer (Equiv.Perm (Fin 3)) a
+local notation "χ" => MonoidHom.comp (signLinearCharacter k (Fin 3)) (Subgroup.subtype H)
+
 /-- When `2 ≠ 0`, the sign representation induced from a point stabilizer of `S₃`
 restricts to the trivial representation plus two copies of sign. In characteristic two
 the right side is trivial but the stabilizer still exchanges two basis vectors. -/
 theorem nonempty_iso_resFDRep_indFDRep_sign_stabilizer_perm_fin_three [NeZero (2 : k)] :
-    Nonempty ((H).resFDRep (indFDRep A) ≅
-      FDRep.of (Representation.trivial k H k) ⊞ (A ⊞ A)) := by
-  rw [nonempty_fdRepIso_iff, Subgroup.resFDRep_ρ]
-  let e := (indFDRepSignStabilizerEquivFinThree k a).res (H).subtype
+    Nonempty ((H).resFDRep (indFDRep (FDRep.ofLinearCharacter χ)) ≅
+      FDRep.of (Representation.trivial k H k) ⊞
+        (FDRep.ofLinearCharacter χ ⊞ FDRep.ofLinearCharacter χ)) := by
+  rw [FDRep.ofLinearCharacter_def, nonempty_fdRepIso_iff, Subgroup.resFDRep_ρ]
+  let e := (indFDRepLinearCharacterStabilizerEquiv a (signLinearCharacter k (Fin 3))).res
+    (H).subtype
   let T := FDRep.of (Representation.trivial k H k)
-  let s := FDRep.isoToEquiv (eqToIso (FDRep.ofLinearCharacter_def χ))
-  let b := (FDRep.biprodEquivProd T (A ⊞ A)).trans
-    ((Representation.Equiv.refl T.ρ).prodCongr
-      ((FDRep.biprodEquivProd A A).trans (s.prodCongr s)))
+  let S := FDRep.of (Representation.ofLinearCharacter χ)
+  let b := (FDRep.biprodEquivProd T (S ⊞ S)).trans
+    ((Representation.Equiv.refl T.ρ).prodCongr (FDRep.biprodEquivProd S S))
   refine ⟨(e.trans ?_).trans b.symm⟩
-  simp only [T, FDRep.of_ρ']
+  simp only [T, S, FDRep.of_ρ']
   -- The difference of the exchanged coordinates is fixed; their sum and the
   -- coordinate at the fixed point both transform by sign.
   let p := (MonoidAlgebra.basis (Fin 3) k).coord
@@ -160,9 +171,9 @@ theorem nonempty_iso_resFDRep_indFDRep_sign_stabilizer_perm_fin_three [NeZero (2
     obtain ⟨he, ha, hs⟩ := hv
     rw [he, ← two_mul] at hs
     have hz := (mul_eq_zero.mp hs).resolve_left (NeZero.ne (2 : k))
-    have cover : ∀ i j : Fin 3, j = i ∨ j = i + 1 ∨ j = i + 2 := by decide
-    ext i
-    rcases cover a i with rfl | rfl | rfl <;> simp [ha, he, hz]
+    refine MonoidAlgebra.coeff_eq_zero.mp (DFunLike.coe_injective ?_)
+    rw [FunLike.coe_zero]
+    exact funext_fin_three a ha (he.trans hz) hz
   have : Module.Finite k (MonoidAlgebra k (Fin 3)) :=
     Module.Finite.of_basis (MonoidAlgebra.basis (Fin 3) k)
   have hdim : Module.finrank k (MonoidAlgebra k (Fin 3)) = Module.finrank k (k × k × k) := by
@@ -176,7 +187,9 @@ theorem nonempty_iso_resFDRep_indFDRep_sign_stabilizer_perm_fin_three [NeZero (2
   rcases (mem_stabilizer_perm_fin_three_iff a _).mp x.property with hx | hx
   · simp [hx]
   · have hidx : ∀ i : Fin 3, i + 1 ≠ i + 2 := by decide
-    have hfix : Equiv.swap (a + 1) (a + 2) a = a := swap_mem_stabilizer_perm_fin_three a
+    have hfix : Equiv.swap (a + 1) (a + 2) a = a := by
+      simpa only [MulAction.mem_stabilizer_iff, Equiv.Perm.smul_def] using
+        swap_mem_stabilizer_perm_fin_three a
     rw [hx, Representation.charTwist_apply_apply, signLinearCharacter_swap (hidx a)]
     simp only [Units.val_neg, Units.val_one, MonoidAlgebra.coeff_smul_apply, smul_eq_mul,
       neg_one_mul, Representation.coeff_ofMulAction, Equiv.swap_inv, Equiv.Perm.smul_def,
