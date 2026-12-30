@@ -18,7 +18,9 @@ keeps the edges with an endpoint at distance strictly less than the radius.
 
 The ball of radius `1` of the triangle on the sphere consists of the two edges at the root vertex:
 the edge between the two neighbours of the root vertex, both at distance `1`, is dropped. The ball
-is the path of two edges rooted at its middle vertex, whose only face has degree `4`.
+is the path of two edges rooted at its middle vertex, whose only face has degree `4`. The largest
+distance from the root vertex is `1`, and the triangle is its own ball of every radius `r ≥ 2`. The
+ball of radius `1` of each of its balls of positive radius is this path.
 -/
 
 open Equiv
@@ -85,8 +87,8 @@ theorem isSubmapOn_cherry :
     revert x
     decide
 
--- The ball of radius `1` of the triangle is the path of two edges, rooted at its middle vertex.
-example : RootedMap.ball 1
+/-- The ball of radius `1` of the triangle is the path of two edges, rooted at its middle vertex. -/
+theorem ball_one_triangle : RootedMap.ball 1
       (.ofClass (n := 2) (RootedClass.mk (rootDart 2)
         ⟨triangle, isPlanar_triangle.isConnected⟩)) =
     .ofClass (n := 1) (RootedClass.mk (rootDart 1) ⟨cherry, isPlanar_cherry.isConnected⟩) := by
@@ -95,5 +97,37 @@ example : RootedMap.ball 1
 
 -- The only face of this ball has degree `4`, while the two faces of the triangle have degree `3`.
 example (d : Fin 4) : cherry.faceDegree d = 4 := isQuadrangulation_iff.1 isQuadrangulation_cherry d
+
+/-- The largest distance from the root vertex of the triangle is `1`. -/
+theorem eccent_graph_triangle : triangle.graph.eccent (triangle.vertexOf 0) = 1 := by
+  have hne : triangle.vertexOf 0 ≠ triangle.vertexOf 1 := by
+    rw [Ne, vertexOf_eq_vertexOf_iff, triangle_σ]
+    decide
+  have : Nontrivial triangle.Vertex := nontrivial_of_ne _ _ hne
+  rw [SimpleGraph.eccent_eq_one_iff]
+  intro v hv
+  obtain ⟨d, rfl⟩ := triangle.vertexOf_surjective v
+  rw [triangle.graph_adj_iff_exists_dart]
+  refine ⟨hv, ?_⟩
+  simp only [Ne, vertexOf_eq_vertexOf_iff, triangle_σ] at hv
+  simp only [vertexOf_eq_vertexOf_iff, triangle_σ, triangle_α]
+  revert d hv
+  decide
+
+-- The triangle is its own ball of every radius larger than `1`.
+example {r : ℕ} (hr : 1 < r) : RootedMap.ball r
+      (.ofClass (n := 2) (RootedClass.mk (rootDart 2)
+        ⟨triangle, isPlanar_triangle.isConnected⟩)) =
+    .ofClass (RootedClass.mk (rootDart 2) ⟨triangle, isPlanar_triangle.isConnected⟩) := by
+  refine RootedMap.ball_ofClass_mk_eq_self_of_eccent_lt ?_
+  rw [eccent_graph_triangle]
+  exact_mod_cast hr
+
+-- The ball of radius `1` of every ball of positive radius of the triangle is the path of two edges.
+example {R : ℕ} (hR : 1 ≤ R) : RootedMap.ball 1 (RootedMap.ball R
+      (.ofClass (n := 2) (RootedClass.mk (rootDart 2)
+        ⟨triangle, isPlanar_triangle.isConnected⟩))) =
+    .ofClass (n := 1) (RootedClass.mk (rootDart 1) ⟨cherry, isPlanar_cherry.isConnected⟩) := by
+  rw [RootedMap.ball_ball hR, ball_one_triangle]
 
 end TauCeti.Examples.Ball
