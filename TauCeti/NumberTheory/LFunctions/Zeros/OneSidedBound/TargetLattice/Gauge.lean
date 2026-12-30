@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Lift
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice.Definite
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.TwistedLattice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Reindex
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -26,7 +27,7 @@ Restricting `TauCeti.OneSidedBound.AdmissibleData.lowerChainAtLevel` to the good
 `D.goodForms` on `Y_0` and transporting its values along `eqv` gives the family of lifts
 `TauCeti.OneSidedBound.AdmissibleData.lowerChainOnGoodForms` into the algebraic modular forms of
 Schur–Weyl weight `(μ, e)` on `FramedHermitianSpace.standard E (Fin n)`. Applying
-`TauCeti.CMType.twistedLatticeOfIntegralForms` to this family assembles the §5.1 **target lattice**
+`TauCeti.CMType.twistedLatticeOfIntegralForms` to this family assembles the **target lattice**
 `TauCeti.OneSidedBound.AdmissibleData.targetLattice` on the good forms: a good form is integral at
 a prime-adic pair `ι` exactly when, for every `m`-fold twist `ξ` allowed at the prime of `ι` (i.e.
 with norm of its modulus prime to it), its transported lower chain lift is a form of gauge at most
@@ -45,7 +46,7 @@ the gauge condition reduces to a coordinate test. The gauge condition needs neit
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainOnGoodForms`: the lower chain `lowerChainAtLevel`
   restricted to `D.goodForms` on `Y_0` and transported along `eqv` to the standard definite space
   on `Fin n` with `CMType.schurWeightRep`.
-* `TauCeti.OneSidedBound.AdmissibleData.targetLattice`: the §5.1 twisted lattice on `D.goodForms`
+* `TauCeti.OneSidedBound.AdmissibleData.targetLattice`: the twisted lattice on `D.goodForms`
   assembled from `lowerChainOnGoodForms` with gauge integrality.
 
 ## Main results
@@ -53,7 +54,7 @@ the gauge condition reduces to a coordinate test. The gauge condition needs neit
 * `TauCeti.OneSidedBound.AdmissibleData.adelicFunction_lowerChainOnGoodForms_reindexEquivOfEq`:
   the adelic scalar coefficient with `v` of the transported lower chain at the reindexed adelic
   point is `lowerChainUpTo` at the original adelic point.
-* `TauCeti.OneSidedBound.AdmissibleData.inner_v_lowerChainOnGoodForms_apply`: the `v`-component of
+* `TauCeti.OneSidedBound.AdmissibleData.inner_lowerChainOnGoodForms_apply`: the `v`-component of
   the transported lower chain at `g` is the scalar lower chain `lowerChainUpTo` at the reindexed
   finite adelic point.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_integralVectors_targetLattice_iff`: a good form is
@@ -162,25 +163,19 @@ private theorem transportLowerChainForm_equivariant [DecidableEq (InfinitePlace 
       ((FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding γ) =
       (D.gridSpace W 0 false 0 (2 ^ D.e)).finiteRationalEmbedding γ' := by
     apply Subtype.ext
-    rw [finiteAdelicUnitaryGroup.coe_reindexEquiv_symm,
-      FramedHermitianSpace.coe_finiteRationalEmbedding_standard,
-      FramedHermitianSpace.coe_finiteRationalEmbedding,
-      D.frame_gridSpace_lowerChain_end W, Prod.snd_one, inv_one, one_mul, mul_one]
     apply Units.ext
     ext i j
-    simp [γ', Equiv.coe_reindexGL, GeneralLinearGroup.map_apply]
+    simp [γ', FramedHermitianSpace.coe_finiteRationalEmbedding,
+      D.frame_gridSpace_lowerChain_end W, Equiv.coe_reindexGL, GeneralLinearGroup.map_apply]
   have hinf : infiniteAdelicUnitaryGroup.reindexEquiv E eqv
       (D.gridSign_lowerChain_end_comp_symm eqv)
       ((D.gridSpace W 0 false 0 (2 ^ D.e)).infiniteRationalEmbedding γ') =
       (FramedHermitianSpace.standard E (Fin n)).infiniteRationalEmbedding γ := by
     apply Subtype.ext
-    rw [infiniteAdelicUnitaryGroup.coe_reindexEquiv,
-      FramedHermitianSpace.coe_infiniteRationalEmbedding_standard,
-      FramedHermitianSpace.coe_infiniteRationalEmbedding,
-      D.frame_gridSpace_lowerChain_end W, Prod.fst_one, inv_one, one_mul, mul_one]
     apply Units.ext
     ext i j
-    simp [γ', Equiv.coe_reindexGL, GeneralLinearGroup.map_apply]
+    simp [γ', FramedHermitianSpace.coe_infiniteRationalEmbedding,
+      D.frame_gridSpace_lowerChain_end W, Equiv.coe_reindexGL, GeneralLinearGroup.map_apply]
   rw [map_mul, hfin, φ.val.prop γ']
   simp only [FramedHermitianSpace.coefficientRep_apply, reindexedSchurWeightRep,
     Representation.toContRepresentation_toRepresentation, MonoidHom.comp_apply]
@@ -219,8 +214,10 @@ private theorem transportLowerChainForm_mem [DecidableEq (InfinitePlace E)]
     exact hU₀ _ hu _
   · dsimp only
     rw [map_mul]
-    have hk' := D.mem_chainLevel_comp_symm eqv (D.lowerChainBlockNumber (2 ^ D.e)) ξ k.prop
-    rw [hlev ⟨_, hk'⟩, D.chainLevelChar_comp_symm eqv (D.lowerChainBlockNumber (2 ^ D.e)) ξ k]
+    have hk' := (D.reindexEquiv_symm_mem_chainLevel_iff eqv
+      (D.lowerChainBlockNumber (2 ^ D.e)) ξ).2 k.prop
+    rw [hlev ⟨_, hk'⟩,
+      D.chainLevelChar_reindexEquiv_symm eqv (D.lowerChainBlockNumber (2 ^ D.e)) ξ k]
 
 private def transportLowerChainForm [DecidableEq (InfinitePlace E)]
     (W : WeilData (P.hostCMType (22 * D.e))) {n : ℕ}
@@ -242,7 +239,7 @@ private def transportLowerChainForm [DecidableEq (InfinitePlace E)]
   map_add' _ _ := by ext g; rfl
   map_smul' _ _ := by ext g; rfl
 
-/-! ### The §5.1 target lattice on `goodForms` -/
+/-! ### The target lattice on `goodForms` -/
 
 variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
   {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
@@ -273,6 +270,14 @@ variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
     MulChar (AlgebraicClosure
       (ResidueField (w.val.adicCompletionIntegers (P.hostField (22 * D.e))))) ℂ)
 
+include he in
+private theorem he_reindexedSchurWeightRep :
+    T.e false 0 (2 ^ D.e) = fun z ↦
+      (Module.finrank ℂ (WeylCoord (fun _ : InfinitePlace E ↦ n) μ) : ℂ) *
+        ⟪v, D.reindexedSchurWeightRep eqv μ e z v⟫_ℂ :=
+  he.trans (funext fun z ↦ by
+    simp [reindexedSchurWeightRep, Representation.toContRepresentation_apply])
+
 /-- **The lower chain on good forms, transported to the standard definite space on `Fin n`:**
 restricts `lowerChainAtLevel` to `D.goodForms` on `Y_0` and transports its values along `eqv` to
 algebraic modular forms of Schur–Weyl weight `(μ, e)` on `FramedHermitianSpace.standard E (Fin n)`
@@ -291,10 +296,23 @@ def lowerChainOnGoodForms (ξ : Twists)
       (D.continuous_reindexedSchurWeightRep eqv μ e)
       (D.isUnitary_reindexedSchurWeightRep eqv μ e)
       (D.isIrreducible_reindexedSchurWeightRep eqv hμ_rows e)
-      hv hμ (he.trans (funext fun z ↦ by
-        simp [reindexedSchurWeightRep, Representation.toContRepresentation_apply]))
+      hv hμ (D.he_reindexedSchurWeightRep T eqv μ e he)
       hυ ξ hχ θ hθ) ∘ₗ
     (D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_good).subtype
+
+private theorem lowerChainOnGoodForms_apply (ξ : Twists)
+    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
+    (y : D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_good)
+    (g : finiteAdelicUnitaryGroup E (Fin n)) :
+    (D.lowerChainOnGoodForms h₄ h₇ W T eqv μ e hμ_rows hv hμ he hυ θ hθ T_good ξ hχ y).val.val g =
+      (lowerChainAtLevel h₄ h₇ W T
+        (D.continuous_reindexedSchurWeightRep eqv μ e)
+        (D.isUnitary_reindexedSchurWeightRep eqv μ e)
+        (D.isIrreducible_reindexedSchurWeightRep eqv hμ_rows e)
+        hv hμ (D.he_reindexedSchurWeightRep T eqv μ e he)
+        hυ ξ hχ θ hθ y.val).val.val ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm g) :=
+  rfl
 
 /-- The adelic scalar coefficient with `v` of `lowerChainOnGoodForms` at the reindexed adelic
 point is the scalar lower chain `lowerChainUpTo` at the original adelic point. -/
@@ -302,52 +320,27 @@ theorem adelicFunction_lowerChainOnGoodForms_reindexEquivOfEq (ξ : Twists)
     (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
     (y : D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_good)
-    (h : D.gridSign false 0 0 (2 ^ D.e) ∘ eqv.symm = 1)
     (g : adelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) :
     Representation.adelicFunction ((P.hostCMType (22 * D.e)).schurWeightRep n μ e)
         (innerSL ℂ v).toLinearMap
         (D.lowerChainOnGoodForms h₄ h₇ W T eqv μ e hμ_rows hv hμ he hυ θ hθ T_good ξ hχ y).val.val
-        (adelicUnitaryGroup.reindexEquivOfEq E eqv h g) =
+        (adelicUnitaryGroup.reindexEquivOfEq E eqv (by rw [D.gridSign_lowerChain_end]; rfl) g) =
       (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) y.val).val g := by
-  have hinf : adelicUnitaryGroup.infinitePart E 1
-        (adelicUnitaryGroup.reindexEquivOfEq E eqv h g) =
-      infiniteAdelicUnitaryGroup.reindexEquiv E eqv h (adelicUnitaryGroup.infinitePart E _ g) := by
-    apply Subtype.ext
-    simp [adelicUnitaryGroup.coe_infinitePart]
-  have hfin : adelicUnitaryGroup.finitePart E 1
-        (adelicUnitaryGroup.reindexEquivOfEq E eqv h g) =
-      finiteAdelicUnitaryGroup.reindexEquiv E eqv (adelicUnitaryGroup.finitePart E _ g) := by
-    apply Subtype.ext
-    simp [adelicUnitaryGroup.coe_finitePart]
   have hsc := congrFun (D.scalarCoefficient_lowerChain h₄ h₇ W T
     (D.continuous_reindexedSchurWeightRep eqv μ e)
     (D.isUnitary_reindexedSchurWeightRep eqv μ e)
     (D.isIrreducible_reindexedSchurWeightRep eqv hμ_rows e)
-    hv hμ (he.trans (funext fun z ↦ by
-      simp [reindexedSchurWeightRep, Representation.toContRepresentation_apply]))
+    hv hμ (D.he_reindexedSchurWeightRep T eqv μ e he)
     υ ξ hχ θ hθ y.val) g
   rw [FramedHermitianSpace.scalarCoefficient_apply, Representation.adelicFunction_apply] at hsc
-  rw [Representation.adelicFunction_apply, hinf, hfin]
-  have hval :
-      (D.lowerChainOnGoodForms h₄ h₇ W T eqv μ e hμ_rows hv hμ he hυ θ hθ T_good ξ hχ y).val.val
-        (finiteAdelicUnitaryGroup.reindexEquiv E eqv (adelicUnitaryGroup.finitePart E _ g)) =
-      (lowerChain h₄ h₇ W T
-        (D.continuous_reindexedSchurWeightRep eqv μ e)
-        (D.isUnitary_reindexedSchurWeightRep eqv μ e)
-        (D.isIrreducible_reindexedSchurWeightRep eqv hμ_rows e)
-        hv hμ (he.trans (funext fun z ↦ by
-          simp [reindexedSchurWeightRep, Representation.toContRepresentation_apply]))
-        υ ξ hχ θ hθ y.val).val.val (adelicUnitaryGroup.finitePart E _ g) := by
-    change (lowerChainAtLevel h₄ h₇ W T _ _ _ _ _ _ _ _ _ _ _ y.val).val.val
-      ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm
-        (finiteAdelicUnitaryGroup.reindexEquiv E eqv (adelicUnitaryGroup.finitePart E _ g))) = _
-    rw [ContinuousMulEquiv.symm_apply_apply, coe_lowerChainAtLevel_apply]
-  rw [hval, ← map_inv]
+  rw [Representation.adelicFunction_apply, adelicUnitaryGroup.infinitePart_reindexEquivOfEq,
+    adelicUnitaryGroup.finitePart_reindexEquivOfEq, D.lowerChainOnGoodForms_apply,
+    ContinuousMulEquiv.symm_apply_apply, coe_lowerChainAtLevel_apply, ← map_inv]
   simpa [reindexedSchurWeightRep, Representation.toContRepresentation_toRepresentation] using hsc
 
 /-- The `v`-component of `lowerChainOnGoodForms` at `g` is the scalar lower chain `lowerChainUpTo`
 evaluated at the reindexed finite adelic point. -/
-theorem inner_v_lowerChainOnGoodForms_apply (ξ : Twists)
+theorem inner_lowerChainOnGoodForms_apply (ξ : Twists)
     (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
     (y : D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_good)
@@ -358,17 +351,9 @@ theorem inner_v_lowerChainOnGoodForms_apply (ξ : Twists)
         (adelicUnitaryGroup.ofFinite E _
           ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm g)) := by
   have h := D.adelicFunction_lowerChainOnGoodForms_reindexEquivOfEq h₄ h₇ W T eqv μ e hμ_rows hv hμ
-    he hυ θ hθ T_good ξ hχ y (D.gridSign_lowerChain_end_comp_symm eqv)
+    he hυ θ hθ T_good ξ hχ y
     (adelicUnitaryGroup.ofFinite E _ ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm g))
-  have hpt : adelicUnitaryGroup.reindexEquivOfEq E eqv (D.gridSign_lowerChain_end_comp_symm eqv)
-      (adelicUnitaryGroup.ofFinite E _ ((finiteAdelicUnitaryGroup.reindexEquiv E eqv).symm g)) =
-      adelicUnitaryGroup.ofFinite E _ g := by
-    apply Subtype.ext
-    ext <;> simp [adelicUnitaryGroup.coe_ofFinite]
-  rw [hpt, Representation.adelicFunction_apply, adelicUnitaryGroup.infinitePart_ofFinite,
-    adelicUnitaryGroup.finitePart_ofFinite, inv_one, map_one, one_apply_eq_self,
-    ContinuousLinearMap.coe_coe, innerSL_apply_apply] at h
-  exact h
+  simpa [Representation.adelicFunction_apply] using h
 
 variable
   (hχ : ∀ ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) (2 ^ D.e),
@@ -376,12 +361,6 @@ variable
       (P.hostField (22 * D.e)),
     x.val ∈ IdeleGroup.principalSubgroup (𝓞 (P.hostField (22 * D.e))) (P.hostField (22 * D.e)) →
       D.gridChar υ ξ true j r x = 1)
-  [∀ ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) (2 ^ D.e),
-    Fintype (DoubleCoset.Quotient
-      ((FramedHermitianSpace.standard (P.hostField (22 * D.e)) (Fin n)).finiteRationalPoints :
-        Set (finiteAdelicUnitaryGroup (P.hostField (22 * D.e)) (Fin n)))
-      (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ :
-        Set (finiteAdelicUnitaryGroup (P.hostField (22 * D.e)) (Fin n))))]
 
 local notation "Classes[" ξ "]" => DoubleCoset.Quotient
   (FramedHermitianSpace.finiteRationalPoints (FramedHermitianSpace.standard E (Fin n)) :
@@ -394,13 +373,14 @@ local notation "Forms[" ξ "]" => FramedHermitianSpace.algebraicModularFormsOfLe
   (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ)
   (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ)
 
-/-- **The §5.1 target lattice** on the good forms `D.goodForms` on `Y_0`: the twisted lattice
+/-- **The target lattice** on the good forms `D.goodForms` on `Y_0`: the twisted lattice
 assembled from `lowerChainOnGoodForms` with the class-sum inner product, the Weyl coordinates and
 Gram matrix of `TauCeti.CMType.twistedLatticeOfIntegralForms`, gauge integrality at each prime-adic
 pair `ι`, and a twist allowed at a prime exactly when the norm of its modulus is prime to it. It is
 an abbreviation so that the lemmas on `TauCeti.CMType.twistedLatticeOfIntegralForms` apply directly
 to it. -/
 abbrev targetLattice :
+    letI : ∀ ξ : Twists, Fintype Classes[ξ] := fun _ ↦ Fintype.ofFinite _
     letI : ∀ ξ : Twists, NormedAddCommGroup Forms[ξ] := fun ξ ↦
       (FramedHermitianSpace.standard E (Fin n)).levelClassNormedAddCommGroup
         ((P.hostCMType (22 * D.e)).schurWeightRep n μ e)
@@ -413,6 +393,7 @@ abbrev targetLattice :
         (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ)
     TwistedLattice (fun ξ : Twists ↦ Forms[ξ]) (Classes[1] × ∀ τ, BoundedSSYT n (μ τ))
       (D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_good) :=
+  letI : ∀ ξ : Twists, Fintype Classes[ξ] := fun _ ↦ Fintype.ofFinite _
   (P.hostCMType (22 * D.e)).twistedLatticeOfIntegralForms μ e
     (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm))
     (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm))
@@ -424,6 +405,7 @@ whose modulus has norm prime to the prime of `ι`, its transported lower chain l
 gauge-integral form of that chain level and character. -/
 theorem mem_integralVectors_targetLattice_iff (ι : PrimePadicIso)
     {y : D.goodForms (D.gridSpace W 0 false 0 0) (T.μ false 0 0) (T.e false 0 0) T_good} :
+    letI : ∀ ξ : Twists, Fintype Classes[ξ] := fun _ ↦ Fintype.ofFinite _
     letI : ∀ ξ : Twists, NormedAddCommGroup Forms[ξ] := fun ξ ↦
       (FramedHermitianSpace.standard E (Fin n)).levelClassNormedAddCommGroup
         ((P.hostCMType (22 * D.e)).schurWeightRep n μ e)
@@ -439,8 +421,9 @@ theorem mem_integralVectors_targetLattice_iff (ι : PrimePadicIso)
         D.lowerChainOnGoodForms h₄ h₇ W T eqv μ e hμ_rows hv hμ he hυ θ hθ T_good ξ (hχ ξ) y ∈
           (P.hostCMType (22 * D.e)).integralFormsOfLevel μ e ι.prime ι.iso.toRingHom
             (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ)
-            (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ) :=
-  (P.hostCMType (22 * D.e)).mem_integralVectors_twistedLatticeOfIntegralForms_iff μ e
+            (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm) ξ) := by
+  let : ∀ ξ : Twists, Fintype Classes[ξ] := fun _ ↦ Fintype.ofFinite _
+  exact (P.hostCMType (22 * D.e)).mem_integralVectors_twistedLatticeOfIntegralForms_iff μ e
     (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm))
     (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e) ∘ eqv.symm))
     (fun ξ ↦ D.lowerChainOnGoodForms h₄ h₇ W T eqv μ e hμ_rows hv hμ he hυ θ hθ T_good ξ (hχ ξ))

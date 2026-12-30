@@ -32,6 +32,10 @@ subgroup `K₀`.
 * `TauCeti.CMType.unitaryAt_reindexEquiv`: reindexing commutes with reading components.
 * `TauCeti.finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff`: reindexing
   preserves the integral subgroup `K₀`.
+* `TauCeti.adelicUnitaryGroup.infinitePart_reindexEquivOfEq`,
+  `TauCeti.adelicUnitaryGroup.finitePart_reindexEquivOfEq`,
+  `TauCeti.adelicUnitaryGroup.reindexEquivOfEq_ofFinite`: reindexing the full adelic unitary group
+  commutes with `infinitePart`, `finitePart`, and `ofFinite`.
 
 ## Attribution
 
@@ -145,6 +149,40 @@ theorem reindexEquiv_mem_integralAdelicUnitaryGroup_iff (e : ι ≃ κ)
   exact ⟨fun h i j ↦ by simpa using h (e i) (e j), fun h i j ↦ h (e.symm i) (e.symm j)⟩
 
 end finiteAdelicUnitaryGroup
+
+namespace adelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+
+/-- Reindexing an adelic unitary matrix commutes with taking its archimedean part. -/
+@[simp]
+theorem infinitePart_reindexEquivOfEq (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
+    (g : adelicUnitaryGroup E s) :
+    infinitePart E t (reindexEquivOfEq E e h g) =
+      infiniteAdelicUnitaryGroup.reindexEquiv E e h (infinitePart E s g) := by
+  apply Subtype.ext
+  simp [coe_infinitePart]
+
+/-- Reindexing an adelic unitary matrix commutes with taking its finite part. -/
+@[simp]
+theorem finitePart_reindexEquivOfEq (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
+    (g : adelicUnitaryGroup E s) :
+    finitePart E t (reindexEquivOfEq E e h g) =
+      finiteAdelicUnitaryGroup.reindexEquiv E e (finitePart E s g) := by
+  apply Subtype.ext
+  simp [coe_finitePart]
+
+/-- Reindexing an embedded finite adelic unitary matrix reindexes the finite adelic matrix. -/
+@[simp]
+theorem reindexEquivOfEq_ofFinite (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    reindexEquivOfEq E e h (ofFinite E s g) =
+      ofFinite E t (finiteAdelicUnitaryGroup.reindexEquiv E e g) := by
+  apply Subtype.ext
+  ext <;> simp [coe_ofFinite]
+
+end adelicUnitaryGroup
 
 /-- Reindexing a point of `G_∞(s)` along `e` reindexes each of its components read through the
 CM type. -/

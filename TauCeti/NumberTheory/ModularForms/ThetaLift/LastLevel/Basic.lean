@@ -338,60 +338,71 @@ theorem lastLevelChar_eq_one_of_mem_principalUnitaryLevel {A : Type*} [CommMonoi
     lastLevelChar s χ g = 1 :=
   columnFixingLevelChar_eq_one_of_mem_principalUnitaryLevel s χ hN g hg
 
-/-- Reindexing along `e.symm` carries the last level for `b ∘ e.symm` into the last level
-for `b`. -/
-theorem mem_lastLevel_comp_symm {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {C Q : Finset (HeightOneSpectrum (𝓞 E))} (e : ι ≃ κ) (b : ι → β)
-    {k : finiteAdelicUnitaryGroup E κ} (hk : k ∈ lastLevel C Q (b ∘ e.symm)) :
-    (finiteAdelicUnitaryGroup.reindexEquiv E e).symm k ∈ lastLevel C Q b := by
+private theorem reindexEquiv_mem_lastLevel {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {C Q : Finset (HeightOneSpectrum (𝓞 E))} (e : ι ≃ κ) (b : κ → β)
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ lastLevel C Q (b ∘ e)) :
+    finiteAdelicUnitaryGroup.reindexEquiv E e k ∈ lastLevel C Q b := by
   obtain ⟨h, hh, hC, hQ⟩ := mem_lastLevel_iff.1 hk
+  have hmem : finiteAdelicUnitaryGroup.reindexEquiv E e h.val ∈
+      integralAdelicUnitaryGroup E κ :=
+    (finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff e).2 h.prop
+  refine mem_lastLevel_iff.2 ⟨⟨_, hmem⟩, by simp [hh], fun w hw ↦ ?_, fun w hw ↦ ?_⟩
+  · rw [integralAdelicUnitaryGroup.residueProj_reindexEquiv, hC w hw, map_one]
+  · rw [integralAdelicUnitaryGroup.residueProj_reindexEquiv]
+    have hsub : ((residueProj E ι w h).val.submatrix e.symm e.symm).BlockTriangular
+        ((b ∘ e) ∘ e.symm) := (hQ w hw).submatrix
+    simpa [Equiv.coe_reindexGL, Function.comp_assoc] using hsub
+
+/-- Reindexing along `e.symm` identifies the last level for `b` with that for `b ∘ e.symm`. -/
+@[simp] theorem reindexEquiv_symm_mem_lastLevel_iff {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {C Q : Finset (HeightOneSpectrum (𝓞 E))} (e : ι ≃ κ) (b : ι → β)
+    {k : finiteAdelicUnitaryGroup E κ} :
+    (finiteAdelicUnitaryGroup.reindexEquiv E e).symm k ∈ lastLevel C Q b ↔
+      k ∈ lastLevel C Q (b ∘ e.symm) := by
+  refine ⟨fun hk ↦ ?_, fun hk ↦ ?_⟩
+  · have hcomp : (b ∘ e.symm) ∘ e = b := by ext i; simp
+    have h := reindexEquiv_mem_lastLevel e (b ∘ e.symm) (hcomp.symm ▸ hk)
+    simpa using h
+  · rw [finiteAdelicUnitaryGroup.reindexEquiv_symm]
+    exact reindexEquiv_mem_lastLevel e.symm b hk
+
+private theorem coe_lastLevelResidue_reindexEquiv_symm {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {C Q : Finset (HeightOneSpectrum (𝓞 E))} (e : ι ≃ κ) (b : ι → β) (w : Q)
+    (k : lastLevel C Q (b ∘ e.symm)) :
+    ((lastLevelResidue w ⟨(finiteAdelicUnitaryGroup.reindexEquiv E e).symm k.val,
+        (reindexEquiv_symm_mem_lastLevel_iff e b).2 k.prop⟩).val.val : Matrix ι ι _) =
+      ((lastLevelResidue w k).val.val : Matrix κ κ _).submatrix e e := by
+  set h : integralAdelicUnitaryGroup E κ :=
+    Subgroup.inclusion (isUnitaryLevel_lastLevel C Q (b ∘ e.symm)).le_integralAdelicUnitaryGroup k
   have hmem : finiteAdelicUnitaryGroup.reindexEquiv E e.symm h.val ∈
       integralAdelicUnitaryGroup E ι :=
     (finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff e.symm).2 h.prop
-  refine mem_lastLevel_iff.2 ⟨⟨_, hmem⟩,
-    by simp [hh, finiteAdelicUnitaryGroup.reindexEquiv_symm], fun w hw ↦ ?_, fun w hw ↦ ?_⟩
-  · rw [integralAdelicUnitaryGroup.residueProj_reindexEquiv, hC w hw, map_one]
-  · rw [integralAdelicUnitaryGroup.residueProj_reindexEquiv]
-    have hsub : ((residueProj E κ w h).val.submatrix e e).BlockTriangular
-        ((b ∘ e.symm) ∘ e) := (hQ w hw).submatrix
-    simpa [Equiv.coe_reindexGL, Function.comp_assoc] using hsub
+  have h1 : (lastLevelResidue w ⟨(finiteAdelicUnitaryGroup.reindexEquiv E e).symm k.val,
+        (reindexEquiv_symm_mem_lastLevel_iff e b).2 k.prop⟩ : GL ι _) =
+      residueProj E ι w.val ⟨finiteAdelicUnitaryGroup.reindexEquiv E e.symm h.val, hmem⟩ := by
+    rw [coe_lastLevelResidue_apply]
+    congr 1
+    apply Subtype.ext
+    simp [h, finiteAdelicUnitaryGroup.reindexEquiv_symm]
+  have h12 := congrArg Units.val
+    (h1.trans (integralAdelicUnitaryGroup.residueProj_reindexEquiv e.symm w.val h))
+  simpa [h, coe_lastLevelResidue_apply, Equiv.coe_reindexGL] using h12
 
 /-- Reindexing along `e.symm` preserves the last-level character. -/
-theorem lastLevelChar_comp_symm {A : Type*} [CommMonoid A] {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {C Q : Finset (HeightOneSpectrum (𝓞 E))} (e : ι ≃ κ) (b : ι → β) (s : Finset β)
+theorem lastLevelChar_reindexEquiv_symm {A : Type*} [CommMonoid A] {κ : Type*} [Fintype κ]
+    [DecidableEq κ] {C Q : Finset (HeightOneSpectrum (𝓞 E))} (e : ι ≃ κ) (b : ι → β)
+    (s : Finset β)
     (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A)
     (k : lastLevel C Q (b ∘ e.symm)) :
     lastLevelChar s χ ⟨(finiteAdelicUnitaryGroup.reindexEquiv E e).symm k.val,
-        mem_lastLevel_comp_symm e b k.prop⟩ =
+        (reindexEquiv_symm_mem_lastLevel_iff e b).2 k.prop⟩ =
       lastLevelChar s χ k := by
   simp only [lastLevelChar_apply]
   refine Finset.prod_congr rfl fun w _ ↦ Finset.prod_congr rfl fun a _ ↦ ?_
   congr 1
   apply Units.ext
-  simp only [GeneralLinearGroup.val_det_apply, BlockTriangularGroup.coe_diagBlock]
-  set k' : lastLevel C Q b :=
-    ⟨(finiteAdelicUnitaryGroup.reindexEquiv E e).symm k.val, mem_lastLevel_comp_symm e b k.prop⟩
-  have hres : ((lastLevelResidue w k').val.val : Matrix ι ι _) =
-      ((lastLevelResidue w k).val.val : Matrix κ κ _).submatrix e e := by
-    obtain ⟨h, hh, -, -⟩ := mem_lastLevel_iff.1 k.prop
-    have hmem : finiteAdelicUnitaryGroup.reindexEquiv E e.symm h.val ∈
-        integralAdelicUnitaryGroup E ι :=
-      (finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff e.symm).2 h.prop
-    have h1 : (lastLevelResidue w k' : GL ι _) =
-        residueProj E ι w.val ⟨finiteAdelicUnitaryGroup.reindexEquiv E e.symm h.val, hmem⟩ := by
-      refine (coe_lastLevelResidue_apply (C := C) (Q := Q) (b := b) w k').trans ?_
-      congr 1
-      apply Subtype.ext
-      change (k' : finiteAdelicUnitaryGroup E ι) = _
-      simp [k', hh, finiteAdelicUnitaryGroup.reindexEquiv_symm]
-    have h2 : (lastLevelResidue w k : GL κ _) = residueProj E κ w.val h := by
-      refine (coe_lastLevelResidue_apply (C := C) (Q := Q) (b := b ∘ e.symm) w k).trans ?_
-      congr 1
-      exact Subtype.ext hh.symm
-    have h12 := congrArg Units.val
-      (h1.trans (by rw [integralAdelicUnitaryGroup.residueProj_reindexEquiv, ← h2]))
-    simpa [Equiv.coe_reindexGL] using h12
-  rw [hres]
+  simp only [GeneralLinearGroup.val_det_apply, BlockTriangularGroup.coe_diagBlock,
+    coe_lastLevelResidue_reindexEquiv_symm]
   have hdet := Matrix.det_reindex_self
     (Equiv.subtypeEquivOfSubtype' (p := fun i ↦ b i = a.val) e).symm
     (((lastLevelResidue w k).val.val : Matrix κ κ _).toSquareBlock (b ∘ e.symm) a.val)

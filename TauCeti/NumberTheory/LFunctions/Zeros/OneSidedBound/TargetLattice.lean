@@ -43,9 +43,9 @@ forms of those levels, not the lattice of the chains of lifts of the target form
 
 * `TauCeti.OneSidedBound.AdmissibleData.chainLevelChar_one`: at the trivial twist the character
   of the level is trivial.
-* `TauCeti.OneSidedBound.AdmissibleData.mem_chainLevel_comp_symm`,
-  `TauCeti.OneSidedBound.AdmissibleData.chainLevelChar_comp_symm`: reindexing commutes with the
-  chain level and its character.
+* `TauCeti.OneSidedBound.AdmissibleData.reindexEquiv_symm_mem_chainLevel_iff`,
+  `TauCeti.OneSidedBound.AdmissibleData.chainLevelChar_reindexEquiv_symm`: reindexing commutes
+  with the chain level and its character.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_integralVectors_chainTargetLattice_iff`: a source
   vector is integral at a pair exactly when, for every twist allowed at its prime, the Weyl
   coordinates of the values of its lift at the class representatives are integral.
@@ -156,22 +156,23 @@ def chainLevelChar {ι : Type*} [Fintype ι] [DecidableEq ι] (blocks : ι → �
     D.chainLevelChar blocks 1 = 1 :=
   ThetaLift.lastLevelChar_empty_twist _ _
 
-/-- Reindexing along `e.symm` carries the chain level for `blocks ∘ e.symm` into the chain level
-for `blocks`. -/
-theorem mem_chainLevel_comp_symm {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+/-- Reindexing along `e.symm` identifies the chain level for `blocks` with that for
+`blocks ∘ e.symm`. -/
+@[simp] theorem reindexEquiv_symm_mem_chainLevel_iff {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] (e : ι ≃ κ) (blocks : ι → ℕ) (ξ : Twists)
-    {k : finiteAdelicUnitaryGroup E κ} (hk : k ∈ D.chainLevel (blocks ∘ e.symm) ξ) :
-    (finiteAdelicUnitaryGroup.reindexEquiv E e).symm k ∈ D.chainLevel blocks ξ :=
-  ThetaLift.mem_lastLevel_comp_symm e blocks hk
+    {k : finiteAdelicUnitaryGroup E κ} :
+    (finiteAdelicUnitaryGroup.reindexEquiv E e).symm k ∈ D.chainLevel blocks ξ ↔
+      k ∈ D.chainLevel (blocks ∘ e.symm) ξ :=
+  ThetaLift.reindexEquiv_symm_mem_lastLevel_iff e blocks
 
 /-- Reindexing along `e.symm` preserves the chain level character. -/
-theorem chainLevelChar_comp_symm {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+theorem chainLevelChar_reindexEquiv_symm {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] (e : ι ≃ κ) (blocks : ι → ℕ) (ξ : Twists)
     (k : D.chainLevel (blocks ∘ e.symm) ξ) :
     D.chainLevelChar blocks ξ ⟨(finiteAdelicUnitaryGroup.reindexEquiv E e).symm k.val,
-        D.mem_chainLevel_comp_symm e blocks ξ k.prop⟩ =
+        (D.reindexEquiv_symm_mem_chainLevel_iff e blocks ξ).2 k.prop⟩ =
       D.chainLevelChar (blocks ∘ e.symm) ξ k :=
-  ThetaLift.lastLevelChar_comp_symm e blocks _ _ k
+  ThetaLift.lastLevelChar_reindexEquiv_symm e blocks _ _ k
 
 /-! ### The twisted lattice of a family of lifts -/
 
