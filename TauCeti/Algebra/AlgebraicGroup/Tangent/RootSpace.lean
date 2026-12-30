@@ -725,11 +725,12 @@ end Derivation
 namespace TauCeti.CommHopfAlgCat
 
 variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k K] {f : H ⟶ K} {M : Type u} [CommGroup M]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)] [Module.Finite k (Bialgebra.CotangentSpace k K)]
+  {f : H ⟶ K} {M : Type u} [CommGroup M]
 
 /-- The differential of a homomorphism with étale kernel detects adjoint weight vectors.
 Both weights are indexed by the characters of the diagonalizable group in the source. -/
-theorem dualCotangentMap_mem_adjointWeightSpace_iff_of_etaleKernel [Algebra.FiniteType k H]
+theorem dualCotangentMap_mem_adjointWeightSpace_iff_of_etaleKernel
     (hker : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal))
     (π : K →ₐc[k] MonoidAlgebra k M) (α : M)
     (x : Module.Dual k (Bialgebra.CotangentSpace k K)) :

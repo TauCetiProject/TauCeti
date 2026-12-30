@@ -152,7 +152,7 @@ theorem _root_.BialgHom.exists_dual_cotangentSpace_eq_coeff (x : H →ₐc[R] Sy
       not_or, not_and] at hij hne
     rw [h i (by grind) (by grind), zero_mul]
   have h1 : coeff R n (x 1) = 0 := by
-    rw [map_one, ← pow_zero (SymmetricAlgebra.ι R R 1), coeff_pow, ite_eq_right hn.symm]
+    rw [map_one, coeff_one, ite_eq_right hn]
   -- The coefficient is a distribution of order at most one that vanishes on constants.
   let μ : ConvolutionDual R H :=
     WithConv.toConv (coeff R n ∘ₗ (x : H →ₐ[R] SymmetricAlgebra R R).toLinearMap)

@@ -52,6 +52,8 @@ of closed subgroups against a geometric radical.
 * `TauCeti.FiniteTypeCommHopfAlgCat.identityComponentPointsHom`: the inclusion on points.
 * `TauCeti.FiniteTypeCommHopfAlgCat.mem_range_identityComponentPointsHom_iff`: the corresponding
   characterization on rational points.
+* `BialgHom.range_mapDomain_le_quotientPointsSubgroup_identityComponentHopfIdeal`: on points, a
+  homomorphism from a connected affine group takes values in the points of the identity component.
 
 ## References
 
@@ -316,3 +318,18 @@ theorem mem_range_identityComponentPointsHom_iff
     exact RingHom.mem_ker.mp hker
 
 end TauCeti.FiniteTypeCommHopfAlgCat
+
+open TauCeti in
+/-- **The points of a connected subgroup lie in the identity component.** For a homomorphism from a
+connected affine group `L` to an affine group `G` of finite type over a field, the images of the
+points of `L` lie in the subgroup of points of `G°`. -/
+theorem BialgHom.range_mapDomain_le_quotientPointsSubgroup_identityComponentHopfIdeal
+    {k H L A : Type*} [Field k]
+    [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [CommRing L] [HopfAlgebra k L]
+    [ConnectedSpace (PrimeSpectrum L)] [CommRing A] [Algebra k A] (f : H →ₐc[k] L) :
+    (f.mapDomain (A := A)).range ≤ CommHopfAlgCat.quotientPointsSubgroup (.of k H)
+      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) (.of k A) := by
+  rintro _ ⟨g, rfl⟩
+  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff ..).mpr fun a ha ↦ ?_
+  have h : f a = 0 := HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker f ha
+  rw [BialgHom.mapDomain_apply_apply, h, map_zero]

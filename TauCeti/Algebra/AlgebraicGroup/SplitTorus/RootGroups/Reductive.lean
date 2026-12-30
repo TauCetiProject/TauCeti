@@ -10,12 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Cotangent
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
@@ -24,10 +21,11 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.Group.OneParameterGauss
 import TauCeti.Algebra.Ring.Card
+import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
-# Groups with a system of root groups are reductive
+# A reductivity criterion for groups with a system of root groups
 
 Let `G` be an affine group scheme of finite type over a commutative ring `R`, with a split maximal
 torus `T` and a system of root groups `x_i : 𝔾ₐ → G` for a reduced root datum `P`. This file proves
@@ -114,14 +112,10 @@ private theorem dualCotangentMap_injective_of_forall_ne {k : Type u} [Field k]
       Derivation.adjointWeightSpace π (χ o) := by
     refine Option.forall.mpr ⟨?_, fun i ↦ ?_⟩ <;> dsimp only [W, χ, Option.elim]
     · rw [← LinearMap.range_comp, ← Derivation.dualCotangentMap_comp, ← hπ]
-      simpa only [BialgHom.id_comp] using
-        π.range_dualCotangentMap_le_adjointWeightSpace_one (.id k _)
+      exact π.range_dualCotangentMap_self_le_adjointWeightSpace_one
     · rw [← LinearMap.range_comp, ← Derivation.dualCotangentMap_comp]
       exact (hx' i).range_dualCotangentMap_le
-  have hχ : Function.Injective χ := Option.injective_iff.mpr
-    ⟨Multiplicative.ofAdd.injective.comp P.root.injective, by
-      rintro ⟨i, hi⟩
-      exact P.ne_zero i (Multiplicative.ofAdd.injective hi)⟩
+  have hχ : Function.Injective χ := P.option_elim_ofAdd_root_injective
   have hbot (β) (hβ : β ∉ Set.range χ) : Derivation.adjointWeightSpace π β = ⊥ := by
     refine (Derivation.iSup_adjointWeightSpace_eq_top_iff π (· ∈ Set.range χ)).mp ?_ β hβ
     rw [eq_top_iff, ← LinearMap.range_eq_top.mpr hsurj, ← Submodule.map_top, ← hW,
@@ -138,10 +132,13 @@ private theorem dualCotangentMap_injective_of_forall_ne {k : Type u} [Field k]
   · exact hπ ▸ π.dualCotangentMap_injective_of_surjective hT
   · refine (hx' i).dualCotangentMap_injective (fun n hn ↦ hbot _ ?_) (hne i)
     have : n.AtLeastTwo := ⟨hn⟩
-    rintro ⟨_ | j, hj⟩
-    · exact (smul_eq_zero.mp (congrArg Multiplicative.toAdd hj.symm : n • P.root i = 0)).elim
+    -- As the root datum is reduced, `n • P.root i` is neither zero nor a root.
+    have hpow := ofAdd_nsmul n (P.root i)
+    rintro ⟨_ | j, hj⟩ <;> dsimp only [χ, Option.elim] at hj
+    · exact (smul_eq_zero.mp (ofAdd_eq_one.mp (hpow.trans hj.symm))).elim
         (Nat.ne_zero_of_lt hn) (P.ne_zero i)
-    · exact P.nsmul_notMem_range_root (n := n) (i := i) ⟨j, congrArg Multiplicative.toAdd hj⟩
+    · exact P.nsmul_notMem_range_root (n := n) (i := i)
+        ⟨j, Multiplicative.ofAdd.injective (hj.trans hpow.symm)⟩
 
 namespace RootGroups
 

@@ -12,6 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
 public import Mathlib.RingTheory.Etale.Descent
 public import Mathlib.RingTheory.RingHom.Unramified
 import Mathlib.RingTheory.Unramified.Finite
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Zero
+import TauCeti.Algebra.Lie.Ideal
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.RingTheory.Unramified.Diagonal
 
@@ -123,10 +125,10 @@ end CommHopfAlgCat
 
 namespace TauCeti.CommHopfAlgCat
 
-variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
 
-/-- The kernel of an affine group morphism is étale exactly when its differential is injective.
-Only the kernel is required to be of finite type. -/
+/-- The kernel of an affine group morphism over a field is étale exactly when its differential is
+injective. Only the kernel is required to be of finite type. -/
 theorem algebraEtale_quotient_kernelHopfIdeal_iff (f : H ⟶ K)
     [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)] :
     Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) ↔
@@ -152,10 +154,10 @@ namespace CommHopfAlgCat.Hom
 
 open TauCeti TauCeti.CommHopfAlgCat
 
-variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
 
-/-- If the kernel of a homomorphism is of finite type, then it is étale exactly when the
-differential on cotangent duals is injective. -/
+/-- If the kernel of a homomorphism of affine groups over a field is of finite type, then it is
+étale exactly when the differential on cotangent duals is injective. -/
 theorem algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective
     (f : H ⟶ K) [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)] :
     Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) ↔
@@ -178,17 +180,17 @@ theorem kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective
     (hconn : geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient K (kernelHopfIdeal f)))
     (hinj : Function.Injective (Derivation.dualCotangentMap f.hom)) :
-    kernelHopfIdeal f = HopfIdeal.augmentation k K :=
-  (HopfIdeal.augmentation_quotient_eq_bot_iff _).mp <|
-    hconn.augmentation_eq_bot_of_finrank_lie_eq_zero
-      (HopfAlgebra.algebraEtale_iff_finrank_lie_eq_zero.mp
-        (f.algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective.mpr hinj))
+    kernelHopfIdeal f = HopfIdeal.augmentation k K := by
+  rw [← HopfIdeal.lieSubalgebra_eq_bot_iff_of_geometricallyConnected _ hconn,
+    lieSubalgebra_kernelHopfIdeal, LieIdeal.toLieSubalgebra_eq_bot_iff, LieHom.ker_eq_bot,
+    ← algebraEtale_quotient_kernelHopfIdeal_iff]
+  exact f.algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective.mpr hinj
 
 end CommHopfAlgCat.Hom
 
 namespace CommHopfAlgCat
 
-variable {k : Type u} [Field k] {H K : CommHopfAlgCat.{u} k}
+variable {k : Type u} [Field k] {H K : CommHopfAlgCat.{v} k}
 
 /-- A faithfully flat affine group homomorphism over a field whose kernel is of finite type is
 étale exactly when its differential at the identity is injective. Smoothness of

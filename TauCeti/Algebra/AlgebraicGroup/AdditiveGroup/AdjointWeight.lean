@@ -85,28 +85,25 @@ theorem mem_adjointWeightSpace_pow (hx : x.HasConjugationWeight π α) {n : ℕ}
     Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← Derivation.zero_pointGauge,
     Derivation.pointGauge_eq_iff]
   rw [Derivation.coe_zero_linearMap, LinearMap.zero_comp, toConv_zero, eq_comm, sub_eq_zero]
-  refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
-  let r := Coalgebra.Repr.arbitrary R a
-  rw [LinearMap.convMul_apply, LinearMap.convMul_apply, ← r.eq]
-  simp only [map_sum, TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.comp_apply,
-    Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply,
-    BialgHom.coe_toAlgHom, algEquivSelf_derivation_smul_apply]
-  simp only [hE, mul_comm (π _) (algebraMap R _ _), mul_comm (MonoidAlgebra.single _ _)
-    (algebraMap R _ _), ← Algebra.smul_def, smul_mul_assoc]
-  -- Compare the coefficients of every character `m`.
-  have key (m : X) :
-      ∑ i ∈ r.index, coeff R n (x (r.right i)) * Comodule.monoidCoeff R X m (π (r.left i)) =
-        ∑ i ∈ r.index, coeff R n (x (r.left i)) *
-          Comodule.monoidCoeff R X m (MonoidAlgebra.single (α ^ n) 1 * π (r.right i)) := by
-    have h := LinearMap.congr_fun (congrArg WithConv.ofConv
-      (hx.convPrecomp_mul_convPrecomp_coeff (Comodule.monoidCoeff R X m) n)) a
-    simp only [LinearMap.convMul_apply, ← r.eq, map_sum, TensorProduct.map_tmul,
-      LinearMap.mul'_apply, CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply,
-      LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, LinearMap.mulLeft_apply] at h
-    simpa only [mul_comm (coeff R n (x (r.right _)))] using h
-  ext m
-  simp only [← Comodule.monoidCoeff_apply, map_sum, map_smul, smul_eq_mul]
-  exact key m
+  -- Compare the coefficients of every character `m`. This is the commutation relation between the
+  -- `m`-th coefficient functional of `R[X]` and the `n`-th one of `𝔾ₐ`, pulled back to `G`.
+  refine ofConv_injective (LinearMap.ext fun a ↦ MonoidAlgebra.ext (Finsupp.ext fun m ↦ ?_))
+  rw [← Comodule.monoidCoeff_apply, ← Comodule.monoidCoeff_apply, ← LinearMap.comp_apply,
+    ← LinearMap.comp_apply]
+  let ψ := Comodule.monoidCoeff R X m
+  refine LinearMap.congr_fun (toConv_injective
+    ((LinearMap.toConv_comp_convMul_of_forall ψ fun y z ↦ ?_).trans
+      ((hx.convPrecomp_mul_convPrecomp_coeff ψ n).trans
+        (LinearMap.toConv_comp_convMul_of_forall ψ fun y z ↦ ?_).symm))) a
+  · simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
+      AlgHom.toLinearMap_apply, hE, CoalgHom.convPrecomp_apply_ofConv, LinearMap.coe_ofClass,
+      BialgHom.coe_toAlgHom, BialgHom.coe_toCoalgHom]
+    rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
+  · simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
+      AlgHom.toLinearMap_apply, algEquivSelf_derivation_smul_apply, hE,
+      CoalgHom.convPrecomp_apply_ofConv, LinearMap.coe_ofClass, BialgHom.coe_toAlgHom,
+      BialgHom.coe_toCoalgHom, LinearMap.mulLeft_apply]
+    rw [← Algebra.commutes, ← Algebra.smul_def, smul_mul_assoc, map_smul, smul_eq_mul]
 
 /-- If a diagonalizable group acts on a homomorphism `x : 𝔾ₐ → G` through the character `α`, then
 the image of the differential of `x` lies in the weight space of `α` on `Lie G`. -/

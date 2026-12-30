@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Algebra.Ring.Defs
-import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Group.Units.Basic
 
 /-!
@@ -42,8 +41,9 @@ convention on `1 ± r s`, and applies uniformly whether `t` is a single coroot c
 * `TauCeti.map_ofAdd_mul_map_ofAdd_eq_of_map_ofAdd_neg_mul_map_ofAdd_neg_eq`: group inversion
   turns a triangular factorization of `x(-r) y(-s)` into the opposite-order factorization of
   `y(s) x(r)` with inverted middle factor.
-* `TauCeti.apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq`: if `x` is trivial in a triangular
-  factorization over a ring, then so is the middle factor.
+* `TauCeti.apply_eq_one_of_map_ofAdd_mul_map_ofAdd_eq`: suppose that the Gauss relation
+  `x(a) y(b) = y(c⁻¹ b) t(c) x(c⁻¹ a)` holds for all `a`, `b` for which `c = 1 + a b` is a unit. If
+  `x` is trivial, then so is `t(c)` for every unit `c`.
 
 ## References
 

@@ -143,6 +143,17 @@ theorem coeff_mul (n : ℕ) (a b : SymmetricAlgebra R R) :
     coeff R n (a * b) = ∑ ij ∈ Finset.antidiagonal n, coeff R ij.fst a * coeff R ij.snd b := by
   simp_rw [← coeff_equivPolynomial, map_mul, Polynomial.coeff_mul]
 
+/-- The coefficients of a constant. -/
+@[simp]
+theorem coeff_algebraMap (n : ℕ) (r : R) :
+    coeff R n (algebraMap R (SymmetricAlgebra R R) r) = if n = 0 then r else 0 := by
+  rw [← coeff_equivPolynomial, AlgEquiv.commutes, Polynomial.algebraMap_eq, Polynomial.coeff_C]
+
+/-- The coefficients of the constant `1`. -/
+@[simp]
+theorem coeff_one (n : ℕ) : coeff R n 1 = if n = 0 then 1 else 0 := by
+  rw [← map_one (algebraMap R (SymmetricAlgebra R R)), coeff_algebraMap]
+
 variable {R} in
 /-- A homomorphism `𝔾ₐ → G` is trivial exactly when all its coefficients in positive degrees
 vanish. -/
@@ -150,15 +161,12 @@ theorem _root_.BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero {H
     [Semiring H] [Bialgebra R H] {x : H →ₐc[R] SymmetricAlgebra R R} :
     x = (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H) ↔
       ∀ n ≠ 0, ∀ a, coeff R n (x a) = 0 := by
-  have hC (n : ℕ) (r : R) :
-      coeff R n (algebraMap R (SymmetricAlgebra R R) r) = if n = 0 then r else 0 := by
-    rw [← coeff_equivPolynomial, AlgEquiv.commutes, Polynomial.algebraMap_eq, Polynomial.coeff_C]
   refine ⟨fun h n hn a ↦ ?_, fun h ↦ BialgHom.ext fun a ↦ equivPolynomial.injective ?_⟩
-  · rw [h, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply, hC,
-      ite_eq_right hn]
+  · rw [h, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply,
+      coeff_algebraMap, ite_eq_right hn]
   · ext n
     rw [coeff_equivPolynomial, coeff_equivPolynomial, BialgHom.comp_apply,
-      Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply, hC]
+      Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply, coeff_algebraMap]
     split_ifs with hn
     · rw [hn, coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
     · exact h n hn a
@@ -358,8 +366,7 @@ theorem mem_coactFiltration_zero_iff {v : V} :
       fun _ => TensorProduct.zero_tmul _ _]
     rw [coactDecomposition_apply, coactComponent_zero, LinearMap.id_apply, pow_zero]
   · rw [coactComponent_apply, hv, _root_.LinearMap.tensorComponent_tmul,
-      ← pow_zero (ι R R 1 : SymmetricAlgebra R R), coeff_pow, ite_eq_right (by omega),
-      zero_smul]
+      coeff_one, ite_eq_right (by omega), zero_smul]
 
 /-- **Kolchin's theorem for `𝔾ₐ`**: every nonzero vector of a comodule over the coordinate
 algebra of the additive group produces a nonzero fixed vector, over an arbitrary base and with no

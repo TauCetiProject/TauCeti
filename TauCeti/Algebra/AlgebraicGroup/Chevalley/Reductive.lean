@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.RootGroups
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cover
-import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Reductive
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
