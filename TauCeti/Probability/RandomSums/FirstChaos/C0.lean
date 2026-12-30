@@ -9,8 +9,8 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
-import TauCeti.Analysis.Normed.Module.Normalize
-import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.Analysis.Normed.Module.Normalize.Measurable
+import TauCeti.MeasureTheory.Function.Lp.LowerBound
 import TauCeti.Probability.Process.JohnNirenberg.UnitSum
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
 import TauCeti.Probability.RandomSums.Realization
@@ -106,10 +106,8 @@ private theorem exists_finset_net (t : Finset ι) {δ : ℝ} (hδ : 0 < δ) :
 /-- The phase of a random scalar sum is measurable. -/
 private theorem aestronglyMeasurable_normalize_sum (hξ : ∀ i, AEStronglyMeasurable (ξ i) μ)
     (t : Finset ι) (x : ι → 𝕜) :
-    AEStronglyMeasurable (fun ω ↦ NormedSpace.normalize (∑ i ∈ t, ξ i ω * x i)) μ := by
-  have hn : Measurable (NormedSpace.normalize : 𝕜 → 𝕜) :=
-    (by fun_prop : Measurable fun z : 𝕜 ↦ ‖z‖⁻¹ • z)
-  exact (hn.comp_aemeasurable (Finset.aemeasurable_fun_sum t fun i _ ↦
+    AEStronglyMeasurable (fun ω ↦ NormedSpace.normalize (∑ i ∈ t, ξ i ω * x i)) μ :=
+  (measurable_normalize.comp_aemeasurable (Finset.aemeasurable_fun_sum t fun i _ ↦
     (hξ i).aemeasurable.mul_const _)).aestronglyMeasurable
 
 /-- The coefficients of the phase of the random sum `∑ i ∈ t, ξ i * conj (y i)` against the
@@ -139,15 +137,6 @@ private theorem sum_mul_integral_conj_mul_normalize (hξ : ∀ i, MemLp (ξ i) 1
     have : (‖z‖ : 𝕜) ≠ 0 := by simpa using hz
     push_cast
     field_simp
-
-/-- On a probability space the `Lᵖ` norm is at least every almost sure lower bound of the norm. -/
-private theorem le_norm_of_ae_le_norm {E : Type*} [NormedAddCommGroup E] [IsProbabilityMeasure μ]
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : Lp E p μ} {c : ℝ} (hc : ∀ᵐ ω ∂μ, c ≤ ‖f ω‖) : c ≤ ‖f‖ := by
-  have hp : p ≠ 0 := (one_pos.trans_le Fact.out).ne'
-  have hle := mul_rpow_le_eLpNorm_of_ae_le (μ := μ) hp .univ (by simp)
-    (hc.mono fun ω hω _ ↦ (ENNReal.ofReal_le_ofReal hω).trans_eq (ofReal_norm (f ω)))
-  rw [measure_univ, ENNReal.one_rpow, mul_one, ← Lp.eNorm_def, ← ofReal_norm] at hle
-  exact (ENNReal.ofReal_le_ofReal_iff (norm_nonneg f)).1 hle
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -199,8 +188,7 @@ theorem _root_.MeasureTheory.Measure.IsUnitLaw.sqrt_card_le_mul_one_add_norm_tru
       exact NormedSpace.norm_normalize_le_one _)
   have hlow : ∀ᵐ ω ∂μ, √t.card / (8 * Real.exp 1) - 1 ≤
       ‖(h.truncation C₀(ℕ, 𝕜) t f : Lp C₀(ℕ, 𝕜) p μ) ω‖ := by
-    rw [h.truncation_apply, Submodule.coe_sum]
-    simp only [coe_chaosTerm]
+    rw [h.coe_truncation_apply]
     filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp t h.coord
       (fun i ↦ ∫ ω, conj (ξ i ω) • f ω ∂μ), t.eventually_all.2 fun i _ ↦ h.coeFn_coord i,
       t.eventually_all.2 fun i _ ↦ hnorm i] with ω hω hc hn
@@ -228,8 +216,9 @@ theorem _root_.MeasureTheory.Measure.IsUnitLaw.sqrt_card_le_mul_one_add_norm_tru
     rw [← heval]
     linarith [norm_sub_norm_le (∑ i ∈ t, y k i * m i) (∑ i ∈ t, ξ i ω * m i)]
   have hle : √t.card / (8 * Real.exp 1) - 1 ≤ ‖h.truncation C₀(ℕ, 𝕜) t‖ := by
-    simpa using (le_norm_of_ae_le_norm hlow).trans
-      ((Submodule.norm_coe _).trans_le (le_opNorm_of_le (h.truncation C₀(ℕ, 𝕜) t) hf))
+    simpa [measureUnivNNReal] using
+      (Lp.le_norm_of_ae_le_norm (one_pos.trans_le (Fact.out : 1 ≤ p)).ne' hlow).trans
+        ((Submodule.norm_coe _).trans_le (le_opNorm_of_le (h.truncation C₀(ℕ, 𝕜) t) hf))
   rwa [sub_le_iff_le_add', div_le_iff₀' (by positivity)] at hle
 
 /-- **Bounded truncations exclude `c₀`.** Let `ξ i`, `i ∈ ι`, be infinitely many independent

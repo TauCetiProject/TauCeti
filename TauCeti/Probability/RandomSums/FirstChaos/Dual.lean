@@ -10,9 +10,10 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
+import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Transpose
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual.ElementaryTensor
-import TauCeti.MeasureTheory.Function.Lp.BochnerDual.OperatorNorm
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 import TauCeti.Probability.RandomSums.FirstChaos.C0
 import TauCeti.Probability.RandomSums.LpC0
@@ -27,22 +28,22 @@ in `L^q(μ; X⋆)`. Integration pairs `W` with `V`, which gives a contraction
 `TauCeti.firstChaos.dualMap` from `W` to the dual of `V`. This file proves that it is an isomorphism
 when the truncations `P_t f = ∑ i ∈ t, a i ⊗ ∫ conj (b i) f` of `Lᵖ(μ; X)`
 (`TauCeti.BiorthogonalAt.truncation`) are bounded and the coefficient series of functionals
-converge.
+converge. If `p = 1`, the measure is assumed σ-finite throughout; for `p ≠ 1` it is arbitrary.
 
 A functional `φ` on `V` has the coefficients `x ↦ φ (a i ⊗ x)` in `X⋆`, and the candidate for its
 representative is the series of the terms `conj (b i) ⊗ φ (a i ⊗ ·)`
 (`TauCeti.BiorthogonalAt.dualTerm`). The sum of the terms with `i ∈ t` pairs with `f ∈ Lᵖ(μ; X)` to
 `φ (P_t f)`, so by the duality of Bochner spaces its norm is at most `‖P_t‖ ‖φ‖`
 (`TauCeti.BiorthogonalAt.norm_sum_dualTerm_le`). In particular the truncations of `L^q(μ; X⋆)` for
-the exchanged system have the norms of the truncations of `Lᵖ(μ; X)`
-(`TauCeti.BiorthogonalAt.norm_truncation_conj_symm`). It follows that:
+the exchanged system have the norms of the truncations of `Lᵖ(μ; X)`, if `μ` is σ-finite also in
+the case `p = ∞` (`TauCeti.BiorthogonalAt.norm_truncation_conj_symm`). It follows that:
 
 * if arbitrarily large truncations have norm at most `K`, then `‖G‖ ≤ K ‖⟨G, ·⟩‖` for `G ∈ W`
   (`TauCeti.BiorthogonalAt.norm_le_mul_norm_dualMap`);
 * if moreover the series of every functional is summable, then integration is an isomorphism
   `TauCeti.BiorthogonalAt.dualEquiv` of `W` with the dual of `V`;
-* for finitely many coordinates, integration is always an isomorphism, and the least constant `K` in
-  the previous estimate is the norm of the projection of `Lᵖ(μ; X)` onto `V`
+* for finitely many coordinates, integration is an isomorphism, and the least constant `K` in the
+  first estimate is the norm of the projection of `Lᵖ(μ; X)` onto `V`
   (`TauCeti.BiorthogonalAt.isLeast_norm_truncation_univ` and
   `TauCeti.BiorthogonalAt.exists_continuousLinearEquiv_dual_firstChaos`).
 
@@ -50,10 +51,12 @@ If all truncations are bounded by `K`, then so are the finite subsums of the ser
 By the theorem of Bessaga and Pełczyński the series is therefore summable if `L^q(μ; X⋆)` contains
 no copy of `c₀`, which for `q < ∞` holds if `X⋆` contains none
 (`TauCeti.BiorthogonalAt.summable_dualTerm_of_forall_not_antilipschitzWith`). For independent
-coordinates with a common unit law, such as real signs or uniform complex phases, this is automatic:
-bounded truncations exclude copies of `c₀`. Hence for such coordinates, over an arbitrary index set
-and for `1 < p`, uniformly bounded truncations of `Lᵖ(μ; X)` imply that integration identifies `W`
-with the dual of `V` (`ProbabilityTheory.iIndepFun.exists_continuousLinearEquiv_dual_firstChaos`).
+coordinates with a common unit law, such as real signs or uniform complex phases, the series is
+always summable: if there are infinitely many coordinates, bounded truncations exclude copies of
+`c₀`, and for finitely many coordinates the series is a finite sum. Hence for such coordinates, over
+an arbitrary index set and for `1 < p`, uniformly bounded truncations of `Lᵖ(μ; X)` imply that
+integration identifies `W` with the dual of `V`
+(`ProbabilityTheory.iIndepFun.exists_continuousLinearEquiv_dual_firstChaos`).
 
 ## References
 
@@ -88,10 +91,12 @@ private theorem isClosed_setOf_norm_le_mul_norm (K : ℝ) : IsClosed {x | ‖x�
 
 variable {T}
 
-/-- An operator that is bounded below is injective. -/
+/-- An operator into a dual space that is bounded below is injective. This is
+`ContinuousLinearMap.injective_of_forall_norm_le`, stated for a dual space because its instance
+arguments are not found when it is applied to the dual of a closed span. -/
 private theorem injective_of_norm_le_mul_norm {K : ℝ} (hK : ∀ x, ‖x‖ ≤ K * ‖T x‖) :
     Function.Injective T :=
-  (injective_iff_map_eq_zero T).2 fun x hx ↦ by simpa [hx] using hK x
+  injective_of_forall_norm_le hK
 
 /-- A bijective operator from a Banach space to a dual space is an isomorphism. -/
 private def equivOfBijective [CompleteSpace E] (hT : Function.Bijective T) :
@@ -130,12 +135,13 @@ theorem dualMap_apply_eq_bochnerDualMap (G : firstChaos c (StrongDual 𝕜 X)) (
 @[simp]
 theorem dualMap_apply (G : firstChaos c (StrongDual 𝕜 X)) (F : firstChaos a X) :
     dualMap X a c G F = ∫ ω, (G : Lp (StrongDual 𝕜 X) q μ) ω ((F : Lp X p μ) ω) ∂μ :=
-  bochnerDualMap_apply _ _
+  (dualMap_apply_eq_bochnerDualMap a c G F).trans (bochnerDualMap_apply _ _)
 
 /-- The pairing of two spans is a contraction: Hölder's inequality. -/
 theorem norm_dualMap_apply_le (G : firstChaos c (StrongDual 𝕜 X)) : ‖dualMap X a c G‖ ≤ ‖G‖ :=
-  opNorm_le_bound _ (norm_nonneg G) fun F ↦
-    le_of_opNorm_le _ (norm_bochnerDualMap_apply_le (G : Lp (StrongDual 𝕜 X) q μ)) (F : Lp X p μ)
+  opNorm_le_bound _ (norm_nonneg G) fun F ↦ by
+    rw [dualMap_apply_eq_bochnerDualMap]
+    exact le_of_opNorm_le _ (norm_bochnerDualMap_apply_le (G : Lp (StrongDual 𝕜 X) q μ)) _
 
 /-- The pairing of two elementary tensors is the product of the scalar pairings. -/
 theorem dualMap_chaosTerm_chaosTerm (j : κ) (φ : StrongDual 𝕜 X) (i : ι) (x : X) :
@@ -156,6 +162,7 @@ variable {Ω ι 𝕜 X : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [NormedAddCom
 
 /-- The pairing of elementary tensors for the coordinates `a i` and the conjugated tests
 `conj (b j)` is diagonal. -/
+@[simp high]
 theorem dualMap_chaosTerm_chaosTerm [DecidableEq ι] (i j : ι) (φ : StrongDual 𝕜 X) (x : X) :
     firstChaos.dualMap X h.coord (h.conj_symm q).coord (chaosTerm (h.conj_symm q).coord j φ)
       (chaosTerm h.coord i x) = if i = j then φ x else 0 := by
@@ -183,6 +190,7 @@ theorem dualTerm_apply (i : ι) (φ : StrongDual 𝕜 (firstChaos h.coord X)) :
 
 /-- The `i`-th coefficient of the functional given by a finite sum `∑ j, conj (b j) ⊗ c j` is
 `c i`. -/
+@[simp]
 theorem dualMap_synthesis_comp_chaosTerm (c : ι →₀ StrongDual 𝕜 X) (i : ι) :
     (firstChaos.dualMap X h.coord (h.conj_symm q).coord (firstChaos.synthesis _ c)).comp
       (chaosTerm h.coord i) = c i := by
@@ -253,31 +261,30 @@ theorem norm_sum_dualTerm_le (t : Finset ι) (hμ : p ≠ 1 ∨ SigmaFinite μ)
         φ.le_opNorm_of_le (le_opNorm _ _)
     _ = ‖h.truncation X t‖ * ‖φ‖ * ‖f‖ := by ring
 
+omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
+/-- The coordinates of the exchanged system are the conjugated tests. -/
+private theorem coeFn_coord_conj_symm (i : ι) : (h.conj_symm q).coord i =ᵐ[μ]
+    fun ω ↦ conj ((h.memLp_right i).toLp (b i) ω) :=
+  ((h.conj_symm q).coeFn_coord i).trans
+    ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
+
+omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
+/-- The tests of the exchanged system are the conjugated coordinates. -/
+private theorem coeFn_toLp_conj_symm (i : ι) :
+    ((h.conj_symm q).memLp_right i).toLp (fun ω ↦ conj (a i ω)) =ᵐ[μ]
+      fun ω ↦ conj (h.coord i ω) :=
+  ((h.conj_symm q).memLp_right i).coeFn_toLp.trans
+    ((h.coeFn_coord i).mono fun ω hω ↦ by simp only [hω])
+
 /-- The truncation of `L^q(μ; X⋆)` for the exchanged system is the transpose of the truncation of
 `Lᵖ(μ; X)`. -/
 theorem bochnerDualMap_truncation (t : Finset ι) (g : Lp (StrongDual 𝕜 X) q μ) (f : Lp X p μ) :
     bochnerDualMap 𝕜 X μ p q
         ((h.conj_symm q).truncation (StrongDual 𝕜 X) t g : Lp (StrongDual 𝕜 X) q μ) f =
       bochnerDualMap 𝕜 X μ p q g (h.truncation X t f : Lp X p μ) := by
-  have hg : (h.conj_symm q).truncation (StrongDual 𝕜 X) t g = ∑ i ∈ t,
-      h.dualTerm q i ((bochnerDualMap 𝕜 X μ p q g).comp (firstChaos h.coord X).subtypeL) := by
-    rw [truncation_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [dualTerm_apply]
-    congr 1
-    ext x
-    rw [comp_apply, comp_apply, Submodule.subtypeL_apply, coe_chaosTerm,
-      bochnerDualMap_apply_toSpanSingleton_compLp]
-    congr 1
-    exact integral_congr_ae ((h.coeFn_coord i).mono fun ω hω ↦ by
-      simp only [hω, RCLike.conj_conj])
-  rw [hg, h.bochnerDualMap_sum_dualTerm, comp_apply, Submodule.subtypeL_apply]
-
-/-- A truncation has the same norm as an operator on `Lᵖ(μ; X)` and as an operator into the closed
-span. -/
-private theorem norm_subtypeL_comp_truncation (t : Finset ι) :
-    ‖(firstChaos h.coord X).subtypeL.comp (h.truncation X t)‖ = ‖h.truncation X t‖ :=
-  (firstChaos h.coord X).subtypeₗᵢ.norm_toContinuousLinearMap_comp
+  simpa only [← subtypeL_comp_truncation, comp_apply, Submodule.subtypeL_apply] using
+    bochnerDualMap_finiteCoordinateOperator (fun i : t ↦ h.coeFn_toLp_conj_symm (q := q) i)
+      (fun i : t ↦ h.coeFn_coord_conj_symm (q := q) i) g f
 
 /-- **Truncations in duality have equal norms.** The truncation of `L^q(μ; X⋆)` for the exchanged
 system has the norm of the truncation of `Lᵖ(μ; X)`. If one of the exponents is one, the measure is
@@ -285,8 +292,9 @@ assumed σ-finite. -/
 theorem norm_truncation_conj_symm (t : Finset ι) (hp : p ≠ 1 ∨ SigmaFinite μ)
     (hp' : p ≠ ∞ ∨ SigmaFinite μ) :
     ‖(h.conj_symm q).truncation (StrongDual 𝕜 X) t‖ = ‖h.truncation X t‖ := by
-  rw [← norm_subtypeL_comp_truncation (h.conj_symm q) t, ← norm_subtypeL_comp_truncation h t]
-  exact norm_eq_of_bochnerDualMap_apply_eq hp hp' fun g f ↦ h.bochnerDualMap_truncation t g f
+  rw [norm_truncation, norm_truncation]
+  exact norm_finiteCoordinateOperator_eq_of_ae_eq_conj hp hp'
+    (fun i : t ↦ h.coeFn_toLp_conj_symm (q := q) i) fun i : t ↦ h.coeFn_coord_conj_symm (q := q) i
 
 /-- If arbitrarily large truncations of `Lᵖ(μ; X)` have norm at most `K`, then the pairing with the
 span in `Lᵖ(μ; X)` determines the norm of `G` in the span of the conjugated tests up to the
@@ -310,7 +318,8 @@ theorem norm_le_mul_norm_dualMap (hμ : p ≠ 1 ∨ SigmaFinite μ) {K : ℝ}
   gcongr
 
 /-- If arbitrarily large truncations of `Lᵖ(μ; X)` are bounded by one constant, then an element of
-the span of the conjugated tests is determined by its pairing with the span in `Lᵖ(μ; X)`. -/
+the span of the conjugated tests is determined by its pairing with the span in `Lᵖ(μ; X)`. If
+`p = 1`, the measure is assumed σ-finite. -/
 theorem dualMap_injective (hμ : p ≠ 1 ∨ SigmaFinite μ)
     (hK : ∃ K, ∃ᶠ t in atTop, ‖h.truncation X t‖ ≤ K) :
     Function.Injective (firstChaos.dualMap X h.coord (h.conj_symm q).coord) :=
@@ -326,7 +335,7 @@ variable (hμ : p ≠ 1 ∨ SigmaFinite μ) (hK : ∃ K, ∃ᶠ t in atTop, ‖h
 /-- **The dual of the span of coefficient sums.** If arbitrarily large truncations of `Lᵖ(μ; X)` are
 bounded by one constant and the coefficient series of every functional converges, then integration
 identifies the closed span of the conjugated tests in `L^q(μ; X⋆)` with the dual of the closed span
-of the coordinates in `Lᵖ(μ; X)`. -/
+of the coordinates in `Lᵖ(μ; X)`. If `p = 1`, the measure is assumed σ-finite. -/
 def dualEquiv : firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X) ≃L[𝕜]
     StrongDual 𝕜 (firstChaos h.coord X) :=
   equivOfBijective ⟨h.dualMap_injective hμ hK, h.dualMap_surjective hs⟩
@@ -341,8 +350,8 @@ theorem coe_dualEquiv : (h.dualEquiv hμ hK hs : firstChaos (h.conj_symm q).coor
 /-- The value of the isomorphism with the dual is the integral pairing. -/
 @[simp]
 theorem dualEquiv_apply (G : firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X)) :
-    h.dualEquiv hμ hK hs G = firstChaos.dualMap X h.coord (h.conj_symm q).coord G :=
-  (rfl)
+    h.dualEquiv hμ hK hs G = firstChaos.dualMap X h.coord (h.conj_symm q).coord G := by
+  rw [← ContinuousLinearEquiv.coe_coe, coe_dualEquiv]
 
 /-- The representative of a functional is the sum of its coefficient series. -/
 theorem dualEquiv_symm_apply (φ : StrongDual 𝕜 (firstChaos h.coord X)) :
@@ -419,9 +428,11 @@ theorem exists_continuousLinearEquiv_dual_firstChaos [Fintype ι] (hμ : p ≠ 1
         StrongDual 𝕜 (firstChaos h.coord X),
       (∀ G F, J G F = ∫ ω, (G : Lp (StrongDual 𝕜 X) q μ) ω ((F : Lp X p μ) ω) ∂μ) ∧
       (∀ G, ‖J G‖ ≤ ‖G‖) ∧
-      IsLeast {K : ℝ | 0 ≤ K ∧ ∀ G, ‖G‖ ≤ K * ‖J G‖} ‖h.truncation X Finset.univ‖ :=
-  ⟨h.dualEquiv hμ ⟨‖h.truncation X Finset.univ‖, by simp [OrderTop.atTop_eq]⟩ fun _ ↦ .of_finite,
-    fun G F ↦ firstChaos.dualMap_apply _ _ G F, fun G ↦ firstChaos.norm_dualMap_apply_le _ _ G,
+      IsLeast {K : ℝ | 0 ≤ K ∧ ∀ G, ‖G‖ ≤ K * ‖J G‖} ‖h.truncation X Finset.univ‖ := by
+  refine ⟨h.dualEquiv hμ ⟨‖h.truncation X Finset.univ‖, by simp [OrderTop.atTop_eq]⟩
+    fun _ ↦ .of_finite, ?_⟩
+  simp only [dualEquiv_apply]
+  exact ⟨firstChaos.dualMap_apply _ _, firstChaos.norm_dualMap_apply_le _ _,
     h.isLeast_norm_truncation_univ hμ⟩
 
 /-! ### Spaces without copies of `c₀` -/
@@ -459,8 +470,7 @@ variable {Ω ι 𝕜 X : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSp
 
 /-- For independent coordinates with a common unit law and `1 < p`, uniformly bounded truncations of
 `Lᵖ(μ; X)` make the coefficient series of every functional on the span converge unconditionally in
-`L^q(μ; X⋆)`: by duality the truncations of `L^q(μ; X⋆)` are bounded as well, so `X⋆` contains no
-copy of `c₀`. -/
+`L^q(μ; X⋆)`. -/
 theorem summable_dualTerm (hi : iIndepFun ξ μ) (hν : ν.IsUnitLaw) (hξ : ∀ i, HasLaw (ξ i) ν μ)
     (hp : p ≠ 1) {K : ℝ}
     (hK : ∀ t, ‖(hν.biorthogonalAt_self (fun _ _ hij ↦ hi.indepFun hij) hξ p).truncation X t‖ ≤ K)
@@ -495,11 +505,12 @@ theorem exists_continuousLinearEquiv_dual_firstChaos (hi : iIndepFun ξ μ) (hν
           (firstChaos (hν.biorthogonalAt_self (fun _ _ hij ↦ hi.indepFun hij) hξ p).coord X),
       (∀ G F, J G F = ∫ ω, (G : Lp (StrongDual 𝕜 X) q μ) ω ((F : Lp X p μ) ω) ∂μ) ∧
       (∀ G, ‖J G‖ ≤ ‖G‖) ∧
-      ∀ G, ‖G‖ ≤ K * ‖J G‖ :=
+      ∀ G, ‖G‖ ≤ K * ‖J G‖ := by
   have h : BiorthogonalAt ξ ξ p μ := hν.biorthogonalAt_self (fun _ _ hij ↦ hi.indepFun hij) hξ p
   have hK' : ∃ᶠ t in atTop, ‖h.truncation X t‖ ≤ K := .of_forall hK
-  ⟨h.dualEquiv (.inl hp) ⟨K, hK'⟩ fun φ ↦ hi.summable_dualTerm hν hξ hp hK φ,
-    fun G F ↦ firstChaos.dualMap_apply _ _ G F, fun G ↦ firstChaos.norm_dualMap_apply_le _ _ G,
-    fun G ↦ h.norm_le_mul_norm_dualMap (.inl hp) hK' G⟩
+  refine ⟨h.dualEquiv (.inl hp) ⟨K, hK'⟩ fun φ ↦ hi.summable_dualTerm hν hξ hp hK φ, ?_⟩
+  simp only [BiorthogonalAt.dualEquiv_apply]
+  exact ⟨firstChaos.dualMap_apply _ _, firstChaos.norm_dualMap_apply_le _ _,
+    h.norm_le_mul_norm_dualMap (.inl hp) hK'⟩
 
 end ProbabilityTheory.iIndepFun

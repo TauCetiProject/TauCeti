@@ -185,21 +185,9 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace �
 `T : E →L[𝕜] F` to the values. -/
 theorem compLp_truncation (T : E →L[𝕜] F) (f : Lp E p μ) :
     T.compLp (h.truncation E t f : Lp E p μ) = h.truncation F t (T.compLp f) := by
-  have hint (i : ι) : ∫ ω, conj (b i ω) • (T.compLp f) ω ∂μ =
-      T (∫ ω, conj (b i ω) • f ω ∂μ) := by
-    rw [← T.integral_comp_comm (h.integrable_conj_smul i (Lp.memLp f))]
-    exact integral_congr_ae ((T.coeFn_compLp f).mono fun ω hω ↦ by simp only [hω, map_smul])
-  have hterm (i : ι) (x : E) : T.compLp ((toSpanSingleton 𝕜 x).compLp (h.coord i)) =
-      (toSpanSingleton 𝕜 (T x)).compLp (h.coord i) := by
-    refine Lp.ext ?_
-    filter_upwards [T.coeFn_compLp ((toSpanSingleton 𝕜 x).compLp (h.coord i)),
-      (toSpanSingleton 𝕜 x).coeFn_compLp (h.coord i),
-      (toSpanSingleton 𝕜 (T x)).coeFn_compLp (h.coord i)] with ω h₁ h₂ h₃
-    rw [h₁, h₂, h₃, toSpanSingleton_apply, toSpanSingleton_apply, map_smul]
-  rw [truncation_apply, truncation_apply, Submodule.coe_sum, Submodule.coe_sum,
-    ← compLpL_apply, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by
-    rw [compLpL_apply, coe_chaosTerm, coe_chaosTerm, hterm, hint]
+  simpa only [← subtypeL_comp_truncation, comp_apply, Submodule.subtypeL_apply] using
+    compLp_finiteCoordinateOperator (fun i : t ↦ h.coord i)
+      (fun i : t ↦ (h.memLp_right i).toLp (b i)) T f
 
 /-- Bounds for truncations pass to spaces that embed isomorphically: if `T : E →L[𝕜] F` is bounded
 below, with `‖x‖ ≤ B * ‖T x‖`, then the truncation on `Lᵖ(μ; E)` has norm at most `B * ‖T‖` times
@@ -207,18 +195,8 @@ the norm of the truncation on `Lᵖ(μ; F)`. -/
 theorem norm_truncation_le_of_antilipschitzWith {T : E →L[𝕜] F} {B : ℝ≥0}
     (hT : AntilipschitzWith B T) :
     ‖h.truncation E t‖ ≤ B * ‖h.truncation F t‖ * ‖T‖ := by
-  refine opNorm_le_bound _ (by positivity) fun f ↦ ?_
-  have hB (g : Lp E p μ) : ‖g‖ ≤ B * ‖T.compLp g‖ :=
-    Lp.norm_le_mul_norm_of_ae_le_mul <| (T.coeFn_compLp g).mono fun ω hω ↦ by
-      rw [hω]
-      exact hT.le_mul_norm (map_zero T) _
-  calc ‖h.truncation E t f‖ ≤ B * ‖h.truncation F t (T.compLp f)‖ := by
-        simpa only [compLp_truncation, Submodule.norm_coe] using
-          hB (h.truncation E t f : Lp E p μ)
-    _ ≤ B * (‖h.truncation F t‖ * (‖T‖ * ‖f‖)) := by
-        gcongr
-        exact le_opNorm_of_le _ (T.norm_compLp_le f)
-    _ = B * ‖h.truncation F t‖ * ‖T‖ * ‖f‖ := by ring
+  rw [h.norm_truncation, h.norm_truncation]
+  exact norm_finiteCoordinateOperator_le_of_antilipschitzWith _ _ hT
 
 end BiorthogonalAt
 
