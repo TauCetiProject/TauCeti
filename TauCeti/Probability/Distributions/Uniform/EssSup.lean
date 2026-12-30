@@ -19,9 +19,9 @@ bound `1/12 ≤ (ess sup g)² Var` for log-concave densities on `ℝ`
 
 ## Main results
 
-* `TauCeti.essSup_uniformPDF`: `ess sup (uniformPDF s · μ) = (μ s)⁻¹` when `μ s ≠ 0`.
-* `TauCeti.essSup_uniformPDF_sq_mul_variance`: `(ess sup g)² Var (g(x) dx) = 1 / 12` for the uniform
-  density on `(a, b]`.
+* `TauCeti.Probability.essSup_uniformPDF`: `ess sup (uniformPDF s · μ) = (μ s)⁻¹` when `μ s ≠ 0`.
+* `TauCeti.Probability.essSup_uniformPDF_sq_mul_variance`: `(ess sup g)² Var (g(x) dx) = 1 / 12`
+  for the uniform density on `(a, b]`.
 -/
 
 public section
@@ -29,7 +29,7 @@ public section
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
-namespace TauCeti
+namespace TauCeti.Probability
 
 /-- The essential supremum of the uniform density on a set `s` with `μ s ≠ 0` is `(μ s)⁻¹`.
 The set `s` need not be measurable. -/
@@ -48,11 +48,10 @@ theorem essSup_uniformPDF {α : Type*} [MeasurableSpace α] {s : Set α} {μ : M
 theorem essSup_uniformPDF_sq_mul_variance {a b : ℝ} (hab : a < b) :
     (essSup (fun x ↦ pdf.uniformPDF (Ioc a b) x volume) volume).toReal ^ 2 *
       variance id (volume.withDensity fun x ↦ pdf.uniformPDF (Ioc a b) x volume) = 1 / 12 := by
-  rw [← TauCeti.Probability.uniformMeasure_eq_withDensity,
-    TauCeti.Probability.variance_id_uniformMeasure hab.le,
+  rw [← uniformMeasure_eq_withDensity, variance_id_uniformMeasure hab.le,
     essSup_uniformPDF (by simp [hab]), Real.volume_Ioc,
     ENNReal.toReal_inv, ENNReal.toReal_ofReal (sub_pos.2 hab).le]
   have : b - a ≠ 0 := (sub_pos.2 hab).ne'
   field_simp
 
-end TauCeti
+end TauCeti.Probability

@@ -28,7 +28,7 @@ densities on bounded nondegenerate intervals.
 
 ## Main results
 
-* `AEMeasurable.inv_twelve_mul_essSup_sq_le_evariance`:
+* `TauCeti.inv_twelve_mul_essSup_sq_le_evariance`:
   `(12 (ess sup g)²)⁻¹ ≤ Var (volume.withDensity g)` for every probability density `g` on `ℝ`.
 
 ## References
@@ -43,7 +43,7 @@ public section
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
-namespace AEMeasurable
+namespace TauCeti
 
 /-- The pointwise bathtub inequality: for `0 ≤ r ≤ m`, `a ≥ 0` and `I = [c - a, c + a]`,
 `m (x - c)² 1_I(x) + a² r ≤ r (x - c)² + a² m 1_I(x)`. -/
@@ -87,7 +87,7 @@ private theorem ofReal_le_lintegral_mul_sub_sq {g : ℝ → ℝ≥0∞} (h1 : �
       lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h1, mul_one,
       lintegral_indicator measurableSet_Icc,
       setLIntegral_congr_fun measurableSet_Icc (fun x _ ↦ ENNReal.ofReal_mul hm.le),
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, TauCeti.lintegral_Icc_ofReal_sub_sq c a,
+      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_Icc_ofReal_sub_sq c a,
       ← ENNReal.ofReal_mul hm.le]
   have hR : ∫⁻ x, (g x * ENNReal.ofReal ((x - c) ^ 2) +
       I.indicator (fun _ ↦ ENNReal.ofReal (a ^ 2 * m)) x) =
@@ -100,16 +100,16 @@ private theorem ofReal_le_lintegral_mul_sub_sq {g : ℝ → ℝ≥0∞} (h1 : �
   rw [hL, hR] at hint
   exact (ENNReal.add_le_add_iff_right ENNReal.ofReal_ne_top).1 hint
 
-/-- **The bathtub bound.** For a probability density `g` on `ℝ`, the second moment of
-`volume.withDensity g` about any point `c` is at least `(12 (ess sup g)²)⁻¹`. -/
-theorem inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sub_sq {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
+/-- The bathtub bound for a measurable density. The measurability hypothesis is removed in
+`TauCeti.inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sub_sq`. -/
+private theorem inv_twelve_mul_essSup_sq_le_of_measurable {g : ℝ → ℝ≥0∞} (hg : Measurable g)
     (h1 : ∫⁻ x, g x = 1) (c : ℝ) :
     (12 * essSup g volume ^ 2)⁻¹ ≤ ∫⁻ x, ENNReal.ofReal ((x - c) ^ 2) ∂volume.withDensity g := by
   set M := essSup g volume
   rcases eq_or_ne M ∞ with hM | hM
   · simp [hM]
   have hM0 : M ≠ 0 := fun h0 ↦ by
-    simp [(lintegral_eq_zero_iff' hg).2 (ENNReal.essSup_eq_zero_iff.mp h0)] at h1
+    simp [(lintegral_eq_zero_iff hg).2 (ENNReal.essSup_eq_zero_iff.mp h0)] at h1
   set m := M.toReal
   have hm : 0 < m := ENNReal.toReal_pos hM0 hM
   set a := 1 / (2 * m)
@@ -130,7 +130,7 @@ theorem inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sub_sq {g : ℝ → ℝ≥0
     filter_upwards [ENNReal.ae_le_essSup g] with x hx
     rw [← ENNReal.ofReal_toReal (ne_top_of_le_ne_top hM hx)]
     exact indicator_add_le_add_indicator ENNReal.toReal_nonneg (ENNReal.toReal_mono hM hx) ha.le
-  rw [lintegral_withDensity_eq_lintegral_mul₀ hg (by fun_prop)]
+  rw [lintegral_withDensity_eq_lintegral_mul _ hg (by fun_prop)]
   calc (12 * M ^ 2)⁻¹ = ENNReal.ofReal (m * (2 * a ^ 3 / 3)) := by
         rw [hid, ← ENNReal.ofReal_toReal hM, ← ENNReal.ofReal_pow ENNReal.toReal_nonneg,
           ← ENNReal.ofReal_ofNat 12, ← ENNReal.ofReal_mul (by norm_num),
@@ -138,13 +138,27 @@ theorem inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sub_sq {g : ℝ → ℝ≥0
     _ ≤ ∫⁻ x, (g * fun x ↦ ENNReal.ofReal ((x - c) ^ 2)) x :=
         ofReal_le_lintegral_mul_sub_sq h1 hm hma hpt
 
-/-- **A density bounded by `M` has variance at least `1 / (12 M²)`.** For a probability density
-`g` on `ℝ`, `(12 (ess sup g)²)⁻¹ ≤ Var (volume.withDensity g)`, in `[0, ∞]`. Equality holds for
-the uniform densities on bounded nondegenerate intervals. -/
-theorem inv_twelve_mul_essSup_sq_le_evariance {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
-    (h1 : ∫⁻ x, g x = 1) :
+/-- **The bathtub bound.** For a density `g` on `ℝ` of total mass `1`, measurable or not, the second
+moment of `volume.withDensity g` about any point `c` is at least `(12 (ess sup g)²)⁻¹`. -/
+theorem inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sub_sq {g : ℝ → ℝ≥0∞}
+    (h1 : ∫⁻ x, g x = 1) (c : ℝ) :
+    (12 * essSup g volume ^ 2)⁻¹ ≤ ∫⁻ x, ENNReal.ofReal ((x - c) ^ 2) ∂volume.withDensity g := by
+  -- Pass to a measurable minorant of the same mass.
+  obtain ⟨g', hg', hle, heq⟩ := exists_measurable_le_lintegral_eq volume g
+  calc (12 * essSup g volume ^ 2)⁻¹ ≤ (12 * essSup g' volume ^ 2)⁻¹ := by
+        gcongr
+        exact essSup_mono_ae (.of_forall hle)
+    _ ≤ ∫⁻ x, ENNReal.ofReal ((x - c) ^ 2) ∂volume.withDensity g' :=
+        inv_twelve_mul_essSup_sq_le_of_measurable hg' (heq.symm.trans h1) c
+    _ ≤ ∫⁻ x, ENNReal.ofReal ((x - c) ^ 2) ∂volume.withDensity g :=
+        lintegral_mono' (withDensity_mono (.of_forall hle)) le_rfl
+
+/-- **A density bounded by `M` has variance at least `1 / (12 M²)`.** For a density `g` on `ℝ` of
+total mass `1`, measurable or not, `(12 (ess sup g)²)⁻¹ ≤ Var (volume.withDensity g)`, in
+`[0, ∞]`. Equality holds for the uniform densities on bounded nondegenerate intervals. -/
+theorem inv_twelve_mul_essSup_sq_le_evariance {g : ℝ → ℝ≥0∞} (h1 : ∫⁻ x, g x = 1) :
     (12 * essSup g volume ^ 2)⁻¹ ≤ evariance id (volume.withDensity g) := by
   rw [evariance_eq_lintegral_ofReal]
-  exact inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sub_sq hg h1 _
+  exact inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sub_sq h1 _
 
-end AEMeasurable
+end TauCeti

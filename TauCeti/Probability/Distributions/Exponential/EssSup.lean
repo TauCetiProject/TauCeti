@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.EssSup
 public import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.MeasureTheory.Function.EssSup.Basic
-import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Exponential.PDF
 
 /-!
@@ -23,11 +22,12 @@ density takes at `0` the value `e⁻¹ ess sup g`, the equality case of the bary
 
 ## Main results
 
-* `TauCeti.essSup_exponentialPDF`: `ess sup (exponentialPDF r) = r`.
-* `TauCeti.essSup_exponentialPDF_sq_mul_variance`: `(ess sup g)² Var (g(x) dx) = 1`.
-* `TauCeti.integral_id_withDensity_exponentialPDF_add_inv`,
-  `TauCeti.exponentialPDF_inv_eq_exp_neg_one_mul_essSup`: the exponential density translated to its
-  barycenter has barycenter `0` and value `e⁻¹ ess sup` there.
+* `TauCeti.Probability.essSup_exponentialPDF`: `ess sup (exponentialPDF r) = r`.
+* `TauCeti.Probability.essSup_exponentialPDF_sq_mul_variance`: `(ess sup g)² Var (g(x) dx) = 1`.
+* `TauCeti.Probability.exponentialPDF_inv_eq_exp_neg_one_mul_essSup`: the exponential density
+  translated to its barycenter, which then has barycenter `0`
+  (`TauCeti.Probability.integral_id_withDensity_exponentialPDF_add_inv`), has the value
+  `e⁻¹ ess sup` there.
 -/
 
 public section
@@ -35,7 +35,7 @@ public section
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
-namespace TauCeti
+namespace TauCeti.Probability
 
 /-- The essential supremum of the exponential density of rate `r > 0` is its value `r` at `0`. For
 `r ≤ 0` both sides are `0`. -/
@@ -43,7 +43,7 @@ namespace TauCeti
 theorem essSup_exponentialPDF (r : ℝ) :
     essSup (exponentialPDF r) volume = ENNReal.ofReal r := by
   rcases le_or_gt r 0 with hr | hr
-  · rw [Probability.exponentialPDF_eq_zero_of_nonpos hr, ENNReal.ofReal_of_nonpos hr]
+  · rw [exponentialPDF_eq_zero_of_nonpos hr, ENNReal.ofReal_of_nonpos hr]
     exact ENNReal.essSup_eq_zero_iff.2 .rfl
   refine le_antisymm (essSup_le_of_ae_le _ (.of_forall fun x ↦ ?_)) ?_
   · rw [exponentialPDF_eq]
@@ -70,26 +70,9 @@ theorem essSup_exponentialPDF (r : ℝ) :
 theorem essSup_exponentialPDF_sq_mul_variance {r : ℝ} (hr : 0 < r) :
     (essSup (exponentialPDF r) volume).toReal ^ 2 *
       variance id (volume.withDensity (exponentialPDF r)) = 1 := by
-  rw [← TauCeti.Probability.expMeasure_eq_withDensity,
-    TauCeti.Probability.variance_id_expMeasure hr,
-    essSup_exponentialPDF, ENNReal.toReal_ofReal hr.le]
+  rw [← expMeasure_eq_withDensity, variance_id_expMeasure hr, essSup_exponentialPDF,
+    ENNReal.toReal_ofReal hr.le]
   field_simp
-
-/-- The exponential density of rate `r > 0` translated to its barycenter,
-`x ↦ r e^{-(r x + 1)}` on `[-r⁻¹, ∞)`, has barycenter `0`. For `r ≤ 0` the density is `0`. -/
-theorem integral_id_withDensity_exponentialPDF_add_inv (r : ℝ) :
-    ∫ x, x ∂volume.withDensity (fun x ↦ exponentialPDF r (x + r⁻¹)) = 0 := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [Probability.exponentialPDF_eq_zero_of_nonpos hr]
-  have hmap : volume.withDensity (fun x ↦ exponentialPDF r (x + r⁻¹)) =
-      (expMeasure r).map (· + -r⁻¹) := by
-    simp [TauCeti.Probability.expMeasure_eq_withDensity]
-  have := isProbabilityMeasure_expMeasure hr
-  have hint : Integrable (fun x : ℝ ↦ x) (expMeasure r) :=
-    (TauCeti.Probability.memLp_id_expMeasure hr).integrable one_le_two
-  rw [hmap, integral_map (by fun_prop) (by fun_prop),
-    integral_add hint (integrable_const _), TauCeti.Probability.integral_id_expMeasure hr]
-  simp
 
 /-- **The centred exponential density attains the barycenter bound:** the exponential density of
 rate `r > 0` translated to its barycenter takes at `0` the value `r e^{-1}`, which is `e^{-1}`
@@ -100,7 +83,7 @@ theorem exponentialPDF_inv_eq_exp_neg_one_mul_essSup (r : ℝ) :
     exponentialPDF r r⁻¹ =
       ENNReal.ofReal (Real.exp (-1)) * essSup (fun x ↦ exponentialPDF r (x + r⁻¹)) volume := by
   rcases le_or_gt r 0 with hr | hr
-  · simp [Probability.exponentialPDF_eq_zero_of_nonpos hr]
+  · simp [exponentialPDF_eq_zero_of_nonpos hr]
   have hess : essSup (fun x ↦ exponentialPDF r (x + r⁻¹)) volume = ENNReal.ofReal r := by
     have h := essSup_map_measure (g := exponentialPDF r) (f := (· + r⁻¹)) (μ := volume)
       (measurable_exponentialPDFReal r).ennreal_ofReal.aemeasurable (by fun_prop)
@@ -109,4 +92,4 @@ theorem exponentialPDF_inv_eq_exp_neg_one_mul_essSup (r : ℝ) :
   rw [hess, exponentialPDF_of_nonneg (inv_pos.2 hr).le, ← ENNReal.ofReal_mul
     (Real.exp_pos _).le, mul_inv_cancel₀ hr.ne', mul_comm]
 
-end TauCeti
+end TauCeti.Probability

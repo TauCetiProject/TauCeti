@@ -71,9 +71,9 @@ deviation `√Var[X]`.
 * `MeasureTheory.MemLp.integrable_norm_sub_sq_prod`: for `f ∈ L²(μ)` and a finite measure `μ`,
   the function `(x, y) ↦ ‖f x - f y‖²` is integrable for `μ ⊗ μ`.
 * `TauCeti.integral_norm_sub_sq_prod`: the identity above.
-* `TauCeti.lintegral_ofReal_sub_sq_prod`: for a real random variable `X` on a probability space,
-  `∫∫ (X x - X y)² dμ(x) dμ(y)` is twice the extended variance of `X`, whether or not `X` is
-  square-integrable.
+* `MeasureTheory.AEStronglyMeasurable.lintegral_ofReal_sub_sq_prod`: for a real random variable `X`
+  on a probability space, `∫∫ (X x - X y)² dμ(x) dμ(y)` is twice the extended variance of `X`,
+  whether or not `X` is square-integrable.
 * `MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq`: the variance of the norm
   as the difference of squared `L²` and `L¹` norms.
 * `MeasureTheory.MemLp.tendsto_integral_norm_sub_integral_sq_cond`: for events `A i` of masses
@@ -399,6 +399,10 @@ theorem integral_norm_sub_sq_prod [IsFiniteMeasure μ] {f : α → E} (hf : MemL
 
 end InnerProductSpace
 
+end TauCeti
+
+namespace MeasureTheory.AEStronglyMeasurable
+
 /-- **The mean squared distance between two independent copies, in `[0, ∞]`.** For a real random
 variable `X` on a probability space, `∫∫ (X x - X y)² dμ(x) dμ(y) = 2 Var X`. Both sides are `∞`
 when `X` is not square-integrable. -/
@@ -406,7 +410,7 @@ theorem lintegral_ofReal_sub_sq_prod {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
     [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) :
     ∫⁻ z, ENNReal.ofReal ((X z.1 - X z.2) ^ 2) ∂μ.prod μ = 2 * evariance X μ := by
   by_cases hX2 : MemLp X 2 μ
-  · have h := integral_norm_sub_sq_prod hX2
+  · have h := TauCeti.integral_norm_sub_sq_prod hX2
     simp only [Real.norm_eq_abs, sq_abs, probReal_univ, one_mul] at h
     rw [← ofReal_integral_eq_lintegral_ofReal
         (by simpa [Real.norm_eq_abs, sq_abs] using hX2.integrable_norm_sub_sq_prod)
@@ -424,6 +428,10 @@ theorem lintegral_ofReal_sub_sq_prod {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
   rw [evariance_eq_top hX hX2, lintegral_prod_symm _ (by
     exact ((hX.comp_fst.sub hX.comp_snd).aemeasurable.pow_const 2).ennreal_ofReal)]
   simp [hsec]
+
+end MeasureTheory.AEStronglyMeasurable
+
+namespace TauCeti
 
 /-- Mathlib's variance of a square-integrable observable under a finite measure, expanded in terms
 of the total mass: it is the integral of the square plus the mass minus `2`, times the square of

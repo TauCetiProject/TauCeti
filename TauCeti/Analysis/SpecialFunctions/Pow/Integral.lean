@@ -95,7 +95,7 @@ leaving the Sobolev space.
 * `TauCeti.lintegral_ofReal_sub_pow_Ioo`:
   `∫⁻ t in (a, b), (b - t) ^ k = (b - a) ^ (k + 1) / (k + 1)` for a natural number `k` and `a ≤ b`.
 * `TauCeti.lintegral_Ici_ofReal_sub`: `∫⁻ s in [x, ∞), (y - s)⁺ = ((y - x)⁺)² / 2`.
-* `TauCeti.lintegral_Icc_ofReal_sub_sq`: `∫⁻ x in [c - a, c + a], (x - c) ^ 2 = 2 a ^ 3 / 3`.
+* `TauCeti.lintegral_Icc_ofReal_sub_sq`: `∫⁻ x in [c - a, c + a], (x - c) ^ 2 = (2 a ^ 3 / 3)⁺`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`: `∫⁻ t in (c, ∞), t ^ s = -c ^ (s + 1) / (s + 1)` for
   `s < -1` and `0 < c`.

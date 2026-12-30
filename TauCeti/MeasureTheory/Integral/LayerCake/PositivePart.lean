@@ -13,9 +13,9 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 /-!
 # Layer-cake formulas for positive parts on the real line
 
-For an s-finite measure `μ` on `ℝ`, this file writes integrals of the positive part `(y - s)⁺` and
-of its square through the half-line masses `μ (-∞, s]` and `μ (t, ∞)`, integrated in Lebesgue
-measure.
+For a measure `μ` on `ℝ`, assumed s-finite for the squares, this file writes integrals of the
+positive part `(y - s)⁺` and of its square through the half-line masses `μ (-∞, s]` and `μ (t, ∞)`,
+integrated in Lebesgue measure.
 
 ## Main results
 
@@ -32,17 +32,20 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-/-- **The tail integral of a distribution function.** For an s-finite measure `μ` on `ℝ`,
-`∫_{t > s} μ (t, ∞) dt` is the mean `∫ (y - s)⁺ dμ(y)`: the case `f = s`, `g = id` of
-`TauCeti.lintegral_ofReal_sub_eq_lintegral_measure`. -/
-theorem lintegral_Ioi_measure_Ioi (μ : Measure ℝ) [SFinite μ] (s : ℝ) :
+/-- **The tail integral of a distribution function.** For any measure `μ` on `ℝ`,
+`∫_{t > s} μ (t, ∞) dt` is the mean `∫ (y - s)⁺ dμ(y)`: the layer-cake formula
+`MeasureTheory.lintegral_eq_lintegral_meas_lt` for `y ↦ (y - s)⁺`, with levels shifted by `s`. -/
+theorem lintegral_Ioi_measure_Ioi (μ : Measure ℝ) (s : ℝ) :
     ∫⁻ t in Ioi s, μ (Ioi t) = ∫⁻ y, ENNReal.ofReal (y - s) ∂μ := by
-  rw [TauCeti.lintegral_ofReal_sub_eq_lintegral_measure μ aemeasurable_const aemeasurable_id',
-    setLIntegral_congr Ioi_ae_eq_Ici, ← lintegral_indicator measurableSet_Ici]
-  refine lintegral_congr fun t ↦ ?_
-  by_cases ht : s ≤ t
-  · simp [ht, Ioi]
-  · simp [ht]
+  have hshift := (measurePreserving_add_left volume s).setLIntegral_comp_preimage_emb
+    (measurableEmbedding_addLeft s) (fun t ↦ μ (Ioi t)) (Ioi s)
+  rw [preimage_const_add_Ioi, sub_self] at hshift
+  have hlayer := lintegral_eq_lintegral_meas_lt μ (f := fun y ↦ max (y - s) 0)
+    (.of_forall fun _ ↦ le_max_right _ _) (by fun_prop)
+  simp only [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le] at hlayer
+  rw [← hshift, hlayer]
+  exact setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ by
+    rw [TauCeti.setOf_lt_max_sub_zero ht.le]
 
 /-- **The layer-cake formula for the squared positive part of a difference.** For s-finite measures
 `μ` and `ν` on `ℝ`,

@@ -29,6 +29,7 @@ namespace TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
 /-- For a nonpositive rate, `exponentialPDF` is the zero function. -/
+@[simp]
 theorem exponentialPDF_eq_zero_of_nonpos {r : ℝ} (hr : r ≤ 0) : exponentialPDF r = 0 := by
   ext x
   rw [exponentialPDF_eq, Pi.zero_apply, ENNReal.ofReal_eq_zero]

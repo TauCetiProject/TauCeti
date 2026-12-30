@@ -342,7 +342,7 @@ measure `f μ` has barycenter `0`. Then `e ^ (-finrank E) * ess sup f ≤ f 0`. 
 inequality `TauCeti.LogConcave.apply_le_exp_finrank_mul_apply_average` for the essential supremum;
 the integral of `f` may be `0` here, since the essential supremum is then `0`. On `ℝ`, equality
 holds for exponential densities translated to their barycenter
-(`TauCeti.exponentialPDF_inv_eq_exp_neg_one_mul_essSup`). -/
+(`TauCeti.Probability.exponentialPDF_inv_eq_exp_neg_one_mul_essSup`). -/
 theorem exp_neg_finrank_mul_essSup_le (hf : LogConcave f) (htop : ∫⁻ x, f x ∂μ ≠ ∞)
     (hbar : ∫ x, x ∂μ.withDensity f = 0) :
     ENNReal.ofReal (Real.exp (-finrank ℝ E)) * essSup f μ ≤ f 0 := by

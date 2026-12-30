@@ -56,7 +56,7 @@ namespace MeasureTheory.Measure
 theorem evariance_id_eq_two_mul_lintegral (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     evariance id μ = 2 * ∫⁻ s, μ (Iic s) * ∫⁻ t in Ioi s, μ (Ioi t) := by
   -- The mean squared distance between two independent copies is twice the variance.
-  have hprod := TauCeti.lintegral_ofReal_sub_sq_prod (aestronglyMeasurable_id (μ := μ))
+  have hprod := (aestronglyMeasurable_id (μ := μ)).lintegral_ofReal_sub_sq_prod
   simp only [id] at hprod
   -- Split it according to the order of the two points; the two halves agree by symmetry.
   set φ : ℝ × ℝ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (max (z.2 - z.1) 0 ^ 2 / 2) with hφ_def
