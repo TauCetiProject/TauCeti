@@ -65,6 +65,10 @@ produce the jump at `t = 0` that yields `physFourier (filter γ) ω = -ω⁻¹` 
 * `TauCeti.QuantumSpin.SpectralFlow.exists_pow_mul_norm_filter_le` and
   `TauCeti.QuantumSpin.SpectralFlow.exists_integral_tail_norm_filter_le`: faster-than-every-power
   pointwise and tail-integral decay for `0 < γ`.
+* `TauCeti.QuantumSpin.SpectralFlow.tsupport_physFourier_unitFilterDensity_subset` and
+  `TauCeti.QuantumSpin.SpectralFlow.tsupport_physFourier_unitFilterDensity_div_subset`: strict
+  topological-support inclusion of the unit and gap-`γ` physical-frequency cutoffs in `(-1, 1)` and
+  `(-γ, γ)`.
 * `TauCeti.QuantumSpin.SpectralFlow.physFourier_filter`: `physFourier (filter γ) ω = -ω⁻¹` for
   `0 < γ` and `γ ≤ |ω|`.
 
@@ -127,11 +131,13 @@ theorem physFourier_comp_mul (f : ℝ → ℂ) {c : ℝ} (hc : 0 < c) (ω : ℝ)
 
 /-! ### Unit-scale cutoff and Schwartz filter density -/
 
-/-- A fixed smooth even bump function equal to `1` on `[-1/2, 1/2]` and supported in `(-1, 1)`. -/
+/-- A fixed smooth even bump function equal to `1` on `[-1/2, 1/2]` with topological support
+`[-3/4, 3/4] ⊆ (-1, 1)`. -/
 private def unitBump : ContDiffBump (0 : ℝ) :=
-  ⟨1 / 2, 1, by norm_num, by norm_num⟩
+  ⟨1 / 2, 3 / 4, by norm_num, by norm_num⟩
 
-/-- The complex Schwartz cutoff `ξ ↦ unitBump (2π ξ)`, supported in `(-1/(2π), 1/(2π))`. -/
+/-- The complex Schwartz cutoff `ξ ↦ unitBump (2π ξ)`, whose topological support is contained in
+`(-1/(2π), 1/(2π))`. -/
 private def unitCutoff : 𝓢(ℝ, ℂ) :=
   unitBump.lowPassSchwartz (R := (2 * Real.pi)⁻¹) (inv_ne_zero (by positivity))
 
@@ -146,14 +152,6 @@ private theorem unitCutoff_zero : unitCutoff 0 = 1 := by
   rw [unitCutoff_apply, mul_zero,
     unitBump.one_of_mem_closedBall (Metric.mem_closedBall_self unitBump.rIn_pos.le),
     Complex.ofReal_one]
-
-private theorem unitCutoff_eq_zero_of_one_le_abs {ω : ℝ} (hω : 1 ≤ |ω|) :
-    unitCutoff (ω / (2 * Real.pi)) = 0 := by
-  rw [unitCutoff_apply, mul_div_cancel₀ _ (by positivity)]
-  have hnot : ω ∉ Function.support unitBump := by
-    rw [unitBump.support_eq, Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, not_lt]
-    exact hω
-  rw [Function.notMem_support.1 hnot, Complex.ofReal_zero]
 
 /-- The inverse Fourier transform of `unitCutoff`, as a complex Schwartz function. -/
 private def unitDensityC : 𝓢(ℝ, ℂ) := 𝓕⁻ unitCutoff
@@ -221,15 +219,48 @@ theorem integral_Ioi_unitFilterDensity :
   rw [habs, integral_unitFilterDensity] at h
   linarith
 
-/-- The physical-frequency transform of `unitFilterDensity` vanishes for `1 ≤ |ω|`. -/
-theorem physFourier_unitFilterDensity_eq_zero {ω : ℝ} (hω : 1 ≤ |ω|) :
-    physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω = 0 := by
+private theorem physFourier_unitFilterDensity_eq (ω : ℝ) :
+    physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω = (unitBump ω : ℂ) := by
   have heq : (fun t ↦ (unitFilterDensity t : ℂ)) = (unitDensityC : ℝ → ℂ) :=
     funext ofReal_unitFilterDensity
   rw [heq, physFourier_eq_fourier, ← SchwartzMap.fourier_coe]
-  change (𝓕 (𝓕⁻ unitCutoff) : 𝓢(ℝ, ℂ)) (-(ω / (2 * Real.pi))) = 0
-  rw [FourierTransform.fourier_fourierInv_eq, unitCutoff_neg,
-    unitCutoff_eq_zero_of_one_le_abs hω]
+  change (𝓕 (𝓕⁻ unitCutoff) : 𝓢(ℝ, ℂ)) (-(ω / (2 * Real.pi))) = (unitBump ω : ℂ)
+  rw [FourierTransform.fourier_fourierInv_eq, unitCutoff_neg, unitCutoff_apply,
+    mul_div_cancel₀ _ (by positivity)]
+
+/-- The physical-frequency transform of `unitFilterDensity` has topological support contained in
+the open interval `(-1, 1)`. -/
+theorem tsupport_physFourier_unitFilterDensity_subset :
+    tsupport (physFourier (fun t ↦ (unitFilterDensity t : ℂ))) ⊆ Set.Ioo (-1 : ℝ) 1 := by
+  have hfun : physFourier (fun t ↦ (unitFilterDensity t : ℂ)) =
+      fun ω ↦ (unitBump ω : ℂ) := funext physFourier_unitFilterDensity_eq
+  rw [hfun]
+  refine (tsupport_comp_subset Complex.ofReal_zero unitBump).trans ?_
+  rw [unitBump.tsupport_eq]
+  intro ω hω
+  rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at hω
+  change |ω| ≤ (3 / 4 : ℝ) at hω
+  rw [Set.mem_Ioo]
+  exact abs_lt.1 (lt_of_le_of_lt hω (by norm_num))
+
+/-- For `0 < γ`, the `γ`-rescaled physical-frequency cutoff
+`ω ↦ physFourier (fun t ↦ (unitFilterDensity t : ℂ)) (ω / γ)` has topological support contained
+in the open interval `(-γ, γ)`. -/
+theorem tsupport_physFourier_unitFilterDensity_div_subset {γ : ℝ} (hγ : 0 < γ) :
+    tsupport (fun ω : ℝ ↦ physFourier (fun t ↦ (unitFilterDensity t : ℂ)) (ω / γ)) ⊆
+      Set.Ioo (-γ) γ := by
+  refine (tsupport_comp_subset_preimage
+    (physFourier (fun t ↦ (unitFilterDensity t : ℂ))) (continuous_id.div_const γ)).trans ?_
+  intro ω hω
+  have h := tsupport_physFourier_unitFilterDensity_subset hω
+  rw [Set.mem_Ioo, div_lt_iff₀ hγ, lt_div_iff₀ hγ] at h
+  simpa [Set.mem_Ioo] using h
+
+/-- The physical-frequency transform of `unitFilterDensity` vanishes for `1 ≤ |ω|`. -/
+theorem physFourier_unitFilterDensity_eq_zero {ω : ℝ} (hω : 1 ≤ |ω|) :
+    physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω = 0 :=
+  image_eq_zero_of_notMem_tsupport fun h ↦
+    not_lt.2 hω (abs_lt.2 (tsupport_physFourier_unitFilterDensity_subset h))
 
 /-! ### Elementary inverse-power tail integral -/
 
