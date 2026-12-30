@@ -249,18 +249,16 @@ theorem norm_canonicalLine_le_sqrt_sum_norm_sq_of_sum_apply_eq_zero
     conv_lhs => rw [h, map_add, map_add, map_smul, map_smul, map_smul, map_smul, hJY,
       canonicalLine_projection_apply_eq_self hκJ hqi hiκ hPκ, hκJ]
     rw [frameCoord_def, hJY, add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
+  -- Carried to `V` along `τ`, `j` is an orthogonal complex structure with Kähler two-vector `Ω`.
   set J₀ := j.transport τ.toLinearEquiv
+  have hτ : IsComplexLinearMap j J₀ τ.toLinearMap := j.isComplexLinearMap_transport _
   have hJ₀τ (v : T) : J₀ (τ v) = τ (j v) := by simp [J₀]
-  have hJ₀ (v w : V) : ⟪J₀ v, J₀ w⟫_ℝ = ⟪v, w⟫_ℝ := by
-    obtain ⟨v, rfl⟩ := τ.surjective v
-    obtain ⟨w, rfl⟩ := τ.surjective w
-    rw [hJ₀τ, hJ₀τ, τ.inner_map_map, τ.inner_map_map, hj]
-  have hΩ : Ω = J₀.kahlerForm := exteriorPower.ext_inner_ιMulti_two fun v w ↦ by
-    obtain ⟨v, rfl⟩ := τ.surjective v
-    obtain ⟨w, rfl⟩ := τ.surjective w
-    rw [hΩj, AlmostComplexStructure.inner_kahlerForm_ιMulti hJ₀, hJ₀τ, τ.inner_map_map]
+  have hJ₀ := AlmostComplexStructure.inner_apply_apply_of_isComplexLinearMap hj hτ
+  have hΩ : Ω = J₀.kahlerForm :=
+    AlmostComplexStructure.eq_kahlerForm_of_isComplexLinearMap hj hτ hΩj
   let e : V →L[ℝ] T := τ.symm.toContinuousLinearEquiv
   have he (v : T) : e (τ v) = v := τ.symm_apply_apply v
+  -- The frame bound on `V`, for the eigenspinor `κ (i u)` and the coordinates of `A` and `D`.
   have h := norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero hQ hJ₀ (b.map τ) hρ
     (ψ := ⟨κ (i u), hiκ u⟩) (D := (frameCoordCLM JY u).comp (D.comp e)) (w := fun l ↦ κ (w l))
     (hΩ ▸ cliffordProjection_canonicalLine_apply_eq_self hqi hiκ hPκ u)
