@@ -70,7 +70,7 @@ continuous at `0`; and then `C`, being positive definite, is continuous everywhe
 * `TauCeti.IsSecondOrderStationary.isMeanSquareContinuous_iff`: the stationary case in full, with
   the mean square `E (Z x − Z y)² = 2 (C(0) − C(x − y))` of the increments, the criterion, and the
   continuity of `C` everywhere once it is continuous at `0`.
-* `TauCeti.IsMeanSquareContinuous.continuous_covariance_of_const_mean`: for a constant-mean
+* `TauCeti.IsMeanSquareContinuous.continuous_covariance_of_integral_eq`: for a constant-mean
   second-order field, mean-square continuity implies joint continuity of the covariance kernel
   on `T × T` over any measure.
 * `TauCeti.IsMeanSquareContinuous.continuous_stationaryCov`: the stationary covariance of a
@@ -261,7 +261,7 @@ end Stationary
 
 /-- The covariance kernel of a mean-square continuous second-order field of constant mean
 is jointly continuous on `T × T` over any measure. -/
-theorem IsMeanSquareContinuous.continuous_covariance_of_const_mean
+theorem IsMeanSquareContinuous.continuous_covariance_of_integral_eq
     (h : IsMeanSquareContinuous Z P) (hZ : IsSecondOrderField Z P) {c : ℝ}
     (hmean : ∀ t, P[Z t] = c) : Continuous fun p : T × T ↦ cov[Z p.1, Z p.2; P] := by
   by_cases hP : IsFiniteMeasure P
@@ -282,7 +282,7 @@ theorem IsMeanSquareContinuous.continuous_stationaryCov {G : Type*} [AddCommGrou
     [TopologicalSpace G] {Z : G → Ω → ℝ} (h : IsMeanSquareContinuous Z P)
     (hZ : IsSecondOrderStationary Z P) : Continuous (stationaryCov Z P) := by
   rw [funext (stationaryCov_def (Z := Z) (P := P))]
-  exact (h.continuous_covariance_of_const_mean hZ.isSecondOrderField
+  exact (h.continuous_covariance_of_integral_eq hZ.isSecondOrderField
     (fun t ↦ hZ.integral_eq t 0)).comp (continuous_id.prodMk (continuous_const (y := 0)))
 
 end TauCeti
