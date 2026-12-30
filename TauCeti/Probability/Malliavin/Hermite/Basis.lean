@@ -1,0 +1,355 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Malliavin.Chaos.Basic
+public import TauCeti.Probability.Malliavin.Hermite.Product
+import TauCeti.Probability.Malliavin.Decomposition
+import TauCeti.Topology.Algebra.Module.Span
+
+/-!
+# The Hermite basis of the Wiener chaoses
+
+Let `W` be an isonormal Gaussian process on `H` and `e` an orthonormal family in `H`. The Hermite
+product `Φₐ` of a multi-index `a` (`TauCeti.hermiteProduct`) lies in the Wiener chaos of order
+`|a| = ∑ᵢ aᵢ`. If the span of `e` is dense, the Hermite products with `|a| = n` form an
+orthonormal basis of the chaos of order `n`, and all of them together span a dense subspace of the
+square-integrable functionals of `W`. The last statement holds for every family with dense span.
+
+## Main definitions
+
+* `TauCeti.IsIsonormal.wienerChaosHermiteBasis`: the Hilbert basis of the chaos of order `n` by
+  the Hermite products of degree `n`.
+
+## Main results
+
+* `TauCeti.IsIsonormal.toL2_hermiteProduct_mem_wienerChaos`: `Φₐ` lies in the chaos of order `|a|`.
+* `TauCeti.IsIsonormal.wienerChaos_eq_topologicalClosure_span_hermiteProduct`: the chaos of order
+  `n` is the closed span of the Hermite products of degree `n`.
+* `TauCeti.IsIsonormal.topologicalClosure_span_hermiteProduct`: the Hermite products span a dense
+  subspace of `TauCeti.gaussianL2 W P`.
+* `TauCeti.IsIsonormal.hermiteProduct_spec`: the three properties together, along a Hilbert basis.
+
+## Implementation notes
+
+By the binomial formula for Wick powers of orthogonal sums, the Wick power of order `n` at a finite
+linear combination of the `eᵢ` is almost surely a linear combination of Hermite products of degree
+`n`. By continuity the Wick power at every `h` in the closed span of `e` lies in the closed span of
+these products. If the span of `e` is dense, the chaos of every order `m` is therefore contained in
+the closed span of the Hermite products of degree `m`, so `Φₐ` is orthogonal to every chaos of order
+`m ≠ |a|`, and the chaos decomposition puts it in the chaos of order `|a|`. For a general
+orthonormal family this is applied to the restriction of `W` to the span of `e`.
+
+The linear combinations of the Hermite products along any family `e` are the polynomials in the
+coordinates `W (e i)`, because they are stable under multiplication by each coordinate. So they
+contain the Wick powers at all finite linear combinations of the `eᵢ`, up to null sets, and
+completeness follows by continuity and from the chaos decomposition.
+
+## References
+
+* D. Nualart, *The Malliavin Calculus and Related Topics*, 2nd ed., Springer, 2006,
+  Proposition 1.1.1, p. 7.
+* I. Nourdin and G. Peccati, *Normal Approximations with Malliavin Calculus*, Cambridge University
+  Press, 2012, Theorem 2.2.4 and its proof, p. 27.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Polynomial Filter
+open scoped RealInnerProductSpace Topology
+
+namespace TauCeti
+
+variable {Ω H ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {W : H → Ω → ℝ} {e : ι → H}
+
+/-- Multiplying a combination of Hermite products of degree `n` along the indices `s` by a Hermite
+polynomial of degree `j` in a further coordinate gives a combination of Hermite products of degree
+`n + j`. -/
+private theorem mul_hermite_mem_span [DecidableEq ι] {s : Finset ι} {i : ι} (hi : i ∉ s)
+    {n j : ℕ} {f : Ω → ℝ}
+    (hf : f ∈ Submodule.span ℝ (hermiteProduct W e '' {a | a.degree = n ∧ a.support ⊆ s})) :
+    (fun ω ↦ f ω * aeval (W (e i) ω) (hermite j)) ∈ Submodule.span ℝ
+      (hermiteProduct W e '' {a | a.degree = n + j ∧ a.support ⊆ insert i s}) := by
+  refine (Submodule.image_span_subset (LinearMap.mulRight ℝ (fun ω ↦ aeval (W (e i) ω) (hermite j)))
+    _ _).2 ?_ ⟨f, hf, rfl⟩
+  rintro _ ⟨a, ⟨ha, has⟩, rfl⟩
+  simp only [LinearMap.mulRight_apply, Pi.mul_def]
+  have hdisj : Disjoint a.support (Finsupp.single i j).support :=
+    (Finset.disjoint_singleton_right.2 fun h ↦ hi (has h)).mono_right
+      Finsupp.support_single_subset
+  have heq : (fun ω ↦ hermiteProduct W e a ω * aeval (W (e i) ω) (hermite j)) =
+      √(j.factorial : ℝ) • hermiteProduct W e (a + Finsupp.single i j) := by
+    ext ω
+    have hj : √(j.factorial : ℝ) ≠ 0 := by positivity
+    have hprod := Finsupp.prod_add_index_of_disjoint hdisj
+      (fun k m ↦ aeval (W (e k) ω) (hermite m) / Real.sqrt m.factorial)
+    simp only [Finsupp.prod, ← hermiteProduct_def] at hprod
+    rw [Pi.smul_apply, hprod, hermiteProduct_single, smul_eq_mul]
+    field_simp
+  rw [heq]
+  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨?_, ?_⟩, rfl⟩)
+  · rw [map_add, ha, Finsupp.degree_single]
+  · exact Finsupp.support_add.trans (Finset.union_subset (has.trans (Finset.subset_insert _ _))
+      (Finsupp.support_single_subset.trans (Finset.singleton_subset_iff.2
+        (Finset.mem_insert_self i s))))
+
+/-- The linear combinations of Hermite products are stable under multiplication by a coordinate:
+`x Heₖ(x) = Heₖ₊₁(x) + k Heₖ₋₁(x)`. -/
+private theorem coord_mul_mem_span (i : ι) {f : Ω → ℝ}
+    (hf : f ∈ Submodule.span ℝ (Set.range (hermiteProduct W e))) :
+    (fun ω ↦ W (e i) ω * f ω) ∈ Submodule.span ℝ (Set.range (hermiteProduct W e)) := by
+  classical
+  refine (Submodule.image_span_subset (LinearMap.mulLeft ℝ (W (e i)))
+    _ _).2 ?_ ⟨f, hf, rfl⟩
+  rintro _ ⟨a, rfl⟩
+  simp only [LinearMap.mulLeft_apply, Pi.mul_def]
+  have hi : i ∉ (a.erase i).support := by simp
+  have hmem (n : ℕ) : (fun ω ↦ hermiteProduct W e (a.erase i) ω *
+      aeval (W (e i) ω) (hermite n)) ∈ Submodule.span ℝ (Set.range (hermiteProduct W e)) :=
+    Submodule.span_mono (Set.image_subset_range _ _) (mul_hermite_mem_span hi
+      (Submodule.subset_span ⟨a.erase i, ⟨rfl, subset_rfl⟩, rfl⟩))
+  convert Submodule.smul_mem _ (√((a i).factorial : ℝ))⁻¹
+    (add_mem (hmem (a i + 1)) (Submodule.smul_mem _ (a i : ℝ) (hmem (a i - 1)))) using 1
+  ext ω
+  have hprod := Finsupp.mul_prod_erase' a i
+    (fun k m ↦ aeval (W (e k) ω) (hermite m) / Real.sqrt m.factorial) (by simp)
+  simp only [Finsupp.prod, ← hermiteProduct_def] at hprod
+  rw [← hprod, hermite_succ, derivative_hermite]
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, map_sub, map_mul, aeval_X, map_natCast]
+  ring
+
+/-- A polynomial in a finite linear combination of coordinates is a linear combination of Hermite
+products. -/
+private theorem eval_sum_mem_span (s : Finset ι) (c : ι → ℝ) (p : ℝ[X]) :
+    (fun ω ↦ p.eval (∑ i ∈ s, c i * W (e i) ω)) ∈
+      Submodule.span ℝ (Set.range (hermiteProduct W e)) := by
+  have hone : (1 : Ω → ℝ) ∈ Submodule.span ℝ (Set.range (hermiteProduct W e)) :=
+    Submodule.subset_span ⟨0, hermiteProduct_zero W e⟩
+  let g : Ω → ℝ := ∑ i ∈ s, c i • W (e i)
+  have hmem : aeval g p • (1 : Ω → ℝ) ∈ Submodule.span ℝ (Set.range (hermiteProduct W e)) := by
+    refine aeval_apply_smul_mem_of_le_comap' hone p g fun f hf ↦ ?_
+    rw [Submodule.mem_comap, Algebra.lsmul_apply, smul_eq_mul]
+    unfold g
+    rw [Finset.sum_mul]
+    exact Submodule.sum_mem _ fun i _ ↦ by
+      rw [smul_mul_assoc]
+      exact Submodule.smul_mem _ _ (coord_mul_mem_span i hf)
+  convert hmem using 1
+  ext ω
+  simp [smul_eq_mul, aeval_fn_apply, g, Finset.sum_apply]
+
+variable [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+namespace IsIsonormal
+
+/-- The Wick power of order `n` at a finite linear combination of orthonormal vectors is almost
+surely a linear combination of Hermite products of degree `n`. -/
+private theorem exists_mem_span_wickPower_sum_ae_eq (hW : IsIsonormal W P)
+    (he : Orthonormal ℝ e) (t : ι → ℝ) (s : Finset ι) (n : ℕ) :
+    ∃ f ∈ Submodule.span ℝ (hermiteProduct W e '' {a | a.degree = n ∧ a.support ⊆ s}),
+      wickPower W n (∑ i ∈ s, t i • e i) =ᵐ[P] f := by
+  classical
+  induction s using Finset.induction_on generalizing n with
+  | empty =>
+    rw [Finset.sum_empty, wickPower_of_norm_eq_zero W n norm_zero]
+    rcases eq_or_ne n 0 with rfl | hn
+    · refine ⟨1, Submodule.subset_span ⟨0, by simp, hermiteProduct_zero W e⟩, ?_⟩
+      exact .of_forall fun ω ↦ by simp
+    · exact ⟨0, Submodule.zero_mem _, .of_forall fun ω ↦ by simp [hn]⟩
+  | insert i s hi ih =>
+    choose f hf hfe using ih
+    have horth : ⟪∑ k ∈ s, t k • e k, t i • e i⟫ = 0 := by
+      rw [sum_inner]
+      refine Finset.sum_eq_zero fun k hk ↦ ?_
+      rw [real_inner_smul_left, real_inner_smul_right, he.2 (ne_of_mem_of_not_mem hk hi), mul_zero,
+        mul_zero]
+    refine ⟨∑ j ∈ Finset.range (n + 1), ((n.choose j : ℝ) * t i ^ j) •
+      fun ω ↦ f (n - j) ω * aeval (W (e i) ω) (hermite j), ?_, ?_⟩
+    · refine Submodule.sum_mem _ fun j hj ↦ Submodule.smul_mem _ _ ?_
+      have := mul_hermite_mem_span (j := j) hi (hf (n - j))
+      rwa [Nat.sub_add_cancel (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))] at this
+    · rw [Finset.sum_insert hi, add_comm]
+      filter_upwards [hW.wickPower_add_ae_eq n horth, ae_all_iff.2 hfe,
+        ae_all_iff.2 fun j ↦ hW.wickPower_smul_ae_eq j (t i) (e i)] with ω h₁ h₂ h₃
+      rw [h₁, Finset.sum_apply]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [h₂, h₃, wickPower_eq_mul_hermite, he.1 i, Pi.smul_apply, smul_eq_mul, one_pow, one_mul,
+        div_one]
+      ring
+
+/-- For `h` in the closed span of an orthonormal family, the Wick power of order `n` at `h` lies in
+the closed span of the Hermite products of degree `n`. -/
+theorem toL2_wickPower_mem_topologicalClosure_span_hermiteProduct (hW : IsIsonormal W P)
+    (he : Orthonormal ℝ e) (n : ℕ) {h : H}
+    (hh : h ∈ (Submodule.span ℝ (Set.range e)).topologicalClosure) :
+    toL2 P (wickPower W n h) ∈ (Submodule.span ℝ
+      ((fun a ↦ toL2 P (hermiteProduct W e a)) '' {a | a.degree = n})).topologicalClosure := by
+  refine Set.MapsTo.closure_left (s := (Submodule.span ℝ (Set.range e) : Set H)) (fun {_} hc ↦ ?_)
+    (hW.continuous_toL2_wickPower n) (Submodule.isClosed_topologicalClosure _) hh
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hc
+  obtain ⟨f, hf, hfe⟩ := hW.exists_mem_span_wickPower_sum_ae_eq he c c.support n
+  rw [Finsupp.sum, toL2_congr_ae hfe]
+  have hsub : {a : ι →₀ ℕ | a.degree = n ∧ a.support ⊆ c.support} ⊆ {a | a.degree = n} :=
+    fun _ ha ↦ ha.1
+  exact Submodule.le_topologicalClosure _ (Submodule.span_mono (Set.image_mono hsub)
+    (toL2_mem_span_image (fun a _ ↦ hW.memLp_hermiteProduct e a ENNReal.ofNat_ne_top) hf))
+
+/-- If the orthonormal family spans a dense subspace, the chaos of order `n` is contained in the
+closed span of the Hermite products of degree `n`. -/
+private theorem wienerChaos_le_topologicalClosure (hW : IsIsonormal W P) (he : Orthonormal ℝ e)
+    (hd : ⊤ ≤ (Submodule.span ℝ (Set.range e)).topologicalClosure) (n : ℕ) :
+    wienerChaos W P n ≤ (Submodule.span ℝ
+      ((fun a ↦ toL2 P (hermiteProduct W e a)) '' {a | a.degree = n})).topologicalClosure :=
+  wienerChaos_le (Submodule.isClosed_topologicalClosure _) fun _ ↦
+    hW.toL2_wickPower_mem_topologicalClosure_span_hermiteProduct he n (hd Submodule.mem_top)
+
+/-- The case of `toL2_hermiteProduct_mem_wienerChaos` in which the family spans a dense subspace:
+`Φₐ` is orthogonal to the chaos of every order other than `|a|`. -/
+private theorem toL2_hermiteProduct_mem_wienerChaos_of_dense (hW : IsIsonormal W P)
+    (he : Orthonormal ℝ e) (hd : ⊤ ≤ (Submodule.span ℝ (Set.range e)).topologicalClosure)
+    (a : ι →₀ ℕ) : toL2 P (hermiteProduct W e a) ∈ wienerChaos W P a.degree := by
+  have hzero (m : ℕ) (hm : m ≠ a.degree) :
+      chaosProj W P m (toL2 P (hermiteProduct W e a)) = 0 := by
+    refine chaosProj_apply_eq_zero_iff.2 (Submodule.orthogonal_le
+      (hW.wienerChaos_le_topologicalClosure he hd m) ?_)
+    rw [Submodule.orthogonal_closure]
+    refine (Submodule.mem_orthogonalBilin_span (B := innerₛₗ ℝ)).2 ?_
+    rintro _ ⟨b, rfl, rfl⟩
+    exact (hW.orthonormal_hermiteProduct he).2 fun hab ↦ hm (hab ▸ rfl)
+  rw [← chaosProj_eq_self_iff]
+  exact (hasSum_single _ hzero).unique
+    (hW.hasSum_chaosProj (hW.toL2_hermiteProduct_mem_gaussianL2 e a))
+
+/-- **Hermite products and chaos.** Along an orthonormal family, the Hermite product `Φₐ` lies in
+the Wiener chaos of order `|a| = ∑ᵢ aᵢ`. -/
+theorem toL2_hermiteProduct_mem_wienerChaos (hW : IsIsonormal W P) (he : Orthonormal ℝ e)
+    (a : ι →₀ ℕ) : toL2 P (hermiteProduct W e a) ∈ wienerChaos W P a.degree := by
+  -- Restrict `W` to the span `K` of the family, in which the family spans everything.
+  set K := Submodule.span ℝ (Set.range e)
+  let f : ι → K := fun i ↦ ⟨e i, Submodule.subset_span ⟨i, rfl⟩⟩
+  have hWK : IsIsonormal (fun k : K ↦ W k) P := hW.comp_linearIsometry K.subtypeₗᵢ
+  have hf : Orthonormal ℝ f := (K.subtypeₗᵢ.orthonormal_comp_iff).1 he
+  have hfd : ⊤ ≤ (Submodule.span ℝ (Set.range f)).topologicalClosure := by
+    refine le_trans (le_of_eq ?_) (Submodule.le_topologicalClosure _)
+    exact (Submodule.span_range_subtype_eq_top_iff K _).2 rfl |>.symm
+  have hprod : hermiteProduct W e a = hermiteProduct (fun k : K ↦ W k) f a := by
+    ext ω
+    simp only [hermiteProduct_def, f]
+  have hwick (k : K) : wickPower (fun k : K ↦ W k) a.degree k = wickPower W a.degree k := by
+    ext ω
+    simp only [wickPower_eq_mul_hermite, Submodule.norm_coe]
+  rw [hprod]
+  refine wienerChaos_le (isClosed_wienerChaos W P _) (fun k ↦ ?_)
+    (hWK.toL2_hermiteProduct_mem_wienerChaos_of_dense hf hfd a)
+  rw [hwick]
+  exact toL2_wickPower_mem_wienerChaos W P a.degree k
+
+/-- **The chaos of order `n` through Hermite products.** If the orthonormal family `e` spans a dense
+subspace of `H`, the Wiener chaos of order `n` is the closed span of the Hermite products of
+degree `n`. -/
+theorem wienerChaos_eq_topologicalClosure_span_hermiteProduct (hW : IsIsonormal W P)
+    (he : Orthonormal ℝ e) (hd : ⊤ ≤ (Submodule.span ℝ (Set.range e)).topologicalClosure) (n : ℕ) :
+    wienerChaos W P n = (Submodule.span ℝ
+      ((fun a ↦ toL2 P (hermiteProduct W e a)) '' {a | a.degree = n})).topologicalClosure := by
+  refine le_antisymm (hW.wienerChaos_le_topologicalClosure he hd n)
+    (Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) (isClosed_wienerChaos W P n))
+  rintro _ ⟨a, rfl, rfl⟩
+  exact hW.toL2_hermiteProduct_mem_wienerChaos he a
+
+/-- **Completeness of the Hermite products.** If the family `e` spans a dense subspace of `H`, the
+Hermite products along `e` span a dense subspace of the square-integrable functionals of `W`; `e`
+need not be orthonormal. -/
+theorem topologicalClosure_span_hermiteProduct (hW : IsIsonormal W P)
+    (hd : ⊤ ≤ (Submodule.span ℝ (Set.range e)).topologicalClosure) :
+    (Submodule.span ℝ (Set.range fun a ↦ toL2 P (hermiteProduct W e a))).topologicalClosure =
+      gaussianL2 W P := by
+  refine le_antisymm (Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
+    (isClosed_gaussianL2 hW.isonormalSigma_le)) ?_
+  · rintro _ ⟨a, rfl⟩
+    exact hW.toL2_hermiteProduct_mem_gaussianL2 e a
+  rw [← hW.closure_iSup_wienerChaos]
+  refine Submodule.topologicalClosure_minimal _ (iSup_le fun n ↦ ?_)
+    (Submodule.isClosed_topologicalClosure _)
+  refine wienerChaos_le (Submodule.isClosed_topologicalClosure _) fun h ↦
+    Set.MapsTo.closure_left (s := (Submodule.span ℝ (Set.range e) : Set H)) (fun {_} hc ↦ ?_)
+      (hW.continuous_toL2_wickPower n) (Submodule.isClosed_topologicalClosure _)
+      (hd Submodule.mem_top)
+  -- At a finite combination of the `eᵢ` the Wick power is a polynomial in the coordinates.
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hc
+  have hae : wickPower W n (c.sum fun i t ↦ t • e i) =ᵐ[P] fun ω ↦
+      (hermiteHeat n (‖c.sum fun i t ↦ t • e i‖ ^ 2)).eval (∑ i ∈ c.support, c i * W (e i) ω) := by
+    filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat n (c.sum fun i t ↦ t • e i),
+      hW.isLinearRandomField.apply_sum_smul c.support c e] with ω h₁ h₂
+    rw [h₁, Finsupp.sum, h₂]
+  rw [toL2_congr_ae hae, ← Set.image_univ]
+  refine Submodule.le_topologicalClosure _ (toL2_mem_span_image (g := hermiteProduct W e)
+    (fun a _ ↦ hW.memLp_hermiteProduct e a ENNReal.ofNat_ne_top) ?_)
+  rw [Set.image_univ]
+  exact eval_sum_mem_span c.support c _
+
+/-- **The Hermite basis** (Nualart, Proposition 1.1.1). Along a Hilbert basis of `H`, the Hermite
+products `Φₐ` are orthonormal, span a dense subspace of the square-integrable functionals of `W`,
+and `Φₐ` lies in the Wiener chaos of order `|a| = ∑ᵢ aᵢ`. -/
+theorem hermiteProduct_spec (hW : IsIsonormal W P) (e : HilbertBasis ι ℝ H) :
+    Orthonormal ℝ (fun a ↦ toL2 P (hermiteProduct W e a)) ∧
+      (Submodule.span ℝ (Set.range fun a ↦ toL2 P (hermiteProduct W e a))).topologicalClosure =
+        gaussianL2 W P ∧
+      ∀ a, toL2 P (hermiteProduct W e a) ∈ wienerChaos W P a.degree :=
+  ⟨hW.orthonormal_hermiteProduct e.orthonormal,
+    hW.topologicalClosure_span_hermiteProduct e.dense_span.ge,
+    hW.toL2_hermiteProduct_mem_wienerChaos e.orthonormal⟩
+
+/-- The Hermite product `Φₐ` as an element of the chaos of order `n = |a|`. -/
+private noncomputable def hermiteVec (hW : IsIsonormal W P) (he : Orthonormal ℝ e) (n : ℕ)
+    (a : {a : ι →₀ ℕ // a.degree = n}) : wienerChaos W P n :=
+  ⟨toL2 P (hermiteProduct W e a), by
+    simpa only [a.property] using hW.toL2_hermiteProduct_mem_wienerChaos he a⟩
+
+private theorem orthonormal_hermiteVec (hW : IsIsonormal W P) (he : Orthonormal ℝ e) (n : ℕ) :
+    Orthonormal ℝ (hW.hermiteVec he n) :=
+  ((wienerChaos W P n).subtypeₗᵢ.orthonormal_comp_iff).1
+    ((hW.orthonormal_hermiteProduct he).comp _ Subtype.val_injective)
+
+private theorem dense_span_hermiteVec (hW : IsIsonormal W P) (he : Orthonormal ℝ e)
+    (hd : ⊤ ≤ (Submodule.span ℝ (Set.range e)).topologicalClosure) (n : ℕ) :
+    ⊤ ≤ (Submodule.span ℝ (Set.range (hW.hermiteVec he n))).topologicalClosure := by
+  let v := fun a : {a : ι →₀ ℕ // a.degree = n} ↦ toL2 P (hermiteProduct W e a)
+  have heq := hW.wienerChaos_eq_topologicalClosure_span_hermiteProduct he hd n
+  rw [Set.image_eq_range] at heq
+  have aux (K : Submodule ℝ (Lp ℝ 2 P))
+      (hk : K = (Submodule.span ℝ (Set.range v)).topologicalClosure)
+      (hm : ∀ a, v a ∈ K) :
+      ⊤ ≤ (Submodule.span ℝ (Set.range fun a ↦ (⟨v a, hm a⟩ : K))).topologicalClosure := by
+    subst K
+    exact (Submodule.dense_iff_topologicalClosure_eq_top.1
+      (dense_span_in_topologicalClosure (R := ℝ) v)).ge
+  exact aux _ heq fun a ↦ (hW.hermiteVec he n a).property
+
+/-- **The Hermite basis of a chaos** (Nualart, Proposition 1.1.1). If the orthonormal family `e`
+spans a dense subspace of `H`, the Hermite products `Φₐ` with `|a| = n` form a Hilbert basis of
+the Wiener chaos of order `n`. -/
+noncomputable def wienerChaosHermiteBasis (hW : IsIsonormal W P) (he : Orthonormal ℝ e)
+    (hd : ⊤ ≤ (Submodule.span ℝ (Set.range e)).topologicalClosure) (n : ℕ) :
+    HilbertBasis {a : ι →₀ ℕ // a.degree = n} ℝ (wienerChaos W P n) :=
+  have := (isClosed_wienerChaos W P n).completeSpace_coe
+  HilbertBasis.mk (hW.orthonormal_hermiteVec he n)
+    (hW.dense_span_hermiteVec he hd n)
+
+/-- The vectors of the Hermite basis of a chaos are the classes of the Hermite products. -/
+@[simp]
+theorem coe_wienerChaosHermiteBasis_apply (hW : IsIsonormal W P) (he : Orthonormal ℝ e)
+    (hd : ⊤ ≤ (Submodule.span ℝ (Set.range e)).topologicalClosure) (n : ℕ)
+    (a : {a : ι →₀ ℕ // a.degree = n}) :
+    (hW.wienerChaosHermiteBasis he hd n a : Lp ℝ 2 P) = toL2 P (hermiteProduct W e a) := by
+  have := (isClosed_wienerChaos W P n).completeSpace_coe
+  rw [wienerChaosHermiteBasis, HilbertBasis.coe_mk]
+  -- The vector `hermiteVec he n a` is `toL2 P (hermiteProduct W e a)` with its membership proof.
+  rfl
+
+end IsIsonormal
+
+end TauCeti

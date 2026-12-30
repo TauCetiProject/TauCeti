@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
+public import TauCeti.Algebra.Coalgebra.Comodule.ForgetMonoidal
+public import TauCeti.CategoryTheory.Monoidal.Subcategory
 
 /-!
 # The fibre functor on finitely generated comodules
@@ -141,29 +143,9 @@ The comparison maps are identities on underlying modules: the unit comparison is
 of `R` and the tensor comparison is the identity of `M ⊗[R] N`. -/
 noncomputable instance instMonoidalForget₂FGModuleCat :
     (forget₂ (FGComoduleCat.{u, v, u} R C) (FGModuleCat.{u} R)).Monoidal :=
-  -- The comparison maps are identity linear equivalences, but not identity isomorphisms: the
-  -- additive group on a forgotten comodule is `Module.addCommMonoidToAddCommGroup`, whose
-  -- negation is not definitionally that of the module category's tensor unit and products.
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := ObjectProperty.isoMk _
-        (LinearEquiv.toModuleIso (g₂ := Module.addCommMonoidToAddCommGroup R)
-          (LinearEquiv.refl R R))
-      μIso M N := ObjectProperty.isoMk _ (LinearEquiv.refl R (M ⊗[R] N)).toModuleIso
-      μIso_hom_natural_left _ _ := by
-        ext1
-        exact TensorProduct.ext' fun _ _ => rfl
-      μIso_hom_natural_right _ _ := by
-        ext1
-        exact TensorProduct.ext' fun _ _ => rfl
-      associativity _ _ _ := by
-        ext1
-        exact TensorProduct.ext_threefold fun x y z => associator_hom_apply x y z
-      left_unitality _ := by
-        ext1
-        exact TensorProduct.ext' fun r x => (leftUnitor_hom_apply r x).symm
-      right_unitality _ := by
-        ext1
-        exact TensorProduct.ext' fun x r => (rightUnitor_hom_apply x r).symm }
+  -- The forgetful functor to `ModuleCat R` is defined as this composite, by `HasForget₂.trans`.
+  (ModuleCat.isFG R).monoidalLift
+    (incl ⋙ forget₂ (ComoduleCat.{u, v, u} R C) (ModuleCat.{u} R)) _
 
 /-- The unit comparison of the forgetful functor to `FGModuleCat R` is the identity of `R`. -/
 @[simp]

@@ -40,7 +40,9 @@ theorems with infinite mean need. The bound fails at `x = 0`, where `F^{∗0} = 
 * `MeasureTheory.Measure.exists_measureReal_convolutionPower_Icc_le`: the local large deviation
   bound.
 * `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`: the uniform window
-  bound `a k F^{∗k}([z, z + h]) ≤ C` for every `k` and every `z`, from the local limit theorem.
+  bound `a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for all `k`, `z` and `h`, from the local limit theorem.
+* `MeasureTheory.Measure.exists_mul_convolutionPower_real_Icc_le_of_inv_tailFn_le`: for large
+  `y` and `k ≥ 1 / G(y)`, the uniform window bound `y F^{∗k}([z, z + h]) ≤ C`.
 
 ## Proof
 
@@ -192,12 +194,13 @@ private theorem measureReal_convolutionPower_succ_Icc_le (F : Measure ℝ≥0)
 
 /-- **The uniform window bound for the convolution powers.** Let `F` be a probability measure on
 `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a`
-be a quantile norming, `n G(a n) → 1`. Then for every `h ≥ 0` there is `C` with
-`a k F^{∗k}([z, z + h]) ≤ C` for every `k` and every `z`. -/
+be a quantile norming, `n G(a n) → 1`. Then there is `C` with
+`a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for every `k`, every `z` and every `h ≥ 0`. -/
 theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F))
-    {a : ℕ → ℝ} (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) (h : ℝ≥0) :
-    ∃ C, ∀ (k : ℕ) (z : ℝ≥0), a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C := by
+    {a : ℕ → ℝ} (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
+    ∃ C, ∀ (k : ℕ) (z h : ℝ≥0),
+      a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C * (1 + h) := by
   -- Realize `F` as the law of the coordinates of a product space.
   set P := Measure.infinitePi fun _ : ℕ ↦ F
   set T : ℕ → (ℕ → ℝ≥0) → ℝ≥0 := fun i ω ↦ ω i
@@ -214,7 +217,7 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     (hindep.comp (fun _ ↦ ((↑) : ℝ≥0 → ℝ)) fun _ ↦ measurable_coe_nnreal_real)
     (fun i ↦ (hid i).comp measurable_coe_nnreal_real) hν
     (by simpa [arrival_def, T] using hconv)
-  refine ⟨C * (1 + h), fun k z ↦ ?_⟩
+  refine ⟨C, fun k z h ↦ ?_⟩
   have hlaw := (hasLaw_arrival hindep hid k).map_eq
   rw [hmap] at hlaw
   have hset : arrival T k ⁻¹' Icc z (z + h) =
@@ -226,6 +229,44 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     hset]
   exact (mul_le_mul_of_nonneg_right (le_abs_self _) measureReal_nonneg).trans
     (hC k z h h.coe_nonneg)
+
+/-- For large `y`, once `N` reaches the reciprocal gap tail at `y`, the concentration of the sum of
+`N` gaps in any fixed-length window is at most a constant times `1 / y`. -/
+theorem exists_mul_convolutionPower_real_Icc_le_of_inv_tailFn_le (F : Measure ℝ≥0)
+    [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1)
+    (hF : IsRegularlyVarying (-α) (tailFn F)) (h : ℝ≥0) :
+    ∃ C > 0, ∀ᶠ y : ℝ in atTop, ∀ N : ℕ, (tailFn F y)⁻¹ ≤ N →
+      ∀ z, y * (F.convolutionPower N).real (Icc z (z + h)) ≤ C := by
+  obtain ⟨a, _, ha⟩ := hF.exists_tendsto_mul_comp (antitone_tailFn F) (neg_lt_zero.mpr hα.1)
+  have han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1) :=
+    ha.comp tendsto_natCast_atTop_atTop
+  obtain ⟨C, hC⟩ := F.exists_mul_measureReal_convolutionPower_Icc_le hα hF han
+  -- If a N < y / 2, then N G(a N) ≥ G(y / 2) / G(y), eventually separated from 1.
+  obtain ⟨b, hb, hb'⟩ := exists_between
+    (Real.one_lt_rpow_of_pos_of_lt_one_of_neg one_half_pos one_half_lt_one (neg_lt_zero.mpr hα.1))
+  obtain ⟨k, hk⟩ := eventually_atTop.1 (han.eventually_lt_const hb)
+  have ht := (tendsto_tailFn_atTop F).const_mul (k : ℝ)
+  refine ⟨max 1 (2 * (C * (1 + h))), lt_max_of_lt_left zero_lt_one, ?_⟩
+  filter_upwards [ht.eventually_lt_const (by simp : (k : ℝ) * 0 < 1),
+    (hF.tendsto_div _ one_half_pos).eventually_const_lt hb'] with y hy hratio
+  intro N hN z
+  have hp := hF.pos_of_antitone (antitone_tailFn F) y
+  have hNy : 1 ≤ (N : ℝ) * tailFn F y := (div_le_iff₀ hp).mp (by simpa using hN)
+  have hkN : k ≤ N := by
+    by_contra! hlt
+    exact hy.not_ge (hNy.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hlt.le) hp.le))
+  have hcomp : y * (1 / 2) ≤ a N := by
+    by_contra! hlt
+    have hu := (lt_div_iff₀ hp).mp hratio
+    have hv := hu.le.trans (antitone_tailFn F hlt.le)
+    exact (hk N hkN).not_ge <| calc
+      b ≤ b * (N * tailFn F y) := le_mul_of_one_le_right (zero_le_one.trans hb.le) hNy
+      _ = N * (b * tailFn F y) := mul_left_comm _ _ _
+      _ ≤ N * tailFn F (a N) := mul_le_mul_of_nonneg_left hv (Nat.cast_nonneg N)
+  apply le_max_of_le_right
+  have hmul := mul_le_mul_of_nonneg_right hcomp
+    (measureReal_nonneg (μ := F.convolutionPower N) (s := Icc z (z + h)))
+  linarith [hC N z h]
 
 /-- The norming constants are comparable on ranges `k ≤ n ≤ 2 k + 1`: there is `c > 0` with
 `c a n ≤ a k` for all such `n` and `k`. -/
@@ -260,7 +301,10 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
     (h : ℝ≥0) :
     ∃ C, ∀ (n : ℕ) (x : ℝ≥0), 0 < x →
       (F.convolutionPower n).real (Icc x (x + h)) ≤ C * n * tailFn F x / a n := by
-  obtain ⟨C₁, hC₁⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han h
+  obtain ⟨C₁, hC₁⟩ : ∃ C₁, ∀ (k : ℕ) (z : ℝ≥0),
+      a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C₁ :=
+    let ⟨C, hC⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han
+    ⟨C * (1 + h), fun k z ↦ hC k z h⟩
   have hC₁0 : 0 ≤ C₁ := (mul_nonneg (ha 0).le measureReal_nonneg).trans (hC₁ 0 0)
   obtain ⟨K₁, hK₁, hmark⟩ := exists_measureReal_convolutionPower_restrict_Iic_Ici_le F hα.2 hF
   obtain ⟨K₂, hK₂, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF (c := 1 / 2) one_half_pos
