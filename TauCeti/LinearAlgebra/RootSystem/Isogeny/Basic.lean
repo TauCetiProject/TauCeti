@@ -10,10 +10,10 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.RootSystem.Hom
 
-import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
 # Isogenies of root pairings
@@ -170,13 +170,6 @@ section OfHom
 variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂]
   [AddCommGroup N₂] {P : RootPairing ι ℤ M N} {Q : RootPairing ι₂ ℤ M₂ N₂}
 
-private theorem finiteIndex_range_of_injective {L L' : Type*} [AddCommGroup L] [AddCommGroup L']
-    [Module.Free ℤ L'] [Module.Finite ℤ L'] (f : L →ₗ[ℤ] L') (hf : Function.Injective f)
-    (h : Module.finrank ℤ L' ≤ Module.finrank ℤ L) : f.range.toAddSubgroup.FiniteIndex :=
-  have : Finite (L' ⧸ f.range.toAddSubgroup) := f.range.finiteQuotientOfFreeOfRankEq <|
-    (Submodule.finrank_le _).antisymm (h.trans_eq (LinearMap.finrank_range_of_inj hf).symm)
-  AddSubgroup.finiteIndex_of_finite_quotient
-
 /-- **A morphism of root data that is injective on both lattices is an isogeny**, with all exponents
 equal to `1`. The images of the two lattices have finite index because the lattices of weights and
 of coweights of a root datum have the same rank. -/
@@ -186,12 +179,13 @@ def ofHom [Module.Finite ℤ M₂] (f : P.Hom Q)
   have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
   have : Module.IsReflexive ℤ M₂ := .of_isPerfPair Q.toLinearMap
   have : Module.Finite ℤ M := .of_injective f.weightMap hf
-  have : Module.Free ℤ N := .of_equiv P.flip.toPerfPair.symm
   have : Module.Finite ℤ N := .equiv P.flip.toPerfPair.symm
-  have : Module.Free ℤ N₂ := .of_equiv Q.flip.toPerfPair.symm
-  have : Module.Finite ℤ N₂ := .equiv Q.flip.toPerfPair.symm
   have hP : Module.finrank ℤ M = Module.finrank ℤ N := Module.finrank_of_isPerfPair P.toLinearMap
   have hQ : Module.finrank ℤ M₂ = Module.finrank ℤ N₂ := Module.finrank_of_isPerfPair Q.toLinearMap
+  have hrank : Module.finrank ℤ M = Module.finrank ℤ M₂ :=
+    (LinearMap.finrank_le_finrank_of_injective hf).antisymm <| by
+      rw [hP, hQ]
+      exact LinearMap.finrank_le_finrank_of_injective hf'
   { weightMap := f.weightMap
     coweightMap := f.coweightMap
     indexEquiv := f.indexEquiv
@@ -199,12 +193,9 @@ def ofHom [Module.Finite ℤ M₂] (f : P.Hom Q)
     exponent_pos := by simp
     weightMap_injective := hf
     coweightMap_injective := hf'
-    weightMap_finiteIndex := finiteIndex_range_of_injective _ hf <| by
-      rw [hP, hQ]
-      exact LinearMap.finrank_le_finrank_of_injective hf'
-    coweightMap_finiteIndex := finiteIndex_range_of_injective _ hf' <| by
-      rw [← hP, ← hQ]
-      exact LinearMap.finrank_le_finrank_of_injective hf
+    weightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective hf hrank
+    coweightMap_finiteIndex :=
+      LinearMap.finiteIndex_range_of_injective hf' (by rw [← hP, ← hQ, hrank])
     weight_coweight_transpose := fun x y ↦
       LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) x
     root_weightMap := by simp [RootPairing.Hom.root_weightMap_apply]

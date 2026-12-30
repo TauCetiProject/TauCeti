@@ -132,6 +132,11 @@ theorem prodTorusFst_coweightMap : (P.prodTorusFst p).coweightMap = .inl R N T' 
 theorem prodTorusFst_indexEquiv : (P.prodTorusFst p).indexEquiv = .refl ι :=
   (rfl)
 
+/-- The morphisms from `P` to its product with a torus and back compose to the identity. -/
+@[simp]
+theorem prodTorusFst_comp_prodTorusInl : (P.prodTorusFst p).comp (P.prodTorusInl p) = .id P := by
+  ext <;> simp
+
 /-- The roots and coroots of the product with a torus pair as those of `P`. -/
 @[simp]
 theorem prodTorus_pairing (i j : ι) : (P.prodTorus p).pairing i j = P.pairing i j := by
@@ -193,17 +198,17 @@ theorem prodTorus_coweightMap :
 theorem prodTorus_indexEquiv : (f.prodTorus p g g' hg hroot).indexEquiv = f.indexEquiv :=
   (rfl)
 
+/-- The morphism to the product with a torus given by `f` and `g` has first component `f`. -/
+@[simp]
+theorem prodTorusFst_comp_prodTorus :
+    (Q.prodTorusFst p).comp (f.prodTorus p g g' hg hroot) = f := by
+  ext <;> simp
+
 end Hom
 
 /-! ### Bases -/
 
 variable {P}
-
-private theorem inl_mem_closure_image {s : Set ι} {v : ι → M} {x : M}
-    (hx : x ∈ AddSubmonoid.closure (v '' s)) :
-    LinearMap.inl R M T x ∈ AddSubmonoid.closure ((fun i ↦ (v i, (0 : T))) '' s) := by
-  have h := AddSubmonoid.mem_map_of_mem (LinearMap.inl R M T) hx
-  rwa [AddMonoidHom.map_mclosure, ← image_comp] at h
 
 /-- A base of `P` is a base of the product of `P` with a torus. -/
 def Base.prodTorus (b : P.Base) : (P.prodTorus p).Base where
@@ -212,14 +217,20 @@ def Base.prodTorus (b : P.Base) : (P.prodTorus p).Base where
     (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
   linearIndepOn_coroot := LinearIndependent.map' b.linearIndepOn_coroot (LinearMap.inl R N T')
     (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
-  root_mem_or_neg_mem i := by
-    refine (b.root_mem_or_neg_mem i).imp (fun h ↦ ?_) (fun h ↦ ?_)
-    · simpa using inl_mem_closure_image (R := R) (T := T) h
-    · simpa using inl_mem_closure_image (R := R) (T := T) h
-  coroot_mem_or_neg_mem i := by
-    refine (b.coroot_mem_or_neg_mem i).imp (fun h ↦ ?_) (fun h ↦ ?_)
-    · simpa using inl_mem_closure_image (R := R) (T := T') h
-    · simpa using inl_mem_closure_image (R := R) (T := T') h
+  root_mem_or_neg_mem i := (b.root_mem_or_neg_mem i).imp
+    (fun h ↦ by
+      simpa [AddMonoidHom.map_mclosure, image_image] using
+        AddSubmonoid.mem_map_of_mem (LinearMap.inl R M T) h)
+    fun h ↦ by
+      simpa [AddMonoidHom.map_mclosure, image_image] using
+        AddSubmonoid.mem_map_of_mem (LinearMap.inl R M T) h
+  coroot_mem_or_neg_mem i := (b.coroot_mem_or_neg_mem i).imp
+    (fun h ↦ by
+      simpa [AddMonoidHom.map_mclosure, image_image] using
+        AddSubmonoid.mem_map_of_mem (LinearMap.inl R N T') h)
+    fun h ↦ by
+      simpa [AddMonoidHom.map_mclosure, image_image] using
+        AddSubmonoid.mem_map_of_mem (LinearMap.inl R N T') h
 
 @[simp]
 theorem Base.prodTorus_support (b : P.Base) : (b.prodTorus p).support = b.support :=

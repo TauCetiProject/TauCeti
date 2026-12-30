@@ -10,10 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.CorootKer
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Pi
 public import TauCeti.LinearAlgebra.RootSystem.ProdTorus
-public import TauCeti.LinearAlgebra.RootSystem.Sublattice
-import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
-import TauCeti.LinearAlgebra.RootSystem.Component.Base
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
@@ -134,12 +131,20 @@ components. -/
 noncomputable def simplyConnectedCoverBase : b.simplyConnectedCover.Base :=
   Base.pi fun C ↦ (b.componentDynkinType C).simplyConnectedBase (b.valid_componentDynkinType C)
 
+/-- The simple roots of the simply connected cover are the Bourbaki-numbered simple roots of the
+components. -/
+theorem mem_support_simplyConnectedCoverBase_iff
+    {i : Σ C : P.Component, Fin (b.componentDynkinType C).numRoots} :
+    i ∈ b.simplyConnectedCoverBase.support ↔ i.2 ∈ ((b.componentDynkinType i.1).simplyConnectedBase
+      (b.valid_componentDynkinType i.1)).support :=
+  mem_support_pi_iff _
+
 /-- The bijection between the roots of a based root datum and those of its simply connected cover
 matches the simple roots. -/
 @[simp]
 theorem sigmaComponentIndexEquiv_mem_support_iff (i : ι) :
     b.sigmaComponentIndexEquiv i ∈ b.simplyConnectedCoverBase.support ↔ i ∈ b.support :=
-  (mem_support_pi_iff _).trans (b.componentIndexEquiv_mem_support_iff _ _)
+  b.mem_support_simplyConnectedCoverBase_iff.trans (b.componentIndexEquiv_mem_support_iff _ _)
 
 /-- The coordinates of a root in the simply connected cover are its pairings with the simple
 coroots. -/
@@ -259,15 +264,6 @@ theorem equivSimplyConnectedCover_toHom (h : P.corootSpan ℤ = ⊤) :
 
 /-! ### The simply connected cover times a torus -/
 
-omit [Finite ι] [P.IsReduced] [Fintype P.Component] [DecidableEq P.Component] in
-/-- The coweights killed by every root form a reflexive lattice, so they are the cocharacters of a
-torus. -/
-private theorem isReflexive_corootKer_flip : IsReflexive ℤ P.flip.corootKer :=
-  have : IsReflexive ℤ Y := .of_isPerfPair P.flip.toLinearMap
-  inferInstance
-
-attribute [local instance] isReflexive_corootKer_flip
-
 /-- **The simply connected cover of a based root datum times a torus.** The cocharacters of the
 torus are the coweights killed by every root, and its characters are the linear forms on them. -/
 noncomputable def simplyConnectedProdTorus :
@@ -275,6 +271,10 @@ noncomputable def simplyConnectedProdTorus :
       ((∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × Dual ℤ P.flip.corootKer)
       ((∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × P.flip.corootKer) :=
   b.simplyConnectedCover.prodTorus (.id : Dual ℤ P.flip.corootKer →ₗ[ℤ] _)
+
+theorem simplyConnectedProdTorus_def : b.simplyConnectedProdTorus =
+    b.simplyConnectedCover.prodTorus (.id : Dual ℤ P.flip.corootKer →ₗ[ℤ] _) :=
+  (rfl)
 
 @[simp]
 theorem simplyConnectedProdTorus_toLinearMap_apply

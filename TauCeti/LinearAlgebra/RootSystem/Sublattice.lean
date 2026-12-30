@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # The root pairing on a lattice that contains the roots
@@ -169,33 +170,38 @@ variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommG
 `Q` induces on the weights of `P`. The equivalence is the identity on weights. -/
 noncomputable def equivComapWeight (f : P.Hom Q) (hf : Injective f.weightMap) :
     P.Equiv (Q.comapWeight f.weightMap hf (P.root ∘ f.indexEquiv.symm)
-      (by simp [Hom.root_weightMap_apply])) where
-  weightMap := .id
-  coweightMap := P.flip.toPerfPair.symm
-  indexEquiv := f.indexEquiv
-  weight_coweight_transpose := by ext; simp
-  root_weightMap := by ext; simp
-  coroot_coweightMap := by
-    ext i
-    refine P.flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
-    simpa using f.coroot'_weightMap (f.indexEquiv.symm i) x
-  bijective_weightMap := bijective_id
-  bijective_coweightMap := P.flip.toPerfPair.symm.bijective
+      (by simp [Hom.root_weightMap_apply])) :=
+  .ofWeightEquiv P _ (.refl R M) f.indexEquiv (by simp) fun i x ↦ by
+    simpa using f.coroot'_weightMap i x
 
 variable (f : P.Hom Q) (hf : Injective f.weightMap)
 
 @[simp]
 theorem equivComapWeight_weightMap : (f.equivComapWeight hf).weightMap = .id :=
-  (rfl)
+  Equiv.weightMap_ofWeightEquiv ..
 
 @[simp]
 theorem equivComapWeight_coweightMap :
     (f.equivComapWeight hf).coweightMap = P.flip.toPerfPair.symm.toLinearMap :=
-  (rfl)
+  (Equiv.coweightMap_ofWeightEquiv ..).trans <| LinearMap.ext fun y ↦
+    congrArg P.flip.toPerfPair.symm (LinearMap.ext fun x ↦ by simp)
 
 @[simp]
 theorem equivComapWeight_indexEquiv : (f.equivComapWeight hf).indexEquiv = f.indexEquiv :=
-  (rfl)
+  Equiv.indexEquiv_ofWeightEquiv ..
+
+/-- A morphism `f` that is injective on weights factors through the root pairing that its target
+induces on the weights of its source. -/
+@[simp]
+theorem comapWeightHom_comp_equivComapWeight :
+    (Q.comapWeightHom f.weightMap hf _ (by simp [Hom.root_weightMap_apply])).comp
+      (f.equivComapWeight hf).toHom = f := by
+  ext y
+  · simp
+  · rw [← P.flip.toPerfPair.injective.eq_iff]
+    ext x
+    simpa using LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) x
+  · simp
 
 end Hom
 
