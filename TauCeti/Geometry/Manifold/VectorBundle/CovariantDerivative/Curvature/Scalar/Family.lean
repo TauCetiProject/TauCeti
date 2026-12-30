@@ -114,4 +114,16 @@ theorem continuousOn_scalarCurvature_Icc {a b : ℝ}
   · have hempty : Icc a b = ∅ := Icc_eq_empty hab
     simp [hempty]
 
+/-- Scalar curvature of a smooth metric family is uniformly bounded on a compact subset
+of the manifold over a closed time interval. -/
+theorem _root_.TauCeti.IsSmoothMetricFamilyOn.exists_uniform_scalarCurvature_bound
+    {K : Set M} {a b : ℝ}
+    {g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+    (hg : IsSmoothMetricFamilyOn g (Icc a b)) (hK : IsCompact K) :
+    ∃ C > 0, ∀ t ∈ Icc a b, ∀ x ∈ K, |(g t).scalarCurvature x| ≤ C := by
+  obtain ⟨N, hN⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn
+    ((continuousOn_scalarCurvature_Icc g hg).mono (prod_mono Subset.rfl (subset_univ K)))
+  exact ⟨max 1 N, one_pos.trans_le (le_max_left _ _), fun t ht x hx ↦
+    (Real.norm_eq_abs _ ▸ hN (t, x) ⟨ht, hx⟩).trans (le_max_right _ _)⟩
+
 end TauCeti.Manifold

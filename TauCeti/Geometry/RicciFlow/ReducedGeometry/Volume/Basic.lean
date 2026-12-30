@@ -14,7 +14,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 
 The normalized reduced volume integrates the exponential of minus the reduced distance against
 the volume of the metric at the earlier time. A point at infinite reduced distance contributes
-zero. A reduced distance of minus infinity contributes infinite density.
+zero. A reduced distance of minus infinity contributes infinite density. A uniform scalar
+curvature lower bound on the backward slab ensures that the exponential weight is finite.
 
 ## References
 
@@ -33,9 +34,18 @@ namespace TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [LindelofSpace M]
   {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
   {S : Set ℝ} {T τ : ℝ} {p : M}
+
+/-- A uniform scalar curvature lower bound ensures that the exponential reduced-distance weight
+is finite, including when the time slab is invalid or the endpoints lie in different components. -/
+theorem exp_neg_reducedDistance_ne_top {R : ℝ} {q : M}
+    (hR : ∀ t ∈ Icc (T - τ) T, ∀ x : M, R ≤ (g t).scalarCurvature x) :
+    EReal.exp (-reducedDistance I g S T p q τ) ≠ ⊤ := by
+  rw [ne_eq, EReal.exp_eq_top_iff, EReal.neg_eq_top_iff]
+  exact reducedDistance_ne_bot_of_scalar_lower_bound hR
+
+variable [LindelofSpace M]
 
 variable (I g) in
 /-- The normalized reduced volume is integrated in the metric at time `T - τ`. It vanishes

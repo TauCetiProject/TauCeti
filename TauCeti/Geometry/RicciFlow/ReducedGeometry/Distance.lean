@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 public import Mathlib.Data.EReal.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Geometry.Manifold.Riemannian.ArcLength
+import TauCeti.Geometry.Manifold.ContMDiff.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Distance.Energy
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
@@ -554,6 +554,50 @@ theorem exists_isReducedActionPath_norm_curveVelocity_eq
     (fun s _ ↦ (hα.of_le one_le_two).contMDiffAt (x := s))
     (hg.mono hslab).isContinuousMetricFamilyOn (continuousOn_scalarCurvature_Icc g (hg.mono hslab))
 
+/-- Finite-distance endpoints admit a `C²` curve on `[a, b]` with integrable density and an
+upper action bound from the kinetic and scalar curvature comparisons on its interior. -/
+theorem exists_contMDiff_regularizedReducedAction_le_of_kinetic_comparison {a K A : ℝ}
+    (ha : 0 ≤ a) (hab : a < b) (hpq : edist p q < ⊤)
+    {S : Set ℝ} (hg : IsContinuousMetricFamilyOn g S)
+    (hc : ContinuousOn (fun z : ℝ × M ↦ (g z.1).scalarCurvature z.2) (S ×ˢ univ))
+    (hslab : Icc (T - b ^ 2) T ⊆ S)
+    (hR : ∀ s ∈ Ioo a b, ∀ x : M, (g (T - s ^ 2)).scalarCurvature x ≤ K)
+    (hkin : ∀ s ∈ Ioo a b, ∀ x : M, ∀ v : TangentSpace I x,
+      (g (T - s ^ 2)).inner x v v ≤ A * ‖v‖ ^ 2) :
+    ∃ α : ℝ → M, α a = p ∧ α b = q ∧ ContMDiff 𝓘(ℝ) I 2 α ∧
+      IntervalIntegrable (regularizedReducedActionDensity g T α) volume a b ∧
+      regularizedReducedAction I g T α a b ≤
+        A * (edist p q).toReal ^ 2 / (2 * (b - a)) + 2 * K * (b ^ 3 - a ^ 3) / 3 := by
+  obtain ⟨α, hαa, hαb, hα, hnorm⟩ := exists_contMDiff_norm_curveVelocity_eq_edist_toReal_div
+    (I := I) hab hpq
+  have ht := (Real.mapsTo_sub_sq_Icc (T := T) (ha.trans hab.le)).mono
+    (Icc_subset_Icc_left ha) hslab
+  have hαi : IntervalIntegrable (regularizedReducedActionDensity g T α) volume a b :=
+    (continuousOn_regularizedReducedActionDensity hg ht
+      (fun s _ ↦ (hα.of_le one_le_two).contMDiffAt (x := s)) hc).intervalIntegrable_of_Icc hab.le
+  let L : ℝ := A * ((edist p q).toReal / (b - a)) ^ 2 / 2
+  have hpoly : IntervalIntegrable (fun s : ℝ ↦ (2 * K) * s ^ 2) volume a b :=
+    (intervalIntegral.intervalIntegrable_pow 2).const_mul _
+  have hint : IntervalIntegrable (fun s : ℝ ↦ L + (2 * K) * s ^ 2) volume a b :=
+    intervalIntegrable_const.add hpoly
+  have hpoint : ∀ᵐ s ∂(volume.restrict (Ioo a b)),
+      regularizedReducedActionDensity g T α s ≤ L + (2 * K) * s ^ 2 := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
+    have hs₁ := mul_le_mul_of_nonneg_left (hR s hs (α s)) (show 0 ≤ 2 * s ^ 2 by positivity)
+    have hs₂ := hkin s hs (α s) (curveVelocity I α s)
+    rw [hnorm] at hs₂
+    rw [regularizedReducedActionDensity_def]
+    dsimp only [L]
+    nlinarith only [hs₁, hs₂]
+  have hact := intervalIntegral.integral_mono_ae_restrict hab.le hαi hint
+    (by rwa [← restrict_Ioo_eq_restrict_Icc])
+  rw [← regularizedReducedAction_def, intervalIntegral.integral_add intervalIntegrable_const hpoly,
+    intervalIntegral.integral_const] at hact
+  norm_num only [intervalIntegral.integral_const_mul, integral_pow, smul_eq_mul] at hact
+  refine ⟨α, hαa, hαb, hα, hαi, hact.trans_eq ?_⟩
+  dsimp only [L]
+  field_simp [sub_ne_zero.mpr hab.ne']
+
 /-- For endpoints at finite reference distance `d`, scalar curvature at most `K` and kinetic
 metric at most `A` times the reference metric on the backward slab give the upper bound
 `A d² / (4τ) + Kτ / 3` for reduced distance. -/
@@ -568,33 +612,18 @@ theorem reducedDistance_le_of_kinetic_comparison {τ K A : ℝ} (hτ : 0 < τ) (
   set b := Real.sqrt τ
   have hb : 0 < b := Real.sqrt_pos.mpr hτ
   have hsq : b ^ 2 = τ := Real.sq_sqrt hτ.le
-  obtain ⟨α, hα, hnorm⟩ := exists_isReducedActionPath_norm_curveVelocity_eq
-    hb hpq hg (by simpa only [hsq] using hslab)
-  let B : ℝ := A * ((edist p q).toReal / b) ^ 2 / 2
-  have hpoly : IntervalIntegrable (fun s : ℝ ↦ (2 * K) * s ^ 2) volume 0 b :=
-    (intervalIntegral.intervalIntegrable_pow 2).const_mul _
-  have hint : IntervalIntegrable (fun s : ℝ ↦ B + (2 * K) * s ^ 2) volume 0 b :=
-    intervalIntegrable_const.add hpoly
-  have hpoint : ∀ᵐ s ∂(volume.restrict (Ioo 0 b)),
-      regularizedReducedActionDensity g T α s ≤ B + (2 * K) * s ^ 2 := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-    have hs₁ := mul_le_mul_of_nonneg_left (hR s hs (α s)) (show 0 ≤ 2 * s ^ 2 by positivity)
-    have hs₂ := hkin s hs (α s) (curveVelocity I α s)
-    rw [hnorm] at hs₂
-    rw [regularizedReducedActionDensity_def]
-    dsimp only [B]
-    nlinarith only [hs₁, hs₂]
-  have ha := intervalIntegral.integral_mono_ae_restrict hb.le hα.intervalIntegrable hint
-    (by rwa [← restrict_Ioo_eq_restrict_Icc])
-  rw [← regularizedReducedAction_def, intervalIntegral.integral_add intervalIntegrable_const hpoly,
-    intervalIntegral.integral_const] at ha
-  norm_num only [intervalIntegral.integral_const_mul, integral_pow, zero_pow, sub_zero,
-    mul_div_assoc, smul_eq_mul] at ha
+  have hg' := hg.mono hslab
+  obtain ⟨α, hα₀, hαb, hα, hαi, hact⟩ :=
+    exists_contMDiff_regularizedReducedAction_le_of_kinetic_comparison le_rfl hb hpq
+      hg'.isContinuousMetricFamilyOn (continuousOn_scalarCurvature_Icc g hg')
+      (by rw [hsq]) hR hkin
+  have hpath : IsReducedActionPath I g T b p q α :=
+    ⟨hb.le, hα₀, hαb, hα.continuous.continuousOn, (hα.of_le one_le_two).contMDiffOn, hαi⟩
   have ht : 0 ≤ 2 * b := by positivity
-  refine (hα.reducedDistance_le hτ hslab).trans (EReal.coe_le_coe
-    ((div_le_div_of_nonneg_right ha ht).trans_eq ?_))
+  refine (hpath.reducedDistance_le hτ hslab).trans (EReal.coe_le_coe
+    ((div_le_div_of_nonneg_right hact ht).trans_eq ?_))
   rw [← hsq]
-  dsimp only [B]
+  norm_num only [zero_pow, sub_zero]
   field_simp [ne_of_gt hb]
   ring
 
@@ -674,5 +703,54 @@ theorem tendsto_four_mul_reducedDistance_of_kinetic_comparison {K : ℝ}
   exact hl'.squeeze' hu' (hbounds.mono fun _ h ↦ h.1) (hbounds.mono fun _ h ↦ h.2)
 
 end GeodesicComparison
+
+section Joined
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  {g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+  {S : Set ℝ} {T : ℝ} {p q : M}
+
+/-- For a continuous metric family with continuous, bounded-below scalar curvature on the slab,
+joined endpoints have finite reduced distance: the real infimum of their admissible actions
+divided by `2 * √τ`. -/
+theorem reducedDistance_eq_coe_csInf_div_of_joined {τ R : ℝ}
+    (hg : IsContinuousMetricFamilyOn g (Icc (T - τ) T))
+    (hc : ContinuousOn (fun z : ℝ × M ↦ (g z.1).scalarCurvature z.2) (Icc (T - τ) T ×ˢ univ))
+    (hS : Icc (T - τ) T ⊆ S)
+    (hτ : 0 < τ) (hpq : Joined p q)
+    (hR : ∀ t ∈ Icc (T - τ) T, ∀ x : M, R ≤ (g t).scalarCurvature x) :
+    reducedDistance I g S T p q τ =
+      ((sInf (reducedActionValues I g T (Real.sqrt τ) p q) / (2 * Real.sqrt τ) : ℝ) : EReal) := by
+  rcases hpq with ⟨γ⟩
+  obtain ⟨η, hη, hη₀, hη₁⟩ := (isPreconnected_range γ.continuous).exists_contMDiff_curve
+    (I := I) (n := 1) ⟨0, γ.source⟩ ⟨1, γ.target⟩
+  have hb := Real.sqrt_pos.mpr hτ
+  have hα : ContMDiff 𝓘(ℝ) I 1 (fun s ↦ η (s / Real.sqrt τ)) :=
+    hη.comp (contDiff_id.div_const (Real.sqrt τ)).contMDiff
+  have hpath := isReducedActionPath_of_contMDiffAt (S := Icc (T - τ) T) (T := T) hb.le
+    (by rw [Real.sq_sqrt hτ.le]) (fun s _ ↦ hα.contMDiffAt (x := s))
+    hg hc
+  rw [zero_div, div_self hb.ne', hη₀ 0 le_rfl, hη₁ 1 le_rfl] at hpath
+  exact reducedDistance_eq_coe_csInf_div hτ hS ⟨_, hpath.action_mem⟩
+    (bddBelow_reducedActionValues_of_scalar_lower_bound (Real.forall_Ioo_sub_sq_of_forall_Icc hR))
+
+variable [CompactSpace M]
+
+/-- For a continuous metric family with continuous scalar curvature on the positive backward slab
+`[T - τ, T] ⊆ S` on a compact manifold, joined endpoints have finite reduced distance: the real
+infimum of the admissible actions divided by `2 * √τ`. -/
+theorem reducedDistance_eq_coe_csInf_div_of_compact {τ : ℝ}
+    (hg : IsContinuousMetricFamilyOn g (Icc (T - τ) T))
+    (hc : ContinuousOn (fun z : ℝ × M ↦ (g z.1).scalarCurvature z.2) (Icc (T - τ) T ×ˢ univ))
+    (hS : Icc (T - τ) T ⊆ S)
+    (hτ : 0 < τ) (hpq : Joined p q) : reducedDistance I g S T p q τ =
+      ((sInf (reducedActionValues I g T (Real.sqrt τ) p q) / (2 * Real.sqrt τ) : ℝ) : EReal) := by
+  obtain ⟨K, hK⟩ := (isCompact_Icc.prod isCompact_univ).exists_bound_of_continuousOn hc
+  refine reducedDistance_eq_coe_csInf_div_of_joined (R := -K) hg hc hS hτ hpq (fun t ht x ↦ ?_)
+  exact (abs_le.mp (Real.norm_eq_abs _ ▸ hK (t, x) ⟨ht, mem_univ x⟩)).1
+
+end Joined
 
 end TauCeti.Manifold

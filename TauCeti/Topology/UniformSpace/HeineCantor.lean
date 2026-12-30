@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 import Mathlib.Topology.MetricSpace.Pseudo.Basic
+import Mathlib.Topology.UniformSpace.Compact
 
 /-!
 # Uniform convergence of jointly continuous families on compact sets
@@ -39,6 +40,8 @@ over a compact set `K` is uniformly continuous there: `f (p, y)` is close to `f 
   uniform convergence on the compact set `k` as the parameter tends to `q` within `s`.
 * `IsCompact.eventually_forall_dist_lt_of_continuousOn`: for a family jointly continuous on
   `s × k`, closeness within any `δ > 0` on the compact set `k` near a parameter in `s`.
+* `ContinuousOn.exists_dist_lt_uniformOn_right`: a single modulus for a jointly continuous
+  family on a product of compact sets, uniform in the second variable.
 -/
 
 public section
@@ -118,3 +121,25 @@ theorem eventually_forall_dist_lt_of_continuousOn {α β γ : Type*} [Topologica
     Metric.tendstoUniformlyOn_iff.1 (hk.tendstoUniformlyOn_of_continuousOn hf hq) δ hδ
 
 end IsCompact
+
+/-- If `f` is jointly continuous on a compact product, one modulus bounds its variation in the
+first variable at every point of the second compact set. -/
+theorem ContinuousOn.exists_dist_lt_uniformOn_right
+    {D X Y : Type*} [PseudoMetricSpace D] [TopologicalSpace X] [PseudoMetricSpace Y]
+    {s : Set D} {K : Set X} {f : D × X → Y} (hf : ContinuousOn f (s ×ˢ K))
+    (hs : IsCompact s) (hK : IsCompact K) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ t ∈ s, ∀ u ∈ s, ∀ x ∈ K, dist t u < δ → dist (f (t, x)) (f (u, x)) < ε := by
+  let U (q : D) : Set D := {t | ∀ x ∈ K, dist (f (t, x)) (f (q, x)) < ε / 2}
+  have hU (q : D) (hq : q ∈ s) : U q ∈ 𝓝[s] q :=
+    hK.eventually_forall_dist_lt_of_continuousOn (f := fun t x ↦ f (t, x)) hf hq (half_pos hε)
+  obtain ⟨δ, hδ, hball⟩ := Metric.uniformity_basis_dist.lebesgue_number_lemma_nhdsWithin'
+    (U := fun q _ ↦ U q) hs hU
+  refine ⟨δ, hδ, fun t ht u hu x hx htu ↦ ?_⟩
+  obtain ⟨q, hq⟩ := hball t ht
+  have ht' : t ∈ U q := hq ⟨show dist t t < δ by simpa only [dist_self] using hδ, ht⟩
+  have hu' : u ∈ U q := hq ⟨show dist u t < δ by rwa [dist_comm], hu⟩
+  calc
+    _ ≤ dist (f (t, x)) (f (q, x)) + dist (f (u, x)) (f (q, x)) :=
+      dist_triangle_right _ _ _
+    _ < ε / 2 + ε / 2 := add_lt_add (ht' x hx) (hu' x hx)
+    _ = ε := add_halves ε
