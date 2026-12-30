@@ -6,15 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.Analysis.Normed.Field.Lemmas
-public import Mathlib.GroupTheory.PGroup
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
-import TauCeti.Analysis.Normed.Module.UnitBallLattice
-import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
-# Discrete quotients of `p`-adic topological modules
+# Discrete quotients of topological modules
 
 Let `f : V → W` be a continuous surjective homomorphism from a topological module onto a discrete
 group. If `p` is topologically nilpotent in the scalars, for example in `ℤ_p` or `ℚ_p`, then for
@@ -22,12 +17,10 @@ every `v` the sequence `pⁿ v` tends to `0`, so it is eventually in the kernel,
 `p`-group. If the kernel `T` of `f` is compact and `n` is invertible in the scalars, then `W` has
 finite `n`-torsion: its `n`-torsion is the image of the compact set `n⁻¹ T`.
 
-The example is `W = V / T` for a lattice `T` in a finite-dimensional `ℚ_p`-vector space `V`, where
-`W` is isomorphic to a finite sum of copies of `ℚ_p/ℤ_p`. More generally, let `K` be a normed field
-in which the elements of norm at most `1` form a subring `O`, such as a finite extension of `ℚ_p`
-with its ring of integers. The projection of a `K`-vector space `V` modulo a finitely generated
-`O`-submodule has compact kernel if `K` is proper, and the quotient by an `O`-submodule spanning `V`
-is discrete if `V` is finite-dimensional and `K` is complete.
+The example is `W = V / T` for a lattice `T` in a finite-dimensional Hausdorff topological
+`ℚ_p`-vector space `V`, where `W` is isomorphic to a finite sum of copies of `ℚ_p/ℤ_p`. That such a
+lattice is compact with discrete quotient is proved in
+`TauCeti.Analysis.Normed.Module.UnitBallLattice`.
 
 ## Main results
 
@@ -35,18 +28,12 @@ is discrete if `V` is finite-dimensional and `K` is complete.
   module over a ring in which `p` is topologically nilpotent is a `p`-group.
 * `AddMonoidHom.finite_torsionBy_of_isCompact_ker`: a discrete quotient by a compact subgroup of a
   topological module over a ring in which `n` is invertible has finite `n`-torsion.
-* `Submodule.FG.isCompact_ker_mkQ_of_forall_mem_iff_norm_le_one`: the projection modulo a finitely
-  generated `O`-submodule has compact kernel.
-* `Submodule.discreteTopology_quotient_of_span_eq_top_of_forall_mem_iff_norm_le_one`: the quotient
-  by a spanning `O`-submodule is discrete.
 -/
 
 public section
 
 open Filter Topology
 open scoped AddSubgroup
-
-section DiscreteQuotient
 
 variable {R V W : Type*} [AddCommGroup V] [TopologicalSpace V]
   [AddCommGroup W] [TopologicalSpace W] [DiscreteTopology W]
@@ -81,32 +68,3 @@ theorem AddMonoidHom.finite_torsionBy_of_isCompact_ker [Ring R] [Module R V]
   refine ⟨v, ⟨(u : R) • v, ?_, by simp [smul_smul]⟩, rfl⟩
   rw [SetLike.mem_coe, AddMonoidHom.mem_ker, hu, Int.cast_smul_eq_zsmul, map_zsmul]
   exact (Submodule.mem_torsionBy_iff _ _).1 hw
-
-end DiscreteQuotient
-
-namespace Submodule
-
-variable {K V : Type*} [AddCommGroup V] [TopologicalSpace V]
-
-/-- **The projection modulo a lattice has compact kernel.** Let `K` be a proper normed commutative
-ring in which the elements of norm at most `1` form a subring `O`, and let `L` be a finitely
-generated `O`-submodule of a topological `K`-module `V`. Then the kernel of `V → V / L` is
-compact. -/
-theorem FG.isCompact_ker_mkQ_of_forall_mem_iff_norm_le_one [NormedCommRing K] [ProperSpace K]
-    [Module K V] [ContinuousSMul K V] [ContinuousAdd V] {O : Subring K} {L : Submodule O V}
-    (hL : L.FG) (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) :
-    IsCompact (L.mkQ.toAddMonoidHom.ker : Set V) := by
-  rw [← LinearMap.ker_toAddSubgroup, L.ker_mkQ]
-  exact hL.isCompact_of_forall_mem_iff_norm_le_one hO
-
-/-- **The quotient by a full lattice is discrete.** Let `K` be a complete normed field in which the
-elements of norm at most `1` form a subring `O`, and let `L` be an `O`-submodule of a
-finite-dimensional Hausdorff topological `K`-vector space `V` which spans `V` over `K`. Then `V / L`
-is discrete. -/
-theorem discreteTopology_quotient_of_span_eq_top_of_forall_mem_iff_norm_le_one [NormedField K]
-    [CompleteSpace K] [Module K V] [ContinuousSMul K V] [IsTopologicalAddGroup V] [T2Space V]
-    [FiniteDimensional K V] {O : Subring K} {L : Submodule O V} (hL : span K (L : Set V) = ⊤)
-    (hO : ∀ x : K, x ∈ O ↔ ‖x‖ ≤ 1) : DiscreteTopology (V ⧸ L) :=
-  Quotient.discreteTopology_of_isOpen L (isOpen_of_span_eq_top_of_forall_mem_iff_norm_le_one hL hO)
-
-end Submodule

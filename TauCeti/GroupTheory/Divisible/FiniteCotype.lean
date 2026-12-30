@@ -84,6 +84,12 @@ private theorem exists_forall_range_nsmul_pow_le (hA : IsAddPGroup p A) [Finite 
       (range_nsmulAddMonoidHom_le_of_dvd (pow_dvd_pow p hm) ⟨z, rfl⟩))
     simpa using add_mem (AddSubgroup.mem_comap.mp hmem) ⟨z, rfl⟩
 
+/-- The `0`-torsion of an abelian group is the whole group, so if it is finite, so is the group.
+This is private because it only disposes of the case `p = 0` in this file. -/
+private theorem finite_of_finite_torsionBy_zero [Finite A[(0 : ℕ)]] : Finite A :=
+  Finite.of_surjective (A[(0 : ℕ)]).subtype fun x ↦
+    ⟨⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr (zero_smul ℕ x)⟩, rfl⟩
+
 /-- In an abelian `p`-group with finite `p`-torsion, the maximal divisible subgroup is
 `p ^ M A` for some `M`. -/
 theorem _root_.IsAddPGroup.exists_range_nsmul_pow_eq_maxDivisible
@@ -91,8 +97,7 @@ theorem _root_.IsAddPGroup.exists_range_nsmul_pow_eq_maxDivisible
     ∃ M : ℕ, (nsmulAddMonoidHom (α := A) (p ^ M)).range = maxDivisible A := by
   by_cases hp : p = 0
   · subst p
-    have : Finite A := Finite.of_surjective (A[(0 : ℕ)]).subtype fun x ↦
-      ⟨⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr (zero_smul ℕ x)⟩, rfl⟩
+    have := finite_of_finite_torsionBy_zero (A := A)
     exact ⟨1, by ext x; simp [maxDivisible_eq_bot_of_finite, eq_comm]⟩
   obtain ⟨M, hM⟩ := exists_forall_range_nsmul_pow_le hA
   set D := (nsmulAddMonoidHom (α := A) (p ^ M)).range
@@ -128,14 +133,19 @@ theorem _root_.IsAddPGroup.finite_quotient_maxDivisible (hA : IsAddPGroup p A)
 /-- **Finite `p`-torsion passes to quotients by `p`-groups.** If `f : A → B` is a surjective
 homomorphism of abelian groups whose kernel is a `p`-group and `A` has finite `p`-torsion, then `B`
 has finite `p`-torsion. -/
-theorem _root_.AddMonoidHom.finite_torsionBy_of_surjective [NeZero p] {B : Type*} [AddCommGroup B]
+theorem _root_.AddMonoidHom.finite_torsionBy_of_surjective {B : Type*} [AddCommGroup B]
     (f : A →+ B) (hf : Function.Surjective f) (hK : IsAddPGroup p f.ker) [Finite A[p]] :
     Finite B[p] := by
+  by_cases hp : p = 0
+  · subst p
+    have := finite_of_finite_torsionBy_zero (A := A)
+    have := Finite.of_surjective f hf
+    infer_instance
   have : Finite f.ker[p] := f.ker.subtype.finite_torsionBy_of_injective f.ker.subtype_injective
   -- `K / pK` is a quotient of the finite group `K / Div(K)`, for `K = ker f`.
   have : Finite (f.ker ⧸ (maxDivisible f.ker).toIntSubmodule) := hK.finite_quotient_maxDivisible
   have hle : (maxDivisible f.ker).toIntSubmodule ≤ (p : ℤ) • ⊤ := fun x hx ↦ by
-    obtain ⟨y, rfl⟩ := maxDivisible_le_range_nsmul (NeZero.ne p) hx
+    obtain ⟨y, rfl⟩ := maxDivisible_le_range_nsmul hp hx
     exact ⟨y, trivial, by simp⟩
   have : Finite (QuotSMulTop (p : ℤ) f.toIntLinearMap.ker) :=
     Finite.of_surjective _ (Submodule.factor_surjective hle)

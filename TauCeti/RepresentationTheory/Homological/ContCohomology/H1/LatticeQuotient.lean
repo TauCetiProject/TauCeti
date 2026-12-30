@@ -12,13 +12,14 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Topologica
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.NumberTheory.Padics.ProperSpace
+import TauCeti.Analysis.Normed.Module.UnitBallLattice
 import TauCeti.GroupTheory.Divisible.FiniteCotype
-import TauCeti.NumberTheory.Padics.DiscreteQuotient
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 import TauCeti.RepresentationTheory.Homological.ContCohomology.PadicDivisible
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicallyFinitelyGenerated
 import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
+import TauCeti.Topology.Algebra.Module.DiscreteQuotient
 
 /-!
 # `H¹` of the quotient of a `p`-adic representation by a lattice

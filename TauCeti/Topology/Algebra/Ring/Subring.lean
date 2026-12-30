@@ -176,10 +176,11 @@ theorem isNoetherianRing_of_isOpen (S : Subring A) [IsNoetherianRing S]
   exact IsLocalization.isNoetherianRing (Submonoid.powers s) A inferInstance
 
 /-- A power of a topologically nilpotent scalar `s` carries any element of the `A`-span
-of `M₀` into `M₀`. No spanning hypothesis on the whole module is needed, and `s` need not lie
-in `S`: only its large powers do. -/
-theorem exists_pow_smul_mem (S : Subring A) (hS : IsOpen (S : Set A)) {s : A}
-    (hs : IsTopologicallyNilpotent s)
+of `M₀` into `M₀`. No spanning hypothesis on the whole module is needed, `s` need not lie
+in `S`: only its large powers do, and `A` need not be commutative. -/
+theorem exists_pow_smul_mem {A M : Type*} [Ring A] [TopologicalSpace A]
+    [SeparatelyContinuousMul A] [AddCommMonoid M] [Module A M] (S : Subring A) [Module S M]
+    [IsScalarTower S A M] (hS : IsOpen (S : Set A)) {s : A} (hs : IsTopologicallyNilpotent s)
     (M₀ : Submodule S M) {m : M}
     (hm : m ∈ Submodule.span A (M₀ : Set M)) :
     ∃ k : ℕ, s ^ k • m ∈ M₀ :=

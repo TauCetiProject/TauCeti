@@ -57,7 +57,8 @@ variable (M) in
 injective on the continuous `1`-cocycles with values in a `T1` topological module. -/
 theorem IsTopologicallyFinitelyGenerated.exists_injective_restrict_Z1
     (hG : IsTopologicallyFinitelyGenerated G) :
-    ∃ s : Finset G, Function.Injective fun (f : Z1 G M) (x : s) ↦ (f : G → M) x := by
+    ∃ s : Finset G, Function.Injective ((LinearMap.funLeft ℤ M
+      (Subtype.val : s → G)).toAddMonoidHom.comp (Z1 G M).subtype) := by
   obtain ⟨s, hs⟩ := isTopologicallyFinitelyGenerated_iff.1 hG
   exact ⟨s, fun f f' h ↦ Subtype.ext (eq_of_mem_Z1_of_eqOn_of_topologicalClosure_closure_eq_top
     f.property f'.property hs fun x hx ↦ congrFun h ⟨x, hx⟩)⟩
@@ -84,8 +85,7 @@ variable {p : ℕ}
 theorem IsTopologicallyFinitelyGenerated.isAddPGroup_Z1 (hG : IsTopologicallyFinitelyGenerated G)
     (hM : IsAddPGroup p M) : IsAddPGroup p (Z1 G M) := by
   obtain ⟨s, hs⟩ := hG.exists_injective_restrict_Z1 M
-  exact (IsAddPGroup.pi fun _ : s ↦ hM).of_injective
-    (AddMonoidHom.pi fun x : s ↦ (Pi.evalAddMonoidHom _ (x : G)).comp (Z1 G M).subtype) hs
+  exact (IsAddPGroup.pi fun _ : s ↦ hM).of_injective _ hs
 
 /-- Over a topologically finitely generated group, `H¹(G, M)` is a `p`-group for every `T1`
 topological `G`-module `M` which is a `p`-group. -/
@@ -100,13 +100,12 @@ theorem IsTopologicallyFinitelyGenerated.finite_torsionBy_Z1
   obtain ⟨s, hs⟩ := hG.exists_injective_restrict_Z1 M
   have : Finite (s → M)[p] :=
     Finite.of_equiv _ (AddSubgroup.torsionByPiEquiv (fun _ : s ↦ M) p).symm.toEquiv
-  exact AddMonoidHom.finite_torsionBy_of_injective
-    (AddMonoidHom.pi fun x : s ↦ (Pi.evalAddMonoidHom _ (x : G)).comp (Z1 G M).subtype) hs
+  exact AddMonoidHom.finite_torsionBy_of_injective _ hs
 
 /-- **Finite cotype of `H¹`.** Over a topologically finitely generated group, `H¹(G, M)` has finite
 `p`-torsion for every `T1` topological `G`-module `M` which is a `p`-group with finite
 `p`-torsion. -/
-theorem IsTopologicallyFinitelyGenerated.finite_torsionBy_H1 [NeZero p]
+theorem IsTopologicallyFinitelyGenerated.finite_torsionBy_H1
     (hG : IsTopologicallyFinitelyGenerated G) [ContinuousSMul G M] (hM : IsAddPGroup p M)
     [Finite M[p]] : Finite (H1 G M)[p] :=
   have := hG.finite_torsionBy_Z1 (M := M) (p := p)
