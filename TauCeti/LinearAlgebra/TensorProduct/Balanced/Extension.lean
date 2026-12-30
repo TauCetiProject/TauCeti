@@ -78,6 +78,7 @@ The extension of the zero module is zero by the `Subsingleton` instances of
   natural in the module.
 * `TauCeti.BalancedExtension.includeRight_surjective`: along a surjective ring homomorphism,
   every element of `S ⊗_R P` is a tensor `1 ⊗ p`.
+* `TauCeti.BalancedExtension.untwistEquiv`: along a bijective ring homomorphism, `S ⊗_R P` is `P`.
 * `TauCeti.BalancedExtension.exists_map_eq_of_surjective`: along a surjective ring homomorphism,
   every `S`-linear map `S ⊗_R P → S ⊗_R P'` between extensions, with `P` projective, is
   `map f g` for an `R`-linear `g`.
@@ -340,6 +341,45 @@ theorem equivOfSemilinearEquiv_tmul (j : P ≃ₛₗ[f] Q) (s : S) (p : P) :
 theorem equivOfSemilinearEquiv_symm_apply (j : P ≃ₛₗ[f] Q) (q : Q) :
     (equivOfSemilinearEquiv j).symm q = tmul f 1 (j.symm q) := by
   simp [equivOfSemilinearEquiv]
+
+/-- Along a bijective ring homomorphism `f`, extension of scalars is `P` itself as an additive
+group, by `s ⊗ p ↦ f⁻¹ s • p`. The inverse is `TauCeti.BalancedExtension.includeRight`, and `s : S`
+acts on `P` as `f⁻¹ s` (`TauCeti.BalancedExtension.untwistEquiv_smul`). -/
+noncomputable def untwistEquiv (hf : Function.Bijective f) : BalancedExtension f P ≃+ P :=
+  let e := RingEquiv.ofBijective f hf
+  letI : RingHomInvPair f (e.symm : S →+* R) := .of_ringEquiv e
+  letI : RingHomInvPair (e.symm : S →+* R) f := .of_ringEquiv_symm e
+  -- Let `s : S` act on `P` as `e.symm s`. Then the identity of `P` is `f`-semilinear, by the
+  -- definition of `Module.compHom`.
+  letI : Module S P := Module.compHom P (e.symm : S →+* R)
+  (equivOfSemilinearEquiv
+    { AddEquiv.refl P with
+      map_smul' r p := congr($(e.symm_apply_apply r) • p).symm : P ≃ₛₗ[f] P }).toAddEquiv
+
+@[simp]
+theorem untwistEquiv_symm_apply (hf : Function.Bijective f) (p : P) :
+    (untwistEquiv hf).symm p = tmul f 1 p :=
+  (rfl)
+
+@[simp]
+theorem untwistEquiv_tmul (hf : Function.Bijective f) (s : S) (p : P) :
+    untwistEquiv hf (tmul f s p) = (RingEquiv.ofBijective f hf).symm s • p := by
+  rw [← AddEquiv.eq_symm_apply, untwistEquiv_symm_apply, tmul_smul, one_mul,
+    ← RingEquiv.ofBijective_apply f hf, RingEquiv.apply_symm_apply]
+
+/-- Under `TauCeti.BalancedExtension.untwistEquiv` the scalar `s` acts on `P` as `f⁻¹ s`. -/
+@[simp]
+theorem untwistEquiv_smul (hf : Function.Bijective f) (s : S) (x : BalancedExtension f P) :
+    untwistEquiv hf (s • x) = (RingEquiv.ofBijective f hf).symm s • untwistEquiv hf x := by
+  induction x using induction_on with
+  | tmul s' p => rw [smul_tmul, untwistEquiv_tmul, untwistEquiv_tmul, _root_.map_mul, mul_smul]
+  | add x y hx hy => rw [smul_add, _root_.map_add, _root_.map_add, hx, hy, smul_add]
+
+/-- Along a bijective ring homomorphism every element of `S ⊗_R P` is `1 ⊗ p` for a unique `p`. -/
+theorem includeRight_bijective (hf : Function.Bijective f) :
+    Function.Bijective (includeRight f P) := by
+  simpa only [Function.Bijective, Function.Injective, Function.Surjective, includeRight_apply,
+    untwistEquiv_symm_apply] using (untwistEquiv (P := P) hf).symm.bijective
 
 end SemilinearEquiv
 
