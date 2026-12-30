@@ -51,6 +51,8 @@ from a repartition by an element of `A(D)`, for any given `D`.
   `TauCeti.AdeleRing.hasBasis_nhds_zero_divisorLattice`: the topology through divisor lattices.
 * `TauCeti.AdeleRing.exists_subset_divisorLattice_of_isCompact`: every compact set of adeles lies
   in a divisor lattice.
+* `TauCeti.AdeleRing.divisorLattice_inf` and `TauCeti.AdeleRing.divisorLattice_sup`:
+  `A(D ⊓ E) = A(D) ∩ A(E)` and `A(D ⊔ E) = A(D) + A(E)`.
 * `TauCeti.AdeleRing.denseRange_ofRepartition`: repartitions are dense in the adeles.
 * `TauCeti.AdeleRing.divisorLattice_inf_principalAdeles`: `A(D) ∩ F = L(D)`.
 * `TauCeti.AdeleRing.map_mulLeft_divisorLattice`: `z · A(D) = A(D - div z)`.
@@ -172,6 +174,27 @@ theorem exists_sub_ofRepartition_mem_divisorLattice (a : AdeleRing k F) (D : Div
   exact ⟨⟨y, hyint⟩,
     mem_divisorLattice_iff_forall_mem_filtration.mpr fun P ↦ by simpa using hy P⟩
 
+/-- The lattice of the placewise maximum of two divisors is the sum of their lattices. -/
+@[simp]
+theorem divisorLattice_sup (D E : Divisor k F) :
+    divisorLattice (D ⊔ E) = divisorLattice D ⊔ divisorLattice E := by
+  refine le_antisymm (fun a ha ↦ ?_)
+    (sup_le (divisorLattice_mono le_sup_left) (divisorLattice_mono le_sup_right))
+  -- Modulo `A(D)` replace `a` by a repartition, and split that one.
+  obtain ⟨b, hb⟩ := exists_sub_ofRepartition_mem_divisorLattice a D
+  have hbDE : b.val ∈ adeleFiltration (D ⊔ E) := ofRepartition_mem_divisorLattice_iff.mp <| by
+    simpa only [sub_sub_cancel] using sub_mem ha (divisorLattice_mono le_sup_left hb)
+  rw [adeleFiltration_sup] at hbDE
+  obtain ⟨c, hc, d, hd, hcd⟩ := Submodule.mem_sup.mp hbDE
+  have hcd' : ofRepartition k F ⟨c, adeleFiltration_le_repartitionSpace D hc⟩ +
+      ofRepartition k F ⟨d, adeleFiltration_le_repartitionSpace E hd⟩ = ofRepartition k F b := by
+    rw [← map_add, AddMemClass.mk_add_mk]
+    exact congrArg _ (Subtype.ext hcd)
+  rw [← sub_add_cancel a (ofRepartition k F b), ← hcd', ← add_assoc]
+  exact add_mem (Submodule.mem_sup_left (add_mem (hcd' ▸ hb)
+    (ofRepartition_mem_divisorLattice_iff.mpr hc)))
+    (Submodule.mem_sup_right (ofRepartition_mem_divisorLattice_iff.mpr hd))
+
 /-- Every adele lies in some divisor lattice. -/
 theorem exists_mem_divisorLattice (a : AdeleRing k F) :
     ∃ D : Divisor k F, a ∈ divisorLattice D := by
@@ -225,9 +248,10 @@ theorem hasBasis_nhds_zero_divisorLattice :
   have haP := mem_divisorLattice_iff_forall_mem_filtration.mp ha P
   by_cases hP : C P = P.completionPlace.integers
   · rw [hP]
-    simpa [WeilDivisor.coeff, Finsupp.indicator_apply, hP,
+    simpa [WeilDivisor.coeff_eq_apply, Finsupp.indicator_apply, hP,
       P.completionPlace.mem_filtration_zero_iff] using haP
-  · exact hb P _ (by simpa [WeilDivisor.coeff, Finsupp.indicator_apply, hP] using haP)
+  · exact hb P _ <| by
+      simpa [WeilDivisor.coeff_eq_apply, Finsupp.indicator_apply, hP] using haP
 
 /-- **Repartitions are dense in the adele ring.** -/
 theorem denseRange_ofRepartition : DenseRange (ofRepartition k F) := fun a ↦ by

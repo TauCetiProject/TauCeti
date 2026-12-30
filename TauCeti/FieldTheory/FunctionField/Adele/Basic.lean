@@ -115,9 +115,7 @@ instance instLocallyCompactSpace [∀ P : Place k F, Finite P.ResidueField] :
 /-- **The adele ring of a function field over a finite field is locally compact.** -/
 theorem locallyCompactSpace [Finite k] (hF : IsFunctionField k F) :
     LocallyCompactSpace (AdeleRing k F) :=
-  have (P : Place k F) : Finite P.ResidueField :=
-    have := P.finiteDimensional_residueField hF
-    Module.finite_of_finite k
+  have (P : Place k F) := P.finite_residueField hF
   inferInstance
 
 /-! ### Repartitions as adeles -/

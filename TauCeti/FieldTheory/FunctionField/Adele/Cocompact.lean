@@ -56,12 +56,13 @@ instance discreteTopology_principalAdeles : DiscreteTopology (principalAdeles hF
   have hbot : divisorLattice D ⊓ principalAdeles hF = ⊥ := by
     rw [divisorLattice_inf_principalAdeles, riemannRochSpace_eq_bot_of_lt_zero hF
       (WeilDivisor.zsmul_ofPoint_lt_zero P (by simp)), Submodule.map_bot]
-  rw [discreteTopology_iff_isOpen_singleton_zero]
-  convert (isOpen_divisorLattice D).preimage continuous_subtypeVal
-  ext a
-  have h : a.val ∈ divisorLattice D ⊓ principalAdeles hF ↔ a.val = 0 := by
-    rw [hbot, Submodule.mem_bot]
-  simpa [-mem_divisorLattice_iff] using h.symm
+  have hzero : ({0} : Set (principalAdeles hF)) =
+      Subtype.val ⁻¹' (divisorLattice D : Set (AdeleRing k F)) := by
+    ext a
+    rw [Set.mem_singleton_iff, Set.mem_preimage, SetLike.mem_coe, ← Submodule.coe_eq_zero,
+      ← Submodule.mem_bot k, ← hbot, Submodule.mem_inf, and_iff_left a.property]
+  rw [discreteTopology_iff_isOpen_singleton_zero, hzero]
+  exact (isOpen_divisorLattice D).preimage continuous_subtypeVal
 
 /-- A function field is closed in its adele ring. -/
 theorem isClosed_principalAdeles : IsClosed (principalAdeles hF : Set (AdeleRing k F)) :=
@@ -83,9 +84,7 @@ theorem finite_setOf_diagonal_mem_of_isCompact {K : Set (AdeleRing k F)} (hK : I
 /-- **The quotient `𝔸_F / F` is compact** for a function field over a finite field. -/
 instance compactSpace_quotient_principalAdeles [Finite k] :
     CompactSpace (AdeleRing k F ⧸ principalAdeles hF) := by
-  have (P : Place k F) : Finite P.ResidueField :=
-    have := P.finiteDimensional_residueField hF
-    Module.finite_of_finite k
+  have (P : Place k F) := P.finite_residueField hF
   obtain ⟨E, -, hE⟩ := exists_le_divisorLattice_sup_principalAdeles_eq_top hF 0
   have himage : (principalAdeles hF).mkQ '' divisorLattice E = Set.univ := by
     rw [← Submodule.map_coe, (Submodule.map_mkQ_eq_top _ _).mpr ((sup_comm _ _).trans hE),

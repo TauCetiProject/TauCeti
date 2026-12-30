@@ -132,23 +132,19 @@ theorem adeleFiltration_sup_diagonalRepartitions_eq_of_indexOfSpecialty_eq (h : 
 
 /-- **Every divisor is dominated by one whose repartitions and constants exhaust `A_F`**: for every
 `D` and every bound `c` there is `E ≥ D` with `deg E ≥ c` and `A_F(E) + F = A_F`. The constant field
-need not be exact.
-
-Enlarge `D` at one place until its degree is at least `c`, and among the divisors above the result
-choose `E` with the least index of specialty. Every further enlargement of `E` has the same index of
-specialty, so by
-`TauCeti.adeleFiltration_sup_diagonalRepartitions_eq_of_indexOfSpecialty_eq` it does not enlarge
-`A_F(E) + F`, while every single repartition is bounded by some divisor. -/
+need not be exact. -/
 theorem exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace
     (D : Divisor k F) (c : ℤ) :
     ∃ E : Divisor k F, D ≤ E ∧ c ≤ Divisor.degree E ∧
       adeleFiltration E ⊔ diagonalRepartitions k F = repartitionSpace k F := by
   classical
+  -- Enlarge `D` at one place until its degree is at least `c`.
   obtain ⟨P⟩ := Place.nonempty hF
   obtain ⟨n, hn⟩ := Divisor.exists_le_degree_add_nsmul_ofPoint hF D P c
   have hDn : D ≤ D + n • WeilDivisor.ofPoint P :=
     le_add_of_nonneg_right (nsmul_nonneg (WeilDivisor.ofPoint_nonneg P) n)
   set D' := D + n • WeilDivisor.ofPoint P
+  -- Among the divisors above the result choose `E` with the least index of specialty.
   let p : ℕ → Prop := fun n ↦ ∃ E : Divisor k F, D' ≤ E ∧ Divisor.indexOfSpecialty E = n
   have hp : ∃ n, p n := by
     refine ⟨(Divisor.indexOfSpecialty D').toNat, D', le_refl D', ?_⟩
@@ -163,6 +159,8 @@ theorem exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repa
     omega
   refine ⟨E, hDn.trans hDE, hn.trans (Divisor.degree_le_of_le hDE), le_antisymm
     (adeleFiltration_sup_diagonalRepartitions_le hF E) ?_⟩
+  -- A repartition is bounded by some `E'`, and enlarging `E` to `E ⊔ E'` keeps the index of
+  -- specialty, hence also `A_F(E) + F`.
   intro a ha
   obtain ⟨E', hE'⟩ := exists_mem_adeleFiltration ha
   have hsup : Divisor.indexOfSpecialty E = Divisor.indexOfSpecialty (E ⊔ E') := by
@@ -176,15 +174,12 @@ theorem exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repa
 
 /-- **Every divisor is dominated by a nonspecial one whose repartitions and constants exhaust
 `A_F`** (Stichtenoth, in the proof of Theorem 1.5.4): when the constant field is exact, for every
-`D` there is `E ≥ D` with `i(E) = 0` and `A_F(E) + F = A_F`.
-
-By Riemann's theorem every divisor of large enough degree is nonspecial, and such a degree can be
-prescribed in
-`TauCeti.exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace`. -/
+`D` there is `E ≥ D` with `i(E) = 0` and `A_F(E) + F = A_F`. -/
 theorem exists_le_nonspecial_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace
     (hex : IsIntegrallyClosedIn k F) (D : Divisor k F) :
     ∃ E : Divisor k F, D ≤ E ∧ Divisor.indexOfSpecialty E = 0 ∧
       adeleFiltration E ⊔ diagonalRepartitions k F = repartitionSpace k F := by
+  -- By Riemann's theorem every divisor of degree at least some `c` is nonspecial.
   obtain ⟨c, hc⟩ := exists_forall_indexOfSpecialty_eq_zero hF hex
   obtain ⟨E, hDE, hdeg, hEeq⟩ :=
     exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF D c
