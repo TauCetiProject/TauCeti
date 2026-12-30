@@ -261,7 +261,8 @@ theorem comparisonPoints_self (A : Type v) [CommRing A] :
   refine MonoidHom.ext fun g ↦ ?_
   obtain ⟨q, rfl⟩ := ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).surjective g
   rw [← mulEquiv_mapDomain_comparisonCoordinateMap, comparisonCoordinateMap_self,
-    CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply]
+    CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply,
+    MonoidHom.id_apply]
 
 /-- **Comparisons compose** on points, along `Λ(F) ≤ Λ(E) ≤ Λ(D)`. -/
 @[simp]
