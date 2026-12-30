@@ -111,6 +111,22 @@ theorem restrict [LE E] {u : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ �
   obtain ⟨g, hg, hug⟩ := hu.exists_isRelativeCondExp_ae_ge hij
   exact ⟨g, hg.restrict (hs i), ae_restrict_of_ae hug⟩
 
+/-- Scaling the measure by a finite constant preserves submartingales on a cover. -/
+theorem smul_measure [LE E] {u : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ) {c : ℝ≥0∞}
+    (hc : c ≠ ∞) : SubmartingaleOnCover u ℱ (c • μ) := by
+  refine ⟨hu.stronglyAdapted, fun _ _ hij ↦ (hu.sigmaIntegrable hij).smul_measure hc,
+    fun i j hij ↦ ?_⟩
+  obtain ⟨g, hg, hug⟩ := hu.exists_isRelativeCondExp_ae_ge hij
+  exact ⟨g, hg.smul_measure hc, Measure.smul_absolutelyContinuous.ae_le hug⟩
+
+/-- Nonnegative constant multiples of submartingales on a cover are submartingales on a cover. -/
+theorem smul_nonneg [Preorder E] [PosSMulMono ℝ E] {u : ι → Ω → E} {c : ℝ} (hc : 0 ≤ c)
+    (hu : SubmartingaleOnCover u ℱ μ) : SubmartingaleOnCover (c • u) ℱ μ := by
+  refine ⟨fun i ↦ (hu.stronglyAdapted i).const_smul c,
+    fun _ _ hij ↦ (hu.sigmaIntegrable hij).smul c, fun i j hij ↦ ?_⟩
+  obtain ⟨g, hg, hug⟩ := hu.exists_isRelativeCondExp_ae_ge hij
+  exact ⟨c • g, hg.smul c, hug.mono fun _ h ↦ smul_le_smul_of_nonneg_left h hc⟩
+
 /-- Sampling a submartingale on a cover along a monotone time map gives a submartingale on a cover
 for the sampled filtration. -/
 theorem comp [LE E] {κ : Type*} [Preorder κ] {u : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ)
@@ -167,10 +183,8 @@ a Banach lattice is a submartingale on a cover. -/
 protected theorem sup [Lattice E] [HasSolidNorm E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
     [SigmaFiniteFiltration μ ℱ] {u v : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ)
     (hv : SubmartingaleOnCover v ℱ μ) : SubmartingaleOnCover (u ⊔ v) ℱ μ := by
-  have hσ ⦃i j : ι⦄ (hij : i ≤ j) : SigmaIntegrable (ℱ i) (u j ⊔ v j) μ := by
-    obtain ⟨C, hC, -, hCU, hint⟩ :=
-      (hu.sigmaIntegrable hij).exists_pairwise_disjoint_integrableOn (hv.sigmaIntegrable hij)
-    exact sigmaIntegrable_def.2 ⟨C, hC, hCU, fun n ↦ (hint n).1.sup (hint n).2⟩
+  have hσ ⦃i j : ι⦄ (hij : i ≤ j) : SigmaIntegrable (ℱ i) (u j ⊔ v j) μ :=
+    (hu.sigmaIntegrable hij).sup (hv.sigmaIntegrable hij)
   refine ⟨fun i ↦ continuous_sup.comp_stronglyMeasurable
     ((hu.stronglyAdapted i).prodMk (hv.stronglyAdapted i)), hσ, fun i j hij ↦ ?_⟩
   obtain ⟨k, hk⟩ := (hσ hij).exists_isRelativeCondExp (ℱ.le i)

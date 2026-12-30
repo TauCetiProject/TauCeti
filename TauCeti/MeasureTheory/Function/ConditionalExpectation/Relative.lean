@@ -319,6 +319,12 @@ theorem SigmaIntegrable.add (hf : SigmaIntegrable m f μ) (hg : SigmaIntegrable 
   obtain ⟨C, hC, -, hCU, hfgC⟩ := hf.exists_pairwise_disjoint_integrableOn hg
   exact ⟨C, hC, hCU, fun n ↦ (hfgC n).1.add (hfgC n).2⟩
 
+/-- The supremum of two σ-integrable functions with values in a Banach lattice is σ-integrable. -/
+protected theorem SigmaIntegrable.sup [Lattice E] [HasSolidNorm E] [IsOrderedAddMonoid E]
+    (hf : SigmaIntegrable m f μ) (hg : SigmaIntegrable m g μ) : SigmaIntegrable m (f ⊔ g) μ := by
+  obtain ⟨C, hC, -, hCU, hfgC⟩ := hf.exists_pairwise_disjoint_integrableOn hg
+  exact ⟨C, hC, hCU, fun n ↦ (hfgC n).1.sup (hfgC n).2⟩
+
 theorem SigmaIntegrable.neg (hf : SigmaIntegrable m f μ) : SigmaIntegrable m (-f) μ := by
   obtain ⟨A, hA, hAU, hfA⟩ := hf
   exact ⟨A, hA, hAU, fun n ↦ (hfA n).neg⟩
@@ -1123,27 +1129,24 @@ theorem ae_le [PartialOrder E] [ClosedIciTopology E] [IsOrderedAddMonoid E] [IsO
     {f h g k : α → E} (hg : IsRelativeCondExp hm μ f g) (hk : IsRelativeCondExp hm μ h k)
     (hf : SigmaIntegrable m f μ) (hh : SigmaIntegrable m h μ) (hfh : f ≤ᵐ[μ] h) : g ≤ᵐ[μ] k := by
   obtain ⟨C, hC, -, hCU, hfhC⟩ := hf.exists_pairwise_disjoint_integrableOn hh
-  obtain ⟨g₀, hg₀, hgg₀⟩ := hg.exists_finStronglyMeasurable_trim_ae_eq
-  obtain ⟨k₀, hk₀, hkk₀⟩ := hk.exists_finStronglyMeasurable_trim_ae_eq
-  -- Outside an `m`-measurable set `s` on which `μ.trim hm` is σ-finite, `g` and `k` agree.
-  obtain ⟨s, hs, hgk, hσ⟩ := (hg₀.sub hk₀).exists_set_sigmaFinite
-  rw [restrict_trim hm μ hs] at hσ
-  -- On `s ∩ C n`, compare the conditional expectations for the restriction of `μ` to `s`.
-  have h (n : ℕ) : ∀ᵐ x ∂μ.restrict s, x ∈ C n → g x ≤ k x := by
-    have hfC := (hfhC n).1.restrict (t := s)
-    have hhC := (hfhC n).2.restrict (t := s)
-    have hle := condExp_mono (m := m) (hfC.integrable_indicator (hm _ (hC n)))
-      (hhC.integrable_indicator (hm _ (hC n)))
-      ((ae_restrict_of_ae hfh).mono fun x hx ↦ indicator_le_indicator hx)
-    filter_upwards [(hg.restrict hs).indicator_ae_eq_condExp (hC n) hfC,
-      (hk.restrict hs).indicator_ae_eq_condExp (hC n) hhC, hle] with x hgx hkx hx hxC
-    rwa [← hgx, ← hkx, indicator_of_mem hxC, indicator_of_mem hxC] at hx
-  filter_upwards [hgg₀, hkk₀, ae_imp_of_ae_restrict (ae_all_iff.2 h)] with x hgx hkx hx
-  by_cases hxs : x ∈ s
-  · obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
-    exact hx hxs n hn
-  · rw [hgx, hkx]
-    exact (sub_eq_zero.1 (hgk x hxs)).le
+  -- On each piece `C n`, `g` and `k` are conditional expectations on `L¹(μ)`, which is monotone.
+  have H (n : ℕ) : ∀ᵐ x ∂μ, x ∈ C n → g x ≤ k x := by
+    have hfC := (hfhC n).1.integrable_indicator (hm _ (hC n))
+    have hhC := (hfhC n).2.integrable_indicator (hm _ (hC n))
+    have hgC := hg.integrableOn (hC n) (hfhC n).1
+    have hkC := hk.integrableOn (hC n) (hfhC n).2
+    have hle : hfC.toL1 _ ≤ hhC.toL1 _ := (Lp.coeFn_le _ _).1 <|
+      EventuallyLE.congr (hfh.mono fun _ hx ↦ indicator_le_indicator hx)
+        hfC.coeFn_toL1.symm hhC.coeFn_toL1.symm
+    replace hle := condExpL1Proj_mono (hm := hm) hle
+    rw [← hg.toL1_indicator_eq_condExpL1Proj (hC n) (hfhC n).1 hgC,
+      ← hk.toL1_indicator_eq_condExpL1Proj (hC n) (hfhC n).2 hkC, ← Lp.coeFn_le] at hle
+    filter_upwards [hle, (hgC.integrable_indicator (hm _ (hC n))).coeFn_toL1,
+      (hkC.integrable_indicator (hm _ (hC n))).coeFn_toL1] with x h₁ h₂ h₃ hx
+    rwa [h₂, h₃, indicator_of_mem hx, indicator_of_mem hx] at h₁
+  filter_upwards [ae_all_iff.2 H] with x hx
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
+  exact hx n hn
 
 /-- **Positivity.** A relative conditional expectation of an almost everywhere nonnegative function
 with values in an ordered Banach space with closed positive cone that is σ-integrable with respect
