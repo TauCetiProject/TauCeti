@@ -305,7 +305,7 @@ noncomputable def _root_.BialgHom.normalizerAdjointWeightSpaceEquiv
     (π : H →ₐc[R] MonoidAlgebra R M) (hπ : Function.Surjective π)
     (g : π.normalizerPoints hπ) (α : M) :
     adjointWeightSpace π α ≃ₗ[R] adjointWeightSpace π (π.normalizerCharacterHom hπ g α) :=
-  DiagonalizableGroup.weightSpaceEquivOfNormalizes π g _ (π.normalizerCharacterHom_comp hπ g) α
+  DiagonalizableGroup.weightSpaceEquivOfConj π g _ (π.normalizerCharacterHom_comp hπ g) α
 
 @[simp]
 theorem _root_.BialgHom.coe_normalizerAdjointWeightSpaceEquiv_apply
@@ -315,7 +315,7 @@ theorem _root_.BialgHom.coe_normalizerAdjointWeightSpaceEquiv_apply
     (π.normalizerAdjointWeightSpaceEquiv hπ g α x : Module.Dual R (Bialgebra.CotangentSpace R H)) =
       Comodule.basePointsRepresentation (H := H) (Module.Dual R (Bialgebra.CotangentSpace R H))
         (g : WithConv (H →ₐ[R] R)) x :=
-  DiagonalizableGroup.coe_weightSpaceEquivOfNormalizes_apply π g _
+  DiagonalizableGroup.coe_weightSpaceEquivOfConj_apply π g _
     (π.normalizerCharacterHom_comp hπ g) α x
 
 /-- Off the nontrivial adjoint weights and the trivial character the weight submodule vanishes. -/

@@ -90,11 +90,9 @@ theorem isConjugationEquiv_domCongr (u : X ≃* Y) :
 theorem IsConjugationEquiv.symm {u : X ≃* Y} (h : π.IsConjugationEquiv ρ u) :
     ρ.IsConjugationEquiv π u.symm := by
   obtain ⟨g, hg⟩ := h
-  refine ⟨g⁻¹, AlgHom.ext fun x ↦ (MonoidAlgebra.domCongr R R u).injective ?_⟩
-  have hx := AlgHom.congr_fun hg (HopfAlgebra.pointConjugationAlgHom g⁻¹ x)
-  simp only [AlgHom.comp_apply,
-    HopfAlgebra.pointConjugationAlgHom_apply_pointConjugationAlgHom_inv] at hx
-  simpa [← MonoidAlgebra.domCongr_symm] using hx.symm
+  refine ⟨g⁻¹, ?_⟩
+  rw [← MonoidAlgebra.domCongr_symm]
+  exact HopfAlgebra.comp_pointConjugationAlgHom_eq_symm_comp π.toAlgHom g⁻¹ _ (by rwa [inv_inv])
 
 /-- Isomorphisms induced by conjugation compose. -/
 theorem IsConjugationEquiv.trans {u : X ≃* Y} {v : Y ≃* Z} (hu : π.IsConjugationEquiv ρ u)

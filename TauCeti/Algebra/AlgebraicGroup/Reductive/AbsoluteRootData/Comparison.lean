@@ -40,9 +40,9 @@ to a canonical isomorphism.
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.characterMulEquiv_mem_absoluteWeylGroup_iff`: an automorphism of the root
-  datum acts on the characters of the torus through the absolute Weyl group exactly when it belongs
-  to the Weyl group of the root datum.
+* `TauCeti.AbsoluteRootData.characterMulEquiv_mem_absoluteWeylGroup_iff`: an automorphism of the
+  root datum acts on the characters of the torus through the absolute Weyl group exactly when it
+  belongs to the Weyl group of the root datum.
 * `TauCeti.AbsoluteRootData.isConjugation_self_iff`: the automorphisms of one absolute root datum
   induced by conjugation are the Weyl group.
 * `TauCeti.AbsoluteRootData.existsUnique_isConjugation_map_base_eq`: exactly one equivalence is
@@ -206,6 +206,12 @@ theorem isConjugation_self_iff {f : D.rootDatum.Aut} :
   rw [isConjugation_iff, HopfIdeal.isCharacterConjugation_self_iff,
     characterMulEquiv_mem_absoluteWeylGroup_iff]
 
+variable (D) in
+/-- The identity of an absolute root datum is induced by conjugation. -/
+theorem isConjugation_id : D.IsConjugation D (Equiv.id D.rootDatum) := by
+  rw [← Equiv.one_eq_id]
+  exact isConjugation_self_iff.mpr (one_mem _)
+
 /-- The inverse of an equivalence induced by conjugation is induced by conjugation. -/
 theorem IsConjugation.symm {e : D.rootDatum.Equiv D'.rootDatum} (h : D.IsConjugation D' e) :
     D'.IsConjugation D (RootPairing.Equiv.symm _ _ e) := by
@@ -323,9 +329,7 @@ variable (D) in
 /-- The canonical equivalence of an absolute root datum with itself is the identity. -/
 @[simp]
 theorem comparison_self : D.comparison D = Equiv.id D.rootDatum :=
-  comparison_eq_iff.mpr <| by
-    rw [← Equiv.one_eq_id]
-    exact ⟨isConjugation_self_iff.mpr (one_mem _), D.base.map_one⟩
+  comparison_eq_iff.mpr ⟨D.isConjugation_id, by rw [← Equiv.one_eq_id, Base.map_one]⟩
 
 variable (D D' D'') in
 /-- **The canonical equivalences are compatible with composition.** -/

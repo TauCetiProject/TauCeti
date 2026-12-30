@@ -36,7 +36,8 @@ the isomorphisms `u` arising in this way (`TauCeti.HopfIdeal.IsCharacterConjugat
 * `TauCeti.HopfIdeal.exists_isCharacterConjugation`: such isomorphisms exist for maximal tori.
 * `TauCeti.HopfIdeal.isCharacterConjugation_self_iff`: for one torus they are the absolute Weyl
   group.
-* `TauCeti.HopfIdeal.IsCharacterConjugation.apply_mem_absoluteRoots_iff`: they match the absolute roots.
+* `TauCeti.HopfIdeal.IsCharacterConjugation.apply_mem_absoluteRoots_iff`: they match the absolute
+  roots.
 * `TauCeti.HopfIdeal.IsCharacterConjugation.conj_galois`: they are stable under the Galois action.
 
 ## References
@@ -91,6 +92,11 @@ theorem isCharacterConjugation_self_iff
     {w : MulAut (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T))} :
     IsCharacterConjugation hT hT w ↔ w ∈ T.absoluteWeylGroup hT := by
   rw [isCharacterConjugation_iff, absoluteWeylGroup_def, BialgHom.isConjugationEquiv_self_iff]
+
+variable (hT) in
+/-- The identity of the characters of a torus is induced by conjugation. -/
+theorem isCharacterConjugation_refl : IsCharacterConjugation hT hT (.refl _) :=
+  isCharacterConjugation_iff.mpr (BialgHom.isConjugationEquiv_refl _)
 
 /-- The inverse of an isomorphism induced by conjugation is induced by conjugation. -/
 theorem IsCharacterConjugation.symm (h : IsCharacterConjugation hT hT' u) :

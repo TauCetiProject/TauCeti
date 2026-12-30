@@ -14,7 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointConjugation
 Suppose a rational point `g` normalizes a homomorphism `D(X) → G`, with inverse conjugation
 inducing the automorphism `w` of the character group `X`. In every rational representation of
 `G`, the action of `g` carries the weight space of `x` onto that of `w x`, giving a linear
-equivalence between them (`TauCeti.DiagonalizableGroup.weightSpaceEquivOfNormalizes`).
+equivalence between them (`TauCeti.DiagonalizableGroup.weightSpaceEquivOfConj`).
 
 Normalization is expressed by an equality of coordinate morphisms valid over every value
 algebra, including nonreduced ones. No smoothness, reducedness, finite type, or field
@@ -85,7 +85,7 @@ theorem map_weightSpace_basePointsRepresentation
 
 /-- **A conjugating point, for instance a normalizing one, identifies the weight space of `x` with
 that of `w x`**, by its action on the representation. -/
-noncomputable def weightSpaceEquivOfNormalizes
+noncomputable def weightSpaceEquivOfConj
     (π : H →ₐc[R] MonoidAlgebra R X) {ρ : H →ₐc[R] MonoidAlgebra R Y}
     (g : WithConv (H →ₐ[R] R)) (w : X ≃* Y)
     (hg : ρ.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
@@ -97,13 +97,13 @@ noncomputable def weightSpaceEquivOfNormalizes
 
 /-- The identification of weight spaces is the action of the conjugating point. -/
 @[simp]
-theorem coe_weightSpaceEquivOfNormalizes_apply
+theorem coe_weightSpaceEquivOfConj_apply
     (π : H →ₐc[R] MonoidAlgebra R X) {ρ : H →ₐc[R] MonoidAlgebra R Y}
     (g : WithConv (H →ₐ[R] R)) (w : X ≃* Y)
     (hg : ρ.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
       (MonoidAlgebra.domCongr R R w).toAlgHom.comp π.toAlgHom) (x : X)
     (v : weightSpace V π.toCoalgHom x) :
-    (weightSpaceEquivOfNormalizes π g w hg x v : V) =
+    (weightSpaceEquivOfConj π g w hg x v : V) =
       Comodule.basePointsRepresentation (H := H) V g v :=
   (rfl)
 
