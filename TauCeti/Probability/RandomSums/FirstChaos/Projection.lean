@@ -111,9 +111,8 @@ theorem exists_projection_of_iSup_eNorm_truncation_lt_top
   let P := (firstChaos h.coord E).subtypeL.comp Q
   have hsum (F : Lp E p μ) : HasSum (fun i ↦
       (toSpanSingleton 𝕜 (∫ ω, conj (b i ω) • F ω ∂μ)).compLp (h.coord i)) (P F) := by
-    apply (firstChaos.hasSum_coe_iff h.coord _ (Q F)).mpr
-    have ht := hQ F
-    simp_rw [h.truncation_apply] at ht
+    have ht := tendsto_subtype_rng.mp (hQ F)
+    simp_rw [h.coe_truncation_apply] at ht
     exact ht
   have hproj : LinearMap.IsProj (firstChaos h.coord E) P.toLinearMap :=
     ⟨fun F ↦ (Q F).property, fun F hF ↦ congrArg Subtype.val (hfix ⟨F, hF⟩)⟩
@@ -123,8 +122,7 @@ theorem exists_projection_of_iSup_eNorm_truncation_lt_top
     exact (firstChaos h.coord E).subtypeₗᵢ.norm_toContinuousLinearMap_comp.trans_le hbound
   · have hi' : iIndepFun (fun i ↦ ⇑(h.coord i)) μ := hi.congr fun i ↦ (h.coeFn_coord i).symm
     refine iSup_le fun t ↦ opENorm_le_bound _ fun F ↦ le_trans ?_ (P.le_opENorm F)
-    rw [eNorm_le_iff_norm_le, ← Submodule.norm_coe, h.truncation_apply, Submodule.coe_sum]
-    simp only [coe_chaosTerm]
+    rw [eNorm_le_iff_norm_le, ← Submodule.norm_coe, h.coe_truncation_apply]
     exact hi'.norm_sum_compLp_toSpanSingleton_le_of_hasSum (hsum F) t fun j _ ↦
       (integral_congr_ae (h.coeFn_coord j)).trans (hmean j)
 
