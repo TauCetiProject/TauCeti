@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.RingTheory.Ideal.Height
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 import Mathlib.RingTheory.KrullDimension.Polynomial
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
+import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.KrullDimension.FiniteType
 
 /-!
@@ -79,36 +81,23 @@ theorem finite_of_height_irrelevant_ne_top {k M : Type*} [Field k] [AddCommGroup
     Module.Finite k M := by
   by_contra hM
   refine h (ENat.eq_top_iff_forall_ge.2 fun n ↦ ?_)
-  let b := Module.Basis.ofVectorSpace k M
-  have : Infinite (Module.Basis.ofVectorSpaceIndex k M) :=
-    not_finite_iff_infinite.1 fun _ ↦ hM (.of_basis b)
-  -- Part of a basis gives a surjection `p` of `M` onto a space of dimension `n`.
+  obtain ⟨v, hv⟩ := Module.exists_linearIndependent_nat_of_not_finite hM
+  -- Split the inclusion of the span of the first n independent vectors.
   obtain ⟨p, hp⟩ := (Finsupp.linearCombination k _).exists_leftInverse_of_injective <|
-    LinearMap.ker_eq_bot.2 <| linearIndependent_iff_injective_finsuppLinearCombination.1 <|
-      b.linearIndependent.comp _
-        ((Infinite.natEmbedding _).injective.comp (Fin.val_injective (n := n)))
+    linearIndependent_iff_ker.mp (hv.comp _ (Fin.val_injective (n := n)))
+  let := (SymmetricAlgebra.map k p).toRingHom.toAlgebra
   -- Primes of the target pull back along `Sym p` strictly monotonically, and the irrelevant ideal
   -- pulls back to the irrelevant ideal.
   have hmono := RingHom.strictMono_comap_of_surjective (f := (SymmetricAlgebra.map k p).toRingHom)
     (SymmetricAlgebra.map_surjective k p (LinearMap.surjective_of_comp_eq_id _ _ hp))
-  have hmap : SymmetricAlgebra.algebraMapInv.comp (SymmetricAlgebra.map k p) =
-      SymmetricAlgebra.algebraMapInv := by
-    ext m
-    simp [SymmetricAlgebra.algebraMapInv_ι]
-  let Q : PrimeSpectrum (SymmetricAlgebra k (Fin n →₀ k)) :=
-    ⟨(HomogeneousIdeal.irrelevant (homogeneousSubmodule k (Fin n →₀ k))).toIdeal, inferInstance⟩
-  have hQ : (PrimeSpectrum.comap (SymmetricAlgebra.map k p).toRingHom Q).asIdeal =
+  let Q := (HomogeneousIdeal.irrelevant (homogeneousSubmodule k (Fin n →₀ k))).toIdeal
+  have hQ : Q.under (SymmetricAlgebra k M) =
       (HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal := by
     ext x
-    simp only [Q, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap,
-      toIdeal_irrelevant_eq_ker_algebraMapInv, RingHom.mem_ker]
-    exact Eq.congr_left (DFunLike.congr_fun hmap x)
-  have hn := Ideal.height_symmetricAlgebra_eq_finrank_of_isMaximal
-    (HomogeneousIdeal.irrelevant (homogeneousSubmodule k (Fin n →₀ k))).toIdeal
-  rw [Module.finrank_finsupp_self, Fintype.card_fin] at hn
-  rw [← hQ, ← hn]
-  exact (PrimeSpectrum.height_eq_orderHeight Q).le.trans <|
-    (Order.height_le_height_apply_of_strictMono _ hmono Q).trans
-      (PrimeSpectrum.height_eq_orderHeight _).ge
+    simp only [Ideal.mem_under, Q, toIdeal_irrelevant_eq_ker_algebraMapInv, RingHom.mem_ker]
+    exact Eq.congr_left (SymmetricAlgebra.algebraMapInv_map k p x)
+  have hle := Ideal.height_le_height_under_of_strictMono (R := SymmetricAlgebra k M) hmono Q
+  rwa [hQ, Ideal.height_symmetricAlgebra_eq_finrank_of_isMaximal Q,
+    Module.finrank_finsupp_self, Fintype.card_fin] at hle
 
 end TauCeti.SymmetricAlgebra

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.KrullDimension
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
+import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.GradedAlgebra.RegularLocalRing
 import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
@@ -51,7 +54,25 @@ open TauCeti.SymmetricAlgebra
 namespace Representation
 
 variable {k G M : Type*} [Field k] [Group G] [Finite G] [AddCommGroup M] [Module k M]
-  [FiniteDimensional k M] (ρ : Representation k G M)
+  (ρ : Representation k G M)
+
+/-- If the invariants of a finite group in `Sym M` are regular at the vertex, then `M` is
+finite-dimensional. -/
+theorem finiteDimensional_of_isRegularLocalRing
+    [IsRegularLocalRing (Localization.AtPrime
+      ((HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal.under
+        ρ.symmetricAlgebraInvariants))] :
+    FiniteDimensional k M := by
+  -- A regular local ring has finite dimension, so the vertex has finite height.
+  have hht {R : Type _} [CommRing R] (I : Ideal R) [I.IsPrime]
+      [IsRegularLocalRing (Localization.AtPrime I)] : I.height ≠ ⊤ := fun h ↦
+    ringKrullDim_ne_top (R := Localization.AtPrime I) <| by
+      rw [IsLocalization.AtPrime.ringKrullDim_eq_height I, h, WithBot.coe_top]
+  have hle := Ideal.height_le_height_under_of_isIntegral (R := ρ.symmetricAlgebraInvariants)
+    (HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal
+  exact finite_of_height_irrelevant_ne_top (ne_top_of_le_ne_top (hht _) hle)
+
+variable [FiniteDimensional k M]
 
 /-- **Polynomial invariants from regularity at the vertex.** For a finite group acting linearly on
 a finite-dimensional vector space `M`, if the invariant subalgebra `A = Sym(M)^G` is regular at the
