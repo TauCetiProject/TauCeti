@@ -565,8 +565,8 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
     (frameSheafObjEquiv N i.val).symm
       (qcohPullbackIsoOfToDescentDataIso e i).symm
   refine (Sheaf.Torsor.exists_hom_app_eq_of_sdiv_eq (Q := frameTorsor N hJ hZ)
-    P.coversTop (fun i ↦ i.property.some) φ fun Z i j a b ↦ ?_).elim
-    fun α _ ↦ ⟨⟨N, hM⟩, ⟨asIso α⟩⟩
+    (frameTorsor N hJ hZ).sheaf.property P.coversTop (fun i ↦ i.property.some) φ
+    fun Z i j a b ↦ ?_).elim fun α _ ↦ ⟨⟨N, hM⟩, ⟨asIso α⟩⟩
   have key := (torsorCocycle P).pullHom_hom_eq_globalSectionsSmul_comp _ _ e.inv Z.hom b.left
     a.left (Over.w b) (Over.w a)
   have hc : (torsorCocycle P).val b.left a.left ((Over.w b).trans (Over.w a).symm) =
