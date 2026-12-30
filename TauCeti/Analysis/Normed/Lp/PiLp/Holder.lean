@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Lp.Basic
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # Hölder's inequality and duality for finite `Lᵖ` sums
@@ -24,14 +25,16 @@ every `x` is paired to its norm by some `y` of norm at most one (`PiLp.exists_su
 Together they identify `PiLp p` over `ℝ` or `ℂ` isometrically with the continuous dual of `PiLp q`
 (`PiLp.dualEquiv`); the pairing is bilinear, without conjugation over `ℂ`. All statements include
 the endpoint exponents `1` and `∞`, whereas for infinite families `lp.dualEquiv` has to exclude
-`q = ∞`.
+`q = ∞`. For a Hölder triple `1/p + 1/q = 1/r` the coordinatewise product satisfies
+`‖(aᵢ • xᵢ)ᵢ‖_r ≤ ‖a‖_p * ‖x‖_q` (`PiLp.norm_toLp_smul_le`).
 
 These are the finite forms of the isometric duality between sequence spaces. The proofs of the two
 inequalities transfer to `lp` along `lpPiLpₗᵢ`: the bound is the finite Hölder inequality
 `lp.sum_norm_mul_norm_le` for the real families of coordinate norms, and the norming statement
 combines the Hahn–Banach theorem with the bound
 `ContinuousLinearMap.norm_le_opNorm_of_forall_eq_lp_single` on the coordinates of a functional on
-`lp`.
+`lp`. The inequality for Hölder triples is Hölder's inequality for `eLpNorm` with respect to
+counting measure.
 -/
 
 public section
@@ -153,5 +156,40 @@ theorem dualEquiv_symm_apply (f : StrongDual 𝕜 (PiLp q fun _ : ι ↦ 𝕜)) 
     (dualEquiv 𝕜 ι p q).symm f i = f (single q i 1) := by
   rw [← mul_one ((dualEquiv 𝕜 ι p q).symm f i), ← dualEquiv_apply_single (q := q),
     LinearIsometryEquiv.apply_symm_apply]
+
+end PiLp
+
+namespace PiLp
+
+open WithLp (toLp)
+
+/-- **Hölder's inequality** for the coordinatewise product of a finite family of scalars and a
+finite family of vectors, at exponents with `1/p + 1/q = 1/r`, including infinite exponents. -/
+theorem norm_toLp_smul_le {ι R E : Type*} [Fintype ι] [SeminormedAddGroup R]
+    [SeminormedAddGroup E] [SMulZeroClass R E] [IsBoundedSMul R E] (p q : ℝ≥0∞)
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] [p.HolderTriple q r] (a : ι → R) (x : ι → E) :
+    ‖toLp r fun i ↦ a i • x i‖ ≤ ‖toLp p a‖ * ‖toLp q x‖ := by
+  have hr : 1 ≤ r := Fact.out
+  have : Fact (1 ≤ p) := ⟨hr.trans (ENNReal.HolderTriple.le p q r)⟩
+  have : Fact (1 ≤ q) := ⟨hr.trans (ENNReal.HolderTriple.le q p r)⟩
+  let _ : MeasurableSpace ι := ⊤
+  have h : ‖toLp r (fun i ↦ ‖a i‖ * ‖x i‖)‖ₑ ≤
+      ‖toLp p (fun i ↦ ‖a i‖)‖ₑ * ‖toLp q (fun i ↦ ‖x i‖)‖ₑ := by
+    have hmul : ((fun i ↦ ‖a i‖) • fun i ↦ ‖x i‖) = (fun i ↦ ‖a i‖ * ‖x i‖) :=
+      funext fun i ↦ by rw [smul_eq_mul, Pi.mul_apply]
+    simpa only [MeasureTheory.eLpNorm_count_eq_enorm_toLp, hmul] using
+      MeasureTheory.eLpNorm_smul_le_mul_eLpNorm (μ := MeasureTheory.Measure.count)
+        (p := p) (q := q) (r := r) (φ := fun i ↦ ‖a i‖) (f := fun i ↦ ‖x i‖)
+        .of_discrete .of_discrete
+  calc
+    ‖toLp r (fun i ↦ a i • x i)‖ ≤ ‖toLp r (fun i ↦ ‖a i‖ * ‖x i‖)‖ :=
+      norm_mono fun i ↦ by
+        simpa only [toLp_apply,
+          Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
+          using norm_smul_le (a i) (x i)
+    _ ≤ ‖toLp p a‖ * ‖toLp q x‖ := by
+      rw [← norm_norm (toLp p a), ← norm_norm (toLp q x)]
+      have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top) h
+      simpa only [ENNReal.toReal_mul, toReal_eNorm, toLp_apply] using h'
 
 end PiLp
