@@ -54,21 +54,24 @@ lemma π_cokernelOfLEIsoOfEq_hom {A B A' B' : Subobject X} (hA : A = A') (hB : B
   simp [cokernelOfLEIsoOfEq, ofLE_refl]
 
 /-- For subobjects `A ≤ B ≤ S` of `X`, the quotient `B / A` is unchanged when `A` and `B` are
-regarded as the subobjects `Subobject.mk (ofLE A S hA)` and `Subobject.mk (ofLE B S hB)` of `S`. -/
-noncomputable def cokernelOfLEIsoOfLE {S A B : Subobject X} (hB : B ≤ S) (hA : A ≤ S)
-    (h : A ≤ B) (h' : mk (ofLE A S hA) ≤ mk (ofLE B S hB))
-    [HasCokernel (ofLE _ _ h')] [HasCokernel (ofLE A B h)] :
-    cokernel (ofLE _ _ h') ≅ cokernel (ofLE A B h) :=
-  cokernel.mapIso _ _ (underlyingIso (ofLE A S hA)) (underlyingIso (ofLE B S hB)) <| by
-    simp [← cancel_mono (ofLE B S hB), underlyingIso_hom_comp_eq_mk]
+regarded as the subobjects `Subobject.mk (ofLE A S (h.trans hB))` and
+`Subobject.mk (ofLE B S hB)` of `S`. -/
+noncomputable def cokernelOfLEIsoOfLE {A B S : Subobject X} (h : A ≤ B) (hB : B ≤ S)
+    [HasCokernel (ofLE _ _ (mk_le_mk_of_comm (ofLE A B h) (ofLE_comp_ofLE A B S h hB)))]
+    [HasCokernel (ofLE A B h)] :
+    cokernel (ofLE _ _ (mk_le_mk_of_comm (ofLE A B h) (ofLE_comp_ofLE A B S h hB))) ≅
+      cokernel (ofLE A B h) :=
+  cokernel.mapIso _ _ (underlyingIso (ofLE A S (h.trans hB))) (underlyingIso (ofLE B S hB)) <|
+    by simp [← cancel_mono (ofLE B S hB), underlyingIso_hom_comp_eq_mk]
 
 /-- The isomorphism `CategoryTheory.Subobject.cokernelOfLEIsoOfLE` is induced by the canonical
 isomorphism between the subobject `Subobject.mk (ofLE B S hB)` of `S` and `B`. -/
 @[reassoc (attr := simp)]
-lemma π_cokernelOfLEIsoOfLE_hom {S A B : Subobject X} (hB : B ≤ S) (hA : A ≤ S)
-    (h : A ≤ B) (h' : mk (ofLE A S hA) ≤ mk (ofLE B S hB))
-    [HasCokernel (ofLE _ _ h')] [HasCokernel (ofLE A B h)] :
-    cokernel.π (ofLE _ _ h') ≫ (cokernelOfLEIsoOfLE hB hA h h').hom =
+lemma π_cokernelOfLEIsoOfLE_hom {A B S : Subobject X} (h : A ≤ B) (hB : B ≤ S)
+    [HasCokernel (ofLE _ _ (mk_le_mk_of_comm (ofLE A B h) (ofLE_comp_ofLE A B S h hB)))]
+    [HasCokernel (ofLE A B h)] :
+    cokernel.π (ofLE _ _ (mk_le_mk_of_comm (ofLE A B h) (ofLE_comp_ofLE A B S h hB))) ≫
+      (cokernelOfLEIsoOfLE h hB).hom =
       (underlyingIso (ofLE B S hB)).hom ≫ cokernel.π (ofLE A B h) := by
   simp [cokernelOfLEIsoOfLE]
 

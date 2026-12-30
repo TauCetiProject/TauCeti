@@ -17,6 +17,7 @@ import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.TransfiniteComposition
 import TauCeti.CategoryTheory.Subobject.Cokernel
 import TauCeti.Order.CompleteLattice.Basic
+import TauCeti.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Auslander's lemma on well-ordered unions of subobjects, and Pierce's lemma
@@ -210,7 +211,7 @@ theorem hasProjectiveDimensionLE_of_iSup_eq {J : Type w} [LinearOrder J] [WellFo
       e.symm.monotone (Subtype.mk_le_mk.mpr (iSup₂_le fun _ hj ↦ hA hj.le))
     exact hasProjectiveDimensionLT_of_iso
       (Subobject.cokernelOfLEIsoOfEq ((hlt' i).trans (he _)) (he _) _ (by rwa [← he, ← he]) ≪≫
-        Subobject.cokernelOfLEIsoOfLE (hle i) (hlt i) _ _).symm (n + 1)
+        Subobject.cokernelOfLEIsoOfLE (iSup₂_le fun _ hj ↦ hA hj.le) (hle i)).symm (n + 1)
 
 /-- **Auslander's lemma for a family of subobjects.** In a Grothendieck abelian category, let
 `(φ i)` be a family of subobjects of `X` indexed by a well-ordered type. If every quotient
@@ -255,10 +256,8 @@ theorem hasProjectiveDimensionLE_iSup_of_mk_le_aleph {m : ℕ} (n : ℕ) {ι : T
       rw [hJ] at hj
       rw [← Order.lt_succ_iff, succ_aleph]
       exact hj.trans_le (by exact_mod_cast hι)
-    have hIic (j : J) : #(Set.Iic j) ≤ ℵ_ n := by
-      rw [← Set.insert_Iio]
-      exact mk_insert_le.trans ((add_le_add_left (hIio j) 1).trans
-        (add_one_of_aleph0_le (aleph0_le_aleph n)).le)
+    have hIic (j : J) : #(Set.Iic j) ≤ ℵ_ n :=
+      (mk_Iic_le_max_aleph0_mk_Iio j).trans (max_le (aleph0_le_aleph n) (hIio j))
     rw [← e.iSup_comp]
     refine hasProjectiveDimensionLE_iSup (fun j ↦ B (e j)) fun j ↦ ?_
     -- Both `⋃_{k < j} B (e k)` and `⋃_{k ≤ j} B (e k)` have projective dimension at most `m + n`.
