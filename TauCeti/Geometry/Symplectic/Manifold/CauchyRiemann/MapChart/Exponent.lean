@@ -233,7 +233,7 @@ private theorem exists_contDiffAt_eventually_comp_ofExponentLEL_eq {X : Type*} {
   refine ⟨σ, hσ, hσ0, fun ξ hξ hξJ ↦ ?_⟩
   filter_upwards [hξ.eventually h, hξJ] with x hx hxJ
   rw [expChart_ofExponentLEL (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff (.of_finrank_lt hp) hU
-    hr hpq (.of_finrank_lt (hp.trans_le hpq))] at hx
+    hr hpq] at hx
   exact SectionChartData.ofExponentLEL_injective hpq (hx hxJ.1 hxJ.2)
 
 /-- **Convergence of pseudoholomorphic curves does not depend on the Sobolev exponent.** Let `u` be

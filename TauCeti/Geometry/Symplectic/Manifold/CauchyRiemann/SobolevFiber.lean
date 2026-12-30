@@ -179,11 +179,8 @@ theorem pullbackFiberEquivL_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq
     (w : SobolevSection A volume q 1) :
     pullbackFiberEquivL u J A B p (A.sectionChartData.ofExponentLEL volume 1 hpq w) =
       B.sectionChartData.ofExponentLEL volume 1 hpq (pullbackFiberEquivL u J A B q w) := by
-  have hw := w.represents_representative
-  exact eq_of_ae_eq_coord (Represents.pullbackFiberEquivL u J
-      fun i ↦ (chartValueL_ofExponentLEL_ae_eq hpq w i).trans (hw i))
-    fun i ↦ (chartValueL_ofExponentLEL_ae_eq hpq _ i).trans
-      (Represents.pullbackFiberEquivL (B := B) u J hw i)
+  have : ContMDiffVectorBundle ∞ E' V 𝓘(ℝ, ℂ) := Bundle.Pullback.contMDiffVectorBundle u.contMDiff
+  simp only [pullbackFiberEquivL, sectionMapEquivL_apply, sectionMapL_ofExponentLEL hpq]
 
 /-- The identification of the `L^p` one-forms with values in `u^* TN` with those with values in
 `u^*(TN, J)` commutes with lowering the exponent. -/
@@ -193,11 +190,8 @@ theorem pullbackFiberOneFormEquivL_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q
         (A.tangentHom.sectionChartData.ofExponentLEL volume 0 hpq w) =
       B.tangentHom.sectionChartData.ofExponentLEL volume 0 hpq
         (pullbackFiberOneFormEquivL u J A B q w) := by
-  have hw := w.represents_representative
-  exact eq_of_ae_eq_coord (Represents.pullbackFiberOneFormEquivL u J
-      fun i ↦ (chartValueL_ofExponentLEL_ae_eq hpq w i).trans (hw i))
-    fun i ↦ (chartValueL_ofExponentLEL_ae_eq hpq _ i).trans
-      (Represents.pullbackFiberOneFormEquivL (B := B) u J hw i)
+  have : ContMDiffVectorBundle ∞ E' V 𝓘(ℝ, ℂ) := Bundle.Pullback.contMDiffVectorBundle u.contMDiff
+  simp only [pullbackFiberOneFormEquivL, sectionMapEquivL_apply, sectionMapL_ofExponentLEL hpq]
 
 variable [I'.Boundaryless]
   (hJ : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J u)

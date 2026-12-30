@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
+public import Mathlib.Analysis.Calculus.ImplicitContDiff
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 import Mathlib.Analysis.Normed.Group.Quotient
 import TauCeti.Analysis.Fredholm.Regularity
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Zero sets of Fredholm maps on a scale of spaces
@@ -32,7 +33,7 @@ not be onto, and the zero sets need not be manifolds.
 ## The argument
 
 If `D` is onto, so is the derivative `D'` of `f'`, and `i` maps `ker D'` onto `ker D`. Let `P` be a
-projection onto `ker D`. By the inverse function theorem `x ↦ (f' x, i⁻¹ P (i x))` has a `C^n`
+projection onto `ker D`. By the implicit function theorem `x ↦ (f' x, i⁻¹ P (i x))` has a `C^n`
 inverse `τ` near `a`, and `σ z = τ (0, i⁻¹ (P z))` is the required map: `i (σ z)` and `z` have the
 same image under the local diffeomorphism `(f, P)`. In general let `C ⊆ F'` be a finite-dimensional
 subspace with `range D' + C = F'`. The compositions of `f'` and `f` with the projections to `F' / C`
@@ -60,24 +61,6 @@ variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
 variable [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [CompleteSpace F']
 variable {f : E → F} {f' : E' → F'} {D : E →L[𝕜] F} {D' : E' →L[𝕜] F'} {i : E' →L[𝕜] E}
   {a : E'} {n : ℕ∞ω}
-
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- If `D'` is onto, `i` restricts to an isomorphism `e` from `ker D'` to `ker D`, and `P` is a
-projection onto `ker D`, then `(D', e⁻¹ ∘ P ∘ i)` is invertible. -/
-private theorem isInvertible_prod_symm_comp (hD' : Function.Surjective D')
-    {P : E →L[𝕜] D.ker} (hP : ∀ x : D.ker, P x = x) (e : D'.ker ≃L[𝕜] D.ker)
-    (he : ∀ x, (e x : E) = i x) :
-    (D'.prod ((e.symm : D.ker →L[𝕜] D'.ker).comp (P.comp i))).IsInvertible := by
-  have hq (x : D'.ker) : e.symm (P (i x)) = x := by rw [← he, hP, e.symm_apply_apply]
-  refine isInvertible_iff_bijective.2 ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, ?_⟩
-  · obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 hx
-    exact congrArg Subtype.val ((hq ⟨x, h₁⟩).symm.trans h₂)
-  · rintro ⟨y, k⟩
-    obtain ⟨x, rfl⟩ := hD' y
-    refine ⟨x + (k - e.symm (P (i x)) : D'.ker), Prod.ext ?_ ?_⟩
-    · simp
-    · have := hq (k - e.symm (P (i x)))
-      simp_all
 
 omit [CompleteSpace E] [CompleteSpace E'] [CompleteSpace F] [CompleteSpace F'] in
 /-- Under the regularity property there are finite-dimensional `C ⊆ F'` and `C₁ ⊆ F` with `j C ⊆ C₁`
@@ -111,9 +94,8 @@ private theorem exists_submodule_comp_mkQL_surjective {j : F' →L[𝕜] F}
     exact Submodule.mem_sup_right ⟨i x, hcomm x⟩
   -- `i` identifies the kernels of the two compositions.
   let jC : F' ⧸ C →ₗ[𝕜] F ⧸ C₁ := C.mapQ C₁ (j : F' →ₗ[𝕜] F) (Submodule.le_comap_map _ _)
-  have hjC : Function.Injective jC := by
-    rw [← LinearMap.ker_eq_bot, Submodule.ker_mapQ, Submodule.comap_map_eq_of_injective hj,
-      Submodule.mkQ_map_self]
+  have hjC : Function.Injective jC :=
+    (Submodule.mapQ_injective_iff _ _ _ _).2 (Submodule.comap_map_eq_of_injective hj C).le
   have hL : (C₁.mkQL.comp D).IsFredholm :=
     (Submodule.isFredholm_mkQL (.of_finiteDimensional C₁)).comp hDF
   refine ⟨C, C₁, hCfin, inferInstance, Submodule.le_comap_map _ _, hs', hs, hL.finite_ker,
@@ -126,8 +108,25 @@ private theorem exists_submodule_comp_mkQL_surjective {j : F' →L[𝕜] F}
   obtain ⟨c, -, hc⟩ := (Submodule.Quotient.eq C₁).1 hxy
   exact hreg x (y + c) (by rw [map_add]; exact (sub_eq_iff_eq_add'.1 hc.symm))
 
-/-- The case of an onto derivative: `σ z = τ (0, e⁻¹ (P z))` for the local inverse `τ` of
-`x ↦ (f' x, e⁻¹ (P (i x)))`, where `P` projects to `ker D` and `e : ker D' ≃ ker D` is `i`. -/
+/-- The data of the implicit function theorem for a map `f` with onto derivative `D` at `x` and a
+given projection `P` onto `ker D`: the map `(f, P)` is a local diffeomorphism near `x`. -/
+private noncomputable def implicitFunctionDataOfProj {x : E} (hf : HasStrictFDerivAt f D x)
+    (hs : Function.Surjective D) (P : E →L[𝕜] D.ker) (hP : ∀ y : D.ker, P y = y) :
+    ImplicitFunctionData 𝕜 E F D.ker where
+  leftFun := f
+  leftDeriv := D
+  rightFun := P
+  rightDeriv := P
+  pt := x
+  hasStrictFDerivAt_leftFun := hf
+  hasStrictFDerivAt_rightFun := P.hasStrictFDerivAt
+  range_leftDeriv := LinearMap.range_eq_top.2 hs
+  range_rightDeriv := LinearMap.range_eq_of_proj hP
+  isCompl_ker := LinearMap.isCompl_of_proj hP
+
+/-- The case of an onto derivative: `σ z = τ (0, e⁻¹ (P z))` for the implicit function `τ`, the
+local inverse of `x ↦ (f' x, e⁻¹ (P (i x)))`, where `P` projects to `ker D` and
+`e : ker D' ≃ ker D` is `i`. -/
 private theorem exists_contDiffAt_zeroSet_of_surjective [FiniteDimensional 𝕜 D.ker] (hn : n ≠ 0)
     (hf : ContDiffAt 𝕜 n f (i a)) (hD : HasFDerivAt f D (i a)) (hf' : ContDiffAt 𝕜 n f' a)
     (hD' : HasFDerivAt f' D' a) (h0 : f' a = 0) (hzero : ∀ᶠ x in 𝓝 a, f' x = 0 → f (i x) = 0)
@@ -137,47 +136,43 @@ private theorem exists_contDiffAt_zeroSet_of_surjective [FiniteDimensional 𝕜 
       (∀ᶠ z in 𝓝 (i a), f z = 0 → i (σ z) = z ∧ f' (σ z) = 0) ∧
         ∀ᶠ x in 𝓝 a, f' x = 0 → σ (i x) = x := by
   obtain ⟨P, hP⟩ := Submodule.ClosedComplemented.of_finiteDimensional D.ker
-  -- The local diffeomorphisms `(f, P)` near `i a` and `(f', e⁻¹ P i)` near `a`.
   set Q : E →L[𝕜] D'.ker := (e.symm : D.ker →L[𝕜] D'.ker).comp P
-  obtain ⟨L, hL⟩ : (D.prod P).IsInvertible := by
-    have := isInvertible_prod_symm_comp (i := .id 𝕜 E) hs hP (.refl 𝕜 _) fun _ ↦ rfl
-    simpa using this
-  obtain ⟨L', hL'⟩ := isInvertible_prod_symm_comp hs' hP e he
-  have hΦ : HasStrictFDerivAt (fun z ↦ (f z, P z)) (L : E →L[𝕜] F × D.ker) (i a) := by
-    rw [hL]
-    exact (hf.hasStrictFDerivAt hD hn).prodMk P.hasStrictFDerivAt
-  have hΦ'c : ContDiffAt 𝕜 n (fun x ↦ (f' x, Q (i x))) a :=
-    hf'.prodMk (Q.comp i).contDiff.contDiffAt
-  have hΦ' : HasFDerivAt (fun x ↦ (f' x, Q (i x))) (L' : E' →L[𝕜] F' × D'.ker) a := by
-    rw [hL']
-    exact hD'.prodMk (Q.comp i).hasFDerivAt
-  have hΦ's := hΦ'c.hasStrictFDerivAt hΦ' hn
-  set τ := hΦ'c.localInverse hΦ' hn
-  have hσ0 : ((0 : F'), Q (i a)) = (f' a, Q (i a)) := by rw [h0]
-  have hσc : ContDiffAt 𝕜 n (fun z ↦ τ (0, Q z)) (i a) := by
-    refine ContDiffAt.comp (i a) (g := τ) ?_ (contDiffAt_const.prodMk Q.contDiff.contDiffAt)
-    rw [hσ0]
-    exact hΦ'c.to_localInverse hΦ' hn
-  have hσa : τ (0, Q (i a)) = a := by
-    rw [hσ0]
-    exact hΦ'c.localInverse_apply_image hΦ' hn
-  have hσt : Tendsto (fun z ↦ τ (0, Q z)) (𝓝 (i a)) (𝓝 a) := by
+  have hQ (x : D'.ker) : Q.comp i x = x := by simp [Q, ← he, hP]
+  -- The local diffeomorphisms `(f, P)` near `i a` and `(f', Q ∘ i)` near `a`.
+  let φ := implicitFunctionDataOfProj (hf.hasStrictFDerivAt hD hn) hs P hP
+  let φ' := implicitFunctionDataOfProj (hf'.hasStrictFDerivAt hD' hn) hs' (Q.comp i) hQ
+  have hpt : φ'.prodFun φ'.pt = (0, Q (i a)) := by
+    rw [ImplicitFunctionData.prodFun_apply]
+    exact Prod.ext h0 rfl
+  have hσc : ContDiffAt 𝕜 n (fun z ↦ φ'.implicitFunction 0 (Q z)) (i a) := by
+    have h := φ'.contDiffAt_implicitFunction hf' (Q.comp i).contDiff.contDiffAt hn
+    rw [hpt] at h
+    exact ContDiffAt.comp (i a) (g := φ'.implicitFunction.uncurry) (f := fun z ↦ (0, Q z)) h
+      (contDiffAt_const.prodMk Q.contDiff.contDiffAt)
+  have hσa : φ'.implicitFunction 0 (Q (i a)) = a := by
+    have h : φ'.implicitFunction (f' a) (Q (i a)) = a :=
+      φ'.implicitFunction_apply_image.self_of_nhds
+    rwa [h0] at h
+  have hσt : Tendsto (fun z ↦ φ'.implicitFunction 0 (Q z)) (𝓝 (i a)) (𝓝 a) := by
     simpa only [ContinuousAt, hσa] using hσc.continuousAt
-  refine ⟨fun z ↦ τ (0, Q z), hσc, hσa, ?_, ?_⟩
-  · have hr : ∀ᶠ z in 𝓝 (i a), (f' (τ (0, Q z)), Q (i (τ (0, Q z)))) = (0, Q z) := by
-      have hc : Tendsto (fun z ↦ ((0 : F'), Q z)) (𝓝 (i a)) (𝓝 (f' a, Q (i a))) := by
-        rw [← hσ0]
-        exact (continuous_const.prodMk Q.continuous).continuousAt
-      exact hc.eventually hΦ's.eventually_right_inverse
-    have hsrc := (hΦ.toOpenPartialHomeomorph _).open_source.mem_nhds
-      hΦ.mem_toOpenPartialHomeomorph_source
-    filter_upwards [hr, hσt.eventually hzero, hsrc,
+  refine ⟨fun z ↦ φ'.implicitFunction 0 (Q z), hσc, hσa, ?_, ?_⟩
+  · have hr := φ'.prodFun_implicitFunction
+    rw [hpt] at hr
+    have hc : Tendsto (fun z ↦ ((0 : F'), Q z)) (𝓝 (i a)) (𝓝 (0, Q (i a))) :=
+      (continuous_const.prodMk Q.continuous).continuousAt
+    have hsrc := φ.toOpenPartialHomeomorph.open_source.mem_nhds
+      φ.pt_mem_toOpenPartialHomeomorph_source
+    filter_upwards [hc.eventually hr, hσt.eventually hzero, hsrc,
       ((i.continuous.tendsto a).comp hσt).eventually hsrc] with z hz hz0 hzs hzs' hfz
+    rw [ImplicitFunctionData.prodFun_apply] at hz
     obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 hz
-    refine ⟨(hΦ.toOpenPartialHomeomorph _).injOn hzs' hzs ?_, h₁⟩
+    refine ⟨φ.toOpenPartialHomeomorph.injOn hzs' hzs ?_, h₁⟩
+    rw [ImplicitFunctionData.toOpenPartialHomeomorph_apply,
+      ImplicitFunctionData.toOpenPartialHomeomorph_apply]
     exact Prod.ext ((hz0 h₁).trans hfz.symm) (e.symm.injective h₂)
-  · filter_upwards [hΦ's.eventually_left_inverse] with x hx hfx
-    rwa [hfx] at hx
+  · filter_upwards [φ'.implicitFunction_apply_image] with x hx hfx
+    have hx' : φ'.implicitFunction (f' x) (Q (i x)) = x := hx
+    rwa [hfx] at hx'
 
 /-- **Solutions near a solution do not depend on the regularity level.** Let `f : E → F` and
 `f' : E' → F'` be `C^n` maps, `n ≠ 0`, between Banach spaces with `f (i x) = j (f' x)` for `x` near

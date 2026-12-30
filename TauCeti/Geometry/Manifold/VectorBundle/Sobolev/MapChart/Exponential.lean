@@ -146,20 +146,24 @@ theorem expChart_source : (expChart hu h hU hr).source =
 /-- **The exponential chart does not depend on the exponent.** For `p ≤ q`, the exponential chart on
 `W^{1,p}(u^* TN)` takes at the image of `ξ ∈ W^{1,q}(u^* TN)` the value of the exponential chart on
 `W^{1,q}(u^* TN)` at `ξ`. -/
+@[simp]
 theorem expChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
-    (h' : HasContinuousRepresentatives A volume q 1) (ξ : SobolevSection A volume q 1) :
+    (ξ : SobolevSection A volume q 1) :
     expChart hu h hU hr (A.sectionChartData.ofExponentLEL volume 1 hpq ξ) =
-      expChart hu h' hU hr ξ := by
-  funext x
-  rw [expChart_apply, expChart_apply, toSection_ofExponentLEL hpq h']
+      expChart hu (h.mono hpq le_rfl) hU hr ξ := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart, expChart_eq_mapChart, mapChart_ofExponentLEL]
 
 /-- For `p ≤ q`, an element of `W^{1,q}(u^* TN)` lies in the source of the exponential chart exactly
 when its image in `W^{1,p}(u^* TN)` does. -/
 theorem ofExponentLEL_mem_expChart_source_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
-    (h' : HasContinuousRepresentatives A volume q 1) {ξ : SobolevSection A volume q 1} :
+    {ξ : SobolevSection A volume q 1} :
     A.sectionChartData.ofExponentLEL volume 1 hpq ξ ∈ (expChart hu h hU hr).source ↔
-      ξ ∈ (expChart hu h' hU hr).source := by
-  simp only [expChart_source, mem_ofPred_eq, toSection_ofExponentLEL hpq h']
+      ξ ∈ (expChart hu (h.mono hpq le_rfl) hU hr).source := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart, expChart_eq_mapChart, ofExponentLEL_mem_mapChart_source_iff]
 
 /-- If `u(M) ⊆ U`, then the source of the exponential chart consists of the elements of
 `W^{1,p}(u^* TN)` of pointwise norm less than `r`. -/

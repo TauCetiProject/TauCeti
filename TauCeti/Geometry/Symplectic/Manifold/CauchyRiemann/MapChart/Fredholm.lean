@@ -51,8 +51,8 @@ two sections agree.
   exactly when `D_u` is onto on smooth sections.
 * `TauCeti.SobolevSection.zeroOneCauchyRiemannExpChart_ofExponentLEL`,
   `TauCeti.SobolevSection.exists_ofExponentLEL_eq_of_fderiv_zeroOneCauchyRiemannExpChart_zero_eq`:
-  the section commutes with lowering the exponent `p`, and its derivative at `0` is regular in the
-  exponent.
+  on the source of the exponential chart the section commutes with lowering the exponent `p`, and
+  its derivative at `0` is regular in the exponent.
 
 ## References
 

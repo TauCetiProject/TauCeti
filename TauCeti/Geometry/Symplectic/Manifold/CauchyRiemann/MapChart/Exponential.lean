@@ -188,8 +188,9 @@ theorem cauchyRiemannExpChart_eq
     (by simpa only [mapChart_source, mem_ofPred_eq] using hξ) cov'
 
 /-- **The Cauchy–Riemann section in the exponential chart does not depend on the exponent.** For
-`dim M < p ≤ q`, its value on `W^{1,p}(u^* TN)` at the image of `ξ ∈ W^{1,q}(u^* TN)` is the image
-in `L^p(Hom(TM, u^* TN))` of its value on `W^{1,q}(u^* TN)` at `ξ`. -/
+`dim M < p ≤ q` and `ξ ∈ W^{1,q}(u^* TN)` in the source of the exponential chart, its value on
+`W^{1,p}(u^* TN)` at the image of `ξ` is the image in `L^p(Hom(TM, u^* TN))` of its value on
+`W^{1,q}(u^* TN)` at `ξ`. -/
 theorem cauchyRiemannExpChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
     {ξ : SobolevSection A volume q 1}
     (hξ : ξ ∈ (expChart hu (.of_finrank_lt (hp.trans_le hpq)) hU hr).source) :
