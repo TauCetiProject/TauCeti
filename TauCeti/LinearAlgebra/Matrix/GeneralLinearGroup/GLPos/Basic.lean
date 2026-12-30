@@ -92,7 +92,7 @@ theorem SpecialLinearGroup.coe_toGLPos {R : Type*} [CommRing R] [LinearOrder R]
 theorem SpecialLinearGroup.range_toGL_le_GLPos {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] :
     (SpecialLinearGroup.toGL : SpecialLinearGroup n R →* GL n R).range ≤ GLPos n R := by
-  rw [SpecialLinearGroup.range_toGL_eq_ker_det]
+  rw [SpecialLinearGroup.range_toGL_eq_ker_det, GLPos]
   exact MonoidHom.ker_le_comap _ _
 
 /-- In even size, invertible scalar matrices have positive determinant. -/

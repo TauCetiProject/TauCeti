@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Right
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -246,13 +247,10 @@ theorem map_pointsMulEquiv_range_finiteDiagonal :
     (finiteDiagonal R K (GeneralLinear.coordinateHopfAlgebra K n)).range.map
         (GeneralLinear.pointsMulEquiv (R := K) (A := FiniteAdeleRing R K) n : _ →* _) =
       (Matrix.GeneralLinearGroup.map (n := Fin n) (algebraMap K (FiniteAdeleRing R K))).range := by
-  ext M
-  constructor
-  · rintro ⟨_, ⟨g, rfl⟩, rfl⟩
-    exact ⟨GeneralLinear.pointsMulEquiv n g, (pointsMulEquiv_finiteDiagonal g).symm⟩
-  · rintro ⟨γ, rfl⟩
-    refine ⟨_, ⟨(GeneralLinear.pointsMulEquiv n).symm γ, rfl⟩, ?_⟩
-    exact (pointsMulEquiv_finiteDiagonal _).trans (by rw [MulEquiv.apply_symm_apply])
+  rw [MonoidHom.map_range, ← MonoidHom.range_comp_of_surjective _
+    (GeneralLinear.pointsMulEquiv (R := K) (A := K) n).toMonoidHom
+    (GeneralLinear.pointsMulEquiv n).surjective]
+  exact congrArg MonoidHom.range (MonoidHom.ext pointsMulEquiv_finiteDiagonal)
 
 end AdelicPoints
 

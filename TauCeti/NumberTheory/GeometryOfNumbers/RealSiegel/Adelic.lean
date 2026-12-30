@@ -30,6 +30,9 @@ overlaps of integral translates of `𝔖`.
 ## Main declarations
 
 * `TauCeti.RealSiegel.adelicDomain`: the set `𝔖 × GLₙ(ℤ̂)` in `GLₙ(𝔸)`.
+* `TauCeti.RealSiegel.map_algebraMap_mul_mem_adelicDomain_iff`,
+  `TauCeti.RealSiegel.map_algebraMap_map_algebraMap_mul_mem_adelicDomain_iff`: membership of the
+  translates by matrices in `GLₙ(ℚ)` and `GLₙ(ℤ)`.
 * `TauCeti.RealSiegel.mul_mem_adelicDomain_iff`: invariance under right translation by `GLₙ(ℤ̂)`,
   and by the real matrices that preserve `𝔖`.
 * `TauCeti.RealSiegel.exists_map_mul_mem_adelicDomain`: every orbit of `GLₙ(ℚ)` meets it, if
@@ -97,10 +100,25 @@ theorem map_algebraMap_mul_mem_adelicDomain_iff {γ : GL ι ℚ} {x : GL ι (Ade
           GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing ℚ) (FiniteAdeleRing ℤ ℚ)) x ∈
             (integralGL ℚ ι).range := by
   -- There is at most one ring homomorphism from `ℚ` to a given ring.
-  rw [mem_adelicDomain_iff, map_mul, map_mul, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
-    ← GeneralLinearGroup.map_comp, ← GeneralLinearGroup.map_comp,
-    Subsingleton.elim (RingHom.comp _ _) (Rat.castHom ℝ),
+  rw [mem_adelicDomain_iff, map_mul, map_mul, ← GeneralLinearGroup.map_comp_apply,
+    ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    ← GeneralLinearGroup.map_comp, Subsingleton.elim (RingHom.comp _ _) (Rat.castHom ℝ),
     Subsingleton.elim (RingHom.comp _ _) (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))]
+
+/-- Translation by a matrix `δ` in `GLₙ(ℤ)` preserves the condition on the finite component: `δx`
+lies in `𝔖 × GLₙ(ℤ̂)` exactly when `δ` carries the real component of `x` into `𝔖` and the finite
+component of `x` lies in `GLₙ(ℤ̂)`. -/
+theorem map_algebraMap_map_algebraMap_mul_mem_adelicDomain_iff {δ : GL ι ℤ}
+    {x : GL ι (AdeleRing ℤ ℚ)} :
+    GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ))
+        (GeneralLinearGroup.map (algebraMap ℤ ℚ) δ) * x ∈ adelicDomain 𝔖 ↔
+      GeneralLinearGroup.map (Int.castRingHom ℝ) δ *
+          GeneralLinearGroup.map AdeleRing.ratRealComponent x ∈ 𝔖 ∧
+        GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing ℚ) (FiniteAdeleRing ℤ ℚ)) x ∈
+          (integralGL ℚ ι).range := by
+  rw [map_algebraMap_mul_mem_adelicDomain_iff, ← GeneralLinearGroup.map_comp_apply,
+    ← GeneralLinearGroup.map_comp, Subsingleton.elim (RingHom.comp _ _) (Int.castRingHom ℝ),
+    Subgroup.mul_mem_cancel_left _ (map_algebraMap_mem_range_integralGL_iff.2 ⟨δ, rfl⟩)]
 
 /-- **Every orbit of `GLₙ(ℚ)` on `GLₙ(𝔸)` meets `𝔖 × GLₙ(ℤ̂)`**, if `GLₙ(ℝ) = GLₙ(ℤ) · 𝔖`. -/
 theorem exists_map_mul_mem_adelicDomain
@@ -108,20 +126,21 @@ theorem exists_map_mul_mem_adelicDomain
     (x : GL ι (AdeleRing ℤ ℚ)) :
     ∃ γ : GL ι ℚ, GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) γ * x ∈
       adelicDomain 𝔖 := by
-  -- A rational matrix `γ` moves the finite component into `GLₙ(ℤ̂)`.
+  -- A rational matrix `γ⁻¹` moves `x` into `GLₙ(ℝ) × GLₙ(ℤ̂)`.
   obtain ⟨γ, u, hu⟩ := exists_map_mul_integralGL_eq (R := ℤ) (K := ℚ)
     (GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing ℚ) (FiniteAdeleRing ℤ ℚ)) x)
-  -- An integral matrix `δ` moves the new real component into `𝔖`.
+  have hγ : GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) γ⁻¹ * x ∈
+      adelicDomain Set.univ :=
+    map_algebraMap_mul_mem_adelicDomain_iff.2
+      ⟨Set.mem_univ _, u, by rw [← hu, map_inv, inv_mul_cancel_left]⟩
+  -- An integral matrix `δ⁻¹` then moves the real component into `𝔖`.
   obtain ⟨_, ⟨δ, rfl⟩, s, hs, hδ⟩ := Set.mem_mul.1 (h𝔖.ge (Set.mem_univ
-    (GeneralLinearGroup.map (Rat.castHom ℝ) γ⁻¹ *
-      GeneralLinearGroup.map AdeleRing.ratRealComponent x)))
-  refine ⟨GeneralLinearGroup.map (algebraMap ℤ ℚ) δ⁻¹ * γ⁻¹,
-    map_algebraMap_mul_mem_adelicDomain_iff.2 ⟨?_, ?_⟩⟩
-  · rwa [map_mul, ← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp,
-      Subsingleton.elim (RingHom.comp _ _) (Int.castRingHom ℝ), mul_assoc, ← hδ, map_inv,
-      inv_mul_cancel_left]
-  · rw [← hu, map_mul, map_inv _ γ, mul_assoc, inv_mul_cancel_left]
-    exact mul_mem (map_algebraMap_mem_range_integralGL_iff.2 ⟨δ⁻¹, rfl⟩) ⟨u, rfl⟩
+    (GeneralLinearGroup.map AdeleRing.ratRealComponent
+      (GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) γ⁻¹ * x))))
+  refine ⟨GeneralLinearGroup.map (algebraMap ℤ ℚ) δ⁻¹ * γ⁻¹, ?_⟩
+  rw [map_mul, mul_assoc, map_algebraMap_map_algebraMap_mul_mem_adelicDomain_iff, ← hδ, map_inv,
+    inv_mul_cancel_left]
+  exact ⟨hs, hγ.2⟩
 
 /-- **Reduction theory for `GLₙ(𝔸)`**: `GLₙ(𝔸) = GLₙ(ℚ) · (𝔖 × GLₙ(ℤ̂))` for every set `𝔖` with
 `GLₙ(ℝ) = GLₙ(ℤ) · 𝔖`. -/
@@ -149,11 +168,8 @@ theorem exists_map_eq_of_mul_mem_adelicDomain {γ : GL ι ℚ} {x : GL ι (Adele
     (hγ : GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ)) γ * x ∈ adelicDomain 𝔖') :
     ∃ δ : GL ι ℤ, GeneralLinearGroup.map (algebraMap ℤ ℚ) δ = γ ∧
       ∃ g ∈ 𝔖, GeneralLinearGroup.map (Int.castRingHom ℝ) δ * g ∈ 𝔖' := by
-  rw [map_algebraMap_mul_mem_adelicDomain_iff, Subgroup.mul_mem_cancel_right _ hx.2,
-    map_algebraMap_mem_range_integralGL_iff] at hγ
-  obtain ⟨hγ, δ, rfl⟩ := hγ
-  rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp,
-    Subsingleton.elim (RingHom.comp _ _) (Int.castRingHom ℝ)] at hγ
-  exact ⟨δ, rfl, _, hx.1, hγ⟩
+  obtain ⟨δ, rfl⟩ := map_algebraMap_mem_range_integralGL_iff.1
+    ((Subgroup.mul_mem_cancel_right _ hx.2).1 (map_algebraMap_mul_mem_adelicDomain_iff.1 hγ).2)
+  exact ⟨δ, rfl, _, hx.1, (map_algebraMap_map_algebraMap_mul_mem_adelicDomain_iff.1 hγ).1⟩
 
 end TauCeti.RealSiegel
