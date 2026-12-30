@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
+import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.HalfSpinor
 
 /-!
 # Clifford multiplication and the `Spinᶜ` connection on the spinor bundle `W = W⁺ ⊕ W⁻`
@@ -102,7 +102,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {b : OrthonormalBasis (Fin 4) ℝ V}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ}
 
 /-! ### Clifford multiplication on `W = W⁺ ⊕ W⁻` -/
 
@@ -269,25 +269,20 @@ and a connection form `A'` on the determinant circle bundle. -/
 theorem contMDiffCovariantDerivative_spinorCovariantDerivative
     (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') :
     (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).ContMDiffCovariantDerivative ∞ := by
-  have hω := s.isConnectionForm_connectionForm hs _ A'
-    (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA'
-  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ 1) hω ⊤
-  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ))) hω ⊤
+  have := s.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ 1 hs A' cov hcov hA'
+  have := s.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ (-(1 : ℂ)) hs A' cov hcov hA'
   rw [spinorCovariantDerivative_def]
   exact CovariantDerivative.contMDiffCovariantDerivative_prod _ _
 
 /-- **The `Spinᶜ` connection on `W = W⁺ ⊕ W⁻` is Clifford compatible.** Let `∇` be a metric
 connection on the rank-four Riemannian bundle `E`, such as the Levi-Civita connection of a
-Riemannian four-manifold, and `A'` a connection form on the determinant circle bundle. The
-`Spinᶜ` connection `∇^ω` on `W` (`TauCeti.SpinCStructure.spinorCovariantDerivative`) is Clifford
-compatible with Clifford multiplication `c` on `W` and with `∇`: for sections `Y` of `E` and `ψ`
-of `W` differentiable at the base point,
+Riemannian four-manifold, and `A'` a one-form, such as a connection form, on the determinant circle
+bundle. The `Spinᶜ` connection `∇^ω` on `W` (`TauCeti.SpinCStructure.spinorCovariantDerivative`) is
+Clifford compatible with Clifford multiplication `c` on `W` and with `∇`: for sections `Y` of `E`
+and `ψ` of `W` differentiable at the base point,
 
 `∇^ω_X (c(Y) ψ) = c(∇_X Y) ψ + c(Y) ∇^ω_X ψ`. -/
-theorem isCliffordCompatible_spinorCovariantDerivative
-    (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') :
+theorem isCliffordCompatible_spinorCovariantDerivative (hcov : cov.IsMetricCompatible) :
     (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).IsCliffordCompatible cov
       (s.spinorCliffordMul o hQ b ρ hρ) := by
   rw [spinorCovariantDerivative]
@@ -296,7 +291,7 @@ theorem isCliffordCompatible_spinorCovariantDerivative
     (fun y w ψ ↦ by simp only [spinorCliffordMul_apply, cliffordMulL_apply_apply]) ?_ ?_ <;>
   · intro Y ψ x hY hψ X
     simp only [cliffordMulL_apply_apply]
-    exact covariantDerivative_cliffordMul_connectionForm s hs A' cov hcov hA' _ hY hψ X
+    exact covariantDerivative_cliffordMul_connectionForm s hs A' cov hcov _ hY hψ X
 
 end Connection
 

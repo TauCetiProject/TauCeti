@@ -39,11 +39,14 @@ where `sf(n) = 1! 2! ⋯ n!` is the superfactorial.
 
 ## Main results
 
+* `TauCeti.Probability.hasDerivAt_deriv_hermiteEnsembleFunction`: the Hermite equation of `φₖ`.
 * `TauCeti.Probability.integral_hermiteEnsembleFunction_mul_hermiteEnsembleFunction`: for `n ≠ 0`
   the functions `hermiteEnsembleFunction n k` are orthonormal in `L²(ℝ)`.
 * `TauCeti.Probability.integral_hermiteKernel_mul_hermiteKernel` and
   `TauCeti.Probability.integral_hermiteKernel_mul_hermiteEnsembleFunction`: the Hermite kernel is
   the kernel of the orthogonal projection onto the span of the `φₖ`, `k < n`.
+* `TauCeti.Probability.det_hermiteEnsembleFunction`: the determinant `det [φᵢ(xⱼ)]` is a multiple of
+  `exp (-(n / 4) ∑ⱼ xⱼ²)` times the Vandermonde determinant.
 * `TauCeti.Probability.hermiteBetaPartition_two`: the partition function at `β = 2` is
   `sf(n) (2π) ^ (n / 2) / n ^ (n² / 2)`; `TauCeti.Probability.log_hermiteBetaPartition_two` is its
   logarithm.
@@ -117,6 +120,15 @@ theorem hermiteEnsembleFunction_eq (n k : ℕ) (x : ℝ) :
 theorem continuous_hermiteEnsembleFunction (n k : ℕ) :
     Continuous (hermiteEnsembleFunction n k) :=
   continuous_dilatedHermiteFunction _ k
+
+/-- **The Hermite equation at the scale of the ensembles**:
+`φₖ''(x) = (n / 2) ((n / 2) x² - (2k + 1)) φₖ(x)` for the functions `φₖ` of the ensemble of
+size `n`. -/
+theorem hasDerivAt_deriv_hermiteEnsembleFunction (n k : ℕ) (x : ℝ) :
+    HasDerivAt (deriv (hermiteEnsembleFunction n k))
+      (n / 2 * (n / 2 * x ^ 2 - (2 * k + 1)) * hermiteEnsembleFunction n k x) x := by
+  have h := hasDerivAt_deriv_dilatedHermiteFunction √(n / 2) k x
+  rwa [mul_pow, sq_sqrt (by positivity), ← hermiteEnsembleFunction_eq_dilatedHermiteFunction] at h
 
 /-- The dilated Hermite functions are square integrable. -/
 theorem memLp_two_hermiteEnsembleFunction (n k : ℕ) :
@@ -206,13 +218,15 @@ theorem integral_hermiteKernel_self (n : ℕ) : ∫ x, hermiteKernel n x x = n :
 
 /-! ### The determinantal density -/
 
-/-- The evaluation matrix of the dilated Hermite functions factors as a diagonal matrix of
-normalizations, the matrix of monic Hermite polynomials and a diagonal matrix of Gaussian
-factors; the polynomial matrix has the Vandermonde determinant of `√n x`. -/
-private theorem det_hermiteEnsembleFunction (x : Fin n → ℝ) :
+/-- **The determinant of the dilated Hermite functions** at `n` points is an explicit constant times
+the Gaussian factors `exp (-(n / 4) xⱼ²)` and the Vandermonde determinant of the points. -/
+theorem det_hermiteEnsembleFunction (x : Fin n → ℝ) :
     det (Matrix.of fun i j : Fin n ↦ hermiteEnsembleFunction n i (x j)) =
       (∏ i : Fin n, √(√(n / 2)) / √((i : ℕ)! * √π)) * (∏ j : Fin n, √n ^ (j : ℕ)) *
         (∏ j, rexp (-(n * x j ^ 2 / 4))) * det (vandermonde x) := by
+  -- The evaluation matrix is a diagonal matrix of normalizations times the matrix `P` of monic
+  -- Hermite polynomials times a diagonal matrix of Gaussian factors, and `P` has the Vandermonde
+  -- determinant of `√n x`.
   set P : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j ↦ aeval (√n * x j) (hermite i)
   have hM : (Matrix.of fun i j : Fin n ↦ hermiteEnsembleFunction n i (x j)) =
       diagonal (fun i : Fin n ↦ √(√(n / 2)) / √((i : ℕ)! * √π)) * P *

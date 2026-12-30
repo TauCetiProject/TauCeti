@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SolutionMap
 import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
@@ -50,7 +51,9 @@ The argument runs as follows.
 * `TauCeti.CompactFormPair.tendsto_solutionMap_apply_of_forall_form_eq_inner`: if the Galerkin
   approximations `Sᵢ f` of a solution `u` of `a(u, v) = ⟪f, j v⟫` converge to `u` in `H`, then they
   converge to `u` in `V`. This needs no coercivity of `a`. The case of an eigenvector `u` is
-  `TauCeti.CompactFormPair.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace`.
+  `TauCeti.CompactFormPair.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace`; its hypothesis
+  holds if `‖T - Tᵢ‖ → 0`
+  (`TauCeti.CompactFormPair.tendsto_solutionMap_smul_inclusion_of_tendsto_norm`).
 * `TauCeti.CompactFormPair.eventually_eq_top_of_finiteDimensional`: if `H` is finite dimensional and
   `‖T - Tᵢ‖ → 0`, then `Lᵢ = V` eventually.
 
@@ -161,9 +164,8 @@ theorem tendsto_solutionMap_of_tendsto_norm (P : CompactFormPair ℝ V H) {α : 
 eigenvector of eigenvalue `λ`, and let `Sᵢ` be solution maps on subspaces `Lᵢ`. If the Galerkin
 approximations `Sᵢ (λ j e) ∈ Lᵢ` of `e` converge to `e` in `H`, then they converge to `e` in `V`.
 This is `TauCeti.CompactFormPair.tendsto_solutionMap_apply_of_forall_form_eq_inner` for the source
-`λ j e`. When the solution operators converge in norm to that of a solution map `S₀` on `V`, the
-hypothesis holds because `S₀ (λ j e) = e`
-(`TauCeti.CompactFormPair.IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace`). -/
+`λ j e`. When the solution operators converge in norm to that of a solution map on `V`, the
+hypothesis holds (`TauCeti.CompactFormPair.tendsto_solutionMap_smul_inclusion_of_tendsto_norm`). -/
 theorem tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace (P : CompactFormPair ℝ V H)
     {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V} {S : ι → H →L[ℝ] V}
     (hS : ∀ i, P.IsSolutionMap (L i) (S i)) {lam : ℝ} {e : V} (he : e ∈ P.formEigenspace lam)
@@ -171,6 +173,24 @@ theorem tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace (P : CompactFor
     Tendsto (fun i ↦ S i (lam • P.inclusion e)) l (𝓝 e) :=
   P.tendsto_solutionMap_apply_of_forall_form_eq_inner hS
     (fun v ↦ by simpa [real_inner_smul_left] using mem_formEigenspace.1 he v) hconv
+
+/-- **Norm convergence gives convergence of the Galerkin approximations of an eigenvector.** Let `e`
+be a variational eigenvector of eigenvalue `λ`. If the solution operators of solution maps `Sᵢ` on
+subspaces `Lᵢ` converge in norm to that of a solution map `S₀` on `V`, `‖j ∘ S₀ - j ∘ Sᵢ‖ → 0`, then
+`Sᵢ (λ j e) → e` in `V`. Neither coercivity nor completeness is needed. -/
+theorem tendsto_solutionMap_smul_inclusion_of_tendsto_norm (P : CompactFormPair ℝ V H)
+    {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} {S : ι → H →L[ℝ] V}
+    (h₀ : P.IsSolutionMap ⊤ S₀) (hS : ∀ i, P.IsSolutionMap (L i) (S i))
+    (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) {lam : ℝ} {e : V}
+    (he : e ∈ P.formEigenspace lam) :
+    Tendsto (fun i ↦ S i (lam • P.inclusion e)) l (𝓝 e) := by
+  have hT : Tendsto (fun i ↦ P.inclusion (S i (lam • P.inclusion e))) l
+      (𝓝 (P.inclusion (S₀ (lam • P.inclusion e)))) :=
+    ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub (D := fun i ↦ P.inclusion ∘L S i)
+      (T := fun _ ↦ P.inclusion ∘L S₀) (by simpa only [norm_sub_rev] using hconv)
+      (.of_forall fun _ ↦ le_rfl) tendsto_const_nhds
+  rw [h₀.apply_smul_inclusion_of_mem_formEigenspace he] at hT
+  exact P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hS he hT
 
 /-- If `H` is finite dimensional, norm convergence of the solution operators forces `L i = V`
 eventually along `l`. No completeness of `V` and no coercivity is needed. -/

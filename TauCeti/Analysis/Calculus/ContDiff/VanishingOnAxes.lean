@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 
 /-!
-# `C²` maps vanishing on both axes
+# Maps vanishing on the axes of a product
 
 A map `g : E₁ × E₂ → F` that is `C²` at `0` and vanishes on both axes near `0` is bounded near
 `0` by a multiple of the product of the norms of the coordinates:
@@ -28,6 +30,11 @@ maps `φ : G → E` and `ψ : E → G` with `ψ 0 = 0` and `φ ∘ ψ = id` near
 hold automatically. A law that is analytic at `0` with values in a complete space is `C²` there
 (`AnalyticAt.contDiffAt`, and `ContDiffAt.restrict_scalars` for a complex law).
 
+A `C¹` map `g` which vanishes at the points `(p, 0)` of the first axis is, near `(p₀, 0)`, bounded
+by a multiple of `‖q‖` and approximated up to a small multiple of `‖q‖` by its derivative at
+`(p, 0)` in the direction `(0, q)`. The vanishing is needed only at the point `(p, 0)` below the
+given point `(p, q)`.
+
 ## Main results
 
 * `ContDiffAt.exists_norm_le_mul_norm_mul_norm`: a `C²` map vanishing on both axes near `0` is
@@ -36,6 +43,8 @@ hold automatically. A law that is analytic at `0` with values in a complete spac
   `m (0, q) = q` near `0` satisfies `‖m (p, q) - p - q‖ ≤ C ‖p‖ ‖q‖` near `0`.
 * `ContDiffAt.exists_norm_comp_add_sub_sub_le_mul_norm_mul_norm`: the same bound for the law
   `(p, q) ↦ φ (ψ p + ψ q)` in a chart.
+* `ContDiffAt.eventually_norm_fderiv_sub_le_of_apply_zero`: the first-order estimate for a `C¹` map
+  vanishing on the first axis.
 
 ## References
 
@@ -50,6 +59,8 @@ public section
 
 open Filter Metric Set
 open scoped Topology
+
+section Real
 
 variable {E₁ E₂ F : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [NormedAddCommGroup E₂]
   [NormedSpace ℝ E₂] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -115,3 +126,42 @@ theorem ContDiffAt.exists_norm_comp_add_sub_sub_le_mul_norm_mul_norm {G : Type*}
     ∃ C : ℝ, ∀ᶠ x : E × E in 𝓝 0, ‖φ (ψ x.1 + ψ x.2) - x.1 - x.2‖ ≤ C * ‖x.1‖ * ‖x.2‖ :=
   hm.exists_norm_sub_sub_le_mul_norm_mul_norm (hφψ.mono fun p hp ↦ by simp [hψ0, hp])
     (hφψ.mono fun q hq ↦ by simp [hψ0, hq])
+
+end Real
+
+section RCLike
+
+variable {𝕜 E₁ E₂ F : Type*} [RCLike 𝕜] [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+  [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A `C¹` map `g` of `(p, q)` is, near `(p₀, 0)` and wherever `g (p, 0) = 0`, bounded by a constant
+times `‖q‖` and approximated by its partial derivative at `(p, 0)` up to `2 η ‖q‖`. -/
+theorem ContDiffAt.eventually_norm_fderiv_sub_le_of_apply_zero {g : E₁ × E₂ → F} {p₀ : E₁}
+    (hg : ContDiffAt 𝕜 1 g (p₀, 0)) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ x : E₁ × E₂ in 𝓝 (p₀, 0), g (x.1, 0) = 0 →
+      ‖fderiv 𝕜 g (x.1, 0) (0, x.2) - g x‖ ≤ 2 * η * ‖x.2‖ ∧
+        ‖g x‖ ≤ (‖fderiv 𝕜 g (p₀, 0)‖ + η) * ‖x.2‖ := by
+  set D := fderiv 𝕜 g (p₀, 0)
+  have hbase : Tendsto (fun x : E₁ × E₂ ↦ ((x.1, 0) : E₁ × E₂)) (𝓝 (p₀, 0)) (𝓝 (p₀, 0)) :=
+    (by fun_prop : Continuous fun x : E₁ × E₂ ↦ ((x.1, 0) : E₁ × E₂)).tendsto (p₀, 0)
+  have hstrict := (hg.hasStrictFDerivAt_fderiv one_ne_zero).isLittleO.def hη
+  filter_upwards [(tendsto_id.prodMk_nhds hbase).eventually hstrict,
+    hbase.eventually ((hg.continuousAt_fderiv one_ne_zero).eventually
+      (eventually_norm_sub_lt _ hη))] with ⟨p, q⟩ hs h1 h0
+  simp only [id_eq] at hs h1 h0 ⊢
+  have hq : ‖((0, q) : E₁ × E₂)‖ = ‖q‖ := by simp [Prod.norm_def]
+  have hgr : ‖g (p, q) - D (0, q)‖ ≤ η * ‖q‖ := by
+    rw [h0, sub_zero, Prod.mk_sub_mk, sub_self, sub_zero, hq] at hs
+    exact hs
+  have hgp : ‖fderiv 𝕜 g (p, 0) (0, q) - D (0, q)‖ ≤ η * ‖q‖ := by
+    rw [← sub_apply, ← hq]
+    exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
+  constructor
+  · have := norm_sub_le_norm_sub_add_norm_sub (fderiv 𝕜 g (p, 0) (0, q)) (D (0, q)) (g (p, q))
+    rw [norm_sub_rev (D (0, q))] at this
+    linarith
+  · have h2 : ‖D (0, q)‖ ≤ ‖D‖ * ‖q‖ := hq ▸ ContinuousLinearMap.le_opNorm D (0, q)
+    have h3 := norm_le_norm_add_norm_sub' (g (p, q)) (D (0, q))
+    linarith
+
+end RCLike

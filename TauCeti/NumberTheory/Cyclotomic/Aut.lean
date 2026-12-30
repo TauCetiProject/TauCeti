@@ -41,7 +41,8 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 ## Main results
 
 * `IsCyclotomicExtension.card_aut_eq_totient`: `#Gal(L / K) = φ n` when `Φ_n` is irreducible.
-* `IsCyclotomicExtension.finrank_dvd_totient`: `[L : K]` divides `φ n` over any base.
+* `IsCyclotomicExtension.finrank_dvd_totient`: `[L : K]` divides `φ n` over any base, and
+  `IsCyclotomicExtension.not_dvd_finrank`: it is not divisible by `n` if `n > 1`.
 * `IsCyclotomicExtension.isCyclic_aut`: the group is cyclic when `(ZMod n)ˣ` is.
 * `IsCyclotomicExtension.autEquivPow_symm_inv_unitOfCoprime_apply`: the inverse of the
   arithmetic Frobenius `x ↦ x ^ ℓ` raises `n`-th roots of unity to the power `(ℓ⁻¹ : ZMod n).val`.
@@ -59,6 +60,8 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 * `IsCyclotomicExtension.isCyclic_aut_of_dvd`,
   `IsCyclotomicExtension.isCyclic_aut_of_isCyclic_aut`: cyclicity passes to lower levels and to
   extensions of the base.
+* `IsCyclotomicExtension.exists_injective_monoidHom_aut`: for an extension `E / F`, the Galois group
+  at level `n` over `E` embeds in the one over `F`.
 * `IsCyclotomicExtension.isCyclic_aut_of_charP`: in positive characteristic every cyclotomic Galois
   group is cyclic.
 * `IsCyclotomicExtension.exists_surjective_restrict_of_isPrimitiveRoot`: restriction maps the Galois
@@ -75,6 +78,9 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 * `IsPrimitiveRoot.autToPow_surjective`: when `Φ_n` is irreducible over `K`, the cyclotomic
   character of any normal extension of `K` containing a primitive `n`-th root of unity is
   surjective.
+* `IsPrimitiveRoot.span_range_autToPow_sub_one_eq_top`: if `1` is the only `n`-th root of unity in
+  `K`, the differences `χ(σ) - 1`, for the cyclotomic character `χ`, generate the unit ideal;
+  `IsPrimitiveRoot.span_range_inv_autToPow_sub_one_eq_top`: so do the differences `χ⁻¹(σ) - 1`.
 * `IsPrimitiveRoot.nontrivial_aut_of_not_exists_isPrimitiveRoot`: a Galois extension that acquires
   a primitive `n`-th root of unity has a nontrivial Galois group.
 * `IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRoot`: an `n`-th cyclotomic
@@ -142,6 +148,13 @@ theorem finrank_dvd_totient (L : Type*) [Field L] [Algebra K L] [IsCyclotomicExt
   have : FiniteDimensional K L := finiteDimensional {n} K L
   rw [← IsGalois.card_aut_eq_finrank, ← ZMod.card_units_eq_totient, ← Nat.card_eq_fintype_card]
   exact Subgroup.card_dvd_of_injective _ ((zeta_spec n K L).autToPow_injective K)
+
+/-- **The degree of an `n`-th cyclotomic extension is not divisible by `n`** for `n > 1`, over any
+base, as it divides `φ n < n`. In particular, for a prime `n` the degree is prime to `n`. -/
+theorem not_dvd_finrank (hn : 1 < n) (L : Type*) [Field L] [Algebra K L]
+    [IsCyclotomicExtension {n} K L] : ¬ n ∣ Module.finrank K L := fun h ↦
+  Nat.not_dvd_of_pos_of_lt (Nat.totient_pos.2 (one_pos.trans hn)) (Nat.totient_lt n hn)
+    (h.trans (finrank_dvd_totient K L))
 
 /-- The inverse of the arithmetic Frobenius `σ_ℓ : x ↦ x ^ ℓ`, the image of
 `(ZMod.unitOfCoprime ℓ hcop)⁻¹` under `(autEquivPow L h).symm`, raises `n`-th roots of
@@ -277,6 +290,57 @@ theorem autToPow_surjective [NeZero n] {M : Type*} [Field M] [Algebra K M] [Norm
   rw [← hζ'.autToPow_spec K g, map_pow] at h
   exact h
 
+/-- **The cyclotomic character modulo `n` when `K` has no roots of unity.** Let `M / K` be a Galois
+extension containing a primitive `n`-th root of unity `ζ`, and suppose that `1` is the only `n`-th
+root of unity in `K`. Then the differences `χ(σ) - 1`, for `χ` the character by which `Gal(M / K)`
+acts on `ζ`, generate the unit ideal of `ZMod n`. There need not be a single `σ` with `χ(σ) - 1`
+invertible: take `n = 105` and let `χ` have as image the four classes congruent to `±1` modulo `3`,
+`5` and `7` with an even number of signs `-1`. -/
+theorem span_range_autToPow_sub_one_eq_top [NeZero n] {M : Type*} [Field M] [Algebra K M]
+    [IsGalois K M] {ζ : M} (hζ : IsPrimitiveRoot ζ n)
+    (hF : ∀ a : K, a ^ n = 1 → a = 1) :
+    Ideal.span (Set.range fun σ : Gal(M/K) => (hζ.autToPow K σ : ZMod n) - 1) = ⊤ := by
+  have : IsPrincipalIdealRing (ZMod n) :=
+    .of_surjective (Int.castRingHom (ZMod n)) ZMod.intCast_surjective
+  obtain ⟨d, hd⟩ := IsPrincipalIdealRing.principal
+    (Ideal.span (Set.range fun σ : Gal(M/K) => (hζ.autToPow K σ : ZMod n) - 1))
+  -- `c = n / gcd(d, n)` kills the ideal, so `ζ ^ c` is fixed by the Galois group.
+  obtain ⟨c, hc⟩ := Nat.gcd_dvd_right d.val n
+  have hcd : (c : ZMod n) * d = 0 := by
+    obtain ⟨e, he⟩ := Nat.gcd_dvd_left d.val n
+    rw [← ZMod.natCast_zmod_val d, ← Nat.cast_mul, ZMod.natCast_eq_zero_iff, he]
+    exact ⟨e, by rw [← mul_assoc, mul_comm c, ← hc]⟩
+  have hfix (σ : Gal(M/K)) : σ (ζ ^ c) = ζ ^ c := by
+    obtain ⟨e, he⟩ := Ideal.mem_span_singleton'.1
+      (hd.le (Ideal.subset_span ⟨σ, rfl⟩))
+    rw [map_pow, ← hζ.autToPow_spec K σ, ← pow_mul]
+    refine pow_eq_pow_of_modEq ((ZMod.natCast_eq_natCast_iff _ _ _).1 ?_) hζ.pow_eq_one
+    rw [Nat.cast_mul, ZMod.natCast_zmod_val]
+    linear_combination (-c : ZMod n) * he + e * hcd
+  obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 hfix
+  have ha1 : a = 1 := hF a <| (algebraMap K M).injective <| by
+    rw [map_pow, ha, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow, map_one]
+  have hnc : n ∣ c := (hζ.pow_eq_one_iff_dvd c).1 <| by rw [← ha, ha1, map_one]
+  have hc0 : c ≠ 0 := by rintro rfl; exact NeZero.ne n (by simpa using hc)
+  have hgcd : d.val.gcd n = 1 := Nat.dvd_one.1 <| Nat.dvd_of_mul_dvd_mul_right
+    (Nat.pos_of_ne_zero hc0) (by rwa [← hc, one_mul])
+  rw [hd]
+  exact Ideal.span_singleton_eq_top.2 <| by
+    rw [← ZMod.natCast_zmod_val d]
+    exact (ZMod.isUnit_iff_coprime _ _).2 hgcd
+
+/-- **The inverse cyclotomic character of a field without `n`-th roots of unity.** Let `M / K` be a
+Galois extension containing a primitive `n`-th root of unity `ζ`, and suppose that `1` is the only
+`n`-th root of unity in `K`. Then the differences `χ⁻¹(σ) - 1`, for `σ ∈ Gal(M / K)` and `χ` the
+character by which it acts on `ζ`, generate the unit ideal of `ZMod n`. -/
+theorem span_range_inv_autToPow_sub_one_eq_top [NeZero n] {M : Type*} [Field M] [Algebra K M]
+    [IsGalois K M] {ζ : M} (hζ : IsPrimitiveRoot ζ n)
+    (hF : ∀ a : K, a ^ n = 1 → a = 1) :
+    Ideal.span (Set.range fun σ : Gal(M/K) =>
+      (((hζ.autToPow K)⁻¹ σ : (ZMod n)ˣ) : ZMod n) - 1) = ⊤ := by
+  rw [← hζ.span_range_autToPow_sub_one_eq_top hF, ← (Equiv.inv Gal(M/K)).surjective.range_comp]
+  simp [Function.comp_def]
+
 end IsPrimitiveRoot
 
 /-! ### Automorphisms inverting the roots of unity -/
@@ -396,27 +460,27 @@ theorem not_isCyclic_aut_two_pow_iff {ν : ℕ} (L : Type*) [Field L] [Algebra F
     by_contra fun h2 ↦ h (TauCeti.isCyclic_of_natCard_le_two (not_lt.1 h2))⟩,
     fun ⟨h1, h2⟩ h ↦ (TauCeti.ZMod.natCard_le_two_of_neg_one_mem_units_two_pow h1).not_gt h2⟩
 
-/-- **Cyclicity passes to extensions of the base.** Let `E` be an extension of `F`. The Galois
-group of an `n`-th cyclotomic extension of `E` embeds in that of an `n`-th cyclotomic extension of
-`F`, so it is cyclic when the latter is. -/
-theorem isCyclic_aut_of_isCyclic_aut {n : ℕ} (E : Type*) [Field E] [Algebra F E]
+/-- **Cyclotomic Galois groups embed under extension of the base.** Let `E` be an extension of `F`.
+The Galois group of an `n`-th cyclotomic extension of `E` embeds in that of an `n`-th cyclotomic
+extension of `F`. -/
+theorem exists_injective_monoidHom_aut {n : ℕ} (E : Type*) [Field E] [Algebra F E]
     (LE : Type*) [Field LE] [Algebra E LE] [IsCyclotomicExtension {n} E LE]
-    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] [IsCyclic Gal(L/F)] :
-    IsCyclic Gal(LE/E) := by
-  -- Restriction to the subfield of `LE` generated over `F` by the `n`-th roots of unity, a copy
-  -- of `L`, embeds `Gal(LE / E)` in `Gal(L / F)`.
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] :
+    ∃ r : Gal(LE/E) →* Gal(L/F), Function.Injective r := by
+  -- Restrict to the subfield of `LE` generated over `F` by the `n`-th roots of unity, a copy of
+  -- `L`.
   let _ : Algebra F LE := ((algebraMap E LE).comp (algebraMap F E)).toAlgebra
   have : IsScalarTower F E LE := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   rcases subsingleton_or_nontrivial Gal(LE/E) with h | h
-  · infer_instance
+  · exact ⟨1, Function.injective_of_subsingleton _⟩
   have : NeZero n := neZero_of_nontrivial_aut E LE
   have hζ := zeta_spec n E LE
   let M := IntermediateField.adjoin F {zeta n E LE}
   have : IsCyclotomicExtension {n} F M := hζ.intermediateField_adjoin_isCyclotomicExtension F
   have : IsGalois F M := isGalois {n} F M
   let e := algEquiv {n} F M L
-  refine isCyclic_of_injective ((AlgEquiv.autCongr e).toMonoidHom.comp
-    ((AlgEquiv.restrictNormalHom M).comp (AlgEquiv.restrictScalarsHom F))) ?_
+  refine ⟨(AlgEquiv.autCongr e).toMonoidHom.comp
+    ((AlgEquiv.restrictNormalHom M).comp (AlgEquiv.restrictScalarsHom F)), ?_⟩
   rw [MonoidHom.coe_comp, MonoidHom.coe_comp]
   refine (AlgEquiv.autCongr e).injective.comp fun σ τ hστ ↦ ?_
   -- Automorphisms of `LE / E` agreeing on `ζ` are equal.
@@ -425,6 +489,16 @@ theorem isCyclic_aut_of_isCyclic_aut {n : ℕ} (E : Type*) [Field E] [Algebra F 
   refine ⟨_, hζ, ?_⟩
   simpa [AlgEquiv.restrictNormalHom_apply] using congrArg (fun ρ : Gal(M/F) ↦
     (ρ ⟨_, IntermediateField.mem_adjoin_simple_self F _⟩ : LE)) hστ
+
+/-- **Cyclicity passes to extensions of the base.** Let `E` be an extension of `F`. The Galois
+group of an `n`-th cyclotomic extension of `E` is cyclic when that of an `n`-th cyclotomic extension
+of `F` is. -/
+theorem isCyclic_aut_of_isCyclic_aut {n : ℕ} (E : Type*) [Field E] [Algebra F E]
+    (LE : Type*) [Field LE] [Algebra E LE] [IsCyclotomicExtension {n} E LE]
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] [IsCyclic Gal(L/F)] :
+    IsCyclic Gal(LE/E) :=
+  let ⟨r, hr⟩ := exists_injective_monoidHom_aut (n := n) F E LE L
+  isCyclic_of_injective r hr
 
 /-- **Cyclotomic Galois groups are cyclic in positive characteristic.** Over a field of
 characteristic `p > 0` the Galois group of a cyclotomic extension embeds in that of a cyclotomic

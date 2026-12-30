@@ -166,34 +166,28 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective
   have hS := isOpen_thricePuncturedSphereReal
   -- No energy is lost at the ends, so `w_k → v` in `W^{1,p}`, and `v` has bounded derivative.
   obtain ⟨⟨C, hC⟩, hjet, hlim⟩ :=
-    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB
-      hJet hJeq hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
+    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants
+      (K := fun _ : Unit ↦ K) (J := fun _ ↦ J)
+      (fun _ ↦ hKH) hH hB hJet (fun _ ↦ hJeq) hL hnd (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ)
+      (c₀ := ()) hv (c := fun _ ↦ ()) hw hwv hdwv p hpt
   have hvs := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hv
   have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp))
     (hKt.of_le (by simp)) hJ (hw k)
-  -- The derivatives `J'` and `G'` are continuous on `S × V`, as `J` and `K` are smooth there.
-  obtain ⟨hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
+  -- The zeroth-order term and the derivatives `J'` and `G'` are continuous on `S × V`, as `J` and
+  -- `K` are smooth there.
+  obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
     (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) hS
     isWeight_cylindricalWeight.continuousOn isWeight_cylindricalWeight.pos
     (hJ.of_le (hle (n := 1))) (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
     hJ' hG'
-  -- The Hamiltonian vector fields are differentiable over `S`, as `K` is smooth there.
-  have hX {k : ℝ × ℝ → V → ℝ}
-      (hk : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry k) (thricePuncturedSphereReal ×ˢ univ)) (z : ℝ × ℝ)
-      (hz : z ∈ thricePuncturedSphereReal) (y : V) :
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (k z)) y :=
-    ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1) ((hk.of_le (hle (n := 2))).contDiffAt
-      ((hS.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩))).differentiableAt one_ne_zero).comp y
-        ((differentiableAt_const z).prodMk differentiableAt_id)
   -- Then `w_k = v` for large `k`, since `v` is isolated in that topology.
   exact eventually_eqOn_of_injective_floerConformalW1pOperator hasBoundedGeometry_cylindricalWeight
     finite_compl_thricePuncturedSphereReal hp hpt
-    (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hJ.continuousOn
-    (ω.continuousOn_floerConformalZerothOrder isWeight_cylindricalWeight.continuousOn
-      isWeight_cylindricalWeight.pos (ω.contDiffOn_uncurry_floerZerothOrder hS
-        (hJ.of_le (hle (n := 1))) (hKs.of_le (hle (n := 2)))
-          (hKt.of_le (hle (n := 2)))).continuousOn)
-    hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u (hX hKs) (hX hKt) (hvs.of_le (hle (n := 2)))
+    (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hJ.continuousOn hGc
+    hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u
+    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKs.of_le hle) hz)
+    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKt.of_le hle) hz)
+    (hvs.of_le (hle (n := 2)))
     (B := C * ‖((0, 1) : ℝ × ℝ)‖) (fun z hz ↦
       ((((√(cylindricalWeight z))⁻¹ • fderiv ℝ v z).le_opNorm (0, 1)).trans
         (by gcongr; exact hC z hz)))

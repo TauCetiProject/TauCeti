@@ -23,6 +23,8 @@ All norms are Frobenius norms (`open scoped Matrix.Norms.Frobenius`).
 
 ## Main results
 
+* `TauCeti.exists_eq_conj_of_two_sided_step`: a left and a right pass with relative error
+  at most `K` each give a backward error of at most `2 K + K²` relative to the input.
 * `TauCeti.exists_eq_conj_of_two_sided_steps`: accumulation of two-sided unitary steps.
 * `TauCeti.abs_eigenvalues₀_sub_le_of_two_sided_steps`: backward stability of a symmetric
   diagonalization, with the eigenvalue bound from the Hoffman–Wielandt inequality.
@@ -49,6 +51,40 @@ open scoped Matrix.Norms.Frobenius
 namespace TauCeti
 
 variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
+
+/-- A computed left multiplication followed by a computed right multiplication, each with
+relative Frobenius error at most `K`, amounts to a single perturbation before the unitary
+similarity. Any postprocessing that decreases the final error is allowed. -/
+theorem exists_eq_conj_of_two_sided_step
+    {P B C D B' : Matrix ι ι 𝕜} {K : ℝ} (hP : P ∈ unitaryGroup ι 𝕜)
+    (hC : ‖C - P * B‖ ≤ K * ‖B‖) (hD : ‖D - C * Pᴴ‖ ≤ K * ‖C‖)
+    (hB' : ‖B' - P * B * Pᴴ‖ ≤ ‖D - P * B * Pᴴ‖) :
+    ∃ E : Matrix ι ι 𝕜, B' = P * (B + E) * Pᴴ ∧ ‖E‖ ≤ (2 * K + K ^ 2) * ‖B‖ := by
+  let E := Pᴴ * (B' - P * B * Pᴴ) * P
+  refine ⟨E, ?_, ?_⟩
+  · have he : P * E * Pᴴ = B' - P * B * Pᴴ := by
+      simpa only [E, Unitary.conjStarAlgAut_apply, Unitary.conjStarAlgAut_symm_apply,
+        Subtype.coe_mk, Matrix.star_eq_conjTranspose] using
+        (Unitary.conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) ⟨P, hP⟩).apply_symm_apply
+          (B' - P * B * Pᴴ)
+    rw [Matrix.mul_add, Matrix.add_mul, he, add_sub_cancel]
+  have hright : K * ‖C‖ ≤ (K + K ^ 2) * ‖B‖ := by
+    rcases le_total 0 K with hK | hK
+    · have hc := norm_sub_norm_le C (P * B)
+      rw [UnitaryGroup.frobenius_norm_mul_left ⟨P, hP⟩] at hc
+      have hle := hc.trans hC
+      linarith only [mul_le_mul_of_nonneg_left hle hK]
+    · have := (norm_nonneg _).trans hC
+      linarith [mul_nonpos_of_nonpos_of_nonneg hK (norm_nonneg C),
+        mul_nonneg (sq_nonneg K) (norm_nonneg B)]
+  calc
+    ‖E‖ = ‖B' - P * B * Pᴴ‖ := frobenius_norm_conj_unitary P _ hP
+    _ ≤ ‖D - P * B * Pᴴ‖ := hB'
+    _ ≤ ‖D - C * Pᴴ‖ + ‖C * Pᴴ - P * B * Pᴴ‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ _ := by
+      have hp : Pᴴ ∈ unitaryGroup ι 𝕜 := Unitary.star_mem hP
+      rw [← Matrix.sub_mul, UnitaryGroup.frobenius_norm_mul_right ⟨Pᴴ, hp⟩]
+      linarith
 
 /-- **Accumulation of two-sided unitary steps.** Let `B_(k+1) = P_k (B_k + E_k) P_kᴴ` for
 `k < N`, with `P_kᴴ P_k = 1` and `‖E_k‖ ≤ ζ ‖B_k‖` in the Frobenius norm. Then

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.ParallelTransport
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
@@ -76,12 +77,6 @@ namespace TauCeti.HolderSection
 
 open CovariantDerivative
 
-/-- The constant by which a prescribed `ε` is divided absorbs a factor `C`. -/
-private lemma mul_div_two_mul_add_one_le {C ε : ℝ} (hC : 0 ≤ C) (hε : 0 < ε) :
-    C * (ε / (2 * (C + 1))) ≤ ε / 2 := by
-  rw [mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
-  nlinarith
-
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
@@ -110,7 +105,8 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
     obtain ⟨C, hC⟩ := A.exists_forall_isParallelAlong_norm_sub_le_of_norm_coord_sub_le cov
     choose δ hδ h using fun i ↦ hw i (ε / (2 * (C + 1))) (by positivity)
     obtain ⟨⟨r, hr⟩, hrδ⟩ := Finite.exists_ge fun i ↦ (⟨δ i, hδ i⟩ : Ioi (0 : ℝ))
-    obtain ⟨δ', hδ', h'⟩ := hC α hα.le (toSection w) ‖w‖ (ε / (2 * (C + 1))) r (by positivity) hr
+    obtain ⟨δ', hδ', hC'⟩ := hC r hr
+    have h' := hC' α hα.le (toSection w) ‖w‖ (ε / (2 * (C + 1))) (by positivity)
       (fun i y hy ↦ norm_coord_toSection_le w i ⟨y, hy⟩)
       fun i y hy z hz hyz ↦ h i y hy z hz (hyz.trans (hrδ i))
     obtain ⟨δ'', hδ'', hs⟩ := Real.exists_forall_mul_le_mul_rpow (NNReal.coe_lt_one.2 hα) (C * ‖w‖)
@@ -121,12 +117,13 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
       (hL.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))))
     set ℓ := (pathELength 𝓘(ℝ, E) γ 0 1).toReal
     have hpow : 0 ≤ ℓ ^ (α : ℝ) := Real.rpow_nonneg ENNReal.toReal_nonneg _
-    have := mul_div_two_mul_add_one_le C.coe_nonneg hε
+    have := mul_le_half_of_le_div C.coe_nonneg hε.le le_rfl
     nlinarith [mul_le_mul_of_nonneg_right this hpow]
   · intro hw i ε hε
     obtain ⟨C, hC⟩ := A.exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE cov
     obtain ⟨δ, hδ, h⟩ := hw (ε / (2 * (C + 1))) (by positivity)
-    obtain ⟨δ', hδ', h'⟩ := hC α hα.le _ _ δ (by positivity) hδ h
+    obtain ⟨δ', hδ', hC'⟩ := hC δ hδ
+    have h' := hC' α hα.le _ _ (by positivity) h
     obtain ⟨δ'', hδ'', hs⟩ := Real.exists_forall_mul_le_mul_rpow (NNReal.coe_lt_one.2 hα) (C * ‖w‖)
       (half_pos hε)
     refine ⟨min δ' δ'', lt_min hδ' hδ'', fun y hy z hz hyz ↦ ?_⟩
@@ -135,7 +132,7 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
     have hpow : 0 ≤ dist y z ^ (α : ℝ) := Real.rpow_nonneg dist_nonneg _
     have hw : dist y z * ‖A.coord i (toSection w) y‖ ≤ dist y z * ‖w‖ :=
       mul_le_mul_of_nonneg_left (norm_coord_toSection_le w i ⟨y, hy⟩) dist_nonneg
-    have := mul_div_two_mul_add_one_le C.coe_nonneg hε
+    have := mul_le_half_of_le_div C.coe_nonneg hε.le le_rfl
     nlinarith [mul_le_mul_of_nonneg_right this hpow, mul_le_mul_of_nonneg_left hw C.coe_nonneg]
 
 /-- The case of an atlas with convex chart images of
@@ -170,13 +167,11 @@ theorem mem_littleHolder_one_iff_forall_exists_hasParallelIncrementLE (hα : α 
     [ContMDiffCovariantDerivative cov' 0] {w : HolderSection A 1 α} :
     w ∈ littleHolder A 1 α ↔
       ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), cov'.HasParallelIncrementLE α ε δ (cov (toSection w)) := by
-  -- Pass to an atlas whose chart images are balls, which leaves the underlying section unchanged.
+  -- Pass to an atlas with convex chart images, which leaves the underlying section unchanged.
   have := A.compactSpace
   have := FiniteDimensional.proper_real E
-  obtain ⟨B, hB⟩ := FiniteBundleAtlas.exists_image_eq_ball (E := E) (M := M) (F := F) (V := V)
-  have hconv (i : Fin B.n) : Convex ℝ (B.image i : Set E) := by
-    obtain ⟨r, hr⟩ := hB i
-    exact hr ▸ convex_ball _ _
+  obtain ⟨B, hconv⟩ :=
+    FiniteBundleAtlas.exists_forall_convex_image (E := E) (M := M) (F := F) (V := V)
   have hn : ((1 : ℕ) : WithTop ℕ∞) + 1 ≤ (∞ : WithTop ℕ∞) := by simp
   rw [← atlasEquiv_mem_littleHolder_iff (B := B) hα.le hn,
     mem_littleHolder_one_iff_of_convex hα hconv hcov hs cov', toSection_atlasEquiv]

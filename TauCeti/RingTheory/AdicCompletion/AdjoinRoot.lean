@@ -118,9 +118,7 @@ local notation3 "Â" => AdicCompletion J S
 theorem AdicCompletion.algebraMap_mul_root_eq_adjoinRoot_C_mul_X_sub_C :
     algebraMap S Â pS * algebraMap S Â (AdjoinRoot.root (C p * X - C ξ)) =
       algebraMap S Â (AdjoinRoot.of (C p * X - C ξ) ξ) := by
-  rw [← map_mul]; congr 1
-  have hmk := AdjoinRoot.mk_self (f := C p * X - C ξ)
-  rwa [map_sub, map_mul, AdjoinRoot.mk_C, AdjoinRoot.mk_C, AdjoinRoot.mk_X, sub_eq_zero] at hmk
+  rw [← map_mul, AdjoinRoot.of_mul_root_C_mul_X_sub_C]
 
 variable {p ξ}
 
@@ -161,11 +159,8 @@ theorem AdicCompletion.exists_pow_dvd_sub_eval₂_root_adjoinRoot_C_mul_X_sub_C 
     ∃ P : A[X], algebraMap S Â pS ^ n ∣
       y - P.eval₂ ((algebraMap S Â).comp (AdjoinRoot.of (C p * X - C ξ)))
         (algebraMap S Â (AdjoinRoot.root (C p * X - C ξ))) := by
-  obtain ⟨s, hs⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
-    (Submodule.fg_span_singleton pS) n y
+  obtain ⟨s, hs⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub y n
   obtain ⟨P, rfl⟩ := AdjoinRoot.mk_surjective s
-  rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton] at hs
   have hP : P.eval₂ (AdjoinRoot.of (C p * X - C ξ)) (AdjoinRoot.root (C p * X - C ξ)) =
       AdjoinRoot.mk (C p * X - C ξ) P := by
     rw [← AdjoinRoot.algebraMap_eq, ← Polynomial.aeval_def, AdjoinRoot.aeval_eq]
@@ -176,10 +171,7 @@ theorem AdicCompletion.exists_algebraMap_eq_pow_mul_sub_adjoinRoot_C_mul_X_sub_C
     ∃ (d : ℕ) (a : A) (w : Â),
       algebraMap S Â (AdjoinRoot.of (C p * X - C ξ) a) =
         algebraMap S Â pS ^ d * (y - algebraMap S Â pS ^ n * w) := by
-  obtain ⟨s, hs⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
-    (Submodule.fg_span_singleton pS) n y
-  rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton] at hs
+  obtain ⟨s, hs⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub y n
   obtain ⟨w, hw⟩ := hs
   obtain ⟨d, a, ha⟩ := AdjoinRoot.exists_of_pow_mul_eq_of_C_mul_X_sub_C s
   refine ⟨d, a, w, ?_⟩

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import Mathlib.AlgebraicGeometry.EllipticCurve.NormalForms
 
 /-!
 # The curve `y² = x³ - x`
@@ -26,7 +27,8 @@ rational over the base field.
 
 * `TauCeti.CurveX3SubX.curve_a₁` and its siblings: the coefficients of `y² = x³ - x`.
 * `TauCeti.CurveX3SubX.Δ_curve`: the discriminant of `y² = x³ - x` is `64`.
-* `TauCeti.CurveX3SubX.map_curve`: `y² = x³ - x` is preserved by every ring homomorphism.
+* `TauCeti.CurveX3SubX.map_curve` and `TauCeti.CurveX3SubX.baseChange_curve`: `y² = x³ - x` is
+  preserved by every ring homomorphism and every base change.
 * `TauCeti.CurveX3SubX.pointZero_eq_some` and its siblings: the coordinates of `T₀`, `T₁` and `T₋₁`.
 * `TauCeti.CurveX3SubX.pointZero_ne_pointOne` and its siblings: `O`, `T₀`, `T₁` and `T₋₁` are
   pairwise distinct.
@@ -52,17 +54,14 @@ section Coefficients
 variable (R : Type*) [CommRing R]
 
 /-- The coefficient `a₁` of `y² = x³ - x` is `0`. -/
-@[simp]
 theorem curve_a₁ : (curve R).a₁ = 0 :=
   (rfl)
 
 /-- The coefficient `a₂` of `y² = x³ - x` is `0`. -/
-@[simp]
 theorem curve_a₂ : (curve R).a₂ = 0 :=
   (rfl)
 
 /-- The coefficient `a₃` of `y² = x³ - x` is `0`. -/
-@[simp]
 theorem curve_a₃ : (curve R).a₃ = 0 :=
   (rfl)
 
@@ -76,10 +75,13 @@ theorem curve_a₄ : (curve R).a₄ = -1 :=
 theorem curve_a₆ : (curve R).a₆ = 0 :=
   (rfl)
 
+/-- `y² = x³ - x` is in short normal form: `a₁ = a₂ = a₃ = 0`. -/
+instance : (curve R).IsShortNF :=
+  ⟨curve_a₁ R, curve_a₂ R, curve_a₃ R⟩
+
 end Coefficients
 
 /-- The discriminant of `y² = x³ - x` is `64`. -/
-@[simp]
 theorem Δ_curve (R : Type*) [CommRing R] : (curve R).Δ = 64 := by
   simp only [Δ, b₂, b₄, b₆, b₈, curve_a₁, curve_a₂, curve_a₃, curve_a₄, curve_a₆]
   ring
@@ -89,6 +91,12 @@ theorem Δ_curve (R : Type*) [CommRing R] : (curve R).Δ = 64 := by
 theorem map_curve {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
     (curve R).map f = curve S := by
   ext <;> simp
+
+/-- The base change of `y² = x³ - x` along an algebra is `y² = x³ - x`. -/
+@[simp]
+theorem baseChange_curve (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] :
+    (curve R).baseChange S = curve S :=
+  map_curve _
 
 /-- The affine points of `y² = x³ - x` are the solutions of `y² = x³ - x`. -/
 @[simp]

@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.CategoryTheory.Thin
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
@@ -31,6 +32,14 @@ For a scheme over a commutative ring, this action is compatible with that of the
 preimage as modules over the base ring. For global sections, where the base ring acts through
 `Scheme.Modules.baseRingToGlobalSections`, this is
 `Scheme.Modules.pushforwardGlobalSectionsBaseLinearEquiv`.
+
+Let `f` be a function and `η` a section over `N`, and `ω` a section over `W`. An equation `f ω = η`
+on an open subset of `N` and of `W` restricts to smaller opens
+(`Scheme.Modules.smul_map_eq_map_restrict`). So the equation on `N ∩ W` restricts to `N' ∩ W'` for
+`N' ⊆ N` and `W' ⊆ W` (`Scheme.Modules.smul_map_eq_map_of_le`), and can be checked after restricting
+`ω` to an open subset of `W` containing `N ∩ W` (`Scheme.Modules.smul_map_eq_map_of_inf_le`).
+If `f ω = a e` on `N ∩ W`, and `η` is a section over an open containing `N` and `W` with `η = b e`
+on `N`, then `f (ω + η) = (a + f b) e` on `N ∩ W` (`Scheme.Modules.smul_map_add_eq_map`).
 
 The sections of a sheaf of modules on a scheme over `R` are thus `R`-modules, and the restriction
 maps are `R`-linear: this is the presheaf of `R`-modules
@@ -68,7 +77,10 @@ its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). On an irreducible schem
 which is injective on sections near the generic point, out of a module whose restriction maps to
 opens containing the generic point are injective, is a monomorphism
 (`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`). Conversely, on every scheme a
-monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`).
+monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`), and sections
+over every open are left exact (`Scheme.Modules.exact_app_of_mono`). The sections killed by
+`f - 𝟙 M`, for an endomorphism `f` of `M`, are the sections fixed by `f`
+(`Scheme.Modules.Hom.sub_id_app_apply_eq_zero_iff`).
 -/
 
 public section
@@ -191,6 +203,74 @@ theorem isScalarTower_restriction :
     rw [smul_restrictionModule, Scheme.algebraMap_restrictionAlgebra]
 
 end RestrictionScalars
+
+section RestrictionEquation
+
+variable (M : X.Modules) {N W : X.Opens}
+
+/-- Let `f` be a function on `N`, let `η` and `ω` be sections of `M` over `N` and `W`, and let `V`
+be an open subset of `N` and of `W`. If `f ω = η` on `V`, then `f ω = η` on every open `V' ⊆ V`. -/
+lemma smul_map_eq_map_restrict {V V' : X.Opens} (hV : V' ≤ V) (hN : V ≤ N) (hW : V ≤ W)
+    {f : Γ(X, N)} {ω : Γ(M, W)} {η : Γ(M, N)}
+    (h : X.presheaf.map (homOfLE hN).op f • M.presheaf.map (homOfLE hW).op ω =
+      M.presheaf.map (homOfLE hN).op η) :
+    X.presheaf.map (homOfLE (hV.trans hN)).op f • M.presheaf.map (homOfLE (hV.trans hW)).op ω =
+      M.presheaf.map (homOfLE (hV.trans hN)).op η := by
+  have h' := congrArg (M.presheaf.map (homOfLE hV).op) h
+  rwa [map_smul, Functor.map_map_apply X.presheaf _ _ (homOfLE (hV.trans hN)).op,
+    Functor.map_map_apply M.presheaf _ _ (homOfLE (hV.trans hW)).op,
+    Functor.map_map_apply M.presheaf _ _ (homOfLE (hV.trans hN)).op] at h'
+
+/-- Let `f` be a function on `N`, and let `η` and `ω` be sections of `M` over `N` and `W`. If
+`f ω = η` on `N ∩ W`, then for `N' ⊆ N` and `W' ⊆ W` the restrictions of `f` and `η` to `N'` and of
+`ω` to `W'` satisfy the same equation on `N' ∩ W'`. -/
+lemma smul_map_eq_map_of_le {N' W' : X.Opens} (hN : N' ≤ N) (hW : W' ≤ W) {f : Γ(X, N)}
+    {ω : Γ(M, W)} {η : Γ(M, N)}
+    (h : X.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W ⟶ W).op ω =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op η) :
+    X.presheaf.map (homOfLE inf_le_left : N' ⊓ W' ⟶ N').op (X.presheaf.map (homOfLE hN).op f) •
+        M.presheaf.map (homOfLE inf_le_right : N' ⊓ W' ⟶ W').op
+          (M.presheaf.map (homOfLE hW).op ω) =
+      M.presheaf.map (homOfLE inf_le_left : N' ⊓ W' ⟶ N').op
+        (M.presheaf.map (homOfLE hN).op η) := by
+  rw [Functor.map_map_apply X.presheaf _ _ (homOfLE (inf_le_left.trans hN)).op,
+    Functor.map_map_apply M.presheaf _ _ (homOfLE (inf_le_right.trans hW)).op,
+    Functor.map_map_apply M.presheaf _ _ (homOfLE (inf_le_left.trans hN)).op]
+  exact M.smul_map_eq_map_restrict (inf_le_inf hN hW) inf_le_left inf_le_right h
+
+/-- Let `f` be a function on `N`, and let `η` and `ω` be sections of `M` over `N` and `W`. If
+`N ∩ W ⊆ W' ⊆ W` and `f ω = η` holds on `N ∩ W'` for the restriction of `ω` to `W'`, then `f ω = η`
+holds on `N ∩ W`. -/
+lemma smul_map_eq_map_of_inf_le {W' : X.Opens} (hW : W' ≤ W) (hN : N ⊓ W ≤ W') {f : Γ(X, N)}
+    {ω : Γ(M, W)} {η : Γ(M, N)}
+    (h : X.presheaf.map (homOfLE inf_le_left : N ⊓ W' ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W' ⟶ W').op
+          (M.presheaf.map (homOfLE hW).op ω) =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W' ⟶ N).op η) :
+    X.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W ⟶ W).op ω =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op η := by
+  rw [Functor.map_map_apply M.presheaf _ _ (homOfLE (inf_le_right.trans hW)).op] at h
+  exact M.smul_map_eq_map_restrict (le_inf inf_le_left hN) inf_le_left (inf_le_right.trans hW) h
+
+/-- Let `f`, `a`, `b` be functions and `e` a section of `M` on `N`, and let `ω` and `η` be sections
+of `M` over `W` and over an open `N₀` containing `N` and `W`. If `f ω = a e` on `N ∩ W` and
+`η = b e` on `N`, then `f (ω + η) = (a + f b) e` on `N ∩ W`. -/
+lemma smul_map_add_eq_map {N₀ : X.Opens} (hN : N ≤ N₀) (hW : W ≤ N₀) {f a b : Γ(X, N)}
+    {e : Γ(M, N)} {ω : Γ(M, W)} {η : Γ(M, N₀)}
+    (h : X.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W ⟶ W).op ω =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op (a • e))
+    (hη : M.presheaf.map (homOfLE hN).op η = b • e) :
+    X.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W ⟶ W).op
+          (ω + M.presheaf.map (homOfLE hW).op η) =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op ((a + f * b) • e) := by
+  rw [map_add, smul_add, h, add_smul, map_add, mul_smul, ← hη, map_smul _ _ f]
+  exact congrArg _ (congrArg _ (Functor.map_map_apply_eq_map_map_apply M.presheaf _ _ _ _ η))
+
+end RestrictionEquation
 
 variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
 
@@ -684,6 +764,27 @@ theorem Hom.app_injective_of_mono {M N : X.Modules} (φ : M ⟶ N) [Mono φ] (U 
   simpa only [mapPresheaf_app] using
     ConcreteCategory.injective_of_mono_of_preservesPullback (φ.mapPresheaf.app (op U))
 
+/-- **Sections are left exact.** A complex `M₁ ⟶ M₂ ⟶ M₃` of module sheaves that is exact, with
+`M₁ ⟶ M₂` a monomorphism, gives an exact sequence of sections over every open. -/
+theorem exact_app_of_mono {S : ShortComplex X.Modules} (hS : S.Exact) [Mono S.f] (U : X.Opens) :
+    Function.Exact (S.f.app U) (S.g.app U) := by
+  let T : X.Modules ⥤ _ := SheafOfModules.evaluation X.ringCatSheaf (op U)
+  have : PreservesFiniteLimits T :=
+    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf _))
+  have : T.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_preserves_terminal_object
+  -- `(S.map T).f` and `(S.map T).g` are the components of `S.f` and `S.g` at `U`, as maps of
+  -- modules.
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (hS.map_of_mono_of_preservesKernel T ‹_› inferInstance)
+
+/-- The sections killed by an endomorphism `f` minus the identity are the sections fixed by `f`. -/
+theorem Hom.sub_id_app_apply_eq_zero_iff {M : X.Modules} (f : M ⟶ M) (U : X.Opens) (s : Γ(M, U)) :
+    (f - 𝟙 M).app U s = 0 ↔ f.app U s = s := by
+  have h : (f - 𝟙 M).app U s = f.app U s - s := by
+    rw [Hom.sub_app, Hom.id_app]
+    exact congr($(AddCommGrpCat.hom_sub (f.app U) (𝟙 _)) s)
+  rw [h, sub_eq_zero]
+
 end AffineExt
 
 section Span
@@ -718,6 +819,15 @@ lemma eqToHom_app_eqToHom_symm_app {M N : X.Modules} (h : M = N) (U : X.Opens) (
     (eqToHom h).app U ((eqToHom h.symm).app U y) = y := by
   subst h
   rfl
+
+/-- Applying `eqToHom h₁ ≫ k ≫ eqToHom h₂` to a section of `M` transported to `M'` along
+`h₁.symm` is applying `k` and then transporting along `h₂ : N = N'`. -/
+lemma eqToHom_comp_comp_eqToHom_app {M M' N N' : X.Modules} (h₁ : M' = M) (k : M ⟶ N)
+    (h₂ : N = N') (W : X.Opens) (y : Γ(M, W)) :
+    (eqToHom h₁ ≫ k ≫ eqToHom h₂).app W ((eqToHom h₁.symm).app W y) =
+      (eqToHom h₂).app W (k.app W y) := by
+  subst h₁ h₂
+  simp
 
 end EqToHom
 

@@ -33,8 +33,12 @@ scheme is its local ring.
 
 ## Main definitions and results
 
+* `Ideal.ResidueField.exists_mul_algebraMap_eq`: every element of `κ(P)` is a fraction `x / y` of
+  elements of `R` with `y ∉ P`.
 * `Ideal.ResidueField.map_comp_map`: the residue field maps of `f` and `g` compose to that of
   `g ∘ f`.
+* `Ideal.ResidueField.isScalarTower`: compatible algebra structures between the residue fields at
+  primes of a tower `R → S → T` form a tower.
 * `Ideal.ResidueField.map_bijective_of_comap`: if an `R`-algebra retraction `τ : S →ₐ[R] R` pulls a
   prime `P` of `R` back to `𝔮`, then `κ(P) → κ(𝔮)` is bijective.
 * `Ideal.ResidueField.map_bijective_iff_quotientMap_bijective`: at maximal ideals, `κ(P) → κ(Q)` is
@@ -57,6 +61,16 @@ public section
 
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
 
+/-- Every element `z` of the residue field `κ(P)` at a prime ideal `P` is a fraction `x / y` of
+elements of `R` with `y ∉ P`. -/
+theorem Ideal.ResidueField.exists_mul_algebraMap_eq (P : Ideal R) [P.IsPrime] (z : P.ResidueField) :
+    ∃ x, ∃ y ∉ P, z * algebraMap R P.ResidueField y = algebraMap R P.ResidueField x := by
+  obtain ⟨⟨x, y, hy⟩, hxy⟩ := IsLocalization.surj (nonZeroDivisors (R ⧸ P)) z
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨x, y, fun h ↦ nonZeroDivisors.ne_zero hy (Ideal.Quotient.eq_zero_iff_mem.mpr h),
+    by simpa only [Ideal.algebraMap_quotient_residueField_mk] using hxy⟩
+
 /-- The residue field maps `κ(P) → κ(Q)` along `f` and `κ(Q) → κ(Q')` along `g` compose to the
 residue field map `κ(P) → κ(Q')` along `g ∘ f`. -/
 theorem Ideal.ResidueField.map_comp_map (P : Ideal R) (Q : Ideal S) (Q' : Ideal T) [P.IsPrime]
@@ -66,6 +80,21 @@ theorem Ideal.ResidueField.map_comp_map (P : Ideal R) (Q : Ideal S) (Q' : Ideal 
       Ideal.ResidueField.map P Q' (g.comp f) (by rw [hf, hg, Ideal.comap_comap]) :=
   Ideal.ResidueField.ringHom_ext <| RingHom.ext fun r ↦ by
     simp [Ideal.ResidueField.map_algebraMap]
+
+/-- Let `P`, `Q`, `Q'` be primes in a tower of rings `R → S → T`. Algebra structures between the
+residue fields `κ(P)`, `κ(Q)`, `κ(Q')` that are compatible with the tower form a tower. -/
+theorem Ideal.ResidueField.isScalarTower [Algebra R S] [Algebra S T] [Algebra R T]
+    [IsScalarTower R S T] (P : Ideal R) (Q : Ideal S) (Q' : Ideal T) [P.IsPrime] [Q.IsPrime]
+    [Q'.IsPrime] [Algebra P.ResidueField Q.ResidueField] [Algebra Q.ResidueField Q'.ResidueField]
+    [Algebra P.ResidueField Q'.ResidueField] [IsScalarTower R P.ResidueField Q.ResidueField]
+    [IsScalarTower S Q.ResidueField Q'.ResidueField]
+    [IsScalarTower R P.ResidueField Q'.ResidueField] :
+    IsScalarTower P.ResidueField Q.ResidueField Q'.ResidueField := by
+  refine .of_algebraMap_eq' <| Ideal.ResidueField.ringHom_ext <| RingHom.ext fun x ↦ ?_
+  rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply,
+    ← IsScalarTower.algebraMap_apply R P.ResidueField, ← IsScalarTower.algebraMap_apply R,
+    IsScalarTower.algebraMap_apply R S Q.ResidueField, ← IsScalarTower.algebraMap_apply S,
+    ← IsScalarTower.algebraMap_apply R S]
 
 /-- If an `R`-algebra retraction `τ : S →ₐ[R] R` pulls a prime `P` of `R` back to a prime `𝔮` of
 `S`, then `𝔮` lies over `P` and the induced map `κ(P) → κ(𝔮)` on residue fields is bijective. -/

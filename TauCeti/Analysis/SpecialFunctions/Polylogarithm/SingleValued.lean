@@ -9,10 +9,12 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BernoulliCoeff
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BlochWigner
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Inversion
@@ -108,13 +110,24 @@ zero the sum is empty.
   real analytic on `ℂ ∖ {0, 1}`, the points of the cut `(1, ∞)` included; in weight two,
   `TauCeti.Polylog.analyticAt_blochWigner`.
 
+* `TauCeti.Polylog.hasFDerivAt_singleValued` and `TauCeti.Polylog.fderiv_singleValued` give the
+  real derivative on `ℂ ∖ {0, 1}` and its value in any direction. On the cut `(1, ∞)` use the
+  principal lower values for the full differential. For continued values, use a single lift
+  for all weights as in `TauCeti.Polylog.fderiv_singleValued_proj` in `BranchIndependence`.
+  The differential is independent of that lift. The formulas include the empty sum in
+  weight zero and the derivative of `-log |1 - z|` in weight one.
+* `TauCeti.Polylog.fderiv_singleValued_three` expresses the trilogarithm differential through
+  the single-valued dilogarithm and real logarithms.
+
 ## References
 
 * Don Zagier, *Polylogarithms, Dedekind zeta functions and the algebraic K-theory of fields*,
   in *Arithmetic Algebraic Geometry* (Texel, 1989), Progress in Mathematics 89,
   Birkhäuser (1991), pp. 391–430, §7, (33), p. 413, and p. 414.
 * Joseph Oesterlé, *Polylogarithmes*, Séminaire Bourbaki, exposé 762, Astérisque 216 (1993),
-  §3.1, (18)–(19), p. 57, and §3.2, (20)–(24), pp. 57–58.
+  §3.1, (18)–(19), p. 57, §3.2, (20)–(24), pp. 57–58, and §3.3, (27)–(28), p. 58.
+* Alexander B. Goncharov, *Explicit regulator maps on polylogarithmic motivic complexes*,
+  arXiv:math/0003086, §4, Proposition 4.1 and Lemma 4.2.
 * Alexander B. Goncharov and Daniil Rudenko, *Motivic correlators, cluster varieties and Zagier's
   conjecture on ζ_F(4)*, arXiv:1803.08585, §1.1, (1), p. 3.
 -/
@@ -549,6 +562,144 @@ theorem analyticAt_blochWigner {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
     AnalyticAt ℝ blochWigner z := by
   rw [← funext singleValued_two_eq_blochWigner]
   exact analyticAt_singleValued 2 hz₀ hz₁
+
+/-! ### Real differentials -/
+
+open Filter Topology
+
+/-- The real linear map obtained by differentiating the Bernoulli sum at `z`.
+For `k < n`, `L k` is the value of the weight `n - k` term and `a k` its Euler derivative.
+The first sum differentiates the polylogarithms and the second the powers of `log ‖z‖`. -/
+noncomputable def singleValuedDifferential (n : ℕ) (z : ℂ) (L a : ℕ → ℂ) : ℂ →L[ℝ] ℝ :=
+  let q := z⁻¹ • ContinuousLinearMap.id ℝ ℂ
+  (parityProj n).comp
+    ((∑ k ∈ range n, ((bernoulliCoeff k : ℂ) * a k * (Real.log ‖z‖ : ℂ) ^ k) • q) +
+      ∑ k ∈ Icc 1 (n - 1), ((k : ℂ) * (bernoulliCoeff k : ℂ) * L k *
+        (Real.log ‖z‖ : ℂ) ^ (k - 1)) • Complex.ofRealCLM.comp (Complex.reCLM.comp q))
+
+/-- Evaluate the differential of the Bernoulli sum in direction `v`. -/
+@[simp]
+theorem singleValuedDifferential_apply (n : ℕ) (z : ℂ) (L a : ℕ → ℂ) (v : ℂ) :
+    singleValuedDifferential n z L a v = parityProj n
+      ((∑ k ∈ range n, (bernoulliCoeff k : ℂ) * a k * (Real.log ‖z‖ : ℂ) ^ k * (v / z)) +
+        ∑ k ∈ Icc 1 (n - 1), (k : ℂ) * (bernoulliCoeff k : ℂ) * L k *
+          (Real.log ‖z‖ : ℂ) ^ (k - 1) * ((v / z).re : ℂ)) := by
+  simp [singleValuedDifferential, sum_apply, inv_mul_eq_div]
+
+/-- Differentiate a local Bernoulli expression. The term indexed by `k` uses `f k` of
+weight `n - k`, with Euler derivative `a k` at the point in question. -/
+theorem hasFDerivAt_singleValued_of_eventuallyEq (n : ℕ) {z : ℂ} (hz : z ≠ 0)
+    (f : ℕ → ℂ → ℂ) (a : ℕ → ℂ)
+    (he : ∀ᶠ w in 𝓝 z, singleValued n w = parityProj n
+      (∑ k ∈ range n, (bernoulliCoeff k : ℂ) * f k w * (Real.log ‖w‖ : ℂ) ^ k))
+    (hd : ∀ k < n, HasDerivAt (f k) (a k / z) z) :
+    HasFDerivAt (singleValued n) (singleValuedDifferential n z (fun k ↦ f k z) a) z := by
+  have hl : HasFDerivAt (fun w : ℂ ↦ (Real.log ‖w‖ : ℂ))
+      (Complex.ofRealCLM.comp ((‖z‖ ^ 2)⁻¹ • innerSL ℝ z)) z := by
+    simpa only [Function.comp_def, Complex.ofRealCLM_apply] using
+      Complex.ofRealCLM.hasFDerivAt.comp z (hasFDerivAt_log_norm_of_ne hz)
+  have ht (k : ℕ) (hk : k ∈ range n) :=
+    (((hd k (mem_range.mp hk)).hasFDerivAt.restrictScalars ℝ).const_mul
+      (bernoulliCoeff k : ℂ)).mul (hl.pow k)
+  have hs := HasFDerivAt.fun_sum ht
+  refine (((parityProj n).hasFDerivAt.comp z hs).congr_of_eventuallyEq he).congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [ContinuousLinearMap.comp_apply, sum_apply, singleValuedDifferential_apply]
+  congr 1
+  -- The logarithmic derivative term at index zero vanishes.
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [Nat.succ_sub_one, ← sum_Icc_zero_eq_sum_Icc_one (by simp),
+      ← Nat.range_succ_eq_Icc_zero, ← sum_add_distrib]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp [Complex.inner, Complex.sq_norm, nsmul_eq_mul, div_eq_mul_inv]
+    ring
+
+/-- The real Fréchet derivative of `Lₙ` on `ℂ ∖ {0, 1}` in principal values.
+On the cut `(1, ∞)` the principal lower values give the full derivative. -/
+theorem hasFDerivAt_singleValued (n : ℕ) {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
+    HasFDerivAt (singleValued n) (singleValuedDifferential n z
+      (fun k ↦ polylog ((n : ℤ) - k) z) (fun k ↦ polylog ((n : ℤ) - k - 1) z)) z := by
+  let D (w : ℂ) := singleValuedDifferential n w
+    (fun k ↦ polylog ((n : ℤ) - k) w) (fun k ↦ polylog ((n : ℤ) - k - 1) w)
+  have hoff (w : ℂ) (hw : w ≠ 0) (hs : 1 - w ∈ Complex.slitPlane) :
+      HasFDerivAt (singleValued n) (D w) w :=
+    hasFDerivAt_singleValued_of_eventuallyEq n hw (fun k ↦ polylog ((n : ℤ) - k))
+      (fun k ↦ polylog ((n : ℤ) - k - 1) w)
+      (.of_forall fun u ↦ by rw [singleValued_eq_parityProj, bernoulliSum_def])
+      (fun _ _ ↦ hasDerivAt_polylog _ hs hw)
+  by_cases hs : 1 - z ∈ Complex.slitPlane
+  · exact hoff z hz₀ hs
+  have him : z.im = 0 := by simpa using Complex.im_eq_zero_of_notMem_slitPlane hs
+  let s := {w : ℂ | w.im < 0}
+  have : (𝓝[s] z).NeBot := by
+    apply mem_closure_iff_nhdsWithin_neBot.mp
+    rw [Complex.closure_setOfPred_im_lt]
+    exact him.le
+  have hc := (analyticAt_singleValued n hz₀ hz₁).contDiffAt (n := 1)
+  refine (hc.differentiableAt one_ne_zero).hasFDerivAt.congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  have hD : ContinuousWithinAt (fun w ↦ D w v) s z := by
+    have hp (j : ℤ) : ContinuousWithinAt (polylog j) s z :=
+      (continuousWithinAt_polylog_im_nonpos j (.inl hz₁)).mono fun _ hw ↦ hw.out.le
+    have hl : ContinuousAt (fun w : ℂ ↦ Real.log ‖w‖) z :=
+      (hasFDerivAt_log_norm_of_ne hz₀).continuousAt
+    simp only [D, singleValuedDifferential_apply]
+    apply (parityProj n).continuous.continuousAt.comp_continuousWithinAt
+    apply ContinuousWithinAt.add <;> refine tendsto_finsetSum _ fun k _ ↦ ?_
+    · exact ((((hp _).const_mul _).mul (hl.ofReal.continuousWithinAt.pow _)).mul
+        (continuousWithinAt_const.div continuousWithinAt_id hz₀))
+    · exact ((((hp _).const_mul _).mul (hl.ofReal.continuousWithinAt.pow _)).mul
+        (continuousWithinAt_const.div continuousWithinAt_id hz₀).re.ofReal)
+  refine tendsto_nhds_unique_of_eventuallyEq
+    (((hc.continuousAt_fderiv one_ne_zero).clm_apply
+      (continuousAt_const (y := v))).continuousWithinAt (s := s)) hD ?_
+  filter_upwards [self_mem_nhdsWithin] with w hw
+  have hw' : w.im ≠ 0 := hw.out.ne
+  exact congrArg (· v) (hoff w (fun h ↦ hw' (by simp [h]))
+    (Complex.mem_slitPlane_iff.mpr (.inr (by simpa using hw')))).fderiv
+
+/-- **Real differential of Zagier's single-valued polylogarithm** at `z ∈ ℂ ∖ {0, 1}` in
+direction `v`, in terms of principal polylogarithms. At a point of the cut `(1, ∞)` the principal
+lower values give the full differential in every direction. -/
+theorem fderiv_singleValued (n : ℕ) {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) (v : ℂ) :
+    fderiv ℝ (singleValued n) z v = parityProj n
+      ((∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k - 1) z *
+          (Real.log ‖z‖ : ℂ) ^ k * (v / z)) +
+        ∑ k ∈ Icc 1 (n - 1), (k : ℂ) * (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z *
+          (Real.log ‖z‖ : ℂ) ^ (k - 1) * ((v / z).re : ℂ)) := by
+  rw [(hasFDerivAt_singleValued n hz₀ hz₁).fderiv, singleValuedDifferential_apply]
+
+/-- The real Fréchet derivative of the single-valued trilogarithm on `ℂ ∖ {0, 1}`,
+expressed through the single-valued dilogarithm and real logarithms. -/
+theorem hasFDerivAt_singleValued_three {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
+    HasFDerivAt (singleValued 3)
+      ((-singleValued 2 z) • Complex.imCLM.comp (z⁻¹ • ContinuousLinearMap.id ℝ ℂ) +
+        (Real.log ‖z‖ * Real.log ‖1 - z‖ / 3) •
+          Complex.reCLM.comp (z⁻¹ • ContinuousLinearMap.id ℝ ℂ) +
+        (Real.log ‖z‖ ^ 2 / 3) •
+          Complex.reCLM.comp ((1 - z)⁻¹ • ContinuousLinearMap.id ℝ ℂ)) z := by
+  refine (hasFDerivAt_singleValued 3 hz₀ hz₁).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  simp only [singleValuedDifferential_apply, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.id_apply, Complex.imCLM_apply, Complex.reCLM_apply, smul_eq_mul,
+    inv_mul_eq_div]
+  rw [singleValued_two_eq_blochWigner,
+    blochWigner_eq_im_polylog_two_sub_polylog_one_mul_log, ← div_mul_div_cancel₀' hz₀ (1 - z) v]
+  norm_num [sum_range_succ, parityProj_of_odd (by decide : Odd 3),
+    show Icc 1 (2 : ℕ) = {1, 2} by decide,
+    Complex.log_re, Complex.mul_re, Complex.mul_im, ← Complex.ofReal_pow]
+  ring
+
+/-- The differential of the single-valued trilogarithm away from `0` and `1`.
+The dilogarithm terms combine into `L₂`, including on the principal cut. -/
+theorem fderiv_singleValued_three {z : ℂ} (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) (v : ℂ) :
+    fderiv ℝ (singleValued 3) z v =
+      -singleValued 2 z * (v / z).im +
+        Real.log ‖z‖ * Real.log ‖1 - z‖ / 3 * (v / z).re +
+        Real.log ‖z‖ ^ 2 / 3 * (v / (1 - z)).re := by
+  rw [(hasFDerivAt_singleValued_three hz₀ hz₁).fderiv]
+  simp [inv_mul_eq_div]
 
 /-! ### The Riemann sphere -/
 

@@ -32,6 +32,8 @@ Only the reconstruction needs `F` to be finite-dimensional.
 * `TauCeti.WeakDerivStep.smulRightBaseW1pL`, `TauCeti.WeakDerivStep.smulRightW1pL`: the bounded
   linear maps `u ↦ (x ↦ u x • b)` from scalar Sobolev functions into the `ι`-based and
   identity-based weak-derivative graphs.
+* `TauCeti.WeakDerivStep.prev_smulRightW1pL_ae`, `TauCeti.WeakDerivStep.norm_smulRightW1pL_le`:
+  the field of `smulRightW1pL b u` is `x ↦ u x • b`, and its graph norm is at most `2 ‖b‖ ‖u‖`.
 * `TauCeti.WeakDerivStep.prev_smulRightBaseW1pL_ofTestFunctionₗ_ae_eq`,
   `TauCeti.WeakDerivStep.prev_smulRightW1pL_ofTestFunctionₗ_ae_eq`,
   `TauCeti.WeakDerivStep.norm_prev_smulRightBaseW1pL_ofTestFunctionₗ_sq`: test-function
@@ -74,6 +76,14 @@ def smulRightGradientL (b : F) : E →L[ℝ] E →L[ℝ] F :=
 theorem smulRightGradientL_apply (b : F) (g v : E) :
     smulRightGradientL b g v = inner ℝ g v • b := by
   simp [smulRightGradientL]
+
+/-- The derivative map `g ↦ (v ↦ ⟪g, v⟫ • b)` has operator norm at most `‖b‖`. -/
+theorem norm_smulRightGradientL_le (b : F) : ‖smulRightGradientL (E := E) b‖ ≤ ‖b‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg b) fun g ↦
+    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ by
+      rw [smulRightGradientL_apply, norm_smul, mul_comm ‖b‖, mul_right_comm]
+      gcongr
+      exact norm_inner_le_norm g v
 
 end Gradient
 
@@ -180,6 +190,29 @@ theorem weakFDeriv_smulRightW1pL (b : F) (u : W1p mu Omega p) :
     weakFDeriv _ (smulRightW1pL b u) =
       (smulRightGradientL b).compLpL p (mu.restrict Omega) (W1p.gradient u) := by
   simp [smulRightW1pL]
+
+/-- The field `smulRightW1pL b u` is represented by `x ↦ u x • b`. -/
+theorem prev_smulRightW1pL_ae (b : F) (u : W1p mu Omega p) :
+    ⇑(prev _ (smulRightW1pL b u)) =ᵐ[mu.restrict Omega] fun x ↦ W1p.value u x • b := by
+  rw [prev_smulRightW1pL]
+  filter_upwards [(ContinuousLinearMap.toSpanSingleton ℝ b).coeFn_compLpL (W1p.value u)] with x hx
+  rw [hx, ContinuousLinearMap.toSpanSingleton_apply]
+
+/-- The map `u ↦ (x ↦ u x • b)` from scalar Sobolev functions to `F`-valued Sobolev fields has
+norm at most `2 ‖b‖`. -/
+theorem norm_smulRightW1pL_le (b : F) (u : W1p mu Omega p) :
+    ‖smulRightW1pL b u‖ ≤ 2 * ‖b‖ * ‖u‖ := by
+  refine (norm_le_norm_prev_add_norm_weakFDeriv _ _).trans ?_
+  rw [prev_smulRightW1pL, weakFDeriv_smulRightW1pL, mul_assoc, two_mul]
+  refine add_le_add ?_ ?_
+  · refine ((ContinuousLinearMap.toSpanSingleton ℝ b).norm_compLp_le _).trans ?_
+    rw [ContinuousLinearMap.norm_toSpanSingleton]
+    gcongr
+    exact W1p.norm_value_le u
+  · refine ((smulRightGradientL b).norm_compLp_le _).trans ?_
+    gcongr
+    · exact norm_smulRightGradientL_le b
+    · exact W1p.norm_gradient_le u
 
 /-- The field `smulRightW1pL b φ` of a test function `φ` is represented by `x ↦ φ x • b`. -/
 theorem prev_smulRightW1pL_ofTestFunctionₗ_ae_eq (b : F) (φ : 𝓓(Omega, ℝ)) :

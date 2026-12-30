@@ -59,6 +59,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   complex extension of a totally real field is ramified.
 * `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
   field.
+* `NumberField.InfinitePlace.apply_eq_embedding_of_isReal_of_nonneg`: at a real place, the absolute
+  value of an element with nonnegative real embedding is that embedding.
 * `NumberField.InfinitePlace.exists_embedding_of_isReal_eq`: every ring homomorphism to `ℝ` is the
   real embedding of a real place.
 * `NumberField.InfinitePlace.isRamified_maximalRealSubfield_iff`: a place ramifies over the
@@ -73,6 +75,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   places forces total complexity.
 * `NumberField.isTotallyComplex_of_sq_ratCast_of_neg`: a negative square forces total
   complexity.
+* `NumberField.isTotallyComplex_of_aeval_eq_zero_of_forall_aeval_ne_zero`: a root of a rational
+  polynomial without real roots forces total complexity.
 * `NumberField.isTotallyComplex_of_isAlgClosed`: an algebraically closed field, such as an
   algebraic closure of a number field, is totally complex.
 * `NumberField.IsTotallyComplex.isUnramifiedAtInfinitePlaces`: a totally complex base is
@@ -110,6 +114,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.one_le_norm_of_card_infinitePlace_eq_one`: in a field with a single infinite place,
   such as `ℚ` or an imaginary quadratic field, a nonzero algebraic integer has absolute value at
   least one under every complex embedding.
+* `NumberField.one_le_norm_of_map_eq_pow`: in such a field, a nonzero complex number whose `n`-th
+  power, `n ≠ 0`, is the image of an algebraic integer has absolute value at least one.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
@@ -150,7 +156,7 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 public section
 
 open NumberField NumberField.InfinitePlace
-open scoped ComplexOrder
+open scoped ComplexOrder Polynomial
 
 namespace NumberField
 
@@ -160,6 +166,12 @@ variable {K : Type*} [Field K]
 noncomputable abbrev InfinitePlace.realEmbedding [IsTotallyReal K] (w : InfinitePlace K) :
     K →+* ℝ :=
   embedding_of_isReal (IsTotallyReal.isReal w)
+
+/-- At a real place `w`, an element whose real embedding is nonnegative has that embedding as its
+absolute value. -/
+theorem InfinitePlace.apply_eq_embedding_of_isReal_of_nonneg {w : InfinitePlace K} (hw : w.IsReal)
+    {x : K} (hx : 0 ≤ embedding_of_isReal hw x) : w x = embedding_of_isReal hw x := by
+  rw [← norm_embedding_of_isReal hw, Real.norm_of_nonneg hx]
 
 /-- Every ring homomorphism `σ : K →+* ℝ` is the real embedding of a real infinite place: the
 place of `σ` followed by `ℝ → ℂ`. -/
@@ -310,6 +322,15 @@ theorem isTotallyComplex_of_sq_ratCast_of_neg [Algebra ℚ K] {x : K} {r : ℚ}
     (hx2 : x ^ 2 = algebraMap ℚ K r)
     (hr : r < 0) : IsTotallyComplex K :=
   isTotallyComplex_of_pow_eq_of_neg even_two (fun _ _ ↦ by simpa using hr) hx2
+
+/-- **A root of a rational polynomial without real roots forces total complexity.** If some `x : K`
+is a root of `P : ℚ[X]` and `P` has no real root, then every infinite place of `K` is complex: a
+real embedding would send `x` to a real root of `P`. -/
+theorem isTotallyComplex_of_aeval_eq_zero_of_forall_aeval_ne_zero [Algebra ℚ K] {P : ℚ[X]} {x : K}
+    (hx : Polynomial.aeval x P = 0) (hP : ∀ y : ℝ, Polynomial.aeval y P ≠ 0) :
+    IsTotallyComplex K := by
+  refine ⟨fun w ↦ not_isReal_iff_isComplex.1 fun hw ↦ hP (embedding_of_isReal hw x) ?_⟩
+  rw [← RingHom.toRatAlgHom_apply, Polynomial.aeval_algHom_apply, hx, map_zero]
 
 /-- **An algebraically closed field is totally complex**: a real embedding would send a square
 root of `-1` to a real number whose square is `-1`. -/
@@ -481,6 +502,20 @@ theorem one_le_norm_of_card_infinitePlace_eq_one (hK : Fintype.card (InfinitePla
   have : Subsingleton (InfinitePlace K) := Fintype.card_le_one_iff_subsingleton.mp hK.le
   simpa only [InfinitePlace.apply] using InfinitePlace.one_le_of_lt_one (w := InfinitePlace.mk σ)
     hx fun w hw ↦ (hw (Subsingleton.elim w _)).elim
+
+/-- **Powers of images of algebraic integers.** If `K` has a single infinite place, `n ≠ 0`, and
+the image of an algebraic integer of `K` under a complex embedding is `z ^ n` with `z ≠ 0`, then
+`1 ≤ ‖z‖`, since a nonzero algebraic integer of `K` has image of absolute value at least one
+(`NumberField.one_le_norm_of_card_infinitePlace_eq_one`). -/
+theorem one_le_norm_of_map_eq_pow (hK : Fintype.card (InfinitePlace K) = 1) {σ : K →+* ℂ}
+    {x : 𝓞 K} {z : ℂ} {n : ℕ} (hx : σ x = z ^ n) (hz : z ≠ 0) (hn : n ≠ 0) : 1 ≤ ‖z‖ := by
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    exact pow_ne_zero n hz (by simp [← hx])
+  have h1 := one_le_norm_of_card_infinitePlace_eq_one hK σ hx0
+  rw [hx, norm_pow] at h1
+  by_contra! hz1
+  exact h1.not_gt (pow_lt_one₀ (norm_nonneg _) hz1 hn)
 
 end NumberField
 

@@ -54,6 +54,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   for the dimension `d`, lies in `[0, 1]`.
 * `ENNReal.natCast_add_one_lt_of_le_one_sub_div`: if `0 < β ≤ 1 - (n + 1) / q` with `q ≠ 0`, then
   `n + 1 < q`. These are the exponent conditions of the `C^{1,β}` estimates with an `L^q` datum.
+* `ENNReal.exists_ne_top_le_and_lt_one_sub_div`: for `p ≠ ∞` and `β < 1`, some finite `q ≥ p`
+  has `β < 1 - n / q`, so a Hölder exponent below `1` is reached with a finite exponent.
 * `ENNReal.natCast_lt_natCast_mul_iff`: `(n : ℝ≥0∞) < k * p ↔ (n : ℝ) * p.toReal⁻¹ < k` for
   `p ≠ 0`.
 * `ENNReal.toNNReal_one_sub_div_pos`: `0 < (1 - a / b).toNNReal` for `a < b`.
@@ -301,6 +303,20 @@ theorem natCast_add_one_lt_of_le_one_sub_div (n : ℕ) {β : ℝ} (hβ : 0 < β)
     refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
     rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
     exact (div_lt_one hq0).1 (by linarith)
+
+/-- A finite exponent `q ≥ p` brings the Hölder exponent `1 - n / q` above any `β < 1`: if
+`p ≠ ∞` and `β < 1`, some finite `q ≥ p` has `β < 1 - n / q`. -/
+theorem exists_ne_top_le_and_lt_one_sub_div (n : ℕ) {p : ℝ≥0∞} (hp : p ≠ ∞) {β : ℝ≥0∞}
+    (hβ : β < 1) : ∃ q ≠ ∞, p ≤ q ∧ β < 1 - n / q := by
+  have h0 : 1 - β ≠ 0 := (tsub_pos_of_lt hβ).ne'
+  have hmax : max p (n / (1 - β)) < ∞ :=
+    max_lt hp.lt_top (ENNReal.div_lt_top (ENNReal.natCast_ne_top n) h0)
+  obtain ⟨q, hq, hq_top⟩ := exists_between hmax
+  have hnq : (n : ℝ≥0∞) / q < 1 - β :=
+    ENNReal.div_lt_of_lt_mul ((ENNReal.div_lt_iff (.inl h0)
+      (.inl (ENNReal.sub_ne_top ENNReal.one_ne_top))).1 ((le_max_right _ _).trans_lt hq)
+        |>.trans_eq (mul_comm _ _))
+  exact ⟨q, hq_top.ne, (le_max_left _ _).trans hq.le, lt_tsub_comm.1 hnq⟩
 
 /-- For `p ≠ 0` in `ℝ≥0∞` and natural numbers `n` and `k`, `(n : ℝ≥0∞) < k * p` holds if and only
 if `(n : ℝ) * p.toReal⁻¹ < k` (with `∞.toReal⁻¹ = 0`). -/

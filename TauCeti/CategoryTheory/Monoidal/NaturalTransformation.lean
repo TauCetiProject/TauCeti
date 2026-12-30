@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
 # Monoidal natural automorphisms and the category of strong monoidal functors
@@ -34,6 +35,10 @@ A natural transformation between lax monoidal functors that is an epimorphism at
 and compatible with the tensorators is already monoidal: compatibility with the unit comparisons
 follows (`CategoryTheory.NatTrans.IsMonoidal.of_tensor`).
 
+A natural transformation `L ⋙ W ⟶ G` of lax monoidal functors is monoidal if the unit and tensor
+comparisons of `W`, followed by the images under `W` of those of `L`, are compatible with those of
+`G` (`CategoryTheory.NatTrans.IsMonoidal.of_functor_comp`).
+
 For strong monoidal functors, compatibility with the oplax comparisons suffices
 (`CategoryTheory.NatTrans.IsMonoidal.of_oplax`), and conversely a monoidal natural transformation
 between strong monoidal functors commutes with them
@@ -45,7 +50,9 @@ coevaluation (`CategoryTheory.NatTrans.tensorHom_app_comp_μ_map_comp_η` and
 whiskering with a faithful lax monoidal functor whose tensorators are epimorphisms, for instance a
 faithful strong monoidal functor (`CategoryTheory.NatTrans.IsMonoidal.of_whiskerRight`). A monoidal
 isomorphism `F ≅ G ⋙ H.functor` for a monoidal equivalence `H` gives a monoidal isomorphism
-`F ⋙ H.inverse ≅ G` (`CategoryTheory.NatTrans.IsMonoidal.isMonoidal_compInverseIso_hom`).
+`F ⋙ H.inverse ≅ G` (`CategoryTheory.NatTrans.IsMonoidal.isMonoidal_compInverseIso_hom`), and a
+monoidal isomorphism `H.functor ⋙ F ≅ G` gives a monoidal isomorphism `F ≅ H.inverse ⋙ G`
+(`CategoryTheory.NatTrans.IsMonoidal.isMonoidal_isoInverseComp_hom`).
 
 Bundled strong monoidal functors `TauCeti.MonoidalFunctor C D`, with the monoidal natural
 transformations as morphisms, embed fully faithfully into `LaxMonoidalFunctor C D`
@@ -144,6 +151,18 @@ instance {F G H : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] [H.LaxMonoidal] (u : 
 instance {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (u : F ≅ G) [NatTrans.IsMonoidal u.hom] :
     NatTrans.IsMonoidal u.symm.hom :=
   inferInstanceAs (NatTrans.IsMonoidal u.inv)
+
+/-- A natural transformation `τ : L ⋙ W ⟶ G`, where `L`, `W` and `G` are lax monoidal functors, is
+monoidal if it is compatible with the unit and tensor comparisons. Those of `L ⋙ W` are written in
+terms of the comparisons of `L` and `W`. -/
+theorem of_functor_comp {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E] {L : C ⥤ D}
+    {W : D ⥤ E} {G : C ⥤ E} [L.LaxMonoidal] [W.LaxMonoidal] [G.LaxMonoidal] (τ : L ⋙ W ⟶ G)
+    (hε : ε W ≫ W.map (ε L) ≫ τ.app (𝟙_ C) = ε G)
+    (hμ : ∀ X Y, μ W (L.obj X) (L.obj Y) ≫ W.map (μ L X Y) ≫ τ.app (X ⊗ Y) =
+      (τ.app X ⊗ₘ τ.app Y) ≫ μ G X Y) :
+    τ.IsMonoidal where
+  unit := by rw [comp_ε, Category.assoc, hε]
+  tensor X Y := by rw [comp_μ, Category.assoc, hμ]
 
 open Functor.OplaxMonoidal in
 /-- A natural transformation between strong monoidal functors is monoidal if it commutes
@@ -251,6 +270,25 @@ instance isMonoidal_compInverseIso_hom {E : Type u₃} [Category.{v₃} E] [Mono
   have : NatTrans.IsMonoidal H.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal H.unit)
   simp only [Iso.compInverseIso, Iso.trans_hom, Functor.isoWhiskerRight_hom,
     Functor.isoWhiskerLeft_hom, Iso.symm_hom]
+  infer_instance
+
+/-- For a monoidal equivalence `H`, the isomorphism `F ≅ H.inverse ⋙ G` that
+`CategoryTheory.Iso.isoInverseComp` makes from a monoidal isomorphism `H.functor ⋙ F ≅ G` is
+monoidal. -/
+instance isMonoidal_isoInverseComp_hom {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
+    {H : C ≌ D} [H.functor.Monoidal] [H.inverse.Monoidal] [H.IsMonoidal] {F : D ⥤ E} {G : C ⥤ E}
+    [F.LaxMonoidal] [G.LaxMonoidal] (i : H.functor ⋙ F ≅ G) [NatTrans.IsMonoidal i.hom] :
+    NatTrans.IsMonoidal (Iso.isoInverseComp i).hom := by
+  let r := H.laxMonoidalRoundTripIso (LaxMonoidalFunctor.of F)
+  -- Name the composite functor which `r` ends at, so that instance search can see it.
+  let j : F ⟶ H.inverse ⋙ H.functor ⋙ F := r.hom.hom
+  have : NatTrans.IsMonoidal j := r.hom.isMonoidal
+  have h : (Iso.isoInverseComp i).hom = j ≫ Functor.whiskerLeft H.inverse i.hom := by
+    ext X
+    have hj : j.app X = F.map (H.counitIso.inv.app X) :=
+      H.laxMonoidalRoundTripIso_hom_app (LaxMonoidalFunctor.of F) X
+    simp [hj]
+  rw [h]
   infer_instance
 
 /-- The comparison of two right adjoints is monoidal if both adjunctions are
@@ -371,6 +409,13 @@ def isoMk {F G : MonoidalFunctor C D} (e : F.toFunctor ≅ G.toFunctor)
   inv := homMk e.inv
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
+
+/-- A morphism of strong monoidal functors is an isomorphism as soon as its underlying natural
+transformation is one. -/
+theorem isIso_of_isIso_hom_hom {F G : MonoidalFunctor C D} (α : F ⟶ G) [IsIso α.hom.hom] :
+    IsIso α :=
+  have : NatTrans.IsMonoidal (asIso α.hom.hom).hom := α.hom.isMonoidal
+  (isoMk (asIso α.hom.hom)).isIso_hom
 
 variable (C D) in
 /-- The forgetful functor from strong to lax monoidal functors. -/

@@ -86,6 +86,8 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
 * `TauCeti.Toric.IsDelzant.extremePoints_nonempty`: a Delzant polytope has a vertex.
 * `TauCeti.Toric.mem_extremePoints_facetPolyhedron_iff_span_eq_top`: in finite dimension, the
   vertices are the points of the polyhedron at which the active normals span `V`.
+* `TauCeti.Toric.mem_extremePoints_of_span_eq_top`: a point at which valid inequalities with
+  spanning normals are active is a vertex.
 * `TauCeti.Toric.injOn_activeSet_extremePoints_facetPolyhedron`,
   `TauCeti.Toric.finite_extremePoints_facetPolyhedron`: a vertex is determined by its active
   constraints, so a facet polyhedron has finitely many vertices.
@@ -310,6 +312,21 @@ theorem mem_extremePoints_facetPolyhedron_iff_span_eq_top [Finite ι] [FiniteDim
       Submodule.span_le.2 (by rintro _ ⟨j, hj, rfl⟩; exact hw j hj)
     rw [h, top_le_iff, LinearMap.ker_eq_top] at hle
     exact ContinuousLinearMap.coe_injective hle
+
+/-- **A point at which valid inequalities with spanning normals are active is a vertex.** If `v ∈ Δ`
+satisfies `⟨v, i(n)⟩ ≤ ⟨y, i(n)⟩` for all `y ∈ Δ` and all `n` in a set `s` whose image spans `V`,
+then `v` is an extreme point of `Δ`. -/
+theorem mem_extremePoints_of_span_eq_top {s : Set N} {Δ : Set (StrongDual ℝ V)}
+    {v : StrongDual ℝ V} (hv : v ∈ Δ) (hsp : Submodule.span ℝ (i '' s) = ⊤)
+    (hle : ∀ y ∈ Δ, ∀ n ∈ s, v (i n) ≤ y (i n)) : v ∈ Δ.extremePoints ℝ := by
+  refine mem_extremePoints_iff_left.2 ⟨hv, fun y hy z hz ⟨a, b, ha, hb, hab, hv'⟩ ↦ ?_⟩
+  refine ContinuousLinearMap.coe_injective (LinearMap.ext_on hsp ?_)
+  rintro _ ⟨n, hn, rfl⟩
+  have h : a * y (i n) + b * z (i n) = v (i n) := congrArg (fun w : StrongDual ℝ V ↦ w (i n)) hv'
+  have hz' := mul_le_mul_of_nonneg_left (hle z hz n hn) hb.le
+  refine le_antisymm (le_of_mul_le_mul_left ?_ ha) (hle y hy n hn)
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe]
+  linear_combination h + hz' - v (i n) * hab
 
 /-- At a vertex `x`, the active constraints do not all lie in a set `s` of constraints whose
 normals are killed by a nonzero `w ∈ V*`. -/

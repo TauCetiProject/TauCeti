@@ -125,6 +125,14 @@ theorem mk_mul {f g : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (hg : MeromorphicA
     mk (f * g) (hf.mul hg) = mk f hf * mk g hg :=
   Subtype.ext (Germ.coe_mul f g)
 
+/-- The germ of a finite sum of meromorphic functions is the sum of their germs. -/
+@[simp]
+theorem mk_sum {ι : Type*} (s : Finset ι) {f : ι → 𝕜 → 𝕜} (hf : ∀ i, MeromorphicAt (f i) a) :
+    mk (fun z ↦ ∑ i ∈ s, f i z) (.fun_sum fun i _ ↦ hf i) = ∑ i ∈ s, mk (f i) (hf i) := by
+  apply Subtype.ext
+  rw [AddSubmonoidClass.coe_finsetSum, coe_mk, ← Finset.sum_fn]
+  simpa only [coe_mk, Germ.coe_coeRingHom] using map_sum (Germ.coeRingHom (𝓝[≠] a)) f s
+
 /-- The local coordinate germ vanishing at the centre. -/
 def coordinate (a : 𝕜) : meromorphicGerms 𝕜 a :=
   mk (fun z ↦ z - a) ((MeromorphicAt.id a).sub (.const a a))

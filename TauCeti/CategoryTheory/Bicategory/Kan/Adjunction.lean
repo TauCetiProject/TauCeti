@@ -34,6 +34,9 @@ the candidate for the counit. This file gives criteria for `f` to be a left adjo
 * `RightLift.IsKan.isLeftAdjoint_iff_forall_comp`: given the same additional Kan lift `s`, it can be
   tested on the composites `l i ≫ f`, for left adjoints `l i` such that postcomposition with their
   right adjoints jointly reflects isomorphisms between endomorphisms of `a`.
+* `CategoryTheory.Adjunction.bicategoryIsLeftAdjoint_iff_isIso_homEquiv`: if postcomposition with
+  `f` has right adjoint functors on `b ⟶ b` and on `a ⟶ b`, these adjunctions give the two Kan
+  lifts, and the comparison is a transpose under the second adjunction.
 
 The file also shows that for an adjunction `f ⊣ g` each `k : c ⟶ b` has the right Kan lift `k ≫ g`
 along `f` (`Adjunction.isRightKanLift`), that every right Kan lift along a left adjoint is absolute
@@ -200,6 +203,32 @@ theorem IsKan.isLeftAdjoint_tfae_desc (H : t.IsKan) {s : RightLift f (f ≫ 𝟙
     rw [← Hs.fac (t.whisker f), ← comp_whiskerRight_assoc, hη]
     exact Hs.fac (.mk _ β)
   tfae_finish
+
+/-- Let `Gb` and `Ga` be right adjoints of postcomposition with `f : a ⟶ b` on `b ⟶ b` and on
+`a ⟶ b`, and let `ε : Gb (𝟙 b) ≫ f ⟶ 𝟙 b` be the counit at `𝟙 b`. Then `f` is a left adjoint in the
+bicategory if and only if the transpose `f ≫ Gb (𝟙 b) ⟶ Ga f` of `f ◁ ε` is an isomorphism. -/
+theorem _root_.CategoryTheory.Adjunction.bicategoryIsLeftAdjoint_iff_isIso_homEquiv
+    {Gb : (b ⟶ b) ⥤ (b ⟶ a)} {Ga : (a ⟶ b) ⥤ (a ⟶ a)}
+    (adjb : CategoryTheory.Adjunction (postcomp b f) Gb)
+    (adja : CategoryTheory.Adjunction (postcomp a f) Ga) :
+    IsLeftAdjoint f ↔ IsIso (adja.homEquiv (f ≫ Gb.obj (𝟙 b)) f
+      ((α_ f (Gb.obj (𝟙 b)) f).hom ≫
+        f ◁ (adjb.counit.app (𝟙 b) : Gb.obj (𝟙 b) ≫ f ⟶ 𝟙 b) ≫ (ρ_ f).hom)) := by
+  let t : RightLift f (𝟙 b) := .mk (Gb.obj (𝟙 b)) (adjb.counit.app (𝟙 b))
+  let s : RightLift f (f ≫ 𝟙 b) := .mk (Ga.obj (f ≫ 𝟙 b)) (adja.counit.app (f ≫ 𝟙 b))
+  have H : t.IsKan := mkTerminalOfRightAdjoint _ adjb (𝟙 b)
+  have Hs : s.IsKan := mkTerminalOfRightAdjoint _ adja (f ≫ 𝟙 b)
+  have hfac : (postcomp a f).map (Hs.desc (t.whisker f)) ≫ adja.counit.app (f ≫ 𝟙 b) =
+      (α_ f (Gb.obj (𝟙 b)) f).hom ≫ f ◁ (adjb.counit.app (𝟙 b) : Gb.obj (𝟙 b) ≫ f ⟶ 𝟙 b) :=
+    Hs.fac (t.whisker f)
+  have hdesc : Hs.desc (t.whisker f) ≫ Ga.map (ρ_ f).hom =
+      adja.homEquiv (f ≫ Gb.obj (𝟙 b)) f ((α_ f (Gb.obj (𝟙 b)) f).hom ≫
+        f ◁ (adjb.counit.app (𝟙 b) : Gb.obj (𝟙 b) ≫ f ⟶ 𝟙 b) ≫ (ρ_ f).hom) := by
+    rw [← Equiv.symm_apply_eq, adja.homEquiv_naturality_right_symm, adja.homEquiv_counit, hfac]
+    -- `rw` does not see the composites through the objects `(postcomp a f).obj _`.
+    exact Category.assoc _ _ _
+  rw [← hdesc, isIso_comp_right_iff]
+  exact (H.isLeftAdjoint_tfae_desc Hs).out 1 2
 
 /-- Pasting the counit `ε` to a right lift is compatible with a morphism `σ` of right lifts. -/
 private lemma comp_paste_counit {x : B} {l : x ⟶ a} {r : a ⟶ x} (ε : r ≫ l ⟶ 𝟙 a)

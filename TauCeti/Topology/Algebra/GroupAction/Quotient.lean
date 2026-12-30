@@ -13,6 +13,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Maps.IsOpenMap
@@ -104,6 +105,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact`: for an action by
   homeomorphisms of a weakly locally compact space, the orbit space is compact exactly when some
   compact set meets every orbit.
+* `IsOpen.existsUnique_isOpen_isCompact_preimage_quotientMk_orbitRel_eq`: an invariant
+  compact open set is the inverse image of a unique compact open set of the orbit space.
 * `QuotientGroup.compactSpace_of_isCompact_mul_eq_univ`: the specialization of
   `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact` to the right action of a subgroup
   `Γ`: if `K * Γ = G` for a compact set `K`, then `G ⧸ Γ` is compact, for any topology on the
@@ -112,6 +115,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact` to the right action of a
   subgroup `Γ`: in a weakly locally compact group with separately continuous multiplication,
   `G ⧸ Γ` is compact exactly when `K * Γ = G` for a compact set `K`.
+* `QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ`: the same with
+  `Γ * K = G`, when inversion is continuous as well.
 * `MulAction.orbitRel.Quotient.continuousConstSMul_quotientGroup`: if `G` acts on `X` by
   homeomorphisms and `N` is a normal subgroup, then `G ⧸ N` acts on `X ⧸ N` by homeomorphisms.
 * `MulAction.orbitRel.Quotient.continuousSMul_quotientGroup`: if `G` acts continuously on `X` and
@@ -555,6 +560,23 @@ theorem MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact [Continuous
   obtain ⟨g, rfl⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hyx)
   exact ⟨g, hy⟩
 
+open scoped Pointwise in
+/-- For an action of a group on a topological space, a compact open set `U` that is stable under
+the group is the inverse image of a unique compact open set of the orbit space. The action need not
+be continuous. -/
+@[to_additive IsOpen.existsUnique_isOpen_isCompact_preimage_addQuotientMk_addOrbitRel_eq /-- For an
+action of an additive group on a topological space, a compact open set `U` that is stable under the
+group is the inverse image of a unique compact open set of the orbit space. The action need not be
+continuous. -/]
+theorem _root_.IsOpen.existsUnique_isOpen_isCompact_preimage_quotientMk_orbitRel_eq
+    {U : Set X} (hUo : IsOpen U) (hUc : IsCompact U) (hU : ∀ g : G, g • U = U) :
+    ∃! V : Set (Quotient (MulAction.orbitRel G X)), IsOpen V ∧ IsCompact V ∧
+      Quotient.mk (MulAction.orbitRel G X) ⁻¹' V = U := by
+  have hsat := isInvariantBlock_iff_preimage_image_quotientMk.1 fun g ↦ (hU g).subset
+  exact ⟨_, ⟨isQuotientMap_quotient_mk'.isOpen_preimage.1 (hsat.symm ▸ hUo),
+    hUc.image continuous_quotient_mk', hsat⟩, fun V ⟨_, _, hV⟩ ↦
+      Quotient.mk_surjective.preimage_injective (hV.trans hsat.symm)⟩
+
 end Compact
 
 end TauCeti
@@ -604,6 +626,22 @@ theorem compactSpace_iff_exists_isCompact_mul_eq_univ [TopologicalSpace G]
     exact mk_mul_of_mem x (Subgroup.mem_op.1 γ.property)
   · refine ⟨⟨MulOpposite.op (x⁻¹ * y), Subgroup.mem_op.2 (QuotientGroup.eq.1 hyx.symm)⟩, ?_⟩
     rwa [Subgroup.mk_smul, op_smul_eq_mul, mul_inv_cancel_left]
+
+/-- In a weakly locally compact group with separately continuous multiplication and continuous
+inversion, `G ⧸ Γ` is compact exactly when `Γ * K = G` for some compact set `K`: the form of
+`QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ` for the left action of `Γ`. -/
+@[to_additive /-- In a weakly locally compact additive group with separately continuous addition and
+continuous negation, `G ⧸ Γ` is compact exactly when `Γ + K = G` for some compact set `K`: the form
+of `QuotientAddGroup.compactSpace_iff_exists_isCompact_add_eq_univ` for the left action of `Γ`. -/]
+theorem compactSpace_iff_exists_isCompact_coe_mul_eq_univ [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [ContinuousInv G] [WeaklyLocallyCompactSpace G] :
+    CompactSpace (G ⧸ Γ) ↔ ∃ K : Set G, IsCompact K ∧ (Γ : Set G) * K = univ := by
+  rw [compactSpace_iff_exists_isCompact_mul_eq_univ]
+  -- inversion exchanges `K * Γ` and `Γ * K⁻¹`
+  have h (K : Set G) : (Γ : Set G) * K⁻¹ = univ ↔ K * (Γ : Set G) = univ := by
+    rw [← inv_inj, mul_inv_rev, inv_inv, inv_coe_set, inv_univ]
+  exact ⟨fun ⟨K, hK, hKΓ⟩ ↦ ⟨K⁻¹, hK.inv, (h K).mpr hKΓ⟩,
+    fun ⟨K, hK, hΓK⟩ ↦ ⟨K⁻¹, hK.inv, (h K⁻¹).mp (by rwa [inv_inv])⟩⟩
 
 end QuotientGroup
 
