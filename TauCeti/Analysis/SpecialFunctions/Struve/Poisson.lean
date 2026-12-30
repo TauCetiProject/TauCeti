@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
@@ -28,6 +29,9 @@ moments are Beta integrals, compared with the power series of `𝐇_ν` and `�
 * `Complex.struveH_eq_integral`, `Complex.struveL_eq_integral`: Poisson's integrals over `[0, 1]`.
 * `Complex.struveH_eq_integral_sin`, `Complex.struveL_eq_integral_sin`: their trigonometric forms
   over `[0, π/2]`.
+* `Complex.struveH_zero_eq_integral_sin`, `Complex.struveH_one_eq_integral_cos`: the forms
+  `𝐇₀(z) = (2/π) ∫₀^{π/2} sin(z cos θ) dθ` and
+  `𝐇₁(z) = (2/π) (1 − ∫₀^{π/2} cos θ cos(z cos θ) dθ)`.
 
 The proofs are adapted from `DLMF/Struve/Poisson.lean` (`struveH_eq_poisson`,
 `struveL_eq_poisson`) and `DLMF/Struve/Representations/Poisson.lean` (`struveH_trig_integral`,
@@ -140,5 +144,39 @@ theorem struveL_eq_integral_sin {ν : ℂ} (hν : -1 / 2 < ν.re) (z : ℂ) :
   rw [struveL_eq_integral hν,
     integral_one_sub_sq_cpow_mul_eq_integral_sin _ fun t => Complex.sinh (z * t),
     show 2 * (ν - 1 / 2) + 1 = 2 * ν by ring]
+
+/-- Poisson's integral at order zero, in trigonometric form: for every `z`,
+`𝐇₀(z) = (2/π) ∫₀^{π/2} sin (z cos θ) dθ`. -/
+theorem struveH_zero_eq_integral_sin (z : ℂ) :
+    struveH 0 z = 2 / π * ∫ θ in (0 : ℝ)..π / 2, sin (z * Real.cos θ) := by
+  rw [struveH_eq_integral_sin (by norm_num), cpow_zero, zero_add, Gamma_one_half_eq_sqrt,
+    mul_self_ofReal_sqrt Real.pi_pos.le]
+  simp only [mul_zero, cpow_zero, mul_one, div_eq_mul_inv]
+
+/-- Poisson's integral at order one, in trigonometric form and integrated by parts: for every `z`,
+`𝐇₁(z) = (2/π) (1 - ∫₀^{π/2} cos θ cos (z cos θ) dθ)`. -/
+theorem struveH_one_eq_integral_cos (z : ℂ) :
+    struveH 1 z = 2 / π * (1 - ∫ θ in (0 : ℝ)..π / 2, Real.cos θ * cos (z * Real.cos θ)) := by
+  have hderiv (θ : ℝ) : HasDerivAt (fun θ : ℝ ↦ (Real.sin θ : ℂ) * cos (z * Real.cos θ))
+      (Real.cos θ * cos (z * Real.cos θ) + z * (sin (z * Real.cos θ) * Real.sin θ ^ 2)) θ := by
+    have hcos : HasDerivAt (fun θ : ℝ ↦ cos (z * Real.cos θ))
+        (-sin (z * Real.cos θ) * (z * (-Real.sin θ : ℝ))) θ :=
+      (hasDerivAt_cos _).comp θ ((Real.hasDerivAt_cos θ).ofReal_comp.const_mul z)
+    refine ((Real.hasDerivAt_sin θ).ofReal_comp.fun_mul hcos).congr_deriv ?_
+    push_cast
+    ring
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := π / 2)
+    (fun θ _ ↦ hderiv θ) (Continuous.intervalIntegrable (by fun_prop) _ _)
+  rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul] at h
+  simp only [Real.sin_pi_div_two, Real.cos_pi_div_two, Real.sin_zero, ofReal_one, ofReal_zero,
+    zero_mul, mul_zero, cos_zero, mul_one, sub_zero] at h
+  have hG : (√π : ℂ) * Gamma (1 + 1 / 2) = π / 2 := by
+    rw [add_comm, Gamma_add_one _ (by norm_num), Gamma_one_half_eq_sqrt, mul_left_comm,
+      mul_self_ofReal_sqrt Real.pi_pos.le]
+    ring
+  rw [struveH_eq_integral_sin (by norm_num), hG, cpow_one, mul_one, inv_div, ← h]
+  simp only [cpow_ofNat]
+  ring
 
 end Complex
