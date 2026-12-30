@@ -184,10 +184,10 @@ theorem isPregeodesicOn_comp [IsManifold J 2 S] (hL : g.IsNormalOn J F L U)
 /-- **Null generators are null geodesics up to a change of parameter.** Let `L` be a `C¹` null
 normal, on an open set `U`, of a `C²` null hypersurface `F` of a `C¹` nondegenerate metric, and let
 `dF X = L`. Let `σ` be an integral curve of `X` in `U` on an open interval `s`, and `t₀ ∈ s`; the
-point `σ t₀` may lie on the boundary of the hypersurface. There is a change of parameter `φ`, on an
-open interval around `0`, with `φ 0 = t₀`, for which `F ∘ σ ∘ φ` is a geodesic of the Levi-Civita
-connection with initial velocity `L (σ t₀)`, and whose velocity is everywhere null, being a positive
-multiple of `L`. -/
+point `σ t₀` may lie on the boundary of the hypersurface. There is a change of parameter `φ`, from
+an open interval around `0` onto `s`, with `φ 0 = t₀`, for which `F ∘ σ ∘ φ` is a geodesic of the
+Levi-Civita connection with initial velocity `L (σ t₀)`, and whose velocity is everywhere null,
+being a positive multiple of `L`. -/
 theorem exists_isGeodesicOn_comp_of_isMIntegralCurveOn [IsManifold J 2 S]
     (hL : g.IsNormalOn J F L U) (hF : g.IsNullHypersurface J F)
     (hcov : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (hU : IsOpen U) (hF2 : ContMDiffOn J I 2 F U)
@@ -195,7 +195,7 @@ theorem exists_isGeodesicOn_comp_of_isMIntegralCurveOn [IsManifold J 2 S]
       (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) U)
     (hX : ∀ y ∈ U, mfderiv J I F y (X y) = L y) (hσ : IsMIntegralCurveOn σ X s) (hs : IsOpen s)
     (hs' : s.OrdConnected) (hσU : MapsTo σ s U) {t₀ : ℝ} (ht₀ : t₀ ∈ s) :
-    ∃ (φ : ℝ → ℝ) (u : Set ℝ), IsOpen u ∧ u.OrdConnected ∧ 0 ∈ u ∧ φ 0 = t₀ ∧ MapsTo φ u s ∧
+    ∃ (φ : ℝ → ℝ) (u : Set ℝ), IsOpen u ∧ u.OrdConnected ∧ 0 ∈ u ∧ φ 0 = t₀ ∧ φ '' u = s ∧
       ContinuousOn φ u ∧ cov.IsGeodesicOn (F ∘ σ ∘ φ) u ∧
       curveVelocityLift I (F ∘ σ ∘ φ) 0 = TotalSpace.mk' E (F (σ t₀)) (L (σ t₀)) ∧
       ∀ t ∈ u, (g (F (σ (φ t)))).toBilinForm.IsNull (curveVelocity I (F ∘ σ ∘ φ) t) ∧
@@ -214,7 +214,7 @@ theorem exists_isGeodesicOn_comp_of_isMIntegralCurveOn [IsManifold J 2 S]
     exact curveVelocityWithin_comp (γ := F ∘ σ) hφd.hasDerivWithinAt hmaps
       (hFd.comp_mdifferentiableWithinAt _ (hσ _ (hmaps ht)).mdifferentiableWithinAt)
       (hu.uniqueDiffOn t ht)
-  refine ⟨φ, u, hu, hu', h0u, hφ0, hmaps, hφ.continuousOn, hgeo, ?_,
+  refine ⟨φ, u, hu, hu', h0u, hφ0, himage, hφ.continuousOn, hgeo, ?_,
     fun t ht ↦ ⟨?_, deriv φ t, hpos t ht, hvel t ht⟩⟩
   · rw [curveVelocityLift_apply, hvel 0 h0u, hφ1, one_smul, comp_apply, comp_apply, hφ0]
   · rw [hvel t ht]
@@ -253,9 +253,10 @@ theorem exists_isGeodesicOn_comp [IsManifold J 2 S] (hL : g.IsNormalOn J F L U)
     exact ⟨min ε₁ ε₂, lt_min hε₁ hε₂, h₁.mono (Metric.ball_subset_ball (min_le_left _ _)),
       fun t ht ↦ h₂ (Metric.ball_subset_ball (min_le_right _ _) ht)⟩
   -- Reparametrize it to a geodesic.
-  obtain ⟨φ, u, hu, hu', h0u, hφ0, hφu, hφ, hgeo, hvel, hnull⟩ :=
+  obtain ⟨φ, u, hu, hu', h0u, hφ0, himage, hφ, hgeo, hvel, hnull⟩ :=
     hL.exists_isGeodesicOn_comp_of_isMIntegralCurveOn hF hcov hk hU hF2 hL1 hX hσε
       Metric.isOpen_ball (convex_ball 0 ε).ordConnected hσU (Metric.mem_ball_self hε)
+  have hφu : MapsTo φ u (Metric.ball 0 ε) := himage ▸ mapsTo_image φ u
   exact ⟨σ ∘ φ, u, hu, hu', h0u, congrArg σ hφ0, hσU.comp hφu,
     ContinuousOn.comp (fun t ht ↦ (hσε t ht).continuousWithinAt) hφ hφu, hgeo, hvel, hnull⟩
 

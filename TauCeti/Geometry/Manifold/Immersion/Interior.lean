@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
@@ -52,6 +54,8 @@ sends the image point to `L (0, 0) = 0`, a boundary point of the half-space.
   immersion there, provided the image point is interior.
 * `ContMDiffOn.isImmersionAt_of_injective_mfderiv_of_isInteriorPoint`: the same with an injective
   manifold derivative, for a finite-dimensional target model.
+* `Manifold.IsImmersion.comp_subtypeVal_interior`: an immersion of a manifold with boundary or
+  corners restricts to an immersion of its interior, with its charts in the model vector space.
 
 ## References
 
@@ -284,3 +288,61 @@ theorem ContMDiffOn.isImmersionAt_of_injective_mfderiv_of_isInteriorPoint
     (ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hdf)
 
 end Criterion
+
+/-! ### Restriction to the interior -/
+
+section Interior
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  {n : ℕ∞ω} [IsManifold I n M] {f : M → N}
+
+/-- An immersion normal form of `f` at an interior point restricts to one of the restriction of `f`
+to the interior, with the same complement. -/
+theorem Manifold.IsImmersionAtOfComplement.comp_subtypeVal_interior {x : I.interior M}
+    (h : IsImmersionAtOfComplement F I J n f x) :
+    IsImmersionAtOfComplement F 𝓘(𝕜, E) J n (f ∘ (Subtype.val : I.interior M → M)) x := by
+  have : Nonempty (I.interior M) := ⟨x⟩
+  have hc := h.domChart_mem_maximalAtlas
+  have hsymm {v : E} (hv : v ∈ (h.domChart.interiorExtend I).target) :
+      ((h.domChart.interiorExtend I).symm v : M) = h.domChart.symm (I.symm v) :=
+    h.domChart.coe_interiorExtend_symm_apply I hv
+  refine .mk_of_continuousAt (h.continuousAt.comp continuous_subtypeVal.continuousAt) h.equiv
+    (h.domChart.interiorExtend I) h.codChart (by simpa using h.mem_domChart_source)
+    h.mem_codChart_source (OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn _ ?_ ?_)
+    h.codChart_mem_maximalAtlas fun v hv ↦ ?_
+  · refine ((I.contMDiff.comp_contMDiffOn (contMDiffOn_of_mem_maximalAtlas hc)).comp
+      (I.contMDiff_subtypeVal_interior (M := M)).contMDiffOn fun y hy ↦ ?_).congr fun y _ ↦ ?_
+    · simpa using hy
+    · simp
+  · -- A map into the interior is smooth as soon as it is smooth as a map into `M`.
+    refine (I.isLocalDiffeomorph_subtypeVal_interior (M := M)).comp_contMDiffOn_iff
+      (h.domChart.interiorExtend I).continuousOn_symm |>.1 ?_
+    refine ((contMDiffOn_symm_of_mem_maximalAtlas hc).comp
+      (I.contMDiffOn_symm.mono fun v hv ↦ ?_) fun v hv ↦ ?_).congr fun v hv ↦ hsymm hv
+    · rw [OpenPartialHomeomorph.interiorExtend_target] at hv
+      exact interior_subset hv.2
+    · rw [OpenPartialHomeomorph.interiorExtend_target] at hv
+      exact hv.1
+  · have hv' : v ∈ (h.domChart.interiorExtend I).target := by simpa using hv
+    have hvI : v ∈ (h.domChart.extend I).target := by
+      rw [OpenPartialHomeomorph.interiorExtend_target] at hv'
+      rw [OpenPartialHomeomorph.extend_target]
+      exact ⟨hv'.1, interior_subset hv'.2⟩
+    have := h.writtenInCharts hvI
+    simpa [hsymm hv'] using this
+
+/-- **Immersions restrict to the interior.** The restriction of an immersion of a manifold with
+boundary or corners to its interior, with its charts in the model vector space, is an immersion. -/
+theorem Manifold.IsImmersion.comp_subtypeVal_interior (h : IsImmersion I J n f) :
+    IsImmersion 𝓘(𝕜, E) J n (f ∘ (Subtype.val : I.interior M → M)) :=
+  IsImmersionOfComplement.isImmersion fun x ↦
+    (h.isImmersionOfComplement_complement x).comp_subtypeVal_interior
+
+end Interior
