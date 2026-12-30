@@ -93,6 +93,7 @@ theorem contMDiff_uncurry_cutoffSplice (hβ : ContMDiff I 𝓘(ℝ) n β)
     (hf : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) n (uncurry f)) :
     ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
       (fun z : (ℝ × ℝ) × M ↦ cutoffSplice β (f z.1.1) (f z.1.2) z.2) := by
+  -- Rewrite the pointwise splice as a splice of functions through the public evaluation equation.
   rw [show (fun z : (ℝ × ℝ) × M ↦ cutoffSplice β (f z.1.1) (f z.1.2) z.2) =
       cutoffSplice (fun z ↦ β z.2) (fun z ↦ f z.1.1 z.2) (fun z ↦ f z.1.2 z.2) from
     funext fun z ↦ by rw [cutoffSplice_apply, cutoffSplice_apply]]
