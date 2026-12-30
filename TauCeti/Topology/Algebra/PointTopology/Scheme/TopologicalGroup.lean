@@ -149,13 +149,13 @@ noncomputable def affineContinuousMulEquiv (H : Type u) [CommRing H] [Bialgebra 
           (congrArg₂ (fun a b : Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom ↦ a * b)
             (affineHomeomorph_ofConv H x) (affineHomeomorph_ofConv H y)).symm
 
-/-- The point of `Spec H` given by an algebra homomorphism `x` is that of `Spec.homEquivAlgHom`. -/
-private theorem affineContinuousMulEquiv_apply (H : Type u) [CommRing H] [Bialgebra k H]
+/-- The point of `Spec H` given by an algebra homomorphism `x` is that of `Spec.homEquivAlgHom`. The
+two sides are points of `(Spec H).asOver (Spec k)` and of `Spec.algebraMap k H`, whose structure
+morphisms agree by definition only, so use this as a term, not in `rw`. -/
+theorem affineContinuousMulEquiv_apply (H : Type u) [CommRing H] [Bialgebra k H]
     (x : WithConv (H →ₐ[k] R)) :
     affineContinuousMulEquiv k R H x = Spec.homEquivAlgHom.symm x.ofConv :=
-  -- By definition `affineContinuousMulEquiv` is `affineHomeomorph` on points. The structure
-  -- morphism of `(Spec H).asOver (Spec k)` is `Spec.algebraMap k H` by definition only, so this
-  -- lemma is used below as a term, not in `rw`.
+  -- By definition `affineContinuousMulEquiv` is `affineHomeomorph` on points.
   have h : affineContinuousMulEquiv k R H x = affineHomeomorph (k := k) (R := R) H x.ofConv := rfl
   h.trans (affineHomeomorph_apply H x.ofConv)
 
