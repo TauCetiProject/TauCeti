@@ -49,8 +49,6 @@ special case of the failure on every nonempty open set
 
 ## Main declarations
 
-* `TauCeti.Wkp.exists_value_eq_gradient_firstOrder`: on an open subset of `ℝ`, the weak derivative
-  `u'` of `u ∈ W^{2,p}` is the value of a class of `W^{1,p}` whose weak derivative is `u''`.
 * `TauCeti.Wkp.ae_norm_gradient_lowerOrder_le_of_mem_w1p0Submodule`: the pointwise bound
   `|u'| ≤ 2 ‖u''‖_{L¹}`.
 * `TauCeti.Wkp.norm_lowerOrder_le_of_mem_w1p0Submodule`: the weak second derivative controls
@@ -94,26 +92,6 @@ theorem integrableOn_iteratedGradient_one_Ioo (u : Wkp volume ⟨Ioo a b, isOpen
   have : IsFiniteMeasure (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) :=
     Real.isFiniteMeasure_restrict_Ioo a b
   exact ((Lp.memLp (iteratedGradient 1 u)).integrable Fact.out).apply_continuousLinearMap 1
-
-/-- **The weak derivative of a `W^{2,p}` function on the line is a `W^{1,p}` function.** On an open
-subset of `ℝ`, the weak gradient of the first-order part of `u ∈ W^{2,p}(Ω)` is the value of a
-class of `W^{1,p}(Ω)`, whose weak gradient is the weak Hessian of `u` evaluated at `1`, with the
-same `Lᵖ` norm. -/
-theorem exists_value_eq_gradient_firstOrder {mu : Measure ℝ} [mu.IsAddHaarMeasure]
-    {Omega : Opens ℝ} (u : Wkp mu Omega p 2) :
-    ∃ w : W1p mu Omega p, W1p.value w = W1p.gradient (firstOrder 1 u) ∧
-      W1p.gradient w =ᵐ[mu.restrict Omega] (fun x => iteratedGradient 1 u x 1) ∧
-        ‖W1p.gradient w‖ = ‖iteratedGradient 1 u‖ := by
-  obtain ⟨w, hw, hgw⟩ := exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq u 1
-  have hval : W1p.value w = W1p.gradient (firstOrder 1 u) := by
-    rw [← value_firstOrder] at hw
-    exact Lp.ext (hw.ae_eq (W1p.hasWeakLineDerivOn_one _))
-  have hgrad : W1p.gradient w =ᵐ[mu.restrict Omega] fun x => iteratedGradient 1 u x 1 := by
-    simpa using hgw 1
-  refine ⟨w, hval, hgrad, Lp.norm_eq_norm_of_ae_eq ?_⟩
-  filter_upwards [hgrad] with x hx
-  rw [hx, ← ContinuousLinearMap.norm_toSpanSingleton (𝕜 := ℝ),
-    ContinuousLinearMap.toSpanSingleton_apply_map_one]
 
 /-- The weak derivative of `u ∈ W^{2,p}(a, b)` with first-order part in `W^{1,p}_0(a, b)` is
 bounded almost everywhere by twice the `L¹` norm of the weak Hessian: it is a constant plus the

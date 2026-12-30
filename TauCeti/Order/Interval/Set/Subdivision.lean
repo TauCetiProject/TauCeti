@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+public import Mathlib.Algebra.Order.Group.Unbundled.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Fintype.Basic
@@ -212,6 +213,16 @@ theorem exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last {α : Type*} [Linea
     (hb : s (Fin.last N) = b) (hx : x ∈ Icc a b) :
     ∃ i : Fin N, x ∈ Icc (s i.castSucc) (s i.succ) :=
   exists_mem_Icc_castSucc_succ s (ne_zero_of_map_zero_of_map_last hab ha hb) (ha ▸ hb ▸ hx)
+
+/-- A bound for the cell widths of a mesh of a nondegenerate interval is nonnegative: there is at
+least one cell. -/
+theorem nonneg_of_forall_succ_sub_castSucc_le {α : Type*} [AddGroup α] [LinearOrder α]
+    [AddRightMono α] {a b h : α} {N : ℕ} {t : Fin (N + 1) → α}
+    (hab : a < b) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b)
+    (hh : ∀ i : Fin N, t i.succ - t i.castSucc ≤ h) : 0 ≤ h := by
+  obtain ⟨i, hi₁, hi₂⟩ := exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last hab.ne ht0 ht1
+    (left_mem_Icc.2 hab.le)
+  exact (sub_nonneg.2 (hi₁.trans hi₂)).trans (hh i)
 
 /-- Every point of a monotone subdivision `s` from `a` to `b` lies in `[a, b]`. -/
 theorem _root_.Monotone.mem_Icc_of_map_zero_of_map_last {α : Type*} [Preorder α]

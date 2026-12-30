@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
-public import TauCeti.NumericalAnalysis.Enclosure.InterpolationProjection
+public import TauCeti.NumericalAnalysis.Enclosure.Interpolation.Projection
+import TauCeti.Analysis.Fourier.TwistedWirtinger
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
-import TauCeti.Analysis.Sobolev.Wkp.Interval
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Wirtinger
 import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
@@ -61,14 +61,6 @@ namespace TauCeti
 
 variable {a b h : ℝ} {N : ℕ} {t : Fin (N + 1) → ℝ}
 
-/-- A bound for the cell widths of a mesh of a nondegenerate interval is nonnegative: there is at
-least one cell. -/
-private theorem nonneg_of_forall_sub_le (hab : a < b) (ht0 : t 0 = a) (ht1 : t (Fin.last N) = b)
-    (hh : ∀ i : Fin N, t i.succ - t i.castSucc ≤ h) : 0 ≤ h := by
-  obtain ⟨i, hi₁, hi₂⟩ := exists_mem_Icc_castSucc_succ_of_map_zero_of_map_last hab.ne ht0 ht1
-    (left_mem_Icc.2 hab.le)
-  exact (sub_nonneg.2 (hi₁.trans hi₂)).trans (hh i)
-
 /-- **The `L²` error of piecewise linear interpolation in terms of its derivative.** On a mesh
 `a = t₀ < ⋯ < t_N = b` with cells of width at most `h`, every `u ∈ H¹(a, b)` satisfies
 `‖u - I u‖ ≤ (h / π) ‖(u - I u)'‖` in `L²(a, b)`. -/
@@ -77,32 +69,42 @@ theorem W1p.norm_value_sub_pwLinearInterpolation_le (hab : a < b) (ht : StrictMo
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
     ‖W1p.value (u - W1p.pwLinearInterpolation hab t u)‖ ≤
       h / π * ‖W1p.gradient (u - W1p.pwLinearInterpolation hab t u)‖ := by
-  have hh0 : 0 ≤ h := nonneg_of_forall_sub_le hab ht0 ht1 hh
+  have hh0 : 0 ≤ h := nonneg_of_forall_succ_sub_castSucc_le hab ht0 ht1 hh
   have hmem := ht.monotone.mem_Icc_of_map_zero_of_map_last ht0 ht1
   have hle (i : Fin N) : t i.castSucc ≤ t i.succ := ht.monotone i.castSucc_le_succ
   have hsub (i : Fin N) : uIcc (t i.castSucc) (t i.succ) ⊆ uIcc a b :=
     uIcc_subset_uIcc (Icc_subset_uIcc (hmem _)) (Icc_subset_uIcc (hmem _))
-  -- the error vanishes at every node
-  have he (j : Fin (N + 1)) : intervalRepresentativeL hab (u - W1p.pwLinearInterpolation hab t u)
-      (projIcc a b hab.le (t j)) = 0 := by
+  let e := fun s ↦ intervalRepresentativeL hab (u - W1p.pwLinearInterpolation hab t u)
+    (projIcc a b hab.le s)
+  have he (j : Fin (N + 1)) : e (t j) = 0 := by
     have hj :=
-      iccExtend_intervalRepresentativeL_pwLinearInterpolation_apply_node hab ht ht0 ht1 u j
-    rw [IccExtend_of_mem _ _ (hmem j), IccExtend_of_mem _ _ (hmem j)] at hj
-    rw [projIcc_of_mem hab.le (hmem j), map_sub, sub_apply, hj, sub_self]
+      iccExtend_intervalRepresentativeL_sub_pwLinearInterpolation_apply_node hab ht ht0 ht1 u j
+    rw [IccExtend_apply] at hj
+    exact hj
   have hac := absolutelyContinuousOnInterval_intervalRepresentativeL hab
     (u - W1p.pwLinearInterpolation hab t u)
   have hd := intervalIntegrable_deriv_intervalRepresentativeL_sq hab
     (u - W1p.pwLinearInterpolation hab t u)
-  have hsq : IntervalIntegrable (fun s ↦ intervalRepresentativeL hab
-      (u - W1p.pwLinearInterpolation hab t u) (projIcc a b hab.le s) ^ 2) volume a b :=
+  have hsq : IntervalIntegrable (fun s ↦ e s ^ 2) volume a b :=
     ((continuous_intervalRepresentativeL_projIcc hab _).pow 2).intervalIntegrable _ _
-  -- Wirtinger's inequality on one cell
-  have hcell (i : Fin N) := ((hac.mono (hsub i)).integral_sq_le_integral_deriv_sq_of_eq_zero
-    (hle i) (he _) (he _) (hd.mono_set (hsub i))).trans
-      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀
-        (div_nonneg (sub_nonneg.2 (hle i)) Real.pi_pos.le)
-          (div_le_div_of_nonneg_right (hh i) Real.pi_pos.le) 2)
-        (intervalIntegral.integral_nonneg (hle i) fun _ _ ↦ sq_nonneg _))
+  -- Zero endpoint values give the antiperiodic boundary condition on each cell.
+  have hcell (i : Fin N) :
+      ∫ s in t i.castSucc..t i.succ, e s ^ 2 ≤
+        (h / π) ^ 2 * ∫ s in t i.castSucc..t i.succ, deriv e s ^ 2 := by
+    have hi := ht i.castSucc_lt_succ
+    have ha := hac.mono (hsub i)
+    have hw := mul_integral_norm_sq_le_integral_norm_sq_of_eq_neg hi (g := e) (g' := deriv e)
+      ha (by
+        filter_upwards [ha.ae_differentiableAt] with s hs h
+        exact (hs (uIoc_subset_uIcc h)).hasDerivAt)
+      ((memLp_two_iff_integrable_sq (measurable_deriv e).aestronglyMeasurable).2
+        (hd.mono_set (hsub i)).1) (by rw [he, he, neg_zero])
+    simp only [Real.norm_eq_abs, sq_abs] at hw
+    rw [← inv_div, inv_pow, inv_mul_le_iff₀ (pow_pos (div_pos (sub_pos.2 hi) Real.pi_pos) _)] at hw
+    exact hw.trans (mul_le_mul_of_nonneg_right (pow_le_pow_left₀
+      (div_nonneg (sub_nonneg.2 (hle i)) Real.pi_pos.le)
+      (div_le_div_of_nonneg_right (hh i) Real.pi_pos.le) 2)
+      (intervalIntegral.integral_nonneg (hle i) fun _ _ ↦ sq_nonneg _))
   have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hcell i
   rw [← Finset.mul_sum,
     TauCeti.intervalIntegral.sum_integral_adjacent_intervals_fin t fun i ↦ hsq.mono_set (hsub i),
@@ -146,7 +148,7 @@ theorem Wkp.norm_gradient_firstOrder_sub_pwLinearInterpolation_le (hab : a < b)
           (neg_le_abs _).trans (abs_real_inner_le_norm _ _)
       _ ≤ ‖W1p.gradient w‖ * (h / π * ‖W1p.gradient e‖) := by gcongr
       _ = h / π * ‖W1p.gradient w‖ * ‖W1p.gradient e‖ := by ring
-  have hh0 : 0 ≤ h := nonneg_of_forall_sub_le hab ht0 ht1 hh
+  have hh0 : 0 ≤ h := nonneg_of_forall_succ_sub_castSucc_le hab ht0 ht1 hh
   rw [← hwn]
   rcases (norm_nonneg (W1p.gradient e)).eq_or_lt with h0 | h0
   · rw [← h0]
@@ -162,7 +164,7 @@ theorem Wkp.norm_value_firstOrder_sub_pwLinearInterpolation_le (hab : a < b)
     (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ 2 2) :
     ‖W1p.value (Wkp.firstOrder 1 u - W1p.pwLinearInterpolation hab t (Wkp.firstOrder 1 u))‖ ≤
       (h / π) ^ 2 * ‖Wkp.iteratedGradient 1 u‖ := by
-  have hh0 : 0 ≤ h := nonneg_of_forall_sub_le hab ht0 ht1 hh
+  have hh0 : 0 ≤ h := nonneg_of_forall_succ_sub_castSucc_le hab ht0 ht1 hh
   rw [sq, mul_assoc]
   exact (W1p.norm_value_sub_pwLinearInterpolation_le hab ht ht0 ht1 hh _).trans
     (mul_le_mul_of_nonneg_left
