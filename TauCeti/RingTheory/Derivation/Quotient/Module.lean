@@ -52,4 +52,39 @@ theorem IsDifferentialModuleMap.quotient [Differential R] (hD : IsDifferentialMo
     rw [← Submodule.Quotient.mk_smul, quotientDifferential_mk, hD.leibniz, quotientDifferential_mk]
     simp
 
+/-- Iterates of the quotient differential act on coset representatives by iterating `D`. -/
+@[simp]
+theorem quotientDifferential_iterate_mk (hN : ∀ m ∈ N, D m ∈ N) (n : ℕ) (m : M) :
+    (quotientDifferential D N hN)^[n] (Submodule.Quotient.mk m) =
+      Submodule.Quotient.mk (D^[n] m) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, quotientDifferential_mk]
+
+/-- The quotient differential of the zero map is zero. -/
+@[simp]
+theorem quotientDifferential_zero :
+    quotientDifferential (0 : M →+ M) N (fun _ _ ↦ N.zero_mem) = 0 := by
+  ext x
+  obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective N x
+  simp
+
+/-- The quotient differential preserves addition of `N`-stable additive endomorphisms. -/
+theorem quotientDifferential_add {D₁ D₂ : M →+ M} (h₁ : ∀ m ∈ N, D₁ m ∈ N)
+    (h₂ : ∀ m ∈ N, D₂ m ∈ N) :
+    quotientDifferential (D₁ + D₂) N (fun m hm ↦ N.add_mem (h₁ m hm) (h₂ m hm)) =
+      quotientDifferential D₁ N h₁ + quotientDifferential D₂ N h₂ := by
+  ext x
+  obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective N x
+  simp [← Submodule.Quotient.mk_add]
+
+/-- The quotient differential preserves negation of `N`-stable additive endomorphisms. -/
+theorem quotientDifferential_neg (hN : ∀ m ∈ N, D m ∈ N) :
+    quotientDifferential (-D) N (fun m hm ↦ by simpa using N.neg_mem (hN m hm)) =
+      -quotientDifferential D N hN := by
+  ext x
+  obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective N x
+  simp [← Submodule.Quotient.mk_neg]
+
 end TauCeti
