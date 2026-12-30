@@ -10,6 +10,7 @@ public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 public import TauCeti.Probability.Distributions.Gibbs.Potential
 import TauCeti.Analysis.Calculus.MeanValue.SquaredDerivative
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.Entropy.Convergence
 import TauCeti.MeasureTheory.Integral.Entropy.Exp
 import TauCeti.MeasureTheory.Integral.PrekopaLeindler.UniformConvex
@@ -36,9 +37,11 @@ in particular to those that are bounded with a bounded derivative, by
 `MeasureTheory.Measure.LogSobolevInequality.apply_of_contDiff_one` and
 `MeasureTheory.Measure.LogSobolevInequality.apply_of_bounded`.
 
-The proof is that of Bobkov and Ledoux. Let `g` be differentiable and bounded, and let `‖∇g‖` be
-bounded and uniformly continuous. For small `s > 0`, strong convexity and the Prékopa–Leindler
-inequality at the weight `s / (1 + s)` give
+The proof is that of Bobkov and Ledoux. Let `g` be differentiable, and let `‖∇g‖` be bounded and
+uniformly continuous. All exponential moments of `g` are finite
+(`StrongConvexOn.integrable_exp_mul_tilted_of_lipschitzWith`), by the Prékopa–Leindler inequality
+at the weight `1 / 2` applied to truncations of `t g` and `-t g`. For small `s > 0`, strong
+convexity and the Prékopa–Leindler inequality at the weight `s / (1 + s)` give
 
 `(∫ exp ((1 + s) g) dπ) ^ (1 / (1 + s)) ≤ ∫ exp (g + s (‖∇g‖² + ε) / (2 κ)) dπ`.
 
@@ -69,7 +72,7 @@ The formal development follows that of the Poincaré inequality in
 public section
 
 open Filter MeasureTheory Set TauCeti
-open scoped ContDiff Topology
+open scoped ContDiff NNReal Topology
 
 namespace StrongConvexOn
 
@@ -123,33 +126,84 @@ private theorem eventually_integral_exp_rpow_le (hV : StrongConvexOn s κ V) (h�
 
 variable [OpensMeasurableSpace E]
 
+/-- **Exponential integrability of Lipschitz functions.** Let the measure `ν` with the
+Prékopa–Leindler property at the weight `1 / 2` be carried by `s`, and let `V` be `κ`-strongly
+convex on `s` with `κ > 0`. Every real exponential moment of a Lipschitz function is finite under
+the tilted measure with density proportional to `exp (-V)` against `ν`. The space may be
+infinite-dimensional. -/
+theorem integrable_exp_mul_tilted_of_lipschitzWith (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
+    (hν : ν.HasPrekopaLeindler 2⁻¹) (hs : ∀ᵐ x ∂ν, x ∈ s) {g : E → ℝ} {K : ℝ≥0}
+    (hg : LipschitzWith K g) (t : ℝ) :
+    Integrable (fun x ↦ Real.exp (t * g x)) (ν.tilted fun x ↦ -V x) := by
+  rcases eq_zero_or_isProbabilityMeasure (ν.tilted fun x ↦ -V x) with h0 | _
+  · simp [h0]
+  have hgc := hg.continuous
+  -- Exponentials of continuous functions that are bounded above are integrable.
+  have hint {u : E → ℝ} (hu : Continuous u) {b : ℝ} (hb : ∀ x, u x ≤ b) :
+      Integrable (fun x ↦ Real.exp (u x)) (ν.tilted fun x ↦ -V x) := by
+    simpa only [one_mul] using
+      ProbabilityTheory.integrable_exp_mul_of_le 1 b zero_le_one hu.aemeasurable (.of_forall hb)
+  -- Prékopa–Leindler for `t g` cut off at `n`, `-t g` cut off at `0`, and a constant.
+  have hPL (n : ℕ) := hV.integral_exp_rpow_mul_integral_exp_rpow_le hν (by norm_num) (by norm_num)
+    hs (u := fun x ↦ min (t * g x) n) (v := fun x ↦ min (-(t * g x)) 0)
+    (w := fun _ ↦ (|t| * K) ^ 2 / (2 * κ)) (integrable_const _) fun x _ y _ ↦ by
+      have hinc : t * g x - t * g y ≤ |t| * K * ‖x - y‖ := by
+        rw [← mul_sub, mul_assoc]
+        refine (le_abs_self _).trans ?_
+        rw [abs_mul]
+        gcongr
+        simpa only [dist_eq_norm, Real.norm_eq_abs] using hg.dist_le_mul x y
+      have hsq : |t| * K * ‖x - y‖ / 2 ≤
+          (|t| * K) ^ 2 / (2 * κ) + κ / 8 * ‖x - y‖ ^ 2 := by
+        have h : 0 ≤ (2 * (|t| * K) - κ * ‖x - y‖) ^ 2 / (8 * κ) := by positivity
+        field_simp at h ⊢
+        linarith
+      have h₁ := min_le_left (t * g x) (n : ℝ)
+      have h₂ := min_le_left (-(t * g y)) 0
+      norm_num
+      linarith
+  have hpos := integral_exp_pos (hint (u := fun x ↦ min (-(t * g x)) 0) (by fun_prop)
+    fun x ↦ min_le_right _ _)
+  -- The bound does not depend on `n`, so Fatou's lemma applies.
+  refine integrable_of_tendsto_of_integral_le (l := atTop)
+    (F := fun (n : ℕ) x ↦ Real.exp (min (t * g x) n))
+    (.of_forall fun n ↦ hint (by fun_prop) fun x ↦ min_le_right _ _)
+    (.of_forall fun _ ↦ .of_forall fun _ ↦ (Real.exp_pos _).le)
+    (.of_forall fun x ↦ tendsto_const_nhds.congr' ?_) (.of_forall fun n ↦ ?_)
+    (D := (Real.exp ((|t| * K) ^ 2 / (2 * κ)) / (∫ x, Real.exp (min (-(t * g x)) 0)
+      ∂ν.tilted fun x ↦ -V x) ^ (2⁻¹ : ℝ)) ^ (2 : ℝ))
+  · filter_upwards [eventually_ge_atTop ⌈t * g x⌉₊] with n hn
+    rw [min_eq_left (Nat.ceil_le.1 hn)]
+  · have h := hPL n
+    rw [integral_const, probReal_univ, one_smul, ← le_div_iff₀ (by positivity),
+      show (1 : ℝ) - 2⁻¹ = 2⁻¹ by norm_num] at h
+    rwa [Real.rpow_inv_le_iff_of_pos (integral_nonneg fun _ ↦ (Real.exp_pos _).le)
+      (by positivity) two_pos] at h
+
 /-- **The exponential form of the Bakry–Émery inequality.** Let the measure `ν` with the
 Prékopa–Leindler property be carried by `s`, let `V` be `κ`-strongly convex on `s` with `κ > 0`, and
 let `π` be the tilted measure with density proportional to `exp (-V)` against `ν`. If `g` is
-bounded and differentiable, and `‖∇g‖` is bounded and uniformly continuous, then
-`Ent_π(exp g) ≤ (2 κ)⁻¹ ∫ ‖∇g‖² exp g dπ`. The space may be infinite-dimensional. The function
-`exp (-V)` is not assumed to be integrable: if it is not, `π` is zero. -/
+differentiable, and `‖∇g‖` is bounded and uniformly continuous, then
+`Ent_π(exp g) ≤ (2 κ)⁻¹ ∫ ‖∇g‖² exp g dπ`. The function `g` may be unbounded: `exp g` is integrable
+because `g` is Lipschitz (`StrongConvexOn.integrable_exp_mul_tilted_of_lipschitzWith`). The space
+may be infinite-dimensional. The function `exp (-V)` is not assumed to be integrable: if it is not,
+`π` is zero. -/
 theorem entropy_tilted_exp_le (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
     (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) (hs : ∀ᵐ x ∂ν, x ∈ s)
-    {g : E → ℝ} (hg : Differentiable ℝ g) {M L : ℝ} (hM : ∀ x, ‖g x‖ ≤ M)
-    (hL : ∀ x, ‖fderiv ℝ g x‖ ≤ L) (huc : UniformContinuous fun x ↦ ‖fderiv ℝ g x‖) :
+    {g : E → ℝ} (hg : Differentiable ℝ g) {L : ℝ} (hL : ∀ x, ‖fderiv ℝ g x‖ ≤ L)
+    (huc : UniformContinuous fun x ↦ ‖fderiv ℝ g x‖) :
     (ν.tilted fun x ↦ -V x).entropy (fun x ↦ Real.exp (g x)) ≤
       (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ g x‖ ^ 2 * Real.exp (g x) ∂ν.tilted fun x ↦ -V x := by
   rcases eq_zero_or_isProbabilityMeasure (ν.tilted fun x ↦ -V x) with h0 | _
   · simp [h0]
   have hgc := hg.continuous
   have hDc := huc.continuous
-  -- Exponentials of bounded continuous functions are integrable.
-  have hint {k : E → ℝ} (hk : Continuous k) {B : ℝ} (hB : ∀ x, ‖k x‖ ≤ B) (t : ℝ) :
-      Integrable (fun x ↦ Real.exp (g x + t * k x)) (ν.tilted fun x ↦ -V x) := by
-    refine integrable_exp_of_ae_abs_le (C := M + |t| * B)
-      (by fun_prop : Continuous fun x ↦ g x + t * k x).aemeasurable (.of_forall fun x ↦ ?_)
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul]
-    gcongr
-    exacts [hM x, hB x]
+  -- The function `g` is Lipschitz, so all its exponential moments are finite.
+  have hmul := hV.integrable_exp_mul_tilted_of_lipschitzWith hκ
+    (hν (by norm_num) (by norm_num)) hs (lipschitzWith_of_nnNorm_fderiv_le hg
+      fun x ↦ NNReal.le_toNNReal_of_coe_le (hL x))
   have hexp : Integrable (fun x ↦ Real.exp (g x)) (ν.tilted fun x ↦ -V x) := by
-    simpa using hint hgc hM 0
+    simpa only [one_mul] using hmul 1
   have hsq : Integrable (fun x ↦ ‖fderiv ℝ g x‖ ^ 2 * Real.exp (g x)) (ν.tilted fun x ↦ -V x) :=
     hexp.bdd_mul (c := L ^ 2) (hDc.pow 2).aestronglyMeasurable (.of_forall fun x ↦ by
       rw [norm_pow, norm_norm]
@@ -159,13 +213,14 @@ theorem entropy_tilted_exp_le (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
   have hε {ε : ℝ} (hε : 0 < ε) : (ν.tilted fun x ↦ -V x).entropy (fun x ↦ Real.exp (g x)) ≤
       (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ g x‖ ^ 2 * Real.exp (g x) ∂ν.tilted (fun x ↦ -V x) +
         ε * ((2 * κ)⁻¹ * ∫ x, Real.exp (g x) ∂ν.tilted fun x ↦ -V x) := by
-    have hG := hint (k := fun x ↦ (‖fderiv ℝ g x‖ ^ 2 + ε) / (2 * κ))
-      (((hDc.pow 2).add continuous_const).div_const _)
-      (B := (L ^ 2 + ε) / (2 * κ)) fun x ↦ by
-        rw [Real.norm_of_nonneg (by positivity)]
-        gcongr
-        exact hL x
-    refine (Measure.entropy_exp_le_of_frequently_rpow_le (.of_forall (hint hgc hM))
+    have hG (t : ℝ) : Integrable (fun x ↦
+        Real.exp (g x + t * ((‖fderiv ℝ g x‖ ^ 2 + ε) / (2 * κ)))) (ν.tilted fun x ↦ -V x) := by
+      refine integrable_exp_of_ae_le_add (by fun_prop) hexp (|t| * ((L ^ 2 + ε) / (2 * κ)))
+        (.of_forall fun x ↦ ?_)
+      gcongr
+      exacts [le_abs_self t, hL x]
+    refine (Measure.entropy_exp_le_of_frequently_rpow_le
+      (.of_forall fun t ↦ by simpa only [one_add_mul] using hmul (1 + t))
       (.of_forall hG)
       (hV.eventually_integral_exp_rpow_le hκ hν hs hg hL huc hε hG).frequently).trans_eq ?_
     rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
@@ -195,12 +250,7 @@ private theorem entropy_sq_add_le (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
     (hc.fderiv ℝ).mono fun x hx h ↦ hx (by simp [hD, h])
   have hDcont := hg.continuous_fderiv one_ne_zero
   obtain ⟨L, hL⟩ := hDc.exists_bound_of_continuous hDcont
-  obtain ⟨M, hM⟩ : ∃ M, ∀ x, ‖Real.log (f x ^ 2 + a)‖ ≤ M := by
-    obtain ⟨M, hM⟩ := (hc.comp_left (g := fun u : ℝ ↦ Real.log (u ^ 2 + a) - Real.log a)
-      (by simp)).exists_bound_of_continuous (hg.continuous.sub continuous_const)
-    exact ⟨‖Real.log a‖ + M, fun x ↦
-      norm_le_norm_add_const_of_dist_le ((dist_eq_norm _ _).trans_le (hM x))⟩
-  have hexp := hV.entropy_tilted_exp_le hκ hν hs (hg.differentiable one_ne_zero) hM hL
+  have hexp := hV.entropy_tilted_exp_le hκ hν hs (hg.differentiable one_ne_zero) hL
     (uniformContinuous_norm.comp (hDc.uniformContinuous_of_continuous hDcont))
   simp only [Real.exp_log (hpos _)] at hexp
   refine hexp.trans ?_
