@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 
 /-!
 # Triangular sublevels of two weights
@@ -15,17 +13,14 @@ import Mathlib.Tactic.NormNum
 A strict weight cutoff selects exactly the lattice triangle of total multiplicity at most
 `d` if and only if it separates the heaviest vertex of that triangle from the lightest
 vertex of the next diagonal.
-
-For the two simple orbits of the irrational ellipsoid with actions `1` and `√2`, the cutoff
-`3` therefore selects precisely the six multiplicity pairs of total degree at most two.
 -/
 
 public section
 
 /-- Sharp criterion for a strict weighted sublevel to be a closed lattice triangle.
 The endpoint conditions already force both weights to be positive. -/
-theorem nsmul_add_nsmul_lt_iff_triangle {M : Type*} [AddCommMonoid M] [LinearOrder M]
-    [IsOrderedAddMonoid M] (a b L : M) (d : ℕ) :
+theorem TauCeti.nsmul_add_nsmul_lt_iff_triangle {M : Type*} [AddMonoid M] [LinearOrder M]
+    [AddLeftMono M] [AddRightMono M] (a b L : M) (d : ℕ) :
     (∀ m n : ℕ, m • a + n • b < L ↔ m + n ≤ d) ↔
       d • max a b < L ∧ L ≤ (d + 1) • min a b := by
   constructor
@@ -39,13 +34,13 @@ theorem nsmul_add_nsmul_lt_iff_triangle {M : Type*} [AddCommMonoid M] [LinearOrd
         by simpa using (h 0 (d + 1)).not.mpr (by simp)⟩
   rintro ⟨hu, hl⟩ m n
   have hpos : 0 ≤ min a b := by
-    by_contra! hn
+    refine le_of_not_gt fun hn => ?_
     apply (hu.trans_le hl).not_ge
     rw [succ_nsmul]
     exact (add_le_of_nonpos_right hn.le).trans (by gcongr; exact min_le_max)
   constructor
   · intro h
-    by_contra! hd
+    refine le_of_not_gt fun hd => ?_
     apply h.not_ge
     calc
       L ≤ (d + 1) • min a b := hl
@@ -57,15 +52,3 @@ theorem nsmul_add_nsmul_lt_iff_triangle {M : Type*} [AddCommMonoid M] [LinearOrd
       m • a + n • b ≤ (m + n) • max a b := by rw [add_nsmul]; gcongr <;> simp
       _ ≤ d • max a b := by gcongr
       _ < L := hu
-
-/-- The strict action cutoff at three for weights one and the square root of two. -/
-theorem Real.natCast_add_mul_sqrt_two_lt_three_iff (m n : ℕ) :
-    (m : ℝ) + n * √2 < 3 ↔ m + n ≤ 2 := by
-  have hs := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
-  have h : (1 : ℝ) ≤ √2 := by nlinarith [Real.sqrt_nonneg 2]
-  have ht : ∀ i j : ℕ, i • (1 : ℝ) + j • √2 < 3 ↔ i + j ≤ 2 := by
-    apply (nsmul_add_nsmul_lt_iff_triangle _ _ _ _).mpr
-    rw [max_eq_right h, min_eq_left h]
-    norm_num [nsmul_eq_mul]
-    nlinarith
-  simpa [nsmul_eq_mul] using ht m n
