@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.ComplexNorm
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.DecompositionGroup
 
 /-!
 # Idele classes concentrated at one archimedean place
@@ -43,6 +41,8 @@ All in the namespace `TauCeti.GlobalNumberFields`:
   `ideleClassExtension_realIdeleClassMap_eq_prod_smul`: the extension to `L` of an idele class
   concentrated at one infinite place, as a product over the places above it, and as a product of
   conjugates if `L/K` is Galois.
+* `realIdeleClassMap_injective`, `realIdeleClassMap_inj`: the homomorphism of an infinite place is
+  injective and determines the place.
 * `complexIdeleClassMap_injective`, `complexIdeleClassMap_inj`: an embedding that is not real gives
   an injective homomorphism, and every embedding is determined by its homomorphism.
 -/
@@ -90,8 +90,28 @@ theorem realIdeleClassMap_apply (v : InfinitePlace K) (r : ℝˣ) :
       IdeleClassGroup.ofCompletion (𝓞 K) K v (Units.map (Completion.ofReal v).toMonoidHom r) :=
   (rfl)
 
+/-- The homomorphism `ℝˣ → C_K` of an infinite place is injective. -/
+theorem realIdeleClassMap_injective (v : InfinitePlace K) :
+    Function.Injective (realIdeleClassMap v) :=
+  (IdeleClassGroup.ofCompletion_injective (RingOfIntegers.not_isField K) v).comp
+    (Units.map_injective (Completion.ofReal v).injective)
+
+/-- An infinite place is determined by its homomorphism `ℝˣ → C_K`. -/
+@[simp]
+theorem realIdeleClassMap_inj {v v' : InfinitePlace K} :
+    realIdeleClassMap v = realIdeleClassMap v' ↔ v = v' := by
+  refine ⟨fun h ↦ by_contra fun hne ↦ ?_, fun h ↦ h ▸ rfl⟩
+  let two : ℝˣ := Units.mk0 2 two_ne_zero
+  have h1 : Units.map (Completion.ofReal v).toMonoidHom two = 1 :=
+    IdeleClassGroup.eq_one_of_ofCompletion_eq_ofCompletion (RingOfIntegers.not_isField K) hne
+      (by rw [← realIdeleClassMap_apply, ← realIdeleClassMap_apply, h])
+  have h2 := congrArg Units.val
+    (Units.map_injective (Completion.ofReal v).injective (h1.trans (map_one _).symm))
+  norm_num [two] at h2
+
 /-- The homomorphism of the conjugate embedding is the homomorphism of `τ` composed with complex
 conjugation. -/
+@[simp]
 theorem complexIdeleClassMap_conjugate (τ : K →+* ℂ) (z : ℂˣ) :
     complexIdeleClassMap (conjugate τ) z = complexIdeleClassMap τ (star z) := by
   rw [complexIdeleClassMap_apply (mk_conjugate_eq τ), complexNorm_conjugate rfl,
@@ -129,17 +149,12 @@ theorem complexIdeleClassMap_injective {τ : K →+* ℂ} (hτ : ¬ComplexEmbedd
 theorem complexIdeleClassMap_inj {τ τ' : K →+* ℂ} :
     complexIdeleClassMap τ = complexIdeleClassMap τ' ↔ τ = τ' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  -- At the place of `τ` the values of the two homomorphisms have the same coordinate.
-  have hz (z : ℂˣ) := IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq (RingOfIntegers.not_isField K)
-    (a := IdeleGroup.ofCompletion (𝓞 K) K (mk τ) (complexNorm (mk τ) τ z))
-    (b := IdeleGroup.ofCompletion (𝓞 K) K (mk τ') (complexNorm (mk τ') τ' z))
-    (DFunLike.congr_fun h z) (by simp only [IdeleGroup.toFiniteIdele_ofCompletion])
   have hmk : mk τ = mk τ' := by
     by_contra hne
     let two : ℂˣ := Units.mk0 2 two_ne_zero
-    have h1 : complexNorm (mk τ) τ two = 1 := by
-      rw [← (mk τ).ideleInfiniteCoord_ofCompletion_self (R := 𝓞 K) (complexNorm (mk τ) τ two), hz,
-        ideleInfiniteCoord_ofCompletion_of_ne _ hne]
+    have h1 : complexNorm (mk τ) τ two = 1 :=
+      IdeleClassGroup.eq_one_of_ofCompletion_eq_ofCompletion (RingOfIntegers.not_isField K) hne
+        (DFunLike.congr_fun h two)
     have h2 : extensionEmbeddingOf (mk τ) τ (complexNorm (mk τ) τ two : (mk τ).Completion) = 1 := by
       rw [h1, Units.val_one, map_one]
     rcases (mk τ).isReal_or_isComplex with hv | hv
@@ -170,12 +185,14 @@ of `L` to that of its restriction to `K`. -/
 theorem ideleClassNormMap_complexIdeleClassMap [NumberField K] (τ : L →+* ℂ) (z : ℂˣ) :
     ideleClassNormMap K L (complexIdeleClassMap τ z) =
       complexIdeleClassMap (τ.comp (algebraMap K L)) z := by
-  have : (mk τ).LiesOver (mk (τ.comp (algebraMap K L))) := ⟨congrArg Subtype.val (comap_mk τ _)⟩
+  have : (mk τ).LiesOver (mk (τ.comp (algebraMap K L))) :=
+    liesOver_iff_comap_eq.2 (comap_mk τ _)
   rw [complexIdeleClassMap_apply rfl, complexIdeleClassMap_apply rfl,
     ideleClassNormMap_ofCompletion (mk (τ.comp (algebraMap K L))), normUnits_complexNorm rfl]
 
 /-- An automorphism `g` of `L/K` takes the homomorphism `ℂˣ → C_L` of an embedding `τ` to that of
 `τ ∘ g⁻¹`. -/
+@[simp]
 theorem smul_complexIdeleClassMap (g : L ≃ₐ[K] L) (τ : L →+* ℂ) (z : ℂˣ) :
     g • complexIdeleClassMap τ z = complexIdeleClassMap (τ.comp (g.symm : L →+* L)) z := by
   have hg (x : L) : mk (τ.comp (g.symm : L →+* L)) (g x) = mk τ x := by simp
@@ -223,22 +240,10 @@ theorem ideleClassExtension_realIdeleClassMap_eq_prod_smul [NumberField K] [IsGa
     (ht : Function.Bijective fun i ↦ (t i : (L ≃ₐ[K] L) ⧸ H)) (r : ℝˣ) :
     ideleClassExtension K L (realIdeleClassMap (w.comap (algebraMap K L)) r) =
       ∏ i, t i • realIdeleClassMap w r := by
-  subst hH
-  rw [ideleClassExtension_realIdeleClassMap]
-  simp only [smul_realIdeleClassMap]
-  -- The places above that of `w` are the `t i • w`.
-  let f (i : ι) : {w' : InfinitePlace L // w'.LiesOver (w.comap (algebraMap K L))} :=
-    ⟨t i • w, liesOver_smul _ (t i) w⟩
-  have ht' (g g' : L ≃ₐ[K] L) :
-      (g : (L ≃ₐ[K] L) ⧸ MulAction.stabilizer _ w) = g' ↔ g • w = g' • w := by
-    rw [QuotientGroup.eq, MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, eq_comm]
-  have hf : Function.Bijective f := by
-    refine ⟨fun i j h ↦ ht.1 ((ht' _ _).2 (congrArg Subtype.val h)), fun ⟨w', hw'⟩ ↦ ?_⟩
-    obtain ⟨g, rfl⟩ := exists_smul_eq_of_comap_eq
-      (LiesOver.comap_eq w' (w.comap (algebraMap K L))).symm
-    exact (ht.2 g).imp fun i hi ↦ Subtype.ext ((ht' _ _).1 hi)
-  rw [← finprod_eq_prod_of_fintype]
-  exact (finprod_eq_of_bijective f hf fun i ↦ rfl).symm
+  rw [realIdeleClassMap_apply, ideleClassExtension_ofCompletion_eq_prod_smul _ w hH t ht]
+  refine Finset.prod_congr rfl fun i _ ↦ congrArg (t i • ·) ?_
+  rw [realIdeleClassMap_apply]
+  exact congrArg _ (Units.ext (by simp))
 
 end Extension
 

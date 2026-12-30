@@ -77,10 +77,13 @@ private theorem extensionEmbeddingOf_norm_of_isReal (hv : v.IsReal) (z : ℂ) :
 
 variable (v)
 
-/-- **The norm `ℂˣ → K_vˣ` along a complex embedding.** The extension of `σ` to the completion `K_v`
-makes `ℂ` a finite extension of `K_v`, and this is its norm. At a complex place it inverts the
-extension of `σ` (`extensionEmbeddingOf_complexNorm_of_isComplex`); at a real place it is `z ↦ |z|²`
-(`extensionEmbeddingOf_complexNorm_of_isReal`). -/
+/-- **The norm `ℂˣ → K_vˣ` along a complex embedding** `σ` that induces `v`. The extension of `σ` to
+the completion `K_v` makes `ℂ` a finite extension of `K_v`, and this is its norm. At a complex place
+it inverts the extension of `σ` (`extensionEmbeddingOf_complexNorm_of_isComplex`); at a real place
+it is `z ↦ |z|²` (`extensionEmbeddingOf_complexNorm_of_isReal`).
+
+If `σ` does not induce `v`, this is the norm along the junk value `extensionEmbeddingOf v σ`, which
+does not extend `σ`. -/
 def complexNorm : ℂˣ →ₜ* v.Completionˣ where
   toMonoidHom :=
     letI := (extensionEmbeddingOf v σ).toAlgebra
@@ -96,7 +99,8 @@ def complexNorm : ℂˣ →ₜ* v.Completionˣ where
         (extensionEmbeddingOf_norm_of_isReal σ hv z).symm
     · exact continuous_id.congr fun z ↦ (extensionEmbeddingOf_norm_of_isComplex σ hv z).symm
 
-/-- The norm `ℂˣ → K_vˣ` along `σ` is the norm of the algebra given by the extension of `σ`. -/
+/-- The norm `ℂˣ → K_vˣ` along `σ` is the norm of the algebra given by
+`extensionEmbeddingOf v σ`. -/
 theorem coe_complexNorm (z : ℂˣ) :
     letI := (extensionEmbeddingOf v σ).toAlgebra
     (complexNorm v σ z : v.Completion) = Algebra.norm v.Completion (z : ℂ) :=
@@ -105,7 +109,8 @@ theorem coe_complexNorm (z : ℂˣ) :
 
 variable {v}
 
-/-- At a complex place the norm `ℂˣ → K_vˣ` along `σ` inverts the extension of `σ`. -/
+/-- At a complex place the norm `ℂˣ → K_vˣ` along `σ` inverts
+`extensionEmbeddingOf v σ`. -/
 theorem extensionEmbeddingOf_complexNorm_of_isComplex (hv : v.IsComplex) (z : ℂˣ) :
     extensionEmbeddingOf v σ (complexNorm v σ z : v.Completion) = z := by
   rw [coe_complexNorm, extensionEmbeddingOf_norm_of_isComplex σ hv]
@@ -136,20 +141,6 @@ theorem complexNorm_conjugate {σ : K →+* ℂ} (h : mk σ = v) (z : ℂˣ) :
 section Extension
 
 variable {L : Type*} [Field L] [Algebra K L] {w : InfinitePlace L} [w.LiesOver v] {τ : L →+* ℂ}
-
-/-- For `w` above `v`, the extension to `L_w` of an embedding `τ` of `L` restricts on `K_v` to the
-extension of the restriction of `τ` to `K`. -/
-theorem extensionEmbeddingOf_algebraMap_completion (h : mk τ = w) (x : v.Completion) :
-    extensionEmbeddingOf w τ (algebraMap v.Completion w.Completion x) =
-      extensionEmbeddingOf v (τ.comp (algebraMap K L)) x := by
-  have hv : mk (τ.comp (algebraMap K L)) = v := by
-    rw [← comap_mk, h, LiesOver.comap_eq w v]
-  refine DFunLike.congr_fun (eq_extensionEmbeddingOf hv
-    (f := (extensionEmbeddingOf w τ).comp (algebraMap v.Completion w.Completion))
-    ((continuous_extensionEmbeddingOf w τ).comp (continuous_algebraMap _ _)) fun y ↦ ?_) x
-  rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply K v.Completion w.Completion,
-    IsScalarTower.algebraMap_apply K L w.Completion, extensionEmbeddingOf_algebraMap h,
-    RingHom.comp_apply]
 
 /-- **Transitivity of the norm** in the tower `K_v ⊆ L_w ⊆ ℂ`. -/
 theorem normUnits_complexNorm (h : mk τ = w) (z : ℂˣ) :

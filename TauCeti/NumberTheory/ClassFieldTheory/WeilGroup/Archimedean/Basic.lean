@@ -65,8 +65,9 @@ when they are continuous on `ℂˣ` (`WeilGroupReal.continuous_iff_continuous_co
 * `TauCeti.ClassFieldTheory.WeilGroupReal.exists_includeComplex_or_j_mul`,
   `TauCeti.ClassFieldTheory.WeilGroupReal.j_mul_includeComplex_notMem_range_includeComplex`:
   `W_ℝ` is the disjoint union of `ℂˣ` and `jℂˣ`.
-* `TauCeti.ClassFieldTheory.WeilGroupReal.hom_ext`: homomorphisms out of `W_ℝ` are determined on
-  `ℂˣ` and `j`.
+* `TauCeti.ClassFieldTheory.WeilGroupReal.hom_ext`,
+  `TauCeti.ClassFieldTheory.WeilGroupReal.apply_eq_of_includeComplex_of_j`: homomorphisms out of
+  `W_ℝ` are determined on `ℂˣ` and `j`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.isOpenEmbedding_includeComplex`,
   `TauCeti.ClassFieldTheory.WeilGroupReal.index_range_includeComplex`: `ℂˣ` is an open subgroup
   of `W_ℝ` of index two, with its own topology.
@@ -279,6 +280,13 @@ theorem hom_ext {G : Type*} [MulOneClass G] {f g : WeilGroupReal →* G}
   · exact DFunLike.congr_fun h z
   · rw [map_mul, map_mul, hj]
     exact congrArg _ (DFunLike.congr_fun h z)
+
+/-- The pointwise form of `hom_ext`: two homomorphisms out of `W_ℝ` that agree on `ℂˣ` and at `j`
+agree at every element. -/
+theorem apply_eq_of_includeComplex_of_j {G : Type*} [MulOneClass G] {f g : WeilGroupReal →* G}
+    (h : ∀ z, f (includeComplex z) = g (includeComplex z)) (hj : f j = g j) (x : WeilGroupReal) :
+    f x = g x :=
+  DFunLike.congr_fun (hom_ext (MonoidHom.ext h) hj) x
 
 section lift
 

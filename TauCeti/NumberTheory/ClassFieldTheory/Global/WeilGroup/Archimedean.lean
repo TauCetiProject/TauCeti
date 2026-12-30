@@ -154,8 +154,7 @@ private theorem exists_rightHom_eq_and_sq_eq {τ : L →+* ℂ} {c : Gal(L/K)} (
       IntermediateField.subgroupEquivAlgEquiv H ⟨c, Subgroup.mem_zpowers c⟩
     have hcc : c'.restrictScalars K = c := AlgEquiv.ext fun y ↦ by
       rw [AlgEquiv.restrictScalars_apply, IntermediateField.coe_subgroupEquivAlgEquiv_apply]
-    have hc' : IsConj τ c' := RingHom.ext fun y ↦ by
-      simpa [← hcc] using (hc.eq y).symm
+    have hc' : IsConj τ c' := isConj_restrictScalars_iff.1 (hcc.symm ▸ hc)
     have hsmul (y : IdeleClassGroup (𝓞 L) L) : c' • y = c • y := by
       rw [← ideleClass_restrictScalars_smul K, hcc]
     simp only [← hsmul] at hca ⊢
@@ -199,14 +198,20 @@ theorem relativeComplexWeilMap_apply (τ : L →+* ℂ) (z : WeilGroupComplex) :
       (relativeGlobalWeilExtension K L).inl (complexIdeleClassMap τ z) :=
   (rfl)
 
+/-- The local Weil map of a complex embedding lies over the trivial homomorphism to `Gal(L/K)`. -/
+@[simp]
+theorem rightHom_relativeComplexWeilMap (τ : L →+* ℂ) (z : WeilGroupComplex) :
+    (relativeGlobalWeilExtension K L).rightHom (relativeComplexWeilMap K τ z) = 1 := by
+  rw [relativeComplexWeilMap_apply, rightHom_inl]
+
 /-- The local Weil map `W_ℂ → W_{L/K}` of an embedding that is not real is injective. -/
 theorem relativeComplexWeilMap_injective {τ : L →+* ℂ} (hτ : ¬ComplexEmbedding.IsReal τ) :
     Function.Injective (relativeComplexWeilMap K τ) :=
   (relativeGlobalWeilExtension K L).inl_injective.comp (complexIdeleClassMap_injective hτ)
 
-/-- **Compatibility with the abelianization.** The transfer `W_{L/K} → C_L`, which is the
-isomorphism of the abelianization with the Galois-invariant idele classes, takes the local Weil map
-of `τ` to the homomorphism `ℂˣ → C_K` of the restriction of `τ` to `K`. -/
+/-- **Compatibility with the abelianization.** The transfer `W_{L/K} → C_L`, which induces
+the isomorphism of the abelianization with the Galois-invariant idele classes, takes the local Weil
+map of `τ` to the homomorphism `ℂˣ → C_K` of the restriction of `τ` to `K`. -/
 theorem transfer_relativeComplexWeilMap (τ : L →+* ℂ) (z : WeilGroupComplex) :
     (relativeGlobalWeilExtension K L).transfer (relativeComplexWeilMap K τ z) =
       ideleClassExtension K L (complexIdeleClassMap (τ.comp (algebraMap K L)) z) := by
@@ -237,10 +242,13 @@ section Real
 
 open WeilGroupReal
 
-private theorem apply_eq_of_includeComplex_of_j {G : Type*} [Group G] {f g : WeilGroupReal →* G}
-    (h : ∀ z, f (includeComplex z) = g (includeComplex z)) (hj : f j = g j) (x : WeilGroupReal) :
-    f x = g x :=
-  DFunLike.congr_fun (hom_ext (MonoidHom.ext h) hj) x
+/-- Two homomorphisms out of `W_ℝ` are conjugate by `a` if they are so on `ℂˣ` and at `j`. -/
+private theorem eq_conj_of_includeComplex_of_j {G : Type*} [Group G] {f g : WeilGroupReal →* G}
+    {a : G} (h : ∀ z, f (includeComplex z) = a * g (includeComplex z) * a⁻¹)
+    (hj : f j = a * g j * a⁻¹) (x : WeilGroupReal) : f x = a * g x * a⁻¹ := by
+  have hg (y : WeilGroupReal) : (MulAut.conj a).toMonoidHom.comp g y = a * g y * a⁻¹ := by simp
+  rw [← hg]
+  exact apply_eq_of_includeComplex_of_j (fun z ↦ (h z).trans (hg _).symm) (hj.trans (hg _).symm) x
 
 variable {τ : L →+* ℂ}
 
@@ -314,7 +322,7 @@ theorem relativeRealWeilMap_of_isReal (hτ' : ComplexEmbedding.IsReal τ) (x : W
 
 private theorem rightHom_relativeRealWeilMap_includeComplex (z : WeilGroupComplex) :
     (relativeGlobalWeilExtension K L).rightHom (relativeRealWeilMap hτ (includeComplex z)) = 1 := by
-  rw [relativeRealWeilMap_includeComplex, relativeComplexWeilMap_apply, rightHom_inl]
+  rw [relativeRealWeilMap_includeComplex, rightHom_relativeComplexWeilMap]
 
 /-- **The local Weil map lies over the Galois groups**: the image of `x ∈ W_ℝ` in `Gal(L/K)` is the
 automorphism of `L` that the image of `x` in `Gal(ℂ/ℝ)` induces through `τ`. -/
@@ -399,12 +407,9 @@ theorem exists_eq_conj_relativeRealWeilMap (hτ' : ¬ComplexEmbedding.IsReal τ)
       have : Subsingleton (groupCohomology.H1 (Rep.ofMulDistribMulAction (Subgroup.zpowers c)
         (IdeleClassGroup (𝓞 L) L))) := subsingleton_groupCohomology_one_res_ideleClassRep _
       exact hu.isMulCoboundary₁
-  refine ⟨a, apply_eq_of_includeComplex_of_j (f := φ)
-    (g := (MulAut.conj (S.inl a)).toMonoidHom.comp (relativeRealWeilMap hτ : WeilGroupReal →* _))
-    (fun z ↦ (hφ z).trans ?_) ha⟩
-  refine Eq.trans ?_ (congrArg (S.inl a * · * (S.inl a)⁻¹)
-    (relativeRealWeilMap_includeComplex hτ z).symm)
-  rw [relativeComplexWeilMap_apply]
+  refine ⟨a, eq_conj_of_includeComplex_of_j (f := φ) (a := S.inl a)
+    (g := (relativeRealWeilMap hτ : WeilGroupReal →* _)) (fun z ↦ ?_) ha⟩
+  rw [hφ, MonoidHom.coe_ofClass, relativeRealWeilMap_includeComplex, relativeComplexWeilMap_apply]
   refine (congrArg S.inl (mul_inv_cancel_comm (G := IdeleClassGroup (𝓞 L) L) a _).symm).trans ?_
   rw [map_mul, map_mul, map_inv]
 
@@ -428,24 +433,23 @@ theorem exists_relativeRealWeilMap_eq_conj {τ' : L →+* ℂ}
     rw [relativeRealWeilMap_of_isReal _ hτ'', relativeRealWeilMap_of_isReal _ hτ',
       ← (inducesAction_relativeGlobalWeilExtension K L).inl_smul, smul_realIdeleClassMap, smul_mk]
   · -- Conjugation by `y⁻¹` takes the map of `τ ∘ g⁻¹` to a homomorphism that extends that of `τ`.
-    obtain ⟨a, ha⟩ := exists_eq_conj_relativeRealWeilMap hτ hτ'
-      (φ := (MulAut.conj y⁻¹).toMonoidHom.comp (relativeRealWeilMap (h ▸ hτ) : WeilGroupReal →* _))
-      fun z ↦ by
-        refine (congrArg (y⁻¹ * · * y⁻¹⁻¹) (relativeRealWeilMap_includeComplex _ z)).trans ?_
-        rw [← mul_relativeComplexWeilMap_mul_inv]
-        group
+    let φ : WeilGroupReal →* RelativeGlobalWeilGroup K L :=
+      (MulAut.conj y⁻¹).toMonoidHom.comp (relativeRealWeilMap (h ▸ hτ) : WeilGroupReal →* _)
+    have hφ (x : WeilGroupReal) : φ x = y⁻¹ * relativeRealWeilMap (h ▸ hτ) x * y := by simp [φ]
+    obtain ⟨a, ha⟩ := exists_eq_conj_relativeRealWeilMap hτ hτ' (φ := φ) fun z ↦ by
+      rw [hφ, relativeRealWeilMap_includeComplex, ← mul_relativeComplexWeilMap_mul_inv]
+      group
     have hy : S.rightHom (y * S.inl a) = S.rightHom y := by rw [map_mul, S.rightHom_inl, mul_one]
     refine ⟨y * S.inl a, by rw [hy], fun x ↦ ?_⟩
-    have hx : y⁻¹ * relativeRealWeilMap (h ▸ hτ) x * y⁻¹⁻¹ = _ := ha x
-    refine Eq.trans (by group) ((congrArg (y * · * y⁻¹) hx).trans ?_)
+    refine Eq.trans (by group) ((congrArg (y * · * y⁻¹) ((hφ x).symm.trans (ha x))).trans ?_)
     simp only [S, mul_inv_rev, mul_assoc]
 
 /-! ### Compatibility with the abelianization -/
 
-/-- **Compatibility with the abelianization.** The transfer `W_{L/K} → C_L`, which is the
-isomorphism of the abelianization with the Galois-invariant idele classes, takes the local Weil map
-at a real place `v` to the norm `W_ℝ → ℝˣ`, which is the abelianization of `W_ℝ`, followed by the
-inclusion of `ℝˣ` in `C_K` at `v`. -/
+/-- **Compatibility with the abelianization.** The transfer `W_{L/K} → C_L`, which induces
+the isomorphism of the abelianization with the Galois-invariant idele classes, takes the local Weil
+map at a real place `v` to the norm `W_ℝ → ℝˣ`, which induces the isomorphism of the abelianization
+of `W_ℝ` with `ℝˣ`, followed by the inclusion of `ℝˣ` in `C_K` at `v`. -/
 theorem transfer_relativeRealWeilMap (x : WeilGroupReal) :
     (relativeGlobalWeilExtension K L).transfer (relativeRealWeilMap hτ x) =
       ideleClassExtension K L
@@ -470,9 +474,8 @@ theorem transfer_relativeRealWeilMap (x : WeilGroupReal) :
       S.inl (realIdeleClassMap (mk τ) (-1)) := relativeRealWeilMap_j_pow hτ
     have hout : Function.Bijective fun g : Gal(L/K) ⧸ Subgroup.zpowers (S.rightHom
         (relativeRealWeilMap hτ j)) ↦ (g.out : Gal(L/K) ⧸ Subgroup.zpowers (S.rightHom
-        (relativeRealWeilMap hτ j))) := by
-      simp only [QuotientGroup.out_eq']
-      exact Function.bijective_id
+        (relativeRealWeilMap hτ j))) :=
+      Subgroup.mk_mulEquiv_out_bijective (MulEquiv.refl _) fun _ ↦ Iff.rfl
     have htr := InducesAction.transfer_eq_prod_smul_of_pow_eq (M := IdeleClassGroup (𝓞 L) L)
       (S := S) (e := relativeRealWeilMap hτ j) (a := realIdeleClassMap (mk τ) (-1))
       (inducesAction_relativeGlobalWeilExtension K L)
@@ -526,17 +529,15 @@ private theorem relativeGlobalWeilTransition_relativeRealWeilMap_j_of_isReal {τ
   have hcc : (e c).restrictScalars K =
       (relativeGlobalWeilExtension K M).rightHom (relativeRealWeilMap hτ j) :=
     (he c).trans (restrict_rightHom ..)
-  have hc' : IsConj τ (e c) := RingHom.ext fun y ↦ by
-    simpa [← AlgEquiv.restrictScalars_apply K (e c), hcc] using (hc.eq y).symm
+  have hc' : IsConj τ (e c) := isConj_restrictScalars_iff.1 (hcc.symm ▸ hc)
   have hx : x ^ orderOf c = (S.restrict q.ker).inl (realIdeleClassMap (mk τ) (-1)) :=
     Subtype.ext <| by
       rw [Subgroup.coe_pow, restrict_inl, ← Subgroup.orderOf_coe, restrict_rightHom]
       exact relativeRealWeilMap_j_pow hτ
   have := Fintype.ofFinite (q.ker ⧸ Subgroup.zpowers c)
   have hout : Function.Bijective fun g : q.ker ⧸ Subgroup.zpowers c ↦
-      (g.out : q.ker ⧸ Subgroup.zpowers c) := by
-    simp only [QuotientGroup.out_eq']
-    exact Function.bijective_id
+      (g.out : q.ker ⧸ Subgroup.zpowers c) :=
+    Subgroup.mk_mulEquiv_out_bijective (MulEquiv.refl _) fun _ ↦ Iff.rfl
   rw [InducesAction.transfer_eq_prod_smul_of_pow_eq (M := IdeleClassGroup (𝓞 M) M)
       (GroupExtension.InducesAction.restrict (M := IdeleClassGroup (𝓞 M) M) hS q.ker) hx _ hout,
     ← comap_mk, ideleClassExtension_realIdeleClassMap_eq_prod_smul (mk τ)

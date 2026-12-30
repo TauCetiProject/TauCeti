@@ -58,6 +58,8 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
   conjugation, is totally complex.
 * `NumberField.ComplexEmbedding.IsConj.zpowers_eq_stabilizer_mk`: the complex conjugation of an
   embedding generates the stabilizer of its place.
+* `NumberField.ComplexEmbedding.isConj_restrictScalars_iff`: being a complex conjugation does not
+  depend on the base field.
 * `NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom`: conversely, in a tower
   `F ⊆ K ⊆ Ω` with `K` totally complex, no complex conjugation in `Gal(Ω/F)` comes from
   `Gal(Ω/K)`.
@@ -252,6 +254,15 @@ theorem isTotallyComplex_fixedField_of_complexConjugationAt_notMem [NumberField 
 
 end Tower
 
+/-- In a tower `F ⊆ K ⊆ Ω`, an automorphism of `Ω/K` is the complex conjugation of an embedding
+exactly when it is so as an automorphism of `Ω/F`. -/
+@[simp]
+theorem _root_.NumberField.ComplexEmbedding.isConj_restrictScalars_iff
+    {F K Ω : Type*} [Field F] [Field K] [Field Ω] [Algebra F K] [Algebra K Ω] [Algebra F Ω]
+    [IsScalarTower F K Ω] {ι : Ω →+* ℂ} {τ : Gal(Ω/K)} :
+    ComplexEmbedding.IsConj ι (τ.restrictScalars F) ↔ ComplexEmbedding.IsConj ι τ := by
+  simp [ComplexEmbedding.IsConj, RingHom.ext_iff]
+
 /-- **A complex conjugation does not fix a totally complex subfield.** In a tower `F ⊆ K ⊆ Ω` with
 `K` totally complex, a complex conjugation in `Gal(Ω/F)` does not come from `Gal(Ω/K)`. -/
 theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom
@@ -260,10 +271,8 @@ theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsH
     (hc : ComplexEmbedding.IsConj ι c) :
     c ∉ (AlgEquiv.restrictScalarsHom F : Gal(Ω/K) →* Gal(Ω/F)).range := by
   rintro ⟨τ, rfl⟩
-  -- `τ` and its restriction of scalars are the same ring automorphism of `Ω`
-  have hτ : ComplexEmbedding.IsConj ι τ := RingHom.ext fun x ↦ by
-    simpa using RingHom.congr_fun hc x
-  exact not_isReal_iff_isComplex.2 (IsTotallyComplex.isComplex _) (isReal_mk_iff.2 hτ.isReal_comp)
+  rw [AlgEquiv.restrictScalarsHom_apply, ComplexEmbedding.isConj_restrictScalars_iff] at hc
+  exact not_isReal_iff_isComplex.2 (IsTotallyComplex.isComplex _) (isReal_mk_iff.2 hc.isReal_comp)
 
 end TauCeti.NumberField
 
