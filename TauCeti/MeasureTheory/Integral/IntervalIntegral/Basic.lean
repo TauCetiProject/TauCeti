@@ -361,6 +361,42 @@ theorem monotoneOn_primitive_of_nonneg {f : ℝ → ℝ} {μ : Measure ℝ} {a b
     (ae_mono (Measure.restrict_mono (Ioc_subset_Ioc_right ht.2) le_rfl) hf)
     (hfi.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1 ht.2)))
 
+/-- A continuous multiple of the primitive of an a.e. nonnegative function that is
+not interval integrable vanishes throughout the interval. Indeed, the primitive is monotone
+up to every point where it is nonzero, but the undefined integral at `b` has value zero. -/
+theorem _root_.ContinuousOn.eq_zero_of_eq_mul_integral_of_not_intervalIntegrable
+    {f g : ℝ → ℝ} {a b c : ℝ} {μ : Measure ℝ} (hf : ContinuousOn f (Icc a b))
+    (hg : 0 ≤ᵐ[μ.restrict (Ioc a b)] g) (hpi : ¬ IntervalIntegrable g μ a b)
+    (hfc : ∀ x ∈ Icc a b, f x = c * ∫ t in a..x, g t ∂μ) {x : ℝ} (hx : x ∈ Icc a b) :
+    f x = 0 := by
+  by_contra hfx
+  have hsub : Icc x b ⊆ Icc a b := Icc_subset_Icc_left hx.1
+  have hfb : f b = 0 := by
+    rw [hfc b (right_mem_Icc.2 (hx.1.trans hx.2)), _root_.intervalIntegral.integral_undef hpi,
+      mul_zero]
+  -- `f` takes the value `f x / 2 ≠ 0` at some `y ∈ [x, b]`.
+  obtain ⟨y, hy, hfy⟩ : f x / 2 ∈ f '' uIcc x b :=
+    intermediate_value_uIcc ((uIcc_of_le hx.2).symm ▸ hf.mono hsub) (by
+      rw [hfb, mem_uIcc]
+      rcases le_total 0 (f x) with h | h
+      · exact .inr ⟨by linarith, by linarith⟩
+      · exact .inl ⟨by linarith, by linarith⟩)
+  rw [uIcc_of_le hx.2] at hy
+  rw [hfc y (hsub hy), hfc x hx, mul_div_assoc] at hfy
+  rw [hfc x hx] at hfx
+  have hPx := right_ne_zero_of_mul hfx
+  have hPy : ∫ t in a..y, g t ∂μ = (∫ t in a..x, g t ∂μ) / 2 :=
+    mul_left_cancel₀ (left_ne_zero_of_mul hfx) hfy
+  have hm := monotoneOn_primitive_of_nonneg
+    (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hy.2) hg)
+    (_root_.intervalIntegral.intervalIntegrable_of_integral_ne_zero
+      (hPy ▸ div_ne_zero hPx two_ne_zero))
+  have h0 := hm (left_mem_Icc.2 (hx.1.trans hy.1)) ⟨hx.1, hy.1⟩ hx.1
+  have h1 := hm ⟨hx.1, hy.1⟩ (right_mem_Icc.2 (hx.1.trans hy.1)) hy.1
+  simp only [intervalIntegral.integral_same] at h0
+  simp only [hPy] at h1
+  exact hPx (by linarith)
+
 /-- Let `f` take values in a preordered real normed space where translations preserve strict
 order. Suppose `f` is interval integrable from `a` to each point of `s`. Its primitive is strictly
 increasing on `s` exactly when the integral from `u` to `v` is positive for every `u < v` in `s`.

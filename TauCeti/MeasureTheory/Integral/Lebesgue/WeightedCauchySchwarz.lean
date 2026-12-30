@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.HolderEquality
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
@@ -21,7 +22,7 @@ The change-of-variables formulation follows the weighted estimate in
 `New.Filling.amplitudeMajorant_sq_le` of `grh/src/New/Spanning/RemainingTerms/SchurTest.lean` in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh).
 
-The equality case `TauCeti.sq_lintegral_eq_mul_lintegral_sq_div_iff` says that
+The equality case `AEMeasurable.sq_lintegral_eq_mul_lintegral_sq_div_iff` says that
 `(∫ h) ^ 2 = (∫ w) (∫ h ^ 2 / w)`, with `∫ h` finite, holds exactly when `h` is almost everywhere a
 constant multiple of `w`.
 
@@ -50,10 +51,12 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- **Equality in the weighted Cauchy–Schwarz inequality.** For a.e. measurable `w` and `h` with
-`∫ h` finite, equality holds in `(∫ h) ^ 2 ≤ (∫ w) (∫ h ^ 2 / w)` exactly when `h` is almost
-everywhere a finite constant multiple of `w`. The values `0` and `∞` of `w` are allowed. -/
-theorem sq_lintegral_eq_mul_lintegral_sq_div_iff {α : Type*} [MeasurableSpace α] {μ : Measure α}
+/-- For a.e. measurable `w` and `h` with finite `∫ h`, the identity
+`(∫ h) ^ 2 = (∫ w) (∫ h ^ 2 / w)` holds exactly when `h` is a.e. a finite constant multiple
+of `w`. This equivalence allows zero and infinite weights. The corresponding Cauchy–Schwarz
+inequality needs further assumptions, for example `0 < w < ∞` almost everywhere. -/
+theorem _root_.AEMeasurable.sq_lintegral_eq_mul_lintegral_sq_div_iff
+    {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {w h : α → ℝ≥0∞} (hw : AEMeasurable w μ) (hh : AEMeasurable h μ) (hfin : ∫⁻ x, h x ∂μ ≠ ∞) :
     (∫⁻ x, h x ∂μ) ^ 2 = (∫⁻ x, w x ∂μ) * ∫⁻ x, h x ^ 2 / w x ∂μ ↔
       ∃ c : ℝ≥0, h =ᵐ[μ] fun x ↦ c * w x := by
@@ -74,7 +77,7 @@ theorem sq_lintegral_eq_mul_lintegral_sq_div_iff {α : Type*} [MeasurableSpace �
       filter_upwards [ae_lt_top' hw hwtop, ae_lt_top' hm hmtop] with x hx hx'
       rw [← ENNReal.mul_rpow_of_nonneg _ _ (by positivity), mul_comm,
         ENNReal.mul_div_cancel' (fun hw0 ↦ ?_) (fun hwt ↦ absurd hwt hx.ne),
-        ← ENNReal.rpow_natCast, Nat.cast_ofNat, ENNReal.rpow_rpow_inv two_ne_zero]
+        ← one_div, ENNReal.sq_rpow_one_half]
       by_contra hne
       exact hx'.ne (by rw [hw0, ENNReal.div_zero hne])
     have hrpow (y : ℝ≥0∞) : (y ^ (2 : ℝ)⁻¹) ^ (2 : ℝ) = y := ENNReal.rpow_inv_rpow two_ne_zero y
@@ -84,14 +87,11 @@ theorem sq_lintegral_eq_mul_lintegral_sq_div_iff {α : Type*} [MeasurableSpace �
       (by simpa only [hrpow]) (by simpa only [hrpow])).1 (by
         simp only [hrpow]
         rw [← lintegral_congr_ae hsplit, ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity), mul_comm,
-          ← heq, one_div, ← ENNReal.rpow_natCast, Nat.cast_ofNat,
-          ENNReal.rpow_rpow_inv two_ne_zero])
+          ← heq, ENNReal.sq_rpow_one_half])
     simp only [hrpow] at hc
-    refine ⟨c ^ (2 : ℝ)⁻¹, ?_⟩
+    refine ⟨NNReal.sqrt c, ?_⟩
     filter_upwards [hsplit, hc] with x hx hcx
-    rw [hcx, ENNReal.mul_rpow_of_nonneg _ _ (by positivity), mul_assoc, ← sq,
-      ← ENNReal.rpow_natCast (_ ^ _), Nat.cast_ofNat, hrpow] at hx
-    rw [hx, ENNReal.coe_rpow_of_nonneg _ (by positivity)]
+    rw [hx, hcx, ENNReal.coe_mul_rpow_inv_two, mul_assoc, ← sq, ← ENNReal.rpow_two, hrpow]
   · rintro ⟨c, hc⟩
     have hdiv : (fun x ↦ h x ^ 2 / w x) =ᵐ[μ] fun x ↦ (c : ℝ≥0∞) ^ 2 * w x := by
       filter_upwards [hc, ae_lt_top' hh hfin] with x hx hxt

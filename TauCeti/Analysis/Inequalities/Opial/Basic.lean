@@ -8,9 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Inequalities.Opial.Beesack
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 
 /-!
 # Opial's inequality
@@ -130,18 +130,14 @@ private theorem opial_split :
   have hsplit : Ioc 0 h = Ioc 0 (h / 2) ∪ Ioc (h / 2) h :=
     (Ioc_union_Ioc_eq_Ioc hh2 (by linarith)).symm
   have hdisj : Disjoint (Ioc 0 (h / 2)) (Ioc (h / 2) h) := Ioc_disjoint_Ioc_of_le le_rfl
-  -- Reflect `(0, h / 2]` onto `[h / 2, h)`, which differs from `(h / 2, h]` by a null set.
-  have hST : (fun y ↦ h - y) ⁻¹' Ico (h / 2) h = Ioc 0 (h / 2) := by
-    ext y
-    simp only [mem_preimage, mem_Ico, mem_Ioc]
-    constructor <;> intro hy <;> constructor <;> linarith [hy.1, hy.2]
-  have hpres := Measure.measurePreserving_sub_left (volume : Measure ℝ) h
-  have hemb := (MeasurableEquiv.subLeft h).measurableEmbedding
-  have hrefl := hpres.setLIntegral_comp_preimage_emb hemb (fun x ↦ ‖f x * deriv f x‖ₑ)
-    (Ico (h / 2) h)
-  have hrefl' := hpres.setLIntegral_comp_preimage_emb hemb (fun x ↦ ‖deriv f x‖ₑ ^ 2)
-    (Ico (h / 2) h)
-  rw [hST, setLIntegral_congr Ico_ae_eq_Ioc] at hrefl hrefl'
+  have reflect (g : ℝ → ℝ≥0∞) :
+      ∫⁻ y in Ioc 0 (h / 2), g (h - y) = ∫⁻ x in Ioc (h / 2) h, g x := by
+    simpa only [neg_one_mul, neg_zero, zero_add, neg_add_eq_sub, sub_half,
+      uIoc_of_le hh2, uIoc_of_ge (half_le_self hh), inv_neg, inv_one, abs_neg, abs_one,
+      ENNReal.ofReal_one, one_mul] using
+      TauCeti.setLIntegral_comp_mul_add_uIoc g (neg_ne_zero.mpr one_ne_zero) h 0 (h / 2)
+  have hrefl := reflect (fun x ↦ ‖f x * deriv f x‖ₑ)
+  have hrefl' := reflect (fun x ↦ ‖deriv f x‖ₑ ^ 2)
   simp only [deriv_comp_const_sub, mul_neg, eNorm_neg]
   have hquarter : h / 2 / 2 = h / 4 := by ring
   rw [hsplit, lintegral_union measurableSet_Ioc hdisj, lintegral_union measurableSet_Ioc hdisj,
@@ -180,14 +176,13 @@ theorem opial_eq_iff (hf : AbsolutelyContinuousOnInterval f 0 h) (hf0 : f 0 = 0)
     -- Equality holds on both halves, since both left sides are finite.
     have h1 := opial_half hl hf0
     have h2 := opial_half hr hr0
-    have hfin {g : ℝ → ℝ} (hg : AbsolutelyContinuousOnInterval g 0 (h / 2)) (hg0 : g 0 = 0) :
+    have hfin {g : ℝ → ℝ} (hg : AbsolutelyContinuousOnInterval g 0 (h / 2)) :
         ∫⁻ x in Ioc 0 (h / 2), ‖g x * deriv g x‖ₑ ≠ ⊤ :=
-      ne_top_of_le_ne_top (ENNReal.div_ne_top (ENNReal.pow_ne_top
-        hg.intervalIntegrable_deriv.1.2.ne) two_ne_zero) (lintegral_eNorm_mul_deriv_le hg hg0)
+      (hg.intervalIntegrable_deriv.continuousOn_mul hg.continuousOn).1.2.ne
     have e1 := le_antisymm h1 (not_lt.1 fun hlt ↦
-      (ENNReal.add_lt_add_of_lt_of_le (hfin hr hr0) hlt h2).ne heq)
+      (ENNReal.add_lt_add_of_lt_of_le (hfin hr) hlt h2).ne heq)
     have e2 := le_antisymm h2 (not_lt.1 fun hlt ↦
-      (ENNReal.add_lt_add_of_le_of_lt (hfin hl hf0) h1 hlt).ne heq)
+      (ENNReal.add_lt_add_of_le_of_lt (hfin hl) h1 hlt).ne heq)
     obtain ⟨c₁, hc₁⟩ := (opial_half_eq_iff hl hf0).1 e1
     obtain ⟨c₂, hc₂⟩ := (opial_half_eq_iff hr hr0).1 e2
     -- The two linear pieces agree at `h / 2`.

@@ -41,13 +41,13 @@ For `p = 1` on `[0, a]` this is Opial's inequality with one endpoint, stated in
 ## Proof route
 
 Mallows' proof. With `H x = ∫ₐˣ |f'|`, `|f| ≤ H` on `[a, b]`
-(`AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv_sub`), so
+(`AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv`), so
 `∫ₐᵇ |f f'| ≤ ∫ₐᵇ H |f'| = H(b)² / 2` (`IntervalIntegrable.integral_mul_pow_integral`), and
 `H(b)² ≤ (∫ₐᵇ 1 / p) (∫ₐᵇ p f'²)` by the Cauchy–Schwarz inequality
 (`MeasureTheory.sq_lintegral_le`).
 
 For the equality case, equality in the weighted Cauchy–Schwarz inequality makes `|f'|` a.e. equal
-to `c / p` for a constant `c ≥ 0` (`TauCeti.sq_lintegral_eq_mul_lintegral_sq_div_iff`), so
+to `c / p` for a constant `c ≥ 0` (`AEMeasurable.sq_lintegral_eq_mul_lintegral_sq_div_iff`), so
 `H x = c ∫ₐˣ 1 / p`. Equality in the first step gives `|f| = H` a.e. where `f' ≠ 0`, and hence
 everywhere on `[a, b]`, since `f` and `H` are constant on an interval on which `f' = 0` a.e. Since
 `H` is monotone, `f` has constant sign.
@@ -69,49 +69,14 @@ namespace AbsolutelyContinuousOnInterval
 
 variable {f p : ℝ → ℝ} {a b : ℝ}
 
-/- Mallows' majorant: `|f x| ≤ ∫ₐˣ |f'|` on `[a, b]` for `f` absolutely continuous on `[a, b]`
-with `f a = 0`. -/
-private theorem abs_le_integral_abs_deriv (hf : AbsolutelyContinuousOnInterval f a b)
-    (hfa : f a = 0) {x : ℝ} (hx : x ∈ Icc a b) : |f x| ≤ ∫ t in a..x, |deriv f t| := by
-  have hfx := hf.mono (uIcc_subset_uIcc_left (mem_uIcc_of_le hx.1 hx.2))
-  have h := hfx.norm_sub_le_integral_norm_deriv_sub (γ := fun _ ↦ 0)
-    (LipschitzWith.const (0 : ℝ)).lipschitzOnWith.absolutelyContinuousOnInterval hfa
-    (right_mem_Icc.2 hx.1)
-  simpa only [Real.norm_eq_abs, deriv_const', sub_zero] using h
-
 /- The first step of Mallows' proof, pointwise: `|f f'| ≤ H |f'|` on `[a, b]`. -/
 private theorem eNorm_mul_deriv_le (hf : AbsolutelyContinuousOnInterval f a b) (hfa : f a = 0)
     {x : ℝ} (hx : x ∈ Icc a b) :
     ‖f x * deriv f x‖ₑ ≤ ENNReal.ofReal (∫ t in a..x, |deriv f t|) * ‖deriv f x‖ₑ := by
   rw [eNorm_mul, Real.eNorm_eq_ofReal_abs (f x)]
   gcongr
-  exact abs_le_integral_abs_deriv hf hfa hx
-
-/- The second step of Mallows' proof: `∫ₐᵇ H |f'| = (∫ₐᵇ |f'|)² / 2`. -/
-private theorem lintegral_ofReal_integral_mul_eNorm_deriv
-    (hf : IntervalIntegrable (deriv f) volume a b) :
-    ∫⁻ x in Ioc a b, ENNReal.ofReal (∫ t in a..x, |deriv f t|) * ‖deriv f x‖ₑ =
-      (∫⁻ x in Ioc a b, ‖deriv f x‖ₑ) ^ 2 / 2 := by
-  rcases lt_or_ge b a with hab | hab
-  · simp [Ioc_eq_empty (not_lt.2 hab.le)]
-  have hint : IntervalIntegrable (fun t ↦ |deriv f t|) volume a b := hf.abs
-  have hHi : IntervalIntegrable (fun x ↦ |deriv f x| * ∫ t in a..x, |deriv f t|) volume a b :=
-    hint.mul_continuousOn (hint.absolutelyContinuousOnInterval_intervalIntegral
-      left_mem_uIcc).continuousOn
-  have hH0 (x : ℝ) (hx : a ≤ x) : 0 ≤ ∫ t in a..x, |deriv f t| :=
-    intervalIntegral.integral_nonneg hx fun t _ ↦ abs_nonneg _
-  have hD : ∫⁻ x in Ioc a b, ‖deriv f x‖ₑ = ENNReal.ofReal (∫ t in a..b, |deriv f t|) := by
-    rw [intervalIntegral.integral_of_le hab]
-    exact (ofReal_integral_norm_eq_lintegral_eNorm hf.1).symm
-  have hHH := hint.integral_mul_pow_integral 1
-  norm_num only [pow_one] at hHH
-  rw [hD, ← ENNReal.ofReal_pow (hH0 b hab), ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_div_of_pos two_pos, ← hHH, intervalIntegral.integral_of_le hab,
-    ofReal_integral_eq_lintegral_ofReal hHi.1]
-  · refine setLIntegral_congr_fun measurableSet_Ioc fun x _ ↦ ?_
-    rw [Real.eNorm_eq_ofReal_abs, mul_comm, ENNReal.ofReal_mul (abs_nonneg _)]
-  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    exact mul_nonneg (abs_nonneg _) (hH0 x hx.1.le)
+  simpa only [Real.norm_eq_abs, hfa, sub_zero] using
+    (hf.mono (uIcc_subset_uIcc_left (Icc_subset_uIcc hx))).norm_sub_le_integral_norm_deriv hx.1
 
 /-- **Mallows' bound.** If `f` is absolutely continuous on `[a, b]` and `f a = 0`, then
 `∫ₐᵇ |f f'| ≤ (∫ₐᵇ |f'|)² / 2`, the integrals being lower integrals over `(a, b]`. -/
@@ -120,7 +85,7 @@ theorem lintegral_eNorm_mul_deriv_le (hf : AbsolutelyContinuousOnInterval f a b)
     ∫⁻ x in Ioc a b, ‖f x * deriv f x‖ₑ ≤ (∫⁻ x in Ioc a b, ‖deriv f x‖ₑ) ^ 2 / 2 :=
   (setLIntegral_mono' measurableSet_Ioc fun _ hx ↦
     eNorm_mul_deriv_le hf hfa (Ioc_subset_Icc_self hx)).trans_eq
-      (lintegral_ofReal_integral_mul_eNorm_deriv hf.intervalIntegrable_deriv)
+      (hf.intervalIntegrable_deriv.lintegral_ofReal_integral_abs_mul_eNorm)
 
 /- The weighted Cauchy–Schwarz step: `(∫ₐᵇ |f'|)² ≤ (∫ₐᵇ 1 / p) (∫ₐᵇ p f'²)`. -/
 private theorem sq_lintegral_eNorm_deriv_le (hp : ∀ᵐ x ∂volume.restrict (Ioc a b), 0 < p x)
@@ -148,7 +113,7 @@ private theorem sq_lintegral_eNorm_deriv_eq_iff (hf : IntegrableOn (deriv f) (Io
   have hpm' : AEMeasurable (fun x ↦ ENNReal.ofReal (p x)⁻¹) (volume.restrict (Ioc a b)) :=
     hpm.inv.ennreal_ofReal
   rw [lintegral_congr_ae hdiv,
-    TauCeti.sq_lintegral_eq_mul_lintegral_sq_div_iff hpm' hf.aemeasurable.eNorm hf.2.ne]
+    hpm'.sq_lintegral_eq_mul_lintegral_sq_div_iff hf.aemeasurable.eNorm hf.2.ne]
   refine exists_congr fun c ↦ eventually_congr (hp.mono fun x hx ↦ ?_)
   dsimp only
   rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul c.coe_nonneg,
@@ -175,8 +140,9 @@ private theorem integral_abs_deriv_eq_mul {c : ℝ}
     intervalIntegral.integral_of_le hx.1]
   exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hx.2) hd)
 
-/- Equality in the first step of Mallows' proof gives `|f| = ∫ₐˣ |f'|` on `[a, b]`. -/
-private theorem abs_eq_integral_abs_deriv_of_eq (hf : AbsolutelyContinuousOnInterval f a b)
+/-- Equality in Mallows' bound gives `|f| = ∫ₐˣ |f'|` on `[a, b]`. -/
+theorem abs_eq_integral_abs_deriv_of_lintegral_eNorm_mul_deriv_eq
+    (hf : AbsolutelyContinuousOnInterval f a b)
     (hfa : f a = 0)
     (heq : ∫⁻ x in Ioc a b, ‖f x * deriv f x‖ₑ = (∫⁻ x in Ioc a b, ‖deriv f x‖ₑ) ^ 2 / 2)
     {x : ℝ} (hx : x ∈ Icc a b) : |f x| = ∫ t in a..x, |deriv f t| := by
@@ -185,18 +151,18 @@ private theorem abs_eq_integral_abs_deriv_of_eq (hf : AbsolutelyContinuousOnInte
   have hHc : ContinuousOn (fun x ↦ ∫ t in a..x, |deriv f t|) (Icc a b) :=
     (hfi.abs.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).continuousOn.mono
       Icc_subset_uIcc
-  have hne : (∫⁻ x in Ioc a b, ‖deriv f x‖ₑ) ^ 2 / 2 ≠ ⊤ :=
-    ENNReal.div_ne_top (ENNReal.pow_ne_top hfi.1.2.ne) two_ne_zero
   -- Almost everywhere on `(a, b]`, `|f f'| = H |f'|`.
   have hae := ae_eq_of_ae_le_of_lintegral_le ((ae_restrict_mem measurableSet_Ioc).mono
-    fun x hx ↦ eNorm_mul_deriv_le hf hfa (Ioc_subset_Icc_self hx)) (heq ▸ hne)
+    fun x hx ↦ eNorm_mul_deriv_le hf hfa (Ioc_subset_Icc_self hx))
+    (hfi.continuousOn_mul hf.continuousOn).1.2.ne
     (((hHc.mono Ioc_subset_Icc_self).aemeasurable measurableSet_Ioc).ennreal_ofReal.mul
-      (by fun_prop)) (by rw [lintegral_ofReal_integral_mul_eNorm_deriv hfi, heq])
+      (by fun_prop)) (by rw [hfi.lintegral_ofReal_integral_abs_mul_eNorm, heq])
   -- Let `y` be the last point of `[a, x]` with `|f y| = H y`. Then `f' = 0` a.e. on `(y, x]`.
   have hsub : Icc a x ⊆ Icc a b := Icc_subset_Icc_right hx.2
   obtain ⟨y, ⟨hy, hfy⟩, hmax⟩ :=
-    (((hfc.mono hsub).abs.prodMk (hHc.mono hsub)).preimage_isClosed_of_isClosed isClosed_Icc
-      isClosed_diagonal |> isCompact_Icc.of_isClosed_subset <| inter_subset_left).exists_isGreatest
+    (isCompact_Icc.of_isClosed_subset
+      (isClosed_Icc.isClosed_eq (hfc.mono hsub).abs (hHc.mono hsub))
+      (fun _ ht ↦ ht.1)).exists_isGreatest
       ⟨a, left_mem_Icc.2 hx.1, by simp [hfa]⟩
   have hyx : IntervalIntegrable (deriv f) volume y x :=
     hfi.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc (hsub hy)) (Icc_subset_uIcc hx))
@@ -234,47 +200,15 @@ private theorem exists_abs_eq_of_opial_beesack_eq (hf : AbsolutelyContinuousOnIn
   have hMR := sq_lintegral_eNorm_deriv_le (f := f) hp hpm
   have hfirst := (lintegral_eNorm_mul_deriv_le hf hfa).antisymm
     (heq ▸ ENNReal.div_le_div_right hMR 2)
+  have hdiv := hfirst.symm.trans heq
+  simp only [div_eq_mul_inv] at hdiv
   have hsecond := (ENNReal.mul_left_inj (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top)
-    (ENNReal.inv_ne_top.2 two_ne_zero)).1 (hfirst.symm.trans heq)
+    (ENNReal.inv_ne_top.2 two_ne_zero)).1 hdiv
   obtain ⟨c, hd⟩ :=
     (sq_lintegral_eNorm_deriv_eq_iff hf.intervalIntegrable_deriv.1 hp hpm).1 hsecond
   refine ⟨c, fun x hx ↦ ?_⟩
   rw [← integral_abs_deriv_eq_mul hd hx, and_self]
-  exact abs_eq_integral_abs_deriv_of_eq hf hfa hfirst hx
-
-/- If `1 / p` is not integrable on `[a, b]`, the only continuous function `c ∫ₐˣ 1 / p` is `0`:
-the integral is monotone up to any point where it is not `0`, and it has the value `0` at `b`. -/
-private theorem eq_zero_of_eq_mul_of_not_intervalIntegrable {c : ℝ} (hf : ContinuousOn f (Icc a b))
-    (hp : ∀ᵐ x ∂volume.restrict (Ioc a b), 0 < p x)
-    (hpi : ¬ IntervalIntegrable (fun x ↦ (p x)⁻¹) volume a b)
-    (hfc : ∀ x ∈ Icc a b, f x = c * ∫ t in a..x, (p t)⁻¹) {x : ℝ} (hx : x ∈ Icc a b) :
-    f x = 0 := by
-  by_contra hfx
-  have hsub : Icc x b ⊆ Icc a b := Icc_subset_Icc_left hx.1
-  have hfb : f b = 0 := by
-    rw [hfc b (right_mem_Icc.2 (hx.1.trans hx.2)), intervalIntegral.integral_undef hpi, mul_zero]
-  -- `f` takes the value `f x / 2 ≠ 0` at some `y ∈ [x, b]`.
-  obtain ⟨y, hy, hfy⟩ : f x / 2 ∈ f '' uIcc x b :=
-    intermediate_value_uIcc ((uIcc_of_le hx.2).symm ▸ hf.mono hsub) (by
-      rw [hfb, mem_uIcc]
-      rcases le_total 0 (f x) with h | h
-      · exact .inr ⟨by linarith, by linarith⟩
-      · exact .inl ⟨by linarith, by linarith⟩)
-  rw [uIcc_of_le hx.2] at hy
-  rw [hfc y (hsub hy), hfc x hx, mul_div_assoc] at hfy
-  rw [hfc x hx] at hfx
-  have hPx := right_ne_zero_of_mul hfx
-  have hPy : ∫ t in a..y, (p t)⁻¹ = (∫ t in a..x, (p t)⁻¹) / 2 :=
-    mul_left_cancel₀ (left_ne_zero_of_mul hfx) hfy
-  have hm := TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg
-    (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hy.2)
-      (hp.mono fun t ht ↦ (inv_pos.2 ht).le))
-    (not_imp_comm.1 intervalIntegral.integral_undef (hPy ▸ div_ne_zero hPx two_ne_zero))
-  have h0 := hm (left_mem_Icc.2 (hx.1.trans hy.1)) ⟨hx.1, hy.1⟩ hx.1
-  have h1 := hm ⟨hx.1, hy.1⟩ (right_mem_Icc.2 (hx.1.trans hy.1)) hy.1
-  simp only [intervalIntegral.integral_same] at h0
-  simp only [hPy] at h1
-  exact hPx (by linarith)
+  exact abs_eq_integral_abs_deriv_of_lintegral_eNorm_mul_deriv_eq hf hfa hfirst hx
 
 /- For `f x = c ∫ₐˣ 1 / p` on `[a, b]`, the two sides of `opial_beesack` are equal. -/
 private theorem opial_beesack_eq_of_eq_mul {c : ℝ} (hf : AbsolutelyContinuousOnInterval f a b)
@@ -289,10 +223,10 @@ private theorem opial_beesack_eq_of_eq_mul {c : ℝ} (hf : AbsolutelyContinuousO
     have hd : ∀ᵐ x ∂volume.restrict (Ioc a b), deriv f x = 0 := by
       rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
       filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-      have hfe : f =ᶠ[𝓝 x] fun _ ↦ 0 := Filter.mem_of_superset (Icc_mem_nhds hx.1 hx.2)
-        fun _ ↦ eq_zero_of_eq_mul_of_not_intervalIntegrable
-          (hf.continuousOn.mono Icc_subset_uIcc) hp hpi hfc
-      rw [hfe.deriv_eq, deriv_const]
+      have hfe : EqOn f (fun _ ↦ 0) (Ioo a b) := fun _ hy ↦
+        (hf.continuousOn.mono Icc_subset_uIcc).eq_zero_of_eq_mul_integral_of_not_intervalIntegrable
+          (hp.mono fun _ ht ↦ (inv_pos.2 ht).le) hpi hfc (Ioo_subset_Icc_self hy)
+      rw [hfe.deriv isOpen_Ioo hx, deriv_const]
     rw [lintegral_eq_zero_of_ae_eq_zero (f := fun x ↦ ‖f x * deriv f x‖ₑ)
         (hd.mono fun x hx ↦ by simp [hx]),
       lintegral_eq_zero_of_ae_eq_zero (f := fun x ↦ ENNReal.ofReal (p x) * ‖deriv f x‖ₑ ^ 2)
@@ -303,13 +237,13 @@ private theorem opial_beesack_eq_of_eq_mul {c : ℝ} (hf : AbsolutelyContinuousO
     rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc] at hp ⊢
     filter_upwards [ae_restrict_of_ae hpi.ae_hasDerivAt_integral, hp,
       ae_restrict_mem measurableSet_Ioo] with x hx hpx hxI
-    have hfe : f =ᶠ[𝓝 x] fun y ↦ c * ∫ t in a..y, (p t)⁻¹ :=
-      Filter.mem_of_superset (Icc_mem_nhds hxI.1 hxI.2) hfc
-    rw [hfe.deriv_eq, ((hx (Icc_subset_uIcc (Ioo_subset_Icc_self hxI)) a
+    have hfe : EqOn f (fun y ↦ c * ∫ t in a..y, (p t)⁻¹) (Ioo a b) :=
+      fun y hy ↦ hfc y (Ioo_subset_Icc_self hy)
+    rw [hfe.deriv isOpen_Ioo hxI, ((hx (Icc_subset_uIcc (Ioo_subset_Icc_self hxI)) a
       left_mem_uIcc).const_mul c).deriv, abs_mul, abs_of_pos (inv_pos.2 hpx)]
   rw [← (sq_lintegral_eNorm_deriv_eq_iff hf.intervalIntegrable_deriv.1 hp hpm).2
       ⟨⟨|c|, abs_nonneg c⟩, hd⟩,
-    ← lintegral_ofReal_integral_mul_eNorm_deriv hf.intervalIntegrable_deriv]
+    ← hf.intervalIntegrable_deriv.lintegral_ofReal_integral_abs_mul_eNorm]
   refine setLIntegral_congr_fun measurableSet_Ioc fun x hx ↦ ?_
   have hx' := Ioc_subset_Icc_self hx
   have hP : 0 ≤ ∫ t in a..x, (p t)⁻¹ := by
