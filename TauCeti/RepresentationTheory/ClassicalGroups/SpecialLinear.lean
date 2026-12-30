@@ -11,11 +11,11 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Scalar
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.WeightSpace
+-- `FiniteField.card_cast_subgroup_card_ne_zero`: a finite group of units has invertible order.
+import Mathlib.FieldTheory.Finite.Basic
 -- `Representation.isInternal_charEigenspace_pow`, the decomposition by the powers of a faithful
 -- character, applied to the group of determinant-one scalar matrices.
 import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
--- `Subgroup.eq_rootsOfUnity_natCard`, used to find a root of unity of order the size of that group.
-import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Restriction from `GL` to `SL`, and extension back
@@ -503,10 +503,9 @@ theorem iSup_toSubmodule_centralWeightSubrepresentation
   have : NeZero (Fintype.card ι) := ⟨(Fintype.card_pos_iff.mpr ⟨i⟩).ne'⟩
   let H := rootsOfUnity (Fintype.card ι) K
   have hcard : IsUnit (Nat.card H : K) := by
-    have : NeZero (Nat.card H) := ⟨Nat.card_pos.ne'⟩
-    obtain ⟨u, hu⟩ := (card_rootsOfUnity_eq_iff_exists_isPrimitiveRoot (R := K)
-      (n := Nat.card H)).mp (by rw [← H.eq_rootsOfUnity_natCard])
-    exact isUnit_iff_ne_zero.mpr hu.neZero'.ne
+    let := Fintype.ofFinite H
+    rw [isUnit_iff_ne_zero, Nat.card_eq_fintype_card]
+    exact FiniteField.card_cast_subgroup_card_ne_zero H
   have hint := isInternal_charEigenspace_pow (ρ.comp (scalarRootsOfUnity ι K)) (χ := H.subtype)
     H.subtype_injective hcard
   rw [← top_le_iff, ← hint.submodule_iSup_eq_top]
