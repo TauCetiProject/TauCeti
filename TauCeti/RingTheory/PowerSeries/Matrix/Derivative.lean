@@ -22,50 +22,15 @@ rules of calculus for it.
 
 ## Main results
 
-* `PowerSeries.map_coeff_map_derivative`: the coefficients of the entrywise derivative.
-* `PowerSeries.map_coeff_X_pow_smul_map_derivative`: the coefficients of `X^(r+1)` times the
+* `Matrix.map_coeff_formalDeriv`: the coefficients of the entrywise derivative.
+* `Matrix.map_coeff_X_pow_smul_formalDeriv`: the coefficients of `X^(r+1)` times the
   entrywise derivative.
-* `PowerSeries.map_coeff_X_pow_smul_formalDeriv`: multiplication by `X^(r+1)` after differentiation
-  raises the order when `r ≥ 1`.
+* `PowerSeries.map_coeff_X_pow_smul_formalDeriv_eq_zero`: multiplication by `X^(r+1)` after
+  differentiation raises the order when `r ≥ 1`.
 * `Matrix.formalDeriv_mul`: the product rule.
 -/
 
 public section
-
-namespace PowerSeries
-
-open Matrix
-
-variable {R : Type*} {m n : Type*}
-
-section CommSemiring
-
-variable [CommSemiring R]
-
-/-- The `k`-th coefficient matrix of the entrywise derivative of `M` is `(k + 1) Mₖ₊₁`. -/
-theorem map_coeff_map_derivative (M : Matrix m n R⟦X⟧) (k : ℕ) :
-    (M.map d⁄dX).map (coeff k) = (k + 1) • M.map (coeff (k + 1)) := by
-  ext i j
-  simp [coeff_derivative, nsmul_eq_mul, mul_comm]
-
-/-- The `k`-th coefficient matrix of `X^(r+1) M′`, for the entrywise derivative `M′`, is
-`(k - r) Mₖ₋ᵣ` for `k > r` and `0` otherwise. -/
-theorem map_coeff_X_pow_smul_map_derivative (M : Matrix m n R⟦X⟧) (r k : ℕ) :
-    ((X ^ (r + 1) : R⟦X⟧) • M.map d⁄dX).map (coeff k) =
-      if r < k then (k - r) • M.map (coeff (k - r)) else 0 := by
-  -- Write `X^(r+1) M′ = X^r (X M′)` and use the coefficients of `X M′`.
-  ext i j
-  rw [map_apply, Matrix.smul_apply, map_apply, smul_eq_mul, pow_succ, mul_assoc, coeff_X_pow_mul',
-    coeff_X_mul_derivative]
-  split_ifs with h₁ h₂ h₂
-  · simp [nsmul_eq_mul]
-  · simp [le_antisymm h₁ (not_lt.1 h₂)]
-  · exact absurd h₂.le h₁
-  · simp
-
-end CommSemiring
-
-end PowerSeries
 
 open PowerSeries
 
@@ -90,18 +55,37 @@ theorem formalDeriv_apply (T : Matrix m n R⟦X⟧) (i : m) (j : n) :
     T.formalDeriv i j = d⁄dX (T i j) :=
   (rfl)
 
+/-- The `k`-th coefficient matrix of the entrywise derivative of `M` is `(k + 1) Mₖ₊₁`. -/
+theorem map_coeff_formalDeriv (M : Matrix m n R⟦X⟧) (k : ℕ) :
+    M.formalDeriv.map (coeff k) = (k + 1) • M.map (coeff (k + 1)) := by
+  ext i j
+  simp [coeff_derivative, nsmul_eq_mul, mul_comm]
+
+/-- The `k`-th coefficient matrix of `X^(r+1) M′`, for the entrywise derivative `M′`, is
+`(k - r) Mₖ₋ᵣ` for `k > r` and `0` otherwise. -/
+theorem map_coeff_X_pow_smul_formalDeriv (M : Matrix m n R⟦X⟧) (r k : ℕ) :
+    ((X ^ (r + 1) : R⟦X⟧) • M.formalDeriv).map (coeff k) =
+      if r < k then (k - r) • M.map (coeff (k - r)) else 0 := by
+  -- Write `X^(r+1) M′ = X^r (X M′)` and use the coefficients of `X M′`.
+  ext i j
+  rw [map_apply, Matrix.smul_apply, formalDeriv_apply, smul_eq_mul, pow_succ, mul_assoc,
+    coeff_X_pow_mul', coeff_X_mul_derivative]
+  split_ifs with h₁ h₂ h₂
+  · simp [nsmul_eq_mul]
+  · simp [le_antisymm h₁ (not_lt.1 h₂)]
+  · exact absurd h₂.le h₁
+  · simp
+
 /-- The derivative of the zero matrix vanishes. -/
 @[simp]
-theorem formalDeriv_zero : (0 : Matrix m n R⟦X⟧).formalDeriv = 0 := by
-  ext
-  simp
+theorem formalDeriv_zero : (0 : Matrix m n R⟦X⟧).formalDeriv = 0 :=
+  Matrix.map_zero d⁄dX (_root_.map_zero d⁄dX)
 
 /-- The derivative is additive. -/
 @[simp]
 theorem formalDeriv_add (T U : Matrix m n R⟦X⟧) :
-    (T + U).formalDeriv = T.formalDeriv + U.formalDeriv := by
-  ext
-  simp
+    (T + U).formalDeriv = T.formalDeriv + U.formalDeriv :=
+  Matrix.map_add d⁄dX (_root_.map_add d⁄dX) T U
 
 /-- The derivative of the identity matrix vanishes. -/
 @[simp]
@@ -134,24 +118,22 @@ end CommSemiring
 /-- The derivative commutes with subtraction. -/
 @[simp]
 theorem formalDeriv_sub {m n R : Type*} [CommRing R] (T U : Matrix m n R⟦X⟧) :
-    (T - U).formalDeriv = T.formalDeriv - U.formalDeriv := by
-  ext
-  simp
+    (T - U).formalDeriv = T.formalDeriv - U.formalDeriv :=
+  Matrix.map_sub d⁄dX (_root_.map_sub (derivative (R := R))) T U
 
 /-- The derivative commutes with negation. -/
 @[simp]
 theorem formalDeriv_neg {m n R : Type*} [CommRing R] (T : Matrix m n R⟦X⟧) :
-    (-T).formalDeriv = -T.formalDeriv := by
-  ext
-  simp
+    (-T).formalDeriv = -T.formalDeriv :=
+  Matrix.map_neg d⁄dX (_root_.map_neg (derivative (R := R))) T
 
 end Matrix
 
 /-- Multiplication by `X^(r+1)` after differentiation raises the order when `r ≥ 1`. -/
-theorem PowerSeries.map_coeff_X_pow_smul_formalDeriv {m n R : Type*} [CommSemiring R]
+theorem PowerSeries.map_coeff_X_pow_smul_formalDeriv_eq_zero {m n R : Type*} [CommSemiring R]
     {r k : ℕ} (hr : 1 ≤ r) {D : Matrix m n R⟦X⟧} (hD : ∀ j < k, D.map (coeff j) = 0) :
     ((X ^ (r + 1) : R⟦X⟧) • D.formalDeriv).map (coeff k) = 0 := by
-  rw [Matrix.formalDeriv_def, map_coeff_X_pow_smul_map_derivative]
+  rw [Matrix.map_coeff_X_pow_smul_formalDeriv]
   split
   · rw [hD _ (by omega), smul_zero]
   · rfl

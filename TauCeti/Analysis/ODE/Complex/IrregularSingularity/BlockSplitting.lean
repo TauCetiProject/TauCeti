@@ -168,10 +168,10 @@ theorem isFormalGauge_iff_coeff {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X�
       (A.map (coeff x.1) * T.map (coeff x.2) - T.map (coeff x.1) * B.map (coeff x.2)) := by
     rw [Matrix.map_sub _ (map_sub _), map_coeff_matrix_mul, map_coeff_matrix_mul,
       ← sum_sub_distrib]
-  rw [isFormalGauge_iff, formalDeriv_def]
+  rw [isFormalGauge_iff]
   refine ⟨fun h k ↦ ?_, fun h ↦ matrix_ext fun k ↦ ?_⟩
-  · rw [← map_coeff_X_pow_smul_map_derivative, h, hcoeff]
-  · rw [map_coeff_X_pow_smul_map_derivative, hcoeff, h k]
+  · rw [← map_coeff_X_pow_smul_formalDeriv, h, hcoeff]
+  · rw [map_coeff_X_pow_smul_formalDeriv, hcoeff, h k]
 
 /-- A gauge transformation `T` with `T(0) = 1` from `B` to `A` relates systems with the same leading
 term: `B(0) = A(0)`. -/

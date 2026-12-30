@@ -80,7 +80,7 @@ private theorem nsmul_map_coeff_succ_eq_sum {A : Matrix m m R⟦X⟧} {B : Matri
     {Y : Matrix n m R⟦X⟧} (hY : Y.map d⁄dX = Y * A - B * Y) (k : ℕ) :
     (k + 1) • Y.map (coeff (k + 1)) = ∑ p ∈ antidiagonal k,
       (Y.map (coeff p.1) * A.map (coeff p.2) - B.map (coeff p.2) * Y.map (coeff p.1)) := by
-  rw [← map_coeff_map_derivative, hY, map_coeff_mul_sub_mul]
+  rw [← map_coeff_formalDeriv, formalDeriv_def, hY, map_coeff_mul_sub_mul]
 
 /-- A solution of `Y' = Y A - B Y` with vanishing constant term vanishes, if `R` has unique
 division by positive integers. -/
@@ -140,7 +140,8 @@ theorem exists_map_derivative_eq_mul_sub_mul (A : Matrix m m R⟦X⟧) (B : Matr
   have hY (k : ℕ) : Y.map (coeff k) = solutionCoeff A B Y₀ k :=
     map_coeff_matrixOfCoefficients _ k
   refine ⟨Y, matrix_ext fun k ↦ ?_, by rw [← coeff_zero_eq_constantCoeff, hY 0, solutionCoeff]⟩
-  rw [map_coeff_map_derivative, map_coeff_mul_sub_mul, hY, nsmul_solutionCoeff_succ]
+  rw [← formalDeriv_def, map_coeff_formalDeriv, map_coeff_mul_sub_mul, hY,
+    nsmul_solutionCoeff_succ]
   simp only [hY]
 
 /-- **Regular formal connections are determined by their fibre at the origin.** Over a
