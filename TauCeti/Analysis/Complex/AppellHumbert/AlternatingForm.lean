@@ -65,6 +65,19 @@ noncomputable def automorphyFactor : AutomorphyFactor (Multiplicative L) V ℂˣ
 theorem coe_automorphyFactor_apply (g : Multiplicative L) (z : V) :
     (D.automorphyFactor g z : ℂ) = D.factor (toAdd g) z := (rfl)
 
+/-- The factor of automorphy of a sum of data is the product of the factors. -/
+@[simp]
+theorem automorphyFactor_add (D D' : AppellHumbertData L) :
+    (D + D').automorphyFactor = D.automorphyFactor * D'.automorphyFactor := by
+  ext g z
+  simp [factor_add]
+
+/-- The factor of automorphy of the zero datum is trivial. -/
+@[simp]
+theorem automorphyFactor_zero : (0 : AppellHumbertData L).automorphyFactor = 1 := by
+  ext g z
+  simp [factor_def]
+
 /-- The factor of automorphy of an Appell–Humbert datum is holomorphic. -/
 theorem differentiable_automorphyFactor (g : Multiplicative L) :
     Differentiable ℂ fun z ↦ (D.automorphyFactor g z : ℂ) := by
