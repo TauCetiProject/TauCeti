@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
+public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
 import TauCeti.Algebra.Order.Archimedean.Basic
-import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
@@ -31,6 +30,8 @@ For `a = π` the eigenspace is determined in
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.mem_frobeniusEigenspace_le_rfl`: the equation of the eigenspace on the
+  fundamental annulus with exponents in `[r, q r]`, in terms of the two boundary maps.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_mem_frobeniusEigenspace`,
   `TauCeti.RamifiedWittVector.intervalRingMap_mem_frobeniusEigenspace`: restriction and maps of
   coefficient algebras preserve eigenvectors.
@@ -101,6 +102,14 @@ theorem mem_frobeniusEigenspace {a : O} {b : B[hr, q*(hr.trans_le hrs)]} :
   simp only [LinearMap.comp_apply, LinearMap.smul_apply, AlgHom.toLinearMap_apply,
     AlgHom.restrictScalars_apply, Algebra.smul_def]
 
+/-- On the fundamental annulus with exponents in `[r, q r]`, the eigenspace is defined by the
+equation `φ(b) = a ρ(b)` between the two maps `TauCeti.RamifiedWittVector.boundaryFrobenius` and
+`TauCeti.RamifiedWittVector.boundaryRestrict` to the functions on the boundary circle. -/
+theorem mem_frobeniusEigenspace_le_rfl {a : O} {b : B[hr, q*hr]} :
+    b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a ↔
+      boundaryFrobenius hpow hπ hc hr b = algebraMap O _ a * boundaryRestrict hpow hπ hc hr b := by
+  rw [mem_frobeniusEigenspace, boundaryFrobenius_apply, boundaryRestrict_apply]
+
 /-- The function `1` is an eigenvector of the Frobenius for the eigenvalue `1`. -/
 @[simp]
 theorem one_mem_frobeniusEigenspace_one : 1 ∈ frobeniusEigenspace hpow hπ hc hr hrs 1 := by
@@ -148,7 +157,7 @@ private theorem norm_boundaryRestrict_of_mem_frobeniusEigenspace {a : O} {b : B[
     (hb : b ∈ frobeniusEigenspace hpow hπ hc hr le_rfl a) :
     ‖boundaryRestrict hpow hπ hc hr b‖ = ‖b‖ := by
   rw [norm_eq_max_norm_boundaryRestrict_norm_boundaryFrobenius b, eq_comm, max_eq_left]
-  rw [boundaryFrobenius_apply, mem_frobeniusEigenspace.1 hb, ← boundaryRestrict_apply]
+  rw [mem_frobeniusEigenspace_le_rfl.1 hb]
   exact (norm_mul_le _ _).trans
     (mul_le_of_le_one_left (norm_nonneg _) (norm_algebraMap_intervalRing_le_one a))
 
