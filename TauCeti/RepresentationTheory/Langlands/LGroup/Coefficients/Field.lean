@@ -10,7 +10,8 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.IntermediateField
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 public import TauCeti.Topology.Algebra.Group.CompactlyGenerated
 public import TauCeti.FieldTheory.IntermediateField.ScalarTower
-import TauCeti.Algebra.AlgebraicGroup.IntermediateFieldPoints
+import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.IntermediateField
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.CrossedCocycle.Lift
 import TauCeti.GroupTheory.CrossedCocycle.Splitting
 
@@ -124,10 +125,12 @@ theorem ContinuousMonoidHom.exists_finiteDimensional_mapValue_eq {W : Type*} [Gr
   obtain ⟨E, hE, h⟩ := MonoidHom.exists_finiteDimensional_range_le_range_mapValue
     (φ : Γ →* LGroup σ L) (continuous_left.comp φ.continuous) hΓ hcount hclosed
   have hinj := mapValue_injective σ (f := IsScalarTower.toAlgHom k E L) (algebraMap E L).injective
-  choose g hg using fun γ ↦ h ⟨γ, rfl⟩
-  refine ⟨E, hE, ⟨⟨⟨g, hinj (by simp [hg])⟩, fun γ δ ↦ hinj (by simp [hg])⟩, ?_⟩, hg⟩
+  let ψ : Γ →* LGroup σ E := (φ : Γ →* LGroup σ L).codLift _ hinj fun γ ↦ h ⟨γ, rfl⟩
+  have hψ (γ : Γ) : LGroup.mapValue σ (IsScalarTower.toAlgHom k E L) (ψ γ) = φ γ :=
+    MonoidHom.comp_codLift_apply ..
+  refine ⟨E, hE, ⟨ψ, ?_⟩, hψ⟩
   exact (isEmbedding_mapValue σ (f := IsScalarTower.toAlgHom k E L) .subtypeVal).continuous_iff.2
-    (φ.continuous.congr fun γ ↦ (hg γ).symm)
+    (φ.continuous.congr fun γ ↦ (hψ γ).symm)
 
 /-- **Coefficient fields of continuous crossed cocycles.** Let `L / K` be an algebraic extension
 whose intermediate fields finite over `K` are countably many and closed in `L`, and let `Γ` be a
