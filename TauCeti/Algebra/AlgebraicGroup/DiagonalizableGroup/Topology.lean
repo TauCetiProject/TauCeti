@@ -80,8 +80,9 @@ noncomputable def unitsContinuousMulEquiv [IsTopologicalSemiring A] :
 /-- The unit of a point of `D(ℤ)` is the value of its character at the generator. -/
 theorem unitsContinuousMulEquiv_apply [IsTopologicalSemiring A]
     (x : WithConv (MonoidAlgebra R (Multiplicative ℤ) →ₐ[R] A)) :
-    unitsContinuousMulEquiv R A x = pointsMulEquiv x (.ofAdd 1) :=
-  (rfl)
+    unitsContinuousMulEquiv R A x = pointsMulEquiv x (.ofAdd 1) := by
+  rw [unitsContinuousMulEquiv, ContinuousMulEquiv.coe_mk, MulEquiv.trans_apply,
+    zpowersMulHom_symm_apply]
 
 /-- The unit of a point of `D(ℤ)` is its value on the generator of `R[ℤ]`. -/
 @[simp]
@@ -93,7 +94,9 @@ theorem coe_unitsContinuousMulEquiv_apply [IsTopologicalSemiring A]
 /-- The character of the point of `D(ℤ)` with unit `u` is `n ↦ u ^ n`. -/
 theorem pointsMulEquiv_unitsContinuousMulEquiv_symm_apply [IsTopologicalSemiring A] (u : Aˣ) :
     pointsMulEquiv ((unitsContinuousMulEquiv R A).symm u) = zpowersHom Aˣ u :=
-  MulEquiv.apply_symm_apply ..
+  MonoidHom.ext_mint <| by
+    rw [← unitsContinuousMulEquiv_apply, ContinuousMulEquiv.apply_symm_apply, zpowersHom_apply,
+      toAdd_ofAdd, zpow_one]
 
 /-- The point of `D(ℤ)` with unit `u` takes the value `u ^ n` at `n`. -/
 @[simp]

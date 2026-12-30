@@ -88,13 +88,13 @@ def equivContinuousMonoidHom :
 @[simp]
 theorem equivContinuousMonoidHom_apply
     (c : {c : CrossedCocycle (1 : Γ →* MulAut H) // Continuous c}) (γ : Γ) :
-    equivContinuousMonoidHom c γ = c.val γ :=
-  equivMonoidHom_apply ..
+    equivContinuousMonoidHom c γ = c.val γ := by
+  simp [equivContinuousMonoidHom]
 
 @[simp]
 theorem equivContinuousMonoidHom_symm_apply (f : Γ →ₜ* H) (γ : Γ) :
-    (equivContinuousMonoidHom.symm f).val γ = f γ :=
-  equivMonoidHom_symm_apply ..
+    (equivContinuousMonoidHom.symm f).val γ = f γ := by
+  simp [equivContinuousMonoidHom]
 
 section Gauge
 

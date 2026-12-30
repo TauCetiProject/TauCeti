@@ -77,10 +77,17 @@ def equivMapDomain : LHom σ τ ≃
       _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f) ≫ (σ w).asIso.hom} ×
       {a : CrossedCocycle (pointsAction τ E) // Continuous a} :=
   equivOfIsCocomm.trans <| .prodCongr
-    ((MonoidAlgebra.mapDomainBialgHomEquiv.trans
-      (ConcreteCategory.homEquiv (X := _root_.CommHopfAlgCat.of E (MonoidAlgebra E G'))
-        (Y := _root_.CommHopfAlgCat.of E (MonoidAlgebra E G))).symm).subtypeEquiv
-          fun _ ↦ Iff.rfl).symm
+    { toFun f := ⟨MonoidAlgebra.mapDomainOfBialgHom f.val.hom, by
+        simpa only [MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom,
+          _root_.CommHopfAlgCat.ofHom_hom] using f.property⟩
+      invFun f := ⟨_root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f.val),
+        f.property⟩
+      left_inv f := Subtype.ext <| by
+        dsimp only
+        rw [MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom, _root_.CommHopfAlgCat.ofHom_hom]
+      right_inv f := Subtype.ext <| by
+        dsimp only
+        rw [_root_.CommHopfAlgCat.hom_ofHom, MonoidAlgebra.mapDomainOfBialgHom_mapDomainBialgHom] }
     (.refl _)
 
 @[simp]
@@ -91,9 +98,9 @@ theorem equivMapDomain_symm_apply
       {a : CrossedCocycle (pointsAction τ E) // Continuous a}) :
     equivMapDomain.symm p = ofIsCocomm (_root_.CommHopfAlgCat.ofHom
       (MonoidAlgebra.mapDomainBialgHom E p.fst.val)) p.fst.property p.snd.val p.snd.property := by
-  rw [equivMapDomain, Equiv.symm_trans_apply, equivOfIsCocomm_symm_apply]
-  -- The equivalence between `f` and its Hopf algebra map computes by definition.
-  rfl
+  simp only [equivMapDomain, Equiv.symm_trans_apply, Equiv.prodCongr_symm, Equiv.prodCongr_apply,
+    Prod.map, Equiv.coe_fn_symm_mk, Equiv.refl_symm, Equiv.refl_apply]
+  rw [equivOfIsCocomm_symm_apply]
 
 @[simp]
 theorem coe_equivMapDomain_fst (φ : LHom σ τ) :
