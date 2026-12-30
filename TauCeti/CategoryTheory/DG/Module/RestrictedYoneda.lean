@@ -71,12 +71,18 @@ def dgRestrictedRepresentableHom (X : C) :
   (dgYonedaEquiv X (F.dgRestrictedRepresentable (F.obj X))).symm
     ⟨dgId R (F.obj X), LinearMap.mem_ker.mpr (dgDifferential_dgId R _)⟩
 
-private theorem dgRestrictedRepresentableHom_dgApp_v (X Y : C) (n : ℤ) (f : DGHom R n Y X) :
+/-- In each degree, the component of the representable comparison is the functor's
+linear map on homogeneous morphisms. -/
+@[simp]
+theorem dgRestrictedRepresentableHom_dgApp_v (X Y : C) (n : ℤ) :
     (((F.dgRestrictedRepresentableHom X).dgApp (Opposite.op Y) :
       Cochain (dgHomComplex R Y X) (dgHomComplex R (F.obj Y) (F.obj X)) 0).v
-        n n (add_zero n)).hom f = F.dgMap n f := by
+        n n (add_zero n)).hom = F.dgMap n (X := Y) (Y := X) := by
+  apply LinearMap.ext
+  intro f
   unfold dgRestrictedRepresentableHom
   erw [dgApp_dgYonedaEquiv_symm_v, dgRestrictedRepresentable_dgMap, dgPrecomp_v, dgComp_dgId]
+  rfl
 
 /-- The component of the representable comparison is the enriched map on Hom complexes. -/
 @[simp]
@@ -91,49 +97,40 @@ theorem dgRestrictedRepresentableHom_app (X Y : C) :
   erw [dgRestrictedRepresentableHom_dgApp_v, dgClosedHom_cochainComplexToDGClosed_map_v]
   exact F.dgMap_apply f
 
-private def restrictedComponentIso (X : C) [hF : ∀ Y : C, IsIso (F.map Y X)] (Y : Cᵒᵖ) :
-    ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ) ((dgRepresentable R X).obj Y) ≅
-      ForgetEnrichment.of (CochainComplex (ModuleCat.{v} R) ℤ)
-        ((F.dgRestrictedRepresentable (F.obj X)).obj Y) :=
-  (cochainComplexToDGClosed R (ModuleCat.{v} R)).mapIso
-    (@asIso _ _ _ _ (F.map Y.unop X) (hF Y.unop))
-
-private theorem dgClosedHom_restrictedComponentIso_hom (X : C)
-    [∀ Y : C, IsIso (F.map Y X)] (Y : Cᵒᵖ) :
-    dgClosedHom R (F.restrictedComponentIso X Y).hom =
-      (F.dgRestrictedRepresentableHom X).dgApp Y := by
-  induction Y with
-  | op Y =>
-    rw [DGNatTrans.dgApp_eq_dgClosedHom, dgRestrictedRepresentableHom_app]
-    rfl
-
-private theorem restrictedComponentIso_naturality (X : C)
-    [∀ Y : C, IsIso (F.map Y X)] {Y Z : Cᵒᵖ} (n : ℤ) (f : DGHom R n Y Z) :
-    dgComp R ((dgRepresentable R X).dgMap n f) (dgClosedHom R (F.restrictedComponentIso X Z).hom)
-        (add_zero n) =
-      dgComp R (dgClosedHom R (F.restrictedComponentIso X Y).hom)
-        ((F.dgRestrictedRepresentable (F.obj X)).dgMap n f) (zero_add n) := by
-  rw [dgClosedHom_restrictedComponentIso_hom, dgClosedHom_restrictedComponentIso_hom]
-  exact (F.dgRestrictedRepresentableHom X).dgComp_dgMap_dgApp (X := Y) (Y := Z) f
-
 /-- If a DG functor is an isomorphism on Hom complexes into `X`, then the restricted
 representable at `F X` is isomorphic to the original representable at `X`.
 The comparison is induced by the functor's maps on Hom complexes. -/
 def dgRestrictedRepresentableIso (X : C) [∀ Y : C, IsIso (F.map Y X)] :
     (⟨dgRepresentable R X⟩ : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) ≅
-      ⟨F.dgRestrictedRepresentable (F.obj X)⟩ :=
-  DGFunctor.isoOfComponents (F.restrictedComponentIso X) (F.restrictedComponentIso_naturality X)
+      ⟨F.dgRestrictedRepresentable (F.obj X)⟩ := by
+  haveI : ∀ Y : Cᵒᵖ, IsIso (ForgetEnrichment.homOf _
+      ((F.dgRestrictedRepresentableHom X).app Y)) := by
+    rintro ⟨Y⟩
+    rw [dgRestrictedRepresentableHom_app]
+    exact Functor.map_isIso _ _
+  exact
+    { hom := F.dgRestrictedRepresentableHom X
+      inv := UnitGradedNatTrans.inverse (F.dgRestrictedRepresentableHom X)
+      -- Expose the category operations, then compare them to the unit-graded operations
+      -- through their component laws.
+      hom_inv_id := by
+        change DGNatTrans.comp _ _ = DGNatTrans.id _
+        ext Y : 1
+        simpa only [DGNatTrans.comp_app, DGNatTrans.id_app, UnitGradedNatTrans.comp_app,
+          UnitGradedNatTrans.id_app] using congrArg (fun α ↦ ForgetEnrichment.homOf _ (α.app Y))
+            (UnitGradedNatTrans.comp_inverse (F.dgRestrictedRepresentableHom X))
+      inv_hom_id := by
+        change DGNatTrans.comp _ _ = DGNatTrans.id _
+        ext Y : 1
+        simpa only [DGNatTrans.comp_app, DGNatTrans.id_app, UnitGradedNatTrans.comp_app,
+          UnitGradedNatTrans.id_app] using congrArg (fun α ↦ ForgetEnrichment.homOf _ (α.app Y))
+            (UnitGradedNatTrans.inverse_comp (F.dgRestrictedRepresentableHom X)) }
 
 /-- The isomorphism of representables has the canonical comparison as its forward map. -/
 @[simp]
 theorem dgRestrictedRepresentableIso_hom (X : C) [∀ Y : C, IsIso (F.map Y X)] :
-    (F.dgRestrictedRepresentableIso X).hom = F.dgRestrictedRepresentableHom X := by
-  apply DGNatTrans.ext_dgApp
-  intro Y
-  unfold dgRestrictedRepresentableIso
-  exact (DGFunctor.dgApp_isoOfComponents_hom (F.restrictedComponentIso X)
-    (F.restrictedComponentIso_naturality X) Y).trans
-    (F.dgClosedHom_restrictedComponentIso_hom X Y)
+    (F.dgRestrictedRepresentableIso X).hom = F.dgRestrictedRepresentableHom X :=
+  (rfl)
 
 end Representable
 
@@ -154,6 +151,8 @@ def dgRestrictedYoneda :
     (fun T X ↦ dgPostcomp_dgId R (F.op.obj X) T)
     (fun f g h X ↦ dgPostcomp_dgComp R (F.op.obj X) f g h)
   refine DGFunctor.isNatural_iff.2 fun X Y p g ↦ ?_
+  -- Unwrap the two DGFunctor objects and unfold their restricted representables so that
+  -- comp_dgMap matches the module actions at the opposite objects.
   change dgComp R ((F.op.comp _ (dgRepresentable R T)).dgMap p g)
       (dgPostcomp R (F.op.obj Y) n f) rfl =
     (p * n).negOnePow • dgComp R (dgPostcomp R (F.op.obj X) n f)
@@ -173,11 +172,47 @@ theorem dgApp_dgRestrictedYoneda_dgMap {T U : D} {n : ℤ} (f : DGHom R n T U) (
     DGFunctor.dgApp R n (Opposite.op X) (F.dgRestrictedYoneda.dgMap n f) =
       dgPostcomp R (Opposite.op (F.obj X)) n f := by
   unfold dgRestrictedYoneda
-  erw [dgMap_apply]
-  exact DGFunctor.dgApp_dgHomOfComponents (C := Cᵒᵖ) R _ _ f _
+  generalize_proofs
+  erw [DGFunctor.dgMap_ofDGMapComponents, DGFunctor.dgApp_dgHomOfComponents] <;>
+    first | rfl | assumption
+
+private theorem dgApp_dgComp_comparison_postcomp_v
+    {X Z : C} {T : D} {n : ℤ} (f : DGHom R n (F.obj X) T)
+    {p q : ℤ} (hpq : p + n = q) (g : DGHom R p Z X) :
+    ((DGFunctor.dgApp R n (Opposite.op Z) (dgComp R
+      (DGFunctor.homEquivDGCycles R _ _ (F.dgRestrictedRepresentableHom X)).val
+      (F.dgRestrictedYoneda.dgMap n f) (zero_add n)) :
+        Cochain (dgHomComplex R Z X) (dgHomComplex R (F.obj Z) T) n).v p q hpq).hom g =
+      (p * n).negOnePow • dgComp R (F.dgMap p g) f hpq := by
+  erw [DGFunctor.dgApp_dgComp, DGFunctor.dgApp_homEquivDGCycles_apply,
+    ← DGNatTrans.dgApp_eq_dgClosedHom, dgApp_dgRestrictedYoneda_dgMap, dgComp_degree_zero_left,
+    Cochain.comp_v _ _ (zero_add n) p p q (add_zero p) hpq]
+  simp only [ModuleCat.hom_comp]
+  erw [LinearMap.comp_apply, dgRestrictedRepresentableHom_dgApp_v]
+  exact dgPostcomp_v R (F.obj Z) f p q hpq (F.dgMap p g)
+
+/-- The comparison of representables commutes with homogeneous maps, for any DG functor
+from a small source category. -/
+theorem dgRestrictedRepresentableHom_naturality {X Y : C} {n : ℤ} (f : DGHom R n X Y) :
+    dgComp R ((dgYoneda R).dgMap n f)
+        (DGFunctor.homEquivDGCycles R _ _ (F.dgRestrictedRepresentableHom Y)).val (add_zero n) =
+      dgComp R (DGFunctor.homEquivDGCycles R _ _ (F.dgRestrictedRepresentableHom X)).val
+        (F.dgRestrictedYoneda.dgMap n (F.dgMap n f)) (zero_add n) := by
+  apply DGFunctor.dgHom_ext R
+  rintro ⟨Z⟩
+  refine Cochain.ext _ _ fun p q hpq ↦ ModuleCat.hom_ext (LinearMap.ext fun g ↦ ?_)
+  erw [dgApp_dgComp_comparison_postcomp_v,
+    DGFunctor.dgApp_dgComp, DGFunctor.dgApp_homEquivDGCycles_apply,
+    ← DGNatTrans.dgApp_eq_dgClosedHom, dgYoneda_dgMap, dgApp_dgPostcompHom,
+    dgComp_degree_zero_right, Cochain.comp_v _ _ (add_zero n) p q q hpq (add_zero q)]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+  erw [dgPostcomp_v, dgRestrictedRepresentableHom_dgApp_v]
+  erw [map_zsmul_unit]
+  exact congrArg ((p * n).negOnePow • ·) (F.dgMap_dgComp g f hpq)
 
 /-- Precomposition with the comparison of representables followed by Yoneda evaluation
 is a left inverse to restricted Yoneda on Hom complexes from `F X`. -/
+@[simp]
 theorem dgRestrictedYoneda_map_comp_yoneda (X : C) (T : D) :
     F.dgRestrictedYoneda.map (F.obj X) T ≫
         eHomWhiskerRight (CochainComplex (ModuleCat.{v} R) ℤ)
@@ -191,17 +226,14 @@ theorem dgRestrictedYoneda_map_comp_yoneda (X : C) (T : D) :
   erw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, HomologicalComplex.id_f]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
   erw [← dgMap_apply, eHomWhiskerRight_f_apply, dgRepresentableHomIso_hom_f_apply]
-  -- Read the result as evaluation of the composite module transformation.
+  -- Whiskering computes composition with the closed morphism in DGClosed. Unwrap
+  -- the target DGFunctor object to write the evaluation using its restricted representable.
   change dgRepresentableHomEquiv R X (F.dgRestrictedRepresentable T) n
       (dgComp R (dgClosedHom R ((DGFunctor.toDGClosed R Cᵒᵖ _).map
         (F.dgRestrictedRepresentableHom X))) (F.dgRestrictedYoneda.dgMap n f) (zero_add n)) = f
   erw [DGFunctor.dgClosedHom_toDGClosed_map, dgRepresentableHomEquiv_apply,
-    DGFunctor.dgApp_dgComp, DGFunctor.dgApp_homEquivDGCycles_apply,
-    dgRestrictedRepresentableHom_app, dgApp_dgRestrictedYoneda_dgMap]
-  erw [dgComp_degree_zero_left, Cochain.comp_v _ _ (zero_add n) 0 0 n (add_zero 0) (zero_add n)]
-  erw [ModuleCat.hom_comp, LinearMap.comp_apply, dgClosedHom_cochainComplexToDGClosed_map_v,
-    ← dgMap_apply, dgMap_dgId, dgPostcomp_v]
-  simp only [zero_mul, Int.negOnePow_zero, one_smul, dgId_dgComp]
+    dgApp_dgComp_comparison_postcomp_v]
+  simp only [dgMap_dgId, zero_mul, Int.negOnePow_zero, one_smul, dgId_dgComp]
   rfl
 
 /-- Restricted Yoneda induces an isomorphism on Hom complexes from an image object if
@@ -218,15 +250,12 @@ theorem isIso_dgRestrictedYoneda_map_obj (X : C) [∀ Y : C, IsIso (F.map Y X)] 
     dsimp only [pre]
     exact (((evaluation _ W).obj (ForgetEnrichment.of W N)).mapIso
       ((eHomFunctor W _).mapIso e.op)).isIso_hom
-  have : IsIso (F.dgRestrictedYoneda.map (F.obj X) T ≫
-      pre ≫ (dgRepresentableHomIso R X (F.dgRestrictedRepresentable T)).hom) := by
-    dsimp only [pre, e, α, Functor.mapIso_hom]
-    erw [dgRestrictedRepresentableIso_hom, F.dgRestrictedYoneda_map_comp_yoneda X T]
-    exact IsIso.id _
-  exact @IsIso.of_isIso_comp_right _ _ _ _ _
-    (F.dgRestrictedYoneda.map (F.obj X) T)
-    (pre ≫ (dgRepresentableHomIso R X (F.dgRestrictedRepresentable T)).hom)
-    (IsIso.comp_isIso' hpre (dgRepresentableHomIso R X (F.dgRestrictedRepresentable T)).isIso_hom)
-    this
+  let eval := (dgRepresentableHomIso R X (F.dgRestrictedRepresentable T)).hom
+  have : IsIso (pre ≫ eval) :=
+    IsIso.comp_isIso' hpre (dgRepresentableHomIso R X (F.dgRestrictedRepresentable T)).isIso_hom
+  apply isIso_of_comp_hom_eq_id (pre ≫ eval)
+  dsimp only [pre, e, α, eval, Functor.mapIso_hom]
+  rw [dgRestrictedRepresentableIso_hom]
+  exact F.dgRestrictedYoneda_map_comp_yoneda X T
 
 end CategoryTheory.EnrichedFunctor

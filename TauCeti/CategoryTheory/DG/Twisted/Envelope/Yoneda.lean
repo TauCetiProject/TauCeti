@@ -90,21 +90,8 @@ theorem yonedaObjEmbeddingIso_naturality {X Y : C} {n : ℤ} (f : DGHom R n X Y)
         (DGFunctor.homEquivDGCycles R _ _ (yonedaObjEmbeddingIso R Y).hom).val (add_zero n) =
       dgComp R (DGFunctor.homEquivDGCycles R _ _ (yonedaObjEmbeddingIso R X).hom).val
         ((yoneda R C).dgMap n ((embedding R C).dgMap n f)) (zero_add n) := by
-  apply DGFunctor.dgHom_ext R
-  rintro ⟨Z⟩
-  erw [DGFunctor.dgApp_dgComp, DGFunctor.dgApp_dgComp,
-    DGFunctor.dgApp_homEquivDGCycles_apply, DGFunctor.dgApp_homEquivDGCycles_apply,
-    yonedaObjEmbeddingIso_hom_app, yonedaObjEmbeddingIso_hom_app,
-    dgYoneda_dgMap, dgApp_dgPostcompHom, dgApp_yoneda_dgMap,
-    dgComp_degree_zero_right, dgComp_degree_zero_left]
-  refine Cochain.ext _ _ fun p q hpq ↦ ModuleCat.hom_ext (LinearMap.ext fun g ↦ ?_)
-  erw [Cochain.comp_v _ _ (add_zero n) p q q hpq (add_zero q),
-    Cochain.comp_v _ _ (zero_add n) p p q (add_zero p) hpq]
-  erw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-    dgClosedHom_cochainComplexToDGClosed_map_v, dgClosedHom_cochainComplexToDGClosed_map_v,
-    dgPostcomp_v, dgPostcomp_v, ← EnrichedFunctor.dgMap_apply, ← EnrichedFunctor.dgMap_apply]
-  rw [map_zsmul_unit]
-  exact congrArg ((p * n).negOnePow • ·) ((embedding R C).dgMap_dgComp g f hpq)
+  simpa only [yonedaObjEmbeddingIso, EnrichedFunctor.dgRestrictedRepresentableIso_hom,
+    yoneda] using! (embedding R C).dgRestrictedRepresentableHom_naturality f
 
 /-- On a Hom complex from an embedded object into any one-sided twisted complex, envelope
 Yoneda is an isomorphism. -/

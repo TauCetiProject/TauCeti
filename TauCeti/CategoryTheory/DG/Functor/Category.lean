@@ -360,7 +360,7 @@ theorem dgApp_dgId (F : DGFunctor R C D) (X : C) :
 
 /-- Assemble a linear family of natural components into a linear map to a functor Hom complex. -/
 noncomputable def dgHomOfComponents {F G : DGFunctor R C D} {n : ℤ}
-    {M : Type u₃} [AddCommGroup M] [Module R M]
+    {M : Type u₃} [AddCommMonoid M] [Module R M]
     (component : ∀ X : C, M →ₗ[R] DGHom R n (F.toEnrichedFunctor.obj X)
       (G.toEnrichedFunctor.obj X))
     (naturality : ∀ m, IsNatural fun X ↦ component X m) :
@@ -372,7 +372,7 @@ noncomputable def dgHomOfComponents {F G : DGFunctor R C D} {n : ℤ}
 /-- Evaluating an assembled morphism recovers its prescribed component. -/
 @[simp]
 theorem dgApp_dgHomOfComponents {F G : DGFunctor R C D} {n : ℤ}
-    {M : Type u₃} [AddCommGroup M] [Module R M]
+    {M : Type u₃} [AddCommMonoid M] [Module R M]
     (component : ∀ X : C, M →ₗ[R] DGHom R n (F.toEnrichedFunctor.obj X)
       (G.toEnrichedFunctor.obj X))
     (naturality : ∀ m, IsNatural fun X ↦ component X m) (m : M) (X : C) :
@@ -409,11 +409,21 @@ noncomputable def ofDGMapComponents :
     (fun f g h ↦ dgHom_ext R fun Z ↦ by
       simpa only [dgApp_dgComp, dgApp_dgHomOfComponents] using map_comp f g h Z)
 
+/-- The object map of a DG functor assembled componentwise is the prescribed object map. -/
+@[simp]
+theorem ofDGMapComponents_obj (X : A) :
+    (ofDGMapComponents R obj component naturality map_differential map_id map_comp).obj X =
+      obj X :=
+  (rfl)
+
 /-- The homogeneous map of a DG functor assembled componentwise is the assembled morphism. -/
+@[simp]
 theorem dgMap_ofDGMapComponents {X Y : A} (n : ℤ) (f : DGHom R n X Y) :
     (ofDGMapComponents R obj component naturality map_differential map_id map_comp).dgMap n f =
-      dgHomOfComponents R (component n) (naturality n) f :=
-  EnrichedFunctor.dgMap_apply _ f
+      dgHomOfComponents R (component n) (naturality n) f := by
+  unfold ofDGMapComponents
+  generalize_proofs
+  rw [EnrichedFunctor.dgMap_ofDGMap] <;> assumption
 
 end OfComponents
 
