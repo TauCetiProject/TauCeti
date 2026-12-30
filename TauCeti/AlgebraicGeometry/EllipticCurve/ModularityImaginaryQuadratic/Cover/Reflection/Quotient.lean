@@ -27,6 +27,15 @@ uniquely through `D`. If `m` is odd and divides `n`, and `2` and `m` are inverti
 `F`. If `m` is invertible in `F`, the image of the rational point `(O, 1)` of `C_m` is a rational
 point of `D`, and `D` is geometrically integral.
 
+Twisting `C_m` by its reflection does not change this quotient. If `F` is perfect and `m` is
+invertible in `F`, let `C_m^δ` be the reflection twist of `C_m` along the character `δ` of a finite
+Galois extension `M / F` (`WeierstrassCurve.Affine.coverReflectionTwistCurve`). The quotient
+morphism `C_m ⟶ D` induces a morphism `C_m^δ ⟶ D`, which over `M` is the quotient morphism of `C_m`
+composed with the comparison `φ : C_m^δ ⊗ M ≅ C_m ⊗ M`. It is the quotient of `C_m^δ` by its
+reflection, and it sends the rational point `(O, 1)` of `C_m^δ` to that of `D`. For `m = 3`, the
+quotient of `C_3^δ` by its reflection is thus `C_3 / ⟨w⟩`, which has genus one if `3 ∣ n` and `2`
+and `3` are invertible in `F`.
+
 ## Main definitions
 
 * `WeierstrassCurve.Affine.coverReflectionQuotient`: the curve `D`.
@@ -37,6 +46,7 @@ point of `D`, and `D` is geometrically integral.
   `w`-invariant morphism `C_m ⟶ Z` factors.
 * `WeierstrassCurve.Affine.coverReflectionQuotientOrigin`: the rational point of `D` below
   `(O, 1)`.
+* `WeierstrassCurve.Affine.coverTwistReflectionQuotientMap`: the quotient morphism `C_m^δ ⟶ D`.
 
 ## Main results
 
@@ -44,19 +54,25 @@ point of `D`, and `D` is geometrically integral.
   `WeierstrassCurve.Affine.eq_coverReflectionQuotientDesc`: the universal property of `D`.
 * `WeierstrassCurve.Affine.two_mul_genus_coverReflectionQuotient` and
   `WeierstrassCurve.Affine.genus_coverReflectionQuotient_eq_one`: the genus of `D`.
+* `WeierstrassCurve.Affine.existsUnique_coverTwistReflectionQuotientMap_comp_eq_iff`: `D` is the
+  quotient of the reflection twist `C_m^δ` by its reflection.
+* `WeierstrassCurve.Affine.baseChangeMap_coverTwistReflectionQuotientMap`: over `M`, the quotient
+  morphism of `C_m^δ` is that of `C_m`, composed with `φ`.
 
 ## References
 
 * OpenAI, [*Modularity of elliptic curves over imaginary quadratic fields*](
   https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/Modularity-of-elliptic-curves-over-imaginary-quadratic-fields-October-4-2026/paper.pdf),
   Proposition 5.2.
+* B. V. Le Hung, [*A geometric prime switch for elliptic curves over totally real and CM fields*](
+  https://hexagonmath.org/pdf/2610.00156v1), §3.2, Lemma 3.2.
 -/
 
 public section
 
 open CategoryTheory TauCeti TauCeti.AlgebraicGeometry RegularProperCurveCat
 open _root_.AlgebraicGeometry IntermediateField
-open scoped IntermediateField
+open scoped IntermediateField TensorProduct
 
 universe u
 
@@ -106,6 +122,18 @@ theorem coverCurveReflection_coverReflectionQuotientMap :
   -- `coverReflectionQuotientMap` is `fixedFieldQuotientMap` for `⟨w⟩`, by definition.
   comp_fixedFieldQuotientMap _ _ (Subgroup.mem_zpowers _)
     (coverCurveFunctionFieldEquiv_functionFieldMap_coverCurveReflection hgen hy hS hR hnegR)
+
+/-- **The functions pulled back from `C_m / ⟨w⟩`** are exactly the functions on `C_m` fixed by the
+reflection. -/
+theorem mem_range_functionFieldAlgHom_coverReflectionQuotientMap_iff
+    (a : (coverCurve hgen hy hS hR hnegR).toScheme.functionField) :
+    a ∈ ((coverReflectionQuotientMap hgen hy hS hR hnegR).hom.functionFieldAlgHom F).range ↔
+      (coverCurveReflection hgen hy hS hR hnegR).hom.functionFieldMap a = a := by
+  -- `coverReflectionQuotientMap` is `fixedFieldQuotientMap` for `⟨w⟩`, by definition.
+  refine (mem_range_functionFieldAlgHom_fixedFieldQuotientMap_iff _ _ a).trans ?_
+  rw [mem_fixedField_zpowers_iff,
+    ← coverCurveFunctionFieldEquiv_functionFieldMap_coverCurveReflection,
+    EmbeddingLike.apply_eq_iff_eq]
 
 section Desc
 
@@ -203,5 +231,80 @@ instance : GeometricallyIntegral
   Scheme.Hom.geometricallyIntegral_of_section_of_isRegularLocalRing _ hs (IsLocalRing.closedPoint F)
 
 end Genus
+
+section Twist
+
+/-! ### The quotient of the reflection twist by its reflection -/
+
+variable [PerfectField F] [NeZero (m : F)] {M : Type u} [Field M] [Algebra F M]
+  [FiniteDimensional F M] {N : ℕ} {ξ : M} (hξ : IsPrimitiveRoot ξ N) (hN : 2 < N)
+  (htrace : ξ + ξ⁻¹ ∈ Set.range (algebraMap F M))
+
+/-- **The quotient morphism `C_m^δ ⟶ C_m / ⟨w⟩`** of the reflection twist, induced by the quotient
+morphism `C_m ⟶ C_m / ⟨w⟩`, which is invariant under the reflection. It is the quotient of `C_m^δ`
+by its reflection (`existsUnique_coverTwistReflectionQuotientMap_comp_eq_iff`), so twisting `C_m`
+by its reflection does not change the quotient by the reflection. -/
+noncomputable def coverTwistReflectionQuotientMap :
+    coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace ⟶
+      coverReflectionQuotient hgen hy hS hR hnegR :=
+  quadraticTwistInvariantMap _ _ (coverReflectionQuotientMap hgen hy hS hR hnegR)
+    (coverCurveReflection_coverReflectionQuotientMap hgen hy hS hR hnegR)
+
+/-- The quotient morphism of `C_m^δ` pulls a function back to the element `a ⊗ 1` of the reflection
+twist of `L`, where `a` is the corresponding `w`-invariant function on `C_m`. -/
+@[simp]
+theorem
+    coverReflectionTwistCurveFunctionFieldEquiv_functionFieldMap_coverTwistReflectionQuotientMap
+    (a : (coverReflectionQuotient hgen hy hS hR hnegR).toScheme.functionField) :
+    haveI : NeZero m := .of_neZero_natCast F
+    (coverReflectionTwistCurveFunctionFieldEquiv hgen hy hS hR hnegR hξ hN htrace
+        ((coverTwistReflectionQuotientMap hgen hy hS hR hnegR hξ hN htrace).hom.functionFieldMap
+          a) : L ⊗[F] M) =
+      (coverReflectionQuotientFunctionFieldEquiv hgen hy hS hR hnegR a : L) ⊗ₜ 1 := by
+  rw [coe_coverReflectionTwistCurveFunctionFieldEquiv_apply, coverTwistReflectionQuotientMap,
+    quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistInvariantMap,
+    Algebra.TensorProduct.map_tmul, map_one, AlgEquiv.coe_toAlgHom,
+    coverCurveFunctionFieldEquiv_functionFieldMap_coverReflectionQuotientMap]
+
+variable [IsGalois F M]
+
+/-- **The quotient morphism of `C_m^δ` is invariant under its reflection.** -/
+@[reassoc (attr := simp)]
+theorem coverReflectionTwistCurveReflection_coverTwistReflectionQuotientMap :
+    coverReflectionTwistCurveReflection hgen hy hS hR hnegR hξ hN htrace ≫
+        coverTwistReflectionQuotientMap hgen hy hS hR hnegR hξ hN htrace =
+      coverTwistReflectionQuotientMap hgen hy hS hR hnegR hξ hN htrace :=
+  quadraticTwistInvolution_comp_quadraticTwistInvariantMap ..
+
+/-- **Over `M`, the quotient morphism of `C_m^δ` is that of `C_m`**, composed with the comparison
+`φ : C_m^δ ⊗ M ≅ C_m ⊗ M`. -/
+@[simp, reassoc]
+theorem baseChangeMap_coverTwistReflectionQuotientMap :
+    baseChangeMap M (coverTwistReflectionQuotientMap hgen hy hS hR hnegR hξ hN htrace) =
+      (coverReflectionTwistCurveBaseChangeIso hgen hy hS hR hnegR hξ hN htrace).hom ≫
+        baseChangeMap M (coverReflectionQuotientMap hgen hy hS hR hnegR) :=
+  baseChangeMap_quadraticTwistInvariantMap ..
+
+/-- The quotient morphism of `C_m^δ` sends its point `(O, 1)` to the origin of `C_m / ⟨w⟩`. -/
+@[reassoc (attr := simp)]
+theorem coverReflectionTwistCurveOrigin_coverTwistReflectionQuotientMap :
+    coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace ≫
+        (coverTwistReflectionQuotientMap hgen hy hS hR hnegR hξ hN htrace).hom =
+      coverReflectionQuotientOrigin hgen hy hS hR hnegR :=
+  comp_quadraticTwistInvariantMap_eq_comp _ _ _ _
+    (baseChangePoint_coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace)
+
+/-- **The quotient of `C_m^δ` by its reflection is `C_m / ⟨w⟩`.** A dominant `F`-morphism from the
+reflection twist to a regular proper curve factors through `coverTwistReflectionQuotientMap`,
+necessarily uniquely, exactly when it is invariant under the reflection of `C_m^δ`. -/
+theorem existsUnique_coverTwistReflectionQuotientMap_comp_eq_iff {Z : RegularProperCurveCat F}
+    (g : coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace ⟶ Z) :
+    (∃! h : coverReflectionQuotient hgen hy hS hR hnegR ⟶ Z,
+        coverTwistReflectionQuotientMap hgen hy hS hR hnegR hξ hN htrace ≫ h = g) ↔
+      coverReflectionTwistCurveReflection hgen hy hS hR hnegR hξ hN htrace ≫ g = g :=
+  existsUnique_quadraticTwistInvariantMap_comp_eq_iff _ _ _ _
+    (mem_range_functionFieldAlgHom_coverReflectionQuotientMap_iff hgen hy hS hR hnegR) g
+
+end Twist
 
 end WeierstrassCurve.Affine
