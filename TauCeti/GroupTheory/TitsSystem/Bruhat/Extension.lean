@@ -17,8 +17,9 @@ import TauCeti.GroupTheory.DoubleCoset.Normalizer
 
 Suppose a subgroup `H` of `G` has a Tits system with subgroups `B` and `N ∩ H`.
 If each right coset of `H` has a representative in `N` normalizing `B`, then
-`N / (B ∩ N) ≃ B \ G / B`. In particular, the subgroup carrying the Tits system
-need not be normal and the representatives need not form a complement.
+`N / (B ∩ N) ≃ B \ G / B`. Normality of `H` follows from these hypotheses:
+the `H`-conjugates of `B` generate `H`, and the covering ensures that every
+`G`-conjugate of `B` is an `H`-conjugate. The representatives need not form a complement.
 
 This is the group-theoretic passage from the affine to the extended Iwahori–Weyl
 group in the Iwahori–Bruhat decomposition. The parahoric-generated subgroup plays
