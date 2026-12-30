@@ -49,11 +49,10 @@ noncomputable def globalWeightPullback : globalWeight K →+ globalWeight L :=
         simp only [Int.cast_mul, Int.cast_natCast, mul_div_assoc]
       · by_cases h : (w.comap (algebraMap K L)).IsComplex
         · exact (en h).mul_left _
-        · have hd := mult_mul_localDegree_inr K w
-          rw [(InfinitePlace.not_isComplex_iff_isReal.mp h).mult_eq_one, one_mul,
-            hw.mult_eq_two] at hd
-          rw [hd, Nat.cast_ofNat]
-          exact even_two.mul_right n
+        · rw [localDegree_inr, InfinitePlace.inertiaDeg_eq_two ⟨inferInstance,
+            InfinitePlace.isRamified_iff.mpr ⟨hw, InfinitePlace.not_isComplex_iff_isReal.mp h⟩⟩,
+            Nat.cast_ofNat]
+          exact even_two_mul n
 
 /-- At each place upstairs the slope scales by the local degree. -/
 @[simp] theorem globalWeightPullback_apply (x : globalWeight K) (w : Place L) :
@@ -62,12 +61,9 @@ noncomputable def globalWeightPullback : globalWeight K →+ globalWeight L :=
 
 /-- Extension of global weights is injective. -/
 theorem globalWeightPullback_injective : Function.Injective (globalWeightPullback K L) := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : NumberField K := NumberField.of_tower ℚ L K
   unfold globalWeightPullback
   apply AddMonoidHom.restrict_injective
-  exact weightedPullback_injective ℚ (under K : Place L → Place K) (localDegree K)
-    (fun v ↦ by rw [mapDomain_localDegree]; exact Module.finrank_pos)
+  exact weightedPullback_localDegree_injective K L ℚ
 
 /-- Extension commutes with the inclusion of integral families of degree zero. -/
 @[simp] theorem globalWeightPullback_integralWeight
