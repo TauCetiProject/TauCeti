@@ -6,19 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
+import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Commutator
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.TwoForm
 
 /-!
-# Wedge powers and traces of algebra-valued one-forms
+# Wedge powers and traces of algebra-valued forms
 
-Let `a` be a smooth one-form with values in a normed algebra `𝔸`, for instance a matrix-valued
-one-form, and write `a ∧ a` for the wedge along the multiplication of `𝔸`. The wedge of `a` with
-itself along the commutator is `2 a ∧ a` (`TauCeti.SmoothForm.wedgeWith_commutator_self`), the
-statement for smooth forms of `ContinuousAlternatingMap.bracketWedge_commutator_self_of_odd`.
+Let `a` be a smooth form with values in a normed algebra `𝔸`, for instance a matrix-valued
+one-form, and write `a ∧ a` for the wedge along the multiplication of `𝔸`. If `a` has odd degree,
+the wedge of `a` with itself along the commutator is `2 a ∧ a`
+(`TauCeti.SmoothForm.wedgeWith_commutator_self_of_odd`), the statement for smooth forms of
+`ContinuousAlternatingMap.bracketWedge_commutator_self_of_odd`.
 
 Let `τ` be a trace on `𝔸`, a continuous linear map with `τ(xy) = τ(yx)`. The trace of a wedge is
 graded cyclic, `τ(φ ∧ ψ) = (-1) ^ (k * l) τ(ψ ∧ φ)`
-(`TauCeti.SmoothForm.mapCoeff_wedgeWith_mul_comm_apply`), and the three-form
+(`TauCeti.SmoothForm.mapCoeff_wedgeWith_mul_comm_apply`), and for a one-form `a` the three-form
 `τ(a ∧ a ∧ a)` takes on three tangent vectors the value
 
 `τ(a³)(u, v, w) = 3 τ(a(u) (a(v) a(w) - a(w) a(v)))`
@@ -43,15 +45,23 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
-/-- For an algebra-valued one-form `a`, the wedge of `a` with itself along the commutator is twice
-the wedge along the multiplication: `[a ∧ a] = 2 a ∧ a`. -/
-theorem wedgeWith_commutator_self {μ : 𝔸 →L[ℝ] 𝔸 →L[ℝ] 𝔸} (hμ : ∀ x y, μ x y = x * y - y * x)
-    (a : SmoothForm I M 𝔸 1) :
+/-- For an algebra-valued form `a` of odd degree, the wedge of `a` with itself along the commutator
+is twice the wedge along the multiplication: `[a ∧ a] = 2 a ∧ a`. -/
+theorem wedgeWith_commutator_self_of_odd {k : ℕ} {μ : 𝔸 →L[ℝ] 𝔸 →L[ℝ] 𝔸}
+    (hμ : ∀ x y, μ x y = x * y - y * x) (hk : Odd k) (a : SmoothForm I M 𝔸 k) :
     wedgeWith μ a a = (2 : ℝ) • wedgeWith (.mul ℝ 𝔸) a a := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  simp only [SmoothBundleForm.eval₂_apply, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
-    wedgeWith_apply_one_one, hμ, ContinuousLinearMap.mul_apply']
-  module
+  obtain rfl : μ = .mul ℝ 𝔸 - (ContinuousLinearMap.mul ℝ 𝔸).flip := by
+    ext x y
+    simp [hμ]
+  refine Subtype.ext <| funext fun x ↦ ?_
+  rw [Submodule.coe_smul, Pi.smul_apply, coe_wedgeWith, coe_wedgeWith, RoughForm.wedgeWith_apply',
+    RoughForm.wedgeWith_apply']
+  -- The tangent spaces are the model space `E` by definition, and the pointwise formula uses its
+  -- norm.
+  have h (φ : E [⋀^Fin k]→L[ℝ] 𝔸) :=
+    ContinuousAlternatingMap.bracketWedge_commutator_self_of_odd φ hk
+  simp only [bracketWedge_def, ContinuousAlternatingMap.wedgeMul_def] at h
+  exact h (a.val x)
 
 /-- **The trace of a wedge is graded cyclic**: for a trace `τ`, a `k`-form `φ` and an `l`-form `ψ`,
 `τ(φ ∧ ψ) = (-1) ^ (k * l) τ(ψ ∧ φ)`. -/

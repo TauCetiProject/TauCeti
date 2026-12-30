@@ -93,7 +93,7 @@ theorem gaugeTransgression_eq_mapCoeff_trace (A : SmoothForm I M 𝔨 1) :
         (SmoothForm.mapCoeff L A) := by
     rw [SmoothForm.mapCoeff_wedgeWith β (continuousCommutator ℝ) L L L fun x y ↦ by
       rw [hL, continuousCommutator_apply],
-      SmoothForm.wedgeWith_commutator_self (continuousCommutator_apply ℝ)]
+      SmoothForm.wedgeWith_commutator_self_of_odd (continuousCommutator_apply ℝ) odd_one]
   rw [gaugeTransgression_eq_of_bilinear β hsymm (B := μ.bilinearComp L L) (fun v ↦ hf v) A,
     hwedge, hwedge, hbr, ← SmoothForm.mextDerivₗ_mapCoeff, map_smul, LinearMap.smul_apply,
     map_smul, smul_smul, map_add, map_smul]
@@ -115,8 +115,8 @@ theorem gaugeTransgression_eq_mapCoeff_trace_of_gaugeCurvature_eq_zero {A : Smoo
     have hA' := congrArg (SmoothForm.mapCoeff L) hA
     rw [mapCoeff_gaugeCurvature β (continuousCommutator ℝ) L fun x y ↦ by
       rw [hL, continuousCommutator_apply], gaugeCurvature_def,
-      SmoothForm.wedgeWith_commutator_self (continuousCommutator_apply ℝ), smul_smul, map_zero]
-      at hA'
+      SmoothForm.wedgeWith_commutator_self_of_odd (continuousCommutator_apply ℝ) odd_one,
+      smul_smul, map_zero] at hA'
     simpa using eq_neg_of_add_eq_zero_left hA'
   rw [gaugeTransgression_eq_mapCoeff_trace L hL τ hτ hf, hd, map_neg, map_add, map_neg,
     ← mapCoeff_trace_wedgeWith_comm τ hτ, map_smul]
