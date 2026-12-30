@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.RepresentationTheory.Irreducible.CentralElement
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke

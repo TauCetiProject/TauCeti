@@ -12,8 +12,6 @@ public import TauCeti.RepresentationTheory.Character.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.Semisimple.Trace.Basic
-import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RingTheory.Semisimple.HomDimension
 -- Non-public: used only inside the proofs about the image of `k[G]`.
 import TauCeti.RingTheory.SimpleModule.Basic
@@ -58,9 +56,6 @@ dimension.
   image of `k[G]` is a semisimple ring, and conversely in finite dimension.
 * `Representation.isSemisimpleRepresentation_of_isMaximal`: a representation of a commutative monoid
   `C` killed by a maximal ideal of `k[C]` is semisimple.
-* `Representation.IsIrreducible.exists_isMaximal_forall_asAlgebraHom_eq_zero`: such an ideal exists
-  if the operators of `C` commute with an irreducible representation on the same space, which is
-  finitely generated over `k[C]`.
 * `Representation.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation`: intertwining-space
   dimension is symmetric for finite-dimensional semisimple representations.
 * `Representation.nonempty_equiv_of_finrank_intertwiningMap_eq`: over any field, two
@@ -159,14 +154,11 @@ theorem isSemisimpleRing_range_asAlgebraHom_iff (ρ : Representation k G V)
   ⟨fun _ ↦ isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom ρ,
     fun _ ↦ isSemisimpleRing_range_asAlgebraHom ρ⟩
 
-section CommMonoid
-
-variable {C : Type*} [CommMonoid C]
-
 /-- **A representation of a commutative monoid killed by a maximal ideal of the group algebra is
 semisimple.** It is a vector space over the residue field of the ideal. -/
-theorem isSemisimpleRepresentation_of_isMaximal (τ : Representation k C V) {m : Ideal k[C]}
-    [m.IsMaximal] (hm : ∀ r ∈ m, τ.asAlgebraHom r = 0) : τ.IsSemisimpleRepresentation := by
+theorem isSemisimpleRepresentation_of_isMaximal {C : Type*} [CommMonoid C]
+    (τ : Representation k C V) {m : Ideal k[C]} [m.IsMaximal]
+    (hm : ∀ r ∈ m, τ.asAlgebraHom r = 0) : τ.IsSemisimpleRepresentation := by
   have htors : Module.IsTorsionBySet k[C] τ.asModule m := fun x r ↦ by
     refine τ.asModuleEquiv.injective ?_
     rw [asModuleEquiv_map_smul, hm r r.property, LinearMap.zero_apply, map_zero]
@@ -174,37 +166,6 @@ theorem isSemisimpleRepresentation_of_isMaximal (τ : Representation k C V) {m :
   let : Field (k[C] ⧸ m) := Ideal.Quotient.field m
   let := htors.module
   infer_instance
-
-/-- **A commutative monoid acting by endomorphisms of an irreducible representation is killed by a
-maximal ideal.** Let `ρ` be an irreducible representation, and `ζ` a representation of a
-commutative monoid `C` on the same space whose operators commute with those of `ρ`. If `ζ` is
-finitely generated over `k[C]`, then some maximal ideal of `k[C]` acts on it by zero. No
-finiteness over `k` is assumed. -/
-theorem IsIrreducible.exists_isMaximal_forall_asAlgebraHom_eq_zero {ρ : Representation k G V}
-    [ρ.IsIrreducible] (ζ : Representation k C V) [Module.Finite k[C] ζ.asModule]
-    (h : ∀ g z, Commute (ρ g) (ζ z)) :
-    ∃ m : Ideal k[C], m.IsMaximal ∧ ∀ r ∈ m, ζ.asAlgebraHom r = 0 := by
-  have := ‹ρ.IsIrreducible›.nontrivial
-  have : Nontrivial ζ.asModule := ζ.asModuleEquiv.symm.injective.nontrivial
-  -- Take the annihilator of a simple quotient `ζ.asModule ⧸ N`.
-  obtain ⟨N, hN⟩ := IsCoatomic.exists_coatom (Submodule k[C] ζ.asModule)
-  have := isSimpleModule_iff_isCoatom.2 hN
-  refine ⟨Module.annihilator k[C] (ζ.asModule ⧸ N), IsSimpleModule.annihilator_isMaximal,
-    fun r hr ↦ ?_⟩
-  -- Its elements act by equivariant maps for `ρ` which are not surjective, hence zero.
-  let Φ : ρ.IntertwiningMap ρ := (ζ.asAlgebraHom r).intertwiningMap_of_isIntertwiningMap ρ ρ
-    fun g x ↦ (LinearMap.congr_fun (ζ.commute_asAlgebraHom_of_forall_commute (h g) r) x).symm
-  refine (IsIrreducible.surjective_or_eq_zero Φ).elim (fun hΦ ↦ (hN.1 ?_).elim) fun hΦ ↦
-    congrArg IntertwiningMap.toLinearMap hΦ
-  refine Submodule.eq_top_iff'.2 fun x ↦ ?_
-  obtain ⟨w, hw⟩ := hΦ (ζ.asModuleEquiv x)
-  have hx : x = r • ζ.asModuleEquiv.symm w := ζ.asModuleEquiv.injective (by
-    rw [asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
-    exact hw.symm)
-  rw [hx, ← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
-  exact Module.mem_annihilator.1 hr _
-
-end CommMonoid
 
 /-- The spaces of intertwining maps in the two directions between finite-dimensional semisimple
 representations have equal dimension. The monoid need not be finite. -/

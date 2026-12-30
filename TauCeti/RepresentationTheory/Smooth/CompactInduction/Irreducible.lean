@@ -80,8 +80,9 @@ section Semiring
 variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommMonoid V] [Module A V] {H : Subgroup G} {σ : Representation A H V} [IsSmooth σ]
 
-/-- If only elements of `H` intertwine `σ`, then an `H`-map from `σ` to `c-Ind_H^G σ` is the
-identity-coset embedding, up to an endomorphism of `σ`. -/
+/-- Let `H` be an open subgroup and `σ` a smooth representation of `H`. If only elements of `H`
+intertwine `σ`, then an `H`-map from `σ` to `c-Ind_H^G σ` is the identity-coset embedding, up to an
+endomorphism of `σ`. -/
 theorem IntertwiningMap.eq_compactInductionUnit_of_intertwiningSet_subset
     (hH : IsOpen (H : Set G)) (h : σ.intertwiningSet ⊆ H)
     (F : IntertwiningMap σ (σ.compactInduction.toRepresentation.comp H.subtype)) (v : V) :
@@ -140,8 +141,8 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
   {σ : Representation A H V} [IsSmooth σ] [CompactSpace (H ⧸ (Subgroup.center G).subgroupOf H)]
 
 /-- **Schur's lemma for `c-Ind_H^G σ` forces the intertwining condition.** Let `H` be an open
-subgroup that is compact modulo the centre of `G`. If every endomorphism of `c-Ind_H^G σ` is a
-scalar, then only the elements of `H` intertwine `σ`. -/
+subgroup that is compact modulo the centre of `G`, and `σ` a smooth representation of `H`. If every
+endomorphism of `c-Ind_H^G σ` is a scalar, then only the elements of `H` intertwine `σ`. -/
 theorem intertwiningSet_subset_of_surjective_algebraMap (hH : IsOpen (H : Set G))
     (h : Surjective (algebraMap A (IntertwiningMap σ.compactInduction.toRepresentation
       σ.compactInduction.toRepresentation))) :

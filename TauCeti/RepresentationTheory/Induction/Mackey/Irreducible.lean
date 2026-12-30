@@ -40,8 +40,8 @@ splitting-field criterion and its algebraically closed corollaries.
 * `TauCeti.mackeyDisjoint_iff_subsingleton`, `TauCeti.MackeyDisjoint.eq_zero` and
   `TauCeti.mackeyDisjoint_of_forall_eq_zero`: the predicate read back as the vanishing of every
   intertwiner.
-* `TauCeti.mackeyDisjoint_iff_inv_notMem_intertwiningSet`: disjointness at `s` says that `s⁻¹` is not
-  in `Representation.intertwiningSet`.
+* `TauCeti.mackeyDisjoint_iff_inv_notMem_intertwiningSet`: disjointness at `s` says that `s⁻¹` is
+  not in `Representation.intertwiningSet`.
 * `FDRep.simple_and_mackeyDisjoint_of_finrank_end_indFDRep_eq_one`: the necessary condition
   from a one-dimensional induced endomorphism space, assuming only invertibility of `|H|`.
 * `FDRep.forall_mackeyDisjoint_out_iff`: equivalence of double-coset and elementwise disjointness.

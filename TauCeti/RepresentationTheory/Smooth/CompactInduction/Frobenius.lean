@@ -139,8 +139,8 @@ theorem compactInductionEvalOne_compactInductionUnit (hH : IsOpen (H : Set G)) (
   rw [compactInductionEvalOne_apply, compactInductionUnit_apply_val_val, dite_eq_left H.one_mem]
   exact congrArg (fun f ↦ f w) (map_one τ)
 
-/-- **Compact induction from the whole group.** For `H = G` the identity-coset embedding is
-bijective, so `c-Ind_G^G τ` is `τ`. -/
+/-- **Compact induction from the whole group.** For `H = G` and `τ` smooth, the identity-coset
+embedding is bijective, so `c-Ind_G^G τ` is `τ`. -/
 theorem compactInductionUnit_bijective_of_eq_top (hH : IsOpen (H : Set G)) (h : H = ⊤) :
     Function.Bijective (compactInductionUnit (τ := τ) hH) := by
   classical
