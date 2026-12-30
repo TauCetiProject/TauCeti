@@ -214,44 +214,38 @@ theorem leviDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
     leviDefiningHopfIdeal (π.cocharacter ψ') ≤ leviDefiningHopfIdeal (π.cocharacter ψ) ↔
       ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ = 0 →
         DiagonalizableGroup.pairing χ ψ' = 0 := by
-  set I := leviDefiningHopfIdeal (π.cocharacter ψ)
-  set J := leviDefiningHopfIdeal (π.cocharacter ψ')
-  let e := (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k))
-  have hI := lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule π ψ
-  have hJ := lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule π ψ'
-  refine ⟨fun h χ hχ hψ ↦ by_contra fun hψ' ↦ ?_, fun h ↦ ?_⟩
+  refine ⟨fun hle χ hχ hψ ↦ by_contra fun hψ' ↦ ?_, fun h ↦ ?_⟩
   · -- The weight space of `χ` lies in the sum of the weight spaces on which `ψ'` vanishes.
-    have hle : I.lieSubalgebra (B := k) ≤ J.lieSubalgebra (B := k) :=
-      HopfIdeal.lieSubalgebra_antitone h
-    rw [← LieSubalgebra.toSubmodule_le_toSubmodule, hI, hJ,
-      Submodule.map_le_map_iff_of_injective e.injective] at hle
+    have hle := LieSubalgebra.toSubmodule_le_toSubmodule _ _ |>.mpr
+      (HopfIdeal.lieSubalgebra_antitone (B := k) hle)
+    rw [lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
+      lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
+      Submodule.map_le_map_iff_of_injective (LinearEquiv.injective _)] at hle
     classical
     have hdisj := (Derivation.isInternal_adjointWeightSpace π).submodule_iSupIndep.disjoint_biSup
       (y := {χ | DiagonalizableGroup.pairing χ ψ' = 0}) hψ'
     exact (Derivation.mem_nontrivialAdjointWeights.mp hχ).2
       (hdisj.eq_bot_of_le ((le_iSup₂_of_le χ hψ le_rfl).trans hle))
-  · have hle : I.lieSubalgebra (B := k) ≤ J.lieSubalgebra (B := k) := by
-      rw [← LieSubalgebra.toSubmodule_le_toSubmodule, hI, hJ,
-        Derivation.iSup_adjointWeightSpace_eq_sup_iSup π (f := Subtype.val) Subtype.range_coe.ge]
-      exact Submodule.map_mono (sup_le
-        (iSup_le fun _ ↦ le_iSup₂_of_le 1 (DiagonalizableGroup.pairing_one_left ψ') le_rfl)
-        (iSup₂_le fun χ hχ ↦ le_iSup₂_of_le χ (h χ χ.property hχ) le_rfl))
-    -- The subgroup `Z(ψ) ∩ Z(ψ')` is the centralizer of a cocharacter of `Z(ψ)`, so it is smooth.
+  · -- The centralizer `Z(ψ)` lies in `Z(φ)` exactly when `φ` is central in `Z(ψ)`.
+    set I := leviDefiningHopfIdeal (π.cocharacter ψ)
     let πI := Bialgebra.Quotient.liftBialgHom I.toIdeal π
       (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ)
     have hπ : πI.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal) = π :=
       Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ _ _
     have hsurj := Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal
-    have hmap := leviDefiningHopfIdeal_eq_map_of_surjective _ hsurj (πI.cocharacter ψ')
-    rw [cocharacter_comp, hπ] at hmap
-    have hbot := HopfIdeal.eq_bot_of_lieSubalgebra_eq_top
-      (H := _root_.CommHopfAlgCat.of k (H ⧸ I.toIdeal))
-      (geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _)
-      (leviDefiningHopfIdeal (πI.cocharacter ψ'))
-      (hmap ▸ HopfIdeal.lieSubalgebra_map_mkBialgHom_eq_top
-        (K := _root_.CommHopfAlgCat.of k H) hle)
-    rwa [hmap, HopfIdeal.map_eq_bot_iff_le_ker _ _ hsurj,
-      HopfIdeal.kerOfSurjective_mkBialgHom] at hbot
+    have key (φ : X →* Multiplicative ℤ) : leviDefiningHopfIdeal (π.cocharacter φ) ≤ I ↔
+        ∀ χ ∈ Derivation.nontrivialAdjointWeights πI, DiagonalizableGroup.pairing χ φ = 0 := by
+      rw [← leviDefiningHopfIdeal_cocharacter_eq_bot_iff
+          (H := FiniteTypeCommHopfAlgCat.quotient (.of k H) I)
+          (geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _),
+        leviDefiningHopfIdeal_eq_map_of_surjective _ hsurj, cocharacter_comp, hπ]
+      exact ((HopfIdeal.map_eq_bot_iff_le_ker _ _ hsurj).trans
+        (by rw [HopfIdeal.kerOfSurjective_mkBialgHom])).symm
+    have hsub := nontrivialAdjointWeights_subset_comp_of_injOn
+      (Bialgebra.Quotient.mkBialgHom I.toIdeal) πI
+      fun _ _ ↦ (dualCotangentMap_injective_of_surjective _ hsurj).injOn
+    rw [hπ] at hsub
+    exact (key ψ').mpr fun χ hχ ↦ h χ (hsub hχ) ((key ψ).mp le_rfl χ hχ)
 
 /-- **The centralizer of a regular cocharacter is the centralizer of the diagonalizable group**, for
 a smooth connected affine group over a field: if `⟨χ, ψ⟩ ≠ 0` for every nontrivial adjoint weight

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 public import TauCeti.RepresentationTheory.ToMultiplicative
+import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 /-!
 # Lifting a based action to the pinned group
@@ -16,6 +17,8 @@ public import TauCeti.RepresentationTheory.ToMultiplicative
 A lift of the dual based action to the pinned dual group recovers the original
 action on the weight lattice. More precisely, `PinnedAction.pointsAction_cocharacterPoints`
 computes this action on the points of every cocharacter of the dual torus.
+For an arbitrary root model, `PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm` and
+`PinnedAction.cocharacter_comp_coordinate` express the action on cocharacters by the based action.
 For a trivial based action, `trivialLift` supplies the identity lift.
 
 A lift preserves the Borel, the torus and the chosen simple root vectors.
@@ -107,14 +110,31 @@ theorem PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm {a : Q
     CommHopfAlgCat.pointsAction L.coordinate R q (M.cocharacterPoints y u) =
       M.cocharacterPoints ((a q : P.Aut).coweightEquiv.symm y) u := by
   rw [M.cocharacterPoints_apply, M.cocharacterPoints_apply, L.pointsAction_torusPoints]
-  refine congrArg M.torusPoints (MonoidHom.ext fun x ↦ ?_)
-  have h := P.toLinearMap_weightRepresentation_dualGaloisRepresentation b.basedAut.subtype (a q)
-    (P.weightRepresentation b.basedAut.subtype (a q)⁻¹ x.toAdd) y
-  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self,
-    P.dualGaloisRepresentation_apply_eq_coweightEquiv_symm] at h
-  rw [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply,
-    RootPairing.cocharacterHom_apply, RootPairing.cocharacterHom_apply]
-  exact congrArg (u ^ ·) h.symm
+  -- A coweight of `P` is a weight of `P.flip`, and the double flip of `P` is `P` by definition.
+  have h := P.flip.dualAction_cocharacterHom (RootPairing.dualGaloisAction b.basedAut.subtype)
+    (a q) y u
+  rw [← RootPairing.weightRepresentation_dualGaloisAction,
+    RootPairing.dualGaloisAction_dualGaloisAction, RootPairing.dualGaloisAction_apply,
+    RootPairing.Equiv.autFlip_smul_coweight] at h
+  exact congrArg M.torusPoints h
+
+open TauCeti.Cocharacter in
+variable {M} in
+/-- A lift of a based action moves the cocharacters of the torus by the action on coweights. -/
+@[simp]
+theorem PinnedAction.cocharacter_comp_coordinate {a : Q →* b.basedAut} (L : M.PinnedAction a)
+    (q : Q) (y : Y) :
+    (M.cocharacter y).comp (L.coordinate q).asIso.hom.hom =
+      M.cocharacter ((a q : P.Aut).coweightEquiv y) := by
+  -- Compare the images of the generic unit of `k[T, T⁻¹]`.
+  refine genericPoint_injective ?_
+  have h := L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm q
+    ((a q : P.Aut).coweightEquiv y) (LaurentPolynomial.genericUnit k)
+  rw [LinearEquiv.symm_apply_apply, ← pointsHom_cocharacter, ← pointsHom_cocharacter,
+    ← genericPoint_eq_pointsHom, ← genericPoint_eq_pointsHom, ← MulEquiv.eq_symm_apply] at h
+  rw [h]
+  ext x
+  simp [BialgHom.genericPoint_self]
 
 /-- Lift a trivial based action by the identity in every component.
 If the original based action is trivial, as for a split original group,

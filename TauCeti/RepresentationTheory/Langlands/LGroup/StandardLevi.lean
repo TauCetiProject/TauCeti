@@ -157,13 +157,8 @@ theorem comap_inl_sup_range_inr_eq_iff (J : Set b.support) (K : Type w) [Field K
         (inr : W →* LGroup L.coordinate K).range).comap inl =
       quotientPointsSubgroup H (M.leviHopfIdeal J) (CommAlgCat.of k K) ↔
     ∀ w, Set.MapsTo (b.basedAutSupportPerm (a w)) J J := by
-  refine ⟨fun h ↦ ?_, fun hJ ↦ ?_⟩
-  · have : IsReduced (H.quotient (M.leviHopfIdeal J)) := isReduced_of_smooth k _
-    rw [← L.isStable_leviHopfIdeal_iff, HopfIdeal.isStable_iff_forall_pointsAction_mem K]
-    intro w x hx
-    rw [← h, Subgroup.mem_comap, inl_aut, map_inv]
-    refine mul_mem (mul_mem ?_ (Subgroup.mem_sup_left (Subgroup.mem_map_of_mem _ hx))) (inv_mem ?_)
-    all_goals exact Subgroup.mem_sup_right ⟨w, rfl⟩
-  · rw [← L.standardLevi_eq_sup hJ, comap_inl_standardLevi]
+  have : IsReduced (H.quotient (M.leviHopfIdeal J)) := isReduced_of_smooth k _
+  rw [comap_inl_map_inl_sup_range_inr_eq_iff, ← L.isStable_leviHopfIdeal_iff,
+    HopfIdeal.isStable_iff_forall_pointsAction_mem K]
 
 end TauCeti.SplitMaximalTorus.RootModel.PinnedAction

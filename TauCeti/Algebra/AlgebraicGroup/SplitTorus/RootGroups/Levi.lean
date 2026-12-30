@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.CommonKernel
@@ -34,11 +33,8 @@ The group is not assumed to be reductive.
 
 ## Main results
 
-* `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
-  `𝔾ₐ` normalized through the character `α` centralizes the cocharacter of `ψ` if and only if
-  `⟨α, ψ⟩ = 0` or `a = 0`.
-* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_levi_cocharacter_iff`: the case of a root
-  group.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_levi_cocharacter_iff`: a point `x_i(a)` of a
+  root group centralizes the cocharacter of `ψ` if and only if `⟨α_i, ψ⟩ = 0` or `a = 0`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_range_sup_iSup_range_eq_leviDefiningHopfIdeal`:
   the generated subgroup is dense in `Z(ψ)` over an infinite field.
 * `TauCeti.SplitMaximalTorus.RootGroups.levi_cocharacter_eq_range_sup_iSup_range`: the rational
@@ -58,37 +54,6 @@ open CategoryTheory TauCeti.Cocharacter TauCeti.HopfIdeal
 
 universe u v w
 
-namespace BialgHom
-
-open TauCeti TauCeti.AdditiveGroup LaurentPolynomial
-
-/-- **A subgroup `𝔾ₐ` in the centralizer of a cocharacter.** Let `x : 𝔾ₐ → G` be a closed subgroup
-that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of `D(X)`. The point
-`x(a)` lies in the centralizer of the cocharacter of `ψ` exactly when `⟨α, ψ⟩ = 0` or `a = 0`. -/
-theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*} [CommRing R]
-    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
-    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
-    (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
-    (ψ : X →* Multiplicative ℤ) (a : A) :
-    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ levi A (π.cocharacter ψ) ↔
-      DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
-  have hconst : constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
-    have h := mapValue_mapDomain_gaPointsMulEquiv_symm x
-      (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) a
-    rw [AlgHom.mapValue_apply] at h
-    rw [constPoint_apply]
-    exact h
-  have hmul := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
-  have hT (n : ℤ) : T n * C a = C a ↔ n = 0 ∨ a = 0 := by
-    rw [mul_comm, ← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
-    tauto
-  rw [mem_levi_iff, conjugate_apply, hconst, genericPoint_eq_pointsHom, hmul, mul_inv_cancel_right,
-    (mapDomain_injective_of_surjective x hx).eq_iff, gaPointsMulEquiv.symm.injective.eq_iff,
-    Multiplicative.ofAdd.injective.eq_iff, genericUnit_zpow_val, hT]
-
-end BialgHom
-
 namespace TauCeti.SplitMaximalTorus.RootGroups
 
 variable {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
@@ -101,6 +66,7 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
 
 /-- **The root groups in the centralizer of a cocharacter of the torus.** The point `x_i(a)`
 centralizes the cocharacter of `ψ` exactly when `⟨α_i, ψ⟩ = 0` or `a = 0`. -/
+@[simp]
 theorem rootPoints_mem_levi_cocharacter_iff
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (i : ι) (a : A) :
     D.rootPoints i (.ofAdd a) ∈ levi A (T.coordinateMap.hom.cocharacter ψ) ↔

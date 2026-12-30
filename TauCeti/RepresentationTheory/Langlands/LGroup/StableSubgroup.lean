@@ -45,7 +45,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory SemidirectProduct Subgroup TauCeti.CommHopfAlgCat TauCeti.Langlands
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat TauCeti.Langlands
 
 namespace TauCeti.HopfIdeal.IsStable
 
@@ -85,14 +85,8 @@ theorem map_rightHom_semidirectSubgroup : (hI.semidirectSubgroup K).map rightHom
 `w ↦ (1, w)`. -/
 theorem semidirectSubgroup_eq_sup : hI.semidirectSubgroup K =
     (quotientPointsSubgroup H I (CommAlgCat.of k K)).map inl ⊔
-      (inr : W →* LGroup σ K).range := by
-  refine le_antisymm (fun x hx ↦ ?_) (sup_le ?_ ?_)
-  · rw [← inl_left_mul_inr_right x]
-    exact mul_mem_sup (Subgroup.mem_map_of_mem _ ((hI.mem_semidirectSubgroup K).mp hx)) ⟨_, rfl⟩
-  · rintro _ ⟨g, hg, rfl⟩
-    simpa using hg
-  · rintro _ ⟨w, rfl⟩
-    simp [one_mem]
+      (inr : W →* LGroup σ K).range :=
+  leftSubgroup_eq_sup ..
 
 /-- The subgroup of the L-group defined by the whole group `G` is the whole L-group. -/
 @[simp]
