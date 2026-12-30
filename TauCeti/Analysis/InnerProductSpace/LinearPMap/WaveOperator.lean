@@ -357,15 +357,16 @@ omit [l.NeBot] in
 theorem hasWaveOperator_self (hA : IsSelfAdjoint A) (l : Filter ℝ) : hA.HasWaveOperator hA l := by
   simp [hasWaveOperator_iff]
 
-/-- The image under `Ω(B, A)` of the absolutely continuous vectors of `A` in its domain consists of
-absolutely continuous vectors of `B`. When the wave operator exists, these are all the absolutely
-continuous vectors of `A`. -/
+/-- The image under `Ω(B, A)` of the vectors in its domain that are absolutely continuous for `A`,
+with respect to a reference measure `ν`, consists of absolutely continuous vectors of `B`. When `ν`
+is Lebesgue measure and the wave operator exists, these are all the absolutely continuous vectors
+of `A`. -/
 theorem map_waveOperator_acSubspace_le (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A)
-    (hl : ∀ s : ℝ, Tendsto (· + s) l l) :
-    (((A.spectralPVM hA).acSubspace volume).comap (hB.waveDomain hA l).subtype).map
-      (hB.waveOperator hA l).toLinearMap ≤ (B.spectralPVM hB).acSubspace volume :=
+    (hl : ∀ s : ℝ, Tendsto (· + s) l l) (ν : Measure ℝ) :
+    (((A.spectralPVM hA).acSubspace ν).comap (hB.waveDomain hA l).subtype).map
+      (hB.waveOperator hA l).toLinearMap ≤ (B.spectralPVM hB).acSubspace ν :=
   Submodule.map_le_iff_le_comap.2 fun ψ hψ ↦
-    (hB.waveOperator_mem_acSubspace_iff hA hl volume ψ).2 hψ
+    (hB.waveOperator_mem_acSubspace_iff hA hl ν ψ).2 hψ
 
 /-- The wave operator `Ω(B, A)` is **complete** when it exists and maps the absolutely continuous
 subspace of `A` onto the absolutely continuous subspace of `B`. -/
@@ -399,7 +400,7 @@ theorem isWaveComplete_iff {hB : IsSelfAdjoint B} {hA : IsSelfAdjoint A}
     (hl : ∀ s : ℝ, Tendsto (· + s) l l) :
     hB.IsWaveComplete hA l ↔ hB.HasWaveOperator hA l ∧ hA.HasWaveOperator hB l := by
   refine ⟨fun h ↦ ⟨h.hasWaveOperator, h.hasWaveOperator_symm⟩, fun ⟨h, h'⟩ ↦
-    ⟨h, (hB.map_waveOperator_acSubspace_le hA hl).antisymm fun φ hφ ↦ ?_⟩⟩
+    ⟨h, (hB.map_waveOperator_acSubspace_le hA hl volume).antisymm fun φ hφ ↦ ?_⟩⟩
   let ψ : hA.waveDomain hB l := ⟨φ, h' hφ⟩
   exact ⟨⟨hA.waveOperator hB l ψ, hA.waveOperator_mem_waveDomain hB ψ⟩,
     (hA.waveOperator_mem_acSubspace_iff hB hl volume ψ).2 hφ,
