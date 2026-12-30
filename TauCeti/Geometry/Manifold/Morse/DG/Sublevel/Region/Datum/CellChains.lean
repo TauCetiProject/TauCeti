@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
-import TauCeti.AlgebraicTopology.DGLocalSystem.Path.PullbackResolution
+import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Pullback.Resolution
 import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration.QuasiIso
 
 /-!
@@ -43,8 +43,6 @@ determined, up to homotopy equivalence, by the space `W`, the map `θ` and the p
 ## Main definitions
 
 * `TauCeti.DGMorseRegionDatum.CellChains`: cell chains of a datum.
-* `TauCeti.DGMorseRegionDatum.IsSublevelRegion`: the region is a union of path components of a
-  strict sublevel of the Morse function of the datum.
 * `TauCeti.DGMorseRegionDatum.CellChains.evaluatedChain`: the chains on the pulled-back based path
   fibration.
 
@@ -96,19 +94,6 @@ structure CellChains (D : DGMorseRegionDatum E φ y₀ k) where
         (fun x ↦ D.isAdapted.morseLatourCellBoundary D.level x) cellChainSystem ν
 
 variable {D : DGMorseRegionDatum E φ y₀ k}
-
-variable (D) in
-/-- The region of a DG Morse datum is a **sublevel region** if it is a union of path components of a
-strict sublevel of the Morse function of the datum. -/
-def IsSublevelRegion : Prop :=
-  ∃ b : ℝ, W ⊆ {m | D.morseFunction m < b} ∧
-    ∀ x ∈ W, pathComponentIn {m | D.morseFunction m < b} x ⊆ W
-
-/-- A sublevel region is a union of path components of some strict sublevel. -/
-theorem isSublevelRegion_iff : D.IsSublevelRegion ↔
-    ∃ b : ℝ, W ⊆ {m | D.morseFunction m < b} ∧
-      ∀ x ∈ W, pathComponentIn {m | D.morseFunction m < b} x ⊆ W :=
-  Iff.rfl
 
 /-- A DG Morse datum has cell chains if and only if its chain system extends to the Latour cells. -/
 theorem nonempty_cellChains_iff :
@@ -175,7 +160,7 @@ theorem exists_differential_eq_and_linearCombination_add_eq {Y : Type} [Topologi
         (d := cubicalChainDifferential (MooreLoopSpace Y y₀) k) D.cocycle.toRowFinite.m c' = c ∧
       Finsupp.linearCombination (loopChainAlgebra Y y₀ k) Γ.evaluatedChain c' +
         cubicalChainModuleDifferential (MoorePathPullback D.eval y₀) Unit k w' = w := by
-  obtain ⟨b, hWb, hWp⟩ := hD
+  obtain ⟨b, hWb, hWp⟩ := isSublevelRegion_iff.1 hD
   obtain ⟨ν, hν, hΓ⟩ := Γ.exists_isRepresenting
   refine exists_differential_eq_and_linearCombination_add_eq_of_coefficientPairing
     D.cocycle.toRowFinite (fun u w hu hw ↦ ?_) c w hc hw

@@ -41,7 +41,8 @@ is a cycle.
   (`instDecompositionRowFiniteTotalGrading`), and homogeneity of `A`-linear maps out of it
   (`isHomogeneous_linearCombination`).
 * `rowFiniteSignedMap`: the Koszul-signed extension of images of the generators out of the
-  free module, with `rowFiniteSignedMap_congr`, `LinearMap.map_rowFiniteSignedMap` and
+  free module, with `rowFiniteSignedMap_congr`, `LinearMap.map_rowFiniteSignedMap`,
+  `rowFiniteSignedMap_comp_of_map_smul` and
   `rowFiniteSignedMap_mem_of_mem_rowFiniteTotalGrading`, which gives it degree `-1` when each
   generator `x` is sent into degree `-ind x - 1`.
 * `rowFiniteTwistedDifferential`: the twisted differential on the free module, characterized on
@@ -433,6 +434,25 @@ theorem rowFiniteSignedMap_linearCombination [SetLike.GradedMul 𝒜] {Q : Type 
     | @homogeneous p b =>
       rw [rowFiniteSignedMap_single _ x b.property, Finsupp.linearCombination_single,
         rowFiniteSignedMap_smul k b.property]
+    | add b c hb hc => simp only [Finsupp.single_add, map_add, hb, hc]
+
+omit [IsScalarTower R A M] in
+/-- An `R`-linear map `T` that commutes with homogeneous coefficients up to the Koszul sign carries
+the linear combination of a family to the signed extension of its image. -/
+theorem rowFiniteSignedMap_comp_of_map_smul {N : Type*} [AddCommGroup N] [Module R N] [Module A N]
+    [IsScalarTower R A N] {T : M →ₗ[R] N}
+    (hT : ∀ {q : ℤ} {a : A}, a ∈ 𝒜 q → ∀ m, T (a • m) = q.negOnePow • (a • T m)) (h : P → M)
+    (f : P →₀ A) :
+    rowFiniteSignedMap (𝒜 := 𝒜) (T ∘ h) f = T (Finsupp.linearCombination A h f) := by
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => simp only [map_add, hf, hg]
+  | single x b =>
+    induction b using DirectSum.Decomposition.inductionOn 𝒜 with
+    | zero => simp
+    | homogeneous b =>
+      rw [rowFiniteSignedMap_single _ x b.property, Finsupp.linearCombination_single,
+        hT b.property, Function.comp_apply]
     | add b c hb hc => simp only [Finsupp.single_add, map_add, hb, hc]
 
 end AddCommGroup

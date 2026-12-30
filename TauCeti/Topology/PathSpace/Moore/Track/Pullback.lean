@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.PathSpace.Moore.OverMap
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Append.Pullback
-public import TauCeti.Topology.PathSpace.Moore.Track
 
 /-!
-# Maps of pulled-back path fibrations along a homotopy
+# Maps of homotopy pullbacks along a homotopy
 
 Let `φ : D → D'` be a map between parameter spaces with maps `θ₀ : D → B` and `θ : D' → B`, and let
 `H` be a homotopy from `θ₀` to `θ ∘ φ`. Appending the track of `H` at the parameter carries paths
@@ -17,7 +17,8 @@ ending at `θ₀ d` to paths ending at `θ (φ d)`, so it covers `φ` on the two
 fibrations attached to `θ₀` and `θ`:
 
 * on the pullbacks of the based path fibration, `(d, δ) ↦ (φ d, δ ⋆ H_d)`
-  (`TauCeti.MoorePathPullback.mapTrack`), a map equivariant for the Moore loops at the base point;
+  (`TauCeti.MooreOverMap.pathMap` for `TauCeti.MooreOverMap.ofHomotopy φ H`), a map equivariant for
+  the Moore loops at the base point;
 * on the homotopy pullbacks with a map `p : E → B`, `(d, (e, γ)) ↦ (φ d, (e, γ ⋆ H_d))`
   (`TauCeti.MooreReplacementPullback.mapTrack`).
 
@@ -28,7 +29,6 @@ which `φ` and `H` induce on homotopy pullbacks.
 
 ## Main definitions
 
-* `TauCeti.MoorePathPullback.mapTrack`: the map of pulled-back based path fibrations.
 * `TauCeti.MooreReplacementPullback.mapTrack`: the map of homotopy pullbacks.
 
 ## References
@@ -45,52 +45,6 @@ namespace TauCeti
 
 variable {D D' B : Type*} [TopologicalSpace D] [TopologicalSpace D'] [TopologicalSpace B]
   {θ₀ : C(D, B)} {θ : C(D', B)} {φ : C(D, D')}
-
-namespace MoorePathPullback
-
-variable {b : B}
-
-private theorem target_path_eq_source_mooreTrack (H : θ₀.Homotopy (θ.comp φ))
-    (x : MoorePathPullback θ₀ b) : x.path.target = (H.mooreTrack x.point).source := by simp
-
-private theorem source_path_trans_mooreTrack (H : θ₀.Homotopy (θ.comp φ))
-    (x : MoorePathPullback θ₀ b) :
-    (x.path.trans (H.mooreTrack x.point) (target_path_eq_source_mooreTrack H x)).source = b := by
-  simp
-
-private theorem target_path_trans_mooreTrack (H : θ₀.Homotopy (θ.comp φ))
-    (x : MoorePathPullback θ₀ b) :
-    (MoorePathFrom.toMoorePath (b := b) ⟨x.path.trans (H.mooreTrack x.point)
-      (target_path_eq_source_mooreTrack H x), source_path_trans_mooreTrack H x⟩).target =
-        θ (φ x.point) := by
-  simp
-
-/-- **The map of pulled-back based path fibrations along a homotopy** `H` from `θ₀` to `θ ∘ φ`:
-`(d, δ) ↦ (φ d, δ ⋆ H_d)`, where `H_d` is the track of `H` at `d`. -/
-def mapTrack (H : θ₀.Homotopy (θ.comp φ)) : C(MoorePathPullback θ₀ b, MoorePathPullback θ b) where
-  toFun x := ⟨(φ x.point, ⟨x.path.trans (H.mooreTrack x.point) _,
-    source_path_trans_mooreTrack H x⟩), target_path_trans_mooreTrack H x⟩
-  continuous_toFun := ((φ.continuous.comp continuous_point).prodMk
-    ((continuous_path.moorePath_trans ((map_continuous _).comp continuous_point) _).subtype_mk
-      _)).subtype_mk (target_path_trans_mooreTrack H)
-
-@[simp]
-theorem point_mapTrack (H : θ₀.Homotopy (θ.comp φ)) (x : MoorePathPullback θ₀ b) :
-    (mapTrack H x).point = φ x.point :=
-  point_mk _ _ _
-
-@[simp]
-theorem path_mapTrack (H : θ₀.Homotopy (θ.comp φ)) (x : MoorePathPullback θ₀ b) :
-    (mapTrack H x).path = x.path.trans (H.mooreTrack x.point) (by simp) :=
-  (path_mk _ _ _).trans (MoorePathFrom.toMoorePath_mk _ _)
-
-/-- Appending the track of a homotopy commutes with the action of the Moore loops at the base point,
-which puts loops in front. -/
-theorem mapTrack_smul (H : θ₀.Homotopy (θ.comp φ)) (ω : MooreLoopSpace B b)
-    (x : MoorePathPullback θ₀ b) : mapTrack H (ω • x) = ω • mapTrack H x :=
-  ext (by simp) (by simp [MoorePath.trans_assoc])
-
-end MoorePathPullback
 
 namespace MooreReplacementPullback
 
@@ -142,7 +96,8 @@ homotopy pullbacks along `H` and the map of pulled-back based path fibrations al
 under appending paths to the points of the fibre of `p`. -/
 theorem mapTrack_comp_appendFromMap (p : C(E, B)) (H : θ₀.Homotopy (θ.comp φ)) (b : B) :
     (mapTrack p H).comp (appendFromMap p θ₀ b) =
-      (appendFromMap p θ b).comp ((ContinuousMap.id _).prodMap (MoorePathPullback.mapTrack H)) :=
+      (appendFromMap p θ b).comp
+        ((ContinuousMap.id _).prodMap ((MooreOverMap.ofHomotopy φ H).pathMap b)) :=
   ContinuousMap.ext fun z ↦ Pullback.ext (by simp) <| MooreReplacement.ext (by simp) <| by
     simp [MoorePath.trans_assoc]
 

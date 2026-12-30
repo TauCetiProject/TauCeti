@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.PathSpace.Moore.Track.Pullback
+public import TauCeti.Topology.PathSpace.Moore.Pullback
+public import TauCeti.Topology.PathSpace.Moore.Track
+import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.PathSpace.Moore.Comparison.Trans
 
 /-!
 # Maps over a space up to Moore paths
@@ -20,27 +23,29 @@ Since Moore concatenation is strictly associative and unital, so is this composi
 reason for working with families of Moore paths instead of homotopies.
 
 A map over `X` up to Moore paths acts on the pullbacks of the based path fibration `P_b X → X`, by
-`(d, δ) ↦ (φ d, δ ⋆ τ d)` (`TauCeti.MooreOverMap.pathMap`). For the tracks of a homotopy this is
-`TauCeti.MoorePathPullback.mapTrack` (`TauCeti.MooreOverMap.pathMap_ofHomotopy`). The action is
-strictly functorial (`TauCeti.MooreOverMap.pathMap_id`, `TauCeti.MooreOverMap.pathMap_comp`) and
-commutes with the Moore loops at `b`, which are put in front of `δ`
-(`TauCeti.MooreOverMap.pathMap_smul`).
+`(d, δ) ↦ (φ d, δ ⋆ τ d)` (`TauCeti.MooreOverMap.pathMap`). The action is strictly functorial
+(`TauCeti.MooreOverMap.pathMap_id`, `TauCeti.MooreOverMap.pathMap_comp`) and commutes with the Moore
+loops at `b`, which are put in front of `δ` (`TauCeti.MooreOverMap.pathMap_smul`).
 
 Homotopies of maps over `X` move the map and the paths at the same time
 (`TauCeti.MooreOverMap.Homotopic`). They are compatible with composition, and induce homotopies
 through maps commuting with the Moore loops
 (`TauCeti.MooreOverMap.Homotopic.exists_homotopy_pathMap`). A homotopy between two maps
 `θ₀ θ₁ : D → X` makes them isomorphic up to homotopy over `X`: following its tracks
-(`TauCeti.MooreOverMap.ofTrack`) and the reversed tracks (`TauCeti.MooreOverMap.ofTrackSymm`) are
-inverse to each other up to homotopy, since a path followed by its reversal can be retracted.
+(`TauCeti.MooreOverMap.ofTrack`) and the tracks of the reversed homotopy are inverse to each other
+up to homotopy, since a path followed by its reversal can be retracted
+(`TauCeti.MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack`). Concatenating homotopies corresponds
+to composing the maps over `X` which they give, up to homotopy
+(`TauCeti.MooreOverMap.homotopic_ofTrack_trans`).
 
 ## Main definitions
 
 * `TauCeti.MooreOverMap`: a map over `X` up to a continuous family of Moore paths.
 * `TauCeti.MooreOverMap.id`, `TauCeti.MooreOverMap.comp`: identities and composition.
 * `TauCeti.MooreOverMap.ofHomotopy`: the map over `X` given by the tracks of a homotopy.
-* `TauCeti.MooreOverMap.ofTrack`, `TauCeti.MooreOverMap.ofTrackSymm`: the identity of `D`, as a map
-  over `X` between two homotopic maps, in both directions.
+* `TauCeti.MooreOverMap.ofTrack`: the identity of `D`, as a map over `X` between two homotopic maps.
+* `TauCeti.MooreOverMap.ofComp`: a map `φ` of parameter spaces, as a map over `X` from `θ₁ ∘ φ` to
+  `θ₁`.
 * `TauCeti.MooreOverMap.Homotopic`: homotopic maps over `X`.
 * `TauCeti.MooreOverMap.pathMap`: the induced map of pulled-back based path fibrations.
 
@@ -152,33 +157,49 @@ theorem path_ofHomotopy (φ : C(D, D')) (H : θ₀.Homotopy (θ₁.comp φ)) :
 
 /-- The map over `X` from `θ₀` to `θ₁ : D → X` given by the identity of `D` and the tracks of a
 homotopy from `θ₀` to `θ₁`. -/
-def ofTrack {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) : MooreOverMap θ₀ θ₁ where
-  toMap := .id D
-  path := H.mooreTrack
-  source_path := by simp
-  target_path := by simp
+def ofTrack {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) : MooreOverMap θ₀ θ₁ :=
+  ofHomotopy (.id D) (H.cast rfl θ₁.comp_id.symm)
 
 @[simp]
 theorem toMap_ofTrack {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) : (ofTrack H).toMap = .id D := (rfl)
 
 @[simp]
-theorem path_ofTrack {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) : (ofTrack H).path = H.mooreTrack := (rfl)
+theorem path_ofTrack {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) : (ofTrack H).path = H.mooreTrack := by
+  ext1 d
+  simp [ofTrack]
 
-/-- The map over `X` from `θ₁` to `θ₀ : D → X` given by the identity of `D` and the reversed tracks
-of a homotopy from `θ₀` to `θ₁`. -/
-def ofTrackSymm {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) : MooreOverMap θ₁ θ₀ where
-  toMap := .id D
-  path := ⟨fun d ↦ (H.mooreTrack d).symm, by fun_prop⟩
+/-- A map `φ` of parameter spaces as a map over `X` from `θ₁ ∘ φ` to `θ₁`, with constant paths. -/
+def ofComp (φ : C(D, D')) (θ₁ : C(D', X)) : MooreOverMap (θ₁.comp φ) θ₁ where
+  toMap := φ
+  path := ⟨fun d ↦ MoorePath.refl (θ₁ (φ d)), by fun_prop⟩
   source_path := by simp
   target_path := by simp
 
 @[simp]
-theorem toMap_ofTrackSymm {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) :
-    (ofTrackSymm H).toMap = .id D := (rfl)
+theorem toMap_ofComp (φ : C(D, D')) (θ₁ : C(D', X)) : (ofComp φ θ₁).toMap = φ := (rfl)
 
 @[simp]
-theorem path_ofTrackSymm {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) (d : D) :
-    (ofTrackSymm H).path d = (H.mooreTrack d).symm := (rfl)
+theorem path_ofComp (φ : C(D, D')) (θ₁ : C(D', X)) (d : D) :
+    (ofComp φ θ₁).path d = MoorePath.refl (θ₁ (φ d)) := (rfl)
+
+/-- The map over `X` given by `φ` and a homotopy `H` from `θ₀` to `θ₁ ∘ φ` follows the tracks of `H`
+and then applies `φ`. -/
+theorem ofComp_comp_ofTrack (φ : C(D, D')) (H : θ₀.Homotopy (θ₁.comp φ)) :
+    (ofComp φ θ₁).comp (ofTrack H) = ofHomotopy φ H := by
+  ext1
+  · simp
+  · ext1 d
+    simp
+
+/-- Applying `φ` and then following the tracks of a homotopy `H` is following the tracks of `H ∘ φ`
+and then applying `φ`. -/
+theorem ofComp_comp_ofTrack_compContinuousMap (φ : C(D, D')) {θ θ' : C(D', X)}
+    (H : θ.Homotopy θ') :
+    (ofComp φ θ').comp (ofTrack (H.compContinuousMap φ)) = (ofTrack H).comp (ofComp φ θ) := by
+  ext1
+  · simp
+  · ext1 d
+    simp
 
 /-! ### The action on pulled-back based path fibrations -/
 
@@ -206,13 +227,6 @@ theorem point_pathMap (f : MooreOverMap θ₀ θ₁) (x : MoorePathPullback θ�
 theorem path_pathMap (f : MooreOverMap θ₀ θ₁) (x : MoorePathPullback θ₀ b) :
     (f.pathMap b x).path = x.path.trans (f.path x.point) (by simp) :=
   (MoorePathPullback.path_mk _ _ _).trans (MoorePathFrom.toMoorePath_mk _ _)
-
-/-- For the map over `X` given by a homotopy `H`, the induced map is the map along `H`. -/
-@[simp]
-theorem pathMap_ofHomotopy (φ : C(D, D')) (H : θ₀.Homotopy (θ₁.comp φ)) :
-    (ofHomotopy φ H).pathMap b = MoorePathPullback.mapTrack H := by
-  ext1 x
-  ext1 <;> simp
 
 /-- The identity over `X` induces the identity. -/
 @[simp]
@@ -266,6 +280,27 @@ theorem Homotopic.symm {f g : MooreOverMap θ₀ θ₁} (h : f.Homotopic g) : g.
   exact ⟨⟨F.toMap.comp s, F.path.comp s, by simp [s], by simp [s]⟩, by simpa [s] using h₁,
     by simpa [s] using h₀⟩
 
+/-- A homotopy of maps over `X` is a homotopy of pairs of a map of parameter spaces and a family of
+paths, through families of paths with the required ends. -/
+private theorem homotopic_iff_homotopicWith {f g : MooreOverMap θ₀ θ₁} :
+    f.Homotopic g ↔ (f.toMap.prodMk f.path).HomotopicWith (g.toMap.prodMk g.path)
+      fun h ↦ ∀ d, (h d).2.source = θ₀ d ∧ (h d).2.target = θ₁ (h d).1 := by
+  refine ⟨fun ⟨F, h₀, h₁⟩ ↦ ⟨⟨⟨F.toMap.prodMk F.path, fun d ↦ ?_, fun d ↦ ?_⟩, fun t d ↦ ?_⟩⟩,
+    fun ⟨F⟩ ↦ ⟨⟨ContinuousMap.fst.comp F.toContinuousMap, ContinuousMap.snd.comp F.toContinuousMap,
+      fun z ↦ (F.prop z.1 z.2).1, fun z ↦ (F.prop z.1 z.2).2⟩, fun d ↦ ?_, fun d ↦ ?_⟩⟩
+  · exact Prod.ext (h₀ d).1 (h₀ d).2
+  · exact Prod.ext (h₁ d).1 (h₁ d).2
+  · exact ⟨F.source_path (t, d), F.target_path (t, d)⟩
+  · exact Prod.ext_iff.1 (F.apply_zero d)
+  · exact Prod.ext_iff.1 (F.apply_one d)
+
+/-- Homotopies of maps over `X` can be concatenated. -/
+@[trans]
+theorem Homotopic.trans {f g h : MooreOverMap θ₀ θ₁} (hfg : f.Homotopic g) (hgh : g.Homotopic h) :
+    f.Homotopic h :=
+  homotopic_iff_homotopicWith.2 <|
+    (homotopic_iff_homotopicWith.1 hfg).trans (homotopic_iff_homotopicWith.1 hgh)
+
 /-- Composition of maps over `X` up to Moore paths respects homotopies of the second map. -/
 theorem Homotopic.comp_left {f g : MooreOverMap θ₁ θ₂} (h : f.Homotopic g)
     (e : MooreOverMap θ₀ θ₁) : (f.comp e).Homotopic (g.comp e) := by
@@ -281,31 +316,50 @@ theorem Homotopic.comp_right {f g : MooreOverMap θ₀ θ₁} (h : f.Homotopic g
   obtain ⟨F, h₀, h₁⟩ := h
   exact ⟨e.comp F, by simp [h₀], by simp [h₁]⟩
 
-/-- Following a family of paths and then the reversed paths is homotopic to the identity: the paths
-turn around earlier and earlier. -/
-private theorem homotopic_id_of_path_eq {f : MooreOverMap θ₀ θ₀} (hf : f.toMap = .id D)
-    (τ : C(D, MoorePath X)) (hτ : ∀ d, f.path d = (τ d).trans (τ d).symm (by simp)) :
-    f.Homotopic (.id θ₀) := by
-  have hs (d) : (τ d).source = θ₀ d := by simpa [hτ] using f.source_path d
-  let l : I × D → NNReal := fun z ↦ unitInterval.toNNReal (σ z.1) * (τ z.2).length
+/-- Composition of maps over `X` up to Moore paths respects homotopies of both maps. -/
+theorem Homotopic.comp {g g' : MooreOverMap θ₁ θ₂} {f f' : MooreOverMap θ₀ θ₁}
+    (hg : g.Homotopic g') (hf : f.Homotopic f') : (g.comp f).Homotopic (g'.comp f') :=
+  (hg.comp_left f).trans (hf.comp_right g')
+
+/-- Following the tracks of a homotopy and then the reversed tracks is homotopic to the identity:
+the paths turn around earlier and earlier. For the other composite, apply this to `H.symm`. -/
+theorem homotopic_ofTrack_symm_comp_ofTrack {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) :
+    ((ofTrack H.symm).comp (ofTrack H)).Homotopic (.id θ₀) := by
+  let l (z : I × D) : NNReal := unitInterval.toNNReal (σ z.1)
   have hl : Continuous l := by fun_prop
-  refine ⟨⟨.snd, ⟨fun z ↦ ((τ z.2).truncate (l z)).trans ((τ z.2).truncate (l z)).symm (by simp),
-    (τ.continuous.comp continuous_snd).moorePath_retrace hl⟩, by simp [hs], by simp [hs]⟩,
-    fun d ↦ ⟨by simp [hf], ?_⟩, fun d ↦ ⟨by simp, ?_⟩⟩
-  · simp [hτ, l]
-  · simp [l, hs]
+  have h₁ (d) : (H.mooreTrack d).truncate 1 = H.mooreTrack d :=
+    MoorePath.truncate_of_length_le _ (by simp)
+  exact ⟨⟨.snd, ⟨fun z ↦ ((H.mooreTrack z.2).truncate (l z)).trans
+      ((H.mooreTrack z.2).truncate (l z)).symm (by simp),
+    (H.mooreTrack.continuous.comp continuous_snd).moorePath_retrace hl⟩, by simp, by simp⟩,
+    fun d ↦ ⟨by simp, by simp [l, h₁]⟩, fun d ↦ ⟨by simp, by simp [l]⟩⟩
 
-/-- Following the tracks of a homotopy and then the reversed tracks is homotopic to the
-identity. -/
-theorem homotopic_ofTrackSymm_comp_ofTrack {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) :
-    ((ofTrackSymm H).comp (ofTrack H)).Homotopic (.id θ₀) :=
-  homotopic_id_of_path_eq (by simp) H.mooreTrack (by simp)
+/-- **The tracks of a concatenated homotopy** are homotopic to the tracks of the first homotopy
+followed by those of the second: the two differ by a change of speed. -/
+theorem homotopic_ofTrack_trans {θ θ' : C(D, X)} (H : θ₀.Homotopy θ) (K : θ.Homotopy θ') :
+    (ofTrack (H.trans K)).Homotopic ((ofTrack K).comp (ofTrack H)) := by
+  have hl (z : I × D) : 1 + unitInterval.toNNReal z.1 ≠ 0 :=
+    (add_pos_of_pos_of_nonneg one_pos zero_le).ne'
+  refine ⟨⟨.snd, ⟨fun z ↦ ((H.trans K).mooreTrack z.2).rescale (1 + unitInterval.toNNReal z.1),
+    ((H.trans K).mooreTrack.continuous.comp continuous_snd).moorePath_rescale (by fun_prop) hl⟩,
+      by simp, fun z ↦ by simp [MoorePath.target_rescale _ (hl z)]⟩,
+    fun d ↦ ⟨by simp, ?_⟩, fun d ↦ ⟨by simp, ?_⟩⟩
+  · simpa using ((H.trans K).mooreTrack d).rescale_length
+  · simp [ContinuousMap.Homotopy.mooreTrack_eq_toMoorePath, one_add_one_eq_two,
+      Path.transMoorePath_eq_rescale]
 
-/-- Following the reversed tracks of a homotopy and then the tracks is homotopic to the
-identity. -/
-theorem homotopic_ofTrack_comp_ofTrackSymm {θ₁ : C(D, X)} (H : θ₀.Homotopy θ₁) :
-    ((ofTrack H).comp (ofTrackSymm H)).Homotopic (.id θ₁) :=
-  homotopic_id_of_path_eq (by simp) (ofTrackSymm H).path (by simp)
+/-- **Homotopic maps of parameter spaces**: for a homotopy `G` from `φ` to `φ'`, following the
+images under `θ₁` of the tracks of `G` and then applying `φ'` is homotopic to applying `φ`. -/
+theorem homotopic_ofComp_comp_ofTrack {φ φ' : C(D, D')} (G : φ.Homotopy φ') (θ₁ : C(D', X)) :
+    ((ofComp φ' θ₁).comp (ofTrack ((ContinuousMap.Homotopy.refl θ₁).comp G))).Homotopic
+      (ofComp φ θ₁) := by
+  set K := (ContinuousMap.Homotopy.refl θ₁).comp G
+  -- At time `t`, follow the paths up to time `1 - t` and apply `G` at that time.
+  refine ⟨⟨G.toContinuousMap.comp ⟨fun z ↦ (σ z.1, z.2), by fun_prop⟩,
+    ⟨fun z ↦ (K.mooreTrack z.2).truncate (unitInterval.toNNReal (σ z.1)), by fun_prop⟩,
+      by simp, fun z ↦ ?_⟩, fun d ↦ ⟨by simp, ?_⟩, fun d ↦ ⟨by simp, by simp⟩⟩
+  · simp [K, -unitInterval.coe_symm_eq, Set.projIcc_val]
+  · simpa using (K.mooreTrack d).truncate_length
 
 /-- Homotopic maps over `X` up to Moore paths induce maps of pulled-back based path fibrations which
 are homotopic through maps commuting with the Moore loops at the base point. -/

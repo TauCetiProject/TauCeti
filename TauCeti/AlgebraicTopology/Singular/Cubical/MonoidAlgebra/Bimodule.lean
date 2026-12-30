@@ -32,6 +32,8 @@ system.
 * `TauCeti.NormalizedCubicalChain.leftAct G Y R p q`: the action
   `C^□_p(G; R) ⊗ C^□_q(Y; R) → C^□_{p + q}(Y; R)`.
 * The `Module (normalizedCubicalChainAlgebra G R) (cubicalChainModule Y H R)` instance.
+* `TauCeti.cubicalChainModuleLeftMap f hf`: the push-forward of chains along an equivariant map
+  `f`, linear over the chains of `G`.
 * `TauCeti.cubicalChainModuleLeftPhantomEquiv G Y H H' R`: the change of phantom monoid, linear
   over the chains of `G`.
 * `TauCeti.cubicalChainModuleToAlgebra R φ`: the push-forward of the chains of `Y` along a map
@@ -486,6 +488,22 @@ theorem cubicalChainModuleLinearMap_smul [MulAction G Y'] [ContinuousSMul G Y'] 
     cubicalChainModuleLinearMap (G' := H') R f (a • x) = a • cubicalChainModuleLinearMap R f x := by
   rw [cubicalChainModuleLinearMap_smul_map f (ContinuousMap.id G) hf, cubicalChainSumMap_id,
     LinearMap.id_apply]
+
+/-- **The map of left modules over the chains of `G` induced by a `G`-equivariant map**
+`f : Y → Y'`: the push-forward `TauCeti.cubicalChainModuleLinearMap` of chains along `f`, linear
+over the chains of `G`. It is the counterpart for left actions of
+`TauCeti.cubicalChainModuleMap`. -/
+def cubicalChainModuleLeftMap [MulAction G Y'] [ContinuousSMul G Y'] (f : C(Y, Y'))
+    (hf : ∀ (g : G) (y : Y), f (g • y) = g • f y) :
+    cubicalChainModule Y H R →ₗ[normalizedCubicalChainAlgebra G R] cubicalChainModule Y' H' R :=
+  { cubicalChainModuleLinearMap R f with map_smul' := cubicalChainModuleLinearMap_smul f hf }
+
+/-- The induced map of left modules is the push-forward of chains. -/
+@[simp]
+theorem cubicalChainModuleLeftMap_apply [MulAction G Y'] [ContinuousSMul G Y'] (f : C(Y, Y'))
+    (hf : ∀ (g : G) (y : Y), f (g • y) = g • f y) (x : cubicalChainModule Y H R) :
+    cubicalChainModuleLeftMap (H' := H') f hf x = cubicalChainModuleLinearMap R f x :=
+  (rfl)
 
 variable (G Y H H' R) in
 /-- The change of phantom monoid `TauCeti.cubicalChainModulePhantomEquiv`, as an equivalence of

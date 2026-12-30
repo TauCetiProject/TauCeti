@@ -103,23 +103,6 @@ theorem IsHomotopyLift.map {ν : RowFiniteContinuationCocycle mP mQ}
   rfl
 
 omit [IsScalarTower R A N] in
-/-- A map `T` that commutes with homogeneous coefficients up to the Koszul sign carries linear
-combinations to signed ones. -/
-private theorem rowFiniteSignedMap_comp_eq {T : N →ₗ[R] N'}
-    (hT : ∀ {i : ℤ} {a : A}, a ∈ 𝒜 i → ∀ y, T (a • y) = i.negOnePow • (a • T y)) (c : P →₀ A) :
-    rowFiniteSignedMap (𝒜 := 𝒜) (T ∘ ε) c = T (linearCombination A ε c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c c' hc hc' => rw [map_add, map_add, map_add, hc, hc']
-  | single x a =>
-    induction a using DirectSum.Decomposition.inductionOn 𝒜 with
-    | zero => simp
-    | homogeneous a =>
-      rw [rowFiniteSignedMap_single _ _ a.property, linearCombination_single, hT a.property,
-        Function.comp_apply]
-    | add a a' ha ha' => rw [single_add, map_add, map_add, map_add, ha, ha']
-
-omit [IsScalarTower R A N] in
 /-- **Homotopic maps of the target give homotopic families.** Let `ε` solve the cocycle equation of
 `mP` in `N`, and let `T : N → N'` have degree `-1`, commute with coefficients up to the Koszul sign,
 and satisfy `dN' ∘ T + T ∘ dN = g₀ - g₁`. Then the identity cocycle lifts `g₀ ∘ ε` to `g₁ ∘ ε`. -/
@@ -130,7 +113,7 @@ theorem isHomotopyLift_refl_of_homotopy {g₀ g₁ : N → N'} {T : N →ₗ[R] 
     (hεd : ∀ x, linearCombination A ε (mP.m x) = dN (ε x)) :
     (refl mP hA).IsHomotopyLift 𝒩' dN' (g₀ ∘ ε) (g₁ ∘ ε) :=
   ⟨T ∘ ε, fun x ↦ hTmem (hε x), fun x ↦ by
-    rw [rowFiniteSignedMap_comp_eq hT, hεd, Function.comp_apply, hTd, refl_ν,
+    rw [rowFiniteSignedMap_comp_of_map_smul hT, hεd, Function.comp_apply, hTd, refl_ν,
       linearCombination_single, one_smul, Function.comp_apply, Function.comp_apply]⟩
 
 variable [SetLike.GradedSMul 𝒜 𝒩] [DirectSum.Decomposition 𝒩]
