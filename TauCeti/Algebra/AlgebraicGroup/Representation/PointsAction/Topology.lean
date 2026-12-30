@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 public import TauCeti.Topology.Algebra.PointTopology.Group
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Coordinate
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
 # Continuity of the action of points on a representation
@@ -72,31 +73,22 @@ theorem continuous_endOfPoint [Module.Projective R V] [Module.Finite R V] :
         (continuous_const (y := (1 : A) ⊗ₜ[R] w))).congr fun x ↦ ?_
       simp [TensorProduct.smul_tmul']
     | add t₁ t₂ h₁ h₂ => simpa only [map_add] using! h₁.add h₂
-  -- an endomorphism depends linearly on its values on the dual basis vectors `f (Pi.single i 1)`
-  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R V
-  let ψ (i : Fin n) : A ⊗[R] V →ₗ[A] A :=
-    (TensorProduct.AlgebraTensorModule.rid R A A).toLinearMap ∘ₗ
-      (LinearMap.proj i ∘ₗ g).baseChange A
+  -- an endomorphism depends linearly on its values on the vectors `w i` of a dual basis
+  obtain ⟨n, w, φ, hw⟩ := exists_sum_dual_smul_eq (R := R) (M := V)
   have h := continuous_finsetSum Finset.univ fun i _ ↦
     (IsModuleTopology.continuous_of_linearMap ((LinearMap.smulRightₗ : _ →ₗ[A] A ⊗[R] V →ₗ[A]
-      Module.End A (A ⊗[R] V)) (ψ i))).comp (hv (Comodule.coact (f (Pi.single i 1))))
+      Module.End A (A ⊗[R] V)) ((φ i).baseChange A))).comp (hv (Comodule.coact (w i)))
   refine h.congr fun x ↦ ?_
   ext m
-  have hm : m = ∑ i, g m i • f (Pi.single i 1) := by
-    conv_lhs => rw [← LinearMap.id_apply (R := R) m, ← hfg, LinearMap.comp_apply,
-      ← Finset.univ_sum_single (g m), map_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [← map_smul]; simp [← Pi.single_smul]
-  have hψ (i : Fin n) : ψ i (1 ⊗ₜ m) = algebraMap R A (g m i) := by
-    simp [ψ, Algebra.algebraMap_eq_smul_one]
-  conv_rhs => rw [hm]
-  simp [hψ, map_sum]
+  conv_rhs => rw [← hw m]
+  simp [map_sum]
 
 end Bialgebra
 
 section HopfAlgebra
 
-variable {R H V A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommGroup V] [Module R V]
-  [Comodule R H V] [CommRing A] [Algebra R A] [TopologicalSpace A]
+variable {R H V A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [AddCommMonoid V]
+  [Module R V] [Comodule R H V] [CommSemiring A] [Algebra R A] [TopologicalSpace A]
 
 variable (V) in
 /-- **Points act continuously.** For a representation `V` of an affine group `G` on a finite
@@ -107,18 +99,6 @@ theorem continuous_pointsAction [Module.Projective R V] [Module.Finite R V] :
     Continuous (pointsAction (R := R) (H := H) (A := A) V) := by
   simp only [continuous_linearEquiv_iff, ← map_inv, pointsAction_toLinearMap]
   exact ⟨continuous_endOfPoint V, (continuous_endOfPoint V).comp continuous_inv⟩
-
-/-- In a basis `b` of `V`, the action of points on `A ⊗[R] V` is the homomorphism `G(A) → GLₙ(A)`
-given by the coordinate morphism of `b`, followed by the homeomorphisms from the points of `GLₙ` to
-matrices and from matrices to automorphisms. -/
-private theorem coe_pointsAction_eq [IsTopologicalRing A] {n : ℕ} (b : Module.Basis (Fin n) R V) :
-    ⇑(pointsAction (R := R) (H := H) (A := A) V) = (b.baseChange A).matrixLinearContinuousMulEquiv ∘
-      GeneralLinear.pointsContinuousMulEquiv n ∘
-        BialgHom.mapDomain (coordinateBialgHom (H := H) b) := by
-  ext1 x
-  rw [← pointsMulEquivOfBasis_mapDomain_coordinateBialgHom b x,
-    GeneralLinear.pointsMulEquivOfBasis_apply, Function.comp_apply, Function.comp_apply,
-    Module.Basis.matrixLinearContinuousMulEquiv_apply, GeneralLinear.pointsContinuousMulEquiv_apply]
 
 end HopfAlgebra
 
@@ -131,10 +111,17 @@ theorem IsFaithful.isClosedEmbedding_pointsAction {R H V : Type u} [CommRing R] 
     [TopologicalSpace A] [IsTopologicalRing A] [T1Space A] :
     IsClosedEmbedding (pointsAction (R := R) (H := H) (A := A) V) := by
   obtain ⟨n, b, -⟩ := isFaithful_def.mp hV
-  rw [coe_pointsAction_eq b]
+  let e : GeneralLinear.ClosedImmersion R H :=
+    ⟨n, coordinateBialgHom b, (coordinateBialgHom_surjective_iff_isFaithful b).mpr hV⟩
+  have h : ⇑(pointsAction (R := R) (H := H) (A := A) V) =
+      (b.baseChange A).matrixLinearContinuousMulEquiv.toHomeomorph ∘ e.onPoints A := by
+    ext1 x
+    rw [Function.comp_apply, e.onPoints_eq A x,
+      ← pointsMulEquivOfBasis_mapDomain_coordinateBialgHom b x,
+      GeneralLinear.pointsMulEquivOfBasis_apply]
+    simp [e]
+  rw [h]
   exact (b.baseChange A).matrixLinearContinuousMulEquiv.toHomeomorph.isClosedEmbedding.comp
-    ((GeneralLinear.pointsContinuousMulEquiv n).toHomeomorph.isClosedEmbedding.comp
-      (BialgHom.isClosedEmbedding_mapDomain_of_surjective
-        ((coordinateBialgHom_surjective_iff_isFaithful b).mpr hV)))
+    (e.isClosedEmbedding_onPoints A)
 
 end TauCeti.Comodule

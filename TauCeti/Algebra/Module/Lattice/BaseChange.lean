@@ -21,7 +21,9 @@ lattice of `L` is the `S`-span of `f '' L` in `W`. When `F` is the total ring of
 `R`-lattice in `V` is a full `S`-lattice when `K` is also the total ring of fractions of `S`
 (`Submodule.isFullLattice_span_of_isFractionRing`). In the other direction, a full `S`-lattice is a
 full `R`-lattice when `R → S` is surjective
-(`Submodule.IsFullLattice.restrictScalars_of_surjective`).
+(`Submodule.IsFullLattice.restrictScalars_of_surjective`). In particular two coefficient
+rings that are isomorphic, compatibly with their maps to `F`, have the same full lattices
+(`Submodule.exists_coe_eq_of_ringEquiv`).
 
 An integral basis of `L` gives a basis of the extended lattice whose vectors are
 the images under `f` of the original basis vectors. This lets one compute with
@@ -103,14 +105,31 @@ instance Submodule.isFullLattice_span_of_isFractionRing [Module S V] [Algebra S 
 /-- A full lattice over `B` is a full lattice over every ring `A` that maps onto `B`, compatibly
 with the scalar actions. -/
 theorem Submodule.IsFullLattice.restrictScalars_of_surjective {A B E W : Type*} [CommRing A]
-    [CommRing B] [CommRing E] [Algebra A B] [Algebra A E] [IsFractionRing A E] [AddCommGroup W]
-    [Module A W] [Module B W] [Module E W] [Algebra B E]
+    [CommRing B] [CommRing E] [Algebra A B] [Algebra A E] [Algebra B E] [AddCommGroup W]
+    [Module A W] [Module B W] [Module E W]
     [IsScalarTower A B W] [IsScalarTower A E W] [IsScalarTower B E W]
     (h : Function.Surjective (algebraMap A B)) (Λ : Submodule B W) [Λ.IsFullLattice E] :
     (Λ.restrictScalars A).IsFullLattice E where
   fg := (IsLattice.fg E Λ).restrictScalars_of_surjective h
-  linearIndepOn _ _ := (LinearIndependent.iff_fractionRing A E).mp
+  linearIndepOn s hs h' := IsLattice.linearIndepOn (M := Λ) s hs <|
+    h'.map_of_surjective_injective (algebraMap A B) (.id W) h (fun _ ↦ id)
+      fun a x ↦ (algebraMap_smul B a x).symm
   span_eq_top := IsFullLattice.span_eq_top (A := E) (M := Λ)
+
+/-- For coefficient rings `A ≃ B` isomorphic compatibly with their maps to `E`, a `B`-submodule of
+an `E`-module is, as a set, an `A`-submodule, and it is a full lattice over `A` if it is one over
+`B`. -/
+theorem Submodule.exists_coe_eq_of_ringEquiv {A B E W : Type*} [CommRing A] [CommRing B]
+    [CommRing E] [Algebra A E] [Algebra B E] [AddCommGroup W] [Module A W] [Module B W] [Module E W]
+    [IsScalarTower A E W] [IsScalarTower B E W] (e : A ≃+* B)
+    (he : ∀ a, algebraMap B E (e a) = algebraMap A E a) (Λ : Submodule B W) :
+    ∃ Λ' : Submodule A W, (Λ' : Set W) = Λ ∧ (Λ.IsFullLattice E → Λ'.IsFullLattice E) := by
+  let : Algebra A B := e.toRingHom.toAlgebra
+  have : IsScalarTower A B W := .of_algebraMap_smul fun a x ↦ by
+    rw [← algebraMap_smul E a x, ← algebraMap_smul E (algebraMap A B a) x, ← he,
+      RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+  exact ⟨Λ.restrictScalars A, coe_restrictScalars A Λ,
+    fun _ ↦ IsFullLattice.restrictScalars_of_surjective e.surjective Λ⟩
 
 section Submodule
 

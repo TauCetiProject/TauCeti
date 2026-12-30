@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Algebra.Module.Lattice.BaseChange
 import TauCeti.NumberTheory.LocalField.Lattice
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Gluing
-import TauCeti.Topology.Algebra.Module.DenseBaseChange
 
 /-!
 # Lattices at the completions of a Dedekind domain
@@ -66,14 +65,9 @@ theorem IsFullLattice.exists_integer_coe_eq (Λ : Submodule (v.adicCompletionInt
     [Λ.IsFullLattice (v.adicCompletion K)] :
     ∃ Λ' : Submodule 𝒪[v.adicCompletion K] W,
       Λ'.IsFullLattice (v.adicCompletion K) ∧ (Λ' : Set W) = Λ := by
-  let e := v.integerEquivAdicCompletionIntegers (K := K)
-  let : Algebra 𝒪[v.adicCompletion K] (v.adicCompletionIntegers K) := e.toRingHom.toAlgebra
-  have : IsScalarTower 𝒪[v.adicCompletion K] (v.adicCompletionIntegers K) W :=
-    .of_algebraMap_smul fun a x ↦ by
-      rw [← algebraMap_smul (v.adicCompletion K) a x,
-        ← algebraMap_smul (v.adicCompletion K) (algebraMap _ _ a) x]
-      exact congr($(v.coe_integerEquivAdicCompletionIntegers a) • x)
-  exact ⟨Λ.restrictScalars _, IsFullLattice.restrictScalars_of_surjective e.surjective Λ, rfl⟩
+  obtain ⟨Λ', h, hΛ'⟩ := exists_coe_eq_of_ringEquiv (E := v.adicCompletion K)
+    v.integerEquivAdicCompletionIntegers v.coe_integerEquivAdicCompletionIntegers Λ
+  exact ⟨Λ', hΛ' inferInstance, h⟩
 
 /-- A full lattice over the ring of integers `𝒪[K_v]` of the valuative relation of `K_v` is, as a
 set, a full lattice over `𝒪_v = v.adicCompletionIntegers K`. -/
@@ -81,14 +75,9 @@ theorem IsFullLattice.exists_adicCompletionIntegers_coe_eq (Λ : Submodule 𝒪[
     [Λ.IsFullLattice (v.adicCompletion K)] :
     ∃ Λ' : Submodule (v.adicCompletionIntegers K) W,
       Λ'.IsFullLattice (v.adicCompletion K) ∧ (Λ' : Set W) = Λ := by
-  let e := (v.integerEquivAdicCompletionIntegers (K := K)).symm
-  let : Algebra (v.adicCompletionIntegers K) 𝒪[v.adicCompletion K] := e.toRingHom.toAlgebra
-  have : IsScalarTower (v.adicCompletionIntegers K) 𝒪[v.adicCompletion K] W :=
-    .of_algebraMap_smul fun a x ↦ by
-      rw [← algebraMap_smul (v.adicCompletion K) a x,
-        ← algebraMap_smul (v.adicCompletion K) (algebraMap _ _ a) x]
-      exact congr($(v.coe_integerEquivAdicCompletionIntegers_symm a) • x)
-  exact ⟨Λ.restrictScalars _, IsFullLattice.restrictScalars_of_surjective e.surjective Λ, rfl⟩
+  obtain ⟨Λ', h, hΛ'⟩ := exists_coe_eq_of_ringEquiv (E := v.adicCompletion K)
+    v.integerEquivAdicCompletionIntegers.symm v.coe_integerEquivAdicCompletionIntegers_symm Λ
+  exact ⟨Λ', hΛ' inferInstance, h⟩
 
 end Integer
 
@@ -111,8 +100,8 @@ theorem completionAt_def (L : Submodule R V) (v : HeightOneSpectrum R) : L.compl
 theorem completionAt_le_iff {L : Submodule R V} {v : HeightOneSpectrum R}
     {N : Submodule (v.adicCompletionIntegers K) (v.adicCompletion K ⊗[K] V)} :
     L.completionAt K v ≤ N ↔ ∀ x ∈ L, (1 : v.adicCompletion K) ⊗ₜ[K] x ∈ N := by
-  rw [completionAt_def, span_le, Set.image_subset_iff]
-  exact Iff.rfl
+  simp only [completionAt_def, span_le, Set.subset_def, Set.forall_mem_image, SetLike.mem_coe,
+    TensorProduct.mk_apply]
 
 /-- The vectors `1 ⊗ x` with `x ∈ L` lie in the completion of `L`. -/
 theorem one_tmul_mem_completionAt {L : Submodule R V} {x : V} (hx : x ∈ L)
@@ -131,9 +120,12 @@ variable [IsScalarTower R K V]
 contains the vectors `1 ⊗ x` with `x ∈ s`. -/
 theorem completionAt_span_le_iff {s : Set V} {v : HeightOneSpectrum R}
     {N : Submodule (v.adicCompletionIntegers K) (v.adicCompletion K ⊗[K] V)} :
-    (span R s).completionAt K v ≤ N ↔ ∀ x ∈ s, (1 : v.adicCompletion K) ⊗ₜ[K] x ∈ N :=
-  completionAt_le_iff.trans <| span_le (p := (N.restrictScalars R).comap
+    (span R s).completionAt K v ≤ N ↔ ∀ x ∈ s, (1 : v.adicCompletion K) ⊗ₜ[K] x ∈ N := by
+  have h := span_le (s := s) (p := (N.restrictScalars R).comap
     ((TensorProduct.mk K (v.adicCompletion K) V 1).restrictScalars R))
+  rw [completionAt_le_iff]
+  simpa only [IsMemLE.le_iff_mem_imp_mem, Set.subset_def, SetLike.mem_coe, mem_comap,
+    restrictScalars_mem, LinearMap.coe_restrictScalars, TensorProduct.mk_apply] using h
 
 /-- The completion of the lattice spanned by a basis `b` of `V` is spanned by the scalar extension
 of `b`. -/
@@ -197,38 +189,36 @@ theorem coe_completionAt_eq_closure (L : Submodule R V)
     IsModuleTopology.toContinuousAdd (v.adicCompletion K) _
   have : ContinuousSMul (v.adicCompletion K) (v.adicCompletion K ⊗[K] V) :=
     IsModuleTopology.toContinuousSMul _ _
-  let C := closure (TensorProduct.mk K (v.adicCompletion K) V 1 '' L)
-  have hC (r : R) {y : v.adicCompletion K ⊗[K] V} (hy : y ∈ C) :
-      algebraMap R (v.adicCompletionIntegers K) r • y ∈ C := by
-    refine map_mem_closure (f := fun y ↦ algebraMap R (v.adicCompletionIntegers K) r • y)
-      ((continuous_const_smul (algebraMap R (v.adicCompletion K) r)).congr fun y ↦ ?_) hy ?_
-    · rw [← algebraMap_smul (v.adicCompletion K) (algebraMap R (v.adicCompletionIntegers K) r) y,
-        ← IsScalarTower.algebraMap_apply]
-    · rintro _ ⟨x, hx, rfl⟩
-      exact ⟨r • x, L.smul_mem r hx, by simp⟩
-  refine subset_antisymm (fun y hy ↦ ?_) (closure_minimal subset_span ?_)
+  have : ContinuousConstSMul R (v.adicCompletion K ⊗[K] V) :=
+    IsScalarTower.continuousConstSMul R (v.adicCompletion K) _
+  -- the closure of `L`, as an `R`-submodule
+  let C := (L.map
+    ((TensorProduct.mk K (v.adicCompletion K) V 1).restrictScalars R)).topologicalClosure
+  have hC : (C : Set (v.adicCompletion K ⊗[K] V)) =
+      closure (TensorProduct.mk K (v.adicCompletion K) V 1 '' L) := by
+    rw [topologicalClosure_coe, map_coe, LinearMap.coe_restrictScalars]
+  refine subset_antisymm (fun y hy ↦ ?_) (closure_minimal ?_ ?_)
   · rw [SetLike.mem_coe, completionAt_def] at hy
+    rw [← hC, SetLike.mem_coe]
     induction hy using span_induction with
-    | mem y hy => exact subset_closure hy
-    | zero => exact subset_closure ⟨0, L.zero_mem, by simp⟩
-    | add y z _ _ hy hz =>
-      refine map_mem_closure₂ continuous_add hy hz ?_
-      rintro _ ⟨x, hx, rfl⟩ _ ⟨x', hx', rfl⟩
-      exact ⟨x + x', L.add_mem hx hx', map_add _ x x'⟩
+    | mem y hy => exact hC.symm.subset (subset_closure hy)
+    | zero => exact C.zero_mem
+    | add y z _ _ hy hz => exact C.add_mem hy hz
     | smul a y _ hy =>
       -- `R` is dense in `𝒪_v` and `C` is closed and stable under `R`
       have hcont : Continuous fun a : v.adicCompletionIntegers K ↦ a • y :=
         (continuous_subtypeVal.smul continuous_const).congr fun a ↦
           algebraMap_smul (v.adicCompletion K) a y
-      exact v.denseRange_algebraMap_adicCompletionIntegers.induction_on
-        (p := fun a ↦ a • y ∈ C) a (isClosed_closure.preimage hcont) fun r ↦ hC r hy
+      refine v.denseRange_algebraMap_adicCompletionIntegers.induction_on
+        (p := fun a ↦ a • y ∈ C) a ((isClosed_topologicalClosure _).preimage hcont) fun r ↦ ?_
+      rw [algebraMap_smul]
+      exact C.smul_mem r hy
+  · rw [completionAt_def]
+    exact subset_span
   · -- `L_v` is also a submodule over the ring of integers of the valuative relation of `K_v`
-    let N : Submodule 𝒪[v.adicCompletion K] (v.adicCompletion K ⊗[K] V) :=
-      { (L.completionAt K v).toAddSubmonoid with
-        smul_mem' a x hx := by
-          have h := (L.completionAt K v).smul_mem (v.integerEquivAdicCompletionIntegers a) hx
-          rw [← algebraMap_smul (v.adicCompletion K)] at h ⊢
-          exact (congr($(v.coe_integerEquivAdicCompletionIntegers a) • x) :) ▸ h }
-    exact N.isClosed_of_isValuativeTopology
+    obtain ⟨N, hN, -⟩ := exists_coe_eq_of_ringEquiv (E := v.adicCompletion K)
+      v.integerEquivAdicCompletionIntegers v.coe_integerEquivAdicCompletionIntegers
+      (L.completionAt K v)
+    exact hN ▸ N.isClosed_of_isValuativeTopology
 
 end Submodule

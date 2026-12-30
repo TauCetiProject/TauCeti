@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.RingTheory.TensorProduct.Generators
 
 /-!
 # Finite adelic points as a restricted product of local points
@@ -129,14 +130,9 @@ the restricting subgroup into the integers `𝒪_v` at almost all places `v`. -/
 theorem eventually_mapsTo_level (hS : S.Finite) (h : H) :
     ∀ᶠ v in cofinite, Set.MapsTo (fun g : LocalPoints R K H v ↦ g h) (M.level v)
       (v.adicCompletionIntegers K) := by
-  -- the images of the elements of the model generate `H` as a `K`-algebra
-  have hgen : Algebra.adjoin K (Set.range fun a : M.coord ↦ M.genericFiberEquiv (1 ⊗ₜ a)) = ⊤ := by
-    let e : K ⊗[S.integer K] M.coord ≃ₐ[K] H := M.genericFiberEquiv
-    have h := congr(Subalgebra.map e.toAlgHom $(Algebra.TensorProduct.adjoin_one_tmul_image_eq_top
-      (R := S.integer K) (A := K) (Set.univ : Set M.coord) (Algebra.adjoin_univ ..)))
-    rw [Set.image_univ, AlgHom.map_adjoin, ← Set.range_comp, Algebra.map_top,
-      (AlgHom.range_eq_top _).2 e.surjective] at h
-    exact h
+  have hgen : Algebra.adjoin K (Set.range fun a : M.coord ↦ M.genericFiberEquiv (1 ⊗ₜ a)) = ⊤ :=
+    Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top M.genericFiberEquiv
+      M.genericFiberEquiv.surjective (y := id) (by rw [Set.range_id, Algebra.adjoin_univ])
   filter_upwards [hS.eventually_cofinite_notMem,
     FiniteAdeleRing.eventually_forall_algHom_mem_adicCompletionIntegers (R := R) (a := h)
       (hgen ▸ Algebra.mem_top)] with v hv hint g hg
