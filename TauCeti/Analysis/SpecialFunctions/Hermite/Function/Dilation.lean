@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Orthonormal
+public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
 
@@ -18,13 +19,20 @@ function `ψₖ` (`TauCeti.hermiteFunction`) under the dilation by `c`, normaliz
 
 ## Main definitions
 
-* `TauCeti.dilatedHermiteFunction c k`: the function `x ↦ √c ψₖ(c x)`.
+* `TauCeti.dilatedHermiteFunction c k`: the function `φₖ(x) = √c ψₖ(c x)`.
+* `TauCeti.dilatedHermiteDerivMatrix c n`: the matrix of the derivative on `φ₀, …, φₙ₋₁`, whose
+  column `k` consists of the coefficients of `φ'ₖ` in these functions.
 
 ## Main results
 
+* `TauCeti.dilatedHermiteFunction_mul`: a dilation by `a ≥ 0` of a dilated Hermite function.
 * `TauCeti.hasDerivAt_dilatedHermiteFunction` (and its `deriv` form
   `TauCeti.deriv_dilatedHermiteFunction`): the derivative ladder relation.
 * `TauCeti.hasDerivAt_deriv_dilatedHermiteFunction`: the Hermite equation at the scale `c`.
+* `TauCeti.sum_dilatedHermiteFunction_mul_dilatedHermiteDerivMatrix`: the combination of
+  `φ₀, …, φₙ₋₁` with the coefficients in column `k` of the matrix of the derivative is `φ'ₖ`, with a
+  correction by `φₙ` for `k = n - 1`.
+* `TauCeti.mul_integral_dilatedHermiteFunction_pred`: the ladder relation of the integrals `∫ φₖ`.
 * `TauCeti.memLp_two_dilatedHermiteFunction`: the dilated Hermite functions are square
   integrable.
 * `TauCeti.integral_dilatedHermiteFunction_mul_dilatedHermiteFunction`: for `0 < c` the dilated
@@ -35,7 +43,7 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory Real
+open MeasureTheory Matrix Real
 
 /-- The `k`th Hermite function **dilated by the scale `c`**, `x ↦ √c ψₖ(c x)`. The outer factor
 makes the dilation unitary on `L²(ℝ)` when `0 < c`. -/
@@ -45,6 +53,12 @@ noncomputable def dilatedHermiteFunction (c : ℝ) (k : ℕ) (x : ℝ) : ℝ :=
 /-- Defining formula for `TauCeti.dilatedHermiteFunction`. -/
 theorem dilatedHermiteFunction_def (c : ℝ) (k : ℕ) (x : ℝ) :
     dilatedHermiteFunction c k x = √c * hermiteFunction k (c * x) := (rfl)
+
+/-- Dilating a dilated Hermite function by `a ≥ 0` multiplies its scale by `a`. -/
+theorem dilatedHermiteFunction_mul {a : ℝ} (ha : 0 ≤ a) (c : ℝ) (k : ℕ) (x : ℝ) :
+    dilatedHermiteFunction (a * c) k x = √a * dilatedHermiteFunction c k (a * x) := by
+  rw [dilatedHermiteFunction_def, dilatedHermiteFunction_def, sqrt_mul ha, mul_assoc,
+    mul_assoc a, mul_left_comm a]
 
 /-- The dilated Hermite functions are continuous. -/
 @[fun_prop]
@@ -121,6 +135,17 @@ theorem integrable_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
   exact ((integrable_dilatedHermiteFunction c _).const_mul _).sub
     ((integrable_dilatedHermiteFunction c _).const_mul _)
 
+/-- The integrals `∫ φₖ` over the line satisfy the ladder relation of a constant curve. -/
+theorem mul_integral_dilatedHermiteFunction_pred (c : ℝ) (k : ℕ) :
+    c * √((k : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (k - 1) x =
+      c * √(((k + 1 : ℕ) : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (k + 1) x := by
+  have hi := integrable_dilatedHermiteFunction c
+  have h := integral_eq_zero_of_hasDerivAt_of_integrable (hasDerivAt_dilatedHermiteFunction c k)
+    (((hi _).const_mul _).sub ((hi _).const_mul _)) (hi k)
+  rw [integral_sub ((hi _).const_mul _) ((hi _).const_mul _), integral_const_mul,
+    integral_const_mul, sub_eq_zero] at h
+  exact_mod_cast h
+
 /-- The derivatives of the dilated Hermite functions are continuous. -/
 theorem continuous_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
     Continuous (deriv (dilatedHermiteFunction c k)) := by
@@ -138,5 +163,49 @@ theorem integral_dilatedHermiteFunction_mul_dilatedHermiteFunction {c : ℝ} (hc
   simp only [dilatedHermiteFunction_def, mul_mul_mul_comm (√c), mul_self_sqrt hc.le]
   rw [integral_const_mul, h, integral_hermiteFunction_mul_hermiteFunction, abs_inv,
     abs_of_pos hc, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+
+/-! ### The matrix of the derivative -/
+
+/-- The matrix of the derivative on the first `n` dilated Hermite functions: the entry `(j, k)` is
+the coefficient of `φⱼ` in `φ'ₖ = c √(k / 2) φₖ₋₁ - c √((k + 1) / 2) φₖ₊₁`. It is the transpose of a
+Jacobi matrix. For `0 < c` the entry is `∫ φⱼ φ'ₖ`. -/
+noncomputable def dilatedHermiteDerivMatrix (c : ℝ) (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
+  (jacobiMatrix (fun k ↦ -(c * √((k + 1) / 2))) 0 (fun k ↦ c * √(k / 2)) n)ᵀ
+
+/-- The matrix of the derivative as the transpose of a Jacobi matrix. -/
+theorem dilatedHermiteDerivMatrix_def (c : ℝ) (n : ℕ) : dilatedHermiteDerivMatrix c n =
+    (jacobiMatrix (fun k ↦ -(c * √((k + 1) / 2))) 0 (fun k ↦ c * √(k / 2)) n)ᵀ := (rfl)
+
+/-- The matrix of the derivative is linear in the scale. -/
+theorem dilatedHermiteDerivMatrix_mul (a c : ℝ) (n : ℕ) :
+    dilatedHermiteDerivMatrix (a * c) n = a • dilatedHermiteDerivMatrix c n := by
+  simp only [dilatedHermiteDerivMatrix_def, ← transpose_smul, smul_jacobiMatrix, Pi.smul_def,
+    Pi.zero_def, smul_eq_mul, mul_neg, mul_zero, mul_assoc]
+
+/-- The combination of `φ₀, …, φₙ₋₁` with the coefficients in column `k` of the matrix of the
+derivative is `φ'ₖ`, except for `k = n - 1`, where it is `φ'ₖ + c √(n / 2) φₙ`. -/
+theorem sum_dilatedHermiteFunction_mul_dilatedHermiteDerivMatrix (c : ℝ) {n : ℕ} (k : Fin n)
+    (x : ℝ) : ∑ j : Fin n, dilatedHermiteFunction c j x * dilatedHermiteDerivMatrix c n j k =
+      deriv (dilatedHermiteFunction c k) x +
+        (if (k : ℕ) + 1 = n then c * √(n / 2) else 0) * dilatedHermiteFunction c n x := by
+  -- The row lemmas for Jacobi matrices take the vector extended by zero.
+  set w : ℕ → ℝ := fun j ↦ if j < n then dilatedHermiteFunction c j x else 0 with hw
+  have hwn : w n = 0 := by simp [hw]
+  have hsum : ∑ j : Fin n, dilatedHermiteFunction c j x * dilatedHermiteDerivMatrix c n j k =
+      ((fun j : Fin n ↦ w j) ᵥ* dilatedHermiteDerivMatrix c n) k := by
+    simp [vecMul, dotProduct, hw]
+  rw [hsum, dilatedHermiteDerivMatrix_def, vecMul_transpose, deriv_dilatedHermiteFunction]
+  obtain ⟨_ | k, hk⟩ := k
+  · rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn hk]
+    rcases (show 1 < n ∨ 1 = n by omega) with h | rfl
+    · simp [hw, h, h.ne]
+    · simp [hw]
+  · rw [jacobiMatrix_mulVec_apply_succ _ _ _ hwn hk]
+    simp only [hw, show k < n by omega, Pi.zero_apply, Nat.add_sub_cancel, ↓reduceIte]
+    rcases (show k + 2 < n ∨ k + 2 = n by omega) with h | rfl
+    · rw [ite_eq_left h, ite_eq_right h.ne]
+      ring
+    · rw [ite_eq_right (lt_irrefl _), ite_eq_left rfl, Nat.cast_add_one (k + 1)]
+      ring
 
 end TauCeti
