@@ -337,8 +337,9 @@ variable {L J}
 /-- `quotIdealMapEquivBaseChange` sends the class of `u` to `baseChangeRingHom u`. -/
 @[simp]
 theorem quotIdealMapEquivBaseChange_mk (u : UniversalEnvelopingAlgebra R L) :
-    quotIdealMapEquivBaseChange L J (Ideal.Quotient.mk _ u) = baseChangeRingHom R (R ⧸ J) L u :=
-  (rfl)
+    quotIdealMapEquivBaseChange L J (Ideal.Quotient.mk _ u) = baseChangeRingHom R (R ⧸ J) L u := by
+  rw [quotIdealMapEquivBaseChange, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+    RingHom.quotientKerEquivOfSurjective_apply_mk]
 
 /-- The inverse of `quotIdealMapEquivBaseChange` sends `baseChangeRingHom u` to the class of `u`. -/
 @[simp]

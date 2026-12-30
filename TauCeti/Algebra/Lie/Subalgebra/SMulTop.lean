@@ -16,8 +16,8 @@ form a Lie subalgebra `LieSubalgebra.smulTop R L a`, since `⁅a • x, a • y�
 underlying submodule is `a • ⊤`, so for a regular `a` a basis `b` of `L` gives the basis `a • b`
 of the Lie subalgebra `a • L` (`LieSubalgebra.smulTopBasis`, from the module basis
 `Module.Basis.smulTop`) and `a • L` is free when `L` is (`LieSubalgebra.free_smulTop`). Every
-bracket of `a • L` is divisible by every divisor `c` of `a` inside `a • L`
-(`LieSubalgebra.lie_mem_span_singleton_smul_top_of_dvd`), so `a • L` is abelian modulo `c`.
+bracket of `a • L` lies in `I • (a • L)` for every ideal `I` containing `a`
+(`LieSubalgebra.lie_mem_smul_top_of_mem`), so `a • L` is abelian modulo `I`.
 
 For a Lie lattice `L` over a discrete valuation ring with uniformiser `π`, the Lie subalgebras
 `πⁿ • L` are the lattices whose completed enveloping algebras are the deformations
@@ -69,22 +69,19 @@ theorem smulTop_zero : smulTop R L 0 = ⊥ := by
 theorem smulTop_one : smulTop R L 1 = ⊤ :=
   eq_top_iff.2 fun x _ => mem_smulTop.2 ⟨x, one_smul R x⟩
 
-/-- **Brackets in `a • L` are divisible by every divisor of `a`.** For `x = a • x'` and
-`y = a • y'` in `a • L`, the bracket `⁅x, y⁆ = a • (a • ⁅x', y'⁆)` is `a` times an element of
-`a • L`; so if `c ∣ a`, every bracket of `a • L` lies in `c • (a • L)`. For a uniformiser `π` and
-`a = πⁿ` with `n ≥ 1`, this says that `πⁿ L` becomes abelian modulo `π`. -/
-theorem lie_mem_span_singleton_smul_top_of_dvd {a c : R} (hca : c ∣ a) (x y : smulTop R L a) :
-    ⁅x, y⁆ ∈ Ideal.span {c} • (⊤ : Submodule R (smulTop R L a)) := by
-  obtain ⟨d, rfl⟩ := hca
+/-- **Brackets in `a • L` are divisible by `a`.** For `x = a • x'` and `y = a • y'` in `a • L`, the
+bracket `⁅x, y⁆ = a • (a • ⁅x', y'⁆)` is `a` times an element of `a • L`; so if `a ∈ I`, every
+bracket of `a • L` lies in `I • (a • L)`. For a uniformiser `π`, `I = (π)` and `a = πⁿ` with
+`n ≥ 1`, this says that `πⁿ L` becomes abelian modulo `π`. -/
+theorem lie_mem_smul_top_of_mem {I : Ideal R} {a : R} (haI : a ∈ I) (x y : smulTop R L a) :
+    ⁅x, y⁆ ∈ I • (⊤ : Submodule R (smulTop R L a)) := by
   obtain ⟨x', hx⟩ := mem_smulTop.1 x.property
   obtain ⟨y', hy⟩ := mem_smulTop.1 y.property
-  have h : ⁅x, y⁆ = c • d • (⟨(c * d) • ⁅x', y'⁆, smul_mem_smulTop _ _⟩ : smulTop R L (c * d)) := by
+  have h : ⁅x, y⁆ = a • (⟨a • ⁅x', y'⁆, smul_mem_smulTop _ _⟩ : smulTop R L a) := by
     ext
-    rw [coe_bracket, ← hx, ← hy, smul_lie, lie_smul, SetLike.val_smul, SetLike.val_smul,
-      Subtype.coe_mk]
-    simp only [smul_smul, mul_assoc]
+    rw [coe_bracket, ← hx, ← hy, smul_lie, lie_smul, SetLike.val_smul]
   rw [h]
-  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self c) Submodule.mem_top
+  exact Submodule.smul_mem_smul haI Submodule.mem_top
 
 /-- Multiples of `a * c` are multiples of `c`. -/
 theorem smulTop_mul_le (a c : R) : smulTop R L (a * c) ≤ smulTop R L c := by
