@@ -45,6 +45,30 @@ open scoped NNReal
 
 namespace TauCeti
 
+/-- Potter's bound for the squared inverse of a regularly varying tail, uniform over
+thresholds `1 ≤ y ≤ z` for every exponent strictly above `2 * α`. -/
+theorem exists_inv_tailFn_sq_le_mul_rpow {F : Measure ℝ≥0} [IsFiniteMeasure F] {α : ℝ}
+    (hF : IsRegularlyVarying (-α) (tailFn F)) {β : ℝ} (hβ : 2 * α < β) :
+    ∃ C > 0, ∀ y z : ℝ, 1 ≤ y → y ≤ z →
+      (tailFn F z)⁻¹ ^ 2 ≤ C * (z / y) ^ β * (tailFn F y)⁻¹ ^ 2 := by
+  let U := fun y ↦ (tailFn F y)⁻¹ ^ 2
+  have hT := hF.pos_of_antitone (antitone_tailFn F)
+  have hU : IsRegularlyVarying (2 * α) U := by
+    simpa only [U, neg_neg, Real.rpow_two, mul_comm α] using hF.inv.rpow 2
+  have hpos (y : ℝ) : 0 < U y := pow_pos (inv_pos.mpr (hT y)) _
+  have hb (M : ℝ) : ∃ B, ∀ y ∈ Icc 1 M, |Real.log (U y)| ≤ B := by
+    refine ⟨max (-Real.log (U 1)) (Real.log (U M)), fun y hy ↦ abs_le.mpr ⟨?_, ?_⟩⟩
+    · rw [neg_le]
+      exact (neg_le_neg (Real.log_le_log (hpos 1) (inv_tailFn_sq_le (hT _) hy.1))).trans
+        (le_max_left _ _)
+    · exact (Real.log_le_log (hpos y) (inv_tailFn_sq_le (hT _) hy.2)).trans (le_max_right _ _)
+  obtain ⟨C, hC, h⟩ := hU.potter_bound_of_abs_log_le (by unfold U; fun_prop)
+    zero_lt_one hb (sub_pos.mpr hβ)
+  refine ⟨C, hC, fun y z hy hz ↦ (div_le_iff₀ (hpos y)).mp ?_⟩
+  have hzy := (one_le_div (zero_lt_one.trans_le hy)).mpr hz
+  have hh := (le_abs_self _).trans (h y z hy (hy.trans hz))
+  rwa [max_eq_left (Real.rpow_le_rpow_of_exponent_le hzy (by linarith)), add_sub_cancel] at hh
+
 /-- **The Abelian estimate.** If the tail of a probability measure `F` on `ℝ≥0` is regularly
 varying with index `-α`, `α < 1`, then `(1 - F̂(s)) / F((1/s, ∞)) → Γ(1 - α)` as `s ↓ 0`. -/
 theorem tendsto_one_sub_laplaceTransform_div_tailFn (F : Measure ℝ≥0) [IsProbabilityMeasure F]

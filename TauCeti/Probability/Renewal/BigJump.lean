@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
-import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
 /-!
 # Smoothing the big-jump integral in the strong renewal theorem
@@ -91,11 +90,6 @@ theorem smoothedBigJumpIntegral_nonneg (F : Measure ℝ≥0) (δ x : ℝ) :
 
 variable [IsFiniteMeasure F]
 
-private theorem inv_tailFn_sq_le {a b : ℝ} (hb : 0 < tailFn F b) (hab : a ≤ b) :
-    (tailFn F a)⁻¹ ^ 2 ≤ (tailFn F b)⁻¹ ^ 2 :=
-  pow_le_pow_left₀ (inv_nonneg.mpr (tailFn_nonneg F a))
-    (inv_anti₀ hb (antitone_tailFn F hab)) 2
-
 /-- Integrability of the big-jump weight when the tail is positive at the cutoff. -/
 theorem integrableOn_bigJumpIntegral {δ x : ℝ} (hT : 0 < tailFn F (δ * x)) :
     IntegrableOn (fun p : ℝ≥0 ↦ (tailFn F (x - p))⁻¹ ^ 2 / (x - p))
@@ -107,6 +101,7 @@ theorem integrableOn_bigJumpIntegral {δ x : ℝ} (hT : 0 < tailFn F (δ * x)) :
   rw [Real.norm_of_nonneg (div_nonneg (sq_nonneg _) (zero_le_one.trans hp.1))]
   exact (div_le_self (sq_nonneg _) hp.1).trans (inv_tailFn_sq_le hT hp.2)
 
+omit [IsFiniteMeasure F] in
 private theorem integrableOn_smoothingWeight {b : ℝ} (hT : 0 < tailFn F b) :
     IntegrableOn (fun z ↦ (tailFn F z)⁻¹ ^ 2 / z ^ 2) (Ioc 1 b) := by
   refine integrableOn_of_bounded measure_Ioc_lt_top.ne
@@ -168,14 +163,14 @@ private theorem smoothingWeight_lower {y b : ℝ} (hT : 0 < tailFn F b)
   have hy' := zero_lt_one.trans_le hy
   have hi := (integrableOn_smoothingWeight hT).mono_set (Ioc_subset_Ioc_left hy)
   calc
-    _ = 4 * ∫ _z in Ioc y (2 * y), (tailFn F y)⁻¹ ^ 2 / (2 * y) ^ 2 := by
-      rw [setIntegral_const, Real.volume_real_Ioc_of_le (by linarith), smul_eq_mul]
+    _ = 4 * ((tailFn F y)⁻¹ ^ 2 / (2 * y) ^ 2 * volume.real (Ioc y (2 * y))) := by
+      rw [Real.volume_real_Ioc_of_le (by linarith)]
       field_simp
       ring
     _ ≤ 4 * ∫ z in Ioc y (2 * y), (tailFn F z)⁻¹ ^ 2 / z ^ 2 := by
       apply mul_le_mul_of_nonneg_left _ (by norm_num)
-      refine setIntegral_mono_on (integrableOn_const measure_Ioc_lt_top.ne)
-        (hi.mono_set (Ioc_subset_Ioc_right hb)) measurableSet_Ioc fun z hz ↦ ?_
+      refine setIntegral_ge_of_const_le_real measurableSet_Ioc measure_Ioc_lt_top.ne
+        (fun z hz ↦ ?_) (hi.mono_set (Ioc_subset_Ioc_right hb))
       have hz' := hy'.trans hz.1
       have ht := hT.trans_le (antitone_tailFn F (hz.2.trans hb))
       exact div_le_div₀ (sq_nonneg _) (inv_tailFn_sq_le ht hz.1.le) (by positivity)
@@ -210,48 +205,34 @@ theorem bigJumpIntegral_le_four_mul_smoothedBigJumpIntegral {δ x : ℝ}
     · exact integral_nonneg fun _ ↦ div_nonneg (sq_nonneg _) (sq_nonneg _)
     · exact le_rfl
 
-/-- Negligibility of the smoothed integral suffices for the big-jump criterion, with no
-restriction on the index of regular variation. -/
-theorem isAsymptoticallyNegligible_bigJumpIntegral_of_smoothed (hT : ∀ y, 0 < tailFn F y)
+/-- For every finite measure, negligibility of the smoothed integral suffices for the
+big-jump criterion, even if the tail vanishes above some threshold. -/
+theorem isAsymptoticallyNegligible_bigJumpIntegral_of_smoothed
     (h : F.IsAsymptoticallyNegligible k F.smoothedBigJumpIntegral) :
     F.IsAsymptoticallyNegligible k F.bigJumpIntegral := by
   intro ε hε
   obtain ⟨d, hd, hd'⟩ := h (ε / 4) (by positivity)
-  refine ⟨d / 2, by positivity, fun δ hδ ↦ ?_⟩
-  filter_upwards [hd' (2 * δ) (by constructor <;> linarith [hδ.1, hδ.2]),
-    eventually_ge_atTop (0 : ℝ)] with x hx hx'
+  refine ⟨min (d / 2) (1 / 3), by positivity, fun δ hδ ↦ ?_⟩
+  obtain ⟨hδd, hδ3⟩ := lt_min_iff.mp hδ.2
+  filter_upwards [hd' (2 * δ) (by constructor <;> linarith [hδ.1]),
+    eventually_gt_atTop (0 : ℝ)] with x hx hx'
+  rcases (tailFn_nonneg F (2 * δ * x)).eq_or_lt with hzero | hT
+  · -- Every contributing jump lies strictly above the zero-tail threshold.
+    rw [tailFn_def, eq_comm, measureReal_eq_zero_iff] at hzero
+    have hnull : F {p : ℝ≥0 | 1 ≤ x - p ∧ x - p ≤ δ * x} = 0 := by
+      refine measure_mono_null (fun p hp ↦ ?_) hzero
+      simp only [mem_ofPred_eq]
+      linarith [hp.2, mul_lt_mul_of_pos_right hδ3 hx']
+    rw [bigJumpIntegral_def, setIntegral_measure_zero _ hnull, mul_zero]
+    exact hε.le
   have ht := tailFn_nonneg F x
   calc
     _ ≤ x * tailFn F x ^ k * (4 * F.smoothedBigJumpIntegral (2 * δ) x) :=
-      mul_le_mul_of_nonneg_left (bigJumpIntegral_le_four_mul_smoothedBigJumpIntegral (hT _))
+      mul_le_mul_of_nonneg_left (bigJumpIntegral_le_four_mul_smoothedBigJumpIntegral hT)
         (by positivity)
     _ ≤ ε := by linarith
 
 variable {α : ℝ}
-
--- Apply Potter directly to the squared inverse tail so that only the power of z
--- in the denominator remains to be subtracted from the exponent.
-private theorem exists_inv_tailFn_sq_le_mul_rpow (hF : IsRegularlyVarying (-α) (tailFn F))
-    {β : ℝ} (hβ : 2 * α < β) :
-    ∃ C > 0, ∀ y z : ℝ, 1 ≤ y → y ≤ z →
-      (tailFn F z)⁻¹ ^ 2 ≤ C * (z / y) ^ β * (tailFn F y)⁻¹ ^ 2 := by
-  let U := fun y ↦ (tailFn F y)⁻¹ ^ 2
-  have hT := hF.pos_of_antitone (antitone_tailFn F)
-  have hU : IsRegularlyVarying (2 * α) U := by
-    simpa only [U, neg_neg, Real.rpow_two, mul_comm α] using hF.inv.rpow 2
-  have hpos (y : ℝ) : 0 < U y := pow_pos (inv_pos.mpr (hT y)) _
-  have hb (M : ℝ) : ∃ B, ∀ y ∈ Icc 1 M, |Real.log (U y)| ≤ B := by
-    refine ⟨max (-Real.log (U 1)) (Real.log (U M)), fun y hy ↦ abs_le.mpr ⟨?_, ?_⟩⟩
-    · rw [neg_le]
-      exact (neg_le_neg (Real.log_le_log (hpos 1) (inv_tailFn_sq_le (hT _) hy.1))).trans
-        (le_max_left _ _)
-    · exact (Real.log_le_log (hpos y) (inv_tailFn_sq_le (hT _) hy.2)).trans (le_max_right _ _)
-  obtain ⟨C, hC, h⟩ := hU.potter_bound_of_abs_log_le (by unfold U; fun_prop)
-    zero_lt_one hb (sub_pos.mpr hβ)
-  refine ⟨C, hC, fun y z hy hz ↦ (div_le_iff₀ (hpos y)).mp ?_⟩
-  have hzy := (one_le_div (zero_lt_one.trans_le hy)).mpr hz
-  have hh := (le_abs_self _).trans (h y z hy (hy.trans hz))
-  rwa [max_eq_left (Real.rpow_le_rpow_of_exponent_le hzy (by linarith)), add_sub_cancel] at hh
 
 -- The exponent β - 2 is strictly below -1, so the bound is uniform in b.
 private theorem exists_integral_smoothingWeight_le (hF : IsRegularlyVarying (-α) (tailFn F))
@@ -265,29 +246,25 @@ private theorem exists_integral_smoothingWeight_le (hF : IsRegularlyVarying (-α
   have hr : β - 2 < -1 := by linarith
   let A := C * (tailFn F y)⁻¹ ^ 2 / y ^ β
   have hA : 0 ≤ A := by unfold A; positivity
-  have hi := (integrableOn_Ioi_rpow_of_lt hr hy').const_mul A
-  have hs : Ioc y b ⊆ Ioi y := Ioc_subset_Ioi_self
-  have hT := hF.pos_of_antitone (antitone_tailFn F)
-  calc
-    _ ≤ ∫ z in Ioc y b, A * z ^ (β - 2) := by
-      refine setIntegral_mono_on ((integrableOn_smoothingWeight (hT b)).mono_set
-        (Ioc_subset_Ioc_left hy)) (IntegrableOn.mono_set hi hs) measurableSet_Ioc fun z hz ↦ ?_
+  rcases le_or_gt y b with hab | hab
+  · rw [← intervalIntegral.integral_of_le hab]
+    refine (Real.le_norm_self _).trans <|
+      (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_rpow_of_lt_neg_one
+        hr hy' hab hA ?_).trans_eq ?_
+    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+      rw [Real.norm_of_nonneg (div_nonneg (sq_nonneg _) (sq_nonneg _))]
       have hz' := hy'.trans hz.1
       refine (div_le_div_of_nonneg_right (h y z hy hz.1.le) (sq_nonneg z)).trans_eq ?_
       rw [Real.div_rpow hz'.le hy'.le, Real.rpow_sub hz' β 2, Real.rpow_two]
       unfold A
       ring
-    _ ≤ ∫ z in Ioi y, A * z ^ (β - 2) := by
-      refine setIntegral_mono_set hi ?_ (Eventually.of_forall hs)
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with z hz
-      exact mul_nonneg hA (Real.rpow_nonneg (hy'.trans hz).le _)
-    _ = _ := by
-      rw [integral_const_mul, integral_Ioi_rpow_of_lt hr hy',
-        show β - 2 + 1 = β - 1 by ring, Real.rpow_sub_one hy'.ne']
+    · rw [show β - 2 + 1 = β - 1 by ring, Real.rpow_sub_one hy'.ne']
       unfold A
       have hne := sub_ne_zero.mpr hhi.ne
       field_simp
       ring
+  · rw [Ioc_eq_empty_of_le hab.le, setIntegral_empty]
+    exact mul_nonneg (div_pos hC (sub_pos.mpr hhi)).le (div_nonneg (sq_nonneg _) hy'.le)
 
 /-- Below index one half the smoothed integral is bounded by a constant times the original
 integral at `x + 1`, for any cutoff covering the shifted distances. The shift includes the
@@ -336,7 +313,7 @@ theorem isAsymptoticallyNegligible_bigJumpIntegral_iff_smoothed
     F.IsAsymptoticallyNegligible k F.bigJumpIntegral ↔
       F.IsAsymptoticallyNegligible k F.smoothedBigJumpIntegral := by
   have hT := hF.pos_of_antitone (antitone_tailFn F)
-  refine ⟨fun h ε hε ↦ ?_, isAsymptoticallyNegligible_bigJumpIntegral_of_smoothed hT⟩
+  refine ⟨fun h ε hε ↦ ?_, isAsymptoticallyNegligible_bigJumpIntegral_of_smoothed⟩
   obtain ⟨C, hC, hbound⟩ :=
     exists_smoothedBigJumpIntegral_le_mul_bigJumpIntegral_add_one hF hα
   -- The shift costs at most a constant factor in the normalization.

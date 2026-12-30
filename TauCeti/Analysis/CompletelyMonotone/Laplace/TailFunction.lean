@@ -120,6 +120,15 @@ theorem antitone_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ] : Antitone (
   simp only [tailFn_eq_sub_massFunction]
   exact sub_le_sub_left (monotone_massFunction μ hxy) _
 
+/-- The squared inverse tail is nondecreasing up to any threshold with positive tail.
+If the lower tail mass is infinite, its real value is zero. -/
+theorem inv_tailFn_sq_le {F : Measure ℝ≥0} {a b : ℝ} (hb : 0 < tailFn F b) (hab : a ≤ b) :
+    (tailFn F a)⁻¹ ^ 2 ≤ (tailFn F b)⁻¹ ^ 2 := by
+  by_cases ha : F {p : ℝ≥0 | a < p} = ⊤
+  · simp [tailFn_def, measureReal_def, ha]
+  exact pow_le_pow_left₀ (inv_nonneg.mpr (tailFn_nonneg F a))
+    (inv_anti₀ hb (measureReal_mono (fun _ hp ↦ hab.trans_lt hp) ha)) 2
+
 /-- Every tail function is measurable, even when infinite masses are replaced by zero by the
 real-mass convention. -/
 @[fun_prop]
