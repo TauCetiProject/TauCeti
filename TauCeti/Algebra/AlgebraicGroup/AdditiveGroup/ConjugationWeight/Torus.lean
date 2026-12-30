@@ -16,16 +16,17 @@ Let `G` be an affine group scheme over a commutative ring `R` with coordinate al
 `π : H → R[X]` be the coordinate map of a homomorphism `D(X) → G`, and let `x : H → R[s]` be that
 of a homomorphism `𝔾ₐ → G` which `D(X)` normalizes through a character `α`
 (`BialgHom.HasConjugationWeight`). For a root group and a split maximal torus `α` is a root. The
-base ring is arbitrary and `G` is not assumed flat, so the results hold over `ℤ` and for points
-with values in rings with nilpotents.
+base ring need not be a field and `G` is not assumed flat, so the results hold over `ℤ` and for
+points with values in rings with nilpotents.
 
 ## Main results
 
 * `BialgHom.hasConjugationWeight_mapDomainBialgHom_comp_iff`: conjugation weights can be computed
   after an epimorphism `D(X) → D(Y)`.
-* `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff`: the root group `x`
-  centralizes the diagonalizable group `D(Y) → D(X)` given by `q : X →* Y` exactly when
-  `q α = 1`.
+* `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker`: if `q : X →* Y` satisfies
+  `q α = 1`, then `x` centralizes the diagonalizable group `D(Y) → D(X) → G` given by `q`.
+* `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff`: the converse also holds if
+  the base ring is nonzero and `x` is a closed immersion.
 
 ## References
 
@@ -103,9 +104,9 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker (h : x.HasConjugat
       h.mapDomain_mul_mapDomain]
     simp [hq, ← MonoidAlgebra.one_def]
 
-/-- **When a root group centralizes a subgroup of the torus.** Let `D(X)` normalize the closed
-immersion `x : 𝔾ₐ → G` through `α`, and let `q : X →* Y`. Then `x` factors through the
-centralizer of `D(Y) → D(X) → G` exactly when `α` is trivial on `D(Y)`. -/
+/-- **When a root group centralizes a subgroup of the torus.** Let the base ring be nonzero, let
+`D(X)` normalize the closed immersion `x : 𝔾ₐ → G` through `α`, and let `q : X →* Y`. Then `x`
+factors through the centralizer of `D(Y) → D(X) → G` exactly when `α` is trivial on `D(Y)`. -/
 theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff [Nontrivial R]
     (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
     {Y : Type*} [CommGroup Y] (q : X →* Y) :

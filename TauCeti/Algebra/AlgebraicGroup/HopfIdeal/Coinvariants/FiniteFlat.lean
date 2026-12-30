@@ -30,9 +30,11 @@ algebra `I.coinvariants`. We prove that `G → G ⧸ N` has the expected propert
 * if `N` is normal, then `G → G ⧸ N` is an isogeny with kernel exactly `N`, central when `N` is,
   and its formation commutes with every base change `R → S`, flat or not.
 
-Over a field Takeuchi's theorem gives the first and third statements for every normal closed
-subgroup (`TauCeti.CommHopfAlgCat.faithfullyFlat_coinvariantsι`). Here finiteness of `N` replaces
-the field, so that the results apply to group schemes over `ℤ`.
+Over a field, Takeuchi's theorem shows for every normal closed subgroup `N`, finite or not, that
+`G → G ⧸ N` is faithfully flat (`TauCeti.CommHopfAlgCat.faithfullyFlat_coinvariantsι`) with kernel
+`N` (`TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι`). It is an isogeny only when `N` is
+finite. Here `N` is finite locally free and the base ring is arbitrary, so that the results apply to
+flat group schemes over `ℤ`.
 
 The proof is the Hopf--Galois criterion of
 `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free`: for a finite projective Hopf algebra coacting on
@@ -136,8 +138,8 @@ base. -/
 instance flat_coinvariants : Module.Flat R I.coinvariants :=
   .of_faithfullyFlat_of_flat R I.coinvariants H
 
-/-- The invariant functions are a pure submodule of the functions on `G`. Together with
-`flat_coinvariants` this makes them a Hopf subalgebra
+/-- The invariant functions are a pure submodule of the functions on `G`. If `N` is normal, then
+this and `flat_coinvariants` make them a Hopf subalgebra
 (`TauCeti.HopfIdeal.IsNormal.isHopfSubalgebra_coinvariants`). -/
 instance flat_quotient_coinvariants :
     Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants) := by

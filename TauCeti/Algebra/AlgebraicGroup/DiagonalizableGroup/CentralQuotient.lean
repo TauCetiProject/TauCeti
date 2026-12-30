@@ -21,17 +21,22 @@ commutative groups gives `D(X) → D(Y)`, whose kernel is the diagonalizable gro
 study this kernel as a subgroup `Z` of `G`, and the quotient `G ⧸ Z`, when `p` is injective with
 finite cokernel. For a split reductive group with maximal torus `D(X)`, and `Y ⊆ X` a sublattice of
 finite index containing the roots, `G → G ⧸ Z` is the central isogeny onto the group with character
-lattice `Y`. We show, over an arbitrary base ring, that:
+lattice `Y`. The quotient group `G ⧸ Z` is formed when `Z` is normal in `G`, for instance central.
+In that case we show, over an arbitrary base ring, that:
 
 * `1 → D(X ⧸ p(Y)) → G → G ⧸ Z → 1` is exact;
 * `G ⧸ Z` contains `D(Y)` as a closed subgroup, and `D(X) → G → G ⧸ Z` is the composite of
   `D(X) → D(Y)` with this inclusion, so that `G → G ⧸ Z` induces `p` on characters;
 * a closed immersion `x : 𝔾ₐ → G` stays a closed immersion into `G ⧸ Z`, with the same parameter;
   if `D(X)` normalizes `x` through a character `p β`, then `D(Y)` normalizes the composite
-  `𝔾ₐ → G ⧸ Z` through `β`;
-* if `D(X)` and the images of root groups `x i : 𝔾ₐ → G` generate `G`, then `Z` is central as soon
-  as `p(Y)` contains all the roots; conversely, if `Z` is central, then `p(Y)` contains the root of
-  every root group.
+  `𝔾ₐ → G ⧸ Z` through `β`.
+
+We also determine when `Z` is central. Let `D(X)` normalize homomorphisms `x i : 𝔾ₐ → G` through
+characters `α i`.
+
+* If `D(X)` and the `x i` generate `G`, and `p(Y)` contains every `α i`, then `Z` is central.
+* Conversely, if `Z` is central and the base ring is nonzero, then `p(Y)` contains `α i` whenever
+  `x i` is a closed immersion.
 
 The base ring may have positive characteristic or be `ℤ`, so `Z` need not be étale.
 
@@ -173,8 +178,8 @@ theorem isCentral_latticeKernel (hx : ∀ i, (x i).HasConjugationWeight π (α i
     hgen _ (BialgHom.centralizerHopfIdeal_comp_le_kerOfSurjective _ hπ _) fun i ↦
       (hx i).centralizerHopfIdeal_comp_le_ker ((QuotientGroup.eq_one_iff _).mpr (hα i))
 
-/-- If `D(X ⧸ p(Y))` is central in `G`, then `p(Y)` contains the character of every closed immersion
-`x : 𝔾ₐ → G` normalized by `D(X)`. -/
+/-- If `D(X ⧸ p(Y))` is central in `G` and the base ring is nonzero, then `p(Y)` contains the
+character of every closed immersion `x : 𝔾ₐ → G` normalized by `D(X)`. -/
 theorem mem_range_of_isCentral_latticeKernel [Nontrivial R] {x : H →ₐc[R] SymmetricAlgebra R R}
     {α : X} (hx : x.HasConjugationWeight π α) (hs : Function.Surjective x)
     (h : (latticeKernel π hπ p).IsCentral) : α ∈ p.range := by
@@ -189,7 +194,8 @@ end Central
 
 variable (hp : Function.Injective p) [Module.Flat R H] [Finite (X ⧸ p.range)]
 
-/-- **The sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ D(X ⧸ p(Y)) → 1` is exact.** -/
+/-- **The sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ D(X ⧸ p(Y)) → 1` is exact** when `D(X ⧸ p(Y))` is
+normal in `G`. -/
 theorem isShortExact_coinvariantsι_latticeKernelMap (hI : (latticeKernel π hπ p).IsNormal) :
     CommHopfAlgCat.IsShortExact (CommHopfAlgCat.coinvariantsι hI)
       (_root_.CommHopfAlgCat.ofHom (latticeKernelMap π p)) where
