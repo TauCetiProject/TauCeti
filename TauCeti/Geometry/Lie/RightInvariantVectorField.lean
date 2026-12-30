@@ -57,6 +57,8 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `contMDiff_mvfderiv_mulRightInvariantVectorField`: differentiating a smooth vector-valued
   function along a right-invariant field gives a smooth function.
 * `rightInvariantDerivative`: right-invariant differentiation bundled as a smooth scalar function.
+* `ModelWithCorners.continuousAt_mvfderiv_extChartAt_mulRightInvariantVectorField`: in the chart at
+  any point `x`, the coordinates of `w^R g` are jointly continuous in `w` and `g` at `g = x`.
 * `ModelWithCorners.exists_norm_mvfderiv_extChartAt_mulRightInvariantVectorField_le`: near any
   point, the chart coordinates of a right-invariant field are bounded by a multiple of the
   generator norm, uniformly in the generator.
@@ -444,6 +446,21 @@ theorem rightInvariantDerivative_apply
       mvfderiv I f g (mulRightInvariantVectorField v g) :=
   by simp only [rightInvariantDerivative, ContMDiffMap.coeFn_mk]
 
+variable (I) [ContMDiffMul I 1 G] in
+/-- **Right-invariant fields in a chart.** The coordinates of `w^R g` in the chart at `x`, that is,
+its image under the derivative of the extended chart, are jointly continuous in the generator `w`
+and the point `g` at `(w₀, x)`, for every `w₀`. -/
+theorem ModelWithCorners.continuousAt_mvfderiv_extChartAt_mulRightInvariantVectorField
+    (w₀ : E) (x : G) :
+    ContinuousAt (fun p : E × G ↦ mvfderiv I (extChartAt I x) p.2
+      (mulRightInvariantVectorField (p.1 : GroupLieAlgebra I G) p.2)) (w₀, x) := by
+  let F : E × G → TangentBundle I G := fun p ↦ ⟨p.2, mulRightInvariantVectorField (I := I) p.1 p.2⟩
+  have hF : Continuous F := (contMDiff_mulRightInvariantVectorField_modelSpace (I := I) (G := G)
+    (m := 0) (n := 1) (by simp)).continuous
+  have hφ := ((contMDiffAt_extChartAt (I := I) (x := x) (n := 1)).contMDiffAt_mvfderiv_apply
+    (p := F (w₀, x)) (m := 0) (by simp)).continuousAt
+  exact ContinuousAt.comp (x := (w₀, x)) (f := F) hφ hF.continuousAt
+
 open Filter Set Topology in
 variable (I) [ContMDiffMul I 1 G] in
 /-- Near `x`, the norm of a right-invariant field in the chart at `x` is bounded by a constant
@@ -462,11 +479,8 @@ theorem ModelWithCorners.exists_norm_mvfderiv_extChartAt_mulRightInvariantVector
       (mulRightInvariantVectorFieldEquiv_apply g w)
   have hcont : ContinuousAt (fun q : G × E ↦ p q.1 q.2) (x, 0) := by
     simp only [hp]
-    have h := (contMDiff_mulRightInvariantVectorField_modelSpace (I := I) (G := G)
-      (m := 0) (n := 1) (by simp)).continuous.comp continuous_swap
-    exact ((contMDiffAt_extChartAt (I := I) (x := x) (n := 1)).contMDiffAt_mvfderiv_apply
-      (p := ⟨x, mulRightInvariantVectorField (I := I) (0 : E) x⟩) (m := 0) (by simp)
-      |>.continuousAt.comp_of_eq (h.continuousAt (x := (x, 0))) rfl).norm
+    exact ((I.continuousAt_mvfderiv_extChartAt_mulRightInvariantVectorField 0 x).comp_of_eq
+      (continuous_swap.continuousAt (x := (x, (0 : E)))) rfl).norm
   obtain ⟨C, hC, h⟩ := hcont.exists_eventually_forall_seminorm_le_mul_norm
   refine ⟨C, hC, {g | ∀ w, p g w ≤ C * ‖w‖} ∩ (chartAt H x).source,
     inter_mem h (chart_source_mem_nhds H x), inter_subset_right, fun w g hg ↦ ?_⟩
