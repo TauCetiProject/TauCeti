@@ -258,7 +258,8 @@ theorem mem_offRangeChart_source_iff (hCo : IsOpen (C \ range f)) (x : C)
 omit [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] in
 /-- A point in the target of a chart off the image of `f` lies in the ambient target, and the
 inverse chart coerces to the inverse ambient partial homeomorphism. -/
-private theorem mem_target_and_coe_symm_eq_of_mem_offRangeChart_target (hCo : IsOpen (C \ range f)) (x : C)
+private theorem mem_target_and_coe_symm_eq_of_mem_offRangeChart_target
+    (hCo : IsOpen (C \ range f)) (x : C)
     (hx : (x : M) ∉ range f) (e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)))
     {z : EuclideanHalfSpace (n + 1)} (hz : z ∈ (offRangeChart (n := n) hCo x hx e).target) :
     z ∈ e.target ∧ ((offRangeChart (n := n) hCo x hx e).symm z : M) = e.symm z := by
