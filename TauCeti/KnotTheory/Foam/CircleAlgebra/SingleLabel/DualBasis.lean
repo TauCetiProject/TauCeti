@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.SingleLabel.Basic
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Trace
 public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.DualBasis
+import Mathlib.RingTheory.Trace.Basic
 
 /-!
 # Complementary dual bases for one-labelled circles
@@ -17,7 +18,9 @@ At positive evaluation rank `N`, the sphere-trace dual of `c₁^i` is
 Chern family supplies the equivariant corrections to the reversed power basis.
 The formula gives an explicit neck-cutting coproduct over arbitrary commutative
 base rings. It uses the actual top-Schur sphere trace, without inverting a
-discriminant or imposing separability.
+discriminant or imposing separability. The handle element of this Frobenius structure
+(`singleLabelCoalgebra`) is `σ⁻¹ P_N'(c₁)`, the inverse unit times the class of the
+derivative of the circle polynomial (`handleElem_singleLabel`).
 
 The complementary-alphabet convention follows H. Wu, *Equivariant colored
 sl(N)-homology for links*, arXiv:1002.2662v2, Theorem 2.10 and Remark 2.11.
@@ -148,17 +151,46 @@ scaled by the inverse sphere-normalization unit. -/
   simp only [singleLabelBasis_apply, singleLabelSphereTrace_signed_complement_mul_pow,
     Finsupp.single_apply]
 
+/-- The Frobenius coalgebra structure on the one-labelled circle algebra whose counit is the
+sphere trace normalized by `σ`. -/
+@[instance_reducible]
+def singleLabelCoalgebra (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
+    Coalgebra (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+  letI : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  letI : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  LinearMap.frobeniusCoalgebra (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
+    (singleLabelSphereTrace R N hN σ)
+
+/-- The counit of the one-labelled circle is its normalized sphere trace. -/
+@[simp] theorem singleLabelCoalgebra_counit (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
+    (singleLabelCoalgebra R N hN σ).counit = singleLabelSphereTrace R N hN σ :=
+  letI : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  letI : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  LinearMap.frobeniusCoalgebra_counit (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
+    (singleLabelSphereTrace R N hN σ)
+
+/-- The coalgebra structure of the one-labelled circle satisfies the Frobenius law. -/
+theorem singleLabelCoalgebra_isFrobenius (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
+    letI := singleLabelCoalgebra R N hN σ
+    Coalgebra.IsFrobenius (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+  letI : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  letI : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  LinearMap.frobeniusCoalgebra_isFrobenius (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
+    (singleLabelSphereTrace R N hN σ)
+
 open scoped TensorProduct
 
 /-- Neck cutting for a one-labelled circle in every positive rank. The displayed
 complementary decorations include all equivariant corrections. -/
 theorem singleLabel_comul (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ)
     (z : CircleAlgebra R N 1) :
-    let : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-      .of_basis (singleLabelBasis R N hN)
-    let : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-      .of_basis (singleLabelBasis R N hN)
-    (singleLabelSphereTrace R N hN σ).frobeniusCoalgebra.comul z =
+    (singleLabelCoalgebra R N hN σ).comul z =
       ((σ⁻¹ : (MvPolynomial (Fin N) R)ˣ) : MvPolynomial (Fin N) R) •
         ∑ i : Fin N, ((c (R := R) (N := N) (a := 1) 0) ^ i.val) ⊗ₜ[MvPolynomial (Fin N) R]
           (((-1 : CircleAlgebra R N 1) ^ (N - 1 - i.val) *
@@ -171,5 +203,23 @@ theorem singleLabel_comul (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ)
     TensorProduct.tmul_smul, Finset.smul_sum] using
     (singleLabelSphereTrace R N hN σ).frobeniusCoalgebra_comul_eq_sum
       (singleLabelBasis R N hN) z
+
+/-- The handle element of the one-labelled circle algebra, for the sphere trace normalized by `σ`,
+is `σ⁻¹ P_N'(c₁)`, the inverse unit times the class of the derivative of the circle polynomial. -/
+theorem handleElem_singleLabel (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
+    letI := singleLabelCoalgebra R N hN σ
+    singleLabelEquiv R N hN (Coalgebra.handleElem (MvPolynomial (Fin N) R) (CircleAlgebra R N 1)) =
+      ((σ⁻¹ : (MvPolynomial (Fin N) R)ˣ) : MvPolynomial (Fin N) R) •
+        AdjoinRoot.mk (singleLabelPolynomial R N) (derivative (singleLabelPolynomial R N)) := by
+  have : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  let := singleLabelCoalgebra R N hN σ
+  have := singleLabelCoalgebra_isFrobenius R N hN σ
+  refine (singleLabelEquiv R N hN).eq_symm_apply.mp (Eq.symm ?_)
+  refine (Coalgebra.eq_handleElem_iff (R := MvPolynomial (Fin N) R)
+    (A := CircleAlgebra R N 1)).mpr fun a ↦ ?_
+  rw [singleLabelCoalgebra_counit, ← Algebra.trace_eq_of_algEquiv (singleLabelEquiv R N hN) a,
+    ← AdjoinRoot.lastCoeff_mul_mk_derivative (singleLabelPolynomial_monic R N)]
+  simp [singleLabelSphereTrace_apply, -AdjoinRoot.smul_mk]
 
 end TauCeti.CircleAlgebra

@@ -36,11 +36,18 @@ invert Mathlib's Vandermonde determinant. The target carries no grading. For `N 
 `ℤ[1/2]`
 (`TauCeti.CircleAlgebra.map_singleLabelPolynomial_splitSpecialization_one_neg_one`).
 
+This rank-two split specialization is a member of the *`T`-family*
+`tFamilySpecialization : R[e₁, e₂] → R[T]`, `e₁ ↦ 0`, `e₂ ↦ -T`, with circle polynomial `x² - T`.
+At `T = 0` the family is the coefficient system `e₁, e₂ ↦ 0` of Khovanov homology, with polynomial
+`x²`. At `T = 1` it is Lee's deformation `x² - 1`, which becomes the split specialization at the
+roots `(1, -1)` when `2` is inverted.
+
 ## Main definitions
 
 * `TauCeti.CircleAlgebra.splitSpecialization r`: the coefficient system
   `R[e₁, …, e_N] →ₐ[R] Localization.Away (vandermonde r).det` of the split polynomial
   `∏ᵢ (x − rᵢ)`.
+* `TauCeti.CircleAlgebra.tFamilySpecialization`: the coefficient system `e₁ ↦ 0`, `e₂ ↦ -T`.
 
 ## Main statements
 
@@ -54,6 +61,9 @@ invert Mathlib's Vandermonde determinant. The target carries no grading. For `N 
   specializes to `∏ᵢ (x − rᵢ)`.
 * `TauCeti.CircleAlgebra.isSplitSeparable_splitSpecialization`: the specialized circle
   polynomial is split separable with roots `rᵢ`.
+* `TauCeti.CircleAlgebra.aeval_zero_comp_tFamilySpecialization`,
+  `TauCeti.CircleAlgebra.aeval_one_comp_tFamilySpecialization`: the `T`-family at `T = 0` is the
+  specialization `e₁, e₂ ↦ 0`, and at `T = 1` the split specialization at the roots `(1, −1)`.
 
 ## References
 
@@ -61,6 +71,8 @@ invert Mathlib's Vandermonde determinant. The target carries no grading. For `N 
   Math. Soc. 117 (2018), 996-1040, cited in the numbering of arXiv:1703.06691v2: Lemma 2.28 and
   the remark following its statement, the specialization of the equivariant parameters at
   distinct roots, for which rational roots suffice.
+* E. S. Lee, *An endomorphism of the Khovanov invariant*, Adv. Math. 197 (2005), 554-586, for the
+  deformation `x² - 1`.
 -/
 
 public section
@@ -166,6 +178,61 @@ theorem map_singleLabelPolynomial_splitSpecialization_one_neg_one :
       Polynomial.X ^ 2 - 1 := by
   rw [map_singleLabelPolynomial_splitSpecialization, Fin.prod_univ_two]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, map_one, map_neg, sub_neg_eq_add]
+  ring
+
+/-! ### The `T`-family -/
+
+variable (R)
+
+/-- The **`T`-family** of rank-two coefficient systems: the specialization `R[e₁, e₂] → R[T]`
+along `x² - T`, that is `e₁ ↦ 0` and `e₂ ↦ -T`. Its value at `T = 0` is the coefficient system
+`x²` of Khovanov homology and its value at `T = 1` is Lee's deformation `x² - 1`. -/
+def tFamilySpecialization : MvPolynomial (Fin 2) R →ₐ[R] Polynomial R :=
+  coefficientSpecialization R 2 (Polynomial.X ^ 2 - Polynomial.C Polynomial.X)
+
+theorem tFamilySpecialization_def :
+    tFamilySpecialization R =
+      coefficientSpecialization R 2 (Polynomial.X ^ 2 - Polynomial.C Polynomial.X) := (rfl)
+
+/-- The `T`-family sends `e₁` to `0`. -/
+@[simp] theorem tFamilySpecialization_X_zero : tFamilySpecialization R (X 0) = 0 := by
+  simp [tFamilySpecialization, Polynomial.coeff_X_pow]
+
+/-- The `T`-family sends `e₂` to `-T`. -/
+@[simp] theorem tFamilySpecialization_X_one :
+    tFamilySpecialization R (X 1) = -Polynomial.X := by
+  simp [tFamilySpecialization, Polynomial.coeff_X_pow]
+
+/-- The circle polynomial of the `T`-family is `x² - T`. -/
+theorem map_singleLabelPolynomial_tFamilySpecialization :
+    (singleLabelPolynomial R 2).map
+        (tFamilySpecialization R : MvPolynomial (Fin 2) R →+* Polynomial R) =
+      Polynomial.X ^ 2 - Polynomial.C Polynomial.X := by
+  simp [singleLabelPolynomial_two, sub_eq_add_neg]
+
+/-- Evaluating the `T`-family at `T = t` gives the coefficient system `x² - t`. -/
+theorem aeval_comp_tFamilySpecialization {S : Type*} [CommRing S] [Algebra R S] (t : S) :
+    (Polynomial.aeval t).comp (tFamilySpecialization R) =
+      coefficientSpecialization R 2 (Polynomial.X ^ 2 - Polynomial.C t) := by
+  rw [tFamilySpecialization, ← coefficientSpecialization_map]
+  simp
+
+/-- At `T = 0` the `T`-family is the specialization `e₁, e₂ ↦ 0` of Khovanov homology. -/
+theorem aeval_zero_comp_tFamilySpecialization {S : Type*} [CommRing S] [Algebra R S] :
+    (Polynomial.aeval (0 : S)).comp (tFamilySpecialization R) = aeval 0 := by
+  ext i
+  fin_cases i <;> simp
+
+/-- At `T = 1`, after inverting the Vandermonde determinant `-2` of `(1, -1)`, the `T`-family is
+the split specialization at the roots `(1, -1)`. -/
+theorem aeval_one_comp_tFamilySpecialization :
+    (Polynomial.aeval 1).comp (tFamilySpecialization R) = splitSpecialization ![(1 : R), -1] := by
+  rw [aeval_comp_tFamilySpecialization, splitSpecialization_eq_comp,
+    ← coefficientSpecialization_map]
+  congr 1
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, map_one, map_neg,
+    Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_neg, Polynomial.map_one,
+    Polynomial.map_X]
   ring
 
 end TauCeti.CircleAlgebra

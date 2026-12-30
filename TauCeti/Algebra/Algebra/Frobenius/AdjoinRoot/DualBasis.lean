@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.PerfectPairing
 public import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Handle
 public import TauCeti.RingTheory.AdjoinRoot.Horner
-public import TauCeti.RingTheory.AdjoinRoot.Trace
 
 /-!
 # Explicit dual bases and coproducts on monic polynomial quotients
@@ -22,7 +21,8 @@ or by a scalar is involved.
 
 The construction uses `Polynomial.divX` and its iterates to express the Horner
 recursion. The coproduct is the unique Frobenius coproduct reconstructed from
-`AdjoinRoot.lastCoeff`, rather than a separately chosen coalgebra structure.
+`AdjoinRoot.lastCoeff`, rather than a separately chosen coalgebra structure; it is
+named `AdjoinRoot.lastCoeffCoalgebra`.
 The handle element is the class of `g.derivative`. Consequently the genus-`k`
 evaluation of a decoration `p` is the last coefficient of `p * g.derivative ^ k`
 modulo `g`. For the relation `X^n`, the dual basis reverses the powers of `x`.
@@ -94,12 +94,33 @@ In particular its leading coefficient is one. -/
   simp only [Finsupp.single_apply]
   grind
 
+/-- The Frobenius coalgebra structure on `R[x]/(g)`, for monic `g`, whose counit is the last
+coefficient modulo `g`. -/
+@[instance_reducible]
+def lastCoeffCoalgebra (hg : g.Monic) : Coalgebra R (AdjoinRoot g) :=
+  letI := hg.free_adjoinRoot
+  letI := hg.finite_adjoinRoot
+  (lastCoeff hg).frobeniusCoalgebra
+
+/-- The counit of the last-coefficient coalgebra is the last coefficient. -/
+theorem lastCoeffCoalgebra_counit (hg : g.Monic) :
+    (lastCoeffCoalgebra hg).counit = lastCoeff hg :=
+  letI := hg.free_adjoinRoot
+  letI := hg.finite_adjoinRoot
+  (lastCoeff hg).frobeniusCoalgebra_counit
+
+/-- The last-coefficient coalgebra satisfies the Frobenius law. -/
+theorem lastCoeffCoalgebra_isFrobenius (hg : g.Monic) :
+    letI := lastCoeffCoalgebra hg
+    Coalgebra.IsFrobenius R (AdjoinRoot g) :=
+  letI := hg.free_adjoinRoot
+  letI := hg.finite_adjoinRoot
+  (lastCoeff hg).frobeniusCoalgebra_isFrobenius
+
 /-- The Frobenius coproduct with last-coefficient counit is the explicit Horner-tail sum.
 It gives neck cutting in the polynomial-quotient Frobenius algebra. -/
-theorem frobeniusCoalgebra_lastCoeff_comul (hg : g.Monic) (a : AdjoinRoot g) :
-    let := hg.free_adjoinRoot
-    let := hg.finite_adjoinRoot
-    ((lastCoeff hg).frobeniusCoalgebra).comul a =
+theorem lastCoeffCoalgebra_comul (hg : g.Monic) (a : AdjoinRoot g) :
+    (lastCoeffCoalgebra hg).comul a =
       ∑ i : Fin g.natDegree, (root g ^ i.val) ⊗ₜ[R] (mk g (divX^[i.val + 1] g) * a) := by
   let := hg.free_adjoinRoot
   let := hg.finite_adjoinRoot
@@ -109,19 +130,15 @@ theorem frobeniusCoalgebra_lastCoeff_comul (hg : g.Monic) (a : AdjoinRoot g) :
 /-- The handle element of the coefficient-extraction Frobenius structure is the
 class of the derivative of the monic relator. This remains valid for inseparable
 polynomials, where this element need not be a unit and can even vanish. -/
-theorem frobeniusCoalgebra_lastCoeff_handleElem (hg : g.Monic) :
-    let := hg.free_adjoinRoot
-    let := hg.finite_adjoinRoot
-    let := (lastCoeff hg).frobeniusCoalgebra
+theorem lastCoeffCoalgebra_handleElem (hg : g.Monic) :
+    let := lastCoeffCoalgebra hg
     Coalgebra.handleElem R (AdjoinRoot g) = mk g g.derivative := by
   dsimp only
-  let := hg.free_adjoinRoot
-  let := hg.finite_adjoinRoot
-  let := (lastCoeff hg).frobeniusCoalgebra
+  let := lastCoeffCoalgebra hg
   calc
     Coalgebra.handleElem R (AdjoinRoot g) =
         ∑ i : Fin g.natDegree, root g ^ i.val * mk g (divX^[i.val + 1] g) := by
-      rw [Coalgebra.handleElem_def, frobeniusCoalgebra_lastCoeff_comul, map_sum]
+      rw [Coalgebra.handleElem_def, lastCoeffCoalgebra_comul, map_sum]
       simp
     _ = mk g g.derivative := by
       rw [derivative_eq_sum_X_pow_mul_iterate_divX g g.natDegree le_rfl]
@@ -132,38 +149,31 @@ theorem frobeniusCoalgebra_lastCoeff_handleElem (hg : g.Monic) :
 `a * g'` modulo `g` is the trace of `a`. No separability hypothesis is needed. -/
 theorem lastCoeff_mul_mk_derivative (hg : g.Monic) (a : AdjoinRoot g) :
     lastCoeff hg (a * mk g g.derivative) = Algebra.trace R (AdjoinRoot g) a := by
-  let := hg.free_adjoinRoot
-  let := hg.finite_adjoinRoot
-  let := (lastCoeff hg).frobeniusCoalgebra
-  have := (lastCoeff hg).frobeniusCoalgebra_isFrobenius
-  rw [← frobeniusCoalgebra_lastCoeff_handleElem hg, ← Coalgebra.counit_mul_handleElem,
-    LinearMap.frobeniusCoalgebra_counit]
+  have := hg.free_adjoinRoot
+  let := lastCoeffCoalgebra hg
+  have := lastCoeffCoalgebra_isFrobenius hg
+  rw [← lastCoeffCoalgebra_handleElem hg, ← Coalgebra.counit_mul_handleElem,
+    lastCoeffCoalgebra_counit]
 
 /-- Attaching `k` handles to an element in a monic polynomial quotient multiplies
 it by the `k`-th power of the derivative class. -/
-theorem frobeniusCoalgebra_lastCoeff_iterate_handleOp (hg : g.Monic)
+theorem lastCoeffCoalgebra_iterate_handleOp (hg : g.Monic)
     (k : ℕ) (a : AdjoinRoot g) :
-    let := hg.free_adjoinRoot
-    let := hg.finite_adjoinRoot
-    let := (lastCoeff hg).frobeniusCoalgebra
+    let := lastCoeffCoalgebra hg
     (Coalgebra.handleOp R (AdjoinRoot g))^[k] a = a * mk g g.derivative ^ k := by
   dsimp only
-  let := hg.free_adjoinRoot
-  let := hg.finite_adjoinRoot
-  let := (lastCoeff hg).frobeniusCoalgebra
-  have := (lastCoeff hg).frobeniusCoalgebra_isFrobenius
-  rw [Coalgebra.iterate_handleOp_apply, frobeniusCoalgebra_lastCoeff_handleElem]
+  let := lastCoeffCoalgebra hg
+  have := lastCoeffCoalgebra_isFrobenius hg
+  rw [Coalgebra.iterate_handleOp_apply, lastCoeffCoalgebra_handleElem]
 
 /-- The genus-`k` coefficient-extraction evaluation of a decorated component can
 be computed by a single polynomial remainder: multiply the decoration by the
 `k`-th power of the derivative and extract its last coefficient modulo `g`. -/
 theorem lastCoeff_iterate_handleOp_mk (hg : g.Monic) (k : ℕ) (p : R[X]) :
-    let := hg.free_adjoinRoot
-    let := hg.finite_adjoinRoot
-    let := (lastCoeff hg).frobeniusCoalgebra
+    let := lastCoeffCoalgebra hg
     lastCoeff hg ((Coalgebra.handleOp R (AdjoinRoot g))^[k] (mk g p)) =
       ((p * g.derivative ^ k) %ₘ g).coeff (g.natDegree - 1) := by
   dsimp only
-  rw [frobeniusCoalgebra_lastCoeff_iterate_handleOp, ← map_pow, ← map_mul, lastCoeff_mk]
+  rw [lastCoeffCoalgebra_iterate_handleOp, ← map_pow, ← map_mul, lastCoeff_mk]
 
 end AdjoinRoot

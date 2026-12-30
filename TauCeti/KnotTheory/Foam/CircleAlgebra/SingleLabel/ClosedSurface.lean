@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.DualBasis
-public import TauCeti.KnotTheory.Foam.CircleAlgebra.SingleLabel.SplitSpecialization
+public import TauCeti.KnotTheory.Foam.CircleAlgebra.SingleLabel.DualBasis
 public import TauCeti.KnotTheory.Foam.NilPreFoam.Evaluation
 import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.RingTheory.Trace.Basic
 import TauCeti.Algebra.QuadraticAlgebra.AdjoinRoot
+import TauCeti.KnotTheory.Foam.CircleAlgebra.SingleLabel.Specialization
+import TauCeti.RingTheory.AdjoinRoot.Trace
 
 /-!
 # Closed one-labelled surfaces in the circle algebras
@@ -33,12 +34,11 @@ The handle element is the class of `P'`, and `ε (a * P') = Tr a` is the trace o
 * if `P = x² + bx + d`, the undecorated surface of genus `g` evaluates to
   `2 (b² - 4d)^((g-1)/2)` for odd `g` and to `0` for even `g`.
 
-The last case is applied to the universal rank-two polynomial `x² - e₁x + e₂` and to the
-one-parameter family `x² - T` over `R[T]`, the coefficient system
-`khovanovLeeSpecialization : R[e₁, e₂] → R[T]`, `e₁ ↦ 0`, `e₂ ↦ -T`. At `T = 0` it is Khovanov's
-theory `x²`, and at `T = 1` it is Lee's deformation `x² - 1`, which becomes the split specialization
-at the roots `(1, -1)` when `2` is inverted. In this family the surface of genus `g`
-evaluates to `2^g T^((g-1)/2)` for odd `g` and to `0` for even `g`.
+The last case is applied to the universal rank-two polynomial `x² - e₁x + e₂` and to `x² - t` for
+`t : R`, where the surface of genus `g` evaluates to `2^g t^((g-1)/2)` for odd `g` and to `0` for
+even `g`. For `t = T` over `R[T]` these are the values in the `T`-family
+`TauCeti.CircleAlgebra.tFamilySpecialization`, for `t = 0` those of Khovanov's theory `x²`, and for
+`t = 1` those of Lee's deformation `x² - 1`.
 
 These are values of the algebraic evaluation `TauCeti.SurfaceType.barNatanEval` on abstract surface
 types; no statement about embedded surfaces or about link cobordisms is made here.
@@ -47,20 +47,18 @@ types; no statement about embedded surfaces or about link cobordisms is made her
 
 * `TauCeti.SurfaceType.adjoinRootEval`: the evaluation of a closed connected surface in the circle
   algebra `R[x]/(P)`.
-* `TauCeti.CircleAlgebra.khovanovLeeSpecialization`: the coefficient system `e₁ ↦ 0`, `e₂ ↦ -T`.
 
 ## Main statements
 
 * `TauCeti.SurfaceType.adjoinRootEval_orientable_succ`: genus `g + 1` is the trace of `a * P'^g`.
 * `TauCeti.SurfaceType.adjoinRootEval_map`: the evaluation commutes with coefficient change.
 * `TauCeti.SurfaceType.adjoinRootEval_orientable_succ_mk_of_eq_prod`: the formula at the roots.
-* `TauCeti.CircleAlgebra.handleElem_singleLabel`, `TauCeti.CircleAlgebra.barNatanEval_singleLabel`:
-  the handle element of the universal one-labelled circle, and comparison with
-  its Chern presentation, for every normalization `σ` of the sphere.
+* `TauCeti.CircleAlgebra.barNatanEval_singleLabel`: comparison with the Chern presentation of the
+  universal one-labelled circle, for every normalization `σ` of the sphere.
 * `TauCeti.CircleAlgebra.aeval_esymm_adjoinRootEval_singleLabelPolynomial`: the universal value of
   a surface of positive genus in terms of `N` independent roots.
 * `TauCeti.CircleAlgebra.adjoinRootEval_singleLabelPolynomial_two_of_odd`,
-  `TauCeti.CircleAlgebra.adjoinRootEval_khovanovLee_of_odd`: the rank-two values.
+  `TauCeti.SurfaceType.adjoinRootEval_X_sq_sub_C_of_odd`: the rank-two values.
 
 ## References
 
@@ -93,28 +91,22 @@ namespace SurfaceType
 function of its decoration: the Bar-Natan evaluation for the Frobenius structure whose counit is
 the last coefficient modulo `g`. -/
 def adjoinRootEval (s : SurfaceType) (hg : g.Monic) : AdjoinRoot g →ₗ[R] R :=
-  letI := hg.free_adjoinRoot
-  letI := hg.finite_adjoinRoot
-  letI := (AdjoinRoot.lastCoeff hg).frobeniusCoalgebra
+  letI := AdjoinRoot.lastCoeffCoalgebra hg
   s.barNatanEval R (AdjoinRoot g)
 
 theorem adjoinRootEval_def (s : SurfaceType) (hg : g.Monic) :
     s.adjoinRootEval hg =
-      letI := hg.free_adjoinRoot
-      letI := hg.finite_adjoinRoot
-      letI := (AdjoinRoot.lastCoeff hg).frobeniusCoalgebra
+      letI := AdjoinRoot.lastCoeffCoalgebra hg
       s.barNatanEval R (AdjoinRoot g) := (rfl)
 
 /-- A surface with `n` handles decorated by `a` evaluates to the last coefficient of `a * g'^n`. -/
 theorem adjoinRootEval_apply (s : SurfaceType) (hg : g.Monic) (a : AdjoinRoot g) :
     s.adjoinRootEval hg a =
       AdjoinRoot.lastCoeff hg (a * AdjoinRoot.mk g g.derivative ^ s.handles) := by
-  let := hg.free_adjoinRoot
-  let := hg.finite_adjoinRoot
-  let := (AdjoinRoot.lastCoeff hg).frobeniusCoalgebra
-  have := (AdjoinRoot.lastCoeff hg).frobeniusCoalgebra_isFrobenius
-  rw [adjoinRootEval_def, barNatanEval_apply, AdjoinRoot.frobeniusCoalgebra_lastCoeff_handleElem hg,
-    LinearMap.frobeniusCoalgebra_counit]
+  let := AdjoinRoot.lastCoeffCoalgebra hg
+  have := AdjoinRoot.lastCoeffCoalgebra_isFrobenius hg
+  rw [adjoinRootEval_def, barNatanEval_apply, AdjoinRoot.lastCoeffCoalgebra_handleElem hg,
+    AdjoinRoot.lastCoeffCoalgebra_counit]
 
 /-- The sphere evaluates its decoration by the last coefficient. -/
 @[simp] theorem adjoinRootEval_orientable_zero (hg : g.Monic) :
@@ -171,8 +163,7 @@ theorem adjoinRootEval_orientable_succ_mk_of_eq_prod {ι : Type*} [Fintype ι] [
     rw [h, ← Lagrange.nodal_eq, Lagrange.eval_nodal_derivative_eval_node_eq (Finset.mem_univ i),
       Lagrange.eval_nodal]
   have hm : g = ((Finset.univ.val.map r).map fun a ↦ X - C a).prod := by
-    rw [h, Multiset.map_map]
-    rfl
+    simp [h, Multiset.map_map]
   simp_rw [← hr]
   rw [adjoinRootEval_orientable_succ, ← map_pow, ← map_mul]
   clear hr h
@@ -189,9 +180,11 @@ theorem adjoinRootEval_quadratic_add_two_mul (n k : ℕ) (hg : g.Monic) {b d : R
     (orientable (n + 2 * k)).adjoinRootEval hg a =
       (b ^ 2 - 4 * d) ^ k * (orientable n).adjoinRootEval hg a := by
   subst h
-  rw [adjoinRootEval_apply, adjoinRootEval_apply, handles_orientable, handles_orientable, pow_add,
-    pow_mul, QuadraticAlgebra.adjoinRoot_mk_derivative_sq, ← map_pow (algebraMap R _), ← mul_assoc,
-    mul_comm _ (algebraMap _ _ _), ← Algebra.smul_def, map_smul, smul_eq_mul]
+  simp only [adjoinRootEval_apply, handles_orientable, pow_add, pow_mul,
+    QuadraticAlgebra.adjoinRoot_mk_derivative_sq, ← map_pow (algebraMap R _)]
+  refine (congrArg _ ?_).trans (map_smul (AdjoinRoot.lastCoeff hg) _ _)
+  rw [Algebra.smul_def]
+  ring
 
 /-- In a quadratic circle algebra the undecorated surfaces of even genus evaluate to zero. -/
 theorem adjoinRootEval_quadratic_of_even {n : ℕ} (hn : Even n) (hg : g.Monic) {b d : R}
@@ -213,6 +206,23 @@ theorem adjoinRootEval_quadratic_of_odd {n : ℕ} (hn : Odd n) (hg : g.Monic) {b
   rw [show (2 * k + 1) / 2 = k by omega, add_comm (2 * k),
     adjoinRootEval_quadratic_add_two_mul 1 k hg h, adjoinRootEval_orientable_one_one, hd,
     Nat.cast_ofNat, mul_comm]
+
+/-- In the circle algebra `x² - t` the undecorated surfaces of even genus evaluate to zero. -/
+theorem adjoinRootEval_X_sq_sub_C_of_even {n : ℕ} (hn : Even n) (t : R) :
+    (orientable n).adjoinRootEval (monic_X_pow_sub_C t two_ne_zero) 1 = 0 :=
+  adjoinRootEval_quadratic_of_even hn _ (b := 0) (d := -t) (by simp [sub_eq_add_neg])
+
+/-- **The genus values of `x² - t`**: the undecorated surface of odd genus `n` evaluates to
+`2^n t^((n-1)/2)`. In the `T`-family, where `t` is the variable `T` of `R[T]`, the torus evaluates
+to `2` and the surface of genus three to `8T`; at `t = 0` every surface of odd genus at least three
+evaluates to zero. -/
+theorem adjoinRootEval_X_sq_sub_C_of_odd {n : ℕ} (hn : Odd n) (t : R) :
+    (orientable n).adjoinRootEval (monic_X_pow_sub_C t two_ne_zero) 1 = 2 ^ n * t ^ (n / 2) := by
+  rw [adjoinRootEval_quadratic_of_odd hn _ (b := 0) (d := -t) (by simp [sub_eq_add_neg])]
+  obtain ⟨k, rfl⟩ := hn
+  rw [show (2 * k + 1) / 2 = k by omega, show (0 : R) ^ 2 - 4 * -t = 2 ^ 2 * t by ring,
+    mul_pow, ← pow_mul]
+  ring
 
 end SurfaceType
 
@@ -252,64 +262,20 @@ theorem aeval_esymm_adjoinRootEval_singleLabelPolynomial (n : ℕ) :
     (map_singleLabelPolynomial_aeval_esymm R N)] at h
   simpa using h.symm
 
-/-- The handle element of the one-labelled circle algebra, for the sphere trace normalized by `σ`,
-is `σ⁻¹ P_N'(c₁)`, the inverse unit times the class of the derivative of the circle polynomial. -/
-theorem handleElem_singleLabel (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
-    letI : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-      .of_basis (singleLabelBasis R N hN)
-    letI : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-      .of_basis (singleLabelBasis R N hN)
-    letI := LinearMap.frobeniusCoalgebra (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
-      (singleLabelSphereTrace R N hN σ)
-    singleLabelEquiv R N hN (Coalgebra.handleElem (MvPolynomial (Fin N) R) (CircleAlgebra R N 1)) =
-      ((σ⁻¹ : (MvPolynomial (Fin N) R)ˣ) : MvPolynomial (Fin N) R) •
-        AdjoinRoot.mk (singleLabelPolynomial R N) (derivative (singleLabelPolynomial R N)) := by
-  let : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-    .of_basis (singleLabelBasis R N hN)
-  let : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-    .of_basis (singleLabelBasis R N hN)
-  let := LinearMap.frobeniusCoalgebra (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
-    (singleLabelSphereTrace R N hN σ)
-  have := LinearMap.frobeniusCoalgebra_isFrobenius (R := MvPolynomial (Fin N) R)
-    (A := CircleAlgebra R N 1) (singleLabelSphereTrace R N hN σ)
-  refine (singleLabelEquiv R N hN).eq_symm_apply.mp (Eq.symm ?_)
-  refine (Coalgebra.eq_handleElem_iff (R := MvPolynomial (Fin N) R)
-    (A := CircleAlgebra R N 1)).mpr fun a ↦ ?_
-  refine (LinearMap.congr_fun (LinearMap.frobeniusCoalgebra_counit (R := MvPolynomial (Fin N) R)
-    (A := CircleAlgebra R N 1) (singleLabelSphereTrace R N hN σ)) _).trans ?_
-  rw [singleLabelSphereTrace_apply, map_mul,
-    AlgEquiv.apply_symm_apply, mul_smul_comm, map_smul, smul_eq_mul, Units.mul_inv_cancel_left,
-    AdjoinRoot.lastCoeff_mul_mk_derivative]
-  exact Algebra.trace_eq_of_algEquiv (singleLabelEquiv R N hN) a
-
 /-- **Comparison with the Chern presentation.** Evaluating a surface with `n` handles in the
 one-labelled circle algebra, with the sphere trace normalized by `σ`, is `σ σ⁻ⁿ` times its
 evaluation in the quotient by the circle polynomial. At `σ = 1` the two agree. -/
 theorem barNatanEval_singleLabel (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) (s : SurfaceType)
     (z : CircleAlgebra R N 1) :
-    letI : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-      .of_basis (singleLabelBasis R N hN)
-    letI : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-      .of_basis (singleLabelBasis R N hN)
-    letI := LinearMap.frobeniusCoalgebra (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
-      (singleLabelSphereTrace R N hN σ)
+    letI := singleLabelCoalgebra R N hN σ
     s.barNatanEval (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) z =
       (σ * σ⁻¹ ^ s.handles : (MvPolynomial (Fin N) R)ˣ) *
         s.adjoinRootEval (singleLabelPolynomial_monic R N) (singleLabelEquiv R N hN z) := by
-  let : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-    .of_basis (singleLabelBasis R N hN)
-  let : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
-    .of_basis (singleLabelBasis R N hN)
-  let := LinearMap.frobeniusCoalgebra (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
-    (singleLabelSphereTrace R N hN σ)
-  have := LinearMap.frobeniusCoalgebra_isFrobenius (R := MvPolynomial (Fin N) R)
-    (A := CircleAlgebra R N 1) (singleLabelSphereTrace R N hN σ)
-  rw [barNatanEval_apply]
-  refine (LinearMap.congr_fun (LinearMap.frobeniusCoalgebra_counit (R := MvPolynomial (Fin N) R)
-    (A := CircleAlgebra R N 1) (singleLabelSphereTrace R N hN σ)) _).trans ?_
-  rw [singleLabelSphereTrace_apply, map_mul, map_pow, handleElem_singleLabel, _root_.smul_pow,
-    mul_smul_comm, map_smul, smul_eq_mul, adjoinRootEval_apply, Units.val_mul,
-    Units.val_pow_eq_pow_val, mul_assoc]
+  let := singleLabelCoalgebra R N hN σ
+  have := singleLabelCoalgebra_isFrobenius R N hN σ
+  rw [barNatanEval_apply, singleLabelCoalgebra_counit, singleLabelSphereTrace_apply, map_mul,
+    map_pow, handleElem_singleLabel]
+  simp [adjoinRootEval_apply, _root_.smul_pow, mul_assoc, -AdjoinRoot.smul_mk]
 
 /-! ### Rank two -/
 
@@ -330,68 +296,6 @@ theorem adjoinRootEval_singleLabelPolynomial_two_of_odd {n : ℕ} (hn : Odd n) :
     (orientable n).adjoinRootEval (singleLabelPolynomial_monic R 2) 1 =
       2 * (MvPolynomial.X 0 ^ 2 - 4 * MvPolynomial.X 1) ^ (n / 2) := by
   rw [adjoinRootEval_quadratic_of_odd hn _ (singleLabelPolynomial_two_eq_add R), neg_sq]
-
-/-! ### The family interpolating between Khovanov's and Lee's theories -/
-
-/-- The **Khovanov–Lee family** of rank-two coefficient systems: the specialization
-`R[e₁, e₂] → R[T]` along `x² - T`, that is `e₁ ↦ 0` and `e₂ ↦ -T`. Its value at `T = 0` is the
-coefficient system `x²` of Khovanov homology and its value at `T = 1` is Lee's deformation
-`x² - 1`. -/
-def khovanovLeeSpecialization : MvPolynomial (Fin 2) R →ₐ[R] R[X] :=
-  coefficientSpecialization R 2 (X ^ 2 - C X)
-
-theorem khovanovLeeSpecialization_def :
-    khovanovLeeSpecialization R = coefficientSpecialization R 2 (X ^ 2 - C X) := (rfl)
-
-/-- The Khovanov–Lee family sends `e₁` to `0`. -/
-@[simp] theorem khovanovLeeSpecialization_X_zero :
-    khovanovLeeSpecialization R (MvPolynomial.X 0) = 0 := by
-  simp [khovanovLeeSpecialization, coeff_X_pow]
-
-/-- The Khovanov–Lee family sends `e₂` to `-T`. -/
-@[simp] theorem khovanovLeeSpecialization_X_one :
-    khovanovLeeSpecialization R (MvPolynomial.X 1) = -X := by
-  simp [khovanovLeeSpecialization, coeff_X_pow]
-
-/-- The circle polynomial of the Khovanov–Lee family is `x² - T`. -/
-theorem map_singleLabelPolynomial_khovanovLeeSpecialization :
-    (singleLabelPolynomial R 2).map
-      (khovanovLeeSpecialization R : MvPolynomial (Fin 2) R →+* R[X]) = X ^ 2 - C X := by
-  simp [singleLabelPolynomial_two, sub_eq_add_neg]
-
-/-- Evaluating the Khovanov–Lee family at `T = t` gives the coefficient system `x² - t`. -/
-theorem aeval_comp_khovanovLeeSpecialization {S : Type*} [CommRing S] [Algebra R S] (t : S) :
-    (aeval t).comp (khovanovLeeSpecialization R) =
-      coefficientSpecialization R 2 (X ^ 2 - C t) := by
-  rw [khovanovLeeSpecialization, ← coefficientSpecialization_map]
-  simp
-
-/-- At `T = 1`, after inverting the Vandermonde determinant `-2` of `(1, -1)`, the Khovanov–Lee
-family is the split specialization at the roots `(1, -1)`. -/
-theorem aeval_one_comp_khovanovLeeSpecialization :
-    (aeval 1).comp (khovanovLeeSpecialization R) = splitSpecialization ![(1 : R), -1] := by
-  rw [aeval_comp_khovanovLeeSpecialization, splitSpecialization_eq_comp,
-    ← coefficientSpecialization_map]
-  congr 1
-  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, map_one, map_neg,
-    Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_neg, Polynomial.map_one, map_X]
-  ring
-
-/-- In the Khovanov–Lee family the undecorated surfaces of even genus evaluate to zero. -/
-theorem adjoinRootEval_khovanovLee_of_even {n : ℕ} (hn : Even n) :
-    (orientable n).adjoinRootEval (monic_X_pow_sub_C (X : R[X]) two_ne_zero) 1 = 0 :=
-  adjoinRootEval_quadratic_of_even hn _ (b := 0) (d := -X) (by simp [sub_eq_add_neg])
-
-/-- **The genus values of the Khovanov–Lee family**: the undecorated surface of odd genus `n`
-evaluates to `2^n T^((n-1)/2)`. In particular the torus evaluates to `2`, the surface of genus three
-to `8T`, and at `T = 0` every surface of odd genus at least three evaluates to zero. -/
-theorem adjoinRootEval_khovanovLee_of_odd {n : ℕ} (hn : Odd n) :
-    (orientable n).adjoinRootEval (monic_X_pow_sub_C (X : R[X]) two_ne_zero) 1 =
-      2 ^ n * X ^ (n / 2) := by
-  rw [adjoinRootEval_quadratic_of_odd hn _ (b := 0) (d := -X) (by simp [sub_eq_add_neg])]
-  obtain ⟨k, rfl⟩ := hn
-  rw [show (2 * k + 1) / 2 = k by omega, show (0 : R[X]) ^ 2 - 4 * -X = 2 ^ 2 * X by ring,
-    mul_pow, ← pow_mul, pow_succ', mul_assoc]
 
 end CircleAlgebra
 

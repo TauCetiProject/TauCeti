@@ -45,8 +45,7 @@ theorem adjoinRoot_mk_derivative_sq (d b : R) :
       algebraMap R (AdjoinRoot (X ^ 2 + C b * X + C d)) (b ^ 2 - 4 * d) := by
   have h := congrArg (AdjoinRoot.mk (X ^ 2 + C b * X + C d))
     (sq_derivative_quadratic_sub_mul_eq_C_discrim 1 b d)
-  rwa [map_one, one_mul, map_sub, map_mul, AdjoinRoot.mk_self, mul_zero, sub_zero, map_pow,
-    discrim, mul_one, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq] at h
+  simpa [discrim, -derivative_add] using h
 
 /-- The quadratic algebra with relation `ω² + bω + d = 0` is the quotient by that relation. -/
 noncomputable def equivAdjoinRoot (d b : R) :
