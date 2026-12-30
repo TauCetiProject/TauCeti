@@ -39,6 +39,8 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
   involution exactly when the square of the point is central.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
   By `CommHopfAlgCat.innerAut_eq_one_iff` the central points are those that act trivially.
+  Its range is normal in the automorphism group
+  (`TauCeti.CommHopfAlgCat.normal_range_innerAut`).
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
 * `CommHopfAlgCat.innerConjugationIso_tensorProduct`: inner conjugation on a product group is
@@ -300,5 +302,13 @@ theorem innerAut_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (g : WithConv (H �
       (congrArg (fun x ↦ (H.innerConjugationIso x).hom ≫ ((ρ θ)⁻¹).asIso.hom) hpt).symm.trans
         (_root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp ((ρ θ)⁻¹).asIso.hom g⁻¹)
   rw [← mul_right_inj (ρ θ)⁻¹, ← mul_assoc, h', inv_mul_cancel_right, inv_mul_cancel_left]
+
+/-- The inner automorphisms given by rational points form a normal subgroup of the automorphism
+group. -/
+instance normal_range_innerAut : H.innerAut.range.Normal where
+  conj_mem := by
+    rintro _ ⟨g, rfl⟩ σ
+    exact ⟨pointsAction (MonoidHom.id (Aut H)) R σ g,
+      eq_mul_inv_of_mul_eq (innerAut_pointsAction (MonoidHom.id _) σ g)⟩
 
 end TauCeti.CommHopfAlgCat
