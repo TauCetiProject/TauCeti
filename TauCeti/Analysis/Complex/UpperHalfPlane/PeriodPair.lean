@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Zeta
 import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Defs
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Strip
 
 /-!
 # The period lattice of a point of the upper half-plane
@@ -125,6 +126,17 @@ lemma periodPair_im_div_neg (τ : ℍ) : (τ.periodPair.ω₂ / τ.periodPair.ω
 lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=
   mem_lattice.mpr ⟨m, n, by simp⟩
+
+/-- The half-integers `k + 1/2` lie off the lattice `ℤ + τℤ`. -/
+lemma sin_pi_mul_intCast_add_half_sub_ne_zero (τ : ℍ) (k n : ℤ) :
+    sin (π * ((k + 1 / 2 : ℂ) - n * τ)) ≠ 0 := by
+  intro h
+  obtain ⟨j, l, hjl⟩ := Complex.exists_sin_pi_mul_sub_eq_zero_iff.mp ⟨n, h⟩
+  apply τ.periodPair.ω₂_div_two_notMem_lattice
+  rw [periodPair_ω₂, show (1 : ℂ) / 2 = l * τ + ↑(j - k) by
+    push_cast
+    linear_combination hjl]
+  exact intCast_mul_add_intCast_mem_lattice_periodPair τ l (j - k)
 
 /-- **The division values of `℘` depend only on the residue class.** For `b ∈ ℤ²`, the value
 `℘((b₀ z + b₁) / N; ℤ z + ℤ)` is the value at the least nonnegative residues of `b` modulo `N`:

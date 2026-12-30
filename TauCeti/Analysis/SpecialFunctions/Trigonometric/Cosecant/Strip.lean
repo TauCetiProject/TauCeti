@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
-import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 
 /-!
 # Zeros and strip estimates for lattice sums of cosecants
@@ -58,20 +56,3 @@ lemma le_abs_im_pi_mul_sub_of_abs_im_le {τ : ℂ} (n : ℤ) {t : ℂ}
     mul_le_mul_of_nonneg_left ht Real.pi_pos.le]
 
 end Complex
-
-namespace UpperHalfPlane
-
-open Complex
-
-/-- The half-integers `k + 1/2` lie off the lattice `ℤ + τℤ`. -/
-lemma sin_pi_mul_intCast_add_half_sub_ne_zero (τ : ℍ) (k n : ℤ) :
-    sin (π * ((k + 1 / 2 : ℂ) - n * τ)) ≠ 0 := by
-  intro h
-  obtain ⟨j, l, hjl⟩ := Complex.exists_sin_pi_mul_sub_eq_zero_iff.mp ⟨n, h⟩
-  apply τ.periodPair.ω₂_div_two_notMem_lattice
-  rw [periodPair_ω₂, show (1 : ℂ) / 2 = l * τ + ↑(j - k) by
-    push_cast
-    linear_combination hjl]
-  exact intCast_mul_add_intCast_mem_lattice_periodPair τ l (j - k)
-
-end UpperHalfPlane

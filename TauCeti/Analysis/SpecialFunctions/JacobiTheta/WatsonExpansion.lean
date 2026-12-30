@@ -127,17 +127,17 @@ private theorem hasSum_term_of_strip {τ t : ℂ} (hτ : 0 < τ.im) (ht : |t.im|
   · simp [term, regularPart, jacobiTheta₂_term]
 
 private theorem differentiableOn_regularPart {τ : ℂ} (hτ : 0 < τ.im) :
-    DifferentiableOn ℂ (regularPart τ) (symmHorizontalStrip (3 / 4 * τ.im)) := by
+    DifferentiableOn ℂ (regularPart τ) {z : ℂ | |z.im| < 3 / 4 * τ.im} := by
   refine differentiableOn_tsum_of_summable_norm (F := regularTerm τ) (summable_majorant hτ)
-    (fun n ↦ ?_) (isOpen_symmHorizontalStrip _)
-    (fun n t ht ↦ norm_regularTerm_le hτ (mem_symmHorizontalStrip.mp ht).le n)
+    (fun n ↦ ?_) (isOpen_setOf_abs_im_lt _)
+    (fun n t ht ↦ norm_regularTerm_le hτ (le_of_lt ht) n)
   unfold regularTerm
   by_cases hn : n = 0
   · simpa only [hn, ite_true] using differentiableOn_const (0 : ℂ)
   · simp only [hn, ite_false, term, jacobiTheta₂_term]
     refine DifferentiableOn.div (by fun_prop) (by fun_prop) fun t ht ↦ ?_
     exact norm_pos_iff.1 ((sinh_pos hτ).trans_le
-      (sinh_le_norm_sin (mem_symmHorizontalStrip.mp ht).le hn))
+      (sinh_le_norm_sin (le_of_lt ht) hn))
 
 /-- The common multiplier of the cosecant series and the theta quotient under `t ↦ t + jτ`. -/
 private noncomputable def multiplier (τ : ℂ) (j : ℤ) (t : ℂ) : ℂ :=
@@ -284,9 +284,9 @@ private theorem analyticAt_thetaNumerator {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ)
   exact (analyticAt_const.mul h₃).mul h₄
 
 private theorem analyticAt_regularPart {τ t : ℂ} (hτ : 0 < τ.im)
-    (ht : t ∈ symmHorizontalStrip (3 / 4 * τ.im)) :
+    (ht : t ∈ {z : ℂ | |z.im| < 3 / 4 * τ.im}) :
     AnalyticAt ℂ (regularPart τ) t :=
-  (differentiableOn_regularPart hτ).analyticAt ((isOpen_symmHorizontalStrip _).mem_nhds ht)
+  (differentiableOn_regularPart hτ).analyticAt ((isOpen_setOf_abs_im_lt _).mem_nhds ht)
 
 private theorem sin_ne_zero_of_thetaDenominator_ne_zero {τ t : ℂ} (hτ : 0 < τ.im)
     (ht : thetaDenominator τ t ≠ 0) : sin (π * t) ≠ 0 := by
@@ -301,8 +301,8 @@ private theorem analyticAt_series {τ t : ℂ} (hτ : 0 < τ.im)
     (ht : thetaDenominator τ t ≠ 0) : AnalyticAt ℂ (series τ) t := by
   obtain ⟨j, hj⟩ := exists_abs_im_sub_intCast_mul_le hτ t
   let v (s : ℂ) := s - j * τ
-  have hv : v t ∈ symmHorizontalStrip (3 / 4 * τ.im) := by
-    rw [mem_symmHorizontalStrip]
+  have hv : v t ∈ {z : ℂ | |z.im| < 3 / 4 * τ.im} := by
+    rw [Set.mem_ofPred_eq]
     dsimp only [v]
     linarith
   have hθ : thetaDenominator τ (v t) ≠ 0 := by
@@ -317,11 +317,11 @@ private theorem analyticAt_series {τ t : ℂ} (hτ : 0 < τ.im)
     unfold multiplier v
     fun_prop
   refine (hM.mul (hS.comp_of_eq (by unfold v; fun_prop) rfl)).congr ?_
-  have hV : v ⁻¹' symmHorizontalStrip (3 / 4 * τ.im) ∈ 𝓝 t :=
+  have hV : v ⁻¹' {z : ℂ | |z.im| < 3 / 4 * τ.im} ∈ 𝓝 t :=
     (show Continuous v by unfold v; fun_prop).continuousAt.preimage_mem_nhds
-      ((isOpen_symmHorizontalStrip _).mem_nhds hv)
+      ((isOpen_setOf_abs_im_lt _).mem_nhds hv)
   filter_upwards [hV] with s hs
-  have hstrip := (hasSum_term_of_strip hτ (t := v s) (mem_symmHorizontalStrip.mp hs).le).tsum_eq
+  have hstrip := (hasSum_term_of_strip hτ (t := v s) (le_of_lt hs)).tsum_eq
   have e := series_add_lattice τ 0 j (v s)
   simp only [v, Int.cast_zero, zero_add, sub_add_cancel, zpow_zero, one_mul] at e
   rw [e]
@@ -396,7 +396,7 @@ private theorem analyticAt_germ {τ : ℂ} (hτ : 0 < τ.im) : AnalyticAt ℂ (g
   have hF : AnalyticAt ℂ (slopeDiff τ) 0 :=
     hb.sub ((analyticAt_thetaNumerator hτ 0).mul analyticAt_sineSlope)
   refine ((hF.dslope 0).div (analyticAt_sineSlope.mul hb) ?_).add
-    (analyticAt_regularPart hτ (zero_mem_symmHorizontalStrip (by positivity)))
+    (analyticAt_regularPart hτ (by simp only [Set.mem_ofPred_eq, zero_im, abs_zero]; positivity))
   rw [Pi.mul_apply, sineSlope_zero]
   exact mul_ne_zero pi_ne_zero (thetaSlope_zero_ne_zero hτ)
 
@@ -412,12 +412,12 @@ private theorem exists_analyticAt_comparison_germ {τ : ℂ} (hτ : 0 < τ.im) :
   refine ⟨fun t ↦ dslope (germ τ) 0 t / thetaSlope τ t, ((analyticAt_germ hτ).dslope 0).div hb
     hb_ne, ?_⟩
   filter_upwards [
-    nhdsWithin_le_nhds ((isOpen_symmHorizontalStrip (3 / 4 * τ.im)).mem_nhds
-      (zero_mem_symmHorizontalStrip (by positivity))),
+    nhdsWithin_le_nhds ((isOpen_setOf_abs_im_lt (3 / 4 * τ.im)).mem_nhds
+      (by simp only [Set.mem_ofPred_eq, zero_im, abs_zero]; positivity)),
     nhdsWithin_le_nhds (ha.continuousAt.eventually_ne ha_ne),
     nhdsWithin_le_nhds (hb.continuousAt.eventually_ne hb_ne), self_mem_nhdsWithin]
     with t ht hat hbt (ht₀ : t ≠ 0)
-  have hseries := (hasSum_term_of_strip hτ (t := t) (mem_symmHorizontalStrip.mp ht).le).tsum_eq
+  have hseries := (hasSum_term_of_strip hτ (t := t) (le_of_lt ht)).tsum_eq
   have factor {f : ℂ → ℂ} (hf : f 0 = 0) : f t = t * dslope f 0 t := by
     simpa only [sub_zero, smul_eq_mul] using (sub_smul_dslope_of_zero hf t).symm
   have ha_t : sin (π * t) = t * sineSlope t :=

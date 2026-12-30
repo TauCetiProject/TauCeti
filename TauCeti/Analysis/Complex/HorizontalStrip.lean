@@ -23,9 +23,8 @@ Positive real scalings and complex translations map horizontal strips bijectivel
 onto the strips whose endpoints undergo the corresponding real affine map. These
 maps rescale logarithmic strip coordinates to arbitrary boundary heights.
 
-The symmetric strip `TauCeti.symmHorizontalStrip a` defined by `|Im z| < a` is open and convex
-(`TauCeti.isOpen_symmHorizontalStrip`, `TauCeti.convex_symmHorizontalStrip`), hence preconnected.
-More generally `|r Im z + c| < a` defines a
+The symmetric strip `|Im z| < a` is open and convex (`TauCeti.isOpen_setOf_abs_im_lt`,
+`TauCeti.convex_setOf_abs_im_lt`), hence preconnected. More generally `|r Im z + c| < a` defines a
 convex set for all real `r` and `c` (`TauCeti.convex_setOf_abs_mul_im_add_lt`).
 
 On the closed strip `|Im w| ≤ π` the exponential satisfies `|arg (exp w)| = |Im w|`
@@ -83,20 +82,6 @@ theorem bijOn_ofReal_mul_add_horizontalStrip {s : ℝ} (hs : 0 < s) (c : ℂ) (l
 theorem isOpen_setOf_abs_im_lt (a : ℝ) : IsOpen {z : ℂ | |z.im| < a} :=
   isOpen_lt (continuous_abs.comp continuous_im) continuous_const
 
-/-- The open horizontal strip of points at distance less than `c` from the real axis. -/
-def symmHorizontalStrip (c : ℝ) : Set ℂ := {t | |t.im| < c}
-
-theorem symmHorizontalStrip_def (c : ℝ) : symmHorizontalStrip c = {t : ℂ | |t.im| < c} := (rfl)
-
-@[simp] theorem mem_symmHorizontalStrip {c : ℝ} {t : ℂ} :
-    t ∈ symmHorizontalStrip c ↔ |t.im| < c := (Iff.rfl)
-
-theorem zero_mem_symmHorizontalStrip {c : ℝ} (hc : 0 < c) : (0 : ℂ) ∈ symmHorizontalStrip c := by
-  simp [hc]
-
-theorem isOpen_symmHorizontalStrip (c : ℝ) : IsOpen (symmHorizontalStrip c) :=
-  isOpen_setOf_abs_im_lt c
-
 /-- The set `|r Im z + c| < a` is convex: a horizontal strip for `r ≠ 0`, and empty or the whole
 plane for `r = 0`. -/
 theorem convex_setOf_abs_mul_im_add_lt {r c a : ℝ} : Convex ℝ {z : ℂ | |r * z.im + c| < a} := by
@@ -108,10 +93,6 @@ theorem convex_setOf_abs_mul_im_add_lt {r c a : ℝ} : Convex ℝ {z : ℂ | |r 
 /-- The horizontal strip `|Im z| < a` is convex. -/
 theorem convex_setOf_abs_im_lt (a : ℝ) : Convex ℝ {z : ℂ | |z.im| < a} := by
   simpa using convex_setOf_abs_mul_im_add_lt (r := 1) (c := 0) (a := a)
-
-/-- The symmetric horizontal strip is convex for every real bound. -/
-theorem convex_symmHorizontalStrip (c : ℝ) : Convex ℝ (symmHorizontalStrip c) :=
-  convex_setOf_abs_im_lt c
 
 section Exponential
 
