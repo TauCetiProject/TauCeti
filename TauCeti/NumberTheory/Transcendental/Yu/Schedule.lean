@@ -136,7 +136,7 @@ variable {p : ℕ}
 the derivative count `X_J = T_J + 1 - T_{J+1}` of the orders `T_J = ⌊T / q ^ J⌋`, the `θ`-gain
 satisfies `X_J g_J ≥ (1 - 1 / q)² S T` and the factorial gain satisfies
 `(q - 1) X_J ⌊N'_J / q⌋ ≥ (1 - 1 / q)² S T - (q - 1)(T + 1)`. -/
-private theorem stage_gain_le {q : ℕ} (hq : 1 < q) (S T J : ℕ) :
+private theorem le_stage_gain {q : ℕ} (hq : 1 < q) (S T J : ℕ) :
     (1 - 1 / (q : ℝ)) ^ 2 * S * T ≤ ((T / q ^ J + 1 - T / q ^ (J + 1) : ℕ) : ℝ) *
         #((range (q ^ J * S + 1)).filter (¬q ∣ ·)) ∧
       (1 - 1 / (q : ℝ)) ^ 2 * S * T - ((q : ℝ) - 1) * (T + 1) ≤
@@ -233,7 +233,7 @@ private theorem stage_first_exponent_le {θ a : ℝ} (hθ : 0 ≤ θ) (hp : 1 < 
   have hp1 : (1 : ℝ) < p := by exact_mod_cast hp
   have hlogp : 0 < Real.log p := Real.log_pos hp1
   have hlogp' : 0 ≤ Real.log p / ((p : ℝ) - 1) := div_nonneg hlogp.le (by linarith)
-  obtain ⟨hgain, hfact⟩ := stage_gain_le hq S T J
+  obtain ⟨hgain, hfact⟩ := le_stage_gain hq S T J
   have hgain' := mul_le_mul_of_nonneg_right hgain (mul_nonneg hθ hlogp.le)
   have hcost' := mul_le_mul_of_nonneg_left (stage_cost_le hp hq S T hJ)
     (by linarith : (0 : ℝ) ≤ (q : ℝ) - 1)
@@ -363,8 +363,8 @@ private theorem stage_second_exponent_le {θ Ξ r r' c ξ : ℝ} (hθ : 0 ≤ θ
 order `T_{J₀} = ⌊T / q ^ J₀⌋`, the real inequality
 `(L₋₁ + 1)(L₀ + 1) < (1 - 1 / q) S (T - ∑ j, L_j)` implies the counting inequality
 `(L₋₁ + 1)(L₀ + 1) < (T_{J₀} + 1 - ∑ j, ⌊L_j / q ^ J₀⌋) g_{J₀}`. -/
-private theorem card_mul_lt_of_lt {ι : Type*} [Fintype ι] {q : ℕ} (hq : 1 < q) {L₁ L₀ S T : ℕ}
-    (L : ι → ℕ) (J₀ : ℕ)
+private theorem mul_lt_sub_mul_card_of_lt {ι : Type*} [Fintype ι] {q : ℕ} (hq : 1 < q)
+    {L₁ L₀ S T : ℕ} (L : ι → ℕ) (J₀ : ℕ)
     (h : ((L₁ + 1) * (L₀ + 1) : ℝ) < (1 - 1 / (q : ℝ)) * S * (T - ∑ j, (L j : ℝ))) :
     (L₁ + 1) * (L₀ + 1) <
       (T / q ^ J₀ + 1 - ∑ j, L j / q ^ J₀) * #((range (q ^ J₀ * S + 1)).filter (¬q ∣ ·)) := by
@@ -621,7 +621,7 @@ theorem rpow_neg_lt_norm_prod_zpow_sub_one_of_geometric_schedule
   -- The orders decrease.
   have hT : ∀ J < J₀, T / q ^ (J + 1) ≤ T / q ^ J := fun J _ ↦
     Nat.div_le_div_left (Nat.pow_le_pow_right hq0 J.le_succ) (pow_pos hq0 J)
-  have hcount' := card_mul_lt_of_lt hq1 (fun j ↦ L (some j)) J₀ hcount
+  have hcount' := mul_lt_sub_mul_card_of_lt hq1 (fun j ↦ L (some j)) J₀ hcount
   -- The initial equation deficit.
   have hdeficit' : c₀ * G₀ * #((range (q ^ 0 * S + 1)).filter (¬q ∣ ·)) *
       (T / q ^ 0 + (Fintype.card ι + 1)).choose (Fintype.card ι + 1) ≤
