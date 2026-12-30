@@ -42,7 +42,8 @@ identically distributed real random variables converge in distribution to a stab
 * `TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCeil`: for `b > 0`,
   some `C > 0` satisfies `a m ≤ C a n` for all large `n` and all `m` with `b ≤ m / n ≤ c`.
   `TauCeti.IsRegularlyVarying.exists_pos_forall_mem_Icc_le_mul_of_natCeil` gives this for all `n`
-  when `a n > 0` for all `n ≠ 0`.
+  when `a n > 0` for all `n ≠ 0`. `TauCeti.IsRegularlyVarying.exists_pos_forall_mul_le_of_natCeil`
+  is the version for `(m + 1) / (n + 1)`, which includes the index `0`.
 * `TauCeti.IsRegularlyVarying.exists_forall_abs_div_le_of_natCeil`: Potter's bounds for
   `|a m / a n|` and all `m, n ≥ 1`, when `ε > 0`, with some constant `C > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil`: `a n` lies between
@@ -276,6 +277,38 @@ theorem IsRegularlyVarying.exists_pos_forall_mem_Icc_le_mul_of_natCeil
   calc a m = a m / a n * a n := (div_mul_cancel₀ _ han.ne').symm
     _ ≤ |a m / a n| * a n := mul_le_mul_of_nonneg_right (le_abs_self _) han.le
     _ ≤ max (C * M) 1 * a n := mul_le_mul_of_nonneg_right (hle.trans (le_max_left _ _)) han.le
+
+/-- **A positive regularly varying sequence at indices of bounded ratio.** If `a` is regularly
+varying and `a n > 0` for every `n`, then for every `K` there is `c > 0` such that `c a m ≤ a n` for
+all `m` and `n` with `m + 1 ≤ K (n + 1)` and `n + 1 ≤ K (m + 1)`. The index `0` is allowed. -/
+theorem IsRegularlyVarying.exists_pos_forall_mul_le_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (ha : ∀ n, 0 < a n) (K : ℕ) :
+    ∃ c > 0, ∀ m n : ℕ, m + 1 ≤ K * (n + 1) → n + 1 ≤ K * (m + 1) → c * a m ≤ a n := by
+  rcases K.eq_zero_or_pos with rfl | hK
+  · exact ⟨1, one_pos, fun m n hm _ ↦ by simp at hm⟩
+  obtain ⟨C, hC, hle⟩ := h.exists_pos_forall_mem_Icc_le_mul_of_natCeil (fun n _ ↦ ha n)
+    (b := (2 * K : ℝ)⁻¹) (c := 2 * K) (by positivity)
+  -- If one of the indices is `0`, the other one is less than `K`.
+  set D := ∑ i ∈ Finset.range K, (a 0 / a i + a i / a 0)
+  have hterm (i : ℕ) : 0 < a 0 / a i ∧ 0 < a i / a 0 :=
+    ⟨div_pos (ha 0) (ha i), div_pos (ha i) (ha 0)⟩
+  have hD {i : ℕ} (hi : i < K) : a 0 / a i + a i / a 0 ≤ D :=
+    Finset.single_le_sum (f := fun i ↦ a 0 / a i + a i / a 0)
+      (fun j _ ↦ (add_pos (hterm j).1 (hterm j).2).le) (Finset.mem_range.2 hi)
+  have hD0 : 0 < D := (add_pos (hterm 0).1 (hterm 0).2).trans_le (hD hK)
+  refine ⟨(C + D)⁻¹, by positivity, fun m n hmn hnm ↦ ?_⟩
+  rw [inv_mul_le_iff₀ (by positivity), ← div_le_iff₀ (ha n)]
+  rcases m.eq_zero_or_pos with rfl | hm
+  · linarith [hD (i := n) (by omega), (hterm n).2]
+  rcases n.eq_zero_or_pos with rfl | hn
+  · linarith [hD (i := m) (by omega), (hterm m).1]
+  have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hmn' : (m : ℝ) ≤ 2 * K * n := by exact_mod_cast (by nlinarith : m ≤ 2 * K * n)
+  have hnm' : (n : ℝ) ≤ 2 * K * m := by exact_mod_cast (by nlinarith : n ≤ 2 * K * m)
+  refine ((div_le_iff₀ (ha n)).2 (hle m n ⟨?_, (div_le_iff₀ hn').2 hmn'⟩)).trans
+    (le_add_of_nonneg_right hD0.le)
+  rwa [inv_le_comm₀ (by positivity) (by positivity), inv_div, div_le_iff₀ hm']
 
 /-- If `n * a n * p n ≥ L > 0` for the large `n` in a residue class, where `a` is regularly varying,
 then `p k ≥ c / (n * a n)` for some `c > 0`, for all large `n` and all `k` in the class with

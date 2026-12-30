@@ -14,8 +14,8 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.MeasureTheory.Group.Convolution.IntervalBound
 import TauCeti.Probability.Distributions.Stable.PDF
-import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Probability.Independence.RestrictedSum
+import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.UniformBound
 import TauCeti.Probability.Moments.FukNagaev
 import TauCeti.Probability.Renewal.StableLimit
@@ -40,7 +40,7 @@ theorems with infinite mean need. The bound fails at `x = 0`, where `F^{∗0} = 
 If moreover every gap is at most `γ x`, then at least `1 / γ` gaps are needed to reach the level
 `x`, and the bound improves to
 
-  `P(S n ∈ [x, x + h], every gap ≤ γ x) ≤ C (n G(x)) ^ ⌈1 / γ⌉ / a n`.
+  `P(S n ∈ [x, x + h], every gap ≤ γ x) ≤ C (n G(x)) ^ ⌈γ⁻¹⌉₊ / a n`.
 
 For tail index `α ≤ 1/2` the bound without truncation is too weak to control the small indices. The
 truncated bound treats the sums in which no gap is large compared with `x`.
@@ -72,18 +72,18 @@ which converge in distribution after division by `a n` to a positive stable law
 * *No gap above `y`.* Split `F_≤^{∗n} = F_≤^{∗m} ∗ F_≤^{∗(n-m)}` with `m = ⌈n / 2⌉`. A sum of two
   terms in `[x, x + h]` has a term at least `y`, so the mass of `[x, x + h]` is at most
   `F_≤^{∗m}([y, ∞)) C₁ / a (n - m) + F_≤^{∗(n-m)}([y, ∞)) C₁ / a m`. By the Fuk–Nagaev inequality
-  (`ProbabilityTheory.iIndepFun.exists_measureReal_sum_range_ge_le_tailFn`),
+  (`MeasureTheory.Measure.exists_measureReal_convolutionPower_restrict_Iic_Ici_le`),
   `F_≤^{∗j}([y, ∞))` is at most a multiple of `j G(y)`; when the gaps are truncated at `γ y`
   instead, it is at most a multiple of `(j G(y)) ^ (1 / γ)`.
 
 Finally `G(y) ≤ K G(x)` by regular variation, and the norming constants at `n - 1`, `m` and
 `n - m` are at least a fixed multiple of `a n`, since `a` is regularly varying with index `1 / α`.
 
-The truncated bound follows by induction on `k = ⌈1 / γ⌉`, from the case `k = 1` above. For the step
+The truncated bound follows by induction on `k = ⌈γ⁻¹⌉₊`, from the case `k = 1` above. For the step
 from `k` to `k + 1`, the sums without a gap above `x / (2 (k + 1))` are treated as in the second
 case, with exponent `k + 1`. In the others, a gap `p ≤ γ x` leaves the level
 `x - p ≥ (1 - γ) x` to the remaining gaps, which are truncated at
-`γ x ≤ γ / (1 - γ) (x - p)`; since `⌈(1 - γ) / γ⌉ = ⌈1 / γ⌉ - 1`, the bound with exponent `k`
+`γ x ≤ γ / (1 - γ) (x - p)`; since `⌈(1 - γ) / γ⌉₊ = ⌈γ⁻¹⌉₊ - 1`, the bound with exponent `k`
 applies to them, and the gap above `x / (2 (k + 1))` contributes one more factor `n G(x)`.
 
 ## References
@@ -101,33 +101,6 @@ open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
-/-- **The Fuk–Nagaev inequality for a truncated convolution power.** If the tail of `F` is regularly
-varying with index `-α`, `α < 1`, then for every `γ ≥ 0` there is `C > 0` such that for every
-`y > 0` and every `j`, the `j`-th convolution power of the restriction of `F` to `[0, γ y]` gives
-`[y, ∞)` a mass at most `C (j F((y, ∞))) ^ (1 / γ)`, where `1 / 0 = 0`. -/
-private theorem exists_measureReal_convolutionPower_restrict_Iic_Ici_le (F : Measure ℝ≥0)
-    [IsProbabilityMeasure F] {α : ℝ} (hα : α < 1) (hF : IsRegularlyVarying (-α) (tailFn F))
-    (γ : ℝ≥0) :
-    ∃ C > 0, ∀ y : ℝ≥0, 0 < y → ∀ j : ℕ,
-      ((F.restrict (Iic (γ * y))).convolutionPower j).real (Ici y) ≤
-        C * (j * tailFn F y) ^ (γ⁻¹ : ℝ) := by
-  -- Realize `F` as the law of the coordinates of a product space.
-  have hindep : iIndepFun (fun i (ω : ℕ → ℝ≥0) ↦ ω i) (Measure.infinitePi fun _ ↦ F) :=
-    iIndepFun_eval_infinitePi _
-  have hmap (i : ℕ) : (Measure.infinitePi fun _ ↦ F).map (fun ω ↦ ω i) = F :=
-    infinitePi_map_eval _ i
-  obtain ⟨K, hK, hle⟩ := hindep.exists_measureReal_sum_range_ge_le_tailFn
-    (fun n ↦ F.identDistrib_eval_infinitePi n 0) hα ((hmap 0).symm ▸ hF) γ
-  rw [hmap 0] at hle
-  refine ⟨Real.exp (γ : ℝ)⁻¹ * K ^ (γ⁻¹ : ℝ), by positivity, fun y hy j ↦ ?_⟩
-  have h := hindep.measure_sum_mem_and_forall_mem
-    (fun i ↦ ⟨(measurable_pi_apply i).aemeasurable, hmap i⟩) (Finset.range j)
-    (measurableSet_Ici (a := y)) (measurableSet_Iic (a := γ * y))
-  rw [Finset.card_range] at h
-  rw [measureReal_def, ← h, mul_assoc,
-    ← Real.mul_rpow hK.le (mul_nonneg j.cast_nonneg (tailFn_nonneg F _)), ← mul_assoc K]
-  simpa [measureReal_def, ← NNReal.coe_le_coe] using hle j y (NNReal.coe_pos.2 hy)
-
 /-- **The uniform window bound for the convolution powers.** Let `F` be a probability measure on
 `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a`
 be a quantile norming, `n G(a n) → 1`. Then for every `h ≥ 0` there is `C` with
@@ -139,9 +112,11 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
   -- Realize `F` as the law of the coordinates of a product space.
   set P := Measure.infinitePi fun _ : ℕ ↦ F
   set T : ℕ → (ℕ → ℝ≥0) → ℝ≥0 := fun i ω ↦ ω i
-  have hindep : iIndepFun T P := iIndepFun_eval_infinitePi _
-  have hid (n : ℕ) : IdentDistrib (T n) (T 0) P P := F.identDistrib_eval_infinitePi n 0
-  have hmap : P.map (T 0) = F := infinitePi_map_eval _ 0
+  have hiid : IsIndependentIdenticallyDistributed P T F :=
+    F.isIndependentIdenticallyDistributed_eval_infinitePi
+  have hindep := hiid.iIndepFun
+  have hid (n : ℕ) := hiid.identDistrib n 0
+  have hmap := hiid.map_eq 0
   have := isProbabilityMeasure_positiveStableMeasure hα (Real.Gamma (1 - α))
   have hconv := tendstoInDistribution_arrival_div hindep hid hα (hmap ▸ hF) (hmap ▸ han)
   have hν : ¬ IsDegenerate (positiveStableMeasure α (Real.Gamma (1 - α))) := by
@@ -165,58 +140,6 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
   exact (mul_le_mul_of_nonneg_right (le_abs_self _) measureReal_nonneg).trans
     (hC k z h h.coe_nonneg)
 
-/-- The norming constants are comparable on ranges `k ≤ n ≤ 2 k + 1`: there is `c > 0` with
-`c a n ≤ a k` for all such `n` and `k`. -/
-private theorem exists_pos_mul_le_of_le_two_mul_add_one (F : Measure ℝ≥0) [IsFiniteMeasure F]
-    {α : ℝ} (hα : 0 < α) (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ} (ha : ∀ n, 0 < a n)
-    (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
-    ∃ c > 0, ∀ n k : ℕ, k ≤ n → n ≤ 2 * k + 1 → c * a n ≤ a k := by
-  have h := hF.isRegularlyVarying_natCeil_of_tendsto_mul (antitone_tailFn F) (neg_lt_zero.2 hα)
-    one_ne_zero han
-  obtain ⟨C, hC, hle⟩ := h.exists_pos_forall_mem_Icc_le_mul_of_natCeil (fun n _ ↦ ha n)
-    (b := 1) (c := 3) one_pos
-  refine ⟨min C⁻¹ (a 0 / a 1), lt_min (inv_pos.2 hC) (div_pos (ha 0) (ha 1)),
-    fun n k hkn hnk ↦ ?_⟩
-  rcases eq_or_ne k 0 with rfl | hk
-  · rcases (by omega : n = 0 ∨ n = 1) with rfl | rfl
-    · -- Taking `m = n = 1` shows `C ≥ 1`.
-      have hC1 : 1 ≤ C := le_of_mul_le_mul_right (by simpa using hle 1 1 (by norm_num)) (ha 1)
-      exact mul_le_of_le_one_left (ha 0).le ((min_le_left _ _).trans (inv_le_one_of_one_le₀ hC1))
-    · exact (mul_le_mul_of_nonneg_right (min_le_right _ _) (ha 1).le).trans_eq
-        (div_mul_cancel₀ _ (ha 1).ne')
-  have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 (Nat.pos_of_ne_zero hk)
-  have hnk' := hle n k ⟨(one_le_div hk0).2 (by exact_mod_cast hkn),
-    (div_le_iff₀ hk0).2 (by exact_mod_cast (by omega : n ≤ 3 * k))⟩
-  calc min C⁻¹ (a 0 / a 1) * a n ≤ C⁻¹ * (C * a k) :=
-        mul_le_mul (min_le_left _ _) hnk' (ha n).le (inv_pos.2 hC).le
-    _ = a k := by field_simp
-
-/-- **Splitting a convolution power into two halves.** Let `G` be a finite measure on `ℝ≥0`. If the
-powers of `G` with `j ≤ n ≤ 2 j + 1` factors give every window of length `h` a mass at most `w`, and
-those with `j ≤ n` factors give `[x / 2, ∞)` a mass at most `M`, then the `n`-th power gives
-`[x, x + h]` a mass at most `2 M w`. -/
-private theorem measureReal_convolutionPower_Icc_le_two_mul (G : Measure ℝ≥0) [IsFiniteMeasure G]
-    {h x : ℝ≥0} {w M : ℝ} {n : ℕ}
-    (hw : ∀ j ≤ n, n ≤ 2 * j + 1 → ∀ z, (G.convolutionPower j).real (Icc z (z + h)) ≤ w)
-    (hM : ∀ j ≤ n, (G.convolutionPower j).real (Ici (x / 2)) ≤ M) :
-    (G.convolutionPower n).real (Icc x (x + h)) ≤ 2 * (M * w) := by
-  have hw0 : 0 ≤ w := measureReal_nonneg.trans (hw n le_rfl (by omega) 0)
-  have hM0 : 0 ≤ M := measureReal_nonneg.trans (hM n le_rfl)
-  have hwe (j : ℕ) (hj : j ≤ n) (hj' : n ≤ 2 * j + 1) (z : ℝ≥0) :
-      G.convolutionPower j (Icc z (z + h)) ≤ ENNReal.ofReal w := by
-    rw [← ofReal_measureReal]
-    exact ENNReal.ofReal_le_ofReal (hw j hj hj' z)
-  have hMe (j : ℕ) (hj : j ≤ n) : G.convolutionPower j (Ici (x / 2)) ≤ ENNReal.ofReal M := by
-    rw [← ofReal_measureReal]
-    exact ENNReal.ofReal_le_ofReal (hM j hj)
-  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
-  rw [show n = (n - n / 2) + n / 2 from (Nat.sub_add_cancel (Nat.div_le_self _ 2)).symm,
-    convolutionPower_add, two_mul, ENNReal.ofReal_add (by positivity) (by positivity),
-    ENNReal.ofReal_mul hM0]
-  refine (conv_Icc_le_add_of_forall_measure_Icc_le _ _ (hwe _ (by omega) (by omega))
-    (hwe _ (by omega) (by omega)) x).trans ?_
-  gcongr <;> exact hMe _ (by omega)
-
 /-- **No gap above a fixed fraction of half the level.** Let the tail `G(x) = F((x, ∞))` be
 regularly varying with index `-α`, `0 < α < 1`, let `a` be a quantile norming and let `γ ≥ 0`. Then
 there is `C > 0` such that the `n`-th convolution power of the restriction of `F` to `[0, γ x / 2]`
@@ -233,14 +156,15 @@ private theorem exists_convolutionPower_restrict_Iic_half_Icc_le (F : Measure �
   obtain ⟨C₂, hC₂, hfn⟩ :=
     exists_measureReal_convolutionPower_restrict_Iic_Ici_le F hα.2 hF γ
   obtain ⟨K, hK, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF (c := 1 / 2) one_half_pos
-  obtain ⟨c, hc, hca⟩ := exists_pos_mul_le_of_le_two_mul_add_one F hα.1 hF ha han
+  obtain ⟨c, hc, hca⟩ := (hF.isRegularlyVarying_natCeil_of_tendsto_mul (antitone_tailFn F)
+    (neg_lt_zero.2 hα.1) one_ne_zero han).exists_pos_forall_mul_le_of_natCeil ha 2
   refine ⟨2 * C₂ * K ^ (γ⁻¹ : ℝ) * (C₁ + 1) / c, by positivity, fun n x hx ↦ ?_⟩
   set G := F.restrict (Iic (γ * (x / 2)))
   have hTx := tailFn_nonneg F x
   have hn := ha n
   have hsplit := measureReal_convolutionPower_Icc_le_two_mul G (h := h) (x := x) (n := n)
     (w := C₁ / (c * a n)) (M := C₂ * (n * (K * tailFn F x)) ^ (γ⁻¹ : ℝ))
-    (fun j hj hj' z ↦ ?_) fun j hj ↦ ?_
+    (fun j hj hj' z ↦ ?_) fun j _ _ ↦ ?_
   · refine hsplit.trans ?_
     rw [mul_left_comm (n : ℝ), Real.mul_rpow hK.le (by positivity)]
     calc _ = 2 * C₂ * K ^ (γ⁻¹ : ℝ) * C₁ / c * (n * tailFn F x) ^ (γ⁻¹ : ℝ) / a n := by field_simp
@@ -250,40 +174,12 @@ private theorem exists_convolutionPower_restrict_Iic_half_Icc_le (F : Measure �
   · refine (ENNReal.toReal_mono (by finiteness)
       (convolutionPower_mono restrict_le_self j _)).trans ?_
     exact ((le_div_iff₀' (ha j)).2 (hC₁ j z)).trans
-      (div_le_div_of_nonneg_left hC₁0 (mul_pos hc hn) (hca n j hj hj'))
+      (div_le_div_of_nonneg_left hC₁0 (mul_pos hc hn) (hca n j (by omega) (by omega)))
   · refine (hfn (x / 2) (half_pos hx) j).trans ?_
     have hT : tailFn F ((x / 2 : ℝ≥0) : ℝ) ≤ K * tailFn F x := by
       simpa [div_eq_inv_mul] using htail x
     have hT0 := tailFn_nonneg F ((x / 2 : ℝ≥0) : ℝ)
     gcongr
-
-/-- **Splitting off a gap above `u`.** Let `G` be a finite measure on `ℝ≥0`. If the `k`-th
-convolution power of `G` gives `[x - p, x - p + h]` a mass at most `B` for `G`-almost every `p > u`,
-then the `(k + 1)`-st gives `[x, x + h]` at most the mass which the power of the restriction of `G`
-to `[0, u]` gives it, plus `(k + 1) G((u, ∞)) B`. -/
-private theorem measureReal_convolutionPower_succ_Icc_le (G : Measure ℝ≥0) [IsFiniteMeasure G]
-    {h x u : ℝ≥0} {B : ℝ} (hB0 : 0 ≤ B) (k : ℕ)
-    (hB : ∀ᵐ p ∂G, u < p → (G.convolutionPower k).real (Icc (x - p) (x - p + h)) ≤ B) :
-    (G.convolutionPower (k + 1)).real (Icc x (x + h)) ≤
-      ((G.restrict (Iic u)).convolutionPower (k + 1)).real (Icc x (x + h)) +
-        ((k + 1 : ℕ) : ℝ) * (tailFn G u * B) := by
-  have hbin := le_iff'.1
-    (add_convolutionPower_succ_le (G.restrict (Iic u)) (G.restrict (Iic u)ᶜ) k) (Icc x (x + h))
-  rw [restrict_add_restrict_compl measurableSet_Iic, add_apply, smul_apply, smul_eq_mul] at hbin
-  have hgap : (G.convolutionPower k ∗ G.restrict (Iic u)ᶜ) (Icc x (x + h)) ≤
-      ENNReal.ofReal (tailFn G u * B) := by
-    rw [conv_comm]
-    refine (conv_Icc_le_mul_of_ae_measure_Icc_le _ _ (B := ENNReal.ofReal B)
-      ((ae_restrict_iff' measurableSet_Iic.compl).2 (hB.mono fun p hp hup ↦ ?_))).trans_eq ?_
-    · rw [← ofReal_measureReal]
-      exact ENNReal.ofReal_le_ofReal (hp (not_le.1 hup))
-    · rw [ENNReal.ofReal_mul (tailFn_nonneg G u), tailFn_coe, ofReal_measureReal,
-        restrict_apply_univ, compl_Iic]
-  have hT := tailFn_nonneg G u
-  refine ENNReal.toReal_le_of_le_ofReal (by positivity)
-    ((hbin.trans (add_le_add le_rfl (mul_le_mul_right hgap _))).trans_eq ?_)
-  rw [ENNReal.ofReal_add measureReal_nonneg (by positivity), ofReal_measureReal,
-    ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, Nat.cast_succ]
 
 /-- **The local large deviation bound.** Let `F` be a probability measure on `ℝ≥0` whose tail
 `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a` be a quantile
@@ -299,12 +195,14 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
   have hC₁0 : 0 ≤ C₁ := (mul_nonneg (ha 0).le measureReal_nonneg).trans (hC₁ 0 0)
   obtain ⟨C₂, -, hhalf⟩ := exists_convolutionPower_restrict_Iic_half_Icc_le F hα hF ha han h 1
   obtain ⟨K, hK, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF (c := 1 / 2) one_half_pos
-  obtain ⟨c, hc, hca⟩ := exists_pos_mul_le_of_le_two_mul_add_one F hα.1 hF ha han
+  obtain ⟨c, hc, hca⟩ := (hF.isRegularlyVarying_natCeil_of_tendsto_mul (antitone_tailFn F)
+    (neg_lt_zero.2 hα.1) one_ne_zero han).exists_pos_forall_mul_le_of_natCeil ha 2
   refine ⟨C₂ + K * C₁ / c, fun n x hx ↦ ?_⟩
   rcases n with _ | k
   · simp [not_le.2 hx]
   have hdec := measureReal_convolutionPower_succ_Icc_le F (h := h) (x := x) (u := x / 2)
-    (div_nonneg hC₁0 (ha k).le) k (.of_forall fun p _ ↦ (le_div_iff₀' (ha k)).2 (hC₁ k (x - p)))
+    k (.of_forall fun p _ ↦ (le_div_iff₀' (ha k)).2 (hC₁ k (x - p)))
+  rw [← tailFn_coe] at hdec
   have hhalf := hhalf (k + 1) x hx
   simp only [one_mul, NNReal.coe_one, inv_one, Real.rpow_one] at hhalf
   -- The tail at `x / 2` and the norming constant at `k` are comparable with those at `x` and
@@ -324,7 +222,7 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
 `x - p ≥ (1 - γ) x`, and `γ x ≤ γ / (1 - γ) (x - p)`. So a bound of order `(n F((x, ∞))) ^ k / a n`
 for gaps truncated at `γ / (1 - γ) x` bounds the windows at `x - p` for gaps truncated at `γ x`. -/
 private theorem exists_ae_measureReal_convolutionPower_restrict_Iic_Icc_sub_le (F : Measure ℝ≥0)
-    [IsProbabilityMeasure F] {α : ℝ} (hα : 0 < α) (hF : IsRegularlyVarying (-α) (tailFn F))
+    [IsFiniteMeasure F] {α : ℝ} (hα : 0 < α) (hF : IsRegularlyVarying (-α) (tailFn F))
     {a : ℕ → ℝ} (ha : ∀ n, 0 < a n) (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1))
     {h γ : ℝ≥0} (hγ : γ < 1) {k : ℕ} {C : ℝ} (hC0 : 0 ≤ C)
     (hC : ∀ (n : ℕ) (x : ℝ≥0), 0 < x →
@@ -336,7 +234,8 @@ private theorem exists_ae_measureReal_convolutionPower_restrict_Iic_Icc_sub_le (
   have hγ' : 0 < 1 - γ := tsub_pos_of_lt hγ
   obtain ⟨K, hK, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF
     (c := ((1 - γ : ℝ≥0) : ℝ)) (NNReal.coe_pos.2 hγ')
-  obtain ⟨c, hc, hca⟩ := exists_pos_mul_le_of_le_two_mul_add_one F hα hF ha han
+  obtain ⟨c, hc, hca⟩ := (hF.isRegularlyVarying_natCeil_of_tendsto_mul (antitone_tailFn F)
+    (neg_lt_zero.2 hα) one_ne_zero han).exists_pos_forall_mul_le_of_natCeil ha 2
   refine ⟨C * K ^ k / c, by positivity, fun n x hx ↦ ?_⟩
   refine (ae_restrict_mem measurableSet_Iic).mono fun p (hp : p ≤ γ * x) ↦ ?_
   have hxp : (1 - γ) * x ≤ x - p := by
@@ -406,14 +305,15 @@ private theorem exists_measureReal_convolutionPower_restrict_Iic_Icc_le_pow_succ
         (restrict_mono_measure restrict_le_self _) (m + 1) _)).trans ((hhalf (m + 1) x hx).trans_eq
           ?_)
       rw [NNReal.coe_inv, inv_inv, NNReal.coe_natCast, Real.rpow_natCast]
-    have hTu : tailFn G u ≤ K * tailFn F x := by
+    have hTu : G.real (Ioi u) ≤ K * tailFn F x := by
+      rw [← tailFn_coe]
       have hGF : tailFn G u ≤ tailFn F u := by
         rw [tailFn_def, tailFn_def]
         exact ENNReal.toReal_mono (by finiteness) (restrict_le_self _)
       refine hGF.trans ?_
       simpa [u, div_eq_inv_mul, mul_assoc] using htail x
     have hB0 : 0 ≤ C₁ * (((m + 1 : ℕ) : ℝ) * tailFn F x) ^ (k + 1) / a (m + 1) := by positivity
-    refine (measureReal_convolutionPower_succ_Icc_le G hB0 m
+    refine (measureReal_convolutionPower_succ_Icc_le G m
       ((hgap m x hx).mono fun p hp _ ↦ hp)).trans ((add_le_add hsmall (mul_le_mul_of_nonneg_left
         (mul_le_mul_of_nonneg_right hTu hB0) (Nat.cast_nonneg _))).trans_eq ?_)
     field_simp
@@ -423,7 +323,8 @@ private theorem exists_measureReal_convolutionPower_restrict_Iic_Icc_le_pow_succ
 measure on `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`,
 and let `a` be a quantile norming, `a n > 0` with `n G(a n) → 1`. Then for all `γ, h ≥ 0` there is
 `C > 0` such that the `n`-th convolution power of the restriction of `F` to `[0, γ x]` gives
-`[x, x + h]` a mass at most `C (n G(x)) ^ ⌈1 / γ⌉ / a n`, for every `n` and every `x > 0`. -/
+`[x, x + h]` a mass at most `C (n G(x)) ^ ⌈γ⁻¹⌉₊ / a n`, for every `n` and every `x > 0`. For
+`γ = 0` the exponent is zero. -/
 theorem exists_measureReal_convolutionPower_restrict_Iic_Icc_le (F : Measure ℝ≥0)
     [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F))
     {a : ℕ → ℝ} (ha : ∀ n, 0 < a n) (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1))
@@ -460,16 +361,17 @@ end MeasureTheory.Measure
 `[x, x + w]`, while each is at most `u ≤ g`, is at most the mass of a window at `y = max x 0` under
 the `n`-th convolution power of the restriction of `F` to `[0, g]`. -/
 private theorem measureReal_sum_mem_Icc_and_forall_le_le {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : ℕ → Ω → ℝ≥0} {F : Measure ℝ≥0} [IsFiniteMeasure F] (hindep : iIndepFun X P)
+    {P : Measure Ω} {X : ℕ → Ω → ℝ≥0} {F : Measure ℝ≥0} (hindep : iIndepFun X P)
     (hX : ∀ i, HasLaw (X i) F P) (n : ℕ) {g y : ℝ≥0} {x u : ℝ} (hy : (y : ℝ) = max x 0)
     (hu : u ≤ g) (w : ℝ) :
     P.real {ω | ∑ i ∈ Finset.range n, (X i ω : ℝ) ∈ Icc x (x + w) ∧ ∀ i < n, (X i ω : ℝ) ≤ u} ≤
       ((F.restrict (Iic g)).convolutionPower n).real (Icc y (y + w.toNNReal)) := by
-  have h := hindep.measure_sum_mem_and_forall_mem hX (Finset.range n)
+  have := hindep.isProbabilityMeasure
+  have h := (hindep.restrict (Finset.range n)).measure_sum_mem_and_forall_mem (fun i _ ↦ hX i)
     (measurableSet_Icc (a := y) (b := y + w.toNNReal)) (measurableSet_Iic (a := g))
   rw [Finset.card_range] at h
   rw [measureReal_def, measureReal_def, ← h]
-  refine ENNReal.toReal_mono (h ▸ by finiteness) (measure_mono fun ω ⟨hS, hmax⟩ ↦ ?_)
+  refine ENNReal.toReal_mono (measure_ne_top P _) (measure_mono fun ω ⟨hS, hmax⟩ ↦ ?_)
   refine ⟨⟨?_, ?_⟩, fun i hi ↦ NNReal.coe_le_coe.1 ((hmax i (Finset.mem_range.1 hi)).trans hu)⟩
   · rw [← NNReal.coe_le_coe, hy, NNReal.coe_sum]
     exact max_le hS.1 (Finset.sum_nonneg fun i _ ↦ (X i ω).coe_nonneg)
@@ -481,9 +383,10 @@ distributed nonnegative random variables whose tail `G(x) = F((x, ∞))` is regu
 index `-α`, `0 < α < 1`, and let `a` be a quantile norming, `a n > 0` with `n G(a n) → 1`. Then for
 all real `γ` and `w` there is `C > 0` with
 
-`P(X 0 + ⋯ + X (n - 1) ∈ [x, x + w], X i ≤ γ x for all i < n) ≤ C (n G(x)) ^ ⌈1 / γ⌉ / a n`
+`P(X 0 + ⋯ + X (n - 1) ∈ [x, x + w], X i ≤ γ x for all i < n) ≤ C (n G(x)) ^ ⌈γ⁻¹⌉₊ / a n`
 
-for every `n ≥ 1` and every real `x`. The case of interest is `γ > 0`, `w ≥ 0` and `x ≥ 0`. For
+for every `n ≥ 1` and every real `x`. The exponent is the natural-number ceiling of `γ⁻¹`, which is
+zero for `γ ≤ 0`. The case of interest is `γ > 0`, `w ≥ 0` and `x ≥ 0`. For
 `n = 0` and `x = 0` the bound then fails, since the empty sum is `0`. -/
 theorem ProbabilityTheory.iIndepFun.exists_measureReal_sum_mem_Icc_max_le {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ≥0} (hindep : iIndepFun X P)
