@@ -6,10 +6,12 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.MellinTransform
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Contour.HorizontalLineShift
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Exponential decay of Mellin transforms on vertical lines
@@ -81,10 +83,8 @@ private theorem mellinConvergent_argRay {F : ℂ → ℂ} {a b η : ℝ} {s : �
   have hp {l : Filter ℝ} (hl : ∀ᶠ r in l, 0 < r) :
       Tendsto z l (𝓟 {w : ℂ | w.arg = η}) :=
     tendsto_principal.mpr (hl.mono fun r hr => hz r hr)
-  have ht : Tendsto z atTop (Bornology.cobounded ℂ) := by
-    apply tendsto_norm_atTop_iff_cobounded.mp
-    exact tendsto_id.congr' ((eventually_gt_atTop 0).mono fun r hr =>
-      (norm_ofReal_mul_exp_mul_I hr.le η).symm)
+  have ht : Tendsto z atTop (Bornology.cobounded ℂ) :=
+    (tendsto_ofReal_mul_exp_mul_I_cobounded_sector (le_refl |η|)).mono_right inf_le_left
   have hpos : ∀ᶠ r : ℝ in 𝓝[>] 0, 0 < r := self_mem_nhdsWithin
   have hn : Tendsto z (𝓝[>] 0) (𝓝[≠] 0) := by
     refine tendsto_nhdsWithin_iff.mpr ⟨?_, hpos.mono fun r hr =>
@@ -186,8 +186,7 @@ private theorem exists_vertical_bound {F : ℂ → ℂ} {a b α β η : ℝ} {s 
   let A := Real.exp (|s.im| * |η|)
   have ht (K c : ℝ) (hc : 0 < c) :
       Tendsto (fun T => K * A * Real.exp (-c * T)) atTop (𝓝 0) := by
-    have h := Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hc)
-    simpa [Function.comp_def, neg_mul] using h.const_mul (K * A)
+    simpa only [neg_mul] using Real.tendsto_const_mul_exp_neg_mul_atTop (K * A) hc
   refine ⟨_, by simpa only [max_self] using
     (ht C (s.re + (-a - δ)) (by linarith)).max (ht D (-(s.re + (-b + δ))) (by linarith)), ?_⟩
   filter_upwards [Real.tendsto_exp_neg_atTop_nhds_zero.eventually (gt_mem_nhds hε),
