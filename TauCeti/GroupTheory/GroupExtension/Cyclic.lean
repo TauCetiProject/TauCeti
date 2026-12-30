@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.GroupTheory.GroupExtension.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 
 /-!
 # Extensions of cyclic groups
@@ -81,11 +82,11 @@ variable {M : Type*} [CommGroup M] [MulDistribMulAction G M] {S : GroupExtension
 `n`-th power by the partial norm `∏ i < n, g ^ i • m`. -/
 theorem InducesAction.inl_mul_pow (hS : S.InducesAction) (m : M) (e : E) (n : ℕ) :
     (S.inl m * e) ^ n = S.inl (∏ i ∈ Finset.range n, S.rightHom e ^ i • m) * e ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ih, Finset.prod_range_succ, map_mul, ← map_pow, hS.inl_smul, pow_succ]
-    group
+  have h := MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow
+    (τ := MulDistribMulAction.toMonoidHom M (S.rightHom e)) (f := S.inl) (d := e)
+    (fun x ↦ by rw [MulDistribMulAction.toMonoidHom_apply, hS.inl_smul, inv_mul_cancel_right]) m n
+  simpa only [MonoidHom.twistedNorm_eq_prod_iterate, smul_iterate_apply,
+    funext (MulDistribMulAction.toMonoidHom_apply M (S.rightHom e))] using h
 
 /-- **Two lifts of an element with the same power are conjugate.** Let `x` and `y` have the same
 image `g` in `G`, and let their powers by the order of `g` agree; if `g` has infinite order, this is
