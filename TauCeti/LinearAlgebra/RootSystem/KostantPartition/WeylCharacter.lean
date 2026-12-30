@@ -94,7 +94,7 @@ theorem exists_rootLE_smul_of_coeff_weylCharacter_ne_zero
   obtain ⟨w, -, hw⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   refine ⟨w, P.rootLE_trans b ?_ (P.rootLE_latticeDotAction_smul b w lam)⟩
   rw [rootLE_iff_sub_mem_posRootCone, latticeDotAction_def]
-  exact mem_posRootCone_of_kostantPartition_ne_zero P b
+  exact P.mem_posRootCone_of_kostantPartition_ne_zero b
     (Nat.cast_ne_zero.mp (right_ne_zero_of_mul hw))
 
 /-- **Every weight `μ` of the Weyl character `χ(λ)` has a dominant Weyl conjugate, which lies below
@@ -114,7 +114,7 @@ by sums of simple roots. -/
 theorem rootLE_of_coeff_weylCharacter_ne_zero (hlam : lam ∈ dominantChamber P b)
     (h : (weylCharacter P b lam).coeff mu ≠ 0) : P.rootLE b mu lam := by
   obtain ⟨w, hw⟩ := exists_rootLE_smul_of_coeff_weylCharacter_ne_zero h
-  exact P.rootLE_trans b hw (rootLE_weylGroup_smul_of_mem_dominantChamber b hlam w)
+  exact P.rootLE_trans b hw (P.rootLE_weylGroup_smul_of_mem_dominantChamber b hlam w)
 
 /-- **The highest weight `λ` has multiplicity `1` in the Weyl character `χ(λ)`**, for dominant
 `λ`. -/
@@ -127,11 +127,11 @@ theorem coeff_weylCharacter_self (hlam : lam ∈ dominantChamber P b) :
   · simp [inversionsFinset_one]
   · -- a nonzero term gives `λ ≤ w ⬝ λ ≤ w λ ≤ λ`, so `w ⬝ λ = λ`
     by_contra h
-    have h1 := mem_posRootCone_of_kostantPartition_ne_zero P b
+    have h1 := P.mem_posRootCone_of_kostantPartition_ne_zero b
       (Nat.cast_ne_zero.mp (right_ne_zero_of_mul h))
     rw [← latticeDotAction_def, ← rootLE_iff_sub_mem_posRootCone] at h1
     have h2 := P.rootLE_antisymm b h1 (P.rootLE_trans b (P.rootLE_latticeDotAction_smul b w lam)
-      (rootLE_weylGroup_smul_of_mem_dominantChamber b hlam w))
+      (P.rootLE_weylGroup_smul_of_mem_dominantChamber b hlam w))
     exact hw (P.eq_one_of_latticeDotAction_mem_dominantChamber b hlam (h2 ▸ hlam))
 
 /-- **The Weyl conjugates of a dominant weight `λ` have multiplicity `1` in `χ(λ)`.** -/

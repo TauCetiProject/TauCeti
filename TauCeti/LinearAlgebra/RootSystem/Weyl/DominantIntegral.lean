@@ -210,7 +210,7 @@ open _root_.RootPairing in
 over `ℤ` with a base, where every coroot takes integer values on every weight, if `x` is dominant,
 then `w • x ≤ x` for every `w` in the Weyl group. -/
 theorem _root_.RootPairing.rootLE_weylGroup_smul_of_mem_dominantChamber
-    {P : _root_.RootPairing ι ℤ M N} (b : P.Base) {x : M}
+    (P : _root_.RootPairing ι ℤ M N) (b : P.Base) {x : M}
     (hx : x ∈ dominantChamber P b) (w : P.weylGroup) : P.rootLE b (w • x) x := by
   have := b.isReduced
   exact rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice b hx

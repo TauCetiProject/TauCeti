@@ -44,6 +44,8 @@ multiplicity, and hence each multiplicity, of every other partition of `ν`.
 * `TauCeti.kostantPartition_zero`: `P(0) = 1`, the empty partition being the only one.
 * `TauCeti.kostantPartition_root_of_mem_support`: `P(αᵢ) = 1` for a simple root `αᵢ`, which is the
   statement that a simple root is a sum of positive roots in only the obvious way.
+* `RootPairing.mem_posRootCone_of_kostantPartition_ne_zero`: `P(ν)` can be nonzero only for `ν` in
+  the positive root cone.
 
 ## Implementation notes
 
@@ -177,8 +179,8 @@ roots. -/
 
 /-- An element at which the Kostant partition function does not vanish lies in the positive root
 cone. -/
-theorem mem_posRootCone_of_kostantPartition_ne_zero {ν : M} (h : kostantPartition P b ν ≠ 0) :
-    ν ∈ posRootCone P b := by
+theorem _root_.RootPairing.mem_posRootCone_of_kostantPartition_ne_zero {ν : M}
+    (h : kostantPartition P b ν ≠ 0) : ν ∈ posRootCone P b := by
   obtain ⟨c, -, rfl⟩ := (kostantPartition_pos_iff P b ν).mp (Nat.pos_of_ne_zero h)
   exact sum_mem fun i hi ↦
     nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRootsFinset P b i).mp hi)) _
