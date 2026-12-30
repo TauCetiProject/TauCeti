@@ -24,6 +24,10 @@ subgroup coordinate map and by the weight-torus coordinate map. Quotienting by t
 explicit affine group scheme, and both the root subgroups and the torus factor through it. The
 root-generated group scheme is a closed subgroup scheme of this toral closure.
 
+The character lattice of the torus need not be indexed by the designated Cartan vectors, which only
+enter through the stability of the lattice. So the torus may be larger than the one of these
+vectors, as for the split reductive groups with a central torus.
+
 For arbitrary vectors and weights, no maximality of the torus and no reductivity or Borel structure
 is asserted. When the inputs come from a Chevalley system and an admissible weight lattice, this is
 the carrier assembled from the torus and root subgroups in the Chevalley--Demazure construction.
@@ -64,10 +68,10 @@ universe u w
 attribute [local instance high] Algebra.toModule
 
 variable {L : Type u} [LieRing L] [LieAlgebra ℚ L]
-variable {I : Type w} {κ : Type}
+variable {I : Type w} {ν κ : Type}
 variable {V : Type} [AddCommGroup V] [Module ℚ V]
 
-variable (e : I → L) (h : κ → L)
+variable (e : I → L) (h : ν → L)
 variable (ρ : _root_.UniversalEnvelopingAlgebra ℚ L →ₐ[ℚ] Module.End ℚ V)
 variable (M : AddSubgroup V)
 variable (hM : ∀ u ∈ kostantForm e h, ∀ m ∈ M, ρ u m ∈ M)

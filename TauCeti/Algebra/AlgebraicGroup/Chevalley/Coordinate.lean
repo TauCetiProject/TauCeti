@@ -104,13 +104,8 @@ theorem map_coordinateMatrix {A : Type*} [CommRing A] [Algebra ℤ A]
     (f : D.coordinateHopfAlgebra →ₐ[ℤ] A) :
     D.coordinateMatrix.map f =
       (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (toConv f)).val :
-        Matrix (Fin D.dim) (Fin D.dim) A) := by
-  rw [GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_apply]
-  ext i j
-  simp only [coordinateMatrix, Matrix.map_apply, GeneralLinear.pointsMulEquiv_apply,
-    GeneralLinear.pointToGeneralLinear_apply, GeneralLinear.genericMatrix_apply]
-  exact (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ (CommAlgCat.of ℤ A)
-    (toConv f) _).symm
+        Matrix (Fin D.dim) (Fin D.dim) A) :=
+  (D.pointsPresentation A).map_map_genericMatrix (A := CommAlgCat.of ℤ A) f
 
 end
 

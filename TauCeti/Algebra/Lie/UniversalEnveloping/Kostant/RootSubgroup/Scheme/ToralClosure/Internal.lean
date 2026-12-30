@@ -28,10 +28,10 @@ universe u v w
 attribute [local instance high] Algebra.toModule
 
 variable {L : Type u} [LieRing L] [LieAlgebra ℚ L]
-variable {I : Type w} {J : Type v} {kappa : Type} [Finite kappa]
+variable {I : Type w} {J : Type v} {nu kappa : Type} [Finite kappa]
 variable {V : Type} [AddCommGroup V] [Module ℚ V]
 
-variable (e : I → L) (h : kappa → L)
+variable (e : I → L) (h : nu → L)
 variable (rho : _root_.UniversalEnvelopingAlgebra ℚ L →ₐ[ℚ] Module.End ℚ V)
 variable (M : AddSubgroup V)
 variable (hM : ∀ u ∈ kostantForm e h, ∀ m ∈ M, rho u m ∈ M)

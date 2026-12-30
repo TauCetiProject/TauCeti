@@ -266,6 +266,20 @@ theorem quotientPointsHom_mulEquiv_symm (P : IntegralPointsPresentation n I A)
   simp only [mulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm]
   rw [quotientPointsHom_hopfIdealPointsSubgroupMulEquiv_symm, MulEquiv.subgroupCongr_apply]
 
+/-- The generic matrix, read in the quotient coordinate algebra and evaluated at a quotient point,
+is the matrix of that point. -/
+-- Not `@[simp]`: the quotient map in the left side is not in simp normal form.
+theorem map_map_genericMatrix (P : IntegralPointsPresentation n I A)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I →ₐ[ℤ] A) :
+    ((genericMatrix ℤ n).map (Ideal.Quotient.mkₐ ℤ I.toIdeal)).map f =
+      ((P.mulEquiv (WithConv.toConv f) : Matrix.GeneralLinearGroup (Fin n) A) :
+        Matrix (Fin n) (Fin n) A) := by
+  rw [coe_mulEquiv_apply]
+  ext i j
+  simp only [Matrix.map_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
+    genericMatrix_apply]
+  exact (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ A (WithConv.toConv f) _).symm
+
 /-- The representing equivalence is natural in the value algebra.
 
 The source presentation occurs only on the right, so this is not a simplification rule. -/

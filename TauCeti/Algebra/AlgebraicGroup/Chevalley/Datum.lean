@@ -395,6 +395,32 @@ theorem span_range_basis_eq_top :
     D.span_lattice_eq_top] at h
   exact h.symm
 
+/-- **The weight basis is linearly independent over `ℚ`.** -/
+theorem linearIndependent_basis :
+    LinearIndependent ℚ fun j => (D.basis j : D.carrier) :=
+  (LinearIndependent.iff_fractionRing ℤ ℚ).mp
+    (D.basis.linearIndependent.map' D.lattice.subtype.toIntLinearMap
+      (LinearMap.ker_eq_bot.mpr Subtype.val_injective))
+
+/-- **The weight basis as a rational basis of the representation space.** -/
+noncomputable def rationalBasis : Module.Basis (Fin D.dim) ℚ D.carrier :=
+  .mk D.linearIndependent_basis D.span_range_basis_eq_top.ge
+
+/-- The vectors of the rational basis are the vectors of the weight basis. -/
+@[simp]
+theorem rationalBasis_apply (j : Fin D.dim) : D.rationalBasis j = (D.basis j : D.carrier) := by
+  rw [rationalBasis, Module.Basis.mk_apply]
+
+/-- On the lattice, the rational coordinates are the integral coordinates in the weight basis. -/
+@[simp]
+theorem rationalBasis_repr_coe (m : D.lattice) (j : Fin D.dim) :
+    D.rationalBasis.repr (m : D.carrier) j = (D.basis.repr m j : ℚ) := by
+  have h : (m : D.carrier) = ∑ i, (D.basis.repr m i : ℚ) • D.rationalBasis i := by
+    conv_lhs => rw [← D.basis.sum_repr m]
+    simp only [AddSubgroup.val_finsetSum, AddSubgroup.coe_zsmul, rationalBasis_apply,
+      Int.cast_smul_eq_zsmul]
+  rw [h, Module.Basis.repr_sum_self]
+
 /-- **The numbered root generators act nilpotently.** Each of them raises weights by a nonzero
 root, and the representation is spanned by finitely many weight vectors. -/
 theorem isNilpotent_representation_rootGenerator (i : Fin t.rank ⊕ Fin t.rank) :

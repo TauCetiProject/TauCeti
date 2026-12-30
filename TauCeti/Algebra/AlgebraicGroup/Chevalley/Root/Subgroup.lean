@@ -417,46 +417,51 @@ theorem rootTorusSubgroup_le_iff (A : Type v) [CommRing A] (H : Subgroup (D.poin
 
 /-! ## The pinning equation -/
 
-/-- A torus point acts on a weight vector, whose weight `μ` lies in the weight lattice, by the
-value of the character given by the coordinates of `μ`. -/
-private theorem kostantTorusPoints_coordinateWeight_tmul (A : Type v) [CommRing A]
-    {μ : Fin t.rank → ℤ} (hμ : μ ∈ D.weightLattice) {m : D.lattice}
-    (hm : IsCartanWeightVector (t.lieBasis ht).h D.representation μ (m : D.carrier))
-    (s : Fin t.rank → Aˣ) (a : A) :
-    (kostantTorusPoints D.lattice D.basis D.coordinateWeight A s).val (a ⊗ₜ[ℤ] m) =
-      ((torusCharacter s (D.weightLatticeBasis.repr ⟨μ, hμ⟩) : A) * a) ⊗ₜ[ℤ] m := by
-  rw [kostantTorusPoints_apply,
-    basisWeightTorus_apply_of_repr_eq_zero (D.basis.baseChange A) D.coordinateWeight s
-      (μ := D.weightLatticeBasis.repr ⟨μ, hμ⟩) (m := a ⊗ₜ[ℤ] m) (fun x hx => ?_),
-    smul_tmul', smul_eq_mul]
-  have hne : D.weight x ≠ μ := by
-    rintro rfl
-    exact hx (D.coordinateWeight_def x)
-  rw [Module.Basis.baseChange_repr_tmul,
-    repr_eq_zero_of_isCartanWeightVector (t.lieBasis ht).h D.representation D.lattice D.basis
-      D.weight D.isCartanWeightVector_basis hm hne]
-  simp [Algebra.smul_def]
-
-/-- The pinning equation on the automorphisms of the base-changed lattice. -/
-private theorem kostantTorusPoints_mul_chevalleyRootSubgroup (γ : Fin t.numRoots) (A : Type v)
-    [CommRing A] (s : Fin t.rank → Aˣ) (u : A) :
-    kostantTorusPoints D.lattice D.basis D.coordinateWeight A s *
+/-- **The commutation of a diagonal torus with a root subgroup.** Let a split torus act diagonally
+on the weight basis through characters `wt`, which need not be the weights of the datum. If every
+divided power `e_γ⁽ⁿ⁾` of the root vector raises these characters by `n α`, then the torus point `s`
+moves past `x_γ(u)` at the cost of multiplying `u` by `α(s)`. -/
+theorem kostantTorusPoints_mul_chevalleyRootSubgroup {κ : Type*} [Fintype κ]
+    (wt : Fin D.dim → κ → ℤ) {α : κ → ℤ} (γ : Fin t.numRoots)
+    (hwt : ∀ (n : ℕ) (x y : Fin D.dim),
+      D.basis.repr (integralDividedPower (D.representation
+          (_root_.UniversalEnvelopingAlgebra.ι ℚ (t.chevalleySystem ht γ))) D.lattice n
+        (dividedPower_chevalleySystem_smul_mem D.representation D.lattice
+          D.representation_mem_lattice D.isNilpotent_representation_rootGenerator γ n)
+        (D.basis x)) y ≠ 0 → wt y = wt x + n • α)
+    (A : Type v) [CommRing A] (s : κ → Aˣ) (u : A) :
+    kostantTorusPoints D.lattice D.basis wt A s *
         chevalleyRootSubgroup D.representation D.lattice D.representation_mem_lattice
           D.isNilpotent_representation_rootGenerator γ (CommAlgCat.of ℤ A)
           (Multiplicative.ofAdd u) =
       chevalleyRootSubgroup D.representation D.lattice D.representation_mem_lattice
           D.isNilpotent_representation_rootGenerator γ (CommAlgCat.of ℤ A)
-          (Multiplicative.ofAdd ((torusCharacter s (D.coordinateRoot γ) : A) * u)) *
-        kostantTorusPoints D.lattice D.basis D.coordinateWeight A s := by
+          (Multiplicative.ofAdd ((torusCharacter s α : A) * u)) *
+        kostantTorusPoints D.lattice D.basis wt A s := by
   refine Units.ext ((D.basis.baseChange A).ext fun x => ?_)
   rw [Units.val_mul, Units.val_mul, mul_apply_eq_comp, mul_apply_eq_comp,
     Module.Basis.baseChange_apply, kostantTorusPoints_tmul_basis, chevalleyRootSubgroup_val,
     chevalleyRootSubgroup_val, toAdd_ofAdd, toAdd_ofAdd, baseChangeExp_tmul, baseChangeExp_tmul,
     map_sum]
   refine Finset.sum_congr rfl fun n _ => ?_
-  -- the `n`-th divided power of `e_γ` carries `b x` to a weight vector of weight `wt x + n γ`
-  have hμ : D.weight x + n • (t.simplyConnectedRootDatum ht).root γ ∈ D.weightLattice :=
-    add_mem (D.weight_mem_weightLattice x) (nsmul_mem (D.root_mem_weightLattice γ) n)
+  rw [kostantTorusPoints_apply,
+    basisWeightTorus_apply_of_repr_eq_zero (D.basis.baseChange A) wt s (μ := wt x + n • α)
+      (fun y hy => ?_),
+    smul_tmul', smul_eq_mul, torusCharacter_add, torusCharacter_nsmul]
+  · push_cast
+    ring_nf
+  · rw [Module.Basis.baseChange_repr_tmul, not_ne_iff.mp (mt (hwt n x y) hy), zero_smul]
+
+/-- The divided power `e_γ⁽ⁿ⁾` raises the coordinate weights of the datum by `n` times the
+coordinate root of `γ`. -/
+theorem coordinateWeight_eq_add_of_repr_integralDividedPower_ne_zero (γ : Fin t.numRoots)
+    (n : ℕ) (x y : Fin D.dim)
+    (h : D.basis.repr (integralDividedPower (D.representation
+          (_root_.UniversalEnvelopingAlgebra.ι ℚ (t.chevalleySystem ht γ))) D.lattice n
+        (dividedPower_chevalleySystem_smul_mem D.representation D.lattice
+          D.representation_mem_lattice D.isNilpotent_representation_rootGenerator γ n)
+        (D.basis x)) y ≠ 0) :
+    D.coordinateWeight y = D.coordinateWeight x + n • D.coordinateRoot γ := by
   have hw : IsCartanWeightVector (t.lieBasis ht).h D.representation
       (D.weight x + n • (t.simplyConnectedRootDatum ht).root γ)
       ((integralDividedPower (D.representation
@@ -467,18 +472,14 @@ private theorem kostantTorusPoints_mul_chevalleyRootSubgroup (γ : Fin t.numRoot
     rw [coe_integralDividedPower_apply]
     exact IsCartanWeightVector.integralDividedPower (t.chevalleySystem ht)
       (t.lie_lieBasis_h_chevalleySystem ht γ) (D.isCartanWeightVector_basis x) n
-  have hcoord : D.weightLatticeBasis.repr ⟨_, hμ⟩ =
-      D.weightLatticeBasis.repr ⟨D.weight x, D.weight_mem_weightLattice x⟩ +
-        n • D.weightLatticeBasis.repr ⟨_, D.root_mem_weightLattice γ⟩ := by
-    have hsum : (⟨_, hμ⟩ : D.weightLattice) =
-        ⟨D.weight x, D.weight_mem_weightLattice x⟩ + n • ⟨_, D.root_mem_weightLattice γ⟩ :=
-      rfl
-    rw [hsum, map_add, map_nsmul]
-  rw [D.kostantTorusPoints_coordinateWeight_tmul A hμ hw, hcoord, FunLike.coe_add,
-    FunLike.coe_smul, torusCharacter_add, torusCharacter_nsmul, ← coordinateWeight_def,
-    ← coordinateRoot_def]
-  push_cast
-  ring_nf
+  have hwt : D.weight y = D.weight x + n • (t.simplyConnectedRootDatum ht).root γ :=
+    not_ne_iff.mp (mt (repr_eq_zero_of_isCartanWeightVector (t.lieBasis ht).h D.representation
+      D.lattice D.basis D.weight D.isCartanWeightVector_basis hw) h)
+  have hsum : (⟨D.weight y, D.weight_mem_weightLattice y⟩ : D.weightLattice) =
+      ⟨D.weight x, D.weight_mem_weightLattice x⟩ + n • ⟨_, D.root_mem_weightLattice γ⟩ :=
+    Subtype.ext hwt
+  rw [coordinateWeight_def, hsum, map_add, map_nsmul, FunLike.coe_add, FunLike.coe_smul,
+    ← coordinateWeight_def, ← coordinateRoot_def]
 
 /-- **The pinning equation.** For every root `γ`, conjugation by the point of the torus of the
 datum with parameter `s` carries `x_γ(u)` to `x_γ(γ(s) u)`, where the value `γ(s)` of the root is
@@ -493,7 +494,8 @@ theorem torusPoints_conj_rootSubgroupPoints (γ : Fin t.numRoots) (A : Type v) [
   rw [Subgroup.coe_mul, Subgroup.coe_mul, coe_torusPoints,
     coe_rootSubgroupPoints, coe_rootSubgroupPoints,
     ← basisMatrix_kostantTorusPoints, ← map_mul, ← map_mul,
-    kostantTorusPoints_mul_chevalleyRootSubgroup]
+    D.kostantTorusPoints_mul_chevalleyRootSubgroup _ γ
+      (D.coordinateWeight_eq_add_of_repr_integralDividedPower_ne_zero γ)]
 
 /-- The actual torus normalizes the subgroup generated by all root subgroups. -/
 theorem range_torusPoints_le_normalizer_rootGenerated (A : Type v) [CommRing A] :
