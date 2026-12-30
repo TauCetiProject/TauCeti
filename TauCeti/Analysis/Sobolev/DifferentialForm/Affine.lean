@@ -13,8 +13,8 @@ import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.Affine
 import TauCeti.MeasureTheory.Function.Lp.Dilation
-import TauCeti.MeasureTheory.Function.Lp.Precomposition
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.Topology.Algebra.Module.Equiv.SMul
@@ -88,23 +88,12 @@ section Lp
 
 variable {U V : Set E} (hUV : MapsTo (fun x ↦ B x + b) U V)
 
-include hUV in
-private theorem map_restrict_affine_le (μ : Measure E) [μ.IsAddHaarMeasure] :
-    (μ.restrict U).map (fun x ↦ B x + b) ≤
-      ENNReal.ofReal |(B : E →L[ℝ] E).det|⁻¹ • μ.restrict V := by
-  have he : MeasurableEmbedding (fun x ↦ B x + b) :=
-    (measurableEmbedding_addRight b).comp B.toHomeomorph.toMeasurableEquiv.measurableEmbedding
-  have hmap : μ.map (fun x ↦ B x + b) = ENNReal.ofReal |(B : E →L[ℝ] E).det|⁻¹ • μ := by
-    simpa only [add_comm b, abs_inv, det_coe] using Measure.map_affine_addHaar_eq_smul μ B b
-  rw [← Measure.restrict_smul, ← hmap, he.restrict_map]
-  exact Measure.map_mono (Measure.restrict_mono hUV.subset_preimage le_rfl) he.measurable
-
 /-- Pullback of `Lᵖ` forms by `x ↦ B x + b`, with the linear part acting on each argument.
 The source and target may be arbitrary sets. -/
 def pullbackFormLp :
     Lp (Covector E k) p (μ.restrict V) →L[ℝ] Lp (Covector E k) p (μ.restrict U) :=
   (Covector.pullbackL k (B : E →L[ℝ] E)).compLpL p (μ.restrict U) ∘L
-    Lp.compOfMapLeSmul ℝ (by fun_prop) ENNReal.ofReal_ne_top (B.map_restrict_affine_le b hUV μ)
+    Lp.compOfMapLeSmul ℝ (by fun_prop) ENNReal.ofReal_ne_top (μ.map_restrict_affine_le B b hUV)
 
 /-- Almost everywhere, affine pullback is composition followed by covector pullback. -/
 theorem coeFn_pullbackFormLp (u : Lp (Covector E k) p (μ.restrict V)) :
@@ -113,25 +102,8 @@ theorem coeFn_pullbackFormLp (u : Lp (Covector E k) p (μ.restrict V)) :
   rw [pullbackFormLp, ContinuousLinearMap.comp_apply]
   refine ((Covector.pullbackL k (B : E →L[ℝ] E)).coeFn_compLpL _).trans ?_
   filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (by fun_prop) ENNReal.ofReal_ne_top
-    (B.map_restrict_affine_le b hUV μ) u] with x hx
+    (μ.map_restrict_affine_le B b hUV) u] with x hx
   exact congrArg (Covector.pullbackL k (B : E →L[ℝ] E)) hx
-
-include hUV in
-private theorem norm_le_of_ae_eq_affine_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {T : F →L[ℝ] F} {K : ℝ} (hT : ‖T‖ ≤ K) {u : Lp F p (μ.restrict V)}
-    {v : Lp F p (μ.restrict U)} (he : v =ᵐ[μ.restrict U] fun x ↦ T (u (B x + b))) :
-    ‖v‖ ≤ K * |(B : E →L[ℝ] E).det| ^ (-1 / p.toReal) * ‖u‖ := by
-  have hm := B.map_restrict_affine_le b hUV μ
-  have hle := Lp.norm_compOfMapLeSmul_le (𝕜 := ℝ) (by fun_prop) ENNReal.ofReal_ne_top hm u
-  rw [← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity),
-    Real.inv_rpow (abs_nonneg _), ← Real.rpow_neg (abs_nonneg _)] at hle
-  rw [mul_assoc]
-  refine (Lp.norm_le_mul_norm_of_ae_le_mul ?_).trans
-    (mul_le_mul_of_nonneg_left (by simpa [neg_div] using hle) ((norm_nonneg T).trans hT))
-  filter_upwards [he, Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (by fun_prop)
-    ENNReal.ofReal_ne_top hm u] with x hx hy
-  rw [hx, hy]
-  exact T.le_of_opNorm_le hT _
 
 /-- The degree-dependent affine scaling bound, valid also for `p = ∞`. -/
 theorem norm_pullbackFormLp_le (u : Lp (Covector E k) p (μ.restrict V)) :
@@ -183,7 +155,7 @@ theorem pullbackFormLp_pullbackFormLp (u : Lp (Covector E k) p (μ.restrict W)) 
       (B.trans A).pullbackFormLp (A b + a)
         (U := U) (by intro x hx; simpa [add_assoc] using hVW (hUV hx)) u := by
   have h := QuasiMeasurePreserving.of_map_le_smul (by fun_prop)
-    (B.map_restrict_affine_le b hUV μ)
+    (μ.map_restrict_affine_le B b hUV)
   apply Lp.ext
   refine (B.coeFn_pullbackFormLp b hUV _).trans (Filter.EventuallyEq.trans ?_
     ((B.trans A).coeFn_pullbackFormLp _ _ _).symm)
