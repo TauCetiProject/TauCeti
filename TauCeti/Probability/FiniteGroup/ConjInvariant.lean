@@ -40,15 +40,24 @@ above give, for a probability measure `μ` constant on conjugacy classes and eve
 `4 ‖μ^{*t} − U‖² ≤ ∑_{χ ≠ 1} χ(1)² |r_χ|^(2t)` on the total variation distance to the uniform law
 (`MeasureTheory.Measure.four_mul_sq_tvDist_mconvolutionPower_div_two_le`). Here
 `‖μ^{*t} − U‖ = tvDist μ^{*t} U / 2` is the total variation distance normalized to lie in `[0, 1]`,
-and `μ^{*t}` is the law after `t` steps of the random walk on `G` driven by `μ`. The modulus
+and `μ^{*t}` is the law after `t` steps of the random walk on `G` driven by `μ`. On a commutative
+group every measure is constant on conjugacy classes and every `χ(1)` is `1`, so the identity reads
+`|G| ∑_g (μ^{*t}(g) − 1/|G|)² = ∑_{χ ≠ 1} |μ̂(χ)|^(2t)`
+(`MeasureTheory.Measure.card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq_of_isMulCommutative`).
+The modulus
 `|r_χ|` is needed: `r_χ` need not be real, and on the cyclic group of order `3` with `μ` the point
-mass at a generator the squares `r_χ²` of the two nontrivial characters sum to `-1`.
+mass at a generator the squares `r_χ²` of the two nontrivial characters sum to `-1`. Constancy on
+conjugacy classes is needed too: for the point mass at `g` and `t = 1` the two sides of the identity
+are `|G| − 1` and `|G| / |C| − 1`, where `C` is the conjugacy class of `g`
+(`MeasureTheory.Measure.card_mul_sum_sq_dirac_sub_inv_card_eq`,
+`MeasureTheory.Measure.sum_ne_one_characterDegree_sq_mul_dirac`).
 
 ## References
 
 * L. Saloff-Coste, *Random walks on finite groups*, in H. Kesten (ed.), *Probability on discrete
   structures*, Encyclopaedia Math. Sci. 110, Springer, 2004, pp. 263–346: Theorem 9.1 on p. 326,
-  with the scalar form of the Fourier transform of a central measure on p. 325.
+  with the scalar form of the Fourier transform of a central measure on p. 325, and (8.3) on p. 317
+  for commutative groups.
 * P. Diaconis, *Group representations in probability and statistics*, IMS Lecture Notes 11
   (1988), Chapter 3.
 -/
@@ -225,5 +234,49 @@ theorem four_mul_sq_tvDist_mconvolutionPower_div_two_le (μ : Measure G) [IsProb
   have h := four_mul_sq_tvDist_div_two_le_re_plancherelSum (μ.mconvolutionPower t)
   rwa [← card_mul_sum_sq_sub_inv_card_eq_plancherelSum, Complex.ofReal_re,
     card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq μ hμ t] at h
+
+open scoped Classical in
+/-- **Plancherel's identity for convolution powers on a commutative group.** On a commutative
+finite group every measure is constant on conjugacy classes and every irreducible character has
+degree `1`, so for every probability measure `μ` and every `t`,
+`|G| ∑_g (μ^{*t}(g) − 1/|G|)² = ∑_{χ ≠ 1} |μ̂(χ)|^(2t)` with `μ̂(χ) = ∑_g μ(g) χ(g)`. -/
+theorem card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq_of_isMulCommutative
+    [IsMulCommutative G] (μ : Measure G) [IsProbabilityMeasure μ] (t : ℕ) :
+    (Fintype.card G : ℝ) * ∑ g, ((μ.mconvolutionPower t).real {g} - (Fintype.card G : ℝ)⁻¹) ^ 2 =
+      ∑ i with TauCeti.irreducibleCharacter ℂ i ≠ 1,
+        ‖∑ g, (μ.real {g} : ℂ) * TauCeti.irreducibleCharacter ℂ i g‖ ^ (2 * t) := by
+  rw [card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq μ
+    (fun g h ↦ by rw [mul_comm' h g, mul_inv_cancel_right]) t]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h1 : TauCeti.irreducibleCharacter ℂ i 1 = 1 :=
+    TauCeti.apply_one_eq_one_of_mem_irreducibleCharacters_of_isMulCommutative
+      (TauCeti.irreducibleCharacter_mem ℂ i)
+  have hd : TauCeti.characterDegree ℂ i = 1 := by
+    exact_mod_cast (TauCeti.irreducibleCharacter_one ℂ i).symm.trans h1
+  rw [h1, hd, div_one, Nat.cast_one, one_pow, one_mul]
+
+open scoped Classical in
+/-- **The character sum of Plancherel's identity for a point mass.** For the point mass at `g`, the
+sum of `χ(1)² |r_χ|²` over the nontrivial irreducible characters is `|G| / |C| - 1`, where `C` is
+the conjugacy class of `g`. The other side of the identity is `|G| - 1`
+(`MeasureTheory.Measure.card_mul_sum_sq_dirac_sub_inv_card_eq`), so the class function form fails
+when `C` has more than one element. -/
+theorem sum_ne_one_characterDegree_sq_mul_dirac (g : G) :
+    ∑ i with TauCeti.irreducibleCharacter (G := G) ℂ i ≠ 1,
+      (TauCeti.characterDegree ℂ i : ℝ) ^ 2 *
+        ‖(∑ x, ((dirac g).real {x} : ℂ) * TauCeti.irreducibleCharacter ℂ i x) /
+          TauCeti.irreducibleCharacter ℂ i 1‖ ^ 2 =
+      Nat.card G / Nat.card (ConjClasses.mk g).carrier - 1 := by
+  have hnorm := (ConjClasses.mk g).sum_norm_characterTable_sq
+  simp only [TauCeti.characterTable_apply] at hnorm
+  have h := TauCeti.sum_irreducibleCharacter_ne_one (G := G) ℂ fun χ ↦ ‖χ g‖ ^ 2
+  rw [hnorm, Pi.one_apply, norm_one, one_pow] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hd : (TauCeti.characterDegree (G := G) ℂ i : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (TauCeti.characterDegree_pos ℂ i).ne'
+  simp_rw [← Complex.real_smul, ← integral_fintype .of_finite, integral_dirac]
+  rw [TauCeti.irreducibleCharacter_one, norm_div, Complex.norm_natCast, div_pow,
+    mul_div_cancel₀ _ (pow_ne_zero 2 hd)]
 
 end MeasureTheory.Measure
