@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary
 
 /-!
@@ -51,24 +53,17 @@ private theorem one_sub_neg_inv_mul_cpow (hz : z ∈ slitPlane) (x : ℝ) (s : �
   have him : ((x : ℂ) + z).im = z.im := by simp
   have hzarg := mem_slitPlane_iff_arg.1 hz
   have harg : arg (x + z) + arg z⁻¹ ∈ Ioc (-π) π := by
-    rw [arg_inv, ite_eq_right hzarg.1]
-    have h₁ := arg_mem_Ioc z
-    have h₂ := arg_mem_Ioc (x + z)
-    rcases le_or_gt 0 z.im with h | h
-    · have h₃ := arg_nonneg_iff.2 h
-      have h₄ := arg_nonneg_iff.2 (him.symm ▸ h)
-      have h₅ := h₁.2.lt_of_ne hzarg.1
-      exact ⟨by linarith, by linarith [h₂.2]⟩
-    · have h₃ := arg_neg_iff.2 h
-      have h₄ := arg_neg_iff.2 (him.symm ▸ h)
-      exact ⟨by linarith [h₂.1], by linarith [h₁.1]⟩
+    by_cases h : z.im = 0
+    · have hzero := arg_eq_zero_iff.mpr ⟨((mem_slitPlane_iff.mp hz).resolve_right
+        (not_not.mpr h)).le, h⟩
+      rw [arg_inv, ite_eq_right hzarg.1, hzero, neg_zero, add_zero]
+      exact arg_mem_Ioc _
+    · refine Ioo_subset_Ioc_self (arg_add_arg_mem_Ioo_of_im_mul_nonpos
+        (mem_slitPlane_iff.mpr (.inr (him ▸ h))) (inv_mem_slitPlane_iff.mpr hz) ?_)
+      rw [him, inv_im, ← mul_div_assoc, mul_neg, ← sq]
+      exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (normSq_nonneg _)
   have hbase : 1 - -z⁻¹ * x = (x + z) * z⁻¹ := by field_simp; ring
   rw [hbase, mul_cpow harg, inv_cpow _ _ hzarg.1, cpow_neg]
-
-/-- For `z` in the slit plane, `1 + 1/z` is in the slit plane. -/
-private theorem one_sub_neg_inv_mem_slitPlane (hz : z ∈ slitPlane) : 1 - -z⁻¹ ∈ slitPlane := by
-  rw [sub_neg_eq_add, add_comm]
-  exact_mod_cast TauCeti.add_ofReal_mem_slitPlane (inv_mem_slitPlane_iff.2 hz) zero_le_one
 
 /-- Up to the constant `z^{−a−b}`, the integrand is that of Euler's integral for the
 hypergeometric function with parameters `a + b`, `a`, `a + b` at `−1/z`. -/
@@ -87,7 +82,9 @@ theorem intervalIntegrable_beta_div_add_cpow (ha : 0 < a.re) (hb : 0 < b.re)
     IntervalIntegrable (fun t : ℝ =>
       (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - 1) / (t + z) ^ (a + b)) volume 0 1 :=
   ((intervalIntegrable_eulerIntegrand (a + b) ha (by simpa using hb)
-    (one_sub_neg_inv_mem_slitPlane hz)).const_mul (z ^ (-(a + b)))).congr fun t _ =>
+    (z := -z⁻¹) (by simpa only [inv_neg] using
+      one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane (z := -z) (by rwa [neg_neg]))).const_mul
+        (z ^ (-(a + b)))).congr fun t _ =>
       (beta_div_add_cpow_eq hz t).symm
 
 /-- **DLMF 5.12.4**: for `Re a > 0`, `Re b > 0` and `z` in the slit plane,
@@ -95,7 +92,9 @@ theorem intervalIntegrable_beta_div_add_cpow (ha : 0 < a.re) (hb : 0 < b.re)
 theorem integral_beta_div_add_cpow (ha : 0 < a.re) (hb : 0 < b.re) (hz : z ∈ slitPlane) :
     ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - 1) / (t + z) ^ (a + b) =
       Gamma a * Gamma b / Gamma (a + b) * (1 + z) ^ (-a) * z ^ (-b) := by
-  have hz' := one_sub_neg_inv_mem_slitPlane hz
+  have hz' : 1 - -z⁻¹ ∈ slitPlane := by
+    simpa only [inv_neg] using
+      one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane (z := -z) (by rwa [neg_neg])
   have h : a.re < (a + b).re := by simpa using hb
   have hE := (regularizedGaussHypergeometric_eq_eulerIntegral hz' ha h).symm.trans
     (regularizedGaussHypergeometric_eq_one_sub_cpow_neg_div_Gamma (a + b) a hz')

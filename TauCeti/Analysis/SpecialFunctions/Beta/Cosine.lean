@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Vertical
+import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Fourier integrals of powers of the cosine and the sine
@@ -55,15 +58,11 @@ namespace Complex
 private theorem one_add_I_mul_tan_cpow_neg {t : ℝ} (ht : t ∈ Ioo (-(π / 2)) (π / 2)) (s : ℂ) :
     (1 + I * Real.tan t) ^ (-s) = (Real.cos t : ℂ) ^ s * exp (-(I * s * t)) := by
   have hc : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo ht
-  have hc' : (Real.cos t : ℂ) ≠ 0 := ofReal_ne_zero.2 hc.ne'
-  have hbase : 1 + I * Real.tan t = ((Real.cos t)⁻¹ : ℝ) * exp (t * I) := by
-    rw [exp_mul_I, Real.tan_eq_sin_div_cos]
-    push_cast at hc' ⊢
-    field_simp
-  have hlog : log (exp (t * I)) = t * I :=
-    log_exp (by simpa using (by linarith [ht.1, Real.pi_pos] : -π < t))
-      (by simpa using (by linarith [ht.2, Real.pi_pos] : t ≤ π))
-  rw [hbase, ofReal_mul_cpow (inv_nonneg.2 hc.le), cpow_def_of_ne_zero (exp_ne_zero _), hlog,
+  rw [mul_comm I, one_add_mul_I_eq_sqrt_mul_exp, Real.arctan_tan ht.1 ht.2,
+    inv_eq_iff_eq_inv.mp (Real.inv_sqrt_one_add_tan_sq hc), ofReal_mul_cpow (inv_nonneg.2 hc.le),
+    TauCeti.exp_cpow (z := t * I)
+      (by simpa using (by linarith [ht.1, Real.pi_pos] : -π < t))
+      (by simpa using (by linarith [ht.2, Real.pi_pos] : t ≤ π)),
     ofReal_inv, inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hc.le]; exact Real.pi_ne_zero.symm),
     cpow_neg, inv_inv]
   congr 2
@@ -134,14 +133,14 @@ theorem integral_cos_cpow_mul_cos {a : ℂ} (ha : 0 < a.re) (b : ℂ) :
   have hneg' : IntervalIntegrable (fun t => f (-t)) volume 0 (π / 2) := by
     simpa using hneg.symm.comp_sub_left 0
   -- The integrand is the average of `f t` and `f (-t)`.
-  have heven (t : ℝ) : (Real.cos t : ℂ) ^ (a - 1) * cos (b * t) = 2⁻¹ * (f t + f (-t)) := by
+  have heven (t : ℝ) : (Real.cos t : ℂ) ^ (a - 1) * cos (b * t) = 2⁻¹ * (f (-t) + f t) := by
     simp only [hf, Real.cos_neg, ofReal_neg, cos]
     ring_nf
   simp only [heven]
-  refine ⟨(hpos.add hneg').const_mul _, ?_⟩
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add hpos hneg',
-    intervalIntegral.integral_comp_neg, neg_zero, add_comm,
-    intervalIntegral.integral_add_adjacent_intervals hneg hpos, h]
+  refine ⟨(hneg'.add hpos).const_mul _, ?_⟩
+  rw [intervalIntegral.integral_const_mul,
+    ← intervalIntegral.integral_sub_integral_eq_integral_comp_neg_add hi (T := 0) (by simp),
+    neg_zero, intervalIntegral.integral_same, sub_zero, h]
   ring
 
 /-- **DLMF 5.12.6**, in reciprocal-Gamma form: for `Re a > 0` and every complex `b`,
