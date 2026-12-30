@@ -108,14 +108,16 @@ theorem logarithmicEnergy_circleMeasure (c : ℂ) {r : ℝ} (hr : r ≠ 0) :
 
 section
 
-variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
 
 /-- Integrating Hadamard's bound for the Vandermonde determinant: if `ν` is an atomless probability
 measure carried by `closedBall c R` with `log ‖z - w‖` integrable for `ν ⊗ ν`, then for every `n`,
 `N * ∫∫ log ‖z - w‖ ≤ N * log R + n * log √n`, where `N = n.choose 2` is the number of
 pairs. -/
-theorem _root_.MeasureTheory.card_mul_integral_log_dist_le {ν : Measure 𝕜} [IsProbabilityMeasure ν]
-    [NullSingletonClass ν] {c : 𝕜} {R : ℝ} (hν : ∀ᵐ x ∂ν, x ∈ closedBall c R)
+theorem _root_.MeasureTheory.card_mul_integral_log_dist_le [MeasurableEq 𝕜]
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+    [NullSingletonClass ν] {c : 𝕜} {R : ℝ}
+    (hν : ∀ᵐ x ∂ν, x ∈ closedBall c R)
     (hint : Integrable (fun p : 𝕜 × 𝕜 ↦ Real.log (dist p.1 p.2)) (ν.prod ν)) (n : ℕ) :
     (n.choose 2 : ℝ) * ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν ≤
       (n.choose 2 : ℝ) * Real.log R + n * Real.log √n := by
@@ -153,7 +155,8 @@ theorem _root_.MeasureTheory.card_mul_integral_log_dist_le {ν : Measure 𝕜} [
 
 /-- **The energy on a closed ball.** Every probability measure carried by the closed ball
 `closedBall c R` has logarithmic energy at least `-log R`. -/
-theorem neg_log_le_logarithmicEnergy {ν : ProbabilityMeasure 𝕜} {c : 𝕜} {R : ℝ}
+theorem neg_log_le_logarithmicEnergy [OpensMeasurableSpace 𝕜] {ν : ProbabilityMeasure 𝕜}
+    {c : 𝕜} {R : ℝ}
     (hν : (ν : Measure 𝕜) (closedBall c R)ᶜ = 0) :
     ((-Real.log R : ℝ) : EReal) ≤ ν.logarithmicEnergy := by
   by_cases htop : ν.logarithmicEnergy = ⊤

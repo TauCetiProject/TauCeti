@@ -137,13 +137,15 @@ variable {E : Type*} [NormedAddCommGroup E] {f : ℂ → E}
 /-- A function is integrable for `circleMeasure c r` if and only if it is circle integrable. -/
 theorem integrable_circleMeasure_iff :
     Integrable f (circleMeasure c r) ↔ CircleIntegrable f c r := by
-  rw [CircleIntegrable, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
+  rw [CircleIntegrable, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le,
+    IntegrableOn]
   by_cases hf : AEStronglyMeasurable f (circleMeasure c r)
   · rw [circleMeasure_def] at hf ⊢
     rw [integrable_smul_measure (by positivity) ENNReal.ofReal_ne_top]
     exact integrable_map_measure (hf.mono_ac (Measure.absolutelyContinuous_smul (by positivity)))
       (continuous_circleMap c r).aemeasurable
-  · exact iff_of_false (fun h ↦ hf h.1) fun h ↦ hf (aestronglyMeasurable_circleMeasure_iff.mpr h.1)
+  · exact iff_of_false (fun h ↦ hf h.aestronglyMeasurable) fun h ↦
+      hf (aestronglyMeasurable_circleMeasure_iff.mpr h.aestronglyMeasurable)
 
 /-- Integrals against `circleMeasure c r` are circle averages. -/
 theorem integral_circleMeasure [NormedSpace ℝ E] :
