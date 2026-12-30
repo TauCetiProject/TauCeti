@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Index.Map
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Neighbor.Basic
-import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.GroupTheory.Index.Pointwise
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -102,17 +100,6 @@ private theorem mem_toConjAct_S_inv_smul_iff {γ : SL(2, ℤ)} :
     γ ∈ ConjAct.toConjAct S⁻¹ • Γ ↔ S * γ * S⁻¹ ∈ Γ := by
   simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
 
-/-- Changing variables by `S` carries `S⁻¹ Γ S`-equivalent forms to `Γ`-equivalent forms. -/
-theorem normalizedOrbitRel_normalizedAction_S {X Y : BinaryQuadraticForm ℤ}
-    (h : normalizedOrbitRel (ConjAct.toConjAct S⁻¹ • Γ) X Y) :
-    normalizedOrbitRel Γ (X.normalizedAction (S : GL (Fin 2) ℤ))
-      (Y.normalizedAction (S : GL (Fin 2) ℤ)) := by
-  obtain ⟨γ, hγ, rfl⟩ := normalizedOrbitRel_iff.mp h
-  refine normalizedOrbitRel_iff.mpr ⟨S * γ * S⁻¹, mem_toConjAct_S_inv_smul_iff.mp hγ, ?_⟩
-  rw [← normalizedAction_mul, ← normalizedAction_mul, ← map_mul, ← map_mul]
-  congr 2
-  group
-
 variable (p Γ) in
 /-- **The reverse neighbors of a binary quadratic form.** For `g' = diag(1, p)`, the multiset of
 `Γ`-classes of the integral forms `M'⁻¹ · P`, one for each left coset `M' Γ` of the reverse double
@@ -130,7 +117,7 @@ noncomputable def reverseNeighbors
   ((P.normalizedAction ((S⁻¹ : SL(2, ℤ)) : GL (Fin 2) ℤ)).neighbors p
       (ConjAct.toConjAct S⁻¹ • Γ)).map
     (Quotient.map (fun X ↦ X.normalizedAction (S : GL (Fin 2) ℤ))
-      fun _ _ ↦ normalizedOrbitRel_normalizedAction_S)
+      fun _ _ ↦ normalizedOrbitRel_normalizedAction_normalizedAction_iff.mpr)
 
 variable [(diagConjSubgroup p (ConjAct.toConjAct S⁻¹ • Γ)).IsFiniteRelIndex
   (ConjAct.toConjAct S⁻¹ • Γ)] {P Q : BinaryQuadraticForm ℤ}
@@ -142,7 +129,7 @@ theorem reverseNeighbors_eq_map :
       ((P.normalizedAction ((S⁻¹ : SL(2, ℤ)) : GL (Fin 2) ℤ)).neighbors p
           (ConjAct.toConjAct S⁻¹ • Γ)).map
         (Quotient.map (fun X ↦ X.normalizedAction (S : GL (Fin 2) ℤ))
-          fun _ _ ↦ normalizedOrbitRel_normalizedAction_S) := by
+          fun _ _ ↦ normalizedOrbitRel_normalizedAction_normalizedAction_iff.mpr) := by
   rw [reverseNeighbors]
 
 /-- **Multiplicities of the reverse neighbors.** The class of `Q` occurs among the reverse neighbors
@@ -156,7 +143,7 @@ theorem count_reverseNeighbors [DecidableEq (Quotient (normalizedOrbitRel Γ))]
         (Quotient.mk _ (Q.normalizedAction ((S⁻¹ : SL(2, ℤ)) : GL (Fin 2) ℤ))) := by
   have hQ : Quotient.mk (normalizedOrbitRel Γ) Q =
       Quotient.map (fun X ↦ X.normalizedAction (S : GL (Fin 2) ℤ))
-        (fun _ _ ↦ normalizedOrbitRel_normalizedAction_S (Γ := Γ))
+        (fun _ _ ↦ normalizedOrbitRel_normalizedAction_normalizedAction_iff (Γ := Γ).mpr)
         (Quotient.mk _ (Q.normalizedAction ((S⁻¹ : SL(2, ℤ)) : GL (Fin 2) ℤ))) := by
     rw [Quotient.map_mk, map_inv, normalizedAction_inv_normalizedAction]
   rw [reverseNeighbors_eq_map, hQ, Multiset.count_map_eq_count']
@@ -164,13 +151,8 @@ theorem count_reverseNeighbors [DecidableEq (Quotient (normalizedOrbitRel Γ))]
   intro x y hxy
   induction x using Quotient.inductionOn with | h X => ?_
   induction y using Quotient.inductionOn with | h Y => ?_
-  obtain ⟨γ, hγ, hY : (X.normalizedAction _).normalizedAction _ = Y.normalizedAction _⟩ :=
-    normalizedOrbitRel_iff.mp (Quotient.exact hxy)
-  refine Quotient.sound (normalizedOrbitRel_iff.mpr ⟨S⁻¹ * γ * S, ?_, ?_⟩)
-  · rw [mem_toConjAct_S_inv_smul_iff]
-    simpa [mul_assoc] using hγ
-  · rw [← normalizedAction_normalizedAction_inv Y (S : GL (Fin 2) ℤ), ← hY, ← normalizedAction_mul,
-      ← normalizedAction_mul, ← map_inv, ← map_mul, ← map_mul]
+  exact Quotient.sound (normalizedOrbitRel_normalizedAction_normalizedAction_iff.mp
+    (Quotient.exact hxy))
 
 /-- **Membership in the reverse neighbors.** The class of `Q` is a reverse neighbor of `P`
 exactly when, over `ℚ`, `Q = (γ g' δ)⁻¹ · P` for some `γ, δ ∈ Γ` and `g' = diag(1, p)`, that is,
@@ -335,50 +317,6 @@ end Reciprocity
 section Card
 
 variable {N : ℕ}
-
-/-- **The reverse tame index is the forward one.** For `p ∤ N`, the tame index
-`[H' : H' ∩ g H' g⁻¹]` of the reduction `H'` of `S⁻¹ Γ S` modulo `N` equals the tame index
-`[H : H ∩ g H g⁻¹]` of the reduction `H` of `Γ`, for `g = diag(p, 1)`. Indeed `H' = s⁻¹ H s` for
-the reduction `s` of `S`, the first index is `[H : H ∩ g' H g'⁻¹]` for `g' = s g s⁻¹ = diag(1, p)`,
-`g' H g'⁻¹ = g⁻¹ H g` since `g' = p g⁻¹`, and `H` is finite. -/
-private theorem relIndex_conj_diag_toConjAct_S_inv_smul (hpN : p.Coprime N) :
-    (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]) •
-        ((ConjAct.toConjAct S⁻¹ • Γ).map
-          (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL).relIndex
-      (((ConjAct.toConjAct S⁻¹ • Γ).map
-        (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL) =
-    (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]) •
-        (Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL).relIndex
-      ((Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL) := by
-  have : NeZero N := ⟨by rintro rfl; exact hp.out.ne_one (Nat.coprime_zero_right p |>.mp hpN)⟩
-  -- the image of `Γ'` in `GL(2, ℤ/N)` is `Γ'.map (mapGL (ZMod N))`
-  have hmap (Γ' : Subgroup SL(2, ℤ)) : (Γ'.map (SpecialLinearGroup.map
-      (Int.castRingHom (ZMod N)))).map toGL = Γ'.map (mapGL (ZMod N)) := by
-    rw [Subgroup.map_map, mapGL, algebraMap_int_eq]
-  set H := Γ.map (mapGL (ZMod N))
-  set s := mapGL (ZMod N) S
-  set g := GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]
-  -- the image of `S⁻¹ Γ S` is `s⁻¹ H s`
-  have hH : (ConjAct.toConjAct S⁻¹ • Γ).map (mapGL (ZMod N)) = ConjAct.toConjAct s⁻¹ • H := by
-    ext x
-    rw [← map_inv, Matrix.SpecialLinearGroup.mem_conj_map_mapGL_iff, Subgroup.mem_map]
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      exact ⟨S * z * S⁻¹, mem_toConjAct_S_inv_smul_iff.mp hz, by group⟩
-    · rintro ⟨z, hz, rfl⟩
-      refine ⟨S⁻¹ * z * S⁻¹⁻¹, ?_, rfl⟩
-      rw [mem_toConjAct_S_inv_smul_iff]
-      simpa [mul_assoc] using hz
-  -- `s g s⁻¹ = diag(1, p) = g⁻¹ (p I₂)`, and scalars are central
-  have hg : ConjAct.toConjAct g • ConjAct.toConjAct s⁻¹ • H =
-      ConjAct.toConjAct s⁻¹ • ConjAct.toConjAct g⁻¹ • H := by
-    rw [smul_smul, smul_smul, ← map_mul, ← map_mul,
-      show g * s⁻¹ = s⁻¹ * (s * g * s⁻¹) by group, mapGL_S_mul_diagonal_mul_inv,
-      eq_inv_mul_of_mul_eq (diagGL_fin_two_mul_swap _ 1), ← mul_assoc,
-      Subgroup.conjAct_smul_mul_right_of_mem_normalizer _ _
-        (Subgroup.center_le_normalizer _ (TauCeti.scalar_mem_center _))]
-  rw [hmap, hmap, hH, hg, Subgroup.relIndex_pointwise_smul, map_inv ConjAct.toConjAct g,
-    Subgroup.relIndex_inv_smul_eq_relIndex_smul]
 
 variable [(diagConjSubgroup p (ConjAct.toConjAct S⁻¹ • Γ)).IsFiniteRelIndex
   (ConjAct.toConjAct S⁻¹ • Γ)] {P : BinaryQuadraticForm ℤ}
