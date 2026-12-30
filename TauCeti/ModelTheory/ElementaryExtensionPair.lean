@@ -18,7 +18,10 @@ finitely generated or `< κ`-generated ones yields `IsElementaryExtensionPairFG`
 
 This is the elementary counterpart of Mathlib's `FirstOrder.Language.IsExtensionPair` (which
 keeps `N` fixed and uses finitely generated partial isomorphisms): every extension pair is a
-finitely generated elementary extension pair (`IsExtensionPair.isElementaryExtensionPairFG`).
+finitely generated elementary extension pair (`IsExtensionPair.isElementaryExtensionPairFG`),
+and more generally any pair `(M, N)` with an elementary embedding `N ↪ₑ[L] N'` into an
+extension pair `(M, N')` is a finitely generated elementary extension pair
+(`IsExtensionPair.isElementaryExtensionPairFG_of_elementaryEmbedding`).
 Elementary extension pairs provide the standard back-and-forth-style criteria for quantifier
 elimination (van den Dries and Henson, *Model Theory*, Theorem 7.11).
 
@@ -162,17 +165,21 @@ theorem IsElementaryExtensionPair.fg {M : Type m} {N : Type n} [L.Structure M] [
   isElementaryExtensionPairCardinalLTGenerated_aleph0_iff.1
     (h.cardinalLTGenerated (κ := Cardinal.aleph0.{0}) le_rfl)
 
+/-- If `(M, N')` is an extension pair in the sense of `IsExtensionPair` and `e : N ↪ₑ[L] N'` is an
+elementary embedding, then `(M, N)` is a finitely generated elementary extension pair. -/
+theorem IsExtensionPair.isElementaryExtensionPairFG_of_elementaryEmbedding
+    {M : Type m} {N N' : Type n} [L.Structure M] [L.Structure N] [L.Structure N']
+    (h : L.IsExtensionPair M N') (e : N ↪ₑ[L] N') :
+    L.IsElementaryExtensionPairFG M N := by
+  intro f a
+  obtain ⟨g, ha, hfg⟩ := h ⟨f.val.codMap e.toEmbedding, by rw [dom_codMap]; exact f.property⟩ a
+  exact ⟨N', inferInstance, e, g, ha, extendsAlong_iff.2 hfg⟩
+
 /-- Every extension pair in the sense of `IsExtensionPair` is a finitely generated elementary
 extension pair, witnessed by the identity elementary embedding. -/
 theorem IsExtensionPair.isElementaryExtensionPairFG {M : Type m} {N : Type n}
     [L.Structure M] [L.Structure N] (h : L.IsExtensionPair M N) :
-    L.IsElementaryExtensionPairFG M N := by
-  intro f a
-  obtain ⟨g, ha, hfg⟩ := h f a
-  have hrefl : (ElementaryEmbedding.refl L N).toEmbedding = Embedding.refl L N := by
-    ext x
-    simp [ElementaryEmbedding.coe_toEmbedding]
-  exact ⟨N, inferInstance, ElementaryEmbedding.refl L N, g, ha,
-    hrefl ▸ extendsAlong_refl_iff.2 hfg⟩
+    L.IsElementaryExtensionPairFG M N :=
+  h.isElementaryExtensionPairFG_of_elementaryEmbedding (ElementaryEmbedding.refl L N)
 
 end FirstOrder.Language

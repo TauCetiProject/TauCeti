@@ -63,11 +63,13 @@ such as `∃ x, x = x`, holds exactly in the nonempty structures.
 
 `FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` and
 `FirstOrder.Language.Formula.exists_forall_realize_image_relabel_of_forall_realize_imp` transfer
-finite satisfiability: if every formula true at a tuple `a` is true at a tuple `b`, then finitely
-many formulas in further variables that have a common solution over `a` have one over `b` (also
-after relabelling parameters into a larger parameter type). This is how partial types with
-parameters move along elementary embeddings and along embeddings of substructures into models of
-a theory with quantifier elimination.
+finite satisfiability for formulas in finitely many additional variables `γ`: if every formula
+true at a tuple `a` is true at a tuple `b`, then any finite set of formulas in those finitely
+many additional variables `γ` that has a common solution over `a` has one over `b` (and any set
+of such formulas that is finitely satisfiable over `a` remains finitely satisfiable over `b`
+after relabelling parameters along a map `r : α → β`). This is how partial types in finitely many
+variables with parameters move along elementary embeddings and along embeddings of substructures
+into models of a theory with quantifier elimination.
 -/
 
 public section
@@ -272,8 +274,9 @@ theorem Formula.exists_forall_realize_of_forall_realize_imp {L : Language} {α �
   simpa using hab ((Formula.iInf fun φ : s => (φ : L.Formula (α ⊕ γ))).iExs γ) (by simpa using hs)
 
 /-- If every formula true at `a : α → M` is true at `b ∘ r : α → N`, then any set of formulas `Φ`
-in further variables `γ` that is finitely satisfiable over `a` remains finitely satisfiable over
-`b` after relabelling its parameters along `r : α → β`. -/
+in finitely many additional variables `γ` that is finitely satisfiable over `a` remains finitely
+satisfiable over `b` after relabelling its parameters along `r : α → β` (every finite subset of
+the relabelled image has a common realization in `N`). -/
 theorem Formula.exists_forall_realize_image_relabel_of_forall_realize_imp {L : Language}
     {α β γ M N : Type*} [L.Structure M] [L.Structure N] [Finite γ] {a : α → M} {b : β → N}
     {r : α → β} (hab : ∀ φ : L.Formula α, φ.Realize a → φ.Realize (b ∘ r))

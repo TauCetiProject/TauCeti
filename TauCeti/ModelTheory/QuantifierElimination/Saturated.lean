@@ -126,11 +126,10 @@ theorem hasQuantifierElimination_of_isSaturated_extend
   have hExt : L.IsExtensionPair M N' :=
     isExtensionPair_iff_exists_embedding_closure_singleton_sup.2 fun S hS φ m => by
       obtain ⟨g, hg⟩ := h M N' hN' S hS φ m
-      exact ⟨g.comp (Substructure.inclusion (sup_comm _ _).le), by rw [← hg]; ext x; rfl⟩
-  rw [isElementaryExtensionPairFG_iff]
-  intro f a
-  obtain ⟨g, ha, hfg⟩ :=
-    hExt ⟨f.val.codMap e.toEmbedding, by rw [PartialEquiv.dom_codMap]; exact f.property⟩ a
-  exact ⟨N', inferInstance, e, g, ha, PartialEquiv.extendsAlong_iff.2 hfg⟩
+      refine ⟨g.comp (Substructure.inclusion (sup_comm _ _).le), ?_⟩
+      rw [← hg]
+      ext x
+      simp only [Embedding.comp_apply, Substructure.coe_inclusion]
+  exact hExt.isElementaryExtensionPairFG_of_elementaryEmbedding e
 
 end FirstOrder.Language.Theory

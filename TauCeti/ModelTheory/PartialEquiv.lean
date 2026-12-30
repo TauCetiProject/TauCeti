@@ -319,26 +319,24 @@ theorem ExtendsAlong.trans_le {N' : Type*} [L.Structure N'] {f : M ≃ₚ[L] N} 
     f.ExtendsAlong e g' :=
   _root_.le_trans h hgg'
 
-/-- The domain of a partial equivalence is `< κ`-generated if and only if its codomain is. -/
-theorem dom_cardinalLTGenerated_iff_cod_cardinalLTGenerated (f : M ≃ₚ[L] N) {κ : Cardinal} :
-    f.dom.CardinalLTGenerated κ ↔ f.cod.CardinalLTGenerated κ := by
+/-- If the domain of a partial equivalence is `< κ`-generated, then so is its codomain. -/
+private theorem cod_cardinalLTGenerated_of_dom (f : M ≃ₚ[L] N) {κ : Cardinal}
+    (h : f.dom.CardinalLTGenerated κ) : f.cod.CardinalLTGenerated κ := by
   have hdom : (⊤ : L.Substructure f.dom).map f.dom.subtype.toHom = f.dom := by
     rw [← Hom.range_eq_map, Substructure.range_subtype]
   have hcod : (⊤ : L.Substructure f.cod).map f.cod.subtype.toHom = f.cod := by
     rw [← Hom.range_eq_map, Substructure.range_subtype]
   have heq : (⊤ : L.Substructure f.dom).map f.toEquiv.toHom = ⊤ := by
     rw [← Hom.range_eq_map, Equiv.toHom_range]
-  have heq' : (⊤ : L.Substructure f.cod).map f.toEquiv.symm.toHom = ⊤ := by
-    rw [← Hom.range_eq_map, Equiv.toHom_range]
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · have htop : (⊤ : L.Substructure f.dom).CardinalLTGenerated κ :=
-      Substructure.CardinalLTGenerated.of_map_injective f.dom.subtype.toHom
-        f.dom.subtype.injective (hdom.symm ▸ h)
-    exact hcod ▸ (heq ▸ htop.map f.toEquiv.toHom).map f.cod.subtype.toHom
-  · have htop : (⊤ : L.Substructure f.cod).CardinalLTGenerated κ :=
-      Substructure.CardinalLTGenerated.of_map_injective f.cod.subtype.toHom
-        f.cod.subtype.injective (hcod.symm ▸ h)
-    exact hdom ▸ (heq' ▸ htop.map f.toEquiv.symm.toHom).map f.dom.subtype.toHom
+  have htop : (⊤ : L.Substructure f.dom).CardinalLTGenerated κ :=
+    Substructure.CardinalLTGenerated.of_map_injective f.dom.subtype.toHom
+      f.dom.subtype.injective (hdom.symm ▸ h)
+  exact hcod ▸ (heq ▸ htop.map f.toEquiv.toHom).map f.cod.subtype.toHom
+
+/-- The domain of a partial equivalence is `< κ`-generated if and only if its codomain is. -/
+theorem dom_cardinalLTGenerated_iff_cod_cardinalLTGenerated (f : M ≃ₚ[L] N) {κ : Cardinal} :
+    f.dom.CardinalLTGenerated κ ↔ f.cod.CardinalLTGenerated κ :=
+  ⟨cod_cardinalLTGenerated_of_dom f, cod_cardinalLTGenerated_of_dom f.symm⟩
 
 end PartialEquiv
 
