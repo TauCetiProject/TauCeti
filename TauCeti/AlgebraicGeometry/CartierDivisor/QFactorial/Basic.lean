@@ -18,10 +18,11 @@ is the Weil divisor of a Cartier divisor, and `X` is *ℚ-factorial* if every We
 ℚ-Cartier. ℚ-factoriality is the condition under which intersection numbers with arbitrary Weil
 divisors make sense, and it holds when the local rings of `X` are unique factorization domains.
 
-A prime divisor `P` through a point `x` can be shown not to be ℚ-Cartier inside the local ring
-`𝒪_{X,x}`: if `m P` had a local equation `c` there, then `c` would divide the `m`-th power of every
-function vanishing on `P`. This is impossible if, on some integral subscheme through `x`, one such
-function restricts to a prime element that does not divide the restriction of another
+A prime divisor `P` through a point `x` with normal local ring `𝒪_{X,x}` can be shown not to be
+ℚ-Cartier inside that ring: if `m P` had a local equation `c` there, then, by normality, `c` would
+divide the `m`-th power of every function vanishing on `P`. This is impossible if, on
+some integral subscheme through `x`, one such function restricts to a prime element that does not
+divide the restriction of another
 (`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.not_isQCartier_ofPoint_of_prime_of_not_dvd`).
 
 ## Main definitions
