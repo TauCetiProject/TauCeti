@@ -30,6 +30,10 @@ common block collide, their multiplicities add up.
 
 * `TauCeti.AlgebraicGeometry.legsIdeal`: the ideal sheaf of the divisor `∑ a_i Γ_{x_i}` over the
   legs in a block;
+* `TauCeti.AlgebraicGeometry.legsIdeal_eq_prod_of_mem_block`: merging blocks multiplies the ideals;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.baseChange_legsIdeal`,
+  `TauCeti.AlgebraicGeometry.ModificationChain.eventually_isPoleBounded_legsIdeal`: base change of
+  bounds at the legs, and their existence for every chain;
 * `TauCeti.AlgebraicGeometry.BDGrassmannian.Point.IsPoleBounded`: points with bounded poles;
 * `TauCeti.AlgebraicGeometry.bdGrassmannianBounded`: the subfunctor of points with bounded poles;
 * `TauCeti.AlgebraicGeometry.bdGrassmannianBounded_zero`: the points without poles are the unit
@@ -133,6 +137,33 @@ lemma legsIdeal_comp_index [DecidableEq J] (ζ : I → J) (q : J → Fin k) (y :
   ext i
   simp_all
 
+/-- If block `j` consists of the single leg `x_i`, the ideal of the legs in this block is the
+`a i`-th power of the ideal of the graph of `x_i`. -/
+lemma legsIdeal_eq_pow {p : I → Fin k} (x : I → (T ⟶ Over.mk f)) (a : I → ℕ) {i : I} {j : Fin k}
+    (hj : ∀ i', p i' = j ↔ i' = i) : legsIdeal p x a j = (graphSection (x i)).ker ^ a i := by
+  classical
+  simp only [legsIdeal_def, hj, Finset.prod_filter, Finset.prod_ite_eq', Finset.mem_univ, ite_true]
+
+/-- **Merging blocks multiplies the ideals of the legs.** If the blocks `l` of `c` with
+`s j ≤ l < s (j + 1)` are merged into the block `j` of `d`, the ideal of the legs in the block `j`
+of `d` is the product of the ideals of the legs in these blocks of `c`. -/
+lemma legsIdeal_eq_prod_of_mem_block {m : ℕ} {c : I → Fin k} {d : I → Fin m}
+    (x : I → (T ⟶ Over.mk f)) (a : I → ℕ) (s : Fin (m + 1) →o Fin (k + 1))
+    (hcd : ∀ i, s (d i).castSucc ≤ (c i).castSucc ∧ (c i).castSucc < s (d i).succ) (j : Fin m) :
+    legsIdeal d x a j =
+      ∏ l with s j.castSucc ≤ l.castSucc ∧ l.castSucc < s j.succ, legsIdeal c x a l := by
+  classical
+  simp only [legsIdeal_def]
+  rw [← Finset.prod_fiberwise_of_maps_to (g := c)
+    (t := {l | s j.castSucc ≤ l.castSucc ∧ l.castSucc < s j.succ})
+    fun i hi ↦ by simpa [← (Finset.mem_filter.mp hi).2] using hcd i]
+  refine Finset.prod_congr rfl fun l hl ↦ Finset.prod_congr ?_ fun _ _ ↦ rfl
+  ext i
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
+  rintro rfl
+  -- The intervals `[s j, s (j + 1))` for distinct `j` are disjoint.
+  exact s.monotone.eq_of_castSucc_le_and_lt_succ (hcd i) (Finset.mem_filter.mp hl).2
+
 /-- If `f` is separated and smooth of relative dimension one, the ideal of the legs is the ideal
 sheaf of a relative effective Cartier divisor. -/
 lemma isRelativeEffectiveCartier_legsIdeal [IsSeparated f] [SmoothOfRelativeDimension 1 f]
@@ -142,7 +173,53 @@ lemma isRelativeEffectiveCartier_legsIdeal [IsSeparated f] [SmoothOfRelativeDime
     (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
       (graphSection_fst (x i))) _
 
+/-- The ideal of the legs commutes with base change along `φ : T' ⟶ T` also as a line bundle: the
+canonical morphism from the pullback of the ideal sheaf to the ideal sheaf of the inverse image is
+an isomorphism. -/
+theorem isIso_pullbackSheafHom_legsIdeal [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    (p : I → Fin k) (φ : T' ⟶ T) (x : I → (T ⟶ Over.mk f)) (a : I → ℕ) (j : Fin k) :
+    IsIso ((legsIdeal p x a j).pullbackSheafHom (baseChangeMap f φ)) :=
+  Scheme.IdealSheafData.isIso_pullbackSheafHom _ _
+    (isRelativeEffectiveCartier_legsIdeal p x a j).isEffectiveCartier
+    (legsIdeal_comp p φ x a j ▸ (isRelativeEffectiveCartier_legsIdeal p _ a j).isEffectiveCartier)
+
 end LegsIdeal
+
+section Chain
+
+variable {p : I → Fin k} {n : ℕ} {T T' : Over B} {x : I → (T ⟶ Over.mk f)} {a b : I → ℕ}
+  {C : ModificationChain n (legsCompl p x)} [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+
+/-- **Base change of bounds at the legs.** If the poles of a chain of modifications on `T ×_B X` are
+bounded by multiplicities at the legs `x_i`, then those of its pullback along `φ × id_X`, for
+`φ : T' ⟶ T`, are bounded by the same multiplicities at the legs `φ ≫ x_i`. -/
+theorem ModificationChain.isPoleBounded.baseChange_legsIdeal
+    (hC : isPoleBounded (legsIdeal p x a) (legsIdeal p x b) C) (φ : T' ⟶ T)
+    {W : Fin k → (Limits.pullback T'.hom f).Opens}
+    (hW : ∀ j, W j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl p x j) :
+    isPoleBounded (legsIdeal p (fun i ↦ φ ≫ x i) a) (legsIdeal p (fun i ↦ φ ≫ x i) b)
+      ((ModificationChain.pullback (baseChangeMap f φ) hW).obj C) := by
+  have := isIso_pullbackSheafHom_legsIdeal p φ x a
+  have := isIso_pullbackSheafHom_legsIdeal p φ x b
+  rw [funext (legsIdeal_comp p φ x a), funext (legsIdeal_comp p φ x b)]
+  exact hC.pullback (baseChangeMap f φ) hW
+
+variable (C) in
+/-- **The poles at the legs are bounded** if `T ×_B X` is quasi-compact: those of a chain of
+modifications and of the inverse modifications are bounded by `m ∑ Γ_{x_i}` for all sufficiently
+large `m`. -/
+theorem ModificationChain.eventually_isPoleBounded_legsIdeal
+    [CompactSpace ↥(Limits.pullback T.hom f)] :
+    ∀ᶠ m : ℕ in Filter.atTop,
+      isPoleBounded (legsIdeal p x fun _ ↦ m) (legsIdeal p x fun _ ↦ m) C := by
+  have h := C.eventually_isPoleBounded_pow (I := legsIdeal p x 1)
+    (fun j ↦ (isRelativeEffectiveCartier_legsIdeal p x 1 j).isEffectiveCartier.fg_ideal)
+    fun j ↦ (compl_support_legsIdeal_one p x j).le
+  refine h.mono fun m hm ↦ ?_
+  have hm' : (fun _ ↦ m) = m • (1 : I → ℕ) := by ext; simp
+  rwa [hm', funext (legsIdeal_nsmul p x m 1)]
+
+end Chain
 
 namespace BDGrassmannian
 
@@ -198,16 +275,8 @@ variable [IsSeparated f] [SmoothOfRelativeDimension 1 f]
 theorem Point.IsPoleBounded.map {c : Point f p n T} (hc : c.IsPoleBounded a b) (φ : T' ⟶ T) :
     (c.map φ).IsPoleBounded a b := by
   obtain ⟨x, C, rfl⟩ := c.exists_mk_eq
-  -- The ideals of the legs and their inverse images are ideals of effective Cartier divisors.
-  have h (e : I → ℕ) (j : Fin k) :
-      IsIso ((legsIdeal p x e j).pullbackSheafHom (baseChangeMap f φ)) :=
-    Scheme.IdealSheafData.isIso_pullbackSheafHom _ _
-      (isRelativeEffectiveCartier_legsIdeal p x e j).isEffectiveCartier
-      (legsIdeal_comp p φ x e j ▸
-        (isRelativeEffectiveCartier_legsIdeal p _ e j).isEffectiveCartier)
-  rw [map_mk, isPoleBounded_mk, baseChange_def, funext (legsIdeal_comp p φ x a),
-    funext (legsIdeal_comp p φ x b)]
-  exact (isPoleBounded_mk.mp hc).pullback (baseChangeMap f φ) _
+  rw [map_mk, isPoleBounded_mk, baseChange_def]
+  exact (isPoleBounded_mk.mp hc).baseChange_legsIdeal φ _
 
 end BDGrassmannian
 
@@ -272,12 +341,8 @@ theorem eventually_mem_bdGrassmannianBounded {T : (Over B)ᵒᵖ}
     [CompactSpace ↥(pullback T.unop.hom f)] (c : (bdGrassmannian f p n).obj T) :
     ∀ᶠ m : ℕ in Filter.atTop, c ∈ (bdGrassmannianBounded f p n (fun _ ↦ m) fun _ ↦ m).obj T := by
   obtain ⟨x, C, rfl⟩ := Point.exists_mk_eq c
-  have h := C.toModificationChain.eventually_isPoleBounded_pow (I := legsIdeal p x 1)
-    (fun j ↦ (isRelativeEffectiveCartier_legsIdeal p x 1 j).isEffectiveCartier.fg_ideal)
-    fun j ↦ (compl_support_legsIdeal_one p x j).le
-  refine h.mono fun m hm ↦ mem_bdGrassmannianBounded_obj_iff.mpr (Point.isPoleBounded_mk.mpr ?_)
-  have hm' : (fun _ ↦ m) = m • (1 : I → ℕ) := by ext; simp
-  rwa [hm', funext (legsIdeal_nsmul p x m 1)]
+  exact C.toModificationChain.eventually_isPoleBounded_legsIdeal.mono fun m hm ↦
+    mem_bdGrassmannianBounded_obj_iff.mpr (Point.isPoleBounded_mk.mpr hm)
 
 /-- **The subfunctors with bounded poles exhaust the Beilinson–Drinfeld Grassmannian** on test
 schemes `T` for which `T ×_B X` is quasi-compact. -/
