@@ -154,7 +154,11 @@ theorem Embedding.ofModelsAtomicDiagram_eq_ofModelsElementaryDiagram
     letI : N ⊨ L.atomicDiagram M := hN.mono (L.atomicDiagram_subset_elementaryDiagram M)
     Embedding.ofModelsAtomicDiagram L M N =
       (ElementaryEmbedding.ofModelsElementaryDiagram L M N).toEmbedding := by
+  let : N ⊨ L.atomicDiagram M := hN.mono (L.atomicDiagram_subset_elementaryDiagram M)
   ext m
+  rw [Embedding.coe_ofModelsAtomicDiagram, ElementaryEmbedding.coe_toEmbedding,
+    ElementaryEmbedding.ofModelsElementaryDiagram_toFun]
+  -- `L.con m` is `Sum.inr m` by definition, and the coercion `Constants → N` is `constantMap`.
   rfl
 
 /-- If an `L`-embedding `f : M ↪[L] N` sends each element `m : M` to the interpretation of the

@@ -113,8 +113,11 @@ theorem IsComplete.realize_embedding_of_union_atomicDiagram
     f.model_onTheory_union_atomicDiagram T
   have hMN : M ≅[L[[M]]] N := h.models_elementarily_equivalent M N
   have : N ⊨ L.elementaryDiagram M := hMN.theory_model
-  have hcoe : ⇑(ElementaryEmbedding.ofModelsElementaryDiagram L M N) = f :=
-    funext fun m => coe_con_constantsOn_structure (L := L) f m
+  have hcoe : ⇑(ElementaryEmbedding.ofModelsElementaryDiagram L M N) = f := by
+    have hdiag := congrArg DFunLike.coe
+      (Embedding.ofModelsAtomicDiagram_eq_ofModelsElementaryDiagram L M (N := N))
+    rw [Embedding.coe_ofModelsAtomicDiagram, ElementaryEmbedding.coe_toEmbedding] at hdiag
+    exact hdiag.symm.trans (funext fun m => coe_con_constantsOn_structure (L := L) f m)
   rw [← hcoe]
   exact (ElementaryEmbedding.ofModelsElementaryDiagram L M N).map_formula φ x
 

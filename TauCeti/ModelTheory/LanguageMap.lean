@@ -487,14 +487,13 @@ def Embedding.toWithConstants {L : Language} {M N γ : Type*} [L.Structure M] [L
     | _, .inl g => by
       rw [withConstants_funMap_sumInl, withConstants_funMap_sumInl]
       exact f.map_fun' g x
-    | 0, .inr c =>
-      let c' : γ := c
-      have hM : Structure.funMap (L := L[[γ]]) (M := M) (n := 0) (L.con c') x = (L.con c' : M) :=
-        funMap_eq_coe_constants
-      have hN : Structure.funMap (L := L[[γ]]) (M := N) (n := 0) (L.con c') (f.toFun ∘ x) =
-          (L.con c' : N) :=
-        funMap_eq_coe_constants
-      (congrArg f.toFun hM).trans ((hf c').trans hN.symm)
+    | 0, .inr c => by
+      -- `(constantsOn γ).Functions 0` is definitionally `γ`, `L.con (c : γ)` is `Sum.inr c`,
+      -- and `f.toFun` is `⇑f`.
+      change f (Structure.funMap (L := L[[γ]]) (L.con (c : γ)) x) =
+        Structure.funMap (L := L[[γ]]) (L.con (c : γ)) (f ∘ x)
+      rw [funMap_eq_coe_constants, funMap_eq_coe_constants]
+      exact hf c
     | _ + 1, .inr c => isEmptyElim c
   map_rel' {n} R x :=
     match n, R with
