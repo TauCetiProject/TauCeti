@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Analytic.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
@@ -204,6 +205,23 @@ theorem deriv_deriv_quadratic (a b c t : 𝕜) :
     funext fun s ↦ (hasDerivAt_quadratic a b c s).deriv
   rw [h]
   simp
+
+/-- First and second derivatives after precomposition with squaring. -/
+theorem _root_.ContDiffAt.deriv_comp_sq {u : 𝕜 → 𝕜} {z : 𝕜} (hu : ContDiffAt 𝕜 2 u (z ^ 2)) :
+    deriv (fun y ↦ u (y ^ 2)) z = 2 * z * deriv u (z ^ 2) ∧
+      deriv (deriv fun y ↦ u (y ^ 2)) z =
+        2 * deriv u (z ^ 2) + 4 * z ^ 2 * deriv (deriv u) (z ^ 2) := by
+  have hs : ContDiffAt 𝕜 2 (fun y : 𝕜 ↦ y ^ 2) z := by fun_prop
+  have hd : deriv (fun y : 𝕜 ↦ y ^ 2) = fun y ↦ 2 * y := by
+    ext y
+    simp
+  constructor
+  · simpa [mul_comm, Function.comp_def] using! ((hu.differentiableAt (by decide)).hasDerivAt.comp z
+      (hasDerivAt_pow 2 z)).deriv
+  · have h := iteratedDeriv_comp_two (f := fun y : 𝕜 ↦ y ^ 2) hu hs
+    simp only [iteratedDeriv_succ, iteratedDeriv_zero, hd, Function.comp_def] at h
+    rw [h, ((hasDerivAt_id' z).const_mul 2).deriv]
+    ring
 
 /-- Subtracting a quadratic subtracts its exact second derivative. -/
 theorem _root_.ContDiffAt.deriv_deriv_sub_quadratic {B : 𝕜 → 𝕜} {t : 𝕜}

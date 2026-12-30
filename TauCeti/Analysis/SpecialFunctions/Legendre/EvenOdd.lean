@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
 public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Ferrers
-import Mathlib.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Quadratic.Values
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Values
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 import TauCeti.Analysis.SpecialFunctions.Legendre.Wronskian
 
@@ -34,11 +34,9 @@ The value at `0` is Bailey's value of the Gauss function at `1/2`. The derivativ
 
 ## Main results
 
-* `Complex.regularizedGaussHypergeometric_self_one_sub_one_half`: Bailey's summation theorem for
-  the regularized Gauss function, for all parameters.
 * `Complex.ferrersP_zero`, `Complex.deriv_ferrersP_zero`: the value and the derivative of
   `ferrersP ν μ` at `0`.
-* `Complex.legendreEquation_one_sub_sq_cpow_mul`: the associated Legendre equation for
+* `AnalyticAt.legendreEquation_one_sub_sq_cpow_mul`: the associated Legendre equation for
   `(1 - z²)^{-μ/2} g(z)` in terms of an equation for `g`.
 * `Complex.legendreEquation_even`, `Complex.legendreEquation_odd`: the even and the odd solution.
 * `Complex.ferrersP_eq_even_add_odd`: the expansion of `ferrersP ν μ` in these, for all `ν`, `μ`.
@@ -66,33 +64,6 @@ local notation "𝐅" => regularizedGaussHypergeometric
 
 /-! ### Values at the origin -/
 
-/-- **Bailey's summation theorem** (DLMF 15.4.30) for the regularized Gauss function:
-`𝐅(a, 1 - a; c; 1/2) = 2^{1-c} √π / (Γ((a + c)/2) Γ((c - a + 1)/2))` for all `a` and `c`. -/
-theorem regularizedGaussHypergeometric_self_one_sub_one_half (a c : ℂ) :
-    𝐅 a (1 - a) c (1 / 2) =
-      2 ^ (1 - c) * √π * (Gamma ((a + c) / 2))⁻¹ * (Gamma ((c - a + 1) / 2))⁻¹ := by
-  -- Both sides are entire in `c`, and they agree for `0 < re c`.
-  have hl : Differentiable ℂ fun c ↦ 𝐅 a (1 - a) c (1 / 2) :=
-    (differentiable_const a).regularizedGaussHypergeometric (differentiable_const (1 - a))
-      differentiable_id (1 / 2)
-  have hr : Differentiable ℂ fun c : ℂ ↦
-      2 ^ (1 - c) * (√π : ℂ) * (Gamma ((a + c) / 2))⁻¹ * (Gamma ((c - a + 1) / 2))⁻¹ := by
-    refine ((((differentiable_id.const_sub 1).const_cpow (Or.inl two_ne_zero)).mul_const _).mul
-      (differentiable_one_div_Gamma.comp ?_)).mul (differentiable_one_div_Gamma.comp ?_) <;>
-    fun_prop
-  refine congrFun (AnalyticOnNhd.eq_of_eventuallyEq (z₀ := 1)
-    (hl.differentiableOn.analyticOnNhd isOpen_univ)
-    (hr.differentiableOn.analyticOnNhd isOpen_univ) ?_) c
-  filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds
-    (show (0 : ℝ) < (1 : ℂ).re by simp)] with c hc
-  have hc' := ne_neg_natCast_of_re_pos hc
-  have h := ordinaryHypergeometric_self_one_sub_one_half (a := a) hc'
-  rw [← gaussHypergeometric_eq_ordinaryHypergeometric _ _ hc' (by norm_num),
-    gaussHypergeometric_def] at h
-  refine mul_left_cancel₀ (Gamma_ne_zero hc') (h.trans ?_)
-  rw [div_eq_mul_inv, mul_inv]
-  ring
-
 /-- The value of the Ferrers function of the first kind at `0` (DLMF 14.5.1), for all `ν`, `μ`. -/
 theorem ferrersP_zero (ν μ : ℂ) :
     ferrersP ν μ 0 = 2 ^ μ * √π * (Gamma (ν / 2 - μ / 2 + 1))⁻¹ *
@@ -103,19 +74,6 @@ theorem ferrersP_zero (ν μ : ℂ) :
     show (1 - μ - (ν + 1) + 1) / 2 = 1 / 2 - ν / 2 - μ / 2 by ring] at h
   simpa [ferrersP_def] using h
 
-/-- A contiguous relation at `1/2`: for `a + b = 1`, the derivative of `𝐅(a, b; c; ·)` at `1/2` in
-terms of the values of `𝐅(a, b; c; ·)` and `𝐅(a + 1, b - 1; c; ·)` there. -/
-private theorem half_mul_deriv_regularizedGaussHypergeometric_one_half (a c : ℂ) :
-    1 / 2 * (a * (1 - a) * 𝐅 (a + 1) (1 - a + 1) (c + 1) (1 / 2)) =
-      (1 - c) * 𝐅 a (1 - a) c (1 / 2) + (c + a - 1) * 𝐅 (a + 1) (1 - a - 1) c (1 / 2) := by
-  have h₁ := regularizedGaussHypergeometric_contiguous_a_sub_one (a + 1) (1 - a) c (1 / 2)
-  have h₂ := regularizedGaussHypergeometric_contiguous_a_sub_one (1 - a) (a + 1) c (1 / 2)
-  have h₃ := regularizedGaussHypergeometric_shift_a a (1 - a) c (1 / 2)
-  rw [add_sub_cancel_right] at h₁
-  rw [regularizedGaussHypergeometric_comm (1 - a + 1), regularizedGaussHypergeometric_comm (1 - a),
-    regularizedGaussHypergeometric_comm (1 - a - 1)] at h₂
-  linear_combination h₂ - h₁ + a * h₃
-
 /-- The derivative of the Ferrers function at `0` is `(μ - ν - 1)` times the value at `0` for the
 degree `ν + 1`. -/
 theorem deriv_ferrersP_zero_eq_mul_ferrersP_add_one (ν μ : ℂ) :
@@ -124,7 +82,8 @@ theorem deriv_ferrersP_zero_eq_mul_ferrersP_add_one (ν μ : ℂ) :
   have hF := (hasDerivAt_regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ)
     (z := (1 - 0) / 2) (one_sub_one_sub_div_two_mem_slitPlane_iff.2 (by simp))).comp (0 : ℂ)
       (((hasDerivAt_id' (0 : ℂ)).const_sub 1).div_const 2)
-  have h := half_mul_deriv_regularizedGaussHypergeometric_one_half (ν + 1) (1 - μ)
+  have h := regularizedGaussHypergeometric_contiguous_a_add_one_b_sub_one
+    (ν + 1) (1 - (ν + 1)) (1 - μ) (1 / 2)
   rw [show 1 - (ν + 1) = -ν by ring] at h
   rw [funext (ferrersP_def ν μ), ferrersP_def, neg_add']
   refine (hp.mul hF).deriv.trans ?_
@@ -145,10 +104,12 @@ theorem deriv_ferrersP_zero (ν μ : ℂ) :
 
 /-! ### The even and the odd solution of the associated Legendre equation -/
 
-/-- Removal of the factor `(1 - z²)^{-μ/2}` from the associated Legendre equation. If `g` solves
+/-- Removal of the factor `(1 - z²)^{-μ/2}` from the associated Legendre equation. Suppose `g` is
+analytic at `z` and `1 - z² ∈ slitPlane`. If `g` solves
 `(1 - z²) g'' - 2 (1 - μ) z g' + (ν + μ) (ν - μ + 1) g = 0` at `z`, then `(1 - z²)^{-μ/2} g(z)`
 solves the associated Legendre equation of degree `ν` and order `μ` at `z`. -/
-theorem legendreEquation_one_sub_sq_cpow_mul {ν μ z : ℂ} {g : ℂ → ℂ} (hg : AnalyticAt ℂ g z)
+theorem _root_.AnalyticAt.legendreEquation_one_sub_sq_cpow_mul {ν μ z : ℂ} {g : ℂ → ℂ}
+    (hg : AnalyticAt ℂ g z)
     (hz : 1 - z ^ 2 ∈ slitPlane)
     (h : (1 - z ^ 2) * deriv^[2] g z - 2 * (1 - μ) * z * deriv g z +
       (ν + μ) * (ν - μ + 1) * g z = 0) :
@@ -163,71 +124,31 @@ theorem legendreEquation_one_sub_sq_cpow_mul {ν μ z : ℂ} {g : ℂ → ℂ} (
     refine ((hsq y).cpow_const hy).congr_deriv ?_
     rw [cpow_sub _ _ (slitPlane_ne_zero hy), cpow_one]
     ring
-  have hd {y : ℂ} (hy : 1 - y ^ 2 ∈ slitPlane) (hgy : AnalyticAt ℂ g y) : HasDerivAt w
-      ((1 - y ^ 2) ^ (-μ / 2) * (deriv g y + μ * y / (1 - y ^ 2) * g y)) y :=
-    ((hp hy).mul hgy.differentiableAt.hasDerivAt).congr_deriv (by ring)
-  have hev : deriv w =ᶠ[𝓝 z] fun y ↦
-      (1 - y ^ 2) ^ (-μ / 2) * (deriv g y + μ * y / (1 - y ^ 2) * g y) := by
-    filter_upwards [(by fun_prop : ContinuousAt (fun y : ℂ ↦ 1 - y ^ 2) z).eventually_mem
-      (isOpen_slitPlane.mem_nhds hz), hg.eventually_analyticAt] with y hy hgy
-    exact (hd hy hgy).deriv
+  let p := fun y : ℂ ↦ (1 - y ^ 2) ^ (-μ / 2)
+  have ha : AnalyticAt ℂ p z := AnalyticAt.cpow (by fun_prop) analyticAt_const hz
+  have hev : ∀ᶠ y in 𝓝 z, HasDerivAt p (p y * (μ * y / (1 - y ^ 2))) y :=
+    ((by fun_prop : ContinuousAt (fun y : ℂ ↦ 1 - y ^ 2) z).eventually_mem
+      (isOpen_slitPlane.mem_nhds hz)).mono fun _ hy ↦ hp hy
   have hz₀ := slitPlane_ne_zero hz
   have hq := ((hasDerivAt_id' z).const_mul μ).fun_div (hsq z) hz₀
-  have hd₂ := (hp hz).fun_mul (hg.deriv.differentiableAt.hasDerivAt.fun_add
-    (hq.fun_mul hg.differentiableAt.hasDerivAt))
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id] at h ⊢
-  rw [hev.deriv_eq, hd₂.deriv, hev.eq_of_nhds]
+  have hp₂ := TauCeti.hasDerivAt_deriv_of_eventually_hasDerivAt_mul
+    (ℓ := fun y ↦ μ * y / (1 - y ^ 2)) hev hq
+  have h₁ := (ha.deriv_mul_comp_eventuallyEq analyticAt_id hg).eq_of_nhds
+  have h₂ := (ha.hasDerivAt_deriv_mul_comp analyticAt_id hg).deriv
+  simp only [deriv_id', deriv_const', id_eq, hp₂.deriv, hev.self_of_nhds.deriv] at h₁ h₂
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at h ⊢
+  rw [h₂, h₁]
   have hg₂ : deriv (deriv g) z =
       (2 * (1 - μ) * z * deriv g z - (ν + μ) * (ν - μ + 1) * g z) / (1 - z ^ 2) := by
     rw [eq_div_iff hz₀]
     linear_combination h
   rw [hg₂]
-  simp only [w]
+  simp only [w, p]
   field_simp
   ring
 
-/-- First and second derivative of `y ↦ u (y ^ 2)`. -/
-private theorem deriv_comp_sq {u : ℂ → ℂ} {z : ℂ} (hu : AnalyticAt ℂ u (z ^ 2)) :
-    deriv (fun y ↦ u (y ^ 2)) z = 2 * z * deriv u (z ^ 2) ∧
-      deriv^[2] (fun y ↦ u (y ^ 2)) z =
-        2 * deriv u (z ^ 2) + 4 * z ^ 2 * deriv (deriv u) (z ^ 2) := by
-  have hsq (y : ℂ) : HasDerivAt (fun y : ℂ ↦ y ^ 2) (2 * y) y := by simpa using hasDerivAt_pow 2 y
-  have hd {v : ℂ → ℂ} {y : ℂ} (hv : AnalyticAt ℂ v (y ^ 2)) :
-      HasDerivAt (fun y ↦ v (y ^ 2)) (2 * y * deriv v (y ^ 2)) y :=
-    (hv.differentiableAt.hasDerivAt.comp y (hsq y)).congr_deriv (mul_comm _ _)
-  refine ⟨(hd hu).deriv, ?_⟩
-  have hev : deriv (fun y ↦ u (y ^ 2)) =ᶠ[𝓝 z] fun y ↦ 2 * y * deriv u (y ^ 2) := by
-    filter_upwards [(by fun_prop : ContinuousAt (fun y : ℂ ↦ y ^ 2) z).eventually
-      hu.eventually_analyticAt] with y hy
-    exact (hd hy).deriv
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id]
-  rw [hev.deriv_eq, (((hasDerivAt_id' z).const_mul 2).fun_mul (hd hu.deriv)).deriv]
-  ring
-
-/-- A function that vanishes on the real rays `z² ≥ 1` has derivative `0` there, since the points of
-a ray are not isolated in it. -/
-private theorem deriv_eq_zero_of_one_sub_sq_notMem_slitPlane {w : ℂ → ℂ}
-    (hw : ∀ y, 1 - y ^ 2 ∉ slitPlane → w y = 0) {z : ℂ} (hz : 1 - z ^ 2 ∉ slitPlane) :
-    deriv w z = 0 := by
-  have hz₀ : z ≠ 0 := by rintro rfl; simp at hz
-  have hlim : Tendsto (fun t : ℝ ↦ (t : ℂ) * z) (𝓝[>] 1) (𝓝[≠] z) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h : ContinuousAt (fun t : ℝ ↦ (t : ℂ) * z) 1 := by fun_prop
-      simpa using h.tendsto.mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t (ht : 1 < t)
-      simpa [mul_eq_right₀ hz₀] using ht.ne'
-  refine deriv_zero_of_frequently_const (c := 0) (hlim.frequently (Eventually.frequently ?_))
-  filter_upwards [self_mem_nhdsWithin] with t (ht : 1 < t)
-  refine hw _ fun h ↦ hz ?_
-  rw [mul_pow, ← ofReal_pow, mem_slitPlane_iff] at h
-  rw [mem_slitPlane_iff]
-  simp only [sub_re, one_re, re_ofReal_mul, sub_im, one_im, im_ofReal_mul, zero_sub, neg_ne_zero,
-    mul_ne_zero_iff] at h ⊢
-  refine h.imp (fun h ↦ ?_) And.right
-  nlinarith [one_lt_pow₀ ht two_ne_zero]
-
-/-- A function that vanishes on the real rays `z² ≥ 1` solves the associated Legendre equation
-there. -/
+/-- On the excluded rays a function vanishing there satisfies the formal Legendre identity
+with totalized derivatives. This does not assert differentiability on the rays. -/
 private theorem legendreEquation_of_one_sub_sq_notMem_slitPlane (ν μ : ℂ) {w : ℂ → ℂ}
     (hw : ∀ y, 1 - y ^ 2 ∉ slitPlane → w y = 0) {z : ℂ} (hz : 1 - z ^ 2 ∉ slitPlane) :
     (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
@@ -238,7 +159,7 @@ private theorem legendreEquation_of_one_sub_sq_notMem_slitPlane (ν μ : ℂ) {w
 
 /-- The even solution `(1 - z²)^{-μ/2} 𝐅(-ν/2 - μ/2, ν/2 - μ/2 + 1/2; 1/2; z²)` of the associated
 Legendre equation, for all `ν` and `μ`. Off the doubly cut plane the function has the junk value
-`0`, and the equation holds trivially. -/
+`0`, so the identity holds with totalized derivatives. -/
 theorem legendreEquation_even (ν μ z : ℂ) :
     let w : ℂ → ℂ := fun y ↦
       (1 - y ^ 2) ^ (-μ / 2) * 𝐅 (-ν / 2 - μ / 2) (ν / 2 - μ / 2 + 1 / 2) (1 / 2) (y ^ 2)
@@ -251,16 +172,16 @@ theorem legendreEquation_even (ν μ z : ℂ) :
     (1 / 2) _ hz
   have h := regularizedGaussHypergeometric_hypergeometricEquation (-ν / 2 - μ / 2)
     (ν / 2 - μ / 2 + 1 / 2) (1 / 2) hz
-  obtain ⟨h₁, h₂⟩ := deriv_comp_sq hu
-  refine legendreEquation_one_sub_sq_cpow_mul
-    (hu.comp_of_eq (f := fun y ↦ y ^ 2) (by fun_prop) rfl) hz ?_
+  obtain ⟨h₁, h₂⟩ := (hu.contDiffAt (n := 2)).deriv_comp_sq
+  refine (hu.comp_of_eq (f := fun y ↦ y ^ 2) (by fun_prop) rfl).legendreEquation_one_sub_sq_cpow_mul
+    hz ?_
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_def, id_eq] at h ⊢
   rw [h₁, h₂]
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id] at h
   linear_combination 4 * h
 
 /-- The odd solution `z (1 - z²)^{-μ/2} 𝐅(1/2 - ν/2 - μ/2, ν/2 - μ/2 + 1; 3/2; z²)` of the
 associated Legendre equation, for all `ν` and `μ`. Off the doubly cut plane the function has the
-junk value `0`, and the equation holds trivially. -/
+junk value `0`, so the identity holds with totalized derivatives. -/
 theorem legendreEquation_odd (ν μ z : ℂ) :
     let w : ℂ → ℂ := fun y ↦
       (1 - y ^ 2) ^ (-μ / 2) *
@@ -275,37 +196,27 @@ theorem legendreEquation_odd (ν μ z : ℂ) :
   have h := regularizedGaussHypergeometric_hypergeometricEquation (1 / 2 - ν / 2 - μ / 2)
     (ν / 2 - μ / 2 + 1) (3 / 2) hz
   set u := 𝐅 (1 / 2 - ν / 2 - μ / 2) (ν / 2 - μ / 2 + 1) (3 / 2)
-  obtain ⟨h₁, h₂⟩ := deriv_comp_sq hu
-  have hv : AnalyticAt ℂ (fun y ↦ u (y ^ 2)) z :=
-    hu.comp_of_eq (f := fun y ↦ y ^ 2) (by fun_prop) rfl
-  have hd {y : ℂ} (hy : AnalyticAt ℂ (fun y ↦ u (y ^ 2)) y) :=
-    (hasDerivAt_id' y).fun_mul hy.differentiableAt.hasDerivAt
-  have hev : deriv (fun y ↦ y * u (y ^ 2)) =ᶠ[𝓝 z] fun y ↦
-      1 * u (y ^ 2) + y * deriv (fun y ↦ u (y ^ 2)) y :=
-    hv.eventually_analyticAt.mono fun y hy ↦ (hd hy).deriv
-  refine legendreEquation_one_sub_sq_cpow_mul (analyticAt_id.mul hv) hz ?_
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id] at h h₂ ⊢
-  rw [hev.deriv_eq, ((hv.differentiableAt.hasDerivAt.const_mul 1).fun_add
-    ((hasDerivAt_id' z).fun_mul hv.deriv.differentiableAt.hasDerivAt)).deriv, hev.eq_of_nhds,
-    h₁, h₂]
+  have hs : AnalyticAt ℂ (fun y : ℂ ↦ y ^ 2) z := by fun_prop
+  have hv : AnalyticAt ℂ (fun y ↦ y * u (y ^ 2)) z :=
+    analyticAt_id.mul (hu.comp (f := fun y ↦ y ^ 2) hs)
+  have h₁ := (analyticAt_id.deriv_mul_comp_eventuallyEq hs hu).eq_of_nhds
+  have h₂ := (analyticAt_id.hasDerivAt_deriv_mul_comp hs hu).deriv
+  have hd : deriv (fun y : ℂ ↦ y ^ 2) = fun y ↦ 2 * y := by ext; simp
+  simp only [deriv_id', deriv_const', id_eq, hd, ((hasDerivAt_id' z).const_mul 2).deriv] at h₁ h₂
+  refine hv.legendreEquation_one_sub_sq_cpow_mul hz ?_
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at h ⊢
+  rw [h₁, h₂]
   linear_combination 4 * z * h
 
 /-! ### The even–odd representation -/
-
-/-- Holomorphy of `z ↦ 𝐅(a, b; c; z²)` on the doubly cut plane. -/
-private theorem differentiableOn_regularizedGaussHypergeometric_sq (a b c : ℂ) :
-    DifferentiableOn ℂ (fun y ↦ 𝐅 a b c (y ^ 2)) {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane} :=
-  fun y hy ↦ ((analyticOnNhd_regularizedGaussHypergeometric a b c _
-    (one_sub_sq_mem_slitPlane_iff.2 hy)).differentiableAt.comp y
-      (f := fun y ↦ y ^ 2) (differentiableAt_pow 2)).differentiableWithinAt
 
 /-- The even function `(1 - z²)^{-μ/2} 𝐅(a, b; 1/2; z²)` and its initial values. -/
 private theorem even_initial_values (μ a b : ℂ) :
     let f : ℂ → ℂ := fun y ↦ (1 - y ^ 2) ^ (-μ / 2) * 𝐅 a b (1 / 2) (y ^ 2)
     DifferentiableOn ℂ f {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane} ∧ f 0 = (√π : ℂ)⁻¹ ∧
       deriv f 0 = 0 :=
-  ⟨(differentiableOn_one_sub_sq_cpow (-μ / 2)).mul
-      (differentiableOn_regularizedGaussHypergeometric_sq _ _ _),
+  ⟨fun _ hy ↦ (analyticAt_ferrersFactor μ a b (1 / 2)
+      (one_sub_sq_mem_slitPlane_iff.2 hy)).differentiableAt.differentiableWithinAt,
     by simpa using Gamma_one_half_eq_sqrt, Function.Even.deriv_zero fun y ↦ by simp⟩
 
 /-- The odd function `z (1 - z²)^{-μ/2} 𝐅(a, b; 3/2; z²)` and its initial values. -/
@@ -313,13 +224,12 @@ private theorem odd_initial_values (μ a b : ℂ) :
     let g : ℂ → ℂ := fun y ↦ (1 - y ^ 2) ^ (-μ / 2) * (y * 𝐅 a b (3 / 2) (y ^ 2))
     DifferentiableOn ℂ g {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane} ∧ g 0 = 0 ∧
       deriv g 0 = 2 / √π := by
-  have hpow := differentiableOn_one_sub_sq_cpow (-μ / 2)
-  have hv := differentiableOn_regularizedGaussHypergeometric_sq a b (3 / 2)
-  refine ⟨hpow.mul (differentiableOn_id.mul hv), by simp, ?_⟩
-  have h0 := isOpen_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane.mem_nhds
-    (show (0 : ℂ) ∈ {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane} by simp)
-  refine ((hpow.differentiableAt h0).hasDerivAt.mul
-    ((hasDerivAt_id' 0).mul (hv.differentiableAt h0).hasDerivAt)).deriv.trans ?_
+  have hf := fun {y : ℂ} (hy : 1 - y ^ 2 ∈ slitPlane) ↦
+    (analyticAt_ferrersFactor μ a b (3 / 2) hy).differentiableAt
+  simp only [mul_left_comm _ (_ : ℂ) (𝐅 a b (3 / 2) _)]
+  refine ⟨fun _ hy ↦ (differentiableAt_id.mul
+    (hf (one_sub_sq_mem_slitPlane_iff.2 hy))).differentiableWithinAt, by simp, ?_⟩
+  rw [deriv_fun_mul differentiableAt_fun_id (hf (by simp))]
   simp [Gamma_three_halves]
 
 /-- **The even–odd representation of the Ferrers function of the first kind**, for all complex `ν`

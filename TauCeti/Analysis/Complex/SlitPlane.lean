@@ -6,16 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Convex.Star
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Geometry of the complex slit plane
@@ -963,6 +967,21 @@ theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
   simp only [mem_slitPlane_iff, sub_re, add_re, one_re, sub_im, add_im, one_im, zero_sub, zero_add,
     neg_ne_zero, sub_pos, ← neg_lt_iff_pos_add']
   tauto
+
+/-- If `w` vanishes on the two excluded rays, its totalized `deriv w z` is zero there.
+This does not assert differentiability. -/
+theorem deriv_eq_zero_of_one_sub_sq_notMem_slitPlane {w : ℂ → ℂ}
+    (hw : ∀ y, 1 - y ^ 2 ∉ slitPlane → w y = 0) {z : ℂ} (hz : 1 - z ^ 2 ∉ slitPlane) :
+    deriv w z = 0 := by
+  have hz₀ : z ≠ 0 := by rintro rfl; simp at hz
+  have hlim := TauCeti.tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := z) hz₀
+  refine deriv_zero_of_frequently_const (c := 0) (hlim.frequently (Filter.Eventually.frequently ?_))
+  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+  refine hw _ fun h ↦ hz ?_
+  have hm : 0 + (1 + t) • z ∈ {y : ℂ | 1 - y ^ 2 ∈ slitPlane} := by
+    simpa [add_smul] using h
+  simpa using (starConvex_zero_setOf_one_sub_pow_mem_slitPlane 2).add_smul_mem_of_le
+    hm zero_le_one (le_add_of_nonneg_right ht.le)
 
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` takes a value in the slit plane exactly on the doubly
 cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/

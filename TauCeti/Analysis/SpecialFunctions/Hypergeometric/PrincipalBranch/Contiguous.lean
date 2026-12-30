@@ -220,6 +220,19 @@ theorem regularizedGaussHypergeometric_contiguous_a_sub_one (a b c z : ℂ) :
   simp only [sub_add_cancel] at hc
   linear_combination regularizedGaussHypergeometric_contiguous_a_sub_one_c_sub_one a b c z + hc
 
+/-- Shift the upper parameters in opposite directions, expressing the result in terms of
+the original function and its shifted derivative series, without dividing by any parameter. -/
+theorem regularizedGaussHypergeometric_contiguous_a_add_one_b_sub_one (a b c z : ℂ) :
+    (a + 1 - b) * z * (1 - z) * b * 𝐅 (a + 1) (b + 1) (c + 1) z =
+      (b - c + (a + 1 - b) * z) * 𝐅 a b c z + (c - b) * 𝐅 (a + 1) (b - 1) c z := by
+  have h₁ := regularizedGaussHypergeometric_contiguous_a_sub_one (a + 1) b c z
+  have h₂ := regularizedGaussHypergeometric_contiguous_a_sub_one b (a + 1) c z
+  rw [add_sub_cancel_right] at h₁
+  rw [regularizedGaussHypergeometric_comm (b + 1), regularizedGaussHypergeometric_comm b,
+    regularizedGaussHypergeometric_comm (b - 1)] at h₂
+  linear_combination h₂ - h₁ +
+    (a + 1 - b) * (1 - z) * regularizedGaussHypergeometric_shift_a a b c z
+
 /-! ### Ordinary contiguous relations -/
 
 local notation "F" => gaussHypergeometric

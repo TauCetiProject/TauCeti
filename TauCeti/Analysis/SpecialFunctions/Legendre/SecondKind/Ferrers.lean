@@ -143,7 +143,8 @@ theorem analyticAt_ferrersQ {ν μ z : ℂ} (h : ∀ n : ℕ, ν + μ ≠ -(n + 
   exact (AnalyticAt.mul (by fun_prop) (analyticAt_ferrersW₁ h₁ hz)).add
     (AnalyticAt.mul (by fun_prop) (analyticAt_ferrersW₂ h₂ hz))
 
-private theorem analyticAt_ferrersFactor (μ a b c : ℂ) {z : ℂ} (hz : 1 - z ^ 2 ∈ slitPlane) :
+/-- The common unscaled factor of the Ferrers solutions is analytic on the doubly cut plane. -/
+theorem analyticAt_ferrersFactor (μ a b c : ℂ) {z : ℂ} (hz : 1 - z ^ 2 ∈ slitPlane) :
     AnalyticAt ℂ (fun w : ℂ => (1 - w ^ 2) ^ (-μ / 2) *
       regularizedGaussHypergeometric a b c (w ^ 2)) z := by
   refine AnalyticAt.mul (AnalyticAt.cpow (by fun_prop) analyticAt_const hz) ?_
