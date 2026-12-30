@@ -461,7 +461,7 @@ theorem primePowerSummatory_eq_primePowerSummatory_natFloor {M : Type*} [AddComm
 /-- A pointwise nonnegative real weight has a nonnegative prime-power summatory function. -/
 theorem primePowerSummatory_nonneg (w : IdealPrimePower K → ℝ) (hw : ∀ A, 0 ≤ w A) (x : ℝ) :
     0 ≤ primePowerSummatory K w x :=
-  summatory_nonneg _ hw x
+  summatory_nonneg _ fun A _ ↦ hw A
 
 /-- A nonnegative real weight has a prime-power summatory function monotone in the cutoff. -/
 theorem primePowerSummatory_mono (w : IdealPrimePower K → ℝ) (hw : ∀ A, 0 ≤ w A) :
@@ -728,12 +728,12 @@ theorem card_mul_log_absNorm_le_of_pow_le_of_base_eq (hx : 1 ≤ x) {v : HeightO
 
 /-- The logarithmically weighted prime count is nonnegative. -/
 theorem primeTheta_nonneg (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) : 0 ≤ primeTheta K S x :=
-  summatory_nonneg _ (fun v ↦ Set.indicator_nonneg
-    (fun v _ ↦ log_absNorm_asIdeal_nonneg v) v) x
+  summatory_nonneg _ fun v _ ↦ Set.indicator_nonneg
+    (fun v _ ↦ log_absNorm_asIdeal_nonneg v) v
 
 /-- The unweighted prime count is nonnegative. -/
 theorem primeCount_nonneg (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) : 0 ≤ primeCount K S x :=
-  summatory_nonneg _ (fun v ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) v) x
+  summatory_nonneg _ fun v _ ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) v
 
 /-- The logarithmically weighted prime count is monotone in the inclusive cutoff. -/
 theorem primeTheta_mono (S : Set (HeightOneSpectrum (𝓞 K))) : Monotone (primeTheta K S) :=
@@ -746,13 +746,13 @@ theorem primeCount_mono (S : Set (HeightOneSpectrum (𝓞 K))) : Monotone (prime
 
 /-- Enlarging the prime set can only increase the logarithmically weighted count. -/
 theorem primeTheta_mono_set (hST : S ⊆ T) (x : ℝ) : primeTheta K S x ≤ primeTheta K T x :=
-  summatory_le_summatory _ (fun v ↦ Set.indicator_le_indicator_of_subset hST
-    log_absNorm_asIdeal_nonneg v) x
+  summatory_le_summatory _ fun v _ ↦ Set.indicator_le_indicator_of_subset hST
+    log_absNorm_asIdeal_nonneg v
 
 /-- Enlarging the prime set can only increase the unweighted count. -/
 theorem primeCount_mono_set (hST : S ⊆ T) (x : ℝ) : primeCount K S x ≤ primeCount K T x :=
-  summatory_le_summatory _
-    (fun v ↦ Set.indicator_le_indicator_of_subset hST (fun _ ↦ zero_le_one) v) x
+  summatory_le_summatory _ fun v _ ↦
+    Set.indicator_le_indicator_of_subset hST (fun _ ↦ zero_le_one) v
 
 /-- Below the cutoff `2` no prime is counted. -/
 theorem primeTheta_eq_zero_of_lt_two (S : Set (HeightOneSpectrum (𝓞 K))) (hx : x < 2) :

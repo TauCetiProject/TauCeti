@@ -434,9 +434,8 @@ theorem tsum_mul_le_of_summatory_le {a : ℝ} (hN : ∀ i, a ≤ N i) (w : ι �
     (hg_deriv : ∀ t, a ≤ t → deriv g t ≤ 0) (hg_nonneg : ∀ t, a ≤ t → 0 ≤ g t)
     (hsum : Summable fun i ↦ w i * g (N i)) :
     ∑' i, w i * g (N i) ≤ C * g a := by
-  refine le_of_tendsto (hsum.hasSum.comp (tendsto_normLE_atTop N)) ?_
+  refine le_of_tendsto (hsum.hasSum.tendsto_summatory N) ?_
   filter_upwards [Filter.eventually_ge_atTop a] with x hx
-  rw [Function.comp_apply, ← summatory_apply]
   exact summatory_mul_le_of_summatory_le N hN w hx (fun t ht ↦ hC t ht.1)
     (fun t ht ↦ hg_diff t ht.1) (fun t ht ↦ hg_deriv t ht.1) (hg_nonneg x hx)
 

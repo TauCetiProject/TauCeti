@@ -26,8 +26,9 @@ on the integer part of the cutoff, and for a nonnegative cutoff it agrees with t
 its natural floor. It also provides the `Northcott` instance for the identity on any locally finite
 order bounded below (identifying `summatory (fun n : ℕ ↦ n)` for zero-vanishing weights with the
 partial sum over `Finset.Icc 1 ⌊x⌋₊`), the conversion between a norm-truncated `finprod` and a
-finite product over `normLE`, and the `HasSum` equivalence identifying the tail of a series above a
-cutoff with the total sum minus `summatory`. In addition, unshifted natural cutoffs
+finite product over `normLE`, the convergence of `summatory` to the sum of the series as the cutoff
+grows (`HasSum.tendsto_summatory`), and the `HasSum` equivalence identifying the tail of a series
+above a cutoff with the total sum minus `summatory`. In addition, unshifted natural cutoffs
 `(N i : R) ≤ x` select finitely many indices in any strictly ordered archimedean semiring
 (`finite_setOf_natCast_le`), and shifted cutoffs `(N i : R) + c ≤ x` do so in any strictly ordered
 archimedean ring (`finite_setOf_natCast_add_le`). For any Northcott function `f` into a linearly
@@ -210,27 +211,30 @@ theorem summatory_sub_summatory_eq_sum_filter {M : Type*} [AddCommGroup M] (w : 
   rw [summatory_apply, summatory_apply, ← Finset.sum_filter_add_sum_filter_not (normLE N b)
     (fun i ↦ a < (N i : ℝ)), h, add_sub_cancel_right]
 
-/-- The summatory function of a pointwise nonnegative weight is nonnegative. -/
+/-- The summatory function at `x` of a weight that is nonnegative on the indices in the cutoff
+`normLE N x` is nonnegative. -/
 theorem summatory_nonneg {M : Type*} [AddCommMonoid M] [Preorder M] [AddLeftMono M]
-    {w : ι → M} (hw : ∀ i, 0 ≤ w i) (x : ℝ) : 0 ≤ summatory N w x := by
+    {w : ι → M} {x : ℝ} (hw : ∀ i ∈ normLE N x, 0 ≤ w i) : 0 ≤ summatory N w x := by
   rw [summatory_apply]
-  exact Finset.sum_nonneg fun i _ ↦ hw i
+  exact Finset.sum_nonneg hw
 
-/-- Pointwise comparison of weights gives the same comparison of their summatory functions. -/
+/-- Pointwise comparison of two weights on the indices in the cutoff `normLE N x` gives the same
+comparison of their summatory functions at `x`. -/
 @[gcongr]
 theorem summatory_le_summatory {M : Type*} [AddCommMonoid M] [Preorder M] [AddLeftMono M]
-    {w₁ w₂ : ι → M} (h : ∀ i, w₁ i ≤ w₂ i) (x : ℝ) :
+    {w₁ w₂ : ι → M} {x : ℝ} (h : ∀ i ∈ normLE N x, w₁ i ≤ w₂ i) :
     summatory N w₁ x ≤ summatory N w₂ x := by
   rw [summatory_apply, summatory_apply]
-  exact Finset.sum_le_sum fun i _ ↦ h i
+  exact Finset.sum_le_sum h
 
-/-- A coefficientwise majorant bounds the difference of the corresponding summatory functions.
-The majorant is real-valued; the two weights may take values in any seminormed additive group. -/
+/-- A coefficientwise majorant on the indices in the cutoff `normLE N X` bounds the difference of
+the corresponding summatory functions at `X`. The majorant is real-valued; the two weights may take
+values in any seminormed additive group. -/
 theorem norm_summatory_sub_le {E : Type*} [SeminormedAddCommGroup E]
-    {c d : ι → E} {b : ι → ℝ} (h : ∀ i, ‖d i - c i‖ ≤ b i) (X : ℝ) :
+    {c d : ι → E} {b : ι → ℝ} {X : ℝ} (h : ∀ i ∈ normLE N X, ‖d i - c i‖ ≤ b i) :
     ‖summatory N d X - summatory N c X‖ ≤ summatory N b X := by
   rw [← summatory_sub, summatory_apply, summatory_apply]
-  exact norm_sum_le_of_le _ fun i _ ↦ h i
+  exact norm_sum_le_of_le _ h
 
 /-- A summatory function with nonnegative weight is monotone in the cutoff. -/
 theorem summatory_mono {M : Type*} [AddCommMonoid M] [Preorder M] [AddLeftMono M]
@@ -305,6 +309,11 @@ theorem finprod_ite_le_eq_prod_normLE {M : Type*} [CommMonoid M] (w : ι → M) 
     (∏ᶠ i : ι, if (N i : ℝ) ≤ x then w i else 1) = ∏ i ∈ normLE N x, w i := by
   rw [finprod_congr (g := fun i ↦ ∏ᶠ (_ : i ∈ normLE N x), w i) fun i ↦ by
     simp only [finprod_eq_if, mem_normLE], finprod_mem_finset_eq_prod _ (normLE N x)]
+
+/-- If a weight `w` has sum `a`, then its summatory function tends to `a` as the cutoff grows. -/
+theorem _root_.HasSum.tendsto_summatory {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    {w : ι → M} {a : M} (h : HasSum w a) : Tendsto (summatory N w) atTop (𝓝 a) :=
+  (h.comp (tendsto_normLE_atTop N)).congr fun x ↦ (summatory_apply N w x).symm
 
 /-- A weight `w` has sum `a` if and only if zeroing out the terms of `N`-value at most `x` leaves
 a series with sum `a - summatory N w x`. -/

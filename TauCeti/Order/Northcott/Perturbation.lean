@@ -32,7 +32,7 @@ theorem isBigO_summatory_sub_of_norm_sub_le {c d : ι → E} {b : ι → ℝ} {g
     (h : ∀ i, ‖d i - c i‖ ≤ b i) (hb : summatory N b =O[atTop] g) :
     (fun X ↦ summatory N d X - summatory N c X) =O[atTop] g := by
   refine (IsBigO.of_bound' (Filter.Eventually.of_forall fun X ↦ ?_)).trans hb
-  exact (norm_summatory_sub_le N h X).trans (le_abs_self _)
+  exact (norm_summatory_sub_le N fun i _ ↦ h i).trans (le_abs_self _)
 
 /-- A coefficient change dominated by a majorant of logarithmic order `l` is negligible at
 every strictly higher logarithmic order `k`, with the same power of the cutoff. The exponent
