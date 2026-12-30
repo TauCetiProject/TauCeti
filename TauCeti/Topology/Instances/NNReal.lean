@@ -19,7 +19,7 @@ The real half-line `[0, ∞)` is isometric to `ℝ≥0`
 (`NNReal.isometryEquivFromIciZero`).
 Multiplication by `t` on `ℝ≥0` multiplies distances by `t` (`NNReal.edist_mul_left`).
 Two points of the interval between `p` and `q` are at most `dist p q` apart
-(`NNReal.dist_le_of_mem_uIcc`).
+(`NNReal.dist_le_of_mem_uIcc`, `NNReal.nnDist_le_of_mem_uIcc`).
 
 For `0 < c`, the maps `t ↦ (c + t)⁻¹` and `t ↦ t * (c + t)⁻¹` are continuous on `ℝ≥0`
 (`NNReal.continuous_inv_add`, `NNReal.continuous_mul_inv_add`).
@@ -75,6 +75,12 @@ theorem dist_le_of_mem_uIcc {x y p q : ℝ≥0} (hx : x ∈ Set.uIcc p q) (hy : 
   rw [NNReal.dist_eq, NNReal.dist_eq, ← Real.dist_eq, ← Real.dist_eq]
   exact Real.dist_le_of_mem_uIcc (Set.mem_uIcc.2 (by exact_mod_cast hx))
     (Set.mem_uIcc.2 (by exact_mod_cast hy))
+
+/-- Two points of the interval between `p` and `q` are at most `nnDist p q` apart. -/
+theorem nnDist_le_of_mem_uIcc {x y p q : ℝ≥0} (hx : x ∈ Set.uIcc p q) (hy : y ∈ Set.uIcc p q) :
+    nnDist x y ≤ nnDist p q := by
+  rw [← NNReal.coe_le_coe, coe_nnDist, coe_nnDist]
+  exact dist_le_of_mem_uIcc hx hy
 
 /-- Multiplication by `t` on `ℝ≥0` multiplies distances by `t`. -/
 protected theorem edist_mul_left (t a b : ℝ≥0) :
