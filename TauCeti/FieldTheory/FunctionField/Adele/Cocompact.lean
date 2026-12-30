@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Adele.DivisorLattice
 
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.Topology.Algebra.Module.Submodule
 
 /-!
 # A function field is a cocompact lattice in its adele ring
@@ -64,8 +65,7 @@ instance discreteTopology_principalAdeles : DiscreteTopology (principalAdeles hF
 
 /-- A function field is closed in its adele ring. -/
 theorem isClosed_principalAdeles : IsClosed (principalAdeles hF : Set (AdeleRing k F)) :=
-  have : DiscreteTopology (principalAdeles hF).toAddSubgroup := discreteTopology_principalAdeles hF
-  AddSubgroup.isClosed_of_discreteTopology (U := (principalAdeles hF).toAddSubgroup)
+  (principalAdeles hF).coe_toAddSubgroup ▸ AddSubgroup.isClosed_of_discreteTopology
 
 /-- The quotient `𝔸_F / F` is Hausdorff, and indeed regular. -/
 instance t3Space_quotient_principalAdeles : T3Space (AdeleRing k F ⧸ principalAdeles hF) :=
@@ -74,11 +74,11 @@ instance t3Space_quotient_principalAdeles : T3Space (AdeleRing k F ⧸ principal
 
 /-- A compact set of adeles contains finitely many principal adeles. -/
 theorem finite_setOf_diagonal_mem_of_isCompact {K : Set (AdeleRing k F)} (hK : IsCompact K) :
-    {f : F | diagonal hF f ∈ K}.Finite := by
-  have : DiscreteTopology (principalAdeles hF).toAddSubgroup := discreteTopology_principalAdeles hF
-  exact ((principalAdeles hF).toAddSubgroup.finite_preimage_coe_of_isCompact hK).preimage
-    (f := fun f ↦ ⟨diagonal hF f, diagonal_mem_principalAdeles hF f⟩)
-    fun f _ g _ h ↦ diagonal_injective hF (congrArg Subtype.val h)
+    {f : F | diagonal hF f ∈ K}.Finite :=
+  ((principalAdeles hF).toAddSubgroup.finite_preimage_coe_of_isCompact hK).preimage
+    (f := fun f ↦ (⟨diagonal hF f, (principalAdeles hF).mem_toAddSubgroup.mpr
+      (diagonal_mem_principalAdeles hF f)⟩ : (principalAdeles hF).toAddSubgroup))
+    fun _ _ _ _ h ↦ diagonal_injective hF (congrArg Subtype.val h)
 
 /-- **The quotient `𝔸_F / F` is compact** for a function field over a finite field. -/
 instance compactSpace_quotient_principalAdeles [Finite k] :

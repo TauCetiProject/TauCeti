@@ -153,13 +153,9 @@ theorem isCompact_completionPlace_integers [Finite P.ResidueField] :
 is compact. -/
 theorem isCompact_completionPlace_filtration [Finite P.ResidueField] (a : ℤ) :
     IsCompact (P.completionPlace.filtration a : Set P.Completion) := by
-  obtain ⟨s, hs0, hs⟩ := P.completionPlace.exists_ne_zero_ord_eq (-a)
-  convert (Homeomorph.mulLeft₀ s hs0).isCompact_preimage.mpr
-    P.isCompact_completionPlace_integers using 1
-  ext x
-  rw [Set.mem_preimage, Homeomorph.coe_mulLeft₀, SetLike.mem_coe, SetLike.mem_coe,
-    ← mem_filtration_zero_iff, ← P.completionPlace.mul_mem_filtration_add_ord_iff hs0, hs,
-    add_neg_cancel]
+  obtain ⟨s, hs0, hs⟩ := P.completionPlace.exists_ne_zero_coe_filtration_eq_preimage a
+  rw [hs, ← Homeomorph.coe_mulLeft₀ s hs0, Homeomorph.isCompact_preimage]
+  exact P.isCompact_completionPlace_integers
 
 /-- **The residue cardinality of the completion.** If the residue field of `P` is finite-dimensional
 over the constants `k`, the residue field of `P.Completion` has `(Nat.card k) ^ deg P` elements; for

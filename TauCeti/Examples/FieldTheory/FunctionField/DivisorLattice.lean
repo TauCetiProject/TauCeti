@@ -23,7 +23,8 @@ namespace TauCeti.DivisorLatticeExamples
 open AlgebraicGeometry AdeleRing
 
 /-- `dim_k (𝔸 / (A(n∞) + k(t))) = max 0 (-n - 1)`. -/
-theorem finrank_quotient_divisorLattice_zsmul_infty (k : Type*) [Field k] (n : ℤ) :
+theorem finrank_quotient_divisorLattice_zsmul_ofPoint_infty_sup_principalAdeles
+    (k : Type*) [Field k] (n : ℤ) :
     Module.finrank k (AdeleRing k (RatFunc k) ⧸
       (divisorLattice (n • WeilDivisor.ofPoint (Place.infty k)) ⊔
         principalAdeles (IsFunctionField.ratFunc k))) = (-n - 1).toNat := by
@@ -35,17 +36,19 @@ theorem finrank_quotient_divisorLattice_zsmul_infty (k : Type*) [Field k] (n : �
 
 /-- `A(-∞) + k(t)` is the whole adele ring. -/
 example (k : Type*) [Field k] :
-    Module.finrank k (AdeleRing k (RatFunc k) ⧸
-      (divisorLattice ((-1 : ℤ) • WeilDivisor.ofPoint (Place.infty k)) ⊔
-        principalAdeles (IsFunctionField.ratFunc k))) = 0 := by
-  simp [finrank_quotient_divisorLattice_zsmul_infty]
+    divisorLattice ((-1 : ℤ) • WeilDivisor.ofPoint (Place.infty k)) ⊔
+      principalAdeles (IsFunctionField.ratFunc k) = ⊤ := by
+  have := finiteDimensional_quotient_divisorLattice_sup_principalAdeles
+    (IsFunctionField.ratFunc k) ((-1 : ℤ) • WeilDivisor.ofPoint (Place.infty k))
+  refine Submodule.Quotient.subsingleton_iff.mp (Module.finrank_zero_iff (R := k).mp ?_)
+  simp [finrank_quotient_divisorLattice_zsmul_ofPoint_infty_sup_principalAdeles]
 
 /-- `A(-2∞) + k(t)` has codimension one. -/
 example (k : Type*) [Field k] :
     Module.finrank k (AdeleRing k (RatFunc k) ⧸
       (divisorLattice ((-2 : ℤ) • WeilDivisor.ofPoint (Place.infty k)) ⊔
         principalAdeles (IsFunctionField.ratFunc k))) = 1 := by
-  simp [finrank_quotient_divisorLattice_zsmul_infty]
+  simp [finrank_quotient_divisorLattice_zsmul_ofPoint_infty_sup_principalAdeles]
 
 /-- At a place `P` of degree two of a function field over `k`, the index of `A(0)` in `A(P)` is
 `|k| ^ 2`, not `|k|`. -/
