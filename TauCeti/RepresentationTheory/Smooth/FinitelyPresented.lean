@@ -223,7 +223,7 @@ theorem IsFinitelyPresented.exists_forall_le_surjective (h : IsFinitelyPresented
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact U'.isOpen hU
   obtain ⟨F, -, hF, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective
     (τ := W.obj.ρ) (π := IntertwiningMap.id τ) Function.surjective_id
-    (IsNoetherian.noetherian _) U.isOpen U'.isOpen
+    (IsNoetherian.noetherian _) U'.isOpen
   exact ⟨TauCeti.SmoothRep.of τ, hW, p.comp F, hp.comp hF,
     IntertwiningMap.finite_asModule_ker_comp (V := τ.compactInduction.toSubmodule)
       (W := W.obj.ρ.compactInduction.toSubmodule) hF hFk hpk⟩

@@ -139,7 +139,7 @@ private theorem exists_lift [IsNoetherianRing A] {U : OpenSubgroup G} (hU : IsCo
   have : (U' : Subgroup G).IsFiniteRelIndex U :=
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact U'.isOpen hU
   obtain ⟨F, hF, hFs, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective hπ
-    (IsNoetherian.noetherian _) U.isOpen U'.isOpen
+    (IsNoetherian.noetherian _) U'.isOpen
   let μ : IntertwiningMap (trivial A (U' : Subgroup G) (Fin n → A))
       (σ.comp (U' : Subgroup G).subtype) :=
     (Fintype.linearCombination A m).intertwiningMap_of_isIntertwiningMap _ _

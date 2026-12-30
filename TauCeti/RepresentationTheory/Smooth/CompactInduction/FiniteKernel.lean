@@ -123,11 +123,12 @@ to `[1, π w]`, lies in every subrepresentation `N` containing the vectors `[1, 
 and, for generators `x i` of the source and lifts `y q i` of `τ r (π (x i))` along `π`, with `r`
 the chosen representative of `q ∈ H ⧸ H'`, the differences `[1, y q i] - r · [1, x i]`: the
 quotient map modulo `N` descends along `F`. -/
-private theorem mem_of_apply_eq_zero [IsSmooth τ] [IsSmooth τ'] (hH : IsOpen (H : Set G))
-    (hH' : IsOpen (H' : Set G)) (hle : H' ≤ H)
+private theorem mem_of_apply_eq_zero [IsSmooth τ] [IsSmooth τ'] (hH' : IsOpen (H' : Set G))
+    (hle : H' ≤ H)
     {π : IntertwiningMap τ' (τ.comp (Subgroup.inclusion hle))} (hπ : Function.Surjective π)
     {F : IntertwiningMap τ'.compactInduction.toRepresentation τ.compactInduction.toRepresentation}
-    (hF : ∀ w, F (compactInductionUnit hH' w) = compactInductionUnit hH (π w))
+    (hF : ∀ w, F (compactInductionUnit hH' w) =
+      compactInductionUnit (Subgroup.isOpen_mono hle hH') (π w))
     (N : Subrepresentation τ'.compactInduction.toRepresentation)
     (hk : ∀ k, π k = 0 → compactInductionUnit hH' k ∈ N) {n : ℕ} {x : Fin n → W'}
     (hx : Submodule.span A (Set.range x) = ⊤) {y : H ⧸ H'.subgroupOf H → Fin n → W'}
@@ -158,7 +159,7 @@ private theorem mem_of_apply_eq_zero [IsSmooth τ] [IsSmooth τ'] (hH : IsOpen (
     rw [← hy, hψ, hψ]
     exact (sub_eq_zero.1 ((map_sub mk _ _).symm.trans (hmk (hr q i)))).trans
       (IntertwiningMap.isIntertwining _ _ mk _ _)
-  obtain ⟨u, hu⟩ := (hex v).1 (apply_eq_zero_of_apply_eq_zero hH hH' hF mk ψ hψ
+  obtain ⟨u, hu⟩ := (hex v).1 (apply_eq_zero_of_apply_eq_zero _ hH' hF mk ψ hψ
     (map_apply_of_forall_out hH' hle hπ hx mk ψ hψ hgenQ) hv)
   rw [← hu, Subrepresentation.coe_subtype]
   exact u.property
@@ -172,12 +173,12 @@ identity-coset vectors of generators of `ker π` and, for coset representatives 
 and generators `x` of the source, by the differences `[1, y] - r · [1, x]` with
 `π y = τ r (π x)`. -/
 theorem IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit [Module.Finite A W']
-    [IsSmooth τ] [IsSmooth τ'] [H'.IsFiniteRelIndex H] (hH : IsOpen (H : Set G))
-    (hH' : IsOpen (H' : Set G)) (hle : H' ≤ H)
+    [IsSmooth τ] [IsSmooth τ'] [H'.IsFiniteRelIndex H] (hH' : IsOpen (H' : Set G)) (hle : H' ≤ H)
     {π : IntertwiningMap τ' (τ.comp (Subgroup.inclusion hle))} (hπ : Function.Surjective π)
     (hπk : (LinearMap.ker π.toLinearMap).FG)
     (F : IntertwiningMap τ'.compactInduction.toRepresentation τ.compactInduction.toRepresentation)
-    (hF : ∀ w, F (compactInductionUnit hH' w) = compactInductionUnit hH (π w)) :
+    (hF : ∀ w, F (compactInductionUnit hH' w) =
+        compactInductionUnit (Subgroup.isOpen_mono hle hH') (π w)) :
     Module.Finite A[G] F.ker.toRepresentation.asModule := by
   classical
   let P' := τ'.compactInduction.toRepresentation
@@ -204,7 +205,7 @@ theorem IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit [Modul
       have hle : Submodule.span A (s : Set W') ≤ Nr.toSubmodule.comap e'.toLinearMap :=
         Submodule.span_le.2 fun k hk ↦ hgen (.inl ⟨k, hk⟩)
       exact hle (hs ▸ LinearMap.mem_ker.2 hπk)
-    exact mem_of_apply_eq_zero hH hH' hle hπ hF Nr hk hx hy (fun q i ↦ hgen (.inr (q, i))) hv
+    exact mem_of_apply_eq_zero hH' hle hπ hF Nr hk hx hy (fun q i ↦ hgen (.inr (q, i))) hv
   · -- The generators lie in `ker F`; the goals are stated on `A[G]`-modules, whose elements are
     -- those of the compact induction.
     rw [Submodule.span_le]
@@ -216,7 +217,7 @@ theorem IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit [Modul
       exact h0
     · have h0 : F (e' (y q i) - P' q.out (e' (x i))) = 0 := by
         refine (map_sub F _ _).trans ?_
-        rw [F.isIntertwining, hF, hF, hy, (compactInductionUnit (τ := τ) hH).isIntertwining]
+        rw [F.isIntertwining, hF, hF, hy, (compactInductionUnit (τ := τ) _).isIntertwining]
         exact sub_self _
       exact h0
 
@@ -228,10 +229,12 @@ that of `π w` is surjective with kernel finitely generated over `A[G]`. -/
 theorem IntertwiningMap.exists_compactInduction_surjective_of_surjective [Module.Finite A W']
     [IsSmooth τ] [IsSmooth τ'] [H'.IsFiniteRelIndex H] {hle : H' ≤ H}
     {π : IntertwiningMap τ' (τ.comp (Subgroup.inclusion hle))} (hπ : Function.Surjective π)
-    (hπk : (LinearMap.ker π.toLinearMap).FG) (hH : IsOpen (H : Set G)) (hH' : IsOpen (H' : Set G)) :
+    (hπk : (LinearMap.ker π.toLinearMap).FG) (hH' : IsOpen (H' : Set G)) :
     ∃ F : IntertwiningMap τ'.compactInduction.toRepresentation τ.compactInduction.toRepresentation,
-      (∀ w, F (compactInductionUnit hH' w) = compactInductionUnit hH (π w)) ∧
+      (∀ w, F (compactInductionUnit hH' w) =
+        compactInductionUnit (Subgroup.isOpen_mono hle hH') (π w)) ∧
         Function.Surjective F ∧ Module.Finite A[G] F.ker.toRepresentation.asModule := by
+  have hH : IsOpen (H : Set G) := Subgroup.isOpen_mono hle hH'
   let e := compactInductionUnit (τ := τ) hH
   let ψ := (e.res (Subgroup.inclusion hle)).comp π
   let φ : IntertwiningMap τ' (τ.compactInduction.toRepresentation.comp H'.subtype) :=
@@ -245,7 +248,7 @@ theorem IntertwiningMap.exists_compactInduction_surjective_of_surjective [Module
       IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply, IntertwiningMap.coe_res]
   refine ⟨F, hF, LinearMap.surjective_of_span_range_eq_top F.toLinearMap
     (span_range_compactInduction_compactInductionUnit_eq_top hH Submodule.span_univ) ?_,
-    finite_asModule_ker_of_apply_compactInductionUnit hH hH' hle hπ hπk F hF⟩
+    finite_asModule_ker_of_apply_compactInductionUnit hH' hle hπ hπk F hF⟩
   rintro ⟨g, w, _⟩
   obtain ⟨w, rfl⟩ := hπ w
   exact ⟨_, (IntertwiningMap.isIntertwining _ _ F g (compactInductionUnit hH' w)).trans

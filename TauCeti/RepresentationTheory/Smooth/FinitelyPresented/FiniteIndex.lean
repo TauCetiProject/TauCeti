@@ -106,10 +106,9 @@ theorem isFinitelyPresented_comp_subtype_iff {V : Type*} [AddCommGroup V] [Modul
     let U' : OpenSubgroup G := ⟨(U : Subgroup Q).map Q.subtype, hUo⟩
     let σ : Representation A (U' : Subgroup G) W.obj.V := W.obj.ρ.comp
       ((U : Subgroup Q).equivMapOfInjective Q.subtype Q.subtype_injective).symm.toMonoidHom
-    have : IsSmooth σ := isSmooth_comp_equivMapOfInjective_symm W.obj.ρ
     obtain ⟨P, j, hPj, -⟩ := p.exists_compactInduction_extend hQ U.isOpen
     have hσ := isFinitelyPresented_compactInduction (U := U') hUc σ hW
-    have := hσ.finite_asModule
+    have := (finite_asModule_comp_subtype_iff _ Q).2 hσ.finite_asModule
     obtain ⟨hP, hPk⟩ := IntertwiningMap.surjective_and_finite_asModule_ker_of_res
       (W := σ.compactInduction.toSubmodule) (V := W.obj.ρ.compactInduction.toSubmodule) hPj hp hpk
     exact hσ.of_surjective (V := σ.compactInduction.toSubmodule) hP hPk

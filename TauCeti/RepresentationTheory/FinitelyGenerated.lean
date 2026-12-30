@@ -47,7 +47,7 @@ for any subgroups `U_i` fixing `v_i`.
 * `Representation.IntertwiningMap.surjective_and_finite_asModule_ker_of_apply_eq_lof`,
   `Representation.IntertwiningMap.surjective_and_finite_asModule_ker_of_res`: surjectivity with
   finitely generated kernel can be checked on the summands of a finite direct sum, and after
-  restriction to a subgroup of finite index.
+  restriction along a homomorphism over which the source stays finitely generated.
 * `Representation.finite_asModule_comp_of_finite_image`: finite generation passes to the restriction
   along `f : H →* G` if `G = f(H) C` and each vector has finitely many translates by `C`.
 * `Representation.finite_asModule_of_finite_asModule_comp`: finite generation ascends from the
@@ -374,23 +374,26 @@ theorem IntertwiningMap.finite_asModule_ker_of_comp [Module.Finite A[G] σ.asMod
   rw [finite_asModule_ker_iff]
   exact Submodule.fg_ker_of_fg_ker_comp _ _ hsurj hker
 
-/-- **Surjectivity and finitely generated kernels over a subgroup of finite index.** Let `P : σ → τ`
-be an intertwiner of representations of `G`, with `σ` finitely generated over `A[G]`. If a
-surjection `p : υ → τ|_H` with kernel finitely generated over `A[H]` factors through `P` over a
-subgroup `H` of finite index, then `P` is surjective with kernel finitely generated over `A[G]`. -/
-theorem IntertwiningMap.surjective_and_finite_asModule_ker_of_res {G : Type*} [Group G]
-    {σ : Representation A G W} {τ : Representation A G U} {H : Subgroup G} [H.FiniteIndex]
-    [Module.Finite A[G] σ.asModule] {υ : Representation A H V} {P : IntertwiningMap σ τ}
-    {j : IntertwiningMap υ (σ.comp H.subtype)} {p : IntertwiningMap υ (τ.comp H.subtype)}
+/-- **Surjectivity and finitely generated kernels after restriction.** Let `P : σ → τ` be an
+intertwiner of representations of `G` and `φ : H →* G` a homomorphism such that the restriction
+`σ|_H` along `φ` is finitely generated over `A[H]`, as is the case for `σ` finitely generated over
+`A[G]` and `φ` the inclusion of a subgroup of finite index. If a surjection `p : υ → τ|_H` with
+kernel finitely generated over `A[H]` factors through `P` over `H`, then `P` is surjective with
+kernel finitely generated over `A[G]`. -/
+theorem IntertwiningMap.surjective_and_finite_asModule_ker_of_res {H : Type*} [Monoid H]
+    {φ : H →* G} [Module.Finite A[H] (asModule (σ.comp φ))] {υ : Representation A H V}
+    {P : IntertwiningMap σ τ} {j : IntertwiningMap υ (σ.comp φ)} {p : IntertwiningMap υ (τ.comp φ)}
     (hPj : ∀ x, P (j x) = p x) (hp : Function.Surjective p)
     (hpk : Module.Finite A[H] p.ker.toRepresentation.asModule) :
     Function.Surjective P ∧ Module.Finite A[G] P.ker.toRepresentation.asModule := by
-  have := (σ.finite_asModule_comp_subtype_iff H).2 ‹_›
-  have h : (P.res H.subtype).comp j = p := DFunLike.ext _ _ fun x ↦ by
+  have h : (P.res φ).comp j = p := DFunLike.ext _ _ fun x ↦ by
     rw [comp_apply, coe_res, hPj]
   have hPj' : P ∘ j = p := funext hPj
-  exact ⟨.of_comp (g := j) (hPj' ▸ hp), (P.finite_asModule_ker_res_iff H).1
-    (finite_asModule_ker_of_comp (f := j) (h ▸ hp) (h ▸ hpk))⟩
+  have hk := finite_asModule_ker_of_comp (f := j) (l := P.res φ) (h ▸ hp) (h ▸ hpk)
+  rw [ker_res, Subrepresentation.toRepresentation_res] at hk
+  -- The type of `hk` carries `P.ker.res φ`, whose underlying submodule is that of `P.ker`.
+  have : Module.Finite A[H] (asModule (P.ker.toRepresentation.comp φ)) := hk
+  exact ⟨.of_comp (g := j) (hPj' ▸ hp), finite_asModule_of_finite_asModule_comp _ φ⟩
 
 /-- If the kernel of `f : ρ → σ` lies in a subrepresentation `S` and the kernel of the
 restriction of `f` to `S` is finitely generated over `A[G]`, then so is the kernel of `f`. -/

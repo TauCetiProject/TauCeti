@@ -90,7 +90,7 @@ case.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
-* `Representation.isSmooth_comp_equivMapOfInjective_symm`: a smooth representation of a subgroup of
+* `Representation.instIsSmoothCompEquivMapOfInjectiveSymm`: a smooth representation of a subgroup of
   `H` is smooth as a representation of the corresponding subgroup of `G`.
 * `Representation.instIsSmoothProd`, `Representation.instIsSmoothPi`,
   `Representation.instIsSmoothDirectSum`: binary products, finite products and direct sums of
@@ -227,7 +227,7 @@ instance [IsSmooth ρ] (H : Subgroup G) : IsSmooth (ρ.comp H.subtype) :=
 
 /-- A smooth representation of a subgroup `K` of `H` is smooth as a representation of the image of
 `K` in `G`. -/
-theorem isSmooth_comp_equivMapOfInjective_symm {H : Subgroup G} {K : Subgroup H}
+instance instIsSmoothCompEquivMapOfInjectiveSymm {H : Subgroup G} {K : Subgroup H}
     (τ : Representation A K V) [IsSmooth τ] :
     IsSmooth (τ.comp (K.equivMapOfInjective H.subtype H.subtype_injective).symm.toMonoidHom) := by
   refine IsSmooth.comp (Topology.IsInducing.subtypeVal.continuous_iff.2
