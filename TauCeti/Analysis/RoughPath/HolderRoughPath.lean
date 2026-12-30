@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.Normed.Group.ENorm
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
@@ -313,6 +314,58 @@ theorem norm_le_norm_zero_add_mul_rpow_of_holder {E : Type*} [SeminormedAddCommG
       gcongr
       exact (hf 0 h0 t ht).trans (mul_le_mul (le_abs_self C) hT (by positivity) (abs_nonneg C))
 
+/-- A Hölder estimate on ordered pairs of times extends to all pairs by symmetry. -/
+theorem norm_sub_le_mul_abs_rpow_of_le {E : Type*} [SeminormedAddGroup E] {f : ℝ → E}
+    {α T C : ℝ} (h : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T → ‖f t - f s‖ ≤ C * (t - s) ^ α) :
+    ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖f t - f s‖ ≤ C * |t - s| ^ α := by
+  intro s hs t ht
+  wlog hst : s ≤ t generalizing s t
+  · rw [norm_sub_rev, abs_sub_comm]
+    exact this t ht s hs (le_of_not_ge hst)
+  rw [abs_of_nonneg (sub_nonneg.2 hst)]
+  exact h s t hs.1 hst ht.2
+
+/-- If the increments of `f` over `0 ≤ s ≤ t ≤ T`, divided by `(t - s) ^ α`, are at most
+`a < ∞`, then `f` is `α`-Hölder on `[0, T]` with constant `a`. -/
+theorem norm_sub_le_of_enorm_div_le {E : Type*} [SeminormedAddGroup E] {f : ℝ → E}
+    {α T : ℝ}
+    {a : ℝ≥0∞} (ha : a ≠ ⊤)
+    (h : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T → ‖f t - f s‖ₑ / ENNReal.ofReal ((t - s) ^ α) ≤ a) :
+    ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖f t - f s‖ ≤ a.toReal * |t - s| ^ α := by
+  refine norm_sub_le_mul_abs_rpow_of_le fun s t hs hst ht ↦ ?_
+  exact (enorm_div_ofReal_le_iff (Real.rpow_nonneg (sub_nonneg.2 hst) α) ha).1
+    (h s t hs hst ht)
+
+/-- If `x = 0` for `s = t` and `‖x‖ₑ / (t - s) ^ β ≤ a` for `s < t`, then `‖x‖ ≤ a (t - s) ^ β`. -/
+theorem norm_le_of_enorm_div_le {E : Type*} [SeminormedAddGroup E] {x : E} {a : ℝ≥0∞}
+    {β s t : ℝ} (ha : a ≠ ⊤) (hst : s ≤ t) (h0 : s = t → x = 0)
+    (h : s < t → ‖x‖ₑ / ENNReal.ofReal ((t - s) ^ β) ≤ a) : ‖x‖ ≤ a.toReal * (t - s) ^ β := by
+  rcases hst.eq_or_lt with hst | hst
+  · simpa [h0 hst, hst] using by positivity
+  · exact (enorm_div_ofReal_le_iff (Real.rpow_nonneg (sub_nonneg.2 hst.le) β) ha).1 (h hst)
+
+/-- A real Hölder estimate gives a bound for the normalized extended norm. -/
+theorem enorm_div_le_of_norm_le_mul_rpow {E : Type*} [SeminormedAddGroup E] {x : E}
+    {C β s t : ℝ} (hst : s ≤ t) (hx : ‖x‖ ≤ C * |t - s| ^ β) :
+    ‖x‖ₑ / ENNReal.ofReal ((t - s) ^ β) ≤ ENNReal.ofReal C := by
+  have hpos := Real.rpow_nonneg (sub_nonneg.2 hst) β
+  rw [enorm_div_ofReal_le_iff hpos ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal']
+  rw [abs_of_nonneg (sub_nonneg.2 hst)] at hx
+  exact hx.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hpos)
+
+/-- Triangle inequality for the supremum of normalized two-index differences on an interval. -/
+theorem iSup_enorm_sub_div_triangle {E : Type*} [SeminormedAddGroup E] (α T : ℝ)
+    (f g k : ℝ → ℝ → E) :
+    (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+          ‖f s t - k s t‖ₑ / ENNReal.ofReal ((t - s) ^ α)) ≤
+      (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+          ‖f s t - g s t‖ₑ / ENNReal.ofReal ((t - s) ^ α)) +
+      (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+          ‖g s t - k s t‖ₑ / ENNReal.ofReal ((t - s) ^ α)) := by
+  refine iSup₂_le fun s t ↦ iSup_le fun h ↦ (enorm_sub_div_triangle _ (g s t) _ _).trans ?_
+  exact add_le_add (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+    (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+
 variable {d : ℕ}
 
 /-- `(X, XX)` is an `α`-Hölder rough path on `[0, T]`: Chen's relation for all triples of times,
@@ -325,6 +378,11 @@ structure IsHolderRoughPath (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ �
   holder : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ C * |t - s| ^ α
   /-- The `2α`-Hölder bound of the second level. -/
   holder₂ : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖XX s t‖ ≤ C * |t - s| ^ (2 * α)
+
+/-- The second level vanishes on the diagonal by Chen's relation. -/
+theorem IsHolderRoughPath.second_diag {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
+    (h : IsHolderRoughPath α T X XX) {s : ℝ} (hs : s ∈ Icc 0 T) : XX s s = 0 := by
+  simpa using h.chen s hs s hs s hs
 
 /-- Weak geometricity: the symmetric part of `XX s t` is `½ (X t - X s) ⊗ (X t - X s)`. -/
 def IsWeaklyGeometric (T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) : Prop :=
@@ -397,18 +455,11 @@ theorem roughPathDist_le {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → 
 theorem roughPathDist_triangle (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
     (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) (Z : ℝ → Vec d) (ZZ : ℝ → ℝ → Ten2 d) :
     roughPathDist α T X XX Z ZZ ≤ roughPathDist α T X XX Y YY + roughPathDist α T Y YY Z ZZ := by
-  -- each term of the distance satisfies the triangle inequality
-  have key {E : Type} [SeminormedAddCommGroup E] (a b c : E) (r : ℝ≥0∞) :
-      ‖a - c‖ₑ / r ≤ ‖a - b‖ₑ / r + ‖b - c‖ₑ / r := by
-    rw [ENNReal.div_add_div_same]
-    gcongr
-    simpa only [eDist_eq_eNorm_sub] using edist_triangle a b c
   simp only [roughPathDist]
   rw [add_add_add_comm]
-  refine add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ (key _ (Y t - Y s) _ _).trans ?_)
-    (iSup₂_le fun s t ↦ iSup_le fun h ↦ (key _ (YY s t) _ _).trans ?_) <;>
-  exact add_le_add (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
-    (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+  exact add_le_add (iSup_enorm_sub_div_triangle α T (fun s t ↦ X t - X s)
+    (fun s t ↦ Y t - Y s) (fun s t ↦ Z t - Z s))
+    (iSup_enorm_sub_div_triangle (2 * α) T XX YY ZZ)
 
 /-- The canonical lift `∫_s^t (X r - X s) ⊗ X' r dr` of a `C¹` path. -/
 def canonicalLift (X : ℝ → Vec d) (s t : ℝ) : Ten2 d :=
@@ -583,18 +634,15 @@ theorem IsGeometric.isWeaklyGeometric {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ
     refine tendsto_nhds_unique ((h₂.add (continuous_transpose2.tendsto _ |>.comp h₂)).congr
       fun n ↦ canonicalLift_add_transpose2 (hXn n) s t) ?_
     exact continuous_outer.tendsto _ |>.comp (h₁.prodMk_nhds h₁)
-  -- Chen's relation at `s = u = t` gives `XX s s = 0`.
-  have hdiag : ∀ s ∈ Icc 0 T, XX s s = 0 := fun s hs ↦ by
-    simpa [sub_self] using hX.chen s hs s hs s hs
   refine isWeaklyGeometric_iff.2 fun s hs t ht ↦ ?_
   rcases lt_trichotomy s t with hst | rfl | hts
   · exact hlt s hs t ht hst
   · ext ij
-    simp [hdiag s hs]
+    simp [hX.second_diag hs]
   · -- Chen's relation at `(s, t, s)` expresses `XX s t` through `XX t s`.
     have hchen := hX.chen s hs t ht s hs
     have hts' := hlt t ht s hs hts
-    rw [hdiag s hs] at hchen
+    rw [hX.second_diag hs] at hchen
     ext ⟨i, j⟩
     have h₁ := congrArg (· (i, j)) hchen
     have h₂ := congrArg (· (j, i)) hchen

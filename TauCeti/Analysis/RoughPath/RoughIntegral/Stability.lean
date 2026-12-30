@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.RoughPath.RoughIntegral.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Stability of the rough integral
@@ -23,19 +24,8 @@ The factor `T ^ α` makes the last term small on short intervals. The initial va
 `Yt 0` do not enter: the distance of the integrals involves only the increments of `Y - Yt` and the
 remainders of the integrals.
 
-## Main definitions
-
-* `TauCeti.controlledDist α T X Y Y' Xt Yt Yt'`: the distance between controlled paths on `[0, T]`,
-  in `ℝ≥0∞`.
-
 ## Main results
 
-* `TauCeti.controlledDist_self`, `TauCeti.controlledDist_comm`, `TauCeti.controlledDist_triangle`:
-  the controlled distance is a pseudometric, with values in `ℝ≥0∞`.
-* `TauCeti.enorm_sub_div_le_controlledDist`, `TauCeti.enorm_sub_div_le_controlledDist₂`,
-  `TauCeti.controlledDist_le`: lower and upper bounds by the individual terms.
-* `TauCeti.isControlled_iff_controlledDist_ne_top`: over an `α`-Hölder driver, a path is controlled
-  exactly when its distance to the zero path is finite.
 * `TauCeti.roughIntegral_lipschitz`: **stability of rough integration**.
 
 ## References
@@ -59,171 +49,9 @@ universe u
 
 variable {d : ℕ} {W : Type u} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
-section ControlledDist
-
-/-- The distance between the controlled paths `(Y, Y')` over `X` and `(Yt, Yt')` over `Xt` on
-`[0, T]`, in `ℝ≥0∞`: the supremum of `‖ΔY' - ΔYt'‖ / (t - s) ^ α` plus the supremum of
-`‖R - Rt‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`, where `R s t = Y t - Y s - Y' s (X t - X s)` and
-`Rt s t = Yt t - Yt s - Yt' s (Xt t - Xt s)` are the remainders. It is `0` for `T ≤ 0`, and it does
-not change when constants are added to `Y` and `Yt`. -/
-def controlledDist (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
-    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) : ℝ≥0∞ :=
-  (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
-      ‖(Y' t - Y' s) - (Yt' t - Yt' s)‖ₑ / ENNReal.ofReal ((t - s) ^ α)) +
-    ⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
-      ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ₑ /
-        ENNReal.ofReal ((t - s) ^ (2 * α))
-
-variable {α T : ℝ}
-
-theorem controlledDist_def (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
-    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) :
-    controlledDist α T X Y Y' Xt Yt Yt' =
-      (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
-          ‖(Y' t - Y' s) - (Yt' t - Yt' s)‖ₑ / ENNReal.ofReal ((t - s) ^ α)) +
-        ⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
-          ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ₑ /
-            ENNReal.ofReal ((t - s) ^ (2 * α)) :=
-  (rfl)
-
-@[simp]
-theorem controlledDist_self (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W) :
-    controlledDist α T X Y Y' X Y Y' = 0 := by
-  simp [controlledDist_def, ← ofReal_norm]
-
-theorem controlledDist_comm (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
-    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) :
-    controlledDist α T X Y Y' Xt Yt Yt' = controlledDist α T Xt Yt Yt' X Y Y' := by
-  simp only [controlledDist_def]
-  congr 1 <;> refine iSup_congr fun s ↦ iSup_congr fun t ↦ iSup_congr fun _ ↦ ?_ <;>
-    rw [eNorm_sub_rev]
-
-/-- The term of the Gubinelli derivatives in `controlledDist` at a pair of times
-`0 ≤ s ≤ t ≤ T` is at most the distance. -/
-theorem enorm_sub_div_le_controlledDist (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
-    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) {s t : ℝ} (hs : 0 ≤ s)
-    (hst : s ≤ t) (ht : t ≤ T) :
-    ‖(Y' t - Y' s) - (Yt' t - Yt' s)‖ₑ / ENNReal.ofReal ((t - s) ^ α) ≤
-      controlledDist α T X Y Y' Xt Yt Yt' := by
-  rcases hst.eq_or_lt with rfl | hst
-  · simp [← ofReal_norm]
-  · exact le_add_right (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
-
-/-- The term of the remainders in `controlledDist` at a pair of times `0 ≤ s ≤ t ≤ T` is at most
-the distance. -/
-theorem enorm_sub_div_le_controlledDist₂ (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
-    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) {s t : ℝ} (hs : 0 ≤ s)
-    (hst : s ≤ t) (ht : t ≤ T) :
-    ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ₑ /
-        ENNReal.ofReal ((t - s) ^ (2 * α)) ≤
-      controlledDist α T X Y Y' Xt Yt Yt' := by
-  rcases hst.eq_or_lt with rfl | hst
-  · simp [← ofReal_norm]
-  · exact le_add_left (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
-
-/-- `controlledDist α T X Y Y' Xt Yt Yt' ≤ a + b` when every term of the Gubinelli derivatives is
-at most `a` and every term of the remainders is at most `b`. -/
-theorem controlledDist_le {X : ℝ → Vec d} {Y : ℝ → W} {Y' : ℝ → Vec d →L[ℝ] W}
-    {Xt : ℝ → Vec d} {Yt : ℝ → W} {Yt' : ℝ → Vec d →L[ℝ] W} {a b : ℝ≥0∞}
-    (ha : ∀ s t, 0 ≤ s → s < t → t ≤ T →
-      ‖(Y' t - Y' s) - (Yt' t - Yt' s)‖ₑ / ENNReal.ofReal ((t - s) ^ α) ≤ a)
-    (hb : ∀ s t, 0 ≤ s → s < t → t ≤ T →
-      ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ₑ /
-        ENNReal.ofReal ((t - s) ^ (2 * α)) ≤ b) :
-    controlledDist α T X Y Y' Xt Yt Yt' ≤ a + b :=
-  add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ ha s t h.1 h.2.1 h.2.2)
-    (iSup₂_le fun s t ↦ iSup_le fun h ↦ hb s t h.1 h.2.1 h.2.2)
-
-/-- The triangle inequality for `controlledDist`. -/
-theorem controlledDist_triangle (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
-    (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W)
-    (Xu : ℝ → Vec d) (Yu : ℝ → W) (Yu' : ℝ → Vec d →L[ℝ] W) :
-    controlledDist α T X Y Y' Xu Yu Yu' ≤
-      controlledDist α T X Y Y' Xt Yt Yt' + controlledDist α T Xt Yt Yt' Xu Yu Yu' := by
-  -- each term of the distance satisfies the triangle inequality
-  have key {E : Type u} [SeminormedAddCommGroup E] (a b c : E) (r : ℝ≥0∞) :
-      ‖a - c‖ₑ / r ≤ ‖a - b‖ₑ / r + ‖b - c‖ₑ / r := by
-    rw [ENNReal.div_add_div_same]
-    gcongr
-    simpa only [eDist_eq_eNorm_sub] using edist_triangle a b c
-  rw [controlledDist_def α T X Y Y' Xt, controlledDist_def α T Xt, add_add_add_comm]
-  refine controlledDist_le (fun s t hs hst ht ↦ (key _ (Yt' t - Yt' s) _ _).trans ?_)
-    (fun s t hs hst ht ↦ (key _ (Yt t - Yt s - Yt' s (Xt t - Xt s)) _ _).trans ?_) <;>
-  exact add_le_add (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
-    (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
-
-/-- A bound of a term of a Hölder-type supremum in `ℝ≥0∞`, in terms of real numbers. -/
-private theorem enorm_div_ofReal_le_iff {E : Type*} [SeminormedAddCommGroup E] {x : E} {c : ℝ}
-    {a : ℝ≥0∞} (hc : 0 ≤ c) (ha : a ≠ ⊤) :
-    ‖x‖ₑ / ENNReal.ofReal c ≤ a ↔ ‖x‖ ≤ a.toReal * c := by
-  rcases hc.eq_or_lt with rfl | hc
-  · rcases eq_or_ne ‖x‖ₑ 0 with hx | hx
-    · simp [hx, ← toReal_eNorm]
-    · simp [ENNReal.div_zero hx, ha, ← toReal_eNorm, ENNReal.toReal_pos hx eNorm_ne_top]
-  rw [← ofReal_norm, ← ENNReal.ofReal_div_of_pos hc, ENNReal.ofReal_le_iff_le_toReal ha,
-    div_le_iff₀ hc]
-
-/-- If the increments of `f` over `0 ≤ s ≤ t ≤ T`, divided by `(t - s) ^ α`, are at most
-`a < ∞`, then `f` is `α`-Hölder on `[0, T]` with constant `a`. -/
-private theorem norm_sub_le_of_enorm_div_le {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E}
-    {a : ℝ≥0∞} (ha : a ≠ ⊤)
-    (h : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T → ‖f t - f s‖ₑ / ENNReal.ofReal ((t - s) ^ α) ≤ a) :
-    ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖f t - f s‖ ≤ a.toReal * |t - s| ^ α := by
-  intro s hs t ht
-  wlog hst : s ≤ t generalizing s t
-  · rw [norm_sub_rev, abs_sub_comm]
-    exact this t ht s hs (le_of_not_ge hst)
-  rw [abs_of_nonneg (sub_nonneg.2 hst)]
-  exact (enorm_div_ofReal_le_iff (Real.rpow_nonneg (sub_nonneg.2 hst) α) ha).1
-    (h s t hs.1 hst ht.2)
-
-/-- Over an `α`-Hölder driver `X`, the pair `(Y, Y')` is controlled by `X` on `[0, T]` if and only
-if its controlled distance to the zero path is finite. -/
-theorem isControlled_iff_controlledDist_ne_top {X : ℝ → Vec d} {Y : ℝ → W}
-    {Y' : ℝ → Vec d →L[ℝ] W}
-    (hX : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖X t - X s‖ ≤ C * |t - s| ^ α) :
-    IsControlled α T X Y Y' ↔ controlledDist α T X Y Y' X 0 0 ≠ ⊤ := by
-  constructor
-  · rintro ⟨⟨Cd, hCd⟩, ⟨Cr, hCr⟩⟩
-    -- a real bound of the terms of a supremum bounds them in `ℝ≥0∞`
-    have key {E : Type u} [SeminormedAddCommGroup E] {x : E} {C β s t : ℝ} (hst : s < t)
-        (hx : ‖x‖ ≤ C * |t - s| ^ β) :
-        ‖x‖ₑ / ENNReal.ofReal ((t - s) ^ β) ≤ ENNReal.ofReal C := by
-      have hpos : 0 ≤ (t - s) ^ β := Real.rpow_nonneg (sub_nonneg.2 hst.le) β
-      rw [enorm_div_ofReal_le_iff hpos ENNReal.ofReal_ne_top]
-      rw [abs_of_pos (sub_pos.2 hst)] at hx
-      exact hx.trans (by gcongr; exact ENNReal.toReal_ofReal' ▸ le_max_left C 0)
-    refine ne_top_of_le_ne_top (b := ENNReal.ofReal Cd + ENNReal.ofReal Cr) (by finiteness)
-      (controlledDist_le (fun s t hs hst ht ↦ ?_) (fun s t hs hst ht ↦ ?_))
-    · simpa using key hst (hCd s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
-    · simpa using key hst (hCr s ⟨hs, hst.le.trans ht⟩ t ⟨hs.trans hst.le, ht⟩)
-  · intro h
-    refine .of_remainder_le hX ⟨_, norm_sub_le_of_enorm_div_le h fun s t hs hst ht ↦ ?_⟩
-      ⟨(controlledDist α T X Y Y' X 0 0).toReal, fun s t hs hst ht ↦ ?_⟩
-    · simpa using enorm_sub_div_le_controlledDist X Y Y' X 0 0 hs hst ht
-    · refine (enorm_div_ofReal_le_iff (Real.rpow_nonneg (sub_nonneg.2 hst) _) h).1 ?_
-      simpa using enorm_sub_div_le_controlledDist₂ X Y Y' X 0 0 hs hst ht
-
-end ControlledDist
-
 section Stability
 
 variable {X Xt : ℝ → Vec d} {XX XXt : ℝ → ℝ → Ten2 d}
-
-/-- The difference of the increments of two controlled paths, bounded by the differences of the
-Gubinelli derivatives, of the drivers and of the remainders. -/
-private theorem norm_sub_sub_sub_le (Y Yt : ℝ → W) (Y' Yt' : ℝ → Vec d →L[ℝ] W) (s t : ℝ) :
-    ‖(Y t - Y s) - (Yt t - Yt s)‖ ≤
-      ‖Y' s - Yt' s‖ * ‖X t - X s‖ + ‖Yt' s‖ * ‖(X t - X s) - (Xt t - Xt s)‖ +
-        ‖(Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))‖ := by
-  have hsplit : (Y t - Y s) - (Yt t - Yt s) =
-      (Y' s - Yt' s) (X t - X s) + Yt' s ((X t - X s) - (Xt t - Xt s)) +
-        ((Y t - Y s - Y' s (X t - X s)) - (Yt t - Yt s - Yt' s (Xt t - Xt s))) := by
-    simp only [sub_apply, map_sub]
-    abel
-  rw [hsplit]
-  refine norm_add₃_le.trans ?_
-  gcongr <;> exact ContinuousLinearMap.le_opNorm _ _
 
 variable {Y Yt : ℝ → Vec d →L[ℝ] W} {Y' Yt' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W}
 
@@ -324,13 +152,10 @@ private theorem nonneg (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y Yt Y' Y
     0 ≤ T ∧ 0 ≤ R ∧ 0 ≤ ρ ∧ 0 ≤ D ∧ 0 ≤ δ :=
   ⟨h.T_nonneg, h.R_nonneg, h.ρ_nonneg, h.D_nonneg, h.δ_nonneg⟩
 
-/-- `(t - s) ^ (β + α) ≤ T ^ α (t - s) ^ β` for `0 ≤ s ≤ t ≤ T`. -/
-private theorem rpow_add_le (hα : 0 ≤ α) {β : ℝ} (hβ : 0 ≤ β) {s t : ℝ} (hs : 0 ≤ s)
-    (hst : s ≤ t) (ht : t ≤ T) : (t - s) ^ (β + α) ≤ T ^ α * (t - s) ^ β := by
-  have hts : 0 ≤ t - s := sub_nonneg.2 hst
-  rw [Real.rpow_add_of_nonneg hts hβ hα, mul_comm]
-  gcongr
-  linarith
+private theorem isControlled (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y Yt Y' Yt')
+    (hXXt : IsHolderRoughPath α T Xt XXt) : IsControlled α T Xt Yt Yt' :=
+  .of_remainder_le hXXt.holder
+    ⟨R, norm_sub_le_mul_abs_rpow_of_le fun _ _ ↦ h.deriv⟩ ⟨R, fun _ _ ↦ h.remainder⟩
 
 /-- The increments of the integrands differ by `O((t - s) ^ α)`. -/
 private theorem norm_sub_sub_sub_le (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y Yt Y' Yt')
@@ -340,9 +165,12 @@ private theorem norm_sub_sub_sub_le (h : StabilityBounds α T R ρ D δ X Xt XX 
   have hsI : s ∈ Icc 0 T := ⟨hs, hst.trans ht⟩
   have ⟨hT, hR, _, hD, hδ⟩ := h.nonneg
   have hpow : (t - s) ^ (2 * α) ≤ T ^ α * (t - s) ^ α := by
-    rw [two_mul]
-    exact rpow_add_le hα hα hs hst ht
-  calc _ ≤ _ := TauCeti.norm_sub_sub_sub_le (X := X) (Xt := Xt) Y Yt Y' Yt' s t
+    rcases hα.eq_or_lt with h0 | hpos
+    · simp [← h0]
+    simpa only [show 2 * α - α = α by ring] using
+      Real.rpow_le_rpow_sub_mul_rpow_of_le (sub_nonneg.2 hst) (show t - s ≤ T by linarith)
+        (show α ≤ 2 * α by linarith) (by positivity)
+  calc _ ≤ _ := norm_sub_increment_le_of_remainders (X := X) (Xt := Xt) Y Yt Y' Yt' s t
     _ ≤ (δ + D * T ^ α) * (R * (t - s) ^ α) + (R + R * T ^ α) * (ρ * (t - s) ^ α) +
           D * (T ^ α * (t - s) ^ α) := by
         gcongr
@@ -398,7 +226,7 @@ private theorem norm_defect_le (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y
 private theorem norm_remainder_le [CompleteSpace W]
     (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y Yt Y' Yt') (hα : 1 / 3 < α)
     (hXX : IsHolderRoughPath α T X XX) (hXXt : IsHolderRoughPath α T Xt XXt)
-    (hYt : IsControlled α T Xt Yt Yt') {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (ht : t ≤ T) :
+    {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (ht : t ≤ T) :
     ‖(roughIntegral X XX Y Y' 0 t - roughIntegral X XX Y Y' 0 s - Y s (X t - X s)) -
         (roughIntegral Xt XXt Yt Yt' 0 t - roughIntegral Xt XXt Yt Yt' 0 s -
           Yt s (Xt t - Xt s))‖ ≤
@@ -411,11 +239,12 @@ private theorem norm_remainder_le [CompleteSpace W]
   have hr : 0 < 1 - (2 : ℝ) ^ (1 - 3 * α) :=
     sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith))
   have hpow : (t - s) ^ (3 * α) ≤ T ^ α * (t - s) ^ (2 * α) := by
-    rw [show 3 * α = 2 * α + α by ring]
-    exact rpow_add_le hα0 (by positivity) hs hst ht
+    simpa only [show 3 * α - 2 * α = α by ring] using
+      Real.rpow_le_rpow_sub_mul_rpow_of_le (sub_nonneg.2 hst) (show t - s ≤ T by linarith)
+        (show 2 * α ≤ 3 * α by linarith) (by linarith)
   have hdef := fun s u t ↦ h.norm_defect_le hα0 hXX hXXt (s := s) (u := u) (t := t)
   have hI := norm_sewing_sub_le hγ hdef hs hst ht
-  have hJ {t : ℝ} := roughIntegral_sub_eq_sewing hα hXXt hYt hdef (t := t) le_rfl
+  have hJ {t : ℝ} := roughIntegral_sub_eq_sewing hα hXXt (h.isControlled hXXt) hdef (t := t) le_rfl
   have hsplit : (roughIntegral X XX Y Y' 0 t - roughIntegral X XX Y Y' 0 s - Y s (X t - X s)) -
         (roughIntegral Xt XXt Yt Yt' 0 t - roughIntegral Xt XXt Yt Yt' 0 s -
           Yt s (Xt t - Xt s)) =
@@ -441,26 +270,17 @@ private theorem norm_remainder_le [CompleteSpace W]
 
 end StabilityBounds
 
-/-- If `x = 0` for `s = t` and `‖x‖ₑ / (t - s) ^ β ≤ a` for `s < t`, then `‖x‖ ≤ a (t - s) ^ β`. -/
-private theorem norm_le_of_enorm_div_le {E : Type*} [SeminormedAddCommGroup E] {x : E} {a : ℝ≥0∞}
-    {β s t : ℝ} (ha : a ≠ ⊤) (hst : s ≤ t) (h0 : s = t → x = 0)
-    (h : s < t → ‖x‖ₑ / ENNReal.ofReal ((t - s) ^ β) ≤ a) : ‖x‖ ≤ a.toReal * (t - s) ^ β := by
-  rcases hst.eq_or_lt with hst | hst
-  · simpa [h0 hst, hst] using by positivity
-  · exact (enorm_div_ofReal_le_iff (Real.rpow_nonneg (sub_nonneg.2 hst.le) β) ha).1 (h hst)
-
 /-- The terms of two controlled paths of finite distance satisfy the real bounds of
 `StabilityBounds`, with the distances as constants. -/
 private theorem stabilityBounds_of_dist_le {α T : ℝ} {R : ℝ≥0∞} (hα : 0 ≤ α) (hT : 0 ≤ T)
-    (hR : R ≠ ⊤) (hXX : IsHolderRoughPath α T X XX) (hXXt : IsHolderRoughPath α T Xt XXt)
+    (hR : R ≠ ⊤) (hXX : ∀ {s}, s ∈ Icc 0 T → XX s s = 0)
+    (hXXt : ∀ {s}, s ∈ Icc 0 T → XXt s s = 0)
     (hX : roughPathDist α T X XX 0 0 ≤ R)
     (hYt : ‖Yt' 0‖ₑ + controlledDist α T Xt Yt Yt' Xt 0 0 ≤ R)
     (hρ : roughPathDist α T X XX Xt XXt ≠ ⊤)
     (hD : controlledDist α T X Y Y' Xt Yt Yt' ≠ ⊤) :
     StabilityBounds α T R.toReal (roughPathDist α T X XX Xt XXt).toReal
       (controlledDist α T X Y Y' Xt Yt Yt').toReal ‖Y' 0 - Yt' 0‖ X Xt XX XXt Y Yt Y' Yt' := by
-  have hdiag {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d} (h : IsHolderRoughPath α T X XX) {s : ℝ}
-      (hs : s ∈ Icc 0 T) : XX s s = 0 := by simpa using h.chen s hs s hs s hs
   have hYt₀ := (le_add_right le_rfl).trans hYt
   have hYt := (le_add_left le_rfl).trans hYt
   have hd := norm_sub_le_of_enorm_div_le (f := Yt') hR fun s t hs hst ht ↦ by
@@ -479,10 +299,10 @@ private theorem stabilityBounds_of_dist_le {α T : ℝ} {R : ℝ≥0∞} (hα : 
     path_sub := fun hs hst ht ↦ norm_le_of_enorm_div_le hρ hst (by rintro rfl; simp) fun hst ↦
       enorm_sub_div_le_roughPathDist X XX Xt XXt hs hst ht
     second := fun hs hst ht ↦ norm_le_of_enorm_div_le hR hst
-      (by rintro rfl; exact hdiag hXX ⟨hs, ht⟩) fun hst ↦ by
+      (by rintro rfl; exact hXX ⟨hs, ht⟩) fun hst ↦ by
         simpa using (enorm_sub_div_le_roughPathDist₂ X XX 0 0 hs hst ht).trans hX
     second_sub := fun hs hst ht ↦ norm_le_of_enorm_div_le hρ hst
-      (by rintro rfl; rw [hdiag hXX ⟨hs, ht⟩, hdiag hXXt ⟨hs, ht⟩, sub_zero]) fun hst ↦
+      (by rintro rfl; rw [hXX ⟨hs, ht⟩, hXXt ⟨hs, ht⟩, sub_zero]) fun hst ↦
         enorm_sub_div_le_roughPathDist₂ X XX Xt XXt hs hst ht
     deriv := fun {s t} hs hst ht ↦ by
       simpa only [abs_of_nonneg (sub_nonneg.2 hst)] using
@@ -527,7 +347,7 @@ private theorem stability_constant_le {R ρ D δ p τ k c : ℝ} (hR : 0 ≤ R) 
 private theorem StabilityBounds.controlledDist_roughIntegral_le [CompleteSpace W]
     {α T R ρ D δ τ : ℝ} (h : StabilityBounds α T R ρ D δ X Xt XX XXt Y Yt Y' Yt')
     (hα : 1 / 3 < α) (hτ : T ^ α ≤ τ) (hXX : IsHolderRoughPath α T X XX)
-    (hXXt : IsHolderRoughPath α T Xt XXt) (hYt : IsControlled α T Xt Yt Yt') :
+    (hXXt : IsHolderRoughPath α T Xt XXt) :
     controlledDist α T X (fun t ↦ roughIntegral X XX Y Y' 0 t) Y
         Xt (fun t ↦ roughIntegral Xt XXt Yt Yt' 0 t) Yt ≤
       ENNReal.ofReal (((R + R * τ) * (1 + (1 + d ^ 2) / (1 - 2 ^ (1 - 3 * α)) + d ^ 2) + 1) *
@@ -549,7 +369,7 @@ private theorem StabilityBounds.controlledDist_roughIntegral_le [CompleteSpace W
     exact h.norm_sub_sub_sub_le (by linarith) hs hst.le ht
   · rw [enorm_div_ofReal_le_iff (Real.rpow_nonneg (sub_nonneg.2 hst.le) _) ENNReal.ofReal_ne_top,
       ENNReal.toReal_ofReal hB0]
-    refine (h.norm_remainder_le hα hXX hXXt hYt hs hst.le ht).trans_eq ?_
+    refine (h.norm_remainder_le hα hXX hXXt hs hst.le ht).trans_eq ?_
     rw [hB, hk]
     ring
   · rw [← ENNReal.ofReal_add hA0 hB0]
@@ -596,7 +416,6 @@ theorem roughIntegral_lipschitz [CompleteSpace W] {α T₀ R : ℝ} (hα : 1 / 3
   · simp [hρ, hC]
   by_cases hD : controlledDist α T X Y Y' Xt Yt Yt' = ⊤
   · simp [hD, hC, hp]
-  have hYt₀ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((le_add_left le_rfl).trans hYt)
   have hsum : ENNReal.ofReal ((roughPathDist α T X XX Xt XXt).toReal + ‖Y' 0 - Yt' 0‖ +
       T ^ α * (controlledDist α T X Y Y' Xt Yt Yt').toReal) = roughPathDist α T X XX Xt XXt +
         ‖Y' 0 - Yt' 0‖ₑ + ENNReal.ofReal (T ^ α) * controlledDist α T X Y Y' Xt Yt Yt' := by
@@ -604,9 +423,9 @@ theorem roughIntegral_lipschitz [CompleteSpace W] {α T₀ R : ℝ} (hα : 1 / 3
       ENNReal.ofReal_add ENNReal.toReal_nonneg (norm_nonneg (Y' 0 - Yt' 0)),
       ENNReal.ofReal_mul hp.le, ENNReal.ofReal_toReal hρ, ENNReal.ofReal_toReal hD, ofReal_norm]
   rw [← hsum, ← ENNReal.ofReal_mul (by positivity)]
-  exact (stabilityBounds_of_dist_le hα0.le hT0.le ENNReal.ofReal_ne_top hXX hXXt hX hYt hρ
-    hD).controlledDist_roughIntegral_le hα (Real.rpow_le_rpow hT0.le hT hα0.le) hXX hXXt
-    ((isControlled_iff_controlledDist_ne_top hXXt.holder).2 hYt₀)
+  exact (stabilityBounds_of_dist_le hα0.le hT0.le ENNReal.ofReal_ne_top hXX.second_diag
+    hXXt.second_diag hX hYt hρ hD).controlledDist_roughIntegral_le hα
+      (Real.rpow_le_rpow hT0.le hT hα0.le) hXX hXXt
 
 end Stability
 

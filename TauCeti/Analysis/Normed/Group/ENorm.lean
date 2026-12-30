@@ -42,6 +42,21 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
+/-- A bound of a term of a Hölder-type supremum in `ℝ≥0∞`, in terms of real numbers. -/
+theorem enorm_div_ofReal_le_iff {E : Type*} [SeminormedAddGroup E] {x : E} {c : ℝ}
+    {a : ℝ≥0∞} (hc : 0 ≤ c) (ha : a ≠ ⊤) :
+    ‖x‖ₑ / ENNReal.ofReal c ≤ a ↔ ‖x‖ ≤ a.toReal * c := by
+  rw [ENNReal.div_le_iff_le_mul (.inr ha) (.inl ENNReal.ofReal_ne_top), ← ofReal_norm,
+    ENNReal.ofReal_le_iff_le_toReal (ENNReal.mul_ne_top ha ENNReal.ofReal_ne_top),
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal hc]
+
+/-- Dividing the extended norms in the triangle inequality by a common denominator. -/
+theorem enorm_sub_div_triangle {E : Type*} [SeminormedAddGroup E] (a b c : E) (r : ℝ≥0∞) :
+    ‖a - c‖ₑ / r ≤ ‖a - b‖ₑ / r + ‖b - c‖ₑ / r := by
+  rw [ENNReal.div_add_div_same]
+  gcongr
+  simpa only [sub_add_sub_cancel] using eNorm_add_le (a - b) (b - c)
+
 /-- The extended distance between two points is the extended norm of `z` exactly when their distance
 is the norm of `z`. -/
 theorem edist_eq_eNorm_iff_dist_eq_norm {X G : Type*} [PseudoMetricSpace X] [SeminormedAddGroup G]
