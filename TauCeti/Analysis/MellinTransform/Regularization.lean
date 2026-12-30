@@ -509,7 +509,7 @@ private theorem exists_norm_sub_sum_le_rpow_Ici (hh : ContinuousOn h (Ioi 0)) {n
 /-- On `(δ, ∞)`, `t^{-n-β}` times the remainder of `f` after `n` terms is integrable. -/
 private theorem integrableOn_rpow_mul_norm_sub_sum {δ : ℝ}
     (hf : LocallyIntegrableOn f (Ici δ))
-    (hf1 : f =O[atTop] (· ^ (-ρ))) (hρ : 1 < ρ + β) (hαβ : α < β + 1) (n : ℕ)
+    (hf1 : f =O[atTop] (· ^ (-ρ))) (n : ℕ) (hρ : 1 < n + ρ + β) (hαβ : α < β + 1)
     (hδ : 0 < δ) : IntegrableOn (fun t ↦ t ^ (-((n : ℝ) + β)) *
       ‖f t - ∑ j ∈ Finset.range n, (t : ℂ) ^ ((j : ℂ) + α - 1) • a j‖) (Ioi δ) := by
   set F : ℝ → ℂ := fun t ↦ f t - ∑ j ∈ Finset.range n, (t : ℂ) ^ ((j : ℂ) + α - 1) • a j with hF
@@ -517,7 +517,7 @@ private theorem integrableOn_rpow_mul_norm_sub_sum {δ : ℝ}
     simp only [hF, smul_sub, Finset.smul_sum]
     refine (integrableOn_Ioi_cpow_smul_of_isBigO hδ hf hf1 (by
         simp only [sub_re, one_re, add_re, natCast_re, ofReal_re]
-        linarith [n.cast_nonneg (α := ℝ)])).sub
+        linarith)).sub
       (integrable_finsetSum _ fun j hj ↦ ?_)
     have hj : (j : ℝ) + 1 ≤ n := by exact_mod_cast Finset.mem_range.mp hj
     refine integrableOn_Ioi_cpow_smul_of_isBigO hδ (r := 1 - (j + α))
@@ -534,7 +534,8 @@ private theorem integrableOn_rpow_mul_norm_sub_sum {δ : ℝ}
     natCast_re, ofReal_re]
 
 /-- **The remainder of the regularization is small** (DLMF 2.6.62). Under the hypotheses of
-`TauCeti.integral_mul_comp_mul_eq_sum_mellinCont_add_integral`, the remainder integral
+`TauCeti.integral_mul_comp_mul_eq_sum_mellinCont_add_integral`, with the weaker bounds
+`c < n + α` and `1 < n + ρ + β`, the remainder integral
 `∫₀^∞ f_n(t) h_n(xt) dt` is `O(x^{-n-min(α, β)})` as `x → +∞`, where `f_n` and `h_n` are the
 remainders of the expansions of order `n` of `f` at `0+` and of `h` at `+∞`. -/
 theorem isBigO_integral_mul_comp_mul_sub_sum
@@ -543,8 +544,8 @@ theorem isBigO_integral_mul_comp_mul_sub_sum
       fun t ↦ (t : ℂ) ^ ((n : ℂ) + α - 1))
     (hhn : (fun t ↦ h t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + β)) • b k) =O[atTop]
       fun t ↦ (t : ℂ) ^ (-((n : ℂ) + β)))
-    (hh0 : h =O[𝓝[>] 0] (· ^ (-c))) (hc : c < α) (hf1 : f =O[atTop] (· ^ (-ρ)))
-    (hρ : 1 < ρ + β) (hαβ : α < β + 1) (hβα : β < α + 1) (hne : α ≠ β) :
+    (hh0 : h =O[𝓝[>] 0] (· ^ (-c))) (hc : c < n + α) (hf1 : f =O[atTop] (· ^ (-ρ)))
+    (hρ : 1 < n + ρ + β) (hαβ : α < β + 1) (hβα : β < α + 1) (hne : α ≠ β) :
     (fun x : ℝ ↦ ∫ t in Ioi 0, (f t - ∑ j ∈ Finset.range n, (t : ℂ) ^ ((j : ℂ) + α - 1) • a j) *
       (h (x * t) - ∑ k ∈ Finset.range n, ((x * t : ℝ) : ℂ) ^ (-((k : ℂ) + β)) • b k))
       =O[atTop] (· ^ (-(n + min α β))) := by
@@ -555,9 +556,9 @@ theorem isBigO_integral_mul_comp_mul_sub_sum
   obtain ⟨C₃, -, hH₀⟩ := exists_norm_sub_sum_le_rpow_Ioc (b := b) (β := β) hh hh0 n
   obtain ⟨C₂, -, hH₁⟩ := exists_norm_sub_sum_le_rpow_Ici hh hhn
   have hK := integrableOn_rpow_mul_norm_sub_sum (a := a)
-    (hf.mono_set (Ici_subset_Ioi.mpr hδ)) hf1 hρ hαβ n hδ
+    (hf.mono_set (Ici_subset_Ioi.mpr hδ)) hf1 n hρ hαβ hδ
   have hpe : -1 < (n : ℝ) + α - 1 - e := by
-    have : e < n + α := max_lt (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]) (by linarith)
+    have : e < n + α := max_lt hc (by linarith)
     linarith
   have hpr : (n : ℝ) + α - 1 - (n + β) ≠ -1 := fun h ↦ hne (by linarith)
   -- the three-piece estimate for `x ≥ δ⁻¹`, and the decay of its right side

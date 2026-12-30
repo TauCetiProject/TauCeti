@@ -11,7 +11,9 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Mul
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Analysis.Convex.Segment.Basic
 
 /-!
 # The complex upper incomplete Gamma function
@@ -163,17 +165,30 @@ theorem norm_upperIncompleteGamma_le_of_im_ne_zero {a z : ℂ} (ha : a.re ≤ 1)
   rw [upperIncompleteGamma_def, norm_mul, norm_exp, neg_re]
   refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
   let C := |z.im| ^ (a.re - 1) * Real.exp (Real.pi * |a.im|)
-  calc
-    _ ≤ ∫ t in Ioi (0 : ℝ), C * Real.exp (-t) := by
-      refine norm_integral_le_of_norm_le ((integrableOn_exp_neg_Ioi 0).const_mul C) ?_
-      filter_upwards with t
-      rw [norm_mul, norm_exp, neg_re, ofReal_re]
-      refine mul_le_mul_of_nonneg_right ((norm_cpow_le_mul_exp _ _).trans ?_) (Real.exp_pos _).le
-      simp only [sub_re, one_re, sub_im, one_im, sub_zero, C]
-      refine mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos (abs_pos.mpr hz) ?_
-        (sub_nonpos.mpr ha)) (Real.exp_pos _).le
-      simpa using abs_im_le_norm (z + t)
-    _ = C := by rw [integral_const_mul, integral_exp_neg_Ioi, neg_zero, Real.exp_zero, mul_one]
+  have hb (t : ℝ) : ‖(z + t) ^ (a - 1)‖ ≤ C * Real.exp (0 * t) := by
+    rw [zero_mul, Real.exp_zero, mul_one]
+    refine (norm_cpow_le_mul_exp _ _).trans ?_
+    simp only [sub_re, one_re, sub_im, one_im, sub_zero, C]
+    refine mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos (abs_pos.mpr hz) ?_
+      (sub_nonpos.mpr ha)) (Real.exp_pos _).le
+    simpa using abs_im_le_norm (z + t)
+  simpa only [smul_eq_mul, neg_one_mul, mul_comm (cexp _), one_re, sub_zero, mul_zero,
+    Real.exp_zero,
+    mul_one, div_one] using TauCeti.norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp
+      (f := fun t ↦ (z + t) ^ (a - 1)) (s := 1) (σ := 0) (c := 0) (M := C)
+      (Eventually.of_forall hb) (by simp)
+
+/-- Along the imaginary ray through `-iκ`, the upper endpoint term vanishes for `Re w < 1`. -/
+theorem tendsto_upperIncompleteGamma_neg_mul_I_mul {κ : ℝ} (hκ : κ ≠ 0) {w : ℂ} (hw : w.re < 1) :
+    Tendsto (fun T : ℝ => upperIncompleteGamma w (-(κ * I) * T)) atTop (𝓝 0) := by
+  have ht := (tendsto_rpow_neg_atTop (sub_pos.mpr hw)).comp
+    (tendsto_id.atTop_mul_const (abs_pos.mpr hκ))
+  refine squeeze_zero_norm' ?_ (by
+    simpa only [zero_mul] using ht.mul_const (Real.exp (Real.pi * |w.im|)))
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
+  have hi : (-(κ * I) * T).im ≠ 0 := by simp [hκ, hT.ne']
+  simpa [Function.comp_def, abs_mul, abs_of_pos hT, neg_sub, mul_comm] using
+    norm_upperIncompleteGamma_le_of_im_ne_zero hw.le hi
 
 /-- On a real ray, the upper incomplete Gamma function is the usual tail integral.
 The identity also holds at the definition's junk values; convergence is guaranteed for `x > 0`. -/
@@ -531,5 +546,33 @@ theorem exp_mul_cpow_one_sub_mul_upperIncompleteGamma_ode (a : ℂ) {z : ℂ}
   rw [hd.deriv_eq, deriv_exp_mul_cpow_one_sub_mul_upperIncompleteGamma a hz, h.deriv]
   field_simp
   ring
+
+/-- The difference of upper incomplete Gamma values along a radial segment in the slit plane
+is a scaled integral over the real interval from `1` to `T`. -/
+theorem upperIncompleteGamma_sub_upperIncompleteGamma_mul_ofReal {c : ℂ} (hc : c ∈ slitPlane)
+    (w : ℂ) {T : ℝ} (hT : 0 < T) :
+    upperIncompleteGamma w c - upperIncompleteGamma w (c * T) =
+      c ^ w * ∫ u in (1 : ℝ)..T, (u : ℂ) ^ (w - 1) * cexp (-(c * u)) := by
+  let f (u : ℝ) := (u : ℂ) ^ (w - 1) * cexp (-(c * u))
+  have he (t : ℝ) : c + t * (c * (T - 1)) = c * (((T - 1) * t + 1 : ℝ) : ℂ) := by
+    push_cast
+    ring
+  have hp (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : 0 < (T - 1) * t + 1 := by
+    exact (lt_min one_pos hT).trans_le (Set.sub_mul_add_mem_uIcc (a := 1) (b := T) ht).1
+  have hseg := upperIncompleteGamma_sub_upperIncompleteGamma_add_eq_integral w
+    (z := c) (w := c * (T - 1)) fun t ht => by
+      rw [he, mul_comm]
+      exact TauCeti.ofReal_mul_mem_slitPlane (hp t ht) hc
+  rw [show c + c * (T - 1) = c * T by ring] at hseg
+  have hsub := intervalIntegral.smul_integral_comp_mul_add (a := 0) (b := 1) f (T - 1) 1
+  rw [mul_zero, zero_add, mul_one, sub_add_cancel, real_smul, ofReal_sub, ofReal_one] at hsub
+  -- Fold the integrand into f so the affine substitution hsub matches syntactically.
+  change _ = c ^ w * ∫ u in (1 : ℝ)..T, f u
+  rw [hseg, ← hsub, ← mul_assoc, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun t ht => ?_
+  rw [Set.uIcc_of_le zero_le_one] at ht
+  rw [he, mul_ofReal_cpow _ (hp t ht).le, ← Complex.mul_cpow_sub_one (slitPlane_ne_zero hc) w]
+  dsimp only [f]
+  ring_nf
 
 end Complex

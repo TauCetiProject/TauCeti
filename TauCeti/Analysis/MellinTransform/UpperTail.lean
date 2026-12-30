@@ -108,8 +108,9 @@ theorem differentiableOn_integral_Ioi_cpow_smul_of_isBigO {g : ℝ → E} {r a :
       {z | z.re < r} := by
   by_cases hg : LocallyIntegrableOn g (Set.Ici a)
   · intro z hz
+    rw [Set.mem_ofPred_eq] at hz
     have hd := (upperTail_mellin_regular ha hg hO (s := -z)
-      (by simpa using (show z.re < r from hz))).2.2
+      (by simpa using hz)).2.2
     rw [neg_neg] at hd
     simpa only [funext (mellin_indicator_Ici g ha.le)] using
       hd.differentiableAt.differentiableWithinAt (s := {z | z.re < r})
@@ -176,7 +177,9 @@ theorem differentiableOn_integral_mul_cpow_of_isBigO {g : ℝ → ℂ} {r a : �
   have hd := differentiableOn_integral_Ioi_cpow_smul_of_isBigO (r := -r) ha
     (g := g) (by simpa using hO)
   have hm : MapsTo (fun s : ℂ ↦ -s) {s | r < s.re} {z | z.re < -r} :=
-    fun s hs ↦ by simpa using (show r < s.re from hs)
+    fun s hs ↦ by
+      simp only [Set.mem_ofPred_eq] at hs ⊢
+      simpa using hs
   simpa only [Function.comp_def, Pi.neg_apply, id_eq, smul_eq_mul, neg_add', mul_comm] using
     hd.comp differentiableOn_id.neg hm
 
