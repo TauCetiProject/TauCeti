@@ -20,7 +20,8 @@ two of them are commensurable over `k`, and `idx(L, Xⁿ L) = n · dim V` for th
 over `k`.
 
 A basis `b` of `V` and integers `aᵢ` give the lattice `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ`, described by a bound on
-the order of each coordinate. It is the case `π = X` of `Module.Basis.zpowLattice`.
+the order of each coordinate. It is the case `π = X` of `Module.Basis.zpowLattice`
+(`Module.Basis.laurentLattice_eq_zpowLattice`).
 
 ## Main definitions
 
@@ -28,6 +29,8 @@ the order of each coordinate. It is the case `π = X` of `Module.Basis.zpowLatti
 
 ## Main statements
 
+* `Module.Basis.laurentLattice_eq_zpowLattice`: it is the lattice `Module.Basis.zpowLattice` over
+  `k⟦X⟧` with `π = X`.
 * `Module.Basis.mem_laurentLattice`: `v` lies in it when its `i`-th coordinate has order at least
   `aᵢ`.
 * `Submodule.IsFullLattice.exists_laurentLattice_zero_eq`: every lattice is `⨁ᵢ k⟦X⟧ bᵢ` for some
@@ -52,12 +55,19 @@ basis is finite. -/
 noncomputable def laurentLattice (b : Basis ι k⸨X⸩ V) (a : ι → ℤ) : Submodule k⟦X⟧ V :=
   b.zpowLattice k⟦X⟧ unitX a
 
+omit [IsScalarTower k⟦X⟧ k⸨X⸩ V] in
+/-- The lattice `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` is the lattice `Module.Basis.zpowLattice` over `k⟦X⟧` with
+`π = X`. -/
+theorem laurentLattice_eq_zpowLattice (b : Basis ι k⸨X⸩ V) (a : ι → ℤ) :
+    b.laurentLattice a = b.zpowLattice k⟦X⟧ unitX a :=
+  (rfl)
+
 /-- A vector lies in `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` exactly when its `i`-th coordinate has order at least `aᵢ`,
 for every `i`. -/
 @[simp]
 theorem mem_laurentLattice {b : Basis ι k⸨X⸩ V} {a : ι → ℤ} {v : V} :
     v ∈ b.laurentLattice a ↔ ∀ i, b.repr v i ∈ lattice k k (a i) := by
-  rw [laurentLattice, mem_zpowLattice]
+  rw [laurentLattice_eq_zpowLattice, mem_zpowLattice]
   refine forall_congr' fun i ↦ ?_
   rw [mem_lattice_iff_exists]
   simp only [Set.mem_range, LaurentSeries.coe_algebraMap]
@@ -72,7 +82,7 @@ instance isFullLattice_laurentLattice [Finite ι] (b : Basis ι k⸨X⸩ V) (a :
 /-- Multiplication by `Xⁿ` shifts the bounds of the lattice `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` by `n`. -/
 theorem unitX_zpow_smul_laurentLattice (b : Basis ι k⸨X⸩ V) (a : ι → ℤ) (n : ℤ) :
     (unitX ^ n : k⸨X⸩ˣ) • b.laurentLattice a = b.laurentLattice fun i ↦ n + a i := by
-  rw [laurentLattice, laurentLattice, zpow_smul_zpowLattice]
+  rw [laurentLattice_eq_zpowLattice, laurentLattice_eq_zpowLattice, zpow_smul_zpowLattice]
   exact congrArg _ (funext fun i ↦ add_comm _ _)
 
 end Module.Basis
@@ -86,7 +96,7 @@ theorem IsFullLattice.exists_laurentLattice_zero_eq (L : Submodule k⟦X⟧ V)
   have := IsLattice.free k⸨X⸩ L
   have : Module.Finite k⸨X⸩ V := Module.Finite.of_isFullLattice L
   obtain ⟨c, hc⟩ := L.exists_basis_eq_span (K := k⸨X⸩) (finBasis k⸨X⸩ V)
-  exact ⟨c, by rw [Basis.laurentLattice, Basis.zpowLattice_zero, hc]⟩
+  exact ⟨c, by rw [Basis.laurentLattice_eq_zpowLattice, Basis.zpowLattice_zero, hc]⟩
 
 variable [Module k V] [IsScalarTower k k⟦X⟧ V]
 

@@ -23,9 +23,10 @@ Every free full lattice is of this form for `e = 0` (`Submodule.exists_basis_eq_
 `Module.Basis.zpowLattice_zero`), and two full lattices over a discrete valuation ring are
 simultaneously of this form for exponents `0` and their elementary divisors
 (`Submodule.exists_eq_zpowLattice`, in `TauCeti.Algebra.Module.Lattice.ElementaryDivisors`).
-For `R = k⟦X⟧` and `π = X` these are the lattices `Module.Basis.laurentLattice`. For the standard
-basis of `Kⁿ` they are the lattices `TauCeti.diagonalLattice` of the cocharacters of the diagonal
-torus (`TauCeti.diagonalLattice_eq_zpowLattice`).
+For `R = k⟦X⟧` and `π = X` these are the lattices `Module.Basis.laurentLattice`
+(`Module.Basis.laurentLattice_eq_zpowLattice`). For the standard basis of `Kⁿ` they are the lattices
+`TauCeti.diagonalLattice` of the cocharacters of the diagonal torus
+(`TauCeti.diagonalLattice_eq_zpowLattice`).
 
 ## Main definitions
 
@@ -148,6 +149,7 @@ theorem zpowLattice_sup {t : R} (hπ : (π : K) = algebraMap R K t) (e f : ι �
       (Submodule.subset_span ⟨i, by simp [unitsSMul_apply, min_eq_right h]⟩)
 
 /-- `⨁ᵢ R πᵉⁱ bᵢ` spans the ambient `K`-module. -/
+@[simp]
 theorem span_zpowLattice (b : Basis ι K V) (π : Kˣ) (e : ι → ℤ) :
     Submodule.span K (b.zpowLattice R π e : Set V) = ⊤ := by
   rw [zpowLattice, Submodule.span_span_of_tower, Basis.span_eq]
