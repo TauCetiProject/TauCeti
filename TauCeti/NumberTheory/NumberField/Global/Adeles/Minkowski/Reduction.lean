@@ -12,6 +12,7 @@ import Mathlib.Data.Int.Log
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 
 /-!
 # Reduction theory for `GL_n` over the adeles
@@ -227,14 +228,6 @@ theorem isCompact_setOf_mem_and_le_ideleNorm_det {M : Set (Matrix ι ι 𝔸[K])
   rw [mem_preimage, Units.embedProduct_apply, hinv]
   refine mem_image_of_mem _ (mk_mem_prod hA ?_)
   exact ⟨hdetA, hcA⟩
-
-/-- **The product formula for `GL_ι(K)`**: the determinant of a rational matrix has idele norm
-`1`. -/
-@[simp]
-theorem ideleNorm_det_map (Y : GL ι K) :
-    ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
-  rw [GeneralLinearGroup.map_det]
-  exact ideleNorm_unitEmbedding (det Y)
 
 /-- The dyadic diagonal matrix `D(x) = diag(2_∞ ^ x i)` has determinant of idele norm
 `|det D(x)|_𝔸 = (2 ^ [K : ℚ]) ^ ∑ i, x i`. -/

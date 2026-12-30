@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Splitting
 public import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Measure.Haar.Quotient
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 
 /-!
@@ -27,6 +31,9 @@ part of a fibre average, so only the fluctuation on that fibre contributes.
 For an arbitrary Haar measure on the class group, `integrable_min_ideleClassNorm_rpow` shows that
 `min (‖c‖ ^ a) (‖c‖ ^ b)` is integrable for `a < 0 < b`: the class group is covered by the compact
 shells `q ^ k ≤ ‖c‖ ≤ q ^ (k + 1)`, `k ∈ ℤ`, which are translates of each other.
+
+A Haar measure on the ideles, restricted to a fundamental domain for the principal ideles, also
+induces a Haar measure on the class group (`isHaarMeasure_map_mk_restrict`).
 -/
 
 public noncomputable section
@@ -37,6 +44,22 @@ open scoped NNReal NumberField
 namespace TauCeti.GlobalNumberFields
 
 open IdeleClassGroup
+
+section FundamentalDomain
+
+variable {K : Type*} [Field K] [NumberField K] [MeasurableSpace (IdeleGroup (𝓞 K) K)]
+  [BorelSpace (IdeleGroup (𝓞 K) K)]
+
+/-- The pushforward to the idele class group of a Haar measure on the ideles, restricted to a
+fundamental domain for the principal ideles, is a Haar measure. -/
+theorem isHaarMeasure_map_mk_restrict {μ : Measure (IdeleGroup (𝓞 K) K)} [μ.IsHaarMeasure]
+    [BorelSpace (IdeleClassGroup (𝓞 K) K)] {D : Set (IdeleGroup (𝓞 K) K)}
+    (hD : IsFundamentalDomain (IdeleGroup.principalSubgroup (𝓞 K) K) D μ) :
+    ((μ.restrict D).map
+      (QuotientGroup.mk : IdeleGroup (𝓞 K) K → IdeleClassGroup (𝓞 K) K)).IsHaarMeasure :=
+  (isFundamentalDomain_op_iff.2 hD).isHaarMeasure_quotientMeasure
+
+end FundamentalDomain
 
 variable {K : Type*} [Field K] [NumberField K]
   [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)]
@@ -139,12 +162,9 @@ theorem integrable_min_ideleClassNorm_rpow (ν : Measure (IdeleClassGroup (𝓞 
     have h : (s k : Set (IdeleClassGroup (𝓞 K) K)) =
         (((twoInf K ^ k : IdeleGroup (𝓞 K) K) : IdeleClassGroup (𝓞 K) K)⁻¹ * ·) ⁻¹' s 0 := by
       ext c
-      have hk : (0 : ℝ) < q ^ k := by positivity
       simp only [s, TopologicalSpace.Compacts.coe_mk, Set.mem_preimage, Set.mem_ofPred_eq,
-        map_mul, map_inv, ideleClassNorm_mk, Units.val_mul, Units.val_inv_eq_inv_val,
-        NNReal.coe_mul, NNReal.coe_inv, coe_ideleNorm_twoInf_zpow, Set.mem_Icc, zpow_zero,
-        zero_add, zpow_one]
-      rw [← div_eq_inv_mul, one_le_div hk, div_le_iff₀ hk, zpow_add_one₀ hq0.ne', mul_comm q]
+        zpow_zero, zero_add, zpow_one]
+      exact (ideleClassNorm_inv_twoInf_zpow_mul_mem_Icc_iff k c).symm
     rw [h, measureReal_def, measureReal_def, measure_preimage_mul]
   have hnorm (k : ℤ) {C : ℝ} (hC : 0 ≤ C) (h : ∀ t : ℝ, 0 < t → q ^ k ≤ t → t ≤ q ^ (k + 1) →
       min (t ^ a) (t ^ b) ≤ C) : ‖ContinuousMap.restrict (s k) f‖ ≤ C := by

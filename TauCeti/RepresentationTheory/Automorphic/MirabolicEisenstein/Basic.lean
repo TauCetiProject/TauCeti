@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta.Pi
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
+import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.CharEigendistribution
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 
 /-!
 # The mirabolic Eisenstein series
@@ -20,8 +21,9 @@ class group. The **mirabolic Eisenstein series** is the function
 of `g ∈ GL_ι(𝔸)` and `s ∈ ℂ` (`mirabolicEisenstein`): up to the factor `|det g| ^ s`, it is the
 Mellin transform of the theta function `adelePiTheta` of `x ↦ Φ (x g)`. For `Φ ∈ S(𝔸^ι)` and `η`
 unitary the integral converges absolutely for `Re s > 1`
-(`integrable_mirabolicEisenstein_of_unitary`). For a general `η`, with `|η (a)| = |a| ^ σ`, the
-condition is `n < σ + n Re s` (`integrable_mirabolicEisenstein`).
+(`integrable_mirabolicEisenstein_integrand_of_unitary`). For a general `η`, with
+`|η (a)| = |a| ^ σ`, the condition is `n < σ + n Re s`
+(`integrable_mirabolicEisenstein_integrand`).
 
 The series is invariant under `GL_ι(K)` on the left (`mirabolicEisenstein_map_mul`), and the centre
 `𝔸^×` acts by `η⁻¹` (`mirabolicEisenstein_scalar_mul`), so it is a function on
@@ -38,8 +40,10 @@ over the rational points of a maximal parabolic subgroup, is in
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.integrable_mirabolicEisenstein`,
-  `TauCeti.GlobalNumberFields.integrable_mirabolicEisenstein_of_unitary`: absolute convergence.
+* `TauCeti.GlobalNumberFields.integrable_mirabolicEisenstein_integrand`,
+  `TauCeti.GlobalNumberFields.integrable_mirabolicEisenstein_integrand_of_unitary`: absolute
+  convergence.
+* `TauCeti.GlobalNumberFields.mirabolicEisenstein_add`: additivity in `Φ`.
 * `TauCeti.GlobalNumberFields.mirabolicEisenstein_scalar_mul`: `E(z g, s) = η (z)⁻¹ E(g, s)`.
 * `TauCeti.GlobalNumberFields.mirabolicEisenstein_map_mul`: `E(γ g, s) = E(g, s)` for
   `γ ∈ GL_ι(K)`.
@@ -64,14 +68,6 @@ open scoped NumberField.AdeleRing NNReal MatrixGroups
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The factor `|det (g h)| ^ s` is multiplicative. -/
-theorem ideleNorm_det_mul_cpow (g h : GL ι 𝔸[K]) (s : ℂ) :
-    (((ideleNorm (GeneralLinearGroup.det (g * h)) : ℝ≥0) : ℝ) : ℂ) ^ s =
-      (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ) ^ s *
-        (((ideleNorm (GeneralLinearGroup.det h) : ℝ≥0) : ℝ) : ℂ) ^ s := by
-  rw [map_mul, map_mul, Units.val_mul, NNReal.coe_mul, Complex.ofReal_mul,
-    Complex.ofReal_mul_cpow (NNReal.coe_nonneg _)]
 
 variable [MeasurableSpace (IdeleClassGroup (𝓞 K) K)]
 
@@ -103,21 +99,35 @@ variable [BorelSpace (IdeleClassGroup (𝓞 K) K)]
 /-- **Absolute convergence of the mirabolic Eisenstein series.** For `Φ ∈ S(𝔸^ι)`, `n = #ι` and a
 Hecke character `η` with `|η (a)| = |a| ^ σ`, the integral defining `E(g, s)` converges absolutely
 when `n < σ + n Re s`. -/
-theorem integrable_mirabolicEisenstein (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
+theorem integrable_mirabolicEisenstein_integrand (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
     (hs : Fintype.card ι < η.shift + Fintype.card ι * s.re) (g : GL ι 𝔸[K]) :
     Integrable (fun c ↦ ((η * HeckeCharacter.normPow K (Fintype.card ι * s)) c : ℂ) *
       adelePiTheta K (fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K]))) c) ν :=
-  integrable_adelePiTheta_mul (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ) ν (by simpa using hs)
+  integrable_mul_adelePiTheta (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ) ν (by simpa using hs)
 
 /-- For a unitary Hecke character and nonempty `ι`, the integral defining `E(g, s)` converges
 absolutely for `Re s > 1`. -/
-theorem integrable_mirabolicEisenstein_of_unitary [Nonempty ι] (hη : ∀ c, ‖(η c : ℂ)‖ = 1)
+theorem integrable_mirabolicEisenstein_integrand_of_unitary [Nonempty ι] (hη : ∀ c, ‖(η c : ℂ)‖ = 1)
     (hΦ : Φ ∈ adelePiSchwartzBruhat K ι) (hs : 1 < s.re) (g : GL ι 𝔸[K]) :
     Integrable (fun c ↦ ((η * HeckeCharacter.normPow K (Fintype.card ι * s)) c : ℂ) *
       adelePiTheta K (fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K]))) c) ν :=
-  integrable_mirabolicEisenstein ν hΦ (by
+  integrable_mirabolicEisenstein_integrand ν hΦ (by
     rw [(HeckeCharacter.shift_eq_zero_iff η).2 hη, zero_add]
     exact lt_mul_of_one_lt_right (Nat.cast_pos.2 Fintype.card_pos) hs) g
+
+/-- The mirabolic Eisenstein series is additive in `Φ ∈ S(𝔸^ι)`, in the range of absolute
+convergence. -/
+theorem mirabolicEisenstein_add {Φ' : (ι → 𝔸[K]) → ℂ} (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
+    (hΦ' : Φ' ∈ adelePiSchwartzBruhat K ι)
+    (hs : Fintype.card ι < η.shift + Fintype.card ι * s.re) (g : GL ι 𝔸[K]) :
+    mirabolicEisenstein ν η (Φ + Φ') s g =
+      mirabolicEisenstein ν η Φ s g + mirabolicEisenstein ν η Φ' s g := by
+  have hθ := adelePiTheta_add (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ)
+    (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ')
+  rw [Pi.add_def] at hθ
+  simp only [mirabolicEisenstein_def, Pi.add_apply, hθ, mul_add]
+  rw [integral_add (integrable_mirabolicEisenstein_integrand ν hΦ hs g)
+    (integrable_mirabolicEisenstein_integrand ν hΦ' hs g), mul_add]
 
 end Convergence
 
@@ -145,7 +155,8 @@ theorem mirabolicEisenstein_mul (g h : GL ι 𝔸[K]) :
     mirabolicEisenstein ν η Φ s (g * h) =
       (((ideleNorm (GeneralLinearGroup.det h) : ℝ≥0) : ℝ) : ℂ) ^ s *
         mirabolicEisenstein ν η (fun x ↦ Φ (x ᵥ* (h : Matrix ι ι 𝔸[K]))) s g := by
-  simp only [mirabolicEisenstein_def, ideleNorm_det_mul_cpow, Units.val_mul, vecMul_vecMul]
+  simp only [mirabolicEisenstein_def, GeneralLinearGroup.ideleNorm_det_mul_cpow, Units.val_mul,
+    vecMul_vecMul]
   ring
 
 /-- **The mirabolic Eisenstein series is left invariant under `GL_ι(K)`.** -/
@@ -155,13 +166,13 @@ theorem mirabolicEisenstein_map_mul (γ : GL ι K) (g : GL ι 𝔸[K]) :
       mirabolicEisenstein ν η Φ s g := by
   have hθ := adelePiTheta_comp_vecMul_map (fun x ↦ Φ (x ᵥ* (g : Matrix ι ι 𝔸[K]))) γ
   simp only [vecMul_vecMul] at hθ
-  simp only [mirabolicEisenstein_def, ideleNorm_det_mul_cpow,
+  simp only [mirabolicEisenstein_def, GeneralLinearGroup.ideleNorm_det_mul_cpow,
     GeneralLinearGroup.ideleNorm_det_map, Units.val_mul, hθ,
     Units.val_one, NNReal.coe_one, Complex.ofReal_one, Complex.one_cpow, one_mul]
 
 /-- **The central character of the mirabolic Eisenstein series is `η⁻¹`**: for an idele `z`,
 `E(z g, s) = η (z)⁻¹ E(g, s)`. -/
-theorem mirabolicEisenstein_scalar_mul [BorelSpace (IdeleClassGroup (𝓞 K) K)]
+theorem mirabolicEisenstein_scalar_mul [MeasurableMul (IdeleClassGroup (𝓞 K) K)]
     [ν.IsMulLeftInvariant] (z : IdeleGroup (𝓞 K) K) (g : GL ι 𝔸[K]) :
     mirabolicEisenstein ν η Φ s (GeneralLinearGroup.scalar ι z * g) =
       (η (z : IdeleClassGroup (𝓞 K) K) : ℂ)⁻¹ * mirabolicEisenstein ν η Φ s g := by
@@ -179,10 +190,8 @@ theorem mirabolicEisenstein_scalar_mul [BorelSpace (IdeleClassGroup (𝓞 K) K)]
     ext j
     simp [Units.smul_def, mul_comm]
   have hint : ∫ c, (χ c : ℂ) * θ (z * c) ∂ν = (χ z : ℂ)⁻¹ * ∫ c, (χ c : ℂ) * θ c ∂ν := by
-    rw [← integral_mul_left_eq_self (fun c ↦ (χ c : ℂ) * θ c) (z : IdeleClassGroup (𝓞 K) K),
-      ← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun c ↦ ?_)
-    simp only [map_mul, Units.val_mul, ← mul_assoc, inv_mul_cancel₀ (Units.ne_zero _), one_mul]
+    simpa only [smul_eq_mul, MonoidHom.coe_ofClass] using
+      integral_char_smul_comp_mul_left (ν := ν) (χ : IdeleClassGroup (𝓞 K) K →* ℂˣ) θ z
   have hdet : (((ideleNorm (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι z)) : ℝ≥0) : ℝ) :
       ℂ) ^ s = (HeckeCharacter.normPow K (Fintype.card ι * s) z : ℂ) := by
     rw [← ideleClassNorm_mk, ← HeckeCharacter.normPow_apply, GeneralLinearGroup.det_scalar,
@@ -192,7 +201,7 @@ theorem mirabolicEisenstein_scalar_mul [BorelSpace (IdeleClassGroup (𝓞 K) K)]
     rw [hχ, mul_apply, Units.val_mul]
   have h0 := (HeckeCharacter.normPow K (Fintype.card ι * s) z).ne_zero
   rw [mirabolicEisenstein_def, mirabolicEisenstein_def, ← hχ, ← hθ, hθz, hint,
-    ideleNorm_det_mul_cpow, hdet, hχz]
+    GeneralLinearGroup.ideleNorm_det_mul_cpow, hdet, hχz]
   field_simp
 
 end TauCeti.GlobalNumberFields

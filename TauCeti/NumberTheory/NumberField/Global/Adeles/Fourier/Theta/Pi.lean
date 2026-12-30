@@ -22,12 +22,12 @@ it is the theta function `adelicTheta` of Tate's thesis (`adelePiTheta_eq_adelic
 
 For `f ∈ S(𝔸^ι)` and every real `α > #ι` there is `C` with
 `∑_{ξ ≠ 0} |f (a ξ)| ≤ C |a| ^ (-α)` for all ideles `a`
-(`exists_forall_tsum_norm_smul_algebraMap_le`): modulo `K^×` an idele is `2_∞ ^ k e` with `e` in a
-compact set, for which the sum is bounded by
+(`exists_forall_tsum_norm_comp_smul_algebraMap_le`): modulo `K^×` an idele is `2_∞ ^ k e` with `e`
+in a compact set, for which the sum is bounded by
 `exists_summable_forall_norm_comp_linearEquiv_twoInf_zpow_smul_le`. So `θ_f` decays faster than
 every power of `|a|` as `|a| → ∞` and grows at most like `|a| ^ (-#ι - ε)` as `|a| → 0`. It follows
 that the Mellin integral of `θ_f` against a quasi-character of absolute value `|a| ^ σ` converges
-absolutely for `σ > #ι` (`integrable_adelePiTheta_mul`).
+absolutely for `σ > #ι` (`integrable_mul_adelePiTheta`).
 
 ## Main definitions
 
@@ -38,9 +38,10 @@ absolutely for `σ > #ι` (`integrable_adelePiTheta_mul`).
 * `TauCeti.GlobalNumberFields.adelePiTheta_comp_smul`,
   `TauCeti.GlobalNumberFields.adelePiTheta_comp_vecMul_map`: scaling `f` by an idele translates
   `θ_f`, and `θ_f` is unchanged when `f` is composed with an element of `GL_ι(K)`.
-* `TauCeti.GlobalNumberFields.exists_forall_tsum_norm_smul_algebraMap_le`: the bound above.
+* `TauCeti.GlobalNumberFields.exists_forall_tsum_norm_comp_smul_algebraMap_le`: the bound above.
+* `TauCeti.GlobalNumberFields.adelePiTheta_add`: `θ_{f + g} = θ_f + θ_g` for `f, g ∈ S(𝔸^ι)`.
 * `TauCeti.GlobalNumberFields.continuous_adelePiTheta`: `θ_f` is continuous for `f ∈ S(𝔸^ι)`.
-* `TauCeti.GlobalNumberFields.integrable_adelePiTheta_mul`: absolute convergence of the Mellin
+* `TauCeti.GlobalNumberFields.integrable_mul_adelePiTheta`: absolute convergence of the Mellin
   integral of `θ_f`.
 
 ## References
@@ -152,22 +153,38 @@ theorem adelePiTheta_comp_vecMul_map [Fintype ι] [DecidableEq ι] (f : (ι → 
       (e.tsum_eq fun ξ ↦ f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)))
     have he : (e ξ).val = ξ.val ᵥ* (γ : Matrix ι ι K) :=
       (congrArg Subtype.val (Equiv.subtypeEquiv_apply T.toEquiv _ ξ)).trans (hT ξ.val)
-    have hγ : (γ.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]) =
-        (γ : Matrix ι ι K).map (algebraMap K 𝔸[K]) :=
-      Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j γ
     rw [he, Units.smul_def, Units.smul_def, smul_vecMul, Pi.smul_apply, Pi.smul_apply,
-      RingHom.map_vecMul, hγ, Function.comp_def]
+      RingHom.map_vecMul, GeneralLinearGroup.val_map_apply, Function.comp_def]
 
 /-! ### Growth, continuity and integrability -/
 
 section Bound
+
+/-- For the idele `a = 2_∞ ^ k e γ` with `γ ∈ K^×` one has `|a| = 2 ^ (d k) |e|`, `d = [K : ℚ]`, so
+the factor `(2 ^ k) ^ (-d α)` is `|e| ^ α |a| ^ (-α)`. -/
+private theorem two_zpow_rpow_neg_eq (k : ℤ) (e : IdeleGroup (𝓞 K) K) (γ : Kˣ) (α : ℝ) :
+    ((2 : ℝ) ^ k) ^ (-(finrank ℚ K * α)) = ((ideleNorm e : ℝ≥0) : ℝ) ^ α *
+      ((ideleNorm (twoInf K ^ k * e * IdeleGroup.unitEmbedding (𝓞 K) K γ) : ℝ≥0) : ℝ) ^ (-α) := by
+  have h2 : (0 : ℝ) < 2 ^ k := by positivity
+  have he0 := coe_ideleNorm_pos e
+  have hcomm : ((2 : ℝ) ^ finrank ℚ K) ^ k = ((2 : ℝ) ^ k) ^ finrank ℚ K := by
+    simpa only [zpow_natCast] using zpow_comm (2 : ℝ) (finrank ℚ K) k
+  have ha : ((ideleNorm (twoInf K ^ k * e * IdeleGroup.unitEmbedding (𝓞 K) K γ) : ℝ≥0) : ℝ) =
+      ((2 : ℝ) ^ k) ^ finrank ℚ K * ((ideleNorm e : ℝ≥0) : ℝ) := by
+    simp only [map_mul, ideleNorm_unitEmbedding, mul_one, Units.val_mul, NNReal.coe_mul,
+      coe_ideleNorm_twoInf_zpow, hcomm]
+  have hpow : (((2 : ℝ) ^ k) ^ finrank ℚ K) ^ (-α) = ((2 : ℝ) ^ k) ^ (-(finrank ℚ K * α)) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul h2.le, mul_neg]
+  have hcancel : ((ideleNorm e : ℝ≥0) : ℝ) ^ α * ((ideleNorm e : ℝ≥0) : ℝ) ^ (-α) = 1 := by
+    rw [← Real.rpow_add he0, add_neg_cancel, Real.rpow_zero]
+  rw [ha, Real.mul_rpow (by positivity) he0.le, hpow, mul_left_comm, hcancel, mul_one]
 
 variable [Fintype ι]
 
 /-- **Growth of theta series.** For `f ∈ S(𝔸^ι)` and a real `α > #ι` there is `C` such that for
 every idele `a` the series `∑_{ξ ∈ K^ι ∖ {0}} |f (a ξ)|` converges and is at most
 `C |a| ^ (-α)`. -/
-theorem exists_forall_tsum_norm_smul_algebraMap_le {f : (ι → 𝔸[K]) → ℂ}
+theorem exists_forall_tsum_norm_comp_smul_algebraMap_le {f : (ι → 𝔸[K]) → ℂ}
     (hf : f ∈ adelePiSchwartzBruhat K ι) {α : ℝ} (hα : Fintype.card ι < α) :
     ∃ C : ℝ, ∀ a : IdeleGroup (𝓞 K) K,
       Summable (fun ξ : {ξ : ι → K // ξ ≠ 0} ↦ ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖) ∧
@@ -186,16 +203,7 @@ theorem exists_forall_tsum_norm_smul_algebraMap_le {f : (ι → 𝔸[K]) → ℂ
   refine ⟨B * ∑' ξ, u ξ, fun a ↦ ?_⟩
   obtain ⟨k, e, γ, he, rfl⟩ := hEa a
   set a := twoInf K ^ k * e * IdeleGroup.unitEmbedding (𝓞 K) K γ
-  -- `|a| = 2 ^ (d k) |e|`, so the factor `(2 ^ k) ^ (-d α)` is `|e| ^ α |a| ^ (-α)`
-  have hnorm : ((2 : ℝ) ^ k) ^ (-(finrank ℚ K * α)) =
-      ((ideleNorm e : ℝ≥0) : ℝ) ^ α * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α) := by
-    have h2 : (0 : ℝ) < 2 ^ k := by positivity
-    have he0 := coe_ideleNorm_pos e
-    rw [map_mul, map_mul, ideleNorm_unitEmbedding, mul_one, Units.val_mul, NNReal.coe_mul,
-      coe_ideleNorm_twoInf_zpow, Real.mul_rpow (by positivity) he0.le, mul_left_comm,
-      ← Real.rpow_add he0, add_neg_cancel, Real.rpow_zero, mul_one, ← zpow_natCast,
-      ← _root_.zpow_mul, mul_comm _ k, _root_.zpow_mul, zpow_natCast, ← mul_neg,
-      Real.rpow_mul h2.le, Real.rpow_natCast]
+  have hnorm := two_zpow_rpow_neg_eq k e γ α
   let ε : {ξ : ι → K // ξ ≠ 0} → ι → K := fun ξ ↦ γ • ξ.val
   have hε : Function.Injective ε := (MulAction.injective γ).comp Subtype.val_injective
   have hle (ξ : {ξ : ι → K // ξ ≠ 0}) : ‖f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i))‖ ≤
@@ -222,11 +230,21 @@ theorem exists_forall_tsum_norm_smul_algebraMap_le {f : (ι → 𝔸[K]) → ℂ
 
 /-- For `f ∈ S(𝔸^ι)` and an idele `a`, the function `ξ ↦ f (a ξ)` is summable over
 `K^ι ∖ {0}`. -/
-theorem summable_smul_algebraMap {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι)
+theorem summable_comp_smul_algebraMap {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι)
     (a : IdeleGroup (𝓞 K) K) :
     Summable fun ξ : {ξ : ι → K // ξ ≠ 0} ↦ f (a • fun i ↦ algebraMap K 𝔸[K] (ξ.val i)) :=
-  have ⟨_, hC⟩ := exists_forall_tsum_norm_smul_algebraMap_le hf (lt_add_one _)
+  have ⟨_, hC⟩ := exists_forall_tsum_norm_comp_smul_algebraMap_le hf (lt_add_one _)
   (hC a).1.of_norm
+
+/-- The theta function is additive on `S(𝔸^ι)`: `θ_{f + g} = θ_f + θ_g`. -/
+theorem adelePiTheta_add {f g : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι)
+    (hg : g ∈ adelePiSchwartzBruhat K ι) :
+    adelePiTheta K (f + g) = adelePiTheta K f + adelePiTheta K g := by
+  ext c
+  induction c using QuotientGroup.induction_on with
+  | H a =>
+    simp only [Pi.add_apply, adelePiTheta_mk]
+    exact (summable_comp_smul_algebraMap hf a).tsum_add (summable_comp_smul_algebraMap hg a)
 
 /-- A continuous function on `𝔸^ι` which is dominated by a Schwartz–Bruhat function has a continuous
 theta function. -/
@@ -251,9 +269,9 @@ theorem continuous_adelePiTheta {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adele
 
 variable [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)]
 
-/-- The Mellin integral of `integrable_adelePiTheta_mul` converges absolutely for every continuous
+/-- The Mellin integral of `integrable_mul_adelePiTheta` converges absolutely for every continuous
 function dominated by a Schwartz–Bruhat function. -/
-theorem integrable_adelePiTheta_mul_of_norm_le {f F : (ι → 𝔸[K]) → ℂ} (hf : Continuous f)
+theorem integrable_mul_adelePiTheta_of_norm_le {f F : (ι → 𝔸[K]) → ℂ} (hf : Continuous f)
     (hF : F ∈ adelePiSchwartzBruhat K ι) (hfF : ∀ x, ‖f x‖ ≤ ‖F x‖)
     (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] {χ : HeckeCharacter K}
     (hχ : Fintype.card ι < χ.shift) :
@@ -262,7 +280,7 @@ theorem integrable_adelePiTheta_mul_of_norm_le {f F : (ι → 𝔸[K]) → ℂ} 
   have hbound {β : ℝ} (hβ : Fintype.card ι < β) : ∃ C : ℝ, ∀ c,
       ‖(χ c : ℂ) * adelePiTheta K f c‖ ≤
         C * ((ideleClassNorm c : ℝ≥0) : ℝ) ^ (χ.shift - β) := by
-    obtain ⟨C, hC⟩ := exists_forall_tsum_norm_smul_algebraMap_le hF hβ
+    obtain ⟨C, hC⟩ := exists_forall_tsum_norm_comp_smul_algebraMap_le hF hβ
     refine ⟨C, fun c ↦ ?_⟩
     rw [norm_mul, mul_comm, HeckeCharacter.norm_apply_eq_rpow_shift, sub_eq_neg_add,
       Real.rpow_add (coe_ideleClassNorm_pos c), ← mul_assoc]
@@ -289,11 +307,11 @@ theorem integrable_adelePiTheta_mul_of_norm_le {f F : (ι → 𝔸[K]) → ℂ} 
 /-- **Absolute convergence of the Mellin integral of a theta function.** For `f ∈ S(𝔸^ι)` and a
 quasi-character `χ` of the idele class group with `|χ (c)| = ‖c‖ ^ σ`, `σ > #ι`, the function
 `χ θ_f` is integrable for every Haar measure. -/
-theorem integrable_adelePiTheta_mul {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι)
+theorem integrable_mul_adelePiTheta {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι)
     (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] {χ : HeckeCharacter K}
     (hχ : Fintype.card ι < χ.shift) :
     Integrable (fun c ↦ (χ c : ℂ) * adelePiTheta K f c) ν :=
-  integrable_adelePiTheta_mul_of_norm_le (continuous_of_mem_adelePiSchwartzBruhat hf) hf
+  integrable_mul_adelePiTheta_of_norm_le (continuous_of_mem_adelePiSchwartzBruhat hf) hf
     (fun _ ↦ le_rfl) ν hχ
 
 end Bound

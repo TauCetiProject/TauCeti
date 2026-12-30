@@ -165,6 +165,24 @@ private theorem exists_one_add_norm_le (T : X → (ι → 𝔸[K]) ≃ₗ[𝔸[K
     (norm_le_add_norm_add' _ _).trans (add_le_add hy hx)
   nlinarith [norm_nonneg w, le_max_right N 0, mul_nonneg hM0 (norm_nonneg w)]
 
+/-- The finite part of the majorants below: for continuous `gⱼ` of compact support on `𝔸_f` the
+product `∏ⱼ |gⱼ (bⱼ)|` is bounded, and it vanishes unless every `bⱼ` lies in the support
+of `gⱼ`. -/
+private theorem exists_prod_norm_le {g : ι → 𝔸f → ℂ} (hg : ∀ j, Continuous (g j))
+    (hgc : ∀ j, HasCompactSupport (g j)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ b : ι → 𝔸f, ∏ j, ‖g j (b j)‖ ≤ C ∧
+      (¬ (∀ j, b j ∈ tsupport (g j)) → ∏ j, ‖g j (b j)‖ = 0) := by
+  have hb (j : ι) : ∃ c, ∀ y, ‖g j y‖ ≤ c :=
+    (hg j).bounded_above_of_compact_support (hgc j)
+  choose c hc using hb
+  refine ⟨∏ j, max (c j) 0, Finset.prod_nonneg fun j _ ↦ le_max_right _ _, fun b ↦
+    ⟨Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦ (hc j _).trans (le_max_left _ _),
+      fun hb ↦ ?_⟩⟩
+  push Not at hb
+  obtain ⟨j, hj⟩ := hb
+  exact Finset.prod_eq_zero (Finset.mem_univ j)
+    (by rw [image_eq_zero_of_notMem_tsupport hj, norm_zero])
+
 open scoped Classical in
 /-- The majorant of `exists_summable_forall_norm_comp_linearEquiv_add_algebraMap_le` for a
 generator `φ ⊗ ∏ⱼ gⱼ` of `S(𝔸^ι)`. -/
@@ -177,9 +195,7 @@ private theorem exists_summable_forall_norm_adelePiTensor_le
         (T p.1 (p.2 + fun i ↦ algebraMap K 𝔸[K] (γ i)))‖ ≤ u γ := by
   obtain ⟨I, hI⟩ := exists_forall_mem_fractionalIdeal T hT hS (C := fun j ↦ tsupport (g j)) hgc
   obtain ⟨A, hA1, hA⟩ := exists_one_add_norm_le T hT hS
-  have hb (j : ι) : ∃ c, ∀ y, ‖g j y‖ ≤ c :=
-    (hg j).continuous.bounded_above_of_compact_support (hgc j)
-  choose c hc using hb
+  obtain ⟨C, hC0, hC⟩ := exists_prod_norm_le (fun j ↦ (hg j).continuous) hgc
   set k := finrank ℤ (idealLattice K I) + 1
   set n := Fintype.card ι
   obtain ⟨D, hD0, hD⟩ := φ.exists_norm_le_mul_one_add_norm_pow_inv (E' := ι → mixedSpace K)
@@ -187,8 +203,7 @@ private theorem exists_summable_forall_norm_adelePiTensor_le
   set v : K → ℝ := ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K).indicator
     fun ξ ↦ ((1 + ‖mixedEmbedding K ξ‖) ^ k)⁻¹
   have hv0 : 0 ≤ v := Set.indicator_nonneg fun _ _ ↦ by positivity
-  have hcpos : 0 ≤ ∏ j, max (c j) 0 := Finset.prod_nonneg fun j _ ↦ le_max_right _ _
-  refine ⟨fun γ ↦ D * A ^ (k * n) * (∏ i, v (γ i)) * ∏ j, max (c j) 0,
+  refine ⟨fun γ ↦ D * A ^ (k * n) * (∏ i, v (γ i)) * C,
     ((Summable.prod_pi_of_nonneg (fun _ ↦ summable_indicator_one_add_norm_pow_inv I
       (Nat.lt_succ_self _)) fun _ ↦ hv0).mul_left (D * A ^ (k * n))).mul_right _,
     fun γ p hp ↦ ?_⟩
@@ -196,8 +211,6 @@ private theorem exists_summable_forall_norm_adelePiTensor_le
   rw [adelePiTensor_apply, norm_mul, norm_prod]
   by_cases hz : ∀ j, (z j).2 ∈ tsupport (g j)
   · have hγ := hI p hp γ hz
-    have hprod : ∏ j, ‖g j (z j).2‖ ≤ ∏ j, max (c j) 0 :=
-      Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦ (hc j _).trans (le_max_left _ _)
     -- The sup-norm vector `s = (σ γᵢ)ᵢ` satisfies the Peetre-type bound.
     set s : ι → mixedSpace K := fun i ↦ mixedEmbedding K (γ i)
     set w : ι → mixedSpace K := fun j ↦ eMixed (z j).1
@@ -210,13 +223,10 @@ private theorem exists_summable_forall_norm_adelePiTensor_le
       exact Pi.inv_one_add_norm_pow_le_prod s k
     have hφ : ‖φ w‖ ≤ D * A ^ (k * n) * ∏ i, v (γ i) :=
       (hD A w s hs).trans (mul_le_mul_of_nonneg_left hv (by positivity))
-    exact mul_le_mul hφ hprod (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
+    exact mul_le_mul hφ (hC _).1 (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
       (mul_nonneg (by positivity) (Finset.prod_nonneg fun i _ ↦ hv0 _))
-  · push Not at hz
-    obtain ⟨j, hj⟩ := hz
-    rw [Finset.prod_eq_zero (Finset.mem_univ j) (by rw [image_eq_zero_of_notMem_tsupport hj,
-      norm_zero]), mul_zero]
-    exact mul_nonneg (mul_nonneg (by positivity) (Finset.prod_nonneg fun i _ ↦ hv0 _)) hcpos
+  · rw [(hC _).2 hz, mul_zero]
+    exact mul_nonneg (mul_nonneg (by positivity) (Finset.prod_nonneg fun i _ ↦ hv0 _)) hC0
 
 /-- **Uniform domination of lattice sums on `𝔸^ι`.** Let `T p` be `𝔸`-linear automorphisms of
 `𝔸^ι`, indexed by a topological space `X`, such that `p ↦ (T p)⁻¹ y` is continuous for every `y`.
@@ -305,9 +315,7 @@ private theorem exists_summable_forall_norm_adelePiTensor_twoInf_zpow_smul_le
     (C := fun j ↦ tsupport (g j)) hgc
   obtain ⟨D, hD0, hD⟩ := exists_norm_comp_twoInf_zpow_smul_le T hT φ hS
     ((Nat.cast_nonneg _).trans hr.le)
-  have hb (j : ι) : ∃ c, ∀ y, ‖g j y‖ ≤ c :=
-    (hg j).continuous.bounded_above_of_compact_support (hgc j)
-  choose c hc using hb
+  obtain ⟨C, hC0, hC⟩ := exists_prod_norm_le (fun j ↦ (hg j).continuous) hgc
   -- the vectors with coordinates in `I` form a finitely generated module
   let Λ : Submodule (𝓞 K) (ι → K) :=
     Submodule.pi univ fun _ ↦ ((I : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K)
@@ -317,26 +325,22 @@ private theorem exists_summable_forall_norm_adelePiTensor_twoInf_zpow_smul_le
   have hv : Summable v :=
     summable_subtype_iff_indicator.1 (Λ.summable_norm_mixedEmbedding_rpow (neg_lt_neg hr))
   have hv0 (ξ) : 0 ≤ v ξ := Set.indicator_nonneg (fun _ _ ↦ by positivity) ξ
-  refine ⟨fun ξ ↦ D * (∏ j, max (c j) 0) * v ξ, hv.mul_left _,
+  refine ⟨fun ξ ↦ D * C * v ξ, hv.mul_left _,
     fun ξ ↦ mul_nonneg (by positivity) (hv0 ξ), fun ξ hξ p hp k ↦ ?_⟩
   set z := T p (twoInf K ^ k • fun i ↦ algebraMap K 𝔸[K] (ξ i))
   rw [adelePiTensor_apply, norm_mul, norm_prod]
   by_cases hz : ∀ j, (z j).2 ∈ tsupport (g j)
   · -- `2_∞ ^ k` does not change the finite part, so the coordinates of `ξ` lie in `I`
-    have hξI : ξ ∈ Λ := fun i _ ↦ hI (p, 0) ⟨hp, rfl⟩ ξ (fun j ↦ by
-      simpa only [z, Units.smul_def, map_smul, Pi.smul_apply, smul_eq_mul, snd_twoInf_zpow_mul,
-        zero_add] using hz j) i
+    have hξI : ξ ∈ Λ := Submodule.mem_pi.2 fun i _ ↦ FractionalIdeal.mem_coeToSubmodule.2 <|
+      hI (p, 0) ⟨hp, rfl⟩ ξ (fun j ↦ by
+        simpa only [z, Units.smul_def, map_smul, Pi.smul_apply, smul_eq_mul, snd_twoInf_zpow_mul,
+          zero_add] using hz j) i
     have hvξ : v ξ = ‖fun i ↦ mixedEmbedding K (ξ i)‖ ^ (-r) := Set.indicator_of_mem hξI _
-    have hprod : ∏ j, ‖g j (z j).2‖ ≤ ∏ j, max (c j) 0 :=
-      Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦ (hc j _).trans (le_max_left _ _)
-    calc _ ≤ D * (((2 : ℝ) ^ k) ^ (-r) * v ξ) * ∏ j, max (c j) 0 :=
-          mul_le_mul (hvξ ▸ hD ξ hξ p hp k) hprod (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
+    calc _ ≤ D * (((2 : ℝ) ^ k) ^ (-r) * v ξ) * C :=
+          mul_le_mul (hvξ ▸ hD ξ hξ p hp k) (hC _).1 (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
             (mul_nonneg hD0 (mul_nonneg (by positivity) (hv0 ξ)))
-      _ = ((2 : ℝ) ^ k) ^ (-r) * (D * (∏ j, max (c j) 0) * v ξ) := by ring
-  · push Not at hz
-    obtain ⟨j, hj⟩ := hz
-    rw [Finset.prod_eq_zero (Finset.mem_univ j) (by rw [image_eq_zero_of_notMem_tsupport hj,
-      norm_zero]), mul_zero]
+      _ = ((2 : ℝ) ^ k) ^ (-r) * (D * C * v ξ) := by ring
+  · rw [(hC _).2 hz, mul_zero]
     exact mul_nonneg (by positivity) (mul_nonneg (by positivity) (hv0 ξ))
 
 /-- **Domination of dyadically scaled lattice sums on `𝔸^ι`.** Let `T p` be `𝔸`-linear

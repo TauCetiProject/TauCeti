@@ -209,6 +209,20 @@ theorem isCompact_setOf_ideleClassNorm_mem_Icc {x : ℝ} (hx : 0 < x) (y : ℝ) 
       exact ⟨Units.mk0 ⟨t, ht0.le⟩ (NNReal.coe_ne_zero.1 ht0.ne'), rfl⟩
   exact isCompact_preimage_ideleClassNorm hS
 
+/-- Dividing an idele class by the class of `2_∞ ^ k`, of norm `q ^ k` for `q = 2 ^ [K : ℚ]`, moves
+the shell `q ^ k ≤ ‖c‖ ≤ q ^ (k + 1)` to the shell `1 ≤ ‖c‖ ≤ q`. -/
+theorem ideleClassNorm_inv_twoInf_zpow_mul_mem_Icc_iff (k : ℤ) (c : IdeleClassGroup (𝓞 K) K) :
+    ((ideleClassNorm (((twoInf K ^ k : IdeleGroup (𝓞 K) K) : IdeleClassGroup (𝓞 K) K)⁻¹ * c) :
+        ℝ≥0) : ℝ) ∈ Set.Icc 1 ((2 : ℝ) ^ Module.finrank ℚ K) ↔
+      ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Icc (((2 : ℝ) ^ Module.finrank ℚ K) ^ k)
+        (((2 : ℝ) ^ Module.finrank ℚ K) ^ (k + 1)) := by
+  have hk : (0 : ℝ) < ((2 : ℝ) ^ Module.finrank ℚ K) ^ k := by positivity
+  have h : ((ideleClassNorm (((twoInf K ^ k : IdeleGroup (𝓞 K) K) : IdeleClassGroup (𝓞 K) K)⁻¹ *
+      c) : ℝ≥0) : ℝ) = ((ideleClassNorm c : ℝ≥0) : ℝ) / ((2 : ℝ) ^ Module.finrank ℚ K) ^ k := by
+    rw [← coe_ideleNorm_twoInf_zpow]
+    simp [div_eq_inv_mul]
+  rw [h, Set.mem_Icc, Set.mem_Icc, one_le_div hk, div_le_iff₀' hk, zpow_add_one₀ (by positivity)]
+
 /-- **Compact representatives of ideles modulo `K^×` and dyadic scaling.** There is a compact set
 `E` of ideles such that every idele is `2_∞ ^ k e γ` with `k ∈ ℤ`, `e ∈ E` and `γ ∈ K^×`. -/
 theorem exists_isCompact_forall_exists_twoInf_zpow_mul_eq :
@@ -221,14 +235,9 @@ theorem exists_isCompact_forall_exists_twoInf_zpow_mul_eq :
     (isCompact_setOf_ideleClassNorm_mem_Icc (K := K) one_pos q)
   refine ⟨E, hE, fun a ↦ ?_⟩
   obtain ⟨k, hk, hk'⟩ := exists_mem_Ico_zpow (coe_ideleNorm_pos a) hq
-  have hpos : 0 < q ^ k := by positivity
-  obtain ⟨e, he, hea⟩ := hSE (show (((twoInf K ^ k)⁻¹ * a : IdeleGroup (𝓞 K) K) :
-      IdeleClassGroup (𝓞 K) K) ∈ _ by
-    rw [Set.mem_ofPred_eq, ideleClassNorm_mk, map_mul, map_inv, Units.val_mul,
-      Units.val_inv_eq_inv_val, NNReal.coe_mul, NNReal.coe_inv, coe_ideleNorm_twoInf_zpow,
-      Set.mem_Icc, ← div_eq_inv_mul, one_le_div hpos, div_le_iff₀ hpos, mul_comm,
-      ← zpow_add_one₀ (by positivity)]
-    exact ⟨hk, hk'.le⟩)
+  obtain ⟨e, he, hea⟩ := hSE ((ideleClassNorm_inv_twoInf_zpow_mul_mem_Icc_iff k
+    (a : IdeleClassGroup (𝓞 K) K)).2 (by rw [ideleClassNorm_mk]; exact ⟨hk, hk'.le⟩))
+  rw [← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul] at hea
   obtain ⟨γ, hγ⟩ := QuotientGroup.eq.1 hea
   exact ⟨k, e, γ, he, by rw [hγ]; group⟩
 

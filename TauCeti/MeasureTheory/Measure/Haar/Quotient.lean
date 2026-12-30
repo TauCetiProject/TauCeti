@@ -249,8 +249,10 @@ theorem isHaarMeasure_quotientMeasure [μ.IsHaarMeasure] [SMulInvariantMeasure �
       rw [hν hUo]
       refine (measure_mono fun x hx ↦ ?_).trans (measure_iUnion_le _)
       obtain ⟨⟨y, hy, hyx⟩, hx𝓕⟩ := hx
-      exact mem_iUnion.2 ⟨⟨.op (y⁻¹ * x), QuotientGroup.eq.1 hyx⟩,
-        ⟨y, hy, mul_inv_cancel_left y x⟩, hx𝓕⟩
+      refine mem_iUnion.2 ⟨⟨.op (y⁻¹ * x), Subgroup.mem_op.2 (QuotientGroup.eq.1 hyx)⟩,
+        mem_smul_set.2 ⟨y, hy, ?_⟩, hx𝓕⟩
+      rw [Subgroup.smul_def, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
+        mul_inv_cancel_left]
     _ = μ (interior K) := (h𝓕.measure_eq_tsum _).symm
     _ < ⊤ := (measure_mono interior_subset).trans_lt hK.measure_lt_top
   obtain ⟨L, hL1, hLU, hL⟩ := local_compact_nhds (hUo.mem_nhds

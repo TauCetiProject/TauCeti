@@ -8,9 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta.Pi
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
-import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
-import TauCeti.MeasureTheory.Measure.Haar.Quotient
 import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
@@ -98,15 +96,6 @@ section Convergence
 
 variable [MeasurableSpace (IdeleGroup (𝓞 K) K)] [BorelSpace (IdeleGroup (𝓞 K) K)]
 
-/-- The pushforward to the idele class group of a Haar measure on the ideles, restricted to a
-fundamental domain for the principal ideles, is a Haar measure. -/
-theorem isHaarMeasure_map_mk_restrict {μ : Measure (IdeleGroup (𝓞 K) K)} [μ.IsHaarMeasure]
-    [BorelSpace (IdeleClassGroup (𝓞 K) K)] {D : Set (IdeleGroup (𝓞 K) K)}
-    (hD : IsFundamentalDomain (IdeleGroup.principalSubgroup (𝓞 K) K) D μ) :
-    ((μ.restrict D).map
-      (QuotientGroup.mk : IdeleGroup (𝓞 K) K → IdeleClassGroup (𝓞 K) K)).IsHaarMeasure :=
-  (isFundamentalDomain_op_iff.2 hD).isHaarMeasure_quotientMeasure
-
 /-- **Absolute convergence of Tate's zeta integral.** For `f ∈ S(𝔸_K)` and a quasi-character `χ` of
 the idele class group with `|χ (c)| = ‖c‖ ^ σ`, `σ > 1`, the function `a ↦ χ (a) f (a)` is
 integrable on the ideles. -/
@@ -123,7 +112,7 @@ theorem integrable_mul_of_mem_adeleSchwartzBruhat (μ : Measure (IdeleGroup (�
   -- the class function `G = χ θ_{|f|}` is integrable, and `|G|` is the orbit sum of `|χ f|`
   let G : IdeleClassGroup (𝓞 K) K → ℂ := fun c ↦ (χ c : ℂ) * adelicTheta K (fun x ↦ ‖f x‖) c
   have hG : Integrable G ((μ.restrict D).map QuotientGroup.mk) := by
-    have h := integrable_adelePiTheta_mul_of_norm_le (ι := Unit)
+    have h := integrable_mul_adelePiTheta_of_norm_le (ι := Unit)
       (f := fun x ↦ (‖f (x default)‖ : ℂ))
       (Complex.continuous_ofReal.comp (hcont.comp (continuous_apply _)).norm)
       (comp_eval_mem_adelePiSchwartzBruhat_iff.2 hf) (fun x ↦ by simp)

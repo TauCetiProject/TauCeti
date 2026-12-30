@@ -56,7 +56,7 @@ is finitely generated, and it spans over `ℝ` exactly when `Λ` spans over `K`.
 * `Submodule.isZLattice_mixedImage`, `Submodule.isZLattice_mixedImage_iff`: a discrete mixed
   image is a full lattice exactly when the module spans `ι → K` over `K`.
 * `Submodule.finrank_mixedImage_le`, `Submodule.summable_norm_mixedEmbedding_rpow`: the mixed image
-  of a finitely generated module has rank at most `[K : ℚ] * #ι`, so the norms of its vectors are
+  has rank at most `[K : ℚ] * #ι`, so for a finitely generated module the norms of its vectors are
   summable to every real power below `-[K : ℚ] * #ι`.
 
 ## Implementation notes
@@ -395,18 +395,14 @@ theorem isZLattice_mixedImage_iff {Λ : Submodule (𝓞 K) (ι → K)} [Discrete
     IsZLattice ℝ Λ.mixedImage ↔ span K (Λ : Set (ι → K)) = ⊤ :=
   ⟨fun h ↦ span_real_mixedImage_eq_top_iff.mp h.span_top, isZLattice_mixedImage⟩
 
-/-- The mixed image of a finitely generated `𝓞 K`-submodule of `ι → K` has rank at most
-`[K : ℚ] * #ι`. -/
-theorem finrank_mixedImage_le (Λ : Submodule (𝓞 K) (ι → K)) [Module.Finite (𝓞 K) Λ] :
+/-- The mixed image of an `𝓞 K`-submodule of `ι → K` has rank at most `[K : ℚ] * #ι`. -/
+theorem finrank_mixedImage_le (Λ : Submodule (𝓞 K) (ι → K)) :
     finrank ℤ Λ.mixedImage ≤ finrank ℚ K * Fintype.card ι := by
-  classical
-  have hs : DiscreteTopology (span ℤ (Λ.mixedImage : Set (ι → mixedSpace K))) := by
-    rw [span_eq]
-    infer_instance
-  have h := Real.finrank_eq_int_finrank_of_discrete hs
-  rw [Set.finrank, Set.finrank, span_eq] at h
-  rw [← h, ← mixedEmbedding.finrank_pi]
-  exact Submodule.finrank_le _
+  have hrank : Module.rank ℤ (ι → K) = Module.rank ℚ (ι → K) :=
+    (IsFractionRing.rank_right_eq ℤ ℚ (ι → K)).symm
+  rw [← Λ.mixedImageEquiv.finrank_eq, mul_comm, ← smul_eq_mul, ← Finset.card_univ,
+    ← Finset.sum_const, ← Module.finrank_pi_fintype ℚ, finrank, finrank, ← hrank]
+  exact Cardinal.toNat_le_toNat (Submodule.rank_le _) (hrank ▸ Module.rank_lt_aleph0 ℚ _)
 
 open scoped Classical in
 /-- **Power sums over a finitely generated `𝓞 K`-module of vectors converge.** For a finitely

@@ -10,7 +10,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta.Unfol
 public import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Basic
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Data.Matrix.Countable
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
+import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.CharEigendistribution
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 
 /-!
 # The mirabolic Eisenstein series as a sum over `P(K) \ GL_n(K)`
@@ -50,6 +51,10 @@ domain `D` for the principal ideles, which exists for every `μ`
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.integrable_mirabolicSection_integrand`: absolute convergence of the
+  section.
+* `TauCeti.GlobalNumberFields.mirabolicSection_mul`: translating `g` on the right by `h` replaces
+  `Φ` by `x ↦ Φ (x h)` and multiplies by `|det h| ^ s`.
 * `TauCeti.GlobalNumberFields.mirabolicSection_mul_of_row_eq`,
   `TauCeti.GlobalNumberFields.mirabolicSection_map_mul`: equivariance under `P(𝔸)` and invariance
   under `P(K)`.
@@ -97,6 +102,65 @@ theorem mirabolicSection_def (μ : Measure (IdeleGroup (𝓞 K) K)) (η : HeckeC
               Φ ((a : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i) ∂μ :=
   (rfl)
 
+/-! ### Convergence and dependence on `Φ` -/
+
+section Convergence
+
+variable [BorelSpace (IdeleGroup (𝓞 K) K)] (μ : Measure (IdeleGroup (𝓞 K) K)) [μ.IsHaarMeasure]
+  {η : HeckeCharacter K} {Φ : (ι → 𝔸[K]) → ℂ} {s : ℂ}
+
+/-- **Absolute convergence of the section.** For `Φ ∈ S(𝔸^ι)`, `n = #ι` and a Hecke character `η`
+with `|η (a)| = |a| ^ σ`, the integral defining `f(g, s)` converges absolutely when
+`1 < σ + n Re s`. -/
+theorem integrable_mirabolicSection_integrand (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
+    (hs : 1 < η.shift + Fintype.card ι * s.re) (i : ι) (g : GL ι 𝔸[K]) :
+    Integrable (fun a : IdeleGroup (𝓞 K) K ↦
+      ((η * HeckeCharacter.normPow K (Fintype.card ι * s)) (a : IdeleClassGroup (𝓞 K) K) : ℂ) *
+        Φ ((a : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i)) μ :=
+  integrable_mul_of_mem_adeleSchwartzBruhat μ (comp_smul_row_mem_adeleSchwartzBruhat g i hΦ)
+    (by simpa using hs)
+
+/-- The section is additive in `Φ ∈ S(𝔸^ι)`, in the range of absolute convergence. -/
+theorem mirabolicSection_add {Φ' : (ι → 𝔸[K]) → ℂ} (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
+    (hΦ' : Φ' ∈ adelePiSchwartzBruhat K ι) (hs : 1 < η.shift + Fintype.card ι * s.re) (i : ι)
+    (g : GL ι 𝔸[K]) :
+    mirabolicSection μ η (Φ + Φ') s i g =
+      mirabolicSection μ η Φ s i g + mirabolicSection μ η Φ' s i g := by
+  simp only [mirabolicSection_def, ← mul_add, Pi.add_apply]
+  rw [← integral_add (integrable_mirabolicSection_integrand μ hΦ hs i g)
+    (integrable_mirabolicSection_integrand μ hΦ' hs i g)]
+  simp only [mul_add]
+
+end Convergence
+
+section Dependence
+
+variable (μ : Measure (IdeleGroup (𝓞 K) K)) (η : HeckeCharacter K) (Φ : (ι → 𝔸[K]) → ℂ) (s : ℂ)
+  (i : ι)
+
+/-- The section of `Φ = 0` is `0`. -/
+@[simp]
+theorem mirabolicSection_zero : mirabolicSection μ η (0 : (ι → 𝔸[K]) → ℂ) s i = 0 := by
+  ext g
+  simp [mirabolicSection_def]
+
+/-- The section is homogeneous in `Φ`. -/
+theorem mirabolicSection_const_mul (r : ℂ) (g : GL ι 𝔸[K]) :
+    mirabolicSection μ η (fun x ↦ r * Φ x) s i g = r * mirabolicSection μ η Φ s i g := by
+  simp only [mirabolicSection_def, mul_left_comm _ r, integral_const_mul]
+
+/-- **Right translation of the section**: `f(g h, s)` for `Φ` is `|det h| ^ s f(g, s)` for
+`x ↦ Φ (x h)`. -/
+theorem mirabolicSection_mul (g h : GL ι 𝔸[K]) :
+    mirabolicSection μ η Φ s i (g * h) =
+      (((ideleNorm (GeneralLinearGroup.det h) : ℝ≥0) : ℝ) : ℂ) ^ s *
+        mirabolicSection μ η (fun x ↦ Φ (x ᵥ* (h : Matrix ι ι 𝔸[K]))) s i g := by
+  simp only [mirabolicSection_def, GeneralLinearGroup.ideleNorm_det_mul_cpow, Units.val_mul,
+    row_mul_eq_vecMul_row, smul_vecMul]
+  ring
+
+end Dependence
+
 /-! ### Equivariance of the section -/
 
 section Equivariance
@@ -114,22 +178,19 @@ theorem mirabolicSection_mul_of_row_eq {p : GL ι 𝔸[K]} {t : IdeleGroup (𝓞
           (t : IdeleClassGroup (𝓞 K) K) : ℂ)⁻¹ * mirabolicSection μ η Φ s i g := by
   have hrow : ((p * g : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]).row i =
       (t : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i := by
-    rw [← single_one_vecMul, Units.val_mul, ← vecMul_vecMul, single_one_vecMul, hp,
-      ← single_one_vecMul i (g : Matrix ι ι 𝔸[K]), ← smul_vecMul, ← Pi.single_smul, smul_eq_mul,
-      mul_one]
-  rw [mirabolicSection_def, mirabolicSection_def, ideleNorm_det_mul_cpow, hrow]
+    rw [Units.val_mul, row_mul_eq_vecMul_row, hp, single_vecMul]
+  rw [mirabolicSection_def, mirabolicSection_def, GeneralLinearGroup.ideleNorm_det_mul_cpow, hrow]
   set χ := η * HeckeCharacter.normPow K (Fintype.card ι * s)
   have hint : ∫ a : IdeleGroup (𝓞 K) K, (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) *
         Φ ((a : 𝔸[K]) • (t : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i) ∂μ =
       (χ (t : IdeleClassGroup (𝓞 K) K) : ℂ)⁻¹ *
         ∫ a : IdeleGroup (𝓞 K) K, (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) *
           Φ ((a : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i) ∂μ := by
-    rw [← integral_mul_left_eq_self (fun a : IdeleGroup (𝓞 K) K ↦
-      (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) * Φ ((a : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i)) t,
-      ← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun a ↦ ?_)
-    simp only [QuotientGroup.mk_mul, map_mul, Units.val_mul, smul_smul, ← mul_assoc,
-      inv_mul_cancel₀ (Units.ne_zero _), one_mul, mul_comm (a : 𝔸[K])]
+    simpa only [smul_eq_mul, MonoidHom.comp_apply, QuotientGroup.mk'_apply, MonoidHom.coe_ofClass,
+      Units.val_mul, mul_smul, smul_comm (t : 𝔸[K])] using
+      integral_char_smul_comp_mul_left (ν := μ)
+        ((χ : IdeleClassGroup (𝓞 K) K →* ℂˣ).comp (QuotientGroup.mk' _))
+        (fun a ↦ Φ ((a : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i)) t
   rw [hint]
   ring
 
@@ -181,17 +242,6 @@ private theorem hasSum_adelicTheta_smul_row {F : (ι → 𝔸[K]) → ℂ} {a : 
   exact (h.summable.prod_factor q).hasSum
 
 omit [MeasurableSpace (IdeleGroup (𝓞 K) K)] in
-/-- The norm of a theta function is at most the theta function of the norm. -/
-private theorem norm_adelicTheta_le {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K)
-    (c : IdeleClassGroup (𝓞 K) K) :
-    ‖adelicTheta K f c‖ ≤ (adelicTheta K (fun x ↦ (‖f x‖ : ℂ)) c).re := by
-  induction c using QuotientGroup.induction_on with
-  | H a =>
-    rw [adelicTheta_mk, adelicTheta_mk, ← Complex.ofReal_tsum, Complex.ofReal_re]
-    exact norm_tsum_le_tsum_norm
-      ((summable_comp_mul_algebraMap a hf).norm.comp_injective Units.val_injective)
-
-omit [MeasurableSpace (IdeleGroup (𝓞 K) K)] in
 /-- The Mellin transform of the theta function of `Ψ ∈ S(𝔸^ι)` is the sum over `P(K) \ GL_ι(K)` of
 those of the theta functions of the restrictions of `Ψ` to lines, with absolute convergence. -/
 private theorem hasSum_integral_mul_adelicTheta_smul_row
@@ -216,7 +266,7 @@ private theorem hasSum_integral_mul_adelicTheta_smul_row
       (‖(χ c : ℂ)‖ * (θ c).re) := by
     induction c using QuotientGroup.induction_on with
     | H a => exact (Complex.hasSum_re (hasSum_adelicTheta_smul_row (F := fun x ↦ (‖Ψ x‖ : ℂ))
-        (Complex.summable_ofReal.2 (summable_smul_algebraMap hΨ a).norm))).mul_left _
+        (Complex.summable_ofReal.2 (summable_comp_smul_algebraMap hΨ a).norm))).mul_left _
   refine hasSum_integral_of_dominated_convergence
     (fun q c ↦ ‖(χ c : ℂ)‖ * (adelicTheta K
       (fun x ↦ (‖Ψ (x • fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j))‖ : ℂ)) c).re)
@@ -224,16 +274,16 @@ private theorem hasSum_integral_mul_adelicTheta_smul_row
     (fun q ↦ .of_forall fun c ↦ ?_) (.of_forall fun c ↦ (hθ c).summable) ?_
     (.of_forall fun c ↦ ?_)
   · rw [norm_mul]
-    exact mul_le_mul_of_nonneg_left (norm_adelicTheta_le (hline q) c) (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_left (norm_adelicTheta_le _ c) (norm_nonneg _)
   · simp only [(hθ _).tsum_eq]
-    have hint := integrable_adelePiTheta_mul_of_norm_le hΨn hΨ (fun x ↦ by simp) ν hχ
+    have hint := integrable_mul_adelePiTheta_of_norm_le hΨn hΨ (fun x ↦ by simp) ν hχ
     refine hint.mono (hχc.norm.mul (Complex.continuous_re.comp
       (continuous_adelePiTheta_of_norm_le hΨn hΨ fun x ↦ by simp))).aestronglyMeasurable
       (.of_forall fun c ↦ ?_)
     rw [norm_mul, norm_mul, norm_norm]
     exact mul_le_mul_of_nonneg_left (Complex.abs_re_le_norm _) (norm_nonneg _)
   · induction c using QuotientGroup.induction_on with
-    | H a => exact (hasSum_adelicTheta_smul_row (summable_smul_algebraMap hΨ a)).mul_left _
+    | H a => exact (hasSum_adelicTheta_smul_row (summable_comp_smul_algebraMap hΨ a)).mul_left _
 
 /-- **Unfolding of the mirabolic Eisenstein series.** Let `μ` be a Haar measure on the ideles, `D`
 a fundamental domain for the principal ideles and `ν` the induced measure on the idele class group.
@@ -261,24 +311,29 @@ theorem hasSum_mirabolicSection [BorelSpace (IdeleGroup (𝓞 K) K)]
   have hv (q) (x : 𝔸[K]) : Ψ (v q x) =
       Φ (x • ((q.out.map (algebraMap K 𝔸[K]) * g : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]).row i) := by
     have hrow : (fun j ↦ algebraMap K 𝔸[K] ((q.out : Matrix ι ι K) i j)) =
-        (q.out.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]).row i :=
-      funext fun j ↦ (GeneralLinearGroup.map_apply _ i j _).symm
+        (q.out.map (algebraMap K 𝔸[K]) : Matrix ι ι 𝔸[K]).row i := by
+      ext j
+      rw [row_apply, GeneralLinearGroup.val_map_apply, Matrix.map_apply]
     simp only [Ψ, v, hrow]
-    rw [smul_vecMul, ← single_one_vecMul, vecMul_vecMul, ← Units.val_mul, single_one_vecMul]
+    rw [smul_vecMul, Units.val_mul, row_mul_eq_vecMul_row]
   have hf (q) : (fun x ↦ Ψ (v q x)) ∈ adeleSchwartzBruhat K := by
     simpa only [hv] using comp_smul_row_mem_adeleSchwartzBruhat _ i hΦ
+  have hint (q) : Integrable (fun a : IdeleGroup (𝓞 K) K ↦
+      (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) * Ψ (v q a)) μ := by
+    simp only [hv]
+    exact integrable_mirabolicSection_integrand μ hΦ
+      (hs.trans_le' (Nat.one_le_cast.2 (Fintype.card_pos_iff.2 ⟨i⟩))) i _
   -- each line contributes an integral over the ideles
   have hline (q) : ∫ c, (χ c : ℂ) * adelicTheta K (fun x ↦ Ψ (v q x)) c ∂ν =
       ∫ a : IdeleGroup (𝓞 K) K, (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) * Ψ (v q a) ∂μ :=
     (integral_mul_adelicTheta hD
       ((continuous_of_mem_adeleSchwartzBruhat (hf q)).comp Units.continuous_val).measurable
       (Units.continuous_val.comp χ.continuous).measurable
-      (integrable_mul_of_mem_adeleSchwartzBruhat μ (hf q)
-        (hχs.trans_le' (Nat.one_le_cast.2 (Fintype.card_pos_iff.2 ⟨i⟩))))).2
+      (hint q)).2
   convert (hasSum_integral_mul_adelicTheta_smul_row ν hχs hΨ hf).mul_left
     ((((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ) ^ s) using 1
   · ext q
-    rw [mirabolicSection_def, hline, ideleNorm_det_mul_cpow,
+    rw [mirabolicSection_def, hline, GeneralLinearGroup.ideleNorm_det_mul_cpow,
       GeneralLinearGroup.ideleNorm_det_map]
     simp only [hv, ← hχ, Units.val_one, NNReal.coe_one, Complex.ofReal_one, Complex.one_cpow,
       one_mul]

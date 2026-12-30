@@ -705,8 +705,7 @@ theorem comp_smul_row_mem_adeleSchwartzBruhat [DecidableEq ι] (g : GL ι 𝔸[K
   let L : (ι → 𝔸[K]) →ₗ[𝔸[K]] (Unit → 𝔸[K]) :=
     LinearMap.pi fun _ ↦ (LinearMap.proj i).comp (Matrix.toLinearMapRight' (↑g⁻¹ : Matrix ι ι 𝔸[K]))
   have hg : ((g : Matrix ι ι 𝔸[K]).row i ᵥ* (↑g⁻¹ : Matrix ι ι 𝔸[K])) i = 1 := by
-    rw [← Matrix.single_one_vecMul, Matrix.vecMul_vecMul, Units.mul_inv, Matrix.vecMul_one,
-      Pi.single_eq_same]
+    rw [← Matrix.row_mul_eq_vecMul_row, Units.mul_inv, Matrix.row_apply, Matrix.one_apply_eq]
   refine comp_eval_mem_adelePiSchwartzBruhat_iff.1
     (comp_linearMap_mem_adelePiSchwartzBruhat T L (fun x ↦ funext fun u ↦ ?_) hf)
   simp only [T, L, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,

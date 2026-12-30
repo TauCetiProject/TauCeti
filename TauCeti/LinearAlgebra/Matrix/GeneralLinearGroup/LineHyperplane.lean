@@ -248,12 +248,11 @@ theorem mul_inv_mem_hyperplaneStabilizer_iff {g h : GL n K} {i : n} :
   refine ⟨fun hp ↦ ⟨Units.mk0 _ (apply_self_ne_zero_of_mem_hyperplaneStabilizer hp), ?_⟩,
     fun ⟨u, hu⟩ ↦ mem_hyperplaneStabilizer_iff.2 fun j hj ↦ ?_⟩
   · rw [Units.smul_def, Units.val_mk0, ← single_one_vecMul i (g : Matrix n n K), ← smul_vecMul,
-      ← single_vecMul_eq_of_mem_hyperplaneStabilizer hp, vecMul_vecMul, ← Units.val_mul,
-      inv_mul_cancel_right, single_one_vecMul]
+      ← single_vecMul_eq_of_mem_hyperplaneStabilizer hp, single_one_vecMul,
+      ← row_mul_eq_vecMul_row, ← Units.val_mul, inv_mul_cancel_right]
   · have hrow : ((h * g⁻¹ : GL n K) : Matrix n n K).row i = u • Pi.single i 1 := by
-      rw [← single_one_vecMul, Units.val_mul, ← vecMul_vecMul, single_one_vecMul, hu,
-        Units.smul_def, Units.smul_def, smul_vecMul, ← single_one_vecMul, vecMul_vecMul,
-        Units.mul_inv, vecMul_one]
+      rw [Units.val_mul, row_mul_eq_vecMul_row, hu, Units.smul_def, Units.smul_def, smul_vecMul,
+        ← row_mul_eq_vecMul_row, Units.mul_inv, ← single_one_vecMul, vecMul_one]
     simpa [hj] using congrFun hrow j
 
 /-- **Nonzero row vectors fibre over `P \ GLₙ`.** For the stabilizer `P` of the hyperplane
