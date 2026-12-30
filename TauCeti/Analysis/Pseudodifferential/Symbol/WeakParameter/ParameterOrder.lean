@@ -417,26 +417,13 @@ theorem exists_mem_weakParameterSymbols_forall_sub_sum_mem {m : ℕ → ℝ} (hm
 
 /-! ### Powers and resolvents -/
 
-/-- The pointwise power `b ^ k`, for `k ≠ 0`, of a weakly parameter-dependent symbol of order `m` is
-one of order `k m`. -/
-private theorem exists_forall_coefficient_eq_pow (b : WeakParameterSymbol n R V V d m) {k : ℕ}
-    (hk : k ≠ 0) : ∃ c : WeakParameterSymbol n R V V d (k * m),
-      ∀ p r, c.coefficient p r = b.coefficient p r ^ k := by
-  induction k, Nat.one_le_iff_ne_zero.2 hk using Nat.le_induction with
-  | base => exact ⟨b.inclusion (by simp) le_rfl, by simp⟩
-  | succ k hk' ih =>
-    obtain ⟨c, hc⟩ := ih (Nat.one_le_iff_ne_zero.1 hk')
-    refine ⟨(c.comp b).inclusion (by push_cast; linarith) le_rfl, fun p r ↦ ?_⟩
-    rw [WeakParameterSymbol.coefficient_inclusion, WeakParameterSymbol.coefficient_comp, hc,
-      pow_succ, ContinuousLinearMap.mul_def]
-
 /-- The pointwise power `a ^ k`, for `k ≠ 0`, of a symbol `a ∈ S^{m, δ}` lies in `S^{k m, k δ}`. -/
 theorem pow_mem_weakParameterSymbols
     {a : CoordinateSpace n × CoordinateSpace n → ℂ → V →L[ℂ] V}
     (ha : a ∈ weakParameterSymbols n R V V d m δ) {k : ℕ} (hk : k ≠ 0) :
     (fun p r ↦ a p r ^ k) ∈ weakParameterSymbols n R V V d (k * m) (k * δ) := by
   obtain ⟨b, hb⟩ := ha
-  obtain ⟨c, hc⟩ := exists_forall_coefficient_eq_pow b hk
+  obtain ⟨c, hc⟩ := b.exists_forall_coefficient_eq_pow hk
   refine ⟨c, fun p r ↦ ?_⟩
   simp only [hb, hc, smul_pow, ← Complex.cpow_nat_mul]
   congr 2
@@ -465,7 +452,7 @@ theorem coefficient_resolvent_pow_mem_weakParameterSymbols {i j : ℕ} (hij : i 
     (coefficient_resolvent_mem_weakParameterSymbols hp) hj
   rcases eq_or_ne i 0 with rfl | hi
   · simpa using h (by simpa using hij)
-  obtain ⟨b, hb⟩ := exists_forall_coefficient_eq_pow (resolvent p hp) hi
+  obtain ⟨b, hb⟩ := (resolvent p hp).exists_forall_coefficient_eq_pow hi
   rcases eq_or_ne j 0 with rfl | hj
   · exact ⟨b.inclusion (by simp) le_rfl, by simp [hb]⟩
   obtain ⟨c, hc⟩ := h hj
