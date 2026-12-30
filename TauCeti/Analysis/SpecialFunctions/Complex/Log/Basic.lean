@@ -56,6 +56,8 @@ carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pull
 * `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
   `log` from punctured neighbourhoods to punctured neighbourhoods.
 * `Complex.tendsto_log_cobounded`: `Re (log z) → +∞` as `z → ∞`.
+* `Complex.tendsto_log_cobounded_strip`: as `z → ∞`, `log z` also stays in every strip
+  `|Im ζ| ≤ β` with `π ≤ β`.
 * `Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector`: for `r > 0`, as `z → ∞` in the
   sector `|r arg z + θ| ≤ β`, `c + r log z` stays in the strip `|Im ζ + θ| ≤ β` and its real part
   tends to `+∞`.
@@ -217,6 +219,14 @@ theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
 theorem tendsto_log_cobounded : Tendsto log (cobounded ℂ) (comap re atTop) := by
   rw [← comap_exp_cobounded, tendsto_comap_iff]
   exact tendsto_id.congr' ((eventually_ne_cobounded 0).mono fun z hz => (exp_log hz).symm)
+
+/-- As `z → ∞` without restriction, `log z` tends to `∞` in every strip `|Im ζ| ≤ β` with
+`π ≤ β`. -/
+theorem tendsto_log_cobounded_strip {β : ℝ} (hβ : π ≤ β) :
+    Tendsto log (cobounded ℂ) (comap re atTop ⊓ 𝓟 {ζ | |ζ.im| ≤ β}) :=
+  tendsto_inf.2 ⟨tendsto_log_cobounded, tendsto_principal.2 <| .of_forall fun z => by
+    rw [Set.mem_ofPred_eq, log_im]
+    exact (abs_arg_le_pi z).trans hβ⟩
 
 /-- For real `c` and `r > 0`, the map `z ↦ c + r log z`, a logarithm of `e^c z^r`, carries the
 sector `|r arg z + θ| ≤ β` at infinity to the strip `|Im ζ + θ| ≤ β` as `Re ζ → ∞`. -/

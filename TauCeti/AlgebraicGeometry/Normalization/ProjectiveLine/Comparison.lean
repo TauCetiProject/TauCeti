@@ -291,32 +291,16 @@ private theorem exists_isPullback_chart (v : Bˣ) (i : Fin 2)
     rw [← p.toNormalization_fromNormalization, ← hcP, ← Category.assoc, hcB,
       Category.assoc, ← hc.w, ← Category.assoc, ← hι]
     exact (fromSpec_toProjectiveLine R u).symm
-  have H : IsPullback (𝟙 (Spec (.of B))) p f j :=
-    IsPullback.of_horiz_isIso_mono ⟨by simpa using hf⟩
-  -- After pulling back to the polynomial chart, the source is still `Spec B`.
-  let e := H.isoPullback
-  let n := p.normalizationMap (pullback.snd f j) e.hom H.isoPullback_hom_snd
-  let n' := (pullback.snd f j).normalizationMap p e.inv H.isoPullback_inv_snd
-  have : IsIso n := ⟨⟨n', by simp [n, n', Scheme.Hom.normalizationMap_comp],
-    by simp [n, n', Scheme.Hom.normalizationMap_comp]⟩⟩
-  -- Transport the affine normalization along smooth base change.
-  let m := c.inv ≫ n ≫ f.normalizationPullback j
-  let a := m ≫ pullback.fst f.fromNormalization j
-  have hm : m ≫ pullback.snd f.fromNormalization j =
-      Spec.map (CommRingCat.ofHom (evalChart R v)) := by
-    simp only [m, n, Category.assoc, Scheme.Hom.normalizationPullback_snd,
-      Scheme.Hom.normalizationMap_fromNormalization, ← hcP, Iso.inv_hom_id_assoc]
-  have ha : IsPullback a (Spec.map (CommRingCat.ofHom (evalChart R v))) f.fromNormalization j :=
-    IsPullback.of_iso_pullback ⟨by
-      rw [← hm, Category.assoc, pullback.condition, ← Category.assoc]⟩ (asIso m) rfl hm
+  -- The part of the normalization over the chart is the normalization of the chart in `Spec B`.
+  obtain ⟨e, he, sq⟩ := f.exists_isPullback_fromNormalization_of_comp_eq p j hf.symm
+  let a := c.inv ≫ e
+  have ha : IsPullback a (Spec.map (CommRingCat.ofHom (evalChart R v))) f.fromNormalization j := by
+    have hc' : IsPullback c.inv (Spec.map (CommRingCat.ofHom (evalChart R v)))
+        p.fromNormalization (𝟙 _) :=
+      .of_horiz_isIso ⟨by rw [← hcP, Iso.inv_hom_id_assoc, Category.comp_id]⟩
+    simpa only [Category.id_comp] using hc'.paste_horiz sq
   have hcomp : Spec.algebraMap (finiteChart R v) B ≫ a = f.toNormalization := by
-    calc
-      _ = p.toNormalization ≫ n ≫ f.normalizationPullback j ≫
-          pullback.fst f.fromNormalization j := by simp [a, m, ← hcB]
-      _ = _ := by
-        dsimp only [n]
-        rw [p.toNormalization_normalizationMap_assoc, f.toNormalization_normalizationPullback_fst,
-          H.isoPullback_hom_fst_assoc, Category.id_comp]
+    rw [← hcB, Category.assoc, Iso.hom_inv_id_assoc, he]
   have hdom : IsSchemeTheoreticallyDominant (Spec.algebraMap (finiteChart R v) B) := by
     exact (isSchemeTheoreticallyDominant_SpecMap_iff _).mpr Subtype.val_injective
   -- The inclusion into `B` makes the chart comparison unique.

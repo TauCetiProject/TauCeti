@@ -39,7 +39,8 @@ are:
   Hermitian part `B(v, w) = (F(v, J w) + F(w, J v)) / 2` of `F`
   (`TauCeti.AlmostComplexStructure.hermitianForm_apply_eq`). Under Taubes's bounds
   `|α|² + |β|² ≤ 1 + K / r` and `|β|² ≤ (K / r) w₊ + K / r²` it satisfies
-  `c = r w₊ / 8 + O(1)` (`abs_inner_div_two_sub_le`).
+  `c = r w₊ / 8 + O(1)` (`abs_inner_div_two_sub_le`), since `(r / 8) (1 - |α|² + |β|²)` and
+  `r w₊ / 8` differ by a bounded amount (`abs_mul_one_sub_add_sub_mul_max_le`).
 * **The `ω`-component for any two-form `q`.** Only `⟪ω, q(Ψ)⟫` involves the spinors: for any
   self-dual `ω` with `‖ω‖² = 2`, any real `κ` and any two-forms `G` and `q`, the equation
   `G + ⋆G = κ ω - q - η` gives `⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4`
@@ -151,6 +152,28 @@ theorem mul_le_two_mul_of_le_div_mul_add_div {s b r K : ℝ} (hs : 0 ≤ s) (hb 
     field_simp
   have h3 : K / r ≤ K := div_le_self hK hr
   nlinarith
+
+/-- **The signed and the positive-part defects differ by a bounded amount.** With `s = |φ|²` and
+`t = |β|²`, the bounds `s + t ≤ 1 + B / r` and `r t ≤ D` give
+`|(r / 8) (1 - s + t) - (r / 8) max (1 - s) 0| ≤ max B D / 8`: where `s ≤ 1` the difference is
+`r t / 8`, and elsewhere it is `(r / 8) (1 - s + t)`, which lies between `-B / 8` and `D / 8`. -/
+theorem abs_mul_one_sub_add_sub_mul_max_le {s t r B D : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t)
+    (hrt : r * t ≤ D) (hst : s + t ≤ 1 + B / r) :
+    |r / 8 * (1 - s + t) - r / 8 * max (1 - s) 0| ≤ max B D / 8 := by
+  have hB := le_max_left B D
+  have hD := le_max_right B D
+  have hrt₀ : 0 ≤ r * t := mul_nonneg hr ht
+  rw [abs_le]
+  rcases le_total (1 - s) 0 with h | h
+  · have h₁ : r * (s + t - 1) ≤ max B D := by
+      rcases hr.eq_or_lt with rfl | hr₀
+      · linarith
+      · exact ((le_div_iff₀' hr₀).1 (by linarith)).trans hB
+    have h₂ : r * (1 - s) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hr h
+    rw [max_eq_right h]
+    constructor <;> linarith
+  · rw [max_eq_left h]
+    constructor <;> linarith
 
 /-- The coarse anti-self-dual bound `x ≤ (r / (4 √2)) (1 + C / √r) w + K`, divided by `√2`, reads
 `x / √2 ≤ r w / 8 + C √r w / 8 + K / √2`. -/
@@ -395,19 +418,10 @@ theorem abs_inner_div_two_sub_le (hr : 1 ≤ r) {K : ℝ}
   have hωη := abs_inner_le_sqrt_two_mul_norm hω₂ η
   -- The defect part `r (1 - ‖φ‖² + ‖β‖² - w₊) / 8` lies in `[-K / 4, K / 4]`.
   have hdef : |r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) - r / 8 * max (1 - ‖φ‖ ^ 2) 0| ≤ K / 4 := by
-    have hKr : K / r ≤ K := div_le_self hK hr
-    have hKr2 : K / r ^ 2 ≤ K / r := div_le_div_of_nonneg_left hK hr0 (by nlinarith)
-    have hb := sq_nonneg ‖β‖
-    have hrb : r * (K / r) = K := mul_div_cancel₀ K hr0.ne'
-    have h1 : r * ‖β‖ ^ 2 ≤ 2 * K :=
-      mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr hβK
-    rw [abs_le]
-    rcases le_total (‖φ‖ ^ 2) 1 with h | h
-    · rw [max_eq_left (by linarith)] at hβK ⊢
-      constructor <;> nlinarith
-    · rw [max_eq_right (by linarith)] at hβK ⊢
-      have h2 : r * (‖φ‖ ^ 2 - 1 - ‖β‖ ^ 2) ≤ K := by nlinarith
-      constructor <;> nlinarith
+    refine (abs_mul_one_sub_add_sub_mul_max_le hr0.le (sq_nonneg _)
+      (mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr hβK) hφβ).trans_eq ?_
+    rw [max_eq_right (by linarith)]
+    ring
   calc |r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) - ⟪ω, η⟫ / 4 - r / 8 * max (1 - ‖φ‖ ^ 2) 0|
       ≤ |r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) - r / 8 * max (1 - ‖φ‖ ^ 2) 0| + |⟪ω, η⟫| / 4 := by
         rw [show r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) - ⟪ω, η⟫ / 4 - r / 8 * max (1 - ‖φ‖ ^ 2) 0 =

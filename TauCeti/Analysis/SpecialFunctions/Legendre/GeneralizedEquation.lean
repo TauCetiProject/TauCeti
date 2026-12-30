@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import TauCeti.Analysis.Calculus.Deriv.Second
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
+import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 
 /-!
 # The generalized associated Legendre equation
@@ -20,16 +21,13 @@ It is Riemann's equation with singular points `1`, `−1`, `∞` and exponent pa
 `{±½μ₂}`, `{ν + 1, −ν}`. With the variable `t = (1 − z)/2` and the prefactor
 `(1 − z)^{−μ₁/2} (1 + z)^{−μ₂/2}` it becomes the hypergeometric equation (DLMF 15.10.1) with
 parameters `a = ν + 1 − ½(μ₁ + μ₂)`, `b = −ν − ½(μ₁ + μ₂)`, `c = 1 − μ₁`. Hence, with
-`𝐅 = Complex.regularizedGaussHGFun` (the sum of the hypergeometric series, so for
-`‖1 − z‖ < 2`),
+`𝐅 = Complex.regularizedGaussHypergeometric` (the principal branch),
 
 `w(z) = (1 − z)^{−μ₁/2} (1 + z)^{−μ₂/2} 𝐅(ν + 1 − ½(μ₁ + μ₂), −ν − ½(μ₁ + μ₂); 1 − μ₁; (1 − z)/2)`
 
-solves the equation where `1 − z ∈ slitPlane` and `‖1 − z‖ < 2` (a part of the doubly cut plane
-`1 − z, 1 + z ∈ slitPlane`), and so does the function with `μ₁` replaced by `−μ₁`. The
-continuation of `𝐅` off the disk, which would give the solution on the whole doubly cut plane, is
-not used here. With equal orders `μ₁ = μ₂ = μ` the equation is the associated Legendre equation
-(DLMF 14.2.2).
+solves the equation on the doubly cut plane `1 − z, 1 + z ∈ slitPlane`, as does the function
+with `μ₁` replaced by `−μ₁`. With equal orders `μ₁ = μ₂ = μ` the equation is the associated
+Legendre equation (DLMF 14.2.2).
 
 ## Main results
 
@@ -40,9 +38,9 @@ not used here. With equal orders `μ₁ = μ₂ = μ` the equation is the associ
   Legendre function of the first kind on the cut plane `ℂ \ (−∞, 1]`.
 * `TauCeti.generalizedLegendreEquation_of_hypergeometricEquation`: the case of the prefactor
   `(1 − z)^{−μ₁/2} (1 + z)^{−μ₂/2}`.
-* `Complex.generalizedLegendre_solution_of_norm_lt_two`,
-  `Complex.generalizedLegendre_solution_neg_of_norm_lt_two`: the solutions built from
-  `regularizedGaussHGFun` with `μ₁` and with `−μ₁` (DLMF 14.29.1).
+* `Complex.generalizedLegendre_solution`: the principal-branch solution of DLMF 14.29.1.
+  On the additional real ray `(−∞, −1]`, `w` vanishes identically, so both `deriv w` and
+  `deriv^[2] w` vanish there.
 * `TauCeti.generalizedLegendreEquation_self_iff`: with equal orders, 14.29.1 is the associated
   Legendre equation.
 
@@ -153,43 +151,57 @@ end TauCeti
 
 namespace Complex
 
-/-- **A solution of the generalized associated Legendre equation** (DLMF 14.29.1). On the part of
-the doubly cut plane `1 − z, 1 + z ∈ slitPlane` where `‖1 − z‖ < 2`, so that the hypergeometric
-series converges at `(1 − z)/2` (there `1 + z ∈ slitPlane` holds automatically),
+/-- **A solution of the generalized associated Legendre equation on the doubly cut plane**
+(DLMF 14.29.1). On the doubly cut plane `1 − z, 1 + z ∈ slitPlane`, the function
 `w(z) = (1 − z)^{−μ₁/2} (1 + z)^{−μ₂/2} 𝐅(ν + 1 − ½(μ₁ + μ₂), −ν − ½(μ₁ + μ₂); 1 − μ₁; (1 − z)/2)`
-solves `(1 − z²) w′′ − 2 z w′ + (ν (ν + 1) − μ₁² / (2 (1 − z)) − μ₂² / (2 (1 + z))) w = 0`, for all
-complex `ν`, `μ₁`, `μ₂`; here `𝐅 = regularizedGaussHGFun`. -/
-theorem generalizedLegendre_solution_of_norm_lt_two (ν μ₁ μ₂ : ℂ) {z : ℂ}
-    (hz₁ : 1 - z ∈ slitPlane) (hz : ‖1 - z‖ < 2) :
-    let w : ℂ → ℂ := fun z => (1 - z) ^ (-μ₁ / 2) * (1 + z) ^ (-μ₂ / 2) *
-      regularizedGaussHGFun (ν + 1 - (μ₁ + μ₂) / 2) (-ν - (μ₁ + μ₂) / 2) (1 - μ₁) ((1 - z) / 2)
-    (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
-      (ν * (ν + 1) - μ₁ ^ 2 / (2 * (1 - z)) - μ₂ ^ 2 / (2 * (1 + z))) * w z = 0 := by
-  have ht : ‖(1 - z) / 2‖ < 1 := by
-    rw [norm_div, RCLike.norm_ofNat]
-    linarith
-  -- `1 + z = 2 - (1 - z)` has positive real part
-  have hz₂ : 1 + z ∈ slitPlane := mem_slitPlane_iff.2 (Or.inl (by
-    have := re_le_norm (1 - z)
-    simp only [sub_re, one_re, add_re] at this ⊢
-    linarith))
-  exact TauCeti.generalizedLegendreEquation_of_hypergeometricEquation hz₁ hz₂
-    (analyticAt_regularizedGaussHGFun _ _ _ ht) (regularizedGaussHGFun_ode _ _ _ ht)
+solves `(1 − z²) w′′ − 2 z w′ + (ν (ν + 1) − μ₁² / (2 (1 − z)) − μ₂² / (2 (1 + z))) w = 0`, for
+all complex `ν`, `μ₁`, `μ₂`; here `𝐅 = regularizedGaussHypergeometric` is the principal branch of
+the regularized Gauss hypergeometric function and the powers are principal. The statement assumes
+only `1 − z ∈ slitPlane`. On the cut `(−∞, −1]`, `w`, `deriv w` and `deriv^[2] w` all vanish.
+These values do not assert complex differentiability on the cut.
 
-/-- **The solution of the generalized associated Legendre equation with `μ₁` replaced by `−μ₁`**
-(DLMF 14.29.1). Since the equation depends on `μ₁` only through `μ₁²`, the function
-`(1 − z)^{μ₁/2} (1 + z)^{−μ₂/2} 𝐅(ν + 1 − ½(μ₂ − μ₁), −ν − ½(μ₂ − μ₁); 1 + μ₁; (1 − z)/2)` also
-solves it where `1 − z ∈ slitPlane` and `‖1 − z‖ < 2`; here `𝐅 = regularizedGaussHGFun`. It need
-not be linearly independent of `generalizedLegendre_solution_of_norm_lt_two`: for `μ₁ ∈ ℤ` the
-two are linearly dependent, and for `μ₁ = 0` they coincide. -/
-theorem generalizedLegendre_solution_neg_of_norm_lt_two (ν μ₁ μ₂ : ℂ) {z : ℂ}
-    (hz₁ : 1 - z ∈ slitPlane) (hz : ‖1 - z‖ < 2) :
-    let w : ℂ → ℂ := fun z => (1 - z) ^ (μ₁ / 2) * (1 + z) ^ (-μ₂ / 2) *
-      regularizedGaussHGFun (ν + 1 - (μ₂ - μ₁) / 2) (-ν - (μ₂ - μ₁) / 2) (1 + μ₁) ((1 - z) / 2)
+Replacing `μ₁` by `−μ₁` gives the companion solution
+`(1 − z)^{μ₁/2} (1 + z)^{−μ₂/2} 𝐅(ν + 1 − ½(μ₂ − μ₁), −ν − ½(μ₂ − μ₁); 1 + μ₁; (1 − z)/2)`
+of the same equation, which depends on `μ₁` only through `μ₁²`. The two solutions are linearly
+dependent for `μ₁ ∈ ℤ` and coincide for `μ₁ = 0`. -/
+theorem generalizedLegendre_solution (ν μ₁ μ₂ : ℂ) {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) :
+    let w : ℂ → ℂ := fun z => (1 - z) ^ (-μ₁ / 2) * (1 + z) ^ (-μ₂ / 2) *
+      regularizedGaussHypergeometric (ν + 1 - (μ₁ + μ₂) / 2) (-ν - (μ₁ + μ₂) / 2) (1 - μ₁)
+        ((1 - z) / 2)
     (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
       (ν * (ν + 1) - μ₁ ^ 2 / (2 * (1 - z)) - μ₂ ^ 2 / (2 * (1 + z))) * w z = 0 := by
-  simpa only [neg_neg, neg_add_eq_sub, sub_neg_eq_add, neg_sq] using
-    generalizedLegendre_solution_of_norm_lt_two ν (-μ₁) μ₂ hz₁ hz
+  intro w
+  by_cases hz₂ : 1 + z ∈ slitPlane
+  · -- The argument `(1 − z)/2` lies in the cut plane of `𝐅` because `1 + z ∈ slitPlane`.
+    have ht : 1 - (1 - z) / 2 ∈ slitPlane := one_sub_one_sub_div_two_mem_slitPlane_iff.2 hz₂
+    exact TauCeti.generalizedLegendreEquation_of_hypergeometricEquation hz₁ hz₂
+      (analyticOnNhd_regularizedGaussHypergeometric _ _ _ _ ht)
+      (regularizedGaussHypergeometric_hypergeometricEquation _ _ _ ht)
+  -- On the real ray `(−∞, −1]`, the zero extension of `𝐅` makes `w` vanish. Its zeros
+  -- accumulate at each point of the ray, so `deriv w` vanishes there. Applying the same
+  -- argument to `deriv w` gives `deriv^[2] w = 0` on the ray.
+  obtain ⟨x, hx, rfl⟩ : ∃ x : ℝ, x ≤ -1 ∧ (x : ℂ) = z := by
+    rw [mem_slitPlane_iff_not_le_zero, not_not, le_def] at hz₂
+    simp only [add_re, one_re, zero_re, add_im, one_im, zero_im, zero_add] at hz₂
+    exact ⟨z.re, by linarith [hz₂.1],
+      Complex.ext (ofReal_re _) ((ofReal_im _).trans hz₂.2.symm)⟩
+  have hw (t : ℝ) (ht : t ≤ -1) : w t = 0 := by
+    have h : 1 - (1 - (t : ℂ)) / 2 ∉ slitPlane := by
+      rw [one_sub_one_sub_div_two_mem_slitPlane_iff, ← ofReal_one, ← ofReal_add,
+        ofReal_mem_slitPlane]
+      linarith
+    simp only [w, regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane h, mul_zero]
+  have hlim (t : ℝ) : Tendsto ofReal (𝓝[<] t) (𝓝[≠] (t : ℂ)) :=
+    continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin fun _ hs =>
+      ofReal_injective.ne (ne_of_lt hs)
+  have hw' (t : ℝ) (ht : t ≤ -1) : deriv w t = 0 :=
+    deriv_zero_of_frequently_const (c := 0) ((hlim t).frequently
+      ((eventually_mem_nhdsWithin.mono fun s hs => hw s (le_trans (le_of_lt hs) ht)).frequently))
+  have hw'' : deriv (deriv w) x = 0 :=
+    deriv_zero_of_frequently_const (c := 0) ((hlim x).frequently
+      ((eventually_mem_nhdsWithin.mono fun s hs => hw' s (le_trans (le_of_lt hs) hx)).frequently))
+  rw [Function.iterate_succ_apply, Function.iterate_one, hw x hx, hw' x hx, hw'']
+  ring
 
 end Complex
 

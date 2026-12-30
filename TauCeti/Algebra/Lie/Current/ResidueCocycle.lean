@@ -389,7 +389,8 @@ theorem relativeResidueProductPairing_map {S T : Type*} [CommRing S] [Algebra R 
     relativeResidueProductPairing Φ T
         (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A) u =
       g (relativeResidueProductPairing Φ S A u) := by
-  rw [LieAlgebra.ExtendScalars.map_id_right_apply, relativeResidueProductPairing_rTensor_mapAlgHom]
+  rw [LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor,
+    relativeResidueProductPairing_rTensor_mapAlgHom]
 
 /-- The residue pairing of an invariant form satisfies the 2-cocycle identity with trivial
 coefficients. -/

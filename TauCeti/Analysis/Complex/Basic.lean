@@ -169,8 +169,9 @@ half-plane and in the slit plane (`Complex.re_ofReal_add_mul_pos`,
 
 At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 (`Complex.one_le_norm_sub_one`), so `s ≠ 1` (`Complex.ne_one_of_one_le_abs_im`) and
-`‖(s - 1)⁻¹‖ ≤ 1` (`Complex.norm_inv_sub_one_le_one`). For real `1 ≤ r`,
-`‖(r : ℂ) - 1‖ = r - 1` (`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
+`‖(s - 1)⁻¹‖ ≤ 1` (`Complex.norm_inv_sub_one_le_one`). For real `x`,
+`‖(x : ℂ) - 1‖ = |x - 1|` (`Complex.norm_ofReal_sub_one_eq_abs`), which is `x - 1` for `1 ≤ x`
+(`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
 in the closed unit disc about `1` (`Complex.norm_one_sub_ofReal_le_one`), so every point is at most
 `1` farther from `c` than from `1` (`Complex.norm_sub_ofReal_le_norm_sub_one_add_one`).
 For real `η > 0`, the point `1 - η μ` lies in the open unit disc exactly when
@@ -593,6 +594,22 @@ theorem eq_one_of_re_sum_eq_card_of_norm_le_one (s : Multiset ℂ)
 end Multiset
 
 namespace Complex
+
+/-- Membership in both open disks of radius `r` with conjugate centres `a ± b i` is
+determined by the larger vertical distance `|Im z| + |b|`. -/
+theorem norm_sub_add_mul_I_lt_and_norm_sub_sub_mul_I_lt_iff {z : ℂ} {a b r : ℝ} (hr : 0 ≤ r) :
+    (‖z - (a + b * I)‖ < r ∧ ‖z - (a - b * I)‖ < r) ↔
+      (z.re - a) ^ 2 + (|z.im| + |b|) ^ 2 < r ^ 2 := by
+  simp only [← sq_lt_sq₀ (norm_nonneg _) hr, Complex.sq_norm, normSq_apply, sub_re, add_re,
+    sub_im, add_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im, mul_zero,
+    mul_one, add_zero, sub_zero, zero_add, zero_sub, sub_neg_eq_add, ← sq]
+  rw [add_sq |z.im|, sq_abs, sq_abs, mul_assoc, ← abs_mul]
+  rcases abs_cases (z.im * b) with ⟨h, hs⟩ | ⟨h, hs⟩ <;> rw [h] <;>
+    constructor <;> intro H
+  · linarith [H.2]
+  · constructor <;> linarith
+  · linarith [H.1]
+  · constructor <;> linarith
 
 /-- Real arguments approaching `a` from above approach its complex image through a punctured
 neighborhood. -/
@@ -1065,9 +1082,13 @@ theorem norm_inv_sub_one_le_one {s : ℂ} (ht : 1 ≤ |s.im|) : ‖(s - 1)⁻¹�
   rw [norm_inv]
   exact inv_le_one_of_one_le₀ (one_le_norm_sub_one ht)
 
+/-- The distance from a real number to `1`, computed in `ℂ`, is `|x - 1|`. -/
+theorem norm_ofReal_sub_one_eq_abs (x : ℝ) : ‖(x : ℂ) - 1‖ = |x - 1| := by
+  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs]
+
 /-- For real `1 ≤ r`, the norm of `(r : ℂ) - 1` is `r - 1`. -/
 theorem norm_ofReal_sub_one {r : ℝ} (h : 1 ≤ r) : ‖(r : ℂ) - 1‖ = r - 1 := by
-  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonneg (sub_nonneg.mpr h)]
+  rw [norm_ofReal_sub_one_eq_abs, abs_of_nonneg (sub_nonneg.2 h)]
 
 /-- For `0 ≤ c ≤ 2`, the real point `c` lies in the closed unit disc about `1`. -/
 theorem norm_one_sub_ofReal_le_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2) : ‖(1 : ℂ) - c‖ ≤ 1 := by

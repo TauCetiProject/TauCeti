@@ -603,6 +603,12 @@ noncomputable def genericUnit : (LaurentPolynomial A)ˣ :=
 theorem genericUnit_val : (genericUnit A : LaurentPolynomial A) = LaurentPolynomial.T 1 := by
   simp [genericUnit]
 
+/-- The generic unit acts by the Laurent variable on any type with a Laurent action. -/
+@[simp]
+theorem genericUnit_smul {M : Type*} [SMul A[T;T⁻¹] M] (x : M) :
+    genericUnit A • x = (T 1 : A[T;T⁻¹]) • x := by
+  rw [Units.smul_def, genericUnit_val]
+
 /-- The inverse of the generic unit is the inverse Laurent variable. -/
 @[simp]
 theorem genericUnit_inv : (((genericUnit A)⁻¹ : (LaurentPolynomial A)ˣ) :

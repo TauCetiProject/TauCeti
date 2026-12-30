@@ -44,6 +44,11 @@ additive subgroups (`Valuation.leAddSubgroup`) these balls are compact
 (`TauCeti.isCompact_leAddSubgroup`), they decrease as `m` grows
 (`TauCeti.leAddSubgroup_uniformizer_zpow_antitone`), and every compact subset of `K` lies in one
 of them (`IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow`).
+
+For a uniformizer `ϖ` and `m : ℤ`, the normalized absolute value of `ϖ ^ m` is `q ^ (-m)`
+(`TauCeti.IsUniformizer.coe_normalizedAbsoluteValue_zpow`), and `ϖ ^ m x` is a unit of `𝒪[K]`
+exactly when `x` has valuation `uniformizer K ^ (-m)`
+(`TauCeti.IsUniformizer.valuation_zpow_mul_eq_one_iff`).
 -/
 
 public section
@@ -212,6 +217,21 @@ theorem valuation_mul_le_uniformizer_zpow_iff (b : Kˣ) (x : K) (m : ℤ) :
   rw [map_mul, valuation_eq_uniformizer_zpow, zpow_add₀ uniformizer_ne_zero,
     mul_comm (uniformizer K ^ m)]
   exact mul_le_mul_iff_right₀ (zpow_pos uniformizer_pos _)
+
+/-- The normalized absolute value of `ϖ ^ m` is `q ^ (-m)`, for a uniformizer `ϖ`. -/
+theorem IsUniformizer.coe_normalizedAbsoluteValue_zpow {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ)
+    (m : ℤ) :
+    ((normalizedAbsoluteValue K ((ϖ ^ m : Kˣ) : K) : ℚ≥0) : ℝ) = (Nat.card 𝓀[K] : ℝ) ^ (-m) := by
+  rw [coe_normalizedAbsoluteValue_eq_zpow,
+    normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def ϖ).1 hϖ), toAdd_ofAdd]
+
+/-- For a uniformizer `ϖ`, `ϖ ^ m x` is a unit of `𝒪[K]` exactly when `x` has valuation
+`uniformizer K ^ (-m)`. -/
+theorem IsUniformizer.valuation_zpow_mul_eq_one_iff {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (m : ℤ)
+    (x : K) :
+    valuation K (((ϖ ^ m : Kˣ) : K) * x) = 1 ↔ valuation K x = uniformizer K ^ (-m) := by
+  rw [map_mul, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ.valuation_eq, zpow_neg, mul_comm,
+    mul_eq_one_iff_eq_inv₀ (zpow_ne_zero _ uniformizer_ne_zero)]
 
 variable (K) in
 /-- The closed balls `{x | valuation K x ≤ uniformizer K ^ m}`, for `m : ℤ`, which are the
