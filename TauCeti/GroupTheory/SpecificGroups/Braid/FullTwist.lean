@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Braid.TailSubgroup
 import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.SpecificGroups.Braid.Squares
@@ -167,8 +168,7 @@ theorem orderOf_mk_prodSigmaIco_zero (hn : n ≠ 0) :
     rw [← pureSubgroup_eq_ker]
     exact normalClosure_fullTwist_sphereRelator_le_pureSubgroup n
   apply Nat.dvd_antisymm
-  · apply orderOf_dvd_of_pow_eq_one
-    rw [← map_pow, ← fullTwist_def, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
+  · rw [QuotientGroup.mk'_apply, QuotientGroup.orderOf_mk_dvd_iff_pow_mem, ← fullTwist_def]
     exact Subgroup.subset_normalClosure (by simp)
   · have h := orderOf_map_dvd (QuotientGroup.lift N (permHom n) hN)
       (QuotientGroup.mk' N (prodSigmaIco 0 (n - 1)))
