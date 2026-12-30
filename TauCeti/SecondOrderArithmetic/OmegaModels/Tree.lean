@@ -576,11 +576,6 @@ theorem computableIn_jump_leftmostPrefix {X : Set ℕ} {T : Set (List Bool)}
     (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
     ComputableIn {X.jump.oracle} (leftmostPrefix T) := by
   obtain ⟨f, hf, hfeq⟩ := exists_computableIn_jump_nextBit hTc
-  have hstep : ComputableIn₂ {X.jump.oracle} fun (_ : ℕ) (p : ℕ × List Bool) =>
-      p.2 ++ [f p.2] :=
-    Primrec.list_concat.computableIn.comp
-      ((ComputableIn.snd.comp ComputableIn.snd).pair
-        (hf.comp (ComputableIn.snd.comp ComputableIn.snd)))
   have hrec : ∀ n, Nat.rec (motive := fun _ => List Bool) []
       (fun _ b => b ++ [f b]) n = leftmostPrefix T n := by
     intro n
@@ -589,8 +584,7 @@ theorem computableIn_jump_leftmostPrefix {X : Set ℕ} {T : Set (List Bool)}
     | succ n ih =>
       dsimp only
       rw [ih, hfeq n, leftmostPrefix_succ]
-  exact (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const ([] : List Bool)) hstep).of_eq
-    fun n => congrArg Part.some (hrec n)
+  exact hf.nat_rec_append_singleton.of_eq fun n => congrArg Part.some (hrec n)
 
 /-- The greedy sequence `leftmostPath T` of an `X`-computable binary tree (which is its leftmost
 infinite path when `T` is infinite) is computable in the Turing jump `X'`. -/

@@ -212,31 +212,6 @@ theorem ker_one_sub_cyclicOperator :
 
 end CyclicOperator
 
-/-! ### Hochschild faces of tuples starting with a given entry -/
-
-section Face
-
-variable {A : Type*} {n : ℕ}
-
-/-- The zeroth Hochschild face of `(1, a₀, …, aₙ)` is `(a₀, …, aₙ)`. -/
-theorem hochschildFace_zero_cons_one [MulOneClass A] (a : Fin (n + 1) → A) :
-    hochschildFace 0 (Fin.cons 1 a : Fin (n + 2) → A) = a := by
-  rw [← Fin.castSucc_zero, hochschildFace_castSucc]
-  funext k
-  cases k using Fin.cases <;> simp [Fin.contractNth]
-
-/-- A Hochschild face other than the last one of `(x, a₀, …, aₙ₊₁)` is `x` followed by the
-previous face of `(a₀, …, aₙ₊₁)`. -/
-theorem hochschildFace_succ_castSucc_cons [Mul A] (i : Fin (n + 1)) (x : A)
-    (a : Fin (n + 2) → A) :
-    hochschildFace i.succ.castSucc (Fin.cons x a : Fin (n + 3) → A) =
-      Fin.cons x (hochschildFace i.castSucc a) := by
-  rw [hochschildFace_castSucc, hochschildFace_castSucc]
-  funext k
-  cases k using Fin.cases <;> simp [Fin.contractNth]
-
-end Face
-
 /-! ### The cyclic operator and the Hochschild cofaces -/
 
 section Coface

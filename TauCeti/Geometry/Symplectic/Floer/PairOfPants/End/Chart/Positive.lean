@@ -526,6 +526,20 @@ theorem positiveEndChart_mem_thricePuncturedSphereReal {q : Puncture} {z : ℝ �
     (hz : 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal :=
   endChart_mem_thricePuncturedSphereReal (by simpa [← mul_assoc] using hz.le)
 
+open Filter in
+/-- **Bounded sets are translated into the end.** If `σ_i → ∞`, then for all `i` eventually the
+positive end chart sends the points `ζ + (σ_i, 0)`, for `ζ` in a bounded subset `D` of the plane,
+into `S`. -/
+theorem eventually_forall_positiveEndChart_add_mem {ι : Type*} {l : Filter ι} (q : Puncture)
+    {D : Set (ℝ × ℝ)} (hD : Bornology.IsBounded D) {σ : ι → ℝ} (hσ : Tendsto σ l atTop) :
+    ∀ᶠ i in l, ∀ ζ ∈ D, positiveEndChart q (ζ + (σ i, 0)) ∈ thricePuncturedSphereReal := by
+  obtain ⟨a, ha⟩ := hD.exists_norm_le
+  filter_upwards [hσ.eventually_gt_atTop a] with i hi ζ hζ
+  refine positiveEndChart_mem_thricePuncturedSphereReal ?_
+  have h := (abs_le.1 ((norm_fst_le ζ).trans (ha ζ hζ))).1
+  simp only [Prod.fst_add]
+  linarith
+
 /-- A map `Cⁿ` on `S` is `Cⁿ` at the points `φ'_q(ζ)` of the end `q` with `ζ.1 > 0`. -/
 theorem contDiffAt_positiveEndChart_of_contDiffOn {n : WithTop ℕ∞} {u : ℝ × ℝ → V} {q : Puncture}
     {ζ : ℝ × ℝ} (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hζ : 0 < ζ.1) :
@@ -1131,6 +1145,33 @@ theorem contDiff_uncurry_of_forall_eq_smul_endAngularForm {X : Type*} [NormedAdd
         funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH
           (ζ := (max T₀ 1, t)) (le_max_left _ _))
   -- Passing to the positive end chart twice gives back `H_q`.
+  simpa using contDiff_uncurry_positiveEndHamiltonian (H := positiveEndHamiltonian H) hH'
+
+/-- **End Hamiltonians read off data that are the pair-of-pants perturbation on an end.** If the
+components `K_s` and `K_t` are `Cⁿ` jointly on `S × X`, and beyond the height `R₁` of the end `q`
+they are those of the pair-of-pants perturbation of `H`, with `H_q` of period one in `t`, then `H_q`
+is `Cⁿ` jointly in `(t, x)`. -/
+theorem contDiff_uncurry_of_forall_eq_pairOfPantsPerturbation {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {Ks Kt : ℝ × ℝ → X → ℝ} {H : Puncture → ℝ → X → ℝ} {R₁ : ℝ} {q : Puncture}
+    {n : WithTop ℕ∞}
+    (hK : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
+        Kt z = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (hH : Periodic (H q) 1)
+    (hKs : ContDiffOn ℝ n (uncurry Ks) (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ n (uncurry Kt) (thricePuncturedSphereReal ×ˢ univ)) :
+    ContDiff ℝ n (uncurry (H q)) := by
+  have hS (t : ℝ) : positiveEndChart q (max R₁ 2, t) ∈ thricePuncturedSphereReal :=
+    positiveEndChart_mem_thricePuncturedSphereReal (two_pos.trans_le (le_max_right _ _))
+  have hH' : ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) := by
+    refine contDiff_uncurry_of_perturbationPullback_eq (s₀ := max R₁ 2)
+      (contDiff_positiveEndChart q _) hS hKs hKt (v := stdComplexLineImag) fun t ↦ funext fun x ↦ ?_
+    obtain ⟨hs, ht⟩ := hK _ (hS t)
+      (by rw [fst_positiveEndCoord_positiveEndChart]; exact le_max_left _ _)
+    rw [← perturbationPullback_positiveEndChart_stdComplexLineImag_of_le
+      (fun w y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (H := H) hw y) hH
+      (ζ := (max R₁ 2, t)) (le_max_right _ _) x]
+    simp only [perturbationPullback_apply, hs, ht]
   simpa using contDiff_uncurry_positiveEndHamiltonian (H := positiveEndHamiltonian H) hH'
 
 end Floer

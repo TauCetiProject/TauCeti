@@ -7,13 +7,16 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Sigma
+public import TauCeti.MeasureTheory.MeasurableSpace.Option
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Sum
 
 /-!
 # Standard Borel constructions
 
-A countable disjoint union of standard Borel spaces is standard Borel. Standard Borel structure
-also transports along measurable equivalences. These constructions let measurable descriptions
-of finite objects supply standard Borel structure on their original carriers.
+A countable disjoint union of standard Borel spaces is standard Borel, and so are the sum of two
+standard Borel spaces and the type of optional values in a standard Borel space. Standard Borel
+structure also transports along measurable equivalences. These constructions let measurable
+descriptions of finite objects supply standard Borel structure on their original carriers.
 -/
 
 public section
@@ -34,3 +37,15 @@ theorem MeasurableEquiv.standardBorelSpace [MeasurableSpace α] [MeasurableSpace
   have : PolishSpace α := e.toEquiv.polishSpace_induced
   have : BorelSpace α := e.measurableEmbedding.borelSpace ⟨rfl⟩
   infer_instance
+
+/-- The sum of two standard Borel spaces is standard Borel. -/
+instance StandardBorelSpace.sum [MeasurableSpace α] [MeasurableSpace β] [StandardBorelSpace α]
+    [StandardBorelSpace β] : StandardBorelSpace (α ⊕ β) := by
+  let := upgradeStandardBorel α
+  let := upgradeStandardBorel β
+  infer_instance
+
+/-- The optional values in a standard Borel space form a standard Borel space. -/
+instance StandardBorelSpace.option [MeasurableSpace α] [StandardBorelSpace α] :
+    StandardBorelSpace (Option α) :=
+  MeasurableEquiv.standardBorelSpace Option.measurableEquivSum

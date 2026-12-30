@@ -24,8 +24,10 @@ The Kronecker product gives the homomorphism from a product of general linear gr
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
 coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`), where
 `(g, h)` acts as `y ↦ g y hᵀ` on `m × n` matrices
-(`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`). It
-expresses the action on a tensor product in product-basis coordinates: under
+(`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`); read along equivalences of the rows and
+of the columns, the factors act through their reindexings
+(`Matrix.GeneralLinearGroup.kroneckerHom_smul_equiv`).
+It expresses the action on a tensor product in product-basis coordinates: under
 `Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
 Entrywise ring homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
@@ -220,6 +222,27 @@ namespace Matrix.GeneralLinearGroup
 
 variable {R S m n : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n]
   [DecidableEq m] [DecidableEq n]
+
+/-- With the rows read along `e : l ≃ m` and the columns along `e' : l' ≃ n`, the action of `(g, h)`
+on `m × n` vectors is `y ↦ g y hᵀ` on `l × l'` matrices, for `g` and `h` reindexed by `e` and
+`e'`. -/
+theorem kroneckerHom_smul_equiv {l l' : Type*} [Fintype l] [DecidableEq l] [Fintype l']
+    [DecidableEq l'] (e : l ≃ m) (e' : l' ≃ n) (g : GL m R) (h : GL n R) (y : Matrix l l' R) :
+    kroneckerHom (g, h) • (fun p ↦ y (e.symm p.1) (e'.symm p.2) : m × n → R) =
+      fun p ↦ ((GeneralLinearGroup.reindex R e.symm g).val * y *
+        (GeneralLinearGroup.reindex R e'.symm h).valᵀ) (e.symm p.1) (e'.symm p.2) := by
+  have key := of_curry_kroneckerHom_smul g h fun p : m × n ↦ y (e.symm p.1) (e'.symm p.2)
+  have hy : of (Function.curry fun p : m × n ↦ y (e.symm p.1) (e'.symm p.2)) =
+      y.submatrix e.symm e'.symm := by
+    ext
+    simp
+  have hg : g.val = (GeneralLinearGroup.reindex R e.symm g).val.submatrix e.symm e.symm := by
+    simp
+  have hh : h.valᵀ = (GeneralLinearGroup.reindex R e'.symm h).valᵀ.submatrix e'.symm e'.symm := by
+    simp
+  rw [hy, hg, hh, submatrix_mul_equiv, submatrix_mul_equiv] at key
+  funext p
+  simpa using congrFun₂ key p.1 p.2
 
 /-- The general linear group map takes a Kronecker product to the Kronecker product of the
 mapped factors. -/
