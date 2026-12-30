@@ -41,7 +41,8 @@ the space of opers, and opers have no automorphisms. Explicitly, the gauge trans
 `ψ = 1` and `c = -a` this is `q = b + a² + a'`.
 
 The scalar differential operators of opers, and the existence and uniqueness of the canonical form
-which follow from them, are in `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar`.
+which follow from them, are in
+`TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar.Basic`.
 
 ## Main definitions
 

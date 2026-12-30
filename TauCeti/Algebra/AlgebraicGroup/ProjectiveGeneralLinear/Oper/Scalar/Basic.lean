@@ -27,7 +27,8 @@ obtained by eliminating all coordinates but the last from `y' + A y = 0`
 (`Derivation.scalarOperator`).
 
 The operators have coefficients in `B` and refer to the fixed derivation `D`. Their behaviour under
-a change of coordinate is not treated here.
+a change of coordinate is described in
+`TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar.Coordinate`.
 
 ## Main results
 

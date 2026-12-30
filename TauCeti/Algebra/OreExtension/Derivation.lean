@@ -237,6 +237,16 @@ theorem toFinsupp_map (P : D.OperatorRing) :
     (map φ hφ P).toFinsupp = P.toFinsupp.mapRange φ (map_zero φ) :=
   Finsupp.ext fun n ↦ by simpa [coeff_def] using coeff_map φ hφ P n
 
+/-- An operator comes from `D.OperatorRing` along `φ` exactly when its coefficients are in the range
+of `φ`. -/
+theorem mem_range_map {P : D'.OperatorRing} :
+    P ∈ Set.range (map φ hφ) ↔ ∀ k, coeff P k ∈ Set.range φ := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨P, rfl⟩ k
+    exact ⟨coeff P k, (coeff_map φ hφ P k).symm⟩
+  · choose a ha using h
+    exact ⟨∑ k ∈ P.toFinsupp.support, monomial k (a k), by simp [ha, sum_monomial_eq]⟩
+
 /-- The identity of `A` induces the identity of the ring of differential operators. -/
 @[simp]
 theorem map_id : map (D := D) (RingHom.id A) (fun _ ↦ rfl) = RingHom.id D.OperatorRing :=
