@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Tactic.Simproc.Factors
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
@@ -126,9 +127,6 @@ open PolyFamilyLimit
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
-private theorem two_mul_C_invOf : (2 : R[X]) * C ⅟2 = 1 := by
-  rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
-
 /-- The valuation tuple of a prime `p`, in the class of `Δ = p`, is not the zero tuple. -/
 private theorem factorization_self_ne_zero {p : ℕ} (hp : p.Prime) :
     (fun q : p.primeFactors ↦ p.factorization q) ≠ 0 := fun h ↦ by
@@ -158,7 +156,7 @@ private theorem dvd_cyclotomic_one_sq : cyclotomic 1 R ^ 2 ∣
     C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2) - 1 :=
   ⟨-C (⅟2 : R) ^ 2, by
     rw [cyclotomic_one]
-    linear_combination (2 * C (⅟2 : R) + 1) * two_mul_C_invOf (R := R)⟩
+    linear_combination (2 * C (⅟2 : R) + 1) * TauCeti.ofNat_mul_map_invOf_ofNat (C (R := R)) 2⟩
 
 private theorem dvd_cyclotomic_two₂ : cyclotomic 2 R ∣ C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2) :=
   ⟨C (⅟2 : R) ^ 2 * (3 - X), by rw [cyclotomic_two]; ring⟩
@@ -167,7 +165,8 @@ private theorem dvd_cyclotomic_one_cube : cyclotomic 1 R ^ 3 * cyclotomic 3 R �
     C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5) - 1 :=
   ⟨C (⅟2 : R) ^ 3, by
     rw [cyclotomic_one, cyclotomic_three]
-    linear_combination (4 * C (⅟2 : R) ^ 2 + 2 * C ⅟2 + 1) * two_mul_C_invOf (R := R)⟩
+    linear_combination (4 * C (⅟2 : R) ^ 2 + 2 * C ⅟2 + 1) *
+      TauCeti.ofNat_mul_map_invOf_ofNat (C (R := R)) 2⟩
 
 private theorem dvd_cyclotomic_two₃ : cyclotomic 2 R ∣
     C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5) :=

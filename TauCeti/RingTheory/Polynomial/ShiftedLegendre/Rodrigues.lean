@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Rodrigues' formula for the Legendre polynomials in the variable `x`
@@ -76,8 +77,7 @@ theorem iterate_derivative_X_sq_sub_one_pow (n : ℕ) :
     derivative^[n] ((X ^ 2 - 1 : R[X]) ^ n) =
       C (2 ^ n * n ! : R) * ((shiftedLegendre n).map (Int.castRingHom R)).comp
         (C ⅟2 * (1 - X)) := by
-  have h2 : (C ⅟2 : R[X]) * 2 = 1 := by
-    rw [← map_ofNat C 2, ← C_mul, invOf_mul_self, C_1]
+  have h2 : (C ⅟2 : R[X]) * 2 = 1 := (mul_comm _ _).trans (TauCeti.ofNat_mul_map_invOf_ofNat C 2)
   have hq : (C ⅟2 * (1 - X) : R[X]) = C (-⅟2) * X + C ⅟2 := by
     rw [C_neg]; ring
   -- `x² - 1 = -4 y (1 - y)` for `y = (1 - x)/2`.

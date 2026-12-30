@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.Idempotents.RootOfOne
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -228,10 +229,7 @@ theorem map_cyclicEigenProj {R' M' : Type*} [CommRing R'] [AddCommGroup M'] [Mod
   have hcomp : f.comp ((↑ζ⁻¹ : R) • T) = ((↑ζ'⁻¹ : R') • T').comp f :=
     LinearMap.ext fun y ↦ by
       simp [LinearMap.comp_apply, map_smulₛₗ, hσinv, hcomm]
-  have hinv : σ (⅟(n : R)) = ⅟(n : R') := by
-    let : Invertible (σ (n : R)) := (map_natCast σ n).symm ▸ ‹Invertible (n : R')›
-    rw [map_invOf σ (n : R)]
-    simp only [map_natCast]
+  have hinv : σ (⅟(n : R)) = ⅟(n : R') := TauCeti.map_invOf_natCast σ n
   simp only [cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply, map_smulₛₗ,
     map_sum, ← pow_apply_of_comp_eq hcomp, hinv]
 

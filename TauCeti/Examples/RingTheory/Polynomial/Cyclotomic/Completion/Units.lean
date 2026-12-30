@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Units
 
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.RingTheory.Localization.Int
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Laurent
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
@@ -109,7 +110,7 @@ variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
 private theorem one_sub_X_mul_add_cyclotomic_two_mul :
     (1 - X) * C (⅟2 : R) + cyclotomic 2 R * C ⅟2 = 1 := by
-  have h2 : (2 : R[X]) * C ⅟2 = 1 := by rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
+  have h2 : (2 : R[X]) * C ⅟2 = 1 := TauCeti.ofNat_mul_map_invOf_ofNat C 2
   rw [cyclotomic_two]
   linear_combination h2
 

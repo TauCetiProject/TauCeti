@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Algebra.StrictPositivity
 
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # The polar decomposition of an invertible element
@@ -332,13 +333,10 @@ theorem polarUnitary_mul_eq_mul_polarUnitary_of_mul_star_eq {x y : A}
   -- `y` commutes with `a a⋆`, hence with its square root and the inverse of that square root.
   have hc : Commute ((a : A) * star (a : A)) y := by
     rw [Commute, SemiconjBy, mul_assoc, ← h', ← mul_assoc, h, mul_assoc]
-  obtain ⟨s, hs⟩ := (isStrictlyPositive_sqrt_mul_star a).isUnit
-  have hinv : Commute (CFC.sqrt ((a : A) * star (a : A)))⁻¹ʳ y := by
-    rw [← hs, inverse_unit]
-    have hsq : Commute (CFC.sqrt ((a : A) * star (a : A))) y := by
-      rw [CFC.sqrt_eq_cfc, cfc_nnreal_eq_real _ _ (mul_star_self_nonneg _)]
-      exact (IsSelfAdjoint.mul_star_self (a : A)).commute_cfc hc _
-    exact (hs ▸ hsq).units_inv_left
+  have hsq : Commute (CFC.sqrt ((a : A) * star (a : A))) y := by
+    rw [CFC.sqrt_eq_cfc, cfc_nnreal_eq_real _ _ (mul_star_self_nonneg _)]
+    exact (IsSelfAdjoint.mul_star_self (a : A)).commute_cfc hc _
+  have hinv : Commute (CFC.sqrt ((a : A) * star (a : A)))⁻¹ʳ y := hsq.ringInverse_left
   rw [coe_polarUnitary, mul_assoc, h, ← mul_assoc, hinv.eq, mul_assoc]
 
 /-- **The unitary factor intertwines what `a` intertwines.** If `a x = y a` for self-adjoint `x`
