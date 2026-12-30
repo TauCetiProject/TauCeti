@@ -601,7 +601,26 @@ end ENNReal
 
 namespace TauCeti
 
+/-- A uniform lower bound on a finite family gives a lower bound on its power sum
+raised to any nonnegative power. -/
+theorem mul_card_rpow_le_sum_rpow {ι : Type*} {s : Finset ι} {u : ι → ℝ} {m p q : ℝ}
+    (hm : 0 ≤ m) (hp : 0 ≤ p) (hq : 0 ≤ q) (hu : ∀ i ∈ s, m ≤ u i) :
+    m ^ (p * q) * (s.card : ℝ) ^ q ≤ (∑ i ∈ s, u i ^ p) ^ q := by
+  rw [Real.rpow_mul hm, ← Real.mul_rpow (by positivity) (by positivity)]
+  gcongr
+  rw [mul_comm, ← nsmul_eq_mul]
+  exact Finset.card_nsmul_le_sum _ _ _ fun i hi ↦ Real.rpow_le_rpow hm (hu i hi) hp
+
 open scoped ENNReal
+
+/-- Bound a finite sum of powers of norms by the full sum when the latter is finite. -/
+theorem sum_norm_rpow_le_of_ne_top {ι F : Type*} [SeminormedAddGroup F] {τ : ℝ}
+    {a : ι → F} (hτ : 0 ≤ τ) (hf : ∑' i, ‖a i‖ₑ ^ τ ≠ ⊤) (A : Finset ι) :
+    ∑ i ∈ A, ‖a i‖ ^ τ ≤ (∑' i, ‖a i‖ₑ ^ τ).toReal := by
+  rw [← ENNReal.ofReal_le_iff_le_toReal hf,
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ, ofReal_norm]
+  exact _root_.sum_le_tsum A
 
 open ENNReal
 

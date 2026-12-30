@@ -121,10 +121,7 @@ theorem isShrinking_of_surjective_inclusionInDoubleDual
       Submodule.le_topologicalClosure _ (Submodule.subset_span (mem_range_self i))
     have := DFunLike.congr_fun hx (b.coord i)
     simpa [dual_def, (Submodule.Quotient.mk_eq_zero S).2 hi] using this
-  have hxzero : x = 0 := by
-    have ht := b.tendsto_proj x
-    simp only [SchauderBasis.proj_apply, hcoord, zero_smul, Finset.sum_const_zero] at ht
-    exact tendsto_nhds_unique ht tendsto_const_nhds
+  have hxzero : x = 0 := b.forall_coord_eq_zero_iff.1 hcoord
   have := DFunLike.congr_fun hx f
   simpa [hxzero, dual_def] using this.symm
 
