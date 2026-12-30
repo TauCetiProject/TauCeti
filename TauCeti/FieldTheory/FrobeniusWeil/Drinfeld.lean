@@ -497,8 +497,6 @@ theorem ker_toWeilGroup_le_map_ofGeometric [Algebra.IsAlgebraic Q Ω]
     [hN : (U.map (ofGeometric k F κ Q Ω)).Normal] :
     (toWeilGroup L).ker ≤ U.map (ofGeometric k F κ Q Ω) := by
   intro σ hσ
-  have (i : ι) := (algebraicClosure.isAlgClosure k (E i)).isAlgClosed
-  have (i : ι) : Infinite (algebraicClosure k (E i)) := IsAlgClosed.instInfinite
   obtain ⟨τ, rfl⟩ := ker_toWeilGroup_le_range_ofGeometric L hσ
   refine Subgroup.mem_map_of_mem _ ?_
   have : IsAlgClosure Q Ω := ⟨inferInstance, inferInstance⟩
@@ -539,8 +537,7 @@ group onto the Weil group. -/
 theorem toWeilGroup_bijective (L : CoordinateLift k F κ Q Ω E) :
     Function.Bijective (toWeilGroup L) := by
   refine ⟨fun σ τ h ↦ ?_, ?_⟩
-  · have := (algebraicClosure.isAlgClosure k (E default)).isAlgClosed
-    have hdeg : degree k F κ Q Ω σ default = degree k F κ Q Ω τ default := by
+  · have hdeg : degree k F κ Q Ω σ default = degree k F κ Q Ω τ default := by
       rw [← degree_toWeilGroup L, h, degree_toWeilGroup]
     refine Subtype.ext <| AlgEquiv.ext fun y ↦ ?_
     obtain ⟨y, rfl⟩ := L.toRingHom_surjective default y

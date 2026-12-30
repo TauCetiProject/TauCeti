@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Normal.Defs
 public import TauCeti.FieldTheory.Finite.Frobenius
 public import TauCeti.FieldTheory.FrobeniusWeil.Basic
-public import TauCeti.FieldTheory.WeilGroup
+public import TauCeti.FieldTheory.WeilGroup.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 

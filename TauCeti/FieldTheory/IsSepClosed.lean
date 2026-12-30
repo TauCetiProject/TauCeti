@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.IsSepClosed
 -- Proof-only: the quadratic formula, which solves the equation once the discriminant is a square.
 import Mathlib.Algebra.QuadraticDiscriminant
@@ -56,6 +57,8 @@ its conclusion, so instance search could not find it.
 
 ## Main results
 
+* `algebraicClosure.isSepClosed`: the relative algebraic closure of a field in a separably closed
+  field is separably closed.
 * `IsSeparable.mem_bot_of_isSepClosed`: a separable element of a domain algebra belongs to the
   bottom subalgebra.
 * `TauCeti.exists_quadratic_eq_zero_of_isSepClosed`: a quadratic `a X² + b X + c` with `a ≠ 0`
@@ -84,6 +87,18 @@ instance IsSepClosed.infinite (K : Type*) [Field K] [IsSepClosed K] : Infinite K
     (1 : K) (-1) (-1) (Nat.cast_card_eq_zero K)
     (Fintype.one_lt_card (α := K)) (by simp)
   simp [FiniteField.pow_card] at root_eq
+
+open Polynomial in
+/-- The relative algebraic closure of a field in a separably closed field is separably closed. -/
+instance algebraicClosure.isSepClosed (F E : Type*) [Field F] [Field E] [Algebra F E]
+    [IsSepClosed E] : IsSepClosed (algebraicClosure F E) := by
+  refine .of_exists_root _ fun p _ hirr hsep ↦ ?_
+  obtain ⟨x, hx⟩ := IsSepClosed.exists_aeval_eq_zero E p (degree_pos_of_irreducible hirr).ne' hsep
+  have hxa : IsAlgebraic (algebraicClosure F E) x := ⟨p, hirr.ne_zero, hx⟩
+  obtain ⟨y, rfl⟩ := IntermediateField.mem_bot.1 <|
+    (algebraicClosure.algebraicClosure_eq_bot F E).le (mem_algebraicClosure_iff.2 hxa)
+  exact ⟨y, (algebraMap _ E).injective <| by
+    rw [← coe_aeval_eq_eval, ← aeval_algebraMap_apply, hx, map_zero]⟩
 
 /-- A separable element of a domain algebra over a separably closed field belongs to the image
 of the base field. -/
