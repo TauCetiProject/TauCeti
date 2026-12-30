@@ -8,8 +8,9 @@ module
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
-import Mathlib.Topology.Algebra.ProperAction.Basic
+public import TauCeti.Topology.Algebra.Group.ConjAct
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
@@ -45,8 +46,8 @@ adapt `CommRingCat.HomTopology.isEmbedding_precomp_of_surjective` and
 homomorphisms to monoid homomorphisms.
 
 The conjugation action of `H` on `M →* H` is jointly continuous
-(`TauCeti.PointwiseTopology.continuous_conjAct_smul`), and automorphisms of `M` act by
-homeomorphisms.
+(`TauCeti.PointwiseTopology.continuous_conjAct_smul`), and proper when `H` is compact and Hausdorff
+(`TauCeti.PointwiseTopology.instProperSMulConjAct`). Automorphisms of `M` act by homeomorphisms.
 
 ## Main definitions
 
@@ -68,6 +69,8 @@ homeomorphisms.
 * `TauCeti.PointwiseTopology.isEmbedding_eval_generators` and
   `TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`: evaluation at a generating family.
 * `TauCeti.PointwiseTopology.continuous_conjAct_smul`: continuity of conjugation.
+* `TauCeti.PointwiseTopology.instProperSMulConjAct`: conjugation by a compact Hausdorff group is a
+  proper action.
 * `TauCeti.PointwiseTopology.instT2SpaceConjugacyClass`: for a compact Hausdorff group `H`, the
   space `(M →* H) / H` of conjugacy classes of homomorphisms is Hausdorff.
 
@@ -334,6 +337,17 @@ theorem continuous_conjAct_smul [IsTopologicalGroup H] :
       Function.comp_apply, MulAut.conj_apply, ConjAct.ofConjAct_toConjAct]
     exact (continuous_fst.mul ((continuous_eval x).comp continuous_snd)).mul continuous_fst.inv
 
+/-- The conjugation action of a topological group `H` on `M →* H` is jointly continuous. -/
+instance instContinuousSMulConjAct [IsTopologicalGroup H] :
+    ContinuousSMul (ConjAct H) (M →* H) :=
+  -- `ConjAct H` has the topology of `H`, and `ConjAct.toConjAct` is the identity.
+  ⟨continuous_conjAct_smul⟩
+
+/-- **Conjugation by a compact Hausdorff group is a proper action** on `M →* H`. -/
+instance instProperSMulConjAct [IsTopologicalGroup H] [CompactSpace H] [T2Space H] :
+    ProperSMul (ConjAct H) (M →* H) :=
+  properSMul_of_compactSpace _ _
+
 /-- Conjugation by a fixed element of `H` is continuous on `M →* H`. -/
 instance instContinuousConstSMulConjAct [ContinuousMul H] :
     ContinuousConstSMul (ConjAct H) (M →* H) where
@@ -350,22 +364,9 @@ theorem continuous_conjugacyClass :
 /-- **Conjugacy classes of homomorphisms into a compact group form a Hausdorff space**, since the
 conjugation action of a compact group is proper. -/
 instance instT2SpaceConjugacyClass [IsTopologicalGroup H] [CompactSpace H] [T2Space H] :
-    T2Space (MonoidHom.ConjugacyClass M H) := by
-  -- `ConjAct H` carries no topology, so let `H` itself act through `ConjAct.toConjAct`.
-  let : MulAction H (M →* H) := .compHom _ (ConjAct.toConjAct (G := H)).toMonoidHom
-  have hsmul (h : H) (ρ : M →* H) : h • ρ = ConjAct.toConjAct h • ρ :=
-    MulAction.compHom_smul_def _ h ρ
-  have : ContinuousSMul H (M →* H) := ⟨by simpa only [hsmul] using continuous_conjAct_smul⟩
-  have := properSMul_of_compactSpace H (M →* H)
-  -- The orbits of `H` are those of `ConjAct H`, since `ConjAct.toConjAct` is surjective.
-  have hrel : MulAction.orbitRel H (M →* H) = MulAction.orbitRel (ConjAct H) (M →* H) := by
-    ext ρ σ
-    simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, hsmul]
-    exact ((ConjAct.toConjAct (G := H)).surjective.exists (p := (· • σ = ρ))).symm
+    T2Space (MonoidHom.ConjugacyClass M H) :=
   -- `MonoidHom.ConjugacyClass M H` is by definition the quotient by the `ConjAct H` orbits.
-  change T2Space (Quotient (MulAction.orbitRel (ConjAct H) (M →* H)))
-  rw [← hrel]
-  infer_instance
+  inferInstanceAs (T2Space (Quotient (MulAction.orbitRel (ConjAct H) (M →* H))))
 
 /-- The based action `φ • ρ = ρ ∘ φ⁻¹` of an automorphism of `M` is continuous on `M →* N`. -/
 instance instContinuousConstSMulMulAut {N : Type*} [Monoid N] [TopologicalSpace N] :

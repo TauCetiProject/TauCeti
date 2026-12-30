@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Factors
 public import TauCeti.GroupTheory.Perm.ComputedCycleType
 import Mathlib.Dynamics.PeriodicPts.Lemmas
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 
 /-!
@@ -130,17 +131,10 @@ theorem minimalPeriod_last_of_insert
     (hc : ∀ i, τ i.castSucc = if σ i = k then Fin.last n else (σ i).castSucc)
     (hl : τ (Fin.last n) = k.castSucc) :
     minimalPeriod τ (Fin.last n) = minimalPeriod σ k + 1 := by
-  have hper : IsPeriodicPt τ (minimalPeriod σ k + 1) (Fin.last n) := by
-    rw [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
-    exact pow_minimalPeriod_add_one_apply_last_of_insert hc hl
-  refine le_antisymm (hper.minimalPeriod_le (Nat.succ_pos _)) ?_
-  by_contra hlt
-  push Not at hlt
-  obtain ⟨j, hj⟩ := τ.exists_minimalPeriod_eq_succ (Fin.last n)
-  have h := isPeriodicPt_minimalPeriod τ (Fin.last n)
-  rw [hj, IsPeriodicPt, IsFixedPt, iterate_eq_pow,
-    pow_succ_apply_last_of_insert hc hl (by omega)] at h
-  exact Fin.castSucc_ne_last _ h
+  refine minimalPeriod_eq_add_one (fun j hj ↦ ?_) ?_
+  · rw [iterate_eq_pow, pow_succ_apply_last_of_insert hc hl hj]
+    exact Fin.castSucc_ne_last _
+  · rw [iterate_eq_pow, pow_minimalPeriod_add_one_apply_last_of_insert hc hl]
 
 /-- If the last point is inserted just before `k`, it lies in the same cycle of `τ` as
 `i.castSucc` exactly when `k` and `i` lie in the same cycle of `σ`. -/

@@ -42,8 +42,9 @@ This is the algebraic mechanism behind the vanishing of the symplectic homology 
 orbit, the origin, whose Conley–Zehnder index rises by `2n` each time the slope crosses a multiple
 of `π`. The Floer complexes of these Hamiltonians, with coefficients in a differential graded local
 system `𝓕`, therefore have indices escaping upwards, and the results here give
-`SH_*(D²ⁿ; 𝓕) = 0` once they are assembled into a continuation system; that construction is not
-made here. The route through the colimit spectral sequence, whose second page is the vanishing
+`SH_*(D²ⁿ; 𝓕) = 0` once they are assembled into a continuation system, which is done for the
+mod-two counts in `TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.FloerSystem`.
+The route through the colimit spectral sequence, whose second page is the vanishing
 classical symplectic homology with coefficients in the cohomology of `𝓕`, needs that cohomology to
 be bounded for the spectral sequence to converge. The degree argument needs no hypothesis on `𝓕`:
 it also covers `𝓕 = ⊕_{k ∈ ℤ} ℤ[k]`, whose cohomology is bounded neither below nor above.
@@ -119,8 +120,10 @@ include h𝒜 in
 `i` has some `j ≥ i` such that every generator at `j` has larger index than every generator at
 `i`, then every colimit of the cohomology of the system vanishes, in every degree and for every
 coefficient module. The Floer complexes of the Hamiltonians `a |z|²` on the ball `D²ⁿ` have a
-single generator whose index rises with the slope, so once they are assembled into a continuation
-system (not done here), this gives `SH_*(D²ⁿ; 𝓕) = 0`. -/
+single generator whose index rises with the slope. Their mod-two counts are assembled into a
+continuation system in
+`TauCeti.Geometry.Symplectic.Complex.ImInner.BallSymplecticHomology.FloerSystem`, and this theorem
+gives `SH_*(D²ⁿ; 𝓕) = 0` for it. -/
 theorem isZero_of_isColimit_homologyFunctor
     (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x < S.ind j y) (n : ℤ)
     {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c) : IsZero c.pt :=

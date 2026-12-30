@@ -85,6 +85,9 @@ so their total degrees are bounded.
   total degree at most `a + b`, and those of `p ^ m` at most `m * a`.
 * `MvPolynomial.totalDegree_listProd_apply_le`: the entries of a product of `l` matrices of
   polynomials of total degree at most `d` have total degree at most `l * d`.
+* `MvPolynomial.totalDegree_mulVec_apply_le`: if the entries of a matrix `A` and of a vector `y` of
+  polynomials have total degree at most `d` and `e`, then those of `A *ᵥ y` have total degree at
+  most `d + e`.
 * `MvPolynomial.totalDegree_det_le_sum`: if the entries of row `i` of a matrix of polynomials have
   total degree at most `d i`, then its determinant has total degree at most `∑ i, d i`.
 * `MvPolynomial.degreeOf_eval₂_le`: the partial-degree form, for coefficients mapped to polynomials
@@ -263,6 +266,16 @@ theorem totalDegree_listProd_apply_le {R σ ι : Type*} [CommSemiring R] [Fintyp
     rw [List.prod_cons, Matrix.mul_apply, List.length_cons, Nat.succ_mul, Nat.add_comm]
     exact totalDegree_finsetSum_le fun x _ ↦
       (totalDegree_mul _ _).trans (Nat.add_le_add (h.1 i x) (ih h.2 x j))
+
+open Matrix in
+/-- If the entries of a matrix `A` of polynomials have total degree at most `d` and those of a
+vector `y` have total degree at most `e`, then the entries of `A *ᵥ y` have total degree at most
+`d + e`. -/
+theorem totalDegree_mulVec_apply_le {R σ m n : Type*} [CommSemiring R] [Fintype n]
+    {A : Matrix m n (MvPolynomial σ R)} {y : n → MvPolynomial σ R} {d e : ℕ}
+    (hA : ∀ i j, (A i j).totalDegree ≤ d) (hy : ∀ j, (y j).totalDegree ≤ e) (i : m) :
+    ((A *ᵥ y) i).totalDegree ≤ d + e :=
+  totalDegree_finsetSum_le fun j _ ↦ (totalDegree_mul _ _).trans (add_le_add (hA i j) (hy j))
 
 /-- If the entries of row `i` of a square matrix of polynomials have total degree at most `d i`,
 then its determinant has total degree at most `∑ i, d i`. -/

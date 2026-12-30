@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 
 /-!
 # Duals of finite projective comodules
@@ -19,6 +19,9 @@ coaction constructed in `TauCeti.Algebra.Coalgebra.Comodule.Dual`.
 ## Main declarations
 
 * `TauCeti.FGComoduleCat.dual`: the dual comodule.
+* `TauCeti.FGComoduleCat.dualMap`: the transpose of a morphism, as a morphism of dual comodules. It
+  reverses composition (`dualMap_comp`) and is linear in the morphism (`dualMap_add`,
+  `dualMap_smul`).
 * `TauCeti.FGComoduleCat.dualMapIso`: the transpose of an isomorphism.
 
 ## References
@@ -81,7 +84,8 @@ theorem forget₂_semimoduleCat_dual_obj (M : FGComoduleCat.{u, v, w} k H) [Modu
       SemimoduleCat.of k (Module.Dual k M) :=
   rfl
 
-variable {k H} in
+variable {k H}
+
 /-- The transport between the duals of a module with two equal comodule structures is the identity
 on functionals. -/
 theorem eqToHom_dual_apply {M : Type w} [AddCommMonoid M] [Module k M] [Module.Finite k M]
@@ -90,33 +94,96 @@ theorem eqToHom_dual_apply {M : Type w} [AddCommMonoid M] [Module k M] [Module.F
   subst h
   exact ConcreteCategory.id_apply _
 
-section Transpose
+/-- The transpose of a morphism of finite projective comodules, as a morphism of dual comodules. -/
+noncomputable def dualMap {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] (f : M ⟶ N) : dual k H N ⟶ dual k H M :=
+  ofHom (Comodule.Hom.dualMap (R := k) (H := H) (M := M) (N := N) f.hom)
 
-variable {k H} {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M] [Module.Projective k N]
+/-- The linear map underlying `dualMap f` is the transpose of the linear map underlying `f`. -/
+@[simp]
+theorem dualMap_toLinearMap {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] (f : M ⟶ N) :
+    (dualMap f).hom.toLinearMap = f.hom.toLinearMap.dualMap :=
+  Comodule.Hom.dualMap_toLinearMap (R := k) (H := H) (M := M) (N := N) f.hom
+
+/-- The morphism `dualMap f` is composition with `f`. -/
+@[simp]
+theorem dualMap_apply {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] (f : M ⟶ N) (φ : Module.Dual k N) (m : M) :
+    (dualMap f φ : Module.Dual k M) m = φ (f m) :=
+  LinearMap.congr_fun (LinearMap.congr_fun (dualMap_toLinearMap f) φ) m
+
+/-- Dualising the identity gives the identity. -/
+@[simp]
+theorem dualMap_id (M : FGComoduleCat.{u, v, w} k H) [Module.Projective k M] :
+    dualMap (𝟙 M) = 𝟙 (dual k H M) :=
+  hom_ext_toLinearMap <| by rw [dualMap_toLinearMap, toLinearMap_id, LinearMap.dualMap_id,
+    toLinearMap_id]
+
+/-- Dualising reverses composition. -/
+@[simp]
+theorem dualMap_comp {M N P : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] [Module.Projective k P] (f : M ⟶ N) (g : N ⟶ P) :
+    dualMap (f ≫ g) = dualMap g ≫ dualMap f :=
+  hom_ext_toLinearMap <| by
+    simp only [dualMap_toLinearMap, toLinearMap_comp, LinearMap.dualMap_comp_dualMap]
+
+/-- The transpose of the zero morphism is zero. -/
+@[simp]
+theorem dualMap_zero {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] : dualMap (0 : M ⟶ N) = 0 :=
+  hom_ext_toLinearMap <| by ext φ m; simp
+
+/-- The transpose of a sum of morphisms is the sum of the transposes. -/
+@[simp]
+theorem dualMap_add {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] (f g : M ⟶ N) : dualMap (f + g) = dualMap f + dualMap g :=
+  hom_ext_toLinearMap <| by ext φ m; simp
+
+/-- The transpose of a scalar multiple of a morphism is the same multiple of the transpose. -/
+@[simp]
+theorem dualMap_smul {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] (r : k) (f : M ⟶ N) : dualMap (r • f) = r • dualMap f :=
+  hom_ext_toLinearMap <| by ext φ m; simp
+
+section Iso
+
+variable {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M] [Module.Projective k N]
 
 /-- The transpose of an isomorphism of finitely generated projective comodules. -/
 noncomputable def dualMapIso (e : M ≅ N) : dual k H N ≅ dual k H M where
-  hom := ofHom e.hom.hom.dualMap
-  inv := ofHom e.inv.hom.dualMap
-  hom_inv_id := by
-    -- Composition and identities in `FGComoduleCat` are those of comodule morphisms, by definition.
-    have h : e.hom.hom.comp e.inv.hom = Comodule.Hom.id k H N := congrArg (·.hom) e.inv_hom_id
-    rw [← ofHom_comp, ← Comodule.Hom.dualMap_comp, h, Comodule.Hom.dualMap_id, ofHom_id]
-  inv_hom_id := by
-    -- Composition and identities in `FGComoduleCat` are those of comodule morphisms, by definition.
-    have h : e.inv.hom.comp e.hom.hom = Comodule.Hom.id k H M := congrArg (·.hom) e.hom_inv_id
-    rw [← ofHom_comp, ← Comodule.Hom.dualMap_comp, h, Comodule.Hom.dualMap_id, ofHom_id]
+  hom := dualMap e.hom
+  inv := dualMap e.inv
+  hom_inv_id := by rw [← dualMap_comp, e.inv_hom_id, dualMap_id]
+  inv_hom_id := by rw [← dualMap_comp, e.hom_inv_id, dualMap_id]
 
 /-- The transpose of an isomorphism is given by the transpose of its forward morphism. -/
 @[simp]
-theorem dualMapIso_hom (e : M ≅ N) : (dualMapIso e).hom = ofHom e.hom.hom.dualMap :=
+theorem dualMapIso_hom (e : M ≅ N) : (dualMapIso e).hom = dualMap e.hom :=
   (rfl)
 
 /-- The inverse of the transpose of an isomorphism is the transpose of its inverse. -/
 @[simp]
-theorem dualMapIso_inv (e : M ≅ N) : (dualMapIso e).inv = ofHom e.inv.hom.dualMap :=
+theorem dualMapIso_inv (e : M ≅ N) : (dualMapIso e).inv = dualMap e.inv :=
   (rfl)
 
-end Transpose
+end Iso
+
+section Ring
+
+variable {R : Type u} [CommRing R] {K : Type v} [Semiring K] [HopfAlgebra R K]
+variable {M N : FGComoduleCat.{u, v, w} R K} [Module.Projective R M] [Module.Projective R N]
+
+/-- The transpose of the negative of a morphism is the negative of the transpose. -/
+@[simp]
+theorem dualMap_neg (f : M ⟶ N) : dualMap (-f) = -dualMap f :=
+  eq_neg_of_add_eq_zero_left <| by rw [← dualMap_add, neg_add_cancel, dualMap_zero]
+
+/-- The transpose of a difference of morphisms is the difference of the transposes. -/
+@[simp]
+theorem dualMap_sub (f g : M ⟶ N) : dualMap (f - g) = dualMap f - dualMap g := by
+  rw [sub_eq_add_neg, dualMap_add, dualMap_neg, sub_eq_add_neg]
+
+end Ring
 
 end TauCeti.FGComoduleCat

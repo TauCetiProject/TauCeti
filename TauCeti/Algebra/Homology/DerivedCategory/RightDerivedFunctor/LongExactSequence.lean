@@ -34,6 +34,8 @@ does not: in the bounded below derived category, `RF⁺(X[0])` has no cohomology
 (`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj`). As a consequence of
 the long exact sequence, a left exact functor sends a short exact sequence with `R¹F(X₁) = 0` to a
 short exact sequence (`CategoryTheory.Functor.shortExact_map_of_isZero_rightDerived_one`).
+If instead `R¹F(X₂) = 0`, then `R¹F(X₁)` is the cokernel of `F(X₂) ⟶ F(X₃)`
+(`CategoryTheory.Functor.rightDerivedOneIsoCokernelOfIsZero`).
 
 The construction goes through Mathlib's bounded below right derived functor
 `F.rightDerivedFunctorPlus : DerivedCategory.Plus C ⥤ DerivedCategory.Plus D`, which needs only
@@ -285,6 +287,36 @@ lemma shortExact_map_of_isZero_rightDerived_one [Limits.PreservesFiniteLimits F]
     { exact := hS.exact.map_of_mono_of_preservesKernel F hS.mono_f inferInstance
       mono_f := inferInstanceAs (Mono (F.map S.f))
       epi_g := (epi_comp_iff_of_isIso _ (F.toRightDerivedZero.app S.X₃)).1 this }
+
+/-- **The first right derived functor as a cokernel.** For `F` left exact and `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`
+short exact with `R¹F(X₂) = 0`, the object `R¹F(X₁)` is the cokernel of `F(X₂) ⟶ F(X₃)`. -/
+def rightDerivedOneIsoCokernelOfIsZero [Limits.PreservesFiniteLimits F]
+    (h₂ : Limits.IsZero ((F.rightDerived 1).obj S.X₂)) :
+    (F.rightDerived 1).obj S.X₁ ≅ Limits.cokernel (F.map S.g) :=
+  have := F.epi_rightDerivedδ hS 0 1 rfl h₂
+  Limits.CokernelCofork.mapIsoOfIsColimit (F.rightDerived_exact₃ hS 0 1 rfl).gIsCokernel
+    (kf' := .ofπ _ (Limits.cokernel.condition _)) (Limits.cokernelIsCokernel (F.map S.g))
+    (Arrow.isoOfNatIso F.rightDerivedZeroIsoSelf (Arrow.mk S.g))
+
+/-- The inverse of `rightDerivedOneIsoCokernelOfIsZero` is induced by the connecting morphism. -/
+@[reassoc (attr := simp)]
+lemma π_rightDerivedOneIsoCokernelOfIsZero_inv [Limits.PreservesFiniteLimits F]
+    (h₂ : Limits.IsZero ((F.rightDerived 1).obj S.X₂)) :
+    Limits.cokernel.π (F.map S.g) ≫ (F.rightDerivedOneIsoCokernelOfIsZero hS h₂).inv =
+      F.rightDerivedZeroIsoSelf.inv.app S.X₃ ≫ F.rightDerivedδ hS 0 1 rfl :=
+  Limits.CokernelCofork.π_mapOfIsColimit _ (Limits.cokernelIsCokernel (F.map S.g))
+    (Arrow.isoOfNatIso F.rightDerivedZeroIsoSelf (Arrow.mk S.g)).inv
+
+/-- `rightDerivedOneIsoCokernelOfIsZero` is natural in short exact sequences with `R¹F(X₂) = 0`. -/
+@[reassoc]
+lemma rightDerivedOneIsoCokernelOfIsZero_inv_naturality [Limits.PreservesFiniteLimits F]
+    {T : ShortComplex C} (hT : T.ShortExact) (h₂ : Limits.IsZero ((F.rightDerived 1).obj S.X₂))
+    (h₂' : Limits.IsZero ((F.rightDerived 1).obj T.X₂)) (φ : S ⟶ T) :
+    Limits.cokernel.map _ _ (F.map φ.τ₂) (F.map φ.τ₃) (by simp only [← F.map_comp, φ.comm₂₃]) ≫
+      (F.rightDerivedOneIsoCokernelOfIsZero hT h₂').inv =
+        (F.rightDerivedOneIsoCokernelOfIsZero hS h₂).inv ≫ (F.rightDerived 1).map φ.τ₁ := by
+  rw [← cancel_epi (Limits.cokernel.π (F.map S.g))]
+  simp [← F.rightDerivedδ_naturality φ hS hT]
 
 include hS in
 /-- The map `R⁰F(X₁) ⟶ R⁰F(X₂)` of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is a

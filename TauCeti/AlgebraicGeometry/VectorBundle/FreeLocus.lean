@@ -10,11 +10,9 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
 import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
-import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.Modules.Localization
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
@@ -134,21 +132,9 @@ variable {X : Scheme.{u}}
 /-- **Local freeness on stalks.** A module of finite presentation on a scheme is finite locally free
 if and only if all its stalks are free. -/
 theorem isFiniteLocallyFree_iff_forall_free_stalk (M : X.Modules) [M.IsFinitePresentation] :
-    isFiniteLocallyFree X M ↔ ∀ x : X, Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x) := by
-  refine ⟨fun h x ↦ FiniteLocallyFreeSheaf.free_stalk ⟨M, h⟩ x, fun h ↦ ?_⟩
-  refine M.isFiniteLocallyFree_iff_forall_isAffineOpen.2 fun U hU ↦ ?_
-  have : Module.FinitePresentation Γ(X, U) Γ(M, U) :=
-    finitePresentation_sections_of_isAffineOpen M U hU
-  refine ⟨inferInstance, Module.freeLocus_eq_univ_iff.1 (Set.eq_univ_iff_forall.2 fun p ↦ ?_)⟩
-  -- The prime `p` corresponds to a point `x` of `U`, and `M_x` is the localization of `Γ(M, U)`.
-  let x : U := ⟨hU.fromSpec p, hU.fromSpec_mem p⟩
-  rw [← show hU.primeIdealOf x = p from hU.primeIdealOf_fromSpec p _]
-  let := X.presheaf.algebra_section_stalk x
-  let := M.moduleSectionStalk x
-  let := M.isScalarTower_sectionStalk x
-  have := hU.isLocalization_stalk x
-  have := M.isLocalizedModule_germₗ x hU
-  exact (Module.mem_freeLocus_of_isLocalization _ (X.presheaf.stalk x) _ (M.germₗ x)).2 (h x)
+    isFiniteLocallyFree X M ↔ ∀ x : X, Module.Free (X.presheaf.stalk x) (M.presheaf.stalk x) :=
+  ⟨fun h x ↦ FiniteLocallyFreeSheaf.free_stalk ⟨M, h⟩ x,
+    SheafOfModules.isFiniteLocallyFree_of_forall_free_stalk (R := X.sheaf) (M := M)⟩
 
 /-- **Pushouts of vector bundles.** The pushout of two morphisms `M₁ ⟶ E₂` and `M₁ ⟶ E₃` from a
 module of finite type to finite locally free sheaves is finite locally free if on the stalks at

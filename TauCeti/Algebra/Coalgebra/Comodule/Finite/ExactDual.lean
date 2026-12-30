@@ -43,14 +43,11 @@ which are projective over `R` is the short exact sequence `0 → X₃* → X₂*
 transposes. -/
 theorem shortExact_dual {S : ShortComplex (FGComoduleCat.{u, v, w} R H)} (hS : S.ShortExact)
     [Module.Projective R S.X₁] [Module.Projective R S.X₂] [Module.Projective R S.X₃] :
-    ∃ w : (ofHom S.g.hom.dualMap : dual R H S.X₃ ⟶ dual R H S.X₂) ≫
-        (ofHom S.f.hom.dualMap : dual R H S.X₂ ⟶ dual R H S.X₁) = 0,
-      (ShortComplex.mk _ _ w).ShortExact := by
+    ∃ w : dualMap S.g ≫ dualMap S.f = 0, (ShortComplex.mk _ _ w).ShortExact := by
   obtain ⟨hg, hgf, hf⟩ := LinearMap.shortExact_dualMap_iff
     (f := S.f.hom.toLinearMap) (g := S.g.hom.toLinearMap).mpr ((shortExact_iff S).mp hS)
-  rw [← Comodule.Hom.dualMap_toLinearMap, ← Comodule.Hom.dualMap_toLinearMap] at hgf
-  rw [← Comodule.Hom.dualMap_toLinearMap] at hg hf
-  -- The linear map underlying `ofHom h` is that of `h`, by definition.
-  exact ⟨hom_ext_toLinearMap hgf.linearMap_comp_eq_zero, (shortExact_iff _).mpr ⟨hg, hgf, hf⟩⟩
+  rw [← dualMap_toLinearMap, ← dualMap_toLinearMap] at hgf
+  rw [← dualMap_toLinearMap] at hg hf
+  exact ⟨by rw [← dualMap_comp, S.zero, dualMap_zero], (shortExact_iff _).mpr ⟨hg, hgf, hf⟩⟩
 
 end TauCeti.FGComoduleCat
