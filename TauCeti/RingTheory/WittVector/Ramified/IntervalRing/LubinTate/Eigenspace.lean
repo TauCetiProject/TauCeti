@@ -12,10 +12,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Rounding
 import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.Topology.MetricSpace.Ultra.Completion
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # Teichmüller series and the eigenspace of the Frobenius for the eigenvalue `π`
@@ -495,7 +495,7 @@ theorem bijOn_teichmullerSeries
     Set.BijOn Θ[hr, q*(hr.trans_le hrs)] {a | f a < 1}
       (frobeniusEigenspace hpow hπ hc hr hrs π) := by
   exact ⟨fun a _ ↦ teichmullerSeries_mem_frobeniusEigenspace a,
-    teichmullerSeries_injOn fun _ ↦ hf.eq_zero_of_apply_eq_zero, surjOn_teichmullerSeries hf⟩
+    teichmullerSeries_injOn fun _ ↦ hf.eq_of_apply_eq_zero, surjOn_teichmullerSeries hf⟩
 
 variable (hpow hπ hc hr hrs) in
 /-- The bijection of `TauCeti.RamifiedWittVector.bijOn_teichmullerSeries` as an equivalence between

@@ -71,6 +71,8 @@ any surjection `R → B` for whose kernel `R` is complete
 * `TauCeti.isStrictLift_toAlgHom_residueField`: a complete local `O`-algebra with maximal ideal
   `(π)` is a strict lift of its residue field, if that is perfect.
 * `TauCeti.isStrictLift_residue`: a complete `O` is a strict lift of its residue field.
+* `TauCeti.isStrictLift_ofId_of_surjective`: a complete `O` is a strict lift of every nontrivial
+  quotient in which `π` vanishes.
 
 ## References
 
@@ -530,5 +532,22 @@ theorem isStrictLift_residue [Finite (ResidueField O)] (hπ : maximalIdeal O = I
     Subsingleton.elim _ _
   rw [h]
   exact isStrictLift_toAlgHom_residueField (by simpa using hπ) (by simpa using hπ₀)
+
+/-- A complete `O` is a strict lift of every nontrivial `O`-algebra `A` in which `π` vanishes and
+whose structure map is surjective: such an `A` is isomorphic to the residue field of `O`. -/
+theorem isStrictLift_ofId_of_surjective [Finite (ResidueField O)]
+    (hπ : maximalIdeal O = Ideal.span {π}) (hπ₀ : π ∈ nonZeroDivisors O)
+    [IsAdicComplete (Ideal.span {π}) O] {A : Type*} [CommRing A] [Algebra O A] [Nontrivial A]
+    (hA : algebraMap O A π = 0) (h : Function.Surjective (algebraMap O A)) :
+    IsStrictLift π (Algebra.ofId O A) := by
+  have hle : maximalIdeal O ≤ RingHom.ker (algebraMap O A) := by
+    simpa [hπ, Ideal.span_singleton_le_iff_mem] using hA
+  let φ : ResidueField O →ₐ[O] A :=
+    { residueFieldLift (algebraMap O A) hle with commutes' := residueFieldLift_residue _ hle }
+  have hφ : Function.Surjective φ := fun a ↦
+    let ⟨x, hx⟩ := h a
+    ⟨residue O x, (φ.commutes x).trans hx⟩
+  exact Subsingleton.elim (Algebra.ofId O A) _ ▸ (isStrictLift_residue hπ hπ₀).algEquiv_comp
+    (AlgEquiv.ofBijective φ ⟨φ.toRingHom.injective, hφ⟩)
 
 end TauCeti

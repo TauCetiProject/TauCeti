@@ -35,6 +35,8 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 ## Main results
 
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`.
+* `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_pow_sub_self`: if `f(a) ≠ 1`, then
+  `πⁱ [a ^ q - a]` in `B_[r,s]` and `πⁱ [a]` in `B_[r,q s]` have the same norm.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_le_norm_sum`: the norm of a finite sum of
   monomials with different exponents of `π` is at least the norm of each term;
   `TauCeti.RamifiedWittVector.norm_sum_teichmullerMonomial`: it is the largest of these norms;
@@ -172,6 +174,47 @@ theorem teichmullerMonomial_natCast (n : ℕ) (a : A) :
 theorem norm_teichmullerMonomial (i : ℤ) (a : A) :
     ‖t i a‖ = c ^ i * max (f a ^ r) (f a ^ s) := by
   rw [teichmullerMonomial_def, norm_intervalRingUniformizer_zpow_mul, norm_teichmuller_intervalRing]
+
+/-- If `f(a) ≤ 1`, then `πⁱ [a]` attains its norm on the boundary circle with the smaller
+exponent. -/
+theorem norm_teichmullerMonomial_eq_of_le_one (hrs : r ≤ s) (i : ℤ) {a : A} (ha : f a ≤ 1) :
+    ‖t i a‖ = c ^ i * f a ^ r := by
+  rw [norm_teichmullerMonomial,
+    max_eq_left (Real.rpow_le_rpow_of_exponent_ge' (apply_nonneg f a) ha hr.le hrs)]
+
+/-- If `f(a) ≥ 1`, then `πⁱ [a]` attains its norm on the boundary circle with the larger
+exponent. -/
+theorem norm_teichmullerMonomial_eq_of_one_le (hrs : r ≤ s) (i : ℤ) {a : A} (ha : 1 ≤ f a) :
+    ‖t i a‖ = c ^ i * f a ^ s := by
+  rw [norm_teichmullerMonomial, max_eq_right (Real.rpow_le_rpow_of_exponent_le ha hrs)]
+
+/-- If `f(a) ≠ 1`, then the norm of `πⁱ [a ^ q - a]` in `B_[r,s]` is the norm of `πⁱ [a]` in
+`B_[r,q s]`. -/
+theorem norm_teichmullerMonomial_pow_sub_self (hrs : r ≤ s) (i : ℤ) {a : A} (ha : f a ≠ 1) :
+    ‖t i (a ^ q - a)‖ = ‖teichmullerMonomial hpow hπ hc hr
+      (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < (q : ℝ) * s) i a‖ := by
+  have hna := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have hq : 1 < q := Finite.one_lt_card
+  have hrqs : r ≤ q * s := hrs.trans (le_mul_of_one_le_left hs.le (Nat.one_le_cast.2 hq.le))
+  have h0 := apply_nonneg f a
+  -- The larger of `f(a) ^ q` and `f(a)` is the value of `f` at `a ^ q - a`.
+  have hsub (h : f (a ^ q) ≠ f a) : f (a ^ q - a) = max (f (a ^ q)) (f a) := by
+    rw [sub_eq_add_neg, hna.add_eq_max_of_ne (map_neg_eq_map f) (by rwa [map_neg_eq_map]),
+      map_neg_eq_map]
+  rw [hpow a hq.le] at hsub
+  rcases ha.lt_or_gt with h | h
+  · have hv : f (a ^ q - a) = f a := by
+      rcases h0.eq_or_lt' with h1 | h1
+      · refine le_antisymm ?_ (h1 ▸ apply_nonneg f _)
+        simpa [hpow a hq.le, h1, Nat.ne_zero_of_lt hq] using map_sub_le_add f (a ^ q) a
+      · have hlt := pow_lt_self_of_lt_one₀ h1 h hq
+        rw [hsub hlt.ne, max_eq_right hlt.le]
+    rw [norm_teichmullerMonomial_eq_of_le_one hrs i (hv.trans_le h.le),
+      norm_teichmullerMonomial_eq_of_le_one hrqs i h.le, hv]
+  · have hlt := lt_self_pow₀ h hq
+    have hv : f (a ^ q - a) = f a ^ q := by rw [hsub hlt.ne', max_eq_left hlt.le]
+    rw [norm_teichmullerMonomial_eq_of_one_le hrs i (hv ▸ (h.trans hlt).le),
+      norm_teichmullerMonomial_eq_of_one_le hrqs i h.le, hv, Real.rpow_natCast_mul h0]
 
 /-- On a boundary circle, a bound for the norm of `πⁱ [a]` is a bound for `f(a) ^ r`. -/
 theorem norm_teichmullerMonomial_le_iff (i : ℤ) (a : A) (K : ℝ) :

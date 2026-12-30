@@ -53,6 +53,8 @@ diagonal of Fargues and Fontaine.
   then `F` raises each coordinate to the `q`-th power.
 * `TauCeti.RamifiedWittVector.frobenius_eq_self_iff`: if `π` maps to `0` in `A`, the vectors fixed
   by `F` are those whose coordinates satisfy `a ^ q = a`.
+* `TauCeti.RamifiedWittVector.frobenius_eq_id_iff`: `F` is the identity exactly when
+  `a ^ q = a` for all `a : A`.
 * `TauCeti.RamifiedWittVector.frobenius_bijective`: if moreover `A` is perfect, `F` is bijective.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_pow_of_algebraMap_eq_zero`: the same for the
   iterates, `F^m` raises each coordinate to the `q ^ m`-th power.
@@ -195,6 +197,22 @@ coordinates are solutions of `a ^ q = a`. -/
 theorem frobenius_eq_self_iff (hπ : algebraMap O A π = 0) {x : W A} :
     frobenius x = x ↔ ∀ n, x.coeff n ^ q = x.coeff n := by
   simp only [RamifiedWittVector.ext_iff, funext_iff, coeff_frobenius_of_algebraMap_eq_zero hπ]
+
+/-- The Frobenius of `W_π(A)` is the identity exactly when every element of `A` is a solution of
+`a ^ q = a`. Both conditions imply that `π` maps to `0` in `A`. -/
+theorem frobenius_eq_id_iff :
+    (frobenius : W A →ₐ[O] W A) = AlgHom.id O (W A) ↔ ∀ a : A, a ^ q = a := by
+  refine ⟨fun h a ↦ ?_, fun h ↦ AlgHom.ext fun x ↦ (frobenius_eq_self_iff ?_).2 fun n ↦ h _⟩
+  · simpa using congrArg (coeff · 0) (DFunLike.congr_fun h (mk (Pi.single 0 a)))
+  -- The image of `π` is a solution of `a ^ q = a`, and `1 - π ^ (q - 1)` is a unit of `O`.
+  · have hq : 1 < q := Finite.one_lt_card
+    have hπ : π ∈ maximalIdeal O :=
+      (Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π
+    have hu : IsUnit (1 - π ^ (q - 1)) := isUnit_one_sub_self_of_mem_nonunits _
+      ((mem_maximalIdeal _).1 (Ideal.pow_mem_of_mem _ hπ _ (Nat.sub_pos_of_lt hq)))
+    refine (hu.map (algebraMap O A)).mul_left_eq_zero.1 ?_
+    rw [map_sub, map_one, map_pow, mul_sub, mul_one, mul_pow_sub_one (Nat.ne_zero_of_lt hq), h,
+      sub_self]
 
 /-- If `π` maps to `0` in `A` and `A` is perfect, the Frobenius of `W_π(A)` is bijective. -/
 theorem frobenius_bijective [PerfectRing A q] (hπ : algebraMap O A π = 0) :

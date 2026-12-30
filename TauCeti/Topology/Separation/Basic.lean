@@ -29,7 +29,9 @@ multiplicity.
 
 In a `T₁` space, if the neighbourhood filter of a set `C` is countably
 generated, any basis of this filter contains a decreasing sequence that forms a basis and has
-intersection `C` (`Filter.HasBasis.exists_antitone_iInter_eq`).
+intersection `C` (`Filter.HasBasis.exists_antitone_iInter_eq`). If the sublevel sets `{f < ε}` of
+a function `f` form a neighbourhood basis of a point of a `T₁` space, then `f` vanishes at most at
+that point (`Filter.HasBasis.eq_of_apply_eq_zero`).
 
 Finally, a disjoint union of `T₁` spaces is `T₁` (`Sum.t1Space`): each summand is a closed
 embedding, so it carries the closed points of the summands to closed points.
@@ -85,6 +87,13 @@ theorem Filter.HasBasis.exists_antitone_iInter_eq {E ι : Type*} [TopologicalSpa
   refine ⟨D, hanti, hD, ?_⟩
   -- In a `T₁` space the kernel `nhdsKer C` of the neighbourhood filter of `C` is `C`.
   simpa only [iInter_true] using hanti.ker.symm.trans (nhdsKer_eq_of_t1Space C)
+
+/-- If the sets `{f < ε}` with `ε > 0` form a neighbourhood basis of a point `x₀` of a `T₁` space,
+then `f` vanishes at most at `x₀`. -/
+theorem Filter.HasBasis.eq_of_apply_eq_zero {X α : Type*} [TopologicalSpace X] [T1Space X]
+    [Zero α] [LT α] {f : X → α} {x₀ x : X}
+    (hf : (𝓝 x₀).HasBasis (fun ε : α ↦ 0 < ε) fun ε ↦ {x | f x < ε}) (hx : f x = 0) : x = x₀ :=
+  (hf.specializes_iff.2 fun ε hε ↦ by simpa [hx] using hε).eq
 
 /-- A disjoint union of `T₁` spaces is `T₁`: the inclusions of the summands are closed maps, so
 they send points to closed points. -/

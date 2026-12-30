@@ -13,10 +13,16 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.StandardCohomo
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitClosedBall
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.WittVector.Ramified.Complete
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The cohomology of the structure sheaf: Frobenius invariants on relative period annuli
@@ -56,8 +62,9 @@ the norm of `π`. If `f(a) ≠ 1`, then this has the same norm as `πⁱ [a]`
 
 * Let `b` be invariant with `‖b‖ ≤ 1`. Then the coefficients `dᵢ` of an approximation of `b`
   almost satisfy `a ^ q = a`. So the terms with `i ≠ 0` have norm at most `c`, and `d₀` is close to
-  a solution of `e ^ q = e`. Hence `b = [e] + π b'` for an invariant `b'` with `‖b'‖ ≤ 1`, and
-  repeating this gives the coordinates of a ramified Witt vector.
+  a solution of `e ^ q = e`. Hence `b = [e] + π b'` for an invariant `b'` with `‖b'‖ ≤ 1`. So the
+  map from `W_π(A₀)` to the unit ball of the invariants is surjective modulo `π`, and hence
+  surjective by successive approximation.
 * If `e ^ q - e = a`, then `πⁱ [e]` is an approximate preimage of `πⁱ [a]`, except if `f(a)` is
   small and `f(e) = 1`. In that case `-πⁱ [a]` is one. So successive approximation applies.
 
@@ -144,6 +151,15 @@ theorem mem_frobeniusInvariants {b : B[hr, q*(hr.trans_le hrs)]} :
     b ∈ frobeniusInvariants hpow hπ hc hr hrs ↔ b ∈ frobeniusEigenspace hpow hπ hc hr hrs 1 := by
   rw [frobeniusInvariants, Submodule.mem_toSubalgebra]
 
+/-- **The equation of the Frobenius invariants**: `φ(b) = b` on the annulus with exponents in
+`[r, s]`. -/
+theorem mem_frobeniusInvariants_iff {b : B[hr, q*(hr.trans_le hrs)]} :
+    b ∈ frobeniusInvariants hpow hπ hc hr hrs ↔
+      intervalRingFrobenius hpow hπ hc hr (hr.trans_le hrs)
+        (intervalRingRestrict hpow hπ hc hr _ (≤q*hr) (mono hrs) le_rfl b) =
+          intervalRingRestrict hpow hπ hc hr _ le_rfl hrs (≤q*(hr.trans_le hrs)) b := by
+  rw [mem_frobeniusInvariants, mem_frobeniusEigenspace, map_one, one_mul]
+
 /-- On the fundamental annulus, the invariants are the functions with `φ(b) = ρ(b)`. -/
 theorem mem_frobeniusInvariants_le_rfl {b : B[hr, q*hr]} :
     b ∈ frobeniusInvariants hpow hπ hc hr le_rfl ↔
@@ -158,12 +174,6 @@ theorem mem_ker_standardDifference_zero_zero_iff {x : Fin 1 → B[hr, q*hr]} :
   rw [mem_ker_standardDifference_iff, mem_frobeniusInvariants_le_rfl]
   simp
 
-variable (hπ) in
-/-- The Frobenius of `W_π(A₀)` is the identity. -/
-private theorem frobenius_fixed : (frobenius : W A₀ →ₐ[O] W A₀) = 1 :=
-  AlgHom.ext fun x ↦ (frobenius_eq_self_iff (Subtype.ext hπ)).2 fun n ↦
-    Subtype.ext (mem_frobeniusFixedSubalgebra.1 (x.coeff n).property)
-
 variable (hpow hπ hc hr hrs) in
 /-- **The map from `W_π(A₀)` to the Frobenius invariants**, where `A₀` is the subalgebra of
 solutions of `a ^ q = a` in `A`. -/
@@ -171,9 +181,10 @@ noncomputable def toFrobeniusInvariants : W A₀ →ₐ[O] frobeniusInvariants h
   (toIntervalRing hpow hπ hc hr (q*(hr.trans_le hrs)) fun _ ↦
     hpow.apply_le_one_of_mem_frobeniusFixedSubalgebra).codRestrict _
     fun x ↦ by
-      rw [mem_frobeniusInvariants, mem_frobeniusEigenspace, map_one, one_mul,
-        intervalRingRestrict_toIntervalRing, intervalRingRestrict_toIntervalRing,
-        intervalRingFrobenius_toIntervalRing, frobenius_fixed hπ, AlgHom.one_apply]
+      rw [mem_frobeniusInvariants_iff, intervalRingRestrict_toIntervalRing,
+        intervalRingRestrict_toIntervalRing, intervalRingFrobenius_toIntervalRing,
+        frobenius_eq_id_iff.2 fun a ↦
+          Subtype.ext (mem_frobeniusFixedSubalgebra.1 a.property), AlgHom.id_apply]
 
 @[simp]
 theorem coe_toFrobeniusInvariants (x : W A₀) :
@@ -200,7 +211,7 @@ theorem isUnit_algebraMap_self_frobeniusInvariants :
   let u := intervalRingUniformizer hpow hπ hc hr (q*(hr.trans_le hrs))
   refine .of_mul_eq_one ⟨((u⁻¹ : B[hr, q*(hr.trans_le hrs)]ˣ) : B[hr, q*(hr.trans_le hrs)]), ?_⟩
     (Subtype.ext ?_)
-  · rw [mem_frobeniusInvariants, mem_frobeniusEigenspace, map_one, one_mul]
+  · rw [mem_frobeniusInvariants_iff]
     simp [u]
   · simp [u]
 
@@ -242,7 +253,7 @@ private theorem norm_teichmullerMonomial_le_of_ne_zero {i : ℤ} (hi : i ≠ 0) 
       exact one_lt_zpow_of_neg₀ hc.1 hc.2 h1
     rw [hn]
     simpa using zpow_le_zpow_right_of_le_one₀ hc.1 hc.2.le (show 1 ≤ i by omega)
-  · rwa [← norm_teichmullerMonomial_pow_sub_self i h]
+  · rwa [← norm_teichmullerMonomial_pow_sub_self le_rfl i h]
 
 /-- The term with `i = 0` of an approximate invariant of norm at most `1` is close to `[e]` for a
 solution of `e ^ q = e`. -/
@@ -255,11 +266,11 @@ private theorem exists_norm_teichmullerMonomial_zero_sub_le
     (Real.rpow_lt_one_iff' (apply_nonneg f _) hr).1 (ha.trans_lt hc.2)
   obtain ⟨e, he, hae⟩ := hlift _ hlt
   have he0 : ‖t[hr, q*hr] 0 (a - e)‖ ≤ c := by
-    rw [norm_teichmullerMonomial_eq_of_le_one 0 (hae.trans hlt.le), zpow_zero, one_mul]
+    rw [norm_teichmullerMonomial_eq_of_le_one (≤q*hr) 0 (hae.trans hlt.le), zpow_zero, one_mul]
     exact (Real.rpow_le_rpow (apply_nonneg f _) hae hr.le).trans ha
   have he1 : ‖t[hr, q*hr] 0 e‖ ≤ 1 := by
     have h := hpow.apply_le_one_of_mem_frobeniusFixedSubalgebra he
-    rw [norm_teichmullerMonomial_eq_of_le_one 0 h, zpow_zero, one_mul]
+    rw [norm_teichmullerMonomial_eq_of_le_one (≤q*hr) 0 h, zpow_zero, one_mul]
     exact Real.rpow_le_one (apply_nonneg f e) h hr.le
   exact ⟨e, he, IsUltrametricDist.norm_le_of_norm_sub_le he0 <|
     (norm_teichmullerMonomial_sub_teichmullerMonomial_sub_le ..).trans
@@ -312,61 +323,49 @@ private theorem exists_norm_sub_teichmullerMonomial_zero_le
 
 /-- An invariant of norm at most `1` on the fundamental annulus is the sum of a Teichmüller
 representative and `π` times another such invariant. -/
-private theorem exists_eq_teichmuller_add (hA : Function.Surjective fun a : A ↦ a ^ q)
+private theorem exists_sub_teichmuller_eq_smul (hA : Function.Surjective fun a : A ↦ a ^ q)
     (hlift : ∀ a : A, f (a ^ q - a) < 1 → ∃ e ∈ A₀, f (a - e) ≤ f (a ^ q - a))
-    (b : {b : frobeniusInvariants hpow hπ hc hr le_rfl // ‖b‖ ≤ 1}) :
-    ∃ (e : A₀) (b' : {b : frobeniusInvariants hpow hπ hc hr le_rfl // ‖b‖ ≤ 1}),
-      (b : frobeniusInvariants hpow hπ hc hr le_rfl) =
-        toFrobeniusInvariants hpow hπ hc hr le_rfl (teichmuller e) +
-          algebraMap O (frobeniusInvariants hpow hπ hc hr le_rfl) π * b' := by
-  obtain ⟨e, he, hbe⟩ :=
-    exists_norm_sub_teichmullerMonomial_zero_le hA hlift b.val.property b.property
+    {b : frobeniusInvariants hpow hπ hc hr le_rfl} (hb : ‖b‖ ≤ 1) :
+    ∃ (e : A₀) (b' : frobeniusInvariants hpow hπ hc hr le_rfl), ‖b'‖ ≤ 1 ∧
+      b - toFrobeniusInvariants hpow hπ hc hr le_rfl (teichmuller e) = π • b' := by
+  obtain ⟨e, he, hbe⟩ := exists_norm_sub_teichmullerMonomial_zero_le hA hlift b.property hb
   obtain ⟨b', hb'⟩ := (isUnit_algebraMap_self_frobeniusInvariants (hrs := le_rfl)).dvd
-    (a := (b : frobeniusInvariants hpow hπ hc hr le_rfl) -
-      toFrobeniusInvariants hpow hπ hc hr le_rfl (teichmuller ⟨e, he⟩))
-  refine ⟨⟨e, he⟩, ⟨b', ?_⟩, by rw [← hb', add_sub_cancel]⟩
+    (a := b - toFrobeniusInvariants hpow hπ hc hr le_rfl (teichmuller ⟨e, he⟩))
+  refine ⟨⟨e, he⟩, b', ?_, by rw [hb', Algebra.smul_def]⟩
   rw [← coe_toFrobeniusInvariants_teichmuller (hrs := le_rfl) ⟨e, he⟩,
     ← AddSubgroupClass.coe_sub, hb', MulMemClass.coe_mul, Subalgebra.coe_algebraMap,
     norm_algebraMap_self_mul_intervalRing] at hbe
   exact le_of_mul_le_mul_left (hbe.trans_eq (mul_one c).symm) hc.1
 
-/-- An invariant of norm at most `1` on the fundamental annulus comes from `W_π(A₀)`. The
-coordinates are found one at a time. -/
+/-- An invariant of norm at most `1` on the fundamental annulus comes from `W_π(A₀)`: the map from
+`W_π(A₀)` to the unit ball is surjective modulo `π`, and hence surjective. -/
 private theorem exists_toFrobeniusInvariants_eq (hA : Function.Surjective fun a : A ↦ a ^ q)
     (hlift : ∀ a : A, f (a ^ q - a) < 1 → ∃ e ∈ A₀, f (a - e) ≤ f (a ^ q - a))
     {b : frobeniusInvariants hpow hπ hc hr le_rfl} (hb : ‖b‖ ≤ 1) :
     ∃ x, toFrobeniusInvariants hpow hπ hc hr le_rfl x = b := by
   let I := frobeniusInvariants hpow hπ hc hr le_rfl
-  let T : W A₀ →ₐ[O] I := toFrobeniusInvariants hpow hπ hc hr le_rfl
-  choose e next hnext using exists_eq_teichmuller_add (hpow := hpow) (hπ := hπ) (hc := hc)
-    (hr := hr) hA hlift
-  let β (n : ℕ) := next^[n] ⟨b, hb⟩
-  let x : W A₀ := mk fun n ↦ e (β n)
-  have hV (n : ℕ) (y : W A₀) : (verschiebung ^ n) y = algebraMap O (W A₀) π ^ n * y := by
-    rw [← verschiebung_pow_frobenius_pow (Subtype.ext hπ), frobenius_fixed hπ, one_pow,
-      AlgHom.one_apply]
-  -- The first `n` coordinates of `x` give `b` up to a multiple of `π ^ n`.
-  have hx (n : ℕ) : b - T (∑ i ∈ Finset.range n, (verschiebung ^ i) (teichmuller (x.coeff i))) =
-      algebraMap O I π ^ n * β n := by
-    induction n with
-    | zero =>
-      have h0 : (β 0 : I) = b := congrArg Subtype.val (Function.iterate_zero_apply next ⟨b, hb⟩)
-      simp [h0]
-    | succ n ih =>
-      rw [Finset.sum_range_succ, map_add, ← sub_sub, ih, hV, map_mul, map_pow, AlgHom.commutes,
-        ← mul_sub, hnext (β n), coeff_mk, add_sub_cancel_left, ← mul_assoc, ← pow_succ]
-      simp only [β, Function.iterate_succ_apply']
-  refine ⟨x, (sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto'
-    (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le hc.2) fun n ↦ ?_))).symm⟩
-  rw [← sub_sub_sub_cancel_right _ _
-    (T (∑ i ∈ Finset.range n, (verschiebung ^ i) (teichmuller (x.coeff i)))), ← map_sub,
-    sub_eq_of_eq_add' (sum_verschiebung_pow_teichmuller_add x n).symm, hx]
-  refine (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le ?_ ?_)
-  · rw [AddSubgroupClass.coe_norm, MulMemClass.coe_mul, SubmonoidClass.coe_pow,
-      Subalgebra.coe_algebraMap, norm_algebraMap_self_pow_mul_intervalRing]
-    exact mul_le_of_le_one_right (pow_nonneg hc.1.le n) (β n).property
-  · rw [AddSubgroupClass.coe_norm, coe_toFrobeniusInvariants]
-    exact norm_toIntervalRing_verschiebung_pow_le ..
+  have hna : IsNonarchimedean (normRingSeminorm I) := IsUltrametricDist.norm_add_le_max
+  let U : Subalgebra O I := hna.unitClosedBall fun a ↦ norm_algebraMap_intervalRing_le_one a
+  let T : W A₀ →ₐ[O] U := (toFrobeniusInvariants hpow hπ hc hr le_rfl).codRestrict U
+    fun x ↦ hna.mem_unitClosedBall.2 (norm_toFrobeniusInvariants_le_one x)
+  have : IsAdicComplete (Ideal.span {π}) (W A₀) := (IsAdicComplete.span_algebraMap_iff π).1
+    (isAdicComplete_span_algebraMap_self (Subtype.ext hπ))
+  have : IsHausdorff (Ideal.span {π}) U := ⟨fun y hy ↦ by
+    refine Subtype.ext (norm_le_zero_iff.1 (ge_of_tendsto'
+      (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le hc.2) fun n ↦ ?_))
+    have hn := hy n
+    rw [SModEq.zero, Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff] at hn
+    obtain ⟨z, rfl⟩ := hn
+    have h : ‖((π ^ n • z : U) : I)‖ = c ^ n * ‖(z : I)‖ := by simp [Algebra.smul_def]
+    exact h.trans_le <|
+      mul_le_of_le_one_right (pow_nonneg hc.1.le n) (hna.mem_unitClosedBall.1 z.property)⟩
+  have hT (y : U) : ∃ x z, y - T x = π • z := by
+    obtain ⟨e, b', hb', h⟩ :=
+      exists_sub_teichmuller_eq_smul hA hlift (hna.mem_unitClosedBall.1 y.property)
+    exact ⟨teichmuller e, ⟨b', hna.mem_unitClosedBall.2 hb'⟩, Subtype.ext h⟩
+  obtain ⟨x, hx⟩ := (T : W A₀ →+ U).surjective_of_forall_exists_sub_eq_smul (map_smul T π) hT
+    ⟨b, hna.mem_unitClosedBall.2 hb⟩
+  exact ⟨x, congrArg Subtype.val hx⟩
 
 section Complete
 
@@ -400,9 +399,7 @@ theorem exists_algebraMap_self_pow_mul_eq_toFrobeniusInvariants
   obtain ⟨n, hn⟩ := exists_mul_pow_lt ‖b‖ hc.2 one_pos
   obtain ⟨x, hx⟩ := (mem_range_toFrobeniusInvariants_iff hf hA (hrs := hrs)
     (b := algebraMap O _ π ^ n * b)).2 (by
-      rw [AddSubgroupClass.coe_norm, MulMemClass.coe_mul, SubmonoidClass.coe_pow,
-        Subalgebra.coe_algebraMap, norm_algebraMap_self_pow_mul_intervalRing]
-      exact (mul_comm _ _).trans_le hn.le)
+      simpa using ((mul_comm (c ^ n) ‖b‖).trans_lt hn).le)
   exact ⟨n, x, hx.symm⟩
 
 /-- **`H⁰` in slope zero.** If `A` is complete for the norm `f` and its `q`-th power map is
@@ -421,7 +418,7 @@ theorem isLocalizationAway_frobeniusInvariants (hA : Function.Surjective fun a :
   · obtain ⟨n, x, hx⟩ := exists_algebraMap_self_pow_mul_eq_toFrobeniusInvariants hf hA b
     exact ⟨n, x, by rw [hT, hT, AlgHom.commutes, mul_comm b, hx]⟩
   · rw [hT, hT] at h
-    rw [toFrobeniusInvariants_injective (fun _ ↦ hf.eq_zero_of_apply_eq_zero) h]
+    rw [toFrobeniusInvariants_injective (fun _ ↦ hf.eq_of_apply_eq_zero) h]
 
 /-- **`H⁰` in slope zero over a connected base.** Suppose moreover that `O` is `π`-adically complete
 and that the spectrum of `A` is connected. Then the ring of Frobenius invariants is `O[1/π]`. -/
@@ -433,22 +430,9 @@ theorem isLocalizationAway_frobeniusInvariants_of_connectedSpace
   let T := toFrobeniusInvariants hpow hπ hc hr hrs
   -- The algebra `O` is a strict lift of the subalgebra `A₀`, which is its residue field.
   have hρ : IsStrictLift π (Algebra.ofId O A₀) :=
-    { isAdicComplete := by simpa
-      mem_nonZeroDivisors := Fact.out
-      surjective := fun a ↦ by
-        obtain ⟨y, hy⟩ := Algebra.mem_bot.1
-          (frobeniusFixedSubalgebra_eq_bot.le a.property)
-        exact ⟨y, Subtype.ext hy⟩
-      ker_eq := by
-        have hle : Ideal.span {π} ≤ RingHom.ker (algebraMap O A₀) :=
-          (Ideal.span_singleton_le_iff_mem _).2 (RingHom.mem_ker.2 (Subtype.ext hπ))
-        have hmax : (Ideal.span {π}).IsMaximal :=
-          (Fact.out : maximalIdeal O = Ideal.span {π}) ▸ maximalIdeal.isMaximal O
-        simpa using (hmax.eq_of_le (RingHom.ker_ne_top _) hle).symm
-      perfectRing := ⟨by
-        have hid : (fun a : A₀ ↦ a ^ q) = id := funext fun a ↦
-          Subtype.ext (mem_frobeniusFixedSubalgebra.1 a.property)
-        exact hid ▸ Function.bijective_id⟩ }
+    isStrictLift_ofId_of_surjective Fact.out Fact.out (Subtype.ext hπ) fun a ↦
+      let ⟨y, hy⟩ := Algebra.mem_bot.1 (frobeniusFixedSubalgebra_eq_bot.le a.property)
+      ⟨y, Subtype.ext hy⟩
   have hW (x : W A₀) : algebraMap O (W A₀) (hρ.wittEquiv x) = x := by
     rw [← AlgEquiv.commutes hρ.wittEquiv.symm, Algebra.algebraMap_self_apply,
       AlgEquiv.symm_apply_apply]
@@ -458,7 +442,7 @@ theorem isLocalizationAway_frobeniusInvariants_of_connectedSpace
     exact ⟨n, hρ.wittEquiv x, by rw [mul_comm b, hx, ← T.commutes, hW]⟩
   · rw [← T.commutes, ← T.commutes] at h
     have h' := congrArg hρ.wittEquiv
-      (toFrobeniusInvariants_injective (fun _ ↦ hf.eq_zero_of_apply_eq_zero) h)
+      (toFrobeniusInvariants_injective (fun _ ↦ hf.eq_of_apply_eq_zero) h)
     rw [AlgEquiv.commutes, AlgEquiv.commutes] at h'
     simpa using h'
 
@@ -513,19 +497,20 @@ private theorem exists_norm_sub_teichmullerMonomial_le
       nth_rw 1 [← Real.mul_self_sqrt hc0.le, mul_assoc]
       gcongr
     · refine ⟨_, norm_sub_teichmullerMonomial_neg_le i h, ?_⟩
-      rw [norm_neg, norm_teichmullerMonomial_eq_of_le_one i ha1, norm_teichmullerMonomial, max_self]
+      rw [norm_neg, norm_teichmullerMonomial_eq_of_le_one (≤q*hr) i ha1, norm_teichmullerMonomial,
+        max_self]
       exact mul_le_of_le_one_left
         (mul_nonneg (zpow_pos hc0 i).le (Real.rpow_nonneg (apply_nonneg f a) r)) hκ1
   by_cases h1 : f e = 1
   · refine (le_total (√c) (f a ^ r)).imp (fun h ↦ ?_) fun h ↦ ⟨?_, h⟩
-    · rw [norm_teichmullerMonomial_eq_of_le_one i h1.le, h1, Real.one_rpow, mul_one, mul_comm,
-        norm_teichmullerMonomial, max_self]
+    · rw [norm_teichmullerMonomial_eq_of_le_one (≤q*hr) i h1.le, h1, Real.one_rpow, mul_one,
+        mul_comm, norm_teichmullerMonomial, max_self]
       exact mul_le_mul_of_nonneg_left h (zpow_pos hc0 i).le
     · have hna := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
       rw [← he]
       simpa [sub_eq_add_neg, hpow e Nat.card_pos, h1] using hna (e ^ q) (-e)
   · left
-    rw [← norm_teichmullerMonomial_pow_sub_self i h1, he]
+    rw [← norm_teichmullerMonomial_pow_sub_self le_rfl i h1, he]
     exact mul_le_of_le_one_left (norm_nonneg _) hκ1
 
 /-- **Bounded preimages under `φ - ρ`.** If the maps `a ↦ a ^ q` and `a ↦ a ^ q - a` on `A` are

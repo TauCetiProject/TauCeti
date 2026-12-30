@@ -54,8 +54,6 @@ the finite sums of monomials `πⁱ [a]`
 
 * `TauCeti.RamifiedWittVector.norm_eq_max_norm_boundaryRestrict_norm_boundaryFrobenius`: the norm of
   `B_[r,q r]` in terms of `ρ` and `φ`.
-* `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_pow_sub_self`: the monomials `πⁱ [a]` on the
-  fundamental annulus and `πⁱ [a ^ q - a]` on the boundary circle have the same norm if `f(a) ≠ 1`.
 * `TauCeti.RamifiedWittVector.exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le`: the
   splitting of a function on the boundary circle.
 * `TauCeti.RamifiedWittVector.exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt`: up to a
@@ -178,28 +176,6 @@ theorem norm_eq_max_norm_boundaryRestrict_norm_boundaryFrobenius (x : B₁) :
     ‖x‖ = max ‖boundaryRestrict hpow hπ hc hr x‖ ‖boundaryFrobenius hpow hπ hc hr x‖ := by
   simpa only [boundaryRestrict_apply, boundaryFrobenius_apply, norm_intervalRingFrobenius] using
     norm_eq_max_norm_intervalRingRestrict le_rfl r≤qr r≤qr le_rfl x
-
-/-- If `f(a) ≠ 1`, then the norm of `πⁱ [a]` on the fundamental annulus is the norm of
-`πⁱ [a ^ q - a]` on the boundary circle. -/
-theorem norm_teichmullerMonomial_pow_sub_self (i : ℤ) {a : A} (ha : f a ≠ 1) :
-    ‖teichmullerMonomial hpow hπ hc hr hr i (a ^ q - a)‖ =
-      ‖(teichmullerMonomial hpow hπ hc _ _ i a : B₁)‖ := by
-  have hna := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
-  have hq : 1 < q := Finite.one_lt_card
-  have h0 := apply_nonneg f a
-  rw [norm_teichmullerMonomial, norm_teichmullerMonomial, max_self]
-  rcases ha.lt_or_gt with h | h
-  · rw [hna.apply_pow_sub_self_of_lt_one hq h,
-      max_eq_left (Real.rpow_le_rpow_of_exponent_ge' h0 h.le hr.le r≤qr)]
-  · rw [hna.apply_pow_sub_self_of_one_lt hpow hq h, ← Real.rpow_natCast_mul h0,
-      max_eq_right (Real.rpow_le_rpow_of_exponent_le h.le r≤qr)]
-
-/-- If `f(a) ≤ 1`, then `πⁱ [a]` attains its norm on the fundamental annulus on the boundary circle
-with exponent `r`. -/
-theorem norm_teichmullerMonomial_eq_of_le_one (i : ℤ) {a : A} (ha : f a ≤ 1) :
-    ‖(teichmullerMonomial hpow hπ hc _ _ i a : B₁)‖ = c ^ i * f a ^ r := by
-  rw [norm_teichmullerMonomial,
-    max_eq_left (Real.rpow_le_rpow_of_exponent_ge' (apply_nonneg f a) ha hr.le r≤qr)]
 
 /-! ### Splitting functions on the boundary circle -/
 

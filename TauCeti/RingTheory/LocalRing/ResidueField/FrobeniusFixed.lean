@@ -11,9 +11,9 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.FieldTheory.Finite.Frobenius
 
-import Mathlib.Tactic.Abel
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The solutions of `a ^ q = a` in an algebra over a residue field
@@ -111,6 +111,20 @@ theorem coe_frobeniusFixedSubalgebraMap (g : A →ₐ[O] A') (a : frobeniusFixed
     (frobeniusFixedSubalgebraMap (h' := h') g a : A') = g a :=
   (rfl)
 
+/-- The identity of `A` induces the identity on the solutions of `a ^ q = a`. -/
+@[simp]
+theorem frobeniusFixedSubalgebraMap_id :
+    frobeniusFixedSubalgebraMap (h := h) (h' := h) (AlgHom.id O A) = AlgHom.id O _ :=
+  AlgHom.ext fun a ↦ Subtype.ext (by simp)
+
+/-- The induced maps between the subalgebras of solutions of `a ^ q = a` preserve composition. -/
+@[simp]
+theorem frobeniusFixedSubalgebraMap_comp {A'' : Type*} [CommRing A''] [Algebra O A'']
+    {h'' : maximalIdeal O ≤ RingHom.ker (algebraMap O A'')} (g : A →ₐ[O] A') (g' : A' →ₐ[O] A'') :
+    frobeniusFixedSubalgebraMap (h := h) (h' := h'') (g'.comp g) =
+      (frobeniusFixedSubalgebraMap (h := h') g').comp (frobeniusFixedSubalgebraMap g) :=
+  AlgHom.ext fun a ↦ Subtype.ext (by simp)
+
 end Map
 
 /-- If the spectrum of `A` is connected, then the solutions of `a ^ q = a` are the images of the
@@ -179,7 +193,7 @@ theorem IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le {F : Type*}
       rw [pow_one, ← pow_mul, ← pow_succ] at hpow1
       rw [← hpow1, hpow _ hq.le, map_sub_rev]
       exact (pow_le_of_le_one (apply_nonneg f _) hn1.le hq.ne_bot).trans hn.le
-    exact sub_eq_zero.1 (hf.eq_zero_of_apply_eq_zero h0)
+    exact sub_eq_zero.1 (hf.eq_of_apply_eq_zero h0)
   · obtain ⟨n, hn⟩ := (hlim (hδ.trans_lt hε)).exists
     refine (hsub _ (a ^ q ^ n) _).trans (max_le ?_ hn.le)
     simpa using (hdist (Nat.zero_le n)).trans (by simpa using hε.le)
