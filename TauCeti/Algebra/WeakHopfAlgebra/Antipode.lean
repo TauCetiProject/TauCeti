@@ -108,7 +108,7 @@ private theorem mul_candidateAntipode :
   let ra := ℛ R a
   let rb := ℛ R b
   rw [WithConv.convMul_apply_tmul _ _ ra rb]
-  simp only [LinearMap.mul'_apply, one_mulTensor_mul_mulTensor_one_apply_tmul,
+  simp only [LinearMap.mul'_apply, mulTensor_one_left_mul_mulTensor_one_right_apply_tmul,
     LinearMap.comp_apply]
   calc
     _ = ∑ i ∈ ra.index, ra.left i * targetCounit R b * antipode R (ra.right i) := by
@@ -128,7 +128,7 @@ private theorem candidateAntipode_mul :
   let ra := ℛ R a
   let rb := ℛ R b
   rw [WithConv.convMul_apply_tmul _ _ ra rb, Finset.sum_comm]
-  simp only [LinearMap.mul'_apply, one_mulTensor_mul_mulTensor_one_apply_tmul,
+  simp only [LinearMap.mul'_apply, mulTensor_one_left_mul_mulTensor_one_right_apply_tmul,
     LinearMap.comp_apply]
   calc
     _ = ∑ j ∈ rb.index, antipode R (rb.left j) * sourceCounit R a * rb.right j := by
@@ -144,20 +144,20 @@ private theorem candidateAntipode_mul :
 
 private theorem candidateAntipode_mul_mul_candidateAntipode : 𝒉 * 𝒎 * 𝒉 = 𝒉 := by
   have hmul : 𝒎 = 𝑳(𝑰) * 𝑹(𝑰) := by
-    rw [mulTensor_one_mul_one_mulTensor]
+    rw [mulTensor_one_right_mul_mulTensor_one_left]
     exact ofConv_injective (TensorProduct.ext' fun a b => by simp)
   rw [hmul]
   calc
     _ = 𝑹(𝑺) * (𝑳(𝑺) * 𝑳(𝑰)) * (𝑹(𝑰) * 𝑹(𝑺)) * 𝑳(𝑺) := by simp only [mul_assoc]
     _ = 𝑹(𝑺) * 𝑳(𝑷) * 𝑹(𝑻) * 𝑳(𝑺) := by
-      rw [mulTensor_one_mul_mulTensor_one, one_mulTensor_mul_one_mulTensor,
+      rw [mulTensor_one_right_mul_mulTensor_one_right, mulTensor_one_left_mul_mulTensor_one_left,
         antipode_mul_id, id_mul_antipode]
     _ = (𝑹(𝑺) * 𝑹(𝑻)) * (𝑳(𝑷) * 𝑳(𝑺)) := by
       rw [mul_assoc (𝑹(𝑺)) (𝑳(𝑷)),
-        commute_mulTensor_sourceCounit_one_one_mulTensor_targetCounit.eq]
+        commute_mulTensor_sourceCounit_one_mulTensor_one_targetCounit.eq]
       simp only [mul_assoc]
     _ = 𝒉 := by
-      rw [mulTensor_one_mul_mulTensor_one, one_mulTensor_mul_one_mulTensor,
+      rw [mulTensor_one_right_mul_mulTensor_one_right, mulTensor_one_left_mul_mulTensor_one_left,
         sourceCounit_mul_antipode, antipode_mul_targetCounit]
 
 /-- The antipode of a weak Hopf algebra reverses multiplication. -/
@@ -178,7 +178,7 @@ theorem antipode_mul_antidistrib (a b : A) :
     eq_of_mul_mul_self hg candidateAntipode_mul_mul_candidateAntipode
       (hsource.trans candidateAntipode_mul.symm) (htarget.trans mul_candidateAntipode.symm)
   simpa only [ofConv_toConv, LinearMap.comp_apply, LinearMap.mul'_apply,
-    one_mulTensor_mul_mulTensor_one_apply_tmul] using
+    mulTensor_one_left_mul_mulTensor_one_right_apply_tmul] using
     congrArg (fun f => f.ofConv (a ⊗ₜ[R] b)) heq
 
 variable (R A) in

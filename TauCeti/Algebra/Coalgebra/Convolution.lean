@@ -125,6 +125,21 @@ public section
 
 open TensorProduct WithConv
 
+/-- Precomposition with a linear map that preserves comultiplication preserves convolution
+products. This extends `LinearMap.convMul_comp_coalgHom_distrib` to maps that need not
+preserve the counit. -/
+theorem WithConv.convMul_comp_distrib_of_comul_comp
+    {R C D A : Type*} [CommSemiring R]
+    [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
+    [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
+    [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+    (f g : WithConv (C →ₗ[R] A)) (h : D →ₗ[R] C)
+    (hh : Coalgebra.comul ∘ₗ h = TensorProduct.map h h ∘ₗ Coalgebra.comul) :
+    toConv ((f * g).ofConv ∘ₗ h) =
+      toConv (f.ofConv ∘ₗ h) * toConv (g.ofConv ∘ₗ h) := by
+  simp only [LinearMap.convMul_def, ofConv_toConv, LinearMap.comp_assoc, hh]
+  rw [← LinearMap.comp_assoc _ (map h h) (map f.ofConv g.ofConv), TensorProduct.map_comp]
+
 namespace LinearMap
 
 variable {R C : Type*} [CommSemiring R]
@@ -689,7 +704,7 @@ namespace WithConv
 
 /-- Pullback along the first tensor factor preserves convolution. -/
 @[simp]
-theorem mulTensor_one_mul_mulTensor_one [CoalgebraStruct R C] [Coalgebra R D]
+theorem mulTensor_one_right_mul_mulTensor_one_right [CoalgebraStruct R C] [Coalgebra R D]
     (f g : WithConv (C →ₗ[R] S)) :
     mulTensor f (1 : WithConv (D →ₗ[R] S)) * mulTensor g 1 = mulTensor (f * g) 1 := by
   rw [mulTensor_convMul_of_commute, one_mul]
@@ -699,7 +714,7 @@ theorem mulTensor_one_mul_mulTensor_one [CoalgebraStruct R C] [Coalgebra R D]
 
 /-- Pullback along the second tensor factor preserves convolution. -/
 @[simp]
-theorem one_mulTensor_mul_one_mulTensor [Coalgebra R C] [CoalgebraStruct R D]
+theorem mulTensor_one_left_mul_mulTensor_one_left [Coalgebra R C] [CoalgebraStruct R D]
     (f g : WithConv (D →ₗ[R] S)) :
     mulTensor (1 : WithConv (C →ₗ[R] S)) f * mulTensor 1 g = mulTensor 1 (f * g) := by
   rw [mulTensor_convMul_of_commute, one_mul]
@@ -709,7 +724,7 @@ theorem one_mulTensor_mul_one_mulTensor [Coalgebra R C] [CoalgebraStruct R D]
 
 /-- Convolving the two legwise pullbacks in tensor-factor order gives the exterior product. -/
 @[simp]
-theorem mulTensor_one_mul_one_mulTensor [Coalgebra R C] [Coalgebra R D]
+theorem mulTensor_one_right_mul_mulTensor_one_left [Coalgebra R C] [Coalgebra R D]
     (f : WithConv (C →ₗ[R] S)) (g : WithConv (D →ₗ[R] S)) :
     mulTensor f (1 : WithConv (D →ₗ[R] S)) * mulTensor (1 : WithConv (C →ₗ[R] S)) g =
       mulTensor f g := by
@@ -720,12 +735,12 @@ theorem mulTensor_one_mul_one_mulTensor [Coalgebra R C] [Coalgebra R D]
 
 /-- The exterior products of two linear maps with the convolution unit, on opposite sides,
 commute when the maps have commuting values. -/
-theorem commute_mulTensor_one_mulTensor_one_of_commute [Coalgebra R C] [Coalgebra R D]
+theorem commute_mulTensor_one_left_mulTensor_one_right_of_commute [Coalgebra R C] [Coalgebra R D]
     (f : WithConv (D →ₗ[R] S)) (g : WithConv (C →ₗ[R] S))
     (h : ∀ x y, Commute (g.ofConv x) (f.ofConv y)) :
     Commute (mulTensor 1 f) (mulTensor g 1) := by
   unfold Commute SemiconjBy
-  rw [mulTensor_one_mul_one_mulTensor,
+  rw [mulTensor_one_right_mul_mulTensor_one_left,
     mulTensor_convMul_of_commute _ _ _ _ (fun x y => (h x y).symm), one_mul, mul_one]
 
 end WithConv
@@ -755,7 +770,7 @@ theorem mulTensor_one_one :
 commute. -/
 theorem commute_mulTensor_one_mulTensor_one (f : WithConv (N →ₗ[R] C))
     (g : WithConv (M →ₗ[R] C)) : Commute (mulTensor 1 f) (mulTensor g 1) :=
-  commute_mulTensor_one_mulTensor_one_of_commute f g fun _ _ => Commute.all _ _
+  commute_mulTensor_one_left_mulTensor_one_right_of_commute f g fun _ _ => Commute.all _ _
 
 /-- The exterior product as an algebra map from the tensor product of convolution algebras
 to the convolution algebra of the tensor product. -/

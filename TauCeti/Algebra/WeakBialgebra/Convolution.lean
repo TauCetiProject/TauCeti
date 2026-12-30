@@ -20,7 +20,7 @@ on the tensor square are used to prove that the antipode reverses multiplication
 
 public section
 
-open TensorProduct
+open Coalgebra TensorProduct
 
 namespace WithConv
 
@@ -35,12 +35,12 @@ local notation "μ" => LinearMap.mul' R A
 theorem convMul_comp_mul'_distrib (f g : WithConv (A →ₗ[R] B)) :
     toConv ((f * g).ofConv ∘ₗ μ) =
       toConv (f.ofConv ∘ₗ μ) * toConv (g.ofConv ∘ₗ μ) := by
-  refine ofConv_injective (TensorProduct.ext' fun a b => ?_)
-  rw [LinearMap.comp_apply, LinearMap.mul'_apply, LinearMap.convMul_apply, comul_mul,
-    LinearMap.convMul_apply, TensorProduct.comul_tmul]
+  refine f.convMul_comp_distrib_of_comul_comp g μ (TensorProduct.ext' fun a b => ?_)
+  rw [LinearMap.comp_apply, LinearMap.mul'_apply, comul_mul,
+    LinearMap.comp_apply, TensorProduct.comul_tmul]
   rw [← LinearMap.mul'_apply (R := R), LinearMap.mul'_tensor]
   simp only [LinearMap.comp_apply, AlgebraTensorModule.tensorTensorTensorComm_eq,
-    TensorProduct.map_map, LinearEquiv.coe_toLinearMap]
+    LinearEquiv.coe_toLinearMap]
 
 end WithConv
 
@@ -52,10 +52,10 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [WeakBialgebra R A]
 
 /-- The source counital map on the first tensor factor and the target counital map on the
 second tensor factor commute under convolution. -/
-theorem commute_mulTensor_sourceCounit_one_one_mulTensor_targetCounit :
+theorem commute_mulTensor_sourceCounit_one_mulTensor_one_targetCounit :
     Commute (mulTensor (toConv (sourceCounit R)) (1 : WithConv (A →ₗ[R] A)))
       (mulTensor (1 : WithConv (A →ₗ[R] A)) (toConv (targetCounit R))) :=
-  (commute_mulTensor_one_mulTensor_one_of_commute _ _
+  (commute_mulTensor_one_left_mulTensor_one_right_of_commute _ _
     (commute_sourceCounit_targetCounit (R := R))).symm
 
 end TauCeti.WeakBialgebra
