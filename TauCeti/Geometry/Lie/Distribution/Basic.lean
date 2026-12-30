@@ -40,21 +40,22 @@ product of distributions supported on `A` and on a compact set `B` is supported 
 
 ## Main definitions
 
-* `TauCeti.LieDistribution I G`: the compactly supported distributions on `G`, with convolution as
-  product.
-* `TauCeti.LieDistribution.convolutionOperator`: the action on smooth functions,
+* `TauCeti.CompactlySupportedDistribution I G`: the compactly supported distributions on `G`, with
+  convolution as product.
+* `TauCeti.CompactlySupportedDistribution.convolutionOperator`: the action on smooth functions,
   `T ↦ (f ↦ (x ↦ T (y ↦ f (x * y))))`, as an algebra homomorphism.
-* `TauCeti.LieDistribution.delta`: the point masses, as a homomorphism from `G`.
-* `TauCeti.LieDistribution.leftTranslation`, `TauCeti.LieDistribution.rightTranslation`: the two
-  actions of `G` on its compactly supported distributions.
-* `TauCeti.LieDistribution.supportedOn A`: the distributions supported on `A`.
+* `TauCeti.CompactlySupportedDistribution.delta`: the point masses, as a homomorphism from `G`.
+* `TauCeti.CompactlySupportedDistribution.leftTranslation`,
+  `TauCeti.CompactlySupportedDistribution.rightTranslation`: the two actions of `G` on its compactly
+  supported distributions.
+* `TauCeti.CompactlySupportedDistribution.supportedOn A`: the distributions supported on `A`.
 
 ## Main results
 
-* `TauCeti.LieDistribution.mul_apply`: the formula for the convolution.
-* `TauCeti.LieDistribution.convolutionOperator_injective`: the action on smooth functions is
-  faithful.
-* `TauCeti.LieDistribution.mul_mem_supportedOn`: the support of a convolution.
+* `TauCeti.CompactlySupportedDistribution.mul_apply`: the formula for the convolution.
+* `TauCeti.CompactlySupportedDistribution.convolutionOperator_injective`: the action on smooth
+  functions is faithful.
+* `TauCeti.CompactlySupportedDistribution.mul_mem_supportedOn`: the support of a convolution.
 
 ## References
 
@@ -85,27 +86,28 @@ variable (I G) in
 /-- The **compactly supported distributions** on `G`: the continuous linear functionals on the space
 of complex smooth functions on `G`, with its weak Whitney topology. This is Mathlib's type synonym
 `WithConv`, whose product is the convolution. -/
-abbrev LieDistribution : Type _ :=
+abbrev CompactlySupportedDistribution : Type _ :=
   WithConv (C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] ℂ)
 
-namespace LieDistribution
+namespace CompactlySupportedDistribution
 
 @[ext]
-theorem ext {S T : LieDistribution I G} (h : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, S f = T f) : S = T :=
+theorem ext {S T : CompactlySupportedDistribution I G}
+    (h : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, S f = T f) : S = T :=
   WithConv.ext (ContinuousLinearMap.ext h)
 
 /-! ### Support -/
 
 /-- The distributions **supported on** `A`: those which kill every function vanishing near `A`. It
 is meant for closed sets `A`. -/
-def supportedOn (A : Set G) : Submodule ℂ (LieDistribution I G) where
+def supportedOn (A : Set G) : Submodule ℂ (CompactlySupportedDistribution I G) where
   carrier := {T | IsVanishingOn T Aᶜ}
   zero_mem' := by simpa using IsVanishingOn.zero
   add_mem' hS hT := by simpa using IsVanishingOn.add hS hT
   smul_mem' c _ hT := by simpa using IsVanishingOn.smul c hT
 
 /-- `T` is supported on `A` when it vanishes on the complement of `A`, in Mathlib's sense. -/
-theorem mem_supportedOn_iff {A : Set G} {T : LieDistribution I G} :
+theorem mem_supportedOn_iff {A : Set G} {T : CompactlySupportedDistribution I G} :
     T ∈ supportedOn A ↔ IsVanishingOn T Aᶜ :=
   (Iff.rfl)
 
@@ -114,21 +116,21 @@ theorem supportedOn_mono {A B : Set G} (h : A ⊆ B) :
     supportedOn (I := I) A ≤ supportedOn B :=
   fun _ hT ↦ mem_supportedOn_iff.2 ((mem_supportedOn_iff.1 hT).mono (compl_subset_compl.2 h))
 
-end LieDistribution
+end CompactlySupportedDistribution
 
 end Manifold
 
-namespace LieDistribution
+namespace CompactlySupportedDistribution
 
 variable [Group G] [LieGroup I ∞ G]
 
 /-- The unit is the point mass at the identity. -/
 @[no_expose]
-instance instOne : One (LieDistribution I G) where
+instance instOne : One (CompactlySupportedDistribution I G) where
   one := .toConv (ContMDiffMap.evalCLM 1)
 
 @[simp]
-theorem one_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : (1 : LieDistribution I G) f = f 1 :=
+theorem one_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : (1 : CompactlySupportedDistribution I G) f = f 1 :=
   ContMDiffMap.evalCLM_apply 1 f
 
 variable [FiniteDimensional ℝ E]
@@ -136,7 +138,7 @@ variable [FiniteDimensional ℝ E]
 /-! ### Convolution of a distribution with a smooth function -/
 
 /-- The smooth function `x ↦ T (y ↦ f (x * y))`. -/
-private def convolve (T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+private def convolve (T : CompactlySupportedDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ where
   val x := T (f.comp (𝑳 I x))
   property := by
@@ -144,7 +146,8 @@ private def convolve (T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ)
     exact ContMDiff.contMDiff_continuousLinearMap_apply (T.ofConv.restrictScalars ℝ)
       (f := fun x ↦ f.comp (𝑳 I x)) (f.contMDiff.comp (contMDiff_mul I ∞))
 
-private theorem convolve_apply (T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
+private theorem convolve_apply (T : CompactlySupportedDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
+    (x : G) :
     convolve T f x = T (f.comp (𝑳 I x)) :=
   rfl
 
@@ -154,7 +157,7 @@ variable [SigmaCompactSpace G]
 
 /-- The operator `f ↦ (x ↦ T (y ↦ f (x * y)))` on smooth functions. It is continuous by the closed
 graph theorem, since the smooth functions on a `σ`-compact manifold form a Fréchet space. -/
-private def convolveCLM (T : LieDistribution I G) :
+private def convolveCLM (T : CompactlySupportedDistribution I G) :
     C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
   let L : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
     { toFun := convolve T
@@ -179,7 +182,8 @@ private def convolveCLM (T : LieDistribution I G) :
         (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
           (continuous_id.prodMk continuous_const))).tendsto f₀).comp hf }
 
-private theorem convolveCLM_apply (T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
+private theorem convolveCLM_apply (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
     convolveCLM T f x = T (f.comp (𝑳 I x)) :=
   rfl
 
@@ -188,24 +192,26 @@ private theorem convolveCLM_apply (T : LieDistribution I G) (f : C^∞⟮I, G; �
 /-- The convolution of compactly supported distributions,
 `(S * T) f = S (x ↦ T (y ↦ f (x * y)))`. -/
 @[no_expose]
-instance instMul : Mul (LieDistribution I G) where
+instance instMul : Mul (CompactlySupportedDistribution I G) where
   mul S T := .toConv (S.ofConv.comp (convolveCLM T))
 
-private theorem mul_apply_convolveCLM (S T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+private theorem mul_apply_convolveCLM (S T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     (S * T) f = S (convolveCLM T f) :=
   rfl
 
-private theorem convolveCLM_add (S T : LieDistribution I G) :
+private theorem convolveCLM_add (S T : CompactlySupportedDistribution I G) :
     convolveCLM (S + T) = convolveCLM S + convolveCLM T := by
   ext f x
   simp [convolveCLM_apply]
 
-private theorem convolveCLM_smul (c : ℂ) (T : LieDistribution I G) :
+private theorem convolveCLM_smul (c : ℂ) (T : CompactlySupportedDistribution I G) :
     convolveCLM (c • T) = c • convolveCLM T := by
   ext f x
   simp [convolveCLM_apply]
 
-private theorem convolveCLM_mul (S T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+private theorem convolveCLM_mul (S T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     convolveCLM (S * T) f = convolveCLM S (convolveCLM T f) := by
   ext x
   rw [convolveCLM_apply, convolveCLM_apply, mul_apply_convolveCLM]
@@ -216,7 +222,7 @@ private theorem convolveCLM_mul (S T : LieDistribution I G) (f : C^∞⟮I, G; �
   ext z
   simp
 
-instance instRing : Ring (LieDistribution I G) where
+instance instRing : Ring (CompactlySupportedDistribution I G) where
   __ := WithConv.instAddCommGroup
   __ := instMul
   __ := instOne
@@ -229,7 +235,8 @@ instance instRing : Ring (LieDistribution I G) where
   zero_mul T := by ext f; simp only [mul_apply_convolveCLM, WithConv.ofConv_zero, zero_apply]
   mul_zero S := by
     ext f
-    have h : convolveCLM (0 : LieDistribution I G) f = 0 := by ext x; simp [convolveCLM_apply]
+    have h : convolveCLM (0 : CompactlySupportedDistribution I G) f = 0 := by
+      ext x; simp [convolveCLM_apply]
     rw [mul_apply_convolveCLM, h, map_zero, WithConv.ofConv_zero, zero_apply]
   mul_assoc R S T := by ext f; simp only [mul_apply_convolveCLM, convolveCLM_mul]
   one_mul T := by
@@ -245,7 +252,7 @@ instance instRing : Ring (LieDistribution I G) where
     ext x
     simp [convolveCLM_apply]
 
-instance instAlgebra : Algebra ℂ (LieDistribution I G) :=
+instance instAlgebra : Algebra ℂ (CompactlySupportedDistribution I G) :=
   Algebra.ofModule
     (fun c S T ↦ by
       ext f
@@ -259,7 +266,7 @@ instance instAlgebra : Algebra ℂ (LieDistribution I G) :=
 to the smooth function `x ↦ T (y ↦ f (x * y))`. The point mass at `g` acts by the right translation
 `f ↦ f (· * g)`. -/
 def convolutionOperator :
-    LieDistribution I G →ₐ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    CompactlySupportedDistribution I G →ₐ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
   AlgHom.ofLinearMap
     { toFun := convolveCLM
       map_add' := convolveCLM_add
@@ -268,19 +275,22 @@ def convolutionOperator :
     (fun S T ↦ by ext f x; simp [convolveCLM_mul])
 
 @[simp]
-theorem convolutionOperator_apply_apply (T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
-    (x : G) : convolutionOperator T f x = T (f.comp (𝑳 I x)) :=
+theorem convolutionOperator_apply_apply (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
+    convolutionOperator T f x = T (f.comp (𝑳 I x)) :=
   (rfl)
 
 /-- **The convolution of compactly supported distributions**: `(S * T) f = S (T · f)`, where
-`(T · f) x = T (y ↦ f (x * y))` (`TauCeti.LieDistribution.convolutionOperator_apply_apply`). -/
+`(T · f) x = T (y ↦ f (x * y))`
+(`TauCeti.CompactlySupportedDistribution.convolutionOperator_apply_apply`). -/
 @[simp]
-theorem mul_apply (S T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+theorem mul_apply (S T : CompactlySupportedDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     (S * T) f = S (convolutionOperator T f) :=
   (rfl)
 
 /-- A distribution is recovered from its action on smooth functions by evaluating at `1`. -/
-theorem convolutionOperator_apply_one (T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+theorem convolutionOperator_apply_one (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     convolutionOperator T f 1 = T f := by
   rw [← one_apply (I := I) (convolutionOperator T f), ← mul_apply, one_mul]
 
@@ -291,7 +301,7 @@ theorem convolutionOperator_injective :
   rw [← convolutionOperator_apply_one, h, convolutionOperator_apply_one]
 
 /-- The action of distributions commutes with left translations. -/
-theorem convolutionOperator_comp_smoothLeftMul (T : LieDistribution I G)
+theorem convolutionOperator_comp_smoothLeftMul (T : CompactlySupportedDistribution I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (g : G) :
     convolutionOperator T (f.comp (𝑳 I g)) = (convolutionOperator T f).comp (𝑳 I g) := by
   ext x
@@ -303,14 +313,14 @@ theorem convolutionOperator_comp_smoothLeftMul (T : LieDistribution I G)
 /-! ### Point masses -/
 
 /-- The point masses: `delta g` is the evaluation at `g`. They multiply as the points do. -/
-def delta : G →* LieDistribution I G where
+def delta : G →* CompactlySupportedDistribution I G where
   toFun g := .toConv (ContMDiffMap.evalCLM g)
   map_one' := by ext f; simp
   map_mul' g h := by ext f; simp
 
 @[simp]
 theorem delta_apply (g : G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (delta g : LieDistribution I G) f = f g :=
+    (delta g : CompactlySupportedDistribution I G) f = f g :=
   ContMDiffMap.evalCLM_apply g f
 
 /-- The point mass at `g` acts on smooth functions by the right translation `f ↦ f (· * g)`. -/
@@ -321,14 +331,16 @@ theorem convolutionOperator_delta (g : G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ
   simp
 
 /-- Multiplying by a point mass on the left translates the argument of the function on the left. -/
-theorem delta_mul_apply (g : G) (T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (delta g * T : LieDistribution I G) f = T (f.comp (𝑳 I g)) := by
+theorem delta_mul_apply (g : G) (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (delta g * T : CompactlySupportedDistribution I G) f = T (f.comp (𝑳 I g)) := by
   simp
 
 /-- Multiplying by a point mass on the right translates the argument of the function on the
 right. -/
-theorem mul_delta_apply (g : G) (T : LieDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (T * delta g : LieDistribution I G) f = T (f.comp (𝑹 I g)) := by
+theorem mul_delta_apply (g : G) (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (T * delta g : CompactlySupportedDistribution I G) f = T (f.comp (𝑹 I g)) := by
   simp
 
 /-! ### Translations -/
@@ -336,7 +348,7 @@ theorem mul_delta_apply (g : G) (T : LieDistribution I G) (f : C^∞⟮I, G; �
 variable (I G) in
 /-- The left translation action of `G` on its compactly supported distributions,
 `T ↦ δ_g * T`. -/
-def leftTranslation : Representation ℂ G (LieDistribution I G) where
+def leftTranslation : Representation ℂ G (CompactlySupportedDistribution I G) where
   toFun g := LinearMap.mulLeft ℂ (delta g)
   map_one' := by ext1 T; simp
   map_mul' g h := by ext1 T; simp
@@ -344,20 +356,20 @@ def leftTranslation : Representation ℂ G (LieDistribution I G) where
 variable (I G) in
 /-- The right translation action of `G` on its compactly supported distributions,
 `T ↦ T * δ_{g⁻¹}`. -/
-def rightTranslation : Representation ℂ G (LieDistribution I G) where
+def rightTranslation : Representation ℂ G (CompactlySupportedDistribution I G) where
   toFun g := LinearMap.mulRight ℂ (delta g⁻¹)
   map_one' := by ext1 T; simp
   map_mul' g h := by ext1 T; simp [mul_assoc]
 
 /-- Left translation by `g` is convolution with the point mass at `g` on the left. -/
 @[simp]
-theorem leftTranslation_apply (g : G) (T : LieDistribution I G) :
+theorem leftTranslation_apply (g : G) (T : CompactlySupportedDistribution I G) :
     leftTranslation I G g T = delta g * T :=
   (rfl)
 
 /-- Right translation by `g` is convolution with the point mass at `g⁻¹` on the right. -/
 @[simp]
-theorem rightTranslation_apply (g : G) (T : LieDistribution I G) :
+theorem rightTranslation_apply (g : G) (T : CompactlySupportedDistribution I G) :
     rightTranslation I G g T = T * delta g⁻¹ :=
   (rfl)
 
@@ -365,7 +377,7 @@ theorem rightTranslation_apply (g : G) (T : LieDistribution I G) :
 
 /-- The point mass at `g` is supported on every set containing `g`. -/
 theorem delta_mem_supportedOn {A : Set G} {g : G} (hg : g ∈ A) :
-    (delta g : LieDistribution I G) ∈ supportedOn A :=
+    (delta g : CompactlySupportedDistribution I G) ∈ supportedOn A :=
   mem_supportedOn_iff.2 fun f hf ↦ by
     rw [delta_apply]
     exact image_eq_zero_of_notMem_tsupport fun h ↦ hf h hg
@@ -373,7 +385,7 @@ theorem delta_mem_supportedOn {A : Set G} {g : G} (hg : g ∈ A) :
 /-- **The support of a convolution.** If `S` is supported on `A` and `T` is supported on a compact
 set `B`, then `S * T` is supported on `A * B`. -/
 theorem mul_mem_supportedOn {A B : Set G} (hB : IsCompact B)
-    {S T : LieDistribution I G} (hS : S ∈ supportedOn A) (hT : T ∈ supportedOn B) :
+    {S T : CompactlySupportedDistribution I G} (hS : S ∈ supportedOn A) (hT : T ∈ supportedOn B) :
     S * T ∈ supportedOn (A * B) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   refine mem_supportedOn_iff.2 fun f hf ↦ ?_
@@ -393,13 +405,13 @@ theorem mul_mem_supportedOn {A B : Set G} (hB : IsCompact B)
 
 /-- The distributions supported on a compact subgroup are closed under convolution. -/
 theorem mul_mem_supportedOn_subgroup {K : Subgroup G} [CompactSpace K]
-    {S T : LieDistribution I G} (hS : S ∈ supportedOn (K : Set G))
+    {S T : CompactlySupportedDistribution I G} (hS : S ∈ supportedOn (K : Set G))
     (hT : T ∈ supportedOn (K : Set G)) : S * T ∈ supportedOn (K : Set G) := by
   have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
   simpa using mul_mem_supportedOn hK hS hT
 
 end Convolution
 
-end LieDistribution
+end CompactlySupportedDistribution
 
 end TauCeti

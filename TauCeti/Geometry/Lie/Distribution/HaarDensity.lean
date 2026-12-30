@@ -20,13 +20,13 @@ translate of `a`.
 
 ## Main definitions
 
-* `TauCeti.LieDistribution.haarDensity`: the distribution `a · dk`, linearly in `a`.
+* `TauCeti.CompactlySupportedDistribution.haarDensity`: the distribution `a · dk`, linearly in `a`.
 
 ## Main results
 
-* `TauCeti.LieDistribution.haarDensity_mem_supportedOn`: it is supported on `K`.
-* `TauCeti.LieDistribution.delta_mul_haarDensity`,
-  `TauCeti.LieDistribution.haarDensity_mul_delta`: its translates by elements of `K`.
+* `TauCeti.CompactlySupportedDistribution.haarDensity_mem_supportedOn`: it is supported on `K`.
+* `TauCeti.CompactlySupportedDistribution.delta_mul_haarDensity`,
+  `TauCeti.CompactlySupportedDistribution.haarDensity_mul_delta`: its translates by elements of `K`.
 
 ## References
 
@@ -41,7 +41,7 @@ noncomputable section
 open MeasureTheory Set
 open scoped ContDiff LieGroup Manifold TauCeti.ManifoldWeakWhitney
 
-namespace TauCeti.LieDistribution
+namespace TauCeti.CompactlySupportedDistribution
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -64,7 +64,7 @@ variable [IsTopologicalGroup G] [CompactSpace K] [MeasurableSpace K] [BorelSpace
 variable (I K) in
 /-- The distribution `a · dk` of a continuous density `a` on the compact subgroup `K`, with respect
 to the normalized Haar measure: `f ↦ ∫ a(k) f(k) dk`. -/
-def haarDensity : C(K, ℂ) →ₗ[ℂ] LieDistribution I G where
+def haarDensity : C(K, ℂ) →ₗ[ℂ] CompactlySupportedDistribution I G where
   toFun a := .toConv (haarAverage K ∘L ContinuousLinearMap.mul ℂ C(K, ℂ) a ∘L restrict)
   map_add' a b := by ext f; simp
   map_smul' c a := by ext f; simp
@@ -112,4 +112,4 @@ theorem haarDensity_mul_delta (a : C(K, ℂ)) (k : K) :
 
 end Translation
 
-end TauCeti.LieDistribution
+end TauCeti.CompactlySupportedDistribution

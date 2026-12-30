@@ -29,17 +29,18 @@ vector field of `X`, and conjugation by the point mass at `g` is the adjoint act
 
 ## Main definitions
 
-* `TauCeti.LieDistribution.ofLieAlgebra`: the derivatives at the identity, as a homomorphism of real
-  Lie algebras.
-* `TauCeti.LieDistribution.ofEnvelopingAlgebra`: the algebra homomorphism on `U(ℂ ⊗ 𝔤)`.
+* `TauCeti.CompactlySupportedDistribution.ofLieAlgebra`: the derivatives at the identity, as a
+  homomorphism of real Lie algebras.
+* `TauCeti.CompactlySupportedDistribution.ofEnvelopingAlgebra`: the algebra homomorphism on
+  `U(ℂ ⊗ 𝔤)`.
 
 ## Main results
 
-* `TauCeti.LieDistribution.convolutionOperator_ofLieAlgebra`: `X` acts on smooth functions by right
-  differentiation.
-* `TauCeti.LieDistribution.delta_mul_ofLieAlgebra`: `δ_g * X = Ad(g) X * δ_g`.
-* `TauCeti.LieDistribution.ofEnvelopingAlgebra_mem_supportedOn`: the image of the enveloping algebra
-  is supported at the identity.
+* `TauCeti.CompactlySupportedDistribution.convolutionOperator_ofLieAlgebra`: `X` acts on smooth
+  functions by right differentiation.
+* `TauCeti.CompactlySupportedDistribution.delta_mul_ofLieAlgebra`: `δ_g * X = Ad(g) X * δ_g`.
+* `TauCeti.CompactlySupportedDistribution.ofEnvelopingAlgebra_mem_supportedOn`: the image of the
+  enveloping algebra is supported at the identity.
 
 ## References
 
@@ -54,14 +55,14 @@ noncomputable section
 open Filter Set
 open scoped ContDiff LieGroup Manifold TensorProduct Topology TauCeti.ManifoldWeakWhitney
 
-namespace TauCeti.LieDistribution
+namespace TauCeti.CompactlySupportedDistribution
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
 
 /-- Differentiation at the identity in the direction `X`. -/
-private def derivOne (X : GroupLieAlgebra I G) : LieDistribution I G :=
+private def derivOne (X : GroupLieAlgebra I G) : CompactlySupportedDistribution I G :=
   .toConv
     { toFun := fun f ↦ smoothRightDeriv X f 1
       map_add' := fun f g ↦ by simp only [map_add, ContMDiffMap.coe_add, Pi.add_apply]
@@ -96,7 +97,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 /-- The **derivatives at the identity**: `ofLieAlgebra X` sends a smooth function to its derivative
 at `1` in the direction `X`. For the convolution product this is a homomorphism of real Lie
 algebras. -/
-def ofLieAlgebra : GroupLieAlgebra I G →ₗ⁅ℝ⁆ LieDistribution I G where
+def ofLieAlgebra : GroupLieAlgebra I G →ₗ⁅ℝ⁆ CompactlySupportedDistribution I G where
   toFun := derivOne
   map_add' X Y := by
     ext f
@@ -126,7 +127,7 @@ theorem convolutionOperator_ofLieAlgebra (X : GroupLieAlgebra I G)
 
 /-- **Adjoint covariance**: `δ_g * X = Ad(g) X * δ_g`. -/
 theorem delta_mul_ofLieAlgebra (g : G) (X : GroupLieAlgebra I G) :
-    (delta g * ofLieAlgebra X : LieDistribution I G) =
+    (delta g * ofLieAlgebra X : CompactlySupportedDistribution I G) =
       ofLieAlgebra (Lie.adjointContinuousLinearMap (I := I) g X) * delta g := by
   ext f
   have hconj : f.comp (𝑳 I g) =
@@ -140,7 +141,7 @@ theorem delta_mul_ofLieAlgebra (g : G) (X : GroupLieAlgebra I G) :
 
 /-- The derivatives at the identity are supported at the identity. -/
 theorem ofLieAlgebra_mem_supportedOn (X : GroupLieAlgebra I G) :
-    (ofLieAlgebra X : LieDistribution I G) ∈ supportedOn {1} := by
+    (ofLieAlgebra X : CompactlySupportedDistribution I G) ∈ supportedOn {1} := by
   refine mem_supportedOn_iff.2 fun f hf ↦ ?_
   have h : f =ᶠ[𝓝 1] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hf h rfl
   rw [ofLieAlgebra_apply, h.mvfderiv_eq, mvfderiv_const, zero_apply]
@@ -149,27 +150,30 @@ theorem ofLieAlgebra_mem_supportedOn (X : GroupLieAlgebra I G) :
 `U(ℂ ⊗ 𝔤)` to the compactly supported distributions which extends the derivatives at the
 identity. -/
 def ofEnvelopingAlgebra :
-    UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ] LieDistribution I G :=
+    UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
+      CompactlySupportedDistribution I G :=
   UniversalEnvelopingAlgebra.lift ℂ (ofLieAlgebra.liftBaseChange ℂ)
 
 /-- The homomorphism `ofEnvelopingAlgebra` extends the derivatives at the identity. The `simp` form
-is `TauCeti.LieDistribution.ofEnvelopingAlgebra_ι_tmul'`. -/
+is `TauCeti.CompactlySupportedDistribution.ofEnvelopingAlgebra_ι_tmul'`. -/
 theorem ofEnvelopingAlgebra_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
-    (ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) : LieDistribution I G) =
-      c • ofLieAlgebra X := by
+    (ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) :
+      CompactlySupportedDistribution I G) = c • ofLieAlgebra X := by
   rw [ofEnvelopingAlgebra, UniversalEnvelopingAlgebra.lift_ι_apply, LieHom.liftBaseChange_tmul]
 
-/-- The form of `TauCeti.LieDistribution.ofEnvelopingAlgebra_ι_tmul` in which `simp` has unfolded
-`UniversalEnvelopingAlgebra.ι`, as in Mathlib's `UniversalEnvelopingAlgebra.lift_ι_apply'`. -/
+/-- The form of `TauCeti.CompactlySupportedDistribution.ofEnvelopingAlgebra_ι_tmul` in which `simp`
+has unfolded `UniversalEnvelopingAlgebra.ι`, as in Mathlib's
+`UniversalEnvelopingAlgebra.lift_ι_apply'`. -/
 @[simp]
 theorem ofEnvelopingAlgebra_ι_tmul' (c : ℂ) (X : GroupLieAlgebra I G) :
     (ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.mkAlgHom ℂ _
-      (TensorAlgebra.ι ℂ (c ⊗ₜ[ℝ] X))) : LieDistribution I G) = c • ofLieAlgebra X := by
+      (TensorAlgebra.ι ℂ (c ⊗ₜ[ℝ] X))) : CompactlySupportedDistribution I G) =
+      c • ofLieAlgebra X := by
   simpa using ofEnvelopingAlgebra_ι_tmul c X
 
 /-- A subalgebra of distributions which contains the derivatives at the identity contains the image
 of the enveloping algebra. -/
-theorem ofEnvelopingAlgebra_mem {A : Subalgebra ℂ (LieDistribution I G)}
+theorem ofEnvelopingAlgebra_mem {A : Subalgebra ℂ (CompactlySupportedDistribution I G)}
     (hA : ∀ X : GroupLieAlgebra I G, ofLieAlgebra X ∈ A)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     ofEnvelopingAlgebra u ∈ A := by
@@ -182,9 +186,9 @@ theorem ofEnvelopingAlgebra_mem {A : Subalgebra ℂ (LieDistribution I G)}
 /-- The image of the enveloping algebra is supported at the identity. -/
 theorem ofEnvelopingAlgebra_mem_supportedOn
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    (ofEnvelopingAlgebra u : LieDistribution I G) ∈ supportedOn {1} := by
+    (ofEnvelopingAlgebra u : CompactlySupportedDistribution I G) ∈ supportedOn {1} := by
   -- The distributions supported at the identity form a subalgebra.
-  let A : Subalgebra ℂ (LieDistribution I G) :=
+  let A : Subalgebra ℂ (CompactlySupportedDistribution I G) :=
     (supportedOn {1}).toSubalgebra (by simpa using delta_mem_supportedOn (mem_singleton (1 : G)))
       fun S T hS hT ↦ by
         simpa using mul_mem_supportedOn isCompact_singleton hS hT
@@ -192,4 +196,4 @@ theorem ofEnvelopingAlgebra_mem_supportedOn
 
 end LieAlgebra
 
-end TauCeti.LieDistribution
+end TauCeti.CompactlySupportedDistribution

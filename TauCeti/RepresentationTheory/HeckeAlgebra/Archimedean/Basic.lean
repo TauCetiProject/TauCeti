@@ -63,23 +63,25 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   [SigmaCompactSpace G]
 
-open LieDistribution
+open CompactlySupportedDistribution
 
 /-! ### The Hecke algebra -/
 
 /-- Multiplying on the right preserves finiteness under left translations. -/
-private theorem isGFinite_leftTranslation_mul {K : Subgroup G} {S : LieDistribution I G}
+private theorem isGFinite_leftTranslation_mul {K : Subgroup G}
+    {S : CompactlySupportedDistribution I G}
     (hS : Representation.IsGFinite ((leftTranslation I G).comp K.subtype) S)
-    (T : LieDistribution I G) :
+    (T : CompactlySupportedDistribution I G) :
     Representation.IsGFinite ((leftTranslation I G).comp K.subtype) (S * T) := by
   have := (Representation.isGFinite_iff _ S).1 hS
   exact .of_apply_eq (LinearMap.mulRight ℂ T)
     (u := fun k ↦ (leftTranslation I G).comp K.subtype k S) fun k ↦ by simp [mul_assoc]
 
 /-- Multiplying on the left preserves finiteness under right translations. -/
-private theorem isGFinite_rightTranslation_mul {K : Subgroup G} {T : LieDistribution I G}
+private theorem isGFinite_rightTranslation_mul {K : Subgroup G}
+    {T : CompactlySupportedDistribution I G}
     (hT : Representation.IsGFinite ((rightTranslation I G).comp K.subtype) T)
-    (S : LieDistribution I G) :
+    (S : CompactlySupportedDistribution I G) :
     Representation.IsGFinite ((rightTranslation I G).comp K.subtype) (S * T) := by
   have := (Representation.isGFinite_iff _ T).1 hT
   exact .of_apply_eq (LinearMap.mulLeft ℂ S)
@@ -90,7 +92,7 @@ variable (I) in
 distributions supported on `K` which are finite under left and under right translation by `K`, with
 convolution as product. -/
 def archimedeanHeckeAlgebra (K : Subgroup G) [CompactSpace K] :
-    NonUnitalSubalgebra ℂ (LieDistribution I G) where
+    NonUnitalSubalgebra ℂ (CompactlySupportedDistribution I G) where
   __ := supportedOn (K : Set G) ⊓
     (Representation.gFiniteSubmodule ((leftTranslation I G).comp K.subtype) ⊓
       Representation.gFiniteSubmodule ((rightTranslation I G).comp K.subtype))
@@ -105,7 +107,7 @@ variable {K : Subgroup G} [CompactSpace K]
 
 /-- A distribution belongs to the Hecke algebra when it is supported on `K` and finite under left
 and under right translation by `K`. -/
-theorem mem_archimedeanHeckeAlgebra_iff {T : LieDistribution I G} :
+theorem mem_archimedeanHeckeAlgebra_iff {T : CompactlySupportedDistribution I G} :
     T ∈ archimedeanHeckeAlgebra I K ↔ T ∈ supportedOn (K : Set G) ∧
       Representation.IsGFinite ((leftTranslation I G).comp K.subtype) T ∧
       Representation.IsGFinite ((rightTranslation I G).comp K.subtype) T := by
@@ -113,7 +115,8 @@ theorem mem_archimedeanHeckeAlgebra_iff {T : LieDistribution I G} :
   exact Iff.rfl
 
 /-- The Hecke algebra is stable under left translation by `K`. -/
-theorem delta_mul_mem_archimedeanHeckeAlgebra {k : G} (hk : k ∈ K) {T : LieDistribution I G}
+theorem delta_mul_mem_archimedeanHeckeAlgebra {k : G} (hk : k ∈ K)
+    {T : CompactlySupportedDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K) : delta k * T ∈ archimedeanHeckeAlgebra I K := by
   obtain ⟨hs, hl, hr⟩ := mem_archimedeanHeckeAlgebra_iff.1 hT
   exact mem_archimedeanHeckeAlgebra_iff.2
@@ -121,7 +124,8 @@ theorem delta_mul_mem_archimedeanHeckeAlgebra {k : G} (hk : k ∈ K) {T : LieDis
       isGFinite_rightTranslation_mul hr _⟩
 
 /-- The Hecke algebra is stable under right translation by `K`. -/
-theorem mul_delta_mem_archimedeanHeckeAlgebra {k : G} (hk : k ∈ K) {T : LieDistribution I G}
+theorem mul_delta_mem_archimedeanHeckeAlgebra {k : G} (hk : k ∈ K)
+    {T : CompactlySupportedDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K) : T * delta k ∈ archimedeanHeckeAlgebra I K := by
   obtain ⟨hs, hl, hr⟩ := mem_archimedeanHeckeAlgebra_iff.1 hT
   exact mem_archimedeanHeckeAlgebra_iff.2
@@ -139,17 +143,18 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 action of `K` and a representation `ρ` of `K` on the distributions. If `T` is `K`-finite, then so is
 `B x T`, because `x ⊗ T` is and `B` intertwines the actions. -/
 private theorem isGFinite_apply_of_covariant {K : Subgroup G}
-    {ρ : Representation ℂ K (LieDistribution I G)}
-    (B : ℂ ⊗[ℝ] GroupLieAlgebra I G →ₗ[ℂ] LieDistribution I G →ₗ[ℂ] LieDistribution I G)
-    (hB : ∀ (k : K) (c : ℂ) (X : GroupLieAlgebra I G) (T : LieDistribution I G),
+    {ρ : Representation ℂ K (CompactlySupportedDistribution I G)}
+    (B : ℂ ⊗[ℝ] GroupLieAlgebra I G →ₗ[ℂ]
+      CompactlySupportedDistribution I G →ₗ[ℂ] CompactlySupportedDistribution I G)
+    (hB : ∀ (k : K) (c : ℂ) (X : GroupLieAlgebra I G) (T : CompactlySupportedDistribution I G),
       ρ k (B (c ⊗ₜ X) T) =
         B (c ⊗ₜ Lie.adjointContinuousLinearMap (I := I) (k : G) X) (ρ k T))
-    {T : LieDistribution I G} (hT : ρ.IsGFinite T) (x : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
+    {T : CompactlySupportedDistribution I G} (hT : ρ.IsGFinite T) (x : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
     ρ.IsGFinite (B x T) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   let Ad : Representation ℂ K (ℂ ⊗[ℝ] GroupLieAlgebra I G) :=
     (Representation.baseChange ℂ (Lie.adjointRepresentation ℝ I G)).comp K.subtype
-  have hB' (k : K) (x : ℂ ⊗[ℝ] GroupLieAlgebra I G) (S : LieDistribution I G) :
+  have hB' (k : K) (x : ℂ ⊗[ℝ] GroupLieAlgebra I G) (S : CompactlySupportedDistribution I G) :
       B (Ad k x) (ρ k S) = ρ k (B x S) := by
     induction x with
     | tmul c X => simp [Ad, hB, -Lie.adjointContinuousLinearMap_apply]
@@ -162,7 +167,8 @@ private theorem supportedOn_ofLieAlgebra (X : GroupLieAlgebra I G) :
     ofLieAlgebra X ∈ supportedOn (K : Set G) :=
   supportedOn_mono (singleton_subset_iff.2 K.one_mem) (ofLieAlgebra_mem_supportedOn X)
 
-private theorem ofLieAlgebra_mul_mem (X : GroupLieAlgebra I G) {T : LieDistribution I G}
+private theorem ofLieAlgebra_mul_mem (X : GroupLieAlgebra I G)
+    {T : CompactlySupportedDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K) :
     ofLieAlgebra X * T ∈ archimedeanHeckeAlgebra I K := by
   obtain ⟨hs, hl, hr⟩ := mem_archimedeanHeckeAlgebra_iff.1 hT
@@ -171,11 +177,13 @@ private theorem ofLieAlgebra_mul_mem (X : GroupLieAlgebra I G) {T : LieDistribut
       isGFinite_rightTranslation_mul hr _⟩
   -- Left multiplication by `𝔤` is covariant because `δ_k * X = Ad(k) X * δ_k`.
   simpa using isGFinite_apply_of_covariant
-    (LinearMap.mul ℂ (LieDistribution I G) ∘ₗ (ofLieAlgebra.liftBaseChange ℂ).toLinearMap)
+    (LinearMap.mul ℂ (CompactlySupportedDistribution I G) ∘ₗ
+      (ofLieAlgebra.liftBaseChange ℂ).toLinearMap)
     (fun k c X T ↦ by
       simp [← mul_assoc, delta_mul_ofLieAlgebra, -Lie.adjointContinuousLinearMap_apply]) hl (1 ⊗ₜ X)
 
-private theorem mul_ofLieAlgebra_mem (X : GroupLieAlgebra I G) {T : LieDistribution I G}
+private theorem mul_ofLieAlgebra_mem (X : GroupLieAlgebra I G)
+    {T : CompactlySupportedDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K) :
     T * ofLieAlgebra X ∈ archimedeanHeckeAlgebra I K := by
   obtain ⟨hs, hl, hr⟩ := mem_archimedeanHeckeAlgebra_iff.1 hT
@@ -187,15 +195,17 @@ private theorem mul_ofLieAlgebra_mem (X : GroupLieAlgebra I G) {T : LieDistribut
       delta (k : G)⁻¹ * ofLieAlgebra (Lie.adjointContinuousLinearMap (I := I) (k : G) X) := by
     rw [delta_mul_ofLieAlgebra, Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap]
   simpa using isGFinite_apply_of_covariant
-    ((LinearMap.mul ℂ (LieDistribution I G)).flip ∘ₗ (ofLieAlgebra.liftBaseChange ℂ).toLinearMap)
+    ((LinearMap.mul ℂ (CompactlySupportedDistribution I G)).flip ∘ₗ
+      (ofLieAlgebra.liftBaseChange ℂ).toLinearMap)
     (fun k c X T ↦ by simp [mul_assoc, h, -Lie.adjointContinuousLinearMap_apply]) hr (1 ⊗ₜ X)
 
 /-- The Hecke algebra is stable under multiplication by the enveloping algebra on the left. -/
 theorem ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) {T : LieDistribution I G}
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    {T : CompactlySupportedDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K) :
     ofEnvelopingAlgebra u * T ∈ archimedeanHeckeAlgebra I K := by
-  let A : Subalgebra ℂ (LieDistribution I G) :=
+  let A : Subalgebra ℂ (CompactlySupportedDistribution I G) :=
     { carrier := {S | ∀ T ∈ archimedeanHeckeAlgebra I K, S * T ∈ archimedeanHeckeAlgebra I K}
       mul_mem' := fun {R S} hR hS T hT ↦ by rw [mul_assoc]; exact hR _ (hS T hT)
       add_mem' := fun {R S} hR hS T hT ↦ by rw [add_mul]; exact add_mem (hR T hT) (hS T hT)
@@ -203,11 +213,11 @@ theorem ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra
   exact ofEnvelopingAlgebra_mem (A := A) (fun X _ ↦ ofLieAlgebra_mul_mem X) u T hT
 
 /-- The Hecke algebra is stable under multiplication by the enveloping algebra on the right. -/
-theorem mul_ofEnvelopingAlgebra_mem_archimedeanHeckeAlgebra {T : LieDistribution I G}
+theorem mul_ofEnvelopingAlgebra_mem_archimedeanHeckeAlgebra {T : CompactlySupportedDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     T * ofEnvelopingAlgebra u ∈ archimedeanHeckeAlgebra I K := by
-  let A : Subalgebra ℂ (LieDistribution I G) :=
+  let A : Subalgebra ℂ (CompactlySupportedDistribution I G) :=
     { carrier := {S | ∀ T ∈ archimedeanHeckeAlgebra I K, T * S ∈ archimedeanHeckeAlgebra I K}
       mul_mem' := fun {R S} hR hS T hT ↦ by rw [← mul_assoc]; exact hS _ (hR T hT)
       add_mem' := fun {R S} hR hS T hT ↦ by rw [mul_add]; exact add_mem (hR T hT) (hS T hT)
@@ -280,7 +290,8 @@ def archimedeanHeckeAlgebra.ofTensor :
 theorem archimedeanHeckeAlgebra.coe_ofTensor_tmul
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (a : representativeSubmodule ℂ K) :
-    (ofTensor I K (u ⊗ₜ a) : LieDistribution I G) = ofEnvelopingAlgebra u * haarDensity I K a :=
+    (ofTensor I K (u ⊗ₜ a) : CompactlySupportedDistribution I G) =
+      ofEnvelopingAlgebra u * haarDensity I K a :=
   (rfl)
 
 end Comparison
