@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Frobenius
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Finite
+import TauCeti.AlgebraicGeometry.GroupScheme.PointCount
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 import TauCeti.FieldTheory.Finite.Polynomial
 
@@ -20,16 +21,18 @@ Let `A` be an abelian variety over a finite field `K` with `q` elements, with Fr
 endomorphism `π`. On the points of `A` with values in a `K`-algebra, `π` acts through the
 arithmetic Frobenius `x ↦ x ^ q` of the algebra. So for an extension `L / K` of degree `r` embedded
 in a domain `Ω`, the points over `L` are the points over `Ω` fixed by `π ^ r`, that is
-`A(L) = ker (1 - π ^ r)` inside `A(Ω)`, and every point over an algebraic extension of `K` is fixed
-by some positive power of `π`.
+`A(L) = ker (1 - π ^ r)` inside `A(Ω)`. These kernels increase with `r` for divisibility
+(`AbelianVariety.Points.ker_mapHom_one_sub_pow_le_of_dvd`), and every point over an algebraic
+extension of `K` is fixed by some positive power of `π`, so they exhaust the points over an
+algebraic closure.
 
 The group `A(L)` is finite, and its order is the degree of the isogeny `1 - π ^ r`. Indeed,
 after base change to `L` this isogeny is, up to sign, the Lang map `F - 1` of `A_L`, whose degree
 is the number of `L`-rational points (`TauCeti.GroupScheme.isogenyOfDegree_langMap`). The order
 therefore depends only on `r`; it is the point count `A.toOver.hom.pointCount r` of the scheme `A`.
-The count for `d` divides the count for `r` when `d ∣ r`, because `A(L)` is a subgroup of `A(M)` for
-`L ⊆ M`. The counts are the same for isogenous abelian varieties, because an isogeny intertwines the
-Frobenius endomorphisms.
+The count for `d` divides the count for `r ≠ 0` when `d ∣ r`, as for every group scheme over `K`
+(`TauCeti.GroupScheme.pointCount_dvd_pointCount`). The counts are the same for
+isogenous abelian varieties, because an isogeny intertwines the Frobenius endomorphisms.
 
 ## Main results
 
@@ -44,8 +47,6 @@ Frobenius endomorphisms.
 * `AbelianVariety.natCard_points_eq_pointCount`: `#A(L)` is the point count of the scheme `A` at the
   degree of `L`.
 * `AbelianVariety.isIsogeny_one_sub_frobenius_pow`: `1 - π ^ r` is an isogeny for `r ≠ 0`.
-* `AbelianVariety.pointCount_dvd_pointCount`: the number of points over the extension of degree
-  `d` divides the number of points over the extension of degree `r`, if `d ∣ r` and `r ≠ 0`.
 * `AbelianVariety.IsIsogeny.natCard_points_eq`: isogenous abelian varieties have the same number of
   points over every finite field containing the ground field.
 
@@ -56,7 +57,7 @@ Frobenius endomorphisms.
 
 public section
 
-open CategoryTheory AlgebraicGeometry Polynomial
+open CategoryTheory AlgebraicGeometry
 open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
@@ -126,9 +127,7 @@ theorem range_map_eq_ker_mapHom_one_sub_frobenius_pow (j : L →ₐ[K] Ω) :
     (map j : A.Points L →+ A.Points Ω).range =
       (mapHom Ω (1 - A.frobenius ^ Module.finrank K L).toHom).ker := by
   ext P
-  have h : mapHom Ω (1 - A.frobenius ^ Module.finrank K L).toHom P =
-      P - mapHom Ω (A.frobenius ^ Module.finrank K L).toHom P := by simp
-  rw [mem_range_map_iff_mapHom_frobenius_pow_eq_self, AddMonoidHom.mem_ker, h, sub_eq_zero, eq_comm]
+  rw [mem_range_map_iff_mapHom_frobenius_pow_eq_self, mem_ker_mapHom_one_sub_iff]
 
 end Points
 
@@ -200,37 +199,14 @@ theorem pointCount_eq_deg_one_sub_frobenius_pow {r : ℕ} (hr : r ≠ 0) :
   rw [Scheme.Hom.pointCount_def, ← natCard_points_eq_numberOfRationalPoints,
     natCard_points_eq_deg_one_sub_frobenius_pow, finrank_splittingField_X_pow_card_pow_sub_X hr]
 
-/-- The point counts of an abelian variety over a finite field are positive. -/
-theorem pointCount_pos (r : ℕ) : 0 < A.toOver.hom.pointCount r := by
-  rw [Scheme.Hom.pointCount_def, ← natCard_points_eq_numberOfRationalPoints]
-  exact Nat.card_pos
-
 /-- For `r ≠ 0` the endomorphism `1 - π ^ r` of an abelian variety over a finite field, where `π` is
 the Frobenius endomorphism, is an isogeny. -/
 theorem isIsogeny_one_sub_frobenius_pow {r : ℕ} (hr : r ≠ 0) :
     IsIsogeny (1 - A.frobenius ^ r).toHom := by
   refine not_not.mp ((deg_eq_zero_iff _).not.mp ?_)
-  exact pointCount_eq_deg_one_sub_frobenius_pow A hr ▸ (A.pointCount_pos r).ne'
+  exact pointCount_eq_deg_one_sub_frobenius_pow A hr ▸ (GroupScheme.pointCount_pos A.toOver r).ne'
 
 end Finite
-
-/-- If `d` divides `r ≠ 0`, the number of points of `A` over the extension of degree `d` of the
-finite ground field divides the number of points over the extension of degree `r`. Over an infinite
-ground field both counts are the number of `K`-points. -/
-theorem pointCount_dvd_pointCount (A : AbelianVariety K) {d r : ℕ} (hdr : d ∣ r) (hr : r ≠ 0) :
-    A.toOver.hom.pointCount d ∣ A.toOver.hom.pointCount r := by
-  rcases finite_or_infinite K with _ | _
-  · simp only [Scheme.Hom.pointCount_def, ← natCard_points_eq_numberOfRationalPoints]
-    -- The extension of degree `d` embeds in the extension of degree `r`.
-    obtain ⟨j⟩ := _root_.FiniteField.nonempty_algHom_of_finrank_dvd (F := K)
-      (K := (X ^ Nat.card K ^ d - X : K[X]).SplittingField)
-      (L := (X ^ Nat.card K ^ r - X : K[X]).SplittingField) <| by
-        rwa [finrank_splittingField_X_pow_card_pow_sub_X hr,
-          finrank_splittingField_X_pow_card_pow_sub_X (ne_zero_of_dvd_ne_zero hr hdr)]
-    exact Points.natCard_dvd_natCard j j.injective
-  · have h : Nat.card K ^ d = Nat.card K ^ r := by
-      rw [Nat.card_eq_zero_of_infinite, zero_pow (ne_zero_of_dvd_ne_zero hr hdr), zero_pow hr]
-    rw [Scheme.Hom.pointCount_def, Scheme.Hom.pointCount_def, h]
 
 /-! ### Isogeny invariance -/
 

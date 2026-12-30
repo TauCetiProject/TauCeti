@@ -49,9 +49,11 @@ extensions of `K` whose image is the set of elements fixed by a family `S` of en
 * `AbelianVariety.Points.map_mapHom`: extension of scalars commutes with homomorphisms.
 * `AbelianVariety.Points.map_injective`: `A(L) → A(M)` is injective for an injective homomorphism
   `L → M`, so that the order of `A(L)` divides the order of `A(M)`
-  (`AbelianVariety.Points.natCard_dvd_natCard`).
+  (`TauCeti.GroupScheme.natCard_points_dvd_natCard_points`, for all separated group schemes).
 * `AbelianVariety.Points.mem_range_map_iff`: Galois descent for points.
 * `AbelianVariety.Points.ker_mapHom_mulBy`: the kernel of `[n]` on `A(L)` is the `n`-torsion.
+* `AbelianVariety.Points.ker_mapHom_one_sub_pow_le_of_dvd`: the points fixed by `φ ^ m` are fixed
+  by `φ ^ n` when `m ∣ n`, for an endomorphism `φ` of `A`.
 * `AbelianVariety.natCard_points_eq_numberOfRationalPoints`: the order of `A(L)` is the number of
   `L`-valued points of the scheme `A`.
 
@@ -152,20 +154,9 @@ theorem toMul_map_algEquiv (σ : L ≃ₐ[K] L) (P : A.Points L) :
 /-- The points of an abelian variety over a `K`-algebra `L` inject into its points over any larger
 `K`-algebra. -/
 theorem map_injective (f : L →ₐ[K] M) (hf : Function.Injective f) :
-    Function.Injective (map f : A.Points L →+ A.Points M) := fun P Q h ↦ by
-  let := f.toRingHom.toAlgebra
-  have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
-  have hf' : IsScalarTower.toAlgHom K L M = f := AlgHom.ext fun x ↦
-    congr($(RingHom.algebraMap_toAlgebra f.toRingHom) x)
-  refine Additive.toMul.injective (A.toOver.specOverMap_comp_injective (O := L) (M := M) hf ?_)
-  simpa only [toMul_map, hf'] using congrArg Additive.toMul h
-
-/-- The number of points of an abelian variety over a `K`-algebra `L` divides the number of its
-points over any larger `K`-algebra. With the convention of `Nat.card`, an infinite group of points
-has order `0`. -/
-theorem natCard_dvd_natCard (f : L →ₐ[K] M) (hf : Function.Injective f) :
-    Nat.card (A.Points L) ∣ Nat.card (A.Points M) :=
-  AddSubgroup.card_dvd_of_injective (map f) (map_injective f hf)
+    Function.Injective (map f : A.Points L →+ A.Points M) := fun P Q h ↦
+  Additive.toMul.injective <| A.toOver.specOverMap_comp_injective f hf <| by
+    simpa only [toMul_map] using congrArg Additive.toMul h
 
 /-- **Galois descent for points.** Let `j : F → E` be a homomorphism of field extensions of `K`
 whose image is the set of elements of `E` fixed by a family `S` of endomorphisms. A point of `A`
@@ -270,6 +261,24 @@ theorem ker_mapHom_mulBy (n : ℤ) :
   ext P
   rw [AddMonoidHom.mem_ker, mapHom_mulBy]
   exact (Submodule.mem_torsionBy_iff n P).symm
+
+/-- The kernel of `1 - φ` on the points, for an endomorphism `φ` of `A`, consists of the points
+fixed by `φ`. -/
+theorem mem_ker_mapHom_one_sub_iff (φ : End A) {P : A.Points L} :
+    P ∈ (mapHom L (1 - φ).toHom).ker ↔ mapHom L φ.toHom P = P := by
+  have h : mapHom L (1 - φ).toHom P = P - mapHom L φ.toHom P := by simp
+  rw [AddMonoidHom.mem_ker, h, sub_eq_zero, eq_comm]
+
+/-- **The points fixed by the powers of an endomorphism increase with divisibility.** For an
+endomorphism `φ` of `A` and `m ∣ n`, the kernel of `1 - φ ^ m` on the points is contained in the
+kernel of `1 - φ ^ n`. -/
+theorem ker_mapHom_one_sub_pow_le_of_dvd (φ : End A) {m n : ℕ} (h : m ∣ n) :
+    (mapHom L (1 - φ ^ m).toHom).ker ≤ (mapHom L (1 - φ ^ n).toHom).ker := by
+  obtain ⟨c, rfl⟩ := h
+  intro P hP
+  rw [AddMonoidHom.mem_ker] at hP ⊢
+  rw [pow_mul, ← geom_sum_mul_neg, End.toHom_mul, mapHom_comp, AddMonoidHom.comp_apply, hP,
+    map_zero]
 
 /-- **Extension of scalars commutes with homomorphisms of abelian varieties.** -/
 theorem map_mapHom (f : L →ₐ[K] M) (φ : A ⟶ B) (P : A.Points L) :

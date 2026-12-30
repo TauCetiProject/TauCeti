@@ -176,7 +176,7 @@ theorem exists_specOverMap_comp_eq_iff_comp_qPowerFrobeniusOver_pow_eq_self [Mod
       x ≫ (End.of (qPowerFrobeniusOver k a ha X) ^ Module.finrank k E).asHom = x := by
   -- The points over `Ω` inject into the points over its fraction field.
   let i := IsScalarTower.toAlgHom k Ω (FractionRing Ω)
-  have hi := X.specOverMap_comp_injective (IsFractionRing.injective Ω (FractionRing Ω))
+  have hi := X.specOverMap_comp_injective i (IsFractionRing.injective Ω (FractionRing Ω))
   have h := exists_SpecMap_comp_eq_iff_qPowerFrobeniusOver_pow_comp_eq k a ha E (FractionRing Ω)
     (i.comp e) (specOverMap i ≫ x)
   rw [← comp_qPowerFrobeniusOver_pow, Category.assoc] at h
@@ -199,24 +199,14 @@ theorem mapMulEquiv_frobeniusPoints {k : Type u} [Field k] [Fintype k] {p a : �
     {K : Type u} [CommRing K] [Algebra k K] (x : WithConv (H →ₐ[k] K)) :
     Spec.mapMulEquiv (frobeniusPoints k 1 x) =
       qPowerFrobeniusOver k a ha _ ≫ Spec.mapMulEquiv x := by
-  rcases subsingleton_or_nontrivial K with _ | _
-  · have : Subsingleton (WithConv (H →ₐ[k] K)) := WithConv.ofConv_injective.subsingleton
-    obtain ⟨y, hy⟩ := Spec.mapMulEquiv.surjective
-      (qPowerFrobeniusOver k a ha _ ≫ Spec.mapMulEquiv x)
-    rw [← hy, Subsingleton.elim y]
-  have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
-  -- The scheme Frobenius of `Spec K` is `Spec.map` of the `q`-power map of `K`.
-  have hq : (_root_.FiniteField.frobeniusAlgHom k K ^ 1).toRingHom = iterateFrobenius K p a := by
-    ext z
-    simp [iterateFrobenius_def, ← ha]
-  have hF : (Spec.map (CommRingCat.ofHom
-      (_root_.FiniteField.frobeniusAlgHom k K ^ 1).toRingHom)).asOver (Spec (.of k)) =
-        qPowerFrobeniusOver k a ha _ := by
-    apply Over.OverMorphism.ext
-    simp only [OverClass.asOverHom_left, hq, Spec_map_iterateFrobenius, qPowerFrobeniusOver_left,
-      qPowerFrobenius_eq_iterated]
-    -- `rfl`: the scheme underlying `(Spec K).asOver (Spec k)` is `Spec K`.
-    rfl
-  rw [frobeniusPoints_eq_mapValue, ← CommHopfAlgCat.specMap_comp_mapMulEquiv, hF]
+  let σ := _root_.FiniteField.frobeniusAlgHom k K ^ 1
+  have hσ : (Spec.map (CommRingCat.ofHom σ.toRingHom)).asOver (Spec (.of k)) = specOverMap σ :=
+    Over.OverMorphism.ext (specOverMap_left _).symm
+  have h := comp_qPowerFrobeniusOver_pow_eq_specOverMap_comp k a ha (Spec.mapMulEquiv x) 1
+  rw [pow_one] at h
+  rw [frobeniusPoints_eq_mapValue, ← CommHopfAlgCat.specMap_comp_mapMulEquiv, hσ,
+    ← comp_qPowerFrobeniusOver]
+  -- By definition `(Spec K).asOver (Spec k)` is `Over.mk` of the structure morphism of `Spec K`.
+  exact h.symm
 
 end TauCeti.FiniteField
