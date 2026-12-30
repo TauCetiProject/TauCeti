@@ -19,11 +19,9 @@ p-series. The induction argument follows the lower p-series graded Lie ring cons
 
 public section
 
-namespace DirectSum
-
 variable {ι : Type*} [DecidableEq ι] {M : ι → Type*}
 
-section
+namespace DirectSum
 
 variable [∀ i, AddCommMonoid (M i)]
 
@@ -38,9 +36,15 @@ theorem bracketOfGraded_of_of (d : ι → ι → ι) (b : ∀ i j, M i →+ M j 
     bracketOfGraded d b (of M i x) (of M j y) = of M (d i j) (b i j x y) := by
   simp [bracketOfGraded]
 
-end
+end DirectSum
 
-variable [∀ i, AddCommGroup (M i)]
+open DirectSum
+
+namespace AddMonoidHom
+
+section
+
+variable [∀ i, AddCommMonoid (M i)]
   (B : (⨁ i, M i) →+ (⨁ i, M i) →+ ⨁ i, M i)
   (jac : ∀ i j k (a : M i) (b : M j) (c : M k),
     B (B (of M i a) (of M j b)) (of M k c) + B (B (of M j b) (of M k c)) (of M i a) +
@@ -55,21 +59,25 @@ theorem jacobi_of_homogeneous (x y z : ⨁ i, M i) :
   | zero => simp only [map_zero, _root_.zero_apply, add_zero]
   | add x x' hx hx' =>
     simp only [map_add, _root_.add_apply] at *
-    linear_combination (norm := abel) hx + hx'
+    rw [add_add_add_comm (B _ _), add_add_add_comm, hx, hx', add_zero]
   | of r a =>
     induction y using DirectSum.induction_on with
     | zero => simp only [map_zero, _root_.zero_apply, add_zero]
     | add y y' hy hy' =>
       simp only [map_add, _root_.add_apply] at *
-      linear_combination (norm := abel) hy + hy'
+      rw [add_add_add_comm (B _ _), add_add_add_comm, hy, hy', add_zero]
     | of s b =>
       induction z using DirectSum.induction_on with
       | zero => simp only [map_zero, _root_.zero_apply, add_zero]
       | add z z' hz hz' =>
         simp only [map_add, _root_.add_apply] at *
-        linear_combination (norm := abel) hz + hz'
+        rw [add_add_add_comm (B _ _), add_add_add_comm, hz, hz', add_zero]
       | of t c =>
         exact jac r s t a b c
+
+end
+
+variable [∀ i, AddCommGroup (M i)] (B : (⨁ i, M i) →+ (⨁ i, M i) →+ ⨁ i, M i)
 
 /-- A skew biadditive bracket defines a Lie ring if it is alternating on each summand
 and satisfies Jacobi on triples of homogeneous elements. -/
@@ -100,6 +108,6 @@ def lieRingOfHomogeneous (flip : B.flip = -B)
     change B x (B y z) = B (B x y) z + B y (B x z)
     rw [swap (B y z) x, swap (B x z) y, swap z x,
       map_neg, _root_.neg_apply]
-    linear_combination (norm := abel) -jacobi_of_homogeneous B hjac x y z
+    linear_combination (norm := abel) -B.jacobi_of_homogeneous hjac x y z
 
-end DirectSum
+end AddMonoidHom

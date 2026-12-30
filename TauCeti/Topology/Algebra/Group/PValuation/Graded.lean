@@ -291,7 +291,7 @@ private theorem bracket_jacobi_mk (a : v.filtration r) (b : v.filtration s)
 
 /-- The associated graded Lie ring of the valuation filtration. -/
 instance : LieRing v.Graded :=
-  DirectSum.lieRingOfHomogeneous v.gradedLieBracket (by exact v.bracket_flip) (by
+  v.gradedLieBracket.lieRingOfHomogeneous (by exact v.bracket_flip) (by
     intro r a
     rw [gradedLieBracket_apply, of_lie_of, gradedBracket_self, map_zero]) (by
     intro r s t a b c

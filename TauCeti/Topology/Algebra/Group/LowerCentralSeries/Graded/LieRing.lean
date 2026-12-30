@@ -109,7 +109,7 @@ theorem gradedLieBracket_flip : (gradedLieBracket p G).flip = -gradedLieBracket 
 alternating and satisfy the Jacobi identity degree by degree, hence so does their biadditive
 extension to the direct sum. -/
 instance : LieRing (⨁ k, gradedPiece p G k) :=
-  DirectSum.lieRingOfHomogeneous (gradedLieBracket p G) gradedLieBracket_flip (by
+  (gradedLieBracket p G).lieRingOfHomogeneous gradedLieBracket_flip (by
     intro k a
     rw [gradedLieBracket_apply, of_lie_of, gradedBracket_self, map_zero]) (by
     intro i j k a b c
