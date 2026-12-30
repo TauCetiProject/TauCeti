@@ -25,7 +25,10 @@ spheres about the origin and the punctured space are also bundled as open subset
 
 * `TauCeti.unitBallOpens`, `TauCeti.ballOpens`: the open unit ball and open balls of any radius.
 * `TauCeti.normExterior`: the complement of a closed ball about the origin.
-* `TauCeti.normShell`: the open shell `{a < ‖x‖ < b}`.
+* `TauCeti.normShell`: the open shell `{a < ‖x‖ < b}`. It is monotone in the radii
+  (`TauCeti.normShell_mono`), its closure lies in every open shell with strictly wider radii
+  (`TauCeti.closure_normShell_subset_normShell`), and in a proper space this closure is compact
+  (`TauCeti.isCompact_closure_normShell`).
 * `TauCeti.puncturedSpace`: the complement of the origin.
 * `TauCeti.sphereWithoutPoles`: the unit sphere with an antipodal pair removed.
 * `TauCeti.isBounded_unitBallOpens`, `TauCeti.unitBallOpens_subset_closedBall`,
@@ -138,6 +141,33 @@ variable {F} in
 @[simp]
 theorem mem_normShell {a b : ℝ} {x : F} : x ∈ normShell F a b ↔ a < ‖x‖ ∧ ‖x‖ < b := by
   rw [← SetLike.mem_coe, coe_normShell, mem_preimage, mem_Ioo]
+
+variable {F} in
+/-- Widening the radii enlarges the open shell. -/
+theorem normShell_mono {a b a' b' : ℝ} (ha : a' ≤ a) (hb : b ≤ b') :
+    normShell F a b ≤ normShell F a' b' :=
+  fun _ hx ↦ mem_normShell.2 ((mem_normShell.1 hx).imp ha.trans_lt fun h ↦ h.trans_le hb)
+
+variable {F} in
+/-- The closure of the open shell `{a < ‖x‖ < b}` lies in the closed shell `{a ≤ ‖x‖ ≤ b}`. -/
+theorem closure_normShell_subset {a b : ℝ} :
+    closure (normShell F a b : Set F) ⊆ (fun x : F ↦ ‖x‖) ⁻¹' Icc a b := by
+  rw [coe_normShell]
+  exact closure_preimage_norm_Ioo_subset
+
+variable {F} in
+/-- The closure of an open shell lies in every open shell with strictly wider radii. -/
+theorem closure_normShell_subset_normShell {a b a' b' : ℝ} (ha : a' < a) (hb : b < b') :
+    closure (normShell F a b : Set F) ⊆ normShell F a' b' := by
+  rw [coe_normShell F a' b']
+  exact closure_normShell_subset.trans (preimage_mono (Icc_subset_Ioo ha hb))
+
+variable {F} in
+/-- In a proper space an open shell has compact closure. -/
+theorem isCompact_closure_normShell [ProperSpace F] {a b : ℝ} :
+    IsCompact (closure (normShell F a b : Set F)) := by
+  rw [coe_normShell]
+  exact isCompact_closure_preimage_norm_Ioo
 
 /-- The open unit ball of a normed space, as an open subset. -/
 def unitBallOpens : Opens F :=

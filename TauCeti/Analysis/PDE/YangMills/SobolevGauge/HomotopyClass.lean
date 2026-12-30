@@ -516,11 +516,10 @@ private theorem MemWkpLoc.exists_hasSphereClass_and_approx {p : ℝ≥0}
       eLpNorm (V - O) p (μ.restrict (normShell E a b)) < ε ∧
       eLpNorm (fun x ↦ DV x - D x) p (μ.restrict (normShell E a b)) < ε ∧
       G.HasSphereClass a b V c μ := by
-  have hcpt : IsCompact (closure (normShell E a b : Set E)) := by
-    simpa only [coe_normShell] using isCompact_closure_preimage_norm_Ioo
+  have hcpt : IsCompact (closure (normShell E a b : Set E)) := isCompact_closure_normShell
   obtain ⟨V, DV, hV, hDV, hVG, hVO, hVD⟩ := h.exists_seq_contDiffOn_tendsto le_rfl
     (ENNReal.natCast_ne_top _) hD (U := normShell E a b) hcpt
-    (by simpa only [coe_normShell] using closure_preimage_norm_Ioo_subset.trans hΩ)
+    (closure_normShell_subset.trans hΩ)
   have hV1 : ∀ j, ContDiffOn ℝ 1 (V j) (normShell E a b) := fun j ↦ (hV j).of_le (by simp)
   have : IsFiniteMeasure (μ.restrict (normShell E a b)) := isFiniteMeasure_restrict.2
     (measure_ne_top_of_subset subset_closure hcpt.measure_ne_top)
@@ -718,12 +717,11 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤
   obtain ⟨ε, hε, hεO⟩ := (hle h).exists_pos_forall_sphereClass_eq ha
     (haa'.trans haa''.le) hab''' (hbb''.le.trans hbb') hΩ D
   have hsub : (normShell E a' b' : Set E) ⊆ Ω :=
-    (coe_normShell E a' b').subset.trans ((preimage_mono (Ioo_subset_Ioo haa' hbb')).trans hΩ)
-  have hcpt : IsCompact (closure (normShell E a'' b'' : Set E)) := by
-    simpa only [coe_normShell] using isCompact_closure_preimage_norm_Ioo
-  have hcl : closure (normShell E a'' b'' : Set E) ⊆ normShell E a' b' := by
-    simpa only [coe_normShell] using
-      closure_preimage_norm_Ioo_subset.trans (preimage_mono (Icc_subset_Ioo haa'' hbb''))
+    (SetLike.coe_subset_coe.2 (normShell_mono haa' hbb')).trans
+      ((coe_normShell E a b).subset.trans hΩ)
+  have hcpt : IsCompact (closure (normShell E a'' b'' : Set E)) := isCompact_closure_normShell
+  have hcl : closure (normShell E a'' b'' : Set E) ⊆ normShell E a' b' :=
+    closure_normShell_subset_normShell haa'' hbb''
   obtain ⟨C₀, hC₀⟩ := TauCeti.exists_eLpNorm_finrank_le_mul_eLpNorm_add_eLpNorm (μ := μ)
     (F := Matrix n n 𝕜) hd hcpt hcl
   -- The matrices carry the topology of the norm, as in the comment at the head of this section.

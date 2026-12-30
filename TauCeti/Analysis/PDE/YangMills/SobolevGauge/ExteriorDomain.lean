@@ -15,7 +15,6 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
-import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Critical gauge transformations on exterior domains
@@ -122,20 +121,17 @@ private theorem MemWkpLoc.exists_sphereClass_comp_smul_eq_mk_const (hd : 1 < fin
     (Ω := normShell E 1 2) (μ := μ) ⟨g, hg⟩).exists_pos_forall_sphereClass_eq
     (a := 1) (b := 2) (a' := 5 / 4) (b' := 7 / 4)
     zero_le_one (by norm_num) (by norm_num) (by norm_num) (coe_normShell E 1 2).superset 0
-  have hsub : (fun x : E ↦ ‖x‖) ⁻¹' Ioo (5 / 4) (7 / 4) ⊆ normShell E 1 2 := by
-    rw [coe_normShell]
-    exact preimage_mono (Ioo_subset_Ioo (by norm_num) (by norm_num))
-  have hcl : closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo (5 / 4) (7 / 4)) ⊆ normShell E 1 2 := by
-    rw [coe_normShell]
-    exact closure_preimage_norm_Ioo_subset.trans
-      (preimage_mono (Icc_subset_Ioo (by norm_num) (by norm_num)))
-  obtain ⟨j, hj₀, hj₁⟩ := (((hlim _ isCompact_closure_preimage_norm_Ioo hcl).eventually_lt_const
+  simp only [← coe_normShell] at hεO
+  have hcl : closure (normShell E (5 / 4) (7 / 4) : Set E) ⊆ normShell E 1 2 :=
+    closure_normShell_subset_normShell (by norm_num) (by norm_num)
+  obtain ⟨j, hj₀, hj₁⟩ := (((hlim _ isCompact_closure_normShell hcl).eventually_lt_const
     hε).and ((hD'0.comp hφ.tendsto_atTop).eventually_lt_const hε)).exists
   refine ⟨⟨g, hg⟩, t (φ j), ht _, hat _, (hεO (hO' _) (hD' _) ?_ ?_).trans
-    (sphereClass_const one_lt_two _)⟩
+    (sphereClass_const one_lt_two (⟨g, hg⟩ : G))⟩
   · exact (eLpNorm_mono_measure _ (Measure.restrict_mono_set μ subset_closure)).trans_lt hj₀
   · rw [sub_zero]
-    exact (eLpNorm_mono_measure _ (Measure.restrict_mono_set μ hsub)).trans_lt hj₁
+    exact (eLpNorm_mono_measure _
+      (Measure.restrict_mono_set μ (subset_closure.trans hcl))).trans_lt hj₁
 
 /-- **A critical gauge transformation outside a ball whose derivative lies in `Lᵈ` has the class of
 a constant map.** In dimension `d ≠ 1`, let `O ∈ G^{1,d}_loc(Ω)`, where the open set `Ω` contains
