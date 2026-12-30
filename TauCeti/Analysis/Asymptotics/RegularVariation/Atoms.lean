@@ -10,6 +10,8 @@ public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Atoms of laws with a regularly varying tail
@@ -22,23 +24,25 @@ infinitely many `n`.
 
 Laws with such atoms show that regular variation of the tail alone does not give local limit
 statements. For example, the renewal measure of `F` has mass at least `F({xₙ})` at `xₙ`. When
-`α < 1 / 2` and `εₙ → 0` slowly, this is of larger order than `A xₙ / xₙ`, the order of the mass of
-a bounded window at `xₙ` in the strong renewal theorem.
+`α < 1 / 2` and `εₙ > 0` tends to `0` slowly, this is of larger order than `A xₙ / xₙ`, the order of
+the mass of a bounded window at `xₙ` in the strong renewal theorem.
 
 ## Main results
 
-* `TauCeti.tendsto_measureReal_singleton_div_tailFn`: `F({x}) / F((x, ∞)) → 0` for a
+* `MeasureTheory.Measure.tendsto_measureReal_singleton_div_tailFn`: `F({x}) / F((x, ∞)) → 0` for a
   measure `F` on `ℝ≥0` with a regularly varying tail.
+* `TauCeti.IsRegularlyVarying.exists_measure_map_coe_eq_withDensity`: the measure with density
+  `α / (t * A t)` on some `(x₀, ∞)` is finite and has tail asymptotic to `1 / A`.
 * `TauCeti.IsRegularlyVarying.exists_measure_singleton_ge`: laws with tail asymptotic to `1 / A`
-  and atoms of mass at least `εₙ / A xₙ` at infinitely many of the points `xₙ`.
+  and `F({xₙ}) ≥ εₙ / A xₙ` for infinitely many `n`.
 
 ## Implementation notes
 
 The law is the sum of a part with density `α / (t A t)`, whose tail is asymptotic to `1 / A` by
-Karamata's theorem, and of atoms of mass `εₙ / A xₙ` along a subsequence on which `εₙ` is summable.
-Potter's bound and dominated convergence for series show that the atoms contribute `o(1 / A)` to
-the tail. Finally the mass near `0`, which does not affect the tail at `∞`, is replaced by a point
-mass that makes the total equal to `1`.
+Karamata's theorem, and of point masses `max εₙ 0 / A xₙ` along a subsequence on which
+`max εₙ 0` is summable. Potter's bound and dominated convergence for series show that the point
+masses contribute `o(1 / A)` to the tail. Finally the mass near `0`, which does not affect the tail
+at `∞`, is replaced by a point mass that makes the total equal to `1`.
 
 ## References
 
@@ -59,7 +63,7 @@ variable {α ρ : ℝ} {A : ℝ → ℝ}
 
 /-- **An atom is negligible against a regularly varying tail.** If the tail of a measure `F` on
 `ℝ≥0` is regularly varying, then `F({x}) / F((x, ∞)) → 0` as `x → ∞`. -/
-theorem tendsto_measureReal_singleton_div_tailFn (F : Measure ℝ≥0)
+theorem _root_.MeasureTheory.Measure.tendsto_measureReal_singleton_div_tailFn (F : Measure ℝ≥0)
     (hF : IsRegularlyVarying ρ (tailFn F)) :
     Tendsto (fun x : ℝ ↦ F.real {p : ℝ≥0 | (p : ℝ) = x} / tailFn F x) atTop (𝓝 0) := by
   refine tendsto_order.2 ⟨fun b hb ↦ .of_forall fun x ↦
@@ -74,50 +78,56 @@ theorem tendsto_measureReal_singleton_div_tailFn (F : Measure ℝ≥0)
     hF.eventually_pos, (tendsto_id.atTop_mul_const hc0).eventually hF.eventually_pos]
     with x hx hx0 hpos hposc
   -- The mass of `(c x, ∞)` is finite, since its real value is positive.
-  have hfin : F {p : ℝ≥0 | x * c < p} ≠ ∞ := by
-    rw [id, tailFn_def, measureReal_def] at hposc
+  have hfin : F.map ((↑) : ℝ≥0 → ℝ) (Ioi (x * c)) ≠ ∞ := by
+    rw [id, tailFn_eq_map_real_Ioi, measureReal_def] at hposc
     exact (ENNReal.toReal_pos_iff.1 hposc).2.ne
+  have hsub : Ici x ⊆ Ioi (x * c) := Ici_subset_Ioi.2 (mul_lt_of_lt_one_right hx0 hc1)
   have hadd : F.real {p : ℝ≥0 | (p : ℝ) = x} + tailFn F x ≤ tailFn F (x * c) := by
-    have hsub : {p : ℝ≥0 | (p : ℝ) = x} ⊆ {p : ℝ≥0 | x * c < p} := fun p (hp : (p : ℝ) = x) ↦
-      (mul_lt_of_lt_one_right hx0 hc1).trans_eq hp.symm
-    have hsub' : {p : ℝ≥0 | x < p} ⊆ {p : ℝ≥0 | x * c < p} := fun p (hp : x < p) ↦
-      (mul_lt_of_lt_one_right hx0 hc1).trans hp
-    have hd : Disjoint {p : ℝ≥0 | (p : ℝ) = x} {p : ℝ≥0 | x < p} :=
-      disjoint_left.2 fun p (hp : (p : ℝ) = x) (hp' : x < p) ↦ hp'.ne' hp
-    rw [tailFn_def, tailFn_def, ← measureReal_union hd
-      (measurableSet_lt measurable_const measurable_coe_nnreal_real)
-      (measure_ne_top_of_subset hsub hfin) (measure_ne_top_of_subset hsub' hfin)]
-    exact measureReal_mono (union_subset hsub hsub') hfin
+    have hatom : (F.map ((↑) : ℝ≥0 → ℝ)).real {x} = F.real {p : ℝ≥0 | (p : ℝ) = x} :=
+      map_measureReal_apply measurable_coe_nnreal_real (measurableSet_singleton x)
+    rw [tailFn_eq_map_real_Ioi, tailFn_eq_map_real_Ioi, ← hatom,
+      ← Measure.measureReal_Ici_eq_singleton_add_Ioi _ x (measure_ne_top_of_subset hsub hfin)]
+    exact measureReal_mono hsub hfin
   rw [div_lt_iff₀ hpos] at hx ⊢
   linarith
 
-/-- The part with a density: a finite measure on `ℝ≥0` with tail asymptotic to `1 / A`. -/
-private theorem exists_isFiniteMeasure_tendsto_mul_tailFn (hA : IsRegularlyVarying α A)
+/-- **A density with a prescribed regularly varying tail.** Let `A` be measurable and regularly
+varying with index `α > 0`. For some `x₀ ≥ 0` the measure on `(x₀, ∞)` with density `α / (t * A t)`
+is finite and its tail is asymptotic to `1 / A`. It is given here as a measure on `ℝ≥0`, whose
+pushforward to `ℝ` is described by the density. -/
+theorem IsRegularlyVarying.exists_measure_map_coe_eq_withDensity (hA : IsRegularlyVarying α A)
     (hAm : Measurable A) (hα : 0 < α) :
-    ∃ μ : Measure ℝ≥0, IsFiniteMeasure μ ∧
-      Tendsto (fun x ↦ A x * tailFn μ x) atTop (𝓝 1) := by
+    ∃ μ : Measure ℝ≥0, IsFiniteMeasure μ ∧ Tendsto (fun x ↦ A x * tailFn μ x) atTop (𝓝 1) ∧
+      ∃ x₀ : ℝ, 0 ≤ x₀ ∧ μ.map ((↑) : ℝ≥0 → ℝ) =
+        (volume.restrict (Ioi x₀)).withDensity fun t ↦ ENNReal.ofReal (α / (t * A t)) := by
   -- The density `g t = α / (t A t)` has index `-1 - α`.
-  set g : ℝ → ℝ := fun t ↦ α * (t * A t)⁻¹ with hg
-  have hgm : Measurable g := ((measurable_id.mul hAm).inv).const_mul α
+  set g : ℝ → ℝ := fun t ↦ α / (t * A t) with hg
+  have hgm : Measurable g := measurable_const.div (measurable_id.mul hAm)
   have hgv : IsRegularlyVarying (-(1 + α)) g := by
-    simpa only [Real.rpow_one] using ((isRegularlyVarying_rpow 1).mul hA).inv.const_mul hα
+    simpa only [Real.rpow_one, ← div_eq_mul_inv] using
+      ((isRegularlyVarying_rpow 1).mul hA).inv.const_mul hα
   have hρ : -(1 + α) < -1 := by linarith
   obtain ⟨x₀, hx₀, hgpos, hint⟩ := (eventually_ge_atTop 0).and ((eventually_forall_ge_atTop.2
     hgv.eventually_pos).and (hgv.eventually_integrableOn_Ioi hgm hρ)) |>.exists
   let ν : Measure ℝ := (volume.restrict (Ioi x₀)).withDensity fun t ↦ ENNReal.ofReal (g t)
   have hν : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal hint.2
-  refine ⟨ν.map Real.toNNReal, inferInstance, ?_⟩
+  -- The measure `ν` is carried by `(x₀, ∞)`, so it is the pushforward of a measure on `ℝ≥0`.
+  have hmap : (ν.map Real.toNNReal).map ((↑) : ℝ≥0 → ℝ) = ν := by
+    have hae : ((↑) : ℝ≥0 → ℝ) ∘ Real.toNNReal =ᵐ[ν] id :=
+      (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_of_forall_mem measurableSet_Ioi
+        fun t ht ↦ Real.coe_toNNReal t (hx₀.trans (mem_Ioi.1 ht).le))
+    rw [Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal,
+      Measure.map_congr hae, Measure.map_id]
+  refine ⟨ν.map Real.toNNReal, inferInstance, ?_, x₀, hx₀, hmap⟩
   -- The tail of this measure is the integral of `g`, and Karamata's theorem applies.
   have htail (x : ℝ) (hx : x₀ ≤ x) : tailFn (ν.map Real.toNNReal) x = ∫ t in Ioi x, g t := by
-    have hpre : Real.toNNReal ⁻¹' {p : ℝ≥0 | x < p} = Ioi x := by
-      ext t
-      simp [(hx₀.trans hx).not_gt]
-    rw [tailFn_def, map_measureReal_apply measurable_real_toNNReal
-      (measurableSet_lt measurable_const measurable_coe_nnreal_real), hpre, measureReal_def,
-      withDensity_apply _ measurableSet_Ioi, Measure.restrict_restrict measurableSet_Ioi,
-      inter_eq_left.2 (Ioi_subset_Ioi hx), integral_eq_lintegral_of_nonneg_ae
-        ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦
-          (hgpos t (hx.trans (mem_Ioi.1 ht).le)).le)) hgm.aestronglyMeasurable]
+    have hrestrict : (volume.restrict (Ioi x₀)).restrict (Ioi x) = volume.restrict (Ioi x) :=
+      Measure.restrict_restrict_of_subset (Ioi_subset_Ioi hx)
+    rw [tailFn_eq_map_real_Ioi, hmap, TauCeti.MeasureTheory.measureReal_withDensity_ofReal ?_
+      measurableSet_Ioi.nullMeasurableSet hgm.aemeasurable, hrestrict]
+    rw [hrestrict]
+    exact ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
+      (hgpos t (hx.trans (mem_Ioi.1 ht).le)).le
   have hlim := ((hgv.tendsto_mul_div_integral_Ioi hgm hρ).inv₀ (by linarith)).const_mul α
   rw [show α * (-(-(1 + α) + 1))⁻¹ = 1 by rw [show -(-(1 + α) + 1) = α by ring,
     mul_inv_cancel₀ hα.ne']] at hlim
@@ -173,34 +183,15 @@ private theorem exists_isFiniteMeasure_tendsto_mul_tailFn_zero {x₀ K : ℝ}
       · rw [norm_zero]
         exact (mul_nonneg (hpos x₀ le_rfl).le (hw0 k)).trans (hAw x₀ le_rfl k (hyx k))
   · rw [measureReal_def, ← ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)]
-    refine le_trans ?_ (Measure.le_sum_apply _ _)
-    refine le_trans ?_ (le_tsum _ k)
+    refine le_trans ?_ (Measure.le_sum _ k {y k})
     simp
-
-/-- A finite measure on `ℝ≥0` can be changed near `0` into a probability measure without an atom
-at `0`. -/
-private theorem exists_isProbabilityMeasure_forall_eq (μ : Measure ℝ≥0) [IsFiniteMeasure μ] :
-    ∃ F : Measure ℝ≥0, IsProbabilityMeasure F ∧ F {0} = 0 ∧
-      ∃ x₁ : ℝ≥0, ∀ s ⊆ Ioi x₁, MeasurableSet s → F.real s = μ.real s := by
-  obtain ⟨x₁, hx₁, hμ⟩ : ∃ x₁ : ℝ≥0, 0 < x₁ ∧ μ (Ioi x₁) ≤ 1 := by
-    obtain ⟨x, hx, hx0⟩ := (((tendsto_tailFn_atTop μ).eventually (gt_mem_nhds one_pos)).and
-      (eventually_gt_atTop 0)).exists
-    lift x to ℝ≥0 using hx0.le
-    refine ⟨x, by exact_mod_cast hx0, ?_⟩
-    rw [tailFn_coe] at hx
-    rw [← ENNReal.toReal_le_toReal (measure_ne_top _ _) ENNReal.one_ne_top, ENNReal.toReal_one]
-    exact hx.le
-  refine ⟨μ.restrict (Ioi x₁) + (1 - μ (Ioi x₁)) • .dirac x₁, ⟨?_⟩, ?_, x₁, fun s hs hsm ↦ ?_⟩
-  · simp [add_tsub_cancel_of_le hμ]
-  · simp [hx₁.ne', Measure.restrict_apply]
-  · have hx₁s : x₁ ∉ s := fun h ↦ (hs h).false
-    simp [measureReal_def, Measure.restrict_apply hsm, inter_eq_left.2 hs, hsm, hx₁s]
 
 /-- **Laws with a prescribed regularly varying tail and large atoms.** Let `A` be measurable and
 regularly varying with index `α > 0`, let `xₙ → ∞` and `εₙ → 0`. There is a probability measure
 `F` on `ℝ≥0`, without atom at `0`, with `A x * F((x, ∞)) → 1` as `x → ∞` and with
-`F({xₙ}) ≥ εₙ / A xₙ` for infinitely many `n`. By `tendsto_measureReal_singleton_div_tailFn`, no
-`εₙ` bounded away from `0` is possible here. -/
+`F({xₙ}) ≥ εₙ / A xₙ` for infinitely many `n`. By
+`MeasureTheory.Measure.tendsto_measureReal_singleton_div_tailFn`, this fails for every `εₙ` that is
+eventually bounded below by a positive constant. -/
 theorem IsRegularlyVarying.exists_measure_singleton_ge (hA : IsRegularlyVarying α A)
     (hAm : Measurable A) (hα : 0 < α) {xs εs : ℕ → ℝ} (hxs : Tendsto xs atTop atTop)
     (hε : Tendsto εs atTop (𝓝 0)) :
@@ -215,34 +206,33 @@ theorem IsRegularlyVarying.exists_measure_singleton_ge (hA : IsRegularlyVarying 
       (hxs.eventually_ge_atTop x₀)
   have hcoe (k : ℕ) : ((xs (φ k)).toNNReal : ℝ) = xs (φ k) :=
     Real.coe_toNNReal _ (hx₀.le.trans (hφε k).2)
-  obtain ⟨μ₁, _, hμ₁⟩ := exists_isFiniteMeasure_tendsto_mul_tailFn hA hAm hα
+  obtain ⟨μ₁, _, hμ₁, -⟩ := hA.exists_measure_map_coe_eq_withDensity hAm hα
   obtain ⟨μ₂, _, hμ₂, hatom⟩ := exists_isFiniteMeasure_tendsto_mul_tailFn_zero
     (y := fun k ↦ (xs (φ k)).toNNReal) (c := fun k ↦ max (εs (φ k)) 0) hpos hK
     (fun k ↦ (hcoe k).symm ▸ (hφε k).2) (fun _ ↦ le_max_right _ _)
     (.of_nonneg_of_le (fun _ ↦ le_max_right _ _)
       (fun k ↦ max_le (hφε k).1 (by positivity)) summable_geometric_two)
-  obtain ⟨F, hF, hF0, x₁, hFμ⟩ := exists_isProbabilityMeasure_forall_eq (μ₁ + μ₂)
+  obtain ⟨F, hF, hF0, x₁, hFμ⟩ := (μ₁ + μ₂).exists_isProbabilityMeasure_forall_subset_Ioi
   refine ⟨F, hF, hF0, ?_, ?_⟩
   · have hsum := hμ₁.add hμ₂
     rw [add_zero] at hsum
     refine hsum.congr' ?_
     filter_upwards [eventually_ge_atTop (x₁ : ℝ)] with x hx
     have hsub : {p : ℝ≥0 | x < p} ⊆ Ioi x₁ := fun p hp ↦ by exact_mod_cast hx.trans_lt hp
-    rw [← mul_add, tailFn_def F, hFμ _ hsub
-      (measurableSet_lt measurable_const measurable_coe_nnreal_real), measureReal_add_apply,
-      tailFn_def, tailFn_def]
+    rw [← mul_add, tailFn_def F, measureReal_def, hFμ _ hsub, ← measureReal_def,
+      measureReal_add_apply, tailFn_def, tailFn_def]
   · refine hφ.tendsto_atTop.frequently (Eventually.frequently ?_)
     filter_upwards [(hxs.comp hφ.tendsto_atTop).eventually_gt_atTop (x₁ : ℝ)]
       with k (hk : (x₁ : ℝ) < xs (φ k))
     have hset : {p : ℝ≥0 | (p : ℝ) = xs (φ k)} = {(xs (φ k)).toNNReal} := by
       ext p
-      rw [mem_ofPred_eq, mem_singleton_iff, ← hcoe k, NNReal.coe_inj, Real.toNNReal_coe]
+      rw [mem_ofPred_eq, mem_singleton_iff, ← NNReal.coe_inj, hcoe]
     have hmem : (xs (φ k)).toNNReal ∈ Ioi x₁ := by
       rw [mem_Ioi, ← NNReal.coe_lt_coe, hcoe]
       exact hk
     have hle := hatom k
     rw [hcoe] at hle
-    rw [hset, hFμ _ (singleton_subset_iff.2 hmem) (measurableSet_singleton _),
+    rw [hset, measureReal_def, hFμ _ (singleton_subset_iff.2 hmem), ← measureReal_def,
       measureReal_add_apply]
     calc εs (φ k) / A (xs (φ k)) ≤ max (εs (φ k)) 0 / A (xs (φ k)) := by
           gcongr

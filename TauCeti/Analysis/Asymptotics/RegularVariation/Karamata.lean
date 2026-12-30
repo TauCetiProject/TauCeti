@@ -383,7 +383,7 @@ theorem IsRegularlyVarying.eventually_integrableOn_Ioi (h : IsRegularlyVarying �
     (h.eventually_rpow_le_and_le_rpow hU (by linarith : 0 < (-1 - ρ) / 2)))
   filter_upwards [eventually_ge_atTop x₀, eventually_gt_atTop 0] with x hx hx0
   refine (integrableOn_Ioi_rpow_of_lt (by linarith : ρ + (-1 - ρ) / 2 < -1) hx0).mono'
-    hU.aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_))
+    hU.aestronglyMeasurable (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_)
   obtain ⟨hpos, -, hle⟩ := hx₀ t (hx.trans (mem_Ioi.1 ht).le)
   rwa [Real.norm_of_nonneg hpos.le]
 
@@ -399,10 +399,10 @@ private theorem tendsto_integral_Ioi_div_mul_self (h : IsRegularlyVarying ρ U) 
       (fun s ↦ 2 * s ^ (ρ + (-1 - ρ) / 2))
       (.of_forall fun x ↦ ((hU.comp (measurable_const_mul x)).div_const _).aestronglyMeasurable)
       ?_ ((integrableOn_Ioi_rpow_of_lt (by linarith) one_pos).const_mul 2)
-      ((ae_restrict_iff' measurableSet_Ioi).2
-        (.of_forall fun s hs ↦ h.tendsto_div s (one_pos.trans hs)))
+      (ae_restrict_of_forall_mem measurableSet_Ioi
+        fun s hs ↦ h.tendsto_div s (one_pos.trans hs))
     filter_upwards [eventually_ge_atTop x₀] with x hx
-    refine (ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun s (hs : 1 < s) ↦ ?_)
+    refine ae_restrict_of_forall_mem measurableSet_Ioi fun s (hs : 1 < s) ↦ ?_
     have hx0 := hx₀.trans_le hx
     have hxs : x₀ ≤ x * s := hx.trans (le_mul_of_one_le_right hx0.le hs.le)
     rw [Real.norm_of_nonneg (div_pos (hpos _ hxs) (hpos x hx)).le]
@@ -412,8 +412,9 @@ private theorem tendsto_integral_Ioi_div_mul_self (h : IsRegularlyVarying ρ U) 
   rw [integral_Ioi_rpow_of_lt hρ one_pos, Real.one_rpow, neg_div, one_div, ← inv_neg] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
-  rw [MeasureTheory.integral_div, ← mul_one x, ← integral_comp_mul_left_Ioi' U 1 hx, mul_one,
-    smul_eq_mul, mul_div_mul_left _ _ hx.ne']
+  have hsubst : x * ∫ s in Ioi 1, U (x * s) = ∫ t in Ioi x, U t := by
+    simpa only [smul_eq_mul, mul_one] using integral_comp_mul_left_Ioi' U 1 hx
+  rw [MeasureTheory.integral_div, ← hsubst, mul_div_mul_left _ _ hx.ne']
 
 /-- **Karamata's theorem** for integrals over `(x, ∞)`: if `U` is measurable and regularly varying
 with index `ρ < -1`, then `x * U x / ∫ t in Ioi x, U t → -(ρ + 1)`. -/
