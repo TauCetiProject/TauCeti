@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.DistinctTriples
-public import TauCeti.Geometry.Manifold.Instances.OnePoint.SimpleSphere
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Moduli
 import TauCeti.Geometry.Manifold.Instances.OnePoint.IncidenceSlice
-import TauCeti.Geometry.Manifold.Instances.OnePoint.UnparametrizedMap
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.JHolomorphic.TransverseIncidence
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -32,14 +30,13 @@ codimension two, transverse to `u` at `b i`.
 
 If `u` has trivial stabilizer, then `v ↦ [v]` is an open embedding of the slice into `𝓜`, and
 `(v, z) ↦ [v, z]` is an open embedding of the product of the slice with the sphere into the space of
-one-marked spheres over `𝓜` (`TauCeti.exists_isOpen_isOpenEmbedding_quotientMk_sphere`). A simple
-sphere has trivial stabilizer, and it is immersed at all but finitely many points, so it has such
-slices for a suitable triple `b` and suitable functions `ρ i`
-(`TauCeti.IsSimpleSphere.stabilizer_eq_bot`,
-`TauCeti.IsSimpleSphere.exists_distinctTriples_bijective_mfderiv`). In particular the moduli space
-`ω.areaSphereModuli J a` of spheres of given area and the one-marked moduli space
-`ω.areaMarkedSphereModuli J a` have such charts at every simple sphere
-(`TauCeti.SmoothTwoForm.exists_isOpen_isOpenEmbedding_quotientMk_areaSphereModuli`).
+one-marked spheres over `𝓜` (`TauCeti.exists_isOpen_isOpenEmbedding_quotientMk_sphere`). A
+nonconstant pseudoholomorphic sphere is immersed at all but finitely many points, so it always has
+such `b` and `ρ i` (`TauCeti.exists_distinctTriples_bijective_mfderiv_of_isPseudoholomorphic`). In
+particular the moduli space `ω.areaSphereModuli J a` of spheres of given area and the one-marked
+moduli space `ω.areaMarkedSphereModuli J a` have such charts at every sphere of trivial stabilizer
+(`TauCeti.SmoothTwoForm.exists_isOpen_isOpenEmbedding_quotientMk_areaSphereModuli`). This applies to
+simple spheres, by `TauCeti.IsSimpleSphere.stabilizer_eq_bot`.
 
 The slices consist of smooth maps with the compact-open topology, and no transversality of the
 linearized Cauchy–Riemann operator is assumed. The statement is topological: the reparametrization
@@ -58,10 +55,10 @@ compact-open topology are close in `C¹`
 * `TauCeti.exists_isOpen_isOpenEmbedding_quotientMk_sphere`: slices cut out by three transverse
   conditions of codimension two chart spaces of unparametrized and one-marked pseudoholomorphic
   spheres.
-* `TauCeti.IsSimpleSphere.exists_distinctTriples_bijective_mfderiv`: a simple pseudoholomorphic
-  sphere is transverse to such conditions at three points.
+* `TauCeti.exists_distinctTriples_bijective_mfderiv_of_isPseudoholomorphic`: a nonconstant
+  pseudoholomorphic sphere is transverse to such conditions at three points.
 * `TauCeti.SmoothTwoForm.exists_isOpen_isOpenEmbedding_quotientMk_areaSphereModuli`: charts of the
-  moduli spaces of spheres of given area at a simple sphere.
+  moduli spaces of spheres of given area at a sphere of trivial stabilizer.
 
 ## References
 
@@ -128,12 +125,12 @@ theorem exists_isOpen_isOpenEmbedding_quotientMk_sphere
     fun v hv ↦ ⟨((hζ _ hv).2 _ (hζ _ hv).1).2 rfl, fun z hz ↦ ((hζ _ hv).2 z hz).1⟩⟩
 
 omit [TopologicalSpace.MetrizableSpace M] in
-/-- **A simple pseudoholomorphic sphere is transverse to codimension-two conditions at three
-points.** A smooth simple `J`-holomorphic sphere `u` is immersed at three distinct points `b i`, and
-for each there is a map `ρ i` to `ℂ`, smooth at `u (b i)`, such that the derivative of `ρ i ∘ u` at
-`b i` is bijective. -/
-theorem IsSimpleSphere.exists_distinctTriples_bijective_mfderiv {u : OnePoint ℂ → M}
-    (hs : IsSimpleSphere u) (hu : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) u)
+/-- **A nonconstant pseudoholomorphic sphere is transverse to codimension-two conditions at three
+points.** A smooth nonconstant `J`-holomorphic sphere `u` is immersed at three distinct points
+`b i`, and for each there is a map `ρ i` to `ℂ`, smooth at `u (b i)`, such that the derivative of
+`ρ i ∘ u` at `b i` is bijective. The sphere may be multiply covered. -/
+theorem exists_distinctTriples_bijective_mfderiv_of_isPseudoholomorphic {u : OnePoint ℂ → M}
+    (hne : ∃ z w, u z ≠ u w) (hu : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u) :
     ∃ (b : distinctTriples ℂ) (ρ : Fin 3 → M → ℂ), ∀ i,
       ContMDiffAt I 𝓘(ℝ, ℂ) (⊤ : ℕ∞) (ρ i) (u ((b : Fin 3 → OnePoint ℂ) i)) ∧
@@ -141,7 +138,7 @@ theorem IsSimpleSphere.exists_distinctTriples_bijective_mfderiv {u : OnePoint �
   -- The points at which `u` is not immersed are finitely many.
   have hinf : {z | mfderiv 𝓘(ℝ, ℂ) I u z = 0}ᶜ.Infinite :=
     (finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic (hu.of_le (by simp)) hJu
-      hs.nonconstant).infinite_compl
+      hne).infinite_compl
   let e := hinf.natEmbedding
   let b : Fin 3 → OnePoint ℂ := fun i ↦ e i
   have hb : Injective b := Subtype.val_injective.comp (e.injective.comp Fin.val_injective)
@@ -150,16 +147,19 @@ theorem IsSimpleSphere.exists_distinctTriples_bijective_mfderiv {u : OnePoint �
     ((hJu.isPseudoholomorphicAt (b i)).injective_mfderiv_iff_ne_zero.2 (e i).property)
   exact ⟨⟨b, mem_distinctTriples.2 hb⟩, ρ, hρ⟩
 
-/-- **Charts of the moduli spaces of spheres of given area at a simple sphere.** Let `ω` be a closed
-two-form on a closed manifold and let `u` be a smooth simple `J`-holomorphic sphere of area `a`. For
-suitable distinct points `b i` of the sphere and maps `ρ i` to `ℂ`, smooth at `u (b i)`, such that
-the derivative of `ρ i ∘ u` at `b i` is bijective, the smooth `J`-holomorphic spheres `v` of area
-`a` near `u` with `ρ i (v (b i)) = ρ i (u (b i))` for all `i` form a chart of the moduli space of
-unparametrized `J`-holomorphic spheres of area `a`, by `v ↦ [v]`, and the product of this slice with
-the sphere is a chart of the one-marked moduli space, by `(v, z) ↦ [v, z]`. -/
+/-- **Charts of the moduli spaces of spheres of given area at a sphere of trivial stabilizer.** Let
+`ω` be a closed two-form on a closed manifold and let `u` be a smooth `J`-holomorphic sphere of area
+`a` with trivial stabilizer in `PSL(2, ℂ)`. For suitable distinct points `b i` of the sphere and
+maps `ρ i` to `ℂ`, smooth at `u (b i)`, such that the derivative of `ρ i ∘ u` at `b i` is bijective,
+the smooth `J`-holomorphic spheres `v` of area `a` near `u` with `ρ i (v (b i)) = ρ i (u (b i))` for
+all `i` form a chart of the moduli space of unparametrized `J`-holomorphic spheres of area `a`, by
+`v ↦ [v]`, and the product of this slice with the sphere is a chart of the one-marked moduli space,
+by `(v, z) ↦ [v, z]`. For a simple sphere, `hfree` is
+`TauCeti.IsSimpleSphere.stabilizer_eq_bot`. -/
 theorem SmoothTwoForm.exists_isOpen_isOpenEmbedding_quotientMk_areaSphereModuli [CompactSpace M]
     {ω : SmoothTwoForm I M} (hω : ω.IsClosed) {a : ℝ}
-    (hu : Quotient.mk _ u ∈ ω.areaSphereModuli J a) (hs : IsSimpleSphere u) :
+    (hu : Quotient.mk _ u ∈ ω.areaSphereModuli J a)
+    (hfree : MulAction.stabilizer PSL(2, ℂ) u = ⊥) :
     ∃ (b : distinctTriples ℂ) (ρ : Fin 3 → M → ℂ),
       (∀ i, ContMDiffAt I 𝓘(ℝ, ℂ) (⊤ : ℕ∞) (ρ i) (u ((b : Fin 3 → OnePoint ℂ) i)) ∧
         Bijective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (ρ i ∘ u) ((b : Fin 3 → OnePoint ℂ) i))) ∧
@@ -176,10 +176,11 @@ theorem SmoothTwoForm.exists_isOpen_isOpenEmbedding_quotientMk_areaSphereModuli 
               (⟨Quotient.mk _ p, p.property.1⟩ : ω.areaMarkedSphereModuli J a)) := by
   have h𝓜 (v : NonconstantMap (OnePoint ℂ) M) (hv : Quotient.mk _ v ∈ ω.areaSphereModuli J a) :=
     (mk_mem_areaSphereModuli_iff hω).1 hv
-  obtain ⟨b, ρ, hρ⟩ := hs.exists_distinctTriples_bijective_mfderiv (h𝓜 u hu).1 (h𝓜 u hu).2.1
+  obtain ⟨b, ρ, hρ⟩ := exists_distinctTriples_bijective_mfderiv_of_isPseudoholomorphic
+    u.exists_apply_ne (h𝓜 u hu).1 (h𝓜 u hu).2.1
   exact ⟨b, ρ, hρ, exists_isOpen_isOpenEmbedding_quotientMk_sphere
     (fun v hv ↦ ⟨(h𝓜 v hv).1, (h𝓜 v hv).2.1⟩)
-    (fun _ ↦ SmoothTwoForm.forget_mem_areaSphereModuli_iff.2) hu hs.stabilizer_eq_bot b
+    (fun _ ↦ SmoothTwoForm.forget_mem_areaSphereModuli_iff.2) hu hfree b
     (fun i ↦ (hρ i).1.of_le (by simp)) fun i ↦ (hρ i).2⟩
 
 end TauCeti
