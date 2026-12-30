@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.TwoForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!
 # Kernels of pulled-back smooth two-forms
@@ -31,12 +32,14 @@ nondegenerate at `g • y` exactly when it is nondegenerate at `y`
 under a diffeomorphism (`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_diffeomorph_iff`).
 
 The pullback of a smooth two-form along a `C¹` map is continuous
-(`TauCeti.SmoothTwoForm.isSmoothForm_mpullback`).
+(`TauCeti.SmoothTwoForm.isSmoothForm_mpullback`). The pullback of a constant two-form along a map
+on an open subset of a normed space evaluates through the Fréchet derivative of the map
+(`TauCeti.SmoothTwoForm.eval₂_mpullback_const`).
 -/
 
 public section
 
-open Function
+open Function TopologicalSpace
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -124,5 +127,18 @@ theorem nondegenerate_bilinFormAt_diffeomorph_iff (φ : Z ≃ₘ⟮I, I⟯ Z) {�
 theorem isSmoothForm_mpullback {η : SmoothTwoForm J Q} (hp : ContMDiff I J 1 p) :
     IsSmoothForm I 0 (mpullback I J p η.val) :=
   ((SmoothForm.isSmoothForm η).of_le (by simp)).mpullback (by simpa using hp)
+
+/-- The pullback of a constant two-form along a map `ψ` on an open subset of a normed space
+evaluates through the Fréchet derivative of `ψ`. -/
+theorem eval₂_mpullback_const {V X : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {Ω : X →L[ℝ] X →L[ℝ] ℝ} (hΩ : ∀ v, Ω v v = 0)
+    {ψ : V → X} {U : Opens V} (hψ : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, X) ∞ (ψ ∘ (Subtype.val : U → V))) (y : U)
+    (v w : TangentSpace 𝓘(ℝ, V) y) :
+    SmoothBundleForm.eval₂ (SmoothForm.mpullback _ hψ (const Ω)) y v w =
+      Ω (fderiv ℝ ψ y v) (fderiv ℝ ψ y w) := by
+  rw [SmoothForm.eval₂_mpullback, Manifold.mfderiv_comp_subtype_val_apply_eq_fderiv,
+    Manifold.mfderiv_comp_subtype_val_apply_eq_fderiv]
+  -- `NormedSpace.fromTangentSpace` on `X` is the identity, by definition of the tangent spaces.
+  exact const_model_apply Ω hΩ _ _ _
 
 end TauCeti.SmoothTwoForm
