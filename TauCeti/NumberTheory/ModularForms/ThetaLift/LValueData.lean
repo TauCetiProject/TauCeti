@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.FrameIndex
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Line
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.GeneralLinearGroup
 
 /-!
 # Lift data from `U(1)` to a definite unitary group
@@ -231,15 +232,6 @@ theorem mem_chosenLevel_iff {g : finiteAdelicUnitaryGroup E Unit} :
   simp only [chosenLevel_def, mem_residueLevel_iff, Subgroup.mem_bot, funext_iff,
     integralAdelicUnitaryGroup.residuePi_apply, Pi.one_apply, Subtype.forall]
 
-omit [IsCMField E] in
-/-- The order of `∏_{w ∈ S} GL₁(k_w)` over a finite set `S` of places is `∏_{w ∈ S} (q_w - 1)`. -/
-private theorem natCard_pi_GL_unit_residueField (S : Finset (HeightOneSpectrum (𝓞 E))) :
-    Nat.card ((w : S) → GL Unit (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))) =
-      ∏ w ∈ S, (w.asIdeal.absNorm - 1) := by
-  simp only [Nat.card_pi, natCard_GL_of_unique,
-    HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm]
-  exact Finset.prod_coe_sort S fun w ↦ w.asIdeal.absNorm - 1
-
 /-- The index `[K° : J_X]` of the principal level of `U(1)` at the chosen places is
 `∏_{w ∈ X.chosen} (q_w - 1)`, where `q_w = w.asIdeal.absNorm`. -/
 theorem relIndex_chosenLevel :
@@ -250,12 +242,13 @@ theorem relIndex_chosenLevel :
       (X.descentPair.mem_levelPlaces.mpr (.inl i.property))
       (h ▸ X.descentPair.mem_levelPlaces.mpr (.inl j.property))
   rw [chosenLevel_def, relIndex_residueLevel Subtype.val_injective hconj, Subgroup.index_bot,
-    natCard_pi_GL_unit_residueField]
+    natCard_pi_GL_residueField_adicCompletionIntegers_of_unique]
 
 /-- The index of `X.chosenLevel` in the integral points is nonzero, as a complex number. -/
 private theorem cast_relIndex_chosenLevel_ne_zero :
     (X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) : ℂ) ≠ 0 := by
-  rw [relIndex_chosenLevel, ← natCard_pi_GL_unit_residueField]
+  rw [relIndex_chosenLevel,
+    ← natCard_pi_GL_residueField_adicCompletionIntegers_of_unique (K := E) (n := Unit)]
   exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
 
 /-- The index `[K° : K_{O_X}]` of the level of `X.descentPair` in the integral points of `U(n)`
@@ -267,7 +260,8 @@ theorem relIndex_levelGroup :
   have hq (w : HeightOneSpectrum (𝓞 E)) : 1 < w.asIdeal.absNorm :=
     Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
   have h := X.descentPair.relIndex_levelGroup_mul_natCard
-  simp only [index_stabilizer_submatrix_one, natCard_pi_GL_unit_residueField,
+  simp only [index_stabilizer_submatrix_one,
+    natCard_pi_GL_residueField_adicCompletionIntegers_of_unique,
     Fintype.card_unit, Fintype.card_fin, Finset.prod_range_one, pow_zero, Fintype.prod_sum_type,
     columnFixingPlaces_inl, columnFixingPlaces_inr,
     HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm] at h
@@ -315,7 +309,8 @@ theorem blockMeanSquare_eq_prod :
         X.chosenLevel.relIndex (integralAdelicUnitaryGroup E Unit) := by
     rw [DescentPair.blockMass_def, Nat.card_fun,
       DescentPair.natCard_quotient_completedIdeal_levelModulus, relIndex_chosenLevel,
-      natCard_pi_GL_unit_residueField, natCard_pi_GL_unit_residueField]
+      natCard_pi_GL_residueField_adicCompletionIntegers_of_unique,
+      natCard_pi_GL_residueField_adicCompletionIntegers_of_unique]
     simp [hcast, HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm]
   rw [blockMeanSquare_def, hmass, div_mul_cancel₀ _ hindex, Finset.prod_inv_distrib,
     Finset.prod_pow, Finset.prod_div_distrib, mul_pow,

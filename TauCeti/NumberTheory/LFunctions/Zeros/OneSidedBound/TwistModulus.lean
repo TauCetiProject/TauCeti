@@ -99,6 +99,8 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 
 local notation "E" => P.hostField (22 * D.e)
 
+section
+
 variable [IsCMField (P.hostField (22 * D.e))]
 
 /-- The twist modulus `𝔪_c(ξ)` of admissible data `D`, a twist `ξ` at level `D.p₀ * D.p₁ * D.N`,
@@ -158,6 +160,8 @@ theorem conjPlace_ne_of_mem_union {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ 
   HeightOneSpectrum.conjPlace_notMem_of_disjoint
     (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) hv (h.symm ▸ hw)
 
+end
+
 /-- The conjugate of a place in the disjoint union of the auxiliary places of `D` and the places of
 a twist at level `p₀ p₁ N` is not in this union. -/
 theorem conjPlace_notMem_disjUnion {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
@@ -168,7 +172,6 @@ theorem conjPlace_notMem_disjUnion {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁
       (D.disjoint_auxiliaryPrimePlaces_modulus ξ) := fun h ↦
   D.conjPlace_ne_of_mem_union ξ (by simpa using hw) (by simpa using h) rfl
 
-omit [IsCMField (P.hostField (22 * D.e))] in
 /-- On a finite set `S` of places, the product of `ω ^ j` and the residue characters of a tame
 character `χ`, each extended by `1` to `S`, is `ω_w ^ j` times the residue character of `χ` at `w`;
 here `ω_w = 1` off the auxiliary places and the residue character of `χ` is `1` off its modulus. -/
@@ -185,6 +188,8 @@ theorem extendTamePart_mul_extendTamePart_apply {Q S : Finset (HeightOneSpectrum
     · rw [CMType.extendTamePart_of_notMem w hw, D.completedAuxiliaryResidueChar_of_notMem hw,
         one_pow]
   · by_cases hw : w.val ∈ Q <;> simp [hw]
+
+variable [IsCMField (P.hostField (22 * D.e))]
 
 /-- For `c ≠ 0`, the prime ideals dividing `D.twistModulus ξ c` are precisely the auxiliary
 places of `D` together with the places in `ξ.modulus`. -/
