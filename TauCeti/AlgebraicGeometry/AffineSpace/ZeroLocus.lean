@@ -69,12 +69,9 @@ variable {Y} in
 @[reassoc]
 lemma zeroSection_map {Y' : Scheme.{u}} (f : Y' ⟶ Y) :
     zeroSection n Y' ≫ map n f = f ≫ zeroSection n Y := by
-  refine hom_ext ?_ fun i ↦ ?_
-  · rw [Category.assoc, Category.assoc, map_over, zeroSection_over_assoc, zeroSection_over,
-      Category.comp_id]
-  · rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, ConcreteCategory.comp_apply,
-      ConcreteCategory.comp_apply, map_appTop_coord, zeroSection_appTop_coord,
-      zeroSection_appTop_coord, map_zero]
+  rw [zeroSection_def, zeroSection_def, homOfVector_comp_map, comp_homOfVector, Category.id_comp,
+    Category.comp_id, homOfVector_inj]
+  exact ⟨rfl, funext fun _ ↦ (map_zero _).symm⟩
 
 end ZeroSection
 

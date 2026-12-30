@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Basic
+import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Lift
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
 
@@ -80,13 +81,10 @@ lemma deformationSpaceMap_appTop_parameter :
 lemma deformationSpaceMap_toAffineLine :
     I.deformationSpaceMap g ≫ I.deformationSpaceToAffineLine =
       (I.comap g).deformationSpaceToAffineLine ≫ AffineSpace.map (ULift.{u} Unit) g := by
-  refine AffineSpace.hom_ext ?_ fun i ↦ ?_
-  · rw [Category.assoc, Category.assoc, deformationSpaceToAffineLine_over, AffineSpace.map_over,
-      deformationSpaceToAffineLine_over_assoc, deformationSpaceMap_toBase]
-  · rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, ConcreteCategory.comp_apply,
-      ConcreteCategory.comp_apply, AffineSpace.map_appTop_coord,
-      deformationSpaceToAffineLine_appTop_coord, deformationSpaceToAffineLine_appTop_coord,
-      deformationSpaceMap_appTop_parameter]
+  rw [deformationSpaceToAffineLine_eq_homOfVector, deformationSpaceToAffineLine_eq_homOfVector,
+    AffineSpace.homOfVector_comp_map, AffineSpace.comp_homOfVector, deformationSpaceMap_toBase,
+    AffineSpace.homOfVector_inj]
+  exact ⟨rfl, funext fun _ ↦ I.deformationSpaceMap_appTop_parameter g⟩
 
 /-- **Base change of the deformation space.** If the parameter is a nonzerodivisor on `M(I) ×_Y Y'`,
 then this fibre product is the deformation space of the pullback of `I` to `Y'`. -/
