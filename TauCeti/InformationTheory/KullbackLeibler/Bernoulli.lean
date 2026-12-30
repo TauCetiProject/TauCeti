@@ -66,8 +66,9 @@ Fano's inequality.
 * `MeasureTheory.Measure.mem_klBin_domain_of_absolutelyContinuous`: for probability measures
   `μ ≪ ν` and any set `s`, the pair `(μ.real s, ν.real s)` lies in the domain of joint
   convexity of `klBin`.
-* `TauCeti.ofReal_klBin_le_klDiv_bernoulliMeasure`: `klBin` is at most the divergence of the
-  Bernoulli laws, for all parameters in `[0, 1]`.
+* `TauCeti.ofReal_klBin_le_klDiv_bernoulliMeasure`: `klBin p q` is at most the divergence of
+  `Ber(x, y, p)` from `Ber(x, y, q)` when some measurable set contains `x` but not `y`, for all
+  `p, q ∈ [0, 1]`.
 * `TauCeti.klDiv_bernoulliMeasure_le_iff`: the Donsker–Varadhan formula for Bernoulli laws on
   `Bool`, which also holds at the endpoints: the divergence of `Ber p` from `Ber q` is the least
   upper bound of `t p - log (1 + q (exp t - 1))` over real `t`.
@@ -314,9 +315,10 @@ theorem klDiv_bernoulliMeasure {x y : X} {s : Set X} (hs : MeasurableSet s) (hx 
   · simpa only [hgp] using klDiv_map_le (μ := bernoulliMeasure x y ⟨a, ha⟩)
       (ν := bernoulliMeasure x y ⟨b, Ioo_subset_Icc_self hb⟩) hg
 
-/-- The binary divergence, read in `ℝ≥0∞`, is at most the divergence of the two Bernoulli laws, for
-all parameters in `[0, 1]`. By `TauCeti.klDiv_bernoulliMeasure` this is an equality for
-`q ∈ (0, 1)`; for `q ∈ {0, 1}` the left side is `0`. -/
+/-- If some measurable set `s` contains `x` but not `y`, the binary divergence `klBin p q`, read in
+`ℝ≥0∞`, is at most the divergence of `Ber(x, y, p)` from `Ber(x, y, q)`, for all `p, q ∈ [0, 1]`.
+By `TauCeti.klDiv_bernoulliMeasure` this is an equality for `q ∈ (0, 1)`; for `q ∈ {0, 1}` the left
+side is `0`. -/
 theorem ofReal_klBin_le_klDiv_bernoulliMeasure {x y : X} {s : Set X} (hs : MeasurableSet s)
     (hx : x ∈ s) (hy : y ∉ s) (p q : I) :
     ENNReal.ofReal (klBin p q) ≤ klDiv (bernoulliMeasure x y p) (bernoulliMeasure x y q) := by
@@ -325,10 +327,6 @@ theorem ofReal_klBin_le_klDiv_bernoulliMeasure {x y : X} {s : Set X} (hs : Measu
   · rw [not_or] at hq
     exact (klDiv_bernoulliMeasure hs hx hy p.property
       ⟨q.property.1.lt_of_ne' hq.1, q.property.2.lt_of_ne hq.2⟩).ge
-
-/-- `1 + p (exp t - 1)`, the moment generating function of a Bernoulli law, is positive. -/
-private lemma one_add_mul_exp_sub_one_pos (p : I) (t : ℝ) : 0 < 1 + (p : ℝ) * (exp t - 1) := by
-  linarith [Probability.mgf_id_bernoulliMeasure p t ▸ Probability.mgf_id_bernoulliMeasure_pos p t]
 
 /-- **The Donsker–Varadhan inequality for a `[0, 1]`-valued function**, in terms of its means only:
 `t ∫ g dμ - log (1 + (∫ g dν) (exp t - 1)) ≤ klDiv μ ν` for every real `t`. The logarithm is the
@@ -368,9 +366,11 @@ theorem klDiv_bernoulliMeasure_le_iff {p q : I} {c : ℝ≥0∞} :
       rw [exp_sub]
       field_simp
       ring
+    have hpos : 0 < 1 + (q : ℝ) * (exp (f true - f false) - 1) :=
+      (convex_Ioi 0).add_smul_sub_mem (mem_Ioi.2 one_pos) (mem_Ioi.2 (exp_pos _)) q.property
     convert h (f true - f false) using 2
     simp only [integral_bernoulliMeasure, smul_eq_mul]
-    rw [hsplit, log_mul (exp_pos _).ne' (one_add_mul_exp_sub_one_pos _ _).ne', log_exp]
+    rw [hsplit, log_mul (exp_pos _).ne' hpos.ne', log_exp]
     ring
 
 /-- **Data processing to the mean of a `[0, 1]`-valued function.** If `g` has means `p` under `μ`
@@ -401,6 +401,8 @@ theorem klDiv_bernoulliMeasure_le_of_isGLB {ι : Sort*} {a b : ι → I} {p q : 
   have key (i : ι) (t : ℝ) : t * a i - log (1 + b i * (exp t - 1)) ≤ c.toReal :=
     (ENNReal.ofReal_le_iff_le_toReal hc).1 (klDiv_bernoulliMeasure_le_iff.1 (h i) t)
   refine klDiv_bernoulliMeasure_le_iff.2 fun t ↦ (ENNReal.ofReal_le_iff_le_toReal hc).2 ?_
+  have hpos (r : I) : 0 < 1 + (r : ℝ) * (exp t - 1) :=
+    (convex_Ioi 0).add_smul_sub_mem (mem_Ioi.2 one_pos) (mem_Ioi.2 (exp_pos t)) r.property
   rcases lt_trichotomy t 0 with ht | rfl | ht
   · -- For `t < 0` the objective increases with `b i`, which may be replaced by `q ≤ b i`; what
     -- remains is a lower bound on every `a i`.
@@ -408,8 +410,7 @@ theorem klDiv_bernoulliMeasure_le_of_isGLB {ι : Sort*} {a b : ι → I} {p q : 
       rintro _ ⟨i, rfl⟩
       rw [div_le_iff_of_neg ht]
       have : log (1 + b i * (exp t - 1)) ≤ log (1 + q * (exp t - 1)) :=
-        log_le_log (one_add_mul_exp_sub_one_pos _ _)
-          (by nlinarith [hq.1 (mem_range_self i), exp_lt_one_iff.2 ht])
+        log_le_log (hpos _) (by nlinarith [hq.1 (mem_range_self i), exp_lt_one_iff.2 ht])
       linarith [key i t, mul_comm t (a i : ℝ)]
     rw [div_le_iff_of_neg ht] at h1
     linarith
@@ -419,11 +420,9 @@ theorem klDiv_bernoulliMeasure_le_of_isGLB {ι : Sort*} {a b : ι → I} {p q : 
     have he : 0 < exp t - 1 := sub_pos.2 (one_lt_exp_iff.2 ht)
     have h1 : (exp (t * p - c.toReal) - 1) / (exp t - 1) ≤ q := hq.2 <| by
       rintro _ ⟨i, rfl⟩
-      rw [div_le_iff₀ he, sub_le_iff_le_add',
-        ← le_log_iff_exp_le (one_add_mul_exp_sub_one_pos _ _)]
+      rw [div_le_iff₀ he, sub_le_iff_le_add', ← le_log_iff_exp_le (hpos _)]
       linarith [key i t, mul_le_mul_of_nonneg_left (hp.1 (mem_range_self i)) ht.le]
-    rw [div_le_iff₀ he, sub_le_iff_le_add',
-      ← le_log_iff_exp_le (one_add_mul_exp_sub_one_pos _ _)] at h1
+    rw [div_le_iff₀ he, sub_le_iff_le_add', ← le_log_iff_exp_le (hpos _)] at h1
     linarith
 
 end Bernoulli
@@ -559,8 +558,9 @@ theorem ofReal_klBin_le_klDiv {X : Type*} [MeasurableSpace X] (P Q : Measure X)
 /-- **Data processing to the mean of a `[0, 1]`-valued function**, for the binary divergence:
 `ENNReal.ofReal (klBin (∫ g ∂P) (∫ g ∂Q)) ≤ klDiv P Q` for probability measures `P`, `Q`. It is
 enough that `g` be measurable and have values in `[0, 1]` almost everywhere for `Q`. For the
-indicator of an event this is `MeasureTheory.Measure.ofReal_klBin_le_klDiv`; as there, the left side
-is `0` when the mean under `Q` is `0` or `1`. -/
+indicator of an event this is `MeasureTheory.Measure.ofReal_klBin_le_klDiv`. If the mean under `P`
+is in `[0, 1]`, as it is when `P ≪ Q`, the left side is `0` when the mean under `Q` is `0` or
+`1`. -/
 theorem ofReal_klBin_integral_le_klDiv {X : Type*} [MeasurableSpace X] (P Q : Measure X)
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {g : X → ℝ} (hg : AEMeasurable g Q)
     (h01 : ∀ᵐ x ∂Q, g x ∈ Icc 0 1) :
