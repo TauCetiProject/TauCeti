@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
+public import TauCeti.Geometry.Lie.Tangent.Bracket
 public import TauCeti.Analysis.Normed.Operator.Exponential
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Lie.Derivation.NormedExp
@@ -96,10 +97,7 @@ theorem hasDerivAt_tangentAd_mulInvariantExp_smul_apply
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     let f : ℝ → E := fun s => (show E from tangentAd (I := I)
       (mulInvariantExp (I := I) (G := G) (s • X)) Y)
-    HasDerivAt f
-      ((Module.End.toContinuousLinearMap E)
-        ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-          (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X)) (f t)) t := by
+    HasDerivAt f (GroupLieAlgebra.bracketCLM I G X (f t)) t := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   dsimp only
   let f : ℝ → E := fun s => (show E from tangentAd (I := I)
@@ -143,13 +141,7 @@ theorem hasDerivAt_tangentAd_mulInvariantExp_smul_apply
     exact (one_smul ℝ (show E from LieAlgebra.ad ℝ (GroupLieAlgebra I G) X
       (show GroupLieAlgebra I G from f t))).symm
   rw [← hshift] at hderiv
-  -- Fold the local orbit and bounded adjoint operator back into the theorem's target.
-  change HasDerivAt f
-    ((Module.End.toContinuousLinearMap E)
-      ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-        (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X)) (f t)) t
-  apply hderiv.congr_deriv
-  rfl
+  exact hderiv.congr_deriv (GroupLieAlgebra.bracketCLM_apply I G X (f t)).symm
 
 /-- **A linear map along a one-parameter adjoint orbit.** For a linear map `φ` from `𝔤` to a real
 normed space, the derivative of `t ↦ φ (Ad_{exp (t • X)} Y)` at `s` is `φ ⁅X, Ad_{exp (s • X)} Y⁆`.
@@ -164,8 +156,9 @@ theorem hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul
   -- `φ` as a continuous linear map on the model space `E`, to which `GroupLieAlgebra I G` reduces
   -- definitionally; the derivative of the orbit is stated on `E`.
   let Φ : E →L[ℝ] F := LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] F from φ)
-  exact Φ.hasFDerivAt.comp_hasDerivAt s
-    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y s)
+  exact (Φ.hasFDerivAt.comp_hasDerivAt s
+    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y s)).congr_deriv
+      (congrArg φ (GroupLieAlgebra.bracketCLM_apply I G X _))
 
 /-- At `t = 0`, the derivative of `t ↦ φ (Ad_{exp (t • X)} Y)` is `φ ⁅X, Y⁆`. -/
 theorem hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul_zero
@@ -183,24 +176,17 @@ exponential of `ad X`. -/
 theorem tangentAd_mulInvariantExp_apply (X Y : GroupLieAlgebra I G) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     (show E from tangentAd (I := I) (mulInvariantExp (I := I) (G := G) X) Y) =
-      NormedSpace.exp
-        ((Module.End.toContinuousLinearMap E)
-          ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-            (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X)))
-        (show E from Y) := by
+      NormedSpace.exp (GroupLieAlgebra.bracketCLM I G X) (show E from Y) := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   dsimp only
-  let A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X))
+  let A := GroupLieAlgebra.bracketCLM I G X
   -- `GroupLieAlgebra I G` is definitionally the model space `E`, while the normed operator
   -- exponential is stated on `E`; the explicit ascriptions expose that boundary.
   let f : ℝ → E := fun t => (show E from tangentAd (I := I)
     (mulInvariantExp (I := I) (G := G) (t • X)) Y)
   let g : ℝ → E := fun t => NormedSpace.exp (t • A) (show E from Y)
-  have hf (t : ℝ) : HasDerivAt f (A (f t)) t := by
-    simpa only [f, A] using
-      hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y t
+  have hf (t : ℝ) : HasDerivAt f (A (f t)) t :=
+    hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y t
   have hg (t : ℝ) : HasDerivAt g (A (g t)) t :=
     (ContinuousLinearMap.hasDerivAt_exp_smul_apply A t (show E from Y)).congr_deriv
       (ContinuousLinearMap.apply_exp_smul_apply A t _).symm
@@ -229,29 +215,23 @@ theorem tangentAd_mulInvariantExp_smul_apply_eq_self_of_lie_eq_zero {X Y : Group
     tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • X)) Y = Y := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   dsimp only
-  let A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X))
-  -- `GroupLieAlgebra I G` is definitionally the model space `E`, and `A` is `ad X` read on `E`
-  -- through the identity conjugation, so applying `A` to `Y` is the bracket `⁅X, Y⁆` by
-  -- definitional unfolding of `Module.End.toContinuousLinearMap` and `LinearEquiv.conj`.
-  have hAY_eq_bracket : A (show E from Y) =
-      (show E from LieAlgebra.ad ℝ (GroupLieAlgebra I G) X Y) := by
-    rfl
-  -- The zeros of `GroupLieAlgebra I G` and of `E` coincide definitionally.
+  let A := GroupLieAlgebra.bracketCLM I G X
+  -- `A` is the bracket with `X`; the zeros of `GroupLieAlgebra I G` and of `E` coincide
+  -- definitionally.
   have hAY : A (show E from Y) = 0 := by
-    rw [hAY_eq_bracket, LieAlgebra.ad_apply, h]
+    rw [show A (show E from Y) = ⁅X, Y⁆ from GroupLieAlgebra.bracketCLM_apply I G X Y, h]
     rfl
   -- Restate the goal on `E`, which `GroupLieAlgebra I G` is definitionally, so that it matches
   -- the operator-exponential form `tangentAd_mulInvariantExp_apply`.
   change (show E from tangentAd (I := I)
     (mulInvariantExp (I := I) (G := G) (t • X)) Y) = (show E from Y)
-  rw [tangentAd_mulInvariantExp_apply]
-  simp only [map_smul]
-  -- Re-expose the definitionally equal model representatives so that the eigenvector identity
-  -- for the operator exponential matches this tangent-Lie-algebra goal; `Y` is an eigenvector of
-  -- `A` with eigenvalue `0`.
-  change NormedSpace.exp (t • A) (show E from Y) = (show E from Y)
+  -- `GroupLieAlgebra.bracketCLM I G` is linear; the ascription states this with `t • X` taken in
+  -- `E`, since a bare `map_smul` sees the scalar action of `GroupLieAlgebra I G` and does not
+  -- apply.
+  rw [tangentAd_mulInvariantExp_apply,
+    show GroupLieAlgebra.bracketCLM I G (t • X) = t • A from
+      (GroupLieAlgebra.bracketCLM I G).map_smul t X]
+  -- `Y` is an eigenvector of `A` with eigenvalue `0`.
   have hAY' : (t • A) (show E from Y) = (0 : ℝ) • (show E from Y) := by
     rw [smul_apply, hAY, smul_zero, zero_smul]
   rw [ContinuousLinearMap.exp_apply_of_apply_eq_smul _ hAY', NormedSpace.exp_zero, one_smul]
@@ -331,24 +311,10 @@ theorem _root_.LeftInvariantDerivation.Ad_lieExp (X : LeftInvariantDerivation I 
   let ε := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   -- The tangent-level operator `ad (ε X)`, read on the model space `E`.
-  let A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) (ε X)))
-  -- The isometric identification `e` used for the norm and the Lie equivalence `ε` used for the
-  -- bracket are the same evaluation at the identity, read in `E` and in `GroupLieAlgebra I G`.
-  have he : ∀ Z : LeftInvariantDerivation I G, (e Z : E) = ε Z := fun Z =>
-    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply Z
+  let A := GroupLieAlgebra.bracketCLM I G (ε X)
   have had : e.toContinuousLinearEquiv.conjContinuousAlgEquiv (LinearMap.toContinuousLinearMap
-      (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) = A := by
-    ext Y
-    rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply]
-    simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-      LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, LinearMap.coe_toContinuousLinearMap',
-      LieAlgebra.ad_apply]
-    rw [he, LieEquiv.map_lie, ← he (e.symm Y), e.apply_symm_apply]
-    -- `A Y` unfolds to the tangent bracket `⁅ε X, Y⁆`, `groupLieAlgebraEquivModelVectorSpace`
-    -- being the identity of `E`.
-    rfl
+      (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) = A :=
+    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad X
   -- Conjugate both sides by `e`: the exponential commutes with conjugation, the conjugate of
   -- `ad X` is `A`, and the conjugate of `Ad (lieExp X)` is the tangent adjoint of the exponential.
   apply e.toContinuousLinearEquiv.conjContinuousAlgEquiv.injective
