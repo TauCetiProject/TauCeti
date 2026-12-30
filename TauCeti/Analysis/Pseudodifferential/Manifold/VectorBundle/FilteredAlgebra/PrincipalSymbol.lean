@@ -17,9 +17,9 @@ pseudodifferential operators of real order `m` are submodules of the full symbol
 `Ψ^ℝ(E) / Ψ^{-∞}(E)` (`TauCeti.SectionClassicalFullSymbolAlgebra`). This file studies them and their
 principal symbols.
 
-* **The order filtration.** The submodules `S^m(E)`
-  (`TauCeti.sectionClassicalFullSymbolFiltration`) multiply by adding the orders, and
-  `S^(m - k)(E) ⊆ S^m(E)` for `k ∈ ℕ` (`TauCeti.sectionClassicalFullSymbolFiltration_le`). The full
+* **The full symbols of order `m`.** The submodules `S^m(E)`
+  (`TauCeti.sectionClassicalFullSymbolsOfOrder`) multiply by adding the orders, and
+  `S^(m - k)(E) ⊆ S^m(E)` for `k ∈ ℕ` (`TauCeti.sectionClassicalFullSymbolsOfOrder_le`). The full
   symbol map `Ψ^m(E) → S^m(E)` (`TauCeti.sectionClassicalFullSymbolOfOrder`) is surjective with
   kernel `Ψ^{-∞}(E)`.
 * **The principal symbol sequence.** The principal symbol descends to `S^m(E)`
@@ -54,20 +54,20 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   {m : ℝ}
 
-/-! ### The order filtration -/
+/-! ### The full symbols of order `m` -/
 
 variable (n M V E) in
 /-- The **full symbols of order `m`**, `S^m(E) = Ψ^m(E) / Ψ^{-∞}(E)`: the classes modulo order
 `-∞` of the classical operators of real order `m` on `E`. -/
-def sectionClassicalFullSymbolFiltration (m : ℝ) :
+def sectionClassicalFullSymbolsOfOrder (m : ℝ) :
     Submodule ℂ (SectionClassicalFullSymbolAlgebra n M V E) :=
   ((sectionClassicalPseudodifferentialOperators m).comap
     (sectionClassicalPseudodifferentialRealOrderAlgebra n M V E).val.toLinearMap).map
       (sectionClassicalFullSymbol n M V E).toLinearMap
 
-theorem mem_sectionClassicalFullSymbolFiltration_iff
+theorem mem_sectionClassicalFullSymbolsOfOrder_iff
     {a : SectionClassicalFullSymbolAlgebra n M V E} :
-    a ∈ sectionClassicalFullSymbolFiltration n M V E m ↔
+    a ∈ sectionClassicalFullSymbolsOfOrder n M V E m ↔
       ∃ P : sectionClassicalPseudodifferentialRealOrderAlgebra n M V E,
         P.val ∈ sectionClassicalPseudodifferentialOperators m ∧
           sectionClassicalFullSymbol n M V E P = a :=
@@ -75,22 +75,22 @@ theorem mem_sectionClassicalFullSymbolFiltration_iff
 
 /-- **The full symbol detects the order.** -/
 @[simp]
-theorem sectionClassicalFullSymbol_mem_filtration_iff
+theorem sectionClassicalFullSymbol_mem_fullSymbolsOfOrder_iff
     {P : sectionClassicalPseudodifferentialRealOrderAlgebra n M V E} :
-    sectionClassicalFullSymbol n M V E P ∈ sectionClassicalFullSymbolFiltration n M V E m ↔
+    sectionClassicalFullSymbol n M V E P ∈ sectionClassicalFullSymbolsOfOrder n M V E m ↔
       P.val ∈ sectionClassicalPseudodifferentialOperators m :=
   sectionClassicalFullSymbol_mem_map_comap_iff
     (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators m)
 
 /-- Full symbols of order `m - k`, `k ∈ ℕ`, have order `m`. -/
-theorem sectionClassicalFullSymbolFiltration_le {m' : ℝ} (k : ℕ) (hk : m' = m - k) :
-    sectionClassicalFullSymbolFiltration n M V E m' ≤
-      sectionClassicalFullSymbolFiltration n M V E m :=
+theorem sectionClassicalFullSymbolsOfOrder_le {m' : ℝ} (k : ℕ) (hk : m' = m - k) :
+    sectionClassicalFullSymbolsOfOrder n M V E m' ≤
+      sectionClassicalFullSymbolsOfOrder n M V E m :=
   Submodule.map_mono (Submodule.comap_mono (sectionClassicalPseudodifferentialOperators_le k hk))
 
 /-- Full symbols of orders `m` and `m'` multiply to a full symbol of order `m + m'`. -/
-instance instGradedMonoidSectionClassicalFullSymbolFiltration :
-    SetLike.GradedMonoid (sectionClassicalFullSymbolFiltration n M V E) :=
+instance instGradedMonoidSectionClassicalFullSymbolsOfOrder :
+    SetLike.GradedMonoid (sectionClassicalFullSymbolsOfOrder n M V E) :=
   haveI := GradedAlgebra.gradedMonoid_comap (sectionClassicalPseudodifferentialOperators (n := n)
     (M := M) (V := V) (E := E) (W := V) (F := E))
       (sectionClassicalPseudodifferentialRealOrderAlgebra n M V E).val
@@ -100,12 +100,12 @@ variable (n M V E m) in
 /-- The full symbol map `Ψ^m(E) → S^m(E)` on the operators of order `m`. -/
 def sectionClassicalFullSymbolOfOrder :
     sectionClassicalPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E) (W := V)
-      (F := E) m →ₗ[ℂ] sectionClassicalFullSymbolFiltration n M V E m :=
+      (F := E) m →ₗ[ℂ] sectionClassicalFullSymbolsOfOrder n M V E m :=
   ((sectionClassicalFullSymbol n M V E).toLinearMap ∘ₗ
     Submodule.inclusion
       (p' := Subalgebra.toSubmodule (sectionClassicalPseudodifferentialRealOrderAlgebra n M V E))
       fun _ hP ↦ mem_sectionClassicalPseudodifferentialRealOrderAlgebra_of_mem hP).codRestrict
-    _ fun P ↦ sectionClassicalFullSymbol_mem_filtration_iff.2 P.property
+    _ fun P ↦ sectionClassicalFullSymbol_mem_fullSymbolsOfOrder_iff.2 P.property
 
 @[simp]
 theorem coe_sectionClassicalFullSymbolOfOrder_apply
@@ -146,7 +146,7 @@ variable (n M V E m) in
 /-- The **principal symbol of a full symbol of order `m`**: the map `S^m(E) → S^m_hom(T*M \ 0;
 End E)` induced by the principal symbol of the operators of order `m`. -/
 def sectionClassicalFullSymbolPrincipalSymbol :
-    sectionClassicalFullSymbolFiltration n M V E m →ₗ[ℂ]
+    sectionClassicalFullSymbolsOfOrder n M V E m →ₗ[ℂ]
       sectionHomogeneousCotangentSymbols n V E V E m :=
   (sectionClassicalFullSymbolOfOrder n M V E m).liftOfSurjective
     sectionClassicalFullSymbolOfOrder_surjective
@@ -166,13 +166,14 @@ theorem sectionClassicalFullSymbolPrincipalSymbol_ofOrder
 /-- **Exactness in the middle.** The full symbols of order `m` with vanishing principal symbol are
 the full symbols of order `m - 1`. -/
 theorem mem_ker_sectionClassicalFullSymbolPrincipalSymbol_iff
-    {a : sectionClassicalFullSymbolFiltration n M V E m} :
+    {a : sectionClassicalFullSymbolsOfOrder n M V E m} :
     a ∈ LinearMap.ker (sectionClassicalFullSymbolPrincipalSymbol n M V E m) ↔
-      a.val ∈ sectionClassicalFullSymbolFiltration n M V E (m - 1) := by
+      a.val ∈ sectionClassicalFullSymbolsOfOrder n M V E (m - 1) := by
   obtain ⟨P, rfl⟩ := sectionClassicalFullSymbolOfOrder_surjective a
   rw [LinearMap.mem_ker, sectionClassicalFullSymbolPrincipalSymbol_ofOrder, ← LinearMap.mem_ker,
     ker_sectionClassicalPrincipalSymbolLinearMap, Submodule.mem_comap, Submodule.subtype_apply,
-    coe_sectionClassicalFullSymbolOfOrder_apply, sectionClassicalFullSymbol_mem_filtration_iff]
+    coe_sectionClassicalFullSymbolOfOrder_apply,
+    sectionClassicalFullSymbol_mem_fullSymbolsOfOrder_iff]
 
 /-- **Exactness on the right.** On a σ-compact manifold every smooth homogeneous symbol of degree
 `m` with values in `End E` is the principal symbol of a full symbol of order `m`. -/
@@ -185,8 +186,8 @@ theorem sectionClassicalFullSymbolPrincipalSymbol_surjective [SigmaCompactSpace 
 /-- **The principal symbol is multiplicative**: for full symbols `a` of order `m` and `b` of order
 `m'`, `σ_{m + m'}(a b)(x, ξ) = σ_m(a)(x, ξ) ∘ σ_{m'}(b)(x, ξ)`. -/
 theorem sectionClassicalFullSymbolPrincipalSymbol_mul {m' : ℝ}
-    (a : sectionClassicalFullSymbolFiltration n M V E m)
-    (b : sectionClassicalFullSymbolFiltration n M V E m') (x : M)
+    (a : sectionClassicalFullSymbolsOfOrder n M V E m)
+    (b : sectionClassicalFullSymbolsOfOrder n M V E m') (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     (sectionClassicalFullSymbolPrincipalSymbol n M V E (m + m')
       ⟨a.val * b.val, SetLike.mul_mem_graded a.property b.property⟩).val x ξ =
@@ -196,7 +197,7 @@ theorem sectionClassicalFullSymbolPrincipalSymbol_mul {m' : ℝ}
   obtain ⟨Q, rfl⟩ := sectionClassicalFullSymbolOfOrder_surjective b
   have h : (⟨_, SetLike.mul_mem_graded (sectionClassicalFullSymbolOfOrder n M V E m P).property
       (sectionClassicalFullSymbolOfOrder n M V E m' Q).property⟩ :
-        sectionClassicalFullSymbolFiltration n M V E (m + m')) =
+        sectionClassicalFullSymbolsOfOrder n M V E (m + m')) =
       sectionClassicalFullSymbolOfOrder n M V E (m + m')
         ⟨P.val ∘ₗ Q.val,
           comp_mem_sectionClassicalPseudodifferentialOperators P.property Q.property⟩ := by

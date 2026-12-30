@@ -51,8 +51,8 @@ submodule `Ψ^[c](E, F)`. Composition adds the classes, and distinct classes mee
   `m' = m - k`, `k ∈ ℕ`.
 * `TauCeti.comp_mem_sectionExponentClassPseudodifferentialOperators`: composition adds exponent
   classes.
-* `TauCeti.sectionExponentClassPseudodifferentialOperators_inf_eq`: distinct exponent classes meet
-  in `Ψ^{-∞}`.
+* Distinct exponent classes meet in `Ψ^{-∞}`:
+`sectionExponentClassPseudodifferentialOperators_inf_eq_sectionSmoothingPseudodifferentialOperators`
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_or_of_add_mem_exponentClass`: a sum of
   operators of two distinct exponent classes, neither of order `-∞`, is not classical of any order.
 
@@ -289,7 +289,9 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_of_sum_exponentClass_mem
   exact UnitAddCircle.coe_eq_coe_iff.2 ⟨k, hk⟩
 
 /-- **Distinct exponent classes only share the operators of order `-∞`.** -/
-theorem sectionExponentClassPseudodifferentialOperators_inf_eq (hc : c ≠ c') :
+theorem
+sectionExponentClassPseudodifferentialOperators_inf_eq_sectionSmoothingPseudodifferentialOperators
+    (hc : c ≠ c') :
     sectionExponentClassPseudodifferentialOperators (n := n) (M := M) (V := V) (E := E) (W := W)
       (F := F) c ⊓ sectionExponentClassPseudodifferentialOperators c' =
         sectionSmoothingPseudodifferentialOperators := by
@@ -311,16 +313,19 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_or_of_add_mem_exponentCl
     (h : P + Q ∈ sectionExponentClassPseudodifferentialOperators d) :
     P ∈ sectionSmoothingPseudodifferentialOperators ∨
       Q ∈ sectionSmoothingPseudodifferentialOperators := by
+  have hinf :=
+sectionExponentClassPseudodifferentialOperators_inf_eq_sectionSmoothingPseudodifferentialOperators
+      (n := n) (M := M) (V := V) (E := E) (W := W) (F := F) hc
   by_cases hd : d = c
   · subst hd
     right
-    rw [← sectionExponentClassPseudodifferentialOperators_inf_eq hc]
+    rw [← hinf]
     exact ⟨by simpa using sub_mem h hP, hQ⟩
   · left
     -- In the sum `P + Q - (P + Q) = 0`, the class `c` only occurs in `P`, unless `d = c'`.
     by_cases hd' : d = c'
     · subst hd'
-      rw [← sectionExponentClassPseudodifferentialOperators_inf_eq hc]
+      rw [← hinf]
       exact ⟨hP, by simpa using sub_mem h hQ⟩
     · refine mem_sectionSmoothingPseudodifferentialOperators_of_sum_exponentClass_mem
         (s := Finset.univ) (c := ![c, c', d]) (P := ![P, Q, -(P + Q)]) ?_ ?_ ?_

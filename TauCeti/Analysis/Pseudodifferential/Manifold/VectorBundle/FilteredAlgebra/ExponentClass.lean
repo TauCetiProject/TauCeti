@@ -31,9 +31,10 @@ this file shows that the sorting is a grading modulo the operators of order `-�
   (`TauCeti.instGradedAlgebraSectionClassicalFullSymbolGrading`). On a σ-compact manifold an
   elliptic operator of real order `m` is a homogeneous unit of degree `m`, whose inverse has degree
   `-m` (`TauCeti.IsSectionClassicalElliptic.exists_units_sectionClassicalFullSymbol`).
-* **The order filtration.** The full symbols `S^m(E)` of the operators of order `m`
-  (`TauCeti.sectionClassicalFullSymbolFiltration`) filter the piece of degree `c` as `m` runs
-  through the class `c` (`TauCeti.mem_sectionClassicalFullSymbolGrading_iff_exists_filtration`).
+* **The full symbols of order `m`.** The full symbols `S^m(E)` of the operators of order `m`
+  (`TauCeti.sectionClassicalFullSymbolsOfOrder`) exhaust the piece of degree `c` as `m` runs
+  through the class `c`
+  (`TauCeti.mem_sectionClassicalFullSymbolGrading_iff_exists_fullSymbolsOfOrder`).
 
 ## References
 
@@ -228,13 +229,13 @@ theorem IsSectionClassicalElliptic.exists_units_sectionClassicalFullSymbol [Sigm
 
 /-- **The piece of exponent class `c` is the union of the full symbols of the orders of class
 `c`.** -/
-theorem mem_sectionClassicalFullSymbolGrading_iff_exists_filtration
+theorem mem_sectionClassicalFullSymbolGrading_iff_exists_fullSymbolsOfOrder
     {a : SectionClassicalFullSymbolAlgebra n M V E} :
     a ∈ sectionClassicalFullSymbolGrading n M V E c ↔
-      ∃ m : ℝ, (m : UnitAddCircle) = c ∧ a ∈ sectionClassicalFullSymbolFiltration n M V E m := by
+      ∃ m : ℝ, (m : UnitAddCircle) = c ∧ a ∈ sectionClassicalFullSymbolsOfOrder n M V E m := by
   obtain ⟨P, rfl⟩ := sectionClassicalFullSymbol_surjective a
   simp only [sectionClassicalFullSymbol_mem_grading_iff,
-    sectionClassicalFullSymbol_mem_filtration_iff,
+    sectionClassicalFullSymbol_mem_fullSymbolsOfOrder_iff,
     mem_sectionExponentClassPseudodifferentialOperators_iff]
 
 end TauCeti
