@@ -38,6 +38,9 @@ It also gives the conjugate place form of tame detection for cocycles:
   tame generator `γ` above `P` vanishes on the inertia above `conj P`. This is the case of complex
   conjugation of
   `TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt`.
+* `TauCeti.GaloisRep.mem_inertiaAbove_of_isTameGeneratorAt`: for any ring automorphism `τ` of a
+  number field `E` lifted to `c` on `E^alg`, both a tame generator `γ` above `v` and its conjugated
+  inverse `(c γ c⁻¹)⁻¹` lie in the inertia above `T` whenever `v ∈ T` and `τ v ∈ T`.
 
 ## References
 
@@ -154,6 +157,25 @@ theorem exists_evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_of_eq_or_eq_con
     let φc : Field.absoluteGaloisGroup E := (complexConj E).toRingEquiv.algAutCongr c hc φ
     exact (h2' (hγinv.mp hγ0) φc (hφ.algAutCongr (τ := (complexConj E).toRingEquiv) hc)).trans
       (H1.evalCoinvariants_inv_eq_zero_iff φc x).symm
+
+/-- A tame generator `γ` at a place `v`, and the inverse of its conjugate `(c γ c⁻¹)⁻¹` along a
+ring automorphism `c` of `E^alg` restricting to `τ : E ≃+* E`, both lie in the inertia above `T`
+whenever `v ∈ T` and `τ(v) ∈ T`. -/
+theorem mem_inertiaAbove_of_isTameGeneratorAt
+    {τ : E ≃+* E} {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
+    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
+      algebraMap E (AlgebraicClosure E) (τ x))
+    {v : HeightOneSpectrum (𝓞 E)} {A : ValuationSubring (AlgebraicClosure E)}
+    (hA : A.IsCenteredAt v.asIdeal) {γ : Field.absoluteGaloisGroup E}
+    (hγ : A.IsTameGeneratorAt v γ) {T : Set (HeightOneSpectrum (𝓞 E))}
+    (hv : v ∈ T)
+    (hvτ : HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ) v ∈ T) (b : Bool) :
+    (if b then γ else (τ.algAutCongr c hc γ)⁻¹) ∈
+      inertiaAbove E (AlgebraicClosure E) T := by
+  cases b
+  · exact map_inertiaSubgroup_subset_inertiaAbove hvτ
+      (hA.ringEquiv_smul_equivOfRingEquiv (τ := τ) hc) (hγ.algAutCongr hc).inv.mem_inertia
+  · exact map_inertiaSubgroup_subset_inertiaAbove hv hA hγ.mem_inertia
 
 end CMConjugation
 
