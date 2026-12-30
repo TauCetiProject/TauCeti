@@ -13,11 +13,12 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.WreathProduct
 /-!
 # Adams operations and the cycle types of block permutations
 
-An element `w = (f, v)` of the wreath product `Sym(κ) ≀ Sym(ι)` permutes `ι × κ`, permuting the
-blocks `{i} × κ` by `v`. Let `p_(cyc(w))` be the product of the power sums `p_a`, for `a` running
-over the cycle lengths of this permutation, fixed points included. A cycle `c` of `v` of length `ℓ`
-with cycle product `g_c`, a permutation of `κ`, contributes the cycle lengths `ℓ a`, for `a` a cycle
-length of `g_c`. Since the substitution `xᵢ ↦ xᵢ^ℓ` sends `p_a` to `p_(ℓ a)`, this gives
+Let a group `D` act on a finite set `κ`. An element `w = (f, v)` of the wreath product `D ≀ Sym(ι)`
+permutes `ι × κ`, permuting the blocks `{i} × κ` by `v`. Let `p_(cyc(w))` be the product of the
+power sums `p_a`, for `a` running over the cycle lengths of this permutation, fixed points included.
+A cycle `c` of `v` of length `ℓ` with cycle product `g_c` contributes the cycle lengths `ℓ a`, for
+`a` a cycle length of `g_c` on `κ`. Since the substitution `xᵢ ↦ xᵢ^ℓ` sends `p_a` to `p_(ℓ a)`,
+this gives
 
 `p_(cyc(w)) = ∏_c ψ_ℓ(p_(cyc(g_c)))`,
 
@@ -59,15 +60,15 @@ variable (R : Type*) [CommSemiring R]
 
 /-- **The power-sum product of the cycle type of a block permutation** is a product over the cycles
 of its top permutation: a cycle of length `ℓ` with cycle product `g` contributes `ψ_ℓ(p_(cyc(g)))`,
-where `cyc(g)` is the cycle type of `g`, fixed points included. -/
-theorem of_stablePsumPart_partition_imprimitiveToPerm {ι κ : Type*} [Fintype ι]
-    [DecidableEq ι] [Fintype κ] [DecidableEq κ] (w : WreathProduct (Perm κ) ι)
+where `cyc(g)` is the cycle type of `g` on `κ`, fixed points included. -/
+theorem of_stablePsumPart_partition_imprimitiveToPerm {ι κ D : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Group D] [MulAction D κ] (w : WreathProduct D ι)
     [Fintype (orbitRel.Quotient (Subgroup.zpowers w.right) ι)] :
     DirectSum.of _ (Fintype.card (ι × κ))
-        (stablePsumPart R (imprimitiveToPerm (Perm κ) ι κ w).partition) =
+        (stablePsumPart R (imprimitiveToPerm D ι κ w).partition) =
       ∏ q : orbitRel.Quotient (Subgroup.zpowers w.right) ι,
         adams R (minimalPeriod w.right q.out) (DirectSum.of _ (Fintype.card κ)
-          (stablePsumPart R (cycleProduct w q.out).partition)) :=
+          (stablePsumPart R (toPerm (cycleProduct w q.out) : Perm κ).partition)) :=
   ext_specialization fun d ↦ by
     simp [specialization_of, psumPart_partition_imprimitiveToPerm]
 

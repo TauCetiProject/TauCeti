@@ -196,7 +196,7 @@ theorem _root_.MulAction.IsBlock.toWreathProduct_right (g : G) :
   have h := congrArg Prod.fst
     (IsBlock.imprimitivityEquiv_smul hB hBne g ((hB.imprimitivityEquiv hBne).symm (C, b)))
   rw [IsBlock.imprimitivityEquiv_smul_fst, Equiv.apply_symm_apply,
-    WreathProduct.imprimitive_smul] at h
+    PermutationWreathProduct.imprimitive_smul] at h
   exact h.symm
 
 /-- The base component of `hB.toWreathProduct hBne g` at the translate `C` moves a grid position
@@ -204,8 +204,8 @@ theorem _root_.MulAction.IsBlock.toWreathProduct_right (g : G) :
 theorem _root_.MulAction.IsBlock.toWreathProduct_left_apply (g : G) (C : orbit G B) (b : B) :
     (hB.toWreathProduct hBne g).left C b =
       (hB.imprimitivityEquiv hBne (g • (hB.imprimitivityEquiv hBne).symm (g⁻¹ • C, b))).2 := by
-  rw [IsBlock.imprimitivityEquiv_smul, Equiv.apply_symm_apply, WreathProduct.imprimitive_smul,
-    IsBlock.toWreathProduct_right]
+  rw [IsBlock.imprimitivityEquiv_smul, Equiv.apply_symm_apply,
+    PermutationWreathProduct.imprimitive_smul, IsBlock.toWreathProduct_right]
   simp
 
 /-- Two elements have the same wreath-product image exactly when they act identically on `α`.
