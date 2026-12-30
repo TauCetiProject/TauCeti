@@ -121,6 +121,18 @@ theorem homotopic_transportAlong_transportAlong_symm (l : Lift f k c₀) (H : c�
   rw [Homotopy.homotopic_def]
   exact (Homotopy.homotopic_def.mp (.trans_symm H)).comp_continuousMap f
 
+/-- Transporting a lift along `H` and then back preserves its class. -/
+@[simp]
+theorem quotientMk_transportAlong_transportAlong_symm (l : Lift f k c₀) (H : c₀.Homotopy c₁) :
+    Quotient.mk (setoid f k c₀) ((l.transportAlong H).transportAlong H.symm) = Quotient.mk _ l :=
+  quotientMk_eq_iff.mpr (l.homotopic_transportAlong_transportAlong_symm H)
+
+/-- Transporting a lift back along `H` and then forward preserves its class. -/
+@[simp]
+theorem quotientMk_transportAlong_symm_transportAlong (l : Lift f k c₁) (H : c₀.Homotopy c₁) :
+    Quotient.mk (setoid f k c₁) ((l.transportAlong H.symm).transportAlong H) = Quotient.mk _ l := by
+  simpa only [Homotopy.symm_symm] using l.quotientMk_transportAlong_transportAlong_symm H.symm
+
 /-- Transport commutes up to homotopy with appending a family of loops at the fixed end. -/
 theorem homotopic_transportAlong_appendLoops (l : Lift f k c₀) (H : c₀.Homotopy c₁)
     (α : C(X, Ω K k)) :
@@ -151,10 +163,8 @@ def mappingPathLiftClassEquiv (H : c₀.Homotopy c₁) (f : C(B, K)) (k : K) :
     (setoid_apply _ _).mpr ((setoid_apply _ _).mp h |>.transportAlong (.refl _))
   invFun := Quotient.map (·.transportAlong H.symm) fun _ _ h ↦
     (setoid_apply _ _).mpr ((setoid_apply _ _).mp h |>.transportAlong (.refl _))
-  left_inv := Quotient.ind fun l ↦
-    quotientMk_eq_iff.mpr (l.homotopic_transportAlong_transportAlong_symm H)
-  right_inv := Quotient.ind fun l ↦ quotientMk_eq_iff.mpr (by
-    simpa using l.homotopic_transportAlong_transportAlong_symm H.symm)
+  left_inv := Quotient.ind fun l ↦ l.quotientMk_transportAlong_transportAlong_symm H
+  right_inv := Quotient.ind fun l ↦ l.quotientMk_transportAlong_symm_transportAlong H
 
 @[simp]
 theorem mappingPathLiftClassEquiv_mk (H : c₀.Homotopy c₁) (l : Lift f k c₀) :
