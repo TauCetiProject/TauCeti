@@ -212,18 +212,22 @@ theorem _root_.MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker [Cha
 
 end Definition
 
+/-- If `W'` acts on an affine group with finite image, then so does `W` through a homomorphism
+`W → W'`. So semisimple elements are defined in the L-group for `W` whenever they are defined in the
+L-group for `W'`. -/
+instance finite_range_comp {W' : Type*} [Group W'] (σ' : W' →* Aut H) [Finite σ'.range]
+    (f : W →* W') : Finite (σ'.comp f).range :=
+  -- `σ'.comp f` is by definition the composite through `σ'.range`.
+  MonoidHom.finite_range_comp (σ'.rangeRestrict.comp f) σ'.range.subtype
+
 /-- **Semisimplicity is insensitive to the group that acts.** Let `W` act on `G` through a
-homomorphism `f : W →* W'`. Then an element `(g, w)` of the L-group for `W` is semisimple exactly
-when `(g, f w)` is semisimple in the L-group for `W'`. The finite form for `W` is a closed subgroup
-of the finite form for `W'`, so no assumption on the characteristic is needed. -/
+homomorphism `f : W →* W'`, let the action of `W'` have finite image, and let `K` be a perfect field
+of any characteristic. Then an element `(g, w)` of the L-group for `W` is semisimple exactly when
+`(g, f w)` is semisimple in the L-group for `W'`. -/
 @[simp]
 theorem isSemisimple_map_id_left_iff [PerfectField K] {W' : Type*} [Group W'] {f : W →* W'}
     {σ' : W' →* Aut H} [Finite σ'.range] (x : LGroup (σ'.comp f) K) :
-    haveI : Finite (σ'.comp f).range :=
-      MonoidHom.finite_range_comp (σ'.rangeRestrict.comp f) σ'.range.subtype
     IsSemisimple (map (𝟙 H) f (σ' := σ') (fun _ ↦ by simp) K x) ↔ IsSemisimple x := by
-  have : Finite (σ'.comp f).range :=
-    MonoidHom.finite_range_comp (σ'.rangeRestrict.comp f) σ'.range.subtype
   have hle : (σ'.comp f).range ≤ σ'.range :=
     (MonoidHom.range_comp σ' f).trans_le (Subgroup.map_le_range _ _)
   let j : (σ'.comp f).range →* σ'.range := Subgroup.inclusion hle

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Above
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
+import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
 
 /-!
 # Homomorphisms of L-groups are unramified almost everywhere
@@ -34,8 +35,8 @@ semisimplicity is assumed, so this applies to L-homomorphisms that are not admis
 
 * `TauCeti.Langlands.LGroup.exists_isUnramifiedOn_fixingSubgroup`: over the absolute Galois group,
   `ρ` is unramified on the Galois group of a finite normal extension.
-* `TauCeti.Langlands.LGroup.IsUnramifiedOn.inertiaGroup`: then `ρ` is unramified at the places that
-  are unramified in this extension.
+* `TauCeti.Langlands.LGroup.IsUnramifiedOn.inertiaGroup`: if `ρ` is unramified on the Galois group
+  of a finite extension, then it is unramified at the places that are unramified in this extension.
 * `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_inertiaGroup`: over the absolute Galois group,
   `ρ` is unramified at almost all places.
 * `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_of_le_unitsAboveIdeleClass`: over a group `W`
@@ -66,15 +67,21 @@ variable {F : Type*} [Field F] [NumberField F] {k : Type u} [CommRing k]
   {σ₂ : Field.absoluteGaloisGroup F →* Aut H₂} {K : Type*} [CommRing K] [Algebra k K]
   {ρ : LGroup σ₁ K →* LGroup σ₂ K}
 
-/-- If `ρ` is unramified on the Galois group of a finite normal extension `L/F`, then it is
+/-- If `ρ` is unramified on the Galois group of a finite extension `L/F`, then it is
 unramified at every finite place `v` of `F` that is unramified in `L`, that is, on the inertia group
 of each prime above `v`. -/
 theorem IsUnramifiedOn.inertiaGroup {L : IntermediateField F (AlgebraicClosure F)} [NumberField L]
-    [Normal F L] (h : IsUnramifiedOn ρ L.fixingSubgroup)
+    (h : IsUnramifiedOn ρ L.fixingSubgroup)
     {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime]
     {v : HeightOneSpectrum (𝓞 F)} (hQ : Q.under (𝓞 F) = v.asIdeal)
-    (hv : v ∉ Chebotarev.ramifiedPrimes F L) : IsUnramifiedOn ρ (inertiaGroup F Q) :=
-  h.mono (inertiaGroup_le_fixingSubgroup L hQ hv)
+    (hv : v ∉ Chebotarev.ramifiedPrimes F L) : IsUnramifiedOn ρ (inertiaGroup F Q) := by
+  -- `L` lies in the maximal extension that is unramified outside the places that ramify in `L`.
+  have hL : L ≤ RestrictedRamification.maxUnramifiedOutside F (AlgebraicClosure F)
+      (Chebotarev.ramifiedPrimes F L) :=
+    RestrictedRamification.le_maxUnramifiedOutside fun v hv ↦
+      (Chebotarev.notMem_ramifiedPrimes_iff_isUnramifiedIn v).mp hv
+  exact h.mono <| (RestrictedRamification.inertiaGroup_le_fixingSubgroup_maxUnramifiedOutside
+    (Finset.mem_coe.not.mpr hv) Q hQ).trans (IntermediateField.fixingSubgroup_le hL)
 
 end Ramification
 

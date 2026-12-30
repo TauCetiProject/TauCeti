@@ -32,8 +32,9 @@ action factors through a homomorphism `η : Γ →* Q`, then the homomorphism `�
 semidirect product is locally constant if and only if `c` and `η` are
 (`TauCeti.CrossedCocycle.isLocallyConstant_toSemidirectHom_iff`).
 
-If the action has open kernel and the coefficient group has no small subgroups, then a crossed
-cocycle that is continuous at `1` is trivial on all sufficiently small subgroups
+If the kernel of the action is a neighbourhood of `1` and the coefficient group has no small
+subgroups, then a crossed cocycle that is continuous at `1` is trivial on all sufficiently small
+subgroups
 (`TauCeti.CrossedCocycle.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups`).
 -/
 

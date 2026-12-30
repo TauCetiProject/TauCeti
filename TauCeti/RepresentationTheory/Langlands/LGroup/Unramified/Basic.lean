@@ -109,7 +109,7 @@ theorem isUnramifiedOn_sup :
 /-- The homomorphism of L-groups induced by an equivariant homomorphism of affine groups, for
 example the identity, is unramified everywhere. -/
 @[simp]
-theorem isUnramifiedOn_map (φ : H₂ ⟶ H₁)
+theorem isUnramifiedOn_map_id_right (φ : H₂ ⟶ H₁)
     (h : ∀ w, (σ₂ (MonoidHom.id W w)).asIso.hom ≫ φ = φ ≫ (σ₁ w).asIso.hom) :
     IsUnramifiedOn (map φ (.id W) h K) I :=
   fun w _ ↦ by simp
@@ -278,12 +278,7 @@ does, then so does the homomorphism induced on a quotient. For the quotient by i
 the map from semisimple conjugacy classes of `G₁` to those of `G₂` over Frobenius. -/
 theorem IsUnramifiedOn.isSemisimple_descend (h : IsUnramifiedOn ρ η.ker)
     (hη : Function.Surjective η)
-    (hρ :
-      haveI : Finite (τ₁.comp η).range :=
-        MonoidHom.finite_range_comp (τ₁.rangeRestrict.comp η) τ₁.range.subtype
-      haveI : Finite (τ₂.comp η).range :=
-        MonoidHom.finite_range_comp (τ₂.rangeRestrict.comp η) τ₂.range.subtype
-      ∀ x, IsSemisimple x → IsSemisimple (ρ x)) {y : LGroup τ₁ K}
+    (hρ : ∀ x, IsSemisimple x → IsSemisimple (ρ x)) {y : LGroup τ₁ K}
     (hy : IsSemisimple y) : IsSemisimple (h.descend hη y) := by
   obtain ⟨x, rfl⟩ := map_id_left_surjective K hη y
   rw [h.descend_map, isSemisimple_map_id_left_iff]
