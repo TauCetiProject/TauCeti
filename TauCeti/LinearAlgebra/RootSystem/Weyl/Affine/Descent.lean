@@ -91,8 +91,8 @@ private lemma affineRootPerm_notMem {x y : N} {j : ι} {k : ℤ} {p : ι × ℤ}
   have h2 : (p.2 : R) ≤ P.root' p.1 y := not_lt.mp fun h ↦ hpy ⟨hp.1, h⟩
   linarith [h.2]
 
-/-- If `αⱼ - k` separates `x` from `y`, the affine roots separating `x` from the reflection of `y` in
-the hyperplane `αⱼ = k` inject into the other affine roots separating `x` from `y`. -/
+/-- If `αⱼ - k` separates `x` from `y`, the affine roots separating `x` from the reflection of `y`
+in the hyperplane `αⱼ = k` inject into the other affine roots separating `x` from `y`. -/
 private lemma exists_mapsTo_injOn_separatingAffineRoots {x y : N} {j : ι} {k : ℤ}
     (h : (j, k) ∈ P.separatingAffineRoots x y) :
     ∃ f : ι × ℤ → ι × ℤ,

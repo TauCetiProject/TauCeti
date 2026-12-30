@@ -30,8 +30,8 @@ determine the dominant Newton point of `w`. It follows that the lifts of two str
   element of the Iwahori–Weyl group.
 * `TauCeti.GeneralLinear.dominantNewtonPoint_eq_of_hasNewtonSlopes`: elements whose lifts have the
   same Newton slopes have the same dominant Newton point.
-* `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff`: the lifts of two elements are
-  `σ`-conjugate if and only if the elements have the same dominant Newton point.
+* `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff`: the lifts of two elements
+  are `σ`-conjugate if and only if the elements have the same dominant Newton point.
 * `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight`: the lifts of
   straight elements are `σ`-conjugate if and only if the elements are conjugate.
 
@@ -116,8 +116,8 @@ theorem dominantNewtonPoint_eq_of_hasNewtonSlopes {Γ₀ : Type*}
     b.dominantNewtonPoint_eq_tmul hx, b.dominantNewtonPoint_eq_tmul ht]
 
 /-- **Two lifts are `σ`-conjugate in `GL_n(L)` exactly when the elements have the same dominant
-Newton point.** Here `σ` fixes the element `u` which defines the lifts, preserves a valuation `v` with
-`v u ≠ 1`, and has elements of every minimal period. -/
+Newton point.** Here `σ` fixes the element `u` which defines the lifts, preserves a valuation `v`
+with `v u ≠ 1`, and has elements of every minimal period. -/
 theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff (hper : ∀ m ≠ 0, ∃ x, minimalPeriod σ x = m)
     {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
     (hv : ∀ x, v (σ x) = v x) (hvu : v u ≠ 1) (b : (diagonalRootDatum.{v} n).Base) :

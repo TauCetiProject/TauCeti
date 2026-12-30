@@ -217,21 +217,23 @@ theorem root'_baseChange_apply_mem_Ioo [Module.Free ℤ N] [Module.Finite ℤ N]
     push_cast
     constructor <;> linarith [h'.1, h'.2]
 
-/-- **Negative shifts and separating hyperplanes.** Let all positive roots take values in `(0, 1)` at
-`y` and at `z`, that is, `y` and `z` are in the fundamental alcove of `K ⊗ N`. Then `f` has a
+/-- **Negative shifts and separating hyperplanes.** Let all positive roots take values in `(0, 1)`
+at `y` and at `z`, that is, `y` and `z` are in the fundamental alcove of `K ⊗ N`. Then `f` has a
 negative shift along `αⱼ` exactly when some affine root `αⱼ - k` separates `y` from `f z`. -/
 theorem alcoveShift_neg_iff [Module.Free ℤ N] [Module.Finite ℤ N]
     {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {y z : K ⊗[ℤ] N}
     (hy : ∀ i, b.IsPos i → (P.baseChange K).root' i y ∈ Ioo 0 1)
     (hz : ∀ i, b.IsPos i → (P.baseChange K).root' i z ∈ Ioo 0 1) (f : P.extendedAffineWeylGroup)
     (j : ι) : b.alcoveShift f j < 0 ↔
-      ∃ k, (j, k) ∈ (P.baseChange K).separatingAffineRoots y (f.val.toAffineMap.baseChange K z) := by
+      ∃ k, (j, k) ∈ (P.baseChange K).separatingAffineRoots y
+        (f.val.toAffineMap.baseChange K z) := by
   simp only [mem_separatingAffineRoots]
   let := P.indexNeg
   by_cases hj : b.IsPos j
   · obtain ⟨h0, h1⟩ := hy j hj
     obtain ⟨h2, h3⟩ := b.root'_baseChange_apply_mem_Ioo hz f hj
-    refine ⟨fun h ↦ ⟨0, by simpa using h0, h3.trans_le (by exact_mod_cast h)⟩, fun ⟨k, hk, hk'⟩ ↦ ?_⟩
+    refine ⟨fun h ↦ ⟨0, by simpa using h0, h3.trans_le (by exact_mod_cast h)⟩,
+      fun ⟨k, hk, hk'⟩ ↦ ?_⟩
     have : k < 1 := by exact_mod_cast hk.trans h1
     have : b.alcoveShift f j < k := by exact_mod_cast h2.trans hk'
     omega

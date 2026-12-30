@@ -44,8 +44,9 @@ It replaces the reduction to minimal length elements in the literature.
 
 * `RootPairing.Base.exists_isStraight_inclusion_affineWeylGroup_mul`: every coset of the affine Weyl
   group contains a straight element with a given Newton point, among those which occur.
-* `RootPairing.Base.bijOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`: the Newton
-  point and the Kottwitz class give a bijection from the straight classes to the pairs which occur.
+* `RootPairing.Base.bijOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`: the
+  Newton point and the Kottwitz class give a bijection from the straight classes to the pairs which
+  occur.
 * `RootPairing.Base.existsUnique_isStraight`: every class has the invariants of a unique straight
   class.
 
@@ -122,8 +123,8 @@ private theorem newtonPoint_mul_eq [Finite ι] (hF : P.IsInnerFrobenius δ σ F)
     exact h.trans ((congrArg _ hlin).trans huν)
   · exact congr($hmul (F q)).trans ((congrArg _ hw).trans hu')
 
-/-- The equation `w F q = q + ν` for the Newton point `ν` of `w` is preserved by `σ`-conjugation: the
-element `g w σ(g)⁻¹` satisfies it at the point `g q`. -/
+/-- The equation `w F q = q + ν` for the Newton point `ν` of `w` is preserved by `σ`-conjugation:
+the element `g w σ(g)⁻¹` satisfies it at the point `g q`. -/
 private theorem mul_mul_inv_apply_eq (hF : P.IsInnerFrobenius δ σ F)
     (hw : w.val.toAffineMap.baseChange ℚ (F q) =
       q + P.extendedAffineWeylGroup.subtype.newtonPoint σ w) (g : P.extendedAffineWeylGroup) :
