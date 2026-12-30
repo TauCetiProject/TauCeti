@@ -326,10 +326,6 @@ private noncomputable def equiv : Head T ⊕ₗ T ≃ Gen T :=
 
 @[simp] private theorem equiv_inr (t : T) : equiv (toLex (Sum.inr t)) = tail t := rfl
 
-private theorem equiv_symm_of_addr_ne_zero {x : Gen T} (h : x.addr ≠ 0) :
-    equiv.symm x = toLex (Sum.inl ⟨x, h⟩) :=
-  equiv.symm_apply_eq.2 rfl
-
 /-- The only pairs whose order `equiv` reverses are a generator of nonzero address followed by
 one of zero address. -/
 private theorem exists_eq_of_equiv_lt {i j : Head T ⊕ₗ T} (hij : i < j)
@@ -342,21 +338,14 @@ private theorem exists_eq_of_equiv_lt {i j : Head T ⊕ₗ T} (hij : i < j)
   · simp only [equiv_inr] at hji
     exact absurd (tail_strictMono.lt_iff_lt.1 hji) (Sum.Lex.inr_lt_inr_iff.1 hij).asymm
 
-/-- The twisting stays below `i` in the order of `Head T ⊕ₗ T`, for pairs whose order is kept. -/
-private theorem equiv_symm_twist_lt {i j : Head T ⊕ₗ T} (hji : j < i)
-    (h : equiv j < equiv i) : equiv.symm (twist (equiv i) (equiv j)) < i := by
-  obtain ⟨i | t, rfl⟩ := toLex.surjective i
-  · obtain ⟨j | s, rfl⟩ := toLex.surjective j
-    · have hne : (twist i.val j.val).addr ≠ 0 :=
-        (twist_eq_or_addr_ne_zero i.val j.val).elim (fun h' => by rw [h']; exact j.property) id
-      simp only [equiv_inl] at h ⊢
-      rw [equiv_symm_of_addr_ne_zero hne]
-      exact Sum.Lex.inl_lt_inl_iff.2 (Subtype.coe_lt_coe.1 (twist_lt h))
-    · exact absurd hji Sum.Lex.not_inr_lt_inl
-  · rcases twist_eq_or_addr_ne_zero (equiv (toLex (Sum.inr t))) (equiv j) with h' | h'
-    · rwa [h', Equiv.symm_apply_apply]
-    · rw [equiv_symm_of_addr_ne_zero h']
-      exact Sum.Lex.inl_lt_inr _ _
+/-- The twisting of a generator of nonzero address by a larger one has nonzero address and
+stays below it. -/
+private theorem exists_twist_head_lt {i j : Head T} (hji : j < i) :
+    ∃ k : Head T, k < i ∧ twist i.val j.val = k.val := by
+  have hne : (twist i.val j.val).addr ≠ 0 :=
+    (twist_eq_or_addr_ne_zero i.val j.val).elim (fun h => by rw [h]; exact j.property) id
+  exact ⟨⟨twist i.val j.val, hne⟩, Subtype.coe_lt_coe.1 (twist_lt (Subtype.coe_lt_coe.2 hji)),
+    rfl⟩
 
 /-- A generator `(t, 0)` twists every smaller generator into one of nonzero address. -/
 private theorem exists_twist_tail_eq {t : T} {j : Head T ⊕ₗ T} (hj : j < toLex (Sum.inr t)) :
@@ -406,21 +395,28 @@ theorem exists_isTwistedBasis_sumLex (T : Type u) [LinearOrder T] [WellFoundedLT
     simp only [equiv_inl, equiv_inr] at hji ⊢
     have := hrel hji
     rwa [twist_of_not_under (not_under_tail i t)] at this
-  refine ⟨Head T, inferInstance, inferInstance, M, inferInstance, hM, b ∘ equiv,
-    hb.comp_equiv equiv hcomm fun i j hji => ?_, fun t j hj => ?_,
-    hcard.trans (max_le (le_max_left _ _) mk_gen_le)⟩
-  · -- (B2) for the new order
-    rcases lt_or_gt_of_ne (equiv.injective.ne hji.ne) with h | h
-    · exact ⟨_, equiv_symm_twist_lt hji h, by rw [hrel h, Equiv.apply_symm_apply]⟩
-    · exact ⟨j, hji, (hcomm hji h).eq.symm⟩
-  · -- the generators indexed by `T` twist everything into `H`
-    simp only [Function.comp_apply, equiv_inr]
+  -- Each generator indexed by `T` twists every smaller generator into one indexed by `H`.
+  have hB3 (t : T) (j : Head T ⊕ₗ T) (hj : j < toLex (Sum.inr t)) :
+      ∃ h : Head T, b (equiv (toLex (Sum.inr t))) * b (equiv j) =
+        b (equiv (toLex (Sum.inl h))) * b (equiv (toLex (Sum.inr t))) := by
     rcases lt_or_gt_of_ne (equiv.injective.ne hj.ne) with h | h
-    · rw [equiv_inr] at h
+    · rw [equiv_inr] at h ⊢
       obtain ⟨x, hx⟩ := exists_twist_tail_eq hj
       exact ⟨x, by rw [hrel h, hx, equiv_inl]⟩
-    · obtain ⟨x, t', rfl, -⟩ := exists_eq_of_equiv_lt hj h
-      have := (hcomm hj h).eq.symm
-      exact ⟨x, by simpa using this⟩
+    · obtain ⟨x, -, rfl, -⟩ := exists_eq_of_equiv_lt hj h
+      exact ⟨x, (hcomm hj h).eq.symm⟩
+  refine ⟨Head T, inferInstance, inferInstance, M, inferInstance, hM, b ∘ equiv,
+    hb.comp_equiv equiv hcomm fun i j hji => ?_, hB3,
+    hcard.trans (max_le (le_max_left _ _) mk_gen_le)⟩
+  -- (B2) for the new order
+  obtain ⟨i | t, rfl⟩ := toLex.surjective i
+  · obtain ⟨j | s, rfl⟩ := toLex.surjective j
+    · have hlt : j < i := Sum.Lex.inl_lt_inl_iff.1 hji
+      obtain ⟨k, hki, hk⟩ := exists_twist_head_lt hlt
+      exact ⟨toLex (Sum.inl k), Sum.Lex.inl_lt_inl_iff.2 hki,
+        by simp only [equiv_inl]; rw [hrel (Subtype.coe_lt_coe.2 hlt), hk]⟩
+    · exact absurd hji Sum.Lex.not_inr_lt_inl
+  · obtain ⟨x, hx⟩ := hB3 t j hji
+    exact ⟨toLex (Sum.inl x), Sum.Lex.inl_lt_inr x t, hx⟩
 
 end TauCeti
