@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Hermitian
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
 
 /-!
@@ -59,6 +60,8 @@ Only the norms of `α` and `β` enter, so for sections of a bundle one takes the
 ## Main results
 
 * `TauCeti.SeibergWitten.IsCoarselyBounded.mono`: the constant can be enlarged.
+* `TauCeti.SeibergWitten.exists_forall_isCoarselyBounded_add`: a fixed closed form can be added to
+  the curvature.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.isCurvatureDensity`: the defect density is a curvature
   density.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.abs_apply_le_mul`: the curvature is `O(r)`.
@@ -144,6 +147,44 @@ theorem IsCoarselyBounded.mono {K' : ℝ} (h : IsCoarselyBounded hJo F α β r K
   sqrt_alternatingFormInner_antiSelfDualPart_le y :=
     (h.sqrt_alternatingFormInner_antiSelfDualPart_le y).trans (by gcongr)
 
+/-- **Taubes's coarse estimates do not see a fixed closed form.** On a compact manifold, adding a
+closed two-form `Φ` to `F` keeps Taubes's coarse estimates, with a constant that is larger by an
+amount which depends only on `Φ`. -/
+theorem exists_forall_isCoarselyBounded_add [CompactSpace M] (hJo : J.IsCompatibleOrientation o)
+    {Φ : SmoothForm I M ℝ 2} (hΦ : Φ.IsClosed) :
+    ∃ B ≥ 0, ∀ {F : SmoothForm I M ℝ 2} {α : M → G} {β : M → G'} {r K : ℝ}, 0 ≤ r →
+      IsCoarselyBounded hJo F α β r K → IsCoarselyBounded hJo (F + Φ) α β r (K + B) := by
+  have hbdd (Φ₁ Φ₂ : SmoothForm I M ℝ 2) : ∃ B, ∀ y,
+      |alternatingFormInner (TangentSpace I y) 2 (Φ₁.val y) (Φ₂.val y)| ≤ B := by
+    obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn
+      (Φ₁.isSmoothForm.contMDiff_alternatingFormInner Φ₂.isSmoothForm).continuous.continuousOn
+    exact ⟨B, fun y ↦ hB y (Set.mem_univ y)⟩
+  obtain ⟨B₀, h₀⟩ := hbdd (J.kahlerTwoForm hJo.inner_apply_apply) Φ
+  obtain ⟨B₁, h₁⟩ := hbdd (SmoothForm.selfDualPart o Φ) (SmoothForm.selfDualPart o Φ)
+  obtain ⟨B₂, h₂⟩ := hbdd (SmoothForm.antiSelfDualPart o Φ) (SmoothForm.antiSelfDualPart o Φ)
+  refine ⟨|B₀| + √B₁ + √B₂, by positivity, fun {F α β r K} hr h ↦ ?_⟩
+  have hs₁ := Real.sqrt_nonneg B₁
+  have hs₂ := Real.sqrt_nonneg B₂
+  have hK : K ≤ K + (|B₀| + √B₁ + √B₂) := le_add_of_nonneg_right (by positivity)
+  have hm := h.mono hr hK
+  refine ⟨h.isClosed.add hΦ, h.continuous_left, h.continuous_right, fun y ↦ ?_,
+    hm.norm_sq_add_norm_sq_le, hm.mul_norm_sq_le, fun y ↦ ?_, fun y ↦ ?_⟩
+  · have h₃ := abs_le.1 (h.abs_inner_div_two_sub_le y)
+    have h₄ := abs_le.1 ((h₀ y).trans (le_abs_self B₀))
+    rw [Submodule.coe_add, Pi.add_apply, map_add, abs_le]
+    constructor <;> linarith [abs_nonneg B₀]
+  · rw [map_add, Submodule.coe_add, Pi.add_apply]
+    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_add_self_le _ _).trans ?_
+    linarith [h.sqrt_alternatingFormInner_selfDualPart_le y, abs_nonneg B₀,
+      Real.sqrt_le_sqrt ((le_abs_self _).trans (h₁ y))]
+  · rw [map_add, Submodule.coe_add, Pi.add_apply]
+    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_add_self_le _ _).trans
+      ((add_le_add (h.sqrt_alternatingFormInner_antiSelfDualPart_le y)
+        (Real.sqrt_le_sqrt ((le_abs_self _).trans (h₂ y)))).trans ?_)
+    have : r / (4 * √2) * (1 + K / √r) * max (1 - ‖α y‖ ^ 2) 0 ≤
+        r / (4 * √2) * (1 + (K + (|B₀| + √B₁ + √B₂)) / √r) * max (1 - ‖α y‖ ^ 2) 0 := by gcongr
+    linarith [abs_nonneg B₀]
+
 /-- **The norm of the curvature is bounded by the defect density**: `|F| ≤ |F⁺| + |F⁻|`, and
 `r w₊ / 4 ≤ δ + K / 4`. -/
 private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
@@ -193,7 +234,8 @@ theorem IsCoarselyBounded.isCurvatureDensity (h : IsCoarselyBounded hJo F α β 
   nonneg y := by positivity
   le_inner_add y := by
     have := div_mul_abs_one_sub_sub_le_add_of_abs_sub_le (by linarith) hK (sq_nonneg _)
-      (h.norm_sq_add_norm_sq_le y) (h.abs_inner_div_two_sub_le y)
+      ((le_add_of_nonneg_right (sq_nonneg _)).trans (h.norm_sq_add_norm_sq_le y))
+      (h.abs_inner_div_two_sub_le y)
     nlinarith
   hermitianForm_apply_self_le y v := by
     have hdim := (o.fact_finrank_tangentSpace y).out

@@ -16,7 +16,7 @@ import TauCeti.Topology.UnitInterval.Half
 
 For a fair bit `B`, let the alternative be the law of `(B, B)`, and let the null be that of two
 independent fair bits. The two marginals of the alternative are in the null for one bit, so their
-greatest expected logarithms are `0`. The greatest expected logarithm for the pair is `log 2`, the
+maximal expected logarithms are `0`. The maximal expected logarithm for the pair is `log 2`, the
 mutual information of the two bits. So the inequality for dependent observations can be strict.
 -/
 
@@ -28,11 +28,10 @@ open scoped ENNReal
 namespace TauCeti.Examples.ProductExpectedLog
 
 /-- For the law `Ber((true, true), (false, false), 1/2)` of two equal fair bits, and the null of two
-independent fair bits, the greatest expected logarithm is `log 2`. -/
-theorem iSup_erealIntegral_log_equal_bits :
-    ⨆ (Z : Bool × Bool → ℝ≥0∞)
-        (_ : IsEVar Z {Ber(true, false, half).prod Ber(true, false, half)}),
-        erealIntegral Ber((true, true), (false, false), half) (fun z ↦ ENNReal.log (Z z)) =
+independent fair bits, the maximal expected logarithm is `log 2`. -/
+theorem maxEVarUtility_log_equal_bits :
+    Ber((true, true), (false, false), half).maxEVarUtility
+        {Ber(true, false, half).prod Ber(true, false, half)} .log =
       ((Real.log 2 : ℝ) : EReal) := by
   have hprod (Z : Bool × Bool → ℝ≥0∞) :
       ∫⁻ z, Z z ∂Ber(true, false, half).prod Ber(true, false, half) =
@@ -43,7 +42,8 @@ theorem iSup_erealIntegral_log_equal_bits :
       smul_eq_mul, ENNReal.coe_inv_two]
   have hlog : ENNReal.log 2 = ((Real.log 2 : ℝ) : EReal) := by
     rw [← ENNReal.ofReal_ofNat, ENNReal.log_ofReal_of_pos two_pos]
-  rw [← hlog]
+  rw [← hlog, Measure.maxEVarUtility_def]
+  simp only [EVarUtility.log_apply]
   refine le_antisymm (iSup₂_le fun Z hZ ↦ ?_)
     (le_iSup₂_of_le (fun z ↦ if z.1 = z.2 then 2 else 0) ?_ ?_)
   · refine (erealIntegral_log_le_log_lintegral hZ.measurable.aemeasurable).trans
@@ -69,30 +69,27 @@ theorem iSup_erealIntegral_log_equal_bits :
     norm_cast
     exact le_of_eq (by ring)
 
-/-- The inequality `iSup_erealIntegral_log_fst_add_snd_le` is strict for two equal fair bits. -/
-theorem iSup_erealIntegral_log_fst_add_snd_lt_equal_bits :
-    (⨆ (X : Bool → ℝ≥0∞) (_ : IsEVar X {Ber(true, false, half)}),
-          erealIntegral (Ber((true, true), (false, false), half) : Measure (Bool × Bool)).fst
-            (fun x ↦ ENNReal.log (X x))) +
-        ⨆ (Y : Bool → ℝ≥0∞) (_ : IsEVar Y {Ber(true, false, half)}),
-          erealIntegral (Ber((true, true), (false, false), half) : Measure (Bool × Bool)).snd
-            (fun y ↦ ENNReal.log (Y y)) <
-      ⨆ (Z : Bool × Bool → ℝ≥0∞)
-        (_ : IsEVar Z (image2 Measure.prod {Ber(true, false, half)} {Ber(true, false, half)})),
-        erealIntegral Ber((true, true), (false, false), half) (fun z ↦ ENNReal.log (Z z)) := by
+/-- The inequality `MeasureTheory.Measure.maxEVarUtility_log_fst_add_snd_le` is strict for two equal
+fair bits. -/
+theorem maxEVarUtility_log_fst_add_snd_lt_equal_bits :
+    (Ber((true, true), (false, false), half) : Measure (Bool × Bool)).fst.maxEVarUtility
+          {Ber(true, false, half)} .log +
+        (Ber((true, true), (false, false), half) : Measure (Bool × Bool)).snd.maxEVarUtility
+          {Ber(true, false, half)} .log <
+      Ber((true, true), (false, false), half).maxEVarUtility
+        (image2 Measure.prod {Ber(true, false, half)} {Ber(true, false, half)}) .log := by
   have hfst : (Ber((true, true), (false, false), half) : Measure (Bool × Bool)).fst =
       Ber(true, false, half) := by simp [Measure.fst]
   have hsnd : (Ber((true, true), (false, false), half) : Measure (Bool × Bool)).snd =
       Ber(true, false, half) := by simp [Measure.snd]
   -- One fair bit gives no evidence against the law of a fair bit.
-  have hzero : ⨆ (X : Bool → ℝ≥0∞) (_ : IsEVar X {Ber(true, false, half)}),
-      erealIntegral Ber(true, false, half) (fun b ↦ ENNReal.log (X b)) = 0 := by
-    refine le_antisymm (iSup₂_le fun X hX ↦ ?_)
-      (le_iSup₂_of_le 1 (isEVar_one_iff.2 (by simp)) (by simp))
+  have hzero : Ber(true, false, half).maxEVarUtility {Ber(true, false, half)} .log = 0 := by
+    refine le_antisymm (Measure.maxEVarUtility_le_iff.2 fun X hX ↦ ?_)
+      (Measure.maxEVarUtility_log_nonneg _ (by simp))
+    simp only [EVarUtility.log_apply]
     exact (erealIntegral_log_le_log_lintegral hX.measurable.aemeasurable).trans
       (ENNReal.log_le_zero_iff.2 (hX.lintegral_le_one rfl))
-  rw [image2_singleton, iSup_erealIntegral_log_equal_bits, hfst, hsnd, hzero, add_zero,
-    EReal.coe_pos]
+  rw [image2_singleton, maxEVarUtility_log_equal_bits, hfst, hsnd, hzero, add_zero, EReal.coe_pos]
   exact Real.log_pos one_lt_two
 
 end TauCeti.Examples.ProductExpectedLog

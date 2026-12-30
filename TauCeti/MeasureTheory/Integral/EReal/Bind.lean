@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Data.EReal.Operations
+import TauCeti.Data.EReal.PosNegPart
 
 /-!
 # Integrals of extended-real functions against a mixture of measures
@@ -80,8 +81,7 @@ theorem erealIntegral_bind_le_of_ae_le (hm : AEMeasurable m μ) (hf : AEMeasurab
       rw [erealIntegral_def] at ha
       refine (EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff
         (.inl (ne_top_of_le_ne_top hfin.ne hneg))).1 (ha.trans ?_)
-      -- `g a` is the integral of the constant `g a` against a point mass.
-      simpa [erealIntegral_def] using (erealIntegral_const (μ := Measure.dirac a) (g a)).ge
+      rw [EReal.coe_toENNReal_sub_coe_toENNReal_neg]
     _ = ∫⁻ a, (g a).toENNReal ∂μ + ∫⁻ a, ∫⁻ b, (-f b).toENNReal ∂m a ∂μ :=
       lintegral_add_right' _ hq
 
@@ -108,8 +108,7 @@ theorem erealIntegral_bind (hm : AEMeasurable m μ) (hf : AEMeasurable f (μ.bin
   -- Apply the inequality to `-f`, whose integral is not `⊥`.
   have hneg {ν : Measure β} (hν : ∫⁻ b, (f b).toENNReal ∂ν ≠ ∞) :
       erealIntegral ν f = -erealIntegral ν (-f) := by
-    have h : erealIntegral ν (-f) ≠ ⊥ := by simpa [erealIntegral_eq_bot_iff] using hν
-    rw [← erealIntegral_neg h, neg_neg]
+    rw [erealIntegral_neg (.inl hν), neg_neg]
   have hle : erealIntegral μ (fun a ↦ erealIntegral (m a) f) ≤
       erealIntegral μ (-fun a ↦ erealIntegral (m a) (-f)) := by
     refine erealIntegral_mono_ae ?_
@@ -121,7 +120,7 @@ theorem erealIntegral_bind (hm : AEMeasurable m μ) (hf : AEMeasurable f (μ.bin
   have hbot : erealIntegral μ (fun a ↦ erealIntegral (m a) (-f)) ≠ ⊥ := by
     refine ne_bot_of_le_ne_bot ?_ hf_neg
     simpa [erealIntegral_eq_bot_iff] using hP
-  rw [erealIntegral_neg hbot] at hle
+  rw [erealIntegral_neg (.inr (erealIntegral_eq_bot_iff.not.1 hbot))] at hle
   rw [hneg hP]
   exact hle.trans (EReal.neg_le_neg_iff.2 hf_neg)
 
