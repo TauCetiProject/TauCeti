@@ -89,11 +89,8 @@ theorem bijOn_mkQ_periodCell (b : Basis ι ℤ G) (N : ℕ) [NeZero N] :
     Set.BijOn (ModN.mkQ N) (b.periodCell N : Set G) Set.univ := by
   have hN : (0 : ℤ) < N := by exact_mod_cast NeZero.pos N
   refine ⟨Set.mapsTo_univ _ _, fun x hx y hy h ↦ b.ext_elem fun i ↦ ?_, fun q _ ↦ ?_⟩
-  · have hxi := mem_periodCell.mp hx i
-    have hyi := mem_periodCell.mp hy i
-    have := congrArg ((ModN.basis b).repr · i) h
-    rw [ModN.basis_repr_mkQ, ModN.basis_repr_mkQ, ZMod.intCast_eq_intCast_iff'] at this
-    rwa [Int.emod_eq_of_lt hxi.1 hxi.2, Int.emod_eq_of_lt hyi.1 hyi.2] at this
+  · refine CharP.intCast_injOn_Ico (ZMod N) N (mem_periodCell.mp hx i) (mem_periodCell.mp hy i) ?_
+    simpa only [ModN.basis_repr_mkQ] using congrArg ((ModN.basis b).repr · i) h
   · obtain ⟨x, rfl⟩ := ModN.mkQ_surjective N q
     refine ⟨∑ i, (b.repr x i % N) • b i, mem_periodCell.mpr fun i ↦ ?_,
       (ModN.basis b).ext_elem fun i ↦ ?_⟩

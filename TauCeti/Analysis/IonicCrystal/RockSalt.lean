@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.IonicCrystal.Energy
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
 import TauCeti.Analysis.Fourier.Poisson.CauchyLattice
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
@@ -86,8 +87,7 @@ theorem rockSalt_add (b : Basis ι ℤ G) (x y : G) :
 /-- The product of a charge of the rock-salt distribution with itself is `1`. -/
 @[simp]
 theorem rockSalt_mul_self (b : Basis ι ℤ G) (x : G) : b.rockSalt x * b.rockSalt x = 1 := by
-  rw [rockSalt_apply, ← mul_zpow]
-  simp
+  rw [rockSalt_apply, neg_one_zpow_mul_neg_one_zpow]
 
 /-- Every charge of the rock-salt distribution has square `1`. -/
 @[simp]
@@ -97,8 +97,7 @@ theorem rockSalt_sq (b : Basis ι ℤ G) (x : G) : b.rockSalt x ^ 2 = 1 := by
 /-- The charge at a difference of two sites is the product of their charges. -/
 theorem rockSalt_sub (b : Basis ι ℤ G) (x y : G) :
     b.rockSalt (x - y) = b.rockSalt x * b.rockSalt y := by
-  rw [← mul_one (b.rockSalt (x - y)), ← rockSalt_mul_self b y, ← mul_assoc, ← rockSalt_add,
-    sub_add_cancel]
+  simp only [rockSalt_apply, map_sub, sub_apply, Finset.sum_sub_distrib, neg_one_zpow_sub]
 
 /-- Opposite sites have the same charge. -/
 @[simp]

@@ -181,15 +181,10 @@ reduces the statement to the finite-measure uniqueness theorem
 `TauCeti.Measure.ext_of_forall_laplaceTransform_natCast_eq`. -/
 protected lemma RepresentsLaplaceOnIoi.unique
     (hμ : RepresentsLaplaceOnIoi μ f) (hν : RepresentsLaplaceOnIoi ν f) : μ = ν := by
-  have _ := isFiniteMeasure_expTilt_neg hμ one_pos
-  have _ := isFiniteMeasure_expTilt_neg hν one_pos
   have hkey : expTilt (-1) μ = expTilt (-1) ν := by
-    refine Measure.ext_of_forall_laplaceTransform_natCast_eq fun n => ?_
-    have hpos : (0 : ℝ) < (n : ℝ) - -1 := by
-      simp only [sub_neg_eq_add]
-      positivity
-    rw [laplaceTransform_expTilt, laplaceTransform_expTilt,
-      ← hμ.eq_laplaceTransform hpos, ← hν.eq_laplaceTransform hpos]
+    simpa only [expTilt, expWeight, neg_mul, ENNReal.ofReal] using
+      (hμ.representsLaplace_comp_add_const one_pos).unique
+        (hν.representsLaplace_comp_add_const one_pos)
   calc
     μ = expTilt 1 (expTilt (-1) μ) := by rw [expTilt_expTilt]; norm_num [expTilt_zero]
     _ = expTilt 1 (expTilt (-1) ν) := by rw [hkey]

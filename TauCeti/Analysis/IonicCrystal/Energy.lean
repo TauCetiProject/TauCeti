@@ -41,7 +41,7 @@ additive commutative group `Λ`, which can be any lattice `L : Submodule ℤ E` 
   (`∑ ε² = N ^ d`) and absolutely convergent site energies, including the diagonal terms adds `p 0`.
 * `Module.Basis.ionicEnergy_eq_integral`: if the site energies converge absolutely, the energy for a
   Laplace transform is the mixture of the Gaussian energies. The same for a single site is
-  `TauCeti.siteEnergy_eq_integral`.
+  `TauCeti.RepresentsLaplaceOnIoi.siteEnergy_eq_integral`.
 * `TauCeti.RepresentsLaplaceOnIoi.measure_singleton_zero_eq_zero_of_summable`: in positive rank and
   for a nonzero period, absolute convergence of the site energy at a site with nonzero charge
   excludes an atom of the representing measure at `0`.
@@ -101,7 +101,7 @@ theorem siteEnergy_const_mul (c : ℝ) (p : ℝ → ℝ) (ε : Λ → ℝ) (y : 
   simp only [siteEnergy_def, mul_left_comm _ c, tsum_mul_left]
 
 /-- The site energies are additive in the interaction, on absolutely summable interactions. -/
-theorem siteEnergy_add {y : Λ}
+theorem _root_.Summable.siteEnergy_add {y : Λ}
     (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2))
     (hq : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * q (‖(x : Λ) - y‖ ^ 2)) :
     siteEnergy (fun r ↦ p r + q r) ε y = siteEnergy p ε y + siteEnergy q ε y := by
@@ -113,9 +113,8 @@ the diagonal term `ε y ^ 2 * p 0`. -/
 theorem _root_.HasSum.siteEnergy_eq_sub {y : Λ} {s : ℝ}
     (h : HasSum (fun x ↦ ε x * ε y * p (‖x - y‖ ^ 2)) s) :
     siteEnergy p ε y = s - ε y ^ 2 * p 0 := by
-  have h₀ := hasSum_unique ((fun x ↦ ε x * ε y * p (‖x - y‖ ^ 2)) ∘ ((↑) : ({y} : Set Λ) → Λ))
-  simp only [Function.comp_apply, Set.default_coe_singleton, sub_self, norm_zero,
-    zero_pow two_ne_zero, ← sq (ε y)] at h₀
+  have h₀ := hasSum_singleton y fun x ↦ ε x * ε y * p (‖x - y‖ ^ 2)
+  simp only [Set.domRestrict_eq, sub_self, norm_zero, zero_pow two_ne_zero, ← sq (ε y)] at h₀
   -- The elements of `{y}ᶜ` are by definition the `x` with `x ≠ y`.
   exact (siteEnergy_def p ε y).trans (h₀.hasSum_iff_compl.mp h).tsum_eq
 
@@ -170,7 +169,7 @@ private theorem countable_support_of_summable [NeZero ν] (hν : RepresentsLapla
 
 /-- If `ν` represents the interaction `p` as a Laplace transform on `(0, ∞)` and the site energy at
 `y` for `p` converges absolutely, the Gaussian site energies at `y` are `ν`-integrable. -/
-theorem integrable_siteEnergy (hν : RepresentsLaplaceOnIoi ν p)
+theorem RepresentsLaplaceOnIoi.integrable_siteEnergy (hν : RepresentsLaplaceOnIoi ν p)
     (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     Integrable (fun s : ℝ≥0 ↦ siteEnergy (fun r ↦ Real.exp (-(s * r))) ε y) ν := by
   rcases eq_zero_or_neZero ν with rfl | _
@@ -183,7 +182,7 @@ theorem integrable_siteEnergy (hν : RepresentsLaplaceOnIoi ν p)
 /-- If `ν` represents the interaction `p` as a Laplace transform on `(0, ∞)` and the site energy at
 `y` for `p` converges absolutely, it is the integral over `ν` of the site energies at `y` for the
 Gaussian interactions `r ↦ exp (-(s * r))`. -/
-theorem siteEnergy_eq_integral (hν : RepresentsLaplaceOnIoi ν p)
+theorem RepresentsLaplaceOnIoi.siteEnergy_eq_integral (hν : RepresentsLaplaceOnIoi ν p)
     (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     siteEnergy p ε y = ∫ s : ℝ≥0, siteEnergy (fun r ↦ Real.exp (-(s * r))) ε y ∂ν := by
   rcases eq_zero_or_neZero ν with rfl | _
@@ -320,7 +319,7 @@ theorem ionicEnergy_add (b : Basis ι ℤ Λ)
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * q (‖(x : Λ) - y‖ ^ 2)) :
     b.ionicEnergy N (fun r ↦ p r + q r) ε = b.ionicEnergy N p ε + b.ionicEnergy N q ε := by
   rw [ionicEnergy_def, ionicEnergy_def, ionicEnergy_def, ← mul_add, ← Finset.sum_add_distrib]
-  rw [Finset.sum_congr rfl fun y hy ↦ siteEnergy_add (hp y hy) (hq y hy)]
+  rw [Finset.sum_congr rfl fun y hy ↦ (hp y hy).siteEnergy_add (hq y hy)]
 
 /-- For `N ≠ 0` and a charge distribution with `∑ ε² = N ^ d` over the period cell whose site
 energies converge absolutely, including the diagonal terms `x = y` in the sums adds `p 0` to the
@@ -352,7 +351,7 @@ theorem integrable_ionicEnergy (b : Basis ι ℤ Λ) (hν : RepresentsLaplaceOnI
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     Integrable (fun s : ℝ≥0 ↦ b.ionicEnergy N (fun r ↦ Real.exp (-(s * r))) ε) ν := by
   simp only [ionicEnergy_def]
-  exact (integrable_finsetSum _ fun y hy ↦ integrable_siteEnergy hν (hp y hy)).const_mul _
+  exact (integrable_finsetSum _ fun y hy ↦ hν.integrable_siteEnergy (hp y hy)).const_mul _
 
 /-- **The energy per site is a mixture of Gaussian energies.** If `ν` represents the interaction `p`
 as a Laplace transform on `(0, ∞)`, `p r = ∫ exp (-(s * r)) dν(s)`, and the site energies for `p`
@@ -363,8 +362,8 @@ theorem ionicEnergy_eq_integral (b : Basis ι ℤ Λ) (hν : RepresentsLaplaceOn
       Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     b.ionicEnergy N p ε = ∫ s, b.ionicEnergy N (fun r ↦ Real.exp (-(s * r))) ε ∂ν := by
   simp only [ionicEnergy_def]
-  rw [integral_const_mul, integral_finsetSum _ fun y hy ↦ integrable_siteEnergy hν (hp y hy),
-    Finset.sum_congr rfl fun y hy ↦ siteEnergy_eq_integral hν (hp y hy)]
+  rw [integral_const_mul, integral_finsetSum _ fun y hy ↦ hν.integrable_siteEnergy (hp y hy),
+    Finset.sum_congr rfl fun y hy ↦ hν.siteEnergy_eq_integral (hp y hy)]
 
 /-- For a completely monotone interaction on `(0, ∞)` a single measure `ν` expresses all the
 absolutely convergent energies per site, for all periods, as mixtures of Gaussian energies. This is
