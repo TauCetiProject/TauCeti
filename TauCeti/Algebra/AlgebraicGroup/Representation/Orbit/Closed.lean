@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
+public import TauCeti.Topology.Algebra.PointTopology.Basic
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
+import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
+
+/-!
+# Closed orbits of vectors
+
+Let `G = Spec H` be an affine group of finite type over a commutative ring `k`, and let `v` be a
+vector of a projective representation `V` of `G`. The orbit map `g ↦ g • v` is a morphism
+from `G` to the affine space `V`, given on functions by `TauCeti.Comodule.orbitCoordinates v`. The
+orbit of `v` is closed when the image of this morphism is a closed subset of the prime spectrum of
+the polynomial functions on `V`.
+
+This file describes the points of a closed orbit over an algebraically closed field `K` over `k`.
+The orbit of `v` under `G(K)` consists of all points of `K ⊗ V` at which the polynomials that vanish
+on the orbit vanish. So if `K` is a topological field, for instance `ℂ`, then the orbit of `v` under
+`G(K)` is a closed subset of the topological vector space `K ⊗ V`.
+
+The statement for the points over `K` does not hold over a field that is not algebraically closed.
+For the action of `𝔾ₘ` on a line with weight `2`, plus its dual, the orbit of `(1, 1)` is the
+hyperbola `x y = 1`, and over `ℝ` the real points with `x < 0` are not in the orbit under
+`𝔾ₘ(ℝ)`.
+
+## Main declarations
+
+* `TauCeti.Comodule.range_endOfPoint_tmul_of_isClosed`: the orbit of `v` under `G(K)` is the set of
+  zeros of the polynomials that vanish on the orbit.
+* `TauCeti.Comodule.isClosed_range_endOfPoint_tmul`: the orbit of `v` under `G(K)` is closed in
+  `K ⊗ V`.
+
+## References
+
+* A. Borel, *Linear Algebraic Groups* (2nd ed.), Springer GTM 126, §1.8.
+-/
+
+public section
+
+open WithConv
+open scoped TensorProduct TauCeti.PointTopology
+
+namespace TauCeti.Comodule
+
+variable {k H V : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+  [AddCommGroup V] [Module k V] [Comodule k H V] [Module.Projective k V] {v : V}
+  {K : Type*} [Field K] [IsAlgClosed K] [Algebra k K]
+
+/-- **The points of a closed orbit.** If the orbit of `v` is closed, then over an algebraically
+closed field `K` a point of `K ⊗ V` is a translate of `v` if and only if all polynomials that vanish
+on the orbit vanish at it. -/
+theorem range_endOfPoint_tmul_of_isClosed
+    (hv : IsClosed
+      (Set.range (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) v).toRingHom))) :
+    Set.range (fun g : H →ₐ[k] K ↦ endOfPoint V g (1 ⊗ₜ[k] v)) =
+      {z | ∀ p, orbitCoordinates (R := k) (H := H) v p = 0 →
+        SymmetricAlgebra.lift ((Module.Dual.baseChange K).flip z) p = 0} := by
+  ext z
+  constructor
+  · rintro ⟨g, rfl⟩ p hp
+    rw [← comp_orbitCoordinates_eq_lift_flip_baseChange, AlgHom.comp_apply, hp, map_zero]
+  · intro hz
+    let q := SymmetricAlgebra.lift ((Module.Dual.baseChange K).flip z)
+    -- The kernel of evaluation at `z` is in the closure of the orbit, so it is in the orbit.
+    obtain ⟨P, hP⟩ : (⟨RingHom.ker q.toRingHom, RingHom.ker_isPrime _⟩ : PrimeSpectrum _) ∈
+        Set.range (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) v).toRingHom) := by
+      rw [← hv.closure_eq, PrimeSpectrum.closure_range_comap]
+      exact fun p hp ↦ hz p hp
+    have hft : (orbitCoordinates (R := k) (H := H) v).FiniteType := by
+      refine AlgHom.FiniteType.of_comp_finiteType (f := Algebra.ofId k _) ?_
+      rw [Algebra.comp_ofId]
+      exact RingHom.finiteType_algebraMap.mpr inferInstance
+    obtain ⟨g, hg⟩ := AlgHom.exists_comp_eq_of_comap_eq_ker _ hft q P hP
+    exact ⟨g, SymmetricAlgebra.lift_flip_baseChange_injective k K
+      ((comp_orbitCoordinates_eq_lift_flip_baseChange v g).symm.trans hg)⟩
+
+/-- **A closed orbit is closed in the topology of the field.** If the orbit of `v` is closed, then
+the translates of `v` by the points of the group with values in an algebraically closed topological
+field `K` form a closed subset of `K ⊗ V`, for the topology of a finite-dimensional vector space
+over `K`. -/
+theorem isClosed_range_endOfPoint_tmul [TopologicalSpace K] [IsTopologicalRing K] [T1Space K]
+    [TopologicalSpace (K ⊗[k] V)] [IsModuleTopology K (K ⊗[k] V)]
+    (hv : IsClosed
+      (Set.range (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) v).toRingHom))) :
+    IsClosed (Set.range fun g : H →ₐ[k] K ↦ endOfPoint V g (1 ⊗ₜ[k] v)) := by
+  rw [range_endOfPoint_tmul_of_isClosed hv]
+  -- Evaluation of a polynomial function at a vector is a continuous function of the vector.
+  have hcont : Continuous fun z : K ⊗[k] V ↦
+      SymmetricAlgebra.lift ((Module.Dual.baseChange K).flip z) := by
+    refine (PointTopology.isEmbedding_eval_generators
+      (SymmetricAlgebra.adjoin_range_ι k (Module.Dual k V))).continuous_iff.mpr
+        (continuous_pi fun φ ↦ ?_)
+    simpa using! IsModuleTopology.continuous_of_linearMap (φ.baseChange K)
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun p ↦ isClosed_iInter fun _ ↦
+    isClosed_singleton.preimage ((PointTopology.continuous_eval p).comp hcont)
+
+end TauCeti.Comodule

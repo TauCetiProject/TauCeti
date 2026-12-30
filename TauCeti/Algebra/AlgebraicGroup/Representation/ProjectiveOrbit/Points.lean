@@ -32,6 +32,7 @@ The construction uses `Comodule.projectiveOrbitMap`, its standard-open formulas,
 public section
 
 open CategoryTheory AlgebraicGeometry WithConv
+open scoped TensorProduct
 
 namespace TauCeti.Comodule
 
@@ -50,6 +51,17 @@ theorem comp_orbitCoordinates (m : M) (g : WithConv (H →ₐ[R] R)) :
       SymmetricAlgebra.lift (Module.Dual.eval R M (basePointsRepresentation M g m)) := by
   ext φ
   simp
+
+/-- Evaluating orbit coordinates at a point with values in an algebra `A` evaluates polynomial
+functions on the translate of the scalar extension of the vector. -/
+theorem comp_orbitCoordinates_eq_lift_flip_baseChange {A : Type*} [CommSemiring A] [Algebra R A]
+    (m : M) (g : H →ₐ[R] A) :
+    g.comp (orbitCoordinates (H := H) m) =
+      SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip (endOfPoint M g (1 ⊗ₜ[R] m))) := by
+  refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun φ ↦ ?_)
+  rw [SymmetricAlgebra.lift_comp_ι, LinearMap.flip_apply, baseChange_endOfPoint_one_tmul,
+    ← orbitCoordinates_ι]
+  exact AlgHom.comp_apply _ _ _
 
 end Coordinates
 
