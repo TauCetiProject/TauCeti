@@ -7,9 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
-import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -21,10 +20,12 @@ continuous left `Γ ∩ N`-invariant function `f`,
 
   `(f_M)_N = f_N`
 
-(`Subgroup.constantTerm_constantTerm_of_le`). In particular `f_N` vanishes if `f_M` does
-(`Subgroup.constantTerm_eq_zero_of_le`). For parabolic subgroups `P ⊆ Q` of a reductive group, the
-unipotent radical of `Q` is a normal subgroup of that of `P`. So the constant term along `P` can be
-computed from the constant term along `Q`, and an automorphic form is cuspidal as soon as its
+(`Subgroup.constantTerm_constantTerm_of_le`). For Borel measurable `f` this holds at every point `g`
+such that `n ↦ f(n g)` is integrable over `(Γ ∩ N) \ N`, without cocompactness of `Γ ∩ N`
+(`Subgroup.constantTerm_constantTerm_apply_of_integrable`). In particular `f_N` vanishes if `f_M`
+does (`Subgroup.constantTerm_eq_zero_of_le`). For parabolic subgroups `P ⊆ Q` of a reductive group,
+the unipotent radical of `Q` is a normal subgroup of that of `P`. So the constant term along `P` can
+be computed from the constant term along `Q`, and an automorphic form is cuspidal as soon as its
 constant terms along the maximal proper parabolic subgroups vanish.
 
 The cocompactness of `Γ ∩ M` in `M` is needed even for constant `f`. If `Γ = ℤ²`, `N = ℝ²` and `M`
@@ -183,17 +184,21 @@ variable {𝒢 V : Type*} [Group 𝒢] [TopologicalSpace 𝒢] [IsTopologicalGro
   [LocallyCompactSpace M] [LocallyCompactSpace N] [SecondCountableTopology N] [T2Space N]
   [DiscreteTopology (Γ.subgroupOf N)] [CompactSpace (M ⧸ Γ.subgroupOf M)]
 
-/-- Transitivity of constant terms at a point `g` such that `n ↦ f (n * g)` is integrable over
-`(Γ ∩ N) \ N`. If `(Γ ∩ N) \ N` has infinite volume, both sides are zero. -/
-private theorem constantTerm_constantTerm_apply_of_integrable [MeasurableSpace N] [BorelSpace N]
-    (hMN : M ≤ N) (hM : Γ ⊓ N ≤ normalizer (M : Set 𝒢)) {f : 𝒢 → V}
-    (hf : Measurable[borel 𝒢, borel V] f) (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (g : 𝒢)
-    (hint : Integrable (fun n : N ↦ f (n * g)) ((Γ.subgroupOf N).cutoffMeasure haar)) :
+/-- **Transitivity of constant terms at a point**: `(f_M)_N(g) = f_N(g)` for `M ≤ N` normalised by
+`Γ ∩ N`, with `(Γ ∩ M) \ M` compact, if `f` is Borel measurable and left invariant under `Γ ∩ N` and
+`n ↦ f (n * g)` is integrable over `(Γ ∩ N) \ N` for some Haar measure `μ` of `N`. If `(Γ ∩ N) \ N`
+has infinite volume, both sides are zero. -/
+theorem constantTerm_constantTerm_apply_of_integrable [MeasurableSpace N] [BorelSpace N]
+    {μ : Measure N} [μ.IsHaarMeasure] (hMN : M ≤ N) (hM : Γ ⊓ N ≤ normalizer (M : Set 𝒢))
+    {f : 𝒢 → V} (hf : Measurable[borel 𝒢, borel V] f)
+    (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (g : 𝒢)
+    (hint : Integrable (fun n : N ↦ f (n * g)) ((Γ.subgroupOf N).cutoffMeasure μ)) :
     Γ.constantTerm N (Γ.constantTerm M f) g = Γ.constantTerm N f g := by
   borelize 𝒢 V
-  by_cases hfin : IsFiniteMeasure ((Γ.subgroupOf N).cutoffMeasure (haar : Measure N))
+  by_cases hfin : IsFiniteMeasure ((Γ.subgroupOf N).cutoffMeasure μ)
   swap
-  · simp [constantTerm_def, average_eq, measureReal_def, not_isFiniteMeasure_iff.mp hfin]
+  · simp [constantTerm_eq_average Γ N μ, average_eq, measureReal_def,
+      not_isFiniteMeasure_iff.mp hfin]
   -- transfer the hypotheses on `M` to `M` as a subgroup of `N`
   let e : M.subgroupOf N ≃ₜ* M := subgroupOfContinuousMulEquivOfLe hMN
   have := e.toHomeomorph.isClosedEmbedding.locallyCompactSpace
@@ -203,21 +208,18 @@ private theorem constantTerm_constantTerm_apply_of_integrable [MeasurableSpace N
     (f := fun γ ↦ (⟨inclusion hMN γ, γ.property⟩ : Γ.subgroupOf N)) (by fun_prop) fun _ _ h ↦
       Subtype.ext (inclusion_injective hMN (Subtype.ext_iff.mp h))
   have : CompactSpace (M.subgroupOf N ⧸ (Γ.subgroupOf N).subgroupOf (M.subgroupOf N)) := by
-    obtain ⟨C, hC, hΓC⟩ := (QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ
-      (Γ := Γ.subgroupOf M)).mp inferInstance
-    refine QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ.mpr
-      ⟨e.symm '' C, hC.image e.symm.continuous, eq_univ_of_forall fun m ↦ ?_⟩
-    obtain ⟨γ, hγ, c, hc, h⟩ := mem_mul.mp (hΓC.ge (mem_univ (e m)))
-    exact mem_mul.mpr ⟨e.symm γ, hγ, e.symm c, mem_image_of_mem _ hc,
-      by rw [← map_mul, h, e.symm_apply_apply]⟩
+    have := (Γ.subgroupOf M).compactSpace_quotient_map
+      (f := (e.symm : M →* M.subgroupOf N)) e.symm.continuous e.symm.surjective
+    refine compactSpace_quotient_of_le (map_le_iff_le_comap.mpr fun m hm ↦ ?_)
+      (H := (Γ.subgroupOf M).map (e.symm : M →* M.subgroupOf N))
+    simpa [e, mem_subgroupOf] using hm
   have hM' : Γ.subgroupOf N ≤ normalizer (M.subgroupOf N : Set N) := by
     rw [← subgroupOf_normalizer_eq hMN]
     exact fun γ hγ ↦ hM ⟨hγ, γ.property⟩
-  have h := average_constantTerm (Γ.subgroupOf N) (M.subgroupOf N) hM' haar
-    (hf.comp (by fun_prop : Continuous fun n : N ↦ (n : 𝒢) * g).measurable) hint fun γ hγ x ↦ by
-      rw [Function.comp_apply, Function.comp_apply, coe_mul, mul_assoc]
-      exact hinv γ ⟨hγ, γ.property⟩ _
-  rw [constantTerm_def, constantTerm_def]
+  have h := average_constantTerm (Γ.subgroupOf N) (M.subgroupOf N) hM' μ
+    (hf.comp (by fun_prop : Continuous fun n : N ↦ (n : 𝒢) * g).measurable) hint
+    fun _ hγ ↦ apply_coe_mul_mul hinv g hγ
+  rw [constantTerm_eq_average Γ N μ, constantTerm_eq_average Γ N μ]
   simpa only [Function.comp_def, constantTerm_subgroupOf Γ N hMN hf
     (fun γ hγ ↦ hinv γ ⟨hγ.1, hMN hγ.2⟩)] using h
 
@@ -229,13 +231,9 @@ theorem constantTerm_constantTerm_of_le [CompactSpace (N ⧸ Γ.subgroupOf N)] (
     (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) :
     Γ.constantTerm N (Γ.constantTerm M f) = Γ.constantTerm N f := by
   borelize ↥N
-  obtain ⟨C, hC, hΓC⟩ := (QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ
-    (Γ := Γ.subgroupOf N)).mp inferInstance
   ext g
-  refine constantTerm_constantTerm_apply_of_integrable Γ hMN hM hf.borel_measurable hinv g <|
-    (Γ.subgroupOf N).integrable_cutoffMeasure_of_isCompact hC hΓC (by fun_prop) fun γ hγ x ↦ ?_
-  rw [coe_mul, mul_assoc]
-  exact hinv γ ⟨hγ, γ.property⟩ _
+  exact constantTerm_constantTerm_apply_of_integrable Γ hMN hM hf.borel_measurable hinv g
+    (integrable_cutoffMeasure_subgroupOf (μ := haar) hf hinv g)
 
 /-- **Vanishing of constant terms passes to larger subgroups.** Let `M ≤ N` be normalised by
 `Γ ∩ N`, with `(Γ ∩ M) \ M` compact, and let `f` be Borel measurable and left invariant under

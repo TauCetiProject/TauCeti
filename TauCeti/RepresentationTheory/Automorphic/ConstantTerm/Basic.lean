@@ -58,6 +58,8 @@ to the constant term through this formula.
 * `Subgroup.constantTerm_eq_self`: a left `N`-invariant function is its own constant term. In
   particular the constant term along the trivial subgroup is the identity
   (`Subgroup.constantTerm_bot`).
+* `Subgroup.integrable_cutoffMeasure_subgroupOf`: for continuous `f`, the function `n ↦ f(n g)` is
+  integrable over the compact space `(Γ ∩ N) \ N`.
 * `Subgroup.continuous_constantTerm`, `TauCeti.HasModerateGrowth.constantTerm`: the constant term is
   continuous, and has moderate growth if `f` does.
 
@@ -143,7 +145,7 @@ theorem constantTerm_comp_mul_right (f : 𝒢 → V) (y : 𝒢) :
 omit [TopologicalSpace 𝒢] [IsTopologicalGroup 𝒢] [LocallyCompactSpace N] in
 variable {Γ N} in
 /-- If `f` is left invariant under `Γ ∩ N`, then so is `n ↦ f (n * g)` on `N`. -/
-private theorem apply_coe_mul_mul {W : Type*} {f : 𝒢 → W} (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x)
+theorem apply_coe_mul_mul {W : Type*} {f : 𝒢 → W} (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x)
     (g : 𝒢) {γ : N} (hγ : γ ∈ Γ.subgroupOf N) (n : N) : f ((γ * n : N) * g) = f (n * g) := by
   rw [coe_mul, mul_assoc]
   exact hinv γ ⟨mem_subgroupOf.mp hγ, γ.property⟩ _
@@ -178,9 +180,10 @@ theorem constantTerm_eq_setAverage [MeasurableSpace N] [BorelSpace N] {μ : Meas
     (apply_smul_coe_mul hinv g)).average_eq
 
 /-- **Transport of structure along an isomorphism of `N`.** Let `φ : N ≃ₜ* N'` be an isomorphism of
-topological groups carrying `Γ ∩ N` onto `Γ' ∩ N'`. If the function `n ↦ f' (n * g')` on `N'` is
-carried by `φ` to the function `n ↦ f (n * g)` on `N`, the two constant terms are equal. The ambient
-groups of `N` and `N'` need not be isomorphic. -/
+topological groups carrying `Γ ∩ N` onto `Γ' ∩ N'`, and let `f'` be Borel measurable and left
+invariant under `Γ' ∩ N'`. If the function `n ↦ f' (n * g')` on `N'` is carried by `φ` to the
+function `n ↦ f (n * g)` on `N`, the constant term of `f'` along `N'` at `g'` is the constant term
+of `f` along `N` at `g`. The ambient groups of `N` and `N'` need not be isomorphic. -/
 theorem constantTerm_eq_of_continuousMulEquiv {𝒢' : Type*} [Group 𝒢'] [TopologicalSpace 𝒢']
     [IsTopologicalGroup 𝒢'] {Γ' N' : Subgroup 𝒢'} [LocallyCompactSpace N'] (φ : N ≃ₜ* N')
     (hφ : ∀ n : N, (φ n : 𝒢') ∈ Γ' ↔ (n : 𝒢) ∈ Γ) {f : 𝒢 → V} {f' : 𝒢' → V}
@@ -218,8 +221,8 @@ theorem constantTerm_eq_of_continuousMulEquiv {𝒢' : Type*} [Group 𝒢'] [Top
     (funext fun n ↦ by rw [Function.comp_apply, hTφ, h])
 
 /-- **Transport of structure.** An isomorphism `e` of topological groups carrying `Γ` to `Γ'` and
-`N` to `N'` carries the constant term of `f ∘ e` along `N` to the constant term of `f` along
-`N'`. -/
+`N` to `N'` carries the constant term of `f ∘ e` along `N` to the constant term of `f` along `N'`,
+for Borel measurable `f` left invariant under `Γ' ∩ N'`. -/
 theorem constantTerm_map_continuousMulEquiv {𝒢' : Type*} [Group 𝒢'] [TopologicalSpace 𝒢']
     [IsTopologicalGroup 𝒢'] (e : 𝒢 ≃ₜ* 𝒢') {Γ' N' : Subgroup 𝒢'} [LocallyCompactSpace N']
     (hΓ : Γ.map (e : 𝒢 →* 𝒢') = Γ') (hN : N.map (e : 𝒢 →* 𝒢') = N') {f : 𝒢' → V}
@@ -234,9 +237,10 @@ theorem constantTerm_map_continuousMulEquiv {𝒢' : Type*} [Group 𝒢'] [Topol
 
 omit [LocallyCompactSpace N] [SecondCountableTopology N] [T2Space N]
   [DiscreteTopology (Γ.subgroupOf N)] in
-/-- **Constant terms inside a subgroup.** For `M ≤ N`, the constant term of `f` along `M` at a point
-`n * g` of the coset `N g` can be computed in the group `N`: it is the constant term at `n` of the
-function `x ↦ f (x * g)` on `N`. -/
+/-- **Constant terms inside a subgroup.** Let `M ≤ N` and let `f` be Borel measurable and left
+invariant under `Γ ∩ M`. The constant term of `f` along `M` at a point `n * g` of the coset `N g`
+can be computed in the group `N`: it is the constant term at `n` of the function `x ↦ f (x * g)` on
+`N`. -/
 theorem constantTerm_subgroupOf {M : Subgroup 𝒢} [LocallyCompactSpace M]
     [LocallyCompactSpace (M.subgroupOf N)] [SecondCountableTopology M] [T2Space M]
     [DiscreteTopology (Γ.subgroupOf M)] (hMN : M ≤ N) {f : 𝒢 → V}
@@ -367,8 +371,9 @@ theorem exists_isProbabilityMeasure_constantTerm_eq_integral.{w} [MeasurableSpac
 
 variable {Γ N} in
 omit [NormedSpace ℝ V] in
-/-- A continuous left `Γ ∩ N`-invariant function is integrable over `(Γ ∩ N) \ N`. -/
-private theorem integrable_cutoffMeasure_subgroupOf [MeasurableSpace N] [BorelSpace N]
+/-- If `f` is continuous and left invariant under `Γ ∩ N`, and `(Γ ∩ N) \ N` is compact, then
+`n ↦ f (n * g)` is integrable over `(Γ ∩ N) \ N`, for every Haar measure of `N`. -/
+theorem integrable_cutoffMeasure_subgroupOf [MeasurableSpace N] [BorelSpace N]
     {μ : Measure N} [μ.IsHaarMeasure] {f : 𝒢 → V} (hf : Continuous f)
     (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (g : 𝒢) :
     Integrable (fun n : N ↦ f (n * g)) ((Γ.subgroupOf N).cutoffMeasure μ) := by

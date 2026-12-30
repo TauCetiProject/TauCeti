@@ -42,7 +42,9 @@ of defining Hopf ideals, `P ⊆ Q` is `Q ≤ P`, and the whole group is `⊥`.
   invariant under `N(𝔸_K)`.
 * `TauCeti.AdelicPoints.constantTerm_constantTerm_of_isParabolic`: `(f_Q)_P = f_P` for parabolic
   subgroups `P ⊆ Q`. In particular `f_Q = 0` implies `f_P = 0`
-  (`TauCeti.AdelicPoints.constantTerm_eq_zero_of_isParabolic`).
+  (`TauCeti.AdelicPoints.constantTerm_eq_zero_of_isParabolic`). Both hold for closed subgroups
+  `R_u(Q) ⊆ P ⊆ Q` (`TauCeti.AdelicPoints.constantTerm_constantTerm_of_le`,
+  `TauCeti.AdelicPoints.constantTerm_eq_zero_of_le`).
 * `TauCeti.AdelicPoints.forall_isParabolic_constantTerm_eq_zero_iff`: the constant terms along all
   proper parabolic subgroups vanish exactly when those along the maximal ones do.
 
@@ -84,6 +86,16 @@ theorem constantTerm_def (P : HopfIdeal K G) (f : AdelicPoints (𝓞 K) K G → 
 
 variable {f : AdelicPoints (𝓞 K) K G → V}
 
+omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
+/-- A function left invariant under the rational points of the unipotent radical of `P` is left
+invariant under the rational points of `G` in its adelic points. -/
+private theorem apply_mul_of_mem_range_diagonal_inf {P : HopfIdeal K G}
+    (hinv : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
+      ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x) :
+    ∀ γ ∈ (diagonal (𝓞 K) K G).range ⊓ unipotentRadicalPoints P, ∀ x, f (γ * x) = f x := by
+  rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x
+  exact hinv γ ((diagonal_mem_unipotentRadicalPoints_iff P γ).mp hγ) x
+
 /-- Constant terms along conjugate subgroups: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`. Of the
 invariance of `f` under `G(K)` this uses `γ` and the rational points of the unipotent radical of
 `γ P γ⁻¹`. -/
@@ -96,9 +108,7 @@ theorem constantTerm_conjugate (P : HopfIdeal K G)
     constantTerm (P.conjugate γ) f (diagonal (𝓞 K) K G γ * g) = constantTerm P f g :=
   Subgroup.constantTerm_mul_left_of_map_conj_eq _ _ (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
     (map_conj_unipotentRadicalPoints P γ) hf hγf
-    (by
-      rintro _ ⟨⟨δ, rfl⟩, hδ⟩ x
-      exact hinv δ ((diagonal_mem_unipotentRadicalPoints_iff _ δ).mp hδ) x) g
+    (apply_mul_of_mem_range_diagonal_inf hinv) g
 
 /-- The constant term along `P` is left invariant under each `p ∈ P(K)` under which `f` is, if `f`
 is left invariant under `N(K)`. In particular it is left invariant under `P(K)` if `f` is. -/
@@ -121,9 +131,7 @@ theorem constantTerm_mul_left_of_mem_unipotentRadicalPoints (P : HopfIdeal K G)
       ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
     {n : AdelicPoints (𝓞 K) K G} (hn : n ∈ unipotentRadicalPoints P) (g : AdelicPoints (𝓞 K) K G) :
     constantTerm P f (n * g) = constantTerm P f g :=
-  Subgroup.constantTerm_mul_left _ _ hn hf (by
-    rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x
-    exact hinv γ ((diagonal_mem_unipotentRadicalPoints_iff P γ).mp hγ) x) g
+  Subgroup.constantTerm_mul_left _ _ hn hf (apply_mul_of_mem_range_diagonal_inf hinv) g
 
 /-! ### Constant terms along nested parabolic subgroups -/
 
@@ -135,11 +143,10 @@ theorem constantTerm_constantTerm_of_le {P Q : HopfIdeal K G} (hQP : Q ≤ P)
     (hPQ : P ≤ Q.unipotentRadical) (hf : Continuous f)
     (hinv : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
       ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x) :
-    constantTerm P (constantTerm Q f) = constantTerm P f := by
-  refine Subgroup.constantTerm_constantTerm_of_le _ (unipotentRadicalPoints_le_of_le hQP hPQ)
-    (range_diagonal_inf_unipotentRadicalPoints_le_normalizer hQP) hf ?_
-  rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x
-  exact hinv γ ((diagonal_mem_unipotentRadicalPoints_iff P γ).mp hγ) x
+    constantTerm P (constantTerm Q f) = constantTerm P f :=
+  Subgroup.constantTerm_constantTerm_of_le _ (unipotentRadicalPoints_le_of_le hQP hPQ)
+    (range_diagonal_inf_unipotentRadicalPoints_le_normalizer hQP) hf
+    (apply_mul_of_mem_range_diagonal_inf hinv)
 
 /-- **Transitivity of constant terms for parabolic subgroups**: `(f_Q)_P = f_P` if `P ⊆ Q` and `P`
 is parabolic, for continuous `f` left invariant under the rational points of the unipotent radical
@@ -151,6 +158,20 @@ theorem constantTerm_constantTerm_of_isParabolic {P Q : HopfIdeal K G}
     constantTerm P (constantTerm Q f) = constantTerm P f :=
   constantTerm_constantTerm_of_le hQP (hP.le_unipotentRadical_of_le hQP) hf hinv
 
+/-- If `R_u(Q) ⊆ P ⊆ Q` and the constant term of `f` along `Q` vanishes, so does the constant term
+along `P`, for Borel measurable `f` left invariant under the rational points of the unipotent
+radical of `P`. The inclusions are reversed on defining ideals. For parabolic subgroups `P ⊆ Q` the
+first inclusion is automatic, see `TauCeti.AdelicPoints.constantTerm_eq_zero_of_isParabolic`. -/
+theorem constantTerm_eq_zero_of_le {P Q : HopfIdeal K G} (hQP : Q ≤ P)
+    (hPQ : P ≤ Q.unipotentRadical)
+    (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
+    (hinv : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
+      ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
+    (h : constantTerm Q f = 0) : constantTerm P f = 0 :=
+  Subgroup.constantTerm_eq_zero_of_le _ (unipotentRadicalPoints_le_of_le hQP hPQ)
+    (range_diagonal_inf_unipotentRadicalPoints_le_normalizer hQP) hf
+    (apply_mul_of_mem_range_diagonal_inf hinv) h
+
 /-- If `P ⊆ Q`, `P` is parabolic and the constant term of `f` along `Q` vanishes, so does the
 constant term along `P`, for Borel measurable `f` left invariant under the rational points of the
 unipotent radical of `P`. The inclusion is reversed on defining ideals. -/
@@ -159,12 +180,8 @@ theorem constantTerm_eq_zero_of_isParabolic {P Q : HopfIdeal K G}
     (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
     (hinv : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
       ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
-    (h : constantTerm Q f = 0) : constantTerm P f = 0 := by
-  refine Subgroup.constantTerm_eq_zero_of_le _
-    (unipotentRadicalPoints_le_of_le hQP (hP.le_unipotentRadical_of_le hQP))
-    (range_diagonal_inf_unipotentRadicalPoints_le_normalizer hQP) hf ?_ h
-  rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x
-  exact hinv γ ((diagonal_mem_unipotentRadicalPoints_iff P γ).mp hγ) x
+    (h : constantTerm Q f = 0) : constantTerm P f = 0 :=
+  constantTerm_eq_zero_of_le hQP (hP.le_unipotentRadical_of_le hQP) hf hinv h
 
 /-- **Cuspidality can be tested on maximal parabolic subgroups.** Let `G` be reductive and `f` a
 Borel measurable left `G(K)`-invariant function. The constant terms of `f` along all proper

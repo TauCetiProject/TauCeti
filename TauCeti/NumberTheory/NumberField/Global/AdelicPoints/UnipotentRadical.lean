@@ -30,10 +30,13 @@ conjugating `P` by a rational point `γ ∈ G(K)` conjugates `N(𝔸_K)` by `γ`
 * `TauCeti.AdelicPoints.isClosed_unipotentRadicalPoints`: they are closed in `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.map_conj_unipotentRadicalPoints`: the conjugate of `N(𝔸_K)` by
   `γ ∈ G(K)` is the group of adelic points of the unipotent radical of `γ P γ⁻¹`.
-* `TauCeti.AdelicPoints.unipotentRadicalPoints_le_of_le` and
-  `TauCeti.AdelicPoints.range_diagonal_inf_unipotentRadicalPoints_le_normalizer`: for nested closed
-  subgroups `P ⊆ Q`, for instance parabolic ones, the adelic points of the unipotent radical of `Q`
-  lie in those of the unipotent radical of `P`, and are normalised by the rational points in them.
+* `TauCeti.AdelicPoints.unipotentRadicalPoints_le_of_le`: if `R_u(Q) ⊆ P ⊆ Q`, the adelic points of
+  the unipotent radical `R_u(Q)` lie in those of `R_u(P)`. The inclusion `R_u(Q) ⊆ P` is automatic
+  if `P` is parabolic (`TauCeti.HopfIdeal.IsParabolic.le_unipotentRadical_of_le`).
+* `TauCeti.AdelicPoints.map_diagonal_quotientPointsSubgroup_le_normalizer`: `P(K)` normalises
+  `N(𝔸_K)`. So if `P ⊆ Q`, the rational points in the adelic points of `R_u(P)` normalise the adelic
+  points of `R_u(Q)`
+  (`TauCeti.AdelicPoints.range_diagonal_inf_unipotentRadicalPoints_le_normalizer`).
 * `TauCeti.AdelicPoints.diagonal_mem_unipotentRadicalPoints_iff`: a rational point lies in `N(𝔸_K)`
   exactly when it lies in `N(K)`. The same statement as a preimage and as an intersection is
   `TauCeti.AdelicPoints.comap_diagonal_unipotentRadicalPoints` and
@@ -116,6 +119,15 @@ theorem unipotentRadicalPoints_inf_range_diagonal (P : HopfIdeal K G) :
         (diagonal (𝓞 K) K G) := by
   rw [unipotentRadicalPoints_def, map_diagonal_quotientPointsSubgroup]
 
+/-- The rational points of a closed subgroup `P` of `G` normalise the adelic points of the unipotent
+radical of `P`. -/
+theorem map_diagonal_quotientPointsSubgroup_le_normalizer (P : HopfIdeal K G) :
+    (quotientPointsSubgroup G.obj P (CommAlgCat.of K K)).map (diagonal (𝓞 K) K G) ≤
+      Subgroup.normalizer (unipotentRadicalPoints P : Set (AdelicPoints (𝓞 K) K G)) := by
+  rintro _ ⟨γ, hγ, rfl⟩
+  rw [Subgroup.mem_normalizer_iff_map_conj_eq, map_conj_unipotentRadicalPoints,
+    HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup P hγ]
+
 /-- For closed subgroups `P ⊆ Q` of `G`, the rational points in the adelic points of the unipotent
 radical of `P` normalise the adelic points of the unipotent radical of `Q`, because they lie in
 `Q(K)`. The inclusion is reversed on defining ideals. -/
@@ -123,11 +135,9 @@ theorem range_diagonal_inf_unipotentRadicalPoints_le_normalizer {P Q : HopfIdeal
     (hQP : Q ≤ P) :
     (diagonal (𝓞 K) K G).range ⊓ unipotentRadicalPoints P ≤
       Subgroup.normalizer (unipotentRadicalPoints Q : Set (AdelicPoints (𝓞 K) K G)) := by
-  rintro _ ⟨⟨γ, rfl⟩, hγ⟩
-  rw [Subgroup.mem_normalizer_iff_map_conj_eq, map_conj_unipotentRadicalPoints,
-    HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup]
+  rw [inf_comm, unipotentRadicalPoints_inf_range_diagonal]
+  refine le_trans (Subgroup.map_mono ?_) (map_diagonal_quotientPointsSubgroup_le_normalizer Q)
   exact quotientPointsSubgroup_le_of_le _ (hQP.trans P.le_unipotentRadical) _
-    ((diagonal_mem_unipotentRadicalPoints_iff P γ).mp hγ)
 
 /-- The space `N(𝔸_K) / N(K)` of left cosets is compact, for the unipotent radical `N` of a closed
 subgroup of `G`. Here `N(K)` is the group of the rational points of `G` in `N(𝔸_K)`. -/

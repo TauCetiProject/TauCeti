@@ -32,12 +32,17 @@ the nonzero ones that define parabolic subgroups, since the whole group is cut o
 
 The restriction to reductive groups in characteristic zero comes from the theorem used here that
 Borel subgroups are self-normalizing
-(`TauCeti.reductiveCommHopfAlgProperty.mem_quotientPointsSubgroup_of_conjugate_eq_self`).
+(`TauCeti.reductiveCommHopfAlgProperty.mem_quotientPointsSubgroup_of_conjugate_eq_self`). Over an
+algebraically closed field, connectedness is proved for every group with a self-normalizing Borel
+subgroup.
 
 ## Main declarations
 
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.geometricallyConnected_of_isParabolicOverAlgClosed`:
+  parabolic subgroups are connected if some Borel subgroup is self-normalizing.
 * `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.geometricallyConnected` and
-  `TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`: parabolic subgroups are connected.
+  `TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`: parabolic subgroups of reductive groups in
+  characteristic zero are connected.
 * `TauCeti.HopfIdeal.IsParabolic.exists_minimal_le`: every proper parabolic subgroup is contained in
   a maximal proper parabolic subgroup.
 
@@ -53,26 +58,40 @@ namespace TauCeti.HopfIdeal
 
 universe u
 
-variable {k : Type u} [Field k] [CharZero k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
-  {P : HopfIdeal k G}
+variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} {B P : HopfIdeal k G}
+
+/-- **Parabolic subgroups are connected** if some Borel subgroup `B` is its own normalizer on
+rational points. The field is algebraically closed of any characteristic, and the group need not be
+reductive. -/
+theorem IsBorelOverAlgClosed.geometricallyConnected_of_isParabolicOverAlgClosed
+    (hB : IsBorelOverAlgClosed k G B)
+    (hN : ∀ g : WithConv (G →ₐ[k] k), B.conjugate g = B →
+      g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k))
+    (hP : IsParabolicOverAlgClosed k G P) :
+    geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G P).obj := by
+  have := hP.isAlgClosed
+  have := hP.isReduced
+  obtain ⟨C, hC, hPC⟩ := hP.exists_le_isBorelOverAlgClosed
+  have hC' : P.identityComponent ≤ C := identityComponent_le_of_le hPC
+    ((isBorelOverAlgClosed_iff _ _ _).mp hC).2.prop.geometricallyConnected
+  suffices h : P.identityComponent = P by
+    rw [← h]
+    exact P.geometricallyConnected_identityComponent
+  refine le_antisymm (le_of_quotientPointsSubgroup_le (K := k) fun g hg ↦ ?_) P.le_identityComponent
+  refine hC.mem_quotientPointsSubgroup_of_conjugate_le
+    (fun _ ↦ hB.mem_quotientPointsSubgroup_of_conjugate_eq_self hN hC) hC' ?_
+  rwa [← identityComponent_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hg]
+
+variable [CharZero k]
 
 /-- **Parabolic subgroups are connected**, for a reductive group over an algebraically closed field
 of characteristic zero. -/
 theorem IsParabolicOverAlgClosed.geometricallyConnected (hP : IsParabolicOverAlgClosed k G P)
     (hG : reductiveCommHopfAlgProperty k G) :
     geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G P).obj := by
-  have := hP.isAlgClosed
-  have := hP.isReduced
-  obtain ⟨B, hB, hPB⟩ := hP.exists_le_isBorelOverAlgClosed
-  have hB' : P.identityComponent ≤ B := identityComponent_le_of_le hPB
-    ((isBorelOverAlgClosed_iff _ _ _).mp hB).2.prop.geometricallyConnected
-  suffices h : P.identityComponent = P by
-    rw [← h]
-    exact P.geometricallyConnected_identityComponent
-  refine le_antisymm (le_of_quotientPointsSubgroup_le (K := k) fun g hg ↦ ?_) P.le_identityComponent
-  refine hB.mem_quotientPointsSubgroup_of_conjugate_le
-    (fun _ ↦ hG.mem_quotientPointsSubgroup_of_conjugate_eq_self hB) hB' ?_
-  rwa [← identityComponent_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hg]
+  obtain ⟨_, hB, _⟩ := hP.exists_le_isBorelOverAlgClosed
+  exact hB.geometricallyConnected_of_isParabolicOverAlgClosed
+    (fun _ ↦ hG.mem_quotientPointsSubgroup_of_conjugate_eq_self hB) hP
 
 /-- **Parabolic subgroups are geometrically connected**, for a reductive group over a field of
 characteristic zero. -/
