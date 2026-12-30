@@ -29,10 +29,8 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 theorem mem_unitarySubgroup_iff_forall_norm_apply_eq [CompleteSpace E] {u : (E →L[𝕜] E)ˣ} :
     u ∈ unitarySubgroup (E →L[𝕜] E)ˣ ↔ ∀ v, ‖(u : E →L[𝕜] E) v‖ = ‖v‖ := by
   rw [mem_unitarySubgroup_iff, TauCeti.mem_unitary_units_iff]
-  refine ⟨norm_map_of_mem_unitary, fun h ↦ ?_⟩
-  have h1 : star (u : E →L[𝕜] E) * u = 1 := (norm_map_iff_adjoint_comp_self _).1 h
-  have h2 : star (u : E →L[𝕜] E) = ↑u⁻¹ := Units.eq_inv_of_mul_eq_one_right h1
-  exact Unitary.mem_iff.2 ⟨h1, by rw [h2, Units.mul_inv]⟩
+  exact ⟨norm_map_of_mem_unitary, fun h ↦
+    u.isUnit.mem_unitary_of_star_mul_self ((norm_map_iff_adjoint_comp_self _).1 h)⟩
 
 /-- The unitary elements of a closed group of invertible operators on a finite-dimensional space
 form a compact group. -/

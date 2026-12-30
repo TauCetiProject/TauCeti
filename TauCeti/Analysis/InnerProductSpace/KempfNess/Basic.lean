@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Minimal vectors of linear groups on a real inner product space
@@ -134,7 +135,7 @@ theorem conj_mem_symmetricPart {k : (V →L[ℝ] V)ˣ} (hk : k ∈ G ⊓ unitary
   obtain ⟨hkG, hkU⟩ := mem_inf.1 hk
   obtain ⟨hAs, hAl⟩ := mem_symmetricPart.1 hA
   refine mem_symmetricPart.2 ⟨?_, ?_⟩
-  · rw [← Units.star_eq_inv_of_mem_unitarySubgroup hkU]
+  · rw [← Units.mem_unitary_iff_star_eq_inv.1 (TauCeti.mem_unitary_units_iff.1 hkU)]
     exact hAs.conjugate _
   · simpa only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct] using
       (toConjAct_smul_mem_linearLieAlgebra_iff (le_normalizer hkG)).2 hAl
@@ -149,7 +150,8 @@ theorem isClosed_symmetricPart (hG : IsClosed (G : Set (V →L[ℝ] V)ˣ)) :
 
 variable (G) in
 /-- The symmetric part of a subgroup of `GL(V)`, for `V` finite-dimensional, as a linear subspace of
-the endomorphisms of `V`. -/
+the endomorphisms of `V`. Its maximal abelian subspaces are given by
+`Submodule.IsMaximalAbelianIn`. -/
 noncomputable def symmetricPartSubmodule [FiniteDimensional ℝ V] : Submodule ℝ (V →L[ℝ] V) :=
   selfAdjoint.submodule ℝ (V →L[ℝ] V) ⊓ G.linearLieSubalgebra.toSubmodule
 
@@ -192,7 +194,7 @@ theorem apply_mem_minimalVectors (hv : v ∈ G.minimalVectors) {k : (V →L[ℝ]
   have h := hv _ (conj_mem_symmetricPart (inv_mem hk) hA)
   rwa [inv_inv, mul_apply_eq_comp, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
     ← ContinuousLinearMap.star_eq_adjoint,
-    Units.star_inv_eq_of_mem_unitarySubgroup (mem_inf.1 hk).2] at h
+    Units.star_inv_eq_of_mem_unitary (TauCeti.mem_unitary_units_iff.1 (mem_inf.1 hk).2)] at h
 
 /-- The minimal vectors form a closed set. -/
 theorem isClosed_minimalVectors : IsClosed G.minimalVectors := by
@@ -267,7 +269,8 @@ theorem HasPolarDecomposition.star_mem (hG : G.HasPolarDecomposition) {g : (V �
   -- `(k * exp A)† = exp A * k⁻¹`
   obtain ⟨k, hk, A, hA, rfl⟩ := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG g hg
   obtain ⟨hkG, hkU⟩ := mem_inf.1 hk
-  have hk' : star k = k⁻¹ := Units.ext (Units.star_eq_inv_of_mem_unitarySubgroup hkU)
+  have hk' : star k = k⁻¹ := Units.ext
+    (Units.mem_unitary_iff_star_eq_inv.1 (TauCeti.mem_unitary_units_iff.1 hkU))
   rw [star_mul, hk', ← TauCeti.expUnit_star, (mem_symmetricPart.1 hA).1.star_eq]
   exact mul_mem (expUnit_mem_of_mem_symmetricPart hA) (inv_mem hkG)
 

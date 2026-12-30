@@ -52,8 +52,6 @@ an involutive automorphism of `H` whose fixed points are the unitary elements of
   for a homomorphism `φ` each of whose values commutes with the adjoint of every value.
 * `Units.mem_unitary_iff_star_eq_inv`: a unit `u` is unitary if and only if `star u = u⁻¹`
   in `R`.
-* `Units.star_eq_inv_of_mem_unitarySubgroup`, `Units.star_inv_eq_of_mem_unitarySubgroup`: for `u`
-  in `unitarySubgroup Rˣ`, `star u = u⁻¹` and `star u⁻¹ = u` in `R`.
 * `IsStarProjection.smul_add_one_sub_mem_unitary`: `c • p + (1 - p)` is unitary for a star
   projection `p` and a unitary scalar `c`.
 * `TauCeti.starInv`: the involutive automorphism `g ↦ (star g)⁻¹` of a star group, whose fixed
@@ -182,16 +180,6 @@ theorem conj_mem_unitarySubgroup_iff (c x : Rˣ) :
 /-- The adjoint of the inverse of a unit whose underlying element is unitary is the unit. -/
 theorem star_inv_eq_of_mem_unitary (h : (u : R) ∈ unitary R) : star (↑u⁻¹ : R) = u := by
   rw [← mem_unitary_iff_star_eq_inv.1 h, star_star]
-
-/-- The adjoint of a unitary unit is its inverse. -/
-theorem star_eq_inv_of_mem_unitarySubgroup (h : u ∈ unitarySubgroup Rˣ) :
-    star (u : R) = ↑u⁻¹ := by
-  rw [← coe_star, eq_inv_of_mul_eq_one_left (Unitary.star_mul_self_of_mem h)]
-
-/-- The adjoint of the inverse of a unitary unit is the unit. -/
-theorem star_inv_eq_of_mem_unitarySubgroup (h : u ∈ unitarySubgroup Rˣ) :
-    star (↑u⁻¹ : R) = u := by
-  rw [← star_eq_inv_of_mem_unitarySubgroup h, star_star]
 
 end Monoid
 

@@ -13,7 +13,8 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Normed.Operator.Exponential
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.UnitsAction
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # The Kempf–Ness theorem for real reductive linear groups: closed orbits
@@ -105,8 +106,8 @@ private theorem size_mul_expUnit_mul_expUnit {ι : Type*} [Fintype ι] (e : Orth
   have hkn := ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1 hk
   have hB' := (IsSelfAdjoint.all t).smul hB
   simp only [size_eq e, mul_inv_rev, Units.val_mul, star_mul,
-    Units.star_inv_eq_of_mem_unitarySubgroup hk, star_val_inv_expUnit hA, star_val_inv_expUnit hB',
-    TauCeti.expUnit_coe, mul_apply_eq_comp, hkn, neg_smul]
+    Units.star_inv_eq_of_mem_unitary (TauCeti.mem_unitary_units_iff.1 hk), star_val_inv_expUnit hA,
+    star_val_inv_expUnit hB', TauCeti.expUnit_coe, mul_apply_eq_comp, hkn, neg_smul]
 
 /-! ### The first order condition -/
 
