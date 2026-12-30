@@ -41,6 +41,7 @@ noncomputable def unitResidue (hv : v ∉ S) :
     (Subgroup.inclusion fun _ hx ↦ (Valuation.mem_unitGroup_iff ..).2 (hx v hv))
 
 /-- The residue of an `S`-unit is its residue as a unit of the valuation ring of `v`. -/
+@[simp]
 theorem unitResidue_apply (hv : v ∉ S) (u : S.unit K) :
     unitResidue hv u = (v.valuation K).valuationSubring.unitGroupToResidueFieldUnits
       ⟨u, (Valuation.mem_unitGroup_iff ..).2 (u.property v hv)⟩ := (rfl)
@@ -57,6 +58,6 @@ theorem unitResidue_eq_unitResidue_iff (hv : v ∉ S) {u w : S.unit K} :
 /-- An `S`-unit has residue `1` at `v ∉ S` if and only if it is congruent to `1` modulo `v`. -/
 theorem unitResidue_eq_one_iff (hv : v ∉ S) {u : S.unit K} :
     unitResidue hv u = 1 ↔ v.valuation K ((u : Kˣ) - 1 : K) < 1 := by
-  simpa using unitResidue_eq_unitResidue_iff hv (u := u) (w := 1)
+  rw [← map_one (unitResidue hv), unitResidue_eq_unitResidue_iff, Subgroup.coe_one, Units.val_one]
 
 end Set
