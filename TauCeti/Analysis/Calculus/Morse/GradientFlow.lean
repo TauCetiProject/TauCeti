@@ -75,6 +75,8 @@ route to Morse homology.
   intervals.
 * `IsIntegralCurveOn.mul_sq_le_sub_of_le_norm_gradient`: a lower bound `κ` on the speed during a
   time interval of length `ℓ` makes `f` drop by at least `ℓ κ²`.
+* `IsIntegralCurveOn.exists_norm_gradient_lt`: a negative gradient trajectory with energy
+  bounded below attains arbitrarily small gradient norm, without compactness.
 * `IsIntegralCurveOn.comp_neg_neg_gradient` and `IsIntegralCurve.comp_neg_neg_gradient`:
   reversing time turns a negative gradient trajectory of `f` on `s` (or for all time) into one
   of `-f` on `-s` (or for all time).
@@ -224,6 +226,28 @@ theorem mul_sq_le_sub_of_le_norm_gradient {κ : ℝ} (hab : a ≤ b)
   exact intervalIntegral.integral_mono_on hab intervalIntegrable_const
     (intervalIntegrable_norm_gradient_sq a b (hγ.mono hsub) hf) fun t ht ↦
       pow_le_pow_left₀ hκ (hle t (by rwa [uIcc_of_le hab])) 2
+
+/-- A lower bound on the energy of a negative gradient trajectory on `[s, ∞)` forces its
+gradient norm below every positive threshold somewhere on that ray. Otherwise the energy
+drop grows at least linearly with elapsed time. At any point of nondifferentiability the
+gradient vanishes by definition. -/
+theorem exists_norm_gradient_lt {s b κ : ℝ}
+    (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici s))
+    (hb : ∀ t ∈ Ici s, b ≤ f (γ t)) (hκ : 0 < κ) :
+    ∃ t ≥ s, ‖∇ f (γ t)‖ < κ := by
+  by_contra! h
+  have hsq := sq_pos_of_pos hκ
+  obtain ⟨t, ht⟩ := exists_gt ((f (γ s) - b) / κ ^ 2 + s)
+  have hst : s ≤ t :=
+    (le_add_of_nonneg_left (div_nonneg (sub_nonneg.mpr (hb s le_rfl)) hsq.le)).trans ht.le
+  have hdiff : ∀ u ∈ Icc s t, DifferentiableAt ℝ f (γ u) := by
+    intro u hu
+    by_contra hne
+    exact (norm_pos_iff.mp (hκ.trans_le (h u hu.1))) (gradient_eq_zero_of_not_differentiableAt hne)
+  have hdrop := hγ.mul_sq_le_sub_of_le_norm_gradient hst Icc_subset_Ici_self
+    hdiff hκ.le (fun u hu ↦ h u hu.1)
+  exact ((div_lt_iff₀ hsq).mp (lt_sub_iff_add_lt.mpr ht)).not_ge
+    (hdrop.trans (sub_le_sub_left (hb t hst) _))
 
 /-- **Time reversal.** Reversing time turns a negative gradient trajectory of `f` on `s` into a
 negative gradient trajectory of `-f` on `-s`. For instance a trajectory on `(-∞, a]` becomes one

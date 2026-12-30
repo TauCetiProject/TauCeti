@@ -133,11 +133,14 @@ variable {γ : ℝ → ℝ} {t₀ : ℝ}
 theorem tendsto_atTop_nhds_zero_of_neg_gradient_pow_four
     (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ (fun y : ℝ ↦ y ^ 4) x) (Ici t₀)) :
     Tendsto γ atTop (𝓝 0) := by
-  obtain ⟨hf, hb, hL⟩ := lojasiewicz_hypotheses_pow_four γ (Ici t₀)
-  obtain ⟨p, hp, -⟩ := hγ.exists_tendsto_atTop_of_lojasiewicz hf (by norm_num : (0 : ℝ) < 4)
-    (by norm_num : (3 / 4 : ℝ) < 1) hb hL
+  obtain ⟨hf, hb, hL⟩ := lojasiewicz_hypotheses_pow_four γ (Ioi t₀)
+  have hγ' := hγ.mono Ioi_subset_Ici_self
+  have hfc := hγ.continuousOn.pow 4
+  obtain ⟨p, hp, -⟩ := hγ'.exists_tendsto_atTop_of_lojasiewicz hfc hf
+    (by norm_num : (0 : ℝ) < 4) (by norm_num : (3 / 4 : ℝ) < 1) hb
+    (fun t ht _ ↦ hL t ht) hγ.continuousOn
   have hgrad : ∇ (fun y : ℝ ↦ y ^ 4) = fun x ↦ 4 * x ^ 3 := funext gradient_pow_four
-  have hcrit := hγ.gradient_eq_zero_of_tendsto hf hb hp (by rw [hgrad]; fun_prop)
+  have hcrit := hγ'.gradient_eq_zero_of_tendsto hp (by rw [hgrad]; fun_prop)
   rw [gradient_pow_four, mul_eq_zero, pow_eq_zero_iff three_ne_zero] at hcrit
   rwa [hcrit.resolve_left four_ne_zero] at hp
 
@@ -148,15 +151,18 @@ theorem tendsto_atTop_nhds_zero_of_neg_gradient_pow_four
 theorem integral_Ioi_norm_gradient_pow_four
     (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ (fun y : ℝ ↦ y ^ 4) x) (Ici t₀)) :
     ∫ t in Ioi t₀, ‖∇ (fun y : ℝ ↦ y ^ 4) (γ t)‖ = |γ t₀| := by
-  obtain ⟨hf, hb, hL⟩ := lojasiewicz_hypotheses_pow_four γ (Ici t₀)
+  obtain ⟨hf, hb, hL⟩ := lojasiewicz_hypotheses_pow_four γ (Ioi t₀)
+  have hγ' := hγ.mono Ioi_subset_Ici_self
+  have hfc := hγ.continuousOn.pow 4
   have hc : (0 : ℝ) < 4 := by norm_num
   have hθ : (3 / 4 : ℝ) < 1 := by norm_num
   refine le_antisymm ?_ ?_
   · simpa only [lojasiewiczBound_pow_four] using
-      hγ.integral_Ioi_norm_gradient_le_of_lojasiewicz hf hc hθ hb hL
+      hγ'.integral_Ioi_norm_gradient_le_of_lojasiewicz hfc hf hc hθ hb (fun t ht _ ↦ hL t ht)
   -- The trajectory converges to `0`, so it moves by `|γ t₀|`, which is at most its length.
   have hlen := intervalIntegral_tendsto_integral_Ioi t₀
-    (hγ.integrableOn_norm_gradient_Ioi_of_lojasiewicz hf hc hθ hb hL) tendsto_id
+    (hγ'.integrableOn_norm_gradient_Ioi_of_lojasiewicz hfc hf hc hθ hb
+      (fun t ht _ ↦ hL t ht)) tendsto_id
   have hdisp : Tendsto (fun T ↦ ‖γ T - γ t₀‖) atTop (𝓝 ‖0 - γ t₀‖) :=
     ((hγ.tendsto_atTop_nhds_zero_of_neg_gradient_pow_four).sub_const (γ t₀)).norm
   rw [zero_sub, norm_neg, Real.norm_eq_abs] at hdisp
@@ -170,7 +176,7 @@ theorem integral_Ioi_norm_gradient_pow_four
     (fun t ht ↦ (hderiv ht).differentiableAt.differentiableWithinAt)
     (Eventually.of_forall fun t ht ↦ by rw [(hderiv ht).deriv, norm_neg]) ?_
   rw [← uIcc_of_le hT] at hsub
-  exact intervalIntegrable_norm_gradient t₀ T (hγ.mono hsub) fun t ht ↦ hf t (hsub ht)
+  exact intervalIntegrable_norm_gradient t₀ T (hγ.mono hsub) fun _ _ ↦ differentiableAt_pow 4
 
 end IsIntegralCurveOn
 

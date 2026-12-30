@@ -49,8 +49,8 @@ If `f` is `C³` at the ends and satisfies the Łojasiewicz gradient inequality w
 exponent `1 / 2` at each end, only the difference `f p - f x` near the negative end `p` and
 `f x - f q` near the positive end `q` need to be controlled. The stronger two-sided
 inequality holds in product coordinates at a point of a Morse–Bott critical manifold
-(`TauCeti.exists_mul_abs_sub_le_norm_fderiv_sq_of_ker_le`). There is a threshold `δ₀ > 0`, smaller
-than the rates of exponential convergence at both ends and than both spectral gaps, such that
+(`TauCeti.exists_mul_abs_sub_le_norm_fderiv_sq_of_ker_le`). There is a common threshold
+`δ₀ > 0` for weight growth and limiting slopes such that
 every continuous weight of growth rate below `δ₀` with continuous slope tending to limits
 in `(-δ₀, 0)` and `(0, δ₀)` meets both conditions. The extended operator is then
 Fredholm of index
@@ -64,7 +64,7 @@ For the weight `δ log (cosh s)`, of slope `δ tanh s`, this holds for every `0 
 threshold is assembled from a statement for explicitly given one-sided spectral gaps, which
 assumes the weighted-tail condition instead of proving it
 (`ContDiff.isFredholm_and_index_coprod_endTailL_hessianOperator`), and from its threshold
-form below both spectral gaps, which holds at any critical points and still assumes the
+form for sufficiently small limiting slopes, which still assumes the
 weighted-tail condition
 (`ContDiff.exists_isFredholm_and_index_coprod_endTailL_hessianOperator`). When `p` is a
 nondegenerate critical point, the free variable at `-∞` vanishes and the index is the Morse count
@@ -95,7 +95,7 @@ statement for a single path.
   `(0, δ⁺]`, and weights meeting the weighted-tail condition, the extended operator is Fredholm of
   index `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
 * `ContDiff.exists_isFredholm_and_index_coprod_endTailL_hessianOperator`: a threshold
-  `δ₀ > 0`, below both spectral gaps, for which the same holds for every slope with limits in
+  `δ₀ > 0` for which the same holds for every slope with limits in
   `(-δ₀, 0)` and `(0, δ₀)`, assuming the weighted-tail condition.
 * `ContDiff.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact`: one
   threshold `δ₀ > 0` for all paths from a compact set `K⁻` to a compact set `K⁺`, on each of which
@@ -183,7 +183,7 @@ theorem isFredholm_and_index_coprod_endTailL_hessianOperator
 /-- **A spectral-gap threshold for the Morse–Bott linearization.** Let `γ` be a continuous path,
 for instance a negative gradient trajectory, of a `C²` function `f` on a finite-dimensional real
 inner product space, from a critical point `p` at `-∞` to a critical point `q` at `+∞`. There is
-a threshold `δ₀ > 0`, below the spectral gaps of `Hess f(p)` and `Hess f(q)` at zero, such that for
+a threshold `δ₀ > 0` for the limiting slopes such that for
 every continuous slope with limits in `(-δ₀, 0)` at `-∞` and `(0, δ₀)` at `+∞`, and every weight
 and cutoffs meeting the weighted-tail condition `hmem` (which is assumed here), the extended
 operator is Fredholm of index `morseIndex f p - morseIndex f q + dim ker Hess f(p)`. No `C³` or
@@ -224,8 +224,8 @@ theorem exists_isFredholm_and_index_coprod_endTailL_hessianOperator
 a finite-dimensional real inner product space, and `K⁻` and `K⁺` compact sets, for instance compact
 subsets of two critical manifolds of a Morse–Bott function, on each of which the nullity of the
 Hessian is locally constant (it suffices that near each `x` within the set it is eventually at
-least its value at `x`). There is one threshold `δ₀ > 0`, below the nonzero spectrum of `Hess f(x)`
-in absolute value for every `x ∈ K⁻ ∪ K⁺`, such that for every continuous path `γ` from a point
+least its value at `x`). There is one threshold `δ₀ > 0` for the limiting slopes such that for
+every continuous path `γ` from a point
 `p ∈ K⁻` at `-∞` to a point `q ∈ K⁺` at `+∞`, every continuous slope with limits in `(-δ₀, 0)` at
 `-∞` and `(0, δ₀)` at `+∞`, and every weight and cutoffs meeting the weighted-tail condition `hmem`
 (which is assumed here), the extended operator is Fredholm of index
@@ -322,9 +322,8 @@ sets on which `f` takes the values `a` and `b`, at each point of which `f` is `C
 satisfies a Łojasiewicz inequality with positive constant, bounding `lam * (f p - f x)` near
 each `p ∈ K⁻` and `lam * (f x - f q)` near each `q ∈ K⁺` by `‖∇f x‖ ^ 2`. Assume the nullity of
 the Hessian is locally constant on each set, as on compact pieces of two critical manifolds
-of a Morse–Bott function. There is one threshold `δ₀ > 0`, below a common rate of exponential
-convergence of the trajectories at their ends and below the nonzero spectrum of all the Hessians
-at points of `K⁻ ∪ K⁺` in absolute value, with the following property. Let `γ` be any continuous
+of a Morse–Bott function. There is one threshold `δ₀ > 0` for weight growth and limiting slopes
+with the following property. Let `γ` be any continuous
 path from `p ∈ K⁻` at `-∞` to `q ∈ K⁺` at `+∞` solving the negative gradient equation on
 `(-∞, T⁻)` and `(T⁺, ∞)` for arbitrary times `T⁻` and `T⁺`. Let `w` be a
 continuous weight growing at most like `δ |s| + C` on the supports of the cutoffs, with `δ < δ₀`,
@@ -343,9 +342,10 @@ two families. The common convergence rate comes from
 `IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atBot` and its `atTop` counterpart.
 The admissible weight growth rate comes from
 `IsCompact.exists_forall_memLp_endTail_hessianOperator_atBot` and its `atTop` counterpart,
-and the common spectral gap from
-`ContDiff.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact`. The
-case of a single trajectory, with `K⁻ = {p}` and `K⁺ = {q}`, is
+and the admissible slope threshold from
+`ContDiff.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact`.
+For a quantitative spectral gap use `IsCompact.exists_pos_forall_le_norm_of_hasEigenvalue`.
+The case of a single path, with `K⁻ = {p}` and `K⁺ = {q}`, is
 `ContDiff.exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator`. -/
 theorem exists_forall_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator
     {Kminus Kplus : Set E} {a b : ℝ} (hKminus : IsCompact Kminus) (hKplus : IsCompact Kplus)
@@ -392,7 +392,7 @@ theorem exists_forall_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hes
   obtain ⟨ε, hε, hgap⟩ :=
     hf.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact hKminus
       hKplus hkerminus hkerplus
-  -- The threshold lies below both rates of convergence and both spectral gaps.
+  -- Take the minimum of the two growth thresholds and the Fredholm slope threshold.
   have h₁ : min (min κminus κplus) ε ≤ κminus := (min_le_left _ _).trans (min_le_left _ _)
   have h₂ : min (min κminus κplus) ε ≤ κplus := (min_le_left _ _).trans (min_le_right _ _)
   have h₃ : min (min κminus κplus) ε ≤ ε := min_le_right _ _

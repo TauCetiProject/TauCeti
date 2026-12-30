@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.GradientFlow
--- The estimates use the scalar and normed-space Łojasiewicz bounds, Grönwall's inequality
--- and the length formula only inside proofs.
-import TauCeti.Analysis.Calculus.Lojasiewicz
+public import TauCeti.Geometry.Manifold.Morse.Lojasiewicz.Length
 import TauCeti.Analysis.Calculus.Lojasiewicz.Comparison
 import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength.IntegralCurve
@@ -221,15 +218,6 @@ theorem exists_mul_sub_le_norm_mgradient_sq_of_abs
   obtain ⟨lam, hlam, hU⟩ := h
   exact ⟨lam, hlam, hU.mono fun y hy hle ↦ by rwa [abs_of_nonneg (sub_nonneg.mpr hle)] at hy⟩
 
--- A square-gradient inequality gives the exponent 1/2 in the convergence theorem.
-private theorem exists_lojasiewicz_of_sq
-    (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2) :
-    ∃ θ < (1 : ℝ), ∃ c > 0,
-      ∀ᶠ y in 𝓝 p, f p < f y → c * (f y - f p) ^ θ ≤ ‖mgradient I f y‖ := by
-  obtain ⟨lam, hlam, h⟩ := hloj
-  exact ⟨1 / 2, by norm_num, √lam, Real.sqrt_pos.2 hlam,
-    h.mono fun z hz hlt ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hz hlt.le)⟩
-
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 /-- **Łojasiewicz's gradient inequality passes from the preferred chart to the Riemannian
@@ -334,80 +322,6 @@ end Constant
 
 end TauCeti
 
-/-! ### Length of a prescribed gradient trajectory -/
-
-namespace IsMIntegralCurveOn
-
-open TauCeti
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  {f : M → ℝ} {γ : ℝ → M} {a b c θ c₀ : ℝ}
-  (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ioo a b))
-  (hfc : ContinuousOn (f ∘ γ) (Icc a b))
-  (hf : ∀ t ∈ Ioo a b, MDifferentiableAt I 𝓘(ℝ) f (γ t))
-  (hθ : θ < 1) (hc₀ : 0 < c₀) (hc : a < b → c ≤ f (γ b))
-  (hloj : ∀ t ∈ Ioo a b, c < f (γ t) → c₀ * (f (γ t) - c) ^ θ ≤ ‖mgradient I f (γ t)‖)
-include hγ hfc hf hθ hc₀ hc hloj
-
-/-- **Łojasiewicz's length bound on a solution segment.** Let `γ` solve the negative gradient
-equation on `(a, b)`, with `f ∘ γ` continuous on `[a, b]`. Put `e t = f (γ t) - c`.
-For `a < b`, assume `c ≤ f (γ b)` and
-`c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` when `a < t < b` and `c < f (γ t)`, with `c₀ > 0` and `θ < 1`.
-The length is at most
-`(e a ^ (1 - θ) - e b ^ (1 - θ)) / (c₀ * (1 - θ))`. For `b ≤ a` the length is zero and
-`ENNReal.ofReal` truncates any negative right-hand side to zero.
-
-Differentiability of the potential along the open segment suffices, even for a pointwise metric.
-The energy identity makes the squared speed integrable without assuming its continuity. -/
-theorem pathELength_neg_mgradient_le_of_lojasiewicz :
-    Manifold.pathELength I γ a b ≤ ENNReal.ofReal
-      (((f (γ a) - c) ^ (1 - θ) - (f (γ b) - c) ^ (1 - θ)) / (c₀ * (1 - θ))) := by
-  rcases lt_or_ge a b with hab | hba
-  case inr => simp [pathELength_eq_zero_of_le hba]
-  set e : ℝ → ℝ := fun t ↦ f (γ t) - c
-  set g : ℝ → ℝ := fun t ↦ ‖mgradient I f (γ t)‖
-  have hec : ContinuousOn e (Icc a b) := hfc.sub continuousOn_const
-  have hd : ∀ t ∈ Ioo a b, HasDerivWithinAt e (-g t ^ 2) (Ici t) t := by
-    intro t ht
-    have he := hasDerivWithinAt_comp_curve (hf t ht) (hγ t ht)
-    rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient] at he
-    exact ((he.hasDerivAt (isOpen_Ioo.mem_nhds ht)).sub_const c).hasDerivWithinAt
-  have hint := hec.integrableOn_of_hasDerivWithinAt_neg_sq hd fun _ _ ↦ norm_nonneg _
-  have hspeed : EqOn (fun t ↦ ‖curveVelocity I γ t‖ₑ) (fun t ↦ ENNReal.ofReal (g t)) (Ioo a b) := by
-    intro t ht
-    have hU := isOpen_Ioo.mem_nhds ht
-    simp only [g, ← ofReal_norm, ← curveVelocityWithin_of_mem_nhds hU,
-      curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ t ht)
-        (uniqueDiffWithinAt_of_mem_nhds hU), Pi.neg_apply, norm_neg]
-  rw [pathELength_eq_setLIntegral_enorm_curveVelocity_Ioo,
-    setLIntegral_congr_fun measurableSet_Ioo hspeed, restrict_Ioo_eq_restrict_Ioc,
-    ← ofReal_integral_eq_lintegral_ofReal hint.integrable
-      (Eventually.of_forall fun _ ↦ norm_nonneg _),
-    ← intervalIntegral.integral_of_le hab.le]
-  exact ENNReal.ofReal_le_ofReal
-    (integral_le_rpow_sub_rpow_of_lojasiewicz hab.le hc₀ hθ hec hd
-      (fun h ↦ sub_nonneg.mpr (hc h)) fun t ht hpos ↦ hloj t ht (sub_pos.mp hpos))
-
-/-- For a prescribed negative gradient solution on `(a, b)` with `a < b` and `f ∘ γ` continuous
-on `[a, b]`, suppose `c ≤ f (γ b)`
-and `c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` when `a < t < b` and `c < f (γ t)`, with `c₀ > 0`
-and `θ < 1`. If `f` is differentiable along the solution, its length is at most
-`(f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))`.
-The level `c` need not be attained. For `b ≤ a` the length is zero and `ENNReal.ofReal`
-truncates any negative right-hand side to zero. -/
-theorem pathELength_neg_mgradient_le_rpow :
-    Manifold.pathELength I γ a b ≤ ENNReal.ofReal ((f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))) := by
-  rcases lt_or_ge a b with hab | hba
-  case inr => simp [pathELength_eq_zero_of_le hba]
-  refine (hγ.pathELength_neg_mgradient_le_of_lojasiewicz hfc hf hθ hc₀ hc hloj).trans
-    (ENNReal.ofReal_le_ofReal ?_)
-  exact div_le_div_of_nonneg_right (sub_le_self _ (Real.rpow_nonneg (sub_nonneg.mpr (hc hab)) _))
-    (mul_pos hc₀ (sub_pos.mpr hθ)).le
-
-end IsMIntegralCurveOn
-
 section Maximal
 
 open TauCeti
@@ -420,55 +334,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : M → ℝ} {x p : M}
 
 namespace ContMDiff
-
-/-! ### Length on a finite interval of the maximal trajectory -/
-
-/-- **Łojasiewicz's length bound.** Let `f` be `C²` and let the maximal integral curve `γ` of
-`-grad f` through `x` be defined on `[a, b]`. For `a < b`, assume `c ≤ f (γ b)` and
-`c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` when `a < t < b` and `c < f (γ t)`, with `c₀ > 0`
-and `θ < 1`.
-Then the Riemannian length of `γ` on `[a, b]` is at most
-`((f (γ a) - c) ^ (1 - θ) - (f (γ b) - c) ^ (1 - θ)) / (c₀ * (1 - θ))`.
-For `b ≤ a` the length is zero and `ENNReal.ofReal` truncates any negative right-hand side
-to zero. -/
-theorem pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz
-    (hf : ContMDiff I 𝓘(ℝ) 2 f) {a b c θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
-    (hsub : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I f) x)
-    (hc : a < b → c ≤ f (maximalIntegralCurve (-mgradient I f) x b))
-    (hloj : ∀ t ∈ Ioo a b, c < f (maximalIntegralCurve (-mgradient I f) x t) →
-      c₀ * (f (maximalIntegralCurve (-mgradient I f) x t) - c) ^ θ ≤
-        ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x t)‖) :
-    Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) a b ≤
-      ENNReal.ofReal (((f (maximalIntegralCurve (-mgradient I f) x a) - c) ^ (1 - θ) -
-        (f (maximalIntegralCurve (-mgradient I f) x b) - c) ^ (1 - θ)) / (c₀ * (1 - θ))) := by
-  have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  have hγ := (isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf)).mono hsub
-  exact (hγ.mono Ioo_subset_Icc_self).pathELength_neg_mgradient_le_of_lojasiewicz
-    (hf.continuous.comp_continuousOn hγ.continuousOn)
-    (fun _ _ ↦ hf.mdifferentiable two_ne_zero _) hθ hc₀ hc hloj
-
-/-- **Length bound above an energy level.** Let `f` be `C²` and let the maximal trajectory `γ` of
-`-grad f` exist on `[a, b]`. For `a < b`, assume `c ≤ f (γ b)` and
-`c₀ * (f (γ t) - c) ^ θ ≤ ‖grad f (γ t)‖` when `a < t < b` and `c < f (γ t)`, where `c₀ > 0`
-and `θ < 1`.
-Then its length is at most `(f (γ a) - c) ^ (1 - θ) / (c₀ * (1 - θ))`.
-The level `c` need not be attained. For `b ≤ a` the length is zero and `ENNReal.ofReal`
-truncates any negative right-hand side to zero. -/
-theorem pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
-    (hf : ContMDiff I 𝓘(ℝ) 2 f) {a b c θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
-    (hsub : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I f) x)
-    (hc : a < b → c ≤ f (maximalIntegralCurve (-mgradient I f) x b))
-    (hloj : ∀ t ∈ Ioo a b, c < f (maximalIntegralCurve (-mgradient I f) x t) →
-      c₀ * (f (maximalIntegralCurve (-mgradient I f) x t) - c) ^ θ ≤
-        ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x t)‖) :
-    Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) a b ≤
-      ENNReal.ofReal
-        ((f (maximalIntegralCurve (-mgradient I f) x a) - c) ^ (1 - θ) / (c₀ * (1 - θ))) := by
-  have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  have hγ := (isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf)).mono hsub
-  exact (hγ.mono Ioo_subset_Icc_self).pathELength_neg_mgradient_le_rpow
-    (hf.continuous.comp_continuousOn hγ.continuousOn)
-    (fun _ _ ↦ hf.mdifferentiable two_ne_zero _) hθ hc₀ hc hloj
 
 /-! ### Convergence to an ω-limit point with a Łojasiewicz inequality -/
 
@@ -597,7 +462,7 @@ theorem exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop,
       f (maximalIntegralCurve (-mgradient I f) x t) - f p ≤ C * Real.exp (-(μ * t)) := by
   have hconv := hf.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt hp
-    (exists_lojasiewicz_of_sq hloj)
+    (exists_mul_sub_rpow_le_norm_mgradient_of_sq hloj)
   by_cases hx : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x
   case neg =>
     have heq := maximalIntegralCurve_eventuallyEq_of_not_Ici_subset hx
@@ -713,14 +578,10 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
       Manifold.pathELength I (maximalIntegralCurve (-mgradient I f) x) t s ≤
         ENNReal.ofReal (K * √(f (maximalIntegralCurve (-mgradient I f) x t) - f p)) := by
   obtain ⟨lam, hlam, hloj⟩ := hloj
-  -- Take exponent `1 / 2` and constant `√lam` in the general bound.
-  refine ⟨(√lam * (1 / 2))⁻¹, by positivity, ?_⟩
-  filter_upwards [hf.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
-    (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam)
-    (hloj.mono fun y hy hlt ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hy hlt.le)) hp]
-    with t ht s
-  refine (ht s).trans_eq ?_
-  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, div_eq_inv_mul]
+  exact exists_pathELength_le_mul_sqrt_of_le_rpow_half
+    (hf.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
+      (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam)
+      (sqrt_mul_rpow_le_norm_mgradient_of_mul_sub_le_sq hloj) hp)
 
 /-- **The Riemannian distance from a trajectory to its limit is controlled by the square root of
 its energy.** If the maximal integral curve `γ` of `-grad f` through `x` has a cluster point `p`
@@ -735,7 +596,7 @@ theorem exists_riemannianEDist_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
   obtain ⟨K, hK, hlen⟩ := exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient
     hloj hp hf
   have hconv := hf.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt hp
-    (exists_lojasiewicz_of_sq hloj)
+    (exists_mul_sub_rpow_le_norm_mgradient_of_sq hloj)
   exact ⟨K, hK, hf.eventually_riemannianEDist_le_of_tail_length hconv hlen⟩
 
 /-- **A trajectory with a square-gradient inequality at a cluster point converges
@@ -818,7 +679,7 @@ theorem
             ENNReal.ofReal (C * Real.exp (-(μ * t))) := by
   obtain ⟨p, hpc, hconv⟩ :=
     hf.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz hK hmem fun y hy ↦
-      exists_lojasiewicz_of_sq (hloj y hy)
+      exists_mul_sub_rpow_le_norm_mgradient_of_sq (hloj y hy)
   exact ⟨p, hpc, hconv,
     exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient (hloj p hpc)
       hconv.mapClusterPt hf⟩

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Lojasiewicz
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Lojasiewicz
+import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Topology.Algebra.Order.Field
@@ -29,7 +29,7 @@ upper bound on `lam * (f x - f p)` is needed. For trajectories emanating from `K
 bound on `lam * (f p - f x)` is needed. The two-sided inequality holds at a nondegenerate
 critical point
 (`TauCeti.IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_gradient_sq`) and, in product
-coordinates, at a point of a Morse–Bott critical manifold
+coordinates, at a point of a Morse–Bott critical manifold with finite-dimensional normal directions
 (`TauCeti.exists_mul_abs_sub_le_norm_fderiv_sq_of_ker_le`). By compactness one constant `lam`
 then works on a whole neighbourhood of `K`, and this file shows that every negative gradient
 trajectory which ends on `K` converges to its limit at the same exponential rate `κ = lam / 2`.
@@ -45,8 +45,9 @@ the negative gradient equation, that `f` is differentiable along `γ`, and that 
 gives `e(t) ≤ e(T) * exp (-(lam * (t - T)))`
 (`IsIntegralCurveOn.sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq`). The length of the trajectory
 after time `t` is at most `2 * √(e(t) / lam)`, by the Łojasiewicz length bound
-(`IsIntegralCurveOn.exists_tendsto_atTop_of_lojasiewicz` with exponent `1 / 2`), so the trajectory
-converges to a point `p`, and
+(`IsIntegralCurveOn.integral_Ioi_norm_gradient_le_of_lojasiewicz` with exponent `1 / 2`).
+The trajectory converges to a point `p`
+(`IsIntegralCurveOn.exists_tendsto_atTop_of_lojasiewicz`) with
 
 `‖γ t - p‖ ≤ 2 * √(e(T) / lam) * exp (-(lam / 2 * (t - T)))`
 
@@ -74,10 +75,6 @@ trajectories emanating from `K` do as well
 
 ## Main results
 
-* `TauCeti.exists_mul_sub_le_norm_gradient_sq_of_abs`: the signed forward inequality follows
-  from the two-sided estimate.
-* `TauCeti.exists_mul_sub_le_norm_gradient_sq_neg_iff`: the forward inequality for `-f` is
-  the backward inequality for `f`.
 * `IsIntegralCurveOn.sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq`: exponential energy
   comparison on a finite segment, assuming only energy continuity at the endpoints.
 * `IsIntegralCurveOn.exists_tendsto_atTop_and_norm_sub_le_mul_exp`: exponential convergence with
@@ -108,20 +105,6 @@ open scoped Gradient Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → ℝ} {γ : ℝ → E} {T b lam : ℝ}
-
-/-- A two-sided square-gradient inequality implies the signed bound used in forward time. -/
-theorem TauCeti.exists_mul_sub_le_norm_gradient_sq_of_abs {p : E}
-    (h : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2) :
-    ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2 := by
-  obtain ⟨lam, hlam, h⟩ := h
-  exact ⟨lam, hlam, h.mono fun _ hx ↦ (mul_le_mul_of_nonneg_left (le_abs_self _) hlam.le).trans hx⟩
-
-/-- The signed square-gradient inequality at a negative end becomes the forward inequality
-upon negating the potential. -/
-theorem TauCeti.exists_mul_sub_le_norm_gradient_sq_neg_iff {p : E} :
-    (∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * ((-f) x - (-f) p) ≤ ‖∇ (-f) x‖ ^ 2) ↔
-      ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2 := by
-  simp only [Pi.neg_apply, neg_sub_neg, TauCeti.gradient_neg, norm_neg]
 
 namespace IsIntegralCurveOn
 

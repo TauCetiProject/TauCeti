@@ -31,7 +31,7 @@ point of `C`, behaves as follows.
 * It strong deformation retracts onto `C`
   (`Flow.IsNegativeGradient.exists_strong_deformation_retraction_of_lojasiewicz`).
 
-The input is the finite-length bound for gradient trajectories
+The input is the displacement bound for a gradient trajectory on a finite segment
 (`IsIntegralCurveOn.norm_sub_le_of_lojasiewicz`). An orbit segment from `x` ending at energy at
 least `b` moves by at most `(f(x) - b) ^ (1 - θ) / (c (1 - θ))`. This requires continuous energy on
 the segment. Differentiability along the orbit and membership in `U` suffice at interior times

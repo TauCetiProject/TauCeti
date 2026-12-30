@@ -29,8 +29,7 @@ On a half-line assume `f(γ(t)) ≥ b` for `t > t₀`. Then the trajectory has *
 bounded by `(f(γ(t₀)) - b) ^ (1 - θ) / K`. The values `f(γ(t))` decrease to `b`.
 If `γ` is continuous on `[t₀, ∞)`, it converges to a single point `p` and its tail obeys
 `‖γ(t) - p‖ ≤ (f(γ(t)) - b) ^ (1 - θ) / K` for every `t ≥ t₀`. When `∇ f` is continuous at
-`p`, apply `IsIntegralCurveOn.gradient_eq_zero_of_tendsto` on any later closed ray to see
-that `p` is a critical point. Unlike the
+`p`, it vanishes there by `IsIntegralCurveOn.gradient_eq_zero_of_tendsto`. Unlike the compact
 convergence theorem of `TauCeti.Analysis.Calculus.Morse.Convergence`, nothing is assumed about the
 critical locus: the gradient inequality excludes a trajectory spiralling towards a continuum of
 critical points, the phenomenon that a merely smooth `f` permits. The exponent `θ` is not assumed
@@ -171,7 +170,7 @@ theorem tendsto_comp_atTop_of_lojasiewicz :
   have hmpos : 0 < m :=
     lt_min (Real.rpow_pos_of_pos hεpos θ) (Real.rpow_pos_of_pos (hεpos.trans_le hεe₀) θ)
   obtain ⟨t, ht, hlt⟩ := (hγ.mono (Ici_subset_Ioi.mpr hs)).exists_norm_gradient_lt
-    (fun t ht ↦ hf t (hs.trans_le ht)) (fun t ht ↦ hb t (hs.trans_le ht)) (mul_pos hc hmpos)
+    (fun t ht ↦ hb t (hs.trans_le ht)) (mul_pos hc hmpos)
   have ht₀ := hs.trans_le ht
   have hlo : ε ≤ f (γ t) - b := sub_le_sub (hge t ht₀) le_rfl
   have hhi : f (γ t) - b ≤ e₀ := sub_le_sub (hanti hs ht₀ ht) le_rfl
@@ -238,8 +237,7 @@ private theorem norm_sub_le_of_lojasiewicz_of_lt {t u : ℝ} (ht : t₀ ≤ t) (
 hypotheses of `IsIntegralCurveOn.integrableOn_norm_gradient_Ioi_of_lojasiewicz`, assume also that
 `γ` is continuous on `[t₀, ∞)`. The limit `p` satisfies
 `‖γ(t) - p‖ ≤ (f(γ(t)) - b) ^ (1 - θ) / (c (1 - θ))` for every `t ≥ t₀`. If the gradient
-is continuous at `p`, apply `IsIntegralCurveOn.gradient_eq_zero_of_tendsto` on a later closed
-ray to see that `p` is critical. -/
+is continuous at `p`, it vanishes there by `IsIntegralCurveOn.gradient_eq_zero_of_tendsto`. -/
 theorem exists_tendsto_atTop_of_lojasiewicz :
     ∃ p, Tendsto γ atTop (𝓝 p) ∧
       ∀ t ∈ Ici t₀, ‖γ t - p‖ ≤ (f (γ t) - b) ^ (1 - θ) / (c * (1 - θ)) := by

@@ -47,8 +47,8 @@ operator is invertible, the gradient is bounded below by a multiple of the dista
 (`TauCeti.IsNondegenerateCriticalPoint.exists_mul_norm_sub_le_norm_gradient`); since it vanishes at
 `p` and is bounded above by a multiple of that distance, the mean value inequality bounds the
 energy by the *square* of the distance (`ContDiffAt.exists_abs_sub_le_mul_norm_sub_sq`, which needs
-no nondegeneracy). It also holds near every point of a Morse–Bott critical manifold, where the
-critical points are not isolated; in product coordinates this is
+no nondegeneracy). In product coordinates at a point of a Morse–Bott critical manifold with
+finite-dimensional normal directions, the corresponding estimate is
 `TauCeti.exists_mul_abs_sub_le_norm_fderiv_sq_of_ker_le`. Both two-sided estimates imply
 the signed inequalities in either time direction.
 
@@ -144,15 +144,8 @@ theorem exists_norm_gradient_le_mul_exp_atTop
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop, ‖∇ f (γ t)‖ ≤ C * Real.exp (-(μ * t)) := by
   obtain ⟨μ, hμ, C, hC, hpos⟩ := hγ.exists_norm_sub_le_mul_exp_atTop
     (hf.eventually_differentiableAt one_le_two) hloj hconv
-  have hcrit : ∇ f p = 0 := by
-    have hnear := (hf.eventually_differentiableAt one_le_two).and
-      (hf.continuousAt.eventually (Ioi_mem_nhds (sub_one_lt (f p))))
-    obtain ⟨T, hT⟩ := eventually_atTop.mp ((hconv.eventually hnear).and (eventually_gt_atTop a))
-    have hγT : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici T) :=
-      hγ.mono fun t ht ↦ (hT t ht).2
-    exact hγT.gradient_eq_zero_of_tendsto
-      (fun t ht ↦ (hT t ht).1.1) (fun t ht ↦ (mem_Ioi.mp (hT t ht).1.2).le) hconv
-      (hf.gradient_right (m := 0) (by norm_num)).continuousAt
+  have hcrit := hγ.gradient_eq_zero_of_tendsto hconv
+    (hf.gradient_right (m := 0) (by norm_num)).continuousAt
   obtain ⟨D, hD, hgrad⟩ := hf.exists_norm_gradient_le_mul_norm_sub hcrit
   refine ⟨μ, hμ, D * C, mul_pos hD hC, ?_⟩
   filter_upwards [hpos, hconv.eventually hgrad] with t ht hgradt

@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
 
 /-!
 # The scalar Łojasiewicz differential inequality
@@ -41,8 +41,8 @@ nonnegative on a nontrivial interval. Both `Φ` and `g` then vanish at interior 
 `θ = 0` without ever requiring a positive lower bound on `g` at zero energy. A right derivative
 dominating `g` bounds the integral of `g` by the increase of `Φ` and likewise bounds the
 displacement of a continuous curve with right derivative of norm at most `g` in the interior.
-For displacement, compare the curve with `Φ` on `[u, b]` for `a < u < b`, then let `u` tend to
-`a` from the right.
+For displacement, `TauCeti.enorm_sub_le_lintegral_of_hasDerivWithinAt` bounds the increment
+by the integral of the speed without requiring endpoint derivatives.
 
 ## Main results
 
@@ -195,34 +195,21 @@ theorem norm_sub_le_rpow_sub_rpow_of_lojasiewicz {F : Type*} [NormedAddCommGroup
     (hx : ∀ t ∈ Ioo a b, HasDerivWithinAt x (x' t) (Ici t) t)
     (hx' : ∀ t ∈ Ioo a b, ‖x' t‖ ≤ g t) :
     ‖x b - x a‖ ≤ (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by
-  rcases hab.eq_or_lt with rfl | hab
-  · simp
-  let Φ : ℝ → ℝ := fun u ↦ -e u ^ (1 - θ) / (c * (1 - θ))
-  have hΦ : ContinuousOn Φ (Icc a b) := continuousOn_lojasiewiczPotential hθ hec
-  suffices h : ‖x b - x a‖ ≤ Φ b - Φ a by
-    refine h.trans_eq ?_
-    dsimp [Φ]
-    ring
-  -- Compare on `[u, b]` for interior `u`, then take the right limit at `a`.
-  have ha := left_mem_Icc.mpr hab.le
-  have ha' : Icc a b ∈ 𝓝[>] a := mem_of_superset (Ioo_mem_nhdsGT hab) Ioo_subset_Icc_self
-  have hxa := (hxc a ha).mono_of_mem_nhdsWithin ha'
-  have hΦa := (hΦ a ha).mono_of_mem_nhdsWithin ha'
-  refine le_of_tendsto_of_tendsto (tendsto_const_nhds.sub hxa.tendsto).norm
-    (tendsto_const_nhds.sub hΦa.tendsto) ?_
-  filter_upwards [Ioo_mem_nhdsGT hab] with u hu
-  have hsub : Icc u b ⊆ Icc a b := Icc_subset_Icc_left hu.1.le
-  have hi : Ico u b ⊆ Ioo a b := fun _ ht ↦ ⟨hu.1.trans_le ht.1, ht.2⟩
-  have hd := fun {t} (ht : t ∈ Ico u b) ↦
-    hasDerivWithinAt_lojasiewiczPotential hc hθ hec he hb hL (hi ht)
-  refine image_norm_le_of_norm_deriv_right_le_deriv_boundary'
-    (f := fun t ↦ x t - x u) (f' := x') (B := fun t ↦ Φ t - Φ u)
-    (B' := fun t ↦ e t ^ (-θ) * g t ^ 2 / c)
-    ((hxc.mono hsub).sub continuousOn_const) ?_ (by simp)
-    ((hΦ.mono hsub).sub continuousOn_const) ?_ ?_ (right_mem_Icc.mpr hu.2.le)
-  · exact fun t ht ↦ (hx t (hi ht)).sub_const (x u)
-  · exact fun _ ht ↦ (hd ht).1.sub_const (Φ u)
-  · exact fun t ht ↦ (hx' t (hi ht)).trans (hd ht).2.2
+  have hg : ∀ t ∈ Ioo a b, 0 ≤ g t := fun t ht ↦ (norm_nonneg _).trans (hx' t ht)
+  have hint := hec.integrableOn_of_hasDerivWithinAt_neg_sq he hg
+  rw [integrableOn_Ioc_iff_integrableOn_Ioo] at hint
+  have h := enorm_sub_le_lintegral_of_hasDerivWithinAt (φ' := x') hab hxc
+    (fun t ht ↦ (hx t ht).Ioi_of_Ici)
+  rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc] at h
+  have hle := h.trans (setLIntegral_mono' (g := fun t ↦ ENNReal.ofReal (g t))
+    measurableSet_Ioo fun t ht ↦ by
+      rw [← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal (hx' t ht))
+  have hga : 0 ≤ᵐ[volume.restrict (Ioo a b)] g := ae_restrict_of_forall_mem measurableSet_Ioo hg
+  rw [← ofReal_integral_eq_lintegral_ofReal hint.integrable hga, ← ofReal_norm] at hle
+  have hd := (ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hga)).mp hle
+  rw [restrict_Ioo_eq_restrict_Ioc, ← intervalIntegral.integral_of_le hab] at hd
+  exact hd.trans (integral_le_rpow_sub_rpow_of_lojasiewicz hab hc hθ hec he hb hL)
 
 end Bounds
 

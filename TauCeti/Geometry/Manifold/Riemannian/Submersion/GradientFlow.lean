@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Submersion.Basic
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 public import TauCeti.Geometry.Manifold.Riemannian.ArcLength.IntegralCurve
-import TauCeti.Analysis.Calculus.Lojasiewicz
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Order.Interval.Basic
@@ -608,13 +607,10 @@ theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
       Manifold.pathELength I (maximalIntegralCurve (-mgradient I (g ∘ f)) z) t s ≤
         ENNReal.ofReal (K * √(g (maximalIntegralCurve (-mgradient J g) (f z) t) - g x)) := by
   obtain ⟨lam, hlam, hU⟩ := hloj
-  refine ⟨(√lam * (1 / 2))⁻¹, by positivity, ?_⟩
-  have hlen := h.eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow hseg hx
-    (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam)
-    (hU.mono fun y hy hlt ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hy hlt.le)) hconv
-  filter_upwards [hlen] with t ht s
-  refine (ht s).trans_eq ?_
-  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, div_eq_inv_mul]
+  exact exists_pathELength_le_mul_sqrt_of_le_rpow_half
+    (h.eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow hseg hx
+      (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam)
+      (sqrt_mul_rpow_le_norm_mgradient_of_mul_sub_le_sq hU) hconv)
 
 end TailLength
 
@@ -685,10 +681,9 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
           ENNReal.ofReal (C * Real.exp (-(μ * t))) := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
-  obtain ⟨lam, hlam, hU⟩ := hloj
   obtain ⟨p, hpK, hfp, hp⟩ := h.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
-    hg hcl hK hmem ⟨1 / 2, by norm_num, √lam, Real.sqrt_pos.2 hlam,
-      hU.mono fun y hy hlt ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hy hlt.le)⟩
+    hg hcl hK hmem (exists_mul_sub_rpow_le_norm_mgradient_of_sq hloj)
+  obtain ⟨lam, hlam, hU⟩ := hloj
   have hgf := h.contMDiff_comp hg
   refine ⟨p, hpK, hfp, hp,
     exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient

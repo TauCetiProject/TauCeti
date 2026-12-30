@@ -34,7 +34,7 @@ For a `C²` function `f`, assume in addition that it is
 `lam * (f x - f q) ≤ ‖∇f x‖ ^ 2` near the positive end `q`, with a positive constant at each
 end. The stronger two-sided inequality holds at a nondegenerate critical point
 (`TauCeti.IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_gradient_sq`) and, in product
-coordinates, at a point of a Morse–Bott critical manifold
+coordinates, at a point of a Morse–Bott critical manifold with finite-dimensional normal directions
 (`TauCeti.exists_mul_abs_sub_le_norm_fderiv_sq_of_ker_le`). The path then converges
 exponentially to the specified ends
 (`IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atBot` and its `atTop` companion). The Hessian

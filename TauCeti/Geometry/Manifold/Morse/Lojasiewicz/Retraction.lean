@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Dynamics.Flow.Stable.Retraction
 public import TauCeti.Geometry.Manifold.Flow.Complete
-public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
-import Mathlib.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Morse.Lojasiewicz.Length
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 /-!
