@@ -9,21 +9,20 @@ public import Mathlib.Analysis.Convex.Extreme
 public import TauCeti.Algebra.Jordan.FunctionalCalculus
 public import TauCeti.Algebra.Jordan.SquareCone
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.Algebra.Order.Invertible
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Effects and Koecher's theorem
 
-The unit interval for the cone of squares determines the Jordan product. Its sharp
+In a finite-dimensional formally real Jordan algebra over a real closed field,
+the unit interval for the cone of squares determines the Jordan product. Its sharp
 elements (those with no nonzero common lower effect with their complement) and
 its extreme points are both precisely the idempotents. Orthogonality of idempotents
 is also visible in the order. Consequently a unital linear order isomorphism
 preserves complete systems, hence squares and products.
 
-We work over real closed fields. For the real case see Westerbaan, Westerbaan and
+For the real case see Westerbaan, Westerbaan and
 van de Wetering, *Pure maps between Euclidean Jordan algebras*, Proposition 36.
 -/
 
@@ -35,6 +34,7 @@ namespace TauCeti.Jordan
 def effects (J : Type*) [Mul J] [One J] [Sub J] : Set J :=
   {x | x ∈ squareCone J ∧ 1 - x ∈ squareCone J}
 
+@[grind =]
 theorem mem_effects {J : Type*} [Mul J] [One J] [Sub J] {x : J} :
     x ∈ effects J ↔ x ∈ squareCone J ∧ 1 - x ∈ squareCone J := Iff.rfl
 
@@ -48,12 +48,14 @@ theorem _root_.IsIdempotentElem.mem_effects {J : Type*} [NonAssocRing J] {p : J}
   ⟨hp.mem_squareCone, hp.one_sub.mem_squareCone⟩
 
 @[simp]
-theorem zero_mem_effects {J : Type*} [NonAssocRing J] : (0 : J) ∈ effects J :=
-  IsIdempotentElem.zero.mem_effects
+theorem zero_mem_effects {J : Type*} [AddGroup J] [MulOneClass J] (h₀ : IsSquare (0 : J)) :
+    (0 : J) ∈ effects J := by
+  simp only [mem_effects, mem_squareCone, sub_zero, h₀, IsSquare.one, and_self]
 
 @[simp]
-theorem one_mem_effects {J : Type*} [NonAssocRing J] : (1 : J) ∈ effects J :=
-  IsIdempotentElem.one.mem_effects
+theorem one_mem_effects {J : Type*} [AddGroup J] [MulOneClass J] (h₀ : IsSquare (0 : J)) :
+    (1 : J) ∈ effects J := by
+  simp only [mem_effects, mem_squareCone, sub_self, h₀, IsSquare.one, and_self]
 
 attribute [local instance] IsScalarTower.of_commMagma
 
@@ -64,14 +66,25 @@ section Ordered
 
 variable [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- Test the unit interval coefficient by coefficient in any complete system. -/
-theorem IsCompleteSystem.sum_smul_mem_effects_iff {ι : Type*} [Fintype ι] {p : ι → J}
-    (hp : IsCompleteSystem p) (a : ι → K) :
+omit [Module.Finite K J] [IsFormallyReal J] in
+/-- A positive definite associative form suffices to test effects coefficient by coefficient
+in a complete system, without a dimension bound. -/
+theorem IsCompleteSystem.sum_smul_mem_effects_iff_of_associativeForm {ι : Type*} [Fintype ι]
+    {p : ι → J} (hp : IsCompleteSystem p) {B : J →ₗ[K] J →ₗ[K] K}
+    (hB : ∀ a b c, B (a * b) c = B b (a * c))
+    (hpos : (LinearMap.BilinMap.toQuadraticMap B).PosDef) (a : ι → K) :
     ∑ i, a i • p i ∈ effects J ↔ ∀ i, a i ∈ Set.Icc (0 : K) 1 := by
   have hc : 1 - ∑ i, a i • p i = ∑ i, (1 - a i) • p i := by
     simp only [sub_smul, one_smul, Finset.sum_sub_distrib, hp.sum_eq_one]
-  rw [mem_effects, hc, hp.sum_smul_mem_squareCone_iff, hp.sum_smul_mem_squareCone_iff]
+  rw [mem_effects, hc, hp.sum_smul_mem_squareCone_iff_of_associativeForm hB hpos,
+    hp.sum_smul_mem_squareCone_iff_of_associativeForm hB hpos]
   simp only [Set.mem_Icc, sub_nonneg, forall_and]
+
+/-- Test the unit interval coefficient by coefficient in any complete system. -/
+theorem IsCompleteSystem.sum_smul_mem_effects_iff {ι : Type*} [Fintype ι] {p : ι → J}
+    (hp : IsCompleteSystem p) (a : ι → K) :
+    ∑ i, a i • p i ∈ effects J ↔ ∀ i, a i ∈ Set.Icc (0 : K) 1 :=
+  hp.sum_smul_mem_effects_iff_of_associativeForm (traceForm_assoc K) (posDef_traceForm K) a
 
 variable (K) in
 /-- An effect is exactly an element with spectrum in the unit interval. -/
@@ -120,26 +133,15 @@ theorem sub_mul_self_mem_squareCone_of_mem_effects {x : J} (hx : x ∈ effects J
   exact (hp.sum_smul_mem_squareCone_iff _).mpr fun i ↦
     sub_nonneg.mpr (mul_le_of_le_one_right (ha i).1 (ha i).2)
 
-/-- If an idempotent is the midpoint of two squares, their displacement lies
-in its Peirce one-space. -/
-private theorem mul_eq_right_of_add_sub_mem_squareCone [LinearOrder K] [IsStrictOrderedRing K]
-    {p y : J} (hp : IsIdempotentElem p) (h₁ : p + y ∈ squareCone J)
-    (h₂ : p - y ∈ squareCone J) : p * y = y := by
-  have hm : p + y + (p - y) ∈ peirceSpace K p 1 := by
-    rw [mem_peirceSpace, one_smul, mul_add, mul_add, mul_sub, hp.eq]
-    abel
-  have h := (mem_peirceSpace_one_of_add_mem (traceForm_assoc K) (posDef_traceForm K)
-    hp h₁ h₂ hm).1
-  simpa only [mem_peirceSpace, one_smul, mul_add, hp.eq, add_right_inj] using h
-
 /-- An idempotent is an extreme effect. -/
 theorem _root_.IsIdempotentElem.mem_extremePoints_effects [LinearOrder K] [IsStrictOrderedRing K]
     {p : J} (hp : IsIdempotentElem p) : p ∈ (effects J).extremePoints K := by
   rw [(convex_effects K J).mem_extremePoints_iff_forall_add_sub]
   refine ⟨hp.mem_effects, fun y h₁ h₂ ↦ ?_⟩
-  have h := mul_eq_right_of_add_sub_mem_squareCone K hp
-    (mem_effects.mp h₁).1 (mem_effects.mp h₂).1
-  have hc := mul_eq_right_of_add_sub_mem_squareCone K hp.one_sub (y := y)
+  have h := mul_eq_right_of_add_sub_mem_squareCone (traceForm_assoc K) (posDef_traceForm K)
+    hp (mem_effects.mp h₁).1 (mem_effects.mp h₂).1
+  have hc := mul_eq_right_of_add_sub_mem_squareCone (traceForm_assoc K) (posDef_traceForm K)
+    hp.one_sub (y := y)
     (by rw [← add_sub_right_comm, ← sub_sub_eq_add_sub]; exact (mem_effects.mp h₂).2)
     (by rw [sub_sub]; exact (mem_effects.mp h₁).2)
   simpa [sub_mul, h] using hc.symm
@@ -159,31 +161,41 @@ theorem eq_zero_of_squareConeLe_of_mem_extremePoints_effects [LinearOrder K]
       rw [sub_sub_eq_add_sub, add_sub_right_comm]
       exact add_mem_squareCone K hc hy⟩
 
-/-- An effect is idempotent exactly when the only square below it and its complement
-is zero. Such a square is automatically an effect. -/
+/-- A square below an effect is itself an effect. -/
+theorem mem_effects_of_squareConeLe {x y : J} (hx : x ∈ effects J) (hy : y ∈ squareCone J)
+    (h : squareConeLe y x) : y ∈ effects J :=
+  mem_effects.mpr ⟨hy, squareConeLe_iff.mp
+    (squareConeLe.trans K h (squareConeLe_iff.mpr (mem_effects.mp hx).2))⟩
+
+/-- An effect is idempotent exactly when the only effect below it and its complement
+is zero. -/
 theorem isIdempotentElem_iff_forall_squareConeLe_eq_zero {x : J} (hx : x ∈ effects J) :
     IsIdempotentElem x ↔
-      ∀ y ∈ squareCone J, squareConeLe y x → squareConeLe y (1 - x) → y = 0 := by
+      ∀ y ∈ effects J, squareConeLe y x → squareConeLe y (1 - x) → y = 0 := by
   constructor
   · obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := K)
-    exact fun hp _ ↦ eq_zero_of_squareConeLe_of_mem_extremePoints_effects K
-      (hp.mem_extremePoints_effects K)
+    exact fun hp _ hy ↦ eq_zero_of_squareConeLe_of_mem_extremePoints_effects K
+      (hp.mem_extremePoints_effects K) (mem_effects.mp hy).1
   · intro h
     apply Eq.symm
     apply sub_eq_zero.mp
-    apply h _ (sub_mul_self_mem_squareCone_of_mem_effects K hx)
-    · rw [squareConeLe_iff, sub_sub_cancel, mem_squareCone]
+    have hle : squareConeLe (x - x * x) x := by
+      rw [squareConeLe_iff, sub_sub_cancel, mem_squareCone]
       exact ⟨x, rfl⟩
-    · rw [squareConeLe_iff, mem_squareCone]
-      exact ⟨1 - x, by simp only [mul_sub, sub_mul, one_mul, mul_one]⟩
+    have hm := mem_effects_of_squareConeLe K hx
+      (sub_mul_self_mem_squareCone_of_mem_effects K hx) hle
+    apply h _ hm hle
+    rw [squareConeLe_iff, mem_squareCone]
+    exact ⟨1 - x, by simp only [mul_sub, sub_mul, one_mul, mul_one]⟩
 
 /-- The extreme effects are precisely the idempotents. -/
+@[simp]
 theorem mem_extremePoints_effects_iff [LinearOrder K] [IsStrictOrderedRing K] {x : J} :
     x ∈ (effects J).extremePoints K ↔ IsIdempotentElem x := by
   refine ⟨fun hx ↦ ?_, fun hp ↦ hp.mem_extremePoints_effects K⟩
   exact (isIdempotentElem_iff_forall_squareConeLe_eq_zero K
-    (extremePoints_subset hx)).mpr fun _ ↦
-      eq_zero_of_squareConeLe_of_mem_extremePoints_effects K hx
+    (extremePoints_subset hx)).mpr fun _ hy ↦
+      eq_zero_of_squareConeLe_of_mem_extremePoints_effects K hx (mem_effects.mp hy).1
 
 omit K in
 /-- A unital additive equivalence carrying squares onto squares carries effects onto effects. -/
