@@ -55,6 +55,7 @@ structure IsSteep (ε : n → ℤˣ) (l : n → ℤ) (B : ℝ) {M : ℕ} (e : X 
 
 /-- Pulling back the signature and parameter along `f` preserves steepness when the coordinate
 splitting `e` is transported along the same equivalence. -/
+@[simp]
 theorem isSteep_comp_equiv_iff {n' : Type*} [Fintype n'] {ε : n → ℤˣ} {l : n → ℤ} {B : ℝ}
     {M : ℕ} (e : X ⊕ Fin M ≃ n') (f : n' ≃ n) :
     IsSteep (ε ∘ f) (l ∘ f) B e ↔ IsSteep ε l B (e.trans f) := by
