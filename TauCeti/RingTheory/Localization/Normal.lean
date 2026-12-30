@@ -29,6 +29,9 @@ of a tensor product. No Noetherian hypothesis is made.
   prime is integrally closed.
 * `IsLocalization.forall_isDomain_and_isIntegrallyClosed`: a localization of a normal ring is
   normal (Stacks, Lemma 10.37.13 (037C)).
+* `IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral`: if inverting `x` in a domain gives
+  an integrally closed ring, integral elements of the fraction field have a power of `x` as a
+  denominator.
 * `IsIntegrallyClosed.of_localizationAway_of_forall_dvd`: a domain is integrally closed if it is so
   after inverting `x` and after inverting `y`, where `x ≠ 0` and `y` is a nonzerodivisor modulo `x`.
 * `RingEquiv.forall_isDomain_and_isIntegrallyClosed`: normality is invariant under ring
@@ -70,12 +73,16 @@ theorem IsLocalization.forall_isDomain_and_isIntegrallyClosed {R : Type*} [CommR
   obtain ⟨_, _⟩ := hR (q.under R)
   exact ⟨e.symm.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv e⟩
 
-/-- If inverting `x` in a domain `R` gives an integrally closed ring, an element of the fraction
-field integral over `R` has a power of `x` as a denominator. -/
-private theorem IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral {R S K : Type*}
-    [CommRing R] [IsDomain R] [CommRing S] [Algebra R S] [IsIntegrallyClosed S] [Field K]
-    [Algebra R K] [IsFractionRing R K] {x : R} (hx : x ≠ 0) [IsLocalization.Away x S] {f : K}
-    (hf : IsIntegral R f) : ∃ n : ℕ, algebraMap R K (x ^ n) * f ∈ (algebraMap R K).range := by
+/-- **Integral fractions have denominators at `x`.** If inverting `x` in a domain `R` gives an
+integrally closed ring, then every element of the fraction field integral over `R` is carried into
+`R` by a power of `x`. -/
+theorem IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral {R K : Type*} (S : Type*)
+    [CommRing R] [CommRing S] [Algebra R S] [IsIntegrallyClosed S] [Field K] [Algebra R K]
+    [IsFractionRing R K] {x : R} [IsLocalization.Away x S] {f : K} (hf : IsIntegral R f) :
+    ∃ n : ℕ, algebraMap R K (x ^ n) * f ∈ (algebraMap R K).range := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact ⟨1, 0, by simp⟩
+  have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
   have hle : Submonoid.powers x ≤ nonZeroDivisors R :=
     powers_le_nonZeroDivisors_of_noZeroDivisors hx
   let := localizationAlgebraOfSubmonoidLe S K _ _ hle
@@ -95,11 +102,8 @@ theorem IsIntegrallyClosed.of_localizationAway_of_forall_dvd {R S T : Type*} [Co
     (hxy : ∀ c, x ∣ y * c → x ∣ c) [IsLocalization.Away x S] [IsLocalization.Away y T]
     [IsIntegrallyClosed S] [IsIntegrallyClosed T] : IsIntegrallyClosed R := by
   refine (isIntegrallyClosed_iff (FractionRing R)).mpr fun {f} hf ↦ ?_
-  obtain ⟨m, hm⟩ := IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral (S := S) hx hf
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, algebraMap R _ (y ^ n) * f ∈ (algebraMap R _).range := by
-    rcases eq_or_ne y 0 with rfl | hy
-    · exact ⟨1, 0, by simp⟩
-    · exact IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral (S := T) hy hf
+  obtain ⟨m, hm⟩ := IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral S (x := x) hf
+  obtain ⟨n, hn⟩ := IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral T (x := y) hf
   exact (RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left
     (IsSMulRegular.of_ne_zero hx) hxy).mem_range_algebraMap_of_pow_mul_mem hm hn
 

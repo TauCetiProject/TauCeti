@@ -7,13 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.CartierDivisor.QFactorial.Basic
 public import TauCeti.RingTheory.Node.Threefold
-import Mathlib.Algebra.MvPolynomial.Division
-import Mathlib.GroupTheory.MonoidLocalization.UniqueFactorization
 import Mathlib.RingTheory.MvPolynomial.Ideal
-import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
-import TauCeti.RingTheory.Localization.Ideal
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # The threefold node is not ℚ-factorial
@@ -77,27 +74,6 @@ private theorem exists_restriction (hj : j = 2 ∨ j = 3) :
   · exact ⟨lift (X 0) 0 (X 1) 0 (by simp), by simp, by simp⟩
   · exact ⟨lift (X 0) 0 0 (X 1) (by simp), by simp, by simp⟩
 
-/-- In the local ring of an affine space at the origin, a variable is a prime element. -/
-private theorem prime_algebraMap_X [IsDomain k] {σ : Type*} (S : Type*) [CommRing S]
-    [Algebra (MvPolynomial σ k) S] [(idealOfVars σ k).IsPrime]
-    [IsLocalization.AtPrime S (idealOfVars σ k)] (i : σ) :
-    Prime (algebraMap (MvPolynomial σ k) S (X i)) :=
-  (IsLocalization.toLocalizationMap (idealOfVars σ k).primeCompl S).map_prime prime_X
-    ((map_ne_zero_iff _ (IsLocalization.injective S
-      (idealOfVars σ k).primeCompl_le_nonZeroDivisors)).mpr (X_ne_zero i))
-    ((IsLocalization.AtPrime.isUnit_to_map_iff S (idealOfVars σ k) (X i)).not.mpr
-      (not_not.mpr Ideal.mem_span_range_self))
-
-/-- In the local ring of an affine space at the origin, a variable divides no other variable. -/
-private theorem not_algebraMap_X_dvd [IsDomain k] {σ : Type*} (S : Type*) [CommRing S]
-    [Algebra (MvPolynomial σ k) S] [(idealOfVars σ k).IsPrime]
-    [IsLocalization.AtPrime S (idealOfVars σ k)] {i j : σ} (hij : i ≠ j) :
-    ¬algebraMap (MvPolynomial σ k) S (X i) ∣ algebraMap (MvPolynomial σ k) S (X j) := by
-  rw [IsLocalization.algebraMap_dvd_algebraMap_iff (idealOfVars σ k).primeCompl]
-  rintro ⟨m, hm, h⟩
-  refine (prime_X.dvd_or_dvd h).elim (fun h ↦ hm ?_) fun h ↦ hij (X_dvd_X.mp h)
-  exact Ideal.mem_of_dvd _ h Ideal.mem_span_range_self
-
 /-- **The planes in the threefold node are not ℚ-Cartier**: over a Noetherian domain, no
 positive multiple of the plane `V(x, z)` or `V(x, w)` is a Cartier divisor. -/
 theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
@@ -110,14 +86,19 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
   have ho := isPrime_idealOfVars (Fin 2) k
   let o : Spec B := ⟨idealOfVars (Fin 2) k, ho⟩
   have hX (l : Fin 2) : X l ∈ idealOfVars (Fin 2) k := Ideal.mem_span_range_self
+  have ho' : (Spec.map r' o).asIdeal = (idealOfVars (Fin 2) k).comap r := by
+    rw [Spec.map_apply, PrimeSpectrum.comap_asIdeal]
+    -- `r'` is `r` as a morphism of `CommRingCat`
+    rfl
   have h : (plane k hj : Spec R) ⤳ Spec.map r' o := by
-    refine (PrimeSpectrum.le_iff_specializes _ _).mp (?_ : planeIdeal k j ≤ Ideal.comap r o.asIdeal)
-    rw [planeIdeal_def, Ideal.span_le]
+    refine (PrimeSpectrum.le_iff_specializes _ _).mp ((PrimeSpectrum.asIdeal_le_asIdeal _ _).mp ?_)
+    rw [asIdeal_plane, ho', planeIdeal_def, Ideal.span_le]
     exact Set.pair_subset (Ideal.mem_comap.mpr (hr₀ ▸ hX 0)) (Ideal.mem_comap.mpr (hrj ▸ hX 1))
   have hmem {s : R} (hs : s ∈ planeIdeal k j) : StructureSheaf.toStalk R (Spec.map r' o) s ∈
       (IsLocalRing.maximalIdeal ((Spec R).presheaf.stalk (plane k hj : Spec R))).comap
         ((Spec R).presheaf.stalkSpecializes h).hom := by
-    have hs' := (StructureSheaf.toStalk_mem_maximalIdeal_iff (plane k hj : Spec R) s).mpr hs
+    have hs' := (StructureSheaf.toStalk_mem_maximalIdeal_iff (plane k hj : Spec R) s).mpr
+      (by rwa [asIdeal_plane])
     rwa [← StructureSheaf.toStalk_stalkSpecializes h] at hs'
   have hφ (s : R) : ((Spec.map r').stalkMap o).hom (StructureSheaf.toStalk R (Spec.map r' o) s) =
       algebraMap B ((Spec B).presheaf.stalk o) (r s) := by
@@ -130,16 +111,15 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
   have := StructureSheaf.isLocalization_atPrime_stalk_Spec R (Spec.map r' o)
   have : IsIntegrallyClosed ((Spec R).presheaf.stalk (Spec.map r' o)) :=
     isIntegrallyClosed_of_isLocalization_atPrime k (Spec.map r' o).asIdeal (fun c hc ↦ by
-      have hc' : r (algebraMap k (nodeRing k) c) ∈ idealOfVars (Fin 2) k := hc
-      rw [AlgHom.commutes, MvPolynomial.algebraMap_eq] at hc'
-      simpa using (C_mem_pow_idealOfVars_iff 1 c).mp (by simpa using hc')) _
-  refine SchemeWeilDivisor.not_isQCartier_ofPoint h ((Spec.map r').stalkMap o).hom
+      rw [ho', Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes, MvPolynomial.algebraMap_eq] at hc
+      simpa using (C_mem_pow_idealOfVars_iff 1 c).mp (by simpa using hc)) _
+  refine SchemeWeilDivisor.not_isQCartier_ofPoint_of_prime_of_not_dvd h ((Spec.map r').stalkMap o).hom
     (hmem (coord_mem_planeIdeal_iff.mpr (.inl rfl)))
     (hmem (coord_mem_planeIdeal_iff.mpr (.inr rfl))) ?_ ?_
   · rw [hφ, hr₀]
-    exact prime_algebraMap_X k _ 0
+    exact prime_algebraMap_X _ 0
   · rw [hφ, hφ, hr₀, hrj]
-    exact not_algebraMap_X_dvd k _ zero_ne_one
+    exact (algebraMap_X_dvd_algebraMap_X _).not.mpr zero_ne_one
 
 end nodeRing
 

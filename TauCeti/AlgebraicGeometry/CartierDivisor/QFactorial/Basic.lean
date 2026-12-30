@@ -20,9 +20,9 @@ divisors make sense, and it holds when the local rings of `X` are unique factori
 
 A prime divisor `P` through a point `x` can be shown not to be ℚ-Cartier inside the local ring
 `𝒪_{X,x}`: if `m P` had a local equation `c` there, then `c` would divide the `m`-th power of every
-function vanishing on `P`. Two such functions whose restrictions to some subscheme through `x` have
-no common factor exclude this
-(`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.not_isQCartier_ofPoint`).
+function vanishing on `P`. This is impossible if, on some integral subscheme through `x`, one such
+function restricts to a prime element that does not divide the restriction of another
+(`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.not_isQCartier_ofPoint_of_prime_of_not_dvd`).
 
 ## Main definitions
 
@@ -38,7 +38,7 @@ no common factor exclude this
 * `TauCeti.AlgebraicGeometry.IsQFactorial.of_uniqueFactorizationMonoid_stalk`: a scheme with
   factorial local rings is ℚ-factorial.
 * `TauCeti.AlgebraicGeometry.IsQFactorial.of_isRegular`: a regular scheme is ℚ-factorial.
-* `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.not_isQCartier_ofPoint`: a criterion for a prime
+* `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.not_isQCartier_ofPoint_of_prime_of_not_dvd`: a criterion for a prime
   divisor through a normal point not to be ℚ-Cartier.
 
 ## References
@@ -163,11 +163,8 @@ private theorem exists_not_isUnit_forall_dvd_pow {P : CodimensionOnePoint X} {x 
 point `x` with integrally closed local ring, let `a, b ∈ 𝒪_{X,x}` vanish on `P`, and let
 `φ : 𝒪_{X,x} → B` be a local homomorphism to a domain, for example restriction to an integral
 subscheme through `x`. If `φ a` is a prime element not dividing `φ b`, then no positive multiple of
-`P` is Cartier.
-
-Indeed a local equation of `m P` at `x` would divide `a ^ m` and `b ^ m`, so its image under `φ`
-would be a unit; but then it would be a unit itself, and `m P` would not pass through `x`. -/
-theorem not_isQCartier_ofPoint {P : CodimensionOnePoint X} {x : X}
+`P` is Cartier. -/
+theorem not_isQCartier_ofPoint_of_prime_of_not_dvd {P : CodimensionOnePoint X} {x : X}
     [IsIntegrallyClosed (X.presheaf.stalk x)] (h : (P : X) ⤳ x) {B : Type*} [CommRing B]
     [IsDomain B] (φ : X.presheaf.stalk x →+* B) [IsLocalHom φ] {a b : X.presheaf.stalk x}
     (ha : a ∈ (IsLocalRing.maximalIdeal (X.presheaf.stalk P)).comap
@@ -175,6 +172,7 @@ theorem not_isQCartier_ofPoint {P : CodimensionOnePoint X} {x : X}
     (hb : b ∈ (IsLocalRing.maximalIdeal (X.presheaf.stalk P)).comap
       (X.presheaf.stalkSpecializes h).hom)
     (hφa : Prime (φ a)) (hφb : ¬φ a ∣ φ b) : ¬IsQCartier (WeilDivisor.ofPoint P) := by
+  -- a local equation `c` of `m P` at `x` divides `a ^ m` and `b ^ m`, so `φ c` is a unit
   rintro ⟨m, hm, D, hD⟩
   obtain ⟨c, hcu, hdvd⟩ := exists_not_isUnit_forall_dvd_pow h hm
     ((Scheme.CartierDivisor.toWeilDivisorHom_apply D).symm.trans hD)
