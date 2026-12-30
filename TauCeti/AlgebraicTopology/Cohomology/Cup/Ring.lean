@@ -100,6 +100,7 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
 * `TopCat.singularCohomologyPow_zero`, `TopCat.singularCohomologyPow_one`,
   `TopCat.singularCohomologyPow_succ`, `TopCat.singularCohomologyPow_succ'`: `a⁰ = 1`, `a¹ = a`
   and `aᵈ⁺¹ = aᵈ ⌣ a = a ⌣ aᵈ`.
+* `TopCat.singularCup_singularCohomologyPow`: `a ⌣ aᵈ = aᵈ⁺¹`, in any degree `p = m + n`.
 * `TopCat.singularCohomologyPow_eq_of_one_pow_apply`: for a class of degree two, `aⁱ` is the
   `i`-th power of `a` in the even cohomology ring.
 * `TopCat.of_singularCohomologyPow_evenSingularCohomology`: the same equality in the even
@@ -695,6 +696,16 @@ theorem singularCohomologyPow_succ' {m : ℕ}
     (𝟙_ (ModuleCat.{w} k)) n : Type w)) (m + n)
   rw [of_singularCohomologyPow, ← of_mul_of_singularCohomology, of_singularCohomologyPow,
     pow_succ']
+
+/-- The cup product `a ⌣ aᵈ` is the cup power `aᵈ⁺¹`, in any degree `p = m + n`, where `m` is the
+degree of `a` and `n` that of `aᵈ`. -/
+theorem singularCup_singularCohomologyPow {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (d : ℕ) {n p : ℕ}
+    (h : d * m = n) (hp : m + n = p) :
+    X.singularCup k (λ_ _).inv (λ_ _).hom m n p hp a (singularCohomologyPow a d h) =
+      singularCohomologyPow a (d + 1) (by rw [← hp, ← h, Nat.add_one_mul, Nat.add_comm]) := by
+  subst hp
+  exact (singularCohomologyPow_succ' a d h).symm
 
 /-- **The cup powers of a class of degree two in the even cohomology ring.** For `a ∈ H²(X; k)`,
 the cup power `aⁱ ∈ H²ⁱ(X; k)` is the component of index `i` of the `i`-th power of `a` in the even
