@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.FreeAbelianGroup.Basic
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Excision
 
 /-!
 # Products of relative free abelian functors into objectwise tensor products
@@ -33,6 +34,9 @@ cohomology classes of the pairs `(V, U)` and `(X, W)`.
   for maps `a : V' ⟶ V` and `b : V' ⟶ X` carrying `U' ⊆ V'` into `U × X ∪ V × W`, the map
   `ℤ[V'] / ℤ[U'] ⟶ (ℤ[V] / ℤ[U]) ⊗ (ℤ[X] / ℤ[W])` sending `[p]` to `[a p] ⊗ [b p]`, and its
   factorization and generator laws.
+* `CategoryTheory.Subfunctor.exists_ext_lift_relFreeToTensor_of_isDenseFor`: a pullback along
+  `relFreeToTensor` lifts to a relative quotient if the union of the two preimages intersects
+  the new subfunctor in a dense subfunctor.
 * `CategoryTheory.Subfunctor.whiskerLeft_relFreeToTensor_comp_whiskerLeftCokernelFreeIso_hom`:
   restricting `relFreeToTensor` along a functor `G` gives the same map for the restricted pairs, up
   to `CategoryTheory.Subfunctor.whiskerLeftCokernelFreeIso`.
@@ -50,13 +54,18 @@ cohomology classes of the pairs `(V, U)` and `(X, W)`.
   Copyright 2026 Anthropic, PBC.
 * https://github.com/TauCetiProject/TauCeti/pull/50061 (weiwensangsang): the statements and
   proofs here are adapted from it.
+* The Ext-lift theorem adapts the support step in
+  `New.Variety.IdealFamily.exists_move_kernel_of_eq_imp_eq`
+  (`src/Lib/PadicComparison/Duality/LineIntegration.lean`) in
+  [riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c6),
+  Apache 2.0, Copyright 2026 Anthropic, PBC.
 -/
 
 public section
 
 open CategoryTheory Limits TensorProduct
 
-universe w v u
+universe t w v u
 
 namespace CategoryTheory
 
@@ -180,6 +189,49 @@ lemma relFreeToTensor_app_freeMk {V' V X : C ⥤ Type w} {U' : Subfunctor V'} (U
   rw [← AddCommGrpCat.freeMk_eq_of, ← AddCommGrpCat.freeMk_eq_of,
     ← ConcreteCategory.comp_apply (X := V'.obj c), ← NatTrans.comp_app, prod.lift_fst,
     ← ConcreteCategory.comp_apply (X := V'.obj c), ← NatTrans.comp_app, prod.lift_snd]
+
+section SupportTransport
+
+open Abelian
+
+local notation "Q[" U "]" => cokernel (Functor.whiskerRight (Subfunctor.ι U) AddCommGrpCat.free)
+local notation "π[" U "]" =>
+  cokernel.π (Functor.whiskerRight (Subfunctor.ι U) AddCommGrpCat.free)
+
+/-- If the intersection of `W` with `U.preimage a ⊔ V.preimage b` is dense in `W` for `F`, a
+class from the tensor of the relative quotients for `U` and `V` pulls back along `(a, b)` to a
+class that lifts to the relative quotient for `W`. -/
+theorem exists_ext_lift_relFreeToTensor_of_isDenseFor
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
+    {F : C ⥤ AddCommGrpCat.{max u v w}} {S X Y : C ⥤ Type (max u v w)}
+    (U : Subfunctor X) (V : Subfunctor Y) (W : Subfunctor S) (a : S ⟶ X) (b : S ⟶ Y)
+    (hdense : ((W ⊓ (U.preimage a ⊔ V.preimage b)).preimage W.ι).IsDenseFor.{t} F)
+    {n : ℕ} (δ : Ext.{t} (((T).obj Q[U]).obj Q[V]) F n) :
+    ∃ γ : Ext.{t} Q[W] F n,
+      (Ext.mk₀ π[W]).comp γ (zero_add n) =
+        (Ext.mk₀ (π[⊥] ≫ relFreeToTensor U V a b bot_le)).comp δ (zero_add n) := by
+  let W₀ := W ⊓ (U.preimage a ⊔ V.preimage b)
+  have hW₀ : W₀ ≤ W := inf_le_left
+  let r := W₀.relativeFreeMap W (𝟙 _) (hW₀.trans W.preimage_id.ge)
+  let d := relFreeToTensor (U' := W₀) U V a b inf_le_right
+  have hr : IsExtEquivFor.{t} F r := hdense.isExtEquivFor_relativeFreeMap_id hW₀
+  obtain ⟨γ, hγ⟩ := (hr.bijective n).surjective ((Ext.mk₀ d).comp δ (zero_add n))
+  simp only [Ext.precomp, Ext.bilinearComp_apply_apply] at hγ
+  have hπ : π[W₀] ≫ r = π[W] := by
+    dsimp only [r]
+    rw [π_comp_relativeFreeMap, Functor.whiskerRight_id', Category.id_comp]
+  have hprod : π[W₀] ≫ d = π[⊥] ≫ relFreeToTensor U V a b bot_le := by
+    simp only [d, relFreeToTensor_def, π_comp_relativeFreeMap_assoc]
+  refine ⟨γ, ?_⟩
+  calc
+    (Ext.mk₀ π[W]).comp γ (zero_add n) =
+        (Ext.mk₀ π[W₀]).comp ((Ext.mk₀ r).comp γ (zero_add n)) (zero_add n) := by
+      rw [Ext.mk₀_comp_mk₀_assoc, hπ]
+    _ = (Ext.mk₀ (π[W₀] ≫ d)).comp δ (zero_add n) := by
+      rw [hγ, Ext.mk₀_comp_mk₀_assoc]
+    _ = _ := by rw [hprod]
+
+end SupportTransport
 
 section WhiskerLeft
 
