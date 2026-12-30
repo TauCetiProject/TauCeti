@@ -129,6 +129,11 @@ instance : PartialOrder (FiniteMeasuredSets μ) :=
 theorem ext {s t : FiniteMeasuredSets μ} (h : ∀ x, x ∈ s ↔ x ∈ t) : s = t :=
   SetLike.ext h
 
+/-- The underlying set of `s` is that of `s` regarded as an element of `MeasuredSets μ`. -/
+@[simp]
+theorem coe_val (s : FiniteMeasuredSets μ) : ((s.val : MeasuredSets μ) : Set α) = s :=
+  (rfl)
+
 theorem measurableSet (s : FiniteMeasuredSets μ) : MeasurableSet (s : Set α) :=
   s.val.property
 
@@ -224,7 +229,7 @@ instance : GeneralizedBooleanAlgebra (FiniteMeasuredSets μ) :=
 is at most the sum of the extended distances between `s` and `s'` and between `t` and `t'`. -/
 theorem edist_sup_sup_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s ⊔ t) (s' ⊔ t') ≤ edist s s' + edist t t' := by
-  simpa only [edist_def, coe_sup, MeasuredSets.edist_def, MeasuredSets.coe_sup] using!
+  simpa only [edist_def, coe_sup, MeasuredSets.edist_def, MeasuredSets.coe_sup, coe_val] using
     MeasuredSets.edist_sup_sup_le s.val t.val s'.val t'.val
 
 /-- Intersection is non-expansive in each variable: the extended distance between `s ∩ t` and
@@ -232,7 +237,7 @@ theorem edist_sup_sup_le (s t s' t' : FiniteMeasuredSets μ) :
 `t'`. -/
 theorem edist_inf_inf_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s ⊓ t) (s' ⊓ t') ≤ edist s s' + edist t t' := by
-  simpa only [edist_def, coe_inf, MeasuredSets.edist_def, MeasuredSets.coe_inf] using!
+  simpa only [edist_def, coe_inf, MeasuredSets.edist_def, MeasuredSets.coe_inf, coe_val] using
     MeasuredSets.edist_inf_inf_le s.val t.val s'.val t'.val
 
 /-- Difference is non-expansive in each variable: the extended distance between `s \ t` and
@@ -240,7 +245,7 @@ theorem edist_inf_inf_le (s t s' t' : FiniteMeasuredSets μ) :
 `t'`. -/
 theorem edist_sdiff_sdiff_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s \ t) (s' \ t') ≤ edist s s' + edist t t' := by
-  simpa only [edist_def, coe_sdiff, MeasuredSets.edist_def, MeasuredSets.coe_sdiff] using!
+  simpa only [edist_def, coe_sdiff, MeasuredSets.edist_def, MeasuredSets.coe_sdiff, coe_val] using
     MeasuredSets.edist_sdiff_sdiff_le s.val t.val s'.val t'.val
 
 /-- The measure of a set of finite measure is its extended distance to `⊥`. -/

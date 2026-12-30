@@ -61,6 +61,8 @@ theorem MeasuredSets.inseparable_toCompletion_iff (s : MeasuredSets μ)
     (t : MeasuredSets μ.completion) :
     Inseparable s.toCompletion t ↔ (s : Set α) =ᵐ[μ] (t : Set (NullMeasurableSpace α μ)) := by
   rw [MeasuredSets.inseparable_iff_ae_eq, MeasuredSets.coe_toCompletion, Measure.ae_completion]
+  -- `NullMeasurableSpace α μ` is a type synonym of `α`, so the two sides are the same almost
+  -- everywhere equality, stated for sets in `NullMeasurableSpace α μ` and for sets in `α`.
   rfl
 
 /-- The inclusion of measurable sets induces an isometry on their separation quotients. -/

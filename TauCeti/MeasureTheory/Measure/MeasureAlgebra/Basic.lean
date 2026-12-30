@@ -141,6 +141,13 @@ theorem mk_eq_mk_iff_measure_symmDiff : (mk s hs : MeasureAlgebra μ) = mk t ht 
 theorem mk_congr (h : s = t) : (mk s hs : MeasureAlgebra μ) = mk t ht := by
   subst h; rfl
 
+/-- Every element of the measure algebra is the class of an element of `MeasuredSets μ`. This is
+`exists_mk_eq` with the set and its measurability bundled. -/
+private theorem exists_mk_coe_eq (a : MeasureAlgebra μ) :
+    ∃ s : MeasuredSets μ, mk (s : Set α) s.property = a :=
+  -- The coercion of `⟨s, hs⟩ : MeasuredSets μ` to a set unfolds to `s`.
+  ind (fun s hs ↦ ⟨⟨s, hs⟩, rfl⟩) a
+
 /-! ### The universal property -/
 
 section Lift
@@ -346,6 +353,8 @@ theorem measure_sup_le (a b : MeasureAlgebra μ) : (a ⊔ b).measure ≤ a.measu
 
 @[simp]
 theorem edist_mk_mk : edist (mk s hs : MeasureAlgebra μ) (mk t ht) = μ (s ∆ t) :=
+  -- The representatives are `⟨s, hs⟩` and `⟨t, ht⟩` in `MeasuredSets μ`, whose coercions to sets
+  -- unfold to `s` and `t`.
   (SeparationQuotient.edist_mk _ _).trans (MeasuredSets.edist_def _ _)
 
 /-- The distance between two classes is the measure of their symmetric difference. -/
@@ -384,24 +393,22 @@ theorem continuous_measure : Continuous (measure : MeasureAlgebra μ → ℝ≥0
 
 theorem edist_sup_sup_le (a b c d : MeasureAlgebra μ) :
     edist (a ⊔ b) (c ⊔ d) ≤ edist a c + edist b d := by
-  induction a, c using ind₂ with | h s hs u hu => ?_
-  induction b, d using ind₂ with | h t ht v hv => ?_
-  simpa only [mk_sup, edist_mk_mk, MeasuredSets.edist_def, MeasuredSets.coe_sup] using!
-    MeasuredSets.edist_sup_sup_le (μ := μ) ⟨s, hs⟩ ⟨t, ht⟩ ⟨u, hu⟩ ⟨v, hv⟩
+  obtain ⟨s, rfl⟩ := exists_mk_coe_eq a
+  obtain ⟨t, rfl⟩ := exists_mk_coe_eq b
+  obtain ⟨u, rfl⟩ := exists_mk_coe_eq c
+  obtain ⟨v, rfl⟩ := exists_mk_coe_eq d
+  simpa only [mk_sup, edist_mk_mk, MeasuredSets.edist_def, MeasuredSets.coe_sup] using
+    MeasuredSets.edist_sup_sup_le s t u v
 
 theorem edist_inf_inf_le (a b c d : MeasureAlgebra μ) :
     edist (a ⊓ b) (c ⊓ d) ≤ edist a c + edist b d := by
-  induction a, c using ind₂ with | h s hs u hu => ?_
-  induction b, d using ind₂ with | h t ht v hv => ?_
-  simpa only [mk_inf, edist_mk_mk, MeasuredSets.edist_def, MeasuredSets.coe_inf] using!
-    MeasuredSets.edist_inf_inf_le (μ := μ) ⟨s, hs⟩ ⟨t, ht⟩ ⟨u, hu⟩ ⟨v, hv⟩
+  rw [← edist_compl_compl, compl_inf, compl_inf, ← edist_compl_compl a, ← edist_compl_compl b]
+  exact edist_sup_sup_le _ _ _ _
 
 theorem edist_sdiff_sdiff_le (a b c d : MeasureAlgebra μ) :
     edist (a \ b) (c \ d) ≤ edist a c + edist b d := by
-  induction a, c using ind₂ with | h s hs u hu => ?_
-  induction b, d using ind₂ with | h t ht v hv => ?_
-  simpa only [mk_sdiff, edist_mk_mk, MeasuredSets.edist_def, MeasuredSets.coe_sdiff] using!
-    MeasuredSets.edist_sdiff_sdiff_le (μ := μ) ⟨s, hs⟩ ⟨t, ht⟩ ⟨u, hu⟩ ⟨v, hv⟩
+  rw [_root_.sdiff_eq, _root_.sdiff_eq, ← edist_compl_compl b]
+  exact edist_inf_inf_le _ _ _ _
 
 /-! ### Separability -/
 
