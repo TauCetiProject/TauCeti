@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 import TauCeti.Geometry.ScatteringDiagram.Path.CentralDifference.BCH
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Equivalence.Basic
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Restriction
 import TauCeti.Geometry.ScatteringDiagram.Path.Escape
 import TauCeti.Geometry.ScatteringDiagram.Path.Restriction
@@ -287,47 +288,15 @@ theorem levelTransportEquiv_of_commonFamily {α β κ : Type*}
     (hbL : ∀ j, projection k (U.wall (b j)).label = projection k (E.wall j).label)
     (hout : ∀ j ∈ range a ∆ range b, (U.wall j).Outgoing)
     (hD : D.IsLevelConsistent k) (hE : E.IsLevelConsistent k) : D.LevelTransportEquiv E k := by
-  apply (D.levelTransportEquiv_iff E k).mpr
-  intro x y x' y' p q hx hy
-  -- Extra walls in the common family carry identity labels in both comparison products.
-  let s := range a ∪ range b
-  let F (j : s) := U.wall j.val
-  let a' := a.codRestrict s (fun j => Or.inl (mem_range_self j))
-  let b' := b.codRestrict s (fun j => Or.inr (mem_range_self j))
-  have haW' : (DirectedWall.support ∘ F) ∘ a' = D.levelSupport k := haW
-  have hbW' : (DirectedWall.support ∘ F) ∘ b' = E.levelSupport k := hbW
-  have off (u : WallComplement (D.levelSupport k)) (v : WallComplement (E.levelSupport k))
-      (huv : u.val = v.val) (j : s) (hj : u.val ∈ (DirectedWall.support ∘ F) j) : False := by
-    rcases j.property with ⟨l, hl⟩ | ⟨l, hl⟩
-    · apply u.notMem l
-      rw [← congrFun haW l]
-      simpa only [Function.comp_apply, F, ← hl] using hj
-    · apply v.notMem l
-      rw [← huv, ← congrFun hbW l]
-      simpa only [Function.comp_apply, F, ← hl] using hj
-  let xU : WallComplement (DirectedWall.support ∘ F) := ⟨x.val, off x x' hx⟩
-  let yU : WallComplement (DirectedWall.support ∘ F) := ⟨y.val, off y y' hy⟩
-  let := h.finiteDimensional
-  obtain ⟨r⟩ := AdmissiblePLPath.nonempty
-    (fun j => (F j).isConvexPolyhedron) (fun j => (F j).finrank_direction_add_one) xU yU
-  obtain ⟨_, _, p', hpx, hpy, hp⟩ := exists_path_vertices_map_val_eq_of_comp_eq a' haW' r
-  obtain ⟨_, _, q', hqx, hqy, hq⟩ := exists_path_vertices_map_val_eq_of_comp_eq b' hbW' r
-  have hP := hD.levelPathProduct_eq_of_endpoints_eq p p' (WallComplement.ext hpx.symm)
-    (WallComplement.ext hpy.symm)
-  have hQ := hE.levelPathProduct_eq_of_endpoints_eq q q' (WallComplement.ext (hqx.trans hx).symm)
-    (WallComplement.ext (hqy.trans hy).symm)
-  have haRange : range a' = Subtype.val ⁻¹' range a := Set.range_codRestrict _
-  have hbRange : range b' = Subtype.val ⁻¹' range b := Set.range_codRestrict _
-  have hout' : ∀ j ∈ range a' ∆ range b', (F j).Outgoing := by
-    intro j hj
-    rw [haRange, hbRange, ← preimage_symmDiff] at hj
-    exact hout j.val hj
-  exact hP.trans ((D.levelPathProduct_eq_wallPathProduct_subsetLabel F a' haW' haν haL p' r
-    hp).trans
-    ((subsetProduct_eq F (isConsistent_subsetLabel_range D F k a' haW' haν haL hD)
-      (isConsistent_subsetLabel_range E F k b' hbW' hbν hbL hE) hout' r).trans
-      ((E.levelPathProduct_eq_wallPathProduct_subsetLabel F b' hbW' hbν hbL q' r
-        hq).symm.trans hQ.symm)))
+  refine levelTransportEquiv_iff_isLevelConsistent_and_levelEquivalent.mpr ⟨hD,
+    levelEquivalent_of_forall_common (X := U.levelSupport k)
+      (fun j => (U.wall j).isConvexPolyhedron) (fun j => (U.wall j).finrank_direction_add_one)
+      fun _ _ _ _ _ _ p q r hp hq => ?_⟩
+  let F (j : U.active k) := U.wall j
+  exact (D.levelPathProduct_eq_wallPathProduct_subsetLabel F a haW haν haL p r hp).trans
+    ((subsetProduct_eq F (isConsistent_subsetLabel_range D F k a haW haν haL hD)
+      (isConsistent_subsetLabel_range E F k b hbW hbν hbL hE) hout r).trans
+      (E.levelPathProduct_eq_wallPathProduct_subsetLabel F b hbW hbν hbL q r hq).symm)
 
 /-- Two consistent extensions have equivalent order-`k` transport when their initial walls
 active on either side agree in support, normal character up to positive rescaling, and
