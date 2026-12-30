@@ -157,16 +157,17 @@ theorem IsRigid.translate (hp : 2 < p) (hpt : p ≠ ∞) (h : u.IsRigid J p) (c 
       (ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun w ↦ H w.2) (u.translate c)).ker.comap (e : _ →ₗ[ℝ] _) := by
     ext η
-    exact (map_eq_zero_iff _ (StripSobolev.translateLp c).injective).symm.trans
-      (Eq.congr_left (hD η)).symm
+    rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coe_coe, hD η]
+    exact (map_eq_zero_iff _ (StripSobolev.translateLp c).injective).symm
   refine ⟨fun y ↦ ?_, ?_, ⟨StripSobolev.translate p (CylinderSobolev.testSection V) c ξ, ?_,
     fun z ↦ ?_⟩, z - (c, 0), ?_⟩
   · obtain ⟨η, hη⟩ := h.surjective ((StripSobolev.translateLp c).symm y)
     exact ⟨_, (hD η).trans (by rw [hη, LinearIsometryEquiv.apply_symm_apply])⟩
   · rw [← h.finrank_ker, hker, Submodule.comap_equiv_eq_map_symm]
     exact (LinearEquiv.finrank_map_eq e.symm _).symm
-  · rw [hker] at hξ
-    exact hξ
+  · exact Submodule.mem_comap.1 (hker ▸ hξ)
   · rw [CylinderSobolev.continuousValue_translate hp hpt, hξu, fderiv_translate]
   · rwa [fderiv_translate, sub_add_cancel]
 
