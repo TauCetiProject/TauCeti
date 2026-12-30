@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.RingTheory.Depth.Basic
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # The acyclicity lemma
@@ -58,18 +59,6 @@ open CategoryTheory IsLocalRing
 
 namespace ChainComplex
 
-section Exact
-
-variable {R : Type u} [Ring R] (C : ChainComplex (ModuleCat.{v} R) ℕ)
-
-/-- In a chain complex indexed by `ℕ`, exactness at `j + 1` says that the boundaries coming from
-`Cⱼ₊₂` are the kernel of the differential `Cⱼ₊₁ → Cⱼ`. -/
-private theorem range_d_eq_ker_d {j : ℕ} (h : C.ExactAt (j + 1)) :
-    LinearMap.range (C.d (j + 2) (j + 1)).hom = LinearMap.ker (C.d (j + 1) j).hom :=
-  ((C.exactAt_iff' (j + 2) (j + 1) j (by simp) (by simp)).1 h).moduleCat_range_eq_ker
-
-end Exact
-
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Small.{v} R]
   (C : ChainComplex (ModuleCat.{v} R) ℕ) [∀ j, Module.Finite R (C.X j)]
 
@@ -77,15 +66,7 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Small.{
 `depth Cₙ ≥ n` is zero: any `N` at least the dimension of the ring works. -/
 private theorem exists_subsingleton_X_of_le_depth :
     ∃ N : ℕ, ∀ n, N < n → (n : ℕ∞) ≤ depth (C.X n) → Subsingleton (C.X n) := by
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, ringKrullDim R ≤ N := by
-    have h := ringKrullDim_lt_top (R := R)
-    generalize ringKrullDim R = d at h
-    induction d using WithBot.recBotCoe with
-    | bot => exact ⟨0, bot_le⟩
-    | coe d =>
-      induction d using ENat.recTopCoe with
-      | top => exact absurd h (lt_irrefl _)
-      | coe n => exact ⟨n, le_rfl⟩
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, ringKrullDim R ≤ N := ⟨_, ringKrullDim_le_spanFinrank_maximalIdeal R⟩
   refine ⟨N, fun n hn hdepth ↦ subsingleton_of_ringKrullDim_lt_depth (R := R) (M := C.X n) ?_⟩
   refine hN.trans_lt (lt_of_lt_of_le ?_ (WithBot.coe_le_coe.2 hdepth))
   exact WithBot.coe_lt_coe.2 (by exact_mod_cast hn)
@@ -107,7 +88,7 @@ theorem le_depth_range_d {i : ℕ} (hdepth : ∀ j : ℕ, i < j → (j : ℕ∞)
     intro j hij hj
     have := hN (j + 1) (by omega) (hdepth (j + 1) (by omega))
     have : Subsingleton (LinearMap.range (C.d (j + 1) j).hom) :=
-      ⟨fun ⟨_, a, ha⟩ ⟨_, b, hb⟩ ↦ by subst ha hb; rw [Subsingleton.elim a b]⟩
+      (C.d (j + 1) j).hom.surjective_rangeRestrict.subsingleton
     rw [depth_eq_top_of_subsingleton]
     exact le_top
   | succ t ih =>
@@ -115,7 +96,8 @@ theorem le_depth_range_d {i : ℕ} (hdepth : ∀ j : ℕ, i < j → (j : ℕ∞)
     have hnext := ih (j + 1) (by omega) (by omega)
     refine le_trans (le_inf (hdepth (j + 1) (by omega)) ?_)
       (depth_min_depth_ker_sub_one_le_depth_range (C.d (j + 1) j).hom)
-    rw [← C.range_d_eq_ker_d (hexact (j + 1) (by omega))]
+    rw [← (C.exactAt_iff_range_eq_ker (i := j + 2) (k := j) (by simp) (by simp)).1
+      (hexact (j + 1) (by omega))]
     exact ENat.le_sub_of_add_le_right ENat.one_ne_top (by exact_mod_cast hnext)
 
 /-- **The acyclicity lemma**. Let `C` be a chain complex of finite modules
@@ -143,7 +125,8 @@ theorem one_le_depth_homology {i : ℕ} (hi : 0 < i) (hdepthi : 1 ≤ depth (C.X
     refine le_trans (le_inf (hdepth (k + 2) (by omega)) ?_)
       (depth_min_depth_ker_sub_one_le_depth_range S.moduleCatToCycles)
     rw [LinearMap.ker_codRestrict, HomologicalComplex.shortComplexFunctor'_obj_f,
-      ← C.range_d_eq_ker_d (hexact (k + 2) (by omega))]
+      ← (C.exactAt_iff_range_eq_ker (i := k + 3) (k := k + 1) (by simp) (by simp)).1
+        (hexact (k + 2) (by omega))]
     exact ENat.le_sub_of_add_le_right ENat.one_ne_top
       (by exact_mod_cast C.le_depth_range_d hdepth hexact (j := k + 2) (by omega))
   refine le_trans (le_inf hcycles ?_)
