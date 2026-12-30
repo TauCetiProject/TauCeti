@@ -186,13 +186,6 @@ theorem freeRightModComparisonNatIso_hom [∀ Z, IsIso (adj.tensorUnitComparison
     adj.freeRightModComparisonNatIso.hom = adj.freeRightModComparisonNatTrans := by
   rfl
 
-/-- The natural isomorphism has the prescribed free extension as its forward component. -/
-@[simp]
-theorem freeRightModComparisonNatIso_hom_app [∀ Z, IsIso (adj.tensorUnitComparison Z)] (Z : C) :
-    letI := Functor.monObjObj (F := R) (𝟙_ D)
-    adj.freeRightModComparisonNatIso.hom.app Z = adj.freeRightModComparison Z := by
-  rfl
-
 /-- The inverse component is the inverse morphism in the native module category. -/
 @[simp]
 theorem freeRightModComparisonNatIso_inv_app [∀ Z, IsIso (adj.tensorUnitComparison Z)] (Z : C) :
