@@ -42,8 +42,9 @@ For `L = sl n`, the higher Segal--Sugawara states `Sₖ = tr ((T + E₋₁) ^ k)
 is the trace of the `k`-th power of the generic trace-zero matrix
 (`TauCeti.CurrentAlgebra.hasVacuumSymbol_traceSugawaraVacuum_slProjection`). By Newton's identities
 the traces for `k = 2, …, n` are coordinates on the slice of companion matrices, so their jet
-coordinates freely generate the invariants of the formal currents on arcs
-(`TauCeti.currentInvariants_sl_eq_adjoin_trace_pow`). Hence `𝔷` is the free commutative differential
+coordinates generate the invariants of the formal currents on arcs
+(`TauCeti.currentInvariants_sl_eq_adjoin_trace_pow`) and are algebraically independent
+(`TauCeti.algebraicIndependent_jetCoord_trace_pow`). Hence `𝔷` is the free commutative differential
 algebra on `S₂, …, Sₙ`
 (`TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjection_bijective`). As `Sₖ` has conformal
 weight `k`, the character of `𝔷` is `∏_(k = 2, …, n) ∏_(j ≥ 0) (1 - q ^ (k + j))⁻¹`
@@ -181,10 +182,9 @@ theorem lift_traceSugawaraVacuum_slProjection_bijective :
   have hz (i : Fin m) : HasVacuumSymbol Φ hΦ hΦs a (i + 2 : ℕ)
       (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K _) (i + 2 : ℕ))
       (jetCoord K ⊤ (genericSlMatrix K _ ^ (i + 2 : ℕ)).trace 0) :=
-    hasVacuumSymbol_traceSugawaraVacuum_slProjection Φ hΦ hΦs a (i + 2)
+    hasVacuumSymbol_traceSugawaraVacuum_slProjection (i + 2)
   -- Elaborated on their own, since unification against the expected type is slow.
-  have hi := ArcAlgebra.algebraicIndependent_jetCoord
-    (bijective_slCompanionSlice_comp_aeval_trace_pow K m hK)
+  have hi := algebraicIndependent_jetCoord_trace_pow K m hK
   have hs := (currentInvariants_sl_eq_adjoin_trace_pow K m hK).le
   exact ⟨lift_centerDerivation_injective_of_jetCoord hz hi,
     lift_centerDerivation_surjective_of_jetCoord hz hs⟩

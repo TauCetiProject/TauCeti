@@ -157,12 +157,12 @@ section Symbol
 open HasseSchmidtAlgebra
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] [Invertible (Fintype.card n : K)]
+  {Φ : LinearMap.BilinForm K (sl n K)} {hΦ : Φ.lieInvariant (sl n K)} {hΦs : Φ.IsSymm} {a : K}
 
 /-- **The symbols of the higher Segal--Sugawara states of `sl n`**: the state `Sₖ` has as symbol in
 degree `k` the trace of the `k`-th power of the generic trace-zero matrix, evaluated at the origin
 of the arcs of the dual of `sl n`, at every level. -/
-theorem hasVacuumSymbol_traceSugawaraVacuum_slProjection (Φ : LinearMap.BilinForm K (sl n K))
-    (hΦ : Φ.lieInvariant (sl n K)) (hΦs : Φ.IsSymm) (a : K) (k : ℕ) :
+theorem hasVacuumSymbol_traceSugawaraVacuum_slProjection (k : ℕ) :
     HasVacuumSymbol Φ hΦ hΦs a k (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k)
       (jetCoord K ⊤ (genericSlMatrix K n ^ k).trace 0) := by
   convert hasVacuumSymbol_traceSugawaraVacuum (slProjection K n) k using 2

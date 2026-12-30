@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DifferentialPolynomial.Basic
 public import TauCeti.RingTheory.PowerSeries.EulerTransform
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
 
 /-!
@@ -39,6 +40,8 @@ at the critical level is computed.
 
 * `TauCeti.GradedFormalVertexAxioms.isHomogeneous_center`: the center contains the weight components
   of its elements.
+* `TauCeti.GradedFormalVertexAxioms.coe_decompose_centerGrading`: the weight components of a central
+  state in the center and in the vertex algebra agree.
 * `TauCeti.GradedFormalVertexAxioms.centerDerivation_apply_mem_centerGrading`: the derivation of the
   center raises weights by one.
 * `TauCeti.GradedFormalVertexAxioms.finrank_centerGrading_of_bijective_lift`,
@@ -94,20 +97,21 @@ theorem mem_centerGrading_iff {p : ℕ} {z : A.center} :
 /-- The weight space `𝔷_p` of the center has the rank of `𝔷 ∩ V_p`. -/
 theorem finrank_centerGrading (p : ℕ) :
     Module.finrank R (A.centerGrading p) = Module.finrank R ↥(A.center ⊓ A.grading p) := by
-  rw [← Submodule.map_comap_subtype]
-  exact (Submodule.equivMapOfInjective _ A.center.subtype_injective _).finrank_eq
+  rw [centerGrading, Submodule.finrank_comap_subtype, inf_comm]
 
 /-- The center is the internal direct sum of its weight spaces. -/
 theorem isInternal_centerGrading : DirectSum.IsInternal A.centerGrading :=
   TauCeti.DirectSum.isInternal_comap A.grading A.centerGrading A.center.subtype
-    Subtype.val_injective (fun _ _ ↦ Iff.rfl)
+    Subtype.val_injective (fun _ _ ↦ A.mem_centerGrading_iff)
     fun p z ↦ ⟨⟨_, A.isHomogeneous_center p z.property⟩, rfl⟩
 
 variable [HasUniqueDiv V]
 
 /-- The weights of central states add under multiplication. -/
 instance : SetLike.GradedMonoid A.centerGrading where
-  one_mem := A.vacuum_mem_grading_zero
+  one_mem := by
+    rw [mem_centerGrading_iff, FormalVertexAxioms.coe_center_one]
+    exact A.vacuum_mem_grading_zero
   mul_mem p q u v hu hv := by
     rw [mem_centerGrading_iff, FormalVertexAxioms.coe_center_mul]
     exact A.ncoeff_field_apply_mem_grading hu hv (by push_cast; ring)
@@ -115,6 +119,15 @@ instance : SetLike.GradedMonoid A.centerGrading where
 /-- The center is a graded algebra. -/
 instance : GradedAlgebra A.centerGrading :=
   A.isInternal_centerGrading.gradedAlgebra
+
+/-- The weight components of a central state in the center are its weight components in the vertex
+algebra. -/
+@[simp]
+theorem coe_decompose_centerGrading (z : A.center) (p : ℕ) :
+    ((DirectSum.decompose A.centerGrading z p : A.center) : V) =
+      DirectSum.decompose A.grading (z : V) p :=
+  DirectSum.map_decompose_restrict A.grading A.centerGrading A.center.subtype
+    (fun _ _ ↦ A.mem_centerGrading_iff.1) p z
 
 /-- **The derivation of the center has degree one**: translation raises weights by one. -/
 theorem centerDerivation_apply_mem_centerGrading {p : ℕ} {z : A.center}
@@ -167,20 +180,18 @@ theorem hasProd_finrank_centerGrading_of_bijective_lift [Nontrivial R]
         PowerSeries.invOfUnit (1 - PowerSeries.X ^ (d p.1 + p.2) : PowerSeries S) 1)
       (PowerSeries.mk fun n ↦ (Module.finrank R (A.centerGrading n) : S)) := by
   simp_rw [A.finrank_centerGrading_of_bijective_lift hz hbij]
-  have hinj : Function.Injective (MvPolynomial.aeval (R := R) z) := by
-    have h : MvPolynomial.aeval z = (DifferentialPolynomial.lift A.centerDerivation z).comp
-        (MvPolynomial.rename fun i ↦ (i, 0)) := MvPolynomial.algHom_ext fun i ↦ by simp
-    rw [h, AlgHom.coe_comp]
-    exact hbij.injective.comp (MvPolynomial.rename_injective _ fun _ _ hij ↦ congrArg Prod.fst hij)
-  -- A generator of weight zero would be a scalar.
-  have hd₀ (i : ι) : d i ≠ 0 :=
-    GradedAlgebra.ne_zero_of_injective_aeval A.centerGrading (fun x hx ↦ by
-      rw [mem_centerGrading_iff, A.grading_zero, Submodule.mem_span_singleton] at hx
-      obtain ⟨r, hr⟩ := hx
-      exact Algebra.mem_bot.2 ⟨r, Subtype.ext (by simpa using hr)⟩) hz hinj i
-  refine PowerSeries.hasProd_invOfUnit_one_sub_X_pow_natCard_weight
-    (fun p ↦ by have := hd₀ p.1; omega) fun n ↦
-      ((hd n).prod (Set.finite_le_nat n)).subset fun p hp ↦ ?_
+  have hscalar (x : A.center) (hx : x ∈ A.centerGrading 0) : x ∈ (⊥ : Subalgebra R A.center) := by
+    rw [mem_centerGrading_iff, A.grading_zero, Submodule.mem_span_singleton] at hx
+    obtain ⟨r, hr⟩ := hx
+    exact Algebra.mem_bot.2 ⟨r, Subtype.ext (by simpa using hr)⟩
+  -- A state `Tᵏ zᵢ` of weight zero would be a scalar.
+  have hd₀ : ∀ p : ι × ℕ, d p.1 + p.2 ≠ 0 :=
+    GradedAlgebra.ne_zero_of_injective_aeval A.centerGrading hscalar
+      (fun p ↦ A.iterate_centerDerivation_apply_mem_centerGrading (hz p.1) p.2)
+      (algebraicIndependent_iff_injective_aeval.1
+        (DifferentialPolynomial.lift_injective_iff.1 hbij.injective))
+  refine PowerSeries.hasProd_invOfUnit_one_sub_X_pow_natCard_weight hd₀ fun n ↦
+    ((hd n).prod (Set.finite_le_nat n)).subset fun p hp ↦ ?_
   simp only [Set.mem_ofPred_eq, Set.mem_prod] at hp ⊢
   omega
 

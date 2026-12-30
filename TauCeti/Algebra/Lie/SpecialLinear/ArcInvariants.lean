@@ -55,6 +55,8 @@ and for `sl₃`, with generators of degrees `2` and `3`, its coefficient of `q ^
   on arcs, and are algebraically independent.
 * `TauCeti.currentInvariants_sl_eq_adjoin_trace_pow`: if `n!` is invertible, then the jet
   coordinates of the traces of the powers with exponents `2, …, n` generate the invariants as well.
+* `TauCeti.algebraicIndependent_jetCoord_trace_pow`: under the same hypothesis these jet coordinates
+  are algebraically independent.
 * `TauCeti.finrank_currentInvariants_sl_inf_weightGrading`,
   `TauCeti.hasProd_finrank_currentInvariants_sl_inf_weightGrading`: the ranks of the weight
   pieces of the invariants, and their generating series, the character of the invariants.
@@ -102,6 +104,15 @@ theorem algebraicIndependent_jetCoord_charpoly_coeff :
       jetCoord R ⊤ ((genericSlMatrix R (Fin (m + 1))).charpoly.coeff p.1) p.2 :=
   algebraicIndependent_jetCoord (P := fun i : Fin m ↦ (genericSlMatrix R _).charpoly.coeff i)
     (bijective_slCompanionSlice_comp_aeval_charpoly_coeff R m)
+
+/-- **The trace generators of the invariants of `sl_(m+1)⟦u⟧` on arcs are free**: if `(m + 1)!` is
+invertible, then the jet coordinates of the traces of the powers with exponents `2, …, m + 1` of the
+generic trace-zero matrix are algebraically independent. -/
+theorem algebraicIndependent_jetCoord_trace_pow (hR : IsUnit ((m + 1).factorial : R)) :
+    AlgebraicIndependent R fun p : Fin m × ℕ ↦
+      jetCoord R ⊤ (genericSlMatrix R (Fin (m + 1)) ^ (p.1 + 2 : ℕ)).trace p.2 :=
+  algebraicIndependent_jetCoord (P := fun i : Fin m ↦ (genericSlMatrix R _ ^ (i + 2 : ℕ)).trace)
+    (bijective_slCompanionSlice_comp_aeval_trace_pow R m hR)
 
 variable [HasUniqueDiv R]
 
