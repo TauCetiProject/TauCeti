@@ -204,15 +204,22 @@ private lemma finsum_residueOrd_tameSymbol_of_disjoint (hsurj : ∀ q, Function.
   · exact (finite_support_toNat_divisorTerm hb a).subset fun q hq h ↦ hq (by simpa using h)
   · exact (finite_support_toNat_divisorTerm ha b).subset fun q hq h ↦ hq (by simpa using h)
 
+/-- The sum in the reciprocity law `TauCeti.finsum_log_ordFrac_tameSymbolHom_eq_zero` is finite. -/
+theorem finite_support_log_ordFrac_tameSymbolHom (c : SymbolGroup K) :
+    (Function.support fun q ↦ WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
+      ((hv q).residueFieldEquiv.symm (((v q).tameSymbolHom c).toMul :
+        ResidueField (v q).valuationSubring)))).Finite :=
+  (SymbolGroup.finite_setOf_tameSymbolHom_ne_zero v (finite_setOf_ord_ne_zero_of_isCenteredAt hv)
+    c).subset fun q hq h ↦ hq (by simp only [← residueOrd_ofMul, ofMul_toMul, h, map_zero])
+
 /-- The sum in the reciprocity law `TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero` is finite: the
 tame symbol of `x` and `y` has order of vanishing zero in `A ⧸ q` for all but finitely many primes
 `q` of height one. -/
 theorem finite_support_log_ordFrac_tameSymbol (x y : Kˣ) :
     (Function.support fun q ↦ WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
       ((hv q).residueFieldEquiv.symm
-        ((v q).tameSymbol x y : ResidueField (v q).valuationSubring)))).Finite :=
-  (finite_setOf_tameSymbol_ne_one (finite_setOf_ord_ne_zero_of_isCenteredAt hv) x y).subset
-    fun q hq h ↦ hq (by simp only [← residueOrd_ofMul, h, ofMul_one, map_zero])
+        ((v q).tameSymbol x y : ResidueField (v q).valuationSubring)))).Finite := by
+  simpa using finite_support_log_ordFrac_tameSymbolHom hv (.symbol x y)
 
 /-- **Tame reciprocity on a two-dimensional domain.** Let `A` be a Noetherian domain of dimension
 at most two whose localization `A_q` at every prime `q` of height one is a discrete valuation ring,
@@ -263,14 +270,6 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
         hz hd fun q hq ↦ (hde q hq).1, hz he fun q hq ↦ (hde q hq).2, neg_zero, add_zero]
     rw [div_eq_mul_inv, hc.map_mul_left, hc.map_inv_left,
       key ha fun q hq ↦ (hab q hq).1, key hb fun q hq ↦ (hab q hq).2, neg_zero, add_zero]
-
-/-- The sum in the reciprocity law `TauCeti.finsum_log_ordFrac_tameSymbolHom_eq_zero` is finite. -/
-theorem finite_support_log_ordFrac_tameSymbolHom (c : SymbolGroup K) :
-    (Function.support fun q ↦ WithZero.log (Ring.ordFrac (A ⧸ q.val.asIdeal)
-      ((hv q).residueFieldEquiv.symm (((v q).tameSymbolHom c).toMul :
-        ResidueField (v q).valuationSubring)))).Finite :=
-  (SymbolGroup.finite_setOf_tameSymbolHom_ne_zero v (finite_setOf_ord_ne_zero_of_isCenteredAt hv)
-    c).subset fun q hq h ↦ hq (by simp only [← residueOrd_ofMul, ofMul_toMul, h, map_zero])
 
 /-- **Tame reciprocity on a two-dimensional domain, for classes of `K₂`.** This is
 `TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero` with the symbol `{x, y}` replaced by any class `c`

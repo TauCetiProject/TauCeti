@@ -164,14 +164,14 @@ open IsLocalRing
 open scoped WithZero
 
 /-- **Tame symbols without poles at a point of codimension two.** Let `X` be a normal
-locally Noetherian integral scheme, `w` a point of codimension one and `z` a specialization of `w`
-of codimension at most two at which the closure of `w` is regular of dimension one: the local ring
+locally Noetherian integral scheme, `w` a point of codimension one, that is, whose local ring is a
+discrete valuation ring, and `z` a specialization of `w` of codimension at most two at which the closure of `w` is regular of dimension one: the local ring
 of the closure of `w` at `z`, the quotient of `𝒪_{X,z}` by the prime of `w`, given here as the
 target of a surjection `ψ`, is a discrete valuation ring. If the tame symbols of a class at the
 other points of codimension one through `z` have finite order, then its tame symbol at `w` is the
 residue of a germ at `z`. This is tame reciprocity in the two-dimensional ring `𝒪_{X,z}`. -/
 theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetherian X]
-    [IsNormalScheme X] {w z : X} (h : w ⤳ z) (hw : Order.coheight w = 1)
+    [IsNormalScheme X] {w z : X} (h : w ⤳ z)
     (hz : Order.coheight z ≤ 2) [IsDiscreteValuationRing (X.presheaf.stalk w)]
     {B : Type*} [CommRing B] [IsDomain B] [IsDiscreteValuationRing B]
     {ψ : X.presheaf.stalk z →+* B} (hψ : Function.Surjective ψ)
@@ -179,7 +179,7 @@ theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetheria
       (maximalIdeal (X.presheaf.stalk w)).comap (X.presheaf.stalkSpecializes h).hom)
     (c : MilnorK.degree X.functionField 2)
     (hc : ∀ (y : X) [IsDiscreteValuationRing (X.presheaf.stalk y)],
-      Order.coheight y = 1 → y ⤳ z → y ≠ w → IsOfFinAddOrder (X.tameHom y c)) :
+      y ⤳ z → y ≠ w → IsOfFinAddOrder (X.tameHom y c)) :
     ∃ a : X.presheaf.stalk z, ((X.tameHom w c).toMul : X.residueField w) =
       X.residue w (X.presheaf.stalkSpecializes h a) := by
   have : Ring.KrullDimLE 2 (X.presheaf.stalk z) := krullDimLE_of_coheight_le hz
@@ -194,7 +194,8 @@ theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetheria
     Scheme.isCenteredAt_valuationSubring_stalk_fromSpecStalk q.val
   obtain ⟨q, hqw⟩ := Scheme.range_fromSpecStalk.superset h
   obtain ⟨q, rfl⟩ : ∃ q' : {q : PrimeSpectrum (X.presheaf.stalk z) // q.asIdeal.height = 1},
-      q'.val = q := ⟨⟨q, by rw [← X.coheight_fromSpecStalk z q, hqw, hw]⟩, rfl⟩
+      q'.val = q := ⟨⟨q, by rw [← X.coheight_fromSpecStalk z q, hqw,
+        coheight_eq_one_of_isDiscreteValuationRing]⟩, rfl⟩
   obtain rfl : p q = w := hqw
   have : IsDiscreteValuationRing (X.presheaf.stalk z ⧸ q.val.asIdeal) :=
     IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
@@ -206,7 +207,7 @@ theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetheria
     (MilnorK.degreeTwoEquiv _ c) q fun q' hq' ↦
       (TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_iff _).1 <| by
         rw [← tameHom_def]
-        exact hc (p q') (hp1 q') (Scheme.range_fromSpecStalk.subset ⟨q'.val, rfl⟩) fun h' ↦
+        exact hc (p q') (Scheme.range_fromSpecStalk.subset ⟨q'.val, rfl⟩) fun h' ↦
           hq' (Subtype.ext ((X.fromSpecStalk z).isEmbedding.injective h'))
   refine ⟨a, ?_⟩
   rw [tameHom_def]
@@ -226,12 +227,11 @@ theorem Hom.isIntegralElem_coe_toMul_tameHom_genericPoint [IsLocallyNoetherian X
     {S E : Scheme.{u}} (f : X ⟶ S) [UniversallyClosed f] [IsIntegral E]
     [hDVR : ∀ e : CodimensionOnePoint E, IsDiscreteValuationRing (E.presheaf.stalk (e : E))]
     (hE : topologicalKrullDim E ≤ 1) (i : E ⟶ X) [IsClosedImmersion i]
-    (hi : Order.coheight (i (genericPoint E)) = 1) (hX : ∀ e : E, Order.coheight (i e) ≤ 2)
+    (hX : ∀ e : E, Order.coheight (i e) ≤ 2)
     [IsDiscreteValuationRing (X.presheaf.stalk (i (genericPoint E)))]
     (c : MilnorK.degree X.functionField 2)
     (hc : ∀ (y : X) [IsDiscreteValuationRing (X.presheaf.stalk y)],
-      Order.coheight y = 1 → (∃ e, y ⤳ i e) → y ≠ i (genericPoint E) →
-        IsOfFinAddOrder (X.tameHom y c)) :
+      (∃ e, y ⤳ i e) → y ≠ i (genericPoint E) → IsOfFinAddOrder (X.tameHom y c)) :
     (f.residueFieldMap (i (genericPoint E))).hom.IsIntegralElem
       ((X.tameHom (i (genericPoint E)) c).toMul : X.residueField (i (genericPoint E))) := by
   refine f.isIntegralElem_of_forall_specializes _ _ fun z hz _ ↦ ?_
@@ -244,9 +244,9 @@ theorem Hom.isIntegralElem_coe_toMul_tameHom_genericPoint [IsLocallyNoetherian X
     exact ⟨a, by rw [TopCat.Presheaf.stalkSpecializes_refl, ConcreteCategory.id_apply, ha]⟩
   · have : IsDiscreteValuationRing (E.presheaf.stalk e) :=
       hDVR ⟨e, (Scheme.coheight_eq_one_iff_ne_genericPoint hE).2 he⟩
-    obtain ⟨a, ha⟩ := exists_coe_toMul_tameHom_eq_residue_stalkSpecializes hz hi (hX e)
+    obtain ⟨a, ha⟩ := exists_coe_toMul_tameHom_eq_residue_stalkSpecializes hz (hX e)
       (i.stalkMap_surjective e) (i.ker_stalkMap_eq_comap_maximalIdeal e) c
-      fun y _ hy he hne ↦ hc y hy ⟨e, he⟩ hne
+      fun y _ he hne ↦ hc y ⟨e, he⟩ hne
     exact ⟨a, ha.symm⟩
 
 end Reciprocity

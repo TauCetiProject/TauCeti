@@ -150,7 +150,7 @@ theorem isOfFinAddOrder_tameHom_of_specMap_comp_eq (M : RegularProperModel O F C
   rw [MilnorK.degreeMap_degreeMap, hg]
   exact Scheme.isOfFinAddOrder_tameHom_of_specMap_comp_eq (M.topologicalKrullDim_X_le_two hC)
     (fun x hx ↦ M.isMulTorsion_units_residueField hO hC hx)
-    (fun x _ hx ↦ M.tameHom_apply ⟨x, hx⟩ c ▸ hc ⟨x, hx⟩) s hs
+    (fun x _ ↦ M.tameHom_apply ⟨x, Scheme.coheight_eq_one_of_isDiscreteValuationRing⟩ c ▸ hc _) s hs
 
 /-- Let `M` and `N` be regular proper models of a curve over a Dedekind domain whose residue fields
 have torsion unit groups. If all tame symbols of a class on `M` have finite order, then so have all
