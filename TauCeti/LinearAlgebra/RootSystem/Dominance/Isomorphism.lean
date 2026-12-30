@@ -108,17 +108,6 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [LinearOrder R] [IsStri
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {b : P.Base} {c : Q.Base}
 
-/-- If a linear map carries dominant weights to dominant weights and a simple root to a simple root,
-then the coroot of the first is at most that of the second on dominant weights. -/
-theorem coroot'_le_coroot'_apply_of_mem_dominantChamber {f : M →ₗ[R] M₂}
-    (hdom : ∀ x ∈ dominantChamber P b, f x ∈ dominantChamber Q c) {i : ι} (hi : i ∈ b.support)
-    {j : ι₂} (hj : j ∈ c.support) (hij : f (P.root i) = Q.root j) {x : M}
-    (hx : x ∈ dominantChamber P b) : P.coroot' i x ≤ Q.coroot' j (f x) := by
-  have h := (mem_dominantChamber Q c _).mp (hdom _ (add_reflection_mem_dominantChamber hx hi)) j hj
-  simp only [reflection_apply, map_add, map_sub, map_smul, hij, root_coroot'_eq_pairing,
-    pairing_same, smul_eq_mul] at h
-  linarith
-
 variable [Finite ι]
 
 /-- **The coroot of a simple root is determined by the dominant chamber.** A linear isomorphism
@@ -145,7 +134,8 @@ theorem exists_equiv_of_map_posRootCone_eq {f : M ≃ₗ[R] M₂}
     (hdom : ∀ x, f x ∈ dominantChamber Q c ↔ x ∈ dominantChamber P b)
     (hcone : (posRootCone P b).map (f : M →+ M₂) = posRootCone Q c) :
     ∃ e : P.Equiv Q, e.weightEquiv = f ∧ b.map e = c := by
-  obtain ⟨e, he⟩ := b.exists_supportEquiv_of_map_posRootCone_eq c f hcone
+  obtain ⟨e, he⟩ :=
+    b.exists_supportEquiv_of_map_posRootCone_eq c (f : M →+ M₂) f.injective.injOn hcone
   have hcoroot (i : b.support) (x : M) : Q.coroot' (e i) (f x) = P.coroot' i x :=
     coroot'_apply_eq_of_dominantChamber hdom i.property (e i).property (he i) x
   exact ⟨b.equivOfSimple c f e he hcoroot, by simp, by simp⟩

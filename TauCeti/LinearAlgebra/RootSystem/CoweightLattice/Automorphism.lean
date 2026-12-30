@@ -74,13 +74,6 @@ lemma root'_coweightEquiv_apply (g : P.Aut) (j : ι) (x : N) :
     P.root' j (g.coweightEquiv x) = P.root' (g.indexEquiv j) x := by
   rw [← g.root'_coweightEquiv j (g.coweightEquiv x), LinearEquiv.symm_apply_apply]
 
-/-- An automorphism `g` carries the coroot `αᵢ^∨` to `α_{g i}^∨`. -/
-@[simp]
-lemma coweightEquiv_symm_coroot (g : P.Aut) (i : ι) :
-    g.coweightEquiv.symm (P.coroot i) = P.coroot (g.indexEquiv i) := by
-  rw [LinearEquiv.symm_apply_eq, coweightEquiv_apply, Hom.coroot_coweightMap_apply,
-    _root_.Equiv.symm_apply_apply]
-
 /-- The automorphisms of a root pairing preserve the coweight lattice. -/
 lemma coweightEquiv_symm_apply_mem_coweightLattice (g : P.Aut) {x : N}
     (hx : x ∈ P.coweightLattice) : g.coweightEquiv.symm x ∈ P.coweightLattice :=

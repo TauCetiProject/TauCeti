@@ -24,6 +24,8 @@ Mathlib's `RootPairing.Base.induction_reflect` on `P`.
 
 * `RootPairing.Base.mem_rootSpan_iff_exists_sum_smul_root`: the elements of the span of the roots
   are the linear combinations of the simple roots.
+* `RootPairing.Base.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan`: a simple coroot takes
+  an integer value on a weight that its reflection moves by an element of the root lattice.
 * `RootPairing.Base.rootSpan_addMonoidHom_ext`: an additive map out of the root lattice is
   determined by its values on the simple roots.
 * `RootPairing.Base.root_mem_span_int_of_reflectionPerm_eq`: the roots of `Q` lie in the `ℤ`-span
@@ -43,6 +45,20 @@ theorem Base.mem_rootSpan_iff_exists_sum_smul_root {ι R S M N : Type*} [CommRin
   rw [rootSpan, ← Submodule.span_span_of_tower ℤ, ← b.span_int_root_support,
     Submodule.span_span_of_tower, Submodule.mem_span_image_finset_iff_exists_fun']
   simp only [eq_comm]
+
+/-- **A simple coroot is integral on a weight moved by its reflection inside the root lattice**: if
+`x - sᵢ x = ⟨x, αᵢ^∨⟩ αᵢ` is an integer combination of roots, then `⟨x, αᵢ^∨⟩` is an integer, its
+coefficient on `αᵢ`. -/
+theorem Base.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan {ι R M N : Type*}
+    [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : RootPairing ι R M N} (b : P.Base) {i : ι} (hi : i ∈ b.support) {x : M}
+    (hx : x - P.reflection i x ∈ P.rootSpan ℤ) : ∃ z : ℤ, P.coroot' i x = z := by
+  classical
+  obtain ⟨c, hc⟩ := b.mem_rootSpan_iff_exists_sum_smul_root.mp hx
+  have hsum : ∑ j ∈ b.support, (if j = i then P.coroot' i x else 0) • P.root j =
+      ∑ j ∈ b.support, (c j : R) • P.root j := by
+    simpa [ite_smul, hi, Int.cast_smul_eq_zsmul, reflection_apply] using hc
+  exact ⟨c i, by simpa using linearIndepOn_finset_iffₛ.mp b.linearIndepOn_root _ _ hsum i hi⟩
 
 /-- An additive map out of the root lattice is determined by its values on the simple roots. -/
 theorem Base.rootSpan_addMonoidHom_ext {ι R M N G : Type*} [CommRing R] [AddCommGroup M]

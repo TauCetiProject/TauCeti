@@ -358,6 +358,7 @@ theorem Equiv.rootLE_weightMap_iff (e : P.Equiv Q) (c : Q.Base)
 
 /-- An equivalence of root pairings transports integral root dominance for a base to that for the
 transported base. -/
+@[simp↓]
 theorem Equiv.rootLE_weightEquiv_map_iff (e : P.Equiv Q) (x y : M) :
     Q.rootLE (b.map e) (e.weightEquiv x) (e.weightEquiv y) ↔ P.rootLE b x y := by
   classical

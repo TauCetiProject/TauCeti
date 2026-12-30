@@ -60,6 +60,8 @@ Weyl-invariant.
   matches both chambers of a base with those of the transported base.
 * `RootPairing.add_reflection_mem_dominantChamber`: the sum of a dominant weight and its image under
   a simple reflection is dominant.
+* `RootPairing.coroot'_le_coroot'_apply_of_mem_dominantChamber`: a linear map preserving dominance
+  and matching two simple roots does not decrease the corresponding coroot on dominant weights.
 * `RootPairing.convex_dominantChamber`: the closed dominant chamber is convex.
 * `RootPairing.mem_openDominantChamber_of_isRegularWeight` and
   `RootPairing.isRegularWeight_of_mem_openDominantChamber`: strict dominance is equivalent to
@@ -278,6 +280,7 @@ variable {P} {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddC
 
 /-- **An equivalence of root pairings matches the closed dominant chambers of a base and of the
 transported base.** -/
+@[simp↓]
 theorem Equiv.weightEquiv_mem_dominantChamber_map_iff :
     e.weightEquiv x ∈ dominantChamber Q (b.map e) ↔ x ∈ dominantChamber P b := by
   classical
@@ -286,6 +289,7 @@ theorem Equiv.weightEquiv_mem_dominantChamber_map_iff :
 
 /-- **An equivalence of root pairings matches the open dominant chambers of a base and of the
 transported base.** -/
+@[simp↓]
 theorem Equiv.weightEquiv_mem_openDominantChamber_map_iff :
     e.weightEquiv x ∈ openDominantChamber Q (b.map e) ↔ x ∈ openDominantChamber P b := by
   classical
@@ -456,6 +460,21 @@ theorem toLinearMap_sum_smul_coroot_nonneg_iff [IsStrictOrderedRing R] {x : M}
     ((coroot'_nonpos_of_neg_mem_dominantChamber hx hi).lt_of_ne hne)).ne (hzero i hi)
 
 end PartialOrder
+
+variable {P b} in
+/-- If a linear map carries dominant weights to dominant weights and a simple root to a simple root,
+then the coroot of the first is at most that of the second on dominant weights. -/
+theorem coroot'_le_coroot'_apply_of_mem_dominantChamber [LinearOrder R] [IsOrderedRing R]
+    {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+    {Q : RootPairing ι₂ R M₂ N₂} {c : Q.Base} {f : M →ₗ[R] M₂}
+    (hdom : ∀ x ∈ dominantChamber P b, f x ∈ dominantChamber Q c) {i : ι} (hi : i ∈ b.support)
+    {j : ι₂} (hj : j ∈ c.support) (hij : f (P.root i) = Q.root j) {x : M}
+    (hx : x ∈ dominantChamber P b) : P.coroot' i x ≤ Q.coroot' j (f x) := by
+  have h := (mem_dominantChamber Q c _).mp (hdom _ (add_reflection_mem_dominantChamber hx hi)) j hj
+  simp only [reflection_apply, map_add, map_sub, map_smul, hij, root_coroot'_eq_pairing,
+    pairing_same, smul_eq_mul] at h
+  rw [← add_sub_assoc, sub_nonneg, mul_two, ← two_nsmul, ← two_nsmul] at h
+  exact (nsmul_le_nsmul_iff_right two_ne_zero).mp h
 
 section Reflections
 

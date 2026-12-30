@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
@@ -46,25 +47,13 @@ namespace RootPairing.Base
 theorem isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) :
     P.IsCrystallographic := by
-  classical
-  have hroot (i : ι) : ∃ f : b.support → ℤ, ∑ k, f k • P.root k = P.root i :=
-    (Submodule.mem_span_image_finset_iff_exists_fun ℤ).mp (b.root_mem_span_int i)
-  -- for `αⱼ` simple, `αᵢ` and `sⱼ αᵢ = αᵢ - ⟨αᵢ, αⱼ^∨⟩ αⱼ` have integer coordinates
-  have hsimple (i : ι) (j : b.support) : ∃ z : ℤ, P.pairing i j = z := by
-    obtain ⟨f, hf⟩ := hroot i
-    obtain ⟨g, hg⟩ := hroot (P.reflectionPerm j i)
-    have h : ∑ k : b.support, (if k = j then P.pairing i j else 0) • P.root k =
-        ∑ k : b.support, ((f k - g k : ℤ) : R) • P.root k := by
-      simp only [ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-        Int.cast_smul_eq_zsmul, sub_smul, Finset.sum_sub_distrib, hf, hg, root_reflectionPerm,
-        reflection_apply_root]
-      abel
-    exact ⟨f j - g j, by
-      simpa using Fintype.linearIndependent_iffₛ.mp b.linearIndepOn_root _ _ h j⟩
-  -- the other coroots are integer combinations of the simple ones
   refine ⟨fun i j ↦ ?_⟩
+  -- `αᵢ - sₖ αᵢ` is a difference of two roots, so the simple coroots are integral on `αᵢ`
   obtain ⟨z, hz⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b (x := P.root i)
-    (fun k hk ↦ by simpa only [root_coroot'_eq_pairing] using hsimple i ⟨k, hk⟩) j
+    (fun k hk ↦ b.exists_intCast_eq_coroot'_of_sub_reflection_mem_rootSpan hk <| by
+      rw [← root_reflectionPerm]
+      exact sub_mem (Submodule.subset_span (Set.mem_range_self i))
+        (Submodule.subset_span (Set.mem_range_self _))) j
   exact ⟨z, by simpa using hz.symm⟩
 
 variable {ι R M N : Type*} [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R]
