@@ -44,6 +44,7 @@ and both inverse laws.
 * `LinearEquiv.conjVertexOperator`: conjugation of all fields along a linear equivalence.
 * `VertexOperator.IsLocalOfOrder`: mutual locality of order at most `N`.
 * `VertexOperator.idField`: the identity field, with `id₍₋₁₎ = 1` and all other modes zero.
+* `VertexOperator.zpowMul`: multiplication of a field by a power of the coordinate.
 
 ## Main results
 
@@ -53,6 +54,10 @@ and both inverse laws.
 * `VertexOperator.IsLocalOfOrder.conjVertexOperator`: conjugation preserves locality order.
 
 * `VertexOperator.ext_ncoeff`: vertex operators with the same normalized coefficients are equal.
+* `VertexOperator.isLocalOfOrder_of_injective`: mutual locality may be checked after an injective
+  additive homomorphism.
+* `VertexOperator.ncoeff_zpowMul`, `VertexOperator.zpowMul_zero`, `VertexOperator.zpowMul_zpowMul`:
+  mode formula and composition laws for coordinate multiplication.
 * `VertexOperator.IsLocalOfOrder.mono`, `VertexOperator.IsLocalOfOrder.symm`: locality is
   monotone in the order and symmetric.
 * `VertexOperator.IsLocalOfOrder.add_left`, `VertexOperator.IsLocalOfOrder.smul_left` and
@@ -135,6 +140,17 @@ theorem isLocalOfOrder_iff {A B : VertexOperator R V} {N : ℕ} :
     A.IsLocalOfOrder B N ↔ ∀ m n : ℤ, ∑ ij ∈ antidiagonal N, N.choose ij.1 • (-1 : ℤ) ^ ij.2 •
       (A[[m + ij.1]] * B[[n + ij.2]] - B[[n + ij.2]] * A[[m + ij.1]]) = 0 :=
   Iff.rfl
+
+/-- Mutual locality of two fields may be checked after an injective additive homomorphism. -/
+theorem isLocalOfOrder_of_injective {W F : Type*} [AddCommGroup W] [FunLike F V W]
+    [AddMonoidHomClass F V W] (f : F) (hf : Function.Injective f)
+    {A B : VertexOperator R V} {N : ℕ}
+    (h : ∀ (m n : ℤ) (x : V), ∑ ij ∈ antidiagonal N, N.choose ij.1 • (-1 : ℤ) ^ ij.2 •
+      (f ((A[[m + ij.1]]) ((B[[n + ij.2]]) x)) - f ((B[[n + ij.2]]) ((A[[m + ij.1]]) x))) = 0) :
+    A.IsLocalOfOrder B N := by
+  refine isLocalOfOrder_iff.2 fun m n ↦ LinearMap.ext fun x ↦ hf ?_
+  simpa only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.sub_apply, mul_apply_eq_comp,
+    map_sum, map_nsmul, map_zsmul, map_sub, LinearMap.zero_apply, map_zero] using h m n x
 
 namespace IsLocalOfOrder
 
@@ -318,6 +334,39 @@ theorem eq_of_ncoeff_apply_vacuum_eq
   have e := hl.ncoeff_apply_ncoeff_apply_eq_zero hz n (-1)
   rw [hc] at e
   simpa only [map_sub, Pi.sub_apply, LinearMap.sub_apply, sub_eq_zero] using e
+/-- Multiplication of a field by a power of the coordinate, `A(z) ↦ zᵃ A(z)`, as an
+`R`-linear endomorphism given by the Laurent-series scalar action of `HahnSeries.single a 1`. -/
+def zpowMul (a : ℤ) : VertexOperator R V →ₗ[R] VertexOperator R V where
+  toFun A := HahnSeries.single a (1 : R) • A
+  map_add' := smul_add _
+  map_smul' r A := (smul_comm r (HahnSeries.single a (1 : R)) A).symm
+
+/-- Applying `zpowMul a` acts by scalar multiplication by `HahnSeries.single a 1`. -/
+theorem zpowMul_apply (a : ℤ) (A : VertexOperator R V) :
+    zpowMul a A = HahnSeries.single a (1 : R) • A := (rfl)
+
+/-- The modes of `zᵃ A(z)` are `A₍ₙ₊ₐ₎`. -/
+@[simp]
+theorem ncoeff_zpowMul (a n : ℤ) (A : VertexOperator R V) :
+    (zpowMul a A)[[n]] = A[[n + a]] := by
+  refine LinearMap.ext fun v ↦ ?_
+  rw [ncoeff_apply, ncoeff_apply, HVertexOperator.coeff_apply_apply,
+    HVertexOperator.coeff_apply_apply, zpowMul_apply, LinearMap.smul_apply]
+  have h := HahnModule.coeff_single_smul_vadd (r := (1 : R)) (x := A v) (b := a) (a := -(n + a) - 1)
+  simpa only [vadd_eq_add, one_smul, show a + (-(n + a) - 1) = -n - 1 by omega] using h
+
+/-- Multiplication by `z⁰` is the identity. -/
+@[simp]
+theorem zpowMul_zero (A : VertexOperator R V) : zpowMul 0 A = A :=
+  ext_ncoeff fun n ↦ by simp
+
+/-- Multiplication by `zᵃ` and then by `zᵇ` is multiplication by `zᵃ⁺ᵇ`. -/
+@[simp]
+theorem zpowMul_zpowMul (a b : ℤ) (A : VertexOperator R V) :
+    zpowMul b (zpowMul a A) = zpowMul (a + b) A := by
+  rw [zpowMul_apply, zpowMul_apply, zpowMul_apply, ← mul_smul, HahnSeries.single_mul_single,
+    one_mul, add_comm]
+
 end VertexOperator
 
 namespace LinearEquiv
