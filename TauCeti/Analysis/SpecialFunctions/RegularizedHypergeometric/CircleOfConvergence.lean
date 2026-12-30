@@ -12,8 +12,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
@@ -40,8 +40,7 @@ Everything follows from the size of the coefficients: by Euler's limit formula,
 `Cₙ₊₁ − Cₙ = O(n^(Re(Σ a − Σ b) − 2))`. Convergence for `z ≠ 1` is then Dirichlet's test.
 
 The identification of the sum with the principal branch of the function, and Abel's theorem on
-the circle, are in `TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.AbelLimit`. The last
-section treats `|a| ≥ |b| + 2`, where a series that does not terminate diverges off the origin.
+the circle, are in `TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.AbelLimit`.
 
 ## Main results
 
@@ -59,9 +58,6 @@ section treats `|a| ≥ |b| + 2`, where a series that does not terminate diverge
 * `Complex.not_tendsto_partialSum_of_re_le_neg_one`: divergence for `Re γ ≤ −1`.
 * `Complex.continuousOn_regularizedHGFun_closedBall`: for `Re γ > 0` the sum is continuous on the
   closed unit disk.
-* `Complex.radius_regularizedHGFunSeries_eq_zero`: a series that does not terminate has radius of
-  convergence `0` when `|a| ≥ |b| + 2`; `Complex.regularizedHGFun_eq_zero_of_card_add_one_lt`:
-  Mathlib's sum then has the junk value `0` off the origin.
 
 ## References
 
@@ -310,55 +306,5 @@ theorem continuousOn_regularizedHGFun_closedBall {a b : Multiset ℂ}
   rw [norm_mul, norm_pow]
   exact mul_le_of_le_one_right (norm_nonneg _)
     (pow_le_one₀ (norm_nonneg _) (mem_closedBall_zero_iff.1 hz))
-
-/-! ### At least two more upper than lower parameters -/
-
-/-- When there are at least two more upper than lower parameters, the recurrence multiplier
-`∏ (x + n) / ((n + 1) ∏ (y + n))` of the coefficients is unbounded. -/
-private theorem tendsto_norm_multiset_prod_map_add_div {a b : Multiset ℂ}
-    (h : Multiset.card b + 1 < Multiset.card a) :
-    Tendsto (fun n : ℕ => ‖(a.map (· + (n : ℂ))).prod / ((b.map (· + (n : ℂ))).prod * (n + 1))‖)
-      atTop atTop := by
-  induction a using Multiset.induction_on with
-  | empty => simp at h
-  | cons x a ih =>
-    have hx : Tendsto (fun n : ℕ => ‖x + (n : ℂ)‖) atTop atTop :=
-      tendsto_norm_cobounded_atTop.comp
-        ((tendsto_const_add_cobounded x).comp tendsto_natCast_atTop_cobounded)
-    simp only [Multiset.map_cons, Multiset.prod_cons, mul_div_assoc, norm_mul]
-    rw [Multiset.card_cons, Nat.succ_lt_succ_iff, ← Nat.succ_le_iff] at h
-    rcases h.eq_or_lt with h' | h'
-    · -- with one parameter fewer the multiplier is `1 + O(1 / n)`
-      have h1 := (isBigO_multiset_prod_map_add_div_sub_one h'.symm).trans_tendsto
-        ((tendsto_rpow_neg_atTop one_pos).comp tendsto_natCast_atTop_atTop)
-      have h2 := (h1.add_const 1).norm
-      simp only [sub_add_cancel, zero_add, norm_one] at h2
-      exact hx.atTop_mul_pos one_pos h2
-    · exact hx.atTop_mul_atTop₀ (ih h')
-
-/-- When there are at least two more upper than lower parameters and no upper parameter is a
-nonpositive integer, so that the series does not terminate, the generalized hypergeometric series
-has radius of convergence `0`. -/
-theorem radius_regularizedHGFunSeries_eq_zero {a b : Multiset ℂ}
-    (h : Multiset.card b + 1 < Multiset.card a) (ha : ∀ x ∈ a, ∀ k : ℕ, x ≠ -k) :
-    (regularizedHGFunSeries a b).radius = 0 := by
-  refine FormalMultilinearSeries.ofScalars_radius_eq_zero_of_tendsto ℂ _
-    ((tendsto_norm_multiset_prod_map_add_div h).congr' ?_)
-  filter_upwards [eventually_atTop_regularizedHGFunCoeff_ne_zero b ha] with n hn
-  rw [← norm_div, Nat.succ_eq_add_one, regularizedHGFunCoeff_add_one_div_self hn]
-
-/-- When there are at least two more upper than lower parameters and no upper parameter is a
-nonpositive integer, the generalized hypergeometric series diverges at every `z ≠ 0`, where
-`regularizedHGFun a b z` is therefore the junk value `0`. -/
-theorem regularizedHGFun_eq_zero_of_card_add_one_lt {a b : Multiset ℂ}
-    (h : Multiset.card b + 1 < Multiset.card a) (ha : ∀ x ∈ a, ∀ k : ℕ, x ≠ -k) {z : ℂ}
-    (hz : z ≠ 0) : regularizedHGFun a b z = 0 := by
-  rw [regularizedHGFun_eq_tsum]
-  refine tsum_eq_zero_of_not_summable fun hs => hz ?_
-  have hr : (‖z‖₊ : ENNReal) ≤ (regularizedHGFunSeries a b).radius :=
-    FormalMultilinearSeries.le_radius_of_summable _ <| hs.norm.congr fun n => by
-      rw [regularizedHGFunSeries, FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow,
-        coe_nnNorm]
-  simpa [radius_regularizedHGFunSeries_eq_zero h ha] using hr
 
 end Complex

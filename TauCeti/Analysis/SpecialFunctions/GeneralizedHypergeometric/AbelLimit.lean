@@ -89,10 +89,9 @@ theorem tendsto_partialSum_of_neg_one_lt_re (h : a.card = b.card + 1)
 
 /-- **The limit at `1` within the unit disk**: `𝐅(a; b; w)` tends to the value
 `regularizedHGFun a b 1` of the series as `w → 1` in the open unit disk, provided that
-`Re (Σ b − Σ a) > 0` in the case `|a| = |b| + 1`. For `|a| ≥ |b| + 2`, unless the series
-terminates, both sides are the junk value `0` of a divergent sum. -/
+`Re (Σ b − Σ a) > 0` and `|a| = |b| + 1`. -/
 theorem tendsto_regularizedGeneralizedHypergeometric_nhdsWithin_ball_one
-    (hγ : a.card = b.card + 1 → 0 < (b.sum - a.sum).re) :
+    (h : a.card = b.card + 1) (hγ : 0 < (b.sum - a.sum).re) :
     Tendsto (regularizedGeneralizedHypergeometric a b) (𝓝[Metric.ball 0 1] 1)
       (𝓝 (regularizedHGFun a b 1)) := by
   have hball : regularizedHGFun a b =ᶠ[𝓝[Metric.ball 0 1] 1]
@@ -100,33 +99,17 @@ theorem tendsto_regularizedGeneralizedHypergeometric_nhdsWithin_ball_one
     filter_upwards [self_mem_nhdsWithin] with w hw
     exact (regularizedGeneralizedHypergeometric_eventuallyEq
       (mem_ball_zero_iff.1 hw)).eq_of_nhds.symm
-  refine Tendsto.congr' hball ?_
-  by_cases h : a.card = b.card + 1
-  · exact (continuousOn_regularizedHGFun_closedBall h (hγ h) 1 (by simp)).mono
-      Metric.ball_subset_closedBall
-  by_cases hr : (regularizedHGFunSeries a b).radius = ⊤
-  · -- the series converges everywhere, to an entire function
-    exact ((regularizedHGFunSeries a b).analyticOnNhd 1 (by simp [hr])).continuousAt.tendsto
-      |>.mono_left nhdsWithin_le_nhds
-  · -- the series diverges off `0`, so both sides are `0`
-    have hcard : b.card + 1 < a.card := by
-      have := mt radius_regularizedHGFunSeries_eq_top hr
-      omega
-    have ha : ∀ x ∈ a, ∀ k : ℕ, x ≠ -k := fun x hx k hk =>
-      hr (radius_regularizedHGFunSeries_eq_top_of_finite hx hk)
-    rw [regularizedHGFun_eq_zero_of_card_add_one_lt hcard ha one_ne_zero]
-    refine (tendsto_const_nhds.congr' ?_).mono_left nhdsWithin_le_nhds
-    filter_upwards [isOpen_ne.mem_nhds one_ne_zero] with w hw
-    exact (regularizedHGFun_eq_zero_of_card_add_one_lt hcard ha hw).symm
+  exact Tendsto.congr' hball <|
+    (continuousOn_regularizedHGFun_closedBall h hγ 1 (by simp)).mono Metric.ball_subset_closedBall
 
 /-- **Abel's theorem at `z = 1`**: `𝐅(a; b; x)` tends to the value `regularizedHGFun a b 1` of the
-series as `x → 1−` along the reals, provided that `Re (Σ b − Σ a) > 0` in the case
+series as `x → 1−` along the reals, provided that `Re (Σ b − Σ a) > 0` and
 `|a| = |b| + 1`. -/
 theorem tendsto_regularizedGeneralizedHypergeometric_one
-    (hγ : a.card = b.card + 1 → 0 < (b.sum - a.sum).re) :
+    (h : a.card = b.card + 1) (hγ : 0 < (b.sum - a.sum).re) :
     Tendsto (fun x : ℝ => regularizedGeneralizedHypergeometric a b x) (𝓝[<] 1)
       (𝓝 (regularizedHGFun a b 1)) :=
-  (tendsto_regularizedGeneralizedHypergeometric_nhdsWithin_ball_one hγ).comp <|
+  (tendsto_regularizedGeneralizedHypergeometric_nhdsWithin_ball_one h hγ).comp <|
     tendsto_map.mono_right <| (nhdsWithin_lt_le_nhdsWithin_stolzSet one_lt_two).trans <|
       nhdsWithin_mono 1 fun _ hw => mem_ball_zero_iff.2 hw.1
 
