@@ -392,7 +392,7 @@ theorem
   refine ⟨δ, hδ, C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
   obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam le_rfl hbβ hcκ heq
   exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
       hAΛ' hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'

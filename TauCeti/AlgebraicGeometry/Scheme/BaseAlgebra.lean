@@ -59,6 +59,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `Scheme.Hom.residueFieldMap_algebraMap`: the residue field maps of a morphism over the affine
   base are compatible with the base-ring algebra structures;
   `Scheme.Hom.residueFieldMap_algebraMap_of_comp_eq` is the version for a change of base rings.
+* `Scheme.Hom.residueFieldAlgEquivOfIsIsoResidueFieldMap`: a morphism over the affine base inducing
+  an isomorphism of residue fields at a point identifies them as algebras over the base ring.
 * `Scheme.Hom.stalkMap_algebraMap`: the stalk maps of a morphism over the affine base are
   compatible with the base-ring algebra structures.
 * `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap`: over a base ring `k`, the
@@ -703,6 +705,29 @@ theorem residueFieldMap_algebraMap (f : X ⟶ Y)
       algebraMap k (X.residueField x) c :=
   f.residueFieldMap_algebraMap_of_comp_eq (φ := RingHom.id k)
     (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, comp_over]) x c
+
+/-- Let `f : X ⟶ Y` be a morphism over `Spec k` which induces an isomorphism of residue fields at
+`x`, for instance an open immersion. Then `f` identifies the residue field of `Y` at `f x` with the
+residue field of `X` at `x`, as `k`-algebras. -/
+def residueFieldAlgEquivOfIsIsoResidueFieldMap (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
+    [IsIso (f.residueFieldMap x)] : Y.residueField (f x) ≃ₐ[k] X.residueField x :=
+  .ofCommutes (e := (asIso (f.residueFieldMap x)).commRingCatIsoToRingEquiv) fun c ↦
+    f.residueFieldMap_algebraMap k x c
+
+/-- `residueFieldAlgEquivOfIsIsoResidueFieldMap` is the map of residue fields. -/
+@[simp]
+lemma residueFieldAlgEquivOfIsIsoResidueFieldMap_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
+    [IsIso (f.residueFieldMap x)] (a : Y.residueField (f x)) :
+    f.residueFieldAlgEquivOfIsIsoResidueFieldMap k x a = f.residueFieldMap x a :=
+  (rfl)
+
+/-- The inverse of `residueFieldAlgEquivOfIsIsoResidueFieldMap` is the inverse of the map of residue
+fields. -/
+@[simp]
+lemma residueFieldAlgEquivOfIsIsoResidueFieldMap_symm_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+    (x : X) [IsIso (f.residueFieldMap x)] (a : X.residueField x) :
+    (f.residueFieldAlgEquivOfIsIsoResidueFieldMap k x).symm a = (inv (f.residueFieldMap x)).hom a :=
+  (rfl)
 
 end ResidueFieldMap
 

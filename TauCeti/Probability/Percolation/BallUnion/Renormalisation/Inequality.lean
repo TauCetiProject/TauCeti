@@ -7,10 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import TauCeti.Probability.Percolation.BallUnion.RadiusTail
 public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.Event
 public import TauCeti.Probability.PointProcess.Poisson.Construction
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Measure.Haar.Cube
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Ball
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
@@ -40,7 +42,6 @@ the sphere of radius `10` and one of the sphere of radius `80`, each at scale `1
 
 ## Main definitions
 
-* `MeasureTheory.Measure.radiusTail`: the tail moment `ε(α)`.
 * `MeasureTheory.Measure.renormProb`: the probability `π(α)`.
 
 ## Main results
@@ -71,19 +72,6 @@ open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
-/-! ### The tail moment of the radius -/
-
-/-- The **tail moment** `∫_{[α, ∞)} ρ ^ d ν(dρ)` of order `d` of a radius law `ν`. -/
-noncomputable def radiusTail (ν : Measure ℝ) (d : ℕ) (α : ℝ) : ℝ≥0∞ :=
-  ∫⁻ ρ in Ici α, ENNReal.ofReal ρ ^ d ∂ν
-
-theorem radiusTail_def (ν : Measure ℝ) (d : ℕ) (α : ℝ) :
-    ν.radiusTail d α = ∫⁻ ρ in Ici α, ENNReal.ofReal ρ ^ d ∂ν := (rfl)
-
-/-- The tail moment decreases with the threshold. -/
-theorem radiusTail_antitone (ν : Measure ℝ) (d : ℕ) : Antitone (ν.radiusTail d) :=
-  fun _ _ h ↦ lintegral_mono_set (Ici_subset_Ici.2 h)
-
 /-! ### The probability of the renormalisation event -/
 
 section Prob
@@ -110,6 +98,12 @@ theorem renormProb_le_one (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν : M
 theorem renormProb_ne_top (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν : Measure ℝ) [SigmaFinite ν]
     (α : ℝ) : m.renormProb γ ν α ≠ ∞ :=
   ne_top_of_le_ne_top ENNReal.one_ne_top (renormProb_le_one m γ ν α)
+
+/-- The renormalisation event does not occur at a scale `α ≤ 0`. -/
+theorem renormProb_of_nonpos (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν : Measure ℝ)
+    [SigmaFinite ν] {α : ℝ} (hα : α ≤ 0) : m.renormProb γ ν α = 0 := by
+  rw [renormProb_def]
+  exact measure_mono_null (t := ∅) (fun μ hμ ↦ hα.not_gt (RenormEvent.pos hμ)) measure_empty
 
 /-- **The bound at a fixed scale.** The probability `π(α)` is at most the mean number of balls of
 positive radius centred in `ball 0 (10 * α)`. For a probability measure `ν` this is at most
@@ -138,22 +132,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 private theorem prod_le_mul_radiusTail {R : ℝ} (hR : 0 ≤ R) {s : Set (E × ℝ)}
     (h : ∀ p ∈ s, α ≤ p.2 ∧ ‖p.1‖ < p.2 * R) :
     m.prod ν s ≤ m (ball 0 R) * ν.radiusTail (finrank ℝ E) α := by
-  have ht : MeasurableSet {p : E × ℝ | α ≤ p.2 ∧ ‖p.1‖ < p.2 * R} :=
-    (measurableSet_le measurable_const measurable_snd).inter
-      (measurableSet_lt measurable_fst.norm (measurable_snd.mul_const R))
-  refine (measure_mono (t := {p : E × ℝ | α ≤ p.2 ∧ ‖p.1‖ < p.2 * R}) h).trans ?_
-  rw [prod_apply_symm ht, radiusTail_def, ← lintegral_const_mul _ (by fun_prop),
-    ← lintegral_indicator measurableSet_Ici]
-  refine lintegral_mono fun ρ ↦ ?_
-  by_cases hρ : α ≤ ρ ∧ 0 < ρ
-  · rw [indicator_of_mem (mem_Ici.2 hρ.1), ← ENNReal.ofReal_pow hρ.2.le, mul_comm,
-      ← addHaar_ball_mul_of_pos m 0 hρ.2]
-    exact measure_mono fun c hc ↦ mem_ball_zero_iff.2 hc.2
-  · -- For `ρ ≤ 0` no centre `c` satisfies `‖c‖ < ρ * R`.
-    refine (measure_mono_null (t := ∅) (fun c hc ↦ ?_) measure_empty).trans_le zero_le
-    refine (hρ ⟨hc.1, ?_⟩).elim
-    by_contra! h0
-    exact (norm_nonneg c).not_gt (hc.2.trans_le (mul_nonpos_of_nonpos_of_nonneg h0 hR))
+  calc m.prod ν s ≤ m.prod ν {p | p.2 ∈ Ici α ∧ dist 0 p.1 < p.2 * R} :=
+        measure_mono fun p hp ↦ by simpa using h p hp
+    _ ≤ _ := by
+        rw [prod_apply_setOf_mem_and_dist_lt_mul m ν (Ici α) 0 hR, radiusTail_def]
+        gcongr
+        exact inter_subset_left
 
 end MeasureTheory.Measure
 

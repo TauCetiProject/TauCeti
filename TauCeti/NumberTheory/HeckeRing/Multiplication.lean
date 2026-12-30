@@ -186,16 +186,15 @@ lemma mul_single_single_eq_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsH
     mul R (single R D₁ 1) (single R D₂ 1) =
       single R D₃ (multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D₃.rep : G) : R) := by
   classical
-  rw [mul_single_one_single_one]
-  ext A
-  rw [single_apply]
-  split_ifs with h
-  · rw [← h, structureConstants_apply]
-  · apply notMem_support_iff.mp
-    intro hA
-    obtain ⟨p, _, hp⟩ := Finset.mem_image.mp
-      (support_structureConstants_subset R D₁.rep D₂.rep hA)
-    exact h ((hmulMap p).symm.trans hp)
+  rw [mul_single_one_single_one, ← structureConstants_apply R D₁.rep D₂.rep D₃]
+  have hs : (structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep).support ⊆ {D₃} :=
+    (support_structureConstants_subset R D₁.rep D₂.rep).trans
+      (Finset.image_subset_iff.mpr fun p _ ↦ Finset.mem_singleton.mpr (hmulMap p))
+  -- The wrapper's single is opaque here. Summing the raw singleton in the wrapper basis
+  -- converts it to the corresponding basis element, even if its coefficient is zero.
+  refine (sum_single R _).symm.trans ?_
+  conv_lhs => rw [Finsupp.support_subset_singleton.mp hs]
+  exact Finsupp.sum_single_index (single_zero R D₃)
 
 /-- **The single-basis-element product criterion.** If every pair in the coset decomposition of
 `D₁ · D₂` multiplies into the single double coset `D₃`, and `D₃` occurs there with multiplicity
