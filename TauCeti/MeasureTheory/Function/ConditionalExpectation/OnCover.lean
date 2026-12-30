@@ -45,6 +45,7 @@ of relative conditional expectations. This file develops the rest of its theory.
   integrable and which the cover exhausts up to a null set,
   `s.indicator (condExpOnCover m μ A f) = μ[s.indicator f | m]` almost everywhere; for `s = A n`
   these are the defining indicator identities.
+* `TauCeti.condExpOnCover_indicator`: gluing commutes with restriction to any `m`-measurable set.
 * `TauCeti.ae_eq_condExpOnCover_iff_forall_indicator_ae_eq_condExp`: the indicator identities
   along the cover characterize the glued function up to null sets; one direction,
   `TauCeti.ae_eq_condExpOnCover_of_forall_indicator_ae_eq`, needs no integrability.
@@ -231,6 +232,25 @@ theorem indicator_condExpOnCover_ae_eq_condExp (hA : ∀ n, MeasurableSet[m] (A 
     simpa only [indicator_of_mem hxs, indicator_of_mem (disjointed_subset A n hn),
       condExpOnCover_eqOn_disjointed n hn] using hx n
   · rw [hx0, indicator_of_notMem hxs, indicator_of_notMem hxs]
+
+/-- **Restriction to conditioning events.** Gluing commutes with restriction to an `m`-measurable
+set `s`. Unlike in `TauCeti.indicator_condExpOnCover_ae_eq_condExp`, the function `f` need not be
+integrable on `s`, and no part of `s` need be covered. -/
+theorem condExpOnCover_indicator (hA : ∀ n, MeasurableSet[m] (A n))
+    (hfA : ∀ n, IntegrableOn f (A n) μ) {s : Set α} (hs : MeasurableSet[m] s) :
+    condExpOnCover m μ A (s.indicator f) =ᵐ[μ] s.indicator (condExpOnCover m μ A f) := by
+  by_cases hm : m ≤ m0
+  swap; · simp [condExpOnCover_of_not_le hm]
+  have hpiece (n : ℕ) :
+      μ[(A n).indicator (s.indicator f) | m] =ᵐ[μ] s.indicator (μ[(A n).indicator f | m]) := by
+    rw [indicator_indicator, inter_comm, ← indicator_indicator]
+    exact condExp_indicator ((hfA n).integrable_indicator (hm _ (hA n))) hs
+  filter_upwards [ae_all_iff.2 hpiece] with x hx
+  by_cases hxA : x ∈ ⋃ n, A n
+  · rw [← iUnion_disjointed, mem_iUnion] at hxA
+    obtain ⟨n, hn⟩ := hxA
+    simp only [indicator, condExpOnCover_eqOn_disjointed n hn, hx n]
+  · simp [indicator, condExpOnCover_of_notMem hxA]
 
 /-- The glued function has the same integral as `f` over every `m`-measurable set on which `f` is
 integrable and which is contained in `⋃ n, A n` up to a null set, in particular over every
