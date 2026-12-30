@@ -508,7 +508,7 @@ coefficient bound and
 `Z = [F : ℚ] log max(1, (L₋₁ + 1)! ^ (L₀ + 1) (q ^ J₀) ^ ((L₋₁ + 1)(L₀ + 1))`
 `  [E : ℚ](L₋₁ + 1)(L₀ + 1) ∏ j, (L_j + 1) P (e (2 + (S + 1) / (L₋₁ + 1))) ^ ((L₋₁ + 1)(L₀ + 1))`
 `  e ^ T' (1 + (n - 1) A / T') ^ T')`
-`  + (S + 1 / q) p ^ κ ∑ j, L_j h(β_j) + ∑ o, k_o h(η_o)`
+`  + (S + 1 / q) p ^ κ ∑ j, L_j h(β_j) + (max_d e₀(d)) h(δ) + M ∑ j, h(β_j)`
 
 with `T' = ⌊T / q⌋`, which bounds the arithmetic exponent of every stage. If
 

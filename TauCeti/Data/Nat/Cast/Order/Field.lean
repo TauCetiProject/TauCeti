@@ -21,9 +21,9 @@ A natural number `b < M`, cast into a linearly ordered field, satisfies
 `j / K ∈ [0, 1]` (`Nat.cast_div_mem_Icc`), and for `j < K` also `(j + 1) / K ∈ [0, 1]`
 (`Nat.cast_add_one_div_mem_Icc`).
 
-The cast of a quotient `m / n` of natural numbers into a linearly ordered semifield exceeds the
-field quotient `m / n` by less than one (`Nat.cast_div_lt_cast_div_add_one`), the strict companion
-of Mathlib's `Nat.cast_div_le`.
+The field quotient `m / n` of natural numbers, in a linearly ordered semifield, exceeds the cast of
+the natural quotient `m / n` by less than one (`Nat.cast_div_lt_cast_div_add_one`), the strict
+companion of Mathlib's `Nat.cast_div_le`.
 -/
 
 public section
