@@ -12,12 +12,16 @@ import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Group.Even
+import TauCeti.Algebra.Quaternion.NormForm
+import TauCeti.Data.ZMod.Two
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Discriminant
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Representation
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.SerreSigns
 import TauCeti.NumberTheory.Padics.Squares
@@ -106,21 +110,26 @@ theorem quaternionTraceSet_real_eq_univ_of_pos {a b : ℝˣ} (h : 0 < (a : ℝ) 
 private theorem anisotropic_pureNorm_of_hilbertSymbol_eq_neg_one {K : Type*} [Field K]
     [Invertible (2 : K)] {a b : Kˣ} (hab : hilbertSymbol a b = -1) :
     (weightedSumSquares K ![(a : K), b, -((a : K) * b)]).Anisotropic := by
-  intro v hv
-  have hnorm := (_root_.QuaternionAlgebra.anisotropic_normForm_iff (a : K) 0 b).mpr
-    ((hilbertSymbol_eq_neg_one_iff_forall_isUnit a b).mp hab)
-  have hx : QuaternionAlgebra.normForm (a : K) 0 b (⟨0, v 0, v 1, v 2⟩ : ℍ[K,(a : K),(b : K)]) =
-      0 := by
-    simp only [weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul] at hv
-    rw [QuaternionAlgebra.normForm_apply_coordinates]
-    linear_combination -hv
-  have hx0 := hnorm _ hx
+  have hnorm : (_root_.QuaternionAlgebra.normForm (a : K) 0 b).Anisotropic :=
+    (_root_.QuaternionAlgebra.anisotropic_normForm_iff (a : K) 0 b).mpr
+      ((hilbertSymbol_eq_neg_one_iff_forall_isUnit a b).mp hab)
+  have hpure : _root_.QuaternionAlgebra.pureNormForm (a : K) b =
+      (_root_.QuaternionAlgebra.normForm (a : K) 0 b).comp
+        (LinearMap.ker (_root_.QuaternionAlgebra.reₗ (a : K) (0 : K) b)).subtype := by
+    ext x; exact _root_.QuaternionAlgebra.pureNormForm_apply (a : K) b x
+  have hdiag : (weightedSumSquares K ![-(a : K), -(b : K), (a : K) * b]).Anisotropic :=
+    (_root_.QuaternionAlgebra.equivalent_pureNormForm_weightedSumSquares
+      (a : K) b).anisotropic_iff.mp
+      (hpure ▸ hnorm.comp (LinearMap.ker (_root_.QuaternionAlgebra.reₗ (a : K) (0 : K) b)).subtype
+        Subtype.val_injective)
+  have hneg : (-weightedSumSquares K ![-(a : K), -(b : K), (a : K) * b]).Anisotropic := by
+    rw [show -weightedSumSquares K ![-(a : K), -(b : K), (a : K) * b] =
+      ((-1 : Kˣ) : K) • weightedSumSquares K ![-(a : K), -(b : K), (a : K) * b] by ext; simp]
+    exact (anisotropic_smul_iff (-1 : Kˣ).isUnit _).mpr hdiag
+  rw [neg_weightedSumSquares] at hneg
+  convert hneg using 2
   ext i
-  fin_cases i
-  · exact congrArg (·.imI) hx0
-  · exact congrArg (·.imJ) hx0
-  · exact congrArg (·.imK) hx0
+  fin_cases i <;> simp
 
 /-- Over a nonarchimedean local field `K` with `2` invertible, if `ℍ[K,a,b]` is a division algebra
 (equivalently `(a, b)_K = -1`), then `t ∈ S_{a,b}` if and only if `t² - 4 = 0` or `t² - 4` is not
@@ -195,18 +204,16 @@ private theorem norm_le_one_of_sq_sub_four_eq_zero_or_not_isSquare {p : ℕ} [Fa
     exact h1
   exact ht.elim hne fun hns ↦ hns hsq
 
-private theorem isOpen_setOf_ne_zero_and_not_isSquare_padic (p : ℕ) [Fact p.Prime] :
-    IsOpen {z : ℚ_[p] | z ≠ 0 ∧ ¬IsSquare z} := by
+private theorem isOpen_setOf_not_isSquare_padic (p : ℕ) [Fact p.Prime] :
+    IsOpen {z : ℚ_[p] | ¬IsSquare z} := by
   have hrange : Set.range (fun x : ℚ_[p] ↦ x ^ 2) = {z : ℚ_[p] | IsSquare z} := by
     ext z
     simp only [Set.mem_range, Set.mem_ofPred_eq, isSquare_iff_exists_sq, eq_comm]
-  have hnotSq : IsOpen {z : ℚ_[p] | ¬IsSquare z} := by
-    simpa [hrange, Set.compl_def] using (isClosedMap_pow ℚ_[p] 2).isClosed_range.isOpen_compl
-  exact isOpen_ne.inter hnotSq
+  simpa [hrange, Set.compl_def] using (isClosedMap_pow ℚ_[p] 2).isClosed_range.isOpen_compl
 
 private theorem sq_sub_four_not_isSquare_padicTwo_of_toZMod_eq_one {u : ℤ_[2]}
     (hu : PadicInt.toZMod u = 1) :
-    (u : ℚ_[2]) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare ((u : ℚ_[2]) ^ 2 - 4) := by
+    ¬IsSquare ((u : ℚ_[2]) ^ 2 - 4) := by
   have hu_unit : IsUnit u := (isUnit_map_iff PadicInt.toZMod u).mp (hu ▸ isUnit_one)
   have hm : PadicInt.toZModPow 3 (u ^ 2 - 4) = 5 := by
     rw [map_sub, map_pow, _root_.sq, PadicInt.isUnit_iff_toZModPow_three_mul_self.mp hu_unit,
@@ -215,21 +222,20 @@ private theorem sq_sub_four_not_isSquare_padicTwo_of_toZMod_eq_one {u : ℤ_[2]}
   have hunit : IsUnit (u ^ 2 - 4) := (isUnit_map_iff PadicInt.toZMod _).mp
     (isUnit_iff_ne_zero.mpr (by rw [map_sub, map_pow, hu, map_ofNat]; decide))
   have hcoe : ((u ^ 2 - 4 : ℤ_[2]) : ℚ_[2]) = (u : ℚ_[2]) ^ 2 - 4 := by push_cast; rfl
-  refine ⟨by rw [← hcoe]; exact PadicInt.coe_ne_zero.mpr hunit.ne_zero, fun hsq ↦ ?_⟩
+  intro hsq
   have hmem := (isSquare_coe_iff_mem_unitsPrincipal_three hunit.unit).mp
     (by rwa [IsUnit.unit_spec, hcoe])
   rw [mem_unitsPrincipal_iff_toZModPow, IsUnit.unit_spec, hm] at hmem
   revert hmem; decide
 
 private theorem exists_sq_sub_four_not_isSquare_and_sub_two {x : ℚ_[2]} (hx : ‖x‖ ≤ 1) :
-    ∃ s : ℚ_[2], (s ^ 2 - 4 ≠ 0 ∧ ¬IsSquare (s ^ 2 - 4)) ∧
-      ((x - s) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare ((x - s) ^ 2 - 4)) := by
+    ∃ s : ℚ_[2], ¬IsSquare (s ^ 2 - 4) ∧ ¬IsSquare ((x - s) ^ 2 - 4) := by
   let x₀ : ℤ_[2] := ⟨x, hx⟩
-  have hneg4 : (-4 : ℚ_[2]) ≠ 0 ∧ ¬IsSquare (-4 : ℚ_[2]) :=
-    ⟨by norm_num, fun ⟨r, hr⟩ ↦
-      Padic.not_isSquare_neg_one_of_mod_four_ne_one 2 (by decide)
-        ⟨r / 2, by field_simp; linear_combination hr⟩⟩
-  rcases (by decide : ∀ r : ZMod 2, r = 0 ∨ r = 1) (PadicInt.toZMod x₀) with h0 | h1
+  have hneg4 : ¬IsSquare (-4 : ℚ_[2]) := by
+    rw [show (-4 : ℚ_[2]) = (2 : ℚ_[2]) ^ 2 * (-1) by norm_num,
+      (IsUnit.mk0 (2 : ℚ_[2]) (by norm_num)).isSquare_sq_mul_iff]
+    exact Padic.not_isSquare_neg_one_of_mod_four_ne_one 2 (by decide)
+  rcases ZMod.eq_zero_or_eq_one (PadicInt.toZMod x₀) with h0 | h1
   · refine ⟨1, ?_, ?_⟩
     · simpa using sq_sub_four_not_isSquare_padicTwo_of_toZMod_eq_one (u := 1) (by simp)
     · have hu : PadicInt.toZMod (x₀ - 1) = 1 := by rw [map_sub, h0, map_one]; decide
@@ -240,13 +246,10 @@ private theorem exists_sq_sub_four_not_isSquare_and_sub_two {x : ℚ_[2]} (hx : 
 
 private theorem sq_sub_four_not_isSquare_of_not_isSquare_toZMod {p : ℕ} [Fact p.Prime]
     {u : ℤ_[p]} (hns : ¬IsSquare ((PadicInt.toZMod u) ^ 2 - 4)) :
-    (u : ℚ_[p]) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare ((u : ℚ_[p]) ^ 2 - 4) := by
-  have hu : IsUnit (u ^ 2 - 4) := (isUnit_map_iff PadicInt.toZMod _).mp
-    (isUnit_iff_ne_zero.mpr fun h0 ↦ by
-      rw [map_sub, map_pow, map_ofNat] at h0
-      exact hns (h0 ▸ ⟨0, by ring⟩))
+    ¬IsSquare ((u : ℚ_[p]) ^ 2 - 4) := by
+  intro hsq
+  apply hns
   have hcoe : ((u ^ 2 - 4 : ℤ_[p]) : ℚ_[p]) = (u : ℚ_[p]) ^ 2 - 4 := by push_cast; rfl
-  refine ⟨by rw [← hcoe]; exact PadicInt.coe_ne_zero.mpr hu.ne_zero, fun hsq ↦ hns ?_⟩
   have : IsIntegrallyClosedIn ℤ_[p] ℚ_[p] :=
     (isIntegrallyClosed_iff_isIntegrallyClosedIn ℚ_[p]).mp inferInstance
   have hsq' : IsSquare (u ^ 2 - 4) :=
@@ -254,23 +257,17 @@ private theorem sq_sub_four_not_isSquare_of_not_isSquare_toZMod {p : ℕ} [Fact 
       (by rwa [show algebraMap ℤ_[p] ℚ_[p] (u ^ 2 - 4) = (u : ℚ_[p]) ^ 2 - 4 from hcoe])
   simpa [map_sub, map_pow, map_ofNat] using hsq'.map PadicInt.toZMod
 
-private theorem two_ne_zero_zmod {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) : (2 : ZMod p) ≠ 0 := by
-  intro h0
-  exact hp ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp
-    ((ZMod.natCast_eq_zero_iff 2 p).mp h0))
-
 private theorem sq_sub_four_not_isSquare_of_eq_two_mul_add_p_mul {p : ℕ} [Fact p.Prime]
     (hp : p ≠ 2) {ε c u : ℤ_[p]} (hε : ε ^ 2 = 1) (hc : PadicInt.toZMod c ≠ 0)
     (hu : u = 2 * ε + (p : ℤ_[p]) * c) :
-    (u : ℚ_[p]) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare ((u : ℚ_[p]) ^ 2 - 4) := by
+    ¬IsSquare ((u : ℚ_[p]) ^ 2 - 4) := by
   have hfac : u ^ 2 - 4 = (p : ℤ_[p]) * (c * (4 * ε + (p : ℤ_[p]) * c)) := by
     rw [hu]; linear_combination 4 * hε
   have hz_unit : PadicInt.toZMod (c * (4 * ε + (p : ℤ_[p]) * c)) ≠ 0 := by
     have hpz : PadicInt.toZMod (p : ℤ_[p]) = 0 := by simp
     rw [map_mul, map_add, map_mul, map_mul, map_ofNat, hpz, zero_mul, add_zero]
-    have h4 : (4 : ZMod p) ≠ 0 := by
-      rw [show (4 : ZMod p) = 2 * 2 by ring]
-      exact mul_ne_zero (two_ne_zero_zmod hp) (two_ne_zero_zmod hp)
+    have h2 : (2 : ZMod p) ≠ 0 := Ring.two_ne_zero (by rwa [ZMod.ringChar_zmod_n])
+    have h4 : (4 : ZMod p) ≠ 0 := by rw [show (4 : ZMod p) = 2 * 2 by ring]; exact mul_ne_zero h2 h2
     have hε0 : PadicInt.toZMod ε ≠ 0 := fun h0 ↦ by
       have := congrArg PadicInt.toZMod hε
       rw [map_pow, h0, zero_pow (by norm_num), map_one] at this
@@ -288,16 +285,15 @@ private theorem sq_sub_four_not_isSquare_of_eq_two_mul_add_p_mul {p : ℕ} [Fact
       show ‖c * (4 * ε + (p : ℤ_[p]) * c)‖ = 1 from
         by simpa [IsUnit.unit_spec] using PadicInt.norm_units hunit.unit,
       mul_one]
-  refine ⟨norm_pos_iff.mp (hnorm ▸ norm_pos_iff.mpr
-      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)),
-    Padic.not_isSquare_of_odd_valuation_of_norm_eq (by rw [Padic.valuation_p]; exact odd_one) hnorm⟩
+  exact Padic.not_isSquare_of_odd_valuation_of_norm_eq
+    (by rw [Padic.valuation_p]; exact odd_one) hnorm
 
 private theorem two_mul_card_goodResidues_gt {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) :
     p < 2 * (Finset.univ.filter fun t : ZMod p ↦ t = 2 ∨ t = -2 ∨ ¬IsSquare (t ^ 2 - 4)).card := by
   classical
   let B : Finset (ZMod p) := Finset.univ.filter fun t ↦ t = 2 ∨ t = -2 ∨ ¬IsSquare (t ^ 2 - 4)
   have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
-  have h2ne : (2 : ZMod p) ≠ 0 := two_ne_zero_zmod hp
+  have h2ne : (2 : ZMod p) ≠ 0 := Ring.two_ne_zero hchar
   have htwo_ne : (2 : ZMod p) ≠ -2 := fun h ↦ mul_ne_zero h2ne h2ne (by linear_combination h)
   have hchi_sum : ∑ t : ZMod p, quadraticChar (ZMod p) (t ^ 2 - 4) = -1 := by
     have h := sum_quadraticChar_add_mul_add hchar (2 : ZMod p) (-2)
@@ -353,8 +349,7 @@ private theorem exists_add_eq_mem_goodResidues {p : ℕ} [Fact p.Prime] (hp : p 
 private theorem exists_sq_sub_four_not_isSquare_both_pm_two {p : ℕ} [Fact p.Prime] (hp : p ≠ 2)
     (x₀ : ℤ_[p]) {ε₁ ε₂ : ℤ_[p]} (hε₁ : ε₁ ^ 2 = 1) (hε₂ : ε₂ ^ 2 = 1)
     (hdvd : (p : ℤ_[p]) ∣ x₀ - (2 * ε₁ + 2 * ε₂)) :
-    ∃ s : ℚ_[p], (s ^ 2 - 4 ≠ 0 ∧ ¬IsSquare (s ^ 2 - 4)) ∧
-      (((x₀ : ℚ_[p]) - s) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare (((x₀ : ℚ_[p]) - s) ^ 2 - 4)) := by
+    ∃ s : ℚ_[p], ¬IsSquare (s ^ 2 - 4) ∧ ¬IsSquare (((x₀ : ℚ_[p]) - s) ^ 2 - 4) := by
   obtain ⟨k, hk⟩ := hdvd
   have hp3 : 3 ≤ p := by have := (Fact.out : p.Prime).two_le; omega
   have hlt : ({0, PadicInt.toZMod k} : Finset (ZMod p)).card <
@@ -373,8 +368,7 @@ private theorem exists_sq_sub_four_not_isSquare_both_pm_two {p : ℕ} [Fact p.Pr
 
 private theorem exists_sq_sub_four_not_isSquare_and_sub_odd {p : ℕ} [Fact p.Prime] (hp : p ≠ 2)
     {x : ℚ_[p]} (hx : ‖x‖ ≤ 1) :
-    ∃ s : ℚ_[p], (s ^ 2 - 4 ≠ 0 ∧ ¬IsSquare (s ^ 2 - 4)) ∧
-      ((x - s) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare ((x - s) ^ 2 - 4)) := by
+    ∃ s : ℚ_[p], ¬IsSquare (s ^ 2 - 4) ∧ ¬IsSquare ((x - s) ^ 2 - 4) := by
   let x₀ : ℤ_[p] := ⟨x, hx⟩
   obtain ⟨t₁, t₂, hsum, ht₁, ht₂⟩ := exists_add_eq_mem_goodResidues hp (PadicInt.toZMod x₀)
   have lift_eps {t : ZMod p} (ht : t = 2 ∨ t = -2) :
@@ -422,9 +416,13 @@ theorem exists_sq_sub_four_not_isSquare_and_sub (p : ℕ) [Fact p.Prime] {x : �
     (hx : ‖x‖ ≤ 1) :
     ∃ s : ℚ_[p], (s ^ 2 - 4 ≠ 0 ∧ ¬IsSquare (s ^ 2 - 4)) ∧
       ((x - s) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare ((x - s) ^ 2 - 4)) := by
-  rcases eq_or_ne p 2 with rfl | hp
-  · exact exists_sq_sub_four_not_isSquare_and_sub_two hx
-  · exact exists_sq_sub_four_not_isSquare_and_sub_odd hp hx
+  have h : ∃ s : ℚ_[p], ¬IsSquare (s ^ 2 - 4) ∧ ¬IsSquare ((x - s) ^ 2 - 4) := by
+    rcases eq_or_ne p 2 with rfl | hp
+    · exact exists_sq_sub_four_not_isSquare_and_sub_two hx
+    · exact exists_sq_sub_four_not_isSquare_and_sub_odd hp hx
+  obtain ⟨s, hs₁, hs₂⟩ := h
+  exact ⟨s, ⟨fun h0 ↦ hs₁ (h0.symm ▸ IsSquare.zero), hs₁⟩,
+    ⟨fun h0 ↦ hs₂ (h0.symm ▸ IsSquare.zero), hs₂⟩⟩
 
 /-! ### Weak approximation over `ℚ` in `p`-adic and real coordinates -/
 
@@ -436,11 +434,6 @@ private theorem mem_quaternionTraceSet_padic_congr {p q : ℕ} [Fact p.Prime] [F
 
 private theorem norm_rat_padic_le_one_congr {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
     (h : p = q) (x : ℚ) : ‖(x : ℚ_[p])‖ ≤ 1 ↔ ‖(x : ℚ_[q])‖ ≤ 1 := by
-  subst h; rfl
-
-private theorem isRamifiedAtPrime_congr {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
-    (h : p = q) (a b : ℚˣ) :
-    QuaternionAlgebra.IsRamifiedAtPrime a b p ↔ QuaternionAlgebra.IsRamifiedAtPrime a b q := by
   subst h; rfl
 
 private theorem exists_rat_mem_padic_and_real (S : Finset (HeightOneSpectrum (𝓞 ℚ)))
@@ -459,17 +452,16 @@ private theorem exists_rat_mem_padic_and_real (S : Finset (HeightOneSpectrum (�
     let _ : Algebra ℚ (v.val.adicCompletion ℚ) :=
       HeightOneSpectrum.instAlgebraAdicCompletion _ ℚ v.val
     (hUopen v).preimage (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v.val).continuous
-  have hU'ne : ∀ v : S, (U' v).Nonempty := fun v ↦ by
+  have hU'ne : ∀ v : S, (U' v).Nonempty := fun v ↦
     let _ : Algebra ℚ (v.val.adicCompletion ℚ) :=
       HeightOneSpectrum.instAlgebraAdicCompletion _ ℚ v.val
-    obtain ⟨y, hy⟩ := hUne v
-    exact ⟨(Rat.HeightOneSpectrum.adicCompletion.padicEquiv v.val).symm y, by simpa [U'] using hy⟩
+    (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v.val).surjective.nonempty_preimage.mpr
+      (hUne v)
   have hWopen : IsOpen ((Set.univ.pi U') ×ˢ (Set.univ.pi fun _ : T ↦ V)) :=
     (isOpen_set_pi Set.finite_univ fun v _ ↦ hU'open v).prod
       (isOpen_set_pi Set.finite_univ fun _ _ ↦ hVopen)
-  have hWne : ((Set.univ.pi U') ×ˢ (Set.univ.pi fun _ : T ↦ V)).Nonempty := by
-    obtain ⟨r, hr⟩ := hVne; choose u hu using hU'ne
-    exact ⟨(u, fun _ ↦ r), ⟨fun v _ ↦ hu v, fun _ _ ↦ hr⟩⟩
+  have hWne : ((Set.univ.pi U') ×ˢ (Set.univ.pi fun _ : T ↦ V)).Nonempty :=
+    (Set.univ_pi_nonempty_iff.mpr hU'ne).prod (Set.univ_pi_nonempty_iff.mpr fun _ ↦ hVne)
   obtain ⟨-, hs, ⟨s, rfl⟩⟩ :=
     (GlobalNumberFields.denseRange_algebraMap_embedding_of_isReal S T).inter_open_nonempty
       _ hWopen hWne
@@ -562,7 +554,7 @@ theorem mem_quaternionTraceSet_rat_iff_local (a b : ℚˣ) (t : ℚ) :
     · intro h p hp
       let v := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, hp.out⟩
       have hpe : (Rat.HeightOneSpectrum.primesEquiv v : ℕ) = p :=
-        congrArg Subtype.val ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).apply_symm_apply _)
+        Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, hp.out⟩
       have hv := (mem_quaternionTraceSet_rat_iff_local_aux a b t v (e v) (he v)).mp
         (by simpa only [w, halg v] using h v)
       exact (mem_quaternionTraceSet_padic_congr hpe a b t).mp hv
@@ -633,24 +625,21 @@ private theorem exists_interior_trace_split (a b : ℚˣ) (x : ℚ)
       ((a : ℚ) < 0 ∧ (b : ℚ) < 0 → |s| ≤ 2 ∧ |x - s| ≤ 2) := by
   let S := QuaternionAlgebra.ramifiedFinitePlaces a b
   let U : ∀ v : S, Set ℚ_[Rat.HeightOneSpectrum.primesEquiv v.val] := fun v ↦
-    {s | (s ^ 2 - 4 ≠ 0 ∧ ¬IsSquare (s ^ 2 - 4)) ∧
-      (((x : ℚ_[Rat.HeightOneSpectrum.primesEquiv v.val]) - s) ^ 2 - 4 ≠ 0 ∧
-        ¬IsSquare (((x : ℚ_[Rat.HeightOneSpectrum.primesEquiv v.val]) - s) ^ 2 - 4))}
+    {s | ¬IsSquare (s ^ 2 - 4) ∧
+      ¬IsSquare (((x : ℚ_[Rat.HeightOneSpectrum.primesEquiv v.val]) - s) ^ 2 - 4)}
   let V : Set ℝ :=
     if (a : ℚ) < 0 ∧ (b : ℚ) < 0 then Set.Ioo (max (-2) ((x : ℝ) - 2)) (min 2 ((x : ℝ) + 2))
     else Set.univ
   have hram_mem (v : S) : QuaternionAlgebra.IsRamifiedAtPrime a b
       (Rat.HeightOneSpectrum.primesEquiv v.val) :=
-    (isRamifiedAtPrime_congr (Rat.HeightOneSpectrum.coe_primesEquiv v.val).symm a b).mp
-      ((QuaternionAlgebra.isRamifiedAtPrime_natGenerator_iff v.val).mpr
-        (QuaternionAlgebra.mem_ramifiedFinitePlaces.mp v.property))
+    (QuaternionAlgebra.isRamifiedAtPrime_natGenerator_iff v.val).mpr
+      (QuaternionAlgebra.mem_ramifiedFinitePlaces.mp v.property)
   have hUopen : ∀ v : S, IsOpen (U v) := fun v ↦ by
-    have hopen :=
-      isOpen_setOf_ne_zero_and_not_isSquare_padic (Rat.HeightOneSpectrum.primesEquiv v.val)
+    have hopen := isOpen_setOf_not_isSquare_padic (Rat.HeightOneSpectrum.primesEquiv v.val)
     exact (hopen.preimage (by fun_prop)).inter (hopen.preimage (by fun_prop))
   have hUne : ∀ v : S, (U v).Nonempty := fun v ↦ by
     obtain ⟨s, hs₁, hs₂⟩ := exists_sq_sub_four_not_isSquare_and_sub _ (hpadic _ (hram_mem v))
-    exact ⟨s, hs₁, hs₂⟩
+    exact ⟨s, hs₁.2, hs₂.2⟩
   have hVopen : IsOpen V := by dsimp only [V]; split_ifs <;> [exact isOpen_Ioo; exact isOpen_univ]
   have hVne : V.Nonempty := by
     dsimp only [V]; split_ifs with hneg
@@ -664,11 +653,11 @@ private theorem exists_interior_trace_split (a b : ℚˣ) (x : ℚ)
       QuaternionAlgebra.mem_ramifiedFinitePlaces.mpr
         ((QuaternionAlgebra.isRamifiedAtPrime_iff_isRamifiedAt p).mp hram)⟩
     have hpe : (Rat.HeightOneSpectrum.primesEquiv v.val : ℕ) = p :=
-      congrArg Subtype.val ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).apply_symm_apply _)
+      Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, Fact.out⟩
     have hns {q₁ q₂ : ℕ} [Fact q₁.Prime] [Fact q₂.Prime] (h : q₁ = q₂) (r : ℚ)
         (hr : ¬IsSquare ((r : ℚ_[q₁]) ^ 2 - 4)) : ¬IsSquare ((r : ℚ_[q₂]) ^ 2 - 4) := by
       subst h; exact hr
-    exact ⟨hns hpe s (hsU v).1.2, hns hpe (x - s) (by simpa [Rat.cast_sub] using (hsU v).2.2)⟩
+    exact ⟨hns hpe s (hsU v).1, hns hpe (x - s) (by simpa [Rat.cast_sub] using (hsU v).2)⟩
   · simp only [V, hneg, and_self, ↓reduceIte, Set.mem_Ioo, max_lt_iff, lt_min_iff] at hsV
     exact ⟨abs_le.mpr ⟨by exact_mod_cast hsV.1.1.le, by exact_mod_cast hsV.2.1.le⟩,
       abs_le.mpr ⟨by exact_mod_cast (by linarith : (-2 : ℝ) ≤ (x : ℝ) - s),
@@ -778,7 +767,7 @@ private theorem exists_add_semilocal_split (a b c d : ℚˣ) (x : ℚ) :
     have hyv := hyU ⟨v₀, Finset.mem_union_left S₂ hv₁⟩
     simp only [U, hv₁, ↓reduceIte, Metric.mem_closedBall, dist_zero_right] at hyv
     have hpe : (Rat.HeightOneSpectrum.primesEquiv v₀ : ℕ) = p :=
-      congrArg Subtype.val ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).apply_symm_apply _)
+      Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, hp.out⟩
     exact (norm_rat_padic_le_one_congr hpe y).mp hyv
   · let v₀ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, hp.out⟩
     have hv₂ : v₀ ∈ S₂ := QuaternionAlgebra.mem_ramifiedFinitePlaces.mpr
@@ -789,7 +778,7 @@ private theorem exists_add_semilocal_split (a b c d : ℚˣ) (x : ℚ) :
     have hyv := hyU ⟨v₀, Finset.mem_union_right S₁ hv₂⟩
     simp only [U, hv₁, ↓reduceIte, Metric.mem_closedBall, dist_eq_norm] at hyv
     have hpe : (Rat.HeightOneSpectrum.primesEquiv v₀ : ℕ) = p :=
-      congrArg Subtype.val ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).apply_symm_apply _)
+      Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, hp.out⟩
     exact (norm_rat_padic_le_one_congr hpe (x - y)).mp (by
       simpa [Rat.cast_sub, norm_sub_rev] using hyv)
   · exact abs_le.mpr ⟨by exact_mod_cast (by linarith [hyV.2] : (-4 : ℝ) ≤ (x : ℝ) - y),
