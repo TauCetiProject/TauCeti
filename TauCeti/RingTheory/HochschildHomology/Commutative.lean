@@ -52,6 +52,8 @@ theorem identifies `HHₙ(R, R)` with the module of differential `n`-forms for s
   the coefficients.
 * `TauCeti.hochschildCommChainComplex_d_apply_eq_zero_iff`: a chain is a cycle over `R` exactly
   when it is a cycle over `k`.
+* `TauCeti.hochschildCommHomologyRestrictScalarsIso_hom_smul`: the action of `R` on Hochschild
+  homology is induced by its action on the coefficients.
 * `TauCeti.hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homologyπ`: the values
   of the maps induced on Hochschild homology, on classes of cycles over `R`.
 
@@ -294,6 +296,21 @@ theorem hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homology�
   refine (hochschildCommHomologyRestrictScalarsIso_hom_homologyπ w _ ?_).symm
   rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, hz', h]
   exact LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr n) _
+
+/-- The action of `r : R` on `HHₙ(R, M)` is the map induced by the action of `r` on the
+coefficients. -/
+theorem hochschildCommHomologyRestrictScalarsIso_hom_smul {n : ℕ} (r : R)
+    (x : hochschildCommHomology k R M n) :
+    (hochschildCommHomologyRestrictScalarsIso k R M n).hom.hom (r • x) =
+      hochschildHomologyMap (AlgHom.id k R) (DistribSMul.toLinearMap k M r)
+        (fun a m ↦ smul_comm r a m) (fun a m ↦ smul_comm r (op a) m) n
+          ((hochschildCommHomologyRestrictScalarsIso k R M n).hom.hom x) := by
+  obtain ⟨z, rfl⟩ := (hochschildCommChainComplex k R M).moduleCat_homologyπ_surjective n x
+  rw [← map_smul]
+  refine (hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homologyπ (AlgHom.id k R)
+    (DistribSMul.toLinearMap k M r) _ _ z (r • z) ?_).symm
+  rw [map_smul]
+  exact (hochschildChainsMap_id_distribSMulToLinearMap_apply _ _).symm
 
 end Functoriality
 

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.VariationOfConstants
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
+import TauCeti.Analysis.Normed.Algebra.Exponential.UniformDecay
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
@@ -24,6 +26,11 @@ When `C δ < γ` the perturbed system is still exponentially stable, with an exp
 constant. The time-dependent form applies to a linear equation `z' = (A + D(r)) z` whose
 coefficient stays within `δ` of a fixed exponentially stable operator `A`, as for the
 linearisation along a trajectory that stays near a stable equilibrium.
+
+For a continuous curve of exponentially stable operators on a compact interval, the constant form
+shows that uniformly close Lipschitz curves of operators are exponentially stable too, with
+common constants (`ContinuousOn.exists_lipschitzOnWith_norm_exp_smul_le_Icc`). So a coefficient
+which is only continuous in time can be replaced by a Lipschitz one.
 
 The proof is by variation of constants: Duhamel's formula
 (`TauCeti.propagator_sub_propagator_eq_integral`) writes
@@ -44,7 +51,8 @@ also covers time-dependent perturbations, which do not generate semigroups.
 
 public section
 
-open MeasureTheory Set intervalIntegral Real
+open Filter MeasureTheory Set Topology intervalIntegral Real
+open scoped NNReal
 
 namespace TauCeti
 
@@ -163,5 +171,34 @@ theorem norm_exp_add_le {D : E →L[𝕜] E}
     (fun σ hσ ↦ hA σ hσ.1) continuousOn_const.integrableOn_Icc (.of_forall fun _ ↦ le_rfl)
   simp only [propagator_const, sub_zero] at h
   rwa [← RCLike.real_smul_eq_coe_smul] at h
+
+/-- **Lipschitz approximation of exponentially stable coefficients.** A continuous curve of
+exponentially stable operators on a compact interval is uniformly close to Lipschitz curves of
+operators which are exponentially stable with common constants: `C` and `μ` do not depend on the
+quality `η` of the approximation. -/
+theorem _root_.ContinuousOn.exists_lipschitzOnWith_norm_exp_smul_le_Icc {B : ℝ → E →L[𝕜] E}
+    {a b : ℝ} (hB : ContinuousOn B (Icc a b))
+    (hstab : ∀ t ∈ Icc a b, Tendsto (fun σ : ℝ ↦ NormedSpace.exp (σ • B t)) atTop (𝓝 0)) :
+    ∃ C > (0 : ℝ), ∃ μ > (0 : ℝ), ∀ η > (0 : ℝ), ∃ A : ℝ → E →L[𝕜] E, ∃ q : ℝ≥0,
+      LipschitzOnWith q A (Icc a b) ∧ (∀ t ∈ Icc a b, ‖A t - B t‖ ≤ η) ∧
+      ∀ t ∈ Icc a b, ∀ σ : ℝ, 0 ≤ σ → ‖NormedSpace.exp (σ • A t)‖ ≤ C * exp (-μ * σ) := by
+  obtain ⟨C, γ, hC, hγ, hdecay⟩ : ∃ C γ : ℝ, 0 < C ∧ 0 < γ ∧ ∀ t ∈ Icc a b, ∀ σ ≥ (0 : ℝ),
+      ‖NormedSpace.exp (σ • B t)‖ ≤ C * exp (-γ * σ) := by
+    let _ : NormedAlgebra ℝ (E →L[𝕜] E) := .restrictScalars ℝ 𝕜 _
+    simp only [RCLike.real_smul_eq_coe_smul (K := 𝕜)] at hstab ⊢
+    exact isCompact_Icc.exists_norm_exp_smul_le hB hstab
+  refine ⟨C, hC, γ / 2, by positivity, fun η hη ↦ ?_⟩
+  obtain ⟨A, q, hq, hAB⟩ := hB.exists_lipschitzOnWith_norm_sub_le_Icc
+    (lt_min hη (by positivity : 0 < γ / (2 * C)))
+  refine ⟨A, q, hq, fun t ht ↦ (hAB t ht).trans (min_le_left _ _), fun t ht σ hσ ↦ ?_⟩
+  have h := norm_exp_add_le (D := A t - B t) (fun σ hσ ↦ hdecay t ht σ hσ) hσ
+  rw [add_sub_cancel] at h
+  have hD : C * ‖A t - B t‖ ≤ γ / 2 :=
+    calc C * ‖A t - B t‖ ≤ C * (γ / (2 * C)) := by
+          gcongr; exact (hAB t ht).trans (min_le_right _ _)
+      _ = γ / 2 := by field_simp
+  refine h.trans ?_
+  gcongr
+  linarith
 
 end TauCeti

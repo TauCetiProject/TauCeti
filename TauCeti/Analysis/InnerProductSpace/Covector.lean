@@ -230,6 +230,53 @@ theorem norm_toCovector_constOfIsEmpty (c : ℝ) :
     ofCovector_toCovector]
   simp [Real.sqrt_mul_self_eq_abs]
 
+variable (V) in
+/-- Scalars as degree-zero covectors, with the Gram norm. -/
+def ofReal : ℝ ≃ₗᵢ[ℝ] Covector V 0 where
+  toLinearEquiv := (ContinuousAlternatingMap.constOfIsEmptyLIE ℝ V ℝ (Fin 0)).toLinearEquiv.trans
+    (ofCovectorₗ V 0).symm
+  norm_map' c := by simp [Real.norm_eq_abs]
+
+@[simp]
+theorem ofReal_apply (c : ℝ) :
+    ofReal V c = toCovector (ContinuousAlternatingMap.constOfIsEmpty ℝ V (Fin 0) c) := by
+  simp [ofReal]
+
+@[simp]
+theorem ofReal_symm_apply (α : Covector V 0) :
+    (ofReal V).symm α = α.ofCovector 0 := by
+  obtain ⟨c, rfl⟩ := (ofReal V).surjective α
+  rw [LinearIsometryEquiv.symm_apply_apply]
+  simp
+
+variable (V) in
+/-- The metric duality sending a vector to the one-form given by its inner product.
+In degree one the Gram norm agrees with the operator norm. -/
+def ofVector : V ≃ₗᵢ[ℝ] Covector V 1 where
+  toLinearEquiv := ((InnerProductSpace.toDual ℝ V).toLinearEquiv.trans
+    (ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)).toLinearEquiv).trans
+      (ofCovectorₗ V 1).symm
+  norm_map' v := by
+    rw [norm_eq_sqrt_alternatingFormInner,
+      ContinuousAlternatingMap.sqrt_alternatingFormInner_self_one]
+    simp
+
+@[simp]
+theorem ofVector_apply (v : V) :
+    ofVector V v = toCovector
+      (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ v)) := by
+  apply ext
+  ext w
+  simp [ofVector]
+
+/-- The vector dual to a one-form represents its evaluation by the inner product. -/
+@[simp]
+theorem inner_ofVector_symm_apply (α : Covector V 1) (v : V) :
+    ⟪(ofVector V).symm α, v⟫ = α.ofCovector ![v] := by
+  obtain ⟨u, rfl⟩ := (ofVector V).surjective α
+  rw [LinearIsometryEquiv.symm_apply_apply]
+  simp
+
 end Hilbert
 
 section Pullback
@@ -291,5 +338,17 @@ theorem alternatingFormInner_compContinuousLinearMap (e : V ≃ₗᵢ[ℝ] W) {k
     ← Covector.ofCovector_pullback, ← Covector.ofCovector_pullback,
     ← Covector.inner_eq_alternatingFormInner, ← Covector.inner_eq_alternatingFormInner,
     LinearIsometryEquiv.inner_map_map]
+
+/-- **Forms read in an isometric frame.** If, through the linear isometric equivalence
+`e : V ≃ W`, the `k`-vectors `a` and `b` of `W` represent the `k`-forms `α` and `β` of `V`, in the
+sense that `α (v₁, …, vₖ) = ⟪a, e v₁ ∧ ⋯ ∧ e vₖ⟫` and `β (v₁, …, vₖ) = ⟪b, e v₁ ∧ ⋯ ∧ e vₖ⟫`, then
+the inner product of the `k`-vectors is the pointwise inner product of the forms. -/
+theorem inner_eq_alternatingFormInner_of_inner_ιMulti_eq (e : V ≃ₗᵢ[ℝ] W) {k : ℕ}
+    {α β : V [⋀^Fin k]→L[ℝ] ℝ} {a b : ⋀[ℝ]^k W}
+    (ha : ∀ v, ⟪a, ιMulti ℝ k (e ∘ v)⟫ = α v) (hb : ∀ v, ⟪b, ιMulti ℝ k (e ∘ v)⟫ = β v) :
+    ⟪a, b⟫ = alternatingFormInner V k α β := by
+  rw [e.eq_compContinuousLinearMap_alternatingFormEquiv ha,
+    e.eq_compContinuousLinearMap_alternatingFormEquiv hb,
+    alternatingFormInner_compContinuousLinearMap, alternatingFormInner_alternatingFormEquiv]
 
 end LinearIsometryEquiv

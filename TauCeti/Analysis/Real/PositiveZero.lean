@@ -149,13 +149,10 @@ include hinf
 strictly increasing sequence lists them all. -/
 theorem exists_strictMono_range_eq_setOf_pos_and_eq_zero :
     ∃ e : ℕ → ℝ, StrictMono e ∧ range e = {x | 0 < x ∧ f x = 0} := by
-  have := hinf.to_subtype
-  obtain ⟨e, he⟩ := TauCeti.exists_equiv_monotone_comp_of_finite_setOf_le
-    (fun x : {x | 0 < x ∧ f x = 0} => (x : ℝ)) fun R =>
-      ((hfin R).preimage Subtype.val_injective.injOn).subset fun x hx =>
-        ⟨x.property.1, hx, x.property.2⟩
-  refine ⟨_, he.strictMono_of_injective (Subtype.val_injective.comp e.injective), ?_⟩
-  rw [e.surjective.range_comp, Subtype.range_coe]
+  obtain ⟨e, hinj, he, hr⟩ :=
+    hinf.exists_injective_monotone_comp_range_eq_of_finite_sep_le id fun R =>
+      (hfin R).subset fun x hx => ⟨hx.1.1, hx.2, hx.1.2⟩
+  exact ⟨e, he.strictMono_of_injective hinj, hr⟩
 
 /-- The positive zeros of `f` are listed in strictly increasing order. -/
 theorem strictMono_positiveZero_add_one : StrictMono fun n => positiveZero f (n + 1) := by

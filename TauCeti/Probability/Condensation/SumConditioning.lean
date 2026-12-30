@@ -39,6 +39,7 @@ letter.
 * `TauCeti.Condensation.isProbabilityMeasure_sumCond` and
   `TauCeti.Condensation.sumCond_eq_zero_iff`: `sumCond μ n k` is a probability measure when
   `0 < sumMass μ n k`, and it is the zero measure exactly when `sumMass μ n k = 0`.
+  `TauCeti.Condensation.isZeroOrProbabilityMeasure_sumCond` is the instance covering both cases.
 * `TauCeti.Condensation.sumCond_map_piCongrLeft`: `sumCond μ n k` is invariant under each
   permutation of the coordinates.
 * `TauCeti.Condensation.sumMass_add`: the convolution identity
@@ -78,6 +79,11 @@ theorem sumMass_def (μ : Measure ℕ) (n k : ℕ) :
     sumMass μ n k = (TauCeti.iidSumLaw μ n).real {k} :=
   (rfl)
 
+@[simp]
+theorem sumMass_nonneg (μ : Measure ℕ) (n k : ℕ) : 0 ≤ sumMass μ n k := by
+  rw [sumMass_def]
+  exact measureReal_nonneg
+
 theorem sumCond_def (μ : Measure ℕ) (n k : ℕ) :
     sumCond μ n k = (wordLaw μ n)[|{w : Fin n → ℕ | (∑ i, w i) = k}] :=
   (rfl)
@@ -98,6 +104,12 @@ theorem sumCond_real_singleton [SigmaFinite μ] (n k : ℕ) (w : Fin n → ℕ) 
       if (∑ i, w i) = k then (∏ i, μ.real {w i}) / sumMass μ n k else 0 := by
   rw [sumCond_def, cond_pi_real_singleton, sumMass_eq_wordLaw_real]
   simp only [mem_ofPred_eq]
+
+/-- The conditioned law `sumCond μ n k` is the zero measure or a probability measure. -/
+instance isZeroOrProbabilityMeasure_sumCond (μ : Measure ℕ) (n k : ℕ) :
+    IsZeroOrProbabilityMeasure (sumCond μ n k) := by
+  rw [sumCond_def]
+  infer_instance
 
 /-- The conditioned law `sumCond μ n k` is a probability measure when `0 < sumMass μ n k`. -/
 theorem isProbabilityMeasure_sumCond {n k : ℕ} (h : 0 < sumMass μ n k) :
