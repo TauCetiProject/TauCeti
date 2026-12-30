@@ -192,13 +192,6 @@ theorem IsWeaklyPrimitive.of_equiv {V' : Type*} [AddCommGroup V'] [Module k V']
     ρ'.IsWeaklyPrimitive :=
   fun _ hH hne _ _ _ _ _ ↦ ⟨fun e' ↦ not_isWeaklyPrimitive_of_equiv_ind hH hne (e.trans e') h⟩
 
-omit [TopologicalSpace G] in
-/-- Induction from a free module can have rank one only from the whole group. -/
-private theorem eq_top_of_finrank_indV_eq_one [Nontrivial k] {H : Subgroup G} {W : Type*}
-    [AddCommGroup W] [Module k W] [Module.Free k W] (σ : Representation k H W)
-    (h : Module.finrank k (IndV H.subtype σ) = 1) : H = ⊤ :=
-  Subgroup.index_eq_one.mp (Nat.eq_one_of_mul_eq_one_right ((finrank_indV σ).symm.trans h))
-
 end CommRing
 
 section Field

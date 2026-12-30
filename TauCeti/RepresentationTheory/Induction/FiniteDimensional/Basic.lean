@@ -5,28 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.RepresentationTheory.FDRep.Basic
-public import TauCeti.RepresentationTheory.Induction.Basic
+public import TauCeti.RepresentationTheory.Induction.Finrank
 public import TauCeti.RepresentationTheory.FiniteIndex
-import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
 /-!
 # Finite-dimensional induced representations
 
-For any subgroup `S` and representation `A` of `S` on a free module over a nontrivial commutative
-ring `k`, induction satisfies `finrank k (Ind_S^G A) = S.index * finrank k A`
-(`Representation.finrank_indV`).
-The direct sum over right cosets (`Representation.IndV.ofCosetFinsupp`) gives this formula
-even at infinite index.
-
-For a finite-index subgroup, induction agrees with coinduction and the direct sum becomes a
-product. Induction on finite-dimensional representations is packaged both objectwise, as
-`indFDRep`, and functorially, as `indFDRepFunctor`. The latter is naturally isomorphic to
-`Rep.indFunctor` under the forgetful functor to `Rep k G`.
+For a finite-index subgroup, induction agrees with coinduction and the direct sum over right
+cosets becomes a finite product. This file constructs induction on finite-dimensional
+representations both objectwise, as `indFDRep`, and functorially, as `indFDRepFunctor`.
+The latter is naturally isomorphic to `Rep.indFunctor` under the forgetful functor to `Rep k G`.
+The dimension formula `TauCeti.finrank_indFDRep` uses the general rank calculation
+`Representation.finrank_indV` from `TauCeti.RepresentationTheory.Induction.Finrank`.
 
 That functor is additive (`indFDRepMap_add`); the general fact it rests on, additivity of induced
 intertwiners along an arbitrary group homomorphism, is `Rep.indMap_add` of
@@ -369,29 +363,11 @@ theorem natCard_ind [S.FiniteIndex] (A : Rep.{max w u} k S) :
 
 end CosetModel
 
-section Dimension
-
 variable [Field k] in
 /-- Induction from a finite-index subgroup preserves finite-dimensionality. -/
 noncomputable instance finiteDimensional_ind [S.FiniteIndex] (A : Rep.{max w u} k S)
     [FiniteDimensional k A] : FiniteDimensional k (Rep.ind S.subtype A) :=
   Representation.finite_indV A.ρ
-
-/-- **The rank of an induced representation.** Inducing a representation on a free module
-multiplies its `finrank` by the subgroup index. Both sides are `0` if the index or the rank is
-infinite; this does not imply that the induced module is zero. -/
-@[simp]
-theorem _root_.Representation.finrank_indV [CommRing k] [Nontrivial k] {W : Type*}
-    [AddCommGroup W] [Module k W] [Module.Free k W] (σ : Representation k S W) :
-    Module.finrank k (Representation.IndV S.subtype σ) = S.index * Module.finrank k W := by
-  let e := LinearEquiv.ofBijective (Representation.IndV.ofCosetFinsupp S.subtype σ)
-    ⟨Representation.IndV.ofCosetFinsupp_injective S.subtype_injective σ,
-      Representation.IndV.ofCosetFinsupp_surjective S.subtype σ⟩
-  rw [← e.finrank_eq, Module.finrank, Module.finrank, rank_finsupp, Cardinal.toNat_mul,
-    Cardinal.toNat_lift, Cardinal.toNat_lift, Cardinal.toNat_mk, S.range_subtype,
-    Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel S), S.index_eq_card]
-
-end Dimension
 
 end Rep
 
