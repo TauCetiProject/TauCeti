@@ -62,8 +62,10 @@ is the local step of Weil reciprocity
 * `TauCeti.Place.ord_norm_of_isFunctionField`: the order-of-a-norm formula for any finite extension
   of an algebraic function field, with no separability hypothesis.
 * `TauCeti.Place.normResidueOrOne_normUnits`: the residue-of-a-norm formula.
-* `TauCeti.Place.normResidueOrOne_map_algebraMap_restrict`: the residue of a function of `F` at a
-  place above `P` is its residue at `P`, so its norm is raised to the relative degree.
+* `TauCeti.Place.residueUnit_map_algebraMap_restrict`: the residue of a function of `F` at a place
+  above `P` is its residue at `P`.
+* `TauCeti.Place.normResidueOrOne_map_algebraMap_restrict`: hence its norm is raised to the relative
+  degree.
 * `TauCeti.Place.normUnits_tameValue_normUnits`: the projection formula for tame values.
 
 ## References
@@ -338,6 +340,21 @@ theorem normResidueOrOne_normUnits (hF : IsFunctionField k F) (P : Place k F)
       (R := P.integers) k F P'.val hS, Equiv.trans_apply, ← h𝔮]
   exact congrArg (· ^ _) (norm_residue_eq_norm_algebraMap_residueField P P'.val hS _ h𝔮 y)
 
+omit [FiniteDimensional F F'] [Algebra.IsIntegral k k'] in
+/-- **The residue of a function of `F` at a place `P'` above `P`** is its residue at `P`, seen in
+the larger residue field: `u(P') = u(P)` for `u ∈ Fˣ` of order zero at `P = P' ∩ F`. -/
+theorem residueUnit_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' : Place k' F') {u : Fˣ}
+    (hu : (P'.restrict k F).ord (u : F) = 0) :
+    P'.residueUnit (Units.map (algebraMap F F' : F →* F') u)
+        (by simp [ord_algebraMap_restrict k F P', hu]) =
+      Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
+        (P'.restrict k F).ResidueField →* P'.ResidueField)
+          ((P'.restrict k F).residueUnit u hu) := by
+  ext
+  simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass,
+    IsLocalRing.ResidueField.algebraMap_residue]
+  exact congrArg (residue P'.integers) (Subtype.ext (coe_algebraMap_integers k F P' ⟨u, _⟩).symm)
+
 /-- **The residue of a function of `F` at a place above `P`** is its residue at `P`, seen in the
 larger residue field, so its norm to `k` is raised to the relative degree: for `u ∈ Fˣ` and a
 place `P'` of `F'`, `N_{k(P')/k} (u(P')) = N_{k(P)/k} (u(P)) ^ f(P' ∣ P)`, both sides being `1`
@@ -352,18 +369,12 @@ theorem normResidueOrOne_map_algebraMap_restrict (P' : Place k F') (u : Fˣ) :
       rw [hord, hu, mul_zero]
     have : IsScalarTower k (P'.restrict k F).ResidueField P'.ResidueField :=
       .of_algebraMap_eq fun c ↦ (algebraMap_residueField_algebraMap (F := F) P' c).symm
-    -- the residue of `u` at `P'` is the image of its residue at the place below
-    have hres : residue P'.integers ⟨_, P'.mem_integers_iff_ord_nonneg.2 hu'.ge⟩ =
-        algebraMap (P'.restrict k F).ResidueField P'.ResidueField
-          (residue (P'.restrict k F).integers
-            ⟨(u : F), (P'.restrict k F).mem_integers_iff_ord_nonneg.2 hu.ge⟩) := by
-      rw [IsLocalRing.ResidueField.algebraMap_residue]
-      rfl
     ext
     rw [normResidueOrOne_of_ord_eq_zero hu, normResidueOrOne_of_ord_eq_zero hu',
-      Units.val_pow_eq_pow_val, coe_normResidue, coe_normResidue, coe_residueUnit, coe_residueUnit,
-      ← Algebra.norm_norm (S := (P'.restrict k F).ResidueField), hres, Algebra.norm_algebraMap,
-      map_pow, relativeDegree_def]
+      Units.val_pow_eq_pow_val, coe_normResidue, coe_normResidue,
+      ← Algebra.norm_norm (S := (P'.restrict k F).ResidueField),
+      residueUnit_map_algebraMap_restrict P' hu, Units.coe_map, MonoidHom.coe_ofClass,
+      Algebra.norm_algebraMap, map_pow, relativeDegree_def]
   · have hu' : P'.ord ((Units.map (algebraMap F F' : F →* F') u : F'ˣ) : F') ≠ 0 := by
       rw [hord]
       exact mul_ne_zero (by exact_mod_cast (ramificationIdx_pos F P').ne') hu
