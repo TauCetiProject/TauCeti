@@ -16,9 +16,10 @@ import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 # Densities of a path for its variation
 
 Let `A` be a process whose path at `ω` is right-continuous and of locally bounded variation, on a
-time axis with a least element which may have gaps, and let `V` be its variation process. Suppose
-that `dA = g dV` along this path, in the sense that `A t - A s = ∫ u in (s, t], g u dV` for all
-`s ≤ t`. If `‖g‖ ≤ 1` almost everywhere for `dV`, then `‖g‖ = 1` almost everywhere.
+time axis with a least element and compact closed intervals, which may have gaps, and let `V` be its
+variation process. Suppose that `dA = g dV` along this path, in the sense that
+`A t - A s = ∫ u in (s, t], g u dV` for all `s ≤ t`. If `‖g‖ ≤ 1` almost everywhere for `dV`, then
+`‖g‖ = 1` almost everywhere.
 
 For a real path, let the density be a sign `K`, with values `1` and `-1`. Then `{K = 1}` and its
 complement form a Hahn decomposition of the path: the positive variation is the restriction of `dV`
@@ -42,7 +43,7 @@ public section
 open Filter MeasureTheory Set TauCeti
 open scoped ENNReal
 
-variable {ι Ω F : Type*} [ConditionallyCompleteLinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+variable {ι Ω F : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [CompactIccSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {A : ι → Ω → F}
 

@@ -26,6 +26,8 @@ Through the point `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a
 
 A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
 by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
+A real function whose increments dominate the norms of those of another function is nondecreasing
+(`TauCeti.monotone_of_norm_sub_le`).
 An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`
 (`TauCeti.eq_zero_of_mul_norm_le_norm`).
 
@@ -155,6 +157,11 @@ theorem norm_sub_le_of_mul_norm_sub_le {V : Type*} [SeminormedAddGroup V]
         rw [norm_sub_rev uh]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
     _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
     _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
+
+/-- A real function `v` with `‖f t - f s‖ ≤ v t - v s` for all `s ≤ t` is nondecreasing. -/
+theorem monotone_of_norm_sub_le {ι E : Type*} [Preorder ι] [SeminormedAddGroup E]
+    {f : ι → E} {v : ι → ℝ} (h : ∀ s t, s ≤ t → ‖f t - f s‖ ≤ v t - v s) : Monotone v :=
+  fun s t hst ↦ sub_nonneg.1 ((norm_nonneg _).trans (h s t hst))
 
 /-- An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`. -/
 theorem eq_zero_of_mul_norm_le_norm {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]

@@ -11,7 +11,7 @@ public import TauCeti.Order.LeftStep
 
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
-import TauCeti.MeasureTheory.Integral.Average.Tendsto
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Measure.Stieltjes.Differentiation
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.BoundedDensity
 
@@ -25,18 +25,17 @@ locally bounded variation and its accumulated variation `v`. If `F` has the Rado
 then `f` has a density `h` for the Stieltjes measure `dv`, bounded by one:
 `f t - f s = ∫ u in (s, t], h u dv`.
 
-The density is a derivative. For `dv`-almost every `t`, the difference quotients
-`(v t - v s)⁻¹ • (f t - f s)` converge to `h t` as `s` increases to `t`, and the quotient at the
-immediate predecessor of `t`, if there is one, equals `h t`. So `h` can be computed along the left
-steps of finite sets of times which fill the time axis. This form is the one used for processes: the
-quotients of two strongly predictable processes along a fixed sequence of finite sets are strongly
-predictable, so that the densities of all the paths can be chosen as one strongly predictable
-process.
+The density is a derivative, by the results of
+`TauCeti/MeasureTheory/Measure/Stieltjes/Differentiation.lean`. For `dv`-almost every `t`, the
+difference quotients `(v t - v s)⁻¹ • (f t - f s)` converge to `h t` as `s` increases to `t`, and
+the quotient at the immediate predecessor of `t`, if there is one, equals `h t`. So `h` can be
+computed along the left steps of finite sets of times which fill the time axis. This form is the one
+used for processes: the quotients of two strongly predictable processes along a fixed sequence of
+finite sets are strongly predictable, so that the densities of all the paths can be chosen as one
+strongly predictable process.
 
 ## Main results
 
-* `Monotone.ae_tendsto_inv_smul_sub_nhdsLT`, `Monotone.ae_inv_smul_sub_eq_of_covBy`: a function with
-  a density `h` for `dv` has the derivative `h` from the left, almost everywhere.
 * `TauCeti.HasRNP.exists_setIntegral_Ioc_stieltjesMeasureOfMono_eq_sub`: existence of the density.
 * `TauCeti.HasRNP.setIntegral_Ioc_eq_sub_of_tendsto_leftStep`: every limit of difference quotients
   along left steps is a density.
@@ -65,84 +64,7 @@ variable {ι F : Type*} [ConditionallyCompleteLinearOrder ι] [OrderBot ι] [Top
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f h : ι → F} {v : ι → ℝ}
 
-namespace Monotone
-
-/-- Let `v` be nondecreasing and right-continuous. If `f` has a density `h` for the Stieltjes
-measure of `v`, then at almost every time `t` with an immediate predecessor `p`, the quotient
-`(v t - v p)⁻¹ • (f t - f p)` is `h t`. Closed intervals need not be compact. -/
-theorem ae_inv_smul_sub_eq_of_covBy {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-    [CompleteSpace F] {f h : ι → F} {v : ι → ℝ} (hv : Monotone v) (hv_rc : IsRightContinuous v)
-    (hf : ∀ s t, s ≤ t → ∫ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = f t - f s) :
-    ∀ᵐ t ∂stieltjesMeasureOfMono v, ∀ p, p ⋖ t → (v t - v p)⁻¹ • (f t - f p) = h t := by
-  filter_upwards [ae_setAverage_Ioc_eq_of_covBy (μ := stieltjesMeasureOfMono v) h] with t ht p hp
-  have hmass : (stieltjesMeasureOfMono v).real (Ioc p t) = v t - v p := by
-    rw [hp.Ioc_eq, measureReal_def, hv.stieltjesMeasureOfMono_singleton_of_covBy hv_rc hp,
-      ENNReal.toReal_ofReal (sub_nonneg.2 (hv hp.le))]
-  rw [← ht p hp, setAverage_eq, hf p t hp.le, hmass]
-
-omit [OrderBot ι] in
-/-- If `f` has a density for the Stieltjes measure of `v`, its difference quotients are averages. -/
-private theorem setAverage_Ioc_eq_inv_smul_sub (hv : Monotone v) (hv_rc : IsRightContinuous v)
-    (hf : ∀ s t, s ≤ t → ∫ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = f t - f s) {s t : ι}
-    (hst : s ≤ t) :
-    ⨍ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = (v t - v s)⁻¹ • (f t - f s) := by
-  rw [setAverage_eq, hf s t hst, hv.measureReal_stieltjesMeasureOfMono_Ioc hv_rc hst]
-
-/-- **Derivative from the left with respect to a clock.** Let `v` be nondecreasing and
-right-continuous. If `f` has a locally integrable density `h` for the Stieltjes measure of `v`, then
-at almost every time `t` the quotients `(v t - v s)⁻¹ • (f t - f s)` converge to `h t` as `s`
-increases to `t`. -/
-theorem ae_tendsto_inv_smul_sub_nhdsLT [CompleteSpace F] (hv : Monotone v)
-    (hv_rc : IsRightContinuous v) (hh : LocallyIntegrable h (stieltjesMeasureOfMono v))
-    (hf : ∀ s t, s ≤ t → ∫ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = f t - f s) :
-    ∀ᵐ t ∂stieltjesMeasureOfMono v,
-      Tendsto (fun s ↦ (v t - v s)⁻¹ • (f t - f s)) (𝓝[<] t) (𝓝 (h t)) := by
-  have h1 := hv.stieltjesMeasureOfMono_eq_toMeasure hv_rc
-  have h2 := (StieltjesFunction.ofMonotone hv hv_rc).ae_tendsto_setAverage_Ioc_nhdsLT (h1 ▸ hh)
-  rw [← h1] at h2
-  filter_upwards [h2] with t ht
-  refine ht.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with s hs
-  exact hv.setAverage_Ioc_eq_inv_smul_sub hv_rc hf (le_of_lt hs)
-
-/-- If two functions agree up to time `b`, so do their densities, almost everywhere. -/
-private theorem ae_eq_of_eqOn_Iic [CompleteSpace F] (hv : Monotone v) (hv_rc : IsRightContinuous v)
-    {f' h' : ι → F} {b : ι} (hh : LocallyIntegrable h (stieltjesMeasureOfMono v))
-    (hh' : LocallyIntegrable h' (stieltjesMeasureOfMono v))
-    (hf : ∀ s t, s ≤ t → ∫ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = f t - f s)
-    (hf' : ∀ s t, s ≤ t → ∫ u in Ioc s t, h' u ∂stieltjesMeasureOfMono v = f' t - f' s)
-    (hff' : EqOn f f' (Iic b)) :
-    ∀ᵐ t ∂stieltjesMeasureOfMono v, t ≤ b → h t = h' t := by
-  filter_upwards [hv.ae_tendsto_inv_smul_sub_nhdsLT hv_rc hh hf,
-    hv.ae_tendsto_inv_smul_sub_nhdsLT hv_rc hh' hf', hv.ae_inv_smul_sub_eq_of_covBy hv_rc hf,
-    hv.ae_inv_smul_sub_eq_of_covBy hv_rc hf',
-    measure_eq_zero_iff_ae_notMem.1 (stieltjesMeasureOfMono_singleton_bot v)]
-    with t ht ht' hp hp' hbot htb
-  by_cases hcov : ∃ p, p ⋖ t
-  · obtain ⟨p, hpt⟩ := hcov
-    rw [← hp p hpt, ← hp' p hpt, hff' htb, hff' (hpt.le.trans htb)]
-  · have : (𝓝[<] t).NeBot := ⟨fun h0 ↦ (nhdsLT_eq_bot_iff.1 h0).elim
-      (fun h ↦ hbot (isBot_iff_eq_bot.1 h)) hcov⟩
-    refine tendsto_nhds_unique ht (ht'.congr' ?_)
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    rw [hff' htb, hff' ((le_of_lt hs).trans htb)]
-
-end Monotone
-
 namespace TauCeti
-
-omit [OrderBot ι] [NormedSpace ℝ F] in
-/-- A bounded strongly measurable function is locally integrable for a Stieltjes measure. -/
-private theorem locallyIntegrable_stieltjesMeasureOfMono (hm : StronglyMeasurable h)
-    (h1 : ∀ t, ‖h t‖ ≤ 1) : LocallyIntegrable h (stieltjesMeasureOfMono v) :=
-  (locallyIntegrable_const (1 : ℝ)).mono hm.aestronglyMeasurable
-    (.of_forall fun t ↦ by simpa using h1 t)
-
-/-- A function whose increments dominate those of another function is nondecreasing. -/
-private theorem monotone_of_norm_sub_le {ι F : Type*} [Preorder ι] [SeminormedAddGroup F]
-    {f : ι → F} {v : ι → ℝ} (hfv : ∀ s t, s ≤ t → ‖f t - f s‖ ≤ v t - v s) : Monotone v :=
-  fun s t hst ↦ sub_nonneg.1 ((norm_nonneg _).trans (hfv s t hst))
 
 namespace HasRNP
 
@@ -190,14 +112,18 @@ theorem exists_setIntegral_Ioc_stieltjesMeasureOfMono_eq_sub (hF : HasRNP F)
   obtain ⟨b, hbm, hb⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
   choose h hm h1 hint using fun n ↦ hF.exists_setIntegral_Ioc_eq_sub_min hv_rc hfv (b n)
   have hloc (n : ℕ) : LocallyIntegrable (h n) (stieltjesMeasureOfMono v) :=
-    locallyIntegrable_stieltjesMeasureOfMono (hm n) (h1 n)
+    (memLp_top_of_bound (hm n).aestronglyMeasurable 1 (.of_forall (h1 n))).locallyIntegrable le_top
   -- The densities for two horizons agree almost everywhere up to the smaller one.
   have key : ∀ᵐ t ∂stieltjesMeasureOfMono v, ∀ n m, n ≤ m → t ≤ b n → h m t = h n t := by
     refine ae_all_iff.2 fun n ↦ ae_all_iff.2 fun m ↦ ?_
     by_cases hnm : n ≤ m
-    · filter_upwards [hv.ae_eq_of_eqOn_Iic hv_rc (hloc m) (hloc n) (hint m) (hint n) (b := b n)
-        fun t ht ↦ by simp [min_eq_left (mem_Iic.1 ht),
-          min_eq_left ((mem_Iic.1 ht).trans (hbm hnm))]] with t ht _ using ht
+    · have hμ := hv.stieltjesMeasureOfMono_eq_toMeasure hv_rc
+      have huniq := StieltjesFunction.ae_eq_on_Iic_of_forall_setIntegral_Ioc_eq
+        (.ofMonotone hv hv_rc) (hμ ▸ hloc m) (hμ ▸ hloc n) (b := b n) fun s t hst ht ↦ by
+          rw [← hμ, hint m s t hst, hint n s t hst, min_eq_left ht, min_eq_left (hst.trans ht),
+            min_eq_left (ht.trans (hbm hnm)), min_eq_left ((hst.trans ht).trans (hbm hnm))]
+      rw [← hμ] at huniq
+      filter_upwards [huniq] with t ht _ using ht
     · exact .of_forall fun t h ↦ absurd h hnm
   set g : ι → F := fun t ↦ limUnder atTop (h · t)
   have hg : StronglyMeasurable g := StronglyMeasurable.limUnder hm
@@ -231,7 +157,8 @@ theorem setIntegral_Ioc_eq_sub_of_tendsto_leftStep (hF : HasRNP F)
   have := hF.completeSpace
   have hv := monotone_of_norm_sub_le hfv
   obtain ⟨h, hm, h1, hint⟩ := hF.exists_setIntegral_Ioc_stieltjesMeasureOfMono_eq_sub hv_rc hfv
-  have hloc := locallyIntegrable_stieltjesMeasureOfMono (v := v) hm h1
+  have hloc : LocallyIntegrable h (stieltjesMeasureOfMono v) :=
+    (memLp_top_of_bound hm.aestronglyMeasurable 1 (.of_forall h1)).locallyIntegrable le_top
   rw [← hint s t hst]
   refine setIntegral_congr_ae measurableSet_Ioc ?_
   filter_upwards [hv.ae_tendsto_inv_smul_sub_nhdsLT hv_rc hloc hint,

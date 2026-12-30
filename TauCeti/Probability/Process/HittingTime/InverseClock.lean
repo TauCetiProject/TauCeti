@@ -102,8 +102,9 @@ theorem Function.isRightContinuous_hittingAfter_Ioi [TopologicalSpace ι] [Order
 infinite it is given an arbitrary value. -/
 theorem Function.measurable_untopA_hittingAfter_Ioi [Nonempty ι] [TopologicalSpace ι]
     [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-    [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α] [MeasurableSpace α] [BorelSpace α]
-    (A : ι → α) (t₀ : ι) : Measurable fun s ↦ (hittingAfter A (Ioi s) t₀).untopA :=
+    [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] (A : ι → α) (t₀ : ι) :
+    Measurable fun s ↦ (hittingAfter A (Ioi s) t₀).untopA :=
   (monotone_hittingAfter_Ioi A t₀).measurable.untopA
 
 section FirstPassage

@@ -28,9 +28,11 @@ Continuity at a point also makes the average norm of the deviation over shrinkin
 zero, for any measure, and upper semicontinuity at a point bounds the limit superior of the averages
 of an extended nonnegative function over shrinking balls by its value there.
 
-On a linear order, the averages over the intervals `(s, t]` converge to the value at `t` as `s`
-increases to `t`, if `t` is an atom. If `t` has an immediate predecessor `p` then `(p, t] = {t}`,
-and the average over `(p, t]` is the value at `t` for almost every such `t`.
+On a linear order, let `h` be integrable on an interval `(a, t]` of finite measure, with `a < t`.
+If `{t}` has positive mass, then the averages of `h` over the intervals `(s, t]` converge to its
+average over `{t}` as `s` increases to `t`. For values in a complete space this average is `h t`.
+For a σ-finite measure and almost every `t`, if `t` has an immediate predecessor `p`, then
+`(p, t] = {t}` and the average of `h` over `(p, t]` is `h t`, with no integrability assumption.
 
 ## Main results
 
@@ -48,10 +50,11 @@ and the average over `(p, t]` is the value at `t` for almost every such `t`.
 * `TauCeti.tendsto_measureReal_inter_of_monotone`, `TauCeti.tendsto_setAverage_inter_of_monotone`:
   along an increasing sequence of sets covering `s`, the measures of and averages over the pieces
   of `s` converge to those over `s`.
-* `MeasureTheory.setAverage_singleton`: the average over an atom is the value there.
 * `MeasureTheory.IntegrableOn.tendsto_setAverage_Ioc_nhdsLT`: convergence of the averages over
-  `(s, t]` at an atom `t`.
-* `MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`: the average over `(p, t]` when `t` covers `p`.
+  `(s, t]` to the average over `{t}`, for a function integrable on some `(a, t]` of finite measure
+  and `{t}` of positive mass.
+* `MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`: for a σ-finite measure, the average over `(p, t]`
+  is the value at `t`, for almost every `t` with an immediate predecessor `p`.
 -/
 
 public section
@@ -142,21 +145,14 @@ open scoped ENNReal Topology
 variable {R E : Type*} [MeasurableSpace R] {μ : Measure R} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {h : R → E} {a t : R}
 
-/-- The average over an atom of finite mass is the value there. -/
-theorem setAverage_singleton [MeasurableSingletonClass R] [CompleteSpace E] (h : R → E)
-    (h0 : μ {t} ≠ 0) (htop : μ {t} ≠ ∞) : ⨍ u in {t}, h u ∂μ = h t := by
-  rw [setAverage_eq, integral_singleton, smul_smul,
-    inv_mul_cancel₀ ((measureReal_ne_zero_iff htop).2 h0), one_smul]
-
-variable [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [SecondCountableTopology R]
-  [BorelSpace R]
+variable [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [OpensMeasurableSpace R]
 
 /-- **Averages over `(s, t]` at an atom.** If `h` is integrable on an interval `(a, t]` of finite
 measure and `t` is an atom, then the averages of `h` over `(s, t]` converge to its average over
 `{t}` as `s` increases to `t`. In a complete space the limit is `h t`, by
 `MeasureTheory.setAverage_singleton`. -/
-theorem IntegrableOn.tendsto_setAverage_Ioc_nhdsLT (hh : IntegrableOn h (Ioc a t) μ) (hat : a < t)
-    (hfin : μ (Ioc a t) ≠ ∞) (h0 : μ {t} ≠ 0) :
+theorem IntegrableOn.tendsto_setAverage_Ioc_nhdsLT [FirstCountableTopology R]
+    (hh : IntegrableOn h (Ioc a t) μ) (hat : a < t) (hfin : μ (Ioc a t) ≠ ∞) (h0 : μ {t} ≠ 0) :
     Tendsto (fun s ↦ ⨍ u in Ioc s t, h u ∂μ) (𝓝[<] t) (𝓝 (⨍ u in {t}, h u ∂μ)) := by
   have htop : μ {t} ≠ ∞ :=
     measure_ne_top_of_subset (singleton_subset_iff.2 (right_mem_Ioc.2 hat)) hfin
@@ -174,9 +170,10 @@ theorem IntegrableOn.tendsto_setAverage_Ioc_nhdsLT (hh : IntegrableOn h (Ioc a t
     filter_upwards [Ioo_mem_nhdsLT hat] with s hs
     rw [sub_eq_iff_eq_add', setIntegral_Ioc_add_setIntegral_Ioc hs.1.le hs.2.le hh]
 
-/-- **Averages over the gaps of a linear order.** For almost every point `t`, if `t` has an
-immediate predecessor `p`, then the average of `h` over `(p, t] = {t}` is `h t`. -/
-theorem ae_setAverage_Ioc_eq_of_covBy [SigmaFinite μ] [CompleteSpace E] (h : R → E) :
+/-- **Averages over the gaps of a linear order.** Let `μ` be σ-finite. For almost every point `t`,
+if `t` has an immediate predecessor `p`, then the average of `h` over `(p, t] = {t}` is `h t`. -/
+theorem ae_setAverage_Ioc_eq_of_covBy [SecondCountableTopology R] [SigmaFinite μ] [CompleteSpace E]
+    (h : R → E) :
     ∀ᵐ t ∂μ, ∀ p, p ⋖ t → ⨍ u in Ioc p t, h u ∂μ = h t := by
   have hnull : μ ({t | 𝓝[<] t = ⊥} ∩ {t | μ {t} = 0}) = 0 :=
     (measure_null_iff_singleton (countable_setOfPred_isolated_left.mono inter_subset_left)).2
