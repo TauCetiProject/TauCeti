@@ -55,6 +55,9 @@ dual.
 * `MeasureTheory.Measure.ext_of_forall_integral_circle_zpow_eq`,
   `MeasureTheory.Measure.ext_of_forall_integral_circle_pow_eq`: a finite measure on the circle is
   determined by its moments, so the measure in Herglotz's theorem is unique.
+* `MeasureTheory.FiniteMeasure.tendsto_iff_forall_integral_circle_pow_tendsto`: finite measures on
+  the circle converge weakly to a finite measure `μ` if and only if their moments converge to those
+  of `μ`.
 
 ## References
 
@@ -308,6 +311,29 @@ theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_circle_pow_eq {μ ν
   obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
   · simpa using h n
   · rw [hneg, hneg, h]
+
+/-- **Weak convergence on the circle from the moments.** Finite measures on the circle converge
+weakly to a finite measure `μ` if and only if each moment `∫ zⁿ dμᵢ(z)`, `n : ℕ`, converges to
+that of `μ`. The moment `n = 0` is the total mass, and those of negative order are the complex
+conjugates. -/
+theorem _root_.MeasureTheory.FiniteMeasure.tendsto_iff_forall_integral_circle_pow_tendsto
+    {ι : Type*} {l : Filter ι} {μs : ι → FiniteMeasure Circle} {μ : FiniteMeasure Circle} :
+    Tendsto μs l (𝓝 μ) ↔ ∀ n : ℕ,
+      Tendsto (fun i ↦ ∫ z : Circle, (z : ℂ) ^ n ∂(μs i : Measure Circle)) l
+        (𝓝 (∫ z : Circle, (z : ℂ) ^ n ∂(μ : Measure Circle))) := by
+  have hcont (n : ℕ) : Continuous fun ν : FiniteMeasure Circle ↦
+      ∫ z : Circle, (z : ℂ) ^ n ∂(ν : Measure Circle) :=
+    FiniteMeasure.continuous_integral_of_continuous_of_compactSpace (by fun_prop)
+  refine ⟨fun h n ↦ ((hcont n).tendsto μ).comp h, fun h ↦
+    FiniteMeasure.tendsto_of_forall_tendsto_of_separating hcont (fun ν hν ↦
+      FiniteMeasure.toMeasure_injective (Measure.ext_of_forall_integral_circle_pow_eq hν)) ?_ h⟩
+  -- The mass is the moment of order `0`.
+  have hmass (ν : FiniteMeasure Circle) :
+      (ν.mass : ℝ) = (∫ z : Circle, (z : ℂ) ^ 0 ∂(ν : Measure Circle)).re := by
+    simp [Measure.real_def, ← FiniteMeasure.ennreal_mass]
+  refine Tendsto.isBoundedUnder_le (a := μ.mass) (NNReal.tendsto_coe.1 ?_)
+  simp only [hmass]
+  exact (continuous_re.tendsto _).comp (h 0)
 
 end Pontryagin
 

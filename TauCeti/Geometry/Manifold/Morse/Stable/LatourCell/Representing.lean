@@ -9,9 +9,11 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Coefficients
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FundamentalChainSystem
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Coefficients
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Prod
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
 # Fundamental classes of the Latour cells and representing cell chain systems
@@ -51,8 +53,6 @@ coefficients for oriented cells.
   (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`). The faces of the
   boundaries are those of `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face`, and the
   assembly is `TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`.
-* The twisting chain system exists in every index difference
-  (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`).
 * **With integral coefficients** the fundamental classes are those of orientations `τ x` of the
   unbroken half-trajectories, and the local generators are no longer unique, so the faces must
   carry the right orientations. If along the interior of each face `L(x, y) × Ū(y)` the product of
@@ -72,6 +72,27 @@ coefficients for oriented cells.
 
 The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGradient`.
 
+**Twisting chain systems extending to the Latour cells.** A twisting chain system `S` on the
+trajectory spaces `L(x, y)` **extends to the Latour cells**
+(`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`) when some cell chain system over `S`
+represents fundamental classes of the Latour cells relative to their boundaries. The boundary of the
+chain of `Ū(x)` is then the sum of the products of the chains of `S` on `L(x, y)` with the chains of
+the smaller cells `Ū(y)`. This is the condition on `S` under which the DG Morse complex computes the
+homology of the total space of a fibration, stated without a choice of the classes and of the cell
+chains.
+
+For a Morse–Smale pseudo-gradient and countably many levels which avoid the critical values and are
+dense between them, when `1` is the only unit of the ring, as in `ZMod 2`, every `S` representing
+the fundamental classes of the trajectory spaces
+(`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses`) extends to the Latour cells
+(`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.extendsToLatourCells`). Over other
+rings this fails, because fundamental classes can be chosen with the wrong signs. For the height
+function on the circle, with one maximum `x` and one minimum `y`, the space `L(x, y)` has two
+points, and over `ℤ` a fundamental class gives each of them a sign, `1` or `-1`, chosen freely. The
+cell `Ū(x)` is a closed interval with these two points as its ends, so the boundary of a fundamental
+chain gives them opposite signs, and `S` extends to the Latour cells only if its two signs are
+opposite (`TauCeti.Geometry.Manifold.Morse.DG.Circle.Extension`).
+
 ## Main results
 
 * `IsMorseSmale.existsUnique_isFundamentalClassRel_morseLatourCell`: over a commutative ring whose
@@ -83,12 +104,18 @@ The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGr
   augmentation `1` in index `0` when `1` is the only unit.
 * `IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`: representing cell
   chain systems over a representing twisting chain system.
+* `TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`: some cell chain system over a given
+  twisting chain system represents fundamental classes of the Latour cells. It holds for every
+  representing twisting chain system when `1` is the only unit
+  (`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.extendsToLatourCells`).
 * `IsMorseSmale.exists_cellChainSystem_isRepresenting_of_boundaryOrientation`: integral
   representing cell chain systems of oriented Latour cells over an integral representing twisting
   chain system, changed to any commutative ring.
 * `exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_boundaryOrientation`, in
   `IsMorseSmale`: integral representing twisting and cell chain systems of oriented trajectory
   spaces and Latour cells, changed to any commutative ring.
+* `TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells.mapRingHom`: extending to the Latour cells
+  is preserved by change of coefficients, for a Morse–Smale pseudo-gradient and levels as above.
 
 ## References
 
@@ -111,6 +138,68 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
+
+/-! ### Chain systems extending to the Latour cells -/
+
+section ExtendsToLatourCells
+
+universe u
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type u}
+  (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ}
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  [Fintype (criticalPoints 𝓘(ℝ, E) f)] {k : Type u} [CommRing k]
+
+/-- A twisting chain system `S` on the compactified trajectory spaces of a Morse function
+**extends to the Latour cells** if some cell chain system over `S` represents fundamental classes of
+the Latour cells `Ū(x)` relative to their boundaries: chains of the cells which generate the local
+homology at every unbroken half-trajectory, and whose boundaries are the sums of the products of the
+chains of `S` with the chains of the smaller cells.
+
+When `1` is the only unit of `k`, every chain system representing the fundamental classes of the
+trajectory spaces has this property (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
+`RepresentsFundamentalClasses.extendsToLatourCells`). Over `ℤ` it says that the orientations of the
+trajectory spaces come from orientations of the unstable manifolds. -/
+def ExtendsToLatourCells (S : TwistingChainSystem
+    (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+    (hX.morseBrokenTrajectorySpaceComp hc) k) :
+    Prop :=
+  ∃ ν : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+      ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+        (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology
+        (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat,
+    (∀ x, IsFundamentalClassRel (ν x)) ∧
+    ∃ Γ : CellChainSystem
+        (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+        (hX.morseLatourCellComp hc) S,
+      CellChainSystem.IsRepresenting
+        (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+        (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν
+
+/-- A twisting chain system extends to the Latour cells when some cell chain system over it
+represents a family of fundamental classes of the cells relative to their boundaries. -/
+theorem extendsToLatourCells_iff {S : TwistingChainSystem
+    (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+    (hX.morseBrokenTrajectorySpaceComp hc) k} :
+    hX.ExtendsToLatourCells hc S ↔ ∃ ν : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+        ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+          (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology
+          (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat,
+      (∀ x, IsFundamentalClassRel (ν x)) ∧
+      ∃ Γ : CellChainSystem
+          (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+          (hX.morseLatourCellComp hc) S,
+        CellChainSystem.IsRepresenting
+          (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+          (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν :=
+  Iff.rfl
+
+end ExtendsToLatourCells
 
 namespace IsMorseSmale
 
@@ -396,13 +485,12 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
 
 /-- **Representing cell chain systems on the Latour cells.** Let `k` be a commutative ring whose
 only unit is `1`, such as `ZMod 2`, and let `S` be a twisting chain system on the trajectory spaces
-representing their fundamental classes relative to the boundaries `μ x y`, as the chain systems of
-`exists_isRepresenting_of_subsingleton_units` do. Then every Latour cell has a fundamental class
-`ν x` relative to its boundary, and some cell chain system over `S` represents these classes: its
-chains are fundamental chains of the cells relative to their boundaries, whose boundaries are the
-sums of the products of the chains of `S` with the chains of the smaller cells
-(Barraud–Damian–Humilière–Oancea, Chapter 7, the existence of the representing chains of the Latour
-cells). -/
+representing their fundamental classes relative to the boundaries `μ x y`. Then every Latour cell
+has a fundamental class `ν x` relative to its boundary, and some cell chain system over `S`
+represents these classes: its chains are fundamental chains of the cells relative to their
+boundaries, whose boundaries are the sums of the products of the chains of `S` with the chains of
+the smaller cells (Barraud–Damian–Humilière–Oancea, Chapter 7, the existence of the representing
+chains of the Latour cells). -/
 theorem exists_cellChainSystem_isRepresenting_of_subsingleton_units [Countable ι]
     [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] [Subsingleton kˣ]
     {μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -435,6 +523,20 @@ theorem exists_cellChainSystem_isRepresenting_of_subsingleton_units [Countable �
     (fun _ _ ↦ by rw [Subtype.range_coe, compl_compl])
     (fun _ ↦ by rw [Subtype.range_coe, compl_compl])
     hμ hS
+
+/-- **Representing chain systems extend to the Latour cells when `1` is the only unit** of the
+coefficients `k`, such as for `ZMod 2`: the packaged form
+`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells` of
+`exists_cellChainSystem_isRepresenting_of_subsingleton_units`. -/
+theorem _root_.TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.extendsToLatourCells
+    [Countable ι] [Fintype (criticalPoints 𝓘(ℝ, E) f)] {k : Type} [CommRing k] [Subsingleton kˣ]
+    {S : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+      (hX.morseBrokenTrajectorySpaceComp hc) k}
+    (hS : hX.RepresentsFundamentalClasses hc S) : hX.ExtendsToLatourCells hc S :=
+  let ⟨_, hμ, hSμ⟩ := (hX.representsFundamentalClasses_iff hc).1 hS
+  h.exists_cellChainSystem_isRepresenting_of_subsingleton_units hf hc hdense k hμ hSμ
 
 /-! ### Integral representing cell chain systems -/
 
@@ -894,6 +996,39 @@ theorem exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_bound
 end Integral
 
 end IsMorseSmale
+
+/-- **Extending to the Latour cells is preserved by change of coefficients.** For a Morse–Smale
+pseudo-gradient and countably many levels which avoid the critical values and are dense between
+them, if a twisting chain system `S` over `k` extends to the Latour cells, then so does its change
+of coefficients along every ring homomorphism `φ : k →+* k'`: the images of the cell chains
+represent the images of the fundamental classes, which are again fundamental classes. -/
+theorem ExtendsToLatourCells.mapRingHom.{u}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+    [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+    {ι : Type u} [Countable ι] {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ}
+    {hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x} [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+    {k k' : Type u} [CommRing k] [CommRing k'] {S : TwistingChainSystem
+      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+      (hX.morseBrokenTrajectorySpaceComp hc) k}
+    (hS : hX.ExtendsToLatourCells hc S) (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    (φ : k →+* k') : hX.ExtendsToLatourCells hc (S.mapRingHom φ) := by
+  obtain ⟨ν, hν, Γ, hΓ⟩ := (hX.extendsToLatourCells_iff hc).1 hS
+  refine (hX.extendsToLatourCells_iff hc).2
+    ⟨_, fun x ↦ ?_, Γ.mapRingHom φ, hΓ.mapRingHom φ⟩
+  -- The unbroken half-trajectories are open in the cell and charted on `ℝ^(ind x)`, here in the
+  -- universe of the cell.
+  obtain ⟨C⟩ := hX.nonempty_chartedSpace_compl_morseLatourCellBoundary (c := c) hf x
+  let := ChartedSpace.ofFinrankEq (𝕜 := ℝ)
+    (E := EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
+    (E' := EuclideanSpace ℝ (ULift.{u} (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))))
+    ↥(hX.morseLatourCellBoundary c x)ᶜ
+    (by rw [finrank_euclideanSpace_ulift_fin, finrank_euclideanSpace_fin])
+  exact (hν x).cubicalHomologyMapRingHom
+    ((finrank_euclideanSpace_ulift_fin _).trans (Int.toNat_natCast _).symm)
+    (h.isClosed_morseLatourCellBoundary hc hf (hdense x)).isOpen_compl.isOpenEmbedding_subtypeVal
+    (by rw [Subtype.range_coe]) φ
 
 end IsAdaptedPseudoGradient
 
