@@ -69,13 +69,13 @@ private theorem eLorentzNorm_sum_Ioc_le_of_weak_hardy {q K : ℝ≥0∞}
   exact hK hab hu (fun j hj ↦ (hua j hj).trans (hua a le_rfl).symm) hub huq
 
 /-- **The maximal transform estimate with a predictable majorant.** Let the orbits of `z` be
-measurable for the tail σ-algebra and those of each `v j` at time `j - 1`, and let `1 ≤ q < ∞`.
-Suppose that the transform satisfies the weak Hardy bound `‖T g‖_{q, ∞} ≤ K ‖g★‖_q` for every
-martingale on a cover `g` that is constant up to a time `a'` and from a time `b' ≥ a'` on, with
-`g b' ∈ L^q`. Let `f` be a martingale on a cover that is almost everywhere constant up to time `a`
-and has a level in `Lʳ`, `1 ≤ r < ∞`, and let `w j` be an `ℱ (j - 1)`-measurable majorant of
-`‖f j - f (j - 1)‖` for `a < j ≤ b`. Then, for `0 < p < ∞`, the maximal functions over the window
-`[a, b]` satisfy
+strongly measurable for the tail σ-algebra and those of each `v j` strongly `ℱ (j - 1)`-measurable,
+and let `1 ≤ q < ∞`. Suppose that the transform satisfies the weak Hardy bound
+`‖T g‖_{q, ∞} ≤ K ‖g★‖_q` for every martingale on a cover `g` that is constant up to a time `a'` and
+from a time `b' ≥ a'` on, with `g b' ∈ L^q`. Let `f` be a martingale on a cover that is almost
+everywhere constant up to time `a` and has a level in `Lʳ`, `1 ≤ r < ∞`, and let `w j` be an
+`ℱ (j - 1)`-measurable majorant of `‖f j - f (j - 1)‖` for `a < j ≤ b`. Then, for `0 < p < ∞`, the
+maximal functions over the window `[a, b]` satisfy
 
 `‖T★f‖_p ≤ 2 ^ (1 / p + 1 / q) (3 e + 1) (1 + p / q) K ‖max (f★, w★)‖_p`.
 
