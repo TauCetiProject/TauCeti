@@ -38,6 +38,8 @@ numerator of degree less than that of the denominator, with error at most `2ε`.
 
 * `TauCeti.expDecayError_le`: every admissible bound bounds the error from above; poles on
   `[0, ∞)` need not be excluded by hand.
+* `TauCeti.expDecayError_le_of_eval_div`: the same for a quotient of polynomials that need not be
+  in lowest terms.
 * `TauCeti.le_expDecayError`: a common lower bound of the admissible bounds bounds the error.
 * `TauCeti.expDecayError_nonneg`, `TauCeti.expDecayError_le_one`: `0 ≤ E_{mn} ≤ 1`.
 * `TauCeti.expDecayError_anti`: `E_{mn}` decreases in `m` and in `n`.
@@ -139,6 +141,45 @@ theorem expDecayError_le {m n : ℕ} {ε : ℝ} {r : RatFunc ℝ} (hm : r.num.na
     expDecayError m n ≤ ε :=
   csInf_le ⟨0, fun _ hε ↦ hε.1⟩ ⟨(abs_nonneg _).trans (hr 0 le_rfl), r, hm, hn,
     fun _ ↦ eval_denom_ne_zero_of_abs_exp_neg_sub_le hr, hr⟩
+
+/-- If a quotient `p / q` of polynomials of degrees at most `m` and `n`, not necessarily in lowest
+terms, approximates `e^{-x}` within `ε` on `[0, ∞)`, then `E_{mn}(e^{-x}) ≤ ε`. The quotient takes
+the junk value `0` at zeros of `q`. -/
+theorem expDecayError_le_of_eval_div {m n : ℕ} {ε : ℝ} {p q : ℝ[X]} (hp : p.natDegree ≤ m)
+    (hq : q.natDegree ≤ n) (h : ∀ x : ℝ, 0 ≤ x → |Real.exp (-x) - p.eval x / q.eval x| ≤ ε) :
+    expDecayError m n ≤ ε := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · exact expDecayError_le (r := 0) (by simp) (by simp) (by simpa using h)
+  rcases eq_or_ne q 0 with rfl | hq0
+  · exact expDecayError_le (r := 0) (by simp) (by simp) (by simpa using h)
+  set r : RatFunc ℝ := algebraMap ℝ[X] (RatFunc ℝ) p / algebraMap ℝ[X] (RatFunc ℝ) q
+  have hdvd : r.denom ∣ q := RatFunc.denom_div_dvd p q
+  refine expDecayError_le ((natDegree_le_of_dvd (RatFunc.num_div_dvd p hq0) hp0).trans hp)
+    ((natDegree_le_of_dvd hdvd hq0).trans hq) fun x hx ↦ ?_
+  -- Off the zeros of `q` the two quotients agree, so `|e^{-y} d(y) - p₀(y)| ≤ ε |d(y)|` for the
+  -- numerator `p₀` and the denominator `d` of `r`; let `y` tend to `x` from the right.
+  have hbound : ∀ᶠ y in 𝓝[>] x,
+      |Real.exp (-y) * r.denom.eval y - r.num.eval y| ≤ ε * |r.denom.eval y| := by
+    filter_upwards [(eventually_eval_ne_zero_codiscrete hq0).filter_mono
+      ((nhdsGT_le_nhdsNE x).trans (nhdsNE_le_codiscrete x)), self_mem_nhdsWithin] with y hy hyx
+    have hd : r.denom.eval y ≠ 0 := fun h0 ↦ hy (eval_eq_zero_of_dvd_of_eval_eq_zero hdvd h0)
+    have hy' := h y (hx.trans (le_of_lt hyx))
+    rw [← eval₂_id (p := p), ← eval₂_id (p := q), ← RingHom.eval_algebraMap_div_algebraMap _
+      (by rwa [eval₂_id]), RatFunc.eval_id_eq_div] at hy'
+    calc |Real.exp (-y) * r.denom.eval y - r.num.eval y|
+        = |Real.exp (-y) - r.num.eval y / r.denom.eval y| * |r.denom.eval y| := by
+          rw [← abs_mul, sub_mul, div_mul_cancel₀ _ hd]
+      _ ≤ ε * |r.denom.eval y| := by gcongr
+  have hle : |Real.exp (-x) * r.denom.eval x - r.num.eval x| ≤ ε * |r.denom.eval x| :=
+    le_of_tendsto_of_tendsto
+      ((Continuous.tendsto (by fun_prop) x).mono_left nhdsWithin_le_nhds)
+      ((Continuous.tendsto (by fun_prop) x).mono_left nhdsWithin_le_nhds) hbound
+  -- A zero of `d` would be a common zero of `p₀` and `d`.
+  have hd : r.denom.eval x ≠ 0 := fun h0 ↦ by
+    obtain ⟨a, b, hab⟩ := r.isCoprime_num_denom
+    have hnum : r.num.eval x = 0 := by simpa [h0] using hle
+    simpa [hnum, h0] using congrArg (eval x) hab
+  rwa [← mul_div_cancel_right₀ (Real.exp (-x)) hd, ← sub_div, abs_div, div_le_iff₀ (abs_pos.2 hd)]
 
 /-- The zero function approximates `e^{-x}` within `1` on `[0, ∞)`. -/
 private theorem abs_exp_neg_sub_zero_le_one {x : ℝ} (hx : 0 ≤ x) :

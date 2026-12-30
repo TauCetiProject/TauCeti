@@ -10,7 +10,6 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Data.Nat.Factorial.Field
-import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 
 /-!
@@ -96,19 +95,9 @@ theorem abs_exp_neg_sub_inv_sum_le (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
 /-- The error of best uniform approximation of `e^{-x}` on `[0, ∞)` by rational functions of type
 `(m, n)` is at most `(1 / 2) ^ n`, for every numerator degree `m`. -/
 theorem expDecayError_le_half_pow (m n : ℕ) : expDecayError m n ≤ (1 / 2 : ℝ) ^ n := by
-  set P := (PowerSeries.exp ℝ).trunc (n + 1) with hP
-  have hPx {x : ℝ} (hx : 0 ≤ x) : P.eval x ≠ 0 := by
-    rw [hP, eval_trunc_exp]
-    exact (sum_range_succ_pow_div_factorial_pos hx n).ne'
-  have hP0 : P ≠ 0 := fun h ↦ hPx le_rfl (by rw [h, eval_zero])
-  refine expDecayError_le
-    (r := algebraMap ℝ[X] (RatFunc ℝ) 1 / algebraMap ℝ[X] (RatFunc ℝ) P) ?_ ?_ fun x hx ↦ ?_
-  · exact (natDegree_eq_zero_of_isUnit (isUnit_of_dvd_one (RatFunc.num_div_dvd 1 hP0))).trans_le
-      m.zero_le
-  · exact (natDegree_le_of_dvd (RatFunc.denom_div_dvd 1 P) hP0).trans
-      (Nat.lt_succ_iff.1 (PowerSeries.natDegree_trunc_lt _ n))
-  · rw [← RatFunc.eval_id_eq_div, RingHom.eval_algebraMap_div_algebraMap _
-      (by rw [eval₂_id]; exact hPx hx), eval₂_id, eval₂_id, eval_one, hP, eval_trunc_exp]
-    exact abs_exp_neg_sub_inv_sum_le n hx
+  refine expDecayError_le_of_eval_div (p := 1) (q := (PowerSeries.exp ℝ).trunc (n + 1))
+    (by simp) (Nat.lt_succ_iff.1 (PowerSeries.natDegree_trunc_lt _ n)) fun x hx ↦ ?_
+  rw [eval_one, eval_trunc_exp]
+  exact abs_exp_neg_sub_inv_sum_le n hx
 
 end TauCeti
