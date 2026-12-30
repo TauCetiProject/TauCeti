@@ -12,6 +12,7 @@ import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 import TauCeti.RingTheory.PowerSeries.AdicSum
 import TauCeti.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # The Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`
@@ -110,8 +111,7 @@ theorem unique (hreg : π ∈ nonZeroDivisors O) (hm : 1 < m) (hg : HasRamifiedH
         (MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow
           (hg.constantCoeff_eq_zero (by omega)) (hg'.constantCoeff_eq_zero (by omega))
           (hm.trans_le (Nat.le_self_pow k.succ_ne_zero m)))
-  refine sub_eq_zero.1 (PowerSeries.ext fun n ↦ ?_)
-  simpa using X_pow_dvd_iff.1 (hdvd (n + 1)) n n.lt_succ_self
+  exact eq_of_forall_X_pow_dvd_sub fun n ↦ hdvd (n + 1)
 
 end HasRamifiedHondaLog
 

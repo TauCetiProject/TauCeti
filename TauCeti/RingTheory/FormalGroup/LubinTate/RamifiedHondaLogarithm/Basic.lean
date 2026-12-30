@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Localization
+import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Norm
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 
