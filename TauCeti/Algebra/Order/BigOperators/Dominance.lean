@@ -82,6 +82,8 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.Dominates.apply_le_apply_zero`, `TauCeti.Dominates.apply_last_le_apply`: the
   coordinates of an antitone vector dominated by `g` lie between the last and the first
   coordinate of `g`.
+* `Antitone.prefixSum_const_lt_prefixSum`: if an antitone vector `g` with the total `n • c` is not
+  constant, then its proper nonempty prefix sums are greater than those of `(c, …, c)`.
 * `TauCeti.dominates_const_iff_nsmul_eq_sum`: the constant vector `(c, …, c)` lies below an
   antitone vector `g`, that is `(c, …, c) ≼ g`, exactly when `n • c` is the total of `g`.
 * `TauCeti.Dominates.dominanceDefect_lt`: the defect strictly decreases down the order.
@@ -279,6 +281,42 @@ theorem Dominates.apply_last_le_apply [AddCommMonoid M] [Preorder M]
   have hle : prefixSum n a + a (Fin.last n) ≤ prefixSum n g + a (Fin.last n) := by gcongr
   exact (le_of_add_le_add_left (htot.trans_le hle)).trans (ha (Fin.le_last i))
 
+/-- **Strict dominance over the constant vector.** If an antitone vector `g` of length `n` is not
+constant and has the total `n • c`, then for `0 < k < n` the sum of its first `k` coordinates is
+greater than the share `k • c` of the total, the corresponding sum of the vector `(c, …, c)`. -/
+theorem _root_.Antitone.prefixSum_const_lt_prefixSum [AddCommMonoid M] [LinearOrder M]
+    [IsOrderedCancelAddMonoid M] {c : M} {g : Fin n → M} (hg : Antitone g)
+    (hc : n • c = ∑ i, g i) (hne : ∃ i j, g i ≠ g j) {k : ℕ} (hk₀ : 0 < k) (hk : k < n) :
+    prefixSum k (fun _ : Fin n ↦ c) < prefixSum k g := by
+  rw [prefixSum_def, prefixSum_def]
+  have hmem {i : Fin n} : i ∈ univ.filter (fun i : Fin n ↦ (i : ℕ) < k) ↔ (i : ℕ) < k := by simp
+  by_cases h : ∃ i : Fin n, k ≤ (i : ℕ) ∧ c < g i
+  · -- a later coordinate exceeds `c`, so every earlier coordinate does
+    obtain ⟨i, hki, hi⟩ := h
+    exact sum_lt_sum_of_nonempty ⟨⟨0, hk₀.trans hk⟩, hmem.2 hk₀⟩ fun j hj ↦
+      hi.trans_le (hg (Fin.le_def.2 ((hmem.1 hj).le.trans hki)))
+  push Not at h
+  by_cases h' : ∃ i : Fin n, k ≤ (i : ℕ) ∧ g i < c
+  · -- the later coordinates have a smaller sum than those of the constant vector
+    obtain ⟨i, hki, hi⟩ := h'
+    have hlt : ∑ i with ¬ (i : Fin n).val < k, g i < ∑ i with ¬ (i : Fin n).val < k, c :=
+      sum_lt_sum (fun j hj ↦ h j (by simpa using hj)) ⟨i, by simpa using hki, hi⟩
+    by_contra! hle
+    have hsum := add_lt_add_of_le_of_lt hle hlt
+    rw [sum_filter_add_sum_filter_not, sum_filter_add_sum_filter_not, ← hc] at hsum
+    simp at hsum
+  · -- the later coordinates are equal to `c`, so an earlier one is greater
+    push Not at h'
+    have hle (i : Fin n) (hi : (i : ℕ) < k) : c ≤ g i :=
+      (h' ⟨k, hk⟩ le_rfl).trans (hg (Fin.le_def.2 hi.le))
+    refine sum_lt_sum (fun i hi ↦ hle i (hmem.1 hi)) ?_
+    by_contra! hge
+    have hconst (i : Fin n) : g i = c := by
+      rcases lt_or_ge (i : ℕ) k with hi | hi
+      exacts [(hge i (hmem.2 hi)).antisymm (hle i hi), (h i hi).antisymm (h' i hi)]
+    obtain ⟨i, j, hij⟩ := hne
+    exact hij ((hconst i).trans (hconst j).symm)
+
 /-- **The constant vector below an antitone vector.** The constant vector `(c, …, c)` lies below
 an antitone vector `g` of the same length (`(c, …, c) ≼ g`) exactly when `n • c` is the total of
 `g`: every leading partial sum of `g` is at least the share `k • c` of the total. -/
@@ -288,15 +326,15 @@ theorem dominates_const_iff_nsmul_eq_sum [AddCommMonoid M] [LinearOrder M]
   refine ⟨fun h ↦ by simpa using h.1.symm, fun hc ↦ ?_⟩
   rw [dominates_iff_forall_prefixSum_le]
   refine ⟨by simpa using hc.symm, fun k ↦ ?_⟩
-  by_cases h : ∃ i : Fin n, k ≤ (i : ℕ) ∧ c < g i
-  · -- a later coordinate exceeds `c`, so every earlier coordinate does
-    obtain ⟨i, hki, hi⟩ := h
-    rw [prefixSum_def, prefixSum_def]
-    refine sum_le_sum fun j hj ↦ ?_
-    have hji : j ≤ i := Fin.le_iff_val_le_val.mpr ((mem_filter.mp hj).2.le.trans hki)
-    exact hi.le.trans (hg hji)
-  · push Not at h
-    exact prefixSum_le_of_sum_le (by simpa using hc.le) h
+  by_cases hne : ∃ i j, g i ≠ g j
+  · rcases k.eq_zero_or_pos with rfl | hk₀
+    · simp
+    rcases lt_or_ge k n with hk | hk
+    · exact (hg.prefixSum_const_lt_prefixSum hc hne hk₀ hk).le
+    · simp [prefixSum_of_le hk, hc]
+  · push Not at hne
+    refine (congrArg (prefixSum k) (funext fun i ↦ ?_)).le
+    exact (nsmul_right_strictMono i.pos.ne').injective (by simpa [hne _ i] using hc)
 
 /-- **Dominance is the order of nonnegative combinations of consecutive differences.** In an
 ordered additive commutative group, `a` dominates `g` exactly when `g - a` is a combination
