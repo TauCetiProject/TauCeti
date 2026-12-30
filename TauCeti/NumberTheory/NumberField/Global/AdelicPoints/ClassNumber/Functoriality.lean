@@ -73,10 +73,12 @@ theorem map_id (hU : U ≤ U.comap (BialgHom.mapDomain (.id K H))) (q : ClassSet
 
 /-- The map of class sets induced by a composite homomorphism `G'' → G' → G` is the composite of the
 maps induced by the two factors. -/
+@[simp]
 theorem map_map (φ : H →ₐc[K] H') (ψ : H' →ₐc[K] H'')
     (hU : U' ≤ U.comap (BialgHom.mapDomain φ)) (hU' : U'' ≤ U'.comap (BialgHom.mapDomain ψ))
-    (hU'' : U'' ≤ U.comap (BialgHom.mapDomain (ψ.comp φ))) (q : ClassSet U'') :
-    map φ hU (map ψ hU' q) = map (ψ.comp φ) hU'' q := by
+    (q : ClassSet U'') :
+    map φ hU (map ψ hU' q) = map (ψ.comp φ) (hU'.trans ((Subgroup.comap_mono hU).trans_eq
+      (by rw [Subgroup.comap_comap, BialgHom.mapDomain_comp]))) q := by
   simp only [map_def, BialgHom.mapDomain_comp, DoubleCoset.quotientMap_comp
     (range_finiteDiagonal_le_comap_mapDomain R ψ) hU' (range_finiteDiagonal_le_comap_mapDomain R φ)
     hU, Function.comp_apply]

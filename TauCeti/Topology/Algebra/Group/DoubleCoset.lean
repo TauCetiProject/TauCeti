@@ -10,8 +10,6 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.GroupTheory.DoubleCoset.Map
-import Mathlib.Tactic.Group
-import TauCeti.Topology.Algebra.Group.DenseRange
 
 /-!
 # Topology of double cosets
@@ -122,22 +120,17 @@ open scoped Pointwise in
 let `f : D → N` have dense range. If `φ ∘ f` takes values in `H'` and `K'` is open, then the map
 `H \ L / K → H' \ G / K'` induced by `ψ` is surjective: every double coset meets `ψ(L)`. -/
 theorem quotientMap_surjective_of_denseRange [SeparatelyContinuousMul G] {D N L : Type*} [Group N]
-    [TopologicalSpace N] [ContinuousConstSMul N N] [Group L] {f : D → N} (hf : DenseRange f)
+    [TopologicalSpace N] [Group L] {f : D → N} (hf : DenseRange f)
     {φ : N →* G} (hφ : Continuous φ) {ψ : L →* G}
     (hφψ : (φ.range : Set G) * (ψ.range : Set G) = Set.univ) {H K : Subgroup L}
     {H' K' : Subgroup G} (hfH : ∀ d, φ (f d) ∈ H') (hK' : IsOpen (K' : Set G))
     (hH : H ≤ H'.comap ψ) (hK : K ≤ K'.comap ψ) : Surjective (quotientMap ψ hH hK) := by
   refine (quotientMap_surjective_iff hH hK).2 (Set.eq_univ_of_forall fun g ↦ ?_)
   obtain ⟨_, ⟨n, rfl⟩, _, ⟨l, rfl⟩, rfl⟩ := hφψ.ge (Set.mem_univ g)
-  -- The elements `x` of `N` with `ψ(l)⁻¹ φ(x) ψ(l) ∈ K'` form an open subgroup, so `n = f(d) x`.
-  let U : Subgroup N := K'.comap ((MulAut.conj (ψ l)⁻¹).toMonoidHom.comp φ)
-  have hU : IsOpen (U : Set N) :=
-    hK'.preimage ((IsTopologicalGroup.continuous_conj (ψ l)⁻¹).comp hφ)
-  obtain ⟨d, x, hx, rfl⟩ := hf.exists_mul_eq hU n
-  refine ⟨φ (f d) * ψ l, Set.mul_mem_mul (hfH d) ⟨l, rfl⟩, (ψ l)⁻¹ * φ x * ψ l, ?_, ?_⟩
-  · simpa [U] using hx
-  · simp only [map_mul]
-    group
+  -- The elements `x` of `N` with `(φ(n) ψ(l))⁻¹ φ(x) ψ(l) ∈ K'` form an open set containing `n`.
+  obtain ⟨d, hd⟩ := hf.exists_mem_open (hK'.preimage ((continuous_mul_const (ψ l)).comp
+    ((continuous_const_mul (φ n * ψ l)⁻¹).comp hφ))) ⟨n, by simp⟩
+  exact ⟨φ (f d) * ψ l, Set.mul_mem_mul (hfH d) ⟨l, rfl⟩, _, inv_mem hd, by simp [mul_assoc]⟩
 
 /-- Enlarging the left subgroup gives an open quotient map `H \ G / K → H' \ G / K`. -/
 theorem isOpenQuotientMap_quotientMapOfLELeft [SeparatelyContinuousMul G] {H H' : Subgroup G}
