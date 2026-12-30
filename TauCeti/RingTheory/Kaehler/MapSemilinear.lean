@@ -186,6 +186,28 @@ theorem mapSemilinearEquiv_symm_apply (e : A ≃ₐ[R] B) (ω : Ω[B⁄R]) :
   (rfl)
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- `mapSemilinearEquiv` sends the identity algebra equivalence to the identity on elements. -/
+theorem mapSemilinearEquiv_refl_apply (ω : Ω[A⁄R]) :
+    mapSemilinearEquiv (AlgEquiv.refl (R := R) (A₁ := A)) ω = ω := by
+  rw [mapSemilinearEquiv_apply]
+  exact mapSemilinear_id_apply ω
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- `mapSemilinearEquiv e` sends `D R A x` to `D R B (e x)`. -/
+theorem mapSemilinearEquiv_D (e : A ≃ₐ[R] B) (x : A) :
+    mapSemilinearEquiv e (D R A x) = D R B (e x) := by
+  rw [mapSemilinearEquiv_apply, mapSemilinear_D, AlgEquiv.toAlgHom_apply]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- `mapSemilinearEquiv` respects composition of algebra equivalences on elements. -/
+theorem mapSemilinearEquiv_trans_apply (e₁ : A ≃ₐ[R] B) (e₂ : B ≃ₐ[R] C) (ω : Ω[A⁄R]) :
+    mapSemilinearEquiv (e₁.trans e₂) ω =
+      mapSemilinearEquiv e₂ (mapSemilinearEquiv e₁ ω) := by
+  rw [mapSemilinearEquiv_apply, mapSemilinearEquiv_apply, mapSemilinearEquiv_apply,
+    ← mapSemilinear_comp_apply]
+  rfl
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- If the Kähler differentials of `B` over `R` are free on an index type `ι`, so are those of an
 isomorphic `R`-algebra `A`: compose `mapSemilinearEquiv e` with the coordinatewise transport
 along `e.symm`. -/
