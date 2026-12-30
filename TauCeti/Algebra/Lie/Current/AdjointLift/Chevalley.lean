@@ -100,18 +100,29 @@ def chevalleyLoopEquiv : D.points S⸨X⸩ ≃* Derivation.adjointFormStabilizer
 
 variable {S}
 
+-- As in `TauCeti.Algebra.AlgebraicGroup.Chevalley.BaseChange`, the simp lemmas are tagged `simp↓`
+-- to match before the carrier of `D.coordinateHopfAlgebra` is unfolded in their types.
+
 /-- The loop of a matrix is the corresponding point of the base change of `G` to `K`. -/
-@[simp]
+@[simp↓]
 theorem coe_chevalleyLoopEquiv (g : D.points S⸨X⸩) :
     (chevalleyLoopEquiv hD S hΦ g : WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] S⸨X⸩)) =
       D.baseChangePointsMulEquiv K S⸨X⸩ g :=
   (rfl)
 
 /-- The matrix of a loop preserving `Φ` is the matrix of the underlying point. -/
-@[simp]
+@[simp↓]
 theorem chevalleyLoopEquiv_symm_apply (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
     (chevalleyLoopEquiv hD S hΦ).symm g = (D.baseChangePointsMulEquiv K S⸨X⸩).symm g :=
   (rfl)
+
+/-- The matrix entries of a loop preserving `Φ` are its values at those of the universal matrix. -/
+@[simp↓]
+theorem coe_chevalleyLoopEquiv_symm_apply (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
+    (((chevalleyLoopEquiv hD S hΦ).symm g : D.points S⸨X⸩) :
+        Matrix.GeneralLinearGroup (Fin D.dim) S⸨X⸩).val =
+      D.coordinateMatrix.map fun h ↦ g.val.ofConv (1 ⊗ₜ h) := by
+  rw [chevalleyLoopEquiv_symm_apply, D.coe_baseChangePointsMulEquiv_symm_apply]
 
 /-- **Change of coefficients** along a map `φ : S → T` of commutative `K`-algebras containing
 `ℚ` is the coefficientwise map on matrices. -/

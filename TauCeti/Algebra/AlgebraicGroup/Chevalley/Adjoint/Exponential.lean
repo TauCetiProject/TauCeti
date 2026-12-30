@@ -139,7 +139,6 @@ theorem adjointFormStabilizer_eq_top {K B : Type*} [CommRing K] [CommRing B] [Al
     rw [← MulEquiv.symm_apply_eq]
     apply Subtype.ext
     apply Units.ext
-    rw [coe_baseChangePointsMulEquiv_symm_apply]
     ext i j
     simp [x, ψ, η, AlgHom.mapValue_apply,
       ← D.map_ofConv_symm_coordinateMatrix D.genericBigCellPoint]

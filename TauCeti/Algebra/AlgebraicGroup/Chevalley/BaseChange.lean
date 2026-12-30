@@ -51,8 +51,11 @@ noncomputable def baseChangePointsMulEquiv :
 
 variable {K B}
 
+-- The simp lemmas below are tagged `simp↓`: simplifying subterms first unfolds the carrier of
+-- `D.coordinateHopfAlgebra` in their types, after which the left-hand sides no longer match.
+
 /-- The point attached to a matrix `g` sends `s ⊗ h` to `s` times the value of `h` at `g`. -/
-@[simp]
+@[simp↓]
 theorem baseChangePointsMulEquiv_apply_tmul (g : D.points B) (s : K)
     (h : D.coordinateHopfAlgebra) :
     (D.baseChangePointsMulEquiv K B g).ofConv (s ⊗ₜ h) =
@@ -60,6 +63,7 @@ theorem baseChangePointsMulEquiv_apply_tmul (g : D.points B) (s : K)
   rw [baseChangePointsMulEquiv, MulEquiv.trans_apply, AlgHom.baseChangePointsMulEquiv_apply_tmul]
 
 /-- The matrix of a point of the base change is the value of the universal matrix. -/
+@[simp↓]
 theorem coe_baseChangePointsMulEquiv_symm_apply
     (q : WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B)) :
     (((D.baseChangePointsMulEquiv K B).symm q : D.points B) :
@@ -83,7 +87,7 @@ theorem mapValue_baseChangePointsMulEquiv {C : Type*} [CommRing C] [Algebra K C]
   rw [MulEquiv.symm_apply_apply] at hg
   rw [coe_baseChangePointsMulEquiv_symm_apply, GeneralLinear.IntegralPointsPresentation.coe_map]
   ext i j
-  simp [hg, AlgHom.mapValue_apply]
+  simp [hg, AlgHom.mapValue_apply, -baseChangePointsMulEquiv_apply_tmul]
 
 /-- The root element `x_γ(b)` is the image of `b` under the base change to `K` of the root subgroup
 `𝔾ₐ → G_D` of `γ`. -/
