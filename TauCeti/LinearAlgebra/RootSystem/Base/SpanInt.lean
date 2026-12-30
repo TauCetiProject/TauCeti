@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # The span of the roots and the simple roots of a base
@@ -54,9 +55,9 @@ theorem Base.rootSpan_addMonoidHom_ext {ι R M N G : Type*} [CommRing R] [AddCom
     rw [← Submodule.span_int_eq_addSubgroupClosure, b.spanIntRootSupport,
       Submodule.top_toAddSubgroup]) (Set.forall_mem_image.2 h)
 
-/-- **A root pairing which has a base is crystallographic.** The difference of a root and its
-reflection in a simple root is an integer combination of the simple roots, and every coroot is an
-integer combination of the simple coroots. -/
+/-- **A root pairing which has a base is crystallographic**: its pairings `⟨αⱼ, αᵢ^∨⟩` are integers,
+over every commutative ring of scalars. So `[P.IsCrystallographic]` need not be assumed when a base
+is given. -/
 theorem Base.isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) :
     P.IsCrystallographic := by
@@ -79,20 +80,10 @@ theorem Base.isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M]
     simpa [sub_eq_zero] using DFunLike.congr_fun h0 i
   -- Every coroot is an integer combination of the simple ones.
   refine ⟨fun j i ↦ ?_⟩
-  have hspan : ∀ y ∈ Submodule.span ℤ (P.coroot '' b.support),
-      ∃ z : ℤ, (z : R) = P.toLinearMap (P.root j) y := fun y hy ↦ by
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨i, hi, rfl⟩ := hy
-      exact hsimple i hi j
-    | zero => exact ⟨0, by simp⟩
-    | add y y' _ _ h h' =>
-      obtain ⟨⟨z, hz⟩, ⟨z', hz'⟩⟩ := And.intro h h'
-      exact ⟨z + z', by simp [hz, hz']⟩
-    | smul n y _ h =>
-      obtain ⟨z, hz⟩ := h
-      exact ⟨n * z, by simp [hz]⟩
-  simpa using hspan _ (b.coroot_mem_span_int i)
+  obtain ⟨z, hz⟩ := Submodule.exists_intCast_eq_of_mem_span_int (f := P.toLinearMap (P.root j))
+    (Set.forall_mem_image.mpr fun k hk ↦ (hsimple k hk j).imp fun _ h ↦ h.symm)
+    (b.coroot_mem_span_int i)
+  exact ⟨z, by simpa using hz.symm⟩
 
 /-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the
 `ℤ`-span of its simple roots for a base of `P`.** This extends Mathlib's

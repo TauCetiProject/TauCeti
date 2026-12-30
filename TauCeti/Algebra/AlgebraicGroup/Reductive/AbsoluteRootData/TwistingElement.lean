@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Torus
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TwistingElement
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Rational
 
 /-!
 # Twisting elements of a reductive group
@@ -33,8 +32,8 @@ element to a twisting element.
   and killed by every coroot.
 * `TauCeti.AbsoluteRootData.isTwistingElement_iff_of_isTwistingElement`: the twisting elements are
   the translates of one of them by these characters.
-* `TauCeti.AbsoluteRootData.isTwistingElement_ofTorus_iff`: the twisting elements of a torus are its
-  characters defined over `k`.
+* `TauCeti.AbsoluteRootData.isTwistingElement_iff_of_isEmpty`: if there are no roots, as for a torus,
+  the twisting elements are the characters of the torus defined over `k`.
 
 ## References
 
@@ -52,8 +51,6 @@ universe u
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-section
-
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : AbsoluteRootData H ι X Y)
   {θ θ' x : X}
 
@@ -64,17 +61,6 @@ theorem isTwistingElement_splittingAction_iff :
     D.base.IsTwistingElement D.splittingAction θ ↔ D.base.IsTwistingElement D.galoisAction θ := by
   rw [galoisAction_factor,
     RootPairing.Base.isTwistingElement_comp_iff D.restrictSplittingField_surjective]
-
-/-- A character of the torus is defined over the ground field exactly when the action on the root
-datum of the torus fixes the corresponding weight. -/
-theorem exists_groupLikeBaseChange_eq_characterEquiv_iff :
-    (∃ g : GroupLike k (CommHopfAlgCat.quotient H.obj D.torus),
-        groupLikeBaseChange g = (D.characterEquiv x).toMul) ↔
-      ∀ σ, D.torusGaloisAction σ • x = x := by
-  refine (D.isTorus.multiplicativeType.exists_groupLikeBaseChange_eq_iff _).trans <|
-    forall_congr' fun σ ↦ ?_
-  rw [← D.characterEquiv.injective.eq_iff, characterEquiv_torusGaloisAction_smul,
-    ← Additive.toMul.injective.eq_iff, CommHopfAlgCat.toMul_smul]
 
 /-- **The weights which are fixed by the based Galois action and killed by every coroot** are the
 characters of the torus which are defined over the ground field and killed by every coroot. -/
@@ -97,20 +83,15 @@ theorem isTwistingElement_iff_of_isTwistingElement
       θ' - θ ∈ D.rootDatum.corootKer :=
   h.isTwistingElement_iff_sub_mem.trans D.mem_invariants_inf_corootKer_iff
 
-end
-
-/-- **The twisting elements of a torus are its characters defined over the ground field.** In
-particular `0` is one. -/
-theorem isTwistingElement_ofTorus_iff (hH : torusCommHopfAlgProperty k H)
-    (E : FiniteGaloisIntermediateField k (AlgebraicClosure k))
-    (hE : splitTorusCommHopfAlgProperty E (FiniteTypeCommHopfAlgCat.baseChange (K := E) H))
-    {χ : CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj ⊥)} :
-    (ofTorus hH E hE).base.IsTwistingElement (ofTorus hH E hE).galoisAction χ ↔
-      ∃ g : GroupLike k (CommHopfAlgCat.quotient H.obj ⊥), groupLikeBaseChange g = χ.toMul := by
-  refine RootPairing.Base.isTwistingElement_iff_of_isEmpty.trans <|
-    (forall_congr' fun σ ↦ ?_).trans
-      ((ofTorus hH E hE).exists_groupLikeBaseChange_eq_characterEquiv_iff (x := χ)).symm
-  rw [(ofTorus hH E hE).galoisAction_smul_of_mem_corootKer σ
-    (RootPairing.mem_corootKer.mpr isEmptyElim)]
+/-- **If there are no roots, the twisting elements are the characters of the torus defined over the
+ground field.** This is the case of a torus, with the datum `TauCeti.AbsoluteRootData.ofTorus`. -/
+theorem isTwistingElement_iff_of_isEmpty [IsEmpty ι] :
+    D.base.IsTwistingElement D.galoisAction θ ↔
+      ∃ g : GroupLike k (CommHopfAlgCat.quotient H.obj D.torus),
+        groupLikeBaseChange g = (D.characterEquiv θ).toMul := by
+  rw [exists_groupLikeBaseChange_eq_characterEquiv_iff,
+    RootPairing.Base.isTwistingElement_iff_of_isEmpty]
+  refine forall_congr' fun σ ↦ ?_
+  rw [D.galoisAction_smul_of_mem_corootKer σ (RootPairing.mem_corootKer.mpr isEmptyElim)]
 
 end TauCeti.AbsoluteRootData

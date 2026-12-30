@@ -33,6 +33,8 @@ action `x ↦ w (x + ρ) - ρ`, written without fractional characters.
 * `TauCeti.GeneralLinear.coroot'_diagonalStaircase`: `δ` pairs to `1` with every simple coroot.
 * `TauCeti.GeneralLinear.twoWeylVector_diagonalRootBase_apply`: the sum of the positive roots is
   `2ρ = (n, n - 2, …, -n)`, so `2δ - 2ρ` is the constant character with value `n`.
+* `TauCeti.GeneralLinear.exists_two_smul_eq_twoWeylVector_iff`: `ρ` is a character exactly when `n`
+  is even.
 * `TauCeti.GeneralLinear.smul_diagonalStaircase_sub_diagonalStaircase`: a Weyl-group element `w`
   moves `δ` by `-∑_{α > 0, w⁻¹ α < 0} α`, the shift of `ρ`.
 * `TauCeti.GeneralLinear.smul_add_diagonalStaircase_sub_diagonalStaircase`: the `δ`-shifted Weyl
@@ -143,6 +145,22 @@ theorem twoWeylVector_diagonalRootBase_apply (n : ℕ) (a : ULift.{u} (Fin (n + 
   have h := two_smul_diagonalStaircase_sub_twoWeylVector_apply n a
   rw [sub_apply, smul_apply, diagonalStaircase_apply, smul_eq_mul] at h
   linear_combination -h
+
+/-- **Half the sum of the positive roots of `GL_(n+1)` is a character exactly when `n` is even.** -/
+theorem exists_two_smul_eq_twoWeylVector_iff {n : ℕ} :
+    (∃ θ, (2 : ℤ) • θ = twoWeylVector (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n)) ↔
+      Even n := by
+  refine ⟨fun ⟨θ, h⟩ ↦ ?_, fun ⟨m, hm⟩ ↦
+    ⟨Finsupp.equivFunOnFinite.symm fun a ↦ (m : ℤ) - (a.down : ℕ), ?_⟩⟩
+  · have := DFunLike.congr_fun h ⟨0⟩
+    rw [twoWeylVector_diagonalRootBase_apply, smul_apply, smul_eq_mul] at this
+    simp only [Fin.val_zero] at this
+    rw [Nat.even_iff]
+    omega
+  · ext a
+    rw [twoWeylVector_diagonalRootBase_apply, smul_apply, smul_eq_mul,
+      Finsupp.equivFunOnFinite_symm_apply_apply]
+    omega
 
 /-- **The staircase moves under the Weyl group as the Weyl vector does**:
 `w δ - δ = -∑_{α > 0, w⁻¹ α < 0} α`. -/

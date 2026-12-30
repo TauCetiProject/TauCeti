@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.WeightAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Rational
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.Group.Subgroup.Finite
@@ -57,6 +58,8 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
 
 ## Main results
 
+* `TauCeti.AbsoluteRootData.exists_groupLikeBaseChange_eq_characterEquiv_iff`: a character of the
+  torus is defined over `k` exactly when the Galois action fixes it.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_iff`: the based action of `σ` is the only based
   automorphism that agrees with the action on the characters of the torus up to the Weyl group.
 * `TauCeti.AbsoluteRootData.galoisAction_smul_of_mem_corootKer`: the two actions agree on the
@@ -295,6 +298,17 @@ noncomputable def torusGaloisAction : Field.absoluteGaloisGroup k →* D.rootDat
 theorem characterEquiv_torusGaloisAction_smul (σ : Field.absoluteGaloisGroup k) (x : X) :
     D.characterEquiv (D.torusGaloisAction σ • x) = σ • D.characterEquiv x := by
   rw [torusGaloisAction, RootPairing.autOfWeightAction_smul, characterEquiv_weightAction]
+
+/-- A character of the torus is defined over the ground field exactly when the action on the root
+datum of the torus fixes the corresponding weight. -/
+theorem exists_groupLikeBaseChange_eq_characterEquiv_iff :
+    (∃ g : GroupLike k (CommHopfAlgCat.quotient H.obj D.torus),
+        groupLikeBaseChange g = (D.characterEquiv x).toMul) ↔
+      ∀ σ, D.torusGaloisAction σ • x = x := by
+  refine (D.isTorus.multiplicativeType.exists_groupLikeBaseChange_eq_iff _).trans <|
+    forall_congr' fun σ ↦ ?_
+  rw [← D.characterEquiv.injective.eq_iff, characterEquiv_torusGaloisAction_smul,
+    ← Additive.toMul.injective.eq_iff, CommHopfAlgCat.toMul_smul]
 
 /-- **The dual action on the root datum of the torus is the Galois action on its cocharacters.** -/
 theorem cocharacterEquiv_dualGaloisAction_torusGaloisAction_smul

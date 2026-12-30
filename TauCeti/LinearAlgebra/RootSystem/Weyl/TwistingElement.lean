@@ -41,16 +41,19 @@ transitively on the twisting elements, if there is one.
 * `RootPairing.Base.IsTwistingElement.direction_twistingElements`: if there is a twisting element,
   then the twisting elements are a torsor under the weights which are fixed by the action and killed
   by every coroot. The torsor itself is Mathlib's `AffineSubspace.toAddTorsor`.
-* `RootPairing.Base.isTwistingElement_iff_two_smul_sub_twoWeylVector`: `θ` is a twisting element
-  exactly when `2θ - 2ρ` is fixed by the action and killed by every coroot.
-* `RootPairing.Base.isTwistingElement_iff_two_smul_eq`: if only `0` is killed by every coroot, as
-  for a semisimple group, then `θ` is a twisting element exactly when `2θ = 2ρ`.
-* `RootPairing.Base.isTwistingElement_iff_two_smul_eq_of_eq_oppositionAut`: the same holds if some
-  element acts by the opposition automorphism `-w₀`, as for a quasi-split unitary group.
+* `RootPairing.Base.isTwistingElement_iff_two_smul_sub_twoWeylVector`: if the action preserves the
+  base, then `θ` is a twisting element exactly when `2θ - 2ρ` is fixed by the action and killed by
+  every coroot.
+* `RootPairing.Base.isTwistingElement_iff_two_smul_eq_of_forall_mem_corootKer`: if the action
+  preserves the base and only `0` is both fixed by it and killed by every coroot, then `θ` is a
+  twisting element exactly when `2θ = 2ρ`. This applies if only `0` is killed by every coroot, as
+  for a semisimple group (`RootPairing.Base.isTwistingElement_iff_two_smul_eq`), and if some element
+  acts by the opposition automorphism `-w₀`, as for a quasi-split unitary group
+  (`RootPairing.Base.isTwistingElement_iff_two_smul_eq_of_eq_oppositionAut`).
 * `RootPairing.Base.isTwistingElement_map_iff`: twisting elements are transported by equivalences of
   root pairings.
 * `RootPairing.Base.not_isTwistingElement_of_coroot_eq_two_smul`: there is no twisting element if a
-  simple coroot is divisible by `2`, as for `PGL₂`.
+  simple coroot is divisible by `2` and `2` is not invertible, as for `PGL₂`.
 
 ## References
 
@@ -223,39 +226,48 @@ theorem isTwistingElement_iff_two_smul_sub_twoWeylVector (hμ : ∀ σ, μ σ �
     rw [map_sub, map_smul, coroot'_twoWeylVector P b hi, sub_eq_zero] at this
     simpa using this
 
-/-- **If the half sum of the positive roots is a weight, then it is a twisting element.** Here it is
-given as a weight `θ` with `2θ = 2ρ`. -/
+/-- **If the action preserves the base and the half sum of the positive roots is a weight, then it is
+a twisting element.** Here it is given as a weight `θ` with `2θ = 2ρ`. -/
 theorem isTwistingElement_of_two_smul_eq (hμ : ∀ σ, μ σ ∈ b.basedAut)
     (h : (2 : R) • θ = twoWeylVector P b) :
     b.IsTwistingElement μ θ := by
   rw [isTwistingElement_iff_two_smul_sub_twoWeylVector hμ, h, sub_self]
   exact ⟨fun _ ↦ smul_zero _, zero_mem _⟩
 
-/-- **If only `0` is killed by every coroot, then the only possible twisting element is the half sum
-of the positive roots.** This is the case of a semisimple group. -/
-theorem isTwistingElement_iff_two_smul_eq (hμ : ∀ σ, μ σ ∈ b.basedAut) (hP : P.corootKer = ⊥) :
+/-- **If the action preserves the base and only `0` is both fixed by it and killed by every coroot,
+then the only possible twisting element is the half sum of the positive roots.** -/
+theorem isTwistingElement_iff_two_smul_eq_of_forall_mem_corootKer (hμ : ∀ σ, μ σ ∈ b.basedAut)
+    (h0 : ∀ x ∈ P.corootKer, (∀ σ, μ σ • x = x) → x = 0) :
     b.IsTwistingElement μ θ ↔ (2 : R) • θ = twoWeylVector P b := by
-  rw [isTwistingElement_iff_two_smul_sub_twoWeylVector hμ, hP, Submodule.mem_bot,
-    sub_eq_zero]
-  exact and_iff_right_of_imp fun h _ ↦ by rw [h, sub_self, smul_zero]
+  refine ⟨fun h ↦ ?_, isTwistingElement_of_two_smul_eq hμ⟩
+  obtain ⟨hfix, hker⟩ := (isTwistingElement_iff_two_smul_sub_twoWeylVector hμ).mp h
+  exact sub_eq_zero.mp (h0 _ hker hfix)
 
-/-- **If some element acts by the opposition automorphism `-w₀`, then the only possible twisting
-element is the half sum of the positive roots.** This is the case of a quasi-split unitary group. -/
+/-- **If the action preserves the base and only `0` is killed by every coroot, then the only
+possible twisting element is the half sum of the positive roots.** This is the case of a semisimple
+group. -/
+theorem isTwistingElement_iff_two_smul_eq (hμ : ∀ σ, μ σ ∈ b.basedAut) (hP : P.corootKer = ⊥) :
+    b.IsTwistingElement μ θ ↔ (2 : R) • θ = twoWeylVector P b :=
+  isTwistingElement_iff_two_smul_eq_of_forall_mem_corootKer hμ fun _ hx _ ↦
+    (Submodule.mem_bot R).mp (hP ▸ hx)
+
+/-- **If the action preserves the base and some element acts by the opposition automorphism `-w₀`,
+then the only possible twisting element is the half sum of the positive roots.** This is the case of
+a quasi-split unitary group. -/
 theorem isTwistingElement_iff_two_smul_eq_of_eq_oppositionAut [P.IsCrystallographic] [P.IsReduced]
     (hμ : ∀ σ, μ σ ∈ b.basedAut) {σ : Γ} (hσ : μ σ = oppositionAut P b) :
     b.IsTwistingElement μ θ ↔ (2 : R) • θ = twoWeylVector P b := by
-  refine ⟨fun h ↦ ?_, isTwistingElement_of_two_smul_eq hμ⟩
+  refine isTwistingElement_iff_two_smul_eq_of_forall_mem_corootKer hμ fun x hx hfix ↦ ?_
   -- The weight space is the dual of the coweight space, so it is torsion-free.
   have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-  -- The Weyl group fixes `2θ - 2ρ`, so `-w₀` negates it, but `-w₀` also fixes it.
-  have hfix := ((isTwistingElement_iff_two_smul_sub_twoWeylVector hμ).mp h).1 σ
-  rw [hσ, oppositionAut_smul,
-    smul_two_smul_sub_twoWeylVector_of_forall_coroot'_eq_one P b h.coroot'_eq_one] at hfix
-  refine sub_eq_zero.mp (smul_right_injective M (two_ne_zero (α := R)) ?_)
-  dsimp only
-  rw [smul_zero, two_smul, ← sub_neg_eq_add, hfix, sub_self]
+  -- The Weyl group fixes `x`, so `-w₀` negates it.
+  have h := hfix σ
+  rw [hσ, oppositionAut_smul, weylGroup_smul_eq_self_of_mem_corootKer hx, neg_eq_iff_add_eq_zero,
+    ← two_smul R x] at h
+  exact (smul_eq_zero_iff_right two_ne_zero).mp h
 
-/-- If `2` is invertible, then the half sum of the positive roots is a twisting element. -/
+/-- If the action preserves the base and `2` is invertible, then the half sum of the positive roots is
+a twisting element. -/
 theorem isTwistingElement_weylVector [Invertible (2 : R)] (hμ : ∀ σ, μ σ ∈ b.basedAut) :
     b.IsTwistingElement μ (weylVector P b) :=
   isTwistingElement_of_two_smul_eq hμ (two_smul_weylVector P b)

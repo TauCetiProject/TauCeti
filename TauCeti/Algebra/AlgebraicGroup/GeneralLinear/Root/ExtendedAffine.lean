@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
@@ -47,7 +48,8 @@ The coordinates also give:
   the inversions of a permutation
   (`TauCeti.GeneralLinear.mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff`);
 * the action of the longest element on characters, which reverses the coordinates
-  (`TauCeti.GeneralLinear.longestElement_smul_apply`);
+  (`TauCeti.GeneralLinear.longestElement_smul_apply`), and of the opposition automorphism
+  (`TauCeti.GeneralLinear.oppositionAut_smul_apply`);
 * the shift of the standard alcove along a root
   (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`);
 * the criterion for straight elements
@@ -301,6 +303,12 @@ theorem longestElement_smul_apply (x : ULift.{u} (Fin (n + 1)) →₀ ℤ) (a : 
     diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_smul_apply,
     SplitTorus.coordinatePermMulEquivWeylGroup_smul_apply]
   simp
+
+/-- **The opposition automorphism of `GL_(n+1)`** acts on the characters of the diagonal torus by
+`(a_1, …, a_(n+1)) ↦ (-a_(n+1), …, -a_1)`. -/
+theorem oppositionAut_smul_apply (x : ULift.{u} (Fin (n + 1)) →₀ ℤ) (a : ULift.{u} (Fin (n + 1))) :
+    (RootPairing.oppositionAut _ (diagonalRootBase.{u} n) • x) a = -x ⟨a.down.rev⟩ := by
+  rw [RootPairing.oppositionAut_smul, _root_.neg_apply, longestElement_smul_apply]
 
 /-- The Iwahori–Matsumoto length in permutation and translation coordinates. For the ordered
 root `(i, j)`, the two indicators give the integer parts of the root on the standard alcove
