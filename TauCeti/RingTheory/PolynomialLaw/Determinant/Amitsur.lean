@@ -192,4 +192,25 @@ theorem charCoeff_two_smul_add_smul
   simp only [Algebra.algebraMap_self_apply]
   ring
 
+/-- The rank-two trace identity obtained by expanding the determinant of `x * (1 + y)`. -/
+theorem trace_mul_trace_mul_of_dim_two
+    {A : Type*} [CommRing A] {R : Type*} [Semiring R] [Algebra A R]
+    (D : Determinant A R 2) (x y : R) :
+    D.trace x * D.trace (x * y) = D.trace (x * (x * y)) + D x * D.trace y := by
+  have hadd (x y : R) : D (x + y) = D x + D y + (D.trace x * D.trace y - D.trace (x * y)) := by
+    simpa only [one_smul, one_pow, one_mul, D.charCoeff_dim] using
+      D.charCoeff_two_smul_add_smul 1 1 x y
+  have he : D (x + x * y) = D x * D (1 + y) := by
+    rw [← D.map_mul, mul_add, mul_one]
+  rw [hadd, hadd, D.map_mul, D.map_one, D.trace_one, one_mul] at he
+  push_cast at he
+  linear_combination he
+
+/-- The rank-two trace identity for a unit and an arbitrary algebra element. -/
+theorem trace_mul_trace_of_dim_two
+    {A : Type*} [CommRing A] {R : Type*} [Semiring R] [Algebra A R]
+    (D : Determinant A R 2) (g : Rˣ) (h : R) :
+    D.trace g * D.trace h = D.trace (↑g * h) + D g * D.trace (↑g⁻¹ * h) := by
+  simpa only [Units.mul_inv_cancel_left] using D.trace_mul_trace_mul_of_dim_two g (↑g⁻¹ * h)
+
 end TauCeti.Determinant

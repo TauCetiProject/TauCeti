@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicTopology.SimplicialComplex.InducedChainMap
-public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
+public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
 import TauCeti.Algebra.Homology.EulerCharacteristic.ChainComplex
 
 /-!

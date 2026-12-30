@@ -37,6 +37,12 @@ same proof serves both the integer-valued stage and the exact cyclotomic stage.
   character table, numbered along a certified exact table, with their values and degrees.
 * `TauCeti.ClassData.IsExactCharacterTableSpec.irreducibleCharacters_eq_range`: the irreducible
   characters are the mapped rows of a certified exact table, read through the class numbering.
+* `TauCeti.ClassData.IsExactCharacterTableSpec.exists_simple_fdRep` and
+  `TauCeti.ClassData.IsExactCharacterTableSpec.existsUnique_character_eq`: every row of a certified
+  exact table is the character of a simple object of `FDRep ℂ G`, and every simple object has
+  exactly one row.
+* `TauCeti.ClassData.IsExactCharacterTableSpec.finrank_eq_degree`: a representation whose character
+  is a row has the supplied degree of that row as its dimension.
 * `TauCeti.ClassData.IsExactCharacterTableSpec.map_central_injective`: central rows remain
   distinct under maps to rings without zero divisors in which the group order is nonzero.
 
@@ -346,6 +352,37 @@ theorem exists_equiv_characterTable (f : R →+* ℂ) (hf : ∀ x, f (conj x) = 
     rw [hj, Equiv.trans_apply]
   refine ⟨τ, hval, fun j => Nat.cast_injective (R := ℂ) ?_⟩
   rw [← characterTable_one, hval, h.table_index_one, map_natCast]
+
+/-- **Every row of a certified exact table is the character of a simple object** of `FDRep ℂ G`. -/
+theorem exists_simple_fdRep (f : R →+* ℂ) (hf : ∀ x, f (conj x) = star (f x))
+    (i : Fin d.numClasses) :
+    ∃ X : FDRep ℂ G, CategoryTheory.Simple X ∧ ∀ g, X.character g = f (table i (d.index g)) := by
+  have hi : (fun g ↦ f (table i (d.index g))) ∈ irreducibleCharacters ℂ G := by
+    rw [h.irreducibleCharacters_eq_range f hf]
+    exact ⟨i, rfl⟩
+  obtain ⟨n, ρ, hρ, hχ⟩ := mem_irreducibleCharacters_iff.mp hi
+  refine ⟨FDRep.of ρ, FDRep.simple_of_of_isIrreducible ρ, fun g ↦ ?_⟩
+  rw [FDRep.character_of, hχ]
+
+/-- **A representation whose character is a row of a certified exact table has the supplied degree
+of that row as its dimension.** -/
+theorem finrank_eq_degree (f : R →+* ℂ) {X : FDRep ℂ G} {i : Fin d.numClasses}
+    (hX : ∀ g, X.character g = f (table i (d.index g))) : Module.finrank ℂ X = degree i := by
+  have h1 := hX 1
+  rw [FDRep.char_one, h.table_index_one, map_natCast] at h1
+  exact_mod_cast h1
+
+/-- **Every simple object of `FDRep ℂ G` has exactly one row** in a certified exact table. -/
+theorem existsUnique_character_eq (f : R →+* ℂ) (hf : ∀ x, f (conj x) = star (f x))
+    (X : FDRep ℂ G) [CategoryTheory.Simple X] :
+    ∃! i, ∀ g, X.character g = f (table i (d.index g)) := by
+  obtain ⟨i, hi⟩ : X.character ∈ Set.range fun i g ↦ f (table i (d.index g)) := by
+    rw [← h.irreducibleCharacters_eq_range f hf]
+    exact X.character_mem_irreducibleCharacters
+  refine ⟨i, fun g ↦ (congrFun hi g).symm, fun j hj ↦ ?_⟩
+  obtain ⟨τ, hτ, -⟩ := h.exists_equiv_characterTable f hf
+  refine τ.injective (irreducibleCharacter_injective ℂ (funext fun g ↦ ?_))
+  rw [← characterTable_apply, ← characterTable_apply, hτ, hτ, ← hj, ← hi]
 
 end IsExactCharacterTableSpec
 

@@ -203,9 +203,6 @@ eventually_forall_exists_pos_preglueEndDetLineEquiv_preglueAffineEnd_apply_eq_sm
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued_of_cappedDomain ω
       hH hHs hc₀ hc₁ hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux'
       hvx' hdvx' hM
-  -- The bound on the transfer along the recentred output end.
-  obtain ⟨τ, -, hτ⟩ :=
-    exists_forall_norm_transferCoeff_cappedOutputBandChart_endCutoff_le (V := V) hc₀ hc₁
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff cappedDomain
     cappedCylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJe hv hvB
@@ -220,7 +217,7 @@ eventually_forall_exists_pos_preglueEndDetLineEquiv_preglueAffineEnd_apply_eq_sm
     measurable_cappedCylindricalWeight (contDiff_cappedOutputBandChart_chart c)
     (fun _ _ hK ↦ exists_forall_le_fst_cappedOutputBandChart_chart_notMem c hK)
     (coe_cappedOutputFarEndTransfer hc₀ hc₁)
-    (memLp_transferCoeff_cappedOutputBandChart_endCutoff hc₀ hc₁ le_rfl) (hτ 1 le_rfl)
+    (memLp_transferCoeff_cappedOutputBandChart_endCutoff hc₀ hc₁ le_rfl)
     (fun _ hζ ↦ transferCoeff_cappedOutputBandChart_endCutoff_of_add_one_le (by linarith))
     (fun _ hζ ↦ one_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ (by linarith)) hM hN
     (by simpa only [cappedOutputBandChart_chart] using hMG) hNG

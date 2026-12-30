@@ -10,6 +10,7 @@ public import Mathlib.Data.SetLike.Fintype
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
 import Mathlib.Order.Atoms
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
@@ -34,6 +35,11 @@ that multiplicity.
 * `TauCeti.mem_orbit_conjAct_iff`: orbit membership is subgroup conjugation.
 * `Subgroup.toConjAct_smul_eq_mulAut_conj_smul`: the two ways to write a conjugate of a subgroup,
   through `ConjAct` and through `MulAut.conj`, agree.
+* `Subgroup.map_conj_smul`: a group homomorphism sends conjugates to conjugates.
+* `Subgroup.smul_conj_smul`: an action by endomorphisms carries the conjugate of `H` by `g` to the
+  conjugate of `a • H` by `a • g`.
+* `Subgroup.smul_conj_smul_eq_of_mem_fixedPoints_subgroup`: for such an action, the conjugate of an
+  invariant subgroup by a fixed point is invariant.
 * `Subgroup.conj_smul_prod`, `Subgroup.conj_smul_pi`: a conjugate of a product of subgroups is the
   product of the conjugates of the factors.
 * `Subgroup.index_normalizer_eq_ncard_orbit`: the number of conjugates is the index of the
@@ -82,6 +88,33 @@ theorem toConjAct_smul_eq_mulAut_conj_smul {G : Type*} [Group G] (g : G) (H : Su
     ConjAct.toConjAct g • H = MulAut.conj g • H := by
   ext x
   simp [mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, MulAut.inv_def]
+
+/-- The image of the conjugate of `H` by `g` is the conjugate of the image of `H` by `f g`. -/
+@[simp]
+theorem map_conj_smul {G K : Type*} [Group G] [Group K] (H : Subgroup G) (f : G →* K) (g : G) :
+    (MulAut.conj g • H).map f = MulAut.conj (f g) • H.map f := by
+  simpa only [MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul] using H.map_map_conj f g
+
+section MulDistribMulAction
+
+variable {α G : Type*} [Monoid α] [Group G] [MulDistribMulAction α G]
+
+/-- An action by endomorphisms carries the conjugate of a subgroup `H` by `g` to the conjugate of
+`a • H` by `a • g`. -/
+theorem smul_conj_smul (a : α) (g : G) (H : Subgroup G) :
+    a • MulAut.conj g • H = MulAut.conj (a • g) • a • H := by
+  rw [pointwise_smul_def (a := a) (MulAut.conj g • H), pointwise_smul_def (a := a) H]
+  -- `MulDistribMulAction.toMonoidEnd α G a` evaluates to `a • g` at `g`.
+  exact H.map_conj_smul (MulDistribMulAction.toMonoidEnd α G a) g
+
+/-- For an action by endomorphisms, the conjugate of an invariant subgroup by a fixed point is
+invariant. -/
+theorem smul_conj_smul_eq_of_mem_fixedPoints_subgroup {H : Subgroup G} (hH : ∀ a : α, a • H = H)
+    {g : G} (hg : g ∈ FixedPoints.subgroup α G) (a : α) :
+    a • MulAut.conj g • H = MulAut.conj g • H := by
+  rw [smul_conj_smul, hH, (FixedPoints.mem_subgroup α G g).1 hg a]
+
+end MulDistribMulAction
 
 /-- **Conjugating a product of two subgroups** conjugates each factor by the corresponding
 coordinate. -/

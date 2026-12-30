@@ -27,8 +27,8 @@ and a Poisson random measure `N` of intensity `ds ⊗ ν`, in two cases where it
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory Set TauCeti.Probability
-open scoped NNReal Topology
+open MeasureTheory ProbabilityTheory Set TauCeti.Probability
+open scoped NNReal
 
 namespace TauCeti.Examples.Synthesis
 
@@ -56,38 +56,17 @@ theorem ae_eq_real_Ioc_prod_of_poisson {r : ℝ≥0}
       √((LevyTriplet.poisson r).gaussVar : ℝ) * B t ω +
       compensatedSmallJumps N (LevyTriplet.poisson r).levyMeasure t ω + largeJumpSum N t ω =
         (N ω).real (Ioc 0 t ×ˢ univ) := by
+  rw [LevyTriplet.poisson_levyMeasure] at hN ⊢
   -- All marks are equal to `1`.
-  have h1 : (nnvolume.prod (LevyTriplet.poisson r).levyMeasure) (univ ×ˢ {1}ᶜ) = 0 := by
+  have h1 : nnvolume.prod (r • Measure.dirac (1 : ℝ)) (univ ×ˢ {1}ᶜ) = 0 := by
     simp [Measure.prod_prod]
-  filter_upwards [hN.ae_eq_zero h1] with ω hω t
-  have hae : ∀ᵐ p ∂N ω, p.2 = 1 := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hω] with p hp
-    simpa using hp
-  have hsum (A : Set ℝ) :
-      ∫ p in Ioc 0 t ×ˢ A, p.2 ∂N ω = (N ω).real (Ioc 0 t ×ˢ A) := by
-    rw [integral_congr_ae (ae_restrict_of_ae hae)]
-    simp
-  have hset {A : Set ℝ} (h : (1 : ℝ) ∈ A) :
-      (N ω).real (Ioc 0 t ×ˢ A) = (N ω).real (Ioc 0 t ×ˢ univ) := by
-    refine measureReal_congr (eventuallyEqSet_iff.2 ?_)
-    filter_upwards [hae] with p hp
-    simp [mem_prod, hp, h]
+  filter_upwards [hN.ae_eq_zero h1, hN.ae_forall_compensatedSmallJumps_smul_dirac_eq (by simp)]
+    with ω hω hM t
   have hL : largeJumpSum N t ω = 0 := by
     rw [largeJumpSum_def]
     refine setIntegral_measure_zero _ (measure_mono_null (prod_mono (subset_univ _) ?_) hω)
     intro x hx
     aesop
-  have hM : compensatedSmallJumps N (LevyTriplet.poisson r).levyMeasure t ω =
-      (N ω).real (Ioc 0 t ×ˢ univ) - t * r := by
-    refine compensatedSmallJumps_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hmem : (1 : ℝ) ∈ smallJumpShell n := by
-      rw [mem_smallJumpShell, abs_one]
-      exact ⟨inv_lt_one_of_one_lt₀ (by exact_mod_cast Nat.lt_add_of_pos_left hn), le_rfl⟩
-    rw [compensatedShellSum_def, hsum, hset hmem, LevyTriplet.poisson_levyMeasure]
-    have hδ : (Measure.dirac (1 : ℝ)).restrict (smallJumpShell n) = .dirac 1 :=
-      Measure.restrict_eq_self_of_ae_mem ((ae_dirac_iff (measurableSet_smallJumpShell n)).2 hmem)
-    simp [Measure.restrict_smul, hδ, NNReal.smul_def]
   rw [hL, hM, LevyTriplet.poisson_drift, LevyTriplet.poisson_gaussVar, NNReal.coe_zero,
     Real.sqrt_zero]
   ring

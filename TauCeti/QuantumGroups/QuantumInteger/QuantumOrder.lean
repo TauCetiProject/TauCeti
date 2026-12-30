@@ -20,7 +20,8 @@ numbers keeps the generic case separate from index zero, where `[0]` always vani
 
 `quantumOrder_eq_natCast_iff` characterizes a finite quantum order by vanishing at that index
 and nonvanishing below it. `lt_quantumOrder_iff` converts the finite nonvanishing conditions
-used in Jones–Wenzl recursions and semisimplicity criteria into an order bound. The definition
+used in Jones–Wenzl recursions and semisimplicity criteria into an order bound. Over a field,
+`isUnit_qInt_of_lt_quantumOrder` gives the unit hypotheses of these recursions. The definition
 works over every commutative ring, including positive characteristic, and is preserved by
 injective ring homomorphisms.
 
@@ -111,6 +112,11 @@ theorem lt_quantumOrder_iff (δ : R) (n : ℕ) :
   · intro h k ⟨hk, hz⟩
     exact Nat.succ_le_of_lt (lt_of_not_ge (fun hkn => h k hk hkn hz))
 
+/-- Over a field, the quantum integers `[1], …, [a]` are units if `a` is below the quantum order. -/
+theorem isUnit_qInt_of_lt_quantumOrder {K : Type*} [Field K] {δ : K} {a : ℕ}
+    (h : (a : ℕ∞) < quantumOrder δ) : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt K δ k) := fun k hk ↦
+  ((lt_quantumOrder_iff δ a).1 h k (Finset.mem_Icc.1 hk).1 (Finset.mem_Icc.1 hk).2).isUnit
+
 /-- Every quantum order is positive, including the infinite one. -/
 theorem quantumOrder_pos (δ : R) : 0 < quantumOrder δ := by
   rw [← ENat.natCast_zero, lt_quantumOrder_iff]
@@ -164,13 +170,18 @@ theorem quantumOrder_two [CharZero R] : quantumOrder (2 : R) = ⊤ := by
   intro n hn
   simpa using (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn) : (n : R) ≠ 0)
 
-/-- At loop parameter negative two no positive-index quantum integer vanishes in
-characteristic zero. -/
+/-- In characteristic `p > 0` the quantum order at loop parameter two is `p`. -/
+theorem quantumOrder_two_eq_char (p : ℕ) [CharP R p] (hp : 0 < p) :
+    quantumOrder (2 : R) = p := by
+  refine (quantumOrder_eq_natCast_iff _ _).mpr ⟨hp, by simp, fun k hk hkp => ?_⟩
+  rw [qInt_two_left, ne_eq, CharP.cast_eq_zero_iff R p]
+  exact Nat.not_dvd_of_pos_of_lt hk hkp
+
+/-- The quantum orders of `δ` and `-δ` agree. -/
 @[simp]
-theorem quantumOrder_neg_two [CharZero R] : quantumOrder (-2 : R) = ⊤ := by
-  rw [quantumOrder_eq_top_iff]
-  intro n hn
-  simp [qInt_neg_two_left, Nat.ne_of_gt hn]
+theorem quantumOrder_neg (δ : R) : quantumOrder (-δ) = quantumOrder δ := by
+  rw [quantumOrder_def, quantumOrder_def]
+  exact (Equiv.subtypeEquivRight fun n => by rw [qInt_neg_eq_zero_iff]).iInf_congr fun _ => rfl
 
 end TauCeti
 

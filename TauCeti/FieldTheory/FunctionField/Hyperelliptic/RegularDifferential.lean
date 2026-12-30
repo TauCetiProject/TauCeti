@@ -160,8 +160,8 @@ theorem weilDifferentialDivisor_repartitionDualMul_inv_weilDifferentialCotrace_o
     (h2 : (2 : k) ≠ 0) {f : k[X]} (hf : Squarefree f) (hdeg : 0 < f.natDegree) {y : Fˣ}
     (hgen : (RatFunc k)⟮(y : F)⟯ = ⊤)
     (hy : (y : F) ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hdeg hgen hy).1
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hdeg hgen hy).2
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).2
     letI hF : IsFunctionField k F := isFunctionField_iff_functionField.mpr inferInstance
     weilDifferentialDivisor hF (isIntegrallyClosedIn_of_sq_eq h2 hf hdeg hgen hy)
         (repartitionDualMul_mem_weilDifferentialSpace hF ((y⁻¹ : Fˣ) : F)
@@ -171,7 +171,7 @@ theorem weilDifferentialDivisor_repartitionDualMul_inv_weilDifferentialCotrace_o
           (weilDifferentialCotrace_ratFuncWeilDifferential_ne_zero hF)) =
       (genus k F - 1 : ℤ) • Divisor.poles hF (Units.map (algebraMap (RatFunc k) F : RatFunc k →* F)
         (Units.mk0 RatFunc.X RatFunc.X_ne_zero)) := by
-  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hf hdeg hgen hy
+  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy
   have hF : IsFunctionField k F := isFunctionField_iff_functionField.mpr inferInstance
   have hex := isIntegrallyClosedIn_of_sq_eq h2 hf hdeg hgen hy
   rw [weilDifferentialDivisor_repartitionDualMul hF hex
@@ -214,15 +214,15 @@ applied to `dx / y`), so they form a basis of `Ω_F(0)`. -/
 theorem weilDifferentialFiltration_zero_eq_span_of_sq_eq (h2 : (2 : k) ≠ 0) {f : k[X]}
     (hf : Squarefree f) (hdeg : 0 < f.natDegree) {y : Fˣ} (hgen : (RatFunc k)⟮(y : F)⟯ = ⊤)
     (hy : (y : F) ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hdeg hgen hy).1
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hdeg hgen hy).2
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).2
     letI hF : IsFunctionField k F := isFunctionField_iff_functionField.mpr inferInstance
     weilDifferentialFiltration (0 : Divisor k F) =
       Submodule.span k (Set.range fun i : Fin (genus k F) ↦
         repartitionDualMul hF (algebraMap (RatFunc k) F RatFunc.X ^ (i : ℕ) / y)
           (weilDifferentialCotrace k F (IsFunctionField.ratFunc k) hF
             ⟨ratFuncWeilDifferential k, ratFuncWeilDifferential_mem k⟩)) := by
-  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hf hdeg hgen hy
+  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy
   have hF : IsFunctionField k F := isFunctionField_iff_functionField.mpr inferInstance
   have hex := isIntegrallyClosedIn_of_sq_eq h2 hf hdeg hgen hy
   have hx : Transcendental k (algebraMap (RatFunc k) F RatFunc.X) := (transcendental_algebraMap_iff
