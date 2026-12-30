@@ -81,15 +81,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {Hm Hp : ℝ → V → ℝ} {R : ℝ} {B : Set V} {E : ℝ} {u₀ : ℝ × ℝ → V}
   {w : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} {x y : ℝ → V} {L : ℝ≥0}
 
-/-- The reflection `J(-z)` of a smooth family of almost complex structures is smooth. -/
-private theorem contDiff_almostComplex_comp_neg {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) :
-    ContDiff ℝ (⊤ : ℕ∞)
-      fun p : (ℝ × ℝ) × V ↦ (J (-p.1) p.2).toLinearMap.toContinuousLinearMap :=
-  hJ.comp (g := fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (contDiff_fst.neg.prodMk contDiff_snd)
-
 /-- **The first trajectory broken off continuation cylinders at `+∞`.** Let the Floer data
 `(J_i, Ks_i, Kt_i)` be smooth, of period one in `t` and cylindrical near the ends, with end data and
 radius independent of `i`, and with `J_i` tamed by `ω` on the compact set `B`. Let the suspended
