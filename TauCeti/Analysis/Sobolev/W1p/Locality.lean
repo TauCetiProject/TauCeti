@@ -61,6 +61,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {Ω : Opens F}
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] {σ : Measure F} {ψ : F → ℝ} {M : ℝ} {U : Set F}
 
+omit [FiniteDimensional ℝ F] in
 /-- **A boundary-value operator sees only `closure Ω`.** If `T` sends every `u` represented by a
 function `f` continuous on `closure Ω` to `f` almost everywhere for `σ`, then `σ` is carried by
 `closure Ω`. No continuity or linearity of `T` is used. -/
