@@ -16,8 +16,10 @@ For a morphism of schemes `f : X ⟶ Y` and an abelian sheaf `G` on the small é
 (`AlgebraicGeometry.Scheme.Hom.smallEtalePullbackConstantSheafIso`) is the pullback
 `Hᵠ(Y, G) → Hᵠ(X, f⁻¹ G)`. This file proves that it is compatible with composition of morphisms of
 schemes, under the identification `(f ≫ g)⁻¹ ≅ f⁻¹ g⁻¹`
-(`AlgebraicGeometry.Scheme.Hom.map_smallEtalePullbackComp_hom_app_pullback`). The corresponding
-statement for the identity morphism is the case `smallEtaleBaseChangeId` of
+(`AlgebraicGeometry.Scheme.Hom.map_smallEtalePullbackComp_hom_app_pullback`). This is the case
+`smallEtaleBaseChangeComp` of the statement for arbitrary sites,
+`CategoryTheory.Sheaf.H.map_sheafPullbackComp'_inv_app_pullback`; the corresponding statement for
+the identity morphism is the case `smallEtaleBaseChangeId` of
 `CategoryTheory.Sheaf.H.map_sheafPullbackId'_hom_app_pullback`.
 
 ## References
@@ -53,10 +55,7 @@ theorem map_smallEtalePullbackComp_hom_app_pullback (G : Sheaf (smallEtaleTopolo
         (f.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} (AddCommGrpCat.of (ULift ℤ))).inv
         _ q (H.pullback (g.smallEtalePullback AddCommGrpCat.{u})
           (g.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u}
-            (AddCommGrpCat.of (ULift ℤ))).inv G q x) := by
-  rw [H.map_app_pullback, ← H.pullback_comp_apply, smallEtalePullbackConstantSheafIso_comp]
-  -- The two comparisons `ℤ ⟶ f⁻¹ g⁻¹ ℤ` agree by `smallEtalePullbackConstantSheafIso_comp`.
-  congr 1
-  simp
+            (AddCommGrpCat.of (ULift ℤ))).inv G q x) :=
+  H.map_sheafPullbackComp'_inv_app_pullback (smallEtaleBaseChangeComp f g).symm G q x
 
 end AlgebraicGeometry.Scheme.Hom

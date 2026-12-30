@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Etale.MultiplicativeGroup
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
+import TauCeti.CategoryTheory.Adjunction.Mates
 
 /-!
 # Restriction of units and pullback of `𝔾_m` on the small étale site
@@ -121,13 +122,12 @@ is the identification of `(𝟙 X)⁻¹` with the identity. -/
 theorem smallEtalePullbackToGmEtale_id (X : Scheme.{u}) :
     smallEtalePullbackToGmEtale (𝟙 X) =
       (smallEtalePullbackId X AddCommGrpCat.{u}).hom.app (GmEtale X) := by
+  -- Transpose along `(𝟙 X)⁻¹ ⊣ (𝟙 X)_*`: the transpose of the identification `(𝟙 X)⁻¹ ≅ 𝟭` is the
+  -- identification `𝟭 ≅ (𝟙 X)_*`, and that of the comparison map is `gmEtaleRestrict (𝟙 X)`.
   apply (smallEtaleAdjunction (𝟙 X) AddCommGrpCat.{u}).homEquiv _ _ |>.injective
-  rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit,
-    unit_app_comp_map_smallEtalePullbackToGmEtale, gmEtaleRestrict_id]
-  have h := unit_conjugateEquiv .id (smallEtaleAdjunction (𝟙 X) AddCommGrpCat.{u})
-    (smallEtalePullbackId X AddCommGrpCat.{u}).hom (GmEtale X)
-  rw [Functor.conjugateEquiv_sheafPullbackId'_hom] at h
-  simpa using h
+  rw [← Category.comp_id ((smallEtalePullbackId X AddCommGrpCat.{u}).hom.app (GmEtale X)),
+    ← Adjunction.homEquiv_conjugateEquiv .id, Functor.conjugateEquiv_sheafPullbackId'_hom]
+  simp [smallEtalePullbackToGmEtale, gmEtaleRestrict_id, Adjunction.homEquiv_unit]
 
 /-- Restriction of units along `f ≫ g` is restriction along `g` followed by the direct image of
 restriction along `f`, under the identification `(f ≫ g)_* ≅ g_* f_*`. -/
@@ -170,42 +170,17 @@ theorem smallEtalePullbackComp_hom_app_comp_smallEtalePullbackToGmEtale (g : Y �
         (f.smallEtalePullback AddCommGrpCat.{u}).map g.smallEtalePullbackToGmEtale ≫
         f.smallEtalePullbackToGmEtale =
       (f ≫ g).smallEtalePullbackToGmEtale := by
-  -- Transpose along `(f ≫ g)⁻¹ ⊣ (f ≫ g)_*`: the right side becomes `(f ≫ g).gmEtaleRestrict`,
-  -- which is the composite of the restrictions of units along `g` and `f`.
+  -- Transpose along `(f ≫ g)⁻¹ ⊣ (f ≫ g)_*`. On the left, the transpose of a map out of
+  -- `(f ≫ g)⁻¹` through `(f ≫ g)⁻¹ ≅ f⁻¹ g⁻¹` is its transpose along `g` and then `f`, followed by
+  -- `g_* f_* ≅ (f ≫ g)_*`; on the right it is `(f ≫ g).gmEtaleRestrict`.
   apply ((f ≫ g).smallEtaleAdjunction AddCommGrpCat.{u}).homEquiv _ _ |>.injective
-  rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit,
-    unit_app_comp_map_smallEtalePullbackToGmEtale, gmEtaleRestrict_comp]
-  -- Under `(f ≫ g)⁻¹ ≅ f⁻¹ g⁻¹` and `(f ≫ g)_* ≅ g_* f_*`, the unit of `(f ≫ g)⁻¹ ⊣ (f ≫ g)_*` is
-  -- the unit for `g` followed by the direct image along `g` of the unit for `f`.
-  have hunit : ((f ≫ g).smallEtaleAdjunction AddCommGrpCat.{u}).unit.app (GmEtale Z) ≫
-        ((f ≫ g).smallEtalePushforward AddCommGrpCat.{u}).map
-          ((f.smallEtalePullbackComp g AddCommGrpCat.{u}).hom.app (GmEtale Z)) =
-      (g.smallEtaleAdjunction AddCommGrpCat.{u}).unit.app (GmEtale Z) ≫
-        (g.smallEtalePushforward AddCommGrpCat.{u}).map
-          ((f.smallEtaleAdjunction AddCommGrpCat.{u}).unit.app
-            ((g.smallEtalePullback AddCommGrpCat.{u}).obj (GmEtale Z))) ≫
-        (f.smallEtalePushforwardComp g AddCommGrpCat.{u}).inv.app _ := by
-    rw [← unit_conjugateEquiv, conjugateEquiv_smallEtalePullbackComp_hom,
-      Adjunction.comp_unit_app, Category.assoc]
-    simp only [Functor.comp_obj]
-  -- The transpose along `f⁻¹ ⊣ f_*` of the comparison map along `g`, pulled back along `f` and
-  -- followed by the comparison map along `f`, by naturality of transposition.
-  have hf : (f.smallEtaleAdjunction AddCommGrpCat.{u}).unit.app
-        ((g.smallEtalePullback AddCommGrpCat.{u}).obj (GmEtale Z)) ≫
-        (f.smallEtalePushforward AddCommGrpCat.{u}).map
-          ((f.smallEtalePullback AddCommGrpCat.{u}).map g.smallEtalePullbackToGmEtale ≫
-            f.smallEtalePullbackToGmEtale) =
-      g.smallEtalePullbackToGmEtale ≫ f.gmEtaleRestrict := by
-    refine ((f.smallEtaleAdjunction AddCommGrpCat.{u}).homEquiv_unit _ _ _).symm.trans ?_
-    rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_unit,
-      unit_app_comp_map_smallEtalePullbackToGmEtale]
-  -- Move the identification `(f ≫ g)_* ≅ g_* f_*` to the end by naturality, then apply the
-  -- transposes along `f` and `g`.
-  have hcomp := (f.smallEtalePushforwardComp g AddCommGrpCat.{u}).inv.naturality
-    ((f.smallEtalePullback AddCommGrpCat.{u}).map g.smallEtalePullbackToGmEtale ≫
-      f.smallEtalePullbackToGmEtale)
-  rw [Functor.map_comp, reassoc_of% hunit, ← hcomp, Functor.comp_map, ← Functor.map_comp_assoc,
-    hf, Functor.map_comp_assoc, unit_app_comp_map_smallEtalePullbackToGmEtale_assoc]
+  rw [← Adjunction.homEquiv_conjugateEquiv ((g.smallEtaleAdjunction AddCommGrpCat.{u}).comp
+      (f.smallEtaleAdjunction AddCommGrpCat.{u})), conjugateEquiv_smallEtalePullbackComp_hom,
+    Adjunction.comp_homEquiv, Equiv.trans_apply, Adjunction.homEquiv_naturality_left,
+    Adjunction.homEquiv_naturality_right]
+  -- Each transpose of a comparison map is the corresponding restriction of units.
+  simp only [smallEtalePullbackToGmEtale, Equiv.apply_symm_apply]
+  rw [gmEtaleRestrict_comp, Category.assoc]
 
 /-- The comparison map for `𝔾_m` commutes with the `m`-th power maps. -/
 @[reassoc]

@@ -47,6 +47,9 @@ formalised here.) In degree zero it is restriction of global sections:
   after the pullback along `pb` gives the pullback along `pb'`.
 * `CategoryTheory.Sheaf.H.map_sheafPullbackId'_hom_app_pullback`: pullback along an endofunctor
   isomorphic to the identity is the identity, up to the identification `u₀^* G ≅ G`.
+* `CategoryTheory.Sheaf.H.map_sheafPullbackComp'_inv_app_pullback`: pullback along `uv` is
+  pullback along `u` and then `v`, for `u ⋙ v ≅ uv`, up to the identification
+  `uv^* G ≅ v^* u^* G`.
 * `CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback`: for a morphism of sites, the pullback
   in degree zero is restriction of global sections along the unit of `u^* ⊣ u_*`; before
   evaluation, `CategoryTheory.Sheaf.H.whiskerLeft_toSheafify_comp_sheafPullback_map` describes
@@ -200,6 +203,48 @@ lemma pullback_comp_apply {E : Type*} [Category* E] {L : GrothendieckTopology E}
       pullback pb₂ c₂ (pb.obj G) n (pullback pb c G n x) := by
   simp [pullback_apply, Ext.comp_mapExactFunctor, Ext.mapExactFunctor_comp,
     Ext.mapExactFunctor_mk₀]
+
+/-- Pullback along continuous final functors `u` and then `v` is pullback along `uv`, for
+`e : u ⋙ v ≅ uv`, up to the identification `uv^* G ≅ v^* u^* G` of `sheafPullbackComp'`. -/
+lemma map_sheafPullbackComp'_inv_app_pullback {E : Type*} [Category* E]
+    {L : GrothendieckTopology E} [HasSheafify L AddCommGrpCat.{w}]
+    [HasExt.{w₃} (Sheaf L AddCommGrpCat.{w})] {u : C ⥤ D} {v : D ⥤ E} {uv : C ⥤ E}
+    (e : u ⋙ v ≅ uv) [u.IsContinuous J K] [v.IsContinuous K L] [uv.IsContinuous J L]
+    [(u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).IsRightAdjoint]
+    [(v.sheafPushforwardContinuous AddCommGrpCat.{w} K L).IsRightAdjoint]
+    [(uv.sheafPushforwardContinuous AddCommGrpCat.{w} J L).IsRightAdjoint]
+    [u.Final] [v.Final] [uv.Final]
+    [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{w} J K)]
+    [PreservesFiniteLimits (v.sheafPullback AddCommGrpCat.{w} K L)]
+    [PreservesFiniteLimits (uv.sheafPullback AddCommGrpCat.{w} J L)]
+    (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :
+    H.map ((Functor.sheafPullbackComp' e AddCommGrpCat.{w} J K L).inv.app G) n
+        (pullback (uv.sheafPullback AddCommGrpCat.{w} J L)
+          (uv.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J L (of (ULift ℤ))).inv G n x) =
+      pullback (v.sheafPullback AddCommGrpCat.{w} K L)
+        (v.sheafPullbackConstantSheafIso AddCommGrpCat.{w} K L (of (ULift ℤ))).inv _ n
+        (pullback (u.sheafPullback AddCommGrpCat.{w} J K)
+          (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))).inv G n x) := by
+  -- On the constant sheaf `ℤ`, the comparison along `uv` followed by the identification is the
+  -- composite of the comparisons along `v` and `u`.
+  have hc : (uv.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J L (of (ULift ℤ))).inv ≫
+      (Functor.sheafPullbackComp' e AddCommGrpCat.{w} J K L).inv.app _ =
+      (v.sheafPullbackConstantSheafIso AddCommGrpCat.{w} K L (of (ULift ℤ))).inv ≫
+        (v.sheafPullback AddCommGrpCat.{w} K L).map
+          (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))).inv := by
+    have he := Functor.sheafPullbackComp'_hom_app_constantSheaf e AddCommGrpCat.{w} J K L
+      (of (ULift ℤ))
+    -- `constantSheaf` is by definition the sheafification of the constant presheaf.
+    change (Functor.sheafPullbackComp' e AddCommGrpCat.{w} J K L).hom.app
+      ((constantSheaf J AddCommGrpCat.{w}).obj _) ≫ _ = _ at he
+    simp only [← Functor.sheafPullbackConstantSheafIso_hom] at he
+    simpa using congrArg Iso.inv
+      (Iso.ext he : (Functor.sheafPullbackComp' e AddCommGrpCat.{w} J K L).app _ ≪≫
+        uv.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J L (of (ULift ℤ)) =
+        (v.sheafPullback AddCommGrpCat.{w} K L).mapIso
+          (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))) ≪≫
+          v.sheafPullbackConstantSheafIso AddCommGrpCat.{w} K L (of (ULift ℤ)))
+  rw [map_app_pullback, hc, pullback_comp_apply]
 
 /-- The pullback commutes with the connecting homomorphisms of a short exact sequence of
 abelian sheaves and of its image under `pb`. -/
