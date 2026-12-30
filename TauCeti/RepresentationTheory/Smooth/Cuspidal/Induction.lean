@@ -70,10 +70,9 @@ theorem isQuasiCuspidal_iff_forall_isZero_jacquetFunctor_obj {M : HopfIdeal F G 
         ((resFunctor A (ContinuousMonoidHom.subgroupSubtype _)).obj X)) := by
   rw [isQuasiCuspidal_iff_coinvariantsKer_eq_top, and_iff_right (inferInstance : IsSmooth X.obj.ρ)]
   refine forall_congr' fun I ↦ forall₂_congr fun _ _ ↦ ?_
-  rw [isZero_jacquetFunctor_obj_iff,
-    ← coinvariantsKer_comp_subtype_subgroupOf _ I.unipotentRadicalPoints_le]
-  -- The coinvariants are by definition the quotient of the module by `Coinvariants.ker`.
-  exact Submodule.Quotient.subsingleton_iff.symm
+  rw [isZero_jacquetFunctor_obj_iff, resFunctor_obj_obj, Rep.res_obj_ρ,
+    ContinuousMonoidHom.coe_subgroupSubtype, Coinvariants.subsingleton_iff,
+    coinvariantsKer_comp_subtype_subgroupOf _ I.unipotentRadicalPoints_le]
 
 /-- **Quasi-cuspidality through parabolic induction.** A smooth representation of `G(F)` is
 quasi-cuspidal if and only if every map from it to a representation parabolically induced from a
@@ -84,7 +83,8 @@ theorem isQuasiCuspidal_iff_forall_hom_parabolicInd_eq_zero
       ∀ Z, ∀ f : X ⟶ (parabolicInd.{a, u, u, w} A _ I.leviQuotientMap).obj Z, f = 0 := by
   rw [isQuasiCuspidal_iff_forall_isZero_jacquetFunctor_obj fun _ ↦ .id _]
   refine forall_congr' fun I ↦ forall₂_congr fun _ _ ↦ ?_
-  rw [isZero_jacquetFunctor_obj_iff]
+  rw [isZero_jacquetFunctor_obj_iff, resFunctor_obj_obj, Rep.res_obj_ρ,
+    ContinuousMonoidHom.coe_subgroupSubtype]
   exact subsingleton_coinvariants_iff_forall_hom_ind_eq_zero _ X
 
 /-- A quasi-cuspidal representation has no nonzero map to a representation parabolically induced

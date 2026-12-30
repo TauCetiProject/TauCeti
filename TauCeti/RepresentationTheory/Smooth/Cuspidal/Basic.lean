@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.UnipotentRadical
+public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.RepresentationTheory.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.Character
@@ -52,8 +53,9 @@ proper, and `J ≤ I` says that the subgroup of `I` is contained in the subgroup
 * `Representation.isQuasiCuspidal_iff_forall_mem_of_forall_exists_conjugate_le`: it suffices to test
   a set of proper parabolic subgroups such that every proper parabolic subgroup is contained in a
   conjugate of a member.
-* `Representation.IsQuasiCuspidal.of_torus`: every smooth representation of a torus is
-  quasi-cuspidal.
+* `Representation.IsQuasiCuspidal.of_solvableRadicalDefiningIdeal_eq_bot` and
+  `Representation.IsQuasiCuspidal.of_torus`: every smooth representation of a smooth connected
+  solvable group, such as a torus, is quasi-cuspidal.
 * `Representation.isQuasiCuspidal_iff_of_isTrivial`: a nonzero trivial representation is
   quasi-cuspidal if and only if `G` has no proper parabolic subgroup.
 * `Representation.IsQuasiCuspidal.isCuspidal`: an irreducible quasi-cuspidal representation is
@@ -107,9 +109,7 @@ variable {ρ}
 theorem isQuasiCuspidal_iff_coinvariantsKer_eq_top :
     IsQuasiCuspidal ρ ↔ IsSmooth ρ ∧ ∀ I : HopfIdeal F G, I.IsParabolic F G.obj → I ≠ ⊥ →
       Coinvariants.ker (ρ.comp I.unipotentRadicalPoints.subtype) = ⊤ := by
-  rw [isQuasiCuspidal_iff]
-  -- The coinvariants are by definition the quotient of `V` by `Coinvariants.ker`.
-  exact and_congr_right fun _ ↦ forall₃_congr fun _ _ _ ↦ Submodule.Quotient.subsingleton_iff
+  simp only [isQuasiCuspidal_iff, Coinvariants.subsingleton_iff]
 
 /-- For a quasi-cuspidal representation, the submodule `V(N)` spanned by the vectors `n v - v` with
 `n ∈ N(F)` is all of `V`, for the unipotent radical `N` of each proper parabolic subgroup. -/
@@ -246,9 +246,8 @@ theorem isQuasiCuspidal_iff_forall_mem_of_forall_exists_conjugate_le {S : Set (H
     IsQuasiCuspidal.subsingleton_coinvariants (hS J hJ).1 (hS J hJ).2⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   refine isQuasiCuspidal_iff_coinvariantsKer_eq_top.mpr ⟨h₁, fun I hI hI' ↦ top_le_iff.mp ?_⟩
   obtain ⟨J, hJ, g, hg⟩ := h I hI hI'
-  -- The coinvariants are by definition the quotient of `V` by `Coinvariants.ker`.
   have hJtop : Coinvariants.ker (ρ.comp J.unipotentRadicalPoints.subtype) = ⊤ :=
-    Submodule.Quotient.subsingleton_iff.mp (h₂ J hJ)
+    (Coinvariants.subsingleton_iff _).mp (h₂ J hJ)
   have hgtop := ρ.map_coinvariantsKer_comp_subtype g J.unipotentRadicalPoints
   rw [hJtop, Submodule.map_top, LinearMap.range_eq_top.mpr (ρ.apply_bijective g).2,
     ← HopfIdeal.unipotentRadicalPoints_conjugate] at hgtop
@@ -262,13 +261,19 @@ theorem IsQuasiCuspidal.of_forall_isParabolic_eq_bot
     (h : ∀ I : HopfIdeal F G, I.IsParabolic F G.obj → I = ⊥) [IsSmooth ρ] : IsQuasiCuspidal ρ :=
   ⟨fun hI hI' ↦ (hI' (h _ hI)).elim⟩
 
-/-- **Every smooth representation of a torus is quasi-cuspidal**, since a torus has no proper
-parabolic subgroup. -/
+/-- **Every smooth representation of a smooth connected solvable group is quasi-cuspidal**, since
+such a group has no proper parabolic subgroup. The hypothesis says that the solvable radical of `G`
+is the whole group. -/
+theorem IsQuasiCuspidal.of_solvableRadicalDefiningIdeal_eq_bot
+    (hG : FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G = ⊥) [IsSmooth ρ] :
+    IsQuasiCuspidal ρ :=
+  .of_forall_isParabolic_eq_bot fun _ ↦
+    (HopfIdeal.isParabolic_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot hG).mp
+
+/-- **Every smooth representation of a torus is quasi-cuspidal.** -/
 theorem IsQuasiCuspidal.of_torus (hG : torusCommHopfAlgProperty F G) [IsSmooth ρ] :
     IsQuasiCuspidal ρ :=
-  .of_forall_isParabolic_eq_bot fun _ hI ↦
-    (HopfIdeal.isParabolic_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot
-      hG.solvableRadicalDefiningIdeal_eq_bot).mp hI
+  .of_solvableRadicalDefiningIdeal_eq_bot hG.solvableRadicalDefiningIdeal_eq_bot
 
 /-- **A nonzero trivial representation is quasi-cuspidal exactly when `G` has no proper parabolic
 `F`-subgroup.** -/

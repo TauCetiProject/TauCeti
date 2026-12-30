@@ -78,6 +78,8 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   augmentation submodule into that of its target.
 * `Representation.Coinvariants.ker_mk`: the kernel of the projection `V → V_G` is the augmentation
   submodule.
+* `Representation.Coinvariants.subsingleton_iff`: the coinvariants are zero exactly when the
+  augmentation submodule is everything.
 * `Representation.coinvariantsKer_comp_le`: precomposition with a monoid homomorphism shrinks
   the augmentation submodule.
 * `Representation.coinvariantsKer_comp_of_surjective`: surjective precomposition preserves
@@ -371,6 +373,14 @@ end IntertwiningMap
 @[simp]
 theorem Coinvariants.ker_mk : LinearMap.ker (Coinvariants.mk ρ) = Coinvariants.ker ρ :=
   Submodule.ker_mkQ _
+
+/-- The module of coinvariants is zero if and only if the augmentation submodule is everything. -/
+theorem Coinvariants.subsingleton_iff :
+    Subsingleton (Coinvariants ρ) ↔ Coinvariants.ker ρ = ⊤ := by
+  rw [← Coinvariants.ker_mk, LinearMap.ker_eq_top]
+  refine ⟨fun _ ↦ Subsingleton.elim _ _, fun h ↦ subsingleton_of_forall_eq 0 fun x ↦ ?_⟩
+  obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective ρ x
+  rw [h, LinearMap.zero_apply]
 
 /-- Restricting a representation along a monoid homomorphism shrinks its augmentation submodule. -/
 theorem coinvariantsKer_comp_le {G' : Type*} [Monoid G'] (ψ : G' →* G) :
