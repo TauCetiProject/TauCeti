@@ -13,10 +13,10 @@ public import TauCeti.Dynamics.Ergodic.GaussMap.Distortion
 
 The Gauss map `T x = fract (1 / x)` is exact for the Gauss measure `μ_G`: every event of its
 tail σ-algebra `⨅ n, MeasurableSpace.comap (T^[n])` has Gauss measure `0` or `1`
-(`TauCeti.isExact_gaussMap`). Consequently the Gauss map is strongly mixing
-(`TauCeti.isMixingOfOrder_one_gaussMap`) and ergodic (`TauCeti.ergodic_gaussMap`) for the Gauss
-measure. Ergodicity is what turns Birkhoff's pointwise ergodic theorem into the metric laws of
-continued fraction digits.
+(`TauCeti.isExact_gaussMap`). Consequently the Gauss map is mixing of every order, in particular
+strongly mixing (`TauCeti.isMixingOfOrder_gaussMap`), and ergodic (`TauCeti.ergodic_gaussMap`) for
+the Gauss measure. Ergodicity is what turns Birkhoff's pointwise ergodic theorem into the metric
+laws of continued fraction digits.
 
 Write `m` for Lebesgue measure on `(0, 1)` and `C_w` for the cylinder of a word `w`. The proof
 combines three facts.
@@ -40,8 +40,8 @@ every cylinder, so it is conull.
 * `TauCeti.volume_restrict_compl_eq_zero_of_forall_gaussCylinder`: a Borel set of uniformly
   positive relative Lebesgue measure in every cylinder is Lebesgue-conull in `(0, 1)`.
 * `TauCeti.isExact_gaussMap`: the Gauss map is exact for the Gauss measure.
-* `TauCeti.isMixingOfOrder_one_gaussMap`, `TauCeti.ergodic_gaussMap`: the Gauss map is strongly
-  mixing and ergodic for the Gauss measure.
+* `TauCeti.isMixingOfOrder_gaussMap`, `TauCeti.ergodic_gaussMap`: the Gauss map is mixing of every
+  order (order `1` is strong mixing) and ergodic for the Gauss measure.
 
 ## References
 
@@ -192,10 +192,11 @@ theorem isExact_gaussMap : IsExact gaussMap gaussMeasure := by
     _ = volume.restrict (Ioo 0 1) (E ∩ gaussCylinder w) * 4 := by
         rw [hBE, inter_comm, mul_comm]
 
-/-- **The Gauss map is strongly mixing.** For all Borel sets `A` and `B`, the Gauss measure of
-`A ∩ gaussMap^[n] ⁻¹' B` tends to `gaussMeasure A * gaussMeasure B`. -/
-theorem isMixingOfOrder_one_gaussMap : IsMixingOfOrder gaussMap gaussMeasure 1 :=
-  isExact_gaussMap.isMixingOfOrder_one
+/-- **The Gauss map is mixing of all orders** for the Gauss measure. Order `k = 1` is strong
+mixing: for all Borel sets `A` and `B`, the Gauss measure of `A ∩ gaussMap^[n] ⁻¹' B` tends to
+`gaussMeasure A * gaussMeasure B` (`TauCeti.isMixingOfOrder_one_iff_tendsto`). -/
+theorem isMixingOfOrder_gaussMap (k : ℕ) : IsMixingOfOrder gaussMap gaussMeasure k :=
+  isExact_gaussMap.isMixingOfOrder k
 
 /-- **The Gauss map is ergodic** for the Gauss measure. -/
 theorem ergodic_gaussMap : Ergodic gaussMap gaussMeasure :=

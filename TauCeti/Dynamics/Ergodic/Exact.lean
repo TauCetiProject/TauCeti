@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Dynamics.Ergodic.MixingOfOrder
 public import Mathlib.Dynamics.Ergodic.Ergodic
+import TauCeti.Dynamics.Ergodic.MixingOfOrder.TrivialTail
 import TauCeti.MeasureTheory.MeasurableSpace.Iterate
-import TauCeti.Probability.Martingale.Convergence
 
 /-!
 # Exact endomorphisms
@@ -23,8 +23,8 @@ A strictly invariant measurable set `s = T ⁻¹' s` is the preimage of itself u
 so it lies in the tail σ-algebra: exact maps are ergodic (`TauCeti.IsExact.ergodic`). For a
 probability measure, Lévy's downward theorem along the decreasing σ-algebras
 `MeasurableSpace.comap (T^[n]) mX` shows that every measurable set `A` is asymptotically
-independent of `T^[n] ⁻¹' B`, so exact maps are strongly mixing
-(`TauCeti.IsExact.isMixingOfOrder_one`). The Gauss map is the main example: see
+independent of `T^[n] ⁻¹' B`, and by induction exact maps are mixing of every order, in particular
+strongly mixing (`TauCeti.IsExact.isMixingOfOrder`). The Gauss map is the main example: see
 `TauCeti.isExact_gaussMap`.
 
 ## Main definitions
@@ -36,7 +36,8 @@ independent of `T^[n] ⁻¹' B`, so exact maps are strongly mixing
 * `TauCeti.IsExact.measure_eq_zero_or_one`: for a probability measure (or `μ = 0`), the tail
   events of an exact map have measure `0` or `1`.
 * `TauCeti.IsExact.ergodic`: exact maps are ergodic.
-* `TauCeti.IsExact.isMixingOfOrder_one`: exact maps of a probability space are strongly mixing.
+* `TauCeti.IsExact.isMixingOfOrder`: exact maps of a probability space are mixing of every order;
+  order `1` is strong mixing.
 
 ## References
 
@@ -48,7 +49,7 @@ independent of `T^[n] ⁻¹' B`, so exact maps are strongly mixing
 
 public section
 
-open MeasureTheory Filter Topology
+open MeasureTheory Filter
 
 namespace TauCeti
 
@@ -81,28 +82,14 @@ theorem ergodic (h : IsExact T μ) : Ergodic T μ := by
   rw [eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]
   exact h.tail_trivial htail
 
-/-- **Exact maps are strongly mixing.** If `T` is exact for a probability measure `μ` (or
-`μ = 0`), then `μ (A ∩ T^[n] ⁻¹' B) → μ A * μ B` for all measurable `A` and `B`, that is, `T` is
-mixing of order `1`. -/
-theorem isMixingOfOrder_one [IsZeroOrProbabilityMeasure μ] (h : IsExact T μ) :
-    IsMixingOfOrder T μ 1 := by
-  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
-  · exact IsMixingOfOrder.zero_measure h.measurable 1
-  refine isMixingOfOrder_one_iff_tendsto.2 ⟨h.toMeasurePreserving, fun A B hA hB ↦ ?_⟩
-  have hanti : Antitone fun n : ℕ ↦ MeasurableSpace.comap (T^[n]) mX :=
-    MeasurableSpace.antitone_comap_iterate h.measurable.comap_le
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  -- `A` decorrelates from every set of `comap (T^[N]) mX`, which contains `T^[n] ⁻¹' B` for
-  -- `n ≥ N`.
-  obtain ⟨N, hN⟩ := exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf
-    hanti (h.measurable.comap_iterate_le le_rfl 0) (fun s hs ↦ h.measure_eq_zero_or_one hs) hA
-    (half_pos hε)
-  refine ⟨N, fun n hn ↦ ?_⟩
-  have hBN : MeasurableSet[MeasurableSpace.comap (T^[N]) mX] (T^[n] ⁻¹' B) :=
-    hanti hn _ ⟨B, hB, rfl⟩
-  rw [Real.dist_eq, ← (h.iterate n).measureReal_preimage hB.nullMeasurableSet]
-  exact (hN _ hBN).trans_lt (half_lt_self hε)
+/-- **Exact maps are mixing of all orders.** If `T` is exact for a probability measure `μ` (or
+`μ = 0`), then `T` is mixing of every order `k`. Order `k = 1` is strong mixing:
+`μ (A ∩ T^[n] ⁻¹' B) → μ A * μ B` for all measurable `A` and `B`
+(`TauCeti.isMixingOfOrder_one_iff_tendsto`). -/
+theorem isMixingOfOrder [IsZeroOrProbabilityMeasure μ] (h : IsExact T μ) (k : ℕ) :
+    IsMixingOfOrder T μ k :=
+  ⟨h.toMeasurePreserving, h.toMeasurePreserving.tendsto_measureReal_iInter_of_zero_or_one_iInf
+    le_rfl h.measurable.comap_le (fun _ hs ↦ h.measure_eq_zero_or_one hs) k⟩
 
 end IsExact
 
