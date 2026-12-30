@@ -50,9 +50,9 @@ theorem IsIdempotentElem.ker_eq_span_one_sub_of_iff_mul_eq_zero {A B : Type*} [R
     RingHom.ker f = Ideal.span {1 - e} := by
   ext x
   rw [RingHom.mem_ker, hf, Ideal.mem_span_singleton']
-  refine ⟨fun hx ↦ ⟨x, by rw [mul_sub, mul_one, hx, sub_zero]⟩, ?_⟩
+  refine ⟨fun hx ↦ ⟨x, by rw [mul_one_sub, hx, sub_zero]⟩, ?_⟩
   rintro ⟨r, rfl⟩
-  rw [mul_sub, mul_one, sub_mul, mul_assoc, he.eq, sub_self]
+  rw [mul_assoc, he.one_sub_mul_self, mul_zero]
 
 namespace AlgHom
 

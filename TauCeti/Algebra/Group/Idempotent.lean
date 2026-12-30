@@ -104,8 +104,8 @@ theorem Prod.isIdempotentElem_iff {M N : Type*} [Mul M] [Mul N] (x : M × N) :
 /-- An element of a product is idempotent exactly when each of its components is. -/
 @[simp]
 theorem Pi.isIdempotentElem_iff {ι : Type*} {A : ι → Type*} [∀ i, Mul (A i)] {e : ∀ i, A i} :
-    IsIdempotentElem e ↔ ∀ i, IsIdempotentElem (e i) :=
-  funext_iff
+    IsIdempotentElem e ↔ ∀ i, IsIdempotentElem (e i) := by
+  simp only [_root_.isIdempotentElem_iff, funext_iff, Pi.mul_apply]
 
 /-- If `f` and `g` differ from a family `e` of idempotents at finitely many places, so does
 `f * g`. -/
