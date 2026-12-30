@@ -346,18 +346,16 @@ theorem analyticOnNhd_gaussHypergeometric (a b c : ℂ) :
 
 /-- A transformation of the ordinary hypergeometric series near zero extends to the principal
 branch on a preconnected set containing zero, provided both arguments stay in the cut plane,
-the analytic change of variable fixes zero and the prefactor is analytic. Both lower parameters
-must avoid the nonpositive integers. -/
+the analytic change of variable sends zero into the open unit disk and the prefactor is analytic.
+Both lower parameters must avoid the nonpositive integers. -/
 theorem gaussHypergeometric_transform_of_eventuallyEq
     {a b c a' b' c' z : ℂ} {U : Set ℂ} {p φ : ℂ → ℂ}
     (hc : ∀ k : ℕ, c ≠ -k) (hc' : ∀ k : ℕ, c' ≠ -k)
     (hU : IsPreconnected U) (h₀ : 0 ∈ U) (hz : z ∈ U)
     (hcut : ∀ w ∈ U, 1 - w ∈ slitPlane) (hmap : ∀ w ∈ U, 1 - φ w ∈ slitPlane)
-    (hp : AnalyticOnNhd ℂ p U) (hφ : AnalyticOnNhd ℂ φ U) (hφ₀ : φ 0 = 0)
+    (hp : AnalyticOnNhd ℂ p U) (hφ : AnalyticOnNhd ℂ φ U) (hφ₀ : ‖φ 0‖ < 1)
     (heq : ₂F₁ a b c =ᶠ[𝓝 0] fun w => p w * ₂F₁ a' b' c' (φ w)) :
     gaussHypergeometric a b c z = p z * gaussHypergeometric a' b' c' (φ z) := by
-  have hlim : Tendsto φ (𝓝 0) (𝓝 0) := by
-    simpa only [hφ₀] using (hφ 0 h₀).continuousAt.tendsto
   refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (𝕜 := ℂ)
     (f := gaussHypergeometric a b c)
     (g := fun w => p w * gaussHypergeometric a' b' c' (φ w))
@@ -367,7 +365,7 @@ theorem gaussHypergeometric_transform_of_eventuallyEq
   refine (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
     a b hc (z := 0) (by simp)).trans (heq.trans ?_)
   exact ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-    a' b' hc' (z := 0) (by simp)).comp_tendsto hlim).symm.mul_left (f₃ := p)
+    a' b' hc' hφ₀).comp_tendsto (hφ 0 h₀).continuousAt.tendsto).symm.mul_left (f₃ := p)
 
 /-- **The terminating case** (the regularized DLMF 15.2.4): when the first upper parameter is a
 nonpositive integer `-n`, `𝐅(-n, b; c; z)` is, on the whole cut plane, the terminating series
