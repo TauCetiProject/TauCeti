@@ -237,7 +237,8 @@ theorem localize_genericι_comp_fst (M : NeronModel (S.fromSpecStalk (genericPoi
   rw [← Model.genericIso_inv_left_fst (M.localize s), ← Model.genericIso_inv_left_fst M]
   rw [congrArg Over.Hom.left (localize_genericIso_inv M s)]
   simp only [Over.comp_left]
-  -- Unfold the total space to expose the underlying pullback projection.
+  -- `rw [Category.assoc]` cannot match before this unfolding: at implicit transparency,
+  -- `(M.localize s).model.hom` is not seen as the pullback projection `pullback.snd`.
   change ((Over.Hom.left M.genericIso.inv ≫
         Over.Hom.left ((Over.pullbackCompIsoOfEq
           (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).inv.app M.model)) ≫
@@ -332,22 +333,17 @@ theorem localize_grpObj_toMonObj {S : Scheme.{u}} [IsIntegral S] [QuasiSeparated
   let j := S.fromSpecStalk (genericPoint S)
   let N := M.localize s
   let h : MonObj N.model := Functor.monObjObj (F := Over.pullback g) M.model
-  let hU : MonObj ((Over.pullback j).obj M.model) :=
-    Functor.monObjObj (F := Over.pullback j) M.model
-  let hsrc : MonObj ((Over.pullback (S.specFunctionFieldToSpecStalk s)).obj N.model) :=
-    Functor.monObjObj (F := Over.pullback (S.specFunctionFieldToSpecStalk s)) N.model
-  have hcomp : @IsMonHom (Over (Spec S.functionField)) _ _
-      ((Over.pullback (S.specFunctionFieldToSpecStalk s)).obj N.model) A hsrc inferInstance
-      N.genericIso.hom := by
-    rw [NeronModel.localize_genericIso_hom M s]
-    exact @instIsMonHomComp (Over (Spec S.functionField)) _ _ _ _ _ hsrc hU inferInstance
-      ((Over.pullbackCompIsoOfEq
-        (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).hom.app M.model)
-      M.genericIso.hom
-      (Over.isMonHom_pullbackCompIsoOfEq_app_hom
-        (S.specFunctionFieldToSpecStalk_fromSpecStalk s) M.model)
-      M.isMonHom_genericIso_hom
-  exact (N.eq_toMonObj_of_isMonHom h hcomp).symm
+  let X := (Over.pullback j).obj M.model
+  let hX : MonObj X := Functor.monObjObj (F := Over.pullback j) M.model
+  let := hX
+  exact (N.eq_toMonObj_of_isMonHom_comp h hX
+    ((Over.pullbackCompIsoOfEq
+      (S.specFunctionFieldToSpecStalk_fromSpecStalk s)).hom.app M.model)
+    M.genericIso.hom
+    (Over.isMonHom_pullbackCompIsoOfEq_app_hom
+      (S.specFunctionFieldToSpecStalk_fromSpecStalk s) M.model)
+    (by infer_instance)
+    (NeronModel.localize_genericIso_hom M s)).symm
 
 /-- The unit section of the localization of a Néron model at a point of an integral
 quasi-separated base is the base change of its unit section. -/

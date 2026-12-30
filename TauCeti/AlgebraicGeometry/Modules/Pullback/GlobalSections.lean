@@ -262,9 +262,12 @@ lemma moduleSpecΓPullbackTildeIso_hom_one_tmul (M : ModuleCat.{u} R) (m : M) :
         (ModuleCat.ExtendScalars.oneTmul φ.hom
           ((moduleSpecΓFunctor (R := R)).obj (tilde M)) (tildeIso.hom m)) := by
     rw [moduleSpecΓPullbackTildeIso_hom, ModuleCat.comp_apply, ModuleCat.comp_apply]
-    erw [ModuleCat.extendScalars_map_extendScalarsAlgebraMapIso_inv_tmul]
-    erw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
-    rw [ModuleCat.ExtendScalars.oneTmul_apply]
+    have hinv : (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).inv
+        ((1 : S) ⊗ₜ[R] m) =
+        ModuleCat.ExtendScalars.oneTmul φ.hom M m := by
+      rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
+        ModuleCat.ExtendScalars.oneTmul_apply]
+    rw [hinv, ← ModuleCat.ExtendScalars.map_oneTmul]
   refine hstep.trans ?_
   rw [ModuleCat.ExtendScalars.oneTmul_apply]
   exact CommRingCat.Hom.moduleSpecΓPullbackIso_hom_one_tmul φ (tilde M) (tildeIso.hom m)

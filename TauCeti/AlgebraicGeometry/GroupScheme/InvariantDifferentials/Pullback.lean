@@ -342,7 +342,7 @@ theorem pullbackMap_comp {G H K : Over S} [MonObj G] [MonObj H] [MonObj K]
   rw [pullbackMap_def H K g hg, Category.assoc, ← hnat,
     NatIso.naturality_1 (Scheme.Modules.pullbackId S) (pullbackMap G K (f ≫ g) hfg),
     pullbackMap_def G K (f ≫ g) hfg]
-  rfl
+  rw [Functor.id_map]
 end
 
 end TauCeti.GroupScheme

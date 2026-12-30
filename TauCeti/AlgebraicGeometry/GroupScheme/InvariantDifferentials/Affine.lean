@@ -103,6 +103,10 @@ theorem affineColieSectionsIso_hom {R B : Type u} [CommRing R] [CommRing B]
   simp only [affineColieSectionsIso, Functor.mapIso_hom, Iso.app_hom, Iso.trans_hom,
     Iso.symm_hom]
   rw [Category.assoc]
+  -- `Scheme.Hom.relativeDifferentials` is not exposed, so `rw` and `simp` cannot see that
+  -- `G.hom.relativeDifferentials` and the relative differentials of the `Over`-structure agree.
+  -- After unfolding that definition, `Iso.trans_hom` and the associativity of composition in
+  -- `ModuleCat` are definitional as well, so `rfl` closes the goal.
   rfl
 
 /-- **The conormal module at the identity is the module of invariant differentials.** Let `G` be

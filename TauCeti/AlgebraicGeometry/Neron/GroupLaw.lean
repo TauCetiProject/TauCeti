@@ -129,6 +129,21 @@ theorem eq_toMonObj_of_isMonHom (h : MonObj M.model)
   rw [map_mul_comp_genericIso_hom, ← cancel_epi (LaxMonoidal.μ (Over.pullback j) _ _)]
   simpa using hh.mul_hom
 
+/-- A monoid structure on the model for which the marking factors as a composite of monoid
+homomorphisms is the monoid structure underlying the group law. -/
+theorem eq_toMonObj_of_isMonHom_comp (h : MonObj M.model)
+    {X : Over T} (hX : MonObj X) (e : (Over.pullback j).obj M.model ⟶ X) (f : X ⟶ A)
+    (he : letI := h; letI := hX; IsMonHom e) (hf : letI := hX; IsMonHom f)
+    (hfac : M.genericIso.hom = e ≫ f) :
+    h = (grpObj M).toMonObj := by
+  refine M.eq_toMonObj_of_isMonHom h ?_
+  let := h
+  let := hX
+  have : IsMonHom e := he
+  have : IsMonHom f := hf
+  rw [hfac]
+  exact instIsMonHomComp e f
+
 /-- Existence and uniqueness of the group law: the model carries exactly one group object
 structure for which the marking is a homomorphism (Bosch–Lütkebohmert–Raynaud, *Néron Models*,
 §1.2, Proposition 6). -/
@@ -189,18 +204,15 @@ theorem baseChange_grpObj_toMonObj {T S T' S' : Scheme.{u}} {j : T ⟶ S}
       Functor.monObjObj (F := Over.pullback g) M.model := by
   let N := NeronModel.baseChange sq M
   let h : MonObj N.model := Functor.monObjObj (F := Over.pullback g) M.model
-  let hU : MonObj ((Over.pullback g').obj ((Over.pullback j).obj M.model)) :=
-    Functor.monObjObj (F := Over.pullback g') ((Over.pullback j).obj M.model)
-  let hsrc : MonObj ((Over.pullback j').obj N.model) :=
-    Functor.monObjObj (F := Over.pullback j') N.model
-  have hcomp : @IsMonHom (Over T') _ _ ((Over.pullback j').obj N.model)
-      ((Over.pullback g').obj A) hsrc inferInstance N.genericIso.hom := by
-    rw [NeronModel.baseChange_genericIso_hom sq M]
-    exact @instIsMonHomComp (Over T') _ _ _ _ _ hsrc hU inferInstance
-      ((Over.pullbackPullbackIsoOfComm sq.w).hom.app M.model)
-      ((Over.pullback g').map M.genericIso.hom)
-      (Over.isMonHom_pullbackPullbackIsoOfComm_app_hom sq.w M.model) (inferInstance)
-  exact (N.eq_toMonObj_of_isMonHom h hcomp).symm
+  let X := (Over.pullback g').obj ((Over.pullback j).obj M.model)
+  let hX : MonObj X := Functor.monObjObj (F := Over.pullback g') ((Over.pullback j).obj M.model)
+  let := hX
+  exact (N.eq_toMonObj_of_isMonHom_comp h hX
+    ((Over.pullbackPullbackIsoOfComm sq.w).hom.app M.model)
+    ((Over.pullback g').map M.genericIso.hom)
+    (Over.isMonHom_pullbackPullbackIsoOfComm_app_hom sq.w M.model)
+    (by infer_instance)
+    (NeronModel.baseChange_genericIso_hom sq M)).symm
 
 /-- The unit section of a base change of a Néron model is the base change of its unit section. -/
 theorem one_baseChange_model {T S T' S' : Scheme.{u}} {j : T ⟶ S}

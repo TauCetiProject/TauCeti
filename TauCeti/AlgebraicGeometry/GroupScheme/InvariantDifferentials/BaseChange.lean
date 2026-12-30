@@ -149,7 +149,9 @@ theorem invariantDifferentialsBundleBaseChangeIso_hom_hom
         eqToHom (invariantDifferentialsBundle_obj G').symm :=
   by
     let _ : Smooth G'.hom := MorphismProperty.of_isPullback (P := @Smooth) H inferInstance
-    rfl
+    rw [invariantDifferentialsBundleBaseChangeIso]
+    simp only [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, Iso.trans_hom,
+      eqToIso.hom]
 
 /-- Base change of invariant-differential bundles preserves rank at corresponding points. -/
 theorem rank_invariantDifferentialsBundle_baseChange
