@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
 public import TauCeti.GroupTheory.CoinvariantsKer
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
+public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
 import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
@@ -22,8 +23,9 @@ import TauCeti.GroupTheory.SemidirectProduct
 Let `P` be the based root datum of a reductive group `G`, with cocharacter lattice `Y`, and let a
 group `W`, such as a Galois group or a Weil group, act on it by based automorphisms. The algebraic
 fundamental group of `G` is `π₁ = Y ⧸ ℤΦ^∨`, with the action of `W` given by
-`RootPairing.fundamentalGroupRepresentation`. Let `G' = Spec H` be a pinned group over a field `k`
-with root datum `P.flip`, and lift the dual action of `W` to `G'` through automorphisms that
+`RootPairing.fundamentalGroupRepresentation`. Its group of coinvariants `(π₁)_W` is the target of
+`RootPairing.hodgeSharp`, the projection from `Y`. Let `G' = Spec H` be a pinned group over a field
+`k` with root datum `P.flip`, and lift the dual action of `W` to `G'` through automorphisms that
 preserve the pinning. This file identifies `Z(G')` with `Hom(π₁, 𝔾ₘ)` compatibly with the actions of
 `W`. So for every `k`-algebra `A` the points of `Z(G')(A)` fixed by `W` are the homomorphisms
 `π₁ → Aˣ` that factor through the coinvariants of `W` on `π₁`. For `A = k` these points are the
@@ -34,6 +36,10 @@ Without the action, the identification of `Z(G')` is the case of the root datum 
 `TauCeti.SplitMaximalTorus.RootModel.centerMulEquiv`, because the root lattice of `P.flip` is the
 coroot lattice of `P` (`RootPairing.rootSpan_flip`). In both, a homomorphism `χ : π₁ → Aˣ` gives the
 point of the dual torus that takes the value `χ [y]` at the character `y : Y`.
+
+The homomorphism from `Hom((π₁)_W, Aˣ)` to `G'(A)` and the formula for the action of `W` on the
+points given by homomorphisms `π₁ → Aˣ` are stated over any base ring with connected spectrum. The
+results on central points need a field.
 
 The last results assume that the maximal torus of `G'` contains the centre, which holds in
 characteristic zero (`TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`). The comparison with
@@ -58,7 +64,6 @@ algebraically closed (`TauCeti.HopfIdeal.vanishingIdeal_top`).
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.inl_torusPoints_comp_mkQ_mem_center_iff`: the
   point given by `χ : π₁ → Aˣ` is central in the L-group exactly when `χ` factors through the
   coinvariants.
-
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.range_coinvariantsPoints`: the image of
   `coinvariantsPoints` is the group of central `A`-points fixed by `W`.
 
@@ -91,59 +96,62 @@ namespace TauCeti.SplitMaximalTorus.RootModel
 
 universe u
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
-  {P : RootDatum ι X Y} {b : P.Base}
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u}
+  {P : RootDatum ι X Y} {b : P.Base} {r : ℕ}
 
 section Coinvariants
 
-variable {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (N : T.RootModel B b.flip)
+variable [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Module.Projective k (Bialgebra.CotangentSpace k H)]
+  {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (N : T.RootModel B b.flip)
   {W : Type*} [Group W] (a : W →* b.basedAut)
 
 /-- The homomorphism from `Hom((π₁)_W, Aˣ)` to the points of the dual group over `A`, where `(π₁)_W`
 is the group of coinvariants of `W` on `π₁ = Y ⧸ ℤΦ^∨`. A homomorphism `χ` goes to the point of the
 dual torus that takes the value of `χ` at the class of `y` on each character `y : Y`. -/
 def coinvariantsPoints (A : Type*) [CommRing A] [Algebra k A] :
-    ((Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
-      (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* Aˣ) →* WithConv (H →ₐ[k] A) :=
-  N.torusPoints.comp <|
-    (MonoidHom.compHom' (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative).comp <|
-      MonoidHom.compHom' (QuotientGroup.mk' _)
+    (Multiplicative (Representation.Coinvariants
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) →*
+        WithConv (H →ₐ[k] A) :=
+  N.torusPoints.comp <| MonoidHom.compHom'
+    (P.hodgeSharp (b.basedAut.subtype.comp a)).toAddMonoidHom.toMultiplicative
 
 /-- The point attached to a homomorphism on the coinvariants is the point of the dual torus given by
-its composite with the projections `Y → π₁ → (π₁)_W`. -/
+its composite with the projection `RootPairing.hodgeSharp` from `Y` to `(π₁)_W`. -/
 @[simp]
 theorem coinvariantsPoints_apply {A : Type*} [CommRing A] [Algebra k A]
-    (χ : (Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
-      (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* Aˣ) :
-    N.coinvariantsPoints a A χ = N.torusPoints ((χ.comp (QuotientGroup.mk' _)).comp
-      (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) :=
+    (χ : Multiplicative (Representation.Coinvariants
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) :
+    N.coinvariantsPoints a A χ = N.torusPoints (χ.comp
+      (P.hodgeSharp (b.basedAut.subtype.comp a)).toAddMonoidHom.toMultiplicative) :=
   (rfl)
 
 /-- Distinct homomorphisms on the coinvariants give distinct points of the dual group. -/
 theorem coinvariantsPoints_injective (A : Type*) [CommRing A] [Algebra k A] :
     Function.Injective (N.coinvariantsPoints a A) := fun χ ψ h ↦ by
   -- Writing groups multiplicatively does not change the underlying map.
-  have hmk : Function.Surjective (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative :=
-    (P.corootSpan ℤ).mkQ_surjective
-  rw [coinvariantsPoints_apply, coinvariantsPoints_apply, N.torusPoints_injective.eq_iff,
-    MonoidHom.cancel_right hmk,
-    MonoidHom.cancel_right (QuotientGroup.mk'_surjective _)] at h
-  exact h
+  have hs : Function.Surjective
+      (P.hodgeSharp (b.basedAut.subtype.comp a)).toAddMonoidHom.toMultiplicative :=
+    P.hodgeSharp_surjective _
+  rwa [coinvariantsPoints_apply, coinvariantsPoints_apply, N.torusPoints_injective.eq_iff,
+    MonoidHom.cancel_right hs] at h
 
 /-- The points attached to homomorphisms on the coinvariants are natural in the `k`-algebra. -/
 theorem mapValue_coinvariantsPoints {A A' : Type*} [CommRing A] [Algebra k A] [CommRing A']
-    [Algebra k A'] (f : A →ₐ[k] A') (χ : (Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸
-      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →*
-        Aˣ) :
+    [Algebra k A'] (f : A →ₐ[k] A') (χ : Multiplicative (Representation.Coinvariants
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) :
     f.mapValue (N.coinvariantsPoints a A χ) =
       N.coinvariantsPoints a A' ((Units.map f.toMonoidHom).comp χ) := by
   rw [coinvariantsPoints_apply, coinvariantsPoints_apply, N.mapValue_torusPoints,
-    MonoidHom.comp_assoc, MonoidHom.comp_assoc, MonoidHom.comp_assoc]
+    MonoidHom.comp_assoc]
 
 end Coinvariants
 
-variable [Algebra.Smooth k H] {p : Pinning k H r} {N : p.torus.RootModel p.borel b.flip}
+section PinnedAction
+
+variable [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.Smooth k H] {p : Pinning k H r}
+  {N : p.torus.RootModel p.borel b.flip}
   {W : Type*} [Group W] {a : W →* b.basedAut} (L : N.PinnedAction (b.dualGaloisAction a))
 include L
 
@@ -184,11 +192,14 @@ theorem PinnedAction.forall_pointsAction_torusPoints_comp_mkQ_eq_iff
   have hmk : Function.Surjective (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative :=
     (P.corootSpan ℤ).mkQ_surjective
   simp only [L.pointsAction_torusPoints_comp_mkQ, N.torusPoints_injective.eq_iff,
-    MonoidHom.cancel_right hmk, MonoidHom.coinvariantsKer_le_ker_iff]
-  refine ⟨fun h w x ↦ ?_, fun h w ↦ MonoidHom.ext fun x ↦ ?_⟩
-  · simpa using (DFunLike.congr_fun (h w) ((P.fundamentalGroupRepresentation
-      (b.basedAut.subtype.comp a)).toMulAut w x)).symm
-  · rw [MonoidHom.dualAction_apply, ← h w, MulEquiv.apply_symm_apply]
+    MonoidHom.cancel_right hmk, MonoidHom.forall_dualAction_eq_iff]
+
+end PinnedAction
+
+variable [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H]
+  {p : Pinning k H r} {N : p.torus.RootModel p.borel b.flip}
+  {W : Type*} [Group W] {a : W →* b.basedAut} (L : N.PinnedAction (b.dualGaloisAction a))
+include L
 
 /-- **Central elements of the L-group.** The point of `G'(A)` given by `χ : π₁ → Aˣ` is central in
 the L-group `G'(A) ⋊ W` exactly when `χ` is trivial on the kernel of the projection of `π₁` to its
@@ -220,28 +231,42 @@ theorem PinnedAction.range_coinvariantsPoints (A : Type*) [CommRing A] [Algebra 
   simp only [Subgroup.mem_inf, Subgroup.mem_iInf, mem_fixedSubgroup, MonoidHom.coe_ofClass]
   constructor
   · rintro ⟨χ, rfl⟩
-    rw [coinvariantsPoints_apply, L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff]
-    refine ⟨?_, fun x hx ↦ ?_⟩
-    · -- The root lattice of `P.flip` is the coroot lattice of `P` by definition.
-      exact HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ _)
-    · rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-        (QuotientGroup.eq_one_iff x).mpr hx, map_one]
+    -- The projection `Y → (π₁)_W` factors through `π₁`.
+    have h : χ.comp (P.hodgeSharp (b.basedAut.subtype.comp a)).toAddMonoidHom.toMultiplicative =
+        (χ.comp (Representation.Coinvariants.mk (P.fundamentalGroupRepresentation
+          (b.basedAut.subtype.comp a))).toAddMonoidHom.toMultiplicative).comp
+          (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative := by
+      ext y
+      simp [RootPairing.hodgeSharp_apply]
+    rw [coinvariantsPoints_apply, h, L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff,
+      MonoidHom.coinvariantsKer_le_ker_iff]
+    refine ⟨?_, fun w x ↦ by simp [-RootPairing.fundamentalGroupRepresentation_comp]⟩
+    -- The root lattice of `P.flip` is the coroot lattice of `P` by definition.
+    exact HopfAlgebra.mem_center.mpr (N.isCentralPoint_torusPoints_comp_mkQ _)
   · rintro ⟨hg, hfix⟩
     obtain ⟨χ, rfl⟩ : ∃ χ : Multiplicative (Y ⧸ P.corootSpan ℤ) →* Aˣ, N.torusPoints
         (χ.comp (P.corootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) = g := by
       obtain ⟨χ, hχ⟩ := (N.centerPointsMulEquiv hZ A).surjective ⟨g, hg⟩
       -- The root lattice of `P.flip` is the coroot lattice of `P` by definition.
       exact ⟨χ, (N.coe_centerPointsMulEquiv_apply hZ χ).symm.trans (congrArg Subtype.val hχ)⟩
-    refine ⟨QuotientGroup.lift _ χ
-      ((L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff χ).mp hfix), ?_⟩
-    rw [coinvariantsPoints_apply, QuotientGroup.lift_comp_mk']
+    rw [L.forall_pointsAction_torusPoints_comp_mkQ_eq_iff,
+      MonoidHom.coinvariantsKer_le_ker_iff] at hfix
+    let ψ := Representation.Coinvariants.lift
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))
+      χ.toAdditiveRight.toIntLinearMap fun w ↦ LinearMap.ext fun x ↦ by
+        simpa using congrArg Additive.ofMul (hfix w (.ofAdd x))
+    refine ⟨ψ.toAddMonoidHom.toMultiplicativeLeft, ?_⟩
+    rw [coinvariantsPoints_apply]
+    congr 1
+    ext y
+    simp [ψ, RootPairing.hodgeSharp_apply]
 
 /-- **The fixed points of the centre of the dual group**, as an isomorphism: for every `k`-algebra
 `A`, the group `Z(G')(A)^W` is isomorphic to `Hom((π₁)_W, Aˣ)`, where `(π₁)_W` is the group of
 coinvariants of `W` on `π₁ = Y ⧸ ℤΦ^∨`. It is natural in `A` by `mapValue_coinvariantsPoints`. -/
 def PinnedAction.coinvariantsPointsMulEquiv (A : Type*) [CommRing A] [Algebra k A] :
-    ((Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
-      (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* Aˣ) ≃*
+    (Multiplicative (Representation.Coinvariants
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) ≃*
       ↥(HopfAlgebra.center k H A ⊓
         ⨅ w, fixedSubgroup (pointsAction L.coordinate A w : _ →* _)) :=
   (MonoidHom.ofInjective (N.coinvariantsPoints_injective a A)).trans
@@ -251,10 +276,11 @@ def PinnedAction.coinvariantsPointsMulEquiv (A : Type*) [CommRing A] [Algebra k 
 dual torus. -/
 @[simp]
 theorem PinnedAction.coe_coinvariantsPointsMulEquiv_apply {A : Type*} [CommRing A] [Algebra k A]
-    (χ : (Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
-      (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* Aˣ) :
-    (L.coinvariantsPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) = N.coinvariantsPoints a A χ :=
-  (rfl)
+    (χ : Multiplicative (Representation.Coinvariants
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* Aˣ) :
+    (L.coinvariantsPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) = N.coinvariantsPoints a A χ := by
+  rw [coinvariantsPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
 
 variable (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
 include hk
@@ -264,8 +290,8 @@ Zariski dense, the group of elements of `G'(k)` that are central in the L-group 
 is the group `Z(G')(k)^W`, is isomorphic to `Hom((π₁)_W, kˣ)`. This is the case `A = k` of
 `coinvariantsPointsMulEquiv`. -/
 def PinnedAction.comapInlCenterMulEquiv :
-    ((Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
-      (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* kˣ) ≃*
+    (Multiplicative (Representation.Coinvariants
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* kˣ) ≃*
       (Subgroup.center (LGroup L.coordinate k)).comap SemidirectProduct.inl :=
   (L.coinvariantsPointsMulEquiv hZ k).trans
     (MulEquiv.subgroupCongr (LGroup.comap_inl_center L.coordinate hk).symm)
@@ -274,9 +300,10 @@ def PinnedAction.comapInlCenterMulEquiv :
 `coinvariantsPoints` of the dual torus. -/
 @[simp]
 theorem PinnedAction.coe_comapInlCenterMulEquiv_apply
-    (χ : (Multiplicative (Y ⧸ P.corootSpan ℤ) ⧸ (P.fundamentalGroupRepresentation
-      (b.basedAut.subtype.comp a)).toMulAut.coinvariantsKer) →* kˣ) :
-    (L.comapInlCenterMulEquiv hZ hk χ : WithConv (H →ₐ[k] k)) = N.coinvariantsPoints a k χ :=
-  (rfl)
+    (χ : Multiplicative (Representation.Coinvariants
+      (P.fundamentalGroupRepresentation (b.basedAut.subtype.comp a))) →* kˣ) :
+    (L.comapInlCenterMulEquiv hZ hk χ : WithConv (H →ₐ[k] k)) = N.coinvariantsPoints a k χ := by
+  rw [comapInlCenterMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    coe_coinvariantsPointsMulEquiv_apply]
 
 end TauCeti.SplitMaximalTorus.RootModel

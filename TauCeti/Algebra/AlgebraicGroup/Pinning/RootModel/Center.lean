@@ -30,6 +30,9 @@ The hypothesis `T.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H` says t
 centre. For a reductive group over a field of characteristic zero it holds by
 `TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`.
 
+The restriction map `centerCoordinateMap` to the intersection of the kernels of the roots is defined
+over any base ring with connected spectrum. The results on the centre need a field.
+
 If `G` is the dual group of a reductive group, then `X` is the cocharacter lattice and `ℤΦ` the
 coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental group.
 
@@ -72,8 +75,11 @@ namespace TauCeti.SplitMaximalTorus.RootModel
 
 universe u
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
+section CommRing
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [CommRing k]
+  [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
   (M : T.RootModel B b)
 
@@ -99,49 +105,17 @@ theorem centerCharacter_surjective : Function.Surjective M.centerCharacter := fu
 by the nontrivial weights of the torus on the Lie algebra. -/
 theorem ker_centerCharacter : M.centerCharacter.ker =
     Subgroup.closure (Derivation.nontrivialAdjointWeights T.coordinateMap.hom) := by
-  rw [← M.range_root_eq]
-  refine le_antisymm (fun x hx ↦ ?_) ((Subgroup.closure_le _).mpr ?_)
-  · have h (y : X) (hy : y ∈ P.rootSpan ℤ) : Multiplicative.ofAdd (M.characterEquiv y) ∈
-        Subgroup.closure (Set.range fun i ↦ .ofAdd (M.characterEquiv (P.root i))) := by
-      induction hy using Submodule.span_induction with
-      | mem y hy => obtain ⟨i, rfl⟩ := hy; exact Subgroup.subset_closure ⟨i, rfl⟩
-      | zero => simp
-      | add y z _ _ hy hz => simpa using mul_mem hy hz
-      | smul n y _ hy => simpa only [map_zsmul, ofAdd_zsmul] using zpow_mem hy n
-    have hx' : Submodule.Quotient.mk (M.characterEquiv.symm x.toAdd) = 0 :=
-      ofAdd_eq_one.mp ((M.centerCharacter_ofAdd x.toAdd).symm.trans hx)
-    simpa using h _ ((Submodule.Quotient.mk_eq_zero _).mp hx')
-  · rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, MonoidHom.mem_ker, centerCharacter_ofAdd, LinearEquiv.symm_apply_apply,
+  let e := AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv
+  have h : M.centerCharacter.ker = (P.rootSpan ℤ).toAddSubgroup.toSubgroup.map e.toMonoidHom := by
+    ext x
+    rw [Subgroup.mem_map_equiv, MonoidHom.mem_ker, ← ofAdd_toAdd x, centerCharacter_ofAdd,
       ofAdd_eq_one, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.subset_span (Set.mem_range_self i)
-
-/-- **The central points of the torus.** In a connected group, a point of the split maximal torus
-over a `k`-algebra is central exactly when every root takes the value `1` at it. -/
-theorem isCentralPoint_torusPoints_iff [ConnectedSpace (PrimeSpectrum H)] {A : Type*} [CommRing A]
-    [Algebra k A] (t : Multiplicative X →* Aˣ) :
-    HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i, t (.ofAdd (P.root i)) = 1 := by
-  have ht : M.torusPoints t =
-      BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
-    ext f
-    simp
-  rw [ht, BialgHom.isCentralPoint_mapDomain_iff, ← M.range_root_eq, Set.forall_mem_range]
-  refine forall_congr' fun i ↦ ?_
-  rw [← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
-    LinearEquiv.symm_apply_apply]
-
-/-- In a connected group, the point of the split maximal torus given by a homomorphism
-`X ⧸ ℤΦ → Aˣ` is central. If the torus contains the centre, every central point has this form: see
-`centerPointsMulEquiv`. -/
-theorem isCentralPoint_torusPoints_comp_mkQ [ConnectedSpace (PrimeSpectrum H)] {A : Type*}
-    [CommRing A] [Algebra k A] (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
-    HopfAlgebra.IsCentralPoint
-      (M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative)) :=
-  (M.isCentralPoint_torusPoints_iff _).mpr fun i ↦ by
-    have h0 : (P.rootSpan ℤ).mkQ (P.root i) = 0 :=
-      (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span (Set.mem_range_self i))
-    rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-      LinearMap.toAddMonoidHom_coe, h0, ofAdd_zero, map_one]
+    simp [e]
+  rw [h, RootPairing.rootSpan, Submodule.span_int_eq_addSubgroupClosure,
+    AddSubgroup.toSubgroup_closure, MonoidHom.map_closure, ← M.range_root_eq]
+  congr 1
+  ext x
+  simp [e]
 
 /-- The restriction of functions on the group to the intersection of the kernels of the roots, the
 diagonalizable subgroup of the torus with character group `X ⧸ ℤΦ`. If the torus contains the
@@ -183,6 +157,40 @@ theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
   rw [h]
   ext f
   rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
+
+end CommRing
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
+  (M : T.RootModel B b)
+
+/-- **The central points of the torus.** In a connected group, a point of the split maximal torus
+over a `k`-algebra is central exactly when every root takes the value `1` at it. -/
+theorem isCentralPoint_torusPoints_iff [ConnectedSpace (PrimeSpectrum H)] {A : Type*} [CommRing A]
+    [Algebra k A] (t : Multiplicative X →* Aˣ) :
+    HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i, t (.ofAdd (P.root i)) = 1 := by
+  have ht : M.torusPoints t =
+      BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
+    ext f
+    simp
+  rw [ht, BialgHom.isCentralPoint_mapDomain_iff, ← M.range_root_eq, Set.forall_mem_range]
+  refine forall_congr' fun i ↦ ?_
+  rw [← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
+    LinearEquiv.symm_apply_apply]
+
+/-- In a connected group, the point of the split maximal torus given by a homomorphism
+`X ⧸ ℤΦ → Aˣ` is central. If the torus contains the centre, every central point has this form: see
+`centerPointsMulEquiv`. -/
+theorem isCentralPoint_torusPoints_comp_mkQ [ConnectedSpace (PrimeSpectrum H)] {A : Type*}
+    [CommRing A] [Algebra k A] (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
+    HopfAlgebra.IsCentralPoint
+      (M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative)) :=
+  (M.isCentralPoint_torusPoints_iff _).mpr fun i ↦ by
+    have h0 : (P.rootSpan ℤ).mkQ (P.root i) = 0 :=
+      (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span (Set.mem_range_self i))
+    rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
+      LinearMap.toAddMonoidHom_coe, h0, ofAdd_zero, map_one]
 
 variable [ConnectedSpace (PrimeSpectrum H)]
   (hZ : T.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H)
@@ -255,7 +263,8 @@ theorem torusCommHopfAlgProperty_quotient_centerDefiningIdeal_iff :
       (DiagonalizableGroup.baseChangeCoordinateRingIso k (AlgebraicClosure k) G).symm,
     (QuotientGroup.quotientKerEquivOfSurjective _
       M.centerCharacter_surjective).isMulTorsionFree_iff]
-  exact ⟨fun h ↦ ⟨h.eq_of_pow_eq_pow_of_commute⟩, fun _ ↦ inferInstance⟩
+  exact ⟨fun _ ↦ (AddEquiv.additiveMultiplicative (X ⧸ P.rootSpan ℤ)).isAddTorsionFree_iff.mp
+    inferInstance, fun _ ↦ inferInstance⟩
 
 /-- **The points of the centre.** If the split maximal torus contains the centre, the central
 `A`-points of the group are the homomorphisms `X ⧸ ℤΦ → Aˣ`. The point attached to `χ` is computed
@@ -307,7 +316,8 @@ theorem coe_centerMulEquiv_symm_apply
     (hk : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥)
     (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* kˣ) :
     ((M.centerMulEquiv hZ hk).symm χ : WithConv (H →ₐ[k] k)) =
-      M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) :=
-  M.coe_centerPointsMulEquiv_apply hZ χ
+      M.torusPoints (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) := by
+  rw [centerMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
+    MulEquiv.subgroupCongr_symm_apply, coe_centerPointsMulEquiv_apply]
 
 end TauCeti.SplitMaximalTorus.RootModel
