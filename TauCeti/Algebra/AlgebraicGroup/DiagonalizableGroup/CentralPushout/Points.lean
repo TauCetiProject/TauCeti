@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.
 public import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
-import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -202,16 +202,13 @@ theorem exists_mapDomain_inl_eq (hjp : p.ker ≤ j.range)
     rw [h₂, map_mul, h₁, one_mul]
   -- The linear section `h ↦ h ⊗ s x`, for `h` of weight `x`, of the restriction to `G`.
   choose s hs using id hp
-  let e := LinearEquiv.ofBijective (DirectSum.coeLinearMap (weightSpace H ε.toCoalgHom))
-    (isInternal_weightSpace H ε.toCoalgHom)
+  let := (isInternal_weightSpace H ε.toCoalgHom).chooseDecomposition
   let S : H →ₗ[R] centralPushout hε hp :=
-    (DirectSum.toModule R X _ fun x ↦
-      (ofWeight hε hp (s x)).comp (Submodule.inclusion (by rw [hs]))) ∘ₗ e.symm.toLinearMap
+    _root_.DirectSum.homogeneousExtend (weightSpace H ε.toCoalgHom) fun x ↦
+      (ofWeight hε hp (s x)).comp (Submodule.inclusion (by rw [hs]))
   have hS (x : X) (a : H) (ha : a ∈ weightSpace H ε.toCoalgHom x) :
       S a = ofWeight hε hp (s x) ⟨a, by rwa [hs]⟩ := by
-    have he : e.symm a = DirectSum.lof R X _ x ⟨a, ha⟩ :=
-      DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof _ ha
-    simp only [S, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he, DirectSum.toModule_lof,
+    rw [_root_.DirectSum.homogeneousExtend_of_mem _ _ ha, LinearMap.comp_apply,
       Submodule.inclusion_apply]
   -- The point `q` is unchanged by the section, so it factors through the restriction to `G`.
   have hqS : q.ofConv.toLinearMap ∘ₗ S ∘ₗ (inl hε hp : centralPushout hε hp →ₗ[R] H) =
