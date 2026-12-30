@@ -142,6 +142,20 @@ theorem inner_sq_add_inner_apply_sq_eq_norm_sq (hL : cov.IsHermitianLine J) {x :
   (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x)
     ha).inner_sq_add_inner_sq_eq_norm_sq (hL.finrank_fiber x) w
 
+/-- In a fibre of a Hermitian line, `⟪a, w⟫² + ⟪J a, w⟫² = ‖a‖² ‖w‖²` for every `a`: the version
+of `CovariantDerivative.IsHermitianLine.inner_sq_add_inner_apply_sq_eq_norm_sq` without the
+unit-length hypothesis. -/
+theorem inner_sq_add_inner_apply_sq_eq_norm_sq_mul_norm_sq (hL : cov.IsHermitianLine J) {x : M}
+    (a w : V x) : inner ℝ a w ^ 2 + inner ℝ (J x a) w ^ 2 = ‖a‖ ^ 2 * ‖w‖ ^ 2 := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  have hn : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
+  have h := hL.inner_sq_add_inner_apply_sq_eq_norm_sq (a := ‖a‖⁻¹ • a)
+    (by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hn]) w
+  rw [map_smul, real_inner_smul_left, real_inner_smul_left] at h
+  rw [← h]
+  field_simp
+
 /-- **The phase form under a change of unit section.** Let `e` and `u` be sections of a
 Hermitian line, differentiable at `x`, with `e` of length one near `x` and `u` of length one at
 `x`. Write `u = z₀ e + z₁ J e` with `z₀ = ⟪e, u⟫` and `z₁ = ⟪J e, u⟫`. Then the phase forms differ
