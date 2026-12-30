@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Trace
-import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.LinearAlgebra.Trace.Projective
+import TauCeti.RingTheory.TensorProduct.Finite
 
 /-!
 # The trace of a scalar extension
@@ -37,20 +38,15 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Module.F
 theorem trace_tensorProduct_eq_zero_of_not_finite (h : ¬ Module.Finite R M) :
     trace A (A ⊗[R] M) = 0 := by
   nontriviality A
-  refine TauCeti.LinearMap.trace_eq_zero_of_not_finite fun _ ↦ h ?_
-  have := Module.Finite.finite_basis ((Module.Free.chooseBasis R M).baseChange A)
-  exact .of_basis (Module.Free.chooseBasis R M)
+  exact TauCeti.LinearMap.trace_eq_zero_of_not_finite fun hfin ↦ h (.of_baseChange hfin)
 
 /-- The trace of the scalar extension of an endomorphism of a free module is the image of its trace.
 This extends Mathlib's `LinearMap.trace_baseChange` to commutative semirings and arbitrary rank. -/
 @[simp]
 theorem trace_baseChange_of_free (f : M →ₗ[R] M) :
     trace A (A ⊗[R] M) (f.baseChange A) = algebraMap R A (trace R M f) := by
-  classical
   by_cases hfin : Module.Finite R M
-  · let b := Module.Free.chooseBasis R M
-    rw [trace_eq_matrix_trace R b, trace_eq_matrix_trace A (b.baseChange A),
-      Module.Basis.toMatrix_baseChange_baseChange, AddMonoidHom.map_trace]
+  · simpa only [projectiveTrace_eq_trace] using projectiveTrace_baseChange A f
   · simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin,
       trace_tensorProduct_eq_zero_of_not_finite A hfin]
 

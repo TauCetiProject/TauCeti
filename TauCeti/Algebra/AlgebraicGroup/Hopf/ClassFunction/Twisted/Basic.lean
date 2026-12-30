@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
 public import TauCeti.GroupTheory.TwistedConjClasses
+import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 
 /-!
 # Regular functions invariant under twisted conjugation
@@ -115,9 +116,9 @@ variable (k H) in
 /-- For the identity endomorphism the twisted class functions are the class functions. -/
 @[simp]
 theorem twistedClassFunctions_id : twistedClassFunctions (.id k H) = classFunctions k H :=
-  SetLike.ext fun f ↦ by
-    simp only [mem_twistedClassFunctions_iff_forall, mem_classFunctions_iff_forall,
-      mapDomain_id, MonoidHom.id_apply]
+  SetLike.ext fun _ ↦ by
+    rw [mem_twistedClassFunctions_iff, twoSidedTranslationCoactAlgHom_id,
+      ← mem_conjugationInvariants, conjugationInvariants_eq_classFunctions]
 
 /-- **Twisted class functions are invariant under the endomorphism.** The point `σ(x)` is the
 twisted conjugate `x⁻¹ * x * σ(x⁻¹)⁻¹` of `x`. In `G ⋊ W` this is conjugation by `w`. -/

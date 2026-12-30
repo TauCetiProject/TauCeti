@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Character
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Trace.BaseChange
 import TauCeti.LinearAlgebra.Trace.Basic
@@ -35,7 +36,8 @@ finiteness assumption.
 * `AlgHom.apply_twistedCharacter`: if `H ⊗ M` is free over `H`, then the value at a point `g` is
   `tr(g F)`.
 * `Module.Basis.twistedCharacter_eq_trace_coefficientMatrix_mul`: the formula in a basis.
-* `CoalgHom.twistedCharacter_corestrict`: compatibility with coalgebra morphisms.
+* `CoalgHom.twistedCharacter_corestrict`: compatibility with coalgebra morphisms, if `M` is free
+  over `k`.
 
 ## References
 
@@ -113,8 +115,8 @@ theorem twistedCharacter_eq_zero_of_not_free (h : ¬ Module.Free H (H ⊗[k] M))
   rw [End.twistedCharacter_apply, TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis
     fun ⟨_, ⟨b⟩⟩ ↦ h (.of_basis b), LinearMap.zero_apply]
 
-/-- Corestricting a comodule along a coalgebra morphism maps its twisted characters along that
-morphism. -/
+/-- If `M` is free over `k`, then corestricting the comodule `M` along a coalgebra morphism maps its
+twisted characters along that morphism. -/
 theorem _root_.CoalgHom.twistedCharacter_corestrict [Module.Free k M] {H' : Type*}
     [CommSemiring H'] [Algebra k H'] [Coalgebra k H'] (φ : H →ₗc[k] H') (F : End k M) :
     letI : Comodule k H' M := Corestrict φ
@@ -124,8 +126,11 @@ theorem _root_.CoalgHom.twistedCharacter_corestrict [Module.Free k M] {H' : Type
   by_cases hfin : Module.Finite k M
   · let b := Free.chooseBasis k M
     rw [b.twistedCharacter_eq_trace_coefficientMatrix_mul,
-      b.twistedCharacter_eq_trace_coefficientMatrix_mul, coefficientMatrix_corestrict]
-    simp [Matrix.trace, Matrix.mul_apply, Algebra.algebraMap_eq_smul_one]
+      b.twistedCharacter_eq_trace_coefficientMatrix_mul, coefficientMatrix_corestrict,
+      AddMonoidHom.map_trace]
+    simpa using congrArg Matrix.trace
+      (Matrix.map_map_algebraMap_mul_mul_map_algebraMap φ (1 : Matrix _ _ k)
+        (coefficientMatrix (C := H) b) (LinearMap.toMatrix b b F)).symm
   · simp only [End.twistedCharacter_apply,
       LinearMap.trace_tensorProduct_eq_zero_of_not_finite _ hfin, LinearMap.zero_apply, map_zero]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TwistedCharacter
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
+import TauCeti.LinearAlgebra.Matrix.DetDescent
 import TauCeti.LinearAlgebra.Trace.BaseChange
 import TauCeti.LinearAlgebra.Trace.Basic
 
@@ -64,7 +65,7 @@ theorem _root_.Module.End.coeff_twistedCharacter (F : End k M) (x : X) :
     refine congrArg _ (LinearMap.ext fun m ↦ ?_)
     rw [convolutionAction_apply, WithConv.ofConv_toConv, weightProj_apply]
   rw [b.twistedCharacter_eq_trace_coefficientMatrix_mul, LinearMap.trace_eq_matrix_trace k b,
-    LinearMap.toMatrix_comp b b b, hb]
-  simp [Matrix.trace, Matrix.mul_apply, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_mul_single_one]
+    LinearMap.toMatrix_comp b b b, hb, ← monoidCoeff_apply, AddMonoidHom.map_trace,
+    Matrix.map_mul_algebraMap]
 
 end TauCeti.Comodule

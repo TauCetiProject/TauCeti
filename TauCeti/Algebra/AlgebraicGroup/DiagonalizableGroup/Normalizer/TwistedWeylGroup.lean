@@ -80,9 +80,9 @@ theorem mem_twistedWeylGroup_iff_exists_conjugatesBy {w : MulAut X} :
 
 variable (σ π hπ) in
 /-- The twisted Weyl group is a subgroup of the Weyl group. -/
-theorem twistedWeylGroup_le_weylGroup : twistedWeylGroup σ π hπ ≤ weylGroup π hπ := fun _ hw ↦ by
-  obtain ⟨n, -, h⟩ := mem_twistedWeylGroup_iff_exists_conjugatesBy.mp hw
-  exact (mem_weylGroup_iff_exists_conjugatesBy π hπ).mpr ⟨n, h⟩
+theorem twistedWeylGroup_le_weylGroup : twistedWeylGroup σ π hπ ≤ weylGroup π hπ := fun _ hw ↦
+  (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mpr <|
+    MonoidHom.mem_range.mp (Subgroup.map_le_range (normalizerCharacterHom π hπ) _ hw)
 
 variable (π hπ) in
 /-- For the identity endomorphism the twisted Weyl group is the Weyl group. -/
