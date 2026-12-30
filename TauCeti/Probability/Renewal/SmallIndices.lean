@@ -12,6 +12,8 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecificLimits.InverseFloor
 import TauCeti.Probability.Renewal.LargeDeviation
 
 /-!
@@ -30,8 +32,8 @@ conclusion can fail.
 
 ## Main results
 
-* `MeasureTheory.Measure.exists_eventually_sum_convolutionPower_Icc_le_rpow`: the indices
-  `n ≤ 1 / F((δ x, ∞))` contribute at most `C (1 + h) δ ^ (2 α - 1)` to
+* `MeasureTheory.Measure.exists_eventually_mul_tailFn_mul_sum_convolutionPower_Icc_le_rpow`:
+  the indices `n ≤ 1 / F((δ x, ∞))` contribute at most `C (1 + h) δ ^ (2 α - 1)` to
   `x F((x, ∞)) ∑ n, F^{∗n}([x, x + h])`, for all large `x`.
 * `MeasureTheory.Measure.exists_sum_convolutionPower_Icc_le`: the `ε`-`δ` form.
 
@@ -39,8 +41,8 @@ conclusion can fail.
 
 By the local large deviation bound
 (`MeasureTheory.Measure.exists_measureReal_convolutionPower_Icc_le`) the sum over the small indices
-is at most a multiple of `F((x, ∞)) ∑ n / a n`, where `a` is a quantile norming. Karamata's theorem
-for the sequence `n / a n`, of index `1 - 1 / α > -1`, gives its order.
+is at most a multiple of `(1 + h) F((x, ∞)) ∑ n / a n`, where `a` is a quantile norming. Karamata's
+theorem for the sequence `n / a n`, of index `1 - 1 / α > -1`, gives the order of `∑ n / a n`.
 
 ## References
 
@@ -57,54 +59,43 @@ namespace MeasureTheory.Measure
 
 variable {α : ℝ}
 
-/-- For a tail of index `-α`, `α > 1/2`, and a positive quantile norming `a`, the partial sums of
+/-- For a nonincreasing `U` of index `-α`, `α > 1/2`, and a norming `a` of `U`, the partial sums of
 `k / a k` are at most of the order `n ^ 2 / a n` of a sum of `n` terms equal to the last one. -/
-private theorem exists_eventually_sum_natCast_div_le {F : Measure ℝ≥0} [IsFiniteMeasure F]
-    (hα : 1 / 2 < α) (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ} (hpos : ∀ n, 0 < a n)
-    (ha : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
+private theorem exists_eventually_sum_natCast_div_le {U : ℝ → ℝ} (hα : 1 / 2 < α)
+    (h : IsRegularlyVarying (-α) U) (hU : Antitone U) {a : ℕ → ℝ}
+    (ha : Tendsto (fun n : ℕ ↦ n * U (a n)) atTop (𝓝 1)) :
     ∃ K > 0, ∀ᶠ n : ℕ in atTop,
       ∑ k ∈ Finset.range (n + 1), (k : ℝ) / a k ≤ K * (n * (n / a n)) := by
   have hα0 : 0 < α := one_half_pos.trans hα
   have hinv : α⁻¹ < 2 := by rw [inv_lt_comm₀ hα0 two_pos]; linarith
   have hreg : IsRegularlyVarying (1 - α⁻¹) fun x ↦ (⌈x⌉₊ : ℝ) / a ⌈x⌉₊ := by
     have h := (isRegularlyVarying_natCeil_rpow 1).mul
-      (hF.isRegularlyVarying_natCeil_of_tendsto_mul (antitone_tailFn _)
-        (neg_neg_of_pos hα0) one_ne_zero ha).inv
+      (h.isRegularlyVarying_natCeil_of_tendsto_mul hU (neg_neg_of_pos hα0) one_ne_zero ha).inv
     simpa only [Real.rpow_one, inv_neg, neg_neg, ← sub_eq_add_neg, ← div_eq_mul_inv] using h
-  have hL : 0 < 1 - α⁻¹ + 1 := by linarith
-  refine ⟨2 / (1 - α⁻¹ + 1), by positivity, ?_⟩
-  filter_upwards [(IsRegularlyVarying.tendsto_natCast_mul_div_sum_Icc_of_natCeil
-    (a := fun k ↦ (k : ℝ) / a k) hreg (by linarith)).eventually_const_lt (half_lt_self hL)]
-    with n hn
-  have hsum : ∑ k ∈ Finset.range (n + 1), (k : ℝ) / a k = ∑ k ∈ Finset.Icc 1 n, (k : ℝ) / a k := by
-    rw [Nat.range_succ_eq_Icc_zero, Finset.sum_Icc_zero_eq_sum_Icc_one (by simp)]
-  have hS : 0 < ∑ k ∈ Finset.Icc 1 n, (k : ℝ) / a k := by
-    refine (Finset.sum_nonneg fun k _ ↦ div_nonneg k.cast_nonneg (hpos k).le).lt_of_ne fun h ↦ ?_
-    rw [← h, div_zero] at hn
-    linarith
-  rw [hsum]
-  rw [lt_div_iff₀ hS] at hn
-  rw [div_mul_eq_mul_div, le_div_iff₀ hL]
-  linarith
+  obtain ⟨K, hK, hle⟩ := IsRegularlyVarying.exists_eventually_sum_Icc_le_of_natCeil
+    (a := fun k ↦ (k : ℝ) / a k) hreg (by linarith)
+  refine ⟨K, hK, hle.mono fun n hn ↦ ?_⟩
+  rwa [Nat.range_succ_eq_Icc_zero, Finset.sum_Icc_zero_eq_sum_Icc_one (by simp)]
 
-/-- With `N = ⌊1 / F((δ x, ∞))⌋`, the product
-`x F((x, ∞)) ^ 2 N ^ 2 / a N` tends to `δ ^ (2 α - 1)`. -/
-private theorem tendsto_mul_tailFn_sq_mul_div {F : Measure ℝ≥0} [IsFiniteMeasure F] (hα : 0 < α)
-    (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ}
-    (ha : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) {δ : ℝ} (hδ : 0 < δ) :
-    Tendsto (fun x : ℝ ↦ x * tailFn F x ^ 2 *
-      (⌊(tailFn F (δ * x))⁻¹⌋₊ * (⌊(tailFn F (δ * x))⁻¹⌋₊ / a ⌊(tailFn F (δ * x))⁻¹⌋₊))) atTop
+/-- For a nonincreasing `U` of index `-α`, `α > 0`, and a norming `a` of `U`, with
+`N = ⌊1 / U (δ x)⌋`, the product `x U(x) ^ 2 N ^ 2 / a N` tends to `δ ^ (2 α - 1)`. -/
+private theorem tendsto_mul_sq_mul_natFloor_div {U : ℝ → ℝ} (hα : 0 < α)
+    (h : IsRegularlyVarying (-α) U) (hU : Antitone U) {a : ℕ → ℝ}
+    (ha : Tendsto (fun n : ℕ ↦ n * U (a n)) atTop (𝓝 1)) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun x : ℝ ↦ x * U x ^ 2 *
+      (⌊(U (δ * x))⁻¹⌋₊ * (⌊(U (δ * x))⁻¹⌋₊ / a ⌊(U (δ * x))⁻¹⌋₊))) atTop
       (𝓝 (δ ^ (2 * α - 1))) := by
-  have hN := hF.tendsto_natFloor_inv_comp_const_mul_mul (tendsto_tailFn_atTop F) hδ
-  have haN := (hF.tendsto_comp_natFloor_inv_div (antitone_tailFn F) (neg_neg_of_pos hα) ha).comp
+  have hN := h.tendsto_natFloor_inv_comp_const_mul_mul
+    (h.tendsto_nhds_zero hU.measurable (neg_neg_of_pos hα)) hδ
+  have haN := (h.tendsto_comp_natFloor_inv_div hU (neg_neg_of_pos hα) ha).comp
     (tendsto_id.const_mul_atTop hδ)
   rw [neg_neg] at hN
-  have h := ((hN.pow 2).mul (haN.inv₀ one_ne_zero)).mul_const δ⁻¹
+  have hlim := ((hN.pow 2).mul (haN.inv₀ one_ne_zero)).mul_const δ⁻¹
   have hval : (δ ^ α) ^ 2 * 1⁻¹ * δ⁻¹ = δ ^ (2 * α - 1) := by
     rw [Real.rpow_sub_one hδ.ne', mul_comm 2 α, Real.rpow_mul hδ.le, Real.rpow_two]
     ring
-  rw [hval] at h
-  refine h.congr' ?_
+  rw [hval] at hlim
+  refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
   simp only [Function.comp_apply, id_eq, inv_div]
   field_simp
@@ -117,8 +108,9 @@ that, for every `δ > 0`, all large `x` and all `h`,
 
 The exponent `2 α - 1` is positive, so for `h` in a bounded range the right side tends to `0` as
 `δ ↓ 0`, uniformly in `h`. -/
-theorem exists_eventually_sum_convolutionPower_Icc_le_rpow (F : Measure ℝ≥0)
-    [IsProbabilityMeasure F] (hα : α ∈ Ioo (1 / 2) 1) (hF : IsRegularlyVarying (-α) (tailFn F)) :
+theorem exists_eventually_mul_tailFn_mul_sum_convolutionPower_Icc_le_rpow
+    (F : Measure ℝ≥0) [IsProbabilityMeasure F] (hα : α ∈ Ioo (1 / 2) 1)
+    (hF : IsRegularlyVarying (-α) (tailFn F)) :
     ∃ C, ∀ δ > (0 : ℝ), ∀ᶠ x : ℝ≥0 in atTop, ∀ h : ℝ≥0,
       x * tailFn F x * ∑ n ∈ Finset.range (⌊(tailFn F (δ * x))⁻¹⌋₊ + 1),
         (F.convolutionPower n).real (Icc x (x + h)) ≤ C * (1 + h) * δ ^ (2 * α - 1) := by
@@ -128,13 +120,14 @@ theorem exists_eventually_sum_convolutionPower_Icc_le_rpow (F : Measure ℝ≥0)
   have hapos (n : ℕ) : 0 < a n := ha'pos n
   have ha : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1) :=
     ha'.comp tendsto_natCast_atTop_atTop
-  obtain ⟨C, hC⟩ := F.exists_measureReal_convolutionPower_Icc_le ⟨hα0, hα.2⟩ hF hapos ha
-  obtain ⟨K, hK0, hK⟩ := exists_eventually_sum_natCast_div_le hα.1 hF hapos ha
+  obtain ⟨C, hC⟩ :=
+    F.exists_measureReal_convolutionPower_Icc_le ⟨hα0, hα.2⟩ hF (fun n _ ↦ hapos n) ha
+  obtain ⟨K, hK0, hK⟩ := exists_eventually_sum_natCast_div_le hα.1 hF (antitone_tailFn F) ha
   refine ⟨|C| * K * 2, fun δ hδ ↦ ?_⟩
   have hN : Tendsto (fun x ↦ ⌊(tailFn F (δ * x))⁻¹⌋₊) atTop atTop :=
     tendsto_natFloor_inv_atTop ((tendsto_nhdsWithin_iff.2
       ⟨tendsto_tailFn_atTop F, hF.eventually_pos⟩).comp (tendsto_id.const_mul_atTop hδ))
-  have hlim := tendsto_mul_tailFn_sq_mul_div hα0 hF ha hδ
+  have hlim := tendsto_mul_sq_mul_natFloor_div hα0 hF (antitone_tailFn F) ha hδ
   have hcoe : Tendsto (fun x : ℝ≥0 ↦ (x : ℝ)) atTop atTop := NNReal.tendsto_coe_atTop.2 tendsto_id
   have hδα : 0 < δ ^ (2 * α - 1) := by positivity
   filter_upwards [eventually_ne_atTop 0, hcoe.eventually (hN.eventually hK),
@@ -167,11 +160,10 @@ theorem exists_sum_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProbabilityM
     ∃ δ > (0 : ℝ), ∀ᶠ x : ℝ≥0 in atTop,
       x * tailFn F x * ∑ n ∈ Finset.range (⌊(tailFn F (δ * x))⁻¹⌋₊ + 1),
         (F.convolutionPower n).real (Icc x (x + h)) ≤ ε := by
-  obtain ⟨C, hC⟩ := F.exists_eventually_sum_convolutionPower_Icc_le_rpow hα hF
-  have hlim : Tendsto (fun δ : ℝ ↦ C * (1 + h) * δ ^ (2 * α - 1)) (𝓝 0) (𝓝 0) := by
-    simpa using (tendsto_id.rpow_const_nhds_zero (by linarith [hα.1])).const_mul (C * (1 + h))
-  obtain ⟨δ, hδε, hδ⟩ := (((hlim.eventually_le_const hε).filter_mono nhdsWithin_le_nhds).and
-    (self_mem_nhdsWithin (s := Ioi 0))).exists
-  exact ⟨δ, hδ, (hC δ hδ).mono fun x hx ↦ (hx h).trans hδε⟩
+  obtain ⟨C, hC⟩ :=
+    F.exists_eventually_mul_tailFn_mul_sum_convolutionPower_Icc_le_rpow hα hF
+  obtain ⟨δ, hδ, hδε⟩ := Real.exists_pos_mul_rpow_lt (C * (1 + h)) hε
+    (by linarith [hα.1] : 2 * α - 1 ≠ 0)
+  exact ⟨δ, hδ, (hC δ hδ).mono fun x hx ↦ (hx h).trans hδε.le⟩
 
 end MeasureTheory.Measure

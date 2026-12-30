@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
+import TauCeti.Analysis.SpecificLimits.InverseFloor
 
 /-!
 # Norming sequences of nonincreasing regularly varying functions
@@ -32,8 +33,6 @@ norming: `a ⌊1 / U y⌋` is asymptotic to `y`.
   generally every `a` with `n U (a n) → c ≠ 0`, is regularly varying with index `-1/ρ`.
   By `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, `a (m i) / a (n i) → r ^ (-1/ρ)` whenever
   `n i → ∞` and `m i / n i → r > 0`.
-* `TauCeti.tendsto_natFloor_inv_atTop`, `TauCeti.tendsto_natFloor_inv_mul_self`: if `f → 0` through
-  positive values, then `⌊1 / f⌋ → ∞` and `⌊1 / f⌋ f → 1`.
 * `TauCeti.IsRegularlyVarying.tendsto_natFloor_inv_comp_const_mul_mul`: if `U → 0` at `∞`, then
   `⌊1 / U (δ x)⌋ U x → δ ^ (-ρ)` for every `δ > 0`.
 * `TauCeti.IsRegularlyVarying.tendsto_comp_natFloor_inv_div`: if `a` is a norming, then
@@ -201,17 +200,6 @@ theorem IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul
 
 /-! ### The cutoff index -/
 
-/-- If `f` tends to `0` through positive values, then `⌊1 / f⌋` tends to `∞`. -/
-theorem tendsto_natFloor_inv_atTop {f : ι → ℝ} (hf : Tendsto f l (𝓝[>] 0)) :
-    Tendsto (fun i ↦ ⌊(f i)⁻¹⌋₊) l atTop :=
-  tendsto_nat_floor_atTop.comp hf.inv_tendsto_nhdsGT_zero
-
-/-- If `f` tends to `0` through positive values, then `⌊1 / f⌋ * f` tends to `1`. -/
-theorem tendsto_natFloor_inv_mul_self {f : ι → ℝ} (hf : Tendsto f l (𝓝[>] 0)) :
-    Tendsto (fun i ↦ ⌊(f i)⁻¹⌋₊ * f i) l (𝓝 1) :=
-  ((tendsto_nat_floor_div_atTop (R := ℝ)).comp hf.inv_tendsto_nhdsGT_zero).congr fun i ↦ by
-    simp only [Function.comp_apply, Pi.inv_apply, div_inv_eq_mul]
-
 /-- **The cutoff index at a proportional argument.** If `U` is regularly varying with index `ρ` and
 tends to `0` at `∞`, then `⌊1 / U (δ x)⌋ * U x → δ ^ (-ρ)` as `x → ∞`, for every `δ > 0`. -/
 theorem IsRegularlyVarying.tendsto_natFloor_inv_comp_const_mul_mul (h : IsRegularlyVarying ρ U)
@@ -223,9 +211,9 @@ theorem IsRegularlyVarying.tendsto_natFloor_inv_comp_const_mul_mul (h : IsRegula
       (Real.rpow_pos_of_pos hδ _).ne'
   rw [one_div, ← Real.rpow_neg hδ.le] at hlim
   refine hlim.congr' ?_
-  filter_upwards [h.eventually_pos, hδx.eventually h.eventually_pos] with x hx hx'
+  filter_upwards [hδx.eventually h.eventually_pos] with x hx
   simp only [Pi.div_apply, Function.comp_apply, mul_comm x δ]
-  field_simp
+  rw [mul_div_assoc, div_div_cancel₀ hx.ne']
 
 /-- **A norming at the cutoff index.** Let `U` be nonincreasing and regularly varying with index
 `ρ < 0`, and let `n * U (a n) → 1`. Then `a ⌊1 / U y⌋ / y → 1` as `y → ∞`. -/

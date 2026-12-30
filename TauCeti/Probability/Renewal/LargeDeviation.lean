@@ -22,7 +22,7 @@ import TauCeti.Probability.Renewal.StableLimit
 # The local large deviation bound for a regularly varying tail
 
 Let `F` be a probability measure on `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with
-index `-α`, `0 < α < 1`, and let `a` be a positive quantile norming, that is `a n > 0` for every `n`
+index `-α`, `0 < α < 1`, and let `a` be a positive quantile norming, that is `a n > 0` for `n ≥ 1`
 and `n G(a n) → 1`. The `n`-th convolution power `F^{∗n}` is the law of the `n`-th arrival time
 `S n` of the renewal process with gaps of law `F`, and `S n` is of the order of `a n`. The local
 large deviation bound says that there is `C` with
@@ -41,7 +41,8 @@ need. The bound fails at `x = 0`, where `F^{∗0} = δ₀` charges `[0, h]`.
 * `MeasureTheory.Measure.exists_measureReal_convolutionPower_Icc_le`: the local large deviation
   bound.
 * `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`: the uniform window
-  bound `a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for all `k`, `z` and `h`, from the local limit theorem.
+  bound `|a k| F^{∗k}([z, z + h]) ≤ C (1 + h)` for all `k`, `z` and `h`, from the local limit
+  theorem.
 
 ## Proof
 
@@ -50,7 +51,8 @@ Write `y = x / 2`, `F_≤` for the restriction of `F` to `[0, y]` and `F_>` for 
 (`ProbabilityTheory.iIndepFun.exists_abs_mul_measureReal_Icc_le`), applied to the arrival times,
 which converge in distribution after division by `a n` to a positive stable law
 (`TauCeti.Probability.tendstoInDistribution_arrival_div`), every window of length `h` has
-`F^{∗k}`-mass at most `C₁ / a k`, where `C₁` is a multiple of `1 + h`.
+`F^{∗k}`-mass at most `C₁ / a k`, where `C₁` is a multiple of `1 + h`. The bound at `n = 0` does not
+involve `a 0`, so we may assume `a 0 > 0`.
 
 * *A gap above `y`.* By the binomial bound
   `(F_≤ + F_>)^{∗n} ≤ F_≤^{∗n} + n F^{∗(n-1)} ∗ F_>`
@@ -194,12 +196,12 @@ private theorem measureReal_convolutionPower_succ_Icc_le (F : Measure ℝ≥0)
 /-- **The uniform window bound for the convolution powers.** Let `F` be a probability measure on
 `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a`
 be a quantile norming, `n G(a n) → 1`. Then there is `C` with
-`a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for every `k`, every `z` and every `h ≥ 0`. -/
+`|a k| F^{∗k}([z, z + h]) ≤ C (1 + h)` for every `k`, every `z` and every `h ≥ 0`. -/
 theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F))
     {a : ℕ → ℝ} (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
     ∃ C, ∀ (k : ℕ) (z h : ℝ≥0),
-      a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C * (1 + h) := by
+      |a k| * (F.convolutionPower k).real (Icc z (z + h)) ≤ C * (1 + h) := by
   -- Realize `F` as the law of the coordinates of a product space.
   set P := Measure.infinitePi fun _ : ℕ ↦ F
   set T : ℕ → (ℕ → ℝ≥0) → ℝ≥0 := fun i ω ↦ ω i
@@ -226,8 +228,7 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
   rw [← hlaw, map_measureReal_apply_of_aemeasurable
     (aemeasurable_arrival (fun i ↦ (measurable_pi_apply i).aemeasurable) k) measurableSet_Icc,
     hset]
-  exact (mul_le_mul_of_nonneg_right (le_abs_self _) measureReal_nonneg).trans
-    (hC k z h h.coe_nonneg)
+  exact hC k z h h.coe_nonneg
 
 /-- The norming constants are comparable on ranges `k ≤ n ≤ 2 k + 1`: there is `c > 0` with
 `c a n ≤ a k` for all such `n` and `k`. -/
@@ -252,13 +253,12 @@ private theorem exists_pos_mul_le_of_le_two_mul_add_one {ρ : ℝ} {a : ℕ → 
         mul_le_mul (min_le_left _ _) hnk' (ha n).le (inv_pos.2 hC).le
     _ = a k := by field_simp
 
-/-- **The local large deviation bound.** Let `F` be a probability measure on `ℝ≥0` whose tail
-`G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a` be a quantile
-norming, `a n > 0` with `n G(a n) → 1`. Then there is `C` with
-`F^{∗n}([x, x + h]) ≤ C (1 + h) n G(x) / a n` for every `n`, every `x > 0` and every `h ≥ 0`. -/
-theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProbabilityMeasure F]
-    {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ}
-    (ha : ∀ n, 0 < a n) (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
+/-- `MeasureTheory.Measure.exists_measureReal_convolutionPower_Icc_le` for a norming which is also
+positive at the index `0`. -/
+private theorem exists_measureReal_convolutionPower_Icc_le_of_forall_pos (F : Measure ℝ≥0)
+    [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F))
+    {a : ℕ → ℝ} (ha : ∀ n, 0 < a n)
+    (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
     ∃ C, ∀ (n : ℕ) (x h : ℝ≥0), 0 < x →
       (F.convolutionPower n).real (Icc x (x + h)) ≤ C * (1 + h) * n * tailFn F x / a n := by
   obtain ⟨C₀, hC₀⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han
@@ -269,12 +269,13 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
       one_ne_zero han) ha
   refine ⟨(2 * K₁ + 1) * C₀ * K₂ / c, fun n x h hx ↦ ?_⟩
   set C₁ := C₀ * (1 + h) with hC₁
-  have hC₁0 : 0 ≤ C₁ := (mul_nonneg (ha 0).le measureReal_nonneg).trans (hC₀ 0 0 h)
+  have hC₁0 : 0 ≤ C₁ := (mul_nonneg (abs_nonneg _) measureReal_nonneg).trans (hC₀ 0 0 h)
   rcases n with _ | k
   · simp [not_le.2 hx]
   have hw0 (j : ℕ) : 0 ≤ C₁ / a j := div_nonneg hC₁0 (ha j).le
   have hdec := measureReal_convolutionPower_succ_Icc_le F (w := fun j ↦ C₁ / a j)
-    (fun j z ↦ (le_div_iff₀' (ha j)).2 (hC₀ j z h)) (hmark (x / 2) (half_pos hx)) k
+    (fun j z ↦ (le_div_iff₀' (ha j)).2 (abs_of_pos (ha j) ▸ hC₀ j z h))
+    (hmark (x / 2) (half_pos hx)) k
   set n := k + 1
   -- The tail at `x / 2` and the norming constants at `k`, `n / 2` and `n - n / 2` are comparable
   -- with the tail at `x` and the norming constant at `n`.
@@ -286,9 +287,8 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
       j * K₁ * tailFn F ((x / 2 : ℝ≥0) : ℝ) ≤ n * K₁ * (K₂ * tailFn F x) := by
     have := tailFn_nonneg F ((x / 2 : ℝ≥0) : ℝ)
     gcongr
-  have hB : 0 ≤ n * K₁ * (K₂ * tailFn F x) := by
-    have := tailFn_nonneg F x
-    positivity
+  have hT : 0 ≤ K₂ * tailFn F x := mul_nonneg hK₂.le (tailFn_nonneg F x)
+  have hB : 0 ≤ n * K₁ * (K₂ * tailFn F x) := by positivity
   refine hdec.trans ?_
   calc _ ≤ n * K₁ * (K₂ * tailFn F x) * (C₁ / (c * a n)) +
           n * K₁ * (K₂ * tailFn F x) * (C₁ / (c * a n)) +
@@ -296,11 +296,29 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
         refine add_le_add (add_le_add ?_ ?_) (mul_le_mul_of_nonneg_left ?_ n.cast_nonneg)
         · exact mul_le_mul (hj _ (by omega)) (hw _ (by omega) (by omega)) (hw0 _) hB
         · exact mul_le_mul (hj _ (by omega)) (hw _ (by omega) (by omega)) (hw0 _) hB
-        · exact mul_le_mul hTy (hw k (by omega) (by omega)) (hw0 _)
-            (mul_nonneg hK₂.le (tailFn_nonneg F x))
+        · exact mul_le_mul hTy (hw k (by omega) (by omega)) (hw0 _) hT
     _ = (2 * K₁ + 1) * C₀ * K₂ / c * (1 + h) * n * tailFn F x / a n := by
         rw [hC₁]
         field_simp
         ring
+
+/-- **The local large deviation bound.** Let `F` be a probability measure on `ℝ≥0` whose tail
+`G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a` be a quantile
+norming, `a n > 0` for `n ≥ 1` with `n G(a n) → 1`. Then there is `C` with
+`F^{∗n}([x, x + h]) ≤ C (1 + h) n G(x) / a n` for every `n`, every `x > 0` and every `h ≥ 0`. -/
+theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProbabilityMeasure F]
+    {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ}
+    (ha : ∀ n ≠ 0, 0 < a n) (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
+    ∃ C, ∀ (n : ℕ) (x h : ℝ≥0), 0 < x →
+      (F.convolutionPower n).real (Icc x (x + h)) ≤ C * (1 + h) * n * tailFn F x / a n := by
+  -- The bound at `n = 0` does not involve `a 0`, which may be changed to `1`.
+  obtain ⟨C, hC⟩ := exists_measureReal_convolutionPower_Icc_le_of_forall_pos F hα hF
+    (a := Function.update a 0 1)
+    (fun n ↦ by rcases eq_or_ne n 0 with rfl | hn <;> simp [*])
+    (han.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ by simp [hn]))
+  refine ⟨C, fun n x h hx ↦ ?_⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [not_le.2 hx]
+  · simpa [hn] using hC n x h hx
 
 end MeasureTheory.Measure

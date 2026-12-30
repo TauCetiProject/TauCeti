@@ -40,6 +40,8 @@ the truncated mean, in renewal theory and for domains of attraction of stable la
   eventually positive, when `ρ > -1`, and when `ρ ≥ -1` and `U ≥ 0` on `(c, ∞)`.
 * `TauCeti.IsRegularlyVarying.tendsto_natCast_mul_div_sum_Icc_of_natCeil`: Karamata's theorem for a
   regularly varying sequence, `n * a n / (a 1 + ⋯ + a n) → ρ + 1` for `ρ ≥ -1`.
+* `TauCeti.IsRegularlyVarying.exists_eventually_sum_Icc_le_of_natCeil`: for `ρ > -1`, the partial
+  sums `a 1 + ⋯ + a n` are eventually at most a constant multiple of `n * a n`.
 
 ## Implementation notes
 
@@ -379,9 +381,24 @@ theorem IsRegularlyVarying.tendsto_natCast_mul_div_sum_Icc_of_natCeil {a : ℕ �
   have hint (x : ℝ) : IntegrableOn (fun t ↦ a ⌈t⌉₊) (Ioc 0 x) := by
     have h := intervalIntegrable_comp_intervalCellIndex a 0 1 ⌈x⌉₊
     simp only [intervalCellIndex_def, sub_zero, div_one, zero_add, mul_one] at h
-    exact h.1.mono_set (Ioc_subset_Ioc_right (Nat.le_ceil x))
+    exact ((intervalIntegrable_iff_integrableOn_Ioc_of_le (Nat.cast_nonneg _)).1 h).mono_set
+      (Ioc_subset_Ioc_right (Nat.le_ceil x))
   refine ((h.tendsto_mul_div_integral (measurable_from_nat.comp Nat.measurable_ceil) hint hρ).comp
     tendsto_natCast_atTop_atTop).congr fun n ↦ ?_
   simp only [Function.comp_apply, Nat.ceil_natCast, hsum]
+
+/-- If `a` is regularly varying with index `ρ > -1`, then the partial sums `∑ k ∈ Icc 1 n, a k` are
+eventually at most a constant multiple of `n * a n`, a sum of `n` terms equal to the last one. -/
+theorem IsRegularlyVarying.exists_eventually_sum_Icc_le_of_natCeil {a : ℕ → ℝ}
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : -1 < ρ) :
+    ∃ K > 0, ∀ᶠ n : ℕ in atTop, ∑ k ∈ Finset.Icc 1 n, a k ≤ K * (n * a n) := by
+  obtain ⟨K, hK, hle⟩ := Asymptotics.isBigO_iff'.1 <|
+    Asymptotics.isBigO_of_div_tendsto_nhds_of_ne_zero
+      (h.tendsto_natCast_mul_div_sum_Icc_of_natCeil hρ.le) (neg_lt_iff_pos_add.1 hρ).ne'
+  refine ⟨K, hK, ?_⟩
+  filter_upwards [hle, tendsto_natCast_atTop_atTop.eventually h.eventually_pos] with n hn hpos
+  rw [Nat.ceil_natCast] at hpos
+  rw [Real.norm_of_nonneg (mul_nonneg n.cast_nonneg hpos.le)] at hn
+  exact (Real.le_norm_self _).trans hn
 
 end TauCeti
