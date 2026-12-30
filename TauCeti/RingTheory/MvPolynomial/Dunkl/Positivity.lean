@@ -23,15 +23,16 @@ expansion of the Dunkl kernel. For negative `k` it can fail: with two variables,
 
 The proof is algebraic, by induction on the degree, and uses no integration. For a homogeneous `q`
 of degree `n + 1`, Euler's identity for Dunkl operators
-(`TauCeti.two_smul_sum_X_mul_dunkl`) gives `E q = (n + 1) q + k ∑_{i < j} (q - sᵢⱼ q)` for the
+(`TauCeti.sum_X_mul_dunkl`) gives `E q = (n + 1) q + k ∑_{i < j} (q - sᵢⱼ q)` for the
 Dunkl Euler operator `E = ∑ᵢ Xᵢ Dᵢ`. Write `β(p, q) = ∑ᵢ [Dᵢ p, Dᵢ q]_k`, which is positive
 definite in degree `n + 1` by the induction hypothesis in degree `n`, once one knows that only
 constants are killed by all Dunkl operators. Since `β` is invariant under transpositions,
 `β(q - s q, q) = β(q - s q, q - s q) / 2 ≥ 0`, so `β(E q, q) ≥ (n + 1) β(q, q)`. Adjointness of
 `Xᵢ` and `Dᵢ` gives `[E q, E q]_k = β(E q, q)`, which is therefore positive for `q ≠ 0`. Hence `E`
 is injective, so bijective, in degree `n + 1`, and `[p, p]_k > 0` for every nonzero `p` of that
-degree. The kernel statement follows from the same estimate for the Fischer pairing, the case
-`k = 0`, whose positivity is `TauCeti.jetPairing_self_pos`.
+degree. The kernel statement, `TauCeti.eq_zero_of_forall_dunkl_eq_zero_of_nonneg`, follows from
+the same estimate for the Fischer pairing, the case `k = 0`, whose positivity is
+`TauCeti.jetPairing_self_pos`.
 
 ## Main results
 
@@ -39,6 +40,8 @@ degree. The kernel statement follows from the same estimate for the Fischer pair
 * `TauCeti.dunklPairing_self_nonneg`, `TauCeti.dunklPairing_self_eq_zero`: nonnegativity, and
   `[p, p]_k = 0` only for `p = 0`.
 * `TauCeti.posDef_toQuadraticMap_dunklPairing`: the Dunkl pairing is positive definite.
+* `TauCeti.eq_zero_of_forall_dunkl_eq_zero_of_nonneg`: for `0 ≤ k`, a homogeneous polynomial of
+  positive degree killed by all Dunkl operators is zero.
 
 ## References
 
@@ -80,17 +83,16 @@ private theorem natCast_mul_le_apply_sum_X_mul_dunkl (hk : 0 ≤ k)
     {n : ℕ} (hpos : ∀ r : MvPolynomial σ R, r.IsHomogeneous n → 0 ≤ β r r)
     {q : MvPolynomial σ R} (hq : q.IsHomogeneous n) :
     n * β q q ≤ β (∑ i, X i * dunkl k i q) q := by
-  have h := congrArg (β · q) (two_smul_sum_X_mul_dunkl k hq)
-  simp only [map_nsmul, map_add, map_smul, map_sum, LinearMap.add_apply, LinearMap.smul_apply,
-    LinearMap.sum_apply] at h
-  simp only [nsmul_eq_mul, smul_eq_mul, Nat.cast_mul, Nat.cast_ofNat] at h
-  have hsum : 0 ≤ ∑ a, ∑ b, β (q - rename (Equiv.swap a b) q) q := by
-    refine Finset.sum_nonneg fun a _ ↦ Finset.sum_nonneg fun b _ ↦ ?_
+  rw [sum_X_mul_dunkl k hq, map_add, map_nsmul, map_smul, map_sum]
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sum_apply, nsmul_eq_mul,
+    smul_eq_mul]
+  refine le_add_of_nonneg_right (mul_nonneg hk (Finset.sum_nonneg fun e _ ↦ ?_))
+  induction e using Sym2.ind with
+  | _ a b =>
     have h2 := two_mul_apply_sub_rename_swap hβ (hs a b) q
     have h3 := hpos _ (hq.sub (hq.rename_isHomogeneous (f := Equiv.swap a b)))
+    rw [Sym2.lift_mk]
     linarith
-  rw [map_sum, LinearMap.sum_apply]
-  linarith [mul_nonneg hk hsum]
 
 omit [IsStrictOrderedRing R] [Fintype σ] [DecidableEq σ] in
 /-- Nonnegativity of a bilinear form on a set from positivity on its nonzero elements. -/
@@ -104,8 +106,9 @@ private theorem self_nonneg_of_pos {β : LinearMap.BilinForm R (MvPolynomial σ 
 /-- For `0 ≤ k`, a homogeneous polynomial of positive degree killed by all Dunkl operators is zero.
 This is `TauCeti.eq_zero_of_forall_dunkl_eq_zero` over an ordered field instead of `ℝ` or `ℂ`,
 deduced from the positivity of the Fischer pairing, the Dunkl pairing at `k = 0`. -/
-private theorem eq_zero_of_forall_dunkl_eq_zero_of_nonneg (hk : 0 ≤ k) {n : ℕ}
-    {q : MvPolynomial σ R} (hq : q.IsHomogeneous (n + 1)) (h : ∀ i, dunkl k i q = 0) : q = 0 := by
+theorem eq_zero_of_forall_dunkl_eq_zero_of_nonneg (hk : 0 ≤ k) {m : ℕ} {q : MvPolynomial σ R}
+    (hq : q.IsHomogeneous m) (hm : m ≠ 0) (h : ∀ i, dunkl k i q = 0) : q = 0 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
   by_contra hq0
   have h1 := natCast_mul_le_apply_sum_X_mul_dunkl hk (dunklPairing_comm 0)
     (fun a b ↦ dunklPairing_rename_rename 0 (Equiv.swap a b))
@@ -178,7 +181,7 @@ private theorem dunklPairing_self_pos_succ (hk : 0 ≤ k) {n : ℕ}
       0 < β q q := by
     obtain ⟨i, hi⟩ : ∃ i, dunkl k i q ≠ 0 := by
       by_contra! h
-      exact hq0 (eq_zero_of_forall_dunkl_eq_zero_of_nonneg hk hq h)
+      exact hq0 (eq_zero_of_forall_dunkl_eq_zero_of_nonneg hk hq n.succ_ne_zero h)
     rw [hβ]
     exact Finset.sum_pos' (fun j _ ↦ self_nonneg_of_pos ih (hD hq j))
       ⟨i, Finset.mem_univ i, ih _ (hD hq i) hi⟩
@@ -205,18 +208,6 @@ private theorem dunklPairing_self_pos_of_isHomogeneous (hk : 0 ≤ k) {n : ℕ}
     exact mul_self_pos.2 hc
   | succ n ih => exact dunklPairing_self_pos_succ hk (fun r hr hr0 ↦ ih hr hr0) hp hp0
 
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-/-- The Dunkl pairing of a polynomial with itself is the sum of those of its homogeneous
-components. -/
-private theorem dunklPairing_self_eq_sum (k : R) (p : MvPolynomial σ R) :
-    dunklPairing k p p = ∑ m ∈ Finset.range (p.totalDegree + 1),
-      dunklPairing k (homogeneousComponent m p) (homogeneousComponent m p) := by
-  conv_lhs => rw [← sum_homogeneousComponent p]
-  simp only [map_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun a ha ↦ Finset.sum_eq_single_of_mem a ha fun b _ hba ↦ ?_
-  exact dunklPairing_eq_zero_of_isHomogeneous k (homogeneousComponent_isHomogeneous _ p)
-    (homogeneousComponent_isHomogeneous _ p) (by omega)
-
 /-- **Positivity of the Dunkl pairing**: for `0 ≤ k`, `0 < [p, p]_k` exactly when `p ≠ 0`. -/
 theorem dunklPairing_self_pos (hk : 0 ≤ k) {p : MvPolynomial σ R} :
     0 < dunklPairing k p p ↔ p ≠ 0 := by
@@ -224,7 +215,7 @@ theorem dunklPairing_self_pos (hk : 0 ≤ k) {p : MvPolynomial σ R} :
   obtain ⟨m, hm⟩ : ∃ m, homogeneousComponent m p ≠ 0 := by
     by_contra! h
     exact hp (by rw [← sum_homogeneousComponent p]; simp [h])
-  rw [dunklPairing_self_eq_sum]
+  rw [dunklPairing_eq_sum_homogeneousComponent]
   refine Finset.sum_pos'
     (fun a _ ↦ self_nonneg_of_pos (fun r hr hr0 ↦ dunklPairing_self_pos_of_isHomogeneous hk hr hr0)
       (homogeneousComponent_isHomogeneous a p))

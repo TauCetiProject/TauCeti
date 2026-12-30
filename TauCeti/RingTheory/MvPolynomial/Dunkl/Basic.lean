@@ -56,8 +56,8 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
   `g` fixed by the transpositions through `i`, in particular for a symmetric factor.
 * `TauCeti.dunkl_isHomogeneous`, `TauCeti.aevalDunkl_isHomogeneous`: Dunkl operators lower the
   degree of homogeneous polynomials by one, and `p(D)` lowers it by the degree of `p`.
-* `TauCeti.two_smul_sum_X_mul_dunkl`: Euler's identity
-  `∑ᵢ Xᵢ Dᵢ p = n p + k ∑_{i < j} (p - sᵢⱼ p)` for `p` homogeneous of degree `n`.
+* `TauCeti.sum_X_mul_dunkl`: Euler's identity `∑ᵢ Xᵢ Dᵢ p = n p + k ∑_{i < j} (p - sᵢⱼ p)` for
+  `p` homogeneous of degree `n`, with the sum over the unordered pairs `Sym2 σ`.
 * `TauCeti.aevalDunkl_apply_C`: `p(D)` sends a constant `C r` to `C (p(0) r)`.
 * `TauCeti.rename_aevalDunkl`: renaming the variables along `e` intertwines `p(D)` with
   `(rename e p)(D)`; for symmetric `p`, `p(D)` commutes with permutations of the variables and
@@ -365,30 +365,55 @@ theorem dunkl_isHomogeneous (k : R) (i : σ) {n : ℕ} {f : MvPolynomial σ R}
     · exact isHomogeneous_zero _ _ _
     · exact demazure_isHomogeneous h hf
 
+omit [DecidableEq σ] in
+/-- A double sum over the ordered pairs is a sum over the unordered pairs `Sym2 σ`, in which
+`s(i, j)` contributes `G i j = g i j + g j i` for `i ≠ j` and `G i i = g i i` on the diagonal. -/
+private theorem sum_sum_eq_sum_sym2 {M : Type*} [AddCommMonoid M] (g G : σ → σ → M)
+    (hG : ∀ i j, G i j = G j i) (hdiag : ∀ i, g i i = G i i)
+    (hoff : ∀ i j, i ≠ j → g i j + g j i = G i j) :
+    ∑ i, ∑ j, g i j = ∑ e : Sym2 σ, Sym2.lift ⟨G, hG⟩ e := by
+  classical
+  rw [← Finset.sum_product' (f := g), Finset.univ_product_univ,
+    ← Finset.sum_fiberwise Finset.univ (fun p : σ × σ ↦ s(p.1, p.2))]
+  refine Finset.sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ a b =>
+    by_cases hab : a = b
+    · subst hab
+      have hfib : ({p : σ × σ | s(p.1, p.2) = s(a, a)} : Finset (σ × σ)) = {(a, a)} := by
+        ext ⟨x, y⟩
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Sym2.eq_iff,
+          Finset.mem_singleton, Prod.mk.injEq]
+        grind
+      rw [hfib, Finset.sum_singleton, Sym2.lift_mk, hdiag]
+    · have hfib : ({p : σ × σ | s(p.1, p.2) = s(a, b)} : Finset (σ × σ)) = {(a, b), (b, a)} := by
+        ext ⟨x, y⟩
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Sym2.eq_iff,
+          Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
+      rw [hfib, Finset.sum_pair (by simpa [eq_comm] using hab), Sym2.lift_mk, hoff a b hab]
+
 /-- **Euler's identity for Dunkl operators**: on a homogeneous polynomial `p` of degree `n`,
-`∑ᵢ Xᵢ Dᵢ p = n p + k ∑_{i < j} (p - sᵢⱼ p)`. It is stated with the sum over all ordered pairs
-`(i, j)`, which counts each transposition twice (the diagonal terms vanish), and hence with both
-sides doubled, so that it holds over every commutative ring. -/
-theorem two_smul_sum_X_mul_dunkl (k : R) {n : ℕ} {p : MvPolynomial σ R}
-    (hp : p.IsHomogeneous n) :
-    2 • ∑ i, X i * dunkl k i p =
-      (2 * n) • p + k • ∑ i, ∑ j, (p - rename (Equiv.swap i j) p) := by
+`∑ᵢ Xᵢ Dᵢ p = n p + k ∑_{i < j} (p - sᵢⱼ p)`. Without an order on `σ`, the sum over the
+transpositions is a sum over the unordered pairs `s(i, j) : Sym2 σ`, in which the diagonal pairs
+contribute `0`. -/
+theorem sum_X_mul_dunkl (k : R) {n : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomogeneous n) :
+    ∑ i, X i * dunkl k i p = n • p + k • ∑ e : Sym2 σ,
+      Sym2.lift ⟨fun i j ↦ p - rename (Equiv.swap i j) p,
+        fun i j ↦ by dsimp only; rw [Equiv.swap_comm]⟩ e := by
   set d : σ → σ → MvPolynomial σ R := fun i j ↦ if h : i = j then 0 else demazure R h p
   -- The two ordered pairs on a transposition together give `p - sᵢⱼ p`.
-  have hpair (i j : σ) : X i * d i j + X j * d j i = p - rename (Equiv.swap i j) p := by
-    by_cases h : i = j
-    · subst h
-      simp [d]
-    · simp only [d, dite_eq_right h, dite_eq_right (Ne.symm h)]
-      rw [demazure_reverse h, LinearMap.neg_apply, ← X_sub_X_mul_demazure h]
-      ring
-  have hS : 2 • ∑ i, ∑ j, X i * d i j = ∑ i, ∑ j, (p - rename (Equiv.swap i j) p) := by
-    simp_rw [← hpair, Finset.sum_add_distrib, two_nsmul]
-    rw [Finset.sum_comm (f := fun i j ↦ X j * d j i)]
+  have hpair (i j : σ) (h : i ≠ j) :
+      X i * d i j + X j * d j i = p - rename (Equiv.swap i j) p := by
+    simp only [d, dite_eq_right h, dite_eq_right (Ne.symm h)]
+    rw [demazure_reverse h, LinearMap.neg_apply, ← X_sub_X_mul_demazure h]
+    ring
+  have hS := sum_sum_eq_sum_sym2 (fun i j ↦ X i * d i j)
+    (fun i j ↦ p - rename (Equiv.swap i j) p) (fun i j ↦ by rw [Equiv.swap_comm])
+    (fun i ↦ by simp [d]) hpair
   have hD (i : σ) : X i * dunkl k i p = X i * pderiv i p + k • ∑ j, X i * d i j := by
     rw [dunkl_apply, mul_add, mul_smul_comm, Finset.mul_sum]
-  simp_rw [hD, Finset.sum_add_distrib, hp.sum_X_mul_pderiv, ← Finset.smul_sum, smul_add,
-    smul_comm 2 k, hS, mul_nsmul']
+  simp_rw [hD, Finset.sum_add_distrib, hp.sum_X_mul_pderiv, ← Finset.smul_sum]
+  rw [hS]
 
 /-- Evaluation of polynomials at the commuting Dunkl operators, `p ↦ p(D)`: the algebra map
 sending `X i` to `dunkl k i`. -/
