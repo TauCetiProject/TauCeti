@@ -104,6 +104,12 @@ universe u
 
 namespace TauCeti
 
+/-- Inverse image of ideal sheaves preserves inclusions between supports. -/
+private theorem support_comap_mono {X Y : Scheme.{u}} {I J : Y.IdealSheafData}
+    (h : I.support ≤ J.support) (f : X ⟶ Y) : (I.comap f).support ≤ (J.comap f).support := by
+  rw [support_comap, support_comap]
+  exact fun _ hx ↦ h hx
+
 /-- A dynamical compactification of the correspondence `(p₁, p₂)`: a compactification of the
 correspondence with ideal sheaves on the compactified space defining the positive and the
 negative boundary. Their supports may meet and together form the complement of the space. The
@@ -274,11 +280,11 @@ noncomputable def refine : DynamicalCompactification p₁ p₂ hp where
   negative := A.negative.comap g.space.hom.h
   boundary := A.refine_boundary g hg
   expanded := by
-    rw [g.comap_snd, g.comap_fst, support_comap _ g.source.hom.h, support_comap _ g.source.hom.h]
-    exact fun _ hx ↦ A.expanded hx
+    rw [g.comap_snd, g.comap_fst]
+    exact support_comap_mono A.expanded _
   contracted := by
-    rw [g.comap_fst, g.comap_snd, support_comap _ g.source.hom.h, support_comap _ g.source.hom.h]
-    exact fun _ hx ↦ A.contracted hx
+    rw [g.comap_fst, g.comap_snd]
+    exact support_comap_mono A.contracted _
 
 @[simp]
 theorem refine_toCorrespondenceCompactification :
@@ -493,26 +499,30 @@ structure Hom (A B : DynamicalCompactification p₁ p₂ hp) where
   /-- The map of compactified correspondences. -/
   hom : A.toCorrespondenceCompactification ⟶ B.toCorrespondenceCompactification
   /-- The positive boundary of `A` contains the inverse image of that of `B`, as sets. -/
-  positive_le : (B.positive.comap hom.space.hom.h).support ≤ A.positive.support
+  support_comap_positive_le : (B.positive.comap hom.space.hom.h).support ≤ A.positive.support
   /-- The negative boundary of `A` contains the inverse image of that of `B`, as sets. -/
-  negative_le : (B.negative.comap hom.space.hom.h).support ≤ A.negative.support
+  support_comap_negative_le : (B.negative.comap hom.space.hom.h).support ≤ A.negative.support
 
 noncomputable instance : Category (DynamicalCompactification p₁ p₂ hp) where
   Hom := Hom
   id A :=
     { hom := 𝟙 A.toCorrespondenceCompactification
-      positive_le := support_antitone (comap_id A.positive).ge
-      negative_le := support_antitone (comap_id A.negative).ge }
+      support_comap_positive_le := by
+        rw [CorrespondenceCompactification.id_space, ObjectProperty.FullSubcategory.id_hom,
+          Factorisation.id_h, comap_id]
+      support_comap_negative_le := by
+        rw [CorrespondenceCompactification.id_space, ObjectProperty.FullSubcategory.id_hom,
+          Factorisation.id_h, comap_id] }
   comp g k :=
     { hom := g.hom ≫ k.hom
-      positive_le := by
-        refine (support_antitone (comap_comp _ _ _).ge).trans (le_trans ?_ g.positive_le)
-        rw [support_comap, support_comap _ g.hom.space.hom.h]
-        exact Set.preimage_mono k.positive_le
-      negative_le := by
-        refine (support_antitone (comap_comp _ _ _).ge).trans (le_trans ?_ g.negative_le)
-        rw [support_comap, support_comap _ g.hom.space.hom.h]
-        exact Set.preimage_mono k.negative_le }
+      support_comap_positive_le := by
+        rw [CorrespondenceCompactification.comp_space, ObjectProperty.FullSubcategory.comp_hom,
+          Factorisation.comp_h, comap_comp]
+        exact (support_comap_mono k.support_comap_positive_le _).trans g.support_comap_positive_le
+      support_comap_negative_le := by
+        rw [CorrespondenceCompactification.comp_space, ObjectProperty.FullSubcategory.comp_hom,
+          Factorisation.comp_h, comap_comp]
+        exact (support_comap_mono k.support_comap_negative_le _).trans g.support_comap_negative_le }
 
 variable {A B D : DynamicalCompactification p₁ p₂ hp}
 
@@ -592,14 +602,14 @@ theorem refine₂_snd : (A₁.refine₂ A₂ g₁ g₂ hg₁ hg₂).snd = B.snd 
 /-- The map from the refinement along `g₁` and `g₂` to `A₁`, given by `g₁`. -/
 noncomputable def refine₂Fst : A₁.refine₂ A₂ g₁ g₂ hg₁ hg₂ ⟶ A₁ where
   hom := g₁
-  positive_le := le_sup_left.trans (support_mul _ _).ge
-  negative_le := le_sup_left.trans (support_mul _ _).ge
+  support_comap_positive_le := le_sup_left.trans (support_mul _ _).ge
+  support_comap_negative_le := le_sup_left.trans (support_mul _ _).ge
 
 /-- The map from the refinement along `g₁` and `g₂` to `A₂`, given by `g₂`. -/
 noncomputable def refine₂Snd : A₁.refine₂ A₂ g₁ g₂ hg₁ hg₂ ⟶ A₂ where
   hom := g₂
-  positive_le := le_sup_right.trans (support_mul _ _).ge
-  negative_le := le_sup_right.trans (support_mul _ _).ge
+  support_comap_positive_le := le_sup_right.trans (support_mul _ _).ge
+  support_comap_negative_le := le_sup_right.trans (support_mul _ _).ge
 
 @[simp]
 theorem refine₂Fst_hom : (A₁.refine₂Fst A₂ g₁ g₂ hg₁ hg₂).hom = g₁ :=
