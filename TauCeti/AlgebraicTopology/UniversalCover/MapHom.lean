@@ -85,12 +85,15 @@ theorem proj_mapHom (f : H →ₜ* G) (u : UniversalCover (1 : H)) :
 /-- The identity homomorphism induces the identity of the universal covering group. -/
 @[simp]
 theorem mapHom_id : mapHom (.id G) = .id (UniversalCover (1 : G)) :=
+  -- The continuous map underlying `ContinuousMonoidHom.id G` is `ContinuousMap.id G` by definition.
   DFunLike.ext _ _ fun u ↦ DFunLike.congr_fun (map_id (x₀ := (1 : G))) u
 
 /-- **Functoriality**: the composite of the induced homomorphisms is induced by the composite. -/
 @[simp]
 theorem mapHom_comp_mapHom (g : G →ₜ* K) (f : H →ₜ* G) :
     (mapHom g).comp (mapHom f) = mapHom (g.comp f) :=
+  -- The continuous map underlying `g.comp f` is the composite of those underlying `g` and `f` by
+  -- definition.
   DFunLike.ext _ _ fun u ↦
     map_map g.toContinuousMap f.toContinuousMap (map_one f) (map_one g) u
 

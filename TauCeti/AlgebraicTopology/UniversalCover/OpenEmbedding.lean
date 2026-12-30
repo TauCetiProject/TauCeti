@@ -69,6 +69,8 @@ private noncomputable def liftBasedPath (hi : IsOpenEmbedding i) (β : BasedPath
     BasedPath (1 : H) :=
   ⟨⟨fun t ↦ hi.isEmbedding.toHomeomorph.symm ⟨β t, mem_range_of_isOpenEmbedding hi β t⟩,
       hi.isEmbedding.toHomeomorph.symm.continuous.comp (β.val.continuous.subtype_mk _)⟩,
+    -- By definition the homeomorphism onto the range sends `1` to `i 1`, so the point of `range i`
+    -- given by `β 0 = 1 = i 1` is its image of `1`.
     hi.isEmbedding.toHomeomorph.symm_apply_eq.2 <| Subtype.ext <|
       β.source.trans (map_one i).symm⟩
 

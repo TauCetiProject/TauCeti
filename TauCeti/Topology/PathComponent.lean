@@ -251,6 +251,9 @@ theorem Topology.IsEmbedding.homotopic_of_map_homotopic {X Y : Type*} [Topologic
     (hS : pathComponent (e a) ⊆ Set.range e) {p q : Path a b}
     (h : (p.map he.continuous).Homotopic (q.map he.continuous)) : p.Homotopic q := by
   let f := he.toHomeomorph
+  -- By definition `f x` is `e x` as a point of `range e` (`Equiv.ofInjective` and
+  -- `Equiv.toHomeomorphOfIsInducing` keep the values of `e`), so `hS` bounds the path component of
+  -- `f a` and `h` is about the paths `f ∘ p` and `f ∘ q` read in `Y`.
   have hf : (p.map f.continuous).Homotopic (q.map f.continuous) :=
     TauCeti.homotopic_of_map_subtypeVal_homotopic_of_pathComponent_subset hS h
   -- The images of `p` and `q` under `f.symm ∘ f` are `p` and `q`.
