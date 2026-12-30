@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Tactic.Linarith
 
@@ -136,10 +135,7 @@ theorem pointedGHConverges_of_isometry
   obtain ⟨f, hf, hp, hr⟩ := hi
   refine ⟨f, hp, fun x _ z _ => ?_, ?_⟩
   · simpa only [hf.dist_eq, sub_self, abs_zero] using hε.le
-  · intro y hy
-    have hy' := closedBall_subset_closedBall (sub_le_self R hε.le) hy
-    obtain ⟨x, rfl⟩ := hr hy'
-    rw [mem_closedBall, ← hp, hf.dist_eq] at hy'
-    exact mem_cthickening_of_dist_le _ (f x) _ _ ⟨x, hy', rfl⟩ (by simpa using hε.le)
+  · rw [← hf.preimage_closedBall, hp, Set.image_preimage_eq_of_subset hr]
+    exact (closedBall_subset_closedBall (sub_le_self R hε.le)).trans (self_subset_cthickening _)
 
 end Filter
