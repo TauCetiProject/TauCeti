@@ -26,13 +26,15 @@ translation by `GLₙ(K)`. It is unique up to scaling by `Subgroup.exists_eq_smu
 
 The modular character of `GLₙ(K)` is trivial on commutators, hence on matrices of determinant one if
 `K` has more than two elements, and on the centre; and `gⁿ` is the product of a scalar matrix and a
-matrix of determinant one. That of `N` is invariant under conjugation by diagonal matrices, which
-rescales the transvections generating `N`. The proofs use this for infinite `K`: for a finite field
-both groups are finite.
+matrix of determinant one. The same argument applies to the quotient of `GLₙ(K)` by its centre. That
+of `N` is invariant under conjugation by diagonal matrices, which rescales the transvections
+generating `N`. The proofs use this for infinite `K`: for a finite field both groups are finite.
 
 ## Main results
 
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular.
+* `Matrix.GeneralLinearGroup.modularCharacter_quotient_center_eq_one`: so is its quotient by the
+  centre.
 * `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
   `N \ GLₙ(K)`.
@@ -51,29 +53,44 @@ open scoped NNReal
 variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
   [T2Space K]
 
-/-- **The general linear group over a locally compact field is unimodular.** -/
-theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
-    (modularCharacter : GL ι K →* ℝ≥0) = 1 := by
+/-- A homomorphism from `GLₙ(K)` to the nonnegative reals that is trivial on the scalar matrices is
+trivial: `gⁿ` is the product of a scalar matrix and a matrix of determinant one, and for infinite
+`K` the latter is a product of commutators. -/
+theorem Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {F ι : Type*} [Field F] [Fintype ι]
+    [DecidableEq ι] {f : GL ι F →* ℝ≥0} (hf : ∀ a, f (GeneralLinearGroup.scalar ι a) = 1) :
+    f = 1 := by
   ext g : 1
   rcases isEmpty_or_nonempty ι with hι | hι
   · rw [Subsingleton.elim g 1, map_one, map_one]
-  rcases finite_or_infinite K with hK | hK
-  · exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) (Set.toFinite _).isCompact
-      (Subgroup.mem_top g)
+  rcases finite_or_infinite F with hF | hF
+  · exact (pow_eq_one_iff_of_nonneg zero_le (orderOf_pos g).ne').1
+      (by rw [← map_pow, pow_orderOf_eq_one, map_one])
   · classical
-    obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
+    obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset F)
     obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
-    have hpow : modularCharacter g ^ Fintype.card ι = 1 := by
-      let z : GL ι K := GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g)
-      have hz : modularCharacter z = 1 :=
-        TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _)
-      have hmem : g ^ Fintype.card ι * z⁻¹ ∈ commutator (GL ι K) := by
+    have hpow : f g ^ Fintype.card ι = 1 := by
+      let z : GL ι F := GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g)
+      have hmem : g ^ Fintype.card ι * z⁻¹ ∈ commutator (GL ι F) := by
         rw [commutator_eq_ker_det ha₀ ha₁, MonoidHom.mem_ker]
         simp [z]
-      have h := Group.Abelianization.commutator_le_ker
-        (modularCharacter : GL ι K →* ℝ≥0).toHomUnits hmem
-      simpa [hz] using congrArg Units.val (MonoidHom.mem_ker.1 h)
+      have h := Group.Abelianization.commutator_le_ker f.toHomUnits hmem
+      simpa [z, hf] using congrArg Units.val (MonoidHom.mem_ker.1 h)
     exact (pow_eq_one_iff_of_nonneg zero_le Fintype.card_ne_zero).1 hpow
+
+/-- **The general linear group over a locally compact field is unimodular.** -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    (modularCharacter : GL ι K →* ℝ≥0) = 1 :=
+  eq_one_of_forall_scalar fun a ↦
+    TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center a)
+
+/-- **The quotient of the general linear group over a locally compact field by its centre is
+unimodular.** -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_quotient_center_eq_one {ι : Type*} [Fintype ι]
+    [DecidableEq ι] :
+    (modularCharacter : GL ι K ⧸ Subgroup.center (GL ι K) →* ℝ≥0) = 1 :=
+  QuotientGroup.monoidHom_ext _ <| eq_one_of_forall_scalar fun a ↦ by
+    rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+      (QuotientGroup.eq_one_iff _).2 (TauCeti.scalar_mem_center a), map_one]
 
 namespace TauCeti.UpperUnitriangularGroup
 

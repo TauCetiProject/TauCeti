@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.Topology.Algebra.Group.Cocompact
 
 /-!
 # The quotient topology on the projective general linear group
@@ -54,6 +56,8 @@ of the full isometry group `PGL(2, ℝ)`.
   `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding.
 * `Matrix.ProjectiveSpecialLinearGroup.discreteTopology_map_toPGL`: the image of a discrete
   subgroup under `toPGL` is discrete over `ℝ`.
+* `Matrix.SpecialLinearGroup.isProperMap_toPGL`: over `ℝ`, the map `SL n ℝ → PGL(n, ℝ)` is proper,
+  with open range (`Matrix.SpecialLinearGroup.isOpen_range_toPGL`).
 
 ## References
 
@@ -178,3 +182,41 @@ instance discreteTopology_map_toPGL (Γ : Subgroup (ProjectiveSpecialLinearGroup
 end Real
 
 end Matrix.ProjectiveSpecialLinearGroup
+
+namespace Matrix.SpecialLinearGroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Over `ℝ`, the image of `SL n ℝ` in `PGL(n, ℝ)` consists of the classes of the matrices of
+positive determinant. -/
+theorem range_toPGL : Set.range (toPGL : SpecialLinearGroup n ℝ → PGL(n, ℝ)) =
+    ProjGenLinGroup.mk '' (GLPos n ℝ : Set (GL n ℝ)) := by
+  ext x
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨toGL g, (toGLPos g).property, rfl⟩
+  · rintro ⟨g, hg, rfl⟩
+    have h := GLPos.toPGL_toPSL ⟨g, hg⟩
+    rw [GLPos.toPSL_apply, ProjectiveSpecialLinearGroup.toPGL_mk] at h
+    exact ⟨GLPos.toSL ⟨g, hg⟩, h⟩
+
+/-- Over `ℝ`, the image of `SL n ℝ` in `PGL(n, ℝ)` is open. -/
+theorem isOpen_range_toPGL : IsOpen (Set.range (toPGL : SpecialLinearGroup n ℝ → PGL(n, ℝ))) := by
+  rw [range_toPGL]
+  exact ProjGenLinGroup.isOpenQuotientMap_mk.isOpenMap _ GLPos.isOpen
+
+/-- **The homomorphism `SL n ℝ → PGL(n, ℝ)` is proper**: it is the quotient by the finite centre
+followed by an embedding onto an open, hence closed, subgroup. -/
+theorem isProperMap_toPGL : IsProperMap (toPGL : SpecialLinearGroup n ℝ → PGL(n, ℝ)) := by
+  have hrange : Set.range (ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ)) =
+      ((ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ)).range : Set PGL(n, ℝ)) :=
+    (MonoidHom.coe_range _).symm
+  have hclosed : IsClosed (Set.range (ProjectiveSpecialLinearGroup.toPGL (n := n) (R := ℝ))) := by
+    rw [hrange]
+    exact Subgroup.isClosed_of_isOpen _
+      (hrange ▸ ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL.isOpen_range)
+  exact (Topology.IsClosedEmbedding.isProperMap
+    ⟨ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL.isEmbedding, hclosed⟩).comp
+      (QuotientGroup.isProperMap_mk_of_isCompact (Set.finite_coe_iff.1 finite_center).isCompact)
+
+end Matrix.SpecialLinearGroup
