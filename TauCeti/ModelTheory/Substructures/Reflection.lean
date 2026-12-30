@@ -11,6 +11,8 @@ import Mathlib.ModelTheory.Skolem
 import TauCeti.ModelTheory.ModelExistence.DirectedUnion
 import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
 import TauCeti.ModelTheory.Substructures
+import TauCeti.Order.Chain
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # The reflection theorem for continuous chains of substructures
@@ -165,11 +167,9 @@ private theorem isCofinal_setOf_isElementary [WellFoundedLT ι] (hmono : Monoton
   have hbdd : BddAbove (Set.range seq) :=
     bddAbove_range_of_card_lt_cof seq
       (by simpa only [Cardinal.mk_nat, Cardinal.lift_aleph0, Cardinal.lift_uzero] using hω)
-  obtain ⟨β, hβ_ub, hβ_min⟩ := wellFounded_lt.has_min (upperBounds (Set.range seq)) hbdd
-  have hLUB : IsLUB (Set.range seq) β := ⟨hβ_ub, fun γ hγ ↦ le_of_not_gt (hβ_min γ hγ)⟩
-  have hnotmem : β ∉ Set.range seq := by
-    rintro ⟨k, hk⟩
-    exact (hstrict (Nat.lt_succ_self k)).not_ge (hk ▸ hLUB.1 ⟨k + 1, rfl⟩)
+  obtain ⟨β, hLUB⟩ :=
+    (isChain_of_trichotomous (upperBounds (Set.range seq))).exists_isLeast_of_wellFoundedLT hbdd
+  have hnotmem : β ∉ Set.range seq := hstrict.notMem_range_of_mem_upperBounds hLUB.1
   have hWβ : W β = ⨆ a : Set.range seq, W a.val :=
     iSup_eq_of_isLUB_of_notMem hmono hcont (Set.range_nonempty seq) hLUB hnotmem
   have : Nonempty (Set.range seq) := (Set.range_nonempty seq).to_subtype

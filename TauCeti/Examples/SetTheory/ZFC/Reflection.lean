@@ -81,13 +81,10 @@ theorem add_one_not_elementary_ordUnion (α : Ordinal.{u}) :
     rw [realize_hasMaxMemSentence]
     rintro ⟨x, hx⟩
     obtain ⟨γ, hγ⟩ := Set.mem_iUnion.1 x.prop
-    obtain ⟨β, -, hβeq⟩ := Ordinal.mem_toZFSet_iff.1 hγ
-    refine hx ⟨(β + 1).toZFSet,
-      Set.mem_iUnion.2 ⟨(β + 1) + 1, Ordinal.toZFSet_mem_toZFSet_iff.2 (lt_add_one _)⟩⟩ ?_
-    simp only [ZFClass.relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one]
-    rw [← hβeq]
-    exact Ordinal.toZFSet_mem_toZFSet_iff.2 (lt_add_one β)
+    refine hx ⟨γ.toZFSet,
+      Set.mem_iUnion.2 ⟨γ + 1, Ordinal.toZFSet_mem_toZFSet_iff.2 (lt_add_one γ)⟩⟩ ?_
+    simpa only [ZFClass.relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one, SetLike.mem_coe] using hγ
   exact hnot ((f.map_sentence hasMaxMemSentence).1 hsat)
 
 /-- For the discontinuous family `W α = V_ (α + 1)`, no level is elementary in its union (which is
@@ -111,7 +108,7 @@ theorem setOf_elementary_vonNeumann_add_one_eq_empty :
     rw [realize_hasTopSubsetSentence]
     rintro ⟨x, hx⟩
     have hmem : ∀ z : ZFSet.{u}, z ∈ (⋃ a, (V_ (a + 1) : Set ZFSet.{u})) :=
-      fun z ↦ Set.mem_iUnion.2 ⟨z.rank, mem_vonNeumann.2 (lt_add_one _)⟩
+      fun z ↦ Set.mem_iUnion.2 ⟨z.rank, mem_vonNeumann_succ z⟩
     have h := hx ⟨{x.val}, hmem _⟩ ⟨x.val, hmem _⟩
     simp only [ZFClass.relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one] at h

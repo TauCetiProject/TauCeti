@@ -43,10 +43,6 @@ abbrev mem : Language.set.Relations 2 := .mem
 
 namespace set
 
-/-- The language of set theory has no function symbols. -/
-instance instIsEmptyFunctions {n : ℕ} : IsEmpty (Language.set.Functions n) :=
-  inferInstanceAs (IsEmpty Empty)
-
 instance instSubsingletonRelations {n : ℕ} : Subsingleton (Language.set.Relations n) :=
   ⟨by rintro ⟨⟩ ⟨⟩; rfl⟩
 

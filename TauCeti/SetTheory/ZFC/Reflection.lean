@@ -68,28 +68,22 @@ namespace ZFSet
 /-! ### Hierarchies as chains of substructures -/
 
 /-- The members of `W a` viewed as a substructure of the union `⋃ i, (W i : ZFClass)`. -/
-private def substructureOfUnion {ι : Type v} (W : ι → ZFSet.{u}) (a : ι) :
+private abbrev substructureOfUnion {ι : Type v} (W : ι → ZFSet.{u}) (a : ι) :
     Language.set.Substructure (⋃ i, (W i : Set ZFSet.{u}) : ZFClass.{u}) :=
-  (ZFClass.toSubstructure (W a : Set ZFSet.{u})).comap
-    (ZFClass.subtypeEmbedding (⋃ i, (W i : Set ZFSet.{u}) : ZFClass.{u})).toHom
+  (ZFClass.inclusion (Set.subset_iUnion (fun i ↦ (W i : Set ZFSet.{u})) a)).toHom.range
 
 private theorem mem_substructureOfUnion {ι : Type v} {W : ι → ZFSet.{u}} {a : ι}
     {y : (⋃ i, (W i : Set ZFSet.{u}) : ZFClass.{u})} :
     y ∈ substructureOfUnion W a ↔ (y : ZFSet.{u}) ∈ W a := by
-  simp [substructureOfUnion]
+  rw [substructureOfUnion, ← SetLike.mem_coe, Hom.range_coe, Embedding.coe_toHom,
+    ZFClass.coe_inclusion, Set.range_inclusion]
+  rfl
 
 /-- `W a` is isomorphic to the corresponding substructure of `⋃ i, (W i : ZFClass)`. -/
-private def equivSubstructureOfUnion {ι : Type v} (W : ι → ZFSet.{u}) (a : ι) :
-    (W a) ≃[Language.set] substructureOfUnion W a where
-  toEquiv :=
-    (Equiv.subtypeSubtypeEquivSubtype fun {x} (hx : x ∈ W a) ↦
-      Set.mem_iUnion.2 ⟨a, hx⟩).symm.trans
-      (Equiv.subtypeEquivRight fun _ ↦ mem_substructureOfUnion.symm)
-  map_rel' := by
-    rintro _ ⟨⟩ w
-    have hmap := (substructureOfUnion W a).subtype.map_rel Language.mem fun i ↦
-      ⟨⟨(w i).val, Set.mem_iUnion.2 ⟨a, (w i).prop⟩⟩, mem_substructureOfUnion.2 (w i).prop⟩
-    exact hmap.symm.trans (by rw [ZFClass.relMap_mem, ZFSet.relMap_mem_coe]; rfl)
+private noncomputable def equivSubstructureOfUnion {ι : Type v} (W : ι → ZFSet.{u}) (a : ι) :
+    (W a) ≃[Language.set] substructureOfUnion W a :=
+  (ZFClass.inclusion (Set.subset_iUnion (fun i ↦ (W i : Set ZFSet.{u})) a)).equivRange.comp
+    (coeClassEquiv (W a))
 
 private theorem isElementary_substructureOfUnion_iff {ι : Type v} (W : ι → ZFSet.{u}) (β : ι) :
     (substructureOfUnion W β).IsElementary ↔
@@ -97,7 +91,9 @@ private theorem isElementary_substructureOfUnion_iff {ι : Type v} (W : ι → Z
         ∀ x, (f x : ZFSet.{u}) = x := by
   let e := equivSubstructureOfUnion W β
   have he : ∀ x, ((e x : (⋃ i, (W i : Set ZFSet.{u}) : ZFClass.{u})) : ZFSet.{u}) = x :=
-    fun _ ↦ rfl
+    fun x ↦ by
+      simp only [e, equivSubstructureOfUnion, Equiv.comp_apply, Embedding.equivRange_apply,
+        ZFClass.coe_inclusion, Set.coe_inclusion, coe_coeClassEquiv_apply]
   constructor
   · intro h
     let E : Language.set.ElementarySubstructure (⋃ i, (W i : Set ZFSet.{u}) : ZFClass.{u}) :=
