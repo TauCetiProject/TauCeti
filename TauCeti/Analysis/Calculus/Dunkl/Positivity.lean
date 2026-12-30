@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.RingTheory.MvPolynomial.Dunkl.Pairing
 import TauCeti.Analysis.Calculus.Dunkl.Kernel.Homogeneous
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.RingTheory.MvPolynomial.Dunkl.Euler
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
@@ -55,19 +56,15 @@ private theorem exists_dunklEuler_eq_of_pos
     {p : MvPolynomial σ ℝ} (hp : p.IsHomogeneous n) :
     ∃ q : MvPolynomial σ ℝ, q.IsHomogeneous n ∧ dunklEuler k q = p := by
   let V := homogeneousSubmodule σ ℝ n
-  let E : Module.End ℝ V := (dunklEuler k).restrict fun _ hq ↦ dunklEuler_isHomogeneous k hq
-  have hE (q : V) : (E q : MvPolynomial σ ℝ) = dunklEuler k q := by
-    exact congrArg Subtype.val (LinearMap.restrict_apply _ q)
-  have hinj : Function.Injective E := by
-    intro x y he
-    have hz : dunklEuler k (x.val - y.val) = 0 := by rw [map_sub, ← hE, ← hE, he, sub_self]
-    apply Subtype.ext
-    apply sub_eq_zero.mp
+  have hV : ∀ q ∈ V, dunklEuler k q ∈ V := fun _ hq ↦ dunklEuler_isHomogeneous k hq
+  have hinj : Function.Injective ((dunklEuler k).restrict hV) := by
+    refine (LinearMap.injective_restrict_iff hV).2 (Submodule.disjoint_def.mpr ?_)
+    intro q hq hker
     by_contra hne
-    have := h _ (V.sub_mem x.property y.property) hne
-    simp [hz] at this
+    have hpos := h q hq hne
+    simp [LinearMap.mem_ker.mp hker] at hpos
   obtain ⟨q, hq⟩ := LinearMap.surjective_of_injective hinj ⟨p, hp⟩
-  exact ⟨q, q.property, by rw [← hE, hq]⟩
+  exact ⟨q, q.property, by rw [← LinearMap.coe_restrict_apply hV, hq]⟩
 
 private theorem dunklPairing_dunklEuler_sub_swap_nonneg
     (h : ∀ q : MvPolynomial σ ℝ, q.IsHomogeneous n → q ≠ 0 →
@@ -133,9 +130,8 @@ theorem posDef_dunklPairing (hk : 0 ≤ k) :
       · obtain ⟨i, hi, hne⟩ := hex
         exact ⟨i, hi, dunklPairing_pos_of_isHomogeneous hk (hq i) hne⟩
     _ = dunklPairing k p p := by
-      rw [← he, map_sum (dunklPairing k), LinearMap.sum_apply]
-      refine Finset.sum_congr rfl fun i hi ↦ ?_
-      rw [map_sum, Finset.sum_eq_single_of_mem i hi fun j _ hji ↦
-        dunklPairing_eq_zero_of_isHomogeneous k (hq i) (hq j) hji.symm]
+      rw [← he]
+      exact ((dunklPairing k).apply_sum_sum (s := S) (v := q) fun i _ j _ hij ↦
+        dunklPairing_eq_zero_of_isHomogeneous k (hq i) (hq j) hij).symm
 
 end TauCeti
