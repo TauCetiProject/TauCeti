@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.TransposeAntiInvolution
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.ElementaryDivisors
 import TauCeti.NumberTheory.HeckeRing.GL2.AntiInvolution
+import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
 import TauCeti.Data.ZMod.Units
 import Mathlib.Data.Nat.Prime.Int
 
@@ -240,8 +241,8 @@ private lemma atkinLehnerHom_mem_Gamma0Image [NeZero N] (g : GL (Fin 2) ℚ)
 lower-left entry `N · A 0 1` is visibly divisible by `N`. -/
 private lemma atkinLehnerHom_mem_Delta0 [NeZero N] (g : GL (Fin 2) ℚ) (hg : g ∈ Delta0 N) :
     (atkinLehnerHom N g).unop ∈ Delta0 N := by
-  obtain ⟨A, hA, -⟩ := (mem_Delta0_iff N).mp hg
-  obtain ⟨hdet, ⟨c, hc⟩, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hg
+  obtain ⟨A, hA, hdet, ⟨c, hc⟩, hAunit⟩ := (mem_Delta0_iff N).mp hg
+  rw [hA, ← Int.cast_det, Int.cast_pos] at hdet
   refine (mem_Delta0_iff_of_coe_eq N (atkinLehnerHom_unop_val N g A hA c hc)).mpr
     ⟨?_, ⟨A 0 1, by simp [atkinLehnerEntries]⟩, ?_⟩
   · rwa [atkinLehnerEntries_det N A c hc]
@@ -401,10 +402,7 @@ theorem atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_primitive [NeZero N]
       DoubleCoset.doubleCoset x ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) := by
   obtain ⟨hA_det_pos, hAN, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hx
   have hAco : Int.gcd (A 0 0) N = 1 := Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, A.det = (m : ℤ) :=
-    ⟨A.det.natAbs, (Int.natAbs_of_nonneg hA_det_pos.le).symm⟩
-  have hdet_m : (x : Matrix (Fin 2) (Fin 2) ℚ).det = (m : ℚ) := by
-    rw [hA, ← Int.cast_det A, hm]; norm_cast
+  obtain ⟨m, -, hdet_m⟩ := exists_natCast_eq_det_of_coe_eq hA hA_det_pos.le
   obtain ⟨c, hc⟩ := hAN
   rw [DoubleCoset.doubleCoset_eq_of_mem
     (mem_doubleCoset_natDiagGL_of_primitive N m x A hA ⟨c, hc⟩ hAco hdet_m hprim)]

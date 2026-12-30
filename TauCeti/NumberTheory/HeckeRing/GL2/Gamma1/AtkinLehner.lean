@@ -11,6 +11,7 @@ import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.HeckeRing.GL2.AntiInvolution
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.ElementaryDivisors
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.CoprimeMul
+import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
 import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
@@ -145,11 +146,7 @@ private lemma atkinLehnerAntiInvolutionGamma1_bar_mem_doubleCoset_of_primitive
   rw [atkinLehnerAntiInvolutionGamma1_bar_eq]
   obtain ⟨hA_det_pos, ⟨c, hc⟩, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hx
   have hAco : Int.gcd (A 0 0) N = 1 := Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, A.det = (m : ℤ) :=
-    ⟨A.det.natAbs, (Int.natAbs_of_nonneg hA_det_pos.le).symm⟩
-  have hdet_m : (x : Matrix (Fin 2) (Fin 2) ℚ).det = (m : ℚ) := by
-    rw [hA, ← Int.cast_det A, hm]
-    norm_cast
+  obtain ⟨m, -, hdet_m⟩ := exists_natCast_eq_det_of_coe_eq hA hA_det_pos.le
   -- `x` and its image lie in the `Γ₀(N)` double coset of `diag(1, m)`
   have hx₀ := mem_doubleCoset_natDiagGL_of_primitive N m x A hA ⟨c, hc⟩ hAco hdet_m hprim
   have hbar₀ : (atkinLehnerAntiInvolution N).bar x hx ∈ doubleCoset (natDiagGL 2 ![1, m])

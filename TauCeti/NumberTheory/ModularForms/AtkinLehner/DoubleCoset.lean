@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.DoubleCoset
 public import TauCeti.NumberTheory.ModularForms.AtkinLehner.Matrix
 
-import TauCeti.Data.ZMod.Units
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.ElementaryDivisors
 
@@ -70,11 +69,10 @@ private lemma mul_eq_mul_of_intMatrix {X Y : GL (Fin 2) ℚ} {A B : Matrix (Fin 
 /-- If `W B = A W` for integral matrices lifting `w` and `α`, then `w⁻¹ α w` lifts `B`. -/
 private lemma val_inv_mul_mul_eq_of_mul_eq_mul {α : GL (Fin 2) ℚ} {A B : Matrix (Fin 2) (Fin 2) ℤ}
     (hw : (w : Matrix (Fin 2) (Fin 2) ℚ) = M.map (Int.cast : ℤ → ℚ))
-    (hA : (α : Matrix (Fin 2) (Fin 2) ℚ) = A.map (Int.cast : ℤ → ℚ)) (h : M * B = A * M)
-    (hB : (B.map (Int.cast : ℤ → ℚ)).det ≠ 0) :
+    (hA : (α : Matrix (Fin 2) (Fin 2) ℚ) = A.map (Int.cast : ℤ → ℚ)) (h : M * B = A * M) :
     ((w⁻¹ * α * w : GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ) = B.map (Int.cast : ℤ → ℚ) := by
-  have hB' := mul_eq_mul_of_intMatrix hw (Matrix.GeneralLinearGroup.val_mkOfDetNeZero _ hB) hA h
-  rw [mul_assoc, ← hB', inv_mul_cancel_left, Matrix.GeneralLinearGroup.val_mkOfDetNeZero]
+  rw [mul_assoc, Units.val_mul, Units.val_mul, hA, hw, ← Matrix.map_mul_intCast, ← h,
+    Matrix.map_mul_intCast, ← hw, Units.inv_mul_cancel_left]
 
 /-- **An Atkin–Lehner matrix normalizes `Γ₀(N)` in `GL(2, ℚ)`.** -/
 theorem IsAtkinLehnerMatrix.mem_normalizer_map_mapGL (hQN : Q ∣ N)
@@ -147,7 +145,7 @@ private lemma mem_Delta0_of_eq_atkinLehnerConj {Q m a b c d p q r s : ℤ} {β :
     simp only [atkinLehnerConj, of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',
       cons_val_fin_one]
     exact dvd_mul_right _ _
-  · exact Int.isUnit_intCast_iff_gcd_eq_one.mpr (Int.isCoprime_iff_gcd_eq_one.mp (hN ▸ hB00))
+  · exact (ZMod.isUnit_intCast_iff_isCoprime _ N).mpr (hN ▸ hB00).symm
 
 /-- **Conjugation by an Atkin–Lehner matrix fixes a `Γ₀(N)` double coset of determinant coprime
 to `Q`.** If `W` is an Atkin–Lehner matrix for `Q ∣ N` and `α ∈ Δ₀(N)` has an integral matrix `A`
@@ -184,15 +182,12 @@ theorem IsAtkinLehnerMatrix.inv_mul_mul_mem_doubleCoset [NeZero N] (hQN : Q ∣ 
     have hdetB := congrArg Matrix.det hWB
     rw [Matrix.det_mul, Matrix.det_mul, h.det_eq, mul_comm] at hdetB
     exact mul_right_cancel₀ hQ' hdetB
-  have hBunit : (B.map (Int.cast : ℤ → ℚ)).det ≠ 0 := by
-    rw [← Int.cast_det, hdetB]
-    exact_mod_cast hApos.ne'
   have hβB : (β : Matrix (Fin 2) (Fin 2) ℚ) = B.map (Int.cast : ℤ → ℚ) :=
-    val_inv_mul_mul_eq_of_mul_eq_mul hw hA hWB hBunit
+    val_inv_mul_mul_eq_of_mul_eq_mul hw hA hWB
   -- coprimality of the diagonal entries of `A` with the level
   have hpN : IsCoprime (A 0 0) ((Q : ℤ) * m) := by
     rw [← hN]
-    exact Int.isCoprime_iff_gcd_eq_one.mpr (Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit)
+    exact ((ZMod.isUnit_intCast_iff_isCoprime _ N).mp hAunit).symm
   have hB00 : IsCoprime (B 0 0) ((Q : ℤ) * m) :=
     isCoprime_atkinLehnerConj_zero_zero hred hpN hsQ
   -- `β ∈ Δ₀(N)`

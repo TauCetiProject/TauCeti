@@ -40,6 +40,10 @@ needed here.
 * `HeckeRing.GLn.ofIntMatrix_diagonal_natCast`, `HeckeRing.GLn.ofIntMatrix_natCast_smul_one`: the
   diagonal matrix of a tuple of naturals is sent to `HeckeRing.GLn.natDiagGL`, and the scalar
   matrix `d • 1` to the constant diagonal.
+* `HeckeRing.GLn.exists_natCast_eq_det_of_coe_eq`: an integral representative of nonnegative
+  determinant gives the determinant of `g` as a natural number.
+* `HeckeRing.GLn.eq_natDiagGL_const_mul_ofIntMatrix`: a common factor `d` of an integral
+  representative splits off as the constant diagonal.
 * `HeckeRing.GLn.ofIntMatrix_coe_SL`: on `SL_n(ℤ)` it is `mapGL ℚ`.
 * `HeckeRing.GLn.ofIntMatrix_coe_SL_mul`, `HeckeRing.GLn.ofIntMatrix_mul_coe_SL`,
   `HeckeRing.GLn.ofIntMatrix_eq_mapGL_mul_iff`: multiplication by `SL_n(ℤ)` on either side of a
@@ -86,6 +90,14 @@ theorem det_ofIntMatrix {A : Matrix (Fin n) (Fin n) ℤ} (hA : A.det ≠ 0) :
     (ofIntMatrix n A : Matrix (Fin n) (Fin n) ℚ).det = A.det := by
   rw [coe_ofIntMatrix hA, Int.cast_det]
 
+/-- If an integral matrix `A` of nonnegative determinant represents `g`, then a single natural
+number is the determinant of `A` over `ℤ` and of `g` over `ℚ`. -/
+theorem exists_natCast_eq_det_of_coe_eq {g : GL (Fin n) ℚ} {A : Matrix (Fin n) (Fin n) ℤ}
+    (hg : (g : Matrix (Fin n) (Fin n) ℚ) = A.map (Int.cast : ℤ → ℚ)) (hA : 0 ≤ A.det) :
+    ∃ m : ℕ, A.det = m ∧ (g : Matrix (Fin n) (Fin n) ℚ).det = m := by
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le hA
+  exact ⟨m, hm, by rw [hg, ← Int.cast_det, hm, Int.cast_natCast]⟩
+
 /-- The identity matrix is sent to `1`. -/
 @[simp]
 theorem ofIntMatrix_one : ofIntMatrix n 1 = 1 := by
@@ -117,6 +129,23 @@ every `d`. -/
 theorem ofIntMatrix_natCast_smul_one (d : ℕ) :
     ofIntMatrix n ((d : ℤ) • 1) = natDiagGL n fun _ ↦ d := by
   rw [smul_one_eq_diagonal, ofIntMatrix_diagonal_natCast]
+
+/-- **Splitting a common factor off an integral representative.** If `d • A₀` represents `g`, then
+`g` is the constant diagonal `d` times the image of `A₀`. Neither `d ≠ 0` nor `det A₀ ≠ 0` is
+assumed: both follow from the invertibility of `g`, except in rank zero, where the group is
+trivial. -/
+theorem eq_natDiagGL_const_mul_ofIntMatrix {g : GL (Fin n) ℚ} {A A₀ : Matrix (Fin n) (Fin n) ℤ}
+    {d : ℕ} (hg : (g : Matrix (Fin n) (Fin n) ℚ) = A.map (Int.cast : ℤ → ℚ))
+    (hA : A = (d : ℤ) • A₀) :
+    g = natDiagGL n (fun _ ↦ d) * ofIntMatrix n A₀ := by
+  have hdet : A.det ≠ 0 := by
+    have h := GeneralLinearGroup.det_ne_zero g
+    rwa [hg, ← Int.cast_det, Int.cast_ne_zero] at h
+  have hmul : A = ((d : ℤ) • 1) * A₀ := by rw [hA, smul_mul_assoc, one_mul]
+  have hdet' := hmul ▸ hdet
+  rw [det_mul, mul_ne_zero_iff] at hdet'
+  rw [← ofIntMatrix_natCast_smul_one, ← ofIntMatrix_mul hdet'.1 hdet'.2, ← hmul]
+  exact Units.ext (hg.trans (coe_ofIntMatrix hdet).symm)
 
 /-- `ofIntMatrix n` is injective on nonsingular matrices. -/
 theorem ofIntMatrix_injOn :

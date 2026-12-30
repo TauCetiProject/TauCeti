@@ -90,7 +90,8 @@ determinant is one, so its upper-left entry is a unit — which is exactly what 
 This containment is also what puts the diamond operators into the Hecke ring of `Γ₁(N)`. -/
 lemma Gamma0Image_le_Delta0 : (Gamma0Image N).toSubmonoid ≤ Delta0 N := by
   intro g hg
-  obtain ⟨σ, hσ, rfl⟩ := (mem_Gamma0Image_iff N).mp hg
+  rw [Subgroup.mem_toSubmonoid, mem_Gamma0Image_iff] at hg
+  obtain ⟨σ, hσ, rfl⟩ := hg
   exact (mem_Delta0_iff_of_coe_eq N (coe_mapGL_int σ)).mpr
     ⟨by simp, mem_Gamma0_iff_dvd.mp hσ, isUnit_intCast_apply_zero_zero_of_mem_Gamma0 hσ⟩
 
