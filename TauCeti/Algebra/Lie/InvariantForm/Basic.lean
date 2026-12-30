@@ -211,7 +211,11 @@ theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a b c : L
 theorem apply_lie_comm (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅a, b⁆ c = Φ c ⁅a, b⁆ := by
   have h (x y z : L) : Φ ⁅x, y⁆ z = Φ x ⁅y, z⁆ := by
     rw [← lie_skew, map_neg, LinearMap.neg_apply, hΦ, neg_neg]
-  rw [hΦ, ← map_neg, lie_skew, ← h, hΦ, ← map_neg, lie_skew]
+  calc Φ ⁅a, b⁆ c = -Φ b ⁅a, c⁆ := hΦ a b c
+    _ = Φ b ⁅c, a⁆ := by rw [← lie_skew a c, map_neg, neg_neg]
+    _ = Φ ⁅b, c⁆ a := (h b c a).symm
+    _ = -Φ c ⁅b, a⁆ := hΦ b c a
+    _ = Φ c ⁅a, b⁆ := by rw [← lie_skew b a, map_neg, neg_neg]
 
 /-- **An invariant form on a perfect Lie algebra is symmetric.** -/
 theorem isSymm_of_derivedSeries_one_eq_top {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]

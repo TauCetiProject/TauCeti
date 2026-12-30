@@ -353,7 +353,10 @@ theorem isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv {m : Kˣ} (hm : κ f 
       eval q hq (V.comp (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom x) =
         eval (fun _ ↦ (m⁻¹ : K) • T) (exists_isPoleBound _) x := by simp [V, T]
   have hc (n : ℤ) : V.comp (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom (coord () n) =
-      (m⁻¹ : K) • V (coord () n) := by simp [V, -operEnergyMomentumHom_coord]
+      (m⁻¹ : K) • V (coord () n) := by
+    have hs : (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom (coord (k := K) () n) =
+        (m⁻¹ : K) • coord () n := by simp
+    rw [AlgHom.comp_apply, hs, map_smul]
   have h := eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord c hκ hκs hκb t p
     (coord () i) q j
   have hD (a : K⸨X⸩) : ProjectiveGeneralLinear.operLieDeriv a ((m⁻¹ : K) • T) = (m⁻¹ : K) •

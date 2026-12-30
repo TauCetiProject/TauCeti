@@ -242,7 +242,9 @@ theorem evalConnection_affinePoisson_energyMomentumHom_hamiltonian (A y : curren
   rw [LaurentSeries.residueProductPairing_apply] at h₁
   rw [residueProductPairing_apply_eq_coeff_baseChange,
     LaurentSeries.coeff_neg_one_eq_of_eq_add_derivative key]
-  exact .trans (by simp) h₁.symm
+  -- Both sides are now the residue of `a (κ(A, B) + (κ(B, ρ))')`, by `h₁`.
+  simp only [snd_add, snd_inl, snd_inr, zero_add, PUnit.default_eq_unit] at h₁
+  exact h₁.symm
 
 /-- **The functions of the energy–momentum series generate the changes of coordinate.** For the
 gradient `a` of `u` at `T(A)`, the derivation `{u ∘ T, ·}` is at the connection `d + A dt` the
