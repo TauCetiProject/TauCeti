@@ -145,15 +145,15 @@ private theorem map_bridgePath_prodMk (hθ : 0 < θ) {r t : ℝ} (har : a ≤ r)
   have hm : Measurable m := by fun_prop
   let κ : Kernel (Fin n → ℝ) ℝ :=
     ⟨fun w ↦ gaussianReal (m w) V, measurable_gaussianReal.comp (hm.prodMk measurable_const)⟩
-  have : IsMarkovKernel κ := ⟨fun w ↦ inferInstanceAs (IsProbabilityMeasure (gaussianReal _ _))⟩
+  have hκ (w : Fin n → ℝ) : κ w = gaussianReal (m w) V := congrFun (Kernel.coe_mk _ _) w
+  have : IsMarkovKernel κ := ⟨fun w ↦ hκ w ▸ inferInstance⟩
   have hkey := hindep.map_prodMk_eq_compProd_of_map (by fun_prop) (hX.hasLaw_sub_mul (hmono hrt.le))
     κ (fun w z ↦ m w + √(θ * (b - a)) * z) (by unfold Function.uncurry; fun_prop) fun w ↦ by
       rw [Probability.gaussianReal_map_const_add_const_mul, mul_zero, add_zero,
-        mul_unitTime_variance hθ har hrt htb]
-      rfl
+        mul_unitTime_variance hθ har hrt htb, hκ]
   rw [Measure.compProd_eq_withDensity_prod (ν := volume)
     (f := fun w z ↦ ENNReal.ofReal (gaussianPDFReal (m w) V z)) (by fun_prop)
-    (.of_forall fun w ↦ gaussianReal_of_var_ne_zero _ hV)] at hkey
+    (.of_forall fun w ↦ (hκ w).trans (gaussianReal_of_var_ne_zero _ hV))] at hkey
   refine (Measure.map_congr ?_).trans hkey
   filter_upwards [hgr] with X hX
   refine Prod.ext rfl ?_
@@ -223,24 +223,18 @@ private theorem pointToPointDensity_gaussianPDFReal_snoc (θ : ℝ) {p : ℝ × 
         (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1)) p (y, b) τ u *
           (gaussianPDFReal (y + (b - t) / (b - r) * (w - y))
             (θ * ((t - r) * (b - t) / (b - r))).toNNReal v).toNNReal := by
+  refine pointToPointDensity_snoc ?_
+  rw [hlast]
   rcases lt_or_ge θ 0 with hθ | hθ
-  · -- The weight between the end points is `0`, and so are both densities.
-    have h0 : forwardWeight (fun q : ForwardPair ℝ ↦ gaussianPDFReal 0
-        (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1)) p (y, b) = 0 := by
-      by_cases h : p.2 < b
+  · -- For `θ < 0` all weights are `0`.
+    have h0 (p q : ℝ × ℝ) : forwardWeight (fun q : ForwardPair ℝ ↦ gaussianPDFReal 0
+        (θ * (q.val.2.2 - q.val.1.2)).toNNReal (q.val.2.1 - q.val.1.1)) p q = 0 := by
+      by_cases h : p.2 < q.2
       · simp [h, Real.toNNReal_of_nonpos (mul_neg_of_neg_of_pos hθ (sub_pos.2 h)).le]
       · exact forwardWeight_of_not_lt _ h
-    simp [pointToPointDensity_def, density_def, h0]
-  have hstep := congrArg Real.toNNReal
-    (Probability.gaussianPDFReal_toNNReal_mul_gaussianPDFReal_toNNReal θ r t b w v y)
-  rw [Real.toNNReal_mul (gaussianPDFReal_nonneg _ _ _),
-    Real.toNNReal_mul (gaussianPDFReal_nonneg _ _ _)] at hstep
-  rw [← Fin.insertNth_last' v u, pointToPointDensity_def, vertices_insertNth, density_insertNth,
-    pointToPointDensity_def, density_def,
-    ← Finset.mul_prod_erase _ _ (Finset.mem_univ (Fin.last n)), Fin.removeNth_last,
-    Fin.init_snoc, Fin.snoc_last, Fin.succ_last, vertices_last, hlast]
-  simp only [forwardWeight_gaussianPDFReal hθ, hstep]
-  ring
+    simp only [h0, zero_mul]
+  · simp only [forwardWeight_gaussianPDFReal hθ, ← Real.toNNReal_mul (gaussianPDFReal_nonneg _ _ _),
+      Probability.gaussianPDFReal_toNNReal_mul_gaussianPDFReal_toNNReal]
 
 /-- **The finite-dimensional densities of the Brownian bridge are polymer densities.** Let `θ > 0`.
 At the times `a < τ₁ < ⋯ < τₙ < b` the Brownian bridge of rate `θ` from `(a, x)` to `(b, y)` has the

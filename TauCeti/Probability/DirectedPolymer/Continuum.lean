@@ -93,7 +93,8 @@ structure IsPointToPointPolymer
   ae_ae_eval_eq : ∀ᵐ ω ∂P, ∀ᵐ π ∂Q ω,
     π ⟨q.val.1.2, left_mem_Icc.2 q.property.le⟩ = q.val.1.1 ∧
       π ⟨q.val.2.2, right_mem_Icc.2 q.property.le⟩ = q.val.2.1
-  /-- Almost surely, the positions at all increasing times have the polymer density. -/
+  /-- Almost surely, the positions at any increasing times strictly between the end times have the
+  polymer density. -/
   ae_map_eval_eq : ∀ᵐ ω ∂P, ∀ (k : ℕ) (τ : Fin k → Icc q.val.1.2 q.val.2.2), StrictMono τ →
     (∀ i, (τ i : ℝ) ∈ Ioo q.val.1.2 q.val.2.2) →
       (Q ω).map (fun π i ↦ π (τ i)) = volume.withDensity fun u ↦
@@ -146,7 +147,8 @@ namespace IsPolymerEnvironment
 
 /-- **The polymer densities are probability densities.** If the environment almost surely satisfies
 the Chapman–Kolmogorov identity, then almost surely the point-to-point densities between any two
-points and at any times have total mass `1`. -/
+points `p`, `q` with `p.2 < q.2`, at any increasing times strictly between theirs, have total mass
+`1`. -/
 theorem ae_lintegral_pointToPointDensity_eq_one (hZ : IsPolymerEnvironment κ β W P Z)
     (hCK : ∀ᵐ ω ∂P, IsChapmanKolmogorov volume (Z · ω)) :
     ∀ᵐ ω ∂P, ∀ (p q : ℝ × ℝ), p.2 < q.2 → ∀ (k : ℕ) (τ : Fin k → ℝ), StrictMono τ →
@@ -156,8 +158,9 @@ theorem ae_lintegral_pointToPointDensity_eq_one (hZ : IsPolymerEnvironment κ β
     (hZ.measurable_uncurry.comp measurable_prodMk_right) hpq hτ hmem
 
 /-- **Consistency of the polymer densities.** If the environment almost surely satisfies the
-Chapman–Kolmogorov identity, then almost surely, for any two points and at any times, integrating
-out the position at one time gives the density at the other times. -/
+Chapman–Kolmogorov identity, then almost surely, for any two points and at any increasing times
+strictly between theirs, integrating out the position at one time gives the density at the other
+times. -/
 theorem ae_map_removeNth_withDensity_pointToPointDensity (hZ : IsPolymerEnvironment κ β W P Z)
     (hCK : ∀ᵐ ω ∂P, IsChapmanKolmogorov volume (Z · ω)) :
     ∀ᵐ ω ∂P, ∀ (p q : ℝ × ℝ) (k : ℕ) (τ : Fin (k + 1) → ℝ), StrictMono τ →

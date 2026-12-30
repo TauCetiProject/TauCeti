@@ -40,6 +40,8 @@ probability measures if `z` is positive, measurable and satisfies the Chapman–
 
 * `TauCeti.DirectedPolymer.coe_pointToPointDensity`: the density as a quotient of partition
   functions.
+* `TauCeti.DirectedPolymer.pointToPointDensity_snoc`: the density after appending a last
+  intermediate time.
 * `TauCeti.DirectedPolymer.IsChapmanKolmogorov.map_removeNth_withDensity_pointToPointDensity`:
   forgetting the position at one time gives the density at the other times.
 * `TauCeti.DirectedPolymer.IsChapmanKolmogorov.lintegral_pointToPointDensity_eq_one`: the densities
@@ -161,6 +163,26 @@ theorem pointToPointDensity_fin_zero (hpq : p.2 < q.2) (hz : 0 < z ⟨(p, q), hp
     (τ : Fin 0 → ℝ) (u : Fin 0 → X) : pointToPointDensity z p q τ u = 1 := by
   have h : vertices p q τ u 1 = q := vertices_last (k := 0)
   simp [pointToPointDensity, density_def, h, hpq, div_self (Real.toNNReal_pos.2 hz).ne']
+
+/-- **Appending a last intermediate time.** Let `w` be the last vertex before `q`. If going from `w`
+to `q` through `(v, t)` multiplies the weight `z(w; q)` by `c`, then appending the position `v` at
+the time `t` multiplies the density by `c`. If `z(w; q)` is not zero, `c` is the quotient
+`z(w; v, t) z(v, t; q) / z(w; q)`. -/
+theorem pointToPointDensity_snoc {t : ℝ} {v : X} {c : ℝ≥0}
+    (h : forwardWeight z (vertices p q τ u (Fin.last k).castSucc) (v, t) *
+        forwardWeight z (v, t) q =
+      forwardWeight z (vertices p q τ u (Fin.last k).castSucc) q * c) :
+    pointToPointDensity z p q (Fin.snoc τ t : Fin (k + 1) → ℝ) (Fin.snoc u v : Fin (k + 1) → X) =
+      pointToPointDensity z p q τ u * c := by
+  have hv : vertices p q (Fin.snoc τ t : Fin (k + 1) → ℝ) (Fin.snoc u v : Fin (k + 1) → X) =
+      (Fin.last k).castSucc.succ.insertNth (v, t) (vertices p q τ u) := by
+    simpa using vertices_insertNth (p := p) (q := q) (u := u)
+      (τ := (Fin.snoc τ t : Fin (k + 1) → ℝ)) (Fin.last k) v
+  -- The new vertex splits the last edge, so the other factors of the density do not change.
+  rw [pointToPointDensity_def, hv, density_insertNth, pointToPointDensity_def, density_def,
+    ← Finset.mul_prod_erase _ _ (Finset.mem_univ (Fin.last k))]
+  simp only [Fin.succ_last, vertices_last, h]
+  ring
 
 section Measurability
 
