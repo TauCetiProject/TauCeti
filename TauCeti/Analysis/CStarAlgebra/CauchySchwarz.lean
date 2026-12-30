@@ -84,11 +84,14 @@ theorem norm_sum_mul_mul_sq_le (s : Finset ι) (a b : ι → D) (x : D) :
   refine (norm_sum_mul_sq_le s (fun k => a k * x) b).trans ?_
   gcongr
 
-/-- For nonnegative elements `a i` in a C⋆-algebra and complex scalars `c i` with `‖c i‖ ≤ M`
-(where `0 ≤ M`), `‖∑ i ∈ s, c i • a i‖ ≤ M * ‖∑ i ∈ s, a i‖`. -/
+/-- For nonnegative elements `a i` in a C⋆-algebra and complex scalars `c i` with `‖c i‖ ≤ M`,
+`‖∑ i ∈ s, c i • a i‖ ≤ M * ‖∑ i ∈ s, a i‖`. -/
 theorem norm_sum_smul_le_of_nonneg (s : Finset ι) (c : ι → ℂ) (a : ι → D)
-    (ha : ∀ i ∈ s, 0 ≤ a i) {M : ℝ} (hM : 0 ≤ M) (hc : ∀ i ∈ s, ‖c i‖ ≤ M) :
+    (ha : ∀ i ∈ s, 0 ≤ a i) {M : ℝ} (hc : ∀ i ∈ s, ‖c i‖ ≤ M) :
     ‖∑ i ∈ s, c i • a i‖ ≤ M * ‖∑ i ∈ s, a i‖ := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨i₀, hi₀⟩
+  · simp
+  have hM : 0 ≤ M := (norm_nonneg (c i₀)).trans (hc i₀ hi₀)
   classical
   choose r hr using fun i : s => CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (ha i i.property)
   let b : ι → D := fun i => if hi : i ∈ s then r ⟨i, hi⟩ else 0

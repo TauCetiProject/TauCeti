@@ -165,74 +165,30 @@ theorem sum_rank_le_mul {n outcomes : ℕ} (M : FinitePOVM n outcomes) :
           simpa using Matrix.rank_le_card_height (M.effect i)
     _ = n * outcomes := by simp [mul_comm]
 
-/-- Helper: diagonal matrix elements of a `FinitePOVM`'s effect sum match the weighted sum of
-Dirac measures. -/
-private theorem inner_toPosOpValMeasure_effect {n outcomes : ℕ} (M : FinitePOVM n outcomes)
-    (B : Set (Fin outcomes)) (ξ : EuclideanSpace ℂ (Fin n)) :
-    ⟪ξ, (letI := Classical.decPred (· ∈ B)
-      ∑ i ∈ Finset.univ.filter (· ∈ B), Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i)) ξ⟫_ℂ =
-      (((∑ i : Fin outcomes,
-        ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re •
-          MeasureTheory.Measure.dirac i) B).toReal : ℂ) := by
-  classical
-  have hquad (i : Fin outcomes) :
-      0 ≤ ⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ := by
-    simpa only [← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin] using
-      (Matrix.isPositive_toEuclideanLin_iff.mpr (M.positive i)).inner_nonneg_right ξ
-  let s : Finset (Fin outcomes) := Finset.univ.filter (· ∈ B)
-  have hB : (s : Set (Fin outcomes)) = B := by ext i; simp [s]
-  have hmeas :
-      (∑ i : Fin outcomes,
-        ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re •
-          MeasureTheory.Measure.dirac i) B =
-      ∑ i ∈ s,
-        ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re := by
-    rw [← hB, ← MeasureTheory.sum_measure_singleton, ← MeasureTheory.Measure.sum_fintype]
-    simp_rw [MeasureTheory.Measure.sum_smul_dirac_singleton]
-  rw [hmeas, ENNReal.toReal_sum (fun _ _ => ENNReal.ofReal_ne_top)]
-  simp_rw [ENNReal.toReal_ofReal (Complex.nonneg_iff.mp (hquad _)).1]
-  rw [sum_apply, inner_sum]
-  push_cast
-  exact Finset.sum_congr rfl fun i _ => Complex.ext rfl (Complex.nonneg_iff.mp (hquad i)).2.symm
-
 /-- Interpret a `FinitePOVM n outcomes` as a `PosOpValMeasure` on `Fin outcomes` with the discrete
 measurable space, acting on `EuclideanSpace ℂ (Fin n)`. -/
 def toPosOpValMeasure {n outcomes : ℕ} (M : FinitePOVM n outcomes) :
-    PosOpValMeasure (Fin outcomes) (EuclideanSpace ℂ (Fin n)) where
-  effect B _ :=
-    letI := Classical.decPred (· ∈ B)
-    ∑ i ∈ Finset.univ.filter (· ∈ B), Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i)
-  diag ξ := ∑ i : Fin outcomes,
-    ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re •
-      MeasureTheory.Measure.dirac i
-  diag_finite ξ := by
-    have (i : Fin outcomes) : MeasureTheory.IsFiniteMeasure
-        (ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re •
-          MeasureTheory.Measure.dirac i) :=
-      (MeasureTheory.Measure.dirac i).smul_finite ENNReal.ofReal_ne_top
-    infer_instance
-  inner_effect B _ ξ := M.inner_toPosOpValMeasure_effect B ξ
-  effect_univ := by
-    classical
-    simp only [Set.mem_univ, Finset.filter_true, ← map_sum, M.complete, map_one,
-      ContinuousLinearMap.one_def]
+    PosOpValMeasure (Fin outcomes) (EuclideanSpace ℂ (Fin n)) :=
+  PosOpValMeasure.ofFintype (fun i => Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i))
+    (fun i => ContinuousLinearMap.nonneg_iff_isPositive.mpr <|
+      (ContinuousLinearMap.isPositive_toLinearMap_iff _).mp <| by
+        rw [Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
+        exact Matrix.isPositive_toEuclideanLin_iff.mpr (M.positive i))
+    (by rw [← map_sum, M.complete, map_one])
 
 /-- Evaluating `M.toPosOpValMeasure` on a measurable set sums the corresponding effect operators. -/
 theorem toPosOpValMeasure_effect {n outcomes : ℕ} (M : FinitePOVM n outcomes)
     (B : Set (Fin outcomes)) (hB : MeasurableSet B) [DecidablePred (· ∈ B)] :
     M.toPosOpValMeasure.effect B hB =
-      ∑ i ∈ Finset.univ.filter (· ∈ B), Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) := by
-  classical
-  simpa only [toPosOpValMeasure] using
-    Finset.sum_congr (Finset.filter_congr_decidable _ _ _) fun _ _ => rfl
+      ∑ i ∈ Finset.univ.filter (· ∈ B), Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) :=
+  PosOpValMeasure.ofFintype_effect _ _ _ B hB
 
 /-- Evaluating `M.toPosOpValMeasure` on a singleton recovers that outcome's effect operator. -/
 @[simp]
 theorem toPosOpValMeasure_effect_singleton {n outcomes : ℕ} (M : FinitePOVM n outcomes)
     (i : Fin outcomes) (h : MeasurableSet ({i} : Set (Fin outcomes))) :
-    M.toPosOpValMeasure.effect {i} h = Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) := by
-  classical
-  simp [toPosOpValMeasure_effect, Finset.filter_eq']
+    M.toPosOpValMeasure.effect {i} h = Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) :=
+  PosOpValMeasure.ofFintype_effect_singleton _ _ _ i h
 
 /-- The diagonal measure of `M.toPosOpValMeasure` at `ξ` is the weighted sum of Dirac measures. -/
 theorem toPosOpValMeasure_diag {n outcomes : ℕ} (M : FinitePOVM n outcomes)
@@ -240,7 +196,7 @@ theorem toPosOpValMeasure_diag {n outcomes : ℕ} (M : FinitePOVM n outcomes)
     M.toPosOpValMeasure.diag ξ = ∑ i : Fin outcomes,
       ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re •
         MeasureTheory.Measure.dirac i :=
-  (rfl)
+  PosOpValMeasure.ofFintype_diag _ _ _ ξ
 
 /-- The diagonal measure of `M.toPosOpValMeasure` on a singleton `{i}` is the outcome weight
 `ENNReal.ofReal (⟪ξ, M.effect i ξ⟫_ℂ).re`. -/
@@ -248,9 +204,8 @@ theorem toPosOpValMeasure_diag {n outcomes : ℕ} (M : FinitePOVM n outcomes)
 theorem toPosOpValMeasure_diag_singleton {n outcomes : ℕ} (M : FinitePOVM n outcomes)
     (ξ : EuclideanSpace ℂ (Fin n)) (i : Fin outcomes) :
     M.toPosOpValMeasure.diag ξ {i} =
-      ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re := by
-  rw [toPosOpValMeasure_diag, ← MeasureTheory.Measure.sum_fintype,
-    MeasureTheory.Measure.sum_smul_dirac_singleton]
+      ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re :=
+  PosOpValMeasure.ofFintype_diag_singleton _ _ _ ξ i (measurableSet_singleton i)
 
 end FinitePOVM
 

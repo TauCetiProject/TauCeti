@@ -221,20 +221,6 @@ theorem integral_proj_apply (P : ProjValMeasure X H) (f : BoundedBorelFunction X
     P.integral f (P.proj B hB ξ) = P.integral (BoundedBorelFunction.indicator B hB f) ξ := by
   rw [← mul_apply_eq_comp, P.integral_mul_proj]
 
-/-- An operator commutes with the integral of every bounded Borel symbol iff it commutes with the
-projection of every measurable set: integrals of simple symbols are linear combinations of
-projections, and simple symbols are dense. -/
-theorem forall_commute_integral_iff (P : ProjValMeasure X H) (A : H →L[ℂ] H) :
-    (∀ f, Commute A (P.integral f)) ↔ ∀ B hB, Commute A (P.proj B hB) := by
-  refine ⟨fun h B hB => P.integral_indicator hB ▸ h _, fun h f => ?_⟩
-  induction f using BoundedBorelFunction.denseRange_ofSimpleFunc.induction_on with
-  | hp =>
-    exact isClosed_eq (continuous_const.mul P.continuous_integral)
-      (P.continuous_integral.mul continuous_const)
-  | ih s =>
-    rw [integral_ofSimpleFunc]
-    exact Commute.sum_right _ _ _ fun c _ => (h _ _).smul_right c
-
 /-- If a bounded linear operator `U : H →L[ℂ] H'` intertwines the spectral projections of
 `P` and `Q`, then it intertwines their bounded Borel integrals. -/
 theorem intertwines_integral_of_intertwines_proj
@@ -246,6 +232,16 @@ theorem intertwines_integral_of_intertwines_proj
     U (P.integral g x) = Q.integral g (U x) := by
   simpa using P.toPosOpValMeasure.intertwines_integral_of_intertwines_effect
     Q.toPosOpValMeasure U (by simpa using hUQ) g x
+
+/-- An operator commutes with the integral of every bounded Borel symbol iff it commutes with the
+projection of every measurable set: integrals of simple symbols are linear combinations of
+projections, and simple symbols are dense. -/
+theorem forall_commute_integral_iff (P : ProjValMeasure X H) (A : H →L[ℂ] H) :
+    (∀ f, Commute A (P.integral f)) ↔ ∀ B hB, Commute A (P.proj B hB) :=
+  ⟨fun h _ hB => P.integral_indicator hB ▸ h _, fun h f =>
+    ContinuousLinearMap.ext fun x =>
+      P.intertwines_integral_of_intertwines_proj P A
+        (fun _ _ y => DFunLike.congr_fun (h _ _) y) f x⟩
 
 /-- Every integral against `P` lies in the operator-norm closure of the complex linear span of the
 measurable-set projections of `P`. -/

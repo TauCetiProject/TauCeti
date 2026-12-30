@@ -19,6 +19,7 @@ public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 public import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Positive operator-valued measures (POVMs)
@@ -41,6 +42,9 @@ polarized complex measure `TauCeti.polarizedMeasure E.diag ψ ξ`.
 * `TauCeti.PosOpValMeasure X H`: the POVM structure.
 * `TauCeti.PosOpValMeasure.ofEffect`, `ofEffect_effect`, `ofEffect_diag_apply`: constructor from
   normalized positive effects with diagonal weak-operator countable additivity.
+* `TauCeti.PosOpValMeasure.ofFintype`, `ofFintype_effect`, `ofFintype_effect_singleton`,
+  `ofFintype_diag`, `ofFintype_diag_singleton`: constructor from a finite family of positive
+  operators summing to `1`.
 * `TauCeti.PosOpValMeasure.effect_empty`, `effect_union`, `effect_compl`, `isSelfAdjoint_effect`,
   `isPositive_effect`, `effect_nonneg`, `effect_le_one`, `effect_mono`, `norm_effect_le_one`:
   the basic effect laws and contractivity.
@@ -140,9 +144,6 @@ noncomputable def ofEffect (effect : ∀ B : Set X, MeasurableSet B → (H →L[
   have hre_nonneg (B : Set X) (hB : MeasurableSet B) (ξ : H) :
       0 ≤ (⟪ξ, effect B hB ξ⟫_ℂ).re :=
     (hpos' B hB).re_inner_nonneg_right ξ
-  have him_zero (B : Set X) (hB : MeasurableSet B) (ξ : H) :
-      (⟪ξ, effect B hB ξ⟫_ℂ).im = 0 :=
-    (Complex.nonneg_iff.mp ((hpos' B hB).inner_nonneg_right ξ)).2.symm
   { effect := effect
     diag := fun ξ => Measure.ofMeasurable
       (fun B hB => ENNReal.ofReal (⟪ξ, effect B hB ξ⟫_ℂ).re)
@@ -163,7 +164,7 @@ noncomputable def ofEffect (effect : ∀ B : Set X, MeasurableSet B → (H →L[
       exact ENNReal.ofReal_lt_top⟩
     inner_effect := fun B hB ξ => by
       rw [Measure.ofMeasurable_apply B hB, ENNReal.toReal_ofReal (hre_nonneg B hB ξ)]
-      exact Complex.ext rfl (him_zero B hB ξ)
+      exact (RCLike.re_eq_self_of_nonneg ((hpos' B hB).inner_nonneg_right ξ)).symm
     effect_univ := huniv }
 
 /-- Evaluating `ofEffect` recovers the supplied effect operator. -/
@@ -191,6 +192,72 @@ theorem ofEffect_diag_apply (effect : ∀ B : Set X, MeasurableSet B → (H →L
       ENNReal.ofReal (⟪ξ, effect B hB ξ⟫_ℂ).re := by
   dsimp only [ofEffect]
   exact Measure.ofMeasurable_apply B hB
+
+/-- Construct a `PosOpValMeasure` on a finite measurable space `ι` from a family of positive
+operators `A : ι → H →L[ℂ] H` summing to `1`. -/
+noncomputable def ofFintype {ι : Type*} [Fintype ι] [MeasurableSpace ι]
+    (A : ι → H →L[ℂ] H) (hpos : ∀ i, 0 ≤ A i) (hsum : ∑ i, A i = 1) :
+    PosOpValMeasure ι H where
+  effect B _ :=
+    letI := Classical.decPred (· ∈ B)
+    ∑ i ∈ Finset.univ.filter (· ∈ B), A i
+  diag ξ := ∑ i : ι, ENNReal.ofReal (⟪ξ, A i ξ⟫_ℂ).re • Measure.dirac i
+  diag_finite ξ := by
+    have (i : ι) : IsFiniteMeasure (ENNReal.ofReal (⟪ξ, A i ξ⟫_ℂ).re • Measure.dirac i) :=
+      (Measure.dirac i).smul_finite ENNReal.ofReal_ne_top
+    infer_instance
+  inner_effect B hB ξ := by
+    classical
+    have hquad (i : ι) : 0 ≤ ⟪ξ, A i ξ⟫_ℂ :=
+      (ContinuousLinearMap.nonneg_iff_isPositive.mp (hpos i)).inner_nonneg_right ξ
+    have hmeas :
+        (∑ i : ι, ENNReal.ofReal (⟪ξ, A i ξ⟫_ℂ).re • Measure.dirac i) B =
+        ∑ i ∈ Finset.univ.filter (· ∈ B), ENNReal.ofReal (⟪ξ, A i ξ⟫_ℂ).re := by
+      simp [Measure.dirac_apply' _ hB, Set.indicator_apply, Finset.sum_filter]
+    rw [hmeas, ENNReal.toReal_sum (fun _ _ => ENNReal.ofReal_ne_top)]
+    simp_rw [ENNReal.toReal_ofReal (Complex.nonneg_iff.mp (hquad _)).1]
+    rw [sum_apply, inner_sum]
+    push_cast
+    exact Finset.sum_congr rfl fun i _ => (RCLike.re_eq_self_of_nonneg (hquad i)).symm
+  effect_univ := by
+    classical
+    simp only [Set.mem_univ, Finset.filter_true, hsum, ContinuousLinearMap.one_def]
+
+/-- Evaluating `ofFintype` on a measurable set sums the corresponding operators. -/
+theorem ofFintype_effect {ι : Type*} [Fintype ι] [MeasurableSpace ι]
+    (A : ι → H →L[ℂ] H) (hpos : ∀ i, 0 ≤ A i) (hsum : ∑ i, A i = 1)
+    (B : Set ι) (hB : MeasurableSet B) [DecidablePred (· ∈ B)] :
+    (ofFintype A hpos hsum).effect B hB = ∑ i ∈ Finset.univ.filter (· ∈ B), A i := by
+  classical
+  simpa only [ofFintype] using
+    Finset.sum_congr (Finset.filter_congr_decidable _ _ _) fun _ _ => rfl
+
+/-- Evaluating `ofFintype` on a measurable singleton recovers that outcome's operator. -/
+@[simp]
+theorem ofFintype_effect_singleton {ι : Type*} [Fintype ι] [MeasurableSpace ι]
+    (A : ι → H →L[ℂ] H) (hpos : ∀ i, 0 ≤ A i) (hsum : ∑ i, A i = 1)
+    (i : ι) (h : MeasurableSet ({i} : Set ι)) :
+    (ofFintype A hpos hsum).effect {i} h = A i := by
+  classical
+  simp [ofFintype_effect, Finset.sum_filter]
+
+/-- The diagonal measure of `ofFintype` at `ξ` is the weighted sum of Dirac measures. -/
+theorem ofFintype_diag {ι : Type*} [Fintype ι] [MeasurableSpace ι]
+    (A : ι → H →L[ℂ] H) (hpos : ∀ i, 0 ≤ A i) (hsum : ∑ i, A i = 1) (ξ : H) :
+    (ofFintype A hpos hsum).diag ξ =
+      ∑ i : ι, ENNReal.ofReal (⟪ξ, A i ξ⟫_ℂ).re • Measure.dirac i :=
+  (rfl)
+
+/-- The diagonal measure of `ofFintype` on a measurable singleton `{i}` is the outcome weight
+`ENNReal.ofReal (⟪ξ, A i ξ⟫_ℂ).re`. -/
+@[simp]
+theorem ofFintype_diag_singleton {ι : Type*} [Fintype ι] [MeasurableSpace ι]
+    (A : ι → H →L[ℂ] H) (hpos : ∀ i, 0 ≤ A i) (hsum : ∑ i, A i = 1)
+    (ξ : H) (i : ι) (h : MeasurableSet ({i} : Set ι)) :
+    (ofFintype A hpos hsum).diag ξ {i} = ENNReal.ofReal (⟪ξ, A i ξ⟫_ℂ).re := by
+  classical
+  rw [ofFintype_diag]
+  simp [Measure.dirac_apply' _ h, Pi.single_apply]
 
 /-- The effects do not depend on the measurability witness. -/
 lemma effect_congr (E : PosOpValMeasure X H) {B₁ B₂ : Set X} (h : B₁ = B₂)
@@ -293,12 +360,10 @@ theorem diag_smul (E : PosOpValMeasure X H) (c : ℂ) (ξ : H) :
   have : IsFiniteMeasure ((‖c‖ₑ ^ 2) • E.diag ξ) := (E.diag ξ).smul_finite (by finiteness)
   refine Measure.ext fun B hB => (measureReal_eq_measureReal_iff
     (μ := E.diag (c • ξ)) (ν := (‖c‖ₑ ^ 2) • E.diag ξ) (s := B) (t := B)).mp ?_
-  have h1 := E.inner_effect B hB (c • ξ)
-  rw [map_smul, inner_smul_left, inner_smul_right, E.inner_effect B hB ξ, ← mul_assoc,
-    mul_comm (starRingEnd ℂ c) c, Complex.mul_conj, Complex.normSq_eq_norm_sq,
-    ← Complex.ofReal_mul] at h1
-  rw [measureReal_ennreal_smul_apply, ENNReal.toReal_pow, toReal_eNorm]
-  simpa only [← measureReal_def] using Complex.ofReal_injective h1.symm
+  have h := (E.effect B hB).reApplyInnerSelf_smul ξ (c := c)
+  simp only [ContinuousLinearMap.reApplyInnerSelf_apply, E.inner_effect_apply_left,
+    RCLike.re_eq_complex_re, Complex.ofReal_re, ← measureReal_def] at h
+  simpa only [measureReal_ennreal_smul_apply, ENNReal.toReal_pow, toReal_eNorm] using h
 
 /-! ## Weak-operator countable additivity -/
 
@@ -340,8 +405,9 @@ theorem polarizedComplexMeasure_diag (E : PosOpValMeasure X H) (ξ : H)
 theorem polarizedComplexMeasure_self_eq_withDensityᵥ (E : PosOpValMeasure X H) (ξ : H) :
     E.polarizedComplexMeasure ξ ξ = (E.diag ξ).withDensityᵥ fun _ => (1 : ℂ) := by
   ext B hB
-  rw [E.polarizedComplexMeasure_diag ξ B hB, withDensityᵥ_apply (integrable_const _) hB,
-    setIntegral_const, measureReal_def, Complex.real_smul, mul_one]
+  rw [E.polarizedComplexMeasure_diag ξ B hB, MeasureTheory.withDensityᵥ_one_apply hB,
+    measureReal_def]
+  rfl
 
 /-- Polarizing against the zero vector in the first argument yields zero. -/
 @[simp]

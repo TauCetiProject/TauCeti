@@ -153,7 +153,7 @@ private theorem norm_simpleIntegral_le (E : PosOpValMeasure X H) (s : SimpleFunc
   rw [simpleIntegral_apply]
   refine (Finset.norm_sum_smul_le_of_nonneg (D := H →L[ℂ] H) s.range id
     (fun c => E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c))
-    (fun _ _ => E.effect_nonneg _ _) (norm_nonneg (BoundedBorelFunction.ofSimpleFunc s))
+    (fun _ _ => E.effect_nonneg _ _) (M := ‖BoundedBorelFunction.ofSimpleFunc s‖)
     fun c hc => ?_).trans ?_
   · obtain ⟨x, hx⟩ := s.mem_range.mp hc
     simpa [hx] using BoundedBorelFunction.norm_coe_le_norm (BoundedBorelFunction.ofSimpleFunc s) x

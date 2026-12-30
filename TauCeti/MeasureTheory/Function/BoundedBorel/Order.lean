@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The C⋆-algebra order on bounded Borel symbols
@@ -71,9 +72,8 @@ theorem nonneg_iff {f : BoundedBorelFunction X} : 0 ≤ f ↔ ∀ x, 0 ≤ f x :
     Complex.continuous_re.measurable.comp f.measurable
   have hEq : f = ofRealFunction (Complex.re ∘ ⇑f) hre_meas hre_bound := by
     ext x
-    have hx := Complex.nonneg_iff.mp (hf x)
     rw [ofRealFunction_apply]
-    exact Complex.ext rfl hx.2.symm
+    exact (RCLike.re_eq_self_of_nonneg (hf x)).symm
   obtain ⟨s, hs⟩ := exists_star_mul_self_ofRealFunction hre_meas hre_bound
     (fun x => (Complex.nonneg_iff.mp (hf x)).1)
   rw [hEq, hs]
@@ -136,9 +136,8 @@ homomorphism `CStarMatrix.mapₙₐ` induced by `BoundedBorelFunction.evalStarAl
 theorem ofMatrix_evalMatrix_eq_mapₙₐ {X n : Type*} [MeasurableSpace X] [Fintype n]
     (M : CStarMatrix n n (TauCeti.BoundedBorelFunction X)) (x : X) :
     ofMatrix (M.evalMatrix x) =
-      mapₙₐ (TauCeti.BoundedBorelFunction.evalStarAlgHom x).toNonUnitalStarAlgHom M := by
-  ext i j
-  simp [CStarMatrix.mapₙₐ_apply, CStarMatrix.ofMatrix_apply]
+      mapₙₐ (TauCeti.BoundedBorelFunction.evalStarAlgHom x).toNonUnitalStarAlgHom M :=
+  ofMatrix_evalMatrix_eq_map M x
 
 /-- Pointwise evaluation is contractive for the C⋆-matrix norm. -/
 theorem norm_ofMatrix_evalMatrix_le {X m n : Type*} [MeasurableSpace X] [Fintype m] [Fintype n]

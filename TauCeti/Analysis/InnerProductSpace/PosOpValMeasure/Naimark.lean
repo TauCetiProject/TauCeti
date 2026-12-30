@@ -37,7 +37,6 @@ Unitary uniqueness is likewise lifted from
 * `TauCeti.PosOpValMeasure.naimark_effect_eq` and `naimarkPVM_compress`: `E(B) = V† Q(B) V`.
 * `TauCeti.PosOpValMeasure.naimark_minimal`: density of `span {Q(B) (V ξ)}`.
 * `TauCeti.PosOpValMeasure.subsingleton_naimarkSpace`: zero dilation for `H = 0`.
-* `TauCeti.PosOpValMeasure.isometry_of_naimark_dilation`: any compressing map is an isometry.
 * `TauCeti.PosOpValMeasure.naimarkEquiv`, `naimarkEquiv_naimarkIsometry`,
   `naimarkEquiv_naimarkPVM_proj`, `naimarkEquiv_unique`, `existsUnique_naimarkEquiv`,
   `existsUnique_unitary_of_minimal`: unitary uniqueness of minimal Naimark dilations.
@@ -309,13 +308,6 @@ instance subsingleton_naimarkSpace [Subsingleton H] (E : PosOpValMeasure X H) :
   have hid : ContinuousLinearMap.id ℂ E.NaimarkSpace = 0 :=
     E.integral.ext_toPreStinespring_tmul fun a ξ => by simp [Subsingleton.elim ξ 0]
   exact subsingleton_of_forall_eq 0 fun x => by simpa using DFunLike.congr_fun hid x
-
-/-- Any bounded operator compressing a PVM onto a POVM is automatically an isometry. -/
-theorem isometry_of_naimark_dilation {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
-    [CompleteSpace K] (E : PosOpValMeasure X H) (Q : ProjValMeasure X K) (V : H →L[ℂ] K)
-    (h : ∀ B hB, E.effect B hB = (Q.proj B hB).compression V) : Isometry V :=
-  E.isometry_of_effect_eq_compression Q.toPosOpValMeasure V fun B hB => by
-    simpa only [ProjValMeasure.toPosOpValMeasure_effect] using h B hB
 
 /-! ## Unitary uniqueness of minimal dilations -/
 
