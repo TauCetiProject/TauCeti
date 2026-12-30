@@ -66,8 +66,8 @@ Each statement is in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresent
   characters of which `dim 𝔤_x` are the coordinates of a bijection of `G_x` onto a torus, and the
   others are trivial.
 * `stabilizer_eq_bot_of_isotropy_eq_bot`: `G_x` is trivial if its Lie algebra is.
-* `dense_setOf_stabilizer_eq_bot`: the points of `P` with trivial stabilizer in `G` are dense, that
-  is, the torus acts freely on a dense set of smooth points of the orbifold.
+* `dense_setOf_stabilizer_eq_bot`: if `G` acts properly on `P` and `P / K` is connected, the points
+  of `P` with trivial stabilizer in `G` are dense.
 * `isMulCommutative_stabilizer_ker`: the orbifold isotropy groups are commutative.
 * `isCyclic_stabilizer_ker`: the orbifold isotropy groups are cyclic where `dim 𝔤_x = 1`.
 
@@ -444,14 +444,16 @@ theorem stabilizer_eq_bot_of_isotropy_eq_bot (h : σ.IsToricOrbifoldPresentation
   exact (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦
     congrArg Subtype.val (hχ.injective (Subsingleton.elim _ _) : (⟨g, hg⟩ : stabilizer G x) = 1)
 
-/-- **The torus acts generically freely on the smooth points of a symplectic toric orbifold**: the
-points of `P` with trivial stabilizer in `G` are dense. At a principal point `x` of the action of
-`G`, the stabilizer `G_x` fixes a complement of the orbit directions in `T_x P`, and it fixes the
-orbit directions modulo the null directions of the form, so it acts trivially on the tangent space
-`T_x P ⧸ ker σ_x` of the orbifold. This action is faithful. -/
+/-- **The torus acts generically freely on the smooth points of a connected symplectic toric
+orbifold**: for a toric orbifold presentation whose group `G` acts properly on `P`, with `P / K`
+connected, where `K` is the kernel of `π`, the points of `P` with trivial stabilizer in `G` are
+dense. -/
 theorem dense_setOf_stabilizer_eq_bot (h : σ.IsToricOrbifoldPresentation I π μ)
     [ProperSMul G P] [PreconnectedSpace (orbitRel.Quotient π.ker P)] :
     Dense {x : P | stabilizer G x = ⊥} := by
+  -- At a principal point `x` of the action of `G`, the stabilizer `G_x` fixes a complement of the
+  -- orbit directions in `T_x P`, and it fixes the orbit directions modulo the null directions of
+  -- the form, so it acts trivially on `T_x P ⧸ ker σ_x`. This action is faithful.
   refine (ProperSMul.dense_principalPoints I IP (G := G)).mono fun x hx ↦ ?_
   obtain ⟨V, hV, hfix⟩ := ProperSMul.exists_isCompl_orbitTangent_forall_mfderiv_smul_eq I IP hx
   refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦

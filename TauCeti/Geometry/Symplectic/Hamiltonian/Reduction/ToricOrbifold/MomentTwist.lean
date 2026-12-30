@@ -304,6 +304,8 @@ private theorem groupLieAlgebraMap_mfderiv_inv_mul (h : σ.IsToricOrbifoldPresen
   have hL := mfderiv_comp_apply_of_eq x (g := π) (y := 1)
     (h.contMDiff_hom.mdifferentiableAt (by simp)) (hmul.comp x hγ) (inv_mul_cancel (γ x)) v
   rw [mfderiv_comp_apply x hmul hγ] at hL
+  -- `mvfderiv` is `mfderiv` read through the identity `fromTangentSpace`.
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   -- `dπ` is the differential of `π` at `1` by definition.
   exact ((π.groupLieAlgebraMap_apply I _).trans hL.symm).trans
     congr($(heq.mfderiv_eq.trans (hexp.comp x hkc).mfderiv) v)
@@ -344,6 +346,9 @@ theorem eval₂_mfderiv_smul_self (h : σ.IsToricOrbifoldPresentation I π μ)
     have h1 := mfderiv_comp_apply (f := fun y ↦ (γ y, id y)) x hA (hγ.prodMk mdifferentiableAt_id) u
     rw [mfderiv_smul_apply, mfderiv_prodMk hγ mdifferentiableAt_id, mfderiv_id] at h1
     rw [map_add]
+    -- `h1` is the goal up to reducing `id x`, the identity map and the projections of
+    -- `(dγ_x).prod id`. These are not rewritten with `ContinuousLinearMap.prod_apply`: the tangent
+    -- space of `G × P` at `(γ x, x)` is the product of the tangent spaces only by definition.
     exact h1
   have hpair (u u' : TangentSpace IP x) : σ.eval₂ x (fundamentalVectorField IP (ξ u) x) u' =
       mvfderiv IP (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) x u'

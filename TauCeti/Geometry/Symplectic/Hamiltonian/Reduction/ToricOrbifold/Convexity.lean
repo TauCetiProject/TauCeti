@@ -58,8 +58,6 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `convex_range`: the image of `μ` is convex.
 * `isPreconnected_image_preimage_singleton`: the fibres of the induced map on `P / K` are
   preconnected.
-* `mem_interior_range_of_isotropy_eq_bot`: the points with trivial isotropy algebra lie over the
-  interior of the image of `μ`.
 * `isCompact_range_toContinuousLinearMap`: the image of `μ` is compact.
 * `isMinOn_of_isLocalMin`: a local minimum of a component of `μ` is a global minimum.
 
@@ -211,28 +209,6 @@ theorem exists_map_nhds_eq [T2Space G] (h : σ.IsToricOrbifoldPresentation I π 
           (LinearMap.toContinuousLinearMap (μ x)) :=
   let ⟨_, hμ'⟩ := h.exists_forall_quotientMk_eq
   (h.exists_isConvexChart_and_map_nhds_eq hμ' x).2
-
-/-- **Points with trivial isotropy algebra lie over the interior of the moment image.** If the
-isotropy algebra `𝔤_x` of a point `x` of a toric orbifold presentation with `T` compact is trivial,
-then `μ x` lies in the interior of the image of the moment map: the local cone at `x` is all of
-`𝔱*`. -/
-theorem mem_interior_range_of_isotropy_eq_bot (h : σ.IsToricOrbifoldPresentation I π μ) {x : P}
-    (hx : (InfinitesimalAction.fundamental I G IP P).isotropy x = ⊥) :
-    (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) ∈
-      interior (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨α, -, hmap⟩ := h.exists_map_nhds_eq x
-  let c : StrongDual ℝ ET := LinearMap.toContinuousLinearMap (μ x)
-  have hcone : c +ᵥ ({ν : StrongDual ℝ ET |
-      ∀ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
-        ν (π.groupLieAlgebraMap I IT ξ) = 0} + range (weightMomentMap α)) = univ := by
-    refine eq_univ_of_forall fun ν ↦ ⟨ν - c,
-      ⟨_, fun ξ hξ ↦ ?_, 0, ⟨0, weightMomentMap_zero α⟩, add_zero _⟩, add_sub_cancel _ _⟩
-    rw [hx, LieSubalgebra.mem_bot] at hξ
-    rw [hξ]
-    exact (congrArg _ (map_zero (π.groupLieAlgebraMap I IT))).trans (map_zero _)
-  have hnhds := hmap.trans ((congrArg (𝓝[·] c) hcone).trans (nhdsWithin_univ c))
-  exact mem_interior_iff_mem_nhds.2 (hnhds ▸ mem_map.2 (univ_mem' mem_range_self))
 
 /-! ### Convexity -/
 
