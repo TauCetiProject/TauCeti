@@ -155,10 +155,15 @@ theorem opNorm_gnsVectorPositiveFunctional (τ : A →P[ℂ] ℂ) {T : τ.GNS �
       (⟪τ.gnsNonUnitalVector, T τ.gnsNonUnitalVector⟫_ℂ).re := by
   -- Both sides are the limit of the values of the functional along an approximate unit.
   have hl := CStarAlgebra.increasingApproximateUnit A
-  have hlim := (((innerSL ℂ τ.gnsNonUnitalVector).comp T).continuous.tendsto _).comp
-    (τ.tendsto_toGNS_gnsNonUnitalVector hl.eventually_norm hl.tendsto_mul_right)
-  exact congrArg Complex.re
-    (tendsto_nhds_unique ((τ.gnsVectorPositiveFunctional hT hTpos).tendsto_nhds_opNorm hl) hlim)
+  have hval (a : A) : ⟪τ.gnsNonUnitalVector, T (τ.toGNS a)⟫_ℂ =
+      τ.gnsVectorPositiveFunctional hT hTpos a := by
+    rw [gnsVectorPositiveFunctional_apply, gnsVectorFunctional_apply,
+      gnsNonUnitalStarAlgHom_apply_gnsNonUnitalVector, PositiveLinearMap.toGNS_apply]
+  have hlim := (tendsto_const_nhds (x := τ.gnsNonUnitalVector)).inner (𝕜 := ℂ) <|
+    (T.continuous.tendsto _).comp
+      (τ.tendsto_toGNS_gnsNonUnitalVector hl.eventually_norm hl.tendsto_mul_right)
+  rw [← tendsto_nhds_unique ((τ.gnsVectorPositiveFunctional hT hTpos).tendsto_nhds_opNorm hl)
+    (hlim.congr hval), Complex.ofReal_re]
 
 /-- If `T` lies in the GNS commutant and `C • 1 - T` is positive, then the vector functional of `T`
 is dominated by `C • τ`. -/

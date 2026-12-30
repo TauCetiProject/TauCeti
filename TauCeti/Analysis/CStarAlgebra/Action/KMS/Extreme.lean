@@ -227,32 +227,31 @@ private theorem exists_eq_smul_one_of_mem_extremePoints_kmsStates
       ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant) :
     ∃ c : ℂ, z = c • (1 : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS) := by
   have hω : α.IsKMSState β ω := toWeakDual_mem_kmsStates_iff.mp hext.1
-  let f := ω.toPositiveLinearMap
-  let Z : VonNeumannAlgebra f.GNS := f.gnsVonNeumannAlgebra ⊓ f.gnsVonNeumannAlgebra.commutant
   -- It suffices to treat nonnegative operators, and these can be scaled to have norm at most one.
-  suffices h : Z.toStarSubalgebra ≤ ⊥ by
-    obtain ⟨c, hc⟩ := StarSubalgebra.mem_bot.1 (h hz)
+  suffices h : (ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
+      ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant).toStarSubalgebra ≤ ⊥ by
+    obtain ⟨c, hc⟩ := StarSubalgebra.mem_bot.1 (h (VonNeumannAlgebra.mem_carrier.2 hz))
     exact ⟨c, by rw [← hc, Algebra.algebraMap_eq_smul_one]⟩
   refine StarSubalgebra.le_of_forall_nonneg_mem fun x hx hx₀ => ?_
-  let y : f.GNS →L[ℂ] f.GNS := NormedSpace.normalize x
-  have hyZ : y ∈ Z := by
-    simp only [y, NormedSpace.normalize, ← Complex.coe_smul]
+  rw [VonNeumannAlgebra.mem_carrier, SetLike.mem_coe] at hx
+  have hyZ : NormedSpace.normalize x ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
+      ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant := by
+    rw [NormedSpace.normalize, ← Complex.coe_smul]
     exact SMulMemClass.smul_mem _ hx
-  have hy₀ : 0 ≤ y := smul_nonneg (inv_nonneg.2 (norm_nonneg x)) hx₀
-  have hy₁ : y ≤ 1 :=
-    (CStarAlgebra.norm_le_one_iff_of_nonneg y hy₀).1 (NormedSpace.norm_normalize_le_one x)
+  have hy₀ : 0 ≤ NormedSpace.normalize x := by
+    rw [NormedSpace.normalize]
+    exact smul_nonneg (inv_nonneg.2 (norm_nonneg x)) hx₀
+  have hy₁ : NormedSpace.normalize x ≤ 1 :=
+    (CStarAlgebra.norm_le_one_iff_of_nonneg _ hy₀).1 (NormedSpace.norm_normalize_le_one x)
   have hy_pos := nonneg_iff_isPositive.1 hy₀
   have h1y_pos := nonneg_iff_isPositive.1 (sub_nonneg.2 hy₁)
   obtain ⟨t, ht⟩ := ω.exists_eq_smul_one_of_mem_extremePoints hω.norm_eq_one hext
-    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp
+    (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp
       (VonNeumannAlgebra.mem_inf.mp hyZ).2) hy_pos h1y_pos
     (toWeakDual_smul_gnsVectorFunctional_mem_kmsStates hω hyZ hy_pos)
     (toWeakDual_smul_gnsVectorFunctional_mem_kmsStates hω (sub_mem (one_mem _) hyZ) h1y_pos)
-  have hy_bot : y ∈ (⊥ : StarSubalgebra ℂ (f.GNS →L[ℂ] f.GNS)) := by
-    rw [ht]
-    exact StarSubalgebra.smul_mem _ (one_mem _) _
-  rw [← NormedSpace.norm_smul_normalize x, ← Complex.coe_smul]
-  exact StarSubalgebra.smul_mem _ hy_bot _
+  rw [← NormedSpace.norm_smul_normalize x, ht, ← Complex.coe_smul]
+  exact StarSubalgebra.smul_mem _ (StarSubalgebra.smul_mem _ (one_mem _) _) _
 
 /-- A β-KMS factor state is an extreme point of `α.kmsStates β`. -/
 private theorem mem_extremePoints_kmsStates_of_isFactor (hω : α.IsKMSState β ω)

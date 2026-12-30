@@ -14,8 +14,11 @@ import TauCeti.Algebra.Star.Polarization
 In a unital star-ordered complex algebra every element `x` is a complex combination of four
 elements `star z * z`, where `z` is `x ± 1` or `x ± I`, by the polarization identity. These `z` lie
 in every star subalgebra containing `x`. So inclusion of star subalgebras can be tested on
-nonnegative elements, and the commutant of a star-closed set consists of the scalars as soon as its
-nonnegative elements are scalars.
+nonnegative elements.
+
+Similarly, the commutant of a star-closed set consists of the scalars as soon as its nonnegative
+elements are scalars. Here `star` need not be compatible with the complex scalars: if `x` lies in
+the commutant, then `x + star x` and `I • x + star (I • x)` are scalars, and these determine `x`.
 
 ## Main results
 
@@ -27,12 +30,11 @@ nonnegative elements are scalars.
 
 public section
 
-variable {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A] [StarModule ℂ A] [PartialOrder A]
-  [StarOrderedRing A]
+variable {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A] [PartialOrder A] [StarOrderedRing A]
 
 /-- Inclusion of star subalgebras of a star-ordered complex algebra can be tested on nonnegative
 elements. -/
-theorem StarSubalgebra.le_of_forall_nonneg_mem {S T : StarSubalgebra ℂ A}
+theorem StarSubalgebra.le_of_forall_nonneg_mem [StarModule ℂ A] {S T : StarSubalgebra ℂ A}
     (h : ∀ x ∈ S, 0 ≤ x → x ∈ T) : S ≤ T := by
   intro x hx
   have hsq {z : A} (hz : z ∈ S) : star z * z ∈ T :=
@@ -52,12 +54,40 @@ theorem Set.centralizer_eq_range_algebraMap_of_forall_nonneg_mem {s : Set A}
     (hs : ∀ x ∈ s, star x ∈ s)
     (h : ∀ x ∈ s.centralizer, 0 ≤ x → x ∈ Set.range (algebraMap ℂ A)) :
     s.centralizer = Set.range (algebraMap ℂ A) := by
-  have hmem {x : A} : x ∈ StarSubalgebra.centralizer ℂ s ↔ x ∈ s.centralizer :=
-    (StarSubalgebra.mem_centralizer_iff ℂ).trans
-      ⟨fun hx y hy => (hx y hy).1, fun hx y hy => ⟨hx y hy, hx _ (hs y hy)⟩⟩
-  have hle : StarSubalgebra.centralizer ℂ s ≤ ⊥ :=
-    StarSubalgebra.le_of_forall_nonneg_mem fun x hx hx₀ =>
-      StarSubalgebra.mem_bot.2 (h x (hmem.1 hx) hx₀)
-  refine Set.Subset.antisymm (fun x hx => StarSubalgebra.mem_bot.1 (hle (hmem.2 hx))) ?_
-  rintro _ ⟨z, rfl⟩
-  exact Set.algebraMap_mem_centralizer z
+  have hsq {z : A} (hz : z ∈ s.centralizer) : star z * z ∈ (⊥ : Subalgebra ℂ A) :=
+    Algebra.mem_bot.2 <| h _ (Set.mul_mem_centralizer (Set.star_mem_centralizer' hs hz) hz)
+      (star_mul_self_nonneg z)
+  have hadd {x : A} (hx : x ∈ s.centralizer) : x + star x ∈ (⊥ : Subalgebra ℂ A) := by
+    have hx₁ : x + star x = star (x + 1) * (x + 1) - star x * x - 1 := by
+      rw [star_add, star_one]
+      noncomm_ring
+    rw [hx₁]
+    exact sub_mem (sub_mem (hsq (Set.add_mem_centralizer hx Set.one_mem_centralizer)) (hsq hx))
+      (one_mem _)
+  refine Set.Subset.antisymm (fun x hx => ?_) ?_
+  · -- The element `star I` is a scalar `j`.
+    obtain ⟨j, hj⟩ : ∃ j, algebraMap ℂ A j = star (algebraMap ℂ A Complex.I) := by
+      have hI := sub_mem (hadd (Set.algebraMap_mem_centralizer Complex.I))
+        ((⊥ : Subalgebra ℂ A).algebraMap_mem Complex.I)
+      rw [add_sub_cancel_left] at hI
+      exact Algebra.mem_bot.1 hI
+    by_cases hjI : j = Complex.I
+    · -- If `star I = I`, then `-1 = star I * I` is nonnegative, so `A` is trivial.
+      have h₁ : (0 : A) ≤ -1 := by
+        have hI := star_mul_self_nonneg (algebraMap ℂ A Complex.I)
+        rwa [← hj, hjI, ← map_mul, Complex.I_mul_I, map_neg, map_one] at hI
+      have h₀ : (0 : A) = 1 := le_antisymm zero_le_one (neg_nonneg.1 h₁)
+      exact ⟨0, (map_zero _).trans (eq_zero_of_zero_eq_one h₀ x).symm⟩
+    · have hstar : star (Complex.I • x) = j • star x := by
+        rw [Algebra.smul_def, star_mul, ← hj, ← Algebra.commutes, ← Algebra.smul_def]
+      have hx₁ : (Complex.I - j) • x = Complex.I • x + star (Complex.I • x) - j • (x + star x) := by
+        rw [hstar, sub_smul, smul_add]
+        abel
+      have hx₂ : (Complex.I - j) • x ∈ (⊥ : Subalgebra ℂ A) := by
+        rw [hx₁]
+        exact sub_mem (hadd (Set.smul_mem_centralizer _ hx)) (Subalgebra.smul_mem _ (hadd hx) _)
+      have hx₃ := Subalgebra.smul_mem _ hx₂ (Complex.I - j)⁻¹
+      rw [inv_smul_smul₀ (sub_ne_zero.2 (Ne.symm hjI))] at hx₃
+      exact Algebra.mem_bot.1 hx₃
+  · rintro _ ⟨z, rfl⟩
+    exact Set.algebraMap_mem_centralizer z
