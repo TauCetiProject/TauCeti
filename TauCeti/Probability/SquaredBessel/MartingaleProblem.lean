@@ -19,7 +19,6 @@ import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
 import TauCeti.Probability.Martingale.NaturalFiltration
 import TauCeti.Probability.Process.TimeAverage
-import TauCeti.Probability.Process.TimeIntegral
 import TauCeti.Probability.Process.Version
 
 /-!
