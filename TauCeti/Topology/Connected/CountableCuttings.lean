@@ -95,10 +95,8 @@ theorem Set.PairwiseDisjoint.countable_of_forall_not_separates {a : Set ι}
       · refine subset_interior_iff_isOpen.1 (hsub.trans ?_)
         rw [interior_inter, interior_compl, interior_compl]
         exact inter_subset_inter (hv i hi).subset_compl_right (hv j hj).subset_compl_right
-    refine disjoint_iff_inter_eq_empty.2 ((isClopen_iff.1 hclopen).resolve_right fun huniv ↦ ?_)
-    obtain ⟨x, hx⟩ := hvne i hi
-    obtain ⟨hxi, -⟩ := huniv.ge (mem_univ x)
-    exact hxi hx
+    refine disjoint_iff_inter_eq_empty.2 ((isClopen_iff.1 hclopen).resolve_right ?_)
+    exact ne_univ_of_subset inter_subset_left (compl_ne_univ.2 (hvne i hi))
   · rw [interior_compl]
     exact (hune i hi).mono (hv i hi).subset_compl_right
 
@@ -134,7 +132,7 @@ cutting `m`. -/
 theorem Set.countable_setOf_not_isPreconnected_compl_and_isPreconnected_sdiff (m : Set X) :
     {x ∈ m | ¬ IsPreconnected {x}ᶜ ∧ IsPreconnected (m \ {x})}.Countable := by
   refine PairwiseDisjoint.countable_of_forall_not_separates (c := fun x ↦ {x})
-    (fun _ _ _ _ ↦ disjoint_singleton.2) (fun _ ⟨_, hx, _⟩ ↦ hx) ?_
+    (pairwiseDisjoint_singleton' _) (fun _ ⟨_, hx, _⟩ ↦ hx) ?_
   rw [biUnion_of_singleton]
   rintro x ⟨-, -, hx⟩ p ⟨hp, -⟩ q ⟨hq, -⟩ h
   simpa using h.inter_nonempty hx ⟨hp, h.notMem_left⟩ ⟨hq, h.notMem_right⟩
