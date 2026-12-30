@@ -17,8 +17,9 @@ Almgren's distance on Q-points (De Lellis–Spadaro 2011, Definition 0.2) minimi
 the ℓ² distance between ordered representatives. Permutations of the indices act on
 ordered tuples by ℓ² isometries, and the matching distance is the orbit-space distance
 of this action (`Sym.qDist_ofFn`), so its metric laws are those of the orbit space.
-We work over a pseudometric space and prove separation for metric spaces. The distance
-is named explicitly to avoid installing a competing topology on symmetric powers.
+The definition uses only a distance on the entries. The orbit description requires a
+pseudometric, and separation holds for metric spaces. We name the distance explicitly
+to avoid installing a competing topology on symmetric powers.
 -/
 
 public section
@@ -40,7 +41,9 @@ theorem mk_toLp_eq_mk_toLp_iff {p : ℝ≥0∞} {f g : Fin n → α} :
   simp only [← toLp_smul, DomMulAct.perm_smul_eq_comp, (toLp_injective p).eq_iff,
     Equiv.symm_symm, Equiv.symm_apply_apply]
 
-variable [PseudoMetricSpace α]
+section
+
+variable [Dist α]
 
 /-- The least ℓ² distance between orderings of two unordered tuples. -/
 noncomputable def qDist (s t : Sym α n) : ℝ :=
@@ -52,6 +55,10 @@ theorem qDist_def (s t : Sym α n) :
     qDist s t = sInf {r | ∃ f g : Fin n → α, ofFn f = s ∧ ofFn g = t ∧
       dist (toLp 2 f) (toLp 2 g) = r} :=
   (rfl)
+
+end
+
+variable [PseudoMetricSpace α]
 
 /-- The distance between two orbits of ordered tuples is attained by permuting the second. -/
 private theorem exists_dist_mk_toLp_eq (f g : Fin n → α) :
