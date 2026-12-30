@@ -1,0 +1,244 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
+public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
+public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Modules
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FinitePresentation
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
+import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Completion
+
+/-!
+# Analytification of modules
+
+Let `X` be a scheme locally of finite type over `ℂ`, with comparison `φ_X : X^an ⟶ X`. The
+analytification of an `𝒪_X`-module `F` is its pullback `F^an = φ_X^* F`, an `𝒪_{X^an}`-module
+(`TauCeti.complexSchemeAnalytification.moduleAnalytification`). Its stalk at `x` is
+`𝒪_{X^an,x} ⊗ F_{φ_X(x)}`, the tensor product being over `𝒪_{X,φ_X(x)}`
+(`TauCeti.SheafOfModules.pullbackStalk_isBaseChange`).
+
+Since the stalk maps `𝒪_{X,φ_X(x)} → 𝒪_{X^an,x}` are faithfully flat
+(`TauCeti.complexSchemeAnalytification.faithfullyFlat_stalkMap_comparison`), this functor is exact.
+It is also faithful. The image of `φ_X` contains only the closed points of `X`, but `X` is a
+Jacobson space, so a section of a sheaf on `X` is determined by its germs at closed points. An exact
+faithful functor of abelian categories reflects isomorphisms, zero objects
+(`CategoryTheory.Functor.isZero_obj_iff`) and exact sequences
+(`CategoryTheory.ShortComplex.exact_map_iff_of_faithful`,
+`CategoryTheory.ShortExact.shortExact_map_iff`). None of this needs `F` to be quasi-coherent.
+
+The scheme `X` is locally Noetherian, so its coherent modules are the modules of finite
+presentation, and these have analytifications of finite presentation. This gives the functor
+`TauCeti.complexSchemeAnalytification.coherentAnalytification` from coherent `𝒪_X`-modules to
+`𝒪_{X^an}`-modules of finite presentation, which is faithful and reflects isomorphisms. It is not
+full in general: on the affine line, multiplication by `exp` is an endomorphism of `𝒪_{X^an}` that
+does not come from an endomorphism of `𝒪_X`.
+
+## Main definitions
+
+* `TauCeti.complexSchemeAnalytification.moduleAnalytification X`: the functor `F ↦ F^an` from
+  `𝒪_X`-modules to `𝒪_{X^an}`-modules.
+* `TauCeti.complexSchemeAnalytification.moduleAnalytificationUnitIso X`,
+  `TauCeti.complexSchemeAnalytification.moduleAnalytificationFreeIso X J`: the isomorphisms
+  `(𝒪_X)^an ≅ 𝒪_{X^an}` and `(𝒪_X^(J))^an ≅ 𝒪_{X^an}^(J)`.
+* `TauCeti.complexSchemeAnalytification.coherentAnalytification X`: its restriction to modules of
+  finite presentation.
+
+## Main results
+
+* The instances saying that `moduleAnalytification X` is braided monoidal, preserves homology and
+  finite limits, is a left adjoint, is faithful and reflects isomorphisms.
+* `TauCeti.complexSchemeAnalytification.subsingleton_stalk_moduleAnalytification_obj_iff`: the
+  support of `F^an` is the preimage of the support of `F`.
+
+## References
+
+* A. Grothendieck et al., *Revêtements étales et groupe fondamental* (SGA 1), Exposé XII, 1.3 and
+  Proposition 1.3.1.
+* J.-P. Serre, *Géométrie algébrique et géométrie analytique*, Ann. Inst. Fourier 6 (1956),
+  nos. 9 and 12.
+-/
+
+public noncomputable section
+
+universe u
+
+open CategoryTheory AlgebraicGeometry
+open CategoryTheory.Limits (PreservesFiniteLimits)
+open LocallyRingedSpace.Hom (toRingCatSheafHom)
+open TauCeti.AlgebraicGeometry (FinitelyPresentedSheaf)
+
+namespace TauCeti.complexSchemeAnalytification
+
+open LocallyOfFiniteTypeComplexScheme (forgetToLocallyRingedSpace)
+
+variable (X : LocallyOfFiniteTypeComplexScheme.{u})
+
+/-! ### Analytification of arbitrary modules -/
+
+/-- **Analytification of modules.** The functor sending an `𝒪_X`-module `F` to the
+`𝒪_{X^an}`-module `F^an = φ_X^* F`, the pullback along the comparison `φ_X : X^an ⟶ X`.
+
+The body is exposed so that the results on pullback of sheaves of modules along
+`toRingCatSheafHom (comparison X).left` apply to it. -/
+-- The `𝒪`-modules of the scheme `X` are by definition those of its underlying locally ringed space.
+@[expose] def moduleAnalytification :
+    X.obj.left.Modules ⥤ (complexSchemeAnalytification.obj X).obj.left.Modules :=
+  let F : (forgetToLocallyRingedSpace.obj X).left.Modules ⥤
+      (complexSchemeAnalytification.obj X).obj.left.Modules :=
+    SheafOfModules.pullback (toRingCatSheafHom (comparison X).left)
+  F
+
+/-- The stalk maps of the comparison, as a morphism of ringed spaces, are faithfully flat. -/
+theorem faithfullyFlat_ringStalkMap_comparison
+    (x : (complexSchemeAnalytification.obj X).obj.left) :
+    (SheafOfModules.ringStalkMap (toRingCatSheafHom (comparison X).left) x).hom.FaithfullyFlat := by
+  rw [LocallyRingedSpace.Hom.ringStalkMap_toRingCatSheafHom]
+  exact faithfullyFlat_stalkMap_comparison X x
+
+instance isLeftAdjoint_moduleAnalytification : (moduleAnalytification X).IsLeftAdjoint :=
+  inferInstanceAs
+    (SheafOfModules.pullback (toRingCatSheafHom (comparison X).left)).IsLeftAdjoint
+
+instance additive_moduleAnalytification : (moduleAnalytification X).Additive :=
+  SheafOfModules.additive_pullback (toRingCatSheafHom (comparison X).left)
+
+/-- Analytification of modules is compatible with tensor products. -/
+instance braidedModuleAnalytification : (moduleAnalytification X).Braided :=
+  SheafOfModules.pullbackBraided (toRingCatSheafHom (comparison X).left)
+
+/-- **Analytification of modules is exact**: it preserves homology. -/
+instance preservesHomology_moduleAnalytification : (moduleAnalytification X).PreservesHomology :=
+  SheafOfModules.preservesHomology_pullback_of_flat (toRingCatSheafHom (comparison X).left)
+    fun x ↦ (faithfullyFlat_ringStalkMap_comparison X x).flat
+
+/-- Analytification of modules is left exact. -/
+instance preservesFiniteLimits_moduleAnalytification :
+    PreservesFiniteLimits (moduleAnalytification X) :=
+  SheafOfModules.preservesFiniteLimits_pullback_of_flat (toRingCatSheafHom (comparison X).left)
+    fun x ↦ (faithfullyFlat_ringStalkMap_comparison X x).flat
+
+/-- **Analytification of modules is faithful.** -/
+instance faithful_moduleAnalytification : (moduleAnalytification X).Faithful where
+  map_injective h := by
+    have : JacobsonSpace (forgetToLocallyRingedSpace.obj X).left.toPresheafedSpace :=
+      LocallyOfFiniteType.jacobsonSpace X.obj.hom
+    refine (SheafOfModules.jointlyFaithful_pullback_of_faithfullyFlat_closedPoints
+      (fun _ : Unit ↦ toRingCatSheafHom (comparison X).left) fun y hy ↦ ?_).map_injective fun _ ↦ h
+    obtain ⟨x, rfl⟩ := (range_comparison_base (X := X)).ge hy
+    exact ⟨(), x, rfl, faithfullyFlat_ringStalkMap_comparison X x⟩
+
+/-- **The support of the analytification.** The stalk of `F^an` at `x` vanishes if and only if the
+stalk of `F` at the image of `x` in `X` does. -/
+theorem subsingleton_stalk_moduleAnalytification_obj_iff (F : X.obj.left.Modules)
+    (x : (complexSchemeAnalytification.obj X).obj.left) :
+    Subsingleton (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u})
+        (X := (complexSchemeAnalytification.obj X).obj.left.carrier)
+        ((moduleAnalytification X).obj F).val.presheaf x) ↔
+      Subsingleton (F.presheaf.stalk ((comparison X).left.base x)) :=
+  SheafOfModules.subsingleton_stalk_pullback_iff_of_faithfullyFlat
+    (toRingCatSheafHom (comparison X).left) F x (faithfullyFlat_ringStalkMap_comparison X x)
+
+/-- The analytification of the structure sheaf of `X` is the structure sheaf of `X^an`. -/
+def moduleAnalytificationUnitIso :
+    (moduleAnalytification X).obj (_root_.SheafOfModules.unit X.obj.left.ringCatSheaf) ≅
+      _root_.SheafOfModules.unit (complexSchemeAnalytification.obj X).obj.left.ringCatSheaf :=
+  SheafOfModules.pullbackObjUnitIso (toRingCatSheafHom (comparison X).left)
+
+/-- The identification `(𝒪_X)^an ≅ 𝒪_{X^an}` is Mathlib's canonical comparison
+`SheafOfModules.pullbackObjUnitToUnit`, which sends the pullback of a function on `X` to its
+composite with `φ_X` (`SheafOfModules.pullbackObjUnitToUnit_val_app_unit_app`). -/
+theorem moduleAnalytificationUnitIso_hom :
+    (moduleAnalytificationUnitIso X).hom =
+      _root_.SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom (comparison X).left) :=
+  (rfl)
+
+/-- The analytification of the free `𝒪_X`-module on `J` is the free `𝒪_{X^an}`-module on `J`. -/
+def moduleAnalytificationFreeIso (J : Type u) :
+    (moduleAnalytification X).obj (_root_.SheafOfModules.free (R := X.obj.left.ringCatSheaf) J) ≅
+      _root_.SheafOfModules.free J :=
+  _root_.SheafOfModules.pullbackObjFreeIso (toRingCatSheafHom (comparison X).left) J
+
+/-- The identification of the analytification of a free module sends the analytification of the
+inclusion of the summand `j` to the inclusion of the summand `j`. -/
+@[reassoc (attr := simp)]
+theorem map_ιFree_comp_moduleAnalytificationFreeIso_hom {J : Type u} (j : J) :
+    (moduleAnalytification X).map
+        (_root_.SheafOfModules.ιFree (R := X.obj.left.ringCatSheaf) j) ≫
+        (moduleAnalytificationFreeIso X J).hom =
+      (moduleAnalytificationUnitIso X).hom ≫ _root_.SheafOfModules.ιFree j :=
+  _root_.SheafOfModules.pullback_map_ιFree_comp_pullbackObjFreeIso_hom
+    (toRingCatSheafHom (comparison X).left) j
+
+variable {X}
+
+/-- The analytification of a module of finite type is of finite type. -/
+instance isFiniteType_moduleAnalytification_obj (F : X.obj.left.Modules) [hF : F.IsFiniteType] :
+    ((moduleAnalytification X).obj F).IsFiniteType :=
+  SheafOfModules.isFiniteType_pullback (toRingCatSheafHom (comparison X).left) F (hG := hF)
+
+/-- The analytification of a module of finite presentation is of finite presentation. -/
+instance isFinitePresentation_moduleAnalytification_obj (F : X.obj.left.Modules)
+    [hF : F.IsFinitePresentation] : ((moduleAnalytification X).obj F).IsFinitePresentation :=
+  SheafOfModules.isFinitePresentation_pullback (toRingCatSheafHom (comparison X).left) F (hG := hF)
+
+/-! ### Analytification of coherent modules -/
+
+variable (X)
+
+/-- **Coherent analytification.** The functor `F ↦ F^an` from coherent `𝒪_X`-modules, that is
+modules of finite presentation on the locally Noetherian scheme `X`, to `𝒪_{X^an}`-modules of finite
+presentation. -/
+-- `@[expose]` is forced by dependent typing, as for `FinitelyPresentedSheaf.pullback`: otherwise
+-- `coherentAnalytification_map_hom` does not typecheck.
+@[expose] def coherentAnalytification :
+    FinitelyPresentedSheaf X.obj.left ⥤ (_root_.SheafOfModules.isFinitePresentation
+      (complexSchemeAnalytification.obj X).obj.left.ringCatSheaf).FullSubcategory :=
+  ObjectProperty.lift _ (FinitelyPresentedSheaf.toModules X.obj.left ⋙ moduleAnalytification X)
+    fun F ↦ isFinitePresentation_moduleAnalytification_obj
+      ((FinitelyPresentedSheaf.toModules X.obj.left).obj F)
+
+/-- Forgetting finite presentation gives the analytification of modules. -/
+theorem coherentAnalytification_comp_ι :
+    coherentAnalytification X ⋙ (_root_.SheafOfModules.isFinitePresentation
+        (complexSchemeAnalytification.obj X).obj.left.ringCatSheaf).ι =
+      FinitelyPresentedSheaf.toModules X.obj.left ⋙ moduleAnalytification X :=
+  (rfl)
+
+@[simp]
+theorem coherentAnalytification_obj_obj (F : FinitelyPresentedSheaf X.obj.left) :
+    ((coherentAnalytification X).obj F).obj =
+      (moduleAnalytification X).obj ((FinitelyPresentedSheaf.toModules X.obj.left).obj F) :=
+  (rfl)
+
+@[simp]
+theorem coherentAnalytification_map_hom {F G : FinitelyPresentedSheaf X.obj.left} (f : F ⟶ G) :
+    ((coherentAnalytification X).map f).hom =
+      (moduleAnalytification X).map ((FinitelyPresentedSheaf.toModules X.obj.left).map f) :=
+  (rfl)
+
+instance additive_coherentAnalytification : (coherentAnalytification X).Additive where
+  map_add {_ _ f g} := ObjectProperty.hom_ext _
+    ((FinitelyPresentedSheaf.toModules X.obj.left ⋙ moduleAnalytification X).map_add
+      (f := f) (g := g))
+
+/-- **Coherent analytification is faithful.** -/
+instance faithful_coherentAnalytification : (coherentAnalytification X).Faithful :=
+  inferInstanceAs (ObjectProperty.lift _ _ _).Faithful
+
+/-- **Coherent analytification reflects isomorphisms**: a morphism of coherent `𝒪_X`-modules is an
+isomorphism if its analytification is. -/
+instance reflectsIsomorphisms_coherentAnalytification :
+    (coherentAnalytification X).ReflectsIsomorphisms :=
+  have : (coherentAnalytification X ⋙ (_root_.SheafOfModules.isFinitePresentation
+      (complexSchemeAnalytification.obj X).obj.left.ringCatSheaf).ι).ReflectsIsomorphisms := by
+    rw [coherentAnalytification_comp_ι]
+    infer_instance
+  reflectsIsomorphisms_of_comp _ (_root_.SheafOfModules.isFinitePresentation
+    (complexSchemeAnalytification.obj X).obj.left.ringCatSheaf).ι
+
+end TauCeti.complexSchemeAnalytification
