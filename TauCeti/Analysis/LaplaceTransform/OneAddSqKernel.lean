@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Ray
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.Basic
@@ -16,7 +15,6 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!

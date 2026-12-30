@@ -443,6 +443,7 @@ theorem tendsto_integral_cos_div_add_sinIntegralAuxG {z : ℂ} (hz : z ∈ slitP
 /-! ### The positive real axis -/
 
 /-- `f` is real on the closed positive real axis. -/
+@[simp]
 theorem sinIntegralAuxF_ofReal_im {x : ℝ} (hx : 0 ≤ x) : (sinIntegralAuxF x).im = 0 := by
   rcases hx.eq_or_lt with rfl | hx
   · simp
@@ -450,6 +451,7 @@ theorem sinIntegralAuxF_ofReal_im {x : ℝ} (hx : 0 ≤ x) : (sinIntegralAuxF x)
     rw [← sinIntegralAuxF_conj (ofReal_mem_slitPlane.2 hx), Complex.conj_ofReal])
 
 /-- `g` is real on the closed positive real axis; `g(0) = −γ` is a junk value. -/
+@[simp]
 theorem sinIntegralAuxG_ofReal_im {x : ℝ} (hx : 0 ≤ x) : (sinIntegralAuxG x).im = 0 := by
   rcases hx.eq_or_lt with rfl | hx
   · simp
