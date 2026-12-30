@@ -280,8 +280,7 @@ theorem logDeriv_eq_one_iff {g : SobolevGaugeGroup A s} :
     exact of_forall_riemannianBundle (I := I₀) (M := M) fun {_ _} ↦
       exists_eq_const_aux hg
   rintro ⟨z, rfl⟩
-  rw [const_apply, logDeriv_ofSmooth, sobolevCircleLogDeriv_def,
-    ContMDiffMap.circleLogDeriv_const, map_zero, map_zero, ofAdd_zero]
+  exact logDeriv_const B z
 
 end SobolevGaugeGroup
 

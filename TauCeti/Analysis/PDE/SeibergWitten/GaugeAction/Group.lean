@@ -41,6 +41,8 @@ The change of `a` is governed by the logarithmic derivative
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.const`: the constant gauge transformations.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.lift`: homomorphisms out of the gauge group.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.logDeriv`: the logarithmic derivative.
+* `TauCeti.SeibergWitten.SobolevGaugeGroup.irreducibleConfigurations`: the irreducible
+  configurations, those with nonzero spinor, as a gauge-invariant subset.
 
 ## Main results
 
@@ -49,6 +51,7 @@ The change of `a` is governed by the logarithmic derivative
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.hom_ext`: homomorphisms out of the gauge group are
   determined on the smooth maps and on the maps `e^{i f}`.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.smul_fst`: the action on one-forms.
+* `TauCeti.SeibergWitten.SobolevGaugeGroup.const_smul`: the action of the constants.
 * The instances `MulAction` and `ContinuousSMul` of the gauge group on configurations.
 
 ## References
@@ -325,6 +328,11 @@ theorem logDeriv_exp (f : Multiplicative (A.sobolevSpace (s + 1))) :
       ℝ).sobolevCovariantDerivativeCLM A B le_rfl f.toAdd) :=
   lift_exp _ _ _ _ f
 
+/-- The logarithmic derivative of a constant gauge transformation vanishes. -/
+@[simp]
+theorem logDeriv_const (z : Circle) : logDeriv B (const A s z) = 1 := by
+  rw [const_apply, logDeriv_ofSmooth, sobolevCircleLogDeriv_const, ofAdd_zero]
+
 /-- The logarithmic derivative is continuous from the gauge group of class `H^(s + 1)` to
 `H^s(T*M)`. -/
 theorem continuous_logDeriv : Continuous (logDeriv (A := A) (s := s) B) := by
@@ -398,6 +406,62 @@ theorem smul_fst (g : SobolevGaugeGroup A s) (p : B.sobolevSpace s × C.sobolevS
   simp only [mul_smul, exp_smul, ofSmooth_smul, map_mul, logDeriv_ofSmooth, logDeriv_exp,
     toAdd_mul, toAdd_ofAdd, sobolevCircleTransform_apply, sobolevGaugeTransform_apply, smul_add]
   abel
+
+/-! ### Constant gauge transformations on configurations -/
+
+/-- A constant `z = x + i y` acts on spinors by `ψ ↦ x ψ + y i ψ`, and trivially on one-forms. -/
+theorem const_smul (z : Circle) (p : B.sobolevSpace s × C.sobolevSpace s) :
+    const A s z • p =
+      (p.1, (z : ℂ).re • p.2 + (z : ℂ).im • C.sobolevComplexStructureL s p.2) := by
+  rw [const_apply, ofSmooth_smul, sobolevCircleTransform_apply, sobolevCircleLogDeriv_const,
+    smul_zero, sub_zero]
+  refine congrArg (Prod.mk _) ((C.denseRange_ofContMDiffSection s).induction_on
+    (p := fun ψ ↦ C.sobolevSpaceMapEquiv C (ContMDiffMap.const z).circleSMulSectionEquiv s ψ =
+      (z : ℂ).re • ψ + (z : ℂ).im • C.sobolevComplexStructureL s ψ) p.2
+    (isClosed_eq (ContinuousLinearEquiv.continuous _) ((continuous_const_smul _).add
+      ((continuous_const_smul _).comp (C.sobolevComplexStructureL s).continuous))) fun σ ↦ ?_)
+  have hσ : (ContMDiffMap.const z).circleSMulSectionEquiv σ = (z : ℂ).re • σ +
+      (z : ℂ).im • ContMDiffSection.clmApply ⟨_, contMDiff_smulIEquiv_bundle⟩ σ := by
+    ext x
+    simp only [ContMDiffMap.circleSMulSectionEquiv_apply, ContMDiffMap.const_apply,
+      ContMDiffSection.coe_add, ContMDiffSection.coe_smul, Pi.add_apply, Pi.smul_apply,
+      ContMDiffSection.clmApply_apply, ContMDiffSection.coeFn_mk, ContinuousLinearEquiv.coe_coe,
+      Complex.smulIEquiv_apply]
+    exact (Complex.re_smul_add_im_smul _ _).symm
+  rw [sobolevSpaceMapEquiv_ofContMDiffSection, sobolevComplexStructureL_ofContMDiffSection, hσ,
+    map_add, map_smul, map_smul]
+
+/-! ### Irreducible configurations -/
+
+/-- Gauge transformations preserve the reducible configurations, those with zero spinor. -/
+@[simp]
+theorem smul_snd_eq_zero_iff {g : SobolevGaugeGroup A s}
+    {p : B.sobolevSpace s × C.sobolevSpace s} : (g • p).2 = 0 ↔ p.2 = 0 := by
+  have key (g : SobolevGaugeGroup A s) (p : B.sobolevSpace s × C.sobolevSpace s) (hp : p.2 = 0) :
+      (g • p).2 = 0 := by
+    obtain ⟨v, f, rfl⟩ := exists_eq_ofSmooth_mul_exp g
+    simp only [mul_smul, exp_smul, ofSmooth_smul, sobolevCircleTransform_apply,
+      sobolevGaugeTransform_apply, hp, ContinuousLinearMap.affineExp_zero_right, map_zero]
+  exact ⟨fun h ↦ by simpa using key g⁻¹ _ h, key g p⟩
+
+variable (A s B C) in
+/-- **The irreducible configurations** of class `H^s`, those with nonzero spinor, as a subset
+invariant under the gauge group. -/
+def irreducibleConfigurations :
+    SubMulAction (SobolevGaugeGroup A s) (B.sobolevSpace s × C.sobolevSpace s) where
+  carrier := {p | p.2 ≠ 0}
+  smul_mem' _ _ hp := smul_snd_eq_zero_iff.not.2 hp
+
+/-- A configuration is irreducible when its spinor is not zero. -/
+@[simp]
+theorem mem_irreducibleConfigurations {p : B.sobolevSpace s × C.sobolevSpace s} :
+    p ∈ irreducibleConfigurations A s B C ↔ p.2 ≠ 0 :=
+  Iff.rfl
+
+/-- The irreducible configurations are open. -/
+theorem isOpen_irreducibleConfigurations :
+    IsOpen (irreducibleConfigurations A s B C : Set (B.sobolevSpace s × C.sobolevSpace s)) :=
+  isOpen_ne.preimage continuous_snd
 
 /-- The action of the gauge group on configurations is jointly continuous. -/
 instance : ContinuousSMul (SobolevGaugeGroup A s) (B.sobolevSpace s × C.sobolevSpace s) where

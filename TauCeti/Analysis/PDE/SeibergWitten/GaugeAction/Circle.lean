@@ -103,6 +103,12 @@ theorem sobolevCircleLogDeriv_mul (v w : C^∞⟮I₀, M; 𝓡 1, Circle⟯) :
 theorem sobolevCircleLogDeriv_one : sobolevCircleLogDeriv B s 1 = 0 := by
   rw [sobolevCircleLogDeriv_def, ContMDiffMap.circleLogDeriv_one, map_zero, map_zero]
 
+/-- The logarithmic derivative of a constant map vanishes. -/
+@[simp]
+theorem sobolevCircleLogDeriv_const (z : Circle) :
+    sobolevCircleLogDeriv B s (ContMDiffMap.const z) = 0 := by
+  rw [sobolevCircleLogDeriv_def, ContMDiffMap.circleLogDeriv_const, map_zero, map_zero]
+
 /-- The logarithmic derivative of `e^{i g}` is `dg`. -/
 theorem sobolevCircleLogDeriv_circleExp (g : C^∞⟮I₀, M; ℝ⟯) :
     sobolevCircleLogDeriv B s g.circleExp = (CovariantDerivative.trivial (I := I₀) (M := M)

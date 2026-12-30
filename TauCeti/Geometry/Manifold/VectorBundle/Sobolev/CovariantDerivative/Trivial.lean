@@ -28,8 +28,6 @@ trivial line bundle, which need no Riemannian metric.
 ## Main results
 
 * `TauCeti.Manifold.denseRange_smoothToSobolev`: the smooth functions are dense in `H^r`.
-* `CovariantDerivative.smoothCovariantDerivative_trivial_trivialConst`: the flat connection kills
-  the constant sections.
 * `TauCeti.Manifold.ker_sobolevCovariantDerivativeCLM_trivial`: on a connected manifold, the
   functions with `df = 0` are the constants.
 -/
@@ -40,25 +38,6 @@ noncomputable section
 
 open Bundle
 open scoped Manifold ContDiff
-
-namespace CovariantDerivative
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Constant sections are parallel** for the flat connection on a trivial bundle. -/
-@[simp]
-theorem smoothCovariantDerivative_trivial_trivialConst (c : F) :
-    (trivial (I := I) (M := M) F).smoothCovariantDerivative
-      (ContMDiffSection.trivialConst I M ∞ c) = 0 :=
-  ContMDiffSection.ext fun x ↦ by
-    rw [smoothCovariantDerivative_apply, trivial_apply, ContMDiffSection.coe_trivialConst,
-      ContMDiffSection.coe_zero, Pi.zero_apply]
-    exact mvfderiv_const (I := I) (M := M) c
-
-end CovariantDerivative
 
 namespace TauCeti.Manifold
 

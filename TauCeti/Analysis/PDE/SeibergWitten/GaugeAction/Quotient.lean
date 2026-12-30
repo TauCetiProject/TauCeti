@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Proper
 public import Mathlib.Topology.Algebra.ProperAction.Basic
-import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Symplectic.AlmostComplex
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
@@ -30,10 +29,9 @@ space of gauge orbits is Hausdorff.
   irreducible configurations, those with `ψ ≠ 0`, and the stabilizer of a reducible one is the
   circle of constants.
 
-## Main definitions
-
-* `TauCeti.SeibergWitten.SobolevGaugeGroup.irreducibleConfigurations`: the irreducible
-  configurations, as a gauge-invariant subset.
+The irreducible configurations (`TauCeti.SeibergWitten.SobolevGaugeGroup.irreducibleConfigurations`)
+and the action of the constants (`TauCeti.SeibergWitten.SobolevGaugeGroup.const_smul`) are
+established together with the action, in `TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Group`.
 
 ## Main results
 
@@ -85,28 +83,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ
     fun x : M ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x}
   [hs : Fact (finrank ℝ (CoordinateSpace n) < 2 * s)]
 
-/-- A constant `z = x + i y` acts on spinors by `ψ ↦ x ψ + y i ψ`, and trivially on one-forms. -/
-theorem const_smul (z : Circle) (p : B.sobolevSpace s × C.sobolevSpace s) :
-    const A s z • p =
-      (p.1, (z : ℂ).re • p.2 + (z : ℂ).im • C.sobolevComplexStructureL s p.2) := by
-  rw [const_apply, ofSmooth_smul, sobolevCircleTransform_apply, sobolevCircleLogDeriv_def,
-    ContMDiffMap.circleLogDeriv_const, map_zero, map_zero, smul_zero, sub_zero]
-  refine congrArg (Prod.mk _) ((C.denseRange_ofContMDiffSection s).induction_on
-    (p := fun ψ ↦ C.sobolevSpaceMapEquiv C (ContMDiffMap.const z).circleSMulSectionEquiv s ψ =
-      (z : ℂ).re • ψ + (z : ℂ).im • C.sobolevComplexStructureL s ψ) p.2
-    (isClosed_eq (ContinuousLinearEquiv.continuous _) ((continuous_const_smul _).add
-      ((continuous_const_smul _).comp (C.sobolevComplexStructureL s).continuous))) fun σ ↦ ?_)
-  have hσ : (ContMDiffMap.const z).circleSMulSectionEquiv σ = (z : ℂ).re • σ +
-      (z : ℂ).im • ContMDiffSection.clmApply ⟨_, contMDiff_smulIEquiv_bundle⟩ σ := by
-    ext x
-    simp only [ContMDiffMap.circleSMulSectionEquiv_apply, ContMDiffMap.const_apply,
-      ContMDiffSection.coe_add, ContMDiffSection.coe_smul, Pi.add_apply, Pi.smul_apply,
-      ContMDiffSection.clmApply_apply, ContMDiffSection.coeFn_mk, ContinuousLinearEquiv.coe_coe,
-      Complex.smulIEquiv_apply]
-    exact (Complex.re_smul_add_im_smul _ _).symm
-  rw [sobolevSpaceMapEquiv_ofContMDiffSection, sobolevComplexStructureL_ofContMDiffSection, hσ,
-    map_add, map_smul, map_smul]
-
 /-- A constant `z ≠ 1` fixes no nonzero spinor. -/
 private theorem eq_one_of_const_smul_eq {z : Circle} {p : B.sobolevSpace s × C.sobolevSpace s}
     (hp : p.2 ≠ 0) (h : const A s z • p = p) : z = 1 := by
@@ -120,38 +96,6 @@ private theorem eq_one_of_const_smul_eq {z : Circle} {p : B.sobolevSpace s × C.
   have hz := LinearIndependent.pair_iff.1
     ((AlmostComplexStructure.ofLinearMap _ _).linearIndependent_pair hp) _ _ h₁
   exact Circle.ext (Complex.ext (by simpa [sub_eq_zero] using hz.1) (by simpa using hz.2))
-
-/-! ### Irreducible configurations -/
-
-/-- Gauge transformations preserve the reducible configurations, those with zero spinor. -/
-@[simp]
-theorem smul_snd_eq_zero_iff {g : SobolevGaugeGroup A s}
-    {p : B.sobolevSpace s × C.sobolevSpace s} : (g • p).2 = 0 ↔ p.2 = 0 := by
-  have key (g : SobolevGaugeGroup A s) (p : B.sobolevSpace s × C.sobolevSpace s) (hp : p.2 = 0) :
-      (g • p).2 = 0 := by
-    obtain ⟨v, f, rfl⟩ := exists_eq_ofSmooth_mul_exp g
-    simp only [mul_smul, exp_smul, ofSmooth_smul, sobolevCircleTransform_apply,
-      sobolevGaugeTransform_apply, hp, ContinuousLinearMap.affineExp_zero_right, map_zero]
-  exact ⟨fun h ↦ by simpa using key g⁻¹ _ h, key g p⟩
-
-variable (A B s C) in
-/-- **The irreducible configurations** of class `H^s`, those with nonzero spinor, as a subset
-invariant under the gauge group. -/
-def irreducibleConfigurations :
-    SubMulAction (SobolevGaugeGroup A s) (B.sobolevSpace s × C.sobolevSpace s) where
-  carrier := {p | p.2 ≠ 0}
-  smul_mem' _ _ hp := smul_snd_eq_zero_iff.not.2 hp
-
-/-- A configuration is irreducible when its spinor is not zero. -/
-@[simp]
-theorem mem_irreducibleConfigurations {p : B.sobolevSpace s × C.sobolevSpace s} :
-    p ∈ irreducibleConfigurations A B s C ↔ p.2 ≠ 0 :=
-  Iff.rfl
-
-/-- The irreducible configurations are open. -/
-theorem isOpen_irreducibleConfigurations :
-    IsOpen (irreducibleConfigurations A B s C : Set (B.sobolevSpace s × C.sobolevSpace s)) :=
-  isOpen_ne.preimage continuous_snd
 
 end SobolevGaugeGroup
 
@@ -230,12 +174,13 @@ theorem stabilizer_eq_range_const {p : B.sobolevSpace s × C.sobolevSpace s} (hp
       ← hp]
 
 /-- The gauge group acts freely on the irreducible configurations. -/
-theorem stabilizer_irreducibleConfigurations_eq_bot (p : irreducibleConfigurations A B s C) :
+theorem stabilizer_irreducibleConfigurations_eq_bot (p : irreducibleConfigurations A s B C) :
     MulAction.stabilizer (SobolevGaugeGroup A s) p = ⊥ := by
-  rw [SubMulAction.stabilizer_of_subMul, stabilizer_eq_bot p.property]
+  rw [SubMulAction.stabilizer_of_subMul,
+    stabilizer_eq_bot (mem_irreducibleConfigurations.1 p.property)]
 
 /-- **The gauge group acts properly on the irreducible configurations.** -/
-instance : ProperSMul (SobolevGaugeGroup A s) (irreducibleConfigurations A B s C) :=
+instance : ProperSMul (SobolevGaugeGroup A s) (irreducibleConfigurations A s B C) :=
   Topology.IsEmbedding.subtypeVal.properSMul fun _ _ ↦ rfl
 
 end SobolevGaugeGroup
