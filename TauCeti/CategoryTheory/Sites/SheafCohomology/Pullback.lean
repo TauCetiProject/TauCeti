@@ -41,6 +41,8 @@ formalised here.) In degree zero it is restriction of global sections:
   naturality in the coefficient sheaf, the identity, composition, and compatibility with the
   connecting homomorphisms of a short exact sequence and its image under `pb`, also followed by
   a morphism of short exact sequences.
+* `CategoryTheory.Sheaf.H.map_pullback_map`: naturality of the pullback followed by coefficient
+  maps, for a commuting square `pb α ≫ φ₂ = φ₁ ≫ β`.
 * `CategoryTheory.Sheaf.H.map_app_pullback`: a natural transformation `τ : pb ⟶ pb'` applied
   after the pullback along `pb` gives the pullback along `pb'`.
 * `CategoryTheory.Sheaf.H.map_sheafPullbackId'_hom_app_pullback`: pullback along an endofunctor
@@ -130,6 +132,16 @@ lemma pullback_naturality {G₁ G₂ : Sheaf J AddCommGrpCat.{w}} (f : G₁ ⟶ 
     (x : H G₁ n) :
     pullback pb c G₂ n (H.map f n x) = H.map (pb.map f) n (pullback pb c G₁ n x) := by
   simp [pullback_apply, H.map_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
+
+/-- The pullback followed by coefficient maps is natural in commuting squares: for
+`pb α ≫ φ₂ = φ₁ ≫ β`, pulling back along `pb` and applying `φ₂` after `α` is pulling back and
+applying `φ₁` and then `β`. -/
+lemma map_pullback_map {G₁ G₂ : Sheaf J AddCommGrpCat.{w}} {F₁ F₂ : Sheaf K AddCommGrpCat.{w}}
+    (α : G₁ ⟶ G₂) (β : F₁ ⟶ F₂) (φ₁ : pb.obj G₁ ⟶ F₁) (φ₂ : pb.obj G₂ ⟶ F₂)
+    (h : pb.map α ≫ φ₂ = φ₁ ≫ β) {n : ℕ} (x : H G₁ n) :
+    H.map φ₂ n (pullback pb c G₂ n (H.map α n x)) =
+      H.map β n (H.map φ₁ n (pullback pb c G₁ n x)) := by
+  rw [pullback_naturality, ← H.map_comp_apply, ← H.map_comp_apply, h]
 
 /-- The map on coefficients induced by a natural transformation `τ : pb ⟶ pb'`, applied after the
 pullback along `pb`, is the pullback along `pb'` for the comparison `c ≫ τ.app ℤ_J`. -/
