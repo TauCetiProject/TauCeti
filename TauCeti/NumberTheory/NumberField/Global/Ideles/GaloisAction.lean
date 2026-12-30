@@ -67,6 +67,8 @@ from that of the `S`-ideles and the `S`-units.
   one finite place to an idele concentrated at the image of this place.
 * `IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion`: the decomposition
   group of `w` acts on the ideles concentrated at `w` as the Galois group of `L_w/K_v`.
+* `NumberField.IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion`: the same for the idele
+  classes concentrated at `w`.
 * `IsDedekindDomain.HeightOneSpectrum.eq_one_of_forall_smul_ofAdicCompletion_eq`: only the identity
   of `L/K` fixes all the idele classes concentrated at `w`.
 * `TauCeti.GlobalNumberFields.ideleClassEquiv_smul`: transport of idele classes along a
@@ -306,6 +308,21 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_smul_ofAdicC
   exact congrArg _ (Units.ext
     (decompositionHom_apply_eq_adicCompletionCongr g (u : w.adicCompletion L)).symm)
 
+open scoped AdicCompletionExtension in
+/-- **The decomposition group acts on the idele classes concentrated at `w` through `L_w`.** The
+idele-class form of `IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion`. -/
+theorem _root_.NumberField.IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion
+    [NumberField K] [IsGalois K L] {v : HeightOneSpectrum (𝓞 K)} (w : HeightOneSpectrum (𝓞 L))
+    [w.asIdeal.LiesOver v.asIdeal]
+    (σ : w.adicCompletion L ≃ₐ[v.adicCompletion K] w.adicCompletion L)
+    (u : (w.adicCompletion L)ˣ) :
+    (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) σ •
+        IdeleClassGroup.ofAdicCompletion (𝓞 L) L w u =
+      IdeleClassGroup.ofAdicCompletion (𝓞 L) L w (σ • u) := by
+  rw [IdeleClassGroup.ofAdicCompletion_apply, ideleClass_smul_mk,
+    HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion w σ u,
+    IdeleClassGroup.ofAdicCompletion_apply]
+
 /-- **The Galois action on the idele classes concentrated at one place is faithful**: an
 automorphism `σ` of `L/K` that fixes the classes of all the ideles concentrated at `w` is the
 identity. -/
@@ -313,6 +330,7 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.eq_one_of_forall_smul_ofAdicCo
     (w : HeightOneSpectrum (𝓞 L)) (σ : L ≃ₐ[K] L)
     (hσ : ∀ u, σ • IdeleClassGroup.ofAdicCompletion (𝓞 L) L w u =
       IdeleClassGroup.ofAdicCompletion (𝓞 L) L w u) : σ = 1 := by
+  simp only [IdeleClassGroup.ofAdicCompletion_apply, ideleClass_smul_mk] at hσ
   have h := valuation_apply_eq_of_asIdeal_eq_smul σ (asIdeal_smul σ w)
   -- The idele with component `x ∈ Lˣ` at `w` has at `σ w` both the coordinate `σ x` and its own.
   have hx (x : Lˣ) : (algebraMap L ((σ • w).adicCompletion L) (σ x)) =

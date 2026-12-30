@@ -159,6 +159,7 @@ theorem subsingleton_groupCohomology_one_ideleClassRep (L : Type) [Field L] [Num
   (subsingleton_groupCohomology_ideleClassRep_iff_subsingleton_H 1).2
     (subsingleton_h1_globalFormation _)
 
+omit [NumberField K] in
 /-- **`H¹` of the idele classes for a subgroup of the automorphism group.** `H¹(Γ, C_L) = 0` for
 every group `Γ` that acts on the idele classes of a number field `L` through an injective
 homomorphism `q : Γ → Aut(L/K)`: the extension `L` of the fixed field of `q(Γ)` is Galois with group
@@ -168,6 +169,9 @@ theorem subsingleton_groupCohomology_one_ideleClassGroup_of_injective {L : Type}
     [MulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)] {q : Γ →* (L ≃ₐ[K] L)}
     (hq : Function.Injective q) (hact : ∀ (γ : Γ) (c : IdeleClassGroup (𝓞 L) L), γ • c = q γ • c) :
     Subsingleton (groupCohomology (Rep.ofMulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)) 1) := by
+  -- `K` is a number field, being a subfield of `L`.
+  have : CharZero K := (algebraMap K L).charZero_iff (algebraMap K L).injective |>.2 inferInstance
+  have : NumberField K := { to_finiteDimensional := .left ℚ K L }
   let F := fixedField q.range
   -- `Aut(L/F)` acts on the idele classes of `L` as `Aut(L/K)` does: by transport of adeles.
   obtain ⟨e, he⟩ : ∃ e : Γ ≃* (L ≃ₐ[F] L), ∀ γ (c : IdeleClassGroup (𝓞 L) L), γ • c = e γ • c := by
@@ -175,11 +179,12 @@ theorem subsingleton_groupCohomology_one_ideleClassGroup_of_injective {L : Type}
     let σ : L ≃ₐ[F] L := subgroupEquivAlgEquiv q.range (MonoidHom.ofInjective hq γ)
     have hσ : (q γ).toRingEquiv = σ.toRingEquiv := RingEquiv.ext fun x ↦
       (congrFun (coe_subgroupEquivAlgEquiv_apply _ (MonoidHom.ofInjective hq γ)) x).symm
+    have hs (a : IdeleGroup (𝓞 L) L) : q γ • a = σ • a := by
+      rw [idele_smul_eq_unitsMap_adeleEquiv, idele_smul_eq_unitsMap_adeleEquiv, hσ]
     obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
-    refine (hact γ _).trans (congrArg (QuotientGroup.mk' _) ?_)
-    have h := idele_smul_eq_unitsMap_adeleEquiv (q γ) a
-    rw [hσ] at h
-    exact h.trans (idele_smul_eq_unitsMap_adeleEquiv σ a).symm
+    rw [hact, ideleClass_smul_mk, hs, ← ideleClass_smul_mk]
+    -- The composite of the two equivalences sends `γ` to `σ` by definition.
+    rfl
   have := subsingleton_groupCohomology_one_ideleClassRep F L
   let φ := Rep.resOfMulDistribMulActionHom (M := IdeleClassGroup (𝓞 L) L) e.toMonoidHom he
   have hφ : Function.Bijective φ.hom := by

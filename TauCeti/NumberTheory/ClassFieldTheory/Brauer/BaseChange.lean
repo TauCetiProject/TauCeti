@@ -113,7 +113,7 @@ theorem brBaseChange_apply (τ : SeparableClosure K →ₐ[K] SeparableClosure L
 /-- Base change along the trivial extension `K/K` is the identity. -/
 @[simp]
 theorem brBaseChange_self (x : Br K) : brBaseChange K K x = x := by
-  rw [brBaseChange_apply K K (AlgHom.id K _), 
+  rw [brBaseChange_apply K K (AlgHom.id K _),
     explicitMap2_absoluteGaloisGroupMap_id _ _ unitsCoeffBaseChange_id, AddMonoidHom.id_apply,
     AddEquiv.apply_symm_apply]
 

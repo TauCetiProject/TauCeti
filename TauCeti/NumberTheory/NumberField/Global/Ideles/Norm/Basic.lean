@@ -186,6 +186,7 @@ idele concentrated at `v` with that component. -/
 theorem NumberField.IdeleClassGroup.ofAdicCompletion_injective [NumberField K]
     (v : HeightOneSpectrum R) : Function.Injective (IdeleClassGroup.ofAdicCompletion R K v) := by
   intro u u' h
+  simp only [IdeleClassGroup.ofAdicCompletion_apply] at h
   have h' := IdeleGroup.eq_of_mk_eq_of_fst_eq h (by simp only [IdeleGroup.ofAdicCompletion_fst])
   rw [← v.ideleFiniteCoord_ofAdicCompletion_self u, h', v.ideleFiniteCoord_ofAdicCompletion_self]
 

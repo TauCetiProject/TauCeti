@@ -90,8 +90,9 @@ private theorem exists_relativeLocalWeilMap :
   let l : (w.adicCompletion L)ˣ →*[Gal(w.adicCompletion L/v.adicCompletion K)]
       IdeleClassGroup (𝓞 L) L :=
     { IdeleClassGroup.ofAdicCompletion (𝓞 L) L w with
-      map_smul' := fun σ b ↦ congrArg (QuotientGroup.mk' _)
-        (HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion w σ b).symm }
+      -- `σ` acts on `C_L` as `q σ` by the definition of `MulDistribMulAction.compHom`.
+      map_smul' := fun σ b ↦
+        (IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion w σ b).symm }
   let σ := normalizeSection
     (relativeLocalWeilExtension (v.adicCompletion K) (w.adicCompletion L)).surjInvRightHom
   let τ := normalizeSection (relativeGlobalWeilExtension K L).surjInvRightHom
@@ -148,8 +149,7 @@ theorem rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq
   -- `Gal(L/K)` is determined by its action on them.
   refine (inv_mul_eq_one.1 (w.eq_one_of_forall_smul_ofAdicCompletion_eq _ fun b ↦ ?_)).symm
   rw [mul_smul, inv_smul_eq_iff]
-  refine Eq.trans ?_ (congrArg (QuotientGroup.mk' _)
-    (HeightOneSpectrum.restrictNormalHom_smul_ofAdicCompletion w _ b).symm)
+  refine Eq.trans ?_ (IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion w _ b).symm
   refine (relativeGlobalWeilExtension K L).inl_injective ?_
   rw [← GroupExtension.inducesAction_iff.1 (inducesAction_relativeGlobalWeilExtension K L),
     GroupExtension.inl_conjAct_comm, ← hφ, ← map_mul, ← map_inv, ← map_mul,

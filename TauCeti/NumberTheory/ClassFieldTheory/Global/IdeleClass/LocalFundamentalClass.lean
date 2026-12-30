@@ -95,9 +95,9 @@ private theorem coe_ideleClassLevel_smul (g : AbsoluteGaloisGroup K) (σ : L ≃
         (globalFormation K).toRep.ρ g (ideleClassLevel M ι hM (.ofMul c) :
           (globalFormation K).level M.top) := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
-  refine (coe_ideleClassLevel_mk M ι hM (σ • a)).trans ?_
-  rw [coe_ideleClassLevel_mk, ← ideleClassCoeffEquivGlobalFormation_smul, ← map_smul,
-    smul_ideleCoeffOfAlgHom ι g σ hσ, idele_smul_def]
+  rw [ideleClass_smul_mk, coe_ideleClassLevel_mk, coe_ideleClassLevel_mk,
+    ← ideleClassCoeffEquivGlobalFormation_smul, ← map_smul, smul_ideleCoeffOfAlgHom ι g σ hσ,
+    idele_smul_def]
 
 variable {Γ : Type} [Group Γ] [MulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)]
   (q : Γ →* (L ≃ₐ[K] L)) (hq : ∀ (γ : Γ) (c : IdeleClassGroup (𝓞 L) L), γ • c = q γ • c)
@@ -219,7 +219,7 @@ private theorem ideleSumLocalInv_map_unitsLevelHom
     (x : groupCohomology (Rep.ofMulDistribMulAction Gal(w.adicCompletion L/v.adicCompletion K)
       (w.adicCompletion L)ˣ) 2) :
     ideleSumLocalInv K M (groupCohomology.map p (unitsLevelHom w M ι hM p hp) 2 x) =
-      unitsInv (v.adicCompletion K) (w.adicCompletion L) x := by
+      localUnitsInv (v.adicCompletion K) (w.adicCompletion L) x := by
   let τ' : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K) :=
     IsSepClosed.lift
   obtain ⟨τ, hτ⟩ : ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
@@ -263,7 +263,7 @@ private theorem ideleSumLocalInv_map_unitsLevelHom
     exact congrArg₂ (fun σ σ' ↦ τ' ((Additive.toMul (c (σ, σ')) : (w.adicCompletion L)ˣ) :
       w.adicCompletion L)) (hpg g) (hpg h)
   · refine (subgroupInvMap_explicitRes2 _ _ _ _).trans ?_
-    rw [Subgroup.index_eq_one.2 htop, one_smul, unitsInv_eq τ', relBrInfl_H2π]
+    rw [Subgroup.index_eq_one.2 htop, one_smul, localUnitsInv_eq τ', relBrInfl_H2π]
 
 /-- On the cohomology of `L_wˣ`, the map `L_wˣ → C_L` followed by `ideleClassLevelHom` factors
 through the ideles: both send a unit to the class of the idele of `L` concentrated at `w`. -/
@@ -282,9 +282,10 @@ private theorem map_ideleClassLevelHom_map_toRepHom
       ideleToClassH2 K M (groupCohomology.map p (unitsLevelHom w M ι hM p hp) 2 x) := by
   have hl' (b : Additive (w.adicCompletion L)ˣ) :
       (l.toRepHom (M := (w.adicCompletion L)ˣ) (N := IdeleClassGroup (𝓞 L) L)).hom b =
-        .ofMul (IdeleClassGroup.ofAdicCompletion (𝓞 L) L w b.toMul) :=
+        .ofMul (IdeleGroup.ofAdicCompletion (𝓞 L) L w b.toMul : IdeleClassGroup (𝓞 L) L) :=
     (MulDistribMulActionHom.toRepHom_hom_apply (N := IdeleClassGroup (𝓞 L) L) l b).trans
-      (congrArg Additive.ofMul (hl b.toMul))
+      (congrArg Additive.ofMul
+        ((hl b.toMul).trans (IdeleClassGroup.ofAdicCompletion_apply _ _ _ _)))
   rw [ideleToClassH2_apply, ← ModuleCat.comp_apply, ← ModuleCat.comp_apply,
     ← groupCohomology.map_comp, ← groupCohomology.map_comp]
   refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
@@ -429,7 +430,7 @@ theorem map_unitsFundamentalClass_eq_map_ideleClassFundamentalClass
     refine ((globalClassFormation K).eq_fundamentalClass_iff _).2 ?_
     rw [map_ideleClassLevelHom_map_toRepHom w M ι hM p hp hq l hl, globalClassFormation_inv,
       globalInv_ideleToClassH2, ideleSumLocalInv_map_unitsLevelHom w M ι hM p hp hground,
-      unitsInv_unitsFundamentalClass, NormalLayer.degree_eq_natCard_gal,
+      localUnitsInv_unitsFundamentalClass, NormalLayer.degree_eq_natCard_gal,
       Nat.card_congr (Equiv.ofBijective p hpb), IsGalois.card_aut_eq_finrank]
   · -- On the right, restriction to `Gal(L_w/K_v)` is the restriction to the layer `M`.
     have hres (c : Additive (IdeleClassGroup (𝓞 L) L)) :
