@@ -40,6 +40,7 @@ so `C r` is a prime element exactly when `r` is, as in one variable (`PowerSerie
   in `R`.
 * `MvPowerSeries.X_dvd_C_iff`: a variable divides a constant `C r` only when `r = 0`.
 * `MvPowerSeries.isUnit_C_add_X_iff`: `C r + X i` is a unit if and only if `r` is.
+* `MvPowerSeries.C_add_X_ne_zero`: over a nontrivial ring, `C r + X i` is nonzero.
 -/
 
 public section
@@ -104,5 +105,12 @@ theorem prime_C_iff {R : Type*} [CommRing R] {r : R} :
 @[simp] theorem isUnit_C_add_X_iff {R : Type*} [Ring R] {r : R} {i : σ} :
     IsUnit (C r + X i : MvPowerSeries σ R) ↔ IsUnit r := by
   simp [isUnit_iff_constantCoeff]
+
+/-- Over a nontrivial ring, the power series `C r + X i` is nonzero: its coefficient of `X i` is
+`1`. -/
+theorem C_add_X_ne_zero [Nontrivial R] (r : R) (i : σ) : (C r + X i : MvPowerSeries σ R) ≠ 0 :=
+  fun h ↦ by
+    classical
+    simpa [coeff_C] using congrArg (coeff (Finsupp.single i 1)) h
 
 end MvPowerSeries

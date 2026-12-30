@@ -318,11 +318,15 @@ theorem map_ideal (w : Shape) (a p : O) :
   rw [ideal_def, ideal_def, Ideal.map_span, ← Set.range_comp]
   simp [Function.comp_def]
 
+/-- Along a local homomorphism `f`, the `(2,1)` component ideal with constants `a`, `p` extends to
+the one with constants `f a`, `f p`. -/
 theorem map_componentIdeal21 (w : Shape) (a p : O) :
     Ideal.map (MvPolynomial.map f) (componentIdeal21 w a p) = componentIdeal21 w (f a) (f p) := by
   rw [componentIdeal21_def, componentIdeal21_def, Ideal.map_sup, map_ideal, Ideal.map_span,
     Set.image_singleton, map_factor21]
 
+/-- Along a local homomorphism `f`, the `(3,0)` component ideal with constants `a`, `p` extends to
+the one with constants `f a`, `f p`. -/
 theorem map_componentIdeal30 (w : Shape) (a p : O) :
     Ideal.map (MvPolynomial.map f) (componentIdeal30 w a p) = componentIdeal30 w (f a) (f p) := by
   rw [componentIdeal30_def, componentIdeal30_def, Ideal.map_sup, map_ideal, Ideal.map_span,

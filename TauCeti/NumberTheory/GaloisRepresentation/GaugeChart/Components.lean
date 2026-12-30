@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.GaugeChart.PowerSeries
 public import TauCeti.RingTheory.MvPowerSeries.BaseChange
 import TauCeti.RingTheory.KrullDimension.PowerSeries
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 
 /-!
@@ -87,12 +88,6 @@ private theorem constantCoeff_toFreeMvPowerSeries_factor30_mem [IsLocalRing O]
     (hp : p ∈ maximalIdeal O) :
     constantCoeff (toFreeMvPowerSeries u₀ d₀ (factor30 w a p)) ∈ maximalIdeal O := by
   cases w <;> simp [hp, algebraMap_apply, Ideal.mul_mem_left, -mem_maximalIdeal]
-
-/-- A starred coordinate `C c + X i` is a nonzero series. -/
-private theorem C_add_X_ne_zero [Nontrivial O] (c : O) (i : FreeParam) :
-    (C c + X i : MvPowerSeries FreeParam O) ≠ 0 := fun h ↦ by
-  classical
-  simpa [coeff_C] using congrArg (coeff (Finsupp.single i 1)) h
 
 /-- Over a domain, the factor `factor21` is nonzero in the four free parameters. -/
 private theorem toFreeMvPowerSeries_factor21_ne_zero [IsDomain O] :

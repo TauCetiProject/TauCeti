@@ -299,7 +299,7 @@ variable {O' : Type*} [CommRing O'] (f : O →+* O')
 
 /-- Mapping the coefficients of the power series chart along `f` is the power series chart of the
 mapped polynomial, with the mapped residual values. -/
-theorem map_toMvPowerSeries (u₀ d₀ : O) (g : MvPolynomial Param O) :
+@[simp] theorem map_toMvPowerSeries (u₀ d₀ : O) (g : MvPolynomial Param O) :
     MvPowerSeries.map f (toMvPowerSeries u₀ d₀ g) =
       toMvPowerSeries (f u₀) (f d₀) (MvPolynomial.map f g) := by
   induction g using MvPolynomial.induction_on with
@@ -321,18 +321,22 @@ private theorem map_seriesIdeal_aux (u₀ d₀ : O) (I : Ideal (MvPolynomial Par
 variable [IsLocalHom f] (w : Shape) (a p u₀ d₀ : O)
 
 /-- Along a local homomorphism `f`, the power series chart ideal extends to the power series chart
-ideal with constant `f a`, of `f p`, and with the residual values `f u₀` and `f d₀`. -/
+ideal with constant `f a`, `p` replaced by `f p`, and the residual values `f u₀` and `f d₀`. -/
 theorem map_seriesIdeal :
     Ideal.map (MvPowerSeries.map f) (seriesIdeal w a p u₀ d₀) =
       seriesIdeal w (f a) (f p) (f u₀) (f d₀) := by
   rw [seriesIdeal_def, map_seriesIdeal_aux, map_ideal, seriesIdeal_def]
 
+/-- Along a local homomorphism `f`, the `(2,1)` component ideal of the power series chart extends
+to the one with constants `f a`, `f p` and residual values `f u₀`, `f d₀`. -/
 theorem map_seriesComponentIdeal21 :
     Ideal.map (MvPowerSeries.map f) (seriesComponentIdeal21 w a p u₀ d₀) =
       seriesComponentIdeal21 w (f a) (f p) (f u₀) (f d₀) := by
   rw [seriesComponentIdeal21_def, map_seriesIdeal_aux, map_componentIdeal21,
     seriesComponentIdeal21_def]
 
+/-- Along a local homomorphism `f`, the `(3,0)` component ideal of the power series chart extends
+to the one with constants `f a`, `f p` and residual values `f u₀`, `f d₀`. -/
 theorem map_seriesComponentIdeal30 :
     Ideal.map (MvPowerSeries.map f) (seriesComponentIdeal30 w a p u₀ d₀) =
       seriesComponentIdeal30 w (f a) (f p) (f u₀) (f d₀) := by
