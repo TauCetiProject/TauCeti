@@ -31,7 +31,8 @@ Every `U_k`-linear map between type-1 modules is graded
 isomorphism, and it is additive on short exact sequences of `U_k`-linear maps.
 
 When `U_k` is a Hopf algebra (`IsIntegralFormTensorSeparated D k`), the character is multiplicative,
-`ch (M ⊗ N) = ch M * ch N` for the action through the coproduct, and the character of the dual
+`ch (M ⊗ N) = ch M * ch N` for the action through the coproduct, with unit the character `1` of the
+trivial module, and the character of the dual
 `M*`, with the action through the antipode or through its inverse, is obtained from `ch M` by
 `[μ] ↦ [-μ]`. These hold for every grading of `M ⊗ N` and of `M*` that satisfies the weight laws.
 
@@ -43,6 +44,7 @@ When `U_k` is a Hopf algebra (`IsIntegralFormTensorSeparated D k`), the characte
 * `SatisfiesWeightLaws.formalCharacter_submodule_add_quotient`: additivity for a `U_k`-submodule
   and the quotient by it.
 * `SatisfiesWeightLaws.formalCharacter_tensor`: multiplicativity, `ch (M ⊗ N) = ch M * ch N`.
+* `SatisfiesWeightLaws.formalCharacter_trivial`: the trivial module has character `1`.
 * `SatisfiesWeightLaws.formalCharacter_dual`, `SatisfiesWeightLaws.formalCharacter_leftDual`: the
   character of the dual is the image of `ch M` under `[μ] ↦ [-μ]`.
 * `SatisfiesWeightLaws.trace_specializedK` evaluates the character along a coweight to compute
@@ -136,6 +138,14 @@ theorem SatisfiesWeightLaws.formalCharacter_tensor (hG : SatisfiesWeightLaws D M
     J.formalCharacter = G.formalCharacter * H.formalCharacter := by
   rw [hJ.formalCharacter_congr (hG.tensorProduct hH) (LinearEquiv.refl _ _),
     InternalGrading.formalCharacter_map, InternalGrading.formalCharacter_tensorProduct]
+
+/-- **The character of the trivial module is `1`**, for any grading of it that satisfies the weight
+laws: the trivial module is one-dimensional, of weight `0`. -/
+theorem SatisfiesWeightLaws.formalCharacter_trivial {J : InternalGrading k (Trivial k 𝒰) X}
+    (hJ : SatisfiesWeightLaws D _ J.piece) : J.formalCharacter = 1 := by
+  rw [hJ.formalCharacter_congr satisfiesWeightLaws_trivial (LinearEquiv.refl _ _),
+    InternalGrading.formalCharacter_concentrated, (trivialEquiv k 𝒰).finrank_eq,
+    Module.finrank_self, Nat.cast_one, one_def]
 
 /-- **The character of the dual** of a finite-dimensional type-1 module, with the action of `U_k`
 through the antipode, is obtained from `ch M` by `[μ] ↦ [-μ]`, for any grading of the dual that
