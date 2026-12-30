@@ -44,6 +44,8 @@ the same localizations there (`TauCeti.MarkedIdeal.map_ideal_eq_map_of_not_le`) 
 
 ## Main results
 
+* `TauCeti.MarkedIdeal.mem_cosupport_companion_iff_le_orderAt`: `p` lies in the cosupport of the
+  companion exactly when `N` has order at least `c` and `M` has order at least `b - c` at `p`.
 * `TauCeti.MarkedIdeal.cosupport_companion_subset`: the cosupport of the companion lies in that
   of `(I, b)`.
 * `TauCeti.MarkedIdeal.cosupport_companion`: the cosupport of the companion is the locus of the
@@ -119,29 +121,25 @@ theorem companion_mark_of_le (h : P.mark ≤ c) : (P.companion M N c).mark = c :
 variable {P M N c} {p : PrimeSpectrum R}
   [NoZeroDivisors (maximalIdeal (Localization.AtPrime p.asIdeal)).AssociatedGraded]
 
-/-- At a prime of the cosupport of the companion, the residual factor `N` has order at least
-`c`. -/
-theorem natCast_le_orderAt_of_mem_cosupport_companion
-    (hp : p ∈ (P.companion M N c).cosupport) : (c : ℕ∞) ≤ N.orderAt p := by
+/-- At a prime whose local ring has an associated graded ring without zero divisors, `p` lies in the
+cosupport of the companion exactly when `N` has order at least `c` and `M` has order at least
+`b - c` at `p`. The subtraction is truncated, so for `b ≤ c` the condition on `M` is trivial. -/
+theorem mem_cosupport_companion_iff_le_orderAt :
+    p ∈ (P.companion M N c).cosupport ↔
+      (c : ℕ∞) ≤ N.orderAt p ∧ ((P.mark - c : ℕ) : ℕ∞) ≤ M.orderAt p := by
   rcases lt_or_ge c P.mark with h | h
-  · rw [companion_of_lt P M N c h, mem_cosupport_sum_iff, mem_cosupport_iff] at hp
-    exact hp.1
-  · rwa [companion_of_le P M N c h, mem_cosupport_iff] at hp
+  · rw [companion_of_lt P M N c h, mem_cosupport_sum_iff, mem_cosupport_iff, mem_cosupport_iff]
+  · simp [companion_of_le P M N c h, mem_cosupport_iff, Nat.sub_eq_zero_of_le h]
 
 /-- A prime of the cosupport of the companion of `(M N, b)` lies in the cosupport of `(M N, b)`,
 at a prime whose local ring has an associated graded ring without zero divisors. -/
 theorem mem_cosupport_of_mem_cosupport_companion (hI : P.ideal = M * N)
     (hp : p ∈ (P.companion M N c).cosupport) : p ∈ P.cosupport := by
+  obtain ⟨hN, hM⟩ := mem_cosupport_companion_iff_le_orderAt.1 hp
   rw [mem_cosupport_iff, hI]
-  refine le_trans ?_ (orderAt_add_le_orderAt_mul M N p)
-  have hN := natCast_le_orderAt_of_mem_cosupport_companion hp
-  rcases lt_or_ge c P.mark with h | h
-  · rw [companion_of_lt P M N c h, mem_cosupport_sum_iff, mem_cosupport_iff,
-      mem_cosupport_iff] at hp
-    calc (P.mark : ℕ∞) = ((P.mark - c : ℕ) : ℕ∞) + c := by
-          rw [← Nat.cast_add, Nat.sub_add_cancel h.le]
-      _ ≤ M.orderAt p + N.orderAt p := add_le_add hp.2 hN
-  · exact (Nat.cast_le.2 h).trans (hN.trans le_add_self)
+  calc (P.mark : ℕ∞) ≤ ((P.mark - c : ℕ) : ℕ∞) + c := by exact_mod_cast le_tsub_add
+    _ ≤ M.orderAt p + N.orderAt p := add_le_add hM hN
+    _ ≤ (M * N).orderAt p := orderAt_add_le_orderAt_mul M N p
 
 /-- At a prime whose local ring has an associated graded ring without zero divisors, if `N` has
 order at most `c` at `p` whenever `p` lies in the cosupport of `(M N, b)`, then `p` lies in the
@@ -152,15 +150,11 @@ theorem mem_cosupport_companion_iff (hI : P.ideal = M * N)
     p ∈ (P.companion M N c).cosupport ↔ p ∈ P.cosupport ∧ N.orderAt p = c := by
   refine ⟨fun hp ↦ ?_, fun ⟨hP, hNc⟩ ↦ ?_⟩
   · have hP := mem_cosupport_of_mem_cosupport_companion hI hp
-    exact ⟨hP, le_antisymm (hN hP) (natCast_le_orderAt_of_mem_cosupport_companion hp)⟩
-  rcases lt_or_ge c P.mark with h | h
-  · rw [companion_of_lt P M N c h, mem_cosupport_sum_iff, mem_cosupport_iff, mem_cosupport_iff]
-    refine ⟨hNc.ge, ?_⟩
-    rw [mem_cosupport_iff, hI, orderAt_mul, hNc] at hP
+    exact ⟨hP, (hN hP).antisymm (mem_cosupport_companion_iff_le_orderAt.1 hp).1⟩
+  · rw [mem_cosupport_iff, hI, orderAt_mul, hNc] at hP
+    refine mem_cosupport_companion_iff_le_orderAt.2 ⟨hNc.ge, ?_⟩
     rw [ENat.natCast_sub]
     exact tsub_le_iff_right.2 hP
-  · rw [companion_of_le P M N c h, mem_cosupport_iff]
-    exact hNc.ge
 
 /-- At a prime whose local ring has an associated graded ring without zero divisors, if `N` has
 order at most `c` at `p` whenever `p` lies in the cosupport of `(M N, b)`, the companion has order
