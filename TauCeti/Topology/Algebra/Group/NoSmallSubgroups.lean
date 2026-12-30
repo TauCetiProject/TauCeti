@@ -242,10 +242,11 @@ theorem exists_le_ker_of_directed_of_hasNoSmallSubgroups
   have hN : f ⁻¹' U ∈ 𝓝ˢ (⋂ i, (K i : Set G)) := by
     refine mem_nhdsSet_iff_forall.2 fun x hx ↦ f.continuous.continuousAt.preimage_mem_nhds ?_
     have hx1 : f x = 1 := MonoidHom.mem_ker.mp (h (Subgroup.mem_iInf.2 (mem_iInter.1 hx)))
+    change U ∈ 𝓝 (f x)
     rwa [hx1]
   obtain ⟨i, hi⟩ := IsCompact.exists_subset_of_directed (V := fun i ↦ (K i : Set G)) hcomp
     hclosed hdir hN
-  refine ⟨i, Subgroup.map_eq_bot_iff.1 (hbot ((K i).map f.toMonoidHom) ?_)⟩
+  refine ⟨i, (Subgroup.map_eq_bot_iff _).1 (hbot ((K i).map f.toMonoidHom) ?_)⟩
   rintro _ ⟨x, hx, rfl⟩
   exact hi hx
 
