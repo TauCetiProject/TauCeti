@@ -19,13 +19,13 @@ import TauCeti.LinearAlgebra.BilinearForm.Null.Pair
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
-# Classification of integral alcove shifts in orthogonal and symplectic Lie algebras
+# Classification of small integral shifts in orthogonal and symplectic Lie algebras
 
 Let `(h, e, f)` be a zero-inclusive `sl₂` triple (`TauCeti.IsSl2TripleOrZero`) in the Lie algebra
 `skewAdjointLieSubalgebra B` of a nondegenerate symmetric or alternating form `B` on a
 finite-dimensional vector space `M` over a field `K` of characteristic zero. This file determines
 the elements `y` of the Lie algebra with the following properties
-(`TauCeti.IsIntegralAlcoveShift`):
+(`TauCeti.IsSmallIntegralShift`):
 
 * `y` lies in the derived algebra of the centralizer `𝔷` of the triple;
 * `y` is diagonalizable on `M` with integral eigenvalues;
@@ -36,7 +36,7 @@ lies in the interior of the union of the closed alcoves containing the origin.
 
 Let `U_n` be the space of primitive vectors of weight `n`, with the form `γ_n(u, v) = B(u, fⁿ v)`
 (`LinearMap.BilinForm.primitiveForm`). The dimension of `U_n` is the number of Jordan blocks of `e`
-of size `n + 1`. The answer (`TauCeti.isIntegralAlcoveShift_iff_exists_isHyperbolicShift`) is that
+of size `n + 1`. The answer (`TauCeti.isSmallIntegralShift_iff_exists_isHyperbolicShift`) is that
 these `y` are the hyperbolic shifts (`TauCeti.IsHyperbolicShift`) for the finite sets `J` such
 that `γ_n` is symmetric and `dim U_n ≥ 3` for all `n ∈ J`; the set `J` is determined by `y`
 (`TauCeti.IsHyperbolicShift.unique`). For alternating `B` the form `γ_n ≠ 0` is symmetric exactly
@@ -47,15 +47,15 @@ and the odd `j` of multiplicity at least three for the orthogonal one.
 This is the shape of the real parts `(h + y) / 2` of the extraneous points in the lists of Ciubotaru
 and Harris for the symplectic and spin groups: `y` is a sum of vectors `ε_j v_j` with
 `ε_j ∈ {0, 1}`, over the same sizes `j`. The comparison of weight multiplicities by which they
-exclude these points thus holds for every nonzero integral alcove shift
-(`TauCeti.IsIntegralAlcoveShift.exists_isGreatest_finrank_eigenspace_add_ne`).
+exclude these points thus holds for every nonzero small integral shift
+(`TauCeti.IsSmallIntegralShift.exists_isGreatest_finrank_eigenspace_add_ne`).
 
 ## Outline of the proof
 
 For `u, v ∈ U_n` let `T_n(u, v)` be the element of `𝔷` from
 `TauCeti/Algebra/Lie/Sl2/TripleOrZero/PrimitivePair.lean`, which maps `p ∈ U_n` to `γ_n(p, v) u -
-γ_n(u, p) v`. If `y u = a u` and `y v = b v`, then `⁅y, T_n(u, v)⁆ = (a + b) T_n(u, v)`. So for an
-integral alcove shift `y`, `T_n(u, v)` vanishes if `|a + b| ≥ 2`, and then `u` and `v` are
+γ_n(u, p) v`. If `y u = a u` and `y v = b v`, then `⁅y, T_n(u, v)⁆ = (a + b) T_n(u, v)`. So for a
+small integral shift `y`, `T_n(u, v)` vanishes if `|a + b| ≥ 2`, and then `u` and `v` are
 proportional or orthogonal to `U_n`. For alternating `γ_n`, the case `u = v` gives `y = 0` on `U_n`.
 For symmetric `γ_n` it leaves the eigenvalues `1` and `-1` once each, besides `0`, or the case that
 `U_n` is a hyperbolic plane. In a hyperbolic plane, `𝔷` acts by the abelian Lie algebra `so(2)`, so
@@ -68,20 +68,20 @@ derived algebra, and `y` is a linear combination of these `T_n(u, v)`.
 
 ## Main definitions
 
-* `TauCeti.IsIntegralAlcoveShift`: the conditions on `y` above.
+* `TauCeti.IsSmallIntegralShift`: the conditions on `y` above.
 
 ## Main results
 
-* `TauCeti.isIntegralAlcoveShift_iff_exists_isHyperbolicShift`: the classification.
-* `TauCeti.isIntegralAlcoveShift_iff_of_isAlt` and `TauCeti.isIntegralAlcoveShift_iff_of_isSymm`:
+* `TauCeti.isSmallIntegralShift_iff_exists_isHyperbolicShift`: the classification.
+* `TauCeti.isSmallIntegralShift_iff_of_isAlt` and `TauCeti.isSmallIntegralShift_iff_of_isSymm`:
   the symplectic and orthogonal cases in terms of the parity of `n`.
 * `TauCeti.IsHyperbolicShift.exists_primitiveForm_eq_one`: the eigenvectors of a hyperbolic shift
   for `1` and `-1` in `U_n` contain a hyperbolic pair for `γ_n`.
-* `TauCeti.IsIntegralAlcoveShift.exists_isGreatest_finrank_eigenspace_add_ne`: the greatest
+* `TauCeti.IsSmallIntegralShift.exists_isGreatest_finrank_eigenspace_add_ne`: the greatest
   integer at which the weight multiplicities of `h + y` and `h` differ, and the difference `1`.
-* `TauCeti.IsIntegralAlcoveShift.eq_zero_of_mapDomain_eq`: if these multiplicities are the row and
+* `TauCeti.IsSmallIntegralShift.eq_zero_of_mapDomain_eq`: if these multiplicities are the row and
   column margins of an array with rows symmetric about the diagonal, then `y = 0`.
-* `TauCeti.IsSl2TripleOrZero.exists_isIntegralAlcoveShift`: over a separably closed field, every
+* `TauCeti.IsSl2TripleOrZero.exists_isSmallIntegralShift`: over a separably closed field, every
   admissible `J` occurs.
 
 ## References
@@ -98,8 +98,8 @@ open LieModule Module LinearMap.BilinForm
 
 namespace TauCeti
 
-/-- **Integral alcove shifts.** For elements `e` and `f` of a Lie algebra `L` acting on `M`, an
-element `y` of `L` is an integral alcove shift if it lies in the derived algebra of the centralizer
+/-- **Small integral shifts.** For elements `e` and `f` of a Lie algebra `L` acting on `M`, an
+element `y` of `L` is a small integral shift if it lies in the derived algebra of the centralizer
 of `e` and `f`, is diagonalizable on `M` with integral eigenvalues, and every integral eigenvalue of
 `ad y` on the centralizer is `0`, `1` or `-1`. If `(h, e, f)` is a zero-inclusive triple, the
 centralizer of `e` and `f` is that of the triple.
@@ -109,7 +109,7 @@ triple is reductive, as for a triple in the orthogonal or symplectic Lie algebra
 form, then for `y` with the first two properties all eigenvalues of `ad y` on the centralizer are
 integers, and the last property says that the roots of the centralizer take values of absolute value
 less than `1` at `ν = y / 2`. -/
-structure IsIntegralAlcoveShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+structure IsSmallIntegralShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] (e f y : L) : Prop where
   /-- `y` lies in the derived algebra of the centralizer of `e` and `f`. -/
   mem_map_derivedSeries :
@@ -122,28 +122,22 @@ structure IsIntegralAlcoveShift (K M : Type*) {L : Type*} [Field K] [LieRing L] 
   eq_zero_of_lie_eq_zsmul (x : L) (hex : ⁅e, x⁆ = 0) (hfx : ⁅f, x⁆ = 0) (i : ℤ) (hi : 2 ≤ |i|)
     (hx : ⁅y, x⁆ = i • x) : x = 0
 
-/-- Membership in the centralizer of `e` and `f`, with the brackets in the other order. -/
-private theorem mem_lieAnnihilator_inf {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-    {e f x : L} : x ∈ lieAnnihilator K L e ⊓ lieAnnihilator K L f ↔ ⁅e, x⁆ = 0 ∧ ⁅f, x⁆ = 0 := by
-  rw [LieSubalgebra.mem_inf, mem_lieAnnihilator, mem_lieAnnihilator, ← lie_skew, neg_eq_zero,
-    ← lie_skew x f, neg_eq_zero]
-
-namespace IsIntegralAlcoveShift
+namespace IsSmallIntegralShift
 
 variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L] [AddCommGroup M] [Module K M]
   [LieRingModule L M] [LieModule K L M] {e f y : L}
 
-/-- An integral alcove shift commutes with the raising element. -/
-theorem lie_e (s : IsIntegralAlcoveShift K M e f y) : ⁅e, y⁆ = 0 := by
+/-- A small integral shift commutes with the raising element. -/
+theorem lie_e (s : IsSmallIntegralShift K M e f y) : ⁅e, y⁆ = 0 := by
   obtain ⟨z, -, rfl⟩ := s.mem_map_derivedSeries
-  exact (mem_lieAnnihilator_inf.mp z.property).1
+  exact (mem_lieAnnihilator_iff_lie_eq_zero K L).mp ((LieSubalgebra.mem_inf _ _ _).mp z.property).1
 
-/-- An integral alcove shift commutes with the lowering element. -/
-theorem lie_f (s : IsIntegralAlcoveShift K M e f y) : ⁅f, y⁆ = 0 := by
+/-- A small integral shift commutes with the lowering element. -/
+theorem lie_f (s : IsSmallIntegralShift K M e f y) : ⁅f, y⁆ = 0 := by
   obtain ⟨z, -, rfl⟩ := s.mem_map_derivedSeries
-  exact (mem_lieAnnihilator_inf.mp z.property).2
+  exact (mem_lieAnnihilator_iff_lie_eq_zero K L).mp ((LieSubalgebra.mem_inf _ _ _).mp z.property).2
 
-end IsIntegralAlcoveShift
+end IsSmallIntegralShift
 
 /-! ### Eigenvectors in the spaces of primitive vectors -/
 
@@ -246,11 +240,14 @@ private theorem exists_pair (hB : B.lieInvariant L) (t : IsSl2TripleOrZero h e f
 /-- If `U_n` is a hyperbolic plane, then the derived algebra of the centralizer kills its isotropic
 lines: they are stable under the centralizer, which thus acts on them by scalars. -/
 private theorem lie_eq_zero_of_le_span_pair (hB : B.lieInvariant L) (t : IsSl2TripleOrZero h e f)
-    (s : IsIntegralAlcoveShift K M e f y) (hs : (B.primitiveForm h e f n).IsSymm)
+    (s : IsSmallIntegralShift K M e f y) (hs : (B.primitiveForm h e f n).IsSymm)
     (hu : u ∈ primitives K M h e n) (huu : B u ((toEnd K L M f ^ n) u) = 0)
     (huv : B u ((toEnd K L M f ^ n) v) ≠ 0)
     (hle : primitives K M h e n ≤ Submodule.span K {u, v}) : ⁅y, u⁆ = 0 := by
-  have key {x : L} (hex : ⁅e, x⁆ = 0) (hfx : ⁅f, x⁆ = 0) : ∃ c : K, ⁅x, u⁆ = c • u := by
+  have key {x : L} (hx : x ∈ lieAnnihilator K L e ⊓ lieAnnihilator K L f) :
+      ∃ c : K, ⁅x, u⁆ = c • u := by
+    obtain ⟨hex, hfx⟩ := (LieSubalgebra.mem_inf _ _ _).mp hx
+    rw [mem_lieAnnihilator_iff_lie_eq_zero] at hex hfx
     have hxu := t.lie_mem_ker_toEnd_e_inf_eigenspace hex hfx hu
     obtain ⟨c, d, hcd⟩ := Submodule.mem_span_pair.mp (hle hxu)
     have h2 := apply_lie_self hB hs hfx hu hxu
@@ -263,10 +260,8 @@ private theorem lie_eq_zero_of_le_span_pair (hB : B.lieInvariant L) (t : IsSl2Tr
     (((toEnd K L M : L →ₗ[K] End K M).flip u) ∘ₗ
       (lieAnnihilator K L e ⊓ lieAnnihilator K L f).incl.toLinearMap) (fun a b ↦ ?_) hz
   · simpa using hker
-  · obtain ⟨hea, hfa⟩ := mem_lieAnnihilator_inf.mp a.property
-    obtain ⟨heb, hfb⟩ := mem_lieAnnihilator_inf.mp b.property
-    obtain ⟨c, hc⟩ := key hea hfa
-    obtain ⟨d, hd⟩ := key heb hfb
+  · obtain ⟨c, hc⟩ := key a.property
+    obtain ⟨d, hd⟩ := key b.property
     simp [hc, hd, smul_smul, mul_comm]
 
 /-! ### Hyperbolic shifts and the forms on the primitive vectors -/
@@ -393,7 +388,7 @@ private theorem IsHyperbolicShift.exists_lie_eq_zero_apply_ne_zero
       · obtain ⟨a, rfl⟩ := h2 p hp (by simpa using hyp)
         exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
     have := Submodule.finrank_mono hle
-    rw [finrank_span_pair_of_null (b := B.compl₂ (toEnd K L M f ^ n)) (by simpa using huu)
+    rw [finrank_span_pair_eq_two_of_null (b := B.compl₂ (toEnd K L M f ^ n)) (by simpa using huu)
       (by simp [huv])] at this
     omega
   -- By polarization the form `γ_n` vanishes on the kernel, so `w` is zero.
@@ -415,11 +410,11 @@ variable {K M : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [FiniteDimensional K M] {B : LinearMap.BilinForm K M} {h e f y : skewAdjointLieSubalgebra B}
   {n : ℕ} {u v w : M} {ε : K} {J : Finset ℕ}
 
-namespace IsIntegralAlcoveShift
+namespace IsSmallIntegralShift
 
-/-- Eigenvectors of an integral alcove shift in `U_n` whose eigenvalues add up to at least two in
+/-- Eigenvectors of a small integral shift in `U_n` whose eigenvalues add up to at least two in
 absolute value are proportional, or orthogonal to `U_n`: the operator `T_n(u, v)` vanishes. -/
-private theorem apply_smul_eq_apply_smul (s : IsIntegralAlcoveShift K M e f y)
+private theorem apply_smul_eq_apply_smul (s : IsSmallIntegralShift K M e f y)
     (hB : ∀ x y, B y x = ε * B x y) (t : IsSl2TripleOrZero h e f) (hu : u ∈ primitives K M h e n)
     (hv : v ∈ primitives K M h e n) {a b : ℤ} (hyu : ⁅y, u⁆ = (a : K) • u)
     (hyv : ⁅y, v⁆ = (b : K) • v) (hab : 2 ≤ |a + b|) (hw : w ∈ primitives K M h e n) :
@@ -431,8 +426,8 @@ private theorem apply_smul_eq_apply_smul (s : IsIntegralAlcoveShift K M e f y)
         simp [add_smul, Int.cast_smul_eq_zsmul]
   rw [← sub_eq_zero, ← t.skewAdjointOfPrimitivePair_lie hB hu.2 hv.2 hw, hT, zero_lie]
 
-/-- If `γ_n` is alternating, then an integral alcove shift kills `U_n`. -/
-private theorem lie_eq_zero_of_isAlt (s : IsIntegralAlcoveShift K M e f y)
+/-- If `γ_n` is alternating, then a small integral shift kills `U_n`. -/
+private theorem lie_eq_zero_of_isAlt (s : IsSmallIntegralShift K M e f y)
     (hB : ∀ x y, B y x = ε * B x y) (t : IsSl2TripleOrZero h e f)
     (hnd : (B.primitiveForm h e f n).Nondegenerate) (ha : (B.primitiveForm h e f n).IsAlt)
     (hw : w ∈ primitives K M h e n) : ⁅y, w⁆ = 0 := by
@@ -452,9 +447,9 @@ private theorem lie_eq_zero_of_isAlt (s : IsIntegralAlcoveShift K M e f y)
   have h3 := smul_left_injective K hu0 h1
   exact self_eq_neg.mp (h3.trans h2.symm)
 
-/-- If `γ_n` is symmetric and an integral alcove shift does not kill `U_n`, then it has there the
+/-- If `γ_n` is symmetric and a small integral shift does not kill `U_n`, then it has there the
 eigenvalues `1` and `-1` once each and `0` otherwise, and `dim U_n ≥ 3`. -/
-private theorem exists_pair_of_isSymm (s : IsIntegralAlcoveShift K M e f y)
+private theorem exists_pair_of_isSymm (s : IsSmallIntegralShift K M e f y)
     (hB : ∀ x y, B y x = ε * B x y) (t : IsSl2TripleOrZero h e f)
     (hnd : (B.primitiveForm h e f n).Nondegenerate) (hs : (B.primitiveForm h e f n).IsSymm)
     (hy : ∃ w ∈ primitives K M h e n, ⁅y, w⁆ ≠ 0) :
@@ -496,13 +491,13 @@ private theorem exists_pair_of_isSymm (s : IsIntegralAlcoveShift K M e f y)
     · exact Submodule.smul_mem _ _ (hpos hw hyw (by grind))
   · have := Submodule.finrank_lt_finrank_of_lt
       (lt_of_le_not_ge (Submodule.span_le.mpr (Set.pair_subset hu hv)) hnle)
-    rwa [finrank_span_pair_of_null (b := B.compl₂ (toEnd K _ M f ^ n)) (by simpa using huu)
+    rwa [finrank_span_pair_eq_two_of_null (b := B.compl₂ (toEnd K _ M f ^ n)) (by simpa using huu)
       (by simpa using huv)] at this
 
-/-- **Integral alcove shifts are hyperbolic shifts.** For a nondegenerate symmetric or alternating
-form `B`, an integral alcove shift of a triple in `skewAdjointLieSubalgebra B` is a hyperbolic shift
+/-- **Small integral shifts are hyperbolic shifts.** For a nondegenerate symmetric or alternating
+form `B`, a small integral shift of a triple in `skewAdjointLieSubalgebra B` is a hyperbolic shift
 for a finite set `J` such that `γ_n` is symmetric and `dim U_n ≥ 3` for all `n ∈ J`. -/
-theorem exists_isHyperbolicShift (s : IsIntegralAlcoveShift K M e f y)
+theorem exists_isHyperbolicShift (s : IsSmallIntegralShift K M e f y)
     (t : IsSl2TripleOrZero h e f) (hB : B.IsSymm ∨ B.IsAlt) (hnd : B.Nondegenerate) :
     ∃ J : Finset ℕ, IsHyperbolicShift K M h e f y J ∧
       ∀ n ∈ J, (B.primitiveForm h e f n).IsSymm ∧ 3 ≤ finrank K
@@ -528,7 +523,7 @@ theorem exists_isHyperbolicShift (s : IsIntegralAlcoveShift K M e f y)
   · simpa [-Submodule.mem_inf] using hn
   · exact ⟨hJ hn, (s.exists_pair_of_isSymm hBε t (hγ n) (hJ hn) hn).2⟩
 
-end IsIntegralAlcoveShift
+end IsSmallIntegralShift
 
 /-- For `w ∈ U_n` anisotropic and orthogonal to `u` and `v`, the operator `T_n(u, v)` is a multiple
 of the bracket `⁅T_n(u, w), T_n(w, v)⁆`, so it lies in the derived algebra of the centralizer. -/
@@ -557,14 +552,14 @@ private theorem skewAdjointOfPrimitivePair_mem_map_derivedSeries (hB : ∀ x y, 
       t.skewAdjointOfPrimitivePair_lie hB hu.2 hw.2 hv, huw, hvw]
     simp only [zero_smul, sub_zero, zero_sub, map_smul, LinearMap.smul_apply, map_neg, hT0,
       smul_zero, neg_zero, add_zero]
+  have hT {a b : M} (ha : a ∈ primitives K M h e n) (hb : b ∈ primitives K M h e n) :
+      skewAdjointOfPrimitivePair hB f n a b ∈ lieAnnihilator K (skewAdjointLieSubalgebra B) e ⊓
+        lieAnnihilator K (skewAdjointLieSubalgebra B) f := by
+    rw [LieSubalgebra.mem_inf, mem_lieAnnihilator_iff_lie_eq_zero,
+      mem_lieAnnihilator_iff_lie_eq_zero]
+    exact ⟨t.lie_e_skewAdjointOfPrimitivePair hB ha hb, t.lie_f_skewAdjointOfPrimitivePair hB ha hb⟩
   rw [← Submodule.smul_mem_iff _ hww]
-  exact ⟨_, LieAlgebra.lie_mem_derivedSeries_one
-    (L := ↥(lieAnnihilator K (skewAdjointLieSubalgebra B) e ⊓
-      lieAnnihilator K (skewAdjointLieSubalgebra B) f))
-    ⟨_, mem_lieAnnihilator_inf.mpr ⟨t.lie_e_skewAdjointOfPrimitivePair hB hu hw,
-      t.lie_f_skewAdjointOfPrimitivePair hB hu hw⟩⟩
-    ⟨_, mem_lieAnnihilator_inf.mpr ⟨t.lie_e_skewAdjointOfPrimitivePair hB hw hv,
-      t.lie_f_skewAdjointOfPrimitivePair hB hw hv⟩⟩, hbr⟩
+  exact ⟨_, LieAlgebra.lie_mem_derivedSeries_one ⟨_, hT hu hw⟩ ⟨_, hT hw hv⟩, hbr⟩
 
 namespace IsHyperbolicShift
 
@@ -612,15 +607,15 @@ private theorem exists_mem_map_derivedSeries (s : IsHyperbolicShift K M h e f y 
   · obtain ⟨c, rfl⟩ := h2 p hp (by simpa using hyp)
     simp [hvv, huv, hyv]
 
-/-- **Hyperbolic shifts are integral alcove shifts.** Let `y` be a hyperbolic shift for `J` of a
+/-- **Hyperbolic shifts are small integral shifts.** Let `y` be a hyperbolic shift for `J` of a
 triple in `skewAdjointLieSubalgebra B`, for a nondegenerate symmetric or alternating form `B`. If
-`γ_n` is symmetric and `dim U_n ≥ 3` for all `n ∈ J`, then `y` is an integral alcove shift. -/
-theorem isIntegralAlcoveShift (s : IsHyperbolicShift K M h e f y J)
+`γ_n` is symmetric and `dim U_n ≥ 3` for all `n ∈ J`, then `y` is a small integral shift. -/
+theorem isSmallIntegralShift (s : IsHyperbolicShift K M h e f y J)
     (t : IsSl2TripleOrZero h e f) (hB : B.IsSymm ∨ B.IsAlt) (hnd : B.Nondegenerate)
     (hJ : ∀ n ∈ J, (B.primitiveForm h e f n).IsSymm ∧ 3 ≤ finrank K
       ↥(LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
         (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K))) :
-    IsIntegralAlcoveShift K M e f y where
+    IsSmallIntegralShift K M e f y where
   iSup_eigenspace_toEnd_intCast_eq_top := s.iSup_eigenspace_toEnd_intCast_eq_top t
   eq_zero_of_lie_eq_zsmul x hex hfx i hi hx := by
     have hinv := B.lieInvariant_skewAdjointLieSubalgebra
@@ -645,18 +640,18 @@ theorem isIntegralAlcoveShift (s : IsHyperbolicShift K M h e f y J)
 
 end IsHyperbolicShift
 
-/-- **Classification of integral alcove shifts.** Let `(h, e, f)` be a zero-inclusive triple in
+/-- **Classification of small integral shifts.** Let `(h, e, f)` be a zero-inclusive triple in
 `skewAdjointLieSubalgebra B`, for a nondegenerate symmetric or alternating form `B`. An element `y`
-is an integral alcove shift of the triple exactly when it is a hyperbolic shift for a finite set `J`
+is a small integral shift of the triple exactly when it is a hyperbolic shift for a finite set `J`
 such that `γ_n` is symmetric and `dim U_n ≥ 3` for all `n ∈ J`. -/
-theorem isIntegralAlcoveShift_iff_exists_isHyperbolicShift (t : IsSl2TripleOrZero h e f)
+theorem isSmallIntegralShift_iff_exists_isHyperbolicShift (t : IsSl2TripleOrZero h e f)
     (hB : B.IsSymm ∨ B.IsAlt) (hnd : B.Nondegenerate) :
-    IsIntegralAlcoveShift K M e f y ↔ ∃ J : Finset ℕ, IsHyperbolicShift K M h e f y J ∧
+    IsSmallIntegralShift K M e f y ↔ ∃ J : Finset ℕ, IsHyperbolicShift K M h e f y J ∧
       ∀ n ∈ J, (B.primitiveForm h e f n).IsSymm ∧ 3 ≤ finrank K
         ↥(LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
           (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K)) :=
   ⟨fun s ↦ s.exists_isHyperbolicShift t hB hnd,
-    fun ⟨_, s, hJ⟩ ↦ s.isIntegralAlcoveShift t hB hnd hJ⟩
+    fun ⟨_, s, hJ⟩ ↦ s.isSmallIntegralShift t hB hnd hJ⟩
 
 /-- The form `γ_n` of a nondegenerate form is nonzero if `dim U_n ≥ 3`. -/
 private theorem primitiveForm_ne_zero (t : IsSl2TripleOrZero h e f) (hnd : B.Nondegenerate)
@@ -664,59 +659,59 @@ private theorem primitiveForm_ne_zero (t : IsSl2TripleOrZero h e f) (hnd : B.Non
   have := Module.nontrivial_of_finrank_pos (R := K) (three_pos.trans_le h3)
   exact (t.nondegenerate_primitiveForm B.lieInvariant_skewAdjointLieSubalgebra hnd n).ne_zero
 
-/-- **The symplectic case.** For a nondegenerate alternating form, the integral alcove shifts of a
+/-- **The symplectic case.** For a nondegenerate alternating form, the small integral shifts of a
 triple are the hyperbolic shifts for the finite sets `J` of odd `n` with `dim U_n ≥ 3`, that is, for
 the sets of even sizes `n + 1` of Jordan blocks of `e` of multiplicity at least three. -/
-theorem isIntegralAlcoveShift_iff_of_isAlt (t : IsSl2TripleOrZero h e f) (hB : B.IsAlt)
+theorem isSmallIntegralShift_iff_of_isAlt (t : IsSl2TripleOrZero h e f) (hB : B.IsAlt)
     (hnd : B.Nondegenerate) :
-    IsIntegralAlcoveShift K M e f y ↔ ∃ J : Finset ℕ, IsHyperbolicShift K M h e f y J ∧
+    IsSmallIntegralShift K M e f y ↔ ∃ J : Finset ℕ, IsHyperbolicShift K M h e f y J ∧
       ∀ n ∈ J, Odd n ∧ 3 ≤ finrank K
         ↥(LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
           (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K)) := by
-  rw [isIntegralAlcoveShift_iff_exists_isHyperbolicShift t (.inr hB) hnd]
+  rw [isSmallIntegralShift_iff_exists_isHyperbolicShift t (.inr hB) hnd]
   exact exists_congr fun J ↦ and_congr_right fun _ ↦ forall₂_congr fun n _ ↦
     and_congr_left fun h3 ↦ isSymm_primitiveForm_iff_odd B.lieInvariant_skewAdjointLieSubalgebra hB
       (primitiveForm_ne_zero t hnd h3)
 
-/-- **The orthogonal case.** For a nondegenerate symmetric form, the integral alcove shifts of a
+/-- **The orthogonal case.** For a nondegenerate symmetric form, the small integral shifts of a
 triple are the hyperbolic shifts for the finite sets `J` of even `n` with `dim U_n ≥ 3`, that is,
 for the sets of odd sizes `n + 1` of Jordan blocks of `e` of multiplicity at least three. -/
-theorem isIntegralAlcoveShift_iff_of_isSymm (t : IsSl2TripleOrZero h e f) (hB : B.IsSymm)
+theorem isSmallIntegralShift_iff_of_isSymm (t : IsSl2TripleOrZero h e f) (hB : B.IsSymm)
     (hnd : B.Nondegenerate) :
-    IsIntegralAlcoveShift K M e f y ↔ ∃ J : Finset ℕ, IsHyperbolicShift K M h e f y J ∧
+    IsSmallIntegralShift K M e f y ↔ ∃ J : Finset ℕ, IsHyperbolicShift K M h e f y J ∧
       ∀ n ∈ J, Even n ∧ 3 ≤ finrank K
         ↥(LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
           (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K)) := by
-  rw [isIntegralAlcoveShift_iff_exists_isHyperbolicShift t (.inl hB) hnd]
+  rw [isSmallIntegralShift_iff_exists_isHyperbolicShift t (.inl hB) hnd]
   exact exists_congr fun J ↦ and_congr_right fun _ ↦ forall₂_congr fun n _ ↦
     and_congr_left fun h3 ↦ isSymm_primitiveForm_iff_even
       B.lieInvariant_skewAdjointLieSubalgebra hB (primitiveForm_ne_zero t hnd h3)
 
-/-- **Integral alcove shifts over a separably closed field.** Let `(h, e, f)` be a zero-inclusive
+/-- **Small integral shifts over a separably closed field.** Let `(h, e, f)` be a zero-inclusive
 triple in the orthogonal or symplectic Lie algebra of a nondegenerate form `B` over a separably
 closed field of characteristic zero. Every finite set `J` such that `γ_n` is symmetric and
-`dim U_n ≥ 3` for all `n ∈ J` is the set of an integral alcove shift. -/
-theorem IsSl2TripleOrZero.exists_isIntegralAlcoveShift [IsSepClosed K]
+`dim U_n ≥ 3` for all `n ∈ J` is the set of a small integral shift. -/
+theorem IsSl2TripleOrZero.exists_isSmallIntegralShift [IsSepClosed K]
     (t : IsSl2TripleOrZero h e f) (hB : B.IsSymm ∨ B.IsAlt) (hnd : B.Nondegenerate)
     (hJ : ∀ n ∈ J, (B.primitiveForm h e f n).IsSymm ∧ 3 ≤ finrank K
       ↥(LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
         (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K))) :
     ∃ y : skewAdjointLieSubalgebra B,
-      IsIntegralAlcoveShift K M e f y ∧ IsHyperbolicShift K M h e f y J := by
+      IsSmallIntegralShift K M e f y ∧ IsHyperbolicShift K M h e f y J := by
   obtain ⟨y, s⟩ := t.exists_isHyperbolicShift_of_two_le_finrank hB hnd (J := J)
     fun n hn ↦ (Nat.le_succ 2).trans (hJ n hn).2
-  exact ⟨y, s.isIntegralAlcoveShift t hB hnd hJ, s⟩
+  exact ⟨y, s.isSmallIntegralShift t hB hnd hJ, s⟩
 
 /-! ### Comparison of weight multiplicities -/
 
-namespace IsIntegralAlcoveShift
+namespace IsSmallIntegralShift
 
-/-- **The greatest discrepancy for an integral alcove shift.** Let `y ≠ 0` be an integral alcove
+/-- **The greatest discrepancy for a small integral shift.** Let `y ≠ 0` be a small integral
 shift of a triple in the orthogonal or symplectic Lie algebra of a nondegenerate form. Then there is
 a size `n₀ + 1` of Jordan blocks of `e`, of multiplicity at least three, that is the greatest
 integer at which the weight multiplicities of `h + y` and `h` on the standard module differ, and
 there the multiplicity for `h + y` is the greater one, by one. -/
-theorem exists_isGreatest_finrank_eigenspace_add_ne (s : IsIntegralAlcoveShift K M e f y)
+theorem exists_isGreatest_finrank_eigenspace_add_ne (s : IsSmallIntegralShift K M e f y)
     (t : IsSl2TripleOrZero h e f) (hB : B.IsSymm ∨ B.IsAlt) (hnd : B.Nondegenerate) (hy : y ≠ 0) :
     ∃ n₀ : ℕ, 3 ≤ finrank K ↥(LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
         (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n₀ : K)) ∧
@@ -734,11 +729,11 @@ theorem exists_isGreatest_finrank_eigenspace_add_ne (s : IsIntegralAlcoveShift K
   exact ⟨_, (hJ _ hn₀.1).2, s'.isGreatest_finrank_eigenspace_add_ne t hn₀,
     s'.finrank_eigenspace_add_eq_add_one t hn₀⟩
 
-/-- **Property A excludes integral alcove shifts.** Let `a` be a finitely supported array of
+/-- **Property A excludes small integral shifts.** Let `a` be a finitely supported array of
 multiplicities with rows symmetric about the diagonal. If its row margin is given by the weight
-multiplicities of `h + y` for an integral alcove shift `y`, and its column margin by those of `h`,
+multiplicities of `h + y` for a small integral shift `y`, and its column margin by those of `h`,
 then `y = 0`. -/
-theorem eq_zero_of_mapDomain_eq (s : IsIntegralAlcoveShift K M e f y)
+theorem eq_zero_of_mapDomain_eq (s : IsSmallIntegralShift K M e f y)
     (t : IsSl2TripleOrZero h e f) (hB : B.IsSymm ∨ B.IsAlt) (hnd : B.Nondegenerate)
     {a : ℤ × ℤ →₀ ℕ} (ha : ∀ i j, a (i, i + j) = a (i, i - j))
     (hfst : ∀ i : ℤ, a.mapDomain Prod.fst i =
@@ -749,7 +744,7 @@ theorem eq_zero_of_mapDomain_eq (s : IsIntegralAlcoveShift K M e f y)
   obtain rfl := s'.eq_empty_of_mapDomain_eq t ha hfst hsnd
   exact (isFaithful_iff' K _ M).mp inferInstance y (s'.lie_eq_zero t)
 
-end IsIntegralAlcoveShift
+end IsSmallIntegralShift
 
 end SkewAdjoint
 

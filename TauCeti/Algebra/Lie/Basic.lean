@@ -82,7 +82,8 @@ missing from Mathlib.
   equivalence preserves and reflects simplicity, semisimplicity and complementary ideals.
 
 ### Annihilator, adjoint action, and Engel subalgebras
-* `TauCeti.mem_lieAnnihilator`, `TauCeti.lieAnnihilator_eq_top_iff`,
+* `TauCeti.mem_lieAnnihilator`, `TauCeti.mem_lieAnnihilator_iff_lie_eq_zero`,
+  `TauCeti.lieAnnihilator_eq_top_iff`,
   `TauCeti.lieAnnihilator_eq_top`, `TauCeti.lieAnnihilator_zero`,
   `TauCeti.apply_lie_eq_zero_of_lieAnnihilator_eq_top`, and `TauCeti.lieSpan_le_lieAnnihilator_iff`:
   characterization of the annihilator subalgebra of a vector.
@@ -622,6 +623,12 @@ def lieAnnihilator (v : M) : LieSubalgebra R L where
 theorem mem_lieAnnihilator {v : M} {x : L} :
     x ∈ lieAnnihilator R L v ↔ ⁅x, v⁆ = 0 :=
   Iff.rfl
+
+/-- For the adjoint action, membership in the annihilator of `y`, which is the centralizer of `y`,
+with the entries of the bracket in the other order. -/
+theorem mem_lieAnnihilator_iff_lie_eq_zero {x y : L} :
+    x ∈ lieAnnihilator R L y ↔ ⁅y, x⁆ = 0 := by
+  rw [mem_lieAnnihilator, ← lie_skew, neg_eq_zero]
 
 /-- The annihilator of a vector is the whole Lie algebra exactly when every element of `L`
 annihilates the vector. -/

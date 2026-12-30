@@ -37,7 +37,7 @@ Over a separably closed field and for nondegenerate `B`, a hyperbolic pair exist
 as `dim U_n ≥ 2`. The Jordan type of `e` has `dim U_n` blocks of size `n + 1`. In the lists of
 extraneous points of Ciubotaru and Harris for the symplectic and spin groups, the sizes `n + 1` with
 `n ∈ J` occur at least three times, and are even for alternating `B` and odd for symmetric `B`;
-neither restriction is needed here. They characterize the shifts that are integral alcove shifts, by
+neither restriction is needed here. They characterize the shifts that are small integral shifts, by
 `TauCeti/Algebra/Lie/Sl2/TripleOrZero/HyperbolicShift/Classification.lean`.
 
 ## Main results

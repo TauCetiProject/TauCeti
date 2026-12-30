@@ -54,8 +54,8 @@ Excesses in the adjoint representation are computed in `TauCeti.finrank_eigenspa
 other theorems of that file, for the exceptional groups. For the classical groups, the candidates
 are hyperbolic shifts `h + y`, and
 `TauCeti.GroupWeilDeligneParameter.eq_zero_of_isHyperbolicShift` says that `y = 0`. In this case the
-list can be replaced by the conditions of `TauCeti.IsIntegralAlcoveShift` on `y`
-(`TauCeti.GroupWeilDeligneParameter.eq_zero_of_isIntegralAlcoveShift`). If `N' = 0`, every nonzero
+list can be replaced by the conditions of `TauCeti.IsSmallIntegralShift` on `y`
+(`TauCeti.GroupWeilDeligneParameter.eq_zero_of_isSmallIntegralShift`). If `N' = 0`, every nonzero
 weight element of a mixed point is extraneous
 (`TauCeti.HopfAlgebra.IsMixedPoint.hasWeightExcess_zero_weightElement`), and no list of candidates
 is needed (`TauCeti.GroupWeilDeligneParameter.weightElement_eq_zero_of_N_eq_zero`).
@@ -68,8 +68,8 @@ is needed (`TauCeti.GroupWeilDeligneParameter.weightElement_eq_zero_of_N_eq_zero
   conjugate to `h` or to an extraneous element, then it is conjugate to `h`.
 * `TauCeti.GroupWeilDeligneParameter.eq_zero_of_isHyperbolicShift`: if it is conjugate to a
   hyperbolic shift `h + y`, then `y = 0`.
-* `TauCeti.GroupWeilDeligneParameter.eq_zero_of_isIntegralAlcoveShift`: the same for an integral
-  alcove shift in the orthogonal or symplectic Lie algebra of a representation.
+* `TauCeti.GroupWeilDeligneParameter.eq_zero_of_isSmallIntegralShift`: the same for a small
+  integral shift in the orthogonal or symplectic Lie algebra of a representation.
 * `gradedPiece_N_eq_zero_of_exists_adjointRepresentation_weightElement_eq` and
   `gradedPiece_biSup_weightPart_N_eq_zero_of_exists_adjointRepresentation_weightElement_eq`, in the
   namespace `TauCeti.GroupWeilDeligneParameter`: if it is conjugate to `h`, the monodromy of
@@ -166,14 +166,14 @@ theorem eq_zero_of_isHyperbolicShift (t : IsSl2TripleOrZero h e D'.N) {M : Type 
     exact not_hasWeightExcess_weightElement hmix hH hV hF ha₀ hb₀ hγ hD hD' hΦ hconj t hex
   exact (injective_iff_map_eq_zero _).1 hM y (LinearMap.ext fun m ↦ s.lie_eq_zero tM m)
 
-/-- **Elimination of integral alcove shifts.** In the situation of
+/-- **Elimination of small integral shifts.** In the situation of
 `TauCeti.GroupWeilDeligneParameter.not_hasWeightExcess_weightElement`, let `M` be a representation
 with injective differential that preserves a nondegenerate symmetric or alternating form `B`, such
 as the standard representation of an orthogonal or symplectic group. Let `φ` be its differential,
 as a homomorphism to `skewAdjointLieSubalgebra B`. Suppose that the weight element of `γ` is
-conjugate to `h + y`, where `φ y` is an integral alcove shift of the image of the triple
+conjugate to `h + y`, where `φ y` is a small integral shift of the image of the triple
 `(h, e, N')`. Then `y = 0`. -/
-theorem eq_zero_of_isIntegralAlcoveShift (t : IsSl2TripleOrZero h e D'.N) {M : Type u}
+theorem eq_zero_of_isSmallIntegralShift (t : IsSl2TripleOrZero h e D'.N) {M : Type u}
     [AddCommGroup M] [Module E M] [Comodule E H M] [FiniteDimensional E M]
     (hM : Function.Injective (Comodule.differential (R := E) (H := H) (M := M)))
     {B : LinearMap.BilinForm E M} (hB : B.IsSymm ∨ B.IsAlt) (hnd : B.Nondegenerate)
@@ -181,7 +181,7 @@ theorem eq_zero_of_isIntegralAlcoveShift (t : IsSl2TripleOrZero h e D'.N) {M : T
     (hφ : ∀ z, (φ z : Module.End E M) = Comodule.differential (R := E) (H := H) (M := M) z)
     {y : Derivation E H (Bialgebra.CounitAlgebra E H E)} {x : WithConv (H →ₐ[E] E)}
     (hx : Derivation.adjointRepresentation E H E x hmix.weightElement = h + y)
-    (s : IsIntegralAlcoveShift E M (φ e) (φ D'.N) (φ y)) : y = 0 := by
+    (s : IsSmallIntegralShift E M (φ e) (φ D'.N) (φ y)) : y = 0 := by
   have : CharZero E := algebraRat.charZero E
   obtain ⟨J, s', -⟩ := s.exists_isHyperbolicShift (t.map φ) hB hnd
   refine eq_zero_of_isHyperbolicShift hmix hH hV hF ha₀ hb₀ hγ hD hD' hΦ hconj t hM hx (J := J) ?_

@@ -24,8 +24,8 @@ double null foliation. The form `b` itself may be degenerate.
 ## Main results
 
 * `LinearMap.BilinForm.linearIndependent_pair_of_null` and
-  `LinearMap.BilinForm.finrank_span_pair_of_null`: `x` and `y` are linearly independent, so they
-  span a plane.
+  `LinearMap.BilinForm.finrank_span_pair_eq_two_of_null`: `x` and `y` are linearly independent, so
+  they span a plane.
 * `LinearMap.BilinForm.restrict_span_pair_nondegenerate_of_null` and
   `LinearMap.BilinForm.sigPos_sigNeg_restrict_span_pair_of_null`: the plane of `x` and `y`.
 * `LinearMap.BilinForm.restrict_orthogonal_span_pair_nondegenerate_of_null` and
@@ -57,7 +57,7 @@ theorem linearIndependent_pair_of_null (hx : b x x = 0) (hxy : b x y ≠ 0) :
   exact ⟨h2, h1⟩
 
 /-- A null vector `x` and a vector `y` with `b x y ≠ 0` span a two-dimensional subspace. -/
-theorem finrank_span_pair_of_null (hx : b x x = 0) (hxy : b x y ≠ 0) :
+theorem finrank_span_pair_eq_two_of_null (hx : b x x = 0) (hxy : b x y ≠ 0) :
     finrank K (Submodule.span K {x, y}) = 2 := by
   rw [← Matrix.range_cons_cons_empty x y ![],
     finrank_span_eq_card (linearIndependent_pair_of_null hx hxy), Fintype.card_fin]
@@ -98,7 +98,7 @@ theorem sigPos_sigNeg_restrict_span_pair_of_null (hs : b.IsSymm) (hx : b x x = 0
     QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
       ((restrict_span_pair_nondegenerate_of_null hs.isRefl hx hy hxy).toQuadraticMap
         (isSymm_iff_flip.mp (hs.restrict P)))
-  have hdim : finrank K P = 2 := finrank_span_pair_of_null hx hxy
+  have hdim : finrank K P = 2 := finrank_span_pair_eq_two_of_null hx hxy
   have : FiniteDimensional K P := FiniteDimensional.of_finrank_pos (by omega)
   -- The vector `x + t y` has square `2 t b(x, y)`, of either sign.
   have hval (t : K) : ∃ v : P, Q v = t := by
