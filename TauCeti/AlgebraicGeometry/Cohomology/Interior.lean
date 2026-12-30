@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Pullback
 public import TauCeti.LinearAlgebra.Submodule.CompatibleMaps
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Comp
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Id
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.HasZeroIdeal.Basic
 import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
@@ -80,15 +81,10 @@ theorem mem_interiorCohomology_zero_iff (x : Cohomology E 0) :
 @[simp]
 theorem interiorCohomology_top :
     (⊤ : X.IdealSheafData).interiorCohomology R E n = ⊤ := by
-  have : IsIso (⊤ : X.IdealSheafData).sheafιUnit := by
-    rw [sheafιUnit_def]
-    infer_instance
-  have : IsIso ((⊤ : X.IdealSheafData).tensorSheafι E) := by
-    rw [tensorSheafι_eq_whiskerLeft_sheafιUnit]
-    infer_instance
-  rw [interiorCohomology_def, LinearMap.range_eq_top, coe_cohomologyMapBaseLinear,
-    cohomologyMap_eq]
-  exact (CategoryTheory.Sheaf.H.map_bijective_of_isIso _ n).surjective
+  have : IsIso ((⊤ : X.IdealSheafData).tensorSheafι E) :=
+    (Modules.Hom.hasZeroIdeal_top_iff _).mp (hasZeroIdeal_tensorSheafι ⊤ E)
+  rw [interiorCohomology_def, LinearMap.range_eq_top, coe_cohomologyMapBaseLinear]
+  exact (cohomologyMap_bijective_of_isIso _ n).surjective
 
 /-- Interior cohomology vanishes exactly when the map from the ideal twist vanishes. -/
 @[simp]
@@ -100,11 +96,8 @@ theorem interiorCohomology_eq_bot_iff :
 theorem interiorCohomology_mono {J : X.IdealSheafData} (h : I ≤ J) :
     I.interiorCohomology R E n ≤ J.interiorCohomology R E n := by
   have eq : E ◁ I.sheafHomOfLE h ≫ J.tensorSheafι E = I.tensorSheafι E := by
-    have e : I.sheafHomOfLE h ≫ J.sheafιUnit = I.sheafιUnit := by
-      rw [sheafιUnit_def, sheafιUnit_def]
-      exact I.sheafHomOfLE_sheafι h
     rw [tensorSheafι_eq_whiskerLeft_sheafιUnit, tensorSheafι_eq_whiskerLeft_sheafιUnit,
-      ← MonoidalCategory.whiskerLeft_comp_assoc, e]
+      ← MonoidalCategory.whiskerLeft_comp_assoc, I.sheafHomOfLE_sheafιUnit h]
   rw [interiorCohomology_def, interiorCohomology_def, ← eq, cohomologyMapBaseLinear_comp]
   exact LinearMap.range_comp_le_range _ _
 

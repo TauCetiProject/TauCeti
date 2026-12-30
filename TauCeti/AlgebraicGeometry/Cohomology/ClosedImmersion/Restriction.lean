@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Leray
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.ClosedImmersion
 import TauCeti.Algebra.Exact.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ClosedImmersion
-import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion
 
 /-!
 # The kernel of restriction to a closed subscheme
@@ -55,18 +54,13 @@ theorem exists_cohomologyPushforwardEquiv_comp_unit (n : ℕ) :
 
 variable [Mono (i.ker.tensorSheafι E)]
 
-/-- The boundary ideal sequence with the pullback unit as its quotient arrow. -/
-theorem shortExact_tensorSheafι_unit_app :
-    (ShortComplex.mk _ _ (i.tensorSheafι_comp_unit_app_eq_zero E)).ShortExact :=
-  ShortComplex.ShortExact.mk' (i.exact_tensorSheafι_unit_app E) inferInstance inferInstance
-
 /-- A class restricts to zero on a closed subscheme exactly when it lifts to cohomology
 with coefficients twisted by the defining ideal. -/
 theorem exact_cohomologyMap_tensorSheafι_cohomologyPullback (n : ℕ) :
     Function.Exact (cohomologyMap (i.ker.tensorSheafι E) n) (i.cohomologyPullback E n) := by
   obtain ⟨e, he⟩ := i.exists_cohomologyPushforwardEquiv_comp_unit E n
   rw [he]
-  exact (exact_cohomologyMap_cohomologyMap (i.shortExact_tensorSheafι_unit_app E) n).comp_injective
+  exact (exact_cohomologyMap_cohomologyMap (i.shortExact_tensorKerSequence E) n).comp_injective
     e e.injective (map_zero e)
 
 /-- Uniqueness of lifts through the ideal twist in degree `n + 1` is equivalent to
@@ -75,7 +69,7 @@ theorem injective_cohomologyMap_tensorSheafι_succ_iff (n : ℕ) :
     Function.Injective (cohomologyMap (i.ker.tensorSheafι E) (n + 1)) ↔
       Function.Surjective (i.cohomologyPullback E n) := by
   obtain ⟨e, he⟩ := i.exists_cohomologyPushforwardEquiv_comp_unit E n
-  have h := i.shortExact_tensorSheafι_unit_app E
+  have h := i.shortExact_tensorKerSequence E
   rw [he, EquivLike.comp_surjective]
   exact ((exact_cohomologyMap_cohomologyδ h n _ rfl).surjective_iff_injective
     (exact_cohomologyδ_cohomologyMap h n _ rfl)).symm
