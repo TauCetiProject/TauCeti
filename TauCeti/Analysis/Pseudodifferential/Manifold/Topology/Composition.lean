@@ -162,6 +162,7 @@ theorem continuous_comp_mulLeft_comp {h : C^∞⟮𝓘(ℝ, CoordinateSpace n), 
       (fun _ _ _ ↦ Subtype.ext (by simp [LinearMap.smul_comp]))
       (fun _ _ _ ↦ Subtype.ext (by simp [LinearMap.comp_add]))
       (fun _ _ _ ↦ Subtype.ext (by simp [LinearMap.comp_smul]))
+  have hBab (a b u x) : (B a b).val u x = (S a).val ((S' b).val u) x := by simp [B]
   have : BaireSpace (ι → ClassicalSymbol n ℂ ℂ m) :=
     TauCeti.baireSpace_of_complete_isUniformAddGroup
   have hB : Continuous fun z : (ι → ClassicalSymbol n ℂ ℂ m) × (κ → ClassicalSymbol n ℂ ℂ m') ↦
@@ -170,11 +171,13 @@ theorem continuous_comp_mulLeft_comp {h : C^∞⟮𝓘(ℝ, CoordinateSpace n), 
       (E := ι → ClassicalSymbol n ℂ ℂ m) (F := κ → ClassicalSymbol n ℂ ℂ m')
       (G := classicalPseudodifferentialOperators (n := n) (M := M) (m + m')) B
       (fun b ↦ continuous_of_forall_continuous_apply (B.flip b) fun u x ↦
-        (continuous_apply_of_hasCompactSupport
-          (hh.of_isClosed_subset (isClosed_tsupport _) (hS's b u)) x).comp S.continuous)
+        ((continuous_apply_of_hasCompactSupport
+          (hh.of_isClosed_subset (isClosed_tsupport _) (hS's b u)) x).comp S.continuous).congr
+            fun a ↦ by rw [LinearMap.flip_apply, hBab, Function.comp_apply])
       fun a ↦ continuous_of_forall_continuous_apply (B a) fun u x ↦
-        continuous_apply_comp_of_mem_classicalPseudodifferentialOperators (S a).property
-          (T := LinearMap.applyₗ u ∘ₗ Submodule.subtype _ ∘ₗ S'.toLinearMap) (hS'c u) x
+        (continuous_apply_comp_of_mem_classicalPseudodifferentialOperators (S a).property
+          (T := LinearMap.applyₗ u ∘ₗ Submodule.subtype _ ∘ₗ S'.toLinearMap)
+            (fun y ↦ by simpa using hS'c u y) x).congr fun b ↦ by simp [hBab]
   refine ⟨fun R ↦ B (L R.1) (L' R.2), hB.comp (L.continuous.prodMap L'.continuous),
     fun R u hu x hx ↦ ?_⟩
   have hgu : ContMDiffMap.ofReal g * u = u := ContMDiffMap.ofReal_mul_eq_self_of_eqOn_one

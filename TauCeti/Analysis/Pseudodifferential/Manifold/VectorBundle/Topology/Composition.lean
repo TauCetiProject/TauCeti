@@ -24,8 +24,9 @@ Over the support of a compactly supported smooth function `h`, finitely many cut
 the sections of `F`. So every matrix entry of `P h Q` is a finite sum of operators `Pₐ h Qₐ`, where
 `Pₐ` and `Qₐ` are matrix entries of `P` and `Q`, and the results for operators on functions apply.
 
-As for operators on functions, composition is not jointly continuous over a noncompact manifold,
-because the topology does not control the supports of the kernels.
+As for operators on functions, composition need not be jointly continuous over a noncompact
+manifold, because the topology does not control the supports of the kernels; see the example in
+`TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Composition`.
 
 ## Main results
 
