@@ -11,14 +11,17 @@ import Mathlib.Algebra.Divisibility.Prod
 /-!
 # Shifts of Fourier indices of Jacobi forms
 
-The Fourier coefficients of a Jacobi form of scalar index `a` in the elliptic variable
-`W ∈ ℂⁿ` are indexed by pairs `p = (Q, R)` of an integral quadratic form `Q` on `ℤⁿ` and a vector
-`R ∈ ℤⁿ`. The elliptic transformation law, for translations of `W` by lattice vectors `ℓ`, makes
-the coefficient at `p` equal to the coefficient at its *Fourier-index shift*
+The Fourier coefficients of a Jacobi form in the elliptic variable `W ∈ ℂⁿ` are indexed by pairs
+`p = (Q, R)` of an integral quadratic form `Q` on `ℤⁿ` and a vector `R ∈ ℤⁿ`. The elliptic
+transformation law, for translations of `W` by lattice vectors `ℓ`, makes the coefficient at `p`
+equal to the coefficient at its *Fourier-index shift*
 `S_{a,c,ℓ}(Q, R) = (Q + c (a (ℓ ⬝ᵥ ·)² - (R ⬝ᵥ ·) (ℓ ⬝ᵥ ·)), R - 2aℓ)`,
-where `c` is a lattice parameter. Bump, Friedberg and Hoffstein use it with `n = 2` for the
-Fourier coefficients of their genus-two Jacobi–Eisenstein series, with `c = N` or `c = 1` at their
-two cusps; with `n = 1` and `c = 1` it is the index shift of Eichler and Zagier.
+where the index parameter `a` and the lattice parameter `c` are determined by the index of the
+form and by the lattice. Bump, Friedberg and Hoffstein use it with `n = 2` for the Fourier
+coefficients of their genus-two Jacobi–Eisenstein series of index `m`: there `a = m / N`, with
+`c = N` at one of their two cusps and `c = 1` at the other, so `a` is not the index when `N > 1`.
+With `n = 1`, `a = m` and `c = 1` it is the index shift of Eichler and Zagier for forms of
+index `m`.
 
 Such a coefficient is therefore constant along shift orbits, and this file classifies the orbits.
 The *discriminant form* `Δ_{a,c}(Q, R) = 4aQ - c (R ⬝ᵥ ·)²` is a quadratic form (not its
@@ -26,7 +29,7 @@ determinant) that is invariant under shifts, and so is the class of `R` modulo `
 When `2a` is regular (not a zero divisor), for instance when `a ≠ 0` over an integral domain in
 which `2 ≠ 0`, these two invariants are complete: two indices lie in one orbit exactly when they
 have the same discriminant form and congruent vectors modulo `2a`, and the shift parameter is then
-unique. In rank one with `c = 1`, a coefficient
+unique. In rank one with `a = m` and `c = 1`, a coefficient
 `c(n, r)` that is invariant under the shifts therefore depends only on `4nm - r²` and on `r mod 2m`,
 as in Eichler and Zagier's Theorem 2.2.
 
@@ -71,7 +74,8 @@ namespace TauCeti.JacobiForm
 variable {R ι : Type*} [CommRing R] [Fintype ι]
 
 /-- The shift `S_{a,c,ℓ}(Q, R) = (Q + c (a (ℓ ⬝ᵥ ·)² - (R ⬝ᵥ ·) (ℓ ⬝ᵥ ·)), R - 2aℓ)` of Fourier
-indices of Jacobi forms of index `a`, along the lattice vector `ℓ` with lattice parameter `c`. -/
+indices of Jacobi forms with index parameter `a`, along the lattice vector `ℓ` with lattice
+parameter `c`. The module docstring relates `a` and `c` to the index of the form. -/
 def fourierShift (a c : R) (ℓ : ι → R) (p : QuadraticForm R (ι → R) × (ι → R)) :
     QuadraticForm R (ι → R) × (ι → R) :=
   (p.1 + c • (a • linMulLin (dotProductBilin R R ℓ) (dotProductBilin R R ℓ) -
