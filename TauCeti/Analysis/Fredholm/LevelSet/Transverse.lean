@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 public import TauCeti.Analysis.Calculus.TangentCone.Chart
+import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Topology.Algebra.Module.Complement
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 
 /-!
 # Parametric transversality to a flattened set
@@ -23,11 +24,11 @@ at every point of a set `U` that `G` sends into `S`, then for almost every param
 derivative in `V` is transverse to `S` at every such point of `U` over `l`.
 
 This is `TauCeti.ae_isRegularParameterOn` applied, chart by chart, to the level equation
-`P ∘ e ∘ G = 0`, where `e` is a flattening chart and `P` projects onto a complement of `L` along
-`L`: near a point of `S` this equation cuts out `G⁻¹ S`, and its derivative is surjective exactly
-when the derivative of `G` is transverse to `S` there
-(`TauCeti.IsSliceChart.span_tangentConeAt_eq_comap`). Countably many charts suffice, since the set
-of points to be covered is Lindelöf.
+`q ∘ e ∘ G = 0`, where `e` is a flattening chart and `q : F →L[ℝ] F ⧸ L` is the quotient map: near
+a point of `S` this equation cuts out `G⁻¹ S` (`TauCeti.IsSliceChart.map_apply_eq_zero_iff`), and
+its derivative is surjective exactly when the derivative of `G` is transverse to `S` there
+(`TauCeti.IsSliceChart.ker_comp_eq_span_tangentConeAt`). Countably many charts suffice, since the
+set of points to be covered is Lindelöf.
 
 ## Main results
 
@@ -87,37 +88,35 @@ theorem IsSliceChart.ae_range_fderiv_comp_inl_sup_span_tangentConeAt_eq_top {G :
       LinearMap.range ((fderiv ℝ G (v, l)).comp (ContinuousLinearMap.inl ℝ V Λ) : V →ₗ[ℝ] E) ⊔
         Submodule.span ℝ (tangentConeAt ℝ S (G (v, l))) = ⊤ := by
   have hn0 : n ≠ 0 := fun h ↦ by simp [h] at hn
-  -- The level equation `P ∘ e ∘ G = 0`, with `P` the projection onto a complement `C` of `L`.
-  obtain ⟨C, hLC⟩ := L.exists_isCompl
-  have hCL := (Submodule.IsCompl.isTopCompl_of_isClosed_of_finiteDimensional hLC
-    L.isClosed_of_finiteDimensional).symm
-  set P : F →L[ℝ] C := C.projectionOntoL L hCL
-  have hfinrank : finrank ℝ C = finrank ℝ F - finrank ℝ L := by
-    rw [← Submodule.finrank_add_eq_of_isCompl hLC, Nat.add_sub_cancel_left]
+  -- The level equation `q ∘ e ∘ G = 0`, with `q` the quotient map `F →L[ℝ] F ⧸ L`.
+  have : IsClosed (L : Set F) := L.isClosed_of_finiteDimensional
+  set q : F →L[ℝ] F ⧸ L := L.mkQL
+  have hfinrank : finrank ℝ (F ⧸ L) = finrank ℝ F - finrank ℝ L := by
+    have := Submodule.finrank_quotient_add_finrank L
+    omega
   set W := U ∩ G ⁻¹' e.source
-  have hsol : ∀ w ∈ W, P (e (G w)) = 0 ↔ G w ∈ S := fun w hw ↦ by
-    rw [Submodule.projectionOntoL_apply_eq_zero_iff, ← SetLike.mem_coe, ← hS.mem_iff hw.2]
-  -- At a solution the chart has an invertible derivative `A`, and `P ∘ A` is a surjection whose
+  have hsol : ∀ w ∈ W, q (e (G w)) = 0 ↔ G w ∈ S := fun w hw ↦
+    hS.map_apply_eq_zero_iff (Submodule.ker_mkQ L) hw.2
+  -- At a solution the chart has an invertible derivative `A`, and `q ∘ A` is a surjection whose
   -- kernel is the tangent space of `S`.
   have hderiv : ∀ w ∈ W, G w ∈ S → ∃ A : E ≃L[ℝ] F,
-      HasFDerivAt (fun w ↦ P (e (G w))) ((P.comp (A : E →L[ℝ] F)).comp (fderiv ℝ G w)) w ∧
-      LinearMap.range (P.comp (A : E →L[ℝ] F) : E →ₗ[ℝ] C) = ⊤ ∧
+      HasFDerivAt (fun w ↦ q (e (G w))) ((q.comp (A : E →L[ℝ] F)).comp (fderiv ℝ G w)) w ∧
+      LinearMap.range (q.comp (A : E →L[ℝ] F) : E →ₗ[ℝ] F ⧸ L) = ⊤ ∧
       Submodule.span ℝ (tangentConeAt ℝ S (G w)) =
-        LinearMap.ker (P.comp (A : E →L[ℝ] F) : E →ₗ[ℝ] C) := by
+        LinearMap.ker (q.comp (A : E →L[ℝ] F) : E →ₗ[ℝ] F ⧸ L) := by
     intro w hw hwS
     obtain ⟨A, hA⟩ := e.exists_hasFDerivAt_of_chart hw.2 ((he _ hw.2 hwS).differentiableAt hn0)
       (hes _ hw.2 hwS)
-    refine ⟨A, (P.hasFDerivAt.comp (G w) hA).comp w
-      ((hcont w hw.1 hw.2 hwS).differentiableAt hn0).hasFDerivAt,
-      LinearMap.range_eq_top.2 <| (Submodule.projectionOntoL_surjective hCL).comp A.surjective, ?_⟩
-    rw [hS.span_tangentConeAt_eq_comap L.isClosed_of_finiteDimensional hw.2 hwS hA]
-    ext v
-    simp [P]
-  have hreg : ∀ᵐ l ∂ν, IsRegularParameterOn (fun w ↦ P (e (G w))) W 0 l := by
+    exact ⟨A, (q.hasFDerivAt.comp (G w) hA).comp w
+        ((hcont w hw.1 hw.2 hwS).differentiableAt hn0).hasFDerivAt,
+      LinearMap.range_eq_top.2 (L.mkQ_surjective.comp A.surjective),
+      (hS.ker_comp_eq_span_tangentConeAt L.isClosed_of_finiteDimensional hw.2 hwS hA
+        (Submodule.ker_mkQ L)).symm⟩
+  have hreg : ∀ᵐ l ∂ν, IsRegularParameterOn (fun w ↦ q (e (G w))) W 0 l := by
     refine ae_isRegularParameterOn ν (n := n) (fun w hw hw0 ↦ ?_) (fun w hw hw0 ↦ ?_)
       (by rwa [hfinrank])
     · have hwS := (hsol w hw).1 hw0
-      exact P.contDiff.contDiffAt.comp w ((he _ hw.2 hwS).comp w (hcont w hw.1 hw.2 hwS))
+      exact q.contDiff.contDiffAt.comp w ((he _ hw.2 hwS).comp w (hcont w hw.1 hw.2 hwS))
     · have hwS := (hsol w hw).1 hw0
       obtain ⟨A, hg, hrange, hker⟩ := hderiv w hw hwS
       rw [hg.fderiv, surjective_comp_iff_range_sup_ker_eq_top hrange, ← hker]

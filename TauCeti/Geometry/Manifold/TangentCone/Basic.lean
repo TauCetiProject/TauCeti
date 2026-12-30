@@ -44,15 +44,15 @@ flattens `s` onto a closed linear subspace `L` near `y` makes the span of the ta
 tangent space of `s` at `y`: it has the dimension of `L`
 (`TauCeti.IsSliceChart.finrank_span_mtangentConeAt`). Two such sets `s₁` and `s₂` meet
 **transversally** at a common point `y` when their tangent spaces at `y` span `E`. If `E` is a real
-or complex Banach space and the model subspaces are complemented, then the tangent cone of
-`s₁ ∩ s₂` at `y` equals the intersection of the tangent spaces; if that intersection is also
-complemented, then near `y` a chart of the maximal atlas flattens `s₁ ∩ s₂` onto it. The same
-holds for the cut of a flattened set `s` by a level `g⁻¹ {c}` of a `C^n` map `g` whose differential
-at `y` is surjective, when the tangent space of `s` and the kernel of that differential span `E`:
-its tangent cone equals the intersection of the tangent space of `s` with the kernel with no
-complementation hypothesis on the kernel or on the intersection, and when both are complemented the
-cut is flattened onto that intersection. All complement hypotheses are automatic in finite
-dimensions.
+or complex Banach space, then the tangent cone of `s₁ ∩ s₂` at `y` equals the intersection of the
+tangent spaces with no complementation hypothesis on the closed model subspaces or their
+intersection; when the model subspaces and that intersection are complemented, a chart of the
+maximal atlas flattens `s₁ ∩ s₂` near `y` onto it. The same holds for the cut of a flattened set
+`s` by a level `g⁻¹ {c}` of a map `g` that is `C^n` at `y` with surjective differential there, when
+the tangent space of `s` and the kernel of that differential span `E`: its tangent cone equals the
+intersection of the tangent space of `s` with the kernel with no complementation hypothesis, and
+when `g` is `C^n` on an open neighbourhood of `y` and the subspaces are complemented the cut is
+flattened onto that intersection. All complement hypotheses are automatic in finite dimensions.
 
 Transversality can be read in any chart of the maximal atlas
 (`TauCeti.span_tangentConeAt_sup_eq_top_of_span_mtangentConeAt_sup_eq_top`); when `s₂` is, near
@@ -670,9 +670,9 @@ theorem exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (hn : n ≠ 
   rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← isSliceChart_iff.1 he _ hz.2]
   simp [(chartAt E y).left_inv hz.1]
 
-/-- The tangent cone of a transverse intersection of split submanifolds in a Banach model is
-exactly the intersection of their tangent spaces, with no complementation hypothesis on that
-intersection. -/
+/-- The tangent cone of a transverse intersection of sets flattened onto closed subspaces in a
+Banach model is exactly the intersection of their tangent spaces, with no complementation
+hypothesis. -/
 theorem mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (hn : n ≠ 0)
     (hq₁ : q₁ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
     (hq₂ : q₂ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
@@ -680,22 +680,23 @@ theorem mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (hn : n ≠ 0)
     (hy₁ : y ∈ q₁.source) (hy₂ : y ∈ q₂.source) (hys₁ : y ∈ s₁) (hys₂ : y ∈ s₂)
     (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊔
       Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) = ⊤)
-    (hL₁ : L₁.ClosedComplemented) (hL₂ : L₂.ClosedComplemented) :
+    (hL₁ : IsClosed (L₁ : Set E)) (hL₂ : IsClosed (L₂ : Set E)) :
     mtangentConeAt 𝓘(𝕜, E) (s₁ ∩ s₂) y =
       ((Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊓
         Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) : Submodule 𝕜 E) : Set E) := by
   obtain ⟨hy₁', hc₁, hcs₁, he₁⟩ := isSliceChart_chartAt_symm_trans hq₁ h₁ hy₁
   obtain ⟨hy₂', hc₂, hcs₂, he₂⟩ := isSliceChart_chartAt_symm_trans hq₂ h₂ hy₂
+  obtain ⟨A₁, hA₁⟩ := ((chartAt E y).symm.trans q₁).exists_hasStrictFDerivAt_of_chart hn hy₁'
+    (hc₁ _ hy₁') ((hcs₁ _ (OpenPartialHomeomorph.map_source _ hy₁')).differentiableAt hn)
+  obtain ⟨A₂, hA₂⟩ := ((chartAt E y).symm.trans q₂).exists_hasStrictFDerivAt_of_chart hn hy₂'
+    (hc₂ _ hy₂') ((hcs₂ _ (OpenPartialHomeomorph.map_source _ hy₂')).differentiableAt hn)
   simp only [mtangentConeAt_eq_tangentConeAt_chartAt, preimage_inter] at htr ⊢
-  exact tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top hn he₁ he₂ hy₁' hy₂'
-    (chartAt_self_mem_preimage hys₁) (chartAt_self_mem_preimage hys₂) (hc₁ _ hy₁') (hc₂ _ hy₂')
-    ((hcs₁ _ (OpenPartialHomeomorph.map_source _ hy₁')).differentiableAt hn)
-    ((hcs₂ _ (OpenPartialHomeomorph.map_source _ hy₂')).differentiableAt hn) htr
-    hL₁ hL₂
+  exact tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top he₁ he₂ hL₁ hL₂ hy₁' hy₂'
+    (chartAt_self_mem_preimage hys₁) (chartAt_self_mem_preimage hys₂) hA₁ hA₂ htr
 
-/-- For two transverse split submanifolds in a Banach model, the tangent space of `s₁ ∩ s₂`,
-expressed as the span of its tangent cone, is the intersection of their tangent spaces, with no
-complementation hypothesis on that intersection. -/
+/-- For two transverse sets flattened onto closed subspaces in a Banach model, the tangent space of
+`s₁ ∩ s₂`, expressed as the span of its tangent cone, is the intersection of their tangent spaces,
+with no complementation hypothesis. -/
 theorem span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (hn : n ≠ 0)
     (hq₁ : q₁ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
     (hq₂ : q₂ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
@@ -703,18 +704,19 @@ theorem span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (hn : n ≠ 
     (hy₁ : y ∈ q₁.source) (hy₂ : y ∈ q₂.source)
     (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊔
       Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) = ⊤)
-    (hL₁ : L₁.ClosedComplemented) (hL₂ : L₂.ClosedComplemented) :
+    (hL₁ : IsClosed (L₁ : Set E)) (hL₂ : IsClosed (L₂ : Set E)) :
     Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) (s₁ ∩ s₂) y) =
       Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊓
         Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) := by
   obtain ⟨hy₁', hc₁, hcs₁, he₁⟩ := isSliceChart_chartAt_symm_trans hq₁ h₁ hy₁
   obtain ⟨hy₂', hc₂, hcs₂, he₂⟩ := isSliceChart_chartAt_symm_trans hq₂ h₂ hy₂
+  obtain ⟨A₁, hA₁⟩ := ((chartAt E y).symm.trans q₁).exists_hasStrictFDerivAt_of_chart hn hy₁'
+    (hc₁ _ hy₁') ((hcs₁ _ (OpenPartialHomeomorph.map_source _ hy₁')).differentiableAt hn)
+  obtain ⟨A₂, hA₂⟩ := ((chartAt E y).symm.trans q₂).exists_hasStrictFDerivAt_of_chart hn hy₂'
+    (hc₂ _ hy₂') ((hcs₂ _ (OpenPartialHomeomorph.map_source _ hy₂')).differentiableAt hn)
   simp only [mtangentConeAt_eq_tangentConeAt_chartAt, preimage_inter] at htr ⊢
-  exact span_tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top hn he₁ he₂ hy₁' hy₂'
-    (hc₁ _ hy₁') (hc₂ _ hy₂')
-    ((hcs₁ _ (OpenPartialHomeomorph.map_source _ hy₁')).differentiableAt hn)
-    ((hcs₂ _ (OpenPartialHomeomorph.map_source _ hy₂')).differentiableAt hn) htr
-    hL₁ hL₂
+  exact span_tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top he₁ he₂ hL₁ hL₂ hy₁' hy₂'
+    hA₁ hA₂ htr
 
 /-- **A transverse intersection in finite dimension.** In a finite-dimensional model, where every
 subspace is complemented, two sets flattened near `y` by charts of the maximal atlas, with tangent
@@ -739,7 +741,8 @@ theorem exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq [FiniteDimens
   obtain ⟨q, hyq, hq, hs⟩ := exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top hn hq₁ hq₂
     h₁ h₂ hy₁ hy₂ htr (hc _) (hc _) (hc _)
   exact ⟨q, hyq, hq, hs, span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top hn hq₁ hq₂ h₁
-    h₂ hy₁ hy₂ htr (hc _) (hc _)⟩
+    h₂ hy₁ hy₂ htr (Submodule.isClosed_of_finiteDimensional _)
+    (Submodule.isClosed_of_finiteDimensional _)⟩
 
 end Transverse
 
@@ -750,10 +753,32 @@ variable {𝕜 E F M : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 
   [ChartedSpace E M] {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n M] {q : OpenPartialHomeomorph M E}
   {L : Submodule 𝕜 E} {s : Set M} {y : M} {g : M → F} {c : F} {U : Set M}
 
-/-- A `C^n` map `g` with `g y = c`, read in the preferred chart at `y`: the coordinate expression
-of `g - c` is `C^n` on an open neighbourhood of the image of `y`, vanishes there, has strict
-derivative the differential of `g` at `y`, and its zero set is the chart image of the level
-`g⁻¹ {c}`. -/
+/-- A map `g` that is `C^n` (`n ≠ 0`) at `y` with `g y = c`, read in the preferred chart at `y`:
+the coordinate expression of `g - c` vanishes at `chartAt E y y`, has strict derivative the
+differential of `g` at `y`, and its zero set is the chart image of the level `g⁻¹ {c}`. -/
+private theorem level_chartAt_symm_at (hn : n ≠ 0)
+    (hg : ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜, F) n g y) (hgy : g y = c) :
+    HasStrictFDerivAt (fun z ↦ g ((chartAt E y).symm z) - c) (mvfderiv 𝓘(𝕜, E) g y)
+        (chartAt E y y) ∧
+      g ((chartAt E y).symm (chartAt E y y)) - c = 0 ∧
+      (chartAt E y).symm ⁻¹' (s ∩ g ⁻¹' {c}) =
+        (chartAt E y).symm ⁻¹' s ∩ (fun z ↦ g ((chartAt E y).symm z) - c) ⁻¹' {0} := by
+  set e := chartAt E y
+  have hyy : e.symm (e y) = y := e.left_inv (mem_chart_source E y)
+  have hgc : ContDiffAt 𝕜 n (g ∘ e.symm) (e y) :=
+    (hg.comp_of_eq (contMDiffOn_chart_symm.contMDiffAt
+      (e.open_target.mem_nhds (mem_chart_target E y))) hyy).contDiffAt
+  have hC : ContDiffAt 𝕜 n (fun z ↦ g (e.symm z) - c) (e y) := hgc.sub contDiffAt_const
+  have hstrict := hC.hasStrictFDerivAt_fderiv hn
+  rw [fderiv_sub_const] at hstrict
+  refine ⟨?_, by simp [hyy, hgy], ?_⟩
+  · rw [← TauCeti.fderiv_comp_chartAt_symm]
+    exact hstrict
+  · ext z
+    simp [sub_eq_zero]
+
+/-- A `C^n` map `g` on an open set `U ∋ y` with `g y = c`, read in the preferred chart at `y`:
+extends `level_chartAt_symm_at` with `C^n` regularity on the open chart image of `U`. -/
 private theorem level_chartAt_symm (hn : n ≠ 0) (hU : IsOpen U) (hyU : y ∈ U)
     (hg : ContMDiffOn 𝓘(𝕜, E) 𝓘(𝕜, F) n g U) (hgy : g y = c) :
     HasStrictFDerivAt (fun z ↦ g ((chartAt E y).symm z) - c) (mvfderiv 𝓘(𝕜, E) g y)
@@ -773,13 +798,9 @@ private theorem level_chartAt_symm (hn : n ≠ 0) (hU : IsOpen U) (hyU : y ∈ U
     (hg.comp (contMDiffOn_chart_symm.mono inter_subset_left) fun z hz ↦ hz.2).contDiffOn
   have hC : ∀ z ∈ e.target ∩ e.symm ⁻¹' U, ContDiffAt 𝕜 n (fun z ↦ g (e.symm z) - c) z :=
     fun z hz ↦ ((hgc.contDiffAt (hU'.mem_nhds hz)).sub contDiffAt_const)
-  have hstrict := (hC _ hyU').hasStrictFDerivAt_fderiv hn
-  rw [fderiv_sub_const] at hstrict
-  refine ⟨?_, by simp [hyy, hgy], hU', hyU', hC, ?_⟩
-  · rw [← TauCeti.fderiv_comp_chartAt_symm]
-    exact hstrict
-  · ext z
-    simp [sub_eq_zero]
+  obtain ⟨hstrict, h0, hpre⟩ := level_chartAt_symm_at (s := s) hn (hg.contMDiffAt (hU.mem_nhds hyU))
+    hgy
+  exact ⟨hstrict, h0, hU', hyU', hC, hpre⟩
 
 variable [CompleteSpace E] [CompleteSpace F]
 
@@ -818,48 +839,49 @@ theorem exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top
   rw [hpre] at hz'
   exact hz'.trans (isSliceChart_iff.1 he _ hz.2)
 
-/-- **The tangent cone of a cut by a transverse regular level set.** For a split submanifold `s`
-cut transversally at `y ∈ s` by a regular level `g⁻¹ {c}` of a `C^n` map `g` (`n ≠ 0`), the tangent
-cone of `s ∩ g⁻¹ {c}` at `y` is the intersection of the tangent space of `s` at `y` with the kernel
-of the differential of `g` at `y`, with no complementation hypothesis on that kernel or on the
-intersection. -/
+/-- **The tangent cone of a cut by a transverse regular level set.** For a set `s` flattened onto
+a closed subspace near `y ∈ s` and cut transversally by a regular level `g⁻¹ {c}` of a map `g` that
+is `C^n` at `y` (`n ≠ 0`), the tangent cone of `s ∩ g⁻¹ {c}` at `y` is the intersection of the
+tangent space of `s` at `y` with the kernel of the differential of `g` at `y`, with no
+complementation hypothesis. -/
 theorem mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (hn : n ≠ 0)
     (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hs : IsSliceChart q (L : Set E) s)
-    (hy : y ∈ q.source) (hys : y ∈ s) (hU : IsOpen U) (hyU : y ∈ U)
-    (hg : ContMDiffOn 𝓘(𝕜, E) 𝓘(𝕜, F) n g U) (hgy : g y = c)
+    (hy : y ∈ q.source) (hys : y ∈ s) (hg : ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜, F) n g y) (hgy : g y = c)
     (hg' : (mvfderiv 𝓘(𝕜, E) g y).range = ⊤)
     (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) ⊔ (mvfderiv 𝓘(𝕜, E) g y).ker = ⊤)
-    (hL : L.ClosedComplemented) :
+    (hL : IsClosed (L : Set E)) :
     mtangentConeAt 𝓘(𝕜, E) (s ∩ g ⁻¹' {c}) y =
       ((Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) ⊓ (mvfderiv 𝓘(𝕜, E) g y).ker :
         Submodule 𝕜 E) : Set E) := by
   obtain ⟨hy', hc, hcs, he⟩ := isSliceChart_chartAt_symm_trans hq hs hy
-  obtain ⟨hG, hGy, -, -, -, hpre⟩ := level_chartAt_symm (s := s) hn hU hyU hg hgy
+  obtain ⟨A, hA⟩ := ((chartAt E y).symm.trans q).exists_hasStrictFDerivAt_of_chart hn hy'
+    (hc _ hy') ((hcs _ (OpenPartialHomeomorph.map_source _ hy')).differentiableAt hn)
+  obtain ⟨hG, hGy, hpre⟩ := level_chartAt_symm_at (s := s) hn hg hgy
   rw [mtangentConeAt_eq_tangentConeAt_chartAt] at htr
   rw [mtangentConeAt_eq_tangentConeAt_chartAt, mtangentConeAt_eq_tangentConeAt_chartAt, hpre]
-  exact tangentConeAt_inter_preimage_zero hn he hy' (chartAt_self_mem_preimage hys) (hc _ hy')
-    ((hcs _ (OpenPartialHomeomorph.map_source _ hy')).differentiableAt hn) hG hg' hGy htr hL
+  exact tangentConeAt_inter_preimage_zero he hL hy' (chartAt_self_mem_preimage hys) hA hG hg'
+    hGy htr
 
-/-- **The tangent space of a cut by a transverse regular level set.** For a split submanifold `s`
-cut transversally at `y` by a regular level `g⁻¹ {c}` of a `C^n` map `g` (`n ≠ 0`), the tangent
-space of `s ∩ g⁻¹ {c}` at `y`, expressed as the span of its tangent cone, is the intersection of
-the tangent space of `s` at `y` with the kernel of the differential of `g` at `y`, with no
-complementation hypothesis on that kernel or on the intersection. -/
+/-- **The tangent space of a cut by a transverse regular level set.** For a set `s` flattened onto
+a closed subspace near `y` and cut transversally by a regular level `g⁻¹ {c}` of a map `g` that is
+`C^n` at `y` (`n ≠ 0`), the tangent space of `s ∩ g⁻¹ {c}` at `y`, expressed as the span of its
+tangent cone, is the intersection of the tangent space of `s` at `y` with the kernel of the
+differential of `g` at `y`, with no complementation hypothesis. -/
 theorem span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (hn : n ≠ 0)
     (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hs : IsSliceChart q (L : Set E) s)
-    (hy : y ∈ q.source) (hU : IsOpen U) (hyU : y ∈ U)
-    (hg : ContMDiffOn 𝓘(𝕜, E) 𝓘(𝕜, F) n g U) (hgy : g y = c)
+    (hy : y ∈ q.source) (hg : ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜, F) n g y) (hgy : g y = c)
     (hg' : (mvfderiv 𝓘(𝕜, E) g y).range = ⊤)
     (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) ⊔ (mvfderiv 𝓘(𝕜, E) g y).ker = ⊤)
-    (hL : L.ClosedComplemented) :
+    (hL : IsClosed (L : Set E)) :
     Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) (s ∩ g ⁻¹' {c}) y) =
       Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) ⊓ (mvfderiv 𝓘(𝕜, E) g y).ker := by
   obtain ⟨hy', hc, hcs, he⟩ := isSliceChart_chartAt_symm_trans hq hs hy
-  obtain ⟨hG, hGy, -, -, -, hpre⟩ := level_chartAt_symm (s := s) hn hU hyU hg hgy
+  obtain ⟨A, hA⟩ := ((chartAt E y).symm.trans q).exists_hasStrictFDerivAt_of_chart hn hy'
+    (hc _ hy') ((hcs _ (OpenPartialHomeomorph.map_source _ hy')).differentiableAt hn)
+  obtain ⟨hG, hGy, hpre⟩ := level_chartAt_symm_at (s := s) hn hg hgy
   rw [mtangentConeAt_eq_tangentConeAt_chartAt] at htr
   rw [mtangentConeAt_eq_tangentConeAt_chartAt, mtangentConeAt_eq_tangentConeAt_chartAt, hpre]
-  exact span_tangentConeAt_inter_preimage_zero hn he hy' (hc _ hy')
-    ((hcs _ (OpenPartialHomeomorph.map_source _ hy')).differentiableAt hn) hG hg' hGy htr hL
+  exact span_tangentConeAt_inter_preimage_zero he hL hy' hA hG hg' hGy htr
 
 /-- **A regular zero set read in a chart.** Let `χ` be the extended chart at `y`, and `G` a `C^n`
 map (`n ≠ 0`) on an open set `V ∋ χ y` with `G (χ y) = 0` and surjective derivative `T` at `χ y`,
@@ -914,7 +936,7 @@ theorem exists_isSliceChart_chart_inter_preimage_zero (hn : n ≠ 0) {V : Set E}
     exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top hn hq hs hyq
       hU hyU hg hG0 hg' htr Submodule.closedComplemented_top hker' (hL ▸ hker)
   have hspan := span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top
-    hn hq hs hyq hU hyU hg hG0 hg' htr Submodule.closedComplemented_top
+    hn hq hs hyq (hg.contMDiffAt (hU.mem_nhds hyU)) hG0 hg' htr isClosed_univ
   rw [hL] at hcut hspan
   exact ⟨φ, hφ, hyφ, hcut, hspan⟩
 

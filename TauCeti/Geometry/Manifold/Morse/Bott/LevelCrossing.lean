@@ -236,7 +236,7 @@ private theorem inter_level_of_isInvariant (hye : f y = e) :
   exact ⟨exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
       hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye hrange htr (hcc _) (hcc _) (hcc _),
     span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hψ hs
-      hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye hrange htr (hcc _)⟩
+      hyψ hfs.contMDiffAt hye hrange htr (Submodule.isClosed_of_finiteDimensional _)⟩
 
 /-- **A regular level cuts a flattened invariant set in a flattened slice.** Let `f` be smooth and
 `T` a set invariant under the flow, flattened onto a subspace near a point `y ∈ T` where `f` is not

@@ -209,7 +209,7 @@ private theorem exists_isSliceChart_inter_preimage_of_mvfderiv_ne_zero [FiniteDi
     exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top hn hq hs hy hU
       hyU hg rfl hrange htrK (hcc _) (hcc _) (hcc _)
   have hmT := mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top hn hq hs hy hys
-    hU hyU hg rfl hrange htrK (hcc _)
+    (hg.contMDiffAt (hU.mem_nhds hyU)) rfl hrange htrK (Submodule.isClosed_of_finiteDimensional _)
   set F : Submodule 𝕜 E := T ⊓ dg.ker
   -- Restate both facts with `F`, whose kernel is read on the model space rather than on the
   -- tangent space at `y`, which is the same type.

@@ -179,14 +179,14 @@ theorem span_tangentConeAt_unstableSet_inter_stableSet (hp : IsNondegenerateCrit
     hp.exists_unstableSet_chart (n := 1) (by simpa [one_add_one_eq_two] using hfs) hf hyu
   obtain ⟨e₂, hy₂, he₂, hes₂, hS₂⟩ :=
     hq.exists_stableSet_chart (n := 1) (by simpa [one_add_one_eq_two] using hfs) hf hys
-  exact span_tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top one_ne_zero
-    (isSliceChart_iff.2 hS₁) (isSliceChart_iff.2 hS₂) hy₁ hy₂ (he₁ _ hy₁) (he₂ _ hy₂)
+  obtain ⟨A₁, hA₁⟩ := e₁.exists_hasStrictFDerivAt_of_chart one_ne_zero hy₁ (he₁ _ hy₁)
     ((hes₁ _ (e₁.map_source hy₁)).differentiableAt one_ne_zero)
-    ((hes₂ _ (e₂.map_source hy₂)).differentiableAt one_ne_zero) htr
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
+  obtain ⟨A₂, hA₂⟩ := e₂.exists_hasStrictFDerivAt_of_chart one_ne_zero hy₂ (he₂ _ hy₂)
+    ((hes₂ _ (e₂.map_source hy₂)).differentiableAt one_ne_zero)
+  exact span_tangentConeAt_inter_of_span_tangentConeAt_sup_eq_top
+    (isSliceChart_iff.2 hS₁) (isSliceChart_iff.2 hS₂)
+    (Submodule.isClosed_of_finiteDimensional _) (Submodule.isClosed_of_finiteDimensional _)
+    hy₁ hy₂ hA₁ hA₂ htr
 
 /-- **The intersection has dimension the index difference.** If the unstable set of a Morse
 critical point `p` and the stable set of a Morse critical point `q` meet transversally at `y`,

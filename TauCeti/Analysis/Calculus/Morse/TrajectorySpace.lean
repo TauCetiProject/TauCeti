@@ -151,6 +151,7 @@ private theorem level_slice (hp : IsNondegenerateCriticalPoint f p)
     ((hfs.of_le (by exact_mod_cast Nat.le_succ n)).sub contDiff_const).contDiffAt
   have hgy : f y - c = 0 := by simp [hyc]
   have hs₁ := (hes₁ _ (e₁.map_source hy₁)).differentiableAt hn0
+  obtain ⟨A₁, hA₁⟩ := e₁.exists_hasStrictFDerivAt_of_chart hn0 hy₁ (he₁ _ hy₁) hs₁
   have htr' := span_tangentConeAt_unstableSet_inter_stableSet_sup_ker_fderiv_eq_top
     hf hpq hyu hys
   rw [hlevel]
@@ -162,10 +163,8 @@ private theorem level_slice (hp : IsNondegenerateCriticalPoint f p)
         (Submodule.isClosed_of_finiteDimensional _))
       (Submodule.ClosedComplemented.of_finiteDimensional_quotient
         (Submodule.isClosed_of_finiteDimensional _)),
-    span_tangentConeAt_inter_preimage_zero hn0 (isSliceChart_iff.2 hS₁) hy₁ (he₁ _ hy₁)
-      hs₁ hg hg' hgy htr'
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-        (Submodule.isClosed_of_finiteDimensional _))⟩
+    span_tangentConeAt_inter_preimage_zero (isSliceChart_iff.2 hS₁)
+      (Submodule.isClosed_of_finiteDimensional _) hy₁ hA₁ hg hg' hgy htr'⟩
 
 /-- **The level slice of a transverse intersection is an embedded submanifold.** If the unstable
 set of a Morse critical point `p` and the stable set of a Morse critical point `q` meet
