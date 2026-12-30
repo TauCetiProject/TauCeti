@@ -128,7 +128,8 @@ private theorem agree (c d : PointedWeierstrassChart E.structureMap E.zero) :
       by rw [← Scheme.Hom.comp_apply, ← hr]; simp⟩
   obtain ⟨V, h, hxV, hh⟩ := c.exists_restrict_comp_baseMap (𝟙 S) d.baseMap hx
   rw [Category.comp_id] at hh
-  -- around `x`, an affine open `W` of the intersection factors through the restriction of `c` to `V`
+  -- an affine open `W` of the intersection around `x` factors through the restriction of `c`
+  -- to `V`
   obtain ⟨W, l, hxW, hl⟩ := r.exists_affineOpens_lift (c.restrictι V) (x := x)
     (by rwa [range_restrictι])
   refine ⟨W.val, hxW, ?_⟩
