@@ -65,13 +65,6 @@ variable {ι : Type*} [DecidableEq ι] {A : Type*} [CommSemiring A] {G : ι → 
   {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module A (W i)]
   {ρ : ∀ i, Representation A (G i) (W i)} [∀ i, (ρ i).IsSmooth] {w : ∀ i, W i}
 
-/-- The restricted tensor product of smooth representations is smooth for the restricted product
-with respect to open subgroups `U i`. -/
-instance isSmooth_restrictedTensor_openSubgroup
-    (hw : ∀ᶠ i in cofinite, ∀ g ∈ U i, ρ i g (w i) = w i) :
-    IsSmooth (restrictedTensor ρ w hw) :=
-  isSmooth_restrictedTensor hw fun i ↦ (U i).isOpen
-
 omit [DecidableEq ι] in
 /-- If almost all `f i` are the idempotents `e_{U i}` and almost all `v i` are the references `w i`,
 then almost all `f i · v i` are the references. -/
@@ -105,8 +98,9 @@ theorem integratedActionHom_restrictedTensorEquiv_tprod
       f i = HeckeAlgebra.normalizedIndicator (ν i) (U i) (hU i) (hν i) ∧ v i = w i := by
     simpa using hi
   set S := hS.toFinset
-  have hfi {i} (hi : i ∉ S) (g : G i) : ν i ((U i).toCompactOpens (hU i)) *
-      (f i).toCompactlySupported.val g = (U i : Set (G i)).indicator 1 g := by
+  have hfi (i) (hi : i ∉ S) : (fun g ↦ ν i ((U i).toCompactOpens (hU i)) *
+      (f i).toCompactlySupported.val g) = (U i : Set (G i)).indicator 1 := by
+    ext g
     rw [(hS' hi).2.1, HeckeAlgebra.normalizedIndicator_apply]
     by_cases hg : g ∈ (U i : Set (G i)) <;> simp [hg]
   rw [integratedActionHom_apply, integratedAction_apply,
@@ -130,23 +124,14 @@ theorem integratedActionHom_restrictedTensorEquiv_tprod
     rw [orbitIntegrand_apply, HeckeAlgebra.restrictedTensorEquiv_tprod_apply,
       restrictedTensor_tprod, RestrictedTensor.tprod_eq_ofFinite _ _ S fun i hi ↦ by
         rw [(hS' hi).2.2, (hS' hi).1 _ (hx i hi)],
-      finprod_eq_prod_of_mulSupport_subset (s := S) _ (mulSupport_subset_iff'.2 fun i hi ↦ ?_),
-      ← Finset.prod_coe_sort]
-    · simp only [Submodule.coe_smul, orbitIntegrand_apply,
-        smul_apply, LinearMap.compMultilinearMap_apply, smul_smul]
-      rw [MultilinearMap.map_smul_univ, map_smul, smul_smul]
-      simp
-    · rw [hfi (by simpa using hi)]
-      exact Set.indicator_of_mem (hx i (by simpa using hi)) 1
+      RestrictedProduct.finprod_eq_prod_of_forall_mem hfi hx, ← Finset.prod_coe_sort]
+    simp only [Submodule.coe_smul, orbitIntegrand_apply,
+      smul_apply, LinearMap.compMultilinearMap_apply, smul_smul]
+    rw [MultilinearMap.map_smul_univ, map_smul, smul_smul]
+    simp
   · -- At the other points the test function vanishes.
     rw [orbitIntegrand_apply, HeckeAlgebra.restrictedTensorEquiv_tprod_apply,
-      finprod_eq_zero _ i ?_ ?_, mul_zero, zero_smul]
-    · rw [hfi hi]
-      exact Set.indicator_of_notMem hxi 1
-    · exact RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
-        (f := fun i g ↦ ν i ((U i).toCompactOpens (hU i)) * (f i).toCompactlySupported.val g)
-        (eventually_cofinite.2 (S.finite_toSet.subset fun i hi ↦ by_contra fun h ↦
-          hi (funext fun g ↦ hfi h g))) x
+      RestrictedProduct.finprod_eq_zero_of_notMem hfi hi hxi, mul_zero, zero_smul]
 
 /-- **The Hecke algebra of a restricted product acts through the restricted tensor product of the
 local actions.** If every reference `w i` is fixed by `U i`, then the isomorphism

@@ -123,13 +123,8 @@ an isomorphism of nonunital `A`-algebras from the Hecke algebra of `G` with resp
 of `H` with respect to `e_* μ`. -/
 noncomputable def congr (e : G ≃ₜ* H) (μ : HaarMeasureWithValues A G) :
     HeckeAlgebra μ ≃ₐ[A] HeckeAlgebra (μ.pushforward e) :=
-  { toFun f := ⟨compactlySupported.congrLeftₗ A A e.toHomeomorph f.toCompactlySupported⟩
-    invFun f := ⟨compactlySupported.congrLeftₗ A A e.toHomeomorph.symm f.toCompactlySupported⟩
-    left_inv f := by ext x; simp
-    right_inv f := by ext y; simp
-    map_add' f₁ f₂ := by ext y; simp
-    map_smul' c f := by ext y; simp
-    map_mul' f₁ f₂ := by
+  .ofLinearEquiv ((linearEquiv μ).trans
+    ((compactlySupported.congrLeftₗ A A e.toHomeomorph).trans (linearEquiv _).symm)) fun f₁ f₂ ↦ by
       ext y
       have h := congrArg (fun F ↦ F.val (e.symm y))
         (HaarMeasureWithValues.comapₗ_convolution_pushforward e μ
@@ -141,20 +136,20 @@ noncomputable def congr (e : G ≃ₜ* H) (μ : HaarMeasureWithValues A G) :
         ext x
         simp
       rw [hc, hc] at h
-      simpa using h.symm }
+      simpa using h.symm
 
 /-- `congr e μ f` is the function `f ∘ e⁻¹`. -/
 @[simp]
 theorem congr_apply (e : G ≃ₜ* H) (μ : HaarMeasureWithValues A G) (f : HeckeAlgebra μ) (y : H) :
-    (congr e μ f).toCompactlySupported.val y = f.toCompactlySupported.val (e.symm y) :=
-  compactlySupported.congrLeftₗ_apply ..
+    (congr e μ f).toCompactlySupported.val y = f.toCompactlySupported.val (e.symm y) := by
+  simp [congr]
 
 /-- `(congr e μ).symm f` is the function `f ∘ e`. -/
 @[simp]
 theorem congr_symm_apply (e : G ≃ₜ* H) (μ : HaarMeasureWithValues A G)
     (f : HeckeAlgebra (μ.pushforward e)) (x : G) :
-    ((congr e μ).symm f).toCompactlySupported.val x = f.toCompactlySupported.val (e x) :=
-  compactlySupported.congrLeftₗ_apply ..
+    ((congr e μ).symm f).toCompactlySupported.val x = f.toCompactlySupported.val (e x) := by
+  simp [congr]
 
 /-- If the compact open subgroup `V` of `G` is the preimage of the compact open subgroup `U` of `H`,
 then the isomorphism `congr e μ` sends the idempotent `e_V` to `e_U`. -/
@@ -171,9 +166,7 @@ theorem congr_normalizedIndicator (e : G ≃ₜ* H) (μ : HaarMeasureWithValues 
   have hy : e.symm y ∈ (V : Set G) ↔ y ∈ (U : Set H) := by
     simpa using (h (e.symm y)).symm
   rw [congr_apply, normalizedIndicator_apply, normalizedIndicator_apply, hu]
-  by_cases hyU : y ∈ (U : Set H)
-  · rw [Set.indicator_of_mem hyU, Set.indicator_of_mem (hy.2 hyU)]
-  · rw [Set.indicator_of_notMem hyU, Set.indicator_of_notMem (mt hy.1 hyU)]
+  exact Set.indicator_const_eq_indicator_const hy
 
 end HeckeAlgebra
 

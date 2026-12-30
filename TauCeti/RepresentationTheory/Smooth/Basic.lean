@@ -223,6 +223,12 @@ theorem isSmooth_comp_continuousMulEquiv_iff {H : Type*} [Group H] [TopologicalS
 instance [IsSmooth ρ] (H : Subgroup G) : IsSmooth (ρ.comp H.subtype) :=
   IsSmooth.comp continuous_subtypeVal
 
+/-- A smooth representation stays smooth after transport along an isomorphism of topological
+groups. -/
+instance [IsSmooth ρ] {H : Type*} [Group H] [TopologicalSpace H] (e : H ≃ₜ* G) :
+    IsSmooth (ρ.comp ((e : H ≃* G) : H →* G)) :=
+  (isSmooth_comp_continuousMulEquiv_iff e).2 ‹_›
+
 /-- For a smooth representation of a compact group, the stabilizer of every vector has finite
 index, since it is open. -/
 instance IsSmooth.finiteIndex_stabilizer [SeparatelyContinuousMul G] [CompactSpace G] [IsSmooth ρ]

@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.RepresentationTheory.Smooth.Hecke.RestrictedProduct
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 public import TauCeti.Topology.Algebra.PointTopology.Group
-public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Basic
 
 /-!
 # The Hecke algebra of the finite adelic points of an affine group
@@ -30,8 +29,7 @@ integral model.
 
 Let `ρ_v` be smooth representations of the `G(K_v)` with reference vectors `w_v`, almost all of them
 fixed by `U_v`. Then `G(𝔸_{K,f})` acts on the restricted tensor product of the `ρ_v`, and the
-element of the Hecke algebra corresponding to `⨂ₜ v, f_v` sends `⨂ₜ v, x_v` to `⨂ₜ v, f_v · x_v`. So
-the Hecke eigenvalues of a restricted tensor product at a place `v` are those of its factor `ρ_v`.
+element of the Hecke algebra corresponding to `⨂ₜ v, f_v` sends `⨂ₜ v, x_v` to `⨂ₜ v, f_v · x_v`.
 
 An integral model away from `S` has the integral points as restricting subgroup only outside `S`; at
 the places of `S` the subgroup `IntegralModel.SIntegerModel.level` is all of `G(K_v)`, which need
@@ -39,10 +37,6 @@ not be compact. That is why the family `U_v` is chosen separately.
 
 ## Main definitions
 
-* `TauCeti.IntegralModel.SIntegerModel.openProductLevel`: the product level `∏_v U_v` as an open
-  subgroup.
-* `TauCeti.IntegralModel.SIntegerModel.restrictedProductOfLevelsContinuousMulEquiv`: the
-  isomorphism of topological groups `G(𝔸_{K,f}) ≃ₜ* Πʳ v, [G(K_v), U_v]`.
 * `TauCeti.IntegralModel.SIntegerModel.heckeAlgebraEquiv`: the factorization of the Hecke algebra.
 
 ## Main results
@@ -78,70 +72,6 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [A
   {S : Set (HeightOneSpectrum R)} (M : SIntegerModel R K H S)
   {U : ∀ v, OpenSubgroup (LocalPoints R K H v)}
 
-/-- The product level `∏_v U_v` of a family of open subgroups `U_v ≤ G(K_v)` which are, at almost
-all places, the integral points of an integral model, as an open subgroup of `G(𝔸_{K,f})`. The model
-enters only through the proof of openness. -/
-@[expose, simps! toSubgroup]
-noncomputable def openProductLevel (U : ∀ v, OpenSubgroup (LocalPoints R K H v))
-    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v) :
-    OpenSubgroup (FiniteAdelicPoints R K H) where
-  toSubgroup := productLevel fun v ↦ (U v).toSubgroup
-  isOpen' := M.isOpen_productLevel (fun v ↦ (U v).isOpen) (hUM.mono fun _ h ↦ h.ge)
-
-/-- A finite adelic point lies in the open product level exactly when its component at every finite
-place `v` lies in `U_v`. -/
-@[simp]
-theorem mem_openProductLevel (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v)
-    {x : FiniteAdelicPoints R K H} :
-    x ∈ M.openProductLevel U hUM ↔ ∀ v, finiteLocalProjection R K H v x ∈ U v :=
-  mem_productLevel
-
-/-- The open product level of a family of compact open subgroups is compact, for an integral model
-away from a finite set of places. -/
-theorem isCompact_openProductLevel (hS : S.Finite)
-    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v)
-    (hU : ∀ v, IsCompact (U v : Set (LocalPoints R K H v))) :
-    IsCompact (M.openProductLevel U hUM : Set (FiniteAdelicPoints R K H)) :=
-  M.isCompact_productLevel hS hU (hUM.mono fun _ h ↦ h.le)
-
-/-- **Finite adelic points as a restricted product for a family of levels.** If the open subgroups
-`U_v ≤ G(K_v)` are, at almost all places, the integral points of an integral model of `G` away from
-a finite set of places, then the local components are an isomorphism of topological groups
-`G(𝔸_{K,f}) ≃ₜ* Πʳ v, [G(K_v), U_v]`. -/
-noncomputable def restrictedProductOfLevelsContinuousMulEquiv (hS : S.Finite)
-    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v) :
-    FiniteAdelicPoints R K H ≃ₜ* Πʳ v, [LocalPoints R K H v, U v] :=
-  (M.restrictedProductContinuousMulEquiv hS).trans
-    (restrictedProductCongrContinuousMulEquiv M.level (fun v ↦ (U v).toSubgroup)
-      (hUM.mono fun _ h ↦ h.symm))
-
-/-- The coordinates of the isomorphism are the local components. -/
-@[simp]
-theorem restrictedProductOfLevelsContinuousMulEquiv_apply (hS : S.Finite)
-    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v) (x : FiniteAdelicPoints R K H)
-    (v : HeightOneSpectrum R) :
-    M.restrictedProductOfLevelsContinuousMulEquiv hS hUM x v = finiteLocalProjection R K H v x :=
-  (restrictedProductCongrContinuousMulEquiv_apply M.level (fun v ↦ (U v).toSubgroup) _ _ v).trans
-    (M.restrictedProductContinuousMulEquiv_apply hS x v)
-
-/-- The inverse isomorphism sends a family of local points `(g_v)` to the finite adelic point with
-components `g_v`. -/
-@[simp]
-theorem finiteLocalProjection_restrictedProductOfLevelsContinuousMulEquiv_symm (hS : S.Finite)
-    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v)
-    (y : Πʳ v, [LocalPoints R K H v, U v]) (v : HeightOneSpectrum R) :
-    finiteLocalProjection R K H v
-      ((M.restrictedProductOfLevelsContinuousMulEquiv hS hUM).symm y) = y v := by
-  rw [← M.restrictedProductOfLevelsContinuousMulEquiv_apply hS hUM,
-    ContinuousMulEquiv.apply_symm_apply]
-
-/-- The product `∏_v U_v` in the restricted product corresponds to the product level. -/
-theorem restrictedProductOfLevelsContinuousMulEquiv_mem_integralOpenSubgroup_iff (hS : S.Finite)
-    (hUM : ∀ᶠ v in cofinite, (U v).toSubgroup = M.level v) (x : FiniteAdelicPoints R K H) :
-    M.restrictedProductOfLevelsContinuousMulEquiv hS hUM x ∈ integralOpenSubgroup U ↔
-      x ∈ M.openProductLevel U hUM := by
-  simp
-
 section HeckeAlgebra
 
 variable {A : Type*} [CommSemiring A] {hU : ∀ v, IsCompact (U v : Set (LocalPoints R K H v))}
@@ -151,7 +81,7 @@ variable {A : Type*} [CommSemiring A] {hU : ∀ v, IsCompact (U v : Set (LocalPo
 
 variable (hU) in
 /-- The volume of `∏_v U_v` in the restricted product is that of the product level. -/
-private theorem pushforward_apply_integralOpenSubgroup :
+theorem pushforward_apply_integralOpenSubgroup :
     μ.pushforward (M.restrictedProductOfLevelsContinuousMulEquiv hS hUM)
         ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU)) =
       μ ((M.openProductLevel U hUM).toCompactOpens (M.isCompact_openProductLevel hS hUM hU)) :=
@@ -166,7 +96,9 @@ variable [DecidableEq (HeightOneSpectrum R)]
 variable (hU) in
 include hμ in
 omit [DecidableEq (HeightOneSpectrum R)] in
-private theorem isUnit_pushforward_apply_integralOpenSubgroup :
+/-- If the volume of the product level is invertible, so is that of `∏_v U_v` in the restricted
+product. -/
+theorem isUnit_pushforward_apply_integralOpenSubgroup :
     IsUnit (μ.pushforward (M.restrictedProductOfLevelsContinuousMulEquiv hS hUM)
       ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU))) := by
   rwa [M.pushforward_apply_integralOpenSubgroup hU hS hUM]
@@ -262,7 +194,9 @@ depends on the compact open subgroups `U_v` and on the Haar measures, but not on
 used to compare the `U_v` with integral points at almost all places. -/
 theorem heckeAlgebraEquiv_eq {S' : Set (HeightOneSpectrum R)} (N : SIntegerModel R K H S')
     (hS' : S'.Finite) (hUN : ∀ᶠ v in cofinite, (U v).toSubgroup = N.level v) :
-    M.heckeAlgebraEquiv hS hUM hν hμ = N.heckeAlgebraEquiv hS' hUN hν hμ := by
+    M.heckeAlgebraEquiv hS hUM hν hμ =
+      N.heckeAlgebraEquiv hS' hUN hν
+        (by simpa only [M.openProductLevel_eq N hUM hUN] using hμ) := by
   have h : M.restrictedProductOfLevelsContinuousMulEquiv hS hUM =
       N.restrictedProductOfLevelsContinuousMulEquiv hS' hUN := by
     ext x v : 2
@@ -283,13 +217,6 @@ section Representation
 variable {W : HeightOneSpectrum R → Type*} [∀ v, AddCommMonoid (W v)] [∀ v, Module A (W v)]
   {ρ : ∀ v, Representation A (LocalPoints R K H v) (W v)} [∀ v, (ρ v).IsSmooth] {w : ∀ v, W v}
 
-/-- The representation of `G(𝔸_{K,f})` on a restricted tensor product of smooth representations of
-the groups `G(K_v)` is smooth. -/
-instance isSmooth_restrictedTensor_comp (hw : ∀ᶠ v in cofinite, ∀ g ∈ U v, ρ v g (w v) = w v) :
-    Representation.IsSmooth ((Representation.restrictedTensor ρ w hw).comp
-      (M.restrictedProductOfLevelsContinuousMulEquiv hS hUM).toMulEquiv.toMonoidHom) :=
-  .comp (M.restrictedProductOfLevelsContinuousMulEquiv hS hUM).continuous
-
 /-- **Factorizable elements of the finite adelic Hecke algebra act factorwise.** Let `ρ_v` be smooth
 representations of the `G(K_v)` with reference vectors `w_v`, almost all of them fixed by `U_v`. On
 the restricted tensor product of the `ρ_v`, a representation of `G(𝔸_{K,f})`, the element
@@ -300,7 +227,9 @@ theorem integratedActionHom_heckeAlgebraEquiv_tprod
     (x : ∀ v, W v) (hx : {v | x v ≠ w v}.Finite) :
     HaarMeasureWithValues.integratedActionHom μ
         ((Representation.restrictedTensor ρ w hw).comp
-          (M.restrictedProductOfLevelsContinuousMulEquiv hS hUM).toMulEquiv.toMonoidHom)
+          ((M.restrictedProductOfLevelsContinuousMulEquiv hS hUM :
+            FiniteAdelicPoints R K H ≃* Πʳ v, [LocalPoints R K H v, U v]) :
+            FiniteAdelicPoints R K H →* Πʳ v, [LocalPoints R K H v, U v]))
         (M.heckeAlgebraEquiv hS hUM hν hμ (RestrictedTensorAlgebra.tprod A _ f hf))
         (RestrictedTensor.tprod A w x hx) =
       RestrictedTensor.tprod A w

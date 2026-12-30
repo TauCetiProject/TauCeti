@@ -162,21 +162,15 @@ private theorem exists_compactlySupported_integral_eq
   have hfin : {i | φ i ≠ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
       compactOpenIndicator_mem_compactlySupported _ 1⟩}.Finite :=
     S.finite_toSet.subset fun i hi ↦ by_contra fun h ↦ hi (hφ h)
+  have hφU (i) (hi : i ∉ S) : ⇑(φ i).val = (U i : Set (G i)).indicator 1 := by
+    rw [hφ hi, coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens, Pi.one_def]
   refine ⟨restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
     (RestrictedTensor.tprod A _ φ hfin), fun x hx ↦ ?_, fun x ⟨i, hi, hxi⟩ ↦ ?_, ?_⟩
-  · rw [restrictedTensorHom_tprod_apply, finprod_eq_prod_of_mulSupport_subset (s := S) _
-      (mulSupport_subset_iff'.2 fun i hi ↦ ?_), ← Finset.prod_coe_sort]
-    · simp only [hφS]
-    · rw [hφ (by simpa using hi)]
-      exact compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2
-        (hx i (by simpa using hi))) 1
+  · rw [restrictedTensorHom_tprod_apply, RestrictedProduct.finprod_eq_prod_of_forall_mem
+      (f := fun i ↦ ⇑(φ i).val) hφU hx, ← Finset.prod_coe_sort]
+    simp only [hφS]
   · rw [restrictedTensorHom_tprod_apply]
-    refine finprod_eq_zero _ i ?_ ?_
-    · rw [hφ hi]
-      exact compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hxi) 1
-    · exact RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
-        (f := fun i ↦ ⇑(φ i).val) ((eventually_cofinite.2 hfin).mono fun i h ↦ by
-          rw [h, coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens, Pi.one_def]) x
+    exact RestrictedProduct.finprod_eq_zero_of_notMem (f := fun i ↦ ⇑(φ i).val) hφU hi hxi
   · rw [integral_restrictedTensorHom_tprod hU μ hν, finprod_eq_prod_of_mulSupport_subset (s := S) _
       (mulSupport_subset_iff'.2 fun i hi ↦ ?_), ← Finset.prod_coe_sort]
     · simp [hφS, CompactOpensAddContent.integral_compactOpenIndicator]

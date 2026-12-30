@@ -301,9 +301,9 @@ a function `f` in the Hecke algebra of `G` acts on the restriction of a smooth r
 theorem integratedActionHom_pushforward_congr {H : Type*} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] [T2Space H] (e : G ≃ₜ* H) (μ : HaarMeasureWithValues A G)
     (ρ : Representation A H V) [ρ.IsSmooth]
-    [IsSmooth (ρ.comp e.toMulEquiv.toMonoidHom)] (f : HeckeAlgebra μ) :
+    (f : HeckeAlgebra μ) :
     integratedActionHom (μ.pushforward e) ρ (HeckeAlgebra.congr e μ f) =
-      integratedActionHom μ (ρ.comp e.toMulEquiv.toMonoidHom) f := by
+      integratedActionHom μ (ρ.comp ((e : G ≃* H) : G →* H)) f := by
   ext v
   rw [integratedActionHom_apply, integratedActionHom_apply, integratedAction_apply,
     integratedAction_apply, integral_pushforward]
