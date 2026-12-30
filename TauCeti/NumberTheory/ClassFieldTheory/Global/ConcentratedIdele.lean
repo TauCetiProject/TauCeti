@@ -67,7 +67,7 @@ theorem ideleCoeffComponent_ofAdicCompletion_self {v : HeightOneSpectrum (𝓞 K
       = .ofMul (Units.map
         (τ' : w.adicCompletion L →* SeparableClosure (v.adicCompletion K)) b) := by
   refine Additive.toMul.injective
-    ((toMul_ideleCoeffComponent_ideleCoeffOfAlgHom ι w τ' τ hτ _).trans ?_)
+    ((toMul_ideleCoeffComponent_ideleCoeffOfAlgHom_eq_map_ideleFiniteCoord ι w τ' τ hτ _).trans ?_)
   rw [HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_self, toMul_ofMul]
 
 /-- The coordinate along `τ` of the idele of `L` concentrated at `w` vanishes unless `τ ∘ ι`
@@ -88,7 +88,7 @@ theorem ideleCoeffComponent_ofAdicCompletion_eq_zero {v : HeightOneSpectrum (�
   · subst hw
     exact absurd hτ (h τ')
   · exact Additive.toMul.injective
-      ((toMul_ideleCoeffComponent_ideleCoeffOfAlgHom ι w' τ' τ hτ _).trans
+      ((toMul_ideleCoeffComponent_ideleCoeffOfAlgHom_eq_map_ideleFiniteCoord ι w' τ' τ hτ _).trans
         ((congrArg _ (HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne w' hw b)).trans
           (map_one _)))
 
