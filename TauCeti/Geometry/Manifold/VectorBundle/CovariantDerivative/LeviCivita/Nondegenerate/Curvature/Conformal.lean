@@ -39,8 +39,9 @@ and for a pair `v, w` spanning a nondegenerate plane, with `D = g(v, v) g(w, w) 
 `  + g(v, v) du(w)² + g(w, w) du(v)² - 2 g(v, w) du(v) du(w)`.
 
 The formula for the curvature operator on vector fields holds for strong metrics of class `C^k`,
-`k ≥ 1`, on Banach manifolds, for `u` of class `C²` at the point. There `grad u` is written as the
-sharp `(g y).inverse (du)`. The tensor formulas are for finite-dimensional manifolds and smooth
+`k ≥ 1`, on Banach manifolds, for `u` of class `C^k` on `M` and in addition `C²` at the point; the
+second condition matters only for `k = 1`. There `grad u` is written as the sharp
+`(g y).inverse (du)`. The tensor formulas are for finite-dimensional manifolds and smooth
 connections (`ContMDiffCovariantDerivative _ ∞`), since these are the connections with a
 `CovariantDerivative.curvatureTensor`; `k`, with `2 ≤ k`, is the class in which `g` and `u` are
 bundled.
@@ -141,9 +142,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-! ### The curvature operator -/
 
 /-- **Curvature under a conformal change, on vector fields.** Let `g` be a strong metric of class
-`C^k`, `k ≥ 1`, of any signature, on a manifold modelled on a Banach space, and let `u` be `C²` at
-`x`. Let `∇` and `∇^ĝ` be torsion-free connections compatible with `g` and `ĝ = e^{2u} g`. With
-`G = g^♯(du)`,
+`C^k`, `k ≥ 1`, of any signature, on a manifold `M` modelled on a Banach space, and let `u` be of
+class `C^k` on `M` and in addition `C²` at `x`, which matters only for `k = 1`. Let `∇` and `∇^ĝ` be
+torsion-free connections compatible with `g` and `ĝ = e^{2u} g`. With `G = g^♯(du)`,
 
 `R^ĝ(X, Y)Z = R(X, Y)Z + g(∇_X G, Z) Y - g(∇_Y G, Z) X + g(X, Z) ∇_Y G - g(Y, Z) ∇_X G`
 `  + du(Y) du(Z) X - du(X) du(Z) Y + (du(X) g(Y, Z) - du(Y) g(X, Z)) G`

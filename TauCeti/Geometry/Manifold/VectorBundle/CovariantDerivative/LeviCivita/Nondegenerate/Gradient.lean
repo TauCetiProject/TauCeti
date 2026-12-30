@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
-import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
@@ -61,15 +59,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section Strong
 
 variable [CompleteSpace E]
-
-/-- The sharp of the differential of a function which is `C²` at `x`, for a strong metric of class
-`C^k` with `1 ≤ k` on a manifold modelled on a Banach space, is differentiable at `x`. -/
-theorem IsStrong.mdifferentiableAt_inverse_mvfderiv (hg : g.IsStrong) (hk : 1 ≤ k)
-    (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) :
-    MDiffAt (T% (fun y ↦ (g y).inverse (mvfderiv I u y))) x := by
-  have hu' : ContMDiffAt I 𝓘(ℝ) (1 + 1) u x := by rwa [one_add_one_eq_two]
-  exact (hg.contMDiffAt_inverse_apply hk
-    hu'.contMDiffAt_totalSpaceMk_mvfderiv).mdifferentiableAt one_ne_zero
 
 /-- The Hessian of a function `u` which is `C²` at `x`, for a connection compatible with a strong
 metric `g`: with `G = g^♯(du)`, `g(∇_v G, W) = v (W u) - (∇_v W) u` for a vector field `W`

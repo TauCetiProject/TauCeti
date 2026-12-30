@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Weyl.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Cotton
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hessian
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -94,6 +96,10 @@ conformal invariance used in the three-dimensional characterization of local con
   of `f g` in terms of a Levi-Civita connection of `g` and the conformal connection tensor of `f`.
 * `Bundle.ContMDiffRiemannianMetric.curvatureOperator_leviCivitaConnection_rescale_of_contMDiff`:
   the same identity for a smooth metric, a smooth conformal factor and smooth vector fields.
+* `Bundle.ContMDiffRiemannianMetric.conformal_ofRiemannianBundle_apply` and
+  `Bundle.ContMDiffRiemannianMetric.isLeviCivitaConnection_conformal_leviCivitaConnection_rescale`:
+  `e^(2φ) g` and its Levi-Civita connection, read as those of a conformal change of nondegenerate
+  metrics.
 * `Bundle.ContMDiffRiemannianMetric.curvatureTensor_leviCivitaConnection_rescale`: the pointwise
   curvature tensor of `e^(2φ) g` in terms of that of `g`, `Hess φ`, `dφ` and `grad φ`.
 * `Bundle.ContMDiffRiemannianMetric.ricciTensor_leviCivitaConnection_rescale`: the Ricci tensor of
@@ -198,7 +204,7 @@ theorem curvatureOperator_leviCivitaConnection_rescale [IsManifold I 2 M] {n : �
       CovariantDerivative.leviCivitaConnection I M σ y = cov.addOneForm A σ y :=
     fun σ y hσ ↦ ContinuousLinearMap.ext fun v ↦
       (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I).uniqueness I hA hσ v
-  rw [CovariantDerivative.curvatureOperator_congr_covariantDerivative _ hcongr hZ
+  rw [CovariantDerivative.curvatureOperator_congr_covariantDerivative _ hcongr (.of_forall hZ)
       (mdifferentiableAt_add_section hXZ hAX) (mdifferentiableAt_add_section hYZ hAY),
     CovariantDerivative.curvatureOperator_addOneForm_of_torsion_eq_zero cov ht A hX hY hXZ hYZ
       hAX hAY]
@@ -332,17 +338,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
-/-- If `f = e^(2φ)` is smooth and positive, then so is `φ` smooth. -/
-private theorem contMDiff_of_eq_exp_two_mul {f φ : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f)
-    (hf_pos : ∀ x, 0 < f x) (hfφ : ∀ x, f x = Real.exp (2 * φ x)) : ContMDiff I 𝓘(ℝ) ∞ φ := by
-  simpa only [hfφ, Real.log_exp, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] using
-    (hf.log fun y ↦ (hf_pos y).ne').div_const 2
-
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The conformal change by `φ` of `g`, regarded as a nondegenerate metric, is `f g` for
 `f = e^(2φ)`. -/
-private theorem conformal_ofRiemannianBundle_apply
+theorem conformal_ofRiemannianBundle_apply
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf_pos : ∀ x, 0 < f x) {φ : M → ℝ}
     (hfφ : ∀ x, f x = Real.exp (2 * φ x)) (hφ : ContMDiff I 𝓘(ℝ) ∞ φ) (x : M)
@@ -358,7 +357,7 @@ private theorem conformal_ofRiemannianBundle_apply
 omit [T2Space M] in
 /-- The Levi-Civita connection of `f g`, for `f = e^(2φ)`, is a Levi-Civita connection of the
 conformal change by `φ` of `g`, regarded as a nondegenerate metric. -/
-private theorem isLeviCivitaConnection_conformal_leviCivitaConnection_rescale
+theorem isLeviCivitaConnection_conformal_leviCivitaConnection_rescale
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf_pos : ∀ x, 0 < f x) {φ : M → ℝ}
     (hfφ : ∀ x, f x = Real.exp (2 * φ x)) (hφ : ContMDiff I 𝓘(ℝ) ∞ φ) :
@@ -376,7 +375,7 @@ private theorem isLeviCivitaConnection_conformal_leviCivitaConnection_rescale
 
 omit [T2Space M] in
 /-- The Levi-Civita connection of `f g` is smooth. -/
-private theorem contMDiffCovariantDerivative_leviCivitaConnection_rescale
+theorem contMDiffCovariantDerivative_leviCivitaConnection_rescale
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf_pos : ∀ x, 0 < f x) :
     CovariantDerivative.ContMDiffCovariantDerivative
@@ -408,7 +407,7 @@ theorem curvatureTensor_leviCivitaConnection_rescale
       (mvfderiv I φ x v * mvfderiv I φ x w) • u - (mvfderiv I φ x u * mvfderiv I φ x w) • v +
       (mvfderiv I φ x u * ⟪v, w⟫ - mvfderiv I φ x v * ⟪u, w⟫) • mgradient I φ x -
       ‖mgradient I φ x‖ ^ 2 • (⟪v, w⟫ • u - ⟪u, w⟫ • v) := by
-  have hφ := contMDiff_of_eq_exp_two_mul hf hf_pos hfφ
+  have hφ := hf.of_eq_exp_two_mul hfφ
   have h' := isLeviCivitaConnection_conformal_leviCivitaConnection_rescale g hf hf_pos hfφ hφ
   have := contMDiffCovariantDerivative_leviCivitaConnection_rescale g hf hf_pos
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
@@ -434,7 +433,7 @@ theorem ricciTensor_leviCivitaConnection_rescale
     (CovariantDerivative.leviCivitaConnection I M).ricciTensor x u v -
       (Module.finrank ℝ E - 2) * (hessian I φ x u v - mvfderiv I φ x u * mvfderiv I φ x v) +
       (-laplaceBeltrami I φ x - (Module.finrank ℝ E - 2) * ‖mgradient I φ x‖ ^ 2) * ⟪u, v⟫ := by
-  have hφ := contMDiff_of_eq_exp_two_mul hf hf_pos hfφ
+  have hφ := hf.of_eq_exp_two_mul hfφ
   have h' := isLeviCivitaConnection_conformal_leviCivitaConnection_rescale g hf hf_pos hfφ hφ
   have := contMDiffCovariantDerivative_leviCivitaConnection_rescale g hf hf_pos
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
@@ -458,7 +457,7 @@ theorem scalarCurvature_rescale
       letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
       (f x)⁻¹ * (g.scalarCurvature x - 2 * (Module.finrank ℝ E - 1) * laplaceBeltrami I φ x -
         (Module.finrank ℝ E - 1) * (Module.finrank ℝ E - 2) * ‖mgradient I φ x‖ ^ 2) := by
-  have hφ := contMDiff_of_eq_exp_two_mul hf hf_pos hfφ
+  have hφ := hf.of_eq_exp_two_mul hfφ
   have h' := isLeviCivitaConnection_conformal_leviCivitaConnection_rescale g hf hf_pos hfφ hφ
   have := contMDiffCovariantDerivative_leviCivitaConnection_rescale g hf hf_pos
   have hg := conformal_ofRiemannianBundle_apply g hf hf_pos hfφ hφ x
@@ -627,7 +626,7 @@ private theorem cottonTensor_leviCivitaConnection_rescale_of_three_le
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
     (CovariantDerivative.leviCivitaConnection I M).cottonTensor x u v w +
       (CovariantDerivative.leviCivitaConnection I M).weylTensor x v w (mgradient I φ x) u := by
-  have hφ := contMDiff_of_eq_exp_two_mul hf hf_pos hfφ
+  have hφ := hf.of_eq_exp_two_mul hfφ
   have hP := schoutenTensor_leviCivitaConnection_rescale g hf hf_pos hfφ hn
   obtain rfl : f = fun y ↦ Real.exp (2 * φ y) := funext hfφ
   obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ u

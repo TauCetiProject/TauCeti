@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Conformal
-import TauCeti.Examples.Geometry.Manifold.VectorBundle.NondegenerateMetric.ConformalConnection
+import TauCeti.Examples.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal.Connection
 import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski.LeviCivita
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
 
 /-!
 # The Ricci tensor of a conformal change of the Minkowski metric
@@ -57,9 +58,8 @@ theorem ricciTensor_conformal_minkowski_fst [ContMDiffCovariantDerivative cov �
   have hpar : cov ((minkowskiMetric E k).val.gradient Prod.fst) p = 0 := by
     have hconst : (minkowskiMetric E k).val.gradient Prod.fst = fun _ ↦ ((-1, 0) : ℝ × E) :=
       funext hgrad
-    ext z
-    rw [hconst, leviCivita_minkowskiMetric_eq_fderiv h (differentiableAt_const _) z]
-    exact congrArg (· z) (fderiv_const_apply (𝕜 := ℝ) (E := ℝ × E) (x := p) ((-1, 0) : ℝ × E))
+    rw [hconst, apply_const_eq_zero_of_eq_fderiv
+      fun _ _ v hV ↦ leviCivita_minkowskiMetric_eq_fderiv h hV v, Pi.zero_apply]
   rw [h.ricciTensor_conformal h' hk, hpar, hgrad,
     ricciTensor_eq_zero_of_curvatureTensor_eq_zero _ p (curvatureTensor_minkowskiMetric h p)]
   simp only [LinearMap.zero_apply, zero_apply, map_zero, LorentzianMetric.val_apply,

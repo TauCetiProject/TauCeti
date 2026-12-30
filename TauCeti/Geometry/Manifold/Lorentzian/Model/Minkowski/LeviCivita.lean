@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Flat.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
 
@@ -60,24 +61,9 @@ theorem leviCivita_minkowskiMetric_eq_fderiv
 /-- The curvature tensor of Minkowski space vanishes. -/
 theorem curvatureTensor_minkowskiMetric [ContMDiffCovariantDerivative cov ∞]
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (p : ℝ × E) :
-    cov.curvatureTensor p = 0 := by
-  -- Extend the three tangent vectors to constant vector fields, which are smooth and parallel.
-  let X (a : ℝ × E) (q : ℝ × E) : TangentSpace 𝓘(ℝ, ℝ × E) q := a
-  have hX (a : ℝ × E) :
-      ContMDiff 𝓘(ℝ, ℝ × E) (𝓘(ℝ, ℝ × E)).tangent ∞ (T% (X a)) :=
-    contMDiff_vectorSpace_iff_contDiff.2 contDiff_const
-  have hpar (a : ℝ × E) : cov (X a) = 0 := by
-    ext q v
-    rw [leviCivita_minkowskiMetric_eq_fderiv hcov (differentiableAt_const a) v]
-    exact congrArg (· v) (fderiv_const_apply (𝕜 := ℝ) (E := ℝ × E) (x := q) a)
-  have h0 : (fun q : ℝ × E ↦ (0 : TangentSpace 𝓘(ℝ, ℝ × E) q)) = X 0 := rfl
-  have hR (a b c : ℝ × E) : cov.curvatureOperator (X a) (X b) (X c) p = 0 := by
-    rw [curvatureOperator_apply]
-    simp only [hpar, Pi.zero_apply, zero_apply]
-    rw [h0, hpar]
-    simp
-  ext u v w
-  exact (cov.curvatureTensor_apply p (hX u) (hX v) (hX w)).trans (hR u v w)
+    cov.curvatureTensor p = 0 :=
+  curvatureTensor_eq_zero_of_eq_fderiv
+    (fun _ _ v hV ↦ leviCivita_minkowskiMetric_eq_fderiv hcov hV v) p
 
 /-- **Affine lines are geodesics** of Minkowski space. -/
 theorem isGeodesicOn_add_smul_minkowskiMetric
