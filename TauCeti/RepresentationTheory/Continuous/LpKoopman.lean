@@ -25,7 +25,7 @@ representation on `L²` is unitary (`TauCeti.isUnitary_lpKoopman`, `TauCeti.star
 need no topology on `G` or `X` and no finiteness of `μ`. The scalar representation on `Lp ℂ p μ`
 is `TauCeti.lpKoopman ℂ ℂ p μ hμ`, and the left regular representation
 `MeasureTheory.Measure.leftRegular` is the case of a group acting on itself by left
-multiplication.
+multiplication. The counterpart for right actions is `TauCeti.lpRightTranslation`.
 
 For a continuous action of a group with continuous inversion on an R₁ space with its Borel
 σ-algebra, a measure `μ` inner regular for compact sets on sets of finite measure and locally

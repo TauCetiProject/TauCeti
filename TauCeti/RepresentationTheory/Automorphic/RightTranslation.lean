@@ -7,9 +7,11 @@ module
 
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Feature
+public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Automorphic.Kernel
-public import TauCeti.RepresentationTheory.Automorphic.RightTranslation.Basic
+public import TauCeti.RepresentationTheory.Continuous.LpKoopman.RightTranslation
 public import TauCeti.RepresentationTheory.Continuous.Unitary.DiscreteDecomposition
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
@@ -74,7 +76,7 @@ private theorem exists_integral_smul_lpRightTranslation_eq_featureToLp {f : G �
     (hf : Continuous f) (hc : HasCompactSupport f) :
     ∃ Φ : C(orbitRel.Quotient Γ G, Lp ℂ 2 ν),
       (∀ x, Φ x =ᵐ[ν] fun y ↦ conj (Γ.automorphicKernel f x y)) ∧
-      ∀ u : Lp ℂ 2 ν, ∫ g, f g • Γ.lpRightTranslation ℂ ℂ 2 ν g u ∂μ = Φ.featureToLp ℂ ν u := by
+      ∀ u : Lp ℂ 2 ν, ∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ = Φ.featureToLp ℂ ν u := by
   have : Countable Γ := Γ.countable_of_discreteTopology
   have := Γ.hasFundamentalDomain_mul_left μ
   let K : C(orbitRel.Quotient Γ G × orbitRel.Quotient Γ G, ℂ) :=
@@ -85,8 +87,8 @@ private theorem exists_integral_smul_lpRightTranslation_eq_featureToLp {f : G �
   have hΦ (x) : Φ x =ᵐ[ν] fun y ↦ conj (Γ.automorphicKernel f x y) :=
     ContinuousMap.coeFn_toLp ν (K.curry x)
   have hint (u : Lp ℂ 2 ν) :
-      Integrable (fun g ↦ (f g • Γ.lpRightTranslation ℂ ℂ 2 ν g) u) μ :=
-    (hf.smul (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top u))
+      Integrable (fun g ↦ (f g • lpRightTranslation G ℂ ℂ 2 ν g) u) μ :=
+    (hf.smul (continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top u))
       |>.integrable_of_hasCompactSupport hc.smul_right
   refine ⟨Φ, hΦ, fun u ↦ ?_⟩
   suffices h : orbitIntegralCLM _ hint = Φ.featureToLp ℂ ν by
@@ -101,7 +103,7 @@ private theorem exists_integral_smul_lpRightTranslation_eq_featureToLp {f : G �
   have hF : Integrable F μ := by
     refine Continuous.integrable_of_hasCompactSupport ?_ hc.smul_right
     exact hf.smul (u.continuous_postcomp.comp φ.curry.continuous)
-  have h1 (g : G) : (f g • Γ.lpRightTranslation ℂ ℂ 2 ν g) (ContinuousMap.toLp 2 ν ℂ u) =
+  have h1 (g : G) : (f g • lpRightTranslation G ℂ ℂ 2 ν g) (ContinuousMap.toLp 2 ν ℂ u) =
       ContinuousMap.toLp 2 ν ℂ (F g) := by
     have hcomp : u.comp ⟨(MulOpposite.op g • ·), continuous_const_smul _⟩ = u.comp (φ.curry g) := by
       ext x
@@ -128,7 +130,7 @@ continuous of compact support, the operator `R(f) u = ∫ g, f g • R(g) u ∂�
 of the automorphic kernel of `f`, for the quotient `ν` of the measure `μ`. -/
 theorem coeFn_integral_smul_lpRightTranslation {f : G → ℂ} (hf : Continuous f)
     (hc : HasCompactSupport f) (u : Lp ℂ 2 ν) :
-    ∫ g, f g • Γ.lpRightTranslation ℂ ℂ 2 ν g u ∂μ =ᵐ[ν]
+    ∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ =ᵐ[ν]
       fun x ↦ ∫ y, Γ.automorphicKernel f x y * u y ∂ν := by
   obtain ⟨Φ, hΦ, h⟩ :=
     Γ.exists_integral_smul_lpRightTranslation_eq_featureToLp (μ := μ) (ν := ν) hf hc
@@ -144,7 +146,7 @@ theorem coeFn_integral_smul_lpRightTranslation {f : G → ℂ} (hf : Continuous 
 continuous functions `f` of compact support are compact. -/
 theorem isCompactOperator_integral_smul_lpRightTranslation {f : G → ℂ} (hf : Continuous f)
     (hc : HasCompactSupport f) :
-    IsCompactOperator fun u : Lp ℂ 2 ν ↦ ∫ g, f g • Γ.lpRightTranslation ℂ ℂ 2 ν g u ∂μ := by
+    IsCompactOperator fun u : Lp ℂ 2 ν ↦ ∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ := by
   obtain ⟨Φ, -, hΦ⟩ :=
     Γ.exists_integral_smul_lpRightTranslation_eq_featureToLp (μ := μ) (ν := ν) hf hc
   simpa only [hΦ] using Φ.isCompactOperator_featureToLp ℂ ν
@@ -160,14 +162,14 @@ variable {ν : Measure (orbitRel.Quotient Γ G)} [SMulInvariantMeasure Gᵐᵒ�
 translations on `L²(Γ \ G)` has enough compact operators: none of the nonzero vectors is killed by
 all of them. -/
 theorem exists_isCompactOperator_apply_ne_zero_lpRightTranslation {u : Lp ℂ 2 ν} (hu : u ≠ 0) :
-    ∃ T ∈ VonNeumannAlgebra.adjoin (Set.range (Γ.lpRightTranslation ℂ ℂ 2 ν)),
+    ∃ T ∈ VonNeumannAlgebra.adjoin (Set.range (lpRightTranslation G ℂ ℂ 2 ν)),
       IsCompactOperator T ∧ T u ≠ 0 := by
   have : NeZero ν := ⟨by
     rintro rfl
     exact hu (Lp.ext (by simp [Filter.EventuallyEq]))⟩
   obtain ⟨μ, hμ, hμν⟩ := Γ.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage ν
   refine ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral
-    (Γ.continuous_lpRightTranslation_apply (p := 2) ENNReal.ofNat_ne_top) μ (fun U hU ↦ ?_) hu
+    (continuous_lpRightTranslation_apply (p := 2) ENNReal.ofNat_ne_top) μ (fun U hU ↦ ?_) hu
   obtain ⟨f, hf0, hfU, hf1⟩ := exists_nonneg_tsupport_subset_integral_eq_one μ hU
   exact ⟨f, f.continuous, f.hasCompactSupport, hf0, fun h0 ↦ by simp [h0] at hf1,
     (subset_tsupport _).trans hfU, Γ.isCompactOperator_integral_smul_lpRightTranslation
@@ -179,8 +181,8 @@ discrete subgroup of a second countable locally compact Hausdorff group `G` with
 and let `ν` be a finite right invariant measure on `Γ \ G`. Then `L²(Γ \ G, ν)` is a Hilbert direct
 sum of closed irreducible subrepresentations for right translation. -/
 theorem isDiscretelyDecomposable_lpRightTranslation :
-    (Γ.lpRightTranslation ℂ ℂ 2 ν).IsDiscretelyDecomposable :=
-  Γ.isUnitary_lpRightTranslation.isDiscretelyDecomposable fun _ ↦
+    (lpRightTranslation G ℂ ℂ 2 ν).IsDiscretelyDecomposable :=
+  isUnitary_lpRightTranslation.isDiscretelyDecomposable fun _ ↦
     Γ.exists_isCompactOperator_apply_ne_zero_lpRightTranslation
 
 /-- **Finite multiplicities in `L²(Γ \ G)`** (Gelfand, Graev and Piatetski-Shapiro). For `Γ`
@@ -189,8 +191,8 @@ multiplicity in `L²(Γ \ G, ν)`: the space of continuous intertwining maps is 
 theorem finiteDimensional_contIntertwiningMap_lpRightTranslation {W : Type*}
     [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
     {σ : ContRepresentation ℂ G W} (hσ : σ.IsUnitary) (hirr : σ.IsTopologicallyIrreducible) :
-    FiniteDimensional ℂ (σ →ⁱL Γ.lpRightTranslation ℂ ℂ 2 ν) :=
-  Γ.isUnitary_lpRightTranslation.finiteDimensional_contIntertwiningMap (fun _ ↦
+    FiniteDimensional ℂ (σ →ⁱL lpRightTranslation G ℂ ℂ 2 ν) :=
+  isUnitary_lpRightTranslation.finiteDimensional_contIntertwiningMap (fun _ ↦
     Γ.exists_isCompactOperator_apply_ne_zero_lpRightTranslation) hσ hirr
 
 end Main

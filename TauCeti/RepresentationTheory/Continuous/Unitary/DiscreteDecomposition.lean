@@ -270,11 +270,11 @@ theorem exists_isTopologicallyIrreducible_le (hπ : π.IsUnitary)
   -- The projection of `w` to a closed invariant `U ≤ V` lies in `U ⊓ E`, which by minimality is
   -- either zero or all of `M ⊓ E`.
   have : CompleteSpace U := hUc.completeSpace_coe
-  have hwU : U.starProjection w ∈ U ⊓ E := by
-    refine ⟨U.starProjection_apply_mem w, End.mem_eigenspace_iff.2 ?_⟩
-    have hcomm := congr($((hπ.commute_starProjection_of_mem_adjoin_range hT hU).eq) w)
-    have hTw : T w = μ • w := End.mem_eigenspace_iff.1 hwE
-    simpa [hTw] using hcomm.symm
+  have hTU : Commute (T : End ℂ H) (U.starProjection : End ℂ H) :=
+    (hπ.commute_starProjection_of_mem_adjoin_range hT hU).symm.map
+      ContinuousLinearMap.toLinearMapRingHom
+  have hwU : U.starProjection w ∈ U ⊓ E :=
+    ⟨U.starProjection_apply_mem w, End.mapsTo_genEigenspace_of_comm hTU μ 1 hwE⟩
   by_cases hUE : U ⊓ E = ⊥
   · right
     rw [← Submodule.starProjection_apply_eq_zero_iff]
@@ -371,10 +371,10 @@ theorem finiteDimensional_contIntertwiningMap (hπ : π.IsUnitary)
         ext v
         simpa [C, hR] using (B.isIntertwining g (R v)).symm
     have hCv : C v₀ = B w₀ := by simp [C, hRv₀]
-    have hTv : T v₀ = μ • v₀ := End.mem_eigenspace_iff.1 hv₀E
-    refine End.mem_eigenspace_iff.2 ?_
-    have hcomm := congr($(VonNeumannAlgebra.mem_commutant_iff.1 hC T hT) v₀)
-    simpa [hTv, hCv] using hcomm
+    have hTC : Commute T C := VonNeumannAlgebra.mem_commutant_iff.1 hC T hT
+    have hTC' : Commute (T : End ℂ H) (C : End ℂ H) :=
+      hTC.map ContinuousLinearMap.toLinearMapRingHom
+    exact hCv ▸ End.mapsTo_genEigenspace_of_comm hTC' μ 1 hv₀E
   -- So `B ↦ B w₀` maps the intertwiners into a finite-dimensional eigenspace, injectively.
   let ev : (σ →ⁱL π) →ₗ[ℂ] End.eigenspace (T : End ℂ H) μ :=
     (FunLike.evalLinearMap ℂ (σ →ⁱL π) w₀).codRestrict _ hB

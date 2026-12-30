@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
-public import TauCeti.RepresentationTheory.Automorphic.RightTranslation.Compact
+public import TauCeti.RepresentationTheory.Automorphic.RightTranslation
 
 /-!
 # Checks: discrete decomposition of `L²` of an adelic quotient
@@ -39,7 +39,7 @@ variable (K H : Type*) [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [SMulInvariantMeasure (normOne K H)ᵐᵒᵖ _ ν] [IsFiniteMeasure ν]
 
 -- `L²(G(K) \ G(𝔸_K)¹)` decomposes discretely.
-example : ((rationalSubgroupOfNormOne K H).lpRightTranslation ℂ ℂ 2 ν).IsDiscretelyDecomposable :=
+example : (lpRightTranslation (normOne K H) ℂ ℂ 2 ν).IsDiscretelyDecomposable :=
   Subgroup.isDiscretelyDecomposable_lpRightTranslation _
 
 -- Each irreducible unitary representation is equivalent to finitely many orthogonal summands.
@@ -47,7 +47,7 @@ example {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSp
     {σ : ContRepresentation ℂ (normOne K H) W} (hσ : σ.IsUnitary)
     (hirr : σ.IsTopologicallyIrreducible)
     {s : Set (Subrepresentation
-      ((rationalSubgroupOfNormOne K H).lpRightTranslation ℂ ℂ 2 ν).toRepresentation)}
+      (lpRightTranslation (normOne K H) ℂ ℂ 2 ν).toRepresentation)}
     (hs : s.Pairwise fun V V' ↦ V.toSubmodule ⟂ V'.toSubmodule) :
     {V ∈ s | σ.UnitarilyEquivalent (ContRepresentation.subrepresentation _ V.toSubmodule
       V.contRepresentation_apply_mem_toSubmodule)}.Finite := by
