@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Reducible.
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.Topology
 public import Mathlib.Topology.Maps.OpenQuotient
 import Mathlib.Topology.Algebra.ConstMulAction
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding
 
 /-!
@@ -290,29 +291,43 @@ theorem disjoint_solutionOrbits_reducibleOrbits
   exact ((gaugeOrbit_mem_solutionOrbits P₁ P₂ r).1 hβ).spinor_ne_zero hom h
     ((gaugeOrbit_mem_reducibleOrbits P₁ P₂ r).1 hβ')
 
+variable (hs hcov η) in
+/-- The inclusion of the solutions into the configurations with the `H^r` topology, as a
+gauge-equivariant map. -/
+private def solutionsInclusion :
+    monopoleSolutions o hQ b ρ hρ hs hcov η →[C^∞⟮𝓘(ℝ, E), X; 𝓡 1, Circle⟯]
+      MonopoleConfiguration.WithSobolevTopology P₁ P₂ r where
+  toFun c := MonopoleConfiguration.withSobolevTopologyEquiv P₁ P₂ r c.val
+  map_smul' u c := MonopoleConfiguration.withSobolevTopologyEquiv_smul P₁ P₂ r u c.val
+
+private theorem range_orbitRelQuotientMap_solutionsInclusion :
+    Set.range (solutionsInclusion P₁ P₂ r hs hcov η).orbitRelQuotientMap =
+      solutionOrbits P₁ P₂ r hs hcov η := by
+  rw [MulActionHom.range_orbitRelQuotientMap, ← Set.range_comp]
+  ext β
+  constructor
+  · rintro ⟨c, rfl⟩
+    exact ⟨c.val, mem_monopoleSolutions.1 c.property, rfl⟩
+  · rintro ⟨c, hc, rfl⟩
+    exact ⟨⟨c, mem_monopoleSolutions.2 hc⟩, rfl⟩
+
 variable (hcov η) in
 /-- The solution quotient is the set of gauge orbits of solutions. -/
 def monopoleModuliEquivSolutionOrbits :
     MonopoleModuli o hQ b ρ hρ hs hcov η ≃ solutionOrbits P₁ P₂ r hs hcov η :=
-  .ofBijective
-    (Quotient.lift (fun c ↦ ⟨gaugeOrbit P₁ P₂ r c.val,
-      (gaugeOrbit_mem_solutionOrbits P₁ P₂ r).2 (mem_monopoleSolutions.1 c.property)⟩)
-      fun c c' h ↦ by
-        obtain ⟨u, rfl⟩ := MulAction.orbitRel_apply.1 h
-        exact Subtype.ext (gaugeOrbit_smul P₁ P₂ r u c'.val)) <| by
-    refine ⟨?_, ?_⟩
-    · rintro ⟨c⟩ ⟨c'⟩ h
-      obtain ⟨u, hu⟩ := (gaugeOrbit_eq_gaugeOrbit_iff P₁ P₂ r).1 (congrArg Subtype.val h)
-      exact Quotient.sound (MulAction.orbitRel_apply.2 ⟨u, Subtype.ext hu⟩)
-    · rintro ⟨_, c, hc, rfl⟩
-      exact ⟨Quotient.mk _ ⟨c, mem_monopoleSolutions.2 hc⟩, rfl⟩
+  (Equiv.ofInjective _ ((solutionsInclusion P₁ P₂ r hs hcov η).orbitRelQuotientMap_injective
+    ((MonopoleConfiguration.withSobolevTopologyEquiv P₁ P₂ r).injective.comp
+      Subtype.val_injective) Function.surjective_id)).trans
+    (Set.equivOfEq (range_orbitRelQuotientMap_solutionsInclusion P₁ P₂ r))
 
 @[simp]
 theorem coe_monopoleModuliEquivSolutionOrbits_mk
     (c : monopoleSolutions o hQ b ρ hρ hs hcov η) :
     (monopoleModuliEquivSolutionOrbits P₁ P₂ r hcov η (Quotient.mk _ c) :
-      GaugeOrbitSpace P₁ P₂ r) = gaugeOrbit P₁ P₂ r c.val :=
-  (rfl)
+      GaugeOrbitSpace P₁ P₂ r) = gaugeOrbit P₁ P₂ r c.val := by
+  rw [monopoleModuliEquivSolutionOrbits, Equiv.trans_apply, Set.equivOfEq_apply,
+    Equiv.ofInjective_apply]
+  exact MulActionHom.orbitRelQuotientMap_mk (solutionsInclusion P₁ P₂ r hs hcov η) c
 
 end Solutions
 
