@@ -145,6 +145,15 @@ theorem decreasingRearrangement_zero (n : ℕ) :
   · exact decreasingRearrangement_le_of_card_le le_rfl (s := ∅) (by simp) (by simp)
   · exact decreasingRearrangement_nonneg n
 
+/-- A nonnegative antitone sequence is its own decreasing rearrangement. -/
+theorem _root_.Antitone.decreasingRearrangement_eq {f : ℕ → ℝ} (hf : Antitone f)
+    (hf₀ : ∀ n, 0 ≤ f n) : decreasingRearrangement f = f := by
+  funext k
+  refine le_antisymm (decreasingRearrangement_le_of_card_le (hf₀ k) (card_range k).le
+    fun i hi ↦ hf (not_lt.1 (by simpa using hi))) ?_
+  exact le_decreasingRearrangement ⟨f 0, by rintro _ ⟨i, rfl⟩; exact hf (Nat.zero_le _)⟩
+    (card_range (k + 1)) fun i hi ↦ hf (Nat.lt_succ_iff.1 (mem_range.1 hi))
+
 /-- Strict superlevels characterize the rearrangement, retaining repeated values and their
 multiplicities. The threshold may be zero. -/
 theorem lt_decreasingRearrangement_iff (hr : BddAbove (Set.range r)) {a : ℝ}
