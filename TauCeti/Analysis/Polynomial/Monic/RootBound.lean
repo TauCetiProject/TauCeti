@@ -123,11 +123,12 @@ end Polynomial
 
 /-- The coefficients below the top of `∏_{a ∈ s} (X - a)` are, up to sign, the elementary symmetric
 functions of `s`: the coefficient of degree `i ≤ card s` has the norm of `e_(card s - i)(s)`. -/
-theorem Multiset.norm_coeff_prod_X_sub_C {K : Type*} [NormedField K] {s : Multiset K} {i : ℕ}
-    (hi : i ≤ Multiset.card s) :
+theorem Multiset.norm_coeff_prod_X_sub_C {R : Type*} [SeminormedCommRing R] {s : Multiset R}
+    {i : ℕ} (hi : i ≤ Multiset.card s) :
     ‖(s.map fun a ↦ Polynomial.X - Polynomial.C a).prod.coeff i‖ =
       ‖s.esymm (Multiset.card s - i)‖ := by
-  rw [Multiset.prod_X_sub_C_coeff s hi, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+  rw [Multiset.prod_X_sub_C_coeff s hi]
+  rcases Nat.even_or_odd (Multiset.card s - i) with h | h <;> simp [h.neg_one_pow]
 
 /-- **Cauchy's bound for a multiset.** If the elementary symmetric functions of positive degree of
 a multiset `s` have norm at most `B`, every element of `s` has norm less than `B + 1`: it is a root
@@ -146,10 +147,9 @@ theorem Multiset.norm_lt_add_one_of_norm_esymm_le {K : Type*} [NormedField K] {s
 /-- **Elementary symmetric functions are bounded by the elements.** If every element of a
 multiset `s` has norm at most `M`, then `‖s.esymm k‖ ≤ (card s).choose k * M ^ k`. Since the
 coefficients of `∏_{a ∈ s} (X - a)` are `± s.esymm k`, this bounds the coefficients of a monic
-polynomial by its roots, converse to `Polynomial.IsRoot.norm_le_two_mul`. The argument is the
-one inside the proof of Mathlib's `Polynomial.coeff_le_of_roots_le`. -/
-theorem Multiset.norm_esymm_le {K : Type*} [NormedField K] {s : Multiset K} {M : ℝ}
-    (hM : ∀ a ∈ s, ‖a‖ ≤ M) (k : ℕ) :
+polynomial by its roots, converse to `Polynomial.IsRoot.norm_le_two_mul`. -/
+theorem Multiset.norm_esymm_le {R : Type*} [SeminormedCommRing R] [NormOneClass R] {s : Multiset R}
+    {M : ℝ} (hM : ∀ a ∈ s, ‖a‖ ≤ M) (k : ℕ) :
     ‖s.esymm k‖ ≤ (Multiset.card s).choose k * M ^ k := by
   refine (s.norm_esymm_le_esymm_map_norm norm_one.le k).trans ?_
   rw [Multiset.esymm, Multiset.powersetCard_map, Multiset.map_map]

@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import TauCeti.Analysis.Polynomial.L1Norm
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
-import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.Analysis.Normed.Ring.Multiset
+import TauCeti.Analysis.Polynomial.Monic.RootBound
 
 /-!
 # Coefficient bounds in terms of root bounds
@@ -135,18 +135,10 @@ theorem norm_coeff_le_of_roots_erase_le [NormOneClass R] {p : R[X]} {B : ℝ} (h
   have hfac : (X - C w) * q = p := by
     conv_rhs => rw [hs.eq_prod_roots_of_monic hp, ← Multiset.cons_erase hw']
     simp [s, q]
-  have hesymm (j : ℕ) : ‖s.esymm j‖ ≤ s.card.choose j * B ^ j := by
-    refine (s.norm_esymm_le_esymm_map_norm norm_one.le j).trans ?_
-    rw [Multiset.esymm, Multiset.powersetCard_map, Multiset.map_map]
-    refine (Multiset.sum_le_card_nsmul _ (B ^ j) fun r hr ↦ ?_).trans_eq (by simp [nsmul_eq_mul])
-    obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.mp hr
-    rw [Function.comp_apply, ← (Multiset.mem_powersetCard.mp ht).2]
-    simpa using Multiset.prod_map_le_prod_map₀ norm (fun _ ↦ B) (fun _ _ ↦ norm_nonneg _)
-      fun a ha ↦ hB a (Multiset.mem_of_le (Multiset.mem_powersetCard.mp ht).1 ha)
   have hqcoeff (j : ℕ) (hj : j ≤ s.card) :
       ‖q.coeff (s.card - j)‖ ≤ (p.natDegree - 1).choose j * B ^ j := by
-    rw [Multiset.prod_X_sub_C_coeff s (Nat.sub_le _ _), Nat.sub_sub_self hj, ← hscard]
-    rcases Nat.even_or_odd j with h | h <;> simpa [h.neg_one_pow] using hesymm j
+    rw [Multiset.norm_coeff_prod_X_sub_C (Nat.sub_le _ _), Nat.sub_sub_self hj, ← hscard]
+    exact Multiset.norm_esymm_le hB j
   have hsplit : p.coeff (p.natDegree - k) =
       q.coeff (s.card - k) - w * q.coeff (s.card - (k - 1)) := by
     have h := coeff_X_sub_C_mul (p := q) (r := w) (a := s.card - k)
@@ -185,16 +177,15 @@ theorem l1Norm_mul_prod_X_sub_C_le (Q : R[X]) (s : Finset ι) (z : ι → R) {M 
   | insert a s ha ih =>
     rw [Finset.prod_insert ha, Finset.prod_insert ha, mul_left_comm]
     have hza := hz a (Finset.mem_insert_self a s)
-    have hstep (P : R[X]) : ((X - C (z a)) * P).l1Norm ≤ (1 + ‖z a‖) * P.l1Norm := by
-      rw [sub_mul, add_mul, one_mul]
-      refine (l1Norm_sub_le _ _).trans (add_le_add ?_ ?_)
-      · rw [mul_comm, ← pow_one X, l1Norm_mul_X_pow]
-      · simpa only [l1Norm_C] using l1Norm_mul_le (C (z a)) P
+    have hstep : ((X - C (z a)) * (Q * ∏ i ∈ s, (X - C (z i)))).l1Norm ≤
+        (1 + ‖z a‖) * (Q * ∏ i ∈ s, (X - C (z i))).l1Norm := by
+      rw [mul_comm (X - C (z a)), mul_comm (1 + ‖z a‖), ← norm_neg (z a), sub_eq_add_neg X, ← C_neg]
+      exact l1Norm_mul_X_add_C_le _ (-z a)
     have hih := ih fun i hi ↦ hz i (Finset.mem_insert_of_mem hi)
     have : 0 ≤ (Q * ∏ i ∈ s, (X - C (z i))).l1Norm := l1Norm_nonneg _
     have : 0 ≤ 1 + M a := by linarith [norm_nonneg (z a)]
     calc ((X - C (z a)) * (Q * ∏ i ∈ s, (X - C (z i)))).l1Norm
-        ≤ (1 + ‖z a‖) * (Q * ∏ i ∈ s, (X - C (z i))).l1Norm := hstep _
+        ≤ (1 + ‖z a‖) * (Q * ∏ i ∈ s, (X - C (z i))).l1Norm := hstep
       _ ≤ (1 + M a) * (Q.l1Norm * ∏ i ∈ s, (1 + M i)) := by gcongr
       _ = Q.l1Norm * ((1 + M a) * ∏ i ∈ s, (1 + M i)) := by ring
 
@@ -234,8 +225,8 @@ theorem l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le (s : Finset ι) (z w : ι → R)
         (M := fun _ ↦ M) fun i hi ↦ hz i (Finset.mem_insert_of_mem hi)
     have hleft : ((X - C (w a)) * (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i)))).l1Norm ≤
         (1 + ‖w a‖) * (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))).l1Norm := by
-      simpa [mul_comm] using l1Norm_mul_prod_X_sub_C_le
-        (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))) {a} w (M := fun i ↦ ‖w i‖) (by simp)
+      rw [mul_comm (X - C (w a)), mul_comm (1 + ‖w a‖), ← norm_neg (w a), sub_eq_add_neg X, ← C_neg]
+      exact l1Norm_mul_X_add_C_le _ (-w a)
     have hsplit : ∏ i ∈ insert a s, (X - C (w i)) - ∏ i ∈ insert a s, (X - C (z i)) =
         (X - C (w a)) * (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))) +
           C (z a - w a) * ∏ i ∈ s, (X - C (z i)) := by
