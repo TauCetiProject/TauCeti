@@ -8,14 +8,15 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Formula
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
-import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
-import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Integral
+import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Analytic
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
 import TauCeti.Geometry.Manifold.Polish
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.Haar
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
-import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # Haar measure in exponential coordinates
@@ -26,32 +27,34 @@ exponential `exp = mulInvariantExp`. The **exponential density** is
 `j x = |det ((1 - exp (-ad x)) / ad x)|`
 
 (`TauCeti.exponentialDensity`), where the quotient is the entire operator series
-`oneSubExpNegDivSelf ℝ (ad x)`, so no inverse of `ad x` is needed; `j 0 = 1`. It is the density of
-Haar measure in exponential coordinates, `dg (exp x) = j x dx`. Precisely, when `E` is an inner
-product space with its Lebesgue measure and `G` is second countable, there is a left Haar measure
-`μ` on `G` such that for every measurable set `s ⊆ E` on which `exp` is injective, `exp` carries the
-measure `j x dx` on `s` to `μ` restricted to `exp '' s`
-(`TauCeti.exists_isHaarMeasure_map_withDensity_exponentialDensity`), and every left Haar measure is
-a positive multiple of this one on such images
+`oneSubExpNegDivSelf ℝ (ad x)`, so no inverse of `ad x` is needed; `j 0 = 1`, and `j` is smooth
+wherever it does not vanish, in particular near `0`. It is the density of Haar measure in
+exponential coordinates, `dg (exp x) = j x dx`. Precisely, when `G` is Lindelöf, for every additive
+Haar measure `dx` on `E` there is a left Haar measure `μ` on `G` such that for every measurable set
+`s ⊆ E` on which `exp` is injective, `exp` carries the measure `j x dx` on `s` to `μ` restricted to
+`exp '' s` (`TauCeti.exists_isHaarMeasure_map_withDensity_exponentialDensity`), and, when `G` is
+second countable, every left Haar measure is a positive multiple of this one on such images
 (`TauCeti.exists_pos_map_withDensity_exponentialDensity`). In integral form,
-`∫ g in exp '' s, f g ∂μ = ∫ x in s, j x • f (exp x)` (`TauCeti.setIntegral_image_mulInvariantExp`):
-the function on `G` attached to a density `φ` on the Lie algebra is `φ / j` in exponential
-coordinates.
+`∫ g in exp '' s, f g ∂μ = ∫ x in s, j x • f (exp x) ∂dx`
+(`TauCeti.setIntegral_image_mulInvariantExp`): the function on `G` attached to a density `φ` on the
+Lie algebra is `φ / j` in exponential coordinates.
 
-The Haar measure is the Riemannian volume of a left-invariant metric whose inner product at the
-identity is that of `E` (`TauCeti.isHaarMeasure_riemannianVolume_of_inner_mfderiv_mul_left`). The
-differential of `exp` at `x` is left translation by `exp x` after `(1 - exp (-ad x)) / ad x`
-(`TauCeti.Lie.mfderiv_mulInvariantExp_apply`), and left translations are isometries, so the
-Riemannian Jacobian of `exp` is `j` (`TauCeti.riemannianJacobian_mulInvariantExp`). The Riemannian
-change of variables then gives the pushforward formula for every such metric
-(`TauCeti.map_withDensity_exponentialDensity_eq_riemannianVolume`).
+For a basis `b` of `E`, the Haar measure is the Riemannian volume of the left-invariant metric in
+which the left-invariant vector fields of `b` are orthonormal
+(`TauCeti.isHaarMeasure_riemannianVolume_of_inner_mfderiv_mul_left`). The differential of `exp` at
+`x` is left translation by `exp x` after `(1 - exp (-ad x)) / ad x`
+(`TauCeti.Lie.mfderiv_mulInvariantExp_apply`), so the Gram matrix of the images of `b` is
+`Mᵀ M`, with `M` the matrix of `(1 - exp (-ad x)) / ad x` in `b`, and the Riemannian Jacobian of
+`exp` is `j` (`TauCeti.riemannianJacobian_mulInvariantExp`). The Riemannian change of variables
+then gives the pushforward formula for every such metric
+(`TauCeti.map_withDensity_exponentialDensity_eq_riemannianVolume_restrict_image`).
 
 The reflection formula `exp a * φ a = φ (-a)` of `φ a = (1 - exp (-a)) / a`, together with
 `Ad (exp x) = exp (ad x)`, gives `j (-x) = |det Ad (exp x)| * j x`
 (`TauCeti.exponentialDensity_neg`). On a unimodular group a Haar measure is invariant under
-inversion, which is `x ↦ -x` in exponential coordinates, so `j` is even near `0`. Hence
-`|det Ad (exp x)| = 1` near `0`, and for every `x` since `exp x` is a power of `exp (x / n)`
-(`TauCeti.abs_det_tangentAd_mulInvariantExp_of_isMulRightInvariant`), and `j` is even
+conjugation by `g`, which is the linear map `Ad g` in exponential coordinates, so by the linear
+change of variables `|det Ad g| * j (Ad g y) = j y` near `0`, and `|det Ad g| = 1` at `y = 0`
+(`TauCeti.abs_det_tangentAd_of_isMulRightInvariant`). Hence `j` is even
 (`TauCeti.exponentialDensity_neg_of_isMulRightInvariant`).
 
 ## Main definitions
@@ -62,21 +65,23 @@ inversion, which is `x ↦ -x` in exponential coordinates, so `j` is even near `
 ## Main results
 
 * `TauCeti.exponentialDensity_zero`, `TauCeti.continuous_exponentialDensity`,
-  `TauCeti.eventually_pos_exponentialDensity`: `j 0 = 1`, `j` is continuous, and `j > 0` near `0`.
+  `TauCeti.contDiffAt_exponentialDensity`, `TauCeti.eventually_pos_exponentialDensity`: `j 0 = 1`,
+  `j` is continuous and smooth where it does not vanish, and `j > 0` near `0`.
 * `TauCeti.exponentialDensity_neg`: the reflection formula `j (-x) = |det Ad (exp x)| * j x`.
 * `TauCeti.riemannianJacobian_mulInvariantExp`: for a metric in which the left-invariant vector
-  fields have the inner products of `E`, the Riemannian Jacobian of `exp` is `j`.
-* `TauCeti.map_withDensity_exponentialDensity_eq_riemannianVolume`: for such a metric, `exp`
-  carries `j x dx` on an injectivity set `s` to Riemannian volume restricted to `exp '' s`.
+  fields of a basis `b` of `E` are orthonormal, the Riemannian Jacobian of `exp` in `b` is `j`.
+* `TauCeti.map_withDensity_exponentialDensity_eq_riemannianVolume_restrict_image`: for such a
+  metric, `exp` carries `j x dx` on an injectivity set `s`, with `dx` the Haar measure of `b`, to
+  Riemannian volume restricted to `exp '' s`.
 * `TauCeti.exists_isHaarMeasure_map_withDensity_exponentialDensity` and
   `TauCeti.exists_pos_map_withDensity_exponentialDensity`: Haar measure in exponential
   coordinates is `j x dx`, exactly for one left Haar measure and up to a positive factor for every
   other.
 * `TauCeti.setIntegral_image_mulInvariantExp`: the corresponding change of variables for Bochner
   integrals.
-* `TauCeti.abs_det_tangentAd_mulInvariantExp_of_isMulRightInvariant` and
+* `TauCeti.abs_det_tangentAd_of_isMulRightInvariant` and
   `TauCeti.exponentialDensity_neg_of_isMulRightInvariant`: on a unimodular group,
-  `|det Ad (exp x)| = 1` and `j` is even.
+  `|det Ad g| = 1` for every `g` and `j` is even.
 
 ## References
 
@@ -122,27 +127,62 @@ theorem exponentialDensity_def (x : E) :
           (LieAlgebra.ad ℝ (GroupLieAlgebra I G) x)))).det| :=
   (rfl)
 
+variable (I G) in
+/-- The adjoint action `x ↦ ad x` of the tangent Lie algebra, as a continuous linear map into the
+operators on the model space. The tangent Lie algebra `GroupLieAlgebra I G` is definitionally the
+model space `E`, and `groupLieAlgebraEquivModelVectorSpace` is the identity of `E`, so `ad x` acts
+on `E` itself; the proofs below use this identification through `adModelSpace_apply`. -/
+private def adModelSpace : E →L[ℝ] E →L[ℝ] E :=
+  LinearMap.toContinuousLinearMap
+    ((Module.End.toContinuousLinearMap E).toLinearMap ∘ₗ
+      (groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj.toLinearMap ∘ₗ
+      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) : GroupLieAlgebra I G →ₗ[ℝ] _))
+
+/-- Evaluating `adModelSpace`: the operator `ad x` read on the model space. -/
+private theorem adModelSpace_apply (x : E) :
+    adModelSpace I G x = (Module.End.toContinuousLinearMap E)
+      ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
+        (LieAlgebra.ad ℝ (GroupLieAlgebra I G) x)) :=
+  (rfl)
+
+/-- The exponential density in terms of `adModelSpace`. -/
+private theorem exponentialDensity_eq_adModelSpace (x : E) :
+    exponentialDensity I G x = |(oneSubExpNegDivSelf ℝ (adModelSpace I G x)).det| := by
+  rw [exponentialDensity_def, adModelSpace_apply]
+
 /-- The exponential density is `1` at the origin. -/
 @[simp]
 theorem exponentialDensity_zero : exponentialDensity I G (0 : E) = 1 := by
-  have h : LieAlgebra.ad ℝ (GroupLieAlgebra I G) (0 : E) = 0 := map_zero _
-  rw [exponentialDensity_def, h, map_zero, map_zero, oneSubExpNegDivSelf_zero,
+  rw [exponentialDensity_eq_adModelSpace, map_zero, oneSubExpNegDivSelf_zero,
     ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_one, map_one, abs_one]
 
 /-- The exponential density is nonnegative. -/
 theorem exponentialDensity_nonneg (x : E) : 0 ≤ exponentialDensity I G x :=
   abs_nonneg _
 
+/-- The determinant inside the exponential density is a smooth function on the model space. -/
+private theorem contDiff_det_oneSubExpNegDivSelf_adModelSpace {n : ℕ∞ω} :
+    ContDiff ℝ n fun x : E ↦ (oneSubExpNegDivSelf ℝ (adModelSpace I G x)).det :=
+  ContinuousLinearMap.contDiff_det.comp
+    (contDiff_oneSubExpNegDivSelf.comp (adModelSpace I G).contDiff)
+
 /-- The exponential density is continuous. -/
+@[fun_prop]
 theorem continuous_exponentialDensity : Continuous (exponentialDensity I G) := by
-  have hA : Continuous fun x : E ↦ (Module.End.toContinuousLinearMap E)
-      ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-        (LieAlgebra.ad ℝ (GroupLieAlgebra I G) x)) :=
-    ((Module.End.toContinuousLinearMap E).toLinearMap ∘ₗ
-      (groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj.toLinearMap ∘ₗ
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) :
-        GroupLieAlgebra I G →ₗ[ℝ] _)).continuous_of_finiteDimensional
-  exact (ContinuousLinearMap.continuous_det.comp (continuous_oneSubExpNegDivSelf.comp hA)).abs
+  simp_rw [funext (exponentialDensity_eq_adModelSpace (I := I) (G := G))]
+  exact (contDiff_det_oneSubExpNegDivSelf_adModelSpace (n := 0)).continuous.abs
+
+/-- The exponential density is smooth at every point where it does not vanish. -/
+theorem contDiffAt_exponentialDensity {n : ℕ∞} {x : E} (hx : exponentialDensity I G x ≠ 0) :
+    ContDiffAt ℝ n (exponentialDensity I G) x := by
+  simp_rw [funext (exponentialDensity_eq_adModelSpace (I := I) (G := G))] at hx ⊢
+  exact (contDiffAt_abs (abs_ne_zero.1 hx)).comp x
+    contDiff_det_oneSubExpNegDivSelf_adModelSpace.contDiffAt
+
+/-- The exponential density is smooth at the origin. -/
+theorem contDiffAt_exponentialDensity_zero {n : ℕ∞} :
+    ContDiffAt ℝ n (exponentialDensity I G) (0 : E) :=
+  contDiffAt_exponentialDensity (by simp)
 
 /-- The exponential density is positive near the origin. -/
 theorem eventually_pos_exponentialDensity :
@@ -155,238 +195,272 @@ theorem exponentialDensity_neg [T2Space G] [BoundarylessManifold I G] (x : E) :
       |LinearMap.det
         (Lie.tangentAd (I := I) (mulInvariantExp (I := I) (G := G) x)).toLinearEquiv.toLinearMap| *
         exponentialDensity I G x := by
-  set A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) x)) with hA
-  have hneg : (Module.End.toContinuousLinearMap E)
-      ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-        (LieAlgebra.ad ℝ (GroupLieAlgebra I G) (-x))) = -A := by
-    have h : LieAlgebra.ad ℝ (GroupLieAlgebra I G) (-x) =
-        -LieAlgebra.ad ℝ (GroupLieAlgebra I G) x :=
-      map_neg _ _
-    rw [h, map_neg, map_neg]
-  -- `Ad (exp x) = exp (ad x)`, read on the model space.
+  -- `Ad (exp x) = exp (ad x)`, read on the model space through `adModelSpace_apply`.
   have hdet : LinearMap.det
       (Lie.tangentAd (I := I) (mulInvariantExp (I := I) (G := G) x)).toLinearEquiv.toLinearMap =
-      (NormedSpace.exp A).det := by
+      (NormedSpace.exp (adModelSpace I G x)).det := by
     congr 1
     exact LinearMap.ext fun y ↦ Lie.tangentAd_mulInvariantExp_apply (I := I) (G := G) x y
-  rw [exponentialDensity_def, exponentialDensity_def, hneg, ← exp_mul_oneSubExpNegDivSelf, hdet,
-    ContinuousLinearMap.det, ContinuousLinearMap.det, ContinuousLinearMap.det,
-    ContinuousLinearMap.toLinearMap_mul, map_mul, abs_mul, ← hA]
+  rw [exponentialDensity_eq_adModelSpace, exponentialDensity_eq_adModelSpace, map_neg,
+    ← exp_mul_oneSubExpNegDivSelf, hdet, ContinuousLinearMap.det, ContinuousLinearMap.det,
+    ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_mul, map_mul, abs_mul]
 
 end Density
 
 section Volume
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   [BoundarylessManifold I G] [RiemannianBundle (fun x : G ↦ TangentSpace I x)]
+  {ι : Type*} [Fintype ι]
 
-/-- For a Riemannian metric on `G` in which the left-invariant vector fields have the inner
-products of `E`, the Riemannian Jacobian of the exponential, in an orthonormal basis of `E`, is the
+/-- For a Riemannian metric on `G` and a basis `b` of `E` whose left-invariant vector fields are
+orthonormal at every point, the Riemannian Jacobian of the exponential in the basis `b` is the
 exponential density. -/
-theorem riemannianJacobian_mulInvariantExp {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : OrthonormalBasis ι ℝ E)
-    (hL : ∀ (g : G) (a c : E), inner ℝ (mulInvariantVectorField (I := I) a g)
-      (mulInvariantVectorField (I := I) c g) = inner ℝ a c) (x : E) :
-    riemannianJacobian (I := I) b.toBasis (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) x =
+theorem riemannianJacobian_mulInvariantExp [DecidableEq ι] (b : Module.Basis ι ℝ E)
+    (hb : ∀ g : G, Orthonormal ℝ fun i ↦ mulInvariantVectorField (I := I) (b i) g) (x : E) :
+    riemannianJacobian (I := I) b (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) x =
       exponentialDensity I G x := by
-  rw [riemannianJacobian_eq_normDet, exponentialDensity_def, ContinuousLinearMap.det,
-    ← LinearMap.normDet_eq_abs_det]
-  refine LinearMap.normDet_eq_of_inner_eq fun u w ↦ ?_
-  exact (congrArg₂ (inner ℝ) (Lie.mfderiv_mulInvariantExp_apply x u)
-    (Lie.mfderiv_mulInvariantExp_apply x w)).trans (hL _ _ _)
+  let T : E →L[ℝ] E := oneSubExpNegDivSelf ℝ (adModelSpace I G x)
+  let M := LinearMap.toMatrix b b T.toLinearMap
+  let X : E ≃L[ℝ] TangentSpace I (mulInvariantExp (I := I) (G := G) x) :=
+    mulInvariantVectorFieldEquiv I (mulInvariantExp (I := I) (G := G) x)
+  -- The differential sends `b i` to the left-invariant field of `T (b i)`, whose coordinates in
+  -- the orthonormal fields of `b` form the `i`-th column of the matrix of `T`.
+  have hv (i : ι) :
+      mfderiv 𝓘(ℝ, E) I (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) x (b i) =
+        ∑ k, M k i •
+          mulInvariantVectorField (I := I) (b k) (mulInvariantExp (I := I) (G := G) x) := by
+    have hX (v : E) : mulInvariantVectorField (I := I) v (mulInvariantExp (I := I) (G := G) x) =
+        X v :=
+      (mulInvariantVectorFieldEquiv_apply _ v).symm
+    rw [Lie.mfderiv_mulInvariantExp_apply, ← adModelSpace_apply, hX,
+      ← b.sum_repr (oneSubExpNegDivSelf ℝ (adModelSpace I G x) (b i))]
+    simp only [map_sum, map_smul, hX, M, LinearMap.toMatrix_apply]
+    rfl
+  have hgram : Matrix.gram ℝ (fun i ↦
+      mfderiv 𝓘(ℝ, E) I (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) x (b i)) =
+        M.transpose * M := by
+    ext i j
+    rw [Matrix.gram_apply, hv, hv, (hb _).inner_sum]
+    simp [Matrix.mul_apply]
+  rw [riemannianJacobian_eq_sqrt_det_gram, hgram, Matrix.det_mul, Matrix.det_transpose, ← sq,
+    Real.sqrt_sq_eq_abs, LinearMap.det_toMatrix, exponentialDensity_eq_adModelSpace]
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace G] [BorelSpace G] [LindelofSpace G]
   [IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x)]
 
-/-- For a Riemannian metric on `G` in which the left-invariant vector fields have the inner
-products of `E`, the exponential carries the measure `j x dx` on a measurable set `s` on which it
-is injective to the Riemannian volume restricted to `exp '' s`. -/
-theorem map_withDensity_exponentialDensity_eq_riemannianVolume
-    (hL : ∀ (g : G) (a c : E), inner ℝ (mulInvariantVectorField (I := I) a g)
-      (mulInvariantVectorField (I := I) c g) = inner ℝ a c)
+/-- For a Riemannian metric on `G` and a basis `b` of `E` whose left-invariant vector fields are
+orthonormal at every point, the exponential carries the measure `j x dx` on a measurable set `s` on
+which it is injective, with `dx` the Haar measure of `b`, to the Riemannian volume restricted to
+`exp '' s`. -/
+theorem map_withDensity_exponentialDensity_eq_riemannianVolume_restrict_image
+    (b : Module.Basis ι ℝ E)
+    (hb : ∀ g : G, Orthonormal ℝ fun i ↦ mulInvariantVectorField (I := I) (b i) g)
     {s : Set E} (hs : MeasurableSet s)
     (hinj : InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) s) :
     Measure.map (fun y : E ↦ mulInvariantExp (I := I) (G := G) y)
-        ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal (exponentialDensity I G x)) =
+        ((b.addHaar.restrict s).withDensity fun x ↦ ENNReal.ofReal (exponentialDensity I G x)) =
       (riemannianVolume I G).restrict
         ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' s) := by
-  let b := stdOrthonormalBasis ℝ E
-  rw [← b.addHaar_eq_volume]
-  simp_rw [← riemannianJacobian_mulInvariantExp b hL]
-  exact b.toBasis.map_withDensity_riemannianJacobian_of_injOn rfl hs hinj
+  classical
+  simp_rw [← riemannianJacobian_mulInvariantExp b hb]
+  exact b.map_withDensity_riemannianJacobian_of_injOn rfl hs hinj
     fun x _ ↦ (contMDiff_mulInvariantExp (I := I) (G := G)).mdifferentiableAt (by simp)
 
 end Volume
 
 section Haar
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   [BoundarylessManifold I G] [MeasurableSpace G] [BorelSpace G]
 
-/-- **Haar measure in exponential coordinates**, `dg (exp x) = j x dx`: some left Haar measure `μ`
-on `G` is such that, on every measurable set `s` on which the exponential is injective, the
-exponential carries the measure `j x dx` on `s` to `μ` restricted to `exp '' s`. -/
-theorem exists_isHaarMeasure_map_withDensity_exponentialDensity [LindelofSpace G] :
+/-- **Haar measure in exponential coordinates**, `dg (exp x) = j x dx`: for an additive Haar
+measure `dx` on `E`, some left Haar measure `μ` on `G` is such that, on every measurable set `s` on
+which the exponential is injective, the exponential carries the measure `j x dx` on `s` to `μ`
+restricted to `exp '' s`. -/
+theorem exists_isHaarMeasure_map_withDensity_exponentialDensity [LindelofSpace G]
+    (lam : Measure E) [lam.IsAddHaarMeasure] :
     ∃ μ : Measure G, μ.IsHaarMeasure ∧ ∀ s : Set E, MeasurableSet s →
       InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) s →
       Measure.map (fun y : E ↦ mulInvariantExp (I := I) (G := G) y)
-          ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal (exponentialDensity I G x)) =
+          ((lam.restrict s).withDensity fun x ↦ ENNReal.ofReal (exponentialDensity I G x)) =
         μ.restrict ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' s) := by
-  -- Take the Riemannian volume of the left-invariant metric extending the inner product of `E`.
-  let B : E →L[ℝ] E →L[ℝ] ℝ := innerSL ℝ
-  have hsymm (v w : E) : B v w = B w v := real_inner_comm w v
-  have hpos (v : E) (hv : v ≠ 0) : 0 < B v v := real_inner_self_pos.2 hv
+  -- A basis `b` of `E` and the inner product `B` pulled back from Euclidean space, in which `b` is
+  -- orthonormal.
+  let L : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
+    ContinuousLinearEquiv.ofFinrankEq (by simp)
+  let b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ E :=
+    (EuclideanSpace.basisFun _ ℝ).toBasis.map L.symm.toLinearEquiv
+  let B : E →L[ℝ] E →L[ℝ] ℝ := (innerSL ℝ).bilinearComp L.toContinuousLinearMap
+    L.toContinuousLinearMap
+  have hB (v w : E) : B v w = inner ℝ (L v) (L w) := rfl
+  have hsymm (v w : E) : B v w = B w v := by rw [hB, hB, real_inner_comm]
+  have hpos (v : E) (hv : v ≠ 0) : 0 < B v v := by
+    rw [hB]
+    exact real_inner_self_pos.2 (L.map_ne_zero_iff.2 hv)
+  -- Take the Riemannian volume of the left-invariant metric extending `B`.
   let metric := leftInvariantMetric (I := I) (G := G) (m := ∞) (n := ∞) (by simp) B hsymm hpos
   let : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨metric.toRiemannianMetric⟩
   let : IsContMDiffRiemannianBundle I ∞ E (fun x : G ↦ TangentSpace I x) :=
     Bundle.instIsContMDiffRiemannianBundle metric
   let : IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  refine ⟨riemannianVolume I G, isHaarMeasure_riemannianVolume_of_inner_mfderiv_mul_left
-    (leftInvariantMetric_inner_mfderiv_mul_left (I := I) (G := G) (m := ∞) (n := ∞) (by simp)
-      B hsymm hpos),
-    fun s hs hinj ↦ map_withDensity_exponentialDensity_eq_riemannianVolume (fun g a c ↦ ?_) hs
-      hinj⟩
-  exact leftInvariantMetric_inner_mulInvariantVectorField (I := I) (G := G) (m := ∞) (n := ∞)
-    (by simp) B hsymm hpos g a c
+  have hbB (i j : Fin (Module.finrank ℝ E)) : B (b i) (b j) =
+      inner ℝ (EuclideanSpace.basisFun _ ℝ i) (EuclideanSpace.basisFun _ ℝ j) := by
+    simp only [hB, b, Module.Basis.map_apply, OrthonormalBasis.coe_toBasis,
+      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.apply_symm_apply]
+  have hb (g : G) : Orthonormal ℝ fun i ↦ mulInvariantVectorField (I := I) (b i) g := by
+    refine orthonormal_iff_ite.2 fun i j ↦ ?_
+    rw [← orthonormal_iff_ite.1 (EuclideanSpace.basisFun _ ℝ).orthonormal i j, ← hbB]
+    exact leftInvariantMetric_inner_mulInvariantVectorField (I := I) (G := G) (m := ∞) (n := ∞)
+      (by simp) B hsymm hpos g (b i) (b j)
+  have : (riemannianVolume I G).IsHaarMeasure :=
+    isHaarMeasure_riemannianVolume_of_inner_mfderiv_mul_left
+      (leftInvariantMetric_inner_mfderiv_mul_left (I := I) (G := G) (m := ∞) (n := ∞) (by simp)
+        B hsymm hpos)
+  -- `lam` is a positive multiple of the Haar measure of `b`.
+  obtain ⟨c, hc, hlam⟩ : ∃ c : NNReal, 0 < c ∧ lam = c • b.addHaar :=
+    ⟨_, Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure lam b.addHaar,
+      Measure.isAddLeftInvariant_eq_smul lam b.addHaar⟩
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  refine ⟨c • riemannianVolume I G, Measure.IsHaarMeasure.nnreal_smul _ hc.ne',
+    fun s hs hinj ↦ ?_⟩
+  rw [hlam, Measure.restrict_smul,
+    ← Measure.coe_nnreal_smul, withDensity_smul_measure, Measure.map_smul,
+    map_withDensity_exponentialDensity_eq_riemannianVolume_restrict_image b hb hs hinj,
+    Measure.coe_nnreal_smul, Measure.restrict_smul]
+  exact (contMDiff_mulInvariantExp (I := I) (G := G)).continuous.measurable.aemeasurable
 
 variable [SecondCountableTopology G]
 
 /-- Every left Haar measure `μ` on `G` is, in exponential coordinates, a positive multiple of
-`j x dx`: for some `c > 0`, on every measurable set `s` on which the exponential is injective, the
-exponential carries `j x dx` on `s` to `c • μ` restricted to `exp '' s`. -/
-theorem exists_pos_map_withDensity_exponentialDensity (μ : Measure G) [μ.IsHaarMeasure] :
+`j x dx` for an additive Haar measure `dx` on `E`: for some `c > 0`, on every measurable set `s` on
+which the exponential is injective, the exponential carries `j x dx` on `s` to `c • μ` restricted
+to `exp '' s`. -/
+theorem exists_pos_map_withDensity_exponentialDensity (lam : Measure E) [lam.IsAddHaarMeasure]
+    (μ : Measure G) [μ.IsHaarMeasure] :
     ∃ c : NNReal, 0 < c ∧ ∀ s : Set E, MeasurableSet s →
       InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) s →
       Measure.map (fun y : E ↦ mulInvariantExp (I := I) (G := G) y)
-          ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal (exponentialDensity I G x)) =
+          ((lam.restrict s).withDensity fun x ↦ ENNReal.ofReal (exponentialDensity I G x)) =
         (c • μ).restrict ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' s) := by
-  obtain ⟨μ₀, hμ₀, h⟩ := exists_isHaarMeasure_map_withDensity_exponentialDensity (I := I) (G := G)
+  obtain ⟨μ₀, hμ₀, h⟩ :=
+    exists_isHaarMeasure_map_withDensity_exponentialDensity (I := I) (G := G) lam
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
   refine ⟨Measure.haarScalarFactor μ₀ μ, Measure.haarScalarFactor_pos_of_isHaarMeasure μ₀ μ,
     fun s hs hinj ↦ ?_⟩
   rw [h s hs hinj, ← Measure.isMulLeftInvariant_eq_smul μ₀ μ]
 
-omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace G] [BorelSpace G]
-  [SecondCountableTopology G] in
-/-- An open symmetric neighbourhood of the origin on which the exponential is injective and the
-exponential density is positive. -/
-private theorem exists_isOpen_neg_eq_injOn_exponentialDensity_pos :
-    ∃ U : Set E, IsOpen U ∧ (0 : E) ∈ U ∧ -U = U ∧
-      InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) U ∧
-      ∀ y ∈ U, 0 < exponentialDensity I G y := by
-  obtain ⟨V, hV, hinj⟩ := exists_injOn_mulInvariantExp_modelSpace (I := I) (G := G)
-  obtain ⟨W, hWsub, hW, hW0⟩ :=
-    mem_nhds_iff.1 (inter_mem hV (eventually_pos_exponentialDensity (I := I) (G := G)))
-  refine ⟨W ∩ -W, hW.inter hW.neg, ⟨hW0, by simpa using hW0⟩,
-    by rw [Set.inter_neg, neg_neg, Set.inter_comm], hinj.mono fun y hy ↦ (hWsub hy.1).1,
-    fun y hy ↦ (hWsub hy.1).2⟩
+end Haar
 
-/-- On a unimodular group, the exponential density is even on every open symmetric set on which
-the exponential is injective, because a Haar measure is invariant under inversion. -/
-private theorem eqOn_exponentialDensity_neg (μ : Measure G) [μ.IsHaarMeasure]
-    [μ.IsMulRightInvariant] {U : Set E} (hU : IsOpen U) (hneg : -U = U)
-    (hinj : InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) U) :
-    EqOn (fun y ↦ exponentialDensity I G (-y)) (exponentialDensity I G) U := by
+section Unimodular
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  [BoundarylessManifold I G] [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G]
+
+/-- On a unimodular group, if a linear automorphism `A` of the model space is conjugation by `g` in
+exponential coordinates, then `|det A| * j (A y)` and `j y` have the same integral over every
+measurable set `t` such that the exponential is injective on `t` and on `A '' t`, since conjugation
+preserves Haar measure. -/
+private theorem setLIntegral_abs_det_mul_exponentialDensity_comp_eq [MeasurableSpace E]
+    [BorelSpace E] (lam : Measure E) [lam.IsAddHaarMeasure] (μ : Measure G) [μ.IsHaarMeasure]
+    [μ.IsMulRightInvariant] {g : G} {A : E ≃L[ℝ] E}
+    (hA : ∀ y, mulInvariantExp (I := I) (G := G) (A y) = g * mulInvariantExp (I := I) y * g⁻¹)
+    {t : Set E} (ht : MeasurableSet t)
+    (hinj : InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) t)
+    (hinjA : InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) (A '' t)) :
+    ∫⁻ y in t, ENNReal.ofReal |(A : E →L[ℝ] E).det| *
+        ENNReal.ofReal (exponentialDensity I G (A y)) ∂lam =
+      ∫⁻ y in t, ENNReal.ofReal (exponentialDensity I G y) ∂lam := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
-  have : μ.IsInvInvariant := Measure.isInvInvariant_of_isMulRightInvariant μ
-  obtain ⟨c, -, hc⟩ := exists_pos_map_withDensity_exponentialDensity (I := I) μ
+  obtain ⟨c, -, hc⟩ := exists_pos_map_withDensity_exponentialDensity (I := I) lam μ
   have hexp : Continuous (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) :=
     (contMDiff_mulInvariantExp (I := I) (G := G)).continuous
-  -- The mass of `exp '' t` is the integral of `j` over `t`.
-  have hmass {t : Set E} (ht : MeasurableSet t) (htU : t ⊆ U) :
-      ∫⁻ y in t, ENNReal.ofReal (exponentialDensity I G y) =
-        (c • μ) ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' t) := by
+  -- The mass of `exp '' s` is the integral of `j` over `s`.
+  have hmass {s : Set E} (hs : MeasurableSet s)
+      (hinj : InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) s) :
+      ∫⁻ y in s, ENNReal.ofReal (exponentialDensity I G y) ∂lam =
+        (c • μ) ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' s) := by
     simpa [Measure.map_apply hexp.measurable MeasurableSet.univ,
-      withDensity_apply _ MeasurableSet.univ] using congrArg (· univ) (hc t ht (hinj.mono htU))
-  -- Inversion is `x ↦ -x` in exponential coordinates, so `j ∘ neg` and `j` have equal integrals.
-  have hint {t : Set E} (ht : MeasurableSet t) (htU : t ⊆ U) :
-      ∫⁻ y in t, ENNReal.ofReal (exponentialDensity I G (-y)) =
-        ∫⁻ y in t, ENNReal.ofReal (exponentialDensity I G y) := by
-    have himage : (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' (-t) =
-        ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' t)⁻¹ := by
-      rw [← Set.image_neg_eq_neg, Set.image_image, ← Set.image_inv_eq_inv, Set.image_image]
-      exact Set.image_congr fun y _ ↦ mulInvariantExp_neg (I := I) (G := G) y
-    calc ∫⁻ y in t, ENNReal.ofReal (exponentialDensity I G (-y))
-        _ = ∫⁻ y in -t, ENNReal.ofReal (exponentialDensity I G y) := by
-          simpa using
-            (Measure.measurePreserving_neg (volume : Measure E)).setLIntegral_comp_preimage_emb
-              (Homeomorph.neg E).measurableEmbedding
-              (fun y ↦ ENNReal.ofReal (exponentialDensity I G y)) (-t)
-        _ = (c • μ) ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' (-t)) :=
-          hmass ht.neg (hneg ▸ Set.neg_subset_neg.2 htU)
-        _ = (c • μ) ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' t) := by
-          rw [himage, smul_apply, smul_apply, Measure.measure_inv]
-        _ = _ := (hmass ht htU).symm
-  -- So the two continuous densities agree almost everywhere on `U`, hence everywhere on `U`.
-  have hcont : Continuous fun y ↦ ENNReal.ofReal (exponentialDensity I G y) :=
-    ENNReal.continuous_ofReal.comp continuous_exponentialDensity
-  have hae : (fun y ↦ ENNReal.ofReal (exponentialDensity I G (-y))) =ᵐ[volume.restrict U]
-      fun y ↦ ENNReal.ofReal (exponentialDensity I G y) := by
-    refine ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite (hcont.comp continuous_neg).measurable
-      hcont.measurable fun s hs _ ↦ ?_
-    rw [Measure.restrict_restrict hs]
-    exact hint (hs.inter hU.measurableSet) inter_subset_right
-  intro y hy
-  exact (ENNReal.ofReal_eq_ofReal_iff (exponentialDensity_nonneg _)
-    (exponentialDensity_nonneg _)).1 (Measure.eqOn_open_of_ae_eq hae hU
-      (hcont.comp continuous_neg).continuousOn hcont.continuousOn hy)
+      withDensity_apply _ MeasurableSet.univ] using congrArg (· univ) (hc s hs hinj)
+  -- Conjugation by `g` preserves `μ`, and it is `A` in exponential coordinates.
+  have hμ (S : Set G) : μ ((fun h ↦ g * h * g⁻¹) '' S) = μ S := by
+    rw [Set.image_eq_preimage_of_inverse (f := fun h ↦ g * h * g⁻¹) (g := fun h ↦ g⁻¹ * h * g)
+      (fun h ↦ by group) (fun h ↦ by group)]
+    exact (measure_preimage_mul μ g⁻¹ ((· * g) ⁻¹' S)).trans (measure_preimage_mul_right μ g S)
+  have hconj : (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' (A '' t) =
+      (fun h ↦ g * h * g⁻¹) '' ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' t) := by
+    rw [Set.image_image, Set.image_image]
+    exact Set.image_congr fun y _ ↦ hA y
+  rw [← lintegral_image_eq_lintegral_abs_det_fderiv_mul lam ht
+      (fun y _ ↦ A.hasFDerivAt.hasFDerivWithinAt) A.injective.injOn
+      fun y ↦ ENNReal.ofReal (exponentialDensity I G y),
+    hmass (s := A '' t) (A.toHomeomorph.measurableEmbedding.measurableSet_image.2 ht) hinjA,
+    hmass ht hinj, hconj, smul_apply, smul_apply, hμ]
 
 /-- On a unimodular group, that is, one with a right-invariant left Haar measure, the adjoint
-action of every exponential has determinant of absolute value `1`. -/
-theorem abs_det_tangentAd_mulInvariantExp_of_isMulRightInvariant (μ : Measure G)
-    [μ.IsHaarMeasure] [μ.IsMulRightInvariant] (x : E) :
-    |LinearMap.det
-      (Lie.tangentAd (I := I) (mulInvariantExp (I := I) (G := G) x)).toLinearEquiv.toLinearMap| =
-      1 := by
-  obtain ⟨U, hU, h0, hneg, hinj, hpos⟩ :=
-    exists_isOpen_neg_eq_injOn_exponentialDensity_pos (I := I) (G := G)
-  -- On `U`, compare the reflection formula with the evenness of `j`.
-  have hU1 (y : E) (hy : y ∈ U) : |LinearMap.det
-      (Lie.tangentAd (I := I) (mulInvariantExp (I := I) (G := G) y)).toLinearEquiv.toLinearMap| =
-      1 := by
-    have h := exponentialDensity_neg (I := I) (G := G) y
-    rw [show exponentialDensity I G (-y) = exponentialDensity I G y from
-      eqOn_exponentialDensity_neg μ hU hneg hinj hy] at h
-    exact (mul_eq_right₀ (hpos y hy).ne').1 h.symm
-  -- In general, `exp x` is a power of `exp (x / n)` with `x / n ∈ U`.
-  let D : G →* ℝ := (Units.coeHom ℝ).comp (LinearEquiv.det.comp
-    (LieEquiv.toLinearEquivMonoidHom.comp (Lie.tangentAd (I := I) (G := G))))
-  have hD (g : G) : D g =
-      LinearMap.det (Lie.tangentAd (I := I) g).toLinearEquiv.toLinearMap := by
-    simp only [D, MonoidHom.comp_apply, Units.coeHom_apply, LieEquiv.toLinearEquivMonoidHom_apply,
-      LinearEquiv.coe_det]
-  obtain ⟨n, hnU, hn⟩ := (((tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).smul_const x).eventually
-    (hU.mem_nhds (by simpa using h0))).and (eventually_ge_atTop 1) |>.exists
-  have hx : mulInvariantExp (I := I) (G := G) x =
-      mulInvariantExp (I := I) (G := G) ((n : ℝ)⁻¹ • x) ^ n := by
-    have hxn : x = n • ((n : ℝ)⁻¹ • x) := by
-      rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 (by omega)),
-        one_smul]
-    exact (congrArg _ hxn).trans (mulInvariantExp_nsmul (I := I) (G := G) ((n : ℝ)⁻¹ • x) n)
-  rw [hx, ← hD, map_pow, abs_pow, hD, hU1 _ hnU, one_pow]
+action of every element has determinant of absolute value `1`. -/
+theorem abs_det_tangentAd_of_isMulRightInvariant (μ : Measure G) [μ.IsHaarMeasure]
+    [μ.IsMulRightInvariant] (g : G) :
+    |LinearMap.det (Lie.tangentAd (I := I) g).toLinearEquiv.toLinearMap| = 1 := by
+  borelize E
+  let lam : Measure E := Measure.addHaar
+  -- `Ad g` as a continuous linear automorphism of the model space.
+  let A : E ≃L[ℝ] E := Lie.adjointContinuousLinearEquiv (I := I) g
+  have hA : LinearMap.det (Lie.tangentAd (I := I) g).toLinearEquiv.toLinearMap =
+      (A : E →L[ℝ] E).det := by
+    congr 1
+    exact LinearMap.ext fun y ↦ (Lie.tangentAd_apply g y).trans
+      (by rw [Lie.adjointContinuousLinearMap_eq_coe]; rfl)
+  rw [hA]
+  -- An open neighbourhood `V` of `0` on which `exp` and `exp ∘ A` are injective.
+  obtain ⟨U, hU, hinj⟩ := exists_injOn_mulInvariantExp_modelSpace (I := I) (G := G)
+  let V := interior U ∩ A ⁻¹' interior U
+  have hV : IsOpen V := isOpen_interior.inter (isOpen_interior.preimage A.continuous)
+  have hU0 : (0 : E) ∈ interior U := mem_interior_iff_mem_nhds.2 hU
+  have hV0 : (0 : E) ∈ V := ⟨hU0, show A 0 ∈ interior U by rw [map_zero]; exact hU0⟩
+  -- So the continuous densities `|det A| * j ∘ A` and `j` agree on `V`, in particular at `0`.
+  have hcont : Continuous fun y ↦ ENNReal.ofReal (exponentialDensity I G y) :=
+    ENNReal.continuous_ofReal.comp continuous_exponentialDensity
+  have hcontA : Continuous fun y ↦ ENNReal.ofReal |(A : E →L[ℝ] E).det| *
+      ENNReal.ofReal (exponentialDensity I G (A y)) :=
+    (ENNReal.continuous_const_mul ENNReal.ofReal_ne_top).comp (hcont.comp A.continuous)
+  have hae : (fun y ↦ ENNReal.ofReal |(A : E →L[ℝ] E).det| *
+      ENNReal.ofReal (exponentialDensity I G (A y))) =ᵐ[lam.restrict V]
+      fun y ↦ ENNReal.ofReal (exponentialDensity I G y) := by
+    refine ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite hcontA.measurable hcont.measurable
+      fun s hs _ ↦ ?_
+    rw [Measure.restrict_restrict hs]
+    refine setLIntegral_abs_det_mul_exponentialDensity_comp_eq lam μ
+      (fun y ↦ (Lie.conj_mulInvariantExp_eq_adjointContinuousLinearEquiv (I := I) g y).symm)
+      (hs.inter hV.measurableSet) (hinj.mono fun y hy ↦ interior_subset hy.2.1)
+      (hinj.mono ?_)
+    rintro _ ⟨y, hy, rfl⟩
+    exact interior_subset hy.2.2
+  have h0 := Measure.eqOn_open_of_ae_eq hae hV hcontA.continuousOn hcont.continuousOn hV0
+  simp only [map_zero, exponentialDensity_zero, ENNReal.ofReal_one, mul_one] at h0
+  exact ENNReal.ofReal_eq_one.1 h0
 
 /-- On a unimodular group, that is, one with a right-invariant left Haar measure, the exponential
 density is even: `j (-x) = j x`. -/
 theorem exponentialDensity_neg_of_isMulRightInvariant (μ : Measure G) [μ.IsHaarMeasure]
     [μ.IsMulRightInvariant] (x : E) :
     exponentialDensity I G (-x) = exponentialDensity I G x := by
-  rw [exponentialDensity_neg, abs_det_tangentAd_mulInvariantExp_of_isMulRightInvariant μ, one_mul]
+  rw [exponentialDensity_neg, abs_det_tangentAd_of_isMulRightInvariant μ, one_mul]
 
-end Haar
+end Unimodular
 
 section Integral
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
@@ -396,19 +470,18 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **Change of variables in exponential coordinates.** If the exponential carries `j x dx` on a
 measurable set `s`, on which it is injective, to `ν` restricted to `exp '' s` (as for a suitably
 normalized Haar measure, by `TauCeti.exists_pos_map_withDensity_exponentialDensity`), then
-`∫ g in exp '' s, f g ∂ν = ∫ x in s, j x • f (exp x)` for every `f`. -/
-theorem setIntegral_image_mulInvariantExp {ν : Measure G} {s : Set E} (hs : MeasurableSet s)
-    (hinj : InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) s)
+`∫ g in exp '' s, f g ∂ν = ∫ x in s, j x • f (exp x) ∂dx` for every `f`. -/
+theorem setIntegral_image_mulInvariantExp {lam : Measure E} {ν : Measure G} {s : Set E}
+    (hs : MeasurableSet s) (hinj : InjOn (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) s)
     (hν : Measure.map (fun y : E ↦ mulInvariantExp (I := I) (G := G) y)
-        ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal (exponentialDensity I G x)) =
+        ((lam.restrict s).withDensity fun x ↦ ENNReal.ofReal (exponentialDensity I G x)) =
       ν.restrict ((fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' s)) (f : G → F) :
     ∫ g in (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) '' s, f g ∂ν =
-      ∫ x in s, exponentialDensity I G x • f (mulInvariantExp (I := I) (G := G) x) := by
+      ∫ x in s, exponentialDensity I G x • f (mulInvariantExp (I := I) (G := G) x) ∂lam := by
   have : T2Space H := I.isClosedEmbedding.isEmbedding.t2Space
   have he := ((contMDiff_mulInvariantExp (I := I) (G := G)).continuous.continuousOn
     (s := s)).measurableEmbedding_chartedSpace E H hs hinj
-  have hρ : AEMeasurable (fun x ↦ ENNReal.ofReal (exponentialDensity I G x))
-      (volume.restrict s) :=
+  have hρ : AEMeasurable (fun x ↦ ENNReal.ofReal (exponentialDensity I G x)) (lam.restrict s) :=
     continuous_exponentialDensity.measurable.ennreal_ofReal.aemeasurable
   simpa only [ENNReal.toReal_ofReal (exponentialDensity_nonneg _)] using
     setIntegral_image_eq_of_map_withDensity hs he hρ (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)

@@ -491,15 +491,14 @@ theorem mfderiv_mulInvariantExp_apply (x v : E) :
   let e := leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)
   let ε := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  have he (X : LeftInvariantDerivation I G) : (e X : GroupLieAlgebra I G) = ε X := by
-    simp only [e, ε, leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply,
-      leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
-    -- The two sides differ only in the proofs of the instance arguments.
-    rfl
+  have he (X : LeftInvariantDerivation I G) : (e X : GroupLieAlgebra I G) = ε X :=
+    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply X
   have hεe (z : E) : ε (e.symm z) = z := by rw [← he, e.apply_symm_apply]
   have hfun : (fun y : E ↦ mulInvariantExp (I := I) (G := G) y) = lieExp ∘ e.symm := by
     funext y
     rw [Function.comp_apply, lieExp_eq_mulInvariantExp]
+    -- `e` is evaluation at the identity, whose value in the model space `E` is the same vector of
+    -- `GroupLieAlgebra I G`, the two types being definitionally equal.
     exact congrArg _ ((e.apply_symm_apply y).symm.trans
       (leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply _))
   have hd : MDifferentiableAt 𝓘(ℝ, LeftInvariantDerivation I G) I lieExp (e.symm x) :=
@@ -514,22 +513,15 @@ theorem mfderiv_mulInvariantExp_apply (x v : E) :
   refine h.trans (congrArg₂ _ ?_ rfl)
   -- Conjugation by `e` is a continuous algebra isomorphism carrying `ad (e.symm x)` to `ad x`, so
   -- it carries the regularized quotient of the one to that of the other.
-  let c : LeftInvariantDerivation I G ≃L[ℝ] E := e.toContinuousLinearEquiv
-  have hconj : c.conjContinuousAlgEquiv
-      (LinearMap.toContinuousLinearMap
-        (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) (e.symm x))) =
-      (Module.End.toContinuousLinearMap E)
-        ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-          (LieAlgebra.ad ℝ (GroupLieAlgebra I G) x)) := by
-    ext y
-    simp only [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply,
-      LinearMap.coe_toContinuousLinearMap', LieAlgebra.ad_apply]
-    rw [show c ⁅e.symm x, c.symm y⁆ = ε ⁅e.symm x, e.symm y⁆ from he _, LieEquiv.map_lie,
-      hεe, hεe]
-    -- Both sides are the tangent bracket `⁅x, y⁆`, the right one read through the operator.
-    rfl
-  rw [← hconj, ← map_oneSubExpNegDivSelf _ c.conjContinuousAlgEquiv.continuous,
+  have hconj := leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad (I := I)
+    (G := G) (e.symm x)
+  dsimp only at hconj
+  rw [hεe] at hconj
+  rw [← hconj, ← map_oneSubExpNegDivSelf _
+      e.toContinuousLinearEquiv.conjContinuousAlgEquiv.continuous,
     ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply]
+  -- As for `hfun`, the value of `e` in `E` is that of evaluation at the identity in
+  -- `GroupLieAlgebra I G`.
   exact (leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply (E := E) (I := I)
     (G := G) _).symm
 
