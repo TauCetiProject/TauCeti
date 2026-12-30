@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Algebra.Category.CommHopfAlgCat
-public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
+public import TauCeti.Algebra.TensorProduct.BaseChange
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Finiteness.Descent

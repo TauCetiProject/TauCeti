@@ -65,6 +65,7 @@ function on `0 < re c`.
   residue `1`.
 * `TauCeti.complexHurwitzZeta_neg_natCast`, `TauCeti.complexHurwitzZeta_zero_left`: the values
   `ζ_H(-m, c) = -B_{m + 1}(c) / (m + 1)` and `ζ_H(0, c) = 1 / 2 - c`.
+* `TauCeti.hasDerivAt_complexHurwitzZeta_zero_left`: at order zero the parameter derivative is `-1`.
 * `TauCeti.complexHurwitzContinuation_exists`: the joint continuation and its regularization
   `(s - 1) ζ_H(s, c)` at the pole, packaged as a single statement.
 
@@ -552,6 +553,13 @@ theorem complexHurwitzZeta_zero_left (c : ℂ) : complexHurwitzZeta 0 c = 1 / 2 
     map_inv₀, aeval_C, map_ofNat, div_one] at h
   rw [h]
   ring
+
+/-- At order zero the continued Hurwitz zeta function has parameter derivative `-1`. -/
+theorem hasDerivAt_complexHurwitzZeta_zero_left (c : ℂ) :
+    HasDerivAt (complexHurwitzZeta 0) (-1) c := by
+  simpa only [zero_sub] using
+    (((hasDerivAt_const c (1 / 2 : ℂ)).sub (hasDerivAt_id' c)).congr_of_eventuallyEq
+      (Eventually.of_forall complexHurwitzZeta_zero_left))
 
 /-- The **joint continuation of the Hurwitz zeta function with a complex parameter**: there are
 functions `H` and `R` on `ℂ × ℂ`, with `H` holomorphic on `s ≠ 1`, `0 < re c` and `R`
