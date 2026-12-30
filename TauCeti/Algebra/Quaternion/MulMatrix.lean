@@ -195,7 +195,8 @@ is `‖a‖ ^ 4`. -/
 @[simp]
 theorem det_mulLeft (a : ℍ[R]) : LinearMap.det (LinearMap.mulLeft R a) = normSq a ^ 2 := by
   rw [normSq_eq_normForm]
-  -- The operator `Algebra.lmul R _ a` of `Algebra.norm_apply` is `LinearMap.mulLeft R a` by definition.
+  -- `Algebra.norm_apply` gives the determinant of `Algebra.lmul R _ a`, which is by definition
+  -- `LinearMap.mulLeft R a`.
   exact (Algebra.norm_apply R a).symm.trans (Algebra.norm_quaternionAlgebra_apply a)
 
 /-- The determinant of right multiplication by a quaternion `a` is `normSq a ^ 2`; over `ℝ` this

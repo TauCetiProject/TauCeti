@@ -11,9 +11,11 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.Norm.Units
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.RingTheory.NormTrace.Evaluation
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -42,7 +44,9 @@ norm, so `A¹` is also the group of units whose reduced norm has idele norm `1`.
 * `TauCeti.GlobalNumberFields.isClosed_normOneUnits`: `A¹` is closed.
 * `TauCeti.GlobalNumberFields.locallyCompactSpace_normOneUnits`: `A¹` is locally compact, for `A`
   free of finite rank.
-* `TauCeti.GlobalNumberFields.range_unitsMap_algebraMap_sup_normOneUnits`: `𝔸[K]ˣ A¹ = Aˣ`.
+* `TauCeti.GlobalNumberFields.range_unitsMap_algebraMap_sup_normOneUnits_eq_top`: `𝔸[K]ˣ A¹ = Aˣ`.
+* `TauCeti.GlobalNumberFields.isCompact_setOf_mem_and_le_ideleNorm_normUnits`: the units in a
+  compact subset of `A` whose norm is bounded below form a compact subset of `Aˣ`.
 * `TauCeti.GlobalNumberFields.unitsMap_mem_normOneUnits`: the product formula, `Dˣ ≤ A¹`.
 * `TauCeti.GlobalNumberFields.discreteTopology_range_unitsMap`: `Dˣ` is discrete in `Aˣ`.
 
@@ -53,7 +57,7 @@ norm, so `A¹` is also the group of units whose reduced norm has idele norm `1`.
 
 public section
 
-open Module NumberField
+open Matrix Module NumberField
 open scoped NumberField.AdeleRing NNReal
 
 namespace TauCeti.GlobalNumberFields
@@ -110,7 +114,7 @@ instance locallyCompactSpace_normOneUnits [Module.Free 𝔸[K] A] [Module.Finite
 
 /-- **Scaling into norm one.** Every unit is the product of a scalar unit and a unit of norm
 one. -/
-theorem range_unitsMap_algebraMap_sup_normOneUnits :
+theorem range_unitsMap_algebraMap_sup_normOneUnits_eq_top :
     (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A)).range ⊔ normOneUnits K A = ⊤ := by
   refine eq_top_iff.2 fun g _ ↦ ?_
   by_cases h : ∃ s : Finset A, Nonempty (Basis s 𝔸[K] A)
@@ -133,6 +137,22 @@ theorem range_unitsMap_algebraMap_sup_normOneUnits :
   rw [← mul_inv_cancel_left (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) z) g]
   refine Subgroup.mul_mem_sup ⟨z, rfl⟩ (mem_normOneUnits_iff.2 ?_)
   rw [map_mul, map_mul, map_inv, map_inv, hz', ← hc, inv_mul_cancel]
+
+variable {K A} in
+/-- **Units in a compact set with norm bounded below form a compact set.** Let `A` be an algebra
+over the adeles, free of finite rank, and let `C` be a compact subset of `A` and `c > 0`. Then the
+units of `A` in `C` whose algebra norm has idele norm at least `c` form a compact subset of `Aˣ`. -/
+theorem isCompact_setOf_mem_and_le_ideleNorm_normUnits [Module.Free 𝔸[K] A]
+    [Module.Finite 𝔸[K] A] [TopologicalSpace A] [IsModuleTopology 𝔸[K] A] {C : Set A}
+    (hC : IsCompact C) {c : ℝ} (hc : 0 < c) :
+    IsCompact {u : Aˣ | (u : A) ∈ C ∧ c ≤ ((ideleNorm (Algebra.normUnits 𝔸[K] u) : ℝ≥0) : ℝ)} := by
+  classical
+  let b := Free.chooseBasis 𝔸[K] A
+  convert (isClosedEmbedding_unitsLeftMulMatrix b).isCompact_preimage
+    (GeneralLinearGroup.isCompact_setOf_mem_and_le_ideleNorm_det
+      (hC.image (Algebra.continuous_leftMulMatrix b)) hc) using 1
+  ext u
+  simp [(Algebra.leftMulMatrix_injective b).eq_iff]
 
 end NormOne
 

@@ -34,8 +34,6 @@ is that it is a domain, which for a finite-dimensional algebra means that it is 
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.isCompact_setOf_mem_and_le_ideleNorm_normUnits`: the units in a
-  compact subset of `A` whose norm is bounded below form a compact subset of `Aˣ`.
 * `TauCeti.GlobalNumberFields.compactSpace_orbitRelQuotient_normOneUnits`: `Dˣ \ D(𝔸)¹` is compact.
 * `TauCeti.GlobalNumberFields.compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap`:
   `Dˣ 𝔸ˣ \ D(𝔸)ˣ` is compact.
@@ -57,27 +55,6 @@ open scoped NumberField.AdeleRing NNReal
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
-
-section Compact
-
-variable {A : Type*} [Ring A] [Algebra 𝔸[K] A]
-
-/-- **Units in a compact set with norm bounded below form a compact set.** Let `A` be an algebra
-over the adeles, free of finite rank, and let `C` be a compact subset of `A` and `c > 0`. Then the
-units of `A` in `C` whose algebra norm has idele norm at least `c` form a compact subset of `Aˣ`. -/
-theorem isCompact_setOf_mem_and_le_ideleNorm_normUnits [Module.Free 𝔸[K] A]
-    [Module.Finite 𝔸[K] A] [TopologicalSpace A] [IsModuleTopology 𝔸[K] A] {C : Set A}
-    (hC : IsCompact C) {c : ℝ} (hc : 0 < c) :
-    IsCompact {u : Aˣ | (u : A) ∈ C ∧ c ≤ ((ideleNorm (Algebra.normUnits 𝔸[K] u) : ℝ≥0) : ℝ)} := by
-  classical
-  let b := Free.chooseBasis 𝔸[K] A
-  convert (isClosedEmbedding_unitsLeftMulMatrix b).isCompact_preimage
-    (GeneralLinearGroup.isCompact_setOf_mem_and_le_ideleNorm_det
-      (hC.image (Algebra.continuous_leftMulMatrix b)) hc) using 1
-  ext u
-  simp [(Algebra.leftMulMatrix_injective b).eq_iff]
-
-end Compact
 
 variable {D A : Type*} [Ring D] [IsDomain D] [Algebra K D] [FiniteDimensional K D] [Ring A]
   [Algebra 𝔸[K] A] [Algebra K A] [IsScalarTower K 𝔸[K] A] [TopologicalSpace A]
@@ -159,7 +136,7 @@ theorem compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap
   obtain ⟨C, hC, h⟩ := exists_isCompact_forall_exists_unitsMap_mul_mem hf
   refine MulAction.compactSpace_orbitRelQuotient_of_isCompact hC fun g ↦ ?_
   obtain ⟨_, ⟨z, rfl⟩, g₁, hg₁, rfl⟩ := Subgroup.mem_sup_of_normal_right.1
-    ((range_unitsMap_algebraMap_sup_normOneUnits K A).ge (Subgroup.mem_top g))
+    ((range_unitsMap_algebraMap_sup_normOneUnits_eq_top K A).ge (Subgroup.mem_top g))
   obtain ⟨ξ, hξ⟩ := h g₁ hg₁
   exact ⟨⟨_, mul_mem (Subgroup.mem_sup_left ⟨ξ, rfl⟩)
     (Subgroup.mem_sup_right (inv_mem ⟨z, rfl⟩))⟩, by
