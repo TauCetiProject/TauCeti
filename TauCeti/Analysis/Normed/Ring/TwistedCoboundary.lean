@@ -19,9 +19,9 @@ that every `y : B` is a difference `f x - g x` with `‖x‖ ≤ C * ‖y‖`. T
 additive statement to the multiplicative one: every `b : B` that is close enough to `1` satisfies
 `f u = b * g u` for a unit `u` of `A` with `‖u - 1‖ ≤ C * ‖b - 1‖`.
 
-This is a special case of a relative version, for a closed additive subgroup `J` of `B`. There it is
-enough that every small `y : B` is a sum `x + (f w - g w)` with `x ∈ J`, up to an error smaller than
-`y` by a fixed factor, and with bounds for the terms. Then every `b` near `1` satisfies
+This is a special case of a relative version, for a closed additive submonoid `J` of `B`. There it
+is enough that every small `y : B` is a sum `x + (f w - g w)` with `x ∈ J`, up to an error smaller
+than `y` by a fixed factor, and with bounds for the terms. Then every `b` near `1` satisfies
 `b * g u = f u * (1 + x)` for a unit `u` of `A` near `1` and some `x ∈ J`.
 
 The equation is solved by successive approximation. One step splits the error
@@ -49,13 +49,11 @@ open scoped NNReal
 
 namespace RingHom
 
-variable {A B : Type*} [NormedRing A] [IsUltrametricDist A] [NormedRing B] [IsUltrametricDist B]
-
-omit [IsUltrametricDist A] in
 /-- One step of the approximation for `exists_units_mul_map_eq_map_mul_one_add`. If the error
 `b * g u - f u * (1 + x)` has norm at most `ε ≤ δ`, then one can move `u` by at most `C * ε` and `x`
 by at most `ε` such that the new error has norm at most `max κ (M * δ) * ε`. -/
-private theorem exists_norm_mul_map_sub_map_mul_le {f g : A →+* B} {J : AddSubgroup B} {b : B}
+private theorem exists_norm_mul_map_sub_map_mul_le {A B : Type*} [SeminormedRing A]
+    [SeminormedRing B] [IsUltrametricDist B] {f g : A →+* B} {J : AddSubmonoid B} {b : B}
     {δ κ ε : ℝ} {C M : ℝ≥0}
     (hfg : ∀ y, ‖y‖ ≤ ε → ∃ x ∈ J, ∃ w, ‖x‖ ≤ ε ∧ ‖w‖ ≤ C * ε ∧ ‖f w‖ ≤ M * ε ∧ ‖g w‖ ≤ M * ε ∧
       ‖y - (x + (f w - g w))‖ ≤ κ * ε)
@@ -83,25 +81,27 @@ private theorem exists_norm_mul_map_sub_map_mul_le {f g : A →+* B} {J : AddSub
   · exact norm_mul_le_of_le hfu hy
   · exact (norm_mul_le_of_le hfw hxy).trans_eq (by ring)
 
-/-- **Elements near one as twisted coboundaries up to a closed subgroup.** Let `f, g : A →+* B` be
-continuous homomorphisms of ultrametric normed rings, with `A` complete, let `J` be a closed
-additive subgroup of `B`, and let `κ`, `C * δ` and `M * δ` be less than one. Suppose that for every
-`ε ∈ (0, δ]`, every `y : B` with `‖y‖ ≤ ε` is a sum `x + (f w - g w)` up to an error of norm at most
-`κ * ε`, where `x ∈ J`, and where `x` has norm at most `ε`, `w` at most `C * ε`, and `f w` and `g w`
-at most `M * ε`. If `‖b - 1‖ ≤ δ`, then `b * g u = f u * (1 + x)` for a unit `u` of `A` and an
-element `x ∈ J`, where `u - 1` has norm at most `C * δ`, `f u - 1` and `g u - 1` have norm at most
-`M * δ`, and `x` has norm at most `δ`. -/
-theorem exists_units_mul_map_eq_map_mul_one_add [CompleteSpace A] {f g : A →+* B}
-    (hf : Continuous f) (hg : Continuous g) {J : AddSubgroup B} (hJ : IsClosed (J : Set B)) {b : B}
-    {δ κ : ℝ} {C M : ℝ≥0} (hCδ : C * δ < 1) (hMδ : M * δ < 1) (hκ : κ < 1)
-    (hfg : ∀ ε, 0 < ε → ε ≤ δ → ∀ y, ‖y‖ ≤ ε → ∃ x ∈ J, ∃ w, ‖x‖ ≤ ε ∧ ‖w‖ ≤ C * ε ∧
+variable {A B : Type*} [NormedRing A] [IsUltrametricDist A] [CompleteSpace A]
+
+/-- **Elements near one as twisted coboundaries up to a closed submonoid.** Let `f, g : A →+* B` be
+continuous homomorphisms from a complete ultrametric normed ring to an ultrametric seminormed ring,
+let `J` be a closed additive submonoid of `B`, and let `κ`, `C * δ` and `M * δ` be less than one.
+Suppose that for every `ε ∈ (0, δ]`, every `y : B` with `‖y‖ ≤ ε` is a sum `x + (f w - g w)` up to
+an error of norm at most `κ * ε`, where `x ∈ J`, and where `x` has norm at most `ε`, `w` at most
+`C * ε`, and `f w` and `g w` at most `M * ε`. If `‖b - 1‖ ≤ δ`, then `b * g u = f u * (1 + x)` for a
+unit `u` of `A` and an element `x ∈ J`, where `u - 1` has norm at most `C * δ`, `f u - 1` and
+`g u - 1` have norm at most `M * δ`, and `x` has norm at most `δ`. -/
+theorem exists_units_mul_map_eq_map_mul_one_add [SeminormedRing B] [IsUltrametricDist B]
+    {f g : A →+* B} (hf : Continuous f) (hg : Continuous g) {J : AddSubmonoid B}
+    (hJ : IsClosed (J : Set B)) {b : B} {δ κ : ℝ} {C M : ℝ≥0} (hCδ : C * δ < 1) (hMδ : M * δ < 1)
+    (hκ : κ < 1) (hfg : ∀ ε, 0 < ε → ε ≤ δ → ∀ y, ‖y‖ ≤ ε → ∃ x ∈ J, ∃ w, ‖x‖ ≤ ε ∧ ‖w‖ ≤ C * ε ∧
       ‖f w‖ ≤ M * ε ∧ ‖g w‖ ≤ M * ε ∧ ‖y - (x + (f w - g w))‖ ≤ κ * ε)
     (hb : ‖b - 1‖ ≤ δ) :
     ∃ (u : Aˣ), ∃ x ∈ J, b * g u = f u * (1 + x) ∧ ‖(u : A) - 1‖ ≤ C * δ ∧ ‖f u - 1‖ ≤ M * δ ∧
       ‖g u - 1‖ ≤ M * δ ∧ ‖x‖ ≤ δ := by
   rcases ((norm_nonneg _).trans hb).eq_or_lt with rfl | hδ0
-  · obtain rfl : b = 1 := by simpa [sub_eq_zero] using hb
-    exact ⟨1, 0, J.zero_mem, by simp⟩
+  · have hb0 := inseparable_zero_iff_norm.2 (hb.antisymm (norm_nonneg _))
+    exact ⟨1, b - 1, (hb0.mem_closed_iff hJ).2 J.zero_mem, by simpa using hb⟩
   obtain ⟨t, ht, ht1⟩ := exists_between (max_lt one_pos (max_lt hκ hMδ))
   obtain ⟨ht0, ht⟩ := max_lt_iff.1 ht
   have hle (k : ℕ) : t ^ k * δ ≤ δ := mul_le_of_le_one_left hδ0.le (pow_le_one₀ ht0.le ht1.le)
@@ -155,12 +155,12 @@ ultrametric normed rings with `‖f x‖ ≤ M * ‖x‖` and `‖g x‖ ≤ M *
 suppose that every `y : B` has the form `f x - g x` with `‖x‖ ≤ C * ‖y‖`. If `C * ‖b - 1‖ < 1` and
 `M * (C * ‖b - 1‖) < 1`, then `f u = b * g u` for a unit `u` of `A` with
 `‖u - 1‖ ≤ C * ‖b - 1‖`. -/
-theorem exists_units_map_eq_mul_map [CompleteSpace A] {f g : A →+* B} {M C : ℝ≥0}
+theorem exists_units_map_eq_mul_map [NormedRing B] [IsUltrametricDist B] {f g : A →+* B} {M C : ℝ≥0}
     (hf : ∀ x, ‖f x‖ ≤ M * ‖x‖) (hg : ∀ x, ‖g x‖ ≤ M * ‖x‖)
     (hfg : ∀ y, ∃ x, f x - g x = y ∧ ‖x‖ ≤ C * ‖y‖) {b : B} (hb : C * ‖b - 1‖ < 1)
     (hb' : M * (C * ‖b - 1‖) < 1) :
     ∃ u : Aˣ, ‖(u : A) - 1‖ ≤ C * ‖b - 1‖ ∧ f u = b * g u := by
-  have hsplit (ε : ℝ) (y : B) (hy : ‖y‖ ≤ ε) : ∃ x ∈ (⊥ : AddSubgroup B), ∃ w, ‖x‖ ≤ ε ∧
+  have hsplit (ε : ℝ) (y : B) (hy : ‖y‖ ≤ ε) : ∃ x ∈ (⊥ : AddSubmonoid B), ∃ w, ‖x‖ ≤ ε ∧
       ‖w‖ ≤ C * ε ∧ ‖f w‖ ≤ (M * C : ℝ≥0) * ε ∧ ‖g w‖ ≤ (M * C : ℝ≥0) * ε ∧
       ‖y - (x + (f w - g w))‖ ≤ 0 * ε := by
     obtain ⟨w, rfl, hw⟩ := hfg y
@@ -173,7 +173,7 @@ theorem exists_units_map_eq_mul_map [CompleteSpace A] {f g : A →+* B} {M C : �
   obtain ⟨u, x, hx, h, hu, -⟩ := exists_units_mul_map_eq_map_mul_one_add
     (AddMonoidHomClass.continuous_of_bound f M hf) (AddMonoidHomClass.continuous_of_bound g M hg)
     (by simp) hb (by simpa [mul_assoc] using hb') one_pos (fun ε _ _ ↦ hsplit ε) le_rfl
-  obtain rfl := AddSubgroup.mem_bot.1 hx
+  obtain rfl := AddSubmonoid.mem_bot.1 hx
   exact ⟨u, hu, by simpa using h.symm⟩
 
 end RingHom
