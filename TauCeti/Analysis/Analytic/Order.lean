@@ -67,6 +67,8 @@ cannot decrease the analytic order.
   `AnalyticAt.analyticOrderAt_eq_top_iff_forall_isBigO`: an analytic function has order at least `n`
   exactly when it is `O((z - z₀) ^ n)`, order `n` exactly when it is comparable to `(z - z₀) ^ n`,
   and infinite order exactly when it is `O((z - z₀) ^ n)` for every `n`.
+* `AnalyticAt.isBigO_pow_succ_of_isLittleO_pow`: an analytic function that is `o((z - z₀) ^ m)` is
+  `O((z - z₀) ^ (m + 1))`.
 * `TauCeti.isLittleO_sub_pow_sub_one_of_le_analyticOrderAt`: a function of analytic order at least
   `T ≥ 1` at `z₀` satisfies `g w - g z₀ = o(‖w - z₀‖ ^ (T - 1))`.
 * `TauCeti.isTheta_pow_sub_pow_sub_iff`: powers of `z - z₀` of different exponents are not
@@ -321,6 +323,21 @@ theorem _root_.AnalyticAt.analyticOrderAt_eq_natCast_iff_isTheta {E : Type*}
     simpa [hn] using hf.isTheta_pow_sub htop
   · rw [hf.analyticOrderAt_eq_of_isTheta (by fun_prop) h]
     exact analyticOrderAt_centeredMonomial
+
+/-- A function analytic at `z₀` that is `o((z - z₀) ^ m)` near `z₀` is `O((z - z₀) ^ (m + 1))`. -/
+theorem _root_.AnalyticAt.isBigO_pow_succ_of_isLittleO_pow {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {f : 𝕜 → E} (hf : AnalyticAt 𝕜 f z₀) {m : ℕ}
+    (h : f =o[𝓝 z₀] fun z ↦ (z - z₀) ^ m) : f =O[𝓝 z₀] fun z ↦ (z - z₀) ^ (m + 1) := by
+  have h1 := hf.natCast_le_analyticOrderAt_iff_isBigO.2 h.isBigO
+  -- The order is not `m`: otherwise `(z - z₀) ^ m` would be negligible compared to itself.
+  have h2 : analyticOrderAt f z₀ ≠ m := fun hm ↦ by
+    have hΘ := hf.analyticOrderAt_eq_natCast_iff_isTheta.1 hm
+    refine Asymptotics.isLittleO_irrefl' ?_ (hΘ.symm.isBigO.trans_isLittleO h)
+    exact ((eventually_nhdsWithin_of_forall (s := {z₀}ᶜ) fun z hz ↦
+      norm_ne_zero_iff.2 (pow_ne_zero m (sub_ne_zero.2 hz))).frequently).filter_mono
+        nhdsWithin_le_nhds
+  refine hf.natCast_le_analyticOrderAt_iff_isBigO.1 ?_
+  exact_mod_cast Order.add_one_le_of_lt (lt_of_le_of_ne h1 h2.symm)
 
 /-- A function analytic at `z₀` vanishes identically near `z₀` exactly when it is `O(‖z - z₀‖ⁿ)`
 near `z₀` for every `n`. -/

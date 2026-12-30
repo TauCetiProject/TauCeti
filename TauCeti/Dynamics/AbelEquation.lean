@@ -38,7 +38,7 @@ namespace TauCeti
 
 section Orbits
 
-variable {X A : Type*} [AddGroupWithOne A] {g : X → X} {β : X → A} {P P₀ : Set X}
+variable {X A : Type*} [AddMonoidWithOne A] {g : X → X} {β : X → A} {P P₀ : Set X}
 
 /-- A solution of Abel's equation `β (g x) = β x + 1` on a set mapped into itself by `g` increases
 by `k` along `k` steps of an orbit. -/
@@ -92,15 +92,9 @@ theorem exists_eqOn_differentiableOn_apply_eq_add_one {g : E → E} {α : E → 
       apply_iterate_eq_add hgP₀ hαg (Nat.find_spec h) m]
     push_cast
     ring
-  have hgk (k : ℕ) : DifferentiableOn 𝕜 g^[k] P := by
-    induction k with
-    | zero => exact differentiableOn_id
-    | succ k ih =>
-      rw [iterate_succ']
-      exact hg.comp ih (hgP.iterate k)
   refine ⟨β, fun x hx => by simpa using hβ x 0 hx, fun x hx => ?_, fun x hx => ?_⟩
   · obtain ⟨k, hk⟩ := hent x hx
-    have hgkx := (hgk k x hx).differentiableAt (hP.mem_nhds hx)
+    have hgkx := (hg.iterate hgP k x hx).differentiableAt (hP.mem_nhds hx)
     have hev : β =ᶠ[𝓝 x] fun y => α (g^[k] y) - k := by
       filter_upwards [hgkx.continuousAt.preimage_mem_nhds (hP₀.mem_nhds hk)] with y hy
       exact hβ y k hy

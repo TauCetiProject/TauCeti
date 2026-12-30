@@ -89,20 +89,8 @@ theorem AnalyticAt.isBigO_sub_add_mul_pow_of_isLittleO {g : 𝕜 → 𝕜} {n : 
     (hg : AnalyticAt 𝕜 g 0)
     (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
     (fun z => g z - (z + a * z ^ (n + 1))) =O[𝓝 0] fun z => z ^ (n + 2) := by
-  set F := fun z => g z - (z + a * z ^ (n + 1))
-  have hF : AnalyticAt 𝕜 F 0 := hg.sub (by fun_prop)
-  have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ analyticOrderAt F 0 :=
-    hF.natCast_le_analyticOrderAt_iff_isBigO.2 (by simpa using hga.isBigO)
-  -- The order is not `n + 1`: otherwise `F` would be comparable to `z ^ (n + 1)`.
-  have h2 : analyticOrderAt F 0 ≠ ((n + 1 : ℕ) : ℕ∞) := fun h => by
-    have hΘ := hF.analyticOrderAt_eq_natCast_iff_isTheta.1 h
-    refine isLittleO_irrefl' ?_ (hΘ.symm.isBigO.trans_isLittleO (by simpa using hga))
-    exact ((eventually_nhdsWithin_of_forall (s := {0}ᶜ) fun z (hz : z ≠ 0) =>
-      norm_ne_zero_iff.2 (by simpa using pow_ne_zero (n + 1) hz)).frequently).filter_mono
-        nhdsWithin_le_nhds
-  have h3 : ((n + 2 : ℕ) : ℕ∞) ≤ analyticOrderAt F 0 := by
-    exact_mod_cast Order.add_one_le_of_lt (lt_of_le_of_ne h1 (Ne.symm h2))
-  simpa using hF.natCast_le_analyticOrderAt_iff_isBigO.1 h3
+  have hF : AnalyticAt 𝕜 (fun z => g z - (z + a * z ^ (n + 1))) 0 := hg.sub (by fun_prop)
+  simpa using hF.isBigO_pow_succ_of_isLittleO_pow (m := n + 1) (by simpa using hga)
 
 namespace TauCeti
 
@@ -141,6 +129,22 @@ theorem tendsto_div_self_of_isLittleO_sub_add_mul_pow (hn : n ≠ 0)
   simpa [slope_fun_def_field, map_zero_of_isLittleO_sub_add_mul_pow hg] using
     (hasDerivAt_one_of_isLittleO_sub_add_mul_pow hn hg).tendsto_slope
 
+/-- The change `w (q z) - w z` of the coordinate `w z = -1 / (n a z ^ n)` under `z ↦ q z`, factored
+as `(q z - z) / z ^ (n + 1)` times `(∑ i < n, q ^ i) / (n a q ^ n)`. -/
+private lemma inv_sub_inv_eq {z q : 𝕜} (hz : z ≠ 0) (hq : q ≠ 0) (hna : (n : 𝕜) * a ≠ 0) :
+    (-(n * a * (q * z) ^ n))⁻¹ - (-(n * a * z ^ n))⁻¹ =
+      (q * z - z) / z ^ (n + 1) * ((∑ i ∈ Finset.range n, q ^ i) / (n * a * q ^ n)) := by
+  have hn : (n : 𝕜) ≠ 0 := left_ne_zero_of_mul hna
+  have ha : a ≠ 0 := right_ne_zero_of_mul hna
+  calc _ = (q ^ n - 1) / (n * a * q ^ n * z ^ n) := by
+        rw [mul_pow]
+        field_simp
+        ring
+    _ = _ := by
+        rw [← mul_geom_sum]
+        field_simp
+        ring
+
 /-- In the coordinate `w = -1 / (n a z ^ n)`, a germ `g z = z + a z ^ (n + 1) + ⋯` is asymptotic to
 the translation by `1`: the difference of the coordinates of `g z` and of `z` tends to `1` as
 `z → 0`. Here `n` and `a` are nonzero in the field. -/
@@ -155,33 +159,10 @@ theorem tendsto_inv_sub_inv_of_isLittleO_sub_add_mul_pow (hn : (n : 𝕜) ≠ 0)
   rw [one_pow, mul_one, mul_comm a, div_self (mul_ne_zero hn ha)] at h
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin, hq.eventually_ne one_ne_zero] with z (hz : z ≠ 0) hqz
-  have hgz : g z = g z / z * z := (div_mul_cancel₀ _ hz).symm
-  have hsum := mul_geom_sum (g z / z) n
-  have hcoeff : (g z - z) / z ^ (n + 1) = (g z / z - 1) / z ^ n := by
-    field_simp
-    ring
+  have key := inv_sub_inv_eq (n := n) (a := a) hz hqz (mul_ne_zero hn ha)
+  rw [div_mul_cancel₀ _ hz] at key
   simp only [Pi.div_apply]
-  rw [hcoeff, div_mul_eq_mul_div, hsum]
-  set q := g z / z
-  rw [hgz, mul_pow]
-  field_simp
-  ring
-
-/-- The coordinate `w = -1 / (n a z ^ n)` of the image of a point `z` under the map `z ↦ q z`, for a
-number `q`. -/
-private lemma inv_sub_inv_eq {z q : 𝕜} (hz : z ≠ 0) (hq : q ≠ 0) (hna : (n : 𝕜) * a ≠ 0) :
-    (-(n * a * (q * z) ^ n))⁻¹ - (-(n * a * z ^ n))⁻¹ =
-      (q * z - z) / z ^ (n + 1) * ((∑ i ∈ Finset.range n, q ^ i) / (n * a * q ^ n)) := by
-  have hn : (n : 𝕜) ≠ 0 := left_ne_zero_of_mul hna
-  have ha : a ≠ 0 := right_ne_zero_of_mul hna
-  calc _ = (q ^ n - 1) / (n * a * q ^ n * z ^ n) := by
-        rw [mul_pow]
-        field_simp
-        ring
-    _ = _ := by
-        rw [← mul_geom_sum]
-        field_simp
-        ring
+  rw [key, mul_div_assoc]
 
 /-- For a germ `g z = z + a z ^ (n + 1) + O(z ^ (n + 2))` with `n ≠ 0`, the quotients
 `(g z - z) / z ^ (n + 1)` and `g z / z` tend to `a` and to `1` at the rate `O(z)`. -/

@@ -104,7 +104,9 @@ private lemma inv_re_add_abs_im (t : ℂ) :
     (t⁻¹).re + |(t⁻¹).im| = (t.re + |t.im|) / ‖t‖ ^ 2 := by
   rw [inv_re, inv_im, abs_div, abs_neg, normSq_eq_norm_sq, abs_of_nonneg (sq_nonneg ‖t‖), add_div]
 
-private lemma lt_inv_re_add_abs_im_iff {t : ℂ} (ht : t ≠ 0) :
+/-- In the coordinate `w = t⁻¹`, the region `R ‖t‖ ^ 2 < Re t + |Im t|` defining `flowerPetal` is
+`R < Re w + |Im w|`. -/
+theorem lt_inv_re_add_abs_im_iff {t : ℂ} (ht : t ≠ 0) :
     R < (t⁻¹).re + |(t⁻¹).im| ↔ R * ‖t‖ ^ 2 < t.re + |t.im| := by
   rw [inv_re_add_abs_im, lt_div_iff₀ (by positivity)]
 
