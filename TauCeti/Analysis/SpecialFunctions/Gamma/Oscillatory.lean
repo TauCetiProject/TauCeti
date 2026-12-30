@@ -222,7 +222,7 @@ theorem tendsto_integral_cos_pow_sin_pow {n : ℕ} (hn : 2 ≤ n) :
         (𝓝 (Real.Gamma (1 + 1 / n) * Real.cos (π / (2 * n)))) ∧
       Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, Real.sin (t ^ n)) atTop
         (𝓝 (Real.Gamma (1 + 1 / n) * Real.sin (π / (2 * n)))) := by
-  have hn0 : 0 < n := by omega
+  have hn0 : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
   set x : ℝ := 1 / n with hx
   have hx0 : 0 < x := by positivity
@@ -238,8 +238,8 @@ theorem tendsto_integral_cos_pow_sin_pow {n : ℕ} (hn : 2 ≤ n) :
         ((Real.Gamma x * Real.cos (π * x / 2) : ℝ) : ℂ) := by
       simp only [ofReal_mul, ofReal_div, ofReal_cos, ofReal_ofNat, Gamma_ofReal]
     rw [hv, ofReal_re] at h
-    simpa only [smul_eq_mul, mul_assoc] using
-      TauCeti.intervalIntegral.tendsto_integral_comp_pow hn0 h
+    simpa only [Real.rpow_natCast, smul_eq_mul, mul_assoc] using
+      TauCeti.intervalIntegral.tendsto_integral_comp_rpow hn0 h
   · have h := tendsto_integral_rpow_mul_of_cpow (x := x) (g := Real.sin)
       (tendsto_integral_cpow_mul_sin (z := x) (by simp; linarith) (by simpa using hx1))
     have hv : Gamma (x : ℂ) * sin (π * (x : ℂ) / 2) =
@@ -248,7 +248,7 @@ theorem tendsto_integral_cos_pow_sin_pow {n : ℕ} (hn : 2 ≤ n) :
     rw [← Gamma_mul_sin_pi_mul_div_two (z := x) (fun m hm ↦
       TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨hx0, hx1⟩ m (by exact_mod_cast hm)), hv,
       ofReal_re] at h
-    simpa only [smul_eq_mul, mul_assoc] using
-      TauCeti.intervalIntegral.tendsto_integral_comp_pow hn0 h
+    simpa only [Real.rpow_natCast, smul_eq_mul, mul_assoc] using
+      TauCeti.intervalIntegral.tendsto_integral_comp_rpow hn0 h
 
 end Complex

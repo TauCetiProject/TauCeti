@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 
@@ -19,10 +21,10 @@ Mathlib's change of variables `intervalIntegral.integral_deriv_smul_comp_of_deri
 to any integrand `g` with values in a real normed space, with no continuity or integrability
 hypothesis on `g`: `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u`.
 
-For a positive integer `n` and `R ≥ 0`, the substitution `u = tⁿ` gives
-`∫ u in 0..Rⁿ, u^(1/n - 1) • g u = n • ∫ t in 0..R, g (tⁿ)`.
+For a positive real `p` and `R ≥ 0`, the substitution `u = t^p` gives
+`∫ u in 0..R^p, u^(1/p - 1) • g u = p • ∫ t in 0..R, g (t^p)`.
 If the weighted integral tends to `L` as its upper endpoint tends to infinity, then
-`∫ t in 0..R, g (tⁿ)` tends to `n⁻¹ • L` as `R → ∞`.
+`∫ t in 0..R, g (t^p)` tends to `p⁻¹ • L` as `R → ∞`.
 
 In an iterated interval integral whose outer variable `s` enters the integrand only through a
 monotone `C¹` change of variables `β s` and its derivative, exchanging the two integrals (Fubini)
@@ -38,13 +40,13 @@ the initial integrals of `f` into a bound for the integral of `f` against a `C¹
 `‖∫ x in a..b, ψ x • f x‖ ≤ B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖)`. This is how oscillatory-integral
 estimates such as van der Corput's lemma pass from the bare oscillatory factor to an amplitude.
 
-The substitution for arbitrary positive natural powers adapts B. Braams's `integral_comp_pow`
+The substitution for arbitrary positive real powers adapts B. Braams's `integral_comp_pow`
 from `lean-DLMF`, `DLMF/Gamma/IntegralRepresentations/PrymAndOscillatory.lean`.
 
 ## Main declarations
 
-* `TauCeti.intervalIntegral.integral_rpow_smul_eq_integral_comp_pow`
-* `TauCeti.intervalIntegral.tendsto_integral_comp_pow`
+* `TauCeti.intervalIntegral.integral_rpow_smul_eq_integral_comp_rpow`
+* `TauCeti.intervalIntegral.tendsto_integral_comp_rpow`
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
 * `TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp`
@@ -173,36 +175,34 @@ open scoped Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The substitution `u = tⁿ`: for `n > 0` and `R ≥ 0`,
-`∫₀^(Rⁿ) u^(1/n - 1) • g u du = n • ∫₀^R g(tⁿ) dt`. -/
-theorem integral_rpow_smul_eq_integral_comp_pow {n : ℕ} (hn : 0 < n) {R : ℝ} (hR : 0 ≤ R)
+/-- The substitution `u = t^p`: for `p > 0` and `R ≥ 0`,
+`∫₀^(R^p) u^(1/p - 1) • g u du = p • ∫₀^R g(t^p) dt`. -/
+theorem integral_rpow_smul_eq_integral_comp_rpow {p : ℝ} (hp : 0 < p) {R : ℝ} (hR : 0 ≤ R)
     (g : ℝ → E) :
-    ∫ u in (0 : ℝ)..R ^ n, u ^ ((1 : ℝ) / n - 1) • g u =
-      (n : ℝ) • ∫ t in (0 : ℝ)..R, g (t ^ n) := by
+    ∫ u in (0 : ℝ)..R ^ p, u ^ (1 / p - 1) • g u =
+      p • ∫ t in (0 : ℝ)..R, g (t ^ p) := by
   have h := intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (a := 0) (b := R)
-    (f := fun t ↦ t ^ n) (f' := fun t ↦ n * t ^ (n - 1))
-    (g := fun u ↦ u ^ ((1 : ℝ) / n - 1) • g u) (by fun_prop)
-    (fun t _ ↦ by simpa using hasDerivAt_pow n t)
+    (f := fun t ↦ t ^ p) (f' := fun t ↦ p * t ^ (p - 1))
+    (g := fun u ↦ u ^ (1 / p - 1) • g u) (Real.continuous_rpow_const hp.le).continuousOn
+    (fun t ht ↦ Real.hasDerivAt_rpow_const (.inl (show 0 < t by simpa [hR] using ht.1).ne'))
     (fun t ht ↦ by have : 0 < t := by simpa [hR] using ht.1
                    positivity)
-  rw [zero_pow hn.ne'] at h
+  rw [Real.zero_rpow hp.ne'] at h
   rw [← h, ← intervalIntegral.integral_smul]
   refine intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ ?_)
   rw [uIoc_of_le hR] at ht
-  have h1 : (t ^ n) ^ ((1 : ℝ) / n - 1) * t ^ (n - 1) = 1 := by
-    have hn' : (n : ℝ) ≠ 0 := by positivity
-    rw [← Real.rpow_natCast t n, ← Real.rpow_mul ht.1.le, ← Real.rpow_natCast t (n - 1),
-      ← Real.rpow_add ht.1, Nat.cast_sub hn, Nat.cast_one,
-      show (n : ℝ) * (1 / n - 1) + (n - 1) = 0 by field_simp; ring, Real.rpow_zero]
-  rw [Function.comp_apply, smul_smul, mul_assoc, mul_comm _ ((t ^ n) ^ _), h1, mul_one]
+  have h1 : (t ^ p) ^ (1 / p - 1) * t ^ (p - 1) = 1 := by
+    rw [← Real.rpow_mul ht.1.le, ← Real.rpow_add ht.1,
+      show p * (1 / p - 1) + (p - 1) = 0 by field_simp; ring, Real.rpow_zero]
+  rw [Function.comp_apply, smul_smul, mul_assoc, mul_comm _ ((t ^ p) ^ _), h1, mul_one]
 
-/-- For `n > 0`, if `∫₀^R t^(1/n - 1) • g t dt → L`, then `∫₀^R g(tⁿ) dt → (1/n) • L`. -/
-theorem tendsto_integral_comp_pow {n : ℕ} (hn : 0 < n) {g : ℝ → E} {L : E}
-    (hg : Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, t ^ ((1 : ℝ) / n - 1) • g t) atTop (𝓝 L)) :
-    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, g (t ^ n)) atTop (𝓝 ((n : ℝ)⁻¹ • L)) := by
-  refine ((hg.comp (tendsto_pow_atTop hn.ne')).const_smul (n : ℝ)⁻¹).congr' ?_
+/-- For `p > 0`, if `∫₀^R t^(1/p - 1) • g t dt → L`, then `∫₀^R g(t^p) dt → (1/p) • L`. -/
+theorem tendsto_integral_comp_rpow {p : ℝ} (hp : 0 < p) {g : ℝ → E} {L : E}
+    (hg : Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, t ^ (1 / p - 1) • g t) atTop (𝓝 L)) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, g (t ^ p)) atTop (𝓝 (p⁻¹ • L)) := by
+  refine ((hg.comp (tendsto_rpow_atTop hp)).const_smul p⁻¹).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
-  rw [Function.comp_apply, integral_rpow_smul_eq_integral_comp_pow hn hR,
+  rw [Function.comp_apply, integral_rpow_smul_eq_integral_comp_rpow hp hR,
     inv_smul_smul₀ (by positivity)]
 
 end intervalIntegral
