@@ -58,8 +58,9 @@ place. This file proves their basic properties.
   if `κ` is a strong limit.
 * `ZFSet.mem_hereditarilyLT_of_subset_toZFSet_ord`: subsets of smaller cardinals lie in `H_ κ`.
 * `ZFSet.card_transitiveClosure_collapse_le`, `ZFSet.collapse_mem_hereditarilyLT_succ`,
-  `ZFSet.mem_hereditarilyLT_succ_iff_exists_collapse`: coding sets in `H_ (Order.succ κ)` as
-  collapses of well-founded extensional relations on types of cardinality at most `κ`.
+  `ZFSet.mem_hereditarilyLT_succ_iff_exists_collapse`: coding sets in `H_ (Order.succ κ)` for
+  infinite `κ` as collapses of well-founded extensional relations on types of cardinality at most
+  `κ`.
 * `ZFSet.two_powerlt_le_card_hereditarilyLT`, `ZFSet.card_hereditarilyLT`,
   `ZFSet.card_hereditarilyLT_succ`: `card (H_ κ) = 2 ^< κ` for infinite `κ`, and
   `card (H_ (Order.succ κ)) = 2 ^ κ`.
@@ -201,16 +202,19 @@ theorem isStrongLimit_of_hereditarilyLT_eq_vonNeumann (hκ : ℵ₀ ≤ κ) (h :
 
 /-! ### Coding by relations and cardinality -/
 
-/-- The transitive closure of the collapse of a point under a well-founded relation on a small
-type has cardinality at most that of the type. -/
-theorem card_transitiveClosure_collapse_le {X : Type v} [Small.{u} X] (r : X → X → Prop)
-    [WellFounded r] (t : X) :
+/-- The transitive closure of the collapse of a point under a set-like well-founded relation has
+cardinality at most that of the domain type. -/
+theorem card_transitiveClosure_collapse_le {X : Type v} (r : X → X → Prop)
+    [WellFounded r] [∀ x, Small.{u} {y // r y x}] (t : X) :
     lift.{v} (card (transitiveClosure (WellFounded.collapse.{u} r t))) ≤ lift.{u} #X := by
+  by_contra! h
+  obtain ⟨ι⟩ := lift_mk_le'.1 h.le
+  have : Small.{u} X := small_of_injective ι.injective
   have hsub : transitiveClosure (WellFounded.collapse.{u} r t) ⊆
       range (WellFounded.collapse.{u} r) :=
     transitiveClosure_subset (WellFounded.isTransitive_zfsetRange_collapse r)
       fun _ hz ↦ (WellFounded.isTransitive_zfsetRange_collapse r).mem_trans hz (mem_range_self t)
-  exact (lift_le.2 (card_mono hsub)).trans lift_card_range_le
+  exact h.not_ge ((lift_le.2 (card_mono hsub)).trans lift_card_range_le)
 
 /-- The collapse of a point under a well-founded relation on a type `X : Type u` belongs to
 `H_ (Order.succ #X)`. -/
@@ -244,48 +248,19 @@ theorem mem_hereditarilyLT_succ_iff_exists_collapse {κ : Cardinal.{u}} (hκ : �
     let e : X ≃ S := (equivShrink S).symm
     let r : X → X → Prop := fun a b ↦ (e a : ZFSet.{u}) ∈ (e b : ZFSet.{u})
     have hwf : WellFounded r := mem_wf.onFun
-    have hXcard : #X ≤ κ := by
-      have h : lift.{u + 1} #X = #S := by
-        simpa only [lift_id] using (lift_mk_eq.{u, u + 1, u + 1}).2 ⟨e⟩
-      rw [cardinalMk_coe_sort, lift_inj] at h
-      exact h.le.trans hScard
-    have hext : ∀ a b : X, (∀ c : X, r c a ↔ r c b) → a = b := by
-      intro a b hab
-      apply e.injective
-      apply Subtype.ext
-      ext z
-      refine ⟨fun hza ↦ ?_, fun hzb ↦ ?_⟩
-      · have hz := (hab (e.symm ⟨z, hStr.mem_trans hza (e a).property⟩)).1
-          (by simpa [r] using hza)
-        simpa [r] using hz
-      · have hz := (hab (e.symm ⟨z, hStr.mem_trans hzb (e b).property⟩)).2
-          (by simpa [r] using hzb)
-        simpa [r] using hz
-    have hcol : (fun a : X ↦ (e a : ZFSet.{u})) = WellFounded.collapse.{u} (hwf := hwf) r := by
-      refine WellFounded.eq_collapse (hwf := hwf) fun a z ↦ ⟨fun hza ↦ ?_, ?_⟩
-      · exact ⟨e.symm ⟨z, hStr.mem_trans hza (e a).property⟩, by simpa [r] using hza, by simp⟩
-      · rintro ⟨b, hba, rfl⟩
-        exact hba
-    exact ⟨X, r, hwf, hXcard, hext, e.symm ⟨x, hxS⟩, by
-      rw [← congrFun hcol (e.symm ⟨x, hxS⟩), Equiv.apply_symm_apply]⟩
+    let eIso : r ≃r fun a b : (S : Set ZFSet.{u}) ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}) :=
+      { toEquiv := e.trans (Equiv.subtypeEquivRight fun _ ↦ SetLike.mem_coe.symm)
+        map_rel_iff' := Iff.rfl }
+    have hcol : ∀ a : X, (e a : ZFSet.{u}) = WellFounded.collapse.{u} (hwf := hwf) r a :=
+      eIso.coe_apply_eq_collapse (ZFClass.isTransitive_coe.2 hStr)
+    have hext : ∀ a b : X, (∀ c : X, r c a ↔ r c b) → a = b :=
+      WellFounded.collapse_injective_iff.1 (by
+        rw [← funext hcol]
+        exact Subtype.val_injective.comp e.injective)
+    exact ⟨X, r, hwf, hScard, hext, e.symm ⟨x, hxS⟩, by
+      rw [← hcol, Equiv.apply_symm_apply]⟩
   · rintro ⟨X, r, hwf, hX, -, t, rfl⟩
     exact hereditarilyLT_mono (Order.succ_le_succ hX) (collapse_mem_hereditarilyLT_succ r t)
-
-/-- The collapsing map commutes with transporting a well-founded relation along an embedding. -/
-private theorem collapse_relationMap {X α : Type u} {r : X → X → Prop} (hwf : WellFounded r)
-    (ι : X ↪ α) (u : X) :
-    WellFounded.collapse.{u} (hwf := ι.injective.wellFounded_map_iff.2 hwf)
-      (Relation.Map r ι ι) (ι u) = WellFounded.collapse.{u} (hwf := hwf) r u := by
-  induction u using hwf.induction with
-  | _ u ih =>
-    ext z
-    simp only [WellFounded.mem_collapse, Relation.map_apply]
-    constructor
-    · rintro ⟨_, ⟨y, u', hyu', rfl, hu'⟩, rfl⟩
-      have hyu : r y u := ι.injective hu' ▸ hyu'
-      exact ⟨y, hyu, (ih y hyu).symm⟩
-    · rintro ⟨y, hyu, rfl⟩
-      exact ⟨ι y, ⟨y, u, hyu, rfl, rfl⟩, ih y hyu⟩
 
 /-- Every set `H_ κ` has cardinality at least `2 ^< κ`. -/
 theorem two_powerlt_le_card_hereditarilyLT (κ : Cardinal.{u}) : 2 ^< κ ≤ card (H_ κ) := by
@@ -303,22 +278,21 @@ private theorem card_hereditarilyLT_succ_le {μ : Cardinal.{u}} (hμ : ℵ₀ �
   have hα : #α = μ := by simp [α]
   let decode : (α → α → Prop) × α → ZFSet.{u} := fun p ↦
     if h : WellFounded p.1 then WellFounded.collapse.{u} (hwf := h) p.1 p.2 else ∅
-  have hsub : (H_ (Order.succ μ) : Set ZFSet.{u}) ⊆ Set.range decode := by
+  have hsub : H_ (Order.succ μ) ⊆ range decode := by
     intro x hx
     obtain ⟨X, r, hwf, hX, -, t, rfl⟩ := (mem_hereditarilyLT_succ_iff_exists_collapse hμ).1 hx
     obtain ⟨ι⟩ := (Cardinal.le_def X α).1 (hX.trans_eq hα.symm)
-    refine ⟨(Relation.Map r ι ι, ι t), ?_⟩
+    refine mem_range.2 ⟨(Relation.Map r ι ι, ι t), ?_⟩
     simp only [decode, dite_eq_left (ι.injective.wellFounded_map_iff.2 hwf)]
-    exact collapse_relationMap hwf ι t
+    exact WellFounded.collapse_relationMap r ι.injective t
   have hcard_dom : #((α → α → Prop) × α) = 2 ^ μ := by
     calc #((α → α → Prop) × α) = (2 ^ μ) ^ μ * μ := by simp [mk_prod, hα]
       _ = 2 ^ μ * μ := by rw [← power_mul, mul_eq_self hμ]
       _ = 2 ^ μ := mul_eq_left (hμ.trans (cantor μ).le) (cantor μ).le (aleph0_pos.trans_le hμ).ne'
-  have hle : lift.{u + 1} (card (H_ (Order.succ μ))) ≤ lift.{u + 1} #((α → α → Prop) × α) := by
-    have h1 := (lift_le.{u}.2 (mk_le_mk_of_subset hsub)).trans (mk_range_le_lift (f := decode))
-    simpa only [SetLike.coe_sort_coe, cardinalMk_coe_sort, lift_lift] using h1
-  rw [lift_le, hcard_dom] at hle
-  exact hle
+  calc card (H_ (Order.succ μ))
+      ≤ card (range decode) := card_mono hsub
+    _ ≤ #((α → α → Prop) × α) := by simpa using lift_card_range_le.{u, u} (f := decode)
+    _ = 2 ^ μ := hcard_dom
 
 /-- For every infinite cardinal `κ`, the cardinality of `H_ κ` is `2 ^< κ`. -/
 theorem card_hereditarilyLT {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) : card (H_ κ) = 2 ^< κ := by

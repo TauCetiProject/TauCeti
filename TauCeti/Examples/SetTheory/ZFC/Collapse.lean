@@ -136,17 +136,9 @@ example :
       rw [h, Ordinal.toZFSet_add_one, Ordinal.toZFSet_add_one, Ordinal.toZFSet_zero]
       ext z
       simp [or_comm]
-    ext z
     rw [htwo]
-    constructor
-    · rintro ⟨⟨x, rfl | rfl⟩, rfl⟩
-      · simp [hcol0]
-      · simp [hcol1]
-    · intro hz
-      simp only [SetLike.mem_coe, ZFSet.mem_pair] at hz
-      rcases hz with rfl | rfl
-      · exact ⟨⟨∅, Or.inl rfl⟩, hcol0⟩
-      · exact ⟨⟨{∅, {∅}}, Or.inr rfl⟩, hcol1⟩
+    simp [X, Set.range_insert, Set.range_singleton, hcol0, hcol1, ZFSet.coe_insert,
+      ZFSet.coe_singleton]
 
 /-- The cardinality of `H_ ℵ₁` is `2 ^ ℵ₀`. -/
 example : ZFSet.card (H_ ℵ₁ : ZFSet.{u}) = 2 ^ ℵ₀ := by

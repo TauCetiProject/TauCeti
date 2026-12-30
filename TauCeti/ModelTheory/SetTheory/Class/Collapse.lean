@@ -7,7 +7,6 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Class
 public import TauCeti.SetTheory.ZFC.Class.Collapse
-import Mathlib.ModelTheory.Skolem
 
 /-!
 # The transitive collapse as an isomorphism of structures
@@ -31,14 +30,13 @@ transitive models of `Theory.zfc` containing any prescribed countable transitive
 
 * `WellFounded.collapseEquiv`: the collapse as an isomorphism of structures for the language of set
   theory.
-* `ZFClass.realize_extensionality_iff`: a class satisfies Extensionality exactly when its
-  inherited membership relation is extensional.
 * `ZFClass.collapseEquiv`, `ZFClass.collapseSetEquiv`: the collapse of a class satisfying
   Extensionality as an isomorphism onto a transitive class, or a transitive set when the class is
   small.
-* `ZFClass.collapseSymmElementaryEmbedding`, `ZFClass.collapseSetSymmElementaryEmbedding`: the
-  elementary embedding of the collapse induced by an elementary embedding of a class into a model
-  of Extensionality.
+* `FirstOrder.Language.ElementaryEmbedding.collapseSymmElementaryEmbedding`,
+  `FirstOrder.Language.ElementaryEmbedding.collapseSetSymmElementaryEmbedding`: the elementary
+  embedding of the collapse induced by an elementary embedding of a class into a model of
+  Extensionality.
 * `ZFClass.IsTransitive.coe_equiv_apply`, `ZFClass.IsTransitive.eq_of_equiv`: transitive classes are
   rigid as structures for the language of set theory.
 * `ZFSet.exists_countable_transitive_elementaryEmbedding`: every countable transitive set belongs
@@ -114,60 +112,60 @@ end ZFClass.IsTransitive
 
 namespace ZFClass
 
-variable {T X : ZFClass.{u}}
-
-/-- A class of sets satisfies Extensionality exactly when its inherited membership relation is
-extensional. -/
-theorem realize_extensionality_iff :
-    X ⊨ set.extensionality ↔
-      ∀ x y : X, (∀ z : X, (z : ZFSet.{u}) ∈ (x : ZFSet.{u}) ↔
-        (z : ZFSet.{u}) ∈ (y : ZFSet.{u})) → x = y := by
-  simp [set.realize_extensionality]
+variable {X : ZFClass.{u}}
 
 /-- The collapse of a class satisfying Extensionality, as an isomorphism of structures onto its
 range (a transitive class by `ZFClass.isTransitive_range_collapse`). -/
 noncomputable def collapseEquiv (hX : X ⊨ set.extensionality) :
-    X ≃[Language.set] (Set.range X.collapse : ZFClass.{u}) where
-  toEquiv := (X.collapseRelIso (realize_extensionality_iff.1 hX)).toEquiv
-  map_rel' := by
-    rintro _ ⟨⟩ v
-    simp only [relMap_mem, Function.comp_apply]
-    exact (X.collapseRelIso (realize_extensionality_iff.1 hX)).map_rel_iff
+    X ≃[Language.set] (Set.range X.collapse : ZFClass.{u}) :=
+  (equivOfEq (congrArg Set.range X.collapse_def.symm)).comp
+    (WellFounded.collapseEquiv (r := fun a b : X ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}))
+      ZFClass.relMap_mem (realize_extensionality_iff.1 hX))
 
 /-- The isomorphism `ZFClass.collapseEquiv` has underlying map `ZFClass.collapse`. -/
 @[simp]
 theorem coe_collapseEquiv_apply (hX : X ⊨ set.extensionality) (x : X) :
-    (X.collapseEquiv hX x : ZFSet.{u}) = X.collapse x :=
-  coe_collapseRelIso_apply (realize_extensionality_iff.1 hX) x
+    (X.collapseEquiv hX x : ZFSet.{u}) = X.collapse x := by
+  rw [collapseEquiv, Language.Equiv.comp_apply, coe_equivOfEq_apply,
+    WellFounded.coe_collapseEquiv_apply, ← X.collapse_def]
 
 /-- The inverse of `ZFClass.collapseEquiv` sends the collapse of `x` to `x`. -/
 @[simp]
 theorem collapseEquiv_symm_apply_collapse (hX : X ⊨ set.extensionality) (x : X) :
-    (X.collapseEquiv hX).symm ⟨X.collapse x, Set.mem_range_self x⟩ = x :=
-  collapseRelIso_symm_apply_collapse (realize_extensionality_iff.1 hX) x
+    (X.collapseEquiv hX).symm ⟨X.collapse x, Set.mem_range_self x⟩ = x := by
+  have h : (⟨X.collapse x, Set.mem_range_self x⟩ : (Set.range X.collapse : ZFClass.{u})) =
+      X.collapseEquiv hX x :=
+    Subtype.ext (coe_collapseEquiv_apply hX x).symm
+  rw [h, Language.Equiv.symm_apply_apply]
 
 /-- The collapse of a small class satisfying Extensionality, as an isomorphism of structures onto
 the transitive set `ZFSet.range X.collapse`. -/
 noncomputable def collapseSetEquiv [Small.{u} X] (hX : X ⊨ set.extensionality) :
-    X ≃[Language.set] ZFSet.range X.collapse where
-  toEquiv := (X.collapseRelIso (realize_extensionality_iff.1 hX)).toEquiv.trans <|
-    Equiv.subtypeEquivRight fun _ ↦ Set.mem_range.trans ZFSet.mem_range.symm
-  map_rel' := by
-    rintro _ ⟨⟩ v
-    simp only [ZFSet.relMap_mem_coe, relMap_mem, Function.comp_apply]
-    exact (X.collapseRelIso (realize_extensionality_iff.1 hX)).map_rel_iff
+    X ≃[Language.set] ZFSet.range X.collapse :=
+  (ZFSet.range X.collapse).coeClassEquiv.symm.comp <|
+    (equivOfEq (ZFSet.coe_range X.collapse).symm).comp (X.collapseEquiv hX)
 
 /-- The isomorphism `ZFClass.collapseSetEquiv` has underlying map `ZFClass.collapse`. -/
 @[simp]
 theorem coe_collapseSetEquiv_apply [Small.{u} X] (hX : X ⊨ set.extensionality) (x : X) :
-    (X.collapseSetEquiv hX x : ZFSet.{u}) = X.collapse x :=
-  coe_collapseEquiv_apply hX x
+    (X.collapseSetEquiv hX x : ZFSet.{u}) = X.collapse x := by
+  rw [collapseSetEquiv, Language.Equiv.comp_apply, Language.Equiv.comp_apply,
+    ZFSet.coe_coeClassEquiv_symm_apply, coe_equivOfEq_apply, coe_collapseEquiv_apply]
 
 /-- The inverse of `ZFClass.collapseSetEquiv` sends the collapse of `x` to `x`. -/
 @[simp]
 theorem collapseSetEquiv_symm_apply_collapse [Small.{u} X] (hX : X ⊨ set.extensionality) (x : X) :
-    (X.collapseSetEquiv hX).symm ⟨X.collapse x, ZFSet.mem_range_self x⟩ = x :=
-  collapseEquiv_symm_apply_collapse hX x
+    (X.collapseSetEquiv hX).symm ⟨X.collapse x, ZFSet.mem_range_self x⟩ = x := by
+  have h : (⟨X.collapse x, ZFSet.mem_range_self x⟩ : ZFSet.range X.collapse) =
+      X.collapseSetEquiv hX x :=
+    Subtype.ext (coe_collapseSetEquiv_apply hX x).symm
+  rw [h, Language.Equiv.symm_apply_apply]
+
+end ZFClass
+
+namespace FirstOrder.Language.ElementaryEmbedding
+
+variable {T X : ZFClass.{u}}
 
 /-- An elementary embedding of a class `X` into a model `M` of Extensionality induces an
 elementary embedding of the transitive class `Set.range X.collapse` into `M`. -/
@@ -176,22 +174,23 @@ noncomputable def collapseSymmElementaryEmbedding {M : Type*} [Language.set.Stru
     (Set.range X.collapse : ZFClass.{u}) ↪ₑ[Language.set] M :=
   f.comp (X.collapseEquiv ((f.map_sentence set.extensionality).2 hM)).symm.toElementaryEmbedding
 
-/-- The embedding `ZFClass.collapseSymmElementaryEmbedding` sends the collapse of `x` to `f x`. -/
+/-- The embedding `FirstOrder.Language.ElementaryEmbedding.collapseSymmElementaryEmbedding` sends
+the collapse of `x` to `f x`. -/
 @[simp]
 theorem collapseSymmElementaryEmbedding_apply_collapse {M : Type*} [Language.set.Structure M]
     (f : X ↪ₑ[Language.set] M) (hM : M ⊨ set.extensionality) (x : X) :
-    X.collapseSymmElementaryEmbedding f hM ⟨X.collapse x, Set.mem_range_self x⟩ = f x := by
+    f.collapseSymmElementaryEmbedding hM ⟨X.collapse x, Set.mem_range_self x⟩ = f x := by
   simp [collapseSymmElementaryEmbedding]
 
-/-- On any element of a transitive subclass `T ⊆ X`, `ZFClass.collapseSymmElementaryEmbedding`
-agrees with `f`. -/
+/-- On any element of a transitive subclass `T ⊆ X`,
+`FirstOrder.Language.ElementaryEmbedding.collapseSymmElementaryEmbedding` agrees with `f`. -/
 theorem collapseSymmElementaryEmbedding_apply_of_isTransitive_subset
     {M : Type*} [Language.set.Structure M] (f : X ↪ₑ[Language.set] M)
     (hM : M ⊨ set.extensionality) (hT : T.IsTransitive) (hTX : T ⊆ X)
     (y : (Set.range X.collapse : ZFClass.{u})) (hy : (y : ZFSet.{u}) ∈ T) :
-    X.collapseSymmElementaryEmbedding f hM y = f ⟨y.val, hTX hy⟩ := by
+    f.collapseSymmElementaryEmbedding hM y = f ⟨y.val, hTX hy⟩ := by
   have hy_eq : y = ⟨X.collapse ⟨y.val, hTX hy⟩, Set.mem_range_self _⟩ :=
-    Subtype.ext (collapse_eq_of_isTransitive_subset hT hTX (x := ⟨y.val, hTX hy⟩) hy).symm
+    Subtype.ext (ZFClass.collapse_eq_of_isTransitive_subset hT hTX (x := ⟨y.val, hTX hy⟩) hy).symm
   conv_lhs => rw [hy_eq]
   rw [collapseSymmElementaryEmbedding_apply_collapse]
 
@@ -200,74 +199,46 @@ elementary embedding of the transitive set `ZFSet.range X.collapse` into `M`. -/
 noncomputable def collapseSetSymmElementaryEmbedding [Small.{u} X] {M : Type*}
     [Language.set.Structure M] (f : X ↪ₑ[Language.set] M) (hM : M ⊨ set.extensionality) :
     ZFSet.range X.collapse ↪ₑ[Language.set] M :=
-  f.comp (X.collapseSetEquiv ((f.map_sentence set.extensionality).2 hM)).symm.toElementaryEmbedding
+  (f.collapseSymmElementaryEmbedding hM).comp
+    ((ZFClass.equivOfEq (ZFSet.coe_range X.collapse)).comp
+      (ZFSet.range X.collapse).coeClassEquiv).toElementaryEmbedding
 
-/-- The embedding `ZFClass.collapseSetSymmElementaryEmbedding` sends the collapse of `x` to
-`f x`. -/
+/-- The embedding `FirstOrder.Language.ElementaryEmbedding.collapseSetSymmElementaryEmbedding`
+sends the collapse of `x` to `f x`. -/
 @[simp]
 theorem collapseSetSymmElementaryEmbedding_apply_collapse [Small.{u} X] {M : Type*}
     [Language.set.Structure M] (f : X ↪ₑ[Language.set] M) (hM : M ⊨ set.extensionality) (x : X) :
-    X.collapseSetSymmElementaryEmbedding f hM ⟨X.collapse x, ZFSet.mem_range_self x⟩ = f x := by
-  simp [collapseSetSymmElementaryEmbedding]
+    f.collapseSetSymmElementaryEmbedding hM ⟨X.collapse x, ZFSet.mem_range_self x⟩ = f x := by
+  rw [collapseSetSymmElementaryEmbedding, ElementaryEmbedding.comp_apply,
+    Equiv.coe_toElementaryEmbedding]
+  have h : ((ZFClass.equivOfEq (ZFSet.coe_range X.collapse)).comp
+      (ZFSet.range X.collapse).coeClassEquiv) ⟨X.collapse x, ZFSet.mem_range_self x⟩ =
+      ⟨X.collapse x, Set.mem_range_self x⟩ := by
+    apply Subtype.ext
+    rw [Language.Equiv.comp_apply, ZFClass.coe_equivOfEq_apply, ZFSet.coe_coeClassEquiv_apply]
+  rw [h, collapseSymmElementaryEmbedding_apply_collapse]
 
-/-- On any element of a transitive subclass `T ⊆ X`, `ZFClass.collapseSetSymmElementaryEmbedding`
-agrees with `f`. -/
+/-- On any element of a transitive subclass `T ⊆ X`,
+`FirstOrder.Language.ElementaryEmbedding.collapseSetSymmElementaryEmbedding` agrees with `f`. -/
 theorem collapseSetSymmElementaryEmbedding_apply_of_isTransitive_subset [Small.{u} X]
     {M : Type*} [Language.set.Structure M] (f : X ↪ₑ[Language.set] M)
     (hM : M ⊨ set.extensionality) (hT : T.IsTransitive) (hTX : T ⊆ X)
     (y : ZFSet.range X.collapse) (hy : (y : ZFSet.{u}) ∈ T) :
-    X.collapseSetSymmElementaryEmbedding f hM y = f ⟨y.val, hTX hy⟩ := by
-  have hy_eq : y = ⟨X.collapse ⟨y.val, hTX hy⟩, ZFSet.mem_range_self _⟩ :=
-    Subtype.ext (collapse_eq_of_isTransitive_subset hT hTX (x := ⟨y.val, hTX hy⟩) hy).symm
-  conv_lhs => rw [hy_eq]
-  rw [collapseSetSymmElementaryEmbedding_apply_collapse]
+    f.collapseSetSymmElementaryEmbedding hM y = f ⟨y.val, hTX hy⟩ := by
+  rw [collapseSetSymmElementaryEmbedding, ElementaryEmbedding.comp_apply,
+    Equiv.coe_toElementaryEmbedding]
+  let y' : (Set.range X.collapse : ZFClass.{u}) :=
+    ((ZFClass.equivOfEq (ZFSet.coe_range X.collapse)).comp
+      (ZFSet.range X.collapse).coeClassEquiv) y
+  have hy' : (y' : ZFSet.{u}) = y := by
+    dsimp only [y']
+    rw [Language.Equiv.comp_apply, ZFClass.coe_equivOfEq_apply, ZFSet.coe_coeClassEquiv_apply]
+  have := f.collapseSymmElementaryEmbedding_apply_of_isTransitive_subset hM hT hTX y' (hy' ▸ hy)
+  exact this.trans (congrArg f (Subtype.ext hy'))
 
-end ZFClass
+end FirstOrder.Language.ElementaryEmbedding
 
 namespace ZFSet
-
-/-- The cardinality of the language of set theory is at most `ℵ₀`. -/
-private theorem card_language_set_le_aleph0 : Language.set.card ≤ Cardinal.aleph0 := by
-  have : Subsingleton Language.set.Symbols := ⟨by
-    rintro (⟨_, e⟩ | ⟨_, r₁⟩) (⟨_, e'⟩ | ⟨_, r₂⟩)
-    · exact e.elim
-    · exact e.elim
-    · exact e'.elim
-    · cases r₁; cases r₂; rfl⟩
-  exact Cardinal.mk_le_aleph0
-
-open Cardinal in
-/-- Every countable class of sets is contained in a countable class that embeds elementarily into
-the universe via the inclusion map. -/
-private theorem exists_countable_elementary_class (s : Set ZFSet.{u}) (hs : s.Countable) :
-    ∃ (X : ZFClass.{u}) (_ : Countable X) (f : X ↪ₑ[Language.set] ZFSet.{u}),
-      s ⊆ X ∧ ∀ x : X, f x = x := by
-  have hs_card : Cardinal.lift.{0} #s ≤ Cardinal.lift.{u + 1} (ℵ₀ : Cardinal.{0}) := by
-    rw [Cardinal.lift_uzero, Cardinal.lift_aleph0]
-    exact Cardinal.le_aleph0_iff_set_countable.2 hs
-  have hlang : Cardinal.lift.{0} Language.set.card ≤ Cardinal.lift.{0} (ℵ₀ : Cardinal.{0}) := by
-    simpa only [Cardinal.lift_le] using card_language_set_le_aleph0
-  have : Infinite ZFSet.{u} :=
-    Infinite.of_injective (fun n : ℕ ↦ (n : Ordinal.{u}).toZFSet) fun m n h ↦
-      Nat.cast_injective (Ordinal.toZFSet_injective h)
-  have hinf : Cardinal.lift.{u + 1} (ℵ₀ : Cardinal.{0}) ≤ Cardinal.lift.{0} #ZFSet.{u} := by
-    rw [Cardinal.lift_uzero, Cardinal.lift_aleph0]
-    exact Cardinal.aleph0_le_mk ZFSet.{u}
-  obtain ⟨S, hsS, hS⟩ :=
-    FirstOrder.Language.exists_elementarySubstructure_card_eq Language.set s
-      (ℵ₀ : Cardinal.{0}) le_rfl hs_card hlang hinf
-  let X : ZFClass.{u} := (S : Set ZFSet.{u})
-  have hX_count : Countable X :=
-    Cardinal.mk_le_aleph0_iff.1 (by simpa [X, Cardinal.lift_aleph0] using hS : #X = ℵ₀).le
-  let eXS : X ≃[Language.set] S :=
-    { toEquiv := Equiv.refl _
-      map_rel' := by
-        rintro _ ⟨⟩ v
-        rw [relMap_mem_substructure, ZFClass.relMap_mem]
-        rfl }
-  refine ⟨X, hX_count, S.subtype.comp eXS.toElementaryEmbedding, hsS, fun x ↦ ?_⟩
-  simp only [ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding]
-  rfl
 
 /-- **Countable transitive models**: for every countable transitive set `t`, there exist a
 countable transitive set `N` with `t ∈ N` and an elementary embedding
@@ -282,15 +253,12 @@ theorem exists_countable_transitive_elementaryEmbedding (t : ZFSet.{u}) (ht : t.
     rcases hx with rfl | hx
     · exact Or.inr hy
     · exact Or.inr (ht.mem_trans hy hx)
-  obtain ⟨X, hX_count, f, hsS, hf_val⟩ := exists_countable_elementary_class s (htc.insert t)
-  let : Countable X := hX_count
-  let : Small.{u} X := Countable.toSmall X
-  have hZFext : ZFSet.{u} ⊨ set.extensionality := by
-    rw [set.realize_extensionality]
-    exact fun _ _ h ↦ ZFSet.ext (by simpa only [ZFSet.relMap_mem, Matrix.cons_val_zero,
-      Matrix.cons_val_one] using h)
+  obtain ⟨X, hX_count, hsS, f, hf_val⟩ := ZFClass.exists_countable_elementary_class s (htc.insert t)
+  have : Countable X := hX_count.to_subtype
+  have : Small.{u} X := Countable.toSmall X
+  have hZFext : ZFSet.{u} ⊨ set.extensionality := (Theory.zf_model_iff.1 inferInstance).1
   refine ⟨ZFSet.range X.collapse, X.isTransitive_zfsetRange_collapse, ?_, ?_,
-    X.collapseSetSymmElementaryEmbedding f hZFext, ?_⟩
+    f.collapseSetSymmElementaryEmbedding hZFext, ?_⟩
   · rw [coe_range]
     exact Set.countable_range X.collapse
   · have htX : t ∈ X := hsS (Set.mem_insert _ _)
@@ -301,7 +269,7 @@ theorem exists_countable_transitive_elementaryEmbedding (t : ZFSet.{u}) (ht : t.
       rcases mem_insert_iff.1 hy with h | h
       · exact Or.inl h
       · exact Or.inr h
-    rw [X.collapseSetSymmElementaryEmbedding_apply_of_isTransitive_subset (T := s) f hZFext
+    rw [f.collapseSetSymmElementaryEmbedding_apply_of_isTransitive_subset (T := s) hZFext
       hs_trans hsS y hys, hf_val]
 
 /-- There exists a countable transitive set satisfying `Theory.zfc`. -/
