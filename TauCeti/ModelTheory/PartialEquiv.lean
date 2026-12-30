@@ -325,9 +325,11 @@ theorem dom_cardinalLTGenerated_iff_cod_cardinalLTGenerated (f : M ≃ₚ[L] N) 
   have hdom : (⊤ : L.Substructure f.dom).map f.dom.subtype.toHom = f.dom := by
     rw [← Hom.range_eq_map, Substructure.range_subtype]
   have hcod : (⊤ : L.Substructure f.dom).map f.toEmbedding.toHom = f.cod := by
-    rw [← Hom.range_eq_map, PartialEquiv.toEmbedding, Embedding.comp_toHom, Hom.range_comp,
-      Equiv.toEmbedding_toHom, Equiv.toHom_range, ← Hom.range_eq_map,
-      Substructure.range_subtype]
+    ext y
+    simp only [Substructure.mem_map, Substructure.mem_top, true_and, Embedding.coe_toHom,
+      PartialEquiv.toEmbedding_apply]
+    exact ⟨fun ⟨x, hx⟩ => hx ▸ (f.toEquiv x).property, fun hy =>
+      ⟨f.toEquiv.symm ⟨y, hy⟩, congrArg Subtype.val (f.toEquiv.apply_symm_apply ⟨y, hy⟩)⟩⟩
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have htop : (⊤ : L.Substructure f.dom).CardinalLTGenerated κ :=
       Substructure.CardinalLTGenerated.of_map_injective f.dom.subtype.toHom f.dom.subtype.injective

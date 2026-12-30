@@ -142,14 +142,10 @@ theorem HasQuantifierElimination.isElementaryExtensionPair (h : HasQuantifierEli
     Formula.relabel (Sum.map f.toEmbedding id) '' {ψ : L.Formula (f.dom ⊕ Unit) | ψ.Realize v}
   -- Quantifier elimination makes the type of `a` over `f.dom` finitely satisfiable over `f.cod`.
   obtain ⟨b', hb'⟩ := hN' Φ fun s hs => by
-    obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
-    obtain ⟨y, hy⟩ := Formula.exists_forall_realize_of_forall_realize_imp
-      (fun φ => (h.realize_comp_iff_realize_comp f.dom.subtype f.toEmbedding φ id).1) t
-      ⟨fun _ => a, fun ψ hψ => ht hψ⟩
-    refine ⟨y (), fun φ hφ => ?_⟩
-    obtain ⟨ψ, hψ, rfl⟩ := Finset.mem_image.1 hφ
-    rw [Formula.realize_relabel, Sum.elim_comp_map]
-    exact hy ψ hψ
+    obtain ⟨y, hy⟩ := Formula.exists_forall_realize_image_relabel_of_forall_realize_imp (b := id)
+      (fun φ => (h.realize_comp_iff_realize_comp f.dom.subtype f.toEmbedding φ id).1)
+      (fun t ht => ⟨fun _ => a, fun ψ hψ => ht hψ⟩) s hs
+    exact ⟨y (), hy⟩
   let w : f.dom ⊕ Unit → N' := Sum.elim (e ∘ f.toEmbedding) fun _ => b'
   have hrel (ψ : L.Formula (f.dom ⊕ Unit)) : ψ.Realize v → ψ.Realize w := fun hψ => by
     have hsat := hb' (ψ.relabel (Sum.map f.toEmbedding id)) ⟨ψ, hψ, rfl⟩

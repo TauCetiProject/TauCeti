@@ -118,26 +118,19 @@ theorem hasQuantifierElimination_of_isSaturated_extend
           g.comp (Substructure.inclusion le_sup_left) = f) :
     HasQuantifierElimination.{w} T := by
   refine hasQuantifierElimination_of_isElementaryExtensionPairFG fun ⦃M N⦄ _ _ _ _ _ _ => ?_
-  rw [isElementaryExtensionPairFG_iff]
-  intro f a
   -- Replace `N` by an `ℵ₀`-saturated elementary extension `N'`.
   obtain ⟨N', _, hN', ⟨e⟩⟩ :=
     exists_elementaryEmbedding_isSaturated_aleph0.{u, v, max u v, max u v} (L := L) N
   have : N' ⊨ T := e.elementarilyEquivalent.theory_model
   have : Nonempty N' := ⟨e (Classical.arbitrary N)⟩
-  obtain ⟨g, hg⟩ := h M N' hN' f.val.dom f.property (e.toEmbedding.comp f.val.toEmbedding) a
-  let g' : M ≃ₚ[L] N' :=
-    { dom := f.val.dom ⊔ Substructure.closure L {a}
-      cod := g.toHom.range
-      toEquiv := g.equivRange }
-  have hg'_fg : g'.dom.FG := f.property.sup (Substructure.fg_closure_singleton a)
-  refine ⟨N', inferInstance, e, ⟨g', hg'_fg⟩,
-    le_sup_right (α := L.Substructure M) (Substructure.subset_closure rfl),
-    PartialEquiv.extendsAlong_of_dom_le le_sup_left fun x hx => ?_⟩
-  dsimp only [g']
-  rw [Embedding.equivRange_apply]
-  have hcomp := congrFun (congrArg DFunLike.coe hg) ⟨x, hx⟩
-  simpa only [Embedding.comp_apply, Substructure.coe_inclusion, PartialEquiv.toEmbedding_apply]
-    using hcomp
+  have hExt : L.IsExtensionPair M N' :=
+    isExtensionPair_iff_exists_embedding_closure_singleton_sup.2 fun S hS φ m => by
+      obtain ⟨g, hg⟩ := h M N' hN' S hS φ m
+      exact ⟨g.comp (Substructure.inclusion (sup_comm _ _).le), by rw [← hg]; ext x; rfl⟩
+  rw [isElementaryExtensionPairFG_iff]
+  intro f a
+  obtain ⟨g, ha, hfg⟩ :=
+    hExt ⟨f.val.codMap e.toEmbedding, by rw [PartialEquiv.dom_codMap]; exact f.property⟩ a
+  exact ⟨N', inferInstance, e, g, ha, PartialEquiv.extendsAlong_iff.2 hfg⟩
 
 end FirstOrder.Language.Theory
