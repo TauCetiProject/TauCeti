@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike.IntegratedAction
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
@@ -109,6 +109,13 @@ theorem integratedAction_algebraMap (c : ℂ) :
       fun t c ↦ Subtype.ext (funext fun p ↦ by simp)) a c
   simpa only [integratedAction_trivial, LinearMap.toIntertwiningMap, Algebra.linearMap_apply,
     smul_eq_mul] using h.symm
+
+/-- A test function `a` acts on the constant function `1` by its integral. -/
+@[simp]
+theorem integratedAction_one :
+    integratedAction ν (finiteRightTranslate I G D) a 1 =
+      algebraMap ℂ (adelicSmoothFunctions I G D) (ν.integral a) := by
+  simpa only [map_one, mul_one] using integratedAction_algebraMap (I := I) (G := G) ν a 1
 
 /-- If `J` fixes the test function `a` under left translation, then `R(a) f` has level `J`. -/
 theorem integratedAction_mem_level [T2Space D] {J : Subgroup D}

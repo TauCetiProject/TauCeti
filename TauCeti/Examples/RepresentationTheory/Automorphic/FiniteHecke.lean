@@ -86,9 +86,8 @@ example {U : OpenSubgroup (GL (Fin 2) (FiniteAdeleRing R K))} (hU : U.toSubgroup
       (Subgroup.HeckeFunctionAlgebra.toCompactlySupported U hUc
         (.indicatorDoubleCoset U.toSubgroup ℂ (heckeElement K v π))) 1).val p =
       Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) + 1 := by
-  rw [← map_one (algebraMap ℂ (adelicSmoothFunctions I G _)), integratedAction_algebraMap,
-    Subgroup.HeckeFunctionAlgebra.integral_indicatorDoubleCoset, hν, one_mul, mul_one, hU,
-    relIndex_heckeElement hv hϖ hπ, Nat.cast_add_one]
+  rw [integratedAction_one, Subgroup.HeckeFunctionAlgebra.integral_indicatorDoubleCoset, hν,
+    one_mul, hU, relIndex_heckeElement hv hϖ hπ, Nat.cast_add_one]
   simp
 
 end GL2
