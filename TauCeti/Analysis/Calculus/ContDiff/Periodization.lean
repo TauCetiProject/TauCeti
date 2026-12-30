@@ -13,9 +13,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Analysis.Calculus.ContDiff.Basic
-import TauCeti.Algebra.Order.Floor.Ring
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
+import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
 # Periodization in the second variable and by `round`
@@ -137,17 +136,19 @@ theorem contDiff_comp_fract_snd {E W : Type*} [NormedAddCommGroup E] [NormedSpac
     [NormedAddCommGroup W] [NormedSpace ℝ W] {n : WithTop ℕ∞} {h : E × ℝ → W}
     (hc : ContDiff ℝ n h) (hcs : HasCompactSupport h) (hh : tsupport h ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :
     ContDiff ℝ n fun z : E × ℝ ↦ h (z.1, Int.fract z.2) := by
-  obtain ⟨g, hg, hgper, -, hgh⟩ := exists_contDiff_periodic_eventuallyEq hc hcs hh
-  convert hg using 1
-  funext z
-  -- Both maps are continuous in `t` and agree on `(0, 1)`, hence on `[0, 1]`.
-  have heq : EqOn (fun t ↦ g (z.1, t)) (fun t ↦ h (z.1, t)) (Icc 0 1) := by
-    rw [← closure_Ioo zero_ne_one]
-    exact EqOn.closure (fun t ht ↦ (hgh (z.1, t) ⟨mem_univ _, ht⟩).eq_of_nhds)
-      (hg.continuous.comp (Continuous.prodMk_right z.1))
-      (hc.continuous.comp (Continuous.prodMk_right z.1))
-  have hp : Function.Periodic (fun t ↦ g (z.1, t)) 1 := hgper z.1
-  exact (heq ⟨Int.fract_nonneg z.2, (Int.fract_lt_one z.2).le⟩).symm.trans (hp.apply_fract z.2)
+  -- `h` vanishes within `δ` of the two boundary hyperplanes `t = 0` and `t = 1`, for some `δ > 0`,
+  -- so it is periodic in `t` near `0`.
+  obtain ⟨δ, hδ, hδS⟩ := hcs.isCompact.exists_cthickening_subset_open
+    (isOpen_univ.prod isOpen_Ioo) hh
+  have hper (x : E) {t : ℝ} (ht₀ : -δ < t) (ht : t < 0) : h (x, t + 1) = h (x, t) := by
+    have h₁ : (x, t + 1) ∉ tsupport h := fun hx ↦ lt_irrefl (1 : ℝ)
+      (hδS (Metric.mem_cthickening_of_dist_le (x, 1) (x, t + 1) δ _ hx (by
+        simpa [Prod.dist_eq, Real.dist_eq, abs_of_neg ht] using ⟨hδ.le, by linarith⟩))).2.2
+    have h₂ : (x, t) ∉ tsupport h := fun hx ↦ (hh hx).2.1.not_gt ht
+    rw [image_eq_zero_of_notMem_tsupport h₁, image_eq_zero_of_notMem_tsupport h₂]
+  exact contDiff_iff_contDiffAt.2 fun z ↦
+    (hc.comp (contDiff_fst.prodMk (contDiff_snd.sub contDiff_const))).contDiffAt
+      |>.congr_of_eventuallyEq (apply_fract_snd_eventuallyEq hδ hper z)
 
 /-- **Periodic extension.** A `C^n` map `h` with period one in the second variable over a set `s`
 of first coordinates agrees on `s × ℝ` with a `C^n` map of period one in the second variable

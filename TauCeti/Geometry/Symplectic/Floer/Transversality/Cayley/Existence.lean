@@ -52,17 +52,6 @@ namespace TauCeti.SymplecticForm
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F} {L : ℝ≥0}
 
-/-- A trajectory between different orbits is not stationary. -/
-private theorem IsConnectingTrajectory.exists_ne_of_ne {C : Set F} {x₀ x₁ : ℝ → F}
-    {u : ℝ × ℝ → F} (h : ω.IsConnectingTrajectory H J C x₀ x₁ u) (hne : x₀ ≠ x₁) :
-    ∃ s t, u (s, t) ≠ u (0, t) := by
-  by_contra! hu
-  refine hne (funext fun t ↦ ?_)
-  have h₀ := (h.tendstoUniformly_atBot.tendsto_at t).congr fun s ↦ hu s t
-  have h₁ := (h.tendstoUniformly_atTop.tendsto_at t).congr fun s ↦ hu s t
-  exact (tendsto_nhds_unique h₀ tendsto_const_nhds).trans
-    (tendsto_nhds_unique h₁ tendsto_const_nhds).symm
-
 /-- **The perturbed structures.** Small elements of the separable carrier are Cayley coordinates of
 smooth one-periodic compatible structures, equal to `J` off the ball that the perturbations see. -/
 private theorem exists_mem_nhds_forall_compatible {K : Compacts (ℝ × F)}
@@ -200,7 +189,7 @@ theorem exists_compatible_floerMatrix_closedBall_mul_self_eq_zero {R R₁ R' a :
   have hJ'2 := hJ'.of_le (WithTop.coe_le_coe.2 (le_top : (2 : ℕ∞) ≤ ⊤))
   have hnd₀ := hnd _ (periodicOrbitsIn.periodic y₀) (periodicOrbitsIn.hasDerivAt y₀)
   have hnd₁ := hnd _ (periodicOrbitsIn.periodic y₁) (periodicOrbitsIn.hasDerivAt y₁)
-  have hsurj := hreg _ _ v hv (hv.exists_ne_of_ne (Subtype.coe_injective.ne hne))
+  have hsurj := hreg _ _ v hv (hv.exists_apply_ne_apply_zero (Subtype.coe_injective.ne hne))
   refine ⟨(hv.surjective_floerSobolevOperator_iff hω hH3 hHper hJ'2 hJ'per hJ'c hL
     (periodicOrbitsIn.hasDerivAt y₀) hnd₀ (periodicOrbitsIn.hasDerivAt y₁) hnd₁ le_rfl
     ENNReal.ofNat_ne_top (by norm_num) (by norm_num)).1 hsurj, ?_⟩

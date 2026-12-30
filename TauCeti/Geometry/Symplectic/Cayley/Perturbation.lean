@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cayley.Smooth
+public import TauCeti.LinearAlgebra.Complex.LinearPart
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Algebra.Ring.CayleyChart
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
@@ -64,7 +66,8 @@ section Average
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The average `(B + A B A) / 2`. When `A² = -1` it is the part of `B` that anticommutes with
-`A`. -/
+`A`. This is the complex-antilinear part `TauCeti.complexAntilinearPart` of `B`, as a continuous
+endomorphism (`TauCeti.toLinearMap_antilinearAverage`). -/
 def antilinearAverage (A B : V →L[ℝ] V) : V →L[ℝ] V :=
   (2⁻¹ : ℝ) • (B + A * B * A)
 
@@ -72,20 +75,28 @@ def antilinearAverage (A B : V →L[ℝ] V) : V →L[ℝ] V :=
 theorem antilinearAverage_def (A B : V →L[ℝ] V) :
     antilinearAverage A B = (2⁻¹ : ℝ) • (B + A * B * A) := (rfl)
 
-@[simp]
-theorem antilinearAverage_zero (A : V →L[ℝ] V) : antilinearAverage A 0 = 0 := by
+/-- The linear map underlying the average is the complex-antilinear part. -/
+theorem toLinearMap_antilinearAverage (A B : V →L[ℝ] V) :
+    (antilinearAverage A B).toLinearMap =
+      complexAntilinearPart A.toLinearMap A.toLinearMap B.toLinearMap := by
+  ext v
   simp [antilinearAverage_def]
+
+@[simp]
+theorem antilinearAverage_zero (A : V →L[ℝ] V) : antilinearAverage A 0 = 0 :=
+  ContinuousLinearMap.coe_injective <| by simp [toLinearMap_antilinearAverage]
 
 /-- The average is additive in the averaged endomorphism. -/
 theorem antilinearAverage_add (A B B' : V →L[ℝ] V) :
-    antilinearAverage A (B + B') = antilinearAverage A B + antilinearAverage A B' := by
-  simp only [antilinearAverage_def, mul_add, add_mul, smul_add]
-  abel
+    antilinearAverage A (B + B') = antilinearAverage A B + antilinearAverage A B' :=
+  ContinuousLinearMap.coe_injective <| by
+    simp only [toLinearMap_antilinearAverage, ContinuousLinearMap.toLinearMap_add, map_add]
 
 /-- The average is homogeneous in the averaged endomorphism. -/
 theorem antilinearAverage_smul (A : V →L[ℝ] V) (c : ℝ) (B : V →L[ℝ] V) :
-    antilinearAverage A (c • B) = c • antilinearAverage A B := by
-  simp only [antilinearAverage_def, mul_smul_comm, smul_mul_assoc, ← smul_add, smul_comm c]
+    antilinearAverage A (c • B) = c • antilinearAverage A B :=
+  ContinuousLinearMap.coe_injective <| by
+    simp only [toLinearMap_antilinearAverage, ContinuousLinearMap.toLinearMap_smul, map_smul]
 
 /-- The average is bounded by the averaged endomorphism. -/
 theorem norm_antilinearAverage_le (A B : V →L[ℝ] V) :
@@ -106,11 +117,10 @@ theorem _root_.ContDiff.antilinearAverage {E : Type*} [NormedAddCommGroup E] [No
 theorem antilinearAverage_eq_self {J : AlmostComplexStructure V} {A B : V →L[ℝ] V}
     (hA : A.toLinearMap = J.toLinearMap) (hB : B.toLinearMap ∈ J.tangentSpace) :
     antilinearAverage A B = B := by
-  have h : A * B * A = B := by
-    refine ContinuousLinearMap.coe_injective ?_
-    rw [ContinuousLinearMap.toLinearMap_mul, ContinuousLinearMap.toLinearMap_mul, hA]
-    exact AlmostComplexStructure.mul_mul_eq_of_mem_tangentSpace hB
-  rw [antilinearAverage_def, h, ← two_smul ℝ B, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  rw [J.tangentSpace_eq_complexAntilinearMaps, mem_complexAntilinearMaps] at hB
+  refine ContinuousLinearMap.coe_injective ?_
+  rw [toLinearMap_antilinearAverage, hA]
+  exact hB.complexAntilinearPart_eq J.square_neg
 
 end Average
 
@@ -174,23 +184,21 @@ theorem Compatible.one_add_mul_compatibleCayleyEquiv_symm {J : AlmostComplexStru
       (1 + C) * LinearMap.toContinuousLinearMap
           (h.compatibleCayleyEquiv.symm ⟨C.toLinearMap, hC⟩).val.toLinearMap =
         (1 - C) * LinearMap.toContinuousLinearMap J.toLinearMap := by
-  have hu : IsUnit (1 - C) :=
-    isUnit_one_sub_of_toLinearMap_mem_cayleyBall (compatibleCayleyBall_subset_cayleyBall hC)
+  have hu : IsUnit (1 + C) := by
+    rw [ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap]
+    exact isUnit_one_add_of_mem_cayleyBall (compatibleCayleyBall_subset_cayleyBall hC)
   have hC₁ := (mem_cayleyBall.1 (compatibleCayleyBall_subset_cayleyBall hC)).1
   have hanti : C * LinearMap.toContinuousLinearMap J.toLinearMap =
       -(LinearMap.toContinuousLinearMap J.toLinearMap * C) :=
     ContinuousLinearMap.coe_injective (by simpa using hC₁)
-  refine ⟨?_, ?_⟩
-  · rw [ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap]
-    exact isUnit_one_add_of_mem_cayleyBall (compatibleCayleyBall_subset_cayleyBall hC)
-  · rw [h.compatibleCayleyEquiv_symm_apply_toContinuousLinearMap C hC]
-    generalize LinearMap.toContinuousLinearMap J.toLinearMap = A at hanti ⊢
-    calc (1 + C) * (A * (1 + C) * Ring.inverse (1 - C)) =
-        (A + C * A) * (1 + C) * Ring.inverse (1 - C) := by noncomm_ring
-      _ = A * (1 + C) * ((1 - C) * Ring.inverse (1 - C)) := by rw [hanti]; noncomm_ring
-      _ = (1 - C) * A := by
-        rw [Ring.mul_inverse_cancel _ hu, sub_mul, hanti]
-        noncomm_ring
+  have hJ : LinearMap.toContinuousLinearMap J.toLinearMap *
+      LinearMap.toContinuousLinearMap J.toLinearMap = -1 :=
+    ContinuousLinearMap.coe_injective (by simp)
+  refine ⟨hu, ?_⟩
+  rw [h.compatibleCayleyEquiv_symm_apply_toContinuousLinearMap C hC,
+    ← cayleyParam_eq_mul_mul_inverse (isUnit_of_mul_self_eq_neg_one hJ) hanti,
+    one_add_mul_cayleyParam hu]
+  simpa [← sub_eq_add_neg] using (one_add_mul_eq_mul_one_sub (η := -C) (by simp [hanti])).symm
 
 /-- For each compact set `K` there is `ε > 0` such that the average of a skew endomorphism of norm
 at most `ε` lies in the compatible Cayley ball at every point of `K`. -/
