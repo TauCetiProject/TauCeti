@@ -13,7 +13,7 @@ import TauCeti.Analysis.Convex.Polyhedron.NormalCone
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isotropy
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.Topology.Algebra.GroupAction.PrincipalPoints
 
 /-!
 # The labelled moment polytope of a toric orbifold
@@ -41,8 +41,9 @@ over the relative interior of every face of `Δ`, not only of the facets.
   Both are tori (`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.isTorus_stabilizer`), so they
   are equal.
 * So the conjugacy class of the stabilizer is locally constant along the points over the set of
-  `ν ∈ Δ` with a given normal cone. This set is convex, hence connected, and the invariant open sets
-  of `P` are the preimages of open sets of `𝔱*`. So the conjugacy class is constant.
+  `ν ∈ Δ` with a given normal cone. This set is convex, hence connected, and `μ` identifies the
+  orbit space `P / G` with `Δ`. So the conjugacy class is constant
+  (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_eventually_nhdsWithin`).
 
 The points of a polytope with the same active constraints have the same normal cone
 (`TauCeti.normalCone_polyhedron_eq_of_activeSet_eq`).
@@ -140,13 +141,13 @@ private theorem finrank_isotropy_eq_of_normalCone_eq (h : σ.IsToricOrbifoldPres
     Set.ext fun τ ↦ (hmin x τ).trans (hxy ▸ (hmin y τ).symm)
   rw [hdim, hdim, hset]
 
-/-- **Stabilizers near a point.** Every point `y` has an invariant open neighbourhood `U` such that
-the points `x ∈ U` for which the moment image has the same normal cone at `μ x` and at `μ y` have
-stabilizers conjugate to that of `y`. Indeed some translate of `x` has its stabilizer contained in
-that of `y`, and these stabilizers are tori of the same dimension. -/
-private theorem exists_isOpen_forall_exists_stabilizer_smul_eq
+/-- **Stabilizers near a point.** The points `x` near `y` for which the moment image has the same
+normal cone at `μ x` and at `μ y` have stabilizers conjugate to that of `y`. Indeed some translate
+of `x` has its stabilizer contained in that of `y`, and these stabilizers are tori of the same
+dimension. -/
+private theorem eventually_exists_stabilizer_smul_eq
     (h : σ.IsToricOrbifoldPresentation I π μ) (y : P) :
-    ∃ U : Set P, IsOpen U ∧ y ∈ U ∧ (∀ g : G, ∀ x ∈ U, g • x ∈ U) ∧ ∀ x ∈ U,
+    ∀ᶠ x in 𝓝 y,
       normalCone (range fun z ↦ (LinearMap.toContinuousLinearMap (μ z) : StrongDual ℝ ET))
           (LinearMap.toContinuousLinearMap (μ x)) =
         normalCone (range fun z ↦ (LinearMap.toContinuousLinearMap (μ z) : StrongDual ℝ ET))
@@ -154,9 +155,8 @@ private theorem exists_isOpen_forall_exists_stabilizer_smul_eq
       ∃ g : G, stabilizer G (g • x) = stabilizer G y := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have := h.properSMul
-  obtain ⟨U, hU, hyU, hUG, hle⟩ :=
-    ProperSMul.exists_isOpen_forall_exists_stabilizer_smul_le I IP (G := G) y
-  refine ⟨U, hU, hyU, hUG, fun x hx hxy ↦ (hle x hx).imp fun g hg ↦ ?_⟩
+  filter_upwards [ProperSMul.eventually_exists_stabilizer_smul_le I IP (G := G) y] with x hx hxy
+  refine hx.imp fun g hg ↦ ?_
   refine (h.isTorus_stabilizer _).eq_of_lieSubalgebraOfSubgroup_eq (I := I)
     (h.isTorus_stabilizer _) (LieSubalgebra.toSubmodule_injective ?_)
   refine Submodule.eq_of_le_of_finrank_eq (Lie.lieSubalgebraOfSubgroup_mono hg) ?_
@@ -178,33 +178,32 @@ theorem exists_stabilizer_smul_eq_of_normalCone_eq (h : σ.IsToricOrbifoldPresen
       normalCone (range fun z ↦ (LinearMap.toContinuousLinearMap (μ z) : StrongDual ℝ ET))
         (LinearMap.toContinuousLinearMap (μ y))) :
     ∃ g : G, stabilizer G (g • x) = stabilizer G y := by
-  set f : P → StrongDual ℝ ET := fun z ↦ LinearMap.toContinuousLinearMap (μ z)
-  have hf {a b : P} (hab : f a = f b) : ∃ g : G, g • a = b :=
-    h.apply_eq_apply_iff_exists_smul_eq.1
-      ((LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := ET) (F' := ℝ)).injective hab)
-  -- The points of the image with the normal cone of `f y` form a convex, hence preconnected, set.
-  have hS : IsPreconnected {ν ∈ range f | normalCone (range f) ν = normalCone (range f) (f y)} :=
-    ((LinearMap.convex_range_toContinuousLinearMap_iff.2 h.convex_range).setOf_normalCone_eq
+  have : ContinuousSMul G P := ContMDiffSMul.continuousSMul (I := I) (I' := IP) ∞
+  let f : P → StrongDual ℝ ET := fun z ↦ LinearMap.toContinuousLinearMap (μ z)
+  let s : Set P := {z | normalCone (range f) (f z) = normalCone (range f) (f y)}
+  -- The orbits of `s` correspond to the points of the image with the normal cone of `f y`, which
+  -- form a convex, hence preconnected, set.
+  have hs : IsPreconnected (Quotient.mk (orbitRel G P) '' s) := by
+    refine (IsInducing.subtypeVal.comp
+      h.orbitRelQuotientHomeomorph.isInducing).isPreconnected_image.1 ?_
+    have himage : (Subtype.val ∘ h.orbitRelQuotientHomeomorph) '' (Quotient.mk _ '' s) =
+        {ν ∈ range f | normalCone (range f) ν = normalCone (range f) (f y)} := by
+      rw [image_image]
+      simp only [comp_apply, coe_orbitRelQuotientHomeomorph_mk]
+      ext ν
+      constructor
+      · rintro ⟨z, hz, rfl⟩
+        exact ⟨mem_range_self z, hz⟩
+      · rintro ⟨⟨z, rfl⟩, hz⟩
+        exact ⟨z, hz, rfl⟩
+    rw [himage]
+    exact ((LinearMap.convex_range_toContinuousLinearMap_iff.2 h.convex_range).setOf_normalCone_eq
       _).isPreconnected
-  refine hS.induction₂ (fun ν ν' ↦ ∀ a b, f a = ν → f b = ν' →
-    ∃ g : G, stabilizer G (g • a) = stabilizer G b) ?_ ?_ ?_ ⟨mem_range_self x, hxy⟩
-      ⟨mem_range_self y, rfl⟩ x y rfl rfl
-  · rintro _ ⟨⟨a₀, rfl⟩, ha₀⟩
-    obtain ⟨U, hU, haU, hUG, hstab⟩ := h.exists_isOpen_forall_exists_stabilizer_smul_eq a₀
-    obtain ⟨W, hW, rfl⟩ := h.exists_isOpen_preimage_eq_of_smul_mem hU hUG
-    filter_upwards [mem_nhdsWithin_of_mem_nhds (hW.mem_nhds haU), self_mem_nhdsWithin]
-    rintro _ hbW ⟨-, hbS⟩ a b ha rfl
-    obtain ⟨g, hg⟩ := hstab b hbW (hbS.trans ha₀.symm)
-    obtain ⟨g', rfl⟩ := hf ha
-    exact ⟨g⁻¹ * g', stabilizer_mul_smul_eq
-      (stabilizer_inv_smul_eq hg) rfl⟩
-  · rintro _ _ _ - ⟨⟨b, rfl⟩, -⟩ - h₁ h₂ a d ha hd
-    obtain ⟨g, hg⟩ := h₁ a b ha rfl
-    obtain ⟨g', hg'⟩ := h₂ b d rfl hd
-    exact ⟨g' * g, stabilizer_mul_smul_eq hg' hg⟩
-  · intro _ _ _ _ h₁ a b ha hb
-    obtain ⟨g, hg⟩ := h₁ b a hb ha
-    exact ⟨g⁻¹, stabilizer_inv_smul_eq hg⟩
+  refine TauCeti.MulAction.exists_stabilizer_smul_eq_of_eventually_nhdsWithin (s := s)
+    (fun g z hz ↦ ?_) hs (fun z hz ↦ ?_) rfl hxy
+  · simpa only [s, f, mem_ofPred_eq, h.apply_smul_eq] using hz
+  · exact eventually_nhdsWithin_iff.2 <| (h.eventually_exists_stabilizer_smul_eq z).mono
+      fun w hw hws ↦ hw (hws.trans hz.symm)
 
 /-! ### Stabilizers over the open faces of the moment polytope -/
 
@@ -245,8 +244,8 @@ theorem natCard_stabilizer_ker_eq_of_activeSet_eq (h : σ.IsToricOrbifoldPresent
         (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) :
     Nat.card (stabilizer π.ker x) = Nat.card (stabilizer π.ker y) := by
   obtain ⟨g, hg⟩ := h.exists_stabilizer_smul_eq_of_activeSet_eq hΔ hxy
-  have hK : stabilizer π.ker (g • x) = stabilizer π.ker y :=
-    Subgroup.ext fun k ↦ SetLike.ext_iff.1 hg (k : G)
+  have hK : stabilizer π.ker (g • x) = stabilizer π.ker y := by
+    rw [← stabilizer_subgroupOf, hg, stabilizer_subgroupOf]
   rw [h.natCard_stabilizer_ker_eq (h.apply_smul_eq g x).symm, hK]
 
 /-- **The isotropy group of the torus is constant over an open face of the moment polytope.** The
