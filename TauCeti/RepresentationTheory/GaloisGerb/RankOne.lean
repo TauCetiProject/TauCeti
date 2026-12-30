@@ -10,7 +10,9 @@ public import TauCeti.Algebra.Module.GradedModule.Concentrated
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
 public import TauCeti.LinearAlgebra.Dimension.FinrankOne
-public import TauCeti.RepresentationTheory.GaloisGerb.Basic
+public import TauCeti.RepresentationTheory.GaloisGerb.Category
+import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
+import TauCeti.GroupTheory.CrossedCocycle.Inflation
 
 /-!
 # Rank-one representations of a Galois gerb
@@ -20,6 +22,10 @@ by evaluation at that weight. A nonzero vector on the line gives a homomorphism
 into the split extension of the Galois group by the units. Conversely the two
 components of such a homomorphism act on the coefficient field by Galois conjugation
 followed by scaling. This criterion concerns one extension, before passage to a tower.
+
+Over a finite extension, `nonempty_iso_of_finrank_eq_one` identifies any two lines
+with a common weight. Their scalar ratio descends to the automorphism group,
+where Hilbert 90 makes it a coboundary.
 -/
 
 public section
@@ -42,14 +48,13 @@ variable {K : Type k} {X : Type w} [Field K] [Algebra F K] [AddCommGroup X]
 
 /-- In a basis of a line, each element acts by Galois conjugation followed by scaling. -/
 private lemma exists_scalar (V : GerbRep S ρ) (hr : Module.finrank K V.toEquivariant = 1)
-    (hx : V.grading.piece x ≠ ⊥) :
+    (v : V.toEquivariant) (hmem : v ∈ V.grading.piece x) (hv : v ≠ 0) :
     ∃ c : CrossedCocycle ((MulDistribMulAction.toMulAut _ Kˣ).comp S.rightHom),
-      ∀ d, c (S.inl d) = d (.ofAdd x) := by
-  obtain ⟨v, hmem, hv⟩ := (V.grading.piece x).ne_bot_iff.mp hx
+      (∀ d, c (S.inl d) = d (.ofAdd x)) ∧ ∀ a : E, (c a : K) • v = a • v := by
   choose r hr' using fun a : E ↦
     TauCeti.exists_units_smul_eq_of_finrank_eq_one hr ((smul_ne_zero_iff_ne a).mpr hv) hv
   have hval (a : E) : (r a : K) • v = a • v := by rw [← Units.smul_def, hr']
-  refine ⟨⟨r, ?_⟩, ?_⟩
+  refine ⟨⟨r, ?_⟩, ?_, hval⟩
   · intro a b
     apply Units.ext
     rw [Units.val_mul]
@@ -65,6 +70,67 @@ private lemma exists_scalar (V : GerbRep S ρ) (hr : Module.finrank K V.toEquiva
   · intro d
     apply Units.ext
     exact smul_left_injective K hv ((hval _).trans (V.inl_smul x d v hmem))
+
+/-- Every vector on a line belongs to each occurring weight space. -/
+private lemma mem_piece_of_finrank_eq_one (V : GerbRep S ρ)
+    (hr : Module.finrank K V.toEquivariant = 1) (hx : V.grading.piece x ≠ ⊥)
+    (v : V.toEquivariant) : v ∈ V.grading.piece x := by
+  obtain ⟨w, hw, hne⟩ := (V.grading.piece x).ne_bot_iff.mp hx
+  obtain ⟨t, rfl⟩ := exists_smul_eq_of_finrank_eq_one hr hne v
+  exact (V.grading.piece x).smul_mem t hw
+
+omit [DecidableEq X] in
+/-- Over a finite extension, two scalar cocycles with the same band restriction
+differ by rescaling the basis. -/
+private lemma exists_scalar_ratio [FiniteDimensional F K]
+    (c d : CrossedCocycle ((MulDistribMulAction.toMulAut _ Kˣ).comp S.rightHom))
+    (h : ∀ t, c (S.inl t) = d (S.inl t)) :
+    ∃ b : Kˣ, ∀ a : E, (b : K) * (c a : K) = (S.rightHom a • (b : K)) * (d a : K) := by
+  have hk : ∀ a ∈ S.rightHom.ker, (c / d) a = 1 := by
+    rw [← S.range_inl_eq_ker_rightHom]
+    rintro _ ⟨t, rfl⟩
+    rw [CrossedCocycle.div_apply, h, div_self']
+  obtain ⟨r, hr⟩ := (CrossedCocycle.exists_comap_eq_iff S.rightHom_surjective).mpr hk
+  have hc : groupCohomology.IsMulCocycle₁ (fun g ↦ r g) := by
+    intro g k
+    exact (r.apply_mul g k).trans (mul_comm _ _)
+  obtain ⟨b, hb⟩ := groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units _ hc
+  refine ⟨b, fun a ↦ ?_⟩
+  have he : S.rightHom a • b / b = r (S.rightHom a) := hb _
+  rw [← r.comap_apply S.rightHom, hr, CrossedCocycle.div_apply] at he
+  have he' := (div_eq_div_iff_mul_eq_mul.mp he).symm
+  rw [mul_comm (c a)] at he'
+  exact congrArg Units.val he'
+
+open CategoryTheory in
+/-- Two rank-one representations of the same gerb over a finite extension are
+isomorphic if a weight occurs in both. -/
+theorem nonempty_iso_of_finrank_eq_one [FiniteDimensional F K] (V W : GerbRep S ρ)
+    (hV : Module.finrank K V.toEquivariant = 1) (hW : Module.finrank K W.toEquivariant = 1)
+    (hx : V.grading.piece x ≠ ⊥) (hy : W.grading.piece x ≠ ⊥) : Nonempty (V ≅ W) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  obtain ⟨e⟩ := FiniteDimensional.nonempty_linearEquiv_of_finrank_eq (hV.trans hW.symm)
+  obtain ⟨v, hv, hn⟩ := (V.grading.piece x).ne_bot_iff.mp hx
+  obtain ⟨c, hc, hcv⟩ := exists_scalar V hV v hv hn
+  obtain ⟨d, hd, hdv⟩ := exists_scalar W hW (e v) (mem_piece_of_finrank_eq_one W hW hy _)
+    (e.map_ne_zero_iff.mpr hn)
+  obtain ⟨b, hb⟩ := exists_scalar_ratio c d fun t ↦ (hc t).trans (hd t).symm
+  refine ⟨gradedIsoOfSymm (b • e) ?_ ?_⟩
+  · intro a w
+    obtain ⟨t, rfl⟩ := exists_smul_eq_of_finrank_eq_one hV hn w
+    simp only [smul_distrib_smul, LinearEquiv.map_smul]
+    apply congrArg ((a • t) • ·)
+    rw [LinearEquiv.smul_apply, LinearEquiv.smul_apply, ← hcv, LinearEquiv.map_smul]
+    rw [smul_distrib_smul a (b : K), ← hdv, MulAction.compHom_smul_def S.rightHom]
+    rw [smul_smul, smul_smul, hb]
+  · apply LinearMap.isHomogeneous_def.2
+    intro y w hw
+    rw [add_zero]
+    by_cases hz : w = 0
+    · simp [hz]
+    rw [DirectSum.degree_eq_of_mem_mem W.grading.piece hw
+      (mem_piece_of_finrank_eq_one W hW hy w) hz]
+    exact mem_piece_of_finrank_eq_one V hV hx _
 
 /-- A crossed scalar with the prescribed restriction gives a line of the fixed weight. -/
 private lemma exists_line (hx : ∀ g, ρ g x = x)
@@ -168,7 +234,8 @@ theorem exists_rankOne_iff (hx : ∀ g, ρ g x = x)
   rw [← h]
   constructor
   · rintro ⟨V, hr, hv⟩
-    obtain ⟨c, hd⟩ := exists_scalar V hr hv
+    obtain ⟨v, hmem, hne⟩ := (V.grading.piece x).ne_bot_iff.mp hv
+    obtain ⟨c, hd, -⟩ := exists_scalar V hr v hmem hne
     let f := (FactorSet.trivialMulEquiv (K ≃ₐ[F] K) Kˣ).symm.toMonoidHom.comp c.toSemidirectHom
     refine ⟨f, ?_, ?_⟩
     · apply MonoidHom.ext
