@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
+import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
+import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
@@ -59,6 +63,9 @@ For affine groups of finite type, over a nontrivial commutative ring:
   rank.
 * `TauCeti.splitRank_le_of_surjective`: the split rank of a closed subgroup is at most the split
   rank of the group.
+* `TauCeti.splitRank_le_splitRank_baseChange`: the split rank does not decrease under base change.
+* `TauCeti.Comodule.IsFaithful.splitRank_baseChange_le`: over a field, a faithful representation
+  over one extension bounds the split rank over every extension.
 * `TauCeti.splitRank_generalLinear`: the split rank of `GL_n` is `n`.
 * `TauCeti.splitRank_tensorProduct`: over a field, the split rank of a product is the sum of the
   split ranks.
@@ -230,6 +237,15 @@ theorem splitRank_le_of_surjective {K : Type u} [CommRing K] [HopfAlgebra k K]
   obtain ⟨g, hg⟩ := le_splitRank_iff.1 (le_refl (splitRank k K))
   exact le_splitRank_iff.2 ⟨g.comp f, hg.comp hf⟩
 
+/-- **Split tori after base change.** The split rank does not decrease under base change to a
+nontrivial commutative algebra: a closed split torus stays one. It can increase, for a torus that
+splits only over an extension. -/
+theorem splitRank_le_splitRank_baseChange (K : Type u) [CommRing K]
+    [Nontrivial K] [Algebra k K] : splitRank k H ≤ splitRank K (K ⊗[k] H) := by
+  have : Nontrivial k := (algebraMap k K).domain_nontrivial
+  obtain ⟨f, hf⟩ := le_splitRank_iff.1 (le_refl (splitRank k H))
+  exact le_splitRank_iff.2 ⟨_, BialgHom.monoidAlgebraBaseChange_surjective K hf⟩
+
 /-- **The split rank of `GL_n` is `n`**, over every nontrivial commutative ring. -/
 @[simp]
 theorem splitRank_generalLinear [Nontrivial k] (n : ℕ) :
@@ -241,6 +257,39 @@ theorem splitRank_generalLinear [Nontrivial k] (n : ℕ) :
     rwa [finrank_additive_multiplicative_finsupp, Fintype.card_ulift, Fintype.card_fin] at this
 
 end Ring
+
+/-- **A faithful representation over an extension bounds the split rank over every extension.** Let
+`G` be an affine group over a field `k`, and let `L` and `K` be nontrivial commutative `k`-algebras.
+If `G` has a faithful representation on a free `L`-module `V` of finite rank, then the split rank of
+`G` over `K` is at most the rank of `V`. -/
+theorem Comodule.IsFaithful.splitRank_baseChange_le {k H : Type u} [Field k] [CommRing H]
+    [HopfAlgebra k H] {L : Type u} [CommRing L] [Nontrivial L] [Algebra k L] {V : Type u}
+    [AddCommGroup V] [Module L V] [Comodule L (L ⊗[k] H) V]
+    (hV : IsFaithful (k := L) (H := L ⊗[k] H) (V := V)) (K : Type u) [CommRing K] [Nontrivial K]
+    [Algebra k K] : splitRank K (K ⊗[k] H) ≤ finrank L V := by
+  have := hV.finiteType
+  have : Algebra.FiniteType k H := .of_finiteType_tensorProduct_of_faithfullyFlat L
+  -- Compare both sides over a residue field `F` of `K ⊗[k] L`.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (K ⊗[k] L)
+  let F := (K ⊗[k] L) ⧸ m
+  let _ : Field F := Ideal.Quotient.field m
+  let _ : Algebra L F :=
+    ((Ideal.Quotient.mkₐ k m).comp Algebra.TensorProduct.includeRight).toAlgebra
+  have : IsScalarTower k L F := .of_algebraMap_eq fun x ↦
+    (((Ideal.Quotient.mkₐ k m).comp Algebra.TensorProduct.includeRight).commutes x).symm
+  calc splitRank K (K ⊗[k] H) ≤ splitRank F (F ⊗[K] (K ⊗[k] H)) :=
+        splitRank_le_splitRank_baseChange F
+    _ = splitRank F (F ⊗[L] (L ⊗[k] H)) :=
+        ((Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H F).trans
+          (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L H F).symm).splitRank_congr
+    _ ≤ finrank F (F ⊗[L] V) := by
+        let _ := Comodule.baseChange (R := L) (H := L ⊗[k] H) (M := V) F
+        have := hV.finite
+        exact (hV.baseChange (K := F)).splitRank_le
+    _ = finrank L V := by
+        obtain ⟨_, b, -⟩ := isFaithful_def.mp hV
+        have : Module.Free L V := .of_basis b
+        exact finrank_baseChange
 
 /-- **The split rank of a product** of two affine groups of finite type over a field is the sum of
 the split ranks. This fails over `k × k`: the group that is `𝔾ₘ` over the first factor and trivial

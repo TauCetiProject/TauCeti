@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex, Richard Eager
 module
 
 public import Mathlib.Algebra.Polynomial.Laurent
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
@@ -18,8 +19,10 @@ A cocharacter `𝔾ₘ → G` of an affine group `G = Spec H` over `R` is given 
 `l : H →ₐc[R] LaurentPolynomial R`. For a commutative `R`-algebra `S`, its base change
 `BialgHom.baseChangeCocharacter` is the cocharacter of `Spec (S ⊗[R] H)` obtained by extending
 scalars and identifying `S ⊗[R] R[T;T⁻¹]` with `S[T;T⁻¹]`. It is compatible with composition with a
-homomorphism `G → G'` (`BialgHom.baseChangeCocharacter_comp`), and the base change of the trivial
-cocharacter is trivial (`BialgHom.baseChangeCocharacter_trivialCocharacter`).
+homomorphism `G → G'` (`BialgHom.baseChangeCocharacter_comp`), with the cocharacters of `G` defined
+by a homomorphism `D(X) → G` and a map `X → ℤ` (`BialgHom.baseChangeCocharacter_cocharacter`), and
+the base change of the trivial cocharacter is trivial
+(`BialgHom.baseChangeCocharacter_trivialCocharacter`).
 
 When Laurent polynomials are read as the group algebra of `Multiplicative ℤ`, the coefficients of
 the base-changed cocharacter at `1 ⊗ h` are the images in `S` of those of `l` at `h`
@@ -270,5 +273,31 @@ theorem scalarConjCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
     BialgHom.comp_assoc]
 
 end ScalarConj
+
+/-- **Base change of the cocharacters of a diagonalizable group.** Let `π` and `πS` be the
+coordinate maps of homomorphisms `D(X) → G` over `R` and `D(X)_S → G_S` over `S`, and let `πS` be
+the base change of `π`. Then a homomorphism `ψ : X → ℤ`, regarded as a cocharacter of `D(X)`,
+defines cocharacters of `G` and `G_S`, and the second is the base change of the first. -/
+theorem baseChangeCocharacter_cocharacter {R S H X : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [CommRing H] [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
+    (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S X)
+    (hπS : ∀ h : H, πS (1 ⊗ₜ[R] h) = MonoidAlgebra.mapAlgHom X (Algebra.ofId R S) (π h))
+    (ψ : X →* Multiplicative ℤ) :
+    (π.cocharacter ψ).baseChangeCocharacter S = πS.cocharacter ψ := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
+  apply (AddMonoidAlgebra.toMultiplicativeBialgEquiv S S ℤ).injective
+  have h1 := DFunLike.congr_fun (toMultiplicativeBialgEquiv_comp_cocharacter πS ψ) (1 ⊗ₜ h)
+  have h2 := DFunLike.congr_fun (toMultiplicativeBialgEquiv_comp_cocharacter π ψ) h
+  rw [comp_apply, comp_apply] at h1 h2
+  refine Eq.trans ?_ h1.symm
+  ext n
+  refine (coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul _ _ _ _).trans ?_
+  refine (congrArg (fun x ↦ algebraMap R S (x.coeff n)) h2).trans ?_
+  rw [hπS]
+  induction π h using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, MonoidAlgebra.coeff_add, add_apply, hx, hy]
+  | single x r =>
+    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, apply_ite (algebraMap R S)]
 
 end BialgHom
