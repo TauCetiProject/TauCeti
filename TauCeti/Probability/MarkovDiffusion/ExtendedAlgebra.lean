@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovDiffusion.Semigroup
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Order.Filter.Ring
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 
@@ -31,6 +33,8 @@ give the diffusion property, which in turn gives the Leibniz rule for the extend
 * D. Bakry, I. Gentil and M. Ledoux, *Analysis and Geometry of Markov Diffusion Operators*,
   Springer, 2014, Definition 3.3.1 and hypotheses F1–F9.
 * The interface is adapted from Tau Ceti PR #68455 by Vilin97.
+* The carrier-indexed operators and their zero extensions follow
+  `TauCeti.MarkovDiffusionOperators.Basic`.
 * The extended calculus follows the test-algebra results in
   `TauCeti.Probability.MarkovDiffusion.DiffusionTriple`, in particular `DiffusionTriple.L_congr_ae`,
   `DiffusionTriple.Γ_congr_ae_right`, `DiffusionTriple.Γ_congr_ae_left`,
@@ -60,9 +64,6 @@ structure ExtendedAlgebra (T : DiffusionTriple E) where
   A₀_le : ∀ f, f ∈ T.A₀ → f ∈ A
   /-- F1: multiplication by an extended-algebra element preserves the test algebra. -/
   mul_mem_A₀ : ∀ f ∈ A, ∀ h ∈ T.A₀, f * h ∈ T.A₀
-  /-- F2: nonnegative pairings against test functions detect nonnegativity a.e. -/
-  ae_nonneg_of_forall_integral_mul_nonneg : ∀ f ∈ A,
-    (∀ h ∈ T.A₀, 0 ≤ h → 0 ≤ ∫ x, h x * f x ∂T.μ) → 0 ≤ᵐ[T.μ] f
   /-- F3: the extended algebra is stable under smooth finite-dimensional composition. -/
   comp_mem : ∀ {k : ℕ} (ψ : (Fin k → ℝ) → ℝ),
     ContDiff ℝ (⊤ : ℕ∞) ψ → ∀ f : Fin k → E → ℝ, (∀ i, f i ∈ A) →
@@ -86,13 +87,9 @@ structure ExtendedAlgebra (T : DiffusionTriple E) where
           ∑ i, fderiv ℝ ψ (fun l ↦ (f l).val x) (Pi.single i 1) * (generator (f i) : E → ℝ) x +
             ∑ i, ∑ j, fderiv ℝ (fderiv ℝ ψ) (fun l ↦ (f l).val x) (Pi.single i 1)
               (Pi.single j 1) * (carreDuChamp (f i) (f j) : E → ℝ) x
-  /-- F7: integration by parts against a test function. -/
-  integral_mul_generator : ∀ (f : A) (g : E → ℝ) (hg : g ∈ T.A₀),
-    ∫ x, g x * (generator f : E → ℝ) x ∂T.μ =
-      -∫ x, (carreDuChamp f ⟨g, A₀_le g hg⟩ : E → ℝ) x ∂T.μ
-  /-- F7: integration by parts with the test generator. -/
-  integral_carreDuChamp_eq_neg_integral_mul_L : ∀ (f : A) (g : E → ℝ) (hg : g ∈ T.A₀),
-    ∫ x, (carreDuChamp f ⟨g, A₀_le g hg⟩ : E → ℝ) x ∂T.μ = -∫ x, f.val x * T.L g x ∂T.μ
+  /-- F7 in adjointness form, pairing the extended generator with the test generator. -/
+  integral_mul_generator_eq_integral_mul_L : ∀ (f : A) (g : E → ℝ), g ∈ T.A₀ →
+    ∫ x, g x * (generator f : E → ℝ) x ∂T.μ = ∫ x, f.val x * T.L g x ∂T.μ
   /-- F8: the semigroup sends test functions into the extended algebra a.e. -/
   exists_mem_semigroup_ae_eq : ∀ (f : E → ℝ) (hf : f ∈ T.A₀) (t : ℝ≥0), ∃ g ∈ A,
     (T.semigroup t (T.toL2 ⟨f, hf⟩) : E → ℝ) =ᵐ[T.μ] g
@@ -122,6 +119,21 @@ theorem L_eq_generator (hf : f ∈ 𝓐.A) : 𝓐.L f = 𝓐.generator ⟨f, hf�
 theorem Γ_eq_carreDuChamp (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) :
     𝓐.Γ f g = 𝓐.carreDuChamp ⟨f, hf⟩ ⟨g, hg⟩ := by
   simp [Γ, hf, hg]
+
+/-- The extended generator is zero outside its carrier. -/
+@[simp]
+theorem L_eq_zero_of_notMem (hf : f ∉ 𝓐.A) : 𝓐.L f = 0 := by
+  simp [L, hf]
+
+/-- The extended carré du champ is zero if its first argument is outside the carrier. -/
+@[simp]
+theorem Γ_eq_zero_of_notMem_left (hf : f ∉ 𝓐.A) : 𝓐.Γ f g = 0 := by
+  simp [Γ, hf]
+
+/-- The extended carré du champ is zero if its second argument is outside the carrier. -/
+@[simp]
+theorem Γ_eq_zero_of_notMem_right (hg : g ∉ 𝓐.A) : 𝓐.Γ f g = 0 := by
+  simp [Γ, hg]
 
 /-- The carrier and the values of the extended operators on it determine an extended algebra. -/
 @[ext]
@@ -174,19 +186,46 @@ theorem L_comp (𝓐 : T.ExtendedAlgebra) {k : ℕ} (ψ : (Fin k → ℝ) → �
     fun i j ↦ Γ_eq_carreDuChamp (hf i) (hf j)] using
     𝓐.generator_comp ψ hψ (fun i ↦ ⟨f i, hf i⟩)
 
-/-- Integration by parts with the extended generator and one test function. -/
-theorem integral_mul_L (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A)
+/-- The extended generator pairs with a test function by adjointness. -/
+theorem integral_mul_L_eq_integral_mul_L (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A)
     (g : E → ℝ) (hg : g ∈ T.A₀) :
-    ∫ x, g x * 𝓐.L f x ∂T.μ = -∫ x, 𝓐.Γ f g x ∂T.μ := by
-  simpa only [L_eq_generator hf, Γ_eq_carreDuChamp hf (𝓐.A₀_le g hg)] using
-    𝓐.integral_mul_generator ⟨f, hf⟩ g hg
+    ∫ x, g x * 𝓐.L f x ∂T.μ = ∫ x, f x * T.L g x ∂T.μ := by
+  rw [L_eq_generator hf]
+  exact 𝓐.integral_mul_generator_eq_integral_mul_L ⟨f, hf⟩ g hg
 
-/-- Integration by parts with the test generator and one extended-algebra element. -/
-theorem integral_Γ_eq_neg_integral_mul_L (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A)
-    (g : E → ℝ) (hg : g ∈ T.A₀) :
-    ∫ x, 𝓐.Γ f g x ∂T.μ = -∫ x, f x * T.L g x ∂T.μ := by
-  simpa only [Γ_eq_carreDuChamp hf (𝓐.A₀_le g hg)] using
-    𝓐.integral_carreDuChamp_eq_neg_integral_mul_L ⟨f, hf⟩ g hg
+/-- F2: nonnegative pairings against test functions detect nonnegativity almost everywhere. -/
+theorem ae_nonneg_of_forall_integral_mul_nonneg (𝓐 : T.ExtendedAlgebra) (f : E → ℝ)
+    (hf : f ∈ 𝓐.A) (hpair : ∀ h ∈ T.A₀, 0 ≤ h → 0 ≤ ∫ x, h x * f x ∂T.μ) :
+    0 ≤ᵐ[T.μ] f := by
+  obtain ⟨u, hu, _, hu_lim⟩ := T.exists_exhaustion
+  let b := fun x ↦ expNegInvGlue (-f x)
+  have hb : b ∈ 𝓐.A :=
+    𝓐.comp_mem (fun z : Fin 1 → ℝ ↦ expNegInvGlue (-(z 0)))
+      (expNegInvGlue.contDiff.comp (contDiff_apply ℝ _ 0).neg) (fun _ ↦ f) (fun _ ↦ hf)
+  -- Localize the smooth detector of negative values with squared exhaustion functions.
+  let v := fun n ↦ b * (u n ^ 2)
+  have hv n : v n ∈ T.A₀ :=
+    𝓐.mul_mem_A₀ b hb _ (by simpa only [pow_two] using mul_mem (hu n) (hu n))
+  have hzero (n : ℕ) : (fun x ↦ v n x * f x) =ᵐ[T.μ] 0 := by
+    have hv_nonneg : 0 ≤ v n := fun x ↦ mul_nonneg (expNegInvGlue.nonneg _) (sq_nonneg _)
+    have hnonpos (x : E) : v n x * f x ≤ 0 := by
+      rcases le_or_gt (f x) 0 with hx | hx
+      · exact mul_nonpos_of_nonneg_of_nonpos (hv_nonneg x) hx
+      · simp [v, b, expNegInvGlue.zero_of_nonpos (neg_nonpos.mpr hx.le)]
+    have hint : Integrable (fun x ↦ v n x * f x) T.μ :=
+      (integrable_of_mem (𝓐.mul_mem_A₀ f hf _ (hv n))).congr
+        (Eventually.of_forall fun x ↦ mul_comm (f x) (v n x))
+    have hz := le_antisymm (integral_nonpos hnonpos) (hpair _ (hv n) hv_nonneg)
+    have hneg : (fun x ↦ -(v n x * f x)) =ᵐ[T.μ] 0 :=
+      (integral_eq_zero_iff_of_nonneg (fun x ↦ neg_nonneg.mpr (hnonpos x)) hint.neg).mp
+        (by rw [integral_neg, hz, neg_zero])
+    filter_upwards [hneg] with x hx using neg_eq_zero.mp hx
+  filter_upwards [ae_all_iff.2 hzero, hu_lim] with x hx hlim
+  by_contra! hneg
+  obtain ⟨n, hn⟩ := (hlim.eventually_ne (one_ne_zero : (1 : ℝ) ≠ 0)).exists
+  exact (mul_ne_zero
+    (mul_ne_zero (expNegInvGlue.pos_of_pos (neg_pos.mpr hneg)).ne' (pow_ne_zero 2 hn))
+    hneg.ne) (hx n)
 
 /-- Pairings against nonnegative test functions determine extended-algebra elements a.e. -/
 theorem ae_eq_of_forall_integral_mul_eq (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A)
@@ -211,16 +250,39 @@ theorem L_ae_eq (hf : f ∈ T.A₀) : 𝓐.L f =ᵐ[T.μ] T.L f := by
   have hfA := 𝓐.A₀_le f hf
   refine ae_eq_of_forall_integral_mul_eq (𝓐.L_mem f hfA) (𝓐.A₀_le _ (T.L_mem f hf))
     fun h hh _ ↦ ?_
-  rw [𝓐.integral_mul_L f hfA h hh, 𝓐.integral_Γ_eq_neg_integral_mul_L f hfA h hh,
-    neg_neg, integral_mul_L_comm hh hf]
+  rw [𝓐.integral_mul_L_eq_integral_mul_L f hfA h hh, integral_mul_L_comm hh hf]
+
+/-- Integration by parts with the test generator and one extended-algebra element. -/
+theorem integral_Γ_eq_neg_integral_mul_L (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A)
+    (g : E → ℝ) (hg : g ∈ T.A₀) :
+    ∫ x, 𝓐.Γ f g x ∂T.μ = -∫ x, f x * T.L g x ∂T.μ := by
+  have hfg := 𝓐.mul_mem_A₀ f hf g hg
+  have hLfg := 𝓐.L_ae_eq hfg
+  have hLg : (fun x ↦ f x * 𝓐.L g x) =ᵐ[T.μ] fun x ↦ f x * T.L g x :=
+    EventuallyEq.rfl.mul (𝓐.L_ae_eq hg)
+  have hi₀ := (integrable_of_mem (T.L_mem _ hfg)).congr hLfg.symm
+  have hi₁ := (integrable_of_mem (𝓐.mul_mem_A₀ f hf _ (T.L_mem g hg))).congr hLg.symm
+  have hi₂ : Integrable (fun x ↦ g x * 𝓐.L f x) T.μ :=
+    (integrable_of_mem (𝓐.mul_mem_A₀ _ (𝓐.L_mem f hf) g hg)).congr
+      (Eventually.of_forall fun x ↦ mul_comm (𝓐.L f x) (g x))
+  have hi₀₁ : Integrable (fun x ↦ 𝓐.L (f * g) x - f x * 𝓐.L g x) T.μ := hi₀.sub hi₁
+  rw [integral_congr_ae (𝓐.Γ_ae_eq_half_sub f hf g (𝓐.A₀_le g hg)), integral_div,
+    integral_sub hi₀₁ hi₂, integral_sub hi₀ hi₁, integral_congr_ae hLfg,
+    T.integral_L _ hfg, integral_congr_ae hLg, 𝓐.integral_mul_L_eq_integral_mul_L f hf g hg]
+  ring
+
+/-- Integration by parts with the extended generator and one test function. -/
+theorem integral_mul_L (𝓐 : T.ExtendedAlgebra) (f : E → ℝ) (hf : f ∈ 𝓐.A)
+    (g : E → ℝ) (hg : g ∈ T.A₀) :
+    ∫ x, g x * 𝓐.L f x ∂T.μ = -∫ x, 𝓐.Γ f g x ∂T.μ := by
+  rw [𝓐.integral_Γ_eq_neg_integral_mul_L f hf g hg, neg_neg,
+    𝓐.integral_mul_L_eq_integral_mul_L f hf g hg]
 
 /-- The extended generator depends only on the a.e. class of its argument in `A`. -/
 theorem L_congr_ae (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) (hfg : f =ᵐ[T.μ] g) :
     𝓐.L f =ᵐ[T.μ] 𝓐.L g := by
   refine ae_eq_of_forall_integral_mul_eq (𝓐.L_mem f hf) (𝓐.L_mem g hg) fun h hh _ ↦ ?_
-  rw [𝓐.integral_mul_L f hf h hh, 𝓐.integral_mul_L g hg h hh,
-    𝓐.integral_Γ_eq_neg_integral_mul_L f hf h hh, 𝓐.integral_Γ_eq_neg_integral_mul_L g hg h hh]
-  simp only [neg_neg]
+  rw [𝓐.integral_mul_L_eq_integral_mul_L f hf h hh, 𝓐.integral_mul_L_eq_integral_mul_L g hg h hh]
   exact integral_congr_ae (hfg.mul_right (f₃ := T.L h))
 
 /-- The fundamental identity on the extended algebra. -/
@@ -255,69 +317,6 @@ theorem Γ_congr_ae {f' g' : E → ℝ} (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A)
     with x h₁ h₂ h₃ h₄ h₅ h₆ h₇
   rw [h₁, h₂, h₃, h₄, h₅, h₆, h₇]
 
-/-- Lift a derivative along the projection discarding the first coordinate. -/
-private theorem hasFDerivAt_comp_finTail {k : ℕ} {ψ : (Fin k → ℝ) → ℝ}
-    {ψ' : (Fin k → ℝ) →L[ℝ] ℝ} {z : Fin (k + 1) → ℝ}
-    (hψ : HasFDerivAt ψ ψ' (Fin.tail z)) :
-    HasFDerivAt (fun w : Fin (k + 1) → ℝ ↦ ψ (Fin.tail w))
-      (ψ'.comp (Pi.compRightL ℝ (fun _ ↦ ℝ) Fin.succ)) z := by
-  let τ := Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ
-  have hτ := τ.hasFDerivAt (x := z)
-  rw [show ⇑τ = Fin.tail from Fin.coe_compRightL_succ] at hτ
-  exact hψ.comp z hτ
-
-/-- Partial derivatives of a smooth function of the tail multiplied by the head coordinate. -/
-private theorem partial_mul_head {k : ℕ} {ψ : (Fin k → ℝ) → ℝ}
-    (hψ : Differentiable ℝ ψ) (z : Fin (k + 1) → ℝ) (i : Fin (k + 1)) :
-    fderiv ℝ (fun w : Fin (k + 1) → ℝ ↦ w 0 * ψ (Fin.tail w)) z (Pi.single i 1) =
-      Fin.cases (ψ (Fin.tail z))
-        (fun j ↦ z 0 * fderiv ℝ ψ (Fin.tail z) (Pi.single j 1)) i := by
-  have hd : HasFDerivAt (fun w : Fin (k + 1) → ℝ ↦ w 0 * ψ (Fin.tail w)) _ z :=
-    (hasFDerivAt_apply 0 z).mul (hasFDerivAt_comp_finTail (hψ (Fin.tail z)).hasFDerivAt)
-  rw [hd.fderiv]
-  refine Fin.cases ?_ (fun j ↦ ?_) i
-  · simp [Fin.coe_compRightL_succ]
-  · simp [Fin.coe_compRightL_succ]
-
-/-- Second partial derivatives for the same product, indexed by the head and tail coordinates. -/
-private theorem second_partial_mul_head {k : ℕ} {ψ : (Fin k → ℝ) → ℝ}
-    (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (z : Fin (k + 1) → ℝ) (i j : Fin (k + 1)) :
-    fderiv ℝ (fderiv ℝ (fun w : Fin (k + 1) → ℝ ↦ w 0 * ψ (Fin.tail w)))
-        z (Pi.single i 1) (Pi.single j 1) =
-      Fin.cases
-        (Fin.cases 0 (fun t ↦ fderiv ℝ ψ (Fin.tail z) (Pi.single t 1)) j)
-        (fun s ↦ Fin.cases (fderiv ℝ ψ (Fin.tail z) (Pi.single s 1))
-          (fun t ↦ z 0 * fderiv ℝ (fderiv ℝ ψ) (Fin.tail z) (Pi.single s 1) (Pi.single t 1)) j)
-        i := by
-  have hψ' : ContDiff ℝ (⊤ : ℕ∞) (fderiv ℝ ψ) := hψ.fderiv_right le_rfl
-  have htail : ContDiff ℝ (⊤ : ℕ∞) (Fin.tail : (Fin (k + 1) → ℝ) → (Fin k → ℝ)) := by
-    rw [← Fin.coe_compRightL_succ (R := ℝ)]
-    exact ContinuousLinearMap.contDiff _
-  have hp : ContDiff ℝ (⊤ : ℕ∞)
-      (fderiv ℝ (fun w : Fin (k + 1) → ℝ ↦ w 0 * ψ (Fin.tail w))) :=
-    ((contDiff_apply ℝ _ 0).mul (hψ.comp htail)).fderiv_right le_rfl
-  have heval {n : ℕ} {φ : (Fin n → ℝ) → (Fin n → ℝ) →L[ℝ] ℝ}
-      (hφ : Differentiable ℝ φ) (w v u : Fin n → ℝ) :
-      fderiv ℝ (fun y ↦ φ y v) w u = fderiv ℝ φ w u v := by
-    rw [fderiv_clm_apply (hφ w) (differentiableAt_const v)]
-    simp
-  rw [← heval (hp.differentiable (by simp))]
-  simp_rw [partial_mul_head (hψ.differentiable (by simp))]
-  refine Fin.cases ?_ (fun t ↦ ?_) j
-  · simp only [Fin.cases_zero]
-    rw [(hasFDerivAt_comp_finTail (hψ.differentiable (by simp) _).hasFDerivAt).fderiv]
-    refine Fin.cases ?_ (fun s ↦ ?_) i <;> simp [Fin.coe_compRightL_succ]
-  · simp only [Fin.cases_succ]
-    have hd : Differentiable ℝ (fun y ↦ fderiv ℝ ψ y (Pi.single t 1)) :=
-      (hψ'.clm_apply contDiff_const).differentiable (by simp)
-    have hm : HasFDerivAt
-        (fun w : Fin (k + 1) → ℝ ↦ w 0 * fderiv ℝ ψ (Fin.tail w) (Pi.single t 1)) _ z :=
-      (hasFDerivAt_apply 0 z).mul (hasFDerivAt_comp_finTail (hd (Fin.tail z)).hasFDerivAt)
-    rw [hm.fderiv]
-    refine Fin.cases ?_ (fun s ↦ ?_) i
-    · simp [Fin.coe_compRightL_succ]
-    · simp [Fin.coe_compRightL_succ, heval (hψ'.differentiable (by simp))]
-
 /-- F5: the extended carré du champ satisfies the diffusion property. -/
 theorem Γ_comp (𝓐 : T.ExtendedAlgebra) {k : ℕ} (ψ : (Fin k → ℝ) → ℝ)
     (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (f : Fin k → E → ℝ) (hf : ∀ i, f i ∈ 𝓐.A)
@@ -327,23 +326,41 @@ theorem Γ_comp (𝓐 : T.ExtendedAlgebra) {k : ℕ} (ψ : (Fin k → ℝ) → �
   let u := fun x ↦ ψ (fun i ↦ f i x)
   let F : Fin (k + 1) → E → ℝ := Fin.cons g f
   have hF : ∀ i, F i ∈ 𝓐.A := Fin.forall_fin_succ.2 ⟨hg, hf⟩
-  have htail : ContDiff ℝ (⊤ : ℕ∞) (Fin.tail : (Fin (k + 1) → ℝ) → (Fin k → ℝ)) := by
-    rw [← Fin.coe_compRightL_succ (R := ℝ)]
-    exact ContinuousLinearMap.contDiff _
-  let θ := fun z : Fin (k + 1) → ℝ ↦ z 0 * ψ (Fin.tail z)
-  have hθ : ContDiff ℝ (⊤ : ℕ∞) θ := (contDiff_apply ℝ _ 0).mul (hψ.comp htail)
+  let τ := Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ
+  let ℓ := ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (k + 1) ↦ ℝ) 0
+  let θ := fun z ↦ ψ (τ z) * ℓ z
+  have hθ : ContDiff ℝ (⊤ : ℕ∞) θ := hψ.comp_continuousLinearMap.mul ℓ.contDiff
+  have hτ : ⇑τ = Fin.tail := Fin.coe_compRightL_succ
+  have hℓ (z : Fin (k + 1) → ℝ) : ℓ z = z 0 := rfl
+  have hpartial (z : Fin (k + 1) → ℝ) (i : Fin (k + 1)) :
+      fderiv ℝ θ z (Pi.single i 1) = Fin.cases (ψ (τ z))
+        (fun j ↦ ℓ z * fderiv ℝ ψ (τ z) (Pi.single j 1)) i := by
+    have hd : HasFDerivAt θ _ z :=
+      ((hψ.differentiable (by simp) (τ z)).hasFDerivAt.comp_continuousLinearMap τ z).fun_mul
+        ℓ.hasFDerivAt
+    rw [hd.fderiv]
+    refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [hℓ, hτ]
+  have hsecond (z : Fin (k + 1) → ℝ) (i j : Fin (k + 1)) :
+      fderiv ℝ (fderiv ℝ θ) z (Pi.single i 1) (Pi.single j 1) =
+        Fin.cases (Fin.cases 0 (fun t ↦ fderiv ℝ ψ (τ z) (Pi.single t 1)) j)
+          (fun s ↦ Fin.cases (fderiv ℝ ψ (τ z) (Pi.single s 1))
+            (fun t ↦ ℓ z * fderiv ℝ (fderiv ℝ ψ) (τ z) (Pi.single s 1) (Pi.single t 1)) j) i := by
+    have hd := fderiv_fderiv_mul_comp_apply (η := id) τ ℓ (y := z)
+      (hψ.contDiffAt.of_le (by simp)) contDiff_id.contDiffAt (Pi.single i 1) (Pi.single j 1)
+    rw [show fderiv ℝ (fderiv ℝ θ) z (Pi.single i 1) (Pi.single j 1) = _ from hd]
+    refine Fin.cases ?_ (fun s ↦ ?_) i <;> refine Fin.cases ?_ (fun t ↦ ?_) j <;>
+      simp [hℓ, hτ, iteratedDeriv_id]
   have hprod : (fun x ↦ θ fun i ↦ F i x) = u * g := by
     ext x
-    simp [θ, F, u, Fin.tail_def, mul_comm]
+    simp [θ, F, u, hτ, hℓ, Fin.tail_def]
   have hL := 𝓐.L_comp θ hθ F hF
   rw [hprod] at hL
   -- Subtract the generator terms from the fundamental identity and combine the mixed sums.
   filter_upwards [hL, 𝓐.L_comp ψ hψ f hf, L_mul (𝓐.comp_mem ψ hψ f hf) hg,
     eventually_all.2 (fun i ↦ Γ_comm hg (hf i))] with x hL hx hmul hcomm
-  dsimp only [θ] at hL
-  simp only [partial_mul_head (hψ.differentiable (by simp)), second_partial_mul_head hψ,
+  simp only [hpartial, hsecond,
     Fin.sum_univ_succ, Fin.cases_zero, Fin.cases_succ, zero_mul, zero_add] at hL
-  simp only [u, F, Fin.tail_def, Fin.cons_zero, Fin.cons_succ] at hL
+  simp only [hℓ, hτ, F, Fin.tail_def, Fin.cons_zero, Fin.cons_succ] at hL
   simp only [Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul] at hmul
   simp only [hcomm, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum] at hL
   rw [hx, mul_add] at hmul
@@ -367,14 +384,18 @@ theorem Γ_comp_left {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (
     𝓐.Γ_comp (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0))
       (fun _ ↦ f) (fun _ ↦ hf) g hg
 
+/-- The unary chain rule in the second argument of the extended carré du champ. -/
+theorem Γ_comp_right {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hg : g ∈ 𝓐.A)
+    (hf : f ∈ 𝓐.A) : 𝓐.Γ g (ψ ∘ f) =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * 𝓐.Γ g f x :=
+  (Γ_comm hg (comp_mem_of_contDiff hψ hf)).trans <|
+    (Γ_comp_left hψ hf hg).trans (EventuallyEq.rfl.mul (Γ_comm hf hg))
+
 /-- The generator chain rule for a continuous linear outer function. -/
 private theorem L_comp_clm {k : ℕ} (ℓ : (Fin k → ℝ) →L[ℝ] ℝ) {v : Fin k → E → ℝ}
     (hv : ∀ i, v i ∈ 𝓐.A) :
     𝓐.L (fun x ↦ ℓ (fun i ↦ v i x)) =ᵐ[T.μ] fun x ↦
       ∑ i, ℓ (Pi.single i 1) * 𝓐.L (v i) x := by
-  have hd : fderiv ℝ (ℓ : (Fin k → ℝ) → ℝ) = Function.const _ ℓ :=
-    funext fun _ ↦ ℓ.fderiv
-  simpa [hd, fderiv_const] using 𝓐.L_comp ℓ ℓ.contDiff v hv
+  simpa using 𝓐.L_comp ℓ ℓ.contDiff v hv
 
 /-- The extended generator is additive on `A`. -/
 theorem L_add (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) : 𝓐.L (f + g) =ᵐ[T.μ] 𝓐.L f + 𝓐.L g := by
@@ -442,6 +463,10 @@ theorem Γ_const_left (c : ℝ) (hg : g ∈ 𝓐.A) : 𝓐.Γ (fun _ ↦ c) g =�
   simpa [Pi.zero_def] using
     𝓐.Γ_comp (k := 0) (fun _ ↦ c) contDiff_const (fun i ↦ i.elim0) (fun i ↦ i.elim0) g hg
 
+/-- The extended carré du champ vanishes when its second argument is constant. -/
+theorem Γ_const_right (c : ℝ) (hg : g ∈ 𝓐.A) : 𝓐.Γ g (fun _ ↦ c) =ᵐ[T.μ] 0 :=
+  (Γ_comm hg (𝓐.A.algebraMap_mem c)).trans (Γ_const_left c hg)
+
 /-- The energy density vanishes exactly for functions that are constant almost everywhere. -/
 theorem Γ_self_ae_eq_zero_iff (hf : f ∈ 𝓐.A) :
     𝓐.Γ f f =ᵐ[T.μ] 0 ↔ ∃ c : ℝ, f =ᵐ[T.μ] fun _ ↦ c := by
@@ -456,9 +481,8 @@ theorem Γ_self_ae_eq_zero_iff (hf : f ∈ 𝓐.A) :
 theorem Γ_comp_self {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hf : f ∈ 𝓐.A) :
     𝓐.Γ (ψ ∘ f) (ψ ∘ f) =ᵐ[T.μ] fun x ↦ deriv ψ (f x) ^ 2 * 𝓐.Γ f f x := by
   have hc := comp_mem_of_contDiff hψ hf
-  filter_upwards [Γ_comp_left hψ hf hc, Γ_comm hf hc, Γ_comp_left hψ hf hf]
-    with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃]
+  filter_upwards [Γ_comp_left hψ hf hc, Γ_comp_right hψ hf hf] with x h₁ h₂
+  rw [h₁, h₂]
   ring
 
 /-- The energy density of a square is `Γ(f²) = 4 f² Γ(f)`. -/
