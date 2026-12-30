@@ -134,7 +134,7 @@ theorem inner_characteristicField_snd_snd (F : E × ℝ × E → ℝ) (q : E × 
   simp [characteristicField, inner_sub_left, real_inner_smul_left, ← Prod.zero_eq_mk]
 
 /-- Where `F` is not differentiable, its characteristic field vanishes. -/
-theorem characteristicField_of_not_differentiableAt {F : E × ℝ × E → ℝ} {q : E × ℝ × E}
+theorem characteristicField_eq_zero_of_not_differentiableAt {F : E × ℝ × E → ℝ} {q : E × ℝ × E}
     (h : ¬ DifferentiableAt ℝ F q) : characteristicField F q = 0 := by
   simp [characteristicField, fderiv_zero_of_not_differentiableAt h]
 
@@ -202,7 +202,7 @@ theorem fderiv_gradient_apply_characteristicField_fst {u : E → ℝ} {y : E}
   set A := fderiv ℝ (gradient u) y
   by_cases hF : DifferentiableAt ℝ F q
   swap
-  · simp [characteristicField_of_not_differentiableAt hF]
+  · simp [characteristicField_eq_zero_of_not_differentiableAt hF]
   have hu₁ : HasFDerivAt u (fderiv ℝ u y) y := hu.self_of_nhds.hasFDerivAt
   -- Differentiating `F(z, u(z), ∇u(z)) = 0` gives `D F(q) (w, ⟪∇u, w⟫, A w) = 0` for every `w`.
   have hG : HasFDerivAt (fun z ↦ F (z, u z, gradient u z))
