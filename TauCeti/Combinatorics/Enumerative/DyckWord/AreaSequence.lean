@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Enumerative.DyckWord
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.List.ChainOfFn
 import TauCeti.Combinatorics.Enumerative.Composition
+import TauCeti.Order.SuccPred.IntermediateValue
 
 /-!
 # Area sequences of Dyck paths
@@ -38,6 +39,8 @@ words of semilength `n`, North steps being `U` and East steps `D`.
 
 ## Main results
 
+* `TauCeti.DyckArea.exists_level_between`, `TauCeti.DyckArea.exists_prev_level`: a rising
+  sequence visits each intermediate level, including the predecessor of any positive area.
 * `TauCeti.DyckArea.toList_toDyckWord_eq_flatMap`: the steps of the path in terms of the areas.
 * `TauCeti.DyckArea.ofDyckWord_apply`: the area of row `j` is `j` minus the number of East steps
   before the `j`-th North step, that is, the height of the path just before that step.
@@ -284,6 +287,29 @@ theorem apply_le (a : DyckArea n) (j : Fin n) : a j ≤ j := by
     have := ih (by omega)
     simp only at *
     omega
+
+/-- Between a lower and a higher row area the path visits every intermediate level. -/
+theorem exists_level_between (a : DyckArea n) {i j : Fin n} {k : ℕ} (h : i < j) (hi : a i ≤ k)
+    (hj : k < a j) : ∃ l, i ≤ l ∧ l < j ∧ a l = k := by
+  let f := Function.extend Fin.val a (0 : ℕ → ℕ)
+  have hf (l : Fin n) : f l.val = a l := Fin.val_injective.extend_apply _ _ _
+  have step (l : ℕ) (_ : i.val ≤ l) (hl : l < j.val) : f (l + 1) ≤ Order.succ (f l) := by
+    rw [hf ⟨l + 1, by omega⟩, hf ⟨l, by omega⟩, Nat.succ_eq_succ]
+    exact a.apply_le_apply_add_one rfl
+  obtain ⟨l, ⟨hil, hlj⟩, he⟩ := Nat.exists_mem_Icc_eq_of_le_succ h.le step
+    ((hf i).le.trans hi) (hj.le.trans (hf j).ge)
+  have hne : l ≠ j.val := by rintro rfl; rw [hf] at he; omega
+  exact ⟨⟨l, by omega⟩, hil, Fin.lt_def.mpr (hlj.lt_of_ne hne), (hf ⟨l, by omega⟩).symm.trans he⟩
+
+/-- Every positive row area has an earlier row one level below it. -/
+theorem exists_prev_level (a : DyckArea n) {j : Fin n} (hj : 0 < a j) :
+    ∃ i, i < j ∧ a i + 1 = a j := by
+  let z : Fin n := ⟨0, by have := j.isLt; omega⟩
+  have hz := a.apply_eq_zero_of_val_eq_zero (j := z) rfl
+  have := a.apply_le j
+  obtain ⟨i, _, hi, he⟩ := a.exists_level_between (i := z) (j := j) (k := a j - 1)
+    (by simp only [z, Fin.lt_def]; omega) (by omega) (by omega)
+  exact ⟨i, hi, by omega⟩
 
 /-- The lists of areas of the rows of a Dyck path of size `n`, from the bottom row up, are the lists
 of length `n` whose first entry, if any, is `0` and in which each entry is at most one more than the
