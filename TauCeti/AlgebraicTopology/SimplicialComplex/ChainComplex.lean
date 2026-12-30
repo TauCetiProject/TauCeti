@@ -180,6 +180,61 @@ theorem boundary_single {n : ℕ}
   simp only [boundary, linearCombination_single, boundaryCell, Finset.smul_sum, smul_single,
     smul_eq_mul, mul_one, hc]
 
+/-- The boundary of an ordered edge is its terminal vertex minus its initial vertex. -/
+theorem boundary_single_edge (c : _root_.AbstractSimplicialComplex.RealizationCell K 1) (a : R) :
+    boundary R 0 (single c a) =
+      single (_root_.AbstractSimplicialComplex.RealizationCell.vertex K (c.vertexEmbedding 1)) a -
+        single
+          (_root_.AbstractSimplicialComplex.RealizationCell.vertex K (c.vertexEmbedding 0)) a := by
+  have h₀ : c.face 0 =
+      _root_.AbstractSimplicialComplex.RealizationCell.vertex K (c.vertexEmbedding 1) := by
+    rw [(c.face 0).eq_vertex]
+    congr 1
+    simp
+  have h₁ : c.face 1 =
+      _root_.AbstractSimplicialComplex.RealizationCell.vertex K (c.vertexEmbedding 0) := by
+    rw [(c.face 1).eq_vertex]
+    congr 1
+    simp
+  rw [boundary_single, Fin.sum_univ_two, h₀, h₁]
+  simp [sub_eq_add_neg]
+
+/-- The boundary of an edge with named ordered vertices `a < b` is `[b] - [a]`. -/
+theorem boundary_single_of_val_eq_pair
+    (c : _root_.AbstractSimplicialComplex.RealizationCell K 1) {a b : ι}
+    (hab : a < b) (hc : c.val.val = {a, b}) (r : R) :
+    boundary R 0 (single c r) =
+      single (_root_.AbstractSimplicialComplex.RealizationCell.vertex K b) r -
+        single (_root_.AbstractSimplicialComplex.RealizationCell.vertex K a) r := by
+  obtain ⟨h0, h1⟩ := c.vertexEmbedding_of_val_eq_pair hab hc
+  rw [boundary_single_edge, h0, h1]
+
+/-- The boundary of an ordered triangle is its three ordered edges with alternating signs. -/
+theorem boundary_single_triangle
+    (c : _root_.AbstractSimplicialComplex.RealizationCell K 2) (a : R) :
+    boundary R 1 (single c a) =
+      single (c.face 0) a - single (c.face 1) a + single (c.face 2) a := by
+  rw [boundary_single, Fin.sum_univ_three]
+  simp [sub_eq_add_neg]
+
+/-- The boundary of a triangle with named ordered vertices `a < b < d` is
+`[b,d] - [a,d] + [a,b]`, for any cells carrying those three edge vertex sets. -/
+theorem boundary_single_of_val_eq_triple
+    (c : _root_.AbstractSimplicialComplex.RealizationCell K 2)
+    (eab ead ebd : _root_.AbstractSimplicialComplex.RealizationCell K 1) {a b d : ι}
+    (hab : a < b) (hbd : b < d) (hc : c.val.val = {a, b, d})
+    (heab : eab.val.val = {a, b}) (head : ead.val.val = {a, d})
+    (hebd : ebd.val.val = {b, d}) (r : R) :
+    boundary R 1 (single c r) = single ebd r - single ead r + single eab r := by
+  obtain ⟨hbd', had', hab'⟩ := c.face_val_of_val_eq_triple hab hbd hc
+  have hf0 : c.face 0 = ebd :=
+    _root_.AbstractSimplicialComplex.RealizationCell.ext (hbd'.trans hebd.symm)
+  have hf1 : c.face 1 = ead :=
+    _root_.AbstractSimplicialComplex.RealizationCell.ext (had'.trans head.symm)
+  have hf2 : c.face 2 = eab :=
+    _root_.AbstractSimplicialComplex.RealizationCell.ext (hab'.trans heab.symm)
+  rw [boundary_single_triangle, hf0, hf1, hf2]
+
 /-- The boundary of a multiple of a positive-dimensional cell vanishes only when the coefficient
 does: the face opposite the first vertex carries that coefficient. -/
 theorem boundary_single_eq_zero_iff {n : ℕ}
@@ -257,6 +312,25 @@ theorem orderedSimplicialChainComplex_d (n : ℕ) :
         ModuleCat.ofHom (OrderedSimplicialChain.boundary (K := K) R n) ≫
           eqToHom (orderedSimplicialChainComplex_X R n).symm := by
   simp only [orderedSimplicialChainComplex, ChainComplex.of_d]
+  rfl
+
+/-- The canonical linear equivalence from the object of the ordered simplicial chain complex in
+degree `n` to the concrete free module of ordered `n`-chains. -/
+noncomputable def orderedSimplicialChainComplexXLinearEquiv (n : ℕ) :
+    (orderedSimplicialChainComplex K R).X n ≃ₗ[R] OrderedSimplicialChain K R n :=
+  (eqToIso (orderedSimplicialChainComplex_X R n)).toLinearEquiv
+
+/-- Under the canonical identification with concrete chains, the chain-complex differential is
+the ordered simplicial boundary. -/
+theorem orderedSimplicialChainComplexXLinearEquiv_d_apply (n : ℕ)
+    (x : (orderedSimplicialChainComplex K R).X (n + 1)) :
+    orderedSimplicialChainComplexXLinearEquiv R n
+        ((orderedSimplicialChainComplex K R).d (n + 1) n x) =
+      OrderedSimplicialChain.boundary R n
+        (orderedSimplicialChainComplexXLinearEquiv R (n + 1) x) := by
+  rw [orderedSimplicialChainComplex_d]
+  cases orderedSimplicialChainComplex_X (K := K) R n
+  cases orderedSimplicialChainComplex_X (K := K) R (n + 1)
   rfl
 
 /-- The ordered `n`-chains vanish when every face of `K` has at most `n` vertices: an `n`-cell has
