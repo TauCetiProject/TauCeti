@@ -7,15 +7,12 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
-public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
-import Mathlib.AlgebraicGeometry.Modules.Tilde
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
-import TauCeti.AlgebraicGeometry.Cohomology.Leray
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Point
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Point
 
 /-!
 # The stalks and the support of higher direct images
@@ -28,10 +25,6 @@ quasi-coherent, then for `q > 0` their stalks vanish at each point with a neighb
 `f` is affine over an open containing every point other than `y`, then `R^q f_* M`, for `q > 0`,
 vanishes as soon as its global sections do
 (`AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_succ_of_isAffineHom_morphismRestrict`).
-For `q = 1` these global sections are a quotient of `H¹(X, M)` when `H²(Y, f_* M) = 0`, by the
-five-term exact sequence of the Leray spectral sequence, so then `R¹ f_* M` vanishes as soon as
-`H¹(X, M)` does
-(`AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_one_of_isAffineHom_morphismRestrict`).
 -/
 
 public section
@@ -88,21 +81,5 @@ theorem isZero_higherDirectImage_succ_of_isAffineHom_morphismRestrict (M : X.Mod
   exact Scheme.Modules.isZero_of_isZero_restrict_of_compl_subset_singleton _ hU
     (((f ∣_ U).isZero_higherDirectImage_succ_of_isAffineHom _ q).of_iso
       ((f.higherDirectImageRestrictIso U (q + 1)).app M))
-
-/-- **`R¹` along a morphism affine away from one fibre vanishes with `H¹`.** Let `f` be affine over
-an open `U` of `Y` containing every point other than `y`, and `M` quasi-coherent with
-`H²(Y, f_* M) = 0`. If `H¹(X, M) = 0`, then `R¹ f_* M = 0`. -/
-theorem isZero_higherDirectImage_one_of_isAffineHom_morphismRestrict (M : X.Modules)
-    [M.IsQuasicoherent] {U : Y.Opens} {y : Y} (hU : (U : Set Y)ᶜ ⊆ {y}) [IsAffineHom (f ∣_ U)]
-    [Subsingleton (Cohomology ((Scheme.Modules.pushforward f).obj M) 2)]
-    [Subsingleton (Cohomology M 1)] :
-    IsZero ((f.higherDirectImage 1).obj M) := by
-  -- The global sections of `R¹ f_* M` are a quotient of `H¹(X, M)`, by the Leray five-term
-  -- exact sequence.
-  have : Subsingleton (Cohomology ((f.higherDirectImage 1).obj M) 0) :=
-    (f.lerayFiveTermMap_surjective M).subsingleton
-  have : Subsingleton Γ((f.higherDirectImage 1).obj M, ⊤) :=
-    (cohomologyZeroEquiv _).symm.injective.subsingleton
-  exact f.isZero_higherDirectImage_succ_of_isAffineHom_morphismRestrict M 0 hU
 
 end AlgebraicGeometry.Scheme.Hom
