@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.WithConv
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.FinitePresentation
+public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
 import Mathlib.RingTheory.Spectrum.Prime.Chevalley
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
@@ -35,6 +36,8 @@ for the kernel of `f`.
 
 ## Main declarations
 
+* `RingHom.exists_notMem_ker_forall_mem_range_comap`: generic primes of the closure of the image
+  of `Spec B` are preimages of primes of `B`.
 * `AlgHom.exists_notMem_ker_forall_exists_comp_eq`: generic points of the closure of the image
   lift.
 * `AlgHom.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero`: the lift can be chosen with
@@ -85,6 +88,29 @@ theorem ContainsBasicOpenPoints.mono {S T : Set (WithConv (A →ₐ[k] k))} {J :
 
 end Set
 
+/-- **Generic lifting of primes.** Let `f : A → B` be a ring homomorphism of finite presentation
+into a domain. There is an element `a` outside the kernel of `f` such that every prime of `A` that
+contains the kernel of `f` and does not contain `a` is the preimage of a prime of `B`. -/
+theorem RingHom.exists_notMem_ker_forall_mem_range_comap {A : Type v} {B : Type w} [CommRing A]
+    [CommRing B] [IsDomain B] (f : A →+* B) (hf : f.FinitePresentation) :
+    ∃ a ∉ RingHom.ker f, ∀ p : PrimeSpectrum A, RingHom.ker f ≤ p.asIdeal → a ∉ p.asIdeal →
+      p ∈ Set.range (PrimeSpectrum.comap f) := by
+  obtain ⟨S, hS⟩ := PrimeSpectrum.exists_constructibleSetData_iff.mpr
+    (PrimeSpectrum.isConstructible_range_comap hf)
+  -- The image of the generic point of `Spec B` lies in one of the basic constructible pieces.
+  have hgen : PrimeSpectrum.comap f ⟨⊥, Ideal.isPrime_bot⟩ ∈ S.toSet :=
+    hS ▸ Set.mem_range_self _
+  obtain ⟨C, hC, hg, ha⟩ := Set.mem_iUnion₂.mp hgen
+  -- The image of the generic point is the preimage of the zero ideal, which is the kernel of `f`
+  -- by the definition of `RingHom.ker`.
+  have hker : (PrimeSpectrum.comap f ⟨⊥, Ideal.isPrime_bot⟩).asIdeal = RingHom.ker f := rfl
+  rw [PrimeSpectrum.mem_zeroLocus, hker] at hg
+  rw [PrimeSpectrum.mem_zeroLocus, hker, Set.singleton_subset_iff] at ha
+  refine ⟨C.f, ha, fun p hp hpa ↦ ?_⟩
+  rw [← hS]
+  exact Set.mem_biUnion hC
+    ⟨(PrimeSpectrum.mem_zeroLocus _ _).mpr (hg.trans hp), fun h ↦ hpa (h (Set.mem_singleton _))⟩
+
 namespace AlgHom
 
 variable {k : Type u} {A : Type v} {B : Type w} {K : Type x}
@@ -100,24 +126,9 @@ theorem exists_notMem_ker_forall_exists_comp_eq (f : A →ₐ[k] B) (hf : f.Fini
     ∃ a ∉ RingHom.ker (f : A →+* B), ∀ p : A →ₐ[k] K,
       RingHom.ker (f : A →+* B) ≤ RingHom.ker (p : A →+* K) → p a ≠ 0 →
         ∃ q : B →ₐ[k] K, q.comp f = p := by
-  obtain ⟨S, hS⟩ := PrimeSpectrum.exists_constructibleSetData_iff.mpr
-    (PrimeSpectrum.isConstructible_range_comap hf)
-  -- The image of the generic point of `Spec B` lies in one of the basic constructible pieces.
-  have hgen : PrimeSpectrum.comap f.toRingHom ⟨⊥, Ideal.isPrime_bot⟩ ∈ S.toSet :=
-    hS ▸ Set.mem_range_self _
-  obtain ⟨C, hC, hg, ha⟩ := Set.mem_iUnion₂.mp hgen
-  -- The image of the generic point is the preimage of the zero ideal, which is the kernel of `f`
-  -- by the definition of `RingHom.ker`.
-  have hker : (PrimeSpectrum.comap f.toRingHom ⟨⊥, Ideal.isPrime_bot⟩).asIdeal =
-      RingHom.ker (f : A →+* B) := rfl
-  rw [PrimeSpectrum.mem_zeroLocus, hker] at hg
-  rw [PrimeSpectrum.mem_zeroLocus, hker, Set.singleton_subset_iff] at ha
-  refine ⟨C.f, ha, fun p hp hpa ↦ ?_⟩
-  have hmem : (⟨RingHom.ker p.toRingHom, RingHom.ker_isPrime p.toRingHom⟩ : PrimeSpectrum A) ∈
-      Set.range (PrimeSpectrum.comap f.toRingHom) :=
-    hS ▸ Set.mem_biUnion hC ⟨(PrimeSpectrum.mem_zeroLocus _ _).mpr (hg.trans hp),
-      fun h ↦ hpa (h (Set.mem_singleton _))⟩
-  obtain ⟨P, hP⟩ := hmem
+  obtain ⟨a, ha, h⟩ := RingHom.exists_notMem_ker_forall_mem_range_comap (f : A →+* B) hf
+  refine ⟨a, ha, fun p hp hpa ↦ ?_⟩
+  obtain ⟨P, hP⟩ := h ⟨RingHom.ker p.toRingHom, RingHom.ker_isPrime p.toRingHom⟩ hp hpa
   exact exists_comp_eq_of_comap_eq_ker f (RingHom.FiniteType.of_finitePresentation hf) p P hP
 
 /-- **Generic lifting of points away from a hypersurface.** Let `f : A →ₐ[k] B` be of finite
