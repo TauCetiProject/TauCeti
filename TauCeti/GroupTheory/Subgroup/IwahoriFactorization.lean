@@ -40,10 +40,12 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
   `a` with `a⁻¹ K_M a ⊆ K_M`.
 * `Subgroup.relIndex_conjAct_smul_eq_of_subset_mul`,
   `Subgroup.HasIwahoriFactorization.relIndex_conjAct_smul`: the index of `K ∩ g K g⁻¹` in `K` can be
-  computed in `N` if `K ⊆ (K ∩ N) (g K g⁻¹)`, in particular for positive elements.
+  computed in `N` if `K ⊆ (K ∩ N) (g K g⁻¹)` and `g⁻¹ N g ⊆ N`, in particular for `g = φ(a)` with
+  `a` positive, `a⁻¹ N a ⊆ N` and `a⁻¹ K_M a ⊆ K_M`.
 * `Subgroup.relIndex_conjAct_mul_smul_eq_of_subset_mul`,
-  `Subgroup.HasIwahoriFactorization.relIndex_conjAct_mul_smul`: this index is multiplicative on such
-  elements.
+  `Subgroup.HasIwahoriFactorization.relIndex_conjAct_mul_smul`: this index is multiplicative on the
+  elements `g` with these properties that also conjugate `K ∩ N` into itself, as `φ(a)` does for
+  `a` positive.
 
 ## References
 

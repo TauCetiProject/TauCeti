@@ -73,11 +73,11 @@ submonoid; see the examples file for `diag(1, ϖ)`.
   `(i, j)` by `ϖ ^ (a (b i) - a (b j))`.
 * `TauCeti.blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup`: conjugation by `ν_a(ϖ)`
   preserves the block unitriangular matrices.
-* `TauCeti.natCast_le_nsmul_sub_nsmul_of_strictAntiOn`: if `a` is strictly antitone on the blocks,
-  then `n • a` drops by at least `n` between any two blocks.
-* `TauCeti.blockCocharacter_mul_mul_inv_mem_map_ker`: if `ϖ` is the image of `π ∈ O` and `a` drops
-  by at least `k` between any two blocks, then conjugation by `ν_a(ϖ)` maps the block unitriangular
-  matrices of level `J` to matrices of level `π ^ k J`.
+* `TauCeti.blockCocharacter_mul_mul_inv_mem_map_ker`,
+  `TauCeti.inv_blockCocharacter_mul_mul_mem_map_ker`: if `ϖ` is the image of `π ∈ O` and `a` drops
+  by at least `k` between any two blocks, then conjugation by `ν_a(ϖ)` maps the block upper
+  unitriangular matrices of level `J` to matrices of level `π ^ k J`, and conjugation by
+  `ν_a(ϖ)⁻¹` does so for the block lower unitriangular matrices.
 * `TauCeti.blockCocharacter_mul_map_mul_inv_mem`, `TauCeti.inv_blockCocharacter_mul_map_mul_mem`:
   positivity, `ν_a(ϖ) N₀ ν_a(ϖ)⁻¹ ⊆ N₀` and `ν_a(ϖ)⁻¹ (N⁻ ∩ 𝒬) ν_a(ϖ) ⊆ N⁻ ∩ 𝒬` for antitone `a`,
   where `N⁻` is the block lower unitriangular group.
@@ -226,15 +226,6 @@ theorem blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup (ϖ : Lˣ) (a : �
   exact (Subgroup.mem_normalizer_iff.1
     (leviSubgroup_le_normalizer_unitriangularSubgroup L lev h) u).1 hu
 
-omit [Fintype I] [DecidableEq I] in
-/-- If `a` is strictly antitone on the values of `lev`, then `n • a` drops by at least `n` between
-any two blocks of `lev`. -/
-theorem natCast_le_nsmul_sub_nsmul_of_strictAntiOn {a : γ → ℤ} (ha : StrictAntiOn a (Set.range lev))
-    (n : ℕ) {i j : I} (hij : lev i < lev j) : (n : ℤ) ≤ (n • a) (lev i) - (n • a) (lev j) := by
-  have h := ha ⟨i, rfl⟩ ⟨j, rfl⟩ hij
-  rw [Pi.smul_apply, Pi.smul_apply, ← smul_sub, nsmul_eq_mul]
-  exact le_mul_of_one_le_right n.cast_nonneg (by omega)
-
 /-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
 of `lev`. Then conjugation by `ν_a(ϖ)` maps the block unitriangular matrices of level `J` to
 matrices of level `π ^ k J`. -/
@@ -261,6 +252,23 @@ theorem blockCocharacter_mul_mul_inv_mem_map_ker {π : O} {ϖ : Lˣ} (hπ : alge
   calc algebraMap O L (π ^ k * (π ^ n * x)) = ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) * u i j := by
         rw [hpow, ← hxu, ← map_mul, mul_assoc]
     _ = _ := by rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply]
+
+/-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
+of `lev`. Then conjugation by `ν_a(ϖ)⁻¹` maps the block lower unitriangular matrices of level `J` to
+matrices of level `π ^ k J`. -/
+theorem inv_blockCocharacter_mul_mul_mem_map_ker {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ)
+    {a : β → ℤ} {k : ℕ} (hk : ∀ ⦃i j⦄, lev i < lev j → (k : ℤ) ≤ a (b i) - a (b j)) {u : GL I L}
+    (hu : u ∈ unitriangularSubgroup (toDual ∘ lev) L)
+    (huJ : u ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap O L))) :
+    (blockCocharacter b ϖ a)⁻¹ * u * blockCocharacter b ϖ a ∈
+      (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (Ideal.span {π ^ k} * J))).ker.map
+        (GeneralLinearGroup.map (algebraMap O L)) := by
+  have h := blockCocharacter_mul_mul_inv_mem_map_ker (b := b) (a := -a) (k := k) hπ
+    (fun i j hij ↦ by
+      rw [Pi.neg_apply, Pi.neg_apply, neg_sub_neg]
+      exact hk (toDual_lt_toDual.1 hij)) hu huJ
+  rwa [blockCocharacter_neg, inv_inv] at h
 
 end Unitriangular
 

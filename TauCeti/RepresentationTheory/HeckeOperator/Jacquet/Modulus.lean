@@ -24,9 +24,11 @@ of conjugation on `N`. The representation need not be smooth.
 ## Main results
 
 * `Representation.IntertwiningMap.modulusChar_smul_map_invariantsDoubleCosetOperator`: the formula
-  for `pr ([K φ(b) K] v)` in terms of the modulus character, if `K ⊆ (K ∩ N) (φ(b) K φ(b)⁻¹)`.
+  for `pr ([K φ(b) K] v)` in terms of the modulus character, if `K ⊆ (K ∩ N) (φ(b) K φ(b)⁻¹)`, and
+  `φ b` normalizes `N` and conjugates `K ∩ N` into itself.
 * `modulusChar_smul_map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid`, in the same
-  namespace: the case of an Iwahori factorization and a positive element `b`.
+  namespace: the case of an Iwahori factorization and a positive element `b` with
+  `b⁻¹ K_M b ⊆ K_M`.
 
 ## References
 

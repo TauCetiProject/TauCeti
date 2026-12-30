@@ -56,11 +56,9 @@ theorem blockCocharacter_mem_positiveSubmonoid {π : O} {ϖ : Lˣ} (hπ : algebr
       blockCocharacter_mul_mul_inv_mem_map_ker (k := 0) hπ
         (fun i j h ↦ by simpa using ha ⟨i, rfl⟩ ⟨j, rfl⟩ h.le) hu.2 hu.1
   · exact blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ a hu.2
-  · have h := Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono Ideal.mul_le_right) <|
-      blockCocharacter_mul_mul_inv_mem_map_ker (b := b) (a := -a) (k := 0) hπ
-        (fun i j h ↦ by
-          simpa using ha ⟨j, rfl⟩ ⟨i, rfl⟩ (toDual_lt_toDual.1 h).le) hu.2 hu.1
-    rwa [blockCocharacter_neg, inv_inv] at h
+  · exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono Ideal.mul_le_right) <|
+      inv_blockCocharacter_mul_mul_mem_map_ker (k := 0) hπ
+        (fun i j h ↦ by simpa using ha ⟨i, rfl⟩ ⟨j, rfl⟩ h.le) hu.2 hu.1
   · simpa using blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup (b := b) ϖ (-a) hu.2
 
 /-- **The Iwahori factorization of a principal congruence subgroup.** If `J` lies in the Jacobson

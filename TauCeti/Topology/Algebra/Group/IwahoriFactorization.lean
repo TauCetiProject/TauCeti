@@ -37,9 +37,11 @@ conjugation by `a` maps `K ∩ N` into itself.
   elements whose images commute, and powers.
 * `Subgroup.conjModulus_mul_relIndex_of_subset_mul`,
   `Subgroup.modulusChar_mul_relIndex_of_subset_mul`: for `K ∩ N` compact open in `N`, the index
-  `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`.
+  `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`, and `g`
+  normalizes `N` and conjugates `K ∩ N` into itself.
 * `Subgroup.HasIwahoriFactorization.conjModulus_mul_relIndex`,
-  `Subgroup.HasIwahoriFactorization.modulusChar_mul_relIndex`: the case of a positive element.
+  `Subgroup.HasIwahoriFactorization.modulusChar_mul_relIndex`: the case of an Iwahori factorization
+  and a positive element `a` with `a⁻¹ K_M a ⊆ K_M` such that `φ a` normalizes `N`.
 
 ## References
 

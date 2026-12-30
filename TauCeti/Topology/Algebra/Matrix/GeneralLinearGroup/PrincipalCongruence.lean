@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFacto
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+import TauCeti.Algebra.Order.Pi
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.Order.Preorder.Finite
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
@@ -113,7 +114,7 @@ theorem exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {b : I → β} {π
   refine ⟨n, (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
     (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu)).2 fun i j hij ↦ ?_⟩
   -- Conjugation multiplies the entry `u i j` by `ϖ ^ k` for some `k ≥ n`.
-  have hle := natCast_le_nsmul_sub_nsmul_of_strictAntiOn ha n hij
+  have hle := ha.natCast_le_nsmul_sub_nsmul n ⟨i, rfl⟩ ⟨j, rfl⟩ hij
   obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (n.cast_nonneg.trans hle)
   rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply, hk, zpow_natCast,
     Units.val_pow_eq_pow_val]
@@ -142,13 +143,10 @@ theorem isStrictlyPositive_blockCocharacter {b : I → β} {π : 𝒪[F]}
     -- The inverse of `ν_{n a}(ϖ)` raises the level of block lower unitriangular matrices by `n`.
     have hle : Ideal.span {π ^ n} * 𝓂[F] ^ r ≤ 𝓂[F] ^ n :=
       Ideal.mul_le_left.trans ((Ideal.span_singleton_le_iff_mem _).2 (Ideal.pow_mem_pow hπ n))
-    have h := blockCocharacter_mul_mul_inv_mem_map_ker (b := b) (a := -(n • a)) (k := n)
+    have h := inv_blockCocharacter_mul_mul_mem_map_ker
       ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ)
-      (fun i j hij ↦ by
-        rw [Pi.neg_apply, Pi.neg_apply, neg_sub_neg]
-        exact natCast_le_nsmul_sub_nsmul_of_strictAntiOn ha n (toDual_lt_toDual.1 hij))
-      hu.2 hu.1
-    rw [blockCocharacter_neg, inv_inv, blockCocharacter_nsmul] at h
+      (fun i j ↦ ha.natCast_le_nsmul_sub_nsmul n ⟨i, rfl⟩ ⟨j, rfl⟩) hu.2 hu.1
+    rw [blockCocharacter_nsmul] at h
     exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono hle) h
 
 variable (F) in
