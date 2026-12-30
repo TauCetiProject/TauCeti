@@ -215,7 +215,7 @@ theorem eventually_coadjointRepresentation_eq_of_forall_apply_eq
   have hexp (ξ : GroupLieAlgebra I G) :
       coadjointRepresentation ℝ I G (mulInvariantExp (I := I) (Y g))⁻¹ ν ξ =
         ν (NormedSpace.exp (adModelSpace I G (Y g)) ξ) := by
-    rw [coadjointRepresentation_apply, inv_inv, ← tangentAd_apply, adModelSpace_apply]
+    rw [coadjointRepresentation_apply, inv_inv, ← tangentAd_apply]
     exact congrArg ν (tangentAd_mulInvariantExp_apply (I := I) (G := G) _ ξ)
   have hzero : Y g = 0 := hgY (hY𝔠 g) fun η hη ↦ by
     rw [← hexp, ← hAd]

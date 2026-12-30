@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Haar.Ultrametric
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import Mathlib.Topology.MetricSpace.Ultra.Pi
+import TauCeti.Geometry.Lie.Adjoint.ContinuousAut
 import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
@@ -109,19 +110,12 @@ theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint (g : G) :
       (adjointContinuousLinearMap (I := I) g :
         GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G)) : ℝ≥0) := by
   borelize G
-  have hconj (n : ℕ∞ω) [LieGroup I n G] :
-      ⇑(ContinuousAut.conj g) = conjDiffeomorph (I := I) (n := n) g := by
+  have hconj : ⇑(ContinuousAut.conj g) = conjDiffeomorph (I := I) (n := ω) g := by
     ext x
     simp
-  -- `Ad g` is by definition the differential of conjugation by `g`
-  have hAd : (ContinuousAut.conj g : G →* G).groupLieAlgebraMap I I =
-      adjointContinuousLinearMap (I := I) g := by
-    ext v
-    rw [adjointContinuousLinearMap_apply, MonoidHom.groupLieAlgebraMap_apply]
-    -- both sides are values in the model space `E`, to which the tangent spaces unfold
-    exact congrArg (fun f : G → G ↦ (mfderiv I I f 1 : E →L[K] E) v) (hconj 1)
   rw [← mulEquivHaarChar_conj, mulEquivHaarChar_eq_normalizedAbsoluteValue_det (I := I) _
-    (hconj ω ▸ (conjDiffeomorph (I := I) (n := ω) g).contMDiff.contMDiffAt), hAd]
+    (hconj ▸ (conjDiffeomorph (I := I) (n := ω) g).contMDiff.contMDiffAt),
+    groupLieAlgebraMap_continuousAutConj]
 
 variable (I) in
 /-- **Right translation of a Haar measure** on a Lie group over a local field: for a regular left

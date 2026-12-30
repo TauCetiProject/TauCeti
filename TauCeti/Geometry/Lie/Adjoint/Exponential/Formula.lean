@@ -214,24 +214,18 @@ exponential of `ad X`. -/
 theorem tangentAd_mulInvariantExp_apply (X Y : GroupLieAlgebra I G) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     (show E from tangentAd (I := I) (mulInvariantExp (I := I) (G := G) X) Y) =
-      NormedSpace.exp
-        ((Module.End.toContinuousLinearMap E)
-          ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-            (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X)))
-        (show E from Y) := by
+      NormedSpace.exp (adModelSpace I G X) (show E from Y) := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   dsimp only
-  let A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X))
+  let A := adModelSpace I G X
   -- `GroupLieAlgebra I G` is definitionally the model space `E`, while the normed operator
   -- exponential is stated on `E`; the explicit ascriptions expose that boundary.
   let f : ℝ → E := fun t => (show E from tangentAd (I := I)
     (mulInvariantExp (I := I) (G := G) (t • X)) Y)
   let g : ℝ → E := fun t => NormedSpace.exp (t • A) (show E from Y)
   have hf (t : ℝ) : HasDerivAt f (A (f t)) t := by
-    simpa only [f, A] using
-      hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y t
+    -- `A` is the conjugated form of `ad X` in that lemma, by `adModelSpace_apply`.
+    exact hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y t
   have hg (t : ℝ) : HasDerivAt g (A (g t)) t :=
     (ContinuousLinearMap.hasDerivAt_exp_smul_apply A t (show E from Y)).congr_deriv
       (ContinuousLinearMap.apply_exp_smul_apply A t _).symm
@@ -277,8 +271,9 @@ theorem tangentAd_mulInvariantExp_smul_apply_eq_self_of_lie_eq_zero {X Y : Group
   -- the operator-exponential form `tangentAd_mulInvariantExp_apply`.
   change (show E from tangentAd (I := I)
     (mulInvariantExp (I := I) (G := G) (t • X)) Y) = (show E from Y)
-  rw [tangentAd_mulInvariantExp_apply]
-  simp only [map_smul]
+  -- `ad` is linear; `A` is `adModelSpace I G X` by definition.
+  rw [tangentAd_mulInvariantExp_apply,
+    show adModelSpace I G (t • X) = t • A from (adModelSpace I G).map_smul t X]
   -- Re-expose the definitionally equal model representatives so that the eigenvector identity
   -- for the operator exponential matches this tangent-Lie-algebra goal; `Y` is an eigenvector of
   -- `A` with eigenvalue `0`.
@@ -355,11 +350,8 @@ theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad
     (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)
         ).toContinuousLinearEquiv.conjContinuousAlgEquiv
         (LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) =
-      (Module.End.toContinuousLinearMap E)
-        ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-          (LieAlgebra.ad ℝ (GroupLieAlgebra I G)
-            (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-              BoundarylessManifold.isInteriorPoint X))) := by
+      adModelSpace I G (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint X) := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
@@ -399,9 +391,7 @@ theorem _root_.LeftInvariantDerivation.Ad_lieExp (X : LeftInvariantDerivation I 
   let ε := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   -- The tangent-level operator `ad (ε X)`, read on the model space `E`.
-  let A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) (ε X)))
+  let A := adModelSpace I G (ε X)
   have had : e.toContinuousLinearEquiv.conjContinuousAlgEquiv (LinearMap.toContinuousLinearMap
       (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) = A :=
     leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad X

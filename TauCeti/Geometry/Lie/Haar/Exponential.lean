@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Analytic
+import TauCeti.Geometry.Lie.Adjoint.ContinuousAut
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
 import TauCeti.Geometry.Lie.Functor
@@ -96,7 +97,7 @@ field are in `TauCeti.Geometry.Lie.Haar.LocalField`.
 * `TauCeti.coe_modularCharacter_eq_abs_det_tangentAd` and
   `TauCeti.isMulRightInvariant_iff_abs_det_tangentAd_eq_one`: the modular character of `G` is
   `g ↦ |det Ad g|`, and `G` is unimodular if and only if it is trivial.
-* `TauCeti.abs_det_tangentAd_of_isMulRightInvariant` and
+* `TauCeti.abs_det_tangentAd_eq_one_of_isMulRightInvariant` and
   `TauCeti.exponentialDensity_neg_of_isMulRightInvariant`: on a unimodular group,
   `|det Ad g| = 1` for every `g` and `j` is even.
 
@@ -185,11 +186,10 @@ theorem exponentialDensity_neg [T2Space G] [BoundarylessManifold I G] (x : E) :
         (Lie.tangentAd (I := I) (mulInvariantExp (I := I) (G := G) x)).toLinearEquiv.toLinearMap| *
         exponentialDensity I G x := by
   -- `Ad (exp x) = exp (ad x)`, read on the model space, which `GroupLieAlgebra I G`
-  -- is by definition, through `Lie.adModelSpace_apply`.
+  -- is by definition.
   have hdet : LinearMap.det
       (Lie.tangentAd (I := I) (mulInvariantExp (I := I) (G := G) x)).toLinearEquiv.toLinearMap =
       (NormedSpace.exp (Lie.adModelSpace I G x)).det := by
-    rw [Lie.adModelSpace_apply]
     congr 1
     exact LinearMap.ext fun y ↦ Lie.tangentAd_mulInvariantExp_apply (I := I) (G := G) x y
   rw [exponentialDensity_def, exponentialDensity_def, map_neg,
@@ -226,7 +226,7 @@ theorem riemannianJacobian_mulInvariantExp [DecidableEq ι] (b : Module.Basis ι
     have hX (v : E) : mulInvariantVectorField (I := I) v (mulInvariantExp (I := I) (G := G) x) =
         X v :=
       (mulInvariantVectorFieldEquiv_apply _ v).symm
-    rw [Lie.mfderiv_mulInvariantExp_apply, ← Lie.adModelSpace_apply, hX,
+    rw [Lie.mfderiv_mulInvariantExp_apply, hX,
       ← b.sum_repr (oneSubExpNegDivSelf ℝ (Lie.adModelSpace I G x) (b i))]
     simp only [map_sum, map_smul, hX, M, T, LinearMap.toMatrix_apply, ContinuousLinearMap.coe_coe]
   have hgram : Matrix.gram ℝ (fun i ↦
@@ -451,19 +451,10 @@ theorem coe_modularCharacter_eq_abs_det_tangentAd [IsTopologicalGroup G] [Locall
     (Measure.modularCharacter g : ℝ) =
       |LinearMap.det (Lie.tangentAd (I := I) g).toLinearEquiv.toLinearMap| := by
   borelize G
-  have hconj : ⇑(ContinuousAut.conj g) = Lie.conjDiffeomorph (I := I) (n := 1) g := by
-    ext x
-    simp
-  -- `Ad g` is by definition the differential of conjugation by `g`.
-  have hAd (v : GroupLieAlgebra I G) :
-      (ContinuousAut.conj g : G →* G).groupLieAlgebraMap I I v = Lie.tangentAd (I := I) g v := by
-    rw [Lie.tangentAd_apply, Lie.adjointContinuousLinearMap_apply,
-      MonoidHom.groupLieAlgebraMap_apply]
-    -- Both sides are values in the model space `E`, to which the tangent spaces unfold.
-    exact congrArg (fun f : G → G ↦ (mfderiv I I f 1 : E →L[ℝ] E) v) hconj
-  rw [← mulEquivHaarChar_conj, coe_mulEquivHaarChar_eq_abs_det I]
+  rw [← mulEquivHaarChar_conj, coe_mulEquivHaarChar_eq_abs_det I,
+    Lie.groupLieAlgebraMap_continuousAutConj]
   exact congrArg (fun T : GroupLieAlgebra I G →ₗ[ℝ] GroupLieAlgebra I G ↦ |LinearMap.det T|)
-    (LinearMap.ext hAd)
+    (LinearMap.ext fun v ↦ (Lie.tangentAd_apply g v).symm)
 
 variable (I) in
 /-- **Unimodularity.** A left Haar measure on a real Lie group is right invariant if and only if
@@ -480,7 +471,7 @@ theorem isMulRightInvariant_iff_abs_det_tangentAd_eq_one [MeasurableSpace G] [Bo
 
 /-- On a unimodular group, that is, one with a right-invariant left Haar measure, the adjoint
 action of every element has determinant of absolute value `1`. -/
-theorem abs_det_tangentAd_of_isMulRightInvariant [MeasurableSpace G] [BorelSpace G]
+theorem abs_det_tangentAd_eq_one_of_isMulRightInvariant [MeasurableSpace G] [BorelSpace G]
     (μ : Measure G) [μ.IsHaarMeasure] [μ.IsMulRightInvariant] (g : G) :
     |LinearMap.det (Lie.tangentAd (I := I) g).toLinearEquiv.toLinearMap| = 1 :=
   (isMulRightInvariant_iff_abs_det_tangentAd_eq_one I μ).1 inferInstance g
@@ -492,7 +483,7 @@ theorem exponentialDensity_neg_of_isMulRightInvariant [MeasurableSpace G] [Borel
     exponentialDensity I G (-x) = exponentialDensity I G x := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
-  rw [exponentialDensity_neg, abs_det_tangentAd_of_isMulRightInvariant μ, one_mul]
+  rw [exponentialDensity_neg, abs_det_tangentAd_eq_one_of_isMulRightInvariant μ, one_mul]
 
 end ModularCharacter
 
