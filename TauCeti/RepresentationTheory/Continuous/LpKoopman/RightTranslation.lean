@@ -34,6 +34,7 @@ decomposition automorphic forms appear.
 
 * `TauCeti.coeFn_lpRightTranslation`: `R(g) u` is represented by `x ↦ u (x g)`.
 * `TauCeti.isUnitary_lpRightTranslation`: it is unitary for `p = 2`.
+* `TauCeti.mem_invariants_lpRightTranslation_iff`: the invariant vectors.
 * `TauCeti.continuous_lpRightTranslation_apply`: it is strongly continuous for `p < ∞`.
 -/
 
@@ -88,6 +89,24 @@ theorem norm_lpRightTranslation_apply (g : G) (u : Lp E p ν) :
 theorem isUnitary_lpRightTranslation {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] : (lpRightTranslation G 𝕜 E 2 ν).IsUnitary :=
   (ContRepresentation.isUnitary_iff_norm_map _).2 norm_lpRightTranslation_apply
+
+/-- For a right action of a group and a Hilbert space `E`, the operator `star` of right translation
+by `g` on `L²(X, ν; E)` is right translation by `g⁻¹`. -/
+@[simp]
+theorem star_lpRightTranslation {G 𝕜 E : Type*} [Group G] [MulAction Gᵐᵒᵖ X]
+    [MeasurableConstSMul Gᵐᵒᵖ X] [SMulInvariantMeasure Gᵐᵒᵖ X ν] [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] (g : G) :
+    star (lpRightTranslation G 𝕜 E 2 ν g) = lpRightTranslation G 𝕜 E 2 ν g⁻¹ :=
+  isUnitary_lpRightTranslation.star_eq_inv g
+
+/-- **The invariants of right translation.** A class `u ∈ Lᵖ` is fixed by every `R(g)` exactly when
+`u (op g • x) = u x` for almost every `x`, for every `g`. -/
+theorem mem_invariants_lpRightTranslation_iff {u : Lp E p ν} :
+    u ∈ (lpRightTranslation G 𝕜 E p ν).invariants ↔ ∀ g : G, (fun x ↦ u (op g • x)) =ᵐ[ν] u := by
+  rw [ContRepresentation.mem_invariants]
+  refine forall_congr' fun g ↦ ?_
+  rw [Lp.ext_iff]
+  exact (coeFn_lpRightTranslation g u).congr_left
 
 section Topology
 

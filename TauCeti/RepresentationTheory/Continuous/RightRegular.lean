@@ -16,9 +16,10 @@ import TauCeti.MeasureTheory.Function.L2Space
 Parallel to `MeasureTheory.Measure.leftRegular`, this file defines the right regular representation
 `MeasureTheory.Measure.rightRegular` (`(ρ g f) x = f (x * g)`) on `Lᵖ(G, E)` for any right-invariant
 measure `μ`: the right translation representation `TauCeti.lpRightTranslation` for the action of `G`
-on itself by right multiplication. This single construction unifies compact-group Peter–Weyl theory
-(via `(haarProb G).rightRegular`) with discrete group von Neumann algebras (where
-`(Measure.count : Measure Γ).rightRegular` generates the commutant `R(Γ) = L(Γ)'`).
+on itself by right multiplication (`rightRegular_eq_lpRightTranslation`). This single construction
+unifies compact-group Peter–Weyl theory (via `(haarProb G).rightRegular`) with discrete group von
+Neumann algebras (where `(Measure.count : Measure Γ).rightRegular` generates the commutant
+`R(Γ) = L(Γ)'`).
 
 We prove unitarity and `star` on `L²(G, E)` (`isUnitary_rightRegular`, `star_rightRegular`), the
 matrix coefficients `⟪w, ρ g z⟫ = ∫ x, z (x * g) * conj (w x)` of square integrable scalar
@@ -48,11 +49,17 @@ the element `g` acts by `f ↦ (x ↦ f (x * g))`. -/
 noncomputable def rightRegular : ContRepresentation 𝕜 G (Lp E p μ) :=
   lpRightTranslation G 𝕜 E p μ
 
+/-- The right regular representation is the right translation representation of the action of `G` on
+itself by right multiplication. -/
+theorem rightRegular_eq_lpRightTranslation :
+    μ.rightRegular 𝕜 E p = lpRightTranslation G 𝕜 E p μ :=
+  (rfl)
+
 /-- Right translation on `Lᵖ(G, E)`, unfolded to `Lp.compMeasurePreserving`. -/
 theorem rightRegular_apply (g : G) (f : Lp E p μ) :
     μ.rightRegular 𝕜 E p g f =
       Lp.compMeasurePreserving (· * g) (measurePreserving_mul_right μ g) f := by
-  simp only [rightRegular, lpRightTranslation_apply, op_smul_eq_mul]
+  simp only [rightRegular_eq_lpRightTranslation, lpRightTranslation_apply, op_smul_eq_mul]
 
 /-- Right translation on `Lᵖ(G, E)` is represented by right translation of functions. -/
 theorem coeFn_rightRegular (g : G) (f : Lp E p μ) :
@@ -72,21 +79,22 @@ theorem rightRegular_toLp [TopologicalSpace G] [ContinuousMul G] [CompactSpace G
 
 /-- Right translation preserves the `Lᵖ` norm. -/
 @[simp]
-theorem norm_rightRegular_apply (g : G) (f : Lp E p μ) : ‖μ.rightRegular 𝕜 E p g f‖ = ‖f‖ :=
-  norm_lpRightTranslation_apply g f
+theorem norm_rightRegular_apply (g : G) (f : Lp E p μ) : ‖μ.rightRegular 𝕜 E p g f‖ = ‖f‖ := by
+  rw [rightRegular_eq_lpRightTranslation, norm_lpRightTranslation_apply]
 
 /-- **The right regular representation on `L²(G, E)` is unitary.** -/
 theorem isUnitary_rightRegular {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] : (μ.rightRegular 𝕜 E 2).IsUnitary :=
-  isUnitary_lpRightTranslation
+    [InnerProductSpace 𝕜 E] : (μ.rightRegular 𝕜 E 2).IsUnitary := by
+  rw [rightRegular_eq_lpRightTranslation]
+  exact isUnitary_lpRightTranslation
 
 /-- On a Hilbert space `E`, the operator `star` of right translation by `g` is right translation by
 `g⁻¹`. -/
 @[simp]
 theorem star_rightRegular {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
     [CompleteSpace E] (g : G) :
-    star (μ.rightRegular 𝕜 E 2 g) = μ.rightRegular 𝕜 E 2 g⁻¹ :=
-  (isUnitary_rightRegular μ).star_eq_inv g
+    star (μ.rightRegular 𝕜 E 2 g) = μ.rightRegular 𝕜 E 2 g⁻¹ := by
+  simp only [rightRegular_eq_lpRightTranslation, star_lpRightTranslation]
 
 /-- The `L²` inner product of `w` with the right translate of `z` by `g`, for square integrable
 scalar functions `w` and `z`: `⟪w, ρ g z⟫ = ∫ x, z (x * g) * conj (w x)`. -/
@@ -102,8 +110,9 @@ measure that is inner regular with respect to compact sets on sets of finite mea
 map `g ↦ ρ g f` is continuous. -/
 theorem continuous_rightRegular_apply [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
     [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] (hp : p ≠ ∞) (f : Lp E p μ) :
-    Continuous fun g : G => μ.rightRegular 𝕜 E p g f :=
-  continuous_lpRightTranslation_apply hp f
+    Continuous fun g : G => μ.rightRegular 𝕜 E p g f := by
+  rw [rightRegular_eq_lpRightTranslation]
+  exact continuous_lpRightTranslation_apply hp f
 
 /-- For a bi-invariant measure, every left regular operator commutes with every right regular
 operator. -/
