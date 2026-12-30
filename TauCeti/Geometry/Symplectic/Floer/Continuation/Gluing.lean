@@ -15,7 +15,6 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Pregluing
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
 import TauCeti.Order.Filter.Group
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift

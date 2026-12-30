@@ -53,10 +53,9 @@ every angle `t ∈ [0, c]` within `[0, c]`, to `L t` for a `c`-periodic `L`, the
 every angle `t ∈ ℝ` (`TauCeti.tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc`). A
 property of the points `(a, t)` which is `c`-periodic in `t` and holds eventually near every
 `(a, t)` with `t ∈ [0, c]`, as `a` runs along `l`, eventually holds for all `t` at once
-(`TauCeti.eventually_forall_of_periodic_of_forall_eventually_prod_nhds`). Likewise an estimate
-`‖f (a, t) - g t‖ ≤ b a`, with `f` and `g` both `c`-periodic in `t`, that eventually holds for all
-`t ∈ [0, c]` eventually holds for all `t` (`TauCeti.`
-`eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc`). If `f (a, t)` converges to
+(`TauCeti.eventually_forall_of_periodic_of_forall_eventually_prod_nhds`). Likewise such a
+property that eventually holds for all `t ∈ [0, c]` eventually holds for all `t`
+(`TauCeti.eventually_forall_of_periodic_of_forall_mem_Icc`). If `f (a, t)` converges to
 `L t` at every angle `t ∈ [0, c]` within `[0, c]`, for any `L`, then eventually along `l` the points
 `(t, f (a, t))` of `AddCircle c × X` lie in any given open set containing the graph of `L` over
 `[0, c]`, for all angles `t` at once
@@ -282,17 +281,17 @@ theorem eventually_forall_of_periodic_of_forall_eventually_prod_nhds {c : ℝ} (
   have h := ha (toIcoMod hc 0 t) (Ico_subset_Icc_self (toIcoMod_mem_Ico' hc t))
   rwa [← self_sub_toIcoDiv_zsmul, (hp a).sub_zsmul_eq] at h
 
-/-- **Estimates in an angular variable.** Let `f : α × ℝ → W` and `g : ℝ → W` be periodic of a
-period `c > 0` in the real variable. If eventually along `l` the estimate
-`‖f (a, t) - g t‖ ≤ b a` holds at every angle `t ∈ [0, c]`, then eventually along `l` it holds at
-every angle `t ∈ ℝ`. -/
-theorem eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc {W : Type*}
-    [SeminormedAddCommGroup W] {c : ℝ} (hc : 0 < c) {f : α × ℝ → W} {g : ℝ → W} {b : α → ℝ}
-    (hf : ∀ a, Periodic (fun t ↦ f (a, t)) c) (hg : Periodic g c)
-    (h : ∀ᶠ a in l, ∀ t ∈ Icc (0 : ℝ) c, ‖f (a, t) - g t‖ ≤ b a) :
-    ∀ᶠ a in l, ∀ t, ‖f (a, t) - g t‖ ≤ b a := h.mono fun a ha t ↦ by
-  obtain ⟨t', ht', heq⟩ := ((hf a).sub hg).exists_mem_Ico₀ hc t
-  exact (congrArg norm heq).trans_le (ha t' (Ico_subset_Icc_self ht'))
+/-- **Estimates in an angular variable.** Let `p a t` be a property of `a : α` and of an angle
+`t : ℝ` which is periodic of a period `c > 0` in `t`. If eventually along `l` it holds at every
+angle `t ∈ [0, c]`, then eventually along `l` it holds at every angle `t ∈ ℝ`. The property is
+curried, so that it can be read off a hypothesis `h` such as an estimate `‖f (a, t) - g t‖ ≤ b a`.
+-/
+theorem eventually_forall_of_periodic_of_forall_mem_Icc {c : ℝ} (hc : 0 < c)
+    {p : α → ℝ → Prop} (hp : ∀ a, Periodic (p a) c)
+    (h : ∀ᶠ a in l, ∀ t ∈ Icc (0 : ℝ) c, p a t) : ∀ᶠ a in l, ∀ t, p a t :=
+  h.mono fun a ha t ↦ by
+    have h := ha (toIcoMod hc 0 t) (Ico_subset_Icc_self (toIcoMod_mem_Ico' hc t))
+    rwa [← self_sub_toIcoDiv_zsmul, (hp a).sub_zsmul_eq] at h
 
 /-- **Uniform closeness to the graph of a limit.** Let `f : α × ℝ → X` be periodic of a period
 `c > 0` in the real variable. If at every angle `t ∈ [0, c]` it converges along `l`, within

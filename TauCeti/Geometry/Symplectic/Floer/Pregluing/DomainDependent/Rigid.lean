@@ -128,12 +128,14 @@ theorem exists_pos_eventually_exists_forall_ae_floer_preglue_add_iff_of_eventual
   -- By periodicity the exponential bounds hold for all `t`.
   have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) 1 :=
     fun t ↦ by simp only [hHp t, hxp t]
-  replace hux := eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc one_pos hup hxp hux
-  replace hvx := eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc one_pos hvp hxp hvx
-  replace hdux := eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc one_pos
-    (fderiv_add_snd_of_periodic_snd hup) hgp hdux
-  replace hdvx := eventually_forall_norm_sub_le_of_periodic_of_forall_mem_Icc one_pos
-    (fderiv_add_snd_of_periodic_snd hvp) hgp hdvx
+  replace hux := eventually_forall_of_periodic_of_forall_mem_Icc one_pos
+    (fun s t ↦ by simp only [hup s t, hxp t]) hux
+  replace hvx := eventually_forall_of_periodic_of_forall_mem_Icc one_pos
+    (fun s t ↦ by simp only [hvp s t, hxp t]) hvx
+  replace hdux := eventually_forall_of_periodic_of_forall_mem_Icc one_pos
+    (fun s t ↦ by simp only [fderiv_add_snd_of_periodic_snd hup s t, hgp t]) hdux
+  replace hdvx := eventually_forall_of_periodic_of_forall_mem_Icc one_pos
+    (fun s t ↦ by simp only [fderiv_add_snd_of_periodic_snd hvp s t, hgp t]) hdvx
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq
     hp hpt hJp hHp hx hxp hu hv hκ hux hdux hvx hdvx hJu hKsu hKtu hJv hKsv hKtv hdu hdv hgu hgv
     huF hvF hQu hQv huB hvB hJuC hJvC hJu'K hJv'K hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
