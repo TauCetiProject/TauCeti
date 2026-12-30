@@ -15,6 +15,9 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
+import TauCeti.Geometry.Manifold.SmoothEmbedding.PartialDiffeomorph
 import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
@@ -51,6 +54,10 @@ which are defined for real manifolds.
   (`TauCeti.Foliation.isCompleteTransversal_ofSubmodule_comp_subtypeVal_iff`). For the horizontal
   lines of `ℝ²`, the vertical axis is thus a complete transversal and the segment `{0} × (0, 1)` a
   transversal that is not complete.
+* Transverse slices `v ↦ φ.symm (p, v)` of a foliation chart are transversals
+  (`TauCeti.Foliation.IsFoliationChart.isTransversal_slice`), so on a finite-dimensional
+  boundaryless foliated manifold every point lies on a transversal
+  (`TauCeti.Foliation.exists_isTransversal`).
 * More generally every affine map `z ↦ c + L z`, with `L` injective and with range complementary
   to `S`, is a transversal (`TauCeti.Foliation.isTransversal_ofSubmodule_const_add`); for the lines
   of slope `θ` in `ℝ²` this makes every vertical line `{c} × ℝ` a transversal
@@ -264,6 +271,59 @@ theorem IsFoliationChart.germ_eq_of_eventually_snd_eq [FiniteDimensional ℝ G]
   filter_upwards [he, hh hW, hg (hbase ▸ hW)] with z he hhz hgz
   exact hinj hhz hgz he
 
+/-- **Transverse slices of a foliation chart are transversals.** In a `C^m` foliation chart `φ`
+of `F` (`m ≠ 0`) on a boundaryless `C^m` manifold, fixing the horizontal coordinate `p` on an open
+subset `U` of transverse coordinates with `{p} × U ⊆ φ.target` gives a `C^m` transversal
+`v ↦ φ.symm (p, v)`. -/
+theorem IsFoliationChart.isTransversal_slice [I.Boundaryless] [IsManifold I m M]
+    (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) (p : P) (U : TopologicalSpace.Opens Q)
+    (hU : ∀ v : U, (p, v.val) ∈ φ.target) :
+    F.IsTransversal 𝓘(ℝ, Q) m (fun v : U ↦ φ.symm (p, v.val)) := by
+  let τ : (P × Q) ≃ₘ^m⟮𝓘(ℝ, P × Q), 𝓘(ℝ, P × Q)⟯ (P × Q) :=
+    { toFun := fun x ↦ (p, 0) + x
+      invFun := fun x ↦ x - (p, 0)
+      left_inv := fun x ↦ add_sub_cancel_left (p, 0) x
+      right_inv := fun x ↦ by dsimp only; abel
+      contMDiff_toFun := (contDiff_const.add contDiff_id).contMDiff
+      contMDiff_invFun := (contDiff_id.sub contDiff_const).contMDiff }
+  have hinr : Manifold.IsSmoothEmbedding 𝓘(ℝ, Q) 𝓘(ℝ, P × Q) m (ContinuousLinearMap.inr ℝ P Q) :=
+    ContinuousLinearMap.HasLeftInverse.isSmoothEmbedding
+      ⟨ContinuousLinearMap.snd ℝ P Q, fun _ ↦ rfl⟩
+  have hslice : Manifold.IsSmoothEmbedding 𝓘(ℝ, Q) 𝓘(ℝ, P × Q) m (fun v : U ↦ (p, v.val)) := by
+    have hτ (x : P × Q) : τ x = (p, 0) + x := rfl
+    have hfun : (τ ∘ ContinuousLinearMap.inr ℝ P Q) ∘ (Subtype.val : U → Q) =
+        fun v : U ↦ (p, v.val) := funext fun v ↦ by
+      simp only [Function.comp_apply, hτ, ContinuousLinearMap.inr_apply, Prod.mk_add_mk,
+        add_zero, zero_add]
+    exact hfun ▸ (isSmoothEmbedding_diffeomorph_comp hinr τ).comp_subtypeVal U
+  refine ⟨φ.symm.isSmoothEmbedding_comp hslice hm hU, fun v ↦ ?_⟩
+  have hy : φ.symm (p, v.val) ∈ φ.source := φ.map_target (hU v)
+  let dφ := mfderiv I 𝓘(ℝ, P × Q) φ (φ.symm (p, v.val))
+  have hcomp (q : Q) : dφ (mfderiv 𝓘(ℝ, Q) I (fun v : U ↦ φ.symm (p, v.val)) v q) = (0, q) := by
+    have hhd : HasFDerivAt (Prod.mk p) (ContinuousLinearMap.inr ℝ P Q) v.val :=
+      (hasFDerivAt_const (𝕜 := ℝ) p v.val).prodMk (hasFDerivAt_id (𝕜 := ℝ) v.val)
+    have h2 := mfderiv_comp v.val (φ.symm.mdifferentiableAt hm (hU v))
+      hhd.hasMFDerivAt.mdifferentiableAt
+    rw [hhd.hasMFDerivAt.mfderiv] at h2
+    have hsub := Manifold.mfderiv_comp_subtype_val_apply (I := I) (J := 𝓘(ℝ, Q)) (U := U)
+      (f := (φ.symm : P × Q → M) ∘ Prod.mk p) (x := v) q
+    rw [show (fun v : U ↦ φ.symm (p, v.val)) = ((φ.symm : P × Q → M) ∘ Prod.mk p) ∘ Subtype.val
+      from rfl, hsub, h2]
+    exact φ.mfderiv_apply_mfderiv_symm_apply hm (hU v) ((0 : P), q)
+  constructor
+  · refine Submodule.disjoint_def.2 fun u ⟨q, hq⟩ hu ↦ ?_
+    have h0 : (dφ u : P × Q).2 = 0 := (hφ.mem_distribution_iff hm hy).1 hu
+    have hq0 : q = 0 := (congrArg Prod.snd (hq ▸ hcomp q)).symm.trans h0
+    rw [← hq, hq0, map_zero]
+  · rw [codisjoint_iff, eq_top_iff]
+    intro u _
+    set q : Q := (dφ u : P × Q).2
+    set w := mfderiv 𝓘(ℝ, Q) I (fun v : U ↦ φ.symm (p, v.val)) v q
+    refine Submodule.mem_sup.2 ⟨w, LinearMap.mem_range_self _ q, u - w, ?_, add_sub_cancel w u⟩
+    refine (hφ.mem_distribution_iff hm hy).2 ?_
+    rw [map_sub]
+    exact sub_eq_zero.2 (congrArg Prod.snd (hcomp q)).symm
+
 end FoliationChart
 
 section Real
@@ -300,6 +360,26 @@ theorem IsTransversal.isCompleteTransversal_iff_iUnion_leaf_eq_univ
 theorem IsCompleteTransversal.of_le {m' : ℕ∞ω} (h : F.IsCompleteTransversal J m ι)
     (hm : m' ≤ m) : F.IsCompleteTransversal J m' ι :=
   ⟨h.toIsTransversal.of_le hm, h.exists_mem_leaf⟩
+
+/-- **Transversals exist through every point.** On a manifold modelled on a finite-dimensional
+real space without boundary, every point `x` lies on a `C^m` transversal (`1 ≤ m ≤ n`) modelled on
+an open subset of any space `Q` whose dimension is the codimension of `F`. -/
+theorem exists_isTransversal [FiniteDimensional ℝ E] [I.Boundaryless]
+    {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q] [FiniteDimensional ℝ Q]
+    (F : Foliation I n M k) {m : ℕ∞} (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) ≤ n)
+    (hQ : k + finrank ℝ Q = finrank ℝ E) (x : M) :
+    ∃ (U : TopologicalSpace.Opens Q) (ι : U → M) (z : U),
+      F.IsTransversal 𝓘(ℝ, Q) m ι ∧ ι z = x := by
+  have : IsManifold I m M := .of_le (n := n + 1) (hmn.trans le_self_add)
+  have hm0 : (m : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hm : (1 : ℕ∞ω) ≤ m)).ne'
+  obtain ⟨φ, -, hφ, hx, -⟩ := F.exists_isFoliationChart (P := Fin k → ℝ) (Q := Q) hm hmn
+    (finrank_fin_fun ℝ) (by simpa [finrank_fin_fun] using hQ) x
+  let U : TopologicalSpace.Opens Q :=
+    ⟨{v | ((φ x).1, v) ∈ φ.target}, φ.open_target.preimage (continuous_const.prodMk continuous_id)⟩
+  refine ⟨U, fun v : U ↦ φ.symm ((φ x).1, v.val),
+    ⟨(φ x).2, show ((φ x).1, (φ x).2) ∈ φ.target from φ.map_source hx⟩,
+    hφ.isTransversal_slice hm0 _ U (fun v ↦ v.property), ?_⟩
+  exact φ.left_inv hx
 
 section ofSubmodule
 
