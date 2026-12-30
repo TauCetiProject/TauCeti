@@ -181,6 +181,22 @@ theorem commute_label_of_direction_eq (W' : DirectedWall (d := d) h H)
   · simpa only [LinearMap.mem_ker, h.realCharacter_apply, Int.cast_eq_zero] using hn
   · simpa only [LinearMap.mem_ker, h.realCharacter_apply, Int.cast_eq_zero] using hn'
 
+/-- A wall is a full hyperplane if its support is an entire level set of its real normal. -/
+def IsFullHyperplane : Prop := ∃ b, W.support = {v | h.realCharacter W.normal v = b}
+
+/-- A full hyperplane is supported on a level set of its real normal. -/
+theorem isFullHyperplane_iff :
+    W.IsFullHyperplane ↔ ∃ b, W.support = {v | h.realCharacter W.normal v = b} := (Iff.rfl)
+
+variable {W} in
+/-- Full hyperplanes are incoming, because the degree direction is tangent to them. -/
+theorem IsFullHyperplane.incoming (hW : W.IsFullHyperplane) : W.Incoming := by
+  obtain ⟨b, hb⟩ := hW
+  rw [incoming_iff, hb]
+  intro x hx t _
+  simp only [Set.mem_ofPred_eq] at hx ⊢
+  simp [hx, W.normal_direction]
+
 /-- Translate a wall in the ambient space, carrying its coorientation and label along. -/
 def translate (a : V) : DirectedWall (d := d) h H where
   normal := W.normal
@@ -284,15 +300,18 @@ theorem ofAffineHyperplane_label (hm : m ≠ 0) (hw : m (ρ w.generator) = 0)
     (g : (H.restrictScalars ℚ).wallGroup d w m) :
     (ofAffineHyperplane h H m hm c w hw g).label = g := (rfl)
 
+/-- The wall supported on a full affine hyperplane is a full hyperplane. -/
+@[simp]
+theorem isFullHyperplane_ofAffineHyperplane (hm : m ≠ 0) (hw : m (ρ w.generator) = 0)
+    (g : (H.restrictScalars ℚ).wallGroup d w m) :
+    (ofAffineHyperplane h H m hm c w hw g).IsFullHyperplane := ⟨c, rfl⟩
+
 /-- A full affine hyperplane with a tangent degree is incoming. -/
 @[simp]
 theorem incoming_ofAffineHyperplane (m : Λ →+ ℤ) (hm : m ≠ 0) (c : ℝ) (w : SupportedRay d)
     (hw : m (ρ w.generator) = 0) (g : (H.restrictScalars ℚ).wallGroup d w m) :
-    (ofAffineHyperplane h H m hm c w hw g).Incoming := by
-  rw [incoming_iff]
-  intro x hx t _
-  simp only [ofAffineHyperplane_support, Set.mem_ofPred_eq] at hx ⊢
-  simp [hx, hw]
+    (ofAffineHyperplane h H m hm c w hw g).Incoming :=
+  (isFullHyperplane_ofAffineHyperplane hm hw g).incoming
 
 end DirectedWall
 

@@ -85,7 +85,7 @@ hyperplanes, a correction stage of index `k + 1` extends to one of index `k + 2`
 finitely many walls with pure birth logarithms of order `k + 1`. -/
 theorem IsCorrectionStage.exists_succ [Module.Free ℤ Γ] {k : ℕ}
     {F : DirectedDiagram (d := d) h H (ι ⊕ κ)} (hF : D.IsCorrectionStage (k + 1) F)
-    (hfull : ∀ j, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b}) :
+    (hfull : ∀ j, (D.wall j).IsFullHyperplane) :
     ∃ (n : ℕ) (G : DirectedDiagram (d := d) h H (ι ⊕ (κ ⊕ Fin n))),
       D.IsCorrectionStage (k + 2) G ∧
         (∀ j, G.wall (.inr (.inl j)) = F.wall (.inr j)) ∧

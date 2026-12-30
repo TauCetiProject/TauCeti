@@ -64,6 +64,11 @@ def map : DirectedDiagram (d := d) h H' ι where
 @[simp]
 theorem map_wall (j : ι) : (D.map f hf).wall j = (D.wall j).map f hf := (rfl)
 
+/-- Changing coefficients keeps the full hyperplanes among the walls of a diagram. -/
+theorem isFullHyperplane_map_wall {j : ι} (hj : (D.wall j).IsFullHyperplane) :
+    ((D.map f hf).wall j).IsFullHyperplane := by
+  rwa [map_wall, DirectedWall.isFullHyperplane_map_iff]
+
 /-- The identity on coefficients fixes every indexed diagram. -/
 @[simp]
 theorem map_id : D.map (GradedLieHom.id ℒ) (fun _ _ _ hx => by simpa using hx) = D := by

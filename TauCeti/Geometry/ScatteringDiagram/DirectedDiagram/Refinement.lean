@@ -31,7 +31,10 @@ every cutoff and globally (`DirectedDiagram.Refinement.isLevelConsistent_iff`,
 equivalent to their refinements (`DirectedDiagram.Refinement.levelTransportEquiv`,
 `DirectedDiagram.Refinement.transportEquiv`). Reindexing along an equivalence is a refinement
 (`DirectedDiagram.Refinement.ofEquiv`); in particular, consistency of an iterated disjoint union
-does not depend on its bracketing (`DirectedDiagram.isLevelConsistent_sum_assoc`).
+does not depend on its bracketing (`DirectedDiagram.isLevelConsistent_sum_assoc`). So is the
+omission of walls with identity labels (`DirectedDiagram.Refinement.ofEmbedding`), and every
+diagram has a refinement indexed by a countable type
+(`DirectedDiagram.exists_countable_refinement`).
 
 ## Attribution
 
@@ -86,19 +89,33 @@ structure Refinement {ι κ : Type*} (D : DirectedDiagram (d := d) h H ι)
 
 namespace Refinement
 
-/-- Reindexing the walls along an equivalence is a refinement. -/
-def ofEquiv {ι κ : Type*} {D : DirectedDiagram (d := d) h H ι}
-    {E : DirectedDiagram (d := d) h H κ} (σ : κ ≃ ι) (hσ : ∀ j, E.wall j = D.wall (σ j)) :
-    D.Refinement E where
+/-- Selecting walls along an index embedding is a refinement when every omitted wall carries the
+identity label. -/
+def ofEmbedding {ι κ : Type*} {D : DirectedDiagram (d := d) h H ι}
+    {E : DirectedDiagram (d := d) h H κ} (σ : κ ↪ ι) (hσ : ∀ j, E.wall j = D.wall (σ j))
+    (hrange : ∀ a, (D.wall a).label ≠ 1 → a ∈ range σ) : D.Refinement E where
   assign j := σ j.val
   ray_eq j := by rw [hσ]
   normal_eq j := by rw [hσ]
   label_eq j := by rw [hσ]
   support_subset j := by rw [hσ]
-  support_subset_iUnion a ha _ hz := mem_iUnion₂.mpr
-    ⟨⟨σ.symm a, by rwa [hσ, σ.apply_symm_apply]⟩, by simp, by rwa [hσ, σ.apply_symm_apply]⟩
+  support_subset_iUnion a ha z hz := by
+    obtain ⟨j, rfl⟩ := hrange a ha
+    exact mem_iUnion₂.mpr ⟨⟨j, by rwa [hσ]⟩, by simp, by rwa [hσ]⟩
   pairwiseDisjoint_intrinsicInterior _ _ hj₁ _ hj₂ hne :=
     (hne (Subtype.ext (σ.injective (hj₁.trans hj₂.symm)))).elim
+
+@[simp]
+theorem ofEmbedding_assign {ι κ : Type*} {D : DirectedDiagram (d := d) h H ι}
+    {E : DirectedDiagram (d := d) h H κ} (σ : κ ↪ ι) (hσ : ∀ j, E.wall j = D.wall (σ j))
+    (hrange : ∀ a, (D.wall a).label ≠ 1 → a ∈ range σ) (j : {j : κ // (E.wall j).label ≠ 1}) :
+    (ofEmbedding σ hσ hrange).assign j = σ j.val := (rfl)
+
+/-- Reindexing the walls along an equivalence is a refinement. -/
+def ofEquiv {ι κ : Type*} {D : DirectedDiagram (d := d) h H ι}
+    {E : DirectedDiagram (d := d) h H κ} (σ : κ ≃ ι) (hσ : ∀ j, E.wall j = D.wall (σ j)) :
+    D.Refinement E :=
+  ofEmbedding σ.toEmbedding hσ fun a _ => σ.surjective a
 
 @[simp]
 theorem ofEquiv_assign {ι κ : Type*} {D : DirectedDiagram (d := d) h H ι}
@@ -243,6 +260,28 @@ theorem isConsistent_iff : D.IsConsistent ↔ E.IsConsistent := by
 end Transport
 
 end Refinement
+
+/-- The walls with nonidentity labels are countable in number, because finitely many are active at
+each order. Discarding the others refines any directed diagram to one indexed by a countable type
+in the lowest universe. -/
+theorem exists_countable_refinement {ι : Type*} (D : DirectedDiagram (d := d) h H ι) :
+    ∃ (κ : Type) (_ : Countable κ) (E : DirectedDiagram (d := d) h H κ),
+      Nonempty (D.Refinement E) := by
+  let s : Set ι := {j | (D.wall j).label ≠ 1}
+  have hs : s.Countable := by
+    refine (countable_iUnion fun k => (Set.toFinite (D.active k)).countable).mono fun j hj => ?_
+    by_contra hinactive
+    simp only [mem_iUnion, mem_active, not_exists, not_not] at hinactive
+    exact hj (CompletedGroup.ext fun k => (hinactive k).trans (map_one _).symm)
+  have := hs.to_subtype
+  obtain ⟨f, hf⟩ := exists_injective_nat s
+  let σ : range f ↪ ι :=
+    (Equiv.ofInjective f hf).symm.toEmbedding.trans (Function.Embedding.subtype (· ∈ s))
+  refine ⟨range f, inferInstance,
+    { wall := fun j => D.wall (σ j)
+      finite_active := fun k => (D.finite_active k).preimage σ.injective.injOn },
+    ⟨.ofEmbedding σ (fun _ => rfl) fun a ha => ⟨Equiv.ofInjective f hf ⟨a, ha⟩, ?_⟩⟩⟩
+  simp [σ]
 
 /-- Consistency at order `k` of an iterated disjoint union does not depend on its bracketing. -/
 theorem isLevelConsistent_sum_assoc {ι κ μ : Type*} (D : DirectedDiagram (d := d) h H ι)

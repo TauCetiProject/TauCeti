@@ -89,12 +89,18 @@ theorem truncationMap_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Se
   simpa only [Function.comp_apply, projectedLabel] using
     BCHGroup.truncationMap_projection d (fun n => (ℒ n).restrictScalars ℚ) hkl (F a).label
 
-/-- Masking a projected label family preserves commutation on equal affine spans. -/
-theorem commute_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι) (k : ℕ)
+/-- Selecting a disjoint union of walls multiplies the two masked label families. -/
+theorem subsetLabel_union (F : ι → DirectedWall (d := d) h H) {s t : Set ι} (hst : Disjoint s t)
+    (k : ℕ) :
+    subsetLabel F (s ∪ t) k = fun j => subsetLabel F s k j * subsetLabel F t k j :=
+  mulIndicator_union_of_disjoint hst (projectedLabel F k)
+
+/-- Two masks of one projected label family commute on equal affine spans. -/
+theorem commute_subsetLabel_subsetLabel (F : ι → DirectedWall (d := d) h H) (s t : Set ι) (k : ℕ)
     (j j' : ι) (he : affineSpan ℝ (F j).support = affineSpan ℝ (F j').support) :
-    Commute (subsetLabel F s k j) (subsetLabel F s k j') := by
+    Commute (subsetLabel F s k j) (subsetLabel F t k j') := by
   by_cases hj : j ∈ s
-  · by_cases hj' : j' ∈ s
+  · by_cases hj' : j' ∈ t
     · simp only [subsetLabel_of_mem _ _ hj, subsetLabel_of_mem _ _ hj']
       exact ((F j).commute_label_of_direction_eq (F j') (congrArg AffineSubspace.direction he)).map
         (projection k)
@@ -102,6 +108,12 @@ theorem commute_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι) 
       exact Commute.one_right _
   · rw [subsetLabel_of_notMem _ _ hj]
     exact Commute.one_left _
+
+/-- Masking a projected label family preserves commutation on equal affine spans. -/
+theorem commute_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι) (k : ℕ)
+    (j j' : ι) (he : affineSpan ℝ (F j).support = affineSpan ℝ (F j').support) :
+    Commute (subsetLabel F s k j) (subsetLabel F s k j') :=
+  commute_subsetLabel_subsetLabel F s s k j j' he
 
 variable (D : DirectedDiagram (d := d) h H ι)
 

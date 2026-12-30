@@ -64,6 +64,10 @@ def image : DirectedDiagram (d := d') h' H' ι where
       DirectedWallSpaces.CoordinateChange.completedEquiv_apply] using
       (E.restrictScalars ℚ).gradedLieHom.hasFiniteSupport_completedMap D.finite_active
 @[simp] theorem image_wall (j : ι) : (D.image e E hE).wall j = (D.wall j).image e E hE := (rfl)
+/-- Coordinate changes keep the full hyperplanes among the walls of a diagram. -/
+theorem isFullHyperplane_image_wall {j : ι} (hj : (D.wall j).IsFullHyperplane) :
+    ((D.image e E hE).wall j).IsFullHyperplane := by
+  rwa [image_wall, DirectedWall.isFullHyperplane_image_iff]
 @[simp] theorem image_refl :
     D.image (Toric.IntegralAffineEquiv.refl h) (DirectedWallSpaces.CoordinateChange.refl d H)
       (by simp) = D := by apply DirectedDiagram.ext; funext j; simp
