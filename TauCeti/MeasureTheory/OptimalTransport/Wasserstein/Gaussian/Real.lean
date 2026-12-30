@@ -25,7 +25,8 @@ A real Gaussian law `N(m, v)` has finite moments of every finite order. So it li
 finite-moment component of the `p`-Wasserstein distance for every finite `p`: by
 `TauCeti.hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment`, a probability law on `ℝ`
 is at finite `W_p`-distance from `N(m, v)` exactly when it has a finite `p`-th moment. For the law
-of a random variable `X` this says that `X` is in `Lᵖ`, so for `p = 1` that `X` is integrable.
+of a random variable `X` this says that `X` is in `Lᵖ`, by
+`TauCeti.wassersteinEDist_map_ne_top_iff_memLp`, so for `p = 1` that `X` is integrable.
 
 The distance from `N(m, v)` to the unit mass at its mean is the mean absolute deviation, so
 `W₁(δ_m, N(m, v)) = √(2v/π)`. The distance from `N(0, v)` to the Rademacher law, with masses
@@ -42,8 +43,6 @@ bounds the distance from `N(0, v)` to any measure `μ` from below by
 
 * `TauCeti.hasFiniteMoment_gaussianReal`: a real Gaussian law has a finite `p`-th moment for every
   finite `p`.
-* `TauCeti.wassersteinEDist_map_gaussianReal_ne_top_iff`: for finite `p`, the law of `X` is at
-  finite `W_p`-distance from `N(m, v)` exactly when `X` is in `Lᵖ`.
 * `TauCeti.wassersteinEDist_dirac_gaussianReal`: `W₁(δ_m, N(m, v)) = √(2v/π)`.
 * `TauCeti.wassersteinEDist_rademacherMeasure_gaussianReal`: the `W₁`-distance from the
   Rademacher law to `N(0, v)` is `E | |X| - 1 |`.
@@ -69,19 +68,6 @@ namespace TauCeti
 theorem hasFiniteMoment_gaussianReal {p : ℝ≥0∞} (hp : p ≠ ∞) (m : ℝ) (v : ℝ≥0) :
     HasFiniteMoment p (gaussianReal m v) :=
   hasFiniteMoment_iff_memLp_id.2 (memLp_id_gaussianReal' p hp)
-
-/-- For a finite exponent `p`, the law of a random variable `X` is at finite `p`-Wasserstein
-distance from a real Gaussian law exactly when `X` is in `Lᵖ`. For `p = 1` the right side is
-integrability of `X`, by `MeasureTheory.memLp_one_iff_integrable`. -/
-theorem wassersteinEDist_map_gaussianReal_ne_top_iff {p : ℝ≥0∞} (hp : p ≠ ∞) {Ω : Type*}
-    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ}
-    (hX : AEMeasurable X P) (m : ℝ) (v : ℝ≥0) :
-    wassersteinEDist p (P.map X) (gaussianReal m v) ≠ ∞ ↔ MemLp X p P := by
-  have := (Measure.isProbabilityMeasure_map_iff hX).2 ‹_›
-  rw [wassersteinEDist_comm measurable_edist,
-    ← hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment measurable_edist
-      (hasFiniteMoment_gaussianReal hp m v), hasFiniteMoment_iff_memLp_id,
-    memLp_map_measure_iff aestronglyMeasurable_id hX, Function.id_comp]
 
 /-- The `1`-Wasserstein distance from a Gaussian law to the unit mass at its mean is its mean
 absolute deviation: `W₁(δ_m, N(m, v)) = E|X - m| = √(2v/π)`. -/
@@ -134,8 +120,8 @@ theorem wassersteinEDist_rademacherMeasure_gaussianReal_zero_one :
     integral_sub (hq _) (hq _), integral_add hx (integrable_const 1)]
   simp only [integral_const_mul, Probability.integral_max_sub_gaussianReal,
     integral_id_gaussianReal, Measure.measureReal_Ioi_eq_one_sub_cdf,
-    Probability.cdf_gaussianReal_zero_one_neg, Probability.gaussianPDFReal_zero_neg]
-  simp
+    Probability.cdf_gaussianReal_zero_one_neg, Probability.gaussianPDFReal_zero_neg,
+    integral_const, probReal_univ, smul_eq_mul]
   ring
 
 /-- Every measure `μ` on `ℝ` is at `1`-Wasserstein distance at least

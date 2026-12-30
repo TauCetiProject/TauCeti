@@ -285,7 +285,8 @@ theorem condExp_eq_and_wassersteinEDist_eq_top_of_not_integrable [IsProbabilityM
   · simp [← Pi.zero_def]
   · by_contra h
     exact hint (memLp_one_iff_integrable.1
-      ((wassersteinEDist_map_gaussianReal_ne_top_iff ENNReal.one_ne_top hW.aemeasurable 0 1).1 h))
+      ((wassersteinEDist_map_ne_top_iff_memLp hW.aemeasurable
+        (hasFiniteMoment_gaussianReal ENNReal.one_ne_top 0 1)).1 h))
 
 /-- The standard Cauchy law has no first moment, so it satisfies the hypotheses of
 `condExp_eq_and_wassersteinEDist_eq_top_of_not_integrable`. -/
