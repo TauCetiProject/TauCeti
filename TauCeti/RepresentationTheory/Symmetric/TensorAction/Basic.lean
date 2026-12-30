@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Intertwining
-public import TauCeti.Algebra.Group.Action.End
-public import TauCeti.GroupTheory.Perm.FiberSubgroup
+public import TauCeti.GroupTheory.Perm.Word
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.FactorPermutation
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -366,28 +364,6 @@ theorem repr_permTensorActionAlgHom_tensorPowerBasis (a : MonoidAlgebra R (Equiv
   rw [permTensorActionAlgHom_def, permTensorAction_def, tensorPowerBasis_def]
   convert PiTensorProduct.repr_reindexRepresentation_asAlgebraHom_piTensorProduct
     (Pi.basisFun R (Fin n)) a I J
-
-namespace TensorWord
-
-/-- Place permutations act on words by inverse precomposition. -/
-scoped instance mulAction (ι κ : Type*) : MulAction (Equiv.Perm ι) (ι → κ) :=
-  arrowAction
-
-/-- The letter at a given place of a permuted word. -/
-@[simp]
-theorem smul_apply {ι κ : Type*} (σ : Equiv.Perm ι) (I : ι → κ) (t : ι) :
-    (σ • I) t = I (σ.symm t) := by
-  simpa only [Equiv.Perm.smul_def, Equiv.Perm.inv_def] using
-    arrowAction_smul_apply σ I t
-
-/-- The stabilizer permutes the positions of each letter independently. -/
-theorem stabilizer_eq_fiberSubgroup {α ι : Type*} (I : α → ι) :
-    MulAction.stabilizer (Equiv.Perm α) I = fiberSubgroup I := by
-  ext σ
-  rw [MulAction.mem_stabilizer_iff, ← comp_symm_eq_self_iff_mem_fiberSubgroup]
-  simp only [funext_iff, smul_apply, Function.comp_apply]
-
-end TensorWord
 
 open scoped TensorWord
 

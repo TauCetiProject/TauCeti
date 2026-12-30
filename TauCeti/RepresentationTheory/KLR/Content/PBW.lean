@@ -28,7 +28,7 @@ colour type to the support of `ν` gives the result for arbitrary colour sets.
 
 public section
 
-open Sym (content)
+open Sym (content content_comp_perm)
 
 noncomputable section
 

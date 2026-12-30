@@ -41,7 +41,7 @@ ring and for all parameters.
 
 public section
 
-open Sym (content)
+open Sym (content content_comp_embedding exists_comp_eq_of_content_eq_embDomain)
 
 noncomputable section
 

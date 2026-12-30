@@ -17,7 +17,7 @@ A word with divided powers `i₁^(m₁) ⋯ i_s^(m_s)` is recorded as the list
 `[(i₁, m₁), …, (i_s, m_s)] : List (I × ℕ)`. It has `m₁ + ⋯ + m_s` strands
 (`TauCeti.dividedPowerWordLength`), content `m₁α_(i₁) + ⋯ + m_sα_(i_s)`
 (`TauCeti.dividedPowerWordContent`), and underlying colour sequence
-`i₁^(m₁) ⋯ i_s^(m_s)` with each colour repeated (`TauCeti.KLR.dividedPowerWordSequence`).
+`i₁^(m₁) ⋯ i_s^(m_s)` with each colour repeated (`TauCeti.dividedPowerWordSequence`).
 
 Its idempotent `e(i₁^(m₁) ⋯ i_s^(m_s))`
 (`TauCeti.KLR.QuiverHeckeAlgebra.dividedPowerWordIdempotent`) is the concatenation
@@ -59,51 +59,13 @@ functors, the colour set is finite.
 
 public section
 
-open Sym (content content_apply)
-
 noncomputable section
 
 open scoped TensorProduct
 
 namespace TauCeti.KLR
 
-variable {I : Type*}
-
-/-! ### Words with divided powers -/
-
-/-- The colour sequence `i₁ ⋯ i₁ ⋯ i_s ⋯ i_s` underlying the word with divided powers
-`i₁^(m₁) ⋯ i_s^(m_s)`, each colour `iₐ` repeated `mₐ` times. -/
-def dividedPowerWordSequence : (w : List (I × ℕ)) → Fin (dividedPowerWordLength w) → I
-  | [] => Fin.elim0
-  | (c, m) :: w => Fin.append (fun _ : Fin m => c) (dividedPowerWordSequence w)
-
-theorem dividedPowerWordSequence_cons (c : I) (m : ℕ) (w : List (I × ℕ)) :
-    dividedPowerWordSequence ((c, m) :: w) =
-      Fin.append (fun _ : Fin m => c) (dividedPowerWordSequence w) := (rfl)
-
-/-- The underlying sequence of a one-letter word is constant. -/
-@[simp]
-theorem dividedPowerWordSequence_singleton (c : I) (m : ℕ) :
-    dividedPowerWordSequence [(c, m)] = fun _ : Fin m => c := by
-  rw [dividedPowerWordSequence_cons,
-    Fin.append_right_nil _ _ dividedPowerWordLength_nil]
-  rfl
-
-/-- The underlying colour sequence of a word with divided powers has the content of the word. -/
-@[simp]
-theorem content_dividedPowerWordSequence (w : List (I × ℕ)) :
-    content (dividedPowerWordSequence w) = dividedPowerWordContent w := by
-  classical
-  induction w with
-  | nil =>
-    ext c
-    simp [content_apply]
-  | cons p w ih =>
-    obtain ⟨c, m⟩ := p
-    rw [dividedPowerWordContent_cons, ← ih, ← content_const]
-    exact content_append _ _
-
-variable [DecidableEq I]
+variable {I : Type*} [DecidableEq I]
 
 namespace QuiverHeckeAlgebra
 
@@ -148,8 +110,10 @@ theorem isIdempotentElem_dividedPowerWordIdempotent (w : List (I × ℕ)) :
 concatenation of `e(iᵐ)` and the sequence idempotent of `w`. -/
 theorem e_dividedPowerWordSequence_cons (c : I) (m : ℕ) (w : List (I × ℕ)) :
     e (P := P) (dividedPowerWordSequence ((c, m) :: w)) =
-      concat P m (dividedPowerWordLength w) (e (fun _ => c) ⊗ₜ[k] e (dividedPowerWordSequence w)) :=
-  (concat_e_tmul_e _ _).symm
+      concat P m (dividedPowerWordLength w)
+        (e (fun _ => c) ⊗ₜ[k] e (dividedPowerWordSequence w)) := by
+  rw [concat_e_tmul_e]
+  exact congrArg (e (P := P)) (dividedPowerWordSequence_cons c m w)
 
 /-- `e(i₁^(m₁) ⋯ i_s^(m_s))` lies under the sequence idempotent of `i₁^(m₁) ⋯ i_s^(m_s)` on the
 left. -/

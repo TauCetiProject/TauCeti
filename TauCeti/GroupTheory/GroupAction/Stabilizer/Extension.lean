@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Basic
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Extending a prescribed value along a group orbit
@@ -24,17 +25,13 @@ theorem exists_equivariant_of_stabilizer {G X Y : Type*} [Group G] [MulAction G 
     (hz : ∀ g : G, g • z = z) :
     ∃ f : X → Y, f x = y ∧ (∀ (g : G) a, f (g • a) = g • f a) ∧
       ∀ a ∉ orbit G x, f a = z := by
-  classical
-  let f (a : X) := if h : a ∈ orbit G x then h.choose • y else z
-  have act (g : G) : f (g • x) = g • y := by
-    have h := mem_orbit x g
-    have hs : h.choose • x = g • x := h.choose_spec
-    simp only [f, dite_eq_left h]
-    have hfix : g⁻¹ * h.choose ∈ stabilizer G x := by
-      rw [mem_stabilizer_iff, mul_smul, hs, inv_smul_smul]
-    have he := mem_stabilizer_iff.mp (hy hfix)
-    rwa [mul_smul, inv_smul_eq_iff] at he
-  have off (a : X) (ha : a ∉ orbit G x) : f a = z := dite_eq_right ha
+  have hfac : Function.FactorsThrough (fun g : G ↦ g • y) (· • x) := fun g h he ↦
+    (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer y g h).mpr
+      (hy ((TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer x g h).mp he))
+  let f := Function.extend (fun g : G ↦ g • x) (· • y) (fun _ ↦ z)
+  have act (g : G) : f (g • x) = g • y := hfac.extend_apply _ g
+  have off (a : X) (ha : a ∉ orbit G x) : f a = z :=
+    Function.extend_apply' _ _ _ (mt mem_orbit_iff.mpr ha)
   refine ⟨f, by simpa using act 1, ?_, off⟩
   intro g a
   by_cases ha : a ∈ orbit G x

@@ -49,6 +49,7 @@ the elementary symmetric polynomials of the orbits form a SAGBI basis
 
 ## Main definitions
 
+* `TauCeti.MvPolynomial.renameMulAction σ R`: the action of permutations by variable renaming.
 * `TauCeti.MvPolynomial.permInvariants R G`: the subalgebra of `G`-invariant polynomials.
 * `TauCeti.MvPolynomial.permOrbitRel G`: the orbit relation of `G` on exponent vectors.
 * `TauCeti.MvPolynomial.orbitSum R G e`: the sum of the monomials over the `G`-orbit of `e`.
@@ -90,6 +91,22 @@ open _root_.MvPolynomial
 variable {σ : Type*} {R : Type*} [CommSemiring R]
 
 section Invariants
+
+variable (σ R) in
+/-- The permutation action on polynomials that renames the variables and fixes the coefficients.
+Install this action locally to distinguish it from actions on the coefficients. -/
+@[instance_reducible]
+noncomputable def renameMulAction : MulAction (Equiv.Perm σ) (MvPolynomial σ R) where
+  smul w p := rename (⇑w) p
+  one_smul := rename_id_apply
+  mul_smul a b p := (rename_rename (⇑b) (⇑a) p).symm
+
+/-- In the variable action, a permutation acts by renaming. -/
+@[simp]
+theorem renameMulAction_smul (w : Equiv.Perm σ) (p : MvPolynomial σ R) :
+    letI := renameMulAction σ R
+    w • p = rename w p :=
+  (rfl)
 
 variable (R) in
 /-- The subalgebra of polynomials invariant under renaming the variables by every permutation in

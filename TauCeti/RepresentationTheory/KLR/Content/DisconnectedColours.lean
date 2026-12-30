@@ -21,6 +21,8 @@ support of `ν`. This file proves that
 
 square matrices indexed by the `(n, m)`-shuffles, so of size `(n + m).choose n`. The colour set
 `I` is finite, the coefficient ring is any commutative ring, and the parameters are arbitrary.
+Only the height of `β` needs to be prescribed. If `ν` has height different from `m`, the
+idempotents of `ν` on `m` strands and of `β + ν` on `n + m` strands both vanish.
 For two single strands this gives the isomorphism of
 `R(α_c + α_d)` with `2 × 2` matrices over a polynomial ring in two variables, which
 `TauCeti.KLR.QuiverHeckeAlgebra.cornerMatrixEquiv` gives in explicit generators.
@@ -55,7 +57,7 @@ idempotents, and crossings, or the size-only result when only the matrix dimensi
 
 public section
 
-open Sym (content)
+open Sym (content content_append content_comp_perm support_content)
 
 noncomputable section
 
@@ -168,7 +170,7 @@ open scoped Classical in
 decomposition of `e(β + ν)` through `e(β, ν)`: there are rows `r_u` with
 `r_u ψ_(ω v) e(β, ν) = δ_{uv} e(β, ν)` and `∑_u ψ_(ω u) e(β, ν) r_u = e(β + ν)`. -/
 private theorem exists_rows (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.cartan c d = 0)
-    (hβ : β.degree = n) (hν : ν.degree = m)
+    (hβ : β.degree = n)
     (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
       (permCoxeterSystem (n + m)).IsReduced (ω u))
@@ -200,7 +202,7 @@ private theorem exists_rows (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.c
       u.property v.property (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2,
       ite_eq_right (Subtype.coe_ne_coe.mpr huv)]
   · simp only [hright]
-    exact sum_e_append_comp_symm_eq_contentIdempotent (P := P) hdisj hβ hν
+    exact sum_e_append_comp_symm_eq_contentIdempotent (P := P) hdisj hβ
 
 end Rows
 
@@ -210,7 +212,7 @@ section Matrix
 
 variable [Fintype I] [CommRing k] {A : SymmetrizableDatum I} (P : Parameters A k)
   (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.cartan c d = 0)
-  (hβ : β.degree = n) (hν : ν.degree = m)
+  (hβ : β.degree = n)
   (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
   (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
     (permCoxeterSystem (n + m)).IsReduced (ω u))
@@ -218,7 +220,7 @@ variable [Fintype I] [CommRing k] {A : SymmetrizableDatum I} (P : Parameters A k
     (permCoxeterSystem (n + m)).wordProd (ω u) = u)
 
 open scoped Classical in
-include h hβ hν hω hprod in
+include h hβ hω hprod in
 /-- The decomposition of `exists_rows`, inside `R(β + ν)`. -/
 private theorem exists_corner_rows :
     ∃ r : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
@@ -228,7 +230,7 @@ private theorem exists_corner_rows :
           if u = v then contentConcatIdempotent P n m β ν else 0) ∧
       ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
         (inductionBimoduleShuffleBasis P β ν ω hω hprod u).val * r u = 1 := by
-  obtain ⟨r, hr, hsum⟩ := exists_rows P h hβ hν ω hω hprod
+  obtain ⟨r, hr, hsum⟩ := exists_rows P h hβ ω hω hprod
   let φ := (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).compressAlgHom k
     (isMulCentral_contentIdempotent (β + ν))
   have hf : φ (concatIdempotent P n m β ν) = contentConcatIdempotent P n m β ν :=
@@ -263,7 +265,7 @@ def contentMatrixAlgEquiv :
         {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}
         ((isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
           (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :=
-  haveI H := exists_corner_rows P h hβ hν ω hω hprod
+  haveI H := exists_corner_rows P h hβ ω hω hprod
   ((isIdempotentElem_contentConcatIdempotent P n m β ν).algEquivMatrixCorner k
     H.choose_spec.1 H.choose_spec.2).trans
   (contentConcatAlgEquiv P n m (A.disjoint_of_cartan_eq_zero h)).symm.mapMatrix
@@ -272,10 +274,10 @@ open scoped Classical in
 private theorem contentConcat_contentMatrixAlgEquiv_apply
     (x : (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner)
     (u v : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
-    contentConcat P n m β ν (contentMatrixAlgEquiv P h hβ hν ω hω hprod x u v) =
+    contentConcat P n m β ν (contentMatrixAlgEquiv P h hβ ω hω hprod x u v) =
       (isIdempotentElem_contentConcatIdempotent P n m β ν).algEquivMatrixCorner k
-        (exists_corner_rows P h hβ hν ω hω hprod).choose_spec.1
-        (exists_corner_rows P h hβ hν ω hω hprod).choose_spec.2 x u v := by
+        (exists_corner_rows P h hβ ω hω hprod).choose_spec.1
+        (exists_corner_rows P h hβ ω hω hprod).choose_spec.2 x u v := by
   rw [contentMatrixAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.mapMatrix_apply, Matrix.map_apply,
     contentConcat_contentConcatAlgEquiv_symm]
 
@@ -288,9 +290,9 @@ theorem sum_psi_mul_contentConcat_contentMatrixAlgEquiv
     (v : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
     ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
       ((ω u).map psi).prod *
-        (contentConcat P n m β ν (contentMatrixAlgEquiv P h hβ hν ω hω hprod x u v)).val.val =
+        (contentConcat P n m β ν (contentMatrixAlgEquiv P h hβ ω hω hprod x u v)).val.val =
       x.val * ((ω v).map psi).prod * concatIdempotent P n m β ν := by
-  have H := (exists_corner_rows P h hβ hν ω hω hprod).choose_spec
+  have H := (exists_corner_rows P h hβ ω hω hprod).choose_spec
   have hx := congrArg Subtype.val (IsIdempotentElem.sum_mul_algEquivMatrixCorner_apply (A := k)
     (isIdempotentElem_contentConcatIdempotent P n m β ν) H.1 H.2 x v)
   rw [IsIdempotentElem.Corner.val_sum, IsIdempotentElem.Corner.val_mul,
@@ -311,15 +313,15 @@ theorem contentMatrixAlgEquiv_apply_eq_iff
       {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}
       ((isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
         (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)) :
-    contentMatrixAlgEquiv P h hβ hν ω hω hprod x = M ↔
+    contentMatrixAlgEquiv P h hβ ω hω hprod x = M ↔
       ∀ v : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
         x.val * ((ω v).map psi).prod * concatIdempotent P n m β ν =
           ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
             ((ω u).map psi).prod * (contentConcat P n m β ν (M u v)).val.val := by
-  simp only [← sum_psi_mul_contentConcat_contentMatrixAlgEquiv P h hβ hν ω hω hprod x]
+  simp only [← sum_psi_mul_contentConcat_contentMatrixAlgEquiv P h hβ ω hω hprod x]
   refine ⟨fun hM v ↦ by rw [hM], fun hM ↦ Matrix.ext fun u v ↦ ?_⟩
   let b := inductionBimoduleShuffleBasis P β ν ω hω hprod
-  have heq : ∑ w, op (contentMatrixAlgEquiv P h hβ hν ω hω hprod x w v) • b w =
+  have heq : ∑ w, op (contentMatrixAlgEquiv P h hβ ω hω hprod x w v) • b w =
       ∑ w, op (M w v) • b w := by
     refine IsIdempotentElem.InductionBimodule.ext (Subtype.ext ?_)
     simpa only [b, val_val_sum_smul_inductionBimoduleShuffleBasis, unop_op] using hM v
@@ -350,13 +352,13 @@ sequences `i` of content `β` and `j` of content `ν`, to the diagonal matrix un
 theorem contentMatrixAlgEquiv_compress_e
     (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
     {i : Fin n → I} {j : Fin m → I} (hi : content i = β) (hj : content j = ν) :
-    contentMatrixAlgEquiv P h hβ hν ω hω hprod
+    contentMatrixAlgEquiv P h hβ ω hω hprod
         ((isIdempotentElem_contentIdempotent (β + ν)).compress
           (e (Fin.append i j ∘ u.val.symm))) =
       Matrix.single u u ((isIdempotentElem_contentIdempotent β).compress (e i) ⊗ₜ[k]
         (isIdempotentElem_contentIdempotent ν).compress (e j)) := by
   have hdisj := A.disjoint_of_cartan_eq_zero h
-  refine (contentMatrixAlgEquiv_apply_eq_iff P h hβ hν ω hω hprod _ _).mpr fun v ↦ ?_
+  refine (contentMatrixAlgEquiv_apply_eq_iff P h hβ ω hω hprod _ _).mpr fun v ↦ ?_
   have hval {q : Fin (n + m) → I} (hq : content q = β + ν) :
       ((isIdempotentElem_contentIdempotent (P := P) (β + ν)).compress (e q)).val = e q := by
     simp [hq]
@@ -378,7 +380,7 @@ theorem contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat
     (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
     (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
-    contentMatrixAlgEquiv P h hβ hν ω hω hprod
+    contentMatrixAlgEquiv P h hβ ω hω hprod
         ((isIdempotentElem_contentIdempotent (β + ν)).compress
           (((ω u).map psi).prod * (contentConcat P n m β ν t).val.val)) =
       Matrix.single u ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩ t := by
@@ -389,7 +391,7 @@ theorem contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat
     ((isMulCentral_contentIdempotent (β + ν)).comm (((ω u).map psi).prod * z.val.val))
   rw [← mul_assoc, (isMulCentral_contentIdempotent (β + ν)).comm (((ω u).map psi).prod),
     mul_assoc, (isIdempotentElem_contentIdempotent (β + ν)).mul_corner_val z.val] at hcompress
-  refine (contentMatrixAlgEquiv_apply_eq_iff P h hβ hν ω hω hprod _ _).mpr fun v ↦ ?_
+  refine (contentMatrixAlgEquiv_apply_eq_iff P h hβ ω hω hprod _ _).mpr fun v ↦ ?_
   rw [sum_psi_mul_contentConcat_single, hcompress]
   split_ifs with hv
   · rw [← hv]
@@ -416,15 +418,15 @@ matrix with entry `t` at the identity shuffle and zero elsewhere. -/
 theorem contentMatrixAlgEquiv_contentConcat
     (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
       (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
-    contentMatrixAlgEquiv P h hβ hν ω hω hprod (contentConcat P n m β ν t).val =
+    contentMatrixAlgEquiv P h hβ ω hω hprod (contentConcat P n m β ν t).val =
       Matrix.single ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩
         ⟨1, (permCoxeterSystem (n + m)).isMinimalCosetRep_one _⟩ t := by
   have hone := (permCoxeterSystem (n + m)).isMinimalCosetRep_one (blockParabolicSet n m)
   have hω₁ := (hω 1 hone).eq_nil_of_wordProd_eq_one (hprod 1 hone)
   simpa only [hω₁, List.map_nil, List.prod_nil, one_mul, IsIdempotentElem.compress_val] using
-    contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat P h hβ hν ω hω hprod ⟨1, hone⟩ t
+    contentMatrixAlgEquiv_compress_psi_prod_mul_contentConcat P h hβ ω hω hprod ⟨1, hone⟩ t
 
-include h hβ hν in
+include h hβ in
 /-- **Matrices of size a binomial coefficient.** For contents `β` and `ν` of heights `n` and `m`
 with pairwise disconnected colours, `R(β + ν)` is isomorphic to the algebra of square matrices of
 size `(n + m).choose n` over `R(β) ⊗ R(ν)`. -/
@@ -434,7 +436,7 @@ theorem nonempty_algEquiv_matrix_choose :
         ((isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
           (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner)) := by
   classical
-  exact ⟨(contentMatrixAlgEquiv P h hβ hν (permCoxeterSystem (n + m)).reducedWord
+  exact ⟨(contentMatrixAlgEquiv P h hβ (permCoxeterSystem (n + m)).reducedWord
     (fun u _ ↦ (permCoxeterSystem (n + m)).isReduced_reducedWord u)
     (fun u _ ↦ (permCoxeterSystem (n + m)).wordProd_reducedWord u)).trans
       (Matrix.reindexAlgEquiv k _

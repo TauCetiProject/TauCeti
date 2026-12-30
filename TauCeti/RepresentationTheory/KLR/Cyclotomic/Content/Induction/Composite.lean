@@ -30,7 +30,7 @@ equal strand counts and contents. No flatness or projectivity of induction is re
 
 public section
 
-open Sym (content)
+open Sym (content content_castAdd_eq_single)
 
 noncomputable section
 

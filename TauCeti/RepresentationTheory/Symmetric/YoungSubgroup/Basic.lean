@@ -8,8 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Data.Finite.Perm
 public import Mathlib.Data.List.GetD
-public import Mathlib.GroupTheory.Index
-public import TauCeti.GroupTheory.Perm.FiberSubgroup
+public import TauCeti.GroupTheory.Perm.Word
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Multiset.Sort
 
@@ -308,6 +307,12 @@ theorem youngSubgroup_eq_fiberSubgroup {n : ℕ} (μ : n.Partition) :
   ext σ
   rw [mem_youngSubgroup_iff, mem_fiberSubgroup]
   simp only [funext_iff, Function.comp_apply]
+
+open scoped TensorWord in
+/-- The stabilizer of the word of block labels is the Young subgroup of the partition. -/
+theorem TensorWord.stabilizer_youngBlock {n : ℕ} (μ : n.Partition) :
+    MulAction.stabilizer (Equiv.Perm (Fin n)) (youngBlock μ) = youngSubgroup μ := by
+  rw [TensorWord.stabilizer_eq_fiberSubgroup, youngSubgroup_eq_fiberSubgroup]
 
 /-- The index of a Young subgroup times its order is `n!`. -/
 theorem youngSubgroup_index_mul {n : ℕ} (μ : n.Partition) :

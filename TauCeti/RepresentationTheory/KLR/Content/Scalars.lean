@@ -30,7 +30,7 @@ faithfulness of the polynomial representation.
 
 public section
 
-open Sym (content)
+open Sym (content content_comp_perm)
 
 noncomputable section
 

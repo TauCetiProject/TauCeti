@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.WordMonomial
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
-public import TauCeti.Data.Sym.Content
-public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Basic
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.OrbitBasis
 public import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The tensor-place centralizer as a permutation Hecke algebra and as the Schur algebra
@@ -70,6 +69,11 @@ every commutative ring and in every dimension and degree.
 * `TauCeti.SchurAlgebra.equivTensorCentralizer`: for any basis of `M` indexed by the letters, the
   Schur algebra is the centralizer of the place permutations on `M^{⊗n}`, and
   `TauCeti.SchurAlgebra.repr_equivTensorCentralizer_apply` gives its matrix in the word basis.
+* `TauCeti.SchurAlgebra.tensorAction`: the same comparison as an algebra map to the
+  endomorphisms of `M^{⊗n}`, whose image is the centralizer (`range_tensorAction`).
+* `TauCeti.SchurAlgebra.tensorModule` gives the corresponding left Schur action on tensor space.
+  Use `letI := tensorModule n b` and `letI := tensorModule_isScalarTower n b` for the action
+  and its compatibility with the base scalars.
 * `TauCeti.exists_schurAlgebra_equiv_centralizer`: the same isomorphism for `R^d`, stated with
   `TauCeti.permTensorActionAlgHom` and `TauCeti.tensorPowerBasis`.
 
@@ -89,17 +93,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 open scoped TensorWord
-
-open Sym (content) in
-/-- Two words have equal content exactly when one is a place permutation of the other. -/
-theorem TensorWord.content_eq_iff_mem_orbit {ι : Type*} {n : ℕ} {I J : Fin n → ι} :
-    content I = content J ↔ J ∈ MulAction.orbit (Equiv.Perm (Fin n)) I := by
-  rw [Sym.content_def, Sym.content_def, Sym.sum_single_eq_sum_single_iff, Sym.ofFn_eq_ofFn_iff]
-  constructor
-  · rintro ⟨σ, rfl⟩
-    exact ⟨σ⁻¹, funext fun t ↦ by simp⟩
-  · rintro ⟨σ, rfl⟩
-    exact ⟨σ⁻¹, funext fun t ↦ by simp⟩
 
 variable (R : Type*) {M κ : Type*} (ι : Type*) [Finite ι] [CommRing R]
   [AddCommMonoid M] [Module R M] (b : Module.Basis κ R M) [Finite (ι → κ)]
@@ -337,6 +330,77 @@ theorem equivTensorCentralizer_symm_apply (b : Module.Basis ι R M) (φ : Subalg
       (Basis.piTensorProduct fun _ : Fin n ↦ b).repr
         (φ.val ((Basis.piTensorProduct fun _ : Fin n ↦ b) J)) I := by
   rw [← repr_equivTensorCentralizer_apply b, AlgEquiv.apply_symm_apply]
+
+variable (R n) in
+/-- **The action of the Schur algebra on tensor space.** For a basis `b` of `M` indexed by the
+letters `ι`, the element `f` of `S_R(ι, n)` acts on `M^{⊗n}` by `v_J ↦ ∑_I f(x_{I,J}) v_I` in the
+word basis of `b`. This is `equivTensorCentralizer` followed by the inclusion of the centralizer
+into all endomorphisms. -/
+noncomputable def tensorAction (b : Module.Basis ι R M) :
+    SchurAlgebra R ι n →ₐ[R] Module.End R (⨂[R] _ : Fin n, M) :=
+  (Subalgebra.val _).comp (equivTensorCentralizer R n b).toAlgHom
+
+/-- The Schur action is the operator given by the comparison with the place centralizer. -/
+theorem tensorAction_apply (b : Module.Basis ι R M) (f : SchurAlgebra R ι n) :
+    tensorAction R n b f = (equivTensorCentralizer R n b f).val :=
+  (rfl)
+
+/-- The matrix of the Schur action in the word basis: its entry at output `I` and input `J` is
+the value of `f` on the word monomial `x_{I,J}`. -/
+@[simp↓]
+theorem repr_tensorAction_apply (b : Module.Basis ι R M) (f : SchurAlgebra R ι n)
+    (I J : Fin n → ι) :
+    (Basis.piTensorProduct fun _ : Fin n ↦ b).repr
+        (tensorAction R n b f ((Basis.piTensorProduct fun _ : Fin n ↦ b) J)) I =
+      f (homogeneousWordMonomial R ι I J) := by
+  rw [tensorAction_apply, repr_equivTensorCentralizer_apply]
+
+/-- The Schur algebra acts faithfully on tensor space, in every dimension and degree. -/
+theorem tensorAction_injective (b : Module.Basis ι R M) :
+    Function.Injective (tensorAction R n b) :=
+  Subtype.val_injective.comp (equivTensorCentralizer R n b).injective
+
+/-- The image of the Schur action is the centralizer of the place permutations. -/
+theorem range_tensorAction (b : Module.Basis ι R M) :
+    (tensorAction R n b).range = Subalgebra.centralizer R
+      (Set.range (PiTensorProduct.reindexRepresentation R M (Fin n)).asAlgebraHom) := by
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨(equivTensorCentralizer R n b).symm ⟨x, hx⟩, ?_⟩⟩
+  · rintro ⟨f, rfl⟩
+    exact (equivTensorCentralizer R n b f).property
+  · rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, tensorAction_apply,
+      AlgEquiv.apply_symm_apply]
+
+open PiTensorProduct (reindexRepresentation) in
+/-- The Schur operator of any algebra element commutes with each place permutation. -/
+theorem equivTensorCentralizer_reindexRepresentation_apply (b : Module.Basis ι R M)
+    (a : SchurAlgebra R ι n) (σ : Equiv.Perm (Fin n)) (v : ⨂[R] _ : Fin n, M) :
+    (equivTensorCentralizer R n b a).val (reindexRepresentation R M (Fin n) σ v) =
+      reindexRepresentation R M (Fin n) σ ((equivTensorCentralizer R n b a).val v) := by
+  have hc := (reindexRepresentation R M (Fin n)).mem_centralizer_range_asAlgebraHom_iff.mp
+    (equivTensorCentralizer R n b a).property σ
+  exact LinearMap.congr_fun hc.eq v
+
+variable (n) in
+/-- The left Schur action on tensor space attached to a basis. It is local to this
+choice of basis. -/
+noncomputable abbrev tensorModule (b : Module.Basis ι R M) :
+    Module (SchurAlgebra R ι n) (⨂[R] _ : Fin n, M) :=
+  Module.compHom _ (tensorAction R n b).toRingHom
+
+/-- The Schur scalar action is evaluation of the corresponding centralizer operator. -/
+theorem tensorModule_smul (b : Module.Basis ι R M) (a : SchurAlgebra R ι n)
+    (v : ⨂[R] _ : Fin n, M) :
+    letI := tensorModule n b
+    a • v = (equivTensorCentralizer R n b a).val v :=
+  LinearMap.congr_fun (tensorAction_apply b a) v
+
+variable (n) in
+/-- The Schur action on tensor space is compatible with the original action of `R`. -/
+theorem tensorModule_isScalarTower (b : Module.Basis ι R M) :
+    letI := tensorModule n b
+    IsScalarTower R (SchurAlgebra R ι n) (⨂[R] _ : Fin n, M) :=
+  (tensorAction R n b).isScalarTower_compHom
 
 end TensorCentralizer
 

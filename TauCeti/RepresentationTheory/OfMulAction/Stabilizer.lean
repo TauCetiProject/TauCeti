@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import Mathlib.LinearAlgebra.Basis.Defs
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Extension
 
 /-!
@@ -34,10 +33,7 @@ theorem exists_intertwiner_of_stabilizer (ρ : Representation R G V) (τ : Repre
     (hw : ∀ g ∈ stabilizer G x, τ g w = w) :
     ∃ F : V →ₗ[R] W, F (b x) = w ∧ (∀ g, F.comp (ρ g) = (τ g).comp F) ∧
       ∀ y ∉ orbit G x, F (b y) = 0 := by
-  let : MulAction G W :=
-    { smul := fun g v ↦ τ g v
-      one_smul := fun v ↦ congrArg (fun e : Module.End R W ↦ e v) (map_one τ)
-      mul_smul := fun g h v ↦ congrArg (fun e : Module.End R W ↦ e v) (map_mul τ g h) }
+  let : MulAction G W := MulAction.compHom W τ
   have hfix : stabilizer G x ≤ stabilizer G w :=
     fun g hg ↦ mem_stabilizer_iff.mpr (hw g hg)
   obtain ⟨f, hx, hf, hzero⟩ := exists_equivariant_of_stabilizer x w 0 hfix

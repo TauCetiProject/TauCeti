@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import TauCeti.Data.Sym.Content
 
 /-!
 # Words with divided powers
@@ -17,7 +16,8 @@ A word with divided powers `i₁^(m₁) ⋯ i_s^(m_s)` is recorded as the list
 (`TauCeti.dividedPowerWordContent`), an element of `I →₀ ℕ` whose degree is the length
 (`TauCeti.degree_dividedPowerWordContent`). The linear combination of a family `v` with coefficients
 the content is the weighted sum `m₁ v_(i₁) + ⋯ + m_s v_(i_s)` along the word
-(`TauCeti.linearCombination_dividedPowerWordContent`).
+(`TauCeti.linearCombination_dividedPowerWordContent`). Expanding each power to a block of
+repeated letters yields a word of this content (`TauCeti.content_dividedPowerWordSequence`).
 
 These words index the products of divided powers in the quantized enveloping algebras, and the
 divided-power idempotents of the quiver Hecke algebras.
@@ -74,5 +74,37 @@ theorem linearCombination_dividedPowerWordContent {M : Type*} [AddCommMonoid M] 
     Finsupp.linearCombination ℕ v (dividedPowerWordContent w) =
       (w.map fun p => p.2 • v p.1).sum := by
   simp [dividedPowerWordContent_def, map_list_sum, Function.comp_def]
+
+/-- The sequence `i₁ ⋯ i₁ ⋯ i_s ⋯ i_s` underlying the word with divided powers
+`i₁^(m₁) ⋯ i_s^(m_s)`, each letter `iₐ` repeated `mₐ` times. -/
+def dividedPowerWordSequence : (w : List (I × ℕ)) → Fin (dividedPowerWordLength w) → I
+  | [] => Fin.elim0
+  | (c, m) :: w => Fin.append (fun _ : Fin m => c) (dividedPowerWordSequence w)
+
+theorem dividedPowerWordSequence_cons (c : I) (m : ℕ) (w : List (I × ℕ)) :
+    dividedPowerWordSequence ((c, m) :: w) =
+      Fin.append (fun _ : Fin m => c) (dividedPowerWordSequence w) := (rfl)
+
+/-- The underlying sequence of a one-letter word is constant. -/
+@[simp]
+theorem dividedPowerWordSequence_singleton (c : I) (m : ℕ) :
+    dividedPowerWordSequence [(c, m)] = fun _ : Fin m => c := by
+  rw [dividedPowerWordSequence_cons,
+    Fin.append_right_nil _ _ dividedPowerWordLength_nil]
+  rfl
+
+/-- Expanding a word with divided powers preserves its content. -/
+@[simp]
+theorem content_dividedPowerWordSequence (w : List (I × ℕ)) :
+    Sym.content (dividedPowerWordSequence w) = dividedPowerWordContent w := by
+  induction w with
+  | nil =>
+    rw [dividedPowerWordContent_nil, ← Finsupp.degree_eq_zero_iff, Sym.degree_content,
+      dividedPowerWordLength_nil]
+  | cons p w ih =>
+    obtain ⟨c, m⟩ := p
+    rw [dividedPowerWordContent_cons, ← ih, ← Sym.content_const]
+    exact (congrArg Sym.content (dividedPowerWordSequence_cons c m w)).trans
+      (Sym.content_append _ _)
 
 end TauCeti

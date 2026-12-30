@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Perm.Parabolic.WordContent
 public import TauCeti.RepresentationTheory.KLR.Content.Induction
 import TauCeti.RepresentationTheory.KLR.Content.Induction.Exact
 import TauCeti.RepresentationTheory.KLR.Grading
@@ -31,8 +32,8 @@ strands, although `e(αᵢ, αᵢ)` is the unit of `R(2αᵢ)`.
 
 ## Main results
 
-* `TauCeti.KLR.QuiverHeckeAlgebra.eq_of_append_comp_symm_eq`: for disjoint contents, a shuffle is
-  determined by the sequence `(ij) ∘ u⁻¹` it carries a concatenation `ij` to.
+* `TauCeti.KLR.QuiverHeckeAlgebra.sum_e_append_comp_symm_eq_contentIdempotent`: the idempotent
+  of the total content is the sum of the shuffled sequence idempotents.
 * `TauCeti.KLR.QuiverHeckeAlgebra.contentConcat_bijective`: concatenation
   `R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)` is bijective for contents with disjoint supports.
 
@@ -45,7 +46,7 @@ strands, although `e(αᵢ, αᵢ)` is the unit of `R(2αᵢ)`.
 
 public section
 
-open Sym (content)
+open Sym (content content_append content_comp_perm)
 
 noncomputable section
 
@@ -55,46 +56,16 @@ namespace TauCeti.KLR.QuiverHeckeAlgebra
 
 variable {I k : Type*} {n m : ℕ} {β ν : I →₀ ℕ}
 
-/-! ### Concatenated sequences of disjoint contents -/
-
-/-- In a concatenation `ij` of sequences of disjoint contents `β` and `ν`, the strands coloured by
-the support of `β` are the first `n`. -/
-theorem append_mem_support_iff (hβν : Disjoint β.support ν.support) {i : Fin n → I}
-    {j : Fin m → I} (hi : content i = β) (hj : content j = ν) (x : Fin (n + m)) :
-    Fin.append i j x ∈ β.support ↔ (x : ℕ) < n := by
-  classical
-  subst hi hj
-  induction x using Fin.addCases with
-  | left x => simp [support_content]
-  | right x =>
-    have hx : j x ∈ (content j).support := by simp [support_content]
-    simpa only [Fin.append_right, Fin.val_natAdd, Nat.not_lt.mpr (Nat.le_add_right n x),
-      iff_false] using Finset.disjoint_right.mp hβν hx
-
-/-- **A shuffle of disjoint contents is determined by the shuffled sequence.** If the shuffles `u`
-and `v` carry concatenations `ij` and `i'j'` of sequences of contents `β` and `ν`, with disjoint
-supports, to the same sequence, then `u = v`. -/
-theorem eq_of_append_comp_symm_eq (hβν : Disjoint β.support ν.support)
-    {u v : Equiv.Perm (Fin (n + m))}
-    (hu : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u)
-    (hv : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) v)
-    {i i' : Fin n → I} {j j' : Fin m → I} (hi : content i = β) (hj : content j = ν)
-    (hi' : content i' = β) (hj' : content j' = ν)
-    (h : Fin.append i j ∘ u.symm = Fin.append i' j' ∘ v.symm) : u = v := by
-  refine eq_of_isMinimalCosetRep_blockParabolicSet hu hv fun x ↦ ?_
-  rw [← append_mem_support_iff hβν hi hj, ← append_mem_support_iff hβν hi' hj']
-  exact iff_of_eq (congrArg (· ∈ β.support) (congrFun h x))
-
 /-! ### Idempotents and crossings for disjoint contents -/
 
 variable [DecidableEq I] [Fintype I] [CommRing k] {A : SymmetrizableDatum I} {P : Parameters A k}
 
 open scoped Classical in
-/-- **The shuffled idempotents decompose `e(β + ν)`.** For contents `β` and `ν` of heights `n` and
-`m` with disjoint supports, `e(β + ν)` is the sum of the idempotents `e((ij) ∘ u⁻¹)` over the
+/-- **The shuffled idempotents decompose `e(β + ν)`.** If `β` has height `n` and its support is
+disjoint from that of `ν`, then `e(β + ν)` is the sum of the idempotents `e((ij) ∘ u⁻¹)` over the
 `(n, m)`-shuffles `u` and the sequences `i` of content `β` and `j` of content `ν`. -/
 theorem sum_e_append_comp_symm_eq_contentIdempotent (hβν : Disjoint β.support ν.support)
-    (hβ : β.degree = n) (hν : ν.degree = m) :
+    (hβ : β.degree = n) :
     ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
       ∑ i : Fin n → I with content i = β, ∑ j : Fin m → I with content j = ν,
         e (P := P) (Fin.append i j ∘ u.val.symm) = contentIdempotent (β + ν) := by
@@ -108,13 +79,13 @@ theorem sum_e_append_comp_symm_eq_contentIdempotent (hβν : Disjoint β.support
     simp only [Finset.coe_product, Finset.coe_filter, Finset.coe_univ, Set.mem_prod,
       Set.mem_ofPred_eq, Set.mem_univ, Finset.mem_univ, true_and] at hp hp'
     obtain rfl : u = u' := Subtype.ext
-      (eq_of_append_comp_symm_eq hβν u.property u'.property hp.1 hp.2 hp'.1 hp'.2 h)
+      (eq_of_append_comp_symm_eq hβν u.property u'.property hp.1 hp.2 hp'.1 h)
     obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp ((Fin.appendEquiv n m).injective
       (a₁ := (i, j)) (a₂ := (i', j')) (u.val.symm.surjective.injective_comp_right h))
     rfl
   · intro q hq
     simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hq
-    obtain ⟨i, j, u, hi, hj, hu, h⟩ := exists_append_comp_symm_eq hβ hν hq
+    obtain ⟨i, j, u, hi, hj, hu, h⟩ := exists_append_comp_symm_eq hβ hq
     exact ⟨(⟨u, hu⟩, i, j), by simp [hi, hj], h⟩
 
 /-- Let `ω` be a word of an `(n, m)`-shuffle `v`. For disjoint contents and a shuffle `u`,
@@ -134,11 +105,11 @@ theorem e_append_comp_symm_mul_psi_prod_mul_concatIdempotent
   rw [concatIdempotent_eq_sum, Finset.mul_sum]
   refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i' hi' ↦ ?_)
   rw [Finset.mul_sum]
-  refine Finset.sum_eq_zero fun j' hj' ↦ ?_
+  refine Finset.sum_eq_zero fun j' _ ↦ ?_
   rw [e_mul_e, ite_eq_right]
   intro heq
-  refine huv (eq_of_append_comp_symm_eq hβν hu hv hi hj (Finset.mem_filter.mp hi').2
-    (Finset.mem_filter.mp hj').2 ?_)
+  refine huv (eq_of_append_comp_symm_eq (j' := j') hβν hu hv hi hj
+    (Finset.mem_filter.mp hi').2 ?_)
   rw [← heq, Function.comp_assoc _ _ v.symm, Equiv.self_comp_symm, Function.comp_id]
 
 /-- **Crossings between concatenations of disjoint contents.** For a word `ω` of a shuffle

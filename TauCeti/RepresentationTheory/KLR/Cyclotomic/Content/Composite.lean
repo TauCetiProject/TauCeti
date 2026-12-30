@@ -58,7 +58,7 @@ Everything holds over every commutative coefficient ring and for all parameters.
 
 public section
 
-open Sym (content)
+open Sym (content content_castAdd_eq_single)
 
 noncomputable section
 

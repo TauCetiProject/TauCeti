@@ -6,11 +6,10 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Group.Action.Pretransitive
-public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Fintype.Fin
 public import TauCeti.Data.Finsupp.MapDomain
+public import TauCeti.Data.Sym.Content
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
-import TauCeti.Data.Sym.Basic
 
 /-!
 # Colour sequences of fixed content
@@ -29,6 +28,8 @@ The conventions follow Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3
 -/
 
 public section
+
+open Sym (content content_apply)
 
 namespace TauCeti.KLR
 
@@ -91,6 +92,43 @@ theorem card_filter_apply_eq [DecidableEq I] (i : Seq ν) (c : I) :
   simpa only [Multiset.coe_count, List.count_ofFn, Finsupp.count_toMultiset] using
     congrArg (Multiset.count c) i.ofFn_eq
 
+/-- The underlying colour sequence has the prescribed content. -/
+@[simp]
+theorem content_coe (i : Seq ν) : content (i : Fin ν.degree → I) = ν := by
+  classical
+  ext c
+  rw [content_apply, i.card_filter_apply_eq]
+
+/-- Construct a fixed-content sequence from its content equation. -/
+def ofContent (i : Fin ν.degree → I) (h : content i = ν) : Seq ν :=
+  mk i (by
+    simpa only [Sym.content_def, Finsupp.toMultiset_sum_single_one, Fin.univ_val_map] using
+      congrArg Finsupp.toMultiset h)
+
+/-- Constructing a sequence from its content preserves its underlying function. -/
+@[simp]
+theorem coe_ofContent (i : Fin ν.degree → I) (h : content i = ν) :
+    (ofContent i h : Fin ν.degree → I) = i := (rfl)
+
+/-- Fixed-content sequences are exactly the colour sequences of length `ν.degree` whose
+content is `ν`. -/
+def equivSubtypeContent : Seq ν ≃ {i : Fin ν.degree → I // content i = ν} where
+  toFun i := ⟨i, i.content_coe⟩
+  invFun i := ofContent i.val i.property
+  left_inv i := ext fun r => by rw [coe_ofContent]
+  right_inv i := Subtype.ext (coe_ofContent i.val i.property)
+
+/-- The equivalence with the content subtype keeps the underlying colour sequence. -/
+@[simp]
+theorem coe_equivSubtypeContent_apply (i : Seq ν) :
+    (equivSubtypeContent i : Fin ν.degree → I) = i := (rfl)
+
+/-- The inverse equivalence with the content subtype keeps the underlying colour sequence. -/
+@[simp]
+theorem coe_equivSubtypeContent_symm_apply (i : {i : Fin ν.degree → I // content i = ν}) :
+    (equivSubtypeContent.symm i : Fin ν.degree → I) = i.val :=
+  coe_ofContent i.val i.property
+
 /-- A colour occurs in the sequence exactly when it is in the support of its content. -/
 theorem exists_apply_eq_iff (i : Seq ν) (c : I) :
     (∃ r, i r = c) ↔ c ∈ ν.support := by
@@ -124,14 +162,64 @@ theorem coe_toSupport_apply (i : Seq ν) (r : Fin ν.degree) : (i.toSupport r : 
 theorem toSupport_injective : Function.Injective (toSupport (ν := ν)) :=
   fun _ _ h => ext fun r => by rw [← coe_toSupport_apply, h, coe_toSupport_apply]
 
+/-- Fixed-content sequences are equivalently sequences in their finite support with the
+restricted multiplicities. Keep the original strand type to avoid casts in normal forms. -/
+def supportSeqEquiv (ν : I →₀ ℕ) :
+    Seq ν ≃ {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)} where
+  toFun i := ⟨i.toSupport, by
+    classical
+    ext c
+    simpa only [content_apply, Seq.coe_toSupport_apply, Finsupp.subtypeDomain_apply,
+      Subtype.ext_iff] using
+      i.card_filter_apply_eq c.val⟩
+  invFun j := Seq.ofContent (Subtype.val ∘ j.val) (by
+    have h := Sym.content_comp (Subtype.val : ν.support → I) j.val
+    rw [j.property] at h
+    exact h.trans (ν.mapDomain_subtypeDomain_of_support_subset _ (fun _ h => h)))
+  left_inv i := by
+    apply Seq.ext
+    intro r
+    simp only [Seq.coe_ofContent, Seq.coe_toSupport_apply, Function.comp_apply]
+  right_inv j := by
+    apply Subtype.ext
+    funext r
+    apply Subtype.ext
+    simp only [Seq.coe_toSupport_apply, Seq.coe_ofContent, Function.comp_apply]
+
+/-- Restricting a sequence to its support preserves its colours at each strand. -/
+@[simp]
+theorem val_supportSeqEquiv_apply (ν : I →₀ ℕ) (i : Seq ν) :
+    ((supportSeqEquiv ν i).val : Fin ν.degree → ν.support) = i.toSupport := (rfl)
+
+/-- Returning a support-valued sequence to the original colour type preserves each colour. -/
+@[simp]
+theorem supportSeqEquiv_symm_apply (ν : I →₀ ℕ)
+    (j : {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)})
+    (r : Fin ν.degree) :
+    (supportSeqEquiv ν).symm j r = (j.val r : I) := by
+  simp only [supportSeqEquiv, Equiv.symm_mk, Equiv.coe_fn_mk, Seq.coe_ofContent,
+    Function.comp_apply]
+
+/-- A sequence of content `ν`, read in the support of `ν`, has the restricted content. -/
+@[simp]
+theorem content_toSupport {ν : I →₀ ℕ} (i : Seq ν) :
+    content i.toSupport = ν.subtypeDomain (· ∈ ν.support) :=
+  (supportSeqEquiv ν i).property
+
+/-- The support-valued sequences of the restricted content are those of content `ν`. -/
+theorem exists_toSupport_eq_iff {ν : I →₀ ℕ} (j : Fin ν.degree → ν.support) :
+    (∃ i : Seq ν, i.toSupport = j) ↔ content j = ν.subtypeDomain (· ∈ ν.support) :=
+  ⟨fun ⟨i, hi⟩ => hi ▸ content_toSupport i, fun hj =>
+    ⟨(supportSeqEquiv ν).symm ⟨j, hj⟩,
+      congrArg Subtype.val ((supportSeqEquiv ν).apply_symm_apply ⟨j, hj⟩)⟩⟩
+
 instance : Finite (Seq ν) := Finite.of_injective _ toSupport_injective
 
 noncomputable instance : Fintype (Seq ν) := Fintype.ofFinite _
 
 instance : Nonempty (Seq ν) := by
-  obtain ⟨f, hf⟩ := Sym.ofFn_surjective ⟨ν.toMultiset, Finsupp.card_toMultiset ν⟩
-  exact ⟨mk f ((Sym.coe_ofFn f).symm.trans
-    (congrArg (fun s : Sym I ν.degree => (s : Multiset I)) hf))⟩
+  obtain ⟨i, hi⟩ := Sym.exists_content_iff.mpr (rfl : ν.degree = ν.degree)
+  exact ⟨ofContent i hi⟩
 
 /-- Permute strand positions on the left, using the inverse permutation on the argument. -/
 instance : MulAction (Equiv.Perm (Fin ν.degree)) (Seq ν) where
@@ -164,12 +252,10 @@ theorem smul_eq_self_iff (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν) :
 /-- Any two sequences of the same content are related by a permutation of their positions. -/
 instance : MulAction.IsPretransitive (Equiv.Perm (Fin ν.degree)) (Seq ν) where
   exists_smul_eq i j := by
-    have h : Sym.ofFn i = Sym.ofFn j := Sym.coe_injective (by
-      simpa only [Sym.coe_ofFn] using i.ofFn_eq.trans j.ofFn_eq.symm)
-    obtain ⟨w, hw⟩ := Sym.ofFn_eq_ofFn_iff.mp h
+    obtain ⟨w, hw⟩ := Sym.content_eq_content_iff.mp (j.content_coe.trans i.content_coe.symm)
     exact ⟨w⁻¹, ext fun r => by
       simpa only [smul_apply, Equiv.Perm.inv_def, Equiv.symm_symm, Function.comp_apply] using
-        congrFun hw r⟩
+        congrFun hw.symm r⟩
 
 /-- Exchange the colours at two positions. Adjacent positions give the simple transpositions
 used in the KLR presentation. -/
@@ -393,11 +479,8 @@ theorem replicate_apply (c : I) (n : ℕ) (r : Fin (Finsupp.single c n).degree) 
 /-- With only one colour, the content determines every strand. -/
 instance (c : I) (n : ℕ) : Subsingleton (Seq (Finsupp.single c n)) := by
   refine ⟨fun i j => ext fun r => ?_⟩
-  have hi := i.apply_mem_support r
-  have hj := j.apply_mem_support r
-  have hi' := Finsupp.support_single_subset hi
-  have hj' := Finsupp.support_single_subset hj
-  exact (Finset.mem_singleton.mp hi').trans (Finset.mem_singleton.mp hj').symm
+  exact (Sym.apply_eq_of_content_eq_single i.content_coe r).trans
+    (Sym.apply_eq_of_content_eq_single j.content_coe r).symm
 
 end Seq
 

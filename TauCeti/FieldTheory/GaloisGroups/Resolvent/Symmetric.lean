@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Substitution
 
 import Mathlib.Algebra.Polynomial.Eval.Coeff
 import Mathlib.Algebra.Polynomial.Lifts
+import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
 
 /-!
 # Symmetric descent for the universal resolvent
@@ -127,14 +128,15 @@ theorem mem_renameOrbit (Φ Ψ : MvPolynomial σ R) :
 index of its stabilizer. -/
 theorem card_renameOrbit (Φ : MvPolynomial σ R) :
     (renameOrbit Φ).card = (renameStabilizer Φ).index := by
-  -- The action of permutations on polynomials by renaming the variables, whose stabilizer and
-  -- orbit of `Φ` are `renameStabilizer Φ` and `renameOrbit Φ` by definition.
-  let _ : MulAction (Equiv.Perm σ) (MvPolynomial σ R) :=
-    { smul := fun e p => rename (⇑e) p
-      one_smul := rename_id_apply
-      mul_smul := fun a b p => (rename_rename (⇑b) (⇑a) p).symm }
-  exact (Set.ncard_eq_toFinset_card _ _).symm.trans
-    (MulAction.index_stabilizer (Equiv.Perm σ) Φ).symm
+  let := TauCeti.MvPolynomial.renameMulAction σ R
+  have hs : MulAction.stabilizer (Equiv.Perm σ) Φ = renameStabilizer Φ := by
+    ext w
+    simp only [MulAction.mem_stabilizer_iff, TauCeti.MvPolynomial.renameMulAction_smul,
+      mem_renameStabilizer]
+  rw [← hs, MulAction.index_stabilizer, ← Set.ncard_coe_finset]
+  apply congrArg Set.ncard
+  ext Ψ
+  simp [MulAction.mem_orbit_iff]
 
 /-- A renamed invariant has the same rename-orbit. -/
 @[simp]

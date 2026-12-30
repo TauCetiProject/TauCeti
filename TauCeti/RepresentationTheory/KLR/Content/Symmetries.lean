@@ -31,7 +31,7 @@ the passage from cyclotomic induction words to words in the positive half of the
 
 public section
 
-open Sym (content)
+open Sym (content content_comp_perm)
 
 noncomputable section
 
