@@ -87,6 +87,8 @@ the currents of high order are not two-sided.
 * `TauCeti.ModuleTower.continuous_limSmulLim`: the action on limits is jointly continuous.
 * `TauCeti.ModuleTower.exists_limSmulLim_toLimQuotients_one_eq`: the image of `1` generates
   `lim A ⧸ J'ₙ` over `lim A ⧸ Jₙ` if `Jₙ ⊆ J'ₙ ⊆ Jₙ + J'ₙ₊₁`.
+* `TauCeti.ModuleTower.limSmulLim_toLimQuotients_one_eq_zero_iff`: its annihilator is the closure of
+  the image of `I` if `J'ₙ = Jₙ + I`.
 * `TauCeti.ModuleTower.limSmul_limMul`, `TauCeti.ModuleTower.limSmulLim_limMul`: the action of a
   product is the composite of the actions.
 * `TauCeti.ModuleTower.limπ_limMul_eq_zero`,
@@ -341,6 +343,28 @@ theorem add_limSmulLim (x y : (quotients J hJ).lim) (m : F.lim) :
 theorem zero_limSmulLim (m : F.lim) : limSmulLim F hF (0 : (quotients J hJ).lim) m = 0 :=
   lim_ext _ fun k ↦ by rw [limπ_limSmulLim, zero_limSmul, map_zero]
 
+/-- Negation in the completion acts by negation on the limit. -/
+@[simp]
+theorem neg_limSmulLim (x : (quotients J hJ).lim) (m : F.lim) :
+    limSmulLim F hF (-x) m = -limSmulLim F hF x m :=
+  lim_ext _ fun k ↦ by simp only [limπ_limSmulLim, map_neg, neg_limSmul]
+
+/-- Subtraction in the completion distributes over the action on the limit. -/
+@[simp]
+theorem sub_limSmulLim (x y : (quotients J hJ).lim) (m : F.lim) :
+    limSmulLim F hF (x - y) m = limSmulLim F hF x m - limSmulLim F hF y m :=
+  lim_ext _ fun k ↦ by simp only [limπ_limSmulLim, map_sub, sub_limSmul]
+
+/-- Scalar multiplication on the completion is compatible with its action on the limit whenever both
+scalar actions factor through `A`. -/
+@[simp]
+theorem smul_limSmulLim {S : Type*} [SMul S A] [SMul S (quotients J hJ).lim] [SMul S F.lim]
+    [IsScalarTower S A (quotients J hJ).lim] [IsScalarTower S A F.lim]
+    (r : S) (x : (quotients J hJ).lim) (m : F.lim) :
+    limSmulLim F hF (r • x) m = r • limSmulLim F hF x m := by
+  rw [← smul_one_smul A r x, ← smul_one_smul A r (limSmulLim F hF x m)]
+  exact lim_ext _ fun k ↦ by simp only [limπ_limSmulLim, map_smul, smul_limSmul]
+
 /-- **The action commutes with morphisms of towers** of smooth modules. -/
 theorem limMap_limSmulLim {G : ModuleTower.{w} A} (hG : ∀ k, smoothModules J (G.obj (op k)))
     (f : F ⟶ G) (x : (quotients J hJ).lim) (m : F.lim) :
@@ -391,6 +415,34 @@ theorem exists_limSmulLim_toLimQuotients_one_eq (hle : ∀ n, J n ≤ J' n)
   rw [limπ_limSmulLim_toLimQuotients hJJ' (m := n) (b := a n)
     (fun c hc ↦ by rw [mul_one]; exact hle n hc) (limπ_apply _ n x).symm, mul_one]
   exact ha n
+
+/-- **The annihilator of the image of `1` in a second completion.** If `I` is a left ideal with
+`Jₙ + I = J'ₙ` for every `n`, the points of `lim A ⧸ Jₙ` which kill the image of `1` in
+`lim A ⧸ J'ₙ` are those of the closure of the image of `I`. -/
+theorem limSmulLim_toLimQuotients_one_eq_zero_iff {I : Submodule A A}
+    (hI : ∀ n, J n ⊔ I = J' n) {x : (quotients J hJ).lim} :
+    limSmulLim _ hJJ' x (toLimQuotients J' hJ' 1) = 0 ↔
+      x ∈ closure (toLimQuotients J hJ '' I) := by
+  -- Both sides say that every coordinate of `x` is represented by an element of `I`.
+  have key (n : ℕ) : (quotients J' hJ').limπ n (limSmulLim _ hJJ' x (toLimQuotients J' hJ' 1)) = 0 ↔
+      ∃ i ∈ I, quotientsπ J hJ n i = (quotients J hJ).limπ n x := by
+    obtain ⟨b, hb⟩ := quotientsπ_surjective J hJ n ((quotients J hJ).limπ n x)
+    rw [limπ_limSmulLim_toLimQuotients hJJ' (m := n)
+      (fun c hc ↦ by rw [mul_one, ← hI n]; exact Submodule.mem_sup_left hc) hb, mul_one,
+      quotientsπ_eq_zero_iff, ← hI n, sup_comm, Submodule.mem_sup]
+    refine exists_congr fun i ↦ and_congr_right fun _ ↦ ?_
+    rw [← hb, eq_comm, quotientsπ_eq_quotientsπ_iff]
+    exact ⟨fun ⟨j, hj, hij⟩ ↦ by rwa [← hij, add_sub_cancel_left],
+      fun h ↦ ⟨b - i, h, add_sub_cancel _ _⟩⟩
+  rw [mem_closure_iff_nhds_basis ((quotients J hJ).hasBasis_nhds x)]
+  refine ⟨fun hx n _ ↦ ?_, fun hx ↦ lim_ext _ fun n ↦ ?_⟩
+  · obtain ⟨i, hi, hin⟩ := (key n).1 (by rw [hx, map_zero])
+    exact ⟨_, ⟨i, hi, rfl⟩, by
+      rwa [Set.mem_ofPred_eq, limπ_apply, coe_toLimQuotients_apply]⟩
+  · obtain ⟨_, ⟨i, hi, rfl⟩, hin⟩ := hx n trivial
+    rw [Set.mem_ofPred_eq, limπ_apply, coe_toLimQuotients_apply] at hin
+    rw [map_zero, key n]
+    exact ⟨i, hi, hin⟩
 
 end Quotients
 
@@ -497,7 +549,7 @@ theorem add_limMul (x y z : (quotients J hJ).lim) :
 /-- Multiplication on the completion distributes over subtraction on the left factor. -/
 theorem sub_limMul (x y z : (quotients J hJ).lim) :
     limMul hJr (x - y) z = limMul hJr x z - limMul hJr y z :=
-  eq_sub_of_add_eq (by rw [← add_limMul, sub_add_cancel])
+  sub_limSmulLim _ _ x y z
 
 theorem limMul_zero (x : (quotients J hJ).lim) : limMul hJr x 0 = 0 :=
   limSmulLim_zero _ _ x
