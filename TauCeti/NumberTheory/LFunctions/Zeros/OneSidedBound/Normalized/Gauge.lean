@@ -23,7 +23,7 @@ Reading the Weyl gauge at a prime-adic isomorphism `ι` as the supremum of `‖�
 `ι.iso.symm`-pulled-back translated Weyl coordinates `z` (`CMType.weylGaugeCoord`) reduces this
 integrality directly to `PrimePadicIso` scalar normalization (`PrimeAdicGain`), and the
 corresponding twisted-lattice integrality and logarithmic index bounds then follow from
-`TwistedLattice.inverseGainFactor_smul_mem_integralVectors` and
+`CMType.mem_integralVectors_twistedLatticeOfIntegralForms_iff` and
 `TwistedLattice.indexLe_of_mem_image_inverseGainFactor`.
 
 ## Main results
@@ -109,18 +109,10 @@ theorem inverseGainFactor_smul_mem_integralVectors_twistedLatticeOfIntegralForms
     fun t ↦ (X).levelClassNormedAddCommGroup ρ (K t) (χ t)
   let _ : ∀ t, InnerProductSpace ℂ ((X).algebraicModularFormsOfLevel ρ (K t) (χ t)) :=
     fun t ↦ (X).levelClassInnerProductSpace ρ (K t) (χ t)
-  have hB : 0 ≤ if ι.primeIndex ∈ P then
-      (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1 := by
-    split_ifs <;> positivity
-  refine TwistedLattice.inverseGainFactor_smul_mem_integralVectors
-    (Φ.twistedLatticeOfIntegralForms μ e K χ lift allowed) ι (fun _ ↦ Φ.weylGaugeCoord μ e ι)
-    (fun t ht _ hz ↦
-      (Φ.mem_integral_twistedLatticeOfIntegralForms_iff μ e K χ lift allowed t ι ht).2
-        ((Φ.mem_integralFormsOfLevel_iff_forall_weylGaugeCoord_mem_integers μ e ι).2 hz))
-    P gain loss fun t ht p ↦ ?_
-  rw [Φ.twistedLatticeOfIntegralForms_allowed] at ht
-  rw [Φ.twistedLatticeOfIntegralForms_lift]
-  exact (Φ.weylGauge_le_iff_forall_norm_weylGaugeCoord_le μ e ι _ p.1 hB).1 (hgauge t ht p.1) p.2
+  exact (Φ.mem_integralVectors_twistedLatticeOfIntegralForms_iff μ e K χ lift allowed ι).2
+    fun t ht ↦ by
+      rw [map_smul]
+      exact Φ.inverseGainFactor_smul_mem_integralFormsOfLevel μ e ι P gain loss (hgauge t ht)
 
 /-- Bound the index of a family of gain-normalized images in `CMType.twistedLatticeOfIntegralForms`
 by charging a uniform logarithmic budget `B` once per selected map `f k` (`k ∈ s`), when on each
