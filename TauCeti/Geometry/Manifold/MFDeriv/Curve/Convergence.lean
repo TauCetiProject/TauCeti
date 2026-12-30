@@ -51,26 +51,26 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 
 /-- **Loops of converging cylinders converge in `C¹`, locally.** Let maps `u_k` of the plane
 `ℝ × ℝ`, eventually differentiable on an open set `U`, converge on `U` to a map `g` that is `C¹` on
-`U`, locally uniformly after a map `e` of the manifold `M` into a uniform space that induces the
-topology of `M`. Let `(s₀, t₀) ∈ U`, and let the derivatives of the `u_k` converge locally uniformly
-in the extended chart at `g(s₀, t₀)`, on the part of `U` where `g` takes values in its source. Then
-the points `u_k(s₀, t)` with the velocities of the loops `τ ↦ u_k(s₀, τ)` converge in the tangent
-bundle to `g(s₀, t₀)` with the velocity of `τ ↦ g(s₀, τ)`, jointly as `k → ∞` and `t → t₀`. This is
-the form in which the ends of punctured Floer domains, smooth only on a half-cylinder, and their
-limits converge. -/
+`U`, as `k` tends along a filter `l`, locally uniformly after a map `e` of the manifold `M` into a
+uniform space that induces the topology of `M`. Let `(s₀, t₀) ∈ U`, and let the derivatives of the
+`u_k` converge locally uniformly in the extended chart at `g(s₀, t₀)`, on the part of `U` where `g`
+takes values in its source. Then the points `u_k(s₀, t)` with the velocities of the loops
+`τ ↦ u_k(s₀, τ)` converge in the tangent bundle to `g(s₀, t₀)` with the velocity of
+`τ ↦ g(s₀, τ)`, jointly as `k` tends along `l` and `t → t₀`. This is the form in which the ends of
+punctured Floer domains, smooth only on a half-cylinder, and their limits converge. -/
 theorem tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformlyOn {e : M → F}
-    (he : IsInducing e) {u : ℕ → ℝ × ℝ → M} {U : Set (ℝ × ℝ)}
-    (hU : IsOpen U) (hu : ∀ᶠ k in atTop, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u k) U)
+    (he : IsInducing e) {ι : Type*} {l : Filter ι} {u : ι → ℝ × ℝ → M} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hu : ∀ᶠ k in l, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u k) U)
     (hg : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 g U)
-    (hconv : TendstoLocallyUniformlyOn (fun k ↦ e ∘ u k) (e ∘ g) atTop U)
+    (hconv : TendstoLocallyUniformlyOn (fun k ↦ e ∘ u k) (e ∘ g) l U)
     {s₀ t₀ : ℝ} (hs₀ : (s₀, t₀) ∈ U)
     (hd : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (extChartAt I (g (s₀, t₀)) ∘ u k))
-      (fderiv ℝ (extChartAt I (g (s₀, t₀)) ∘ g)) atTop
+      (fderiv ℝ (extChartAt I (g (s₀, t₀)) ∘ g)) l
       (U ∩ g ⁻¹' (extChartAt I (g (s₀, t₀))).source)) :
-    Tendsto (fun p : ℕ × ℝ ↦ (⟨u p.1 (s₀, p.2),
+    Tendsto (fun p : ι × ℝ ↦ (⟨u p.1 (s₀, p.2),
         Manifold.curveVelocity I (fun τ ↦ u p.1 (s₀, τ)) p.2⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝 t₀) (𝓝 ⟨g (s₀, t₀), Manifold.curveVelocity I (fun τ ↦ g (s₀, τ)) t₀⟩) := by
-  have hw : Tendsto (fun p : ℕ × ℝ ↦ (p.1, (s₀, p.2))) (atTop ×ˢ 𝓝 t₀) (atTop ×ˢ 𝓝 (s₀, t₀)) :=
+      (l ×ˢ 𝓝 t₀) (𝓝 ⟨g (s₀, t₀), Manifold.curveVelocity I (fun τ ↦ g (s₀, τ)) t₀⟩) := by
+  have hw : Tendsto (fun p : ι × ℝ ↦ (p.1, (s₀, p.2))) (l ×ˢ 𝓝 t₀) (l ×ˢ 𝓝 (s₀, t₀)) :=
     tendsto_fst.prodMk (tendsto_const_nhds.prodMk_nhds tendsto_snd)
   -- The velocity of a loop is the derivative of the cylinder along `(0, 1)`.
   have hcv {P : ℝ × ℝ → M} {s t : ℝ} (hP : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I P (s, t)) :
@@ -85,27 +85,29 @@ theorem tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformlyOn {e : M 
 
 omit [UniformSpace F] in
 /-- **Loops of converging cylinders converge in `C¹`, for the compact-open topology.** Let
-differentiable maps `u_k` of the plane into a locally compact Hausdorff manifold `M` converge to a
-`C¹` map `v` in the compact-open topology, and let their derivatives converge locally uniformly in
-the extended chart at `v(s₀, t₀)`, where `v` takes values in its source. Then the points
-`u_k(s₀, t)` with the velocities of the loops `τ ↦ u_k(s₀, τ)` converge in the tangent bundle to
-`v(s₀, t₀)` with the velocity of `τ ↦ v(s₀, τ)`, jointly as `k → ∞` and `t → t₀`. -/
+maps `u_k` of the plane into a locally compact Hausdorff manifold `M`, eventually differentiable,
+converge to a `C¹` map `v` in the compact-open topology as `k` tends along a filter `l`, and let
+their derivatives converge locally uniformly in the extended chart at `v(s₀, t₀)`, where `v` takes
+values in its source. Then the points `u_k(s₀, t)` with the velocities of the loops
+`τ ↦ u_k(s₀, τ)` converge in the tangent bundle to `v(s₀, t₀)` with the velocity of
+`τ ↦ v(s₀, τ)`, jointly as `k` tends along `l` and `t → t₀`. -/
 theorem tendsto_tangentBundle_curveVelocity_of_tendsto [T2Space M] [LocallyCompactSpace M]
-    {u : ℕ → C(ℝ × ℝ, M)} {v : C(ℝ × ℝ, M)} (hu : ∀ k, MDifferentiable 𝓘(ℝ, ℝ × ℝ) I (u k))
-    (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) (h : Tendsto u atTop (𝓝 v)) {s₀ t₀ : ℝ}
+    {ι : Type*} {l : Filter ι} {u : ι → C(ℝ × ℝ, M)} {v : C(ℝ × ℝ, M)}
+    (hu : ∀ᶠ k in l, MDifferentiable 𝓘(ℝ, ℝ × ℝ) I (u k))
+    (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) (h : Tendsto u l (𝓝 v)) {s₀ t₀ : ℝ}
     (hd : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (extChartAt I (v (s₀, t₀)) ∘ u k))
-      (fderiv ℝ (extChartAt I (v (s₀, t₀)) ∘ v)) atTop
+      (fderiv ℝ (extChartAt I (v (s₀, t₀)) ∘ v)) l
       (v ⁻¹' (extChartAt I (v (s₀, t₀))).source)) :
-    Tendsto (fun p : ℕ × ℝ ↦ (⟨u p.1 (s₀, p.2),
+    Tendsto (fun p : ι × ℝ ↦ (⟨u p.1 (s₀, p.2),
         Manifold.curveVelocity I (fun τ ↦ u p.1 (s₀, τ)) p.2⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝 t₀) (𝓝 ⟨v (s₀, t₀), Manifold.curveVelocity I (fun τ ↦ v (s₀, τ)) t₀⟩) := by
+      (l ×ˢ 𝓝 t₀) (𝓝 ⟨v (s₀, t₀), Manifold.curveVelocity I (fun τ ↦ v (s₀, τ)) t₀⟩) := by
   let : UniformSpace (OnePoint M) := uniformSpaceOfCompactR1
   let c : C(M, OnePoint M) := ⟨(↑), OnePoint.continuous_coe⟩
   have hconv := ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
     (((ContinuousMap.continuous_postcomp c).tendsto v).comp h)
   exact tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformlyOn (e := c)
     OnePoint.isOpenEmbedding_coe.isInducing isOpen_univ
-    (.of_forall fun k ↦ (hu k).mdifferentiableOn) hv.contMDiffOn
+    (hu.mono fun _ hk ↦ hk.mdifferentiableOn) hv.contMDiffOn
     (tendstoLocallyUniformlyOn_univ.2 hconv) (mem_univ _) (by simpa only [univ_inter] using hd)
 
 end TauCeti

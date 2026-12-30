@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.Exact
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import Mathlib.Topology.Metrizable.ContinuousMap
 import Mathlib.Topology.UniformSpace.CompactConvergence
@@ -25,7 +25,6 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.CompactOpen
-import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Clamp
 import TauCeti.Topology.Instances.EReal.Flow
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -539,7 +538,7 @@ private theorem IsHomotopyData.continuous_action (h : IsHomotopyData ω α r G J
     have hC1 (w : cylinders ω r G J Q) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w.val.2 :=
       w.property.contMDiff.of_le (by simp)
     exact ((α.isSmoothForm.of_le (by simp)).tendsto_pathIntegral_apply_prodMk
-      (fun n ↦ hC1 (x n)) (hC1 y)
+      (.of_forall fun n ↦ hC1 (x n)) (hC1 y)
       (((continuous_snd.comp continuous_subtypeVal).tendsto y).comp hxy)
       fun t _ ↦ (h.tendstoC1 hxy).2 _ (y.property.mem (0, t))).neg
   · refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 1
@@ -1079,8 +1078,9 @@ private theorem IsHomotopyData.tendsto_translates (h : IsHomotopyData ω α r G 
       (𝓝 y.val.2) := by
     simpa only [comp_def, snd_cylinderFlow] using
       ((continuous_snd.comp continuous_subtypeVal).tendsto y).comp hy
-  exact ⟨ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow hy' he,
-    ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow hy',
+  exact ⟨by
+      simpa using ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow hy' he,
+    by simpa using ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow hy',
     fun p hp ↦ by simpa only [hcoe] using (h.tendstoC1 hy).2 p hp⟩
 
 /-- **Continuation cylinders in a compact subset of an exact manifold converge to broken

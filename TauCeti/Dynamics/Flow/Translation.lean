@@ -47,9 +47,9 @@ uniformly in `t`, that is, along the filter `atBot ×ˢ ⊤`.
 Translation along `s` alone acts on the maps that are periodic in `s`. Its rest points are the maps
 that do not depend on `s` (`ContinuousMap.forall_translationFlow_apply_eq_iff`). If the translates
 of `u` converge to `v` as the time runs along a filter `l`, then the loops of `u` converge to the
-loop of `v` along `l` (`ContinuousMap.tendsto_of_tendsto_translationFlow`); converging translates
-converge pointwise, and locally uniformly after a continuous map into a uniform space
-(`ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow`,
+loop of `v` along `l` (`ContinuousMap.tendsto_of_tendsto_translationFlow`). Translates along any
+vector of maps on any domain that converge do so pointwise, and locally uniformly after a continuous
+map into a uniform space (`ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow`,
 `ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow`). Let `X` be a T₁
 space, so that a periodic map that depends on `s` has a least positive period. A map `u` of period
 `T > 0` in `s` that depends on `s` is a periodic trajectory of this flow
@@ -227,6 +227,40 @@ end TranslationFlow
 
 end TauCeti
 
+/-! ### Converging translates -/
+
+namespace ContinuousMap
+
+open TauCeti
+
+section Translates
+
+variable {G X ι : Type*} [TopologicalSpace G] [AddCommGroup G] [IsTopologicalAddGroup G]
+  [Module ℝ G] [ContinuousSMul ℝ G] [LocallyCompactSpace G] [TopologicalSpace X] {l : Filter ι}
+  {v : G} {o : ι → ℝ} {w : ι → C(G, X)} {f : C(G, X)}
+
+/-- **Converging translates converge pointwise.** If the translates of `w n` by `o n` along `v`
+converge to `f`, then their values at `z` converge to `f z`. -/
+theorem tendsto_apply_add_of_tendsto_translationFlow
+    (h : Tendsto (fun n ↦ translationFlow v (o n) (w n)) l (𝓝 f)) (z : G) :
+    Tendsto (fun n ↦ w n (z + o n • v)) l (𝓝 (f z)) := by
+  simpa [Function.comp_def] using ((continuous_eval_const z).tendsto f).comp h
+
+/-- **Converging translates converge locally uniformly after a continuous map.** If the translates
+of `w n` by `o n` along `v` converge to `f`, then their compositions with a continuous map `e` into
+a uniform space converge locally uniformly to `e ∘ f`. -/
+theorem tendstoLocallyUniformly_comp_of_tendsto_translationFlow
+    (h : Tendsto (fun n ↦ translationFlow v (o n) (w n)) l (𝓝 f)) {F : Type*}
+    [UniformSpace F] {e : X → F} (he : Continuous e) :
+    TendstoLocallyUniformly (fun n ↦ e ∘ fun z ↦ w n (z + o n • v)) (e ∘ f) l := by
+  have h' := ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
+    (((ContinuousMap.continuous_postcomp ⟨e, he⟩).tendsto f).comp h)
+  simpa [Function.comp_def] using h'
+
+end Translates
+
+end ContinuousMap
+
 /-! ### Periods of cylinders -/
 
 namespace Function.Periodic
@@ -332,26 +366,6 @@ theorem tendsto_of_tendsto_translationFlow {l : Filter ℝ} {v : C(ℝ × ℝ, X
       (l ×ˢ 𝓝 t) (𝓝 (v, (0, t))) :=
     (h.comp tendsto_fst).prodMk_nhds (tendsto_const_nhds.prodMk_nhds tendsto_snd)
   exact ((continuous_eval.tendsto (v, ((0 : ℝ), t))).comp h₁).congr fun z ↦ by simp
-
-variable {ι : Type*} {l : Filter ι} {w : ι → C(ℝ × ℝ, X)} {o : ι → ℝ} {v : C(ℝ × ℝ, X)}
-
-/-- **Converging translates converge pointwise.** If the translates of `w n` by `o n` along `s`
-converge to `v`, then their values at `z` converge to `v z`. -/
-theorem tendsto_apply_add_of_tendsto_translationFlow
-    (h : Tendsto (fun n ↦ translationFlow ((1, 0) : ℝ × ℝ) (o n) (w n)) l (𝓝 v)) (z : ℝ × ℝ) :
-    Tendsto (fun n ↦ w n (z + (o n, 0))) l (𝓝 (v z)) := by
-  simpa [Function.comp_def] using ((continuous_eval_const z).tendsto v).comp h
-
-/-- **Converging translates converge locally uniformly after a continuous map.** If the translates
-of `w n` by `o n` along `s` converge to `v`, then their compositions with a continuous map `e` into
-a uniform space converge locally uniformly to `e ∘ v`. -/
-theorem tendstoLocallyUniformly_comp_of_tendsto_translationFlow
-    (h : Tendsto (fun n ↦ translationFlow ((1, 0) : ℝ × ℝ) (o n) (w n)) l (𝓝 v)) {F : Type*}
-    [UniformSpace F] {e : X → F} (he : Continuous e) :
-    TendstoLocallyUniformly (fun n ↦ e ∘ fun z ↦ w n (z + (o n, 0))) (e ∘ v) l := by
-  have h' := ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
-    (((ContinuousMap.continuous_postcomp ⟨e, he⟩).tendsto v).comp h)
-  simpa [Function.comp_def] using h'
 
 /-- **A map periodic in `s` as a periodic trajectory of the translation in `s`.** A map `u` of the
 cylinder `ℝ × ℝ` that is periodic of period `T > 0` in its first coordinate `s` and depends on `s`

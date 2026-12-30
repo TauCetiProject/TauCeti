@@ -247,8 +247,8 @@ private theorem continuous_action (hω : ω.IsNondegenerate)
   refine continuous_iff_seqContinuous.2 fun u v huv ↦ ?_
   have hC1 (w : cylinders ω H J Q) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w.val :=
     w.property.contMDiff.of_le (by simp)
-  exact ((α.isSmoothForm.of_le (by simp)).tendsto_pathIntegral_apply_prodMk (fun n ↦ hC1 (u n))
-    (hC1 v) ((continuous_subtypeVal.tendsto v).comp huv) fun t _ ↦
+  exact ((α.isSmoothForm.of_le (by simp)).tendsto_pathIntegral_apply_prodMk
+    (.of_forall fun n ↦ hC1 (u n)) (hC1 v) ((continuous_subtypeVal.tendsto v).comp huv) fun t _ ↦
       hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ hH hJ hJt hf hf_inj huv
         (v.property.mem (0, t))).neg
 
@@ -457,8 +457,9 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_mextDeriv_eq
       ⟨tendsto_of_tendsto_cylinderFlow (Flow.mem_unstableSet.1 (hg j).1) t,
         tendsto_of_tendsto_cylinderFlow (Flow.mem_stableSet.1 (hg j).2) t⟩,
     fun j ↦ ⟨(hlt j).1.trans (hlt j).2, ?_⟩⟩
-  · exact ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow (hconv' j) he
-  · exact ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow (hconv' j) z
+  · simpa [v] using
+      ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow (hconv' j) he
+  · simpa [v] using ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow (hconv' j) z
   · simpa only [hcoe] using
       hω.tendstoLocallyUniformlyOn_fderiv_of_tendsto hα hQ hH hJ hJt hf hf_inj (hconv j) hx
   · exact hω.lintegral_floerEnergyDensity_cylinder hα hH hJt (g j)
