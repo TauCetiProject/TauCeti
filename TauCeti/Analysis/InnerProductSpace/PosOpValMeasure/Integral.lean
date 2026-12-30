@@ -79,7 +79,7 @@ namespace TauCeti
 namespace PosOpValMeasure
 
 variable {X H : Type*} [MeasurableSpace X]
-  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-! ## Simple symbols -/
 
@@ -145,6 +145,8 @@ private theorem integral_diag_eq_inner_simpleIntegral (E : PosOpValMeasure X H)
   rw [← s.integral_eq_integral (SimpleFunc.integrable_of_isFiniteMeasure s),
     SimpleFunc.integral_eq, simpleIntegral_apply]
   simp [inner_sum, inner_smul_right, E.inner_effect, measureReal_def, mul_comm]
+
+variable [CompleteSpace H]
 
 /-- The integral of a simple symbol is bounded in operator norm by its supremum norm, via the
 C⋆-algebra Cauchy–Schwarz norm bound applied to the fibre effects. -/

@@ -25,17 +25,18 @@ import TauCeti.Analysis.RCLike.Basic
 # Positive operator-valued measures (POVMs)
 
 A **positive operator-valued measure** (POVM) on a measurable outcome space `(X, Σ)` acting on a
-complex Hilbert space `H` assigns to each measurable set `B` a bounded operator `E(B) : H →L[ℂ] H`
-such that `E(X) = 1` and each diagonal set function `B ↦ ⟪ξ, E(B) ξ⟫_ℂ` is a finite positive
-measure `E.diag ξ`.
+complex inner product space `H` assigns to each measurable set `B` a bounded operator
+`E(B) : H →L[ℂ] H` such that `E(X) = 1` and each diagonal set function `B ↦ ⟪ξ, E(B) ξ⟫_ℂ` is a
+finite positive measure `E.diag ξ`.
 
 As in `TauCeti.ProjValMeasure`, the diagonal scalar measures are carried as data and determine the
 effects uniquely (`inner_effect`); this structure pattern follows
 `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Basic.lean`. From these axioms follow
-self-adjointness, positivity, finite additivity on disjoint sets, complementation
-`E(Bᶜ) = 1 - E(B)`, the effect bounds `0 ≤ E(B) ≤ 1` and contractivity `‖E(B)‖ ≤ 1`, and
-weak-operator countable additivity (`hasSum_inner_effect_of_pairwise_disjoint`) via the four-term
-polarized complex measure `TauCeti.polarizedMeasure E.diag ψ ξ`.
+positivity, finite additivity on disjoint sets, complementation `E(Bᶜ) = 1 - E(B)`, the effect
+bounds `0 ≤ E(B) ≤ 1` and contractivity `‖E(B)‖ ≤ 1`, and weak-operator countable additivity
+(`hasSum_inner_effect_of_pairwise_disjoint`) via the four-term polarized complex measure
+`TauCeti.polarizedMeasure E.diag ψ ξ`. When `H` is complete, effects are also self-adjoint and
+POVMs admit compression along isometries.
 
 ## Main declarations
 
@@ -98,17 +99,18 @@ open scoped InnerProduct InnerProductSpace ENNReal Topology ComplexOrder
 namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X]
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-- A **positive operator-valued measure** (POVM) on the measurable sets of `X`, acting on a
-complex Hilbert space `H`.
+complex inner product space `H`.
 
 The diagonal scalar measures `diag ξ` are supplied as finite measures related to the effects by
-`inner_effect`. They are uniquely determined by `effect` (see `ext`). Positivity,
-self-adjointness, finite additivity, effect bounds `0 ≤ E(B) ≤ 1`, contractivity, and
-weak-operator countable additivity all follow from these laws. -/
+`inner_effect`. They are uniquely determined by `effect` (see `ext`). Positivity, finite
+additivity, effect bounds `0 ≤ E(B) ≤ 1`, contractivity, and weak-operator countable additivity
+all follow from these laws. When `H` is complete, effects are also self-adjoint and POVMs admit
+compression along isometries. -/
 structure PosOpValMeasure (X : Type*) [MeasurableSpace X] (H : Type*)
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] where
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] where
   /-- The effect operator assigned to each measurable set. -/
   effect : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H)
   /-- The diagonal scalar outcome measures, carried as data. -/
@@ -285,8 +287,9 @@ theorem isPositive_effect (E : PosOpValMeasure X H) (B : Set X) (hB : Measurable
   rw [E.inner_effect_apply_left B hB ξ]
   exact ⟨by simp, by simp⟩
 
-/-- Every effect of a POVM is self-adjoint. -/
-lemma isSelfAdjoint_effect (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
+/-- Every effect of a POVM on a complete inner product space is self-adjoint. -/
+lemma isSelfAdjoint_effect [CompleteSpace H] (E : PosOpValMeasure X H) (B : Set X)
+    (hB : MeasurableSet B) :
     IsSelfAdjoint (E.effect B hB) :=
   (E.isPositive_effect B hB).isSelfAdjoint
 
@@ -507,6 +510,10 @@ theorem ext_iff_diag {E F : PosOpValMeasure X H} :
 
 /-! ## Compression and pushforward -/
 
+section Compression
+
+variable [CompleteSpace H]
+
 /-- **Compression** of a POVM along an isometry `V : H →ₗᵢ[ℂ] K`: the effect on `B` is
 `V† E(B) V`, and the diagonal measure at `ξ` is `E.diag (V ξ)`. -/
 noncomputable def compress {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
@@ -561,6 +568,8 @@ theorem isometry_of_effect_eq_compression {K : Type*} [NormedAddCommGroup K]
   have hu := h Set.univ MeasurableSet.univ
   rw [ContinuousLinearMap.compression_def, E.effect_univ, Q.effect_univ] at hu
   simpa [ContinuousLinearMap.one_def] using hu.symm
+
+end Compression
 
 /-- Push a POVM forward along a measurable map. -/
 noncomputable def map {Y : Type*} [MeasurableSpace Y] (E : PosOpValMeasure X H)
