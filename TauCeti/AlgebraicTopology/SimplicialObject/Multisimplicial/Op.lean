@@ -129,6 +129,8 @@ def multisimplicialRevCompSelfIso :
     multisimplicialRev J ⋙ multisimplicialRev J ≅ 𝟭 _ :=
   NatIso.ofComponents (fun n => Iso.refl n) (by
     intro n m f
+    -- Reversal leaves the degree tuple definitionally unchanged, so both Iso.refl
+    -- components are identities at the original degrees.
     exact (Category.comp_id _).trans
       ((multisimplicialRev_map_multisimplicialRev_map J f).trans (Category.id_comp f).symm))
 
@@ -156,6 +158,7 @@ def multisimplicialRevEquivalence :
   functor_unitIso_comp n := by
     simp only [Iso.symm_hom, multisimplicialRevCompSelfIso_inv_app,
       multisimplicialRevCompSelfIso_hom_app]
+    -- The reversed degree is definitionally n, so the counit is the identity at n.
     exact (Category.comp_id _).trans ((multisimplicialRev J).map_id n)
 
 /-- Reversal of the selected coordinates is an equivalence of indexing categories. -/
@@ -183,29 +186,32 @@ def multisimplicialOpEquivalence :
 @[simp] lemma multisimplicialOpEquivalence_unitIso_hom_app_app
     (X : (I → SimplexCategoryᵒᵖ) ⥤ C) (n : I → SimplexCategoryᵒᵖ) :
     ((multisimplicialOpEquivalence J C).unitIso.hom.app X).app n = 𝟙 (X.obj n) := by
+  -- For all four formulas, congrLeft reduces the unit to the inverse of
+  -- funInvIdAssoc and the counit to invFunIdAssoc. The indexing unit is
+  -- the symmetric comparison and the indexing counit is the comparison itself.
   exact (Equivalence.funInvIdAssoc_inv_app (multisimplicialRevEquivalence J) X n).trans
-    (X.map_id n)
+    ((congrArg X.map (multisimplicialRevCompSelfIso_inv_app J n)).trans (X.map_id n))
 
 /-- The inverse unit acts by the identity at every degree. -/
 @[simp] lemma multisimplicialOpEquivalence_unitIso_inv_app_app
     (X : (I → SimplexCategoryᵒᵖ) ⥤ C) (n : I → SimplexCategoryᵒᵖ) :
     ((multisimplicialOpEquivalence J C).unitIso.inv.app X).app n = 𝟙 (X.obj n) := by
   exact (Equivalence.funInvIdAssoc_hom_app (multisimplicialRevEquivalence J) X n).trans
-    (X.map_id n)
+    ((congrArg X.map (multisimplicialRevCompSelfIso_hom_app J n)).trans (X.map_id n))
 
 /-- The counit acts by the identity at every degree. -/
 @[simp] lemma multisimplicialOpEquivalence_counitIso_hom_app_app
     (X : (I → SimplexCategoryᵒᵖ) ⥤ C) (n : I → SimplexCategoryᵒᵖ) :
     ((multisimplicialOpEquivalence J C).counitIso.hom.app X).app n = 𝟙 (X.obj n) := by
   exact (Equivalence.invFunIdAssoc_hom_app (multisimplicialRevEquivalence J) X n).trans
-    (X.map_id n)
+    ((congrArg X.map (multisimplicialRevCompSelfIso_hom_app J n)).trans (X.map_id n))
 
 /-- The inverse counit acts by the identity at every degree. -/
 @[simp] lemma multisimplicialOpEquivalence_counitIso_inv_app_app
     (X : (I → SimplexCategoryᵒᵖ) ⥤ C) (n : I → SimplexCategoryᵒᵖ) :
     ((multisimplicialOpEquivalence J C).counitIso.inv.app X).app n = 𝟙 (X.obj n) := by
   exact (Equivalence.invFunIdAssoc_inv_app (multisimplicialRevEquivalence J) X n).trans
-    (X.map_id n)
+    ((congrArg X.map (multisimplicialRevCompSelfIso_inv_app J n)).trans (X.map_id n))
 
 /-- Reversal of the selected directions is an equivalence of diagram categories. -/
 instance : (multisimplicialOp J C).IsEquivalence :=
