@@ -96,6 +96,15 @@ theorem mapValue_injective {f : A →ₐ[k] B} (hf : Function.Injective f) :
     (AlgHom.mapValue_injective hf <| by simpa using congrArg SemidirectProduct.left hxy)
     (by simpa using congrArg SemidirectProduct.right hxy)
 
+/-- Coefficient change commutes with the isomorphism of L-groups induced by an equivariant
+isomorphism of affine groups. -/
+theorem mapValue_congr {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+    {σ : W →* Aut H} {σ' : W' →* Aut H'} (e : H ≅ H') (η : W ≃* W')
+    (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (η w)).asIso.hom)
+    (f : A →ₐ[k] B) (x : LGroup σ A) :
+    mapValue σ' f (congr e η h A x) = congr e η h B (mapValue σ f x) := by
+  rw [congr_apply, congr_apply, mapValue_map]
+
 /-- An abstract isomorphism of coefficient algebras transports the L-group
 by a group isomorphism over the identity on `W`. -/
 def mapValueMulEquiv (e : A ≃ₐ[k] B) : LGroup σ A ≃* LGroup σ B :=
