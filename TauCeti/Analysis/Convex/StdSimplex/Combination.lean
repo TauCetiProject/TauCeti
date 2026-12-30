@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Geometry.Convex.ConvexSpace.Module
 
-import TauCeti.Geometry.Convex.ConvexSpace.Module
+import TauCeti.Analysis.Convex.Combination
 
 /-!
 # Convex combinations in a module with weights in the standard simplex
@@ -36,15 +36,22 @@ public section
 
 open Convexity Set
 
-variable {R ι E : Type*} [DivisionSemiring R] [LinearOrder R] [IsStrictOrderedRing R]
+section OrderedRing
+
+variable {R ι E : Type*} [DivisionSemiring R] [LinearOrder R] [IsOrderedRing R]
   [AddCommMonoid E] [Module R E] {x : ι → E}
 
 /-- A convex set contains the convex combinations of a family of its points, where the points of
-weight `0` need not be in the set. -/
+weight `0` need not be in the set. This is `Convex.sum_mem_of_ne_zero` for weights given as a point
+of the standard simplex. -/
 theorem Convex.sum_weights_smul_mem {s : Set E} (hs : Convex R s) {w : StdSimplex R ι}
-    (hx : ∀ i, w.weights i ≠ 0 → x i ∈ s) : (w.weights.sum fun i c ↦ c • x i) ∈ s := by
-  let : ConvexSpace R E := .ofModule
-  simpa only [iConvexComb_eq_sum] using hs.isConvexSet.iConvexComb_mem hx
+    (hx : ∀ i, w.weights i ≠ 0 → x i ∈ s) : (w.weights.sum fun i c ↦ c • x i) ∈ s :=
+  hs.sum_mem_of_ne_zero (fun i _ ↦ w.nonneg i) w.total fun i _ ↦ hx i
+
+end OrderedRing
+
+variable {R ι E : Type*} [DivisionSemiring R] [LinearOrder R] [IsStrictOrderedRing R]
+  [AddCommMonoid E] [Module R E] {x : ι → E}
 
 /-- The convex hull of the image `x '' s` is the set of the convex combinations of `x` whose
 weights vanish outside `s`. -/
