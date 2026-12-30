@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Determinant.Projective.Semilinear
 
@@ -186,12 +187,10 @@ theorem stabilizerAdjointDet_eq_one_of_isUnipotentPoint
   -- `Ad(g)` on `Lie N` corresponds to the adjoint action of `x` for the group `N` itself.
   have hAd : I.stabilizerAdjointRepresentation (B := R) g =
       e.conjRingEquiv (Derivation.adjointRepresentation R (H ⧸ I.toIdeal) R x) := by
-    refine LinearMap.ext fun d ↦ ?_
-    obtain ⟨d, rfl⟩ := e.surjective d
-    refine Subtype.ext ?_
-    simp only [coe_stabilizerAdjointRepresentation_apply, Algebra.ofId_self, AlgHom.mapValue_id,
-      MonoidHom.id_apply, ← hg, LinearEquiv.conjRingEquiv_apply_apply,
-      LinearEquiv.symm_apply_apply, he, Derivation.derivationComp_adjointRepresentation]
+    refine (e.eq_conjRingEquiv_apply_iff _).mpr (LinearMap.ext fun d ↦ Subtype.ext ?_)
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      coe_stabilizerAdjointRepresentation_apply, Algebra.ofId_self, AlgHom.mapValue_id,
+      MonoidHom.id_apply, ← hg, he, Derivation.derivationComp_adjointRepresentation]
   refine Units.ext ?_
   rw [val_stabilizerAdjointDet_apply, Units.val_one]
   refine LinearMap.projectiveDet_eq_one_of_isNilpotent_sub_one ?_
