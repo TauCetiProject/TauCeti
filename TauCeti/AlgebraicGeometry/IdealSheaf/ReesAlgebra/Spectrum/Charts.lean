@@ -19,8 +19,8 @@ Rees algebra `Γ(Y, U)[I(U)t]`. This file describes it by the spectra of these R
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.reesSpecChart`: the chart of `I.reesSpec` over `U`, the
-  spectrum of the Rees algebra of `I(U)`, with `map_comp_reesSpecChart` and
-  `isPullback_reesSpecChart`.
+  spectrum of the Rees algebra of `I(U)`, with `map_comp_reesSpecChart`,
+  `isPullback_reesSpecChart` and `reesSpecChart_toBase`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.reesSpecCover`: the open cover by these charts.
 -/
 
@@ -104,6 +104,14 @@ lemma isPullback_reesSpecChart (U : Y.AffineZariskiSite) :
     ← ((total).obj I.reesAlgebra).obj.toSectionsPresheaf_app (op U.toOpens)]
   -- The isomorphism `Scheme.Spec.mapIso` in `h'` is `Spec.map` by definition.
   exact I.isPullback_comp_eqToHom_reesSpecToBase h'
+
+/-- On the chart over `U`, the projection to `Y` is induced by `Γ(Y, U) → Γ(Y, U)[I(U)t]`. -/
+@[reassoc (attr := simp)]
+lemma reesSpecChart_toBase (U : Y.AffineZariskiSite) :
+    I.reesSpecChart U ≫ I.reesSpecToBase =
+      Spec.map (CommRingCat.ofHom
+        (algebraMap Γ(Y, U.toOpens) (_root_.reesAlgebra (I.idealOn U)))) ≫ U.property.fromSpec :=
+  (I.isPullback_reesSpecChart U).w
 
 /-- The charts over the affine opens of `Y` cover the relative spectrum of the Rees algebra. -/
 @[expose]

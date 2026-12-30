@@ -145,7 +145,7 @@ private lemma ker_specialFiberToReesSpec :
     Ideal.extendedReesAlgebra.ker_reesToSpecialFiber
   have h : I.specialFiberToReesSpec.ker.comap (I.reesSpecChart U) =
       (I.comap I.reesSpecToBase).comap (I.reesSpecChart U) := by
-    rw [← ker_eq_comap_of_isPullback _ hl.flip, ← comap_comp, (I.isPullback_reesSpecChart U).w,
+    rw [← ker_eq_comap_of_isPullback _ hl.flip, ← comap_comp, reesSpecChart_toBase,
       comap_SpecMap_fromSpec_eq_ofIdealTop, Scheme.Hom.ker_Spec_map, hker, CommRingCat.hom_ofHom]
   rw [reesSpecCover_f]
   exact h

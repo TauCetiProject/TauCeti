@@ -300,6 +300,7 @@ theorem toLaurent_comp_mapRingHom {A B : Type*} [Semiring A] [Semiring B] (f : A
 
 /-- Applying a homomorphism of coefficient rings to the Laurent polynomial of a polynomial `p` is
 applying it to `p`. -/
+@[simp]
 theorem mapRingHom_toLaurent {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B) (p : A[X]) :
     AddMonoidAlgebra.mapRingHom ℤ f (toLaurent p) = toLaurent (p.map f) :=
   (RingHom.congr_fun (toLaurent_comp_mapRingHom f) p).symm

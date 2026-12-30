@@ -142,6 +142,7 @@ theorem lift_tInv : lift f hs h (tInv I) = s := by
   rw [algebraMap_lift, coe_tInv, evalAway_T_neg_one]
 
 /-- The homomorphism `lift f hs h` sends `a t`, for `a ∈ I`, to the quotient of `f a` by `s`. -/
+@[simp]
 theorem lift_C_mul_T_one_mul {a : R} (ha : C a * T 1 ∈ I.extendedReesAlgebra) :
     lift f hs h ⟨C a * T 1, ha⟩ * s = f a := by
   have h' := congrArg (lift f hs h) (C_mul_T_one_mul_tInv ha)
