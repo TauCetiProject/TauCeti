@@ -59,8 +59,6 @@ transvection membership properties:
   lies in `A.valuation.dominantDiagSubmonoid m`.
 * `Valuation.Integers.map_algebraMap_iwahori_valuationSubring`: inside `GL_m` of a valued field, the
   Iwahori subgroup of a ring of integers is the one of the valuation subring.
-* `TauCeti.map_map_algebraMap_iwahori_valuationSubring`: inside `GL_m` of a valued field, the
-  Iwahori subgroup is stable under a surjective endomorphism which preserves the valuation.
 * `TauCeti.mem_map_iwahori_iff`: membership in the Iwahori subgroup via entrywise valuation bounds.
 * `TauCeti.transvectionUnit_mem_map_iwahori_iff`: membership of a transvection in the Iwahori
   subgroup.
@@ -195,22 +193,6 @@ theorem _root_.Valuation.Integers.map_algebraMap_iwahori_valuationSubring {R Γ�
     (f := ((hv.equivInteger : R ≃+* v.valuationSubring) : R →+* v.valuationSubring))
     (g := RingHom.id K) (fun x ↦ (hv.coe_equivInteger_apply x).symm)
     hv.equivInteger.surjective).symm
-
-/-- The Iwahori subgroup of `GL_m` of a valued field is stable under a surjective endomorphism of
-the field which preserves the valuation. -/
-theorem map_map_algebraMap_iwahori_valuationSubring {Γ₀ : Type*}
-    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} {σ : K →+* K}
-    (hσ : Function.Surjective σ) (hv : ∀ x, v (σ x) = v x) :
-    ((iwahori m v.valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap v.valuationSubring K))).map (GeneralLinearGroup.map σ) =
-      (iwahori m v.valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) := by
-  have h (x : K) : σ x ∈ v.valuationSubring ↔ x ∈ v.valuationSubring := by
-    simp only [Valuation.mem_valuationSubring_iff, hv]
-  refine map_map_algebraMap_iwahori_of_surjective
-    (f := σ.restrict v.valuationSubring v.valuationSubring fun x ↦ (h x).2) (fun _ ↦ rfl) fun y ↦ ?_
-  obtain ⟨x, hx⟩ := hσ y
-  exact ⟨⟨x, (h x).1 (hx ▸ y.property)⟩, Subtype.ext hx⟩
 
 /-- **Membership in the Iwahori subgroup of `GL_m(K)`.** An invertible matrix over `K` comes from
 the Iwahori subgroup of `GL_m(𝒪)` exactly when all its entries are integral, its entries below the

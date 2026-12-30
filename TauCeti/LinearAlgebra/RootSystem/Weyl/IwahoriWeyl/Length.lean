@@ -47,6 +47,9 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_inclusion_simple_mul` and
   `RootPairing.Base.iwahoriWeylLength_mul_inclusion_simple`: multiplication by a simple reflection
   of the affine Weyl group changes the length by one.
+* `RootPairing.Base.iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_right` and
+  `RootPairing.Base.iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_left`: multiplication by an
+  element of length zero preserves the length.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation`: **the Iwahori–Matsumoto length
   formula** and the length of a translation.
@@ -237,6 +240,24 @@ theorem iwahoriWeylLength_inclusion_componentAlcoveStabilizer_mul
       b.iwahoriWeylLength f := by
   rw [← iwahoriWeylLength_inv, mul_inv_rev, ← map_inv,
     iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer, iwahoriWeylLength_inv]
+
+variable {b} in
+/-- Right multiplication by an element of length zero preserves the length. -/
+theorem iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_right (f : P.extendedAffineWeylGroup)
+    {g : P.extendedAffineWeylGroup} (hg : b.iwahoriWeylLength g = 0) :
+    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength f := by
+  obtain ⟨ω, rfl⟩ : ∃ ω, Subgroup.inclusion
+      (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω = g :=
+    ⟨⟨g, (b.iwahoriWeylLength_eq_zero_iff g).mp hg⟩, Subtype.ext (Subgroup.coe_inclusion _ _)⟩
+  exact b.iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer f ω
+
+variable {b} in
+/-- Left multiplication by an element of length zero preserves the length. -/
+theorem iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_left {f : P.extendedAffineWeylGroup}
+    (hf : b.iwahoriWeylLength f = 0) (g : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength (f * g) = b.iwahoriWeylLength g := by
+  rw [← iwahoriWeylLength_inv, mul_inv_rev, iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_right
+    _ ((b.iwahoriWeylLength_inv f).trans hf), iwahoriWeylLength_inv]
 
 /-- A simple reflection of the affine Weyl group is its own inverse in the Iwahori–Weyl group. -/
 @[simp]
@@ -843,28 +864,6 @@ theorem mul_inclusion_simple_iwahoriWeylBruhatLE {s : b.AffineDynkinNode}
     inv_inclusion_simple] at h
   rw [← iwahoriWeylBruhatLE_inv_iff, mul_inv_rev, inv_inclusion_simple]
   exact b.inclusion_simple_mul_iwahoriWeylBruhatLE h
-
-/-- Let `s` and `t` be simple reflections of the affine Weyl group with `ℓ(s f t) < ℓ(f)`. Then
-`s` lowers the length of `f` by one, and `t` lowers the length of `s f` by one. -/
-theorem iwahoriWeylLength_add_one_eq_of_mul_mul_lt {s t : b.AffineDynkinNode}
-    {f : P.extendedAffineWeylGroup}
-    (h : b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple s) * f *
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple t)) < b.iwahoriWeylLength f) :
-    b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple s) * f) + 1 = b.iwahoriWeylLength f ∧
-      b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-          (b.componentAffineWeylCoxeterSystem.simple s) * f *
-        Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-          (b.componentAffineWeylCoxeterSystem.simple t)) + 1 =
-      b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple s) * f) := by
-  have h₁ := b.iwahoriWeylLength_inclusion_simple_mul s f
-  have h₂ := b.iwahoriWeylLength_mul_inclusion_simple
-    (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-      (b.componentAffineWeylCoxeterSystem.simple s) * f) t
-  omega
 
 /-- Let `s` and `t` be simple reflections of the affine Weyl group with `ℓ(s g t) = ℓ(g)`. If
 `f ≤ g`, then `f ≤ s g t`, or `s f t` is not longer than `f` and `s f t ≤ s g t`. -/

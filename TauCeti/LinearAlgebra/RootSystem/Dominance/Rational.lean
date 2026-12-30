@@ -210,21 +210,14 @@ theorem ratLE_iff_exists_nonneg {M N : Type*} [AddCommGroup M] [AddCommGroup N]
 theorem rootConeLE_baseChange_one_tmul_iff {M N : Type*} [AddCommGroup M] [AddCommGroup N]
     [Module.Free ℤ N] [Module.Finite ℤ N] {P : RootPairing ι ℤ M N} (b : P.Base) {x y : M} :
     (P.baseChange ℚ).rootConeLE (b.baseChange ℚ) (1 ⊗ₜ x) (1 ⊗ₜ y) ↔ b.RatLE x y := by
-  rw [rootConeLE_iff_exists_nonneg, ratLE_iff]
-  simp only [baseChange_root, support_baseChange, ← tmul_sub]
-  constructor
-  · rintro ⟨c, hc, h⟩
-    obtain ⟨n, d, hn, hd⟩ := b.support.exists_nat_mul_eq_natCast hc
-    refine ⟨n, hn, (mem_posRootCone P b).mpr ⟨d, P.tensorProduct_mk_injective ℚ ?_⟩⟩
-    rw [TensorProduct.mk_apply, TensorProduct.mk_apply, tmul_smul, h, tmul_sum, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [tmul_smul, ← Nat.cast_smul_eq_nsmul ℚ, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hd i hi]
-  · rintro ⟨n, hn, h⟩
-    obtain ⟨d, hd⟩ := (mem_posRootCone P b).mp h
-    refine ⟨fun i ↦ d i / n, fun i _ ↦ by positivity, ?_⟩
-    have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-    rw [← smul_right_inj hn', Nat.cast_smul_eq_nsmul, ← tmul_smul, hd, tmul_sum, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [smul_smul, mul_div_cancel₀ _ hn', tmul_smul, Nat.cast_smul_eq_nsmul]
+  rw [rootConeLE_iff_exists_nonneg, ratLE_iff_exists_nonneg, support_baseChange]
+  refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
+  rw [← (P.baseChange ℚ).toLinearMap.toPerfPair.injective.eq_iff]
+  -- Both sides compare the values of functionals on the vectors `1 ⊗ n`.
+  refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
+  · have h := LinearMap.congr_fun h (1 ⊗ₜ n)
+    simpa [LinearMap.sum_apply, root', mul_comm, sub_eq_iff_eq_add'] using h
+  · ext n
+    simp [LinearMap.sum_apply, root', mul_comm, h]
 
 end RootPairing.Base

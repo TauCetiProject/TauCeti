@@ -58,6 +58,9 @@ and Yu, which record the reduction method of Deligne and Lusztig. The number `n`
   reduction.
 * `MonoidHom.TwistedReduces.hasReductionPath`: a reduction that preserves the length is a reduction
   path without steps `f ↦ s k * f`.
+* `MonoidHom.exists_hasReductionPath_of_not_isTwistedTerminal`: if the length changes by one under
+  multiplication by `s k` on the left and by `(τ (s k))⁻¹` on the right, then an element `f` that is
+  not terminal has reduction paths to elements that are shorter by one and by two.
 * `MonoidHom.HasReductionPath.exists_of_mul_right`: reduction paths descend along
   `x ↦ ι x * c`, for a homomorphism `ι` and an element `c` with `ι (τ' x) = c * τ (ι x) * c⁻¹`.
 
@@ -348,5 +351,26 @@ theorem exists_of_mul_right {H : Type*} [Group H] {τ' : H →* H} {ℓ' : H →
     exact (ih (hconj k x).symm).imp fun _ hy ↦ hy.imp_right (.conj_of_lt k hk hk')
 
 end HasReductionPath
+
+/-- **The branching step of the reduction method.** Suppose that multiplication by `s k` on the left
+and by `(τ (s k))⁻¹` on the right changes the length by one. If some reduction of `f` is shorter
+than `f`, then `f` reduces to an element `g` of the same length such that, for some `k`, there are
+reduction paths from `f` to `s k * g` and to `s k * g * (τ (s k))⁻¹`, which are shorter by one and
+by two. -/
+theorem exists_hasReductionPath_of_not_isTwistedTerminal
+    (hl : ∀ k x, ℓ (s k * x) = ℓ x + 1 ∨ ℓ (s k * x) + 1 = ℓ x)
+    (hr : ∀ k x, ℓ (x * (τ (s k))⁻¹) = ℓ x + 1 ∨ ℓ (x * (τ (s k))⁻¹) + 1 = ℓ x)
+    (hf : ¬τ.IsTwistedTerminal ℓ s f) :
+    ∃ g k, τ.TwistedReduces ℓ s f g ∧ ℓ g = ℓ f ∧ ℓ (s k * g) + 1 = ℓ f ∧
+      ℓ (s k * g * (τ (s k))⁻¹) + 2 = ℓ f ∧ τ.HasReductionPath ℓ s 1 f (s k * g) ∧
+      τ.HasReductionPath ℓ s 0 f (s k * g * (τ (s k))⁻¹) := by
+  obtain ⟨g, hfg, hg, k, hk⟩ := exists_twistedReduces_length_lt_of_not_isTwistedTerminal hf
+  have hl := hl k g
+  have hr := hr k (s k * g)
+  have h₁ : ℓ (s k * g) + 1 = ℓ g := by omega
+  have h₂ : ℓ (s k * g * (τ (s k))⁻¹) + 1 = ℓ (s k * g) := by omega
+  have hpath := hfg.hasReductionPath hg.ge
+  exact ⟨g, k, hfg, hg, by omega, by omega, hpath.trans (.mul k h₁ h₂ (.refl _)),
+    hpath.trans (.conj_of_lt k h₁ h₂ (.refl _))⟩
 
 end MonoidHom

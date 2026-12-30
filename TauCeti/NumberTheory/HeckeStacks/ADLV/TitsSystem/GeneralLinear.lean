@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.GenericClass.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.BaseChange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.TitsSystem
 import TauCeti.NumberTheory.HeckeStacks.ADLV.TitsSystem.LengthZero
 
@@ -109,6 +110,10 @@ private theorem exists_mulEquiv_of_length_eq_zero (hσ : Surjective σ) (hv : �
   have hM : (monomialGL L (n + 1)).map (F : _ →* _) = monomialGL L (n + 1) :=
     Subgroup.map_equiv_eq_of_forall_mem_iff F fun x ↦ by
       rw [hF', map_mem_monomialGL_iff σ.injective]
+  have hσv : (v.valuationSubring.valuation.comap σ).IsEquiv v.valuationSubring.valuation :=
+    Valuation.isEquiv_iff_val_le_one.2 (by simp [ValuationSubring.valuation_le_one_iff, hv])
+  have hI : (I).map (F : _ →* _) = I :=
+    Subgroup.map_equiv_eq_of_forall_mem_iff F fun x ↦ by rw [hF', hσv.map_mem_map_iwahori_iff]
   -- A subgroup which is stable under `σ` has a stable intersection with `G₁`.
   have key {A : Subgroup (GL (Fin (n + 1)) L)} (hA : A.map (F : _ →* _) = A) :
       (A.subgroupOf G₁).map (Subgroup.congrOfMapEq F hG : G₁ →* G₁) = A.subgroupOf G₁ := by
@@ -119,28 +124,46 @@ private theorem exists_mulEquiv_of_length_eq_zero (hσ : Surjective σ) (hv : �
     (MulAut.conjNormal (g : GL (Fin (n + 1)) L)), ?_, ?_, fun x ↦ by simp [g, hF']⟩
   · rw [MulEquiv.toMonoidHom_trans, ← Subgroup.map_map]
     refine .trans ?_ (v.map_conjNormal_glAffineTitsSystem_subgroupB hvs hgω)
-    rw [v.glAffineTitsSystem_subgroupB hvs,
-      key (hF ▸ map_map_algebraMap_iwahori_valuationSubring hσ hv)]
+    rw [v.glAffineTitsSystem_subgroupB hvs, key hI]
   · rw [MulEquiv.toMonoidHom_trans, ← Subgroup.map_map]
     refine .trans ?_ (v.map_conjNormal_glAffineTitsSystem_subgroupN hvs n g)
     rw [v.glAffineTitsSystem_subgroupN hvs, key hM]
 
+/-- If the matrix of an element `g` of the subgroup `N` of the Tits system is the lift of `w`, then
+the length of the class of `g` is the length of `w`. -/
+private theorem wordLength_mk_eq_of_subtype_eq_iwahoriWeylLift (hvs : Surjective v)
+    (hu : v.ord (u : L) = 1) {g : (v.glAffineTitsSystem hvs n).subgroupN}
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hg : (G₁).subtype g = iwahoriWeylLift u w) :
+    (v.glAffineTitsSystem hvs n).simpleGenerators.wordLength (QuotientGroup.mk g) =
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) := by
+  have hg : (⟨g, v.coe_mem_monomialGL_of_mem_glAffineTitsSystem_subgroupN hvs g⟩ :
+      monomialGL L (n + 1)) = ⟨iwahoriWeylLift u w, u.iwahoriWeylLift_mem_monomialGL w⟩ :=
+    Subtype.ext hg
+  rw [v.wordLength_glAffineTitsSystem_mk hvs, hg, v.monomialToIwahoriWeyl_iwahoriWeylLift u hu]
+
 /-- The lift of `w` is the product of an element `k` of the Tits system and a matrix `τ` which
 normalizes the Iwahori subgroup. Conjugation by `τ`, composed with `σ`, is an automorphism `σ'` of
-the Tits system, and the length of `t w t` is the length of `r k σ'(r)`, where `r` is the lift of
-the simple reflection `t`. -/
-private theorem exists_titsSystem (hσ : Surjective σ) (hv : ∀ x, v (σ x) = v x)
+the Tits system. If `r` is the lift of the simple reflection `t`, then the lifts of `t w` and
+`t w t` are `r (k τ)` and `r (k τ) σ(r)`, and the length of `t w t` is the length of `r k σ'(r)`. -/
+private theorem exists_titsSystem {O : Type*} [CommRing O] [IsLocalRing O] [Algebra O L]
+    (hO : v.Integers O) (hσ : Surjective σ) (hv : ∀ x, v (σ x) = v x)
     (hu : v.ord (u : L) = 1) (hσu : σ u = u) (hn : n ≠ 0) (s : Option (Fin n))
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
     ∃ (T : TitsSystem G₁) (σ' : G₁ ≃* G₁) (hB : T.subgroupB.map (σ' : G₁ →* G₁) = T.subgroupB)
       (hN : T.subgroupN.map (σ' : G₁ →* G₁) = T.subgroupN) (τ : GL (Fin (n + 1)) L)
       (r k : T.subgroupN),
-      T.subgroupB.map (G₁).subtype = I ∧
+      T.subgroupB.map (G₁).subtype =
+        (iwahori (Fin (n + 1)) O).map (GeneralLinearGroup.map (algebraMap O L)) ∧
       (∀ g, (G₁).subtype (σ' g) = τ * GeneralLinearGroup.map σ ((G₁).subtype g) * τ⁻¹) ∧
       τ ∈ Subgroup.normalizer (T.subgroupB.map (G₁).subtype : Set (GL (Fin (n + 1)) L)) ∧
       QuotientGroup.mk r ∈ T.simple ∧
-      (G₁).subtype r = iwahoriWeylLift u (affineSimpleReflection n s) ∧
       (G₁).subtype k * τ = iwahoriWeylLift u w ∧
+      (G₁).subtype r * ((G₁).subtype k * τ) =
+        iwahoriWeylLift u (affineSimpleReflection n s * w) ∧
+      (G₁).subtype r * ((G₁).subtype k * τ) * GeneralLinearGroup.map σ ((G₁).subtype r) =
+        iwahoriWeylLift u (affineSimpleReflection n s * w * affineSimpleReflection n s) ∧
       T.simpleGenerators.wordLength (QuotientGroup.mk k) =
         (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) ∧
       T.simpleGenerators.wordLength (QuotientGroup.mk r * QuotientGroup.mk k *
@@ -148,32 +171,38 @@ private theorem exists_titsSystem (hσ : Surjective σ) (hv : ∀ x, v (σ x) = 
         (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{v} _
           (affineSimpleReflection n s * w * affineSimpleReflection n s)) := by
   have hvs : Surjective v := v.surjective_iff_exists_ord_eq_one.2 ⟨u, hu⟩
-  obtain ⟨y, ω, rfl, hy, hω, hℓ⟩ := exists_eq_mul_and_iwahoriWeylLength_eq_zero.{v} w
+  obtain ⟨y, ω, rfl, hy, hω⟩ := exists_eq_mul_and_iwahoriWeylLength_eq_zero.{v} w
+  have hℓ (z) : (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ (z * ω)) =
+        (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ z) := by
+    rw [map_mul, Base.iwahoriWeylLength_mul_of_iwahoriWeylLength_eq_zero_right _ hω]
   obtain ⟨σ', hB, hN, hσ'⟩ := exists_mulEquiv_of_length_eq_zero hσ hv hvs hu hω
   have ht := sum_toAdd_affineSimpleReflection_left s
   have hTB : (v.glAffineTitsSystem hvs n).subgroupB.map (G₁).subtype = I := by
     rw [v.glAffineTitsSystem_subgroupB hvs]
     exact Subgroup.map_subgroupOf_eq_of_le (v.map_iwahori_le_ker_kottwitzHom _)
+  have hr : (G₁).subtype (v.glAffineTitsSystemLift hvs u _ ht) =
+      iwahoriWeylLift u (affineSimpleReflection n s) := v.coe_glAffineTitsSystemLift hvs u _ ht
+  have hk : (G₁).subtype (v.glAffineTitsSystemLift hvs u y hy) = iwahoriWeylLift u y :=
+    v.coe_glAffineTitsSystemLift hvs u y hy
   refine ⟨v.glAffineTitsSystem hvs n, σ', hB, hN, iwahoriWeylLift u ω,
-    v.glAffineTitsSystemLift hvs u _ ht, v.glAffineTitsSystemLift hvs u y hy, hTB, hσ', ?_,
+    v.glAffineTitsSystemLift hvs u _ ht, v.glAffineTitsSystemLift hvs u y hy,
+    hTB.trans hO.map_algebraMap_iwahori_valuationSubring, hσ', ?_,
     (v.mk_glAffineTitsSystemLift_mem_simple_iff hvs hu ht).2 ⟨hn, s, rfl⟩,
-    v.coe_glAffineTitsSystemLift hvs u _ ht, ?_,
-    (v.wordLength_glAffineTitsSystem_mk_glAffineTitsSystemLift hvs hu y hy).trans (hℓ y).symm, ?_⟩
+    by rw [hk, ← map_mul], by rw [hr, hk, ← map_mul, ← map_mul],
+    by rw [hr, hk, map_iwahoriWeylLift_of_apply_eq hσu, ← map_mul, ← map_mul, ← map_mul],
+    (wordLength_mk_eq_of_subtype_eq_iwahoriWeylLift hvs hu hk).trans (hℓ y).symm, ?_⟩
   · rw [hTB]
     refine v.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero
       (g := ⟨iwahoriWeylLift u ω, u.iwahoriWeylLift_mem_monomialGL ω⟩) ?_
     rw [Valuation.monomialToIwahoriWeyl_iwahoriWeylLift v u hu ω, hω]
-  · rw [map_mul]
-    exact congrArg (· * _) (v.coe_glAffineTitsSystemLift hvs u y hy)
-  · rw [TitsSystem.weylEquiv_mk, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul,
-      v.wordLength_glAffineTitsSystem_mk hvs, ← inv_mul_cancel_right (_ * _ * _) ω, hℓ]
-    congr 2
-    refine .trans ?_ (v.monomialToIwahoriWeyl_iwahoriWeylLift u hu _)
-    congr 1
-    refine Subtype.ext ?_
-    have := hσ' (v.glAffineTitsSystemLift hvs u _ ht)
-    simp only [Subgroup.subtype_apply] at this
-    simp [this, map_iwahoriWeylLift_of_apply_eq hσu, mul_assoc]
+  · -- The matrix of `r k σ'(r)` is the lift of `t w t ω⁻¹`, which has the same length as `t w t`.
+    rw [TitsSystem.weylEquiv_mk, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul,
+      wordLength_mk_eq_of_subtype_eq_iwahoriWeylLift hvs hu (w := affineSimpleReflection n s *
+        (y * ω) * affineSimpleReflection n s * ω⁻¹), ← hℓ, inv_mul_cancel_right]
+    rw [Subgroup.coe_mul, Subgroup.coe_mul, map_mul, map_mul, hσ', hr, hk,
+      map_iwahoriWeylLift_of_apply_eq hσu]
+    simp only [map_mul, map_inv, mul_assoc]
 
 end TitsSystem
 
@@ -201,15 +230,12 @@ theorem occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq (s : Option (Fin n
         (iwahoriWeylLift u w) := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  obtain ⟨T, σ', hB, hN, τ, r, k, hTB, hσ', hτ, hr, hrt, hkw, hk, hrk⟩ :=
-    exists_titsSystem.{v} hσ hv hu hσu hn s w
-  ext c
-  obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ c
-  have key := T.affineDeligneLusztigPoints_mul_nonempty_iff_of_wordLength_eq σ' hB hN hσ' hτ b
-    hr ((hrk.trans hw).trans hk.symm)
-  rw [hTB, hrt, hkw, map_iwahoriWeylLift_of_apply_eq hσu, ← map_mul, ← map_mul,
-    hO.map_algebraMap_iwahori_valuationSubring] at key
-  rw [mk_mem_occurringClasses_iff, mk_mem_occurringClasses_iff, key]
+  obtain ⟨T, σ', hB, hN, τ, r, k, hTB, hσ', hτ, hr, hkw, -, hrkr, hk, hrk⟩ :=
+    exists_titsSystem.{v} hO hσ hv hu hσu hn s w
+  refine Set.ext ((TwistedConjClasses.mk_surjective _).forall.2 fun b ↦ ?_)
+  rw [mk_mem_occurringClasses_iff, mk_mem_occurringClasses_iff, ← hTB, ← hrkr, ← hkw]
+  exact (T.affineDeligneLusztigPoints_mul_nonempty_iff_of_wordLength_eq σ' hB hN hσ' hτ b hr
+    (hrk.trans (hw.trans hk.symm))).symm
 
 /-- **The Deligne–Lusztig reduction**: if conjugation by a simple reflection `t` of the affine Weyl
 group lowers the length of `w` by two, then the classes which occur for `w` are those which occur
@@ -230,16 +256,12 @@ theorem occurringClasses_iwahoriWeylLift_eq_union_of_length_add_two (s : Option 
         (iwahoriWeylLift u (affineSimpleReflection n s * w * affineSimpleReflection n s)) := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp at hw
-  obtain ⟨T, σ', hB, hN, τ, r, k, hTB, hσ', hτ, hr, hrt, hkw, hk, hrk⟩ :=
-    exists_titsSystem.{v} hσ hv hu hσu hn s w
-  ext c
-  obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ c
-  have key := T.affineDeligneLusztigPoints_mul_nonempty_iff_of_wordLength_add_two σ' hB hN hσ' hτ b
-    hr ((congrArg (· + 2) hrk).trans (hw.trans hk.symm))
-  rw [hTB, hrt, hkw, map_iwahoriWeylLift_of_apply_eq hσu, ← map_mul, ← map_mul,
-    hO.map_algebraMap_iwahori_valuationSubring] at key
-  rw [Set.mem_union, mk_mem_occurringClasses_iff, mk_mem_occurringClasses_iff,
-    mk_mem_occurringClasses_iff, key]
+  obtain ⟨T, σ', hB, hN, τ, r, k, hTB, hσ', hτ, hr, hkw, hrkw, hrkr, hk, hrk⟩ :=
+    exists_titsSystem.{v} hO hσ hv hu hσu hn s w
+  refine Set.ext ((TwistedConjClasses.mk_surjective _).forall.2 fun b ↦ ?_)
+  simp only [Set.mem_union, mk_mem_occurringClasses_iff, ← hTB, ← hrkr, ← hrkw, ← hkw]
+  exact T.affineDeligneLusztigPoints_mul_nonempty_iff_of_wordLength_add_two σ' hB hN hσ' hτ b hr
+    (by rw [hrk, hw, hk])
 
 /-- **Reductions which preserve the length do not change the occurring classes.** -/
 theorem occurringClasses_iwahoriWeylLift_eq_of_twistedReduces
@@ -300,18 +322,12 @@ theorem occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath
     simp only [MonoidHom.id_apply, ← map_inv, inv_affineSimpleReflection, ← map_mul] at hs ih
     exact (ih rfl hg).trans (occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq hO hσ hv hu
       hσu t hs).subset
-  | mul t hs hs' _ ih =>
+  | mul t hs hs' _ ih | conj_of_lt t hs hs' _ ih =>
     subst hf
     simp only [MonoidHom.id_apply, ← map_inv, inv_affineSimpleReflection, ← map_mul] at hs hs' ih
     rw [occurringClasses_iwahoriWeylLift_eq_union_of_length_add_two (w := w) hO hσ hv hu hσu t
       (by omega)]
-    exact (ih rfl hg).trans Set.subset_union_left
-  | conj_of_lt t hs hs' _ ih =>
-    subst hf
-    simp only [MonoidHom.id_apply, ← map_inv, inv_affineSimpleReflection, ← map_mul] at hs hs' ih
-    rw [occurringClasses_iwahoriWeylLift_eq_union_of_length_add_two (w := w) hO hσ hv hu hσu t
-      (by omega)]
-    exact (ih rfl hg).trans Set.subset_union_right
+    exact (ih rfl hg).trans (by simp)
 
 /-- **The inductive step of the Deligne–Lusztig reduction**: if a class occurs for `w`, and some
 reduction of `w` is shorter than `w`, then there is a reduction path from `w` to a shorter element
@@ -336,20 +352,15 @@ theorem exists_hasReductionPath_mem_occurringClasses_of_not_isTwistedTerminal
       c ∈ occurringClasses (GeneralLinearGroup.map σ)
         ((iwahori (Fin (n + 1)) O).map (GeneralLinearGroup.map (algebraMap O L)))
         (iwahoriWeylLift u x) := by
-  obtain ⟨g, hwg, hlen, s, hs⟩ :=
-    MonoidHom.exists_twistedReduces_length_lt_of_not_isTwistedTerminal hw
+  obtain ⟨g, s, hwg, hlen, h₁, h₂, hw₁, hw₂⟩ :=
+    MonoidHom.exists_hasReductionPath_of_not_isTwistedTerminal
+      (diagonalRootBase n).iwahoriWeylLength_inclusion_simple_mul
+      (fun s f ↦ by simpa using (diagonalRootBase n).iwahoriWeylLength_mul_inclusion_simple f s) hw
   obtain ⟨g, rfl⟩ := (diagonalExtendedAffineWeylGroupMulEquiv _).surjective g
   rw [← occurringClasses_iwahoriWeylLift_eq_of_twistedReduces hO hσ hv hu hσu hwg hlen.ge] at hc
   obtain ⟨t, ht⟩ := exists_affineSimpleReflection_eq_inclusion_simple s
-  have hpath := hwg.hasReductionPath hlen.ge
-  rw [MonoidHom.id_apply, Base.inv_inclusion_simple] at hs
-  obtain ⟨h₁, h₂⟩ := (diagonalRootBase n).iwahoriWeylLength_add_one_eq_of_mul_mul_lt hs
-  have hw₁ := hpath.trans
-    (.mul s h₁ (by rwa [MonoidHom.id_apply, Base.inv_inclusion_simple]) (.refl _))
-  have hw₂ := hpath.trans
-    (.conj_of_lt s h₁ (by rwa [MonoidHom.id_apply, Base.inv_inclusion_simple]) (.refl _))
-  rw [MonoidHom.id_apply, Base.inv_inclusion_simple] at hw₂
-  simp only [← ht, ← map_mul] at h₁ h₂ hw₁ hw₂
+  simp only [MonoidHom.id_apply, ← ht, ← map_inv, inv_affineSimpleReflection, ← map_mul]
+    at h₁ h₂ hw₁ hw₂
   rw [occurringClasses_iwahoriWeylLift_eq_union_of_length_add_two (w := g) hO hσ hv hu hσu t
     (by omega)] at hc
   exact hc.elim (fun hc ↦ ⟨_, _, hw₁, by omega, hc⟩) fun hc ↦ ⟨_, _, hw₂, by omega, hc⟩

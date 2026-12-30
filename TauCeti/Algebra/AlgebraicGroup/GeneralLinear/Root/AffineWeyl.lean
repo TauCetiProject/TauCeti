@@ -73,18 +73,13 @@ theorem coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff
   simp
 
 /-- An element `w` of the Iwahori–Weyl group of `GL_(n+1)` is a product `y ω` with `y` in the
-affine Weyl group and `ω` of length zero, and multiplication by `ω` on the right preserves the
-length. -/
+affine Weyl group and `ω` of length zero. -/
 theorem exists_eq_mul_and_iwahoriWeylLength_eq_zero
     [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
     ∃ y ω, w = y * ω ∧ ∑ i, (y.left i).toAdd = 0 ∧
       (diagonalRootBase n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ ω) = 0 ∧
-      ∀ z, (diagonalRootBase n).iwahoriWeylLength
-          (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (z * ω)) =
-        (diagonalRootBase n).iwahoriWeylLength
-          (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ z) := by
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ ω) = 0 := by
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
   obtain ⟨x, hx⟩ := ((diagonalRootDatum.{u} (n + 1)).componentAlcoveStabilizerMulEquiv
     (diagonalRootBase n)).surjective (e w)
@@ -92,16 +87,13 @@ theorem exists_eq_mul_and_iwahoriWeylLength_eq_zero
     (diagonalRootDatum.{u} (n + 1)).affineWeylGroup_le_extendedAffineWeylGroup x.left)
   obtain ⟨ω, hω⟩ := e.surjective (Subgroup.inclusion
     (RootPairing.componentAlcoveStabilizer_le_extendedAffineWeylGroup (diagonalRootBase n)) x.right)
-  refine ⟨y, ω, e.injective ?_, ?_, ?_, fun z ↦ ?_⟩
+  refine ⟨y, ω, e.injective ?_, ?_, ?_⟩
   · rw [map_mul, hy, hω, ← hx]
     exact Subtype.ext (by simp)
   · rw [← coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff.{u}]
     exact congrArg Subtype.val hy ▸ x.left.property
   · exact (congrArg _ hω).trans
       (RootPairing.Base.iwahoriWeylLength_inclusion_componentAlcoveStabilizer _ _)
-  · rw [map_mul]
-    exact (congrArg (fun t ↦ (diagonalRootBase n).iwahoriWeylLength (e z * t)) hω).trans
-      (RootPairing.Base.iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer _ _ _)
 
 /-! ### The simple reflections -/
 

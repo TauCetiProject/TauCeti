@@ -154,18 +154,18 @@ theorem exists_hasReductionPath_forall_rootConeLE_dominantNewtonPoint
         (b.componentAffineWeylCoxeterSystem.simple s)) w
     · exact ⟨0, w, .refl w, hw, fun v hv ↦
         hv.rootConeLE_dominantNewtonPoint_of_isTwistedTerminal hw⟩
-    obtain ⟨g, hwg, hg, s, hs⟩ :=
-      MonoidHom.exists_twistedReduces_length_lt_of_not_isTwistedTerminal hw
-    have hlen := b.iwahoriWeylLength_add_one_eq_of_mul_mul_lt (s := s) (t := s) (f := g)
-    obtain ⟨h₁, h₂⟩ := hlen (by rwa [MonoidHom.id_apply, inv_inclusion_simple] at hs)
+    obtain ⟨g, s, hwg, hg, h₁, h₂, hpath, -⟩ :=
+      MonoidHom.exists_hasReductionPath_of_not_isTwistedTerminal
+        b.iwahoriWeylLength_inclusion_simple_mul
+        (fun s f ↦ by simpa using b.iwahoriWeylLength_mul_inclusion_simple f s) hw
     obtain ⟨m, x, hx, hxt, hle⟩ := ih _ (by omega)
       (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
         (b.componentAffineWeylCoxeterSystem.simple s) * g) rfl
-    refine ⟨_, x, (hwg.hasReductionPath hg.ge).trans
-      (.mul s h₁ (by rwa [MonoidHom.id_apply, inv_inclusion_simple]) hx), hxt, fun v hv ↦ ?_⟩
+    refine ⟨_, x, hpath.trans hx, hxt, fun v hv ↦ ?_⟩
     obtain ⟨v', hvv', hv'⟩ :=
       hv.exists_twistedReduces_of_twistedReduces (fun s ↦ ⟨s, rfl⟩) hwg hg.ge
-    obtain ⟨v'', hv'', h⟩ := hv'.exists_twistedReduces_of_length_lt (fun s ↦ ⟨s, rfl⟩) hs
+    obtain ⟨v'', hv'', h⟩ :=
+      hv'.exists_twistedReduces_of_length_lt (σ := .id _) (fun s ↦ ⟨s, rfl⟩) (s := s) (by omega)
     rw [← b.dominantNewtonPoint_eq_of_twistedReduces
       (fun _ ↦ mk_mem_periodicPts one_pos (is_periodic_id 1 _))
       (hvv'.trans hv'')]

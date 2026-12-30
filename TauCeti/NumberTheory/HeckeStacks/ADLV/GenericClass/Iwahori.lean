@@ -110,8 +110,7 @@ private theorem exists_valuation : ∃ v : Valuation L ℤᵐ⁰, v.Integers O �
     (IsDiscreteValuationRing.bijective_of_residue_eq_pow hσ hφ hπ hφπ).surjective, hv, ?_, ?_,
     by rw [hu, hσ, hφπ]⟩
   · rw [Valuation.ord_def, hu, hvπ, WithZero.log_exp, neg_neg]
-  · rw [hu, hvπ]
-    decide
+  · simp [hu, hvπ]
 
 /-- **The occurring classes are the ends of the reduction paths.** A `σ`-conjugacy class occurs for
 `w` if and only if it is the class of the lift of an element `x` for which there is a reduction path

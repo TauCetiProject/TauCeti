@@ -422,8 +422,8 @@ theorem dominantRepresentative_componentCoweight [P.IsReduced] [P.flip.IsReduced
   rw [weylGroupFlipEquiv_smul] at hu
   set g := P.extendedAffineWeylGroupComponentHom C (P.weylGroupToExtendedAffine w)
   have h0 : g.val 0 = 0 := by
-    simpa [-extendedAffineWeylGroupComponentHom_apply] using
-      P.extendedAffineWeylGroupComponentHom_apply C (P.weylGroupToExtendedAffine w) 0
+    have h := P.extendedAffineWeylGroupComponentHom_apply C (P.weylGroupToExtendedAffine w) 0
+    rwa [mem_range_weylGroupToExtendedAffine_iff.mp ⟨w, rfl⟩, map_zero] at h
   obtain ⟨v, hv⟩ := (P.rationalRootSystem.componentPairing C
     ).exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection
     ((mem_extendedAffineWeylGroup_iff _).mp g.property).1
