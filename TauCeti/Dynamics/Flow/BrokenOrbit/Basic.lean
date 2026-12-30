@@ -270,13 +270,13 @@ theorem exists_subseq_forall_tendsto_mem_unstableSet_inter_stableSet [T2Space X]
   have hge := le_of_mem_unstableSet_of_antitone (hp 0) hf.continuousAt (hanti _)
   have hle := le_of_mem_stableSet_of_antitone (hq 0) hf.continuousAt (hanti _)
   have hlt : f q < f p := by
-    refine lt_of_le_of_ne (hle.trans hge) fun heq ↦ hpq ?_
-    have hrest := hfix (x 0) fun t ↦ le_antisymm
+    refine lt_of_le_of_ne (hle.trans hge) fun heq ↦
+      not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet hpq (hx 0) ?_
+    exact hfix (x 0) fun t ↦ le_antisymm
       ((le_of_mem_unstableSet_of_antitone (isInvariant_unstableSet φ p t (hp 0)) hf.continuousAt
         (hanti _)).trans (heq ▸ hle))
       (hge.trans (heq ▸ le_of_mem_stableSet_of_antitone (isInvariant_stableSet φ q t (hq 0))
         hf.continuousAt (hanti _)))
-    exact (eq_of_mem_unstableSet hrest (hp 0)).symm.trans (eq_of_mem_stableSet hrest (hq 0))
   obtain ⟨m, v, σ, hv, hvp, hvq, hvi, hσ, hσle⟩ :=
     exists_regular_values hf hanti hfin hp hq hpfix hqfix hlt
   -- Along a common subsequence the orbits converge at the times `σ i`, and the differences of

@@ -862,7 +862,7 @@ theorem exists_tendsto_translationFlow_of_contractibleLoopAction_eq {y₀ y₁ :
       Tendsto w l (𝓝 (translationFlow ((1, 0) : ℝ × ℝ) s g)) := by
   set S := floerTrajectorySpace ω H J x₀ x₁ ∪ floerTrajectorySpace ω H J y₀ y₁
   set f := fun u : C(ℝ × ℝ, M) ↦ contractibleLoopAction ω.val H fun t ↦ u (0, t)
-  -- The translates cross the level at times that depend continuously on the point of `S`.
+  -- The action decreases strictly along the trajectories in `S`, which all cross the level.
   have hanti : ∀ u ∈ S, StrictAnti fun s ↦ f (translationFlow ((1, 0) : ℝ × ℝ) s u) :=
     fun u hu ↦ hu.elim
       (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_contractibleLoopAction hc))
@@ -870,23 +870,13 @@ theorem exists_tendsto_translationFlow_of_contractibleLoopAction_eq {y₀ y₁ :
   have hex : ∀ u ∈ S, ∃ s, f (translationFlow ((1, 0) : ℝ × ℝ) s u) = c := fun u hu ↦ hu.elim
     (exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc)
     (exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc')
-  have hcont := Flow.continuousOn_levelCrossingTime
+  exact Flow.exists_tendsto_flow_of_apply_eq_of_mem
     (fun t ↦ (isInvariant_translationFlow_floerTrajectorySpace t).union_union
       (isInvariant_translationFlow_floerTrajectorySpace t))
     (fun u _ ↦ (continuousWithinAt_contractibleLoopAction_floerTrajectorySpace hω hωe hH hHper hJ
       hJper hJt hJ₀ u 0).union (continuousWithinAt_contractibleLoopAction_floerTrajectorySpace hω
-        hωe hH hHper hJ hJper hJt hJ₀ u 0)) hanti hex
-  have hgS : g ∈ S := .inr hg
-  refine ⟨_, Flow.apply_flow_levelCrossingTime (hex g hgS), ?_⟩
-  have hτ : Tendsto (fun a ↦ Flow.levelCrossingTime (translationFlow ((1, 0) : ℝ × ℝ)) f c (v a)) l
-      (𝓝 (Flow.levelCrossingTime (translationFlow ((1, 0) : ℝ × ℝ)) f c g)) :=
-    (hcont g hgS).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall fun a ↦ .inl (hv a)⟩)
-  refine ((((translationFlow ((1, 0) : ℝ × ℝ)).continuous continuous_fst continuous_snd).tendsto
-    (_, g)).comp (hτ.prodMk_nhds hlim)).congr fun a ↦ ?_
-  obtain ⟨hwc, s, hs⟩ := hw a
-  have hsτ := (Flow.eq_levelCrossingTime_iff (hanti _ (.inl (hv a))) (hex _ (.inl (hv a)))).2
-    (show f (translationFlow ((1, 0) : ℝ × ℝ) s (v a)) = c from hs ▸ hwc)
-  simp only [Function.comp_apply, ← hsτ, hs]
+        hωe hH hHper hJ hJper hJt hJ₀ u 0)) hanti hex (.inr hg) (.of_forall fun a ↦ .inl (hv a))
+    hlim hw
 
 end Slice
 

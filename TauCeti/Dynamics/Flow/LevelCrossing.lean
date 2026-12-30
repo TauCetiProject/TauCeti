@@ -52,6 +52,8 @@ level. They use neither smoothness nor transversality.
 * `Flow.continuousOn_levelCrossingTime`: the crossing time is continuous on `S`, and so, for a
   continuous `f`, on all points whose orbits cross the level with `f` strictly decreasing along
   them (`Flow.continuousOn_levelCrossingTime_of_continuous`).
+* `Flow.exists_tendsto_flow_of_apply_eq_of_mem`: so the points on the level of convergent orbits
+  converge to the point on the level of the limit orbit.
 * `Flow.exists_apply_flow_eq_of_mem_unstableSet`, `Flow.exists_apply_flow_eq_of_mem_stableSet`:
   an orbit leaving or arriving at a point meets the levels between its value and that point's.
 * `Flow.lt_levelCrossingTime_iff`, `Flow.levelCrossingTime_lt_iff`: the orbit lies above the level
@@ -242,6 +244,25 @@ theorem continuousOn_levelCrossingTime : ContinuousOn (levelCrossingTime φ f c)
     filter_upwards [(hvalue b).continuousAt.eventually (eventually_lt_nhds hval)] with y hy
     by_contra hle
     exact (ht y).symm.trans_le ((hanti y y.property).antitone (not_lt.1 hle)) |>.not_gt hy
+
+include hS hf hanti hex in
+/-- **Points on a level of convergent orbits converge.** Let the points `v a`, eventually in `S`,
+tend to a point `x` of `S`, and let `w a` be a point of the orbit of `v a` on the level `c`. Then
+the `w a` tend to the point of the orbit of `x` on this level. -/
+theorem exists_tendsto_flow_of_apply_eq_of_mem {α : Type*} {l : Filter α} {v w : α → X}
+    (hx : x ∈ S) (hv : ∀ᶠ a in l, v a ∈ S) (hlim : Tendsto v l (𝓝 x))
+    (hw : ∀ a, f (w a) = c ∧ ∃ t, φ t (v a) = w a) :
+    ∃ t, f (φ t x) = c ∧ Tendsto w l (𝓝 (φ t x)) := by
+  -- The orbits cross the level at times that depend continuously on the point.
+  have hτ : Tendsto (fun a ↦ levelCrossingTime φ f c (v a)) l (𝓝 (levelCrossingTime φ f c x)) :=
+    (continuousOn_levelCrossingTime hS hf hanti hex x hx).tendsto.comp
+      (tendsto_nhdsWithin_iff.2 ⟨hlim, hv⟩)
+  refine ⟨_, apply_flow_levelCrossingTime (hex x hx),
+    (((φ.continuous continuous_fst continuous_snd).tendsto (_, x)).comp
+      (hτ.prodMk_nhds hlim)).congr' (hv.mono fun a ha ↦ ?_)⟩
+  obtain ⟨hwc, t, ht⟩ := hw a
+  have ht' := (eq_levelCrossingTime_iff (hanti _ ha) (hex _ ha)).2 ((congrArg f ht).trans hwc)
+  simp only [Function.comp_apply, ← ht', ht]
 
 /-- The negative crossing time, a time coordinate on the invariant set `S`. -/
 private def levelTimeCoord (φ : _root_.Flow ℝ X) (f : X → ℝ) (S : Set X) (c : ℝ) (x : ↥S) : ℝ :=
@@ -439,16 +460,21 @@ theorem bijOn_flow_levelCrossingTime (hex' : ∀ x ∈ S, ∃ t, f (φ t x) = c'
 
 end InvariantSet
 
+/-- The points whose orbits cross the level `c`, with `f` strictly decreasing along them, form an
+invariant set: flowing shifts the parametrization of the orbit. -/
+theorem isInvariant_setOf_strictAnti_and_exists_apply_eq (φ : _root_.Flow ℝ X) (f : X → ℝ) (c : ℝ) :
+    IsInvariant φ {x | (StrictAnti fun t ↦ f (φ t x)) ∧ ∃ t, f (φ t x) = c} := by
+  refine fun t x hx ↦ ⟨fun a b hab ↦ ?_, ?_⟩
+  · simpa only [← φ.map_add] using hx.1 (add_lt_add_left hab t)
+  · obtain ⟨s, hs⟩ := hx.2
+    exact ⟨s - t, by rwa [← φ.map_add, sub_add_cancel]⟩
+
 /-- For a continuous `f`, the crossing time of a level `c` is continuous on the points whose orbits
 cross `c` with `f` strictly decreasing along them. -/
 theorem continuousOn_levelCrossingTime_of_continuous (hf : Continuous f) :
     ContinuousOn (levelCrossingTime φ f c)
-      {x | (StrictAnti fun t ↦ f (φ t x)) ∧ ∃ t, f (φ t x) = c} := by
-  -- These points form an invariant set: flowing shifts the parametrization of the orbit.
-  refine continuousOn_levelCrossingTime (fun t x hx ↦ ⟨fun a b hab ↦ ?_, ?_⟩) hf.continuousOn
-    (fun x hx ↦ hx.1) fun x hx ↦ hx.2
-  · simpa only [← φ.map_add] using hx.1 (add_lt_add_left hab t)
-  · obtain ⟨s, hs⟩ := hx.2
-    exact ⟨s - t, by rwa [← φ.map_add, sub_add_cancel]⟩
+      {x | (StrictAnti fun t ↦ f (φ t x)) ∧ ∃ t, f (φ t x) = c} :=
+  continuousOn_levelCrossingTime (isInvariant_setOf_strictAnti_and_exists_apply_eq φ f c)
+    hf.continuousOn (fun _ hx ↦ hx.1) fun _ hx ↦ hx.2
 
 end Flow

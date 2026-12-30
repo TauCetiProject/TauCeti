@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Flow.BrokenOrbit.Space
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelPath
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
@@ -31,7 +32,9 @@ critical point to itself is the single empty record, and concatenation with it i
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace`) is therefore `L(x, y)` for `x ≠ y`
 and empty for `x = y`, as for the moduli spaces of Morse theory. Its **boundary**
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary`) is made of the broken
-trajectories that are not unbroken. Concatenation at a critical point
+trajectories that are not unbroken. These are the space of broken orbits
+(`Flow.brokenOrbitSpace`) of the flow of `X`, with `f` as strict Lyapunov function, and its
+boundary. Concatenation at a critical point
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceConcat`, the restriction of
 `morseRecordsConcat`) is associative
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceConcat_assoc`) and lands in the
@@ -134,38 +137,60 @@ variable (hX : IsAdaptedPseudoGradient f X) (c : ι → ℝ)
 /-- **The space of broken trajectories from `x` to `y`**: empty if `x = y`, and otherwise the
 records of the broken trajectories from `x` to `y` on the levels of `c` strictly between `f y` and
 `f x`. -/
-def morseBrokenTrajectorySpace (x y : M) : Set (c ⁻¹' Ioo (f y) (f x) → M) :=
-  {w | x ≠ y ∧ w ∈ hX.morseBrokenTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)}
+noncomputable def morseBrokenTrajectorySpace (x y : M) : Set (c ⁻¹' Ioo (f y) (f x) → M) :=
+  Flow.brokenOrbitSpace hX.flow f c x y
 
 /-- **The boundary of the trajectory space from `x` to `y`**: its broken trajectories that are not
 unbroken. -/
-def morseBrokenTrajectorySpaceBoundary (x y : M) : Set (hX.morseBrokenTrajectorySpace c x y) :=
-  {w | (w : c ⁻¹' Ioo (f y) (f x) → M) ∉
-    hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)}
+noncomputable def morseBrokenTrajectorySpaceBoundary (x y : M) :
+    Set (hX.morseBrokenTrajectorySpace c x y) :=
+  Flow.brokenOrbitSpaceBoundary hX.flow f c x y
+
+/-- The space of broken trajectories is the space of broken orbits of the flow. -/
+theorem morseBrokenTrajectorySpace_eq_brokenOrbitSpace (x y : M) :
+    hX.morseBrokenTrajectorySpace c x y = Flow.brokenOrbitSpace hX.flow f c x y :=
+  (rfl)
 
 variable {hX c}
+
+/-- For `x ≠ y`, the records of unbroken orbits of the flow are the records of trajectories. -/
+theorem mem_orbitRecords_flow_iff {x y : M} {w : c ⁻¹' Ioo (f y) (f x) → M} :
+    w ∈ Flow.orbitRecords hX.flow f c x y ↔
+      x ≠ y ∧ w ∈ hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) :=
+  Flow.mem_orbitRecords.trans (and_congr_right fun _ ↦ hX.mem_morseTrajectoryRecords.symm)
 
 /-- Membership in a trajectory space. -/
 @[simp]
 theorem mem_morseBrokenTrajectorySpace {x y : M} {w : c ⁻¹' Ioo (f y) (f x) → M} :
     w ∈ hX.morseBrokenTrajectorySpace c x y ↔
-      x ≠ y ∧ w ∈ hX.morseBrokenTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) :=
-  Iff.rfl
+      x ≠ y ∧ w ∈ hX.morseBrokenTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) := by
+  rw [morseBrokenTrajectorySpace_eq_brokenOrbitSpace, Flow.mem_brokenOrbitSpace]
+  refine and_congr_right fun hxy ↦ ⟨?_, ?_⟩
+  · rintro ⟨k, x', z, h, hx0, hxk, hw⟩
+    -- The points through which a broken orbit passes are rest points, hence critical points.
+    have hk : k ≠ 0 := by rintro rfl; exact hxy (hx0.symm.trans hxk)
+    exact hX.mem_morseBrokenTrajectoryRecords.2 ⟨k, x', z, hx0, hxk,
+      fun j ↦ hX.mfderiv_eq_zero_of_mem_stableSet
+        (Flow.self_mem_stableSet_iff.2 (Flow.IsBrokenOrbit.fixed h hk j)), h.ne, h.rel, hw⟩
+  · intro hw
+    obtain ⟨k, x', z, hx0, hxk, -, hne, hz, hw⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
+    exact ⟨k, x', z, ⟨hne, hz⟩, hx0, hxk, hw⟩
 
 /-- Membership in the boundary of a trajectory space. -/
 @[simp]
 theorem mem_morseBrokenTrajectorySpaceBoundary {x y : M} {w : hX.morseBrokenTrajectorySpace c x y} :
     w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y ↔ (w : c ⁻¹' Ioo (f y) (f x) → M) ∉
       hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) :=
-  Iff.rfl
+  Flow.mem_brokenOrbitSpaceBoundary.trans <| not_congr <|
+    mem_orbitRecords_flow_iff.trans (and_iff_right (mem_morseBrokenTrajectorySpace.1 w.property).1)
 
 /-- A point of a trajectory space lies outside the boundary exactly when it records an unbroken
 trajectory. -/
 theorem notMem_morseBrokenTrajectorySpaceBoundary {x y : M}
     {w : hX.morseBrokenTrajectorySpace c x y} :
     w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y ↔ (w : c ⁻¹' Ioo (f y) (f x) → M) ∈
-      hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) :=
-  not_not
+      hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) := by
+  rw [mem_morseBrokenTrajectorySpaceBoundary, not_not]
 
 section Unbroken
 
@@ -204,24 +229,35 @@ theorem coe_morseBrokenTrajectorySpaceComplHomeomorph_symm_apply (hxy : x ≠ y)
       hX.morseBrokenTrajectorySpace c x y) : c ⁻¹' Ioo (f y) (f x) → M) = r := by
   rfl
 
+/-- **The unparametrized trajectories embed as the unbroken ones.** For distinct points `x` and `y`
+and a level of `c` strictly between `f y` and `f x`, the quotient of `W^u(x) ∩ W^s(y)` by the orbits
+of the flow embeds in `L(x, y)` onto the complement of the boundary, by the map `Flow.orbitRecord`
+to the records of orbits. -/
+theorem exists_isEmbedding_orbitQuotient (hxy : x ≠ y)
+    (hlevel : (c ⁻¹' Ioo (f y) (f x)).Nonempty) :
+    ∃ j : Quotient (Flow.connectingOrbitSetoid hX.flow x y) → hX.morseBrokenTrajectorySpace c x y,
+      Topology.IsEmbedding j ∧ range j = (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ :=
+  ⟨Flow.orbitRecord hX.apply_flow_lt_of_flow_ne hX.mdifferentiable.continuous c hxy,
+    Flow.isEmbedding_orbitRecord _ _ hxy hlevel, Flow.range_orbitRecord _ _ hxy⟩
+
 end Unbroken
 
 /-- The trajectory space from a point to itself is empty. -/
 @[simp]
 theorem morseBrokenTrajectorySpace_self (x : M) : hX.morseBrokenTrajectorySpace c x x = ∅ :=
-  eq_empty_of_forall_notMem fun _ hw ↦ hw.1 rfl
+  Flow.brokenOrbitSpace_self x
 
 /-- The trajectory space from `x` to `y` is contained in the records of broken trajectories from `x`
 to `y`. -/
 theorem morseBrokenTrajectorySpace_subset (x y : M) :
     hX.morseBrokenTrajectorySpace c x y ⊆
       hX.morseBrokenTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) :=
-  fun _ hw ↦ hw.2
+  fun _ hw ↦ (mem_morseBrokenTrajectorySpace.1 hw).2
 
 /-- Along a trajectory space, `f` decreases strictly from the source to the target. -/
 theorem value_lt_of_mem_morseBrokenTrajectorySpace {x y : M} {w : c ⁻¹' Ioo (f y) (f x) → M}
     (hw : w ∈ hX.morseBrokenTrajectorySpace c x y) : f y < f x :=
-  hX.value_lt_of_mem_morseBrokenTrajectoryRecords hw.1 hw.2
+  Flow.apply_lt_of_mem_brokenOrbitSpace hX.apply_flow_lt_of_flow_ne hX.mdifferentiable.continuous hw
 
 /-- **An unbroken trajectory is determined by one of its records.** Two unbroken trajectories from
 `x` to `y` with the same point on one level are equal: reading a record on one level is injective
@@ -255,7 +291,8 @@ theorem IsMorseSmale.morseBrokenTrajectorySpace_eq_empty_of_le (h : hX.IsMorseSm
     (hf : IsMorse 𝓘(ℝ, E) f) {x y : M}
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y) :
     hX.morseBrokenTrajectorySpace c x y = ∅ := by
-  refine eq_empty_of_forall_notMem fun w ⟨hne, hw⟩ ↦ ?_
+  refine eq_empty_of_forall_notMem fun w hw ↦ ?_
+  obtain ⟨hne, hw⟩ := mem_morseBrokenTrajectorySpace.1 hw
   obtain ⟨k, x', z, h0, hk, -, hxne, hz, -⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
   have hle := h.add_manifoldMorseIndex_le_of_chain hf h0 hk hxne hz
   rcases k with _ | k
@@ -292,9 +329,10 @@ theorem IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty (h : hX.IsMorse
     (hf : IsMorse 𝓘(ℝ, E) f) {x y : M}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
     hX.morseBrokenTrajectorySpaceBoundary c x y = ∅ :=
-  eq_empty_of_forall_notMem fun w hw ↦ hw <|
-    (h.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords hf w.property.1 hind).subset
-      w.property
+  eq_empty_of_forall_notMem fun w hw ↦
+    mem_morseBrokenTrajectorySpaceBoundary.1 hw <|
+      (h.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords hf
+        (mem_morseBrokenTrajectorySpace.1 w.property).1 hind).subset w.property
 
 /-- **Between consecutive indices a trajectory space counts the unparametrized trajectories.**
 Under the Morse–Smale condition, let `x`, `y` be points with `ind x ≤ ind y + 1`, and let
@@ -376,9 +414,10 @@ critical point of `f` takes a value strictly between `f y` and `f x`, every brok
 theorem morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem {x y : M}
     (hcrit : ∀ z, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 → f z ∉ Ioo (f y) (f x)) :
     hX.morseBrokenTrajectorySpaceBoundary c x y = ∅ :=
-  eq_empty_of_forall_notMem fun w hw ↦ hw <|
-    (morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem w.property.1
-      hcrit).subset w.property
+  eq_empty_of_forall_notMem fun w hw ↦
+    mem_morseBrokenTrajectorySpaceBoundary.1 hw <|
+      (morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem
+        (mem_morseBrokenTrajectorySpace.1 w.property).1 hcrit).subset w.property
 
 /-- **Without an intermediate critical value a trajectory space is a level slice.** If no critical
 point of `f` takes a value strictly between `f y` and `f x`, reading off the point on a level
@@ -467,14 +506,12 @@ variable {x z y : M}
 noncomputable def morseBrokenTrajectorySpaceConcat (hz : ∀ i, c i ≠ f z) :
     C(hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y,
       hX.morseBrokenTrajectorySpace c x y) where
-  toFun w := ⟨hX.morseRecordsConcat hz (inclusion (morseBrokenTrajectorySpace_subset x z) w.1,
-      inclusion (morseBrokenTrajectorySpace_subset z y) w.2),
-    mem_morseBrokenTrajectorySpace.2
-      ⟨ne_of_mem_Ioo_apply ⟨value_lt_of_mem_morseBrokenTrajectorySpace w.2.property,
-        value_lt_of_mem_morseBrokenTrajectorySpace w.1.property⟩,
-      Subtype.property _⟩⟩
-  continuous_toFun := (continuous_subtypeVal.comp <| (hX.morseRecordsConcat hz).continuous.comp
-    ((continuous_inclusion _).prodMap (continuous_inclusion _))).subtype_mk _
+  toFun w := ⟨concatLevelRecords c hz w.1.val w.2.val,
+    Flow.concatLevelRecords_mem_brokenOrbitSpace hz
+      ⟨value_lt_of_mem_morseBrokenTrajectorySpace w.2.property,
+        value_lt_of_mem_morseBrokenTrajectorySpace w.1.property⟩ w.1.property w.2.property⟩
+  continuous_toFun := ((continuous_concatLevelRecords hz).comp
+    (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _
 
 /-- The record underlying a concatenation is the concatenation of the records. -/
 @[simp]
@@ -482,7 +519,7 @@ theorem coe_morseBrokenTrajectorySpaceConcat_apply (hz : ∀ i, c i ≠ f z)
     (w : hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y) :
     (hX.morseBrokenTrajectorySpaceConcat hz w : c ⁻¹' Ioo (f y) (f x) → M) =
       concatLevelRecords c hz w.1.val w.2.val :=
-  hX.coe_morseRecordsConcat hz _
+  (rfl)
 
 /-- As records of broken trajectories, a concatenation on the trajectory spaces is the
 concatenation `TauCeti.IsAdaptedPseudoGradient.morseRecordsConcat` of the records. -/
@@ -513,9 +550,10 @@ theorem morseBrokenTrajectorySpaceConcat_mem_morseBrokenTrajectorySpaceBoundary
     (w : hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y) :
     hX.morseBrokenTrajectorySpaceConcat hz w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y := by
   obtain ⟨_, hi₀⟩ := hlevel
+  obtain ⟨-, h₁⟩ := mem_morseBrokenTrajectorySpace.1 w.1.property
+  obtain ⟨hzy, h₂⟩ := mem_morseBrokenTrajectorySpace.1 w.2.property
   rw [mem_morseBrokenTrajectorySpaceBoundary, coe_morseBrokenTrajectorySpaceConcat_apply]
-  exact hX.concatLevelRecords_notMem_morseTrajectoryRecords hz
-    w.1.property.2 w.2.property.2 w.2.property.1 hi₀
+  exact hX.concatLevelRecords_notMem_morseTrajectoryRecords hz h₁ h₂ hzy hi₀
 
 end Spaces
 
