@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Multilinear.Topology
-public import TauCeti.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.LinearAlgebra.Multilinear.Curry
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Currying continuous multilinear maps in a finite-dimensional first variable
