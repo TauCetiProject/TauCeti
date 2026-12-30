@@ -505,6 +505,18 @@ theorem coe_mapFiberEquiv {B B' : Type*} [Group B] [Group B'] {β : B →* B} {�
     (mapFiberEquiv hι hι' hκ hbij hξ hcomm hb c : τ.TwistedConjClasses) = map κ hκ c :=
   (rfl)
 
+/-- The inverse of the comparison of fibres sends `c` to the class that `κ` maps to `c`. -/
+@[simp]
+theorem map_coe_mapFiberEquiv_symm {B B' : Type*} [Group B] [Group B'] {β : B →* B}
+    {β' : B' →* B'} {ι : G →* B} (hι : ι.comp σ = β.comp ι) {ι' : G' →* B'}
+    (hι' : ι'.comp τ = β'.comp ι') (hκ : κ.comp σ = τ.comp κ)
+    (hbij : Function.Bijective (map κ hκ)) {ξ : B →* B'}
+    (hξ : ξ.comp β = β'.comp ξ) (hcomm : ι'.comp κ = ξ.comp ι) {b : B}
+    (hb : ∀ g, mk β' (ξ (ι g)) = mk β' (ξ b) → mk β (ι g) = mk β b)
+    (c : {c : τ.TwistedConjClasses // map ι' hι' c = mk β' (ξ b)}) :
+    map κ hκ ((mapFiberEquiv hι hι' hκ hbij hξ hcomm hb).symm c).val = c := by
+  rw [← coe_mapFiberEquiv hι hι' hκ hbij hξ hcomm hb, Equiv.apply_symm_apply]
+
 end Surjective
 
 end TwistedConjClasses

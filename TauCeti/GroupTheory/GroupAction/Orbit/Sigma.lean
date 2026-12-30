@@ -95,8 +95,18 @@ noncomputable def sigmaQuotientStabilizerEquiv
   /-- The bijection sends the coset of `g` in the summand of `i` to `g +ᵥ x i`. -/]
 theorem sigmaQuotientStabilizerEquiv_mk
     (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) (i : ι)
-    (g : G) : sigmaQuotientStabilizerEquiv G hx ⟨i, (g : G ⧸ stabilizer G (x i))⟩ = g • x i :=
-  orbitEquivQuotientStabilizer_symm_apply G (x i) g
+    (g : G) : sigmaQuotientStabilizerEquiv G hx ⟨i, (g : G ⧸ stabilizer G (x i))⟩ = g • x i := by
+  rw [sigmaQuotientStabilizerEquiv, Equiv.trans_apply, Equiv.sigmaCongrRight_apply,
+    Equiv.ofBijective_apply, orbitEquivQuotientStabilizer_symm_apply]
+
+/-- The inverse bijection sends `g • x i` to the coset of `g` in the summand of `i`. -/
+@[to_additive (attr := simp) TauCeti.AddAction.sigmaQuotientStabilizerEquiv_symm_vadd
+  /-- The inverse bijection sends `g +ᵥ x i` to the coset of `g` in the summand of `i`. -/]
+theorem sigmaQuotientStabilizerEquiv_symm_smul
+    (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) (i : ι)
+    (g : G) :
+    (sigmaQuotientStabilizerEquiv G hx).symm (g • x i) = ⟨i, (g : G ⧸ stabilizer G (x i))⟩ := by
+  rw [Equiv.symm_apply_eq, sigmaQuotientStabilizerEquiv_mk]
 
 /-- The bijection is equivariant. -/
 @[to_additive TauCeti.AddAction.sigmaQuotientStabilizerEquiv_vadd
@@ -106,8 +116,9 @@ theorem sigmaQuotientStabilizerEquiv_smul
     (z : Σ i, G ⧸ stabilizer G (x i)) :
     sigmaQuotientStabilizerEquiv G hx (g • z) = g • sigmaQuotientStabilizerEquiv G hx z := by
   obtain ⟨i, q⟩ := z
-  -- On the summand of `i` the bijection is by definition the map `ofQuotientStabilizer G (x i)`.
-  exact ofQuotientStabilizer_smul G (x i) g q
+  induction q using QuotientGroup.induction_on with | H h =>
+  rw [Sigma.smul_mk, Quotient.smul_coe, sigmaQuotientStabilizerEquiv_mk,
+    sigmaQuotientStabilizerEquiv_mk, smul_eq_mul, mul_smul]
 
 end Family
 
