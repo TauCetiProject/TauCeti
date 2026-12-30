@@ -501,6 +501,21 @@ theorem canonicalLift_add_transpose2 (hX : ContDiff ℝ 1 X) (s t : ℝ) :
   · exact (continuous_transpose2.comp hc |>.congr fun r ↦ transpose2_outer _ _).intervalIntegrable
       _ _
 
+/-- A derivative bound on the interval between the endpoints gives a quadratic bound on
+the canonical lift, in either orientation. -/
+theorem norm_canonicalLift_le (hX : Differentiable ℝ X) {s t M : ℝ}
+    (hM : ∀ r ∈ uIcc s t, ‖deriv X r‖ ≤ M) :
+    ‖canonicalLift X s t‖ ≤ (M * |t - s|) ^ 2 := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM s left_mem_uIcc)
+  rw [sq, ← mul_assoc]
+  refine norm_integral_le_of_norm_le_const fun r hr ↦ ?_
+  have hr' := uIoc_subset_uIcc hr
+  rw [norm_outer]
+  refine mul_le_mul ?_ (hM r hr') (norm_nonneg _) (mul_nonneg hM0 (abs_nonneg _))
+  exact ((convex_uIcc s t).norm_image_sub_le_of_norm_deriv_le
+    (fun x _ ↦ hX x) hM left_mem_uIcc hr').trans
+      (mul_le_mul_of_nonneg_left (abs_sub_left_of_mem_uIcc hr') hM0)
+
 /-- **Canonical lifts.** The canonical lift of a `C¹` path is a weakly geometric `α`-Hölder rough
 path on `[0, T]`, for every `α ≤ 1`. -/
 theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα1 : α ≤ 1) (hX : ContDiff ℝ 1 X) :
@@ -525,15 +540,11 @@ theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα1 : α ≤ 1) (hX : Con
         · exact hM0 s hs
         · exact hpow s hs t ht 1 α hα1 one_pos
       _ = _ := by ring
-  · have hint : ‖canonicalLift X s t‖ ≤ M * |t - s| * M * |t - s| := by
-      refine norm_integral_le_of_norm_le_const fun r hr ↦ ?_
-      have hr' : r ∈ Icc 0 T := Set.uIcc_subset_Icc hs ht (Set.uIoc_subset_uIcc hr)
-      rw [norm_outer]
-      refine mul_le_mul ((hmv s hs r hr').trans (mul_le_mul_of_nonneg_left
-        (abs_sub_left_of_mem_uIcc (Set.uIoc_subset_uIcc hr)) (hM0 s hs))) (hM r hr')
-        (norm_nonneg _) (mul_nonneg (hM0 s hs) (abs_nonneg _))
+  · have hint := norm_canonicalLift_le (hX.differentiable one_ne_zero)
+      fun r hr ↦ hM r (uIcc_subset_Icc hs ht hr)
     calc ‖canonicalLift X s t‖ ≤ M * M * |t - s| ^ (2 : ℝ) := by
-          rw [Real.rpow_two]; nlinarith [hint]
+          rw [Real.rpow_two, ← sq M, ← mul_pow]
+          exact hint
       _ ≤ M * M * (T ^ (2 - 2 * α) * |t - s| ^ (2 * α)) := by
         gcongr
         · exact mul_nonneg (hM0 s hs) (hM0 s hs)

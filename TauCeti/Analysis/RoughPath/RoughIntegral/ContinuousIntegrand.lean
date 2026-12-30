@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.RoughPath.RoughIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.RoughPath.YoungIntegral.Basic
 
 /-!
@@ -27,8 +26,6 @@ and its Gubinelli derivative need not be controlled by `X`.
 
 ## Main results
 
-* `TauCeti.norm_canonicalLift_le`: `‖canonicalLift X s t‖ ≤ (M (t - s)) ^ 2` if `‖X'‖ ≤ M` on
-  `[s, t]`.
 * `TauCeti.tendsto_map_dyadicSum_roughIncrement_canonicalLift`: convergence of the dyadic sums of
   the rough integral of a continuous `Y`, with any bounded `Y'`, after a continuous linear map into
   a complete space.
@@ -51,26 +48,6 @@ open RoughPath
 
 variable {d : ℕ} {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {X : ℝ → Vec d}
 
-/-- If the derivative of a differentiable path `X` is bounded by `M` on `[s, t]`, then its
-canonical lift over `[s, t]` is at most `(M (t - s)) ^ 2`. -/
-theorem norm_canonicalLift_le (hX : Differentiable ℝ X) {s t M : ℝ} (hst : s ≤ t)
-    (hM : ∀ r ∈ Icc s t, ‖deriv X r‖ ≤ M) : ‖canonicalLift X s t‖ ≤ (M * (t - s)) ^ 2 := by
-  have hs : s ∈ Icc s t := left_mem_Icc.2 hst
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM s hs)
-  have h : ‖canonicalLift X s t‖ ≤ M * (t - s) * M * |t - s| := by
-    rw [canonicalLift_def]
-    refine intervalIntegral.norm_integral_le_of_norm_le_const fun r hr ↦ ?_
-    rw [uIoc_of_le hst] at hr
-    have hr' : r ∈ Icc s t := Ioc_subset_Icc_self hr
-    rw [norm_outer]
-    refine mul_le_mul ?_ (hM r hr') (norm_nonneg _) (mul_nonneg hM0 (sub_nonneg.2 hst))
-    refine ((convex_Icc s t).norm_image_sub_le_of_norm_deriv_le (fun x _ ↦ hX x) hM hs hr').trans ?_
-    rw [Real.norm_of_nonneg (sub_nonneg.2 hr.1.le)]
-    gcongr
-    exact hr.2
-  rw [abs_of_nonneg (sub_nonneg.2 hst)] at h
-  exact h.trans_eq (by ring)
-
 /-- For a `C¹` path `X` and a bounded `Y'`, the dyadic sums of the second-level terms
 `contract2 (Y' u) (canonicalLift X u v)` tend to `0`. -/
 private theorem tendsto_dyadicSum_contract2_canonicalLift (hX : ContDiff ℝ 1 X)
@@ -90,8 +67,9 @@ private theorem tendsto_dyadicSum_contract2_canonicalLift (hX : ContDiff ℝ 1 X
     have hu := dyadicNode_mem_Icc hst hk.le
     have hv := dyadicNode_mem_Icc hst (Nat.succ_le_of_lt hk)
     have hXX := norm_canonicalLift_le (hX.differentiable one_ne_zero)
-      (monotone_dyadicNode hst n k.le_succ) fun r hr ↦ hM r ⟨hu.1.trans hr.1, hr.2.trans hv.2⟩
-    rw [dyadicNode_succ, add_sub_cancel_left, ← dyadicNode_succ] at hXX
+      fun r hr ↦ hM r (uIcc_subset_Icc hu hv hr)
+    rw [abs_of_nonneg (sub_nonneg.2 (monotone_dyadicNode hst n k.le_succ)),
+      dyadicNode_succ, add_sub_cancel_left, ← dyadicNode_succ] at hXX
     have hC0 : 0 ≤ C := (norm_nonneg (Y' _)).trans (hC _ hu)
     refine (norm_contract2_le _ _).trans ?_
     gcongr

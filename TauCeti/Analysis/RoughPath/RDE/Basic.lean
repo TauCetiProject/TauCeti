@@ -164,13 +164,6 @@ private theorem exists_norm_rdeDeriv_le (hf : LocallyLipschitz f) (hY : Continuo
     (norm_fderiv_le_of_lipschitzOn ℝ (mem_nhdsSet_iff_forall.1 hU _ (mem_image_of_mem Y hs)) hK)
     (hD s hs) (norm_nonneg _) K.coe_nonneg)
 
-/-- All divergent sequences have the same value of `limUnder`. -/
-private theorem exists_forall_limUnder_eq (W : Type*) [TopologicalSpace W] [Nonempty W] :
-    ∃ c : W, ∀ u : ℕ → W, (∀ w, ¬Tendsto u atTop (𝓝 w)) → limUnder atTop u = c :=
-  -- `limUnder` chooses a point that is a limit; here the property chosen from is always false.
-  ⟨Classical.epsilon fun _ ↦ False, fun _ hu ↦
-    congrArg Classical.epsilon (funext fun w ↦ eq_false (hu w))⟩
-
 /-- For a solution of the rough differential equation driven by the canonical lift of a `C¹` path,
 let `I r = ∫_0^r f(Y) dX`, with values in the completion of `W`. If `I r` lies in `W`, then
 `Y r = ξ + I r`, and at all other times `Y r` has the same value `c`. -/
@@ -182,8 +175,7 @@ private theorem IsRDESolution.exists_eq_const_of_ne (hf : LocallyLipschitz f)
     ∃ c, ∀ r ∈ Icc 0 T, (∀ w, J w = I r → J (Y r) = J ξ + I r) ∧
       (J (Y r) ≠ J ξ + I r → Y r = c) := by
   intro J I
-  obtain ⟨c, hc⟩ := exists_forall_limUnder_eq W
-  refine ⟨ξ + c, fun r hr ↦ ?_⟩
+  refine ⟨ξ + Classical.choice inferInstance, fun r hr ↦ ?_⟩
   -- The dyadic sums over `[0, r]` converge to `I r` in the completion, so they converge in `W` if
   -- and only if `I r` lies in `W`.
   have hsub : Icc 0 r ⊆ Icc 0 T := Icc_subset_Icc_right hr.2
@@ -196,7 +188,8 @@ private theorem IsRDESolution.exists_eq_const_of_ne (hf : LocallyLipschitz f)
       J.isometry.isEmbedding.tendsto_nhds_iff.2 (hw ▸ hlim)
     rw [hY.eq_add_roughIntegral hr, roughIntegral_def, sewing_def, h.limUnder_eq, map_add, hw]
   refine ⟨hmem, fun h ↦ ?_⟩
-  rw [hY.eq_add_roughIntegral hr, roughIntegral_def, sewing_def, hc _ fun w hw ↦ h ?_]
+  rw [hY.eq_add_roughIntegral hr, roughIntegral_def, sewing_def,
+    limUnder_of_not_tendsto (not_exists.2 fun w hw ↦ h ?_)]
   exact hmem w (tendsto_nhds_unique ((J.continuous.tendsto w).comp hw) hlim)
 
 /-- A solution of the rough differential equation driven by the canonical lift of a `C¹` path
