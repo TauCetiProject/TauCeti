@@ -57,6 +57,10 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
   `Subgroup.exists_eq_smul_quotientMeasure`: the condition on the modular characters is necessary,
   and the invariant measure is unique up to scaling.
+* `Subgroup.exists_setLIntegral_comp_mk_le`, `Subgroup.quasiMeasurePreserving_quotient_mk`,
+  `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
+  measure on `G`, the pullback of functions from `H \ G` to `G` is bounded in `L¹` over compact
+  sets, respects almost everywhere equality, and preserves local integrability.
 
 For commutative groups the modular characters are trivial, and the integration formulas with an
 invariant measure on `G` are those of `TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean`, with
@@ -240,5 +244,104 @@ theorem exists_eq_smul_quotientMeasure [μ.IsOpenPosMeasure]
   exact ⟨c, by rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, hc, quotientMeasure_smul_right]⟩
 
 end Invariant
+
+section Pullback
+
+variable (μ : Measure G) [μ.IsHaarMeasure] (ρ : Measure (orbitRel.Quotient H G))
+  [IsFiniteMeasureOnCompacts ρ] [NeZero ρ] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
+
+omit [LocallyCompactSpace H] in
+/-- Let `ρ` be a nonzero right invariant measure on `H \ G`, finite on compact sets, and let `μ` be
+a Haar measure on `G`. For a compact set `K` in `G` there is a constant `c` such that the integral
+over `K` of the pullback of a measurable function `F ≥ 0` on `H \ G` is at most `c` times the
+integral of `F` over the image of `K`. -/
+theorem exists_setLIntegral_comp_mk_le {K : Set G} (hK : IsCompact K) :
+    ∃ c : ℝ≥0, ∀ {F : orbitRel.Quotient H G → ℝ≥0∞}, Measurable F →
+      ∫⁻ x in K, F (Quotient.mk (orbitRel H G) x) ∂μ ≤
+        c * ∫⁻ q in Quotient.mk (orbitRel H G) '' K, F q ∂ρ := by
+  have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
+  -- The unfolding `m` of `ρ` along a right Haar measure of `H` is a right Haar measure of `G`.
+  let ν : Measure H := (haar : Measure H).inv
+  have : ν.IsMulRightInvariant := inferInstance
+  have : IsFiniteMeasureOnCompacts ν := inferInstance
+  have : ν.IsOpenPosMeasure := inferInstance
+  obtain ⟨a, ha⟩ := exists_eq_nnreal_smul_of_isMulRightInvariant (ν.orbitUnfold ρ) μ.inv
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    refine NeZero.ne ρ ?_
+    rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, ha, zero_smul, quotientMeasure_zero]
+  -- It has a continuous positive density with respect to `μ`, which is bounded below on `K`.
+  have h0 (x : G) : modularCharacter x ≠ 0 := ((Group.isUnit x).map modularCharacter).ne_zero
+  obtain ⟨M, hM⟩ : ∃ M : ℝ≥0, ∀ x ∈ K, (modularCharacter x)⁻¹ ≤ M := by
+    obtain ⟨M, hM⟩ := (hK.image_of_continuousOn (f := fun x : G ↦ (modularCharacter x)⁻¹)
+      (TauCeti.continuous_modularCharacter.continuousOn.inv₀ fun x _ ↦ h0 x)).bddAbove
+    exact ⟨M, fun x hx ↦ hM (mem_image_of_mem _ hx)⟩
+  obtain ⟨c, hc⟩ := exists_setLIntegral_orbitUnfold_comp_mk_le (ν := ν) hK
+  refine ⟨M * a⁻¹ * c, fun {F} hF ↦ ?_⟩
+  have hF' : Measurable fun x ↦ F (Quotient.mk (orbitRel H G) x) := hF.comp measurable_quotient_mk''
+  have hΔ : Measurable fun x : G ↦ (modularCharacter x : ℝ≥0∞) :=
+    TauCeti.continuous_modularCharacter.measurable.coe_nnreal_ennreal
+  calc ∫⁻ x in K, F (Quotient.mk (orbitRel H G) x) ∂μ
+      ≤ ∫⁻ x in K, M * (modularCharacter x * F (Quotient.mk (orbitRel H G) x)) ∂μ := by
+        refine setLIntegral_mono (by fun_prop) fun x hx ↦ ?_
+        rw [← mul_assoc]
+        refine le_mul_of_one_le_left zero_le ?_
+        exact_mod_cast (inv_le_iff_one_le_mul₀ (pos_iff_ne_zero.2 (h0 x))).1 (hM x hx)
+    _ = M * ∫⁻ x in K, F (Quotient.mk (orbitRel H G) x) ∂μ.inv := by
+        rw [lintegral_const_mul (M : ℝ≥0∞) (f := fun x ↦ _ * _) (hΔ.mul hF'),
+          inv_eq_withDensity_modularCharacter,
+          setLIntegral_withDensity_eq_setLIntegral_mul _ hΔ hF' hK.measurableSet]
+        rfl
+    _ = M * ((a : ℝ≥0∞)⁻¹ * ∫⁻ x in K, F (Quotient.mk (orbitRel H G) x) ∂ν.orbitUnfold ρ) := by
+        rw [ha, Measure.restrict_smul, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul,
+          ← mul_assoc (a⁻¹ : ℝ≥0∞), ENNReal.inv_mul_cancel (by simpa) (by simp), one_mul]
+    _ ≤ _ := by
+        rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_inv ha0, mul_assoc, mul_assoc]
+        gcongr
+        exact hc ρ hF
+
+omit [LocallyCompactSpace H] in
+/-- The quotient map `G → H \ G` is quasi-measure-preserving for a Haar measure on `G` and any
+nonzero right invariant measure on `H \ G` that is finite on compact sets. -/
+theorem quasiMeasurePreserving_quotient_mk :
+    QuasiMeasurePreserving (Quotient.mk (orbitRel H G)) μ ρ := by
+  refine ⟨measurable_quotient_mk''.aemeasurable, AbsolutelyContinuous.mk fun s hs h0 ↦ ?_⟩
+  have hs' : MeasurableSet (Quotient.mk (orbitRel H G) ⁻¹' s) := measurable_quotient_mk'' hs
+  rw [map_apply measurable_quotient_mk'' hs]
+  refine measure_null_of_locally_null _ fun x _ ↦ ?_
+  obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+  obtain ⟨c, hc⟩ := H.exists_setLIntegral_comp_mk_le μ ρ hK
+  refine ⟨_, inter_mem_nhdsWithin _ hKx, nonpos_iff_eq_zero.1 ?_⟩
+  calc μ (Quotient.mk (orbitRel H G) ⁻¹' s ∩ K)
+      = ∫⁻ x in K, s.indicator 1 (Quotient.mk (orbitRel H G) x) ∂μ := by
+        rw [← Measure.restrict_apply hs', ← lintegral_indicator_one hs']
+        rfl
+    _ ≤ c * ∫⁻ q in Quotient.mk (orbitRel H G) '' K, s.indicator 1 q ∂ρ :=
+        hc (measurable_one.indicator hs)
+    _ = 0 := by
+        rw [lintegral_indicator_one hs, Measure.restrict_apply hs,
+          measure_mono_null inter_subset_left h0, mul_zero]
+
+omit [LocallyCompactSpace H] in
+variable {ρ} in
+/-- The pullback to `G` of a locally integrable function on `H \ G` is locally integrable, for a
+Haar measure on `G` and a nonzero right invariant measure on `H \ G` that is finite on compact
+sets. -/
+theorem locallyIntegrable_comp_mk {E : Type*} [NormedAddCommGroup E]
+    {u : orbitRel.Quotient H G → E} (hu : LocallyIntegrable u ρ) :
+    LocallyIntegrable (fun x ↦ u (Quotient.mk (orbitRel H G) x)) μ := by
+  have : SecondCountableTopology (orbitRel.Quotient H G) :=
+    ContinuousConstSMul.secondCountableTopology
+  have hq := H.quasiMeasurePreserving_quotient_mk μ ρ
+  have hum := hu.aestronglyMeasurable
+  refine LocallyIntegrable.congr ?_ (hq.ae_eq_comp hum.ae_eq_mk.symm)
+  refine locallyIntegrable_iff.2 fun K hK ↦
+    ⟨(hum.stronglyMeasurable_mk.comp_measurable measurable_quotient_mk'').aestronglyMeasurable, ?_⟩
+  obtain ⟨c, hc⟩ := H.exists_setLIntegral_comp_mk_le μ ρ hK
+  refine (hc hum.stronglyMeasurable_mk.eNorm).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)
+  exact ((hu.congr hum.ae_eq_mk).integrableOn_isCompact
+    (hK.image isOpenQuotientMap_quotientMk.continuous)).hasFiniteIntegral
+
+end Pullback
 
 end Subgroup

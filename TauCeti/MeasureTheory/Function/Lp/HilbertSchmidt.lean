@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
+import Mathlib.Analysis.InnerProductSpace.Completion
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
-# The Hilbert–Schmidt energy of an `L²` operator field
+# Hilbert–Schmidt energies and `L²`
 
 For an `L²` field `U` of operators on a finite-dimensional inner product space, the integral of
 the squared pointwise Hilbert–Schmidt norm is the sum, over an orthonormal basis `b`, of the
@@ -19,6 +23,10 @@ squared `L²` norms of the fields `x ↦ U x (b i)`. For the gradient of a Sobol
 fields are the directional derivatives. Likewise, for real scalars, the integral of the pointwise
 Hilbert–Schmidt inner product of two `L²` operator fields is the sum of the `L²` inner products of
 their columns.
+
+An operator from an inner product space into `L²(μ)`, for `μ` finite, whose values are functions
+bounded by a fixed multiple of the norm of the argument, has finite Hilbert–Schmidt energy. In
+particular it is compact.
 
 ## Main statements
 
@@ -31,6 +39,10 @@ their columns.
 * `MeasureTheory.Lp.integral_hilbertSchmidtInner_of_isSymmetric`: an operator on `L²` operator
   fields that acts on each column by a symmetric operator is symmetric for the integrated
   Hilbert–Schmidt pairing.
+* `ContinuousLinearMap.hilbertSchmidtEnergy_le_of_ae_norm_le`: if `|(T u) x| ≤ C ‖u‖` for almost
+  every `x`, for each `u`, then the Hilbert–Schmidt energy of `T` is at most `C² μ(X)`.
+* `ContinuousLinearMap.isCompactOperator_of_ae_norm_le`: such an operator is compact if `μ` is
+  finite.
 -/
 
 public section
@@ -109,3 +121,100 @@ theorem Lp.integral_hilbertSchmidtInner_of_isSymmetric {G H : Type*} [NormedAddC
   exact hS _ _
 
 end MeasureTheory
+
+namespace ContinuousLinearMap
+
+open MeasureTheory
+open scoped ENNReal NNReal
+
+variable {𝕜 X H : Type*} [RCLike 𝕜] [MeasurableSpace X] {μ : Measure X}
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {T : H →L[𝕜] Lp 𝕜 2 μ} {C : ℝ≥0}
+
+/-- If `|(T u) x| ≤ C ‖u‖` for almost every `x`, for each `u`, and `v` is a finite orthonormal
+family, then `∑ᵢ |(T vᵢ) x|² ≤ C²` for almost every `x`. -/
+private theorem ae_sum_norm_sq_le {κ : Type*} [Fintype κ]
+    (hT : ∀ u, ∀ᵐ x ∂μ, ‖T u x‖ ≤ C * ‖u‖) {v : κ → H} (hv : Orthonormal 𝕜 v) :
+    ∀ᵐ x ∂μ, ∑ i, ‖T (v i) x‖ ^ 2 ≤ (C : ℝ) ^ 2 := by
+  -- The bound for `T (∑ᵢ aᵢ vᵢ)` holds for all `a` in a countable dense set, outside a null set.
+  have h1 (a : EuclideanSpace 𝕜 κ) : ∀ᵐ x ∂μ, ‖∑ i, a i * T (v i) x‖ ≤ C * ‖a‖ := by
+    have hsum : ∀ᵐ x ∂μ, T (∑ i, a i • v i) x = ∑ i, a i * T (v i) x := by
+      rw [map_sum]
+      filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ T (a i • v i),
+        ae_all_iff.2 fun i ↦ Lp.coeFn_smul (a i) (T (v i))] with x hx hx'
+      rw [hx, Finset.sum_apply]
+      exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, hx' i, Pi.smul_apply, smul_eq_mul]
+    have hnorm : ‖∑ i, a i • v i‖ = ‖a‖ := by
+      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_sq_eq,
+        ← RCLike.ofReal_inj (K := 𝕜), RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K (𝕜 := 𝕜),
+        hv.inner_sum]
+      simp [RCLike.conj_mul]
+    filter_upwards [hT (∑ i, a i • v i), hsum] with x hx hx'
+    rwa [← hx', ← hnorm]
+  have h2 : ∀ᵐ x ∂μ, ∀ k, ‖∑ i, TopologicalSpace.denseSeq (EuclideanSpace 𝕜 κ) k i * T (v i) x‖ ≤
+      C * ‖TopologicalSpace.denseSeq (EuclideanSpace 𝕜 κ) k‖ := ae_all_iff.2 fun k ↦ h1 _
+  filter_upwards [h2] with x hx
+  have h3 (a : EuclideanSpace 𝕜 κ) : ‖∑ i, a i * T (v i) x‖ ≤ C * ‖a‖ :=
+    (TopologicalSpace.denseRange_denseSeq (EuclideanSpace 𝕜 κ)).induction_on a
+      (isClosed_le (by fun_prop) (by fun_prop)) hx
+  -- Take `aᵢ` conjugate to `(T vᵢ) x`.
+  set a : EuclideanSpace 𝕜 κ := WithLp.toLp 2 fun i ↦ star (T (v i) x)
+  have ha : ‖a‖ ^ 2 = ∑ i, ‖T (v i) x‖ ^ 2 := by simp [EuclideanSpace.norm_sq_eq, a]
+  have h4 : ‖∑ i, a i * T (v i) x‖ = ‖a‖ ^ 2 := by
+    have : ∑ i, a i * T (v i) x = ((‖a‖ ^ 2 : ℝ) : 𝕜) := by
+      rw [ha]
+      simp [a, RCLike.conj_mul]
+    rw [this, RCLike.norm_ofReal, abs_of_nonneg (sq_nonneg _)]
+  rw [← ha]
+  have h5 := h4 ▸ h3 a
+  have h6 : ‖a‖ ≤ C := by nlinarith [norm_nonneg a, C.coe_nonneg]
+  gcongr
+
+/-- **Operators into bounded functions are Hilbert–Schmidt.** Let `T` be an operator from an inner
+product space into `L²(μ)` such that `|(T u) x| ≤ C ‖u‖` for almost every `x`, for each `u`. Then
+its Hilbert–Schmidt energy is at most `C² μ(X)`. -/
+theorem hilbertSchmidtEnergy_le_of_ae_norm_le {ι : Type*} (b : HilbertBasis ι 𝕜 H)
+    (hT : ∀ u, ∀ᵐ x ∂μ, ‖T u x‖ ≤ C * ‖u‖) :
+    T.hilbertSchmidtEnergy b ≤ (C : ℝ≥0∞) ^ 2 * μ Set.univ := by
+  rw [hilbertSchmidtEnergy_def, tsum_eq_iSup_sum]
+  refine iSup_le fun s ↦ ?_
+  have h (i : ι) : ‖T (b i)‖ₑ ^ 2 = ∫⁻ x, ‖T (b i) x‖ₑ ^ 2 ∂μ := by
+    rw [Lp.eNorm_def, TauCeti.eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable _)]
+  simp only [h]
+  rw [← lintegral_finsetSum' _ fun i _ ↦ (Lp.aestronglyMeasurable _).eNorm.pow_const 2,
+    ← lintegral_const]
+  refine lintegral_mono_ae ?_
+  filter_upwards [ae_sum_norm_sq_le hT (b.orthonormal.comp ((↑) : s → ι) Subtype.val_injective)]
+    with x hx
+  rw [← Finset.sum_coe_sort]
+  simpa [← ofReal_norm, ← ENNReal.ofReal_pow, ← ENNReal.ofReal_sum_of_nonneg,
+    ENNReal.ofReal_le_iff_le_toReal] using hx
+
+/-- An operator from an inner product space into `L²(μ)`, for a finite measure `μ`, is compact if
+`|(T u) x| ≤ C ‖u‖` for almost every `x`, for each `u`. -/
+theorem isCompactOperator_of_ae_norm_le [IsFiniteMeasure μ]
+    (hT : ∀ u, ∀ᵐ x ∂μ, ‖T u x‖ ≤ C * ‖u‖) : IsCompactOperator T := by
+  -- The extension of `T` to the completion of `H` satisfies the same bound.
+  let ι : H →L[𝕜] UniformSpace.Completion H := UniformSpace.Completion.toComplL
+  have hι : DenseRange ι := UniformSpace.Completion.denseRange_coe
+  have hι' : IsUniformInducing ι := UniformSpace.Completion.isUniformInducing_coe H
+  set S := T.extend ι
+  have hS (u : H) : S (ι u) = T u := T.extend_eq hι hι' u
+  have hSb (v : UniformSpace.Completion H) : ∀ᵐ x ∂μ, ‖S v x‖ ≤ C * ‖v‖ := by
+    obtain ⟨w, hw, hu⟩ := mem_closure_iff_seq_limit.1 (hι v)
+    choose u hwu using hw
+    obtain rfl : (fun n ↦ ι (u n)) = w := funext hwu
+    obtain ⟨φ, hφ, h⟩ := (tendstoInMeasure_of_tendsto_Lp
+      ((S.continuous.tendsto v).comp hu)).exists_seq_tendsto_ae
+    filter_upwards [h, ae_all_iff.2 fun n ↦ hT (u n)] with x hx hx'
+    refine le_of_tendsto_of_tendsto' hx.norm
+      (((hu.comp hφ.tendsto_atTop).norm).const_mul (C : ℝ)) fun n ↦ ?_
+    change ‖S (ι (u (φ n))) x‖ ≤ C * ‖ι (u (φ n))‖
+    rw [hS]
+    exact (hx' (φ n)).trans_eq (by simp [ι])
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 (UniformSpace.Completion H)
+  have h := isCompactOperator_of_hilbertSchmidtEnergy_ne_top (b := b)
+    ((hilbertSchmidtEnergy_le_of_ae_norm_le b hSb).trans_lt
+      (ENNReal.mul_lt_top (by simp) (measure_lt_top μ _))).ne
+  simpa only [Function.comp_def, hS] using h.comp_clm ι
+
+end ContinuousLinearMap

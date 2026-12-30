@@ -28,6 +28,9 @@ sets is then regular
 
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_quotientMeasure`,
   `MeasureTheory.Measure.isFiniteMeasureOnCompacts_orbitUnfold`: finiteness on compact sets.
+* `MeasureTheory.Measure.exists_setLIntegral_orbitUnfold_comp_mk_le`: integrals over a compact
+  subset of `X` of functions on the orbit space, for the unfolded measure, are bounded by a constant
+  times integrals over the orbit space.
 * `MeasureTheory.Measure.eq_quotientMeasure_of_integral_eq`: if a proper action has an orbit cutoff
   and `μ` is finite on compact sets, then a measure on `H \ X`, finite on compact sets, for which
   the integration formula holds for compactly supported continuous real functions is the quotient
@@ -98,6 +101,58 @@ theorem isFiniteMeasureOnCompacts_quotientMeasure [LocallyCompactSpace H] [Conti
           lintegral_indicator_one hD.measurableSet]
 
 omit [LocallyCompactSpace X] [SecondCountableTopology X] in
+/-- For a proper action and a compact set `K` in `X`, there is a constant `c` such that the
+integral over `K`, for the unfolding of `ρ`, of the pullback of a measurable function `F ≥ 0` on the
+orbit space is at most `c` times the integral of `F` over the image of `K`. The constant depends
+neither on `F` nor on `ρ`. -/
+@[to_additive exists_setLIntegral_addOrbitUnfold_comp_mk_le /-- For a proper additive action and a
+compact set `K` in `X`, there is a constant `c` such that the integral over `K`, for the unfolding
+of `ρ`, of the pullback of a measurable function `F ≥ 0` on the orbit space is at most `c` times the
+integral of `F` over the image of `K`. The constant depends neither on `F` nor on `ρ`. -/]
+theorem exists_setLIntegral_orbitUnfold_comp_mk_le [ProperSMul H X] [IsFiniteMeasureOnCompacts ν]
+    {K : Set X} (hK : IsCompact K) :
+    ∃ c : ℝ≥0, ∀ (ρ : Measure (orbitRel.Quotient H X)) {F : orbitRel.Quotient H X → ℝ≥0∞},
+      Measurable F → ∫⁻ x in K, F (Quotient.mk (orbitRel H X) x) ∂ν.orbitUnfold ρ ≤
+        c * ∫⁻ q in Quotient.mk (orbitRel H X) '' K, F q ∂ρ := by
+  -- Every orbit through `K` meets `K` in a set of mass at most `ν S`, with `S` compact.
+  have hS : IsCompact {h : H | ((h • ·) '' K ∩ K).Nonempty} :=
+    ProperSMul.isCompact_setOfPred_inter_nonempty hK hK
+  set S : Set H := {h : H | ((h • ·) '' K ∩ K).Nonempty}
+  refine ⟨(ν S).toNNReal, fun ρ F hF ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal hS.measure_lt_top.ne]
+  have h_le (q : orbitRel.Quotient H X) : ν {h : H | h • q.out ∈ K} * F q ≤
+      (Quotient.mk (orbitRel H X) '' K).indicator (fun q ↦ ν S * F q) q := by
+    by_cases hq : q ∈ Quotient.mk (orbitRel H X) '' K
+    · obtain ⟨x, hx, rfl⟩ := hq
+      obtain ⟨a, ha⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H) (y := x) rfl
+      rw [indicator_of_mem (mem_image_of_mem _ hx), ← measure_preimage_mul_right ν a]
+      gcongr
+      refine fun h hh ↦ ⟨h • x, mem_image_of_mem _ hx, ?_⟩
+      rwa [mem_preimage, mem_ofPred_eq, mul_smul, ha] at hh
+    · have h_empty : {h : H | h • q.out ∈ K} = ∅ := eq_empty_of_forall_notMem fun h hh ↦
+        hq ⟨_, hh, (Quotient.sound (mem_orbit q.out h)).trans q.out_eq⟩
+      rw [h_empty, measure_empty, zero_mul]
+      exact zero_le
+  have hFK : Measurable (K.indicator fun x ↦ F (Quotient.mk (orbitRel H X) x)) :=
+    (hF.comp measurable_quotient_mk'').indicator hK.measurableSet
+  calc ∫⁻ x in K, F (Quotient.mk (orbitRel H X) x) ∂ν.orbitUnfold ρ
+      = ∫⁻ q, ν {h : H | h • q.out ∈ K} * F q ∂ρ := by
+        rw [← lintegral_indicator hK.measurableSet, lintegral_orbitUnfold ρ hFK.aemeasurable]
+        refine lintegral_congr fun q ↦ ?_
+        have hq (h : H) : K.indicator (fun x ↦ F (Quotient.mk (orbitRel H X) x)) (h • q.out) =
+            {h : H | h • q.out ∈ K}.indicator (fun _ ↦ F q) h := by
+          have : Quotient.mk (orbitRel H X) (h • q.out) = q :=
+            (Quotient.sound (mem_orbit q.out h)).trans q.out_eq
+          simp only [indicator, mem_ofPred_eq, this]
+        have hm : MeasurableSet {h : H | h • q.out ∈ K} :=
+          measurable_smul_const q.out hK.measurableSet
+        simp only [hq, lintegral_indicator_const hm, mul_comm (F q)]
+    _ ≤ ∫⁻ q, (Quotient.mk (orbitRel H X) '' K).indicator (fun q ↦ ν S * F q) q ∂ρ :=
+        lintegral_mono h_le
+    _ ≤ ∫⁻ q in Quotient.mk (orbitRel H X) '' K, ν S * F q ∂ρ := lintegral_indicator_le _ _
+    _ = ν S * ∫⁻ q in Quotient.mk (orbitRel H X) '' K, F q ∂ρ := lintegral_const_mul _ hF
+
+omit [LocallyCompactSpace X] [SecondCountableTopology X] in
 /-- For a proper action, a measure on the orbit space that is finite on compact sets unfolds to a
 measure finite on compact sets. -/
 @[to_additive isFiniteMeasureOnCompacts_addOrbitUnfold /-- For a proper additive action, a measure
@@ -106,29 +161,11 @@ instance isFiniteMeasureOnCompacts_orbitUnfold [ProperSMul H X] [IsFiniteMeasure
     (ρ : Measure (orbitRel.Quotient H X)) [IsFiniteMeasureOnCompacts ρ] :
     IsFiniteMeasureOnCompacts (ν.orbitUnfold ρ) := by
   refine ⟨fun K hK ↦ ?_⟩
-  -- Every orbit through `K` meets `K` in a set of mass at most `ν S`, with `S` compact.
-  have hS : IsCompact {h : H | ((h • ·) '' K ∩ K).Nonempty} :=
-    ProperSMul.isCompact_setOfPred_inter_nonempty hK hK
-  set S : Set H := {h : H | ((h • ·) '' K ∩ K).Nonempty}
-  have h_le (q : orbitRel.Quotient H X) : ν {h : H | h • q.out ∈ K} ≤
-      (Quotient.mk (orbitRel H X) '' K).indicator (fun _ ↦ ν S) q := by
-    by_cases hq : q ∈ Quotient.mk (orbitRel H X) '' K
-    · obtain ⟨x, hx, rfl⟩ := hq
-      obtain ⟨a, ha⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H) (y := x) rfl
-      rw [indicator_of_mem (mem_image_of_mem _ hx), ← measure_preimage_mul_right ν a]
-      refine measure_mono fun h hh ↦ ⟨h • x, mem_image_of_mem _ hx, ?_⟩
-      rwa [mem_preimage, mem_ofPred_eq, mul_smul, ha] at hh
-    · have h_empty : {h : H | h • q.out ∈ K} = ∅ := eq_empty_of_forall_notMem fun h hh ↦
-        hq ⟨_, hh, (Quotient.sound (mem_orbit q.out h)).trans q.out_eq⟩
-      rw [h_empty, measure_empty]
-      exact zero_le
-  calc ν.orbitUnfold ρ K = ∫⁻ q, ν {h | h • q.out ∈ K} ∂ρ :=
-        orbitUnfold_apply ρ hK.measurableSet
-    _ ≤ ∫⁻ q, (Quotient.mk (orbitRel H X) '' K).indicator (fun _ ↦ ν S) q ∂ρ :=
-        lintegral_mono h_le
-    _ ≤ ν S * ρ (Quotient.mk (orbitRel H X) '' K) := lintegral_indicator_const_le _ _
-    _ < ∞ := ENNReal.mul_lt_top hS.measure_lt_top
-        (hK.image isOpenQuotientMap_quotientMk.continuous).measure_lt_top
+  obtain ⟨c, hc⟩ := exists_setLIntegral_orbitUnfold_comp_mk_le (ν := ν) hK
+  have h := hc ρ (F := 1) measurable_one
+  simp only [Pi.one_apply, setLIntegral_one] at h
+  exact h.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
+    (hK.image isOpenQuotientMap_quotientMk.continuous).measure_lt_top)
 
 omit [OpensMeasurableSpace X] in
 /-- **Uniqueness of the quotient measure, for compactly supported continuous functions.** Let the
