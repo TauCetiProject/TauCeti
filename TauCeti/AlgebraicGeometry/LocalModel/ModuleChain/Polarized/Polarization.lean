@@ -122,6 +122,11 @@ theorem duality_symm_pairing (Λ : D.Lattice) (m : P.obj Λ) :
     (ψ.duality Λ).symm (ψ.pairing Λ m) = m := by
   rw [← duality_apply, LinearEquiv.symm_apply_apply]
 
+/-- Two elements of `M_Λ` with the same pairings with `M_{Λ*}` are equal. -/
+theorem pairing_ext {Λ : D.Lattice} {m m' : P.obj Λ}
+    (h : ∀ n, ψ.pairing Λ m n = ψ.pairing Λ m' n) : m = m' :=
+  (ψ.bijective_pairing Λ).1 (LinearMap.ext h)
+
 /-- The transition maps `M_Λ → M_{Λ'}` and `M_{Λ'*} → M_{Λ*}` are adjoint. -/
 theorem pairing_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ)
     (n : P.obj (D.dual Λ')) :

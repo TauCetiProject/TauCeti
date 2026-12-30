@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 import TauCeti.MeasureTheory.Integral.Pi
 
@@ -132,12 +133,8 @@ theorem ofReal_norm_toLp_mul_lawNorm_pi_single_one_le [DecidableEq ι] (hs : s �
     exact zero_le
   have hpos : 0 < s.toReal := ENNReal.toReal_pos hs0 hs
   have ha : ENNReal.ofReal ‖WithLp.toLp s a‖ =
-      (∑ i, ‖a i‖ₑ ^ s.toReal) ^ (1 / s.toReal) := by
-    have h0 (i : ι) : 0 ≤ ‖a i‖ ^ s.toReal := by positivity
-    rw [PiLp.norm_eq_sum hpos,
-      ← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun i _ ↦ h0 i) (by positivity),
-      ENNReal.ofReal_sum_of_nonneg fun i _ ↦ h0 i]
-    simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hpos.le, ofReal_norm]
+      (∑ i, ‖a i‖ₑ ^ s.toReal) ^ (1 / s.toReal) :=
+    PiLp.ofReal_norm_eq_sum hpos (WithLp.toLp s a)
   have h1 := lawNorm_pi_single_eq_lintegral (ν := ν) hs0 hs (1 : ι → 𝕜)
   simp only [Pi.one_apply, eNorm_one, ENNReal.one_rpow, mul_one] at h1
   rw [ha, h1, lawNorm_pi_single_eq_lintegral hs0 hs,

@@ -14,6 +14,7 @@ import Mathlib.AlgebraicGeometry.Cover.QuasiCompact
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.CategoryTheory.Sites.Over.Basic
 
@@ -72,12 +73,9 @@ instance jointlySurjective_fppfPrecoverage : JointlySurjective fppfPrecoverage.{
 cover is open. -/
 theorem Cover.isOpen_iff_of_fppf {S : Scheme.{u}} (𝒰 : Cover.{v} fppfPrecoverage S)
     {U : Set S} : IsOpen U ↔ ∀ i, IsOpen (𝒰.f i ⁻¹' U) := by
-  refine ⟨fun h i ↦ h.preimage (𝒰.f i).continuous, fun hU ↦ ?_⟩
-  refine isOpen_iff_forall_mem_open.mpr fun s hs ↦ ?_
-  obtain ⟨i, t, rfl⟩ := Cover.exists_eq
-    (K := precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) 𝒰 s
-  obtain ⟨hf, hp⟩ := Cover.map_prop (P := @Flat ⊓ @LocallyOfFinitePresentation) 𝒰 i
-  exact ⟨_, Set.image_preimage_subset (𝒰.f i) U, (𝒰.f i).isOpenMap _ (hU i), t, hs, rfl⟩
+  refine Cover.isOpen_iff_of_isOpenMap (P := @Flat ⊓ @LocallyOfFinitePresentation) 𝒰 fun i ↦ ?_
+  obtain ⟨_, _⟩ := Cover.map_prop (P := @Flat ⊓ @LocallyOfFinitePresentation) 𝒰 i
+  exact (𝒰.f i).isOpenMap
 
 /-- Flat morphisms locally of finite presentation are stable under base change. Instance search does
 not find this from the instance for an infimum of two properties. -/

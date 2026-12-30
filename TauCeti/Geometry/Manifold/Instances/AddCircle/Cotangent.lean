@@ -18,21 +18,21 @@ relates a covector `(t, a)` of `ℝ` to a covector `(θ, b)` of the circle exact
 `a = b` (`AddCircle.cotangentRel_coe_iff`).
 
 Since `π` is a local diffeomorphism, this relation is the graph of its cotangent map
-`(t, a) ↦ ([t], a)` (`AddCircle.cotangent_coe_apply`), which is a surjective local
+`(t, a) ↦ ([t], a)` (`AddCircle.cotangentMap_coe_apply`), which is a surjective local
 diffeomorphism and a local symplectomorphism for the canonical forms
-(`IsLocalDiffeomorph.isLocalDiffeomorph_cotangent`,
-`IsLocalDiffeomorph.mpullback_cotangent_symplecticForm`). It has no global inverse: it is not
-injective (`AddCircle.not_injective_cotangent_coe`), and the transposed relation is the graph of
-no map, since a covector of the circle is related to the covectors at all the lifts `t + kp` of
+(`IsLocalDiffeomorph.isLocalDiffeomorph_cotangentMap`,
+`TauCeti.CotangentBundle.mpullback_cotangentMap_symplecticForm`). It has no global inverse: it is
+not injective (`AddCircle.not_injective_cotangentMap_coe`), and the transposed relation is the graph
+of no map, since a covector of the circle is related to the covectors at all the lifts `t + kp` of
 its base point (`AddCircle.not_exists_forall_cotangentRel_coe_iff`). Thus the cotangent relation
 of a covering is locally, but not globally, invertible.
 
 ## Main results
 
 * `AddCircle.cotangentRel_coe_iff`: the cotangent relation of `ℝ → AddCircle p`.
-* `AddCircle.cotangent_coe_apply`: its cotangent map is `(t, a) ↦ ([t], a)`.
-* `AddCircle.cotangent_coe_surjective`, `AddCircle.not_injective_cotangent_coe`: the cotangent map
-  is surjective and not injective.
+* `AddCircle.cotangentMap_coe_apply`: its cotangent map is `(t, a) ↦ ([t], a)`.
+* `AddCircle.cotangentMap_coe_surjective`, `AddCircle.not_injective_cotangentMap_coe`: the
+  cotangent map is surjective and not injective.
 * `AddCircle.not_exists_forall_cotangentRel_coe_iff`: the transposed relation is not the graph of
   a map.
 
@@ -70,21 +70,26 @@ theorem cotangentRel_coe_iff (z : CotangentBundle 𝓘(ℝ) ℝ)
 /-- The cotangent map of `ℝ → ℝ / pℤ` sends a covector `a` at `t` to the same linear form `a` at
 the class of `t`. -/
 @[simp]
-theorem cotangent_coe_apply (z : CotangentBundle 𝓘(ℝ) ℝ) :
-    (isLocalDiffeomorph_coe p ∞).cotangent z = TotalSpace.mk' (ℝ →L[ℝ] ℝ)
+theorem cotangentMap_coe_apply (z : CotangentBundle 𝓘(ℝ) ℝ) :
+    cotangentMap 𝓘(ℝ) 𝓘(ℝ) ((↑) : ℝ → AddCircle p) z = TotalSpace.mk' (ℝ →L[ℝ] ℝ)
       (E := fun θ : AddCircle p ↦ TangentSpace 𝓘(ℝ) θ →L[ℝ] ℝ) (z.proj : AddCircle p) z.snd :=
-  ((cotangentRel_iff_of_isLocalDiffeomorph _ z _).1 ((cotangentRel_coe_iff z _).2 ⟨rfl, rfl⟩))
+  (cotangentRel_iff_of_isInvertible_mfderiv
+    ((isLocalDiffeomorph_coe p ∞).isInvertible_mfderiv (by simp) _) _).1
+      ((cotangentRel_coe_iff z _).2 ⟨rfl, rfl⟩)
 
 /-- The cotangent map of `ℝ → ℝ / pℤ` is surjective. -/
-theorem cotangent_coe_surjective : Surjective (isLocalDiffeomorph_coe p ∞).cotangent :=
-  (isLocalDiffeomorph_coe p ∞).cotangent_surjective_iff.2
+theorem cotangentMap_coe_surjective :
+    Surjective (cotangentMap 𝓘(ℝ) 𝓘(ℝ) ((↑) : ℝ → AddCircle p)) :=
+  (cotangentMap_surjective_iff ((isLocalDiffeomorph_coe p ∞).isInvertible_mfderiv (by simp))).2
     (QuotientAddGroup.mk_surjective (s := AddSubgroup.zmultiples p))
 
 /-- The cotangent map of `ℝ → ℝ / pℤ` is not injective: it identifies a covector at `t` with the
 same covector at `t + p`. -/
-theorem not_injective_cotangent_coe : ¬ Injective (isLocalDiffeomorph_coe p ∞).cotangent :=
+theorem not_injective_cotangentMap_coe :
+    ¬ Injective (cotangentMap 𝓘(ℝ) 𝓘(ℝ) ((↑) : ℝ → AddCircle p)) :=
   fun h ↦ (Fact.out : 0 < p).ne'
-    ((isLocalDiffeomorph_coe p ∞).cotangent_injective_iff.1 h (by simp))
+    ((cotangentMap_injective_iff
+      ((isLocalDiffeomorph_coe p ∞).isInvertible_mfderiv (by simp))).1 h (by simp))
 
 /-- **The transposed cotangent relation of `ℝ → ℝ / pℤ` is not the graph of a map.** No map `g`
 from covectors of the circle to covectors of `ℝ` has the cotangent relation as its transposed

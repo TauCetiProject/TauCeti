@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 public import TauCeti.RingTheory.Idempotents.Projective
 public import TauCeti.Algebra.Module.Projective.Top
+import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 
 /-!
 # Primitive idempotents and simple heads
@@ -16,13 +17,13 @@ In a left Artinian ring `R`, an idempotent `e` is primitive exactly when the hea
 ideal `Re` is simple. The head is the quotient `Re / J Re`, where `J` is the Jacobson radical.
 Every surjection from `Re` onto a nonzero module is then a projective cover. If the target is
 semisimple, it is necessarily simple. Given a complete primitive orthogonal family, these ideals
-supply projective covers of every simple module. Since an indecomposable finitely generated
-projective module is the projective cover of its simple head, every such module is isomorphic to
-one of these ideals.
+supply projective covers of every simple module. Every indecomposable projective module is
+isomorphic to one of these ideals.
 
-This connects the decomposition of the regular module by primitive idempotents to the simple
-modules. It uses the general simple-head theorem for indecomposable projectives and the existing
-occurrence theorem for simple quotients of a complete orthogonal family.
+More generally, over any ring with a complete orthogonal family of idempotents with local
+corners, the corresponding left ideals represent exactly the finitely generated indecomposable
+projectives. They may repeat up to isomorphism. The proof compares their covers of the simple
+modules with the labelled covers of `TauCeti.LabelledCovers`.
 
 ## References
 
@@ -86,7 +87,40 @@ end TauCeti
 
 namespace CompleteOrthogonalIdempotents
 
-variable {R : Type*} [Ring R] [IsArtinianRing R] {ι : Type*} [Fintype ι] {e : ι → R}
+open TauCeti
+
+universe u
+
+variable {R : Type u} [Ring R] {ι : Type*} [Fintype ι] {e : ι → R}
+
+/-- For a complete orthogonal family with local corners, the left ideals `Reᵢ` represent
+exactly the finitely generated indecomposable projectives, possibly with repetitions. -/
+theorem exists_nonempty_linearEquiv_span_singleton_iff (he : CompleteOrthogonalIdempotents e)
+    (hloc : ∀ i, IsLocalRing (he.idem i).Corner) (P : Type*) [AddCommMonoid P] [Module R P] :
+    (∃ i, Nonempty (P ≃ₗ[R] (Ideal.span {e i} : Ideal R))) ↔
+      Module.Finite R P ∧ Module.Projective R P ∧ IsIndecomposableModule R P := by
+  let := Module.addCommMonoidToAddCommGroup R (M := P)
+  constructor
+  · rintro ⟨i, ⟨a⟩⟩
+    have := hloc i
+    have := (he.idem i).isLocalRing_end_of_isLocalRing_corner
+    have := (he.idem i).projective_span_singleton
+    exact ⟨Module.Finite.equiv a.symm, Module.Projective.of_equiv a.symm,
+      isIndecomposableModule_of_isLocalRing_end.of_linearEquiv a.symm⟩
+  · rintro ⟨hfin, hproj, hP⟩
+    have := IsSemiperfectRing.of_isLocalRing_corner he hloc
+    obtain ⟨n, ⟨D⟩⟩ := LabelledCovers.exists_fin.{u, u} R
+    -- Finite generation lets us compare P to the labelled covers in the universe of R.
+    have := Module.Finite.small.{u} R P
+    let b := Shrink.linearEquiv.{u} R P
+    obtain ⟨j, ⟨g⟩, -⟩ :=
+      (D.existsUnique_nonempty_iso_projective_iff (ModuleCat.of R (Shrink.{u} P))).mpr
+        ⟨inferInstance, inferInstance, hP.of_linearEquiv b.symm⟩
+    obtain ⟨i, f, hf⟩ := he.exists_isProjectiveCover_of_isLocalRing_corner hloc (D.L j)
+    obtain ⟨a, -⟩ := (D.cover j).exists_linearEquiv hf
+    exact ⟨i, ⟨b.symm.trans (g.toLinearEquiv.trans a)⟩⟩
+
+variable [IsArtinianRing R]
 
 /-- A complete family of primitive orthogonal idempotents supplies projective covers of
 every simple module by its principal left ideals. -/
@@ -98,21 +132,17 @@ theorem exists_isProjectiveCover_of_isSimpleModule (he : CompleteOrthogonalIdemp
   obtain ⟨i, f, hf⟩ := he.exists_surjective_of_isSimpleModule S
   exact ⟨i, f, (hprim i).isProjectiveCover_of_surjective hf⟩
 
-/-- **The ideals of a complete primitive orthogonal family exhaust the indecomposable finitely
-generated projectives.** -/
+/-- Over a left Artinian ring the ideals of a complete primitive orthogonal family exhaust
+the indecomposable projectives. Finite generation follows from the simple head. -/
 theorem exists_nonempty_linearEquiv_span_singleton (he : CompleteOrthogonalIdempotents e)
-    (hprim : ∀ i, TauCeti.IsPrimitiveIdempotent (e i)) (P : Type*) [AddCommGroup P] [Module R P]
-    [Module.Finite R P] [Module.Projective R P] (hP : TauCeti.IsIndecomposableModule R P) :
+    (hprim : ∀ i, IsPrimitiveIdempotent (e i)) (P : Type*) [AddCommMonoid P] [Module R P]
+    [Module.Projective R P] (hP : IsIndecomposableModule R P) :
     ∃ i, Nonempty (P ≃ₗ[R] (Ideal.span {e i} : Ideal R)) := by
-  -- `P` is a projective cover of its simple head, as is one of the ideals `Reᵢ`, and projective
-  -- covers of the same module are isomorphic.
-  have := hP.isSimpleModule_quotient_jacobson_smul_top
-    (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)
-  have := IsSimpleModule.nontrivial R (P ⧸ Ring.jacobson R • (⊤ : Submodule R P))
-  obtain ⟨i, f, hf⟩ := he.exists_isProjectiveCover_of_isSimpleModule hprim
-    (P ⧸ Ring.jacobson R • (⊤ : Submodule R P))
-  obtain ⟨φ, -⟩ := (TauCeti.isProjectiveCover_of_isSimpleModule_quotient_jacobson_smul_top
-    (Submodule.mkQ_surjective _)).exists_linearEquiv hf
-  exact ⟨i, ⟨φ⟩⟩
+  let := Module.addCommMonoidToAddCommGroup R (M := P)
+  have := isIndecomposableModule_iff_isSimpleModule_quotient_jacobson_smul_top.mp hP
+  have := (isProjectiveCover_mkQ_smul_top_of_isNilpotent
+    (P := P) (IsSemiprimaryRing.isNilpotent (R := R))).finite
+  exact (he.exists_nonempty_linearEquiv_span_singleton_iff
+    (fun i ↦ (hprim i).isLocalRing_corner) P).mpr ⟨inferInstance, inferInstance, hP⟩
 
 end CompleteOrthogonalIdempotents

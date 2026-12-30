@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Cover
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Free
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.KFlat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Map
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
-public import TauCeti.CategoryTheory.Monoidal.Limits
 
 /-!
 # Exact pullback commutes with derived tensor products and `Tor`
@@ -42,7 +40,7 @@ universe u w₁ w₂
 
 open CategoryTheory MonoidalCategory TopologicalSpace
 open CategoryTheory.Limits hiding pullback
-open SheafOfModules (pullback freeYonedaCover freeYonedaCoverπ pullbackFreeYonedaIso)
+open SheafOfModules (pullback)
 
 namespace TauCeti.SheafOfModules
 
@@ -50,14 +48,6 @@ variable {X Y : TopCat.{u}} {𝒪X : Sheaf (Opens.grothendieckTopology X) CommRi
   {𝒪Y : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}} {f : Y ⟶ X}
   (φ : ringCatSheaf 𝒪X ⟶
     ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf 𝒪Y))
-
-/-- The pullback of the free cover of a sheaf of modules is flat. -/
-instance preservesFiniteLimits_tensorLeft_pullback_freeYonedaCover
-    (M : SheafOfModules.{u} (ringCatSheaf 𝒪X)) :
-    PreservesFiniteLimits (tensorLeft ((pullback φ).obj M.freeYonedaCover)) :=
-  (isColimitOfPreserves (pullback φ) (coproductIsCoproduct _)).preservesFiniteLimits_tensorLeft
-    fun s ↦ preservesFiniteLimits_of_natIso ((curriedTensor _).mapIso
-      (pullbackFreeYonedaIso φ s.as.1).symm)
 
 variable [PreservesFiniteLimits (pullback φ)]
   [HasDerivedCategory.{w₁} (SheafOfModules.{u} (ringCatSheaf 𝒪X))]
@@ -67,9 +57,9 @@ variable [PreservesFiniteLimits (pullback φ)]
 `f^* M ⊗ᴸ f^* N ⟶ f^* (M ⊗ᴸ N)` is an isomorphism. -/
 instance isIso_mapDerivedTensorComparison_pullback :
     IsIso ((pullback φ).mapDerivedTensorComparison (pullback φ).mapCochainTensorCurriedIso.hom) :=
-  (pullback φ).isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map _ fun K ↦
-    ⟨_, CochainComplex.kFlatResolution.π _ freeYonedaCoverπ K, inferInstance,
-      (pullback φ).isKFlat_map_kFlatResolution _ _ K, fun _ _ ↦ inferInstance⟩
+  (pullback φ).isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map _ fun K ↦ by
+    obtain ⟨P, π, hπ, _, hP⟩ := exists_quasiIso_isKFlat_mapHomologicalComplex_pullback φ K
+    exact ⟨P, π, hπ, hP, fun _ _ ↦ inferInstance⟩
 
 /-- **Exact pullback commutes with `Tor`**: the isomorphism `Tor_n(f^* F, f^* G) ≅ f^* Tor_n(F, G)`,
 natural in the sheaves of modules `F` and `G`. -/

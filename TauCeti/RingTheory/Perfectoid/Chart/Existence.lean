@@ -139,13 +139,15 @@ end OfUntiltPowMulEqNeg
 
 /-- **Charts from an Eisenstein relation, given a unit series.** Over an integral perfectoid ring
 `A`, if `x : A` lies in the range of `PreTilt.untilt` and satisfies `x ^ e * v = -p`, then there
-exists `ev : Λ⟦X⟧ →+* W(A♭)` with `θ(ev X) = x` such that every unit series `unitSeries : Λ⟦X⟧ˣ`
-with `θ(ev unitSeries) = v` completes `ev` to a chart `Chart p A f`. -/
+exists `ev : Λ⟦X⟧ →+* W(A♭)`, extending the inclusion of `Λ` and with `θ(ev X) = x`, such that
+every unit series `unitSeries : Λ⟦X⟧ˣ` with `θ(ev unitSeries) = v` completes `ev` to a chart
+`Chart p A f`. -/
 theorem exists_of_pow_mul_eq_neg {f : ℕ} (hf : f ≠ 0)
     {x : A} (hx : x ∈ Set.range (PreTilt.untilt : PreTilt A p → A))
     {e : ℕ} {v : Aˣ} (h : x ^ e * v = -(p : A)) :
     ∃ ev : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ →+*
         WittVector p (PreTilt A p),
+      ev.comp C = _root_.WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype ∧
       fontaineTheta A p (ev X) = x ∧
       ∀ unitSeries : ((WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧)ˣ,
         fontaineTheta A p (ev unitSeries) = v →
@@ -158,6 +160,7 @@ theorem exists_of_pow_mul_eq_neg {f : ℕ} (hf : f ≠ 0)
   have : IsAdicComplete (span {u}) (PreTilt A p) :=
     PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow hdvd
   refine ⟨TauCeti.WittVector.kisinMap p (frobeniusFixedSubring (PreTilt A p) p f).subtype u,
+    TauCeti.WittVector.kisinMap_comp_C _ u,
     by simp [TauCeti.WittVector.kisinMap_X, fontaineTheta_teichmuller],
     fun unitSeries hunit ↦ ⟨ofUntiltPowMulEqNeg hf h unitSeries hunit, by simp⟩⟩
 

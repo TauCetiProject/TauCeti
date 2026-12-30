@@ -117,15 +117,11 @@ theorem AddMonoidHomClass.isometry_of_norm_div_sub_one_lt {K : Type*} [NormedDiv
     (f : F) (h : ∀ x, x ≠ 0 → ‖f x / x - 1‖ < 1) :
     Isometry f := by
   apply AddMonoidHomClass.isometry_of_norm
-  intro x
-  by_cases hx : x = 0
-  · rw [hx, map_zero]
-  have hlt : ‖f x - x‖ < ‖x‖ := by
-    have hr := h x hx
-    rw [div_sub_one hx, norm_div, div_lt_iff₀ (norm_pos_iff.mpr hx), one_mul] at hr
-    exact hr
-  rw [norm_sub_rev] at hlt
-  exact (IsUltrametricDist.norm_eq_of_norm_sub_lt_left hlt).symm
+  apply AddMonoidHomClass.norm_apply_of_norm_sub_lt
+  intro x hx
+  have hr := h x hx
+  rw [div_sub_one hx, norm_div, div_lt_iff₀ (norm_pos_iff.mpr hx), one_mul] at hr
+  exact hr
 
 namespace AlgEquiv
 

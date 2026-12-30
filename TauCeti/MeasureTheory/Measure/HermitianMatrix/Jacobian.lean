@@ -19,9 +19,9 @@ import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 
 This file computes two Jacobians for Lebesgue measure on complex Hermitian matrices, part of the
 bookkeeping behind the polar formula for the Gram map `Y ↦ Yᴴ J Y`; the third, for two-sided
-multiplication `Y ↦ P * Y * Q` of complex matrices, is
+multiplication `Y ↦ P * Y * Q` of matrices over `𝕜 = ℝ` or `ℂ`, used here for `𝕜 = ℂ`, is
 `MeasureTheory.lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul`
-in `TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex`. Complex matrices carry the product
+in `TauCeti.MeasureTheory.Measure.Haar.Matrix.Basic`. Complex matrices carry the product
 Lebesgue measure `dZ` of the real and imaginary parts of their entries, and the Hermitian
 matrices of size `p` carry `TauCeti.hermitianLebesgue p`, the product of the Lebesgue measures of
 the entries on and above the diagonal.
