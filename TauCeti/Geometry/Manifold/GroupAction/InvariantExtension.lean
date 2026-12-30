@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Cutoff
-import TauCeti.MeasureTheory.Group.OrbitAverage
+import TauCeti.MeasureTheory.Group.Orbit.Average
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 

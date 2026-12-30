@@ -9,10 +9,10 @@ public import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.ProperAction.Basic
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Measure.Haar.Basic
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
-import TauCeti.MeasureTheory.Group.OrbitAverage
+import TauCeti.MeasureTheory.Group.Orbit.Average
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.ProperAction.Orbit
@@ -166,23 +166,17 @@ theorem _root_.IsCompact.exists_contMDiff_one_nhds_tsupport_subset_of_properSMul
   obtain ⟨D, hD, hDG, hDpos, hDW⟩ := exists_contMDiff_smul_invariant_pos J IG hC hC₀ hW hCW hWG
   -- `D` is bounded below by some `ε > 0` on `C`; cut it off between `ε / 3` and `2 ε / 3`.
   obtain ⟨ε, hε, hCε⟩ := hC.exists_forall_le' hD.continuous.continuousOn hDpos
-  have hχD {x : M} (hx : Real.smoothTransition (3 / ε * D x - 1) ≠ 0) : ε / 3 ≤ D x := by
+  have hχD {x : M} (hx : smoothStep (ε / 3) (2 * ε / 3) (D x) ≠ 0) : ε / 3 ≤ D x := by
     by_contra! hlt
-    refine hx (Real.smoothTransition.zero_of_nonpos ?_)
-    rw [sub_nonpos, div_mul_eq_mul_div, div_le_one hε]
-    linarith
-  refine ⟨fun x ↦ Real.smoothTransition (3 / ε * D x - 1),
-    (Real.smoothTransition.contDiff (n := ⊤)).contMDiff.comp
-      ((contMDiff_const.mul hD).sub contMDiff_const),
-    ?_, fun x hx ↦ ?_, fun x ↦ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-    fun a x ↦ by simp only [hDG]⟩
+    exact hx (smoothStep_of_le_left (by linarith) hlt.le)
+  refine ⟨fun x ↦ smoothStep (ε / 3) (2 * ε / 3) (D x),
+    (contDiff_smoothStep (n := ⊤) _ _).contMDiff.comp hD, ?_, fun x hx ↦ ?_,
+    fun x ↦ smoothStep_mem_Icc _ _ _, fun a x ↦ by simp only [hDG]⟩
   · have hC' : ∀ᶠ x in 𝓝ˢ C, 2 * ε / 3 < D x :=
       (isOpen_lt continuous_const hD.continuous).mem_nhdsSet.2 fun x hx ↦
         lt_of_lt_of_le (by linarith) (hCε x hx)
     filter_upwards [hC'] with x hx
-    refine Real.smoothTransition.one_of_one_le ?_
-    rw [le_sub_iff_add_le, div_mul_eq_mul_div, le_div_iff₀ hε]
-    linarith
+    exact smoothStep_of_right_le (by linarith) hx.le
   · have hxD : ε / 3 ≤ D x :=
       closure_minimal (fun y hy ↦ hχD hy) (isClosed_le continuous_const hD.continuous) hx
     exact hDW x (by linarith : 0 < D x).ne'
