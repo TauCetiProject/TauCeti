@@ -96,8 +96,9 @@ theorem GlobalShtuka.isTwoLeg_iff {pole zero : S ⟶ Over.mk f} {r : ℕ}
       ExtendsToElementaryModification (graphSection pole) (E.chain.modification 0).hom ∧
         ExtendsToElementaryModification (graphSection zero) (E.chain.modification 1).inv := by
   rw [isTwoLeg_def, isElementaryOfSign_iff, Fin.forall_fin_two]
-  exact and_congr FiniteLocallyFreeSheaf.isElementaryOfSign_one_iff
-    FiniteLocallyFreeSheaf.isElementaryOfSign_neg_one_iff
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, id_eq,
+    FiniteLocallyFreeSheaf.isElementaryOfSign_one_iff,
+    FiniteLocallyFreeSheaf.isElementaryOfSign_neg_one_iff]
 
 namespace TwoLegShtuka
 

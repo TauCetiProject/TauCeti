@@ -55,10 +55,12 @@ theorem isElementaryOfSign_partialFrobenius_modification_castSucc
     (hE : IsElementaryOfSign γ μ (E.chain.modification j.succ)) :
     IsElementaryOfSign γ μ
       (((GlobalShtuka.partialFrobenius h).obj E).chain.modification j.castSucc) :=
+  -- The step `j + 1` of `E` starts at the bundle with index `j.succ.castSucc`, which is the target
+  -- index `j.castSucc.succ` of `partialFrobeniusCastSuccIso` by definition (`Fin.succ_castSucc`).
   (FiniteLocallyFreeSheaf.isElementaryOfSign_iff_of_iso (partialFrobeniusCastSuccIso h E j.castSucc)
     (partialFrobeniusCastSuccIso h E j.succ)
     (partialFrobenius_obj_modification_castSucc h E j)).mpr
-    (hE.restrictOpenHom (h.castSucc_le j) (e' := asIso _) rfl)
+    (hE.restrictOpenHom (h.castSucc_le j) (e' := asIso _) (asIso_hom _))
 
 /-- Let `X` be separated over `k`. If the first step of a shtuka is an elementary modification of
 sign `μ` along the graph of `y`, the last step of its partial Frobenius is one along the graph of
@@ -70,7 +72,8 @@ theorem isElementaryOfSign_partialFrobenius_modification_last [IsSeparated f]
       (((GlobalShtuka.partialFrobenius h).obj E).chain.modification (Fin.last m)) := by
   -- The twist of the first step, from `E₀^τ` to `E₁^τ`.
   have h₁ := hE.pullbackOpenHom (partialFrobenius_eq_baseChangeMap ha S) hy h.last_le
-    (e' := asIso (Scheme.Hom.pullbackOpenHom _ h.last_le (E.chain.modification 0).hom)) rfl
+    (e' := asIso (Scheme.Hom.pullbackOpenHom _ h.last_le (E.chain.modification 0).hom))
+    (asIso_hom _)
   -- The first step joins the bundles with indices `Fin.castSucc 0` and `Fin.succ 0`, which are the
   -- indices `0` and `1` of `frobeniusIso` and `closingIso` by definition.
   have h₂ : IsElementaryOfSign (graphSection y') μ (E.closingIso h.last_le) :=

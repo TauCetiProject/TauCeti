@@ -126,6 +126,8 @@ theorem fiberDegree_pullback_of_isPullback {g : Z ⟶ S} {g' : Z' ⟶ S'} {φ : 
   let _ := g'.fiberOverSpecResidueField s'
   let _ : Algebra (S.residueField (φ s')) (S'.residueField s') :=
     (φ.residueFieldMap s').hom.toAlgebra
+  -- The structure morphisms of the fibres and the algebra map are, by the choice of the instances
+  -- above, the morphisms in the square `isPullback_fiberBaseChangeMap`.
   have key := vectorBundleDegree_baseChange (k := S.residueField (φ s'))
     (K := S'.residueField s') (H.isPullback_fiberBaseChangeMap s')
     ((pullback (g.fiberι (φ s'))).obj E)
@@ -155,6 +157,8 @@ theorem fiberDegree_eq_vectorBundleDegree (k : Type u) [Field k] [Z.Over (Spec (
     fiberDegree (Z ↘ Spec (.of k)) E s = vectorBundleDegree k E := by
   let q := Z ↘ Spec (.of k)
   let _ := q.fiberOverSpecResidueField s
+  -- The structure morphisms of the fibre over `Spec κ(s)` and `Spec k` are
+  -- `q.fiberToSpecResidueField s` and `q.fiberι s ≫ q` by the choice of these instances.
   let _ : (q.fiber s).Over (Spec (.of k)) := ⟨q.fiberι s ≫ q⟩
   have : (q.fiberι s).IsOver (Spec (.of k)) := ⟨rfl⟩
   obtain ⟨_, -, hi⟩ := Spec.exists_algebra_residueField s

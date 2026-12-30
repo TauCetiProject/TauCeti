@@ -105,6 +105,8 @@ theorem fiberDegree_eq_add_finrank {Z S T : Scheme.{u}} {g : Z ⟶ S} [IsProper 
     [IsFinite (γ ≫ g)] [Flat (γ ≫ g)] {E₁ E₂ : FixedRank Z r} {j : E₁.obj ⟶ E₂.obj}
     (hj : j.hom.IsElementaryModification γ) (s : S) :
     fiberDegree g E₂ s = fiberDegree g E₁ s + (γ ≫ g).finrank s := by
+  -- With these instances the structure morphism of a fibre over `Spec κ(s)` is, by definition,
+  -- `fiberToSpecResidueField s`, the second projection of the fibre product defining the fibre.
   let _ := g.fiberOverSpecResidueField s
   let _ := (γ ≫ g).fiberOverSpecResidueField s
   have : IsAffineHom γ := .of_comp γ g
