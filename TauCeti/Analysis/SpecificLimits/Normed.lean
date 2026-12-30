@@ -11,7 +11,6 @@ public import Mathlib.Data.PNat.Basic
 import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Group.Basic
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
@@ -87,25 +86,11 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
   error recursion with `0 ≤ q < 1` is at most `c / (1 - q)`.
 * `TauCeti.tendsto_sqrt_mul_pow_of_lt_one`: `√n ηⁿ → 0` for `0 ≤ η < 1`.
 * `TauCeti.not_tendsto_pow_of_one_le_norm`: `rⁿ` has no limit if `r ≠ 1` and `1 ≤ ‖r‖`.
-* `TauCeti.eq_zero_of_comp_eq_mul_of_abs_le`: a bounded function that scales by `d > 1` along a
-  self-map vanishes.
 -/
 
 public section
 
 namespace TauCeti
-
-open Filter in
-/-- **Rigidity**: a bounded function that scales by `d > 1` along `φ` vanishes. -/
-theorem eq_zero_of_comp_eq_mul_of_abs_le {S : Type*} {φ : S → S} {h : S → ℝ} {d B : ℝ} (hd : 1 < d)
-    (hh : ∀ s, h (φ s) = d * h s) (hB : ∀ s, |h s| ≤ B) (s : S) : h s = 0 := by
-  by_contra hne
-  have hpos : 0 < |h s| := abs_pos.mpr hne
-  obtain ⟨n, hn⟩ := ((tendsto_pow_atTop_atTop_of_one_lt hd).atTop_mul_const hpos).eventually
-    (eventually_gt_atTop B) |>.exists
-  have := hB (φ^[n] s)
-  rw [apply_iterate_eq_pow_mul hh, abs_mul, abs_of_pos (pow_pos (by linarith) n)] at this
-  linarith
 
 open Filter Topology in
 /-- A geometric sequence tends to zero if and only if its ratio has norm less than one

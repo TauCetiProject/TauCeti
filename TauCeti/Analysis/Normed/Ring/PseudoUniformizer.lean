@@ -55,7 +55,7 @@ with integral coefficients, follows from metric completeness.
   ball `R°`.
 * `TauCeti.NormedRing.PseudoUniformizer.ofNormMul`: a unit scaling the norm by a constant in
   `(0, 1)`, as a multiplicative pseudo-uniformiser.
-* `TauCeti.NormedRing.PseudoUniformizer.liftAlgHom`: the algebra homomorphism `S → R° / ϖ R°`
+* `TauCeti.NormedRing.PseudoUniformizer.reductionAlgHom`: the algebra homomorphism `S → R° / ϖ R°`
   induced by a multiplicative map `S → R°` which is additive and linear modulo `ϖ R°`.
 
 ## Main results
@@ -449,7 +449,7 @@ theorem discreteTopology_quotient_span_toUnitClosedBall :
     DiscreteTopology (Subring.unitClosedBall R ⧸ Ideal.span {ϖ.toUnitClosedBall}) :=
   ϖ.isAdic_span_toUnitClosedBall.discreteTopology_quotient
 
-section LiftAlgHom
+section ReductionAlgHom
 
 variable {O S : Type*} [CommSemiring O] [Algebra O R] [Algebra O (Subring.unitClosedBall R)]
   [IsScalarTower O (Subring.unitClosedBall R) R] [Semiring S] [Algebra O S] {τ : S →* R}
@@ -460,7 +460,7 @@ variable {O S : Type*} [CommSemiring O] [Algebra O R] [Algebra O (Subring.unitCl
 to the closed unit ball `R°` which is compatible with addition and with the scalars up to errors of
 norm at most `‖ϖ‖`, for example a Teichmüller lift. Then `τ` modulo `ϖ R°` is a homomorphism of
 `O`-algebras. -/
-def liftAlgHom : S →ₐ[O] Subring.unitClosedBall R ⧸ Ideal.span {ϖ.toUnitClosedBall} where
+def reductionAlgHom : S →ₐ[O] Subring.unitClosedBall R ⧸ Ideal.span {ϖ.toUnitClosedBall} where
   __ := RingHom.mk' ((Ideal.Quotient.mk _).toMonoidHom.comp
       (τ.codRestrict (Subring.unitClosedBall R) fun a ↦ Subring.mem_unitClosedBall.2 (hτ a)))
     fun a b ↦ by
@@ -473,13 +473,13 @@ def liftAlgHom : S →ₐ[O] Subring.unitClosedBall R ⧸ Ideal.span {ϖ.toUnitC
     simpa only [IsScalarTower.algebraMap_apply O (Subring.unitClosedBall R) R,
       Algebra.algebraMap_ofSubsemiring_apply, MonoidHom.codRestrict_apply] using halg a
 
-/-- The homomorphism `liftAlgHom` sends `a` to the class of `τ a`. -/
+/-- The homomorphism `reductionAlgHom` sends `a` to the class of `τ a`. -/
 @[simp]
-theorem liftAlgHom_apply (a : S) :
-    ϖ.liftAlgHom hτ hadd halg a =
+theorem reductionAlgHom_apply (a : S) :
+    ϖ.reductionAlgHom hτ hadd halg a =
       Ideal.Quotient.mk _ ⟨τ a, Subring.mem_unitClosedBall.2 (hτ a)⟩ := (rfl)
 
-end LiftAlgHom
+end ReductionAlgHom
 
 /-- **The closed unit ball of a complete ring is `ϖ`-adically complete.** -/
 theorem isAdicComplete_span_toUnitClosedBall {R : Type*} [NormedCommRing R] [IsUltrametricDist R]

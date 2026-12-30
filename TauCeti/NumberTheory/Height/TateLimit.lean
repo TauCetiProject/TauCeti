@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Order.Northcott
 public import TauCeti.Dynamics.PeriodicPts.Preperiodic
 import TauCeti.Algebra.Group.Basic
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!

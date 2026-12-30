@@ -201,19 +201,6 @@ private theorem norm_teichmullerSeries_sub_le [IsTopologicalRing A'] [IsLinearTo
     simp only [IsPowMul.teichmullerLift_eq_teichmullerMonomial]
     ring
 
-omit [Fact (π ∈ nonZeroDivisors O)] in
-include hpow hπ hA'' hf in
-/-- The uniformizer acts bijectively on the points over `A⁺`. The elements of `A⁺` need not have
-`q`-th roots in `A⁺`, but those with `f < 1` do. -/
-private theorem bijective_toTopNilpotentPointHom_act_self [IsTopologicalRing A']
-    [IsLinearTopology A' A'] (hg : IsLubinTateSeries π q (ρ.act π).toPowerSeries) :
-    Function.Bijective ((ρ.act π).toTopNilpotentPointHom A') :=
-  hg.bijective_toTopNilpotentPointHom_subalgebra
-    (maximalIdeal_le_ker_algebraMap_subalgebra (le_of_eq Fact.out) hπ A')
-    (powMulEquiv A q).bijective fun a ha ↦ hA'' a <| by
-      rwa [hpow.isTopologicallyNilpotent_iff_apply_lt_one hf, hpow a Nat.card_pos,
-        pow_lt_one_iff_of_nonneg (apply_nonneg f a) Nat.card_pos.ne'] at ha
-
 omit [PerfectRing A (Nat.card (ResidueField O))] [CommRing A] [Algebra O A] in
 include hlog in
 private theorem isLubinTateSeries_act_self :
@@ -244,7 +231,9 @@ noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointHom :
       Θ (((ρ.act π).toTopNilpotentPointHom A' x).val : A) = algebraMap O B π * Θ (x.val : A) := by
     rw [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ (hg.map_eq_X_pow hker),
       SubmonoidClass.coe_pow, teichmullerSeries_pow_natCard_residueField]
-  have hsurj := (bijective_toTopNilpotentPointHom_act_self (hpow := hpow) (hπ := hπ) ρ hA'' hf hg).2
+  -- The elements of `A⁺` need not have `q`-th roots in `A⁺`, but those with `f < 1` do.
+  have hsurj := (hg.bijective_toTopNilpotentPointHom_subalgebra_of_isPowMul hker
+    (powMulEquiv A q).bijective hpow hf hA'').2
   { toFun x := Θ (x.val : A)
     map_add' x y := by
       rw [← sub_eq_zero]
@@ -403,8 +392,10 @@ noncomputable def _root_.TauCeti.FormalModule.universalCoverEquivFrobeniusEigens
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule A'
   (LinearEquiv.ofBijective (ρ.universalCoverProj π A' 0).toLinearMap <|
-    ρ.universalCoverProj_zero_bijective <| bijective_toTopNilpotentPointHom_act_self (hpow := hpow)
-      (hπ := hπ) ρ hA'' hf (isLubinTateSeries_act_self ρ hlog)).trans
+    ρ.universalCoverProj_zero_bijective <| (isLubinTateSeries_act_self
+      ρ hlog).bijective_toTopNilpotentPointHom_subalgebra_of_isPowMul
+        (maximalIdeal_le_ker_algebraMap_subalgebra (le_of_eq Fact.out) hπ A')
+        (powMulEquiv A q).bijective hpow hf hA'').trans
     (ρ.teichmullerSeriesPointEquiv hpow hπ hc hr hlog hA' hA'' hrs hf)
 
 @[simp]

@@ -174,7 +174,9 @@ private theorem exists_sum_sub_mul_sum_eq (f : FormalGroupHom F G)
   have hX : ((ϖ⁻¹ ^ N : Bˣ) : B) * ((ϖ : B) ^ (N + 1) * ι x.val) = ϖ * ι x.val := by
     rw [pow_succ, mul_assoc, Units.val_pow_eq_pow_val, hcancel]
   rw [← he, mul_sub, mul_add, hX, hterm, hterm, Finset.sum_range_succ' _ (N + 1)]
-  simp [pow_succ', mul_add, Finset.mul_sum, mul_assoc, add_comm]
+  simp only [pow_succ' ϖ⁻¹, Units.val_mul, mul_assoc, ← Finset.mul_sum, Units.mul_inv_cancel_left,
+    pow_zero, Units.val_one, one_mul, pow_one, mul_add]
+  ring
 
 include hπ hq hι in
 /-- If the series of a homomorphism `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, and `q > 1`,
@@ -313,8 +315,10 @@ private theorem eq_zero_of_norm_pow_mul_le_sq {d : B} {M : ℕ}
 
 /-- **The logarithm on points.** Let `ρ` be a formal `O`-module with `ℓ([π](X)) = π ℓ(X)` for
 `ℓ = ∑ X ^ qⁿ / πⁿ` and `q > 1`, and let `ι : S → B` be a homomorphism of `O`-algebras with values
-in the closed unit ball and sending topologically nilpotent elements into the open unit ball. Then
-`x ↦ ∑ₙ ϖ⁻ⁿ ι(x) ^ qⁿ` is `O`-linear for the module structure of `ρ` on its points in `S`. -/
+in the closed unit ball and sending topologically nilpotent elements into the open unit ball. Here
+`B` is complete and ultrametric, and `π` becomes a unit `ϖ` of `B` with `‖ϖ b‖ = c ‖b‖` for some
+`0 < c < 1`. Then `x ↦ ∑ₙ ϖ⁻ⁿ ι(x) ^ qⁿ` is `O`-linear for the module structure of `ρ` on its
+points in `S`. -/
 noncomputable def ramifiedHondaLogPointHom :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S
