@@ -50,7 +50,7 @@ of projective space.
   not vanish form an open set.
 * `Projectivization.continuousOn_normalizedRep`: the representative normalized by a continuous
   linear form depends continuously on the point where the form does not vanish.
-* `Projectivization.normalizedRepHomeomorph`: normalization identifies the chart of a continuous
+* `LinearMap.normalizedRepHomeomorph`: normalization identifies the chart of a continuous
   linear form with its level set at one.
 * `Projectivization.isClosed_setOfPred_mem_submodule`: for a T₁ space `V` whose projective space
   is Hausdorff, the incidence relation is closed in `ℙ K V × V`.
@@ -315,7 +315,7 @@ theorem continuousOn_normalizedRep {f : V →ₗ[K] K} (hf : Continuous f) :
 
 /-- The affine chart of a continuous linear form, with coordinates in the hyperplane
 where the form takes value one. For the zero form both spaces are empty. -/
-noncomputable def normalizedRepHomeomorph (f : V →ₗ[K] K) (hf : Continuous f) :
+noncomputable def _root_.LinearMap.normalizedRepHomeomorph (f : V →ₗ[K] K) (hf : Continuous f) :
     ↥(linearProjectionDomain f) ≃ₜ {v : V // f v = 1} where
   toFun x := ⟨normalizedRep f x, apply_normalizedRep x.property⟩
   invFun v := ⟨mk K v.val (by intro h; simpa [h] using v.property), by
@@ -332,15 +332,15 @@ noncomputable def normalizedRepHomeomorph (f : V →ₗ[K] K) (hf : Continuous f
     exact continuous_mk continuous_subtypeVal _
 
 @[simp]
-theorem coe_normalizedRepHomeomorph_apply (f : V →ₗ[K] K) (hf : Continuous f)
+theorem _root_.LinearMap.coe_normalizedRepHomeomorph_apply (f : V →ₗ[K] K) (hf : Continuous f)
     (x : linearProjectionDomain f) :
-    (normalizedRepHomeomorph f hf x).val = normalizedRep f x :=
+    (f.normalizedRepHomeomorph hf x).val = normalizedRep f x :=
   (rfl)
 
 @[simp]
-theorem coe_normalizedRepHomeomorph_symm_apply (f : V →ₗ[K] K) (hf : Continuous f)
+theorem _root_.LinearMap.coe_normalizedRepHomeomorph_symm_apply (f : V →ₗ[K] K) (hf : Continuous f)
     (v : {v : V // f v = 1}) :
-    ((normalizedRepHomeomorph f hf).symm v).val =
+    ((f.normalizedRepHomeomorph hf).symm v).val =
       mk K v.val (by intro h; simpa [h] using v.property) :=
   (rfl)
 
