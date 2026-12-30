@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Gaussian
-public import TauCeti.Analysis.PositiveDefinite.Kernel.HSIC
-import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
+public import TauCeti.Analysis.PositiveDefinite.Kernel.HSIC.Basic
 
 /-!
 # HSIC with Gaussian kernels characterizes independence
@@ -25,8 +24,6 @@ be equal.
 
 ## Main results
 
-* `TauCeti.kernelMeanEmbedding_kronecker_exp_neg_mul_sq_norm_inj`: the mean embedding of the
-  product of two Gaussian kernels is injective on finite measures.
 * `TauCeti.hsic_exp_neg_mul_sq_norm_eq_zero_iff`, `TauCeti.hsic_gaussianKernel_eq_zero_iff`: HSIC
   with Gaussian kernels vanishes exactly for the product of the marginals.
 * `TauCeti.indepFun_iff_hsic_gaussianKernel_eq_zero`: the form for random variables.
@@ -51,27 +48,9 @@ variable {E F : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [Mea
 
 namespace TauCeti
 
-/-- For `c₁, c₂ > 0`, the product of the Gaussian kernels `exp (-c₁ ‖x - x'‖²)` and
-`exp (-c₂ ‖y - y'‖²)` has an injective mean embedding on finite measures. -/
-theorem kernelMeanEmbedding_kronecker_exp_neg_mul_sq_norm_inj {ρ ρ' : Measure (E × F)}
-    [IsFiniteMeasure ρ] [IsFiniteMeasure ρ'] (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) :
-    ((posSemidef_exp_neg_mul_sq_norm (V := E) hc₁.le).kronecker
-        (posSemidef_exp_neg_mul_sq_norm (V := F) hc₂.le)).kernelMeanEmbedding ρ =
-      ((posSemidef_exp_neg_mul_sq_norm (V := E) hc₁.le).kronecker
-        (posSemidef_exp_neg_mul_sq_norm (V := F) hc₂.le)).kernelMeanEmbedding ρ' ↔ ρ = ρ' := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  have hint (σ : Measure (E × F)) [IsFiniteMeasure σ] :=
-    (posSemidef_exp_neg_mul_sq_norm (V := E) hc₁.le).integrable_kolmogorovFeature_kronecker_of_le
-      (posSemidef_exp_neg_mul_sq_norm (V := F) hc₂.le) (by fun_prop) (by fun_prop) (C := 1)
-      (D := 1) (by simp) (by simp) σ
-  refine Measure.ext_prod_of_integral_exp_neg_mul_norm_sub_sq_eq hc₁ hc₂
-    (.of_forall fun y ↦ .of_forall fun x ↦ ?_)
-  have hxy := Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _ (hint ρ) (x, y)
-  rw [h, Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _ (hint ρ')] at hxy
-  exact hxy.symm
-
-/-- **HSIC with Gaussian kernels characterizes product measures.** For `c₁, c₂ > 0`, the HSIC of a
-finite measure `ρ` on `E × F`, for the kernels `exp (-c₁ ‖x - x'‖²)` and `exp (-c₂ ‖y - y'‖²)`,
+/-- **Gaussian HSIC detects equality with the product of the marginals.**
+For `c₁, c₂ > 0`, the HSIC of a finite measure `ρ` on `E × F`,
+for the kernels `exp (-c₁ ‖x - x'‖²)` and `exp (-c₂ ‖y - y'‖²)`,
 vanishes exactly when `ρ` is the product of its marginals. -/
 theorem hsic_exp_neg_mul_sq_norm_eq_zero_iff {ρ : Measure (E × F)} [IsFiniteMeasure ρ]
     (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) :

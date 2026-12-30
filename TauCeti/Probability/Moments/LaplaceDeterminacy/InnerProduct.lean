@@ -8,7 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 
 import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Moments.Determinacy
 
 /-!
@@ -180,23 +183,21 @@ theorem Measure.ext_prod_of_integral_exp_neg_mul_norm_sub_sq_eq {F : Type*}
       ∫ p, exp (-(c₁ * ‖x - p.1‖ ^ 2)) * exp (-(c₂ * ‖y - p.2‖ ^ 2)) ∂ρ') :
     ρ = ρ' := by
   let w (y : F) (p : E × F) : ENNReal := ENNReal.ofReal (exp (-(c₂ * ‖y - p.2‖ ^ 2)))
-  have hw (y : F) : Measurable (w y) := by fun_prop
-  have hw_one (y : F) (p : E × F) : w y p ≤ 1 := by
-    rw [ENNReal.ofReal_le_one, exp_le_one_iff, neg_nonpos]
-    positivity
   have hfin (y : F) (σ : Measure (E × F)) [IsFiniteMeasure σ] :
       IsFiniteMeasure (σ.withDensity (w y)) :=
-    isFiniteMeasure_withDensity ((lintegral_mono (hw_one y)).trans_lt (by simp)).ne
+    isFiniteMeasure_withDensity_ofReal_exp (M := 0) (.of_forall fun p ↦ neg_nonpos.mpr
+      (mul_nonneg hc₂.le (sq_nonneg _)))
   -- The first marginals with weight `w y` agree.
   have h₁ : ∀ᶠ y in 𝓝 (0 : F),
       (ρ.withDensity (w y)).map Prod.fst = (ρ'.withDensity (w y)).map Prod.fst := by
     have hint (y : F) (σ : Measure (E × F)) (x : E) :
         ∫ u, exp (-(c₁ * ‖x - u‖ ^ 2)) ∂(σ.withDensity (w y)).map Prod.fst =
           ∫ p, exp (-(c₁ * ‖x - p.1‖ ^ 2)) * exp (-(c₂ * ‖y - p.2‖ ^ 2)) ∂σ := by
-      rw [integral_map (by fun_prop) (by fun_prop), integral_withDensity_eq_integral_toReal_smul
-        (hw y) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-      refine integral_congr_ae (.of_forall fun p ↦ ?_)
-      simp only [w, ENNReal.toReal_ofReal (exp_pos _).le, smul_eq_mul, mul_comm]
+      rw [integral_map (by fun_prop) (by fun_prop)]
+      unfold w
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+        (.of_forall fun _ ↦ (exp_pos _).le)]
+      simp only [smul_eq_mul, mul_comm]
     exact h.mono fun y hy ↦ Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq hc₁
       (hy.mono fun x hx ↦ by rw [hint, hint, hx])
   refine Measure.ext_prod fun {s t} hs ht ↦ ?_
@@ -207,13 +208,14 @@ theorem Measure.ext_prod_of_integral_exp_neg_mul_norm_sub_sq_eq {F : Type*}
         ∫ v, exp (-(c₂ * ‖y - v‖ ^ 2)) ∂(σ.restrict (Prod.fst ⁻¹' s)).map Prod.snd =
           ((σ.withDensity (w y)).map Prod.fst s).toReal := by
       rw [integral_map (by fun_prop) (by fun_prop), Measure.map_apply measurable_fst hs,
-        withDensity_apply _ (measurable_fst hs), integral_eq_lintegral_of_nonneg_ae
-          (.of_forall fun _ ↦ (exp_pos _).le) (by fun_prop)]
+        ← measureReal_def]
+      unfold w
+      exact (TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+        (.of_forall fun _ ↦ (exp_pos _).le) (measurable_fst hs).nullMeasurableSet
+        (by fun_prop)).symm
     exact Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq hc₂
       (h₁.mono fun y hy ↦ by rw [hint, hint, hy])
-  have h₃ := congrArg (· t) h₂
-  rw [Set.prod_eq, Set.inter_comm]
-  simpa only [Measure.map_apply measurable_snd ht, Measure.restrict_apply (measurable_snd ht)]
-    using h₃
+  simpa only [← Set.prod_univ, Measure.map_snd_restrict_prod_apply _ _ _ ht,
+    Set.inter_univ] using congrArg (· t) h₂
 
 end MeasureTheory

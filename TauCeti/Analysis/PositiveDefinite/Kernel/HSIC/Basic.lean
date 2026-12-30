@@ -42,8 +42,6 @@ the statistic is `1/4`.
 * `Matrix.PosSemidef.hsic_eq_zero_iff`: HSIC vanishes exactly when the mean embeddings of the
   measure and of the product of its marginals agree.
 * `Matrix.PosSemidef.hsic_prod`: HSIC vanishes for a product of probability measures.
-* `Matrix.PosSemidef.integrable_kolmogorovFeature_kronecker_of_le`: the feature map of the product
-  of two bounded continuous kernels is integrable for every finite measure.
 * `Matrix.PosSemidef.hsic_empirical_eq_trace`: the HSIC of the empirical law of a finite
   family of pairs is `n⁻² tr(K H L H)`.
 
@@ -60,7 +58,7 @@ public section
 
 noncomputable section
 
-open Function MeasureTheory Finset TauCeti.Probability
+open MeasureTheory Finset TauCeti.Probability
 open scoped InnerProductSpace Kronecker
 
 namespace Matrix.PosSemidef
@@ -107,26 +105,6 @@ theorem hsic_prod (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l) (μ : Me
     (ν : Measure Y) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     hk.hsic hl (μ.prod ν) = 0 :=
   hk.hsic_eq_zero_of_eq_prod hl (by rw [Measure.fst_prod, Measure.snd_prod])
-
-open scoped ComplexOrder in
-/-- The canonical feature map of the product `k ⊗ l` of two bounded continuous kernels on
-second-countable spaces is integrable for every finite measure. -/
-theorem integrable_kolmogorovFeature_kronecker_of_le {𝕜 : Type*} [RCLike 𝕜]
-    [TopologicalSpace X] [SecondCountableTopology X] [OpensMeasurableSpace X]
-    [TopologicalSpace Y] [SecondCountableTopology Y] [OpensMeasurableSpace Y]
-    {k : X → X → 𝕜} {l : Y → Y → 𝕜} (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l)
-    (hkc : Continuous (uncurry k)) (hlc : Continuous (uncurry l)) {C D : ℝ}
-    (hC : ∀ x, RCLike.re (k x x) ≤ C) (hD : ∀ y, RCLike.re (l y y) ≤ D) (ρ : Measure (X × Y))
-    [IsFiniteMeasure ρ] : Integrable (hk.kronecker hl).kolmogorovFeature ρ := by
-  refine (hk.kronecker hl).integrable_kolmogorovFeature_of_le (C := C * D) ?_ (fun p ↦ ?_) ρ
-  · exact (hkc.comp (by fun_prop : Continuous fun q : (X × Y) × X × Y ↦ (q.1.1, q.2.1))).mul
-      (hlc.comp (by fun_prop : Continuous fun q : (X × Y) × X × Y ↦ (q.1.2, q.2.2)))
-  · have hk0 := RCLike.nonneg_iff.1 (hk.diag_nonneg (i := p.1))
-    have hl0 := RCLike.nonneg_iff.1 (hl.diag_nonneg (i := p.2))
-    calc RCLike.re (k p.1 p.1 * l p.2 p.2)
-        = RCLike.re (k p.1 p.1) * RCLike.re (l p.2 p.2) := by
-          rw [RCLike.mul_re, hk0.2, zero_mul, sub_zero]
-      _ ≤ C * D := mul_le_mul (hC _) (hD _) hl0.1 (hk0.1.trans (hC p.1))
 
 variable [MeasurableSingletonClass X] [MeasurableSingletonClass Y]
 
