@@ -7,14 +7,16 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.CategoryTheory.EffectiveEpi.Basic
+import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Faithfully flat descent of extensions to separated schemes
 
 An extension from a quasi-compact schematically dense morphism to a separated target
-can be constructed on an fpqc cover of the source. Schematic density on the double
+can be constructed on a faithfully flat effective epimorphism. Schematic density on the double
 overlap forces compatibility, so the local extension descends without extra gluing data.
 
 This is the descent argument for the Néron mapping property in Q. Liu and J. Tong,
@@ -30,11 +32,11 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 /-- Let `i : U ⟶ Y` be quasi-compact and schematically dominant, and `X` separated over
-`S`. An extension of `v : U ⟶ X` over `S` after an fpqc cover `p : Y' ⟶ Y` gives a unique
-extension over `Y`. The pullback square may use any presentation of the covered domain. -/
+`S`. An extension of `v : U ⟶ X` over `S` after a faithfully flat effective epimorphism
+`p : Y' ⟶ Y` gives a unique extension over `Y`. The square may use any pullback presentation. -/
 theorem existsUnique_extension_of_flat_surjective
     {S X Y U Y' U' : Scheme.{u}} (i : U ⟶ Y) [QuasiCompact i] [IsSchemeTheoreticallyDominant i]
-    {p : Y' ⟶ Y} [Flat p] [Surjective p] [QuasiCompact p] {i' : U' ⟶ Y'} {q : U' ⟶ U}
+    {p : Y' ⟶ Y} [Flat p] [Surjective p] [EffectiveEpi p] {i' : U' ⟶ Y'} {q : U' ⟶ U}
     (sq : IsPullback i' q p i) {s : X ⟶ S} [IsSeparated s] {f : Y ⟶ S}
     {v : U ⟶ X} (w : Y' ⟶ X) (hw : w ≫ s = p ≫ f) (hv : i' ≫ w = q ≫ v) :
     ∃! g : Y ⟶ X, g ≫ s = f ∧ i ≫ g = v := by
@@ -54,9 +56,9 @@ theorem existsUnique_extension_of_flat_surjective
     apply TauCeti.ext_of_isSchemeTheoreticallyDominant k s
     · simp only [Category.assoc, hw, reassoc_of% hab]
     · exact (agree a rfl).trans (agree b hab.symm).symm
-  obtain ⟨g, hg⟩ := Cofork.IsColimit.desc'
-    (isColimitCoforkOfEffectiveEpi p _ (pullback.isLimit p p)) w compat
-  have hpg : p ≫ g = w := hg
+  obtain ⟨g, hpg⟩ :=
+    IsRegularEpi.exists_of_isKernelPair p (IsKernelPair.of_hasPullback p) w compat
+  -- Only cancellation is needed on the pullback, and p need not be quasi-compact.
   have : Flat q := MorphismProperty.of_isPullback sq inferInstance
   have : Surjective q := MorphismProperty.of_isPullback sq inferInstance
   have : Epi q := Flat.epi_of_flat_of_surjective q

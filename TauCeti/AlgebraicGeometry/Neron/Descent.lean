@@ -17,13 +17,14 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.Localization.DimensionOne
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Descent.Extension
+import TauCeti.AlgebraicGeometry.Descent.Morphism
 
 /-!
 # Descent of the Néron mapping property
 
 For a separated target the Néron mapping property descends along a faithfully flat
 quasi-compact base change. The generic inclusion need only be quasi-compact and
-schematically dominant. Flatness of each smooth test scheme preserves schematic density,
+schematically dominant. Flatness of each test scheme preserves schematic density,
 so the local extension descends by `Scheme.Hom.existsUnique_extension_of_flat_surjective`.
 
 In particular one can check the mapping property of the smooth locus of a curve model
@@ -58,6 +59,8 @@ theorem MappingProperty.of_fpqc {P : MorphismProperty Scheme.{u}} [P.IsStableUnd
   intro Y f hf v hv
   have : Flat f := hP _ hf
   let p := pullback.fst f g
+  have : EffectiveEpi p :=
+    Scheme.effectiveEpi_of_isPullback_of_flat (IsPullback.of_hasPullback f g)
   let Z := Over.mk (pullback.snd f g)
   have bij := (sq.bijective_over_pullback_map_iff X Z).mp (h.bijective Z (P.pullback_snd f g hf))
   -- Rewrite the covered test object before forming its generic fibre.
@@ -79,17 +82,20 @@ theorem NeronMappingProperty.of_fpqc (sq : IsPullback j' g' g j) {X : Over S}
     NeronMappingProperty j X :=
   MappingProperty.of_fpqc (P := @Smooth) (fun _ _ _ _ ↦ inferInstance) sq h
 
-/-- If the smooth locus of a separated model after fpqc base change has the Néron
-mapping property, so does the smooth locus of the original model. -/
-theorem NeronMappingProperty.smoothLocus_of_fpqc (sq : IsPullback j' g' g j)
+variable {P : MorphismProperty Scheme.{u}} [P.IsStableUnderBaseChange]
+
+/-- For any base-change stable class of flat tests, the mapping property of the smooth
+locus descends along an fpqc cover. Only the smooth locus needs to be separated. -/
+theorem MappingProperty.smoothLocus_of_fpqc (hP : P ≤ @Flat) (sq : IsPullback j' g' g j)
     {Y Y' : Scheme.{u}} {f : Y ⟶ S} {f' : Y' ⟶ S'} {p : Y' ⟶ Y} (model : IsPullback p f' f g)
-    [IsSeparated f] [LocallyOfFinitePresentation f] [LocallyOfFinitePresentation f']
-    (h : NeronMappingProperty j' (Over.mk (f'.smoothLocus.ι ≫ f'))) :
-    NeronMappingProperty j (Over.mk (f.smoothLocus.ι ≫ f)) := by
+    [LocallyOfFinitePresentation f] [IsSeparated (f.smoothLocus.ι ≫ f)]
+    [LocallyOfFinitePresentation f']
+    (h : MappingProperty P j' (Over.mk (f'.smoothLocus.ι ≫ f'))) :
+    MappingProperty P j (Over.mk (f.smoothLocus.ι ≫ f)) := by
   rw [← Scheme.Hom.preimage_smoothLocus_eq_of_isPullback_of_flat model] at h
   have cart := (isPullback_morphismRestrict p f.smoothLocus).paste_vert model
   have : IsSeparated (Over.mk (f.smoothLocus.ι ≫ f)).hom := by dsimp; infer_instance
-  exact NeronMappingProperty.of_fpqc sq (h.of_iso (Over.isoMk cart.isoPullback
+  exact MappingProperty.of_fpqc hP sq (h.of_iso (Over.isoMk cart.isoPullback
     cart.isoPullback_hom_snd))
 
 open scoped nonZeroDivisors
@@ -97,16 +103,17 @@ open scoped nonZeroDivisors
 /-- Descent from a faithfully flat local domain of dimension at most one, for example the completion
 of a discrete valuation ring. The mapping property upstairs is tested over the actual
 fraction field of the new base. No choice of a map between fraction fields is required. -/
-theorem NeronMappingProperty.smoothLocus_of_faithfullyFlat
+theorem MappingProperty.smoothLocus_of_faithfullyFlat (hP : P ≤ @Flat)
     {R B : Type u} [CommRing R] [CommRing B] [IsDomain B] [IsLocalRing B]
     [Algebra R B] [Module.FaithfullyFlat R B] (hdim : ringKrullDim B ≤ 1)
     (K L : Type u) [CommRing K] [CommRing L] [Algebra R K] [Algebra B L]
     [IsFractionRing R K] [IsFractionRing B L]
     {Y Y' : Scheme.{u}} {f : Y ⟶ Spec (.of R)} {f' : Y' ⟶ Spec (.of B)} {p : Y' ⟶ Y}
     (model : IsPullback p f' f (Spec.algebraMap R B))
-    [IsSeparated f] [LocallyOfFinitePresentation f] [LocallyOfFinitePresentation f']
-    (h : NeronMappingProperty (Spec.algebraMap B L) (Over.mk (f'.smoothLocus.ι ≫ f'))) :
-    NeronMappingProperty (Spec.algebraMap R K) (Over.mk (f.smoothLocus.ι ≫ f)) := by
+    [LocallyOfFinitePresentation f] [IsSeparated (f.smoothLocus.ι ≫ f)]
+    [LocallyOfFinitePresentation f']
+    (h : MappingProperty P (Spec.algebraMap B L) (Over.mk (f'.smoothLocus.ι ≫ f'))) :
+    MappingProperty P (Spec.algebraMap R K) (Over.mk (f.smoothLocus.ι ≫ f)) := by
   have inj := FaithfulSMul.algebraMap_injective R B
   have : IsDomain R := Function.Injective.isDomain (algebraMap R B) inj
   by_cases hR : IsField R
@@ -123,7 +130,7 @@ theorem NeronMappingProperty.smoothLocus_of_faithfullyFlat
       fun hunit ↦ hu ((isUnit_map_iff (algebraMap R B) r).mp hunit)⟩
   have push := CommRingCat.isPushout_of_isLocalization (algebraMap R B)
     (IsFractionRing.map inj : K →+* L) (IsLocalization.map_comp ..) R⁰
-  exact NeronMappingProperty.smoothLocus_of_fpqc
+  exact MappingProperty.smoothLocus_of_fpqc hP
     (isPullback_SpecMap_of_isPushout _ _ _ _ push) model h
 
 end TauCeti.AlgebraicGeometry.Neron
