@@ -38,6 +38,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- The differential at `1` of conjugation by `g`, as a continuous automorphism, is the adjoint
 action `Ad g`. -/
+@[simp]
 theorem groupLieAlgebraMap_continuousAutConj (g : G) :
     (ContinuousAut.conj g : G →* G).groupLieAlgebraMap I I =
       adjointContinuousLinearMap (I := I) g := by
