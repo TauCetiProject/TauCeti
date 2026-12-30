@@ -59,23 +59,15 @@ variable {ι : Type*} [Fintype ι] {𝔱 : Type*} [NormedAddCommGroup 𝔱] [Nor
   {F : Submodule ℝ 𝔱} {β : ι → StrongDual ℝ F} {s : Finset ι}
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- The identification `ℝ^s × ℝ^s ≃ ℂ^s`, `(q, p) ↦ q + i p`
-(`TauCeti.complexEuclideanEquivRealProd`), with values in plain functions. -/
-private noncomputable def complexCoordEquiv (s : Finset ι) :
-    (EuclideanSpace ℝ s × EuclideanSpace ℝ s) ≃L[ℝ] (s → ℂ) :=
-  (complexEuclideanEquivRealProd s).symm.trans (PiLp.continuousLinearEquiv 2 ℝ fun _ : s ↦ ℂ)
-
-/-- The complex coordinates `zₖ = qₖ + i pₖ`, `k ∈ s`, of `ℂ^ι = ℝ^ι × ℝ^ι`: the coordinates
-`TauCeti.coordRestrict s` read through `complexCoordEquiv s`. -/
+/-- The complex coordinates `zₖ = qₖ + i pₖ`, `k ∈ s`, of `ℂ^ι = ℝ^ι × ℝ^ι`. -/
 private noncomputable def complexCoord (s : Finset ι) :
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] (s → ℂ) :=
-  (complexCoordEquiv s : _ →L[ℝ] _).comp (coordRestrict s)
+  ContinuousLinearMap.pi fun k ↦ complexCoordCLM (k : ι)
 
 omit [Fintype ι] in
 private theorem complexCoord_apply (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (k : s) : complexCoord s v k = v.1 k + v.2 k * Complex.I := by
-  simp [complexCoord, complexCoordEquiv, coordRestrict_apply_fst (A := (s : Set ι)) v k,
-    coordRestrict_apply_snd (A := (s : Set ι)) v k]
+  simp [complexCoord]
 
 omit [Fintype ι] in
 private theorem norm_complexCoord_sq (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
@@ -93,12 +85,13 @@ private theorem apply_eq_add_add_sum (hs : ∀ k, k ∈ s ↔ β k ≠ 0) {r : �
       ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((-(1 / 2) : ℝ) • T ((β k).comp r)) := by
   have hsum : T ((weightMomentMap β v).comp r) =
       ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((-(1 / 2) : ℝ) • T ((β k).comp r)) := by
-    rw [weightMomentMap_comp_eq s r (fun k hk ↦ by
-        rw [not_not.1 (mt (hs k).2 hk), ContinuousLinearMap.zero_comp]) v,
-      weightMomentMap_def, map_sum]
+    -- The weights outside `s` vanish, so only the terms with `k ∈ s` remain.
+    have h0 (k) (hk : k ∉ s) : β k = 0 := not_not.1 (mt (hs k).2 hk)
+    rw [weightMomentMap_comp, weightMomentMap_def,
+      ← Finset.sum_subset s.subset_univ fun k _ hk ↦ by simp [h0 k hk], ← Finset.sum_coe_sort s,
+      map_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [map_smul, norm_complexCoord_sq, smul_smul, coordRestrict_apply_fst,
-      coordRestrict_apply_snd]
+    simp only [map_smul, norm_complexCoord_sq, smul_smul]
     congr 1
     ring
   rw [← hsum, ← h, add_assoc, ← map_add, ← map_add, sub_add_cancel, add_sub_cancel]
@@ -116,17 +109,23 @@ private theorem range_prod_complexCoord_eq_top (hs : ∀ k, k ∈ s ↔ β k ≠
     (hvan : ∀ v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
       (∀ k, β k = 0 → v.1 k = 0 ∧ v.2 k = 0) → D v = 0) :
     ((Q ∘L D).prod (complexCoord s)).range = ⊤ := by
-  -- `complexCoord s` is `coordRestrict s` followed by an isomorphism.
-  have h := range_prod_coordRestrict_eq_top (i := F.subtypeL) hQ hrange fun v hv ↦
-    hvan v fun k hk ↦ hv k fun hks ↦ (hs k).1 hks hk
+  have h := range_prod_coordRestrict_eq_top (i := F.subtypeL) (s := {k | β k ≠ 0}) hQ hrange
+    fun v hv ↦ hvan v fun k hk ↦ hv k (not_not.2 hk)
   rw [LinearMap.range_eq_top] at h ⊢
   rintro ⟨w, z⟩
-  obtain ⟨v, hv⟩ := h (w, (complexCoordEquiv s).symm z)
-  have h₁ : Q (D v) = w := by simpa using congr_arg Prod.fst hv
-  have h₂ : coordRestrict s v = (complexCoordEquiv s).symm z := by
+  -- Extend `z` by zero to a point `u` of `ℂ^ι`, and hit the coordinates of `u` of nonzero weight.
+  let u := complexEuclideanEquivRealProd ι (WithLp.toLp 2 (extend Subtype.val z 0))
+  obtain ⟨v, hv⟩ := h (w, coordRestrict {k | β k ≠ 0} u)
+  have hv₁ : Q (D v) = w := by simpa using congr_arg Prod.fst hv
+  have hv₂ : coordRestrict {k | β k ≠ 0} v = coordRestrict {k | β k ≠ 0} u := by
     simpa using congr_arg Prod.snd hv
-  refine ⟨v, Prod.ext (by simpa using h₁) ?_⟩
-  simp [complexCoord, h₂]
+  refine ⟨v, Prod.ext (by simpa using hv₁) (funext fun k ↦ ?_)⟩
+  have hk : (k : ι) ∈ {k | β k ≠ 0} := (hs k).1 k.property
+  have h₁ : v.1 k = (z k).re := by
+    simpa [u, Subtype.val_injective.extend_apply] using congr(($hv₂).1 ⟨k, hk⟩)
+  have h₂ : v.2 k = (z k).im := by
+    simpa [u, Subtype.val_injective.extend_apply] using congr(($hv₂).2 ⟨k, hk⟩)
+  simp [complexCoord_apply, h₁, h₂, Complex.re_add_im]
 
 variable [FiniteDimensional ℝ 𝔱]
 
