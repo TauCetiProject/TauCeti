@@ -113,6 +113,21 @@ theorem mk_coeff_zero_changeIdeal (h : I ≤ J) (x : TwistedPreTilt I p f Q) :
   rw [← coeff_equivPerfection, equivPerfection_changeIdeal, Perfection.coeff_quotientRingEquiv]
   simpa using hx
 
+/-- If `f' = m * f`, the `n * m`-th coordinate of the preimage of `x` reduces modulo `J` to the
+`n`-th coordinate of `x`. -/
+theorem mk_coeff_changeIdeal_symm (h : I ≤ J) {m : ℕ} (hf : f' = m * f)
+    (x : TwistedPreTilt J p f' P) (n : ℕ) :
+    Ideal.Quotient.mk J (((changeIdeal h).symm x : TwistedPreTilt I p f Q).coeff (n * m)) =
+      Ideal.Quotient.mk J (x.coeff n) := by
+  rw [← mk_coeff_changeIdeal (P := P) h hf, RingEquiv.apply_symm_apply]
+
+/-- The inverse of the change of ideal preserves the zeroth coordinate modulo `J`. -/
+@[simp]
+theorem mk_coeff_zero_changeIdeal_symm (h : I ≤ J) (x : TwistedPreTilt J p f' P) :
+    Ideal.Quotient.mk J (((changeIdeal h).symm x : TwistedPreTilt I p f Q).coeff 0) =
+      Ideal.Quotient.mk J (x.coeff 0) := by
+  rw [← mk_coeff_zero_changeIdeal (P := P) (f' := f') h, RingEquiv.apply_symm_apply]
+
 /-- The change of ideal from `I` to itself, for the same polynomial, is the identity. -/
 @[simp]
 theorem changeIdeal_self (x : TwistedPreTilt I p f Q) :

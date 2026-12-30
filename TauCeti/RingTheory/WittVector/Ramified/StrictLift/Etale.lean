@@ -88,7 +88,7 @@ private theorem formallyEtale_algebraMap_comp_map_id (hπ' : π' ∈ nonZeroDivi
     Fact.out (IsLocalRing.mem_maximalIdeal_of_eq_span Fact.out) hπ'
   let U := RamifiedWittVector π (ResidueField O')
   have hU : IsStrictLift π (RamifiedWittVector.ghostComponent 0 : U →ₐ[O] ResidueField O') :=
-    RamifiedWittVector.isStrictLift_ghostComponent_zero_of_finite _
+    RamifiedWittVector.isStrictLift_ghostComponent_zero_of_isIntegral _
   have : Module.Finite O (ResidueField O') := .trans O' _
   have := hU.formallyUnramified
   let := hU.coefficientAlgebra π'

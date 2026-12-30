@@ -64,8 +64,8 @@ any surjection `R → B` for whose kernel `R` is complete
 ## Main results
 
 * `TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`: `W_π(A)` is a strict lift of `A`.
-* `TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero_of_finite`: in particular, this holds
-  for every finite field `A` over `O`.
+* `TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero_of_isIntegral`: in particular, this
+  holds for every field `A` that is integral over `O`.
 * `TauCeti.IsStrictLift.moduleFinite`: over a precomplete `O`, a strict lift of a finite `O`-algebra
   is finite.
 * `TauCeti.IsStrictLift.isUnit_apply_iff`: units are detected by the reduction.
@@ -134,14 +134,18 @@ theorem isStrictLift_ghostComponent_zero [PerfectRing A (Nat.card (ResidueField 
     simpa [Ideal.mem_span_singleton] using (algebraMap_pow_dvd_iff hπ (x := x) (n := 1)).symm
   perfectRing := ‹_›
 
-variable (K : Type*) [Field K] [Finite K] [Algebra O K]
+variable (K : Type*) [Field K] [Algebra O K] [Algebra.IsIntegral O K]
 
-/-- The ramified Witt vectors `W_π(K)` of a finite field `K` over `O` are a strict lift of `K`: the
+/-- The ramified Witt vectors `W_π(K)` of a field `K` that is integral over `O`, for instance a
+finite field or an algebraic closure of the residue field of `O`, are a strict lift of `K`: the
 element `π` vanishes in `K` and `K` is perfect automatically. -/
-theorem isStrictLift_ghostComponent_zero_of_finite :
+theorem isStrictLift_ghostComponent_zero_of_isIntegral :
     IsStrictLift π (ghostComponent 0 : W K →ₐ[O] K) := by
   have := IsLocalRing.isLocalHom_algebraMap_of_isIntegral O K
   let := (ResidueField.lift (algebraMap O K)).toAlgebra
+  have : IsScalarTower O (ResidueField O) K :=
+    .of_algebraMap_eq fun x ↦ (ResidueField.lift_residue_apply (algebraMap O K) x).symm
+  have : Algebra.IsIntegral (ResidueField O) K := .tower_top O
   have : PerfectRing K (Nat.card (ResidueField O)) := by
     have := Fintype.ofFinite (ResidueField O)
     rw [Nat.card_eq_fintype_card]

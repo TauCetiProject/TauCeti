@@ -14,6 +14,8 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Quotient
 public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Map
 
 import Mathlib.FieldTheory.Finiteness
+import TauCeti.RingTheory.Ideal.Span.Comap
+import TauCeti.RingTheory.WittVector.Ramified.AdicLift
 import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Etale
 
 /-!
@@ -137,6 +139,12 @@ theorem changeIdealAlgEquiv_apply (x : TwistedPreTilt 𝔭 p f P) :
     (changeIdealAlgEquiv x : TwistedPreTilt 𝔭' p f' P') = changeIdeal 𝔭_le x :=
   (rfl)
 
+/-- The inverse of `changeIdealAlgEquiv` is that of `changeIdeal`. -/
+@[simp]
+theorem changeIdealAlgEquiv_symm_apply (x : TwistedPreTilt 𝔭' p f' P') :
+    (changeIdealAlgEquiv.symm x : TwistedPreTilt 𝔭 p f P) = (changeIdeal 𝔭_le).symm x :=
+  (rfl)
+
 end AlgEquiv
 
 end TwistedPreTilt
@@ -202,7 +210,8 @@ theorem coefficientMap_eq_map [Algebra O T'] [IsScalarTower O O' T'] [Algebra O 
       ((isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero).map
         (isStrictLift_ghostComponent_zero algebraMap_uniformizer_eq_zero)
           (changeIdealAlgEquiv : T ≃ₐ[O] T').toAlgHom : W →ₐ[O] W') :=
-  ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero algebraMap_uniformizer_eq_zero
+  ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
+    (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
     (by simp) (fun a ↦ by simp [← IsScalarTower.algebraMap_apply O O' W']) fun x ↦ by
       rw [coeff_zero_coefficientMap, RingHom.coe_coe, ← ghostComponent_zero (π := π'),
         IsStrictLift.apply_map, ghostComponent_zero]
@@ -251,7 +260,8 @@ theorem coefficientMap_frobenius_pow {m : ℕ} (hm : f' = m * f) (x : W) :
 identity. -/
 @[simp]
 theorem coefficientMap_self (x : W) : (coefficientMap x : W) = x :=
-  congr($(ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero algebraMap_uniformizer_eq_zero
+  congr($(ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
+    (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
     (g := (coefficientMap : W →+* W)) (h := .id W) (by simp) (by simp) (by simp)) x)
 
 /-- **`coefficientMap` intertwines the two Fontaine maps** `W_π(R^(♭,Q)) → R` and
@@ -295,12 +305,13 @@ theorem coefficientMap_map_mapOfResidueField {S : Type*} [CommRing S] [Algebra O
         (TwistedPreTilt (Ideal.span {algebraMap O' S π'}) p f' (P'.map (algebraMap O' S)))) =
       map (mapOfResidueField g : T' →ₐ[O'] _) (coefficientMap x : W') := by
   refine congr($(ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
-    algebraMap_uniformizer_eq_zero
+    (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
     (g := coefficientMap.comp (map (mapOfResidueField (g.restrictScalars O))).toRingHom)
     (h := (map (mapOfResidueField g)).toRingHom.comp coefficientMap) (by simp) (by simp)
       fun y ↦ ?_) x)
-  have hg := TwistedPreTilt.le_comap_span (π := π) (g.restrictScalars O)
-  have hg' := TwistedPreTilt.le_comap_span (π := π') g
+  have hg := Ideal.span_singleton_le_comap_span_singleton_iff.2
+    ((g.restrictScalars O).commutes π).symm.dvd
+  have hg' := Ideal.span_singleton_le_comap_span_singleton_iff.2 (g.commutes π').symm.dvd
   simpa [mapOfResidueField_apply _ hg'] using (congrArg _ (mapOfResidueField_apply
     (g.restrictScalars O) hg (y.coeff 0))).trans
       (changeIdeal_map 𝔭_le 𝔭_le (g : R →+* S) hg hg' (y.coeff 0))
@@ -321,7 +332,7 @@ theorem coefficientMap_coefficientMap {O'' : Type*} [CommRing O''] [IsLocalRing 
       (TwistedPreTilt (Ideal.span {algebraMap O'' R π''}) p f'' (Q''.map (algebraMap O'' R)))) =
       coefficientMap x :=
   congr($(ringHom_ext_coeff_zero algebraMap_uniformizer_eq_zero
-    algebraMap_uniformizer_eq_zero
+    (perfectRing_natCard (π := π)).bijective_frobenius.surjective algebraMap_uniformizer_eq_zero
     (g := coefficientMap.comp (coefficientMap : W →+* W')) (h := coefficientMap)
       (by simp [← IsScalarTower.algebraMap_apply]) (by simp) (by simp)) x)
 
