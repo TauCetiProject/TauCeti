@@ -7,7 +7,7 @@ module
 
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.RingTheory.Flat.Descent
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.RingTheory.Flat.Basic
@@ -43,6 +43,8 @@ evaluated on `K`-algebras.
   distinguishes coordinate morphisms whose target is flat over the ground ring.
 * `CommHopfAlgCat.baseChangeMap_unit_comp_counit`: base change preserves the trivial morphism.
 * `CommHopfAlgCat.baseChangeMap_surjective`: base change preserves surjectivity.
+* `CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso`:
+  restriction of points in a scalar tower is natural in the coordinate algebra.
 * `CommHopfAlgCat.baseChangeMap_surjective_of_iso`: surjectivity in isomorphic presentations.
 * `CommHopfAlgCat.baseChangeMap_injective`: flat base change preserves injectivity.
 * `CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap`: faithful flatness of a
@@ -343,6 +345,29 @@ lemma baseChangeTowerIso_hom_one_tmul (H : _root_.CommHopfAlgCat.{v} k) (x : E �
     (baseChangeTowerIso k K H).hom.hom ((1 : K) ⊗ₜ[E] x) =
       Algebra.TensorProduct.map (IsScalarTower.toAlgHom k E K) (AlgHom.id k H) x :=
   _root_.TensorProduct.baseChangeTowerBialgEquiv_one_tmul k E H K x
+
+variable {k K} in
+/-- Restricting a point through a morphism after two extensions of scalars agrees with
+first restricting the original point, then extending to the intermediate ring. -/
+theorem baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso
+    {A B : _root_.CommHopfAlgCat.{v} k} (f : A ⟶ B)
+    {R : Type*} [CommSemiring R] [Algebra k R] [Algebra E R] [Algebra K R]
+    [IsScalarTower k E R] [IsScalarTower k K R] [IsScalarTower E K R]
+    (x : WithConv (baseChange (K := K) B →ₐ[K] R)) :
+    (AlgHom.baseChangePointsMulEquiv (k := E) (K := K)
+      (A := baseChange (K := E) A) (R := R)).symm
+        ((baseChangeTowerIso (E := E) k K A).hom.hom.mapDomain
+          ((baseChangeMap (K := K) f).hom.mapDomain x)) =
+      AlgHom.baseChangePointsMulEquiv (k := k) (K := E)
+        (f.hom.mapDomain
+          ((AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := B) (R := R)).symm x)) := by
+  apply (AlgHom.baseChangePointsMulEquiv (k := k) (K := E) (A := A) (R := R)).symm.injective
+  rw [MulEquiv.symm_apply_apply]
+  ext a
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
+    BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, baseChangeTowerIso_hom_apply,
+    one_smul, baseChangeMap_apply_tmul, BialgHom.mapDomain_apply_apply,
+    AlgHom.baseChangePointsMulEquiv_symm_apply]
 
 end Tower
 
