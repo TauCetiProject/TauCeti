@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embedding
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Galois.Abelian.Maximal
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
-import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
@@ -50,9 +49,6 @@ For `F = K`, the separable-closure representative rule is
 
 ## Main results
 
-* `AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom`: restriction of
-  `Gal(Ω/F)` to `Gal(L/K)` along an embedding of `L` into an extension `Ω` of `F` has
-  open kernel.
 * `TauCeti.decompositionRestrict_mk`: the class of `τ` goes to the class of the automorphism `σ`
   of `L` with `j ∘ σ = τ ∘ j`, for every `K`-embedding `j : L →ₐ[K] Fᵃˡᵍ`.
 * `TauCeti.decompositionRestrict_surjective`: for `F = K`, the restriction is onto.
@@ -87,33 +83,9 @@ noncomputable section
 
 namespace TauCeti
 
-/-! ### Openness of the kernel of restriction -/
-
-/-- Let `F/K` be an extension, `Ω` an extension of `F` and `K`, and `L/K` finite normal.
-Restriction of `Gal(Ω/F)` to `Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel, since
-it is continuous and `Gal(L/K)` is discrete. -/
-theorem _root_.AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
-    {K F L Ω : Type*} [Field K] [Field F] [Field L] [Field Ω] [Algebra K F] [Algebra K L]
-    [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω]
-    [FiniteDimensional K L] [Normal K L] (j : L →ₐ[K] Ω) :
-    IsOpen ((j.restrictNormalHom.comp
-      (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).ker : Set Gal(Ω/F)) := by
-  rw [MonoidHom.coe_ker]
-  exact (isOpen_discrete _).preimage
-    (j.continuous_restrictNormalHom.comp (AlgEquiv.continuous_restrictScalarsHom K F Ω))
-
 /-! ### The restriction map -/
 
 variable (K F L : Type*) [Field K] [Field F] [Algebra K F] [Field L] [Algebra K L] [Normal K L]
-
-variable {K F L} in
-/-- Restriction of `G_F` to `Gal(L/K)` along `j` has open kernel. -/
-private theorem isOpen_ker_restrictAbsoluteGaloisGroup [FiniteDimensional K L]
-    (j : L →ₐ[K] AlgebraicClosure F) :
-    IsOpen ((j.restrictAbsoluteGaloisGroup : Field.absoluteGaloisGroup F →* Gal(L/K)).ker :
-      Set (Field.absoluteGaloisGroup F)) := by
-  rw [MonoidHom.coe_ker]
-  exact (isOpen_discrete _).preimage j.restrictAbsoluteGaloisGroup.continuous
 
 /-- **Restriction of `G_F^ab` to a finite normal layer `L/K`**, for an extension `F/K`: the class
 of `τ ∈ G_F` goes to the class of the automorphism `σ` of `L/K` with `j ∘ σ = τ ∘ j`, for any
@@ -156,8 +128,10 @@ theorem isOpen_ker_decompositionRestrict :
       (decompositionRestrict K F L).ker.comap (QuotientGroup.mk' _) := fun τ hτ ↦ by
     rw [Subgroup.mem_comap, QuotientGroup.mk'_apply, MonoidHom.mem_ker,
       decompositionRestrict_mk_lift]
-    exact (congrArg Group.Abelianization.of (MonoidHom.mem_ker.1 hτ)).trans (map_one _)
-  have ho := Subgroup.isOpen_mono h (isOpen_ker_restrictAbsoluteGaloisGroup IsAlgClosed.lift)
+    have hτ' : AlgHom.restrictAbsoluteGaloisGroup (K := K) (E := L) IsAlgClosed.lift τ = 1 := by
+      simpa using hτ
+    rw [hτ', map_one]
+  have ho := Subgroup.isOpen_mono h (AlgHom.isOpen_ker_restrictAbsoluteGaloisGroup IsAlgClosed.lift)
   rw [Subgroup.coe_comap, QuotientGroup.coe_mk'] at ho
   exact (QuotientGroup.isQuotientMap_mk _).isOpen_preimage.mp ho
 
@@ -284,12 +258,10 @@ theorem decompositionRestrict_comp {M : Type*} [Field M] [Algebra K M] [FiniteDi
       decompositionRestrict K F M := by
   refine QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun τ ↦ ?_)
   let j : L →ₐ[K] AlgebraicClosure F := IsAlgClosed.lift
-  have hσ := j.restrictAbsoluteGaloisGroup_commutes τ
   simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply]
-  rw [decompositionRestrict_mk j τ _ hσ, Group.Abelianization.map_of,
-    decompositionRestrict_mk (j.comp f) τ
-      (f.restrictNormalHom (j.restrictAbsoluteGaloisGroup τ)) fun y ↦ by
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, f.restrictNormalHom_commutes, hσ]]
+  rw [decompositionRestrict_mk j τ _ (j.restrictAbsoluteGaloisGroup_commutes τ),
+    Group.Abelianization.map_of, j.restrictNormalHom_restrictAbsoluteGaloisGroup,
+    decompositionRestrict_mk (j.comp f) τ _ ((j.comp f).restrictAbsoluteGaloisGroup_commutes τ)]
 
 /-- **Change of base field of the layer.** For `K ⊆ F ⊆ E`, restricting `G_E^ab` to a finite
 normal layer `N/F`, reading the result in `Gal(N/K)^ab` and restricting along `f : M →ₐ[K] N` to a
@@ -313,7 +285,7 @@ theorem _root_.AlgHom.map_restrictNormalHom_map_restrictScalarsHom_decomposition
     rw [decompositionRestrict_mk j τ _ (j.restrictAbsoluteGaloisGroup_commutes τ),
       Group.Abelianization.map_of, Group.Abelianization.map_of]
     refine (decompositionRestrict_mk ((j.restrictScalars K).comp f) τ _ fun y ↦ ?_).symm
-    simp [AlgHom.restrictNormalHom_commutes, AlgHom.restrictAbsoluteGaloisGroup_commutes]
+    simp
   exact DFunLike.congr_fun h x
 
 /-! ### Comparison with restriction along the separable closures -/

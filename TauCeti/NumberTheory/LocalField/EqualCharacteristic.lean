@@ -9,14 +9,13 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.Algebra.CharP.Subring
-import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.FieldTheory.Finite.Valuation
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.DiscreteValuationRing.Frobenius
 import TauCeti.RingTheory.Kaehler.PBasis
-import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Nonarchimedean local fields of characteristic `p`
@@ -63,14 +62,8 @@ omit p in
 field is a positive power of the cardinality of `k`. -/
 theorem exists_natCard_residueField_eq_pow (k : Type*) [Field k] [Finite k] [Algebra k K] :
     ∃ d ≠ 0, Nat.card 𝓀[K] = Nat.card k ^ d := by
-  -- Nonzero elements of `k` are roots of unity, so `k` lies in the ring of integers.
-  have h (x : k) : algebraMap k K x ∈ 𝒪[K] := by
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · let := Fintype.ofFinite k
-      refine (Valuation.mem_integer_iff _ _).2 (Valuation.map_eq_one_of_pow_eq_one _
-        (Nat.sub_ne_zero_of_lt (Finite.one_lt_card (α := k))) ?_).le
-      rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card_sub_one_eq_one x hx, map_one]
+  have h (x : k) : algebraMap k K x ∈ 𝒪[K] :=
+    (Valuation.mem_integer_iff _ _).2 (FiniteField.valuation_algebraMap_le_one _ x)
   let := ((IsLocalRing.residue 𝒪[K]).comp ((algebraMap k K).codRestrict 𝒪[K] h)).toAlgebra
   exact ⟨_, Module.finrank_pos.ne', Module.natCard_eq_pow_finrank (K := k)⟩
 

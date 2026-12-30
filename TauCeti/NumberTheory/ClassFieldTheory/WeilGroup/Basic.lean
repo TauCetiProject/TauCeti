@@ -387,11 +387,24 @@ theorem weilDegree_weilConj (d : Field.absoluteGaloisGroup K) (w : WeilGroup K) 
   rw [weilDegree_eq_iff, weilToAbsolute_weilConj, map_mul, map_mul, map_inv, mul_comm,
     inv_mul_cancel_left, restrictMaximalUnramifiedHom_weilToAbsolute]
 
+/-- The inverse of conjugation by an element of `G_K` preserves the degree. -/
+@[simp]
+theorem weilDegree_weilConj_symm (d : Field.absoluteGaloisGroup K) (w : WeilGroup K) :
+    weilDegree K ((weilConj K d).symm w) = weilDegree K w := by
+  rw [← weilDegree_weilConj d, MulEquiv.apply_symm_apply]
+
 /-- Conjugation by an element of `G_K` preserves inertia. -/
 @[simp]
 theorem weilConj_inertiaToWeil (d : Field.absoluteGaloisGroup K) (σ : inertiaSubgroup K) :
     weilConj K d (inertiaToWeil K σ) = inertiaToWeil K (MulAut.conjNormal d σ) :=
   injective_weilToAbsolute K (by simp)
+
+/-- The inverse of conjugation by an element of `G_K` preserves inertia. -/
+@[simp]
+theorem weilConj_symm_inertiaToWeil (d : Field.absoluteGaloisGroup K) (σ : inertiaSubgroup K) :
+    (weilConj K d).symm (inertiaToWeil K σ) =
+      inertiaToWeil K ((MulAut.conjNormal d).symm σ) := by
+  rw [MulEquiv.symm_apply_eq, weilConj_inertiaToWeil, MulEquiv.apply_symm_apply]
 
 /-! ### Decomposition by the degree -/
 

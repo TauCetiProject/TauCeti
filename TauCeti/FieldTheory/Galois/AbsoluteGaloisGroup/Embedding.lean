@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LocalField.Basic
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
-import TauCeti.Analysis.Normed.Field.Dense
 import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.FieldTheory.KrullTopology
-import TauCeti.NumberTheory.LocalField.NormedField
 
 /-!
 # Restricting the absolute Galois group along an embedding of a normal extension
@@ -38,13 +36,16 @@ argument, so that two embeddings can be compared.
 * `AlgHom.restrictAbsoluteGaloisGroup_commutes`, `AlgHom.restrictAbsoluteGaloisGroup_eq_iff`: the
   automorphism of `E` induced by `τ` is the one that `j` intertwines with `τ`.
 * `AlgHom.restrictAbsoluteGaloisGroup_comp`: precomposing `j` with an automorphism of `E` conjugates
-  the map by this automorphism.
+  the map by this automorphism. Every other embedding is of this form
+  (`AlgHom.existsUnique_comp_eq_of_normal`).
+* `AlgHom.restrictNormalHom_restrictAbsoluteGaloisGroup`,
+  `AlgHom.restrictAbsoluteGaloisGroup_restrictScalars_comp`: compatibility with restriction to a
+  smaller normal extension of `K`, and with a further extension of `F`.
+* `AlgHom.isOpen_ker_restrictAbsoluteGaloisGroup`: for `E/K` finite, the kernel is open.
 * `AlgHom.restrictAbsoluteGaloisGroup_toAlgHom`: for algebraic closures, the map is
   `Field.absoluteGaloisGroup.mapOfAlgebra`.
-* `AlgHom.injective_restrictAbsoluteGaloisGroup_of_denseRange`,
-  `TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra_of_denseRange`: the absolute Galois group of a
-  nonarchimedean local field embeds into that of a dense subfield, such as a global field in its
-  completion.
+* `AlgHom.absoluteGaloisGroupRestrictEquiv_restrictAbsoluteGaloisGroup`: for algebraic closures, the
+  map is `TauCeti.absoluteGaloisGroupMap` on the separable closures.
 -/
 
 public section
@@ -72,6 +73,7 @@ theorem AlgHom.restrictAbsoluteGaloisGroup_apply (j : E →ₐ[K] AlgebraicClosu
   (rfl)
 
 /-- `j.restrictAbsoluteGaloisGroup τ` is the automorphism of `E` intertwined with `τ` by `j`. -/
+@[simp]
 theorem AlgHom.restrictAbsoluteGaloisGroup_commutes (j : E →ₐ[K] AlgebraicClosure F)
     (τ : Field.absoluteGaloisGroup F) (x : E) :
     j (j.restrictAbsoluteGaloisGroup τ x) = τ.toRingEquiv (j x) :=
@@ -93,8 +95,41 @@ theorem AlgHom.restrictAbsoluteGaloisGroup_comp (j : E →ₐ[K] AlgebraicClosur
       ρ⁻¹ * j.restrictAbsoluteGaloisGroup τ * ρ :=
   j.restrictNormalHom_comp ρ _
 
+/-- Restriction along `j` followed by restriction along an embedding `f : M →ₐ[K] E` of a normal
+extension `M/K` is restriction along `j ∘ f`. -/
+@[simp]
+theorem AlgHom.restrictNormalHom_restrictAbsoluteGaloisGroup {M : Type*} [Field M] [Algebra K M]
+    [Normal K M] (j : E →ₐ[K] AlgebraicClosure F) (f : M →ₐ[K] E)
+    (τ : Field.absoluteGaloisGroup F) :
+    f.restrictNormalHom (j.restrictAbsoluteGaloisGroup τ) =
+      (j.comp f).restrictAbsoluteGaloisGroup τ := by
+  simp only [AlgHom.restrictAbsoluteGaloisGroup_apply, AlgHom.restrictNormalHom_restrictNormalHom]
+
+open Field.absoluteGaloisGroup in
+/-- For an extension `N/F` and an embedding `f : Fᵃˡᵍ →ₐ[F] Nᵃˡᵍ`, restriction along `f ∘ j` is
+restriction along `f` followed by restriction along `j`. -/
+theorem AlgHom.restrictAbsoluteGaloisGroup_restrictScalars_comp {N : Type*} [Field N] [Algebra F N]
+    [Algebra K N] [IsScalarTower K F N] (j : E →ₐ[K] AlgebraicClosure F)
+    (f : AlgebraicClosure F →ₐ[F] AlgebraicClosure N) (τ : Field.absoluteGaloisGroup N) :
+    ((f.restrictScalars K).comp j).restrictAbsoluteGaloisGroup τ =
+      j.restrictAbsoluteGaloisGroup (toAlgEquiv.symm (f.restrictAbsoluteGaloisGroup τ)) := by
+  rw [AlgHom.restrictAbsoluteGaloisGroup_eq_iff]
+  intro x
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, j.restrictAbsoluteGaloisGroup_commutes]
+  -- `toAlgEquiv` is the identity, between two definitionally equal types.
+  exact f.restrictAbsoluteGaloisGroup_commutes τ (j x)
+
+/-- For a finite normal extension `E/K`, restriction along `j` has open kernel. -/
+theorem AlgHom.isOpen_ker_restrictAbsoluteGaloisGroup [FiniteDimensional K E]
+    (j : E →ₐ[K] AlgebraicClosure F) :
+    IsOpen ((j.restrictAbsoluteGaloisGroup : Field.absoluteGaloisGroup F →* Gal(E/K)).ker :
+      Set (Field.absoluteGaloisGroup F)) := by
+  rw [MonoidHom.coe_ker]
+  exact (isOpen_discrete _).preimage j.restrictAbsoluteGaloisGroup.continuous
+
 /-- For the embedding of algebraic closures given by an algebra structure,
 `AlgHom.restrictAbsoluteGaloisGroup` is Mathlib's `Field.absoluteGaloisGroup.mapOfAlgebra`. -/
+@[simp]
 theorem AlgHom.restrictAbsoluteGaloisGroup_toAlgHom
     [Algebra (AlgebraicClosure K) (AlgebraicClosure F)]
     [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure F)]
@@ -105,37 +140,12 @@ theorem AlgHom.restrictAbsoluteGaloisGroup_toAlgHom
   (AlgHom.restrictAbsoluteGaloisGroup_eq_iff _).2 fun x ↦
     TauCeti.absoluteGaloisGroup_mapOfAlgebra_commutes K F τ x
 
-section DenseSubfield
-
-variable [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-
-open TauCeti in
-/-- **The absolute Galois group of a local field embeds into that of a dense subfield.** Let `K` be
-a dense subfield of a nonarchimedean local field `F`, and `j` an embedding over `K` of a separably
-closed normal extension `E` of `K` into an algebraic closure of `F`. Restriction along `j` is an
-injective homomorphism `G_F → Gal(E/K)`. -/
-theorem AlgHom.injective_restrictAbsoluteGaloisGroup_of_denseRange [IsSepClosed E]
-    (j : E →ₐ[K] AlgebraicClosure F) (hK : DenseRange (algebraMap K F)) :
-    Function.Injective j.restrictAbsoluteGaloisGroup := by
-  -- The normalized absolute value of `F` induces the given topology.
-  let := normalizedNormedField F
-  have := normalizedNormedField_isUltrametricDist F
-  have := normalizedNormedField_completeSpace F
-  have hK' : @DenseRange F (normalizedNormedFieldTopology F) K (algebraMap K F) := by
-    rwa [normalizedNormedField_topology_eq]
-  intro σ τ h
-  rw [j.restrictAbsoluteGaloisGroup_apply, j.restrictAbsoluteGaloisGroup_apply] at h
-  exact j.injective_restrictNormalHom_comp_restrictScalarsHom_of_denseRange (L := F) hK' h
-
-/-- Mathlib's homomorphism `Field.absoluteGaloisGroup.mapOfAlgebra K F : G_F → G_K` is injective for
-a dense subfield `K` of a nonarchimedean local field `F`. -/
-theorem TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra_of_denseRange
-    [Algebra (AlgebraicClosure K) (AlgebraicClosure F)]
-    [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure F)]
-    (hK : DenseRange (algebraMap K F)) :
-    Function.Injective (Field.absoluteGaloisGroup.mapOfAlgebra K F) := fun σ τ h ↦
-  (IsScalarTower.toAlgHom K (AlgebraicClosure K)
-    (AlgebraicClosure F)).injective_restrictAbsoluteGaloisGroup_of_denseRange hK <| by
-      rwa [AlgHom.restrictAbsoluteGaloisGroup_toAlgHom, AlgHom.restrictAbsoluteGaloisGroup_toAlgHom]
-
-end DenseSubfield
+/-- For an embedding `j` of algebraic closures, restriction along `j` corresponds to restriction
+along the embedding of separable closures given by `j`. -/
+theorem AlgHom.absoluteGaloisGroupRestrictEquiv_restrictAbsoluteGaloisGroup
+    (j : AlgebraicClosure K →ₐ[K] AlgebraicClosure F) (τ : Field.absoluteGaloisGroup F) :
+    TauCeti.absoluteGaloisGroupRestrictEquiv K (j.restrictAbsoluteGaloisGroup τ) =
+      TauCeti.absoluteGaloisGroupMap j.restrictSeparableClosure
+        (TauCeti.absoluteGaloisGroupRestrictEquiv F τ) :=
+  ((TauCeti.absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff j).2 fun x ↦
+    (j.restrictAbsoluteGaloisGroup_commutes τ x).symm).symm

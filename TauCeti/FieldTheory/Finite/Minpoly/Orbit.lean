@@ -51,6 +51,8 @@ polynomial be irreducible.
   `d` the degree of its minimal polynomial; stated for `E` merely a domain.
 * `TauCeti.FiniteField.splits_minpoly`: the minimal polynomial splits in any field containing the
   element.
+* `TauCeti.FiniteField.isGalois_of_isAlgebraic`: every algebraic extension of a finite field is
+  Galois.
 * `TauCeti.FiniteField.pow_card_pow_eq_self_iff`: for a root `x` of an irreducible `P`,
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
 * `Irreducible.pow_card_pow_natDegree_sub_one_eq_one`: a root of an irreducible `P` with
@@ -473,6 +475,12 @@ theorem splits_minpoly {x : E} (hx : IsIntegral F x) :
     exact Splits.prod fun β _ => Splits.X_sub_C β
   have h := hgen.map (algebraMap F⟮x⟯ E)
   rwa [Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at h
+
+/-- **Every algebraic extension of a finite field is Galois**, whether or not it is finite. -/
+theorem isGalois_of_isAlgebraic [Algebra.IsAlgebraic F E] : IsGalois F E where
+  to_normal := normal_iff.2 fun x ↦
+    have hx := Algebra.IsIntegral.isIntegral (R := F) x
+    ⟨hx, splits_minpoly F hx⟩
 
 end Finite
 

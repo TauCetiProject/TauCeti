@@ -9,8 +9,6 @@ public import Mathlib.FieldTheory.Galois.Profinite
 public import TauCeti.FieldTheory.Finite.SepClosedSubfield
 public import TauCeti.FieldTheory.IsSepClosed
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
-import TauCeti.FieldTheory.Finite.Frobenius
-import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -36,8 +34,6 @@ equivalence `TauCeti.zHat.liftContinuousMulEquiv` that both identifications shar
 * `TauCeti.FiniteField.topologicalClosure_zpowers_frobeniusAlgEquivOfAlgebraic`: Frobenius
   generates `Gal(L/k)` topologically, since its fixed field is `k`
   (`TauCeti.fixedField_zpowers_frobeniusAlgEquivOfAlgebraic`).
-* `TauCeti.FiniteField.isOpen_of_frobeniusAlgEquivOfAlgebraic_pow_mem`: a closed subgroup of
-  `Gal(L/k)` that contains a positive power of Frobenius is open.
 * `TauCeti.FiniteField.galoisGroupEquivZHat`: `Gal(L/k) ≃ₜ* ℤ̂`, with
   `galoisGroupEquivZHat_symm_apply` (its inverse is the lift of Frobenius),
   `galoisGroupEquivZHat_apply_frobenius` and `galoisGroupEquivZHat_symm_apply_gen`.
@@ -62,29 +58,6 @@ theorem topologicalClosure_zpowers_frobeniusAlgEquivOfAlgebraic [IsGalois k L] :
       ⊤ := by
   rw [← fixingSubgroup_fixedField_eq_topologicalClosure,
     fixedField_zpowers_frobeniusAlgEquivOfAlgebraic, fixingSubgroup_bot]
-
-variable {k L} in
-/-- A closed subgroup of the Galois group of an algebraic extension of a finite field is open if it
-contains a positive power of Frobenius: it contains the fixing subgroup of the finite field that is
-fixed by this power. -/
-theorem isOpen_of_frobeniusAlgEquivOfAlgebraic_pow_mem {H : Subgroup Gal(L/k)}
-    (hH : IsClosed (H : Set Gal(L/k))) {d : ℕ} (hd : d ≠ 0)
-    (h : _root_.FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ d ∈ H) :
-    IsOpen (H : Set Gal(L/k)) := by
-  have : IsGalois k L := { to_normal := normal_iff.2 fun x ↦
-    have hx := Algebra.IsIntegral.isIntegral (R := k) x
-    ⟨hx, splits_minpoly k hx⟩ }
-  let E := fixedField (Subgroup.zpowers
-    (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ d))
-  have : Finite E := by
-    have := finite_frobeniusFixedSubalgebra (K := k) (A := L) hd
-    refine Finite.Set.subset (frobeniusFixedSubalgebra k L d : Set L) fun x hx ↦ ?_
-    rw [SetLike.mem_coe, mem_fixedField_zpowers_iff, AlgEquiv.coe_pow,
-      _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate] at hx
-    rwa [SetLike.mem_coe, mem_frobeniusFixedSubalgebra, Nat.card_eq_fintype_card]
-  refine Subgroup.isOpen_mono ?_ E.fixingSubgroup_isOpen
-  rw [fixingSubgroup_fixedField_eq_topologicalClosure]
-  exact Subgroup.topologicalClosure_minimal _ (Subgroup.zpowers_le.2 h) hH
 
 variable [IsSepClosed L]
 
