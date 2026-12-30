@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Over
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
 import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
@@ -30,6 +32,12 @@ Hence the stalks of a finite locally free sheaf are free modules
 (`SheafOfModules.free_stalk_of_isFiniteLocallyFree`), and to exhibit a local basis it is
 enough to exhibit it on stalks. The rings of germs need not be local.
 
+Conversely, a sheaf of modules of finite presentation with free stalks is finite locally free
+(`SheafOfModules.isFiniteLocallyFree_iff_forall_free_stalk`). Finite presentation is used through
+generators and relations: sections `t k` lifting a basis of the stalk at `x` and generators `s i` of
+`M` are combinations of each other near `x`, and finitely many identities between the coefficients
+ensure that the germs of the `t k` form a basis.
+
 For local bases with one element on an arbitrary site, over a sheaf of rings which need not be
 commutative, see `TauCeti.SheafOfModules.IsInvertible.of_bijective_smul`.
 
@@ -42,6 +50,8 @@ commutative, see `TauCeti.SheafOfModules.IsInvertible.of_bijective_smul`.
   `SheafOfModules.isFiniteLocallyFree_iff_forall_exists_isLocalBasis`.
 * `SheafOfModules.isLocalBasis_iff_forall_bijective_stalk`: the criterion on stalks.
 * `SheafOfModules.IsLocalBasis.stalkBasis`: the basis of a stalk given by a local basis.
+* `SheafOfModules.isFiniteLocallyFree_iff_forall_free_stalk`: finite local freeness is finite
+  presentation with free stalks.
 
 ## References
 
@@ -393,6 +403,63 @@ theorem free_stalk_of_isFiniteLocallyFree (hM : isFiniteLocallyFree (ringCatShea
     Module.Free ↑(stalk (C := CommRingCat.{u}) R.obj x) ↑(stalk M.val.presheaf x) :=
   let ⟨_, hx, _, _, _, hs⟩ := (isFiniteLocallyFree_iff_forall_exists_isLocalBasis M).mp hM x
   .of_basis (IsLocalBasis.stalkBasis hs x hx)
+
+/-- **Finitely presented sheaves of modules with free stalks are locally free.** A sheaf of modules
+of finite presentation over a sheaf of commutative rings on a topological space, all of whose stalks
+are free, is finite locally free. The rings of germs need not be local. -/
+theorem isFiniteLocallyFree_of_forall_free_stalk [hM : M.IsFinitePresentation]
+    (h : ∀ x : X, Module.Free ↑(stalk (C := CommRingCat.{u}) R.obj x) ↑(stalk M.val.presheaf x)) :
+    isFiniteLocallyFree (ringCatSheaf R) M := by
+  classical
+  refine (isFiniteLocallyFree_iff_forall_exists_isLocalBasis M).mpr fun x ↦ ?_
+  obtain ⟨U, hxU, I, J, _, _, s, r, hsr⟩ :=
+    isFinitePresentation_iff_exists_span_eq_germRelations.mp hM x
+  have := M.finite_stalk x
+  let e := Module.Free.chooseBasis ↑(stalk (C := CommRingCat.{u}) R.obj x)
+    ↑(stalk M.val.presheaf x)
+  -- `t` lifts a basis of the stalk; near `x`, the `s i` and `t k` are combinations of each other
+  obtain ⟨V, -, hxV, t, ht⟩ := exists_le_germ_eq_family M.val.presheaf e hxU
+  obtain ⟨W₁, hW₁V, hW₁U, hxW₁, b, hb⟩ := PresheafOfModules.exists_forall_germ_eq_linearCombination
+    (S := R.obj) x M.val hxV hxU t s fun i ↦ by
+      have hspan := e.span_eq
+      rw [← funext ht] at hspan
+      exact hspan ▸ Submodule.mem_top
+  obtain ⟨W₂, hW₂U, hW₂V, hxW₂, a, ha⟩ := PresheafOfModules.exists_forall_germ_eq_linearCombination
+    (S := R.obj) x M.val hxU hxV s t fun k ↦ (hsr x hxU).1 ▸ Submodule.mem_top
+  -- at `x`, the matrix `b` kills the relations `r` and is a left inverse of `a`
+  obtain ⟨hrx, hax⟩ := (Fintype.linearIndependent_iff_linearCombination_eq_of_span_eq_ker
+    ((hsr x hxU).2.trans (germRelations_def _ _)) (hb x hxW₁) (ha x hxW₂)).mp
+      (funext ht ▸ e.linearIndependent)
+  -- these identities spread out to a neighbourhood of `x`
+  obtain ⟨W₃, hW₃U, hW₃, hxW₃, h₃⟩ := exists_forall_linearCombination_germ_eq R.obj hxU hxW₁ r b 0
+    fun j ↦ (hrx j).trans (funext fun _ ↦ (map_zero _).symm)
+  obtain ⟨W₄, hW₄, hW₄', hxW₄, h₄⟩ := exists_forall_linearCombination_germ_eq R.obj hxW₂ hxW₁ a b
+    (fun k ↦ Pi.single k 1) fun k ↦
+      (hax k).trans (funext fun l ↦ (germ_pi_single R.obj hxW₁ k l).symm)
+  have hWV : W₃ ⊓ W₄ ≤ V := inf_le_left.trans (hW₃.trans hW₁V)
+  refine ⟨W₃ ⊓ W₄, ⟨hxW₃, hxW₄⟩, _, inferInstance, fun k ↦ M.val.map (homOfLE hWV).op (t k),
+    isLocalBasis_iff_forall_bijective_stalk.mpr fun y hy ↦ ?_⟩
+  have hty : (fun k ↦ germ M.val.presheaf (W₃ ⊓ W₄) y hy (M.val.map (homOfLE hWV).op (t k))) =
+      fun k ↦ germ M.val.presheaf V y (hWV hy) (t k) :=
+    funext fun k ↦ germ_res_apply M.val.presheaf (homOfLE hWV) y hy (t k)
+  have hsy := hsr y (hW₃U hy.1)
+  rw [hty]
+  refine ⟨((Fintype.linearIndependent_iff_linearCombination_eq_of_span_eq_ker
+    (hsy.2.trans (germRelations_def _ _)) (hb y (hW₃ hy.1)) (ha y (hW₄ hy.2))).mpr
+      ⟨fun j ↦ (h₃ y hy.1 j).trans (funext fun _ ↦ map_zero _), fun k ↦ (h₄ y hy.2 k).trans
+        (funext fun l ↦ germ_pi_single R.obj (hW₄' hy.2) k l)⟩).fintypeLinearCombination_injective,
+    ?_⟩
+  rw [← LinearMap.range_eq_top, ← top_le_iff, ← hsy.1, Submodule.span_le, Set.range_subset_iff]
+  exact fun i ↦ ⟨_, (hb y (hW₃ hy.1) i).symm⟩
+
+variable (M) in
+/-- A sheaf of modules on a topological space is finite locally free if and only if it is of finite
+presentation and its stalks are free. -/
+theorem isFiniteLocallyFree_iff_forall_free_stalk :
+    isFiniteLocallyFree (ringCatSheaf R) M ↔ M.IsFinitePresentation ∧
+      ∀ x : X, Module.Free ↑(stalk (C := CommRingCat.{u}) R.obj x) ↑(stalk M.val.presheaf x) :=
+  ⟨fun h ↦ ⟨h.2, M.free_stalk_of_isFiniteLocallyFree h⟩,
+    fun ⟨_, h⟩ ↦ isFiniteLocallyFree_of_forall_free_stalk h⟩
 
 end Stalk
 

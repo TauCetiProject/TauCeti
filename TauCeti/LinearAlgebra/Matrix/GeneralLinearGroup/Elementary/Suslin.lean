@@ -284,6 +284,12 @@ theorem normal_relativeElementarySubgroupGL (hn : 3 ≤ Fintype.card n) :
             hij hx
     exact hle hg
 
+/-- `TauCeti.normal_relativeElementarySubgroupGL` as an instance, for matrices indexed by `Fin m`
+with `3 ≤ m`. -/
+instance normal_relativeElementarySubgroupGL_fin {m : ℕ} [Fact (3 ≤ m)] :
+    (relativeElementarySubgroupGL (Fin m) I).Normal :=
+  normal_relativeElementarySubgroupGL (by simpa using Fact.out (p := 3 ≤ m))
+
 /-- **Suslin's normality theorem.** In size at least three, the elementary subgroup `Eₙ(R)` is
 normal in `GLₙ(R)`. -/
 theorem normal_elementarySubgroup (hn : 3 ≤ Fintype.card n) : (elementarySubgroup n R).Normal := by
