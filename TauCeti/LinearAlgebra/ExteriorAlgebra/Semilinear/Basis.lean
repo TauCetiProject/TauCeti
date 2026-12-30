@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import Mathlib.RingTheory.Localization.Module
-import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 
 /-!
@@ -65,24 +64,6 @@ theorem semilinearMap_basis {ι κ : Type*} [LinearOrder ι] [LinearOrder κ]
   simp only [Function.comp_apply, h_basis,
     Set.powersetCard.ofFinEmbEquiv_symm_apply, Set.powersetCard.ofCard, h_val]
 
-/-- If a semilinear map `f : M →ₛₗ[a] M'` carries a basis `b` to a basis `b'` with the same
-linearly ordered index set, then `ExteriorAlgebra.semilinearMap f` acts on exterior-basis
-coordinates by applying `a`. -/
-theorem repr_semilinearMap_apply {ι : Type*} [LinearOrder ι]
-    (f : M →ₛₗ[a] M') (b : Module.Basis ι R M) (b' : Module.Basis ι R' M')
-    (h_basis : ∀ i : ι, f (b i) = b' i) (x : ExteriorAlgebra R M) (s : Finset ι) :
-    b'.ExteriorAlgebra.repr (semilinearMap f x) s = a (b.ExteriorAlgebra.repr x s) := by
-  have hF : semilinearMapLinear f = b.ExteriorAlgebra.semilinearMap a b'.ExteriorAlgebra :=
-    b.ExteriorAlgebra.ext fun t ↦ by
-      have h_form : semilinearMap f (b.ExteriorAlgebra t) = b'.ExteriorAlgebra t :=
-        (semilinearMap_basis f b b' (RelEmbedding.refl _) h_basis t).trans
-          (congrArg _ Finset.map_refl)
-      rw [semilinearMapLinear_apply]
-      exact h_form.trans (Module.Basis.semilinearMap_apply_self a b.ExteriorAlgebra
-        b'.ExteriorAlgebra t).symm
-  rw [← semilinearMapLinear_apply f x, hF,
-    Module.Basis.repr_semilinearMap_apply a b.ExteriorAlgebra b'.ExteriorAlgebra x s]
-
 /-- Suppose that a semilinear map `f : M →ₛₗ[a] M'` carries the members of a basis `b` with index in
 the range of an order embedding `e` to a basis `b'`, and the other members to zero. Then the
 exterior-basis coordinates of `ExteriorAlgebra.semilinearMap f x` are the images under `a` of the
@@ -124,6 +105,16 @@ theorem repr_semilinearMap_apply_of_orderEmbedding {ι κ : Type*} [LinearOrder 
         obtain ⟨i, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hj)
         exact hje ⟨i, rfl⟩
       simp [h, hts]
+
+/-- If a semilinear map `f : M →ₛₗ[a] M'` carries a basis `b` to a basis `b'` with the same
+linearly ordered index set, then `ExteriorAlgebra.semilinearMap f` acts on exterior-basis
+coordinates by applying `a`. -/
+theorem repr_semilinearMap_apply {ι : Type*} [LinearOrder ι]
+    (f : M →ₛₗ[a] M') (b : Module.Basis ι R M) (b' : Module.Basis ι R' M')
+    (h_basis : ∀ i : ι, f (b i) = b' i) (x : ExteriorAlgebra R M) (s : Finset ι) :
+    b'.ExteriorAlgebra.repr (semilinearMap f x) s = a (b.ExteriorAlgebra.repr x s) := by
+  simpa using repr_semilinearMap_apply_of_orderEmbedding f b b' (RelEmbedding.refl _) h_basis
+    (by simp) x s
 
 /-- The case of `ExteriorAlgebra.semilinearMap_injective_of_linearIndependent` where the target is a
 vector space. -/

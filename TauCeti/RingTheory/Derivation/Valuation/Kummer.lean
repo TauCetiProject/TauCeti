@@ -9,12 +9,10 @@ public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import Mathlib.Algebra.Field.GeomSum
 import Mathlib.RingTheory.Trace.Basic
-import Mathlib.RingTheory.Valuation.Algebraic
-import TauCeti.RingTheory.Valuation.AlgebraicExtension
+import TauCeti.FieldTheory.Kummer.Trace
+import TauCeti.RingTheory.Derivation.Valuation.Integers
 import TauCeti.RingTheory.Valuation.Galois
-import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationSubring.ValueGroupMap
 
 /-!
@@ -28,178 +26,27 @@ restriction of `w` to `L` is archimedean.
 
 ## Method
 
-Every `z ∈ L` is the sum of the `z_j = n⁻¹ Tr(z α ^ (-j)) α ^ j`, `0 ≤ j < n`. The logarithmic
+Every `z ∈ L` is the sum of the `z_j = n⁻¹ Tr(z α ^ (-j)) α ^ j`, `0 ≤ j < n`
+(`TauCeti.sum_trace_mul_pow_eq`). The logarithmic
 derivatives of `z_j` lie in `W`, since those of `α` and of the elements of `E` do. If `w` is
 largest at `z` among the conjugates of `z`, then `w (z_j) ≤ w z`, so `w (δ z) ≤ w z`. An arbitrary
 `x ∈ L` is a quotient of two such elements. If `e` is a unit of `W` that is a nonunit at the other
-conjugates of `W`, these are `e ^ N x` and `e ^ N` for large `N`.
+conjugates of `W`, these are `e ^ N x` and `e ^ N` for large `N`
+(`ValuationSubring.exists_forall_valuation_algEquiv_le`).
 
 ## Main results
 
-* `ValuationSubring.exists_forall_valuation_algEquiv_le`: over a finite extension, `x` has a
-  multiple `e ^ N x` with `w (σ (e ^ N x)) ≤ w (e ^ N x)` for all `σ`.
 * `Derivation.valuation_apply_algebraMap_le_of_pow_eq`: logarithmic derivations along Kummer
   extensions of degree prime to the residue characteristic.
 -/
 
 public section
 
-open scoped Pointwise
-
-namespace ValuationSubring
-
-variable {E L : Type*} [Field E] [Field L] [Algebra E L]
-
-/-- An automorphism of an algebraic extension that preserves a valuation ring preserves its
-valuation. -/
-theorem valuation_algEquiv_of_smul_eq [Algebra.IsAlgebraic E L] {A : ValuationSubring L}
-    {σ : L ≃ₐ[E] L} (hσ : σ • A = A) (x : L) : A.valuation (σ x) = A.valuation x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  obtain ⟨n, r, hn, -, hr⟩ := A.valuation.exists_map_pow_eq_map_algebraMap_of_isAlgebraic
-    (Algebra.IsAlgebraic.isAlgebraic (R := E) x)
-  have hr0 : A.valuation (algebraMap E L r) ≠ 0 := by
-    rw [← hr, ← map_pow, (A.valuation).ne_zero_iff]
-    exact pow_ne_zero _ hx
-  -- The unit `x ^ n / r` of `A` is mapped to the unit `σ x ^ n / r`.
-  have h1 : A.valuation (x ^ n / algebraMap E L r) = 1 := by
-    rw [map_div₀, map_pow, hr, div_self hr0]
-  have h2 := (valuation_pointwise_smul_smul_eq_one_iff (g := σ) (A := A)).2 h1
-  rw [hσ, AlgEquiv.smul_def, map_div₀, map_pow, AlgEquiv.commutes, map_div₀, map_pow,
-    div_eq_one_iff_eq hr0, ← hr] at h2
-  exact (pow_left_inj₀ zero_le zero_le hn.ne').1 h2
-
-/-- **Elements that are largest at a given place.** Let `A` be a valuation ring of a finite
-extension `L / E`, with archimedean value group. There is a unit `e` of `A`, with `σ e ∈ A` for all
-automorphisms `σ` of `L / E`, such that every `x ∈ L` has a multiple `y = e ^ N x` with
-`w (σ y) ≤ w y` for all `σ`. -/
-theorem exists_forall_valuation_algEquiv_le [FiniteDimensional E L] (A : ValuationSubring L)
-    [MulArchimedean A.ValueGroup] :
-    ∃ e : L, A.valuation e = 1 ∧ (∀ σ : L ≃ₐ[E] L, A.valuation (σ e) ≤ 1) ∧
-      ∀ x : L, ∃ N : ℕ, ∀ σ : L ≃ₐ[E] L,
-        A.valuation (σ (e ^ N * x)) ≤ A.valuation (e ^ N * x) := by
-  classical
-  obtain ⟨e, he⟩ := exists_valuation_eq_one_and_lt_one (A.comap (algebraMap E L))
-    (Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A) (by simp)
-  have hmem (σ : L ≃ₐ[E] L) : σ • A ∈ Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A :=
-    Finset.mem_image_of_mem _ (Finset.mem_univ σ)
-  have hA : A ∈ Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A :=
-    Finset.mem_image.2 ⟨1, Finset.mem_univ _, one_smul (L ≃ₐ[E] L) A⟩
-  obtain ⟨he1, he2⟩ := he A hA
-  have hinv (σ : L ≃ₐ[E] L) : σ • σ⁻¹ • A = A := smul_inv_smul σ A
-  have hlt (σ : L ≃ₐ[E] L) (hσ : σ • A ≠ A) : A.valuation (σ (e A)) < 1 := by
-    have h := he2 _ (hmem σ⁻¹) fun h : σ⁻¹ • A = A ↦ hσ ((congrArg (σ • ·) h).symm.trans (hinv σ))
-    rw [← mem_nonunits_iff] at h ⊢
-    rw [← smul_mem_nonunits_pointwise_smul_iff (g := σ), hinv] at h
-    exact h
-  refine ⟨e A, he1, fun σ ↦ ?_, fun x ↦ ?_⟩
-  · by_cases hσ : σ • A = A
-    · rw [valuation_algEquiv_of_smul_eq hσ, he1]
-    · exact (hlt σ hσ).le
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact ⟨0, by simp⟩
-  have hx0 : A.valuation x ≠ 0 := (A.valuation).ne_zero_iff.2 hx
-  have h (σ : L ≃ₐ[E] L) : ∀ᶠ N : ℕ in Filter.atTop,
-      A.valuation (σ (e A ^ N * x)) ≤ A.valuation (e A ^ N * x) := by
-    by_cases hσ : σ • A = A
-    · exact .of_forall fun N ↦ (valuation_algEquiv_of_smul_eq hσ _).le
-    · filter_upwards [A.valuation.eventually_pow_mul_mem_integer (hlt σ hσ) (σ x / x)] with N hN
-      rw [Valuation.mem_integer_iff, ← mul_div_assoc, map_div₀, div_le_one₀ (pos_iff_ne_zero.2 hx0)]
-        at hN
-      rw [map_mul A.valuation, map_pow A.valuation, he1, one_pow, one_mul, map_mul σ, map_pow σ]
-      exact hN
-  exact (Filter.eventually_all.2 h).exists
-
-end ValuationSubring
-
 namespace Derivation
 
 variable {R E L M : Type*} [CommRing R] [Field E] [Field L] [Field M] [Algebra E L] [Algebra L M]
   [Algebra R M] {δ : Derivation R M M} {W : ValuationSubring M}
-
-/-- If `α ^ n` lies in `E` and `L = E(α)` is Galois over `E`, then `n z` is the sum of the
-`Tr(z α ^ (-j)) α ^ j`, `0 ≤ j < n`. -/
-private theorem sum_trace_mul_pow_eq [FiniteDimensional E L] [IsGalois E L] {n : ℕ} {α : L}
-    {a : E} (hα : α ^ n = algebraMap E L a) (hα0 : α ≠ 0)
-    (htop : IntermediateField.adjoin E {α} = ⊤) (z : L) :
-    ∑ j ∈ Finset.range n, algebraMap E L (Algebra.trace E L (z * (α ^ j)⁻¹)) * α ^ j =
-      n * z := by
-  classical
-  simp only [trace_eq_sum_automorphisms, Finset.sum_mul]
-  rw [Finset.sum_comm, Finset.sum_eq_single 1]
-  · simp [hα0, nsmul_eq_mul]
-  · intro σ _ hσ
-    -- The terms with `σ ≠ 1` form a geometric sum of powers of the root of unity `α / σ α ≠ 1`.
-    have hσα : σ α ≠ 0 := by simpa using hα0
-    have hne : α / σ α ≠ 1 := by
-      rw [Ne, div_eq_one_iff_eq hσα]
-      intro h
-      refine hσ (AlgEquiv.ext fun x ↦ ?_)
-      have hx : x ∈ IntermediateField.adjoin E {α} := htop ▸ IntermediateField.mem_top
-      have hle : IntermediateField.adjoin E {α} ≤
-          IntermediateField.fixedField (Subgroup.zpowers σ) := by
-        rw [IntermediateField.adjoin_simple_le_iff, IntermediateField.mem_fixedField_iff]
-        intro τ hτ
-        have hσ : σ ∈ MulAction.stabilizer (L ≃ₐ[E] L) α :=
-          MulAction.mem_stabilizer_iff.2 ((AlgEquiv.smul_def σ α).trans h.symm)
-        exact Subgroup.zpowers_le.2 hσ hτ
-      exact (IntermediateField.mem_fixedField_iff _ _).1 (hle hx) σ (Subgroup.mem_zpowers σ)
-    have hpow : (α / σ α) ^ n = 1 := by
-      rw [div_pow, ← map_pow, hα, AlgEquiv.commutes, ← hα, div_self (pow_ne_zero n hα0)]
-    have hgeom : ∑ j ∈ Finset.range n, (α / σ α) ^ j = 0 := by
-      rw [geom_sum_eq hne, hpow, sub_self, zero_div]
-    calc _ = ∑ j ∈ Finset.range n, σ z * (α / σ α) ^ j := Finset.sum_congr rfl fun j _ ↦ by
-          rw [map_mul, map_inv₀, map_pow, div_pow]
-          ring
-      _ = 0 := by rw [← Finset.mul_sum, hgeom, mul_zero]
-  · simp
-
-/-- If `w (δ x) ≤ w x` and `w (δ y) ≤ w y`, then `w (δ (x y)) ≤ w (x y)`. -/
-private theorem valuation_apply_mul_le {x y : M} (hx : W.valuation (δ x) ≤ W.valuation x)
-    (hy : W.valuation (δ y) ≤ W.valuation y) :
-    W.valuation (δ (x * y)) ≤ W.valuation (x * y) := by
-  rw [leibniz, smul_eq_mul, smul_eq_mul]
-  refine W.valuation.map_add_le ?_ ?_
-  · rw [map_mul, map_mul]
-    exact mul_le_mul_right hy _
-  · rw [map_mul, map_mul, mul_comm]
-    exact mul_le_mul_left hx _
-
-/-- If `w (δ x) ≤ w x`, then `w (δ x⁻¹) ≤ w x⁻¹`. -/
-private theorem valuation_apply_inv_le {x : M} (hx : W.valuation (δ x) ≤ W.valuation x) :
-    W.valuation (δ x⁻¹) ≤ W.valuation x⁻¹ := by
-  rcases eq_or_ne x 0 with rfl | h0
-  · simp
-  have hx0 : W.valuation x ≠ 0 := (W.valuation).ne_zero_iff.2 h0
-  rw [leibniz_inv, smul_eq_mul, map_mul, Valuation.map_neg, map_pow, map_inv₀]
-  calc _ ≤ (W.valuation x)⁻¹ ^ 2 * W.valuation x := mul_le_mul_right hx _
-    _ = _ := by field_simp
-
-/-- If `w (δ x) ≤ w x`, then `w (δ (x ^ n)) ≤ w (x ^ n)`. -/
-private theorem valuation_apply_pow_le {x : M} (hx : W.valuation (δ x) ≤ W.valuation x) (n : ℕ) :
-    W.valuation (δ (x ^ n)) ≤ W.valuation (x ^ n) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ]; exact valuation_apply_mul_le ih hx
-
-/-- An `n`-th root of an element with `w (δ a) ≤ w a` has the same property, if `n` is a unit at
-`w`. -/
-private theorem valuation_apply_le_of_pow {x : M} {n : ℕ} (hn : W.valuation (n : M) = 1)
-    (hx : W.valuation (δ (x ^ n)) ≤ W.valuation (x ^ n)) :
-    W.valuation (δ x) ≤ W.valuation x := by
-  rcases eq_or_ne x 0 with rfl | h0
-  · simp
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    simp at hn
-  have hx0 : 0 < W.valuation (x ^ (n - 1)) :=
-    pos_iff_ne_zero.2 ((W.valuation).ne_zero_iff.2 (pow_ne_zero _ h0))
-  rw [leibniz_pow, nsmul_eq_mul, smul_eq_mul, map_mul, hn, one_mul, map_mul,
-    ← Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn0), pow_succ, map_mul,
-    Nat.add_sub_cancel] at hx
-  exact le_of_mul_le_mul_left hx hx0
-
-variable [Algebra E M] [IsScalarTower E L M] [FiniteDimensional E L] [IsGalois E L] {n : ℕ} {α : L}
+  [Algebra E M] [IsScalarTower E L M] [FiniteDimensional E L] [IsGalois E L] {n : ℕ} {α : L}
   {a : E}
 
 /-- Let `L = E(α)` be Galois over `E` with `α ^ n = a ∈ E`, for a unit `n` of `W`, and let `z ∈ L`
@@ -244,7 +91,7 @@ private theorem valuation_apply_algebraMap_le_of_forall_algEquiv_le
       (ValuationSubring.valuation _).ne_zero_iff.2 (pow_ne_zero j hα0)
     rw [map_mul σ, map_inv₀ σ, map_mul, map_mul, map_inv₀, hσ, inv_mul_cancel_right₀ h0]
     exact hz σ
-  have hsum := congrArg (algebraMap L M) (sum_trace_mul_pow_eq hα hα0 htop z)
+  have hsum := congrArg (algebraMap L M) (TauCeti.sum_trace_mul_pow_eq hα hα0 htop z)
   have hδ : (n : M) * δ (algebraMap L M z) = δ (algebraMap L M (n * z)) := by
     rw [map_mul, _root_.map_natCast, leibniz, map_natCast, smul_zero, add_zero, smul_eq_mul]
   rw [← one_mul (W.valuation (δ _)), ← hn, ← map_mul, hδ, ← hsum, map_sum, map_sum]

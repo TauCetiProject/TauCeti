@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.GroupWithZero.Range
-public import TauCeti.FieldTheory.Kummer.RadicalSubgroup
+public import TauCeti.FieldTheory.Kummer.Radical.Subgroup
 public import TauCeti.RingTheory.Valuation.PValuation.SameRank
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra

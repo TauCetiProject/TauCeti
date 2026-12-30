@@ -69,6 +69,8 @@ a ring `A`, then `L` is the fraction field of the `A`-algebra they generate.
   roots of a polynomial is algebraic.
 * `TauCeti.IntermediateField.adjoin_image_eq_top_of_ringEquiv`: a ring isomorphism carrying `F`
   into `F'` carries a generating set over `F` to a generating set over `F'`.
+* `TauCeti.IntermediateField.adjoin_simple_eq_top_of_eq_sup`: if `L = E ⊔ F(d)` for intermediate
+  fields of `K / F`, then `d` generates `L` over `E`.
 * `TauCeti.IntermediateField.adjoin_range_algebraMap_eq_top_of_finrank_prime`: a subfield of
   prime index and any subfield not contained in it generate the whole field.
 * `TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top`: for a tower `K ⊆ L ⊆ M` in which
@@ -564,5 +566,22 @@ theorem adjoin_simple_eq_top_of_finrank_prime {K L : Type*} [Field K] [Field L] 
     IntermediateField.adjoin K {y} = ⊤ := by
   have := IntermediateField.isSimpleOrder_of_finrank_prime K L hp
   exact (eq_bot_or_eq_top _).resolve_left (mt IntermediateField.adjoin_simple_eq_bot_iff.mp hy)
+
+open _root_.IntermediateField in
+/-- If `L = E ⊔ F(d)` for intermediate fields of `K / F`, then `d` generates `L` over `E`. -/
+theorem adjoin_simple_eq_top_of_eq_sup {F K : Type*} [Field F] [Field K] [Algebra F K]
+    {E L : IntermediateField F K} [Algebra E L] (hEL : ∀ x : E, (algebraMap E L x : K) = x) (d : L)
+    (hL : L = E ⊔ IntermediateField.adjoin F {(d : K)}) :
+    IntermediateField.adjoin E {d} = ⊤ := by
+  have : IsScalarTower F E L := .of_algebraMap_eq fun x ↦
+    Subtype.ext (hEL (algebraMap F E x)).symm
+  have h : L ≤ lift (E⟮d⟯.restrictScalars F) := by
+    conv_lhs => rw [hL]
+    refine sup_le (fun x hx ↦ ?_) (adjoin_simple_le_iff.2 ((mem_lift d).2 ?_))
+    · have h := (mem_lift (E := E⟮d⟯.restrictScalars F) (algebraMap E L ⟨x, hx⟩)).2
+        (_root_.algebraMap_mem E⟮d⟯ _)
+      rwa [hEL] at h
+    · exact mem_adjoin_simple_self E d
+  exact eq_top_iff.2 fun x _ ↦ (mem_lift (E := E⟮d⟯.restrictScalars F) x).1 (h x.property)
 
 end TauCeti.IntermediateField

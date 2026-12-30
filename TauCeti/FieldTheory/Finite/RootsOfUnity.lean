@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RingTheory.RootsOfUnity.Finite
+import Mathlib.Algebra.Field.ZMod
 
 /-!
 # Roots of unity of order dividing `q - 1` in a finite field
@@ -25,6 +26,8 @@ Mathlib has the case `d = p - 1` of the prime field `ZMod p`, as the instance
   enough roots of unity of every order dividing `q - 1`.
 * `TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one`: hence a primitive `d`-th root of unity
   for every such `d`.
+* `TauCeti.exists_isPrimitiveRoot_of_dvd_char_sub_one`: a commutative ring of prime characteristic
+  `p` contains a primitive `d`-th root of unity for every `d ∣ p - 1`.
 -/
 
 public section
@@ -48,5 +51,13 @@ theorem exists_isPrimitiveRoot_of_dvd_natCard_sub_one (hd : d ∣ Nat.card F - 1
     ∃ ζ : F, IsPrimitiveRoot ζ d :=
   have := hasEnoughRootsOfUnity_of_dvd_natCard_sub_one hd
   HasEnoughRootsOfUnity.exists_isPrimitiveRoot F d
+
+/-- **A commutative ring of prime characteristic `p` contains a primitive `d`-th root of unity for
+every `d` dividing `p - 1`**, the image of one in the prime field. -/
+theorem exists_isPrimitiveRoot_of_dvd_char_sub_one (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R]
+    [CharP R p] (hd : d ∣ p - 1) : ∃ ζ : R, IsPrimitiveRoot ζ d := by
+  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_of_dvd_natCard_sub_one (F := ZMod p) (d := d)
+    (by rwa [Nat.card_zmod])
+  exact ⟨_, hζ.map_of_injective (ZMod.castHom_injective R)⟩
 
 end TauCeti

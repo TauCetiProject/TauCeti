@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basis
 import TauCeti.RingTheory.Derivation.IntermediateField
@@ -86,8 +87,7 @@ theorem exists_fg_dlog_eq_zero {n : ℕ} {x : MilnorK F} (hx : x ∈ degree F n)
     KaehlerDifferential.exists_fg_forall_D_mem_span S.finite_toSet (Set.image_subset_iff.1 hST)
   have hle : adjoin K (S : Set F) ≤ E := adjoin_le_iff.2 fun s hs ↦ (hSE s hs).1
   refine ⟨E, hE, map (inclusion hle : _ →+* E) x, map_mem_degree _ hx', ?_, ?_⟩
-  · rw [map_map]
-    rfl
+  · rw [map_map, algebraMap_comp_inclusion]
   -- The differentials over `E` of the elements of `K(S)` lie in the span `W` of the `dt`.
   let v (t : (Subtype.val : E → F) ⁻¹' T) : Ω[E⁄K] := D K E t
   let W : Submodule E Ω[E⁄K] := Submodule.span E (Set.range v)
@@ -115,12 +115,13 @@ theorem exists_fg_dlog_eq_zero {n : ℕ} {x : MilnorK F} (hx : x ∈ degree F n)
         convert this using 1
         ext t
         exact mapSemilinear_D E.val (t : E))
+  have hval : (E.val : E →+* F) = algebraMap E F := RingHom.ext fun a ↦ by simp
   have hη0 : η = 0 := hg <| by
     rw [_root_.ExteriorAlgebra.semilinearMap_comp_apply,
       _root_.ExteriorAlgebra.semilinearMap_linearMap, map_zero]
     refine (congrArg _ hη).trans ?_
-    rw [← KaehlerDeRham.map_eq_semilinearMap, map_dlog, map_map, ← h]
-    rfl
+    rw [← KaehlerDeRham.map_eq_semilinearMap, map_dlog, map_map, hval,
+      algebraMap_comp_inclusion, h]
   rw [← hη, hη0]
   exact map_zero _
 

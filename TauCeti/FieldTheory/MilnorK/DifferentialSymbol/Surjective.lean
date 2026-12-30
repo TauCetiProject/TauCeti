@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
 import Mathlib.RingTheory.Etale.Field
+import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.Descent
 import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.LeadingTerm
 import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
 import TauCeti.FieldTheory.PrimeToClosure
@@ -33,8 +34,8 @@ of `A` lies in `k ^ p`.
 
 Suppose first that every element of `k` is a `(p - 1)`-th power. Then one subtracts differential
 symbols from a logarithmic form to lower its leading term in a basis of exact differentials. This
-is `TauCeti.MilnorK.exists_dlog_eq_of_valuation_lt_one`, for the empty set of valuation
-rings.
+is `TauCeti.MilnorK.exists_dlog_eq_and_mem_principalUnitSymbolSubgroup`, for the empty set of
+valuation rings.
 
 For general `k`, let `K` be a prime-to-`p` closure of `k` in a separable closure. Every element of
 `K` is a `(p - 1)`-th power, since `K` contains the roots of all polynomials over `K` of degree less
@@ -78,9 +79,9 @@ private theorem exists_dlog_eq_of_forall_exists_pow_eq {A k : Type*} [CommRing A
     (hω : ω ∈ KaehlerDeRham.logarithmicForms p A k n) : ∃ x ∈ degree k n, dlog A x = ω := by
   obtain ⟨ι, B, b, hB⟩ := KaehlerDifferential.exists_basis_D A k
   let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  obtain ⟨x, hx, h⟩ := exists_dlog_eq_of_valuation_lt_one hB p hroot (V := ∅)
+  obtain ⟨x, hx, h⟩ := exists_dlog_eq_and_mem_principalUnitSymbolSubgroup hB p hroot (V := ∅)
     (by simp) hω (by simp)
-  exact ⟨x, mem_degree_of_mem_principalSymbolSubgroup hx, h⟩
+  exact ⟨x, mem_degree_of_mem_principalUnitSymbolSubgroup hx, h⟩
 
 /-! ### Descent along a prime-to-`p` closure -/
 
@@ -174,25 +175,12 @@ private theorem exists_dlog_eq_of_mem_logarithmicForms {n : ℕ} {ω : ExteriorA
   -- The symbol over `K` is defined over a finite extension `E` of `F` of degree prime to `p`.
   have : Algebra.IsAlgebraic F K := hK.prop.isAlgebraic
   obtain ⟨E, _, y, hy, rfl⟩ := exists_finiteDimensional_map_algebraMap_eq F hx
-  have : Algebra.FormallyEtale E K := .of_isSeparable E K
-  have : FaithfulSMul E K :=
-    (faithfulSMul_iff_algebraMap_injective E K).2 (algebraMap E K).injective
-  have hyω : dlog A y = KaehlerDeRham.map (IsScalarTower.toAlgHom A F E) ω := by
-    apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := E) (B := K)
-    have hc : IsScalarTower.toAlgHom A E K = (IsScalarTower.toAlgHom F E K).restrictScalars A := by
-      ext; simp
-    rw [map_dlog, IsScalarTower.coe_toAlgHom, hxω, hc,
-      KaehlerDeRham.map_restrictScalars_map_toAlgHom]
-  obtain ⟨z, hz, hzω⟩ := exists_dlog_eq_finrank_nsmul hy hyω
+  obtain ⟨z, hz, hzω⟩ := exists_dlog_eq_finrank_nsmul hy (dlog_eq_map_of_dlog_map_eq_map hxω)
   -- The degree `[E : F]` is invertible modulo `p`, and `p` kills all forms.
   obtain ⟨-, hdvd⟩ := (isPNumber_compl_singleton_iff hp.out).1 (hK.prop.isPNumber_finrank E)
-  obtain ⟨u, v, huv⟩ := Nat.isCoprime_iff_coprime.2
-    ((Nat.Prime.coprime_iff_not_dvd hp.out).2 hdvd).symm
-  refine ⟨u • z, Submodule.smul_mem _ u hz, ?_⟩
-  have hpω : p • ω = 0 := by rw [← Nat.cast_smul_eq_nsmul F, CharP.cast_eq_zero, zero_smul]
-  calc dlog A (u • z) = u • (finrank F E : ℤ) • ω + v • (p : ℤ) • ω := by
-        rw [map_zsmul, hzω, natCast_zsmul, natCast_zsmul, hpω, smul_zero, add_zero]
-    _ = ω := by rw [smul_smul, smul_smul, ← add_smul, huv, one_smul]
+  obtain ⟨u, hu⟩ := exists_dlog_zsmul_eq_of_coprime p
+    ((Nat.Prime.coprime_iff_not_dvd hp.out).2 hdvd).symm hzω
+  exact ⟨u • z, Submodule.smul_mem _ u hz, hu⟩
 
 /-- **The logarithmic forms of a field are the differential symbols**: for a field `F` of
 characteristic `p` over any base ring, the closed `n`-forms whose cohomology class is fixed by the

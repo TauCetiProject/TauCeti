@@ -16,7 +16,8 @@ algebra homomorphisms, to the inclusion along the composite inequality
 pointwise `IntermediateField.inclusion_inclusion`, as `Set.inclusion_comp_inclusion` and
 `Submodule.inclusion_comp_inclusion` are for sets and submodules. Composing with the embedding of
 the larger field gives the embedding of the smaller one (`IntermediateField.val_comp_inclusion`), as
-`Subalgebra.val_comp_inclusion` states for subalgebras.
+`Subalgebra.val_comp_inclusion` states for subalgebras, and the same holds for the structure maps
+(`IntermediateField.algebraMap_comp_inclusion`).
 -/
 
 public section
@@ -37,5 +38,12 @@ theorem inclusion_comp_inclusion {E F G : IntermediateField K L} (hEF : E ≤ F)
 theorem val_comp_inclusion {E F : IntermediateField K L} (h : E ≤ F) :
     F.val.comp (inclusion h) = E.val :=
   AlgHom.ext (coe_inclusion h)
+
+/-- For `E ≤ F`, the structure map of `F` restricts to that of `E`. This is
+`IntermediateField.val_comp_inclusion` for ring homomorphisms. -/
+@[simp]
+theorem algebraMap_comp_inclusion {E F : IntermediateField K L} (h : E ≤ F) :
+    (algebraMap F L).comp (inclusion h : E →+* F) = algebraMap E L :=
+  RingHom.ext (coe_inclusion h)
 
 end IntermediateField
