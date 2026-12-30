@@ -126,7 +126,7 @@ theorem finite_basepointDivisor_intersections_of_isPreconnected (z : α) (hU : I
 
 /-- For a curve continuous on a preconnected set `U`, with analytic chart coordinates there, all but
 finitely many basepoints `z` have a divisor meeting the curve at only finitely many parameters of a
-compact subset of `U`. The exceptional basepoints lie on every point of the curve over `U`. -/
+compact subset of `U`. -/
 theorem finite_setOf_infinite_basepointDivisor_intersections (hU : IsPreconnected U)
     (hK : IsCompact K) (hKU : K ⊆ U) (hf : ∀ w ∈ U, ContinuousAt f w)
     (ha : ∀ w ∈ U, AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w) :
