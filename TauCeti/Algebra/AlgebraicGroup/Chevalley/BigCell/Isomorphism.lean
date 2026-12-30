@@ -49,6 +49,8 @@ coordinates are images of units too. These preimages define an inverse of `φ`.
 * `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`: over every
   commutative ring, a point lies in the big cell exactly when its leading weight-block minors are
   units.
+* `ChevalleyDatum.mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct`: equivalently, when the
+  product of these minors is a unit.
 * `ChevalleyDatum.bigCellMulEquiv`: over every commutative ring, multiplication is a bijection from
   `U⁻(A) × T(A) × U(A)` onto these points, so the factorization is unique.
 * `ChevalleyDatum.map_mem_range_bigCellMul_iff_of_isLocalHom`: a local homomorphism of
@@ -301,6 +303,17 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {A : Type*}
   have hf := (D.existsUnique_comp_bigCellParametrization_iff f).mp
     ⟨_, hcomp, fun _ h => D.comp_bigCellParametrization_injective (h.trans hcomp.symm)⟩
   rwa [Equiv.apply_symm_apply] at hf
+
+/-- Over every commutative ring, a point of a Chevalley group lies in the big cell exactly when the
+product of its leading weight-block minors is a unit. -/
+theorem mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct {A : Type*} [CommRing A]
+    {g : D.points A} :
+    g ∈ Set.range (D.bigCellMul A) ↔
+      IsUnit (Matrix.leadingBlockMinorProduct (orderedWeightBlock (t.weightDegree ht) D.weight)
+        ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A)) := by
+  rw [Matrix.isUnit_leadingBlockMinorProduct_iff,
+    mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp,
+    (orderedWeightBlock_surjective (t.weightDegree ht) D.weight).forall]
 
 /-- **The points of the big cell.** Over every commutative ring, multiplication is a bijection from
 `U⁻(A) × T(A) × U(A)` onto the points with unit leading weight-block minors. -/
