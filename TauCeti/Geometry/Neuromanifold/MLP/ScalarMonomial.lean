@@ -1,0 +1,348 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Fin.VecNotation
+public import TauCeti.Geometry.Neuromanifold.MLP.Symmetry
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Analysis.Real.Sqrt
+
+/-!
+# The scalar monomial network and its identifiability
+
+The bias-free monomial MLP with widths `(1, 1, 1)` and hidden activation `t ↦ t ^ r`,
+`MLPSpec.scalarMonomial r`, has a hidden weight `u` and an output weight `v`, read off its two
+`1 × 1` weight matrices by `MLPSpec.scalarMonomialWeightsEquiv`. It realizes `x ↦ v (u x) ^ r`
+(`MLPSpec.realizeWeights_scalarMonomial`), so two weight pairs realize the same function exactly
+when `v' u' ^ r = v u ^ r` (`MLPSpec.realizeWeights_scalarMonomial_eq_iff`).
+
+The hidden layer has a single neuron, so its only permutation is the identity, and its
+hidden-neuron symmetries are the rescalings `(u, v) ↦ (c u, c⁻ʳ v)` by units `c`
+(`MLPSpec.scaleHidden_scalarMonomial`, `MLPSpec.hiddenSymmetrySetoid_scalarMonomial_iff`). These
+always preserve the realized function (`MLPSpec.hiddenSymmetrySetoid_le_parameterSetoid`); the
+results here say when the converse holds, that is, when a parameter is identifiable modulo
+these symmetries in the sense of `IdentifiableAt`.
+
+* For `r ≠ 0`, weights `(u, v)` with `u` and `v` units are identifiable
+  (`MLPSpec.identifiableAt_scalarMonomial_of_isUnit`): the fibre through `(u, v)` is its symmetry
+  class.
+* If `u` is not a unit, or if `v = 0` over a nontrivial semiring, identifiability fails
+  (`MLPSpec.not_identifiableAt_scalarMonomial_of_not_isUnit`,
+  `MLPSpec.not_identifiableAt_scalarMonomial_mk_zero`): rescaling cannot change whether `u`
+  is a unit, nor turn a unit `u` into `0`, but the fibre contains `(1, v uʳ)`, respectively
+  `(0, 0)`.
+* Over a semifield, for `r ≠ 0`, the weights `(u, v)` are identifiable exactly when `u ≠ 0` and
+  `v ≠ 0` (`MLPSpec.identifiableAt_scalarMonomial_iff`).
+
+For the squaring network, `r = 2`, over `ℝ`: the fibre through `(1, 1)` is
+`{(a, a⁻²) | a ≠ 0}` (`MLPSpec.fiber_realizeWeights_scalarMonomial_one_one`, for any `r ≠ 0`
+over a semifield), which is the symmetry class of `(1, 1)`. The fibre of the zero function is
+`{u = 0} ∪ {v = 0}` (`MLPSpec.fiber_zero_scalarMonomial`), while the symmetry class of `(0, 1)`
+is only `{(0, t) | t > 0}` (`MLPSpec.setOf_hiddenSymmetrySetoid_scalarMonomial_two_zero_one`).
+So hidden-neuron symmetries do not account for every fibre, even for this smallest network.
+
+The networks are the monomial networks of Finkel–Rodriguez–Wu–Yahl, and the symmetries are those
+of their Lemma 4 and equation (6).
+
+## References
+
+* Bella Finkel, Jose Israel Rodriguez, Chenxi Wu, and Thomas Yahl, *Activation degree
+  thresholds and expressiveness of polynomial neural networks*,
+  [arXiv:2408.04569v4](https://arxiv.org/abs/2408.04569v4), Definition 1, Lemma 4 and
+  equation (6).
+-/
+
+public section
+
+namespace TauCeti.Neuromanifold
+
+namespace MLPSpec
+
+variable {K : Type*}
+
+section Network
+
+variable [Monoid K]
+
+/-- The bias-free scalar monomial network: the MLP specification with widths `(1, 1, 1)` whose
+hidden layer applies `t ↦ t ^ r`. It is `MLPSpec.monomial ![1, 1, 1] ![r]`; the width field is
+explicit so that dependent parameter and input types reduce. -/
+abbrev scalarMonomial (r : ℕ) : MLPSpec K 2 :=
+  let widths := ![1, 1, 1]
+  { monomial widths ![r] with width := widths }
+
+/-- The scalar monomial network is the monomial specification with widths `(1, 1, 1)` and
+exponent `r`. -/
+theorem scalarMonomial_eq_monomial (r : ℕ) :
+    (scalarMonomial r : MLPSpec K 2) = monomial ![1, 1, 1] ![r] := by
+  apply MLPSpec.ext
+  · exact (monomial_width ![1, 1, 1] ![r]).symm
+  · rfl
+
+variable (K) in
+/-- The weights of the scalar monomial network: two `1 × 1` matrices, read as the hidden weight
+`u` and the output weight `v`. -/
+def scalarMonomialWeightsEquiv (r : ℕ) : (scalarMonomial r : MLPSpec K 2).Weights ≃ K × K :=
+  (piFinTwoEquiv _).trans <| Equiv.prodCongr
+    ((Equiv.funUnique (Fin 1) (Fin 1 → K)).trans (Equiv.funUnique (Fin 1) K))
+    ((Equiv.funUnique (Fin 1) (Fin 1 → K)).trans (Equiv.funUnique (Fin 1) K))
+
+/-- The weight equivalence reads the hidden and output weights off the two matrices. -/
+@[simp] theorem scalarMonomialWeightsEquiv_apply (r : ℕ)
+    (w : (scalarMonomial r : MLPSpec K 2).Weights) :
+    scalarMonomialWeightsEquiv K r w =
+      (w 0 (0 : Fin 1) (0 : Fin 1), w 1 (0 : Fin 1) (0 : Fin 1)) :=
+  (rfl)
+
+/-- The inverse of the weight equivalence puts `u` in the hidden weight matrix. -/
+@[simp] theorem scalarMonomialWeightsEquiv_symm_apply_zero (r : ℕ) (u v : K)
+    (i : Fin ((scalarMonomial r : MLPSpec K 2).width 1))
+    (j : Fin ((scalarMonomial r : MLPSpec K 2).width 0)) :
+    (scalarMonomialWeightsEquiv K r).symm (u, v) 0 i j = u := (rfl)
+
+/-- The inverse of the weight equivalence puts `v` in the output weight matrix. -/
+@[simp] theorem scalarMonomialWeightsEquiv_symm_apply_one (r : ℕ) (u v : K)
+    (i : Fin ((scalarMonomial r : MLPSpec K 2).width 2))
+    (j : Fin ((scalarMonomial r : MLPSpec K 2).width 1)) :
+    (scalarMonomialWeightsEquiv K r).symm (u, v) 1 i j = v := (rfl)
+
+end Network
+
+section Realization
+
+variable [Semiring K]
+
+/-- The scalar monomial network with hidden weight `u` and output weight `v` realizes
+`x ↦ v (u x) ^ r`. -/
+@[simp] theorem realizeWeights_scalarMonomial (r : ℕ) (u v : K) :
+    (scalarMonomial r : MLPSpec K 2).realizeWeights
+        ((scalarMonomialWeightsEquiv K r).symm (u, v)) =
+      fun (x : Fin 1 → K) (_ : Fin 1) => v * (u * x 0) ^ r := by
+  -- The widths `![1, 1, 1]` reduce to `1` only by unfolding `Matrix.vecCons`, which `simp` does
+  -- not do, so the one-term sums over `Fin (width i)` are closed by `Fin.sum_univ_one` up to
+  -- that unfolding.
+  funext x i
+  rw [realizeWeights_succ]
+  have h : (scalarMonomial r : MLPSpec K 2).evalPrefix
+      ((scalarMonomial r).zeroBias ((scalarMonomialWeightsEquiv K r).symm (u, v))) x
+      (Fin.last 1).castSucc = fun (_ : Fin 1) => (u * x (0 : Fin 1)) ^ r := by
+    refine (evalPrefix_succ _ _ x 0).trans (funext fun j => ?_)
+    rw [layerActivation_of_lt _ _ (by decide)]
+    simp only [Matrix.mulVec, dotProduct, Fin.castSucc_zero, Fin.succ_zero_eq_one, zeroBias_apply,
+      evalPrefix_zero, Pi.zero_apply, add_zero, monomial_activation, Matrix.cons_val_fin_one]
+    exact congrArg (fun t : K => t ^ r) (Fin.sum_univ_one _)
+  rw [h]
+  simp only [Matrix.mulVec, dotProduct]
+  exact Fin.sum_univ_one (fun _ : Fin 1 => v * (u * x (0 : Fin 1)) ^ r)
+
+end Realization
+
+section Commutative
+
+variable [CommSemiring K]
+
+/-- Two weight pairs of the scalar monomial network realize the same function exactly when
+`v' u' ^ r = v u ^ r`. -/
+theorem realizeWeights_scalarMonomial_eq_iff (r : ℕ) (u v u' v' : K) :
+    (scalarMonomial r : MLPSpec K 2).realizeWeights
+        ((scalarMonomialWeightsEquiv K r).symm (u', v')) =
+        (scalarMonomial r).realizeWeights ((scalarMonomialWeightsEquiv K r).symm (u, v)) ↔
+      v' * u' ^ r = v * u ^ r := by
+  rw [realizeWeights_scalarMonomial, realizeWeights_scalarMonomial]
+  refine ⟨fun h => by simpa using congrFun (congrFun h fun _ => 1) 0, fun h => ?_⟩
+  funext x i
+  rw [mul_pow, mul_pow, ← mul_assoc, ← mul_assoc, h]
+
+/-- Rescaling the hidden neuron of the scalar monomial network by a unit `c`, compensating with
+exponent `e`, sends the weights `(u, v)` to `(c u, v c⁻ᵉ)`. -/
+@[simp] theorem scaleHidden_scalarMonomial (r e : ℕ) (c : Kˣ) (u v : K) :
+    (scalarMonomial r : MLPSpec K 2).scaleHidden 0 e (fun _ : Fin 1 => c)
+        ((scalarMonomialWeightsEquiv K r).symm (u, v)) =
+      (scalarMonomialWeightsEquiv K r).symm (c * u, v * ((c⁻¹ ^ e : Kˣ) : K)) := by
+  apply (scalarMonomialWeightsEquiv K r).injective
+  rw [Equiv.apply_symm_apply, scalarMonomialWeightsEquiv_apply]
+  have h0 := scaleHidden_apply_castSucc (scalarMonomial r : MLPSpec K 2) 0 e (fun _ => c)
+    ((scalarMonomialWeightsEquiv K r).symm (u, v))
+  have h1 := scaleHidden_apply_succ (scalarMonomial r : MLPSpec K 2) 0 e (fun _ => c)
+    ((scalarMonomialWeightsEquiv K r).symm (u, v))
+  simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one] at h0 h1
+  refine Prod.ext ((congrFun (congrFun h0 (0 : Fin 1)) (0 : Fin 1)).trans ?_)
+    ((congrFun (congrFun h1 (0 : Fin 1)) (0 : Fin 1)).trans ?_)
+  exacts [Matrix.diagonal_mul _ _ _ _, Matrix.mul_diagonal _ _ _ _]
+
+/-- Two weight pairs of the scalar monomial network are related by hidden-neuron symmetries with
+exponent `e 0` exactly when one is the rescaling `(c u, v c⁻ᵉ⁽⁰⁾)` of the other by a unit `c`:
+the only permutation of a single hidden neuron is the identity. -/
+theorem hiddenSymmetrySetoid_scalarMonomial_iff (r : ℕ) (e : Fin 1 → ℕ) (u v u' v' : K) :
+    (scalarMonomial r : MLPSpec K 2).hiddenSymmetrySetoid e
+        ((scalarMonomialWeightsEquiv K r).symm (u', v'))
+        ((scalarMonomialWeightsEquiv K r).symm (u, v)) ↔
+      ∃ c : Kˣ, u' = c * u ∧ v' = v * ((c⁻¹ ^ e 0 : Kˣ) : K) := by
+  -- The rescalings `(u, v) ↦ (c u, v c⁻ᵉ)` form an equivalence relation on `K × K`.
+  let s : Setoid (K × K) :=
+    { r := fun p' p => ∃ c : Kˣ, p'.1 = c * p.1 ∧ p'.2 = p.2 * ((c⁻¹ ^ e 0 : Kˣ) : K)
+      iseqv :=
+        { refl := fun p => ⟨1, by simp, by simp⟩
+          symm := fun {p' p} ⟨c, h₁, h₂⟩ => ⟨c⁻¹, by simp [h₁], by
+            simp [h₂, mul_assoc, ← Units.val_mul, ← mul_pow]⟩
+          trans := fun {p'' p' p} ⟨c, h₁, h₂⟩ ⟨d, h₃, h₄⟩ => ⟨c * d, by
+            rw [h₁, h₃, Units.val_mul, mul_assoc], by
+            rw [h₂, h₄, mul_assoc, ← Units.val_mul, ← mul_pow, mul_inv_rev]⟩ } }
+  constructor
+  · intro h
+    have hle : (scalarMonomial r : MLPSpec K 2).hiddenSymmetrySetoid e ≤
+        s.comap (scalarMonomialWeightsEquiv K r) := by
+      refine (hiddenSymmetrySetoid_le_iff _ _).2 ⟨fun i σ w => ?_, fun i c w => ?_⟩ <;>
+        obtain rfl : i = 0 := Subsingleton.elim _ _
+      · -- A permutation of a single hidden neuron is the identity.
+        obtain rfl : σ = 1 := Equiv.ext fun j => Subsingleton.elim (α := Fin 1) _ _
+        rw [permuteHidden_one]
+      · rw [show c = fun _ : Fin 1 => c (0 : Fin 1) from funext fun j => by
+          rw [Subsingleton.elim (α := Fin 1) j 0]]
+        obtain ⟨⟨u, v⟩, rfl⟩ := (scalarMonomialWeightsEquiv K r).symm.surjective w
+        rw [scaleHidden_scalarMonomial, Setoid.comap_rel, Equiv.apply_symm_apply,
+          Equiv.apply_symm_apply]
+        exact s.iseqv.symm ⟨c (0 : Fin 1), rfl, rfl⟩
+    have h' := hle h
+    rwa [Setoid.comap_rel, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h'
+  · rintro ⟨c, rfl, rfl⟩
+    rw [← scaleHidden_scalarMonomial]
+    exact ((scalarMonomial r).hiddenSymmetrySetoid e).iseqv.symm
+      (hiddenSymmetrySetoid_scaleHidden _ e 0 (fun _ => c) _)
+
+/-! ### Identifiability modulo hidden-neuron symmetries -/
+
+/-- For `r ≠ 0`, the scalar monomial network is identifiable modulo hidden-neuron symmetries at
+weights `(u, v)` with `u` and `v` units: every pair realizing `x ↦ v (u x) ^ r` is a rescaling
+`(c u, c⁻ʳ v)`. -/
+theorem identifiableAt_scalarMonomial_of_isUnit {r : ℕ} (hr : r ≠ 0) {u v : K} (hu : IsUnit u)
+    (hv : IsUnit v) :
+    IdentifiableAt (scalarMonomial r : MLPSpec K 2).realizeWeights
+      ((scalarMonomial r).hiddenSymmetrySetoid ![r])
+      ((scalarMonomialWeightsEquiv K r).symm (u, v)) := by
+  refine (identifiableAt_iff_fiber_subset
+    (hiddenSymmetrySetoid_le_parameterSetoid (scalarMonomial r : MLPSpec K 2)
+      (monomial_activation ![1, 1, 1] ![r]))).2 fun w hw => ?_
+  obtain ⟨⟨u', v'⟩, rfl⟩ := (scalarMonomialWeightsEquiv K r).symm.surjective w
+  have h := (realizeWeights_scalarMonomial_eq_iff r u v u' v').1 ((mem_fiber _ _ _).1 hw)
+  rw [Set.mem_ofPred_eq, hiddenSymmetrySetoid_scalarMonomial_iff]
+  -- `v' u'ʳ = v uʳ` is a unit, so `u'` is a unit, and `c = u' u⁻¹` relates the two weights.
+  have hu' : IsUnit u' :=
+    (isUnit_pow_iff hr).1 (isUnit_of_mul_isUnit_right (h ▸ hv.mul (hu.pow r)))
+  obtain ⟨a, rfl⟩ := hu
+  obtain ⟨b, rfl⟩ := hu'
+  refine ⟨b * a⁻¹, by simp, ?_⟩
+  rw [← (b ^ r).mul_left_inj, Units.val_pow_eq_pow_val, h]
+  simp only [mul_inv_rev, inv_inv, Units.val_pow_eq_pow_val, Units.val_mul, mul_pow, mul_assoc,
+    Matrix.cons_val_fin_one]
+  rw [← mul_pow, Units.inv_mul, one_pow, mul_one]
+
+/-- If the hidden weight `u` is not a unit, the scalar monomial network is not identifiable
+modulo hidden-neuron symmetries at `(u, v)`: the weights `(1, v uʳ)` realize the same function
+but are not a rescaling of `(u, v)`. -/
+theorem not_identifiableAt_scalarMonomial_of_not_isUnit (r : ℕ) {u : K} (hu : ¬IsUnit u)
+    (v : K) :
+    ¬IdentifiableAt (scalarMonomial r : MLPSpec K 2).realizeWeights
+      ((scalarMonomial r).hiddenSymmetrySetoid ![r])
+      ((scalarMonomialWeightsEquiv K r).symm (u, v)) := by
+  intro h
+  -- The weights `(1, v uʳ)` realize the same function, but no unit rescales `u` to `1`.
+  obtain ⟨c, hc, -⟩ := (hiddenSymmetrySetoid_scalarMonomial_iff r ![r] u v 1 (v * u ^ r)).1
+    ((identifiableAt_iff.1 h _).1 ((realizeWeights_scalarMonomial_eq_iff r u v 1 _).2 (by simp)))
+  exact hu (IsUnit.of_mul_eq_one_right _ hc.symm)
+
+/-- Over a nontrivial semiring, the scalar monomial network is not identifiable modulo
+hidden-neuron symmetries at weights `(u, 0)` with zero output weight. -/
+theorem not_identifiableAt_scalarMonomial_mk_zero [Nontrivial K] (r : ℕ) (u : K) :
+    ¬IdentifiableAt (scalarMonomial r : MLPSpec K 2).realizeWeights
+      ((scalarMonomial r).hiddenSymmetrySetoid ![r])
+      ((scalarMonomialWeightsEquiv K r).symm (u, 0)) := by
+  by_cases hu : IsUnit u
+  · intro h
+    -- The zero weights realize the zero function too, but no unit rescales `u` to `0`.
+    obtain ⟨c, hc, -⟩ := (hiddenSymmetrySetoid_scalarMonomial_iff r ![r] u 0 0 0).1
+      ((identifiableAt_iff.1 h _).1 ((realizeWeights_scalarMonomial_eq_iff r u 0 0 0).2 (by simp)))
+    exact hu.ne_zero (by simpa using hc.symm)
+  · exact not_identifiableAt_scalarMonomial_of_not_isUnit r hu 0
+
+end Commutative
+
+section Semifield
+
+variable [Semifield K]
+
+/-- Over a semifield, for `r ≠ 0`, the scalar monomial network is identifiable modulo
+hidden-neuron symmetries at `(u, v)` exactly when both weights are nonzero. -/
+theorem identifiableAt_scalarMonomial_iff {r : ℕ} (hr : r ≠ 0) (u v : K) :
+    IdentifiableAt (scalarMonomial r : MLPSpec K 2).realizeWeights
+        ((scalarMonomial r).hiddenSymmetrySetoid ![r])
+        ((scalarMonomialWeightsEquiv K r).symm (u, v)) ↔
+      u ≠ 0 ∧ v ≠ 0 := by
+  refine ⟨fun h => ⟨fun hu => ?_, fun hv => ?_⟩, fun ⟨hu, hv⟩ =>
+    identifiableAt_scalarMonomial_of_isUnit hr hu.isUnit hv.isUnit⟩
+  · exact not_identifiableAt_scalarMonomial_of_not_isUnit r (hu ▸ not_isUnit_zero) v h
+  · exact not_identifiableAt_scalarMonomial_mk_zero r u (hv ▸ h)
+
+/-- Over a semifield, for `r ≠ 0`, the fibre of the function `x ↦ x ^ r` realized by the
+weights `(1, 1)` is `{(a, a⁻ʳ) | a ≠ 0}`. -/
+theorem fiber_realizeWeights_scalarMonomial_one_one {r : ℕ} (hr : r ≠ 0) :
+    fiber (scalarMonomial r : MLPSpec K 2).realizeWeights
+        ((scalarMonomial r).realizeWeights ((scalarMonomialWeightsEquiv K r).symm (1, 1))) =
+      scalarMonomialWeightsEquiv K r ⁻¹' {p | p.1 ≠ 0 ∧ p.2 = p.1⁻¹ ^ r} := by
+  ext w
+  obtain ⟨⟨u, v⟩, rfl⟩ := (scalarMonomialWeightsEquiv K r).symm.surjective w
+  rw [mem_fiber, realizeWeights_scalarMonomial_eq_iff, one_pow, mul_one, Set.mem_preimage,
+    Equiv.apply_symm_apply, Set.mem_ofPred_eq]
+  dsimp only
+  refine ⟨fun h => ?_, fun ⟨hu, hv⟩ => by rw [hv, inv_pow, inv_mul_cancel₀ (pow_ne_zero r hu)]⟩
+  have hu : u ≠ 0 := by
+    rintro rfl
+    simp [zero_pow hr] at h
+  exact ⟨hu, by rw [inv_pow, eq_inv_of_mul_eq_one_left h]⟩
+
+end Semifield
+
+section Zero
+
+variable [CommSemiring K] [NoZeroDivisors K]
+
+/-- Without zero divisors, for `r ≠ 0`, the fibre of the zero function consists of the weights
+`(u, v)` with `u = 0` or `v = 0`. -/
+theorem fiber_zero_scalarMonomial {r : ℕ} (hr : r ≠ 0) :
+    fiber (scalarMonomial r : MLPSpec K 2).realizeWeights 0 =
+      scalarMonomialWeightsEquiv K r ⁻¹' {p | p.1 = 0 ∨ p.2 = 0} := by
+  ext w
+  obtain ⟨⟨u, v⟩, rfl⟩ := (scalarMonomialWeightsEquiv K r).symm.surjective w
+  have h0 : (0 : (Fin ((scalarMonomial r : MLPSpec K 2).width 0) → K) →
+      Fin ((scalarMonomial r : MLPSpec K 2).width 2) → K) =
+      (scalarMonomial r).realizeWeights ((scalarMonomialWeightsEquiv K r).symm (0, 0)) := by
+    rw [realizeWeights_scalarMonomial]
+    funext x _
+    simp
+  rw [mem_fiber, h0, realizeWeights_scalarMonomial_eq_iff, Set.mem_preimage,
+    Equiv.apply_symm_apply, Set.mem_ofPred_eq, zero_mul, mul_eq_zero, pow_eq_zero_iff hr, or_comm]
+
+end Zero
+
+/-- Over `ℝ`, the hidden-neuron symmetry class of the weights `(0, 1)` of the squaring network
+`x ↦ v (u x)²` is `{(0, t) | t > 0}`, although the fibre through `(0, 1)` is
+`{u = 0} ∪ {v = 0}` (`fiber_zero_scalarMonomial`). -/
+theorem setOf_hiddenSymmetrySetoid_scalarMonomial_two_zero_one :
+    {w | (scalarMonomial 2 : MLPSpec ℝ 2).hiddenSymmetrySetoid ![2] w
+        ((scalarMonomialWeightsEquiv ℝ 2).symm (0, 1))} =
+      scalarMonomialWeightsEquiv ℝ 2 ⁻¹' ({0} ×ˢ Set.Ioi 0) := by
+  ext w
+  obtain ⟨⟨u, v⟩, rfl⟩ := (scalarMonomialWeightsEquiv ℝ 2).symm.surjective w
+  rw [Set.mem_ofPred_eq, hiddenSymmetrySetoid_scalarMonomial_iff, Set.mem_preimage,
+    Equiv.apply_symm_apply, Set.mem_prod, Set.mem_singleton_iff, Set.mem_Ioi]
+  simp only [mul_zero, one_mul, Matrix.cons_val_fin_one, Units.val_pow_eq_pow_val]
+  refine ⟨fun ⟨c, hu, hv⟩ => ⟨hu, hv ▸ sq_pos_of_ne_zero c⁻¹.ne_zero⟩, fun ⟨hu, hv⟩ =>
+    ⟨(Units.mk0 √v (Real.sqrt_ne_zero'.2 hv))⁻¹, hu, by simp [Real.sq_sqrt hv.le]⟩⟩
+
+end MLPSpec
+
+end TauCeti.Neuromanifold
