@@ -197,10 +197,8 @@ globally Lipschitz, and let `K` be a compact set in which all one-periodic orbit
 Suppose that the linearized operator on `W^{1,2}` of every nonstationary connecting trajectory in
 `K` is onto. Suppose also that the trajectories in `K` between different orbits in `K`, the degree
 of the second exceeding that of the first by at most two, lie in a compact set `K₀` of which `K` is
-a neighbourhood, and that, for some `2 < q < ∞`, their linearized operators on `W^{1,q}` are onto
-with kernels whose dimension is the difference of the degrees. Then the matrix counting the
-connecting trajectories in `K` between orbits of consecutive degree, modulo translation and modulo
-two, squares to zero. -/
+a neighbourhood. Then the matrix counting the connecting trajectories in `K` between orbits of
+consecutive degree, modulo translation and modulo two, squares to zero. -/
 theorem floerMatrix_mul_self_eq_zero [Fintype (ω.periodicOrbitsIn H K)] :
     ω.floerMatrix J K hH₂ * ω.floerMatrix J K hH₂ = 0 := by
   classical
