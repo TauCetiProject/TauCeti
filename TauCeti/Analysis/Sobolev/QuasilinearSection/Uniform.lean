@@ -30,7 +30,7 @@ nothing is asked of them outside `U`.
 `TauCeti.quasilinearLinearization`, whose coefficients are `A`, `∂_y A` and `∂_y G` along
 `u = w + e x`. They are superposition operators on `L^∞(μ, V)` evaluated at the class of `u`, which
 is an affine function of `x`, so they are `C^n` functions of `x`
-(`MeasureTheory.Lp.contDiffOn_superpositionTop`), and so is the linearization
+(`MeasureTheory.Lp.contDiff_superpositionTop_add_toLpTop`), and so is the linearization
 (`TauCeti.contDiffAt_quasilinearLinearization`).
 
 ## Main results
@@ -59,28 +59,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {p : ℝ≥0∞}
   {μ : Measure (ℝ × ℝ)} {X : Submodule ℝ (Lp (V × V × V) p μ)} {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)}
   {U : Set (ℝ × ℝ)} {A : ℝ × ℝ → V → V →L[ℝ] V} {G : ℝ × ℝ → V → V} {w b : ℝ × ℝ → V} {m n : ℕ}
 
-/-- A bounded family `H` that is uniformly `C^m` in the value over `U`, read along `w + e x` for a
-bounded map `w`, is a `C^m` function of `x` with values in `L^∞`. -/
-private theorem exists_contDiff_superposition_add {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] (e : X →L[ℝ] (ℝ × ℝ →ᵇ V)) (hU : ∀ᵐ z ∂μ, z ∈ U) (hw : MemLp w ∞ μ)
-    {H : ℝ × ℝ → V → W} {C : ℝ} (hc : ContinuousOn (uncurry H) (U ×ˢ univ))
-    (hC : ∀ z ∈ U, ∀ y, ‖H z y‖ ≤ C) (hu : UniformEquicontinuousOn (fun z : U ↦ H z) univ)
-    (hH : IsUniformlyContDiffOn m U univ H) :
-    ∃ Ψ : X → Lp W ∞ μ, ContDiff ℝ m Ψ ∧ ∀ x, Ψ x =ᵐ[μ] fun z ↦ H z (w z + e x z) := by
-  -- The class of `w + e x` is an affine function of `x`.
-  let E : X → Lp V ∞ μ := fun x ↦ hw.toLp w + (toLpTop μ ℝ ∘L e) x
-  have hE : ContDiff ℝ m E := contDiff_const.add (ContinuousLinearMap.contDiff _)
-  have hs (r : ℝ) : U ×ˢ ball (0 : V) r ⊆ U ×ˢ univ := prod_mono_right (subset_univ _)
-  refine ⟨fun x ↦ Lp.superpositionTop H (E x), contDiff_iff_contDiffAt.2 fun x ↦ ?_, fun x ↦ ?_⟩
-  · have hx : E x ∈ ball 0 (‖E x‖ + 1) := by simp
-    exact ((Lp.contDiffOn_superpositionTop hU (hc.mono (hs _)) (hu.mono (subset_univ _))
-      (hH.mono (subset_univ _))).contDiffAt (isOpen_ball.mem_nhds hx)).comp x hE.contDiffAt
-  · have hx : E x ∈ ball 0 (‖E x‖ + 1) := by simp
-    filter_upwards [Lp.coeFn_superpositionTop (Lp.memLp_top_superposition hU (hc.mono (hs _))
-      (fun z hz y _ ↦ hC z hz y) hx), Lp.coeFn_add (hw.toLp w) (toLpTop μ ℝ (e x)),
-      hw.coeFn_toLp, coeFn_toLpTop (𝕜 := ℝ) μ (e x)] with z h₁ h₂ h₃ h₄
-    rw [h₁, show E x z = w z + e x z from h₂.trans (by rw [Pi.add_apply, h₃, h₄])]
-
 /-- `contDiff_quasilinearSection_of_isUniformlyContDiffOn` for coefficients that are zero outside
 `U`, and bounds that hold at every point. -/
 private theorem contDiff_quasilinearSection_of_eq_zero
@@ -101,12 +79,15 @@ private theorem contDiff_quasilinearSection_of_eq_zero
   have hwt : MemLp w ∞ μ := memLp_top_of_bound hw R (hU.mono hwR)
   have hbt : MemLp b ∞ μ := memLp_top_of_bound hb _ (.of_forall hbB)
   -- The coefficients along `w + e x`, as `C^n` functions of `x` with values in `L^∞`.
-  obtain ⟨ΨA, hΨA, hΨAe⟩ := exists_contDiff_superposition_add e hU hwt hA₁.continuousOn
+  obtain ⟨hΨA, hΨAe⟩ := Lp.contDiff_superpositionTop_add_toLpTop e hwt hU hA₁.continuousOn
     (fun z _ ↦ hAC z) (hA₁.uniformEquicontinuousOn convex_univ) (hA.of_le n.le_succ)
-  obtain ⟨ΨA', hΨA', hΨA'e⟩ := exists_contDiff_superposition_add e hU hwt hA₁.continuousOn_fderiv
+  obtain ⟨hΨA', hΨA'e⟩ := Lp.contDiff_superpositionTop_add_toLpTop e hwt hU hA₁.continuousOn_fderiv
     (fun z _ ↦ hK z) hA₁.uniformEquicontinuousOn_fderiv hA'
-  obtain ⟨ΨG', hΨG', hΨG'e⟩ := exists_contDiff_superposition_add e hU hwt hG₁.continuousOn_fderiv
+  obtain ⟨hΨG', hΨG'e⟩ := Lp.contDiff_superpositionTop_add_toLpTop e hwt hU hG₁.continuousOn_fderiv
     (fun z _ ↦ hL z) hG₁.uniformEquicontinuousOn_fderiv hG'
+  set ΨA' := fun x ↦ Lp.superpositionTop (fun z ↦ fderiv ℝ (A z))
+    (hwt.toLp w + toLpTop μ ℝ (e x))
+  change ∀ x, ΨA' x =ᵐ[μ] _ at hΨA'e
   -- Pairing `∂_y A` with `b` and with the value of a jet are continuous linear operations.
   let P := (ContinuousLinearMap.flipₗᵢ ℝ V V V).toContinuousLinearEquiv.toContinuousLinearMap
     |>.holderL μ ∞ ∞ ∞
@@ -135,13 +116,13 @@ private theorem contDiff_quasilinearSection_of_eq_zero
     simp [h₁, h₂, h]
 
 /-- **The quasilinear section is `C^(n+1)` for coefficients on a punctured domain.** Let `e` give
-continuous representatives of the values of the elements of `X`, and let `U` be a measurable set
-that carries almost all of `μ`. Let the coefficients `A` and `G` be uniformly `C^(n+1)` in the value
+continuous representatives of the values of the elements of `X`, and let `U` be a set that carries
+almost all of `μ`. Let the coefficients `A` and `G` be uniformly `C^(n+1)` in the value
 over `U`, with `A` bounded on `U × V`, and let the measurable maps `w` and `b` be bounded on `U`.
 Then the quasilinear section around `(w, b)` is `C^(n+1)`. Nothing is asked of the coefficients and
 of `w`, `b` outside `U`, and `G` need not be bounded. -/
 theorem contDiff_quasilinearSection_of_isUniformlyContDiffOn
-    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z) (hUm : MeasurableSet U)
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hU : ∀ᵐ z ∂μ, z ∈ U) (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ)
     {R B C : ℝ} (hwR : ∀ z ∈ U, ‖w z‖ ≤ R) (hbB : ∀ z ∈ U, ‖b z‖ ≤ B)
     (hAC : ∀ z ∈ U, ∀ y, ‖A z y‖ ≤ C) (hA : IsUniformlyContDiffOn (n + 1) U univ A)
@@ -150,9 +131,8 @@ theorem contDiff_quasilinearSection_of_isUniformlyContDiffOn
   -- Extend the data by zero outside `U`; the section does not change.
   have hind {W : Type _} [Zero W] (f : ℝ × ℝ → W) : f =ᵐ[μ] U.indicator f := by
     filter_upwards [hU] with z hz using (indicator_of_mem hz f).symm
-  rw [quasilinearSection_congr_coeff_ae (hind A) (hind G),
-    quasilinearSection_congr_ae (Filter.EventuallyEq.refl _ w) (hind b)]
-  refine contDiff_quasilinearSection_of_eq_zero he hU hw (hb.indicator hUm) hwR (B := max B 0)
+  rw [quasilinearSection_congr_ae (hind A) (hind G) .rfl (hind b)]
+  refine contDiff_quasilinearSection_of_eq_zero he hU hw (hb.congr (hind b)) hwR (B := max B 0)
     (C := max C 0) (fun z ↦ ?_) (fun z y ↦ ?_) (fun z hz ↦ indicator_of_notMem hz A)
     (fun z hz ↦ indicator_of_notMem hz G)
     (hA.congr isOpen_univ fun z hz y _ ↦ congrFun (indicator_of_mem hz A) y)

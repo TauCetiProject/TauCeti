@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 import Mathlib.Analysis.InnerProductSpace.Convex
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence.SameEnds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
@@ -27,28 +29,30 @@ Let `F` be a finite-dimensional complex inner product space with the symplectic 
 `ω = Im ⟪·, ·⟫`. On the pair of pants `S = ℂ ∖ {0, 1}` let `K` be a perturbation which is
 `H_q(t) dt` far out on every end `q`, and `J(z, x)` compatible almost complex structures which there
 depend only on `t` and `x`. The matrix of the pair-of-pants product
-(`TauCeti.SymplecticForm.pairOfPantsMatrix`) counts Floer pairs of pants in a compact set `B`, and
-its entries are true counts if the data are *regular*: the linearized operator of every Floer pair
-of pants in `B` is onto. This file proves that regular data exist, under the standing assumptions
-of the product: smooth data, ends whose Hamiltonian vector fields are globally Lipschitz, and
-nondegenerate one-periodic orbits in `B`.
+(`TauCeti.SymplecticForm.pairOfPantsMatrix`) counts Floer pairs of pants in a compact set `B`. Its
+entries are true counts if the linearized operators of all Floer pairs of pants in `B`, and of all
+nonstationary connecting trajectories in `B` at the ends, are onto. This file achieves the first
+condition by perturbing `K` over a compact part of `S`, under the standing assumptions of the
+product: smooth data, ends whose Hamiltonian vector fields are globally Lipschitz, and nondegenerate
+one-periodic orbits in `B`. The second condition is a hypothesis on the ends, which the perturbation
+does not change. Below, `(J, K)` is called *regular for pairs of pants* if it satisfies the first.
 
 * **Density.** Let `C ⊆ S × F` be a compact set whose interior contains `{z₀} × B` for some
   `z₀ ∈ S`. Arbitrarily close to `0` in the `C^∞` topology there are functions `h` supported in `C`
-  for which `(J, K + h ds)` is regular
+  for which `(J, K + h ds)` is regular for pairs of pants
   (`frequently_nhds_zero_forall_surjective_floerConformalSobolevOperator_pairOfPants`, in the
   namespace `TauCeti.SymplecticForm`). One `h` serves for solutions with all asymptotic orbits, all
   energies and all indices.
-* **Existence.** For any nonempty open set `O ⊆ S` there is regular data `(J, K')` with the same
-  ends, where `K' - K` is smooth with compact support in `O × F`
+* **Existence.** For any nonempty open set `O ⊆ S` there are data `(J, K')` with the same ends that
+  are regular for pairs of pants, where `K' - K` is smooth with compact support in `O × F`
   (`exists_perturbation_forall_surjective_floerConformalSobolevOperator_pairOfPants`).
-* **Counts.** If the ends are regular as well, then for such a `K'` the Floer pairs of pants whose
-  asymptotic orbits have degrees `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F` are finite in number
-  (`exists_perturbation_forall_finite_image_domRestrict_floerPairsOfPantsWithEnds`).
+* **Counts.** If the ends satisfy the second condition, then for such a `K'` the Floer pairs of
+  pants whose asymptotic orbits have degrees `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F` are finite in
+  number (`exists_perturbation_forall_finite_image_domRestrict_floerPairsOfPantsWithEnds`).
 
 The ends stay fixed because a function supported in a compact subset of `S × F` vanishes beyond some
 height on every end
-(`TauCeti.SymplecticForm.exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm`).
+(`TauCeti.Floer.exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm`).
 
 **The proof.** The generic regularity theorem for conformal Floer solutions
 (`TauCeti.SymplecticForm.frequently_nhds_zero_forall_surjective_floerConformalW1pOperator`), an
@@ -61,9 +65,11 @@ countably many reference maps, for data with uniform bounds in the target.
   finite `W^{1,p}` distance from it, since both converge exponentially.
 * The index of the linearized operator depends only on the orbits, so it is bounded for each
   reference map. This decides how smooth the Floer section has to be.
-* The data are replaced by data that agree with them near `B` and are uniformly `C^n` in the target
-  for every `n` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Truncation`). This
-  changes neither the solutions in `B` nor their linearized operators.
+* The data are replaced by data that agree with them near `B`, and for which the almost complex
+  structures and the zeroth-order term of the Floer operator in the orthonormal frame are uniformly
+  `C^n` in the target for every `n`
+  (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Truncation`). This changes neither
+  the solutions in `B` nor their linearized operators.
 * The operator on `W^{1,p}`, `p > 2`, is onto if and only if the operator on `W^{1,2}` is.
 
 ## References
@@ -86,36 +92,6 @@ open TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal NNReal Manifold Distributions
 
 namespace TauCeti.SymplecticForm
-
-/-- **Perturbing over a compact part of the pair of pants keeps the ends.** Let `K` be `H_q(t) dt`
-beyond the height `T₀` on every end `q` of the pair of pants `S = ℂ ∖ {0, 1}`, and let `C` be a
-compact subset of `S × X`. Then there is a height `T₁ ≥ T₀` such that for every function `h` which
-vanishes off `C`, the perturbation `K + h ds` is `H_q(t) dt` beyond `T₁` on every end `q`. -/
-theorem exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm {X : Type*}
-    [TopologicalSpace X] {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → X → ℝ} {T₀ : ℝ}
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    {C : Set ((ℝ × ℝ) × X)} (hC : IsCompact C) (hCS : C ⊆ thricePuncturedSphereReal ×ˢ univ) :
-    ∃ T₁, T₀ ≤ T₁ ∧ ∀ h : (ℝ × ℝ) × X → ℝ, (∀ p ∉ C, h p = 0) →
-      ∀ q w x, T₁ ≤ q.endSign * (q.endCoord w).re →
-        K w x + perturbationOfComponents (fun z x ↦ h (z, x)) 0 w x =
-          H q (q.endCoord w).im x • q.endAngularForm w := by
-  have hbd (q : Puncture) : BddAbove ((fun z ↦ (positiveEndCoord q z).1) '' (Prod.fst '' C)) := by
-    refine ((hC.image continuous_fst).image_of_continuousOn fun z hz ↦ ?_).bddAbove
-    obtain ⟨p, hp, rfl⟩ := hz
-    refine (continuousAt_fst_positiveEndCoord q fun h ↦ ?_).continuousWithinAt
-    have := mem_thricePuncturedSphereReal_iff.1 (hCS hp).1
-    cases q <;> simp_all
-  choose M hM using hbd
-  refine ⟨T₀ ⊔ (Finset.univ.sup' ⟨zero, Finset.mem_univ _⟩ M + 1), le_sup_left,
-    fun h hh q w x hw ↦ ?_⟩
-  have h0 : h (Complex.equivRealProdCLM w, x) = 0 := hh _ fun hmem ↦ by
-    have h₁ := hM q (mem_image_of_mem _ (mem_image_of_mem Prod.fst hmem))
-    have h₂ := Finset.le_sup' M (Finset.mem_univ q)
-    simp only [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply] at h₁
-    linarith [le_sup_right.trans hw]
-  rw [hKH q w x (le_sup_left.trans hw), perturbationOfComponents_eq (L := 0) (by simpa using h0)
-    (by simp), add_zero]
 
 /-- Smooth functions supported in a compact subset of `S × V` perturb data on the pair of pants to
 data that are still smooth, and `H_q(t) dt` beyond a common height on every end. -/
@@ -162,8 +138,7 @@ private theorem contDiff_slice_of_contDiffOn {k : ℝ × ℝ → F → ℝ}
     (hk0 : ∀ z ∉ thricePuncturedSphereReal, k z = 0) (z : ℝ × ℝ) :
     ContDiff ℝ (⊤ : ℕ∞) (k z) := by
   by_cases hz : z ∈ thricePuncturedSphereReal
-  · exact contDiffOn_univ.1 (hk.comp (contDiff_const.prodMk contDiff_id).contDiffOn
-      fun y _ ↦ ⟨hz, mem_univ y⟩)
+  · exact contDiffOn_univ.1 (hk.uncurry_left hz)
   · rw [hk0 z hz]
     exact contDiff_const
 
@@ -282,7 +257,7 @@ private theorem frequently_nhds_zero_forall_surjective_of_truncated
     hJ'u hGd hL hG'u (fun z ↦ (hKs₀ z).differentiable (by simp)) (fun z ↦ hX (hKs₀ z))
     (fun z ↦ hX (hKt₀ z)) hwF fun i ↦
       contDiff_floerConformalSection_of_isUniformlyContDiffOn (fst_ae_eq_continuousValue hρ hp hpt)
-        hSo.measurableSet (ae_areaMeasure_mem hSo.measurableSet) hρ.isWeight.aemeasurable
+        (ae_areaMeasure_mem hSo.measurableSet) hρ.isWeight.aemeasurable
         (((hw i).continuousOn.aestronglyMeasurable hSo.measurableSet).mono_ac
           areaMeasure_absolutelyContinuous) (fun z hz ↦ hR _ (hwB i hz)) (fun z _ ↦ hC' i z)
         (fun z _ ↦ hM z) (hJu (n i + 1)) (hGu (n i + 1))
@@ -453,7 +428,7 @@ variable
 
 include hω hKH hH hB hKs hKt hJ hJc
 
-/-- **Regular data for pairs of pants exist arbitrarily close to given data.** Let `K` be a
+/-- **Data that are regular for pairs of pants exist arbitrarily close to given data.** Let `K` be a
 perturbation on the pair of pants `S = ℂ ∖ {0, 1}` which is `H_q(t) dt` beyond the height `T₀` on
 every end `q`, for one-periodic Hamiltonians `H_q` on a complex inner product space `F` with
 `ω = Im ⟪·, ·⟫`, and let `J(z, x)` be almost complex structures compatible with `ω` which beyond
@@ -463,9 +438,9 @@ one-periodic orbits in the compact set `B` are nondegenerate.
 
 Let `C ⊆ S × F` be a compact set whose interior contains `{z₀} × B` for a point `z₀ ∈ S`. Then every
 neighbourhood of `0` in the space of smooth functions supported in `C`, for the `C^∞` topology,
-contains an `h` such that the data `(J, K + h ds)` are regular: for every Floer pair of pants `u` in
-`B` for these data, of any energy, with any actions at the ends and of any index, the linearized
-operator `D_u` on `W^{1,2}` is onto. -/
+contains an `h` such that the data `(J, K + h ds)` are regular for pairs of pants: for every Floer
+pair of pants `u` in `B` for these data, of any energy, with any actions at the ends and of any
+index, the linearized operator `D_u` on `W^{1,2}` is onto. -/
 theorem frequently_nhds_zero_forall_surjective_floerConformalSobolevOperator_pairOfPants
     (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
     (hL : ∀ r, LipschitzWith (L r)
@@ -520,8 +495,8 @@ theorem frequently_nhds_zero_forall_surjective_floerConformalSobolevOperator_pai
       (continuous_iff_continuousAt.2 fun t ↦ (hy i.val r t).continuousAt) -
         (Module.finrank ℂ F : ℝ)⌉₊).mono fun h hh E a u hu ↦ ?_
   · obtain ⟨y', hy'⟩ := hJr z hz (mem_range_self y)
-    rw [← hy']
-    exact (J z y').toContinuousLinearMap_mul_self
+    simpa only [← hy', ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using
+      (J z y').toContinuousLinearMap_mul_self
   · obtain ⟨y, hyu⟩ := exists_periodicOrbitsIn_tendstoUniformly_of_mem_floerPairsOfPants hH hB hJeq₁
       hL hnd hJ hJc (hKHh h) (hKsh h) (hKth h) hu
     let i : ι := ⟨y, h, E, a, u, hu, hyu⟩
@@ -534,11 +509,11 @@ theorem frequently_nhds_zero_forall_surjective_floerConformalSobolevOperator_pai
         ⟨z₀, hz₀, hC _ (mapsTo_of_mem_floerPairsOfPants hu hz₀)⟩)
     rwa [funext₂ (hs h), funext₂ (ht h)] at this
 
-/-- **Regular pair-of-pants data exist.** Let the data `K`, `H_q`, `J`, `J_q` and `B` be as for the
-pair-of-pants product: `K` is `H_q(t) dt` and `J(z, x)` is `J_q(t, x)` beyond the height `T₀` on
-every end `q`, both are smooth on `S × F` for `S = ℂ ∖ {0, 1}`, `J` is compatible with
-`ω = Im ⟪·, ·⟫`, the suspended Hamiltonian vector fields of the `H_q` are globally Lipschitz, and
-the one-periodic orbits of the `H_q` in the compact set `B` are nondegenerate. Then for every
+/-- **Data that are regular for pairs of pants exist.** Let the data `K`, `H_q`, `J`, `J_q` and `B`
+be as for the pair-of-pants product: `K` is `H_q(t) dt` and `J(z, x)` is `J_q(t, x)` beyond the
+height `T₀` on every end `q`, both are smooth on `S × F` for `S = ℂ ∖ {0, 1}`, `J` is compatible
+with `ω = Im ⟪·, ·⟫`, the suspended Hamiltonian vector fields of the `H_q` are globally Lipschitz,
+and the one-periodic orbits of the `H_q` in the compact set `B` are nondegenerate. Then for every
 nonempty open set `O ⊆ S` there is a perturbation `K' = K + h ds`, for a smooth function `h` with
 compact support in `O × F`, which satisfies the same assumptions, with the same `H_q` and a larger
 height `T₁`, and for which the linearized operator on `W^{1,2}` of every Floer pair of pants in `B`
@@ -590,13 +565,13 @@ theorem exists_perturbation_forall_surjective_floerConformalSobolevOperator_pair
   exact ⟨_, h, T₁, fun _ _ ↦ rfl, h.contDiff, h.hasCompactSupport, h.tsupport_subset.trans hCO, hT,
     hKH', hKs', hKt', fun E a u hu ↦ by simpa using hh E a u hu⟩
 
-/-- **The entries of the pair-of-pants product are counts for a generic perturbation.** Let the data
-be as in `exists_perturbation_forall_surjective_floerConformalSobolevOperator_pairOfPants`, and
-suppose that the ends are regular: the linearized operator of every nonstationary connecting
-trajectory in `B` for `(H_q, J_q)` is surjective, for every end `q`. Then for every nonempty open
-set `O ⊆ S` there is a perturbation `K'`, equal to `K` over the complement of a compact subset of
-`O`, for which there are only finitely many Floer pairs of pants in `B` with inputs `x_0` and `x_1`
-and output `x_∞` whenever `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`. -/
+/-- **The entries of the pair-of-pants product are counts after a perturbation.** Let the data be as
+in `exists_perturbation_forall_surjective_floerConformalSobolevOperator_pairOfPants`, and suppose
+that the ends are regular: the linearized operator of every nonstationary connecting trajectory in
+`B` for `(H_q, J_q)` is surjective, for every end `q`. Then for every nonempty open set `O ⊆ S`
+there is a perturbation `K'`, equal to `K` over the complement of a compact subset of `O`, for which
+there are only finitely many Floer pairs of pants in `B` with inputs `x_0` and `x_1` and output
+`x_∞` whenever `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`. -/
 theorem exists_perturbation_forall_finite_image_domRestrict_floerPairsOfPantsWithEnds
     (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r (r.endSign * ζ.2))
     (hL : ∀ q, LipschitzWith (L q) (ω.timeDependentHamiltonianSuspension (H q)))

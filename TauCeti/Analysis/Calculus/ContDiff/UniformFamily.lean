@@ -49,7 +49,7 @@ checked and used.
   of order less than `n` are uniformly `C¹`. By `TauCeti.isUniformlyContDiffOn_succ_iff` it can be
   checked and used one derivative at a time, and `TauCeti.IsUniformlyContDiffOn.smul_of_contDiffOn`
   is the version for `C^n` families with compact support in the base. A `C^(n+1)` family whose fibre
-  derivatives of the orders `1, …, n + 1` are bounded is uniformly `C^n`
+  derivatives of the orders `1, …, n + 1` are bounded on an open convex `s` is uniformly `C^n`
   (`TauCeti.IsUniformlyContDiffOn.of_norm_iteratedFDeriv_le`). For `n ≠ 0` its members are
   `C^n` on `s` (`TauCeti.IsUniformlyContDiffOn.contDiffOn`). It is preserved by constant
   multiples (`TauCeti.IsUniformlyContDiffOn.const_smul`) and, for an open set of fibre points, it
@@ -495,41 +495,42 @@ theorem smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X
       (contDiffAt_const.prodMk contDiffAt_id)
 
 /-- **Bounded fibre derivatives make a smooth family uniformly `C^n`.** If `H` is jointly `C^(n+1)`
-on `U × V`, for an open set `U`, and its fibre derivatives of the orders `1, …, n + 1` are bounded
-on `U × V`, then `H` is uniformly `C^n` on the whole fibre: the bound on the derivative of order
-`n + 1` makes the derivatives of order `n` uniformly equicontinuous. -/
+on `U × s`, for an open set `U` and an open convex set `s` of fibre points, and its fibre
+derivatives of the orders `1, …, n + 1` are bounded on `U × s`, then `H` is uniformly `C^n` on `s`:
+the bound on the derivative of order `n + 1` makes the derivatives of order `n` uniformly
+equicontinuous. -/
 theorem of_norm_iteratedFDeriv_le {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] {U : Set X} {H : X → V → Y} {n : ℕ} (hU : IsOpen U)
-    (hH : ContDiffOn ℝ (n + 1) (uncurry H) (U ×ˢ univ))
-    (hb : ∀ k, 1 ≤ k → k ≤ n + 1 → ∃ C, ∀ z ∈ U, ∀ y, ‖iteratedFDeriv ℝ k (H z) y‖ ≤ C) :
-    IsUniformlyContDiffOn n U univ H := by
+    [NormedSpace ℝ X] {U : Set X} {s : Set V} {H : X → V → Y} {n : ℕ} (hU : IsOpen U)
+    (hs : IsOpen s) (hsc : Convex ℝ s) (hH : ContDiffOn ℝ (n + 1) (uncurry H) (U ×ˢ s))
+    (hb : ∀ k, 1 ≤ k → k ≤ n + 1 → ∃ C, ∀ z ∈ U, ∀ y ∈ s, ‖iteratedFDeriv ℝ k (H z) y‖ ≤ C) :
+    IsUniformlyContDiffOn n U s H := by
   intro k hk
-  have hopen : IsOpen (U ×ˢ (univ : Set V)) := hU.prod isOpen_univ
+  have hopen : IsOpen (U ×ˢ s) := hU.prod hs
   -- The fibre derivative of order `j ≤ k + 1` is jointly `C¹`.
-  have hj (j : ℕ) (hj : j ≤ k + 1) (q : X × V) (hq : q ∈ U ×ˢ univ) :
+  have hj (j : ℕ) (hj : j ≤ k + 1) (q : X × V) (hq : q ∈ U ×ˢ s) :
       ContDiffAt ℝ 1 (uncurry fun z ↦ iteratedFDeriv ℝ j (H z)) q :=
     (hH.contDiffAt (hopen.mem_nhds hq)).iteratedFDeriv_snd (f := H) (m := 1) (i := j)
       (by exact_mod_cast (by omega : 1 + j ≤ n + 1))
-  have hd (j : ℕ) (hj' : j ≤ k + 1) (z : X) (hz : z ∈ U) :
-      Differentiable ℝ (iteratedFDeriv ℝ j (H z)) := fun y ↦
-    ((hj j hj' (z, y) ⟨hz, mem_univ y⟩).comp y
+  have hd (j : ℕ) (hj' : j ≤ k + 1) (z : X) (hz : z ∈ U) (y : V) (hy : y ∈ s) :
+      DifferentiableAt ℝ (iteratedFDeriv ℝ j (H z)) y :=
+    ((hj j hj' (z, y) ⟨hz, hy⟩).comp y
       (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt one_ne_zero
   obtain ⟨C₁, hC₁⟩ := hb (k + 1) (by omega) (by omega)
   obtain ⟨C₂, hC₂⟩ := hb (k + 2) (by omega) (by omega)
   refine ⟨fun q hq ↦ (hj k k.le_succ q hq).continuousAt.continuousWithinAt,
-    fun z hz y _ ↦ hd k k.le_succ z hz y, fun q hq ↦ ?_, ⟨C₁.toNNReal, fun z hz y _ ↦ ?_⟩, ?_⟩
+    hd k k.le_succ, fun q hq ↦ ?_, ⟨C₁.toNNReal, fun z hz y hy ↦ ?_⟩, ?_⟩
   · exact ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) ↦ V)
       Y).continuous.continuousAt.comp (hj (k + 1) le_rfl q hq).continuousAt).continuousWithinAt
   · rw [norm_fderiv_iteratedFDeriv]
-    exact (hC₁ z hz y).trans (Real.le_coe_toNNReal C₁)
+    exact (hC₁ z hz y hy).trans (Real.le_coe_toNNReal C₁)
   · refine LipschitzOnWith.uniformEquicontinuousOn _ C₂.toNNReal fun z ↦ ?_
-    have h := (lipschitzWith_of_nnNorm_fderiv_le (𝕜 := ℝ) (hd (k + 1) le_rfl z z.property)
-      (C := C₂.toNNReal) fun y ↦ by
+    have h := hsc.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ) (hd (k + 1) le_rfl z z.property)
+      (C := C₂.toNNReal) fun y hy ↦ by
         rw [← NNReal.coe_le_coe, coe_nnNorm, norm_fderiv_iteratedFDeriv]
-        exact (hC₂ z z.property y).trans (Real.le_coe_toNNReal C₂))
+        exact (hC₂ z z.property y hy).trans (Real.le_coe_toNNReal C₂)
     rw [fderiv_iteratedFDeriv]
-    simpa using ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) ↦ V)
-      Y).isometry.lipschitzWith.comp h).lipschitzOnWith (s := univ)
+    simpa using (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) ↦ V)
+      Y).isometry.lipschitzWith.comp_lipschitzOnWith h
 
 end IsUniformlyContDiffOn
 
