@@ -18,7 +18,7 @@ summing over the factors. Tensor products of local morphisms preserve
 identities and composition.
 
 If a pair is identified with a product of pairs, each factor is included in it
-(`TauCeti.GKModule.ProductHom.compactSingle` and `TauCeti.GKModule.ProductHom.lieSingle`), and the
+(`TauCeti.GKModule.ProductHom.compactMulSingle` and `TauCeti.GKModule.ProductHom.lieSingle`), and the
 inclusions of distinct factors commute.
 
 For applications to number fields, the finite index set consists of the
@@ -75,12 +75,12 @@ variable [DecidableEq ι]
 
 /-- The inclusion of the compact group of the factor at `i`, if `p` is an isomorphism on compact
 groups. -/
-def compactSingle (hc : Function.Bijective p.compact) (i : ι) : G i →* K :=
+def compactMulSingle (hc : Function.Bijective p.compact) (i : ι) : G i →* K :=
   (MulEquiv.ofBijective p.compact hc).symm.toMonoidHom.comp (MonoidHom.mulSingle G i)
 
 @[simp]
-theorem compact_compactSingle (hc : Function.Bijective p.compact) (i : ι) (g : G i) :
-    p.compact (p.compactSingle hc i g) = Pi.mulSingle i g :=
+theorem compact_compactMulSingle (hc : Function.Bijective p.compact) (i : ι) (g : G i) :
+    p.compact (p.compactMulSingle hc i g) = Pi.mulSingle i g :=
   (MulEquiv.ofBijective p.compact hc).apply_symm_apply _
 
 /-- The inclusion of the Lie algebra of the factor at `i`, if `p` is an isomorphism on Lie
@@ -97,18 +97,18 @@ variable {p} (hc : Function.Bijective p.compact) (hl : Function.Bijective p.lie)
 
 /-- The inclusions of the factor at `i` form a morphism of pairs. -/
 theorem lieSingle_ad (i : ι) (g : G i) (X : 𝔤 i) :
-    p.lieSingle hl i (α i g X) = Ad (p.compactSingle hc i g) (p.lieSingle hl i X) := by
+    p.lieSingle hl i (α i g X) = Ad (p.compactMulSingle hc i g) (p.lieSingle hl i X) := by
   refine hl.1 (funext fun j ↦ ?_)
-  rw [p.map_ad, lie_lieSingle, lie_lieSingle, compact_compactSingle]
+  rw [p.map_ad, lie_lieSingle, lie_lieSingle, compact_compactMulSingle]
   obtain rfl | hij := eq_or_ne j i
   · simp
   · simp [hij]
 
 /-- The compact group of one factor acts trivially on the Lie algebra of another. -/
-theorem ad_compactSingle_lieSingle_of_ne {i j : ι} (hij : i ≠ j) (g : G i) (X : 𝔤 j) :
-    Ad (p.compactSingle hc i g) (p.lieSingle hl j X) = p.lieSingle hl j X := by
+theorem ad_compactMulSingle_lieSingle_of_ne {i j : ι} (hij : i ≠ j) (g : G i) (X : 𝔤 j) :
+    Ad (p.compactMulSingle hc i g) (p.lieSingle hl j X) = p.lieSingle hl j X := by
   refine hl.1 (funext fun l ↦ ?_)
-  rw [p.map_ad, lie_lieSingle, compact_compactSingle]
+  rw [p.map_ad, lie_lieSingle, compact_compactMulSingle]
   obtain rfl | hlj := eq_or_ne l j
   · simp [hij.symm]
   · simp [hlj]
@@ -120,8 +120,8 @@ theorem lie_lieSingle_lieSingle_of_ne {i j : ι} (hij : i ≠ j) (X : 𝔤 i) (Y
     LieAlgebra.Pi.lie_single_single_of_ne hij]
 
 /-- The compact groups of distinct factors commute. -/
-theorem commute_compactSingle_of_ne {i j : ι} (hij : i ≠ j) (g : G i) (h : G j) :
-    Commute (p.compactSingle hc i g) (p.compactSingle hc j h) :=
+theorem commute_compactMulSingle_of_ne {i j : ι} (hij : i ≠ j) (g : G i) (h : G j) :
+    Commute (p.compactMulSingle hc i g) (p.compactMulSingle hc j h) :=
   hc.1 <| by simpa using (Pi.mulSingle_commute hij g h).eq
 
 /-- An element of the Lie algebra is the sum of its components. -/

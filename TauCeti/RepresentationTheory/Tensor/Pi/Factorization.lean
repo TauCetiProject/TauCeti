@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Tensor.Pi.Cyclic
 public import TauCeti.RepresentationTheory.Isotypic.Pi
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -83,14 +82,18 @@ private theorem commute_asAlgebraHom (he : IsCornerFamily τ e) {i j : ι} (hij 
     (b : k[G j]) : Commute (e i) (asAlgebraHom (τ.comp (MonoidHom.mulSingle G j)) b) :=
   commute_asAlgebraHom_of_forall_commute _ (he.commute hij) b
 
+private theorem apply_asAlgebraHom_apply (he : IsCornerFamily τ e) {i j : ι} (hij : i ≠ j)
+    (b : k[G j]) (v : V) : e i (asAlgebraHom (τ.comp (MonoidHom.mulSingle G j)) b v) =
+      asAlgebraHom (τ.comp (MonoidHom.mulSingle G j)) b (e i v) := by
+  simpa only [mul_apply_eq_comp] using LinearMap.congr_fun (he.commute_asAlgebraHom hij b).eq v
+
 private theorem commute_apply (he : IsCornerFamily τ e) {i j : ι} (hij : i ≠ j) :
     Commute (e i) (e j) := by
   classical
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨a, ha⟩ := he.exists_asAlgebraHom j {v, e i v}
-  have h := LinearMap.congr_fun (he.commute_asAlgebraHom hij a) v
-  simp only [mul_apply_eq_comp] at h ⊢
-  rwa [ha v (by simp), ha (e i v) (by simp)] at h
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, ← ha v (by simp), ← ha (e i v) (by simp),
+    he.apply_asAlgebraHom_apply hij]
 
 /-- The corner algebra of the `i`-th factor. -/
 private noncomputable def cornerAlgebra (_he : IsCornerFamily τ e) (i : ι) :
@@ -124,18 +127,15 @@ private theorem apply_apply_eq_of_mem_cornerAlgebra (he : IsCornerFamily τ e) {
   rw [Module.End.smul_def, mul_apply_eq_comp]
   obtain rfl | hij := eq_or_ne j i
   · exact he.apply_apply j _
-  · have h1 := LinearMap.congr_fun (he.commute_apply hij)
-      (asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a v)
-    have h2 := LinearMap.congr_fun (he.commute_asAlgebraHom hij a) v
-    simp only [mul_apply_eq_comp] at h1 h2
-    rw [h1, h2, (hP v).1 hv]
+  · rw [← mul_apply_eq_comp, (he.commute_apply hij).eq, mul_apply_eq_comp,
+      he.apply_asAlgebraHom_apply hij, (hP v).1 hv]
 
 private theorem apply_mem_piCyclicFactor (he : IsCornerFamily τ e) {i : ι} {a : Module.End k V}
     (ha : a ∈ he.cornerAlgebra i) (v : V) : a v ∈ piCyclicFactor τ v i := by
   have key (x : V) (hx : x ∈ piCyclicFactor τ v i) (b : k[G i]) :
-      asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) b x ∈ piCyclicFactor τ v i := by
-    obtain ⟨c, rfl⟩ := mem_piCyclicFactor_iff.1 hx
-    exact mem_piCyclicFactor_iff.2 ⟨b * c, by rw [map_mul, mul_apply_eq_comp]⟩
+      asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) b x ∈ piCyclicFactor τ v i :=
+    asAlgebraHom_mem_of_forall_mem _ (piCyclicFactor τ v i).toSubmodule
+      (fun g _ h ↦ (piCyclicFactor τ v i).apply_mem_toSubmodule g h) x hx b
   refine (piCyclicFactor τ v i).toSubmodule.smul_mem_of_mem_adjoin ?_ ha
     (mem_piCyclicFactor_self τ v i)
   rintro _ ⟨a, rfl⟩ x hx
@@ -169,10 +169,12 @@ private theorem exists_apply_apply_ne_zero [Finite ι] [τ.IsIrreducible] (he : 
       rw [← h1, h2, (hK x).1 hx, map_zero]
   let S : Subrepresentation τ :=
     ⟨K, fun g _ hx ↦ apply_mem_of_forall_apply_mulSingle_mem hstab g hx⟩
-  obtain hS | hS := eq_bot_or_eq_top S
-  · exact hw (by simpa [S, hS] using (show w ∈ S from (hK w).2 h))
-  · have : u ∈ S := hS ▸ Subrepresentation.mem_top
-    exact hu (by simpa using (hK u).1 this 1)
+  have hS (x : V) : x ∈ S ↔ x ∈ K := Subrepresentation.mem_toSubmodule.symm
+  obtain hbot | htop := eq_bot_or_eq_top S
+  · have hwS := (hS w).2 ((hK w).2 h)
+    exact hw (by simpa [hbot] using hwS)
+  · have huS : u ∈ S := htop ▸ Subrepresentation.mem_top
+    exact hu (by simpa using (hK u).1 ((hS u).1 huS) 1)
 
 /-- The irreducible cyclic factors of a nonzero vector fixed by every `e i` have only scalar
 endomorphisms over an algebraically closed field, if the vectors fixed by every `e i` form a
@@ -184,38 +186,30 @@ private theorem algebraMap_intertwiningMap_piCyclicFactor_surjective [IsAlgClose
     Function.Surjective (algebraMap k (IntertwiningMap
       (piCyclicFactor τ u i).toRepresentation (piCyclicFactor τ u i).toRepresentation)) := by
   classical
-  intro T
-  -- `T` preserves the nonzero finite-dimensional space of vectors fixed by every `e j`.
-  let C := piCyclicFactor τ u i
-  let N : Submodule k C.toSubmodule := M.comap C.toSubmodule.subtype
-  have hN (x : C.toSubmodule) (hx : x ∈ N) : T.toLinearMap x ∈ N := by
+  let C := (piCyclicFactor τ u i).toRepresentation
+  let u' : (piCyclicFactor τ u i).toSubmodule := ⟨u, mem_piCyclicFactor_self τ u i⟩
+  have hu' : u' ≠ 0 := fun h ↦ hu0 congr(($h : V))
+  have hue := (hM u).1 huM
+  -- An endomorphism sends `u` to a vector fixed by every `e j`, and is determined by its value.
+  have hT (T : IntertwiningMap C C) : (T u' : V) ∈ M := by
     refine (hM _).2 fun j ↦ ?_
-    obtain ⟨a, ha⟩ := he.exists_asAlgebraHom j {(x : V), (T x : V)}
     obtain rfl | hij := eq_or_ne j i
-    · have hC (y : C.toSubmodule) : (C.toRepresentation.asAlgebraHom a y : V) =
-          asAlgebraHom (τ.comp (MonoidHom.mulSingle G j)) a y := by simp
-      have hax : C.toRepresentation.asAlgebraHom a x = x := Subtype.ext <| by
-        rw [hC, ha _ (by simp)]
-        exact (hM _).1 hx j
-      have h := congrArg Subtype.val (T.apply_asAlgebraHom a x)
-      rw [hax, hC, ha _ (by simp)] at h
+    · obtain ⟨a, ha⟩ := he.exists_asAlgebraHom j {u, (T u' : V)}
+      have hC (y : (piCyclicFactor τ u j).toSubmodule) : (C.asAlgebraHom a y : V) =
+          asAlgebraHom (τ.comp (MonoidHom.mulSingle G j)) a y := by simp [C]
+      have hau : C.asAlgebraHom a u' = u' := Subtype.ext <| by
+        rw [hC, ha _ (by simp [u']), hue]
+      have h := congrArg Subtype.val (T.apply_asAlgebraHom a u')
+      rw [hau, hC, ha _ (by simp)] at h
       exact h.symm
-    · obtain ⟨c, hc⟩ := mem_piCyclicFactor_iff.1 (T x).property
-      have h := LinearMap.congr_fun (he.commute_asAlgebraHom hij c) u
-      simp only [mul_apply_eq_comp] at h
-      rwa [(hM u).1 huM, hc] at h
-  have : FiniteDimensional k N := Module.Finite.of_injective
-    ((C.toSubmodule.subtype.domRestrict N).codRestrict M fun x ↦ x.property) fun x y h ↦
-      Subtype.ext (Subtype.ext congr(($h : V)))
-  have : Nontrivial N := ⟨⟨⟨⟨u, mem_piCyclicFactor_self τ u i⟩, huM⟩, 0, fun h ↦
-    hu0 congr((($h : C.toSubmodule) : V))⟩⟩
-  obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue (T.toLinearMap.restrict hN)
-  obtain ⟨x, hx⟩ := hc.exists_hasEigenvector
-  refine ⟨c, IntertwiningMap.ext <| LinearMap.ext fun v ↦ ?_⟩
-  exact (hirr.forall_apply_eq_smul_of_hasEigenvalue T.toLinearMap T.isIntertwining
-    (Module.End.hasEigenvalue_of_hasEigenvector (x := (x : C.toSubmodule))
-      ⟨Module.End.mem_eigenspace_iff.2 congr(($(hx.apply_eq_smul) : C.toSubmodule)),
-        fun h ↦ hx.2 (Subtype.ext h)⟩) v).symm
+    · obtain ⟨c, hc⟩ := mem_piCyclicFactor_iff.1 (T u').property
+      rw [← hc, he.apply_asAlgebraHom_apply hij, hue]
+  let ev : IntertwiningMap C C →ₗ[k] M := ((piCyclicFactor τ u i).toSubmodule.subtype ∘ₗ
+    (C.isotypicComponent C).subtype ∘ₗ C.evalIntertwiningMap C u').codRestrict M fun T ↦ by
+      simpa using hT T
+  have : FiniteDimensional k (IntertwiningMap C C) := Module.Finite.of_injective ev fun T T' h ↦
+    evalIntertwiningMap_injective hu' (Subtype.ext (Subtype.ext congr(($h : V))))
+  exact IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap.2
 
 /-- The cyclic factors of a suitable vector fixed by every `e i` are irreducible, and have only
 scalar endomorphisms over an algebraically closed field. -/
@@ -346,8 +340,7 @@ private theorem isCornerFamily_isotypicProjection
     (σ : ∀ i, Representation k (H i) (W i)) [∀ i, (σ i).IsIrreducible] :
     IsCornerFamily τ fun j ↦ (isotypicProjection
       ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H j)) (σ j)).toLinearMap where
-  apply_apply j v :=
-    (isotypicProjection_apply_eq_self_iff _ _).2 (isotypicProjection_apply_mem _ _ v)
+  apply_apply _ v := isotypicProjection_apply_isotypicProjection_apply _ _ v
   commute {i j} hij g := by
     let f : IntertwiningMap ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i))
         ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i)) :=
@@ -419,8 +412,8 @@ private theorem hasFiniteMultiplicities_piCyclicFactor_comp [Finite ι] [IsAlgCl
       f x ∈ isotypicComponent ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H j))
         X.toRepresentation).2 ⟨hfY x hx, fun j hj ↦ ?_⟩
     obtain ⟨c, hc⟩ := mem_piCyclicFactor_iff.1 x.property
-    have h := LinearMap.congr_fun (he.commute_asAlgebraHom hj c) u
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, hc] at h
+    have h := he.apply_asAlgebraHom_apply hj c u
+    rw [hc] at h
     exact (isotypicProjection_apply_eq_self_iff _ _).1
       (h.trans ((congrArg _ ((isotypicProjection_apply_eq_self_iff _ _).2 (hu j))).trans hc))
   exact Module.Finite.of_injective

@@ -9,8 +9,6 @@ public import TauCeti.RepresentationTheory.Pi.Restrict
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
 import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Commute
-import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Reassembling a representation of a finite product from its cyclic factors
