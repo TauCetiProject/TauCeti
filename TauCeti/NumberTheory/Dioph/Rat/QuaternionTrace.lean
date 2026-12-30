@@ -142,6 +142,15 @@ theorem quaternionTraceSet_eq_of_algEquiv (h2 : IsRegular (2 : R)) {a b c d : R}
     exact ⟨e.symm y, by simpa [QuaternionAlgebra.normForm_eq_of_algEquiv h2 e.symm] using hnorm,
       by simpa [QuaternionAlgebra.reducedTrace_eq_of_algEquiv h2 e.symm] using htr⟩
 
+/-- Over a commutative ring in which `2` is invertible, every element belongs to
+`quaternionTraceSet 1 1`. -/
+@[simp]
+theorem quaternionTraceSet_one_one [Invertible (2 : R)] :
+    quaternionTraceSet (1 : R) 1 = Set.univ := by
+  ext t
+  simp only [Set.mem_univ, iff_true, mem_quaternionTraceSet_iff_exists_coords]
+  exact ⟨⅟2 * t, ⅟2 * t, 0, 1, by rw [← mul_assoc, mul_invOf_self, one_mul], by ring⟩
+
 /-- Membership in `semilocalTraceSet` means being a sum of two elements of `quaternionTraceSet`. -/
 theorem mem_semilocalTraceSet_iff {a b x : R} :
     x ∈ semilocalTraceSet a b ↔
@@ -248,15 +257,6 @@ theorem mem_quaternionTraceSet_iff_represents [Invertible (2 : K)] {a b t : K} :
     simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul] at hv
     linear_combination -hv
-
-/-- Over a field in which `2` is invertible, every element belongs to `quaternionTraceSet 1 1`. -/
-@[simp]
-theorem quaternionTraceSet_one_one [Invertible (2 : K)] :
-    quaternionTraceSet (1 : K) 1 = Set.univ := by
-  have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
-  ext t
-  simp only [Set.mem_univ, iff_true, mem_quaternionTraceSet_iff_exists_coords]
-  refine ⟨t / 2, t / 2, 0, 1, by field_simp, by ring⟩
 
 /-- Over a field in which `2` is invertible, if the Hilbert symbol `(a, b)` is `1` (so `ℍ[K,a,b]`
 splits), then `quaternionTraceSet a b = Set.univ`. -/

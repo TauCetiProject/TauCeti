@@ -394,12 +394,12 @@ private theorem exists_not_isSquare_sq_sub_four_and_not_isSquare_sub_sq_sub_four
 /-! ### Hasse–Minkowski characterization of `S_{a,b}` over `ℚ` -/
 
 private theorem represents_weightedSumSquares_map_iff_mem_quaternionTraceSet
-    {B : Type*} [Field B] [Invertible (2 : B)] (φ : ℚ →+* B) (a b : ℚˣ) (t : ℚ) :
-    Represents (weightedSumSquares B fun i ↦ φ (![(a : ℚ), b, -((a : ℚ) * b)] i))
+    {B : Type*} [Field B] [Invertible (2 : B)] (φ : ℚ →+* B) (a b t : ℚ) :
+    Represents (weightedSumSquares B fun i ↦ φ (![a, b, -(a * b)] i))
         (φ ((t / 2) ^ 2 - 1)) ↔
       (t : B) ∈ quaternionTraceSet (a : B) b := by
   rw [mem_quaternionTraceSet_iff_represents]
-  have hw : (fun i ↦ φ (![(a : ℚ), b, -((a : ℚ) * b)] i)) = ![(a : B), b, -((a : B) * b)] := by
+  have hw : (fun i ↦ φ (![a, b, -(a * b)] i)) = ![(a : B), b, -((a : B) * b)] := by
     funext i
     fin_cases i <;> simp [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
       map_neg, map_mul, eq_ratCast]
@@ -409,13 +409,13 @@ private theorem represents_weightedSumSquares_map_iff_mem_quaternionTraceSet
 -- Use the completion's `ℚ`-algebra structure, matching
 -- `QuadraticForm.locallyRepresentsScalar_weightedSumSquares_iff_of_ringEquiv`.
 private theorem represents_padicEquiv_iff_mem_quaternionTraceSet
-    (v : HeightOneSpectrum (𝓞 ℚ)) (a b : ℚˣ) (t : ℚ) :
+    (v : HeightOneSpectrum (𝓞 ℚ)) (a b t : ℚ) :
     let _ : Algebra ℚ (v.adicCompletion ℚ) :=
       HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v
     let e := RingEquiv.ofClass (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v)
     Represents
         (weightedSumSquares ℚ_[Rat.HeightOneSpectrum.primesEquiv v] fun i ↦
-          e (algebraMap ℚ (v.adicCompletion ℚ) (![(a : ℚ), b, -((a : ℚ) * b)] i)))
+          e (algebraMap ℚ (v.adicCompletion ℚ) (![a, b, -(a * b)] i)))
         (e (algebraMap ℚ (v.adicCompletion ℚ) ((t / 2) ^ 2 - 1))) ↔
       (t : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) ∈
         quaternionTraceSet (a : ℚ_[Rat.HeightOneSpectrum.primesEquiv v]) b := by
@@ -429,11 +429,11 @@ private theorem represents_padicEquiv_iff_mem_quaternionTraceSet
 
 /-- A rational number belongs to `S_{a,b}` over `ℚ` if and only if it belongs to `S_{a,b}` over
 `ℚ_[p]` for every prime `p` and over `ℝ`. -/
-theorem mem_quaternionTraceSet_rat_iff_local (a b : ℚˣ) (t : ℚ) :
-    t ∈ quaternionTraceSet (a : ℚ) b ↔
+theorem mem_quaternionTraceSet_rat_iff_local (a b t : ℚ) :
+    t ∈ quaternionTraceSet a b ↔
       (∀ (p : ℕ) [Fact p.Prime], (t : ℚ_[p]) ∈ quaternionTraceSet (a : ℚ_[p]) b) ∧
         (t : ℝ) ∈ quaternionTraceSet (a : ℝ) b := by
-  let w : Fin 3 → ℚ := ![(a : ℚ), b, -((a : ℚ) * b)]
+  let w : Fin 3 → ℚ := ![a, b, -(a * b)]
   rw [mem_quaternionTraceSet_iff_represents, QuadraticForm.represents_iff_locallyRepresentsScalar,
     QuadraticForm.locallyRepresentsScalar_weightedSumSquares_iff_of_ringEquiv
       (fun v ↦ RingEquiv.ofClass (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v)) w]
