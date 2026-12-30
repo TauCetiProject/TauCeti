@@ -212,12 +212,16 @@ theorem negOnePow_defect [P.IsReduced] [Module.Finite ℤ N] (b : P.Base) :
       rw [MonoidHom.domRestrict_apply, map_mul, map_inv, hidx, hidx]
       simpa using hi
     exact mul_inv_eq_one.mp congr(($h1 : P.Aut))
+  have hcoweight : ((u : P.Aut) * δ).coweightMap = δ.coweightMap ∘ₗ (u : P.Aut).coweightMap :=
+    LinearMap.ext fun y ↦ by simp [Equiv.mul_eq_comp]
   have hdet := LinearMap.det_eq_neg_one_pow_of_comp_pow_eq_pow
     (f := δ.coweightMap) (u := (u : P.Aut).coweightMap) hn
-    (by rw [← Equiv.coweightMap_mul, ← Equiv.coweightMap_pow, ← Equiv.coweightMap_pow, hpow]) ?_
+    (by
+      rw [← hcoweight, ← Hom.coweightMap_pow, ← Hom.coweightMap_pow, ← Equiv.toHom_pow,
+        ← Equiv.toHom_pow, hpow]) ?_
   · have hcoe : ((u : P.Aut).coweightEquiv : N →ₗ[ℤ] N) = (u : P.Aut).coweightMap :=
       LinearMap.ext fun x ↦ Equiv.coweightEquiv_apply _ x
-    rw [← Equiv.coweightMap_mul, ← hcoe, det_coweightEquiv P b u] at hdet
+    rw [← hcoweight, ← hcoe, det_coweightEquiv P b u] at hdet
     rw [defect_def, ← hu, Int.negOnePow_sub, Int.negOnePow_def, Int.negOnePow_def]
     ext
     simpa [pow_add] using hdet.symm
@@ -229,10 +233,11 @@ theorem negOnePow_defect [P.IsReduced] [Module.Finite ℤ N] (b : P.Base) :
     rw [Equiv.coweightEquiv_inv] at hx
     refine Submodule.span_le.mpr ?_ hx
     rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_fixedSubmodule_iff, ← Equiv.coweightMap_pow,
+    rw [SetLike.mem_coe, LinearMap.mem_fixedSubmodule_iff, ← Hom.coweightMap_pow, ← Equiv.toHom_pow,
       Hom.coroot_coweightMap_apply]
     have hi : (δ ^ n : P.Aut).indexEquiv = 1 := by rw [← Equiv.indexHom_apply, hidx]
-    simp [hi, _root_.Equiv.symm_apply_eq]
+    rw [hi]
+    simp [_root_.Equiv.symm_apply_eq]
 
 /-- The parity of the defect is that of the length of the finite part. -/
 theorem intCast_defect [Module.Finite ℤ N] (b : P.Base) :

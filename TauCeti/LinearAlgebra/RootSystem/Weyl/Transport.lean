@@ -83,8 +83,9 @@ theorem _root_.RootPairing.Equiv.autCongr_reflection (e : P.Equiv Q) (i : ι) :
     e.autCongr (reflection P i) = reflection Q (e.indexEquiv i) := by
   refine RootPairing.Equiv.weightHom_injective Q (LinearEquiv.ext fun x ↦ ?_)
   obtain ⟨y, rfl⟩ := e.weightEquiv.surjective x
-  simp only [RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightEquiv_autCongr_apply,
-    RootPairing.Equiv.reflection_weightEquiv, LinearEquiv.symm_apply_apply]
+  simp only [RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightEquiv_autCongr,
+    LinearEquiv.trans_apply, RootPairing.Equiv.reflection_weightEquiv,
+    LinearEquiv.symm_apply_apply]
   exact e.weightEquiv_reflection i y
 
 /-- Conjugation carries the range of the reflections of `P` onto the range of the reflections
