@@ -136,25 +136,40 @@ theorem transfer_of_not_finiteDimensional (h : ¬FiniteDimensional F E) (n : ℕ
     transfer F E n = 0 :=
   dite_eq_right h
 
+/-- If `a` is integral over `F`, then the Milnor norm of every extension `E / F` isomorphic to
+`F(a)`, in the universe of `F`, is the simple transfer `N_{a/F}`. Here `a` may lie in an extension
+in another universe. -/
+private theorem transfer_degreeMap_algEquiv_adjoin_simple {E' : Type*} [Field E'] [Algebra F E']
+    {a : E'} (ha : IsIntegral F a) (e : F⟮a⟯ ≃ₐ[F] E) {n : ℕ} (x : degree F⟮a⟯ n) :
+    transfer F E n (degreeMap (e : F⟮a⟯ →+* E) n x) = simpleTransfer ha n x := by
+  have := adjoin.finiteDimensional ha
+  have : FiniteDimensional F E := .equiv e.toLinearEquiv
+  have h : adjoin F {b | b ∈ [e (AdjoinSimple.gen F a)]} = ⊤ := by
+    simpa using TauCeti.IntermediateField.adjoin_image_eq_top_of_ringEquiv (.id F) e.toRingEquiv
+      e.commutes (s := {AdjoinSimple.gen F a}) (by simp)
+  -- `AdjoinRoot (minpoly F a)` is by definition `F[t]/(π)`, for the minimal polynomial `π` of `a`.
+  let ψ : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] F⟮a⟯ := adjoinRootEquivAdjoin F ha
+  have hψ : ψ (Ideal.Quotient.mk _ X) = AdjoinSimple.gen F a :=
+    adjoinRootEquivAdjoin_apply_root F ha
+  rw [transfer_eq_towerTransfer h, simpleTransfer_apply,
+    towerTransfer_singleton_eq_ratFuncPlaceTransfer h (minpolyPlace ha) (ψ.trans e)
+      (congrArg e hψ), degreeMap_degreeMap]
+  refine congrArg (fun f ↦ ratFuncPlaceTransfer F n (minpolyPlace ha) (degreeMap f n x))
+    (RingHom.ext fun y ↦ ?_)
+  exact congrArg ψ.symm (e.symm_apply_apply y)
+
 /-- **The Milnor norm of `F(a) / F` is the simple transfer** `N_{a/F}`. -/
 theorem transfer_adjoin_simple {a : E} (ha : IsIntegral F a) (n : ℕ) :
-    transfer F F⟮a⟯ n = simpleTransfer ha n := by
-  have := adjoin.finiteDimensional ha
-  have h : adjoin F {b | b ∈ [AdjoinSimple.gen F a]} = ⊤ := by simp
-  rw [transfer_eq_towerTransfer h]
-  exact LinearMap.ext (towerTransfer_singleton_gen ha h)
+    transfer F F⟮a⟯ n = simpleTransfer ha n :=
+  LinearMap.ext fun x ↦ by simpa using transfer_degreeMap_algEquiv_adjoin_simple ha .refl x
 
 /-- **The Milnor norm of a simple extension is the simple transfer of every generator**: if
 `E = F(a)`, then `N_{E/F} = N_{a/F}`, where `F(a)` is identified with `E`. -/
 theorem transfer_degreeMap_adjoin_simple {a : E} (ha : IsIntegral F a) (h : F⟮a⟯ = ⊤) {n : ℕ}
     (x : degree F⟮a⟯ n) :
-    transfer F E n (degreeMap (algebraMap F⟮a⟯ E) n x) = simpleTransfer ha n x := by
-  have : FiniteDimensional F E := by
-    have := adjoin.finiteDimensional ha
-    rw [h] at this
-    exact .equiv (topEquiv (F := F) (E := E)).toLinearEquiv
-  have h' : adjoin F {b | b ∈ [a]} = ⊤ := by simpa using h
-  rw [transfer_eq_towerTransfer h', towerTransfer_singleton_degreeMap_algebraMap]
+    transfer F E n (degreeMap (algebraMap F⟮a⟯ E) n x) = simpleTransfer ha n x :=
+  -- The isomorphism `F(a) ≃ E` is by definition the inclusion.
+  transfer_degreeMap_algEquiv_adjoin_simple ha ((equivOfEq h).trans topEquiv) x
 
 /-- **The degree formula**: `N_{E/F}(res x) = [E : F] x` for `x ∈ K_nᴹ(F)`, where `res x` is the
 image of `x` in `K_nᴹ(E)`. -/
@@ -322,11 +337,16 @@ theorem transfer_degreeMap_algEquiv {E' : Type u} [Field E'] [Algebra F E'] (σ 
 `F`, in possibly different extensions, and an `F`-isomorphism `σ : F(a) ≃ F(b)`,
 `N_{b/F}(σ x) = N_{a/F}(x)`. In particular `N_{a/F} = N_{b/F}` if `F(a) = F(b)`. For `F(a) / F`
 normal of prime degree this is Weibel, *K-book*, Lemma III.7.6.2. -/
-theorem simpleTransfer_degreeMap_algEquiv {E' : Type u} [Field E'] [Algebra F E'] {a : E} {b : E'}
-    (ha : IsIntegral F a) (hb : IsIntegral F b) (σ : F⟮a⟯ ≃ₐ[F] F⟮b⟯) {n : ℕ}
-    (x : degree F⟮a⟯ n) :
+theorem simpleTransfer_degreeMap_algEquiv {F E E' : Type*} [Field F] [Field E] [Algebra F E]
+    [Field E'] [Algebra F E'] {a : E} {b : E'} (ha : IsIntegral F a) (hb : IsIntegral F b)
+    (σ : F⟮a⟯ ≃ₐ[F] F⟮b⟯) {n : ℕ} (x : degree F⟮a⟯ n) :
     simpleTransfer hb n (degreeMap (σ : F⟮a⟯ →+* F⟮b⟯) n x) = simpleTransfer ha n x := by
-  rw [← transfer_adjoin_simple ha, ← transfer_adjoin_simple hb, transfer_degreeMap_algEquiv]
+  -- Both are the Milnor norm of `F[t]/(π)`, for the minimal polynomial `π` of `b`.
+  have : Fact (Irreducible (minpoly F b)) := ⟨minpoly.irreducible hb⟩
+  let e := (adjoinRootEquivAdjoin F hb).symm
+  rw [← transfer_degreeMap_algEquiv_adjoin_simple hb e, degreeMap_degreeMap]
+  -- As a ring homomorphism, `σ.trans e` is by definition the composite.
+  exact transfer_degreeMap_algEquiv_adjoin_simple ha (σ.trans e) x
 
 /-- **Base change of the Milnor norm along an arbitrary field extension.** Let `E / F` be finite,
 let `F' / F` be a field extension, and let `A` be `F' ⊗[F] E`, or any other pushout of `F'` and `E`
