@@ -116,7 +116,7 @@ private theorem tendsto_rpow_smul_setIntegral_ball (μ : Measure E) [μ.IsAddHaa
     refine mul_le_mul (hC _ hx) (exp_le_exp.mpr ?_) (exp_pos _).le hC0
     nlinarith [mul_nonneg hσ.le (sq_nonneg (‖v‖ - 1 / 2))]
   · have hlim := hphi.tendsto_mul_sub_inv_sqrt_smul_of_injective_fderiv_fderiv hcrit
-      hH.injective_fderiv_fderiv v
+      hH.anisotropic.injective_fderiv_fderiv v
     refine (hlim.neg.rexp.smul (hA.tendsto.comp (hs v))).congr' ?_
     filter_upwards [hs v (ball_mem_nhds x₀ hr)] with lam hx
     rw [indicator_of_mem (mem_preimage.mp hx)]

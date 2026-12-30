@@ -52,7 +52,7 @@ convex function.
   Peano remainder, of a map that is differentiable near the point and whose derivative is
   differentiable at the point.
 * `DifferentiableAt.isLittleO_sub_taylor_two_of_injective_fderiv_fderiv` — the Peano expansion
-  at a nondegenerate critical point in finite dimension.
+  for an injective second derivative on a finite-dimensional domain.
 * `TauCeti.isBigO_sub_taylor_two_of_hasFDerivAt` — the second-order Taylor expansion, with cubic
   remainder, of a twice differentiable map whose second derivative is Lipschitz at the point.
 * `ContDiffAt.isBigO_sub_taylor_two` — the second-order Taylor expansion of a `C³` map, with
@@ -114,15 +114,16 @@ theorem isLittleO_sub_taylor_two_of_hasFDerivAt {f : E → F} {f' : E → E →L
   rw [Metric.isOpen_ball.nhdsWithin_eq (Metric.mem_ball_self hr)] at h
   simpa using h
 
-/-- **The second-order Taylor expansion at a nondegenerate critical point.** If `phi` is
-differentiable at `x₀` and its second derivative there is injective, then
-`phi x = phi x₀ + ½ D²phi(x₀) (x - x₀) (x - x₀) + o(‖x - x₀‖²)`. Near `x₀` the derivative of `phi`
+/-- **The second-order Taylor expansion with injective second derivative.** If `phi` is
+differentiable at `x₀` and its second derivative there is injective, the Taylor remainder
+after the linear and quadratic terms is `o(‖x - x₀‖²)`. Near `x₀` the derivative of `phi`
 is nonzero off `x₀`, so `phi` is differentiable there. -/
 theorem _root_.DifferentiableAt.isLittleO_sub_taylor_two_of_injective_fderiv_fderiv
-    [FiniteDimensional ℝ E] {phi : E → ℝ} {x₀ : E}
-    (hphi : DifferentiableAt ℝ phi x₀) (hcrit : fderiv ℝ phi x₀ = 0)
+    [FiniteDimensional ℝ E] {phi : E → F} {x₀ : E}
+    (hphi : DifferentiableAt ℝ phi x₀)
     (hinj : Function.Injective (fderiv ℝ (fderiv ℝ phi) x₀)) :
-    (fun x => phi x - phi x₀ - (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ phi) x₀ (x - x₀) (x - x₀))
+    (fun x => phi x - phi x₀ - fderiv ℝ phi x₀ (x - x₀) -
+      (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ phi) x₀ (x - x₀) (x - x₀))
       =o[𝓝 x₀] fun x => ‖x - x₀‖ ^ 2 := by
   have hA := (differentiableAt_of_fderiv_injective hinj).hasFDerivAt
   obtain ⟨K, _, hK⟩ :=
@@ -133,7 +134,7 @@ theorem _root_.DifferentiableAt.isLittleO_sub_taylor_two_of_injective_fderiv_fde
     rcases eq_or_ne y x₀ with rfl | h
     · exact hphi.hasFDerivAt
     · exact (differentiableAt_of_fderiv_ne_zero (hy h)).hasFDerivAt
-  simpa [hcrit] using isLittleO_sub_taylor_two_of_hasFDerivAt hd hA
+  exact isLittleO_sub_taylor_two_of_hasFDerivAt hd hA
 
 /-- If a real function and its derivative vanish at zero, the quotient by the square tends
 to half the second derivative as the argument tends to zero through nonzero values. -/
