@@ -134,8 +134,6 @@ theorem coeFn_L2piMul_update (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) (v : Lp 𝕜
   rw [hx, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), Function.update_self]
   simp +contextual [Finset.prod_congr rfl, Function.update_of_ne]
 
-variable [∀ i, SigmaFinite (μ i)]
-
 /-- The tensor is additive in the `j`-th coordinate. -/
 @[simp]
 theorem L2piMul_update_add (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) (v w : Lp 𝕜 2 (μ j)) :
@@ -145,8 +143,10 @@ theorem L2piMul_update_add (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) (v w : Lp 𝕜
   filter_upwards [coeFn_L2piMul_update j F (v + w), coeFn_L2piMul_update j F v,
     coeFn_L2piMul_update j F w,
     Lp.coeFn_add (L2piMul (Function.update F j v)) (L2piMul (Function.update F j w)),
-    (Measure.quasiMeasurePreserving_eval μ j).tendsto_ae.eventually (Lp.coeFn_add v w)]
+    Measure.ae_pi_of_ae fun i => Lp.coeFn_add (Function.update F j v i) (Function.update F j w i)]
     with x h h1 h2 hadd hv
+  specialize hv j
+  simp only [Function.update_self] at hv
   rw [h, hadd, Pi.add_apply, h1, h2, hv, Pi.add_apply, add_mul]
 
 /-- The tensor is homogeneous in the `j`-th coordinate. -/
@@ -156,8 +156,10 @@ theorem L2piMul_update_smul (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) (c : 𝕜) (v
   rw [Lp.ext_iff]
   filter_upwards [coeFn_L2piMul_update j F (c • v), coeFn_L2piMul_update j F v,
     Lp.coeFn_smul c (L2piMul (Function.update F j v)),
-    (Measure.quasiMeasurePreserving_eval μ j).tendsto_ae.eventually (Lp.coeFn_smul c v)]
+    Measure.ae_pi_of_ae fun i => Lp.coeFn_smul c (Function.update F j v i)]
     with x h h1 hsmul hv
+  specialize hv j
+  simp only [Function.update_self] at hv
   rw [h, hsmul, Pi.smul_apply, h1, hv, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_assoc]
 
 /-- The tensor vanishes when its `j`-th coordinate does. -/
@@ -226,8 +228,6 @@ theorem norm_L2piMul_update (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) (v : Lp 𝕜 
   rw [norm_L2piMul, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), Function.update_self, mul_comm]
   simp +contextual [Finset.prod_congr rfl, Function.update_of_ne]
 
-variable [∀ i, SigmaFinite (μ i)]
-
 /-- Tensoring with all coordinates but `j` held fixed, as a continuous linear map. -/
 noncomputable def L2piMulSlot (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) :
     Lp 𝕜 2 (μ j) →L[𝕜] Lp 𝕜 2 (Measure.pi μ) :=
@@ -244,8 +244,6 @@ theorem L2piMulSlot_apply (j : ι) (F : ∀ i, Lp 𝕜 2 (μ i)) (v : Lp 𝕜 2 
   LinearMap.mkContinuous_apply _ _ _ _
 
 end Slot
-
-variable [∀ i, SigmaFinite (μ i)]
 
 /-- **Basis tensors detect all tensors.** A vector orthogonal to every tensor built from
 coordinatewise Hilbert bases is orthogonal to *every* elementary tensor. -/
@@ -287,9 +285,7 @@ theorem setIntegral_pi_eq_zero_of_forall_inner {h : Lp 𝕜 2 (Measure.pi μ)}
   set F : ∀ i, Lp 𝕜 2 (μ i) := fun i => indicatorConstLp 2 (hs i) (hfin i) (1 : 𝕜)
   have hFc : ∀ᵐ x : ∀ i, α i ∂(Measure.pi μ),
       ∀ i, F i (x i) = (s i).indicator (fun _ => (1 : 𝕜)) (x i) := by
-    rw [ae_all_iff]
-    exact fun i => (Measure.quasiMeasurePreserving_eval μ i).tendsto_ae.eventually
-      indicatorConstLp_coeFn
+    exact Measure.ae_pi_of_ae fun i => indicatorConstLp_coeFn
   calc ∫ x in Set.univ.pi s, h x ∂(Measure.pi μ)
       = ∫ x, (Set.univ.pi s).indicator (fun y => h y) x ∂(Measure.pi μ) :=
         (integral_indicator (MeasurableSet.univ_pi hs)).symm
@@ -300,6 +296,8 @@ theorem setIntegral_pi_eq_zero_of_forall_inner {h : Lp 𝕜 2 (Measure.pi μ)}
         simp [hx, hF, Set.indicator_apply, Fintype.prod_boole]
     _ = inner 𝕜 (L2piMul F) h := (L2.inner_def _ _).symm
     _ = 0 := hz F
+
+variable [∀ i, SigmaFinite (μ i)]
 
 /-- Orthogonality to every elementary tensor makes the integral of `h` vanish on the intersection
 of any measurable set with a product box of spanning sets. -/

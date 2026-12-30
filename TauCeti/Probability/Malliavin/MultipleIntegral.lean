@@ -244,14 +244,14 @@ theorem inner_apply_apply (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral 
   rwa [hI.apply_starProjection, ← Submodule.inner_starProjection_left_eq_right,
     Submodule.starProjection_eq_self_iff.mpr hf] at projected
 
-/-- **The isometry and orthogonality relations.** On symmetric kernels
+/-- **The isometry and orthogonality relations.** For symmetric `f` and arbitrary `g`,
 `E[I_q(f) I_q(g)] = q! ⟪f, g⟫`, and multiple integrals of different orders are orthogonal. -/
 theorem inner_eq (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I) :
     (∀ q (f g : Lp ℝ 2 (kernelMeasure μ q)), f ∈ symmetricKernels μ q →
-      g ∈ symmetricKernels μ q → ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫) ∧
+      ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫) ∧
     ∀ p q (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)), p ≠ q →
       ⟪I p f, I q g⟫ = 0 :=
-  ⟨fun _ _ g hf _ ↦ hI.inner_apply_apply hW hf g,
+  ⟨fun _ _ g hf ↦ hI.inner_apply_apply hW hf g,
     fun _ _ f g hpq ↦ hI.inner_apply_apply_of_ne hW hpq f g⟩
 
 /-- On symmetric kernels, `‖I_q(f)‖² = q! ‖f‖²`. -/
