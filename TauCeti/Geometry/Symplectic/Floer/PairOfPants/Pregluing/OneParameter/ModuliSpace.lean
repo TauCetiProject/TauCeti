@@ -258,7 +258,7 @@ private theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_bro
     (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (xp t)) t)
     (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (Je q) B (y q) xp v) :
     ∃ κ > 0, ∃ C,
-      (∀ᶠ s in atTop, ∀ r t, ‖(u ∘ positiveEndChart r) (s, t) - y r t‖ +
+      (∀ r, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ positiveEndChart r) (s, t) - y r t‖ +
         ‖fderiv ℝ (u ∘ positiveEndChart r) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
           (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t))‖ ≤
             C * exp (-(κ * s))) ∧
@@ -285,8 +285,8 @@ private theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_bro
       C' * exp (-(κ' * |s|)) ≤ max |C₁| |C₂| * exp (-(min κ₁ κ₂ * |s|)) := by gcongr
   have hC₁ : C₁ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_left _ _)
   have hC₂ : C₂ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_right _ _)
-  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, ?_, ?_, ?_⟩
-  · filter_upwards [h₁, eventually_ge_atTop 0] with s hs hs0 r t
+  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, fun r ↦ ?_, ?_, ?_⟩
+  · filter_upwards [h₁, eventually_ge_atTop 0] with s hs hs0 t _
     have h := hexp (min_le_left _ _) hC₁ s
     rw [abs_of_nonneg hs0] at h
     exact (hs r t).trans h
@@ -363,7 +363,7 @@ private theorem exists_eventually_forall_mem_floerPairsOfPants_of_broken {E₀ :
     hJeq (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hB₀ hB₀B
     (fun r ↦ (hy r).2.1) hxp (contDiffOn_one_of_mem_floerPairsOfPants hu) huB₀ huy
     (fun r ↦ hlim r (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) (hy r).1
-      (huC.mono fun s hs t _ ↦ hs r t))
+      (huC r))
     (hv.contDiff_nat 1) hvB₀ hv.periodic hv.tendstoUniformly_atBot hv.tendstoUniformly_atTop
     (hlim q hv.periodic hv.right_periodic hvC) hp hpt
 
@@ -440,7 +440,7 @@ private theorem exists_tendsto_zero_and_floerOperator_eq_zero_of_broken :
   obtain ⟨E, hu⟩ := hu
   have hy := periodic_and_hasDerivAt_and_mem_of_tendstoUniformly hKH hH hB hJt hJeq hKs hKt hJ
     hu huy
-  obtain ⟨κ, hκ, C, huC, hvC, hvC'⟩ :=
+  obtain ⟨κ, hκ, C, he, hvl, hvr⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_broken hKH hH hB hJt hJeq hL hnd
       hKs hKt hJ ⟨E, hu⟩ huy (hy q).2.1 hxp hv
   have hmem {E a w} (hw : w ∈ ω.floerPairsOfPants K J H B E a) :=
@@ -452,8 +452,7 @@ private theorem exists_tendsto_zero_and_floerOperator_eq_zero_of_broken :
   obtain ⟨Qv, hQv⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsv
   obtain ⟨C₁, hC₁u, hC₁v, hC₂⟩ := exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le_of_exp hHs
     (hH q) ((hJe q).of_le one_le_two) (hJp q) (hy q).2.1 hxp (fun r _ ↦ (hy r).2.1)
-    (contDiffOn_one_of_mem_floerPairsOfPants hu) (hv.contDiff_nat 1) hv.periodic hκ
-    (huC.mono fun s hs t _ ↦ hs q t) (fun r _ ↦ huC.mono fun s hs t _ ↦ hs r t) hvC hvC'
+    ((hmem hu).1.of_le (by simp)) (hv.contDiff_nat 1) hv.periodic hκ (he q) (fun r _ ↦ he r) hvl hvr
   have hj := hv.memLp_jet_fderiv_apply_one_zero hp hpt (hHe q)
     (periodic_positiveEndHamiltonian (hH q)) (hJe q) (hJp q) hB (hJK q) (hL q) (hy q).2.1
     (hnd q _ hv.left_periodic (hy q).2.1 (hv.left_mem hB.isClosed)) hxp (hnd q _ hv.right_periodic
@@ -473,11 +472,10 @@ private theorem exists_tendsto_zero_and_floerOperator_eq_zero_of_broken :
       (fun r _ ↦ (hy r).2.1) (fun r _ ↦ (hy r).1) (fun r _ ↦ (hy r).2.2)
       ((hmem hu).1.of_le (by norm_num)) (hmem hu).2 (hv.contDiff_nat 3) hv.periodic
       (fun z ↦ (ω.floerOperator_eq_zero_iff (fun p y ↦ Je q p.2 y) _ _ v z).2
-        (hv.isComplexLinearMap z)) hκ (huC.mono fun s hs t _ ↦ hs q t)
-      (fun r _ ↦ huC.mono fun s hs t _ ↦ hs r t) hvC hvC' hC₁u hC₁v hC₂ hp hpt hJ
-      (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJC hJ' hJ'K hJ'L hG hG'K hG'L hXs hXt
-      (ContinuousLinearMap.ext hQu) hku (ContinuousLinearMap.ext hQv) hkv hj (z₀ := z₀)
-      (m := innerSL ℝ (fderiv ℝ v z₀ (1, 0))) (by simpa using hz₀)
+        (hv.isComplexLinearMap z)) hκ (he q) (fun r _ ↦ he r) hvl hvr
+      hC₁u hC₁v hC₂ hp hpt hJ (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJC hJ' hJ'K hJ'L
+      hG hG'K hG'L hXs hXt (ContinuousLinearMap.ext hQu) hku (ContinuousLinearMap.ext hQv) hkv hj
+      (z₀ := z₀) (m := innerSL ℝ (fderiv ℝ v z₀ (1, 0))) (by simpa using hz₀)
   refine ⟨ξ, hξc, squeeze_zero_norm' (hξ.mono fun R hR ↦ hR.2.1)
     (tendsto_const_mul_exp_neg_mul_atTop C' hκ), hξ.mono fun R hR ↦ hR.2.2, ?_⟩
   intro ι l _ w R hR hw hwu hdwu hwv hdwv
