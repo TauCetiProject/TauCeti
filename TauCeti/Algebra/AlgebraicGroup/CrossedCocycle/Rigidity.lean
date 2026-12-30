@@ -92,8 +92,8 @@ theorem exists_forall_mul_mapValue_mul_inv_eq {k H R K : Type u} [Field k] [IsAl
       ((AlgHom.mapValue (Ideal.Quotient.mkₐ k N)).comp φ)
   have hφ₀ (γ : Γ) : BialgHom.mapDomain q (φ₀ γ) =
       AlgHom.mapValue (Ideal.Quotient.mkₐ k N) (φ γ) :=
-    H'.quotientPointsHom_reductionPointsMulEquiv_symm_apply (R ⧸ N)
-      (AlgHom.mapValue (Ideal.Quotient.mkₐ k N) (φ γ))
+    (congrFun (coe_quotientPointsHom H' I (.of k (R ⧸ N))) (φ₀ γ)).symm.trans
+      (H'.quotientPointsHom_reductionPointsMulEquiv_symm_apply (R ⧸ N) _)
   let r (s : R →ₐ[k] K) : R ⧸ N →ₐ[k] K := Ideal.Quotient.liftₐ N s fun a ha ↦
     ((mem_nilradical.mp ha).map s).eq_zero
   have hr (s : R →ₐ[k] K) (γ : Γ) :

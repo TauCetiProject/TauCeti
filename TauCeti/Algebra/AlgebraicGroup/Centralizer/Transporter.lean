@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+import TauCeti.Algebra.Group.Conj
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
@@ -360,7 +361,7 @@ theorem conjClasses_map_mapValue_ofId_injective {K : Type u} {H : Type v} [Field
     [Nontrivial A] [Algebra K A] :
     Function.Injective (ConjClasses.map (AlgHom.mapValue (H := H) (Algebra.ofId K A))) := by
   refine ConjClasses.forall_isConj.mpr fun g ↦ ConjClasses.forall_isConj.mpr fun g' h ↦ ?_
-  exact ConjClasses.mk_eq_mk_iff_isConj.mpr <|
-    (isConj_mapValue_ofId_iff A).mp (ConjClasses.mk_eq_mk_iff_isConj.mp h)
+  rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj] at h
+  exact ConjClasses.mk_eq_mk_iff_isConj.mpr ((isConj_mapValue_ofId_iff A).mp h)
 
 end TauCeti.HopfAlgebra

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.ConjugacyDescent
+import TauCeti.Algebra.Group.Conj
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 
 /-!
@@ -99,8 +100,8 @@ theorem conjClasses_map_mapValue_ofId_injective [Algebra.FiniteType k H] (A : Ty
     [Nontrivial A] [Algebra k A] :
     Function.Injective (ConjClasses.map (mapValue σ (Algebra.ofId k A))) := by
   refine ConjClasses.forall_isConj.mpr fun y ↦ ConjClasses.forall_isConj.mpr fun y' h ↦ ?_
-  exact ConjClasses.mk_eq_mk_iff_isConj.mpr <|
-    (isConj_mapValue_ofId_iff A).mp (ConjClasses.mk_eq_mk_iff_isConj.mp h)
+  rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj] at h
+  exact ConjClasses.mk_eq_mk_iff_isConj.mpr ((isConj_mapValue_ofId_iff A).mp h)
 
 section FiniteForm
 
@@ -185,8 +186,8 @@ theorem existsUnique_conjClasses_map_eq_of_isSemisimplePoint_toFiniteForm
     (ConstantGroup.action ρ).coordinateInl_surjective
   obtain ⟨y, hy⟩ :=
     (exists_isConj_mapValue_ofId_iff_of_isSemisimplePoint_toFiniteForm h hV hss).mpr hx
-  have hmap : (ConjClasses.mk y).map (mapValue σ (Algebra.ofId k K)) = ConjClasses.mk x :=
-    ConjClasses.mk_eq_mk_iff_isConj.mpr hy
+  have hmap : (ConjClasses.mk y).map (mapValue σ (Algebra.ofId k K)) = ConjClasses.mk x := by
+    rwa [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj]
   exact ⟨.mk y, hmap, fun _ hc ↦
     conjClasses_map_mapValue_ofId_injective K (hc.trans hmap.symm)⟩
 

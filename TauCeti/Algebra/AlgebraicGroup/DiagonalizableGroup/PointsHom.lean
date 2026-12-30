@@ -109,8 +109,11 @@ theorem pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom {L' : Type*} [CommSemiri
     (hf : ∀ h, ν' (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom X f (ν (1 ⊗ₜ h))) (φ : L' →ₐ[E] B) :
     pointsHomOfBaseChange ν' φ = pointsHomOfBaseChange ν (φ.comp f) := by
   refine MonoidHom.ext fun z ↦ ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  rw [pointsHomOfBaseChange_apply, pointsHomOfBaseChange_apply, hf]
-  exact Finsupp.sum_mapRange_index (hf := map_zero f) fun _ ↦ by simp
+  have hc (a : MonoidAlgebra L X) :
+      (MonoidAlgebra.mapAlgHom X f a).coeff = a.coeff.mapRange f (map_zero f) :=
+    Finsupp.ext fun x ↦ by simp
+  simp only [pointsHomOfBaseChange_apply, hf, hc, AlgHom.comp_apply]
+  exact Finsupp.sum_mapRange_index fun _ ↦ by simp
 
 /-- If `ν` is the base change of a homomorphism `ν₀ : D(X) → G` over `E`, then `D(X)(B) → G(B)` is
 the map induced by `ν₀`, whatever `φ` is. -/

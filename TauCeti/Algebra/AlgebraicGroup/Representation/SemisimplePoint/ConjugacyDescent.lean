@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
+import TauCeti.Algebra.Group.Conj
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 
 /-!
@@ -130,9 +131,10 @@ theorem IsSemisimplePoint.exists_isConj_mapValue_ofId
     Units.map_injective (algebraMap k K).injective
   let ι : eigenvalueSubgroup x' →* kˣ := (MonoidHom.ofInjective hinj).symm.toMonoidHom.comp
     (Subgroup.inclusion fun _ hz ↦ mem_range_unitsMap_of_mem_eigenvalueSubgroup hV hx hz)
-  have hι (z : eigenvalueSubgroup x') : algebraMap k K (ι z) = (z : Kˣ) :=
-    congrArg (fun w : (Units.map (algebraMap k K : k →* K)).range ↦ ((w : Kˣ) : K))
-      ((MonoidHom.ofInjective hinj).apply_symm_apply _)
+  have hι (z : eigenvalueSubgroup x') : algebraMap k K (ι z) = (z : Kˣ) := by
+    have h : Units.map (algebraMap k K : k →* K) (ι z) = z :=
+      MonoidHom.apply_ofInjective_symm hinj _
+    simpa only [Units.coe_map, MonoidHom.coe_ofClass] using congrArg Units.val h
   let y := BialgHom.mapDomain ψ (toConv (DiagonalizableGroup.point ι))
   have hy : g * AlgHom.mapValue (Algebra.ofId k K) y * g⁻¹ = x := by
     have hnat : AlgHom.mapValue (Algebra.ofId k K) y = BialgHom.mapDomain ψ
@@ -173,8 +175,8 @@ theorem IsSemisimplePoint.existsUnique_conjClasses_map_eq
       c.map (AlgHom.mapValue (Algebra.ofId k K)) = ConjClasses.mk x := by
   have := hV.finiteType
   obtain ⟨y, -, hy⟩ := hss.exists_isConj_mapValue_ofId hV hx
-  have hmap : (ConjClasses.mk y).map (AlgHom.mapValue (Algebra.ofId k K)) = ConjClasses.mk x :=
-    ConjClasses.mk_eq_mk_iff_isConj.mpr hy
+  have hmap : (ConjClasses.mk y).map (AlgHom.mapValue (Algebra.ofId k K)) = ConjClasses.mk x := by
+    rwa [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj]
   exact ⟨.mk y, hmap, fun _ hc ↦
     conjClasses_map_mapValue_ofId_injective K (hc.trans hmap.symm)⟩
 
