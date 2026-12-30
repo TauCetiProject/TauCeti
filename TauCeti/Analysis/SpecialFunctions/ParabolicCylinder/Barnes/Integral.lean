@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Barnes.Holomorphy

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.MittagLeffler.Basic
 import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 

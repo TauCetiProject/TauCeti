@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Growth
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
@@ -34,7 +34,8 @@ When `p = a.card < q = b.card` both sides are entire and the identity holds for 
 `p = q` the left side is the principal branch of a `ₚ₊₁F_p` function, and the identity holds on the
 half-plane `Re z < 1`, which lies in the cut plane `ℂ \ [1, ∞)`.
 
-Inside the disk of convergence of the left side, the identity follows by integrating the series of
+Inside the disk of convergence and at boundary points where the majorant series converges
+absolutely, the identity follows by integrating the series of
 `𝐅(𝐚; 𝐛; z t)` term by term, since `∫₀^∞ e^{−t} t^{a₀+n−1} dt = Γ(a₀ + n) = (a₀)ₙ Γ(a₀)`. For
 `p < q` that disk is the whole plane. For `p = q` the growth bound
 `|𝐅(𝐚; 𝐛; w)| ≤ C (1 + |w|)^K e^{max(Re w, 0)}` dominates the integrand locally uniformly in `z` on
@@ -43,11 +44,13 @@ from the unit disk to the half-plane.
 
 ## Main results
 
-For `a.card ≤ b.card`, `Re a₀ > 0` and `Re w > 0`, absolute convergence of the series with
-extra parameter `Re a₀` at `z / Re w` suffices for termwise integration, even on the boundary.
-This extension follows the Kummer case in B. Braams, `lean-DLMF`,
-`DLMF/Confluent/Integrals/Laplace.lean` (<https://github.com/bjbraams/lean-DLMF>).
-
+* `TauCeti.integrableOn_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi_of_summable` proves
+  absolute integrability for `p ≤ q`, `Re a₀ > 0` and `Re w > 0` if the series with extra upper
+  parameter `Re a₀` converges absolutely at `z / Re w`, including `‖z‖ = Re w` when `p = q`.
+* `TauCeti.hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi` sums the integrated
+  terms to the Laplace integral under the same hypothesis (DLMF 16.5.3 with complex rate).
+  Both results follow the Kummer case of DLMF 13.10.5 in B. Braams, `lean-DLMF`,
+  `DLMF/Confluent/Integrals/Laplace.lean` (<https://github.com/bjbraams/lean-DLMF>).
 * `TauCeti.integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi`: the Laplace transform of
   Mathlib's series with a complex rate `w`,
   `∫₀^∞ t^{a₀−1} e^{−wt} 𝐅(𝐚; 𝐛; z t) dt = Γ(a₀) w^{−a₀} 𝐅(a₀, 𝐚; 𝐛; z / w)`, for `0 < Re w` and,

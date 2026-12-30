@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
-import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.Swap
+import TauCeti.Analysis.SpecialFunctions.Gamma.RateFamily
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
 
 /-!
@@ -20,7 +20,7 @@ absolute convergence and `Complex.integral_cpow_mul_kummerU` evaluates the trans
   `max(Re b - 1, 0) < Re s < Re a` (DLMF 13.10.11).
 
 For `Re a > 0`, the Laplace integral of `U` (DLMF 13.4.4) and Fubini's theorem
-(`Complex.integral_integral_cpow_mul_exp_neg_mul_mul`) reduce the Mellin transform of `U`
+(`TauCeti.integral_cpow_mul_integral_mul_exp_neg_mul_Ioi`) reduce the Mellin transform of `U`
 to a Beta integral over the half-line (DLMF 13.10.11).
 
 ## References
@@ -50,19 +50,6 @@ private theorem norm_kummerU_weight (a c : ℂ) {u : ℝ} (hu : 0 < u) :
     norm_cpow_eq_rpow_re_of_pos (by positivity)]
   simp
 
-/-- For `Re a > 0` and `t > 0`, the Laplace integral of `U(a, c, t)` (DLMF 13.4.4) puts the
-weighted integrand `t^{s-1} e^{-zt} U(a, c, t)` in the form of an integral over `u` for fixed `t`.
-Integrating over `t` then gives a double integral. -/
-private theorem cpow_mul_exp_neg_mul_mul_kummerU_eq_integral {a : ℂ} (ha : 0 < a.re) (c s z : ℂ)
-    {t : ℝ} (ht : 0 < t) :
-    (t : ℂ) ^ (s - 1) * exp (-(z * t)) * kummerU a c t = ∫ u in Ioi (0 : ℝ),
-      (t : ℂ) ^ (s - 1) * exp (-((z + u) * t)) *
-        ((Gamma a)⁻¹ * ((u : ℂ) ^ (a - 1) * (1 + (u : ℂ)) ^ (c - a - 1))) := by
-  rw [kummerU_eq_integral ha (by simpa using ht), ← integral_const_mul, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun u _ => ?_
-  rw [show -((z + u) * t) = -(z * t) + -((t : ℂ) * u) by ring, exp_add]
-  ring
-
 /-- Absolute convergence and evaluation of the Mellin integral in DLMF 13.10.11. -/
 private theorem mellin_kummerU {a b s : ℂ} (hs : 0 < s.re) (hbs : (b - 1).re < s.re)
     (hsa : s.re < a.re) :
@@ -74,24 +61,34 @@ private theorem mellin_kummerU {a b s : ℂ} (hs : 0 < s.re) (hbs : (b - 1).re <
   have hsb : 0 < (s - b + 1).re := by simp only [sub_re, add_re, one_re] at hbs ⊢; linarith
   set g : ℝ → ℂ := fun u => (Gamma a)⁻¹ * ((u : ℂ) ^ (a - 1) * (1 + (u : ℂ)) ^ (b - a - 1))
     with hg
-  have hgi : IntegrableOn (fun u : ℝ => ((0 : ℂ).re + u) ^ (-s.re) * ‖g u‖) (Ioi 0) := by
+  have hgi : IntegrableOn (fun u : ℝ => ‖g u‖ * u ^ (-s.re)) (Ioi 0) := by
     refine IntegrableOn.congr_fun ((TauCeti.integrableOn_rpow_mul_one_add_rpow has hsb).const_mul
       ‖(Gamma a)⁻¹‖) (fun u (hu : 0 < u) => ?_) measurableSet_Ioi
-    rw [zero_re, zero_add, hg, norm_kummerU_weight a b hu, show (a - s).re - 1 = -s.re + (a.re - 1)
+    rw [hg, norm_kummerU_weight a b hu, show (a - s).re - 1 = -s.re + (a.re - 1)
       by simp; ring, Real.rpow_add hu, show -((a - s).re + (s - b + 1).re) = b.re - a.re - 1 by
       simp; ring]
     ring
-  obtain ⟨hi, hval⟩ := integral_integral_cpow_mul_exp_neg_mul_mul hs le_rfl hgi
-  have hpt : ∀ t ∈ Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * kummerU a b t = ∫ u in Ioi (0 : ℝ),
-      (t : ℂ) ^ (s - 1) * exp (-((0 + u) * t)) * g u := fun t ht => by
-    simpa using cpow_mul_exp_neg_mul_mul_kummerU_eq_integral ha b s 0 ht
+  have hr : AEStronglyMeasurable ofReal (volume.restrict (Ioi (0 : ℝ))) :=
+    continuous_ofReal.aestronglyMeasurable
+  have hr0 : ∀ᵐ u : ℝ ∂volume.restrict (Ioi 0), 0 < (u : ℂ).re :=
+    ae_restrict_mem measurableSet_Ioi
+  have hi := TauCeti.integrableOn_cpow_mul_integral_mul_exp_neg_mul_Ioi hs hr hr0 hgi
+  have hpt : ∀ t ∈ Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * kummerU a b t =
+      (t : ℂ) ^ (s - 1) * ∫ u in Ioi (0 : ℝ), g u * exp (-(u * (t : ℂ))) := by
+    intro t ht
+    rw [kummerU_eq_integral (z := t) ha ht, ← integral_const_mul]
+    congr 1
+    refine setIntegral_congr_fun measurableSet_Ioi fun u _ => ?_
+    rw [hg, mul_comm (t : ℂ) (u : ℂ)]
+    ring
   refine ⟨hi.congr_fun (fun t ht => (hpt t ht).symm) measurableSet_Ioi, ?_⟩
-  rw [setIntegral_congr_fun measurableSet_Ioi hpt, hval]
-  have hpt' : ∀ u ∈ Ioi (0 : ℝ), (0 + (u : ℂ)) ^ (-s) * g u = (Gamma a)⁻¹ *
+  rw [setIntegral_congr_fun measurableSet_Ioi hpt,
+    TauCeti.integral_cpow_mul_integral_mul_exp_neg_mul_Ioi hs hr hr0 hgi]
+  have hpt' : ∀ u ∈ Ioi (0 : ℝ), g u * (u : ℂ) ^ (-s) = (Gamma a)⁻¹ *
       ((u : ℂ) ^ (a - s - 1) * ((1 + u : ℝ) : ℂ) ^ (-(a - s + (s - b + 1)))) := by
     intro u (hu : 0 < u)
     have hu0 : (u : ℂ) ≠ 0 := ofReal_ne_zero.2 hu.ne'
-    rw [zero_add, hg, show a - s - 1 = -s + (a - 1) by ring, cpow_add _ _ hu0, ofReal_add,
+    rw [hg, show a - s - 1 = -s + (a - 1) by ring, cpow_add _ _ hu0, ofReal_add,
       ofReal_one, show -(a - s + (s - b + 1)) = b - a - 1 by ring]
     ring
   rw [setIntegral_congr_fun measurableSet_Ioi hpt', integral_const_mul,

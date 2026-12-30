@@ -63,12 +63,6 @@ open MeasureTheory Set
 
 namespace Complex
 
-/-- The extra upper parameter of the Laplace series gives the second Gauss parameter. -/
-private theorem regularizedHGFunCoeff_cons_singleton (a b c : ℂ) (n : ℕ) :
-    regularizedHGFunCoeff (b ::ₘ {a}) {c} n = (regularizedGaussHGFunSeries a b c).coeff n := by
-  rw [regularizedGaussHGFunSeries_symm, regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
-  rfl
-
 /-- **The Laplace transform of `𝐌`** (DLMF 13.10.4): for `Re b > 0` and `Re z > 1`,
 `∫₀^∞ t^{b-1} e^{-zt} 𝐌(a, b, t) dt = z^{-b} (1 - z⁻¹)^{-a}`, for every `a`. -/
 theorem integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_self (a : ℂ) {b z : ℂ}
@@ -97,7 +91,8 @@ private theorem laplace_regularizedHGFun_one {a b c : ℂ} (hb : 0 < b.re)
   have hre : 0 < (c - a - b).re := by simp only [sub_re] at hbc ⊢; linarith
   have hsum : Summable fun n : ℕ =>
       ‖regularizedHGFunCoeff ((b.re : ℂ) ::ₘ {a}) {c} n * ((1 : ℂ) / (1 : ℂ).re) ^ n‖ := by
-    simpa [regularizedHGFunCoeff_cons_singleton] using
+    simpa [← Multiset.insert_eq_cons, Multiset.pair_comm (b.re : ℂ) a,
+      regularizedHGFunCoeff_pair_singleton] using
       summable_norm_coeff_regularizedGaussHGFunSeries_mul_pow_of_re_pos (a := a)
         (b := b.re) (c := c) (z := 1) (by simp) (by simpa using hbc)
   have hc : ({a} : Multiset ℂ).card ≤ ({c} : Multiset ℂ).card := by simp
@@ -108,7 +103,7 @@ private theorem laplace_regularizedHGFun_one {a b c : ℂ} (hb : 0 < b.re)
   have h := TauCeti.hasSum_integral_cpow_mul_exp_neg_mul_mul_regularizedHGFun_Ioi hc hb (w := 1)
     (by simp) hsum
   simp only [one_mul, one_cpow, div_one, one_pow, mul_one,
-    regularizedHGFunCoeff_cons_singleton] at h
+    ← Multiset.insert_eq_cons, Multiset.pair_comm b a, regularizedHGFunCoeff_pair_singleton] at h
   rw [h.unique ((hasSum_coeff_regularizedGaussHGFunSeries_one hre).mul_left (Gamma b)),
     mul_div_assoc]
 

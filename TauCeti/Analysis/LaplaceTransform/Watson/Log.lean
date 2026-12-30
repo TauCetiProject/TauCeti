@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.Exp.Damped
 
@@ -27,7 +27,7 @@ strictly increasing, this family of remainder bounds is a generalized asymptotic
 sense of DLMF 2.3.9 with respect to the scale `x^{-Re α_s} log x`. The terms are the logarithmic
 Gamma moments `∫₀^∞ t^{s-1} log t e^{-xt} dt = (Γ′(s) - Γ(s) log x) x^{-s}`
 (`Complex.integral_cpow_mul_log_mul_exp_neg_mul_Ioi`, in
-`TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate`).
+`TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate`).
 The remainder is bounded by `TauCeti.isBigO_integral_exp_neg_mul_smul_log_smul`: if
 `G(t) = O(t^{a-1})` as `t → 0+`, then `∫₀^∞ e^{-xt} log t G(t) dt = O(x^{-a} log x)`.
 

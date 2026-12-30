@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
-import TauCeti.Analysis.SpecialFunctions.Gamma.Integral.ComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
 /-!
 # The incomplete Riemann zeta function
