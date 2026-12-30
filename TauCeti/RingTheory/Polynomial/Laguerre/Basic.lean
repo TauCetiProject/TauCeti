@@ -160,7 +160,9 @@ theorem map_laguerre {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (�
   · simp [h]
 
 /-- Evaluation of a Laguerre polynomial commutes with a ring homomorphism of `ℚ`-algebras. -/
-theorem eval_laguerre_map {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (α x : R) (n : ℕ) :
+@[simp]
+theorem _root_.RingHom.eval_laguerre_map {S : Type*} [CommRing S] [Algebra ℚ S]
+    (f : R →+* S) (α x : R) (n : ℕ) :
     (laguerre (f α) n).eval (f x) = f ((laguerre α n).eval x) := by
   rw [← map_laguerre, eval_map_apply]
 

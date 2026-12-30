@@ -356,7 +356,7 @@ theorem norm_laguerre_le (m n : ℕ) (hnm : n ≤ m) (A : ℝ) (hA : 0 ≤ A) :
     simp [Real.sqrt_mul zero_le_two]
   have hL : (laguerre ((m : ℂ) - n) n).eval ((A : ℝ) : ℂ) =
       (((laguerre ((m : ℝ) - n) n).eval A : ℝ) : ℂ) := by
-    simpa using eval_laguerre_map Complex.ofRealHom ((m : ℝ) - n) A n
+    simpa using Complex.ofRealHom.eval_laguerre_map ((m : ℝ) - n) A n
   have hpow : Real.sqrt A ^ (m - n) = A ^ (((m : ℝ) - n) / 2) := by
     simp only [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hA, Nat.cast_sub hnm]
     ring_nf

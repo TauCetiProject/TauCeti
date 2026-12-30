@@ -32,6 +32,8 @@ Gaussian moments `∫₀^∞ J_ν(λ x) e^{−x²/2} x^{ν+2j+1} dx = 2ʲ j! λ^
 
 ## Main results
 
+* `TauCeti.integrableOn_hankelIntegrand_cpow_mul_exp_mul_eval_laguerre` and
+  `TauCeti.integrableOn_hankelIntegrand_laguerre`: absolute convergence for complex and real order.
 * `TauCeti.hankelTransform_cpow_mul_exp_mul_eval_laguerre`: the Laguerre functions are
   eigenfunctions of `H_ν` with eigenvalues `(−1)^k`, for complex order.
 * `TauCeti.hankelTransform_laguerre`: the same for real order `ν > −1` and `λ ≥ 0`, with the real
@@ -87,6 +89,32 @@ private theorem hankelIntegrand_laguerre_eq_sum (ν : ℂ) (k : ℕ) (lam r : �
   push_cast
   ring
 
+/-- The Hankel integral of the complex Laguerre function converges absolutely for
+`Re ν > −1` at every real frequency. -/
+theorem integrableOn_hankelIntegrand_cpow_mul_exp_mul_eval_laguerre {ν : ℂ} (hν : -1 < ν.re)
+    (k : ℕ) (lam : ℝ) :
+    IntegrableOn (fun r : ℝ ↦ (r : ℂ) ^ ν * Real.exp (-r ^ 2 / 2) *
+      (laguerre ν k).eval ((r : ℂ) ^ 2) * besselJ ν (lam * r) * r) (Ioi 0) := by
+  simp_rw [hankelIntegrand_laguerre_eq_sum]
+  exact integrable_finsetSum _ fun j _ ↦
+    (integrableOn_besselJ_mul_exp_neg_mul_sq_mul_cpow_add_two_mul_natCast_add_one
+      (lam : ℂ) (by norm_num) (by linarith [j.cast_nonneg (α := ℝ)])).const_mul _
+
+private theorem ofReal_laguerreFunction (ν : ℝ) (k : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    ((x ^ ν * Real.exp (-x ^ 2 / 2) * (laguerre ν k).eval (x ^ 2) : ℝ) : ℂ) =
+      (x : ℂ) ^ (ν : ℂ) * Real.exp (-x ^ 2 / 2) * (laguerre (ν : ℂ) k).eval ((x : ℂ) ^ 2) := by
+  rw [← ofReal_pow, ← ofReal_cpow hx, ofReal_mul, ofReal_mul]
+  exact congrArg (_ * ·) (ofRealHom.eval_laguerre_map ν (x ^ 2) k).symm
+
+/-- The Hankel integral of the real Laguerre function converges absolutely for
+`ν > −1` at every real frequency. -/
+theorem integrableOn_hankelIntegrand_laguerre {ν : ℝ} (hν : -1 < ν) (k : ℕ) (lam : ℝ) :
+    IntegrableOn (fun r : ℝ ↦ ((r ^ ν * Real.exp (-r ^ 2 / 2) *
+      (laguerre ν k).eval (r ^ 2) : ℝ) : ℂ) * besselJ ν (lam * r) * r) (Ioi 0) := by
+  refine (integrableOn_hankelIntegrand_cpow_mul_exp_mul_eval_laguerre
+    (ν := ν) hν k lam).congr_fun (fun r hr ↦ ?_) measurableSet_Ioi
+  simp only [ofReal_laguerreFunction ν k (mem_Ioi.mp hr).le]
+
 /-- **The Laguerre functions are eigenfunctions of the Hankel transform**, for complex order: for
 `Re ν > −1`, `k ∈ ℕ` and every real `λ`, with the principal powers,
 `H_ν(x^ν e^{−x²/2} L_k^{(ν)}(x²))(λ) = (−1)^k λ^ν e^{−λ²/2} L_k^{(ν)}(λ²)`. -/
@@ -133,18 +161,14 @@ theorem hankelTransform_laguerre {ν : ℝ} (hν : -1 < ν) (k : ℕ) {lam : ℝ
     hankelTransform ν
         (fun x => ((x ^ ν * Real.exp (-x ^ 2 / 2) * (laguerre ν k).eval (x ^ 2) : ℝ) : ℂ)) lam =
       (((-1) ^ k * lam ^ ν * Real.exp (-lam ^ 2 / 2) * (laguerre ν k).eval (lam ^ 2) : ℝ) : ℂ) := by
-  -- The complex Laguerre polynomial with the real parameter `ν` is real on the real axis.
-  have hL (y : ℝ) : (laguerre (ν : ℂ) k).eval (y : ℂ) = (((laguerre ν k).eval y : ℝ) : ℂ) :=
-    eval_laguerre_map ofRealHom ν y k
   have hfun : (fun x : ℝ ↦ ((x ^ ν * Real.exp (-x ^ 2 / 2) * (laguerre ν k).eval (x ^ 2) : ℝ) : ℂ))
       =ᵐ[volume.restrict (Ioi 0)] fun x ↦
         (x : ℂ) ^ (ν : ℂ) * Real.exp (-x ^ 2 / 2) * (laguerre (ν : ℂ) k).eval ((x : ℂ) ^ 2) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    rw [← ofReal_pow, hL, ← ofReal_cpow hx.le]
-    push_cast
-    ring
+    exact ofReal_laguerreFunction ν k hx.le
   rw [hankelTransform_congr_ae _ hfun, hankelTransform_cpow_mul_exp_mul_eval_laguerre
-    (by simpa using hν) k lam, ← ofReal_pow, hL, ← ofReal_cpow hlam]
+    (by simpa using hν) k lam, mul_assoc ((-1 : ℝ) ^ k), mul_assoc ((-1 : ℝ) ^ k),
+    ofReal_mul, ofReal_laguerreFunction ν k hlam]
   push_cast
   ring
 
