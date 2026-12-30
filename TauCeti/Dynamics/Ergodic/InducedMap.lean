@@ -175,13 +175,9 @@ theorem exists_pos_iterate_inducedMap_eq_of_forall_notMem {T : X → X} {A B : S
       ∀ i, 0 < i → i < k → (inducedMap T B)^[i] x ∉ A := by
   induction n using Nat.strong_induction_on generalizing x with
   | _ n ih =>
-    have hneTop : positiveReturnTime T B x ≠ ⊤ :=
-      positiveReturnTime_ne_top_iff.2 ⟨n, hn, hmem⟩
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 hneTop
-    have hmpos : 0 < m := pos_of_positiveReturnTime_eq_coe hm.symm
-    have hmle : m ≤ n := ENat.natCast_le_natCast.1 (hm ▸ positiveReturnTime_le_of_mem hn hmem)
-    have hSx : inducedMap T B x = T^[m] x :=
-      inducedMap_eq_iterate_of_positiveReturnTime_eq hm.symm
+    obtain ⟨m, hm, hmle⟩ := ENat.le_natCast_iff.mp (positiveReturnTime_le_of_mem hn hmem)
+    have hmpos : 0 < m := pos_of_positiveReturnTime_eq_coe hm
+    have hSx : inducedMap T B x = T^[m] x := inducedMap_eq_iterate_of_positiveReturnTime_eq hm
     rcases lt_or_eq_of_le hmle with hmlt | rfl
     · have hSxNotA : inducedMap T B x ∉ A := hSx ▸ hno m hmpos hmlt
       have hshift (i : ℕ) : T^[i] (inducedMap T B x) = T^[i + m] x := by
@@ -263,6 +259,7 @@ theorem _root_.Function.Semiconj.semiconj_inducedMap {Y : Type*} {e : Y → X} {
 /-- **First returns in stages.** For `A ⊆ B`, the first return to `A` of the first-return map of `T`
 to `B` is the first return of `T` to `A`. This holds at every point: both sides fix a point that
 never returns to `A`. -/
+@[simp]
 theorem inducedMap_inducedMap_of_subset (T : X → X) {A B : Set X} (h : A ⊆ B) :
     inducedMap (inducedMap T B) A = inducedMap T A := by
   funext x
@@ -287,9 +284,7 @@ theorem inducedMap_inducedMap_of_subset (T : X → X) {A B : Set X} (h : A ⊆ B
     obtain ⟨hmemA, hnoA⟩ := (positiveReturnTime_eq_coe_iff hnpos).1 hn.symm
     obtain ⟨k, hkpos, hkiter, hkno⟩ :=
       exists_pos_iterate_inducedMap_eq_of_forall_notMem hnpos (h hmemA) hnoA
-    have hSret : positiveReturnTime (inducedMap T B) A x = k :=
-      (positiveReturnTime_eq_coe_iff hkpos).2 ⟨hkiter ▸ hmemA, hkno⟩
-    rw [inducedMap_eq_iterate_of_positiveReturnTime_eq hSret,
+    rw [inducedMap_eq_iterate_of_first_return hkpos (hkiter ▸ hmemA) hkno,
       inducedMap_eq_iterate_of_positiveReturnTime_eq hn.symm]
     exact hkiter
 

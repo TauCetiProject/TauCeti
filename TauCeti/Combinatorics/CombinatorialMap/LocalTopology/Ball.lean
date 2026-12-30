@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Finite
 import TauCeti.Combinatorics.CombinatorialMap.Connectivity
-import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -33,12 +32,9 @@ The ball of radius `r` of a finite rooted map is again a finite rooted map: this
 (`TauCeti.RootedMap.ball_ofClass_mk_eq_iff`).
 
 The balls of a map are **compatible**: for `r ≤ R`, the ball of radius `r` of the ball of radius `R`
-is the ball of radius `r` (`TauCeti.RootedMap.ball_ball`). A submap containing the ball darts of
-radius `r` preserves distances at most `r` from the root to its darts
-(`TauCeti.CombinatorialMap.IsSubmapOn.rootDist_apply_eq_of_le`). A submap of a submap is a submap
-of the original map. A finite rooted map with a root dart is its own ball at every radius exceeding
-the eccentricity of its root vertex. The vertex map is its own ball at every radius. Thus the balls
-of any finite rooted map are eventually the map itself
+is the ball of radius `r` (`TauCeti.RootedMap.ball_ball`). A finite rooted map with a root dart is
+its own ball at every radius exceeding the eccentricity of its root vertex. The vertex map is its
+own ball at every radius. Thus the balls of any finite rooted map are eventually the map itself
 (`TauCeti.RootedMap.eventually_ball_eq_self`).
 
 ## Main definitions
@@ -50,13 +46,9 @@ of any finite rooted map are eventually the map itself
 
 ## Main statements
 
-* `TauCeti.CombinatorialMap.IsSubmapOn.isSubmapOn_image_comp_iff`: the submaps of a submap are the
-  submaps of the map on smaller sets of darts.
-* `TauCeti.CombinatorialMap.IsSubmapOn.image_ballDarts_subset`,
-  `TauCeti.CombinatorialMap.IsSubmapOn.image_ballDarts`: a presentation maps a submap's ball darts
-  into the ambient ball darts of the same radius, and onto them if the submap contains them.
-* `TauCeti.CombinatorialMap.IsSubmapOn.isBall_apply_iff`: under the same hypothesis, the submap
-  and the ambient map have equivalent finite rooted ball predicates at radius `r`.
+* `TauCeti.CombinatorialMap.IsSubmapOn.isBall_apply_iff`: if a submap contains the ball darts of
+  radius `r` around one of its darts, the submap and the map have equivalent finite rooted ball
+  predicates at that dart and radius, using the image dart in the map.
 * `TauCeti.CombinatorialMap.IsRootedSubmap.unique`: a rooted submap is unique.
 * `TauCeti.CombinatorialMap.IsSubmapOn.exists_isRootedSubmap`: a finite connected submap is a finite
   rooted map at each of its darts.
@@ -92,148 +84,6 @@ namespace TauCeti
 namespace CombinatorialMap
 
 variable {D : Type*} {M : CombinatorialMap D} {S : Set D} {ρ : D} {r n : ℕ} {b b' : RootedMap}
-
-/-! ### Submaps of submaps -/
-
-namespace IsSubmapOn
-
-variable {E F : Type*} {N : CombinatorialMap E} {P : CombinatorialMap F} {e : E → D} {f : F → E}
-  {T : Set E} {x y : E}
-
-/-- **The submaps of a submap are submaps of the map.** If `e` presents `N` as a submap of `M`, then
-`f` presents `P` as the submap of `N` on `T` iff `e ∘ f` presents `P` as the submap of `M` on the
-image of `T`. -/
-theorem isSubmapOn_image_comp_iff (h : M.IsSubmapOn S N e) :
-    M.IsSubmapOn (e '' T) P (e ∘ f) ↔ N.IsSubmapOn T P f := by
-  have hsub : e '' T ⊆ S := by
-    rw [← h.range_eq]
-    exact image_subset_range e T
-  have hsem : Function.Semiconj e N.σ (inducedMap M.σ S) := h.apply_σ
-  have hiter (z : E) :
-      e (inducedMap N.σ T z) = inducedMap M.σ (e '' T) (e z) := by
-    have h' := (hsem.semiconj_inducedMap (e '' T)).eq z
-    rw [preimage_image_eq T h.injective] at h'
-    rw [← TauCeti.inducedMap_inducedMap_of_subset M.σ hsub]
-    exact h'
-  have hα (x : F) : (e ∘ f) (P.α x) = M.α ((e ∘ f) x) ↔ f (P.α x) = N.α (f x) := by
-    rw [comp_apply, comp_apply, ← h.apply_α (f x), h.injective.eq_iff]
-  have hσ (x : F) : (e ∘ f) (P.σ x) = inducedMap M.σ (e '' T) ((e ∘ f) x) ↔
-      f (P.σ x) = inducedMap N.σ T (f x) := by
-    rw [comp_apply, comp_apply, ← hiter (f x), h.injective.eq_iff]
-  have hrange : range (e ∘ f) = e '' T ↔ range f = T := by
-    rw [range_comp]
-    exact h.injective.image_injective.eq_iff
-  rw [isSubmapOn_iff, isSubmapOn_iff]
-  exact and_congr (h.injective.of_comp_iff f)
-    (and_congr hrange (forall_congr' fun x ↦ and_congr (hα x) (hσ x)))
-
-/-- Distances in a submap are at least the distances in the map. -/
-theorem rootDist_apply_le (h : M.IsSubmapOn S N e) (x y : E) :
-    M.rootDist (e x) (e y) ≤ N.rootDist x y := by
-  have hcomp : (M.vertexOf ∘ e) ∘ N.σ = M.vertexOf ∘ e := by
-    funext z
-    exact h.vertexOf_eq_iff.1 (N.vertexOf_σ z)
-  obtain ⟨c, hc⟩ := N.comp_σ_eq_self_iff.1 hcomp
-  have hc_app (z : E) : c (N.vertexOf z) = M.vertexOf (e z) := congrFun hc z
-  let φ : N.graph →g M.graph :=
-    { toFun := c
-      map_rel' := by
-        intro u v huv
-        obtain ⟨hne, d, rfl, rfl⟩ := N.graph_adj_iff_exists_dart.1 huv
-        have hne' : M.vertexOf (e d) ≠ M.vertexOf (e (N.α d)) := h.vertexOf_eq_iff.not.1 hne
-        rw [hc_app, hc_app, h.apply_α d]
-        rw [h.apply_α d] at hne'
-        exact (M.graph_adj_or_eq (e d)).resolve_right hne' }
-  rw [M.rootDist_def, N.rootDist_def, ← hc_app x, ← hc_app y]
-  exact φ.edist_le (N.vertexOf x) (N.vertexOf y)
-
-private theorem rootDist_le_of_eq (h : M.IsSubmapOn S N e) (hS : M.ballDarts (e x) r ⊆ S) :
-    ∀ (n : ℕ) (y : E), n ≤ r → M.rootDist (e x) (e y) = n → N.rootDist x y ≤ n := by
-  intro n
-  induction n with
-  | zero =>
-    intro y _ hd
-    have hxyM : M.vertexOf (e x) = M.vertexOf (e y) := M.rootDist_eq_zero_iff.1 hd
-    rw [N.rootDist_eq_zero_iff.2 (h.vertexOf_eq_iff.2 hxyM)]
-    simp
-  | succ n ih =>
-    intro y hnr hd
-    let R := M.vertexOf (e x)
-    let Y := M.vertexOf (e y)
-    have hreach : M.graph.Reachable R Y :=
-      M.rootDist_ne_top_iff.1 (by rw [hd]; simp)
-    have hed : M.graph.edist R Y = ((n + 1 : ℕ) : ℕ∞) := by
-      rwa [← M.rootDist_def (e x) (e y)]
-    have hdist_cast : (M.graph.dist R Y : ℕ∞) = ((n + 1 : ℕ) : ℕ∞) := by
-      rw [hreach.coe_dist_eq_edist, hed]
-    have hdist : M.graph.dist R Y = n + 1 := by exact_mod_cast hdist_cast
-    rw [M.graph.dist_comm] at hdist
-    obtain ⟨u, hadj, hdistu⟩ := SimpleGraph.exists_adj_dist_eq hdist
-    have hreach_u : M.graph.Reachable R u := hreach.trans hadj.reachable
-    have hed_u : M.graph.edist R u = (n : ℕ∞) := by
-      rw [← hreach_u.coe_dist_eq_edist, M.graph.dist_comm, hdistu]
-    obtain ⟨-, d, hdY, hdu⟩ := M.graph_adj_iff_exists_dart.1 hadj
-    have hd_ball : d ∈ M.ballDarts (e x) r := by
-      rw [mem_ballDarts_iff_rootDist_lt]
-      right
-      rw [M.rootDist_def, hdu, hed_u]
-      exact_mod_cast (by omega : n < r)
-    have hdS : d ∈ S := hS hd_ball
-    rw [← h.range_eq] at hdS
-    obtain ⟨z, hz⟩ := hdS
-    have hzy : N.vertexOf z = N.vertexOf y :=
-      h.vertexOf_eq_iff.2 (by rw [hz, hdY])
-    have hvertex : M.vertexOf (e (N.α z)) = u := by rw [h.apply_α z, hz, hdu]
-    have hroot_alpha : M.rootDist (e x) (e (N.α z)) = (n : ℕ∞) := by
-      rw [M.rootDist_def, hvertex, hed_u]
-    calc
-      N.rootDist x y = N.rootDist x z := (N.rootDist_congr rfl hzy).symm
-      _ ≤ N.rootDist x (N.α z) + 1 := by
-        simpa [N.α_α] using N.rootDist_α_right_le x (N.α z)
-      _ ≤ (n : ℕ∞) + 1 := by
-        gcongr
-        exact ih (N.α z) (by omega) hroot_alpha
-      _ = ((n + 1 : ℕ) : ℕ∞) := by rw [Nat.cast_add, Nat.cast_one]
-
-/-- **A submap that contains the ball darts of radius `r` has the distances of the map up to `r`.**
-If the submap on `S` contains the ball darts of radius `r` around one of its darts, then the
-distance from this dart to a dart of the submap at distance at most `r` in the map is the same in
-the submap and in the map. For radius `0` this says that darts at the same vertex in the map
-remain at the same vertex in the submap. -/
-theorem rootDist_apply_eq_of_le (h : M.IsSubmapOn S N e) (hS : M.ballDarts (e x) r ⊆ S)
-    (hy : M.rootDist (e x) (e y) ≤ r) : M.rootDist (e x) (e y) = N.rootDist x y := by
-  refine le_antisymm (rootDist_apply_le h x y) ?_
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 (ne_top_of_le_ne_top (by simp) hy)
-  have hnr : n ≤ r := (WithTop.le_coe hn.symm).1 hy
-  exact hn ▸ rootDist_le_of_eq h hS n y hnr hn.symm
-
-/-- A submap presentation sends the ball darts around one of its darts into the ball darts around
-its image, at the same radius. -/
-theorem image_ballDarts_subset (h : M.IsSubmapOn S N e) :
-    e '' N.ballDarts x r ⊆ M.ballDarts (e x) r := by
-  rintro _ ⟨z, hz, rfl⟩
-  rw [mem_ballDarts_iff_rootDist_lt] at hz ⊢
-  rw [← h.apply_α z]
-  exact hz.imp ((rootDist_apply_le h x z).trans_lt) ((rootDist_apply_le h x (N.α z)).trans_lt)
-
-/-- Under a submap presentation, if its range contains the ball darts of radius `r` around the
-image of `x`, then the ball darts around `x` map onto those ball darts. For radius `0` both sets
-are empty. -/
-theorem image_ballDarts (h : M.IsSubmapOn S N e) (hS : M.ballDarts (e x) r ⊆ S) :
-    e '' N.ballDarts x r = M.ballDarts (e x) r := by
-  refine (image_ballDarts_subset h).antisymm ?_
-  intro d hd
-  have hdS : d ∈ S := hS hd
-  rw [← h.range_eq] at hdS
-  obtain ⟨z, rfl⟩ := hdS
-  refine ⟨z, ?_, rfl⟩
-  rw [mem_ballDarts_iff_rootDist_lt] at hd ⊢
-  rw [← h.apply_α z] at hd
-  have of_lt (w : E) (hw : M.rootDist (e x) (e w) < r) : N.rootDist x w < r :=
-    rootDist_apply_eq_of_le h hS hw.le ▸ hw
-  exact hd.imp (of_lt z) (of_lt (N.α z))
-
-end IsSubmapOn
 
 /-! ### Rooted submaps -/
 
@@ -494,9 +344,7 @@ theorem ball_eq_self_of_le {s : ℕ} (h : ball r b = b) (hrs : r ≤ s) : ball s
   rcases b with _ | @⟨n, c⟩
   · simp
   · rw [ball_ofClass_eq_self_iff] at h ⊢
-    have hmono := CombinatorialMap.ballDarts_mono (M := c.rep) (rootDart n) hrs
-    rw [h] at hmono
-    exact univ_subset_iff.mp hmono
+    exact Set.eq_univ_of_subset (CombinatorialMap.ballDarts_mono (M := c.rep) (rootDart n) hrs) h
 
 /-- The class of a connected map is its own ball of every radius larger than the largest distance
 from the root, the eccentricity of the root vertex. -/
@@ -547,7 +395,7 @@ theorem IsRootedSubmap.ball_eq_iff (h : M.IsRootedSubmap S ρ b) (hS : M.ballDar
   rcases b with _ | @⟨n, c⟩
   · rw [isRootedSubmap_vertexMap] at h
     rw [RootedMap.ball_vertexMap]
-    have hball : M.ballDarts ρ r = ∅ := Set.subset_empty_iff.1 (by rwa [h] at hS)
+    have hball : M.ballDarts ρ r = ∅ := Set.eq_empty_of_subset hS h
     rw [ballDarts_eq_empty_iff.1 hball, isBall_zero_iff, eq_comm]
   · obtain ⟨e, he, rfl⟩ := isRootedSubmap_ofClass.1 h
     rw [RootedMap.ball_ofClass_eq_iff]
