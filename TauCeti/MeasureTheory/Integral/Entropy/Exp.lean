@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Moments.Basic
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.MeasureTheory.Integral.Exp.AddMul
-import TauCeti.Probability.Concentration.EntropyMethod.Herbst
 
 /-!
-# Entropy of an exponential from norms of nearby exponents
+# Entropy of an exponential
 
-The entropy of `exp u` is the derivative at `s = 0` of `(∫ exp ((1 + s) u)) ^ (1 / (1 + s))`, the
-norm of `exp u` with exponent `1 + s`. If this norm is at most `∫ exp (u + s v)` for small `s > 0`,
-then, both sides being equal at `s = 0`, comparing derivatives gives
+The entropy of `exp (t X)` is `t E[X exp (t X)] - M log M`, where `M = E exp (t X)` is the moment
+generating function of `X` (`TauCeti.entropy_exp_mul_eq`).
+
+The entropy of `exp u` is also the derivative at `s = 0` of
+`(∫ exp ((1 + s) u)) ^ (1 / (1 + s))`, the norm of `exp u` with exponent `1 + s`. If this norm is at
+most `∫ exp (u + s v)` for small `s > 0`, then, both sides being equal at `s = 0`, comparing
+derivatives gives
 
 `Ent(exp u) ≤ ∫ v exp u`
 
@@ -27,6 +31,27 @@ public section
 
 open Filter Set
 open scoped Topology
+
+namespace TauCeti
+
+open MeasureTheory ProbabilityTheory
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
+/-- The entropy of `exp (t X)` in terms of the moment generating function `M = E exp (t X)`:
+`Ent(exp (t X)) = t E[X exp (t X)] - M log M`. No integrability is needed, since both sides use
+the same Bochner integrals. -/
+theorem entropy_exp_mul_eq (t : ℝ) :
+    μ.entropy (fun ω ↦ Real.exp (t * X ω)) =
+      t * ∫ ω, X ω * Real.exp (t * X ω) ∂μ - mgf X μ t * Real.log (mgf X μ t) := by
+  have h : (fun ω ↦ Real.exp (t * X ω) * Real.log (Real.exp (t * X ω))) =
+      fun ω ↦ t * (X ω * Real.exp (t * X ω)) := by
+    ext ω
+    rw [Real.log_exp]
+    ring
+  rw [Measure.entropy_def, h, integral_const_mul, mgf]
+
+end TauCeti
 
 namespace MeasureTheory.Measure
 
