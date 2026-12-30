@@ -300,10 +300,13 @@ contains exactly the subgroups on which the homomorphism is unramified. -/
 private theorem exists_crossedCocycle (hρ : rightHom.comp ρ = rightHom) :
     ∃ c : CrossedCocycle (pointsAction σ₂ K), (∀ w, c w = (ρ (inr w)).left) ∧
       ∀ I : Subgroup W, I ≤ c.ker ↔ IsUnramifiedOn ρ I := by
+  let c' : CrossedCocycle ((pointsAction σ₂ K).comp (.id W)) :=
+    .ofSemidirectHom (ρ.comp inr) (by rw [← MonoidHom.comp_assoc, hρ, rightHom_comp_inr])
   let c : CrossedCocycle (pointsAction σ₂ K) :=
-    .ofSemidirectHom (η := .id W) (ρ.comp inr) (by
-      rw [← MonoidHom.comp_assoc, hρ, rightHom_comp_inr])
-  have hc (w : W) : c w = (ρ (inr w)).left := CrossedCocycle.ofSemidirectHom_apply _ _ w
+    c'.comapOfEq (.id W) (by simp only [MonoidHom.comp_id])
+  have hc (w : W) : c w = (ρ (inr w)).left := by
+    rw [CrossedCocycle.comapOfEq_apply, CrossedCocycle.ofSemidirectHom_apply, MonoidHom.id_apply,
+      MonoidHom.comp_apply]
   refine ⟨c, hc, fun I ↦ ?_⟩
   simp only [isUnramifiedOn_iff_left_eq_one hρ, IsMemLE.le_iff_mem_imp_mem,
     CrossedCocycle.mem_ker, hc]

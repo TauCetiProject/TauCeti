@@ -16,10 +16,11 @@ import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
 
 Let `F` be a number field, let `W` be a topological group acting on affine groups `G₁` and `G₂` over
 a field `k`, and let `ρ : G₁(K) ⋊ W → G₂(K) ⋊ W` be a continuous homomorphism over `W`, where `K` is
-a normed `k`-algebra such as `ℂ`. Assume that `G₂` is of finite type over `k` and that a
-neighbourhood of `1` in `W` acts trivially on `G₂`. This file proves that `ρ` is unramified on
-almost all members of certain families of subgroups of `W` indexed by the finite places of `F`. No
-semisimplicity is assumed, so this applies to L-homomorphisms that are not admissible.
+a commutative `k`-algebra with a norm that is homogeneous under integers (`NormSMulClass ℤ K`), such
+as `ℝ` or `ℂ`, but not `ℚ_p`. Assume that `G₂` is of finite type over `k` and that a neighbourhood
+of `1` in `W` acts trivially on `G₂`. This file proves that `ρ` is unramified on almost all members
+of certain families of subgroups of `W` indexed by the finite places of `F`. No semisimplicity is
+assumed, so this applies to L-homomorphisms that are not admissible.
 
 * For the Galois form, `W` is the absolute Galois group of `F`. There is a finite normal extension
   `L/F` such that `ρ` is unramified on `Gal(Fᵃˡᵍ/L)`, and `ρ` is unramified at all places that are
