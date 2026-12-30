@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Order.AddGroupWithTop
 public import TauCeti.GroupTheory.BruhatTits.RootDatum
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.Order.Interval.Finite
 
 /-!
@@ -76,6 +78,8 @@ the walls of the apartment locally finite.
   `TauCeti.BruhatTits.Valuation.Equipollent.isDiscrete_iff`: discreteness is invariant under
   equipollence.
 * `TauCeti.BruhatTits.Valuation.equivalence_equipollent`: equipollence is an equivalence relation.
+* `TauCeti.BruhatTits.Valuation.Equipollent.existsUnique_mem_corootSpan`: for finitely many roots,
+  equipollent valuations differ by the shift by a unique vector of the span of the coroots.
 * `TauCeti.BruhatTits.Valuation.isCompatible_iff_filtration`: `φ` is compatible with `ν` if and
   only if each `z ∈ T` conjugates `U (a, k)` onto `U (a, k - a (ν z))`.
 
@@ -644,6 +648,33 @@ variable (D) in
 /-- Equipollence is an equivalence relation on the valuations of a root datum. -/
 theorem equivalence_equipollent : Equivalence (Equipollent (D := D)) :=
   ⟨Equipollent.refl, Equipollent.symm, Equipollent.trans⟩
+
+section Finite
+
+variable [Finite ι]
+
+variable (φ) in
+/-- Shifts by distinct vectors of the coroot span are distinct. -/
+theorem shift_injOn_corootSpan : Set.InjOn φ.shift (P.corootSpan ℝ) := fun v hv w hw h ↦ by
+  have hfix : (φ.shift w).shift (v - w) = φ.shift w := by rw [shift_shift, add_sub_cancel, h]
+  have : HasUniqueDiv N := .of_isTorsionFree ℝ N
+  exact sub_eq_zero.mp <| Submodule.disjoint_def.mp P.flip.disjoint_rootSpan_corootKer _
+    (sub_mem hv hw) (RootPairing.mem_corootKer.mpr ((φ.shift w).shift_eq_self_iff.mp hfix))
+
+/-- Equipollent valuations differ by the shift by a unique vector of the coroot span. -/
+theorem Equipollent.existsUnique_mem_corootSpan {ψ : Valuation D} (h : φ.Equipollent ψ) :
+    ∃! v, v ∈ P.corootSpan ℝ ∧ ψ = φ.shift v := by
+  obtain ⟨w, hw⟩ := φ.equipollent_iff.mp h
+  -- Project `w` onto the coroot span, along the vectors on which all roots vanish.
+  have hv : (P.flip.rootSpanProj w : N) ∈ P.corootSpan ℝ :=
+    P.rootSpan_flip ℝ ▸ (P.flip.rootSpanProj w).property
+  -- The coroots of `P.flip` are the roots of `P`, by definition.
+  have hvw (i : ι) : P.root' i (P.flip.rootSpanProj w) = P.root' i w :=
+    P.flip.toLinearMap_coe_rootSpanProj_coroot i w
+  have hψ : ψ = φ.shift (P.flip.rootSpanProj w) := ext fun i u ↦ by rw [hw, shift_apply, hvw]
+  exact ⟨_, ⟨hv, hψ⟩, fun v' ⟨hv', h'⟩ ↦ φ.shift_injOn_corootSpan hv' hv (h'.symm.trans hψ)⟩
+
+end Finite
 
 /-! ### Compatibility with a map from the torus -/
 

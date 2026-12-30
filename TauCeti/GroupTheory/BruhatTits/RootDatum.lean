@@ -491,9 +491,7 @@ theorem U_reflectionPerm_self_le_of_root_eq_two_smul {i j : ι}
 theorem reflectionCoset_eq_of_root_eq_two_smul {i j : ι} (h : P.root j = (2 : R) • P.root i) :
     D.reflectionCoset j = D.reflectionCoset i := by
   have hpair : P.pairing i j = 1 := by
-    have h2 : P.pairing j j = 2 * P.pairing i j := by
-      rw [← P.root'_coroot_eq_pairing, ← P.root'_coroot_eq_pairing]
-      simp [RootPairing.root', h]
+    have h2 := P.pairing_eq_mul_of_root_eq_smul h j
     rw [P.pairing_same] at h2
     linarith
   have hperm : P.reflectionPerm j i = P.reflectionPerm i i := P.root.injective (by

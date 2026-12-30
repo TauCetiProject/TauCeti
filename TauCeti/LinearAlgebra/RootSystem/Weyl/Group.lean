@@ -40,6 +40,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 * `RootPairing.weylGroup_smul_eq_self_of_mem_corootKer` says the Weyl group fixes `P.corootKer`
   pointwise.
 * `RootPairing.reflectionPerm_reflectionPerm_self` says negating a root index twice gives it back.
+* `RootPairing.pairing_reflectionPerm_left` says a reflection `sᵢ` negates the pairings of the roots
+  with `αᵢ^∨`.
 * `RootPairing.coroot'_reflection_self` says a reflection reverses the sign of its own
   coroot functional.
 * `RootPairing.coroot'_smul` and `RootPairing.coroot'_weylGroupToPerm_smul` say an
@@ -213,6 +215,12 @@ lemma coroot'_reflectionPerm_self
 lemma root'_reflectionPerm_self (i : ι) : P.root' (P.reflectionPerm i i) = -P.root' i := by
   rw [root', P.root_reflectionPerm, P.reflection_apply_self]
   simp
+
+/-- Reflecting a root in `αᵢ` negates its pairing with `αᵢ^∨`: `⟨sᵢ αⱼ, αᵢ^∨⟩ = -⟨αⱼ, αᵢ^∨⟩`. -/
+@[simp]
+lemma pairing_reflectionPerm_left (i j : ι) :
+    P.pairing (P.reflectionPerm i j) i = -P.pairing j i := by
+  rw [← P.pairing_reflectionPerm, P.pairing_reflectionPerm_self_right]
 
 /-- A reflection reverses the sign of its own coroot functional. -/
 @[grind =]

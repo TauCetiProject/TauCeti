@@ -8,12 +8,19 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dual.Defs
+import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Perturbing covectors in dual chambers
+
+Over an infinite field, a covector can be chosen to vanish on a given subspace and at no member of a
+finite family of vectors outside it (`Submodule.exists_dual_le_ker_forall_mem_of_apply_eq_zero`).
+Over a linearly ordered field, a covector can be moved off the hyperplanes orthogonal to finitely
+many nonzero vectors without changing its sign at the vectors where it does not vanish
+(`TauCeti.exists_dual_forall_ne_zero_and_forall_pos`).
 
 Fix a chamber in a finite family of finite bases over a linearly ordered field.
 Using `TauCeti.exists_forall_pos_and_forall_notMem`, we can start a line in the
@@ -27,7 +34,43 @@ public section
 
 open Finset Module Module.Basis
 
+/-- Over an infinite field, some covector vanishes on a given subspace `S` and at no member of a
+finite family of vectors which lies outside `S`. For `S = ⊥` this is Mathlib's
+`Module.exists_dual_forall_apply_ne_zero`. -/
+theorem Submodule.exists_dual_le_ker_forall_mem_of_apply_eq_zero {ι K M : Type*} [Finite ι]
+    [Field K] [Infinite K] [AddCommGroup M] [Module K M] (S : Submodule K M) (v : ι → M) :
+    ∃ f : Dual K M, S ≤ LinearMap.ker f ∧ ∀ i, f (v i) = 0 → v i ∈ S := by
+  obtain ⟨g, hg⟩ := exists_dual_forall_apply_ne_zero (K := K)
+    (fun i : {i // v i ∉ S} ↦ S.mkQ (v i)) fun i ↦ by simpa using i.property
+  refine ⟨g ∘ₗ S.mkQ, ?_, fun i hi ↦ by_contra fun h ↦ hg ⟨i, h⟩ hi⟩
+  exact S.ker_mkQ.ge.trans (LinearMap.ker_le_ker_comp S.mkQ g)
+
 namespace TauCeti
+
+/-- A covector `f` can be changed to one which vanishes at no member of a finite family of nonzero
+vectors, without changing its sign at the members where it does not vanish. -/
+theorem exists_dual_forall_ne_zero_and_forall_pos {ι K M : Type*} [Finite ι] [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] (f : Dual K M) {v : ι → M}
+    (hv : ∀ i, v i ≠ 0) :
+    ∃ g : Dual K M, (∀ i, g (v i) ≠ 0) ∧ (∀ i, 0 < f (v i) → 0 < g (v i)) ∧
+      ∀ i, f (v i) < 0 → g (v i) < 0 := by
+  obtain ⟨h, hh⟩ := exists_dual_forall_apply_ne_zero (K := K) v hv
+  obtain ⟨t, -, ht⟩ := exists_pos_forall_pos_add_mul
+    (Sum.elim (fun i ↦ f (v i)) fun i ↦ -f (v i)) (Sum.elim (fun i ↦ h (v i)) fun i ↦ -h (v i))
+  have hpos (i : ι) (hi : 0 < f (v i) ∨ f (v i) = 0 ∧ 0 < h (v i)) : 0 < (f + t • h) (v i) := by
+    simpa using ht (.inl i) hi
+  have hneg (i : ι) (hi : f (v i) < 0 ∨ f (v i) = 0 ∧ h (v i) < 0) : (f + t • h) (v i) < 0 := by
+    have := ht (.inr i) (by simpa using hi)
+    simp only [Sum.elim_inr] at this
+    simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+    linarith
+  refine ⟨f + t • h, fun i ↦ ?_, fun i hi ↦ hpos i (.inl hi), fun i hi ↦ hneg i (.inl hi)⟩
+  rcases lt_trichotomy (f (v i)) 0 with hi | hi | hi
+  · exact (hneg i (.inl hi)).ne
+  · rcases (hh i).lt_or_gt with hi' | hi'
+    · exact (hneg i (.inr ⟨hi, hi'⟩)).ne
+    · exact (hpos i (.inr ⟨hi, hi'⟩)).ne'
+  · exact (hpos i (.inl hi)).ne'
 
 variable {P K M : Type*} {ι : P → Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup M] [Module K M] (b : ∀ p, Basis (ι p) K M) [Finite P] [∀ p, Finite (ι p)]
