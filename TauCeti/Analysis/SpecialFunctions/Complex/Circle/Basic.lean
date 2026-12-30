@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.CharacterModule
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
 # The character `e^{2πi·}` of `ℚ/ℤ`
@@ -32,6 +33,8 @@ circle: small nonzero rotations move every point, so the angular coordinate `t �
 around `ω` sends punctured neighbourhoods of `0` to punctured neighbourhoods of `ω`.
 It also records the kernel of the real Fourier character `Real.fourierChar`, `x ↦ e^{2πi x}`:
 the integers.
+Finally, real exponents are determined by their one-parameter subgroups of the circle, and so real
+linear forms are determined by their exponentials.
 
 ## Main declarations
 
@@ -54,6 +57,9 @@ the integers.
 * `Circle.tendsto_mul_exp_nhdsNE`: moving a small nonzero angle `t` along the unit circle from `ω`
   leaves `ω`, that is, `t ↦ ω * Circle.exp t` maps punctured neighbourhoods of `0` into punctured
   neighbourhoods of `ω`.
+* `Circle.eq_of_forall_exp_mul_eq`: if `Circle.exp (t * a) = Circle.exp (t * b)` for every real
+  `t`, then `a = b`; `LinearMap.ext_circleExp` is the resulting extensionality of real linear
+  forms.
 * `Real.fourierChar_eq_one_iff`: the real Fourier character `x ↦ e^{2πi x}` takes the value `1`
   exactly at the integers; `Real.preimage_fourierChar_one` is the same fact as a preimage.
 
@@ -232,7 +238,27 @@ theorem tendsto_mul_exp_nhdsNE (ω : Circle) :
     exact fun h => ht0 (Circle.exp_injOn_Ioc (a := -Real.pi) (b := Real.pi) (by linarith)
       (Set.Ioo_subset_Ioc_self ht) ⟨neg_neg_of_pos hpi, hpi.le⟩ h)
 
+/-- **Exponents of one-parameter subgroups of the circle are unique.** If
+`Circle.exp (t * a) = Circle.exp (t * b)` for every real `t`, then `a = b`. -/
+theorem eq_of_forall_exp_mul_eq {a b : ℝ} (h : ∀ t : ℝ, exp (t * a) = exp (t * b)) : a = b :=
+  AddChar.to_mulShift_inj_of_isPrimitive (AddChar.IsPrimitive.of_ne_one Real.probChar_ne_one) <|
+    DFunLike.ext _ _ fun t ↦ by
+      simpa only [AddChar.mulShift_apply, Real.probChar_apply', mul_comm] using h t
+
 end Circle
+
+namespace LinearMap
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+
+/-- **Real linear forms are determined by their exponentials.** Two real linear forms `ℓ` and
+`ℓ'` with `Circle.exp (ℓ x) = Circle.exp (ℓ' x)` for every `x` are equal. -/
+theorem ext_circleExp {ℓ ℓ' : E →ₗ[ℝ] ℝ} (h : ∀ x, Circle.exp (ℓ x) = Circle.exp (ℓ' x)) :
+    ℓ = ℓ' :=
+  ext fun x ↦ Circle.eq_of_forall_exp_mul_eq fun t ↦ by
+    simpa only [map_smul, smul_eq_mul] using h (t • x)
+
+end LinearMap
 
 namespace Real
 
