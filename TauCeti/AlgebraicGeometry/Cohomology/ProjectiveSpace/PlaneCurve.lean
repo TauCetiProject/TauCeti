@@ -186,18 +186,17 @@ theorem two_mul_genus_proj_quotientGrading
   let ψ' := J.quotientGradingMap I (_root_.SymmetricAlgebra.equivMvPolynomialGraded b) hle
   let ψ := I.quotientGradingMap J (_root_.SymmetricAlgebra.equivMvPolynomialSymmGraded b)
     Ideal.le_comap_map
-  have hψ (x) : ψ (Ideal.Quotient.mk I.toIdeal x) = Ideal.Quotient.mk J.toIdeal (e.symm x) :=
-    (quotientGradingMap_mk I J _ _ x).trans
-      (congrArg _ (_root_.SymmetricAlgebra.equivMvPolynomialSymmGraded_apply b x))
   have hψ' (x) : ψ' (Ideal.Quotient.mk J.toIdeal x) = Ideal.Quotient.mk I.toIdeal (e x) :=
     (quotientGradingMap_mk J I _ hle x).trans
       (congrArg _ (_root_.SymmetricAlgebra.equivMvPolynomialGraded_apply b x))
-  have h₁ : Function.RightInverse ψ ψ' := fun x ↦ by
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [hψ, hψ', e.apply_symm_apply]
-  have h₂ : Function.LeftInverse ψ ψ' := fun x ↦ by
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [hψ', hψ, e.symm_apply_apply]
+  have h₁ : Function.RightInverse ψ ψ' :=
+    quotientGradingMap_leftInverse I J _ _ Ideal.le_comap_map hle fun x ↦ by
+      simpa only [_root_.SymmetricAlgebra.equivMvPolynomialSymmGraded_apply,
+        _root_.SymmetricAlgebra.equivMvPolynomialGraded_apply] using e.apply_symm_apply x
+  have h₂ : Function.LeftInverse ψ ψ' :=
+    quotientGradingMap_leftInverse J I _ _ hle Ideal.le_comap_map fun x ↦ by
+      simpa only [_root_.SymmetricAlgebra.equivMvPolynomialSymmGraded_apply,
+        _root_.SymmetricAlgebra.equivMvPolynomialGraded_apply] using e.symm_apply_apply x
   -- So `Proj (k[X, Y, Z] ⧸ I)` is isomorphic over `k` to the image of `Proj (Sym (k³) ⧸ J)`.
   let f : Proj I.quotientGrading ⟶ J.projι.image :=
     (Proj.mapIso ψ' ψ h₁ h₂).hom ≫ J.projι.toImage

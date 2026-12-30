@@ -166,6 +166,17 @@ theorem quotientGradingMap_comp_quotientGradingMk (I : HomogeneousIdeal 𝒜)
   intro x
   simp only [GradedRingHom.comp_apply, quotientGradingMk_apply, quotientGradingMap_mk]
 
+/-- Left inverse graded maps carrying the respective ideals into one another descend to left
+inverse maps of the graded quotients. -/
+theorem quotientGradingMap_leftInverse (I : HomogeneousIdeal 𝒜) (J : HomogeneousIdeal ℬ)
+    (f : 𝒜 →+*ᵍ ℬ) (g : ℬ →+*ᵍ 𝒜)
+    (hf : I.toIdeal ≤ J.toIdeal.comap f.toRingHom)
+    (hg : J.toIdeal ≤ I.toIdeal.comap g.toRingHom) (hgf : Function.LeftInverse g f) :
+    Function.LeftInverse (J.quotientGradingMap I g hg) (I.quotientGradingMap J f hf) := by
+  intro x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [quotientGradingMap_mk, quotientGradingMap_mk, hgf x]
+
 end Map
 
 end HomogeneousIdeal

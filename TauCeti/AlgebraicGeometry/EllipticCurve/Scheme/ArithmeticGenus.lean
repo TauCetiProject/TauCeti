@@ -51,7 +51,8 @@ theorem genus_projModel : W.projModel.genus k = 1 := by
   let f : W.projModel ⟶ Proj W.toProjective.homogeneousIdeal.quotientGrading := 𝟙 _
   have : IsIso f := inferInstanceAs (IsIso (𝟙 _))
   have : f.IsOver (Spec (.of k)) := ⟨(Category.id_comp _).trans
-    ((HomogeneousIdeal.over_proj_quotientGrading _).trans W.projModelOver_eq_toSpecCoeff.symm)⟩
+    ((HomogeneousIdeal.over_proj_quotientGrading _).trans
+      (W.over_projModel.trans W.projModelOver_eq_toSpecCoeff).symm)⟩
   have h := W.toProjective.homogeneousIdeal.two_mul_genus_proj_quotientGrading
     W.toProjective.toIdeal_homogeneousIdeal W.toProjective.isHomogeneous_polynomial
     W.toProjective.polynomial_ne_zero three_pos
