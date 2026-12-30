@@ -41,6 +41,8 @@ the initial condition, and the joint continuity required by `Flow` is
   `TauCeti.flowOfLipschitz_eq_add_of_isIntegralCurveOn`: read in the displacement from a base
   point `x`, the orbits are exactly the solutions of the recentred equation `y' = v (x + y)`.
 * `TauCeti.flowOfLipschitz_congr`: it does not depend on the chosen Lipschitz bound.
+* `ContinuousLinearMap.map_flowOfLipschitz_eq`: intertwining fields along an orbit segment
+  intertwines the flows at its endpoint.
 * `TauCeti.flowOfLipschitz_apply_eq_of_eqOn`: flows of two Lipschitz fields agree at time `t` on
   `y` when the fields agree along the orbit segment from `0` to `t`.
 * `TauCeti.forall_flowOfLipschitz_eq_self_iff`: the rest points of the flow are the zeros of the
@@ -194,6 +196,16 @@ theorem eq_flowOfLipschitz_of_isIntegralCurveOn (hv : LipschitzWith K v) {γ : �
       (fun s _ ↦ (hη s).hasDerivWithinAt) (fun _ _ ↦ mem_univ _) hinit
     exact heq ⟨le_rfl, ht⟩
 
+/-- A continuous linear map intertwining two Lipschitz fields along the orbit segment from
+zero to `t` intertwines their flows at time `t`. -/
+theorem _root_.ContinuousLinearMap.map_flowOfLipschitz_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] (P : E →L[ℝ] F) (hv : LipschitzWith K v)
+    {w : F → F} {K' : ℝ≥0} (hw : LipschitzWith K' w) (x : E) (t : ℝ)
+    (h : ∀ s ∈ uIcc 0 t, w (P (flowOfLipschitz v hv s x)) = P (v (flowOfLipschitz v hv s x))) :
+    P (flowOfLipschitz v hv t x) = flowOfLipschitz w hw t (P x) := by
+  simp only [flowOfLipschitz_apply] at h ⊢
+  exact ODE.map_globalSolution P hv hw x t h
+
 /-- An orbit of the flow, read in the displacement from a base point `x`, is an integral curve of
 the recentred field `w ↦ v (x + w)`. -/
 theorem isIntegralCurve_flowOfLipschitz_sub (hv : LipschitzWith K v) (x y : E) :
@@ -247,14 +259,7 @@ theorem flowOfLipschitz_apply_eq_of_eqOn {w : E → E} {K' : ℝ≥0} (hv : Lips
     (hw : LipschitzWith K' w) {y : E} {t : ℝ}
     (h : ∀ τ ∈ uIcc 0 t, v (flowOfLipschitz w hw τ y) = w (flowOfLipschitz w hw τ y)) :
     flowOfLipschitz v hv t y = flowOfLipschitz w hw t y := by
-  have hγ : IsIntegralCurveOn (fun τ ↦ flowOfLipschitz w hw τ y) (fun _ z ↦ v z) (uIcc 0 t) :=
-    fun τ hτ ↦ by
-      beta_reduce
-      rw [h τ hτ]
-      exact (hasDerivAt_flowOfLipschitz hw y τ).hasDerivWithinAt
-  have := eq_flowOfLipschitz_of_isIntegralCurveOn hv hγ le_rfl
-  rw [Flow.map_zero_apply] at this
-  exact this.symm
+  exact ((ContinuousLinearMap.id ℝ E).map_flowOfLipschitz_eq hw hv y t h).symm
 
 /-- **Displacement bound.** If the vector field is bounded by `M`, the time-`t` map moves no point
 by more than `M |t|`. -/
