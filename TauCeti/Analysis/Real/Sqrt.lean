@@ -175,6 +175,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.abs_le_two_mul_sqrt_iff`: for `0 ≤ q`, `|t| ≤ 2 √q ↔ t² ≤ 4 q`.
 * `Real.setOf_le_sq_eq_union`: `{x | a ≤ x²} = (-∞, -√a] ∪ [√a, ∞)`.
 * `Real.tendsto_mul_sqrt_nhds_zero`: `c √u → 0` as `u → 0`.
+* `Real.tendsto_div_sqrt_atTop`: `c / √u → 0` as `u → ∞`.
 * `Real.tendsto_mul_sqrt_nhdsGT_zero`, `Real.tendsto_sqrt_nhdsGT_zero`: for `c > 0`,
   `c √u → 0⁺` as `u → 0⁺`.
 * `Real.tendsto_div_mul_add_sqrt_sq_add_atTop`: for `β ≠ -1`,
@@ -963,6 +964,10 @@ open scoped Topology
 theorem tendsto_mul_sqrt_nhds_zero (c : ℝ) : Tendsto (fun u => c * √u) (𝓝 0) (𝓝 0) := by
   have h : Continuous fun u => c * √u := by fun_prop
   simpa using h.tendsto 0
+
+/-- For every `c`, `c / √u` tends to `0` as `u → ∞`. -/
+theorem tendsto_div_sqrt_atTop (c : ℝ) : Tendsto (fun u => c / √u) atTop (𝓝 0) :=
+  tendsto_const_nhds.div_atTop tendsto_sqrt_atTop
 
 /-- For `c > 0`, `c √u` tends to `0` through positive values as `u → 0⁺`. -/
 theorem tendsto_mul_sqrt_nhdsGT_zero {c : ℝ} (hc : 0 < c) :

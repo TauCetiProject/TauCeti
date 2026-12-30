@@ -17,8 +17,9 @@ standard smooth over `ℤ` of relative dimension the number of roots plus the ra
 weight-block open `Ω` of the group scheme of a Chevalley datum is isomorphic to `U⁻ × T × U` over
 `ℤ` (`TauCeti.DynkinType.ChevalleyDatum.bigCellParametrization_bijective`), the same holds for `Ω`.
 In particular the group scheme is smooth over `ℤ` along the open subscheme `Ω`, which contains the
-identity section. Smoothness of the group scheme outside `Ω`, including along the translates of
-`Ω`, is not proved here.
+identity section. The translates of `Ω` by representatives of the Weyl group cover the group scheme,
+which is therefore smooth over `ℤ`; this is proved in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cover`.
 
 ## Main results
 
