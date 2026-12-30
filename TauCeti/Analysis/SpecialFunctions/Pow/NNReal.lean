@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Basic.Real.ConjExponents
+public import Mathlib.GroupTheory.Divisible
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.GroupTheory.Divisible.Units
 
 /-!
 # Real powers in `ℝ≥0∞`
@@ -127,7 +129,8 @@ Marcinkiewicz interpolation at the height `t / 2` produces the constant
 For a base in `ℝ≥0` greater than one, power comparisons also express rational bounds and
 closed intervals for a reciprocal radius parameter `α / r`. For two distinct real exponents
 `x₀ ≠ x₁`, the two-parameter family `K * a ^ x` with `0 < a` takes any two prescribed nonzero
-values at `x₀` and `x₁`; this fits rank-one operators to two endpoint constants.
+values at `x₀` and `x₁`; this fits rank-one operators to two endpoint constants. The group `ℝ≥0ˣ` of
+positive real numbers has `n`-th roots for every `n ≠ 0`.
 
 For a nonzero real `y` and every real exponent `s`, the extended norm of `|y| ^ s` is
 `‖y‖ₑ ^ s`. This complements Mathlib's `Real.eNorm_rpow_of_nonneg`, which needs a nonnegative
@@ -264,6 +267,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
+* `NNReal.instIsRootableByUnitsNat`: `ℝ≥0ˣ` has `n`-th roots for every `n ≠ 0`.
 * `TauCeti.antitoneOn_ofReal_one_add_rpow_neg`: `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is
   antitone on `[0, ∞)` for `0 ≤ r`.
 * `TauCeti.tendsto_const_mul_nnnorm_rpow_nhds_zero`: `c * ‖x‖₊ ^ a → 0` as `x → 0` for `0 < a`.
@@ -1233,6 +1237,10 @@ theorem exists_mul_rpow_eq {x₀ x₁ : ℝ} (hx : x₀ ≠ x₁) {M₀ M₁ : �
       ring
     rw [mul_assoc, ← rpow_add ha.ne', ← rpow_mul, hx', rpow_neg_one, inv_div,
       mul_div_cancel₀ _ h₀]
+
+/-- Every positive real number has a positive `n`-th root, for `n ≠ 0`. -/
+instance instIsRootableByUnitsNat : IsRootableBy ℝ≥0ˣ ℕ :=
+  TauCeti.isRootableBy_units_nat_of_exists_pow fun n hn u ↦ (powOrderIso n hn).surjective u
 
 end NNReal
 
