@@ -63,6 +63,8 @@ transport of that quotient along an equivalence is in
   come from one polynomial.
 * `AdjoinRoot.ncard_degree_lt_forall_mk_mem`: the polynomials of degree less than `deg f` with
   prescribed sets of classes at the field factors are counted by the product of the set sizes.
+* `Polynomial.ncard_degree_lt_isCoprime` counts residues coprime to a squarefree `f` by the product
+  `∏ (q ^ deg g - 1)` over its monic irreducible factors `g`, where `q = Nat.card K`.
 
 ## Motivation
 
@@ -81,6 +83,9 @@ group of `n`-th power classes as `Units.modPow`; here it is the quotient directl
 written against Lean `v4.32.0`; this is a forward port. `norm_eq_prod_norm_projFactor` is the
 source's lemma of that name at its later revision `3bfe124`.
 `exists_forall_mk_eq_primeFactors` follows from `Polynomial.exists_forall_map_dvd_sub_primeFactors`.
+
+The coprime residue count `Polynomial.ncard_degree_lt_isCoprime` is adapted from B. Braams,
+`lean-POLY`, `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`.
 -/
 
 public section

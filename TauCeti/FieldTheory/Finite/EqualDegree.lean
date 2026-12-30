@@ -34,8 +34,6 @@ proper factor of `f`. When `r = 0` there are no proper splittings.
 ## Main results
 
 * `Polynomial.xor_dvd_pow_sub_one_dvd_pow_add_one`: the sign dichotomy.
-* `Polynomial.ncard_degree_lt_isCoprime`: for `f` squarefree, the number of residues coprime to
-  `f` is `∏ (q ^ deg g - 1)` over the irreducible factors `g` of `f`.
 * `Polynomial.ncard_signs_mul_two_pow`: equidistribution of the sign patterns.
 * `Polynomial.ncard_proper_mul_two_pow`: the number of coprime residues that split a monic `f`
   properly.

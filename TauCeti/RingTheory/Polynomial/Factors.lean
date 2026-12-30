@@ -57,6 +57,11 @@ of the fields `K[X] ⧸ (p)`.
 * `Polynomial.Factors.isCoprime`: distinct factors are coprime.
 * `Polynomial.Factors.associated_prod`: for `f` nonzero and squarefree, the product of its
   distinct monic irreducible factors is associated to `f`.
+* `Polynomial.Factors.isCoprime_iff_forall_not_dvd` and `Polynomial.Factors.gcd_eq_one_iff`
+  characterize coprimality and `gcd x f = 1` by the absence of factors of `f` dividing `x`.
+* `Polynomial.Factors.dvd_iff_forall_dvd` characterizes `f ∣ x` for squarefree `f` by requiring
+  every factor of `f` to divide `x`. For monic squarefree `f`, `Polynomial.Factors.gcd_eq_self_iff`
+  gives the same criterion for `gcd x f = f`.
 * `Polynomial.map_natDegree_normalizedFactors_eq_singleton_iff`: those degrees form a singleton
   exactly when the polynomial is irreducible.
 * `Polynomial.count_one_map_natDegree_normalizedFactors`: a nonzero squarefree polynomial has as
@@ -106,6 +111,9 @@ Adapted, with the author's proofs, from Michael Stoll's `EllipticCurves` project
 `EllipticCurves/Mathlib/Basic.lean`, section `EtaleDecomposition`. The source is written against
 Lean `v4.32.0`; this is a forward port. The section on the roots of the normalized irreducible
 factors is not taken from that source.
+
+The four criteria for coprimality, divisibility and gcd in `Polynomial.Factors` are adapted
+from B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`.
 
 The base-changed Chinese remainder theorem, radical evaluation agreement, and automorphism action
 on `UniqueFactorizationMonoid.primeFactors` are adapted and generalized from
