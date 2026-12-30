@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.ColengthIndex
+public import TauCeti.Algebra.Module.Submodule.ColengthDvd
+public import TauCeti.NumberTheory.Height.IndexOverPairs
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GainFactor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.TwistedLattice
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Normalized.Index
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeAdicGain
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.GaugeCoord
 
@@ -21,8 +23,8 @@ Reading the Weyl gauge at a prime-adic isomorphism `ι` as the supremum of `‖�
 `ι.iso.symm`-pulled-back translated Weyl coordinates `z` (`CMType.weylGaugeCoord`) reduces this
 integrality directly to `PrimePadicIso` scalar normalization (`PrimeAdicGain`), and the
 corresponding twisted-lattice integrality and logarithmic index bounds then follow from
-`CMType.mem_integralVectors_twistedLatticeOfIntegralForms_iff` and
-`PrimePadicIso.indexLe_of_mem_biUnion_image_of_colengthDvd_uniform`.
+`TwistedLattice.inverseGainFactor_smul_mem_integralVectors` and
+`TwistedLattice.indexLe_of_mem_image_inverseGainFactor`.
 
 ## Main results
 
@@ -107,14 +109,23 @@ theorem inverseGainFactor_smul_mem_integralVectors_twistedLatticeOfIntegralForms
     fun t ↦ (X).levelClassNormedAddCommGroup ρ (K t) (χ t)
   let _ : ∀ t, InnerProductSpace ℂ ((X).algebraicModularFormsOfLevel ρ (K t) (χ t)) :=
     fun t ↦ (X).levelClassInnerProductSpace ρ (K t) (χ t)
-  rw [Φ.mem_integralVectors_twistedLatticeOfIntegralForms_iff]
-  intro t ht
-  rw [map_smul]
-  exact Φ.inverseGainFactor_smul_mem_integralFormsOfLevel μ e ι P gain loss (hgauge t ht)
+  have hB : 0 ≤ if ι.primeIndex ∈ P then
+      (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1 := by
+    split_ifs <;> positivity
+  refine TwistedLattice.inverseGainFactor_smul_mem_integralVectors
+    (Φ.twistedLatticeOfIntegralForms μ e K χ lift allowed) ι (fun _ ↦ Φ.weylGaugeCoord μ e ι)
+    (fun t ht _ hz ↦
+      (Φ.mem_integral_twistedLatticeOfIntegralForms_iff μ e K χ lift allowed t ι ht).2
+        ((Φ.mem_integralFormsOfLevel_iff_forall_weylGaugeCoord_mem_integers μ e ι).2 hz))
+    P gain loss fun t ht p ↦ ?_
+  rw [Φ.twistedLatticeOfIntegralForms_allowed] at ht
+  rw [Φ.twistedLatticeOfIntegralForms_lift]
+  exact (Φ.weylGauge_le_iff_forall_norm_weylGaugeCoord_le μ e ι _ p.1 hB).1 (hgauge t ht p.1) p.2
 
 /-- Bound the index of a family of gain-normalized images in `CMType.twistedLatticeOfIntegralForms`
 by charging a uniform logarithmic budget `B` once per selected map `f k` (`k ∈ s`), when on each
-local witness submodule `N` of colength dividing `ι.prime ^ m` every allowed lift satisfies the
+local witness submodule `N` of colength dividing `ι.prime ^ j` with `j ≤ exp ι.prime`, where the
+finite `log p`-weighted sums of `exp` over primes are at most `B`, every allowed lift satisfies the
 net-gain Weyl gauge bound. -/
 theorem indexLe_of_mem_image_inverseGainFactor_twistedLatticeOfIntegralForms
     {T U V κ I : Type*} [One T] [Fintype I] [DecidableEq I]
@@ -150,13 +161,20 @@ theorem indexLe_of_mem_image_inverseGainFactor_twistedLatticeOfIntegralForms
     fun t ↦ (X).levelClassNormedAddCommGroup ρ (K t) (χ t)
   let _ : ∀ t, InnerProductSpace ℂ ((X).algebraicModularFormsOfLevel ρ (K t) (χ t)) :=
     fun t ↦ (X).levelClassInnerProductSpace ρ (K t) (χ t)
-  refine PrimePadicIso.indexLe_of_mem_biUnion_image_of_colengthDvd_uniform s
-    (fun k ↦ ((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) exp hbudget ?_ hy
-  intro k hk ι
+  refine TwistedLattice.indexLe_of_mem_image_inverseGainFactor
+    (Φ.twistedLatticeOfIntegralForms μ e K χ lift allowed) (fun ι _ ↦ Φ.weylGaugeCoord μ e ι)
+    (fun t ι ht _ hz ↦
+      (Φ.mem_integral_twistedLatticeOfIntegralForms_iff μ e K χ lift allowed t ι ht).2
+        ((Φ.mem_integralFormsOfLevel_iff_forall_weylGaugeCoord_mem_integers μ e ι).2 hz))
+    s f A P gain loss exp hbudget (fun k hk ι ↦ ?_) hy
   obtain ⟨M, N, j, hM, hj, hcol, hgauge⟩ := hlocal k hk ι
-  refine ⟨M, N, hM, j, hj, hcol, fun u hu ↦ ?_⟩
-  rw [LinearMap.smul_apply]
-  exact Φ.inverseGainFactor_smul_mem_integralVectors_twistedLatticeOfIntegralForms μ e K χ lift
-    allowed ι P gain loss (hgauge u hu)
+  have hB : 0 ≤ if ι.primeIndex ∈ P then
+      (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1 := by
+    split_ifs <;> positivity
+  refine ⟨M, N, hM, j, hj, hcol, fun u hu t ht p ↦ ?_⟩
+  rw [Φ.twistedLatticeOfIntegralForms_allowed] at ht
+  rw [Φ.twistedLatticeOfIntegralForms_lift]
+  exact (Φ.weylGauge_le_iff_forall_norm_weylGaugeCoord_le μ e ι _ p.1 hB).1
+    (hgauge u hu t ht p.1) p.2
 
 end TauCeti.CMType
