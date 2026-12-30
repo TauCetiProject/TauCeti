@@ -32,9 +32,8 @@ For `S = R` the extension of `Φ` identifies `R⸨X⸩ ⊗[R] V` with its dual i
 generated, the currents are separated and `Φ` identifies `V` with its dual
 (`TauCeti.CurrentAlgebra.bijective_baseChange_of_bijective`), so that then the currents are their
 own continuous dual. The currents are separated for instance if `V` is finitely presented. For
-finitely generated projective `V` this holds over every `S`, by
-`LinearMap.bijective_baseChangePairing`, and for symmetric `Φ` it is enough that `V` is projective,
-by `LinearMap.BilinForm.IsSymm.bijective_baseChange`.
+finitely generated projective `V` which `Φ` identifies with its dual, the extension of `Φ`
+identifies `S⸨X⸩ ⊗[R] V` with its dual for every `S`, by `LinearMap.bijective_baseChangePairing`.
 
 There is also the duality `HahnModule.residueDual` between the Laurent series with coefficients in
 `V` and those with coefficients in `V*`, the elements of `HahnModule ℤ R V` and
@@ -199,8 +198,8 @@ theorem residueFunctional_bijective : Function.Bijective (residueFunctional Φ S
 currents over `S` with the continuous linear maps from the currents over `R` to `S`. For `S = R` the
 hypothesis holds if `V` is finitely presented and `Φ` identifies it with its dual, by
 `TauCeti.CurrentAlgebra.bijective_baseChange_of_bijective`. For every `S` it holds if `V` is
-projective and `Φ` is symmetric and identifies it with its dual, by
-`LinearMap.BilinForm.IsSymm.bijective_baseChange`. -/
+finitely generated and projective and `Φ` identifies it with its dual, by
+`LinearMap.bijective_baseChangePairing`. -/
 def residueFunctionalEquiv : S⸨X⸩ ⊗[R] V ≃ₗ[S] (currentAlgebra R V →L[R] S) :=
   LinearEquiv.ofBijective _ (residueFunctional_bijective hΦ)
 
