@@ -123,4 +123,87 @@ theorem value_eq_sSup_paths (f : Fin (n + 1) → ℝ → ℝ) :
   · rintro ⟨p, _, rfl⟩
     exact ⟨_, entryTimes_mem_jumpTimes p hxy, rfl⟩
 
+/-- Before the terminal time, the entry times recover the original path. At the
+terminal time one cannot distinguish a final jump from a line never visited. -/
+@[simp] theorem lineAt_entryTimes {p : ℝ → Fin (n + 1)} (hp : MonotoneOn p (Ico x y))
+    {t : ℝ} (ht : t ∈ Ico x y) (hc : ContinuousWithinAt p (Ioi t) t) :
+    lineAt (entryTimes p x y) t = p t := by
+  obtain ⟨hx, _, hm⟩ := mem_jumpTimes.mp (entryTimes_mem_jumpTimes p (ht.1.trans ht.2.le))
+  have h := le_lineAt_iff hm (hx.le.trans ht.1)
+  simp only [entryTimes_def] at h
+  refine le_antisymm ?_ ((h _).mpr (Function.hittingBtwn_le_of_mem ht.1 (mem_Ici.mpr le_rfl)))
+  obtain ⟨u, -, ⟨htu, huy⟩, hu⟩ := dense_univ.exists_mem_Ioo_apply_mem ht.2 hc
+    ((isOpen_discrete {p t}).mem_nhds (mem_singleton _))
+  obtain ⟨s, hs, hj⟩ := (Function.hittingBtwn_lt_iff huy.le).mp
+    (lt_of_le_of_lt ((h _).mp le_rfl) htu)
+  exact (Fin.castSucc_le_castSucc_iff.mp hj).trans
+    ((hp ⟨hs.1, hs.2.trans huy⟩ ⟨ht.1.trans htu.le, huy⟩ hs.2.le).trans_eq
+      (mem_singleton_iff.mp hu))
+
+/-- At each observation before the endpoint, the indices already entered form
+the initial segment ending at the current line. -/
+theorem entryTimes_le_iff {p : ℝ → Fin (n + 1)} (hp : MonotoneOn p (Ico x y))
+    {t : ℝ} (ht : t ∈ Ico x y) (hc : ContinuousWithinAt p (Ioi t) t) (j : Fin (n + 2)) :
+    entryTimes p x y j ≤ t ↔ j ≤ (p t).castSucc := by
+  obtain ⟨hx, hy, hm⟩ := mem_jumpTimes.mp (entryTimes_mem_jumpTimes p (ht.1.trans ht.2.le))
+  cases j using Fin.lastCases with
+  | last => simp [hy, ht.2.not_ge, (Fin.castSucc_lt_last (p t)).not_ge]
+  | cast i =>
+    rw [Fin.castSucc_le_castSucc_iff, ← le_lineAt_iff hm (hx.le.trans ht.1),
+      lineAt_entryTimes hp ht hc]
+
+/-- For linear weights a monotone right-continuous path is optimal precisely when
+every line it visits before the endpoint has maximal slope. Ties are allowed. -/
+theorem isMaxOn_pathWeight_entryTimes_linear_iff (c : Fin (n + 1) → ℝ)
+    {p : ℝ → Fin (n + 1)} (hp : MonotoneOn p (Ico x y))
+    (hc : ∀ t ∈ Ico x y, ContinuousWithinAt p (Ioi t) t) :
+    IsMaxOn (pathWeight (fun j t ↦ c j * t)) (jumpTimes n x y) (entryTimes p x y) ↔
+      ∀ t ∈ Ico x y, c (p t) = ⨆ j, c j := by
+  by_cases hxy : x ≤ y
+  case neg =>
+    have hyx := lt_of_not_ge hxy
+    simp [jumpTimes_eq_empty_iff.mpr hyx, Ico_eq_empty_of_le hyx.le, IsMaxOn, IsMaxFilter]
+  have hτ := entryTimes_mem_jumpTimes p hxy
+  rw [isMaxOn_pathWeight_linear_iff c hτ]
+  constructor
+  · intro he t ht
+    refine (le_ciSup (finite_range c).bddAbove (p t)).eq_or_lt.resolve_right fun hlt ↦ ?_
+    have h := entryTimes_le_iff hp ht (hc t ht)
+    have hs := (h (p t).castSucc).mpr le_rfl
+    rw [← he _ hlt, h, Fin.succ_le_castSucc_iff] at hs
+    exact lt_irrefl _ hs
+  · intro h i hi
+    have hm := (mem_jumpTimes.mp hτ).2.2
+    refine ((hm i.castSucc_le_succ).eq_or_lt.resolve_right fun hlt ↦ ?_).symm
+    have ht : entryTimes p x y i.castSucc ∈ Ico x y :=
+      ⟨(mem_Icc_of_mem_jumpTimes hτ _).1, hlt.trans_le (mem_Icc_of_mem_jumpTimes hτ _).2⟩
+    have he := entryTimes_le_iff hp ht (hc _ ht)
+    have hi' := Fin.castSucc_le_castSucc_iff.mp ((he i.castSucc).mp le_rfl)
+    have hp' := le_of_not_gt fun hgt ↦ hlt.not_ge
+      ((he i.succ).mpr (Fin.succ_le_castSucc_iff.mpr hgt))
+    exact hi.ne ((congrArg c (le_antisymm hi' hp')).trans (h _ ht))
+
+/-- A unique steepest line forces an optimal right-continuous monotone path to
+stay on that line throughout the half-open interval. This allows a jump at the
+start across any number of lines and places no condition on the terminal value. -/
+theorem isMaxOn_pathWeight_entryTimes_linear_iff_of_forall_lt {c : Fin (n + 1) → ℝ}
+    {i : Fin (n + 1)} (hi : ∀ j, j ≠ i → c j < c i) {p : ℝ → Fin (n + 1)}
+    (hp : MonotoneOn p (Ico x y))
+    (hc : ∀ t ∈ Ico x y, ContinuousWithinAt p (Ioi t) t) :
+    IsMaxOn (pathWeight (fun j t ↦ c j * t)) (jumpTimes n x y) (entryTimes p x y) ↔
+      ∀ t ∈ Ico x y, p t = i := by
+  rw [isMaxOn_pathWeight_entryTimes_linear_iff c hp hc]
+  apply forall_congr'
+  intro t
+  apply forall_congr'
+  intro _
+  constructor
+  · intro he
+    by_contra hne
+    exact (hi _ hne).not_ge ((le_ciSup (finite_range c).bddAbove i).trans_eq he.symm)
+  · intro he
+    rw [he]
+    exact le_antisymm (le_ciSup (finite_range c).bddAbove i)
+      (ciSup_le fun j ↦ (eq_or_ne j i).elim (fun h ↦ (congrArg c h).le) fun h ↦ (hi j h).le)
+
 end TauCeti.LastPassage
